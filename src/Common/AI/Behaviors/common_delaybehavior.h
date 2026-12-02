@@ -9,7 +9,7 @@
 
 #include "../../../include/common_exports.h"
 #include "../common_behavior.h"  // Behavior
-#include "../Ideas/common_idea.h"      // IdleIdea (Watcher2c)
+#include "../Ideas/common_idea.h"      // IdleIdea (m_Watcher2c)
 
 #include <cstddef>
 
@@ -24,13 +24,13 @@
 // in IdleBehavior), then the vtable. IdleBehavior's shape plus two floats at +0x40/+0x44.
 // ============================================================================
 
-class DelayBehavior : public Behavior
+class CDelayBehavior : public CBehavior
 {
 public:
     // Retail's ctor argument is the behavior type id (20, "Delay"), pushed by the factory out of
     // the descriptor's +0x04 -- see Behavior::TypeId in common_behavior.h.
-    explicit DelayBehavior(int InTypeId);
-    ~DelayBehavior() override;
+    explicit CDelayBehavior(int inTypeID);
+    ~CDelayBehavior() override;
 
     // ------------------------------------------------------------------
     // Vtable (.rdata:0x0639ff9c, 27 slots):
@@ -46,14 +46,14 @@ public:
     // ------------------------------------------------------------------
 
     // Slot 1, LAB_062d0a70. The binder FUN_062d2090; on success
-    // Watcher2c.SetContext(OwnerContext, SysMgr, Param2), then zeroes
-    // DelayDuration and DelayElapsed.
-    bool SetContext(IObjRW* Param1, IBehaviorManager* Param2, SystemManager* Param3);
+    // m_Watcher2c.SetContext(m_OwnerContext, m_SysMgr, Param2), then zeroes
+    // m_DelayDuration and m_DelayElapsed.
+    bool SetContext(IObjRW* param1, IBehaviorManager* param2, SystemManager* param3);
 
-    // Slot 3, FUN_062d0ac0: FUN_062d20d0 (Behavior::OnEngage), then DelayElapsed = 0.
+    // Slot 3, FUN_062d0ac0: FUN_062d20d0 (Behavior::OnEngage), then m_DelayElapsed = 0.
     void ResetTickState();
 
-    // Slot 4, FUN_062cd5e0 (shared with IdleBehavior::Disengage): Watcher2c.Commit(), then
+    // Slot 4, FUN_062cd5e0 (shared with IdleBehavior::Disengage): m_Watcher2c.Commit(), then
     // FUN_062d20f0 (Behavior::OnDisengage).
     void Disengage();
 
@@ -61,49 +61,49 @@ public:
     int SetModeFromFlags();
 
     // Slot 7, FUN_062d0ae0.
-    //   if (OwnerContext == nullptr) { UpdateResult = 3; return 3; }
-    //   Watcher2c.Update(DeltaTime);
-    //   DelayElapsed += DeltaTime;     // compared unrounded, strictly greater
-    //   if (DelayElapsed > DelayDuration) {
-    //       DelayElapsed = <float bit-pattern 0xccbebc20>;
-    //       BehaviorMgr->FUN_062d29a0(0x14, 0);   // writes manager +0x118/+0x11c
+    //   if (m_OwnerContext == nullptr) { m_UpdateResult = 3; return 3; }
+    //   m_Watcher2c.Update(m_DeltaTime);
+    //   m_DelayElapsed += m_DeltaTime;     // compared unrounded, strictly greater
+    //   if (m_DelayElapsed > m_DelayDuration) {
+    //       m_DelayElapsed = <float bit-pattern 0xccbebc20>;
+    //       m_BehaviorMgr->FUN_062d29a0(0x14, 0);   // writes manager +0x118/+0x11c
     //   }
-    //   UpdateResult = 1;
+    //   m_UpdateResult = 1;
     //   return 1;
     int Update();
 
     // Slot 7: IBehaviorManager::UpdateBehaviorTick dispatches through vtable +0x1c.
     int OnUpdate() override { return Update(); }
 
-    // Slot 10, LAB_062d0b40. Sets both DelayDuration and DelayElapsed to Param->Field_0c
-    // (retail quirk: not DelayElapsed = 0 as SetContext/ResetTickState do), sets Flags28
+    // Slot 10, LAB_062d0b40. Sets both m_DelayDuration and m_DelayElapsed to Param->Field_0c
+    // (retail quirk: not m_DelayElapsed = 0 as SetContext/ResetTickState do), sets Flags28
     // bit 0x2, returns true.
-    bool ApplyDirective(void const* Param);
+    bool ApplyDirective(void const* param);
 
     // Slots 3/4/5/10 of the vftable (.rdata:0639ff9c); 5 and 10 are `RET 4`.
     void OnEngage() override { ResetTickState(); }                      // 3 FUN_062d0ac0
     void OnDisengage() override { Disengage(); }                           // 4 FUN_062cd5e0
     int OnEvaluateReadiness(float) override { return SetModeFromFlags(); }         // 5 LAB_062ce3c0
-    bool OnApplyDirective(void* DirectiveOp) override { return ApplyDirective(DirectiveOp); } // 10
+    bool OnApplyDirective(void* directiveOp) override { return ApplyDirective(directiveOp); } // 10
 
 public:
     // ------------------------------------------------------------------
     // Fields: Behavior's +0x04..+0x29, an IdleIdea, two floats. Retail size 0x48.
     // ------------------------------------------------------------------
 
-    IdleIdea Watcher2c;        // +0x2c, 0x14 bytes (ctor FUN_062d9b10 at .text:062d0a42)
-    float DelayDuration;             // +0x40. Zeroed by SetContext(); set to Param->Field_0c by
-                               // ApplyDirective(); compared (FCOMP) against DelayElapsed in Update().
-    float DelayElapsed;             // +0x44. Zeroed by SetContext()/ResetTickState(); set to
+    CIdleIdea m_Watcher2c;        // +0x2c, 0x14 bytes (ctor FUN_062d9b10 at .text:062d0a42)
+    float m_DelayDuration;             // +0x40. Zeroed by SetContext(); set to Param->Field_0c by
+                               // ApplyDirective(); compared (FCOMP) against m_DelayElapsed in Update().
+    float m_DelayElapsed;             // +0x44. Zeroed by SetContext()/ResetTickState(); set to
                                // Param->Field_0c by ApplyDirective(); accumulated by Update()
                                // and reset to the bit-pattern 0xccbebc20 once it exceeds
-                               // DelayDuration.
+                               // m_DelayDuration.
 };
 
-static_assert(offsetof(DelayBehavior, Watcher2c) == 0x2c, "DelayBehavior::Watcher2c offset");
-static_assert(offsetof(DelayBehavior, DelayDuration) == 0x40, "DelayBehavior::DelayDuration offset");
-static_assert(offsetof(DelayBehavior, DelayElapsed) == 0x44, "DelayBehavior::DelayElapsed offset");
+static_assert(offsetof(CDelayBehavior, m_Watcher2c) == 0x2c, "CDelayBehavior::Watcher2c offset");
+static_assert(offsetof(CDelayBehavior, m_DelayDuration) == 0x40, "CDelayBehavior::DelayDuration offset");
+static_assert(offsetof(CDelayBehavior, m_DelayElapsed) == 0x44, "CDelayBehavior::DelayElapsed offset");
 
 // Retail object size from the factory's `PUSH 0x48` before operator_new. The upper bound
 // catches fields declared past the end of the retail object.
-static_assert(sizeof(DelayBehavior) <= 0x48, "DelayBehavior must not exceed its retail size 0x48");
+static_assert(sizeof(CDelayBehavior) <= 0x48, "CDelayBehavior must not exceed its retail size 0x48");

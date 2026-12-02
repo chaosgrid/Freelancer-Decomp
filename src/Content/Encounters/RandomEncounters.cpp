@@ -11,21 +11,21 @@
 #include "Core/ContentPlayerState.h"
 #include "Core/ContentStaticIds.h"
 #include "SpaceSupport/DockQueues.h"     // PlaceFormationBlocks (FUN_06f66c80)
-#include "Encounters/EncounterParams.h"    // FEncounterShip
+#include "Encounters/EncounterParams.h"    // EncounterShip
 #include "Encounters/Formations.h"     // FindFormation (FUN_06efd1a0), SetMatrixIdentity
-#include "Guides/Guides.h"         // FGuideDesc, FSpawnPlan
-#include "Missions/MissionObject.h"  // FMissionDirectiveList
+#include "Guides/Guides.h"         // CGuideDesc, SpawnPlan
+#include "Missions/MissionObject.h"  // MissionDirectiveList
 #include "NPCs/NpcNames.h"       // PickNpcNameGender, BuildNpcName, CreateNpcNameReputation
-#include "NPCs/NpcShip.h"        // FContentNpcShipParams, ApplyNpcShipArch, ApplyNpcShipFaction
-#include "NPCs/NpcArchetypes.h"       // FNpcShipArch
-#include "Encounters/PatrolPaths.h"    // FPatrolPath::GetZoneSegments
-#include "Core/ContentRef.h"      // TRefHandle (FUN_06f28e10 holders)
+#include "NPCs/NpcShip.h"        // CContentNpcShipParams, ApplyNpcShipArch, ApplyNpcShipFaction
+#include "NPCs/NpcArchetypes.h"       // NpcShipArch
+#include "Encounters/PatrolPaths.h"    // PatrolPath::GetZoneSegments
+#include "Core/ContentRef.h"      // RefHandle (FUN_06f28e10 holders)
 #include "Missions/MissionCnd.h"     // GetObjectDistanceSq (FUN_06f242e0)
-#include "Missions/MissionObjList.h" // CreateObjListDirective, FObjListDelay (TU40)
+#include "Missions/MissionObjList.h" // CreateObjListDirective, CObjListDelay (TU40)
 #include "Missions/ObjListDirective.h"
 #include "RandomMissions/RandomMissionDB.h"
 #include "SpaceSupport/SpaceSupport.h"   // SetLeaderGuideTargets (TU53 FUN_06f63cc0)
-#include "Universe/SystemInfo.h"     // FSystemInfo, FSystemZone
+#include "Universe/SystemInfo.h"     // CSystemInfo, SystemZone
 #include "common_csys.h"    // Matrix (pub::SpaceObj::GetLocation)
 #include "common_ini.h"
 #include "server_pub.h"
@@ -48,113 +48,113 @@ namespace
 {
 
     // DAT_06fb7b40: the turn of a spawned formation towards its target, (double)(float)pi.
-    double const GRandEncTurnAngle = 3.1415927410125732;
+    double const RAND_ENC_TURN_ANGLE = 3.1415927410125732;
 
     // The weighted pick inlined three times in TU31 -- RandEncPickWeighted (RandomEncounters.h).
-    template <typename TElement>
-    typename std::list<TElement>::iterator PickWeighted(std::list<TElement>* Elements,
-                                                        float TElement::*Weight)
+    template <typename ElementType>
+    typename std::list<ElementType>::iterator PickWeighted(std::list<ElementType>* elements,
+                                                        float ElementType::*weight)
     {
-        return RandEncPickWeighted(Elements, Weight);
+        return RandEncPickWeighted(elements, weight);
     }
 }
 
 // FUN_06efb550. +0x0c, +0x10 and +0x88 are left unset in retail (the port starts them at
 // 0 / null).
-FRandEncParams::FRandEncParams()
+CRandEncParams::CRandEncParams()
 {
-    PilotId.clear();
+    m_PilotID.Clear();
 }
 
 // FUN_06efb710: the member lists' destructors.
-FRandEncParams::~FRandEncParams()
+CRandEncParams::~CRandEncParams()
 {
 }
 
 // FUN_06efc2d0. bForced is not read. Each formation takes a weighted position out of the copy
 // of Positions, but its value is not read: every formation spawns at the same
 // PlaceFacingAnchor point (moved when occupied), turned 180 degrees towards the target.
-void FRandEncParams::Spawn(bool bForced)
+void CRandEncParams::Spawn(bool forced)
 {
-    (void)bForced;
-    ShipNameCounter = 0;
-    ShipsSpawned = 0;
-    Vector TargetPosition;
-    Matrix TargetRotation;
-    pub::SpaceObj::GetLocation(TargetObjectId, TargetPosition, TargetRotation);
-    std::list<FRandEncPosition> FreePositions(Positions);
+    (void)forced;
+    m_ShipNameCounter = 0;
+    m_ShipsSpawned = 0;
+    Vector targetPosition;
+    Matrix targetRotation;
+    pub::SpaceObj::GetLocation(m_TargetObjectID, targetPosition, targetRotation);
+    std::list<RandEncPosition> freePositions(m_Positions);
 
-    float const TurnCos = (float)std::cos(GRandEncTurnAngle);
-    float const TurnSin = (float)std::sin(GRandEncTurnAngle);
-    Matrix Turn;
-    Turn.E[0][0] = TurnCos;
-    Turn.E[0][1] = 0.0f;
-    Turn.E[0][2] = TurnSin;
-    Turn.E[1][0] = 0.0f;
-    Turn.E[1][1] = 1.0f;
-    Turn.E[1][2] = 0.0f;
-    Turn.E[2][0] = -TurnSin;
-    Turn.E[2][1] = 0.0f;
-    Turn.E[2][2] = TurnCos;
+    float const turnCos = (float)std::cos(RAND_ENC_TURN_ANGLE);
+    float const turnSin = (float)std::sin(RAND_ENC_TURN_ANGLE);
+    Matrix turn;
+    turn.e[0][0] = turnCos;
+    turn.e[0][1] = 0.0f;
+    turn.e[0][2] = turnSin;
+    turn.e[1][0] = 0.0f;
+    turn.e[1][1] = 1.0f;
+    turn.e[1][2] = 0.0f;
+    turn.e[2][0] = -turnSin;
+    turn.e[2][1] = 0.0f;
+    turn.e[2][2] = turnCos;
 
     // The list, then the directive holder; the holder is released first at the end.
-    FMissionDirectiveList LeaderDirectives;
-    TRefHandle<FObjListDirective> Leader;
-    CreateObjListDirective(OBJLIST_GOTO_SHIP, &Leader.Pointer);
-    FObjListGotoShip* const Goto = static_cast<FObjListGotoShip*>(Leader.Pointer);
-    Goto->SetTarget(&GotoTargetId, 200.0f, -1.0f);
-    Goto->Op.bGotoCruise = 0;
-    Goto->Op.bFlyThrough = 1;
-    LeaderDirectives.Items.push_back(Leader.Pointer);
-    Leader->AddRef();
+    MissionDirectiveList leaderDirectives;
+    RefHandle<CObjListDirective> leader;
+    CreateObjListDirective(OBJLIST_GOTO_SHIP, &leader.pointer);
+    CObjListGotoShip* const objListGotoShip = static_cast<CObjListGotoShip*>(leader.pointer);
+    objListGotoShip->SetTarget(&m_GotoTargetID, 200.0f, -1.0f);
+    objListGotoShip->m_Op.m_GotoCruise = 0;
+    objListGotoShip->m_Op.m_FlyThrough = 1;
+    leaderDirectives.m_Items.push_back(leader.pointer);
+    leader->AddRef();
 
-    for (int Index = 0; Index < FormationsToSpawn; ++Index)
+    for (int index = 0; index < m_FormationsToSpawn; ++index)
     {
-        std::list<FRandEncPosition>::iterator const Picked =
-            PickWeighted(&FreePositions, &FRandEncPosition::Weight);
+        std::list<RandEncPosition>::iterator const picked =
+            PickWeighted(&freePositions, &RandEncPosition::weight);
 
-        Transform Target;
-        Target.Rotation = TargetRotation;
-        Target.Translation = TargetPosition;
-        Transform Around;
-        SetMatrixIdentity(&Around.Rotation);
-        Around.Translation = {0.0f, 0.0f, 0.0f};
-        PlaceFacingAnchor(&Target, &SpawnAngle, &SpawnDistance, &Around);  // FUN_06f243d0
+        Transform target;
+        target.rotation = targetRotation;
+        target.translation = targetPosition;
+        Transform around;
+        SetMatrixIdentity(&around.rotation);
+        around.translation = {0.0f, 0.0f, 0.0f};
+        PlaceFacingAnchor(&target, &m_SpawnAngle, &m_SpawnDistance, &around);  // FUN_06f243d0
 
-        FSystemInfo* const System = Player->GetSystemRecord();
-        if (System != nullptr && EmptyPosRadius > 0)
+        CSystemInfo* const system = m_Player->GetSystemRecord();
+        if (system != nullptr && m_EmptyPosRadius > 0)
         {
-            unsigned int const SystemId = System->SystemId;
-            float const Radius = (float)EmptyPosRadius;
-            Vector Point;
-            Point = Around.Translation;
-            bool bEmpty = true;
-            pub::SpaceObj::IsPosEmpty(SystemId, Point, Radius, bEmpty);
-            if (!bEmpty)
+            unsigned int const systemID = system->m_SystemID;
+            float const radius = (float)m_EmptyPosRadius;
+            Vector point;
+            point = around.translation;
+            bool empty = true;
+            pub::SpaceObj::IsPosEmpty(systemID, point, radius, empty);
+            if (!empty)
             {
                 // GetEmptyPos is handed a copy of the anchor transform.
-                Transform AroundTransform = Around;
-                pub::SpaceObj::PosSelectionType const Selection =
+                Transform aroundTransform = around;
+                pub::SpaceObj::PosSelectionType const selection =
                     pub::SpaceObj::POS_SEL_3D_VOLUME;
-                pub::SpaceObj::GetEmptyPos(SystemId, AroundTransform, Radius, Radius, Selection,
-                                           Point);
-                Around.Translation = Point;
+                pub::SpaceObj::GetEmptyPos(systemID, aroundTransform, radius, radius, selection,
+                                           point);
+                around.translation = point;
             }
         }
 
         // Retail unlinks the picked node unconditionally; with nothing picked that is the
         // list's own head (undefined), which the port does not erase.
-        Transform Placement = Around;
-        if (Picked != FreePositions.end())
-            FreePositions.erase(Picked);
-        ContentMathEngine()->MulMatrix(Placement.Rotation, Turn, Target.Rotation);
-        SpawnFormation(&Placement, -1, &LeaderDirectives.Items, nullptr, nullptr, 0, DockTarget);
+        Transform placement = around;
+        if (picked != freePositions.end())
+            freePositions.erase(picked);
+        ContentMathEngine()->MulMatrix(placement.rotation, turn, target.rotation);
+        SpawnFormation(&placement, -1, &leaderDirectives.m_Items, nullptr, nullptr, 0, m_DockTarget);
     }
-    FormationsToSpawn = 0;
-    if (Leader.Pointer != nullptr)
+    m_FormationsToSpawn = 0;
+    if (leader.pointer != nullptr)
     {
-        Leader.Pointer->Release();
-        Leader.Pointer = nullptr;
+        leader.pointer->Release();
+        leader.pointer = nullptr;
     }
 }
 
@@ -163,161 +163,161 @@ void FRandEncParams::Spawn(bool bForced)
 // themselves second (FUN_06f35890 with level -1); no arch drops the blocks and returns false.
 // Retail also builds an unused name block (UnusedName: it has EH states) and an unused default
 // name request (FUN_06f31650; no destructor, no EH state, not reproduced).
-bool FRandEncParams::SpawnFormation(Transform const* Placement, int Count,
-                                    std::list<FObjListDirective*> const* Directives,
-                                    std::list<FRandEncShipChoice> const* Choices,
-                                    std::list<TString<0x30>>* Names, int Priority,
-                                    unsigned int DockTarget)
+bool CRandEncParams::SpawnFormation(Transform const* placement, int count,
+                                    std::list<CObjListDirective*> const* directives,
+                                    std::list<RandEncShipChoice> const* choices,
+                                    std::list<FixedString<0x30>>* names, int priority,
+                                    unsigned int dockTarget)
 {
-    FSystemInfo* const System = Player->GetSystemRecord();
-    if (System == nullptr)
+    CSystemInfo* const system = m_Player->GetSystemRecord();
+    if (system == nullptr)
         return false;
-    std::list<FRandEncFormation>::iterator const Picked =
-        PickWeighted(&Formations, &FRandEncFormation::Weight);
-    if (Picked == Formations.end())
+    std::list<RandEncFormation>::iterator const picked =
+        PickWeighted(&m_Formations, &RandEncFormation::weight);
+    if (picked == m_Formations.end())
         return false;
-    FRandEncFormation& Formation = *Picked;
-    if (Count == -1)
+    RandEncFormation& formation = *picked;
+    if (count == -1)
     {
-        int const Range = Formation.MaxCount - Formation.MinCount + 1;
-        Formation.Count = std::rand() * Range / 32768 + Formation.MinCount;
+        int const range = formation.maxCount - formation.minCount + 1;
+        formation.count = std::rand() * range / 32768 + formation.minCount;
     }
     else
     {
-        Formation.Count = Count;
+        formation.count = count;
     }
 
-    std::list<FContentNpcShipParams> Blocks;
-    ShipsSpawned += Formation.Count;
-    bool const bNoDockTarget = (DockTarget & GIdValueMask) == 0;
-    for (int Index = 0; Index < Formation.Count; ++Index)
+    std::list<CContentNpcShipParams> blocks;
+    m_ShipsSpawned += formation.count;
+    bool const noDockTarget = (dockTarget & ID_VALUE_MASK) == 0;
+    for (int index = 0; index < formation.count; ++index)
     {
-        FContentNpcShipParams Params;
+        CContentNpcShipParams params;
         // Never read; built right after the ship block, dies at the end of the iteration
         // (dtor FUN_06ef4e60).
-        FNpcNameParams UnusedName;
-        if (Names == nullptr)
+        NpcNameParams unusedName;
+        if (names == nullptr)
         {
-            char Nickname[0x60];
-            std::sprintf(Nickname, "rand_enc_ship_%d", ShipNameCounter);
-            ++ShipNameCounter;
-            Params.Nickname = Nickname;
+            char nickname[0x60];
+            std::sprintf(nickname, "rand_enc_ship_%d", m_ShipNameCounter);
+            ++m_ShipNameCounter;
+            params.m_Nickname = nickname;
         }
         else
         {
-            Params.Nickname = Names->front().Data;
-            Names->pop_front();
+            params.m_Nickname = names->front().data;
+            names->pop_front();
         }
-        Params.ControllerId = ControllerId;
-        Params.Orientation = Placement->Rotation;
-        Params.Position = Placement->Translation;
-        Params.Longevity = bNoDockTarget ? 24.0f : -1.0f;
-        Params.Priority = Priority;
-        for (std::list<unsigned int>::iterator Label = Labels.begin(); Label != Labels.end();
-             ++Label)
-            Params.LabelIds.push_back(*Label);
+        params.m_ControllerID = m_ControllerID;
+        params.m_Orientation = placement->rotation;
+        params.m_Position = placement->translation;
+        params.m_Longevity = noDockTarget ? 24.0f : -1.0f;
+        params.m_Priority = priority;
+        for (std::list<unsigned int>::iterator label = m_Labels.begin(); label != m_Labels.end();
+             ++label)
+            params.m_LabelIDs.push_back(*label);
 
         // Retail reads the classes of the list's head when nothing is picked (undefined);
         // the port leaves them empty.
-        FEncounterShip MemberLine;
-        if (Choices == nullptr)
+        EncounterShip memberLine;
+        if (choices == nullptr)
         {
-            std::list<FRandEncShipChoice>::iterator const Choice =
-                PickWeighted(&Formation.ShipChoices, &FRandEncShipChoice::Weight);
-            if (Choice != Formation.ShipChoices.end())
-                MemberLine.ShipClasses = Choice->ShipClasses;
+            std::list<RandEncShipChoice>::iterator const choice =
+                PickWeighted(&formation.shipChoices, &RandEncShipChoice::weight);
+            if (choice != formation.shipChoices.end())
+                memberLine.shipClasses = choice->shipClasses;
         }
         else
         {
-            std::list<FRandEncShipChoice>::const_iterator Choice = Choices->begin();
-            for (int Step = 0; Step < Index; ++Step)
-                ++Choice;
-            MemberLine.ShipClasses = Choice->ShipClasses;
+            std::list<RandEncShipChoice>::const_iterator choice = choices->begin();
+            for (int step = 0; step < index; ++step)
+                ++choice;
+            memberLine.shipClasses = choice->shipClasses;
         }
-        ID_String ClassId;
-        ClassId.clear();
-        FindShipClassByMembers(&ClassId.Id, MemberLine.ShipClasses);
-        FEncounterShip ClassLine;
-        if (std::find(ClassLine.ShipClasses.begin(), ClassLine.ShipClasses.end(), ClassId.Id) ==
-            ClassLine.ShipClasses.end())
-            ClassLine.ShipClasses.insert(ClassLine.ShipClasses.end(), ClassId.Id);
+        IDString classID;
+        classID.Clear();
+        FindShipClassByMembers(&classID.m_ID, memberLine.shipClasses);
+        EncounterShip classLine;
+        if (std::find(classLine.shipClasses.begin(), classLine.shipClasses.end(), classID.m_ID) ==
+            classLine.shipClasses.end())
+            classLine.shipClasses.insert(classLine.shipClasses.end(), classID.m_ID);
 
-        FNpcShipArch* Arch = PickFactionShipLineArch((unsigned int)AttackerRep,
-                                                     &ClassLine, -1);
-        if (Arch == nullptr)
-            Arch = PickFactionShipLineArch((unsigned int)AttackerRep, &MemberLine, -1);
-        if (Arch == nullptr)
+        NpcShipArch* arch = PickFactionShipLineArch((unsigned int)m_AttackerRep,
+                                                     &classLine, -1);
+        if (arch == nullptr)
+            arch = PickFactionShipLineArch((unsigned int)m_AttackerRep, &memberLine, -1);
+        if (arch == nullptr)
             return false;
 
         // The name block dies right after the level store, before the leader's directives.
         {
-            FNpcNameParams Name;
-            PickNpcNameGender((unsigned int)AttackerRep, &Name);
-            FNpcNameRequest Request;
-            if (BuildNpcName((unsigned int)AttackerRep, &Request, &Name, true))
+            NpcNameParams name;
+            PickNpcNameGender((unsigned int)m_AttackerRep, &name);
+            NpcNameRequest request;
+            if (BuildNpcName((unsigned int)m_AttackerRep, &request, &name, true))
             {
-                ApplyNpcShipFaction((unsigned int)AttackerRep, Name.Gender,
-                                    &Params);
-                ApplyNpcShipArch(&Params, Arch, nullptr, nullptr);
-                if (Params.ReputationHandle != nullptr)
-                    Params.ReputationHandle->Release();                     // FUN_06f28e10
-                Params.ReputationHandle = nullptr;
-                CreateNpcNameReputation(&Name, &Params.ReputationHandle);
+                ApplyNpcShipFaction((unsigned int)m_AttackerRep, name.gender,
+                                    &params);
+                ApplyNpcShipArch(&params, arch, nullptr, nullptr);
+                if (params.m_ReputationHandle != nullptr)
+                    params.m_ReputationHandle->Release();                     // FUN_06f28e10
+                params.m_ReputationHandle = nullptr;
+                CreateNpcNameReputation(&name, &params.m_ReputationHandle);
             }
-            Params.Level = Arch->Level;
+            params.m_Level = arch->m_Level;
         }
 
         // The leader's directives, each AddRef'ed.
-        if (Index == 0)
+        if (index == 0)
         {
-            for (std::list<FObjListDirective*>::const_iterator It = Directives->begin();
-                 It != Directives->end(); ++It)
+            for (std::list<CObjListDirective*>::const_iterator it = directives->begin();
+                 it != directives->end(); ++it)
             {
-                Params.Directives.Items.push_back(*It);
-                (*It)->AddRef();
+                params.m_Directives.m_Items.push_back(*it);
+                (*it)->AddRef();
             }
         }
-        Blocks.push_back(Params);                                          // FUN_06efc860
+        blocks.push_back(params);                                          // FUN_06efc860
     }
 
-    PlaceFormationBlocks(&Blocks, Formation.Formation, Placement);
-    System->CreateNpcShips(&Blocks, DockTarget, nullptr);
+    PlaceFormationBlocks(&blocks, formation.formation, placement);
+    system->CreateNpcShips(&blocks, dockTarget, nullptr);
     return true;
 }
 
 // FUN_06efb830.
-bool __cdecl CreateRandEncParams(char const* Name, FRandEncParams** Out)
+bool __cdecl CreateRandEncParams(char const* name, CRandEncParams** out)
 {
-    FRandEncParams* Created = nullptr;
-    if (_stricmp(Name, "TLParams") == 0)
-        Created = new FRandEncTLParams();                                  // new 0xbc, 06f81bb0
-    else if (_stricmp(Name, "SPParams") == 0)
-        Created = new FRandEncSPParams();                                  // new 0xc4, 06f804d0
-    *Out = Created;
-    return Created != nullptr;
+    CRandEncParams* created = nullptr;
+    if (_stricmp(name, "TLParams") == 0)
+        created = new CRandEncTLParams();                                  // new 0xbc, 06f81bb0
+    else if (_stricmp(name, "SPParams") == 0)
+        created = new CRandEncSPParams();                                  // new 0xc4, 06f804d0
+    *out = created;
+    return created != nullptr;
 }
 
 // FUN_06efb8e0.
-bool __cdecl CreateRandEncParamsByType(int Type, FRandEncParams** Out)
+bool __cdecl CreateRandEncParamsByType(int type, CRandEncParams** out)
 {
-    *Out = nullptr;
-    if (Type == kRandEncParamsSP)
-        *Out = new FRandEncSPParams();
-    else if (Type == kRandEncParamsTL)
-        *Out = new FRandEncTLParams();
-    return *Out != nullptr;
+    *out = nullptr;
+    if (type == RAND_ENC_PARAMS_SP)
+        *out = new CRandEncSPParams();
+    else if (type == RAND_ENC_PARAMS_TL)
+        *out = new CRandEncTLParams();
+    return *out != nullptr;
 }
 
 // FUN_06efb980: the 0xc-byte objects are built inline.
-bool __cdecl CreateRandEncPopulator(char const* Name, FRandEncPopulator** Out)
+bool __cdecl CreateRandEncPopulator(char const* name, CRandEncPopulator** out)
 {
-    FRandEncPopulator* Created = nullptr;
-    if (_stricmp(Name, "TLPzr") == 0)
-        Created = new FRandEncTLPopulator();
-    else if (_stricmp(Name, "SPPzr") == 0)
-        Created = new FRandEncSPPopulator();
-    *Out = Created;
-    return Created != nullptr;
+    CRandEncPopulator* created = nullptr;
+    if (_stricmp(name, "TLPzr") == 0)
+        created = new CRandEncTLPopulator();
+    else if (_stricmp(name, "SPPzr") == 0)
+        created = new CRandEncSPPopulator();
+    *out = created;
+    return created != nullptr;
 }
 
 // =======================================================================================
@@ -329,81 +329,81 @@ namespace
     // The "formation" lines of both dumps: Header with (nickname, +0x08, min, max), then
     // ", %u, %f" (ship class id FUN_06f580d0, weight) per ship choice, then "\n".
     // bNameAsNumber: the TL format prints get_string()'s pointer with %u (retail quirk).
-    void DumpRandEncFormations(FILE* File, FRandEncParams* Params, char const* Header,
-                               bool bNameAsNumber)
+    void DumpRandEncFormations(FILE* file, CRandEncParams* params, char const* header,
+                               bool nameAsNumber)
     {
-        for (std::list<FRandEncFormation>::iterator It = Params->Formations.begin();
-             It != Params->Formations.end(); ++It)
+        for (std::list<RandEncFormation>::iterator it = params->m_Formations.begin();
+             it != params->m_Formations.end(); ++it)
         {
-            char const* const Name = It->Nickname.get_string();
-            if (bNameAsNumber)
-                std::fprintf(File, Header,
-                             (unsigned int)reinterpret_cast<std::uintptr_t>(Name),
-                             (double)It->ParsedWeight, It->MinCount, It->MaxCount);
+            char const* const name = it->nickname.GetString();
+            if (nameAsNumber)
+                std::fprintf(file, header,
+                             (unsigned int)reinterpret_cast<std::uintptr_t>(name),
+                             (double)it->parsedWeight, it->minCount, it->maxCount);
             else
-                std::fprintf(File, Header, Name, (double)It->ParsedWeight,
-                             It->MinCount, It->MaxCount);
-            for (std::list<FRandEncShipChoice>::iterator Choice = It->ShipChoices.begin();
-                 Choice != It->ShipChoices.end(); ++Choice)
+                std::fprintf(file, header, name, (double)it->parsedWeight,
+                             it->minCount, it->maxCount);
+            for (std::list<RandEncShipChoice>::iterator choice = it->shipChoices.begin();
+                 choice != it->shipChoices.end(); ++choice)
             {
-                ID_String ClassId;
-                ClassId.clear();
-                FindShipClassByMembers(&ClassId.Id, Choice->ShipClasses);
-                std::fprintf(File, ", %u, %f", ClassId.Id, (double)Choice->Weight);
+                IDString classID;
+                classID.Clear();
+                FindShipClassByMembers(&classID.m_ID, choice->shipClasses);
+                std::fprintf(file, ", %u, %f", classID.m_ID, (double)choice->weight);
             }
-            std::fprintf(File, "\n");
+            std::fprintf(file, "\n");
         }
     }
 
     // DAT_06fb6060: degrees to radians (float).
-    float const GRandEncDegToRad = 0.017453292f;
+    float const RAND_ENC_DEG_TO_RAD = 0.017453292f;
 
     // DAT_06fb7b40: the turn of a spawned formation towards its target, (double)(float)pi
     // (shared with TU31).
-    double const GRandEncLaneTurnAngle = 3.1415927410125732;
+    double const RAND_ENC_LANE_TURN_ANGLE = 3.1415927410125732;
 
     // FUN_06f83ec0 (cdecl): *Out = TransformMatrix(*Matrix, *Source) through a local (math
     // engine slot +0x2c).
-    void TransformByMatrix(Vector* Out, Matrix const* Mat, Vector const* Source)
+    void TransformByMatrix(Vector* out, Matrix const* mat, Vector const* source)
     {
-        Vector Result;
-        ContentMathEngine()->TransformMatrix(Result, *Mat, *Source);
-        *Out = Result;
+        Vector result;
+        ContentMathEngine()->TransformMatrix(result, *mat, *source);
+        *out = result;
     }
 
     // FUN_06f83f10 (cdecl): *Out = MulMatrix(*A, *B) through a local (slot +0x20), copied as
     // 9 dwords.
-    void MultiplyMatrices(Matrix* Out, Matrix const* A, Matrix const* B)
+    void MultiplyMatrices(Matrix* out, Matrix const* a, Matrix const* b)
     {
-        Matrix Result;
-        ContentMathEngine()->MulMatrix(Result, *A, *B);
-        *Out = Result;
+        Matrix result;
+        ContentMathEngine()->MulMatrix(result, *a, *b);
+        *out = result;
     }
 
     // FUN_06f24370 (cdecl; only caller the SP Accept): the squared distance from
     // the object to Point (by value), -1.0f (DAT_06fb5e84) when pub::SpaceObj::GetLocation
     // fails. Summed on the x87 stack as (dz^2 + dy^2) + dx^2 and returned unrounded.
-    double GetObjectDistanceSqTo(unsigned int const* ObjectId, Vector Point)
+    double GetObjectDistanceSqTo(unsigned int const* objectID, Vector point)
     {
-        Vector Position;
-        Matrix Orientation;
-        if (pub::SpaceObj::GetLocation(*ObjectId, Position, Orientation) != 0)
+        Vector position;
+        Matrix orientation;
+        if (pub::SpaceObj::GetLocation(*objectID, position, orientation) != 0)
             return -1.0;
-        double const Dx = (double)Position.x - (double)Point.x;
-        double const Dy = (double)Position.y - (double)Point.y;
-        double const Dz = (double)Position.z - (double)Point.z;
-        return (Dz * Dz + Dy * Dy) + Dx * Dx;
+        double const dx = (double)position.x - (double)point.x;
+        double const dy = (double)position.y - (double)point.y;
+        double const dz = (double)position.z - (double)point.z;
+        return (dz * dz + dy * dy) + dx * dx;
     }
 
     // One default spawn point of the SP Accept: y = (rand() * 201) >> 15, converted as an
     // unsigned 64-bit value and stored as float; pushed with FUN_06f7ae20 at the end of +0x28.
-    void PushDefaultSpawnPoint(FRandEncParams* Params, float X, float Z, float Weight)
+    void PushDefaultSpawnPoint(CRandEncParams* params, float x, float z, float weight)
     {
-        int const Y = std::rand() * 0xc9 / 32768;
-        FRandEncPosition Point;
-        Point.Position = {X, (float)(long long)(unsigned int)Y, Z};
-        Point.Weight = Weight;
-        Params->Positions.push_back(Point);
+        int const y = std::rand() * 0xc9 / 32768;
+        RandEncPosition point;
+        point.position = {x, (float)(long long)(unsigned int)y, z};
+        point.weight = weight;
+        params->m_Positions.push_back(point);
     }
 
     // The stretch of the lane the player travelled, inlined twice in the TL Accept: the first
@@ -413,54 +413,54 @@ namespace
     // the rings before the exit stay, without the first; otherwise +0xa8 = 1 and the rings
     // from the exit on stay, without the last. The second erase needs a non-empty vector. No
     // exit ring on the lane: nothing changes.
-    void TrimTravelledRings(FRandEncTLParams* Lane, std::vector<FTradeLaneRing>* Rings)
+    void TrimTravelledRings(CRandEncTLParams* lane, std::vector<TradeLaneRing>* rings)
     {
-        std::vector<FTradeLaneRing>::iterator Exit = Rings->begin();
-        while (Exit != Rings->end() && Exit->ObjectId != Lane->ExitRing)
-            ++Exit;
-        if (Exit == Rings->end())
+        std::vector<TradeLaneRing>::iterator exit = rings->begin();
+        while (exit != rings->end() && exit->objectID != lane->m_ExitRing)
+            ++exit;
+        if (exit == rings->end())
             return;
-        unsigned int Next = 0;
-        unsigned int Prev = 0;
-        pub::SpaceObj::GetTradelaneNextAndPrev(Exit->ObjectId, Next, Prev);
-        if (Next == Lane->EntryRing)
+        unsigned int next = 0;
+        unsigned int prev = 0;
+        pub::SpaceObj::GetTradelaneNextAndPrev(exit->objectID, next, prev);
+        if (next == lane->m_EntryRing)
         {
-            Lane->Direction = -1;
-            Rings->erase(Exit, Rings->end());
-            if (!Rings->empty())
-                Rings->erase(Rings->begin());
+            lane->m_Direction = -1;
+            rings->erase(exit, rings->end());
+            if (!rings->empty())
+                rings->erase(rings->begin());
         }
         else
         {
-            Lane->Direction = 1;
-            Rings->erase(Rings->begin(), Exit);
-            if (!Rings->empty())
-                Rings->erase(Rings->end() - 1);
+            lane->m_Direction = 1;
+            rings->erase(rings->begin(), exit);
+            if (!rings->empty())
+                rings->erase(rings->end() - 1);
         }
     }
 
     // One default spawn point of the TL Accept: x as given, y 0, z = Direction * ZScale (int
     // product); pushed with FUN_06f7ae20.
-    void PushLaneSpawnPoint(FRandEncTLParams* Lane, float X, int ZScale, float Weight)
+    void PushLaneSpawnPoint(CRandEncTLParams* lane, float x, int zScale, float weight)
     {
-        FRandEncPosition Point;
-        Point.Position = {X, 0.0f, (float)(Lane->Direction * ZScale)};
-        Point.Weight = Weight;
-        Lane->Positions.push_back(Point);
+        RandEncPosition point;
+        point.position = {x, 0.0f, (float)(lane->m_Direction * zScale)};
+        point.weight = weight;
+        lane->m_Positions.push_back(point);
     }
 
     // The attacker filter of the SP Accept (inlined twice): over a copy of Populated,
     // Allowed gets every pair whose group is hostile to Vibe (GetVibeFeelingMask & 4).
-    void CollectHostilePairs(std::list<std::pair<unsigned int, float>> const* Populated,
-                             int Vibe, std::list<std::pair<unsigned int, float>>* Allowed)
+    void CollectHostilePairs(std::list<std::pair<unsigned int, float>> const* populated,
+                             int vibe, std::list<std::pair<unsigned int, float>>* allowed)
     {
-        std::list<std::pair<unsigned int, float>> Copy(*Populated);
-        Allowed->clear();
-        for (std::list<std::pair<unsigned int, float>>::iterator It = Copy.begin();
-             It != Copy.end(); ++It)
+        std::list<std::pair<unsigned int, float>> copy(*populated);
+        allowed->clear();
+        for (std::list<std::pair<unsigned int, float>>::iterator it = copy.begin();
+             it != copy.end(); ++it)
         {
-            if ((GetVibeFeelingMask(It->first, Vibe) & kFeelingHostile) != 0)
-                Allowed->push_back(*It);
+            if ((GetVibeFeelingMask(it->first, vibe) & FEELING_HOSTILE) != 0)
+                allowed->push_back(*it);
         }
     }
 
@@ -470,1036 +470,1036 @@ namespace
     // pairs of (ship class name, weight): a known, non-empty ship class (FUN_06f58080) adds a
     // choice {its members, weight}. SP copies the name through a 0x40 string first; TL skips
     // a pair whose weight value is empty. The copy pushed into +0x44 gets +0x24 = value 1.
-    void ParseRandEncFormationValues(INI_Reader* Reader, FRandEncParams* Params,
-                                     FRandEncFormation* Formation, bool bLaneRules)
+    void ParseRandEncFormationValues(INIReader* reader, CRandEncParams* params,
+                                     RandEncFormation* formation, bool laneRules)
     {
-        Formation->ParsedWeight = Reader->get_value_float(1);
-        Formation->MinCount = Reader->get_value_int(2);
-        Formation->MaxCount = Reader->get_value_int(3);
-        for (unsigned int Index = 4; !Reader->is_value_empty(Index); Index += 2)
+        formation->parsedWeight = reader->GetValueFloat(1);
+        formation->minCount = reader->GetValueInt(2);
+        formation->maxCount = reader->GetValueInt(3);
+        for (unsigned int index = 4; !reader->IsValueEmpty(index); index += 2)
         {
-            unsigned int ClassId = 0;
-            if (bLaneRules)
+            unsigned int classID = 0;
+            if (laneRules)
             {
-                ClassId = CreateID(Reader->get_value_string(Index));
+                classID = CreateID(reader->GetValueString(index));
             }
             else
             {
-                TString<0x40> ClassName;
-                ClassName = Reader->get_value_string(Index);
-                ClassId = CreateID(ClassName.Data);
+                FixedString<0x40> className;
+                className = reader->GetValueString(index);
+                classID = CreateID(className.data);
             }
-            std::vector<unsigned int>* const Members = FindShipClass(&ClassId);
-            if (Members == nullptr || Members->empty())
+            std::vector<unsigned int>* const members = FindShipClass(&classID);
+            if (members == nullptr || members->empty())
                 continue;
-            if (bLaneRules && Reader->is_value_empty(Index + 1))
+            if (laneRules && reader->IsValueEmpty(index + 1))
                 continue;
-            FRandEncShipChoice Choice;
-            Choice.Weight = Reader->get_value_float(Index + 1);
-            Choice.ShipClasses = *Members;
-            Formation->ShipChoices.push_back(Choice);
+            RandEncShipChoice choice;
+            choice.weight = reader->GetValueFloat(index + 1);
+            choice.shipClasses = *members;
+            formation->shipChoices.push_back(choice);
         }
-        FRandEncFormation Copy(*Formation);
-        Copy.Weight = Formation->ParsedWeight;
-        Params->Formations.push_back(Copy);
+        RandEncFormation copy(*formation);
+        copy.weight = formation->parsedWeight;
+        params->m_Formations.push_back(copy);
     }
 
     // The "num_forms" line of both dumps: only with a minimum; a zero maximum becomes the
     // number of formations first.
-    void DumpRandEncNumForms(FILE* File, FRandEncParams* Params)
+    void DumpRandEncNumForms(FILE* file, CRandEncParams* params)
     {
-        if (Params->NumFormsMin == 0)
+        if (params->m_NumFormsMin == 0)
             return;
-        if (Params->NumFormsMax == 0)
-            Params->NumFormsMax = (int)Params->Formations.size();
-        std::fprintf(File, "num_forms = %d, %d\n", Params->NumFormsMin, Params->NumFormsMax);
+        if (params->m_NumFormsMax == 0)
+            params->m_NumFormsMax = (int)params->m_Formations.size();
+        std::fprintf(file, "num_forms = %d, %d\n", params->m_NumFormsMin, params->m_NumFormsMax);
     }
 }
 
 // LAB_06f5e540.
-int FRandEncTLParams::GetType()
+int CRandEncTLParams::GetType()
 {
-    return kRandEncParamsTL;
+    return RAND_ENC_PARAMS_TL;
 }
 
 // FUN_06f83af0: pub::SpaceObj::DrainShields on the ring (+0xb4, result not read), then with
 // bForced the base body. Otherwise each formation spawns at a weighted spawn point (removed
 // from a local copy) turned by the ring's orientation, rotated by turn * orientation, with
 // one 25 s "Delay" directive (factory type 1, Op +0x08 = 1); afterwards +0x38 = 0.
-void FRandEncTLParams::Spawn(bool bForced)
+void CRandEncTLParams::Spawn(bool forced)
 {
-    pub::SpaceObj::DrainShields(TargetTradelane);
-    if (bForced)
+    pub::SpaceObj::DrainShields(m_TargetTradelane);
+    if (forced)
     {
-        FRandEncParams::Spawn(true);
+        CRandEncParams::Spawn(true);
         return;
     }
 
     // Retail leaves the location unset when GetLocation fails; the port starts it at zero.
-    Vector TargetPosition = {0.0f, 0.0f, 0.0f};
-    Matrix TargetRotation;
-    std::memset(&TargetRotation, 0, sizeof(TargetRotation));
-    ShipNameCounter = 0;
-    pub::SpaceObj::GetLocation(TargetObjectId, TargetPosition, TargetRotation);
-    std::list<FRandEncPosition> FreePositions(Positions);
+    Vector targetPosition = {0.0f, 0.0f, 0.0f};
+    Matrix targetRotation;
+    std::memset(&targetRotation, 0, sizeof(targetRotation));
+    m_ShipNameCounter = 0;
+    pub::SpaceObj::GetLocation(m_TargetObjectID, targetPosition, targetRotation);
+    std::list<RandEncPosition> freePositions(m_Positions);
     // The frame holds a second copy of the target's rotation next to TargetRotation.
-    Matrix TargetMatrix = TargetRotation;
+    Matrix targetMatrix = targetRotation;
 
-    float const TurnCos = (float)std::cos(GRandEncLaneTurnAngle);
-    float const TurnSin = (float)std::sin(GRandEncLaneTurnAngle);
-    Matrix Turn;
-    Turn.E[0][0] = TurnCos;
-    Turn.E[0][1] = 0.0f;
-    Turn.E[0][2] = TurnSin;
-    Turn.E[1][0] = 0.0f;
-    Turn.E[1][1] = 1.0f;
-    Turn.E[1][2] = 0.0f;
-    Turn.E[2][0] = -TurnSin;
-    Turn.E[2][1] = 0.0f;
-    Turn.E[2][2] = TurnCos;
+    float const turnCos = (float)std::cos(RAND_ENC_LANE_TURN_ANGLE);
+    float const turnSin = (float)std::sin(RAND_ENC_LANE_TURN_ANGLE);
+    Matrix turn;
+    turn.e[0][0] = turnCos;
+    turn.e[0][1] = 0.0f;
+    turn.e[0][2] = turnSin;
+    turn.e[1][0] = 0.0f;
+    turn.e[1][1] = 1.0f;
+    turn.e[1][2] = 0.0f;
+    turn.e[2][0] = -turnSin;
+    turn.e[2][1] = 0.0f;
+    turn.e[2][2] = turnCos;
 
-    Transform Placement;
-    SetMatrixIdentity(&Placement.Rotation);
-    Placement.Translation = {0.0f, 0.0f, 0.0f};
+    Transform placement;
+    SetMatrixIdentity(&placement.rotation);
+    placement.translation = {0.0f, 0.0f, 0.0f};
 
     // The list, then the directive holder (retail releases it while still empty, a no-op).
-    FMissionDirectiveList LeaderDirectives;
-    TRefHandle<FObjListDirective> Leader;
-    CreateObjListDirective(OBJLIST_DELAY, &Leader.Pointer);
-    FObjListDelay* const Delay = static_cast<FObjListDelay*>(Leader.Pointer);
-    Delay->SetDelay(25.0f);                                                // FUN_06f27940
-    Delay->Op.Priority = 1;                                                // +0x114
-    LeaderDirectives.Items.push_back(Leader.Pointer);                      // FUN_06f1e390
-    Leader->AddRef();
+    MissionDirectiveList leaderDirectives;
+    RefHandle<CObjListDirective> leader;
+    CreateObjListDirective(OBJLIST_DELAY, &leader.pointer);
+    CObjListDelay* const delay = static_cast<CObjListDelay*>(leader.pointer);
+    delay->SetDelay(25.0f);                                                // FUN_06f27940
+    delay->m_Op.m_Priority = 1;                                                // +0x114
+    leaderDirectives.m_Items.push_back(leader.pointer);                      // FUN_06f1e390
+    leader->AddRef();
 
-    for (int Index = 0; Index < FormationsToSpawn; ++Index)
+    for (int index = 0; index < m_FormationsToSpawn; ++index)
     {
         // Deviation: with nothing picked (an empty copy or a zero sum) retail goes on with the
         // list head's uninitialised value and frees the head itself (undefined); the port
         // skips that formation.
-        std::list<FRandEncPosition>::iterator const Picked =
-            RandEncPickWeighted(&FreePositions, &FRandEncPosition::Weight);
-        if (Picked == FreePositions.end())
+        std::list<RandEncPosition>::iterator const picked =
+            RandEncPickWeighted(&freePositions, &RandEncPosition::weight);
+        if (picked == freePositions.end())
             continue;
 
-        Vector PointOffset;
-        Vector const Point = {Picked->Position.x, Picked->Position.y, Picked->Position.z};
-        TransformByMatrix(&PointOffset, &TargetMatrix, &Point);
-        Placement.Translation.x = TargetPosition.x + PointOffset.x;       // FUN_06f0bb80
-        Placement.Translation.y = TargetPosition.y + PointOffset.y;
-        Placement.Translation.z = TargetPosition.z + PointOffset.z;
+        Vector pointOffset;
+        Vector const point = {picked->position.x, picked->position.y, picked->position.z};
+        TransformByMatrix(&pointOffset, &targetMatrix, &point);
+        placement.translation.x = targetPosition.x + pointOffset.x;       // FUN_06f0bb80
+        placement.translation.y = targetPosition.y + pointOffset.y;
+        placement.translation.z = targetPosition.z + pointOffset.z;
 
-        FreePositions.erase(Picked);
+        freePositions.erase(picked);
 
-        Matrix Rotation;
-        MultiplyMatrices(&Rotation, &Turn, &TargetMatrix);
-        Placement.Rotation = Rotation;
-        SpawnLaneFormation(&Placement, -1, &LeaderDirectives.Items, nullptr, nullptr);
+        Matrix rotation;
+        MultiplyMatrices(&rotation, &turn, &targetMatrix);
+        placement.rotation = rotation;
+        SpawnLaneFormation(&placement, -1, &leaderDirectives.m_Items, nullptr, nullptr);
     }
 
-    FormationsToSpawn = 0;
-    if (Leader.Pointer != nullptr)
+    m_FormationsToSpawn = 0;
+    if (leader.pointer != nullptr)
     {
-        Leader.Pointer->Release();
-        Leader.Pointer = nullptr;
+        leader.pointer->Release();
+        leader.pointer = nullptr;
     }
 }
 
 // FUN_06f832b0.
-bool FRandEncTLParams::SpawnLaneFormation(Transform const* Placement, int Count,
-                                          std::list<FObjListDirective*> const* Directives,
-                                          std::list<FRandEncShipChoice> const* Choices,
-                                          std::list<TString<0x30>>* Names)
+bool CRandEncTLParams::SpawnLaneFormation(Transform const* placement, int count,
+                                          std::list<CObjListDirective*> const* directives,
+                                          std::list<RandEncShipChoice> const* choices,
+                                          std::list<FixedString<0x30>>* names)
 {
     // Deviation: with nothing picked retail writes the count into the list head's
     // uninitialised value and spawns from it (undefined); the port creates nothing.
-    std::list<FRandEncFormation>::iterator const Picked =
-        RandEncPickWeighted(&Formations, &FRandEncFormation::Weight);
-    if (Picked == Formations.end())
+    std::list<RandEncFormation>::iterator const picked =
+        RandEncPickWeighted(&m_Formations, &RandEncFormation::weight);
+    if (picked == m_Formations.end())
         return true;
-    FRandEncFormation& Formation = *Picked;
+    RandEncFormation& formation = *picked;
 
-    if (Count == -1)
+    if (count == -1)
     {
-        int const Min = Formation.MinCount;
-        int const Max = Formation.MaxCount;
-        Count = std::rand() * (Max - Min + 1) / 32768 + Min;
+        int const minimum = formation.minCount;
+        int const maximum = formation.maxCount;
+        count = std::rand() * (maximum - minimum + 1) / 32768 + minimum;
     }
-    Formation.Count = Count;
+    formation.count = count;
 
-    std::list<FContentNpcShipParams> Blocks;                               // FUN_06ef6b80
-    for (int Index = 0; Index < Formation.Count; ++Index)
+    std::list<CContentNpcShipParams> blocks;                               // FUN_06ef6b80
+    for (int index = 0; index < formation.count; ++index)
     {
         // The block (FUN_06f33500), then a name block that is never read (retail dead local,
         // dtor FUN_06ef4e60); kept for the construction / destruction order.
-        FContentNpcShipParams Params;
-        FNpcNameParams UnusedName;
+        CContentNpcShipParams params;
+        NpcNameParams unusedName;
 
-        if (Names == nullptr)
+        if (names == nullptr)
         {
-            char Nickname[0x60];
-            std::sprintf(Nickname, "rand_enc_ship_%d", ShipNameCounter);
-            ++ShipNameCounter;
-            Params.Nickname = Nickname;                                    // FUN_06ed0160
+            char nickname[0x60];
+            std::sprintf(nickname, "rand_enc_ship_%d", m_ShipNameCounter);
+            ++m_ShipNameCounter;
+            params.m_Nickname = nickname;                                    // FUN_06ed0160
         }
         else
         {
-            Params.Nickname = Names->front().Data;
-            Names->pop_front();                                            // FUN_06ecfe80
+            params.m_Nickname = names->front().data;
+            names->pop_front();                                            // FUN_06ecfe80
         }
 
         // Longevity 24.0f = DAT_06fbc18c.
-        Params.ControllerId = ControllerId;
-        Params.Orientation = Placement->Rotation;
-        Params.Position = Placement->Translation;
-        Params.Longevity = 24.0f;
-        for (std::list<unsigned int>::iterator Label = Labels.begin(); Label != Labels.end();
-             ++Label)
-            Params.LabelIds.push_back(*Label);                          // FUN_06f1e390
+        params.m_ControllerID = m_ControllerID;
+        params.m_Orientation = placement->rotation;
+        params.m_Position = placement->translation;
+        params.m_Longevity = 24.0f;
+        for (std::list<unsigned int>::iterator label = m_Labels.begin(); label != m_Labels.end();
+             ++label)
+            params.m_LabelIDs.push_back(*label);                          // FUN_06f1e390
 
         // The ship classes -- a weighted ship choice (deviation: retail reads the list head's
         // value when nothing is picked; the port leaves them empty) or Choices' Index-th
         // element -- passed straight to FUN_06f35890 (only its classes are read).
-        FEncounterShip Line;
-        if (Choices == nullptr)
+        EncounterShip line;
+        if (choices == nullptr)
         {
-            std::list<FRandEncShipChoice>::iterator const Choice =
-                RandEncPickWeighted(&Formation.ShipChoices, &FRandEncShipChoice::Weight);
-            if (Choice != Formation.ShipChoices.end())
-                Line.ShipClasses = Choice->ShipClasses;
+            std::list<RandEncShipChoice>::iterator const choice =
+                RandEncPickWeighted(&formation.shipChoices, &RandEncShipChoice::weight);
+            if (choice != formation.shipChoices.end())
+                line.shipClasses = choice->shipClasses;
         }
         else
         {
-            std::list<FRandEncShipChoice>::const_iterator Choice = Choices->begin();
-            for (int Step = 0; Step < Index; ++Step)
-                ++Choice;
-            Line.ShipClasses = Choice->ShipClasses;
+            std::list<RandEncShipChoice>::const_iterator choice = choices->begin();
+            for (int step = 0; step < index; ++step)
+                ++choice;
+            line.shipClasses = choice->shipClasses;
         }
 
         // No arch -> this ship is skipped.
-        FNpcShipArch* const Arch =
-            PickFactionShipLineArch((unsigned int)AttackerRep, &Line, -1);
-        if (Arch == nullptr)
+        NpcShipArch* const arch =
+            PickFactionShipLineArch((unsigned int)m_AttackerRep, &line, -1);
+        if (arch == nullptr)
             continue;
 
         // A named pilot of the attacker faction; the arch with the encounter's pilot (+0x18);
         // the job's scan chance 1.0 (+0x4f4); the name reputation. The name block dies right
         // after the level store, before the leader directives, hence its own scope.
         {
-            FNpcNameParams Name;
-            PickNpcNameGender((unsigned int)AttackerRep, &Name);  // FUN_06f319b0
-            FNpcNameRequest Request;                                           // FUN_06f31650
-            if (BuildNpcName((unsigned int)AttackerRep, &Request, &Name, true))
+            NpcNameParams name;
+            PickNpcNameGender((unsigned int)m_AttackerRep, &name);  // FUN_06f319b0
+            NpcNameRequest request;                                           // FUN_06f31650
+            if (BuildNpcName((unsigned int)m_AttackerRep, &request, &name, true))
             {
-                ApplyNpcShipFaction((unsigned int)AttackerRep, Name.Gender, &Params);
-                ApplyNpcShipArch(&Params, Arch, &PilotId, nullptr);
-                Params.Personality.JobParams.ScanChance = 1.0f;
-                if (Params.ReputationHandle != nullptr)
+                ApplyNpcShipFaction((unsigned int)m_AttackerRep, name.gender, &params);
+                ApplyNpcShipArch(&params, arch, &m_PilotID, nullptr);
+                params.m_Personality.m_JobParams.scanChance = 1.0f;
+                if (params.m_ReputationHandle != nullptr)
                 {
-                    Params.ReputationHandle->Release();                        // FUN_06f28e10
-                    Params.ReputationHandle = nullptr;
+                    params.m_ReputationHandle->Release();                        // FUN_06f28e10
+                    params.m_ReputationHandle = nullptr;
                 }
-                CreateNpcNameReputation(&Name, &Params.ReputationHandle);      // FUN_06f31910
+                CreateNpcNameReputation(&name, &params.m_ReputationHandle);      // FUN_06f31910
             }
-            Params.Level = Arch->Level;                                        // arch +0x24
+            params.m_Level = arch->m_Level;                                        // arch +0x24
         }
 
         // The leader gets the directives (one AddRef each).
-        if (Index == 0)
+        if (index == 0)
         {
-            for (std::list<FObjListDirective*>::const_iterator It = Directives->begin();
-                 It != Directives->end(); ++It)
+            for (std::list<CObjListDirective*>::const_iterator it = directives->begin();
+                 it != directives->end(); ++it)
             {
-                Params.Directives.Items.push_back(*It);
-                (*It)->AddRef();
+                params.m_Directives.m_Items.push_back(*it);
+                (*it)->AddRef();
             }
         }
-        Blocks.push_back(Params);                                          // FUN_06efc860
+        blocks.push_back(params);                                          // FUN_06efc860
     }
 
     // A random segment of the ring zone's path (the GetZoneSegments result is not read) and
     // the placement plan (defaults FUN_06f83ad0). Retail indexes the segments and the first
     // block without an emptiness test.
-    FPatrolPath* const Path = TargetZone->GetPath();
-    std::vector<FPatrolPathSegment> Segments;
-    Path->GetZoneSegments(TargetZone->ZoneId, &Segments);
-    int const SegmentCount = (int)Segments.size();
-    FPatrolPathSegment const& Segment = Segments[std::rand() * SegmentCount / 32768];
-    FSpawnPlan Plan;
-    Plan.Kind = SPAWN_PLAN_NONE;
-    Plan.RingId = 0;
-    Plan.NextRingId = 0;
-    Plan.DockTarget = 0;
-    Plan.Path = Path;
+    PatrolPath* const path = m_TargetZone->GetPath();
+    std::vector<PatrolPathSegment> segments;
+    path->GetZoneSegments(m_TargetZone->m_ZoneID, &segments);
+    int const segmentCount = (int)segments.size();
+    PatrolPathSegment const& segment = segments[std::rand() * segmentCount / 32768];
+    SpawnPlan plan;
+    plan.kind = SPAWN_PLAN_NONE;
+    plan.ringID = 0;
+    plan.nextRingID = 0;
+    plan.dockTarget = 0;
+    plan.path = path;
 
     // The direction ((rand() * 2) >> 15: 0 -> -1, 1 -> +1) and the point it heads for.
-    Plan.PathDirection = ((std::rand() * 2 / 32768) != 0) ? 1 : -1;
-    if (Plan.PathDirection == 1)
-        Plan.PathTargetPoint = Segment.SecondPoint;
+    plan.pathDirection = ((std::rand() * 2 / 32768) != 0) ? 1 : -1;
+    if (plan.pathDirection == 1)
+        plan.pathTargetPoint = segment.secondPoint;
     else
-        Plan.PathTargetPoint = Segment.FirstPoint;
+        plan.pathTargetPoint = segment.firstPoint;
 
     // A new type 3 guide description (FUN_06f06200) held by the first block (its own
     // reference from new is never dropped, as in retail), the plan copied into it and the
     // ring's zone.
-    FContentNpcShipParams& Leader = Blocks.front();
-    FGuideDesc* const Desc = new FGuideDesc(GUIDE_TYPE_PATROL_PATH, nullptr);
-    if (Leader.GuideDesc.Pointer != Desc)
+    CContentNpcShipParams& leader = blocks.front();
+    CGuideDesc* const desc = new CGuideDesc(GUIDE_TYPE_PATROL_PATH, nullptr);
+    if (leader.m_GuideDesc.pointer != desc)
     {
-        if (Leader.GuideDesc.Pointer != nullptr)
+        if (leader.m_GuideDesc.pointer != nullptr)
         {
-            Leader.GuideDesc.Pointer->Release();
-            Leader.GuideDesc.Pointer = nullptr;
+            leader.m_GuideDesc.pointer->Release();
+            leader.m_GuideDesc.pointer = nullptr;
         }
-        Leader.GuideDesc.Pointer = Desc;
-        if (Desc != nullptr)
-            Desc->AddRef();
+        leader.m_GuideDesc.pointer = desc;
+        if (desc != nullptr)
+            desc->AddRef();
     }
-    static_cast<FGuideDesc*>(Leader.GuideDesc.Pointer)->Plan = Plan;
-    static_cast<FGuideDesc*>(Leader.GuideDesc.Pointer)->WanderZone = &TargetZone->ZoneId;
+    static_cast<CGuideDesc*>(leader.m_GuideDesc.pointer)->m_Plan = plan;
+    static_cast<CGuideDesc*>(leader.m_GuideDesc.pointer)->m_WanderZone = &m_TargetZone->m_ZoneID;
 
     // TU53 FUN_06f63cc0: the two trade targets of the leader's guide.
-    SetLeaderGuideTargets(System, &static_cast<FGuideDesc*>(Leader.GuideDesc.Pointer)->Plan,
-                          &Leader);
+    SetLeaderGuideTargets(m_System, &static_cast<CGuideDesc*>(leader.m_GuideDesc.pointer)->m_Plan,
+                          &leader);
 
-    PlaceFormationBlocks(&Blocks, Formation.Formation, Placement);
-    System->CreateNpcShips(&Blocks, 0, nullptr);
+    PlaceFormationBlocks(&blocks, formation.formation, placement);
+    m_System->CreateNpcShips(&blocks, 0, nullptr);
     return true;
 }
 
 // FUN_06f81d50.
-void FRandEncTLParams::Dump(FILE* File)
+void CRandEncTLParams::Dump(FILE* file)
 {
-    std::fprintf(File, "encounter_type = %s\n", "TL_Attack");
-    std::fprintf(File, "tl_attack_chance = %d\n", TlAttackChance);
-    std::fprintf(File, "tl_attack_chance_read_in = %d\n", TlAttackChanceReadIn);
-    if (!Formations.empty())
-        DumpRandEncFormations(File, this, "saved_formation = %u, %f, %d, %d", true);
-    DumpRandEncNumForms(File, this);
-    if (TargetTradelane != 0)
-        std::fprintf(File, "target_tradelane = %u\n", TargetTradelane);
-    if (TargetShipName.Length != 0)
-        std::fprintf(File, "target_ship_name = %s\n", TargetShipName.Data);
-    if (AttackerRep != -1)
-        std::fprintf(File, "attacker_rep = %d\n", AttackerRep);
-    if (PilotId.Id != 0)
-        std::fprintf(File, "pilot_id = %u\n", PilotId.Id);
+    std::fprintf(file, "encounter_type = %s\n", "TL_Attack");
+    std::fprintf(file, "tl_attack_chance = %d\n", m_TlAttackChance);
+    std::fprintf(file, "tl_attack_chance_read_in = %d\n", m_TlAttackChanceReadIn);
+    if (!m_Formations.empty())
+        DumpRandEncFormations(file, this, "saved_formation = %u, %f, %d, %d", true);
+    DumpRandEncNumForms(file, this);
+    if (m_TargetTradelane != 0)
+        std::fprintf(file, "target_tradelane = %u\n", m_TargetTradelane);
+    if (m_TargetShipName.length != 0)
+        std::fprintf(file, "target_ship_name = %s\n", m_TargetShipName.data);
+    if (m_AttackerRep != -1)
+        std::fprintf(file, "attacker_rep = %d\n", m_AttackerRep);
+    if (m_PilotID.m_ID != 0)
+        std::fprintf(file, "pilot_id = %u\n", m_PilotID.m_ID);
 }
 
 // LAB_06ee9660.
-int FRandEncSPParams::GetType()
+int CRandEncSPParams::GetType()
 {
-    return kRandEncParamsSP;
+    return RAND_ENC_PARAMS_SP;
 }
 
 // FUN_06f80f10. "time" prints +0xb8 before +0xb4.
-void FRandEncSPParams::Dump(FILE* File)
+void CRandEncSPParams::Dump(FILE* file)
 {
-    std::fprintf(File, "encounter_type = %s\n", "SP_Attack");
-    if (ActivationType == kRandEncActivationTime)
-        std::fprintf(File, "activation_type = time, %f, %f\n",
-                     (double)ActivationTime[1], (double)ActivationTime[0]);
-    else if (ActivationType == kRandEncActivationLocation)
-        std::fprintf(File, "activation_type = location, %f, %f, %f, %d\n",
-                     (double)ActivationLocation.x,
-                     (double)ActivationLocation.y,
-                     (double)ActivationLocation.z, ActivationRange);
+    std::fprintf(file, "encounter_type = %s\n", "SP_Attack");
+    if (m_ActivationType == RAND_ENC_ACTIVATION_TIME)
+        std::fprintf(file, "activation_type = time, %f, %f\n",
+                     (double)m_ActivationTime[1], (double)m_ActivationTime[0]);
+    else if (m_ActivationType == RAND_ENC_ACTIVATION_LOCATION)
+        std::fprintf(file, "activation_type = location, %f, %f, %f, %d\n",
+                     (double)m_ActivationLocation.x,
+                     (double)m_ActivationLocation.y,
+                     (double)m_ActivationLocation.z, m_ActivationRange);
     else
-        std::fprintf(File, "activation_type = time_cumulative, %f\n",
-                     (double)CumulativeTime);
-    if (TargetShipName.Length != 0)
-        std::fprintf(File, "target_ship_name = %s\n", TargetShipName.Data);
-    if (!Formations.empty())
-        DumpRandEncFormations(File, this, "formation = %s, %f, %d, %d", false);
-    DumpRandEncNumForms(File, this);
-    for (std::list<FRandEncPosition>::iterator It = Positions.begin(); It != Positions.end(); ++It)
-        std::fprintf(File, "formation_position = %f, %f, %f\n",
-                     (double)It->Position.x, (double)It->Position.y,
-                     (double)It->Position.z);
-    if (AttackerRep != -1)
-        std::fprintf(File, "attacker_rep = %d\n", AttackerRep);
-    if (PilotId.Id != 0)
-        std::fprintf(File, "pilot_id = %u\n", PilotId.Id);
+        std::fprintf(file, "activation_type = time_cumulative, %f\n",
+                     (double)m_CumulativeTime);
+    if (m_TargetShipName.length != 0)
+        std::fprintf(file, "target_ship_name = %s\n", m_TargetShipName.data);
+    if (!m_Formations.empty())
+        DumpRandEncFormations(file, this, "formation = %s, %f, %d, %d", false);
+    DumpRandEncNumForms(file, this);
+    for (std::list<RandEncPosition>::iterator it = m_Positions.begin(); it != m_Positions.end(); ++it)
+        std::fprintf(file, "formation_position = %f, %f, %f\n",
+                     (double)it->position.x, (double)it->position.y,
+                     (double)it->position.z);
+    if (m_AttackerRep != -1)
+        std::fprintf(file, "attacker_rep = %d\n", m_AttackerRep);
+    if (m_PilotID.m_ID != 0)
+        std::fprintf(file, "pilot_id = %u\n", m_PilotID.m_ID);
 }
 
 // FUN_06f81ed0. Only message 0x20 ever sets the result.
-bool FRandEncTLPopulator::Accept(FRandEncParams* Params, pub::Controller::EMessage MessageId,
-                                 void const* MessageParms)
+bool CRandEncTLPopulator::Accept(CRandEncParams* params, pub::Controller::Message messageID,
+                                 void const* messageParms)
 {
-    FRandEncTLParams* const Lane = static_cast<FRandEncTLParams*>(Params);
-    bool bTrigger = false;
+    CRandEncTLParams* const lane = static_cast<CRandEncTLParams*>(params);
+    bool trigger = false;
 
-    if (MessageId == pub::Controller::EMessage::SpaceExit)
+    if (messageID == pub::Controller::Message::SPACE_EXIT)
     {
-        Reset(Params);                                      // virtual, slot 5
-        return bTrigger;
+        Reset(params);                                      // virtual, slot 5
+        return trigger;
     }
 
-    if (MessageId == pub::Controller::EMessage::TradelaneEnter)
+    if (messageID == pub::Controller::Message::TRADELANE_ENTER)
     {
         // A ship entered a trade lane: {ship, entry ring, exit ring, system}.
-        if (bAttackArmed)
-            return bTrigger;
-        unsigned int const* const Parms = static_cast<unsigned int const*>(MessageParms);
-        std::vector<FTradeLaneRing> Rings;
+        if (m_AttackArmed)
+            return trigger;
+        unsigned int const* const parms = static_cast<unsigned int const*>(messageParms);
+        std::vector<TradeLaneRing> rings;
 
         // Only the encounter player's ship.
-        FContentPlayerShip* const Ship = Lane->Player->ShipObject;
-        if (Ship == nullptr || Parms[0] != Ship->SpaceObjId)
-            return bTrigger;
+        CContentPlayerShip* const ship = lane->m_Player->m_ShipObject;
+        if (ship == nullptr || parms[0] != ship->m_SpaceObjID)
+            return trigger;
 
-        if (Lane->TargetTradelane == 0)
+        if (lane->m_TargetTradelane == 0)
         {
             // The attack chance, rand() * 101 >> 15 against +0xa0; a failed roll raises the
             // chance by 15.
-            int const Roll = std::rand() * 0x65 / 32768;
-            if (Roll > Lane->TlAttackChance)
+            int const roll = std::rand() * 0x65 / 32768;
+            if (roll > lane->m_TlAttackChance)
             {
-                Lane->TlAttackChance += 15;
-                return bTrigger;
+                lane->m_TlAttackChance += 15;
+                return trigger;
             }
-            Lane->EntryRing = Parms[1];
-            Lane->ExitRing = Parms[2];
-            FSystemInfo* const System = FindSystemInfo(&Parms[3]);
-            Lane->System = System;
-            System->GetTradeLaneRingsByRing(&Lane->EntryRing, &Rings);     // FUN_06f77bd0
-            TrimTravelledRings(Lane, &Rings);
+            lane->m_EntryRing = parms[1];
+            lane->m_ExitRing = parms[2];
+            CSystemInfo* const system = FindSystemInfo(&parms[3]);
+            lane->m_System = system;
+            system->GetTradeLaneRingsByRing(&lane->m_EntryRing, &rings);     // FUN_06f77bd0
+            TrimTravelledRings(lane, &rings);
 
             // A random ring of the stretch.
-            if (Rings.empty())
-                return bTrigger;
-            int const Count = (int)Rings.size();
-            int Index = 0;
-            if (Count - 1 != 0)
-                Index = std::rand() * Count / 32768;
-            Lane->TargetTradelane = Rings[Index].ObjectId;
-            Lane->TargetObjectId = Lane->TargetTradelane;
+            if (rings.empty())
+                return trigger;
+            int const count = (int)rings.size();
+            int index = 0;
+            if (count - 1 != 0)
+                index = std::rand() * count / 32768;
+            lane->m_TargetTradelane = rings[index].objectID;
+            lane->m_TargetObjectID = lane->m_TargetTradelane;
         }
         else
         {
             // A scripted ring keeps its id; the direction is still derived from the lane of
             // that ring (the trimmed rings are not read afterwards).
-            Lane->TargetObjectId = Lane->TargetTradelane;
-            Lane->EntryRing = Parms[1];
-            Lane->ExitRing = Parms[2];
-            FSystemInfo* const System = FindSystemInfo(&Parms[3]);
-            Lane->System = System;
-            System->GetTradeLaneRingsByRing(&Lane->TargetTradelane, &Rings);
-            TrimTravelledRings(Lane, &Rings);
+            lane->m_TargetObjectID = lane->m_TargetTradelane;
+            lane->m_EntryRing = parms[1];
+            lane->m_ExitRing = parms[2];
+            CSystemInfo* const system = FindSystemInfo(&parms[3]);
+            lane->m_System = system;
+            system->GetTradeLaneRingsByRing(&lane->m_TargetTradelane, &rings);
+            TrimTravelledRings(lane, &rings);
         }
 
         // Six default spawn points along the travel direction.
-        if (Lane->Positions.size() == 0)
+        if (lane->m_Positions.size() == 0)
         {
-            PushLaneSpawnPoint(Lane, 0.0f, 3000, 80.0f);
-            PushLaneSpawnPoint(Lane, 1250.0f, 4000, 2.5f);
-            PushLaneSpawnPoint(Lane, -1250.0f, 4000, 2.5f);
-            PushLaneSpawnPoint(Lane, 2000.0f, 5000, 5.0f);
-            PushLaneSpawnPoint(Lane, -2000.0f, 5000, 5.0f);
-            PushLaneSpawnPoint(Lane, 0.0f, 6750, 5.0f);
+            PushLaneSpawnPoint(lane, 0.0f, 3000, 80.0f);
+            PushLaneSpawnPoint(lane, 1250.0f, 4000, 2.5f);
+            PushLaneSpawnPoint(lane, -1250.0f, 4000, 2.5f);
+            PushLaneSpawnPoint(lane, 2000.0f, 5000, 5.0f);
+            PushLaneSpawnPoint(lane, -2000.0f, 5000, 5.0f);
+            PushLaneSpawnPoint(lane, 0.0f, 6750, 5.0f);
         }
 
-        if (Lane->PilotId.IsEmpty())
-            Lane->PilotId.Id = CreateID("pilot_0");
-        if (Lane->FormationsToSpawn == 0)
+        if (lane->m_PilotID.IsEmpty())
+            lane->m_PilotID.m_ID = CreateID("pilot_0");
+        if (lane->m_FormationsToSpawn == 0)
         {
-            if (Lane->NumFormsMin == 0)
-                Lane->NumFormsMin = 1;
-            if (Lane->NumFormsMax == 0)
-                Lane->NumFormsMax = 3;
-            int const Max = Lane->NumFormsMax;
-            int const Min = Lane->NumFormsMin;
-            Lane->FormationsToSpawn = std::rand() * (Max - Min + 1) / 32768 + Min;
+            if (lane->m_NumFormsMin == 0)
+                lane->m_NumFormsMin = 1;
+            if (lane->m_NumFormsMax == 0)
+                lane->m_NumFormsMax = 3;
+            int const maximum = lane->m_NumFormsMax;
+            int const minimum = lane->m_NumFormsMin;
+            lane->m_FormationsToSpawn = std::rand() * (maximum - minimum + 1) / 32768 + minimum;
         }
 
-        if (Lane->AttackerRep == -1)
+        if (lane->m_AttackerRep == -1)
         {
             // The zone at the attacked ring (GetLocation's result is not tested) must be
             // populated.
-            Vector Position;
-            Matrix Orientation;
-            pub::SpaceObj::GetLocation(Lane->TargetTradelane, Position, Orientation);
-            Lane->TargetZone = Lane->System->FindSmallestZoneAt(&Position);
-            if (Lane->TargetZone == nullptr)
+            Vector position;
+            Matrix orientation;
+            pub::SpaceObj::GetLocation(lane->m_TargetTradelane, position, orientation);
+            lane->m_TargetZone = lane->m_System->FindSmallestZoneAt(&position);
+            if (lane->m_TargetZone == nullptr)
                 return false;
-            weighted_vector<unsigned int> const* const Population =
-                Lane->TargetZone->GetPopulationFactions();
-            if (Population == nullptr)
+            WeightedVector<unsigned int> const* const population =
+                lane->m_TargetZone->GetPopulationFactions();
+            if (population == nullptr)
                 return false;
 
             // Per formation to spawn, a weighted formation; the factions flying any of its
             // ship classes, each once.
-            std::vector<unsigned int> ClassFactions;
-            for (int Index = 0; Index < Lane->FormationsToSpawn; ++Index)
+            std::vector<unsigned int> classFactions;
+            for (int index = 0; index < lane->m_FormationsToSpawn; ++index)
             {
-                std::list<FRandEncFormation>::iterator const Formation =
-                    RandEncPickWeighted(&Lane->Formations, &FRandEncFormation::Weight);
-                if (Formation == Lane->Formations.end())
+                std::list<RandEncFormation>::iterator const formation =
+                    RandEncPickWeighted(&lane->m_Formations, &RandEncFormation::weight);
+                if (formation == lane->m_Formations.end())
                     continue;
-                for (std::list<FRandEncShipChoice>::iterator Choice =
-                         Formation->ShipChoices.begin();
-                     Choice != Formation->ShipChoices.end(); ++Choice)
+                for (std::list<RandEncShipChoice>::iterator choice =
+                         formation->shipChoices.begin();
+                     choice != formation->shipChoices.end(); ++choice)
                 {
-                    std::vector<unsigned int> Factions;
-                    GetNpcClassFactions(&Choice->ShipClasses, &Factions);
-                    for (std::vector<unsigned int>::iterator It = Factions.begin();
-                         It != Factions.end(); ++It)
+                    std::vector<unsigned int> factions;
+                    GetNpcClassFactions(&choice->shipClasses, &factions);
+                    for (std::vector<unsigned int>::iterator it = factions.begin();
+                         it != factions.end(); ++it)
                     {
-                        if (std::find(ClassFactions.begin(), ClassFactions.end(), *It) ==
-                            ClassFactions.end())
-                            ClassFactions.insert(ClassFactions.end(), *It);
+                        if (std::find(classFactions.begin(), classFactions.end(), *it) ==
+                            classFactions.end())
+                            classFactions.insert(classFactions.end(), *it);
                     }
                 }
             }
 
             // The zone's population pairs of those factions.
-            std::list<std::pair<unsigned int, float>> Populated;
-            std::list<std::pair<unsigned int, float>> Allowed;
+            std::list<std::pair<unsigned int, float>> populated;
+            std::list<std::pair<unsigned int, float>> allowed;
             {
-                weighted_vector<unsigned int> const PopulationCopy(*Population);
-                for (std::vector<std::pair<unsigned int, float>>::const_iterator It =
-                         PopulationCopy.Items.begin();
-                     It != PopulationCopy.Items.end(); ++It)
+                WeightedVector<unsigned int> const populationCopy(*population);
+                for (std::vector<std::pair<unsigned int, float>>::const_iterator it =
+                         populationCopy.m_Items.begin();
+                     it != populationCopy.m_Items.end(); ++it)
                 {
-                    if (std::find(ClassFactions.begin(), ClassFactions.end(), It->first) !=
-                        ClassFactions.end())
-                        Populated.push_back(*It);
+                    if (std::find(classFactions.begin(), classFactions.end(), it->first) !=
+                        classFactions.end())
+                        populated.push_back(*it);
                 }
             }
 
             // Those hostile to the player (FUN_06f33f80).
-            int const Vibe = Lane->Player->GetReputation();
-            CollectHostilePairs(&Populated, Vibe, &Allowed);
+            int const vibe = lane->m_Player->GetReputation();
+            CollectHostilePairs(&populated, vibe, &allowed);
 
             // None -> the ring is dropped (+0xb4 = 0) and nothing is
             // armed; else a random attacker and the ship choices it cannot fly erased.
-            if (Allowed.size() == 0)
+            if (allowed.size() == 0)
             {
-                Lane->TargetTradelane = 0;
+                lane->m_TargetTradelane = 0;
                 return false;
             }
-            int const Count = (int)Allowed.size();
-            int Pick = 0;
-            if (Count - 1 != 0)
-                Pick = std::rand() * Count / 32768;
-            std::list<std::pair<unsigned int, float>>::iterator Picked = Allowed.begin();
-            for (unsigned int Step = (unsigned int)Pick; Step != 0; --Step)
-                ++Picked;
-            Lane->AttackerRep = (int)Picked->first;
+            int const count = (int)allowed.size();
+            int pick = 0;
+            if (count - 1 != 0)
+                pick = std::rand() * count / 32768;
+            std::list<std::pair<unsigned int, float>>::iterator picked = allowed.begin();
+            for (unsigned int step = (unsigned int)pick; step != 0; --step)
+                ++picked;
+            lane->m_AttackerRep = (int)picked->first;
 
-            for (std::list<FRandEncFormation>::iterator Formation = Lane->Formations.begin();
-                 Formation != Lane->Formations.end(); ++Formation)
+            for (std::list<RandEncFormation>::iterator formation = lane->m_Formations.begin();
+                 formation != lane->m_Formations.end(); ++formation)
             {
-                std::list<FRandEncShipChoice>::iterator Choice = Formation->ShipChoices.begin();
-                while (Choice != Formation->ShipChoices.end())
+                std::list<RandEncShipChoice>::iterator choice = formation->shipChoices.begin();
+                while (choice != formation->shipChoices.end())
                 {
-                    if (FactionHasNpcClass((unsigned int)Lane->AttackerRep,
-                                           &Choice->ShipClasses))
-                        ++Choice;
+                    if (FactionHasNpcClass((unsigned int)lane->m_AttackerRep,
+                                           &choice->shipClasses))
+                        ++choice;
                     else
-                        Choice = Formation->ShipChoices.erase(Choice);  // FUN_06f81940
+                        choice = formation->shipChoices.erase(choice);  // FUN_06f81940
                 }
             }
         }
 
-        bAttackArmed = true;
+        m_AttackArmed = true;
         return false;
     }
 
-    if (MessageId == pub::Controller::EMessage::Heartbeat)
+    if (messageID == pub::Controller::Message::HEARTBEAT)
     {
         // Armed -> fire once the player's ship is within 10000 of the ring: the squared
         // distance (FUN_06f242e0, -1.0 when a location fails) through ftol (the low dword of
         // the truncated 64-bit value) against 100000000, signed.
-        if (bAttackArmed)
+        if (m_AttackArmed)
         {
-            unsigned int ShipId = Lane->Player->ShipObject->SpaceObjId;
-            double const DistanceSq = GetObjectDistanceSq(&Lane->TargetTradelane, &ShipId);
-            int const Truncated = (int)(
-                (unsigned int)(long long)DistanceSq);
-            if (Truncated <= 100000000)
-                bTrigger = true;
+            unsigned int shipID = lane->m_Player->m_ShipObject->m_SpaceObjID;
+            double const distanceSq = GetObjectDistanceSq(&lane->m_TargetTradelane, &shipID);
+            int const truncated = (int)(
+                (unsigned int)(long long)distanceSq);
+            if (truncated <= 100000000)
+                trigger = true;
         }
-        // Without a target (+0x84 masked with 0x3fffffff) the named ship (FindObjectIdByName
+        // Without a target (+0x84 masked with 0x3fffffff) the named ship (FindObjectIDByName
         // on +8 with the controller id) or else the player's ship.
-        if ((Lane->GotoTargetId & GIdValueMask) != 0)
-            return bTrigger;
+        if ((lane->m_GotoTargetID & ID_VALUE_MASK) != 0)
+            return trigger;
 
-        if (Lane->TargetShipName.Length == 0)
+        if (lane->m_TargetShipName.length == 0)
         {
-            Lane->GotoTargetId = Lane->Player->ShipObject->SpaceObjId;
+            lane->m_GotoTargetID = lane->m_Player->m_ShipObject->m_SpaceObjID;
         }
         else
         {
-            unsigned int const TargetId =
-                Lane->System->FindObjectIdByName(&Lane->TargetShipName, Lane->ControllerId);
-            if (TargetId != 0)
-                Lane->GotoTargetId = TargetId;
+            unsigned int const targetID =
+                lane->m_System->FindObjectIDByName(&lane->m_TargetShipName, lane->m_ControllerID);
+            if (targetID != 0)
+                lane->m_GotoTargetID = targetID;
             else
-                Lane->GotoTargetId = Lane->Player->ShipObject->SpaceObjId;
+                lane->m_GotoTargetID = lane->m_Player->m_ShipObject->m_SpaceObjID;
         }
-        return bTrigger;
+        return trigger;
     }
 
-    if (MessageId == pub::Controller::EMessage::SystemEnter)
+    if (messageID == pub::Controller::Message::SYSTEM_ENTER)
     {
-        if (Lane->TlAttackChance <= 0x32)
-            Lane->TlAttackChance = Lane->TlAttackChanceReadIn;
+        if (lane->m_TlAttackChance <= 0x32)
+            lane->m_TlAttackChance = lane->m_TlAttackChanceReadIn;
     }
-    return bTrigger;
+    return trigger;
 }
 
 // FUN_06f82b90. Same frame as the SP parse (state saved and
 // restored, [RandomEncounter] / [MsnRandEnc] with a value), with the lane keys.
-void FRandEncTLPopulator::Parse(INI_Reader* Reader, FRandEncParams* Params)
+void CRandEncTLPopulator::Parse(INIReader* reader, CRandEncParams* params)
 {
-    FRandEncTLParams* const Lane = static_cast<FRandEncTLParams*>(Params);
-    INI_Reader::State Saved;
-    Reader->get_state(Saved);
-    if ((Reader->is_header("RandomEncounter") || Reader->is_header("MsnRandEnc")) &&
-        Reader->read_value())
+    CRandEncTLParams* const lane = static_cast<CRandEncTLParams*>(params);
+    INIReader::State saved;
+    reader->GetState(saved);
+    if ((reader->IsHeader("RandomEncounter") || reader->IsHeader("MsnRandEnc")) &&
+        reader->ReadValue())
     {
         do
         {
-            if (Reader->is_value("target_tradelane_name"))
+            if (reader->IsValue("target_tradelane_name"))
             {
-                Lane->TargetTradelane = pub::GetNicknameId(Reader->get_value_string(0));
+                lane->m_TargetTradelane = pub::GetNicknameID(reader->GetValueString(0));
             }
-            else if (Reader->is_value("target_tradelane"))
+            else if (reader->IsValue("target_tradelane"))
             {
-                Lane->TargetTradelane = (unsigned int)Reader->get_value_int(0);
+                lane->m_TargetTradelane = (unsigned int)reader->GetValueInt(0);
             }
-            else if (Reader->is_value("target_ship_name"))
+            else if (reader->IsValue("target_ship_name"))
             {
-                Lane->TargetShipName = Reader->get_value_string(0);         // FUN_06ea9f40 0x30
+                lane->m_TargetShipName = reader->GetValueString(0);         // FUN_06ea9f40 0x30
             }
-            else if (Reader->is_value("attacker_rep_name"))
+            else if (reader->IsValue("attacker_rep_name"))
             {
-                unsigned int Group = (unsigned int)Lane->AttackerRep;
-                pub::Reputation::GetReputationGroup(Group, Reader->get_value_string(0));
-                Lane->AttackerRep = (int)Group;
+                unsigned int group = (unsigned int)lane->m_AttackerRep;
+                pub::Reputation::GetReputationGroup(group, reader->GetValueString(0));
+                lane->m_AttackerRep = (int)group;
             }
-            else if (Reader->is_value("attacker_rep"))
+            else if (reader->IsValue("attacker_rep"))
             {
-                Lane->AttackerRep = Reader->get_value_int(0);
+                lane->m_AttackerRep = reader->GetValueInt(0);
             }
-            else if (Reader->is_value("pilot"))
+            else if (reader->IsValue("pilot"))
             {
-                Lane->PilotId.Id = CreateID(Reader->get_value_string(0));
+                lane->m_PilotID.m_ID = CreateID(reader->GetValueString(0));
             }
-            else if (Reader->is_value("pilot_id"))
+            else if (reader->IsValue("pilot_id"))
             {
-                Lane->PilotId.Id = (unsigned int)Reader->get_value_int(0);
+                lane->m_PilotID.m_ID = (unsigned int)reader->GetValueInt(0);
             }
-            else if (Reader->is_value("tl_attack_chance"))
+            else if (reader->IsValue("tl_attack_chance"))
             {
-                Lane->TlAttackChanceReadIn = Reader->get_value_int(0);
-                Lane->TlAttackChance = Reader->get_value_int(0);
+                lane->m_TlAttackChanceReadIn = reader->GetValueInt(0);
+                lane->m_TlAttackChance = reader->GetValueInt(0);
             }
-            else if (Reader->is_value("tl_attack_chance_read_in"))
+            else if (reader->IsValue("tl_attack_chance_read_in"))
             {
-                Lane->TlAttackChanceReadIn = Reader->get_value_int(0);
+                lane->m_TlAttackChanceReadIn = reader->GetValueInt(0);
             }
-            else if (Reader->is_value("formation") || Reader->is_value("saved_formation"))
+            else if (reader->IsValue("formation") || reader->IsValue("saved_formation"))
             {
                 // "formation" names both by value 0; "saved_formation" gives the ids as
                 // numbers (value 0 for both).
-                FRandEncFormation Formation;
-                Formation.Nickname.clear();
-                if (Reader->is_value("formation"))
+                RandEncFormation formation;
+                formation.nickname.Clear();
+                if (reader->IsValue("formation"))
                 {
-                    Formation.Nickname.Id = CreateID(Reader->get_value_string(0));
-                    unsigned int const FormationId = CreateID(Reader->get_value_string(0));
-                    Formation.Formation = FindFormation(&FormationId);
+                    formation.nickname.m_ID = CreateID(reader->GetValueString(0));
+                    unsigned int const formationID = CreateID(reader->GetValueString(0));
+                    formation.formation = FindFormation(&formationID);
                 }
                 else
                 {
-                    Formation.Nickname.Id = (unsigned int)Reader->get_value_int(0);
-                    unsigned int const FormationId =
-                        (unsigned int)Reader->get_value_int(0);
-                    Formation.Formation = FindFormation(&FormationId);
+                    formation.nickname.m_ID = (unsigned int)reader->GetValueInt(0);
+                    unsigned int const formationID =
+                        (unsigned int)reader->GetValueInt(0);
+                    formation.formation = FindFormation(&formationID);
                 }
-                ParseRandEncFormationValues(Reader, Lane, &Formation, true);
+                ParseRandEncFormationValues(reader, lane, &formation, true);
             }
-            else if (Reader->is_value("orientation"))
+            else if (reader->IsValue("orientation"))
             {
-                Lane->SpawnAngle = (float)(
-                    (double)Reader->get_value_float(0) * GRandEncDegToRad);
-                if (!Reader->is_value_empty(1))
-                    Lane->SpawnDistance = Reader->get_value_float(1);
+                lane->m_SpawnAngle = (float)(
+                    (double)reader->GetValueFloat(0) * RAND_ENC_DEG_TO_RAD);
+                if (!reader->IsValueEmpty(1))
+                    lane->m_SpawnDistance = reader->GetValueFloat(1);
             }
-            else if (Reader->is_value("radius"))
+            else if (reader->IsValue("radius"))
             {
-                Lane->EmptyPosRadius = (int)Reader->get_value_float(0);    // ftol
+                lane->m_EmptyPosRadius = (int)reader->GetValueFloat(0);    // ftol
             }
-            else if (Reader->is_value("label"))
+            else if (reader->IsValue("label"))
             {
-                Lane->Labels.push_back(CreateID(Reader->get_value_string(0)));
+                lane->m_Labels.push_back(CreateID(reader->GetValueString(0)));
             }
-            else if (Reader->is_value("num_forms"))
+            else if (reader->IsValue("num_forms"))
             {
-                Lane->NumFormsMin = Reader->get_value_int(0);
-                Lane->NumFormsMax = Reader->get_value_int(1);
-                Lane->FormationsToSpawn =
-                    std::rand() * (Lane->NumFormsMax - Lane->NumFormsMin + 1) / 32768 +
-                    Lane->NumFormsMin;
+                lane->m_NumFormsMin = reader->GetValueInt(0);
+                lane->m_NumFormsMax = reader->GetValueInt(1);
+                lane->m_FormationsToSpawn =
+                    std::rand() * (lane->m_NumFormsMax - lane->m_NumFormsMin + 1) / 32768 +
+                    lane->m_NumFormsMin;
             }
-        } while (Reader->read_value());
+        } while (reader->ReadValue());
     }
-    Reader->set_state(Saved);
+    reader->SetState(saved);
 }
 
 // LAB_06f83280 (RET 4): +8 = 0; Params +0x84 = 0, +0xa0 = +0xa4, +0xb4 = 0.
-void FRandEncTLPopulator::Reset(FRandEncParams* Params)
+void CRandEncTLPopulator::Reset(CRandEncParams* params)
 {
-    FRandEncTLParams* const Lane = static_cast<FRandEncTLParams*>(Params);
-    bAttackArmed = false;
-    Lane->GotoTargetId = 0;
-    Lane->TlAttackChance = Lane->TlAttackChanceReadIn;
-    Lane->TargetTradelane = 0;
+    CRandEncTLParams* const lane = static_cast<CRandEncTLParams*>(params);
+    m_AttackArmed = false;
+    lane->m_GotoTargetID = 0;
+    lane->m_TlAttackChance = lane->m_TlAttackChanceReadIn;
+    lane->m_TargetTradelane = 0;
 }
 
 // FUN_06f80680.
-bool FRandEncSPPopulator::Accept(FRandEncParams* Params, pub::Controller::EMessage MessageId,
-                                 void const* MessageParms)
+bool CRandEncSPPopulator::Accept(CRandEncParams* params, pub::Controller::Message messageID,
+                                 void const* messageParms)
 {
-    FRandEncSPParams* const Space = static_cast<FRandEncSPParams*>(Params);
-    bool bTrigger = false;
+    CRandEncSPParams* const space = static_cast<CRandEncSPParams*>(params);
+    bool trigger = false;
 
-    if (MessageId != pub::Controller::EMessage::Heartbeat)
+    if (messageID != pub::Controller::Message::HEARTBEAT)
     {
-        if (MessageId == pub::Controller::EMessage::SpaceExit)
-            Reset(Params);                                  // virtual, slot 5
-        return bTrigger;
+        if (messageID == pub::Controller::Message::SPACE_EXIT)
+            Reset(params);                                  // virtual, slot 5
+        return trigger;
     }
 
     // A player with a ship object and a system; a ship in a trade lane (FUN_06f57710) stops
     // the encounter.
-    FContentPlayerState* const Player = Space->Player;
-    if (Player == nullptr)
-        return bTrigger;
-    FContentPlayerShip* const Ship = Player->ShipObject;
-    FSystemInfo* const PlayerSystem = Player->GetSystemRecord();
-    if (Player->ShipObject == nullptr || PlayerSystem == nullptr || Ship == nullptr)
-        return bTrigger;
-    if (Ship->IsInTradeLane())
-        return bTrigger;
+    CContentPlayerState* const player = space->m_Player;
+    if (player == nullptr)
+        return trigger;
+    CContentPlayerShip* const ship = player->m_ShipObject;
+    CSystemInfo* const playerSystem = player->GetSystemRecord();
+    if (player->m_ShipObject == nullptr || playerSystem == nullptr || ship == nullptr)
+        return trigger;
+    if (ship->IsInTradeLane())
+        return trigger;
 
     // +8 = the player's system; without a target (+0x84, masked with
-    // 0x3fffffff) the named ship (FindObjectIdByName with the controller id) or else the
+    // 0x3fffffff) the named ship (FindObjectIDByName with the controller id) or else the
     // player's ship becomes both +0x84 and +0x88.
-    FSystemInfo* const System = Player->GetSystemRecord();
-    Space->System = System;
-    if ((Space->GotoTargetId & GIdValueMask) == 0)
+    CSystemInfo* const system = player->GetSystemRecord();
+    space->m_System = system;
+    if ((space->m_GotoTargetID & ID_VALUE_MASK) == 0)
     {
-        unsigned int TargetId;
-        if (Space->TargetShipName.Length == 0)
+        unsigned int targetID;
+        if (space->m_TargetShipName.length == 0)
         {
-            TargetId = Player->ShipObject->SpaceObjId;
+            targetID = player->m_ShipObject->m_SpaceObjID;
         }
         else
         {
-            TargetId = System->FindObjectIdByName(&Space->TargetShipName, Space->ControllerId);
-            if (TargetId == 0)
-                TargetId = Player->ShipObject->SpaceObjId;
+            targetID = system->FindObjectIDByName(&space->m_TargetShipName, space->m_ControllerID);
+            if (targetID == 0)
+                targetID = player->m_ShipObject->m_SpaceObjID;
         }
-        Space->GotoTargetId = TargetId;
-        Space->TargetObjectId = TargetId;
+        space->m_GotoTargetID = targetID;
+        space->m_TargetObjectID = targetID;
     }
 
     // The activation. An unset type becomes "time".
-    if (Space->ActivationType == kRandEncActivationTimeCumulative)
-        Space->ActivationType = kRandEncActivationTime;
-    if (Space->ActivationType == kRandEncActivationTime)
+    if (space->m_ActivationType == RAND_ENC_ACTIVATION_TIME_CUMULATIVE)
+        space->m_ActivationType = RAND_ENC_ACTIVATION_TIME;
+    if (space->m_ActivationType == RAND_ENC_ACTIVATION_TIME)
     {
         // Only an exact 0 (DAT_06fb444c) picks the threshold between the ftol'd bounds
         // ([0] high, [1] low).
-        if (Space->CumulativeTime == 0.0f)
+        if (space->m_CumulativeTime == 0.0f)
         {
-            int const High = (int)Space->ActivationTime[0];
-            int const Low = (int)Space->ActivationTime[1];
-            int const Picked = std::rand() * (High - Low + 1) / 32768 + Low;
-            Space->CumulativeTime = (float)(
-                (long long)(unsigned int)Picked);
+            int const high = (int)space->m_ActivationTime[0];
+            int const low = (int)space->m_ActivationTime[1];
+            int const picked = std::rand() * (high - low + 1) / 32768 + low;
+            space->m_CumulativeTime = (float)(
+                (long long)(unsigned int)picked);
         }
         // Below the threshold (or unordered) the message's seconds are added; otherwise both
         // are zeroed and the encounter fires.
-        if (!(ElapsedTime >= Space->CumulativeTime))
+        if (!(m_ElapsedTime >= space->m_CumulativeTime))
         {
-            ElapsedTime = ElapsedTime + *static_cast<float const*>(MessageParms);
+            m_ElapsedTime = m_ElapsedTime + *static_cast<float const*>(messageParms);
         }
         else
         {
-            Space->CumulativeTime = 0.0f;
-            ElapsedTime = 0.0f;
-            bTrigger = true;
+            space->m_CumulativeTime = 0.0f;
+            m_ElapsedTime = 0.0f;
+            trigger = true;
         }
     }
-    else if (Space->ActivationType == kRandEncActivationLocation)
+    else if (space->m_ActivationType == RAND_ENC_ACTIVATION_LOCATION)
     {
         // Fires unless the (squared) range is below the squared distance (or unordered).
-        double const DistanceSq =
-            GetObjectDistanceSqTo(&Space->GotoTargetId, Space->ActivationLocation);
-        if ((double)Space->ActivationRange >= DistanceSq)
-            bTrigger = true;
+        double const distanceSq =
+            GetObjectDistanceSqTo(&space->m_GotoTargetID, space->m_ActivationLocation);
+        if ((double)space->m_ActivationRange >= distanceSq)
+            trigger = true;
     }
 
     // Without an attacker_rep the target's zone must be populated; this runs whether or not
     // the activation fired.
-    weighted_vector<unsigned int> const* Population = nullptr;
-    if (Space->AttackerRep == -1)
+    WeightedVector<unsigned int> const* population = nullptr;
+    if (space->m_AttackerRep == -1)
     {
-        Vector Position;
-        Matrix Orientation;
-        if (pub::SpaceObj::GetLocation(Space->GotoTargetId, Position, Orientation) != 0)
+        Vector position;
+        Matrix orientation;
+        if (pub::SpaceObj::GetLocation(space->m_GotoTargetID, position, orientation) != 0)
             return false;
-        Space->TargetZone = Space->System->FindSmallestZoneAt(&Position);
-        if (Space->TargetZone == nullptr)
+        space->m_TargetZone = space->m_System->FindSmallestZoneAt(&position);
+        if (space->m_TargetZone == nullptr)
             return false;
-        Population = Space->TargetZone->GetPopulationFactions();
-        if (Population == nullptr)
+        population = space->m_TargetZone->GetPopulationFactions();
+        if (population == nullptr)
             return false;
     }
-    if (!bTrigger)
-        return bTrigger;
+    if (!trigger)
+        return trigger;
 
-    if (Space->PilotId.IsEmpty())
-        Space->PilotId.Id = CreateID("pilot_0");
+    if (space->m_PilotID.IsEmpty())
+        space->m_PilotID.m_ID = CreateID("pilot_0");
 
     // The formation count, the range defaulting to 1..3.
-    if (Space->FormationsToSpawn == 0)
+    if (space->m_FormationsToSpawn == 0)
     {
-        if (Space->NumFormsMin == 0)
-            Space->NumFormsMin = 1;
-        if (Space->NumFormsMax == 0)
-            Space->NumFormsMax = 3;
-        int const Max = Space->NumFormsMax;
-        int const Min = Space->NumFormsMin;
-        Space->FormationsToSpawn = std::rand() * (Max - Min + 1) / 32768 + Min;
+        if (space->m_NumFormsMin == 0)
+            space->m_NumFormsMin = 1;
+        if (space->m_NumFormsMax == 0)
+            space->m_NumFormsMax = 3;
+        int const maximum = space->m_NumFormsMax;
+        int const minimum = space->m_NumFormsMin;
+        space->m_FormationsToSpawn = std::rand() * (maximum - minimum + 1) / 32768 + minimum;
     }
 
     // Three default spawn points behind the target.
-    if (Space->Positions.size() == 0)
+    if (space->m_Positions.size() == 0)
     {
-        PushDefaultSpawnPoint(Space, 0.0f, -3000.0f, 80.0f);
-        PushDefaultSpawnPoint(Space, 2000.0f, -3500.0f, 2.5f);
-        PushDefaultSpawnPoint(Space, -2000.0f, -3500.0f, 2.5f);
+        PushDefaultSpawnPoint(space, 0.0f, -3000.0f, 80.0f);
+        PushDefaultSpawnPoint(space, 2000.0f, -3500.0f, 2.5f);
+        PushDefaultSpawnPoint(space, -2000.0f, -3500.0f, 2.5f);
     }
 
-    if (Space->AttackerRep != -1)
-        return bTrigger;
+    if (space->m_AttackerRep != -1)
+        return trigger;
 
     // Every faction that flies one of the ship classes of any formation, each once.
-    std::vector<unsigned int> ClassFactions;
-    for (std::list<FRandEncFormation>::iterator Formation = Space->Formations.begin();
-         Formation != Space->Formations.end(); ++Formation)
+    std::vector<unsigned int> classFactions;
+    for (std::list<RandEncFormation>::iterator formation = space->m_Formations.begin();
+         formation != space->m_Formations.end(); ++formation)
     {
-        for (std::list<FRandEncShipChoice>::iterator Choice = Formation->ShipChoices.begin();
-             Choice != Formation->ShipChoices.end(); ++Choice)
+        for (std::list<RandEncShipChoice>::iterator choice = formation->shipChoices.begin();
+             choice != formation->shipChoices.end(); ++choice)
         {
-            std::vector<unsigned int> Factions;
-            GetNpcClassFactions(&Choice->ShipClasses, &Factions);
-            for (std::vector<unsigned int>::iterator It = Factions.begin(); It != Factions.end();
-                 ++It)
+            std::vector<unsigned int> factions;
+            GetNpcClassFactions(&choice->shipClasses, &factions);
+            for (std::vector<unsigned int>::iterator it = factions.begin(); it != factions.end();
+                 ++it)
             {
-                if (std::find(ClassFactions.begin(), ClassFactions.end(), *It) ==
-                    ClassFactions.end())
-                    ClassFactions.insert(ClassFactions.end(), 1, *It);
+                if (std::find(classFactions.begin(), classFactions.end(), *it) ==
+                    classFactions.end())
+                    classFactions.insert(classFactions.end(), 1, *it);
             }
         }
     }
 
     // The zone's population pairs whose faction is in that set, in population order (a copy
     // of the weighted vector is walked).
-    std::list<std::pair<unsigned int, float>> Populated;
-    std::list<std::pair<unsigned int, float>> Allowed;
+    std::list<std::pair<unsigned int, float>> populated;
+    std::list<std::pair<unsigned int, float>> allowed;
     {
-        weighted_vector<unsigned int> const PopulationCopy(*Population);
-        for (std::vector<std::pair<unsigned int, float>>::const_iterator It =
-                 PopulationCopy.Items.begin();
-             It != PopulationCopy.Items.end(); ++It)
+        WeightedVector<unsigned int> const populationCopy(*population);
+        for (std::vector<std::pair<unsigned int, float>>::const_iterator it =
+                 populationCopy.m_Items.begin();
+             it != populationCopy.m_Items.end(); ++it)
         {
-            if (std::find(ClassFactions.begin(), ClassFactions.end(), It->first) !=
-                ClassFactions.end())
-                Populated.push_back(*It);
+            if (std::find(classFactions.begin(), classFactions.end(), it->first) !=
+                classFactions.end())
+                populated.push_back(*it);
         }
     }
 
     // Those hostile to the target -- the player's reputation
     // (FUN_06f33f80) when the target is the player's ship, else pub::SpaceObj::GetRep (its
     // result is not tested; the port's GetRep writes 0 before any failure).
-    if (Player->ShipObject->SpaceObjId == Space->GotoTargetId)
+    if (player->m_ShipObject->m_SpaceObjID == space->m_GotoTargetID)
     {
-        int const Vibe = Player->GetReputation();
-        CollectHostilePairs(&Populated, Vibe, &Allowed);
+        int const vibe = player->GetReputation();
+        CollectHostilePairs(&populated, vibe, &allowed);
     }
     else
     {
-        int Vibe = 0;
-        pub::SpaceObj::GetRep(Space->GotoTargetId, Vibe);
-        CollectHostilePairs(&Populated, Vibe, &Allowed);
+        int vibe = 0;
+        pub::SpaceObj::GetRep(space->m_GotoTargetID, vibe);
+        CollectHostilePairs(&populated, vibe, &allowed);
     }
 
     // None -> no spawn; else a random one becomes the attacker and every
     // ship choice that faction cannot fly (FactionHasNpcClass) is erased from its formation.
-    if (Allowed.size() == 0)
+    if (allowed.size() == 0)
     {
-        bTrigger = false;
-        return bTrigger;
+        trigger = false;
+        return trigger;
     }
-    int const Count = (int)Allowed.size();
-    int Index = 0;
-    if (Count - 1 != 0)
-        Index = std::rand() * Count / 32768;
-    std::list<std::pair<unsigned int, float>>::iterator Picked = Allowed.begin();
-    for (unsigned int Step = (unsigned int)Index; Step != 0; --Step)
-        ++Picked;
-    Space->AttackerRep = (int)Picked->first;
+    int const count = (int)allowed.size();
+    int index = 0;
+    if (count - 1 != 0)
+        index = std::rand() * count / 32768;
+    std::list<std::pair<unsigned int, float>>::iterator picked = allowed.begin();
+    for (unsigned int step = (unsigned int)index; step != 0; --step)
+        ++picked;
+    space->m_AttackerRep = (int)picked->first;
 
-    for (std::list<FRandEncFormation>::iterator Formation = Space->Formations.begin();
-         Formation != Space->Formations.end(); ++Formation)
+    for (std::list<RandEncFormation>::iterator formation = space->m_Formations.begin();
+         formation != space->m_Formations.end(); ++formation)
     {
-        std::list<FRandEncShipChoice>::iterator Choice = Formation->ShipChoices.begin();
-        while (Choice != Formation->ShipChoices.end())
+        std::list<RandEncShipChoice>::iterator choice = formation->shipChoices.begin();
+        while (choice != formation->shipChoices.end())
         {
-            if (FactionHasNpcClass((unsigned int)Space->AttackerRep,
-                                   &Choice->ShipClasses))
-                ++Choice;
+            if (FactionHasNpcClass((unsigned int)space->m_AttackerRep,
+                                   &choice->shipClasses))
+                ++choice;
             else
-                Choice = Formation->ShipChoices.erase(Choice);    // FUN_06f81940
+                choice = formation->shipChoices.erase(choice);    // FUN_06f81940
         }
     }
-    return bTrigger;
+    return trigger;
 }
 
 // FUN_06f81120. The reader's state is saved first and restored at
 // the end (get_state / set_state); only a [RandomEncounter] or [MsnRandEnc] section with a
 // value is read.
-void FRandEncSPPopulator::Parse(INI_Reader* Reader, FRandEncParams* Params)
+void CRandEncSPPopulator::Parse(INIReader* reader, CRandEncParams* params)
 {
-    FRandEncSPParams* const Space = static_cast<FRandEncSPParams*>(Params);
-    INI_Reader::State Saved;
-    Reader->get_state(Saved);
-    if ((Reader->is_header("RandomEncounter") || Reader->is_header("MsnRandEnc")) &&
-        Reader->read_value())
+    CRandEncSPParams* const space = static_cast<CRandEncSPParams*>(params);
+    INIReader::State saved;
+    reader->GetState(saved);
+    if ((reader->IsHeader("RandomEncounter") || reader->IsHeader("MsnRandEnc")) &&
+        reader->ReadValue())
     {
         do
         {
-            if (Reader->is_value("label"))
+            if (reader->IsValue("label"))
             {
-                Space->Labels.push_back(CreateID(Reader->get_value_string(0)));
+                space->m_Labels.push_back(CreateID(reader->GetValueString(0)));
             }
-            else if (Reader->is_value("activation_type"))
+            else if (reader->IsValue("activation_type"))
             {
                 // Only while no activation was read (+0xa0 == 0). The location range is
                 // stored squared.
-                char const* const Type = Reader->get_value_string(0);
-                if (_stricmp(Type, "location") == 0)
+                char const* const type = reader->GetValueString(0);
+                if (_stricmp(type, "location") == 0)
                 {
-                    if (Space->ActivationType == kRandEncActivationTimeCumulative)
+                    if (space->m_ActivationType == RAND_ENC_ACTIVATION_TIME_CUMULATIVE)
                     {
-                        Space->ActivationLocation.x = Reader->get_value_float(1);
-                        Space->ActivationLocation.y = Reader->get_value_float(2);
-                        Space->ActivationLocation.z = Reader->get_value_float(3);
-                        double const Range = Reader->get_value_float(4);
-                        Space->ActivationRange =
-                            (int)(Reader->get_value_float(4) * Range);   // ftol
-                        Space->ActivationType = kRandEncActivationLocation;
+                        space->m_ActivationLocation.x = reader->GetValueFloat(1);
+                        space->m_ActivationLocation.y = reader->GetValueFloat(2);
+                        space->m_ActivationLocation.z = reader->GetValueFloat(3);
+                        double const range = reader->GetValueFloat(4);
+                        space->m_ActivationRange =
+                            (int)(reader->GetValueFloat(4) * range);   // ftol
+                        space->m_ActivationType = RAND_ENC_ACTIVATION_LOCATION;
                     }
                 }
-                else if (_stricmp(Type, "time") == 0 && Space->ActivationType == kRandEncActivationTimeCumulative)
+                else if (_stricmp(type, "time") == 0 && space->m_ActivationType == RAND_ENC_ACTIVATION_TIME_CUMULATIVE)
                 {
                     // [1] = value 1, [0] = value 2; the start time is a (rand() * range) >> 15
                     // pick between their truncations, converted as an unsigned 64-bit value.
-                    Space->ActivationTime[1] = Reader->get_value_float(1);
-                    Space->ActivationTime[0] = Reader->get_value_float(2);
-                    int const High = (int)Space->ActivationTime[0];
-                    int const Low = (int)Space->ActivationTime[1];
-                    int const Picked = std::rand() * (High - Low + 1) / 32768 + Low;
-                    Space->ActivationType = kRandEncActivationTime;
-                    Space->CumulativeTime = (float)(
-                        (long long)(unsigned int)Picked);
+                    space->m_ActivationTime[1] = reader->GetValueFloat(1);
+                    space->m_ActivationTime[0] = reader->GetValueFloat(2);
+                    int const high = (int)space->m_ActivationTime[0];
+                    int const low = (int)space->m_ActivationTime[1];
+                    int const picked = std::rand() * (high - low + 1) / 32768 + low;
+                    space->m_ActivationType = RAND_ENC_ACTIVATION_TIME;
+                    space->m_CumulativeTime = (float)(
+                        (long long)(unsigned int)picked);
                 }
             }
-            else if (Reader->is_value("target_ship_name"))
+            else if (reader->IsValue("target_ship_name"))
             {
-                Space->TargetShipName = Reader->get_value_string(0);        // FUN_06ea9f40 0x30
+                space->m_TargetShipName = reader->GetValueString(0);        // FUN_06ea9f40 0x30
             }
-            else if (Reader->is_value("formation"))
+            else if (reader->IsValue("formation"))
             {
                 // Value 0 is both the nickname and the formation.
-                FRandEncFormation Formation;
-                Formation.Nickname.clear();
-                Formation.Nickname.Id = CreateID(Reader->get_value_string(0));
-                unsigned int const FormationId = CreateID(Reader->get_value_string(0));
-                Formation.Formation = FindFormation(&FormationId);
-                ParseRandEncFormationValues(Reader, Space, &Formation, false);
+                RandEncFormation formation;
+                formation.nickname.Clear();
+                formation.nickname.m_ID = CreateID(reader->GetValueString(0));
+                unsigned int const formationID = CreateID(reader->GetValueString(0));
+                formation.formation = FindFormation(&formationID);
+                ParseRandEncFormationValues(reader, space, &formation, false);
             }
-            else if (Reader->is_value("formation_position"))
+            else if (reader->IsValue("formation_position"))
             {
-                FRandEncPosition Position;
-                Position.Position.x = Reader->get_value_float(0);
-                Position.Position.y = Reader->get_value_float(1);
-                Position.Position.z = Reader->get_value_float(2);
-                Position.Weight = 1.0f;
-                Space->Positions.push_back(Position);
+                RandEncPosition position;
+                position.position.x = reader->GetValueFloat(0);
+                position.position.y = reader->GetValueFloat(1);
+                position.position.z = reader->GetValueFloat(2);
+                position.weight = 1.0f;
+                space->m_Positions.push_back(position);
             }
-            else if (Reader->is_value("orientation"))
+            else if (reader->IsValue("orientation"))
             {
                 // Degrees (DAT_06fb6060) and an optional distance.
-                Space->SpawnAngle = (float)(
-                    (double)Reader->get_value_float(0) * GRandEncDegToRad);
-                if (!Reader->is_value_empty(1))
-                    Space->SpawnDistance = Reader->get_value_float(1);
+                space->m_SpawnAngle = (float)(
+                    (double)reader->GetValueFloat(0) * RAND_ENC_DEG_TO_RAD);
+                if (!reader->IsValueEmpty(1))
+                    space->m_SpawnDistance = reader->GetValueFloat(1);
             }
-            else if (Reader->is_value("radius"))
+            else if (reader->IsValue("radius"))
             {
-                Space->EmptyPosRadius = (int)Reader->get_value_float(0);   // ftol
+                space->m_EmptyPosRadius = (int)reader->GetValueFloat(0);   // ftol
             }
-            else if (Reader->is_value("attacker_rep_name"))
+            else if (reader->IsValue("attacker_rep_name"))
             {
-                unsigned int Group = (unsigned int)Space->AttackerRep;
-                pub::Reputation::GetReputationGroup(Group, Reader->get_value_string(0));
-                Space->AttackerRep = (int)Group;
+                unsigned int group = (unsigned int)space->m_AttackerRep;
+                pub::Reputation::GetReputationGroup(group, reader->GetValueString(0));
+                space->m_AttackerRep = (int)group;
             }
-            else if (Reader->is_value("attacker_rep"))
+            else if (reader->IsValue("attacker_rep"))
             {
-                Space->AttackerRep = Reader->get_value_int(0);
+                space->m_AttackerRep = reader->GetValueInt(0);
             }
-            else if (Reader->is_value("pilot"))
+            else if (reader->IsValue("pilot"))
             {
-                Space->PilotId.Id = CreateID(Reader->get_value_string(0));
+                space->m_PilotID.m_ID = CreateID(reader->GetValueString(0));
             }
-            else if (Reader->is_value("pilot_id"))
+            else if (reader->IsValue("pilot_id"))
             {
-                Space->PilotId.Id = (unsigned int)Reader->get_value_int(0);
+                space->m_PilotID.m_ID = (unsigned int)reader->GetValueInt(0);
             }
-            else if (Reader->is_value("num_forms"))
+            else if (reader->IsValue("num_forms"))
             {
-                Space->NumFormsMin = Reader->get_value_int(0);
-                Space->NumFormsMax = Reader->get_value_int(1);
-                Space->FormationsToSpawn =
-                    std::rand() * (Space->NumFormsMax - Space->NumFormsMin + 1) / 32768 +
-                    Space->NumFormsMin;
+                space->m_NumFormsMin = reader->GetValueInt(0);
+                space->m_NumFormsMax = reader->GetValueInt(1);
+                space->m_FormationsToSpawn =
+                    std::rand() * (space->m_NumFormsMax - space->m_NumFormsMin + 1) / 32768 +
+                    space->m_NumFormsMin;
             }
-            else if (Reader->is_value("arrival_obj"))
+            else if (reader->IsValue("arrival_obj"))
             {
                 // A number as is, else a nickname.
-                if (MsvcrtAtoi(Reader->get_value_string(0)) != 0)
-                    Space->DockTarget = (unsigned int)Reader->get_value_int(0);
+                if (MsvcrtAtoi(reader->GetValueString(0)) != 0)
+                    space->m_DockTarget = (unsigned int)reader->GetValueInt(0);
                 else
-                    Space->DockTarget = pub::GetNicknameId(Reader->get_value_string(0));
+                    space->m_DockTarget = pub::GetNicknameID(reader->GetValueString(0));
             }
-        } while (Reader->read_value());
+        } while (reader->ReadValue());
     }
-    Reader->set_state(Saved);
+    reader->SetState(saved);
 }
 
 // LAB_06f818d0 (RET 4): Params +0x84 = 0, +0xbc = 0; +8 = 0.
-void FRandEncSPPopulator::Reset(FRandEncParams* Params)
+void CRandEncSPPopulator::Reset(CRandEncParams* params)
 {
-    FRandEncSPParams* const Space = static_cast<FRandEncSPParams*>(Params);
-    Space->GotoTargetId = 0;
-    Space->CumulativeTime = 0.0f;
-    ElapsedTime = 0.0f;
+    CRandEncSPParams* const space = static_cast<CRandEncSPParams*>(params);
+    space->m_GotoTargetID = 0;
+    space->m_CumulativeTime = 0.0f;
+    m_ElapsedTime = 0.0f;
 }

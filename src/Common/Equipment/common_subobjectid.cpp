@@ -12,78 +12,78 @@
 namespace SubObjectID
 {
     // FUN_06334550. Collision-group ids start at 3 (0/1/2 are reserved).
-    CollGroupIdMaker::CollGroupIdMaker()
-        : NextId(3)
+    CollGroupIDMaker::CollGroupIDMaker()
+        : m_NextID(3)
     {
     }
 
-    unsigned short CollGroupIdMaker::CreateGroupID()
+    unsigned short CollGroupIDMaker::CreateGroupID()
     {
         // FUN_06334560, ICF-folded with CreateEquipID/CreateShieldID. Pre-increment.
-        ++NextId;
-        return NextId;
+        ++m_NextID;
+        return m_NextID;
     }
 
-    void CollGroupIdMaker::Reset()
+    void CollGroupIDMaker::Reset()
     {
         // FUN_06334570
-        NextId = 3;
+        m_NextID = 3;
     }
 
     // FUN_06334580
-    EquipIdMaker::EquipIdMaker()
-        : NextId(0x21)
+    EquipIDMaker::EquipIDMaker()
+        : m_NextID(0x21)
     {
     }
 
-    unsigned short EquipIdMaker::CreateEquipID()
+    unsigned short EquipIDMaker::CreateEquipID()
     {
         // FUN_06334560 (ICF-folded, see CreateGroupID)
-        ++NextId;
-        return NextId;
+        ++m_NextID;
+        return m_NextID;
     }
 
-    void EquipIdMaker::Reset()
+    void EquipIDMaker::Reset()
     {
         // FUN_06334590
-        NextId = 0x21;
+        m_NextID = 0x21;
     }
 
     // FUN_063345a0
-    ShieldIdMaker::ShieldIdMaker()
-        : NextId(0xfff0)
+    ShieldIDMaker::ShieldIDMaker()
+        : m_NextID(0xfff0)
     {
     }
 
-    unsigned short ShieldIdMaker::CreateShieldID()
+    unsigned short ShieldIDMaker::CreateShieldID()
     {
         // FUN_06334560 (ICF-folded, see CreateGroupID)
-        ++NextId;
-        return NextId;
+        ++m_NextID;
+        return m_NextID;
     }
 
-    void ShieldIdMaker::Reset()
+    void ShieldIDMaker::Reset()
     {
         // FUN_063345b0
-        NextId = 0xfff0;
+        m_NextID = 0xfff0;
     }
 
-    bool IsArchGroupID(unsigned short Id)
+    bool IsArchGroupID(unsigned short id)
     {
         // FUN_063344f0. Range checks, not bit tests.
-        return Id >= 3 && Id < 0x21;
+        return id >= 3 && id < 0x21;
     }
 
-    bool IsEquipID(unsigned short Id)
+    bool IsEquipID(unsigned short id)
     {
         // FUN_06334510. Also covers the shield sub-range; callers test IsShieldEquipID first
         // to tell shields apart.
-        return Id >= 0x21 && Id < 0xffff;
+        return id >= 0x21 && id < 0xffff;
     }
 
-    bool IsShieldEquipID(unsigned short Id)
+    bool IsShieldEquipID(unsigned short id)
     {
         // FUN_06334530
-        return Id >= 0xfff0 && Id < 0xffff;
+        return id >= 0xfff0 && id < 0xffff;
     }
 }

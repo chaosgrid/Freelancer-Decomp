@@ -9,14 +9,14 @@ namespace
 {
     // DAT_00615e70 (.data, 0x58 bytes): D3DFORMAT per id; ids 10..21 are FourCC codes
     // ('DXT1'..'DXT5' first).
-    unsigned long G_PixelFormatD3D[0x16] = {
+    unsigned long g_PixelFormatD3D[0x16] = {
         0,          41,         20,         23,         24,         26,
         25,         21,         22,         0,          827611204,  844388420,
         861165636,  877942852,  894720068,  1347371332, 1414480196, 1094795588,
         1279344964, 826360132,  876691780,  943800644};
 
     // DAT_00615ec8 (.data, 15 x 0x4c bytes).
-    FPixelFormatDesc G_PixelFormatDescs[15] = {
+    PixelFormatDesc g_PixelFormatDescs[15] = {
         {0, 0, {0, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}, 0},
         {1, 8, {0, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}, 0},
         // R8G8B8
@@ -45,54 +45,54 @@ namespace
 unsigned long* PixelFormatGetD3DFormats()
 {
     // FUN_005b7000.
-    return G_PixelFormatD3D;
+    return g_PixelFormatD3D;
 }
 
 int PixelFormatFromD3D(unsigned long D3DFormat)
 {
     // FUN_005b7010.
-    unsigned long const* const Formats = PixelFormatGetD3DFormats();
-    for (int Index = 0; Index < 0x16; ++Index)
+    unsigned long const* const formats = PixelFormatGetD3DFormats();
+    for (int index = 0; index < 0x16; ++index)
     {
-        if (Formats[Index] == D3DFormat)
-            return Index;
+        if (formats[index] == D3DFormat)
+            return index;
     }
     return 0;
 }
 
-FPixelFormatDesc* PixelFormatGetDesc(int Id)
+PixelFormatDesc* PixelFormatGetDesc(int id)
 {
     // FUN_005b7030. Signed compare: a negative Id is not caught.
-    if (Id > 0xe)
-        return &G_PixelFormatDescs[0];
-    return &G_PixelFormatDescs[Id];
+    if (id > 0xe)
+        return &g_PixelFormatDescs[0];
+    return &g_PixelFormatDescs[id];
 }
 
-bool PixelFormatFind(unsigned long* OutId, unsigned long Bpp, unsigned long RedBits,
-                     unsigned long GreenBits, unsigned long BlueBits, unsigned long AlphaBits)
+bool PixelFormatFind(unsigned long* outID, unsigned long bpp, unsigned long redBits,
+                     unsigned long greenBits, unsigned long blueBits, unsigned long alphaBits)
 {
     // FUN_005b7050: only descriptors 0..8 are searched.
-    FPixelFormatDesc const* Desc = PixelFormatGetDesc(0);
-    for (int Index = 0; Index < 9; ++Index, ++Desc)
+    PixelFormatDesc const* desc = PixelFormatGetDesc(0);
+    for (int index = 0; index < 9; ++index, ++desc)
     {
-        if (Desc->Bpp != Bpp)
+        if (desc->bpp != bpp)
             continue;
         // Only the low byte of +0x48 is compared.
-        unsigned long const HasAlpha = (unsigned char)Desc->HasAlpha;
-        if ((AlphaBits != 0 ? 1u : 0u) != HasAlpha)
+        unsigned long const hasAlpha = (unsigned char)desc->hasAlpha;
+        if ((alphaBits != 0 ? 1u : 0u) != hasAlpha)
             continue;
-        if (Desc->Red.Bits != RedBits)
+        if (desc->red.bits != redBits)
             continue;
-        if (Desc->Green.Bits != GreenBits)
+        if (desc->green.bits != greenBits)
             continue;
         // Retail quirk (see the header).
-        if (Desc->Red.Bits != BlueBits)
+        if (desc->red.bits != blueBits)
             continue;
-        if (Desc->Alpha.Bits != AlphaBits)
+        if (desc->alpha.bits != alphaBits)
             continue;
-        *OutId = Desc->Id;
+        *outID = desc->id;
         return true;
     }
-    *OutId = (unsigned long)PixelFormatFromD3D(0);
+    *outID = (unsigned long)PixelFormatFromD3D(0);
     return false;
 }

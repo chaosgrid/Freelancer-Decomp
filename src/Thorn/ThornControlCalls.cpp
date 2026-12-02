@@ -5,14 +5,14 @@
 
 #include "ThornControlCalls.h"
 
-void ThornSetReverbProperties(IReverbControl* Control,
-                              const FThornReverb4* Properties)
+void ThornSetReverbProperties(IReverbControl* control,
+                              const ThornReverb4* properties)
 {
-    Control->SetReverb(Properties->Environment, Properties->Volume,
-                       Properties->Decay, Properties->Damping);
+    control->SetReverb(properties->environment, properties->volume,
+                       properties->decay, properties->damping);
 }
 
-void ThornSetFloorHeight(ICompoundControl* Control, const float* Height)
+void ThornSetFloorHeight(ICompoundControl* control, const float* height)
 {
-    Control->SetFloorHeight(*Height);
+    control->SetFloorHeight(*height);
 }

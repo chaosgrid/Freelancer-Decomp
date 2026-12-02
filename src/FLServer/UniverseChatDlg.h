@@ -1,4 +1,4 @@
-// The universe chat dialog (dialog 0x92): a single modeless instance (GUniverseChatDlg). Text
+// The universe chat dialog (dialog 0x92): a single modeless instance (g_UniverseChatDlg). Text
 // typed into the input box goes out as universe chat; universe chat arrives through
 // Server.dll's g_pUniverseChatHook while the window exists.
 //
@@ -16,35 +16,35 @@ class CUniverseChatDlg : public CDialog
 public:
 	enum { IDD = 0x92 };
 	// Control ids of the dialog template.
-	enum EControl
+	enum Control
 	{
-		kControlInput = 1047,
-		kControlLog = 1048,
-		kControlClose = 1053,
+		CONTROL_INPUT = 1047,
+		CONTROL_LOG = 1048,
+		CONTROL_CLOSE = 1053,
 	};
 
-	explicit CUniverseChatDlg(CWnd* Parent = nullptr);
+	explicit CUniverseChatDlg(CWnd* parent = nullptr);
 
 protected:
-	virtual void DoDataExchange(CDataExchange* DX);
+	virtual void DoDataExchange(CDataExchange* dx);
 	virtual BOOL OnInitDialog();
 	virtual void OnOK();
 	virtual void OnCancel();
 
-	afx_msg void OnMsgFilterInput(NMHDR* Header, LRESULT* Result);
+	afx_msg void OnMsgFilterInput(NMHDR* header, LRESULT* result);
 	afx_msg void OnCloseButton();
 	afx_msg void OnClose();
 	afx_msg void OnDestroy();
 
 	// Server.dll's g_pUniverseChatHook, installed by OnInitDialog and
-	// cleared by OnDestroy: appends universe chat to GUniverseChatDlg's log.
-	static void __cdecl OnUniverseChat(wchar_t* Text, int PlayerId);
+	// cleared by OnDestroy: appends universe chat to g_UniverseChatDlg's log.
+	static void __cdecl OnUniverseChat(wchar_t* text, int playerID);
 
 	DECLARE_MESSAGE_MAP()
 
-	CRichEditCtrl InputEdit;     // +0x60, control 1047
-	CRichEditCtrl LogEdit;       // +0xa0, control 1048
+	CRichEditCtrl m_InputEdit;     // +0x60, control 1047
+	CRichEditCtrl m_LogEdit;       // +0xa0, control 1048
 };
 
 // .data:0042a6a8
-extern CUniverseChatDlg GUniverseChatDlg;
+extern CUniverseChatDlg g_UniverseChatDlg;

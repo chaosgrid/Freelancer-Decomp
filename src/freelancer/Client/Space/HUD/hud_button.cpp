@@ -29,10 +29,10 @@ namespace
 {
     // FUN_00421050 + FUN_00421070 on the holder: IEngine::SetInstanceMatrix(+0x04, Transform)
     // then UpdateInstance(+0x04, 0, 0).
-    void HolderSetMatrixAndUpdate(FClientMeshHolder* Holder, float* Transform12)
+    void HolderSetMatrixAndUpdate(CClientMeshHolder* holder, float* transform12)
     {
-        DALib::g_Engine->SetInstanceMatrix(Holder->EngineInstance, reinterpret_cast<const Transform*>(Transform12));
-        Holder->Update();
+        DALib::g_Engine->SetInstanceMatrix(holder->m_EngineInstance, reinterpret_cast<const Transform*>(transform12));
+        holder->Update();
     }
 }
 
@@ -40,312 +40,312 @@ namespace
 // WinButton
 // ============================================================================================
 
-WinButton::WinButton()
+CWinButton::CWinButton()
 {
     // Inlined in FUN_004c8d40; the rest pose starts at identity (FUN_004b5150).
-    TransformSetIdentity(RestPose);
-    bHover = 0;
-    SpinAngle = 0.0f;
-    SpinSpeed = 180.0f;
-    FieldE8 = 0.85f;
-    FieldEC = 0.75f;
-    ByteF0 = 0;
+    TransformSetIdentity(m_RestPose);
+    m_Hover = 0;
+    m_SpinAngle = 0.0f;
+    m_SpinSpeed = 180.0f;
+    m_FieldE8 = 0.85f;
+    m_FieldEC = 0.75f;
+    m_ByteF0 = 0;
 }
 
-bool WinButtonProjectedRect(FClientMeshHolder* Holder, float* OutRect4)
+bool WinButtonProjectedRect(CClientMeshHolder* holder, float* outRect4)
 {
     // FUN_0059f200.
-    if (!Holder->HasInstance())
+    if (!holder->HasInstance())
         return false;
 
-    float Radius = 0.0f;
-    Vector Center;
-    DALib::g_Engine->GetInstanceExtent(Holder->EngineInstance, 0, &Radius, &Center);
-    const Vector* const Pos = DALib::g_Engine->GetInstancePosition(Holder->EngineInstance);
-    Vector World;
-    World.x = Center.x + Pos->x;
-    World.y = Center.y + Pos->y;
-    World.z = Center.z + Pos->z;
+    float radius = 0.0f;
+    Vector center;
+    DALib::g_Engine->GetInstanceExtent(holder->m_EngineInstance, 0, &radius, &center);
+    const Vector* const pos = DALib::g_Engine->GetInstancePosition(holder->m_EngineInstance);
+    Vector world;
+    world.x = center.x + pos->x;
+    world.y = center.y + pos->y;
+    world.z = center.z + pos->z;
 
-    ViewRect Rect;
-    float Depth = 0.0f;
-    if (get_projected_bounding_box(AsCamera(Win3DGetCamera()), World, Radius, &Rect, Depth) == 0)
+    ViewRect rect;
+    float depth = 0.0f;
+    if (GetProjectedBoundingBox(AsCamera(Win3DGetCamera()), world, radius, &rect, depth) == 0)
         return false;
 
-    OutRect4[0] = (float)Rect.Left;
-    OutRect4[1] = (float)Rect.Top;
-    OutRect4[2] = (float)Rect.Right;
-    OutRect4[3] = (float)Rect.Bottom;
+    outRect4[0] = (float)rect.left;
+    outRect4[1] = (float)rect.top;
+    outRect4[2] = (float)rect.right;
+    outRect4[3] = (float)rect.bottom;
     return true;
 }
 
-bool WinButton::HitTest(Vector const* Ray)
+bool CWinButton::HitTest(Vector const* ray)
 {
     // FUN_0059f2e0.
-    (void)Ray;
-    float Rect[4];
-    if (!WinButtonProjectedRect(&MeshHolder, Rect))
+    (void)ray;
+    float rect[4];
+    if (!WinButtonProjectedRect(&m_MeshHolder, rect))
         return false;
 
-    int CursorX = 0;
-    int CursorY = 0;
-    int CursorZ = 0;
-    GetClientSoftwareCursor(&CursorX, &CursorY, &CursorZ);
-    float const Y = (float)CursorY;
-    float const X = (float)CursorX;
+    int cursorX = 0;
+    int cursorY = 0;
+    int cursorZ = 0;
+    GetClientSoftwareCursor(&cursorX, &cursorY, &cursorZ);
+    float const y = (float)cursorY;
+    float const x = (float)cursorX;
     // Edges included; NaN rejects.
-    if (!(X >= Rect[0]))
+    if (!(x >= rect[0]))
         return false;
-    if (!(X <= Rect[2]))
+    if (!(x <= rect[2]))
         return false;
-    if (!(Y >= Rect[1]))
+    if (!(y >= rect[1]))
         return false;
-    if (!(Y <= Rect[3]))
+    if (!(y <= rect[3]))
         return false;
     return true;
 }
 
-void WinButton::SetPosition(Vector const* NewPosition)
+void CWinButton::SetPosition(Vector const* newPosition)
 {
     // LAB_004c9320.
-    Position = *NewPosition;
-    RestPose.Translation = *NewPosition;
-    Orientation = RestPose.Rotation;
-    Position = RestPose.Translation;
-    HolderSetMatrixAndUpdate(&MeshHolder, &Orientation.E[0][0]);
+    position = *newPosition;
+    m_RestPose.translation = *newPosition;
+    orientation = m_RestPose.rotation;
+    position = m_RestPose.translation;
+    HolderSetMatrixAndUpdate(&m_MeshHolder, &orientation.e[0][0]);
 }
 
-void WinButton::SetOrientation(Matrix const* NewOrientation)
+void CWinButton::SetOrientation(Matrix const* newOrientation)
 {
     // LAB_004c92e0: the orientation, then the live orientation and position into the rest pose.
-    Orientation = *NewOrientation;
-    RestPose.Rotation = Orientation;
-    RestPose.Translation = Position;
-    HolderSetMatrixAndUpdate(&MeshHolder, &Orientation.E[0][0]);
+    orientation = *newOrientation;
+    m_RestPose.rotation = orientation;
+    m_RestPose.translation = position;
+    HolderSetMatrixAndUpdate(&m_MeshHolder, &orientation.e[0][0]);
 }
 
-void WinButton::SetTransform(Transform const& NewTransform)
+void CWinButton::SetTransform(Transform const& newTransform)
 {
     // FUN_004c92b0.
-    Orientation = NewTransform.Rotation;
-    Position = NewTransform.Translation;
-    HolderSetMatrixAndUpdate(&MeshHolder, &Orientation.E[0][0]);
+    orientation = newTransform.rotation;
+    position = newTransform.translation;
+    HolderSetMatrixAndUpdate(&m_MeshHolder, &orientation.e[0][0]);
 }
 
-void WinButton::Update()
+void CWinButton::Update()
 {
     // FUN_0059f360.
-    double const Dt = GetClientFrameTimeCapped();
+    double const dt = GetClientFrameTimeCapped();
 
     // Only a positive speed moves the angle.
-    if (SpinSpeed > 0.0f)
+    if (m_SpinSpeed > 0.0f)
     {
-        double const Delta = Dt * SpinSpeed;
-        if (bHover != 0)
+        double const delta = dt * m_SpinSpeed;
+        if (m_Hover != 0)
         {
-            SpinAngle = (float)(Delta + SpinAngle);
+            m_SpinAngle = (float)(delta + m_SpinAngle);
         }
         else
         {
             // Off the button the angle runs on at twice the speed to the nearer rest: past 180
             // it continues to 359 and snaps to 0, otherwise it winds back below 1 and snaps.
-            double const Delta2 = Delta + Delta;
-            if (SpinAngle > 180.0f)
+            double const delta2 = delta + delta;
+            if (m_SpinAngle > 180.0f)
             {
-                double const Next = Delta2 + SpinAngle;
-                SpinAngle = (float)Next;
-                if (Next > 359.0)
-                    SpinAngle = 0.0f;
+                double const next = delta2 + m_SpinAngle;
+                m_SpinAngle = (float)next;
+                if (next > 359.0)
+                    m_SpinAngle = 0.0f;
             }
             else
             {
-                double const Next = SpinAngle - Delta2;
-                SpinAngle = (float)Next;
-                if (Next < 1.0)
-                    SpinAngle = 0.0f;
+                double const next = m_SpinAngle - delta2;
+                m_SpinAngle = (float)next;
+                if (next < 1.0)
+                    m_SpinAngle = 0.0f;
             }
         }
     }
 
     // Wrap into (-360, 360); NaN is left alone.
-    if (SpinAngle >= 360.0f)
-        SpinAngle = (float)((double)SpinAngle - 360.0);
-    else if (SpinAngle <= -360.0f)
-        SpinAngle = (float)((double)SpinAngle + 360.0);
+    if (m_SpinAngle >= 360.0f)
+        m_SpinAngle = (float)((double)m_SpinAngle - 360.0);
+    else if (m_SpinAngle <= -360.0f)
+        m_SpinAngle = (float)((double)m_SpinAngle + 360.0);
 
     // The rest orientation times RotateMatrix((0, angle, 0)), with the rest translation, into
     // the live transform and the instance.
-    Vector Angles;
-    Angles = {0.0f, SpinAngle, 0.0f};
-    Matrix const Spin = RotateMatrix(Angles);
-    // DAT_0067dd10 (G_Win3DObjectMath, shared with FUN_0059efa0), FUN_005b73e0 when null.
-    if (G_Win3DObjectMath == nullptr)
-        G_Win3DObjectMath = Acquire3DMathEngine();
-    Transform Live;
-    G_Win3DObjectMath->MulMatrix(Live.Rotation, RestPose.Rotation,
-                                 Spin);
-    Live.Translation = RestPose.Translation;
-    Orientation = Live.Rotation;
-    Position = Live.Translation;
-    HolderSetMatrixAndUpdate(&MeshHolder, &Orientation.E[0][0]);
+    Vector angles;
+    angles = {0.0f, m_SpinAngle, 0.0f};
+    Matrix const spin = RotateMatrix(angles);
+    // DAT_0067dd10 (g_Win3DObjectMath, shared with FUN_0059efa0), FUN_005b73e0 when null.
+    if (g_Win3DObjectMath == nullptr)
+        g_Win3DObjectMath = Acquire3DMathEngine();
+    Transform live;
+    g_Win3DObjectMath->MulMatrix(live.rotation, m_RestPose.rotation,
+                                 spin);
+    live.translation = m_RestPose.translation;
+    orientation = live.rotation;
+    position = live.translation;
+    HolderSetMatrixAndUpdate(&m_MeshHolder, &orientation.e[0][0]);
 
     // The Win3D child walk (FUN_005a17b0 inlined).
-    Win3D* Child = ChildHead;
-    while (Child != nullptr)
+    CWin3D* child = childHead;
+    while (child != nullptr)
     {
-        Win3D* const NextChild = Child->NextSibling;
-        if ((Child->Flags & kWin3DActive) != 0)
-            Child->Update();
+        CWin3D* const nextChild = child->nextSibling;
+        if ((child->m_Flags & WIN3D_ACTIVE) != 0)
+            child->Update();
         else
-            Child->UpdateInactive();
-        Child = NextChild;
+            child->UpdateInactive();
+        child = nextChild;
     }
 }
 
-void WinButton::Draw()
+void CWinButton::Draw()
 {
     // FUN_0059f510: "[INTERFACE]" (option 6) and "NEURONET" (option 9) must both be on.
-    if (GetGameOption(kGameOptInterfaceGroup) == 0)
+    if (GetGameOption(GAME_OPT_INTERFACE_GROUP) == 0)
         return;
-    if (GetGameOption(kGameOptNeuronet) == 0)
+    if (GetGameOption(GAME_OPT_NEURONET) == 0)
         return;
 
-    if ((Flags & kWin3DVisible) != 0)
+    if ((m_Flags & WIN3D_VISIBLE) != 0)
     {
-        MeshHolder.SubmitWin3DEngineInstance(Win3DGetCamera(), 0, 1.0f, 0);
+        m_MeshHolder.SubmitWin3DEngineInstance(Win3DGetCamera(), 0, 1.0f, 0);
         // With bit 0 of +0xa4 the tinted pass (FUN_00434630).
-        if ((DrawFlags & 1) != 0)
+        if ((m_DrawFlags & 1) != 0)
         {
-            SubmitWin3DTintedEngineInstanceWrapped(Win3DGetCamera(), MeshHolder.EngineInstance, 1,
-                                                   TintRgba, 1, 1.0f, 0);
+            SubmitWin3DTintedEngineInstanceWrapped(Win3DGetCamera(), m_MeshHolder.m_EngineInstance, 1,
+                                                   m_TintRGBA, 1, 1.0f, 0);
         }
     }
 
-    if (ChildHead != nullptr)
+    if (childHead != nullptr)
         DrawChildren();
 }
 
-void WinButton::MouseOver(Vector const* Ray)
+void CWinButton::MouseOver(Vector const* ray)
 {
     // FUN_004c9380.
-    bHover = HitTest(Ray) ? 1 : 0;
+    m_Hover = HitTest(ray) ? 1 : 0;
 }
 
-void WinButton::MouseLeave(Vector const* Ray)
+void CWinButton::MouseLeave(Vector const* ray)
 {
     // LAB_004c93a0.
-    (void)Ray;
-    bHover = 0;
+    (void)ray;
+    m_Hover = 0;
 }
 
 // ============================================================================================
 // HUD_Button
 // ============================================================================================
 
-HUD_Button::HUD_Button(INI_Reader& Reader)
+CHUD_Button::CHUD_Button(INIReader& reader)
 {
     // FUN_004c8d40 after the WinButton part: the HUDItem part at +0xf4 (inlined), the action
     // string at +0x12c emptied, both vptrs, HUDItem's name "Button" (FUN_00420750), the position
     // (0, 0, -5) straight into +0x60, +0x150 = 0, then the ini keys.
-    Action.Length = 0;
-    Action.Data[0] = '\0';
-    HUDItem::Name = "Button";   // HUDItem's TString, not Win3D's +0x18 name
-    Position = {0.0f, 0.0f, -5.0f};
-    CommandId = 0;
+    m_Action.length = 0;
+    m_Action.data[0] = '\0';
+    CHUDItem::m_Name = "Button";   // HUDItem's TString, not Win3D's +0x18 name
+    position = {0.0f, 0.0f, -5.0f};
+    m_CommandID = 0;
 
-    while (Reader.read_value())
+    while (reader.ReadValue())
     {
-        if (Reader.is_value("action"))
+        if (reader.IsValue("action"))
         {
-            char const* const Value = Reader.get_value_string();
-            Action = Value;
-            CommandId = 0;
-            if (Action == "radio")
-                CommandId = USER_RADIO;
-            else if (Action == "status")
-                CommandId = USER_STATUS;
-            else if (Action == "zoom")
-                CommandId = USER_RADAR_ZOOM;
-            else if (Action == "navmap")
-                CommandId = USER_NAV_MAP;
-            else if (Action == "toggle_manuevers")
-                CommandId = USER_MANEUVER_WINDOW;
+            char const* const value = reader.GetValueString();
+            m_Action = value;
+            m_CommandID = 0;
+            if (m_Action == "radio")
+                m_CommandID = USER_RADIO;
+            else if (m_Action == "status")
+                m_CommandID = USER_STATUS;
+            else if (m_Action == "zoom")
+                m_CommandID = USER_RADAR_ZOOM;
+            else if (m_Action == "navmap")
+                m_CommandID = USER_NAV_MAP;
+            else if (m_Action == "toggle_manuevers")
+                m_CommandID = USER_MANEUVER_WINDOW;
             else
-                DebugPrint("Warning: unknown HUD_Button action %s\n", Value);
+                DebugPrint("Warning: unknown HUD_Button action %s\n", value);
         }
-        else if (Reader.is_value("object"))
+        else if (reader.IsValue("object"))
         {
-            LoadMeshAndCreate(nullptr, Reader.get_value_string(), 0);
+            LoadMeshAndCreate(nullptr, reader.GetValueString(), 0);
         }
-        else if (Reader.is_value("object_pos"))
+        else if (reader.IsValue("object_pos"))
         {
             // Values 1, 0, 2 read in that order.
-            float const Y = Reader.get_value_float(1);
-            float const X = Reader.get_value_float(0);
-            float const Z = Reader.get_value_float(2);
-            Position = {X, Y, Z};
-            RestPose.Translation = {X, Y, Z};
-            SetTransform(RestPose);
+            float const y = reader.GetValueFloat(1);
+            float const x = reader.GetValueFloat(0);
+            float const z = reader.GetValueFloat(2);
+            position = {x, y, z};
+            m_RestPose.translation = {x, y, z};
+            SetTransform(m_RestPose);
         }
-        else if (Reader.is_value("tool_tip_id"))
+        else if (reader.IsValue("tool_tip_id"))
         {
-            ToolTipIds = (int)Reader.get_value_float(0);
+            m_ToolTipIDs = (int)reader.GetValueFloat(0);
         }
     }
 }
 
-HUD_Button::~HUD_Button()
+CHUD_Button::~CHUD_Button()
 {
     // FUN_004c94b0: WinObject::Destroy inlined (release a bound instance, clear bits 0 and 1,
     // slot 10 on every child, FUN_0059dc00); then ~HUDItem, the holder's destructor and ~Win3D
     // run as the bases unwind.
-    WinObject::Destroy();
+    CWinObject::Destroy();
 }
 
-void HUD_Button::Update()
+void CHUD_Button::Update()
 {
     // LAB_004c93d0: visible only with DAT_00673560 set and options 6 and 0xa on.
-    bool const bVisible = IsCockpitResourceStringLoading() &&
-                          GetGameOption(kGameOptInterfaceGroup) != 0 &&
-                          GetGameOption(kGameOptHud) != 0;
-    Flags = (unsigned char)((Flags & ~kWin3DVisible) | (bVisible ? kWin3DVisible : 0));
-    if (bHover != 0)
-        HUDItem::ShowToolTip(); // FUN_004c81d0 on +0xf4
-    WinButton::Update();        // tail call FUN_0059f360
+    bool const visible = IsCockpitResourceStringLoading() &&
+                          GetGameOption(GAME_OPT_INTERFACE_GROUP) != 0 &&
+                          GetGameOption(GAME_OPT_HUD) != 0;
+    m_Flags = (unsigned char)((m_Flags & ~WIN3D_VISIBLE) | (visible ? WIN3D_VISIBLE : 0));
+    if (m_Hover != 0)
+        CHUDItem::ShowToolTip(); // FUN_004c81d0 on +0xf4
+    CWinButton::Update();        // tail call FUN_0059f360
 }
 
-void HUD_Button::Draw()
+void CHUD_Button::Draw()
 {
     // LAB_004c93b0: depth test off, then a tail call of FUN_0059f510.
-    Win3DDisable(kWin3DDepthTest);
-    WinButton::Draw();
+    Win3DDisable(WIN3D_DEPTH_TEST);
+    CWinButton::Draw();
 }
 
-bool HUD_Button::MouseEvent(FWin3DMouseEvent const* Event)
+bool CHUD_Button::MouseEvent(Win3DMouseEvent const* event)
 {
     // LAB_004c9430: a click (-1, 2) posts the command record through FUN_0054bcb0.
-    if (Event->Button != kWin3DMouseLeft)
+    if (event->button != WIN3D_MOUSE_LEFT)
         return false;
-    if (Event->Action != kWin3DMousePress)
+    if (event->action != WIN3D_MOUSE_PRESS)
         return false;
-    FSpaceCommand Command;
-    memset(&Command, 0, sizeof(Command));
-    Command.Byte26 = 1;
-    Command.Id = CommandId;
-    if (CommandId == 0)
+    SpaceCommand command;
+    memset(&command, 0, sizeof(command));
+    command.byte26 = 1;
+    command.id = m_CommandID;
+    if (m_CommandID == 0)
         return false;
-    return SpaceSendCommand(&Command);
+    return SpaceSendCommand(&command);
 }
 
-HUDItem* HUD_ButtonFactory::Create(INI_Reader& Reader)
+CHUDItem* CHUD_ButtonFactory::Create(INIReader& reader)
 {
     // FUN_004c8d40: operator new(0x154), WinObject's ctor FUN_004c9060, the rest inlined.
-    HUD_Button* const Button = new HUD_Button(Reader);
-    return Button;
+    CHUD_Button* const button = new CHUD_Button(reader);
+    return button;
 }
 
 namespace
 {
     // DAT_006733b0 -- XC entry LAB_004c8320: FUN_004c8ca0(this, "Button"); atexit LAB_004c8340.
-    HUD_ButtonFactory G_HudButtonFactory("Button");
+    CHUD_ButtonFactory g_HUDButtonFactory("Button");
 }

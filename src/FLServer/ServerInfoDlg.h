@@ -18,22 +18,22 @@ class CServerInfoDlg : public CDialog
 public:
 	enum { IDD = 0x83 };
 	// Control ids of the dialog template.
-	enum EControl
+	enum Control
 	{
-		kControlInfoTree = 1005,
+		CONTROL_INFO_TREE = 1005,
 	};
 
-	explicit CServerInfoDlg(CWnd* Parent = nullptr);
+	explicit CServerInfoDlg(CWnd* parent = nullptr);
 
-	CTreeCtrl InfoTree;   // +0x60, control 1005
+	CTreeCtrl m_InfoTree;   // +0x60, control 1005
 
 protected:
-	virtual void DoDataExchange(CDataExchange* DX);
+	virtual void DoDataExchange(CDataExchange* dx);
 
 	afx_msg void OnClose();
-	afx_msg void OnTimer(UINT_PTR IDEvent);
-	afx_msg int OnCreate(LPCREATESTRUCT CreateInfo);
-	afx_msg void OnSize(UINT Type, int Width, int Height);
+	afx_msg void OnTimer(UINT_PTR idEvent);
+	afx_msg int OnCreate(LPCREATESTRUCT createInfo);
+	afx_msg void OnSize(UINT type, int width, int height);
 
 	DECLARE_MESSAGE_MAP()
 };

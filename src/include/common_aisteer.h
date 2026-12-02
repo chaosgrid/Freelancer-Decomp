@@ -1,9 +1,9 @@
 // Declarations of the shared AI geometry and steering helpers of Common.dll: ObstacleAvoidance,
 // ICRSplineSegment, the ray / box / capsule tests, the intercept, clearance and heading-cone
-// predicates on an FAiTarget, the steering-frame builders and TurnHelper.
+// predicates on an AITarget, the steering-frame builders and TurnHelper.
 //
 // The idea classes (BaseIdea and its subclasses) are in common_idea.h; SystemManager,
-// ThrustManager, FAiTarget and the timer table are in common_systemmanager.h. The definitions are
+// ThrustManager, AITarget and the timer table are in common_systemmanager.h. The definitions are
 // spread over src/Common/AI/ (the list is in the comment below the includes).
 //
 // Retail: Common.dll (062d6000..062ee000).
@@ -23,10 +23,10 @@
 //
 // This header declares the shared geometry and steering helpers the AI behaviors and
 // ideas use: ObstacleAvoidance (PathfindManager+0x268), ICRSplineSegment, the ray / box /
-// capsule tests, the intercept / clearance / heading-cone predicates on an FAiTarget,
+// capsule tests, the intercept / clearance / heading-cone predicates on an AITarget,
 // the steering-frame builders (BuildOrientationBasis, ComputeBankedSteeringFrame,
 // TurnHelper) and GenericWeightedPick. The idea classes themselves (BaseIdea and its
-// eleven subclasses) are in common_idea.h; SystemManager, its ThrustManager, FAiTarget
+// eleven subclasses) are in common_idea.h; SystemManager, its ThrustManager, AITarget
 // and the timer table are in common_systemmanager.h.
 //
 // Definitions (src/Common/AI/): common_obstacleavoidance.cpp (ObstacleAvoidance, obstacle
@@ -35,7 +35,7 @@
 // GetIfacePositionOrZero), common_aifirecontrol.cpp (SustainedThresholdTimer, weapon fire
 // control, the CM-dropper watcher), common_airaycast.cpp (ray / box / capsule tests,
 // bearings), common_aisteer.cpp (steering frames, TurnHelper), common_aitargetlist.cpp
-// (FAiTarget), common_sysmgr_formationleader.cpp (the SystemManager+0x1364 block), the idea
+// (AITarget), common_sysmgr_formationleader.cpp (the SystemManager+0x1364 block), the idea
 // Update bodies in common_faceidea.cpp / common_dodgeidea.cpp / common_splinemoveidea.cpp,
 // and common_idea.cpp (GenericWeightedPick). Shared file-local helpers:
 // common_aisteer_internal.h.
@@ -51,18 +51,18 @@
 struct ObstacleAvoidance
 {
     // Inlined into FUN_062db3b0: the vector ctor iterator over Slots (ICF-folded
-    // Watchable::Watchable) only zeroes each Slot.Timer; then CursorIndex = 0 and
-    // ResetContact. Nothing else is written; Owner/NoseDistance/Breadth/ElapsedTime come
-    // from AttachOwner and PathfindManager's ctor zeroes PhysSystemId afterwards.
+    // Watchable::Watchable) only zeroes each Slot.Timer; then m_CursorIndex = 0 and
+    // ResetContact. Nothing else is written; Owner/m_NoseDistance/Breadth/ElapsedTime come
+    // from AttachOwner and PathfindManager's ctor zeroes m_PhysSystemID afterwards.
     ObstacleAvoidance();
 
     // FUN_062de220, __thiscall, RET 4. Owner = NewOwner, ElapsedTime = 0; then the owner's
-    // get_archetype_extents(Min, Max) (IObjInspect slot 10) sets NoseDistance = -Min.z and
+    // get_archetype_extents(Min, Max) (IObjInspect slot 10) sets m_NoseDistance = -Min.z and
     // Breadth = max(|Max.x - Min.x|, |Max.y - Min.y|).
-    void AttachOwner(IBehaviorManager* NewOwner);
+    void AttachOwner(IBehaviorManager* newOwner);
 
-    // FUN_062db780, called on this+0x2D4: Active, HasContact, ContactObjectId,
-    // ContactCloseRate, ContactTimer = 0, in that order.
+    // FUN_062db780, called on this+0x2D4: Active, m_HasContact, m_ContactObjectID,
+    // m_ContactCloseRate, m_ContactTimer = 0, in that order.
     void ResetContact();
 
     // One candidate deflection direction. Timer counts down to 0 every tick
@@ -71,73 +71,73 @@ struct ObstacleAvoidance
     // retried on the very next attempt.
     struct Slot
     {
-        float Timer;        // +0x00  cooldown; > 0 while "reserved"
-        Vector Point;        // +0x04  candidate deflection point (world space)
-        Vector Direction;     // +0x10  candidate deflection direction (unit-ish)
+        float timer;        // +0x00  cooldown; > 0 while "reserved"
+        Vector point;        // +0x04  candidate deflection point (world space)
+        Vector direction;     // +0x10  candidate deflection direction (unit-ish)
     };
 
     static_assert(sizeof(Slot) == 0x1c, "ObstacleAvoidance::Slot stride 7 floats");
 
-    // Update reads Owner+0xf0 (IBehaviorManager::WatchablePtr) and Owner+0xc
+    // Update reads Owner+0xf0 (IBehaviorManager::m_WatchablePtr) and Owner+0xc
     // (IBehaviorManager::Pathfind, the PathfindManager this object is embedded in).
-    IBehaviorManager* Owner;          // +0x00
-    unsigned PhysSystemId;             // +0x04  PhySys system id (FindRayCollisions)
+    IBehaviorManager* m_Owner;          // +0x00
+    unsigned m_PhysSystemID;             // +0x04  PhySys system id (FindRayCollisions)
     // Both written only by AttachOwner from the owner's archetype extents. Update moves the
-    // ray start from the ship's position NoseDistance units along -Z (the nose), sizes the
-    // look-ahead from NoseDistance * 50 and the probe spiral radius from Breadth.
-    float NoseDistance;                  // +0x08  -Min.z
-    float Breadth;                       // +0x0C  max(|Max.x - Min.x|, |Max.y - Min.y|)
-    float ElapsedTime;                   // +0x10  running dt accumulator (drives the probe spiral angle)
+    // ray start from the ship's position m_NoseDistance units along -Z (the nose), sizes the
+    // look-ahead from m_NoseDistance * 50 and the probe spiral radius from Breadth.
+    float m_NoseDistance;                  // +0x08  -Min.z
+    float m_Breadth;                       // +0x0C  max(|Max.x - Min.x|, |Max.y - Min.y|)
+    float m_ElapsedTime;                   // +0x10  running dt accumulator (drives the probe spiral angle)
 
-    Slot Slots[25];                        // +0x14 .. +0x2CF
+    Slot m_Slots[25];                        // +0x14 .. +0x2CF
 
-    int CursorIndex;                         // +0x2D0  round-robin slot cursor for replacement
-    unsigned char Active;                     // +0x2D4  true while actively steering around a contact
-    unsigned char PadD5[3];
+    int m_CursorIndex;                         // +0x2D0  round-robin slot cursor for replacement
+    unsigned char m_Active;                     // +0x2D4  true while actively steering around a contact
+    unsigned char m_PadD5[3];
 
     // Point and Normal of the PhySys::RayHit that triggered avoidance (hit+0x04 and
     // hit+0x10; the hit's Object is not kept).
-    Vector ContactPoint;                        // +0x2D8
-    Vector ContactNormal;                        // +0x2E4
-    unsigned ContactObjectId;                     // +0x2F0  hit CSimple::Id (hit.Object+0xb0)
-    Vector AvoidDirection;                          // +0x2F4
-    Vector AvoidPoint;                                // +0x300
-    unsigned char HasContact;                          // +0x30C
-    unsigned char PadE[3];
-    float ContactTimer;                                  // +0x310
-    float ContactCloseRate;                                // +0x314
+    Vector m_ContactPoint;                        // +0x2D8
+    Vector m_ContactNormal;                        // +0x2E4
+    unsigned m_ContactObjectID;                     // +0x2F0  hit CSimple::Id (hit.Object+0xb0)
+    Vector m_AvoidDirection;                          // +0x2F4
+    Vector m_AvoidPoint;                                // +0x300
+    unsigned char m_HasContact;                          // +0x30C
+    unsigned char m_PadE[3];
+    float m_ContactTimer;                                  // +0x310
+    float m_ContactCloseRate;                                // +0x314
 
     // FUN_062de490, __thiscall, RET 4. Per-frame tick: ages the 25 slot timers; with a
     // physics system bound and the ship moving, casts a ray from the nose along a slowly
     // spiralling probe ahead of the ship. A close enough blocking hit sends three random
     // rays into a cone around -Z, every blocked one recording its hit point / normal into
     // a slot, and the active slots are averaged into the escape direction.
-    void Update(float Dt);
+    void Update(float dt);
 
     // FUN_062df2d0, __thiscall, RET 0, float on the x87 stack (its one caller FSTPs it).
-    // 1.0f unless Active with a watched owner; then by ContactCloseRate: > 5.0 -> 0.8f,
+    // 1.0f unless Active with a watched owner; then by m_ContactCloseRate: > 5.0 -> 0.8f,
     // < 1.0 -> 0.4f, otherwise ((rate - 1.0) * 0.25)^2 * 0.4f + 0.4f.
     float GetCloseRateScale() const;
 
-    // FUN_062df360, __thiscall, RET 8. While Active: *OutDirection = AvoidDirection,
-    // *OutObjectId = ContactObjectId, true; otherwise false with both untouched.
-    bool GetAvoidDirection(Vector* OutDirection, unsigned* OutObjectId) const;
+    // FUN_062df360, __thiscall, RET 8. While Active: *OutDirection = m_AvoidDirection,
+    // *OutObjectId = m_ContactObjectID, true; otherwise false with both untouched.
+    bool GetAvoidDirection(Vector* outDirection, unsigned* outObjectID) const;
 
-    // FUN_062df3a0, __thiscall, RET 8. GetAvoidDirection's twin over AvoidPoint.
-    bool GetAvoidPoint(Vector* OutPoint, unsigned* OutObjectId) const;
+    // FUN_062df3a0, __thiscall, RET 8. GetAvoidDirection's twin over m_AvoidPoint.
+    bool GetAvoidPoint(Vector* outPoint, unsigned* outObjectID) const;
 };
 
-static_assert(offsetof(ObstacleAvoidance, NoseDistance) == 0x08, "ObstacleAvoidance+0x08 NoseDistance");
-static_assert(offsetof(ObstacleAvoidance, Breadth) == 0x0c, "ObstacleAvoidance+0x0c Breadth");
-static_assert(offsetof(ObstacleAvoidance, ElapsedTime) == 0x10, "ObstacleAvoidance+0x10 ElapsedTime");
-static_assert(offsetof(ObstacleAvoidance, Slots) == 0x14, "ObstacleAvoidance+0x14 Slots");
-static_assert(offsetof(ObstacleAvoidance, CursorIndex) == 0x2d0, "ObstacleAvoidance+0x2d0 CursorIndex");
-static_assert(offsetof(ObstacleAvoidance, ContactPoint) == 0x2d8, "ObstacleAvoidance+0x2d8 ContactPoint");
-static_assert(offsetof(ObstacleAvoidance, ContactNormal) == 0x2e4, "ObstacleAvoidance+0x2e4 ContactNormal");
-static_assert(offsetof(ObstacleAvoidance, ContactObjectId) == 0x2f0, "ObstacleAvoidance+0x2f0 ContactObjectId");
-static_assert(offsetof(ObstacleAvoidance, AvoidDirection) == 0x2f4, "ObstacleAvoidance+0x2f4 AvoidDirection");
-static_assert(offsetof(ObstacleAvoidance, AvoidPoint) == 0x300, "ObstacleAvoidance+0x300 AvoidPoint");
-static_assert(offsetof(ObstacleAvoidance, ContactTimer) == 0x310, "ObstacleAvoidance+0x310 ContactTimer");
+static_assert(offsetof(ObstacleAvoidance, m_NoseDistance) == 0x08, "ObstacleAvoidance+0x08 NoseDistance");
+static_assert(offsetof(ObstacleAvoidance, m_Breadth) == 0x0c, "ObstacleAvoidance+0x0c Breadth");
+static_assert(offsetof(ObstacleAvoidance, m_ElapsedTime) == 0x10, "ObstacleAvoidance+0x10 ElapsedTime");
+static_assert(offsetof(ObstacleAvoidance, m_Slots) == 0x14, "ObstacleAvoidance+0x14 Slots");
+static_assert(offsetof(ObstacleAvoidance, m_CursorIndex) == 0x2d0, "ObstacleAvoidance+0x2d0 CursorIndex");
+static_assert(offsetof(ObstacleAvoidance, m_ContactPoint) == 0x2d8, "ObstacleAvoidance+0x2d8 ContactPoint");
+static_assert(offsetof(ObstacleAvoidance, m_ContactNormal) == 0x2e4, "ObstacleAvoidance+0x2e4 ContactNormal");
+static_assert(offsetof(ObstacleAvoidance, m_ContactObjectID) == 0x2f0, "ObstacleAvoidance+0x2f0 ContactObjectId");
+static_assert(offsetof(ObstacleAvoidance, m_AvoidDirection) == 0x2f4, "ObstacleAvoidance+0x2f4 AvoidDirection");
+static_assert(offsetof(ObstacleAvoidance, m_AvoidPoint) == 0x300, "ObstacleAvoidance+0x300 AvoidPoint");
+static_assert(offsetof(ObstacleAvoidance, m_ContactTimer) == 0x310, "ObstacleAvoidance+0x310 ContactTimer");
 static_assert(sizeof(ObstacleAvoidance) == 0x318, "ObstacleAvoidance sizeof 0x318");
 
 // FUN_062de2a0, __thiscall on &Slots[0], RET 8. For every active (Timer > 0) slot,
@@ -145,9 +145,9 @@ static_assert(sizeof(ObstacleAvoidance) == 0x318, "ObstacleAvoidance sizeof 0x31
 // averages; false when no slot is active. The average is normalised unless its squared
 // length is <= 1e-5, and true is returned either way. Ship is the Transform the caller
 // got from the owner's get_orientation (slot 4, folded with get_transform).
-bool ObstacleAvoidance_AverageActiveDirection(ObstacleAvoidance::Slot const* Slots,
-                                              Transform const& Ship,
-                                              Vector& OutDirection);
+bool ObstacleAvoidanceAverageActiveDirection(ObstacleAvoidance::Slot const* slots,
+                                              Transform const& ship,
+                                              Vector& outDirection);
 
 // FUN_062dc440. Rotates From toward To by a fixed, caller-supplied Angle (not the angle
 // between them) around the shortest-arc axis cross(From, To). Returns To unchanged when
@@ -155,37 +155,37 @@ bool ObstacleAvoidance_AverageActiveDirection(ObstacleAvoidance::Slot const* Slo
 // decompile of the two math-engine calls is corrupt; the real shapes are QuaternionToMatrix
 // (vtable +0x54) and TransformMatrix (+0x2C). Sole caller NudgeObstaclePathPoint passes
 // Angle = 0.3f.
-Vector RotateTowardBySlerp(Vector const& From, Vector const& To, float Angle);
+Vector RotateTowardBySlerp(Vector const& from, Vector const& to, float angle);
 
 // ----------------------------------------------------------------------------
 // Ship heading-blend classifier pair (FUN_062dc590 / FUN_062dc840), now
 // PathfindManager::UpdateHeadingBlend / ClassifyObstaclePhase. PathfindManager layout used
 // by them:
-//   +0x068 unsigned                   NextDeflectionSlot -- round-robin cursor
-//   +0x06C unsigned[8]                RecentObstacleIds  -- recent-candidate cache
-//   +0x08C ObstacleAvoidance::Slot[8] DeflectionSlots (stride 0x1c, tiles exactly to +0x16C)
+//   +0x068 unsigned                   m_NextDeflectionSlot -- round-robin cursor
+//   +0x06C unsigned[8]                m_RecentObstacleIDs  -- recent-candidate cache
+//   +0x08C ObstacleAvoidance::Slot[8] m_DeflectionSlots (stride 0x1c, tiles exactly to +0x16C)
 //   +0x16C int    State       -- 0/1 while actively deflecting, 3 = idle
 //                                (this classifier's own default each tick)
-//   +0x170 unsigned  LastObstacleTag -- cached vtable+0x20 id of whichever
+//   +0x170 unsigned  m_LastObstacleTag -- cached vtable+0x20 id of whichever
 //                                obstacle drove the most recent decision
 //   +0x174..+0x17C Vector Heading -- current computed heading direction,
 //                                read+blended by UpdateHeadingBlend
 //   +0x180 bool   InReaction
 //   +0x181 bool   CloseEncounterFlag
 //   +0x184..+0x19F ObstacleAvoidance::Slot ActiveDeflectionSlot -- cached
-//                                copy of whichever DeflectionSlots[] entry
+//                                copy of whichever m_DeflectionSlots[] entry
 //                                drove the current reaction
-//   +0x1A0 float  BlendTimer  -- owned by UpdateHeadingBlend, not
+//   +0x1A0 float  m_BlendTimer  -- owned by UpdateHeadingBlend, not
 //                                touched by ClassifyObstaclePhase
 //   +0x1B0 bool   BlendEnabled
 //   +0x1B4..+0x1BC Vector TargetPosition -- effective steering target, refreshed
 //                                every tick from *(Owner+0xc)+0x200
 //   +0x1C0 IBehaviorManager* Owner
-//   +0x260 unsigned CachedObstacleId
+//   +0x260 unsigned m_CachedObstacleID
 //   +0x264 bool     HasCachedObstacle
 // ----------------------------------------------------------------------------
 
-// FUN_062dbfb0. Candidate is a DeflectionSlots[] entry with Timer reused as the clearance
+// FUN_062dbfb0. Candidate is a m_DeflectionSlots[] entry with Timer reused as the clearance
 // Radius (Point = segment start, Direction = segment vector); Obstacle is a Transform
 // (backward = -MatrixColumn2).
 //
@@ -212,8 +212,8 @@ Vector RotateTowardBySlerp(Vector const& From, Vector const& To, float Angle);
 // ObstacleDir, To=PointDir, Angle=0.3f) computes a nudged direction, and a
 // second RaySegmentCapsuleFirstHit along it produces the final *OutPoint (0
 // on success, 3 if even the nudged direction misses the capsule).
-int NudgeObstaclePathPoint(ObstacleAvoidance::Slot const& Candidate, Vector const& Point,
-                                       Transform const& Obstacle, Vector* OutPoint, bool ExtraCheck);
+int NudgeObstaclePathPoint(ObstacleAvoidance::Slot const& candidate, Vector const& point,
+                                       Transform const& obstacle, Vector* outPoint, bool extraCheck);
 
 // FUN_062dbbe0. A PathfindManager thiscall
 // in retail that never reads `this`; fills a deflection slot (Timer = capsule radius,
@@ -221,7 +221,7 @@ int NudgeObstaclePathPoint(ObstacleAvoidance::Slot const& Candidate, Vector cons
 // from get_physical_radius / get_atmosphere_range when get_archetype_extents
 // reports a sphere, otherwise a capsule along the longest extent of the archetype
 // box, transformed to world space. Always returns true.
-bool ResolveObstacleCandidateSlot(IObjRW* Candidate, ObstacleAvoidance::Slot& OutSlot);
+bool ResolveObstacleCandidateSlot(IObjRW* candidate, ObstacleAvoidance::Slot& outSlot);
 
 // FUN_062e74e0 is SystemManagerTimerTable::GetOwnScanList (common_systemmanager.h).
 // FUN_062dc840 / FUN_062dc590 are PathfindManager::ClassifyObstaclePhase /
@@ -230,7 +230,7 @@ bool ResolveObstacleCandidateSlot(IObjRW* Candidate, ObstacleAvoidance::Slot& Ou
 
 // ----------------------------------------------------------------------------
 // ICRSplineSegment -- 0x063327e0-0x06332eab. A 4-point uniform Catmull-Rom
-// spline segment: P1..P2 is the interpolated curve, P0/P3 are the neighboring
+// spline segment: m_P1..m_P2 is the interpolated curve, m_P0/m_P3 are the neighboring
 // control points that only shape the incoming/outgoing tangent.
 //
 // Retail embeds it at outer+0xc6, +0xd2 and +0x348 of three unrelated objects; its six
@@ -238,51 +238,51 @@ bool ResolveObstacleCandidateSlot(IObjRW* Candidate, ObstacleAvoidance::Slot& Ou
 //
 // Size 0x40: operator= (0x062830a0) is COMDAT-folded with
 // pub::AI::Personality::GunUseStruct::operator= (sizeof 0x40, a 16-dword copy), so the
-// type has 8 bytes past SampleCount that no method touches (Reserved38).
+// type has 8 bytes past m_SampleCount that no method touches (Reserved38).
 struct COMMON_API ICRSplineSegment
 {
     // User-declared so that no implicit move members are generated and exported:
     // VC6 had none, and retail exports exactly the copy assignment.
     ICRSplineSegment& operator=(ICRSplineSegment const&) = default;
 
-    Vector P0;              // +0x00  neighbor control point before the segment
-    Vector P1;              // +0x0C  segment start -- calculate_spline_vector(0) == P1
-    Vector P2;              // +0x18  segment end   -- calculate_spline_vector(1) == P2
-    Vector P3;              // +0x24  neighbor control point after the segment
-    float ArcLength;        // +0x30  running accumulated length; written by calculate_arclength()
-    unsigned SampleCount;    // +0x34  numerical-integration sample count; ctor sets it to 20
+    Vector m_P0;              // +0x00  neighbor control point before the segment
+    Vector m_P1;              // +0x0C  segment start -- calculate_spline_vector(0) == m_P1
+    Vector m_P2;              // +0x18  segment end   -- calculate_spline_vector(1) == m_P2
+    Vector m_P3;              // +0x24  neighbor control point after the segment
+    float m_ArcLength;        // +0x30  running accumulated length; written by calculate_arclength()
+    unsigned m_SampleCount;    // +0x34  numerical-integration sample count; ctor sets it to 20
 
     // +0x38 .. +0x3F: implied by the operator= fold (which copies them), never touched by
     // the six methods.
     unsigned char Reserved38[0x08];
 
-    // 0x063327e0. Retail only sets SampleCount; P0..P3/ArcLength/Reserved38 stay
-    // uninitialized, so callers must fill in P0..P3 before evaluating the curve.
-    ICRSplineSegment() : SampleCount(20) {}
+    // 0x063327e0. Retail only sets m_SampleCount; m_P0..m_P3/m_ArcLength/Reserved38 stay
+    // uninitialized, so callers must fill in m_P0..m_P3 before evaluating the curve.
+    ICRSplineSegment() : m_SampleCount(20) {}
 
-    // 0x063327f0. Uniform Catmull-Rom basis at T (0 == P1, 1 == P2):
-    //   0.5 * ( 2*P1 + T*(P2-P0) + T^2*(2*P0-5*P1+4*P2-P3) + T^3*(-P0+3*P1-3*P2+P3) )
+    // 0x063327f0. Uniform Catmull-Rom basis at T (0 == m_P1, 1 == m_P2):
+    //   0.5 * ( 2*m_P1 + T*(m_P2-m_P0) + T^2*(2*m_P0-5*m_P1+4*m_P2-m_P3) + T^3*(-m_P0+3*m_P1-3*m_P2+m_P3) )
     // Terms in retail's order and stores (common_crspline.cpp).
-    Vector calculate_spline_vector(float T);
+    Vector CalculateSplineVector(float t);
 
     // 0x06332bb0. Central-difference tangent: normalize(calculate_spline_vector(T+eps) -
     // calculate_spline_vector(T-eps)), eps == 0.001 (double at .rdata:0639c9f0).
-    Vector calculate_spline_tangent(float T);
+    Vector CalculateSplineTangent(float t);
 
-    // 0x06332c60. Sums SampleCount chord lengths (T = i/SampleCount, i in [1, SampleCount])
-    // into ArcLength. Retail quirk kept: the first chord starts from the raw control point
-    // P0, not from calculate_spline_vector(0) == P1 (compare get_spline_length).
-    void calculate_arclength();
+    // 0x06332c60. Sums m_SampleCount chord lengths (T = i/m_SampleCount, i in [1, m_SampleCount])
+    // into m_ArcLength. Retail quirk kept: the first chord starts from the raw control point
+    // m_P0, not from calculate_spline_vector(0) == m_P1 (compare get_spline_length).
+    void CalculateArclength();
 
     // 0x06332d30. Same integration as calculate_arclength, but the running chord starts
-    // from P1 and the sum is returned rather than stored.
-    float get_spline_length();
+    // from m_P1 and the sum is returned rather than stored.
+    float GetSplineLength();
 
     // 0x06332df0. A coarse one-directional line search, not a closest-point solve:
     // from T = StartT step by StepT while the squared distance to Point does not get
     // worse, and return the last accepted T. Like retail, it can loop indefinitely if
     // the distance never stops decreasing.
-    float get_t_from_point(Vector const& Point, float StartT, float StepT);
+    float GetTFromPoint(Vector const& point, float startT, float stepT);
 };
 
 // ----------------------------------------------------------------------------
@@ -300,7 +300,7 @@ struct COMMON_API ICRSplineSegment
 // unreachable (t1 >= t0) but kept from retail's if-chain.
 // Radius is passed by address in retail (callee does FLD [EAX]; callers at
 // .text:062d083e / 062dd23c push an address), hence the reference.
-bool RaySphereIntersect(Vector const& RayOrigin, Vector const& RayDir, Vector const& SphereCenter, float const& Radius, float* OutT);
+bool RaySphereIntersect(Vector const& rayOrigin, Vector const& rayDir, Vector const& sphereCenter, float const& radius, float* outT);
 
 // FUN_062df940. Ray-vs-axis-aligned-box slab test in LOCAL space (box spans
 // [-HalfExtent, +HalfExtent] around the local origin) -- the classic
@@ -312,14 +312,14 @@ bool RaySphereIntersect(Vector const& RayOrigin, Vector const& RayDir, Vector co
 // if TMin or TMax actually changed from their input values (retail's final
 // `local_out == in` guard -- an untouched interval means no face test ever
 // tightened it, i.e. degenerate input, not a real hit).
-bool RayAABBIntersect(Vector const& LocalOrigin, Vector const& LocalDir, Vector const& HalfExtent, float& TMin, float& TMax);
+bool RayAABBIntersect(Vector const& localOrigin, Vector const& localDir, Vector const& halfExtent, float& tMin, float& tMax);
 
 // RayOrientedBoxIntersect's *OutHitType.
-enum ERayBoxHit
+enum RayBoxHit
 {
-    kRayBoxMiss = 0,
-    kRayBoxInside = 1,   // the ray origin is inside the box: only the exit point is written
-    kRayBoxEnter = 2,    // entered from outside: entry and exit points
+    RAY_BOX_MISS = 0,
+    RAY_BOX_INSIDE = 1,   // the ray origin is inside the box: only the exit point is written
+    RAY_BOX_ENTER = 2,    // entered from outside: entry and exit points
 };
 // FUN_062dfd80. Ray-vs-oriented-box (Box is common_ini.h's OrientedBox; Ghidra
 // mistypes it as float). Transforms
@@ -333,7 +333,7 @@ enum ERayBoxHit
 //     writes only the exit point, into OutPoints[0]; OutPoints[1] stays stale.
 // *OutHitType = 0 and false on a miss. OutPoints must have room for 2
 // Vector3s (6 floats) even though only one is guaranteed written.
-bool RayOrientedBoxIntersect(Vector const& RayOrigin, Vector const& RayDir, OrientedBox const& Box, int* OutHitType, Vector* OutPoints);
+bool RayOrientedBoxIntersect(Vector const& rayOrigin, Vector const& rayDir, OrientedBox const& box, int* outHitType, Vector* outPoints);
 
 // FUN_062dffd0 (no Ghidra decompile; read from the listing). The helper calls are
 // MatrixColumn0/1/2 (FUN_062e0480/FUN_062e04a0/FUN_062d3af0), and local_64..local_2c
@@ -356,9 +356,9 @@ bool RayOrientedBoxIntersect(Vector const& RayOrigin, Vector const& RayDir, Orie
 // inside the box) sets *OutStartsInside and returns that single point.
 // *OutStartsInside is cleared up front, so it is written even on false. Retail
 // null-checks only that pointer; OutPoint is written unconditionally.
-bool RayTransformedBoxNearestHit(Vector const& RayOrigin, Vector const& RayDir,
-                                            Transform const& Xform, float const* AabbMinMax,
-                                            Vector* OutPoint, bool* OutStartsInside);
+bool RayTransformedBoxNearestHit(Vector const& rayOrigin, Vector const& rayDir,
+                                            Transform const& xform, float const* aabbMinMax,
+                                            Vector* outPoint, bool* outStartsInside);
 
 // FUN_062e0cf0. Builds an orthonormal basis {Out1, Out2,
 // Dir} from a single direction vector Dir (in/out -- normalized in place
@@ -369,7 +369,7 @@ bool RayTransformedBoxNearestHit(Vector const& RayOrigin, Vector const& RayDir,
 // Out1 unit-length and perpendicular to Dir; Out2 = cross(Dir, Out1)
 // completes the basis. Ghidra's extraout_EDX locals are just Dir. Only caller is
 // RaySegmentCapsuleIntersect.
-void BuildPerpendicularBasis(Vector* Out1, Vector* Out2, Vector* Dir, bool AlreadyNormalized);
+void BuildPerpendicularBasis(Vector* out1, Vector* out2, Vector* dir, bool alreadyNormalized);
 
 // FUN_062e0e10. Ray vs capsule: a constant-radius cylinder over axis range [0, |SegDir|]
 // plus a sphere at each end (same shape as PointInCapsule).
@@ -393,15 +393,15 @@ void BuildPerpendicularBasis(Vector* Out1, Vector* Out2, Vector* Dir, bool Alrea
 // parameter, i.e. HitPoint = RayOrigin + t*RayDir) into OutT in the exact
 // order retail produces them (lateral roots first, then end-cap roots) --
 // this order matters, see RaySegmentCapsuleFirstHit below.
-int RaySegmentCapsuleIntersect(Vector const& RayOrigin, Vector const& RayDir, float Radius,
-                                           Vector const& SegStart, Vector const& SegDir, float* OutT);
+int RaySegmentCapsuleIntersect(Vector const& rayOrigin, Vector const& rayDir, float radius,
+                                           Vector const& segStart, Vector const& segDir, float* outT);
 
 // FUN_062e1330. Thin wrapper: calls RaySegmentCapsuleIntersect, then walks its OutT[]
 // results in order and keeps RayOrigin + t*RayDir for the first t >= 0.0. Retail
 // computes later hits too but writes them to a dead stack slot. Returns true iff at
 // least one t >= 0.0 was found.
-bool RaySegmentCapsuleFirstHit(Vector const& RayOrigin, Vector const& RayDir, float Radius,
-                                           Vector const& SegStart, Vector const& SegDir, Vector* OutPoint);
+bool RaySegmentCapsuleFirstHit(Vector const& rayOrigin, Vector const& rayDir, float radius,
+                                           Vector const& segStart, Vector const& segDir, Vector* outPoint);
 
 // FUN_062e1410. Classic point-vs-capsule test: Capsule is a
 // 7-float record {Radius, SegStart(3), SegDir(3), SegDir NOT unit -- its own
@@ -411,11 +411,11 @@ bool RaySegmentCapsuleFirstHit(Vector const& RayOrigin, Vector const& RayDir, fl
 // length) exactly like a standard closest-point-on-segment routine, then
 // compares the squared distance from Point to that closest point against
 // Radius^2.
-bool PointInCapsule(Vector const& Point, float Radius, Vector const& SegStart, Vector const& SegDir);
+bool PointInCapsule(Vector const& point, float radius, Vector const& segStart, Vector const& segDir);
 
 // FUN_062e1630. Dot product of two Vector3s clamped to [-1, 1] (the guard before an
 // acos). Returns double: retail leaves the value in ST0 unrounded.
-double ClampedDot3(Vector const& A, Vector const& B);
+double ClampedDot3(Vector const& a, Vector const& b);
 
 // FUN_062e18f0. Classic continuous (swept) sphere-vs-sphere
 // earliest-time-of-impact test over a single linear time step: sphere A
@@ -427,8 +427,8 @@ double ClampedDot3(Vector const& A, Vector const& B);
 // negative discriminant reports *OutT=-1/false (no collision this step).
 // Returns false (with a valid *OutT) if the computed earliest-impact t itself
 // is negative (the collision, if any, already happened before this step).
-bool SweptSphereCollisionTime(float RadiusA, Vector const& A0, Vector const& A1,
-                                          float RadiusB, Vector const& B0, Vector const& B1, float* OutT);
+bool SweptSphereCollisionTime(float radiusA, Vector const& a0, Vector const& a1,
+                                          float radiusB, Vector const& b0, Vector const& b1, float* outT);
 
 // ----------------------------------------------------------------------------
 // BearingAngleToIface / BearingAngleToPoint -- FUN_062e1aa0 / FUN_062e1c90.
@@ -450,11 +450,11 @@ bool SweptSphereCollisionTime(float RadiusA, Vector const& A0, Vector const& A1,
 // The dot is (z*m22 + y*m12) + x*m02 in both, FSTP'd to float before the clamp.
 //
 // BearingAngleToIface additionally queries Target's centre (first, before Self's).
-double BearingAngleToIface(IObjInspect const* Self, IObjInspect const* Target);
+double BearingAngleToIface(IObjInspect const* self, IObjInspect const* target);
 
 // Ghidra counts one parameter; the point is read at 062e1d02 (entry ESP + 8), and all
 // three callers push two dwords.
-double BearingAngleToPoint(IObjInspect const* Self, Vector const& ComparisonPoint);
+double BearingAngleToPoint(IObjInspect const* self, Vector const& comparisonPoint);
 
 // ----------------------------------------------------------------------------
 // BuildOrientationBasis / TransformedBoxesIntersect (0x062e0000-0x06301280).
@@ -481,7 +481,7 @@ double BearingAngleToPoint(IObjInspect const* Self, Vector const& ComparisonPoin
 //
 // Reference is dereferenced without a null check in the fallback; UpHint is the only
 // nullable input.
-void BuildOrientationBasis(Matrix& Out, Matrix const& Reference, Vector const& Forward, Vector const* UpHint);
+void BuildOrientationBasis(Matrix& out, Matrix const& reference, Vector const& forward, Vector const* upHint);
 
 // FUN_062e2630. Ghidra's unaff_EBX / unaff_retaddr are Reference / SpreadAngle; all five
 // callers clean 0x10 bytes (Out is the hidden return pointer, returned in EAX).
@@ -511,40 +511,40 @@ void BuildOrientationBasis(Matrix& Out, Matrix const& Reference, Vector const& F
 // Retail dead code kept: the sign draw is `if (rand() * (1/32768) < 0.0f) BankAngle =
 // -BankAngle` (DAT_063997d0 == 1/32768). rand() is never negative, so the roll is
 // always positive (the intent was likely "< 0.5f").
-Matrix* BuildRandomSpreadFrame(Matrix& Out, Matrix const& Reference,
-                                          float SpreadAngle, float BankAngle);
+Matrix* BuildRandomSpreadFrame(Matrix& out, Matrix const& reference,
+                                          float spreadAngle, float bankAngle);
 
 // FUN_062e0a60. Builds two OrientedBox values, one per (Transform, local-space AABB)
 // pair --
 //   Center     = TransformXform(Xform, AabbMin + AabbHalfExtent)   (world space)
-//   AxisX/Y/Z  = Xform.Rotation's raw columns 0/1/2 (MatrixColumn0/1/2, no flip)
+//   axisX/Y/Z  = Xform.Rotation's raw columns 0/1/2 (MatrixColumn0/1/2, no flip)
 //   HalfExtent = per-axis |max-min|/2 of the AABB
 // -- then calls OBBIntersect on the pair. AabbMinMax is 6 floats laid out
 // {MinX,MaxX,MinY,MaxY,MinZ,MaxZ} (retail reads exactly this pattern: fields
 // 0/2/4 as the min corner, |field[2k+1]-field[2k]| as the half-extent).
 // TransformXform is FUN_06299880 (thiscall on the Transform, hidden Dst, Vector const&).
-bool TransformedBoxesIntersect(Transform const& XformA, float const* AabbA, Transform const& XformB, float const* AabbB);
+bool TransformedBoxesIntersect(Transform const& xformA, float const* aabbA, Transform const& xformB, float const* aabbB);
 
 // ---------------------------------------------------------------------------
 // Intercept-clearance cluster (0x062e4350-0x062e4ea0), common_aiintercept.cpp. Every
-// "Elem" is an FAiTarget (common_systemmanager.h): the
-// own ship's SystemManager::SelfTarget or an element of the timer table's target
+// "Elem" is an AITarget (common_systemmanager.h): the
+// own ship's SystemManager::m_SelfTarget or an element of the timer table's target
 // vector. The clearance is the distance between two cached centres minus the sum of
 // the cached radii, clamped to >= 0, through retail's inlined fast-length idiom; when
 // the 0x30000 type bits are missing retail falls back to EstimateLeadInterceptDistance.
-bool IsWithinInterceptRange(FAiTarget* Elem, FAiTarget* Target, float Threshold); // FUN_062e4350
-double GetInterceptClearance(FAiTarget* Elem, FAiTarget* Target); // FUN_062e4d00 (same body minus the threshold compare; ST0 return)
+bool IsWithinInterceptRange(AITarget* elem, AITarget* target, float threshold); // FUN_062e4350
+double GetInterceptClearance(AITarget* elem, AITarget* target); // FUN_062e4d00 (same body minus the threshold compare; ST0 return)
 
 // FUN_062e4500. Sibling of IsWithinInterceptRange for callers that hold only the
 // target's interface: it re-queries TargetIface's flags every call (no 0x7d cache), and
 // TargetFlags&0x207 alone also passes the gate. Details in common_aiintercept.cpp.
-bool IsWithinInterceptRangeOfIface(FAiTarget* Elem, IObjInspect const* TargetIface, float Threshold); // FUN_062e4500
+bool IsWithinInterceptRangeOfIface(AITarget* elem, IObjInspect const* targetIface, float threshold); // FUN_062e4500
 
 // FUN_062e4bb0. Same body as IsWithinInterceptRangeOfIface, returning the clamped
 // clearance instead of comparing it (Ghidra shows both parameters "<UNASSIGNED>"
 // because their home slots are reused as scratch). MoveIdea::Update reaches it through
 // NavInterceptClearanceOfIface. Returns double: retail leaves the clearance in ST0.
-double GetInterceptClearanceOfIface(FAiTarget* Elem, IObjInspect const* TargetIface); // FUN_062e4bb0
+double GetInterceptClearanceOfIface(AITarget* elem, IObjInspect const* targetIface); // FUN_062e4bb0
 
 // FUN_062e53e0, __cdecl, nine call sites.
 //
@@ -563,8 +563,8 @@ double GetInterceptClearanceOfIface(FAiTarget* Elem, IObjInspect const* TargetIf
 //   * The near-zero guard is on the length AFTER the sqrt, against
 //     .rdata:DAT_0639e6b8 == 0x3c23d70a == 0.01f, and a shorter separation
 //     yields a zero direction (hence a zero dot), not an early out.
-bool IsPointOutsideHeadingCone(Vector const& Point, IObjInspect const* Iface,
-                                          float CosThreshold); // FUN_062e53e0
+bool IsPointOutsideHeadingCone(Vector const& point, IObjInspect const* iface,
+                                          float cosThreshold); // FUN_062e53e0
 
 // FUN_062e5190. All four callers clean 0xc, so it takes three arguments (Ghidra lists
 // two; see the .cpp for where the third is read).
@@ -578,10 +578,10 @@ bool IsPointOutsideHeadingCone(Vector const& Point, IObjInspect const* Iface,
 //     against TargetIface's heading and clamped into [-1, 1], is strictly below
 //     CosThreshold.
 // A null TargetIface degenerates both terms to zero, which fails the first test.
-bool IsAlignedAndOutsideHeadingCone(FAiTarget* Elem, IObjInspect const* TargetIface,
-                                    float CosThreshold); // FUN_062e5190
+bool IsAlignedAndOutsideHeadingCone(AITarget* elem, IObjInspect const* targetIface,
+                                    float cosThreshold); // FUN_062e5190
 
-// FUN_062e4660. Elem is an FAiTarget, TargetIface the other
+// FUN_062e4660. Elem is an AITarget, TargetIface the other
 // object's IObjInspect. Refreshes Elem's bounding-box corner cache (+0x7f,
 // FUN_062e4910) and its PosValid cache, casts a ray from Elem's surface point
 // (frame translation + unit direction * cached radius) towards the target's
@@ -589,14 +589,14 @@ bool IsAlignedAndOutsideHeadingCone(FAiTarget* Elem, IObjInspect const* TargetIf
 // (FUN_062dffd0). Returns, in ST0 (double): 0 when the ray starts inside the
 // box, the fast length to the nearest hit, or on a miss the fast length from
 // Elem's frame translation to the target's physical centre (radius unused).
-double EstimateLeadInterceptDistance(FAiTarget* Elem, IObjInspect const* TargetIface); // FUN_062e4660
+double EstimateLeadInterceptDistance(AITarget* elem, IObjInspect const* targetIface); // FUN_062e4660
 
 // FUN_062e4ea0. Distance from Elem's cached position to an arbitrary world
 // Point, minus Elem's cached radius -- unclamped (may be negative), and using
 // a real sqrtf rather than the FastInvSqrt idiom of IsWithinInterceptRange.
 // Retail re-checks the PosValid guard a second time (dead, kept).
 // Returns the ST0 value unrounded (double); callers FCOMP / FSTP it themselves.
-double GetSignedRadialClearanceToPoint(FAiTarget* Elem, Vector const& Point); // FUN_062e4ea0
+double GetSignedRadialClearanceToPoint(AITarget* elem, Vector const& point); // FUN_062e4ea0
 
 // FUN_062e4f60. Argument order from the caller at 0x062e78df (PUSH 0; PUSH SelfElem;
 // PUSH CandidateElem): the first argument is the candidate, the second the reference.
@@ -614,23 +614,23 @@ double GetSignedRadialClearanceToPoint(FAiTarget* Elem, Vector const& Point); //
 //      half-space". A direction shorter than 0.01f degenerates to the zero
 //      vector (retail's own epsilon branch at 0x062e5079), which makes the
 //      dot product 0.0f and therefore fails a 0.0f threshold.
-// Both objects' cached positions are refreshed through the usual bPosValid /
+// Both objects' cached positions are refreshed through the usual m_PosValid /
 // get_physical_radius idiom before step 2.
-bool IsTargetCoAlignedAndAhead(FAiTarget* Target, FAiTarget* Reference, float CosThreshold); // FUN_062e4f60
+bool IsTargetCoAlignedAndAhead(AITarget* target, AITarget* reference, float cosThreshold); // FUN_062e4f60
 
  // FUN_062e6a80
 
-// FUN_062e6070, __cdecl. Ghidra's unaff_ESI / unaff_retaddr are the CachedRadius local
+// FUN_062e6070, __cdecl. Ghidra's unaff_ESI / unaff_retaddr are the m_CachedRadius local
 // and the Target argument slot, which retail reuses as get_atmosphere_range's out-param.
 //
-// The FAiTarget sibling of Behavior_GetIfaceMaxScalarAttribute (FUN_062e6010,
+// The AITarget sibling of Behavior_GetIfaceMaxScalarAttribute (FUN_062e6010,
 // common_behavior.cpp): where that one re-queries the interface
-// every call, this one goes through the record's bPosValid cache. Returns the
+// every call, this one goes through the record's m_PosValid cache. Returns the
 // larger of the object's physical radius (+0x18, refreshed through the same
 // slot-11 get_physical_radius guard RefreshPos uses) and its atmosphere range
 // (slot 80, +0x140). The compare is strictly-greater, so a tie -- and an
 // unordered compare -- yields the radius.
-float GetAiTargetEffectiveRadius(FAiTarget* Target); // FUN_062e6070
+float GetAITargetEffectiveRadius(AITarget* target); // FUN_062e6070
 
 // FAiTargetList, a.k.a. SystemManagerTimerTable (common_systemmanager.h) --
 // SystemManager+0x34. Forward-declared rather than included: the type carries
@@ -643,27 +643,27 @@ struct SystemManagerTimerTable;
 
 // FUN_062e6150. Negated direction/basis-row vector fetched through
 // Iface's vtable slot 0xc; zero-fills on null Iface.
-void GetNegatedIfaceDirection(Vector* OutDir, IObjInspect const* Iface);
+void GetNegatedIfaceDirection(Vector* outDir, IObjInspect const* iface);
 
 // FUN_062e61a0: |IObjInspect::get_velocity()| of Iface, 0.0f on null Iface.
 // Returns double: retail leaves the FSQRT result on the x87 stack (no FSTP to a float
 // before the RET), and every caller compares that unrounded value.
-double GetIfaceVectorMagnitude(IObjInspect const* Iface);
+double GetIfaceVectorMagnitude(IObjInspect const* iface);
 
 // FUN_062e4910, __cdecl. Ghidra recovered two of four parameters (unaff_EBX is Xform,
 // unaff_retaddr is OutCorners). Sole caller is EstimateLeadInterceptDistance, which
 // passes Elem+0x1C as OutCorners. EAX at return is incidental.
 //
 // It writes the eight corners of the axis-aligned box [Min, Max], each pushed
-// through I3DMathEngine::TransformXform (slot +0x28), in a plain 3-bit order with
+// through CI3DMathEngine::TransformXform (slot +0x28), in a plain 3-bit order with
 // X as the high bit and Z as the low one. Retail inlines the DAT_063fca48 singleton
 // init in each of the eight blocks.
 //
-// So FAiTarget+0x1C..+0x7C is an eight-Vector cache of world-space bounding-box
+// So AITarget+0x1C..+0x7C is an eight-Vector cache of world-space bounding-box
 // corners, guarded by +0x7F (alongside +0x7C RangeValid, +0x7D FlagsValid, +0x7E
 // PosValid).
-void TransformBoundingBoxCorners(Transform const& Xform, Vector const& Min,
-                                            Vector const& Max, Vector* OutCorners); // FUN_062e4910
+void TransformBoundingBoxCorners(Transform const& xform, Vector const& minimum,
+                                            Vector const& maximum, Vector* outCorners); // FUN_062e4910
 
 // FUN_062e55b0, __cdecl (Out is the hidden struct return). Ghidra recovered one of three
 // parameters: unaff_EBP is Elem (used only as *(Elem+0x84)), unaff_ESI is Target, and
@@ -696,7 +696,7 @@ void TransformBoundingBoxCorners(Transform const& Xform, Vector const& Min,
 // Freelancer's local frame is X=right, Y=up, Z=forward, so step 6 is a purely
 // lateral sidestep away from the obstacle -- consistent with the caller being on
 // the obstacle-avoidance path.
-Vector* ComputeShapeBiasedAvoidDirection(Vector* Out, FAiTarget* Elem, IObjInspect* Target); // FUN_062e55b0
+Vector* ComputeShapeBiasedAvoidDirection(Vector* out, AITarget* elem, IObjInspect* target); // FUN_062e55b0
 
 // FUN_062e5c00, __cdecl. Ghidra recovered one of four parameters; its unaff_ESI is the
 // default-1.0f return slot, unaff_EBX the Radius out-param, unaff_retaddr / (float)param_1
@@ -712,7 +712,7 @@ Vector* ComputeShapeBiasedAvoidDirection(Vector* Out, FAiTarget* Elem, IObjInspe
 //      (.rdata:0639e6b8 = 0.01f, 063a078c = 5.0f, 0639fb58 = 100.0f).
 //   3. TurnRadius = LinearSpeed / AngularSpeed, where a zero argument means "not
 //      cached" and is refilled from get_angular_speed_XY(0,1) [+0xf0] and
-//      get_speed(1.0f, ThrustEquipEngine) [+0xd8] respectively. Bail unless
+//      get_speed(1.0f, THRUST_EQUIP_ENGINE) [+0xd8] respectively. Bail unless
 //      TurnRadius > 0.01f.
 //   4. The two turn-circle centres: TransformXform(Frame, (+/-TurnRadius,0,0))
 //      through the 3DMathEngine singleton (slot +0x28).
@@ -726,15 +726,15 @@ Vector* ComputeShapeBiasedAvoidDirection(Vector* Out, FAiTarget* Elem, IObjInspe
 // Retail dead code kept: get_throttle's out-parameter is written and never read.
 // The result stays in ST0 unrounded in retail and the MoveIdea caller compares it
 // before rounding (062d5644), so the port returns double.
-double EstimateTurnCircleApproachCost(IObjInspect* Iface, Vector const& Point,
-                                      float AngularSpeed, float LinearSpeed); // FUN_062e5c00
+double EstimateTurnCircleApproachCost(IObjInspect* iface, Vector const& point,
+                                      float angularSpeed, float linearSpeed); // FUN_062e5c00
 
 // FUN_062e6200. Iface->get_type() (IObjInspect slot +0x88), or 0 on null Iface or
 // failure. Retail reuses its own argument slot as the out-param (Ghidra's unaff_retaddr).
 // Callers mask the result: 0x3 in FindObjectDockingAtBase, 0x30000 in
 // BuzzBehavior::EvaluateReadiness, 0x7f0000 in DockBehavior/FollowBehavior::
 // CheckClearanceProgress.
-unsigned GetObjectTypeOrZero(IObjInspect const* Iface); // FUN_062e6200
+unsigned GetObjectTypeOrZero(IObjInspect const* iface); // FUN_062e6200
 
 // FUN_062e7400 is SystemManagerTimerTable::FindObjectDockingAtBase (common_systemmanager.h):
 // given a moon/planet (type & 0x3), walks the IObjDB for docking rings (TypeMask 0x20)
@@ -751,17 +751,17 @@ unsigned GetObjectTypeOrZero(IObjInspect const* Iface); // FUN_062e6200
 // OutFrame = [Right | Up | NegDir] (column 0 at +0/+0xc/+0x18, column 1 at
 // +4/+0x10/+0x1c, column 2 through MatrixSetColumn2 / FUN_062e3710).
 // OutFrame is left untouched on every rejection.
-bool BuildPerpendicularFrame(Vector const& Direction, Matrix* OutFrame, float DotThreshold, Vector const* Reference);
+bool BuildPerpendicularFrame(Vector const& direction, Matrix* outFrame, float dotThreshold, Vector const* reference);
 
 // FUN_062e2c00. 3DMathEngine-singleton wrapper (DAT_063fca48 lazy init): returns
 // MathEngine->vtable[0x2c](&Result, &M, &V), i.e. TransformMatrix. M is the Matrix*
 // from the iface's slot 0xc at ComputeBankedSteeringFrame's call site.
-Vector TransformVectorByMatrix(Matrix const& M, Vector const& V);
+Vector TransformVectorByMatrix(Matrix const& m, Vector const& v);
 
 // FUN_062e2c70 (no Ghidra pseudocode; common_aisteer.cpp carries the hand trace,
 // .rdata constants and the nine __cdecl arguments).
 //
-// Out = (P0 + P1) * Ratio + P2 * ZFactor, where P0/P1/P2 are Command's scalar
+// Out = (m_P0 + m_P1) * Ratio + m_P2 * ZFactor, where m_P0/m_P1/m_P2 are Command's scalar
 // projections onto Obj's own orientation columns, Ratio scales the pitch/yaw
 // plane by how far Obj still has to turn (clamped by the throttle it can
 // actually deliver there), and ZFactor scales the roll axis. With Obj == null
@@ -775,9 +775,9 @@ Vector TransformVectorByMatrix(Matrix const& M, Vector const& V);
 // true at 062d72ee, this->0x98 and true at 062d731b). TurnAngle is an acos
 // result on the angle path and a literal 0.0f on the other, and the body
 // special-cases exactly that 0.0f.
-Vector* LimitAxisThrottleForTurn(Vector& Out, IObjInspect const* Obj, Vector Command,
-                                            Matrix const* TargetFrame, float TurnAngle,
-                                            float ReferenceAngle, bool bBankBlend);
+Vector* LimitAxisThrottleForTurn(Vector& out, IObjInspect const* obj, Vector command,
+                                            Matrix const* targetFrame, float turnAngle,
+                                            float referenceAngle, bool bankBlend);
 
 // ----------------------------------------------------------------------------
 // FUN_062e8e60 is ThrustManager::BlendNudgeDirection (common_systemmanager.h,
@@ -800,7 +800,7 @@ Vector* LimitAxisThrottleForTurn(Vector& Out, IObjInspect const* Obj, Vector Com
 // transform; the return value says whether the steer branch ran (TargetDir
 // not within 0.999 of the iface forward, and not behind the iface up axis
 // unless the object is the player). The .cpp has the section-by-section addresses.
-bool ComputeBankedSteeringFrame(FAiTarget* Elem, Vector const& TargetDir, Matrix& WorkingFrame, Vector& BankVector, unsigned char Mode);
+bool ComputeBankedSteeringFrame(AITarget* elem, Vector const& targetDir, Matrix& workingFrame, Vector& bankVector, unsigned char mode);
 
 // LAB_062d9d00 is SplineMoveIdea::Update (common_idea.h, common_splinemoveidea.cpp).
 
@@ -812,27 +812,27 @@ bool ComputeBankedSteeringFrame(FAiTarget* Elem, Vector const& TargetDir, Matrix
 // Vector* Out); the middle out-param lands in the stack copy of Iface and is never
 // read. If Iface is null, or the call returns non-zero (after which slot 0x20 is also
 // called), *OutPos is zero-filled.
-void GetIfacePositionOrZero(Vector* OutPos, IObjInspect const* Iface);
+void GetIfacePositionOrZero(Vector* outPos, IObjInspect const* iface);
 
 // The AI fire-control functions FUN_062ea050..FUN_062ebb10 are members of
-// SystemManagerGunGroupManager / FCmDropperWatcher (common_systemmanager.h); their
+// SystemManagerGunGroupManager / CmDropperWatcher (common_systemmanager.h); their
 // definitions are in common_aifirecontrol.cpp. FUN_062e8400 is
 // SystemManagerTimerTable::HasTargetInForwardArc.
 
 // FUN_062eb020. A thiscall helper on a Transform, RET 8: *Out = the math engine's
 // InverseTransform (+0x3c) of *In by *Self (through a 12-byte local); returns Out.
-Vector* TransformInversePoint(Transform const* Self, Vector* Out, Vector const* In);
+Vector* TransformInversePoint(Transform const* self, Vector* out, Vector const* in);
 
 // The SystemManager+0x1364 block's ctor / Update / SetFormationLeader / SetFollowLeader /
 // SyncFormationLeader (FUN_062ebbc0 / 062ebcb0 / 062ec870 / 062ec970 / 062ec6b0) are
-// FFormationLeaderState members (common_systemmanager.h, common_sysmgr_formationleader.cpp).
+// FormationLeaderState members (common_systemmanager.h, common_sysmgr_formationleader.cpp).
 
-static_assert(offsetof(ICRSplineSegment, P0) == 0x00, "ICRSplineSegment+0x00 P0");
-static_assert(offsetof(ICRSplineSegment, P1) == 0x0c, "ICRSplineSegment+0x0c P1");
-static_assert(offsetof(ICRSplineSegment, P2) == 0x18, "ICRSplineSegment+0x18 P2");
-static_assert(offsetof(ICRSplineSegment, P3) == 0x24, "ICRSplineSegment+0x24 P3");
-static_assert(offsetof(ICRSplineSegment, ArcLength) == 0x30, "ICRSplineSegment+0x30 ArcLength");
-static_assert(offsetof(ICRSplineSegment, SampleCount) == 0x34, "ICRSplineSegment+0x34 SampleCount");
+static_assert(offsetof(ICRSplineSegment, m_P0) == 0x00, "ICRSplineSegment+0x00 P0");
+static_assert(offsetof(ICRSplineSegment, m_P1) == 0x0c, "ICRSplineSegment+0x0c P1");
+static_assert(offsetof(ICRSplineSegment, m_P2) == 0x18, "ICRSplineSegment+0x18 P2");
+static_assert(offsetof(ICRSplineSegment, m_P3) == 0x24, "ICRSplineSegment+0x24 P3");
+static_assert(offsetof(ICRSplineSegment, m_ArcLength) == 0x30, "ICRSplineSegment+0x30 ArcLength");
+static_assert(offsetof(ICRSplineSegment, m_SampleCount) == 0x34, "ICRSplineSegment+0x34 SampleCount");
 static_assert(offsetof(ICRSplineSegment, Reserved38) == 0x38, "ICRSplineSegment+0x38 Reserved38");
 static_assert(sizeof(ICRSplineSegment) == 0x40, "ICRSplineSegment sizeof 0x40");
 
@@ -868,7 +868,7 @@ static_assert(sizeof(ICRSplineSegment) == 0x40, "ICRSplineSegment sizeof 0x40");
 // DAT_0639c430=0.0 (double), DAT_0639d208=+pi, DAT_0639d2a0=-pi, DAT_0639c9e8=2*pi (floats).
 namespace TurnHelper
 {
-    COMMON_API Vector __cdecl get_angular_throttle(Matrix const& A, Matrix const& B, float* OutAngle);
+    COMMON_API Vector __cdecl GetAngularThrottle(Matrix const& a, Matrix const& b, float* outAngle);
 }
 
 // FUN_062d76d0. rand()-weighted 4-way state picker: State[0] is
@@ -877,4 +877,4 @@ namespace TurnHelper
 // weights. Draws `rand() * (1/32768) * (sum of the masked weights)` and walks
 // a cumulative-threshold ladder to land on a new 1..4 tag, writes it back to
 // State[0] and returns it. Used by DodgeIdea::Update's case-0 axis picker.
-int GenericWeightedPick(int* State);
+int GenericWeightedPick(int* state);

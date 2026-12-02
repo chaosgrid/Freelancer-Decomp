@@ -36,55 +36,55 @@
 
 #include <vector>
 
-class INI_Reader;
-struct FButtonMontageTile; // nn_montage_draw.h
+class INIReader;
+struct ButtonMontageTile; // nn_montage_draw.h
 
 // FUN_004d9ca0 (thiscall on the table) -- the first entry of a {name, value} table whose name
 // is non-null and stricmp-equal to Name: *OutValue = its value, true; none of the first Count
 // entries: false, *OutValue untouched. Callers: the HUD_Maneuvers ctor (table DAT_00612638)
 // and nav_bar.cpp (the IDS_HOTSPOT table DAT_00610c80).
-struct FHudNamedValue
+struct HUDNamedValue
 {
-    char const* Name;   // +0x00
-    int Value;          // +0x04
+    char const* m_Name;   // +0x00
+    int m_Value;          // +0x04
 
-    bool Lookup(char const* Name, int* OutValue, unsigned Count) const;
+    bool Lookup(char const* name, int* outValue, unsigned count) const;
 };
 
 // One [Maneuvers] "maneuver" line (0x148 bytes, vector element of HUD_Maneuvers +0x37c):
 //   maneuver = <behaviour name>, <tooltip ids>, <ids>, <mesh>, <gray mesh>
-struct FHudManeuver
+struct HUDManeuver
 {
-    TString<32> Name;              // +0x000 value 0
-    TString<128> Mesh;             // +0x024 value 3
-    TString<128> GrayMesh;         // +0x0a8 value 4 (hovered / selected / unavailable)
-    int ToolTipIds;                // +0x12c value 1 (ftol) -- the button's tooltip
-    int Ids2;                      // +0x130 value 2 (ftol) -- not read in this file
-    int CommandId;                 // +0x134 key command of the button (Dock 0x79, Goto 0x7a,
+    FixedString<32> name;              // +0x000 value 0
+    FixedString<128> mesh;             // +0x024 value 3
+    FixedString<128> grayMesh;         // +0x0a8 value 4 (hovered / selected / unavailable)
+    int toolTipIDs;                // +0x12c value 1 (ftol) -- the button's tooltip
+    int ids2;                      // +0x130 value 2 (ftol) -- not read in this file
+    int commandID;                 // +0x134 key command of the button (Dock 0x79, Goto 0x7a,
                                    //        Formation 0x7f, FreeFlight 0xc6; else 0)
-    int BehaviorId;                // +0x138 BehaviorTypes::get_behavior_id(Name)
-    unsigned char bSelected;       // +0x13c written by UpdateButtons, not read in this file
+    int behaviorID;                // +0x138 BehaviorTypes::get_behavior_id(Name)
+    unsigned char selected;       // +0x13c written by UpdateButtons, not read in this file
     unsigned char Pad13d[3];
-    FButtonMontageTile* MontageTile;     // +0x140 FUN_0055a360(Mesh)
-    FButtonMontageTile* GrayMontageTile; // +0x144 FUN_0055a360(GrayMesh)
+    ButtonMontageTile* montageTile;     // +0x140 FUN_0055a360(Mesh)
+    ButtonMontageTile* grayMontageTile; // +0x144 FUN_0055a360(grayMesh)
 };
 
-class HUD_Maneuvers : public HUDItem,
-                      public WinControl,
-                      public EventHandler,
-                      public IObjAffect::RequestCB
+class CHUD_Maneuvers : public CHUDItem,
+                      public CWinControl,
+                      public CEventHandler,
+                      public IObjAffect::CRequestCB
 {
 public:
     // FUN_004d75e0 (thiscall, RET 4) -- the "maneuver" lines of the reader's section.
-    explicit HUD_Maneuvers(INI_Reader& Reader);
+    explicit CHUD_Maneuvers(INIReader& reader);
     // FUN_004d7a70 (scalar deleting FUN_004d7a50; WinControl-face thunk LAB_004da0c0)
-    ~HUD_Maneuvers() override;
+    ~CHUD_Maneuvers() override;
 
     // WinControl slot 4 LAB_004d9820 (RET 4) -- WinControl's hit test, else the tab's box.
-    bool HitTest(Vector const* Ray) override;
+    bool HitTest(Vector const* ray) override;
     // WinControl slot 9 FUN_004d7b50 (RET 8) -- frame, four buttons, tab, cruise button, the
     // 24 key commands.
-    bool Create(Win3D* NewParent, void* Data) override;
+    bool Create(CWin3D* newParent, void* data) override;
     // WinControl slot 11 LAB_004d85c0 -- the throttle ramp, then UpdateButtons or hide.
     void Update() override;
     // WinControl slot 12 FUN_004d8570 -- the show half, then the inactive child walk.
@@ -92,57 +92,57 @@ public:
     // WinControl slot 13 LAB_004d8690 -- with "autohide_maneuver_bar" only under the mouse.
     void Draw() override;
     // WinControl slot 42 LAB_004d8da0 (RET 0xc) -- 0x26 (a child button clicked).
-    intptr_t SetProperty(int Msg, uintptr_t A, uintptr_t B) override;
+    intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
 
     // Event::Handler slot 0 LAB_004d7f60 (RET 4).
-    bool OnEvent(unsigned MsgId) override;
+    bool OnEvent(unsigned msgID) override;
 
     // IObjAffect::RequestCB slot 0 LAB_004d9410 (RET 0xc) -- the formation request's answer.
-    bool OnResult(int Param1, int Param2, int Param3) override;
+    bool OnResult(int param1, int param2, int param3) override;
 
     // FUN_004d8e20 (thiscall, RET 8) -- put the player ship on behaviour BehaviorId (a
     // directive through IBehaviorManager::set_current_directive) and tell the server
     // (IServer::SetManeuver). Callers: OnEvent 0x83 / 0xf, OnResult, ActivateManeuver and
     // nn_group_control.cpp.
-    bool RequestManeuver(int BehaviorId, bool bFlag);
+    bool RequestManeuver(int behaviorID, bool flag);
     // FUN_004d9470 (thiscall, RET 4) -- a maneuver button or its key.
-    void ActivateManeuver(FHudManeuver* Maneuver);
+    void ActivateManeuver(HUDManeuver* maneuver);
     // FUN_004d88f0 (thiscall) -- mesh, colour, selection and position of the four buttons.
     void UpdateButtons();
     // FUN_004d8bf0 (thiscall, RET 4) -- the tab and the cruise button for BehaviorId.
-    void UpdateTabAndCruise(int BehaviorId);
+    void UpdateTabAndCruise(int behaviorID);
     // FUN_004d95b0 (thiscall, RET 4) -- the frame mesh for Count buttons (-1: count them).
-    void SetFrameButtonCount(int Count);
+    void SetFrameButtonCount(int count);
     // FUN_004d9750 (thiscall; `this` not read) -- the ship's target is a trade-lane ring (type
     // bit 0x80) whose shield is down.
     bool IsTargetTradeLaneDisrupted();
 
-    WinControl* Buttons[4];              // +0x36c "ManeuverButton0..3"
-    std::vector<FHudManeuver> Maneuvers; // +0x37c (VC6: +0x380 first, +0x384 last, +0x388 end)
-    int FormationState;                  // +0x38c 0; 1 request sent, 2 / 3 OnResult
-    BaseWatcher FormationTarget;         // +0x390
-    float Field398[3];                   // +0x398 ctor {0.039, 0.039, 0}; not read here
-    int Field3a4;                        // +0x3a4 ctor / ActivateManeuver -1; not read here
-    int Field3a8;                        // +0x3a8 ctor / ActivateManeuver -1; not read here
-    float TrailDistance;                 // +0x3ac 100; commands 0x81 / 0x82 in [20, 2000]
-    float TrailField14;                  // +0x3b0 0; DirectiveTrailOp +0x14
-    int FrameButtonCount;                // +0x3b4 SetFrameButtonCount's last count
-    WinControl* Frame;                   // +0x3b8 "ManeuverFrame"
-    WinControl* Tab;                     // +0x3bc "ManeuverTab"
-    int bTabMeshReset;                   // +0x3c0 1 once the tab carries CITY_maneuvertab1
-    WinControl* CruiseButton;            // +0x3c4 "ManeuverCruiseButton"
-    int Field3c8;                        // +0x3c8 ctor 0x13; not read here
-    unsigned char Byte3cc;               // +0x3cc ctor 0; not read here
-    unsigned char Byte3cd;               // +0x3cd ctor 0; not read here
+    CWinControl* m_Buttons[4];              // +0x36c "ManeuverButton0..3"
+    std::vector<HUDManeuver> m_Maneuvers; // +0x37c (VC6: +0x380 first, +0x384 last, +0x388 end)
+    int m_FormationState;                  // +0x38c 0; 1 request sent, 2 / 3 OnResult
+    BaseWatcher m_FormationTarget;         // +0x390
+    float m_Field398[3];                   // +0x398 ctor {0.039, 0.039, 0}; not read here
+    int m_Field3a4;                        // +0x3a4 ctor / ActivateManeuver -1; not read here
+    int m_Field3a8;                        // +0x3a8 ctor / ActivateManeuver -1; not read here
+    float m_TrailDistance;                 // +0x3ac 100; commands 0x81 / 0x82 in [20, 2000]
+    float m_TrailField14;                  // +0x3b0 0; DirectiveTrailOp +0x14
+    int m_FrameButtonCount;                // +0x3b4 SetFrameButtonCount's last count
+    CWinControl* m_Frame;                   // +0x3b8 "ManeuverFrame"
+    CWinControl* m_Tab;                     // +0x3bc "ManeuverTab"
+    int m_TabMeshReset;                   // +0x3c0 1 once the tab carries CITY_maneuvertab1
+    CWinControl* m_CruiseButton;            // +0x3c4 "ManeuverCruiseButton"
+    int m_Field3c8;                        // +0x3c8 ctor 0x13; not read here
+    unsigned char m_Byte3cc;               // +0x3cc ctor 0; not read here
+    unsigned char m_Byte3cd;               // +0x3cd ctor 0; not read here
     unsigned char Pad3ce[2];
-    Vector FrameHalfExtents;             // +0x3d0
-    Vector TabHalfExtents;               // +0x3dc
-    float ThrottleRate;                  // +0x3e8 commands 0x43 / 0x44: +1 / -1 / 0
+    Vector m_FrameHalfExtents;             // +0x3d0
+    Vector m_TabHalfExtents;               // +0x3dc
+    float m_ThrottleRate;                  // +0x3e8 commands 0x43 / 0x44: +1 / -1 / 0
 
 private:
-    HUD_Maneuvers(HUD_Maneuvers const&) = delete;
-    HUD_Maneuvers& operator=(HUD_Maneuvers const&) = delete;
+    CHUD_Maneuvers(CHUD_Maneuvers const&) = delete;
+    CHUD_Maneuvers& operator=(CHUD_Maneuvers const&) = delete;
 };
 
 // DAT_00674a58 -- the live HUD_Maneuvers, or null.
-HUD_Maneuvers* GetHudManeuvers();
+CHUD_Maneuvers* GetHUDManeuvers();

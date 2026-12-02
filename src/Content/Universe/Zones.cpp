@@ -1,7 +1,7 @@
-// The zone enumerator that fills SystemInfo's zones.
+// The zone enumerator that fills m_SystemInfo's zones.
 //
 // The rest of the retail unit is shared STL instantiations (ported as std containers at their
-// use site) and import thunks (CommReferrable slots of the SystemInfo vtable).
+// use site) and import thunks (CommReferrable slots of the m_SystemInfo vtable).
 //
 // Retail: Content.dll, TU64.
 
@@ -17,232 +17,232 @@
 namespace
 {
 
-    I3DMathEngine* GetZoneMath()
+    CI3DMathEngine* GetZoneMath()
     {
         return ContentMathEngine();
     }
 }
 
 // FUN_06fa7ff0.
-bool FSystemZone::GetPathEnds(Vector* OutFirst, Vector* OutSecond)
+bool SystemZone::GetPathEnds(Vector* outFirst, Vector* outSecond)
 {
-    Vector Size;
-    pub::Zone::GetSize(ZoneId, Size);
-    Vector const Position = pub::Zone::GetPos(ZoneId);
-    Matrix Orientation;
-    pub::Zone::GetOrientation(ZoneId, Orientation);
+    Vector size;
+    pub::Zone::GetSize(m_ZoneID, size);
+    Vector const position = pub::Zone::GetPos(m_ZoneID);
+    Matrix orientation;
+    pub::Zone::GetOrientation(m_ZoneID, orientation);
 
     // The zone transform and (0, y/2, 0); 0.5f = DAT_06fb605c.
-    Transform Placement;
-    for (int Row = 0; Row < 3; ++Row)
+    Transform placement;
+    for (int row = 0; row < 3; ++row)
     {
-        for (int Column = 0; Column < 3; ++Column)
-            Placement.Rotation.E[Row][Column] = Orientation.E[Row][Column];
+        for (int column = 0; column < 3; ++column)
+            placement.rotation.e[row][column] = orientation.e[row][column];
     }
-    Placement.Translation = Position;
+    placement.translation = position;
 
-    Vector Offset;
-    Offset.x = 0.0f;
-    Offset.y = Size.y * 0.5f;
-    Offset.z = 0.0f;
-    Vector Transformed;
-    GetZoneMath()->TransformXform(Transformed, Placement, Offset);     // slot +0x28
-    *OutFirst = Transformed;
+    Vector offset;
+    offset.x = 0.0f;
+    offset.y = size.y * 0.5f;
+    offset.z = 0.0f;
+    Vector transformed;
+    GetZoneMath()->TransformXform(transformed, placement, offset);     // slot +0x28
+    *outFirst = transformed;
 
     // (0, y * -0.5f, 0), DAT_06fbd6c4.
-    Offset.x = 0.0f;
-    Offset.y = Size.y * -0.5f;
-    Offset.z = 0.0f;
-    GetZoneMath()->TransformXform(Transformed, Placement, Offset);
-    *OutSecond = Transformed;
+    offset.x = 0.0f;
+    offset.y = size.y * -0.5f;
+    offset.z = 0.0f;
+    GetZoneMath()->TransformXform(transformed, placement, offset);
+    *outSecond = transformed;
     return true;
 }
 
 // FUN_06fa8120.
-void FSystemZone::SetPath(FPatrolPath* InPath)
+void SystemZone::SetPath(PatrolPath* inPath)
 {
-    Path = InPath;
+    m_Path = inPath;
 }
 
 // FUN_06fa8130.
-FPatrolPath* FSystemZone::GetPath()
+PatrolPath* SystemZone::GetPath()
 {
-    return Path;
+    return m_Path;
 }
 
 // FUN_06fa7fb0: the result code of GetPopulation is not read.
-weighted_vector<unsigned int> const* FSystemZone::GetPopulationFactions()
+WeightedVector<unsigned int> const* SystemZone::GetPopulationFactions()
 {
-    weighted_vector<unsigned int> const* Factions;
-    pub::Zone::GetPopulation(ZoneId, Factions);
-    return Factions;
+    WeightedVector<unsigned int> const* factions;
+    pub::Zone::GetPopulation(m_ZoneID, factions);
+    return factions;
 }
 
 // FUN_06fa7fd0.
-float FSystemZone::GetTradelaneAttack() const
+float SystemZone::GetTradelaneAttack() const
 {
-    if (bUnpopulated)
+    if (m_Unpopulated)
         return 0.0f;
-    return Population.TradelaneAttack;
+    return m_Population.m_TradelaneAttack;
 }
 
-// FUN_06fa7e40. VignetteType (+0x14) is not copied, as retail.
-FSystemZone& FSystemZone::operator=(FSystemZone const& Other)
+// FUN_06fa7e40. m_VignetteType (+0x14) is not copied, as retail.
+SystemZone& SystemZone::operator=(SystemZone const& other)
 {
-    ZoneId = Other.ZoneId;
-    Nickname = Other.Nickname;
-    System = Other.System;
-    Path = Other.Path;
-    bTradelane = Other.bTradelane;
-    bUnpopulated = Other.bUnpopulated;
-    bLawful = Other.bLawful;
-    bUnlawful = Other.bUnlawful;
-    Population = Other.Population;
+    m_ZoneID = other.m_ZoneID;
+    m_Nickname = other.m_Nickname;
+    m_System = other.m_System;
+    m_Path = other.m_Path;
+    m_Tradelane = other.m_Tradelane;
+    m_Unpopulated = other.m_Unpopulated;
+    m_Lawful = other.m_Lawful;
+    m_Unlawful = other.m_Unlawful;
+    m_Population = other.m_Population;
     return *this;
 }
 
 // FUN_06fa77c0.
-void FSystemZoneEnumerator::OnZone(unsigned int const* ZoneId, INI_Reader* Reader)
+void CSystemZoneEnumerator::OnZone(unsigned int const* zoneID, INIReader* reader)
 {
-    FSystemZone Zone;
-    Zone.ZoneId = *ZoneId;
-    Zone.Nickname.clear();
-    Zone.System = System;
+    SystemZone zone;
+    zone.m_ZoneID = *zoneID;
+    zone.m_Nickname.Clear();
+    zone.m_System = m_System;
 
-    FZonePathLabel PathLabel;
-    PathLabel.Label.clear();
+    ZonePathLabel pathLabel;
+    pathLabel.label.Clear();
 
-    if (Zone.Parse(Reader, &PathLabel, bLoadEncounters))
+    if (zone.Parse(reader, &pathLabel, m_LoadEncounters))
     {
-        Zones->insert(Zones->end(), 1, Zone);
-        if (PathLabels != nullptr && PathLabel.ZoneId != 0)
-            PathLabels->insert(PathLabels->end(), 1, PathLabel);
+        m_Zones->insert(m_Zones->end(), 1, zone);
+        if (m_PathLabels != nullptr && pathLabel.zoneID != 0)
+            m_PathLabels->insert(m_PathLabels->end(), 1, pathLabel);
     }
 }
 
 namespace
 {
     // Append Value unless Indices already holds it.
-    void AddUniqueIndex(std::vector<int>* Indices, int Value)
+    void AddUniqueIndex(std::vector<int>* indices, int value)
     {
-        for (std::vector<int>::iterator It = Indices->begin(); It != Indices->end(); ++It)
+        for (std::vector<int>::iterator it = indices->begin(); it != indices->end(); ++it)
         {
-            if (*It == Value)
+            if (*it == value)
                 return;
         }
-        Indices->insert(Indices->end(), Value);
+        indices->insert(indices->end(), value);
     }
 }
 
 // FUN_06fa7980.
-bool FSystemZone::Parse(INI_Reader* Reader, FZonePathLabel* PathLabel, bool bLoadEncounters)
+bool SystemZone::Parse(INIReader* reader, ZonePathLabel* pathLabel, bool loadEncounters)
 {
-    while (Reader->read_value())
+    while (reader->ReadValue())
     {
-        if (Reader->is_value("nickname"))
+        if (reader->IsValue("nickname"))
         {
-            Nickname.Id = CreateID(Reader->get_value_string());
-            if (strstr(Reader->get_value_string(), "Tradelane") != nullptr)
+            m_Nickname.m_ID = CreateID(reader->GetValueString());
+            if (strstr(reader->GetValueString(), "Tradelane") != nullptr)
             {
-                ZoneShape Shape;
-                pub::Zone::GetShape(ZoneId, Shape);
-                if (Shape == ZONE_SHAPE_BOX)
+                ZoneShape shape;
+                pub::Zone::GetShape(m_ZoneID, shape);
+                if (shape == ZONE_SHAPE_BOX)
                 {
-                    Vector Size;
-                    pub::Zone::GetSize(ZoneId, Size);
+                    Vector size;
+                    pub::Zone::GetSize(m_ZoneID, size);
                     // DAT_06fb4438 = 10.0f; unordered skips. The product stays on the x87
                     // stack (not rounded to float).
-                    if ((double)Size.x * 10.0 < (double)Size.z &&
-                        (double)Size.y * 10.0 < (double)Size.z)
-                        bTradelane = true;
+                    if ((double)size.x * 10.0 < (double)size.z &&
+                        (double)size.y * 10.0 < (double)size.z)
+                        m_Tradelane = true;
                 }
             }
-            else if (strstr(Reader->get_value_string(), "vignette") != nullptr)
+            else if (strstr(reader->GetValueString(), "vignette") != nullptr)
             {
-                bLawful = true;
+                m_Lawful = true;
             }
         }
-        else if (Reader->is_value("path_label"))
+        else if (reader->IsValue("path_label"))
         {
             // Label, then unique path indices from value 1 on.
-            PathLabel->ZoneId = ZoneId;
-            PathLabel->Label.Id = CreateID(Reader->get_value_string(0));
-            AddUniqueIndex(&PathLabel->Indices, Reader->get_value_int(1));
-            unsigned int Index = 2;
-            while (!Reader->is_value_empty(Index))
+            pathLabel->zoneID = m_ZoneID;
+            pathLabel->label.m_ID = CreateID(reader->GetValueString(0));
+            AddUniqueIndex(&pathLabel->indices, reader->GetValueInt(1));
+            unsigned int index = 2;
+            while (!reader->IsValueEmpty(index))
             {
-                AddUniqueIndex(&PathLabel->Indices, Reader->get_value_int(Index));
-                ++Index;
+                AddUniqueIndex(&pathLabel->indices, reader->GetValueInt(index));
+                ++index;
             }
         }
-        else if (Reader->is_value("usage"))
+        else if (reader->IsValue("usage"))
         {
-            unsigned int Index = 0;
-            while (!Reader->is_value_empty(Index))
+            unsigned int index = 0;
+            while (!reader->IsValueEmpty(index))
             {
-                char const* Usage = Reader->get_value_string(Index);
-                if (_stricmp(Usage, "trade") == 0)
-                    PathLabel->Usage |= kPathUsageTrade;
-                else if (_stricmp(Usage, "patrol") == 0)
-                    PathLabel->Usage |= kPathUsagePatrol;
-                ++Index;
+                char const* usage = reader->GetValueString(index);
+                if (_stricmp(usage, "trade") == 0)
+                    pathLabel->usage |= PATH_USAGE_TRADE;
+                else if (_stricmp(usage, "patrol") == 0)
+                    pathLabel->usage |= PATH_USAGE_PATROL;
+                ++index;
             }
         }
-        else if (Reader->is_value("mission_eligible"))
+        else if (reader->IsValue("mission_eligible"))
         {
-            PathLabel->bMissionEligible = Reader->get_value_bool(0);
+            pathLabel->missionEligible = reader->GetValueBool(0);
         }
-        else if (Reader->is_value("faction"))
+        else if (reader->IsValue("faction"))
         {
             // Recognised and ignored.
         }
-        else if (Reader->is_value("density"))
+        else if (reader->IsValue("density"))
         {
-            Population.Density = Reader->get_value_int(0);
+            m_Population.m_Density = reader->GetValueInt(0);
         }
-        else if (Reader->is_value("repop_time"))
+        else if (reader->IsValue("repop_time"))
         {
             // A value <= 0 becomes 1.0 (NaN stays).
-            Population.RepopTime = Reader->get_value_float(0);
-            if (Population.RepopTime <= 0.0f)
-                Population.RepopTime = 1.0f;
+            m_Population.m_RepopTime = reader->GetValueFloat(0);
+            if (m_Population.m_RepopTime <= 0.0f)
+                m_Population.m_RepopTime = 1.0f;
         }
-        else if (Reader->is_value("mission_type"))
+        else if (reader->IsValue("mission_type"))
         {
-            // bUnlawful is not reset first.
-            bLawful = false;
-            unsigned int Index = 0;
-            while (!Reader->is_value_empty(Index))
+            // m_Unlawful is not reset first.
+            m_Lawful = false;
+            unsigned int index = 0;
+            while (!reader->IsValueEmpty(index))
             {
-                if (_stricmp(Reader->get_value_string(Index), "unlawful") == 0)
-                    bUnlawful = true;
-                else if (_stricmp(Reader->get_value_string(Index), "lawful") == 0)
-                    bLawful = true;
-                ++Index;
+                if (_stricmp(reader->GetValueString(index), "unlawful") == 0)
+                    m_Unlawful = true;
+                else if (_stricmp(reader->GetValueString(index), "lawful") == 0)
+                    m_Lawful = true;
+                ++index;
             }
-            if (!bUnlawful && !bLawful)
-                bLawful = true;
+            if (!m_Unlawful && !m_Lawful)
+                m_Lawful = true;
         }
-        else if (Reader->is_value("vignette_type"))
+        else if (reader->IsValue("vignette_type"))
         {
-            if (_stricmp(Reader->get_value_string(0), "field") == 0)
-                VignetteType = kVignetteZoneField;
-            else if (_stricmp(Reader->get_value_string(0), "exclusion") == 0)
-                VignetteType = kVignetteZoneExclusion;
+            if (_stricmp(reader->GetValueString(0), "field") == 0)
+                m_VignetteType = VIGNETTE_ZONE_FIELD;
+            else if (_stricmp(reader->GetValueString(0), "exclusion") == 0)
+                m_VignetteType = VIGNETTE_ZONE_EXCLUSION;
             else
-                VignetteType = kVignetteZoneOpen;
+                m_VignetteType = VIGNETTE_ZONE_OPEN;
         }
-        else if (bLoadEncounters)
+        else if (loadEncounters)
         {
             // The return value is not used.
-            Population.ParseValue(Reader, System, this);
+            m_Population.ParseValue(reader, m_System, this);
         }
     }
 
-    if (bLoadEncounters)
-        bUnpopulated = !Population.bHasPopulationKeys && PathLabel->ZoneId == 0;
+    if (loadEncounters)
+        m_Unpopulated = !m_Population.m_HasPopulationKeys && pathLabel->zoneID == 0;
 
-    if (bUnpopulated && PathLabel->ZoneId == 0 && !bLawful && !bUnlawful)
+    if (m_Unpopulated && pathLabel->zoneID == 0 && !m_Lawful && !m_Unlawful)
         return false;
     return true;
 }

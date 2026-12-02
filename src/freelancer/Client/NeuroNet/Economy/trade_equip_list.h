@@ -36,18 +36,18 @@
 #include <vector>
 
 class CTradeEquipList;
-class CargoBarControl;
-class NnButtonControl;
+class CCargoBarControl;
+class CNNButtonControl;
 
 // DAT_006724b8 -- the "%s-%06d" widget-name buffer (0x400 bytes) and DAT_006728b8, the counter
 // that makes each name unique. Shared by CTradeEquipListLine::Init, the CTradeEquipList ctor
-// ("ScrollBar") and NN_Trade's Create.
-extern char G_TradeWidgetName[0x400];
-extern int G_TradeWidgetNameCounter;
+// ("m_ScrollBar") and NN_Trade's Create.
+extern char g_TradeWidgetName[0x400];
+extern int g_TradeWidgetNameCounter;
 
-// The inlined sprintf(G_TradeWidgetName, "%s-%06d", Base, G_TradeWidgetNameCounter++) that
+// The inlined sprintf(g_TradeWidgetName, "%s-%06d", Base, g_TradeWidgetNameCounter++) that
 // names every widget of the trade window (s_%s-%06d_005d601c).
-void FormatTradeWidgetName(char const* Base);
+void FormatTradeWidgetName(char const* base);
 
 // FUN_004be6c0 (cdecl) -- the icon mesh, its material library and the two resource ids of an
 // item. Both strings are cleared first. With a good (GoodList::find_by_archetype):
@@ -58,37 +58,37 @@ void FormatTradeWidgetName(char const* Base);
 // Without a good: the equipment archetype's DA archetype, the companion's first material path
 // and the archetype's ids -- or nothing at all (not even the ids) when there is no archetype.
 // Callers: CTradeEquipListLine::SetItem (bShopArchetype 0) and NN_Trade.
-void GetTradeItemVisuals(EquipDesc const* Item, CacheString* OutMesh, CacheString* OutMaterial,
-                         int* OutIdsName, int* OutIdsInfo, bool bShopArchetype);
+void GetTradeItemVisuals(EquipDesc const* item, CacheString* outMesh, CacheString* outMaterial,
+                         int* outIDsName, int* outIDsInfo, bool shopArchetype);
 
 class CTradeEquipListLine
 {
 public:
-    explicit CTradeEquipListLine(CTradeEquipList* NewOwner);
+    explicit CTradeEquipListLine(CTradeEquipList* newOwner);
     // LAB_004be7c0 -- nothing beyond the vftable reset.
     virtual ~CTradeEquipListLine();
 
     // FUN_004be7e0 (RET 8) -- build the row's widgets under Parent around Position.
-    void Init(WinControl* Parent, Vector const* Position);
+    void Init(CWinControl* parent, Vector const* position);
     // FUN_004bed40 -- SetProperty(1, 1, 0) (hide) on every widget; the info card when it exists.
     void Hide();
     // FUN_004bedc0 -- show and enable the frame and icon, show the other widgets, hide the card.
     void Show();
     // FUN_004bee70 (RET 4) -- bits 2 and 3 of +0x331 of both frames = bOn.
-    void SetHighlight(unsigned char bOn);
+    void SetHighlight(unsigned char on);
     // FUN_004bef00 (RET 4) -- show Item in this row (a null archetype is the credits entry).
-    void SetItem(EquipDesc* NewItem);
+    void SetItem(EquipDesc* newItem);
 
-    CTradeEquipList* Owner;       // +0x04
-    NnButtonControl* IconFrame;   // +0x08 "IconFrame" -- TRADE_item_view
-    NnButtonControl* InfoFrame;   // +0x0c "InfoFrame" -- TRADE_plyr_item_info
-    NnButtonControl* InfoCard;    // +0x10 "InfoCard" -- TRADE_question; null unless the owner has one
-    WinControl* IconMesh;         // +0x14 "IconMesh" -- StaticControl
-    WinControl* ItemName;         // +0x18 "ItemName" -- TextControl
-    WinControl* ItemCount;        // +0x1c "ItemCount" -- TextControl
-    CargoBarControl* HealthBar;   // +0x20 "CargoBar" -- CargoBarControl, factory-built, no Init
-    EquipDesc* Item;              // +0x24
-    unsigned char bInUse;         // +0x28 SetItem sets it, Refresh clears it; not set by the ctor
+    CTradeEquipList* m_Owner;       // +0x04
+    CNNButtonControl* m_IconFrame;   // +0x08 "m_IconFrame" -- TRADE_item_view
+    CNNButtonControl* m_InfoFrame;   // +0x0c "m_InfoFrame" -- TRADE_plyr_item_info
+    CNNButtonControl* m_InfoCard;    // +0x10 "m_InfoCard" -- TRADE_question; null unless the owner has one
+    CWinControl* m_IconMesh;         // +0x14 "IconMesh" -- StaticControl
+    CWinControl* m_ItemName;         // +0x18 "m_ItemName" -- TextControl
+    CWinControl* m_ItemCount;        // +0x1c "m_ItemCount" -- TextControl
+    CCargoBarControl* m_HealthBar;   // +0x20 "CargoBar" -- CargoBarControl, factory-built, no Init
+    EquipDesc* m_Item;              // +0x24
+    unsigned char m_InUse;         // +0x28 SetItem sets it, Refresh clears it; not set by the ctor
     unsigned char Pad29[3];
 
 private:
@@ -102,41 +102,41 @@ public:
     // FUN_004bf120 (RET 0x28). RowsHp is the parent hardpoint of the first row; the others step
     // down by the info frame's height. The five scroll-bar hardpoints go to CreateScrollControl
     // as the back plate, the up (prev) and down (next) arrows and the thumb's two ends.
-    CTradeEquipList(WinControl* NewParent, char const* RowsHp, char const* ScrollBackHp,
-                    char const* ScrollUpHp, char const* ScrollDownHp, char const* ThumbTopHp,
-                    char const* ThumbBottomHp, int NewVisibleRows, unsigned char bNewInfoCard,
-                    unsigned char bNewHighlight);
+    CTradeEquipList(CWinControl* newParent, char const* rowsHP, char const* scrollBackHP,
+                    char const* scrollUpHP, char const* scrollDownHP, char const* thumbTopHP,
+                    char const* thumbBottomHP, int newVisibleRows, unsigned char newInfoCard,
+                    unsigned char newHighlight);
     // FUN_004bf540 (scalar deleting FUN_004bf520).
     virtual ~CTradeEquipList();
 
     // FUN_004bf620 (RET 4) -- the credits entry (the item with archetype 0) takes Count; with
-    // Count 0 it is removed, with no entry one is added from CreditsTemplate. Returns Count.
-    int SetMoney(int Count);
+    // Count 0 it is removed, with no entry one is added from m_CreditsTemplate. Returns Count.
+    int SetMoney(int count);
     // FUN_004bf720 -- the list becomes the player's credits (when non-zero) and every item of
     // the player's EquipDescList that is neither mounted nor a mission item; the scroll range
     // follows.
     void Rebuild();
     // FUN_004bf850 (RET 4) -- Index < 0: every row from the scroll position (+0x2c) on, unused
     // rows blanked; otherwise only the row showing list item Index (when it is on screen).
-    void Refresh(int Index);
+    void Refresh(int index);
 
-    unsigned Field04;             // +0x04 -- not written by the ctor; no access in CTradeEquipList's code
+    unsigned m_Field04;             // +0x04 -- not written by the ctor; no access in CTradeEquipList's code
                                   // (004bf120..004bfb5f)
-    WinControl* ScrollBar;        // +0x08 "ScrollBar" -- ScrollControl, its +0x2f0 = this
-    WinControl* Parent;           // +0x0c
-    std::vector<CTradeEquipListLine*> Lines; // +0x10 VC6 vector (allocator byte + 3 pointers)
-    EquipDescList Items;          // +0x20 std::list<EquipDesc> (see note above)
-    int TopIndex;                 // +0x2c -- the first list item shown; NN_Trade sets it
-    int VisibleRows;              // +0x30
-    unsigned Field34;             // +0x34 -- not written by the ctor; no access in CTradeEquipList's code
+    CWinControl* m_ScrollBar;        // +0x08 "m_ScrollBar" -- ScrollControl, its +0x2f0 = this
+    CWinControl* m_Parent;           // +0x0c
+    std::vector<CTradeEquipListLine*> m_Lines; // +0x10 VC6 vector (allocator byte + 3 pointers)
+    EquipDescList m_Items;          // +0x20 std::list<EquipDesc> (see note above)
+    int m_TopIndex;                 // +0x2c -- the first list item shown; NN_Trade sets it
+    int m_VisibleRows;              // +0x30
+    unsigned m_Field34;             // +0x34 -- not written by the ctor; no access in CTradeEquipList's code
                                   // (004bf120..004bfb5f)
-    EquipDesc CreditsTemplate;    // +0x38 -- the credits entry SetMoney adds (count = credits)
-    EquipDesc* SelectedItem;      // +0x58 -- NN_Trade's selection (it clears the byte at +0)
-    unsigned char bInfoCard;      // +0x5c -- rows get an InfoCard button
-    unsigned char bSelectMode;    // +0x5d -- NN_Trade sets it; Refresh shows only frame/icon/bar
-    unsigned char bHighlight;     // +0x5e -- SetHighlight value for every row outside select mode
+    EquipDesc m_CreditsTemplate;    // +0x38 -- the credits entry SetMoney adds (count = credits)
+    EquipDesc* m_SelectedItem;      // +0x58 -- NN_Trade's selection (it clears the byte at +0)
+    unsigned char m_InfoCard;      // +0x5c -- rows get an m_InfoCard button
+    unsigned char m_SelectMode;    // +0x5d -- NN_Trade sets it; Refresh shows only frame/icon/bar
+    unsigned char m_Highlight;     // +0x5e -- SetHighlight value for every row outside select mode
     unsigned char Pad5f;
-    double CargoVolume;           // +0x60 -- NN_Trade (get_cargo_space_occupied)
+    double m_CargoVolume;           // +0x60 -- NN_Trade (get_cargo_space_occupied)
 
 private:
     CTradeEquipList(CTradeEquipList const&) = delete;

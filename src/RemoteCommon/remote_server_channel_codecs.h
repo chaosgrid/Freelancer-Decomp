@@ -40,7 +40,7 @@ void RPCServerExpand127(unsigned char encoded, float* value);
 // list<CollisionGroupDesc> ctor at +0x74 and DamageList() at +0x80) and torn down by the
 // base part of the destructor (RS 06bf0c79..06bf0d36): the DamageList, the collision
 // list, the equipment handle (06bdc790), then the costume's id array.
-#include "remote_equipment_codecs.h" // CRPCServerEquipHandle (+0x70)
+#include "remote_equipment_codecs.h" // RPCServerEquipHandle (+0x70)
 #include "../include/common_archetype.h"    // CollisionGroupDesc (+0x74)
 
 struct CEqObjCreateInfo;
@@ -48,43 +48,43 @@ struct CEqObjCreateInfo;
 // packet+0x30..+0x47, the costume sub-object (EH state 1 of the packet constructor).
 // RS 06be5480 zeroes the six dwords; the destructor frees a non-null id array
 // (RS 06bf0d27..06bf0d31).
-struct CRPCServerCreateObjectCostume {
-    CRPCServerCreateObjectCostume()
-        : m_Head(0), m_Body(0), m_LeftHand(0), m_RightHand(0), m_Count(0), m_IDs(nullptr) {}
-    ~CRPCServerCreateObjectCostume() {
-        if (m_IDs != nullptr) ::operator delete(m_IDs);
+struct RPCServerCreateObjectCostume {
+    RPCServerCreateObjectCostume()
+        : head(0), body(0), leftHand(0), rightHand(0), count(0), ids(nullptr) {}
+    ~RPCServerCreateObjectCostume() {
+        if (ids != nullptr) ::operator delete(ids);
     }
-    CRPCServerCreateObjectCostume(const CRPCServerCreateObjectCostume&) = delete;
-    CRPCServerCreateObjectCostume& operator=(const CRPCServerCreateObjectCostume&) = delete;
+    RPCServerCreateObjectCostume(const RPCServerCreateObjectCostume&) = delete;
+    RPCServerCreateObjectCostume& operator=(const RPCServerCreateObjectCostume&) = delete;
 
-    unsigned int m_Head;      // +0x30 <- CEqObjCreateInfo::CostumeHead (+0x14)
-    unsigned int m_Body;      // +0x34 <- CostumeBody (+0x18)
-    unsigned int m_LeftHand;  // +0x38 <- CostumeLeftHand (+0x1c); never on the wire
-    unsigned int m_RightHand; // +0x3c <- CostumeRightHand (+0x20); never on the wire
-    int m_Count;              // +0x40 <- CostumeAccessoryCount (+0x44)
-    unsigned int* m_IDs;      // +0x44 operator new(m_Count * 4), CostumeAccessory copies
+    unsigned int head;      // +0x30 <- CEqObjCreateInfo::CostumeHead (+0x14)
+    unsigned int body;      // +0x34 <- CostumeBody (+0x18)
+    unsigned int leftHand;  // +0x38 <- CostumeLeftHand (+0x1c); never on the wire
+    unsigned int rightHand; // +0x3c <- CostumeRightHand (+0x20); never on the wire
+    int count;              // +0x40 <- CostumeAccessoryCount (+0x44)
+    unsigned int* ids;      // +0x44 operator new(m_Count * 4), CostumeAccessory copies
 };
 
 // packet+0x20..+0x9b. Member order is retail's; the containers are this toolchain's
 // (no retail ABI).
-struct CRPCServerCreateObjectFields {
-    CRPCServerCreateObjectFields();
-    CRPCServerCreateObjectFields(const CRPCServerCreateObjectFields&) = delete;
-    CRPCServerCreateObjectFields& operator=(const CRPCServerCreateObjectFields&) = delete;
+struct RPCServerCreateObjectFields {
+    RPCServerCreateObjectFields();
+    RPCServerCreateObjectFields(const RPCServerCreateObjectFields&) = delete;
+    RPCServerCreateObjectFields& operator=(const RPCServerCreateObjectFields&) = delete;
 
-    unsigned int m_ObjID;                 // +0x20 <- CEqObjCreateInfo::ObjId (+0x04)
-    unsigned int m_ArchetypeID;           // +0x24 <- ArchetypeNickname (+0x08)
-    unsigned int m_DockingBaseID;         // +0x28 <- DockingBaseId (+0x0c)
-    int m_VibeGroupID;                    // +0x2c <- VibeGroupId (+0x10)
-    CRPCServerCreateObjectCostume m_Costume; // +0x30
-    unsigned int m_VoiceID;               // +0x48 <- VoiceId (+0x48)
-    Vector m_Position;                    // +0x4c <- Position (+0x4c)
-    Quaternion m_Orientation;             // +0x58 <- Orientation (+0x58), w first
-    int m_HitPts;                         // +0x68 <- HitPts (+0x68), FILD on encode
-    unsigned int m_LoadoutID;            // +0x6c <- LoadoutId; travels only in SP
-    CRPCServerEquipHandle m_Equipment;    // +0x70 <- Equipment (+0x70) as wire records
-    std::list<CollisionGroupDesc> m_CollisionGroups; // +0x74 <- CollisionGroups (+0x80)
-    DamageList m_Damage;                  // +0x80 <- Damage (+0x8c); list travels only in SP
+    unsigned int objID;                 // +0x20 <- CEqObjCreateInfo::ObjId (+0x04)
+    unsigned int archetypeID;           // +0x24 <- ArchetypeNickname (+0x08)
+    unsigned int dockingBaseID;         // +0x28 <- DockingBaseId (+0x0c)
+    int vibeGroupID;                    // +0x2c <- VibeGroupId (+0x10)
+    RPCServerCreateObjectCostume costume; // +0x30
+    unsigned int voiceID;               // +0x48 <- VoiceId (+0x48)
+    Vector position;                    // +0x4c <- Position (+0x4c)
+    Quaternion orientation;             // +0x58 <- Orientation (+0x58), w first
+    int hitPts;                         // +0x68 <- HitPts (+0x68), FILD on encode
+    unsigned int loadoutID;            // +0x6c <- LoadoutId; travels only in SP
+    RPCServerEquipHandle equipment;    // +0x70 <- Equipment (+0x70) as wire records
+    std::list<CollisionGroupDesc> collisionGroups; // +0x74 <- CollisionGroups (+0x80)
+    DamageList damage;                  // +0x80 <- Damage (+0x8c); list travels only in SP
 };
 
 // RC 06b50e50 / RS 06c08640 (instruction-identical) and RC 06b51750 / RS 06c08f40
@@ -93,19 +93,19 @@ struct CRPCServerCreateObjectFields {
 // packet's Encode / Decode right after its header on the packet's own marshal scratch;
 // retail ignores the return and lets the sticky error stop the packet's next field.
 // Encode returns 0 or 0x16, Decode 0 or the stream error (5 on an allocation failure).
-unsigned int RPCServerCreateObjectEncode(CDAPacket& packet, CRPCWireStream& stream,
-    const CRPCServerCreateObjectFields& fields);
-unsigned int RPCServerCreateObjectDecode(CDAPacket& packet, CRPCWireStream& stream,
-    CRPCServerCreateObjectFields& fields);
+unsigned int RPCServerCreateObjectEncode(CDAPacket& packet, RPCWireStream& stream,
+    const RPCServerCreateObjectFields& fields);
+unsigned int RPCServerCreateObjectDecode(CDAPacket& packet, RPCWireStream& stream,
+    RPCServerCreateObjectFields& fields);
 // RC 06b382f0 (__cdecl, info then packet): the senders' copy of the create info into
 // the block (SendServerCreateSolar 06b34c93, SendServerCreateShip 06b34f13). Called by
 // RemoteClient only.
 void RPCServerCreateObjectFill(const CEqObjCreateInfo* info,
-    CRPCServerCreateObjectFields* fields);
+    RPCServerCreateObjectFields* fields);
 // RS 06bd52a0 (__cdecl, packet then info): the receivers' copy of the block into the
 // case's static create info (case 04 06bd211f, case 42 06bd2e7b). Called by RemoteServer
 // only.
-void RPCServerCreateObjectRead(const CRPCServerCreateObjectFields* fields,
+void RPCServerCreateObjectRead(const RPCServerCreateObjectFields* fields,
     CEqObjCreateInfo* info);
 // RC 06b4fee0 / RS 06bed590: fills the hardpoint dictionary the create-object codec
 // uses (names -> codes 1..42). Retail calls it once, at the end of the packet
@@ -130,8 +130,8 @@ using CPacketServerLoginResponse = CLoginResponsePacket;
 // dummy, size, byte +0x30, dwords +0x34/+0x38/+0x3c zeroed): DamageList(). The
 // destructor tears that list down: ~DamageList(). Codecs RC 06b3e780 / 06b3e9c0 =
 // RS 06bdb450 / 06bdb690 (instruction-identical to rpclocal 06d90480 / 06d906c0).
-// Wire: dword m_ObjectID, byte bDestroyed, dword Cause, dword InflictorId, word entry
-// count, then per entry word SubObjId, byte Fate, float HitPts. InflictorOwner
+// Wire: dword m_ObjectID, byte m_Destroyed, dword Cause, dword InflictorId, word entry
+// count, then per entry word SubObjId, byte Fate, float HitPts. m_InflictorOwner
 // (+0x3c) never travels.
 class CDAPDamageSpaceObj : public CDAPacket {
 public:
@@ -341,7 +341,7 @@ public:
     static int Factory(CDAPacket** outPacket) {
         return RPCWirePacketFactory<CServerCreateShipPacket>(outPacket);
     }
-    CRPCServerCreateObjectFields m_Object; // +0x20..+0x9b
+    RPCServerCreateObjectFields m_Object; // +0x20..+0x9b
     unsigned char m_UsingTradelane;       // +0x9c <- CShipCreateInfo::bUsingTradelane (+0xdc)
     Vector m_Velocity;                     // +0xa0 <- Velocity (+0xb8)
     Vector m_AngularVelocity;              // +0xac <- AngularVelocity (+0xc4); never on the wire
@@ -576,7 +576,7 @@ public:
         return RPCWirePacketFactory<CServerObjectCargoUpdatePacket>(outPacket);
     }
     unsigned int m_ObjectID;        // +0x20  SendServerObjectCargoUpdate objectID
-    unsigned int m_ArchID;          // +0x24  EquipDesc::ArchId
+    unsigned int m_ArchID;          // +0x24  EquipDesc::m_ArchID
     unsigned short m_EquipID;       // +0x28  EquipDesc::Id
     unsigned short m_Count;         // +0x2a  low word of EquipDesc::Count
     float m_Status;                 // +0x2c  EquipDesc::Health
@@ -709,14 +709,14 @@ public:
 
 // The accessory slots of a Costume; every receiver copies a costume into one of these.
 constexpr unsigned int RPC_COSTUME_ACCESSORY_SLOTS =
-    sizeof(Costume::AccessoryIds) / sizeof(Costume::AccessoryIds[0]);
+    sizeof(Costume::m_AccessoryIDs) / sizeof(Costume::m_AccessoryIDs[0]);
 // The text ids the game's comm record holds (freelancer.exe ClientSendComm, 0053c044).
 constexpr int RPC_COMM_TEXT_ID_SLOTS = 16;
 
 // 0x4f FLPACKET_SERVER_SENDCOMM. RC factory 06b4ccd0 / ctor 06b4cd10 / deleting dtor
 // 06b4cd50 (body 06b4cd70), RS 06be78d0 / 06be7910 / 06be7950 (body 06be7970); RC and RS are
 // identical except where Decode says so. Size 0x78, every field at its retail offset: the
-// accessory loop of the sender runs past m_Body.AccessoryIds when the count exceeds 8 and lands
+// accessory loop of the sender runs past m_Body.m_AccessoryIDs when the count exceeds 8 and lands
 // on the members that follow, as retail's does; the decoder fails such a count. The ctor
 // zeroes the four part ids, the accessory count and the owned array pointer and sets +0x74 to
 // 1; the rest is left as operator new leaves it. Wire: three dwords, the byte +0x74; when it
@@ -801,7 +801,7 @@ public:
 // 0x42 FLPACKET_SERVER_CREATESOLAR. RC factory 06b4c7d0 / ctor 06b4c810 / deleting
 // dtor 06b4c900 (body 06b4c920), RS 06be73d0 / 06be7410 / 06be7500 (body 06be7520); RC and
 // RS are instruction-identical apart from helper and constant addresses. The create-object
-// block +0x20..+0x9b is shared with 0x04 CREATESHIP (CRPCServerCreateObjectFields).
+// block +0x20..+0x9b is shared with 0x04 CREATESHIP (RPCServerCreateObjectFields).
 // The ctor builds the block, zeroes the two bytes and the two name blocks and leaves +0xb0 /
 // +0xb4; the destructor frees m_NameB, then m_NameA, then the block's members. Wire: the block,
 // the two bytes, and outside single player m_Affiliation, m_Attitude as one 127-scaled byte, and
@@ -820,7 +820,7 @@ public:
     static int Factory(CDAPacket** outPacket) {
         return RPCWirePacketFactory<CServerCreateSolarPacket>(outPacket);
     }
-    CRPCServerCreateObjectFields m_Object; // +0x20..+0x9b
+    RPCServerCreateObjectFields m_Object; // +0x20..+0x9b
     unsigned char m_Destructible;     // +0x9c  <- CSolarCreateInfo::bDestructible
     unsigned char m_MarkedBy;      // +0x9d  <- CEqObjCreateInfo::bMarkedBy (+0xa8), raw byte
     unsigned int m_NameASize;       // +0xa0  Reputation::Vibe::GetName's first FmtStr, flattened
@@ -845,17 +845,17 @@ struct EquipDescVector;
 
 // --- equipment list: 0x24 SETEQUIPMENT, 0x25 SETCARGO ---
 
-// RPCServerEquipRecord, CRPCServerEquipHandle and CServerEquipListPacketBase are
+// RPCServerEquipRecord, RPCServerEquipHandle and CServerEquipListPacketBase are
 // declared once in remote_equipment_codecs.h; their bodies stay in
 // remote_server_channel_codecs.cpp.
 #include "remote_equipment_codecs.h"
 
 // RC 06b38210 (__cdecl, the senders' builder): one record per EquipDesc of source;
-// all false keeps only the items whose bEquipped byte is 0.
+// all false keeps only the items whose m_Equipped byte is 0.
 void RPCServerEquipHandleFromVector(const EquipDescVector* source,
-    CRPCServerEquipHandle* handle, bool all);
+    RPCServerEquipHandle* handle, bool all);
 // RS 06bd5130 (__cdecl, the receivers' converter): records -> EquipDesc elements.
-void RPCServerEquipVectorFromHandle(const CRPCServerEquipHandle* handle,
+void RPCServerEquipVectorFromHandle(const RPCServerEquipHandle* handle,
     EquipDescVector* dest);
 
 template<unsigned int packetTypeID>
@@ -1117,15 +1117,15 @@ public:
 // the unwind funclets of both ctors and both dtors call it (RS 06c0a428/433, 06c0a4b8/4c3,
 // 06c0a728/733, 06c0a778/783; RC calls at 06b6a79e/7a9, 06b6a95e/969, 06b6aa4e/a59,
 // 06b6aa9e/aa9).
-struct CRPCServerFlatTextBlock {
-    CRPCServerFlatTextBlock() : m_Size(0), m_Data(nullptr) {}
-    ~CRPCServerFlatTextBlock() {
-        if (m_Data != nullptr) ::operator delete(m_Data);
+struct RPCServerFlatTextBlock {
+    RPCServerFlatTextBlock() : size(0), data(nullptr) {}
+    ~RPCServerFlatTextBlock() {
+        if (data != nullptr) ::operator delete(data);
     }
-    CRPCServerFlatTextBlock(const CRPCServerFlatTextBlock&) = delete;
-    CRPCServerFlatTextBlock& operator=(const CRPCServerFlatTextBlock&) = delete;
-    unsigned int m_Size;   // +0x00
-    unsigned char* m_Data; // +0x04 owned
+    RPCServerFlatTextBlock(const RPCServerFlatTextBlock&) = delete;
+    RPCServerFlatTextBlock& operator=(const RPCServerFlatTextBlock&) = delete;
+    unsigned int size;   // +0x00
+    unsigned char* data; // +0x04 owned
 };
 
 // One objective of 0x35: operator new(0xc) in the sender (06b36c00) and the decoder
@@ -1165,8 +1165,8 @@ public:
     RPCServerMissionObjectiveRecord* ObjectiveAt(unsigned int index) const;
     unsigned int m_MissionID;  // +0x20 mission id (argument +0x00)
     unsigned int m_MissionType;       // +0x24 argument byte +0x3c, zero-extended
-    CRPCServerFlatTextBlock m_TextA; // +0x28 flattened argument +0x0c FmtStr
-    CRPCServerFlatTextBlock m_TextB; // +0x30 flattened argument +0x24 FmtStr
+    RPCServerFlatTextBlock m_TextA; // +0x28 flattened argument +0x0c FmtStr
+    RPCServerFlatTextBlock m_TextB; // +0x30 flattened argument +0x24 FmtStr
     unsigned int m_Count;       // +0x38
     std::list<RPCServerMissionObjectiveRecord*> m_Objectives; // retail +0x3c..+0x44
 };
@@ -1195,7 +1195,7 @@ public:
 // Common's SUBOBJ_ID_NONE and Orientation with {w=1,0,0,0}. Wire: four dwords, word,
 // Orientation (one 16-byte reservation), three Vectors (one 12-byte reservation
 // each), all integer copies (RC 06b39ec0 / 06b3a160). The sender's argument is
-// FServerCreateProjectileInfo (server_createinfo.h); member comments name its field.
+// ServerCreateProjectileInfo (server_createinfo.h); member comments name its field.
 class CServerCreateCounterPacket : public CDAPacket {
 public:
     CServerCreateCounterPacket();
@@ -1222,7 +1222,7 @@ public:
 // m_Orientation = {w=1,0,0,0}. Wire: u16 Archetype::LargeIDToSmallID(nickname),
 // m_OwnerID, u16 m_SubObjID, m_TargetID, u16 m_TargetSubObjID, m_ObjID, m_Position (12 bytes),
 // then x, y, z, w each as (s8)ftol(f * 127.0). m_OwnerPlayer never crosses the wire:
-// the decoder zeroes it. The argument struct is FServerCreateGuidedInfo.
+// the decoder zeroes it. The argument struct is ServerCreateGuidedInfo.
 class CServerCreateGuidedPacket : public CDAPacket {
 public:
     CServerCreateGuidedPacket();
@@ -1248,7 +1248,7 @@ public:
 
 // One loot record, the value of a VC6 std::list node (operator new(0x50): next, prev,
 // then these 0x48 bytes; RC 06b44b40 / 06b44bd0, RS 06bde900). The sender fills it from
-// a FServerLootDesc (server_createinfo.h), the RS receiver copies it back into one.
+// a ServerLootDesc (server_createinfo.h), the RS receiver copies it back into one.
 struct RPCServerLootRecord {
     unsigned int lootID;            // +0x00 desc +0x00
     unsigned int contentsNickname;  // +0x04 desc +0x04; a small id (u16) on the wire
@@ -1328,8 +1328,8 @@ public:
     // operator new((length + 1) * 4) with no null test, (length + 1) * 2 bytes copied,
     // m_DisplayNameLength = length + 1. A previous block is not released.
     void SetDisplayName(const wchar_t* source, unsigned int length);
-    CRPCServerFlatTextBlock m_NameA;  // +0x20 flattened argument +0x18 FmtStr
-    CRPCServerFlatTextBlock m_NameB;  // +0x28 flattened argument +0x30 FmtStr
+    RPCServerFlatTextBlock m_NameA;  // +0x20 flattened argument +0x18 FmtStr
+    RPCServerFlatTextBlock m_NameB;  // +0x28 flattened argument +0x30 FmtStr
     float m_Attitude;                 // +0x30 argument +0x04
     unsigned int m_MaskAffiliation;   // +0x34 ctor 1
     unsigned int m_MaskNames;         // +0x38 ctor 2
@@ -1377,7 +1377,7 @@ public:
 // unlike 0x2d it leaves m_SubObjID 0. Wire: m_ObjID, u16 small id of m_ArchetypeNickname,
 // m_OwnerID, u16 m_SubObjID, m_Position, and ONLY in single player m_Orientation, m_Velocity,
 // m_AngularVelocity, all integer copies (RC 06b3a160 / 06b39ec0). m_OwnerPlayer never crosses the
-// wire; the decoder zeroes it. The argument is FServerCreateProjectileInfo.
+// wire; the decoder zeroes it. The argument is ServerCreateProjectileInfo.
 class CServerCreateMinePacket : public CDAPacket {
 public:
     CServerCreateMinePacket();
@@ -1421,7 +1421,7 @@ public:
 // ===== end SERVER 0x20..0x3f =====
 
 // ===== SERVER 0x01..0x1f part 2 =====
-// 0x03 CHARACTERINFO sits here because its wire record holds an CRPCServerEquipHandle by
+// 0x03 CHARACTERINFO sits here because its wire record holds an RPCServerEquipHandle by
 // value.
 #include "../include/common_archetype.h" // CollisionGroupDesc
 
@@ -1429,12 +1429,12 @@ public:
 // an operator new(count * 4) array. Built from a Costume by the sender (RC 06b355f8 /
 // 06b3569a), read back into one by HandleCharacterInfo (RS 06bd49f4..06bd4af7).
 struct RPCServerCostumeBlock {
-    unsigned int head; // +0x00 Costume::PartIds[0]
-    unsigned int body; // +0x04 Costume::PartIds[1]
-    unsigned int leftHand; // +0x08 Costume::PartIds[2]
-    unsigned int rightHand; // +0x0c Costume::PartIds[3]
+    unsigned int head; // +0x00 Costume::m_PartIDs[0]
+    unsigned int body; // +0x04 Costume::m_PartIDs[1]
+    unsigned int leftHand; // +0x08 Costume::m_PartIDs[2]
+    unsigned int rightHand; // +0x0c Costume::m_PartIDs[3]
     int count;               // +0x10 Costume::AccessoryCount
-    unsigned int* ids;       // +0x14 Costume::AccessoryIds, count entries
+    unsigned int* ids;       // +0x14 Costume::m_AccessoryIDs, count entries
 };
 
 // RS 06bd4ed0 (scalar deleting dtor, = rpclocal 06d84c10) and the packet dtor's
@@ -1444,45 +1444,45 @@ void RPCServerCostumeBlockFree(RPCServerCostumeBlock* block);
 // The wire record, operator new(0x27c) in retail (RC sender 06b353df, decoder RS
 // 06bdec90, receiver copy RS 06bdfbc0). Member order is the record's. The two strings
 // are retail MSVCP60 basic_string<unsigned short>; here std::wstring (no retail ABI).
-struct CRPCServerCharacterRecord {
+struct RPCServerCharacterRecord {
     // The decoder's / copy's inline ctor (RS 06bdecb3..06bded56): name byte, both flag
     // bytes, the strings, +0x224, +0x228, +0x22c, +0x244..+0x25c, +0x260, the handle,
     // the collision list and both block pointers. +0x230..+0x240 are left alone in
     // retail and zeroed here; every path overwrites them before they are read.
-    CRPCServerCharacterRecord();
+    RPCServerCharacterRecord();
     // The member teardown every owner runs (packet dtor RS 06bdea60 pass 1, receiver
-    // RS 06bd4cbe..06bd4d33): m_ComCostume, m_BaseCostume, then the members in reverse order: the
-    // collision list, the equipment handle (RS 06bdc790), m_Description, m_CharacterName.
-    ~CRPCServerCharacterRecord();
-    CRPCServerCharacterRecord(const CRPCServerCharacterRecord&) = delete;
-    CRPCServerCharacterRecord& operator=(const CRPCServerCharacterRecord&) = delete;
+    // RS 06bd4cbe..06bd4d33): comCostume, baseCostume, then the members in reverse order: the
+    // collision list, the equipment handle (RS 06bdc790), m_Description, characterName.
+    ~RPCServerCharacterRecord();
+    RPCServerCharacterRecord(const RPCServerCharacterRecord&) = delete;
+    RPCServerCharacterRecord& operator=(const RPCServerCharacterRecord&) = delete;
 
-    CHARACTER_ID m_Name;               // +0x000
-    unsigned char m_IsRestart;       // +0x200 CharacterInfo::bIsRestart, raw on the wire
-    unsigned char m_IsAutoSave;       // +0x201 CharacterInfo::bIsAutoSave, raw on the wire
-    std::wstring m_CharacterName;              // +0x204 CharacterInfo::Name
-    std::wstring m_Description;              // +0x214 CharacterInfo::Description
-    unsigned int m_DescripStrID;        // +0x224 <- CharacterInfo +0x224 DescripStrId
-    unsigned int m_TimestampLow;        // +0x228 <- +0x228 TimestampLow
-    unsigned int m_TimestampHigh;        // +0x22c <- +0x22c TimestampHigh
-    unsigned int m_ShipArchetype;        // +0x230 <- +0x230 ShipArchetype
-    unsigned int m_Money;        // +0x234 <- +0x234 Money
-    unsigned int m_SystemID;        // +0x238 <- +0x260 SystemId
-    unsigned int m_BaseID;        // +0x23c <- +0x264 BaseId
-    unsigned int m_LocationID;        // +0x240 <- +0x268 LocationId
-    unsigned int m_VoiceID;        // +0x244 <- +0x26c VoiceId
-    unsigned int m_Rank;        // +0x248 <- +0x270 Rank
+    CharacterID name;               // +0x000
+    unsigned char isRestart;       // +0x200 CharacterInfo::isRestart, raw on the wire
+    unsigned char isAutoSave;       // +0x201 CharacterInfo::isAutoSave, raw on the wire
+    std::wstring characterName;              // +0x204 CharacterInfo::Name
+    std::wstring description;              // +0x214 CharacterInfo::Description
+    unsigned int descripStrID;        // +0x224 <- CharacterInfo +0x224 descripStrID
+    unsigned int timestampLow;        // +0x228 <- +0x228 timestampLow
+    unsigned int timestampHigh;        // +0x22c <- +0x22c timestampHigh
+    unsigned int shipArchetype;        // +0x230 <- +0x230 ShipArchetype
+    unsigned int money;        // +0x234 <- +0x234 Money
+    unsigned int systemID;        // +0x238 <- +0x260 SystemId
+    unsigned int baseID;        // +0x23c <- +0x264 BaseId
+    unsigned int locationID;        // +0x240 <- +0x268 LocationId
+    unsigned int voiceID;        // +0x244 <- +0x26c VoiceId
+    unsigned int rank;        // +0x248 <- +0x270 Rank
     unsigned int Field_0x24c;        // +0x24c zeroed by the record ctors, never filled by the sender nor read by the
                                      // receiver; the codecs carry it
-    unsigned int m_HullStatusBits;        // +0x250 <- +0x244 HullStatus bits (encoder FLD/FSTP)
-    unsigned int m_NumKills;        // +0x254 <- +0x238 NumKills
-    unsigned int m_NumMissionFailures;        // +0x258 <- +0x240 NumMissionFailures
-    unsigned int m_NumMissionSuccesses;        // +0x25c <- +0x23c NumMissionSuccesses
-    unsigned char m_EquipmentCount;       // +0x260 equipment element count (low byte of size)
-    CRPCServerEquipHandle m_Equipment; // +0x264 the 4-byte handle, inline
-    std::list<CollisionGroupDesc> m_CollisionGroups; // +0x268 Common.dll's list
-    RPCServerCostumeBlock* m_ComCostume; // +0x274 <- CharacterInfo::ComCostume
-    RPCServerCostumeBlock* m_BaseCostume; // +0x278 <- CharacterInfo::BaseCostume
+    unsigned int hullStatusBits;        // +0x250 <- +0x244 hullStatus bits (encoder FLD/FSTP)
+    unsigned int numKills;        // +0x254 <- +0x238 numKills
+    unsigned int numMissionFailures;        // +0x258 <- +0x240 numMissionFailures
+    unsigned int numMissionSuccesses;        // +0x25c <- +0x23c numMissionSuccesses
+    unsigned char equipmentCount;       // +0x260 equipment element count (low byte of size)
+    RPCServerEquipHandle equipment; // +0x264 the 4-byte handle, inline
+    std::list<CollisionGroupDesc> collisionGroups; // +0x268 Common.dll's list
+    RPCServerCostumeBlock* comCostume; // +0x274 <- CharacterInfo::comCostume
+    RPCServerCostumeBlock* baseCostume; // +0x278 <- CharacterInfo::BaseCostume
 };
 
 // 0x03 FLPACKET_SERVER_CHARACTERINFO (CDAPCharacterInfo). RC factory 06b4b1e0 / ctor
@@ -1505,8 +1505,8 @@ public:
     static int Factory(CDAPacket** outPacket) {
         return RPCWirePacketFactory<CDAPCharacterInfo>(outPacket);
     }
-    unsigned int m_SaveFailureCount;                   // +0x20 CCharacterSet +0x14
-    std::list<CRPCServerCharacterRecord*> m_Records;   // +0x24 retail VC6 list<record*>
+    unsigned int m_SaveFailureCount;                   // +0x20 CharacterSet +0x14
+    std::list<RPCServerCharacterRecord*> m_Records;   // +0x24 retail VC6 list<record*>
 };
 
 // ===== end SERVER 0x01..0x1f part 2 =====

@@ -13,50 +13,50 @@
 namespace
 {
     // DAT_0067a7d0.
-    PageOptions G_PageOptions;
+    CPageOptions g_PageOptions;
 }
 
-PageOptions::PageOptions()
-    : UIPage::MasterWin(nullptr)
-    , Result(0)
-    , Preferences(nullptr)
+CPageOptions::CPageOptions()
+    : UIPage::CMasterWin(nullptr)
+    , m_Result(0)
+    , m_Preferences(nullptr)
 {
     // FUN_005735d0. Retail leaves +0xb8 unwritten; the static object starts zeroed, which is
     // what the initialiser above reproduces.
 }
 
-PageOptions::~PageOptions()
+CPageOptions::~CPageOptions()
 {
     // FUN_00573710.
 }
 
-bool PageOptions::Create(Win3D* NewParent, void* /*Payload*/)
+bool CPageOptions::Create(CWin3D* newParent, void* /*Payload*/)
 {
     // FUN_00573650. With no page data MasterWin::Create only reparents, registers and sets the
     // flags; its result is not tested.
-    UIPage::MasterWin::Create(NewParent, nullptr);
-    Result = 0;
+    UIPage::CMasterWin::Create(newParent, nullptr);
+    m_Result = 0;
     // No null test on the factory result, as retail.
-    Win3D* const Created =
+    CWin3D* const created =
         WinFactoryCreate("NN_Preferences", "NN_Preferences", nullptr, reinterpret_cast<void*>(1));
-    Preferences = Created->AsWinControl();
+    m_Preferences = created->AsWinControl();
     return true;
 }
 
-bool PageOptions::ProcessMessage(unsigned Msg, unsigned A, unsigned /*B*/)
+bool CPageOptions::ProcessMessage(unsigned msg, unsigned a, unsigned /*B*/)
 {
     // FUN_005736a0.
-    if (Msg != kWinMsgCommand)
-        return Msg == kWinMsgDoubleClick;
+    if (msg != WIN_MSG_COMMAND)
+        return msg == WIN_MSG_DOUBLE_CLICK;
 
-    PlayOrRewindUiSoundSlot(kUiSoundSelectItem);
-    if (A != kOptionsCmdMainMenu)
+    PlayOrRewindUISoundSlot(UI_SOUND_SELECT_ITEM);
+    if (a != OPTIONS_CMD_MAIN_MENU)
         return false;
-    Result = kMenuStateMainMenu;
+    m_Result = MENU_STATE_MAIN_MENU;
     return true;
 }
 
-PageOptions& GetPageOptions()
+CPageOptions& GetPageOptions()
 {
-    return G_PageOptions;
+    return g_PageOptions;
 }

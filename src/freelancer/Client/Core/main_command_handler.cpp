@@ -11,7 +11,7 @@
 #include "DALib.h"
 #include "common_misc.h" // GetScreenShotPath
 #include "dacom.h"
-#include "NeuroNet/nn_pause.h"              // NnPauseOpen (FUN_004a75c0)
+#include "NeuroNet/nn_pause.h"              // NNPauseOpen (FUN_004a75c0)
 #include "render/IRenderPipeline.h"
 
 #include <io.h>
@@ -20,48 +20,48 @@
 
 namespace
 {
-    bool G_bClientQuitRequested = false; // DAT_0067ecbd (.bss)
-    int G_ScreenShotCounter = 0;         // DAT_006679fc (.bss)
+    bool g_ClientQuitRequested = false; // DAT_0067ecbd (.bss)
+    int g_ScreenShotCounter = 0;         // DAT_006679fc (.bss)
 
-    // DAT_0067ea60: one vptr (005e6d20, single slot LAB_005b2440) -- the FHudCmdHandler shape
+    // DAT_0067ea60: one vptr (005e6d20, single slot LAB_005b2440) -- the CHUDCmdHandler shape
     // FUN_00576410 calls through.
-    class FMainCommandHandler : public EventHandler
+    class CMainCommandHandler : public CEventHandler
     {
     public:
-        FMainCommandHandler();
-        ~FMainCommandHandler();
+        CMainCommandHandler();
+        ~CMainCommandHandler();
 
         // LAB_005b2440 (thiscall, RET 4).
-        bool OnEvent(unsigned MsgId) override;
+        bool OnEvent(unsigned msgID) override;
 
     };
 
-    FMainCommandHandler::FMainCommandHandler()
+    CMainCommandHandler::CMainCommandHandler()
     {
         // FUN_005b23c0: the ids are registered in this order through FUN_005760d0.
-        static unsigned const kIds[5] = {USER_EXIT_GAME, USER_PAUSE, USER_RESET, USER_FULLSCREEN,
+        static unsigned const IDS[5] = {USER_EXIT_GAME, USER_PAUSE, USER_RESET, USER_FULLSCREEN,
                                          USER_SCREEN_SHOT};
-        for (unsigned Index = 0; Index < 5; ++Index)
-            RegisterEvent(kIds[Index]);
+        for (unsigned index = 0; index < 5; ++index)
+            RegisterEvent(IDS[index]);
     }
 
-    FMainCommandHandler::~FMainCommandHandler()
+    CMainCommandHandler::~CMainCommandHandler()
     {
-        // LAB_005b2550 -> FUN_00576010 runs through the EventHandler base destructor.
+        // LAB_005b2550 -> FUN_00576010 runs through the CEventHandler base destructor.
     }
 
-    bool FMainCommandHandler::OnEvent(unsigned MsgId)
+    bool CMainCommandHandler::OnEvent(unsigned msgID)
     {
-        switch (MsgId)
+        switch (msgID)
         {
         case USER_PAUSE:
-            NnPauseOpen(); // FUN_004a75c0
+            NNPauseOpen(); // FUN_004a75c0
             return true;
         case USER_RESET:
             // Consumed, nothing else.
             return true;
         case USER_EXIT_GAME:
-            G_bClientQuitRequested = true;
+            g_ClientQuitRequested = true;
             return true;
         case USER_SCREEN_SHOT:
             TakeClientScreenShot(); // FUN_00425170
@@ -74,42 +74,42 @@ namespace
     }
 
     // LAB_005b23a0 (XC 0061013c) constructs it; the atexit LAB_005b2550 destroys it.
-    FMainCommandHandler G_MainCommandHandler;
+    CMainCommandHandler g_MainCommandHandler;
 }
 
 bool ClientQuitRequested()
 {
-    return G_bClientQuitRequested;
+    return g_ClientQuitRequested;
 }
 
-void SetClientQuitRequested(bool bQuit)
+void SetClientQuitRequested(bool quit)
 {
-    G_bClientQuitRequested = bQuit;
+    g_ClientQuitRequested = quit;
 }
 
 int TakeClientScreenShot()
 {
     // FUN_00425170.
-    char ShotDir[0x104];
-    if (!GetScreenShotPath(ShotDir))
+    char shotDir[0x104];
+    if (!GetScreenShotPath(shotDir))
         return -1;
 
-    char FileName[0x80];
-    char FullPath[0x104];
+    char fileName[0x80];
+    char fullPath[0x104];
     do
     {
-        G_ScreenShotCounter = G_ScreenShotCounter + 1;
-        sprintf(FileName, "screen%d", G_ScreenShotCounter);
-        _makepath(FullPath, nullptr, ShotDir, FileName, "BMP");
-    } while (_access(FullPath, 0) != -1);
+        g_ScreenShotCounter = g_ScreenShotCounter + 1;
+        sprintf(fileName, "screen%d", g_ScreenShotCounter);
+        _makepath(fullPath, nullptr, shotDir, fileName, "BMP");
+    } while (_access(fullPath, 0) != -1);
 
     // Released whenever the out pointer is non-null, whatever QueryInterface answered.
-    IRPTexture* Texture = nullptr;
-    IRenderPipeline* Pipe = DALib::g_Pipeline;
-    if (Pipe->QueryInterface(Iids::RPTexture, reinterpret_cast<void**>(&Texture)) == GR_OK)
-        Texture->PrintScreen(nullptr, FullPath);
-    int const Counter = G_ScreenShotCounter;
-    if (Texture != nullptr)
-        Texture->Release();
-    return Counter;
+    IRPTexture* texture = nullptr;
+    IRenderPipeline* pipe = DALib::g_Pipeline;
+    if (pipe->QueryInterface(Iids::g_RPTexture, reinterpret_cast<void**>(&texture)) == GR_OK)
+        texture->PrintScreen(nullptr, fullPath);
+    int const counter = g_ScreenShotCounter;
+    if (texture != nullptr)
+        texture->Release();
+    return counter;
 }

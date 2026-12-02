@@ -32,81 +32,81 @@
 // 5 StartDealer / 6 FrontDesk -> a plain RoomButton, 7..12 -> no button, anything else ->
 // FDUMP "Unknown button behavior type".
 
-#include "common_goods.h"   // EHotspotBehavior (RoomButtonInfo::Behavior)
+#include "common_goods.h"   // HotspotBehavior (RoomButtonInfo::Behavior)
 
-class RoomButton
+class CRoomButton
 {
 public:
     // FUN_0044d2c0 -- vftable 0x005cc084, +0x04 = +0x08 = 0.
-    RoomButton();
+    CRoomButton();
     // FUN_0044d300 (the vftable put back; thunk 0x0044d190), scalar deleting LAB_0044d2e0.
-    virtual ~RoomButton();
+    virtual ~CRoomButton();
     // Slot 1 -- 0x00401e90: nothing.
     virtual void Activate();
     // Slot 2 -- 0x0053e4a0: nothing.
-    virtual void Update(float Delta);
+    virtual void Update(float delta);
 
     // FUN_0044d310 -- +0x04 = InLocation, +0x08 = InBehavior.
-    void Set(unsigned InLocation, int InBehavior);
+    void Set(unsigned inLocation, int inBehavior);
 
     // +0x04 -- MakeLocationID(RoomControl +0x34 base, hotspot room_switch) through FUN_0043a4f0,
     // 0 when the hotspot has no room_switch.
-    unsigned Location;
+    unsigned m_Location;
     // +0x08 -- the hotspot's behavior value.
-    int Behavior;
+    int m_Behavior;
 
 private:
-    RoomButton(RoomButton const&) = delete;
-    RoomButton& operator=(RoomButton const&) = delete;
+    CRoomButton(CRoomButton const&) = delete;
+    CRoomButton& operator=(CRoomButton const&) = delete;
 };
 
 // operator_new(0x18). An exit door: Activate fades to black and starts the location's audio;
 // once the fade has run its duration Update snaps to black and changes location (Mode 0) or
 // plays the player ship's launch script (Mode 1, LaunchButton).
-class ExitDoorButton : public RoomButton
+class CExitDoorButton : public CRoomButton
 {
 public:
     // Inlined in FUN_0044ced0: FUN_0044d2c0, vftable 0x005cc068, +0x10 = +0x0c = 0.
-    ExitDoorButton();
+    CExitDoorButton();
     // FUN_0044d1a0 -- ~RoomButton, then the conditional delete.
-    ~ExitDoorButton() override;
+    ~CExitDoorButton() override;
     // FUN_0044d330.
     void Activate() override;
     // FUN_0044d380.
-    void Update(float Delta) override;
+    void Update(float delta) override;
 
-    int State;     // +0x0c 0 idle, 1 fading, 2 faded
-    int Mode;      // +0x10 0 exit door (location change), 1 launch
-    float Elapsed; // +0x14 the fade time run so far (not written by the ctor)
+    int m_State;     // +0x0c 0 idle, 1 fading, 2 faded
+    int m_Mode;      // +0x10 0 exit door (location change), 1 launch
+    float m_Elapsed; // +0x14 the fade time run so far (not written by the ctor)
 };
 
-class LaunchButton : public ExitDoorButton
+class CLaunchButton : public CExitDoorButton
 {
 public:
     // Inlined in FUN_0044ced0: FUN_0044d2c0, +0x0c = 0, vftable 0x005cc058, +0x10 = 1.
-    LaunchButton();
+    CLaunchButton();
 };
 
 // operator_new(0xc). Opens NN_News (a fresh one each time); the destructor closes it.
-class NewsVendorButton : public RoomButton
+class CNewsVendorButton : public CRoomButton
 {
 public:
     // FUN_0044d410 -- +0x04 = +0x08 = 0, vftable 0x005cc094.
-    NewsVendorButton();
+    CNewsVendorButton();
     // FUN_0044d450 (scalar deleting FUN_0044d430).
-    ~NewsVendorButton() override;
+    ~CNewsVendorButton() override;
     // LAB_0044d4e0.
     void Activate() override;
 };
 
 // operator_new(0xc). Opens NN_MissionVendor; the destructor closes it.
-class MissionVendorButton : public RoomButton
+class CMissionVendorButton : public CRoomButton
 {
 public:
     // FUN_0044d540 -- +0x04 = +0x08 = 0, vftable 0x005cc0a4.
-    MissionVendorButton();
+    CMissionVendorButton();
     // FUN_0044d580 (scalar deleting FUN_0044d560).
-    ~MissionVendorButton() override;
+    ~CMissionVendorButton() override;
     // LAB_0044d5e0.
     void Activate() override;
 };

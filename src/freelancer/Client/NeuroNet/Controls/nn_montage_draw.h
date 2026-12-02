@@ -24,20 +24,20 @@
 
 // The 0x24-byte vector element FUN_00559db0 appends (the VC6 std::string is its first 0x10 bytes;
 // FUN_004dd9a0 is that string's destructor).
-struct FButtonMontageTile
+struct ButtonMontageTile
 {
-    std::string Name;   // +0x00 the ini key
-    float U;            // +0x10 upper-left u on the shape
-    float V;            // +0x14 upper-left v
-    float Step;         // +0x18 tile size in uv (1 / (256 / size), or 0.5 for texture = 3)
-    FTexShape* Shape;   // +0x1c the ButtonTextures shape the tile sits on (may be null)
-    float Scale;        // +0x20 the key's optional second value (FUN_00559aa0 reads it), else 0
+    std::string name;   // +0x00 the ini key
+    float u;            // +0x10 upper-left u on the shape
+    float v;            // +0x14 upper-left v
+    float step;         // +0x18 tile size in uv (1 / (256 / size), or 0.5 for texture = 3)
+    TexShape* shape;   // +0x1c the ButtonTextures shape the tile sits on (may be null)
+    float scale;        // +0x20 the key's optional second value (FUN_00559aa0 reads it), else 0
 };
 
-extern unsigned long G_ButtonsMaterialKey;                  // DAT_00679a28
-extern FShapeDB G_ButtonShapeDB;                            // DAT_00679a2c
-extern std::vector<FButtonMontageTile> G_ButtonMontageTiles; // DAT_00679a44
-extern bool G_bButtonMontageLoaded;                         // DAT_00679af0
+extern unsigned long g_ButtonsMaterialKey;                  // DAT_00679a28
+extern ShapeDB g_ButtonShapeDB;                            // DAT_00679a2c
+extern std::vector<ButtonMontageTile> g_ButtonMontageTiles; // DAT_00679a44
+extern bool g_ButtonMontageLoaded;                         // DAT_00679af0
 
 // FUN_00559db0 (cdecl) -- once (DAT_00679af0): load Interface\ButtonTextures.ini into
 // DAT_00679a2c, find the four shapes, then read every [Montage] section of
@@ -46,7 +46,7 @@ void LoadButtonMontage();
 
 // FUN_0055a360 (cdecl, the string by value) -- load on first use, then the first tile whose name
 // _stricmp-equals Name, or null.
-FButtonMontageTile* FindButtonMontageTile(std::string Name);
+ButtonMontageTile* FindButtonMontageTile(std::string name);
 
 // FUN_00559d20 (cdecl) -- empty the tile vector, then the ShapeDB (FUN_00425a20). The loaded
 // flag stays set. Caller: the client teardown 0x005b2237.
@@ -61,8 +61,8 @@ void ClearButtonMontage();
 // the colour of the RGBA bytes. True then. Callers: 21 HUD_Targetable_Objects sites
 // (FUN_004ef030, FUN_004f0620, FUN_004f0900) and ButtonControl's body draw FUN_00559aa0
 // (0x00559b86; Mode 0, Angle 0).
-bool NnMontageDrawTileAt(FButtonMontageTile const* Tile, float const* Position,
-                         unsigned char const* Rgba, float Size, int Mode, float Angle);
+bool NNMontageDrawTileAt(ButtonMontageTile const* tile, float const* position,
+                         unsigned char const* rgba, float size, int mode, float angle);
 
 // FUN_00559c20 — flush the "buttons" material batch (ScreenQuadFlush).
-void NnMontageFlushButtons();
+void NNMontageFlushButtons();

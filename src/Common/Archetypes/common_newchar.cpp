@@ -14,306 +14,306 @@
 
 extern "C"
 {
-    __declspec(dllimport) extern void(__cdecl* FDUMP)(int flags, const char* fmt, ...);
+    __declspec(dllimport) extern void(__cdecl* g_Fdump)(int flags, const char* fmt, ...);
 }
 
 namespace
 {
-    const char kNewCharSource[] = "E:\\FL\\Scratch\\Source\\Common\\NewCharDB.cpp";
+    const char g_NewCharSource[] = "E:\\FL\\Scratch\\Source\\Common\\NewCharDB.cpp";
 
-    NewChar::Database GNewCharDatabase;
+    NewChar::CDatabase g_NewCharDatabase;
 }
 
-NewChar::IDatabase* NewChar::TheDB = &GNewCharDatabase;
+NewChar::IDatabase* NewChar::g_TheDB = &g_NewCharDatabase;
 
-NewChar::Database::Database()
+NewChar::CDatabase::CDatabase()
 {
 }
 
-NewChar::Database::~Database()
+NewChar::CDatabase::~CDatabase()
 {
     Shutdown();
 }
 
-bool NewChar::Database::Load(char const* Path)
+bool NewChar::CDatabase::Load(char const* path)
 {
     // Retail LAB_063149d0 (slot 14). Every section is parsed inline into a stack record that is
     // handed to its insert slot through the vtable (slots 6 / 7 / 8, and slot 9 for each
     // faction base); the insert results are not read.
-    INI_Reader Reader;
-    if (!Reader.open(Path, false))
+    INIReader reader;
+    if (!reader.Open(path, false))
     {
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: failed to open configuration file (%s)\n",
-              kNewCharSource, 0x1cd, Path);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: failed to open configuration file (%s)\n",
+              g_NewCharSource, 0x1cd, path);
         return false;
     }
 
-    // Retail quirk kept: the [Package] record's StridName / StridDesc / Money stack slots are
+    // Retail quirk kept: the [Package] record's StridName / stridDesc / Money stack slots are
     // never initialised, so a [Package] missing those keys keeps the previous [Package]'s
     // values. Deviation: the first one starts from 0 instead of stack garbage.
-    int PackageStridName = 0;
-    int PackageStridDesc = 0;
-    int PackageMoney = 0;
+    int packageStridName = 0;
+    int packageStridDesc = 0;
+    int packageMoney = 0;
 
-    while (Reader.read_header())
+    while (reader.ReadHeader())
     {
-        if (Reader.is_header("Faction"))
+        if (reader.IsHeader("Faction"))
         {
-            FNewCharFaction Faction;
-            Faction.NicknameId = 0;
-            while (Reader.read_value())
+            NewCharFaction faction;
+            faction.nicknameID = 0;
+            while (reader.ReadValue())
             {
-                if (Reader.is_value("nickname"))
+                if (reader.IsValue("nickname"))
                 {
-                    Faction.NicknameId = CreateID(Reader.get_value_string());
+                    faction.nicknameID = CreateID(reader.GetValueString());
                 }
-                else if (Reader.is_value("rep_group"))
+                else if (reader.IsValue("rep_group"))
                 {
-                    Faction.RepGroup.assign(Reader.get_value_string());
+                    faction.repGroup.assign(reader.GetValueString());
                 }
-                else if (Reader.is_value("base"))
+                else if (reader.IsValue("base"))
                 {
                     // A {CreateID(base), base} record through slot 9; Server.dll's FUN_06d4b790
                     // finds it by the base id the client sends and writes its string as
                     // %%Home_Base%%.
-                    FNewCharExtra Extra;
-                    Extra.Id = CreateID(Reader.get_value_string());
-                    Extra.Value.assign(Reader.get_value_string());
-                    InsertExtra(Extra);
-                    Faction.Bases.insert(Extra.Id);
+                    NewCharExtra extra;
+                    extra.id = CreateID(reader.GetValueString());
+                    extra.value.assign(reader.GetValueString());
+                    InsertExtra(extra);
+                    faction.bases.insert(extra.id);
                 }
-                else if (Reader.is_value("package"))
+                else if (reader.IsValue("package"))
                 {
-                    Faction.Packages.insert(CreateID(Reader.get_value_string()));
+                    faction.packages.insert(CreateID(reader.GetValueString()));
                 }
-                else if (Reader.is_value("pilot"))
+                else if (reader.IsValue("pilot"))
                 {
-                    Faction.Pilots.insert(CreateID(Reader.get_value_string()));
+                    faction.pilots.insert(CreateID(reader.GetValueString()));
                 }
             }
-            InsertFaction(Faction);
+            InsertFaction(faction);
         }
-        else if (Reader.is_header("Package"))
+        else if (reader.IsHeader("Package"))
         {
-            FNewCharPackage Package;
-            Package.NicknameId = 0;
-            Package.StridName = PackageStridName;
-            Package.StridDesc = PackageStridDesc;
-            Package.Money = PackageMoney;
-            while (Reader.read_value())
+            NewCharPackage package;
+            package.nicknameID = 0;
+            package.stridName = packageStridName;
+            package.stridDesc = packageStridDesc;
+            package.money = packageMoney;
+            while (reader.ReadValue())
             {
-                if (Reader.is_value("nickname"))
+                if (reader.IsValue("nickname"))
                 {
-                    Package.NicknameId = CreateID(Reader.get_value_string());
+                    package.nicknameID = CreateID(reader.GetValueString());
                 }
-                else if (Reader.is_value("strid_name"))
+                else if (reader.IsValue("strid_name"))
                 {
                     // ftol of the float value.
-                    Package.StridName = (int)Reader.get_value_float(0);
+                    package.stridName = (int)reader.GetValueFloat(0);
                 }
-                else if (Reader.is_value("strid_desc"))
+                else if (reader.IsValue("strid_desc"))
                 {
-                    Package.StridDesc = (int)Reader.get_value_float(0);
+                    package.stridDesc = (int)reader.GetValueFloat(0);
                 }
-                else if (Reader.is_value("ship"))
+                else if (reader.IsValue("ship"))
                 {
-                    Package.Ship.assign(Reader.get_value_string());
+                    package.ship.assign(reader.GetValueString());
                 }
-                else if (Reader.is_value("loadout"))
+                else if (reader.IsValue("loadout"))
                 {
-                    Package.Loadout.assign(Reader.get_value_string());
+                    package.loadout.assign(reader.GetValueString());
                 }
-                else if (Reader.is_value("money"))
+                else if (reader.IsValue("money"))
                 {
-                    Package.Money = (int)Reader.get_value_float(0);
+                    package.money = (int)reader.GetValueFloat(0);
                 }
             }
-            PackageStridName = Package.StridName;
-            PackageStridDesc = Package.StridDesc;
-            PackageMoney = Package.Money;
-            InsertPackage(Package);
+            packageStridName = package.stridName;
+            packageStridDesc = package.stridDesc;
+            packageMoney = package.money;
+            InsertPackage(package);
         }
-        else if (Reader.is_header("Pilot"))
+        else if (reader.IsHeader("Pilot"))
         {
-            FNewCharPilot Pilot;
-            Pilot.NicknameId = 0;
-            while (Reader.read_value())
+            NewCharPilot pilot;
+            pilot.nicknameID = 0;
+            while (reader.ReadValue())
             {
-                if (Reader.is_value("nickname"))
+                if (reader.IsValue("nickname"))
                 {
-                    Pilot.NicknameId = CreateID(Reader.get_value_string());
+                    pilot.nicknameID = CreateID(reader.GetValueString());
                 }
-                else if (Reader.is_value("body"))
+                else if (reader.IsValue("body"))
                 {
-                    Pilot.Body.assign(Reader.get_value_string());
+                    pilot.body.assign(reader.GetValueString());
                 }
-                else if (Reader.is_value("body.anim"))
+                else if (reader.IsValue("body.anim"))
                 {
                     // The vector is emptied, then every parameter up to the first empty one is
                     // appended.
-                    Pilot.BodyAnims.clear();
-                    unsigned ParamIndex = 0;
-                    while (!Reader.is_value_empty(ParamIndex))
+                    pilot.bodyAnims.clear();
+                    unsigned paramIndex = 0;
+                    while (!reader.IsValueEmpty(paramIndex))
                     {
-                        std::string const Anim(Reader.get_value_string(ParamIndex));
-                        ParamIndex += 1;
-                        Pilot.BodyAnims.push_back(Anim);
+                        std::string const anim(reader.GetValueString(paramIndex));
+                        paramIndex += 1;
+                        pilot.bodyAnims.push_back(anim);
                     }
                 }
-                else if (Reader.is_value("comm"))
+                else if (reader.IsValue("comm"))
                 {
-                    Pilot.Comm.assign(Reader.get_value_string());
+                    pilot.comm.assign(reader.GetValueString());
                 }
-                else if (Reader.is_value("comm.anim"))
+                else if (reader.IsValue("comm.anim"))
                 {
                     // As body.anim.
-                    Pilot.CommAnims.clear();
-                    unsigned ParamIndex = 0;
-                    while (!Reader.is_value_empty(ParamIndex))
+                    pilot.commAnims.clear();
+                    unsigned paramIndex = 0;
+                    while (!reader.IsValueEmpty(paramIndex))
                     {
-                        std::string const Anim(Reader.get_value_string(ParamIndex));
-                        ParamIndex += 1;
-                        Pilot.CommAnims.push_back(Anim);
+                        std::string const anim(reader.GetValueString(paramIndex));
+                        paramIndex += 1;
+                        pilot.commAnims.push_back(anim);
                     }
                 }
-                else if (Reader.is_value("voice"))
+                else if (reader.IsValue("voice"))
                 {
-                    Pilot.Voice.assign(Reader.get_value_string());
+                    pilot.voice.assign(reader.GetValueString());
                 }
-                else if (Reader.is_value("thumb"))
+                else if (reader.IsValue("thumb"))
                 {
-                    Pilot.Thumb.assign(Reader.get_value_string());
+                    pilot.thumb.assign(reader.GetValueString());
                 }
             }
-            InsertPilot(Pilot);
+            InsertPilot(pilot);
         }
     }
 
     return true;
 }
 
-bool NewChar::Database::Slot15(void* Arg)
+bool NewChar::CDatabase::Slot15(void* arg)
 {
     // Retail slot 15 (+0x3c), ICF-folded onto 0x0629ba10: always false, argument ignored. The
     // slot's meaning is unknown (the symbol on that address, CEShield::GetEquipDesc, belongs
     // to an unrelated class).
     // TODO: identify slot 15 from a caller outside Common.dll.
-    (void)Arg;
+    (void)arg;
     return false;
 }
 
-void NewChar::Database::Shutdown()
+void NewChar::CDatabase::Shutdown()
 {
     // Retail LAB_06313fd0, in this order (+0x04, +0x18, +0x2c, +0x40).
-    Factions.clear();
-    Packages.clear();
-    Pilots.clear();
-    Extras.clear();
+    m_Factions.clear();
+    m_Packages.clear();
+    m_Pilots.clear();
+    m_Extras.clear();
 }
 
-FNewCharPilot const* NewChar::Database::FindPilot(unsigned NicknameId) const
+NewCharPilot const* NewChar::CDatabase::FindPilot(unsigned nicknameID) const
 {
-    std::map<unsigned, FNewCharPilot>::const_iterator It = Pilots.find(NicknameId);
-    if (It == Pilots.end())
+    std::map<unsigned, NewCharPilot>::const_iterator it = m_Pilots.find(nicknameID);
+    if (it == m_Pilots.end())
         return nullptr;
-    return &It->second;
+    return &it->second;
 }
 
-FNewCharPackage const* NewChar::Database::FindPackage(unsigned NicknameId) const
+NewCharPackage const* NewChar::CDatabase::FindPackage(unsigned nicknameID) const
 {
-    std::map<unsigned, FNewCharPackage>::const_iterator It = Packages.find(NicknameId);
-    if (It == Packages.end())
+    std::map<unsigned, NewCharPackage>::const_iterator it = m_Packages.find(nicknameID);
+    if (it == m_Packages.end())
         return nullptr;
-    return &It->second;
+    return &it->second;
 }
 
-FNewCharFaction const* NewChar::Database::FindFaction(unsigned NicknameId) const
+NewCharFaction const* NewChar::CDatabase::FindFaction(unsigned nicknameID) const
 {
-    std::map<unsigned, FNewCharFaction>::const_iterator It = Factions.find(NicknameId);
-    if (It == Factions.end())
+    std::map<unsigned, NewCharFaction>::const_iterator it = m_Factions.find(nicknameID);
+    if (it == m_Factions.end())
         return nullptr;
-    return &It->second;
+    return &it->second;
 }
 
-bool NewChar::Database::ForEachFaction(bool(__cdecl* Callback)(unsigned, FNewCharFaction const*, void*), void* Context) const
+bool NewChar::CDatabase::ForEachFaction(bool(__cdecl* callback)(unsigned, NewCharFaction const*, void*), void* context) const
 {
     // Retail LAB_06313f50 (slot 4): in-order walk of the Factions tree (+0x04), ascending key
     // order as retail's RB-tree walk. No null test on Callback, as in retail.
-    for (std::map<unsigned, FNewCharFaction>::const_iterator It = Factions.begin(); It != Factions.end(); ++It)
+    for (std::map<unsigned, NewCharFaction>::const_iterator it = m_Factions.begin(); it != m_Factions.end(); ++it)
     {
-        if (!Callback(It->first, &It->second, Context))
+        if (!callback(it->first, &it->second, context))
             return false;
     }
     return true;
 }
 
-bool NewChar::Database::RemovePilot(unsigned NicknameId)
+bool NewChar::CDatabase::RemovePilot(unsigned nicknameID)
 {
     // FUN_06314910 (slot 12).
-    return Pilots.erase(NicknameId) != 0;
+    return m_Pilots.erase(nicknameID) != 0;
 }
 
-bool NewChar::Database::RemovePackage(unsigned NicknameId)
+bool NewChar::CDatabase::RemovePackage(unsigned nicknameID)
 {
     // FUN_063148b0 (slot 11).
-    return Packages.erase(NicknameId) != 0;
+    return m_Packages.erase(nicknameID) != 0;
 }
 
-bool NewChar::Database::RemoveFaction(unsigned NicknameId)
+bool NewChar::CDatabase::RemoveFaction(unsigned nicknameID)
 {
     // LAB_06314850 (slot 10).
-    return Factions.erase(NicknameId) != 0;
+    return m_Factions.erase(nicknameID) != 0;
 }
 
-bool NewChar::Database::InsertExtra(FNewCharExtra const& Extra)
+bool NewChar::CDatabase::InsertExtra(NewCharExtra const& extra)
 {
     // LAB_063146c0 (slot 9): false when the key exists, else the node is made (FUN_06316330).
-    if (Extras.find(Extra.Id) != Extras.end())
+    if (m_Extras.find(extra.id) != m_Extras.end())
         return false;
-    FNewCharExtra& Record = Extras[Extra.Id];
-    Record.Id = Extra.Id;
-    Record.Value = Extra.Value;
+    NewCharExtra& record = m_Extras[extra.id];
+    record.id = extra.id;
+    record.value = extra.value;
     return true;
 }
 
-bool NewChar::Database::InsertFaction(FNewCharFaction const& Faction)
+bool NewChar::CDatabase::InsertFaction(NewCharFaction const& faction)
 {
     // LAB_06314100 (slot 6): false when the key exists.
-    if (Factions.find(Faction.NicknameId) != Factions.end())
+    if (m_Factions.find(faction.nicknameID) != m_Factions.end())
         return false;
-    Factions[Faction.NicknameId] = Faction;
+    m_Factions[faction.nicknameID] = faction;
     return true;
 }
 
-bool NewChar::Database::InsertPackage(FNewCharPackage const& Package)
+bool NewChar::CDatabase::InsertPackage(NewCharPackage const& package)
 {
     // LAB_06314280 (slot 7): false when the key exists, else FUN_06315f90 makes the node.
-    if (Packages.find(Package.NicknameId) != Packages.end())
+    if (m_Packages.find(package.nicknameID) != m_Packages.end())
         return false;
-    Packages[Package.NicknameId] = Package;
+    m_Packages[package.nicknameID] = package;
     return true;
 }
 
-bool NewChar::Database::InsertPilot(FNewCharPilot const& Pilot)
+bool NewChar::CDatabase::InsertPilot(NewCharPilot const& pilot)
 {
     // LAB_063144c0 (slot 8): false when the key exists, else FUN_06316110 makes the node.
-    if (Pilots.find(Pilot.NicknameId) != Pilots.end())
+    if (m_Pilots.find(pilot.nicknameID) != m_Pilots.end())
         return false;
-    Pilots[Pilot.NicknameId] = Pilot;
+    m_Pilots[pilot.nicknameID] = pilot;
     return true;
 }
 
-bool NewChar::Database::RemoveExtra(unsigned Id)
+bool NewChar::CDatabase::RemoveExtra(unsigned id)
 {
     // FUN_06314970 (slot 13).
-    return Extras.erase(Id) != 0;
+    return m_Extras.erase(id) != 0;
 }
 
-FNewCharExtra const* NewChar::Database::FindExtra(unsigned Id) const
+NewCharExtra const* NewChar::CDatabase::FindExtra(unsigned id) const
 {
     // LAB_06313f00 (slot 3).
-    std::map<unsigned, FNewCharExtra>::const_iterator It = Extras.find(Id);
-    if (It == Extras.end())
+    std::map<unsigned, NewCharExtra>::const_iterator it = m_Extras.find(id);
+    if (it == m_Extras.end())
         return nullptr;
-    return &It->second;
+    return &it->second;
 }

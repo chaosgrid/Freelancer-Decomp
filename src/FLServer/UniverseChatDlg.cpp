@@ -16,40 +16,40 @@
 namespace
 {
 	// .data:00429ea8 — the encoded outgoing message (0x800 bytes).
-	char GChatUniverseBuffer[0x800];
+	char g_ChatUniverseBuffer[0x800];
 
 	// .data:00429ea4 — the shared chat-id header's "universe" id: word 0 and byte 2 = 1 set by
 	// the CRT initializer .text:00417ff0, byte 3 left at its .data zero. The target of every
 	// message this dialog submits; the sender is a zero id built on the stack.
-	const CHAT_ID GChatIdUniverse(0x00010000);
+	const ChatID CHAT_ID_UNIVERSE(0x00010000);
 
 	// Style id of the outgoing message's StyleNode (.text:00418374).
-	const unsigned short ChatUniverseStyleId = 0xd681;
-	const int InputLimitChars = 0x200;
-	const int InputTextBytes = 0x800;
+	const unsigned short CHAT_UNIVERSE_STYLE_ID = 0xd681;
+	const int INPUT_LIMIT_CHARS = 0x200;
+	const int INPUT_TEXT_BYTES = 0x800;
 }
 
 // .data:0042a6a8 — constructed by the CRT initializer .text:00418090 (ctor with a null parent),
 // destroyed by its atexit thunk 004180b0.
-CUniverseChatDlg GUniverseChatDlg;
+CUniverseChatDlg g_UniverseChatDlg;
 
 // .text:00418120
-CUniverseChatDlg::CUniverseChatDlg(CWnd* Parent)
-	: CDialog(IDD, Parent)
+CUniverseChatDlg::CUniverseChatDlg(CWnd* parent)
+	: CDialog(IDD, parent)
 {
 }
 
 // .text:004181c0
-void CUniverseChatDlg::DoDataExchange(CDataExchange* DX)
+void CUniverseChatDlg::DoDataExchange(CDataExchange* dx)
 {
-	DDX_Control(DX, kControlInput, InputEdit);
-	DDX_Control(DX, kControlLog, LogEdit);
+	DDX_Control(dx, CONTROL_INPUT, m_InputEdit);
+	DDX_Control(dx, CONTROL_LOG, m_LogEdit);
 }
 
 // Message map .rdata:0041e858.
 BEGIN_MESSAGE_MAP(CUniverseChatDlg, CDialog)
-	ON_NOTIFY(EN_MSGFILTER, kControlInput, &CUniverseChatDlg::OnMsgFilterInput) // 004182f0
-	ON_BN_CLICKED(kControlClose, &CUniverseChatDlg::OnCloseButton)             // 00418590
+	ON_NOTIFY(EN_MSGFILTER, CONTROL_INPUT, &CUniverseChatDlg::OnMsgFilterInput) // 004182f0
+	ON_BN_CLICKED(CONTROL_CLOSE, &CUniverseChatDlg::OnCloseButton)             // 00418590
 	ON_WM_CLOSE()                                                     // 004185a0
 	ON_WM_DESTROY()                                                   // 004185b0
 END_MESSAGE_MAP()
@@ -58,10 +58,10 @@ END_MESSAGE_MAP()
 BOOL CUniverseChatDlg::OnInitDialog()
 {
 	CDialog::OnInitDialog();
-	::SendMessageA(InputEdit.m_hWnd, EM_SETEVENTMASK, 0, ENM_KEYEVENTS);
-	::SendMessageA(InputEdit.m_hWnd, EM_EXLIMITTEXT, 0, InputLimitChars);
+	::SendMessageA(m_InputEdit.m_hWnd, EM_SETEVENTMASK, 0, ENM_KEYEVENTS);
+	::SendMessageA(m_InputEdit.m_hWnd, EM_EXLIMITTEXT, 0, INPUT_LIMIT_CHARS);
 	LockServer();
-	g_pUniverseChatHook = &CUniverseChatDlg::OnUniverseChat;
+	g_UniverseChatHook = &CUniverseChatDlg::OnUniverseChat;
 	UnlockServer();
 	return TRUE;
 }
@@ -94,74 +94,74 @@ void CUniverseChatDlg::OnClose()
 void CUniverseChatDlg::OnDestroy()
 {
 	CWnd::OnDestroy();
-	g_pUniverseChatHook = nullptr;
+	g_UniverseChatHook = nullptr;
 }
 
 // .text:004182f0 — as CChatAccountDlg::OnMsgFilterInput, with StyleNode(0xd681), sender 0,
 // target the "universe" id, system -1.
-void CUniverseChatDlg::OnMsgFilterInput(NMHDR* Header, LRESULT* Result)
+void CUniverseChatDlg::OnMsgFilterInput(NMHDR* header, LRESULT* result)
 {
-	const MSGFILTER* Filter = reinterpret_cast<const MSGFILTER*>(Header);
-	if (Filter->wParam != VK_RETURN)
+	const MSGFILTER* filter = reinterpret_cast<const MSGFILTER*>(header);
+	if (filter->wParam != VK_RETURN)
 	{
-		*Result = 0;
+		*result = 0;
 		return;
 	}
 
-	if (::SendMessageA(InputEdit.m_hWnd, WM_GETTEXTLENGTH, 0, 0) != 0)
+	if (::SendMessageA(m_InputEdit.m_hWnd, WM_GETTEXTLENGTH, 0, 0) != 0)
 	{
-		wchar_t Text[InputTextBytes / sizeof(wchar_t)];
-		GetRichEditText(InputEdit.m_hWnd, Text, InputTextBytes);
+		wchar_t text[INPUT_TEXT_BYTES / sizeof(wchar_t)];
+		GetRichEditText(m_InputEdit.m_hWnd, text, INPUT_TEXT_BYTES);
 		LockServer();
 		{
-			RenderDisplayList Rdl;
+			RenderDisplayList rdl;
 			// Double clone as in CChatAccountDlg::OnMsgFilterInput.
 			{
-				StyleNode Style(ChatUniverseStyleId);
+				CStyleNode style(CHAT_UNIVERSE_STYLE_ID);
 				{
-					const FChatRdlNodeHolder FirstClone(Style.Clone());
-					AppendChatRdlNode(Rdl, FirstClone);
+					const ChatRdlNodeHolder firstClone(style.Clone());
+					AppendChatRdlNode(rdl, firstClone);
 				}
 			}
 			{
-				TextNode Line(Text, -1);
+				CTextNode line(text, -1);
 				{
-					const FChatRdlNodeHolder FirstClone(Line.Clone());
-					AppendChatRdlNode(Rdl, FirstClone);
+					const ChatRdlNodeHolder firstClone(line.Clone());
+					AppendChatRdlNode(rdl, firstClone);
 				}
 			}
 
-			BinaryRDLWriter Writer;
-			unsigned int Size;
-			if (Writer.write_buffer(Rdl, GChatUniverseBuffer, sizeof(GChatUniverseBuffer), Size))
+			CBinaryRDLWriter writer;
+			unsigned int size;
+			if (writer.WriteBuffer(rdl, g_ChatUniverseBuffer, sizeof(g_ChatUniverseBuffer), size))
 			{
-				const CHAT_ID Sender(0);
-				Server.SubmitChat(Sender, Size, GChatUniverseBuffer, GChatIdUniverse, -1);
+				const ChatID sender(0);
+				g_Server.SubmitChat(sender, size, g_ChatUniverseBuffer, CHAT_ID_UNIVERSE, -1);
 			}
 			// Retail releases the server lock before the list is destroyed.
 			UnlockServer();
 		}
 	}
 
-	InputEdit.SetSel(0, -1);
-	::SendMessageA(InputEdit.m_hWnd, WM_CLEAR, 0, 0);
-	*Result = 1;
+	m_InputEdit.SetSel(0, -1);
+	::SendMessageA(m_InputEdit.m_hWnd, WM_CLEAR, 0, 0);
+	*result = 1;
 }
 
 // .text:00418270 — writes to the global window's log with no window test (the hook is only
 // installed while the window exists).
-void __cdecl CUniverseChatDlg::OnUniverseChat(wchar_t* Text, int PlayerId)
+void __cdecl CUniverseChatDlg::OnUniverseChat(wchar_t* text, int playerID)
 {
-	(void)PlayerId;
+	(void)playerID;
 	LockServer();
-	const HWND Log = GUniverseChatDlg.LogEdit.m_hWnd;
-	const int LinesBefore = (int)::SendMessageA(Log, EM_GETLINECOUNT, 0, 0);
-	AppendRichEditText(Log, Text);
-	AppendRichEditText(Log, L"\n");
-	const int LinesAfter = (int)::SendMessageA(GUniverseChatDlg.LogEdit.m_hWnd, EM_GETLINECOUNT, 0, 0);
-	if (::GetFocus() != GUniverseChatDlg.LogEdit.m_hWnd)
+	const HWND log = g_UniverseChatDlg.m_LogEdit.m_hWnd;
+	const int linesBefore = (int)::SendMessageA(log, EM_GETLINECOUNT, 0, 0);
+	AppendRichEditText(log, text);
+	AppendRichEditText(log, L"\n");
+	const int linesAfter = (int)::SendMessageA(g_UniverseChatDlg.m_LogEdit.m_hWnd, EM_GETLINECOUNT, 0, 0);
+	if (::GetFocus() != g_UniverseChatDlg.m_LogEdit.m_hWnd)
 	{
-		GUniverseChatDlg.LogEdit.LineScroll(LinesAfter - LinesBefore, 0);
+		g_UniverseChatDlg.m_LogEdit.LineScroll(linesAfter - linesBefore, 0);
 	}
 	UnlockServer();
 }

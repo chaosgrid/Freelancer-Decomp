@@ -30,8 +30,8 @@
 
 namespace
 {
-    IServer* g_LocalServer = static_cast<IServer*>(&Server);
-    IChatServer* g_LocalChatServer = static_cast<IChatServer*>(&Server);
+    IServer* g_LocalServer = static_cast<IServer*>(&g_Server);
+    IChatServer* g_LocalChatServer = static_cast<IChatServer*>(&g_Server);
     // Byte 0 is the native zero byte preceding the 0x200-byte log buffer.
     char g_ServerLogStorage[0x201] = {};
 
@@ -57,10 +57,10 @@ namespace
     // Port-only: while one client's message is decoded and handled, the strings it makes Common
     // put into its pool are counted against that client (StringCacheSetSource), for the line
     // Common logs when the pool is first found full; afterwards the source is 0 again.
-    struct CStringCacheSourceScope
+    struct StringCacheSourceScope
     {
-        explicit CStringCacheSourceScope(unsigned int clientID) { StringCacheSetSource(clientID); }
-        ~CStringCacheSourceScope() { StringCacheSetSource(0); }
+        explicit StringCacheSourceScope(unsigned int clientID) { StringCacheSetSource(clientID); }
+        ~StringCacheSourceScope() { StringCacheSetSource(0); }
     };
 
     class CRemoteClientProxy : public CDPClientProxy
@@ -153,7 +153,7 @@ void CClientImpl::DisconnectClient(unsigned int clientID)
     --m_NumClients;
     if (proxy != nullptr && !proxy->m_Refused)
         proxy->Refuse();
-    RemoteClientGetServer()->DisConnect(clientID, (EFLConnection)0);
+    RemoteClientGetServer()->DisConnect(clientID, (FLConnection)0);
 }
 
 int CClientImpl::Update()
@@ -377,7 +377,7 @@ void CRemoteClientProxy::OnReceive(unsigned char* data, unsigned long size)
     if (m_Refused)
         return;
 
-    CStringCacheSourceScope const stringSource(m_ClientID);
+    StringCacheSourceScope const stringSource(m_ClientID);
     unsigned char* cursor = data;
     do
     {

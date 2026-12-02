@@ -16,246 +16,246 @@
 #include <aviriff.h>
 #include <stddef.h>
 
-static const unsigned long kAggDescSize = 0x14;
-static const unsigned long kRegisterPriority = 0x40000000;
+static const unsigned long AGG_DESC_SIZE = 0x14;
+static const unsigned long REGISTER_PRIORITY = 0x40000000;
 
-static const char kComponentName[] = "SoundStreamer";
+static const char g_ComponentName[] = "SoundStreamer";
 
 
 // .data:06efe070: __FILE__ of the StreamingSound handle code.
-static const char kRetailSource[] =
+static const char g_RetailSource[] =
     "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\SoundStreamer\\NewStream.cpp";
 // .data:06efe320: __FILE__ of the streamer object code (device init 06ef2e00, CreateStream
 // 06ef3060).
-static const char kStreamerSource[] =
+static const char g_StreamerSource[] =
     "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\SoundStreamer\\SoundStreamer.cpp";
-static const char kFdumpErrorFmt[] = "%s(%d) : ERROR:General:%s";
-static const char kFdumpWarningFmt[] = "%s(%d) : WARNING:General:%s";
-static const char kFdumpNoticeFmt[] = "%s(%d) : NOTICE:General:%s";
+static const char g_FdumpErrorFmt[] = "%s(%d) : ERROR:General:%s";
+static const char g_FdumpWarningFmt[] = "%s(%d) : WARNING:General:%s";
+static const char g_FdumpNoticeFmt[] = "%s(%d) : NOTICE:General:%s";
 
-static const GUID kClsidDirectSound = {
+static const GUID CLSID_DIRECT_SOUND = {
     0x47D4D946, 0x62E8, 0x11CF, {0x93, 0xBC, 0x44, 0x45, 0x53, 0x54, 0x00, 0x00}};
-static const GUID kIidDirectSoundRetail = {
+static const GUID IID_DIRECT_SOUND_RETAIL = {
     0x279AFA83, 0x4981, 0x11CE, {0xA5, 0x21, 0x00, 0x20, 0xAF, 0x0B, 0xE5, 0x60}};
 
-struct FStreamerAggDesc
+struct StreamerAggDesc
 {
-    unsigned long Size;
-    const char* Name;
-    IDAComponent* Outer;
-    IDAComponent** InnerOut;
-    const char* Extra;
+    unsigned long size;
+    const char* name;
+    IDAComponent* outer;
+    IDAComponent** innerOut;
+    const char* extra;
 };
 
-class FSoundStreamer;
+class CSoundStreamer;
 
-class FStreamerInner final : public IDAComponent
+class CStreamerInner final : public IDAComponent
 {
 public:
-    FStreamerInner();
+    CStreamerInner();
 
-    GENRESULT DACOM_API QueryInterface(const char* Iid, void** Out) override;
+    Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
     unsigned long DACOM_API AddRef() override;
     unsigned long DACOM_API Release() override;
 
-    unsigned long RefCount;
-    FSoundStreamer* Self;
+    unsigned long m_RefCount;
+    CSoundStreamer* m_Self;
 };
 
-class FSoundStreamerFactory final : public IComponentFactory
+class CSoundStreamerFactory final : public IComponentFactory
 {
 public:
-    FSoundStreamerFactory();
+    CSoundStreamerFactory();
 
-    GENRESULT DACOM_API QueryInterface(const char* Iid, void** Out) override;
+    Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
     unsigned long DACOM_API AddRef() override;
     unsigned long DACOM_API Release() override;
-    GENRESULT DACOM_API CreateInstance(AGGDESC* Desc, void** Instance) override;
+    Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) override;
 
-    unsigned long RefCount;
-    const char* Name;
+    unsigned long m_RefCount;
+    const char* m_Name;
 };
 
-// FStreamingSound::State.
-enum EStreamState
+// StreamingSound::State.
+enum StreamState
 {
-    kStreamIdle = 0,     // no buffer yet / failed to start / closed
-    kStreamReady = 1,    // buffer created (LoadWav), not started
-    kStreamPriming = 2,  // play requested: pre-filling until the threshold is buffered
-    kStreamPlaying = 3,  // DirectSound buffer playing
-    kStreamDraining = 6, // decoder exhausted: playing out the silence-padded tail
-    kStreamEnded = 8,    // drained, or the buffer went missing
-    kStreamStopped = 9,  // StreamingSoundStop
+    STREAM_IDLE = 0,     // no buffer yet / failed to start / closed
+    STREAM_READY = 1,    // buffer created (LoadWav), not started
+    STREAM_PRIMING = 2,  // play requested: pre-filling until the threshold is buffered
+    STREAM_PLAYING = 3,  // DirectSound buffer playing
+    STREAM_DRAINING = 6, // decoder exhausted: playing out the silence-padded tail
+    STREAM_ENDED = 8,    // drained, or the buffer went missing
+    STREAM_STOPPED = 9,  // StreamingSoundStop
 };
 
-// FSoundStreamer::ThreadFlags.
-enum EStreamerThreadFlag
+// CSoundStreamer::m_ThreadFlags.
+enum StreamerThreadFlag
 {
-    kStreamerThreadStarted = 0x01, // PumpStreams entered
-    kStreamerThreadExited = 0x02,  // PumpStreams returned
-    kStreamerThreadStop = 0x80,    // stop request from the destructor
+    STREAMER_THREAD_STARTED = 0x01, // PumpStreams entered
+    STREAMER_THREAD_EXITED = 0x02,  // PumpStreams returned
+    STREAMER_THREAD_STOP = 0x80,    // stop request from the destructor
 };
 
 // A WAVE chunk whose payload is one dword, as LoadWav (FUN_06ef1560) reads it: 'fact' (the
-// sample count, taken when cb >= 4) and 'trim' (TrimSamples, taken when cb == 4).
-struct FRiffDwordChunk
+// sample count, taken when cb >= 4) and 'trim' (trimSamples, taken when cb == 4).
+struct RiffDwordChunk
 {
-    RIFFCHUNK Header;   // +0x00
-    DWORD Value;        // +0x08
+    RIFFCHUNK header;   // +0x00
+    DWORD value;        // +0x08
 };
-static_assert(offsetof(FRiffDwordChunk, Value) == 8, "dword chunk Value");
-static_assert(sizeof(FRiffDwordChunk) == 0xC, "dword chunk 0xC");
+static_assert(offsetof(RiffDwordChunk, value) == 8, "dword chunk Value");
+static_assert(sizeof(RiffDwordChunk) == 0xC, "dword chunk 0xC");
 
 // Heap handle — retail StreamingSound 0x110 (FUN_06ef1200 / FUN_06ef13d0).
-struct FStreamingSound
+struct StreamingSound
 {
-    char* Path;                      // +0x00
-    unsigned long PathLen;           // +0x04
-    unsigned long PathCap;           // +0x08
-    unsigned long PathPad;           // +0x0C
-    IDAComponent* FileSystem;        // +0x10
-    unsigned long FileHandle;        // +0x14
-    unsigned long MapHandle;         // +0x18
-    unsigned char* MappedView;       // +0x1C
-    unsigned long MappedSize;        // +0x20
-    unsigned long ReadCursor;        // +0x24
-    HACMSTREAM AcmStream;            // +0x28
-    ACMSTREAMHEADER AcmHeader;       // +0x2C size 0x54 → +0x80
-    unsigned long State;             // +0x80
-    unsigned char bBufferReady;      // +0x84
-    unsigned char bLoop;             // +0x85
-    unsigned char bWantPlay;         // +0x86
-    unsigned char bOwnedMap;         // +0x87 retail owned-map flag; port uses FS view
-    long Volume;                     // +0x88
-    long Pan;                        // +0x8C
-    unsigned long FactSamples;       // +0x90
-    unsigned long DecodeOutSize;     // +0x94
-    unsigned long SourceBlock;       // +0x98
-    unsigned char* DataPtr;          // +0x9C
-    unsigned long DataSize;          // +0xA0
-    unsigned long DataCursor;        // +0xA4
-    unsigned char* DecodeHeap;       // +0xA8
-    unsigned long DecodeCap;         // +0xAC
-    unsigned long DecodeRead;        // +0xB0
-    unsigned long DecodeFilled;      // +0xB4
-    IDirectSoundBuffer* Buffer;      // +0xB8
-    unsigned long BufferBytes;       // +0xBC
-    unsigned long WriteCursor;       // +0xC0
-    float Threshold;                 // +0xC4
-    unsigned long EmittedPcm;        // +0xC8
-    unsigned long TrimSamples;       // +0xCC
-    long EncoderDelayBytes;          // +0xD0
-    WAVEFORMATEX* FmtBlob;           // +0xD4 the 'fmt ' chunk's payload in the mapped file
-    unsigned short PcmTag;           // +0xD8
-    unsigned short PcmChannels;      // +0xDA
-    unsigned long PcmRate;           // +0xDC
-    unsigned long PcmAvg;            // +0xE0
-    unsigned short PcmBlock;         // +0xE4
-    unsigned short PcmBits;          // +0xE6
-    unsigned short PcmCbSize;        // +0xE8
-    unsigned short FmtPad;           // +0xEA
-    unsigned long AlignedSize;       // +0xEC
-    unsigned long BytesPerSec;       // +0xF0
-    unsigned long DrainStartCursor;  // +0xF4 play cursor at EOF
-    unsigned long DrainEndCursor;    // +0xF8 write cursor at EOF; -1 = not armed
-    unsigned long SilenceBytes;      // +0xFC FUN_06ef1ee0 remaining silence
-    void* LockPtr1;                  // +0x100
-    unsigned long LockBytes1;        // +0x104
-    void* LockPtr2;                  // +0x108
-    unsigned long LockBytes2;        // +0x10C
+    char* path;                      // +0x00
+    unsigned long pathLen;           // +0x04
+    unsigned long pathCap;           // +0x08
+    unsigned long pathPad;           // +0x0C
+    IDAComponent* fileSystem;        // +0x10
+    unsigned long fileHandle;        // +0x14
+    unsigned long mapHandle;         // +0x18
+    unsigned char* mappedView;       // +0x1C
+    unsigned long mappedSize;        // +0x20
+    unsigned long readCursor;        // +0x24
+    HACMSTREAM acmStream;            // +0x28
+    ACMSTREAMHEADER acmHeader;       // +0x2C size 0x54 → +0x80
+    unsigned long state;             // +0x80
+    unsigned char bufferReady;      // +0x84
+    unsigned char loop;             // +0x85
+    unsigned char wantPlay;         // +0x86
+    unsigned char ownedMap;         // +0x87 retail owned-map flag; port uses FS view
+    long volume;                     // +0x88
+    long pan;                        // +0x8C
+    unsigned long factSamples;       // +0x90
+    unsigned long decodeOutSize;     // +0x94
+    unsigned long sourceBlock;       // +0x98
+    unsigned char* dataPtr;          // +0x9C
+    unsigned long dataSize;          // +0xA0
+    unsigned long dataCursor;        // +0xA4
+    unsigned char* decodeHeap;       // +0xA8
+    unsigned long decodeCap;         // +0xAC
+    unsigned long decodeRead;        // +0xB0
+    unsigned long decodeFilled;      // +0xB4
+    IDirectSoundBuffer* buffer;      // +0xB8
+    unsigned long bufferBytes;       // +0xBC
+    unsigned long writeCursor;       // +0xC0
+    float threshold;                 // +0xC4
+    unsigned long emittedPcm;        // +0xC8
+    unsigned long trimSamples;       // +0xCC
+    long encoderDelayBytes;          // +0xD0
+    WAVEFORMATEX* fmtBlob;           // +0xD4 the 'fmt ' chunk's payload in the mapped file
+    unsigned short pcmTag;           // +0xD8
+    unsigned short pcmChannels;      // +0xDA
+    unsigned long pcmRate;           // +0xDC
+    unsigned long pcmAvg;            // +0xE0
+    unsigned short pcmBlock;         // +0xE4
+    unsigned short pcmBits;          // +0xE6
+    unsigned short pcmCbSize;        // +0xE8
+    unsigned short fmtPad;           // +0xEA
+    unsigned long alignedSize;       // +0xEC
+    unsigned long bytesPerSec;       // +0xF0
+    unsigned long drainStartCursor;  // +0xF4 play cursor at EOF
+    unsigned long drainEndCursor;    // +0xF8 write cursor at EOF; -1 = not armed
+    unsigned long silenceBytes;      // +0xFC FUN_06ef1ee0 remaining silence
+    void* lockPtr1;                  // +0x100
+    unsigned long lockBytes1;        // +0x104
+    void* lockPtr2;                  // +0x108
+    unsigned long lockBytes2;        // +0x10C
 };
 
-class FSoundStreamer final : public IStreamer2, public IAggregateComponent
+class CSoundStreamer final : public IStreamer2, public IAggregateComponent
 {
 public:
-    FSoundStreamer();
-    ~FSoundStreamer();
+    CSoundStreamer();
+    ~CSoundStreamer();
 
-    GENRESULT DACOM_API QueryInterface(const char* Iid, void** Out) override;
+    Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
     unsigned long DACOM_API AddRef() override;
     unsigned long DACOM_API Release() override;
 
-    int DACOM_API InitializeDevice(FStreamerInitDesc* Desc) override;
-    void* DACOM_API CreateStream(const char* Path, IDAComponent* FileSystem,
-                                 unsigned long Flags) override;
-    GENRESULT DACOM_API DestroyStream(void* Handle) override;
-    GENRESULT DACOM_API StopStream(void* Handle) override;
-    GENRESULT DACOM_API StartStream(void* Handle) override;
-    GENRESULT DACOM_API SetVolume(void* Handle, long Volume) override;
-    GENRESULT DACOM_API GetVolume(void* Handle, long* Out) override;
-    unsigned long DACOM_API QueryStatus(void* Handle) override;
+    int DACOM_API InitializeDevice(StreamerInitDesc* desc) override;
+    void* DACOM_API CreateStream(const char* path, IDAComponent* fileSystem,
+                                 unsigned long flags) override;
+    Genresult DACOM_API DestroyStream(void* handle) override;
+    Genresult DACOM_API StopStream(void* handle) override;
+    Genresult DACOM_API StartStream(void* handle) override;
+    Genresult DACOM_API SetVolume(void* handle, long volume) override;
+    Genresult DACOM_API GetVolume(void* handle, long* out) override;
+    unsigned long DACOM_API QueryStatus(void* handle) override;
     unsigned long DACOM_API GetReserved58() override;
     unsigned long DACOM_API GetReserved5C() override;
-    GENRESULT DACOM_API SetPan(void* Handle, long Pan) override;
-    GENRESULT DACOM_API GetPan(void* Handle, long* Out) override;
+    Genresult DACOM_API SetPan(void* handle, long pan) override;
+    Genresult DACOM_API GetPan(void* handle, long* out) override;
 
-    GENRESULT DACOM_API Initialize() override;
+    Genresult DACOM_API Initialize() override;
 
-    void BindOuter(FStreamerAggDesc* Desc);
+    void BindOuter(StreamerAggDesc* desc);
     void ShutdownDevice();
     unsigned long PumpStreams();
-    void PumpOneStream(FStreamingSound* Stream);
+    void PumpOneStream(StreamingSound* stream);
     void MovePendingActive();
     bool OpenOwnDirectSound();
-    bool LoadWav(FStreamingSound* Stream, const char* Path, IDAComponent* FileSystem); // FUN_06ef1560
-    bool OpenAcmStream(FStreamingSound* Stream);                                      // FUN_06ef13d0
-    void FillStreamBlock(FStreamingSound* Stream, unsigned long Want);                // FUN_06ef27a0
-    void ReleaseStreamResources(FStreamingSound* Stream); // FUN_06ef1120 + 3910 / 3ea0 / 3ec0
+    bool LoadWav(StreamingSound* stream, const char* path, IDAComponent* fileSystem); // FUN_06ef1560
+    bool OpenAcmStream(StreamingSound* stream);                                      // FUN_06ef13d0
+    void FillStreamBlock(StreamingSound* stream, unsigned long want);                // FUN_06ef27a0
+    void ReleaseStreamResources(StreamingSound* stream); // FUN_06ef1120 + 3910 / 3ea0 / 3ec0
 
-    IDirectSound* DirectSound;    // +0x08
-    HWND Window;                  // +0x0C
-    unsigned long Extra;          // +0x10
+    IDirectSound* m_DirectSound;    // +0x08
+    HWND m_Window;                  // +0x0C
+    unsigned long m_Extra;          // +0x10
     unsigned long Pad14;
-    float Gain;                   // +0x18
-    unsigned char bCoInitialized; // +0x1C
+    float m_Gain;                   // +0x18
+    unsigned char m_CoInitialized; // +0x1C
     unsigned char Pad1D[3];
-    CRITICAL_SECTION Lock;        // +0x20
-    unsigned long ActiveCookie;   // +0x38 VC6 vector cookie
-    FStreamingSound** ActiveBegin;// +0x3C
-    FStreamingSound** ActiveEnd;  // +0x40
-    FStreamingSound** ActiveCap;  // +0x44
-    unsigned long PendingCookie;  // +0x48
-    FStreamingSound** PendingBegin;
-    FStreamingSound** PendingEnd;
-    FStreamingSound** PendingCap;
+    CRITICAL_SECTION m_Lock;        // +0x20
+    unsigned long m_ActiveCookie;   // +0x38 VC6 vector cookie
+    StreamingSound** m_ActiveBegin;// +0x3C
+    StreamingSound** m_ActiveEnd;  // +0x40
+    StreamingSound** m_ActiveCap;  // +0x44
+    unsigned long m_PendingCookie;  // +0x48
+    StreamingSound** m_PendingBegin;
+    StreamingSound** m_PendingEnd;
+    StreamingSound** m_PendingCap;
     unsigned long Reserved58;     // +0x58
     unsigned long Reserved5C;     // +0x5C
-    HANDLE WorkerThread;          // +0x60
-    unsigned long ThreadFlags;    // +0x64 bit0 started, bit1 exited, bit7 stop
-    HANDLE WakeEvent;             // +0x68
-    IDAComponent* Controlling;    // +0x6C
-    FStreamerInner Inner;         // +0x70
+    HANDLE m_WorkerThread;          // +0x60
+    unsigned long m_ThreadFlags;    // +0x64 bit0 started, bit1 exited, bit7 stop
+    HANDLE m_WakeEvent;             // +0x68
+    IDAComponent* m_Controlling;    // +0x6C
+    CStreamerInner m_Inner;         // +0x70
 };
 
-static_assert(sizeof(FSoundStreamerFactory) == 0x0C, "factory is 0xC");
-static_assert(offsetof(FSoundStreamer, DirectSound) == 0x08, "DS +0x08");
-static_assert(offsetof(FSoundStreamer, Window) == 0x0C, "HWND +0x0C");
-static_assert(offsetof(FSoundStreamer, Gain) == 0x18, "Gain +0x18");
-static_assert(offsetof(FSoundStreamer, bCoInitialized) == 0x1C, "CoInit +0x1C");
-static_assert(offsetof(FSoundStreamer, Lock) == 0x20, "CS +0x20");
-static_assert(offsetof(FSoundStreamer, ActiveCookie) == 0x38, "active cookie +0x38");
-static_assert(offsetof(FSoundStreamer, Reserved58) == 0x58, "reserved +0x58");
-static_assert(offsetof(FSoundStreamer, WorkerThread) == 0x60, "thread +0x60");
-static_assert(offsetof(FSoundStreamer, ThreadFlags) == 0x64, "flags +0x64");
-static_assert(offsetof(FSoundStreamer, Controlling) == 0x6C, "controlling +0x6C");
-static_assert(offsetof(FSoundStreamer, Inner) == 0x70, "inner +0x70");
-static_assert(sizeof(FStreamerInner) == 0x0C, "inner is 0x0C");
-static_assert(sizeof(FSoundStreamer) == 0x7C, "object is 0x7C");
+static_assert(sizeof(CSoundStreamerFactory) == 0x0C, "factory is 0xC");
+static_assert(offsetof(CSoundStreamer, m_DirectSound) == 0x08, "DS +0x08");
+static_assert(offsetof(CSoundStreamer, m_Window) == 0x0C, "HWND +0x0C");
+static_assert(offsetof(CSoundStreamer, m_Gain) == 0x18, "Gain +0x18");
+static_assert(offsetof(CSoundStreamer, m_CoInitialized) == 0x1C, "CoInit +0x1C");
+static_assert(offsetof(CSoundStreamer, m_Lock) == 0x20, "CS +0x20");
+static_assert(offsetof(CSoundStreamer, m_ActiveCookie) == 0x38, "active cookie +0x38");
+static_assert(offsetof(CSoundStreamer, Reserved58) == 0x58, "reserved +0x58");
+static_assert(offsetof(CSoundStreamer, m_WorkerThread) == 0x60, "thread +0x60");
+static_assert(offsetof(CSoundStreamer, m_ThreadFlags) == 0x64, "flags +0x64");
+static_assert(offsetof(CSoundStreamer, m_Controlling) == 0x6C, "controlling +0x6C");
+static_assert(offsetof(CSoundStreamer, m_Inner) == 0x70, "inner +0x70");
+static_assert(sizeof(CStreamerInner) == 0x0C, "inner is 0x0C");
+static_assert(sizeof(CSoundStreamer) == 0x7C, "object is 0x7C");
 static_assert(sizeof(ACMSTREAMHEADER) == 0x54, "ACMSTREAMHEADER is 0x54");
-static_assert(sizeof(FStreamingSound) == 0x110, "StreamingSound is 0x110");
-static_assert(offsetof(FStreamingSound, FileSystem) == 0x10, "FS +0x10");
-static_assert(offsetof(FStreamingSound, AcmStream) == 0x28, "HACMSTREAM +0x28");
-static_assert(offsetof(FStreamingSound, AcmHeader) == 0x2C, "ACM header +0x2C");
-static_assert(offsetof(FStreamingSound, State) == 0x80, "state +0x80");
-static_assert(offsetof(FStreamingSound, DataPtr) == 0x9C, "data +0x9C");
-static_assert(offsetof(FStreamingSound, DecodeHeap) == 0xA8, "decode heap +0xA8");
-static_assert(offsetof(FStreamingSound, Buffer) == 0xB8, "DS buffer +0xB8");
-static_assert(offsetof(FStreamingSound, TrimSamples) == 0xCC, "trim +0xCC");
-static_assert(offsetof(FStreamingSound, EncoderDelayBytes) == 0xD0, "delay +0xD0");
-static_assert(offsetof(FStreamingSound, FmtBlob) == 0xD4, "fmt +0xD4");
-static_assert(offsetof(FStreamingSound, PcmTag) == 0xD8, "pcm tag +0xD8");
-static_assert(offsetof(FStreamingSound, AlignedSize) == 0xEC, "aligned +0xEC");
-static_assert(offsetof(FStreamingSound, BytesPerSec) == 0xF0, "bytes/sec +0xF0");
-static_assert(offsetof(FStreamingSound, DrainStartCursor) == 0xF4, "drain start +0xF4");
-static_assert(offsetof(FStreamingSound, DrainEndCursor) == 0xF8, "drain end +0xF8");
-static_assert(offsetof(FStreamingSound, SilenceBytes) == 0xFC, "silence +0xFC");
+static_assert(sizeof(StreamingSound) == 0x110, "StreamingSound is 0x110");
+static_assert(offsetof(StreamingSound, fileSystem) == 0x10, "FS +0x10");
+static_assert(offsetof(StreamingSound, acmStream) == 0x28, "HACMSTREAM +0x28");
+static_assert(offsetof(StreamingSound, acmHeader) == 0x2C, "ACM header +0x2C");
+static_assert(offsetof(StreamingSound, state) == 0x80, "state +0x80");
+static_assert(offsetof(StreamingSound, dataPtr) == 0x9C, "data +0x9C");
+static_assert(offsetof(StreamingSound, decodeHeap) == 0xA8, "decode heap +0xA8");
+static_assert(offsetof(StreamingSound, buffer) == 0xB8, "DS buffer +0xB8");
+static_assert(offsetof(StreamingSound, trimSamples) == 0xCC, "trim +0xCC");
+static_assert(offsetof(StreamingSound, encoderDelayBytes) == 0xD0, "delay +0xD0");
+static_assert(offsetof(StreamingSound, fmtBlob) == 0xD4, "fmt +0xD4");
+static_assert(offsetof(StreamingSound, pcmTag) == 0xD8, "pcm tag +0xD8");
+static_assert(offsetof(StreamingSound, alignedSize) == 0xEC, "aligned +0xEC");
+static_assert(offsetof(StreamingSound, bytesPerSec) == 0xF0, "bytes/sec +0xF0");
+static_assert(offsetof(StreamingSound, drainStartCursor) == 0xF4, "drain start +0xF4");
+static_assert(offsetof(StreamingSound, drainEndCursor) == 0xF8, "drain end +0xF8");
+static_assert(offsetof(StreamingSound, silenceBytes) == 0xFC, "silence +0xFC");

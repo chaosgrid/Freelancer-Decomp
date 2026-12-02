@@ -23,7 +23,7 @@
 
 #include "Core/client_environment.h"
 
-class FHotspot;
+class CHotspot;
 
 // FUN_00437420 -- &DAT_006686a0, the GF state object (slots in gameflow.cpp).
 IEnvironment* GetGameflowState();
@@ -48,7 +48,7 @@ void ResetEngineInstanceCache();
 // FUN_005588a0 (cdecl) -- enter a base. LocationId 0 goes through FUN_0043b290 (the base's own
 // start location); otherwise FUN_0043b570 + FUN_0043bab0 + FUN_0043b6b0 on it. bFromIntro is
 // GF's +0x06: when clear the arrival caption is shown. Returns true.
-bool EnterGameflowBase(unsigned BaseId, unsigned LocationId, bool bFromIntro);
+bool EnterGameflowBase(unsigned baseID, unsigned locationID, bool fromIntro);
 
 // FUN_00558a30 -- cut to black (FUN_00412070(1.0)) and make the base frame answer 8 (the
 // MissionBriefing state, FUN_0043d560). Callers include the script sequence's stop.
@@ -63,7 +63,7 @@ void HoldGameflowTime();
 
 // DAT_006799e4 -- the arrival caption's delay in milliseconds. The Gf script sequence's
 // FUN_00454eb0 stores each added script's duration there.
-void SetGameflowArrivalDelayMs(unsigned DelayMs);
+void SetGameflowArrivalDelayMs(unsigned delayMs);
 
 // FUN_00558c00 -- make the next base frame answer 5 (once).
 void RequestGameflowStateFive();
@@ -71,7 +71,7 @@ void RequestGameflowStateFive();
 // FUN_0043d590 (cdecl) -- DAT_00668784 = BaseId. Callers: FUN_005588a0, FUN_0043b6b0.
 // DAT_00668784 is the MissionBriefing state's +0x10: its update LAB_0043d360 passes it to
 // FUN_004c4910 by address.
-void SetGameflowLocationBase(unsigned BaseId);
+void SetGameflowLocationBase(unsigned baseID);
 // The MissionBriefing state's read of DAT_00668784 (mission_briefing.cpp).
 unsigned GetGameflowLocationBase();
 
@@ -80,8 +80,8 @@ unsigned GetGameflowLocationBase();
 // (LAB_0043d360) builds the NeuroNetNavMap, +0x0d (DAT_00668781) is the "continue" request.
 // The state itself is mission_briefing.cpp; these three members of it (+0x0c, +0x0d, +0x10)
 // are globals here, next to their accessors.
-extern unsigned char G_bMissionBriefingNavMapUp;    // DAT_00668780 (state +0x0c)
-extern unsigned char G_bMissionBriefingContinue;    // DAT_00668781 (state +0x0d)
+extern unsigned char g_MissionBriefingNavMapUp;    // DAT_00668780 (state +0x0c)
+extern unsigned char g_MissionBriefingContinue;    // DAT_00668781 (state +0x0d)
 // FUN_0043d570 (cdecl) -- DAT_00668780. Caller: NeuroNetNavMap::Create.
 unsigned char IsMissionBriefingNavMapUp();
 // FUN_0043d580 (cdecl) -- DAT_00668781 = 1. Caller: NeuroNetNavMap::OnEvent.
@@ -99,7 +99,7 @@ void ResetHotspotTracking();
 void ClearHoveredHotspot();
 // FUN_00558de0 (cdecl) -- the same, only when Hotspot is the hovered one. Callers: the Hotspot
 // destructors.
-void ClearHoveredHotspotIf(FHotspot* Hotspot);
+void ClearHoveredHotspotIf(CHotspot* hotspot);
 // FUN_00558e90 -- stop tracking: the hovered hotspot (if any) gets a leave with point {0, 0}.
 void ReleaseHoveredHotspot();
 // FUN_00559290 / FUN_005592a0 -- DAT_00679a0c = 1 / 0: while it is set the tracking ignores the

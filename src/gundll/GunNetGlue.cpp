@@ -1,6 +1,6 @@
 // The network sink (its base: construction, destruction, the send of one message, close and
 // pump; the derived sink's reports to the connection's queue) and the client glue between a sink
-// and its DirectPlay client.
+// and its m_DirectPlay client.
 //
 // Retail: gundll.dll, client glue (0x100080d0..0x1000846f, 0x10008c00..0x10008dbf), sink base
 // (0x10008900..0x100089df), derived sink (0x1000c960..0x1000cb9f).
@@ -16,25 +16,25 @@
 
 #include <new>
 
-GUID GGunInstanceGuid = {};
+GUID g_GunInstanceGUID = {};
 
 namespace
 {
     // A transport event posted to the connection's queue (0x1000c9e0..0x1000cb1a): {0, 0, 0,
     // 0x0c, &event}, copied by the queue.
-    HRESULT PostTransportEvent(CGunEventQueue* Queue, unsigned long Kind, CNetSinkBase* Sink, HRESULT Result)
+    HRESULT PostTransportEvent(CGunEventQueue* queue, unsigned long kind, CNetSinkBase* sink, HRESULT result)
     {
-        FGunTransportEvent Event;
-        Event.Kind = Kind;
-        Event.Sink = Sink;
-        Event.Result = Result;
-        Gun2::GUNQueueMessage Item;
-        Item.Field_0x00 = 0;
-        Item.Kind = 0;
-        Item.Field_0x08 = 0;
-        Item.Size = sizeof(FGunTransportEvent);
-        Item.Body = reinterpret_cast<Gun2::GUNMessage*>(&Event);
-        return Queue->Post(&Item);
+        GunTransportEvent event;
+        event.kind = kind;
+        event.sink = sink;
+        event.result = result;
+        Gun2::GUNQueueMessage item;
+        item.Field_0x00 = 0;
+        item.kind = 0;
+        item.Field_0x08 = 0;
+        item.size = sizeof(GunTransportEvent);
+        item.body = reinterpret_cast<Gun2::GUNMessage*>(&event);
+        return queue->Post(&item);
     }
 }
 
@@ -42,7 +42,7 @@ namespace
 CNetSinkBase::CNetSinkBase()
 {
     Field_0x04 = nullptr;
-    Endpoint = nullptr;
+    m_Endpoint = nullptr;
     Field_0x0c = nullptr;
 }
 
@@ -53,19 +53,19 @@ CNetSinkBase::~CNetSinkBase()
 }
 
 // 0x10008940. The append's out argument is this function's own Sink argument slot (0x1000895d).
-HRESULT __stdcall CNetSinkBase::Send(const char* Bytes, unsigned long Length)
+HRESULT __stdcall CNetSinkBase::Send(const char* bytes, unsigned long length)
 {
-    if (Endpoint == nullptr)
+    if (m_Endpoint == nullptr)
         return GUN_E_NOTCONNECTED;
-    void* Out = this;
-    HRESULT Result = Endpoint->Append(&Out, Bytes, Length);
-    if (Result >= 0)
+    void* out = this;
+    HRESULT result = m_Endpoint->Append(&out, bytes, length);
+    if (result >= 0)
     {
-        Result = Endpoint->Flush();
-        if (Result < 0)
-            Result = GUN_E_NOTCONNECTED;
+        result = m_Endpoint->Flush();
+        if (result < 0)
+            result = GUN_E_NOTCONNECTED;
     }
-    return Result;
+    return result;
 }
 
 // 0x10008980
@@ -73,16 +73,16 @@ HRESULT __stdcall CNetSinkBase::Close()
 {
     if (Field_0x04 != nullptr)
         return static_cast<CNetClientGlue*>(Field_0x04)->Close(false);
-    HRESULT Result = S_OK;
-    CGunDP8Transport* const Client = static_cast<CGunDP8Transport*>(Field_0x0c);
-    if (Client == nullptr)
-        return Result;
+    HRESULT result = S_OK;
+    CGunDP8Transport* const client = static_cast<CGunDP8Transport*>(Field_0x0c);
+    if (client == nullptr)
+        return result;
 
     Field_0x04 = nullptr;
-    Endpoint = nullptr;
+    m_Endpoint = nullptr;
     Field_0x0c = nullptr;
-    Result = Client->Close(0);
-    return Result;
+    result = client->Close(0);
+    return result;
 }
 
 // 0x100089c0
@@ -95,415 +95,415 @@ HRESULT __stdcall CNetSinkBase::Pump()
 }
 
 // 0x1000c960
-CNetSink::CNetSink(CGunEventQueue* NewQueue)
+CNetSink::CNetSink(CGunEventQueue* newQueue)
 {
-    Queue = NewQueue;
+    m_Queue = newQueue;
 }
 
 // 0x1000c980
 CNetSinkBase* CNetSink::Clone()
 {
-    return new (std::nothrow) CNetSink(Queue);
+    return new (std::nothrow) CNetSink(m_Queue);
 }
 
 // 0x1000c9e0
-HRESULT __stdcall CNetSink::OnConnectResult(HRESULT Result)
+HRESULT __stdcall CNetSink::OnConnectResult(HRESULT result)
 {
-    return PostTransportEvent(Queue, Result < 0 ? GunTransport_ConnectFailed : GunTransport_Connected, this, Result);
+    return PostTransportEvent(m_Queue, result < 0 ? GUN_TRANSPORT_CONNECT_FAILED : GUN_TRANSPORT_CONNECTED, this, result);
 }
 
 // 0x1000ca30
-HRESULT __stdcall CNetSink::Slot_0x08(unsigned long Value)
+HRESULT __stdcall CNetSink::Slot_0x08(unsigned long value)
 {
-    (void)Value;
-    return PostTransportEvent(Queue, 3, this, S_OK);
+    (void)value;
+    return PostTransportEvent(m_Queue, 3, this, S_OK);
 }
 
 // 0x1000cb20
-HRESULT __stdcall CNetSink::OnReceive(const char* Data, unsigned long Length)
+HRESULT __stdcall CNetSink::OnReceive(const char* data, unsigned long length)
 {
-    CGunMessage* Message = nullptr;
-    HRESULT Result = GunParseMessage(Data, Length, &Message);
-    if (Result >= 0)
+    CGunMessage* message = nullptr;
+    HRESULT result = GunParseMessage(data, length, &message);
+    if (result >= 0)
     {
-        Gun2::GUNQueueMessage Item;
-        Item.Field_0x00 = GunQueueFlag_KeepBody;
-        Item.Kind = 1;
-        Item.Field_0x08 = 0;
-        Item.Size = 0;
-        Item.Body = reinterpret_cast<Gun2::GUNMessage*>(Message);
-        Result = Queue->Post(&Item);
-        if (Result >= 0)
-            return Result;
+        Gun2::GUNQueueMessage item;
+        item.Field_0x00 = GUN_QUEUE_FLAG_KEEP_BODY;
+        item.kind = 1;
+        item.Field_0x08 = 0;
+        item.size = 0;
+        item.body = reinterpret_cast<Gun2::GUNMessage*>(message);
+        result = m_Queue->Post(&item);
+        if (result >= 0)
+            return result;
     }
-    if (Message != nullptr)
-        delete Message;
-    return Result;
+    if (message != nullptr)
+        delete message;
+    return result;
 }
 
 // 0x1000ca80
-HRESULT __stdcall CNetSink::OnDisconnected(HRESULT Reason)
+HRESULT __stdcall CNetSink::OnDisconnected(HRESULT reason)
 {
-    return PostTransportEvent(Queue, GunTransport_Disconnected, this, Reason);
+    return PostTransportEvent(m_Queue, GUN_TRANSPORT_DISCONNECTED, this, reason);
 }
 
 // 0x1000cad0
-HRESULT __stdcall CNetSink::Slot_0x14(unsigned long Value)
+HRESULT __stdcall CNetSink::Slot_0x14(unsigned long value)
 {
-    return PostTransportEvent(Queue, 4, this, (HRESULT)Value);
+    return PostTransportEvent(m_Queue, 4, this, (HRESULT)value);
 }
 
 // 0x100080d0. The client's Connect gets the host, {0, Port}, the application and the instance
 // GUID (.data 0x1005502c), no async request and no handle. On a failure the glue block is freed
 // (no destructor), the client closed and deleted, the queue released.
-HRESULT __stdcall CNetClientGlue::Create(const FGunComInit* ComInit, const char* Host, unsigned long Port,
-                                         GUID Application, CNetSinkBase* Sink)
+HRESULT __stdcall CNetClientGlue::Create(const GunComInit* comInit, const char* host, unsigned long port,
+                                         GUID application, CNetSinkBase* sink)
 {
-    GUID Instance = GGunInstanceGuid;
-    CGunDP8Client* Client = nullptr;
-    CGunQueue* Queue = nullptr;
-    if (!ComInit->bAllocatorReady)
+    GUID instance = g_GunInstanceGUID;
+    CGunDP8Client* client = nullptr;
+    CGunQueue* queue = nullptr;
+    if (!comInit->allocatorReady)
         return GUN_E_CONNECTFAILED;
-    HRESULT Result;
-    CNetClientGlue* const Glue = new (std::nothrow) CNetClientGlue;
-    if (Glue == nullptr)
+    HRESULT result;
+    CNetClientGlue* const glue = new (std::nothrow) CNetClientGlue;
+    if (glue == nullptr)
     {
-        Result = E_OUTOFMEMORY;
+        result = E_OUTOFMEMORY;
     }
     else
     {
-        Glue->Sink = nullptr;
-        Glue->Queue = nullptr;
-        Glue->bPumping = false;
-        Glue->bCloseRequested = false;
-        Glue->bClosed = false;
-        Glue->Client = nullptr;
-        Glue->ConnectHandle = 0;
-        Result = CGunQueue::Create(&Queue, GGunAllocator);
-        if (Result >= 0)
-            Result = CGunDP8Client::Create(&Client, GGunAllocator, &Glue->Callbacks, Queue);
-        if (Result >= 0)
+        glue->m_Sink = nullptr;
+        glue->m_Queue = nullptr;
+        glue->m_Pumping = false;
+        glue->m_CloseRequested = false;
+        glue->m_Closed = false;
+        glue->m_Client = nullptr;
+        glue->m_ConnectHandle = 0;
+        result = CGunQueue::Create(&queue, g_GunAllocator);
+        if (result >= 0)
+            result = CGunDP8Client::Create(&client, g_GunAllocator, &glue->m_Callbacks, queue);
+        if (result >= 0)
         {
-            FGunHostPort HostPort;
-            HostPort.Address[0] = 0;
-            HostPort.Address[1] = 0;
-            HostPort.Address[2] = 0;
-            HostPort.Address[3] = 0;
-            HostPort.Port = (unsigned short)Port;
-            HostPort.Pad = 0;
-            Result = Client->Connect(Host, HostPort, &Application, &Instance, nullptr, nullptr);
+            GunHostPort hostPort;
+            hostPort.address[0] = 0;
+            hostPort.address[1] = 0;
+            hostPort.address[2] = 0;
+            hostPort.address[3] = 0;
+            hostPort.port = (unsigned short)port;
+            hostPort.pad = 0;
+            result = client->Connect(host, hostPort, &application, &instance, nullptr, nullptr);
         }
-        if (Result >= 0)
+        if (result >= 0)
         {
-            Client->SetGlue(Glue);
-            Glue->Client = Client;
-            Glue->Sink = Sink;
-            Sink->Field_0x04 = Glue;
-            CGunEndpoint* const Endpoint = Client->GetServerEndpoint();
-            if (Glue->Sink != nullptr)
+            client->SetGlue(glue);
+            glue->m_Client = client;
+            glue->m_Sink = sink;
+            sink->Field_0x04 = glue;
+            CGunEndpoint* const endpoint = client->GetServerEndpoint();
+            if (glue->m_Sink != nullptr)
             {
-                Glue->Sink->Endpoint = Endpoint;
-                Glue->Sink->Field_0x0c = static_cast<CGunDP8Transport*>(Client);
+                glue->m_Sink->m_Endpoint = endpoint;
+                glue->m_Sink->Field_0x0c = static_cast<CGunDP8Transport*>(client);
             }
-            if (Endpoint != nullptr)
+            if (endpoint != nullptr)
             {
-                Endpoint->SetField_0x0c(0);
-                Endpoint->SetAutoFlush(1);
+                endpoint->SetField_0x0c(0);
+                endpoint->SetAutoFlush(1);
             }
-            Glue->Queue = Queue;
+            glue->m_Queue = queue;
             return S_OK;
         }
-        GunFree(Glue);
+        GunFree(glue);
     }
-    if (Client != nullptr)
+    if (client != nullptr)
     {
-        Client->Close(0);
-        Client->Destroy();
-        Client = nullptr;
+        client->Close(0);
+        client->Destroy();
+        client = nullptr;
     }
-    if (Queue != nullptr)
-        Queue->Release();
-    if (Result >= 0)
-        return Result;
+    if (queue != nullptr)
+        queue->Release();
+    if (result >= 0)
+        return result;
     return GUN_E_CONNECTFAILED;
 }
 
 // 0x10008340. From the caller (bFromTransport false) the connect is cancelled when a handle is
-// held and the client closed (DirectPlay's Close(0); a TERMINATE_SESSION is posted to the
+// held and the client closed (m_DirectPlay's Close(0); a TERMINATE_SESSION is posted to the
 // transport queue). Inside Pump only the request is noted. Otherwise the glue drains the
 // transport queue (the posted TERMINATE_SESSION reports the end to the sink; kept RECEIVE buffers
-// are returned to the closed DirectPlay object), releases it, deletes the client and frees
+// are returned to the closed m_DirectPlay object), releases it, deletes the client and frees
 // itself (no destructor). Returns the client's Close result.
-HRESULT CNetClientGlue::Close(bool bFromTransport)
+HRESULT CNetClientGlue::Close(bool fromTransport)
 {
-    HRESULT Result = S_OK;
-    if (bClosed)
-        return Result;
-    if (!bFromTransport && Client != nullptr)
+    HRESULT result = S_OK;
+    if (m_Closed)
+        return result;
+    if (!fromTransport && m_Client != nullptr)
     {
-        if (ConnectHandle != 0)
+        if (m_ConnectHandle != 0)
         {
-            Client->CancelConnect(ConnectHandle);
-            ConnectHandle = 0;
+            m_Client->CancelConnect(m_ConnectHandle);
+            m_ConnectHandle = 0;
         }
-        Result = Client->Close(0);
+        result = m_Client->Close(0);
     }
-    if (bPumping)
+    if (m_Pumping)
     {
-        bCloseRequested = true;
-        return Result;
+        m_CloseRequested = true;
+        return result;
     }
-    bClosed = true;
-    if (Queue != nullptr)
+    m_Closed = true;
+    if (m_Queue != nullptr)
     {
-        while (Queue->Pop(&QueueHandler) >= 0)
+        while (m_Queue->Pop(&m_QueueHandler) >= 0)
         {
         }
-        Queue->Release();
-        Queue = nullptr;
+        m_Queue->Release();
+        m_Queue = nullptr;
     }
-    if (Client != nullptr)
+    if (m_Client != nullptr)
     {
-        Client->Destroy();
-        Client = nullptr;
+        m_Client->Destroy();
+        m_Client = nullptr;
     }
     GunFree(this);
-    return Result;
+    return result;
 }
 
 // 0x100083f0. A Close requested meanwhile is carried out after the queue ran empty.
 HRESULT CNetClientGlue::Pump()
 {
-    if (Queue == nullptr)
+    if (m_Queue == nullptr)
         return GUN_E_NOTINITIALIZED;
-    bPumping = true;
-    while (Queue->Pop(&QueueHandler) >= 0)
+    m_Pumping = true;
+    while (m_Queue->Pop(&m_QueueHandler) >= 0)
     {
     }
-    bPumping = false;
-    if (!bCloseRequested)
+    m_Pumping = false;
+    if (!m_CloseRequested)
         return S_OK;
 
-    bClosed = true;
-    if (Queue != nullptr)
+    m_Closed = true;
+    if (m_Queue != nullptr)
     {
-        while (Queue->Pop(&QueueHandler) >= 0)
+        while (m_Queue->Pop(&m_QueueHandler) >= 0)
         {
         }
-        Queue->Release();
-        Queue = nullptr;
+        m_Queue->Release();
+        m_Queue = nullptr;
     }
-    if (Client != nullptr)
+    if (m_Client != nullptr)
     {
-        Client->Destroy();
-        Client = nullptr;
+        m_Client->Destroy();
+        m_Client = nullptr;
     }
     GunFree(this);
     return S_OK;
 }
 
-CNetClientGlue* CNetClientGlue::FCallbacks::Glue()
+CNetClientGlue* CNetClientGlue::CCallbacks::Glue()
 {
-    return reinterpret_cast<CNetClientGlue*>(reinterpret_cast<char*>(this) - offsetof(CNetClientGlue, Callbacks));
+    return reinterpret_cast<CNetClientGlue*>(reinterpret_cast<char*>(this) - offsetof(CNetClientGlue, m_Callbacks));
 }
 
-CNetClientGlue* CNetClientGlue::FQueueHandler::Glue()
+CNetClientGlue* CNetClientGlue::CQueueHandler::Glue()
 {
-    return reinterpret_cast<CNetClientGlue*>(reinterpret_cast<char*>(this) - offsetof(CNetClientGlue, QueueHandler));
+    return reinterpret_cast<CNetClientGlue*>(reinterpret_cast<char*>(this) - offsetof(CNetClientGlue, m_QueueHandler));
 }
 
-CNetClientGlue* CNetClientGlue::FReplySink::Glue()
+CNetClientGlue* CNetClientGlue::CReplySink::Glue()
 {
-    return reinterpret_cast<CNetClientGlue*>(reinterpret_cast<char*>(this) - offsetof(CNetClientGlue, ReplySink));
+    return reinterpret_cast<CNetClientGlue*>(reinterpret_cast<char*>(this) - offsetof(CNetClientGlue, m_ReplySink));
 }
 
 // 0x10008d10. Only the low 16 bits of the result count for the caller.
-unsigned long __stdcall CNetClientGlue::FCallbacks::OnReceive(const unsigned char* Data, CGunDP8Client* Client,
-                                                              FGunRecordContext* RecordContext, unsigned long Length,
-                                                              unsigned long Context, unsigned long Time)
+unsigned long __stdcall CNetClientGlue::CCallbacks::OnReceive(const unsigned char* data, CGunDP8Client* client,
+                                                              GunRecordContext* recordContext, unsigned long length,
+                                                              unsigned long context, unsigned long time)
 {
-    (void)Client;
-    (void)RecordContext;
-    (void)Context;
-    (void)Time;
-    const unsigned short Count = (unsigned short)Length;
-    CNetSinkBase* const Sink = Glue()->Sink;
-    if (Sink != nullptr)
-        Sink->OnReceive(reinterpret_cast<const char*>(Data), Count);
-    return Count;
+    (void)client;
+    (void)recordContext;
+    (void)context;
+    (void)time;
+    const unsigned short count = (unsigned short)length;
+    CNetSinkBase* const sink = Glue()->m_Sink;
+    if (sink != nullptr)
+        sink->OnReceive(reinterpret_cast<const char*>(data), count);
+    return count;
 }
 
 // 0x10008c00. The connect handle is cleared and the reply data's records are dispatched first.
 // Unless the glue is closed, the sink gets S_OK, 0xC1120401 (failed) or E_ACCESSDENIED (refused);
 // on a failure the sink's pointers are cleared before and the glue closes itself after.
-void __stdcall CNetClientGlue::FCallbacks::OnConnectComplete(unsigned long AsyncHandle, unsigned long Result,
-                                                             CGunRecordReader* ReplyData, unsigned long Context)
+void __stdcall CNetClientGlue::CCallbacks::OnConnectComplete(unsigned long asyncHandle, unsigned long result,
+                                                             CGunRecordReader* replyData, unsigned long context)
 {
-    (void)AsyncHandle;
-    (void)Context;
-    CNetClientGlue* const Self = Glue();
-    Self->ConnectHandle = 0;
-    if (ReplyData != nullptr)
-        ReplyData->Dispatch(&Self->ReplySink, 0);
-    if (Self->bClosed)
+    (void)asyncHandle;
+    (void)context;
+    CNetClientGlue* const self = Glue();
+    self->m_ConnectHandle = 0;
+    if (replyData != nullptr)
+        replyData->Dispatch(&self->m_ReplySink, 0);
+    if (self->m_Closed)
         return;
-    HRESULT Error = S_OK;
-    if (Result == 1)
-        Error = GUN_E_CONNECTFAILED;
-    else if (Result == 2)
-        Error = E_ACCESSDENIED;
-    CNetSinkBase* const Sink = Self->Sink;
-    if (Sink != nullptr)
+    HRESULT error = S_OK;
+    if (result == 1)
+        error = GUN_E_CONNECTFAILED;
+    else if (result == 2)
+        error = E_ACCESSDENIED;
+    CNetSinkBase* const sink = self->m_Sink;
+    if (sink != nullptr)
     {
-        if (Result != 0)
+        if (result != 0)
         {
-            Sink->Field_0x04 = nullptr;
-            Sink->Endpoint = nullptr;
-            Sink->Field_0x0c = nullptr;
+            sink->Field_0x04 = nullptr;
+            sink->m_Endpoint = nullptr;
+            sink->Field_0x0c = nullptr;
         }
-        Sink->OnConnectResult(Error);
+        sink->OnConnectResult(error);
     }
-    if (Result != 0)
-        Self->Close(true);
+    if (result != 0)
+        self->Close(true);
 }
 
 // 0x100082c0
-void __stdcall CNetClientGlue::FCallbacks::OnEnumHostsResponse(FGunHostPort Host, void* UserContext,
-                                                               CGunRecordReader* ResponseData, const wchar_t* SessionName,
-                                                               GUID Instance, GUID Application, unsigned long RoundTrip,
-                                                               unsigned long Context)
+void __stdcall CNetClientGlue::CCallbacks::OnEnumHostsResponse(GunHostPort host, void* userContext,
+                                                               CGunRecordReader* responseData, const wchar_t* sessionName,
+                                                               GUID instance, GUID application, unsigned long roundTrip,
+                                                               unsigned long context)
 {
-    (void)Host;
-    (void)UserContext;
-    (void)ResponseData;
-    (void)SessionName;
-    (void)Instance;
-    (void)Application;
-    (void)RoundTrip;
-    (void)Context;
+    (void)host;
+    (void)userContext;
+    (void)responseData;
+    (void)sessionName;
+    (void)instance;
+    (void)application;
+    (void)roundTrip;
+    (void)context;
 }
 
 // 0x100082d0
-void __stdcall CNetClientGlue::FCallbacks::OnBeforeSend(CGunEndpoint* Endpoint, DWORD** HandleOut, unsigned char** Data,
-                                                        unsigned long* Size, unsigned long Capacity, CGunDP8Client* Client)
+void __stdcall CNetClientGlue::CCallbacks::OnBeforeSend(CGunEndpoint* endpoint, DWORD** handleOut, unsigned char** data,
+                                                        unsigned long* size, unsigned long capacity, CGunDP8Client* client)
 {
-    (void)Endpoint;
-    (void)HandleOut;
-    (void)Data;
-    (void)Size;
-    (void)Capacity;
-    (void)Client;
+    (void)endpoint;
+    (void)handleOut;
+    (void)data;
+    (void)size;
+    (void)capacity;
+    (void)client;
 }
 
 // 0x100082e0
-bool __stdcall CNetClientGlue::FCallbacks::OnReceiveFilter(unsigned char** Data, unsigned long* Size,
-                                                           unsigned long Context)
+bool __stdcall CNetClientGlue::CCallbacks::OnReceiveFilter(unsigned char** data, unsigned long* size,
+                                                           unsigned long context)
 {
-    (void)Data;
-    (void)Size;
-    (void)Context;
+    (void)data;
+    (void)size;
+    (void)context;
     return true;
 }
 
 // 0x100082f0
-void __stdcall CNetClientGlue::FCallbacks::Slot_0x14(unsigned long Arg1, unsigned long Arg2, unsigned long Arg3,
-                                                     unsigned long Arg4)
+void __stdcall CNetClientGlue::CCallbacks::Slot_0x14(unsigned long arg1, unsigned long arg2, unsigned long arg3,
+                                                     unsigned long arg4)
 {
-    (void)Arg1;
-    (void)Arg2;
-    (void)Arg3;
-    (void)Arg4;
+    (void)arg1;
+    (void)arg2;
+    (void)arg3;
+    (void)arg4;
 }
 
 // 0x10008300
-void __stdcall CNetClientGlue::FCallbacks::OnSendComplete(unsigned long Result, unsigned long AsyncHandle,
-                                                          unsigned long SendTime, unsigned long HeaderWord,
-                                                          unsigned long Context)
+void __stdcall CNetClientGlue::CCallbacks::OnSendComplete(unsigned long result, unsigned long asyncHandle,
+                                                          unsigned long sendTime, unsigned long headerWord,
+                                                          unsigned long context)
 {
-    (void)Result;
-    (void)AsyncHandle;
-    (void)SendTime;
-    (void)HeaderWord;
-    (void)Context;
+    (void)result;
+    (void)asyncHandle;
+    (void)sendTime;
+    (void)headerWord;
+    (void)context;
 }
 
 // 0x10008c90. The terminate data is not looked at. The sink's pointers are cleared, the sink gets
 // the reason (0 host terminated 0xC112040E, 1 connection lost 0xC112040C, 2 closed by the library
 // 0xC112040D, 3 other 0xC112040F) and is forgotten; then the glue closes itself.
-void __stdcall CNetClientGlue::FCallbacks::OnTerminateSession(unsigned long Reason, CGunRecordReader* TerminateData,
-                                                              unsigned long Context)
+void __stdcall CNetClientGlue::CCallbacks::OnTerminateSession(unsigned long reason, CGunRecordReader* terminateData,
+                                                              unsigned long context)
 {
-    (void)TerminateData;
-    (void)Context;
-    HRESULT Error = S_OK;
-    switch (Reason)
+    (void)terminateData;
+    (void)context;
+    HRESULT error = S_OK;
+    switch (reason)
     {
     case 0:
-        Error = GUN_E_DROPPED_0E;
+        error = GUN_E_DROPPED_0E;
         break;
     case 1:
-        Error = GUN_E_DROPPED_0C;
+        error = GUN_E_DROPPED_0C;
         break;
     case 2:
-        Error = GUN_E_DROPPED_0D;
+        error = GUN_E_DROPPED_0D;
         break;
     case 3:
-        Error = GUN_E_DROPPED_0F;
+        error = GUN_E_DROPPED_0F;
         break;
     default:
         break;
     }
-    CNetClientGlue* const Self = Glue();
-    CNetSinkBase* const Sink = Self->Sink;
-    if (Sink != nullptr)
+    CNetClientGlue* const self = Glue();
+    CNetSinkBase* const sink = self->m_Sink;
+    if (sink != nullptr)
     {
-        Sink->Field_0x04 = nullptr;
-        Sink->Endpoint = nullptr;
-        Sink->Field_0x0c = nullptr;
-        Sink->OnDisconnected(Error);
-        Self->Sink = nullptr;
+        sink->Field_0x04 = nullptr;
+        sink->m_Endpoint = nullptr;
+        sink->Field_0x0c = nullptr;
+        sink->OnDisconnected(error);
+        self->m_Sink = nullptr;
     }
-    Self->Close(true);
+    self->Close(true);
 }
 
 // 0x10008320
-void __stdcall CNetClientGlue::FCallbacks::OnClockRecord(unsigned long State, const unsigned char* Record,
-                                                         CGunRecordReader* Data)
+void __stdcall CNetClientGlue::CCallbacks::OnClockRecord(unsigned long state, const unsigned char* record,
+                                                         CGunRecordReader* data)
 {
-    (void)State;
-    (void)Record;
-    (void)Data;
+    (void)state;
+    (void)record;
+    (void)data;
 }
 
 // 0x10008330
-void __stdcall CNetClientGlue::FCallbacks::OnLatency(unsigned long Value)
+void __stdcall CNetClientGlue::CCallbacks::OnLatency(unsigned long value)
 {
-    (void)Value;
+    (void)value;
 }
 
 // 0x10008d90
-HRESULT __stdcall CNetClientGlue::FQueueHandler::OnQueueItem(Gun2::GUNQueueMessage* Item)
+HRESULT __stdcall CNetClientGlue::CQueueHandler::OnQueueItem(Gun2::GUNQueueMessage* item)
 {
-    if (Item->Kind == GunTransport_Receive || Item->Kind == GunTransport_Message)
+    if (item->kind == GUN_TRANSPORT_RECEIVE || item->kind == GUN_TRANSPORT_MESSAGE)
     {
-        CGunDP8Client* const Client = Glue()->Client;
-        if (Client != nullptr)
-            Client->HandleEvent(Item, 0);
+        CGunDP8Client* const client = Glue()->m_Client;
+        if (client != nullptr)
+            client->HandleEvent(item, 0);
     }
     return S_OK;
 }
 
 // 0x10008d50
-unsigned long __stdcall CNetClientGlue::FReplySink::OnRecord(const unsigned char* Record, CGunDP8Client* Client,
-                                                             FGunRecordContext* Context, unsigned long Length,
-                                                             unsigned long Time)
+unsigned long __stdcall CNetClientGlue::CReplySink::OnRecord(const unsigned char* record, CGunDP8Client* client,
+                                                             GunRecordContext* context, unsigned long length,
+                                                             unsigned long time)
 {
-    (void)Client;
-    (void)Context;
-    (void)Time;
-    const unsigned short Count = (unsigned short)Length;
-    CNetSinkBase* const Sink = Glue()->Sink;
-    if (Sink != nullptr)
-        Sink->OnReceive(reinterpret_cast<const char*>(Record), Count);
-    return Count;
+    (void)client;
+    (void)context;
+    (void)time;
+    const unsigned short count = (unsigned short)length;
+    CNetSinkBase* const sink = Glue()->m_Sink;
+    if (sink != nullptr)
+        sink->OnReceive(reinterpret_cast<const char*>(record), count);
+    return count;
 }

@@ -1,8 +1,8 @@
-// Declarations of the render pipeline: FDirectX9, the Direct3D 9 translation of retail's
+// Declarations of the render pipeline: CDirectX9, the Direct3D 9 translation of retail's
 // Direct3D 8 renderer, with its factory, state caches, buffers and adapter records.
 //
 // Same DACOM interfaces, IIDs and [RenderPipeline] section as rp8.dll; it registers as
-// "DirectX9" (kRp9ComponentName). FDirectX9 mirrors the retail object member for member, but
+// "g_DirectX9" (g_Rp9ComponentName). CDirectX9 mirrors the retail object member for member, but
 // does not keep retail's 0x230C layout: fields that retail reaches by byte offset are named
 // members here. Data that leaves the pipeline keeps its D3D8 shape (the 0x520 adapter record,
 // the 10-dword mode blob, D3DLIGHT8 / D3DMATERIAL8, D3D8 render-state and stage numbering).
@@ -22,334 +22,334 @@
 #include <map>
 #include <vector>
 
-static const unsigned long kRp9RegisterPriority = 0x40000000;
+static const unsigned long RP9_REGISTER_PRIORITY = 0x40000000;
 // QueryDeviceAbility accepts 0..0x14. Indices 0..0x13 live here; 0x14 reads render-state entry
-// 0, which is where RP8's 21st ability dword overlaps (see FDirectX9::QueryDeviceAbility).
-static const unsigned int kRp9AbilityCount = 20;
+// 0, which is where RP8's 21st ability dword overlaps (see CDirectX9::QueryDeviceAbility).
+static const unsigned int RP9_ABILITY_COUNT = 20;
 // Pipeline-state ids 0..0xD (RP8 object +0x354, 0xC bytes each).
-static const unsigned int kRp9PipelineStateCount = 14;
+static const unsigned int RP9_PIPELINE_STATE_COUNT = 14;
 // RP8's default INI section, shared.
-static const char* const kRp9DefaultSection = kRp8DefaultSection;
+static const char* const g_Rp9DefaultSection = g_Rp8DefaultSection;
 
-// The pipeline-state ids, named after the property map entries of FDirectX9::Initialize
+// The pipeline-state ids, named after the property map entries of CDirectX9::Initialize
 // (rp8.dll FUN_06d01c68). Id 6 carries the usable texture-stage count once the caps are known.
-enum ERp9PipelineState : int
+enum Rp9PipelineState : int
 {
-    PipelineStateTexture = 0x0,
-    PipelineStateLighting = 0x1,
-    PipelineStateTextureLod = 0x2,
-    PipelineStateTextureAllow8Bit = 0x3,
-    PipelineStateTextureAllow32Bit = 0x4,
-    PipelineStateTextureAllowDxt = 0x5,
-    PipelineStateStageCount = 0x6, // "BROKEN_MULTITEXTURE" in the property map
-    PipelineStateViewspaceLights = 0x7,
-    PipelineStateClearColor = 0x8,
-    PipelineStateClearZDepth = 0x9,
-    PipelineStateClearStencil = 0xA,
-    PipelineStateStateCache = 0xB,
-    PipelineStateBrokenMod2x = 0xC,
-    PipelineStateBrokenFlip = 0xD,
+    PIPELINE_STATE_TEXTURE = 0x0,
+    PIPELINE_STATE_LIGHTING = 0x1,
+    PIPELINE_STATE_TEXTURE_LOD = 0x2,
+    PIPELINE_STATE_TEXTURE_ALLOW8_BIT = 0x3,
+    PIPELINE_STATE_TEXTURE_ALLOW32_BIT = 0x4,
+    PIPELINE_STATE_TEXTURE_ALLOW_DXT = 0x5,
+    PIPELINE_STATE_STAGE_COUNT = 0x6, // "BROKEN_MULTITEXTURE" in the property map
+    PIPELINE_STATE_VIEWSPACE_LIGHTS = 0x7,
+    PIPELINE_STATE_CLEAR_COLOR = 0x8,
+    PIPELINE_STATE_CLEAR_Z_DEPTH = 0x9,
+    PIPELINE_STATE_CLEAR_STENCIL = 0xA,
+    PIPELINE_STATE_STATE_CACHE = 0xB,
+    PIPELINE_STATE_BROKEN_MOD2X = 0xC,
+    PIPELINE_STATE_BROKEN_FLIP = 0xD,
 };
 
-struct FRp9AggDesc
+struct Rp9AggDesc
 {
-    unsigned long Size;
-    const char* Name;
-    IDAComponent* Outer;
-    IDAComponent** InnerOut;
-    const char* Extra;
+    unsigned long size;
+    const char* name;
+    IDAComponent* outer;
+    IDAComponent** innerOut;
+    const char* extra;
 };
 
 // The 10-dword mode descriptor callers pass to select_mode / create_buffers (external shape).
-struct FRp9Mode
+struct Rp9Mode
 {
-    int ModeIndex; // +0x00 an adapter mode index; < 0 lets select_mode pick one
-    int RefreshRate; // +0x04 refresh rate (the client always passes 60); select_mode / create_buffers do not read it
-    int Width;
-    int Height;
-    int Format;
-    int WantedZ;
-    int WantedStencil;
-    int Interval;
-    int BufferCount;
-    unsigned char SwapExtra;
-    unsigned char Fullscreen;
+    int modeIndex; // +0x00 an adapter mode index; < 0 lets select_mode pick one
+    int refreshRate; // +0x04 refresh rate (the client always passes 60); select_mode / create_buffers do not read it
+    int width;
+    int height;
+    int format;
+    int wantedZ;
+    int wantedStencil;
+    int interval;
+    int bufferCount;
+    unsigned char swapExtra;
+    unsigned char fullscreen;
     unsigned char Pad26[2];
 };
 
-static_assert(sizeof(FRp9Mode) == 0x28, "mode 10 dword");
+static_assert(sizeof(Rp9Mode) == 0x28, "mode 10 dword");
 
 // Profile property metadata and the value read at startup.
-struct FRp9Property
+struct Rp9Property
 {
-    const char* Name;
-    int Id;
-    unsigned long Default;
-    unsigned long Value;
-    unsigned char bEnabled;
+    const char* name;
+    int id;
+    unsigned long defaultValue;
+    unsigned long value;
+    unsigned char enabled;
 };
 
-typedef std::map<int, FRp9Property> FRp9PropertyMap;
+typedef std::map<int, Rp9Property> Rp9PropertyMap;
 
 // One pipeline-state slot {value, has-default, set-by-ini} (RP8: [this + 0x354 + Id*0xC]).
-struct FRp9PipelineStateSlot
+struct Rp9PipelineStateSlot
 {
-    unsigned long Value;
-    unsigned long bHasDefault;
-    unsigned long bOverridden;
+    unsigned long value;
+    unsigned long hasDefault;
+    unsigned long overridden;
 };
 
 // RP8 FRp8AdapterMode: one display-mode record of an adapter. Only the two pf indices are set.
-struct FRp9AdapterMode
+struct Rp9AdapterMode
 {
-    unsigned long Field00;
-    unsigned long Field04;
-    unsigned long Field08;
-    unsigned long Field0C;
-    unsigned long PfIndex10;
-    unsigned long PfIndex14;
-    unsigned long Field18;
+    unsigned long field00;
+    unsigned long field04;
+    unsigned long field08;
+    unsigned long field0C;
+    unsigned long pfIndex10;
+    unsigned long pfIndex14;
+    unsigned long field18;
 };
 
 // RP8 FRp8Adapter: one 0x520-byte adapter record, copied out whole by get_device_info. The
 // record keeps RP8's D3D8 shape; Identifier and Caps are filled from the D3D9 structures.
-struct FRp9Adapter
+struct Rp9Adapter
 {
-    FRp9Identifier8 Identifier;        // +0x000 D3DADAPTER_IDENTIFIER8 shape
-    D3DDISPLAYMODE DisplayMode;        // +0x42C GetAdapterDisplayMode (same layout in D3D8/9)
-    FRp9Caps8 Caps;                    // +0x43C D3DCAPS8 shape
-    unsigned long Field510;            // +0x510 right after the D3DCAPS8 (0xd4 bytes from +0x43c); never written, only
+    Rp9Identifier8 identifier;        // +0x000 D3DADAPTER_IDENTIFIER8 shape
+    D3DDISPLAYMODE displayMode;        // +0x42C GetAdapterDisplayMode (same layout in D3D8/9)
+    Rp9Caps8 caps;                    // +0x43C D3DCAPS8 shape
+    unsigned long field510;            // +0x510 right after the D3DCAPS8 (0xd4 bytes from +0x43c); never written, only
                                        // copied out by get_device_info
-    unsigned long CanRenderWindowed;   // +0x514 Caps.Caps2 & D3DCAPS2_CANRENDERWINDOWED
-    FRp9AdapterMode* Modes;            // +0x518 operator new(ModeCount * 0x1C)
-    unsigned long ModeCount;           // +0x51C display-mode count (RP9 mode list)
+    unsigned long canRenderWindowed;   // +0x514 Caps.Caps2 & D3DCAPS2_CANRENDERWINDOWED
+    Rp9AdapterMode* modes;            // +0x518 operator new(ModeCount * 0x1C)
+    unsigned long modeCount;           // +0x51C display-mode count (RP9 mode list)
 };
 
-static_assert(sizeof(FRp9Adapter) == 0x520, "get_device_info copies a 0x520-byte record");
-static_assert(offsetof(FRp9Adapter, DisplayMode) == 0x42C, "adapter record display mode");
-static_assert(offsetof(FRp9Adapter, Caps) == 0x43C, "adapter record caps");
-static_assert(offsetof(FRp9Adapter, CanRenderWindowed) == 0x514, "adapter record windowed flag");
+static_assert(sizeof(Rp9Adapter) == 0x520, "get_device_info copies a 0x520-byte record");
+static_assert(offsetof(Rp9Adapter, displayMode) == 0x42C, "adapter record display mode");
+static_assert(offsetof(Rp9Adapter, caps) == 0x43C, "adapter record caps");
+static_assert(offsetof(Rp9Adapter, canRenderWindowed) == 0x514, "adapter record windowed flag");
 
 // A vertex-buffer node: create_vb's list buffers and the values of the VB pool map.
-struct FRp9Vb
+struct Rp9VB
 {
-    void ReleaseGpu();
+    void ReleaseGPU();
 
-    unsigned long Flags;
-    unsigned long Fvf;
-    unsigned long Count;
-    unsigned long Used;
-    unsigned long Locked;
-    FRp9Vb* Next;
-    FRp9Vb* Prev;
-    unsigned long LockStartVertex; // +0x1C the last lock's start, in vertices
-    IDirect3DVertexBuffer9* Gpu;
+    unsigned long m_Flags;
+    unsigned long m_Fvf;
+    unsigned long m_Count;
+    unsigned long m_Used;
+    unsigned long m_Locked;
+    Rp9VB* m_Next;
+    Rp9VB* m_Prev;
+    unsigned long m_LockStartVertex; // +0x1C the last lock's start, in vertices
+    IDirect3DVertexBuffer9* m_GPU;
 };
 
-struct FRp9Ib
+struct Rp9IB
 {
-    HRESULT LockRange(unsigned int Start, unsigned int Count, void** OutBits,
-                      unsigned int* OutStart, unsigned char bSysLock);
+    HRESULT LockRange(unsigned int start, unsigned int count, void** outBits,
+                      unsigned int* outStart, unsigned char sysLock);
 
-    unsigned long Flags;
-    IDirect3DIndexBuffer9* Gpu;
-    void* LockedBits;
-    FRp9Ib* Next;
-    FRp9Ib* Prev;
-    unsigned long Cursor;
-    unsigned long Capacity;
+    unsigned long m_Flags;
+    IDirect3DIndexBuffer9* m_GPU;
+    void* m_LockedBits;
+    Rp9IB* m_Next;
+    Rp9IB* m_Prev;
+    unsigned long m_Cursor;
+    unsigned long m_Capacity;
 };
 
 // The intrusive lists of create_vb / create_ib nodes (RP8 object +0x22E4 / +0x22F0).
-struct FRp9VbList
+struct Rp9VBList
 {
-    FRp9Vb* First;
-    FRp9Vb* Last;
-    unsigned long Count;
+    Rp9VB* first;
+    Rp9VB* last;
+    unsigned long count;
 };
 
-struct FRp9IbList
+struct Rp9IBList
 {
-    FRp9Ib* First;
-    FRp9Ib* Last;
-    unsigned long Count;
+    Rp9IB* first;
+    Rp9IB* last;
+    unsigned long count;
 };
 
-// FDirectX9::SwapFlags_: the [RenderPipeline] INI switches read by Startup.
-enum ERp9SwapFlag
+// CDirectX9::m_SwapFlags: the [RenderPipeline] INI switches read by Startup.
+enum Rp9SwapFlag
 {
-    SwapFlagLockableBackbuffer = 0x1, // LOCKABLE_BACKBUFFER
-    SwapFlagUseSyslock = 0x2,         // USE_SYSLOCK
-    SwapFlagHandleSwapLoss = 0x4      // HANDLE_SWAPLOSS
+    SWAP_FLAG_LOCKABLE_BACKBUFFER = 0x1, // LOCKABLE_BACKBUFFER
+    SWAP_FLAG_USE_SYSLOCK = 0x2,         // USE_SYSLOCK
+    SWAP_FLAG_HANDLE_SWAP_LOSS = 0x4      // HANDLE_SWAPLOSS
 };
 
-// FDirectX9::DeviceReady_.
-enum ERp9DeviceReadyFlag
+// CDirectX9::m_DeviceReady.
+enum Rp9DeviceReadyFlag
 {
-    DeviceReadyBuffers = 0x1,     // between create_buffers and destroy_buffers
-    DeviceReadyGammaEnable = 0x2  // IGammaControl enable
+    DEVICE_READY_BUFFERS = 0x1,     // between create_buffers and destroy_buffers
+    DEVICE_READY_GAMMA_ENABLE = 0x2  // IGammaControl enable
 };
 
-enum ERp9StreamDirtyFlag : unsigned char
+enum Rp9StreamDirtyFlag : unsigned char
 {
-    StreamDirtyVertexSource = 1,
-    StreamDirtyIndices = 2
+    STREAM_DIRTY_VERTEX_SOURCE = 1,
+    STREAM_DIRTY_INDICES = 2
 };
 
-struct FRp9StreamDirtyFlags
+struct Rp9StreamDirtyFlags
 {
-    unsigned char Dirty;
+    unsigned char dirty;
     unsigned char Reserved[3];
 };
 
-struct FRp9StreamCache
+struct Rp9StreamCache
 {
     void Reset();
-    void SelectVertexStream(FRp9Vb* Buffer, unsigned long Fvf);
-    void SelectIndices(FRp9Ib* Buffer, unsigned int BaseVertex);
+    void SelectVertexStream(Rp9VB* buffer, unsigned long fvf);
+    void SelectIndices(Rp9IB* buffer, unsigned int baseVertex);
 
-    unsigned long Fvf;
-    FRp9Vb* VertexBuffer;
-    FRp9Ib* IndexBuffer;
-    unsigned int BaseVertex;
-    FRp9StreamDirtyFlags Flags; // selection touches Dirty; reset clears all four bytes
+    unsigned long m_Fvf;
+    Rp9VB* m_VertexBuffer;
+    Rp9IB* m_IndexBuffer;
+    unsigned int m_BaseVertex;
+    Rp9StreamDirtyFlags m_Flags; // selection touches Dirty; reset clears all four bytes
 };
 
-struct FRp9TextureStageState
+struct Rp9TextureStageState
 {
-    unsigned long Value;
-    unsigned char bValid;
+    unsigned long value;
+    unsigned char valid;
     unsigned char Reserved[3];
 };
 
-struct FRp9TextureBinding
+struct Rp9TextureBinding
 {
-    void* Handle;
-    unsigned char bValid;
+    void* handle;
+    unsigned char valid;
     unsigned char Reserved[3];
 };
 
-struct FRp9TransformCache
+struct Rp9TransformCache
 {
-    void Commit(IDirect3DDevice9* Device, D3DTRANSFORMSTATETYPE Type);
-    void StoreAffine(const Transform* Xform);
-    void LoadAffine(Transform* Xform) const;
-    void StoreTransposed(const float* Matrix);
-    void LoadTransposed(float* Matrix) const;
+    void Commit(IDirect3DDevice9* device, D3DTRANSFORMSTATETYPE type);
+    void StoreAffine(const Transform* xform);
+    void LoadAffine(Transform* xform) const;
+    void StoreTransposed(const float* matrix);
+    void LoadTransposed(float* matrix) const;
 
-    float Values[16];
-    unsigned char bCommitted;
-    unsigned char bApplyMarker; // combined apply sets this; device submission clears it
+    float m_Values[16];
+    unsigned char m_Committed;
+    unsigned char m_ApplyMarker; // combined apply sets this; device submission clears it
     unsigned char Reserved[2];
 };
 
-struct FRp9DeviceStateCaches
+struct Rp9DeviceStateCaches
 {
-    static const unsigned int StageCount = 8;
-    static const unsigned int StateCount = 29;
+    static const unsigned int STAGE_COUNT = 8;
+    static const unsigned int STATE_COUNT = 29;
 
     // Type is a D3D8 D3DTSS_* number (the cache is indexed in D3D8 numbering); sampler states
     // are read back with GetSamplerState.
-    unsigned long ReadTextureStageState(IDirect3DDevice9* Device, unsigned long Stage,
-                                        unsigned long Type);
+    unsigned long ReadTextureStageState(IDirect3DDevice9* device, unsigned long stage,
+                                        unsigned long type);
 
-    FRp9TextureStageState TextureStates[StageCount][StateCount];
-    FRp9TextureBinding TextureBindings[StageCount];
-    FRp9TransformCache TextureTransforms[StageCount];
+    Rp9TextureStageState m_TextureStates[STAGE_COUNT][STATE_COUNT];
+    Rp9TextureBinding m_TextureBindings[STAGE_COUNT];
+    Rp9TransformCache m_TextureTransforms[STAGE_COUNT];
 };
 
-struct FRp9PipelineTransforms
+struct Rp9PipelineTransforms
 {
-    FRp9TransformCache View;
-    FRp9TransformCache World;
-    FRp9TransformCache Projection;
+    Rp9TransformCache view;
+    Rp9TransformCache world;
+    Rp9TransformCache projection;
 };
 
 // A format class owns an ordered array of candidate format IDs.
 struct FormatClassNode
 {
-    unsigned int Key;
-    unsigned int Count;
-    unsigned int* Values;
+    unsigned int key;
+    unsigned int count;
+    unsigned int* values;
 };
 
 // The StateCache.cpp light manager (RP8 object +0x21F4). The light records themselves live in
 // StateCache globals (RP9.cpp).
-struct FRp9LightManager
+struct Rp9LightManager
 {
     void Initialize();
-    int FindOrCreate(unsigned long Handle, const D3DLIGHT8* Data);
-    bool Remove(unsigned long Handle);
-    unsigned char GetEnable(unsigned long Handle);
-    bool Update(unsigned long Handle);
-    bool SetEnable(unsigned long Handle, int Enable);
+    int FindOrCreate(unsigned long handle, const D3DLIGHT8* data);
+    bool Remove(unsigned long handle);
+    unsigned char GetEnable(unsigned long handle);
+    bool Update(unsigned long handle);
+    bool SetEnable(unsigned long handle, int enable);
     void Reset();
-    HRESULT Flush(IDirect3DDevice9* Device);
+    HRESULT Flush(IDirect3DDevice9* device);
 
-    long EnabledCount; // lights whose LightEnable state on the device is on
-    long Generation;   // flush counter
+    long m_EnabledCount; // lights whose LightEnable state on the device is on
+    long m_Generation;   // flush counter
 };
 
-class FDirectX9;
-class FMgsdbDatabase;
+class CDirectX9;
+class MgsdbDatabase;
 
-struct FRp9RenderStateEntry
+struct Rp9RenderStateEntry
 {
-    unsigned long Cached;
-    unsigned long Pending;
-    unsigned long Generation;
-    unsigned long bEnabled;
+    unsigned long cached;
+    unsigned long pending;
+    unsigned long generation;
+    unsigned long enabled;
 };
 
 // Indexed by D3D8 D3DRENDERSTATETYPE; Apply translates a state to its D3D9 call.
-struct FRp9RenderStateCache
+struct Rp9RenderStateCache
 {
-    static const unsigned int StateCount = 256;
+    static const unsigned int STATE_COUNT = 256;
 
     void Initialize();
     void ResetGeneration();
-    unsigned long GetPending(unsigned int StateId) const;
-    HRESULT Apply(IDirect3DDevice9* Device, unsigned int StateId, unsigned long Value);
-    bool MarkDirty(unsigned int StateId, unsigned long Value);
-    void Flush(IDirect3DDevice9* Device);
+    unsigned long GetPending(unsigned int stateID) const;
+    HRESULT Apply(IDirect3DDevice9* device, unsigned int stateID, unsigned long value);
+    bool MarkDirty(unsigned int stateID, unsigned long value);
+    void Flush(IDirect3DDevice9* device);
 
-    FRp9RenderStateEntry Entries[StateCount];
-    unsigned long DirtyStates[StateCount];
-    unsigned long DirtyCount;
-    unsigned long Generation;
+    Rp9RenderStateEntry m_Entries[STATE_COUNT];
+    unsigned long m_DirtyStates[STATE_COUNT];
+    unsigned long m_DirtyCount;
+    unsigned long m_Generation;
     // D3D9 only: depth bits of the auto depth-stencil surface, for the D3DRS_ZBIAS ->
     // D3DRS_DEPTHBIAS conversion (set by create_buffers before the defaults are applied).
-    int DepthBiasZBits;
+    int m_DepthBiasZBits;
 };
 
-class FRp9Inner final : public IDAComponent
+class CRp9Inner final : public IDAComponent
 {
 public:
-    FRp9Inner();
+    CRp9Inner();
 
-    GENRESULT DACOM_API QueryInterface(const char* Iid, void** Out) override;
+    Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
     unsigned long DACOM_API AddRef() override;
     unsigned long DACOM_API Release() override;
 
-    unsigned long RefCount;
-    FDirectX9* Owner;
+    unsigned long m_RefCount;
+    CDirectX9* m_Owner;
 };
 
-class FRp9Factory final : public IComponentFactory
+class CRp9Factory final : public IComponentFactory
 {
 public:
-    FRp9Factory();
+    CRp9Factory();
 
-    GENRESULT DACOM_API QueryInterface(const char* Iid, void** Out) override;
+    Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
     unsigned long DACOM_API AddRef() override;
     unsigned long DACOM_API Release() override;
-    GENRESULT DACOM_API CreateInstance(AGGDESC* Desc, void** Instance) override;
+    Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) override;
 
-    unsigned long RefCount;
-    const char* Name;
+    unsigned long m_RefCount;
+    const char* m_Name;
 };
 
-class FDirectX9 final : public IRenderPipeline,
+class CDirectX9 final : public IRenderPipeline,
                         public IVertexBufferManager,
                         public IRPDraw,
                         public IRPIndexBuffer,
@@ -359,286 +359,286 @@ class FDirectX9 final : public IRenderPipeline,
                         public IAggregateComponent
 {
 public:
-    FDirectX9();
-    ~FDirectX9();
+    CDirectX9();
+    ~CDirectX9();
 
-    GENRESULT DACOM_API QueryInterface(const char* Iid, void** Out) override;
+    Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
     unsigned long DACOM_API AddRef() override;
     unsigned long DACOM_API Release() override;
 
-    GENRESULT DACOM_API Startup(const char* SectionName) override;
-    GENRESULT DACOM_API ShutdownPipeline() override;
-    GENRESULT DACOM_API SetPipelineState(int Id, int Value) override;
-    GENRESULT DACOM_API GetPipelineState(int Id, int* Out) override;
-    GENRESULT DACOM_API GetDeviceInfo(void* Out520) override;
-    GENRESULT DACOM_API QueryDeviceAbility(unsigned int Index, unsigned long* Out) override;
-    GENRESULT DACOM_API GetDisplayModeCount(unsigned int* Out) override;
-    GENRESULT DACOM_API GetDisplayModeEnum(unsigned int Index, void* Out) override;
-    GENRESULT DACOM_API SelectMode(int* Mode, unsigned int* OutIndex) override;
-    GENRESULT DACOM_API CreateBuffers(HWND Hwnd, int* Mode, int* OutMode) override;
-    GENRESULT DACOM_API GetModeBlob(unsigned long* OutAdapter, void* OutMode10Dwords) override;
-    GENRESULT DACOM_API DestroyGpuResources() override;
-    GENRESULT DACOM_API ClearBuffers(unsigned long Flags, const void* Rects) override;
-    GENRESULT DACOM_API SwapBuffers() override;
-    GENRESULT DACOM_API LockBuffer(void* Out) override;
-    GENRESULT DACOM_API UnlockBuffer() override;
-    GENRESULT DACOM_API GetBufferInterface(void* Out, void* Unused) override;
-    GENRESULT DACOM_API GetDeviceStats(void* Out) override;
-    GENRESULT DACOM_API SetViewportRect(int X, int Y, int W, int H) override;
-    GENRESULT DACOM_API GetViewportRect(int* OutX, int* OutY, int* OutW, int* OutH) override;
-    GENRESULT DACOM_API SetDepthRange(float MinZ, float MaxZ) override;
-    GENRESULT DACOM_API GetDepthRange(float* OutMinZ, float* OutMaxZ) override;
-    GENRESULT DACOM_API SetWindow(HWND Hwnd, int X, int Y, int W, int H) override;
-    GENRESULT DACOM_API GetWindow(HWND* OutHwnd, int* OutLeft, int* OutRight, int* OutW,
-                                  int* OutH) override;
-    GENRESULT DACOM_API SetWorld(const Transform* M12) override;
-    GENRESULT DACOM_API GetWorld(Transform* Out12) override;
-    GENRESULT DACOM_API SetView(const Transform* M12) override;
-    GENRESULT DACOM_API GetView(Transform* Out12) override;
-    GENRESULT DACOM_API SetModelview(const Transform* M12) override;
-    GENRESULT DACOM_API GetModelview(Transform* Out12) override;
-    GENRESULT DACOM_API SetProjection(const float* M16) override;
-    GENRESULT DACOM_API GetProjection(float* Out16) override;
-    GENRESULT DACOM_API SetLookat(float EyeX, float EyeY, float EyeZ, float AtX, float AtY,
-                                  float AtZ, float UpX, float UpY, float UpZ) override;
-    GENRESULT DACOM_API SetOrtho(float Left, float Right, float Bottom, float Top,
-                                 float NearPlane, float FarPlane) override;
-    GENRESULT DACOM_API SetPerspective(float FovDeg, float Aspect, float NearPlane,
-                                       float FarPlane) override;
-    GENRESULT DACOM_API SetLight(void* Handle, const D3DLIGHT8* Light) override;
-    GENRESULT DACOM_API DestroyLight(void* Handle) override;
-    GENRESULT DACOM_API GetLight(void* Handle, D3DLIGHT8* OutLight) override;
-    GENRESULT DACOM_API SetLightEnable(void* Handle, int Enable) override;
-    GENRESULT DACOM_API GetLightEnable(void* Handle, int* OutEnable) override;
-    GENRESULT DACOM_API SetMaterial(const D3DMATERIAL8* Material) override;
-    GENRESULT DACOM_API GetMaterial(D3DMATERIAL8* Material) override;
-    GENRESULT DACOM_API CreateTexture(int Width, int Height, unsigned int* Format,
-                                      unsigned int Levels, unsigned int Flags,
-                                      void** OutHandle) override;
-    GENRESULT DACOM_API DestroyTexture(void* Handle) override;
-    GENRESULT DACOM_API IsTexture(void* Handle) override;
-    GENRESULT DACOM_API LockTexture(void* Handle, int Level, unsigned long* Out) override;
-    GENRESULT DACOM_API UnlockTexture(void* Handle, int Level) override;
-    GENRESULT DACOM_API GetTextureFormat(void* Handle, int* OutFormat) override;
-    GENRESULT DACOM_API GetTextureDim(void* Handle, unsigned int* OutW, unsigned int* OutH,
-                                      int* OutLevels) override;
-    GENRESULT DACOM_API GetTextureInterface(void* Handle, void* UnusedA, void* UnusedB) override;
-    GENRESULT DACOM_API SetTextureLevelData(void* Handle, int Level, int SrcW, int SrcH,
-                                            unsigned int Pitch, unsigned int* SrcFormat,
-                                            const void* Pixels, void* A, void* B) override;
-    GENRESULT DACOM_API BlitTexture(void* DstHandle, int DstLevel, void* SrcHandle, int SrcLevel) override;
-    GENRESULT DACOM_API SetRenderTarget(void* Handle, void* UnusedA, void* UnusedB) override;
-    GENRESULT DACOM_API GetRenderTarget(void* Handle) override;
-    GENRESULT DACOM_API BeginScene() override;
-    GENRESULT DACOM_API EndScene() override;
-    GENRESULT DACOM_API ResetRenderStatesToDefaults() override;
-    GENRESULT DACOM_API SetRenderState(D3DRENDERSTATETYPE State, int Value) override;
-    GENRESULT DACOM_API GetRenderState(D3DRENDERSTATETYPE State, int* Out) override;
-    GENRESULT DACOM_API SetTextureStageState(int Stage, int Type, int Value) override;
-    GENRESULT DACOM_API GetTextureStageState(int Stage, int Type, int* Out) override;
-    GENRESULT DACOM_API SetTextureStageTransform(int Stage, const float* Matrix16) override;
-    GENRESULT DACOM_API GetTextureStageTransform(int Stage, float* OutMatrix16) override;
-    GENRESULT DACOM_API SetTextureStageTexture(int Stage, void* Handle) override;
-    GENRESULT DACOM_API GetTextureStageTexture(int Stage, void** OutHandle) override;
-    GENRESULT DACOM_API VerifyState() override;
-    GENRESULT DACOM_API DrawPrimitive(unsigned long Prim, unsigned int Fvf, const void* Verts,
-                                      unsigned int Count, void* Unused) override;
-    GENRESULT DACOM_API DrawIndexedPrimitiveUp(unsigned long Prim, unsigned int Fvf, const void* Verts,
-                                               unsigned int VertCount, const void* Indices,
-                                               unsigned int IndexCount, unsigned long Unused) override;
-    GENRESULT DACOM_API DrawPrimitiveVb(unsigned long Prim, void* Vb, unsigned int StartVertex,
-                                        unsigned int Count, void* Unused) override;
-    GENRESULT DACOM_API DrawIndexedPrimitiveVb(unsigned long Prim, void* Vb, unsigned int BaseVertex,
-                                               unsigned int NumVerts, const void* Indices,
-                                               unsigned int IndexCount, unsigned long Unused) override;
-    GENRESULT DACOM_API AddLight(void* Handle) override;
-    GENRESULT DACOM_API RemoveLight(void* Handle) override;
-    GENRESULT DACOM_API UpdateLight(void* Handle) override;
-    GENRESULT DACOM_API SetWorldN(int WorldIndex, const Transform* M12) override;
+    Genresult DACOM_API Startup(const char* sectionName) override;
+    Genresult DACOM_API ShutdownPipeline() override;
+    Genresult DACOM_API SetPipelineState(int id, int value) override;
+    Genresult DACOM_API GetPipelineState(int id, int* out) override;
+    Genresult DACOM_API GetDeviceInfo(void* out520) override;
+    Genresult DACOM_API QueryDeviceAbility(unsigned int index, unsigned long* out) override;
+    Genresult DACOM_API GetDisplayModeCount(unsigned int* out) override;
+    Genresult DACOM_API GetDisplayModeEnum(unsigned int index, void* out) override;
+    Genresult DACOM_API SelectMode(int* mode, unsigned int* outIndex) override;
+    Genresult DACOM_API CreateBuffers(HWND hwnd, int* mode, int* outMode) override;
+    Genresult DACOM_API GetModeBlob(unsigned long* outAdapter, void* outMode10Dwords) override;
+    Genresult DACOM_API DestroyGPUResources() override;
+    Genresult DACOM_API ClearBuffers(unsigned long flags, const void* rects) override;
+    Genresult DACOM_API SwapBuffers() override;
+    Genresult DACOM_API LockBuffer(void* out) override;
+    Genresult DACOM_API UnlockBuffer() override;
+    Genresult DACOM_API GetBufferInterface(void* out, void* unused) override;
+    Genresult DACOM_API GetDeviceStats(void* out) override;
+    Genresult DACOM_API SetViewportRect(int x, int y, int w, int h) override;
+    Genresult DACOM_API GetViewportRect(int* outX, int* outY, int* outW, int* outH) override;
+    Genresult DACOM_API SetDepthRange(float minZ, float maxZ) override;
+    Genresult DACOM_API GetDepthRange(float* outMinZ, float* outMaxZ) override;
+    Genresult DACOM_API SetWindow(HWND hwnd, int x, int y, int w, int h) override;
+    Genresult DACOM_API GetWindow(HWND* outHwnd, int* outLeft, int* outRight, int* outW,
+                                  int* outH) override;
+    Genresult DACOM_API SetWorld(const Transform* m12) override;
+    Genresult DACOM_API GetWorld(Transform* out12) override;
+    Genresult DACOM_API SetView(const Transform* m12) override;
+    Genresult DACOM_API GetView(Transform* out12) override;
+    Genresult DACOM_API SetModelview(const Transform* m12) override;
+    Genresult DACOM_API GetModelview(Transform* out12) override;
+    Genresult DACOM_API SetProjection(const float* m16) override;
+    Genresult DACOM_API GetProjection(float* out16) override;
+    Genresult DACOM_API SetLookat(float eyeX, float eyeY, float eyeZ, float atX, float atY,
+                                  float atZ, float upX, float upY, float upZ) override;
+    Genresult DACOM_API SetOrtho(float left, float right, float bottom, float top,
+                                 float nearPlane, float farPlane) override;
+    Genresult DACOM_API SetPerspective(float fovDeg, float aspect, float nearPlane,
+                                       float farPlane) override;
+    Genresult DACOM_API SetLight(void* handle, const D3DLIGHT8* light) override;
+    Genresult DACOM_API DestroyLight(void* handle) override;
+    Genresult DACOM_API GetLight(void* handle, D3DLIGHT8* outLight) override;
+    Genresult DACOM_API SetLightEnable(void* handle, int enable) override;
+    Genresult DACOM_API GetLightEnable(void* handle, int* outEnable) override;
+    Genresult DACOM_API SetMaterial(const D3DMATERIAL8* material) override;
+    Genresult DACOM_API GetMaterial(D3DMATERIAL8* material) override;
+    Genresult DACOM_API CreateTexture(int width, int height, unsigned int* format,
+                                      unsigned int levels, unsigned int flags,
+                                      void** outHandle) override;
+    Genresult DACOM_API DestroyTexture(void* handle) override;
+    Genresult DACOM_API IsTexture(void* handle) override;
+    Genresult DACOM_API LockTexture(void* handle, int level, unsigned long* out) override;
+    Genresult DACOM_API UnlockTexture(void* handle, int level) override;
+    Genresult DACOM_API GetTextureFormat(void* handle, int* outFormat) override;
+    Genresult DACOM_API GetTextureDim(void* handle, unsigned int* outW, unsigned int* outH,
+                                      int* outLevels) override;
+    Genresult DACOM_API GetTextureInterface(void* handle, void* unusedA, void* unusedB) override;
+    Genresult DACOM_API SetTextureLevelData(void* handle, int level, int srcW, int srcH,
+                                            unsigned int pitch, unsigned int* srcFormat,
+                                            const void* pixels, void* a, void* b) override;
+    Genresult DACOM_API BlitTexture(void* dstHandle, int dstLevel, void* srcHandle, int srcLevel) override;
+    Genresult DACOM_API SetRenderTarget(void* handle, void* unusedA, void* unusedB) override;
+    Genresult DACOM_API GetRenderTarget(void* handle) override;
+    Genresult DACOM_API BeginScene() override;
+    Genresult DACOM_API EndScene() override;
+    Genresult DACOM_API ResetRenderStatesToDefaults() override;
+    Genresult DACOM_API SetRenderState(D3DRENDERSTATETYPE state, int value) override;
+    Genresult DACOM_API GetRenderState(D3DRENDERSTATETYPE state, int* out) override;
+    Genresult DACOM_API SetTextureStageState(int stage, int type, int value) override;
+    Genresult DACOM_API GetTextureStageState(int stage, int type, int* out) override;
+    Genresult DACOM_API SetTextureStageTransform(int stage, const float* matrix16) override;
+    Genresult DACOM_API GetTextureStageTransform(int stage, float* outMatrix16) override;
+    Genresult DACOM_API SetTextureStageTexture(int stage, void* handle) override;
+    Genresult DACOM_API GetTextureStageTexture(int stage, void** outHandle) override;
+    Genresult DACOM_API VerifyState() override;
+    Genresult DACOM_API DrawPrimitive(unsigned long prim, unsigned int fvf, const void* verts,
+                                      unsigned int count, void* unused) override;
+    Genresult DACOM_API DrawIndexedPrimitiveUp(unsigned long prim, unsigned int fvf, const void* verts,
+                                               unsigned int vertCount, const void* indices,
+                                               unsigned int indexCount, unsigned long unused) override;
+    Genresult DACOM_API DrawPrimitiveVB(unsigned long prim, void* vb, unsigned int startVertex,
+                                        unsigned int count, void* unused) override;
+    Genresult DACOM_API DrawIndexedPrimitiveVB(unsigned long prim, void* vb, unsigned int baseVertex,
+                                               unsigned int numVerts, const void* indices,
+                                               unsigned int indexCount, unsigned long unused) override;
+    Genresult DACOM_API AddLight(void* handle) override;
+    Genresult DACOM_API RemoveLight(void* handle) override;
+    Genresult DACOM_API UpdateLight(void* handle) override;
+    Genresult DACOM_API SetWorldN(int worldIndex, const Transform* m12) override;
 
-    GENRESULT DACOM_API VbMgrInit(void* A, void* B, void* C, void* D) override;
-    GENRESULT DACOM_API VbMgrReleaseAll() override;
-    GENRESULT DACOM_API LockVertexMemory(unsigned int Fvf, unsigned int Count, FVertexMemoryLock* Out) override;
-    GENRESULT DACOM_API UnlockVertexMemory(FVertexMemoryLock* Out) override;
-    GENRESULT DACOM_API UnsupportedManagerOperation() override;
-    GENRESULT DACOM_API CopyVertexData(void* Dest, unsigned int Fvf,
-                                      const FRpVertexSrcDesc* Source,
-                                      unsigned int StartVertex, unsigned int Count) override;
+    Genresult DACOM_API VBMgrInit(void* a, void* b, void* c, void* d) override;
+    Genresult DACOM_API VBMgrReleaseAll() override;
+    Genresult DACOM_API LockVertexMemory(unsigned int fvf, unsigned int count, VertexMemoryLock* out) override;
+    Genresult DACOM_API UnlockVertexMemory(VertexMemoryLock* out) override;
+    Genresult DACOM_API UnsupportedManagerOperation() override;
+    Genresult DACOM_API CopyVertexData(void* dest, unsigned int fvf,
+                                      const RpVertexSrcDesc* source,
+                                      unsigned int startVertex, unsigned int count) override;
 
-    GENRESULT DACOM_API DrawIndexedPrimitive(unsigned long Prim, unsigned int MinIndex,
-                                             unsigned int NumVertices, unsigned int StartIndex,
-                                             unsigned int Count) override;
+    Genresult DACOM_API DrawIndexedPrimitive(unsigned long prim, unsigned int minIndex,
+                                             unsigned int numVertices, unsigned int startIndex,
+                                             unsigned int count) override;
 
-    GENRESULT DACOM_API CreateIb(unsigned int Count, unsigned int** Out,
-                                 unsigned int Flags) override;
-    GENRESULT DACOM_API DestroyIb(void** Handle) override;
-    GENRESULT DACOM_API ResizeIb(void* Handle, unsigned int Count) override;
-    GENRESULT DACOM_API CopyIndices(void* Handle, unsigned int* OutOffset, const unsigned short* SrcData, unsigned int Count) override;
-    GENRESULT DACOM_API LockIb(void* Handle, unsigned int* Offset, void** Out,
-                               unsigned int Count) override;
-    GENRESULT DACOM_API UnlockIb(void* A) override;
-    GENRESULT DACOM_API SelectIb(void* A, unsigned int BaseVertexIndex,
-                                 unsigned int Unused3, unsigned int Unused4) override;
-    GENRESULT DACOM_API GetIbCapacity(void* A, unsigned int* OutCapacity) override;
-    GENRESULT DACOM_API IsIbValid(void* A) override;
+    Genresult DACOM_API CreateIB(unsigned int count, unsigned int** out,
+                                 unsigned int flags) override;
+    Genresult DACOM_API DestroyIB(void** handle) override;
+    Genresult DACOM_API ResizeIB(void* handle, unsigned int count) override;
+    Genresult DACOM_API CopyIndices(void* handle, unsigned int* outOffset, const unsigned short* srcData, unsigned int count) override;
+    Genresult DACOM_API LockIB(void* handle, unsigned int* offset, void** out,
+                               unsigned int count) override;
+    Genresult DACOM_API UnlockIB(void* a) override;
+    Genresult DACOM_API SelectIB(void* a, unsigned int baseVertexIndex,
+                                 unsigned int unused3, unsigned int unused4) override;
+    Genresult DACOM_API GetIBCapacity(void* a, unsigned int* outCapacity) override;
+    Genresult DACOM_API IsIBValid(void* a) override;
 
-    GENRESULT DACOM_API CreateVb(unsigned int Fvf, unsigned int Count, unsigned int** Out,
-                                 unsigned int Flags) override;
-    GENRESULT DACOM_API DestroyVb(void** A) override;
-    GENRESULT DACOM_API ResizeVb(void* Handle, unsigned int Fvf, unsigned int Count) override;
-    GENRESULT DACOM_API CopyVertices(void* Handle, unsigned int* OutOffset, const FRpVertexSrcDesc* SrcData, unsigned int StartVertex, unsigned int Count) override;
-    GENRESULT DACOM_API LockVb(void* Handle, unsigned int* Offset, void** Out,
-                               unsigned int Count) override;
-    GENRESULT DACOM_API UnlockVb(void* A) override;
-    GENRESULT DACOM_API UnsupportedVertexBufferOperation(void* Handle) override;
-    GENRESULT DACOM_API SelectVb(void* A) override;
-    GENRESULT DACOM_API GetVbInfo(void* Handle, unsigned int* OutFvf, unsigned int* OutCount) override;
-    GENRESULT DACOM_API IsVbValid(void* A) override;
+    Genresult DACOM_API CreateVB(unsigned int fvf, unsigned int count, unsigned int** out,
+                                 unsigned int flags) override;
+    Genresult DACOM_API DestroyVB(void** a) override;
+    Genresult DACOM_API ResizeVB(void* handle, unsigned int fvf, unsigned int count) override;
+    Genresult DACOM_API CopyVertices(void* handle, unsigned int* outOffset, const RpVertexSrcDesc* srcData, unsigned int startVertex, unsigned int count) override;
+    Genresult DACOM_API LockVB(void* handle, unsigned int* offset, void** out,
+                               unsigned int count) override;
+    Genresult DACOM_API UnlockVB(void* a) override;
+    Genresult DACOM_API UnsupportedVertexBufferOperation(void* handle) override;
+    Genresult DACOM_API SelectVB(void* a) override;
+    Genresult DACOM_API GetVBInfo(void* handle, unsigned int* outFvf, unsigned int* outCount) override;
+    Genresult DACOM_API IsVBValid(void* a) override;
 
-    GENRESULT DACOM_API SetGammaEnable(unsigned char Enable) override;
-    GENRESULT DACOM_API GetGammaEnable() override;
-    GENRESULT DACOM_API SetGammaFunction(unsigned int ChannelMask, float Gamma, float Brightness,
-                                         float Contrast, float Bias) override;
-    GENRESULT DACOM_API SetGammaRamp(unsigned int ChannelMask, const unsigned short* RampData) override;
-    GENRESULT DACOM_API GetGammaRamp(unsigned int Channel, unsigned short* OutRamp) override;
+    Genresult DACOM_API SetGammaEnable(unsigned char enable) override;
+    Genresult DACOM_API GetGammaEnable() override;
+    Genresult DACOM_API SetGammaFunction(unsigned int channelMask, float gamma, float brightness,
+                                         float contrast, float bias) override;
+    Genresult DACOM_API SetGammaRamp(unsigned int channelMask, const unsigned short* rampData) override;
+    Genresult DACOM_API GetGammaRamp(unsigned int channel, unsigned short* outRamp) override;
 
-    GENRESULT DACOM_API PrintScreen(void* ParentFileSystem, const char* FileName) override;
-    GENRESULT DACOM_API LoadTexture(IFileSystem* FileSystem, const char* FileName,
-                                    void** OutHandle) override;
-    GENRESULT DACOM_API LoadSurfaceData(void* Handle, int Level, unsigned int SrcSize,
-                                        const void* SrcData) override;
-    GENRESULT DACOM_API GetImageInfo(_D3DXIMAGE_INFO* Info, unsigned int SrcSize,
-                                     const void* SrcData) override;
-    GENRESULT DACOM_API LoadCubemap(IFileSystem* FileSystem, const char* FileName,
-                                    void** OutHandle) override;
+    Genresult DACOM_API PrintScreen(void* parentFileSystem, const char* fileName) override;
+    Genresult DACOM_API LoadTexture(IFileSystem* fileSystem, const char* fileName,
+                                    void** outHandle) override;
+    Genresult DACOM_API LoadSurfaceData(void* handle, int level, unsigned int srcSize,
+                                        const void* srcData) override;
+    Genresult DACOM_API GetImageInfo(_D3DXIMAGE_INFO* info, unsigned int srcSize,
+                                     const void* srcData) override;
+    Genresult DACOM_API LoadCubemap(IFileSystem* fileSystem, const char* fileName,
+                                    void** outHandle) override;
 
-    GENRESULT DACOM_API Initialize() override;
+    Genresult DACOM_API Initialize() override;
 
-    GENRESULT QueryLocal(const char* Iid, void** Out);
-    void FlushDrawState(IDirect3DDevice9* Device);
-    GENRESULT ApplySectionName(const FRp9AggDesc* Desc);
+    Genresult QueryLocal(const char* iid, void** out);
+    void FlushDrawState(IDirect3DDevice9* device);
+    Genresult ApplySectionName(const Rp9AggDesc* desc);
     // RP8 FUN_06d020ab (startup and create_buffers call it with the device caps, in D3D8 shape).
     // The flag part runs only after the MGSDB database loaded; the ability-map overrides run on
     // every path.
-    void ApplyDeviceCaps(const FRp9Caps8* Caps);
-    void ApplyMgsdbFlags(FMgsdbDatabase* Db);
+    void ApplyDeviceCaps(const Rp9Caps8* caps);
+    void ApplyMgsdbFlags(MgsdbDatabase* db);
     void ApplyAbilityOverrides();
     unsigned long QueryVidMem();
-    D3DFORMAT PickDepthFormat(D3DFORMAT AdapterFormat, D3DFORMAT BackBufferFormat, int* WantedZ,
-                              int* WantedS);
-    bool CheckTextureFormat(unsigned int Format, unsigned long Usage, D3DRESOURCETYPE RType);
-    unsigned int PrimCountFromVerts(unsigned long Prim, unsigned int Count);
+    D3DFORMAT PickDepthFormat(D3DFORMAT adapterFormat, D3DFORMAT backBufferFormat, int* wantedZ,
+                              int* wantedS);
+    bool CheckTextureFormat(unsigned int format, unsigned long usage, D3DRESOURCETYPE rType);
+    unsigned int PrimCountFromVerts(unsigned long prim, unsigned int count);
     void EnumAdapters();
     // Shared lifetime checks retain the diagnostic and source line of each caller.
-    GENRESULT NeedStartup(const char* Message, int Line);
-    GENRESULT NeedBuffers(const char* Message, int Line);
-    GENRESULT NeedDeviceLifetime(const char* Message, int Line);
+    Genresult NeedStartup(const char* message, int line);
+    Genresult NeedBuffers(const char* message, int line);
+    Genresult NeedDeviceLifetime(const char* message, int line);
     // RP8 FDirectX8::ObjectBase has no counterpart: its raw offsets are the named members below.
     // RP8 [this + 0x354 + Id*0xC]: the three dwords of pipeline-state Id; Id 0xE addresses
     // Ability_[0..2] as in RP8. False for any other id (RP9-GAP, see RP9.cpp).
-    bool PipelineStateWords(int Id, unsigned long** OutValue, unsigned long** OutHasDefault,
-                            unsigned long** OutOverridden);
-    // RP8 ResolveIbHandle(IbThis, Handle): handle -1 is the inline scratch index buffer.
-    FRp9Ib* ResolveIbHandle(void* Handle);
+    bool PipelineStateWords(int id, unsigned long** outValue, unsigned long** outHasDefault,
+                            unsigned long** outOverridden);
+    // RP8 ResolveIBHandle(IbThis, Handle): handle -1 is the inline scratch index buffer.
+    Rp9IB* ResolveIBHandle(void* handle);
     // D3D9 helpers: the adapter identifier in D3D8 shape, and the adapter's display modes as
     // one list (D3D9 enumerates per format; see AdapterModeCount in RP9.cpp).
-    void ReadAdapterIdentifier8(UINT Adapter, FRp9Identifier8* Out);
-    UINT AdapterModeCount(UINT Adapter);
-    HRESULT EnumAdapterMode(UINT Adapter, UINT Index, D3DDISPLAYMODE* Out);
+    void ReadAdapterIdentifier8(UINT adapter, Rp9Identifier8* out);
+    UINT AdapterModeCount(UINT adapter);
+    HRESULT EnumAdapterMode(UINT adapter, UINT index, D3DDISPLAYMODE* out);
     // FUN_06d0b607 / FUN_06d0bb58: MulTransform(diag(1,1,-1), M12).
-    void MulZFlip12(Transform* Out12, const Transform* In12);
+    void MulZFlip12(Transform* out12, const Transform* in12);
     void ApplyIdentityTransforms();
     void ApplyDeviceViewport();
     void ApplyDefaultRenderStates();
     void ApplyDefaultTextureStages();
     void ApplyPostDeviceHelpers();
-    void UnbindTextureHandle(void* Handle);
-    unsigned int PfIndex(unsigned int Format);
-    unsigned int PfToD3d(unsigned int Format);
-    unsigned int FvfStride(unsigned int Fvf);
-    FRp9Vb* FindOrInsertPoolVb(unsigned int Fvf);
-    void GrowPoolVb(FRp9Vb* Wrapper, unsigned int Fvf, unsigned int Count);
+    void UnbindTextureHandle(void* handle);
+    unsigned int PfIndex(unsigned int format);
+    unsigned int PfToD3d(unsigned int format);
+    unsigned int FvfStride(unsigned int fvf);
+    Rp9VB* FindOrInsertPoolVB(unsigned int fvf);
+    void GrowPoolVB(Rp9VB* wrapper, unsigned int fvf, unsigned int count);
     void ReleasePoolVbs();
     unsigned long StageCount();
-    int PipelineStateValue(int Id);
+    int PipelineStateValue(int id);
 
     // Pixel-format-class catalog (retail FUN_06d04693/FUN_06d046e6/FUN_06d047df).
-    FormatClassNode* FindFormatClass(unsigned int Key);
-    FormatClassNode* FindOrInsertFormatClass(unsigned int Key);
+    FormatClassNode* FindFormatClass(unsigned int key);
+    FormatClassNode* FindOrInsertFormatClass(unsigned int key);
     void ClearFormatCatalog();
-    void ClearFormatClassCandidates(FormatClassNode* Node);
-    void AppendFormatCandidate(FormatClassNode* Node, unsigned int Value);
-    unsigned int ResolvePixelFormatByComponents(unsigned int Bpp, unsigned int RBits,
-                                                unsigned int GBits, unsigned int BBits,
-                                                unsigned int AlphaBits);
-    unsigned int FormatClassKeyFromPfId(unsigned int PfId);
+    void ClearFormatClassCandidates(FormatClassNode* node);
+    void AppendFormatCandidate(FormatClassNode* node, unsigned int value);
+    unsigned int ResolvePixelFormatByComponents(unsigned int bpp, unsigned int rBits,
+                                                unsigned int gBits, unsigned int bBits,
+                                                unsigned int alphaBits);
+    unsigned int FormatClassKeyFromPfID(unsigned int pfID);
     void PopulateFormatCatalog();
 
-    IProfileParser* Parser_;
+    IProfileParser* m_Parser;
     // AGGDESC+0x10 (or "RenderPipeline") is strcpy'd here; startup(0) reads this.
-    char SectionName_[0x80];
+    char m_SectionName[0x80];
     // The section startup last read DeviceId/DeviceType/DeviceTypeFallback from; a startup with
     // the same name skips that block. The ability map is read from this section too.
-    char LastSection_[0x80];
-    unsigned long CreateFlags_;
+    char m_LastSection[0x80];
+    unsigned long m_CreateFlags;
     // bit0 LOCKABLE_BACKBUFFER, bit1 USE_SYSLOCK, bit2 HANDLE_SWAPLOSS.
-    unsigned long SwapFlags_;
-    IDirect3D9* D3d_;
-    IDirect3DDevice9* Device_;
-    IDirect3DSurface9* LockBufferSurf_;
-    FRp9StreamCache StreamCache_;
-    // RP8 +0x14C..+0x168 (ScratchIbFlags_, ScratchIb_, Pad154_, IbUsed_, IbCapacity_ there): the
+    unsigned long m_SwapFlags;
+    IDirect3D9* m_D3D;
+    IDirect3DDevice9* m_Device;
+    IDirect3DSurface9* m_LockBufferSurf;
+    Rp9StreamCache m_StreamCache;
+    // RP8 +0x14C..+0x168 (ScratchIbFlags_, m_ScratchIB, Pad154_, IbUsed_, IbCapacity_ there): the
     // inline scratch index-buffer node; IRPIndexBuffer handle -1 names it.
-    FRp9Ib ScratchIb_;
-    unsigned long VidMem_;
+    Rp9IB m_ScratchIB;
+    unsigned long m_VidMem;
     // The VBMgr / create_vb(flags & 1) pool: map<FVF, vertex-buffer node>.
-    std::map<unsigned long, FRp9Vb> VbPool_;
+    std::map<unsigned long, Rp9VB> m_VBPool;
     // Bytes held by the pool's vertex buffers (stride * count per entry).
-    unsigned long VbPoolBytes_;
+    unsigned long m_VBPoolBytes;
     // bit0: create_buffers .. destroy_buffers window. bit1: IGammaControl enable
     // (set_gamma_enable writes it, set_gamma_function / set_gamma_ramp pass it as D3DSGR_CALIBRATE).
-    unsigned long DeviceReady_;
-    FormatClassNode* FormatCatalogBegin_;
-    FormatClassNode* FormatCatalogEnd_;
-    FormatClassNode* FormatCatalogCap_;
-    std::vector<FRp9Adapter> Adapters_;
-    unsigned long AdapterIndex_;
-    unsigned long DeviceType_;
-    char MgsdbPath_[0x80];
-    unsigned long DisplayPfIndex_; // +0x230 display pfenum, the adapter format of format checks
-    unsigned long BbPfIndex_;
+    unsigned long m_DeviceReady;
+    FormatClassNode* m_FormatCatalogBegin;
+    FormatClassNode* m_FormatCatalogEnd;
+    FormatClassNode* m_FormatCatalogCap;
+    std::vector<Rp9Adapter> m_Adapters;
+    unsigned long m_AdapterIndex;
+    unsigned long m_DeviceType;
+    char m_MgsdbPath[0x80];
+    unsigned long m_DisplayPfIndex; // +0x230 display pfenum, the adapter format of format checks
+    unsigned long m_BbPfIndex;
     // {mode index, ?, width, height, colour bits, z bits, stencil bits, interval, buffer count,
     // byte flags (+0x24 swap-is-flip-or-copy, +0x25 fullscreen)}.
-    int ModeBlob_[10];
-    HWND Hwnd_;
-    int WindowX_;
-    int WindowY_;
-    int WindowW_;
-    int WindowH_;
-    HWND WindowOverride_;
+    int m_ModeBlob[10];
+    HWND m_Hwnd;
+    int m_WindowX;
+    int m_WindowY;
+    int m_WindowW;
+    int m_WindowH;
+    HWND m_WindowOverride;
     // Startup properties, ability overrides and default device states.
-    FRp9PropertyMap PropertyMap_;
-    FRp9PropertyMap AbilityMap_;
-    FRp9PropertyMap RenderStateMap_;
-    FRp9PropertyMap StageStateMaps_[8];
+    Rp9PropertyMap m_PropertyMap;
+    Rp9PropertyMap m_AbilityMap;
+    Rp9PropertyMap m_RenderStateMap;
+    Rp9PropertyMap m_StageStateMaps[8];
     // RP8 +0x354..+0x3FC (Pad354_, TextureAllow8Bit_..Field398_, Pad39C_, BltNotFlip_,
     // Field3F4_, Field3F8_ there).
-    FRp9PipelineStateSlot PipelineStates_[kRp9PipelineStateCount];
-    unsigned long Ability_[kRp9AbilityCount];
-    FRp9RenderStateCache RenderStates_;
-    FRp9DeviceStateCaches DeviceStates_;
-    FRp9LightManager LightManager_;
-    FRp9PipelineTransforms Transforms_;
-    D3DVIEWPORT9 ViewportCache_;
-    unsigned char bDepthRangeValid_;
-    unsigned char bViewportRectValid_;
+    Rp9PipelineStateSlot m_PipelineStates[RP9_PIPELINE_STATE_COUNT];
+    unsigned long m_Ability[RP9_ABILITY_COUNT];
+    Rp9RenderStateCache m_RenderStates;
+    Rp9DeviceStateCaches m_DeviceStates;
+    Rp9LightManager m_LightManager;
+    Rp9PipelineTransforms m_Transforms;
+    D3DVIEWPORT9 m_ViewportCache;
+    unsigned char m_DepthRangeValid;
+    unsigned char m_ViewportRectValid;
     // RP8 +0x22E4 / +0x22F0 (kOffVbList / kOffIbList inside Pad22E2_ there).
-    FRp9VbList VbList_;
-    FRp9IbList IbList_;
+    Rp9VBList m_VBList;
+    Rp9IBList m_IBList;
     // D3D9 only. D3D8 keeps the BaseVertexIndex of SetIndices as device state; D3D9 takes it as
     // an argument of every DrawIndexedPrimitive. This is the value the last successful flush of
     // the index stream gave the D3D8 device (0 after create/reset, as D3D8's default).
-    INT DeviceBaseVertex_;
-    IDAComponent* Outer_;
-    FRp9Inner Inner_;
+    INT m_DeviceBaseVertex;
+    IDAComponent* m_Outer;
+    CRp9Inner m_Inner;
 };

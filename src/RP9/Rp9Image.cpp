@@ -25,85 +25,85 @@ namespace
     // =========================================================================
     // DDS file format structures & constants
     // =========================================================================
-    const uint32_t kDdsMagic = 0x20534444; // "DDS "
-    const uint32_t kDdpfAlphaPixels = 0x00000001;
-    const uint32_t kDdpfAlpha       = 0x00000002;
-    const uint32_t kDdpfFourCC      = 0x00000004;
-    const uint32_t kDdpfRgb         = 0x00000040;
-    const uint32_t kDdpfLuminance   = 0x00020000;
+    const uint32_t DDS_MAGIC = 0x20534444; // "DDS "
+    const uint32_t DDPF_ALPHA_PIXELS = 0x00000001;
+    const uint32_t RP9_DDPF_ALPHA       = 0x00000002;
+    const uint32_t DDPF_FOUR_CC      = 0x00000004;
+    const uint32_t RP9_DDPF_RGB         = 0x00000040;
+    const uint32_t RP9_DDPF_LUMINANCE   = 0x00020000;
 
-    const uint32_t kDdsCaps2Cubemap          = 0x00000200;
-    const uint32_t kDdsCaps2CubemapPosX      = 0x00000400;
-    const uint32_t kDdsCaps2CubemapNegX      = 0x00000800;
-    const uint32_t kDdsCaps2CubemapPosY      = 0x00001000;
-    const uint32_t kDdsCaps2CubemapNegY      = 0x00002000;
-    const uint32_t kDdsCaps2CubemapPosZ      = 0x00004000;
-    const uint32_t kDdsCaps2CubemapNegZ      = 0x00008000;
-    const uint32_t kDdsCaps2Volume           = 0x00200000;
+    const uint32_t DDS_CAPS2_CUBEMAP          = 0x00000200;
+    const uint32_t DDS_CAPS2_CUBEMAP_POS_X      = 0x00000400;
+    const uint32_t DDS_CAPS2_CUBEMAP_NEG_X      = 0x00000800;
+    const uint32_t DDS_CAPS2_CUBEMAP_POS_Y      = 0x00001000;
+    const uint32_t DDS_CAPS2_CUBEMAP_NEG_Y      = 0x00002000;
+    const uint32_t DDS_CAPS2_CUBEMAP_POS_Z      = 0x00004000;
+    const uint32_t DDS_CAPS2_CUBEMAP_NEG_Z      = 0x00008000;
+    const uint32_t DDS_CAPS2_VOLUME           = 0x00200000;
 
     // DDS_HEADER.Flags (DDSD_*) and Caps (DDSCAPS_TEXTURE).
-    const uint32_t kDdsdCaps        = 0x00000001;
-    const uint32_t kDdsdHeight      = 0x00000002;
-    const uint32_t kDdsdWidth       = 0x00000004;
-    const uint32_t kDdsdPitch       = 0x00000008;
-    const uint32_t kDdsdPixelFormat = 0x00001000;
-    const uint32_t kDdsCapsTexture  = 0x00001000;
+    const uint32_t RP9_DDSD_CAPS        = 0x00000001;
+    const uint32_t RP9_DDSD_HEIGHT      = 0x00000002;
+    const uint32_t RP9_DDSD_WIDTH       = 0x00000004;
+    const uint32_t RP9_DDSD_PITCH       = 0x00000008;
+    const uint32_t DDSD_PIXEL_FORMAT = 0x00001000;
+    const uint32_t DDS_CAPS_TEXTURE  = 0x00001000;
 
     // TGA header: image type (byte 2) and image descriptor bits (byte 17).
-    const int kTgaColorMapped    = 1;
-    const int kTgaTrueColor      = 2;
-    const int kTgaGrayscale      = 3;
-    const int kTgaRleColorMapped = 9;
-    const int kTgaRleTrueColor   = 10;
-    const int kTgaRleGrayscale   = 11;
-    const uint32_t kTgaDescTopOrigin = 0x20;
+    const int TGA_COLOR_MAPPED    = 1;
+    const int TGA_TRUE_COLOR      = 2;
+    const int TGA_GRAYSCALE      = 3;
+    const int TGA_RLE_COLOR_MAPPED = 9;
+    const int TGA_RLE_TRUE_COLOR   = 10;
+    const int TGA_RLE_GRAYSCALE   = 11;
+    const uint32_t TGA_DESC_TOP_ORIGIN = 0x20;
 
-    struct FDdsPixelFormat
+    struct DDSPixelFormat
     {
-        uint32_t Size;
-        uint32_t Flags;
-        uint32_t FourCC;
-        uint32_t RgbBitCount;
-        uint32_t RBitMask;
-        uint32_t GBitMask;
-        uint32_t BBitMask;
-        uint32_t ABitMask;
+        uint32_t size;
+        uint32_t flags;
+        uint32_t fourCC;
+        uint32_t rgbBitCount;
+        uint32_t rBitMask;
+        uint32_t gBitMask;
+        uint32_t bBitMask;
+        uint32_t aBitMask;
     };
 
-    struct FDdsHeader
+    struct DDSHeader
     {
-        uint32_t Size;
-        uint32_t Flags;
-        uint32_t Height;
-        uint32_t Width;
-        uint32_t PitchOrLinearSize;
-        uint32_t Depth;
-        uint32_t MipMapCount;
+        uint32_t size;
+        uint32_t flags;
+        uint32_t height;
+        uint32_t width;
+        uint32_t pitchOrLinearSize;
+        uint32_t depth;
+        uint32_t mipMapCount;
         uint32_t Reserved1[11];
-        FDdsPixelFormat PixelFormat;
-        uint32_t Caps;
-        uint32_t Caps2;
-        uint32_t Caps3;
-        uint32_t Caps4;
+        DDSPixelFormat pixelFormat;
+        uint32_t caps;
+        uint32_t caps2;
+        uint32_t caps3;
+        uint32_t caps4;
         uint32_t Reserved2;
     };
 
-    static_assert(sizeof(FDdsHeader) == 124, "DDS_HEADER must be 124 bytes");
+    static_assert(sizeof(DDSHeader) == 124, "DDS_HEADER must be 124 bytes");
 
-    bool IsDxtFormat(D3DFORMAT Fmt)
+    bool IsDxtFormat(D3DFORMAT fmt)
     {
-        return Fmt == D3DFMT_DXT1 || Fmt == D3DFMT_DXT2 || Fmt == D3DFMT_DXT3 ||
-               Fmt == D3DFMT_DXT4 || Fmt == D3DFMT_DXT5;
+        return fmt == D3DFMT_DXT1 || fmt == D3DFMT_DXT2 || fmt == D3DFMT_DXT3 ||
+               fmt == D3DFMT_DXT4 || fmt == D3DFMT_DXT5;
     }
 
-    UINT DxtBlockBytes(D3DFORMAT Fmt)
+    UINT DxtBlockBytes(D3DFORMAT fmt)
     {
-        return (Fmt == D3DFMT_DXT1) ? 8u : 16u;
+        return (fmt == D3DFMT_DXT1) ? 8u : 16u;
     }
 
-    UINT UncompressedBytesPerPixel(D3DFORMAT Fmt)
+    UINT UncompressedBytesPerPixel(D3DFORMAT fmt)
     {
-        switch (Fmt)
+        switch (fmt)
         {
         case D3DFMT_A8R8G8B8:
         case D3DFMT_X8R8G8B8:
@@ -133,37 +133,37 @@ namespace
         }
     }
 
-    UINT ComputeSurfacePitch(D3DFORMAT Fmt, UINT Width)
+    UINT ComputeSurfacePitch(D3DFORMAT fmt, UINT width)
     {
-        if (IsDxtFormat(Fmt))
-            return std::max<UINT>(1u, (Width + 3) / 4u) * DxtBlockBytes(Fmt);
-        return Width * UncompressedBytesPerPixel(Fmt);
+        if (IsDxtFormat(fmt))
+            return std::max<UINT>(1u, (width + 3) / 4u) * DxtBlockBytes(fmt);
+        return width * UncompressedBytesPerPixel(fmt);
     }
 
-    UINT ComputeSurfaceRows(D3DFORMAT Fmt, UINT Height)
+    UINT ComputeSurfaceRows(D3DFORMAT fmt, UINT height)
     {
-        if (IsDxtFormat(Fmt))
-            return std::max<UINT>(1u, (Height + 3) / 4u);
-        return Height;
+        if (IsDxtFormat(fmt))
+            return std::max<UINT>(1u, (height + 3) / 4u);
+        return height;
     }
 
-    UINT ComputeSurfaceByteSize(D3DFORMAT Fmt, UINT Width, UINT Height)
+    UINT ComputeSurfaceByteSize(D3DFORMAT fmt, UINT width, UINT height)
     {
-        return ComputeSurfacePitch(Fmt, Width) * ComputeSurfaceRows(Fmt, Height);
+        return ComputeSurfacePitch(fmt, width) * ComputeSurfaceRows(fmt, height);
     }
 
-    D3DFORMAT DdsPixelFormatToD3d(const FDdsPixelFormat& Pf)
+    D3DFORMAT DDSPixelFormatToD3d(const DDSPixelFormat& pf)
     {
-        if ((Pf.Flags & kDdpfFourCC) != 0)
+        if ((pf.flags & DDPF_FOUR_CC) != 0)
         {
-            switch (Pf.FourCC)
+            switch (pf.fourCC)
             {
             case MAKEFOURCC('D', 'X', 'T', '1'): return D3DFMT_DXT1;
             case MAKEFOURCC('D', 'X', 'T', '2'): return D3DFMT_DXT2;
             case MAKEFOURCC('D', 'X', 'T', '3'): return D3DFMT_DXT3;
             case MAKEFOURCC('D', 'X', 'T', '4'): return D3DFMT_DXT4;
             case MAKEFOURCC('D', 'X', 'T', '5'): return D3DFMT_DXT5;
-            // Legacy DDS files store the D3DFORMAT value itself in the FourCC field.
+            // Legacy DDS files store the D3DFORMAT value itself in the fourCC field.
             case D3DFMT_A16B16G16R16:  return D3DFMT_A16B16G16R16;
             case D3DFMT_R16F: return D3DFMT_R16F;
             case D3DFMT_G16R16F: return D3DFMT_G16R16F;
@@ -174,38 +174,38 @@ namespace
             default:  return D3DFMT_UNKNOWN;
             }
         }
-        if ((Pf.Flags & kDdpfRgb) != 0)
+        if ((pf.flags & RP9_DDPF_RGB) != 0)
         {
-            if (Pf.RgbBitCount == 32)
+            if (pf.rgbBitCount == 32)
             {
-                if (Pf.RBitMask == 0x00FF0000 && Pf.GBitMask == 0x0000FF00 && Pf.BBitMask == 0x000000FF)
-                    return (Pf.ABitMask == 0xFF000000) ? D3DFMT_A8R8G8B8 : D3DFMT_X8R8G8B8;
-                if (Pf.RBitMask == 0x000000FF && Pf.GBitMask == 0x0000FF00 && Pf.BBitMask == 0x00FF0000)
-                    return (Pf.ABitMask == 0xFF000000) ? D3DFMT_A8B8G8R8 : D3DFMT_X8B8G8R8;
+                if (pf.rBitMask == 0x00FF0000 && pf.gBitMask == 0x0000FF00 && pf.bBitMask == 0x000000FF)
+                    return (pf.aBitMask == 0xFF000000) ? D3DFMT_A8R8G8B8 : D3DFMT_X8R8G8B8;
+                if (pf.rBitMask == 0x000000FF && pf.gBitMask == 0x0000FF00 && pf.bBitMask == 0x00FF0000)
+                    return (pf.aBitMask == 0xFF000000) ? D3DFMT_A8B8G8R8 : D3DFMT_X8B8G8R8;
             }
-            else if (Pf.RgbBitCount == 24)
+            else if (pf.rgbBitCount == 24)
             {
-                if (Pf.RBitMask == 0x00FF0000 && Pf.GBitMask == 0x0000FF00 && Pf.BBitMask == 0x000000FF)
+                if (pf.rBitMask == 0x00FF0000 && pf.gBitMask == 0x0000FF00 && pf.bBitMask == 0x000000FF)
                     return D3DFMT_R8G8B8;
             }
-            else if (Pf.RgbBitCount == 16)
+            else if (pf.rgbBitCount == 16)
             {
-                if (Pf.RBitMask == 0xF800 && Pf.GBitMask == 0x07E0 && Pf.BBitMask == 0x001F && Pf.ABitMask == 0)
+                if (pf.rBitMask == 0xF800 && pf.gBitMask == 0x07E0 && pf.bBitMask == 0x001F && pf.aBitMask == 0)
                     return D3DFMT_R5G6B5;
-                if (Pf.RBitMask == 0x7C00 && Pf.GBitMask == 0x03E0 && Pf.BBitMask == 0x001F)
-                    return (Pf.ABitMask == 0x8000) ? D3DFMT_A1R5G5B5 : D3DFMT_X1R5G5B5;
-                if (Pf.RBitMask == 0x0F00 && Pf.GBitMask == 0x00F0 && Pf.BBitMask == 0x000F)
-                    return (Pf.ABitMask == 0xF000) ? D3DFMT_A4R4G4B4 : D3DFMT_X4R4G4B4;
+                if (pf.rBitMask == 0x7C00 && pf.gBitMask == 0x03E0 && pf.bBitMask == 0x001F)
+                    return (pf.aBitMask == 0x8000) ? D3DFMT_A1R5G5B5 : D3DFMT_X1R5G5B5;
+                if (pf.rBitMask == 0x0F00 && pf.gBitMask == 0x00F0 && pf.bBitMask == 0x000F)
+                    return (pf.aBitMask == 0xF000) ? D3DFMT_A4R4G4B4 : D3DFMT_X4R4G4B4;
             }
         }
-        if ((Pf.Flags & kDdpfLuminance) != 0)
+        if ((pf.flags & RP9_DDPF_LUMINANCE) != 0)
         {
-            if (Pf.RgbBitCount == 8 && Pf.RBitMask == 0xFF)
+            if (pf.rgbBitCount == 8 && pf.rBitMask == 0xFF)
                 return D3DFMT_L8;
-            if (Pf.RgbBitCount == 16 && Pf.RBitMask == 0x00FF && Pf.ABitMask == 0xFF00)
+            if (pf.rgbBitCount == 16 && pf.rBitMask == 0x00FF && pf.aBitMask == 0xFF00)
                 return D3DFMT_A8L8;
         }
-        if ((Pf.Flags & kDdpfAlpha) != 0 && Pf.RgbBitCount == 8)
+        if ((pf.flags & RP9_DDPF_ALPHA) != 0 && pf.rgbBitCount == 8)
             return D3DFMT_A8;
         return D3DFMT_UNKNOWN;
     }
@@ -213,190 +213,190 @@ namespace
     // =========================================================================
     // Pixel unpack/pack helpers (canonical intermediate = 0xAARRGGBB)
     // =========================================================================
-    inline uint8_t Expand5(uint32_t V) { return (uint8_t)((V << 3) | (V >> 2)); }
-    inline uint8_t Expand6(uint32_t V) { return (uint8_t)((V << 2) | (V >> 4)); }
-    inline uint8_t Expand4(uint32_t V) { return (uint8_t)((V << 4) | V); }
+    inline uint8_t Expand5(uint32_t v) { return (uint8_t)((v << 3) | (v >> 2)); }
+    inline uint8_t Expand6(uint32_t v) { return (uint8_t)((v << 2) | (v >> 4)); }
+    inline uint8_t Expand4(uint32_t v) { return (uint8_t)((v << 4) | v); }
 
-    inline uint32_t PackArgb(uint8_t A, uint8_t R, uint8_t G, uint8_t B)
+    inline uint32_t PackARGB(uint8_t a, uint8_t r, uint8_t g, uint8_t b)
     {
-        return ((uint32_t)A << 24) | ((uint32_t)R << 16) | ((uint32_t)G << 8) | (uint32_t)B;
+        return ((uint32_t)a << 24) | ((uint32_t)r << 16) | ((uint32_t)g << 8) | (uint32_t)b;
     }
 
-    uint32_t ReadPixelArgb(const uint8_t* Ptr, D3DFORMAT Fmt, const PALETTEENTRY* Palette)
+    uint32_t ReadPixelARGB(const uint8_t* ptr, D3DFORMAT fmt, const PALETTEENTRY* palette)
     {
-        switch (Fmt)
+        switch (fmt)
         {
         case D3DFMT_A8R8G8B8:
         {
-            uint32_t V;
-            std::memcpy(&V, Ptr, sizeof(V));
-            return V;
+            uint32_t v;
+            std::memcpy(&v, ptr, sizeof(v));
+            return v;
         }
         case D3DFMT_X8R8G8B8:
         {
-            uint32_t V;
-            std::memcpy(&V, Ptr, sizeof(V));
-            return V | 0xFF000000;
+            uint32_t v;
+            std::memcpy(&v, ptr, sizeof(v));
+            return v | 0xFF000000;
         }
         case D3DFMT_A8B8G8R8:
         {
-            uint32_t V;
-            std::memcpy(&V, Ptr, sizeof(V));
-            return PackArgb((uint8_t)(V >> 24), (uint8_t)(V), (uint8_t)(V >> 8), (uint8_t)(V >> 16));
+            uint32_t v;
+            std::memcpy(&v, ptr, sizeof(v));
+            return PackARGB((uint8_t)(v >> 24), (uint8_t)(v), (uint8_t)(v >> 8), (uint8_t)(v >> 16));
         }
         case D3DFMT_X8B8G8R8:
         {
-            uint32_t V;
-            std::memcpy(&V, Ptr, sizeof(V));
-            return PackArgb(255, (uint8_t)(V), (uint8_t)(V >> 8), (uint8_t)(V >> 16));
+            uint32_t v;
+            std::memcpy(&v, ptr, sizeof(v));
+            return PackARGB(255, (uint8_t)(v), (uint8_t)(v >> 8), (uint8_t)(v >> 16));
         }
         case D3DFMT_R8G8B8:
-            return PackArgb(255, Ptr[2], Ptr[1], Ptr[0]);
+            return PackARGB(255, ptr[2], ptr[1], ptr[0]);
         case D3DFMT_R5G6B5:
         {
-            uint16_t V;
-            std::memcpy(&V, Ptr, sizeof(V));
-            return PackArgb(255, Expand5((V >> 11) & 0x1F), Expand6((V >> 5) & 0x3F), Expand5(V & 0x1F));
+            uint16_t v;
+            std::memcpy(&v, ptr, sizeof(v));
+            return PackARGB(255, Expand5((v >> 11) & 0x1F), Expand6((v >> 5) & 0x3F), Expand5(v & 0x1F));
         }
         case D3DFMT_A1R5G5B5:
         {
-            uint16_t V;
-            std::memcpy(&V, Ptr, sizeof(V));
-            return PackArgb((V & 0x8000) ? 255u : 0u, Expand5((V >> 10) & 0x1F),
-                            Expand5((V >> 5) & 0x1F), Expand5(V & 0x1F));
+            uint16_t v;
+            std::memcpy(&v, ptr, sizeof(v));
+            return PackARGB((v & 0x8000) ? 255u : 0u, Expand5((v >> 10) & 0x1F),
+                            Expand5((v >> 5) & 0x1F), Expand5(v & 0x1F));
         }
         case D3DFMT_X1R5G5B5:
         {
-            uint16_t V;
-            std::memcpy(&V, Ptr, sizeof(V));
-            return PackArgb(255, Expand5((V >> 10) & 0x1F), Expand5((V >> 5) & 0x1F), Expand5(V & 0x1F));
+            uint16_t v;
+            std::memcpy(&v, ptr, sizeof(v));
+            return PackARGB(255, Expand5((v >> 10) & 0x1F), Expand5((v >> 5) & 0x1F), Expand5(v & 0x1F));
         }
         case D3DFMT_A4R4G4B4:
         {
-            uint16_t V;
-            std::memcpy(&V, Ptr, sizeof(V));
-            return PackArgb(Expand4((V >> 12) & 0xF), Expand4((V >> 8) & 0xF),
-                            Expand4((V >> 4) & 0xF), Expand4(V & 0xF));
+            uint16_t v;
+            std::memcpy(&v, ptr, sizeof(v));
+            return PackARGB(Expand4((v >> 12) & 0xF), Expand4((v >> 8) & 0xF),
+                            Expand4((v >> 4) & 0xF), Expand4(v & 0xF));
         }
         case D3DFMT_X4R4G4B4:
         {
-            uint16_t V;
-            std::memcpy(&V, Ptr, sizeof(V));
-            return PackArgb(255, Expand4((V >> 8) & 0xF), Expand4((V >> 4) & 0xF), Expand4(V & 0xF));
+            uint16_t v;
+            std::memcpy(&v, ptr, sizeof(v));
+            return PackARGB(255, Expand4((v >> 8) & 0xF), Expand4((v >> 4) & 0xF), Expand4(v & 0xF));
         }
         case D3DFMT_A8:
-            return PackArgb(Ptr[0], 255, 255, 255);
+            return PackARGB(ptr[0], 255, 255, 255);
         case D3DFMT_L8:
-            return PackArgb(255, Ptr[0], Ptr[0], Ptr[0]);
+            return PackARGB(255, ptr[0], ptr[0], ptr[0]);
         case D3DFMT_A8L8:
-            return PackArgb(Ptr[1], Ptr[0], Ptr[0], Ptr[0]);
+            return PackARGB(ptr[1], ptr[0], ptr[0], ptr[0]);
         case D3DFMT_A4L4:
         {
-            uint8_t L = Expand4(Ptr[0] & 0xF);
-            uint8_t A = Expand4((Ptr[0] >> 4) & 0xF);
-            return PackArgb(A, L, L, L);
+            uint8_t l = Expand4(ptr[0] & 0xF);
+            uint8_t a = Expand4((ptr[0] >> 4) & 0xF);
+            return PackARGB(a, l, l, l);
         }
         case D3DFMT_P8:
         {
-            if (Palette != nullptr)
+            if (palette != nullptr)
             {
-                const PALETTEENTRY& E = Palette[Ptr[0]];
-                return PackArgb(E.peFlags, E.peRed, E.peGreen, E.peBlue);
+                const PALETTEENTRY& e = palette[ptr[0]];
+                return PackARGB(e.peFlags, e.peRed, e.peGreen, e.peBlue);
             }
-            return PackArgb(255, Ptr[0], Ptr[0], Ptr[0]);
+            return PackARGB(255, ptr[0], ptr[0], ptr[0]);
         }
         case D3DFMT_A8P8:
         {
-            if (Palette != nullptr)
+            if (palette != nullptr)
             {
-                const PALETTEENTRY& E = Palette[Ptr[0]];
-                return PackArgb(Ptr[1], E.peRed, E.peGreen, E.peBlue);
+                const PALETTEENTRY& e = palette[ptr[0]];
+                return PackARGB(ptr[1], e.peRed, e.peGreen, e.peBlue);
             }
-            return PackArgb(Ptr[1], Ptr[0], Ptr[0], Ptr[0]);
+            return PackARGB(ptr[1], ptr[0], ptr[0], ptr[0]);
         }
         default:
             return 0xFF000000;
         }
     }
 
-    void WritePixelArgb(uint8_t* Ptr, D3DFORMAT Fmt, uint32_t Argb)
+    void WritePixelARGB(uint8_t* ptr, D3DFORMAT fmt, uint32_t argb)
     {
-        const uint8_t A = (uint8_t)(Argb >> 24);
-        const uint8_t R = (uint8_t)(Argb >> 16);
-        const uint8_t G = (uint8_t)(Argb >> 8);
-        const uint8_t B = (uint8_t)(Argb);
-        switch (Fmt)
+        const uint8_t a = (uint8_t)(argb >> 24);
+        const uint8_t r = (uint8_t)(argb >> 16);
+        const uint8_t g = (uint8_t)(argb >> 8);
+        const uint8_t b = (uint8_t)(argb);
+        switch (fmt)
         {
         case D3DFMT_A8R8G8B8:
-            std::memcpy(Ptr, &Argb, sizeof(Argb));
+            std::memcpy(ptr, &argb, sizeof(argb));
             break;
         case D3DFMT_X8R8G8B8:
         {
-            uint32_t V = Argb | 0xFF000000;
-            std::memcpy(Ptr, &V, sizeof(V));
+            uint32_t v = argb | 0xFF000000;
+            std::memcpy(ptr, &v, sizeof(v));
             break;
         }
         case D3DFMT_A8B8G8R8:
         {
-            uint32_t V = PackArgb(A, B, G, R);
-            std::memcpy(Ptr, &V, sizeof(V));
+            uint32_t v = PackARGB(a, b, g, r);
+            std::memcpy(ptr, &v, sizeof(v));
             break;
         }
         case D3DFMT_X8B8G8R8:
         {
-            uint32_t V = PackArgb(255, B, G, R);
-            std::memcpy(Ptr, &V, sizeof(V));
+            uint32_t v = PackARGB(255, b, g, r);
+            std::memcpy(ptr, &v, sizeof(v));
             break;
         }
         case D3DFMT_R8G8B8:
-            Ptr[0] = B;
-            Ptr[1] = G;
-            Ptr[2] = R;
+            ptr[0] = b;
+            ptr[1] = g;
+            ptr[2] = r;
             break;
         case D3DFMT_R5G6B5:
         {
-            uint16_t V = (uint16_t)(((R >> 3) << 11) | ((G >> 2) << 5) | (B >> 3));
-            std::memcpy(Ptr, &V, sizeof(V));
+            uint16_t v = (uint16_t)(((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3));
+            std::memcpy(ptr, &v, sizeof(v));
             break;
         }
         case D3DFMT_A1R5G5B5:
         {
-            uint16_t V = (uint16_t)(((A >= 128u ? 1u : 0u) << 15) | ((R >> 3) << 10) | ((G >> 3) << 5) | (B >> 3));
-            std::memcpy(Ptr, &V, sizeof(V));
+            uint16_t v = (uint16_t)(((a >= 128u ? 1u : 0u) << 15) | ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3));
+            std::memcpy(ptr, &v, sizeof(v));
             break;
         }
         case D3DFMT_X1R5G5B5:
         {
-            uint16_t V = (uint16_t)(((R >> 3) << 10) | ((G >> 3) << 5) | (B >> 3));
-            std::memcpy(Ptr, &V, sizeof(V));
+            uint16_t v = (uint16_t)(((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3));
+            std::memcpy(ptr, &v, sizeof(v));
             break;
         }
         case D3DFMT_A4R4G4B4:
         {
-            uint16_t V = (uint16_t)(((A >> 4) << 12) | ((R >> 4) << 8) | ((G >> 4) << 4) | (B >> 4));
-            std::memcpy(Ptr, &V, sizeof(V));
+            uint16_t v = (uint16_t)(((a >> 4) << 12) | ((r >> 4) << 8) | ((g >> 4) << 4) | (b >> 4));
+            std::memcpy(ptr, &v, sizeof(v));
             break;
         }
         case D3DFMT_X4R4G4B4:
         {
-            uint16_t V = (uint16_t)(((R >> 4) << 8) | ((G >> 4) << 4) | (B >> 4));
-            std::memcpy(Ptr, &V, sizeof(V));
+            uint16_t v = (uint16_t)(((r >> 4) << 8) | ((g >> 4) << 4) | (b >> 4));
+            std::memcpy(ptr, &v, sizeof(v));
             break;
         }
         case D3DFMT_A8:
-            Ptr[0] = A;
+            ptr[0] = a;
             break;
         case D3DFMT_L8:
-            Ptr[0] = (uint8_t)((77u * R + 150u * G + 29u * B) >> 8);
+            ptr[0] = (uint8_t)((77u * r + 150u * g + 29u * b) >> 8);
             break;
         case D3DFMT_A8L8:
-            Ptr[0] = (uint8_t)((77u * R + 150u * G + 29u * B) >> 8);
-            Ptr[1] = A;
+            ptr[0] = (uint8_t)((77u * r + 150u * g + 29u * b) >> 8);
+            ptr[1] = a;
             break;
         case D3DFMT_A4L4:
         {
-            uint8_t L = (uint8_t)((77u * R + 150u * G + 29u * B) >> 12);
-            Ptr[0] = (uint8_t)(((A >> 4) << 4) | (L & 0xFu));
+            uint8_t l = (uint8_t)((77u * r + 150u * g + 29u * b) >> 12);
+            ptr[0] = (uint8_t)(((a >> 4) << 4) | (l & 0xFu));
             break;
         }
         default:
@@ -407,126 +407,126 @@ namespace
     // =========================================================================
     // Software DXT1 / DXT3 / DXT5 decompressor (for DXT -> uncompressed fallback)
     // =========================================================================
-    void DecodeDxtColorBlock(const uint8_t* Block, bool bDxt1Alpha, uint32_t OutColors[16])
+    void DecodeDxtColorBlock(const uint8_t* block, bool dxt1Alpha, uint32_t outColors[16])
     {
-        uint16_t C0, C1;
-        uint32_t Bits;
-        std::memcpy(&C0, Block, sizeof(C0));
-        std::memcpy(&C1, Block + 2, sizeof(C1));
-        std::memcpy(&Bits, Block + 4, sizeof(Bits));
+        uint16_t c0, c1;
+        uint32_t bits;
+        std::memcpy(&c0, block, sizeof(c0));
+        std::memcpy(&c1, block + 2, sizeof(c1));
+        std::memcpy(&bits, block + 4, sizeof(bits));
 
-        uint8_t R[4], G[4], B[4], A[4];
-        R[0] = Expand5((C0 >> 11) & 0x1F);
-        G[0] = Expand6((C0 >> 5) & 0x3F);
-        B[0] = Expand5(C0 & 0x1F);
-        A[0] = 255;
+        uint8_t r[4], g[4], b[4], a[4];
+        r[0] = Expand5((c0 >> 11) & 0x1F);
+        g[0] = Expand6((c0 >> 5) & 0x3F);
+        b[0] = Expand5(c0 & 0x1F);
+        a[0] = 255;
 
-        R[1] = Expand5((C1 >> 11) & 0x1F);
-        G[1] = Expand6((C1 >> 5) & 0x3F);
-        B[1] = Expand5(C1 & 0x1F);
-        A[1] = 255;
+        r[1] = Expand5((c1 >> 11) & 0x1F);
+        g[1] = Expand6((c1 >> 5) & 0x3F);
+        b[1] = Expand5(c1 & 0x1F);
+        a[1] = 255;
 
-        if (!bDxt1Alpha || C0 > C1)
+        if (!dxt1Alpha || c0 > c1)
         {
-            R[2] = (uint8_t)((2u * R[0] + R[1]) / 3u);
-            G[2] = (uint8_t)((2u * G[0] + G[1]) / 3u);
-            B[2] = (uint8_t)((2u * B[0] + B[1]) / 3u);
-            A[2] = 255;
+            r[2] = (uint8_t)((2u * r[0] + r[1]) / 3u);
+            g[2] = (uint8_t)((2u * g[0] + g[1]) / 3u);
+            b[2] = (uint8_t)((2u * b[0] + b[1]) / 3u);
+            a[2] = 255;
 
-            R[3] = (uint8_t)((R[0] + 2u * R[1]) / 3u);
-            G[3] = (uint8_t)((G[0] + 2u * G[1]) / 3u);
-            B[3] = (uint8_t)((B[0] + 2u * B[1]) / 3u);
-            A[3] = 255;
+            r[3] = (uint8_t)((r[0] + 2u * r[1]) / 3u);
+            g[3] = (uint8_t)((g[0] + 2u * g[1]) / 3u);
+            b[3] = (uint8_t)((b[0] + 2u * b[1]) / 3u);
+            a[3] = 255;
         }
         else
         {
-            R[2] = (uint8_t)((R[0] + R[1]) / 2u);
-            G[2] = (uint8_t)((G[0] + G[1]) / 2u);
-            B[2] = (uint8_t)((B[0] + B[1]) / 2u);
-            A[2] = 255;
+            r[2] = (uint8_t)((r[0] + r[1]) / 2u);
+            g[2] = (uint8_t)((g[0] + g[1]) / 2u);
+            b[2] = (uint8_t)((b[0] + b[1]) / 2u);
+            a[2] = 255;
 
-            R[3] = G[3] = B[3] = A[3] = 0;
+            r[3] = g[3] = b[3] = a[3] = 0;
         }
 
         for (int i = 0; i < 16; ++i)
         {
-            const uint32_t Idx = (Bits >> (i * 2)) & 3;
-            OutColors[i] = PackArgb(A[Idx], R[Idx], G[Idx], B[Idx]);
+            const uint32_t idx = (bits >> (i * 2)) & 3;
+            outColors[i] = PackARGB(a[idx], r[idx], g[idx], b[idx]);
         }
     }
 
-    void DecompressDxtToArgb(const uint8_t* Src, UINT SrcPitch, D3DFORMAT Fmt,
-                             UINT Width, UINT Height, std::vector<uint32_t>& OutArgb)
+    void DecompressDxtToARGB(const uint8_t* src, UINT srcPitch, D3DFORMAT fmt,
+                             UINT width, UINT height, std::vector<uint32_t>& outARGB)
     {
-        OutArgb.assign((size_t)Width * (size_t)Height, 0u);
-        const UINT BlocksX = std::max<UINT>(1u, (Width + 3) / 4u);
-        const UINT BlocksY = std::max<UINT>(1u, (Height + 3) / 4u);
-        const UINT Stride = DxtBlockBytes(Fmt);
+        outARGB.assign((size_t)width * (size_t)height, 0u);
+        const UINT blocksX = std::max<UINT>(1u, (width + 3) / 4u);
+        const UINT blocksY = std::max<UINT>(1u, (height + 3) / 4u);
+        const UINT stride = DxtBlockBytes(fmt);
 
-        for (UINT by = 0; by < BlocksY; ++by)
+        for (UINT by = 0; by < blocksY; ++by)
         {
-            const uint8_t* Row = Src + (size_t)by * SrcPitch;
-            for (UINT bx = 0; bx < BlocksX; ++bx)
+            const uint8_t* row = src + (size_t)by * srcPitch;
+            for (UINT bx = 0; bx < blocksX; ++bx)
             {
-                const uint8_t* Blk = Row + (size_t)bx * Stride;
-                uint32_t Colors[16];
-                uint8_t Alphas[16];
-                bool bHasExplicitAlpha = false;
+                const uint8_t* blk = row + (size_t)bx * stride;
+                uint32_t colors[16];
+                uint8_t alphas[16];
+                bool hasExplicitAlpha = false;
 
-                if (Fmt == D3DFMT_DXT1)
+                if (fmt == D3DFMT_DXT1)
                 {
-                    DecodeDxtColorBlock(Blk, true, Colors);
+                    DecodeDxtColorBlock(blk, true, colors);
                 }
-                else if (Fmt == D3DFMT_DXT2 || Fmt == D3DFMT_DXT3)
+                else if (fmt == D3DFMT_DXT2 || fmt == D3DFMT_DXT3)
                 {
-                    bHasExplicitAlpha = true;
+                    hasExplicitAlpha = true;
                     for (int i = 0; i < 8; ++i)
                     {
-                        Alphas[i * 2]     = Expand4(Blk[i] & 0xF);
-                        Alphas[i * 2 + 1] = Expand4((Blk[i] >> 4) & 0xF);
+                        alphas[i * 2]     = Expand4(blk[i] & 0xF);
+                        alphas[i * 2 + 1] = Expand4((blk[i] >> 4) & 0xF);
                     }
-                    DecodeDxtColorBlock(Blk + 8, false, Colors);
+                    DecodeDxtColorBlock(blk + 8, false, colors);
                 }
                 else // DXT4 / DXT5
                 {
-                    bHasExplicitAlpha = true;
-                    uint8_t Pal[8];
-                    Pal[0] = Blk[0];
-                    Pal[1] = Blk[1];
-                    if (Pal[0] > Pal[1])
+                    hasExplicitAlpha = true;
+                    uint8_t pal[8];
+                    pal[0] = blk[0];
+                    pal[1] = blk[1];
+                    if (pal[0] > pal[1])
                     {
                         for (int k = 1; k <= 6; ++k)
-                            Pal[k + 1] = (uint8_t)(((7 - k) * Pal[0] + k * Pal[1]) / 7);
+                            pal[k + 1] = (uint8_t)(((7 - k) * pal[0] + k * pal[1]) / 7);
                     }
                     else
                     {
                         for (int k = 1; k <= 4; ++k)
-                            Pal[k + 1] = (uint8_t)(((5 - k) * Pal[0] + k * Pal[1]) / 5);
-                        Pal[6] = 0;
-                        Pal[7] = 255;
+                            pal[k + 1] = (uint8_t)(((5 - k) * pal[0] + k * pal[1]) / 5);
+                        pal[6] = 0;
+                        pal[7] = 255;
                     }
-                    uint64_t AlphaBits = 0;
+                    uint64_t alphaBits = 0;
                     for (int i = 0; i < 6; ++i)
-                        AlphaBits |= ((uint64_t)Blk[2 + i]) << (i * 8);
+                        alphaBits |= ((uint64_t)blk[2 + i]) << (i * 8);
                     for (int i = 0; i < 16; ++i)
-                        Alphas[i] = Pal[(AlphaBits >> (i * 3)) & 7];
-                    DecodeDxtColorBlock(Blk + 8, false, Colors);
+                        alphas[i] = pal[(alphaBits >> (i * 3)) & 7];
+                    DecodeDxtColorBlock(blk + 8, false, colors);
                 }
 
                 for (UINT py = 0; py < 4; ++py)
                 {
-                    const UINT Y = by * 4 + py;
-                    if (Y >= Height)
+                    const UINT y = by * 4 + py;
+                    if (y >= height)
                         break;
                     for (UINT px = 0; px < 4; ++px)
                     {
-                        const UINT X = bx * 4 + px;
-                        if (X >= Width)
+                        const UINT x = bx * 4 + px;
+                        if (x >= width)
                             break;
-                        uint32_t C = Colors[py * 4 + px];
-                        if (bHasExplicitAlpha)
-                            C = (C & 0x00FFFFFF) | ((uint32_t)Alphas[py * 4 + px] << 24);
-                        OutArgb[(size_t)Y * Width + X] = C;
+                        uint32_t c = colors[py * 4 + px];
+                        if (hasExplicitAlpha)
+                            c = (c & 0x00FFFFFF) | ((uint32_t)alphas[py * 4 + px] << 24);
+                        outARGB[(size_t)y * width + x] = c;
                     }
                 }
             }
@@ -536,29 +536,29 @@ namespace
     // =========================================================================
     // Resampling (nearest or bilinear)
     // =========================================================================
-    void ResampleArgb(const uint32_t* Src, UINT SrcW, UINT SrcH,
-                      std::vector<uint32_t>& Dst, UINT DstW, UINT DstH, DWORD Filter)
+    void ResampleARGB(const uint32_t* src, UINT srcW, UINT srcH,
+                      std::vector<uint32_t>& dst, UINT dstW, UINT dstH, DWORD filter)
     {
-        Dst.resize((size_t)DstW * (size_t)DstH);
-        const bool bNearest = (Filter == D3DX_FILTER_NONE || Filter == D3DX_FILTER_POINT ||
-                               (SrcW == DstW && SrcH == DstH));
-        if (bNearest)
+        dst.resize((size_t)dstW * (size_t)dstH);
+        const bool nearest = (filter == D3DX_FILTER_NONE || filter == D3DX_FILTER_POINT ||
+                               (srcW == dstW && srcH == dstH));
+        if (nearest)
         {
-            for (UINT y = 0; y < DstH; ++y)
+            for (UINT y = 0; y < dstH; ++y)
             {
-                const UINT sy = (SrcH == DstH) ? y : (UINT)(((uint64_t)y * SrcH) / DstH);
-                const uint32_t* SrcRow = Src + (size_t)sy * SrcW;
-                uint32_t* DstRow = Dst.data() + (size_t)y * DstW;
-                if (SrcW == DstW)
+                const UINT sy = (srcH == dstH) ? y : (UINT)(((uint64_t)y * srcH) / dstH);
+                const uint32_t* srcRow = src + (size_t)sy * srcW;
+                uint32_t* dstRow = dst.data() + (size_t)y * dstW;
+                if (srcW == dstW)
                 {
-                    std::memcpy(DstRow, SrcRow, (size_t)DstW * 4);
+                    std::memcpy(dstRow, srcRow, (size_t)dstW * 4);
                 }
                 else
                 {
-                    for (UINT x = 0; x < DstW; ++x)
+                    for (UINT x = 0; x < dstW; ++x)
                     {
-                        const UINT sx = (UINT)(((uint64_t)x * SrcW) / DstW);
-                        DstRow[x] = SrcRow[sx];
+                        const UINT sx = (UINT)(((uint64_t)x * srcW) / dstW);
+                        dstRow[x] = srcRow[sx];
                     }
                 }
             }
@@ -566,41 +566,41 @@ namespace
         }
 
         // Bilinear filter
-        for (UINT y = 0; y < DstH; ++y)
+        for (UINT y = 0; y < dstH; ++y)
         {
-            const float fy = ((float)y + 0.5f) * ((float)SrcH / (float)DstH) - 0.5f;
-            const int y0 = std::max<int>(0, std::min<int>((int)SrcH - 1, (int)std::floor(fy)));
-            const int y1 = std::min<int>((int)SrcH - 1, y0 + 1);
+            const float fy = ((float)y + 0.5f) * ((float)srcH / (float)dstH) - 0.5f;
+            const int y0 = std::max<int>(0, std::min<int>((int)srcH - 1, (int)std::floor(fy)));
+            const int y1 = std::min<int>((int)srcH - 1, y0 + 1);
             const float wy = std::max<float>(0.0f, std::min<float>(1.0f, fy - (float)y0));
-            const uint32_t* Row0 = Src + (size_t)y0 * SrcW;
-            const uint32_t* Row1 = Src + (size_t)y1 * SrcW;
-            uint32_t* DstRow = Dst.data() + (size_t)y * DstW;
+            const uint32_t* row0 = src + (size_t)y0 * srcW;
+            const uint32_t* row1 = src + (size_t)y1 * srcW;
+            uint32_t* dstRow = dst.data() + (size_t)y * dstW;
 
-            for (UINT x = 0; x < DstW; ++x)
+            for (UINT x = 0; x < dstW; ++x)
             {
-                const float fx = ((float)x + 0.5f) * ((float)SrcW / (float)DstW) - 0.5f;
-                const int x0 = std::max<int>(0, std::min<int>((int)SrcW - 1, (int)std::floor(fx)));
-                const int x1 = std::min<int>((int)SrcW - 1, x0 + 1);
+                const float fx = ((float)x + 0.5f) * ((float)srcW / (float)dstW) - 0.5f;
+                const int x0 = std::max<int>(0, std::min<int>((int)srcW - 1, (int)std::floor(fx)));
+                const int x1 = std::min<int>((int)srcW - 1, x0 + 1);
                 const float wx = std::max<float>(0.0f, std::min<float>(1.0f, fx - (float)x0));
 
-                const uint32_t C00 = Row0[x0];
-                const uint32_t C10 = Row0[x1];
-                const uint32_t C01 = Row1[x0];
-                const uint32_t C11 = Row1[x1];
+                const uint32_t c00 = row0[x0];
+                const uint32_t c10 = row0[x1];
+                const uint32_t c01 = row1[x0];
+                const uint32_t c11 = row1[x1];
 
-                const float W00 = (1.0f - wx) * (1.0f - wy);
-                const float W10 = wx * (1.0f - wy);
-                const float W01 = (1.0f - wx) * wy;
-                const float W11 = wx * wy;
+                const float w00 = (1.0f - wx) * (1.0f - wy);
+                const float w10 = wx * (1.0f - wy);
+                const float w01 = (1.0f - wx) * wy;
+                const float w11 = wx * wy;
 
-                auto Blend = [&](int Shift) -> uint8_t {
-                    const float V = ((C00 >> Shift) & 0xFF) * W00 +
-                                    ((C10 >> Shift) & 0xFF) * W10 +
-                                    ((C01 >> Shift) & 0xFF) * W01 +
-                                    ((C11 >> Shift) & 0xFF) * W11 + 0.5f;
-                    return (uint8_t)std::max<int>(0, std::min<int>(255, (int)V));
+                auto blend = [&](int shift) -> uint8_t {
+                    const float v = ((c00 >> shift) & 0xFF) * w00 +
+                                    ((c10 >> shift) & 0xFF) * w10 +
+                                    ((c01 >> shift) & 0xFF) * w01 +
+                                    ((c11 >> shift) & 0xFF) * w11 + 0.5f;
+                    return (uint8_t)std::max<int>(0, std::min<int>(255, (int)v));
                 };
-                DstRow[x] = PackArgb(Blend(24), Blend(16), Blend(8), Blend(0));
+                dstRow[x] = PackARGB(blend(24), blend(16), blend(8), blend(0));
             }
         }
     }
@@ -608,150 +608,150 @@ namespace
     // =========================================================================
     // TGA decoder (uncompressed & RLE, 8/16/24/32-bit, top/bottom origin)
     // =========================================================================
-    bool ParseTgaHeader(const uint8_t* Data, UINT Size, UINT& OutW, UINT& OutH,
-                        D3DFORMAT& OutFmt, uint8_t& OutImgType, uint8_t& OutBpp,
-                        uint8_t& OutDescriptor, UINT& OutPixelOffset,
-                        const uint8_t*& OutColorMap, UINT& OutColorMapEntries, uint8_t& OutColorMapBpp)
+    bool ParseTGAHeader(const uint8_t* data, UINT size, UINT& outW, UINT& outH,
+                        D3DFORMAT& outFmt, uint8_t& outImgType, uint8_t& outBpp,
+                        uint8_t& outDescriptor, UINT& outPixelOffset,
+                        const uint8_t*& outColorMap, UINT& outColorMapEntries, uint8_t& outColorMapBpp)
     {
-        if (Size < 18)
+        if (size < 18)
             return false;
-        const uint8_t IdLen = Data[0];
-        const uint8_t ColorMapType = Data[1];
-        const uint8_t ImgType = Data[2];
-        const uint16_t CmLen = (uint16_t)(Data[5] | (Data[6] << 8));
-        const uint8_t CmBpp = Data[7];
-        const uint16_t W = (uint16_t)(Data[12] | (Data[13] << 8));
-        const uint16_t H = (uint16_t)(Data[14] | (Data[15] << 8));
-        const uint8_t Bpp = Data[16];
-        const uint8_t Desc = Data[17];
+        const uint8_t idLen = data[0];
+        const uint8_t colorMapType = data[1];
+        const uint8_t imgType = data[2];
+        const uint16_t cmLen = (uint16_t)(data[5] | (data[6] << 8));
+        const uint8_t cmBpp = data[7];
+        const uint16_t w = (uint16_t)(data[12] | (data[13] << 8));
+        const uint16_t h = (uint16_t)(data[14] | (data[15] << 8));
+        const uint8_t bpp = data[16];
+        const uint8_t desc = data[17];
 
-        if (ColorMapType > 1)
+        if (colorMapType > 1)
             return false;
-        if (ImgType != kTgaColorMapped && ImgType != kTgaTrueColor && ImgType != kTgaGrayscale &&
-            ImgType != kTgaRleColorMapped && ImgType != kTgaRleTrueColor && ImgType != kTgaRleGrayscale)
+        if (imgType != TGA_COLOR_MAPPED && imgType != TGA_TRUE_COLOR && imgType != TGA_GRAYSCALE &&
+            imgType != TGA_RLE_COLOR_MAPPED && imgType != TGA_RLE_TRUE_COLOR && imgType != TGA_RLE_GRAYSCALE)
             return false;
-        if (W == 0 || H == 0)
+        if (w == 0 || h == 0)
             return false;
-        if (Bpp != 8 && Bpp != 15 && Bpp != 16 && Bpp != 24 && Bpp != 32)
-            return false;
-
-        const UINT CmBytes = (ColorMapType == 1) ? (UINT)CmLen * ((CmBpp + 7u) / 8u) : 0u;
-        const UINT PixOff = 18 + (UINT)IdLen + CmBytes;
-        if (PixOff >= Size)
+        if (bpp != 8 && bpp != 15 && bpp != 16 && bpp != 24 && bpp != 32)
             return false;
 
-        OutW = W;
-        OutH = H;
-        OutImgType = ImgType;
-        OutBpp = Bpp;
-        OutDescriptor = Desc;
-        OutPixelOffset = PixOff;
-        OutColorMap = (ColorMapType == 1) ? (Data + 18 + IdLen) : nullptr;
-        OutColorMapEntries = CmLen;
-        OutColorMapBpp = CmBpp;
+        const UINT cmBytes = (colorMapType == 1) ? (UINT)cmLen * ((cmBpp + 7u) / 8u) : 0u;
+        const UINT pixOff = 18 + (UINT)idLen + cmBytes;
+        if (pixOff >= size)
+            return false;
 
-        if (Bpp == 32)
-            OutFmt = D3DFMT_A8R8G8B8;
-        else if (Bpp == 24)
-            OutFmt = D3DFMT_R8G8B8;
-        else if (Bpp == 16 || Bpp == 15)
-            OutFmt = D3DFMT_A1R5G5B5;
+        outW = w;
+        outH = h;
+        outImgType = imgType;
+        outBpp = bpp;
+        outDescriptor = desc;
+        outPixelOffset = pixOff;
+        outColorMap = (colorMapType == 1) ? (data + 18 + idLen) : nullptr;
+        outColorMapEntries = cmLen;
+        outColorMapBpp = cmBpp;
+
+        if (bpp == 32)
+            outFmt = D3DFMT_A8R8G8B8;
+        else if (bpp == 24)
+            outFmt = D3DFMT_R8G8B8;
+        else if (bpp == 16 || bpp == 15)
+            outFmt = D3DFMT_A1R5G5B5;
         else
-            OutFmt = (ImgType == kTgaGrayscale || ImgType == kTgaRleGrayscale) ? D3DFMT_L8 : D3DFMT_A8R8G8B8;
+            outFmt = (imgType == TGA_GRAYSCALE || imgType == TGA_RLE_GRAYSCALE) ? D3DFMT_L8 : D3DFMT_A8R8G8B8;
         return true;
     }
 
-    uint32_t DecodeTgaSample(const uint8_t* P, uint8_t Bpp, uint8_t ImgType,
-                             const uint8_t* ColorMap, UINT ColorMapEntries, uint8_t ColorMapBpp)
+    uint32_t DecodeTGASample(const uint8_t* p, uint8_t bpp, uint8_t imgType,
+                             const uint8_t* colorMap, UINT colorMapEntries, uint8_t colorMapBpp)
     {
-        if (ImgType == kTgaColorMapped || ImgType == kTgaRleColorMapped)
+        if (imgType == TGA_COLOR_MAPPED || imgType == TGA_RLE_COLOR_MAPPED)
         {
-            const uint8_t Idx = P[0];
-            if (ColorMap != nullptr && Idx < ColorMapEntries)
+            const uint8_t idx = p[0];
+            if (colorMap != nullptr && idx < colorMapEntries)
             {
-                const UINT Stride = (ColorMapBpp + 7u) / 8u;
-                return DecodeTgaSample(ColorMap + (size_t)Idx * Stride, ColorMapBpp, kTgaTrueColor, nullptr, 0, 0);
+                const UINT stride = (colorMapBpp + 7u) / 8u;
+                return DecodeTGASample(colorMap + (size_t)idx * stride, colorMapBpp, TGA_TRUE_COLOR, nullptr, 0, 0);
             }
-            return PackArgb(255, Idx, Idx, Idx);
+            return PackARGB(255, idx, idx, idx);
         }
-        if (ImgType == kTgaGrayscale || ImgType == kTgaRleGrayscale)
-            return PackArgb(255, P[0], P[0], P[0]);
-        if (Bpp == 32)
-            return PackArgb(P[3], P[2], P[1], P[0]);
-        if (Bpp == 24)
-            return PackArgb(255, P[2], P[1], P[0]);
-        if (Bpp == 16 || Bpp == 15)
+        if (imgType == TGA_GRAYSCALE || imgType == TGA_RLE_GRAYSCALE)
+            return PackARGB(255, p[0], p[0], p[0]);
+        if (bpp == 32)
+            return PackARGB(p[3], p[2], p[1], p[0]);
+        if (bpp == 24)
+            return PackARGB(255, p[2], p[1], p[0]);
+        if (bpp == 16 || bpp == 15)
         {
-            const uint16_t V = (uint16_t)(P[0] | (P[1] << 8));
-            const uint8_t A = (Bpp == 16 && (V & 0x8000) == 0) ? 0u : 255u;
-            return PackArgb(A, Expand5((V >> 10) & 0x1F), Expand5((V >> 5) & 0x1F), Expand5(V & 0x1F));
+            const uint16_t v = (uint16_t)(p[0] | (p[1] << 8));
+            const uint8_t a = (bpp == 16 && (v & 0x8000) == 0) ? 0u : 255u;
+            return PackARGB(a, Expand5((v >> 10) & 0x1F), Expand5((v >> 5) & 0x1F), Expand5(v & 0x1F));
         }
-        return PackArgb(255, P[0], P[0], P[0]);
+        return PackARGB(255, p[0], p[0], p[0]);
     }
 
-    bool DecodeTgaToArgb(const uint8_t* Data, UINT Size, UINT& OutW, UINT& OutH,
-                         std::vector<uint32_t>& OutArgb)
+    bool DecodeTGAToARGB(const uint8_t* data, UINT size, UINT& outW, UINT& outH,
+                         std::vector<uint32_t>& outARGB)
     {
-        D3DFORMAT Fmt = D3DFMT_UNKNOWN;
-        uint8_t ImgType = 0, Bpp = 0, Desc = 0, CmBpp = 0;
-        UINT PixOff = 0, CmEntries = 0;
-        const uint8_t* ColorMap = nullptr;
-        if (!ParseTgaHeader(Data, Size, OutW, OutH, Fmt, ImgType, Bpp, Desc, PixOff, ColorMap, CmEntries, CmBpp))
+        D3DFORMAT fmt = D3DFMT_UNKNOWN;
+        uint8_t imgType = 0, bpp = 0, desc = 0, cmBpp = 0;
+        UINT pixOff = 0, cmEntries = 0;
+        const uint8_t* colorMap = nullptr;
+        if (!ParseTGAHeader(data, size, outW, outH, fmt, imgType, bpp, desc, pixOff, colorMap, cmEntries, cmBpp))
             return false;
 
-        const UINT PixelBytes = (Bpp + 7u) / 8u;
-        const size_t TotalPixels = (size_t)OutW * (size_t)OutH;
-        std::vector<uint32_t> Linear(TotalPixels, 0u);
+        const UINT pixelBytes = (bpp + 7u) / 8u;
+        const size_t totalPixels = (size_t)outW * (size_t)outH;
+        std::vector<uint32_t> linear(totalPixels, 0u);
 
-        const uint8_t* Cur = Data + PixOff;
-        const uint8_t* End = Data + Size;
-        const bool bRle = (ImgType >= kTgaRleColorMapped);
+        const uint8_t* cur = data + pixOff;
+        const uint8_t* end = data + size;
+        const bool rle = (imgType >= TGA_RLE_COLOR_MAPPED);
 
-        if (!bRle)
+        if (!rle)
         {
-            if ((size_t)(End - Cur) < TotalPixels * PixelBytes)
+            if ((size_t)(end - cur) < totalPixels * pixelBytes)
                 return false;
-            for (size_t i = 0; i < TotalPixels; ++i)
+            for (size_t i = 0; i < totalPixels; ++i)
             {
-                Linear[i] = DecodeTgaSample(Cur, Bpp, ImgType, ColorMap, CmEntries, CmBpp);
-                Cur += PixelBytes;
+                linear[i] = DecodeTGASample(cur, bpp, imgType, colorMap, cmEntries, cmBpp);
+                cur += pixelBytes;
             }
         }
         else
         {
-            size_t Written = 0;
-            while (Written < TotalPixels && Cur < End)
+            size_t written = 0;
+            while (written < totalPixels && cur < end)
             {
-                const uint8_t Header = *Cur++;
-                const UINT Count = (Header & 0x7Fu) + 1u;
-                if ((Header & 0x80) != 0)
+                const uint8_t header = *cur++;
+                const UINT count = (header & 0x7Fu) + 1u;
+                if ((header & 0x80) != 0)
                 {
-                    if ((size_t)(End - Cur) < PixelBytes)
+                    if ((size_t)(end - cur) < pixelBytes)
                         break;
-                    const uint32_t Val = DecodeTgaSample(Cur, Bpp, ImgType, ColorMap, CmEntries, CmBpp);
-                    Cur += PixelBytes;
-                    for (UINT k = 0; k < Count && Written < TotalPixels; ++k)
-                        Linear[Written++] = Val;
+                    const uint32_t val = DecodeTGASample(cur, bpp, imgType, colorMap, cmEntries, cmBpp);
+                    cur += pixelBytes;
+                    for (UINT k = 0; k < count && written < totalPixels; ++k)
+                        linear[written++] = val;
                 }
                 else
                 {
-                    for (UINT k = 0; k < Count && Written < TotalPixels; ++k)
+                    for (UINT k = 0; k < count && written < totalPixels; ++k)
                     {
-                        if ((size_t)(End - Cur) < PixelBytes)
+                        if ((size_t)(end - cur) < pixelBytes)
                             break;
-                        Linear[Written++] = DecodeTgaSample(Cur, Bpp, ImgType, ColorMap, CmEntries, CmBpp);
-                        Cur += PixelBytes;
+                        linear[written++] = DecodeTGASample(cur, bpp, imgType, colorMap, cmEntries, cmBpp);
+                        cur += pixelBytes;
                     }
                 }
             }
         }
 
-        const bool bTopOrigin = (Desc & kTgaDescTopOrigin) != 0;
-        OutArgb.resize(TotalPixels);
-        for (UINT y = 0; y < OutH; ++y)
+        const bool topOrigin = (desc & TGA_DESC_TOP_ORIGIN) != 0;
+        outARGB.resize(totalPixels);
+        for (UINT y = 0; y < outH; ++y)
         {
-            const UINT SrcY = bTopOrigin ? y : (OutH - 1 - y);
-            std::memcpy(OutArgb.data() + (size_t)y * OutW, Linear.data() + (size_t)SrcY * OutW, (size_t)OutW * 4);
+            const UINT srcY = topOrigin ? y : (outH - 1 - y);
+            std::memcpy(outARGB.data() + (size_t)y * outW, linear.data() + (size_t)srcY * outW, (size_t)outW * 4);
         }
         return true;
     }
@@ -759,284 +759,284 @@ namespace
     // =========================================================================
     // WIC helper (BMP / PNG / JPG / GIF / TIFF decoding & PNG/JPG encoding)
     // =========================================================================
-    struct FWicInit
+    struct WicInit
     {
-        bool bNeedUninit = false;
-        IWICImagingFactory* Factory = nullptr;
+        bool needUninit = false;
+        IWICImagingFactory* factory = nullptr;
 
-        FWicInit()
+        WicInit()
         {
-            const HRESULT CoHr = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
-            bNeedUninit = (CoHr == S_OK || CoHr == S_FALSE);
+            const HRESULT coHr = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+            needUninit = (coHr == S_OK || coHr == S_FALSE);
             CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER,
-                             IID_PPV_ARGS(&Factory));
+                             IID_PPV_ARGS(&factory));
         }
 
-        ~FWicInit()
+        ~WicInit()
         {
-            if (Factory != nullptr)
-                Factory->Release();
-            if (bNeedUninit)
+            if (factory != nullptr)
+                factory->Release();
+            if (needUninit)
                 CoUninitialize();
         }
     };
 
-    D3DXIMAGE_FILEFORMAT WicContainerToIff(const GUID& Container)
+    D3DXIMAGE_FILEFORMAT WicContainerToIff(const GUID& container)
     {
-        if (IsEqualGUID(Container, GUID_ContainerFormatBmp)) return D3DXIFF_BMP;
-        if (IsEqualGUID(Container, GUID_ContainerFormatJpeg)) return D3DXIFF_JPG;
-        if (IsEqualGUID(Container, GUID_ContainerFormatPng)) return D3DXIFF_PNG;
+        if (IsEqualGUID(container, GUID_ContainerFormatBmp)) return D3DXIFF_BMP;
+        if (IsEqualGUID(container, GUID_ContainerFormatJpeg)) return D3DXIFF_JPG;
+        if (IsEqualGUID(container, GUID_ContainerFormatPng)) return D3DXIFF_PNG;
         return D3DXIFF_BMP;
     }
 
-    bool DecodeWicImageInfo(const void* SrcData, UINT SrcSize, _D3DXIMAGE_INFO* Info)
+    bool DecodeWicImageInfo(const void* srcData, UINT srcSize, _D3DXIMAGE_INFO* info)
     {
-        FWicInit Wic;
-        if (Wic.Factory == nullptr)
+        WicInit wic;
+        if (wic.factory == nullptr)
             return false;
 
-        IWICStream* Stream = nullptr;
-        if (FAILED(Wic.Factory->CreateStream(&Stream)))
+        IWICStream* stream = nullptr;
+        if (FAILED(wic.factory->CreateStream(&stream)))
             return false;
-        HRESULT Hr = Stream->InitializeFromMemory((BYTE*)SrcData, SrcSize);
-        IWICBitmapDecoder* Decoder = nullptr;
-        if (SUCCEEDED(Hr))
-            Hr = Wic.Factory->CreateDecoderFromStream(Stream, nullptr, WICDecodeMetadataCacheOnDemand, &Decoder);
-        IWICBitmapFrameDecode* Frame = nullptr;
-        if (SUCCEEDED(Hr))
-            Hr = Decoder->GetFrame(0, &Frame);
-        if (SUCCEEDED(Hr))
+        HRESULT hr = stream->InitializeFromMemory((BYTE*)srcData, srcSize);
+        IWICBitmapDecoder* decoder = nullptr;
+        if (SUCCEEDED(hr))
+            hr = wic.factory->CreateDecoderFromStream(stream, nullptr, WICDecodeMetadataCacheOnDemand, &decoder);
+        IWICBitmapFrameDecode* frame = nullptr;
+        if (SUCCEEDED(hr))
+            hr = decoder->GetFrame(0, &frame);
+        if (SUCCEEDED(hr))
         {
-            UINT W = 0, H = 0;
-            GUID Container = {};
-            Frame->GetSize(&W, &H);
-            Decoder->GetContainerFormat(&Container);
-            Info->Width = W;
-            Info->Height = H;
-            Info->Depth = 1;
-            Info->MipLevels = 1;
-            Info->Format = D3DFMT_A8R8G8B8;
-            Info->ResourceType = D3DRTYPE_TEXTURE;
-            Info->ImageFileFormat = WicContainerToIff(Container);
+            UINT w = 0, h = 0;
+            GUID container = {};
+            frame->GetSize(&w, &h);
+            decoder->GetContainerFormat(&container);
+            info->Width = w;
+            info->Height = h;
+            info->Depth = 1;
+            info->MipLevels = 1;
+            info->Format = D3DFMT_A8R8G8B8;
+            info->ResourceType = D3DRTYPE_TEXTURE;
+            info->ImageFileFormat = WicContainerToIff(container);
         }
-        if (Frame != nullptr) Frame->Release();
-        if (Decoder != nullptr) Decoder->Release();
-        Stream->Release();
-        return SUCCEEDED(Hr);
+        if (frame != nullptr) frame->Release();
+        if (decoder != nullptr) decoder->Release();
+        stream->Release();
+        return SUCCEEDED(hr);
     }
 
-    bool DecodeWicToArgb(const void* SrcData, UINT SrcSize, UINT& OutW, UINT& OutH,
-                         std::vector<uint32_t>& OutArgb, D3DXIMAGE_FILEFORMAT* OutIff = nullptr)
+    bool DecodeWicToARGB(const void* srcData, UINT srcSize, UINT& outW, UINT& outH,
+                         std::vector<uint32_t>& outARGB, D3DXIMAGE_FILEFORMAT* outIff = nullptr)
     {
-        FWicInit Wic;
-        if (Wic.Factory == nullptr)
+        WicInit wic;
+        if (wic.factory == nullptr)
             return false;
 
-        IWICStream* Stream = nullptr;
-        if (FAILED(Wic.Factory->CreateStream(&Stream)))
+        IWICStream* stream = nullptr;
+        if (FAILED(wic.factory->CreateStream(&stream)))
             return false;
-        HRESULT Hr = Stream->InitializeFromMemory((BYTE*)SrcData, SrcSize);
-        IWICBitmapDecoder* Decoder = nullptr;
-        if (SUCCEEDED(Hr))
-            Hr = Wic.Factory->CreateDecoderFromStream(Stream, nullptr, WICDecodeMetadataCacheOnDemand, &Decoder);
-        IWICBitmapFrameDecode* Frame = nullptr;
-        if (SUCCEEDED(Hr))
-            Hr = Decoder->GetFrame(0, &Frame);
-        IWICFormatConverter* Conv = nullptr;
-        if (SUCCEEDED(Hr))
-            Hr = Wic.Factory->CreateFormatConverter(&Conv);
-        if (SUCCEEDED(Hr))
-            Hr = Conv->Initialize(Frame, GUID_WICPixelFormat32bppBGRA, WICBitmapDitherTypeNone,
+        HRESULT hr = stream->InitializeFromMemory((BYTE*)srcData, srcSize);
+        IWICBitmapDecoder* decoder = nullptr;
+        if (SUCCEEDED(hr))
+            hr = wic.factory->CreateDecoderFromStream(stream, nullptr, WICDecodeMetadataCacheOnDemand, &decoder);
+        IWICBitmapFrameDecode* frame = nullptr;
+        if (SUCCEEDED(hr))
+            hr = decoder->GetFrame(0, &frame);
+        IWICFormatConverter* conv = nullptr;
+        if (SUCCEEDED(hr))
+            hr = wic.factory->CreateFormatConverter(&conv);
+        if (SUCCEEDED(hr))
+            hr = conv->Initialize(frame, GUID_WICPixelFormat32bppBGRA, WICBitmapDitherTypeNone,
                                   nullptr, 0.0, WICBitmapPaletteTypeCustom);
-        if (SUCCEEDED(Hr))
+        if (SUCCEEDED(hr))
         {
-            UINT W = 0, H = 0;
-            Frame->GetSize(&W, &H);
-            OutW = W;
-            OutH = H;
-            OutArgb.resize((size_t)W * (size_t)H);
-            Hr = Conv->CopyPixels(nullptr, W * 4, W * H * 4, (BYTE*)OutArgb.data());
-            if (SUCCEEDED(Hr) && OutIff != nullptr)
+            UINT w = 0, h = 0;
+            frame->GetSize(&w, &h);
+            outW = w;
+            outH = h;
+            outARGB.resize((size_t)w * (size_t)h);
+            hr = conv->CopyPixels(nullptr, w * 4, w * h * 4, (BYTE*)outARGB.data());
+            if (SUCCEEDED(hr) && outIff != nullptr)
             {
-                GUID Container = {};
-                Decoder->GetContainerFormat(&Container);
-                *OutIff = WicContainerToIff(Container);
+                GUID container = {};
+                decoder->GetContainerFormat(&container);
+                *outIff = WicContainerToIff(container);
             }
         }
-        if (Conv != nullptr) Conv->Release();
-        if (Frame != nullptr) Frame->Release();
-        if (Decoder != nullptr) Decoder->Release();
-        Stream->Release();
-        return SUCCEEDED(Hr);
+        if (conv != nullptr) conv->Release();
+        if (frame != nullptr) frame->Release();
+        if (decoder != nullptr) decoder->Release();
+        stream->Release();
+        return SUCCEEDED(hr);
     }
 
-    bool IsDdsBuffer(const void* SrcData, UINT SrcSize)
+    bool IsDDSBuffer(const void* srcData, UINT srcSize)
     {
-        if (SrcData == nullptr || SrcSize < 4 + sizeof(FDdsHeader))
+        if (srcData == nullptr || srcSize < 4 + sizeof(DDSHeader))
             return false;
-        uint32_t Magic = 0;
-        std::memcpy(&Magic, SrcData, sizeof(Magic));
-        if (Magic != kDdsMagic)
+        uint32_t magic = 0;
+        std::memcpy(&magic, srcData, sizeof(magic));
+        if (magic != DDS_MAGIC)
             return false;
-        FDdsHeader Hdr;
-        std::memcpy(&Hdr, (const uint8_t*)SrcData + 4, sizeof(Hdr));
-        return Hdr.Size == sizeof(FDdsHeader) && Hdr.Width > 0 && Hdr.Height > 0;
+        DDSHeader hdr;
+        std::memcpy(&hdr, (const uint8_t*)srcData + 4, sizeof(hdr));
+        return hdr.size == sizeof(DDSHeader) && hdr.width > 0 && hdr.height > 0;
     }
 
-    bool CheckDeviceFormatSupported(IDirect3DDevice9* Device, D3DFORMAT Format, D3DRESOURCETYPE RType)
+    bool CheckDeviceFormatSupported(IDirect3DDevice9* device, D3DFORMAT format, D3DRESOURCETYPE rType)
     {
-        IDirect3D9* D3d = nullptr;
-        if (FAILED(Device->GetDirect3D(&D3d)) || D3d == nullptr)
+        IDirect3D9* d3d = nullptr;
+        if (FAILED(device->GetDirect3D(&d3d)) || d3d == nullptr)
             return false;
-        D3DDEVICE_CREATION_PARAMETERS Cp = {};
-        D3DDISPLAYMODE Mode = {};
-        bool bOk = false;
-        if (SUCCEEDED(Device->GetCreationParameters(&Cp)) &&
-            SUCCEEDED(D3d->GetAdapterDisplayMode(Cp.AdapterOrdinal, &Mode)))
+        D3DDEVICE_CREATION_PARAMETERS cp = {};
+        D3DDISPLAYMODE mode = {};
+        bool ok = false;
+        if (SUCCEEDED(device->GetCreationParameters(&cp)) &&
+            SUCCEEDED(d3d->GetAdapterDisplayMode(cp.AdapterOrdinal, &mode)))
         {
-            bOk = SUCCEEDED(D3d->CheckDeviceFormat(Cp.AdapterOrdinal, Cp.DeviceType, Mode.Format,
-                                                   0, RType, Format));
+            ok = SUCCEEDED(d3d->CheckDeviceFormat(cp.AdapterOrdinal, cp.DeviceType, mode.Format,
+                                                   0, rType, format));
         }
-        D3d->Release();
-        return bOk;
+        d3d->Release();
+        return ok;
     }
 
-    HRESULT SaveWicFile(LPCSTR FileName, const GUID& ContainerFormat,
-                        const uint32_t* Bgra, UINT Width, UINT Height)
+    HRESULT SaveWicFile(LPCSTR fileName, const GUID& containerFormat,
+                        const uint32_t* bgra, UINT width, UINT height)
     {
-        FWicInit Wic;
-        if (Wic.Factory == nullptr)
+        WicInit wic;
+        if (wic.factory == nullptr)
             return E_FAIL;
 
-        int WideLen = MultiByteToWideChar(CP_ACP, 0, FileName, -1, nullptr, 0);
-        if (WideLen <= 0)
+        int wideLen = MultiByteToWideChar(CP_ACP, 0, fileName, -1, nullptr, 0);
+        if (wideLen <= 0)
             return E_INVALIDARG;
-        std::vector<wchar_t> WidePath((size_t)WideLen);
-        MultiByteToWideChar(CP_ACP, 0, FileName, -1, WidePath.data(), WideLen);
+        std::vector<wchar_t> widePath((size_t)wideLen);
+        MultiByteToWideChar(CP_ACP, 0, fileName, -1, widePath.data(), wideLen);
 
-        IWICStream* Stream = nullptr;
-        HRESULT Hr = Wic.Factory->CreateStream(&Stream);
-        if (SUCCEEDED(Hr))
-            Hr = Stream->InitializeFromFilename(WidePath.data(), GENERIC_WRITE);
-        IWICBitmapEncoder* Encoder = nullptr;
-        if (SUCCEEDED(Hr))
-            Hr = Wic.Factory->CreateEncoder(ContainerFormat, nullptr, &Encoder);
-        if (SUCCEEDED(Hr))
-            Hr = Encoder->Initialize(Stream, WICBitmapEncoderNoCache);
-        IWICBitmapFrameEncode* Frame = nullptr;
-        if (SUCCEEDED(Hr))
-            Hr = Encoder->CreateNewFrame(&Frame, nullptr);
-        if (SUCCEEDED(Hr))
-            Hr = Frame->Initialize(nullptr);
-        if (SUCCEEDED(Hr))
-            Hr = Frame->SetSize(Width, Height);
-        WICPixelFormatGUID PixFmt = GUID_WICPixelFormat32bppBGRA;
-        if (SUCCEEDED(Hr))
-            Hr = Frame->SetPixelFormat(&PixFmt);
-        if (SUCCEEDED(Hr))
-            Hr = Frame->WritePixels(Height, Width * 4, Width * Height * 4, (BYTE*)Bgra);
-        if (SUCCEEDED(Hr))
-            Hr = Frame->Commit();
-        if (SUCCEEDED(Hr))
-            Hr = Encoder->Commit();
+        IWICStream* stream = nullptr;
+        HRESULT hr = wic.factory->CreateStream(&stream);
+        if (SUCCEEDED(hr))
+            hr = stream->InitializeFromFilename(widePath.data(), GENERIC_WRITE);
+        IWICBitmapEncoder* encoder = nullptr;
+        if (SUCCEEDED(hr))
+            hr = wic.factory->CreateEncoder(containerFormat, nullptr, &encoder);
+        if (SUCCEEDED(hr))
+            hr = encoder->Initialize(stream, WICBitmapEncoderNoCache);
+        IWICBitmapFrameEncode* frame = nullptr;
+        if (SUCCEEDED(hr))
+            hr = encoder->CreateNewFrame(&frame, nullptr);
+        if (SUCCEEDED(hr))
+            hr = frame->Initialize(nullptr);
+        if (SUCCEEDED(hr))
+            hr = frame->SetSize(width, height);
+        WICPixelFormatGUID pixFmt = GUID_WICPixelFormat32bppBGRA;
+        if (SUCCEEDED(hr))
+            hr = frame->SetPixelFormat(&pixFmt);
+        if (SUCCEEDED(hr))
+            hr = frame->WritePixels(height, width * 4, width * height * 4, (BYTE*)bgra);
+        if (SUCCEEDED(hr))
+            hr = frame->Commit();
+        if (SUCCEEDED(hr))
+            hr = encoder->Commit();
 
-        if (Frame != nullptr) Frame->Release();
-        if (Encoder != nullptr) Encoder->Release();
-        if (Stream != nullptr) Stream->Release();
-        return Hr;
+        if (frame != nullptr) frame->Release();
+        if (encoder != nullptr) encoder->Release();
+        if (stream != nullptr) stream->Release();
+        return hr;
     }
 
-    HRESULT SaveBmpFile(LPCSTR FileName, const uint32_t* Bgra, UINT Width, UINT Height)
+    HRESULT SaveBmpFile(LPCSTR fileName, const uint32_t* bgra, UINT width, UINT height)
     {
-        FILE* Fp = std::fopen(FileName, "wb");
-        if (Fp == nullptr)
+        FILE* fp = std::fopen(fileName, "wb");
+        if (fp == nullptr)
             return E_FAIL;
-        const UINT RowBytes = ((Width * 3 + 3u) & ~3u);
-        const UINT PixelBytes = RowBytes * Height;
+        const UINT rowBytes = ((width * 3 + 3u) & ~3u);
+        const UINT pixelBytes = rowBytes * height;
 
-        BITMAPFILEHEADER Bfh = {};
-        Bfh.bfType = 0x4D42; // "BM"
-        Bfh.bfOffBits = sizeof(BITMAPFILEHEADER) + sizeof(BITMAPINFOHEADER);
-        Bfh.bfSize = Bfh.bfOffBits + PixelBytes;
+        BITMAPFILEHEADER bfh = {};
+        bfh.bfType = 0x4D42; // "BM"
+        bfh.bfOffBits = sizeof(BITMAPFILEHEADER) + sizeof(BITMAPINFOHEADER);
+        bfh.bfSize = bfh.bfOffBits + pixelBytes;
 
-        BITMAPINFOHEADER Bih = {};
-        Bih.biSize = sizeof(BITMAPINFOHEADER);
-        Bih.biWidth = (LONG)Width;
-        Bih.biHeight = (LONG)Height; // bottom-up
-        Bih.biPlanes = 1;
-        Bih.biBitCount = 24;
-        Bih.biCompression = BI_RGB;
-        Bih.biSizeImage = PixelBytes;
+        BITMAPINFOHEADER bih = {};
+        bih.biSize = sizeof(BITMAPINFOHEADER);
+        bih.biWidth = (LONG)width;
+        bih.biHeight = (LONG)height; // bottom-up
+        bih.biPlanes = 1;
+        bih.biBitCount = 24;
+        bih.biCompression = BI_RGB;
+        bih.biSizeImage = pixelBytes;
 
-        std::fwrite(&Bfh, sizeof(Bfh), 1, Fp);
-        std::fwrite(&Bih, sizeof(Bih), 1, Fp);
+        std::fwrite(&bfh, sizeof(bfh), 1, fp);
+        std::fwrite(&bih, sizeof(bih), 1, fp);
 
-        std::vector<uint8_t> Row(RowBytes, 0u);
-        for (int y = (int)Height - 1; y >= 0; --y)
+        std::vector<uint8_t> row(rowBytes, 0u);
+        for (int y = (int)height - 1; y >= 0; --y)
         {
-            const uint32_t* Src = Bgra + (size_t)y * Width;
-            for (UINT x = 0; x < Width; ++x)
+            const uint32_t* src = bgra + (size_t)y * width;
+            for (UINT x = 0; x < width; ++x)
             {
-                const uint32_t C = Src[x];
-                Row[x * 3 + 0] = (uint8_t)(C);
-                Row[x * 3 + 1] = (uint8_t)(C >> 8);
-                Row[x * 3 + 2] = (uint8_t)(C >> 16);
+                const uint32_t c = src[x];
+                row[x * 3 + 0] = (uint8_t)(c);
+                row[x * 3 + 1] = (uint8_t)(c >> 8);
+                row[x * 3 + 2] = (uint8_t)(c >> 16);
             }
-            std::fwrite(Row.data(), 1, RowBytes, Fp);
+            std::fwrite(row.data(), 1, rowBytes, fp);
         }
-        std::fclose(Fp);
+        std::fclose(fp);
         return S_OK;
     }
 
-    HRESULT SaveTgaFile(LPCSTR FileName, const uint32_t* Bgra, UINT Width, UINT Height)
+    HRESULT SaveTGAFile(LPCSTR fileName, const uint32_t* bgra, UINT width, UINT height)
     {
-        FILE* Fp = std::fopen(FileName, "wb");
-        if (Fp == nullptr)
+        FILE* fp = std::fopen(fileName, "wb");
+        if (fp == nullptr)
             return E_FAIL;
-        uint8_t Header[18] = {};
-        Header[2] = kTgaTrueColor;
-        Header[12] = (uint8_t)(Width & 0xFF);
-        Header[13] = (uint8_t)((Width >> 8) & 0xFF);
-        Header[14] = (uint8_t)(Height & 0xFF);
-        Header[15] = (uint8_t)((Height >> 8) & 0xFF);
-        Header[16] = 32;
-        Header[17] = 0x28; // top-left origin + 8 alpha bits
-        std::fwrite(Header, 1, sizeof(Header), Fp);
-        std::fwrite(Bgra, 4, (size_t)Width * (size_t)Height, Fp);
-        std::fclose(Fp);
+        uint8_t header[18] = {};
+        header[2] = TGA_TRUE_COLOR;
+        header[12] = (uint8_t)(width & 0xFF);
+        header[13] = (uint8_t)((width >> 8) & 0xFF);
+        header[14] = (uint8_t)(height & 0xFF);
+        header[15] = (uint8_t)((height >> 8) & 0xFF);
+        header[16] = 32;
+        header[17] = 0x28; // top-left origin + 8 alpha bits
+        std::fwrite(header, 1, sizeof(header), fp);
+        std::fwrite(bgra, 4, (size_t)width * (size_t)height, fp);
+        std::fclose(fp);
         return S_OK;
     }
 
-    HRESULT SaveDdsFile(LPCSTR FileName, const uint32_t* Bgra, UINT Width, UINT Height)
+    HRESULT SaveDDSFile(LPCSTR fileName, const uint32_t* bgra, UINT width, UINT height)
     {
-        FILE* Fp = std::fopen(FileName, "wb");
-        if (Fp == nullptr)
+        FILE* fp = std::fopen(fileName, "wb");
+        if (fp == nullptr)
             return E_FAIL;
-        FDdsHeader Hdr = {};
-        Hdr.Size = sizeof(FDdsHeader);
-        Hdr.Flags = kDdsdCaps | kDdsdHeight | kDdsdWidth | kDdsdPitch | kDdsdPixelFormat;
-        Hdr.Height = Height;
-        Hdr.Width = Width;
-        Hdr.PitchOrLinearSize = Width * 4;
-        Hdr.PixelFormat.Size = sizeof(FDdsPixelFormat);
-        Hdr.PixelFormat.Flags = kDdpfRgb | kDdpfAlphaPixels;
-        Hdr.PixelFormat.RgbBitCount = 32;
-        Hdr.PixelFormat.RBitMask = 0x00FF0000;
-        Hdr.PixelFormat.GBitMask = 0x0000FF00;
-        Hdr.PixelFormat.BBitMask = 0x000000FF;
-        Hdr.PixelFormat.ABitMask = 0xFF000000;
-        Hdr.Caps = kDdsCapsTexture;
-        std::fwrite(&kDdsMagic, 4, 1, Fp);
-        std::fwrite(&Hdr, sizeof(Hdr), 1, Fp);
-        std::fwrite(Bgra, 4, (size_t)Width * (size_t)Height, Fp);
-        std::fclose(Fp);
+        DDSHeader hdr = {};
+        hdr.size = sizeof(DDSHeader);
+        hdr.flags = RP9_DDSD_CAPS | RP9_DDSD_HEIGHT | RP9_DDSD_WIDTH | RP9_DDSD_PITCH | DDSD_PIXEL_FORMAT;
+        hdr.height = height;
+        hdr.width = width;
+        hdr.pitchOrLinearSize = width * 4;
+        hdr.pixelFormat.size = sizeof(DDSPixelFormat);
+        hdr.pixelFormat.flags = RP9_DDPF_RGB | DDPF_ALPHA_PIXELS;
+        hdr.pixelFormat.rgbBitCount = 32;
+        hdr.pixelFormat.rBitMask = 0x00FF0000;
+        hdr.pixelFormat.gBitMask = 0x0000FF00;
+        hdr.pixelFormat.bBitMask = 0x000000FF;
+        hdr.pixelFormat.aBitMask = 0xFF000000;
+        hdr.caps = DDS_CAPS_TEXTURE;
+        std::fwrite(&DDS_MAGIC, 4, 1, fp);
+        std::fwrite(&hdr, sizeof(hdr), 1, fp);
+        std::fwrite(bgra, 4, (size_t)width * (size_t)height, fp);
+        std::fclose(fp);
         return S_OK;
     }
 } // namespace
 
-const char* Rp9HrToString(HRESULT Hr)
+const char* Rp9HrToString(HRESULT hr)
 {
-    switch (Hr)
+    switch (hr)
     {
     case D3D_OK:                                return "D3D_OK";
     case S_FALSE:                               return "S_FALSE";
@@ -1072,540 +1072,540 @@ const char* Rp9HrToString(HRESULT Hr)
     case D3DOK_NOAUTOGEN:                       return "D3DOK_NOAUTOGEN";
     default:
     {
-        static char UnknownBuf[32];
-        _snprintf(UnknownBuf, sizeof(UnknownBuf), "HRESULT(0x%08lX)", (unsigned long)Hr);
-        UnknownBuf[sizeof(UnknownBuf) - 1] = '\0';
-        return UnknownBuf;
+        static char unknownBuf[32];
+        _snprintf(unknownBuf, sizeof(unknownBuf), "HRESULT(0x%08lX)", (unsigned long)hr);
+        unknownBuf[sizeof(unknownBuf) - 1] = '\0';
+        return unknownBuf;
     }
     }
 }
 
-HRESULT Rp9LoadSurfaceFromMemory(IDirect3DSurface9* DstSurface,
+HRESULT Rp9LoadSurfaceFromMemory(IDirect3DSurface9* dstSurface,
                                  const PALETTEENTRY* /*DstPalette*/,
-                                 const RECT* DstRect,
-                                 LPCVOID SrcMemory,
-                                 D3DFORMAT SrcFormat,
-                                 UINT SrcPitch,
-                                 const PALETTEENTRY* SrcPalette,
-                                 const RECT* SrcRect,
-                                 DWORD Filter,
-                                 D3DCOLOR ColorKey)
+                                 const RECT* dstRect,
+                                 LPCVOID srcMemory,
+                                 D3DFORMAT srcFormat,
+                                 UINT srcPitch,
+                                 const PALETTEENTRY* srcPalette,
+                                 const RECT* srcRect,
+                                 DWORD filter,
+                                 D3DCOLOR colorKey)
 {
-    if (DstSurface == nullptr || SrcMemory == nullptr || SrcRect == nullptr)
+    if (dstSurface == nullptr || srcMemory == nullptr || srcRect == nullptr)
         return D3DERR_INVALIDCALL;
 
-    D3DSURFACE_DESC DstDesc;
-    HRESULT Hr = DstSurface->GetDesc(&DstDesc);
-    if (FAILED(Hr))
-        return Hr;
+    D3DSURFACE_DESC dstDesc;
+    HRESULT hr = dstSurface->GetDesc(&dstDesc);
+    if (FAILED(hr))
+        return hr;
 
-    RECT EffDst = { 0, 0, (LONG)DstDesc.Width, (LONG)DstDesc.Height };
-    if (DstRect != nullptr)
-        EffDst = *DstRect;
+    RECT effDst = { 0, 0, (LONG)dstDesc.Width, (LONG)dstDesc.Height };
+    if (dstRect != nullptr)
+        effDst = *dstRect;
 
-    const UINT SrcW = (UINT)(SrcRect->right - SrcRect->left);
-    const UINT SrcH = (UINT)(SrcRect->bottom - SrcRect->top);
-    const UINT DstW = (UINT)(EffDst.right - EffDst.left);
-    const UINT DstH = (UINT)(EffDst.bottom - EffDst.top);
-    if (SrcW == 0 || SrcH == 0 || DstW == 0 || DstH == 0)
+    const UINT srcW = (UINT)(srcRect->right - srcRect->left);
+    const UINT srcH = (UINT)(srcRect->bottom - srcRect->top);
+    const UINT dstW = (UINT)(effDst.right - effDst.left);
+    const UINT dstH = (UINT)(effDst.bottom - effDst.top);
+    if (srcW == 0 || srcH == 0 || dstW == 0 || dstH == 0)
         return D3DERR_INVALIDCALL;
 
-    D3DLOCKED_RECT Locked;
-    Hr = DstSurface->LockRect(&Locked, (DstRect != nullptr) ? &EffDst : nullptr, 0);
-    if (FAILED(Hr))
-        return Hr;
+    D3DLOCKED_RECT locked;
+    hr = dstSurface->LockRect(&locked, (dstRect != nullptr) ? &effDst : nullptr, 0);
+    if (FAILED(hr))
+        return hr;
 
-    const uint8_t* SrcBase = (const uint8_t*)SrcMemory;
-    uint8_t* DstBase = (uint8_t*)Locked.pBits;
+    const uint8_t* srcBase = (const uint8_t*)srcMemory;
+    uint8_t* dstBase = (uint8_t*)locked.pBits;
 
     // Fast path: identical format and identical dimensions, no color key
-    if (SrcFormat == DstDesc.Format && SrcW == DstW && SrcH == DstH && ColorKey == 0)
+    if (srcFormat == dstDesc.Format && srcW == dstW && srcH == dstH && colorKey == 0)
     {
-        if (IsDxtFormat(SrcFormat))
+        if (IsDxtFormat(srcFormat))
         {
-            const UINT RowBytes = ComputeSurfacePitch(SrcFormat, SrcW);
-            const UINT Rows = ComputeSurfaceRows(SrcFormat, SrcH);
-            const uint8_t* S = SrcBase + ((size_t)(SrcRect->top / 4) * SrcPitch) +
-                               ((size_t)(SrcRect->left / 4) * DxtBlockBytes(SrcFormat));
-            for (UINT r = 0; r < Rows; ++r)
-                std::memcpy(DstBase + (size_t)r * Locked.Pitch, S + (size_t)r * SrcPitch, RowBytes);
+            const UINT rowBytes = ComputeSurfacePitch(srcFormat, srcW);
+            const UINT rows = ComputeSurfaceRows(srcFormat, srcH);
+            const uint8_t* s = srcBase + ((size_t)(srcRect->top / 4) * srcPitch) +
+                               ((size_t)(srcRect->left / 4) * DxtBlockBytes(srcFormat));
+            for (UINT r = 0; r < rows; ++r)
+                std::memcpy(dstBase + (size_t)r * locked.Pitch, s + (size_t)r * srcPitch, rowBytes);
         }
         else
         {
-            const UINT Bpp = UncompressedBytesPerPixel(SrcFormat);
-            if (Bpp == 0)
+            const UINT bpp = UncompressedBytesPerPixel(srcFormat);
+            if (bpp == 0)
             {
-                DstSurface->UnlockRect();
+                dstSurface->UnlockRect();
                 return D3DERR_INVALIDCALL;
             }
-            const UINT RowBytes = SrcW * Bpp;
-            const uint8_t* S = SrcBase + (size_t)SrcRect->top * SrcPitch + (size_t)SrcRect->left * Bpp;
-            for (UINT y = 0; y < SrcH; ++y)
-                std::memcpy(DstBase + (size_t)y * Locked.Pitch, S + (size_t)y * SrcPitch, RowBytes);
+            const UINT rowBytes = srcW * bpp;
+            const uint8_t* s = srcBase + (size_t)srcRect->top * srcPitch + (size_t)srcRect->left * bpp;
+            for (UINT y = 0; y < srcH; ++y)
+                std::memcpy(dstBase + (size_t)y * locked.Pitch, s + (size_t)y * srcPitch, rowBytes);
         }
-        DstSurface->UnlockRect();
+        dstSurface->UnlockRect();
         return D3D_OK;
     }
 
     // Cannot encode uncompressed source into a compressed DXT destination on CPU.
-    if (IsDxtFormat(DstDesc.Format))
+    if (IsDxtFormat(dstDesc.Format))
     {
-        DstSurface->UnlockRect();
+        dstSurface->UnlockRect();
         return E_NOTIMPL;
     }
 
-    const UINT DstBpp = UncompressedBytesPerPixel(DstDesc.Format);
-    if (DstBpp == 0)
+    const UINT dstBpp = UncompressedBytesPerPixel(dstDesc.Format);
+    if (dstBpp == 0)
     {
-        DstSurface->UnlockRect();
+        dstSurface->UnlockRect();
         return D3DERR_INVALIDCALL;
     }
 
     // Decode source rect to canonical ARGB8888
-    std::vector<uint32_t> SrcArgb;
-    if (IsDxtFormat(SrcFormat))
+    std::vector<uint32_t> srcARGB;
+    if (IsDxtFormat(srcFormat))
     {
-        const uint8_t* S = SrcBase + ((size_t)(SrcRect->top / 4) * SrcPitch) +
-                           ((size_t)(SrcRect->left / 4) * DxtBlockBytes(SrcFormat));
-        DecompressDxtToArgb(S, SrcPitch, SrcFormat, SrcW, SrcH, SrcArgb);
+        const uint8_t* s = srcBase + ((size_t)(srcRect->top / 4) * srcPitch) +
+                           ((size_t)(srcRect->left / 4) * DxtBlockBytes(srcFormat));
+        DecompressDxtToARGB(s, srcPitch, srcFormat, srcW, srcH, srcARGB);
     }
     else
     {
-        const UINT SrcBpp = UncompressedBytesPerPixel(SrcFormat);
-        if (SrcBpp == 0)
+        const UINT srcBpp = UncompressedBytesPerPixel(srcFormat);
+        if (srcBpp == 0)
         {
-            DstSurface->UnlockRect();
+            dstSurface->UnlockRect();
             return D3DERR_INVALIDCALL;
         }
-        SrcArgb.resize((size_t)SrcW * (size_t)SrcH);
-        for (UINT y = 0; y < SrcH; ++y)
+        srcARGB.resize((size_t)srcW * (size_t)srcH);
+        for (UINT y = 0; y < srcH; ++y)
         {
-            const uint8_t* Row = SrcBase + (size_t)(SrcRect->top + (LONG)y) * SrcPitch +
-                                 (size_t)SrcRect->left * SrcBpp;
-            uint32_t* Out = SrcArgb.data() + (size_t)y * SrcW;
-            for (UINT x = 0; x < SrcW; ++x)
+            const uint8_t* row = srcBase + (size_t)(srcRect->top + (LONG)y) * srcPitch +
+                                 (size_t)srcRect->left * srcBpp;
+            uint32_t* out = srcARGB.data() + (size_t)y * srcW;
+            for (UINT x = 0; x < srcW; ++x)
             {
-                uint32_t C = ReadPixelArgb(Row + (size_t)x * SrcBpp, SrcFormat, SrcPalette);
-                if (ColorKey != 0 && (C & 0x00FFFFFF) == (ColorKey & 0x00FFFFFF))
-                    C = 0;
-                Out[x] = C;
+                uint32_t c = ReadPixelARGB(row + (size_t)x * srcBpp, srcFormat, srcPalette);
+                if (colorKey != 0 && (c & 0x00FFFFFF) == (colorKey & 0x00FFFFFF))
+                    c = 0;
+                out[x] = c;
             }
         }
     }
 
-    std::vector<uint32_t> Resampled;
-    const uint32_t* FinalPixels = SrcArgb.data();
-    if (SrcW != DstW || SrcH != DstH)
+    std::vector<uint32_t> resampled;
+    const uint32_t* finalPixels = srcARGB.data();
+    if (srcW != dstW || srcH != dstH)
     {
-        ResampleArgb(SrcArgb.data(), SrcW, SrcH, Resampled, DstW, DstH, Filter);
-        FinalPixels = Resampled.data();
+        ResampleARGB(srcARGB.data(), srcW, srcH, resampled, dstW, dstH, filter);
+        finalPixels = resampled.data();
     }
 
-    for (UINT y = 0; y < DstH; ++y)
+    for (UINT y = 0; y < dstH; ++y)
     {
-        uint8_t* DstRow = DstBase + (size_t)y * Locked.Pitch;
-        const uint32_t* SrcRow = FinalPixels + (size_t)y * DstW;
-        for (UINT x = 0; x < DstW; ++x)
-            WritePixelArgb(DstRow + (size_t)x * DstBpp, DstDesc.Format, SrcRow[x]);
+        uint8_t* dstRow = dstBase + (size_t)y * locked.Pitch;
+        const uint32_t* srcRow = finalPixels + (size_t)y * dstW;
+        for (UINT x = 0; x < dstW; ++x)
+            WritePixelARGB(dstRow + (size_t)x * dstBpp, dstDesc.Format, srcRow[x]);
     }
 
-    DstSurface->UnlockRect();
+    dstSurface->UnlockRect();
     return D3D_OK;
 }
 
-HRESULT Rp9LoadSurfaceFromSurface(IDirect3DSurface9* DstSurface,
-                                  const PALETTEENTRY* DstPalette,
-                                  const RECT* DstRect,
-                                  IDirect3DSurface9* SrcSurface,
-                                  const PALETTEENTRY* SrcPalette,
-                                  const RECT* SrcRect,
-                                  DWORD Filter,
-                                  D3DCOLOR ColorKey)
+HRESULT Rp9LoadSurfaceFromSurface(IDirect3DSurface9* dstSurface,
+                                  const PALETTEENTRY* dstPalette,
+                                  const RECT* dstRect,
+                                  IDirect3DSurface9* srcSurface,
+                                  const PALETTEENTRY* srcPalette,
+                                  const RECT* srcRect,
+                                  DWORD filter,
+                                  D3DCOLOR colorKey)
 {
-    if (DstSurface == nullptr || SrcSurface == nullptr)
+    if (dstSurface == nullptr || srcSurface == nullptr)
         return D3DERR_INVALIDCALL;
 
-    D3DSURFACE_DESC SrcDesc;
-    HRESULT Hr = SrcSurface->GetDesc(&SrcDesc);
-    if (FAILED(Hr))
-        return Hr;
+    D3DSURFACE_DESC srcDesc;
+    HRESULT hr = srcSurface->GetDesc(&srcDesc);
+    if (FAILED(hr))
+        return hr;
 
-    RECT EffSrc = { 0, 0, (LONG)SrcDesc.Width, (LONG)SrcDesc.Height };
-    if (SrcRect != nullptr)
-        EffSrc = *SrcRect;
+    RECT effSrc = { 0, 0, (LONG)srcDesc.Width, (LONG)srcDesc.Height };
+    if (srcRect != nullptr)
+        effSrc = *srcRect;
 
-    D3DLOCKED_RECT SrcLock;
-    Hr = SrcSurface->LockRect(&SrcLock, &EffSrc, D3DLOCK_READONLY);
-    if (FAILED(Hr))
-        return Hr;
+    D3DLOCKED_RECT srcLock;
+    hr = srcSurface->LockRect(&srcLock, &effSrc, D3DLOCK_READONLY);
+    if (FAILED(hr))
+        return hr;
 
     // EffSrc is locked directly, so SrcLock.pBits starts at (0,0) of EffSrc.
-    RECT LocalSrc = { 0, 0, EffSrc.right - EffSrc.left, EffSrc.bottom - EffSrc.top };
-    Hr = Rp9LoadSurfaceFromMemory(DstSurface, DstPalette, DstRect,
-                                  SrcLock.pBits, SrcDesc.Format, (UINT)SrcLock.Pitch,
-                                  SrcPalette, &LocalSrc, Filter, ColorKey);
-    SrcSurface->UnlockRect();
-    return Hr;
+    RECT localSrc = { 0, 0, effSrc.right - effSrc.left, effSrc.bottom - effSrc.top };
+    hr = Rp9LoadSurfaceFromMemory(dstSurface, dstPalette, dstRect,
+                                  srcLock.pBits, srcDesc.Format, (UINT)srcLock.Pitch,
+                                  srcPalette, &localSrc, filter, colorKey);
+    srcSurface->UnlockRect();
+    return hr;
 }
 
-HRESULT Rp9GetImageInfoFromMemory(LPCVOID SrcData, UINT SrcDataSize, _D3DXIMAGE_INFO* Info)
+HRESULT Rp9GetImageInfoFromMemory(LPCVOID srcData, UINT srcDataSize, _D3DXIMAGE_INFO* info)
 {
-    if (SrcData == nullptr || SrcDataSize == 0 || Info == nullptr)
+    if (srcData == nullptr || srcDataSize == 0 || info == nullptr)
         return D3DERR_INVALIDCALL;
 
-    if (IsDdsBuffer(SrcData, SrcDataSize))
+    if (IsDDSBuffer(srcData, srcDataSize))
     {
-        FDdsHeader Hdr;
-        std::memcpy(&Hdr, (const uint8_t*)SrcData + 4, sizeof(Hdr));
-        const D3DFORMAT Fmt = DdsPixelFormatToD3d(Hdr.PixelFormat);
-        if (Fmt == D3DFMT_UNKNOWN)
+        DDSHeader hdr;
+        std::memcpy(&hdr, (const uint8_t*)srcData + 4, sizeof(hdr));
+        const D3DFORMAT fmt = DDSPixelFormatToD3d(hdr.pixelFormat);
+        if (fmt == D3DFMT_UNKNOWN)
             return E_FAIL;
-        Info->Width = Hdr.Width;
-        Info->Height = Hdr.Height;
-        Info->Depth = (Hdr.Caps2 & kDdsCaps2Volume) ? std::max<UINT>(1u, Hdr.Depth) : 1;
-        Info->MipLevels = std::max<UINT>(1u, Hdr.MipMapCount);
-        Info->Format = Fmt;
-        if ((Hdr.Caps2 & kDdsCaps2Cubemap) != 0)
-            Info->ResourceType = D3DRTYPE_CUBETEXTURE;
-        else if ((Hdr.Caps2 & kDdsCaps2Volume) != 0)
-            Info->ResourceType = D3DRTYPE_VOLUMETEXTURE;
+        info->Width = hdr.width;
+        info->Height = hdr.height;
+        info->Depth = (hdr.caps2 & DDS_CAPS2_VOLUME) ? std::max<UINT>(1u, hdr.depth) : 1;
+        info->MipLevels = std::max<UINT>(1u, hdr.mipMapCount);
+        info->Format = fmt;
+        if ((hdr.caps2 & DDS_CAPS2_CUBEMAP) != 0)
+            info->ResourceType = D3DRTYPE_CUBETEXTURE;
+        else if ((hdr.caps2 & DDS_CAPS2_VOLUME) != 0)
+            info->ResourceType = D3DRTYPE_VOLUMETEXTURE;
         else
-            Info->ResourceType = D3DRTYPE_TEXTURE;
-        Info->ImageFileFormat = D3DXIFF_DDS;
+            info->ResourceType = D3DRTYPE_TEXTURE;
+        info->ImageFileFormat = D3DXIFF_DDS;
         return D3D_OK;
     }
 
     // Try WIC first (handles BMP, PNG, JPG, GIF, TIFF cleanly by magic header)
-    if (DecodeWicImageInfo(SrcData, SrcDataSize, Info))
+    if (DecodeWicImageInfo(srcData, srcDataSize, info))
         return D3D_OK;
 
     // Fallback: TGA (has no leading magic bytes)
-    UINT W = 0, H = 0, PixOff = 0, CmEntries = 0;
-    D3DFORMAT Fmt = D3DFMT_UNKNOWN;
-    uint8_t ImgType = 0, Bpp = 0, Desc = 0, CmBpp = 0;
-    const uint8_t* ColorMap = nullptr;
-    if (!ParseTgaHeader((const uint8_t*)SrcData, SrcDataSize, W, H, Fmt, ImgType, Bpp, Desc,
-                       PixOff, ColorMap, CmEntries, CmBpp))
+    UINT w = 0, h = 0, pixOff = 0, cmEntries = 0;
+    D3DFORMAT fmt = D3DFMT_UNKNOWN;
+    uint8_t imgType = 0, bpp = 0, desc = 0, cmBpp = 0;
+    const uint8_t* colorMap = nullptr;
+    if (!ParseTGAHeader((const uint8_t*)srcData, srcDataSize, w, h, fmt, imgType, bpp, desc,
+                       pixOff, colorMap, cmEntries, cmBpp))
         return E_FAIL;
 
-    Info->Width = W;
-    Info->Height = H;
-    Info->Depth = 1;
-    Info->MipLevels = 1;
-    Info->Format = Fmt;
-    Info->ResourceType = D3DRTYPE_TEXTURE;
-    Info->ImageFileFormat = D3DXIFF_TGA;
+    info->Width = w;
+    info->Height = h;
+    info->Depth = 1;
+    info->MipLevels = 1;
+    info->Format = fmt;
+    info->ResourceType = D3DRTYPE_TEXTURE;
+    info->ImageFileFormat = D3DXIFF_TGA;
     return D3D_OK;
 
 }
 
-HRESULT Rp9LoadSurfaceFromFileInMemory(IDirect3DSurface9* DstSurface,
-                                       const PALETTEENTRY* DstPalette,
-                                       const RECT* DstRect,
-                                       LPCVOID SrcData,
-                                       UINT SrcDataSize,
-                                       const RECT* SrcRect,
-                                       DWORD Filter,
-                                       D3DCOLOR ColorKey,
-                                       _D3DXIMAGE_INFO* SrcInfo)
+HRESULT Rp9LoadSurfaceFromFileInMemory(IDirect3DSurface9* dstSurface,
+                                       const PALETTEENTRY* dstPalette,
+                                       const RECT* dstRect,
+                                       LPCVOID srcData,
+                                       UINT srcDataSize,
+                                       const RECT* srcRect,
+                                       DWORD filter,
+                                       D3DCOLOR colorKey,
+                                       _D3DXIMAGE_INFO* srcInfo)
 {
-    if (DstSurface == nullptr || SrcData == nullptr || SrcDataSize == 0)
+    if (dstSurface == nullptr || srcData == nullptr || srcDataSize == 0)
         return D3DERR_INVALIDCALL;
 
-    if (IsDdsBuffer(SrcData, SrcDataSize))
+    if (IsDDSBuffer(srcData, srcDataSize))
     {
-        FDdsHeader Hdr;
-        std::memcpy(&Hdr, (const uint8_t*)SrcData + 4, sizeof(Hdr));
-        const D3DFORMAT Fmt = DdsPixelFormatToD3d(Hdr.PixelFormat);
-        if (Fmt == D3DFMT_UNKNOWN)
+        DDSHeader hdr;
+        std::memcpy(&hdr, (const uint8_t*)srcData + 4, sizeof(hdr));
+        const D3DFORMAT fmt = DDSPixelFormatToD3d(hdr.pixelFormat);
+        if (fmt == D3DFMT_UNKNOWN)
             return E_FAIL;
-        const UINT Pitch = ComputeSurfacePitch(Fmt, Hdr.Width);
-        const UINT Needed = ComputeSurfaceByteSize(Fmt, Hdr.Width, Hdr.Height);
-        if (4 + sizeof(FDdsHeader) + Needed > SrcDataSize)
+        const UINT pitch = ComputeSurfacePitch(fmt, hdr.width);
+        const UINT needed = ComputeSurfaceByteSize(fmt, hdr.width, hdr.height);
+        if (4 + sizeof(DDSHeader) + needed > srcDataSize)
             return E_FAIL;
 
-        if (SrcInfo != nullptr)
-            Rp9GetImageInfoFromMemory(SrcData, SrcDataSize, SrcInfo);
+        if (srcInfo != nullptr)
+            Rp9GetImageInfoFromMemory(srcData, srcDataSize, srcInfo);
 
-        RECT FullRect = { 0, 0, (LONG)Hdr.Width, (LONG)Hdr.Height };
-        return Rp9LoadSurfaceFromMemory(DstSurface, DstPalette, DstRect,
-                                        (const uint8_t*)SrcData + 4 + sizeof(FDdsHeader),
-                                        Fmt, Pitch, nullptr,
-                                        (SrcRect != nullptr) ? SrcRect : &FullRect,
-                                        Filter, ColorKey);
+        RECT fullRect = { 0, 0, (LONG)hdr.width, (LONG)hdr.height };
+        return Rp9LoadSurfaceFromMemory(dstSurface, dstPalette, dstRect,
+                                        (const uint8_t*)srcData + 4 + sizeof(DDSHeader),
+                                        fmt, pitch, nullptr,
+                                        (srcRect != nullptr) ? srcRect : &fullRect,
+                                        filter, colorKey);
     }
 
-    UINT W = 0, H = 0;
-    std::vector<uint32_t> Argb;
-    D3DXIMAGE_FILEFORMAT Iff = D3DXIFF_BMP;
-    bool bDecoded = DecodeWicToArgb(SrcData, SrcDataSize, W, H, Argb, &Iff);
-    if (!bDecoded)
+    UINT w = 0, h = 0;
+    std::vector<uint32_t> argb;
+    D3DXIMAGE_FILEFORMAT iff = D3DXIFF_BMP;
+    bool decoded = DecodeWicToARGB(srcData, srcDataSize, w, h, argb, &iff);
+    if (!decoded)
     {
-        bDecoded = DecodeTgaToArgb((const uint8_t*)SrcData, SrcDataSize, W, H, Argb);
-        Iff = D3DXIFF_TGA;
+        decoded = DecodeTGAToARGB((const uint8_t*)srcData, srcDataSize, w, h, argb);
+        iff = D3DXIFF_TGA;
     }
-    if (!bDecoded)
+    if (!decoded)
         return E_FAIL;
 
-    if (SrcInfo != nullptr)
+    if (srcInfo != nullptr)
     {
-        SrcInfo->Width = W;
-        SrcInfo->Height = H;
-        SrcInfo->Depth = 1;
-        SrcInfo->MipLevels = 1;
-        SrcInfo->Format = D3DFMT_A8R8G8B8;
-        SrcInfo->ResourceType = D3DRTYPE_TEXTURE;
-        SrcInfo->ImageFileFormat = Iff;
+        srcInfo->Width = w;
+        srcInfo->Height = h;
+        srcInfo->Depth = 1;
+        srcInfo->MipLevels = 1;
+        srcInfo->Format = D3DFMT_A8R8G8B8;
+        srcInfo->ResourceType = D3DRTYPE_TEXTURE;
+        srcInfo->ImageFileFormat = iff;
     }
 
-    RECT FullRect = { 0, 0, (LONG)W, (LONG)H };
-    return Rp9LoadSurfaceFromMemory(DstSurface, DstPalette, DstRect,
-                                    Argb.data(), D3DFMT_A8R8G8B8, W * 4, nullptr,
-                                    (SrcRect != nullptr) ? SrcRect : &FullRect,
-                                    Filter, ColorKey);
+    RECT fullRect = { 0, 0, (LONG)w, (LONG)h };
+    return Rp9LoadSurfaceFromMemory(dstSurface, dstPalette, dstRect,
+                                    argb.data(), D3DFMT_A8R8G8B8, w * 4, nullptr,
+                                    (srcRect != nullptr) ? srcRect : &fullRect,
+                                    filter, colorKey);
 }
 
-HRESULT Rp9CreateTextureFromFileInMemory(IDirect3DDevice9* Device,
-                                         LPCVOID SrcData,
-                                         UINT SrcDataSize,
-                                         IDirect3DTexture9** OutTexture)
+HRESULT Rp9CreateTextureFromFileInMemory(IDirect3DDevice9* device,
+                                         LPCVOID srcData,
+                                         UINT srcDataSize,
+                                         IDirect3DTexture9** outTexture)
 {
-    if (Device == nullptr || SrcData == nullptr || SrcDataSize == 0 || OutTexture == nullptr)
+    if (device == nullptr || srcData == nullptr || srcDataSize == 0 || outTexture == nullptr)
         return D3DERR_INVALIDCALL;
-    *OutTexture = nullptr;
+    *outTexture = nullptr;
 
-    if (IsDdsBuffer(SrcData, SrcDataSize))
+    if (IsDDSBuffer(srcData, srcDataSize))
     {
-        FDdsHeader Hdr;
-        std::memcpy(&Hdr, (const uint8_t*)SrcData + 4, sizeof(Hdr));
-        const D3DFORMAT SrcFmt = DdsPixelFormatToD3d(Hdr.PixelFormat);
-        if (SrcFmt == D3DFMT_UNKNOWN)
+        DDSHeader hdr;
+        std::memcpy(&hdr, (const uint8_t*)srcData + 4, sizeof(hdr));
+        const D3DFORMAT srcFmt = DDSPixelFormatToD3d(hdr.pixelFormat);
+        if (srcFmt == D3DFMT_UNKNOWN)
             return E_FAIL;
 
-        const D3DFORMAT DstFmt = CheckDeviceFormatSupported(Device, SrcFmt, D3DRTYPE_TEXTURE)
-                                     ? SrcFmt
+        const D3DFORMAT dstFmt = CheckDeviceFormatSupported(device, srcFmt, D3DRTYPE_TEXTURE)
+                                     ? srcFmt
                                      : D3DFMT_A8R8G8B8;
-        const UINT Mips = std::max<UINT>(1u, Hdr.MipMapCount);
+        const UINT mips = std::max<UINT>(1u, hdr.mipMapCount);
 
-        IDirect3DTexture9* Tex = nullptr;
-        HRESULT Hr = Device->CreateTexture(Hdr.Width, Hdr.Height, Mips, 0, DstFmt,
-                                           D3DPOOL_MANAGED, &Tex, nullptr);
-        if (FAILED(Hr))
-            return Hr;
+        IDirect3DTexture9* tex = nullptr;
+        HRESULT hr = device->CreateTexture(hdr.width, hdr.height, mips, 0, dstFmt,
+                                           D3DPOOL_MANAGED, &tex, nullptr);
+        if (FAILED(hr))
+            return hr;
 
-        const uint8_t* Cur = (const uint8_t*)SrcData + 4 + sizeof(FDdsHeader);
-        const uint8_t* End = (const uint8_t*)SrcData + SrcDataSize;
-        UINT W = Hdr.Width;
-        UINT H = Hdr.Height;
-        const UINT CreatedLevels = Tex->GetLevelCount();
-        for (UINT Level = 0; Level < CreatedLevels && Level < Mips; ++Level)
+        const uint8_t* cur = (const uint8_t*)srcData + 4 + sizeof(DDSHeader);
+        const uint8_t* end = (const uint8_t*)srcData + srcDataSize;
+        UINT w = hdr.width;
+        UINT h = hdr.height;
+        const UINT createdLevels = tex->GetLevelCount();
+        for (UINT level = 0; level < createdLevels && level < mips; ++level)
         {
-            const UINT Pitch = ComputeSurfacePitch(SrcFmt, W);
-            const UINT Bytes = ComputeSurfaceByteSize(SrcFmt, W, H);
-            if (Cur + Bytes > End)
+            const UINT pitch = ComputeSurfacePitch(srcFmt, w);
+            const UINT bytes = ComputeSurfaceByteSize(srcFmt, w, h);
+            if (cur + bytes > end)
                 break;
 
-            IDirect3DSurface9* Surf = nullptr;
-            Hr = Tex->GetSurfaceLevel(Level, &Surf);
-            if (SUCCEEDED(Hr))
+            IDirect3DSurface9* surf = nullptr;
+            hr = tex->GetSurfaceLevel(level, &surf);
+            if (SUCCEEDED(hr))
             {
-                RECT R = { 0, 0, (LONG)W, (LONG)H };
-                Hr = Rp9LoadSurfaceFromMemory(Surf, nullptr, nullptr, Cur, SrcFmt, Pitch,
-                                              nullptr, &R, D3DX_FILTER_NONE, 0);
-                Surf->Release();
+                RECT r = { 0, 0, (LONG)w, (LONG)h };
+                hr = Rp9LoadSurfaceFromMemory(surf, nullptr, nullptr, cur, srcFmt, pitch,
+                                              nullptr, &r, D3DX_FILTER_NONE, 0);
+                surf->Release();
             }
-            if (FAILED(Hr))
+            if (FAILED(hr))
             {
-                Tex->Release();
-                return Hr;
+                tex->Release();
+                return hr;
             }
-            Cur += Bytes;
-            W = std::max<UINT>(1u, W >> 1);
-            H = std::max<UINT>(1u, H >> 1);
+            cur += bytes;
+            w = std::max<UINT>(1u, w >> 1);
+            h = std::max<UINT>(1u, h >> 1);
         }
 
-        *OutTexture = Tex;
+        *outTexture = tex;
         return D3D_OK;
     }
 
     // Non-DDS (WIC BMP/PNG/JPG or TGA)
-    UINT W = 0, H = 0;
-    std::vector<uint32_t> Argb;
-    if (!DecodeWicToArgb(SrcData, SrcDataSize, W, H, Argb) &&
-        !DecodeTgaToArgb((const uint8_t*)SrcData, SrcDataSize, W, H, Argb))
+    UINT w = 0, h = 0;
+    std::vector<uint32_t> argb;
+    if (!DecodeWicToARGB(srcData, srcDataSize, w, h, argb) &&
+        !DecodeTGAToARGB((const uint8_t*)srcData, srcDataSize, w, h, argb))
         return E_FAIL;
 
-    IDirect3DTexture9* Tex = nullptr;
-    HRESULT Hr = Device->CreateTexture(W, H, 1, 0, D3DFMT_A8R8G8B8, D3DPOOL_MANAGED, &Tex, nullptr);
-    if (FAILED(Hr))
-        return Hr;
+    IDirect3DTexture9* tex = nullptr;
+    HRESULT hr = device->CreateTexture(w, h, 1, 0, D3DFMT_A8R8G8B8, D3DPOOL_MANAGED, &tex, nullptr);
+    if (FAILED(hr))
+        return hr;
 
-    IDirect3DSurface9* Surf = nullptr;
-    Hr = Tex->GetSurfaceLevel(0, &Surf);
-    if (SUCCEEDED(Hr))
+    IDirect3DSurface9* surf = nullptr;
+    hr = tex->GetSurfaceLevel(0, &surf);
+    if (SUCCEEDED(hr))
     {
-        RECT R = { 0, 0, (LONG)W, (LONG)H };
-        Hr = Rp9LoadSurfaceFromMemory(Surf, nullptr, nullptr, Argb.data(),
-                                      D3DFMT_A8R8G8B8, W * 4, nullptr, &R, D3DX_FILTER_NONE, 0);
-        Surf->Release();
+        RECT r = { 0, 0, (LONG)w, (LONG)h };
+        hr = Rp9LoadSurfaceFromMemory(surf, nullptr, nullptr, argb.data(),
+                                      D3DFMT_A8R8G8B8, w * 4, nullptr, &r, D3DX_FILTER_NONE, 0);
+        surf->Release();
     }
-    if (FAILED(Hr))
+    if (FAILED(hr))
     {
-        Tex->Release();
-        return Hr;
+        tex->Release();
+        return hr;
     }
 
-    *OutTexture = Tex;
+    *outTexture = tex;
     return D3D_OK;
 }
 
-HRESULT Rp9CreateCubeTextureFromFileInMemory(IDirect3DDevice9* Device,
-                                             LPCVOID SrcData,
-                                             UINT SrcDataSize,
-                                             IDirect3DCubeTexture9** OutCube)
+HRESULT Rp9CreateCubeTextureFromFileInMemory(IDirect3DDevice9* device,
+                                             LPCVOID srcData,
+                                             UINT srcDataSize,
+                                             IDirect3DCubeTexture9** outCube)
 {
-    if (Device == nullptr || SrcData == nullptr || SrcDataSize == 0 || OutCube == nullptr)
+    if (device == nullptr || srcData == nullptr || srcDataSize == 0 || outCube == nullptr)
         return D3DERR_INVALIDCALL;
-    *OutCube = nullptr;
+    *outCube = nullptr;
 
-    if (!IsDdsBuffer(SrcData, SrcDataSize))
+    if (!IsDDSBuffer(srcData, srcDataSize))
         return E_FAIL;
 
-    FDdsHeader Hdr;
-    std::memcpy(&Hdr, (const uint8_t*)SrcData + 4, sizeof(Hdr));
-    if ((Hdr.Caps2 & kDdsCaps2Cubemap) == 0 || Hdr.Width != Hdr.Height)
+    DDSHeader hdr;
+    std::memcpy(&hdr, (const uint8_t*)srcData + 4, sizeof(hdr));
+    if ((hdr.caps2 & DDS_CAPS2_CUBEMAP) == 0 || hdr.width != hdr.height)
         return E_FAIL;
 
-    const D3DFORMAT SrcFmt = DdsPixelFormatToD3d(Hdr.PixelFormat);
-    if (SrcFmt == D3DFMT_UNKNOWN)
+    const D3DFORMAT srcFmt = DDSPixelFormatToD3d(hdr.pixelFormat);
+    if (srcFmt == D3DFMT_UNKNOWN)
         return E_FAIL;
 
-    const D3DFORMAT DstFmt = CheckDeviceFormatSupported(Device, SrcFmt, D3DRTYPE_CUBETEXTURE)
-                                 ? SrcFmt
+    const D3DFORMAT dstFmt = CheckDeviceFormatSupported(device, srcFmt, D3DRTYPE_CUBETEXTURE)
+                                 ? srcFmt
                                  : D3DFMT_A8R8G8B8;
-    const UINT Mips = std::max<UINT>(1u, Hdr.MipMapCount);
+    const UINT mips = std::max<UINT>(1u, hdr.mipMapCount);
 
-    IDirect3DCubeTexture9* Cube = nullptr;
-    HRESULT Hr = Device->CreateCubeTexture(Hdr.Width, Mips, 0, DstFmt, D3DPOOL_MANAGED, &Cube, nullptr);
-    if (FAILED(Hr))
-        return Hr;
+    IDirect3DCubeTexture9* cube = nullptr;
+    HRESULT hr = device->CreateCubeTexture(hdr.width, mips, 0, dstFmt, D3DPOOL_MANAGED, &cube, nullptr);
+    if (FAILED(hr))
+        return hr;
 
-    static const uint32_t kFaceFlags[6] = {
-        kDdsCaps2CubemapPosX, kDdsCaps2CubemapNegX,
-        kDdsCaps2CubemapPosY, kDdsCaps2CubemapNegY,
-        kDdsCaps2CubemapPosZ, kDdsCaps2CubemapNegZ
+    static const uint32_t FACE_FLAGS[6] = {
+        DDS_CAPS2_CUBEMAP_POS_X, DDS_CAPS2_CUBEMAP_NEG_X,
+        DDS_CAPS2_CUBEMAP_POS_Y, DDS_CAPS2_CUBEMAP_NEG_Y,
+        DDS_CAPS2_CUBEMAP_POS_Z, DDS_CAPS2_CUBEMAP_NEG_Z
     };
-    static const D3DCUBEMAP_FACES kD3dFaces[6] = {
+    static const D3DCUBEMAP_FACES D3D_FACES[6] = {
         D3DCUBEMAP_FACE_POSITIVE_X, D3DCUBEMAP_FACE_NEGATIVE_X,
         D3DCUBEMAP_FACE_POSITIVE_Y, D3DCUBEMAP_FACE_NEGATIVE_Y,
         D3DCUBEMAP_FACE_POSITIVE_Z, D3DCUBEMAP_FACE_NEGATIVE_Z
     };
 
-    const uint8_t* Cur = (const uint8_t*)SrcData + 4 + sizeof(FDdsHeader);
-    const uint8_t* End = (const uint8_t*)SrcData + SrcDataSize;
-    const UINT CreatedLevels = Cube->GetLevelCount();
+    const uint8_t* cur = (const uint8_t*)srcData + 4 + sizeof(DDSHeader);
+    const uint8_t* end = (const uint8_t*)srcData + srcDataSize;
+    const UINT createdLevels = cube->GetLevelCount();
 
     for (int f = 0; f < 6; ++f)
     {
-        if ((Hdr.Caps2 & kFaceFlags[f]) == 0)
+        if ((hdr.caps2 & FACE_FLAGS[f]) == 0)
             continue;
-        UINT Dim = Hdr.Width;
-        for (UINT Level = 0; Level < Mips; ++Level)
+        UINT dim = hdr.width;
+        for (UINT level = 0; level < mips; ++level)
         {
-            const UINT Pitch = ComputeSurfacePitch(SrcFmt, Dim);
-            const UINT Bytes = ComputeSurfaceByteSize(SrcFmt, Dim, Dim);
-            if (Cur + Bytes > End)
+            const UINT pitch = ComputeSurfacePitch(srcFmt, dim);
+            const UINT bytes = ComputeSurfaceByteSize(srcFmt, dim, dim);
+            if (cur + bytes > end)
                 break;
 
-            if (Level < CreatedLevels)
+            if (level < createdLevels)
             {
-                IDirect3DSurface9* Surf = nullptr;
-                Hr = Cube->GetCubeMapSurface(kD3dFaces[f], Level, &Surf);
-                if (SUCCEEDED(Hr))
+                IDirect3DSurface9* surf = nullptr;
+                hr = cube->GetCubeMapSurface(D3D_FACES[f], level, &surf);
+                if (SUCCEEDED(hr))
                 {
-                    RECT R = { 0, 0, (LONG)Dim, (LONG)Dim };
-                    Hr = Rp9LoadSurfaceFromMemory(Surf, nullptr, nullptr, Cur, SrcFmt, Pitch,
-                                                  nullptr, &R, D3DX_FILTER_NONE, 0);
-                    Surf->Release();
+                    RECT r = { 0, 0, (LONG)dim, (LONG)dim };
+                    hr = Rp9LoadSurfaceFromMemory(surf, nullptr, nullptr, cur, srcFmt, pitch,
+                                                  nullptr, &r, D3DX_FILTER_NONE, 0);
+                    surf->Release();
                 }
-                if (FAILED(Hr))
+                if (FAILED(hr))
                 {
-                    Cube->Release();
-                    return Hr;
+                    cube->Release();
+                    return hr;
                 }
             }
-            Cur += Bytes;
-            Dim = std::max<UINT>(1u, Dim >> 1);
+            cur += bytes;
+            dim = std::max<UINT>(1u, dim >> 1);
         }
     }
 
-    *OutCube = Cube;
+    *outCube = cube;
     return D3D_OK;
 }
 
-HRESULT Rp9SaveSurfaceToFileA(LPCSTR DestFile,
-                              D3DXIMAGE_FILEFORMAT DestFormat,
-                              IDirect3DSurface9* SrcSurface,
-                              const PALETTEENTRY* SrcPalette,
-                              const RECT* SrcRect)
+HRESULT Rp9SaveSurfaceToFileA(LPCSTR destFile,
+                              D3DXIMAGE_FILEFORMAT destFormat,
+                              IDirect3DSurface9* srcSurface,
+                              const PALETTEENTRY* srcPalette,
+                              const RECT* srcRect)
 {
-    if (DestFile == nullptr || SrcSurface == nullptr)
+    if (destFile == nullptr || srcSurface == nullptr)
         return D3DERR_INVALIDCALL;
 
-    D3DSURFACE_DESC Desc;
-    HRESULT Hr = SrcSurface->GetDesc(&Desc);
-    if (FAILED(Hr))
-        return Hr;
+    D3DSURFACE_DESC desc;
+    HRESULT hr = srcSurface->GetDesc(&desc);
+    if (FAILED(hr))
+        return hr;
 
-    RECT R = { 0, 0, (LONG)Desc.Width, (LONG)Desc.Height };
-    if (SrcRect != nullptr)
+    RECT r = { 0, 0, (LONG)desc.Width, (LONG)desc.Height };
+    if (srcRect != nullptr)
     {
-        R.left   = std::max<LONG>(0, std::min<LONG>((LONG)Desc.Width, SrcRect->left));
-        R.top    = std::max<LONG>(0, std::min<LONG>((LONG)Desc.Height, SrcRect->top));
-        R.right  = std::max<LONG>(R.left, std::min<LONG>((LONG)Desc.Width, SrcRect->right));
-        R.bottom = std::max<LONG>(R.top, std::min<LONG>((LONG)Desc.Height, SrcRect->bottom));
+        r.left   = std::max<LONG>(0, std::min<LONG>((LONG)desc.Width, srcRect->left));
+        r.top    = std::max<LONG>(0, std::min<LONG>((LONG)desc.Height, srcRect->top));
+        r.right  = std::max<LONG>(r.left, std::min<LONG>((LONG)desc.Width, srcRect->right));
+        r.bottom = std::max<LONG>(r.top, std::min<LONG>((LONG)desc.Height, srcRect->bottom));
     }
-    const UINT W = (UINT)(R.right - R.left);
-    const UINT H = (UINT)(R.bottom - R.top);
-    if (W == 0 || H == 0)
+    const UINT w = (UINT)(r.right - r.left);
+    const UINT h = (UINT)(r.bottom - r.top);
+    if (w == 0 || h == 0)
         return D3DERR_INVALIDCALL;
 
-    D3DLOCKED_RECT Locked;
-    Hr = SrcSurface->LockRect(&Locked, &R, D3DLOCK_READONLY);
-    if (FAILED(Hr))
-        return Hr;
+    D3DLOCKED_RECT locked;
+    hr = srcSurface->LockRect(&locked, &r, D3DLOCK_READONLY);
+    if (FAILED(hr))
+        return hr;
 
-    std::vector<uint32_t> Bgra((size_t)W * (size_t)H);
-    const UINT Bpp = UncompressedBytesPerPixel(Desc.Format);
-    if (Bpp == 0)
+    std::vector<uint32_t> bgra((size_t)w * (size_t)h);
+    const UINT bpp = UncompressedBytesPerPixel(desc.Format);
+    if (bpp == 0)
     {
-        SrcSurface->UnlockRect();
+        srcSurface->UnlockRect();
         return D3DERR_INVALIDCALL;
     }
 
-    for (UINT y = 0; y < H; ++y)
+    for (UINT y = 0; y < h; ++y)
     {
-        const uint8_t* Row = (const uint8_t*)Locked.pBits + (size_t)y * Locked.Pitch;
-        uint32_t* Out = Bgra.data() + (size_t)y * W;
-        for (UINT x = 0; x < W; ++x)
-            Out[x] = ReadPixelArgb(Row + (size_t)x * Bpp, Desc.Format, SrcPalette);
+        const uint8_t* row = (const uint8_t*)locked.pBits + (size_t)y * locked.Pitch;
+        uint32_t* out = bgra.data() + (size_t)y * w;
+        for (UINT x = 0; x < w; ++x)
+            out[x] = ReadPixelARGB(row + (size_t)x * bpp, desc.Format, srcPalette);
     }
-    SrcSurface->UnlockRect();
+    srcSurface->UnlockRect();
 
-    switch (DestFormat)
+    switch (destFormat)
     {
     case D3DXIFF_BMP:
     case D3DXIFF_DIB:
-        return SaveBmpFile(DestFile, Bgra.data(), W, H);
+        return SaveBmpFile(destFile, bgra.data(), w, h);
     case D3DXIFF_TGA:
-        return SaveTgaFile(DestFile, Bgra.data(), W, H);
+        return SaveTGAFile(destFile, bgra.data(), w, h);
     case D3DXIFF_DDS:
-        return SaveDdsFile(DestFile, Bgra.data(), W, H);
+        return SaveDDSFile(destFile, bgra.data(), w, h);
     case D3DXIFF_PNG:
-        return SaveWicFile(DestFile, GUID_ContainerFormatPng, Bgra.data(), W, H);
+        return SaveWicFile(destFile, GUID_ContainerFormatPng, bgra.data(), w, h);
     case D3DXIFF_JPG:
-        return SaveWicFile(DestFile, GUID_ContainerFormatJpeg, Bgra.data(), W, H);
+        return SaveWicFile(destFile, GUID_ContainerFormatJpeg, bgra.data(), w, h);
     default:
-        return SaveBmpFile(DestFile, Bgra.data(), W, H);
+        return SaveBmpFile(destFile, bgra.data(), w, h);
     }
 }

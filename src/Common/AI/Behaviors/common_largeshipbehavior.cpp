@@ -8,375 +8,375 @@
 // Retail: Common.dll, class LargeShipBehavior.
 
 #include "AI/Behaviors/common_largeshipbehavior.h"
-#include "common_aisteer.h"        // FAiTarget, FAiTarget::GetCachedRange, RaySphereIntersect
-#include "AI/common_aitargetlist.h"   // SystemManagerTimerTable::BuildAiTargetList / GetAiTargetList (FUN_062e7580)
-#include "common_systemmanager.h"  // SystemManager, FAiTargetVector
+#include "common_aisteer.h"        // AITarget, AITarget::GetCachedRange, RaySphereIntersect
+#include "AI/common_aitargetlist.h"   // SystemManagerTimerTable::BuildAITargetList / GetAITargetList (FUN_062e7580)
+#include "common_systemmanager.h"  // SystemManager, AITargetVector
 #include "common_ini.h"            // Vec3Assign (FUN_0628b030)
 #include "AI/common_aisteer_internal.h" // CmnAiSteer::InlineFastLength
 
 #include <cmath>  // sqrtf, for the two places retail uses a real FSQRT rather than the bit-hack
 
 // FUN_062cfe20. Move is a MoveIdea (FUN_062d4e60), Face a FaceIdea (FUN_062d6750).
-LargeShipBehavior::LargeShipBehavior(int InTypeId)
-    : Behavior(InTypeId)
-    , AverageGunRange(1500.0f)
-    , Move()
-    , Face()
-    , AvoidanceScanCooldown(0.0f)
-    , ThreatCooldown(0.0f)
-    , AvoidanceGoalPos{}
+CLargeShipBehavior::CLargeShipBehavior(int inTypeID)
+    : CBehavior(inTypeID)
+    , m_AverageGunRange(1500.0f)
+    , m_Move()
+    , m_Face()
+    , m_AvoidanceScanCooldown(0.0f)
+    , m_ThreatCooldown(0.0f)
+    , m_AvoidanceGoalPos{}
 {
 }
 
 // FUN_062cfec0 (scalar deleting FUN_062cfea0): Face's watcher (+0xbc) is cleared before
 // Move's (+0x44); ~Behavior (FUN_062d2080) chains after.
-LargeShipBehavior::~LargeShipBehavior()
+CLargeShipBehavior::~CLargeShipBehavior()
 {
-    Face.Watcher.set(nullptr);
-    Move.Watcher.set(nullptr);
+    m_Face.m_Watcher.Set(nullptr);
+    m_Move.m_Watcher.Set(nullptr);
 }
 
 // Slot 1, LAB_062cff40. Retail does not test the BindContext result before binding the ideas
 // (they run with whatever +0x14/+0x24 hold); it only returns it.
-bool LargeShipBehavior::SetContext(IObjRW* Owner, IBehaviorManager* Manager, SystemManager* Sys)
+bool CLargeShipBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys)
 {
-    bool const bBound = BindContext(Owner, Manager, Sys);
+    bool const bound = BindContext(owner, manager, sys);
 
-    Move.SetContext(OwnerContext, SysMgr, Manager);
+    m_Move.SetContext(m_OwnerContext, m_SysMgr, manager);
 
     // FUN_062d5a10, called non-virtually like all MoveIdea setters.
-    Move.SetField58(true);
+    m_Move.SetField58(true);
 
-    Face.SetContext(OwnerContext, SysMgr, Manager);
+    m_Face.SetContext(m_OwnerContext, m_SysMgr, manager);
 
-    return bBound;
+    return bound;
 }
 
 // Slot 3, LAB_062cffa0.
-void LargeShipBehavior::OnEngage()
+void CLargeShipBehavior::OnEngage()
 {
-    Behavior::OnEngage();
+    CBehavior::OnEngage();
 
     // Retail calls the ICF fold named TextRenderContext::set_origin_h with pi (0x40490fdb),
     // restoring MoveIdea's ctor default.
-    Move.SetAngle38(3.14159274f);
+    m_Move.SetAngle38(3.14159274f);
 
-    SetAvoidanceAllowed(0, kAvoidanceObstacleNudge | kAvoidancePoint);                                            // FUN_062d21d0
+    SetAvoidanceAllowed(0, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);                                            // FUN_062d21d0
 
     // FUN_062eb5a0 (ComputeGunRangeStats): the average, not the max.
-    float OutAverage = 0.0f;
-    float OutMax = 0.0f;
-    if (SysMgr->GunGroups.ComputeGunRangeStats(&OutAverage, &OutMax))
-        AverageGunRange = OutAverage;
+    float outAverage = 0.0f;
+    float outMax = 0.0f;
+    if (m_SysMgr->m_GunGroups.ComputeGunRangeStats(&outAverage, &outMax))
+        m_AverageGunRange = outAverage;
 }
 
 // Slot 4, FUN_062d09e0. Face commits before Move.
-void LargeShipBehavior::OnDisengage()
+void CLargeShipBehavior::OnDisengage()
 {
-    Face.Commit();
-    Move.Commit();
+    m_Face.Commit();
+    m_Move.Commit();
 
-    Behavior::OnDisengage();
+    CBehavior::OnDisengage();
 }
 
 // Slot 5, LAB_062cfff0.
-int LargeShipBehavior::OnEvaluateReadiness(float Value)
+int CLargeShipBehavior::OnEvaluateReadiness(float value)
 {
-    (void)Value;   // argument unread
-    int Mode = 2;
+    (void)value;   // argument unread
+    int mode = 2;
 
     // The mask is tested on the out-parameter; get_type's return value is discarded.
-    unsigned ObjectType = 0;
-    OwnerContext->get_type(ObjectType);
-    if ((ObjectType & OBJ_CRUISER) != 0)
+    unsigned objectType = 0;
+    m_OwnerContext->GetType(objectType);
+    if ((objectType & OBJ_CRUISER) != 0)
     {
-        if (SysMgr->Targeting.GetTarget() != nullptr)      // FUN_062ed5a0
-            Mode = 1;
+        if (m_SysMgr->m_Targeting.GetTarget() != nullptr)      // FUN_062ed5a0
+            mode = 1;
     }
 
-    if (bDisabled != 0)
+    if (m_Disabled != 0)
     {
-        Readiness = 3;
+        m_Readiness = 3;
         return 3;
     }
-    Readiness = Mode;
-    return Mode;
+    m_Readiness = mode;
+    return mode;
 }
 
 // ============================================================================
-// Update()'s FAiTarget helpers. Update()'s on-stack scratch is one ordinary FAiTarget
+// Update()'s AITarget helpers. Update()'s on-stack scratch is one ordinary AITarget
 // (0x88 bytes): the two arguments are pushed before the `LEA ECX,[ESP+0x60]`, so it and the
-// later `LEA ECX,[ESP+0x58]` are the same base. FAiTarget::Init (FUN_062d09b0) and
+// later `LEA ECX,[ESP+0x58]` are the same base. AITarget::Init (FUN_062d09b0) and
 // RefreshPos (FUN_062c47c0) are in common_aitargetlist.cpp.
 // ============================================================================
 
 // The lazily-cached type-flags fetch retail inlines at six sites in Update(). Unlike
 // RefreshPos, the guard is set AFTER the call.
-static void RefreshAiTargetFlags(FAiTarget& Self)
+static void RefreshAITargetFlags(AITarget& self)
 {
-    if (Self.bFlagsValid != 0)
+    if (self.m_FlagsValid != 0)
     {
         return;
     }
-    Self.Iface->get_type(Self.CachedFlags);   // no null test, as retail
-    Self.bFlagsValid = 1;
+    self.m_Iface->GetType(self.m_CachedFlags);   // no null test, as retail
+    self.m_FlagsValid = 1;
 }
 
 // The owning ship's IObjInspect: the object of the SystemManager+0x08 watcher, or null.
 // Retail inlines it three times and re-reads it each iteration.
-static IObjInspect const* OwnerObjInspectOf(SystemManager* Sys)
+static IObjInspect const* OwnerObjInspectOf(SystemManager* sys)
 {
-    return WatchedObject(Sys->Watcher);
+    return WatchedObject(sys->m_Watcher);
 }
 
 // Retail inlines the 0x5f3759df fast length three times in Update(); the squared length and
 // the Newton step stay unrounded (CmnAiSteer::InlineFastLength).
-static double FastLengthFromSquared(double LengthSq)
+static double FastLengthFromSquared(double lengthSq)
 {
-    return CmnAiSteer::InlineFastLength(LengthSq);
+    return CmnAiSteer::InlineFastLength(lengthSq);
 }
 
 // ----------------------------------------------------------------------------
 // Slot 7, LAB_062d0050 (no Ghidra decompile; from the raw listing).
 //
-// The byte the ThreatCooldown clamp writes ([ESP+0x27], read at 062d0274 as [ESP+0x2b] after
-// a PUSH) gates the second half of the avoidance scan: while ThreatCooldown has not run down
+// The byte the m_ThreatCooldown clamp writes ([ESP+0x27], read at 062d0274 as [ESP+0x2b] after
+// a PUSH) gates the second half of the avoidance scan: while m_ThreatCooldown has not run down
 // this tick, retail averages the hostile-contact positions and stops, committing both ideas
 // instead of steering (bThreatCooldownExpired below).
 // ----------------------------------------------------------------------------
-int LargeShipBehavior::Update()
+int CLargeShipBehavior::Update()
 {
-    IObjRW* const Handle = SysMgr->Targeting.GetTarget();
-    if (Handle == nullptr)
+    IObjRW* const handle = m_SysMgr->m_Targeting.GetTarget();
+    if (handle == nullptr)
     {
-        UpdateResult = kBehaviorUpdateFinished;
-        return kBehaviorUpdateFinished;
+        m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
+        return BEHAVIOR_UPDATE_FINISHED;
     }
 
-    // AttitudeRefIface is the behaviour's own threat source, Iface the current target.
+    // m_AttitudeRefIface is the behaviour's own threat source, Iface the current target.
     // Deviation: zero-initialised where retail leaves the unused slices indeterminate; every
     // field read below is set by Init or one of the lazy refreshes.
-    FAiTarget Scratch = {};
-    Scratch.Init(OwnerContext, Handle);
+    AITarget scratch = {};
+    scratch.Init(m_OwnerContext, handle);
 
     // Clamped at zero (DAT_0639c430 = 0.0 double).
-    bool bThreatCooldownExpired = false;
-    ThreatCooldown -= DeltaTime;
-    if (ThreatCooldown <= 0.0f)
+    bool threatCooldownExpired = false;
+    m_ThreatCooldown -= m_DeltaTime;
+    if (m_ThreatCooldown <= 0.0f)
     {
-        ThreatCooldown = 0.0f;
-        bThreatCooldownExpired = true;
+        m_ThreatCooldown = 0.0f;
+        threatCooldownExpired = true;
     }
 
-    RefreshAiTargetFlags(Scratch);
-    if ((Scratch.CachedFlags & (OBJ_STATION | OBJ_CRUISER | OBJ_CAPITAL)) != 0)
+    RefreshAITargetFlags(scratch);
+    if ((scratch.m_CachedFlags & (OBJ_STATION | OBJ_CRUISER | OBJ_CAPITAL)) != 0)
     {
         // Steer straight at the threat and hold that decision for 30 seconds.
-        Scratch.RefreshPos();
-        Vector const ThreatPos = Scratch.CachedPos;
+        scratch.RefreshPos();
+        Vector const threatPos = scratch.m_CachedPos;
 
-        Move.SetRange3c(500.0f);  // DAT_0639f55c
-        Move.SetMode(kMoveModeEngine);
-        Move.SetScale40(0.6f);    // DAT_0639f554
-        Face.SetPosition(ThreatPos);
-        Move.SetPosition(ThreatPos);
+        m_Move.SetRange3c(500.0f);  // DAT_0639f55c
+        m_Move.SetMode(MOVE_MODE_ENGINE);
+        m_Move.SetScale40(0.6f);    // DAT_0639f554
+        m_Face.SetPosition(threatPos);
+        m_Move.SetPosition(threatPos);
 
-        ThreatCooldown = 30.0f;  // DAT_0639f550
-        UpdateResult = kBehaviorUpdateRunning;
-        return kBehaviorUpdateRunning;  // early return: this path skips the shared tail's tick calls
+        m_ThreatCooldown = 30.0f;  // DAT_0639f550
+        m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
+        return BEHAVIOR_UPDATE_RUNNING;  // early return: this path skips the shared tail's tick calls
     }
 
     // A separate cooldown gates the avoidance scan (DAT_06399408 = 0.0f).
-    AvoidanceScanCooldown -= DeltaTime;
-    if (AvoidanceScanCooldown < 0.0f)
+    m_AvoidanceScanCooldown -= m_DeltaTime;
+    if (m_AvoidanceScanCooldown < 0.0f)
     {
-        AvoidanceScanCooldown = 5.0f;  // DAT_0639f54c
+        m_AvoidanceScanCooldown = 5.0f;  // DAT_0639f54c
 
-        SystemManager* const Sys = SysMgr;
+        SystemManager* const sys = m_SysMgr;
 
         // The owning ship's own world position; no null test, as retail.
-        Vector const SelfPos = OwnerObjInspectOf(Sys)->get_position();
+        Vector const selfPos = OwnerObjInspectOf(sys)->GetPosition();
 
         // Rebuilt (or reused within one IBehaviorManager tick), see common_aitargetlist.h.
-        Vector HostileCentre = {0.0f, 0.0f, 0.0f};
-        int HostileCount = 0;
-        FAiTargetVector* const List = GetAiTargetList(Sys)->BuildAiTargetList();
+        Vector hostileCentre = {0.0f, 0.0f, 0.0f};
+        int hostileCount = 0;
+        AITargetVector* const list = GetAITargetList(sys)->BuildAITargetList();
 
         // ---- Pass 1: sum the positions of every candidate whose cached attitude is
         // ---- hostile enough.
-        for (FAiTarget* Elem = List->Begin; Elem != List->End; ++Elem)
+        for (AITarget* elem = list->m_Begin; elem != list->m_End; ++elem)
         {
-            float Attitude = 0.0f;
-            float AttitudeHigh = 0.0f;
-            Elem->GetCachedRange(&Attitude, &AttitudeHigh);
+            float attitude = 0.0f;
+            float attitudeHigh = 0.0f;
+            elem->GetCachedRange(&attitude, &attitudeHigh);
 
             // DAT_0639f540 = -0.6f here, not the -0.2f the other consumer uses. Iface is
             // dereferenced with no null test.
-            if (!(Attitude <= -0.6f))
+            if (!(attitude <= -0.6f))
                 continue;
 
             // Retail dispatches slot +0x10 (folded with get_transform) and reads
             // Transform+0x24.
-            Vector const& Pos = Elem->Iface->get_transform().Translation;
-            HostileCentre.x += Pos.x;
-            HostileCentre.y += Pos.y;
-            HostileCentre.z += Pos.z;
-            ++HostileCount;
+            Vector const& pos = elem->m_Iface->GetTransform().translation;
+            hostileCentre.x += pos.x;
+            hostileCentre.y += pos.y;
+            hostileCentre.z += pos.z;
+            ++hostileCount;
         }
 
-        bool bBlocked = false;
-        if (HostileCount > 0)
+        bool blocked = false;
+        if (hostileCount > 0)
         {
             // The unrounded reciprocal multiplies each sum, one rounding each.
-            double const InvCount = 1.0 / (double)HostileCount;
-            HostileCentre.x = (float)(HostileCentre.x * InvCount);
-            HostileCentre.y = (float)(HostileCentre.y * InvCount);
-            HostileCentre.z = (float)(HostileCentre.z * InvCount);
+            double const invCount = 1.0 / (double)hostileCount;
+            hostileCentre.x = (float)(hostileCentre.x * invCount);
+            hostileCentre.y = (float)(hostileCentre.y * invCount);
+            hostileCentre.z = (float)(hostileCentre.z * invCount);
 
-            if (bThreatCooldownExpired)
+            if (threatCooldownExpired)
             {
                 // ---- Pass 2: average the positions of every nearby candidate of one of
                 // ---- three exact types.
-                Vector NearbyCentre = {0.0f, 0.0f, 0.0f};
-                int NearbyCount = 0;
-                for (FAiTarget* Elem = List->Begin; Elem != List->End; ++Elem)
+                Vector nearbyCentre = {0.0f, 0.0f, 0.0f};
+                int nearbyCount = 0;
+                for (AITarget* elem = list->m_Begin; elem != list->m_End; ++elem)
                 {
                     // Neither pointer is tested.
-                    IObjInspect const* const Owner = OwnerObjInspectOf(Sys);
+                    IObjInspect const* const owner = OwnerObjInspectOf(sys);
                     // Candidate id first.
-                    unsigned const CandId = Elem->Iface->get_id();
-                    unsigned const SelfId = Owner->get_id();
-                    if (CandId == SelfId)
+                    unsigned const candID = elem->m_Iface->GetID();
+                    unsigned const selfID = owner->GetID();
+                    if (candID == selfID)
                     {
                         continue;
                     }
 
                     // Exact equality on the whole flags dword (CMP, not TEST), each test
                     // preceded by its own copy of the lazy refresh.
-                    RefreshAiTargetFlags(*Elem);
-                    if (Elem->CachedFlags != OBJ_CRUISER)
+                    RefreshAITargetFlags(*elem);
+                    if (elem->m_CachedFlags != OBJ_CRUISER)
                     {
-                        RefreshAiTargetFlags(*Elem);
-                        if (Elem->CachedFlags != OBJ_TRANSPORT)
+                        RefreshAITargetFlags(*elem);
+                        if (elem->m_CachedFlags != OBJ_TRANSPORT)
                         {
-                            RefreshAiTargetFlags(*Elem);
-                            if (Elem->CachedFlags != OBJ_CAPITAL)
+                            RefreshAITargetFlags(*elem);
+                            if (elem->m_CachedFlags != OBJ_CAPITAL)
                             {
                                 continue;
                             }
                         }
                     }
 
-                    Vector const& Pos = Elem->Iface->get_transform().Translation;
-                    Vector Delta = {};
-                    Vec3Assign(&Delta, Pos.x - SelfPos.x, Pos.y - SelfPos.y, Pos.z - SelfPos.z);
+                    Vector const& pos = elem->m_Iface->GetTransform().translation;
+                    Vector delta = {};
+                    Vec3Assign(&delta, pos.x - selfPos.x, pos.y - selfPos.y, pos.z - selfPos.z);
 
                     // Summed (x, z, y) in double; unordered skips.
-                    double const DistSq = ((double)Delta.x * Delta.x
-                                           + (double)Delta.z * Delta.z)
-                                        + (double)Delta.y * Delta.y;
-                    if (!(FastLengthFromSquared(DistSq) < 1500.0))  // DAT_0639ff94
+                    double const distSq = ((double)delta.x * delta.x
+                                           + (double)delta.z * delta.z)
+                                        + (double)delta.y * delta.y;
+                    if (!(FastLengthFromSquared(distSq) < 1500.0))  // DAT_0639ff94
                     {
                         continue;
                     }
 
-                    ++NearbyCount;  // retail increments before the refresh
-                    Elem->RefreshPos();
-                    NearbyCentre.x += Elem->CachedPos.x;
-                    NearbyCentre.y += Elem->CachedPos.y;
-                    NearbyCentre.z += Elem->CachedPos.z;
+                    ++nearbyCount;  // retail increments before the refresh
+                    elem->RefreshPos();
+                    nearbyCentre.x += elem->m_CachedPos.x;
+                    nearbyCentre.y += elem->m_CachedPos.y;
+                    nearbyCentre.z += elem->m_CachedPos.z;
                 }
 
-                if (NearbyCount > 1)
+                if (nearbyCount > 1)
                 {
                     // Push away from the crowd: aim 500 units along the reverse of its
                     // bearing. One float rounding per component.
-                    double const InvNearby = 1.0 / (double)NearbyCount;
-                    Vector AwayDir = {};
-                    Vec3Assign(&AwayDir,
-                               (float)(NearbyCentre.x * InvNearby - SelfPos.x),
-                               (float)(NearbyCentre.y * InvNearby - SelfPos.y),
-                               (float)(NearbyCentre.z * InvNearby - SelfPos.z));
+                    double const invNearby = 1.0 / (double)nearbyCount;
+                    Vector awayDir = {};
+                    Vec3Assign(&awayDir,
+                               (float)(nearbyCentre.x * invNearby - selfPos.x),
+                               (float)(nearbyCentre.y * invNearby - selfPos.y),
+                               (float)(nearbyCentre.z * invNearby - selfPos.z));
 
                     // A real FSQRT here, not the fast length. x*inv stays unrounded; y*inv and
                     // z*inv are stored to float before their own * 500.
-                    double const InvLen = 1.0 / std::sqrt(((double)AwayDir.x * AwayDir.x
-                                                           + (double)AwayDir.z * AwayDir.z)
-                                                          + (double)AwayDir.y * AwayDir.y);
-                    double const PushX = (AwayDir.x * InvLen) * 500.0;             // DAT_0639ff90
-                    float const NormY = (float)(AwayDir.y * InvLen);
-                    float const NormZ = (float)(AwayDir.z * InvLen);
-                    double const PushY = (double)NormY * 500.0;
-                    double const PushZ = (double)NormZ * 500.0;
-                    Vector Goal = {};
-                    Vec3Assign(&Goal,
-                               (float)(HostileCentre.x - PushX),
-                               (float)(HostileCentre.y - PushY),
-                               (float)(HostileCentre.z - PushZ));
-                    AvoidanceGoalPos = Goal;
+                    double const invLen = 1.0 / std::sqrt(((double)awayDir.x * awayDir.x
+                                                           + (double)awayDir.z * awayDir.z)
+                                                          + (double)awayDir.y * awayDir.y);
+                    double const pushX = (awayDir.x * invLen) * 500.0;             // DAT_0639ff90
+                    float const normY = (float)(awayDir.y * invLen);
+                    float const normZ = (float)(awayDir.z * invLen);
+                    double const pushY = (double)normY * 500.0;
+                    double const pushZ = (double)normZ * 500.0;
+                    Vector goal = {};
+                    Vec3Assign(&goal,
+                               (float)(hostileCentre.x - pushX),
+                               (float)(hostileCentre.y - pushY),
+                               (float)(hostileCentre.z - pushZ));
+                    m_AvoidanceGoalPos = goal;
                 }
                 else
                 {
-                    AvoidanceGoalPos = HostileCentre;
+                    m_AvoidanceGoalPos = hostileCentre;
                 }
 
                 // Hold the goal within +/-50 units of our own altitude (DAT_0639e6d4); the
                 // bounds stay unrounded for the compares.
-                double const Ceiling = (double)SelfPos.y + 50.0;
-                if (Ceiling < AvoidanceGoalPos.y)
+                double const ceiling = (double)selfPos.y + 50.0;
+                if (ceiling < m_AvoidanceGoalPos.y)
                 {
-                    AvoidanceGoalPos.y = (float)Ceiling;
+                    m_AvoidanceGoalPos.y = (float)ceiling;
                 }
-                double const Floor = (double)SelfPos.y - 50.0;
-                if (Floor > AvoidanceGoalPos.y)
+                double const floor = (double)selfPos.y - 50.0;
+                if (floor > m_AvoidanceGoalPos.y)
                 {
-                    AvoidanceGoalPos.y = (float)Floor;
+                    m_AvoidanceGoalPos.y = (float)floor;
                 }
 
                 // Already close enough: skip straight to the shared tail's ticks.
-                Vector ToGoal = {};
-                Vec3Assign(&ToGoal,
-                           AvoidanceGoalPos.x - SelfPos.x,
-                           AvoidanceGoalPos.y - SelfPos.y,
-                           AvoidanceGoalPos.z - SelfPos.z);
-                double const ToGoalSq = ((double)ToGoal.x * ToGoal.x
-                                         + (double)ToGoal.z * ToGoal.z)
-                                      + (double)ToGoal.y * ToGoal.y;
-                if (FastLengthFromSquared(ToGoalSq) < 100.0)  // DAT_0639fb58
+                Vector toGoal = {};
+                Vec3Assign(&toGoal,
+                           m_AvoidanceGoalPos.x - selfPos.x,
+                           m_AvoidanceGoalPos.y - selfPos.y,
+                           m_AvoidanceGoalPos.z - selfPos.z);
+                double const toGoalSq = ((double)toGoal.x * toGoal.x
+                                         + (double)toGoal.z * toGoal.z)
+                                      + (double)toGoal.y * toGoal.y;
+                if (FastLengthFromSquared(toGoalSq) < 100.0)  // DAT_0639fb58
                 {
-                    Face.Update(DeltaTime);
-                    Move.Update(DeltaTime);
-                    UpdateResult = kBehaviorUpdateRunning;
-                    return kBehaviorUpdateRunning;
+                    m_Face.Update(m_DeltaTime);
+                    m_Move.Update(m_DeltaTime);
+                    m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
+                    return BEHAVIOR_UPDATE_RUNNING;
                 }
 
-                Vector RayDir = {};
-                Vec3Assign(&RayDir,
-                           AvoidanceGoalPos.x - SelfPos.x,
-                           AvoidanceGoalPos.y - SelfPos.y,
-                           AvoidanceGoalPos.z - SelfPos.z);
-                float BestHit = 0.0f;
+                Vector rayDir = {};
+                Vec3Assign(&rayDir,
+                           m_AvoidanceGoalPos.x - selfPos.x,
+                           m_AvoidanceGoalPos.y - selfPos.y,
+                           m_AvoidanceGoalPos.z - selfPos.z);
+                float bestHit = 0.0f;
 
                 // ---- Pass 3: sweep the ray to the goal against every candidate and keep
                 // ---- the nearest hit.
-                for (FAiTarget* Elem = List->Begin; Elem != List->End; ++Elem)
+                for (AITarget* elem = list->m_Begin; elem != list->m_End; ++elem)
                 {
                     // Neither pointer is tested.
-                    IObjInspect const* const Owner = OwnerObjInspectOf(Sys);
+                    IObjInspect const* const owner = OwnerObjInspectOf(sys);
                     // Own id first here, the reverse of pass 2's order.
-                    unsigned const SelfId = Owner->get_id();
-                    unsigned const CandId = Elem->Iface->get_id();
-                    if (CandId == SelfId)
+                    unsigned const selfID = owner->GetID();
+                    unsigned const candID = elem->m_Iface->GetID();
+                    if (candID == selfID)
                     {
                         continue;
                     }
 
                     // A mask test this time, with an exact-equality fallback.
-                    RefreshAiTargetFlags(*Elem);
-                    if ((Elem->CachedFlags & OBJ_SOLAR_NO_WAYPOINT_MASK) == 0)
+                    RefreshAITargetFlags(*elem);
+                    if ((elem->m_CachedFlags & OBJ_SOLAR_NO_WAYPOINT_MASK) == 0)
                     {
-                        RefreshAiTargetFlags(*Elem);
-                        if (Elem->CachedFlags != OBJ_CAPITAL)
+                        RefreshAITargetFlags(*elem);
+                        if (elem->m_CachedFlags != OBJ_CAPITAL)
                         {
                             continue;
                         }
@@ -384,88 +384,88 @@ int LargeShipBehavior::Update()
 
                     // Retail renormalises the ray in place on every qualifying iteration
                     // (idempotent after the first); one rounding per component.
-                    double const RayInv = 1.0 / std::sqrt(((double)RayDir.x * RayDir.x
-                                                           + (double)RayDir.y * RayDir.y)
-                                                          + (double)RayDir.z * RayDir.z);
-                    RayDir.x = (float)(RayDir.x * RayInv);
-                    RayDir.y = (float)(RayDir.y * RayInv);
-                    RayDir.z = (float)(RayDir.z * RayInv);
+                    double const rayInv = 1.0 / std::sqrt(((double)rayDir.x * rayDir.x
+                                                           + (double)rayDir.y * rayDir.y)
+                                                          + (double)rayDir.z * rayDir.z);
+                    rayDir.x = (float)(rayDir.x * rayInv);
+                    rayDir.y = (float)(rayDir.y * rayInv);
+                    rayDir.z = (float)(rayDir.z * rayInv);
 
-                    Elem->RefreshPos();
-                    float const Limit = Elem->CachedRadius + 500.0f;  // DAT_0639ff90
-                    float Hit = 0.0f;
-                    Elem->RefreshPos();  // retail's own second, redundant refresh
+                    elem->RefreshPos();
+                    float const limit = elem->m_CachedRadius + 500.0f;  // DAT_0639ff90
+                    float hit = 0.0f;
+                    elem->RefreshPos();  // retail's own second, redundant refresh
 
                     // Already inside the candidate's clearance envelope: latch "blocked" and
                     // stop steering this tick. The differences stay unrounded, summed (z, y, x).
-                    double const DX = (double)SelfPos.x - Elem->CachedPos.x;
-                    double const DY = (double)SelfPos.y - Elem->CachedPos.y;
-                    double const DZ = (double)SelfPos.z - Elem->CachedPos.z;
-                    if (FastLengthFromSquared((DZ * DZ + DY * DY) + DX * DX) < Limit)
+                    double const DX = (double)selfPos.x - elem->m_CachedPos.x;
+                    double const DY = (double)selfPos.y - elem->m_CachedPos.y;
+                    double const DZ = (double)selfPos.z - elem->m_CachedPos.z;
+                    if (FastLengthFromSquared((DZ * DZ + DY * DY) + DX * DX) < limit)
                     {
-                        bBlocked = true;
+                        blocked = true;
                         continue;
                     }
 
                     // FUN_062df830. Retail passes the radius by address (`float const&`); the
                     // port's plain `float` parameter computes the same thing.
-                    Elem->RefreshPos();  // retail's own third refresh
-                    if (!RaySphereIntersect(SelfPos, RayDir, Elem->CachedPos, Limit, &Hit))
+                    elem->RefreshPos();  // retail's own third refresh
+                    if (!RaySphereIntersect(selfPos, rayDir, elem->m_CachedPos, limit, &hit))
                     {
                         continue;
                     }
                     // Take the hit outright the first time, then only when it is nearer.
-                    if (BestHit == 0.0f || Hit < BestHit)
+                    if (bestHit == 0.0f || hit < bestHit)
                     {
-                        BestHit = Hit;
+                        bestHit = hit;
                     }
                 }
 
                 // Pull the goal back to the first thing the ray hits. The x and y products
                 // stay unrounded until the add; z's is stored to float first.
-                if (BestHit != 0.0f)
+                if (bestHit != 0.0f)
                 {
-                    AvoidanceGoalPos.x = (float)((double)RayDir.x * BestHit + SelfPos.x);
-                    AvoidanceGoalPos.y = (float)((double)RayDir.y * BestHit + SelfPos.y);
-                    float const ScaledZ = (float)((double)RayDir.z * BestHit);
-                    AvoidanceGoalPos.z = (float)((double)ScaledZ + SelfPos.z);
+                    m_AvoidanceGoalPos.x = (float)((double)rayDir.x * bestHit + selfPos.x);
+                    m_AvoidanceGoalPos.y = (float)((double)rayDir.y * bestHit + selfPos.y);
+                    float const scaledZ = (float)((double)rayDir.z * bestHit);
+                    m_AvoidanceGoalPos.z = (float)((double)scaledZ + selfPos.z);
                 }
 
                 // Retail re-tests bBlocked separately because LAB_062d0905 is also reached
                 // directly when the candidate list is empty.
-                if (!bBlocked)
+                if (!blocked)
                 {
-                    Move.SetRange3c(250.0f);  // DAT_0639f558
-                    Move.SetMode(kMoveModeEngine);
-                    Move.SetScale40(0.6f);    // DAT_0639f554
-                    Face.SetPosition(AvoidanceGoalPos);
-                    Move.SetPosition(AvoidanceGoalPos);
-                    ThreatCooldown = 30.0f;               // DAT_0639f550
+                    m_Move.SetRange3c(250.0f);  // DAT_0639f558
+                    m_Move.SetMode(MOVE_MODE_ENGINE);
+                    m_Move.SetScale40(0.6f);    // DAT_0639f554
+                    m_Face.SetPosition(m_AvoidanceGoalPos);
+                    m_Move.SetPosition(m_AvoidanceGoalPos);
+                    m_ThreatCooldown = 30.0f;               // DAT_0639f550
                 }
 
-                if (bBlocked)
+                if (blocked)
                 {
-                    Move.Commit();
-                    Face.Commit();
+                    m_Move.Commit();
+                    m_Face.Commit();
                 }
             }
             else
             {
-                Move.Commit();
-                Face.Commit();
+                m_Move.Commit();
+                m_Face.Commit();
             }
         }
         else
         {
-            Move.Commit();
-            Face.Commit();
+            m_Move.Commit();
+            m_Face.Commit();
         }
     }
 
     // LAB_062d0972, the shared tail. Both results are discarded.
-    Face.Update(DeltaTime);
-    Move.Update(DeltaTime);
+    m_Face.Update(m_DeltaTime);
+    m_Move.Update(m_DeltaTime);
 
-    UpdateResult = kBehaviorUpdateRunning;
-    return kBehaviorUpdateRunning;
+    m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
+    return BEHAVIOR_UPDATE_RUNNING;
 }

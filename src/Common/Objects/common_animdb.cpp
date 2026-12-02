@@ -1,8 +1,8 @@
 // AnimDB: the registry of animation channels that Common ticks every frame.
 //
-// Two collections share one value type, FAnimSub: the VChannel list, whose nodes embed a
+// Two collections share one value type, AnimSub: the VChannel list, whose nodes embed a
 // std::list sub-object, and the PlaybackId collection, a unique-key tree (its insert returns
-// pair<iterator,bool> and Add(int) stops on false), ported as std::map<int, FAnimSub>. The
+// pair<iterator,bool> and Add(int) stops on false), ported as std::map<int, AnimSub>. The
 // sub-lists hold CObject* (the GetInstanceUserData result; Update reads each element's +4 as an
 // engine instance id). VChannel is declared in common_animdb.h.
 //
@@ -18,7 +18,7 @@
 #include "ivp_physics/ivp_core.h"  // ::IVP_Time, GetCurrentTime's return type
 #include "common_animdb.h"
 #include "dacom.h"
-#include "x86math.h"  // I3DMathEngine::MatrixToQuaternion, Quaternion, Matrix
+#include "x86math.h"  // CI3DMathEngine::MatrixToQuaternion, Quaternion, Matrix
 
 #include <DALib.h>
 
@@ -33,140 +33,140 @@
 namespace AnimDB {
 
 // ============================================================================
-// FAnimSub -- the value type of both collections. Update() pushes a pointer to it from
-// either collection (tree node +0x10, list node +0x0C) into one vector<FAnimSub*>.
+// AnimSub -- the value type of both collections. Update() pushes a pointer to it from
+// either collection (tree node +0x10, list node +0x0C) into one vector<AnimSub*>.
 //   +0x00  Root (CObject*) -- GetRoot() of the resolved engine instance
 //   +0x04  embedded std::list<CObject*>: allocator byte, _Myhead (+0x08), _Mysize (+0x0C)
 // ============================================================================
 
-struct FAnimSub
+struct AnimSub
 {
-    CObject* Root = nullptr;     // +0x00
-    std::list<CObject*> Members; // +0x04 alloc / +0x08 _Myhead / +0x0C _Mysize
+    CObject* root = nullptr;     // +0x00
+    std::list<CObject*> members; // +0x04 alloc / +0x08 _Myhead / +0x0C _Mysize
 };
 
 // ============================================================================
-// FAnimEntry -- node of the VChannel list (DAT_063fbff0 sentinel), 0x1c bytes in retail.
+// AnimEntry -- node of the VChannel list (DAT_063fbff0 sentinel), 0x1c bytes in retail.
 // ============================================================================
 
-struct FAnimEntry
+struct AnimEntry
 {
-    FAnimEntry* Next;   // +0x00
-    FAnimEntry* Prev;   // +0x04
-    VChannel* Channel;  // +0x08
-    FAnimSub Sub;       // +0x0C .. +0x1B
+    AnimEntry* next;   // +0x00
+    AnimEntry* prev;   // +0x04
+    CVChannel* channel;  // +0x08
+    AnimSub sub;       // +0x0C .. +0x1B
 };
 
 // ============================================================================
 // The PlaybackId collection (DAT_063fbffc). Retail _Tree node: +0x00 Left, +0x04 Parent,
-// +0x08 Right, +0x0C key (PlaybackId), +0x10..+0x1F FAnimSub, +0x20/+0x21 Color/Isnil
+// +0x08 Right, +0x0C key (PlaybackId), +0x10..+0x1F AnimSub, +0x20/+0x21 Color/Isnil
 // (helpers FUN_0627f3b0/f600/f620/f670/f6a0/f750/f780).
 // ============================================================================
 
-using PlayMap = std::map<int, FAnimSub>;
+using PlayMap = std::map<int, AnimSub>;
 
 // ============================================================================
 // CObject fields AnimDB::Update reads (see common_cobject.h for how each was established).
 // ============================================================================
 
-static_assert(offsetof(CObject, PhysicsSystemId) == 0x50, "CObject+0x50 PhySys system id");
-static_assert(offsetof(CObject, GolemController) == 0x60, "CObject+0x60 golem force controller");
-static_assert(offsetof(CObject, PhysicsControlMode) == 0x74, "CObject+0x74 physics control mode");
+static_assert(offsetof(CObject, m_PhysicsSystemID) == 0x50, "CObject+0x50 PhySys system id");
+static_assert(offsetof(CObject, m_GolemController) == 0x60, "CObject+0x60 golem force controller");
+static_assert(offsetof(CObject, m_PhysicsControlMode) == 0x74, "CObject+0x74 physics control mode");
 static_assert(sizeof(CObject) == 0x9c, "CObject sizeof 0x9c -- every offset above is inside it");
 
-static int GetTransformMode(CObject const* Obj)
+static int GetTransformMode(CObject const* obj)
 {
-    return Obj->PhysicsControlMode;
+    return obj->m_PhysicsControlMode;
 }
 
-static IVP_Controller* GetGolemController(CObject const* Obj)
+static IVP_Controller* GetGolemController(CObject const* obj)
 {
-    return Obj->GolemController;
+    return obj->m_GolemController;
 }
 
 // ============================================================================
 // Global state — mirrors retail statics
 // ============================================================================
 
-static FAnimEntry* G_VChannelSentinel = nullptr;  // DAT_063fbff0
-static int G_VChannelCount = 0;                    // DAT_063fbff4
+static AnimEntry* g_VChannelSentinel = nullptr;  // DAT_063fbff0
+static int g_VChannelCount = 0;                    // DAT_063fbff4
 
-static PlayMap G_PlayMap;                          // DAT_063fbffc (std::_Tree)
+static PlayMap g_PlayMap;                          // DAT_063fbffc (std::_Tree)
 
-static FAnimEntry* G_FreeList = nullptr;           // DAT_063fc01c
-static int G_FreeCount = 0;                        // DAT_063fc028
+static AnimEntry* g_FreeList = nullptr;           // DAT_063fc01c
+static int g_FreeCount = 0;                        // DAT_063fc028
 
 // ============================================================================
 // Internal helpers
 // ============================================================================
 
-static FAnimEntry* AllocEntry()
+static AnimEntry* AllocEntry()
 {
     // Retail FUN_0627f210 pops the free list (DAT_063fc01c) or operator_new(0x1c)s a node;
     // FUN_0627f810 then copy-constructs the payload. Recycled entries stay live C++ objects,
     // so their sub-list is already empty; the clear() is defensive.
-    FAnimEntry* Entry;
-    if (G_FreeList != nullptr)
+    AnimEntry* entry;
+    if (g_FreeList != nullptr)
     {
-        Entry = G_FreeList;
-        G_FreeList = G_FreeList->Next;
-        G_FreeCount--;
+        entry = g_FreeList;
+        g_FreeList = g_FreeList->next;
+        g_FreeCount--;
     }
     else
     {
-        Entry = new FAnimEntry();
+        entry = new AnimEntry();
     }
-    Entry->Next = nullptr;
-    Entry->Prev = nullptr;
-    Entry->Channel = nullptr;
-    Entry->Sub.Root = nullptr;
-    Entry->Sub.Members.clear();
-    return Entry;
+    entry->next = nullptr;
+    entry->prev = nullptr;
+    entry->channel = nullptr;
+    entry->sub.root = nullptr;
+    entry->sub.members.clear();
+    return entry;
 }
 
-static void FreeEntry(FAnimEntry* Entry)
+static void FreeEntry(AnimEntry* entry)
 {
     // No null test: every retail recycle site hands it a live node. Retail destroys the
     // embedded sub-list (FUN_0627dbb0) before recycling the node; clear() is the equivalent.
-    Entry->Sub.Members.clear();
-    Entry->Channel = nullptr;
-    Entry->Sub.Root = nullptr;
-    if (G_FreeCount < 0x7FFFFFFF)
+    entry->sub.members.clear();
+    entry->channel = nullptr;
+    entry->sub.root = nullptr;
+    if (g_FreeCount < 0x7FFFFFFF)
     {
-        Entry->Next = G_FreeList;
-        G_FreeList = Entry;
-        G_FreeCount++;
+        entry->next = g_FreeList;
+        g_FreeList = entry;
+        g_FreeCount++;
     }
     else
     {
-        delete Entry;
+        delete entry;
     }
 }
 
-static void UnlinkVChannel(FAnimEntry* Entry)
+static void UnlinkVChannel(AnimEntry* entry)
 {
-    Entry->Prev->Next = Entry->Next;
-    Entry->Next->Prev = Entry->Prev;
+    entry->prev->next = entry->next;
+    entry->next->prev = entry->prev;
 }
 
 // Frees the recycled-node pool (DAT_063fc01c, depth DAT_063fc028). Retail inlines this loop
 // in Shutdown, the list ctor and the list dtor.
 static void FlushFreeList()
 {
-    FAnimEntry* Cur = G_FreeList;
-    while (Cur != nullptr)
+    AnimEntry* cur = g_FreeList;
+    while (cur != nullptr)
     {
-        FAnimEntry* Next = Cur->Next;
-        delete Cur;
-        Cur = Next;
+        AnimEntry* next = cur->next;
+        delete cur;
+        cur = next;
     }
-    G_FreeList = nullptr;
-    G_FreeCount = 0;
+    g_FreeList = nullptr;
+    g_FreeCount = 0;
 }
 
 // DAT_063fc020: how many live lists share the node pool. Only the global VChannel list
 // touches it, so it is 1 from DLL load until the atexit dtor drops it to 0 and drains the pool.
-static int G_PoolListCount = 0;
+static int g_PoolListCount = 0;
 
 // The VChannel list object DAT_063fbfec (+0 allocator, +4 head = DAT_063fbff0,
 // +8 size = DAT_063fbff4). Static initialiser LAB_0627d390 (table slot 063ea04c) calls the
@@ -177,57 +177,57 @@ struct FVChannelList
     FVChannelList()
     {
         // Two allocator copies are counted (the default-argument temporary and the list's own).
-        G_PoolListCount += 2;
+        g_PoolListCount += 2;
 
-        FAnimEntry* Head;
-        if (G_FreeList != nullptr)
+        AnimEntry* head;
+        if (g_FreeList != nullptr)
         {
-            Head = G_FreeList;
-            G_FreeList = Head->Next;
-            --G_FreeCount;
+            head = g_FreeList;
+            g_FreeList = head->next;
+            --g_FreeCount;
         }
         else
         {
-            Head = new FAnimEntry();
+            head = new AnimEntry();
         }
 
-        Head->Next = Head;
-        Head->Prev = Head;
-        G_VChannelSentinel = Head;
-        G_VChannelCount = 0;
+        head->next = head;
+        head->prev = head;
+        g_VChannelSentinel = head;
+        g_VChannelCount = 0;
 
         // The temporary allocator dies; drain the pool at zero.
-        if (--G_PoolListCount == 0)
+        if (--g_PoolListCount == 0)
             FlushFreeList();
     }
 
     // FUN_0627e690
     ~FVChannelList()
     {
-        FAnimEntry* const Head = G_VChannelSentinel;
-        FAnimEntry* Node = Head->Next;
-        while (Node != Head)
+        AnimEntry* const head = g_VChannelSentinel;
+        AnimEntry* node = head->next;
+        while (node != head)
         {
-            FAnimEntry* const Next = Node->Next;
-            Node->Prev->Next = Node->Next;
-            Node->Next->Prev = Node->Prev;
-            FreeEntry(Node);  // FUN_0627f900 payload dtor, then pool-or-delete
-            --G_VChannelCount;
-            Node = Next;
+            AnimEntry* const next = node->next;
+            node->prev->next = node->next;
+            node->next->prev = node->prev;
+            FreeEntry(node);  // FUN_0627f900 payload dtor, then pool-or-delete
+            --g_VChannelCount;
+            node = next;
         }
 
         // The head goes back to the pool too.
-        FreeEntry(Head);
+        FreeEntry(head);
 
-        G_VChannelSentinel = nullptr;
-        G_VChannelCount = 0;
+        g_VChannelSentinel = nullptr;
+        g_VChannelCount = 0;
 
-        if (--G_PoolListCount == 0)
+        if (--g_PoolListCount == 0)
             FlushFreeList();
     }
 };
 
-static FVChannelList G_VChannelList;   // DAT_063fbfec
+static FVChannelList g_VChannelList;   // DAT_063fbfec
 
 // ============================================================================
 // Exported functions
@@ -240,115 +240,115 @@ void __cdecl Shutdown()
     FlushFreeList();
 }
 
-void __cdecl Add(VChannel* Chan)
+void __cdecl Add(CVChannel* chan)
 {
     // FUN_0627d4a0. No null test on Chan.
-    FAnimEntry* Cur = G_VChannelSentinel->Next;
-    while (Cur != G_VChannelSentinel)
+    AnimEntry* cur = g_VChannelSentinel->next;
+    while (cur != g_VChannelSentinel)
     {
-        if (Cur->Channel == Chan)
+        if (cur->channel == chan)
             return;
-        Cur = Cur->Next;
+        cur = cur->next;
     }
 
-    int ChanId = Chan->GetId();
-    if (ChanId == -1)
+    int chanID = chan->GetID();
+    if (chanID == -1)
         return;  // Unbound channel, skip
 
-    FAnimEntry* Entry = AllocEntry();
-    Entry->Next = G_VChannelSentinel;
-    Entry->Prev = G_VChannelSentinel->Prev;
-    G_VChannelSentinel->Prev->Next = Entry;
-    G_VChannelSentinel->Prev = Entry;
-    G_VChannelCount++;
+    AnimEntry* entry = AllocEntry();
+    entry->next = g_VChannelSentinel;
+    entry->prev = g_VChannelSentinel->prev;
+    g_VChannelSentinel->prev->next = entry;
+    g_VChannelSentinel->prev = entry;
+    g_VChannelCount++;
 
-    Entry->Channel = Chan;
+    entry->channel = chan;
 
     // Retail calls GetId() three times and does not test Engine or the user data.
-    CObject* const InstObj = static_cast<CObject*>(DALib::g_Engine->GetInstanceUserData(Chan->GetId()));
-    Entry->Sub.Root = GetRoot(InstObj);
+    CObject* const instObj = static_cast<CObject*>(DALib::g_Engine->GetInstanceUserData(chan->GetID()));
+    entry->sub.root = GetRoot(instObj);
 
-    if (InstObj->EngineInstanceId == Chan->GetId())
+    if (instObj->m_EngineInstanceID == chan->GetID())
     {
         // The element is the engine instance's CObject, not the channel.
-        Entry->Sub.Members.push_back(InstObj);
+        entry->sub.members.push_back(instObj);
     }
 }
 
-void __cdecl Rem(VChannel const* Chan)
+void __cdecl Rem(CVChannel const* chan)
 {
     // FUN_0627d680. First entry with Channel == Chan (pointer compare, no null test).
-    FAnimEntry* Cur = G_VChannelSentinel->Next;
-    while (Cur != G_VChannelSentinel)
+    AnimEntry* cur = g_VChannelSentinel->next;
+    while (cur != g_VChannelSentinel)
     {
-        if (Cur->Channel == Chan)
+        if (cur->channel == chan)
         {
-            UnlinkVChannel(Cur);
-            FreeEntry(Cur);
-            G_VChannelCount--;
+            UnlinkVChannel(cur);
+            FreeEntry(cur);
+            g_VChannelCount--;
             return;
         }
-        Cur = Cur->Next;
+        cur = cur->next;
     }
 }
 
 // LAB_0627d700 (__cdecl): the IAnimation2::EnumObjects callback Add(int) passes. Context is the
 // std::vector; always returns 1 so enumeration continues.
-static unsigned char __cdecl CollectChannel(void* Channel, void* Context)
+static unsigned char __cdecl CollectChannel(void* channel, void* context)
 {
-    static_cast<std::vector<void*>*>(Context)->push_back(Channel);
+    static_cast<std::vector<void*>*>(context)->push_back(channel);
     return 1;
 }
 
-COMMON_API void __cdecl Add(int PlaybackId)
+COMMON_API void __cdecl Add(int playbackID)
 {
     // FUN_0627d8a0. No guards on the id, DALib::g_Anim / g_Channel / g_Engine or the resolved
     // instance, as in retail. An id already present is a no-op. The scratch-list pool
     // bookkeeping around the insert (DAT_063fc420/424/42c) is VC6 allocator internals.
-    std::pair<PlayMap::iterator, bool> const Ins = G_PlayMap.try_emplace(PlaybackId);
-    PlayMap::iterator const It = Ins.first;
-    if (!Ins.second)
+    std::pair<PlayMap::iterator, bool> const ins = g_PlayMap.try_emplace(playbackID);
+    PlayMap::iterator const it = ins.first;
+    if (!ins.second)
         return;
-    FAnimSub& Entry = It->second;
+    AnimSub& entry = it->second;
 
     // IAnimation2 slot 35 EnumObjects; its result is ignored.
-    std::vector<void*> Channels;
-    DALib::g_Anim->EnumObjects(&CollectChannel, (unsigned long)PlaybackId, &Channels);
+    std::vector<void*> channels;
+    DALib::g_Anim->EnumObjects(&CollectChannel, (unsigned long)playbackID, &channels);
 
     // LastInstance is written before the EngineInstanceId compare, so a non-matching instance
     // still counts as the last one resolved.
-    CObject* LastInstance = nullptr;
-    for (std::vector<void*>::const_iterator ChanIt = Channels.begin(); ChanIt != Channels.end(); ++ChanIt)
+    CObject* lastInstance = nullptr;
+    for (std::vector<void*>::const_iterator chanIt = channels.begin(); chanIt != channels.end(); ++chanIt)
     {
-        unsigned long Header[4];
-        DALib::g_Channel->GetHeader(Header, (unsigned long)*ChanIt);   // IChannel slot 16
-        if (Header[0] != 0)
+        unsigned long header[4];
+        DALib::g_Channel->GetHeader(header, (unsigned long)*chanIt);   // IChannel slot 16
+        if (header[0] != 0)
             continue;
-        CObject* const Inst = static_cast<CObject*>(DALib::g_Engine->GetInstanceUserData(Header[3]));
-        LastInstance = Inst;
-        if (Inst->EngineInstanceId == (int)Header[3])   // no null test
+        CObject* const inst = static_cast<CObject*>(DALib::g_Engine->GetInstanceUserData(header[3]));
+        lastInstance = inst;
+        if (inst->m_EngineInstanceID == (int)header[3])   // no null test
         {
-            Entry.Members.push_back(Inst);
+            entry.members.push_back(inst);
         }
     }
 
-    if (LastInstance != nullptr)
+    if (lastInstance != nullptr)
     {
-        Entry.Root = GetRoot(LastInstance);
+        entry.root = GetRoot(lastInstance);
     }
     else
     {
         // Retail re-derives [lower_bound, upper_bound) for PlaybackId and erases it
         // (FUN_0627f6a0/f670/f920/f0d0), which removes the entry just inserted.
-        G_PlayMap.erase(It);
+        g_PlayMap.erase(it);
     }
 }
 
-COMMON_API void __cdecl Rem(int PlaybackId)
+COMMON_API void __cdecl Rem(int playbackID)
 {
     // FUN_0627dc80. Retail erases [lower_bound, upper_bound) with a whole-tree fast path.
-    std::pair<PlayMap::iterator, PlayMap::iterator> const Range = G_PlayMap.equal_range(PlaybackId);
-    G_PlayMap.erase(Range.first, Range.second);
+    std::pair<PlayMap::iterator, PlayMap::iterator> const range = g_PlayMap.equal_range(playbackID);
+    g_PlayMap.erase(range.first, range.second);
 }
 
 // ============================================================================
@@ -359,182 +359,182 @@ COMMON_API void __cdecl Rem(int PlaybackId)
 // after the insert. Update() open-codes it three more times. The scratch sets stay
 // insertion-ordered vectors because that order is retail's phase-C visiting order.
 template <typename T>
-static std::pair<typename std::vector<T>::iterator, bool> InsertUnique(std::vector<T>& Vec, T Value)
+static std::pair<typename std::vector<T>::iterator, bool> InsertUnique(std::vector<T>& vec, T value)
 {
-    typename std::vector<T>::iterator It = std::find(Vec.begin(), Vec.end(), Value);
-    if (It != Vec.end())
-        return std::pair<typename std::vector<T>::iterator, bool>(It, false);
-    Vec.insert(Vec.end(), 1, Value);
-    It = std::find(Vec.begin(), Vec.end(), Value);
-    return std::pair<typename std::vector<T>::iterator, bool>(It, true);
+    typename std::vector<T>::iterator it = std::find(vec.begin(), vec.end(), value);
+    if (it != vec.end())
+        return std::pair<typename std::vector<T>::iterator, bool>(it, false);
+    vec.insert(vec.end(), 1, value);
+    it = std::find(vec.begin(), vec.end(), value);
+    return std::pair<typename std::vector<T>::iterator, bool>(it, true);
 }
 
 // FUN_0627e3b0, recursive scene-graph walk. A child with its own CObject (non-null and not Obj)
 // is added and becomes the current object; otherwise the walk recurses with Obj. Either way it
 // descends on the child's instance id, so instances without a CObject are still traversed.
-static void CollectInstanceChildren(CObject* Obj, long InstanceId, std::vector<CObject*>& Objs)
+static void CollectInstanceChildren(CObject* obj, long instanceID, std::vector<CObject*>& objs)
 {
     // IEngine carries the instance id in a void* (engine/engbase.h).
-    long Child = (long)(intptr_t)DALib::g_Engine->GetRelatedInstance(InstanceId, 1,
-                                                                   InvalidInstanceIndex);
-    while (Child != -1)
+    long child = (long)(intptr_t)DALib::g_Engine->GetRelatedInstance(instanceID, 1,
+                                                                   INVALID_INSTANCE_INDEX);
+    while (child != -1)
     {
-        CObject* const ChildObj = static_cast<CObject*>(DALib::g_Engine->GetInstanceUserData(Child));
-        if (ChildObj != nullptr && ChildObj != Obj)
+        CObject* const childObj = static_cast<CObject*>(DALib::g_Engine->GetInstanceUserData(child));
+        if (childObj != nullptr && childObj != obj)
         {
-            InsertUnique(Objs, ChildObj);
-            CollectInstanceChildren(ChildObj, Child, Objs);
+            InsertUnique(objs, childObj);
+            CollectInstanceChildren(childObj, child, objs);
         }
         else
         {
-            CollectInstanceChildren(Obj, Child, Objs);
+            CollectInstanceChildren(obj, child, objs);
         }
-        Child = (long)(intptr_t)DALib::g_Engine->GetRelatedInstance(InstanceId, 1,
-                                                                  (intptr_t)Child);
+        child = (long)(intptr_t)DALib::g_Engine->GetRelatedInstance(instanceID, 1,
+                                                                  (intptr_t)child);
     }
 }
 
-void __cdecl Update(float Dt)
+void __cdecl Update(float dt)
 {
-    // FUN_0627dda0. Phases, with three scratch sets (V1 instance ids, V2 FAnimSub* whose Root
+    // FUN_0627dda0. Phases, with three scratch sets (V1 instance ids, V2 AnimSub* whose Root
     // has a body, V3 CObject* to push into physics):
     //   A. PlaybackId map: MixerWalk each Root's instance id the first time it enters V1;
     //      record physical Roots in V2.
     //   B. VChannel list: Tick each channel, same V1 insert (no MixerWalk) and V2 insert.
     //   C. Engine->UpdateInstance for every id in V1.
     //   D. Every member of every V2 entry, plus its engine child subtree, goes into V3.
-    //   E. Push each V3 object's transform into physics by PhysicsControlMode.
+    //   E. Push each V3 object's transform into physics by m_PhysicsControlMode.
     //   F. Clear the VChannel list (FUN_0627f190): Add(VChannel*) registration is per frame.
     //   G. Erase every map entry for which FilterObjects(key) is non-zero.
     // Retail has no early-out and no null checks on Root, the members, DALib::g_Anim,
     // DALib::g_Engine or the math singleton.
 
-    std::vector<int> SeenIds;     // retail V1
-    std::vector<FAnimSub*> Subs;  // retail V2
+    std::vector<int> seenIDs;     // retail V1
+    std::vector<AnimSub*> subs;  // retail V2
 
     // ---- Phase A ----------------------------------------------------------
-    for (PlayMap::iterator It = G_PlayMap.begin(); It != G_PlayMap.end(); ++It)
+    for (PlayMap::iterator it = g_PlayMap.begin(); it != g_PlayMap.end(); ++it)
     {
-        FAnimSub& Sub = It->second;
-        int const InstanceId = Sub.Root->EngineInstanceId;
-        if (InsertUnique(SeenIds, InstanceId).second)
+        AnimSub& sub = it->second;
+        int const instanceID = sub.root->m_EngineInstanceID;
+        if (InsertUnique(seenIDs, instanceID).second)
         {
             // IAnimation2 slot 27. engbase.h calls the parameter "PlaybackId", but retail
             // passes the root's engine instance id, not the map key.
-            DALib::g_Anim->MixerWalk((unsigned long)InstanceId, Dt);
+            DALib::g_Anim->MixerWalk((unsigned long)instanceID, dt);
         }
-        if (Sub.Root->BodyPtr != nullptr)
-            Subs.push_back(&Sub);
+        if (sub.root->m_BodyPtr != nullptr)
+            subs.push_back(&sub);
     }
 
     // ---- Phase B ----------------------------------------------------------
     // The head always exists (static FVChannelList).
-    for (FAnimEntry* Cur = G_VChannelSentinel->Next; Cur != G_VChannelSentinel; Cur = Cur->Next)
+    for (AnimEntry* cur = g_VChannelSentinel->next; cur != g_VChannelSentinel; cur = cur->next)
     {
-        Cur->Channel->Tick(Dt);
+        cur->channel->Tick(dt);
         // Result discarded; the insert keeps phase C from updating an instance twice.
-        InsertUnique(SeenIds, Cur->Sub.Root->EngineInstanceId);
-        if (Cur->Sub.Root->BodyPtr != nullptr)
-            Subs.push_back(&Cur->Sub);
+        InsertUnique(seenIDs, cur->sub.root->m_EngineInstanceID);
+        if (cur->sub.root->m_BodyPtr != nullptr)
+            subs.push_back(&cur->sub);
     }
 
     // ---- Phase C: IEngine slot 27 -----------------------------------------
-    for (std::vector<int>::const_iterator It = SeenIds.begin(); It != SeenIds.end(); ++It)
-        DALib::g_Engine->UpdateInstance(*It, 0, nullptr);
+    for (std::vector<int>::const_iterator it = seenIDs.begin(); it != seenIDs.end(); ++it)
+        DALib::g_Engine->UpdateInstance(*it, 0, nullptr);
 
     // ---- Phase D: FUN_0627e3b0 is open-coded one level deep at the call site --
-    std::vector<CObject*> Objs;  // retail V3
-    for (std::vector<FAnimSub*>::const_iterator SubIt = Subs.begin(); SubIt != Subs.end(); ++SubIt)
+    std::vector<CObject*> objs;  // retail V3
+    for (std::vector<AnimSub*>::const_iterator subIt = subs.begin(); subIt != subs.end(); ++subIt)
     {
-        FAnimSub const& Sub = **SubIt;
-        for (std::list<CObject*>::const_iterator MemberIt = Sub.Members.begin();
-             MemberIt != Sub.Members.end(); ++MemberIt)
+        AnimSub const& sub = **subIt;
+        for (std::list<CObject*>::const_iterator memberIt = sub.members.begin();
+             memberIt != sub.members.end(); ++memberIt)
         {
-            CObject* const Member = *MemberIt;
-            InsertUnique(Objs, Member);
-            CollectInstanceChildren(Member, Member->EngineInstanceId, Objs);
+            CObject* const member = *memberIt;
+            InsertUnique(objs, member);
+            CollectInstanceChildren(member, member->m_EngineInstanceID, objs);
         }
     }
 
     // ---- Phase E ----------------------------------------------------------
-    for (std::vector<CObject*>::const_iterator It = Objs.begin(); It != Objs.end(); ++It)
+    for (std::vector<CObject*>::const_iterator it = objs.begin(); it != objs.end(); ++it)
     {
-        CObject* const Obj = *It;
-        int const Mode = GetTransformMode(Obj);  // CObject+0x74
-        if (Mode == PhySys::ANIM_TECHNIQUE_GOLEM)
+        CObject* const obj = *it;
+        int const mode = GetTransformMode(obj);  // CObject+0x74
+        if (mode == PhySys::ANIM_TECHNIQUE_GOLEM)
         {
             // Mode 1: tell the golem controller (+0x60) "be here, at rest" with the live
             // position, IVP-ordered orientation and one PhySys time; the controller's own tick
             // does the blending. Setters FUN_06343580 then FUN_06343670.
-            FLControllerGolem* const Golem =
-                reinterpret_cast<FLControllerGolem*>(GetGolemController(Obj));  // CObject+0x60
-            if (Golem == nullptr)
+            CFLControllerGolem* const golem =
+                reinterpret_cast<CFLControllerGolem*>(GetGolemController(obj));  // CObject+0x60
+            if (golem == nullptr)
                 continue;
 
-            IVP_Time const Now = PhySys::GetCurrentTime(Obj->PhysicsSystemId);
+            IVP_Time const now = PhySys::GetCurrentTime(obj->m_PhysicsSystemID);
 
             // Lazily cached singleton (DAT_063fc018), no null test.
-            I3DMathEngine* const GolemMath = Acquire3DMathEngine();
+            CI3DMathEngine* const golemMath = Acquire3DMathEngine();
 
             // Same (W,X,Y,Z) -> (X,Y,Z,W) rotation as the mode-2 branch.
-            Quaternion GolemQuat = {0.0f, 0.0f, 0.0f, 0.0f};
-            GolemMath->MatrixToQuaternion(GolemQuat, Obj->Orientation);
-            IVP_U_Quat const GolemIvpQuat = {GolemQuat.x, GolemQuat.y, GolemQuat.z, GolemQuat.w};
+            Quaternion golemQuat = {0.0f, 0.0f, 0.0f, 0.0f};
+            golemMath->MatrixToQuaternion(golemQuat, obj->m_Orientation);
+            IVP_U_Quat const golemIvpQuat = {golemQuat.x, golemQuat.y, golemQuat.z, golemQuat.w};
 
-            Vector const GolemZeroSpeed = {0.0f, 0.0f, 0.0f};
+            Vector const golemZeroSpeed = {0.0f, 0.0f, 0.0f};
 
-            PhySys::GolemSetTargetPosition(Golem, Obj->WorldPosition, GolemZeroSpeed, Now);
-            PhySys::GolemSetTargetQuaternion(Golem, &GolemIvpQuat, Now, nullptr, 0.0f);
+            PhySys::GolemSetTargetPosition(golem, obj->m_WorldPosition, golemZeroSpeed, now);
+            PhySys::GolemSetTargetQuaternion(golem, &golemIvpQuat, now, nullptr, 0.0f);
             continue;
         }
-        if (Mode != PhySys::ANIM_TECHNIQUE_MERGED)
+        if (mode != PhySys::ANIM_TECHNIQUE_MERGED)
             continue;
 
-        Vector const Pos = Obj->WorldPosition;  // +0x2c..+0x34
+        Vector const pos = obj->m_WorldPosition;  // +0x2c..+0x34
 
         // Lazily cached singleton (DAT_063fc018), no null test.
-        I3DMathEngine* const Math = Acquire3DMathEngine();
+        CI3DMathEngine* const math = Acquire3DMathEngine();
 
-        Quaternion MathQuat = {0.0f, 0.0f, 0.0f, 0.0f};
-        Math->MatrixToQuaternion(MathQuat, Obj->Orientation);   // slot +0x50
+        Quaternion mathQuat = {0.0f, 0.0f, 0.0f, 0.0f};
+        math->MatrixToQuaternion(mathQuat, obj->m_Orientation);   // slot +0x50
 
         // Retail rotates the dwords by one slot: Quaternion (W,X,Y,Z) becomes IVP's (X,Y,Z,W).
-        IVP_U_Quat const IvpQuat = {MathQuat.x, MathQuat.y, MathQuat.z, MathQuat.w};
+        IVP_U_Quat const ivpQuat = {mathQuat.x, mathQuat.y, mathQuat.z, mathQuat.w};
 
-        // FUN_06343cc0(0, BodyPtr, IvpQuat, &Pos, 0), see common_controllergolem.cpp. The fifth
+        // FUN_06343cc0(0, m_BodyPtr, IvpQuat, &Pos, 0), see common_controllergolem.cpp. The fifth
         // argument is never read by the callee, so the port drops it.
-        PhySys::BeamBodyToWorldPose(nullptr, Obj->BodyPtr, &IvpQuat, Pos);
+        PhySys::BeamBodyToWorldPose(nullptr, obj->m_BodyPtr, &ivpQuat, pos);
     }
 
     // ---- Phase F: FUN_0627f190, list::erase(begin, end) ---------------------
     {
-        FAnimEntry* Cur = G_VChannelSentinel->Next;
-        while (Cur != G_VChannelSentinel)
+        AnimEntry* cur = g_VChannelSentinel->next;
+        while (cur != g_VChannelSentinel)
         {
-            FAnimEntry* const Next = Cur->Next;  // FreeEntry overwrites Cur->Next
-            FreeEntry(Cur);
-            Cur = Next;
+            AnimEntry* const next = cur->next;  // FreeEntry overwrites Cur->Next
+            FreeEntry(cur);
+            cur = next;
         }
-        G_VChannelSentinel->Next = G_VChannelSentinel;
-        G_VChannelSentinel->Prev = G_VChannelSentinel;
-        G_VChannelCount = 0;
+        g_VChannelSentinel->next = g_VChannelSentinel;
+        g_VChannelSentinel->prev = g_VChannelSentinel;
+        g_VChannelCount = 0;
     }
 
     // ---- Phase G: IAnimation2 slot 17 FilterObjects, with the map key ------
-    PlayMap::iterator PlayIt = G_PlayMap.begin();
-    while (PlayIt != G_PlayMap.end())
+    PlayMap::iterator playIt = g_PlayMap.begin();
+    while (playIt != g_PlayMap.end())
     {
-        if (DALib::g_Anim->FilterObjects((void*)(intptr_t)PlayIt->first) != 0)
-            PlayIt = G_PlayMap.erase(PlayIt);
+        if (DALib::g_Anim->FilterObjects((void*)(intptr_t)playIt->first) != 0)
+            playIt = g_PlayMap.erase(playIt);
         else
-            ++PlayIt;
+            ++playIt;
     }
 }
 
 unsigned int __cdecl Count()
 {
     // FUN_0627e480
-    return (unsigned int)G_PlayMap.size() + (unsigned int)G_VChannelCount;
+    return (unsigned int)g_PlayMap.size() + (unsigned int)g_VChannelCount;
 }
 
 } // namespace AnimDB

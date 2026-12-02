@@ -5,12 +5,12 @@
 
 #include "EngBase.h"
 
-static GENRESULT MathMulMatrix(I3DMathEngine* Math, Matrix* Dst, const Matrix* A, const Matrix* B)
+static Genresult MathMulMatrix(CI3DMathEngine* math, Matrix* dst, const Matrix* a, const Matrix* b)
 {
-    return Math->MulMatrix(*Dst, *A, *B);
+    return math->MulMatrix(*dst, *a, *b);
 }
 
-static GENRESULT MathTransformMatrix(I3DMathEngine* Math, Vector* Dst, const Matrix* A, const Vector* B)
+static Genresult MathTransformMatrix(CI3DMathEngine* math, Vector* dst, const Matrix* a, const Vector* b)
 {
-    return Math->TransformMatrix(*Dst, *A, *B);
+    return math->TransformMatrix(*dst, *a, *b);
 }

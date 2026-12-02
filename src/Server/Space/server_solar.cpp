@@ -6,181 +6,181 @@
 // Retail: Server.dll, class Solar.
 
 #include "../../include/server_gameobject.h"
-#include "../../include/server_sysdb.h"   // StarSystem::on_object_destroyed (GameObject::destroy)
+#include "../../include/server_sysdb.h"   // StarSystem::OnObjectDestroyed (GameObject::destroy)
 #include "../../include/server_createinfo.h" // Server_Acquire3DMathEngine (DAT_06d8d71c)
-#include "../../include/x86math.h"          // I3DMathEngine::MatrixToQuaternion
+#include "../../include/x86math.h"          // CI3DMathEngine::MatrixToQuaternion
 #include <cmath>
 #include <windows.h>
-#include "../../include/rpc_iclient.h"   // IClient (Ship::request_returned / set_formation_*)
+#include "../../include/rpc_iclient.h"   // IClient (Ship::RequestReturned / set_formation_*)
 #include "../../include/DALib.h"         // DALib::g_Engine (Ship::create / Solar::create, IEngine +0x6c)
-#include "../../include/common_ini.h"              // StringAlloc (EqObj::*_by_name / dump_cargo)
+#include "../../include/common_ini.h"              // StringAlloc (EqObj::*_by_name / DumpCargo)
 #include "../../include/server_pub.h"           // Players, Server_BroadcastGroupControl (EqObj::destroy)
 #include "../server_internal.h"
 
-Solar::~Solar()
+CSrvSolar::~CSrvSolar()
 {
-    // Solar's +0x15c entry is EqObj's destroy_notify (.text:06ce7c80); ~EqObj
+    // Solar's +0x15c entry is EqObj's DestroyNotify (.text:06ce7c80); ~EqObj
     // (FUN_06ce6710) follows as the base destructor.
-    destroy_notify();
+    DestroyNotify();
 }
 
 // FUN_06d02c20. AddRef on Obj untested.
-bool Solar::attach_existing(CObject* Obj)
+bool CSrvSolar::AttachExisting(CObject* obj)
 {
-    Object = Obj;
-    Obj->AddRef();
-    advise(true);
-    return Object != nullptr;
+    m_Object = obj;
+    obj->AddRef();
+    Advise(true);
+    return m_Object != nullptr;
 }
 
 // ---------------------------------------------------------------------------
 // Solar -- create .text:06d02c50
 // ---------------------------------------------------------------------------
 
-Solar::Solar()
+CSrvSolar::CSrvSolar()
 {
 }
 
-bool Solar::create(Archetype::Root* Arch)
+bool CSrvSolar::Create(Archetype::CRootArchetype* arch)
 {
     // .text:06d02c50. Same steps as Ship::create (CreateOfClass) except that
     // CObject::open runs BEFORE CBase::advise(true). No null checks, as in
     // retail.
-    Object = CObject::Alloc(CObject::ClassSolar);
-    Arch->create_instance(static_cast<IEngineInstance*>(Object));
-    DALib::g_Engine->UpdateInstance(Object->EngineInstanceId, 0, nullptr);
-    Object->open(Arch);
-    advise(true);
-    return Object != nullptr;
+    m_Object = CObject::Alloc(CObject::CLASS_SOLAR);
+    arch->CreateInstance(static_cast<IEngineInstance*>(m_Object));
+    DALib::g_Engine->UpdateInstance(m_Object->m_EngineInstanceID, 0, nullptr);
+    m_Object->Open(arch);
+    Advise(true);
+    return m_Object != nullptr;
 }
 
-bool Solar::find(unsigned int const& Id)
+bool CSrvSolar::Find(unsigned int const& id)
 {
     // .text:06d02cb0, the "return false" ICF body Loot/Bullet/Mine's find and
     // MedAsteroid's create share: a Solar is never found by id. Single player
-    // wraps an existing CSolar through attach_existing (FUN_06d02c20) instead.
+    // wraps an existing CSolar through AttachExisting (FUN_06d02c20) instead.
     // Ship's is the only EqObj-family find that calls CObject::Find.
-    (void)Id;
+    (void)id;
     return false;
 }
 
 // +0x16c .text:06d02cc0. The EqObj body (FUN_06ce7e20) directly; the 0x303
 // narrowing is not null-tested and CObject::update's result is dropped.
-bool Solar::update(float Dt)
+bool CSrvSolar::Update(float dt)
 {
-    if (!EqObj::update(Dt))
+    if (!CSrvEqObj::Update(dt))
         return false;
-    csolar()->update(Dt, CObject::UPDATE_DEFAULT);
+    Csolar()->Update(dt, CObject::UPDATE_DEFAULT);
     return true;
 }
 
 // +0x158 .text:06d02d10. The EqObj body (FUN_06ce8080) directly; on success the
 // owning system drops the solar (FUN_06d08940).
-bool Solar::destroy(int Kind, unsigned int ObjId)
+bool CSrvSolar::Destroy(int kind, unsigned int objID)
 {
-    if (!EqObj::destroy(Kind, ObjId))
+    if (!CSrvEqObj::Destroy(kind, objID))
         return false;
-    OwnerSystem->remove_solar(this);
+    m_OwnerSystem->RemoveSolar(this);
     return true;
 }
 
 // +0x17c .text:06d02d40. A solar that is not destructible (CSolar +0x1a8 clear,
 // read through the unguarded 0x303 narrowing) ignores a hit on its root;
 // everything else is EqObj's (FUN_06ce9250, a tail jump).
-void Solar::damage_sub_obj(FSubObjDamage const& Hit, DamageList& Damage)
+void CSrvSolar::DamageSubObj(SubObjDamage const& hit, DamageList& damage)
 {
-    if (!csolar()->bDestructible && Hit.SubObjId == SUBOBJ_ID_ROOT)
+    if (!Csolar()->m_Destructible && hit.subObjID == SUBOBJ_ID_ROOT)
         return;
-    EqObj::damage_sub_obj(Hit, Damage);
+    CSrvEqObj::DamageSubObj(hit, damage);
 }
 
 // +0x180 .text:06d02d90. A destructible solar, or a hit on a sub-object, takes
 // the EqObj body (FUN_06ce9350). A root hit on an indestructible solar only
-// reports: an FSubObjDamageEvent with no damage and full relative health (system
+// reports: an SubObjDamageEvent with no damage and full relative health (system
 // id read first) to controller event 0xd, the same nine dwords as a type-0
-// behavior event (through the unguarded 0x303 narrowing), then damage_power with
-// the munition's EnergyDamage.
-void Solar::munition_hit(FMunitionImpact const& Hit, DamageList& Damage)
+// behavior event (through the unguarded 0x303 narrowing), then DamagePower with
+// the munition's m_EnergyDamage.
+void CSrvSolar::MunitionHit(MunitionImpact const& hit, DamageList& damage)
 {
-    if (csolar()->bDestructible)
+    if (Csolar()->m_Destructible)
     {
-        EqObj::munition_hit(Hit, Damage);
+        CSrvEqObj::MunitionHit(hit, damage);
         return;
     }
-    if (Hit.SubObjId != SUBOBJ_ID_ROOT)
+    if (hit.subObjID != SUBOBJ_ID_ROOT)
     {
-        EqObj::munition_hit(Hit, Damage);
+        CSrvEqObj::MunitionHit(hit, damage);
         return;
     }
 
-    FSubObjDamageEvent Event = {};
-    Event.SystemId = OwnerSystem->SystemInfo->NicknameId;
-    Event.InflictorId = Damage.InflictorId;
-    Event.ObjId = get_id();
-    Event.Cause = Damage.Cause;
-    Event.RelativeHealth = 1.0f;
-    Server_ControllerDispatch(0, pub::Controller::EMessage::ObjectDamaged, &Event);
+    SubObjDamageEvent event = {};
+    event.systemID = m_OwnerSystem->m_SystemInfo->m_NicknameID;
+    event.inflictorID = damage.m_InflictorID;
+    event.objID = GetID();
+    event.cause = damage.m_Cause;
+    event.relativeHealth = 1.0f;
+    Server_ControllerDispatch(0, pub::Controller::Message::OBJECT_DAMAGED, &event);
 
-    IBehaviorManager* const Behavior = csolar()->get_behavior_interface();
-    if (Behavior != nullptr)
+    IBehaviorManager* const behavior = Csolar()->GetBehaviorInterface();
+    if (behavior != nullptr)
     {
-        // The 0xd record reordered into FBehaviorDamageEvent.
-        FBehaviorDamageEvent Payload;
-        Payload.SystemId = Event.SystemId;
-        Payload.InflictorId = Event.InflictorId;
-        Payload.ObjId = Event.ObjId;
-        Payload.Cause = (int)Event.Cause;
-        Payload.Damage = Event.Damage;
-        Payload.RelativeDamage = Event.RelativeDamage;
-        Payload.RelativeHealth = Event.RelativeHealth;
-        Payload.EquipType = EquipTypeNone;
-        Payload.CollisionGroupType = Archetype::CollisionGroup::kGroupTypeNone;
-        FBehaviorManagerEvent DamageEvent;
-        DamageEvent.Type = FBehaviorManagerEvent::kEventDamageTaken;
-        DamageEvent.Data = &Payload;
-        Behavior->OnEvent(&DamageEvent);
+        // The 0xd record reordered into BehaviorDamageEvent.
+        BehaviorDamageEvent payload;
+        payload.systemID = event.systemID;
+        payload.inflictorID = event.inflictorID;
+        payload.objID = event.objID;
+        payload.cause = (int)event.cause;
+        payload.damage = event.damage;
+        payload.relativeDamage = event.relativeDamage;
+        payload.relativeHealth = event.relativeHealth;
+        payload.equipType = EQUIP_TYPE_NONE;
+        payload.collisionGroupType = Archetype::CollisionGroup::GROUP_TYPE_NONE;
+        BehaviorManagerEvent damageEvent;
+        damageEvent.type = BehaviorManagerEvent::EVENT_DAMAGE_TAKEN;
+        damageEvent.data = &payload;
+        behavior->OnEvent(&damageEvent);
     }
 
-    damage_power(Hit.Munition->EnergyDamage, Damage);
+    DamagePower(hit.munition->m_EnergyDamage, damage);
 }
 
 // +0x1fc .text:06d02f20. A destructible solar (CSolar +0x1a8) takes EqObj's
 // hull pass (FUN_06ce9550). An indestructible one only reports the blast, as
-// munition_hit does -- no damage at all; Blast is not read on that path.
-void Solar::explosion_hit_hull(ExplosionDamageEvent const& Blast, DamageList& Out)
+// MunitionHit does -- no damage at all; Blast is not read on that path.
+void CSrvSolar::ExplosionHitHull(ExplosionDamageEvent const& blast, DamageList& out)
 {
-    if (csolar()->bDestructible)
+    if (Csolar()->m_Destructible)
     {
-        EqObj::explosion_hit_hull(Blast, Out);
+        CSrvEqObj::ExplosionHitHull(blast, out);
         return;
     }
 
-    FSubObjDamageEvent Event = {};
-    Event.SystemId = OwnerSystem->SystemInfo->NicknameId;
-    Event.InflictorId = Out.InflictorId;
-    Event.ObjId = get_id();
-    Event.Cause = Out.Cause;
-    Event.RelativeHealth = 1.0f;
-    Server_ControllerDispatch(0, pub::Controller::EMessage::ObjectDamaged, &Event);
+    SubObjDamageEvent event = {};
+    event.systemID = m_OwnerSystem->m_SystemInfo->m_NicknameID;
+    event.inflictorID = out.m_InflictorID;
+    event.objID = GetID();
+    event.cause = out.m_Cause;
+    event.relativeHealth = 1.0f;
+    Server_ControllerDispatch(0, pub::Controller::Message::OBJECT_DAMAGED, &event);
 
-    IBehaviorManager* const Behavior = csolar()->get_behavior_interface();
-    if (Behavior == nullptr)
+    IBehaviorManager* const behavior = Csolar()->GetBehaviorInterface();
+    if (behavior == nullptr)
         return;
 
-    FBehaviorDamageEvent Payload;
-    Payload.SystemId = Event.SystemId;
-    Payload.InflictorId = Event.InflictorId;
-    Payload.ObjId = Event.ObjId;
-    Payload.Cause = (int)Event.Cause;
-    Payload.Damage = Event.Damage;
-    Payload.RelativeDamage = Event.RelativeDamage;
-    Payload.RelativeHealth = Event.RelativeHealth;
-    Payload.EquipType = EquipTypeNone;
-    Payload.CollisionGroupType = Archetype::CollisionGroup::kGroupTypeNone;
-    FBehaviorManagerEvent DamageEvent;
-    DamageEvent.Type = FBehaviorManagerEvent::kEventDamageTaken;
-    DamageEvent.Data = &Payload;
-    Behavior->OnEvent(&DamageEvent);
+    BehaviorDamageEvent payload;
+    payload.systemID = event.systemID;
+    payload.inflictorID = event.inflictorID;
+    payload.objID = event.objID;
+    payload.cause = (int)event.cause;
+    payload.damage = event.damage;
+    payload.relativeDamage = event.relativeDamage;
+    payload.relativeHealth = event.relativeHealth;
+    payload.equipType = EQUIP_TYPE_NONE;
+    payload.collisionGroupType = Archetype::CollisionGroup::GROUP_TYPE_NONE;
+    BehaviorManagerEvent damageEvent;
+    damageEvent.type = BehaviorManagerEvent::EVENT_DAMAGE_TAKEN;
+    damageEvent.data = &payload;
+    behavior->OnEvent(&damageEvent);
 }
 
 // +0x250 .text:06d03070. The type bits pick the branch:
@@ -191,56 +191,56 @@ void Solar::explosion_hit_hull(ExplosionDamageEvent const& Blast, DamageList& Ou
 //     cos/sin(pi) on the x87 (pi double .rdata:06d67728), both rows from the
 //     old values.
 //   anything else -- FDUMP, {35000, 0, 35000} and identity.
-void Solar::ChooseSystemArrivalLocation(GameObject* Arriving, Vector& OutPos, Matrix& OutOrient)
+void CSrvSolar::ChooseSystemArrivalLocation(CSrvGameObject* arriving, Vector& outPos, Matrix& outOrient)
 {
-    (void)Arriving;   // pushed by both callers, never read
-    unsigned int const TypeBits = get_type_bits();
+    (void)arriving;   // pushed by both callers, never read
+    unsigned int const typeBits = GetTypeBits();
 
-    if ((TypeBits & OBJ_JUMP_GATE) != 0 || (TypeBits & OBJ_JUMP_HOLE) != 0)
+    if ((typeBits & OBJ_JUMP_GATE) != 0 || (typeBits & OBJ_JUMP_HOLE) != 0)
     {
-        Transform const Xform = reinterpret_cast<Transform const&>(get_orientation());
-        int const Random = rand();
-        double const Angle = (double)((float)Random * 3.0517578125e-05f)
+        Transform const xform = reinterpret_cast<Transform const&>(GetOrientation());
+        int const random = rand();
+        double const angle = (double)((float)random * 3.0517578125e-05f)
                            * 6.2831854820251465;
-        Vector Local;
-        Local = {(float)(cos(Angle) * 500.0), (float)(sin(Angle) * 500.0), -350.0f};
-        Vector Out;
-        Server_MathEngine()->TransformXform(Out, Xform, Local);
-        OutPos = Out;
-        OutOrient = Xform.Rotation;
+        Vector local;
+        local = {(float)(cos(angle) * 500.0), (float)(sin(angle) * 500.0), -350.0f};
+        Vector out;
+        Server_MathEngine()->TransformXform(out, xform, local);
+        outPos = out;
+        outOrient = xform.rotation;
         return;
     }
 
-    if ((TypeBits & OBJ_AIRLOCK_GATE) != 0)
+    if ((typeBits & OBJ_AIRLOCK_GATE) != 0)
     {
-        OutPos = get_position();
-        OutOrient = get_transform().Rotation;
-        double const Pi = 3.1415927410125732;
-        double const C = cos(Pi);
-        double const S = sin(Pi);
-        for (int Column = 0; Column < 3; ++Column)
+        outPos = GetPosition();
+        outOrient = GetTransform().rotation;
+        double const pi = 3.1415927410125732;
+        double const c = cos(pi);
+        double const s = sin(pi);
+        for (int column = 0; column < 3; ++column)
         {
-            double const Row0 = OutOrient.E[0][Column];
-            double const Row2 = OutOrient.E[2][Column];
-            OutOrient.E[0][Column] = (float)(Row0 * C + S * Row2);
-            OutOrient.E[2][Column] = (float)(C * Row2 - Row0 * S);
+            double const row0 = outOrient.e[0][column];
+            double const row2 = outOrient.e[2][column];
+            outOrient.e[0][column] = (float)(row0 * c + s * row2);
+            outOrient.e[2][column] = (float)(c * row2 - row0 * s);
         }
         return;
     }
 
-    FDUMP(kFdumpError, "%s(%d) : *** ERROR: %s",
+    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
           "E:\\FL\\Scratch\\Source\\Server\\Space\\Solar.cpp", 0xeb,
           "Invalid type in ChooseSystemArrivalLocation()");
-    OutPos = {35000.0f, 0.0f, 35000.0f};
-    MatrixSetIdentity(OutOrient);
+    outPos = {35000.0f, 0.0f, 35000.0f};
+    MatrixSetIdentity(outOrient);
 }
 
-CSolar* Solar::csolar() const
+CSolar* CSrvSolar::Csolar() const
 {
-    CObject* Obj = cobj();
-    if (Obj == nullptr)
+    CObject* obj = Cobj();
+    if (obj == nullptr)
         return nullptr;
-    if (!IsObjectClass(Obj, CObject::ClassSolar))
+    if (!IsObjectClass(obj, CObject::CLASS_SOLAR))
         return nullptr;
-    return static_cast<CSolar*>(Obj);
+    return static_cast<CSolar*>(obj);
 }

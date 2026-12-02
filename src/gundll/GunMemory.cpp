@@ -8,61 +8,61 @@
 #include <string.h>
 
 // 0x1000c1b0
-void* GunHeapAlloc(unsigned long Size)
+void* GunHeapAlloc(unsigned long size)
 {
-    unsigned long* const Block =
-        static_cast<unsigned long*>(HeapAlloc(GetProcessHeap(), 0, Size + 0xc));
-    if (Block == nullptr)
+    unsigned long* const block =
+        static_cast<unsigned long*>(HeapAlloc(GetProcessHeap(), 0, size + 0xc));
+    if (block == nullptr)
         return nullptr;
-    Block[1] = Size;
-    Block[0] = GunHeapTagMem;
-    *reinterpret_cast<unsigned long*>(reinterpret_cast<unsigned char*>(Block) + Size + 8) = GunHeapTagEnd;
-    return Block + 2;
+    block[1] = size;
+    block[0] = GUN_HEAP_TAG_MEM;
+    *reinterpret_cast<unsigned long*>(reinterpret_cast<unsigned char*>(block) + size + 8) = GUN_HEAP_TAG_END;
+    return block + 2;
 }
 
 // 0x1000c290
-void GunHeapFree(void* Data)
+void GunHeapFree(void* data)
 {
-    if (Data == nullptr)
+    if (data == nullptr)
         return;
-    unsigned long* const Block = static_cast<unsigned long*>(Data) - 2;
-    if (Block[0] != GunHeapTagMem)
+    unsigned long* const block = static_cast<unsigned long*>(data) - 2;
+    if (block[0] != GUN_HEAP_TAG_MEM)
         return;
-    Block[0] = GunHeapTagFree;
-    *reinterpret_cast<unsigned long*>(reinterpret_cast<unsigned char*>(Block) + Block[1] + 8) = 0;
-    HeapFree(GetProcessHeap(), 0, Block);
+    block[0] = GUN_HEAP_TAG_FREE;
+    *reinterpret_cast<unsigned long*>(reinterpret_cast<unsigned char*>(block) + block[1] + 8) = 0;
+    HeapFree(GetProcessHeap(), 0, block);
 }
 
 // 0x10001d20
-void* GunAllocBlock(unsigned long Size)
+void* GunAllocBlock(unsigned long size)
 {
-    long* const Header = static_cast<long*>(GunHeapAlloc(Size + 8));
-    if (Header == nullptr)
+    long* const header = static_cast<long*>(GunHeapAlloc(size + 8));
+    if (header == nullptr)
         return nullptr;
-    Header[0] = GunAllocTagHeap;
-    return Header + 2;
+    header[0] = GUN_ALLOC_TAG_HEAP;
+    return header + 2;
 }
 
 // 0x10001d50
-void* GunAlloc(size_t Size)
+void* GunAlloc(size_t size)
 {
-    return GunAllocBlock((unsigned long)Size);
+    return GunAllocBlock((unsigned long)size);
 }
 
 // 0x10001d60
-void GunFree(void* Data)
+void GunFree(void* data)
 {
-    if (Data == nullptr)
+    if (data == nullptr)
         return;
-    long* const Header = static_cast<long*>(Data) - 2;
-    if (Header[0] == GunAllocTagPool)
+    long* const header = static_cast<long*>(data) - 2;
+    if (header[0] == GUN_ALLOC_TAG_POOL)
     {
-        CGunPool::FreeTaggedElement(reinterpret_cast<CGunPool*>(Header[1]), Data);
+        GunPool::FreeTaggedElement(reinterpret_cast<GunPool*>(header[1]), data);
     }
-    else if (Header[0] == GunAllocTagHeap)
+    else if (header[0] == GUN_ALLOC_TAG_HEAP)
     {
-        Header[0] = GunAllocTagFreed;
-        GunHeapFree(Header);
+        header[0] = GUN_ALLOC_TAG_FREED;
+        GunHeapFree(header);
     }
 }
 
@@ -70,237 +70,237 @@ void GunFree(void* Data)
 // objects are created with the nothrow form, which returns null as the original does. The other
 // forms forward to the same two functions (port-only: VC6 has one form of each); the throwing
 // form throws when the allocation fails.
-void* __cdecl operator new(size_t Size)
+void* __cdecl operator new(size_t size)
 {
-    void* const Data = GunAlloc(Size);
-    if (Data == nullptr)
+    void* const data = GunAlloc(size);
+    if (data == nullptr)
         throw std::bad_alloc();
-    return Data;
+    return data;
 }
 
-void* __cdecl operator new[](size_t Size)
+void* __cdecl operator new[](size_t size)
 {
-    return operator new(Size);
+    return operator new(size);
 }
 
-void* __cdecl operator new(size_t Size, const std::nothrow_t&) noexcept
+void* __cdecl operator new(size_t size, const std::nothrow_t&) noexcept
 {
-    return GunAlloc(Size);
+    return GunAlloc(size);
 }
 
-void* __cdecl operator new[](size_t Size, const std::nothrow_t&) noexcept
+void* __cdecl operator new[](size_t size, const std::nothrow_t&) noexcept
 {
-    return GunAlloc(Size);
+    return GunAlloc(size);
 }
 
-void __cdecl operator delete(void* Data) noexcept
+void __cdecl operator delete(void* data) noexcept
 {
-    GunFree(Data);
+    GunFree(data);
 }
 
-void __cdecl operator delete[](void* Data) noexcept
+void __cdecl operator delete[](void* data) noexcept
 {
-    GunFree(Data);
+    GunFree(data);
 }
 
-void __cdecl operator delete(void* Data, size_t) noexcept
+void __cdecl operator delete(void* data, size_t) noexcept
 {
-    GunFree(Data);
+    GunFree(data);
 }
 
-void __cdecl operator delete[](void* Data, size_t) noexcept
+void __cdecl operator delete[](void* data, size_t) noexcept
 {
-    GunFree(Data);
+    GunFree(data);
 }
 
-void __cdecl operator delete(void* Data, const std::nothrow_t&) noexcept
+void __cdecl operator delete(void* data, const std::nothrow_t&) noexcept
 {
-    GunFree(Data);
+    GunFree(data);
 }
 
-void __cdecl operator delete[](void* Data, const std::nothrow_t&) noexcept
+void __cdecl operator delete[](void* data, const std::nothrow_t&) noexcept
 {
-    GunFree(Data);
+    GunFree(data);
 }
 
 // 0x1000c140. Retail calls operator delete with null on both paths (0x1000c15e, 0x1000c197).
-HRESULT GunCreateBlob(FGunBlob** Blob, unsigned long Length, const void* Data)
+HRESULT GunCreateBlob(GunBlob** blob, unsigned long length, const void* data)
 {
-    FGunBlob* const NewBlob = static_cast<FGunBlob*>(GunAlloc(Length + 8));
-    if (NewBlob == nullptr)
+    GunBlob* const newBlob = static_cast<GunBlob*>(GunAlloc(length + 8));
+    if (newBlob == nullptr)
     {
         GunFree(nullptr);
         return E_OUTOFMEMORY;
     }
-    NewBlob->Bytes = reinterpret_cast<unsigned char*>(NewBlob + 1);
-    NewBlob->Length = Length;
-    memcpy(NewBlob + 1, Data, Length);
-    *Blob = NewBlob;
+    newBlob->bytes = reinterpret_cast<unsigned char*>(newBlob + 1);
+    newBlob->length = length;
+    memcpy(newBlob + 1, data, length);
+    *blob = newBlob;
     GunFree(nullptr);
     return S_OK;
 }
 
 // 0x1000c2e0. A block holds a link word, the elements and 12 bytes of slack: as many elements as
-// fit into the smallest number of whole pages that holds ElementsPerBlock of them.
-CGunPool::CGunPool(unsigned long ElementSize, unsigned long ElementsPerBlockIn, BOOL bUseGuardsIn)
+// fit into the smallest number of whole pages that holds m_ElementsPerBlock of them.
+GunPool::GunPool(unsigned long elementSize, unsigned long elementsPerBlockIn, BOOL useGuardsIn)
 {
-    if (ElementSize < 4)
-        ElementSize = 4;
-    if (ElementsPerBlockIn == 0)
-        ElementsPerBlockIn = 1;
-    const unsigned long AlignedSize = (ElementSize + 3) & ~3UL;
-    Outstanding = 0;
-    Blocks = nullptr;
-    Cached = nullptr;
-    FreeList = nullptr;
-    bUseGuards = bUseGuardsIn;
-    if (bUseGuardsIn == FALSE)
+    if (elementSize < 4)
+        elementSize = 4;
+    if (elementsPerBlockIn == 0)
+        elementsPerBlockIn = 1;
+    const unsigned long alignedSize = (elementSize + 3) & ~3UL;
+    m_Outstanding = 0;
+    m_Blocks = nullptr;
+    m_Cached = nullptr;
+    m_FreeList = nullptr;
+    m_UseGuards = useGuardsIn;
+    if (useGuardsIn == FALSE)
     {
-        Stride = AlignedSize;
-        EndTagOffset = 0;
+        m_Stride = alignedSize;
+        m_EndTagOffset = 0;
     }
     else
     {
-        Stride = AlignedSize + 8;
-        EndTagOffset = AlignedSize;
+        m_Stride = alignedSize + 8;
+        m_EndTagOffset = alignedSize;
     }
-    InitializeCriticalSection(&Lock);
+    InitializeCriticalSection(&m_Lock);
 
-    SYSTEM_INFO Info;
-    GetSystemInfo(&Info);
-    const unsigned long Needed = Stride * ElementsPerBlockIn + 0x10;
-    unsigned long Pages = Needed / Info.dwPageSize;
-    for (unsigned long Bytes = Info.dwPageSize * Pages; Bytes < Needed; Bytes += Info.dwPageSize)
-        ++Pages;
-    ElementsPerBlock = (Info.dwPageSize * Pages - 0x10) / Stride;
-    BlockSize = ElementsPerBlock * Stride + 0x10;
+    SYSTEM_INFO info;
+    GetSystemInfo(&info);
+    const unsigned long needed = m_Stride * elementsPerBlockIn + 0x10;
+    unsigned long pages = needed / info.dwPageSize;
+    for (unsigned long bytes = info.dwPageSize * pages; bytes < needed; bytes += info.dwPageSize)
+        ++pages;
+    m_ElementsPerBlock = (info.dwPageSize * pages - 0x10) / m_Stride;
+    m_BlockSize = m_ElementsPerBlock * m_Stride + 0x10;
 }
 
 // 0x1000c3a0
-CGunPool::~CGunPool()
+GunPool::~GunPool()
 {
-    EnterCriticalSection(&Lock);
-    void* Block = Blocks;
-    while (Block != nullptr)
+    EnterCriticalSection(&m_Lock);
+    void* block = m_Blocks;
+    while (block != nullptr)
     {
-        void* const Next = *static_cast<void**>(Block);
-        GunHeapFree(Block);
-        Block = Next;
+        void* const next = *static_cast<void**>(block);
+        GunHeapFree(block);
+        block = next;
     }
-    DeleteCriticalSection(&Lock);
+    DeleteCriticalSection(&m_Lock);
 }
 
 // 0x1000c3d0
-HRESULT CGunPool::Grow()
+HRESULT GunPool::Grow()
 {
-    EnterCriticalSection(&Lock);
+    EnterCriticalSection(&m_Lock);
     if (!AddBlock())
     {
-        LeaveCriticalSection(&Lock);
+        LeaveCriticalSection(&m_Lock);
         return E_OUTOFMEMORY;
     }
-    LeaveCriticalSection(&Lock);
+    LeaveCriticalSection(&m_Lock);
     return S_OK;
 }
 
 // 0x1000c410. An element taken from the free list gets 0xeeeeeeee in its link word; the cached
 // element keeps its link word. The count is raised before the guard check, also when the check
 // then fails.
-void* CGunPool::Alloc()
+void* GunPool::Alloc()
 {
-    unsigned long* Element =
-        static_cast<unsigned long*>(InterlockedExchangePointer(&Cached, nullptr));
-    if (Element == nullptr)
+    unsigned long* element =
+        static_cast<unsigned long*>(InterlockedExchangePointer(&m_Cached, nullptr));
+    if (element == nullptr)
     {
-        EnterCriticalSection(&Lock);
-        if (FreeList == nullptr && !AddBlock())
+        EnterCriticalSection(&m_Lock);
+        if (m_FreeList == nullptr && !AddBlock())
         {
-            LeaveCriticalSection(&Lock);
+            LeaveCriticalSection(&m_Lock);
             return nullptr;
         }
-        Element = static_cast<unsigned long*>(FreeList);
-        FreeList = *reinterpret_cast<void**>(Element);
-        Element[0] = 0xeeeeeeee;
-        LeaveCriticalSection(&Lock);
+        element = static_cast<unsigned long*>(m_FreeList);
+        m_FreeList = *reinterpret_cast<void**>(element);
+        element[0] = 0xeeeeeeee;
+        LeaveCriticalSection(&m_Lock);
     }
-    InterlockedIncrement(&Outstanding);
-    if (bUseGuards == FALSE)
-        return Element;
+    InterlockedIncrement(&m_Outstanding);
+    if (m_UseGuards == FALSE)
+        return element;
 
-    unsigned long* const EndTag =
-        reinterpret_cast<unsigned long*>(reinterpret_cast<unsigned char*>(Element) + EndTagOffset);
-    if (Element[-1] != GunPoolTagFree)
+    unsigned long* const endTag =
+        reinterpret_cast<unsigned long*>(reinterpret_cast<unsigned char*>(element) + m_EndTagOffset);
+    if (element[-1] != GUN_POOL_TAG_FREE)
         return nullptr;
-    if (*EndTag != GunPoolTagEnd)
+    if (*endTag != GUN_POOL_TAG_END)
         return nullptr;
-    Element[-1] = GunPoolTagUsed;
-    *EndTag = GunPoolTagEnd;
-    return Element;
+    element[-1] = GUN_POOL_TAG_USED;
+    *endTag = GUN_POOL_TAG_END;
+    return element;
 }
 
 // 0x1000c4c0. The freed element goes into the cache; the element it displaces goes onto the free
 // list.
-void CGunPool::Free(void* ElementIn)
+void GunPool::Free(void* elementIn)
 {
-    unsigned long* const Element = static_cast<unsigned long*>(ElementIn);
-    if (bUseGuards != FALSE)
+    unsigned long* const element = static_cast<unsigned long*>(elementIn);
+    if (m_UseGuards != FALSE)
     {
-        if (Element[-1] != GunPoolTagUsed)
+        if (element[-1] != GUN_POOL_TAG_USED)
             return;
-        if (*reinterpret_cast<unsigned long*>(reinterpret_cast<unsigned char*>(Element) + EndTagOffset) !=
-            GunPoolTagEnd)
+        if (*reinterpret_cast<unsigned long*>(reinterpret_cast<unsigned char*>(element) + m_EndTagOffset) !=
+            GUN_POOL_TAG_END)
             return;
-        Element[-1] = GunPoolTagFree;
+        element[-1] = GUN_POOL_TAG_FREE;
     }
-    void* const Displaced = InterlockedExchangePointer(&Cached, Element);
-    if (Displaced != nullptr)
+    void* const displaced = InterlockedExchangePointer(&m_Cached, element);
+    if (displaced != nullptr)
     {
-        EnterCriticalSection(&Lock);
-        *static_cast<void**>(Displaced) = FreeList;
-        FreeList = Displaced;
-        LeaveCriticalSection(&Lock);
+        EnterCriticalSection(&m_Lock);
+        *static_cast<void**>(displaced) = m_FreeList;
+        m_FreeList = displaced;
+        LeaveCriticalSection(&m_Lock);
     }
-    InterlockedDecrement(&Outstanding);
+    InterlockedDecrement(&m_Outstanding);
 }
 
 // 0x1000c530
-void CGunPool::FreeTaggedElement(CGunPool* Pool, void* Data)
+void GunPool::FreeTaggedElement(GunPool* pool, void* data)
 {
-    long* const Header = static_cast<long*>(Data) - 2;
-    Header[0] = GunAllocTagFreed;
-    Header[1] = 0;
-    Pool->Free(Header);
+    long* const header = static_cast<long*>(data) - 2;
+    header[0] = GUN_ALLOC_TAG_FREED;
+    header[1] = 0;
+    pool->Free(header);
 }
 
 // 0x1000c590. The block is filled with 0xee; its first word links it into Blocks, the elements
 // follow and are pushed onto the free list in address order (so the last one is taken first).
-BOOL CGunPool::AddBlock()
+BOOL GunPool::AddBlock()
 {
-    unsigned char* const Block = static_cast<unsigned char*>(GunHeapAlloc(BlockSize));
-    if (Block == nullptr)
+    unsigned char* const block = static_cast<unsigned char*>(GunHeapAlloc(m_BlockSize));
+    if (block == nullptr)
         return FALSE;
-    memset(Block, 0xee, BlockSize);
-    *reinterpret_cast<void**>(Block) = Blocks;
-    Blocks = Block;
-    unsigned char* Element = Block + 4;
-    if (bUseGuards == FALSE)
+    memset(block, 0xee, m_BlockSize);
+    *reinterpret_cast<void**>(block) = m_Blocks;
+    m_Blocks = block;
+    unsigned char* element = block + 4;
+    if (m_UseGuards == FALSE)
     {
-        for (unsigned long Index = 0; Index < ElementsPerBlock; ++Index)
+        for (unsigned long index = 0; index < m_ElementsPerBlock; ++index)
         {
-            *reinterpret_cast<void**>(Element) = FreeList;
-            FreeList = Element;
-            Element += Stride;
+            *reinterpret_cast<void**>(element) = m_FreeList;
+            m_FreeList = element;
+            element += m_Stride;
         }
     }
     else
     {
-        for (unsigned long Index = 0; Index < ElementsPerBlock; ++Index)
+        for (unsigned long index = 0; index < m_ElementsPerBlock; ++index)
         {
-            reinterpret_cast<unsigned long*>(Element)[0] = GunPoolTagFree;
-            *reinterpret_cast<unsigned long*>(Element + EndTagOffset + 4) = GunPoolTagEnd;
-            reinterpret_cast<void**>(Element)[1] = FreeList;
-            FreeList = Element + 4;
-            Element += Stride;
+            reinterpret_cast<unsigned long*>(element)[0] = GUN_POOL_TAG_FREE;
+            *reinterpret_cast<unsigned long*>(element + m_EndTagOffset + 4) = GUN_POOL_TAG_END;
+            reinterpret_cast<void**>(element)[1] = m_FreeList;
+            m_FreeList = element + 4;
+            element += m_Stride;
         }
     }
     return TRUE;

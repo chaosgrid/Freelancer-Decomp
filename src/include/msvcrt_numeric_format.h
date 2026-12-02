@@ -17,159 +17,159 @@
 
 /* Selected VC6 numeric contracts used by Lua and NumberStringChild.
  * Keep options local: changing the module-wide UCRT policy affects other users. */
-static int MsvcrtLegacyVsnprintf(char* Buffer, size_t Count, char const* Format, va_list Args)
+static int MsvcrtLegacyVsnprintf(char* buffer, size_t count, char const* format, va_list args)
 {
     return __stdio_common_vsprintf(
         _CRT_INTERNAL_PRINTF_LEGACY_VSPRINTF_NULL_TERMINATION |
         _CRT_INTERNAL_PRINTF_LEGACY_MSVCRT_COMPATIBILITY |
         _CRT_INTERNAL_PRINTF_LEGACY_THREE_DIGIT_EXPONENTS,
-        Buffer, Count, Format, NULL, Args);
+        buffer, count, format, NULL, args);
 }
 
-static int MsvcrtLegacySnprintf(char* Buffer, size_t Count, char const* Format, ...)
+static int MsvcrtLegacySnprintf(char* buffer, size_t count, char const* format, ...)
 {
-    int Result;
-    va_list Args;
-    va_start(Args, Format);
-    Result = MsvcrtLegacyVsnprintf(Buffer, Count, Format, Args);
-    va_end(Args);
-    return Result;
+    int result;
+    va_list args;
+    va_start(args, format);
+    result = MsvcrtLegacyVsnprintf(buffer, count, format, args);
+    va_end(args);
+    return result;
 }
 
-static void MsvcrtRoundDigits(char* Digits, int Keep, int* Point)
+static void MsvcrtRoundDigits(char* digits, int keep, int* point)
 {
-    int Index;
-    if (Keep < 0 || Keep >= 17 || Digits[Keep] < '5')
+    int index;
+    if (keep < 0 || keep >= 17 || digits[keep] < '5')
         return;
-    Index = Keep - 1;
-    while (Index >= 0 && Digits[Index] == '9')
-        Digits[Index--] = '0';
-    if (Index >= 0)
-        ++Digits[Index];
+    index = keep - 1;
+    while (index >= 0 && digits[index] == '9')
+        digits[index--] = '0';
+    if (index >= 0)
+        ++digits[index];
     else
     {
-        Digits[0] = '1';
-        for (Index = 1; Index < 17; ++Index)
-            Digits[Index] = '0';
-        ++*Point;
+        digits[0] = '1';
+        for (index = 1; index < 17; ++index)
+            digits[index] = '0';
+        ++*point;
     }
 }
 
-static int MsvcrtIsSpecial(double Value)
+static int MsvcrtIsSpecial(double value)
 {
-    uint64_t Bits;
-    memcpy(&Bits, &Value, sizeof(Bits));
-    return (Bits & UINT64_C(0x7ff0000000000000)) == UINT64_C(0x7ff0000000000000);
+    uint64_t bits;
+    memcpy(&bits, &value, sizeof(bits));
+    return (bits & UINT64_C(0x7ff0000000000000)) == UINT64_C(0x7ff0000000000000);
 }
 
-static void MsvcrtFormatLuaNumber(char* Buffer, double Value)
+static void MsvcrtFormatLuaNumber(char* buffer, double value)
 {
-    char Digits[32];
-    char* Cursor = Buffer;
-    int Point, Sign, Length, Index;
-    char Decimal = localeconv()->decimal_point[0];
-    if (MsvcrtIsSpecial(Value))
+    char digits[32];
+    char* cursor = buffer;
+    int point, sign, length, index;
+    char decimal = localeconv()->decimal_point[0];
+    if (MsvcrtIsSpecial(value))
     {
-        MsvcrtLegacySnprintf(Buffer, 32, "%.16g", Value);
+        MsvcrtLegacySnprintf(buffer, 32, "%.16g", value);
         return;
     }
-    _ecvt_s(Digits, sizeof(Digits), Value, 17, &Point, &Sign);
-    if (Value == 0.0)
-        Point = 1; // %g emits 0/-0; _ecvt_s reports a decimal point at zero.
-    MsvcrtRoundDigits(Digits, 16, &Point);
-    Length = 16;
-    while (Length > 1 && Digits[Length - 1] == '0')
-        --Length;
-    if (Sign)
-        *Cursor++ = '-';
-    if (Point - 1 < -4 || Point - 1 >= 16)
+    _ecvt_s(digits, sizeof(digits), value, 17, &point, &sign);
+    if (value == 0.0)
+        point = 1; // %g emits 0/-0; _ecvt_s reports a decimal point at zero.
+    MsvcrtRoundDigits(digits, 16, &point);
+    length = 16;
+    while (length > 1 && digits[length - 1] == '0')
+        --length;
+    if (sign)
+        *cursor++ = '-';
+    if (point - 1 < -4 || point - 1 >= 16)
     {
-        *Cursor++ = Digits[0];
-        if (Length > 1)
+        *cursor++ = digits[0];
+        if (length > 1)
         {
-            *Cursor++ = Decimal;
-            memcpy(Cursor, Digits + 1, Length - 1);
-            Cursor += Length - 1;
+            *cursor++ = decimal;
+            memcpy(cursor, digits + 1, length - 1);
+            cursor += length - 1;
         }
-        MsvcrtLegacySnprintf(Cursor, 32 - (size_t)(Cursor - Buffer),
-            "e%c%03d", Point - 1 < 0 ? '-' : '+', abs(Point - 1));
+        MsvcrtLegacySnprintf(cursor, 32 - (size_t)(cursor - buffer),
+            "e%c%03d", point - 1 < 0 ? '-' : '+', abs(point - 1));
         return;
     }
-    if (Point <= 0)
+    if (point <= 0)
     {
-        *Cursor++ = '0';
-        *Cursor++ = Decimal;
-        for (Index = 0; Index < -Point; ++Index)
-            *Cursor++ = '0';
-        memcpy(Cursor, Digits, Length);
-        Cursor += Length;
+        *cursor++ = '0';
+        *cursor++ = decimal;
+        for (index = 0; index < -point; ++index)
+            *cursor++ = '0';
+        memcpy(cursor, digits, length);
+        cursor += length;
     }
     else
     {
-        for (Index = 0; Index < Point; ++Index)
-            *Cursor++ = Index < Length ? Digits[Index] : '0';
-        if (Length > Point)
+        for (index = 0; index < point; ++index)
+            *cursor++ = index < length ? digits[index] : '0';
+        if (length > point)
         {
-            *Cursor++ = Decimal;
-            memcpy(Cursor, Digits + Point, Length - Point);
-            Cursor += Length - Point;
+            *cursor++ = decimal;
+            memcpy(cursor, digits + point, length - point);
+            cursor += length - point;
         }
     }
-    *Cursor = 0;
+    *cursor = 0;
 }
 
 /* NumberStringChild passes a widened float and a single %.Nf with a suffix.
  * VC6's fixed output pads zeros after its 17 significant decimal digits. */
-static int MsvcrtNumericVsnprintf(char* Buffer, size_t Count, char const* Format, va_list Args)
+static int MsvcrtNumericVsnprintf(char* buffer, size_t count, char const* format, va_list args)
 {
-    char const* Cursor = Format;
-    int Precision = 0;
-    if (Cursor[0] == '%' && Cursor[1] == '.' && Cursor[2] >= '0' && Cursor[2] <= '9')
+    char const* cursor = format;
+    int precision = 0;
+    if (cursor[0] == '%' && cursor[1] == '.' && cursor[2] >= '0' && cursor[2] <= '9')
     {
-        Cursor += 2;
-        while (*Cursor >= '0' && *Cursor <= '9' && Precision <= 100)
-            Precision = Precision * 10 + (*Cursor++ - '0');
-        if (*Cursor == 'f' && Precision <= 100 &&
-            (strchr(Cursor + 1, '%') == NULL || strcmp(Cursor + 1, "%") == 0 || strcmp(Cursor + 1, "%%") == 0))
+        cursor += 2;
+        while (*cursor >= '0' && *cursor <= '9' && precision <= 100)
+            precision = precision * 10 + (*cursor++ - '0');
+        if (*cursor == 'f' && precision <= 100 &&
+            (strchr(cursor + 1, '%') == NULL || strcmp(cursor + 1, "%") == 0 || strcmp(cursor + 1, "%%") == 0))
         {
-            double Value = va_arg(Args, double);
-            char Digits[32], Output[512];
-            char* Out = Output;
-            char const* Suffix = strcmp(Cursor + 1, "%") == 0 ? "" :
-                (strcmp(Cursor + 1, "%%") == 0 ? "%" : Cursor + 1);
-            int Point, Sign, Index, Keep, Length;
-            if (MsvcrtIsSpecial(Value))
-                return MsvcrtLegacySnprintf(Buffer, Count, Format, Value);
-            _ecvt_s(Digits, sizeof(Digits), Value, 17, &Point, &Sign);
-            Keep = Point + Precision;
-            MsvcrtRoundDigits(Digits, Keep, &Point);
-            if (Keep >= 0 && Point + Precision > Keep)
-                Keep = Point + Precision;
-            if (Sign)
-                *Out++ = '-';
-            for (Index = 0; Index < (Point > 0 ? Point : 1); ++Index)
-                *Out++ = Point > 0 && Index < 17 && Index < Keep ? Digits[Index] : '0';
-            if (Precision)
-                *Out++ = localeconv()->decimal_point[0];
-            for (Index = 0; Index < Precision; ++Index)
+            double value = va_arg(args, double);
+            char digits[32], output[512];
+            char* out = output;
+            char const* suffix = strcmp(cursor + 1, "%") == 0 ? "" :
+                (strcmp(cursor + 1, "%%") == 0 ? "%" : cursor + 1);
+            int point, sign, index, keep, length;
+            if (MsvcrtIsSpecial(value))
+                return MsvcrtLegacySnprintf(buffer, count, format, value);
+            _ecvt_s(digits, sizeof(digits), value, 17, &point, &sign);
+            keep = point + precision;
+            MsvcrtRoundDigits(digits, keep, &point);
+            if (keep >= 0 && point + precision > keep)
+                keep = point + precision;
+            if (sign)
+                *out++ = '-';
+            for (index = 0; index < (point > 0 ? point : 1); ++index)
+                *out++ = point > 0 && index < 17 && index < keep ? digits[index] : '0';
+            if (precision)
+                *out++ = localeconv()->decimal_point[0];
+            for (index = 0; index < precision; ++index)
             {
-                int Digit = Point + Index;
-                *Out++ = Digit >= 0 && Digit < 17 && Digit < Keep ? Digits[Digit] : '0';
+                int digit = point + index;
+                *out++ = digit >= 0 && digit < 17 && digit < keep ? digits[digit] : '0';
             }
-            Length = (int)(Out - Output);
-            if (Length + strlen(Suffix) >= sizeof(Output))
+            length = (int)(out - output);
+            if (length + strlen(suffix) >= sizeof(output))
                 return -1;
-            strcpy(Out, Suffix);
-            Length += (int)strlen(Suffix);
-            if ((size_t)Length >= Count)
+            strcpy(out, suffix);
+            length += (int)strlen(suffix);
+            if ((size_t)length >= count)
             {
-                memcpy(Buffer, Output, Count);
-                return (size_t)Length == Count ? Length : -1;
+                memcpy(buffer, output, count);
+                return (size_t)length == count ? length : -1;
             }
-            memcpy(Buffer, Output, Length + 1);
-            return Length;
+            memcpy(buffer, output, length + 1);
+            return length;
         }
     }
-    return MsvcrtLegacyVsnprintf(Buffer, Count, Format, Args);
+    return MsvcrtLegacyVsnprintf(buffer, count, format, args);
 }
 #endif

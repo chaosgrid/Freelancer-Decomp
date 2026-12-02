@@ -14,357 +14,357 @@
 #include <string>
 
 // .data 0x006155f0.
-char kUiPageDefaultStyle[] = "<default>";
+char g_UIPageDefaultStyle[] = "<default>";
 
 namespace
 {
     // An exact match: the literal's NUL is part of the compare, as retail.
-    template <unsigned N>
-    bool TypeIs(char const* Type, char const (&Literal)[N])
+    template <unsigned n>
+    bool TypeIs(char const* type, char const (&literal)[n])
     {
-        return memcmp(Type, Literal, N) == 0;
+        return memcmp(type, literal, n) == 0;
     }
 
     // Truncation toward zero.
-    int Ftol(float Value)
+    int Ftol(float value)
     {
-        return (int)Value;
+        return (int)value;
     }
 }
 
-FUiPageDesc::FUiPageDesc()
+UIPageDesc::UIPageDesc()
 {
-    Data.Aspect = 0.0f;
-    Data.Entries = nullptr;
+    m_Data.aspect = 0.0f;
+    m_Data.entries = nullptr;
 }
 
-FUiPageDesc::~FUiPageDesc()
+UIPageDesc::~UIPageDesc()
 {
     // FUN_00592080.
     ClearAllocations();
 }
 
-void FUiPageDesc::ClearAllocations()
+void UIPageDesc::ClearAllocations()
 {
     // FUN_00594540.
-    std::set<void*>::iterator It = Allocations.begin();
-    while (It != Allocations.end())
+    std::set<void*>::iterator it = m_Allocations.begin();
+    while (it != m_Allocations.end())
     {
-        ::operator delete(*It);
-        It = Allocations.erase(It);
+        ::operator delete(*it);
+        it = m_Allocations.erase(it);
     }
 }
 
-void* FUiPageDesc::TrackedNew(unsigned Size)
+void* UIPageDesc::TrackedNew(unsigned size)
 {
-    void* Block = ::operator new(Size);
-    Allocations.insert(Block);
-    return Block;
+    void* block = ::operator new(size);
+    m_Allocations.insert(block);
+    return block;
 }
 
-char* FUiPageDesc::TrackedDup(char const* Src)
+char* UIPageDesc::TrackedDup(char const* src)
 {
-    unsigned Length = (unsigned)strlen(Src);
-    char* Copy = static_cast<char*>(TrackedNew(Length + 1));
-    unsigned Index = 0;
-    while (Src[Index] != '\0')
+    unsigned length = (unsigned)strlen(src);
+    char* copy = static_cast<char*>(TrackedNew(length + 1));
+    unsigned index = 0;
+    while (src[index] != '\0')
     {
-        Copy[Index] = Src[Index];
-        ++Index;
+        copy[index] = src[index];
+        ++index;
     }
-    Copy[Index] = '\0';
-    return Copy;
+    copy[index] = '\0';
+    return copy;
 }
 
-wchar_t* FUiPageDesc::TrackedWiden(char const* Src)
+wchar_t* UIPageDesc::TrackedWiden(char const* src)
 {
     // Each byte is sign-extended into a 16-bit unit, so bytes >= 0x80 become 0xff80..0xffff.
-    unsigned Length = (unsigned)strlen(Src);
-    wchar_t* Wide = static_cast<wchar_t*>(TrackedNew(Length * 2 + 2));
-    unsigned Index = 0;
-    while (Src[Index] != '\0')
+    unsigned length = (unsigned)strlen(src);
+    wchar_t* wide = static_cast<wchar_t*>(TrackedNew(length * 2 + 2));
+    unsigned index = 0;
+    while (src[index] != '\0')
     {
-        Wide[Index] = (wchar_t)(short)(signed char)Src[Index];
-        ++Index;
+        wide[index] = (wchar_t)(short)(signed char)src[index];
+        ++index;
     }
-    Wide[Index] = 0;
-    return Wide;
+    wide[index] = 0;
+    return wide;
 }
 
-FUiWidgetEntry* FUiPageDesc::NewEntry(char const* Type, char const* Name, float Left, float Top,
-                                      float Right, float Bottom)
+UIWidgetEntry* UIPageDesc::NewEntry(char const* type, char const* name, float left, float top,
+                                      float right, float bottom)
 {
     // The common head of every branch of the loader.
-    FUiWidgetEntry* Entry = static_cast<FUiWidgetEntry*>(TrackedNew(sizeof(FUiWidgetEntry)));
-    Entry->Bottom = Bottom;
-    Entry->Right = Right;
-    Entry->Left = Left;
-    Entry->Top = Top;
-    Entry->NestedChildren = nullptr;
-    Entry->TypeName = TrackedDup(Type);
-    Entry->InstanceName = TrackedDup(Name);
-    Entry->Payload = nullptr;
-    return Entry;
+    UIWidgetEntry* entry = static_cast<UIWidgetEntry*>(TrackedNew(sizeof(UIWidgetEntry)));
+    entry->bottom = bottom;
+    entry->right = right;
+    entry->left = left;
+    entry->top = top;
+    entry->nestedChildren = nullptr;
+    entry->typeName = TrackedDup(type);
+    entry->instanceName = TrackedDup(name);
+    entry->payload = nullptr;
+    return entry;
 }
 
-FUiWidgetEntry* FUiPageDesc::ParseBoundsLine(char const* Line, char* Type, char* Name)
+UIWidgetEntry* UIPageDesc::ParseBoundsLine(char const* line, char* type, char* name)
 {
     // UIListBox / UIWinDeform / UIRichTextWin / UIShipViewControl.
-    float F1 = 0.0f;
-    float F2 = 0.0f;
-    float F3 = 0.0f;
-    float F4 = 0.0f;
-    int Count = sscanf(Line, "%s %s %f %f %f %f", Type, Name, &F1, &F2, &F3, &F4);
-    if (Count != 6)
+    float f1 = 0.0f;
+    float f2 = 0.0f;
+    float f3 = 0.0f;
+    float f4 = 0.0f;
+    int count = sscanf(line, "%s %s %f %f %f %f", type, name, &f1, &f2, &f3, &f4);
+    if (count != 6)
         return nullptr;
-    FUiWidgetEntry* Entry = NewEntry(Type, Name, F1, F2, F3, F4);
-    FUiPayloadBounds* Payload = static_cast<FUiPayloadBounds*>(TrackedNew(sizeof(FUiPayloadBounds)));
-    Entry->Payload = Payload;
-    Payload->Right = F3;
-    Payload->Bottom = F4;
-    return Entry;
+    UIWidgetEntry* entry = NewEntry(type, name, f1, f2, f3, f4);
+    UIPayloadBounds* payload = static_cast<UIPayloadBounds*>(TrackedNew(sizeof(UIPayloadBounds)));
+    entry->payload = payload;
+    payload->right = f3;
+    payload->bottom = f4;
+    return entry;
 }
 
-FUiWidgetEntry* FUiPageDesc::ParseTableLine(char const* Line, char* Type, char* Name)
+UIWidgetEntry* UIPageDesc::ParseTableLine(char const* line, char* type, char* name)
 {
-    // UITable / UIFastTable. Int6 is written before Int5, as retail.
-    float F1 = 0.0f;
-    float F2 = 0.0f;
-    float F3 = 0.0f;
-    float F4 = 0.0f;
-    float F5 = 0.0f;
-    float F6 = 0.0f;
-    int Count = sscanf(Line, "%s %s %f %f %f %f %f %f", Type, Name, &F1, &F2, &F3, &F4, &F5, &F6);
-    if (Count != 8)
+    // UITable / UIFastTable. int6 is written before int5, as retail.
+    float f1 = 0.0f;
+    float f2 = 0.0f;
+    float f3 = 0.0f;
+    float f4 = 0.0f;
+    float f5 = 0.0f;
+    float f6 = 0.0f;
+    int count = sscanf(line, "%s %s %f %f %f %f %f %f", type, name, &f1, &f2, &f3, &f4, &f5, &f6);
+    if (count != 8)
         return nullptr;
-    FUiWidgetEntry* Entry = NewEntry(Type, Name, F1, F2, F3, F4);
-    FUiPayloadTable* Payload = static_cast<FUiPayloadTable*>(TrackedNew(sizeof(FUiPayloadTable)));
-    Entry->Payload = Payload;
-    Payload->Right = F3;
-    Payload->Bottom = F4;
-    Payload->Int6 = Ftol(F6);
-    Payload->Int5 = Ftol(F5);
-    return Entry;
+    UIWidgetEntry* entry = NewEntry(type, name, f1, f2, f3, f4);
+    UIPayloadTable* payload = static_cast<UIPayloadTable*>(TrackedNew(sizeof(UIPayloadTable)));
+    entry->payload = payload;
+    payload->right = f3;
+    payload->bottom = f4;
+    payload->int6 = Ftol(f6);
+    payload->int5 = Ftol(f5);
+    return entry;
 }
 
-FUiWidgetEntry* FUiPageDesc::ParseScrollCycleLine(char const* Line, char* Type, char* Name)
+UIWidgetEntry* UIPageDesc::ParseScrollCycleLine(char const* line, char* type, char* name)
 {
     // UIScroll / UICycle: 10 or 11 fields; the trailing %d slot is zeroed before the scan.
-    float F1 = 0.0f;
-    float F2 = 0.0f;
-    float F3 = 0.0f;
-    float F4 = 0.0f;
-    float F5 = 0.0f;
-    float F6 = 0.0f;
-    float F7 = 0.0f;
-    float F8 = 0.0f;
-    int FlagInt = 0;
-    int Count = sscanf(Line, "%s %s %f %f %f %f %f %f %f %f %d", Type, Name, &F1, &F2, &F3, &F4,
-                       &F5, &F6, &F7, &F8, &FlagInt);
-    if (Count != 10 && Count != 11)
+    float f1 = 0.0f;
+    float f2 = 0.0f;
+    float f3 = 0.0f;
+    float f4 = 0.0f;
+    float f5 = 0.0f;
+    float f6 = 0.0f;
+    float f7 = 0.0f;
+    float f8 = 0.0f;
+    int flagInt = 0;
+    int count = sscanf(line, "%s %s %f %f %f %f %f %f %f %f %d", type, name, &f1, &f2, &f3, &f4,
+                       &f5, &f6, &f7, &f8, &flagInt);
+    if (count != 10 && count != 11)
         return nullptr;
-    FUiWidgetEntry* Entry = NewEntry(Type, Name, F1, F2, F3, F4);
-    FUiPayloadScrollCycle* Payload =
-        static_cast<FUiPayloadScrollCycle*>(TrackedNew(sizeof(FUiPayloadScrollCycle)));
-    Entry->Payload = Payload;
-    Payload->Right = F3;
-    Payload->Bottom = F4;
-    Payload->Extra0 = F5;
-    Payload->Extra1 = F6;
-    Payload->Extra2 = F7;
-    Payload->Extra3 = F8;
-    Payload->Flag = FlagInt != 0 ? 1 : 0;
-    return Entry;
+    UIWidgetEntry* entry = NewEntry(type, name, f1, f2, f3, f4);
+    UIPayloadScrollCycle* payload =
+        static_cast<UIPayloadScrollCycle*>(TrackedNew(sizeof(UIPayloadScrollCycle)));
+    entry->payload = payload;
+    payload->right = f3;
+    payload->bottom = f4;
+    payload->extra0 = f5;
+    payload->extra1 = f6;
+    payload->extra2 = f7;
+    payload->extra3 = f8;
+    payload->flag = flagInt != 0 ? 1 : 0;
+    return entry;
 }
 
-bool FUiPageDesc::LoadFromFile(char const* FullPath)
+bool UIPageDesc::LoadFromFile(char const* fullPath)
 {
     // FUN_00592230. Retail keeps setlocale(LC_NUMERIC, "C")'s return value (the new locale's
     // name) and "restores" it at the end, so it never restores the previous locale; the port
     // saves the current locale first. Both are "C" in practice: nothing in the process sets
     // another numeric locale.
-    std::string SavedLocale(setlocale(LC_NUMERIC, nullptr));
+    std::string savedLocale(setlocale(LC_NUMERIC, nullptr));
     setlocale(LC_NUMERIC, "C");
-    bool bOk = false;
+    bool ok = false;
 
     ClearAllocations();
-    EntryList.clear();
-    Data.Aspect = 0.0f;
-    Data.Entries = nullptr;
+    m_EntryList.clear();
+    m_Data.aspect = 0.0f;
+    m_Data.entries = nullptr;
 
-    FILE* File = fopen(FullPath, "rt");
-    if (File != nullptr)
+    FILE* file = fopen(fullPath, "rt");
+    if (file != nullptr)
     {
-        bOk = true;
+        ok = true;
 
-        char Line[0x100];
-        char Type[0x100];
-        char Name[0x100];
-        char Caption[0x100];
-        char Style[0x100];
-        float F1 = 0.0f;
-        float F2 = 0.0f;
-        float F3 = 0.0f;
-        float F4 = 0.0f;
-        float F5 = 0.0f;
+        char line[0x100];
+        char type[0x100];
+        char name[0x100];
+        char caption[0x100];
+        char style[0x100];
+        float f1 = 0.0f;
+        float f2 = 0.0f;
+        float f3 = 0.0f;
+        float f4 = 0.0f;
+        float f5 = 0.0f;
         // UITextMsgButton's float after the caption. Retail does not reset this stack slot per
         // line, so a 7-field line reuses the previous line's value (first use: stale stack).
-        float MsgExtraFloat = 0.0f;
+        float msgExtraFloat = 0.0f;
 
-        while (fgets(Line, 0x100, File) != nullptr)
+        while (fgets(line, 0x100, file) != nullptr)
         {
             // Skip '#', leading whitespace (isspace on the sign-extended char) and lines
             // without a first token.
-            if (Line[0] == '#')
+            if (line[0] == '#')
                 continue;
-            if (isspace((int)(signed char)Line[0]) != 0)
+            if (isspace((int)(signed char)line[0]) != 0)
                 continue;
-            if (sscanf(Line, "%s", Type) != 1)
+            if (sscanf(line, "%s", type) != 1)
                 continue;
 
             // The caption buffer is cleared for every line that reaches the chain.
-            Caption[0] = '\0';
-            FUiWidgetEntry* Entry = nullptr;
+            caption[0] = '\0';
+            UIWidgetEntry* entry = nullptr;
 
-            if (TypeIs(Type, "UIStaticText"))
+            if (TypeIs(type, "UIStaticText"))
             {
-                int Count = sscanf(Line, "%s %s %f %f %f %f \"%[^\"]", Type, Name, &F1, &F2, &F3,
-                                   &F4, Caption);
-                if (Count == 6 || Count == 7)
+                int count = sscanf(line, "%s %s %f %f %f %f \"%[^\"]", type, name, &f1, &f2, &f3,
+                                   &f4, caption);
+                if (count == 6 || count == 7)
                 {
-                    Entry = NewEntry(Type, Name, F1, F2, F3, F4);
-                    FUiPayloadText* Payload =
-                        static_cast<FUiPayloadText*>(TrackedNew(sizeof(FUiPayloadText)));
-                    Entry->Payload = Payload;
-                    Payload->Right = F3;
-                    Payload->Bottom = F4;
-                    Payload->CaptionUtf16 = TrackedWiden(Caption);
+                    entry = NewEntry(type, name, f1, f2, f3, f4);
+                    UIPayloadText* payload =
+                        static_cast<UIPayloadText*>(TrackedNew(sizeof(UIPayloadText)));
+                    entry->payload = payload;
+                    payload->right = f3;
+                    payload->bottom = f4;
+                    payload->captionUTF16 = TrackedWiden(caption);
                 }
             }
-            else if (TypeIs(Type, "UITextMsgButton"))
+            else if (TypeIs(type, "UITextMsgButton"))
             {
-                int ExtraId = 0;
-                Style[0] = '\0';
-                int Count = sscanf(Line, "%s %s %f %f %f %f \"%[^\"]\" %f \"%[^\"]\" %d", Type,
-                                   Name, &F1, &F2, &F3, &F4, Caption, &MsgExtraFloat, Style,
-                                   &ExtraId);
-                if (Count == 7 || Count == 8 || Count == 9 || Count == 10)
+                int extraID = 0;
+                style[0] = '\0';
+                int count = sscanf(line, "%s %s %f %f %f %f \"%[^\"]\" %f \"%[^\"]\" %d", type,
+                                   name, &f1, &f2, &f3, &f4, caption, &msgExtraFloat, style,
+                                   &extraID);
+                if (count == 7 || count == 8 || count == 9 || count == 10)
                 {
-                    Entry = NewEntry(Type, Name, F1, F2, F3, F4);
-                    FUiPayloadTextMsgButton* Payload = static_cast<FUiPayloadTextMsgButton*>(
-                        TrackedNew(sizeof(FUiPayloadTextMsgButton)));
-                    Entry->Payload = Payload;
-                    Payload->Right = F3;
-                    Payload->Bottom = F4;
-                    Payload->CaptionUtf16 = TrackedWiden(Caption);
-                    Payload->ExtraInt = Ftol(MsgExtraFloat);
-                    Payload->ExtraId = ExtraId;
+                    entry = NewEntry(type, name, f1, f2, f3, f4);
+                    UIPayloadTextMsgButton* payload = static_cast<UIPayloadTextMsgButton*>(
+                        TrackedNew(sizeof(UIPayloadTextMsgButton)));
+                    entry->payload = payload;
+                    payload->right = f3;
+                    payload->bottom = f4;
+                    payload->captionUTF16 = TrackedWiden(caption);
+                    payload->extraInt = Ftol(msgExtraFloat);
+                    payload->extraID = extraID;
                     // "<none>" -> null; empty or "<default>" -> the shared .data string;
                     // otherwise a tracked copy.
-                    if (TypeIs(Style, "<none>"))
-                        Payload->StyleName = nullptr;
-                    else if (Style[0] == '\0' || strcmp(Style, kUiPageDefaultStyle) == 0)
-                        Payload->StyleName = kUiPageDefaultStyle;
+                    if (TypeIs(style, "<none>"))
+                        payload->styleName = nullptr;
+                    else if (style[0] == '\0' || strcmp(style, g_UIPageDefaultStyle) == 0)
+                        payload->styleName = g_UIPageDefaultStyle;
                     else
-                        Payload->StyleName = TrackedDup(Style);
+                        payload->styleName = TrackedDup(style);
                 }
             }
-            else if (TypeIs(Type, "UITextEdit"))
+            else if (TypeIs(type, "UITextEdit"))
             {
-                int Count = sscanf(Line, "%s %s %f %f %f %f \"%[^\"]", Type, Name, &F1, &F2, &F3,
-                                   &F4, Caption);
-                if (Count == 6 || Count == 7)
+                int count = sscanf(line, "%s %s %f %f %f %f \"%[^\"]", type, name, &f1, &f2, &f3,
+                                   &f4, caption);
+                if (count == 6 || count == 7)
                 {
-                    Entry = NewEntry(Type, Name, F1, F2, F3, F4);
-                    FUiPayloadText* Payload =
-                        static_cast<FUiPayloadText*>(TrackedNew(sizeof(FUiPayloadText)));
-                    Entry->Payload = Payload;
-                    Payload->Right = F3;
-                    Payload->Bottom = F4;
-                    Payload->CaptionUtf16 = TrackedWiden(Caption);
+                    entry = NewEntry(type, name, f1, f2, f3, f4);
+                    UIPayloadText* payload =
+                        static_cast<UIPayloadText*>(TrackedNew(sizeof(UIPayloadText)));
+                    entry->payload = payload;
+                    payload->right = f3;
+                    payload->bottom = f4;
+                    payload->captionUTF16 = TrackedWiden(caption);
                 }
             }
-            else if (TypeIs(Type, "UIListBox"))
+            else if (TypeIs(type, "UIListBox"))
             {
-                Entry = ParseBoundsLine(Line, Type, Name);
+                entry = ParseBoundsLine(line, type, name);
             }
-            else if (TypeIs(Type, "UIWinObject"))
+            else if (TypeIs(type, "UIWinObject"))
             {
                 // The trailing %s lands in the caption buffer.
-                int Count = sscanf(Line, "%s %s %f %f %f %f %f %s", Type, Name, &F1, &F2, &F3,
-                                   &F4, &F5, Caption);
-                if (Count == 8)
+                int count = sscanf(line, "%s %s %f %f %f %f %f %s", type, name, &f1, &f2, &f3,
+                                   &f4, &f5, caption);
+                if (count == 8)
                 {
-                    Entry = NewEntry(Type, Name, F1, F2, F3, F4);
-                    FUiPayloadWinObject* Payload = static_cast<FUiPayloadWinObject*>(
-                        TrackedNew(sizeof(FUiPayloadWinObject)));
-                    Entry->Payload = Payload;
-                    Payload->Right = F3;
-                    Payload->Bottom = F4;
-                    Payload->ExtraName = TrackedDup(Caption);
-                    Payload->ExtraFloat = F5;
+                    entry = NewEntry(type, name, f1, f2, f3, f4);
+                    UIPayloadWinObject* payload = static_cast<UIPayloadWinObject*>(
+                        TrackedNew(sizeof(UIPayloadWinObject)));
+                    entry->payload = payload;
+                    payload->right = f3;
+                    payload->bottom = f4;
+                    payload->extraName = TrackedDup(caption);
+                    payload->extraFloat = f5;
                 }
             }
-            else if (TypeIs(Type, "UIWinDeform"))
+            else if (TypeIs(type, "UIWinDeform"))
             {
-                Entry = ParseBoundsLine(Line, Type, Name);
+                entry = ParseBoundsLine(line, type, name);
             }
-            else if (TypeIs(Type, "UIRichTextWin"))
+            else if (TypeIs(type, "UIRichTextWin"))
             {
-                Entry = ParseBoundsLine(Line, Type, Name);
+                entry = ParseBoundsLine(line, type, name);
             }
-            else if (TypeIs(Type, "UIShipViewControl"))
+            else if (TypeIs(type, "UIShipViewControl"))
             {
-                Entry = ParseBoundsLine(Line, Type, Name);
+                entry = ParseBoundsLine(line, type, name);
             }
-            else if (TypeIs(Type, "UITable"))
+            else if (TypeIs(type, "UITable"))
             {
-                Entry = ParseTableLine(Line, Type, Name);
+                entry = ParseTableLine(line, type, name);
             }
-            else if (TypeIs(Type, "UIFastTable"))
+            else if (TypeIs(type, "UIFastTable"))
             {
-                Entry = ParseTableLine(Line, Type, Name);
+                entry = ParseTableLine(line, type, name);
             }
-            else if (TypeIs(Type, "UIScroll"))
+            else if (TypeIs(type, "UIScroll"))
             {
-                Entry = ParseScrollCycleLine(Line, Type, Name);
+                entry = ParseScrollCycleLine(line, type, name);
             }
-            else if (TypeIs(Type, "UICycle"))
+            else if (TypeIs(type, "UICycle"))
             {
-                Entry = ParseScrollCycleLine(Line, Type, Name);
+                entry = ParseScrollCycleLine(line, type, name);
             }
 
-            if (Entry == nullptr)
+            if (entry == nullptr)
             {
                 // Unknown type or a field-count miss: failure, and the loop ends. Entries already
                 // pushed stay in the list; Data stays zero.
-                bOk = false;
+                ok = false;
                 break;
             }
 
-            EntryList.push_back(Entry);
+            m_EntryList.push_back(entry);
         }
 
-        fclose(File);
+        fclose(file);
 
-        if (bOk)
+        if (ok)
         {
-            Data.Aspect = 1.3333f;
-            unsigned Count = (unsigned)EntryList.size();
-            FUiWidgetEntry** Array =
-                static_cast<FUiWidgetEntry**>(TrackedNew(Count * 4 + 4));
-            Data.Entries = Array;
-            unsigned Index = 0;
-            for (std::list<FUiWidgetEntry*>::iterator It = EntryList.begin(); It != EntryList.end();
-                 ++It)
+            m_Data.aspect = 1.3333f;
+            unsigned count = (unsigned)m_EntryList.size();
+            UIWidgetEntry** array =
+                static_cast<UIWidgetEntry**>(TrackedNew(count * 4 + 4));
+            m_Data.entries = array;
+            unsigned index = 0;
+            for (std::list<UIWidgetEntry*>::iterator it = m_EntryList.begin(); it != m_EntryList.end();
+                 ++it)
             {
-                Array[Index] = *It;
-                ++Index;
+                array[index] = *it;
+                ++index;
             }
-            Array[Index] = nullptr;
+            array[index] = nullptr;
         }
     }
 
-    setlocale(LC_NUMERIC, SavedLocale.c_str());
-    return bOk;
+    setlocale(LC_NUMERIC, savedLocale.c_str());
+    return ok;
 }

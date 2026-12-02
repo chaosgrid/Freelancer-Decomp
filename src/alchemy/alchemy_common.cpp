@@ -3,7 +3,7 @@
 // submit quads, flush batches), and the ALE readers for ramps, properties and node links.
 // Declared in alchemy_common.h.
 //
-// Retail: alchemy.dll, Src\Alchemy\Alchemy.cpp, Src\Alchemy\FxNodeLibrary.cpp and
+// Retail: alchemy.dll, Src\Alchemy\Alchemy.cpp, Src\Alchemy\g_FXNodeLibrary.cpp and
 // Src\ALIL\ImpFxDrawContext.cpp.
 
 #include "alchemy_common.h"
@@ -11,10 +11,10 @@
 #include "common_misc.h"
 #include "msvcrt_compat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
 
-// FGenericFxObjectBase's definition, for IntegratePool / ApplyFieldsToPool (its friends);
+// CGenericFXObjectBase's definition, for IntegratePool / ApplyFieldsToPool (its friends);
 // included here rather than in alchemy_common.h to avoid an include cycle.
 #include "alchemy_genericfx.h"
-#include "alchemy_appearances.h" // FParticleAppRecord (the G_PoolParticle record)
+#include "alchemy_appearances.h" // ParticleAppRecord (the g_PoolParticle record)
 
 // The concrete ramp classes the node-lib readers construct with `new`, as retail does
 // (FUN_06229eb0 / FUN_06229f00 children, the FUN_06227c70 IAnimatedSingle children).
@@ -32,32 +32,32 @@
 // alchemy_common.h.
 namespace AlchemyImpl
 {
-    const GENRESULT GR_ALE_LOAD_FAIL = (GENRESULT)0xFFFFFFFA;
-    const GENRESULT GR_ALE_CREATE_FAIL = (GENRESULT)0xFFFFFFF8;
-    const void* kRegisterPriority = reinterpret_cast<void*>(0x80000000);
+    const Genresult GR_ALE_LOAD_FAIL = (Genresult)0xFFFFFFFA;
+    const Genresult GR_ALE_CREATE_FAIL = (Genresult)0xFFFFFFF8;
+    const void* g_RegisterPriority = reinterpret_cast<void*>(0x80000000);
 
-    const char kAleNodeName[] = "ALEffectLib";
-    const char kNodeLibName[] = "AlchemyNodeLibrary";
-    const char kFxNodeFactory[] = "FxNode";
-    const char kColideTypo[] = "FxColideField";
-    const char kCollideFixed[] = "FxCollideField";
-    const unsigned long kNodeParentRoot = 0x8000;
-    const char kAleLeaveNode[] = "..";
-    const char kAleFileSystemName[] = "FileSystem";
-    const unsigned long kAleDescSize = 0x34;
-    const unsigned long kAleAccessRead = GENERIC_READ;
-    const unsigned long kAleAccessWrite = GENERIC_READ | GENERIC_WRITE;
-    const unsigned long kAleShareRead = FILE_SHARE_READ;
-    const unsigned long kAleOpenExisting = OPEN_EXISTING;
-    const unsigned long kAleCreateAlways = CREATE_ALWAYS;
-    const unsigned long kAleFileFlags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
-    const unsigned long kAleVersion10Bits = 0x3F800000; // 1.0f DAT_0624bac4
-    const unsigned long kAleVersion11Bits = 0x3F8CCCCD; // 1.1f
+    const char g_ALENodeName[] = "ALEffectLib";
+    const char g_NodeLibName[] = "AlchemyNodeLibrary";
+    const char g_FXNodeFactory[] = "FxNode";
+    const char g_ColideTypo[] = "FxColideField";
+    const char g_CollideFixed[] = "FxCollideField";
+    const unsigned long NODE_PARENT_ROOT = 0x8000;
+    const char g_ALELeaveNode[] = "..";
+    const char g_ALEFileSystemName[] = "FileSystem";
+    const unsigned long ALE_DESC_SIZE = 0x34;
+    const unsigned long ALE_ACCESS_READ = GENERIC_READ;
+    const unsigned long ALE_ACCESS_WRITE = GENERIC_READ | GENERIC_WRITE;
+    const unsigned long ALE_SHARE_READ = FILE_SHARE_READ;
+    const unsigned long ALE_OPEN_EXISTING = OPEN_EXISTING;
+    const unsigned long ALE_CREATE_ALWAYS = CREATE_ALWAYS;
+    const unsigned long ALE_FILE_FLAGS = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
+    const unsigned long ALE_VERSION10_BITS = 0x3F800000; // 1.0f DAT_0624bac4
+    const unsigned long ALE_VERSION11_BITS = 0x3F8CCCCD; // 1.1f
     // FUN_0623ef70 / IAlchemy+0x14 / DAT_06256d68: same 256-dword table as
     // dacom.dll DAT_065b8530 (NOT IEEE poly 0xEDB88320). Case-preserving —
     // unlike DACOM_CRC::GetCRC32 which lowercases. VisEffect effect_crc and
     // InsertArchetype keys are this hash of the ALE effect name.
-    static const unsigned long kAlchemyCrc32Table[256] = {
+    static const unsigned long g_AlchemyCRC32Table[256] = {
         0x00000000u, 0x09073096u, 0x120E612Cu, 0x1B0951BAu, 0xFF6DC419, 0xF66AF48F, 0xED63A535, 0xE46495A3,
         0xFEDB8832, 0xF7DCB8A4, 0xECD5E91E, 0xE5D2D988, 0x01B64C2Bu, 0x08B17CBDu, 0x13B82D07u, 0x1ABF1D91u,
         0xFDB71064, 0xF4B020F2, 0xEFB97148, 0xE6BE41DE, 0x02DAD47Du, 0x0BDDE4EBu, 0x10D4B551u, 0x19D385C7u,
@@ -92,37 +92,37 @@ namespace AlchemyImpl
         0xE3667A2E, 0xEA614AB8, 0xF1681B02, 0xF86F2B94, 0x1C0BBE37u, 0x150C8EA1u, 0x0E05DF1Bu, 0x0702EF8Du,
     };
 
-    // Kept for any reader of G_Crc32Table / G_bCrc32Ready (alchemy_common.h).
-    unsigned long G_Crc32Table[256];
-    unsigned char G_bCrc32Ready = 0;
-    char G_ResolvedName[0x100];
-    char G_NodeLibraryResolvedName[0x100];
-    char G_EffectResolvedName[0x100];
+    // Kept for any reader of g_CRC32Table / g_CRC32Ready (alchemy_common.h).
+    unsigned long g_CRC32Table[256];
+    unsigned char g_CRC32Ready = 0;
+    char g_ResolvedName[0x100];
+    char g_NodeLibraryResolvedName[0x100];
+    char g_EffectResolvedName[0x100];
 
-    void EnsureCrc32Table()
+    void EnsureCRC32Table()
     {
-        if (G_bCrc32Ready != 0)
+        if (g_CRC32Ready != 0)
             return;
-        for (unsigned long Index = 0; Index < 256; ++Index)
-            G_Crc32Table[Index] = kAlchemyCrc32Table[Index];
-        G_bCrc32Ready = 1;
+        for (unsigned long index = 0; index < 256; ++index)
+            g_CRC32Table[index] = g_AlchemyCRC32Table[index];
+        g_CRC32Ready = 1;
     }
 
-    unsigned long HashNameCrc(const char* Name)
+    unsigned long HashNameCRC(const char* name)
     {
         // FUN_0623ef70: init 0xFFFFFFFF, table DAT_06256d68, final ~Crc. No lowercase.
-        if (Name == nullptr)
+        if (name == nullptr)
             return 0;
-        EnsureCrc32Table();
-        unsigned long Crc = 0xFFFFFFFF;
-        const unsigned char* Bytes = reinterpret_cast<const unsigned char*>(Name);
-        while (*Bytes != 0)
+        EnsureCRC32Table();
+        unsigned long crc = 0xFFFFFFFF;
+        const unsigned char* bytes = reinterpret_cast<const unsigned char*>(name);
+        while (*bytes != 0)
         {
-            const unsigned long Mix = (unsigned long)(*Bytes) ^ (Crc & 0xFF);
-            Crc = (Crc >> 8) ^ G_Crc32Table[Mix];
-            Bytes += 1;
+            const unsigned long mix = (unsigned long)(*bytes) ^ (crc & 0xFF);
+            crc = (crc >> 8) ^ g_CRC32Table[mix];
+            bytes += 1;
         }
-        return ~Crc;
+        return ~crc;
     }
 
     // The eleven raw slot calls left in this module all reach interfaces this port does not
@@ -131,197 +131,197 @@ namespace AlchemyImpl
     // pose pair (+0x0C/+0x10) belongs to a mesh object whose interface has not been recovered.
     // TODO: each needs its owner to publish, in the sense of docs/cross_dll_protocol.md.
 
-    void CopyCString(char* Dest, unsigned long DestChars, const char* Src)
+    void CopyCString(char* dest, unsigned long destChars, const char* src)
     {
-        if (Dest == nullptr || DestChars == 0)
+        if (dest == nullptr || destChars == 0)
             return;
-        Dest[0] = 0;
-        if (Src == nullptr)
+        dest[0] = 0;
+        if (src == nullptr)
             return;
-        unsigned long Index = 0;
-        while (Index + 1 < DestChars && Src[Index] != 0)
+        unsigned long index = 0;
+        while (index + 1 < destChars && src[index] != 0)
         {
-            Dest[Index] = Src[Index];
-            Index += 1;
+            dest[index] = src[index];
+            index += 1;
         }
-        Dest[Index] = 0;
+        dest[index] = 0;
     }
 
-    void FixColideFieldAlias(char* Name)
+    void FixColideFieldAlias(char* name)
     {
-        if (Name == nullptr)
+        if (name == nullptr)
             return;
-        const char* Typo = kColideTypo;
-        unsigned long Index = 0;
-        while (Typo[Index] != 0)
+        const char* typo = g_ColideTypo;
+        unsigned long index = 0;
+        while (typo[index] != 0)
         {
-            if (Name[Index] != Typo[Index])
+            if (name[index] != typo[index])
                 return;
-            Index += 1;
+            index += 1;
         }
-        if (Name[Index] != 0)
+        if (name[index] != 0)
             return;
-        CopyCString(Name, kAleNameMax, kCollideFixed);
+        CopyCString(name, ALE_NAME_MAX, g_CollideFixed);
     }
 
-    const char kAlchemySection[] = "Alchemy";
+    const char g_AlchemySection[] = "Alchemy";
     // FUN_062013f0 / LAB_06201330 FDUMP — EXE/alchemy.dll exact bytes.
-    const char kAlchemyCppPath[] =
+    const char g_AlchemyCppPath[] =
         "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Alchemy\\Alchemy.cpp";
-    const char kFdumpErrorFmt[] = "%s(%d) : ERROR:General:%s";
-    const char kFdumpWarningFmt[] = "%s(%d) : WARNING:General:%s";
-    const char kMsgAcquirePipeline[] = "Alchemy: init: unable to acquire IID_IRenderPipeline";
-    const char kMsgAcquireTexLib[] = "Alchemy: init: unable to acquire IID_ITextureLibrary";
-    const char kMsgAcquireVb[] = "Alchemy: init: unable to acquire IID_IRPVertexBuffer";
-    const char kMsgAcquireIb[] = "Alchemy: init: unable to acquire IID_IRPIndexBuffer";
-    const char kMsgAcquireDraw[] = "Alchemy: init: unable to acquire IID_IRPDraw";
-    const char kMsgCreateVb[] = "Alchemy unable to create Vertex Buffer.  Effects will not work";
-    const char kMsgDrawWithoutBegin[] =
+    const char g_FdumpErrorFmt[] = "%s(%d) : ERROR:General:%s";
+    const char g_FdumpWarningFmt[] = "%s(%d) : WARNING:General:%s";
+    const char g_MsgAcquirePipeline[] = "Alchemy: init: unable to acquire IID_IRenderPipeline";
+    const char g_MsgAcquireTexLib[] = "Alchemy: init: unable to acquire IID_ITextureLibrary";
+    const char g_MsgAcquireVB[] = "Alchemy: init: unable to acquire IID_IRPVertexBuffer";
+    const char g_MsgAcquireIB[] = "Alchemy: init: unable to acquire IID_IRPIndexBuffer";
+    const char g_MsgAcquireDraw[] = "Alchemy: init: unable to acquire IID_IRPDraw";
+    const char g_MsgCreateVB[] = "Alchemy unable to create Vertex Buffer.  Effects will not work";
+    const char g_MsgDrawWithoutBegin[] =
         "You must call begin_draw method before call any draw method of Alchemy.\n";
-    const char kMsgBeginWithoutEnd[] =
+    const char g_MsgBeginWithoutEnd[] =
         "You must call end_draw method before call beging_draw method.\n";
-    const char kMsgEndWithoutBegin[] =
+    const char g_MsgEndWithoutBegin[] =
         "You must call begin_draw method before call end_draw method.\n";
-    const unsigned int kAlchemyVbFvf = D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1;
-    const unsigned long kAlchemyVertexStride = 0x18; // FUN_06208aa0 pointer += 0x18
-    const unsigned long kBatchListCount = 4; // DAT_062578b4 .. DAT_062578e4 stride 0xC
-    const char kDrawContextCpp[] =
+    const unsigned int ALCHEMY_VB_FVF = D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1;
+    const unsigned long ALCHEMY_VERTEX_STRIDE = 0x18; // FUN_06208aa0 pointer += 0x18
+    const unsigned long BATCH_LIST_COUNT = 4; // DAT_062578b4 .. DAT_062578e4 stride 0xC
+    const char g_DrawContextCpp[] =
         "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\ALIL\\ImpFxDrawContext.cpp";
-    const char kMsgEndBeforeBegin[] = "End() called before Begin()\n";
-    const char kMsgMoreVerts[] =
+    const char g_MsgEndBeforeBegin[] = "End() called before Begin()\n";
+    const char g_MsgMoreVerts[] =
         "MORE vertices submitted to vertex buffer, than requested at lock";
-    const char kMsgMoreIndices[] =
+    const char g_MsgMoreIndices[] =
         "MORE indices submitted to vertex buffer, than requested at lock";
     // FUN_06240f50 0x76/0x7d — DynamicVB/IB capacity pre-checks in Begin().
     // Retail's own text names both overflow cases "vertices" (copy-paste in
     // the retail message table itself); kept byte-accurate.
-    const char kMsgMaxVerticesExceeded[] =
+    const char g_MsgMaxVerticesExceeded[] =
         "Max Vertices exceeded\n  (%d) vertices requested from DynamicVB of size %d\n";
-    const char kMsgMaxIndicesExceeded[] =
+    const char g_MsgMaxIndicesExceeded[] =
         "Max Indices exceeded\n  (%d) vertices requested from DynamicVB of size %d\n";
-    const char kMsgEndBeforeDraw[] =
+    const char g_MsgEndBeforeDraw[] =
         "ALDrawContext::End() must be called before ALDrawContext::Draw()";
-    const unsigned long kAssocEmitterAppearance = 1;
-    const unsigned long kAssocAppearanceField = 2;
+    const unsigned long ASSOC_EMITTER_APPEARANCE = 1;
+    const unsigned long ASSOC_APPEARANCE_FIELD = 2;
 
     // FUN_06203c20 / FUN_06203480 defaults when the key or parser is missing.
-    const unsigned long kDefaultPoolSize = 1000;
-    const unsigned long kDefaultUseMaterialBatcher = 1;
+    const unsigned long DEFAULT_POOL_SIZE = 1000;
+    const unsigned long DEFAULT_USE_MATERIAL_BATCHER = 1;
 
     // FUN_0623ebc0 element sizes (third arg) per appearance pool.
-    const unsigned long kStrideBasic = 0x30;
-    const unsigned long kStrideParticle = 0x74;
-    const unsigned long kStrideRect = 0x30;
-    const unsigned long kStridePerp = 0x3C;
-    const unsigned long kStrideMesh = 0x34;
-    const unsigned long kStrideOriented = 0x30;
-    const unsigned long kStrideDust = 0x3C;
-    const unsigned long kStrideBeam = 0x34;
+    const unsigned long STRIDE_BASIC = 0x30;
+    const unsigned long STRIDE_PARTICLE = 0x74;
+    const unsigned long STRIDE_RECT = 0x30;
+    const unsigned long STRIDE_PERP = 0x3C;
+    const unsigned long STRIDE_MESH = 0x34;
+    const unsigned long STRIDE_ORIENTED = 0x30;
+    const unsigned long STRIDE_DUST = 0x3C;
+    const unsigned long STRIDE_BEAM = 0x34;
 
-    const char kCharsetValue[] = "0123456789truefalsynoxTRUEFALSYNOX+-";
-    const char kCharsetDigits[] = "0123456789+-";
+    const char g_CharsetValue[] = "0123456789truefalsynoxTRUEFALSYNOX+-";
+    const char g_CharsetDigits[] = "0123456789+-";
 
     // Retail loads DACOM's FDUMP pointer and calls through it with no null test (e.g.
     // 0x06201511: MOV EAX,[->FDUMP]; CALL [EAX]); ours is statically initialised to
     // DefaultFdump (dacom.cpp), so the port calls it unconditionally too.
-    void FdumpAlchemyError(int Line, const char* Message)
+    void FdumpAlchemyError(int line, const char* message)
     {
-        FDUMP(kFdumpError, kFdumpErrorFmt, kAlchemyCppPath, Line, Message);
+        g_Fdump(FDUMP_ERROR, g_FdumpErrorFmt, g_AlchemyCppPath, line, message);
     }
 
-    void FdumpAlchemyWarning(int Line, const char* Message)
+    void FdumpAlchemyWarning(int line, const char* message)
     {
-        FDUMP(kFdumpWarning, kFdumpWarningFmt, kAlchemyCppPath, Line, Message);
+        g_Fdump(FDUMP_WARNING, g_FdumpWarningFmt, g_AlchemyCppPath, line, message);
     }
 
-    void FdumpDrawContextError(int Line, const char* Message)
+    void FdumpDrawContextError(int line, const char* message)
     {
-        FDUMP(kFdumpError, kFdumpErrorFmt, kDrawContextCpp, Line, Message);
+        g_Fdump(FDUMP_ERROR, g_FdumpErrorFmt, g_DrawContextCpp, line, message);
     }
 
-    // Callers pass G_Specs[] names and string literals only, so there is no null case.
-    bool NameEqual(const char* Left, const char* Right)
+    // Callers pass g_Specs[] names and string literals only, so there is no null case.
+    bool NameEqual(const char* left, const char* right)
     {
-        return std::strcmp(Left, Right) == 0;
+        return std::strcmp(left, right) == 0;
     }
 
     // FUN_06227710 0x0622775e..0x0622776d: the found entry's prototype (+0x10) is called
     // through its outer +0x0C -- the class's clone (IGenericFx::CloneNode) -- with Out, no
     // QueryInterface, and that result is returned as is.
-    GENRESULT InstantiateFromNodeLibPrototype(IDAComponent* Prototype, IDAComponent** Out)
+    Genresult InstantiateFromNodeLibPrototype(IDAComponent* prototype, IDAComponent** out)
     {
-        return AsFxNode(Prototype)->CloneNode(Out);
+        return AsFXNode(prototype)->CloneNode(out);
     }
 
 
-    FAlchemyDefaults G_Defaults = {kDefaultPoolSize,
-                                  kDefaultPoolSize,
-                                  kDefaultPoolSize,
-                                  kDefaultPoolSize,
-                                  kDefaultPoolSize,
-                                  kDefaultPoolSize,
-                                  kDefaultPoolSize,
-                                  kDefaultPoolSize,
+    AlchemyDefaults g_Defaults = {DEFAULT_POOL_SIZE,
+                                  DEFAULT_POOL_SIZE,
+                                  DEFAULT_POOL_SIZE,
+                                  DEFAULT_POOL_SIZE,
+                                  DEFAULT_POOL_SIZE,
+                                  DEFAULT_POOL_SIZE,
+                                  DEFAULT_POOL_SIZE,
+                                  DEFAULT_POOL_SIZE,
                                   0}; // retail: off; SpaceEffectsDrawFrame sets it from BATCH_PARTICLES
 
-    FAppearancePool G_PoolBasic = {};
-    FAppearancePool G_PoolParticle = {};
-    FAppearancePool G_PoolRect = {};
-    FAppearancePool G_PoolPerp = {};
-    FAppearancePool G_PoolMesh = {};
-    FAppearancePool G_PoolOriented = {};
-    FAppearancePool G_PoolDust = {};
-    FAppearancePool G_PoolBeam = {};
+    AppearancePool g_PoolBasic = {};
+    AppearancePool g_PoolParticle = {};
+    AppearancePool g_PoolRect = {};
+    AppearancePool g_PoolPerp = {};
+    AppearancePool g_PoolMesh = {};
+    AppearancePool g_PoolOriented = {};
+    AppearancePool g_PoolDust = {};
+    AppearancePool g_PoolBeam = {};
 
-    unsigned long G_MaxVertices = 4096; // FUN_06202260 / DAT_06255064
-    unsigned long G_MaxIndices = 8192;  // FUN_06202270 / DAT_06255068
-    unsigned long G_DrawMaxVertices = 0; // DAT_06257bd8
-    unsigned long G_DrawMaxIndices = 0;  // DAT_06257bdc
+    unsigned long g_MaxVertices = 4096; // FUN_06202260 / DAT_06255064
+    unsigned long g_MaxIndices = 8192;  // FUN_06202270 / DAT_06255068
+    unsigned long g_DrawMaxVertices = 0; // DAT_06257bd8
+    unsigned long g_DrawMaxIndices = 0;  // DAT_06257bdc
 
-    bool G_bInDraw = false;              // DAT_06257918
-    IAlchemy* G_EffectAlchemy = nullptr;             // DAT_06257a3c
-    IFxNodeLibrary* G_EffectNodeLibrary = nullptr;    // DAT_06257a38
+    bool g_InDraw = false;              // DAT_06257918
+    IAlchemy* g_EffectAlchemy = nullptr;             // DAT_06257a3c
+    IFxNodeLibrary* g_EffectNodeLibrary = nullptr;    // DAT_06257a38
     // DAT_06257b9c: IFxRuntime +0x24 LAB_0623b6a0 store / +0x28 LAB_0623b740 get+AddRef.
     // Client FUN_004f70d0 writes DAT_00674cdc = FUN_004f67e0 (8-byte, vtable 005d98bc).
     // Not IEngine. Mesh Extra2 is the OUT of factory+0x0C = FUN_004f6810, not this pointer.
-    IFxMeshFactory* G_FxMeshFactory = nullptr;
-    IAlchemy* G_RuntimeAlchemy = nullptr;       // DAT_06257b98
-    void* G_RuntimeUnknown = nullptr;       // DAT_06257b94
-    IFxEffectLibrary* G_RuntimeEffectLibrary = nullptr; // DAT_06257b90
-    I3DMathEngine* G_3DMath = nullptr;    // DAT_06257a6c via FUN_0623e830
-    IDAComponent* G_RootNode = nullptr;  // DAT_062578b0 — GetRootNode / Detach root
-    IDAComponent* G_PipelineOuter = nullptr;   // DAT_0625790c desc+8
-    IRenderPipeline* G_RenderPipeline = nullptr;  // DAT_06257bc0
-    ITextureLibrary2* G_TextureLibrary = nullptr;  // DAT_06257bbc
-    IRPVertexBuffer* G_RpVertexBuffer = nullptr;  // DAT_06257bc4
-    IRPIndexBuffer* G_RpIndexBuffer = nullptr;   // DAT_06257bc8
-    IRPDraw* G_RpDraw = nullptr;          // DAT_06257bcc
-    void* G_VbHandle = nullptr;                // DAT_0625791c
-    void* G_IbHandle = nullptr;
+    IFxMeshFactory* g_FXMeshFactory = nullptr;
+    IAlchemy* g_RuntimeAlchemy = nullptr;       // DAT_06257b98
+    void* g_RuntimeUnknown = nullptr;       // DAT_06257b94
+    IFxEffectLibrary* g_RuntimeEffectLibrary = nullptr; // DAT_06257b90
+    CI3DMathEngine* g_G3DMath = nullptr;    // DAT_06257a6c via FUN_0623e830
+    IDAComponent* g_RootNode = nullptr;  // DAT_062578b0 — GetRootNode / Detach root
+    IDAComponent* g_PipelineOuter = nullptr;   // DAT_0625790c desc+8
+    IRenderPipeline* g_RenderPipeline = nullptr;  // DAT_06257bc0
+    ITextureLibrary2* g_TextureLibrary = nullptr;  // DAT_06257bbc
+    IRPVertexBuffer* g_RpVertexBuffer = nullptr;  // DAT_06257bc4
+    IRPIndexBuffer* g_RpIndexBuffer = nullptr;   // DAT_06257bc8
+    IRPDraw* g_RpDraw = nullptr;          // DAT_06257bcc
+    void* g_VBHandle = nullptr;                // DAT_0625791c
+    void* g_IBHandle = nullptr;
     // DAT_06257908: the camera, stored from IAlchemy::DrawNodes's first argument
     // (LAB_06201910) before the node walk. Retail dereferences it as a COM object
     // (vt+0xc position, +0x10, +0x40; see DrawCameraFromCookie), e.g. in the dust fade
     // (FUN_0620fcb0) and rect's camera-facing axis (FUN_06238a70). Kept as an integer;
     // the pointer round-trips on the Win32 target.
-    unsigned long G_DrawCookie = 0;            // DAT_06257908
-    unsigned long G_DrawCounters[9] = {};      // DAT_062578e4
-    unsigned char G_DrawFlagA = 1;             // DAT_06255060
-    unsigned char G_DrawFlagB = 1;             // DAT_06255061
+    unsigned long g_DrawCookie = 0;            // DAT_06257908
+    unsigned long g_DrawCounters[9] = {};      // DAT_062578e4
+    unsigned char g_DrawFlagA = 1;             // DAT_06255060
+    unsigned char g_DrawFlagB = 1;             // DAT_06255061
 
 
-    FBatchList G_BatchLists[kBatchListCount] = {};
+    BatchList g_BatchLists[BATCH_LIST_COUNT] = {};
 
 
     // Zero-initialised .data, then FUN_06240f40 from the __xc table (0x06204ec5 beam,
     // 0x0620f5d5 dust, 0x06215d55 basic, 0x0622bb95 oriented, 0x062329d5 perp, 0x06238025
     // rect) zeroes +8 / +0xa / +0xc again -- no observable difference on zeroed storage.
-    FAlDrawContext G_BeamDrawContext = {};     // DAT_0625792c
-    FAlDrawContext G_DustDrawContext = {};     // DAT_0625797c
-    FAlDrawContext G_BasicDrawContext = {};    // DAT_062579dc
-    FAlDrawContext G_OrientedDrawContext = {}; // DAT_06257a74
-    FAlDrawContext G_PerpDrawContext = {};     // DAT_06257aec
-    FAlDrawContext G_RectDrawContext = {};     // DAT_06257b40
-    void* G_DrawVbHandle = nullptr;            // DAT_06257bd4
+    AlDrawContext g_BeamDrawContext = {};     // DAT_0625792c
+    AlDrawContext g_DustDrawContext = {};     // DAT_0625797c
+    AlDrawContext g_BasicDrawContext = {};    // DAT_062579dc
+    AlDrawContext g_OrientedDrawContext = {}; // DAT_06257a74
+    AlDrawContext g_PerpDrawContext = {};     // DAT_06257aec
+    AlDrawContext g_RectDrawContext = {};     // DAT_06257b40
+    void* g_DrawVBHandle = nullptr;            // DAT_06257bd4
 
 
     // Field descriptor ramp defaults, from the descriptor builders and named by each
@@ -330,248 +330,248 @@ namespace AlchemyImpl
     //     0xE02B8BD4 (getter LAB_06223310);
     //   air 0x062140c2 / 0x062140f6: +0x4c = 1.0 AirField_Approach 0x10423CEB,
     //     +0x50 = 1.0 AirField_Magnitude 0xE5E3524C (getter LAB_06213fd0).
-    const float kDefaultGravity = 9.8f;
-    const float kDefaultAirApproach = 1.0f;
-    const float kDefaultAirMagnitude = 1.0f;
+    const float DEFAULT_GRAVITY = 9.8f;
+    const float DEFAULT_AIR_APPROACH = 1.0f;
+    const float DEFAULT_AIR_MAGNITUDE = 1.0f;
     // Radial FUN_06235f50 (three FxAnimatedSingleRamps, FUN_06206ce0 + FUN_06209ad0),
     // named by the property table .data 0x062569c8: +0x4c RadialField_Magnitude 10.0,
     // +0x50 RadialField_Approach 0.3, +0x54 RadialField_Radius 50.0.
-    const float kDefaultRadialMagnitude = 10.0f;
-    const float kDefaultRadialApproach = 0.3f;
-    const float kDefaultRadialRadius = 50.0f;
+    const float DEFAULT_RADIAL_MAGNITUDE = 10.0f;
+    const float DEFAULT_RADIAL_APPROACH = 0.3f;
+    const float DEFAULT_RADIAL_RADIUS = 50.0f;
     // Turbulence 0x0623d547: +0x4c TurbulenceField_Approach 1.0 (0x1B970B9A), +0x50
     // TurbulenceField_Magnitude 10.0 (0x1CEAC6D1) (getter LAB_0623d470, property table
     // .data 0x06256ccc).
-    const float kDefaultTurbulenceApproach = 1.0f;
-    const float kDefaultTurbulenceMagnitude = 10.0f;
+    const float DEFAULT_TURBULENCE_APPROACH = 1.0f;
+    const float DEFAULT_TURBULENCE_MAGNITUDE = 10.0f;
     // Collide FUN_06219a30: reflect 0x3f333333 = 0.7f (.text:06219aec); +0x50
     // CollideField_Width and +0x54 CollideField_Height 10.0 (0x06219b92, 0x06219c38).
-    const float kDefaultCollideReflect = 0.7f;
-    const float kDefaultCollideWidth = 10.0f;
-    const float kDefaultCollideHeight = 10.0f;
+    const float DEFAULT_COLLIDE_REFLECT = 0.7f;
+    const float DEFAULT_COLLIDE_WIDTH = 10.0f;
+    const float DEFAULT_COLLIDE_HEIGHT = 10.0f;
     // FUN_0623f1f0's state (DAT_06257bac) and call counter (DAT_06257bb0).
-    unsigned long G_AlchemyRandState = 0;
-    unsigned long G_AlchemyRandCounter = 0;
+    unsigned long g_AlchemyRandState = 0;
+    unsigned long g_AlchemyRandCounter = 0;
     // DAT_0624bc98 (0x3b808081 = 1/255).
-    const float kAlchemyRandScale = 0.003921568859368563f;
+    const float ALCHEMY_RAND_SCALE = 0.003921568859368563f;
 
-    void UnlinkPoolNode(FPoolLink** Head, FPoolLink** Tail, FPoolLink* Node)
+    void UnlinkPoolNode(PoolLink** head, PoolLink** tail, PoolLink* node)
     {
-        FPoolLink* Prev = Node->Prev;
-        FPoolLink* Next = Node->Next;
-        if (Prev != nullptr)
-            Prev->Next = Next;
+        PoolLink* prev = node->prev;
+        PoolLink* next = node->next;
+        if (prev != nullptr)
+            prev->next = next;
         else
-            *Head = Next;
-        if (Next != nullptr)
-            Next->Prev = Prev;
+            *head = next;
+        if (next != nullptr)
+            next->prev = prev;
         else
-            *Tail = Prev;
-        Node->Next = nullptr;
-        Node->Prev = nullptr;
+            *tail = prev;
+        node->next = nullptr;
+        node->prev = nullptr;
     }
 
-    void AppendPoolNode(FPoolLink** Head, FPoolLink** Tail, FPoolLink* Node)
+    void AppendPoolNode(PoolLink** head, PoolLink** tail, PoolLink* node)
     {
-        Node->Next = nullptr;
-        Node->Prev = *Tail;
-        if (*Tail != nullptr)
-            (*Tail)->Next = Node;
+        node->next = nullptr;
+        node->prev = *tail;
+        if (*tail != nullptr)
+            (*tail)->next = node;
         else
-            *Head = Node;
-        *Tail = Node;
+            *head = node;
+        *tail = node;
     }
 
-    // As UnlinkPoolNode/AppendPoolNode, on FPooledParticle's own Next/Prev (the per-node
+    // As UnlinkPoolNode/AppendPoolNode, on PooledParticle's own Next/Prev (the per-node
     // particle list).
-    void UnlinkParticleNode(FPooledParticle** Head, FPooledParticle** Tail, FPooledParticle* Node)
+    void UnlinkParticleNode(PooledParticle** head, PooledParticle** tail, PooledParticle* node)
     {
-        FPooledParticle* Prev = Node->Prev;
-        FPooledParticle* Next = Node->Next;
-        if (Prev != nullptr)
-            Prev->Next = Next;
+        PooledParticle* prev = node->prev;
+        PooledParticle* next = node->next;
+        if (prev != nullptr)
+            prev->next = next;
         else
-            *Head = Next;
-        if (Next != nullptr)
-            Next->Prev = Prev;
+            *head = next;
+        if (next != nullptr)
+            next->prev = prev;
         else
-            *Tail = Prev;
-        Node->Next = nullptr;
-        Node->Prev = nullptr;
+            *tail = prev;
+        node->next = nullptr;
+        node->prev = nullptr;
     }
 
-    void AppendParticleNode(FPooledParticle** Head, FPooledParticle** Tail, FPooledParticle* Node)
+    void AppendParticleNode(PooledParticle** head, PooledParticle** tail, PooledParticle* node)
     {
-        Node->Next = nullptr;
-        Node->Prev = *Tail;
-        if (*Tail != nullptr)
-            (*Tail)->Next = Node;
+        node->next = nullptr;
+        node->prev = *tail;
+        if (*tail != nullptr)
+            (*tail)->next = node;
         else
-            *Head = Node;
-        *Tail = Node;
+            *head = node;
+        *tail = node;
     }
 
     // The link-in half of FUN_0620be90 (0x0620bee4..0x0620bf04): Prev = 0,
     // Next = head, old head's Prev = node, head = node, and tail = node when the
     // tail was empty. The beam spawn prepends; everything else appends.
-    void PrependParticleNode(FPooledParticle** Head, FPooledParticle** Tail, FPooledParticle* Node)
+    void PrependParticleNode(PooledParticle** head, PooledParticle** tail, PooledParticle* node)
     {
-        Node->Prev = nullptr;
-        Node->Next = *Head;
-        if (*Head != nullptr)
-            (*Head)->Prev = Node;
-        FPooledParticle* OldTail = *Tail;
-        *Head = Node;
-        if (OldTail == nullptr)
-            *Tail = Node;
+        node->prev = nullptr;
+        node->next = *head;
+        if (*head != nullptr)
+            (*head)->prev = node;
+        PooledParticle* oldTail = *tail;
+        *head = node;
+        if (oldTail == nullptr)
+            *tail = node;
     }
 
-    void ResetAppearancePoolLists(FAppearancePool* Pool)
+    void ResetAppearancePoolLists(AppearancePool* pool)
     {
-        Pool->FreeCount = 0;
-        Pool->UsedHead = nullptr;
-        Pool->UsedTail = nullptr;
-        Pool->FreeHead = nullptr;
-        Pool->FreeTail = nullptr;
+        pool->freeCount = 0;
+        pool->usedHead = nullptr;
+        pool->usedTail = nullptr;
+        pool->freeHead = nullptr;
+        pool->freeTail = nullptr;
     }
 
-    void ReleaseComPtr(IDAComponent** Slot);
+    void ReleaseComPtr(IDAComponent** slot);
 
-    void FreeAppearancePool(FAppearancePool* Pool)
+    void FreeAppearancePool(AppearancePool* pool)
     {
-        if (Pool == nullptr)
+        if (pool == nullptr)
             return;
         // FUN_0623eb40 (and the same prologue of FUN_0623ebc0): unlink every node of the
         // used (+0x14/+0x18) and free (+0x1c/+0x20) chains, free the item and node buffers,
         // zero the counters. No COM release of any live item -- the per-item teardown
         // (IFxMesh slot 7, the particle record's child effects) belongs to the erasers.
         // On the perp/dust pools +0x30 is a float triple, not a COM pointer.
-        ::operator delete(Pool->Items);
-        ::operator delete(Pool->FreeNodes);
-        Pool->Items = nullptr;
-        Pool->FreeNodes = nullptr;
-        Pool->Stride = 0;
-        Pool->Capacity = 0;
-        ResetAppearancePoolLists(Pool);
+        ::operator delete(pool->items);
+        ::operator delete(pool->freeNodes);
+        pool->items = nullptr;
+        pool->freeNodes = nullptr;
+        pool->stride = 0;
+        pool->capacity = 0;
+        ResetAppearancePoolLists(pool);
     }
 
-    FAppearancePool* PoolForAppearanceFactory(const char* Factory)
+    AppearancePool* PoolForAppearanceFactory(const char* factory)
     {
-        if (Factory == nullptr)
+        if (factory == nullptr)
             return nullptr;
-        if (_stricmp(Factory, "FxBasicAppearance") == 0)
-            return &G_PoolBasic;
-        if (_stricmp(Factory, "FxParticleAppearance") == 0)
-            return &G_PoolParticle;
-        if (_stricmp(Factory, "FxRectAppearance") == 0)
-            return &G_PoolRect;
-        if (_stricmp(Factory, "FxPerpAppearance") == 0)
-            return &G_PoolPerp;
-        if (_stricmp(Factory, "FxMeshAppearance") == 0)
-            return &G_PoolMesh;
-        if (_stricmp(Factory, "FxOrientedAppearance") == 0)
-            return &G_PoolOriented;
-        if (_stricmp(Factory, "FLDustAppearance") == 0)
-            return &G_PoolDust;
-        if (_stricmp(Factory, "FLBeamAppearance") == 0)
-            return &G_PoolBeam;
+        if (_stricmp(factory, "FxBasicAppearance") == 0)
+            return &g_PoolBasic;
+        if (_stricmp(factory, "FxParticleAppearance") == 0)
+            return &g_PoolParticle;
+        if (_stricmp(factory, "FxRectAppearance") == 0)
+            return &g_PoolRect;
+        if (_stricmp(factory, "FxPerpAppearance") == 0)
+            return &g_PoolPerp;
+        if (_stricmp(factory, "FxMeshAppearance") == 0)
+            return &g_PoolMesh;
+        if (_stricmp(factory, "FxOrientedAppearance") == 0)
+            return &g_PoolOriented;
+        if (_stricmp(factory, "FLDustAppearance") == 0)
+            return &g_PoolDust;
+        if (_stricmp(factory, "FLBeamAppearance") == 0)
+            return &g_PoolBeam;
         return nullptr;
     }
 
-    void* AllocPoolItem(FAppearancePool* Pool);
-    void FreePoolItem(FAppearancePool* Pool, void* Item);
+    void* AllocPoolItem(AppearancePool* pool);
+    void FreePoolItem(AppearancePool* pool, void* item);
 
     // FUN_062257b0 thiscall RET 4: *slot = value; if value: AddRef (+4). No QI,
     // no Release of the previous pointer (listing 062257b0–062257c6).
-    IDAComponent** AssignComPtr(IDAComponent** Slot, IDAComponent* Value)
+    IDAComponent** AssignComPtr(IDAComponent** slot, IDAComponent* value)
     {
-        *Slot = Value;
-        if (Value != nullptr)
-            Value->AddRef();
-        return Slot;
+        *slot = value;
+        if (value != nullptr)
+            value->AddRef();
+        return slot;
     }
 
     // FUN_062257d0 thiscall RET 0: if *slot: Release (+8); *slot = 0.
     // XREF unwind 06248e06 / 06248e11 / 06248ed6 / 06248f06 and item+0x30.
-    void ReleaseComPtr(IDAComponent** Slot)
+    void ReleaseComPtr(IDAComponent** slot)
     {
-        if (*Slot == nullptr)
+        if (*slot == nullptr)
             return;
-        (*Slot)->Release();
-        *Slot = nullptr;
+        (*slot)->Release();
+        *slot = nullptr;
     }
 
-    FPooledParticle* ParticleFromUsedLink(FAppearancePool* Pool, FPoolLink* Link)
+    PooledParticle* ParticleFromUsedLink(AppearancePool* pool, PoolLink* link)
     {
-        if (Pool == nullptr || Link == nullptr || Pool->Items == nullptr ||
-            Pool->FreeNodes == nullptr || Pool->Stride < 0x30)
+        if (pool == nullptr || link == nullptr || pool->items == nullptr ||
+            pool->freeNodes == nullptr || pool->stride < 0x30)
             return nullptr;
-        const unsigned long Index = (unsigned long)(Link - Pool->FreeNodes);
-        if (Index >= Pool->Capacity)
+        const unsigned long index = (unsigned long)(link - pool->freeNodes);
+        if (index >= pool->capacity)
             return nullptr;
-        return reinterpret_cast<FPooledParticle*>(static_cast<unsigned char*>(Pool->Items) +
-                                                  Index * Pool->Stride);
+        return reinterpret_cast<PooledParticle*>(static_cast<unsigned char*>(pool->items) +
+                                                  index * pool->stride);
     }
 
     // FUN_0620be90 / FUN_06215f40: AllocPoolItem + 6 floats + 1/duration. Not poolSize loop.
-    void* EmitOneParticle(FAppearancePool* Pool, FGenericFxObjectBase* Appearance, const float* Six, float Age,
-                          float Duration)
+    void* EmitOneParticle(AppearancePool* pool, CGenericFXObjectBase* appearance, const float* six, float age,
+                          float duration)
     {
-        if (Pool == nullptr || Six == nullptr || Duration == 0.0f)
+        if (pool == nullptr || six == nullptr || duration == 0.0f)
             return nullptr;
-        unsigned char* Item = static_cast<unsigned char*>(AllocPoolItem(Pool));
-        if (Item == nullptr)
+        unsigned char* item = static_cast<unsigned char*>(AllocPoolItem(pool));
+        if (item == nullptr)
             return nullptr;
-        FPooledParticle* Particle = reinterpret_cast<FPooledParticle*>(Item);
-        Particle->Appearance = Appearance;
-        Particle->Pos = {Six[0], Six[1], Six[2]};
-        Particle->Vel = {Six[3], Six[4], Six[5]};
-        Particle->Age = Age;
-        Particle->Duration = Duration;
-        Particle->InvDuration = 1.0f / Duration;
-        // Mesh particles never come through here: FxMeshAppearance overrides EmitOne with
+        PooledParticle* particle = reinterpret_cast<PooledParticle*>(item);
+        particle->appearance = appearance;
+        particle->pos = {six[0], six[1], six[2]};
+        particle->vel = {six[3], six[4], six[5]};
+        particle->age = age;
+        particle->duration = duration;
+        particle->invDuration = 1.0f / duration;
+        // Mesh particles never come through here: CFXMeshAppearance overrides EmitOne with
         // FUN_06224c20 (alchemy_appearances.cpp), which asks the mesh factory and fills
         // Extra2 +0x30 itself. Particle (0x74) records never come through here either:
-        // FxParticleAppearance::SpawnParticle (FUN_0622f6a0) allocates and fills them itself.
+        // CFXParticleAppearance::SpawnParticle (FUN_0622f6a0) allocates and fills them itself.
         //
-        // Perp and dust (stride 0x3C, kStrideDust == kStridePerp) keep three floats at
+        // Perp and dust (stride 0x3C, STRIDE_DUST == STRIDE_PERP) keep three floats at
         // +0x30 (perp's persisted billboard axis, FUN_06233330; dust's previous
         // view-space position), not a COM pointer, so they are zeroed instead -- pool
         // storage is a raw new[], and the first frame reads them.
-        if (Pool->Stride == kStridePerp)
+        if (pool->stride == STRIDE_PERP)
         {
-            Vector* Axis = &reinterpret_cast<FPooledPerpParticle*>(Item)->Axis;
-            *Axis = {0.0f, 0.0f, 0.0f};
+            Vector* axis = &reinterpret_cast<PooledPerpParticle*>(item)->axis;
+            *axis = {0.0f, 0.0f, 0.0f};
         }
-        else if (Pool->Stride >= 0x34)
-            AssignComPtr(&reinterpret_cast<FPooledBeamParticle*>(Item)->Field_0x30, nullptr);
-        return Particle;
+        else if (pool->stride >= 0x34)
+            AssignComPtr(&reinterpret_cast<PooledBeamParticle*>(item)->Field_0x30, nullptr);
+        return particle;
     }
 
     // FUN_06206c70: identity 3x3 at [0,4,8]=1. FUN_0622ff00 then copies pos
     // to translation and, if extra+0x6c != 0, calls extra+0x0C. flags&1 quat
     // from vel is leftover (long acos/sincos). Mesh 0x34 has no extra+0x6c.
-    void FillIdentity3x3(Matrix* Out)
+    void FillIdentity3X3(Matrix* out)
     {
-        if (Out == nullptr)
+        if (out == nullptr)
             return;
-        MatrixSetIdentity(*Out);
+        MatrixSetIdentity(*out);
     }
 
     // The lerp every retail field Apply inlines (e.g. radial 0x062366c8): one rounding
     // per axis, at the float store. Callers never pass null.
-    void LerpVel3(float* Vel, const float* Target, float Alpha)
+    void LerpVel3(float* vel, const float* target, float alpha)
     {
-        LerpVel3(Vel, (double)Target[0], Target[1], Target[2], Alpha);
+        LerpVel3(vel, (double)target[0], target[1], target[2], alpha);
     }
 
     // The same lerp when the x target never left the FPU (radial 0x062366a9 / turbulence
     // 0x0623e427): x stays double; y and z were rounded to float.
-    void LerpVel3(float* Vel, double TargetX, float TargetY, float TargetZ, float Alpha)
+    void LerpVel3(float* vel, double targetX, float targetY, float targetZ, float alpha)
     {
-        Vel[0] = (float)((TargetX - Vel[0]) * Alpha + Vel[0]);
-        Vel[1] = (float)(((double)TargetY - Vel[1]) * Alpha + Vel[1]);
-        Vel[2] = (float)(((double)TargetZ - Vel[2]) * Alpha + Vel[2]);
+        vel[0] = (float)((targetX - vel[0]) * alpha + vel[0]);
+        vel[1] = (float)(((double)targetY - vel[1]) * alpha + vel[1]);
+        vel[2] = (float)(((double)targetZ - vel[2]) * alpha + vel[2]);
     }
 
 
@@ -585,16 +585,16 @@ namespace AlchemyImpl
     // double; an 8-bit integer times a 24-bit mantissa is exact in double.
     double AlchemyRand01()
     {
-        const unsigned long State = G_AlchemyRandState;
-        unsigned long Mixed = ((State & 0xFF) << 8) ^ (State & 0xFF00);
-        Mixed |= (G_AlchemyRandCounter ^ State) & 0xFF;
-        const unsigned long Bit = ((State >> 14) & 1) ^ (State & 1);
-        G_AlchemyRandCounter = G_AlchemyRandCounter + 1;
-        const unsigned long Next = Bit + Mixed * 2;
-        G_AlchemyRandState = Next;
-        const unsigned long Byte = (Next & 0xFF) ^ ((Next >> 8) & 0xFF);
-        return (double)(long)Byte *
-               (double)kAlchemyRandScale;
+        const unsigned long state = g_AlchemyRandState;
+        unsigned long mixed = ((state & 0xFF) << 8) ^ (state & 0xFF00);
+        mixed |= (g_AlchemyRandCounter ^ state) & 0xFF;
+        const unsigned long bit = ((state >> 14) & 1) ^ (state & 1);
+        g_AlchemyRandCounter = g_AlchemyRandCounter + 1;
+        const unsigned long next = bit + mixed * 2;
+        g_AlchemyRandState = next;
+        const unsigned long byte = (next & 0xFF) ^ ((next >> 8) & 0xFF);
+        return (double)(long)byte *
+               (double)ALCHEMY_RAND_SCALE;
     }
 
     // FUN_062188c0 (basic; perp FUN_06234c70, rect FUN_0623a4a0, oriented FUN_0622de40 are
@@ -606,34 +606,34 @@ namespace AlchemyImpl
     // particle appearance has its own (FUN_06230370 / FUN_0622ff00).
 #pragma optimize("", off)
 #pragma float_control(except, on, push)
-    __declspec(noinline) void IntegratePool(FGenericFxObjectBase* Owner, FAppearancePool* Pool,
-                                           const float& Dt)
+    __declspec(noinline) void IntegratePool(CGenericFXObjectBase* owner, AppearancePool* pool,
+                                           const float& dt)
     {
-        FPooledParticle* Particle = Owner->InstanceListHead_;
-        while (Particle != nullptr)
+        PooledParticle* particle = owner->m_InstanceListHead;
+        while (particle != nullptr)
         {
-            Particle->Age = (float)((double)Dt + Particle->Age);
-            if (Particle->Age > Particle->Duration)
+            particle->age = (float)((double)dt + particle->age);
+            if (particle->age > particle->duration)
             {
-                FPooledParticle* const Next = Particle->Next;
-                UnlinkParticleNode(&Owner->InstanceListHead_, &Owner->InstanceListTail_, Particle);
-                FGenericFxObjectBase* const ItemAppearance =
-                    Particle->Appearance;
-                if (ItemAppearance != nullptr)
-                    --ItemAppearance->LiveInstanceCount_;
-                ReleaseAppearancePoolItem(Pool, Particle);
-                Particle = Next;
+                PooledParticle* const next = particle->next;
+                UnlinkParticleNode(&owner->m_InstanceListHead, &owner->m_InstanceListTail, particle);
+                CGenericFXObjectBase* const itemAppearance =
+                    particle->appearance;
+                if (itemAppearance != nullptr)
+                    --itemAppearance->m_LiveInstanceCount;
+                ReleaseAppearancePoolItem(pool, particle);
+                particle = next;
             }
             else
             {
                 // Retail rounds only the Z product before the three additions.
-                const double DeltaX = (double)Dt * Particle->Vel.x;
-                const double DeltaY = (double)Dt * Particle->Vel.y;
-                const float DeltaZ = (float)((double)Dt * Particle->Vel.z);
-                Particle->Pos.x = (float)(DeltaX + Particle->Pos.x);
-                Particle->Pos.y = (float)(DeltaY + Particle->Pos.y);
-                Particle->Pos.z = (float)((double)DeltaZ + Particle->Pos.z);
-                Particle = Particle->Next;
+                const double deltaX = (double)dt * particle->vel.x;
+                const double deltaY = (double)dt * particle->vel.y;
+                const float deltaZ = (float)((double)dt * particle->vel.z);
+                particle->pos.x = (float)(deltaX + particle->pos.x);
+                particle->pos.y = (float)(deltaY + particle->pos.y);
+                particle->pos.z = (float)((double)deltaZ + particle->pos.z);
+                particle = particle->next;
             }
         }
     }
@@ -641,472 +641,472 @@ namespace AlchemyImpl
 #pragma optimize("", on)
 
     // FUN_0623e830 creates the service; its callers retain their own lazy caches.
-    I3DMathEngine* Create3DMath()
+    CI3DMathEngine* Create3DMath()
     {
-        FMathDesc Descriptor;
-        Descriptor.Size = sizeof(Descriptor);
-        Descriptor.InterfaceName = "3DMathEngine";
-        Descriptor.Implementation = nullptr;
-        I3DMathEngine* Instance = nullptr;
-        DACOM_Acquire()->CreateInstance(reinterpret_cast<AGGDESC*>(&Descriptor),
-                                        reinterpret_cast<void**>(&Instance));
-        return Instance;
+        MathDesc descriptor;
+        descriptor.size = sizeof(descriptor);
+        descriptor.interfaceName = "3DMathEngine";
+        descriptor.implementation = nullptr;
+        CI3DMathEngine* instance = nullptr;
+        DACOM_Acquire()->CreateInstance(reinterpret_cast<Aggdesc*>(&descriptor),
+                                        reinterpret_cast<void**>(&instance));
+        return instance;
     }
 
     // Deviation from retail (docs/deviations.md): retail keeps one lazily filled engine pointer
     // per source file, each filled by its own Create3DMath call the first time that file needs
     // it, and every user inlines the fetch. The port keeps one.
-    I3DMathEngine* Shared3DMath()
+    CI3DMathEngine* Shared3DMath()
     {
-        static I3DMathEngine* Engine = nullptr;
-        if (Engine == nullptr)
-            Engine = Create3DMath();
-        return Engine;
+        static CI3DMathEngine* engine = nullptr;
+        if (engine == nullptr)
+            engine = Create3DMath();
+        return engine;
     }
 
-    I3DMathEngine* Acquire3DMath()
+    CI3DMathEngine* Acquire3DMath()
     {
-        if (G_3DMath != nullptr)
-            return G_3DMath;
-        ICOManager* Manager = DACOM_Acquire();
-        if (Manager == nullptr)
+        if (g_G3DMath != nullptr)
+            return g_G3DMath;
+        ICOManager* manager = DACOM_Acquire();
+        if (manager == nullptr)
             return nullptr;
-        struct FMathDesc12
+        struct MathDesc12
         {
-            unsigned long Size;
-            const char* NameAt4;
-            const char* Implementation;
+            unsigned long size;
+            const char* nameAt4;
+            const char* implementation;
         };
-        FMathDesc12 Desc;
-        Desc.Size = 0xC;
-        Desc.NameAt4 = "3DMathEngine";
-        Desc.Implementation = nullptr;
-        void* Instance = nullptr;
-        if (Manager->CreateInstance(reinterpret_cast<AGGDESC*>(&Desc), &Instance) != GR_OK)
+        MathDesc12 desc;
+        desc.size = 0xC;
+        desc.nameAt4 = "3DMathEngine";
+        desc.implementation = nullptr;
+        void* instance = nullptr;
+        if (manager->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), &instance) != GR_OK)
             return nullptr;
-        G_3DMath = static_cast<I3DMathEngine*>(Instance);
-        return G_3DMath;
+        g_G3DMath = static_cast<CI3DMathEngine*>(instance);
+        return g_G3DMath;
     }
 
     // DrawNodes forwards the caller's canonical camera through the draw cookie.
     ICamera* DrawCameraFromCookie()
     {
-        return reinterpret_cast<ICamera*>(G_DrawCookie);
+        return reinterpret_cast<ICamera*>(g_DrawCookie);
     }
 
     const Transform* GetDrawCameraTransform()
     {
-        ICamera* Camera = DrawCameraFromCookie();
-        if (Camera == nullptr)
+        ICamera* camera = DrawCameraFromCookie();
+        if (camera == nullptr)
             return nullptr;
-        return Camera->GetViewTransform();
+        return camera->GetViewTransform();
     }
 
-    Vector* TransformPerpBoundsCenter(const Transform& Xform, Vector& Out,
-                                       const Vector& Input)
+    Vector* TransformPerpBoundsCenter(const Transform& xform, Vector& out,
+                                       const Vector& input)
     {
-        Vector Temporary;
-        Shared3DMath()->TransformXform(Temporary, Xform, Input);
-        Out = Temporary;
-        return &Out;
+        Vector temporary;
+        Shared3DMath()->TransformXform(temporary, xform, input);
+        out = temporary;
+        return &out;
     }
 
-    Vector* TransformOrientedBoundsCenter(const Transform& Xform, Vector& Out,
-                                           const Vector& Input)
+    Vector* TransformOrientedBoundsCenter(const Transform& xform, Vector& out,
+                                           const Vector& input)
     {
-        Shared3DMath()->TransformXform(Out, Xform, Input);
-        return &Out;
+        Shared3DMath()->TransformXform(out, xform, input);
+        return &out;
     }
 
-    Transform* ComputeGeneralInverseTransform(const Transform& Source,
-                                              Transform& Out, float& OutW)
+    Transform* ComputeGeneralInverseTransform(const Transform& source,
+                                              Transform& out, float& outW)
     {
-        Transform Temporary;
-        Shared3DMath()->GeneralInverse(Temporary, OutW, Source);
-        Out = Temporary;
-        return &Out;
+        Transform temporary;
+        Shared3DMath()->GeneralInverse(temporary, outW, source);
+        out = temporary;
+        return &out;
     }
 
-    void* AllocPoolItem(FAppearancePool* Pool)
+    void* AllocPoolItem(AppearancePool* pool)
     {
         // FUN_0623ec90. Retail XREF only from emit-one (FUN_0620be90 / FUN_06211440 /
         // FUN_06215f40 / FUN_06234ab0 / FUN_0623a2e0): copy 6 floats + lifetime.
         // Not IAlchemy::Initialize / BeginDraw / IFxEffect+0x48. No poolSize one-shot.
-        if (Pool->FreeHead == nullptr)
+        if (pool->freeHead == nullptr)
             return nullptr;
-        FPoolLink* Node = Pool->FreeHead;
-        Pool->FreeCount -= 1;
-        UnlinkPoolNode(&Pool->FreeHead, &Pool->FreeTail, Node);
-        AppendPoolNode(&Pool->UsedHead, &Pool->UsedTail, Node);
-        const unsigned long LinkOffset = (unsigned long)(
-            reinterpret_cast<std::uintptr_t>(Node) -
-            reinterpret_cast<std::uintptr_t>(Pool->FreeNodes));
-        const unsigned long ItemOffset = (LinkOffset >> 3) * Pool->Stride;
-        return reinterpret_cast<void*>(reinterpret_cast<std::uintptr_t>(Pool->Items) +
-                                       ItemOffset);
+        PoolLink* node = pool->freeHead;
+        pool->freeCount -= 1;
+        UnlinkPoolNode(&pool->freeHead, &pool->freeTail, node);
+        AppendPoolNode(&pool->usedHead, &pool->usedTail, node);
+        const unsigned long linkOffset = (unsigned long)(
+            reinterpret_cast<std::uintptr_t>(node) -
+            reinterpret_cast<std::uintptr_t>(pool->freeNodes));
+        const unsigned long itemOffset = (linkOffset >> 3) * pool->stride;
+        return reinterpret_cast<void*>(reinterpret_cast<std::uintptr_t>(pool->items) +
+                                       itemOffset);
     }
 
-    void FreePoolItem(FAppearancePool* Pool, void* Item)
+    void FreePoolItem(AppearancePool* pool, void* item)
     {
-        const unsigned long Offset = (unsigned long)(
-            reinterpret_cast<std::uintptr_t>(Item) -
-            reinterpret_cast<std::uintptr_t>(Pool->Items));
-        const unsigned long Index = Offset / Pool->Stride;
-        FPoolLink* const Node = &Pool->FreeNodes[Index];
-        UnlinkPoolNode(&Pool->UsedHead, &Pool->UsedTail, Node);
-        AppendPoolNode(&Pool->FreeHead, &Pool->FreeTail, Node);
-        ++Pool->FreeCount;
+        const unsigned long offset = (unsigned long)(
+            reinterpret_cast<std::uintptr_t>(item) -
+            reinterpret_cast<std::uintptr_t>(pool->items));
+        const unsigned long index = offset / pool->stride;
+        PoolLink* const node = &pool->freeNodes[index];
+        UnlinkPoolNode(&pool->usedHead, &pool->usedTail, node);
+        AppendPoolNode(&pool->freeHead, &pool->freeTail, node);
+        ++pool->freeCount;
     }
 
-    template <typename ComponentType> struct FPoolComponentSlotOwner
+    template <typename ComponentType> struct PoolComponentSlotOwner
     {
-        ComponentType** Slot;
+        ComponentType** m_Slot;
 
         void Release()
         {
-            ComponentType** const Current = Slot;
-            Slot = nullptr;
-            if (*Current != nullptr)
+            ComponentType** const current = m_Slot;
+            m_Slot = nullptr;
+            if (*current != nullptr)
             {
-                (*Current)->Release();
-                *Current = nullptr;
+                (*current)->Release();
+                *current = nullptr;
             }
         }
 
-        ~FPoolComponentSlotOwner() noexcept(false)
+        ~PoolComponentSlotOwner() noexcept(false)
         {
-            if (Slot != nullptr)
+            if (m_Slot != nullptr)
                 Release();
         }
     };
 
-    void ReleaseAppearancePoolItem(FAppearancePool* Pool, void* Item)
+    void ReleaseAppearancePoolItem(AppearancePool* pool, void* item)
     {
-        unsigned char* const Bytes = static_cast<unsigned char*>(Item);
-        if (Pool == &G_PoolMesh)
+        unsigned char* const bytes = static_cast<unsigned char*>(item);
+        if (pool == &g_PoolMesh)
         {
-            IFxMesh** const MeshSlot = &reinterpret_cast<FPooledMeshParticle*>(Bytes)->Mesh;
-            FPoolComponentSlotOwner<IFxMesh> MeshOwner = {MeshSlot};
-            if (*MeshSlot != nullptr)
-                (*MeshSlot)->Destroy();
-            MeshOwner.Release();
+            IFxMesh** const meshSlot = &reinterpret_cast<PooledMeshParticle*>(bytes)->mesh;
+            PoolComponentSlotOwner<IFxMesh> meshOwner = {meshSlot};
+            if (*meshSlot != nullptr)
+                (*meshSlot)->Destroy();
+            meshOwner.Release();
         }
-        else if (Pool->Stride != kStridePerp && Pool->Stride >= 0x34 &&
-                 Pool != &G_PoolParticle)
+        else if (pool->stride != STRIDE_PERP && pool->stride >= 0x34 &&
+                 pool != &g_PoolParticle)
         {
-            ReleaseComPtr(&reinterpret_cast<FPooledBeamParticle*>(Bytes)->Field_0x30);
+            ReleaseComPtr(&reinterpret_cast<PooledBeamParticle*>(bytes)->Field_0x30);
         }
-        if (Pool == &G_PoolParticle)
+        if (pool == &g_PoolParticle)
         {
-            FParticleAppRecord* const Record = reinterpret_cast<FParticleAppRecord*>(Bytes);
-            IFxEffect** const Life = &Record->LifeEffect;
-            IFxEffect** const Death = &Record->DeathEffect;
-            FPoolComponentSlotOwner<IFxEffect> LifeOwner = {Life};
-            FPoolComponentSlotOwner<IFxEffect> DeathOwner = {Death};
-            if (*Life != nullptr)
-                (*Life)->DestroyNodes(reinterpret_cast<void*>(7));
-            if (*Death != nullptr)
-                (*Death)->DestroyNodes(reinterpret_cast<void*>(7));
-            DeathOwner.Release();
-            LifeOwner.Release();
+            ParticleAppRecord* const record = reinterpret_cast<ParticleAppRecord*>(bytes);
+            IFxEffect** const life = &record->lifeEffect;
+            IFxEffect** const death = &record->deathEffect;
+            PoolComponentSlotOwner<IFxEffect> lifeOwner = {life};
+            PoolComponentSlotOwner<IFxEffect> deathOwner = {death};
+            if (*life != nullptr)
+                (*life)->DestroyNodes(reinterpret_cast<void*>(7));
+            if (*death != nullptr)
+                (*death)->DestroyNodes(reinterpret_cast<void*>(7));
+            deathOwner.Release();
+            lifeOwner.Release();
         }
-        FreePoolItem(Pool, Item);
+        FreePoolItem(pool, item);
     }
 
 
-    void AllocateAppearancePool(FAppearancePool* Pool, unsigned long Count, unsigned long Stride)
+    void AllocateAppearancePool(AppearancePool* pool, unsigned long count, unsigned long stride)
     {
-        while (Pool->UsedHead != nullptr)
+        while (pool->usedHead != nullptr)
         {
-            FPoolLink* const Node = Pool->UsedHead;
-            Pool->UsedHead = Node->Next;
-            Node->Next = nullptr;
-            Node->Prev = nullptr;
+            PoolLink* const node = pool->usedHead;
+            pool->usedHead = node->next;
+            node->next = nullptr;
+            node->prev = nullptr;
         }
-        Pool->UsedHead = nullptr;
-        Pool->UsedTail = nullptr;
-        while (Pool->FreeHead != nullptr)
+        pool->usedHead = nullptr;
+        pool->usedTail = nullptr;
+        while (pool->freeHead != nullptr)
         {
-            FPoolLink* const Node = Pool->FreeHead;
-            Pool->FreeHead = Node->Next;
-            Node->Next = nullptr;
-            Node->Prev = nullptr;
+            PoolLink* const node = pool->freeHead;
+            pool->freeHead = node->next;
+            node->next = nullptr;
+            node->prev = nullptr;
         }
-        Pool->FreeHead = nullptr;
-        Pool->FreeTail = nullptr;
-        if (Pool->Items != nullptr)
-            ::operator delete(Pool->Items);
-        Pool->Items = nullptr;
-        if (Pool->FreeNodes != nullptr)
-            ::operator delete(Pool->FreeNodes);
-        Pool->FreeNodes = nullptr;
-        Pool->Stride = Stride;
-        Pool->Capacity = Count;
-        Pool->FreeCount = Count;
-        const unsigned long ItemBytes = Count * Stride;
-        Pool->Items = ::operator new(ItemBytes);
-        const unsigned long LinkBytes = Count * sizeof(FPoolLink);
-        Pool->FreeNodes = static_cast<FPoolLink*>(::operator new(LinkBytes));
-        unsigned long Index = 0;
-        for (Index = 0; Index < Pool->Capacity; ++Index)
-            AppendPoolNode(&Pool->FreeHead, &Pool->FreeTail, &Pool->FreeNodes[Index]);
+        pool->freeHead = nullptr;
+        pool->freeTail = nullptr;
+        if (pool->items != nullptr)
+            ::operator delete(pool->items);
+        pool->items = nullptr;
+        if (pool->freeNodes != nullptr)
+            ::operator delete(pool->freeNodes);
+        pool->freeNodes = nullptr;
+        pool->stride = stride;
+        pool->capacity = count;
+        pool->freeCount = count;
+        const unsigned long itemBytes = count * stride;
+        pool->items = ::operator new(itemBytes);
+        const unsigned long linkBytes = count * sizeof(PoolLink);
+        pool->freeNodes = static_cast<PoolLink*>(::operator new(linkBytes));
+        unsigned long index = 0;
+        for (index = 0; index < pool->capacity; ++index)
+            AppendPoolNode(&pool->freeHead, &pool->freeTail, &pool->freeNodes[index]);
     }
 
     void FreeAllAppearancePools()
     {
-        FreeAppearancePool(&G_PoolOriented);
-        FreeAppearancePool(&G_PoolMesh);
-        FreeAppearancePool(&G_PoolRect);
-        FreeAppearancePool(&G_PoolPerp);
-        FreeAppearancePool(&G_PoolParticle);
-        FreeAppearancePool(&G_PoolBasic);
-        FreeAppearancePool(&G_PoolDust);
-        FreeAppearancePool(&G_PoolBeam);
+        FreeAppearancePool(&g_PoolOriented);
+        FreeAppearancePool(&g_PoolMesh);
+        FreeAppearancePool(&g_PoolRect);
+        FreeAppearancePool(&g_PoolPerp);
+        FreeAppearancePool(&g_PoolParticle);
+        FreeAppearancePool(&g_PoolBasic);
+        FreeAppearancePool(&g_PoolDust);
+        FreeAppearancePool(&g_PoolBeam);
     }
 
-    static unsigned long MaxSignedDword(unsigned long Left, unsigned long Right)
+    static unsigned long MaxSignedDword(unsigned long left, unsigned long right)
     {
-        return (long)Left > (long)Right ? Left : Right;
+        return (long)left > (long)right ? left : right;
     }
 
     // FUN_06202260: the VB hint and draw-context limit have distinct initial values.
-    static void SetAlchemyMaxVertices(unsigned long Value)
+    static void SetAlchemyMaxVertices(unsigned long value)
     {
-        G_MaxVertices = Value;
-        G_DrawMaxVertices = Value;
+        g_MaxVertices = value;
+        g_DrawMaxVertices = value;
     }
 
     // FUN_06202270: the IB hint and draw-context limit have distinct initial values.
-    static void SetAlchemyMaxIndices(unsigned long Value)
+    static void SetAlchemyMaxIndices(unsigned long value)
     {
-        G_MaxIndices = Value;
-        G_DrawMaxIndices = Value;
+        g_MaxIndices = value;
+        g_DrawMaxIndices = value;
     }
 
     // FUN_06203480: products wrap to 32 bits before the signed JLE/JG comparisons.
     // Basic/Rect/Perp/Oriented/Dust use *4/*6; Beam uses *5/*0x18.
     void ComputeDrawBufferHints()
     {
-        unsigned long Vertices = G_Defaults.BasicPoolSize * 4;
-        unsigned long Indices = G_Defaults.BasicPoolSize * 6;
-        Vertices = MaxSignedDword(Vertices, G_Defaults.RectPoolSize * 4);
-        Indices = MaxSignedDword(Indices, G_Defaults.RectPoolSize * 6);
-        Vertices = MaxSignedDword(Vertices, G_Defaults.PerpPoolSize * 4);
-        Indices = MaxSignedDword(Indices, G_Defaults.PerpPoolSize * 6);
-        Vertices = MaxSignedDword(Vertices, G_Defaults.OrientedPoolSize * 4);
-        Indices = MaxSignedDword(Indices, G_Defaults.OrientedPoolSize * 6);
-        Vertices = MaxSignedDword(Vertices, G_Defaults.DustPoolSize * 4);
-        Indices = MaxSignedDword(Indices, G_Defaults.DustPoolSize * 6);
-        Vertices = MaxSignedDword(Vertices, G_Defaults.BeamPoolSize * 5);
-        Indices = MaxSignedDword(Indices, G_Defaults.BeamPoolSize * 0x18);
-        SetAlchemyMaxVertices(Vertices);
-        SetAlchemyMaxIndices(Indices);
+        unsigned long vertices = g_Defaults.basicPoolSize * 4;
+        unsigned long indices = g_Defaults.basicPoolSize * 6;
+        vertices = MaxSignedDword(vertices, g_Defaults.rectPoolSize * 4);
+        indices = MaxSignedDword(indices, g_Defaults.rectPoolSize * 6);
+        vertices = MaxSignedDword(vertices, g_Defaults.perpPoolSize * 4);
+        indices = MaxSignedDword(indices, g_Defaults.perpPoolSize * 6);
+        vertices = MaxSignedDword(vertices, g_Defaults.orientedPoolSize * 4);
+        indices = MaxSignedDword(indices, g_Defaults.orientedPoolSize * 6);
+        vertices = MaxSignedDword(vertices, g_Defaults.dustPoolSize * 4);
+        indices = MaxSignedDword(indices, g_Defaults.dustPoolSize * 6);
+        vertices = MaxSignedDword(vertices, g_Defaults.beamPoolSize * 5);
+        indices = MaxSignedDword(indices, g_Defaults.beamPoolSize * 0x18);
+        SetAlchemyMaxVertices(vertices);
+        SetAlchemyMaxIndices(indices);
     }
 
 
-    GENRESULT CallSelectVb(IRPVertexBuffer* Vb, void* Handle)
+    Genresult CallSelectVB(IRPVertexBuffer* vb, void* handle)
     {
-        if (Vb == nullptr)
+        if (vb == nullptr)
             return GR_GENERIC;
-        return Vb->SelectVb(Handle);
+        return vb->SelectVB(handle);
     }
 
-    GENRESULT CallGetRenderState(IRenderPipeline* Pipeline, int State, int* Out)
+    Genresult CallGetRenderState(IRenderPipeline* pipeline, int state, int* out)
     {
-        if (Pipeline == nullptr)
+        if (pipeline == nullptr)
             return GR_GENERIC;
-        return Pipeline->GetRenderState((D3DRENDERSTATETYPE)State, Out);
+        return pipeline->GetRenderState((D3DRENDERSTATETYPE)state, out);
     }
 
-    GENRESULT CallSetRenderState(IRenderPipeline* Pipeline, int State, int Value)
+    Genresult CallSetRenderState(IRenderPipeline* pipeline, int state, int value)
     {
-        if (Pipeline == nullptr)
+        if (pipeline == nullptr)
             return GR_GENERIC;
-        return Pipeline->SetRenderState((D3DRENDERSTATETYPE)State, Value);
+        return pipeline->SetRenderState((D3DRENDERSTATETYPE)state, value);
     }
 
-    GENRESULT CallUnlockVb(IRPVertexBuffer* Vb, void* Handle)
+    Genresult CallUnlockVB(IRPVertexBuffer* vb, void* handle)
     {
-        if (Vb == nullptr)
+        if (vb == nullptr)
             return GR_GENERIC;
-        return Vb->UnlockVb(Handle);
+        return vb->UnlockVB(handle);
     }
 
-    GENRESULT CallUnlockIb(IRPIndexBuffer* Ib, void* Handle)
+    Genresult CallUnlockIB(IRPIndexBuffer* ib, void* handle)
     {
-        if (Ib == nullptr)
+        if (ib == nullptr)
             return GR_GENERIC;
-        return Ib->UnlockIb(Handle);
+        return ib->UnlockIB(handle);
     }
 
     // FUN_06241180 0x062411ee pushes (-1, [ctx+0x20], 0, 0): the base vertex index is the
     // offset the VB Lock returned.
-    GENRESULT CallSelectIb(IRPIndexBuffer* Ib, void* Handle, unsigned int BaseVertexIndex)
+    Genresult CallSelectIB(IRPIndexBuffer* ib, void* handle, unsigned int baseVertexIndex)
     {
-        if (Ib == nullptr)
+        if (ib == nullptr)
             return GR_GENERIC;
-        return Ib->SelectIb(Handle, BaseVertexIndex, 0, 0);
+        return ib->SelectIB(handle, baseVertexIndex, 0, 0);
     }
 
-    GENRESULT CallDrawIndexed(IRPDraw* Draw, unsigned long Prim, unsigned int MinIndex,
-                              unsigned int NumVerts, unsigned int StartIndex, unsigned int Count)
+    Genresult CallDrawIndexed(IRPDraw* draw, unsigned long prim, unsigned int minIndex,
+                              unsigned int numVerts, unsigned int startIndex, unsigned int count)
     {
-        if (Draw == nullptr)
+        if (draw == nullptr)
             return GR_GENERIC;
-        return Draw->DrawIndexedPrimitive(Prim, MinIndex, NumVerts,
-                                                                  StartIndex, Count);
+        return draw->DrawIndexedPrimitive(prim, minIndex, numVerts,
+                                                                  startIndex, count);
     }
 
     // FUN_06208640, __thiscall with this = A, RET 8 (Out, B): MulTransform (math engine
     // vt+0x1c, lazily cached in DAT_06257978 -- the same engine Acquire3DMath hands out)
     // into a stack local, then a 12-dword copy to Out. Callers: beam 0x0620592d, dust
     // 0x0620fd3f, basic 0x06216629, mesh 0x062253a9, oriented 0x0622d079.
-    void ComposeTransform(Transform* Out, const Transform* A, const Transform& B)
+    void ComposeTransform(Transform* out, const Transform* a, const Transform& b)
     {
-        Transform Result;
-        Shared3DMath()->MulTransform(Result, *A, B);
-        *Out = Result;
+        Transform result;
+        Shared3DMath()->MulTransform(result, *a, b);
+        *out = result;
     }
 
-    // FUN_06244f30 (the frame lookup the draws make) is FFxTextureWrapper::LookupFrame
+    // FUN_06244f30 (the frame lookup the draws make) is FXTextureWrapper::LookupFrame
     // (alchemy_genericfx.cpp).
 
     // FUN_06208aa0 (thiscall on a draw context, RET 0x18), 0x06208aa0..0x06208af4:
     //   (u16 count at +4, zero-extended) > [+0x18] (signed JG) -> return (u16)[+0x18], nothing
     //   written; else the 6 dwords go to [+0x10], [+0x10] += 0x18, [+4] += 1, return the count
     //   before the increment. No null test on the write pointer.
-    unsigned short AlSubmitVertex(FAlDrawContext& Context, float X, float Y, float Z,
-                                  unsigned long Diffuse, float U, float V)
+    unsigned short AlSubmitVertex(AlDrawContext& context, float x, float y, float z,
+                                  unsigned long diffuse, float u, float v)
     {
-        const long Count = Context.VertCount;
-        if (Count > (long)Context.RequestedVerts)
-            return (unsigned short)Context.RequestedVerts;
-        FAlchemyVertex* const Vert = Context.LockedVerts;
-        Vert->X = X;
-        Vert->Y = Y;
-        Vert->Z = Z;
-        Vert->Diffuse = Diffuse;
-        Vert->U = U;
-        Vert->V = V;
-        Context.LockedVerts = Vert + 1;
-        Context.VertCount = (unsigned short)(Count + 1);
-        return (unsigned short)Count;
+        const long count = context.vertCount;
+        if (count > (long)context.requestedVerts)
+            return (unsigned short)context.requestedVerts;
+        AlchemyVertex* const vert = context.lockedVerts;
+        vert->x = x;
+        vert->y = y;
+        vert->z = z;
+        vert->diffuse = diffuse;
+        vert->u = u;
+        vert->v = v;
+        context.lockedVerts = vert + 1;
+        context.vertCount = (unsigned short)(count + 1);
+        return (unsigned short)count;
     }
 
     // FUN_06208b50 (thiscall, RET 0x10), 0x06208b50..0x06208bb2: (u16 [+6]) + 5 > [+0x1c]
     // (signed JG) -> nothing; else indices I0, I1, I2, I2, I1, I3 at [+0x14], [+6] += 6,
     // [+0xc] += 2, [+0x14] += 12.
-    void AlSubmitQuadIndices(FAlDrawContext& Context, unsigned short I0, unsigned short I1,
-                             unsigned short I2, unsigned short I3)
+    void AlSubmitQuadIndices(AlDrawContext& context, unsigned short i0, unsigned short i1,
+                             unsigned short i2, unsigned short i3)
     {
-        if ((long)Context.IndexCount + 5 > (long)Context.RequestedIndices)
+        if ((long)context.indexCount + 5 > (long)context.requestedIndices)
             return;
-        unsigned short* const Index = Context.LockedIndices;
-        Index[0] = I0;
-        Index[1] = I1;
-        Index[2] = I2;
-        Index[3] = I2;
-        Index[4] = I1;
-        Index[5] = I3;
-        Context.IndexCount = (unsigned short)(Context.IndexCount + 6);
-        Context.PrimCount = (unsigned short)(Context.PrimCount + 2);
-        Context.LockedIndices = Index + 6;
+        unsigned short* const index = context.lockedIndices;
+        index[0] = i0;
+        index[1] = i1;
+        index[2] = i2;
+        index[3] = i2;
+        index[4] = i1;
+        index[5] = i3;
+        context.indexCount = (unsigned short)(context.indexCount + 6);
+        context.primCount = (unsigned short)(context.primCount + 2);
+        context.lockedIndices = index + 6;
     }
 
     // FUN_06208b00 (thiscall, RET 0xc), 0x06208b00..0x06208b45: (u16 [+6]) + 2 > [+0x1c]
     // (signed JG) -> nothing; else indices I0, I1, I2 at [+0x14], [+6] += 3, [+0xc] += 1,
     // [+0x14] += 6.
-    void AlSubmitTriangleIndices(FAlDrawContext& Context, unsigned short I0, unsigned short I1,
-                                 unsigned short I2)
+    void AlSubmitTriangleIndices(AlDrawContext& context, unsigned short i0, unsigned short i1,
+                                 unsigned short i2)
     {
-        if ((long)Context.IndexCount + 2 > (long)Context.RequestedIndices)
+        if ((long)context.indexCount + 2 > (long)context.requestedIndices)
             return;
-        unsigned short* const Index = Context.LockedIndices;
-        Index[0] = I0;
-        Index[1] = I1;
-        Index[2] = I2;
-        Context.IndexCount = (unsigned short)(Context.IndexCount + 3);
-        Context.PrimCount = (unsigned short)(Context.PrimCount + 1);
-        Context.LockedIndices = Index + 3;
+        unsigned short* const index = context.lockedIndices;
+        index[0] = i0;
+        index[1] = i1;
+        index[2] = i2;
+        context.indexCount = (unsigned short)(context.indexCount + 3);
+        context.primCount = (unsigned short)(context.primCount + 1);
+        context.lockedIndices = index + 3;
     }
 
     // FUN_0623f590. Scalar SSE intrinsics preserve each MULSS/ADDSS store
     // precision and CVTTSS2SI's indefinite result, without C++ conversion UB.
-    static void ComputeSinCosSse(float AngleRadians, float* Out)
+    static void ComputeSinCosSse(float angleRadians, float* out)
     {
-        const unsigned long AngleBits = BitCast<unsigned long>(AngleRadians);
-        const unsigned long AbsBits = AngleBits & 0x7FFFFFFF;
-        const float AbsAngle = BitCast<float>(AbsBits);
-        __m128 CosValue = _mm_load_ss(&AbsAngle);
-        CosValue = _mm_mul_ss(CosValue, _mm_set_ss(BitCast<float>(0x3F22F983u)));
-        __m128 SinValue = CosValue;
-        CosValue = _mm_add_ss(CosValue, _mm_set_ss(1.0f));
-        const int CosQuadrant = _mm_cvtt_ss2si(CosValue);
-        const int SinQuadrant = _mm_cvtt_ss2si(SinValue);
-        const unsigned long CosSign =
-            ((unsigned long)CosQuadrant << 30) & 0x80000000;
-        const unsigned long SinSign = (AngleBits & 0x80000000) ^
-            (((unsigned long)SinQuadrant << 30) & 0x80000000);
-        const __m128 CosQuadrantFloat = _mm_cvtsi32_ss(_mm_setzero_ps(), CosQuadrant);
-        const __m128 SinQuadrantFloat = _mm_cvtsi32_ss(_mm_setzero_ps(), SinQuadrant);
-        CosValue = _mm_sub_ss(CosValue, CosQuadrantFloat);
-        if ((CosQuadrant & 1) != 0)
-            CosValue = _mm_sub_ss(_mm_set_ss(1.0f), CosValue);
-        SinValue = _mm_sub_ss(SinValue, SinQuadrantFloat);
-        if ((SinQuadrant & 1) != 0)
-            SinValue = _mm_sub_ss(_mm_set_ss(1.0f), SinValue);
+        const unsigned long angleBits = BitCast<unsigned long>(angleRadians);
+        const unsigned long absBits = angleBits & 0x7FFFFFFF;
+        const float absAngle = BitCast<float>(absBits);
+        __m128 cosValue = _mm_load_ss(&absAngle);
+        cosValue = _mm_mul_ss(cosValue, _mm_set_ss(BitCast<float>(0x3F22F983u)));
+        __m128 sinValue = cosValue;
+        cosValue = _mm_add_ss(cosValue, _mm_set_ss(1.0f));
+        const int cosQuadrant = _mm_cvtt_ss2si(cosValue);
+        const int sinQuadrant = _mm_cvtt_ss2si(sinValue);
+        const unsigned long cosSign =
+            ((unsigned long)cosQuadrant << 30) & 0x80000000;
+        const unsigned long sinSign = (angleBits & 0x80000000) ^
+            (((unsigned long)sinQuadrant << 30) & 0x80000000);
+        const __m128 cosQuadrantFloat = _mm_cvtsi32_ss(_mm_setzero_ps(), cosQuadrant);
+        const __m128 sinQuadrantFloat = _mm_cvtsi32_ss(_mm_setzero_ps(), sinQuadrant);
+        cosValue = _mm_sub_ss(cosValue, cosQuadrantFloat);
+        if ((cosQuadrant & 1) != 0)
+            cosValue = _mm_sub_ss(_mm_set_ss(1.0f), cosValue);
+        sinValue = _mm_sub_ss(sinValue, sinQuadrantFloat);
+        if ((sinQuadrant & 1) != 0)
+            sinValue = _mm_sub_ss(_mm_set_ss(1.0f), sinValue);
 
-        __m128 CosFactor = CosValue;
-        CosValue = _mm_mul_ss(CosValue, CosValue);
-        __m128 SinFactor = SinValue;
-        SinValue = _mm_mul_ss(SinValue, SinValue);
-        BitCopy(Out[0], CosSign);
-        const __m128 CosSquare = CosValue;
-        CosValue = _mm_mul_ss(CosValue, _mm_set_ss(BitCast<float>(0xBB996966)));
-        const __m128 SinSquare = SinValue;
-        SinValue = _mm_mul_ss(SinValue, _mm_set_ss(BitCast<float>(0xBB996966)));
-        CosValue = _mm_add_ss(CosValue, _mm_set_ss(BitCast<float>(0x3DA335E3u)));
-        BitCopy(Out[1], SinSign);
-        SinValue = _mm_add_ss(SinValue, _mm_set_ss(BitCast<float>(0x3DA335E3u)));
-        CosValue = _mm_mul_ss(CosValue, CosSquare);
-        const __m128 CosSignValue = _mm_load_ss(&Out[0]);
-        SinValue = _mm_mul_ss(SinValue, SinSquare);
-        const __m128 SinSignValue = _mm_load_ss(&Out[1]);
-        CosValue = _mm_add_ss(CosValue, _mm_set_ss(BitCast<float>(0xBF255DE7)));
-        SinValue = _mm_add_ss(SinValue, _mm_set_ss(BitCast<float>(0xBF255DE7)));
-        CosValue = _mm_mul_ss(CosValue, CosSquare);
-        CosFactor = _mm_or_ps(CosFactor, CosSignValue);
-        SinValue = _mm_mul_ss(SinValue, SinSquare);
-        SinFactor = _mm_or_ps(SinFactor, SinSignValue);
-        CosValue = _mm_add_ss(CosValue, _mm_set_ss(BitCast<float>(0x3FC90FDBu)));
-        SinValue = _mm_add_ss(SinValue, _mm_set_ss(BitCast<float>(0x3FC90FDBu)));
-        CosValue = _mm_mul_ss(CosValue, CosFactor);
-        SinValue = _mm_mul_ss(SinValue, SinFactor);
-        _mm_store_ss(&Out[0], CosValue);
-        _mm_store_ss(&Out[1], SinValue);
+        __m128 cosFactor = cosValue;
+        cosValue = _mm_mul_ss(cosValue, cosValue);
+        __m128 sinFactor = sinValue;
+        sinValue = _mm_mul_ss(sinValue, sinValue);
+        BitCopy(out[0], cosSign);
+        const __m128 cosSquare = cosValue;
+        cosValue = _mm_mul_ss(cosValue, _mm_set_ss(BitCast<float>(0xBB996966)));
+        const __m128 sinSquare = sinValue;
+        sinValue = _mm_mul_ss(sinValue, _mm_set_ss(BitCast<float>(0xBB996966)));
+        cosValue = _mm_add_ss(cosValue, _mm_set_ss(BitCast<float>(0x3DA335E3u)));
+        BitCopy(out[1], sinSign);
+        sinValue = _mm_add_ss(sinValue, _mm_set_ss(BitCast<float>(0x3DA335E3u)));
+        cosValue = _mm_mul_ss(cosValue, cosSquare);
+        const __m128 cosSignValue = _mm_load_ss(&out[0]);
+        sinValue = _mm_mul_ss(sinValue, sinSquare);
+        const __m128 sinSignValue = _mm_load_ss(&out[1]);
+        cosValue = _mm_add_ss(cosValue, _mm_set_ss(BitCast<float>(0xBF255DE7)));
+        sinValue = _mm_add_ss(sinValue, _mm_set_ss(BitCast<float>(0xBF255DE7)));
+        cosValue = _mm_mul_ss(cosValue, cosSquare);
+        cosFactor = _mm_or_ps(cosFactor, cosSignValue);
+        sinValue = _mm_mul_ss(sinValue, sinSquare);
+        sinFactor = _mm_or_ps(sinFactor, sinSignValue);
+        cosValue = _mm_add_ss(cosValue, _mm_set_ss(BitCast<float>(0x3FC90FDBu)));
+        sinValue = _mm_add_ss(sinValue, _mm_set_ss(BitCast<float>(0x3FC90FDBu)));
+        cosValue = _mm_mul_ss(cosValue, cosFactor);
+        sinValue = _mm_mul_ss(sinValue, sinFactor);
+        _mm_store_ss(&out[0], cosValue);
+        _mm_store_ss(&out[1], sinValue);
     }
 
     // FUN_0623f6b0: cos to Output[0], sin to Output[1]. Retail uses FCOS and FSIN;
     // the CRT functions can differ in the last bit and for |AngleRadians| >= 2^63
     // (docs/deviations.md, "alchemy.dll: sine and cosine of the particle angle on
     // CPUs without SSE come from the CRT").
-    static void ComputeSinCosFpu(float AngleRadians, float* Output)
+    static void ComputeSinCosFpu(float angleRadians, float* output)
     {
-        Output[0] = std::cos(AngleRadians);
-        Output[1] = std::sin(AngleRadians);
+        output[0] = std::cos(angleRadians);
+        output[1] = std::sin(angleRadians);
     }
 
-    FnAlchemySinCos G_AlchemySinCos = ComputeSinCosFpu; // PTR_FUN_062572a0
+    FnAlchemySinCosFn g_AlchemySinCos = ComputeSinCosFpu; // PTR_FUN_062572a0
 
     // CPUID leaf 1, EDX bit 25: SSE.
-    const int kCpuidFeatureSse = 0x02000000;
+    const int CPUID_FEATURE_SSE = 0x02000000;
 
     void SelectAlchemyMathImplementation()
     {
-        int CpuInfo[4];
-        __cpuid(CpuInfo, 1);
-        if ((CpuInfo[3] & kCpuidFeatureSse) != 0)
-            G_AlchemySinCos = ComputeSinCosSse;
+        int cpuInfo[4];
+        __cpuid(cpuInfo, 1);
+        if ((cpuInfo[3] & CPUID_FEATURE_SSE) != 0)
+            g_AlchemySinCos = ComputeSinCosSse;
     }
 
     // FUN_06240f50 (thiscall on a draw context):
@@ -1114,51 +1114,51 @@ namespace AlchemyImpl
     //   DAT_06257bd8 (max verts) < verts -> FDUMP 0x76 "Max Vertices exceeded", false;
     //   DAT_06257bdc (max indices) < indices -> FDUMP 0x7d, false (signed JGE both);
     //   [+8] = 1; DAT_06257bd4 = VB handle ([DAT_06257bb8] IAlchemy vt+0x88, whose body
-    //     LAB_062024e0 returns DAT_0625791c = G_VbHandle; DAT_06257bd4 is ONE module global
-    //     shared by the six contexts, G_DrawVbHandle);
+    //     LAB_062024e0 returns DAT_0625791c = g_VBHandle; DAT_06257bd4 is ONE module global
+    //     shared by the six contexts, g_DrawVBHandle);
     //   [+0] = prim, [+4] = [+6] = 0, [+0x20] = [+0x24] = 0;
     //   VB vt+0x1c Lock(DAT_06257bd4, &[+0x20], &[+0x10], verts);
     //   IB vt+0x1c Lock(-1, &[+0x24], &[+0x14], indices) -- both always called;
     //   true (AL = 1) only when both results are >= 0, else false.
     // Both overflow returns leave the counters and the locked pointers as they were.
-    bool AlDrawContextBegin(FAlDrawContext& Context, unsigned long Prim, unsigned long VertCount,
-                            unsigned long IndexCount)
+    bool AlDrawContextBegin(AlDrawContext& context, unsigned long prim, unsigned long vertCount,
+                            unsigned long indexCount)
     {
-        Context.RequestedVerts = VertCount;
-        Context.RequestedIndices = IndexCount;
-        if ((long)G_DrawMaxVertices < (long)VertCount)
+        context.requestedVerts = vertCount;
+        context.requestedIndices = indexCount;
+        if ((long)g_DrawMaxVertices < (long)vertCount)
         {
-            char Message[256];
-            _snprintf(Message, sizeof(Message), kMsgMaxVerticesExceeded, VertCount,
-                      G_DrawMaxVertices);
-            Message[sizeof(Message) - 1] = '\0';
-            FdumpDrawContextError(0x76, Message);
+            char message[256];
+            _snprintf(message, sizeof(message), g_MsgMaxVerticesExceeded, vertCount,
+                      g_DrawMaxVertices);
+            message[sizeof(message) - 1] = '\0';
+            FdumpDrawContextError(0x76, message);
             return false;
         }
-        if ((long)G_DrawMaxIndices < (long)IndexCount)
+        if ((long)g_DrawMaxIndices < (long)indexCount)
         {
-            char Message[256];
-            _snprintf(Message, sizeof(Message), kMsgMaxIndicesExceeded, IndexCount,
-                      G_DrawMaxIndices);
-            Message[sizeof(Message) - 1] = '\0';
-            FdumpDrawContextError(0x7D, Message);
+            char message[256];
+            _snprintf(message, sizeof(message), g_MsgMaxIndicesExceeded, indexCount,
+                      g_DrawMaxIndices);
+            message[sizeof(message) - 1] = '\0';
+            FdumpDrawContextError(0x7D, message);
             return false;
         }
 
-        Context.bInBegin = 1;
-        G_DrawVbHandle = G_InitializedAlchemy->GetVertexBufferHandle();
-        Context.Prim = Prim;
-        Context.IndexCount = 0;
-        Context.VertCount = 0;
-        Context.VbOffset = 0;
-        Context.IbOffset = 0;
-        const GENRESULT VbLock = G_RpVertexBuffer->LockVb(
-            G_DrawVbHandle, &Context.VbOffset, reinterpret_cast<void**>(&Context.LockedVerts), VertCount);
-        const GENRESULT IbLock =
-            G_RpIndexBuffer
-                ->LockIb(reinterpret_cast<void*>((unsigned int)(-1)),
-                         &Context.IbOffset, reinterpret_cast<void**>(&Context.LockedIndices), IndexCount);
-        return VbLock >= 0 && IbLock >= 0;
+        context.inBegin = 1;
+        g_DrawVBHandle = g_InitializedAlchemy->GetVertexBufferHandle();
+        context.prim = prim;
+        context.indexCount = 0;
+        context.vertCount = 0;
+        context.vbOffset = 0;
+        context.ibOffset = 0;
+        const Genresult vbLock = g_RpVertexBuffer->LockVB(
+            g_DrawVBHandle, &context.vbOffset, reinterpret_cast<void**>(&context.lockedVerts), vertCount);
+        const Genresult ibLock =
+            g_RpIndexBuffer
+                ->LockIB(reinterpret_cast<void*>((unsigned int)(-1)),
+                         &context.ibOffset, reinterpret_cast<void**>(&context.lockedIndices), indexCount);
+        return vbLock >= 0 && ibLock >= 0;
     }
 
     // FUN_06241070 (thiscall):
@@ -1167,27 +1167,27 @@ namespace AlchemyImpl
     //   requested verts < [+4] -> FDUMP 0xa9, [+6] = 0;
     //   requested indices < [+6] -> FDUMP 0xb1, [+6] = 0 (signed JGE both);
     //   [+8] = 0; return [+6].
-    unsigned long AlDrawContextEnd(FAlDrawContext& Context)
+    unsigned long AlDrawContextEnd(AlDrawContext& context)
     {
-        if (Context.bInBegin == 0)
+        if (context.inBegin == 0)
         {
-            FdumpDrawContextError(0x9E, kMsgEndBeforeBegin);
+            FdumpDrawContextError(0x9E, g_MsgEndBeforeBegin);
             return 0;
         }
-        CallUnlockVb(G_RpVertexBuffer, G_DrawVbHandle);
-        CallUnlockIb(G_RpIndexBuffer, reinterpret_cast<void*>((unsigned int)(-1)));
-        if ((long)Context.RequestedVerts < (long)Context.VertCount)
+        CallUnlockVB(g_RpVertexBuffer, g_DrawVBHandle);
+        CallUnlockIB(g_RpIndexBuffer, reinterpret_cast<void*>((unsigned int)(-1)));
+        if ((long)context.requestedVerts < (long)context.vertCount)
         {
-            FdumpDrawContextError(0xA9, kMsgMoreVerts);
-            Context.IndexCount = 0;
+            FdumpDrawContextError(0xA9, g_MsgMoreVerts);
+            context.indexCount = 0;
         }
-        if ((long)Context.RequestedIndices < (long)Context.IndexCount)
+        if ((long)context.requestedIndices < (long)context.indexCount)
         {
-            FdumpDrawContextError(0xB1, kMsgMoreIndices);
-            Context.IndexCount = 0;
+            FdumpDrawContextError(0xB1, g_MsgMoreIndices);
+            context.indexCount = 0;
         }
-        Context.bInBegin = 0;
-        return Context.IndexCount;
+        context.inBegin = 0;
+        return context.indexCount;
     }
 
     // FUN_06241180 (thiscall):
@@ -1196,20 +1196,20 @@ namespace AlchemyImpl
     //   IB vt+0x24 Select(-1, [+0x20], 0, 0) < 0 -> return 0 (the VB offset is the base
     //     vertex index);
     //   Draw vt+0xc DrawIndexedPrimitive([+0], 0, [+4], [+0x24], [+6]); return 0.
-    GENRESULT AlDrawContextDraw(FAlDrawContext& Context)
+    Genresult AlDrawContextDraw(AlDrawContext& context)
     {
-        if (Context.bInBegin != 0)
+        if (context.inBegin != 0)
         {
-            FdumpDrawContextError(0xC2, kMsgEndBeforeDraw);
+            FdumpDrawContextError(0xC2, g_MsgEndBeforeDraw);
             return GR_GENERIC;
         }
-        if (CallSelectVb(G_RpVertexBuffer, G_DrawVbHandle) < 0)
+        if (CallSelectVB(g_RpVertexBuffer, g_DrawVBHandle) < 0)
             return GR_OK;
-        if (CallSelectIb(G_RpIndexBuffer, reinterpret_cast<void*>((unsigned int)(-1)),
-                         Context.VbOffset) < 0)
+        if (CallSelectIB(g_RpIndexBuffer, reinterpret_cast<void*>((unsigned int)(-1)),
+                         context.vbOffset) < 0)
             return GR_OK;
-        CallDrawIndexed(G_RpDraw, Context.Prim, 0, Context.VertCount, Context.IbOffset,
-                        Context.IndexCount);
+        CallDrawIndexed(g_RpDraw, context.prim, 0, context.vertCount, context.ibOffset,
+                        context.indexCount);
         return GR_OK;
     }
 
@@ -1217,20 +1217,20 @@ namespace AlchemyImpl
     // holds no references (FUN_06201c70 does not AddRef), so there is nothing to release.
     void ClearBatchLists()
     {
-        unsigned long List = 0;
-        for (List = 0; List < kBatchListCount; ++List)
+        unsigned long list = 0;
+        for (list = 0; list < BATCH_LIST_COUNT; ++list)
         {
-            G_BatchLists[List].Head = nullptr;
-            G_BatchLists[List].Tail = nullptr;
-            G_BatchLists[List].Count = 0;
+            g_BatchLists[list].head = nullptr;
+            g_BatchLists[list].tail = nullptr;
+            g_BatchLists[list].count = 0;
         }
     }
 
     namespace
     {
-        FGenericFxObjectBase* BatchLinksOf(IGenericFx* Appearance)
+        CGenericFXObjectBase* BatchLinksOf(IGenericFx* appearance)
         {
-            return static_cast<FGenericFxObjectBase*>(Appearance);
+            return static_cast<CGenericFXObjectBase*>(appearance);
         }
     } // namespace
 
@@ -1241,19 +1241,19 @@ namespace AlchemyImpl
     //   else: oldTail.next = A, A.next = 0, A.prev = oldTail;
     //   ++list.Count; return 0.
     // No bounds check, no null check, no AddRef.
-    GENRESULT EnqueueAppearanceToList(unsigned long ListIndex, IDAComponent* Appearance)
+    Genresult EnqueueAppearanceToList(unsigned long listIndex, IDAComponent* appearance)
     {
-        FBatchList& List = G_BatchLists[ListIndex];
-        IGenericFx* Node = AsFxNode(Appearance);
-        IGenericFx* OldTail = List.Tail;
-        List.Tail = Node;
-        if (OldTail == nullptr)
-            List.Head = Node;
+        BatchList& list = g_BatchLists[listIndex];
+        IGenericFx* node = AsFXNode(appearance);
+        IGenericFx* oldTail = list.tail;
+        list.tail = node;
+        if (oldTail == nullptr)
+            list.head = node;
         else
-            BatchLinksOf(OldTail)->BatchNext_ = Node;
-        BatchLinksOf(Node)->BatchNext_ = nullptr;
-        BatchLinksOf(Node)->BatchPrev_ = OldTail;
-        List.Count += 1;
+            BatchLinksOf(oldTail)->m_BatchNext = node;
+        BatchLinksOf(node)->m_BatchNext = nullptr;
+        BatchLinksOf(node)->m_BatchPrev = oldTail;
+        list.count += 1;
         return GR_OK;
     }
 
@@ -1267,402 +1267,402 @@ namespace AlchemyImpl
     // The lists are not cleared here; BeginDraw clears them.
     void FlushAppearanceBatches()
     {
-        unsigned long List = 0;
-        for (List = 0; List < kBatchListCount; ++List)
+        unsigned long list = 0;
+        for (list = 0; list < BATCH_LIST_COUNT; ++list)
         {
-            IGenericFx* Head = G_BatchLists[List].Head;
-            if (Head == nullptr)
+            IGenericFx* head = g_BatchLists[list].head;
+            if (head == nullptr)
                 continue;
-            unsigned long TotalVerts = 0;
-            unsigned long TotalIndices = 0;
-            IGenericFx* Member = Head;
-            while (Member != nullptr)
+            unsigned long totalVerts = 0;
+            unsigned long totalIndices = 0;
+            IGenericFx* member = head;
+            while (member != nullptr)
             {
-                unsigned long Verts = 0;
-                unsigned long Indices = 0;
-                Member->GetQueuedVertCount(&Verts);
-                Member->GetQueuedIndexCount(&Indices);
-                TotalVerts += Verts;
-                TotalIndices += Indices;
-                Member = BatchLinksOf(Member)->BatchNext_;
+                unsigned long verts = 0;
+                unsigned long indices = 0;
+                member->GetQueuedVertCount(&verts);
+                member->GetQueuedIndexCount(&indices);
+                totalVerts += verts;
+                totalIndices += indices;
+                member = BatchLinksOf(member)->m_BatchNext;
             }
-            Head->BeginBatchedDraw(TotalVerts, TotalIndices);
-            Member = Head;
-            while (Member != nullptr)
+            head->BeginBatchedDraw(totalVerts, totalIndices);
+            member = head;
+            while (member != nullptr)
             {
-                Member->FillBatchedGeometry();
-                Member = BatchLinksOf(Member)->BatchNext_;
+                member->FillBatchedGeometry();
+                member = BatchLinksOf(member)->m_BatchNext;
             }
-            Head->EndBatchedDraw();
+            head->EndBatchedDraw();
         }
     }
 
     // FUN_06203c20 value parse: strspn charset, then "true"/"yes"/"false"/"no", else atoi/strtoul.
-    unsigned long ParseAlchemyIniValue(char* Buffer, unsigned long /*Default*/)
+    unsigned long ParseAlchemyINIValue(char* buffer, unsigned long /*Default*/)
     {
-        const size_t Span = strspn(Buffer, kCharsetValue);
-        if (Span != 0)
-            Buffer[Span] = '\0';
+        const size_t span = strspn(buffer, g_CharsetValue);
+        if (span != 0)
+            buffer[span] = '\0';
 
-        if (_stricmp(Buffer, "true") == 0 || _stricmp(Buffer, "yes") == 0)
+        if (_stricmp(buffer, "true") == 0 || _stricmp(buffer, "yes") == 0)
             return 1;
-        if (_stricmp(Buffer, "false") == 0 || _stricmp(Buffer, "no") == 0)
+        if (_stricmp(buffer, "false") == 0 || _stricmp(buffer, "no") == 0)
             return 0;
 
-        if (strchr(Buffer, 'x') != nullptr || strchr(Buffer, 'X') != nullptr)
-            return strtoul(Buffer, nullptr, 16);
+        if (strchr(buffer, 'x') != nullptr || strchr(buffer, 'X') != nullptr)
+            return strtoul(buffer, nullptr, 16);
 
-        strspn(Buffer, kCharsetDigits);
-        return (unsigned long)MsvcrtAtoi(Buffer);
+        strspn(buffer, g_CharsetDigits);
+        return (unsigned long)MsvcrtAtoi(buffer);
     }
 
     // FUN_06203c20 owns only the parser across exceptions; an open section is
     // closed on the normal GetString path. DAT_06257f80 is shared across reads.
-    char G_AlchemyIniBuffer[0x400] = {};
+    char g_AlchemyINIBuffer[0x400] = {};
 
-    struct FAlchemyIniParserRef
+    struct AlchemyINIParserRef
     {
-        IProfileParser* Parser = nullptr;
+        IProfileParser* parser = nullptr;
 
-        ~FAlchemyIniParserRef()
+        ~AlchemyINIParserRef()
         {
-            if (Parser != nullptr)
-                Parser->Release();
+            if (parser != nullptr)
+                parser->Release();
         }
     };
 
-    unsigned long ReadAlchemyIniValue(ICOManager* Manager, IProfileParser* Parser,
-                                     const char* SectionName, const char* Key,
-                                     unsigned long Default, unsigned long* Out)
+    unsigned long ReadAlchemyINIValue(ICOManager* manager, IProfileParser* parser,
+                                     const char* sectionName, const char* key,
+                                     unsigned long defaultValue, unsigned long* out)
     {
-        unsigned long LocalResult =
-            (unsigned long)reinterpret_cast<uintptr_t>(Parser);
-        if (Out == nullptr)
-            Out = &LocalResult;
+        unsigned long localResult =
+            (unsigned long)reinterpret_cast<uintptr_t>(parser);
+        if (out == nullptr)
+            out = &localResult;
 
-        FAlchemyIniParserRef Owned;
-        Owned.Parser = Parser;
-        if (Owned.Parser != nullptr)
-            Owned.Parser->AddRef();
-        if (Owned.Parser == nullptr &&
-            Manager->QueryInterface(Iids::ProfileParser,
-                                    reinterpret_cast<void**>(&Owned.Parser)) != GR_OK)
-            return *Out;
+        AlchemyINIParserRef owned;
+        owned.parser = parser;
+        if (owned.parser != nullptr)
+            owned.parser->AddRef();
+        if (owned.parser == nullptr &&
+            manager->QueryInterface(Iids::g_ProfileParser,
+                                    reinterpret_cast<void**>(&owned.parser)) != GR_OK)
+            return *out;
 
-        *Out = Default;
-        void* Section = Owned.Parser->OpenSection(SectionName, 3);
-        if (Section == nullptr)
-            return *Out;
+        *out = defaultValue;
+        void* section = owned.parser->OpenSection(sectionName, 3);
+        if (section == nullptr)
+            return *out;
 
-        const int Got = Owned.Parser->GetString(Section, Key, G_AlchemyIniBuffer, 0x400);
-        if (Got != 0)
-            *Out = ParseAlchemyIniValue(G_AlchemyIniBuffer, Default);
-        Owned.Parser->CloseSection(Section);
+        const int got = owned.parser->GetString(section, key, g_AlchemyINIBuffer, 0x400);
+        if (got != 0)
+            *out = ParseAlchemyINIValue(g_AlchemyINIBuffer, defaultValue);
+        owned.parser->CloseSection(section);
         // Capture the value before Owned releases the parser, as 06203dfe does.
-        return *Out;
+        return *out;
     }
 
     // RTC stack poisoning would otherwise seed the two intentionally untouched
     // retail words with a compiler-defined value before either parser QI.
 #pragma runtime_checks("", off)
-    void ApplyAlchemyIniAndPools(ICOManager* Manager)
+    void ApplyAlchemyINIAndPools(ICOManager* manager)
     {
         // The two inline retail reads seed their defaults only after parser QI.
         // A QI failure leaves these stack words untouched; there is no fallback.
-        unsigned long BasicPoolSize;
-        unsigned long ParticlePoolSize;
-        ReadAlchemyIniValue(Manager, nullptr, kAlchemySection, "FxBasicAppearance.poolSize",
-                            kDefaultPoolSize, &BasicPoolSize);
-        ReadAlchemyIniValue(Manager, nullptr, kAlchemySection, "FxParticleAppearance.poolSize",
-                            kDefaultPoolSize, &ParticlePoolSize);
-        G_Defaults.BasicPoolSize = BasicPoolSize;
-        G_Defaults.ParticlePoolSize = ParticlePoolSize;
-        G_Defaults.RectPoolSize = ReadAlchemyIniValue(
-            Manager, nullptr, kAlchemySection, "FxRectAppearance.poolSize", kDefaultPoolSize, nullptr);
-        G_Defaults.PerpPoolSize = ReadAlchemyIniValue(
-            Manager, nullptr, kAlchemySection, "FxPerpAppearance.poolSize", kDefaultPoolSize, nullptr);
-        G_Defaults.MeshPoolSize = ReadAlchemyIniValue(
-            Manager, nullptr, kAlchemySection, "FxMeshAppearance.poolSize", kDefaultPoolSize, nullptr);
-        G_Defaults.OrientedPoolSize = ReadAlchemyIniValue(
-            Manager, nullptr, kAlchemySection, "FxOrientedAppearance.poolSize", kDefaultPoolSize, nullptr);
-        G_Defaults.DustPoolSize = ReadAlchemyIniValue(
-            Manager, nullptr, kAlchemySection, "FLDustAppearance.poolSize", kDefaultPoolSize, nullptr);
-        G_Defaults.BeamPoolSize = ReadAlchemyIniValue(
-            Manager, nullptr, kAlchemySection, "FLBeamAppearance.poolSize", kDefaultPoolSize, nullptr);
+        unsigned long basicPoolSize;
+        unsigned long particlePoolSize;
+        ReadAlchemyINIValue(manager, nullptr, g_AlchemySection, "FxBasicAppearance.poolSize",
+                            DEFAULT_POOL_SIZE, &basicPoolSize);
+        ReadAlchemyINIValue(manager, nullptr, g_AlchemySection, "FxParticleAppearance.poolSize",
+                            DEFAULT_POOL_SIZE, &particlePoolSize);
+        g_Defaults.basicPoolSize = basicPoolSize;
+        g_Defaults.particlePoolSize = particlePoolSize;
+        g_Defaults.rectPoolSize = ReadAlchemyINIValue(
+            manager, nullptr, g_AlchemySection, "FxRectAppearance.poolSize", DEFAULT_POOL_SIZE, nullptr);
+        g_Defaults.perpPoolSize = ReadAlchemyINIValue(
+            manager, nullptr, g_AlchemySection, "FxPerpAppearance.poolSize", DEFAULT_POOL_SIZE, nullptr);
+        g_Defaults.meshPoolSize = ReadAlchemyINIValue(
+            manager, nullptr, g_AlchemySection, "FxMeshAppearance.poolSize", DEFAULT_POOL_SIZE, nullptr);
+        g_Defaults.orientedPoolSize = ReadAlchemyINIValue(
+            manager, nullptr, g_AlchemySection, "FxOrientedAppearance.poolSize", DEFAULT_POOL_SIZE, nullptr);
+        g_Defaults.dustPoolSize = ReadAlchemyINIValue(
+            manager, nullptr, g_AlchemySection, "FLDustAppearance.poolSize", DEFAULT_POOL_SIZE, nullptr);
+        g_Defaults.beamPoolSize = ReadAlchemyINIValue(
+            manager, nullptr, g_AlchemySection, "FLBeamAppearance.poolSize", DEFAULT_POOL_SIZE, nullptr);
         // Retail reads this key but discards its value (0620398c onward).
-        ReadAlchemyIniValue(Manager, nullptr, kAlchemySection, "Alchemy.useMaterialBatcher",
-                            kDefaultUseMaterialBatcher, nullptr);
+        ReadAlchemyINIValue(manager, nullptr, g_AlchemySection, "Alchemy.useMaterialBatcher",
+                            DEFAULT_USE_MATERIAL_BATCHER, nullptr);
 
-        AllocateAppearancePool(&G_PoolBasic, G_Defaults.BasicPoolSize, kStrideBasic);
-        AllocateAppearancePool(&G_PoolParticle, G_Defaults.ParticlePoolSize, kStrideParticle);
-        AllocateAppearancePool(&G_PoolRect, G_Defaults.RectPoolSize, kStrideRect);
-        AllocateAppearancePool(&G_PoolPerp, G_Defaults.PerpPoolSize, kStridePerp);
-        AllocateAppearancePool(&G_PoolMesh, G_Defaults.MeshPoolSize, kStrideMesh);
-        AllocateAppearancePool(&G_PoolOriented, G_Defaults.OrientedPoolSize, kStrideOriented);
-        AllocateAppearancePool(&G_PoolDust, G_Defaults.DustPoolSize, kStrideDust);
-        AllocateAppearancePool(&G_PoolBeam, G_Defaults.BeamPoolSize, kStrideBeam);
+        AllocateAppearancePool(&g_PoolBasic, g_Defaults.basicPoolSize, STRIDE_BASIC);
+        AllocateAppearancePool(&g_PoolParticle, g_Defaults.particlePoolSize, STRIDE_PARTICLE);
+        AllocateAppearancePool(&g_PoolRect, g_Defaults.rectPoolSize, STRIDE_RECT);
+        AllocateAppearancePool(&g_PoolPerp, g_Defaults.perpPoolSize, STRIDE_PERP);
+        AllocateAppearancePool(&g_PoolMesh, g_Defaults.meshPoolSize, STRIDE_MESH);
+        AllocateAppearancePool(&g_PoolOriented, g_Defaults.orientedPoolSize, STRIDE_ORIENTED);
+        AllocateAppearancePool(&g_PoolDust, g_Defaults.dustPoolSize, STRIDE_DUST);
+        AllocateAppearancePool(&g_PoolBeam, g_Defaults.beamPoolSize, STRIDE_BEAM);
         ComputeDrawBufferHints();
     }
 #pragma runtime_checks("", restore)
 
-    static_assert(sizeof(FAlchemyVertex) == kAlchemyVertexStride,
+    static_assert(sizeof(AlchemyVertex) == ALCHEMY_VERTEX_STRIDE,
                   "FAlchemyVertex must match FUN_06208aa0 stride 0x18");
 
     // Field pointers are borrowed from the captured vector range. Alive callbacks
     // reload the slot; only an erase refreshes the loop end. Particle arguments alias
     // the stored position/velocity and age directly, including on exception paths.
-    void ApplyFieldsToPool(FGenericFxObjectBase* Owner, bool bLiveItemsOnly)
+    void ApplyFieldsToPool(CGenericFXObjectBase* owner, bool liveItemsOnly)
     {
-        IDAComponent** Position = Owner->AssociatedFields_;
-        IDAComponent** LoopEnd = Position;
-        if (Owner->FieldCount_ != 0)
-            LoopEnd += Owner->FieldCount_;
-        if (Position == LoopEnd)
+        IDAComponent** position = owner->m_AssociatedFields;
+        IDAComponent** loopEnd = position;
+        if (owner->m_FieldCount != 0)
+            loopEnd += owner->m_FieldCount;
+        if (position == loopEnd)
             return;
         do
         {
-            if ((unsigned char)AsFxNode(*Position)->IsNodeDead() != 0)
+            if ((unsigned char)AsFXNode(*position)->IsNodeDead() != 0)
             {
-                Owner->EraseAssociatedField(Position);
-                LoopEnd = Owner->AssociatedFields_ + Owner->FieldCount_;
+                owner->EraseAssociatedField(position);
+                loopEnd = owner->m_AssociatedFields + owner->m_FieldCount;
             }
             else
             {
-                AsFxNode(*Position)->BeginField(Owner);
-                FPooledParticle* Particle = Owner->InstanceListHead_;
-                while (Particle != nullptr)
+                AsFXNode(*position)->BeginField(owner);
+                PooledParticle* particle = owner->m_InstanceListHead;
+                while (particle != nullptr)
                 {
-                    if (!bLiveItemsOnly || Particle->Age < Particle->Duration)
-                        AsFxNode(*Position)->ApplyFieldToVel(&Particle->Pos.x, &Particle->Age);
-                    Particle = Particle->Next;
+                    if (!liveItemsOnly || particle->age < particle->duration)
+                        AsFXNode(*position)->ApplyFieldToVel(&particle->pos.x, &particle->age);
+                    particle = particle->next;
                 }
-                AsFxNode(*Position)->EndField();
-                ++Position;
+                AsFXNode(*position)->EndField();
+                ++position;
             }
-        } while (Position != LoopEnd);
+        } while (position != loopEnd);
     }
 
-    template <typename TInterface>
-    struct FAlchemyReaderRef
+    template <typename InterfaceType>
+    struct AlchemyReaderRef
     {
-        TInterface* Pointer;
+        InterfaceType* m_Pointer;
 
-        explicit FAlchemyReaderRef(TInterface* InPointer = nullptr) : Pointer(InPointer) {}
-        FAlchemyReaderRef(const FAlchemyReaderRef&) = delete;
-        FAlchemyReaderRef& operator=(const FAlchemyReaderRef&) = delete;
-        ~FAlchemyReaderRef() { ReleaseDescriptorSlot(Pointer); }
+        explicit AlchemyReaderRef(InterfaceType* inPointer = nullptr) : m_Pointer(inPointer) {}
+        AlchemyReaderRef(const AlchemyReaderRef&) = delete;
+        AlchemyReaderRef& operator=(const AlchemyReaderRef&) = delete;
+        ~AlchemyReaderRef() { ReleaseDescriptorSlot(m_Pointer); }
 
-        TInterface* Detach()
+        InterfaceType* Detach()
         {
-            TInterface* Result = Pointer;
-            Pointer = nullptr;
-            return Result;
+            InterfaceType* result = m_Pointer;
+            m_Pointer = nullptr;
+            return result;
         }
     };
 
     // FUN_0622ae40: target mutations are interleaved with the chunk reads.
-    int ReadRampSingleBlock(FAleChunk* Chunk, IRampSingle* Target)
+    int ReadRampSingleBlock(ALEChunk* chunk, IRampSingle* target)
     {
-        if (Target == nullptr)
+        if (target == nullptr)
             return -1;
-        Target->Reset();
-        unsigned char Mode;
-        if (Chunk->ReadBytes(&Mode, 1) < 0)
+        target->Reset();
+        unsigned char mode;
+        if (chunk->ReadBytes(&mode, 1) < 0)
             return -6;
-        Target->SetMode(Mode);
-        unsigned char Count;
-        int Result = Chunk->ReadBytes(&Count, 1);
-        if (Result < 0)
+        target->SetMode(mode);
+        unsigned char count;
+        int result = chunk->ReadBytes(&count, 1);
+        if (result < 0)
             return -6;
-        for (unsigned char Index = 0; Index < Count; ++Index)
+        for (unsigned char index = 0; index < count; ++index)
         {
-            float Time;
-            if (Chunk->ReadBytes(&Time, 4) < 0)
+            float time;
+            if (chunk->ReadBytes(&time, 4) < 0)
                 return -6;
-            float Value;
-            Result = Chunk->ReadBytes(&Value, 4);
-            if (Result < 0)
+            float value;
+            result = chunk->ReadBytes(&value, 4);
+            if (result < 0)
                 return -6;
-            Target->AddKey(Time, &Value);
+            target->AddKey(time, &value);
         }
-        return Result;
+        return result;
     }
 
     // FUN_0622af10: mode/count bytes followed by time and three-float colour.
-    int ReadRampColorBlock(FAleChunk* Chunk, IRampColor* Target)
+    int ReadRampColorBlock(ALEChunk* chunk, IRampColor* target)
     {
-        if (Target == nullptr)
+        if (target == nullptr)
             return -1;
-        Target->Reset();
-        unsigned char Mode;
-        if (Chunk->ReadBytes(&Mode, 1) < 0)
+        target->Reset();
+        unsigned char mode;
+        if (chunk->ReadBytes(&mode, 1) < 0)
             return -6;
-        Target->SetMode(Mode);
-        unsigned char Count;
-        int Result = Chunk->ReadBytes(&Count, 1);
-        if (Result < 0)
+        target->SetMode(mode);
+        unsigned char count;
+        int result = chunk->ReadBytes(&count, 1);
+        if (result < 0)
             return -6;
-        for (unsigned char Index = 0; Index < Count; ++Index)
+        for (unsigned char index = 0; index < count; ++index)
         {
-            float Time;
-            if (Chunk->ReadBytes(&Time, 4) < 0)
+            float time;
+            if (chunk->ReadBytes(&time, 4) < 0)
                 return -6;
-            float Rgb[3];
-            Result = Chunk->ReadBytes(Rgb, 0xC);
-            if (Result < 0)
+            float rgb[3];
+            result = chunk->ReadBytes(rgb, 0xC);
+            if (result < 0)
                 return -6;
-            Target->AddKey(Time, Rgb);
+            target->AddKey(time, rgb);
         }
-        return Result;
+        return result;
     }
 
-    static void DumpUnknownRampVersion(int Line)
+    static void DumpUnknownRampVersion(int line)
     {
-        FDUMP(kFdumpError, "%s(%d) : ERROR:General:%s",
+        g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s",
               "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Alchemy\\FxNodeLibrary.cpp",
-              Line, "Unknown version");
+              line, "Unknown version");
     }
 
     // FUN_06227a20: Reset, header, SetWeight, keys, then SetLoopType.
-    int ReadAnimatedSingleBlock(FAleChunk* Chunk, IFxAnimatedSingle* Target)
+    int ReadAnimatedSingleBlock(ALEChunk* chunk, IFxAnimatedSingle* target)
     {
-        if (Target == nullptr)
+        if (target == nullptr)
             return -1;
-        Target->Reset();
-        float Weight;
-        if (Chunk->ReadBytes(&Weight, 4) < 0)
+        target->Reset();
+        float weight;
+        if (chunk->ReadBytes(&weight, 4) < 0)
             return -6;
-        unsigned short LoopType;
-        if (Chunk->ReadBytes(&LoopType, 2) < 0)
+        unsigned short loopType;
+        if (chunk->ReadBytes(&loopType, 2) < 0)
             return -6;
-        unsigned short KeyCount;
-        int Result = Chunk->ReadBytes(&KeyCount, 2);
-        if (Result < 0)
+        unsigned short keyCount;
+        int result = chunk->ReadBytes(&keyCount, 2);
+        if (result < 0)
             return -6;
-        Target->SetWeight(Weight);
-        for (unsigned short Index = 0; Index < KeyCount; ++Index)
+        target->SetWeight(weight);
+        for (unsigned short index = 0; index < keyCount; ++index)
         {
-            float Time;
-            float Value[3] = {0.0f, 0.0f, 0.0f};
-            if (Chunk->ReadBytes(&Time, 4) < 0)
+            float time;
+            float value[3] = {0.0f, 0.0f, 0.0f};
+            if (chunk->ReadBytes(&time, 4) < 0)
                 return -6;
-            Result = Chunk->ReadBytes(Value, 0xC);
-            if (Result < 0)
+            result = chunk->ReadBytes(value, 0xC);
+            if (result < 0)
                 return -6;
-            Target->AddKey(Time, Value);
+            target->AddKey(time, value);
         }
-        if (Target->SetLoopType(LoopType) == GR_OK || LoopType == 0)
-            return Result;
+        if (target->SetLoopType(loopType) == GR_OK || loopType == 0)
+            return result;
 
-        FDUMP(kFdumpWarning, kFdumpWarningFmt,
+        g_Fdump(FDUMP_WARNING, g_FdumpWarningFmt,
               "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Alchemy\\FxNodeLibrary.cpp",
               0x150, "Failed to set non-zero loop type for animated single on load.\n");
         return -1;
     }
 
     // FUN_06227c70: the temporary child exists before its time is read.
-    int ReadAnimatedSingleRamp(FAleChunk* Chunk, INestedSingleRamp* Outer,
-                               unsigned long VersionBits)
+    int ReadAnimatedSingleRamp(ALEChunk* chunk, INestedSingleRamp* outer,
+                               unsigned long versionBits)
     {
-        if (Outer == nullptr)
+        if (outer == nullptr)
             return -1;
-        Outer->Reset();
-        if (VersionBits == kAleVersion10Bits)
+        outer->Reset();
+        if (versionBits == ALE_VERSION10_BITS)
         {
-            FAlchemyReaderRef<IFxAnimatedSingle> Child(new FFxAnimatedSingle());
-            const int Result = ReadAnimatedSingleBlock(Chunk, Child.Pointer);
-            if (Result < 0)
+            AlchemyReaderRef<IFxAnimatedSingle> child(new CFXAnimatedSingle());
+            const int result = ReadAnimatedSingleBlock(chunk, child.m_Pointer);
+            if (result < 0)
                 return -6;
-            Outer->AddKey(0.0f, Child.Pointer);
-            return Result;
+            outer->AddKey(0.0f, child.m_Pointer);
+            return result;
         }
-        if (VersionBits == kAleVersion11Bits)
+        if (versionBits == ALE_VERSION11_BITS)
         {
-            unsigned char Mode;
-            if (Chunk->ReadBytes(&Mode, 1) < 0)
+            unsigned char mode;
+            if (chunk->ReadBytes(&mode, 1) < 0)
                 return -6;
-            Outer->SetMode(Mode);
-            unsigned char Count;
-            int Result = Chunk->ReadBytes(&Count, 1);
-            if (Result < 0)
+            outer->SetMode(mode);
+            unsigned char count;
+            int result = chunk->ReadBytes(&count, 1);
+            if (result < 0)
                 return -6;
-            for (unsigned char Index = 0; Index < Count; ++Index)
+            for (unsigned char index = 0; index < count; ++index)
             {
-                FAlchemyReaderRef<IFxAnimatedSingle> Child(new FFxAnimatedSingle());
-                float Time;
-                if (Chunk->ReadBytes(&Time, 4) < 0)
+                AlchemyReaderRef<IFxAnimatedSingle> child(new CFXAnimatedSingle());
+                float time;
+                if (chunk->ReadBytes(&time, 4) < 0)
                     return -6;
-                Result = ReadAnimatedSingleBlock(Chunk, Child.Pointer);
-                if (Result < 0)
+                result = ReadAnimatedSingleBlock(chunk, child.m_Pointer);
+                if (result < 0)
                     return -6;
-                Outer->AddKey(Time, Child.Pointer);
+                outer->AddKey(time, child.m_Pointer);
             }
-            return Result;
+            return result;
         }
         DumpUnknownRampVersion(0x198);
         return -1;
     }
 
     // FUN_062280a0: packed modes and, under the header sign gate, nine channels.
-    int ReadAnimatedTransform(FAleChunk* Chunk, IAnimatedTransform* Anim,
-                              unsigned long VersionBits)
+    int ReadAnimatedTransform(ALEChunk* chunk, IAnimatedTransform* anim,
+                              unsigned long versionBits)
     {
-        if (Anim == nullptr)
+        if (anim == nullptr)
             return -1;
-        signed char Header[4];
-        int Result = Chunk->ReadBytes(Header, 4);
-        if (Result < 0)
+        signed char header[4];
+        int result = chunk->ReadBytes(header, 4);
+        if (result < 0)
             return -6;
-        Anim->SetPackedModes((unsigned long)(long)Header[0],
-                             (unsigned long)(long)Header[1],
-                             (unsigned long)(long)Header[2]);
-        if (Header[3] >= 0)
-            return Result;
-        for (unsigned long Channel = 0; Channel < 9; ++Channel)
+        anim->SetPackedModes((unsigned long)(long)header[0],
+                             (unsigned long)(long)header[1],
+                             (unsigned long)(long)header[2]);
+        if (header[3] >= 0)
+            return result;
+        for (unsigned long channel = 0; channel < 9; ++channel)
         {
-            FAlchemyReaderRef<IDAComponent> Child;
-            Anim->GetChild(Channel, &Child.Pointer);
-            Result = ReadAnimatedSingleRamp(Chunk,
-                                            static_cast<INestedSingleRamp*>(Child.Pointer),
-                                            VersionBits);
-            if (Result < 0)
+            AlchemyReaderRef<IDAComponent> child;
+            anim->GetChild(channel, &child.m_Pointer);
+            result = ReadAnimatedSingleRamp(chunk,
+                                            static_cast<INestedSingleRamp*>(child.m_Pointer),
+                                            versionBits);
+            if (result < 0)
                 return -6;
         }
-        Anim->UpdateChannelFlags();
-        return Result;
+        anim->UpdateChannelFlags();
+        return result;
     }
 
     // FUN_062291a0 case 0x200. Empty children receive a zero key only after
     // the version-specific read completed; every getter reloads the live key count.
-    static void ReadNestedSingleRamp(FAleChunk* Chunk, INestedSingleRamp* Ramp,
-                                      unsigned long VersionBits)
+    static void ReadNestedSingleRamp(ALEChunk* chunk, INestedSingleRamp* ramp,
+                                      unsigned long versionBits)
     {
-        Ramp->Reset();
-        if (VersionBits == kAleVersion10Bits)
+        ramp->Reset();
+        if (versionBits == ALE_VERSION10_BITS)
         {
-            FAlchemyReaderRef<IRampSingle> Child(new FRampSingle());
-            if (ReadRampSingleBlock(Chunk, Child.Pointer) < 0)
+            AlchemyReaderRef<IRampSingle> child(new CRampSingle());
+            if (ReadRampSingleBlock(chunk, child.m_Pointer) < 0)
                 return;
-            Ramp->AddKey(0.0f, Child.Pointer);
+            ramp->AddKey(0.0f, child.m_Pointer);
         }
-        else if (VersionBits == kAleVersion11Bits)
+        else if (versionBits == ALE_VERSION11_BITS)
         {
-            unsigned char Mode;
-            if (Chunk->ReadBytes(&Mode, 1) < 0)
+            unsigned char mode;
+            if (chunk->ReadBytes(&mode, 1) < 0)
                 return;
-            Ramp->SetMode(Mode);
-            unsigned char Count;
-            if (Chunk->ReadBytes(&Count, 1) < 0)
+            ramp->SetMode(mode);
+            unsigned char count;
+            if (chunk->ReadBytes(&count, 1) < 0)
                 return;
-            for (unsigned char Index = 0; Index < Count; ++Index)
+            for (unsigned char index = 0; index < count; ++index)
             {
-                FAlchemyReaderRef<IRampSingle> Child(new FRampSingle());
-                float Time;
-                if (Chunk->ReadBytes(&Time, 4) < 0)
+                AlchemyReaderRef<IRampSingle> child(new CRampSingle());
+                float time;
+                if (chunk->ReadBytes(&time, 4) < 0)
                     return;
-                if (ReadRampSingleBlock(Chunk, Child.Pointer) < 0)
+                if (ReadRampSingleBlock(chunk, child.m_Pointer) < 0)
                     return;
-                Ramp->AddKey(Time, Child.Pointer);
+                ramp->AddKey(time, child.m_Pointer);
             }
         }
         else
@@ -1670,49 +1670,49 @@ namespace AlchemyImpl
             DumpUnknownRampVersion(0x104);
             return;
         }
-        for (int Index = 0; Index < Ramp->GetKeyCount(); ++Index)
+        for (int index = 0; index < ramp->GetKeyCount(); ++index)
         {
-            FAlchemyReaderRef<IDAComponent> Child;
-            Ramp->GetKeyValue(Index, &Child.Pointer);
-            IRampSingle* Track = static_cast<IRampSingle*>(Child.Pointer);
-            if (Track->GetKeyCount() == 0)
+            AlchemyReaderRef<IDAComponent> child;
+            ramp->GetKeyValue(index, &child.m_Pointer);
+            IRampSingle* track = static_cast<IRampSingle*>(child.m_Pointer);
+            if (track->GetKeyCount() == 0)
             {
-                const float Zero = 0.0f;
-                Track->AddKey(0.0f, &Zero);
+                const float zero = 0.0f;
+                track->AddKey(0.0f, &zero);
             }
         }
     }
 
     // FUN_062291a0 case 0x201, with the retail grey default for empty colour tracks.
-    static void ReadNestedColorRamp(FAleChunk* Chunk, IRampColorRamp* Ramp,
-                                     unsigned long VersionBits)
+    static void ReadNestedColorRamp(ALEChunk* chunk, IRampColorRamp* ramp,
+                                     unsigned long versionBits)
     {
-        Ramp->Reset();
-        if (VersionBits == kAleVersion10Bits)
+        ramp->Reset();
+        if (versionBits == ALE_VERSION10_BITS)
         {
-            FAlchemyReaderRef<IRampColor> Child(new FRampColor());
-            if (ReadRampColorBlock(Chunk, Child.Pointer) < 0)
+            AlchemyReaderRef<IRampColor> child(new CRampColor());
+            if (ReadRampColorBlock(chunk, child.m_Pointer) < 0)
                 return;
-            Ramp->AddKey(0.0f, Child.Pointer);
+            ramp->AddKey(0.0f, child.m_Pointer);
         }
-        else if (VersionBits == kAleVersion11Bits)
+        else if (versionBits == ALE_VERSION11_BITS)
         {
-            unsigned char Mode;
-            if (Chunk->ReadBytes(&Mode, 1) < 0)
+            unsigned char mode;
+            if (chunk->ReadBytes(&mode, 1) < 0)
                 return;
-            Ramp->SetMode(Mode);
-            unsigned char Count;
-            if (Chunk->ReadBytes(&Count, 1) < 0)
+            ramp->SetMode(mode);
+            unsigned char count;
+            if (chunk->ReadBytes(&count, 1) < 0)
                 return;
-            for (unsigned char Index = 0; Index < Count; ++Index)
+            for (unsigned char index = 0; index < count; ++index)
             {
-                FAlchemyReaderRef<IRampColor> Child(new FRampColor());
-                float Time;
-                if (Chunk->ReadBytes(&Time, 4) < 0)
+                AlchemyReaderRef<IRampColor> child(new CRampColor());
+                float time;
+                if (chunk->ReadBytes(&time, 4) < 0)
                     return;
-                if (ReadRampColorBlock(Chunk, Child.Pointer) < 0)
+                if (ReadRampColorBlock(chunk, child.m_Pointer) < 0)
                     return;
-                Ramp->AddKey(Time, Child.Pointer);
+                ramp->AddKey(time, child.m_Pointer);
             }
         }
         else
@@ -1720,14 +1720,14 @@ namespace AlchemyImpl
             DumpUnknownRampVersion(0x104);
             return;
         }
-        for (int Index = 0; Index < Ramp->GetKeyCount(); ++Index)
+        for (int index = 0; index < ramp->GetKeyCount(); ++index)
         {
-            FAlchemyReaderRef<IRampColor> Child;
-            Ramp->GetKeyValue(Index, &Child.Pointer);
-            if (Child.Pointer->GetKeyCount() == 0)
+            AlchemyReaderRef<IRampColor> child;
+            ramp->GetKeyValue(index, &child.m_Pointer);
+            if (child.m_Pointer->GetKeyCount() == 0)
             {
-                const float Grey[3] = {0.8f, 0.8f, 0.8f};
-                Child.Pointer->AddKey(0.0f, Grey);
+                const float grey[3] = {0.8f, 0.8f, 0.8f};
+                child.m_Pointer->AddKey(0.0f, grey);
             }
         }
     }
@@ -1735,190 +1735,190 @@ namespace AlchemyImpl
 
     // The helpers below call IGenericFx (alchemy_types.h) on the stored node pointer with
     // no QueryInterface, as retail does (0x0621f537 calls [node+0x2c] directly).
-    IGenericFx* AsFxNode(void* Node)
+    IGenericFx* AsFXNode(void* node)
     {
-        return static_cast<IGenericFx*>(Node);
+        return static_cast<IGenericFx*>(node);
     }
 
     // FUN_06201e90: PUSH child; CALL [child+0x28]; TEST EAX.
-    IDAComponent* CallGetAttachParent(void* Node)
+    IDAComponent* CallGetAttachParent(void* node)
     {
-        return (Node != nullptr) ? AsFxNode(Node)->GetAttachParent() : nullptr;
+        return (node != nullptr) ? AsFXNode(node)->GetAttachParent() : nullptr;
     }
 
-    IDAComponent* CallGetFirstChild(void* Node)
+    IDAComponent* CallGetFirstChild(void* node)
     {
-        return (Node != nullptr) ? AsFxNode(Node)->GetFirstChild() : nullptr;
+        return (node != nullptr) ? AsFXNode(node)->GetFirstChild() : nullptr;
     }
 
-    IDAComponent* CallGetNextSibling(void* Node)
+    IDAComponent* CallGetNextSibling(void* node)
     {
-        return (Node != nullptr) ? AsFxNode(Node)->GetNextSibling() : nullptr;
+        return (node != nullptr) ? AsFXNode(node)->GetNextSibling() : nullptr;
     }
 
     // FUN_06201e00: node-tree link (sort-key ordered), not a particle update.
-    void LinkNodeTree(IDAComponent* Parent, IDAComponent* Child)
+    void LinkNodeTree(IDAComponent* parent, IDAComponent* child)
     {
-        IGenericFx* const ParentNode = AsFxNode(Parent);
-        IGenericFx* const ChildNode = AsFxNode(Child);
-        ChildNode->SetParent(Parent);
-        IDAComponent* const First = ParentNode->GetFirstChild();
-        if (First == nullptr)
+        IGenericFx* const parentNode = AsFXNode(parent);
+        IGenericFx* const childNode = AsFXNode(child);
+        childNode->SetParent(parent);
+        IDAComponent* const first = parentNode->GetFirstChild();
+        if (first == nullptr)
         {
-            ParentNode->SetFirstChild(Child);
+            parentNode->SetFirstChild(child);
             return;
         }
-        const int ChildKey = ChildNode->GetSortKey();
-        IDAComponent* Cursor = ParentNode->GetFirstChild();
-        IDAComponent* Prev = nullptr;
-        while (Cursor != nullptr)
+        const int childKey = childNode->GetSortKey();
+        IDAComponent* cursor = parentNode->GetFirstChild();
+        IDAComponent* prev = nullptr;
+        while (cursor != nullptr)
         {
-            if (AsFxNode(Cursor)->GetSortKey() > ChildKey)
+            if (AsFXNode(cursor)->GetSortKey() > childKey)
                 break;
-            Prev = Cursor;
-            Cursor = AsFxNode(Cursor)->GetNextSibling();
+            prev = cursor;
+            cursor = AsFXNode(cursor)->GetNextSibling();
         }
-        if (Prev != nullptr)
-            AsFxNode(Prev)->SetNextSibling(Child);
+        if (prev != nullptr)
+            AsFXNode(prev)->SetNextSibling(child);
         else
-            ParentNode->SetFirstChild(Child);
-        if (Cursor != nullptr)
-            AsFxNode(Cursor)->SetPrevSibling(Child);
-        ChildNode->SetPrevSibling(Prev);
-        ChildNode->SetNextSibling(Cursor);
+            parentNode->SetFirstChild(child);
+        if (cursor != nullptr)
+            AsFXNode(cursor)->SetPrevSibling(child);
+        childNode->SetPrevSibling(prev);
+        childNode->SetNextSibling(cursor);
     }
 
-    // The type word of a property in an ALE node-library stream: the EFxPropKind in the low
+    // The type word of a property in an ALE node-library stream: the FXPropKind in the low
     // 15 bits, and for a bool its value in bit 15.
-    const unsigned long kNodeLibTypeKindMask = 0x7FFF;
-    const unsigned long kNodeLibTypeBoolSet = 0x8000;
+    const unsigned long NODE_LIB_TYPE_KIND_MASK = 0x7FFF;
+    const unsigned long NODE_LIB_TYPE_BOOL_SET = 0x8000;
 
     // LAB_06228d74: DAT_062563a8 pairs until key==0.
-    unsigned long RemapNodeLibHash(unsigned long Hash)
+    unsigned long RemapNodeLibHash(unsigned long hash)
     {
-        if (Hash == 0xEE1429BA)
+        if (hash == 0xEE1429BA)
             return 0xFE077E05;
-        if (Hash == 0xF0382D6B)
+        if (hash == 0xF0382D6B)
             return 0x0C53B008;
-        return Hash;
+        return hash;
     }
 
     // LAB_06228da0: version==1.0 remaps 0x100/101/102 → 0x200/201/202 (DAT_06256390).
-    unsigned long RemapNodeLibKind(unsigned long Kind, unsigned long VersionBits)
+    unsigned long RemapNodeLibKind(unsigned long kind, unsigned long versionBits)
     {
-        if (VersionBits != kAleVersion10Bits)
-            return Kind;
-        if (Kind == kFxPropSingleRamp)
-            return kFxPropSingleRampRamp;
-        if (Kind == kFxPropColorRamp)
-            return kFxPropColorRampRamp;
-        if (Kind == kFxPropAnimatedSingle)
-            return kFxPropAnimatedSingleRamp;
-        return Kind;
+        if (versionBits != ALE_VERSION10_BITS)
+            return kind;
+        if (kind == FX_PROP_SINGLE_RAMP)
+            return FX_PROP_SINGLE_RAMP_RAMP;
+        if (kind == FX_PROP_COLOR_RAMP)
+            return FX_PROP_COLOR_RAMP_RAMP;
+        if (kind == FX_PROP_ANIMATED_SINGLE)
+            return FX_PROP_ANIMATED_SINGLE_RAMP;
+        return kind;
     }
 
-    static const char kFxNodeLibraryCppPath[] =
+    static const char g_FXNodeLibraryCppPath[] =
         "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Alchemy\\FxNodeLibrary.cpp";
 
     // FUN_062291a0: one property; its caller ignores EAX and continues the stream.
-    static void ReadNodeLibProperty(FAleChunk* Chunk, IFxNodePropertySet* Set,
-                                    unsigned long Hash, unsigned long Type,
-                                    unsigned long VersionBits)
+    static void ReadNodeLibProperty(ALEChunk* chunk, IFxNodePropertySet* set,
+                                    unsigned long hash, unsigned long type,
+                                    unsigned long versionBits)
     {
-        const unsigned long Kind = Type & kNodeLibTypeKindMask;
-        if (Kind == kFxPropBool)
+        const unsigned long kind = type & NODE_LIB_TYPE_KIND_MASK;
+        if (kind == FX_PROP_BOOL)
         {
-            Set->SetPropBool(Hash, (Type & kNodeLibTypeBoolSet) == kNodeLibTypeBoolSet ? 1 : 0);
+            set->SetPropBool(hash, (type & NODE_LIB_TYPE_BOOL_SET) == NODE_LIB_TYPE_BOOL_SET ? 1 : 0);
         }
-        else if (Kind == kFxPropInt || Kind == kFxPropFloat)
+        else if (kind == FX_PROP_INT || kind == FX_PROP_FLOAT)
         {
-            unsigned long Value;
-            if (Chunk->ReadBytes(&Value, 4) < 0)
+            unsigned long value;
+            if (chunk->ReadBytes(&value, 4) < 0)
                 return;
-            if (Kind == kFxPropInt)
+            if (kind == FX_PROP_INT)
             {
-                Set->SetPropInt(Hash, Value);
+                set->SetPropInt(hash, value);
             }
             else
             {
-                float FloatValue;
-                BitCopy(FloatValue, Value); // a file dword, passed on unchanged
-                Set->SetPropFloat(Hash, FloatValue);
+                float floatValue;
+                BitCopy(floatValue, value); // a file dword, passed on unchanged
+                set->SetPropFloat(hash, floatValue);
             }
         }
-        else if (Kind == kFxPropName)
+        else if (kind == FX_PROP_NAME)
         {
-            char Name[kAleNameMax];
-            if (Chunk->ReadString(Name, kAleNameMax) < 0)
+            char name[ALE_NAME_MAX];
+            if (chunk->ReadString(name, ALE_NAME_MAX) < 0)
                 return;
-            Set->SetPropName(Hash, Name);
+            set->SetPropName(hash, name);
         }
-        else if (Kind == kFxPropPair)
+        else if (kind == FX_PROP_PAIR)
         {
-            unsigned long Pair[2];
-            if (Chunk->ReadBytes(Pair, 8) < 0)
+            unsigned long pair[2];
+            if (chunk->ReadBytes(pair, 8) < 0)
                 return;
-            Set->SetPropPair(Hash, Pair);
+            set->SetPropPair(hash, pair);
         }
-        else if (Kind == kFxPropSingleRamp)
+        else if (kind == FX_PROP_SINGLE_RAMP)
         {
-            FAlchemyReaderRef<IRampSingle> Ramp;
-            Set->GetPropSingleRamp(Hash, &Ramp.Pointer);
-            ReadRampSingleBlock(Chunk, Ramp.Pointer);
+            AlchemyReaderRef<IRampSingle> ramp;
+            set->GetPropSingleRamp(hash, &ramp.m_Pointer);
+            ReadRampSingleBlock(chunk, ramp.m_Pointer);
         }
-        else if (Kind == kFxPropColorRamp)
+        else if (kind == FX_PROP_COLOR_RAMP)
         {
-            FAlchemyReaderRef<IRampColor> Ramp;
-            Set->GetPropColorRamp(Hash, &Ramp.Pointer);
-            ReadRampColorBlock(Chunk, Ramp.Pointer);
+            AlchemyReaderRef<IRampColor> ramp;
+            set->GetPropColorRamp(hash, &ramp.m_Pointer);
+            ReadRampColorBlock(chunk, ramp.m_Pointer);
         }
-        else if (Kind == kFxPropAnimatedSingle)
+        else if (kind == FX_PROP_ANIMATED_SINGLE)
         {
-            FAlchemyReaderRef<IFxAnimatedSingle> Single;
-            Set->GetPropAnimatedSingle(Hash, &Single.Pointer);
-            ReadAnimatedSingleBlock(Chunk, Single.Pointer);
+            AlchemyReaderRef<IFxAnimatedSingle> single;
+            set->GetPropAnimatedSingle(hash, &single.m_Pointer);
+            ReadAnimatedSingleBlock(chunk, single.m_Pointer);
         }
-        else if (Kind == kFxPropTransform)
+        else if (kind == FX_PROP_TRANSFORM)
         {
-            FAlchemyReaderRef<IAnimatedTransform> Anim;
-            Set->GetPropTransform(Hash, &Anim.Pointer);
-            ReadAnimatedTransform(Chunk, Anim.Pointer, VersionBits);
+            AlchemyReaderRef<IAnimatedTransform> anim;
+            set->GetPropTransform(hash, &anim.m_Pointer);
+            ReadAnimatedTransform(chunk, anim.m_Pointer, versionBits);
         }
-        else if (Kind == kFxPropSingleRampRamp)
+        else if (kind == FX_PROP_SINGLE_RAMP_RAMP)
         {
-            FAlchemyReaderRef<INestedSingleRamp> Ramp;
-            if (Set->GetPropSingleRampRamp(Hash, &Ramp.Pointer) < 0)
+            AlchemyReaderRef<INestedSingleRamp> ramp;
+            if (set->GetPropSingleRampRamp(hash, &ramp.m_Pointer) < 0)
             {
-                ReleaseDescriptorSlot(Ramp.Pointer);
-                FAlchemyReaderRef<IDAComponent> Created;
-                CreateRampKeyValue("FxRampSingleRamp", &Created.Pointer);
-                Ramp.Pointer = static_cast<INestedSingleRamp*>(Created.Detach());
+                ReleaseDescriptorSlot(ramp.m_Pointer);
+                AlchemyReaderRef<IDAComponent> created;
+                CreateRampKeyValue("FxRampSingleRamp", &created.m_Pointer);
+                ramp.m_Pointer = static_cast<INestedSingleRamp*>(created.Detach());
             }
-            if (Ramp.Pointer != nullptr)
-                ReadNestedSingleRamp(Chunk, Ramp.Pointer, VersionBits);
+            if (ramp.m_Pointer != nullptr)
+                ReadNestedSingleRamp(chunk, ramp.m_Pointer, versionBits);
         }
-        else if (Kind == kFxPropColorRampRamp)
+        else if (kind == FX_PROP_COLOR_RAMP_RAMP)
         {
-            FAlchemyReaderRef<IRampColorRamp> Ramp;
-            Set->GetPropColorRampRamp(Hash, &Ramp.Pointer);
-            if (Ramp.Pointer != nullptr)
-                ReadNestedColorRamp(Chunk, Ramp.Pointer, VersionBits);
+            AlchemyReaderRef<IRampColorRamp> ramp;
+            set->GetPropColorRampRamp(hash, &ramp.m_Pointer);
+            if (ramp.m_Pointer != nullptr)
+                ReadNestedColorRamp(chunk, ramp.m_Pointer, versionBits);
         }
-        else if (Kind == kFxPropAnimatedSingleRamp)
+        else if (kind == FX_PROP_ANIMATED_SINGLE_RAMP)
         {
-            FAlchemyReaderRef<INestedSingleRamp> Ramp;
-            if (Set->GetPropAnimatedSingleRamp(Hash, &Ramp.Pointer) < 0)
+            AlchemyReaderRef<INestedSingleRamp> ramp;
+            if (set->GetPropAnimatedSingleRamp(hash, &ramp.m_Pointer) < 0)
             {
-                ReleaseDescriptorSlot(Ramp.Pointer);
-                FAlchemyReaderRef<IDAComponent> Created;
-                CreateRampKeyValue("FxAnimatedSingleRamp", &Created.Pointer);
-                Ramp.Pointer = static_cast<INestedSingleRamp*>(Created.Detach());
+                ReleaseDescriptorSlot(ramp.m_Pointer);
+                AlchemyReaderRef<IDAComponent> created;
+                CreateRampKeyValue("FxAnimatedSingleRamp", &created.m_Pointer);
+                ramp.m_Pointer = static_cast<INestedSingleRamp*>(created.Detach());
             }
-            ReadAnimatedSingleRamp(Chunk, Ramp.Pointer, VersionBits);
+            ReadAnimatedSingleRamp(chunk, ramp.m_Pointer, versionBits);
         }
         else
         {
-            FDUMP(kFdumpError, "%s(%d) : ERROR:General:%s", kFxNodeLibraryCppPath, 0x345,
+            g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", g_FXNodeLibraryCppPath, 0x345,
                   "Unknown type of property");
         }
     }
@@ -1929,78 +1929,78 @@ namespace AlchemyImpl
     // it), the hash remap table 0x062563a8, for a 1.0 file the type remap 0x06256390 on
     // the whole 16-bit type, FUN_062291a0}. Nothing a property does ends the loop.
     // Returns 0 when a zero type ended it, -1 on a short read.
-    int ReadNodeLibProperties(FAleChunk* Chunk, IFxNodePropertySet* Set, unsigned long VersionBits)
+    int ReadNodeLibProperties(ALEChunk* chunk, IFxNodePropertySet* set, unsigned long versionBits)
     {
-        int Result = 0;
+        int result = 0;
         for (;;)
         {
-            unsigned short Type = 0;
-            if (Chunk->ReadBytes(&Type, 2) < 0)
+            unsigned short type = 0;
+            if (chunk->ReadBytes(&type, 2) < 0)
             {
-                Result = -1;
+                result = -1;
                 break;
             }
-            if (Type == 0)
+            if (type == 0)
                 break;
-            unsigned long Hash = 0;
-            if (Chunk->ReadBytes(&Hash, 4) < 0)
+            unsigned long hash = 0;
+            if (chunk->ReadBytes(&hash, 4) < 0)
             {
-                Result = -1;
+                result = -1;
                 break;
             }
-            Hash = RemapNodeLibHash(Hash);
-            const unsigned long RemappedType =
-                RemapNodeLibKind((unsigned long)Type, VersionBits);
-            ReadNodeLibProperty(Chunk, Set, Hash, RemappedType, VersionBits);
+            hash = RemapNodeLibHash(hash);
+            const unsigned long remappedType =
+                RemapNodeLibKind((unsigned long)type, versionBits);
+            ReadNodeLibProperty(chunk, set, hash, remappedType, versionBits);
         }
-        return Result;
+        return result;
     }
 
     namespace
     {
         // The context FUN_062281c0 hands LAB_06228350 ([ESP+0x24] = {0, &chunk, set}).
-        struct FNodeWriteContext
+        struct NodeWriteContext
         {
-            FAleChunk* Chunk;
-            IFxNodePropertySet* Set;
+            ALEChunk* chunk;
+            IFxNodePropertySet* set;
         };
 
         // FUN_0622ace0 (Chunk, Ramp; cdecl): Mode (+0x30) and key count (+0x38) as one
         // byte each, then per key GetKeyTime (+0x20) and GetKeyValue (+0x24), four bytes
         // each. Write results are ignored throughout the writer.
-        void WriteRampSingleBlock(FAleChunk* Chunk, IRampSingle* Ramp)
+        void WriteRampSingleBlock(ALEChunk* chunk, IRampSingle* ramp)
         {
-            const unsigned char Mode = (unsigned char)Ramp->GetMode();
-            const unsigned char Count = (unsigned char)Ramp->GetKeyCount();
-            Chunk->WriteBytes(&Mode, 1);
-            Chunk->WriteBytes(&Count, 1);
-            for (unsigned char Index = 0; Index < Count; ++Index)
+            const unsigned char mode = (unsigned char)ramp->GetMode();
+            const unsigned char count = (unsigned char)ramp->GetKeyCount();
+            chunk->WriteBytes(&mode, 1);
+            chunk->WriteBytes(&count, 1);
+            for (unsigned char index = 0; index < count; ++index)
             {
-                float Time = 0.0f;
-                float Value = 0.0f;
-                Ramp->GetKeyTime(Index, &Time);
-                Ramp->GetKeyValue(Index, &Value);
-                Chunk->WriteBytes(&Time, 4);
-                Chunk->WriteBytes(&Value, 4);
+                float time = 0.0f;
+                float value = 0.0f;
+                ramp->GetKeyTime(index, &time);
+                ramp->GetKeyValue(index, &value);
+                chunk->WriteBytes(&time, 4);
+                chunk->WriteBytes(&value, 4);
             }
         }
 
         // FUN_0622ad90: the same over FxRampColor -- Mode +0x34, count +0x3c, GetKeyTime
-        // +0x24, GetKeyRgb +0x28 (twelve bytes).
-        void WriteRampColorBlock(FAleChunk* Chunk, IRampColor* Ramp)
+        // +0x24, GetKeyRGB +0x28 (twelve bytes).
+        void WriteRampColorBlock(ALEChunk* chunk, IRampColor* ramp)
         {
-            const unsigned char Mode = (unsigned char)Ramp->GetMode();
-            const unsigned char Count = (unsigned char)Ramp->GetKeyCount();
-            Chunk->WriteBytes(&Mode, 1);
-            Chunk->WriteBytes(&Count, 1);
-            for (unsigned char Index = 0; Index < Count; ++Index)
+            const unsigned char mode = (unsigned char)ramp->GetMode();
+            const unsigned char count = (unsigned char)ramp->GetKeyCount();
+            chunk->WriteBytes(&mode, 1);
+            chunk->WriteBytes(&count, 1);
+            for (unsigned char index = 0; index < count; ++index)
             {
-                float Time = 0.0f;
-                float Rgb[3];
-                Ramp->GetKeyTime(Index, &Time);
-                Ramp->GetKeyRgb(Index, Rgb);
-                Chunk->WriteBytes(&Time, 4);
-                Chunk->WriteBytes(Rgb, 0xC);
+                float time = 0.0f;
+                float rgb[3];
+                ramp->GetKeyTime(index, &time);
+                ramp->GetKeyRGB(index, rgb);
+                chunk->WriteBytes(&time, 4);
+                chunk->WriteBytes(rgb, 0xC);
             }
         }
 
@@ -2008,25 +2008,25 @@ namespace AlchemyImpl
         // GetLoopType (+0x40); the weight (4), the loop type's low word and the count's
         // low word; per key (u16 index) a zeroed triple, GetKeyTime (+0x2c) and
         // GetKeyValue (+0x30), then the time (4) and the triple (12).
-        void WriteAnimatedSingleBlock(FAleChunk* Chunk, IFxAnimatedSingle* Single)
+        void WriteAnimatedSingleBlock(ALEChunk* chunk, IFxAnimatedSingle* single)
         {
-            float Weight = 0.0f;
-            Single->GetWeight(&Weight);
-            const unsigned long KeyCount = (unsigned long)Single->GetKeyCount();
-            unsigned long LoopType = 0;
-            Single->GetLoopType(&LoopType);
-            Chunk->WriteBytes(&Weight, 4);
-            Chunk->WriteBytes(&LoopType, 2);
-            Chunk->WriteBytes(&KeyCount, 2);
-            const unsigned short Count = (unsigned short)KeyCount;
-            for (unsigned short Index = 0; Index < Count; ++Index)
+            float weight = 0.0f;
+            single->GetWeight(&weight);
+            const unsigned long keyCount = (unsigned long)single->GetKeyCount();
+            unsigned long loopType = 0;
+            single->GetLoopType(&loopType);
+            chunk->WriteBytes(&weight, 4);
+            chunk->WriteBytes(&loopType, 2);
+            chunk->WriteBytes(&keyCount, 2);
+            const unsigned short count = (unsigned short)keyCount;
+            for (unsigned short index = 0; index < count; ++index)
             {
-                float Value[3] = {0.0f, 0.0f, 0.0f};
-                float Time = 0.0f;
-                Single->GetKeyTime(Index, &Time);
-                Single->GetKeyValue(Index, Value);
-                Chunk->WriteBytes(&Time, 4);
-                Chunk->WriteBytes(Value, 0xC);
+                float value[3] = {0.0f, 0.0f, 0.0f};
+                float time = 0.0f;
+                single->GetKeyTime(index, &time);
+                single->GetKeyValue(index, value);
+                chunk->WriteBytes(&time, 4);
+                chunk->WriteBytes(value, 0xC);
             }
         }
 
@@ -2034,62 +2034,62 @@ namespace AlchemyImpl
         // for each channel: Mode (+0x30) and count (+0x38) bytes, then per key GetKeyTime
         // (+0x20), GetKeyValue (+0x24, AddRef'd) -> the time and the child block, and the
         // child released.
-        void WriteRampSingleRampBlock(FAleChunk* Chunk, INestedSingleRamp* Ramp)
+        void WriteRampSingleRampBlock(ALEChunk* chunk, INestedSingleRamp* ramp)
         {
-            const unsigned char Mode = (unsigned char)Ramp->GetMode();
-            const unsigned char Count = (unsigned char)Ramp->GetKeyCount();
-            Chunk->WriteBytes(&Mode, 1);
-            Chunk->WriteBytes(&Count, 1);
-            for (unsigned char Index = 0; Index < Count; ++Index)
+            const unsigned char mode = (unsigned char)ramp->GetMode();
+            const unsigned char count = (unsigned char)ramp->GetKeyCount();
+            chunk->WriteBytes(&mode, 1);
+            chunk->WriteBytes(&count, 1);
+            for (unsigned char index = 0; index < count; ++index)
             {
-                float Time = 0.0f;
-                IDAComponent* Child = nullptr;
-                Ramp->GetKeyTime(Index, &Time);
-                Ramp->GetKeyValue(Index, &Child);
-                Chunk->WriteBytes(&Time, 4);
-                WriteRampSingleBlock(Chunk, static_cast<IRampSingle*>(Child));
-                if (Child != nullptr)
-                    Child->Release();
+                float time = 0.0f;
+                IDAComponent* child = nullptr;
+                ramp->GetKeyTime(index, &time);
+                ramp->GetKeyValue(index, &child);
+                chunk->WriteBytes(&time, 4);
+                WriteRampSingleBlock(chunk, static_cast<IRampSingle*>(child));
+                if (child != nullptr)
+                    child->Release();
             }
         }
 
-        void WriteAnimatedSingleRampBlock(FAleChunk* Chunk, INestedSingleRamp* Ramp)
+        void WriteAnimatedSingleRampBlock(ALEChunk* chunk, INestedSingleRamp* ramp)
         {
-            const unsigned char Mode = (unsigned char)Ramp->GetMode();
-            const unsigned char Count = (unsigned char)Ramp->GetKeyCount();
-            Chunk->WriteBytes(&Mode, 1);
-            Chunk->WriteBytes(&Count, 1);
-            for (unsigned char Index = 0; Index < Count; ++Index)
+            const unsigned char mode = (unsigned char)ramp->GetMode();
+            const unsigned char count = (unsigned char)ramp->GetKeyCount();
+            chunk->WriteBytes(&mode, 1);
+            chunk->WriteBytes(&count, 1);
+            for (unsigned char index = 0; index < count; ++index)
             {
-                float Time = 0.0f;
-                IDAComponent* Child = nullptr;
-                Ramp->GetKeyTime(Index, &Time);
-                Ramp->GetKeyValue(Index, &Child);
-                Chunk->WriteBytes(&Time, 4);
-                WriteAnimatedSingleBlock(Chunk, static_cast<IFxAnimatedSingle*>(Child));
-                if (Child != nullptr)
-                    Child->Release();
+                float time = 0.0f;
+                IDAComponent* child = nullptr;
+                ramp->GetKeyTime(index, &time);
+                ramp->GetKeyValue(index, &child);
+                chunk->WriteBytes(&time, 4);
+                WriteAnimatedSingleBlock(chunk, static_cast<IFxAnimatedSingle*>(child));
+                if (child != nullptr)
+                    child->Release();
             }
         }
 
         // Kind 0x201 inline (0x06228767): Mode +0x34, count +0x3c, GetKeyTime +0x24,
         // GetKeyValue +0x28 (AddRef'd), FUN_0622ad90 per child.
-        void WriteRampColorRampBlock(FAleChunk* Chunk, IRampColorRamp* Ramp)
+        void WriteRampColorRampBlock(ALEChunk* chunk, IRampColorRamp* ramp)
         {
-            const unsigned char Mode = (unsigned char)Ramp->GetMode();
-            const unsigned char Count = (unsigned char)Ramp->GetKeyCount();
-            Chunk->WriteBytes(&Mode, 1);
-            Chunk->WriteBytes(&Count, 1);
-            for (unsigned char Index = 0; Index < Count; ++Index)
+            const unsigned char mode = (unsigned char)ramp->GetMode();
+            const unsigned char count = (unsigned char)ramp->GetKeyCount();
+            chunk->WriteBytes(&mode, 1);
+            chunk->WriteBytes(&count, 1);
+            for (unsigned char index = 0; index < count; ++index)
             {
-                float Time = 0.0f;
-                IRampColor* Child = nullptr;
-                Ramp->GetKeyTime(Index, &Time);
-                Ramp->GetKeyValue(Index, &Child);
-                Chunk->WriteBytes(&Time, 4);
-                WriteRampColorBlock(Chunk, Child);
-                if (Child != nullptr)
-                    Child->Release();
+                float time = 0.0f;
+                IRampColor* child = nullptr;
+                ramp->GetKeyTime(index, &time);
+                ramp->GetKeyValue(index, &child);
+                chunk->WriteBytes(&time, 4);
+                WriteRampColorBlock(chunk, child);
+                if (child != nullptr)
+                    child->Release();
             }
         }
 
@@ -2098,29 +2098,29 @@ namespace AlchemyImpl
         // are 0x1ff, else 0x80 (`SETE; DEC; AND 0x80`); the four bytes; then unless the
         // flags are 0x1ff each of the nine channels (GetChild +0x14, AddRef'd) as a nested
         // animated-single ramp, released.
-        void WriteAnimatedTransformBlock(FAleChunk* Chunk, IAnimatedTransform* Anim)
+        void WriteAnimatedTransformBlock(ALEChunk* chunk, IAnimatedTransform* anim)
         {
-            unsigned long Modes[3] = {0, 0, 0};
-            Anim->GetPackedModes(&Modes[0], &Modes[1], &Modes[2]);
-            unsigned char Header[4];
-            Header[0] = (unsigned char)Modes[0];
-            Header[1] = (unsigned char)Modes[1];
-            Header[2] = (unsigned char)Modes[2];
-            Anim->UpdateChannelFlags();
-            unsigned long Flags = 0;
-            Anim->GetChannelFlags(&Flags);
-            Header[3] = Flags == kChannelAllIdentity ? 0 : 0x80;
-            Chunk->WriteBytes(Header, 4);
-            if (Flags == kChannelAllIdentity)
+            unsigned long modes[3] = {0, 0, 0};
+            anim->GetPackedModes(&modes[0], &modes[1], &modes[2]);
+            unsigned char header[4];
+            header[0] = (unsigned char)modes[0];
+            header[1] = (unsigned char)modes[1];
+            header[2] = (unsigned char)modes[2];
+            anim->UpdateChannelFlags();
+            unsigned long flags = 0;
+            anim->GetChannelFlags(&flags);
+            header[3] = flags == CHANNEL_ALL_IDENTITY ? 0 : 0x80;
+            chunk->WriteBytes(header, 4);
+            if (flags == CHANNEL_ALL_IDENTITY)
                 return;
-            for (unsigned long Channel = 0; Channel < 9; ++Channel)
+            for (unsigned long channel = 0; channel < 9; ++channel)
             {
-                IDAComponent* ChildObject = nullptr;
-                Anim->GetChild(Channel, &ChildObject);
-                INestedSingleRamp* const Child = static_cast<INestedSingleRamp*>(ChildObject);
-                WriteAnimatedSingleRampBlock(Chunk, Child);
-                if (Child != nullptr)
-                    Child->Release();
+                IDAComponent* childObject = nullptr;
+                anim->GetChild(channel, &childObject);
+                INestedSingleRamp* const child = static_cast<INestedSingleRamp*>(childObject);
+                WriteAnimatedSingleRampBlock(chunk, child);
+                if (child != nullptr)
+                    child->Release();
             }
         }
 
@@ -2130,112 +2130,112 @@ namespace AlchemyImpl
         // (2) and hash (4); then per kind the getter and its bytes. Getter results are not
         // tested and no ramp is null-checked (every row a set enumerates is one its own
         // getters serve). Always returns 0, so the walk visits every row.
-        int WriteNodeProperty(const FNodePropertyRow* Row, void* ContextRaw)
+        int WriteNodeProperty(const NodePropertyRow* row, void* contextRaw)
         {
-            if (Row->Hash == kNodeClassNameHash)
+            if (row->hash == NODE_CLASS_NAME_HASH)
                 return 0;
-            FNodeWriteContext* const Context = static_cast<FNodeWriteContext*>(ContextRaw);
-            FAleChunk* const Chunk = Context->Chunk;
-            IFxNodePropertySet* const Set = Context->Set;
-            const unsigned long Hash = Row->Hash;
-            const unsigned long Kind = Row->Kind;
+            NodeWriteContext* const context = static_cast<NodeWriteContext*>(contextRaw);
+            ALEChunk* const chunk = context->chunk;
+            IFxNodePropertySet* const set = context->set;
+            const unsigned long hash = row->hash;
+            const unsigned long kind = row->kind;
 
-            unsigned short Type = (unsigned short)Kind;
-            if (Kind == kFxPropBool)
+            unsigned short type = (unsigned short)kind;
+            if (kind == FX_PROP_BOOL)
             {
-                unsigned char Value = 0;
-                Set->GetPropBool(Hash, &Value);
-                if (Value != 0)
-                    Type = (unsigned short)(Type | kNodeLibTypeBoolSet);
+                unsigned char value = 0;
+                set->GetPropBool(hash, &value);
+                if (value != 0)
+                    type = (unsigned short)(type | NODE_LIB_TYPE_BOOL_SET);
             }
-            Chunk->WriteBytes(&Type, 2);
-            Chunk->WriteBytes(&Hash, 4);
+            chunk->WriteBytes(&type, 2);
+            chunk->WriteBytes(&hash, 4);
 
-            if (Kind == kFxPropBool)
+            if (kind == FX_PROP_BOOL)
             {
             }
-            else if (Kind == kFxPropInt)
+            else if (kind == FX_PROP_INT)
             {
-                unsigned long Value = 0;
-                Set->GetPropInt(Hash, &Value);
-                Chunk->WriteBytes(&Value, 4);
+                unsigned long value = 0;
+                set->GetPropInt(hash, &value);
+                chunk->WriteBytes(&value, 4);
             }
-            else if (Kind == kFxPropFloat)
+            else if (kind == FX_PROP_FLOAT)
             {
-                float Value = 0.0f;
-                Set->GetPropFloat(Hash, &Value);
-                Chunk->WriteBytes(&Value, 4);
+                float value = 0.0f;
+                set->GetPropFloat(hash, &value);
+                chunk->WriteBytes(&value, 4);
             }
-            else if (Kind == kFxPropSingleRamp)
+            else if (kind == FX_PROP_SINGLE_RAMP)
             {
-                IRampSingle* Ramp = nullptr;
-                Set->GetPropSingleRamp(Hash, &Ramp);
-                WriteRampSingleBlock(Chunk, Ramp);
-                Ramp->Release();
+                IRampSingle* ramp = nullptr;
+                set->GetPropSingleRamp(hash, &ramp);
+                WriteRampSingleBlock(chunk, ramp);
+                ramp->Release();
             }
-            else if (Kind == kFxPropColorRamp)
+            else if (kind == FX_PROP_COLOR_RAMP)
             {
-                IRampColor* Ramp = nullptr;
-                Set->GetPropColorRamp(Hash, &Ramp);
-                WriteRampColorBlock(Chunk, Ramp);
-                Ramp->Release();
+                IRampColor* ramp = nullptr;
+                set->GetPropColorRamp(hash, &ramp);
+                WriteRampColorBlock(chunk, ramp);
+                ramp->Release();
             }
-            else if (Kind == kFxPropAnimatedSingle)
+            else if (kind == FX_PROP_ANIMATED_SINGLE)
             {
-                IFxAnimatedSingle* Single = nullptr;
-                Set->GetPropAnimatedSingle(Hash, &Single);
-                WriteAnimatedSingleBlock(Chunk, Single);
-                if (Single != nullptr)
-                    Single->Release();
+                IFxAnimatedSingle* single = nullptr;
+                set->GetPropAnimatedSingle(hash, &single);
+                WriteAnimatedSingleBlock(chunk, single);
+                if (single != nullptr)
+                    single->Release();
             }
-            else if (Kind == kFxPropName)
+            else if (kind == FX_PROP_NAME)
             {
-                const char* Name = nullptr;
-                Set->GetPropName(Hash, &Name);
-                Chunk->WriteString(Name);
+                const char* name = nullptr;
+                set->GetPropName(hash, &name);
+                chunk->WriteString(name);
             }
-            else if (Kind == kFxPropPair)
+            else if (kind == FX_PROP_PAIR)
             {
-                unsigned long Pair[2];
-                Set->GetPropPair(Hash, Pair);
-                Chunk->WriteBytes(Pair, 8);
+                unsigned long pair[2];
+                set->GetPropPair(hash, pair);
+                chunk->WriteBytes(pair, 8);
             }
-            else if (Kind == kFxPropTransform)
+            else if (kind == FX_PROP_TRANSFORM)
             {
-                IAnimatedTransform* Anim = nullptr;
-                Set->GetPropTransform(Hash, &Anim);
-                WriteAnimatedTransformBlock(Chunk, Anim);
-                if (Anim != nullptr)
-                    Anim->Release();
+                IAnimatedTransform* anim = nullptr;
+                set->GetPropTransform(hash, &anim);
+                WriteAnimatedTransformBlock(chunk, anim);
+                if (anim != nullptr)
+                    anim->Release();
             }
-            else if (Kind == kFxPropSingleRampRamp)
+            else if (kind == FX_PROP_SINGLE_RAMP_RAMP)
             {
-                INestedSingleRamp* Ramp = nullptr;
-                Set->GetPropSingleRampRamp(Hash, &Ramp);
-                WriteRampSingleRampBlock(Chunk, Ramp);
-                if (Ramp != nullptr)
-                    Ramp->Release();
+                INestedSingleRamp* ramp = nullptr;
+                set->GetPropSingleRampRamp(hash, &ramp);
+                WriteRampSingleRampBlock(chunk, ramp);
+                if (ramp != nullptr)
+                    ramp->Release();
             }
-            else if (Kind == kFxPropColorRampRamp)
+            else if (kind == FX_PROP_COLOR_RAMP_RAMP)
             {
-                IRampColorRamp* Ramp = nullptr;
-                Set->GetPropColorRampRamp(Hash, &Ramp);
-                WriteRampColorRampBlock(Chunk, Ramp);
-                if (Ramp != nullptr)
-                    Ramp->Release();
+                IRampColorRamp* ramp = nullptr;
+                set->GetPropColorRampRamp(hash, &ramp);
+                WriteRampColorRampBlock(chunk, ramp);
+                if (ramp != nullptr)
+                    ramp->Release();
             }
-            else if (Kind == kFxPropAnimatedSingleRamp)
+            else if (kind == FX_PROP_ANIMATED_SINGLE_RAMP)
             {
-                INestedSingleRamp* Ramp = nullptr;
-                Set->GetPropAnimatedSingleRamp(Hash, &Ramp);
-                WriteAnimatedSingleRampBlock(Chunk, Ramp);
-                if (Ramp != nullptr)
-                    Ramp->Release();
+                INestedSingleRamp* ramp = nullptr;
+                set->GetPropAnimatedSingleRamp(hash, &ramp);
+                WriteAnimatedSingleRampBlock(chunk, ramp);
+                if (ramp != nullptr)
+                    ramp->Release();
             }
             else
             {
                 // 0x062289a7.
-                FDUMP(kFdumpError, "%s(%d) : ERROR:General:%s", kFxNodeLibraryCppPath, 0x257,
+                g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", g_FXNodeLibraryCppPath, 0x257,
                       "Unknown type of property");
             }
             return 0;
@@ -2245,28 +2245,28 @@ namespace AlchemyImpl
     // FUN_062281c0's per-node body (0x0622826f..0x062282f7): the node's set (outer +0x80),
     // its Node_ClassName (+0x48) as a string, the set's rows through LAB_06228350
     // (+0x5c), a zero u16, the set released. Write results are ignored; returns 0.
-    int WriteNodeLibProperties(FAleChunk* Chunk, IDAComponent* Node)
+    int WriteNodeLibProperties(ALEChunk* chunk, IDAComponent* node)
     {
-        struct FPropertySetReference
+        struct PropertySetReference
         {
-            FPropertySetReference() : Set(nullptr) {}
-            ~FPropertySetReference()
+            PropertySetReference() : set(nullptr) {}
+            ~PropertySetReference()
             {
-                if (Set != nullptr)
-                    Set->Release();
+                if (set != nullptr)
+                    set->Release();
             }
-            IFxNodePropertySet* Set;
-        } Owner;
-        AsFxNode(Node)->GetPropertySet(&Owner.Set); // 0x06228280
-        const char* ClassName = nullptr;
-        Owner.Set->GetPropName(kNodeClassNameHash, &ClassName);
-        Chunk->WriteString(ClassName);
-        FNodeWriteContext Context;
-        Context.Chunk = Chunk;
-        Context.Set = Owner.Set;
-        Owner.Set->EnumerateProps(&WriteNodeProperty, &Context);
-        const unsigned short End = 0;
-        Chunk->WriteBytes(&End, 2);
+            IFxNodePropertySet* set;
+        } owner;
+        AsFXNode(node)->GetPropertySet(&owner.set); // 0x06228280
+        const char* className = nullptr;
+        owner.set->GetPropName(NODE_CLASS_NAME_HASH, &className);
+        chunk->WriteString(className);
+        NodeWriteContext context;
+        context.chunk = chunk;
+        context.set = owner.set;
+        owner.set->EnumerateProps(&WriteNodeProperty, &context);
+        const unsigned short end = 0;
+        chunk->WriteBytes(&end, 2);
         return 0;
     }
 

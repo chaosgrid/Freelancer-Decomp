@@ -20,136 +20,136 @@
 
 // Static initialisers in retail XC order: LAB_00559830 (0x0060fdb8), LAB_005598b0 (0x0060fdbc),
 // LAB_005598e0 (0x0060fdc0).
-std::vector<FButtonMontageTile> G_ButtonMontageTiles; // DAT_00679a44
-FShapeDB G_ButtonShapeDB;                             // DAT_00679a2c
-unsigned long G_ButtonsMaterialKey = DACOM_CRC::GetCRC32("buttons"); // DAT_00679a28
-bool G_bButtonMontageLoaded = false;                  // DAT_00679af0
+std::vector<ButtonMontageTile> g_ButtonMontageTiles; // DAT_00679a44
+ShapeDB g_ButtonShapeDB;                             // DAT_00679a2c
+unsigned long g_ButtonsMaterialKey = DACOM_CRC::GetCRC32("buttons"); // DAT_00679a28
+bool g_ButtonMontageLoaded = false;                  // DAT_00679af0
 
 namespace
 {
-    FTexShape* G_ButtonShapeMontage32 = nullptr;        // DAT_00679af4
-    FTexShape* G_ButtonShapeMontage64 = nullptr;        // DAT_00679af8
-    FTexShape* G_ButtonShapeTargetingElement = nullptr; // DAT_00679afc
-    FTexShape* G_ButtonShapeTalkElement = nullptr;      // DAT_00679b00
+    TexShape* g_ButtonShapeMontage32 = nullptr;        // DAT_00679af4
+    TexShape* g_ButtonShapeMontage64 = nullptr;        // DAT_00679af8
+    TexShape* g_ButtonShapeTargetingElement = nullptr; // DAT_00679afc
+    TexShape* g_ButtonShapeTalkElement = nullptr;      // DAT_00679b00
 
 }
 
 void LoadButtonMontage()
 {
     // FUN_00559db0.
-    if (G_bButtonMontageLoaded)
+    if (g_ButtonMontageLoaded)
         return;
-    G_bButtonMontageLoaded = true;
+    g_ButtonMontageLoaded = true;
 
-    G_ButtonShapeDB.Load("Interface\\ButtonTextures.ini", DALib::g_Data); // FUN_00425b30
+    g_ButtonShapeDB.Load("Interface\\ButtonTextures.ini", DALib::g_Data); // FUN_00425b30
 
     // Four inlined ShapeDB finds (cmn\shapedb.h:0xf2 on a miss; the last one through
     // FUN_00512660, the same cached find).
-    G_ButtonShapeMontage32 = G_ButtonShapeDB.Find("Montage32", kShapeDbHeaderLower);
-    G_ButtonShapeMontage64 = G_ButtonShapeDB.Find("Montage64", kShapeDbHeaderLower);
-    G_ButtonShapeTargetingElement =
-        G_ButtonShapeDB.Find("HUD_targetingelement", kShapeDbHeaderLower);
-    G_ButtonShapeTalkElement = G_ButtonShapeDB.Find("HUD_talkelement", kShapeDbHeaderLower);
+    g_ButtonShapeMontage32 = g_ButtonShapeDB.Find("Montage32", g_ShapeDBHeaderLower);
+    g_ButtonShapeMontage64 = g_ButtonShapeDB.Find("Montage64", g_ShapeDBHeaderLower);
+    g_ButtonShapeTargetingElement =
+        g_ButtonShapeDB.Find("HUD_targetingelement", g_ShapeDBHeaderLower);
+    g_ButtonShapeTalkElement = g_ButtonShapeDB.Find("HUD_talkelement", g_ShapeDBHeaderLower);
 
-    char Path[0x100];
-    GetFileSysPath(Path, "interface\\ButtonMontage.ini", DALib::g_Data);
-    INI_Reader Reader;
-    if (!Reader.open(Path, false) || !Reader.read_header())
+    char path[0x100];
+    GetFileSysPath(path, "interface\\ButtonMontage.ini", DALib::g_Data);
+    INIReader reader;
+    if (!reader.Open(path, false) || !reader.ReadHeader())
         return;
 
     do
     {
-        float Step = 0.0f;
-        float U = 0.0f;
-        float V = 0.0f;
-        int TextureIndex = 0;
-        int Size = 0;
-        if (!Reader.is_header("Montage") || !Reader.read_value())
+        float step = 0.0f;
+        float u = 0.0f;
+        float v = 0.0f;
+        int textureIndex = 0;
+        int size = 0;
+        if (!reader.IsHeader("Montage") || !reader.ReadValue())
             continue;
 
         do
         {
-            if (Reader.is_value("size"))
+            if (reader.IsValue("size"))
             {
-                Size = Reader.get_value_int(0);
-                int TilesPerRow = 4;
-                if (Size > 0)
-                    TilesPerRow = 0x100 / Size;
-                Step = (float)(1.0 / (double)TilesPerRow);
-                U = 0.0f;
-                V = 0.0f;
+                size = reader.GetValueInt(0);
+                int tilesPerRow = 4;
+                if (size > 0)
+                    tilesPerRow = 0x100 / size;
+                step = (float)(1.0 / (double)tilesPerRow);
+                u = 0.0f;
+                v = 0.0f;
             }
-            else if (Reader.is_value("texture"))
+            else if (reader.IsValue("texture"))
             {
-                TextureIndex = Reader.get_value_int(0);
+                textureIndex = reader.GetValueInt(0);
             }
-            else if (Reader.is_value("num_pages"))
+            else if (reader.IsValue("num_pages"))
             {
-                Reader.get_value_int(0);
+                reader.GetValueInt(0);
             }
             else
             {
-                FTexShape* Shape = nullptr;
-                if (TextureIndex == 2)
+                TexShape* shape = nullptr;
+                if (textureIndex == 2)
                 {
-                    Shape = G_ButtonShapeTargetingElement;
+                    shape = g_ButtonShapeTargetingElement;
                 }
-                else if (TextureIndex == 3)
+                else if (textureIndex == 3)
                 {
-                    Shape = G_ButtonShapeTalkElement;
-                    Step = 0.5f;
+                    shape = g_ButtonShapeTalkElement;
+                    step = 0.5f;
                 }
-                else if (Size == 32)
+                else if (size == 32)
                 {
-                    Shape = G_ButtonShapeMontage32;
+                    shape = g_ButtonShapeMontage32;
                 }
-                else if (Size == 64)
+                else if (size == 64)
                 {
-                    Shape = G_ButtonShapeMontage64;
+                    shape = g_ButtonShapeMontage64;
                 }
 
-                float Scale = 0.0f;
-                if (!Reader.is_value_empty(1))
-                    Scale = Reader.get_value_float(1);
+                float scale = 0.0f;
+                if (!reader.IsValueEmpty(1))
+                    scale = reader.GetValueFloat(1);
 
-                FButtonMontageTile Tile;
-                Tile.Name = Reader.get_name_ptr();
-                Tile.U = U;
-                Tile.V = V;
-                Tile.Step = Step;
-                Tile.Shape = Shape;
-                Tile.Scale = Scale;
-                G_ButtonMontageTiles.push_back(Tile);
+                ButtonMontageTile tile;
+                tile.name = reader.GetNamePtr();
+                tile.u = u;
+                tile.v = v;
+                tile.step = step;
+                tile.shape = shape;
+                tile.scale = scale;
+                g_ButtonMontageTiles.push_back(tile);
 
                 // The rounded sum is stored, the unrounded one tested against 0.99f
                 // (DAT_005e1518); only an ordered > moves to the next row.
-                double const NextU = (double)Step + (double)U;
-                U = (float)NextU;
-                if (NextU > (double)0.99f)
+                double const nextU = (double)step + (double)u;
+                u = (float)nextU;
+                if (nextU > (double)0.99f)
                 {
-                    U = 0.0f;
-                    double const NextV = (double)Step + (double)V;
-                    V = (float)NextV;
-                    if (NextV > (double)0.99f)
-                        V = 0.0f;
+                    u = 0.0f;
+                    double const nextV = (double)step + (double)v;
+                    v = (float)nextV;
+                    if (nextV > (double)0.99f)
+                        v = 0.0f;
                 }
             }
-        } while (Reader.read_value());
-    } while (Reader.read_header());
+        } while (reader.ReadValue());
+    } while (reader.ReadHeader());
 }
 
-FButtonMontageTile* FindButtonMontageTile(std::string Name)
+ButtonMontageTile* FindButtonMontageTile(std::string name)
 {
     // FUN_0055a360.
-    if (!G_bButtonMontageLoaded)
+    if (!g_ButtonMontageLoaded)
         LoadButtonMontage();
 
-    int const Count = (int)G_ButtonMontageTiles.size();
-    for (int Index = 0; Index < Count; ++Index)
+    int const count = (int)g_ButtonMontageTiles.size();
+    for (int index = 0; index < count; ++index)
     {
         // DACOM stricmp(entry, Name); a null string buffer reads as "".
-        if (_stricmp(G_ButtonMontageTiles[Index].Name.c_str(), Name.c_str()) == 0)
-            return &G_ButtonMontageTiles[Index];
+        if (_stricmp(g_ButtonMontageTiles[index].name.c_str(), name.c_str()) == 0)
+            return &g_ButtonMontageTiles[index];
     }
     return nullptr;
 }
@@ -157,89 +157,89 @@ FButtonMontageTile* FindButtonMontageTile(std::string Name)
 void ClearButtonMontage()
 {
     // FUN_00559d20.
-    G_ButtonMontageTiles.clear();
-    G_ButtonShapeDB.Clear();
+    g_ButtonMontageTiles.clear();
+    g_ButtonShapeDB.Clear();
 }
 
-bool NnMontageDrawTileAt(FButtonMontageTile const* Tile, float const* Position,
-                         unsigned char const* Rgba, float Size, int Mode, float Angle)
+bool NNMontageDrawTileAt(ButtonMontageTile const* tile, float const* position,
+                         unsigned char const* rgba, float size, int mode, float angle)
 {
     // FUN_00559900.
-    if (Tile == nullptr)
+    if (tile == nullptr)
         return false;
-    if (Tile->Shape == nullptr)
+    if (tile->shape == nullptr)
         return false;
 
     // Frame 0 of the shape's texture record (handle, u0, v0, u1, v1).
-    unsigned long Frame[5];
-    DALib::g_TextureLib->GetTextureFrame(Tile->Shape->Texture, 0, Frame);
+    unsigned long frame[5];
+    DALib::g_TextureLib->GetTextureFrame(tile->shape->m_Texture, 0, frame);
 
-    double const Inset = (double)0.00390625f;   // DAT_005d748c
-    float const Low0 = (float)((double)Tile->U + Inset);
-    float const Low1 = (float)((double)Tile->V + Inset);
-    float const High0 = (float)(
-        (double)Tile->Step + (double)Tile->U - Inset);
-    float const High1 = (float)(
-        (double)Tile->Step + (double)Tile->V - Inset);
-    float Rect[4];
-    bool bRect = true;
-    switch (Mode)
+    double const inset = (double)0.00390625f;   // DAT_005d748c
+    float const low0 = (float)((double)tile->u + inset);
+    float const low1 = (float)((double)tile->v + inset);
+    float const high0 = (float)(
+        (double)tile->step + (double)tile->u - inset);
+    float const high1 = (float)(
+        (double)tile->step + (double)tile->v - inset);
+    float rect[4];
+    bool rectFlag = true;
+    switch (mode)
     {
     case 0:
-        Rect[0] = Low0;
-        Rect[1] = Low1;
-        Rect[2] = High0;
-        Rect[3] = High1;
+        rect[0] = low0;
+        rect[1] = low1;
+        rect[2] = high0;
+        rect[3] = high1;
         break;
     case 1:
-        Rect[0] = High0;
-        Rect[1] = Low1;
-        Rect[2] = Low0;
-        Rect[3] = High1;
+        rect[0] = high0;
+        rect[1] = low1;
+        rect[2] = low0;
+        rect[3] = high1;
         break;
     case 2:
-        Rect[0] = Low0;
-        Rect[1] = High1;
-        Rect[2] = High0;
-        Rect[3] = Low1;
+        rect[0] = low0;
+        rect[1] = high1;
+        rect[2] = high0;
+        rect[3] = low1;
         break;
     case 3:
-        Rect[0] = High0;
-        Rect[1] = High1;
-        Rect[2] = Low0;
-        Rect[3] = Low1;
+        rect[0] = high0;
+        rect[1] = high1;
+        rect[2] = low0;
+        rect[3] = low1;
         break;
     default:
-        bRect = false;   // the frame's own rect stays
+        rectFlag = false;   // the frame's own rect stays
         break;
     }
-    if (bRect)
-        memcpy(&Frame[1], Rect, sizeof(Rect));
+    if (rectFlag)
+        memcpy(&frame[1], rect, sizeof(rect));
 
     // The RGBA bytes go in as a D3DCOLOR A:R:G:B.
-    ScreenQuadSetMaterialKey(G_ButtonsMaterialKey);   // FUN_00402d30(DAT_00679a28)
-    ScreenQuadBeginBatchFrame(Frame, 2, true);        // FUN_00402e30(&frame, 2, 1)
-    unsigned long const Argb = (static_cast<unsigned long>(Rgba[3]) << 24) |
-                               (static_cast<unsigned long>(Rgba[0]) << 16) |
-                               (static_cast<unsigned long>(Rgba[1]) << 8) |
-                               static_cast<unsigned long>(Rgba[2]);
-    ScreenQuadEnqueueIcon(AsCamera(Win3DGetCamera()), Position, Argb, Size, Angle, 0);
+    ScreenQuadSetMaterialKey(g_ButtonsMaterialKey);   // FUN_00402d30(DAT_00679a28)
+    ScreenQuadBeginBatchFrame(frame, 2, true);        // FUN_00402e30(&frame, 2, 1)
+    unsigned long const argb = (static_cast<unsigned long>(rgba[3]) << 24) |
+                               (static_cast<unsigned long>(rgba[0]) << 16) |
+                               (static_cast<unsigned long>(rgba[1]) << 8) |
+                               static_cast<unsigned long>(rgba[2]);
+    ScreenQuadEnqueueIcon(AsCamera(Win3DGetCamera()), position, argb, size, angle, 0);
     return true;
 }
 
-void NnMontageFlushButtons()
+void NNMontageFlushButtons()
 {
     // FUN_00559c20. Two render-state savers (EH-tracked in retail) around FUN_00403ea0, which
     // finds the "buttons" container by its key; no null check anywhere.
-    IRenderPipeline* const Pipe17 = DALib::g_Pipeline;
-    int Saved17 = 0;
-    Pipe17->GetRenderState(D3DRS_ZFUNC, &Saved17);
-    Pipe17->SetRenderState(D3DRS_ZFUNC, 8);
-    IRenderPipeline* const Pipe0E = DALib::g_Pipeline;
-    int Saved0E = 0;
-    Pipe0E->GetRenderState(D3DRS_ZWRITEENABLE, &Saved0E);
-    Pipe0E->SetRenderState(D3DRS_ZWRITEENABLE, 0);
-    ScreenQuadFlush(DALib::g_Pipeline, G_ButtonsMaterialKey);
-    Pipe0E->SetRenderState(D3DRS_ZWRITEENABLE, Saved0E);
-    Pipe17->SetRenderState(D3DRS_ZFUNC, Saved17);
+    IRenderPipeline* const pipe17 = DALib::g_Pipeline;
+    int saved17 = 0;
+    pipe17->GetRenderState(D3DRS_ZFUNC, &saved17);
+    pipe17->SetRenderState(D3DRS_ZFUNC, 8);
+    IRenderPipeline* const pipe0E = DALib::g_Pipeline;
+    int saved0E = 0;
+    pipe0E->GetRenderState(D3DRS_ZWRITEENABLE, &saved0E);
+    pipe0E->SetRenderState(D3DRS_ZWRITEENABLE, 0);
+    ScreenQuadFlush(DALib::g_Pipeline, g_ButtonsMaterialKey);
+    pipe0E->SetRenderState(D3DRS_ZWRITEENABLE, saved0E);
+    pipe17->SetRenderState(D3DRS_ZFUNC, saved17);
 }

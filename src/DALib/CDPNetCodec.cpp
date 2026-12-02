@@ -1,25 +1,25 @@
-// zlib deflate/inflate of single network messages for CDPNetCodec; the class is declared in
-// CDPNetCodec.h.
+// zlib deflate/inflate of single network messages for DPNetCodec; the class is declared in
+// DPNetCodec.h.
 //
-// Retail: DALib.dll, class CDPNetCodec.
+// Retail: DALib.dll, class DPNetCodec.
 
 #include "CDPNetCodec.h"
 
 // Retail FUN_065c1000: deflate level 6, zlib 1.1.4.
-CDPNetCodec::CDPNetCodec()
+DPNetCodec::DPNetCodec()
 {
     deflateInit(&m_DeflateStream, Z_DEFAULT_COMPRESSION);
     inflateInit(&m_InflateStream);
 }
 
 // Retail FUN_065c1090.
-CDPNetCodec::~CDPNetCodec()
+DPNetCodec::~DPNetCodec()
 {
     deflateEnd(&m_DeflateStream);
     inflateEnd(&m_InflateStream);
 }
 
-bool CDPNetCodec::Compress(const void* input, unsigned int inputSize, void* output, unsigned int outputCapacity)
+bool DPNetCodec::Compress(const void* input, unsigned int inputSize, void* output, unsigned int outputCapacity)
 {
     if (inputSize < 0x20)
         return false;
@@ -34,7 +34,7 @@ bool CDPNetCodec::Compress(const void* input, unsigned int inputSize, void* outp
     return result == Z_STREAM_END;
 }
 
-bool CDPNetCodec::Decompress(const void* input, unsigned int inputSize, void* output, unsigned int outputCapacity)
+bool DPNetCodec::Decompress(const void* input, unsigned int inputSize, void* output, unsigned int outputCapacity)
 {
     m_InflateStream.next_in = static_cast<Bytef*>((void*)input);
     m_InflateStream.avail_in = inputSize;

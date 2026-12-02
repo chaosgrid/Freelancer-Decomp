@@ -1,5 +1,5 @@
 // The in-space scene draw: the light grid, the per-object LOD pick and lighting, the draw queue
-// that sorts and drains the objects far to near, and FGameCamera::DrawScene.
+// that sorts and drains the objects far to near, and CGameCamera::DrawScene.
 //
 // The declarations are in space_scene_obj_draw.h. The retail call chain is listed after the
 // includes.
@@ -12,7 +12,7 @@
 #include "alchemy.h"
 #include "Space/Effects/beam_effect.h"
 #include "Space/client_gameobj.h"
-#include "Common/client_cliobj.h" // CliObjGetArchLodGlobals (FUN_004022d0), CliObjEnvmapMaterial
+#include "Common/client_cliobj.h" // CliObjGetArchLODGlobals (FUN_004022d0), CliObjEnvmapMaterial
 #include "Space/Environment/cli_asteroid.h"
 #include "Space/Environment/nebula.h"
 #include "Space/Effects/cli_launcher.h" // CliEffectCompanionClear (FUN_00502d90)
@@ -29,18 +29,18 @@
 #include "Space/Effects/effect_type_info.h"
 #include "Space/Effects/effect_type_list.h"
 #include "Core/game_options.h"
-#include "Space/Effects/gate_tunnel.h"    // FGateTunnel::Draw (FUN_004ffab0)
+#include "Space/Effects/gate_tunnel.h"    // CGateTunnel::Draw (FUN_004ffab0)
 #include "Core/globals.h"
 #include "Space/HUD/hud_element_list.h"
-#include "Space/Effects/jump_effect.h"    // FJumpShipEffect::Tunnel (+0x24)
-#include "Space/HUD/hud_waypoint.h"   // HudWaypointGetObjectCount / HudWaypointGetObject (FUN_004c83c0 / 83e0)
+#include "Space/Effects/jump_effect.h"    // JumpShipEffect::Tunnel (+0x24)
+#include "Space/HUD/hud_waypoint.h"   // HUDWaypointGetObjectCount / HUDWaypointGetObject (FUN_004c83c0 / 83e0)
 #include "Common/Graphics/part_cache.h"
 #include "Space/Cameras/space_camera.h"
 #include "Space/Cameras/space_camera_game.h"
 #include "Space/player_behavior.h"
 #include "Core/perf_options.h"
 #include "Common/Graphics/screen_quad_state.h"
-#include "Space/Environment/star_sphere.h"    // StarSphereList (FUN_0050c620)
+#include "Space/Environment/star_sphere.h"    // GetStarSphereList (FUN_0050c620)
 #include "Space/Environment/star_sys.h"
 #include "Space/Environment/texture_panels.h"
 #include "Interface/win3d_immediate.h"
@@ -76,27 +76,27 @@
 //   FUN_0051eda0  sort: MSVC6 introsort DistSq descending (far first)
 //                 n<17 insertion; else FUN_0051fd90 partition + FUN_0051fc90
 //   FUN_0051f810  FUN_00422910 perspective re-push, then drain nodes
-//                 + MaterialBatcher FlushAll(+0x28) per object
+//                 + g_MaterialBatcher FlushAll(+0x28) per object
 //   FUN_00539980  LOD via +0x17c (FUN_00539820) → get_index → Renderer Slot7
 //
 // Note: +0x17c/+0x180/+0x184 on Gameobj are VTABLE slots, not data fields.
 //   +0x17c = FUN_00539820 (LOD pick)
 //   +0x180 = empty stub (IDPMsgHandler::OnDisconnect)
 //   +0x184 = FUN_00539b40 (vtable method — lighting prep → FUN_005554d0)
-// Data fields used by the draw path: +0x34/+0x38/+0x3c on FClientGameobj.
+// Data fields used by the draw path: +0x34/+0x38/+0x3c on CClientGameobj.
 // ============================================================================
 
 namespace
 {
     // DAT_006752f0.. — five growable pointer vectors.
-    constexpr unsigned kDrawBucketCount = 5;
-    constexpr unsigned kObjDbTypeMask = OBJ_SOLAR_NO_WAYPOINT_MASK;
+    constexpr unsigned DRAW_BUCKET_COUNT = 5;
+    constexpr unsigned OBJ_DB_TYPE_MASK = OBJ_SOLAR_NO_WAYPOINT_MASK;
     // DAT_00613ec8 — Fill query radius.
-    constexpr float kObjDbFillRange = 10000.0f;
+    constexpr float OBJ_DB_FILL_RANGE = 10000.0f;
     // DAT_005dc35c — DistSq threshold for near/far bucket bit.
-    constexpr float kNearBucketDistSq = 40000.0f;
+    constexpr float NEAR_BUCKET_DIST_SQ = 40000.0f;
     // DAT_006164d0 default (FUN_00410130); distance gate in FUN_0051f2c0.
-    float G_SpaceDrawRange = 20000.0f;
+    float g_SpaceDrawRange = 20000.0f;
 
     // The queue's nodes are retail's ZItem family (RTTI: abstract base `Zitem`, no vftable of
     // its own; four leaves). Two slots each; the push site stores the vftable inline:
@@ -108,347 +108,347 @@ namespace
     // FUN_0051fbc0) -- no destructor slot, and nothing ever returns a node to either Heap.
     // The drain FUN_0051f810 calls slot 0. Slot 1 has no caller in the draw queue; it returns
     // the item's category (game objects: ship 0, solar 1; everything else 2).
-    enum EDrawNodeKind : uintptr_t
+    enum DrawNodeKind : uintptr_t
     {
-        kDrawNodeGameobj = 0,
-        kDrawNodeAsteroidFar = 1,
-        kDrawNodeTexturePanelPiece = 2,
+        DRAW_NODE_GAMEOBJ = 0,
+        DRAW_NODE_ASTEROID_FAR = 1,
+        DRAW_NODE_TEXTURE_PANEL_PIECE = 2,
     };
     // Zitem (abstract): vftable +0, sort key +4, the drawn object +8.
-    struct FZItem
+    struct CFZItem
     {
-        virtual void Draw(FSpaceCamera* Cam) = 0; // vt+0x00
+        virtual void Draw(CSpaceCamera* cam) = 0; // vt+0x00
         virtual int GetCategory() = 0;                 // vt+0x04
-        float DistSq;           // +0x04  sort key
-        void* Object;           // +0x08  Gameobj* / FNebulaEffect* / FCliAsteroid* / FTexturePanels*
+        float m_DistSq;           // +0x04  sort key
+        void* m_Object;           // +0x08  Gameobj* / CNebulaEffect* / FCliAsteroid* / CTexturePanels*
     };
-    static_assert(sizeof(FZItem) == 0xc, "Zitem sizeof 0xc");
+    static_assert(sizeof(CFZItem) == 0xc, "Zitem sizeof 0xc");
 
     // ZItemNebula, vftable 0x005dc01c; Object = the StarSys nebula.
-    struct FZItemNebula final : FZItem
+    struct CFZItemNebula final : CFZItem
     {
         // LAB_0051ba00: Object vt+0x10 (DrawFogShell)(Cam), then Object vt+0x14
         // (DrawExteriorBitsPass)(Cam). No test of the object or either slot.
-        void Draw(FSpaceCamera* Cam) override;
+        void Draw(CSpaceCamera* cam) override;
         // LAB_00517320: return 2.
         int GetCategory() override { return 2; }
     };
-    static_assert(sizeof(FZItemNebula) == 0xc, "ZItemNebula sizeof 0xc");
+    static_assert(sizeof(CFZItemNebula) == 0xc, "ZItemNebula sizeof 0xc");
 
     // ZItemGameObject, vftable 0x005dc364.
-    struct FZItemGameObject final : FZItem
+    struct CFZItemGameObject final : CFZItem
     {
         // LAB_0051f7a0: Object->vt+0x188(discarded OutLod, Cam, LodWord, 0, 0).
-        void Draw(FSpaceCamera* Cam) override;
+        void Draw(CSpaceCamera* cam) override;
         // LAB_0051f780: Object +0x1c (ManagerKind) 1 -> 0, 2 -> 1, anything else -> 2.
         int GetCategory() override;
-        unsigned LodWord;       // +0x0c  packed LOD
+        unsigned m_LODWord;       // +0x0c  packed LOD
     };
-    static_assert(sizeof(FZItemGameObject) == 0x10, "ZItemGameObject sizeof 0x10");
+    static_assert(sizeof(CFZItemGameObject) == 0x10, "ZItemGameObject sizeof 0x10");
 
     // ZItemAsteroidField, vftable 0x005dc034.
-    struct FZItemAsteroidField final : FZItem
+    struct CFZItemAsteroidField final : CFZItem
     {
         // LAB_0051bdf0: FUN_00522850(this = Object, Cam, LodWord).
-        void Draw(FSpaceCamera* Cam) override;
+        void Draw(CSpaceCamera* cam) override;
         // LAB_00517320: return 2.
         int GetCategory() override { return 2; }
-        unsigned LodWord;       // +0x0c  piece index
+        unsigned m_LODWord;       // +0x0c  piece index
     };
-    static_assert(sizeof(FZItemAsteroidField) == 0x10, "ZItemAsteroidField sizeof 0x10");
+    static_assert(sizeof(CFZItemAsteroidField) == 0x10, "ZItemAsteroidField sizeof 0x10");
 
-    // ZItemPlanetRing, vftable 0x005dc06c (the object is the ring's FTexturePanels).
-    struct FZItemPlanetRing final : FZItem
+    // ZItemPlanetRing, vftable 0x005dc06c (the object is the ring's CTexturePanels).
+    struct CFZItemPlanetRing final : CFZItem
     {
         // LAB_0051c1e0: Object vt+0x10 (slot 4 DrawPiece)(Cam, LodWord), dispatched
         // through the object's vtable by TexturePanelsDrawPiece (texture_panels.h).
-        void Draw(FSpaceCamera* Cam) override;
+        void Draw(CSpaceCamera* cam) override;
         // LAB_00517320: return 2.
         int GetCategory() override { return 2; }
-        unsigned LodWord;       // +0x0c  piece index
+        unsigned m_LODWord;       // +0x0c  piece index
     };
-    static_assert(sizeof(FZItemPlanetRing) == 0x10, "ZItemPlanetRing sizeof 0x10");
+    static_assert(sizeof(CFZItemPlanetRing) == 0x10, "ZItemPlanetRing sizeof 0x10");
 
-    struct FDrawBucket
+    struct DrawBucket
     {
-        std::vector<FZItem*> Nodes;
+        std::vector<CFZItem*> nodes;
     };
 
     // DAT_00675350 / DAT_00675340 (static initializers LAB_0051ec20 / LAB_0051ec50).
-    Heap G_DrawNodeHeap(0x10, -1);
-    Heap G_DrawNodeHeap12(0xc, -1);
+    Heap g_DrawNodeHeap(0x10, -1);
+    Heap g_DrawNodeHeap12(0xc, -1);
     // DAT_006752f0..0x0067533f -- five 0x10-byte vectors (LAB_0051ecb0 constructs them).
-    FDrawBucket G_Buckets[kDrawBucketCount];
+    DrawBucket g_Buckets[DRAW_BUCKET_COUNT];
 
     // FUN_0051ec80 -- every caller passes 0xc or 0x10.
-    void* ZItemAlloc(size_t Size)
+    void* ZItemAlloc(size_t size)
     {
-        if (Size == 0xc)
-            return G_DrawNodeHeap12.Malloc();
-        if (Size == 0x10)
-            return G_DrawNodeHeap.Malloc();
-        return malloc(Size);
+        if (size == 0xc)
+            return g_DrawNodeHeap12.Malloc();
+        if (size == 0x10)
+            return g_DrawNodeHeap.Malloc();
+        return malloc(size);
     }
     // DAT_0067524c / DAT_00675244 / DAT_00675248 / DAT_00675230 — field enclosure.
     // 4c: 0=none, 1=partial, 2=fully inside. 44: selected field object. 48: radius². 30: best score.
-    int G_FieldEnclosure = kFieldEnclosureNone;
-    FNebulaEffect* G_FieldController = nullptr;
-    float G_FieldRadiusSq = 0.0f;
+    int g_FieldEnclosure = FIELD_ENCLOSURE_NONE;
+    CNebulaEffect* g_FieldController = nullptr;
+    float g_FieldRadiusSq = 0.0f;
     // DAT_00675230 is seeded at load by the static initializer LAB_0051b2d0 to DAT_006164d0
     // squared, DAT_006164d0 being 20000 by then.
-    float G_FieldBestScore = 20000.0f * 20000.0f;
+    float g_FieldBestScore = 20000.0f * 20000.0f;
     // DAT_0067517c (FUN_0050c620) is the live star list; it lives in star_sphere.cpp
-    // (StarSphereList), filled by FUN_0050c630 from the solar ini reader's "star" key.
+    // (GetStarSphereList), filled by FUN_0050c630 from the solar ini reader's "star" key.
 
     // DAT_00675368 (draw-queue object DAT_00675360 +8) — the pass's far plane, written only by
     // FUN_0051c200 and read back by FUN_0051f2c0 / FUN_0051f950.
-    float G_DrawCtxZFar = 250000.0f;
+    float g_DrawCtxZFar = 250000.0f;
     // DAT_00675364 (draw-queue object +4) — FUN_0051c200's second argument. Nothing reads it.
-    unsigned G_DrawCtxParam2 = 0;
+    unsigned g_DrawCtxParam2 = 0;
     // DAT_00610534
-    constexpr float kDefaultZFar = 250000.0f;
+    constexpr float DEFAULT_Z_FAR = 250000.0f;
     // DAT_006164d4 — FUN_00410130: 1000+20000; jump-arm SetNearFar far arg.
-    float G_SpaceDrawFar = 21000.0f;
+    float g_SpaceDrawFar = 21000.0f;
     // DAT_00675360 (draw-queue object +0) — FUN_0051c200's first argument.
-    unsigned G_SceneLayerFlags = 0;
+    unsigned g_SceneLayerFlags = 0;
 
-    // Effect type live lists: G_EffectTypeBuckets in effect_type_list.cpp (DAT_00674ce0..).
+    // Effect type live lists: g_EffectTypeBuckets in effect_type_list.cpp (DAT_00674ce0..).
 
     // DAT_006798f8/f9/fa — [Ambient] color bytes, and DAT_0067986c/6d/6e — the working copy
     // after the AMBIENT option add. Both are StarSys globals (star_sys.cpp); FUN_005554d0
     // below is a StarSys.cpp function that reads and writes them.
-    unsigned char (&G_AmbientBaseRgb)[3] = G_StarSysAmbientRgb;
-    unsigned char (&G_AmbientWorkRgb)[3] = G_StarSysAmbientWorkRgb;
+    unsigned char (&g_AmbientBaseRGB)[3] = g_StarSysAmbientRGB;
+    unsigned char (&g_AmbientWorkRGB)[3] = g_StarSysAmbientWorkRGB;
     // DAT_00679868/69/6a — lerped ambient when the object's nebula supplies RGB.
-    unsigned char G_AmbientLerpRgb[3] = {0, 0, 0};
+    unsigned char g_AmbientLerpRGB[3] = {0, 0, 0};
 
     // DAT_00678980..9c — embedded light-grid root node (FUN_00537c30 / FUN_00537d20).
-    // Layout: Child[4] @+0, Payload @+0x10, CellX @+0x14, CellZ @+0x18, HalfSize @+0x1c.
+    // Layout: Child[4] @+0, Payload @+0x10, CellX @+0x14, CellZ @+0x18, halfSize @+0x1c.
     struct FLightGridPayload
     {
-        FLightGridPayload* Next; // +0
-        FEngineLight* Light;     // +4
-        int Ix;                  // +8
-        int Iz;                  // +0xc
-        int Range;               // +0x10
+        FLightGridPayload* next; // +0
+        CEngineLight* light;     // +4
+        int ix;                  // +8
+        int iz;                  // +0xc
+        int range;               // +0x10
     };
     struct FLightGridNode
     {
-        FLightGridNode* Child[4]; // +0,+4,+8,+0xc
-        FLightGridPayload* Payload; // +0x10
-        int CellX;                // +0x14
-        int CellZ;                // +0x18
-        int HalfSize;             // +0x1c
+        FLightGridNode* child[4]; // +0,+4,+8,+0xc
+        FLightGridPayload* payload; // +0x10
+        int cellX;                // +0x14
+        int cellZ;                // +0x18
+        int halfSize;             // +0x1c
     };
     static_assert(sizeof(FLightGridPayload) == 0x14, "payload node 0x14");
     static_assert(sizeof(FLightGridNode) == 0x20, "tree node 0x20");
 
-    FLightGridNode G_LightGridRoot = {};
+    FLightGridNode g_LightGridRoot = {};
     // DAT_00675578 — 256×0x14 payload pool; free head DAT_00676978.
-    FLightGridPayload G_LightPayloadPool[256] = {};
-    FLightGridPayload* G_LightPayloadFree = nullptr;
+    FLightGridPayload g_LightPayloadPool[256] = {};
+    FLightGridPayload* g_LightPayloadFree = nullptr;
     // DAT_0067697c — 256×0x20 tree pool; free head DAT_0067897c.
-    FLightGridNode G_LightTreePool[256] = {};
-    FLightGridNode* G_LightTreeFree = nullptr;
+    FLightGridNode g_LightTreePool[256] = {};
+    FLightGridNode* g_LightTreeFree = nullptr;
 
-    bool CameraHasWatchedObject(FSpaceCamera* Cam)
+    bool CameraHasWatchedObject(CSpaceCamera* cam)
     {
         // FUN_0051b250's head: the watcher at +0xc0 set, and the object it yields (watcher - 8)
         // non-null. There is no test of `this`; the caller test lives in SpaceApp::Update.
-        FGameCamera* Gc = reinterpret_cast<FGameCamera*>(Cam);
-        const void* Watched = Gc->Watched.target();
-        if (Watched == nullptr)
+        CGameCamera* gc = reinterpret_cast<CGameCamera*>(cam);
+        const void* watched = gc->m_Watched.Target();
+        if (watched == nullptr)
             return false;
-        if (reinterpret_cast<uintptr_t>(Watched) == 8)
+        if (reinterpret_cast<uintptr_t>(watched) == 8)
             return false;
         return true;
     }
 
     // FUN_0051ed20 (thiscall on the queue DAT_00675360) -- for each of the five bucket vectors:
     // free() every pointer (null included) then erase the whole range (the storage stays). The
-    // nodes came from Heap::Malloc, which on an empty free list is malloc(ElementSize), and
+    // nodes came from Heap::Malloc, which on an empty free list is malloc(m_ElementSize), and
     // nothing ever pushes onto those free lists, so free() is the matching release.
     void ClearBuckets()
     {
-        for (unsigned B = 0; B < kDrawBucketCount; ++B)
+        for (unsigned b = 0; b < DRAW_BUCKET_COUNT; ++b)
         {
-            FDrawBucket& Buck = G_Buckets[B];
-            for (size_t I = 0; I < Buck.Nodes.size(); ++I)
-                free(Buck.Nodes[I]);
-            Buck.Nodes.clear();
+            DrawBucket& buck = g_Buckets[b];
+            for (size_t i = 0; i < buck.nodes.size(); ++i)
+                free(buck.nodes[i]);
+            buck.nodes.clear();
         }
     }
 
     // FUN_0051f140 -- push_back of Node onto bucket vector 2 (DAT_00675310). The pointer is
     // appended as given, null too.
-    void ZItemQueuePushBucket2(FZItem* Node)
+    void ZItemQueuePushBucket2(CFZItem* node)
     {
-        G_Buckets[2].Nodes.push_back(Node);
+        g_Buckets[2].nodes.push_back(node);
     }
 
     // The ZItemNebula push inlined three times in FUN_0051b730; the pointer -- null when the
     // heap failed -- goes to bucket 2 through FUN_0051f140.
-    void PushNebulaZItem(float Score, void* Nebula)
+    void PushNebulaZItem(float score, void* nebula)
     {
-        void* const Mem = ZItemAlloc(0xc);
-        FZItem* Node = nullptr;
-        if (Mem != nullptr)
+        void* const mem = ZItemAlloc(0xc);
+        CFZItem* node = nullptr;
+        if (mem != nullptr)
         {
-            Node = new (Mem) FZItemNebula();
-            Node->DistSq = Score;
-            Node->Object = Nebula;
+            node = new (mem) CFZItemNebula();
+            node->m_DistSq = score;
+            node->m_Object = nebula;
         }
-        ZItemQueuePushBucket2(Node);
+        ZItemQueuePushBucket2(node);
     }
 
     // FUN_0051b730 (thiscall on the camera) -- pick the field controller DAT_00675244 among the
     // StarSys nebulae; every other one is queued as a ZItemNebula in bucket 2 (FUN_0051f140),
     // drawn by FUN_0051f8d0's far pass. No test of the camera, a nebula, its zone or any vtable
     // entry.
-    void SelectFieldControllers(FSpaceCamera* Cam)
+    void SelectFieldControllers(CSpaceCamera* cam)
     {
         // Best score = DAT_006164d0 squared (stored float).
-        G_FieldBestScore = (float)((double)G_SpaceDrawRange *
-                                              G_SpaceDrawRange);
-        G_FieldController = nullptr;
-        G_FieldEnclosure = kFieldEnclosureNone;
-        G_FieldRadiusSq = 0.0f;
+        g_FieldBestScore = (float)((double)g_SpaceDrawRange *
+                                              g_SpaceDrawRange);
+        g_FieldController = nullptr;
+        g_FieldEnclosure = FIELD_ENCLOSURE_NONE;
+        g_FieldRadiusSq = 0.0f;
 
         // [EFFECTS] and NEBULA.
-        if (GetGameOption(kGameOptEffectsGroup) == 0)
+        if (GetGameOption(GAME_OPT_EFFECTS_GROUP) == 0)
             return;
-        if (GetGameOption(kGameOptNebula) == 0)
+        if (GetGameOption(GAME_OPT_NEBULA) == 0)
             return;
 
-        ICamera* const Camera = AsCamera(Cam);
+        ICamera* const camera = AsCamera(cam);
 
         // FUN_005553a0's list.
-        std::list<FNebulaEffect*>& Nebulae = StarSysNebulaList();
-        for (std::list<FNebulaEffect*>::iterator It = Nebulae.begin(); It != Nebulae.end(); ++It)
+        std::list<CNebulaEffect*>& nebulae = StarSysNebulaList();
+        for (std::list<CNebulaEffect*>::iterator it = nebulae.begin(); it != nebulae.end(); ++it)
         {
-            FNebulaEffect* const Field = *It;
+            CNebulaEffect* const field = *it;
 
             // d = zone - camera, kept unrounded.
-            Universe::IZone* const Zone = Field->GetZone();
-            const Vector* const CamPos = Camera->GetPosition();
-            float const* const ZonePos = &Zone->GetPos().x;
-            const double Dz = (double)ZonePos[2] - CamPos->z;
-            const double Dy = (double)ZonePos[1] - CamPos->y;
-            const double Dx = (double)ZonePos[0] - CamPos->x;
+            Universe::IZone* const zone = field->GetZone();
+            const Vector* const camPos = camera->GetPosition();
+            float const* const zonePos = &zone->GetPos().x;
+            const double dz = (double)zonePos[2] - camPos->z;
+            const double dy = (double)zonePos[1] - camPos->y;
+            const double dx = (double)zonePos[0] - camPos->x;
 
             // |d| by one Newton step of the 0x5f3759df estimate; the sum and Dist are stored as
             // floats.
-            const double SumSq = Dx * Dx + Dy * Dy + Dz * Dz;
-            const float SumSqF = (float)SumSq;
-            int SumBits = BitCast<int>(SumSqF);
-            const int EstimateBits = 0x5f3759df - (SumBits >> 1);
-            float Estimate = BitCast<float>(EstimateBits);
-            const double Newton =
-                (1.5f - (double)Estimate * Estimate * SumSq * 0.5f) * Estimate;
-            const float Dist = (float)(Newton * SumSq);
+            const double sumSq = dx * dx + dy * dy + dz * dz;
+            const float sumSqF = (float)sumSq;
+            int sumBits = BitCast<int>(sumSqF);
+            const int estimateBits = 0x5f3759df - (sumBits >> 1);
+            float estimate = BitCast<float>(estimateBits);
+            const double newton =
+                (1.5f - (double)estimate * estimate * sumSq * 0.5f) * estimate;
+            const float dist = (float)(newton * sumSq);
 
             // Each intermediate is stored as a float.
-            const float InvDist = (float)(1.0 / Dist);
-            Vector Dir;
-            Dir.x = (float)(InvDist * Dx);
-            Dir.y = (float)(InvDist * Dy);
-            Dir.z = (float)(InvDist * Dz);
+            const float invDist = (float)(1.0 / dist);
+            Vector dir;
+            dir.x = (float)(invDist * dx);
+            dir.y = (float)(invDist * dy);
+            dir.z = (float)(invDist * dz);
 
             // Dist beyond the zone's extent along that direction (greater or unordered) scores
             // (Dist - hit)^2, otherwise 0.
-            const float ZoneHit = (float)Zone->GetRadiusAlong(Dir);
-            float Score = 0.0f;
-            if (!(Dist <= ZoneHit))
+            const float zoneHit = (float)zone->GetRadiusAlong(dir);
+            float score = 0.0f;
+            if (!(dist <= zoneHit))
             {
-                const double Beyond = (double)Dist - ZoneHit;
-                Score = (float)(Beyond * Beyond);
+                const double beyond = (double)dist - zoneHit;
+                score = (float)(beyond * beyond);
             }
 
             // Once a controller level is set, every further nebula is deferred with its score.
-            if (G_FieldEnclosure != kFieldEnclosureNone)
+            if (g_FieldEnclosure != FIELD_ENCLOSURE_NONE)
             {
-                PushNebulaZItem(Score, Field);
+                PushNebulaZItem(score, field);
                 continue;
             }
 
-            const float Enclose = Field->ZoneExteriorFactor((const float*)Camera->GetPosition());
+            const float enclose = field->ZoneExteriorFactor((const float*)camera->GetPosition());
 
             // Fully inside: quality 2, the queue emptied (FUN_0051ed20), done.
-            if (Enclose >= 1.0f)
+            if (enclose >= 1.0f)
             {
-                G_FieldEnclosure = kFieldEnclosureInside;
-                G_FieldController = Field;
-                const double Radius = Field->GetFogEnd();
-                G_FieldRadiusSq = (float)(Radius * Radius);
+                g_FieldEnclosure = FIELD_ENCLOSURE_INSIDE;
+                g_FieldController = field;
+                const double radius = field->GetFogEnd();
+                g_FieldRadiusSq = (float)(radius * radius);
                 ClearBuckets();
                 return;
             }
 
             // Strictly above 0 (ordered) -- partial: the previous controller is deferred with
             // the best score, this one becomes it at quality 1.
-            if (Enclose > 0.0f)
+            if (enclose > 0.0f)
             {
-                if (G_FieldController != nullptr)
-                    PushNebulaZItem(G_FieldBestScore, G_FieldController);
-                G_FieldEnclosure = kFieldEnclosurePartial;
-                G_FieldController = Field;
-                const double Radius = Field->GetFogEnd();
-                G_FieldRadiusSq = (float)(Radius * Radius);
+                if (g_FieldController != nullptr)
+                    PushNebulaZItem(g_FieldBestScore, g_FieldController);
+                g_FieldEnclosure = FIELD_ENCLOSURE_PARTIAL;
+                g_FieldController = field;
+                const double radius = field->GetFogEnd();
+                g_FieldRadiusSq = (float)(radius * radius);
                 continue;
             }
 
             // Outside -- a score strictly below the best (>= and unordered are deferred)
             // replaces it, deferring the previous controller.
-            if (!(Score < G_FieldBestScore))
+            if (!(score < g_FieldBestScore))
             {
-                PushNebulaZItem(Score, Field);
+                PushNebulaZItem(score, field);
                 continue;
             }
-            if (G_FieldController != nullptr)
-                PushNebulaZItem(G_FieldBestScore, G_FieldController);
-            G_FieldBestScore = Score;
-            G_FieldController = Field;
+            if (g_FieldController != nullptr)
+                PushNebulaZItem(g_FieldBestScore, g_FieldController);
+            g_FieldBestScore = score;
+            g_FieldController = field;
         }
     }
 
 
 
     // DAT_006789d0 -- Gameobj.cpp's lazily acquired math engine (FUN_005b73e0 on first use).
-    I3DMathEngine* G_GameobjMathEngine = nullptr;
+    CI3DMathEngine* g_GameobjMathEngine = nullptr;
 }
 
     // FUN_00533880 -- QI DALib::g_Engine (no null test) for IFLAppearance; a failed QI still
     // releases a non-null local. Then Slot3 with no null test on the interface. The local is a
     // smart pointer in retail; nothing between QI and the release can throw.
-    bool SetAppearanceInstanceValue(InstanceIndex InstId, void* ArchPath)
+    bool SetAppearanceInstanceValue(InstanceIndex instID, void* archPath)
     {
-        IFLAppearance* Ifl = nullptr;
-        if (DALib::g_Engine->QueryInterface(Iids::FLAppearance, reinterpret_cast<void**>(&Ifl)) < 0)
+        IFLAppearance* ifl = nullptr;
+        if (DALib::g_Engine->QueryInterface(Iids::g_FLAppearance, reinterpret_cast<void**>(&ifl)) < 0)
         {
-            if (Ifl != nullptr)
-                Ifl->Release();
+            if (ifl != nullptr)
+                ifl->Release();
             return false;
         }
-        bool const bOk = Ifl->SetInstanceValue((int)InstId, ArchPath) >= 0;
-        if (Ifl != nullptr)
-            Ifl->Release();
-        return bOk;
+        bool const ok = ifl->SetInstanceValue((int)instID, archPath) >= 0;
+        if (ifl != nullptr)
+            ifl->Release();
+        return ok;
     }
 
     // FUN_00533930 -- the same shape as FUN_00533880 around Slot8.
-    bool GetAppearanceOverrideMaterial(unsigned long Index, void** Out)
+    bool GetAppearanceOverrideMaterial(unsigned long index, void** out)
     {
-        IFLAppearance* Ifl = nullptr;
-        if (DALib::g_Engine->QueryInterface(Iids::FLAppearance, reinterpret_cast<void**>(&Ifl)) < 0)
+        IFLAppearance* ifl = nullptr;
+        if (DALib::g_Engine->QueryInterface(Iids::g_FLAppearance, reinterpret_cast<void**>(&ifl)) < 0)
         {
-            if (Ifl != nullptr)
-                Ifl->Release();
+            if (ifl != nullptr)
+                ifl->Release();
             return false;
         }
-        bool const bOk = Ifl->GetOverrideMaterial(Index, Out) >= 0;
-        if (Ifl != nullptr)
-            Ifl->Release();
-        return bOk;
+        bool const ok = ifl->GetOverrideMaterial(index, out) >= 0;
+        if (ifl != nullptr)
+            ifl->Release();
+        return ok;
     }
 
 namespace
@@ -465,192 +465,192 @@ namespace
     }
 
     // The body shared by LAB_00537ba0, FUN_00537c30 and FUN_005382f0: the root's first seven
-    // dwords (DAT_00678980..98) zeroed, HalfSize (DAT_0067899c) set, and each pool rethreaded
+    // dwords (DAT_00678980..98) zeroed, halfSize (DAT_0067899c) set, and each pool rethreaded
     // through its first dword only (element i -> element i-1, the head the last element).
-    void LightGridResetPools(int RootHalfSize)
+    void LightGridResetPools(int rootHalfSize)
     {
-        G_LightGridRoot.Child[0] = nullptr;
-        G_LightGridRoot.Child[1] = nullptr;
-        G_LightGridRoot.Child[2] = nullptr;
-        G_LightGridRoot.Child[3] = nullptr;
-        G_LightGridRoot.Payload = nullptr;
-        G_LightGridRoot.CellX = 0;
-        G_LightGridRoot.CellZ = 0;
-        G_LightGridRoot.HalfSize = RootHalfSize;
+        g_LightGridRoot.child[0] = nullptr;
+        g_LightGridRoot.child[1] = nullptr;
+        g_LightGridRoot.child[2] = nullptr;
+        g_LightGridRoot.child[3] = nullptr;
+        g_LightGridRoot.payload = nullptr;
+        g_LightGridRoot.cellX = 0;
+        g_LightGridRoot.cellZ = 0;
+        g_LightGridRoot.halfSize = rootHalfSize;
 
-        FLightGridPayload* PayloadPrev = nullptr;
-        for (int I = 0; I < 256; ++I)
+        FLightGridPayload* payloadPrev = nullptr;
+        for (int i = 0; i < 256; ++i)
         {
-            G_LightPayloadPool[I].Next = PayloadPrev;
-            PayloadPrev = &G_LightPayloadPool[I];
+            g_LightPayloadPool[i].next = payloadPrev;
+            payloadPrev = &g_LightPayloadPool[i];
         }
-        G_LightPayloadFree = PayloadPrev;
+        g_LightPayloadFree = payloadPrev;
 
-        FLightGridNode* TreePrev = nullptr;
-        for (int I = 0; I < 256; ++I)
+        FLightGridNode* treePrev = nullptr;
+        for (int i = 0; i < 256; ++i)
         {
-            G_LightTreePool[I].Child[0] = TreePrev;
-            TreePrev = &G_LightTreePool[I];
+            g_LightTreePool[i].child[0] = treePrev;
+            treePrev = &g_LightTreePool[i];
         }
-        G_LightTreeFree = TreePrev;
+        g_LightTreeFree = treePrev;
     }
 
     // DAT_006789a0 -- the grid extent: 0x8ca0 from the static initializer, 0x30d40 once
-    // FUN_00537c30 has run. FUN_005382f0 halves it into the root's HalfSize.
-    int G_LightGridExtent = 0;
+    // FUN_00537c30 has run. FUN_005382f0 halves it into the root's halfSize.
+    int g_LightGridExtent = 0;
 
-    // LAB_00537ba0 (XC static initializer): extent 0x8ca0, HalfSize 0x4650, pools threaded.
+    // LAB_00537ba0 (XC static initializer): extent 0x8ca0, halfSize 0x4650, pools threaded.
     bool LightGridStaticInit()
     {
-        G_LightGridExtent = 0x8ca0;
+        g_LightGridExtent = 0x8ca0;
         LightGridResetPools(0x4650);
         return true;
     }
-    bool const G_bLightGridStaticInit = LightGridStaticInit();
+    bool const LIGHT_GRID_STATIC_INIT = LightGridStaticInit();
 
     FLightGridNode* LightGridAllocTreeNode()
     {
-        FLightGridNode* Node = G_LightTreeFree;
-        if (Node == nullptr)
+        FLightGridNode* node = g_LightTreeFree;
+        if (node == nullptr)
             return nullptr;
-        G_LightTreeFree = reinterpret_cast<FLightGridNode*>(Node->Child[0]);
-        Node->Child[0] = nullptr;
-        Node->Child[1] = nullptr;
-        Node->Child[2] = nullptr;
-        Node->Child[3] = nullptr;
-        Node->Payload = nullptr;
-        return Node;
+        g_LightTreeFree = reinterpret_cast<FLightGridNode*>(node->child[0]);
+        node->child[0] = nullptr;
+        node->child[1] = nullptr;
+        node->child[2] = nullptr;
+        node->child[3] = nullptr;
+        node->payload = nullptr;
+        return node;
     }
 
     FLightGridPayload* LightGridAllocPayload()
     {
-        FLightGridPayload* Node = G_LightPayloadFree;
-        if (Node == nullptr)
+        FLightGridPayload* node = g_LightPayloadFree;
+        if (node == nullptr)
             return nullptr;
-        G_LightPayloadFree = Node->Next;
-        Node->Next = nullptr;
-        return Node;
+        g_LightPayloadFree = node->next;
+        node->next = nullptr;
+        return node;
     }
 
     // FUN_00537d20 — insert light record into the XZ quadtree (thiscall on pool owner).
-    void LightGridInsert(FLightGridNode* Node, int const* Record5)
+    void LightGridInsert(FLightGridNode* node, int const* record5)
     {
-        if (Node == nullptr || Record5 == nullptr)
+        if (node == nullptr || record5 == nullptr)
             return;
 
-        int Radius = Record5[4];
-        FLightGridNode* Cur = Node;
-        while (Radius <= Cur->HalfSize)
+        int radius = record5[4];
+        FLightGridNode* cur = node;
+        while (radius <= cur->halfSize)
         {
-            int RelX = Record5[2] - Cur->CellX;
-            int RelZ = Record5[3] - Cur->CellZ;
+            int relX = record5[2] - cur->cellX;
+            int relZ = record5[3] - cur->cellZ;
 
-            if (RelX < Radius)
+            if (relX < radius)
             {
-                if (RelZ < Radius)
+                if (relZ < radius)
                 {
-                    FLightGridNode* Child = Cur->Child[1];
-                    if (Child == nullptr)
+                    FLightGridNode* child = cur->child[1];
+                    if (child == nullptr)
                     {
-                        Child = LightGridAllocTreeNode();
-                        if (Child == nullptr)
+                        child = LightGridAllocTreeNode();
+                        if (child == nullptr)
                             goto AfterChild1;
-                        int Half = Cur->HalfSize / 2;
-                        Child->HalfSize = Half;
-                        Child->CellX = Cur->CellX - Half;
-                        Child->CellZ = Cur->CellZ - Half;
-                        Cur->Child[1] = Child;
+                        int half = cur->halfSize / 2;
+                        child->halfSize = half;
+                        child->cellX = cur->cellX - half;
+                        child->cellZ = cur->cellZ - half;
+                        cur->child[1] = child;
                     }
-                    LightGridInsert(Child, Record5);
+                    LightGridInsert(child, record5);
                 }
             AfterChild1:
-                if (-RelZ < Radius)
+                if (-relZ < radius)
                 {
-                    FLightGridNode* Child = Cur->Child[3];
-                    if (Child == nullptr)
+                    FLightGridNode* child = cur->child[3];
+                    if (child == nullptr)
                     {
-                        Child = LightGridAllocTreeNode();
-                        if (Child == nullptr)
+                        child = LightGridAllocTreeNode();
+                        if (child == nullptr)
                             goto AfterChild3;
-                        int Half = Cur->HalfSize / 2;
-                        Child->HalfSize = Half;
-                        Child->CellX = Cur->CellX - Half;
-                        Child->CellZ = Cur->CellZ + Half;
-                        Cur->Child[3] = Child;
+                        int half = cur->halfSize / 2;
+                        child->halfSize = half;
+                        child->cellX = cur->cellX - half;
+                        child->cellZ = cur->cellZ + half;
+                        cur->child[3] = child;
                     }
-                    LightGridInsert(Child, Record5);
+                    LightGridInsert(child, record5);
                 }
             }
         AfterChild3:
-            if (Radius <= -RelX)
+            if (radius <= -relX)
                 return;
-            if (RelZ < Radius)
+            if (relZ < radius)
             {
-                FLightGridNode* Child = Cur->Child[0];
-                if (Child == nullptr)
+                FLightGridNode* child = cur->child[0];
+                if (child == nullptr)
                 {
-                    Child = LightGridAllocTreeNode();
-                    if (Child == nullptr)
+                    child = LightGridAllocTreeNode();
+                    if (child == nullptr)
                         goto AfterChild0;
-                    int Half = Cur->HalfSize / 2;
-                    Child->HalfSize = Half;
-                    Child->CellX = Cur->CellX + Half;
-                    Child->CellZ = Cur->CellZ - Half;
-                    Cur->Child[0] = Child;
+                    int half = cur->halfSize / 2;
+                    child->halfSize = half;
+                    child->cellX = cur->cellX + half;
+                    child->cellZ = cur->cellZ - half;
+                    cur->child[0] = child;
                 }
-                LightGridInsert(Child, Record5);
+                LightGridInsert(child, record5);
             }
         AfterChild0:
-            if (Radius <= -RelZ)
+            if (radius <= -relZ)
                 return;
             {
-                FLightGridNode* Child = Cur->Child[2];
-                if (Child == nullptr)
+                FLightGridNode* child = cur->child[2];
+                if (child == nullptr)
                 {
-                    Child = LightGridAllocTreeNode();
-                    if (Child == nullptr)
+                    child = LightGridAllocTreeNode();
+                    if (child == nullptr)
                         return;
-                    int Half = Cur->HalfSize / 2;
-                    Child->HalfSize = Half;
-                    Child->CellX = Cur->CellX + Half;
-                    Child->CellZ = Cur->CellZ + Half;
-                    Cur->Child[2] = Child;
+                    int half = cur->halfSize / 2;
+                    child->halfSize = half;
+                    child->cellX = cur->cellX + half;
+                    child->cellZ = cur->cellZ + half;
+                    cur->child[2] = child;
                 }
-                Radius = Record5[4];
-                Cur = Child;
+                radius = record5[4];
+                cur = child;
             }
         }
 
-        FLightGridPayload* Payload = LightGridAllocPayload();
-        if (Payload == nullptr)
+        FLightGridPayload* payload = LightGridAllocPayload();
+        if (payload == nullptr)
             return;
-        Payload->Next = Cur->Payload;
-        Payload->Light = reinterpret_cast<FEngineLight*>((uintptr_t)(
-            (unsigned)Record5[1]));
-        Payload->Ix = Record5[2];
-        Payload->Iz = Record5[3];
-        Payload->Range = Record5[4];
-        Cur->Payload = Payload;
+        payload->next = cur->payload;
+        payload->light = reinterpret_cast<CEngineLight*>((uintptr_t)(
+            (unsigned)record5[1]));
+        payload->ix = record5[2];
+        payload->iz = record5[3];
+        payload->range = record5[4];
+        cur->payload = payload;
     }
 
     // FUN_00537c30 — reset pools + insert every Flags&8 light from DAT_00675570.
     void LightGridRebuildImpl()
     {
-        G_LightGridExtent = 0x30d40;
+        g_LightGridExtent = 0x30d40;
         LightGridResetPools(0x186a0);
 
-        for (FEngineLight* Light = EngineLightGameListHead(); Light != nullptr;
-             Light = EngineLightGameListNext(Light))
+        for (CEngineLight* light = EngineLightGameListHead(); light != nullptr;
+             light = EngineLightGameListNext(light))
         {
-            if ((Light->Flags & kLightFlagEnabled) == 0)
+            if ((light->m_Flags & LIGHT_FLAG_ENABLED) == 0)
                 continue;
-            int Record[5];
-            Record[0] = 0;
-            Record[1] = (int)reinterpret_cast<uintptr_t>(Light);
-            Record[2] = (int)Light->Position.x;
-            Record[3] = (int)Light->Position.z;
-            Record[4] = (int)Light->D3d.Range;
-            LightGridInsert(&G_LightGridRoot, Record);
+            int record[5];
+            record[0] = 0;
+            record[1] = (int)reinterpret_cast<uintptr_t>(light);
+            record[2] = (int)light->m_Position.x;
+            record[3] = (int)light->m_Position.z;
+            record[4] = (int)light->m_D3d.range;
+            LightGridInsert(&g_LightGridRoot, record);
         }
     }
 } // namespace
@@ -662,9 +662,9 @@ void LightGridRebuild()
 
 void LightGridReset()
 {
-    // FUN_005382f0: HalfSize = DAT_006789a0 / 2 (signed, rounds toward zero), then the same
+    // FUN_005382f0: halfSize = DAT_006789a0 / 2 (signed, rounds toward zero), then the same
     // root/pool reset.
-    LightGridResetPools(G_LightGridExtent / 2);
+    LightGridResetPools(g_LightGridExtent / 2);
 }
 
 namespace
@@ -672,121 +672,121 @@ namespace
     // DAT_00674f3c -- the screen-quad list key the effects pass flushes; its static initializer
     // LAB_004f6ed0 sets it to -1 and nothing else writes it. -1 is FUN_00403ea0's "current
     // list" key DAT_0061648c: the container of the current material key is flushed.
-    unsigned long G_EffectsListKey = 0xffffffff;
+    unsigned long g_EffectsListKey = 0xffffffff;
 
     // FUN_00538200 (thiscall on the pool DAT_00675578). `this` is only handed on to the
     // recursion, so the port drops it. A null node returns 0; nothing else is tested. The node
     // itself goes first when it holds a payload, then the children in retail's order (signed
     // compares); each writes after what is already collected.
-    int LightTreeCollect(FLightGridNode** OutSlot, FLightGridNode* Node, int const* Query)
+    int LightTreeCollect(FLightGridNode** outSlot, FLightGridNode* node, int const* query)
     {
-        if (Node == nullptr)
+        if (node == nullptr)
             return 0;
-        int Count = 0;
-        if (Node->Payload != nullptr)
+        int count = 0;
+        if (node->payload != nullptr)
         {
-            *OutSlot = Node;
-            Count = 1;
+            *outSlot = node;
+            count = 1;
         }
-        int const RelX = Query[2] - Node->CellX;
-        int const RelZ = Query[3] - Node->CellZ;
-        int const Radius = Query[4];
-        if (RelX < Radius)
+        int const relX = query[2] - node->cellX;
+        int const relZ = query[3] - node->cellZ;
+        int const radius = query[4];
+        if (relX < radius)
         {
-            if (RelZ < Radius)
-                Count += LightTreeCollect(OutSlot + Count, Node->Child[1], Query);
-            if (-RelZ < Radius)
-                Count += LightTreeCollect(OutSlot + Count, Node->Child[3], Query);
+            if (relZ < radius)
+                count += LightTreeCollect(outSlot + count, node->child[1], query);
+            if (-relZ < radius)
+                count += LightTreeCollect(outSlot + count, node->child[3], query);
         }
-        if (-RelX >= Radius)
-            return Count;
+        if (-relX >= radius)
+            return count;
 
-        if (RelZ < Radius)
-            Count += LightTreeCollect(OutSlot + Count, Node->Child[0], Query);
-        if (-RelZ < Radius)
-            Count += LightTreeCollect(OutSlot + Count, Node->Child[2], Query);
-        return Count;
+        if (relZ < radius)
+            count += LightTreeCollect(outSlot + count, node->child[0], query);
+        if (-relZ < radius)
+            count += LightTreeCollect(outSlot + count, node->child[2], query);
+        return count;
     }
 
     // FUN_00537f40. Nothing is tested and nothing is capped but the sorted list (0x100).
-    int CollectNearbyLights(FEngineLight** OutSlots, int MaxSlots, float const* Pos3, float Radius,
-                            unsigned char Flag)
+    int CollectNearbyLights(CEngineLight** outSlots, int maxSlots, float const* pos3, float radius,
+                            unsigned char flag)
     {
         // The query's first two dwords are never written or read.
-        int const Ix = (int)Pos3[0];
-        int const Iz = (int)Pos3[2];
-        int const Ir = (int)Radius;
-        int Query[5] = {};
-        Query[2] = Ix;
-        Query[3] = Iz;
-        Query[4] = Ir;
+        int const ix = (int)pos3[0];
+        int const iz = (int)pos3[2];
+        int const ir = (int)radius;
+        int query[5] = {};
+        query[2] = ix;
+        query[3] = iz;
+        query[4] = ir;
 
         // The root first when it holds a payload, then FUN_00538200 into its children in the
         // same order as the recursion. Retail's frame holds 0x101 slots and bounds none of the
         // appends.
-        FLightGridNode* Scratch[0x101];
-        int Collected = 0;
-        if (G_LightGridRoot.Payload != nullptr)
+        FLightGridNode* scratch[0x101];
+        int collected = 0;
+        if (g_LightGridRoot.payload != nullptr)
         {
-            Scratch[0] = &G_LightGridRoot;
-            Collected = 1;
+            scratch[0] = &g_LightGridRoot;
+            collected = 1;
         }
-        int const RelX = Ix - G_LightGridRoot.CellX;
-        int const RelZ = Iz - G_LightGridRoot.CellZ;
-        if (RelX < Ir)
+        int const relX = ix - g_LightGridRoot.cellX;
+        int const relZ = iz - g_LightGridRoot.cellZ;
+        if (relX < ir)
         {
-            if (RelZ < Ir)
-                Collected += LightTreeCollect(Scratch + Collected, G_LightGridRoot.Child[1], Query);
-            if (-RelZ < Ir)
-                Collected += LightTreeCollect(Scratch + Collected, G_LightGridRoot.Child[3], Query);
+            if (relZ < ir)
+                collected += LightTreeCollect(scratch + collected, g_LightGridRoot.child[1], query);
+            if (-relZ < ir)
+                collected += LightTreeCollect(scratch + collected, g_LightGridRoot.child[3], query);
         }
-        if (-RelX < Ir)
+        if (-relX < ir)
         {
-            if (RelZ < Ir)
-                Collected += LightTreeCollect(Scratch + Collected, G_LightGridRoot.Child[0], Query);
-            if (-RelZ < Ir)
-                Collected += LightTreeCollect(Scratch + Collected, G_LightGridRoot.Child[2], Query);
+            if (relZ < ir)
+                collected += LightTreeCollect(scratch + collected, g_LightGridRoot.child[0], query);
+            if (-relZ < ir)
+                collected += LightTreeCollect(scratch + collected, g_LightGridRoot.child[2], query);
         }
 
         // Every payload of every collected node, skipped when a payload of the same light is
         // already listed, else inserted by binary search on the range (descending). The count
         // stops at 0x100; an insertion point at the full count is dropped.
-        FLightGridPayload* Sorted[0x100];
-        int SortedCount = 0;
-        for (int I = 0; I < Collected; ++I)
+        FLightGridPayload* sorted[0x100];
+        int sortedCount = 0;
+        for (int i = 0; i < collected; ++i)
         {
-            for (FLightGridPayload* Pay = Scratch[I]->Payload; Pay != nullptr; Pay = Pay->Next)
+            for (FLightGridPayload* pay = scratch[i]->payload; pay != nullptr; pay = pay->next)
             {
-                bool bListed = false;
-                for (int J = 0; J < SortedCount; ++J)
+                bool listed = false;
+                for (int j = 0; j < sortedCount; ++j)
                 {
-                    if (Sorted[J]->Light == Pay->Light)
+                    if (sorted[j]->light == pay->light)
                     {
-                        bListed = true;
+                        listed = true;
                         break;
                     }
                 }
-                if (bListed)
+                if (listed)
                     continue;
 
-                int Lo = 0;
-                int Hi = SortedCount;
-                while (Lo < Hi)
+                int lo = 0;
+                int hi = sortedCount;
+                while (lo < hi)
                 {
-                    int const Mid = (Lo + Hi) / 2;
-                    if (Pay->Range < Sorted[Mid]->Range)
-                        Lo = Mid + 1;
+                    int const mid = (lo + hi) / 2;
+                    if (pay->range < sorted[mid]->range)
+                        lo = mid + 1;
                     else
-                        Hi = Mid;
+                        hi = mid;
                 }
-                if (SortedCount < 0x100)
-                    ++SortedCount;
-                FLightGridPayload* Carry = Pay;
-                for (int K = Hi; K < SortedCount; ++K)
+                if (sortedCount < 0x100)
+                    ++sortedCount;
+                FLightGridPayload* carry = pay;
+                for (int k = hi; k < sortedCount; ++k)
                 {
-                    FLightGridPayload* const Next = Sorted[K];
-                    Sorted[K] = Carry;
-                    Carry = Next;
+                    FLightGridPayload* const next = sorted[k];
+                    sorted[k] = carry;
+                    carry = next;
                 }
             }
         }
@@ -794,36 +794,36 @@ namespace
         // In sorted order, until MaxSlots are taken: with Flag clear a light whose +0xb4 bit 0
         // is set is passed over; the rest are kept when (x - px)^2 + (z - pz)^2 is below
         // (range + radius)^2 (x87, unrounded; unordered drops the light).
-        int FilterCount = 0;
-        for (int I = 0; I < SortedCount; ++I)
+        int filterCount = 0;
+        for (int i = 0; i < sortedCount; ++i)
         {
-            if (FilterCount >= MaxSlots)
+            if (filterCount >= maxSlots)
                 break;
-            FLightGridPayload* const Pay = Sorted[I];
-            if (Flag == 0 && (Pay->Light->Flags & kLightFlagDynamic) != 0)
+            FLightGridPayload* const pay = sorted[i];
+            if (flag == 0 && (pay->light->m_Flags & LIGHT_FLAG_DYNAMIC) != 0)
                 continue;
-            double const Dx = (double)Pos3[0] - (double)Pay->Ix;
-            double const Dz = (double)Pos3[2] - (double)Pay->Iz;
-            double const Reach = (double)Pay->Range + (double)Radius;
-            if (Reach * Reach > Dz * Dz + Dx * Dx)
+            double const dx = (double)pos3[0] - (double)pay->ix;
+            double const dz = (double)pos3[2] - (double)pay->iz;
+            double const reach = (double)pay->range + (double)radius;
+            if (reach * reach > dz * dz + dx * dx)
             {
-                OutSlots[FilterCount] = Pay->Light;
-                ++FilterCount;
+                outSlots[filterCount] = pay->light;
+                ++filterCount;
             }
         }
 
         // Compacted in place through FUN_00410a40 on each kept light.
-        int OutCount = 0;
-        for (int I = 0; I < FilterCount; ++I)
+        int outCount = 0;
+        for (int i = 0; i < filterCount; ++i)
         {
-            FEngineLight* const Light = OutSlots[I];
-            if (Light->AffectsPoint(Pos3, Radius))
+            CEngineLight* const light = outSlots[i];
+            if (light->AffectsPoint(pos3, radius))
             {
-                OutSlots[OutCount] = Light;
-                ++OutCount;
+                outSlots[outCount] = light;
+                ++outCount;
             }
         }
-        return OutCount;
+        return outCount;
     }
 
     // FUN_00422440 is FogApplyColorAndRange (nebula.cpp) and FUN_004102c0 is
@@ -831,71 +831,71 @@ namespace
 
     // FUN_005554d0: NebulaBits is the containing nebula (Gameobj +0x38), fogFactor the float
     // lerp factor (Gameobj +0x3c); Camera is handed on to FUN_004104e0.
-    void StarSysApplyObjectLighting(float const* Pos3, float Radius, ICamera* Camera,
-                                    unsigned NebulaBits, float fogFactor,
-                                    unsigned char Flag)
+    void StarSysApplyObjectLighting(float const* pos3, float radius, ICamera* camera,
+                                    unsigned nebulaBits, float fogFactor,
+                                    unsigned char flag)
     {
-        Win3DDisable(kWin3DFog); // FUN_00421ed0(0xb60)
+        Win3DDisable(WIN3D_FOG); // FUN_00421ed0(0xb60)
 
-        if (GetGameOption(kGameOptLighting) == 0)
+        if (GetGameOption(GAME_OPT_LIGHTING) == 0)
         {
             EngineLightClearRegisteredList();
-            unsigned char White[3] = {0xff, 0xff, 0xff};
-            EngineLightSetAmbientRgbBytes(White);
+            unsigned char white[3] = {0xff, 0xff, 0xff};
+            EngineLightSetAmbientRGBBytes(white);
             return;
         }
 
-        int const AmbientOpt = GetGameOption(kGameOptAmbient);
-        for (int C = 0; C < 3; ++C)
+        int const ambientOpt = GetGameOption(GAME_OPT_AMBIENT);
+        for (int c = 0; c < 3; ++c)
         {
-            int Sum = (int)G_AmbientBaseRgb[C] + AmbientOpt;
-            if (Sum > 0xff)
-                Sum = 0xff;
-            G_AmbientWorkRgb[C] = (unsigned char)Sum;
+            int sum = (int)g_AmbientBaseRGB[c] + ambientOpt;
+            if (sum > 0xff)
+                sum = 0xff;
+            g_AmbientWorkRGB[c] = (unsigned char)sum;
         }
 
         // No nebula -> straight to the tail.
-        unsigned char const* AmbientPtr = G_AmbientWorkRgb;
-        FNebulaEffect* const Nebula = reinterpret_cast<FNebulaEffect*>((uintptr_t)NebulaBits);
-        if (Nebula != nullptr)
+        unsigned char const* ambientPtr = g_AmbientWorkRGB;
+        CNebulaEffect* const nebula = reinterpret_cast<CNebulaEffect*>((uintptr_t)nebulaBits);
+        if (nebula != nullptr)
         {
 
             // The nebula's ambient bytes, or null (which skips the lerp but not the fog block).
-            unsigned char const* const Src = Nebula->GetAmbientBytes();
-            if (Src != nullptr)
+            unsigned char const* const src = nebula->GetAmbientBytes();
+            if (src != nullptr)
             {
                 // Per channel: (src - work) * T + work + 0.5, truncated. No clamp: the low byte
                 // of the truncated int is kept. The product of a 9-bit int and a float is exact
                 // in double, as in the x87 register.
-                float const T = fogFactor;
-                for (int C = 0; C < 3; ++C)
+                float const t = fogFactor;
+                for (int c = 0; c < 3; ++c)
                 {
-                    int const Work = (int)G_AmbientWorkRgb[C];
-                    int const Diff = (int)Src[C] - Work;
-                    double const V = (double)Diff * (double)T +
-                                     (double)Work + 0.5;
-                    G_AmbientLerpRgb[C] = (unsigned char)(int)V;
+                    int const work = (int)g_AmbientWorkRGB[c];
+                    int const diff = (int)src[c] - work;
+                    double const v = (double)diff * (double)t +
+                                     (double)work + 0.5;
+                    g_AmbientLerpRGB[c] = (unsigned char)(int)v;
                 }
-                AmbientPtr = G_AmbientLerpRgb; // DAT_00679868
+                ambientPtr = g_AmbientLerpRGB; // DAT_00679868
             }
 
             // FUN_00422440 with the arguments evaluated right to left: the fog end for a
             // position (FUN_00509680), the fog start (LAB_00509660), the fog colour
             // (LAB_00509480).
-            float const FogEnd = Nebula->FogFactor(Pos3);
-            float const FogStart = Nebula->GetFogStart();
-            FColorRGB FogColor;
-            float const* const FogRgb = Nebula->CopyFogRgb(&FogColor.r);
-            FogApplyColorAndRange(FogRgb, FogStart, FogEnd);
+            float const fogEnd = nebula->FogFactor(pos3);
+            float const fogStart = nebula->GetFogStart();
+            ColorRGB fogColor;
+            float const* const fogRGB = nebula->CopyFogRGB(&fogColor.r);
+            FogApplyColorAndRange(fogRGB, fogStart, fogEnd);
         }
 
         // The shared tail: FUN_00410240, FUN_00537f40, FUN_004102c0.
-        EngineLightSetAmbientRgbBytes(AmbientPtr);
+        EngineLightSetAmbientRGBBytes(ambientPtr);
 
-        FEngineLight* LightSlots[4] = {};
-        int const Count = CollectNearbyLights(LightSlots, 4, Pos3, Radius, Flag);
-        EngineLightApplyList(LightSlots,
-                             (unsigned)Count, Camera, Pos3);
+        CEngineLight* lightSlots[4] = {};
+        int const count = CollectNearbyLights(lightSlots, 4, pos3, radius, flag);
+        EngineLightApplyList(lightSlots,
+                             (unsigned)count, camera, pos3);
     }
 
     // FUN_004fd040 (thiscall on GameObject+0x28) -- walk from the sentinel's next until the
@@ -904,411 +904,411 @@ namespace
     // (+0xd4) are null. Every other node is unlinked (prev->next = next, next->prev = prev), its companion cleared (FUN_00502d90),
     // the node freed (FUN_005b7e1d), and the count (+8) decremented. A kept node with a particle
     // gets particle +8 |= 1 and FUN_004f7af0. No test of the list or the sentinel.
-    void GameobjSweepEffectList(FGameobjEffectList* List)
+    void GameobjSweepEffectList(GameobjEffectList* list)
     {
-        FEffectListNode* Node = List->Head->Next;
-        while (Node != List->Head)
+        EffectListNode* node = list->m_Head->next;
+        while (node != list->m_Head)
         {
-            FEffectCompanion* const Companion = &Node->Companion;
-            bool bKeep = Companion->Effect != nullptr && (Companion->Effect->EffectFlags & 2) == 0;
-            if (!bKeep && Companion->Sound != nullptr && Companion->Sound->IsActive() != 0)
-                bKeep = true;
-            if (!bKeep && Companion->Light != nullptr && Companion->Light->Anim.Keys == nullptr)
-                bKeep = true;
+            EffectCompanion* const companion = &node->companion;
+            bool keep = companion->effect != nullptr && (companion->effect->m_EffectFlags & 2) == 0;
+            if (!keep && companion->sound != nullptr && companion->sound->IsActive() != 0)
+                keep = true;
+            if (!keep && companion->light != nullptr && companion->light->m_Anim.m_Keys == nullptr)
+                keep = true;
 
-            if (!bKeep)
+            if (!keep)
             {
-                FEffectListNode* const Next = Node->Next;
-                Node->Prev->Next = Next;
-                Node->Next->Prev = Node->Prev;
-                CliEffectCompanionClear(Companion);
-                ::operator delete(Node);
-                List->Count = List->Count - 1;
-                Node = Next;
+                EffectListNode* const next = node->next;
+                node->prev->next = next;
+                node->next->prev = node->prev;
+                CliEffectCompanionClear(companion);
+                ::operator delete(node);
+                list->m_Count = list->m_Count - 1;
+                node = next;
                 continue;
             }
 
-            if (Companion->Effect != nullptr)
+            if (companion->effect != nullptr)
             {
-                Companion->Effect->EffectFlags = (unsigned char)(Companion->Effect->EffectFlags | 1u);
-                Companion->Effect->LinkToTypeList();
+                companion->effect->m_EffectFlags = (unsigned char)(companion->effect->m_EffectFlags | 1u);
+                companion->effect->LinkToTypeList();
             }
-            Node = Node->Next;
+            node = node->next;
         }
     }
 
     // FUN_00539b40 — Gameobj vtable +0x184. No null tests. The perf value (FUN_004f70c0) stays
     // unrounded; strictly below 0.999 (DAT_005c8b68) clears the flag.
-    void GameobjUpdateDrawLighting(FClientGameobj* Self, FSpaceCamera* Camera)
+    void GameobjUpdateDrawLighting(CClientGameobj* self, CSpaceCamera* camera)
     {
-        Vector Center;
-        float const Radius = Self->GetPhysicalRadius(Center);
+        Vector center;
+        float const radius = self->GetPhysicalRadiusAndCenter(center);
 
-        unsigned Type;
-        Self->get_type(Type);
-        unsigned char Flag = (unsigned char)(((Type & (OBJ_MOON | OBJ_PLANET | OBJ_SUN | OBJ_JUMP_HOLE)) == 0) ? 1 : 0);
+        unsigned type;
+        self->GetType(type);
+        unsigned char flag = (unsigned char)(((type & (OBJ_MOON | OBJ_PLANET | OBJ_SUN | OBJ_JUMP_HOLE)) == 0) ? 1 : 0);
         if (EffectPerfOneMinus() < 0.999)
-            Flag = 0;
+            flag = 0;
 
-        Vector const& Pos = Self->get_position();
-        StarSysApplyObjectLighting(&Pos.x, Radius, Camera,
-                                   (unsigned)reinterpret_cast<uintptr_t>(Self->CurrentNebula),
-                                   Self->NebulaFogFactor, Flag);
+        Vector const& pos = self->GetPosition();
+        StarSysApplyObjectLighting(&pos.x, radius, camera,
+                                   (unsigned)reinterpret_cast<uintptr_t>(self->m_CurrentNebula),
+                                   self->m_NebulaFogFactor, flag);
     }
 
 
     // FUN_0051f2c0's node push (inlined twice): the pointer -- null too, when the heap failed --
     // is appended to bucket vector Bucket.
-    void PushNode(unsigned Bucket, IObjInspect* Inspect, float DistSq, unsigned LodWord)
+    void PushNode(unsigned bucket, IObjInspect* inspect, float distSq, unsigned lodWord)
     {
-        void* const Mem = G_DrawNodeHeap.Malloc();
-        FZItem* Node = nullptr;
-        if (Mem != nullptr)
+        void* const mem = g_DrawNodeHeap.Malloc();
+        CFZItem* node = nullptr;
+        if (mem != nullptr)
         {
-            FZItemGameObject* const GameObjectItem = new (Mem) FZItemGameObject();
-            GameObjectItem->DistSq = DistSq;
-            GameObjectItem->Object = Inspect;
-            GameObjectItem->LodWord = LodWord;
-            Node = GameObjectItem;
+            CFZItemGameObject* const gameObjectItem = new (mem) CFZItemGameObject();
+            gameObjectItem->m_DistSq = distSq;
+            gameObjectItem->m_Object = inspect;
+            gameObjectItem->m_LODWord = lodWord;
+            node = gameObjectItem;
         }
-        G_Buckets[Bucket].Nodes.push_back(Node);
+        g_Buckets[bucket].nodes.push_back(node);
     }
 
     // The ZItemAsteroidField / ZItemPlanetRing pushes inlined at eight sites in FUN_0051ba20 /
     // FUN_0051be10; the pointer -- null when the heap failed -- is appended to bucket 0
     // (FUN_0051efc0) or 2 (FUN_0051f140), the literal each site picks. No test of the object
     // or the bucket; Kind stands for the vftable constant the site stores.
-    void PushTypedNode(unsigned Bucket, EDrawNodeKind Kind, void* Object, float DistSq,
-                       unsigned PieceOrLod)
+    void PushTypedNode(unsigned bucket, DrawNodeKind kind, void* object, float distSq,
+                       unsigned pieceOrLOD)
     {
-        void* const Mem = ZItemAlloc(0x10);
-        FZItem* Node = nullptr;
-        if (Mem != nullptr)
+        void* const mem = ZItemAlloc(0x10);
+        CFZItem* node = nullptr;
+        if (mem != nullptr)
         {
-            if (Kind == kDrawNodeAsteroidFar)
+            if (kind == DRAW_NODE_ASTEROID_FAR)
             {
-                FZItemAsteroidField* const FieldItem = new (Mem) FZItemAsteroidField();
-                FieldItem->LodWord = PieceOrLod;
-                Node = FieldItem;
+                CFZItemAsteroidField* const fieldItem = new (mem) CFZItemAsteroidField();
+                fieldItem->m_LODWord = pieceOrLOD;
+                node = fieldItem;
             }
             else
             {
-                FZItemPlanetRing* const RingItem = new (Mem) FZItemPlanetRing();
-                RingItem->LodWord = PieceOrLod;
-                Node = RingItem;
+                CFZItemPlanetRing* const ringItem = new (mem) CFZItemPlanetRing();
+                ringItem->m_LODWord = pieceOrLOD;
+                node = ringItem;
             }
-            Node->DistSq = DistSq;
-            Node->Object = Object;
+            node->m_DistSq = distSq;
+            node->m_Object = object;
         }
-        G_Buckets[Bucket].Nodes.push_back(Node);
+        g_Buckets[bucket].nodes.push_back(node);
     }
 
     // FUN_0040fb60 — write ZNear (+0xa4) and ZFar (+0xa8). No test of `this`.
-    void CameraSetNearFar(FSpaceCamera* Cam, float ZNear, float ZFar)
+    void CameraSetNearFar(CSpaceCamera* cam, float zNear, float zFar)
     {
-        Cam->ZNear = ZNear;
-        Cam->ZFar = ZFar;
+        cam->m_ZNear = zNear;
+        cam->m_ZFar = zFar;
     }
 
     // FUN_0051f2c0 (thiscall on the queue DAT_00675360). No test of either pointer.
-    void EnqueueObject(FClientGameobj* Go, FSpaceCamera* Cam)
+    void EnqueueObject(CClientGameobj* go, CSpaceCamera* cam)
     {
-        ICamera* const Camera = AsCamera(Cam);
+        ICamera* const camera = AsCamera(cam);
 
         // The difference built through FUN_00422b80 from three float-rounded components
         // (z, y, x in that order).
-        const Vector* const CamPosPtr = Camera->GetPosition();
-        const float CamX = CamPosPtr->x;
-        const float CamY = CamPosPtr->y;
-        const float CamZ = CamPosPtr->z;
-        Vector const& ObjPos = Go->get_position();
-        const float Dz = (float)((double)ObjPos.z - CamZ);
-        const float Dy = (float)((double)ObjPos.y - CamY);
-        const float Dx = (float)((double)ObjPos.x - CamX);
+        const Vector* const camPosPtr = camera->GetPosition();
+        const float camX = camPosPtr->x;
+        const float camY = camPosPtr->y;
+        const float camZ = camPosPtr->z;
+        Vector const& objPos = go->GetPosition();
+        const float dz = (float)((double)objPos.z - camZ);
+        const float dy = (float)((double)objPos.y - camY);
+        const float dx = (float)((double)objPos.x - camX);
 
         // x87: the unrounded sum is compared with DAT_006164d0 squared; below (or unordered)
         // is near.
-        const double DistSqRaw = (double)Dy * Dy + (double)Dz * Dz +
-                                 (double)Dx * Dx;
-        float DistSq = (float)DistSqRaw;
-        const double RangeSq = (double)G_SpaceDrawRange * G_SpaceDrawRange;
+        const double distSqRaw = (double)dy * dy + (double)dz * dz +
+                                 (double)dx * dx;
+        float distSq = (float)distSqRaw;
+        const double rangeSq = (double)g_SpaceDrawRange * g_SpaceDrawRange;
 
-        if (DistSqRaw >= RangeSq)
+        if (distSqRaw >= rangeSq)
         {
             // Far -- only a ManagerKind 2 object (a solar), and only outside a field's core.
-            if (Go->ManagerKind != EClientGameobjKind::Solar)
+            if (go->m_ManagerKind != ClientGameobjKind::SOLAR)
                 return;
-            if (G_FieldEnclosure == kFieldEnclosureInside)
+            if (g_FieldEnclosure == FIELD_ENCLOSURE_INSIDE)
                 return;
 
             // The LOD pick (no cached LOD) against the 250000 far plane, then the plane back to
             // the pass's far.
-            CameraSetNearFar(Cam, Camera->GetZNear(), kDefaultZFar);
-            unsigned Lod = 0;
-            Go->PickLod(&Lod, Cam, nullptr);
-            CameraSetNearFar(Cam, Camera->GetZNear(), G_DrawCtxZFar);
+            CameraSetNearFar(cam, camera->GetZNear(), DEFAULT_Z_FAR);
+            unsigned lod = 0;
+            go->PickLOD(&lod, cam, nullptr);
+            CameraSetNearFar(cam, camera->GetZNear(), g_DrawCtxZFar);
 
-            if (static_cast<unsigned short>(Lod) < 3)
+            if (static_cast<unsigned short>(lod) < 3)
                 return;
-            if (static_cast<short>(Lod >> 16) >= 2)
+            if (static_cast<short>(lod >> 16) >= 2)
                 return;
 
             // vt+0x18c (the nebula) must be 0.
             float fogFactor = 0.0f;
-            if (Go->GetNebula(&fogFactor) != 0)
+            if (go->GetNebula(&fogFactor) != 0)
                 return;
 
-            PushNode(2, Go, DistSq, Lod); // DAT_00675310, bucket 2
+            PushNode(2, go, distSq, lod); // DAT_00675310, bucket 2
             return;
         }
 
-        // A solar whose narrowed CSolar (null read unchecked) has any of TypeBits 0..2 and no
+        // A solar whose narrowed CSolar (null read unchecked) has any of m_TypeBits 0..2 and no
         // star sphere: DistSq -= r * r, stored float.
-        if (Go->ManagerKind == EClientGameobjKind::Solar)
+        if (go->m_ManagerKind == ClientGameobjKind::SOLAR)
         {
-            CObject* const Obj = Go->Object;
-            CSolar* Solar = nullptr;
-            if (Obj != nullptr && IsObjectClass(Obj, CObject::ClassSolar))
-                Solar = static_cast<CSolar*>(Obj);
-            if ((static_cast<unsigned char>(Solar->TypeBits) & 7) != 0 &&
-                static_cast<FClientSolarGameobj*>(Go)->StarSphere == 0)
+            CObject* const obj = go->m_Object;
+            CSolar* solar = nullptr;
+            if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_SOLAR))
+                solar = static_cast<CSolar*>(obj);
+            if ((static_cast<unsigned char>(solar->m_TypeBits) & 7) != 0 &&
+                static_cast<CClientSolarGameobj*>(go)->m_StarSphere == 0)
             {
-                Vector Center;
-                const double Radius = Go->GetPhysicalRadius(Center);
-                DistSq = (float)((double)DistSq - Radius * Radius);
+                Vector center;
+                const double radius = go->GetPhysicalRadiusAndCenter(center);
+                distSq = (float)((double)distSq - radius * radius);
             }
         }
 
         // With a field controller, vt+0x18c's second word (into a float local that starts at
         // 0) is the enclosure E.
-        unsigned Bucket = 0;
-        if (G_FieldController != nullptr)
+        unsigned bucket = 0;
+        if (g_FieldController != nullptr)
         {
-            float Enclose = 0.0f;
-            const unsigned NebulaBits = Go->GetNebula(&Enclose);
+            float enclose = 0.0f;
+            const unsigned nebulaBits = go->GetNebula(&enclose);
 
-            float E;
-            if (reinterpret_cast<void*>(static_cast<uintptr_t>(NebulaBits)) != G_FieldController)
+            float e;
+            if (reinterpret_cast<void*>(static_cast<uintptr_t>(nebulaBits)) != g_FieldController)
             {
                 // Another nebula -- above 0.25 (double 0x005cbf58) is dropped.
-                if ((double)Enclose > 0.25)
+                if ((double)enclose > 0.25)
                     return;
-                E = 0.0f;
+                e = 0.0f;
             }
             else
             {
                 // This controller's enclosure -- strictly above 0 picks bucket 1.
-                E = Enclose;
-                if (Enclose > 0.0f)
-                    Bucket = 1;
+                e = enclose;
+                if (enclose > 0.0f)
+                    bucket = 1;
             }
 
-            if (G_FieldEnclosure == kFieldEnclosureInside)
+            if (g_FieldEnclosure == FIELD_ENCLOSURE_INSIDE)
             {
                 // Above (or unordered) goes on.
-                if (E <= 0.0f)
+                if (e <= 0.0f)
                     return;
             }
-            else if (G_FieldEnclosure == kFieldEnclosureNone)
+            else if (g_FieldEnclosure == FIELD_ENCLOSURE_NONE)
             {
-                if (E >= 1.0f)
+                if (e >= 1.0f)
                     return;
             }
             else
             {
                 // E below 1.0f (or unordered) goes on.
-                if (E >= 1.0f && DistSq > G_FieldRadiusSq)
+                if (e >= 1.0f && distSq > g_FieldRadiusSq)
                     return;
             }
         }
 
         // The LOD pick, no cached LOD.
-        unsigned Lod = 0;
-        Go->PickLod(&Lod, Cam, nullptr);
-        if (static_cast<unsigned short>(Lod) < 3)
+        unsigned lod = 0;
+        go->PickLOD(&lod, cam, nullptr);
+        if (static_cast<unsigned short>(lod) < 3)
             return;
-        if (static_cast<short>(Lod >> 16) >= 2)
+        if (static_cast<short>(lod >> 16) >= 2)
             return;
 
         // >= and unordered keep the bucket.
-        if (DistSq < kNearBucketDistSq)
-            Bucket = (G_FieldEnclosure != kFieldEnclosureNone) ? 1u : 0u;
+        if (distSq < NEAR_BUCKET_DIST_SQ)
+            bucket = (g_FieldEnclosure != FIELD_ENCLOSURE_NONE) ? 1u : 0u;
 
         // A CEqObj whose archetype has the nomad byte (+0x80) set goes three buckets up.
-        CObject* const Obj = Go->Object;
-        if (Obj != nullptr && IsObjectClass(Obj, CObject::ClassEqObj))
+        CObject* const obj = go->m_Object;
+        if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_EQ_OBJ))
         {
-            Archetype::EqObj const* const Arch =
-                static_cast<Archetype::EqObj const*>(Obj->Archetype);
-            if (Arch != nullptr && Arch->bNomad)
-                Bucket += 3;
+            Archetype::CEqObjArchetype const* const arch =
+                static_cast<Archetype::CEqObjArchetype const*>(obj->m_Archetype);
+            if (arch != nullptr && arch->m_Nomad)
+                bucket += 3;
         }
 
-        PushNode(Bucket, Go, DistSq, Lod);
+        PushNode(bucket, go, distSq, lod);
     }
 
     // FUN_0051f7d0: the ObjDB bucket head for ManagerKind (FUN_00540fc0), then every Gameobj
     // down the +0x14 chain to FUN_0051f2c0. No other test.
-    void EnqueueByManagerKind(EClientGameobjKind ManagerKind, FSpaceCamera* Cam)
+    void EnqueueByManagerKind(ClientGameobjKind managerKind, CSpaceCamera* cam)
     {
-        int Kind = (int)ManagerKind;
-        FClientGameobj* Go = ClientObjDb_GetKindHead(&Kind);
-        for (; Go != nullptr; Go = Go->ListNext)
-            EnqueueObject(Go, Cam);
+        int kind = (int)managerKind;
+        CClientGameobj* go = ClientObjDB_GetKindHead(&kind);
+        for (; go != nullptr; go = go->m_ListNext)
+            EnqueueObject(go, cam);
     }
 
     // MSVC6 _ISORT_MAX — retail compares element count to 0x11 / byte span to 0x40.
-    constexpr int kSortInsertThreshold = 0x11; // 17
+    constexpr int SORT_INSERT_THRESHOLD = 0x11; // 17
 
-    float NodeKey(FZItem* Node)
+    float NodeKey(CFZItem* node)
     {
-        return Node->DistSq;
+        return node->m_DistSq;
     }
 
     // Median of {A,B,C} by DistSq, inlined in FUN_0051fc90 and FUN_0051eda0.
-    FZItem* MedianOfThree(FZItem* FirstNode, FZItem* MidNode,
-                                  FZItem* LastNode)
+    CFZItem* MedianOfThree(CFZItem* firstNode, CFZItem* midNode,
+                                  CFZItem* lastNode)
     {
-        float const KFirst = NodeKey(FirstNode);
-        float const KMid = NodeKey(MidNode);
-        float const KLast = NodeKey(LastNode);
-        FZItem* Pivot = FirstNode;
-        if (KFirst <= KMid)
+        float const kFirst = NodeKey(firstNode);
+        float const kMid = NodeKey(midNode);
+        float const kLast = NodeKey(lastNode);
+        CFZItem* pivot = firstNode;
+        if (kFirst <= kMid)
         {
-            if (KFirst <= KLast)
+            if (kFirst <= kLast)
             {
-                Pivot = MidNode;
-                if (KLast < KMid)
-                    Pivot = LastNode;
+                pivot = midNode;
+                if (kLast < kMid)
+                    pivot = lastNode;
             }
         }
         else
         {
-            Pivot = MidNode;
-            if (KMid <= KLast)
+            pivot = midNode;
+            if (kMid <= kLast)
             {
-                Pivot = FirstNode;
-                if (KLast < KFirst)
-                    Pivot = LastNode;
+                pivot = firstNode;
+                if (kLast < kFirst)
+                    pivot = lastNode;
             }
         }
-        return Pivot;
+        return pivot;
     }
 
     // FUN_0051fd90 — Hoare-style partition, DistSq descending (far first).
     // Pivot is a node object*; returns the split iterator.
-    FZItem** PartitionDescending(FZItem** First, FZItem** Last,
-                                         FZItem* Pivot)
+    CFZItem** PartitionDescending(CFZItem** first, CFZItem** last,
+                                         CFZItem* pivot)
     {
-        float const PivotKey = NodeKey(Pivot);
+        float const pivotKey = NodeKey(pivot);
         while (true)
         {
-            while (PivotKey < NodeKey(*First))
-                ++First;
+            while (pivotKey < NodeKey(*first))
+                ++first;
             do
             {
-                --Last;
-            } while (NodeKey(*Last) < PivotKey);
-            if (Last <= First)
+                --last;
+            } while (NodeKey(*last) < pivotKey);
+            if (last <= first)
                 break;
-            FZItem* Tmp = *First;
-            *First = *Last;
-            *Last = Tmp;
-            ++First;
+            CFZItem* tmp = *first;
+            *first = *last;
+            *last = tmp;
+            ++first;
         }
-        return First;
+        return first;
     }
 
     // Guarded insertion for [First, Last): rotate-to-front when key > *First.
     // Used for n < 17 and for the first 16 of the introsort finish.
-    void InsertionSortGuarded(FZItem** First, FZItem** Last)
+    void InsertionSortGuarded(CFZItem** first, CFZItem** last)
     {
-        if (First == Last)
+        if (first == last)
             return;
-        FZItem** Next = First + 1;
-        while (Next != Last)
+        CFZItem** next = first + 1;
+        while (next != last)
         {
-            FZItem* Key = *Next;
-            FZItem** Hole = Next;
-            if (NodeKey(*First) < NodeKey(Key))
+            CFZItem* key = *next;
+            CFZItem** hole = next;
+            if (NodeKey(*first) < NodeKey(key))
             {
-                for (; First != Hole; --Hole)
-                    *Hole = *(Hole - 1);
-                *First = Key;
+                for (; first != hole; --hole)
+                    *hole = *(hole - 1);
+                *first = key;
             }
             else
             {
                 while (true)
                 {
-                    if (!(NodeKey(*(Hole - 1)) < NodeKey(Key)))
+                    if (!(NodeKey(*(hole - 1)) < NodeKey(key)))
                         break;
-                    *Hole = *(Hole - 1);
-                    --Hole;
+                    *hole = *(hole - 1);
+                    --hole;
                 }
-                *Hole = Key;
+                *hole = key;
             }
-            ++Next;
+            ++next;
         }
     }
 
     // Unguarded insertion from First to Last (retail final pass after first 16 sorted).
-    void InsertionSortUnguarded(FZItem** First, FZItem** Last)
+    void InsertionSortUnguarded(CFZItem** first, CFZItem** last)
     {
-        for (FZItem** Next = First; Next != Last; ++Next)
+        for (CFZItem** next = first; next != last; ++next)
         {
-            FZItem* Key = *Next;
-            FZItem** Hole = Next;
+            CFZItem* key = *next;
+            CFZItem** hole = next;
             while (true)
             {
-                if (!(NodeKey(*(Hole - 1)) < NodeKey(Key)))
+                if (!(NodeKey(*(hole - 1)) < NodeKey(key)))
                     break;
-                *Hole = *(Hole - 1);
-                --Hole;
+                *hole = *(hole - 1);
+                --hole;
             }
-            *Hole = Key;
+            *hole = key;
         }
     }
 
     // FUN_0051fc90 — recursive introsort body; leaves runs < 17 for the top finish.
-    void SortRangeIntrosort(FZItem** First, FZItem** Last)
+    void SortRangeIntrosort(CFZItem** first, CFZItem** last)
     {
         for (;;)
         {
-            int const Count = (int)(Last - First);
-            if (Count < kSortInsertThreshold)
+            int const count = (int)(last - first);
+            if (count < SORT_INSERT_THRESHOLD)
                 return;
 
-            FZItem* Pivot = MedianOfThree(*First, *(First + Count / 2), *(Last - 1));
+            CFZItem* pivot = MedianOfThree(*first, *(first + count / 2), *(last - 1));
 
-            FZItem** Mid = Last;
-            FZItem** Left = First;
-            float const PivotKey = NodeKey(Pivot);
+            CFZItem** mid = last;
+            CFZItem** left = first;
+            float const pivotKey = NodeKey(pivot);
             while (true)
             {
-                while (PivotKey < NodeKey(*Left))
-                    ++Left;
+                while (pivotKey < NodeKey(*left))
+                    ++left;
                 do
                 {
-                    --Mid;
-                } while (NodeKey(*Mid) < PivotKey);
-                if (Mid <= Left)
+                    --mid;
+                } while (NodeKey(*mid) < pivotKey);
+                if (mid <= left)
                     break;
-                FZItem* Tmp = *Left;
-                *Left = *Mid;
-                *Mid = Tmp;
-                ++Left;
+                CFZItem* tmp = *left;
+                *left = *mid;
+                *mid = tmp;
+                ++left;
             }
 
             // Recurse on the smaller partition; iterate on the larger (retail).
-            if ((Left - First) < (Last - Left))
+            if ((left - first) < (last - left))
             {
-                SortRangeIntrosort(First, Left);
-                First = Left;
+                SortRangeIntrosort(first, left);
+                first = left;
             }
             else
             {
-                SortRangeIntrosort(Left, Last);
-                Last = Left;
+                SortRangeIntrosort(left, last);
+                last = left;
             }
         }
     }
@@ -1316,193 +1316,193 @@ namespace
     // FUN_0051eda0 — per-bucket DistSq descending. n<17: guarded insertion;
     // else partition (FUN_0051fd90) + recurse (FUN_0051fc90) until ≤16, then
     // guarded insertion of first 16 + unguarded insertion of the rest.
-    void SortBucketNodes(std::vector<FZItem*>& Nodes)
+    void SortBucketNodes(std::vector<CFZItem*>& nodes)
     {
-        FZItem** First = Nodes.empty() ? nullptr : &Nodes[0];
-        FZItem** Last = First + (int)Nodes.size();
-        int const Count = (int)Nodes.size();
-        if (Count < 2)
+        CFZItem** first = nodes.empty() ? nullptr : &nodes[0];
+        CFZItem** last = first + (int)nodes.size();
+        int const count = (int)nodes.size();
+        if (count < 2)
             return;
 
-        if (Count < kSortInsertThreshold)
+        if (count < SORT_INSERT_THRESHOLD)
         {
-            InsertionSortGuarded(First, Last);
+            InsertionSortGuarded(first, last);
             return;
         }
 
-        FZItem** Lo = First;
-        FZItem** Hi = Last;
-        while ((Hi - Lo) > 16)
+        CFZItem** lo = first;
+        CFZItem** hi = last;
+        while ((hi - lo) > 16)
         {
-            int const Span = (int)(Hi - Lo);
-            FZItem* Pivot = MedianOfThree(*Lo, *(Lo + Span / 2), *(Hi - 1));
-            FZItem** Mid = PartitionDescending(Lo, Hi, Pivot);
-            if ((Mid - Lo) < (Hi - Mid))
+            int const span = (int)(hi - lo);
+            CFZItem* pivot = MedianOfThree(*lo, *(lo + span / 2), *(hi - 1));
+            CFZItem** mid = PartitionDescending(lo, hi, pivot);
+            if ((mid - lo) < (hi - mid))
             {
-                SortRangeIntrosort(Lo, Mid);
-                Lo = Mid;
+                SortRangeIntrosort(lo, mid);
+                lo = mid;
             }
             else
             {
-                SortRangeIntrosort(Mid, Hi);
-                Hi = Mid;
+                SortRangeIntrosort(mid, hi);
+                hi = mid;
             }
         }
 
-        InsertionSortGuarded(First, First + 16);
-        InsertionSortUnguarded(First + 16, Last);
+        InsertionSortGuarded(first, first + 16);
+        InsertionSortUnguarded(first + 16, last);
     }
 
     void SortBuckets()
     {
-        for (unsigned B = 0; B < kDrawBucketCount; ++B)
-            SortBucketNodes(G_Buckets[B].Nodes);
+        for (unsigned b = 0; b < DRAW_BUCKET_COUNT; ++b)
+            SortBucketNodes(g_Buckets[b].nodes);
     }
 
     // FUN_00422910 — re-push Win3D perspective (FUN_00422820) from camera slots before each
     // drain, read in this order.
-    void CameraApplyPerspective(FSpaceCamera* Cam)
+    void CameraApplyPerspective(CSpaceCamera* cam)
     {
-        float const ZFar = Cam->GetZFar();
-        float const ZNear = Cam->GetZNear();
-        float const Aspect = Cam->GetAspect();
-        float const FovY = Cam->GetFovYDeg();
-        Win3DSetPerspective(FovY, Aspect, ZNear, ZFar);
+        float const zFar = cam->GetZFar();
+        float const zNear = cam->GetZNear();
+        float const aspect = cam->GetAspect();
+        float const fovY = cam->GetFovYDeg();
+        Win3DSetPerspective(fovY, aspect, zNear, zFar);
     }
 
     // FUN_004ffab0 / FUN_004ffbb0 / FUN_004ffe50 (GateTunnel draw, frame, layer strips) are
-    // FGateTunnel::Draw / BuildFrame / EmitLayer in gate_tunnel.cpp.
+    // CGateTunnel::Draw / BuildFrame / EmitLayer in gate_tunnel.cpp.
 
-    // FUN_004f7db0 lives in effect_base.cpp as FEffectBase::FreezeToWorld.
+    // FUN_004f7db0 lives in effect_base.cpp as CEffectBase::FreezeToWorld.
 
     // FUN_004f7810 — walk DAT_00674ce4[Type] with death/LOD arms.
-    void EffectTypeBucketWalk(FSpaceCamera* Cam, float Dt, int TypeIndex)
+    void EffectTypeBucketWalk(CSpaceCamera* cam, float dt, int typeIndex)
     {
         // No range test.
-        void* Node = G_EffectTypeBuckets[TypeIndex].Head;
-        while (Node != nullptr)
+        void* node = g_EffectTypeBuckets[typeIndex].m_Head;
+        while (node != nullptr)
         {
-            FEffectTypeLink* const N = static_cast<FEffectTypeLink*>(Node);
-            void* const Next = N->Next;
-            void* const Effect = N->Owner;
-            Node = Next;
+            EffectTypeLink* const n = static_cast<EffectTypeLink*>(node);
+            void* const next = n->next;
+            void* const effect = n->owner;
+            node = next;
 
             // No null test on the node's effect or on anything read through it.
-            FEffectBase* const E = static_cast<FEffectBase*>(Effect);
-            if ((E->EffectFlags & 2) != 0)
+            CEffectBase* const e = static_cast<CEffectBase*>(effect);
+            if ((e->m_EffectFlags & 2) != 0)
             {
                 // LAB_004f7910 — already dead: unlink + release (signed DEC, slot +0x20 at <= 0).
-                EffectTypeListUnlinkAndRelease(Effect);
+                EffectTypeListUnlinkAndRelease(effect);
                 continue;
             }
 
             // EngineIndex == -1 -> translation += Dt * velocity. x87: the x and y products stay
             // unrounded; the z product is stored to a float first.
-            if (E->EngineIndex == -1)
+            if (e->m_EngineIndex == -1)
             {
-                Vector* const Pos = &E->LocalXform.Translation;
-                Vector const* const Vel = &E->FrozenVelocity;
-                float const StepZ = Dt * Vel->z;
-                Pos->x = (float)((double)Dt * Vel->x + Pos->x);
-                Pos->y = (float)((double)Dt * Vel->y + Pos->y);
-                Pos->z = StepZ + Pos->z;
+                Vector* const pos = &e->m_LocalXform.translation;
+                Vector const* const vel = &e->m_FrozenVelocity;
+                float const stepZ = dt * vel->z;
+                pos->x = (float)((double)dt * vel->x + pos->x);
+                pos->y = (float)((double)dt * vel->y + pos->y);
+                pos->z = stepZ + pos->z;
             }
 
             // Slot +0x14 (update/visibility).
-            FEffectBase* const TypedEffect = static_cast<FEffectBase*>(Effect);
-            unsigned char const UpdateOk = TypedEffect->UpdateVisibility(Dt, Cam);
+            CEffectBase* const typedEffect = static_cast<CEffectBase*>(effect);
+            unsigned char const updateOk = typedEffect->UpdateVisibility(dt, cam);
 
             // FUN_004fd560 (EXIST_OFFSCREEN), read without a null test.
-            FEffectTypeInfo const* const Info =
-                EffectTypeInfoByIndex(E->EffectTypeId);
-            if (Info->VisibilityOffscreen == 0 && UpdateOk == 0)
+            EffectTypeInfo const* const info =
+                EffectTypeInfoByIndex(e->m_EffectTypeID);
+            if (info->visibilityOffscreen == 0 && updateOk == 0)
             {
                 // The inlined FUN_004f7af0 link.
-                E->LinkToTypeList();
-                static_cast<FEffectBase*>(Effect)->FreezeToWorld();
-                E->EffectFlags = (unsigned char)(E->EffectFlags | 2u);
+                e->LinkToTypeList();
+                static_cast<CEffectBase*>(effect)->FreezeToWorld();
+                e->m_EffectFlags = (unsigned char)(e->m_EffectFlags | 2u);
             }
             else
             {
                 // Slot +0x18 (tick/draw); slot +0x1c only when both it and the +0x14 result are
                 // non-zero.
-                unsigned char const DrawOk =
-                    TypedEffect->TickDraw(Dt, Cam);
-                if (DrawOk != 0 && UpdateOk != 0)
+                unsigned char const drawOk =
+                    typedEffect->TickDraw(dt, cam);
+                if (drawOk != 0 && updateOk != 0)
                 {
-                    TypedEffect->BuildGeometry(Cam);
+                    typedEffect->BuildGeometry(cam);
                 }
             }
 
             // A dead effect goes straight to the unlink; a live one asks slot +0x10 (IsAlive)
             // and is unlinked only when that returns 0.
-            if ((E->EffectFlags & 2) == 0)
+            if ((e->m_EffectFlags & 2) == 0)
             {
-                if (TypedEffect->IsAlive() != 0)
+                if (typedEffect->IsAlive() != 0)
                     continue;
             }
-            EffectTypeListUnlinkAndRelease(Effect);   // LAB_004f7910
+            EffectTypeListUnlinkAndRelease(effect);   // LAB_004f7910
         }
     }
 
     // FUN_004f7480 — effects RS/Alchemy frame; beam batch reset+flush. FUN_0051c200 calls it
     // with TypeIndex 0x25, 0x1b and -1.
-    void SpaceEffectsDrawFrame(FSpaceCamera* Cam, float Dt, int TypeIndex)
+    void SpaceEffectsDrawFrame(CSpaceCamera* cam, float dt, int typeIndex)
     {
         // No camera / pipeline null checks in retail.
-        if (GetGameOption(kGameOptEffectsGroup) == 0)
+        if (GetGameOption(GAME_OPT_EFFECTS_GROUP) == 0)
             return;
 
-        CameraApplyPerspective(Cam);   // FUN_00422910
+        CameraApplyPerspective(cam);   // FUN_00422910
 
         // Two render-state savers (retail RAII objects): 0x17 -> 4, 0x1a -> 0.
-        IRenderPipeline* const Pipe = DALib::g_Pipeline;
-        int SavedRs17 = 0;
-        int SavedRs1a = 0;
-        Pipe->GetRenderState(D3DRS_ZFUNC, &SavedRs17);
-        Pipe->SetRenderState(D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
-        Pipe->GetRenderState(D3DRS_DITHERENABLE, &SavedRs1a);
-        Pipe->SetRenderState(D3DRS_DITHERENABLE, 0);
+        IRenderPipeline* const pipe = DALib::g_Pipeline;
+        int savedRs17 = 0;
+        int savedRs1a = 0;
+        pipe->GetRenderState(D3DRS_ZFUNC, &savedRs17);
+        pipe->SetRenderState(D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
+        pipe->GetRenderState(D3DRS_DITHERENABLE, &savedRs1a);
+        pipe->SetRenderState(D3DRS_DITHERENABLE, 0);
 
         ScreenQuadSetMaterialKey(DACOM_CRC::GetCRC32("effects"));
 
-        IAlchemy* Alchemy = DALib::g_Alchemy;
-        if (Alchemy != nullptr)
+        IAlchemy* alchemy = DALib::g_Alchemy;
+        if (alchemy != nullptr)
         {
-            unsigned char const UseBatcher =
-                (unsigned char)(GetGameOption(kGameOptBatchParticles) != 0 ? 1 : 0);
-            Alchemy->SetUseMaterialBatcher(UseBatcher);
+            unsigned char const useBatcher =
+                (unsigned char)(GetGameOption(GAME_OPT_BATCH_PARTICLES) != 0 ? 1 : 0);
+            alchemy->SetUseMaterialBatcher(useBatcher);
 
-            unsigned char Flags[2];
-            Flags[0] = (unsigned char)(GetGameOption(kGameOptUseDynVb) == 1 ? 1 : 0);
-            Flags[1] = (unsigned char)(GetGameOption(kGameOptCopyToDynVb) == 1 ? 1 : 0);
-            Alchemy->SetDrawFlags(Flags);
+            unsigned char flags[2];
+            flags[0] = (unsigned char)(GetGameOption(GAME_OPT_USE_DYN_VB) == 1 ? 1 : 0);
+            flags[1] = (unsigned char)(GetGameOption(GAME_OPT_COPY_TO_DYN_VB) == 1 ? 1 : 0);
+            alchemy->SetDrawFlags(flags);
         }
 
         // No null check on the batcher.
         DALib::g_MaterialBatcher->SetBinOrder(1, -1);
 
-        float ClampedDt = Dt;
-        if (ClampedDt > 0.1f)
-            ClampedDt = 0.1f;
+        float clampedDt = dt;
+        if (clampedDt > 0.1f)
+            clampedDt = 0.1f;
 
-        unsigned char bDidBeamBatch = 0;
+        unsigned char didBeamBatch = 0;
 
-        if (TypeIndex < EFT_CUSTOM_EFFECTS && GetGameOption(kGameOptParticles) != 0 && Alchemy != nullptr)
+        if (typeIndex < EFT_CUSTOM_EFFECTS && GetGameOption(GAME_OPT_PARTICLES) != 0 && alchemy != nullptr)
         {
-            GENRESULT const BeginHr = Alchemy->BeginDraw();
-            if ((long)BeginHr >= 0)
+            Genresult const beginHr = alchemy->BeginDraw();
+            if ((long)beginHr >= 0)
             {
-                if (TypeIndex >= 0)
+                if (typeIndex >= 0)
                 {
-                    EffectTypeBucketWalk(Cam, ClampedDt, TypeIndex);
+                    EffectTypeBucketWalk(cam, clampedDt, typeIndex);
                 }
                 else
                 {
-                    for (int T = 0; T < EFT_CUSTOM_EFFECTS; ++T)
-                        EffectTypeBucketWalk(Cam, ClampedDt, T);
+                    for (int t = 0; t < EFT_CUSTOM_EFFECTS; ++t)
+                        EffectTypeBucketWalk(cam, clampedDt, t);
                 }
-                Alchemy->EndDraw();
+                alchemy->EndDraw();
             }
         }
 
@@ -1510,101 +1510,101 @@ namespace
         // DAT_00674f54 (the "code_beam" shape) both non-zero the batch DAT_00674c7c is reset
         // inline first, then FUN_0046ecd0 and FUN_004fcb40(1), and FUN_004f9de0 flushes it
         // after the walk.
-        if (TypeIndex < 0)
+        if (typeIndex < 0)
         {
-            if (G_BeamEffectLiveCount != 0 && G_BeamEffectTexture != nullptr)
+            if (g_BeamEffectLiveCount != 0 && g_BeamEffectTexture != nullptr)
             {
-                bDidBeamBatch = 1;
-                G_EffectVertexBatch.VertCount = 0;
-                G_EffectVertexBatch.bStripMode = 0;
-                G_EffectVertexBatch.bCloseLoop = 0;
-                G_EffectVertexBatch.StripCounter = 0;
-                G_EffectVertexBatch.IndexCount = 0;
-                G_EffectVertexBatch.GrowVertices();
-                G_EffectVertexBatch.EnsureIndices(1);
+                didBeamBatch = 1;
+                g_EffectVertexBatch.m_VertCount = 0;
+                g_EffectVertexBatch.m_StripMode = 0;
+                g_EffectVertexBatch.m_CloseLoop = 0;
+                g_EffectVertexBatch.m_StripCounter = 0;
+                g_EffectVertexBatch.m_IndexCount = 0;
+                g_EffectVertexBatch.GrowVertices();
+                g_EffectVertexBatch.EnsureIndices(1);
             }
-            for (int T = EFT_CODE_PROJ_EFFECT; T < kEffectTypeCount; ++T)
-                EffectTypeBucketWalk(Cam, ClampedDt, T);
-            if (bDidBeamBatch != 0)
+            for (int t = EFT_CODE_PROJ_EFFECT; t < EFFECT_TYPE_COUNT; ++t)
+                EffectTypeBucketWalk(cam, clampedDt, t);
+            if (didBeamBatch != 0)
             {
-                EffectVertexBatchFlush(AsCamera(Cam));
+                EffectVertexBatchFlush(AsCamera(cam));
             }
         }
 
         // Two more savers: 0x17 -> 4, 0xe -> 0.
-        int SavedRs17Inner = 0;
-        Pipe->GetRenderState(D3DRS_ZFUNC, &SavedRs17Inner);
-        Pipe->SetRenderState(D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
-        int SavedRs0e = 0;
-        Pipe->GetRenderState(D3DRS_ZWRITEENABLE, &SavedRs0e);
-        Pipe->SetRenderState(D3DRS_ZWRITEENABLE, 0);
+        int savedRs17Inner = 0;
+        pipe->GetRenderState(D3DRS_ZFUNC, &savedRs17Inner);
+        pipe->SetRenderState(D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
+        int savedRs0e = 0;
+        pipe->GetRenderState(D3DRS_ZWRITEENABLE, &savedRs0e);
+        pipe->SetRenderState(D3DRS_ZWRITEENABLE, 0);
 
-        ScreenQuadFlush(Pipe, G_EffectsListKey); // FUN_00403ea0(Pipeline, DAT_00674f3c)
+        ScreenQuadFlush(pipe, g_EffectsListKey); // FUN_00403ea0(Pipeline, DAT_00674f3c)
 
-        Pipe->SetRenderState(D3DRS_ZWRITEENABLE, SavedRs0e);
-        Pipe->SetRenderState(D3DRS_ZFUNC, SavedRs17Inner);
+        pipe->SetRenderState(D3DRS_ZWRITEENABLE, savedRs0e);
+        pipe->SetRenderState(D3DRS_ZFUNC, savedRs17Inner);
 
         // The sort kind is a literal, not the beam flag. No null check.
         DALib::g_MaterialBatcher->SetBinSortKind(
-            1, reinterpret_cast<void*>((uintptr_t)kBatchSortAscending));
+            1, reinterpret_cast<void*>((uintptr_t)BATCH_SORT_ASCENDING));
 
-        Pipe->SetRenderState(D3DRS_DITHERENABLE, SavedRs1a);
-        Pipe->SetRenderState(D3DRS_ZFUNC, SavedRs17);
+        pipe->SetRenderState(D3DRS_DITHERENABLE, savedRs1a);
+        pipe->SetRenderState(D3DRS_ZFUNC, savedRs17);
     }
 
-    void FZItemGameObject::Draw(FSpaceCamera* Cam)
+    void CFZItemGameObject::Draw(CSpaceCamera* cam)
     {
         // The OutLod written by the slot is never read.
-        unsigned OutLod = 0;
-        static_cast<FClientGameobj*>(static_cast<IObjInspect*>(Object))
-            ->SubmitDraw(&OutLod, Cam, LodWord, nullptr, nullptr);
+        unsigned outLOD = 0;
+        static_cast<CClientGameobj*>(static_cast<IObjInspect*>(m_Object))
+            ->SubmitDraw(&outLOD, cam, m_LODWord, nullptr, nullptr);
     }
 
-    int FZItemGameObject::GetCategory()
+    int CFZItemGameObject::GetCategory()
     {
-        EClientGameobjKind const ManagerKind =
-            static_cast<FClientGameobj*>(static_cast<IObjInspect*>(Object))->ManagerKind;
-        if (ManagerKind == EClientGameobjKind::Ship)
+        ClientGameobjKind const managerKind =
+            static_cast<CClientGameobj*>(static_cast<IObjInspect*>(m_Object))->m_ManagerKind;
+        if (managerKind == ClientGameobjKind::SHIP)
             return 0;
-        return (ManagerKind != EClientGameobjKind::Solar) ? 2 : 1;
+        return (managerKind != ClientGameobjKind::SOLAR) ? 2 : 1;
     }
 
-    void FZItemNebula::Draw(FSpaceCamera* Cam)
+    void CFZItemNebula::Draw(CSpaceCamera* cam)
     {
         // LAB_0051ba00
-        static_cast<FNebulaEffect*>(Object)->DrawFogShell(Cam);
-        static_cast<FNebulaEffect*>(Object)->DrawExteriorBitsPass(Cam);
+        static_cast<CNebulaEffect*>(m_Object)->DrawFogShell(cam);
+        static_cast<CNebulaEffect*>(m_Object)->DrawExteriorBitsPass(cam);
     }
 
-    void FZItemAsteroidField::Draw(FSpaceCamera* Cam)
+    void CFZItemAsteroidField::Draw(CSpaceCamera* cam)
     {
-        (static_cast<FCliAsteroid*>(Object))->DrawFarPiece(Cam, (int)LodWord);
+        (static_cast<CliAsteroid*>(m_Object))->DrawFarPiece(cam, (int)m_LODWord);
     }
 
-    void FZItemPlanetRing::Draw(FSpaceCamera* Cam)
+    void CFZItemPlanetRing::Draw(CSpaceCamera* cam)
     {
-        static_cast<FTexturePanels*>(Object)->DrawPiece(Cam, (int)LodWord);
+        static_cast<CTexturePanels*>(m_Object)->DrawPiece(cam, (int)m_LODWord);
     }
 
     // FUN_0051f810 -- the bucket's begin / end are read once. No test of the bucket index, a
     // node, the pipeline or the batcher.
-    void DrainBucket(FSpaceCamera* Cam, unsigned Bucket, bool bToggleDepthRs)
+    void DrainBucket(CSpaceCamera* cam, unsigned bucket, bool toggleDepthRs)
     {
-        CameraApplyPerspective(Cam);
+        CameraApplyPerspective(cam);
 
-        std::vector<FZItem*>& Nodes = G_Buckets[Bucket].Nodes;
-        size_t const Count = Nodes.size();
-        for (size_t I = 0; I < Count; ++I)
+        std::vector<CFZItem*>& nodes = g_Buckets[bucket].nodes;
+        size_t const count = nodes.size();
+        for (size_t i = 0; i < count; ++i)
         {
-            if (bToggleDepthRs)
+            if (toggleDepthRs)
             {
                 DALib::g_Pipeline->SetRenderState(D3DRS_ZENABLE, 0);
                 DALib::g_Pipeline->SetRenderState(D3DRS_ZWRITEENABLE, 0);
             }
-            Nodes[I]->Draw(Cam);
+            nodes[i]->Draw(cam);
             DALib::g_MaterialBatcher->FlushAll(1);
         }
-        if (bToggleDepthRs)
+        if (toggleDepthRs)
         {
             DALib::g_Pipeline->SetRenderState(D3DRS_ZENABLE, 1);
             DALib::g_Pipeline->SetRenderState(D3DRS_ZWRITEENABLE, 1);
@@ -1613,377 +1613,377 @@ namespace
 
     // FUN_0051f8d0 -- the far drain of bucket 2 at the 250000 far plane. No test of the camera
     // or the pipeline.
-    void DrainBucket2Special(FSpaceCamera* Cam)
+    void DrainBucket2Special(CSpaceCamera* cam)
     {
-        if (G_Buckets[2].Nodes.empty())
+        if (g_Buckets[2].nodes.empty())
             return;
-        IRenderPipeline* const Pipe = DALib::g_Pipeline;
-        Pipe->SetRenderState(D3DRS_ZENABLE, 0);
-        Pipe->SetRenderState(D3DRS_ZWRITEENABLE, 0);
-        CameraSetNearFar(Cam, AsCamera(Cam)->GetZNear(), kDefaultZFar);
-        DrainBucket(Cam, 2, true);
+        IRenderPipeline* const pipe = DALib::g_Pipeline;
+        pipe->SetRenderState(D3DRS_ZENABLE, 0);
+        pipe->SetRenderState(D3DRS_ZWRITEENABLE, 0);
+        CameraSetNearFar(cam, AsCamera(cam)->GetZNear(), DEFAULT_Z_FAR);
+        DrainBucket(cam, 2, true);
     }
 
     // FUN_0051f950 -- the near drain around the field controller DAT_00675244. Every near/far
     // switch is FUN_0040fb60 with far = DAT_00610534 (250000) or the pass far plane
     // (DAT_00675368). No test of the camera, the pipeline, the controller's vtable entries, a
     // star entry or its slot.
-    void DrainMeshAndAsteroids(FSpaceCamera* Cam)
+    void DrainMeshAndAsteroids(CSpaceCamera* cam)
     {
-        ICamera* const Camera = AsCamera(Cam);
-        IRenderPipeline* const Pipe = DALib::g_Pipeline;
+        ICamera* const camera = AsCamera(cam);
+        IRenderPipeline* const pipe = DALib::g_Pipeline;
 
-        CameraSetNearFar(Cam, Camera->GetZNear(), G_DrawCtxZFar);
-        Pipe->SetRenderState(D3DRS_ZENABLE, 1);
-        Pipe->SetRenderState(D3DRS_ZWRITEENABLE, 1);
-        Pipe->SetRenderState(D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
+        CameraSetNearFar(cam, camera->GetZNear(), g_DrawCtxZFar);
+        pipe->SetRenderState(D3DRS_ZENABLE, 1);
+        pipe->SetRenderState(D3DRS_ZWRITEENABLE, 1);
+        pipe->SetRenderState(D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
 
         // DAT_0067524c non-zero -> the in-field path.
-        if (G_FieldEnclosure == kFieldEnclosureNone)
+        if (g_FieldEnclosure == FIELD_ENCLOSURE_NONE)
         {
-            if (G_FieldController != nullptr)
+            if (g_FieldController != nullptr)
             {
-                CameraSetNearFar(Cam, Camera->GetZNear(), kDefaultZFar);
-                G_FieldController->DrawFogShell(Cam);
-                CameraSetNearFar(Cam, Camera->GetZNear(), G_DrawCtxZFar);
-                DrainBucket(Cam, 1, false);
-                CameraSetNearFar(Cam, Camera->GetZNear(), kDefaultZFar);
-                G_FieldController->DrawExteriorBitsPass(Cam);
-                CameraSetNearFar(Cam, Camera->GetZNear(), G_DrawCtxZFar);
+                CameraSetNearFar(cam, camera->GetZNear(), DEFAULT_Z_FAR);
+                g_FieldController->DrawFogShell(cam);
+                CameraSetNearFar(cam, camera->GetZNear(), g_DrawCtxZFar);
+                DrainBucket(cam, 1, false);
+                CameraSetNearFar(cam, camera->GetZNear(), DEFAULT_Z_FAR);
+                g_FieldController->DrawExteriorBitsPass(cam);
+                CameraSetNearFar(cam, camera->GetZNear(), g_DrawCtxZFar);
             }
             // FUN_00509f30 (TexturePanels list), FUN_00520170.
-            DrainBucket(Cam, 0, false);
-            TexturePanelsDrawAll(Cam);
-            CliAsteroidTickFields(Cam);
-            DrainBucket(Cam, 3, false);
+            DrainBucket(cam, 0, false);
+            TexturePanelsDrawAll(cam);
+            CliAsteroidTickFields(cam);
+            DrainBucket(cam, 3, false);
             return;
         }
 
-        DrainBucket(Cam, 0, false);
-        DrainBucket(Cam, 3, false);
+        DrainBucket(cam, 0, false);
+        DrainBucket(cam, 3, false);
 
         // Partial enclosure.
-        if (G_FieldEnclosure == kFieldEnclosurePartial)
+        if (g_FieldEnclosure == FIELD_ENCLOSURE_PARTIAL)
         {
-            CameraSetNearFar(Cam, Camera->GetZNear(), kDefaultZFar);
-            G_FieldController->DrawFogShell(Cam);
-            CameraSetNearFar(Cam, Camera->GetZNear(), G_DrawCtxZFar);
+            CameraSetNearFar(cam, camera->GetZNear(), DEFAULT_Z_FAR);
+            g_FieldController->DrawFogShell(cam);
+            CameraSetNearFar(cam, camera->GetZNear(), g_DrawCtxZFar);
         }
 
-        G_FieldController->DrawFogOverlay(Cam);
+        g_FieldController->DrawFogOverlay(cam);
 
         // FUN_0050c620's star list. Arguments are evaluated right to left (B first, then the
         // two factors of A); then the star's DrawBillboard (LAB_005118d0).
-        FStarSphereListNode* const Sentinel = StarSphereList()->Sentinel;
-        for (FStarSphereListNode* Node = Sentinel->Next; Node != Sentinel; Node = Node->Next)
+        StarSphereListNode* const sentinel = GetStarSphereList()->sentinel;
+        for (StarSphereListNode* node = sentinel->next; node != sentinel; node = node->next)
         {
-            FStarSphere* const Star = Node->Sphere;
-            float const B = G_FieldController->GetSunBurnthroughScaler();
-            float const Scale28 = G_FieldController->GetSunBurnthroughIntensity();
-            float const Factor24 = G_FieldController->GetInsideFade();
-            float const A = (float)((double)Factor24 * Scale28);
-            Star->DrawBillboard(Cam, A, B);
+            CStarSphere* const star = node->sphere;
+            float const b = g_FieldController->GetSunBurnthroughScaler();
+            float const scale28 = g_FieldController->GetSunBurnthroughIntensity();
+            float const factor24 = g_FieldController->GetInsideFade();
+            float const a = (float)((double)factor24 * scale28);
+            star->DrawBillboard(cam, a, b);
         }
 
-        if (G_FieldEnclosure == kFieldEnclosurePartial)
+        if (g_FieldEnclosure == FIELD_ENCLOSURE_PARTIAL)
         {
-            CameraSetNearFar(Cam, Camera->GetZNear(), kDefaultZFar);
-            G_FieldController->DrawExteriorBitsPass(Cam);
-            CameraSetNearFar(Cam, Camera->GetZNear(), G_DrawCtxZFar);
+            CameraSetNearFar(cam, camera->GetZNear(), DEFAULT_Z_FAR);
+            g_FieldController->DrawExteriorBitsPass(cam);
+            CameraSetNearFar(cam, camera->GetZNear(), g_DrawCtxZFar);
         }
 
-        DrainBucket(Cam, 1, false);
-        G_FieldController->DrawExclusionShell(Cam);
-        CliAsteroidTickFields(Cam);
-        DrainBucket(Cam, 4, false);
-        G_FieldController->DrawCloudsPanels(Cam);
+        DrainBucket(cam, 1, false);
+        g_FieldController->DrawExclusionShell(cam);
+        CliAsteroidTickFields(cam);
+        DrainBucket(cam, 4, false);
+        g_FieldController->DrawCloudsPanels(cam);
     }
 
     // DAT_00675240 -- the lazily acquired 3DMathEngine (FUN_005b73e0) shared by FUN_0051ba20
     // and FUN_0051be10 only.
-    I3DMathEngine* G_PanelPieceMath = nullptr;
+    CI3DMathEngine* g_PanelPieceMath = nullptr;
 
     // FUN_0051ba20 (thiscall on the camera; caller FUN_0051c200): every CliAsteroid field (FUN_005201d0's registry) becomes ZItemAsteroidField nodes. A one-piece
     // field is one node scored by its zone's exterior distance; a multi-piece field is one node
     // per piece that survives the camera's sphere test. Near go to bucket 0 (FUN_0051efc0), far
     // to bucket 2 (FUN_0051f140).
-    void EnqueueAsteroidFarHelpers(FSpaceCamera* Cam)
+    void EnqueueAsteroidFarHelpers(CSpaceCamera* cam)
     {
         // 0.25 is the double DAT_005cbf58; both are computed before the option tests.
-        float const RangeSq = (float)((double)G_SpaceDrawRange *
-                                                 G_SpaceDrawRange);
-        double const NearRange = (double)G_SpaceDrawRange * 0.25;
-        float const NearThresh = (float)(NearRange * NearRange);
+        float const rangeSq = (float)((double)g_SpaceDrawRange *
+                                                 g_SpaceDrawRange);
+        double const nearRange = (double)g_SpaceDrawRange * 0.25;
+        float const nearThresh = (float)(nearRange * nearRange);
 
-        if (GetGameOption(kGameOptEffectsGroup) == 0)
+        if (GetGameOption(GAME_OPT_EFFECTS_GROUP) == 0)
             return;
-        if (GetGameOption(kGameOptAsteroidExt) == 0)
+        if (GetGameOption(GAME_OPT_ASTEROID_EXT) == 0)
             return;
 
-        struct FCtx
+        struct Ctx
         {
-            FSpaceCamera* Cam;
-            float RangeSq;
-            float NearThresh;
-        } Ctx = {Cam, RangeSq, NearThresh};
+            CSpaceCamera* cam;
+            float rangeSq;
+            float nearThresh;
+        } ctx = {cam, rangeSq, nearThresh};
 
         // The registry's node payload is read unchecked, as CliAsteroidForEach does.
         CliAsteroidForEach(
-            [](FCliAsteroid* Field, void* Raw) {
+            [](CliAsteroid* field, void* raw) {
 
-                FCtx* const C = static_cast<FCtx*>(Raw);
-                FSpaceCamera* const LocalCam = C->Cam;
+                Ctx* const c = static_cast<Ctx*>(raw);
+                CSpaceCamera* const localCam = c->cam;
                 // No test of the zone.
-                Universe::IZone* const Zone = Field->Zone;
+                Universe::IZone* const zone = field->m_Zone;
 
-                int const Pieces = Field->PieceCount(); // FUN_00524730
-                if (Pieces == 1)
+                int const pieces = field->PieceCount(); // FUN_00524730
+                if (pieces == 1)
                 {
                     // The difference built as a float Vector (FUN_00422b80).
-                    Vector const& ZonePos = Zone->GetPos();
-                    float const ZoneX = ZonePos.x;
-                    float const ZoneY = ZonePos.y;
-                    float const ZoneZ = ZonePos.z;
-                    const float* const CamPos = (const float*)
-                        LocalCam->GetPosition();
-                    float const Dz = ZoneZ - CamPos[2];
-                    float const Dy = ZoneY - CamPos[1];
-                    float const Dx = ZoneX - CamPos[0];
+                    Vector const& zonePos = zone->GetPos();
+                    float const zoneX = zonePos.x;
+                    float const zoneY = zonePos.y;
+                    float const zoneZ = zonePos.z;
+                    const float* const camPos = (const float*)
+                        localCam->GetPosition();
+                    float const dz = zoneZ - camPos[2];
+                    float const dy = zoneY - camPos[1];
+                    float const dx = zoneX - camPos[0];
 
                     // The sum stays unrounded (stored as a float only for the bits); one Newton
                     // step of the 0x5f3759df estimate times the sum gives the length.
-                    double const SumSq = ((double)Dy * Dy +
-                                          (double)Dz * Dz) +
-                                         (double)Dx * Dx;
-                    float const SumSqF = (float)SumSq;
-                    int Bits = BitCast<int>(SumSqF);
-                    Bits = 0x5f3759df - (Bits >> 1);
-                    float Estimate = BitCast<float>(Bits);
-                    float const Length = (float)(
-                        (1.5 - (double)Estimate * Estimate * SumSq * 0.5) *
-                        Estimate * SumSq);
+                    double const sumSq = ((double)dy * dy +
+                                          (double)dz * dz) +
+                                         (double)dx * dx;
+                    float const sumSqF = (float)sumSq;
+                    int bits = BitCast<int>(sumSqF);
+                    bits = 0x5f3759df - (bits >> 1);
+                    float estimate = BitCast<float>(bits);
+                    float const length = (float)(
+                        (1.5 - (double)estimate * estimate * sumSq * 0.5) *
+                        estimate * sumSq);
 
                     // 1 / Length stays unrounded; each component is stored as a float.
-                    double const InvLength = 1.0 / (double)Length;
-                    Vector Dir;
-                    Dir.x = (float)(Dx * InvLength);
-                    Dir.y = (float)(Dy * InvLength);
-                    Dir.z = (float)(Dz * InvLength);
+                    double const invLength = 1.0 / (double)length;
+                    Vector dir;
+                    dir.x = (float)(dx * invLength);
+                    dir.y = (float)(dy * invLength);
+                    dir.z = (float)(dz * invLength);
 
                     // Greater or unordered -> (Length - hit)^2; otherwise NearThresh.
-                    float const Surface = Zone->GetRadiusAlong(Dir);
-                    float Score = C->NearThresh;
-                    if (!(Length <= Surface))
+                    float const surface = zone->GetRadiusAlong(dir);
+                    float score = c->nearThresh;
+                    if (!(length <= surface))
                     {
-                        double const Over = (double)Length - Surface;
-                        Score = (float)(Over * Over);
+                        double const over = (double)length - surface;
+                        score = (float)(over * over);
                     }
 
-                    if (Score < C->NearThresh)
-                        Score = C->NearThresh;
+                    if (score < c->nearThresh)
+                        score = c->nearThresh;
 
                     // >= RangeSq or unordered to bucket 2, strictly below to bucket 0.
-                    if (Score < C->RangeSq)
-                        PushTypedNode(0, kDrawNodeAsteroidFar, Field, Score, 0);
+                    if (score < c->rangeSq)
+                        PushTypedNode(0, DRAW_NODE_ASTEROID_FAR, field, score, 0);
                     else
-                        PushTypedNode(2, kDrawNodeAsteroidFar, Field, Score, 0);
+                        PushTypedNode(2, DRAW_NODE_ASTEROID_FAR, field, score, 0);
                     return;
                 }
 
                 // A count <= 0 enqueues nothing.
-                const float* const CamPos = (const float*)
-                    LocalCam->GetPosition();
-                Transform const* const View =
-                    LocalCam->GetViewTransform();
-                for (int Piece = 0; Piece < Pieces; ++Piece)
+                const float* const camPos = (const float*)
+                    localCam->GetPosition();
+                Transform const* const view =
+                    localCam->GetViewTransform();
+                for (int piece = 0; piece < pieces; ++piece)
                 {
                     // FUN_00524740; the result is not tested.
-                    Vector World = {};
-                    Field->GetPiecePos(Piece, &World.x);
+                    Vector world = {};
+                    field->GetPiecePos(piece, &world.x);
 
-                    if (G_PanelPieceMath == nullptr)
-                        G_PanelPieceMath = Acquire3DMathEngine();
-                    Vector ViewPoint;
-                    G_PanelPieceMath->TransformXform(ViewPoint, *View,
-                                                     World);
-                    Vector ViewPoint3 = {ViewPoint.x, ViewPoint.y, ViewPoint.z};
+                    if (g_PanelPieceMath == nullptr)
+                        g_PanelPieceMath = Acquire3DMathEngine();
+                    Vector viewPoint;
+                    g_PanelPieceMath->TransformXform(viewPoint, *view,
+                                                     world);
+                    Vector viewPoint3 = {viewPoint.x, viewPoint.y, viewPoint.z};
 
                     // FUN_005247f0 radius; a sphere class below 3 skips the piece.
-                    float const Radius = Field->GetPieceRadius(Piece);
-                    unsigned short const Class =
-                        (unsigned short)LocalCam->ClassifySphere((const Vector*)&ViewPoint3, Radius);
-                    if (Class < 3)
+                    float const radius = field->GetPieceRadius(piece);
+                    unsigned short const classValue =
+                        (unsigned short)localCam->ClassifySphere((const Vector*)&viewPoint3, radius);
+                    if (classValue < 3)
                         continue;
 
                     // Kept as a double.
-                    double const Px = (double)World.x - CamPos[0];
-                    double const Py = (double)World.y - CamPos[1];
-                    double const Pz = (double)World.z - CamPos[2];
-                    double DistSq = (Pz * Pz + Px * Px) + Py * Py;
+                    double const px = (double)world.x - camPos[0];
+                    double const py = (double)world.y - camPos[1];
+                    double const pz = (double)world.z - camPos[2];
+                    double distSq = (pz * pz + px * px) + py * py;
 
                     // RangeSq strictly below DistSq -> bucket 2.
-                    if ((double)C->RangeSq < DistSq)
+                    if ((double)c->rangeSq < distSq)
                     {
-                        PushTypedNode(2, kDrawNodeAsteroidFar, Field, (float)DistSq,
-                                      (unsigned)Piece);
+                        PushTypedNode(2, DRAW_NODE_ASTEROID_FAR, field, (float)distSq,
+                                      (unsigned)piece);
                         continue;
                     }
 
                     // Only NearThresh strictly above DistSq rescales. DAT_005dc028 is 0.05f
                     // widened to a double, not 0.05. Then bucket 0.
-                    if ((double)C->NearThresh > DistSq)
-                        DistSq = ((double)C->NearThresh - DistSq) *
+                    if ((double)c->nearThresh > distSq)
+                        distSq = ((double)c->nearThresh - distSq) *
                                      (double)0.05f +
-                                 C->NearThresh;
-                    PushTypedNode(0, kDrawNodeAsteroidFar, Field, (float)DistSq,
-                                  (unsigned)Piece);
+                                 c->nearThresh;
+                    PushTypedNode(0, DRAW_NODE_ASTEROID_FAR, field, (float)distSq,
+                                  (unsigned)piece);
                 }
             },
-            &Ctx);
+            &ctx);
     }
 
-    char const kGamecamCppPath[] = "E:\\FL\\Scratch\\Source\\Client\\space\\Gamecam.cpp"; // 005dbfe8
+    char const g_GamecamCppPath[] = "E:\\FL\\Scratch\\Source\\Client\\space\\Gamecam.cpp"; // 005dbfe8
 
     // FUN_0051be10 (thiscall on the camera, called from FUN_0051c200): every TexturePanels
     // instance (FUN_00509f20's list) becomes draw nodes of kind PTR_LAB_005dc06c.
     // A one-piece ring is one node scored by its zone's exterior distance; a multi-piece ring
     // is one node per piece that survives the camera's sphere test. Near pieces go to bucket 0
-    // (FUN_0051efc0), far ones to bucket 2 (FUN_0051f140). FTexturePanels has no live vtable in
+    // (FUN_0051efc0), far ones to bucket 2 (FUN_0051f140). CTexturePanels has no live vtable in
     // the port, so slots 10 / 6 / 7 / 8 (+0x28 / +0x18 / +0x1c / +0x20) are called by name.
-    void EnqueueTexturePanelPieces(FSpaceCamera* Cam)
+    void EnqueueTexturePanelPieces(CSpaceCamera* cam)
     {
         // 5000.0f is DAT_005d3d24. The difference of two floats squared is exact in a double.
-        double const RangeDiff = (double)G_SpaceDrawRange - 5000.0;
-        float const Thresh = (float)(RangeDiff * RangeDiff);
+        double const rangeDiff = (double)g_SpaceDrawRange - 5000.0;
+        float const thresh = (float)(rangeDiff * rangeDiff);
 
-        if (GetGameOption(kGameOptEffectsGroup) == 0)
+        if (GetGameOption(GAME_OPT_EFFECTS_GROUP) == 0)
             return;
 
 
         // FUN_00509f20's list.
-        FTexturePanelsGlobalNode* const Sentinel = TexturePanelsListSentinel();
-        for (FTexturePanelsGlobalNode* Node = Sentinel->Next; Node != Sentinel; Node = Node->Next)
+        TexturePanelsGlobalNode* const sentinel = TexturePanelsListSentinel();
+        for (TexturePanelsGlobalNode* node = sentinel->next; node != sentinel; node = node->next)
         {
-            FTexturePanels* const Panels = Node->Panels;
-            Universe::IZone const* const Zone = Panels->GetZone(); // vt+0x28
-            int const Pieces = Panels->GetPieceCount();            // vt+0x18
+            CTexturePanels* const panels = node->panels;
+            Universe::IZone const* const zone = panels->GetZone(); // vt+0x28
+            int const pieces = panels->GetPieceCount();            // vt+0x18
 
-            if (Pieces == 1)
+            if (pieces == 1)
             {
                 // The difference built as a float Vector (FUN_00422b80).
-                const float* const CamPos = (const float*)Cam->GetPosition();
-                Vector const& ZonePos = Zone->GetPos();
-                float const Dx = ZonePos.x - CamPos[0];
-                float const Dy = ZonePos.y - CamPos[1];
-                float const Dz = ZonePos.z - CamPos[2];
+                const float* const camPos = (const float*)cam->GetPosition();
+                Vector const& zonePos = zone->GetPos();
+                float const dx = zonePos.x - camPos[0];
+                float const dy = zonePos.y - camPos[1];
+                float const dz = zonePos.z - camPos[2];
 
                 // The sum stays unrounded (stored as a float only for the bits); one Newton
                 // step of the 0x5f3759df estimate times the sum gives the length.
-                double const SumSq = (double)Dz * Dz + (double)Dy * Dy +
-                                     (double)Dx * Dx;
-                float const SumSqF = (float)SumSq;
-                int Bits = BitCast<int>(SumSqF);
-                Bits = 0x5f3759df - (Bits >> 1);
-                float Estimate = BitCast<float>(Bits);
-                float const Length = (float)(
-                    (1.5 - (double)Estimate * Estimate * SumSq * 0.5) * Estimate *
-                    SumSq);
-                double const InvLength = 1.0 / (double)Length;
-                Vector Dir;
-                Dir.x = (float)(Dx * InvLength);
-                Dir.y = (float)(Dy * InvLength);
-                Dir.z = (float)(Dz * InvLength);
+                double const sumSq = (double)dz * dz + (double)dy * dy +
+                                     (double)dx * dx;
+                float const sumSqF = (float)sumSq;
+                int bits = BitCast<int>(sumSqF);
+                bits = 0x5f3759df - (bits >> 1);
+                float estimate = BitCast<float>(bits);
+                float const length = (float)(
+                    (1.5 - (double)estimate * estimate * sumSq * 0.5) * estimate *
+                    sumSq);
+                double const invLength = 1.0 / (double)length;
+                Vector dir;
+                dir.x = (float)(dx * invLength);
+                dir.y = (float)(dy * invLength);
+                dir.z = (float)(dz * invLength);
 
                 // Past the zone surface (or unordered) the
                 // score is the squared overshoot, floored at 1.0f; otherwise 1.0f.
-                float const Surface = Zone->GetRadiusAlong(Dir);
-                float Score = 1.0f;
-                if (!(Length <= Surface))
+                float const surface = zone->GetRadiusAlong(dir);
+                float score = 1.0f;
+                if (!(length <= surface))
                 {
-                    double const Over = (double)Length - Surface;
-                    Score = (float)(Over * Over);
-                    if (Score < 1.0f)
-                        Score = 1.0f;
+                    double const over = (double)length - surface;
+                    score = (float)(over * over);
+                    if (score < 1.0f)
+                        score = 1.0f;
                 }
 
                 // Below the threshold -> bucket 0, else (or unordered) bucket 2.
-                if (Score < Thresh)
-                    PushTypedNode(0, kDrawNodeTexturePanelPiece, Panels, Score, 0);
+                if (score < thresh)
+                    PushTypedNode(0, DRAW_NODE_TEXTURE_PANEL_PIECE, panels, score, 0);
                 else
-                    PushTypedNode(2, kDrawNodeTexturePanelPiece, Panels, Score, 0);
+                    PushTypedNode(2, DRAW_NODE_TEXTURE_PANEL_PIECE, panels, score, 0);
                 continue;
             }
 
-            const Vector* const CamPos = Cam->GetPosition();
-            Transform const* const View = Cam->GetViewTransform();
-            for (int Piece = 0; Piece < Pieces; ++Piece)
+            const Vector* const camPos = cam->GetPosition();
+            Transform const* const view = cam->GetViewTransform();
+            for (int piece = 0; piece < pieces; ++piece)
             {
                 // A null centre is only reported -- retail goes on and reads through it.
-                float const Radius = Panels->GetPieceFloat(Piece);
-                float const* const Center = Panels->GetPiece(Piece);
-                if (Center == nullptr)
+                float const radius = panels->GetPieceFloat(piece);
+                float const* const center = panels->GetPiece(piece);
+                if (center == nullptr)
                 {
-                    FDUMP(kFdumpError, "%s(%d) : *** ERROR: %s", kGamecamCppPath, 0x1ca,
+                    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_GamecamCppPath, 0x1ca,
                           "ring piece returned null position pointer");
                 }
 
                 // A sphere class below 3 (unsigned) skips the piece.
-                if (G_PanelPieceMath == nullptr)
-                    G_PanelPieceMath = Acquire3DMathEngine();
-                Vector ViewCenter;
-                G_PanelPieceMath->TransformXform(ViewCenter, *View,
-                                                 *reinterpret_cast<Vector const*>(Center));
-                Vector ViewCenter3 = {ViewCenter.x, ViewCenter.y, ViewCenter.z};
-                unsigned short const Class =
-                    (unsigned short)Cam->ClassifySphere(&ViewCenter3, Radius);
-                if (Class < kSphereStraddling)
+                if (g_PanelPieceMath == nullptr)
+                    g_PanelPieceMath = Acquire3DMathEngine();
+                Vector viewCenter;
+                g_PanelPieceMath->TransformXform(viewCenter, *view,
+                                                 *reinterpret_cast<Vector const*>(center));
+                Vector viewCenter3 = {viewCenter.x, viewCenter.y, viewCenter.z};
+                unsigned short const classValue =
+                    (unsigned short)cam->ClassifySphere(&viewCenter3, radius);
+                if (classValue < SPHERE_STRADDLING)
                     continue;
 
                 // Kept as a double.
-                double const Px = (double)Center[0] - CamPos->x;
-                double const Py = (double)Center[1] - CamPos->y;
-                double const Pz = (double)Center[2] - CamPos->z;
-                double const DistSq = Px * Px + Pz * Pz + Py * Py;
+                double const px = (double)center[0] - camPos->x;
+                double const py = (double)center[1] - camPos->y;
+                double const pz = (double)center[2] - camPos->z;
+                double const distSq = px * px + pz * pz + py * py;
 
                 // Strictly past the threshold -> bucket 2.
-                if (DistSq > (double)Thresh)
+                if (distSq > (double)thresh)
                 {
-                    PushTypedNode(2, kDrawNodeTexturePanelPiece, Panels, (float)DistSq,
-                                  (unsigned)Piece);
+                    PushTypedNode(2, DRAW_NODE_TEXTURE_PANEL_PIECE, panels, (float)distSq,
+                                  (unsigned)piece);
                     continue;
                 }
 
                 // Otherwise bucket 0 with the distance past the piece
                 // radius (radius^2 subtracted), 0 when inside it.
-                double const RadiusSq = (double)Radius * Radius;
-                double Near = 0.0;
-                if (!(DistSq < RadiusSq))
-                    Near = DistSq - RadiusSq;
-                PushTypedNode(0, kDrawNodeTexturePanelPiece, Panels, (float)Near,
-                              (unsigned)Piece);
+                double const radiusSq = (double)radius * radius;
+                double nearValue = 0.0;
+                if (!(distSq < radiusSq))
+                    nearValue = distSq - radiusSq;
+                PushTypedNode(0, DRAW_NODE_TEXTURE_PANEL_PIECE, panels, (float)nearValue,
+                              (unsigned)piece);
             }
         }
     }
 }
 
-I3DMathEngine* GameobjMathEngine()
+CI3DMathEngine* GameobjMathEngine()
 {
-    if (G_GameobjMathEngine == nullptr)
-        G_GameobjMathEngine = Acquire3DMathEngine();
-    return G_GameobjMathEngine;
+    if (g_GameobjMathEngine == nullptr)
+        g_GameobjMathEngine = Acquire3DMathEngine();
+    return g_GameobjMathEngine;
 }
 
-void FGameobjEffectList::Sweep()
+void GameobjEffectList::Sweep()
 {
     // FUN_004fd040 -- the body is GameobjSweepEffectList above.
     GameobjSweepEffectList(this);
 }
 
-// FUN_00539b40 -- the body is FClientGameobj::UpdateDrawLighting (space_scene_obj_draw.cpp).
-void FClientGameobj::UpdateDrawLighting(FSpaceCamera* Camera)
+// FUN_00539b40 -- the body is CClientGameobj::UpdateDrawLighting (space_scene_obj_draw.cpp).
+void CClientGameobj::UpdateDrawLighting(CSpaceCamera* camera)
 {
     // FUN_00539b40 -- the body is GameobjUpdateDrawLighting above.
-    GameobjUpdateDrawLighting(this, Camera);
+    GameobjUpdateDrawLighting(this, camera);
 }
 
 double SpaceEffectPerfOneMinus()
@@ -1992,302 +1992,302 @@ double SpaceEffectPerfOneMinus()
     return EffectPerfOneMinus();
 }
 
-void SpaceApplyObjectLighting(Vector const* Pos3, float Radius, ICamera* Camera, unsigned NebulaBits,
-                              float fogFactor, unsigned char Flag)
+void SpaceApplyObjectLighting(Vector const* pos3, float radius, ICamera* camera, unsigned nebulaBits,
+                              float fogFactor, unsigned char flag)
 {
     // FUN_005554d0 -- the body is StarSysApplyObjectLighting above.
-    StarSysApplyObjectLighting(&Pos3->x, Radius, Camera, NebulaBits, fogFactor, Flag);
+    StarSysApplyObjectLighting(&pos3->x, radius, camera, nebulaBits, fogFactor, flag);
 }
 
-void FSpaceCamera::SetNearFar(float ZNear, float ZFar)
+void CSpaceCamera::SetNearFar(float zNear, float zFar)
 {
     // FUN_0040fb60 -- the body is CameraSetNearFar above.
-    CameraSetNearFar(this, ZNear, ZFar);
+    CameraSetNearFar(this, zNear, zFar);
 }
 
-// FUN_00539820 -- the body is FClientGameobj::PickLod (space_scene_obj_draw.cpp), which
-unsigned* FClientGameobj::PickLod(unsigned* OutLod, FSpaceCamera* Camera, unsigned const* CachedLod)
+// FUN_00539820 -- the body is CClientGameobj::PickLOD (space_scene_obj_draw.cpp), which
+unsigned* CClientGameobj::PickLOD(unsigned* outLOD, CSpaceCamera* camera, unsigned const* cachedLOD)
 {
     // FUN_00539820. A cached LOD whose low word is non-zero is the answer.
-    if (CachedLod != nullptr && static_cast<unsigned short>(*CachedLod) != 0)
+    if (cachedLOD != nullptr && static_cast<unsigned short>(*cachedLOD) != 0)
     {
-        *OutLod = *CachedLod;
-        return OutLod;
+        *outLOD = *cachedLOD;
+        return outLOD;
     }
 
-    Vector Center;
-    const float Radius = GetPhysicalRadius(Center);
+    Vector center;
+    const float radius = GetPhysicalRadiusAndCenter(center);
 
     // Center into view space through DAT_006789d0.
-    Transform const* const View = Camera->GetViewTransform();
-    I3DMathEngine* const Math = GameobjMathEngine();
-    Vector Local;
-    Math->TransformXform(Local, *View, Center);
-    const Vector ViewPoint = Local;
+    Transform const* const view = camera->GetViewTransform();
+    CI3DMathEngine* const math = GameobjMathEngine();
+    Vector local;
+    math->TransformXform(local, *view, center);
+    const Vector viewPoint = local;
 
     // ClassifySphere -> low word; the high word is 0xffff and stays so when the class is below
     // 3.
-    const int Classify = Camera->ClassifySphere(&ViewPoint, Radius);
-    unsigned short LodLow = static_cast<unsigned short>(Classify);
-    unsigned short LodHigh = 0xffff;
-    if (LodLow >= kSphereStraddling)
+    const int classify = camera->ClassifySphere(&viewPoint, radius);
+    unsigned short lodLow = static_cast<unsigned short>(classify);
+    unsigned short lodHigh = 0xffff;
+    if (lodLow >= SPHERE_STRADDLING)
     {
-        LodHigh = 0;
-        const float DistSq = (float)(
-            (double)ViewPoint.y * ViewPoint.y +
-            (double)ViewPoint.z * ViewPoint.z +
-            (double)ViewPoint.x * ViewPoint.x);
+        lodHigh = 0;
+        const float distSq = (float)(
+            (double)viewPoint.y * viewPoint.y +
+            (double)viewPoint.z * viewPoint.z +
+            (double)viewPoint.x * viewPoint.x);
 
         // The archetype's companion, or 0 without an object or an archetype; its +0x08 / +0x0c
         // are read with no further test.
-        Archetype::FCliObj const* Companion = nullptr;
-        if (Object != nullptr && Object->get_archetype() != nullptr)
-            Companion = static_cast<Archetype::FCliObj const*>(
-                Object->get_archetype()->Companion);
-        const float DistRender = Companion->DistanceRender;
-        const float DistLod = Companion->LodPick;
+        Archetype::CCliObjArchetype const* companion = nullptr;
+        if (m_Object != nullptr && m_Object->GetArchetype() != nullptr)
+            companion = static_cast<Archetype::CCliObjArchetype const*>(
+                m_Object->GetArchetype()->m_Companion);
+        const float distRender = companion->m_DistanceRender;
+        const float distLOD = companion->m_LODPick;
 
         // +0x08 > 0 (ordered): DistSq strictly below its square ends the pick; otherwise
         // high = 1.
-        bool bDone = false;
-        if (DistRender > 0.0f)
+        bool done = false;
+        if (distRender > 0.0f)
         {
-            const double RenderSq = (double)DistRender * DistRender;
-            if (DistSq < RenderSq)
-                bDone = true;
+            const double renderSq = (double)distRender * distRender;
+            if (distSq < renderSq)
+                done = true;
             else
-                LodHigh = 1;
+                lodHigh = 1;
         }
         // +0x0c > 0 and DistSq strictly above its square -> high = 2.
-        if (!bDone && DistLod > 0.0f)
+        if (!done && distLOD > 0.0f)
         {
-            const double LodSq = (double)DistLod * DistLod;
-            if (DistSq > LodSq)
-                LodHigh = 2;
+            const double lodSq = (double)distLOD * distLOD;
+            if (distSq > lodSq)
+                lodHigh = 2;
         }
     }
 
-    *OutLod = static_cast<unsigned>(LodLow) | (static_cast<unsigned>(LodHigh) << 16);
-    return OutLod;
+    *outLOD = static_cast<unsigned>(lodLow) | (static_cast<unsigned>(lodHigh) << 16);
+    return outLOD;
 }
 
-// FUN_00539980 -- the body is FClientGameobj::SubmitDraw (space_scene_obj_draw.cpp).
-unsigned* FClientGameobj::SubmitDraw(unsigned* OutLod, FSpaceCamera* Camera, unsigned CachedLod,
-                                  Transform const* Xform, void* Extra)
+// FUN_00539980 -- the body is CClientGameobj::SubmitDraw (space_scene_obj_draw.cpp).
+unsigned* CClientGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera, unsigned cachedLOD,
+                                  Transform const* xform, void* extra)
 {
     // FUN_00539980
     PreSubmitDraw();
 
     // The pick is written back over the CachedLod argument, which every later read uses.
-    unsigned PickedLod = 0;
-    CachedLod = *PickLod(&PickedLod, Camera, &CachedLod);
-    unsigned short const Lo = (unsigned short)CachedLod;
-    short const Hi = (short)(CachedLod >> 16);
+    unsigned pickedLOD = 0;
+    cachedLOD = *PickLOD(&pickedLOD, camera, &cachedLOD);
+    unsigned short const lo = (unsigned short)cachedLOD;
+    short const hi = (short)(cachedLOD >> 16);
 
     // Low word unsigned, high word signed.
-    if (Lo < 3 || Hi >= 2)
+    if (lo < 3 || hi >= 2)
     {
-        *OutLod = CachedLod;
-        return OutLod;
+        *outLOD = cachedLOD;
+        return outLOD;
     }
 
-    if (Hi < 1)
-        GameobjSweepEffectList(&EffectList);
+    if (hi < 1)
+        GameobjSweepEffectList(&m_EffectList);
 
-    UpdateDrawLighting(Camera);
+    UpdateDrawLighting(camera);
 
     // 8 unless this object is the player's IObjRW. For the player, FUN_004022d0 (DAT_006101d4)
     // above 0.75 (or unordered) -> 0; otherwise FUN_00402580 with its result unused, and 0x80.
-    unsigned long Flags = 0;
+    unsigned long flags = 0;
     if (static_cast<IObjRW*>(this) != GetPlayerObjRW())
     {
-        Flags = 8;
+        flags = 8;
     }
     else
     {
-        float Scale = 0.0f;
-        Archetype::CliObjGetArchLodGlobals(&Scale);
-        if (!((double)Scale <= 0.75))
+        float scale = 0.0f;
+        Archetype::CliObjGetArchLODGlobals(&scale);
+        if (!((double)scale <= 0.75))
         {
-            Flags = 0;
+            flags = 0;
         }
         else
         {
-            BindRendererLods((intptr_t)get_index(), 1,
+            BindRendererLods((intptr_t)GetIndex(), 1,
                              nullptr);
-            Flags = 0x80;
+            flags = 0x80;
         }
     }
 
-    if (Lo == 4 && Hi <= 0)
-        Flags |= 0x100;
+    if (lo == 4 && hi <= 0)
+        flags |= 0x100;
 
-    Transform const* SubmitXform = nullptr;
-    if (Xform != nullptr)
+    Transform const* submitXform = nullptr;
+    if (xform != nullptr)
     {
-        SubmitXform = Xform;
-        Flags |= 0x120;
+        submitXform = xform;
+        flags |= 0x120;
     }
 
-    long const Inst = get_index();
+    long const inst = GetIndex();
 
     // FUN_005b3510(0) above 0 (NaN skips).
-    if (GetPerfOptionSlot(kPerfSlotUseEnvironmentMaps) > 0.0f && Hi < 1 && Extra == nullptr)
+    if (GetPerfOptionSlot(PERF_SLOT_USE_ENVIRONMENT_MAPS) > 0.0f && hi < 1 && extra == nullptr)
     {
         // The companion's envmap name is read with no test; an empty name skips.
-        Archetype::ICliObj* Companion = nullptr;
-        if (Object != nullptr && Object->get_archetype() != nullptr)
-            Companion = Object->get_archetype()->Companion;
-        if (Archetype::CliObjEnvmapMaterial(Companion)[0] != '\0')
+        Archetype::ICliObj* companion = nullptr;
+        if (m_Object != nullptr && m_Object->GetArchetype() != nullptr)
+            companion = m_Object->GetArchetype()->m_Companion;
+        if (Archetype::CliObjEnvmapMaterial(companion)[0] != '\0')
         {
             // The same lookup again for the name that is passed on.
-            Archetype::ICliObj* NameCompanion = nullptr;
-            if (Object != nullptr && Object->get_archetype() != nullptr)
-                NameCompanion = Object->get_archetype()->Companion;
-            char const* const Envmap = Archetype::CliObjEnvmapMaterial(NameCompanion);
+            Archetype::ICliObj* nameCompanion = nullptr;
+            if (m_Object != nullptr && m_Object->GetArchetype() != nullptr)
+                nameCompanion = m_Object->GetArchetype()->m_Companion;
+            char const* const envmap = Archetype::CliObjEnvmapMaterial(nameCompanion);
 
-            if (GetAppearanceOverrideMaterial(4, &Extra))
-                SetAppearanceInstanceValue((intptr_t)Inst,
-                                   const_cast<char*>(Envmap));
+            if (GetAppearanceOverrideMaterial(4, &extra))
+                SetAppearanceInstanceValue((intptr_t)inst,
+                                   const_cast<char*>(envmap));
         }
     }
 
     // Renderer Slot7; no test of the renderer.
-    int const Result = DALib::g_Renderer->RenderInstance(Camera, (intptr_t)Inst,
-                                              1.0f, Flags, SubmitXform, Extra);
+    int const result = DALib::g_Renderer->RenderInstance(camera, (intptr_t)inst,
+                                              1.0f, flags, submitXform, extra);
 
     // Signed compare.
-    if (Result >= 3)
+    if (result >= 3)
         DALib::g_MaterialBatcher->FlushAll(1);
 
-    *OutLod = (unsigned)(unsigned short)Result | 0xffff0000;
-    return OutLod;
+    *outLOD = (unsigned)(unsigned short)result | 0xffff0000;
+    return outLOD;
 }
 
 namespace
 {
     // The CEqObj fetch inlined twice in FUN_00533780.
-    CEqObj* EquippedObjEqObj(FClientEquippedObj* Self)
+    CEqObj* EquippedObjEqObj(CClientEquippedObj* self)
     {
-        CObject* const Obj = Self->Object;
-        if (Obj == nullptr || !IsObjectClass(Obj, CObject::ClassEqObj))
+        CObject* const obj = self->m_Object;
+        if (obj == nullptr || !IsObjectClass(obj, CObject::CLASS_EQ_OBJ))
             return nullptr;
-        return static_cast<CEqObj*>(Obj);
+        return static_cast<CEqObj*>(obj);
     }
 }
 
-// FUN_00533780 -- the body is FClientEquippedObj::SubmitDraw (space_scene_obj_draw.cpp).
-unsigned* FClientEquippedObj::SubmitDraw(unsigned* OutLod, FSpaceCamera* Camera, unsigned CachedLod,
-                                      Transform const* Xform, void* Extra)
+// FUN_00533780 -- the body is CClientEquippedObj::SubmitDraw (space_scene_obj_draw.cpp).
+unsigned* CClientEquippedObj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera, unsigned cachedLOD,
+                                      Transform const* xform, void* extra)
 {
     // FUN_00533780. Retail also tests `this` for null; a virtual call cannot arrive with a null
     // `this`. The CEqObj's +0x140 is read with no test; not above 0 (NaN included) takes the
     // else branch.
-    CEqObj* const EqObj = EquippedObjEqObj(this);
-    float const Fade = EqObj->CloakPercent;
-    if (Fade > 0.0f)
+    CEqObj* const eqObj = EquippedObjEqObj(this);
+    float const fade = eqObj->m_CloakPercent;
+    if (fade > 0.0f)
     {
         // FUN_00533880 with the float's bits.
-        float const Opacity = (float)(1.0 - (double)Fade);
-        bCloakOverrideActive = 1;
-        long const Inst = get_index();
-        SetAppearanceInstanceValue((intptr_t)Inst, AsOpaqueDword(Opacity));
+        float const opacity = (float)(1.0 - (double)fade);
+        m_CloakOverrideActive = 1;
+        long const inst = GetIndex();
+        SetAppearanceInstanceValue((intptr_t)inst, AsOpaqueDword(opacity));
 
         // A non-nomad archetype -> FUN_00533930(3, &Extra), the result ignored.
-        CEqObj* const Again = EquippedObjEqObj(this);
-        if (Again != nullptr)
+        CEqObj* const again = EquippedObjEqObj(this);
+        if (again != nullptr)
         {
-            Archetype::EqObj* const Arch = Again->eqobjarch();
-            if (Arch != nullptr && !Arch->bNomad)
-                GetAppearanceOverrideMaterial(3, &Extra);
+            Archetype::CEqObjArchetype* const arch = again->Eqobjarch();
+            if (arch != nullptr && !arch->m_Nomad)
+                GetAppearanceOverrideMaterial(3, &extra);
         }
     }
-    else if (bCloakOverrideActive != 0)
+    else if (m_CloakOverrideActive != 0)
     {
-        bCloakOverrideActive = 0;
-        long const Inst = get_index();
-        if (Inst != -1)
-            RemoveAppearanceInstanceValue((int)Inst);
+        m_CloakOverrideActive = 0;
+        long const inst = GetIndex();
+        if (inst != -1)
+            RemoveAppearanceInstanceValue((int)inst);
     }
 
     // FUN_00539980 called directly (not through the vtable), Extra as possibly rewritten above.
-    FClientGameobj::SubmitDraw(OutLod, Camera, CachedLod, Xform, Extra);
-    return OutLod;
+    CClientGameobj::SubmitDraw(outLOD, camera, cachedLOD, xform, extra);
+    return outLOD;
 }
 
 namespace
 {
     // FUN_00504890 (thiscall on the Ship's +0x188 JumpShipEffect object): the gate tunnel at
     // +0x24, when there is one, draws for Cam (FUN_004ffab0).
-    void JumpShipEffectDrawTunnel(void* JumpFx, FSpaceCamera* Cam)
+    void JumpShipEffectDrawTunnel(void* jumpFX, CSpaceCamera* cam)
     {
-        FGateTunnel* const Tunnel = static_cast<FJumpShipEffect*>(JumpFx)->Tunnel;
-        if (Tunnel != nullptr)
-            Tunnel->Draw(Cam);
+        CGateTunnel* const tunnel = static_cast<JumpShipEffect*>(jumpFX)->m_Tunnel;
+        if (tunnel != nullptr)
+            tunnel->Draw(cam);
     }
 
     // FUN_00504880: the dword at +0x20. On the JumpShipEffect object it is the descriptor's
     // colour bytes (descriptor + 0x63). The nebula's vtable shares the same body as its
     // GetZone slot.
-    unsigned char const* JumpShipEffectColor(void* JumpFx)
+    unsigned char const* JumpShipEffectColor(void* jumpFX)
     {
-        return static_cast<FJumpShipEffect*>(JumpFx)->Color;
+        return static_cast<JumpShipEffect*>(jumpFX)->m_Color;
     }
 }
 
-void FGameCamera::DrawScene(unsigned LayerFlags, unsigned Param2)
+void CGameCamera::DrawScene(unsigned layerFlags, unsigned param2)
 {
-    FSpaceCamera* Cam = this;
+    CSpaceCamera* cam = this;
     // FUN_0051c200. No test of `this`: the callers -- GameCamera slot 0x78, FUN_0051b250 and
     // the first-person scene slot FUN_00518420 -- run on a live camera.
-    FGameCamera* const Gc = reinterpret_cast<FGameCamera*>(Cam);
-    ICamera* const Camera = AsCamera(Cam);
-    IRenderPipeline* const Pipe = DALib::g_Pipeline;
+    CGameCamera* const gc = reinterpret_cast<CGameCamera*>(cam);
+    ICamera* const camera = AsCamera(cam);
+    IRenderPipeline* const pipe = DALib::g_Pipeline;
 
     // The player's +0x158 state 2 or 3 takes the jump arm. The state is read without a class
     // test.
-    IObjRW* const PlayerRW = GetPlayerObjRW();
-    if (PlayerRW != nullptr)
+    IObjRW* const playerRW = GetPlayerObjRW();
+    if (playerRW != nullptr)
     {
-        FClientShipGameobj* const Ship =
-            static_cast<FClientShipGameobj*>(PlayerRW);
-        if (Ship->JumpState == kJumpStateJumpOutTunnel || Ship->JumpState == kJumpStateJumpInTunnel)
+        CClientShipGameobj* const ship =
+            static_cast<CClientShipGameobj*>(playerRW);
+        if (ship->m_JumpState == JUMP_STATE_JUMP_OUT_TUNNEL || ship->m_JumpState == JUMP_STATE_JUMP_IN_TUNNEL)
         {
-            G_FieldController = nullptr;
-            CameraSetNearFar(Cam, Camera->GetZNear(), G_SpaceDrawFar);
+            g_FieldController = nullptr;
+            CameraSetNearFar(cam, camera->GetZNear(), g_SpaceDrawFar);
 
             // Anything but equal (NaN included) re-applies the base through FUN_0040f8c0.
-            if (Camera->GetHalfFovXDeg() != Gc->BaseHalfFovXDeg)
-                Cam->SetHalfFovX(Gc->BaseHalfFovXDeg);
+            if (camera->GetHalfFovXDeg() != gc->m_BaseHalfFovXDeg)
+                cam->SetHalfFovX(gc->m_BaseHalfFovXDeg);
 
             // The +0x188 object is used unchecked.
-            JumpShipEffectDrawTunnel(Ship->JumpEffect, Cam);
+            JumpShipEffectDrawTunnel(ship->m_JumpEffect, cam);
 
             // The player's own draw -- the Ship's override FUN_00546050.
-            unsigned Lod = 0xffff0000;
-            Ship->SubmitDraw(&Lod, Cam, Lod, nullptr, nullptr);
+            unsigned lod = 0xffff0000;
+            ship->SubmitDraw(&lod, cam, lod, nullptr, nullptr);
 
             // FUN_0042d680 is read afresh for each call.
-            if (GetGameOption(kGameOptEffectsGroup) != 0)
+            if (GetGameOption(GAME_OPT_EFFECTS_GROUP) != 0)
             {
-                SpaceEffectsDrawFrame(Cam, (float)GetClientFrameTimeCapped(), EFT_JUMP_EFFECTS);
-                SpaceEffectsDrawFrame(Cam, (float)GetClientFrameTimeCapped(), EFT_ENGINE_FIRE);
+                SpaceEffectsDrawFrame(cam, (float)GetClientFrameTimeCapped(), EFT_JUMP_EFFECTS);
+                SpaceEffectsDrawFrame(cam, (float)GetClientFrameTimeCapped(), EFT_ENGINE_FIRE);
             }
 
             // FUN_00504880's colour, when there is one, becomes the clear colour; +0xbc = 0 on
             // both exits.
-            unsigned char const* const Rgb = JumpShipEffectColor(Ship->JumpEffect);
-            if (Rgb != nullptr)
+            unsigned char const* const rgb = JumpShipEffectColor(ship->m_JumpEffect);
+            if (rgb != nullptr)
             {
-                const unsigned char B2 = Rgb[2];
-                const unsigned char B1 = Rgb[1];
-                const unsigned char B0 = Rgb[0];
-                Gc->Flags = (unsigned char)(Gc->Flags | kGameCameraClearColour);
-                Gc->ClearColor[0] = B0;
-                Gc->ClearColor[1] = B1;
-                Gc->ClearColor[2] = B2;
+                const unsigned char b2 = rgb[2];
+                const unsigned char b1 = rgb[1];
+                const unsigned char b0 = rgb[0];
+                gc->m_Flags = (unsigned char)(gc->m_Flags | GAME_CAMERA_CLEAR_COLOUR);
+                gc->m_ClearColor[0] = b0;
+                gc->m_ClearColor[1] = b1;
+                gc->m_ClearColor[2] = b2;
             }
-            Cam->bCut = 0;
+            cam->m_Cut = 0;
             return;
         }
     }
@@ -2295,297 +2295,297 @@ void FGameCamera::DrawScene(unsigned LayerFlags, unsigned Param2)
     // FUN_0051ed20 empties the queue object DAT_00675360, which then takes both arguments;
     // FUN_0051b730 picks the field controller.
     ClearBuckets();
-    G_SceneLayerFlags = LayerFlags;
-    G_DrawCtxParam2 = Param2;
-    SelectFieldControllers(Cam);
+    g_SceneLayerFlags = layerFlags;
+    g_DrawCtxParam2 = param2;
+    SelectFieldControllers(cam);
 
     // Outside a field's core, the far helpers enqueue against the
     // 250000 far plane (DAT_00610534), which then drops back to DAT_006164d4.
-    if (G_FieldEnclosure != kFieldEnclosureInside)
+    if (g_FieldEnclosure != FIELD_ENCLOSURE_INSIDE)
     {
-        CameraSetNearFar(Cam, Camera->GetZNear(), kDefaultZFar);
-        EnqueueAsteroidFarHelpers(Cam);   // FUN_0051ba20
-        EnqueueTexturePanelPieces(Cam);   // FUN_0051be10
-        CameraSetNearFar(Cam, Camera->GetZNear(), G_SpaceDrawFar);
+        CameraSetNearFar(cam, camera->GetZNear(), DEFAULT_Z_FAR);
+        EnqueueAsteroidFarHelpers(cam);   // FUN_0051ba20
+        EnqueueTexturePanelPieces(cam);   // FUN_0051be10
+        CameraSetNearFar(cam, camera->GetZNear(), g_SpaceDrawFar);
     }
 
     // The result is unread.
-    Camera->GetZFar();
+    camera->GetZFar();
 
     // The pass's far plane -- DAT_006164d4, or inside a field's core the controller's vt+0x44
     // (handed DAT_006164d4, which it ignores); only a strictly larger value is cut back.
-    float Far;
-    if (G_FieldEnclosure != kFieldEnclosureInside)
+    float farValue;
+    if (g_FieldEnclosure != FIELD_ENCLOSURE_INSIDE)
     {
-        Far = G_SpaceDrawFar;
+        farValue = g_SpaceDrawFar;
     }
     else
     {
-        Far = G_FieldController->FogFarClamp(G_SpaceDrawFar);
-        if (Far > G_SpaceDrawFar)
-            Far = G_SpaceDrawFar;
+        farValue = g_FieldController->FogFarClamp(g_SpaceDrawFar);
+        if (farValue > g_SpaceDrawFar)
+            farValue = g_SpaceDrawFar;
     }
 
     // The queue keeps it at +8.
-    CameraSetNearFar(Cam, Camera->GetZNear(), Far);
-    G_DrawCtxZFar = Far;
+    CameraSetNearFar(cam, camera->GetZNear(), farValue);
+    g_DrawCtxZFar = farValue;
 
     // [OBJECTS] and SOLAR -- the object DB's spatial bucket filled around the camera position
     // out to DAT_00613ec8 = 10000.
-    if (GetGameOption(kGameOptObjectsGroup) != 0 && GetGameOption(kGameOptSolar) != 0)
+    if (GetGameOption(GAME_OPT_OBJECTS_GROUP) != 0 && GetGameOption(GAME_OPT_SOLAR) != 0)
     {
-        ISpatialPartition* const Bucket =
-            GetClientObjDb()->GetBucket(kObjDbTypeMask);
-        if (Bucket != nullptr)
+        ISpatialPartition* const bucket =
+            GetClientObjDB()->GetBucket(OBJ_DB_TYPE_MASK);
+        if (bucket != nullptr)
         {
-            Geometry::Sphere Query;
-            Query.Radius = kObjDbFillRange;
-            const float* const CamPos = (const float*)Camera->GetPosition();
-            Query.Center = {CamPos[0], CamPos[1], CamPos[2]};
-            FSpatialQueryResult Result; // on the stack in retail too
-            Result.Capacity = 0x800;
-            Result.Count = 0;
-            if (SpatialFill(Bucket, &Query, &Result) != 0 && Result.Count != 0)
+            Geometry::Sphere query;
+            query.radius = OBJ_DB_FILL_RANGE;
+            const float* const camPos = (const float*)camera->GetPosition();
+            query.center = {camPos[0], camPos[1], camPos[2]};
+            SpatialQueryResult result; // on the stack in retail too
+            result.capacity = 0x800;
+            result.count = 0;
+            if (SpatialFill(bucket, &query, &result) != 0 && result.count != 0)
             {
-                for (unsigned Index = 0; Index < Result.Count; ++Index)
+                for (unsigned index = 0; index < result.count; ++index)
                 {
                     // A hit that is a GameObject and not one of the large solars (FUN_00540a40,
                     // walked below) goes to FUN_0051f2c0.
-                    FClientGameobj* const Go = dynamic_cast<FClientGameobj*>(
-                        static_cast<IObjRW*>(Result.Items[Index]));
-                    if (Go != nullptr && !ClientObjDb_IsLargeSolar(Go))
-                        EnqueueObject(Go, Cam);
+                    CClientGameobj* const go = dynamic_cast<CClientGameobj*>(
+                        static_cast<IObjRW*>(result.items[index]));
+                    if (go != nullptr && !ClientObjDB_IsLargeSolar(go))
+                        EnqueueObject(go, cam);
                 }
             }
         }
 
         // Then the HUD "Waypoint" item's watched object, one at most (FUN_004c83c0 /
         // FUN_004c83e0). Reached also when the bucket or its fill came back empty.
-        int const WaypointObjects = HudWaypointGetObjectCount();
-        for (int Index = 0; Index < WaypointObjects; ++Index)
+        int const waypointObjects = HUDWaypointGetObjectCount();
+        for (int index = 0; index < waypointObjects; ++index)
         {
-            IObjRW* const WaypointObj = HudWaypointGetObject(Index);
-            EnqueueObject(static_cast<FClientGameobj*>(static_cast<IObjInspectImpl*>(WaypointObj)),
-                          Cam);
+            IObjRW* const waypointObj = HUDWaypointGetObject(index);
+            EnqueueObject(static_cast<CClientGameobj*>(static_cast<IObjInspectImpl*>(waypointObj)),
+                          cam);
         }
     }
 
     // Layer bit 0x40 with SOLAR and [OBJECTS] -- every large solar (FUN_00540a00 /
-    // FUN_00540a20); with PLANETS off, one whose solar TypeBits has any of bits 0..2 is left
+    // FUN_00540a20); with PLANETS off, one whose solar m_TypeBits has any of bits 0..2 is left
     // out. The narrowed solar pointer is read without a test.
-    if ((LayerFlags & kSceneLayerSolars) != 0 && GetGameOption(kGameOptSolar) != 0 &&
-        GetGameOption(kGameOptObjectsGroup) != 0)
+    if ((layerFlags & SCENE_LAYER_SOLARS) != 0 && GetGameOption(GAME_OPT_SOLAR) != 0 &&
+        GetGameOption(GAME_OPT_OBJECTS_GROUP) != 0)
     {
-        size_t It = 0;
-        for (FClientGameobj* Go = ClientObjDb_LargeSolarFirst(&It); Go != nullptr;
-             Go = ClientObjDb_LargeSolarNext(&It))
+        size_t it = 0;
+        for (CClientGameobj* go = ClientObjDB_LargeSolarFirst(&it); go != nullptr;
+             go = ClientObjDB_LargeSolarNext(&it))
         {
-            if (GetGameOption(kGameOptPlanets) == 0)
+            if (GetGameOption(GAME_OPT_PLANETS) == 0)
             {
-                CObject* const Obj = Go->Object;
-                CSolar* Solar = nullptr;
-                if (Obj != nullptr && IsObjectClass(Obj, CObject::ClassSolar))
-                    Solar = static_cast<CSolar*>(Obj);
-                if (((unsigned char)Solar->TypeBits & 7) != 0)
+                CObject* const obj = go->m_Object;
+                CSolar* solar = nullptr;
+                if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_SOLAR))
+                    solar = static_cast<CSolar*>(obj);
+                if (((unsigned char)solar->m_TypeBits & 7) != 0)
                     continue;
             }
-            EnqueueObject(Go, Cam);
+            EnqueueObject(go, cam);
         }
     }
 
     // With [OBJECTS], the ManagerKind walks FUN_0051f7d0 -- each one behind its own option
     // read: bit 0x20 + SHIPS -> 1; bit 0x80 + PROJECTILES -> 4, 5, 6;
     // bit 0x800 + DEBRIS -> 7; bit 0x400 + DEBRIS -> 10.
-    if (GetGameOption(kGameOptObjectsGroup) != 0)
+    if (GetGameOption(GAME_OPT_OBJECTS_GROUP) != 0)
     {
-        if ((LayerFlags & kSceneLayerShips) != 0 && GetGameOption(kGameOptShips) != 0)
-            EnqueueByManagerKind(EClientGameobjKind::Ship, Cam);
-        const unsigned ProjectileLayer = LayerFlags & kSceneLayerProjectiles; // kept across the calls
-        if (ProjectileLayer != 0 && GetGameOption(kGameOptProjectiles) != 0)
-            EnqueueByManagerKind(EClientGameobjKind::Guided, Cam);
-        if (ProjectileLayer != 0)
+        if ((layerFlags & SCENE_LAYER_SHIPS) != 0 && GetGameOption(GAME_OPT_SHIPS) != 0)
+            EnqueueByManagerKind(ClientGameobjKind::SHIP, cam);
+        const unsigned projectileLayer = layerFlags & SCENE_LAYER_PROJECTILES; // kept across the calls
+        if (projectileLayer != 0 && GetGameOption(GAME_OPT_PROJECTILES) != 0)
+            EnqueueByManagerKind(ClientGameobjKind::GUIDED, cam);
+        if (projectileLayer != 0)
         {
-            if (GetGameOption(kGameOptProjectiles) != 0)
-                EnqueueByManagerKind(EClientGameobjKind::Mine, Cam);
-            if (GetGameOption(kGameOptProjectiles) != 0)
-                EnqueueByManagerKind(EClientGameobjKind::CounterMeasure, Cam);
+            if (GetGameOption(GAME_OPT_PROJECTILES) != 0)
+                EnqueueByManagerKind(ClientGameobjKind::MINE, cam);
+            if (GetGameOption(GAME_OPT_PROJECTILES) != 0)
+                EnqueueByManagerKind(ClientGameobjKind::COUNTER_MEASURE, cam);
         }
-        if ((LayerFlags & kSceneLayerLoot) != 0 && GetGameOption(kGameOptDebris) != 0)
-            EnqueueByManagerKind(EClientGameobjKind::Loot, Cam);
-        if ((LayerFlags & kSceneLayerDebris) != 0 && GetGameOption(kGameOptDebris) != 0)
-            EnqueueByManagerKind(EClientGameobjKind::Debris, Cam);
+        if ((layerFlags & SCENE_LAYER_LOOT) != 0 && GetGameOption(GAME_OPT_DEBRIS) != 0)
+            EnqueueByManagerKind(ClientGameobjKind::LOOT, cam);
+        if ((layerFlags & SCENE_LAYER_DEBRIS) != 0 && GetGameOption(GAME_OPT_DEBRIS) != 0)
+            EnqueueByManagerKind(ClientGameobjKind::DEBRIS, cam);
     }
 
     SortBuckets(); // FUN_0051eda0
-    Pipe->SetRenderState(D3DRS_CULLMODE, D3DCULL_CW);
+    pipe->SetRenderState(D3DRS_CULLMODE, D3DCULL_CW);
 
     // The background star sphere, unless the camera sits fully inside a
     // nebula (DAT_0067524c == 2), BACKGROUND (option 0x19) is off, or layer bit 0 is clear.
-    if (G_FieldEnclosure != kFieldEnclosureInside && GetGameOption(kGameOptBackgroundGroup) != 0 && (LayerFlags & kSceneLayerBackground) != 0)
-        StarSphereDraw(Cam); // FUN_00552e70
+    if (g_FieldEnclosure != FIELD_ENCLOSURE_INSIDE && GetGameOption(GAME_OPT_BACKGROUND_GROUP) != 0 && (layerFlags & SCENE_LAYER_BACKGROUND) != 0)
+        StarSphereDraw(cam); // FUN_00552e70
 
-    DrainBucket2Special(Cam);   // FUN_0051f8d0
-    DrainMeshAndAsteroids(Cam); // FUN_0051f950
+    DrainBucket2Special(cam);   // FUN_0051f8d0
+    DrainMeshAndAsteroids(cam); // FUN_0051f950
 
 
     // Layer bit 0x100 -- the effects.
-    if ((LayerFlags & kSceneLayerEffects) != 0)
+    if ((layerFlags & SCENE_LAYER_EFFECTS) != 0)
     {
         EngineLightClearRegisteredList(); // FUN_004101e0
-        Pipe->SetRenderState(D3DRS_LIGHTING, 0);
-        if (GetGameOption(kGameOptEffectsGroup) != 0)
+        pipe->SetRenderState(D3DRS_LIGHTING, 0);
+        if (GetGameOption(GAME_OPT_EFFECTS_GROUP) != 0)
         {
-            if (G_FieldEnclosure != kFieldEnclosureNone)
+            if (g_FieldEnclosure != FIELD_ENCLOSURE_NONE)
             {
                 // FUN_00422440 with a black fog colour; the fog end is evaluated first.
-                FColorRGB Rgb = {0.0f, 0.0f, 0.0f};
-                float* const CamPos = (float*)Camera->GetPosition();
-                const float FogEnd =
-                    G_FieldController->FogFactor(CamPos);
-                const float FogStart =
-                    G_FieldController->GetFogStart();
-                FogApplyColorAndRange(&Rgb.r, FogStart, FogEnd);
+                ColorRGB rgb = {0.0f, 0.0f, 0.0f};
+                float* const camPos = (float*)camera->GetPosition();
+                const float fogEnd =
+                    g_FieldController->FogFactor(camPos);
+                const float fogStart =
+                    g_FieldController->GetFogStart();
+                FogApplyColorAndRange(&rgb.r, fogStart, fogEnd);
             }
             else
             {
-                Win3DDisable(kWin3DFog); // FUN_00421ed0(0xb60)
+                Win3DDisable(WIN3D_FOG); // FUN_00421ed0(0xb60)
             }
             // Back to the pass's far plane.
-            CameraSetNearFar(Cam, Camera->GetZNear(), Far);
-            SpaceEffectsDrawFrame(Cam, (float)GetClientFrameTimeCapped(), -1);
-            Win3DDisable(kWin3DFog);
+            CameraSetNearFar(cam, camera->GetZNear(), farValue);
+            SpaceEffectsDrawFrame(cam, (float)GetClientFrameTimeCapped(), -1);
+            Win3DDisable(WIN3D_FOG);
         }
-        // GameCamera slot 0x50 -- FUN_0051c8b0, or the empty 0x00401e90 on FirstPerson.
-        static_cast<FGameCamera*>(Cam)->ScaleEnvironmentEffects();
+        // GameCamera slot 0x50 -- FUN_0051c8b0, or the empty 0x00401e90 on m_FirstPerson.
+        static_cast<CGameCamera*>(cam)->ScaleEnvironmentEffects();
     }
 
-    Pipe->SetRenderState(D3DRS_AMBIENT, -1);
+    pipe->SetRenderState(D3DRS_AMBIENT, -1);
 
     // The clear colour -- the system's space_color (FUN_00555460), or, with a field
     // controller whose vt+0x24 is >= 1.0f (ordered), its fog colour * 255.0f through ftol.
-    unsigned char const* const SpaceColor = StarSysSpaceColor();
-    unsigned char ClearR = SpaceColor[0];
-    unsigned char ClearG = SpaceColor[1];
-    unsigned char ClearB = SpaceColor[2];
-    if (G_FieldController != nullptr && G_FieldController->GetInsideFade() >= 1.0f)
+    unsigned char const* const spaceColor = StarSysSpaceColor();
+    unsigned char clearR = spaceColor[0];
+    unsigned char clearG = spaceColor[1];
+    unsigned char clearB = spaceColor[2];
+    if (g_FieldController != nullptr && g_FieldController->GetInsideFade() >= 1.0f)
     {
-        FColorRGB Col;
-        G_FieldController->FillFogRgb(&Col);
-        ClearR = (unsigned char)(long)((double)Col.r * 255.0f);
-        ClearG = (unsigned char)(long)((double)Col.g * 255.0f);
-        ClearB = (unsigned char)(long)((double)Col.b * 255.0f);
+        ColorRGB col;
+        g_FieldController->FillFogRGB(&col);
+        clearR = (unsigned char)(long)((double)col.r * 255.0f);
+        clearG = (unsigned char)(long)((double)col.g * 255.0f);
+        clearB = (unsigned char)(long)((double)col.b * 255.0f);
     }
-    Gc->Flags = (unsigned char)(Gc->Flags | kGameCameraClearColour);
-    Gc->ClearColor[0] = ClearR;
-    Gc->ClearColor[1] = ClearG;
-    Gc->ClearColor[2] = ClearB;
-    Cam->bCut = 0;
+    gc->m_Flags = (unsigned char)(gc->m_Flags | GAME_CAMERA_CLEAR_COLOUR);
+    gc->m_ClearColor[0] = clearR;
+    gc->m_ClearColor[1] = clearG;
+    gc->m_ClearColor[2] = clearB;
+    cam->m_Cut = 0;
 }
 
-void SpaceCameraRenderSlot78(FHudCamera* Cam, unsigned LayerFlags, unsigned Param2)
+void SpaceCameraRenderSlot78(CHUDCamera* cam, unsigned layerFlags, unsigned param2)
 {
     // FUN_0051b250. In-space frame: 0xffff, 0.
-    if (!CameraHasWatchedObject(Cam))
+    if (!CameraHasWatchedObject(cam))
         return;
 
-    Cam->FGameCamera::DrawScene(LayerFlags, Param2);
+    cam->CGameCamera::DrawScene(layerFlags, param2);
 
 
-    if (GetGameOption(kGameOptHud) != 0)
-        ClearWin3DBuffers(kWin3DClearDepth);
+    if (GetGameOption(GAME_OPT_HUD) != 0)
+        ClearWin3DBuffers(WIN3D_CLEAR_DEPTH);
 
     // A direct (non-virtual) call of FUN_0051daa0 -- HUDCamera's slot 0x78 body, which reads
     // only GameCamera fields. Its two stack arguments are never read.
-    Cam->FHudCamera::DrawScene(LayerFlags, Param2);
+    cam->CHUDCamera::DrawScene(layerFlags, param2);
 }
 
-void FSpaceCamera::EnvFxBeginCockpitPass()
+void CSpaceCamera::EnvFXBeginCockpitPass()
 {
     // FUN_0051c970 (thiscall on the camera). Only with options 0x25, 0x24 and 0x28 all on, in
     // that order, each result tested before the next is read.
-    if (GetGameOption(kGameOptEffectsGroup) == 0)
+    if (GetGameOption(GAME_OPT_EFFECTS_GROUP) == 0)
         return;
-    if (GetGameOption(kGameOptSun) == 0)
+    if (GetGameOption(GAME_OPT_SUN) == 0)
         return;
-    if (GetGameOption(kGameOptSunEffects) == 0)
+    if (GetGameOption(GAME_OPT_SUN_EFFECTS) == 0)
         return;
 
     // Every entry of FUN_0050c620()'s list. Fully inside a
     // field (DAT_0067524c == 2) the entry's +0x34 is set to 1.0f; otherwise its slot 0x10 is
     // called with (camera, 1.0f).
-    FStarSphereListNode* const Sent = StarSphereList()->Sentinel;
-    for (FStarSphereListNode* N = Sent->Next; N != Sent; N = N->Next)
+    StarSphereListNode* const sent = GetStarSphereList()->sentinel;
+    for (StarSphereListNode* n = sent->next; n != sent; n = n->next)
     {
-        FStarSphere* const Item = N->Sphere;
-        if (G_FieldEnclosure == kFieldEnclosureInside)
+        CStarSphere* const item = n->sphere;
+        if (g_FieldEnclosure == FIELD_ENCLOSURE_INSIDE)
         {
-            Item->ZoneOcclusion = 1.0f;
+            item->m_ZoneOcclusion = 1.0f;
         }
         else
         {
-            Item->Draw(this, 1.0f);
+            item->Draw(this, 1.0f);
         }
     }
 }
 
-void FSpaceCamera::EnvFxEndCockpitPass()
+void CSpaceCamera::EnvFXEndCockpitPass()
 {
     // FUN_0051c9e0 (thiscall on the camera): the same three option tests, then slot 0x14 with
     // (camera, 1.0f) on every entry -- no field-quality branch here.
-    if (GetGameOption(kGameOptEffectsGroup) == 0)
+    if (GetGameOption(GAME_OPT_EFFECTS_GROUP) == 0)
         return;
-    if (GetGameOption(kGameOptSun) == 0)
+    if (GetGameOption(GAME_OPT_SUN) == 0)
         return;
-    if (GetGameOption(kGameOptSunEffects) == 0)
+    if (GetGameOption(GAME_OPT_SUN_EFFECTS) == 0)
         return;
 
-    FStarSphereListNode* const Sent = StarSphereList()->Sentinel;
-    for (FStarSphereListNode* N = Sent->Next; N != Sent; N = N->Next)
+    StarSphereListNode* const sent = GetStarSphereList()->sentinel;
+    for (StarSphereListNode* n = sent->next; n != sent; n = n->next)
     {
-        FStarSphere* const Item = N->Sphere;
-        Item->DrawFlare(this, 1.0f);
+        CStarSphere* const item = n->sphere;
+        item->DrawFlare(this, 1.0f);
     }
 }
 
-int SpaceCollectNearbyLights(FEngineLight** OutSlots, int MaxSlots, float const* Pos3, float Radius,
-                             unsigned char Flag)
+int SpaceCollectNearbyLights(CEngineLight** outSlots, int maxSlots, float const* pos3, float radius,
+                             unsigned char flag)
 {
-    return CollectNearbyLights(OutSlots, MaxSlots, Pos3, Radius, Flag);
+    return CollectNearbyLights(outSlots, maxSlots, pos3, radius, flag);
 }
 
 void SpaceResetFarClip()
 {
     // FUN_00410130: DAT_006164d0 = 20000 (DAT_005c8910), DAT_006164d4 = 1000 + 20000.
-    G_SpaceDrawRange = 20000.0f;
-    G_SpaceDrawFar = 1000.0f + 20000.0f;
+    g_SpaceDrawRange = 20000.0f;
+    g_SpaceDrawFar = 1000.0f + 20000.0f;
 }
 
-void SpaceSetFarClip(float FarClip)
+void SpaceSetFarClip(float farClip)
 {
     // FUN_00410150: FarClip is kept when it is > 1000 (or unordered); otherwise it becomes
     // 1000.
-    if (FarClip < 1000.0f)
-        FarClip = 1000.0f;
-    G_SpaceDrawFar = FarClip;
-    G_SpaceDrawRange = FarClip - 1000.0f;
+    if (farClip < 1000.0f)
+        farClip = 1000.0f;
+    g_SpaceDrawFar = farClip;
+    g_SpaceDrawRange = farClip - 1000.0f;
 }
 
-FNebulaEffect* GetSpaceFieldController()
+CNebulaEffect* GetSpaceFieldController()
 {
     // DAT_00675244.
-    return G_FieldController;
+    return g_FieldController;
 }
 
 int GetSpaceFieldEnclosure()
 {
     // DAT_0067524c.
-    return G_FieldEnclosure;
+    return g_FieldEnclosure;
 }
 
 float GetSpaceFieldRadiusSq()
 {
     // DAT_00675248.
-    return G_FieldRadiusSq;
+    return g_FieldRadiusSq;
 }
 
 void SpaceDrawQueueRelease()
@@ -2593,15 +2593,15 @@ void SpaceDrawQueueRelease()
     // FUN_0051fbc0: Heap::Shrink on both heaps; then, per bucket vector, free() every pointer
     // and erase the whole range. A second pass erases every bucket again -- a no-op after the
     // first. Neither pass releases the vectors' storage.
-    G_DrawNodeHeap.Shrink();
-    G_DrawNodeHeap12.Shrink();
-    for (unsigned B = 0; B < kDrawBucketCount; ++B)
+    g_DrawNodeHeap.Shrink();
+    g_DrawNodeHeap12.Shrink();
+    for (unsigned b = 0; b < DRAW_BUCKET_COUNT; ++b)
     {
-        FDrawBucket& Buck = G_Buckets[B];
-        for (size_t I = 0; I < Buck.Nodes.size(); ++I)
-            free(Buck.Nodes[I]);
-        Buck.Nodes.clear();
+        DrawBucket& buck = g_Buckets[b];
+        for (size_t i = 0; i < buck.nodes.size(); ++i)
+            free(buck.nodes[i]);
+        buck.nodes.clear();
     }
-    for (unsigned B = 0; B < kDrawBucketCount; ++B)
-        G_Buckets[B].Nodes.clear();
+    for (unsigned b = 0; b < DRAW_BUCKET_COUNT; ++b)
+        g_Buckets[b].nodes.clear();
 }

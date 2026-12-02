@@ -51,59 +51,59 @@
 #include <stdint.h>
 #include <string>
 
-// WireStaticControl::WireState (+0x35c) bits.
-enum EWireState
+// WireStaticControl::m_WireState (+0x35c) bits.
+enum WireState
 {
-    kWireHovered = 0x01,
-    kWireFocused = 0x02,           // properties 0x2c / 0x2d
-    kWirePressed = 0x04,
-    kWireAlwaysWhite = 0x08,       // Init
-    kWireLit = 0x10,               // property 0xc
-    kWireLitWhilePressed = 0x20,   // ctor
-    kWirePulseWhileHovered = 0x40, // ctor
-    kWireDrawInactive = 0x80,      // property 0x34
+    WIRE_HOVERED = 0x01,
+    WIRE_FOCUSED = 0x02,           // properties 0x2c / 0x2d
+    WIRE_PRESSED = 0x04,
+    WIRE_ALWAYS_WHITE = 0x08,       // Init
+    WIRE_LIT = 0x10,               // property 0xc
+    WIRE_LIT_WHILE_PRESSED = 0x20,   // ctor
+    WIRE_PULSE_WHILE_HOVERED = 0x40, // ctor
+    WIRE_DRAW_INACTIVE = 0x80,      // property 0x34
 };
 
-// WireStaticControl::WireState2 (+0x35d) bits.
-enum EWireState2
+// WireStaticControl::m_WireState2 (+0x35d) bits.
+enum WireState2
 {
-    kWire2FlushBatchers = 0x01,    // flush both line batchers at the end of Draw
+    WIRE2_FLUSH_BATCHERS = 0x01,    // flush both line batchers at the end of Draw
 };
 
-// WireStaticControl::EdgeMask (+0x384) bits: the box edges Draw outlines (zero means all four).
-enum EWireEdge
+// WireStaticControl::m_EdgeMask (+0x384) bits: the box edges Draw outlines (zero means all four).
+enum WireEdge
 {
-    kWireEdgeTop = 0x01,
-    kWireEdgeRight = 0x02,
-    kWireEdgeBottom = 0x04,
-    kWireEdgeLeft = 0x08,
-    kWireEdgeAll = 0x0f,
+    WIRE_EDGE_TOP = 0x01,
+    WIRE_EDGE_RIGHT = 0x02,
+    WIRE_EDGE_BOTTOM = 0x04,
+    WIRE_EDGE_LEFT = 0x08,
+    WIRE_EDGE_ALL = 0x0f,
 };
 
-// WireButtonControl::ButtonState (+0x388) bits.
-enum EWireButtonState
+// WireButtonControl::m_ButtonState (+0x388) bits.
+enum WireButtonState
 {
-    kWireButtonCaptured = 0x01,
-    kWireButtonDoubleClick = 0x02,
-    kWireButtonEnabled = 0x04,
+    WIRE_BUTTON_CAPTURED = 0x01,
+    WIRE_BUTTON_DOUBLE_CLICK = 0x02,
+    WIRE_BUTTON_ENABLED = 0x04,
 };
 
-class WireStaticControl : public WinControl
+class CWireStaticControl : public CWinControl
 {
 public:
     // FUN_005a3210
-    WireStaticControl();
+    CWireStaticControl();
     // FUN_005a3310
-    ~WireStaticControl() override;
+    ~CWireStaticControl() override;
 
     // slot 4 FUN_0053f330 -- Win3D's pick: false
-    bool HitTest(Vector const* Ray) override;
+    bool HitTest(Vector const* ray) override;
     // slot 5 LAB_005a3950
-    void SetPosition(Vector const* NewPosition) override;
+    void SetPosition(Vector const* newPosition) override;
     // slot 7 LAB_005a3a30
-    void SetOrientation(Matrix const* NewOrientation) override;
+    void SetOrientation(Matrix const* newOrientation) override;
     // slot 9 FUN_005a3ea0 (RET 8)
-    bool Create(Win3D* NewParent, void* Data) override;
+    bool Create(CWin3D* newParent, void* data) override;
     // slot 11 FUN_005a3aa0
     void Update() override;
     // slot 13 LAB_005a3420
@@ -111,100 +111,100 @@ public:
     // slot 34 FUN_005a3c30
     void ShowToolTip() override;
     // slot 42 LAB_005a3b00 (RET 0xc)
-    intptr_t SetProperty(int Msg, uintptr_t A, uintptr_t B) override;
+    intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
 
     // FUN_005a3360 (RET 0x18)
-    void Init(Vector const* NewOffset, Vector const* NewHalfExtents, unsigned char bAlwaysWhite,
-              unsigned char bNewNoZEnable, int NewToolTipIds, unsigned NewEdgeMask);
+    void Init(Vector const* newOffset, Vector const* newHalfExtents, unsigned char alwaysWhite,
+              unsigned char newNoZEnable, int newToolTipIDs, unsigned newEdgeMask);
 
-    Matrix WireOrientation;        // +0x32c
-    Vector WireCenter;           // +0x350
-    unsigned char WireState;       // +0x35c
-    unsigned char WireState2;      // +0x35d
-    unsigned char bBlink;          // +0x35e
-    unsigned char bBlinkPhase;     // +0x35f
-    float BlinkTimer;              // +0x360
-    int ToolTipAux;                // +0x364 -- not written by any WireStaticControl code
-    std::string SoundName;         // retail +0x368 (VC6 std::string)
-    unsigned char Colour[4];       // retail +0x378
-    unsigned char bUseColour;      // retail +0x37c
-    int SoundSlot;                 // retail +0x380
-    unsigned EdgeMask;             // retail +0x384
+    Matrix m_WireOrientation;        // +0x32c
+    Vector m_WireCenter;           // +0x350
+    unsigned char m_WireState;       // +0x35c
+    unsigned char m_WireState2;      // +0x35d
+    unsigned char m_Blink;          // +0x35e
+    unsigned char m_BlinkPhase;     // +0x35f
+    float m_BlinkTimer;              // +0x360
+    int m_ToolTipAux;                // +0x364 -- not written by any WireStaticControl code
+    std::string m_SoundName;         // retail +0x368 (VC6 std::string)
+    unsigned char m_Colour[4];       // retail +0x378
+    unsigned char m_UseColour;      // retail +0x37c
+    int m_SoundSlot;                 // retail +0x380
+    unsigned m_EdgeMask;             // retail +0x384
 
 protected:
     // The blink half of both slot 11 overrides (inlined in each in retail).
     void UpdateBlink();
 
 private:
-    WireStaticControl(WireStaticControl const&) = delete;
-    WireStaticControl& operator=(WireStaticControl const&) = delete;
+    CWireStaticControl(CWireStaticControl const&) = delete;
+    CWireStaticControl& operator=(CWireStaticControl const&) = delete;
 };
 
-static_assert(offsetof(WireStaticControl, WireOrientation) == 0x32c, "WireStaticControl +0x32c");
-static_assert(offsetof(WireStaticControl, WireCenter) == 0x350, "WireStaticControl +0x350");
-static_assert(offsetof(WireStaticControl, WireState) == 0x35c, "WireStaticControl +0x35c");
-static_assert(offsetof(WireStaticControl, BlinkTimer) == 0x360, "WireStaticControl +0x360");
-static_assert(offsetof(WireStaticControl, ToolTipAux) == 0x364, "WireStaticControl +0x364");
+static_assert(offsetof(CWireStaticControl, m_WireOrientation) == 0x32c, "CWireStaticControl +0x32c");
+static_assert(offsetof(CWireStaticControl, m_WireCenter) == 0x350, "CWireStaticControl +0x350");
+static_assert(offsetof(CWireStaticControl, m_WireState) == 0x35c, "CWireStaticControl +0x35c");
+static_assert(offsetof(CWireStaticControl, m_BlinkTimer) == 0x360, "CWireStaticControl +0x360");
+static_assert(offsetof(CWireStaticControl, m_ToolTipAux) == 0x364, "CWireStaticControl +0x364");
 
-class WireButtonControl : public WireStaticControl
+class CWireButtonControl : public CWireStaticControl
 {
 public:
     // Inlined in the factory Creates FUN_005a4e10 / FUN_005a4f40.
-    WireButtonControl();
+    CWireButtonControl();
     // FUN_005a3db0
-    ~WireButtonControl() override;
+    ~CWireButtonControl() override;
 
     // slot 4 LAB_005a42c0 -- WinControl's HitTest FUN_005a0340
-    bool HitTest(Vector const* Ray) override;
+    bool HitTest(Vector const* ray) override;
     // slot 11 LAB_005a4080
     void Update() override;
     // slot 15 FUN_005a42d0 (RET 4)
-    void MouseEnter(Vector const* Ray) override;
+    void MouseEnter(Vector const* ray) override;
     // slot 16 FUN_005a4330 (RET 4)
-    void MouseLeave(Vector const* Ray) override;
+    void MouseLeave(Vector const* ray) override;
     // slot 19 FUN_005a4380 (RET 4)
-    bool MouseEvent(FWin3DMouseEvent const* Event) override;
+    bool MouseEvent(Win3DMouseEvent const* event) override;
     // slot 34 FUN_005a46c0
     void ShowToolTip() override;
     // slot 42 LAB_005a4690 (RET 0xc) -- 0x2e reads the command id, the rest is WireStatic's
-    intptr_t SetProperty(int Msg, uintptr_t A, uintptr_t B) override;
+    intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
 
     // slot 45 (+0xb4) FUN_005a3e50 -- a left click: post the command, else tell the parent 0x26
     virtual void Activate();
 
     // FUN_005a3ee0 (RET 0x20)
-    void Init(char const* NewSoundName, Vector const* NewOffset, Vector const* NewHalfExtents,
-              unsigned char bAlwaysWhite, unsigned char bNewNoZEnable, int NewToolTipIds,
-              int NewCommandId, unsigned NewEdgeMask);
+    void Init(char const* newSoundName, Vector const* newOffset, Vector const* newHalfExtents,
+              unsigned char alwaysWhite, unsigned char newNoZEnable, int newToolTipIDs,
+              int newCommandID, unsigned newEdgeMask);
 
-    unsigned char ButtonState;     // retail +0x388
-    int CommandId;                 // retail +0x38c
+    unsigned char m_ButtonState;     // retail +0x388
+    int m_CommandID;                 // retail +0x38c
 
 private:
-    WireButtonControl(WireButtonControl const&) = delete;
-    WireButtonControl& operator=(WireButtonControl const&) = delete;
+    CWireButtonControl(CWireButtonControl const&) = delete;
+    CWireButtonControl& operator=(CWireButtonControl const&) = delete;
 };
 
-class RichTextWireButtonControl : public WireButtonControl
+class CRichTextWireButtonControl : public CWireButtonControl
 {
 public:
     // Inlined in the factory Create FUN_005a4f40.
-    RichTextWireButtonControl();
+    CRichTextWireButtonControl();
     // No destructor of its own: slot 0 is WireButtonControl's FUN_005a3d90. The caption window
     // is a child and goes with the tree.
-    ~RichTextWireButtonControl() override;
+    ~CRichTextWireButtonControl() override;
 
     // FUN_005a4810 (RET 0x24)
-    void Init(char const* NewSoundName, Vector const* NewOffset, Vector const* NewHalfExtents,
-              unsigned char bAlwaysWhite, unsigned char bNewNoZEnable, int NewToolTipIds,
-              unsigned CaptionIds, int NewCommandId, unsigned NewEdgeMask);
+    void Init(char const* newSoundName, Vector const* newOffset, Vector const* newHalfExtents,
+              unsigned char alwaysWhite, unsigned char newNoZEnable, int newToolTipIDs,
+              unsigned captionIDs, int newCommandID, unsigned newEdgeMask);
 
-    RichTextWin* TextWin;          // retail +0x390
-    RichTextWin** TextWinRef;      // retail +0x394 -- &TextWin
+    CRichTextWin* m_TextWin;          // retail +0x390
+    CRichTextWin** m_TextWinRef;      // retail +0x394 -- &TextWin
 
 private:
-    RichTextWireButtonControl(RichTextWireButtonControl const&) = delete;
-    RichTextWireButtonControl& operator=(RichTextWireButtonControl const&) = delete;
+    CRichTextWireButtonControl(CRichTextWireButtonControl const&) = delete;
+    CRichTextWireButtonControl& operator=(CRichTextWireButtonControl const&) = delete;
 };
 
 // FUN_005a4b50 (cdecl Controls, Count) -- join a column of wire controls: recompute each one's
@@ -212,4 +212,4 @@ private:
 // is visible (Flags bits 0 and 1), so a hovered or focused row and its lit neighbours share
 // edges. Every element must be a wire control; retail tests none of them for null. Callers:
 // NN_Inventory's Draw (0x0047980e / 0x0047981c) on the ItemButton and ItemView columns.
-void WireControlsJoinColumn(WinControl* const* Controls, int Count);
+void WireControlsJoinColumn(CWinControl* const* controls, int count);

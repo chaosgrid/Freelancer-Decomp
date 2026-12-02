@@ -23,18 +23,18 @@ using namespace CmnPhySys;
 // Inlined into PhySys::RCBegin: the golem base, the CRemotePhysicsSimulation base at +0xd0,
 // this class's RemoteUpdate called directly with time 0.0, then the velocity, the body and a
 // zero sample count. The count is reset after RemoteUpdate so the seed sample does not count.
-CRemotePhysicsController::CRemotePhysicsController(IVP_Real_Object* InBody,
-                                                   FLControllerGolemParms const& Parms,
-                                                   Vector const& Position,
-                                                   Quaternion const& Orientation,
-                                                   Vector const& Velocity)
-    : IVP_Controller_Golem(InBody, Parms)
+CRemotePhysicsController::CRemotePhysicsController(IVP_Real_Object* inBody,
+                                                   FLControllerGolemParms const& parms,
+                                                   Vector const& position,
+                                                   Quaternion const& orientation,
+                                                   Vector const& velocity)
+    : IVP_Controller_Golem(inBody, parms)
     , CRemotePhysicsSimulation()
 {
-    CRemotePhysicsController::RemoteUpdate(Position, Orientation, 0.0);
+    CRemotePhysicsController::RemoteUpdate(position, orientation, 0.0);
 
-    m_Velocity = Velocity;                               // this+0x348
-    RealObject = InBody;                                 // this+0x3b8
+    m_Velocity = velocity;                               // this+0x348
+    m_RealObject = inBody;                                 // this+0x3b8
     m_SampleCount = 0;                                   // this+0x388
 }
 
@@ -46,11 +46,11 @@ CRemotePhysicsController::~CRemotePhysicsController()
 
 // FUN_062923a0, slot 1 of the CRemotePhysicsSimulation-side table (.rdata:0639ba2c): the base
 // RemoteUpdate called directly, then the core wakeup.
-void CRemotePhysicsController::RemoteUpdate(Vector const& Position,
-                                            Quaternion const& Orientation,
-                                            double Timestamp)
+void CRemotePhysicsController::RemoteUpdate(Vector const& position,
+                                            Quaternion const& orientation,
+                                            double timestamp)
 {
-    CRemotePhysicsSimulation::RemoteUpdate(Position, Orientation, Timestamp);
+    CRemotePhysicsSimulation::RemoteUpdate(position, orientation, timestamp);
     IVP_Controller_Manager_Ensure_Core_To_Be_In_Simulation(Core);
 }
 
@@ -58,14 +58,14 @@ void CRemotePhysicsController::RemoteUpdate(Vector const& Position,
 // it runs the dead reckoning one PSI forward, copies the result into the golem's target
 // fields, keeps the golem's error accumulator up to date, and then beams the body onto the
 // target every time.
-void CRemotePhysicsController::do_simulation_controller(IVP_Event_Sim* EventSim,
-                                                        IVP_U_Vector<IVP_Core>* AffectedCores)
+void CRemotePhysicsController::do_simulation_controller(IVP_Event_Sim* eventSim,
+                                                        IVP_U_Vector<IVP_Core>* affectedCores)
 {
-    (void)AffectedCores;  // never read
+    (void)affectedCores;  // never read
 
     IVP_Controller_Manager_Ensure_Core_To_Be_In_Simulation(Core);
 
-    CRemotePhysicsSimulation::Doit((double)EventSim->delta_time);
+    CRemotePhysicsSimulation::Doit((double)eventSim->delta_time);
 
     // Retail copies all four dwords of a stack IVP_U_Point, so +0x10 (hesse) gets an
     // unwritten stack slot; the port leaves +0x10 as it is.
@@ -84,40 +84,40 @@ void CRemotePhysicsController::do_simulation_controller(IVP_Event_Sim* EventSim,
     CurrentTargetQuat.z = m_Orientation.z;
     CurrentTargetQuat.w = m_Orientation.w;
 
-    IVP_U_Point Delta;
-    Delta.k[0] = CurrentTargetPosition.k[0] - Core->MWorldFCore.vv.k[0];
-    Delta.k[1] = CurrentTargetPosition.k[1] - Core->MWorldFCore.vv.k[1];
-    Delta.k[2] = CurrentTargetPosition.k[2] - Core->MWorldFCore.vv.k[2];
+    IVP_U_Point delta;
+    delta.k[0] = CurrentTargetPosition.k[0] - Core->MWorldFCore.vv.k[0];
+    delta.k[1] = CurrentTargetPosition.k[1] - Core->MWorldFCore.vv.k[1];
+    delta.k[2] = CurrentTargetPosition.k[2] - Core->MWorldFCore.vv.k[2];
 
     // The same core-shift block as the golem's integrator.
     if ((Body->flags & 0x0C00) == 0)
     {
-        IVP_U_Point ShiftWorld;
-        Core->MWorldFCore.vmult(&Body->shift_core_f_object, &ShiftWorld);
-        Delta.subtract(&Delta, &ShiftWorld);
+        IVP_U_Point shiftWorld;
+        Core->MWorldFCore.vmult(&Body->shift_core_f_object, &shiftWorld);
+        delta.subtract(&delta, &shiftWorld);
     }
 
     // x87: the sum is never stored; decay factor 0.9f (DAT_0639c470).
-    double const DeltaQuadLength =
-        ((double)Delta.k[1] * Delta.k[1] + (double)Delta.k[2] * Delta.k[2]) + (double)Delta.k[0] * Delta.k[0];
-    SmoothedPositionErrorSq = (float)(DeltaQuadLength + (double)SmoothedPositionErrorSq * (double)0.9f);
+    double const deltaQuadLength =
+        ((double)delta.k[1] * delta.k[1] + (double)delta.k[2] * delta.k[2]) + (double)delta.k[0] * delta.k[0];
+    SmoothedPositionErrorSq = (float)(deltaQuadLength + (double)SmoothedPositionErrorSq * (double)0.9f);
 
-    beam_to_current_target(EventSim);
+    beam_to_current_target(eventSim);
 }
 
 // FUN_06292570, slot 7 (the golem base's pure slot). Wakes the core, then beams for Reason 0
 // and 1, nothing for anything else; returns 0 on every path.
-int CRemotePhysicsController::beam_to_target(IVP_Event_Sim const* EventSim, int Reason)
+int CRemotePhysicsController::beam_to_target(IVP_Event_Sim const* eventSim, int reason)
 {
     IVP_Controller_Manager_Ensure_Core_To_Be_In_Simulation(Core);
 
-    switch (Reason)
+    switch (reason)
     {
     case 0:
-        beam_to_current_target(EventSim);
+        beam_to_current_target(eventSim);
         break;
     case 1:
-        beam_to_current_target(EventSim);
+        beam_to_current_target(eventSim);
         return 0;
     default:
         break;
@@ -126,58 +126,58 @@ int CRemotePhysicsController::beam_to_target(IVP_Event_Sim const* EventSim, int 
 }
 
 // FUN_06285900. The angular velocity parameter is never read. Object is not null-tested.
-void __cdecl PhySys::RCBegin(CSimple* Object, Vector const& Pos, Vector const& Vel,
-                             Quaternion const& Orient, Vector const& AngVel)
+void __cdecl PhySys::RCBegin(CSimple* object, Vector const& pos, Vector const& vel,
+                             Quaternion const& orient, Vector const& angVel)
 {
-    (void)AngVel;
+    (void)angVel;
 
-    FLControllerGolemParms Parms;
-    FLControllerGolemParms_Init(Parms);
+    FLControllerGolemParms parms;
+    FLControllerGolemParmsInit(parms);
 
     // Retail copies a stack IVP_U_Point as four dwords, so parms+0x1c gets an unwritten slot.
     // Nothing reads it; the port keeps the 0.0f default.
-    Parms.MaxTranslationForce[0] = 1.0e12f;
-    Parms.MaxTranslationForce[1] = 1.0e12f;
-    Parms.MaxTranslationForce[2] = 1.0e12f;
-    Parms.MaxDeltaPosition = PhySys::RC_MAX_DELTA_POSITION;
-    Parms.DeltaOrientation = PhySys::RC_MAX_DELTA_ORIENTATION;
-    Parms.ForceFactor = 1.0f;
-    Parms.DampFactor = 1.0f;
-    Parms.TorqueFactor = 1.0f;
-    Parms.AngularDampFactor = 1.0f;
-    Parms.MaxTorque = 1.0e12f;
+    parms.MaxTranslationForce[0] = 1.0e12f;
+    parms.MaxTranslationForce[1] = 1.0e12f;
+    parms.MaxTranslationForce[2] = 1.0e12f;
+    parms.maxDeltaPosition = PhySys::g_RcMaxDeltaPosition;
+    parms.deltaOrientation = PhySys::g_RcMaxDeltaOrientation;
+    parms.ForceFactor = 1.0f;
+    parms.DampFactor = 1.0f;
+    parms.TorqueFactor = 1.0f;
+    parms.AngularDampFactor = 1.0f;
+    parms.MaxTorque = 1.0e12f;
 
     // operator new(0x3c0) with retail's own null test: a failed allocation stores 0.
-    IVP_Real_Object* const Body = Object->BodyPtr;
-    CRemotePhysicsController* const Controller =
-        new (std::nothrow) CRemotePhysicsController(Body, Parms, Pos, Orient, Vel);
+    IVP_Real_Object* const body = object->m_BodyPtr;
+    CRemotePhysicsController* const controller =
+        new (std::nothrow) CRemotePhysicsController(body, parms, pos, orient, vel);
 
     // The IVP_Controller subobject is at offset 0, so a null stays null.
-    IVP_Controller* const AsController = Controller;
-    Object->GolemController = AsController;
+    IVP_Controller* const asController = controller;
+    object->m_GolemController = asController;
 }
 
 // FUN_06285b00. No dynamic cast: whatever controller is there is taken to be a
 // CRemotePhysicsController. Object is not null-tested.
-void __cdecl PhySys::RCSet(CSimple* Object, Vector const& Pos, Quaternion const& Orient, double Time)
+void __cdecl PhySys::RCSet(CSimple* object, Vector const& pos, Quaternion const& orient, double time)
 {
-    IVP_Controller* const Rc = Object->GolemController;
-    if (Rc != nullptr)
+    IVP_Controller* const rc = object->m_GolemController;
+    if (rc != nullptr)
     {
-        CRemotePhysicsSimulation* const Sim =
-            static_cast<CRemotePhysicsController*>(Rc);            // this + 0xd0
-        Sim->RemoteUpdate(Pos, Orient, Time);                     // virtual slot 1
+        CRemotePhysicsSimulation* const sim =
+            static_cast<CRemotePhysicsController*>(rc);            // this + 0xd0
+        sim->RemoteUpdate(pos, orient, time);                     // virtual slot 1
     }
 }
 
 // FUN_06285b30. Object is not null-tested.
-void __cdecl PhySys::RCEnd(CSimple* Object)
+void __cdecl PhySys::RCEnd(CSimple* object)
 {
-    IVP_Controller* const Rc = Object->GolemController;
-    if (Rc != nullptr)
+    IVP_Controller* const rc = object->m_GolemController;
+    if (rc != nullptr)
     {
-        delete Rc;
-        Object->GolemController = nullptr;
+        delete rc;
+        object->m_GolemController = nullptr;
     }
 }
 
@@ -203,47 +203,47 @@ void __cdecl PhySys::RCEnd(CSimple* Object)
 // .data:063eb390 / 063eb398, the sync tolerances CheckForSync scales by BlendScale. Retail has
 // only one read of each and no writer; if a writer ever turns up, these must become settable
 // globals.
-static double G_RemoteSyncPositionTolerance = 2.0;   // .data:063eb390
-static double G_RemoteSyncOrientTolerance   = 0.5;   // .data:063eb398
+static double g_RemoteSyncPositionTolerance = 2.0;   // .data:063eb390
+static double g_RemoteSyncOrientTolerance   = 0.5;   // .data:063eb398
 
 // DAT_063fc104: the c:\flservertrace.txt handle tracef keeps open for the life of the
 // process.
-static FILE* G_RemotePhysTraceFile = nullptr;
+static FILE* g_RemotePhysTraceFile = nullptr;
 
 // FUN_06291bb0 (ordinal 3754). __cdecl varargs, so `this` is the first stack argument. Not
 // called anywhere in retail or the port; it exists only as an export.
 
-void CRemotePhysicsSimulation::tracef(char const* Format, ...)
+void CRemotePhysicsSimulation::Tracef(char const* format, ...)
 {
-    if (!m_bLogging)
+    if (!m_Logging)
         return;
 
-    char Buffer[0x400];
-    va_list Args;
-    va_start(Args, Format);
-    vsprintf(Buffer, Format, Args);
-    va_end(Args);
+    char buffer[0x400];
+    va_list args;
+    va_start(args, format);
+    vsprintf(buffer, format, args);
+    va_end(args);
 
     if (!IsMPServer())
     {
         // One fopen/fprintf/fclose per call; no null test, as in retail.
-        FILE* File = fopen("c:\\client.updates", "a+");
-        fprintf(File, "%s", Buffer);
-        fclose(File);
+        FILE* file = fopen("c:\\client.updates", "a+");
+        fprintf(file, "%s", buffer);
+        fclose(file);
         return;
     }
 
     // MP server: the handle is opened once and never closed.
-    if (G_RemotePhysTraceFile == nullptr)
-        G_RemotePhysTraceFile = fopen("c:\\flservertrace.txt", "wt");
-    fputs(Buffer, G_RemotePhysTraceFile);
-    fflush(G_RemotePhysTraceFile);
+    if (g_RemotePhysTraceFile == nullptr)
+        g_RemotePhysTraceFile = fopen("c:\\flservertrace.txt", "wt");
+    fputs(buffer, g_RemotePhysTraceFile);
+    fflush(g_RemotePhysTraceFile);
 }
 
 // FUN_06291c70 (ordinal 180). Retail inlines the three CDeadReckonedVector default
 // constructors and then an exact copy of Reset's body; expressed here as member construction
 // plus a call to Reset. Retail writes nothing at +0x29c (the quaternion Doit rebuilds),
-// +0x2bc, +0x2d0 or +0x2e0: m_bLogging keeps whatever the allocation held until SetLogging.
+// +0x2bc, +0x2d0 or +0x2e0: m_Logging keeps whatever the allocation held until SetLogging.
 CRemotePhysicsSimulation::CRemotePhysicsSimulation()
 {
     Reset();
@@ -258,11 +258,11 @@ CRemotePhysicsSimulation::~CRemotePhysicsSimulation()
 }
 
 // FUN_06291d70 (ordinal 1936). Re-primes only the trailing scratch fields: not the three
-// sub-objects, not the +0x29c quaternion, not m_bLogging.
+// sub-objects, not the +0x29c quaternion, not m_Logging.
 void CRemotePhysicsSimulation::Reset()
 {
     // The published velocity, its blend-from and blend-to values, and the mirror of the
-    // position DRV's ProjectedPosition.
+    // position DRV's m_ProjectedPosition.
     Vec3Assign(&m_Velocity, 0.0f, 0.0f, 0.0f);
     Vec3Assign(&m_BlendFromVelocity, 0.0f, 0.0f, 0.0f);
     Vec3Assign(&m_BlendToVelocity, 0.0f, 0.0f, 0.0f);
@@ -278,28 +278,28 @@ void CRemotePhysicsSimulation::Reset()
 // FUN_06291e10, vtable slot 1 (ordinal 1931). The only thing that feeds the three
 // dead-reckoners a network sample: the position verbatim, and the orientation as the first
 // two columns of its rotation matrix (two distinct axis vectors, neither a velocity).
-void CRemotePhysicsSimulation::RemoteUpdate(Vector const& Position,
-                                            Quaternion const& Orientation,
-                                            double Timestamp)
+void CRemotePhysicsSimulation::RemoteUpdate(Vector const& position,
+                                            Quaternion const& orientation,
+                                            double timestamp)
 {
     // The engine is not tested for null, as in retail.
-    Matrix Basis;
-    I3DMathEngine* const Math = Acquire3DMathEngine();
-    Math->QuaternionToMatrix(Basis, Orientation);
+    Matrix basis;
+    CI3DMathEngine* const math = Acquire3DMathEngine();
+    math->QuaternionToMatrix(basis, orientation);
 
-    m_PositionDRV.AddSample(Position, Timestamp);
+    m_PositionDRV.AddSample(position, timestamp);
 
-    Vector AxisX;                                           // column 0
-    AxisX.x = Basis.E[0][0];
-    AxisX.y = Basis.E[1][0];
-    AxisX.z = Basis.E[2][0];
-    m_OrientAxisXDRV.AddSample(AxisX, Timestamp);
+    Vector axisX;                                           // column 0
+    axisX.x = basis.e[0][0];
+    axisX.y = basis.e[1][0];
+    axisX.z = basis.e[2][0];
+    m_OrientAxisXDRV.AddSample(axisX, timestamp);
 
-    Vector AxisY;                                           // column 1
-    AxisY.x = Basis.E[0][1];
-    AxisY.y = Basis.E[1][1];
-    AxisY.z = Basis.E[2][1];
-    m_OrientAxisYDRV.AddSample(AxisY, Timestamp);
+    Vector axisY;                                           // column 1
+    axisY.x = basis.e[0][1];
+    axisY.y = basis.e[1][1];
+    axisY.z = basis.e[2][1];
+    m_OrientAxisYDRV.AddSample(axisY, timestamp);
 
     ++m_SampleCount;
 
@@ -307,30 +307,30 @@ void CRemotePhysicsSimulation::RemoteUpdate(Vector const& Position,
 
     // Read after AddSample re-fitted the quadratic. x87: the window is used once as a double
     // and once as a float copy.
-    double const WindowD = m_PositionDRV.ConvergeWindow;
-    float const WindowF = (float)WindowD;
+    double const windowD = m_PositionDRV.m_ConvergeWindow;
+    float const windowF = (float)windowD;
 
-    Vector const& Accel = m_PositionDRV.Acceleration;
-    Vector const& Velocity = m_PositionDRV.Velocity;
+    Vector const& accel = m_PositionDRV.m_Acceleration;
+    Vector const& velocity = m_PositionDRV.m_Velocity;
 
-    float const HalfAccelX = Accel.x * 0.5f;
-    float const HalfAccelY = Accel.y * 0.5f;
-    float const HalfAccelZ = Accel.z * 0.5f;
+    float const halfAccelX = accel.x * 0.5f;
+    float const halfAccelY = accel.y * 0.5f;
+    float const halfAccelZ = accel.z * 0.5f;
 
-    float const ScaledX = (float)(HalfAccelX * WindowD);
-    float const ScaledY = (float)(HalfAccelY * WindowD);
-    float const ScaledZ = (float)(HalfAccelZ * WindowD);
+    float const scaledX = (float)(halfAccelX * windowD);
+    float const scaledY = (float)(halfAccelY * windowD);
+    float const scaledZ = (float)(halfAccelZ * windowD);
 
     // x87: the y and z products by WindowF are rounded first; x is added unrounded.
-    float const ProductY = ScaledY * WindowF;
-    float const ProductZ = ScaledZ * WindowF;
+    float const productY = scaledY * windowF;
+    float const productZ = scaledZ * windowF;
     Vec3Assign(&m_BlendToVelocity,
-               (float)((double)ScaledX * WindowF + Velocity.x),
-               ProductY + Velocity.y,
-               ProductZ + Velocity.z);
+               (float)((double)scaledX * windowF + velocity.x),
+               productY + velocity.y,
+               productZ + velocity.z);
 
     // The window Doit's blend test compares the simulation clock against.
-    m_ConvergeWindow = m_PositionDRV.ConvergeWindow;
+    m_ConvergeWindow = m_PositionDRV.m_ConvergeWindow;
     m_SimulationTime = 0.0;
 }
 
@@ -338,12 +338,12 @@ void CRemotePhysicsSimulation::RemoteUpdate(Vector const& Position,
 // both orientation dead-reckoners' projected and tracked vectors (dead-reckoning a unit vector
 // does not keep it unit); rebuild an orthonormal basis from the two projected axes for
 // MatrixToQuaternion; publish a velocity.
-void CRemotePhysicsSimulation::Doit(double Dt)
+void CRemotePhysicsSimulation::Doit(double dt)
 {
-    m_SimulationTime += Dt;
-    m_PositionDRV.Doit(Dt);
-    m_OrientAxisXDRV.Doit(Dt);
-    m_OrientAxisYDRV.Doit(Dt);
+    m_SimulationTime += dt;
+    m_PositionDRV.Doit(dt);
+    m_OrientAxisXDRV.Doit(dt);
+    m_OrientAxisYDRV.Doit(dt);
 
     // Retail inlines these four (normalise only when the length is strictly greater than
     // 1e-5f); they are the same instructions as CDeadReckonedVector's Normalize members.
@@ -353,64 +353,64 @@ void CRemotePhysicsSimulation::Doit(double Dt)
     m_OrientAxisYDRV.NormalizeTrackedPosition();
 
     // Gram-Schmidt, then a cross product.
-    Vector const& U = m_OrientAxisXDRV.ProjectedPosition;
-    Vector const& W = m_OrientAxisYDRV.ProjectedPosition;
+    Vector const& u = m_OrientAxisXDRV.m_ProjectedPosition;
+    Vector const& w = m_OrientAxisYDRV.m_ProjectedPosition;
 
     // x87: summed z, y, x and never stored.
-    double const Dot = ((double)W.z * U.z + (double)W.y * U.y) + (double)W.x * U.x;
+    double const dot = ((double)w.z * u.z + (double)w.y * u.y) + (double)w.x * u.x;
 
-    Vector Proj;
-    Vec3Assign(&Proj, (float)(U.x * Dot), (float)(U.y * Dot), (float)(U.z * Dot));
+    Vector proj;
+    Vec3Assign(&proj, (float)(u.x * dot), (float)(u.y * dot), (float)(u.z * dot));
 
-    Vector Perp;
-    Vec3Assign(&Perp, W.x - Proj.x, W.y - Proj.y, W.z - Proj.z);
+    Vector perp;
+    Vec3Assign(&perp, w.x - proj.x, w.y - proj.y, w.z - proj.z);
 
     // Retail guards the four normalisations above with an epsilon but not this one. x87: the
     // length and reciprocal stay unrounded.
-    double const InvPerpLen =
-        1.0f / sqrt(((double)Perp.x * Perp.x + (double)Perp.y * Perp.y) + (double)Perp.z * Perp.z);
-    Vector V;
-    Vec3Assign(&V, (float)(Perp.x * InvPerpLen), (float)(Perp.y * InvPerpLen),
-               (float)(Perp.z * InvPerpLen));
+    double const invPerpLen =
+        1.0f / sqrt(((double)perp.x * perp.x + (double)perp.y * perp.y) + (double)perp.z * perp.z);
+    Vector v;
+    Vec3Assign(&v, (float)(perp.x * invPerpLen), (float)(perp.y * invPerpLen),
+               (float)(perp.z * invPerpLen));
 
     // cross(U, V), each component one unrounded expression in retail's operand order.
-    Vector Cross;
-    Vec3Assign(&Cross,
-               (float)((double)V.z * U.y - (double)U.z * V.y),
-               (float)((double)U.z * V.x - (double)V.z * U.x),
-               (float)((double)V.y * U.x - (double)U.y * V.x));
+    Vector cross;
+    Vec3Assign(&cross,
+               (float)((double)v.z * u.y - (double)u.z * v.y),
+               (float)((double)u.z * v.x - (double)v.z * u.x),
+               (float)((double)v.y * u.x - (double)u.y * v.x));
 
     // Columns U, V and U x V: a right-handed orthonormal frame.
-    Matrix const Basis(U.x, V.x, Cross.x,
-                       U.y, V.y, Cross.y,
-                       U.z, V.z, Cross.z);
+    Matrix const basis(u.x, v.x, cross.x,
+                       u.y, v.y, cross.y,
+                       u.z, v.z, cross.z);
 
     // Written directly into m_Orientation; the engine is not tested for null.
-    I3DMathEngine* const Math = Acquire3DMathEngine();
-    Math->MatrixToQuaternion(m_Orientation, Basis);
+    CI3DMathEngine* const math = Acquire3DMathEngine();
+    math->MatrixToQuaternion(m_Orientation, basis);
 
-    m_ProjectedPosition = m_PositionDRV.ProjectedPosition;
+    m_ProjectedPosition = m_PositionDRV.m_ProjectedPosition;
 
     // Blend strictly inside the window; at or past it (NaN included) ProjectVelocity.
-    Vector Published;
+    Vector published;
     if (m_SimulationTime < m_ConvergeWindow)
     {
         // FUN_06292340: Out = (To - From) * t + From, t rounded to float though the divide is
         // double; each component rounded once.
-        float const T = (float)(m_SimulationTime / m_ConvergeWindow);
-        Vector const& From = m_BlendFromVelocity;
-        Vector const& To = m_BlendToVelocity;
-        Vec3Assign(&Published,
-                   (float)(((double)To.x - From.x) * T + From.x),
-                   (float)(((double)To.y - From.y) * T + From.y),
-                   (float)(((double)To.z - From.z) * T + From.z));
+        float const t = (float)(m_SimulationTime / m_ConvergeWindow);
+        Vector const& from = m_BlendFromVelocity;
+        Vector const& to = m_BlendToVelocity;
+        Vec3Assign(&published,
+                   (float)(((double)to.x - from.x) * t + from.x),
+                   (float)(((double)to.y - from.y) * t + from.y),
+                   (float)(((double)to.z - from.z) * t + from.z));
     }
     else
     {
         // The argument is m_SimulationTime, not Dt.
-        Published = m_PositionDRV.ProjectVelocity(m_SimulationTime);
+        published = m_PositionDRV.ProjectVelocity(m_SimulationTime);
     }
-    m_Velocity = Published;
+    m_Velocity = published;
 }
 
 // FUN_062925c0 (ordinal 1263): should the caller force a resync? Four reasons, in order:
@@ -420,9 +420,9 @@ void CRemotePhysicsSimulation::Doit(double Dt)
 //   4. the world-Y basis error exceeds 0.5 * BlendScale.
 // Retail quirk kept: reason 1 doubles the backoff and returns without reseeding it; reasons
 // 2-4 reseed it to 5.0. Every test is strictly greater (equality and NaN do not resync).
-bool CRemotePhysicsSimulation::CheckForSync(Vector const& Param1,
-                                            Vector const& Param2,
-                                            Quaternion const& Param3)
+bool CRemotePhysicsSimulation::CheckForSync(Vector const& param1,
+                                            Vector const& param2,
+                                            Quaternion const& param3)
 {
     if (m_SimulationTime > m_SyncBackoff)
     {
@@ -431,75 +431,75 @@ bool CRemotePhysicsSimulation::CheckForSync(Vector const& Param1,
     }
 
     // The tolerance scale: the further apart the two sampled positions already are, the
-    // looser every threshold. 1.0 up to 500, then |P1 - P2| * 0.002, clamped at 10.0.
-    double BlendScale = 1.0;
+    // looser every threshold. 1.0 up to 500, then |m_P1 - m_P2| * 0.002, clamped at 10.0.
+    double blendScale = 1.0;
     {
         // Retail keeps these at x87 extended precision; double is the closest available.
-        double const Dx = (double)Param1.x - Param2.x;
-        double const Dy = (double)Param1.y - Param2.y;
-        double const Dz = (double)Param1.z - Param2.z;
+        double const dx = (double)param1.x - param2.x;
+        double const dy = (double)param1.y - param2.y;
+        double const dz = (double)param1.z - param2.z;
         // Retail's summation order: (Dz^2 + Dx^2) + Dy^2.
-        double const SampleDist = sqrt((Dz * Dz + Dx * Dx) + Dy * Dy);
-        if (SampleDist > 500.0)
+        double const sampleDist = sqrt((dz * dz + dx * dx) + dy * dy);
+        if (sampleDist > 500.0)
         {
-            BlendScale = SampleDist * 0.002;
-            if (BlendScale > 10.0)
-                BlendScale = 10.0;
+            blendScale = sampleDist * 0.002;
+            if (blendScale > 10.0)
+                blendScale = 10.0;
         }
     }
 
-    // Position error against the position dead-reckoner's TrackedPosition; the differences
+    // Position error against the position dead-reckoner's m_TrackedPosition; the differences
     // are rounded to float first.
-    bool bForceSync = false;
+    bool forceSync = false;
     {
-        Vector const& Tracked = m_PositionDRV.TrackedPosition;
-        float const Ex = Param2.x - Tracked.x;
-        float const Ey = Param2.y - Tracked.y;
-        float const Ez = Param2.z - Tracked.z;
+        Vector const& tracked = m_PositionDRV.m_TrackedPosition;
+        float const ex = param2.x - tracked.x;
+        float const ey = param2.y - tracked.y;
+        float const ez = param2.z - tracked.z;
         // (Ey^2 + Ez^2) + Ex^2.
-        double const PosError = sqrt(((double)Ey * Ey + (double)Ez * Ez) + (double)Ex * Ex);
-        if (PosError > G_RemoteSyncPositionTolerance * BlendScale)
-            bForceSync = true;
+        double const posError = sqrt(((double)ey * ey + (double)ez * ez) + (double)ex * ex);
+        if (posError > g_RemoteSyncPositionTolerance * blendScale)
+            forceSync = true;
     }
 
-    if (!bForceSync)
+    if (!forceSync)
     {
         // The engine is not tested for null.
-        Matrix Basis;
-        I3DMathEngine* const Math = Acquire3DMathEngine();
-        Math->QuaternionToMatrix(Basis, Param3);
+        Matrix basis;
+        CI3DMathEngine* const math = Acquire3DMathEngine();
+        math->QuaternionToMatrix(basis, param3);
 
         // One product reused for both axis tests.
-        double const AxisThreshold = G_RemoteSyncOrientTolerance * BlendScale;
+        double const axisThreshold = g_RemoteSyncOrientTolerance * blendScale;
 
-        // Column 0 against the world-X dead-reckoner's TrackedPosition. (Xy^2 + Xz^2) + Xx^2.
-        Vector const& AxisXTracked = m_OrientAxisXDRV.TrackedPosition;
-        float const Xx = Basis.E[0][0] - AxisXTracked.x;
-        float const Xy = Basis.E[1][0] - AxisXTracked.y;
-        float const Xz = Basis.E[2][0] - AxisXTracked.z;
-        double const AxisXError = sqrt(((double)Xy * Xy + (double)Xz * Xz) + (double)Xx * Xx);
-        if (AxisXError > AxisThreshold)
+        // Column 0 against the world-X dead-reckoner's m_TrackedPosition. (Xy^2 + Xz^2) + Xx^2.
+        Vector const& axisXTracked = m_OrientAxisXDRV.m_TrackedPosition;
+        float const xx = basis.e[0][0] - axisXTracked.x;
+        float const xy = basis.e[1][0] - axisXTracked.y;
+        float const xz = basis.e[2][0] - axisXTracked.z;
+        double const axisXError = sqrt(((double)xy * xy + (double)xz * xz) + (double)xx * xx);
+        if (axisXError > axisThreshold)
         {
-            bForceSync = true;
+            forceSync = true;
         }
         else
         {
             // Column 1 against the world-Y dead-reckoner. x87: only Yx is rounded to float; Yy
             // and Yz stay unrounded. (Yz^2 + Yy^2) + Yx^2.
-            Vector const& AxisYTracked = m_OrientAxisYDRV.TrackedPosition;
-            float const Yx = Basis.E[0][1] - AxisYTracked.x;
-            double const Yy = (double)Basis.E[1][1] - AxisYTracked.y;
-            double const Yz = (double)Basis.E[2][1] - AxisYTracked.z;
-            double const AxisYError = sqrt((Yz * Yz + Yy * Yy) + (double)Yx * Yx);
-            if (AxisYError > AxisThreshold)
-                bForceSync = true;
+            Vector const& axisYTracked = m_OrientAxisYDRV.m_TrackedPosition;
+            float const yx = basis.e[0][1] - axisYTracked.x;
+            double const yy = (double)basis.e[1][1] - axisYTracked.y;
+            double const yz = (double)basis.e[2][1] - axisYTracked.z;
+            double const axisYError = sqrt((yz * yz + yy * yy) + (double)yx * yx);
+            if (axisYError > axisThreshold)
+                forceSync = true;
         }
     }
 
-    if (bForceSync)
+    if (forceSync)
     {
         m_SyncBackoff = 5.0;
     }
-    return bForceSync;
+    return forceSync;
 }
 

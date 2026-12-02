@@ -11,63 +11,63 @@
 
 // High limb first. -1 when Left < Right, 0 when equal, 1 when Left > Right.
 // SBB EAX,EAX / OR EAX,1 after the first differing limb. 06ac45fb and 06ac481d.
-static int CompareDescending(unsigned int* Left, unsigned int* Right, unsigned int Count)
+static int CompareDescending(unsigned int* left, unsigned int* right, unsigned int count)
 {
-    unsigned int Index = Count;
-    while (Index != 0)
+    unsigned int index = count;
+    while (index != 0)
     {
-        unsigned int LeftLimb = Left[Index - 1];
-        unsigned int RightLimb = Right[Index - 1];
-        Index = Index - 1;
-        if (LeftLimb != RightLimb)
+        unsigned int leftLimb = left[index - 1];
+        unsigned int rightLimb = right[index - 1];
+        index = index - 1;
+        if (leftLimb != rightLimb)
         {
-            unsigned int Borrow = (unsigned int)(LeftLimb < RightLimb);
-            return (int)((0 - Borrow) | 1u);
+            unsigned int borrow = (unsigned int)(leftLimb < rightLimb);
+            return (int)((0 - borrow) | 1u);
         }
     }
     return 0;
 }
 
-static void CopyDwords(unsigned int* Dest, unsigned int* Source, unsigned int Count)
+static void CopyDwords(unsigned int* dest, unsigned int* source, unsigned int count)
 {
-    unsigned int Index;
-    for (Index = 0; Index < Count; Index = Index + 1)
+    unsigned int index;
+    for (index = 0; index < count; index = index + 1)
     {
-        Dest[Index] = Source[Index];
+        dest[index] = source[index];
     }
 }
 
-static void ZeroDwords(unsigned int* Dest, unsigned int Count)
+static void ZeroDwords(unsigned int* dest, unsigned int count)
 {
-    unsigned int Index;
-    for (Index = 0; Index < Count; Index = Index + 1)
+    unsigned int index;
+    for (index = 0; index < count; index = index + 1)
     {
-        Dest[Index] = 0;
+        dest[index] = 0;
     }
 }
 
 // Walk from the high limb. 06ac4a34.
-static unsigned int SignificantLimbs(unsigned int* Limbs, unsigned int Count)
+static unsigned int SignificantLimbs(unsigned int* limbs, unsigned int count)
 {
-    unsigned int Index = Count;
-    while (Index != 0)
+    unsigned int index = count;
+    while (index != 0)
     {
-        unsigned int Limb = Limbs[Index - 1];
-        Index = Index - 1;
-        if (Limb != 0)
+        unsigned int limb = limbs[index - 1];
+        index = index - 1;
+        if (limb != 0)
         {
-            return Index + 1;
+            return index + 1;
         }
     }
     return 0;
 }
 
 // SAR / NOT / AND 1 (at 06ac46ff). Reference is the right operand plus 0x1C4.
-static unsigned int* AlignOddSlot(unsigned int* Slot, unsigned char* Reference)
+static unsigned int* AlignOddSlot(unsigned int* slot, unsigned char* reference)
 {
-    int Delta = (int)(Reference - (unsigned char*)Slot);
-    int Bit = (~(Delta >> 2)) & 1;
-    return Slot + Bit;
+    int delta = (int)(reference - (unsigned char*)slot);
+    int bit = (~(delta >> 2)) & 1;
+    return slot + bit;
 }
 
 // 0x06ac45a0. Modular reduction of a long integer. RET 0x18.
@@ -75,212 +75,212 @@ static unsigned int* AlignOddSlot(unsigned int* Slot, unsigned char* Reference)
 // Any other mode uses the factors at +0xA74 and then +0x120.
 // Count above LimbCount+2*Dispatch[0], or equal and not strictly below the modulus, stores 0x1F and returns 0.
 // A nonzero carry/borrow accumulator stores 0x20. Returns 1 only when that accumulator is 0.
-long __stdcall ReduceLimbsModulo(unsigned int* Source, unsigned int Count, unsigned int Mode, unsigned int* Dest, unsigned int* Modulus, void* Scratch)
+long __stdcall ReduceLimbsModulo(unsigned int* source, unsigned int count, unsigned int mode, unsigned int* dest, unsigned int* modulus, void* scratch)
 {
-    unsigned char* Context = (unsigned char*)Modulus;
-    unsigned int* Dispatch = (unsigned int*)Modulus[0x43];
-    unsigned int LimbCount = Modulus[0x40];
-    unsigned int Second = Dispatch[0];
-    unsigned int Shift = Modulus[0x46];
-    unsigned int Limit = LimbCount + (Second * 2);
-    unsigned int Span = Second + LimbCount;
-    FMovieModScratch* Work;
-    unsigned int* Input;
-    unsigned int* TempA;
-    unsigned int* TempB;
-    unsigned int* Shifted;
-    unsigned int* Product;
-    unsigned int* ProductHigh;
-    unsigned int* PairBase;
-    unsigned int* PairTail;
-    unsigned int* Active;
-    unsigned int* Aligned;
-    unsigned int Accumulator;
+    unsigned char* context = (unsigned char*)modulus;
+    unsigned int* dispatch = (unsigned int*)modulus[0x43];
+    unsigned int limbCount = modulus[0x40];
+    unsigned int second = dispatch[0];
+    unsigned int shift = modulus[0x46];
+    unsigned int limit = limbCount + (second * 2);
+    unsigned int span = second + limbCount;
+    MovieModScratch* work;
+    unsigned int* input;
+    unsigned int* tempA;
+    unsigned int* tempB;
+    unsigned int* shifted;
+    unsigned int* product;
+    unsigned int* productHigh;
+    unsigned int* pairBase;
+    unsigned int* pairTail;
+    unsigned int* active;
+    unsigned int* aligned;
+    unsigned int accumulator;
 
-    if (Count > Limit)
+    if (count > limit)
     {
-        GMovieGraphCode = 0x1f;
+        g_MovieGraphCode = 0x1f;
         return 0;
     }
-    if (Count == Limit)
+    if (count == limit)
     {
-        if (CompareDescending(Source + (Second * 2), Modulus, LimbCount) >= 0)
+        if (CompareDescending(source + (second * 2), modulus, limbCount) >= 0)
         {
-            GMovieGraphCode = 0x1f;
+            g_MovieGraphCode = 0x1f;
             return 0;
         }
     }
 
-    Work = (FMovieModScratch*)Scratch;
-    if (Work == 0)
+    work = (MovieModScratch*)scratch;
+    if (work == 0)
     {
-        Work = (FMovieModScratch*)Movie_AllocateBlock(sizeof(FMovieModScratch));
-        if (Work == 0)
+        work = (MovieModScratch*)Movie_AllocateBlock(sizeof(MovieModScratch));
+        if (work == 0)
         {
-            ZeroDwords(Dest, LimbCount);
+            ZeroDwords(dest, limbCount);
             return 0;
         }
     }
 
-    Input = Work->Product;
-    TempA = Work->TempA;
-    TempB = Work->TempB;
-    Shifted = Work->Shifted;
-    Product = Work->ReduceProduct;
-    ProductHigh = Work->ReduceProductHigh;
-    PairBase = Work->PairBase;
-    PairTail = Work->PairTail;
-    CopyDwords(Input, Source, Count);
-    ZeroDwords(Input + Count, Limit - Count);
+    input = work->product;
+    tempA = work->tempA;
+    tempB = work->tempB;
+    shifted = work->shifted;
+    product = work->reduceProduct;
+    productHigh = work->reduceProductHigh;
+    pairBase = work->pairBase;
+    pairTail = work->pairTail;
+    CopyDwords(input, source, count);
+    ZeroDwords(input + count, limit - count);
 
-    if (Mode == 0)
+    if (mode == 0)
     {
-        unsigned int Difference;
-        long Borrow;
-        if (Shift == 0)
+        unsigned int difference;
+        long borrow;
+        if (shift == 0)
         {
-            Accumulator = 0;
-            Active = Input;
+            accumulator = 0;
+            active = input;
         }
         else
         {
-            Accumulator = ShiftLimbs(Input, Shift, Shifted, (int)Limit);
-            Active = Shifted;
+            accumulator = ShiftLimbs(input, shift, shifted, (int)limit);
+            active = shifted;
         }
 
-        Aligned = AlignOddSlot(PairBase, Context + 0x4a8 + 0x1c4);
-        Movie_EvaluateWindow(Active + Span, Second, Aligned, (unsigned char*)PairTail, Dispatch);
-        Movie_MultiplyWindows((unsigned int*)Aligned, (unsigned int*)PairTail, (unsigned int*)(Context + 0x4a8), (unsigned int*)(Context + 0x65c), Product, (unsigned int*)Dispatch);
-        Movie_MultiplyWindows((unsigned int*)Aligned, (unsigned int*)PairTail, (unsigned int*)(Context + 0x66c), (unsigned int*)(Context + 0x820), ProductHigh, (unsigned int*)Dispatch);
-        CopyDwords(TempA, Product, Second);
-        AddLimbs(ProductHigh, (int)(Second * 2), Product + Second, (int)Second, (int)(TempA + Second));
-        (Input + Span)[-1] = (Input + Span)[-1] & (0xffffffff >> (Shift & 0x1f));
-        Borrow = SubtractLimbs(Input, TempA, (int)Input, (int)Span);
-        if (Borrow != 0)
+        aligned = AlignOddSlot(pairBase, context + 0x4a8 + 0x1c4);
+        Movie_EvaluateWindow(active + span, second, aligned, (unsigned char*)pairTail, dispatch);
+        Movie_MultiplyWindows((unsigned int*)aligned, (unsigned int*)pairTail, (unsigned int*)(context + 0x4a8), (unsigned int*)(context + 0x65c), product, (unsigned int*)dispatch);
+        Movie_MultiplyWindows((unsigned int*)aligned, (unsigned int*)pairTail, (unsigned int*)(context + 0x66c), (unsigned int*)(context + 0x820), productHigh, (unsigned int*)dispatch);
+        CopyDwords(tempA, product, second);
+        AddLimbs(productHigh, (int)(second * 2), product + second, (int)second, (int)(tempA + second));
+        (input + span)[-1] = (input + span)[-1] & (0xffffffff >> (shift & 0x1f));
+        borrow = SubtractLimbs(input, tempA, (int)input, (int)span);
+        if (borrow != 0)
         {
-            long Added = Movie_AddLimbsCarry(Input + Second, Modulus, (int)(Input + Second), (int)LimbCount);
-            Difference = (unsigned int)Borrow - (unsigned int)Added;
+            long added = Movie_AddLimbsCarry(input + second, modulus, (int)(input + second), (int)limbCount);
+            difference = (unsigned int)borrow - (unsigned int)added;
         }
         else
         {
-            Difference = 0;
-            if (CompareDescending(Input + Second, Modulus, LimbCount) >= 0)
+            difference = 0;
+            if (CompareDescending(input + second, modulus, limbCount) >= 0)
             {
-                Difference = (unsigned int)SubtractLimbs(Input + Second, Modulus, (int)(Input + Second), (int)LimbCount);
+                difference = (unsigned int)SubtractLimbs(input + second, modulus, (int)(input + second), (int)limbCount);
             }
         }
-        Accumulator = Accumulator | Difference;
-        if (Shift != 0)
+        accumulator = accumulator | difference;
+        if (shift != 0)
         {
-            Accumulator = Accumulator | ShiftLimbs(Input, Shift, Shifted, (int)Span);
+            accumulator = accumulator | ShiftLimbs(input, shift, shifted, (int)span);
         }
 
-        Aligned = AlignOddSlot(PairBase, Context + 0x830 + 0x1c4);
-        Movie_EvaluateWindow(Active + LimbCount, Second, Aligned, (unsigned char*)PairTail, Dispatch);
-        Movie_MultiplyWindows((unsigned int*)Aligned, (unsigned int*)PairTail, (unsigned int*)(Context + 0x830), (unsigned int*)(Context + 0x9e4), Product, (unsigned int*)Dispatch);
-        CopyDwords(TempA, Product, Second * 2);
-        Difference = (unsigned int)Movie_AddLimbsCarry(TempA, Active + LimbCount - Second, (int)TempA, (int)(Second * 2));
-        if (((Active + LimbCount)[-1] & 0x80000000) != 0)
+        aligned = AlignOddSlot(pairBase, context + 0x830 + 0x1c4);
+        Movie_EvaluateWindow(active + limbCount, second, aligned, (unsigned char*)pairTail, dispatch);
+        Movie_MultiplyWindows((unsigned int*)aligned, (unsigned int*)pairTail, (unsigned int*)(context + 0x830), (unsigned int*)(context + 0x9e4), product, (unsigned int*)dispatch);
+        CopyDwords(tempA, product, second * 2);
+        difference = (unsigned int)Movie_AddLimbsCarry(tempA, active + limbCount - second, (int)tempA, (int)(second * 2));
+        if (((active + limbCount)[-1] & 0x80000000) != 0)
         {
-            Difference = Difference + (unsigned int)AddLimbs(TempA, (int)(Second * 2), (unsigned int*)(Context + 0x9f4), (int)Second, (int)TempA);
+            difference = difference + (unsigned int)AddLimbs(tempA, (int)(second * 2), (unsigned int*)(context + 0x9f4), (int)second, (int)tempA);
         }
-        Accumulator = Accumulator | Difference;
+        accumulator = accumulator | difference;
 
-        Aligned = AlignOddSlot(PairBase, Context + 0x120 + 0x1c4);
-        Movie_EvaluateWindow(TempA + Second, Second, Aligned, (unsigned char*)PairTail, Dispatch);
-        Movie_MultiplyWindows((unsigned int*)Aligned, (unsigned int*)PairTail, (unsigned int*)(Context + 0x120), (unsigned int*)(Context + 0x2d4), Product, (unsigned int*)Dispatch);
-        Movie_MultiplyWindows((unsigned int*)Aligned, (unsigned int*)PairTail, (unsigned int*)(Context + 0x2e4), (unsigned int*)(Context + 0x498), ProductHigh, (unsigned int*)Dispatch);
-        CopyDwords(TempB, Product, Second);
-        AddLimbs(ProductHigh, (int)(Second * 2), Product + Second, (int)Second, (int)(TempB + Second));
-        Accumulator = Accumulator | (unsigned int)SubtractLimbs(Input, TempB, (int)Input, (int)Span);
-        if (CompareLimbs((int)Input, SignificantLimbs(Input, Span), (int)Modulus, (int)LimbCount) < 0)
+        aligned = AlignOddSlot(pairBase, context + 0x120 + 0x1c4);
+        Movie_EvaluateWindow(tempA + second, second, aligned, (unsigned char*)pairTail, dispatch);
+        Movie_MultiplyWindows((unsigned int*)aligned, (unsigned int*)pairTail, (unsigned int*)(context + 0x120), (unsigned int*)(context + 0x2d4), product, (unsigned int*)dispatch);
+        Movie_MultiplyWindows((unsigned int*)aligned, (unsigned int*)pairTail, (unsigned int*)(context + 0x2e4), (unsigned int*)(context + 0x498), productHigh, (unsigned int*)dispatch);
+        CopyDwords(tempB, product, second);
+        AddLimbs(productHigh, (int)(second * 2), product + second, (int)second, (int)(tempB + second));
+        accumulator = accumulator | (unsigned int)SubtractLimbs(input, tempB, (int)input, (int)span);
+        if (CompareLimbs((int)input, SignificantLimbs(input, span), (int)modulus, (int)limbCount) < 0)
         {
-            CopyDwords(Dest, Input, LimbCount);
+            CopyDwords(dest, input, limbCount);
         }
         else
         {
-            Borrow = SubtractLimbs(Input, Modulus, (int)Dest, (int)LimbCount);
-            Accumulator = Accumulator | (Input[LimbCount] - (unsigned int)Borrow);
+            borrow = SubtractLimbs(input, modulus, (int)dest, (int)limbCount);
+            accumulator = accumulator | (input[limbCount] - (unsigned int)borrow);
         }
     }
     else
     {
-        unsigned int* Mid;
-        long FirstBorrow;
-        long SecondBorrow;
-        Aligned = AlignOddSlot(PairBase, Context + 0xa74 + 0x1c4);
-        Movie_EvaluateWindow(Input, Second, Aligned, (unsigned char*)PairTail, Dispatch);
-        Movie_MultiplyWindows((unsigned int*)Aligned, (unsigned int*)PairTail, (unsigned int*)(Context + 0xa74), (unsigned int*)(Context + 0xc28), Product, (unsigned int*)Dispatch);
-        Movie_MultiplyWindows((unsigned int*)Aligned, (unsigned int*)PairTail, (unsigned int*)(Context + 0xc38), (unsigned int*)(Context + 0xdec), ProductHigh, (unsigned int*)Dispatch);
-        CopyDwords(TempA, Product, Second);
-        AddLimbs(ProductHigh, (int)(Second * 2), Product + Second, (int)Second, (int)(TempA + Second));
-        Mid = Input + Second;
-        FirstBorrow = SubtractLimbs(Mid, TempA, (int)Mid, (int)Span);
-        if (Second <= 0x18)
+        unsigned int* mid;
+        long firstBorrow;
+        long secondBorrow;
+        aligned = AlignOddSlot(pairBase, context + 0xa74 + 0x1c4);
+        Movie_EvaluateWindow(input, second, aligned, (unsigned char*)pairTail, dispatch);
+        Movie_MultiplyWindows((unsigned int*)aligned, (unsigned int*)pairTail, (unsigned int*)(context + 0xa74), (unsigned int*)(context + 0xc28), product, (unsigned int*)dispatch);
+        Movie_MultiplyWindows((unsigned int*)aligned, (unsigned int*)pairTail, (unsigned int*)(context + 0xc38), (unsigned int*)(context + 0xdec), productHigh, (unsigned int*)dispatch);
+        CopyDwords(tempA, product, second);
+        AddLimbs(productHigh, (int)(second * 2), product + second, (int)second, (int)(tempA + second));
+        mid = input + second;
+        firstBorrow = SubtractLimbs(mid, tempA, (int)mid, (int)span);
+        if (second <= 0x18)
         {
-            Movie_MultiplyLowLimbs(Mid, (unsigned int*)(Context + 0xdfc), TempB, Second);
+            Movie_MultiplyLowLimbs(mid, (unsigned int*)(context + 0xdfc), tempB, second);
         }
         else
         {
-            Movie_EvaluateWindow(Mid, Second, PairBase, (unsigned char*)PairTail, Dispatch);
-            Movie_MultiplyWindows((unsigned int*)PairBase, (unsigned int*)PairTail, (unsigned int*)(Context + 0xe7c), (unsigned int*)(Context + 0x1030), Product, (unsigned int*)Dispatch);
-            CopyDwords(TempB, Product, Second * 2);
+            Movie_EvaluateWindow(mid, second, pairBase, (unsigned char*)pairTail, dispatch);
+            Movie_MultiplyWindows((unsigned int*)pairBase, (unsigned int*)pairTail, (unsigned int*)(context + 0xe7c), (unsigned int*)(context + 0x1030), product, (unsigned int*)dispatch);
+            CopyDwords(tempB, product, second * 2);
         }
-        Aligned = AlignOddSlot(PairBase, Context + 0x120 + 0x1c4);
-        Movie_EvaluateWindow(TempB, Second, Aligned, (unsigned char*)PairTail, Dispatch);
-        if (Mid == 0)
+        aligned = AlignOddSlot(pairBase, context + 0x120 + 0x1c4);
+        Movie_EvaluateWindow(tempB, second, aligned, (unsigned char*)pairTail, dispatch);
+        if (mid == 0)
         {
-            Movie_MultiplyWindows((unsigned int*)Aligned, (unsigned int*)PairTail, (unsigned int*)(Context + 0x120), (unsigned int*)(Context + 0x2d4), Product, (unsigned int*)Dispatch);
+            Movie_MultiplyWindows((unsigned int*)aligned, (unsigned int*)pairTail, (unsigned int*)(context + 0x120), (unsigned int*)(context + 0x2d4), product, (unsigned int*)dispatch);
         }
         else
         {
-            Movie_MultiplyWindowCross((unsigned int*)Aligned, (unsigned char*)PairTail, (unsigned int*)(Context + 0x120), (unsigned char*)(Context + 0x2d4), Mid, Product, Dispatch);
+            Movie_MultiplyWindowCross((unsigned int*)aligned, (unsigned char*)pairTail, (unsigned int*)(context + 0x120), (unsigned char*)(context + 0x2d4), mid, product, dispatch);
         }
-        Movie_MultiplyWindows((unsigned int*)Aligned, (unsigned int*)PairTail, (unsigned int*)(Context + 0x2e4), (unsigned int*)(Context + 0x498), ProductHigh, (unsigned int*)Dispatch);
-        CopyDwords(TempA, Product, Second);
-        AddLimbs(ProductHigh, (int)(Second * 2), Product + Second, (int)Second, (int)(TempA + Second));
-        SecondBorrow = SubtractLimbs(Input + (Second * 2), TempA + Second, (int)Dest, (int)LimbCount);
-        Accumulator = (unsigned int)FirstBorrow + (unsigned int)SecondBorrow;
-        if (Accumulator != 0)
+        Movie_MultiplyWindows((unsigned int*)aligned, (unsigned int*)pairTail, (unsigned int*)(context + 0x2e4), (unsigned int*)(context + 0x498), productHigh, (unsigned int*)dispatch);
+        CopyDwords(tempA, product, second);
+        AddLimbs(productHigh, (int)(second * 2), product + second, (int)second, (int)(tempA + second));
+        secondBorrow = SubtractLimbs(input + (second * 2), tempA + second, (int)dest, (int)limbCount);
+        accumulator = (unsigned int)firstBorrow + (unsigned int)secondBorrow;
+        if (accumulator != 0)
         {
-            Accumulator = Accumulator - (unsigned int)Movie_AddLimbsCarry(Dest, Modulus, (int)Dest, (int)LimbCount);
-            if (Accumulator != 0)
+            accumulator = accumulator - (unsigned int)Movie_AddLimbsCarry(dest, modulus, (int)dest, (int)limbCount);
+            if (accumulator != 0)
             {
-                Accumulator = Accumulator - (unsigned int)Movie_AddLimbsCarry(Dest, Modulus, (int)Dest, (int)LimbCount);
+                accumulator = accumulator - (unsigned int)Movie_AddLimbsCarry(dest, modulus, (int)dest, (int)limbCount);
             }
         }
     }
 
-    if (Accumulator != 0)
+    if (accumulator != 0)
     {
-        GMovieGraphCode = 0x20;
+        g_MovieGraphCode = 0x20;
     }
-    if (Scratch == 0)
+    if (scratch == 0)
     {
-        Movie_FreeBlock(Work);
+        Movie_FreeBlock(work);
     }
-    if (Accumulator != 0)
+    if (accumulator != 0)
     {
         return 0;
     }
     return 1;
 }
 
-struct FWindowPair
+struct WindowPair
 {
-    int First;
-    int Second;
+    int first;
+    int second;
 };
 
 // Slot records are 0x204 bytes. Data sits at +0x140, the use-count at +0x200 inside the record.
-static unsigned int* WindowSlot(unsigned char* Frame, int Index)
+static unsigned int* WindowSlot(unsigned char* frame, int index)
 {
-    return (unsigned int*)(Frame + 0x140 + (Index * 0x204));
+    return (unsigned int*)(frame + 0x140 + (index * 0x204));
 }
 
-static unsigned int* WindowFlag(unsigned char* Frame, int Index)
+static unsigned int* WindowFlag(unsigned char* frame, int index)
 {
-    return (unsigned int*)(Frame + 0x340 + (Index * 0x204));
+    return (unsigned int*)(frame + 0x340 + (index * 0x204));
 }
 
 // 0x06ac5610. Signed sliding-window exponentiation. RET 0x1C, seven arguments.
@@ -288,333 +288,333 @@ static unsigned int* WindowFlag(unsigned char* Frame, int Index)
 // State at +0x2C is the object FUN_06ac6a90, FUN_06ac7680, FUN_06ac61a0 and FUN_06ac69a0 index:
 // +0 success, +4 kind-is-2-or-3, +8 refill counter, +0xC window half, +0x10 field holder.
 // +0x11184 is the depth counter at state+0x11158.
-long __stdcall ExponentiateSlidingWindow(void* Base, int Window, int Span, void* Exponent, int ExponentCount, void* Dest, void* FieldHolder)
+long __stdcall ExponentiateSlidingWindow(void* base, int window, int span, void* exponent, int exponentCount, void* dest, void* fieldHolder)
 {
-    unsigned char Frame[0x11578];
-    unsigned int* State = (unsigned int*)(Frame + 0x2c);
-    unsigned int* FieldObject = *(unsigned int**)FieldHolder;
-    unsigned int* ExponentLimbs = (unsigned int*)Exponent;
-    int* Field = (int*)FieldHolder;
-    unsigned int Half = 1u << ((Window - 1) & 0x1f);
-    unsigned int LimbCount = FieldObject[0];
-    unsigned int KindFlag = 0;
-    unsigned int BitLength = (unsigned int)LimbBitLength((int)Exponent, ExponentCount);
-    unsigned int* BufD = (unsigned int*)(Frame + 0xd584);
-    unsigned int* BufDa = (unsigned int*)(Frame + 0xda84);
-    unsigned int* BufDf = (unsigned int*)(Frame + 0xdf84);
-    FWindowPair* Pairs = (FWindowPair*)(Frame + 0x40);
-    int PairCount = 0;
-    int WindowBase;
-    int Accum;
-    unsigned int BitIndex;
-    unsigned char* Cursor;
-    unsigned int Index;
+    unsigned char frame[0x11578];
+    unsigned int* state = (unsigned int*)(frame + 0x2c);
+    unsigned int* fieldObject = *(unsigned int**)fieldHolder;
+    unsigned int* exponentLimbs = (unsigned int*)exponent;
+    int* field = (int*)fieldHolder;
+    unsigned int half = 1u << ((window - 1) & 0x1f);
+    unsigned int limbCount = fieldObject[0];
+    unsigned int kindFlag = 0;
+    unsigned int bitLength = (unsigned int)LimbBitLength((int)exponent, exponentCount);
+    unsigned int* bufD = (unsigned int*)(frame + 0xd584);
+    unsigned int* bufDA = (unsigned int*)(frame + 0xda84);
+    unsigned int* bufDf = (unsigned int*)(frame + 0xdf84);
+    WindowPair* pairs = (WindowPair*)(frame + 0x40);
+    int pairCount = 0;
+    int windowBase;
+    int accum;
+    unsigned int bitIndex;
+    unsigned char* cursor;
+    unsigned int index;
 
-    *(unsigned int*)(Frame + 0x11184) = 0;
-    if (FieldObject[2] == 2 || FieldObject[2] == 3)
+    *(unsigned int*)(frame + 0x11184) = 0;
+    if (fieldObject[2] == 2 || fieldObject[2] == 3)
     {
-        KindFlag = 1;
+        kindFlag = 1;
     }
-    State[1] = KindFlag;
-    State[2] = 0;
-    State[3] = Half;
-    *(void**)(State + 4) = FieldHolder;
-    State[0] = 1;
-    if ((unsigned int)Window < 3 || (unsigned int)Window > 7)
+    state[1] = kindFlag;
+    state[2] = 0;
+    state[3] = half;
+    *(void**)(state + 4) = fieldHolder;
+    state[0] = 1;
+    if ((unsigned int)window < 3 || (unsigned int)window > 7)
     {
-        State[0] = 0;
+        state[0] = 0;
     }
 
-    if ((int)Half >= 0)
+    if ((int)half >= 0)
     {
-        unsigned int Filled = Half + 1;
-        Index = 0;
-        while (Filled != 0)
+        unsigned int filled = half + 1;
+        index = 0;
+        while (filled != 0)
         {
-            if (State[0] != 0 && StoreFieldUnit(WindowSlot(Frame, (int)Index), Field) != 0)
+            if (state[0] != 0 && StoreFieldUnit(WindowSlot(frame, (int)index), field) != 0)
             {
-                State[0] = 1;
+                state[0] = 1;
             }
             else
             {
-                State[0] = 0;
+                state[0] = 0;
             }
-            *WindowFlag(Frame, (int)Index) = 0;
-            Index = Index + 1;
-            Filled = Filled - 1;
+            *WindowFlag(frame, (int)index) = 0;
+            index = index + 1;
+            filled = filled - 1;
         }
     }
 
-    if ((Window - 3) != 0 && State[0] != 0)
+    if ((window - 3) != 0 && state[0] != 0)
     {
-        int Shift = Window - 3;
-        int Step = 0;
-        int Limit = Window - 3;
-        while (State[0] != 0 && Step != Limit)
+        int shift = window - 3;
+        int step = 0;
+        int limit = window - 3;
+        while (state[0] != 0 && step != limit)
         {
-            unsigned int Power = 1u << Shift;
-            unsigned int SpanCount = Power - (unsigned int)(Step & 1);
-            if ((int)SpanCount >= 1)
+            unsigned int power = 1u << shift;
+            unsigned int spanCount = power - (unsigned int)(step & 1);
+            if ((int)spanCount >= 1)
             {
-                int PairIndex = PairCount;
-                unsigned int Triple = Power * 3;
-                unsigned int K = 1;
-                PairCount = PairCount + (int)SpanCount;
-                while (K <= SpanCount)
+                int pairIndex = pairCount;
+                unsigned int triple = power * 3;
+                unsigned int k = 1;
+                pairCount = pairCount + (int)spanCount;
+                while (k <= spanCount)
                 {
-                    Pairs[PairIndex].First = (int)Triple;
-                    Pairs[PairIndex].Second = (int)K;
-                    *WindowFlag(Frame, (int)Triple) = *WindowFlag(Frame, (int)Triple) + 1;
-                    *WindowFlag(Frame, (int)K) = *WindowFlag(Frame, (int)K) + 1;
-                    PairIndex = PairIndex + 1;
-                    K = K + 1;
+                    pairs[pairIndex].first = (int)triple;
+                    pairs[pairIndex].second = (int)k;
+                    *WindowFlag(frame, (int)triple) = *WindowFlag(frame, (int)triple) + 1;
+                    *WindowFlag(frame, (int)k) = *WindowFlag(frame, (int)k) + 1;
+                    pairIndex = pairIndex + 1;
+                    k = k + 1;
                 }
             }
-            Step = Step + 1;
-            Shift = Shift - 1;
+            step = step + 1;
+            shift = shift - 1;
         }
     }
 
-    WindowBase = -Window;
-    Accum = 0;
-    BitIndex = 0;
-    Cursor = (unsigned char*)Base;
-    while ((BitIndex < BitLength || Accum != 0) && State[0] != 0)
+    windowBase = -window;
+    accum = 0;
+    bitIndex = 0;
+    cursor = (unsigned char*)base;
+    while ((bitIndex < bitLength || accum != 0) && state[0] != 0)
     {
-        unsigned int Threshold;
-        unsigned int SquareAt;
-        if (BitIndex < BitLength)
+        unsigned int threshold;
+        unsigned int squareAt;
+        if (bitIndex < bitLength)
         {
-            unsigned int Word = ExponentLimbs[BitIndex >> 5];
-            unsigned int Bit = (Word >> (BitIndex & 0x1f)) & 1;
-            unsigned int Place = (BitIndex - (unsigned int)WindowBase) & 0x1f;
-            Accum = Accum + (int)(Bit << Place);
+            unsigned int word = exponentLimbs[bitIndex >> 5];
+            unsigned int bit = (word >> (bitIndex & 0x1f)) & 1;
+            unsigned int place = (bitIndex - (unsigned int)windowBase) & 0x1f;
+            accum = accum + (int)(bit << place);
         }
-        Threshold = (unsigned int)Window + (unsigned int)WindowBase;
-        if (BitIndex >= Threshold)
+        threshold = (unsigned int)window + (unsigned int)windowBase;
+        if (bitIndex >= threshold)
         {
-            unsigned int Mask = (Half << 2) - 1;
-            int Digit = (int)(((unsigned int)Accum + Half) & Mask) - (int)Half;
-            unsigned int Bound;
-            if (Digit > (int)Half)
+            unsigned int mask = (half << 2) - 1;
+            int digit = (int)(((unsigned int)accum + half) & mask) - (int)half;
+            unsigned int bound;
+            if (digit > (int)half)
             {
-                Digit = Digit - (int)(Half << 1);
+                digit = digit - (int)(half << 1);
             }
-            Accum = Accum - Digit;
-            if (Digit != 0)
+            accum = accum - digit;
+            if (digit != 0)
             {
-                unsigned int Sign = 1;
-                unsigned int Magnitude = (unsigned int)Digit;
-                if (Digit < 0)
+                unsigned int sign = 1;
+                unsigned int magnitude = (unsigned int)digit;
+                if (digit < 0)
                 {
-                    Sign = 0xffffffff;
-                    Magnitude = (unsigned int)(-Digit);
+                    sign = 0xffffffff;
+                    magnitude = (unsigned int)(-digit);
                 }
-                Movie_QueueOrCommitFieldLimbs(BufD, Magnitude, State, Sign);
+                Movie_QueueOrCommitFieldLimbs(bufD, magnitude, state, sign);
             }
-            if (Accum < 0)
+            if (accum < 0)
             {
-                State[0] = 0;
+                state[0] = 0;
             }
             else
             {
-                int Aligned = Accum >> (Window & 0x1f);
-                Aligned = Aligned << (Window & 0x1f);
-                if (Accum != Aligned)
+                int aligned = accum >> (window & 0x1f);
+                aligned = aligned << (window & 0x1f);
+                if (accum != aligned)
                 {
-                    State[0] = 0;
+                    state[0] = 0;
                 }
             }
-            Bound = (unsigned int)Window * (unsigned int)Span;
-            if (Threshold <= Bound)
+            bound = (unsigned int)window * (unsigned int)span;
+            if (threshold <= bound)
             {
-                WindowBase = (int)Threshold;
-                Accum = Accum >> (Window & 0x1f);
-                if (State[0] != 0 && SeedFieldWork((unsigned int*)Cursor, BufD, Field, BufDf) != 0)
+                windowBase = (int)threshold;
+                accum = accum >> (window & 0x1f);
+                if (state[0] != 0 && SeedFieldWork((unsigned int*)cursor, bufD, field, bufDf) != 0)
                 {
-                    State[0] = 1;
+                    state[0] = 1;
                 }
                 else
                 {
-                    State[0] = 0;
+                    state[0] = 0;
                 }
-                Cursor = Cursor + (LimbCount * 8);
+                cursor = cursor + (limbCount * 8);
             }
         }
-        SquareAt = (unsigned int)Window + (unsigned int)WindowBase;
-        while (BitIndex >= SquareAt)
+        squareAt = (unsigned int)window + (unsigned int)windowBase;
+        while (bitIndex >= squareAt)
         {
-            if (((~(unsigned int)Accum) & 1) == 0)
+            if (((~(unsigned int)accum) & 1) == 0)
             {
                 break;
             }
-            if (State[0] == 0)
+            if (state[0] == 0)
             {
                 break;
             }
-            if (BitIndex >= (BitLength - 1) && Accum <= (int)Half)
+            if (bitIndex >= (bitLength - 1) && accum <= (int)half)
             {
                 break;
             }
-            Accum = Accum / 2;
-            if (MultiplyFieldLimbs(BufD, BufD, Field, BufDf) == 0)
+            accum = accum / 2;
+            if (MultiplyFieldLimbs(bufD, bufD, field, bufDf) == 0)
             {
-                State[0] = 0;
+                state[0] = 0;
             }
             else
             {
-                State[0] = 1;
+                state[0] = 1;
             }
-            WindowBase = WindowBase + 1;
-            SquareAt = SquareAt + 1;
+            windowBase = windowBase + 1;
+            squareAt = squareAt + 1;
         }
-        if ((unsigned int)BitIndex < (unsigned int)WindowBase || BitIndex > ((unsigned int)Window + (unsigned int)WindowBase))
+        if ((unsigned int)bitIndex < (unsigned int)windowBase || bitIndex > ((unsigned int)window + (unsigned int)windowBase))
         {
-            State[0] = 0;
+            state[0] = 0;
         }
-        BitIndex = BitIndex + 1;
+        bitIndex = bitIndex + 1;
     }
 
-    if (State[0] != 0)
+    if (state[0] != 0)
     {
-        unsigned int Changed = 1;
-        while (State[0] != 0 && Changed != 0)
+        unsigned int changed = 1;
+        while (state[0] != 0 && changed != 0)
         {
-            int Written = 0;
-            int Write = 0;
-            int Read = 0;
-            int Previous = PairCount;
-            if (PairCount != 0)
+            int written = 0;
+            int write = 0;
+            int read = 0;
+            int previous = pairCount;
+            if (pairCount != 0)
             {
-                int Left = PairCount;
-                while (Left != 0)
+                int left = pairCount;
+                while (left != 0)
                 {
-                    int First = Pairs[Read].First;
-                    int Second = Pairs[Read].Second;
-                    int Sum = First + Second;
-                    int Diff = First - Second;
-                    if (*WindowFlag(Frame, Sum) == 0 && *WindowFlag(Frame, Diff) == 0)
+                    int first = pairs[read].first;
+                    int second = pairs[read].second;
+                    int sum = first + second;
+                    int diff = first - second;
+                    if (*WindowFlag(frame, sum) == 0 && *WindowFlag(frame, diff) == 0)
                     {
-                        Movie_RecordWindowSumDiff(WindowSlot(Frame, Sum), WindowSlot(Frame, Diff), First, Second, (int*)State);
-                        if (State[0] == 0 || StoreFieldUnit(WindowSlot(Frame, Sum), Field) == 0 || StoreFieldUnit(WindowSlot(Frame, Diff), Field) == 0)
+                        Movie_RecordWindowSumDiff(WindowSlot(frame, sum), WindowSlot(frame, diff), first, second, (int*)state);
+                        if (state[0] == 0 || StoreFieldUnit(WindowSlot(frame, sum), field) == 0 || StoreFieldUnit(WindowSlot(frame, diff), field) == 0)
                         {
-                            State[0] = 0;
+                            state[0] = 0;
                         }
                         else
                         {
-                            State[0] = 1;
+                            state[0] = 1;
                         }
                     }
                     else
                     {
-                        Pairs[Write].First = First;
-                        Pairs[Write].Second = Second;
-                        Written = Written + 1;
-                        Write = Write + 1;
+                        pairs[write].first = first;
+                        pairs[write].second = second;
+                        written = written + 1;
+                        write = write + 1;
                     }
-                    Read = Read + 1;
-                    Left = Left - 1;
+                    read = read + 1;
+                    left = left - 1;
                 }
             }
-            Changed = (Written != Previous) ? 1u : 0u;
-            PairCount = Written;
-            if (Changed == 0 && State[2] != 0)
+            changed = (written != previous) ? 1u : 0u;
+            pairCount = written;
+            if (changed == 0 && state[2] != 0)
             {
-                Changed = 1;
-                Movie_AdvanceFieldRecordStates((int*)State);
+                changed = 1;
+                Movie_AdvanceFieldRecordStates((int*)state);
             }
         }
     }
 
-    if ((int)Half >= 1)
+    if ((int)half >= 1)
     {
-        unsigned int Left = Half;
-        Index = 1;
-        while (Left != 0)
+        unsigned int left = half;
+        index = 1;
+        while (left != 0)
         {
-            if (*WindowFlag(Frame, (int)Index) != 0 && State[0] != 0)
+            if (*WindowFlag(frame, (int)index) != 0 && state[0] != 0)
             {
-                State[0] = 0;
+                state[0] = 0;
             }
-            Index = Index + 1;
-            Left = Left - 1;
+            index = index + 1;
+            left = left - 1;
         }
     }
-    if (State[0] != 0 && Movie_LoadFieldOne(BufDa, Field, BufDf) != 0)
+    if (state[0] != 0 && Movie_LoadFieldOne(bufDA, field, bufDf) != 0)
     {
-        State[0] = 1;
+        state[0] = 1;
     }
     else
     {
-        State[0] = 0;
+        state[0] = 0;
     }
 
-    if (State[0] != 0)
+    if (state[0] != 0)
     {
-        int PowerShift = Window - 3;
-        unsigned int PowerStep = 0;
-        unsigned int PowerLimit = (unsigned int)(Window - 3);
-        while (State[0] != 0 && PowerStep <= PowerLimit)
+        int powerShift = window - 3;
+        unsigned int powerStep = 0;
+        unsigned int powerLimit = (unsigned int)(window - 3);
+        while (state[0] != 0 && powerStep <= powerLimit)
         {
-            unsigned int Power = 1u << (PowerShift & 0x1f);
-            unsigned int* Slot = WindowSlot(Frame, (int)(Power * 3));
-            if (MultiplyFieldLimbs(BufDa, BufDa, Field, BufDf) == 0 || Movie_SeedAndMultiplyLimbs(BufDa, Slot, BufDa, (unsigned int*)Field, BufDf) == 0 || StoreFieldUnit(Slot, Field) == 0)
+            unsigned int power = 1u << (powerShift & 0x1f);
+            unsigned int* slot = WindowSlot(frame, (int)(power * 3));
+            if (MultiplyFieldLimbs(bufDA, bufDA, field, bufDf) == 0 || Movie_SeedAndMultiplyLimbs(bufDA, slot, bufDA, (unsigned int*)field, bufDf) == 0 || StoreFieldUnit(slot, field) == 0)
             {
-                State[0] = 0;
+                state[0] = 0;
             }
             else
             {
-                State[0] = 1;
+                state[0] = 1;
             }
-            PowerStep = PowerStep + 1;
-            PowerShift = PowerShift - 1;
+            powerStep = powerStep + 1;
+            powerShift = powerShift - 1;
         }
     }
-    if (State[0] != 0)
+    if (state[0] != 0)
     {
-        if (SeedFieldWork(WindowSlot(Frame, 4), BufD, Field, BufDf) != 0 && MultiplyFieldLimbs(BufD, BufD, Field, BufDf) != 0 && Movie_SeedAndMultiplyLimbs(BufD, WindowSlot(Frame, 2), BufD, (unsigned int*)Field, BufDf) != 0 && Movie_MultiplyPairedLimbs(BufD, BufDa, BufD, (unsigned int*)Field, BufDf) != 0 && Movie_SeedAndMultiplyLimbs(BufDa, WindowSlot(Frame, 1), BufDa, (unsigned int*)Field, BufDf) != 0)
+        if (SeedFieldWork(WindowSlot(frame, 4), bufD, field, bufDf) != 0 && MultiplyFieldLimbs(bufD, bufD, field, bufDf) != 0 && Movie_SeedAndMultiplyLimbs(bufD, WindowSlot(frame, 2), bufD, (unsigned int*)field, bufDf) != 0 && Movie_MultiplyPairedLimbs(bufD, bufDA, bufD, (unsigned int*)field, bufDf) != 0 && Movie_SeedAndMultiplyLimbs(bufDA, WindowSlot(frame, 1), bufDA, (unsigned int*)field, bufDf) != 0)
         {
-            State[0] = 1;
+            state[0] = 1;
         }
         else
         {
-            State[0] = 0;
+            state[0] = 0;
         }
     }
-    if (State[0] != 0)
+    if (state[0] != 0)
     {
-        if (MultiplyFieldLimbs(BufD, BufD, Field, BufDf) != 0 && Movie_MultiplyPairedLimbs(BufD, BufDa, BufDa, (unsigned int*)Field, BufDf) != 0 && Movie_ScalePairByTail(BufDa, (unsigned int*)Dest, Field, BufDf) != 0)
+        if (MultiplyFieldLimbs(bufD, bufD, field, bufDf) != 0 && Movie_MultiplyPairedLimbs(bufD, bufDA, bufDA, (unsigned int*)field, bufDf) != 0 && Movie_ScalePairByTail(bufDA, (unsigned int*)dest, field, bufDf) != 0)
         {
-            State[0] = 1;
+            state[0] = 1;
         }
         else
         {
-            State[0] = 0;
+            state[0] = 0;
         }
     }
 
-    if ((int)Half < 1)
-        return (long)State[0];
+    if ((int)half < 1)
+        return (long)state[0];
 
-    int Slot = 1;
-    while (Slot <= (int)Half)
+    int slot = 1;
+    while (slot <= (int)half)
     {
-        if (State[0] == 0)
+        if (state[0] == 0)
         {
             return 0;
         }
-        if (*WindowFlag(Frame, Slot) != 0)
+        if (*WindowFlag(frame, slot) != 0)
         {
-            State[0] = 0;
+            state[0] = 0;
         }
-        if (Slot > 4)
+        if (slot > 4)
         {
-            if (Movie_FieldElementIsUnit((int)WindowSlot(Frame, Slot), Field) == 0)
+            if (Movie_FieldElementIsUnit((int)WindowSlot(frame, slot), field) == 0)
             {
-                State[0] = 0;
+                state[0] = 0;
             }
         }
-        Slot = Slot + 1;
+        slot = slot + 1;
     }
-    return (long)State[0];
+    return (long)state[0];
 }

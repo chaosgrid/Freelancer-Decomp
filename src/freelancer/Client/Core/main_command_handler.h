@@ -19,7 +19,7 @@
 // frame and the state machine; the frame function FUN_005b2890 reads it: a set flag sends the
 // frame to state 6 (IntroFocus) and is cleared there (TickClientFrame, client_frame_tick.cpp).
 bool ClientQuitRequested();
-void SetClientQuitRequested(bool bQuit);
+void SetClientQuitRequested(bool quit);
 
 // FUN_00425170 -- USER_SCREEN_SHOT: next free "<GetScreenShotPath>\screen<N>.BMP", then
 // IRPTexture::PrintScreen(0, path). Returns the running shot counter (DAT_006679fc), or -1 when

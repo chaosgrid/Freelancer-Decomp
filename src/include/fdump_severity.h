@@ -8,11 +8,11 @@
 
 #pragma once
 
-enum EFdumpSeverity : int
+enum FdumpSeverity : int
 {
-    kFdumpFatal   = 0x100000,
-    kFdumpError   = 0x100001,
-    kFdumpWarning = 0x100002,
-    kFdumpNotice  = 0x100003,
-    kFdumpTrace1  = 0x100004,
+    FDUMP_FATAL   = 0x100000,
+    FDUMP_ERROR   = 0x100001,
+    FDUMP_WARNING = 0x100002,
+    FDUMP_NOTICE  = 0x100003,
+    FDUMP_TRACE1  = 0x100004,
 };

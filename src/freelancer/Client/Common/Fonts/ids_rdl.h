@@ -14,7 +14,7 @@
 //   - looks for a custom resource of type 23 with the low sixteen bits as its id. If it is
 //     there, the whole resource is the text; a leading 0xFEFF byte-order mark is skipped.
 //   - otherwise falls back to the ordinary STRINGTABLE (type 6), block (id >> 4) + 1, entry
-//     id & 0xf, exactly like GetIdsStringW.
+//     id & 0xf, exactly like GetIDsStringW.
 // It then tries XMLReader::read_buffer on the text and, only if that fails, hands the text to
 // FUN_0057db50. Ordinary IDS strings are not XML, so the second path is the usual one.
 //
@@ -25,19 +25,19 @@
 
 // The exe-side list append. Retail inlines std::list::push_back (FUN_0046c800) at every call
 // site. The list takes the node.
-void RdlAppendNode(RenderDisplayList& Rdl, RDLNode* Node);
+void RdlAppendNode(RenderDisplayList& rdl, CRDLNode* node);
 
 // Releases every node and empties the list.
-void RdlClear(RenderDisplayList& Rdl);
+void RdlClear(RenderDisplayList& rdl);
 
 // FUN_0057db50. Count is in CHARACTERS. bUseTextPtr picks TextPtrNode (which keeps the caller's
 // pointer) over TextNode (which copies); retail passes true from the IDS path.
-void AppendTextAsRdl(const wchar_t* Text, unsigned int Count, RenderDisplayList& Rdl,
-                     bool bUseTextPtr);
+void AppendTextAsRdl(const wchar_t* text, unsigned int count, RenderDisplayList& rdl,
+                     bool useTextPtr);
 
 // FUN_0057e2c0: XMLReader::read_buffer, then AppendTextAsRdl (FUN_0057db50) on failure.
-void AppendTextMaybeXmlRdl(const wchar_t* Text, unsigned int Count, RenderDisplayList& Rdl,
-                           bool bUseTextPtr);
+void AppendTextMaybeXMLRdl(const wchar_t* text, unsigned int count, RenderDisplayList& rdl,
+                           bool useTextPtr);
 
 // FUN_0057eb40: deletes the LAST ParagraphNode in the list, in insertion order, and returns
 // whether it found one.
@@ -46,18 +46,18 @@ void AppendTextMaybeXmlRdl(const wchar_t* Text, unsigned int Count, RenderDispla
 // (null) there EXCEPT ParagraphNode, which installs 0x06261260 (returns `this`).
 // The walk scans from the END, so it strips a TRAILING break -- without it a label whose
 // resource ends in a newline would carry an extra blank line.
-bool RdlRemoveLastParagraph(RenderDisplayList& Rdl);
+bool RdlRemoveLastParagraph(RenderDisplayList& rdl);
 
 // FUN_0057da40: resolve resource, XMLReader::read_buffer, else AppendTextAsRdl.
 // Appends to whatever the list already holds. Returns false only when no module/resource.
-bool LoadIdsIntoRdl(unsigned int Ids, RenderDisplayList& Rdl);
+bool LoadIDsIntoRdl(unsigned int ids, RenderDisplayList& rdl);
 
 // The idiom every one of FUN_0057da40's 143 call sites spells out inline:
 //
-//     if (LoadIdsIntoRdl(ids, rdl))   RdlRemoveLastParagraph(rdl);
+//     if (LoadIDsIntoRdl(ids, rdl))   RdlRemoveLastParagraph(rdl);
 //     else                          { append JustifyNode(1); append TextNode(debug); }
 //
 // The debug string is an English stub compiled into the shipped binary, which is why the game
 // still prints readable text when a resource DLL is missing or stripped. Returns true when the
 // localised resource was used.
-bool LoadIdsTextIntoRdl(unsigned int Ids, RenderDisplayList& Rdl, const wchar_t* DebugText);
+bool LoadIDsTextIntoRdl(unsigned int ids, RenderDisplayList& rdl, const wchar_t* debugText);

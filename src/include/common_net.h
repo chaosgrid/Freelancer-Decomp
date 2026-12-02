@@ -32,15 +32,15 @@
 
 struct FmtStr;          // common_text.h
 class EquipDescList;    // common_equipdesc.h
-struct GoodDescList;    // common_goodinfo.h
+struct CGoodDescList;    // common_goodinfo.h
 
 // Costume is already defined in common_reputation.h
 #include "common_reputation.h"
 
-class INI_Reader;       // common_ini.h — full definition available at link time
+class INIReader;       // common_ini.h — full definition available at link time
 
 COMMON_API bool __cdecl IsMPServer();
-COMMON_API void __cdecl SetIsMPServer(bool bIsMPServer);
+COMMON_API void __cdecl SetIsMPServer(bool isMPServer);
 
 #include "common_watchable.h"
 #include "common_marshalbuffer.h"

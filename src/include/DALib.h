@@ -47,7 +47,7 @@ namespace DALib
 
     DALIB_API extern ICOManager* g_Dacom;  // retail: Dacom
     DALIB_API extern IEngine* g_Engine;  // retail: Engine
-    DALIB_API extern IEngine2* g_Engine2;  // retail: Engine2
+    DALIB_API extern IEngine2* g_Engine2;  // retail: g_Engine2
     DALIB_API extern IRenderer2* g_Renderer;  // retail: Renderer
     DALIB_API extern IAnimation2* g_Anim;  // retail: Anim
     DALIB_API extern IHardpoint* g_Hardpoint;  // retail: Hardpoint
@@ -55,18 +55,18 @@ namespace DALib
     DALIB_API extern IChannel* g_Channel;  // retail: Channel
     DALIB_API extern IRenderPipeline* g_Pipeline;  // retail: Pipeline
     DALIB_API extern IRPDraw* g_RPDraw;  // retail: RPDraw
-    DALIB_API extern IRPIndexBuffer* g_RPIndexBuffer;  // retail: RPIndexBuffer
-    DALIB_API extern IRPVertexBuffer* g_RPVertexBuffer;  // retail: RPVertexBuffer
+    DALIB_API extern IRPIndexBuffer* g_RPIndexBuffer;  // retail: g_RPIndexBuffer
+    DALIB_API extern IRPVertexBuffer* g_RPVertexBuffer;  // retail: g_RPVertexBuffer
     DALIB_API extern IFileSystem* g_Data;  // retail: Data
     DALIB_API extern ISoundManager* g_Sound;  // retail: Sound
     DALIB_API extern IStreamer2* g_Streamer;  // retail: Streamer
     DALIB_API extern ITextureLibrary2* g_TextureLib;  // retail: TextureLib
     DALIB_API extern IMaterialLibrary* g_MaterialLib;  // retail: MaterialLib
-    DALIB_API extern IMaterialBatcher2* g_MaterialBatcher;  // retail: MaterialBatcher
+    DALIB_API extern IMaterialBatcher2* g_MaterialBatcher;  // retail: g_MaterialBatcher
     DALIB_API extern IVertexBufferManager* g_VertexBuffer;  // retail: VertexBuffer
     DALIB_API extern IAlchemy* g_Alchemy;  // retail: Alchemy
-    DALIB_API extern IFxRuntime* g_FxRuntime;  // retail: FxRuntime
-    DALIB_API extern IFxEffectLibrary* g_FxEffectLibrary;  // retail: FxEffectLibrary
-    DALIB_API extern IMatAnimLibrary* g_MatAnimLibrary;  // retail: MatAnimLibrary
-    DALIB_API extern IVMeshLibrary* g_VMeshLibrary;  // retail: VMeshLibrary
+    DALIB_API extern IFxRuntime* g_FxRuntime;  // retail: g_FXRuntime
+    DALIB_API extern IFxEffectLibrary* g_FxEffectLibrary;  // retail: g_FXEffectLibrary
+    DALIB_API extern IMatAnimLibrary* g_MatAnimLibrary;  // retail: g_MatAnimLibrary
+    DALIB_API extern IVMeshLibrary* g_VMeshLibrary;  // retail: g_VMeshLibrary
 }

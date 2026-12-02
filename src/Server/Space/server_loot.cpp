@@ -6,7 +6,7 @@
 // Retail: Server.dll, Server\Space\Loot.cpp (06cf24c0..06cf2c03).
 
 #include "../../include/server_gameobject.h"
-#include "../../include/server_sysdb.h"   // StarSystem::explode / find_object, StarSystem::damage_object
+#include "../../include/server_sysdb.h"   // StarSystem::explode / FindObject, StarSystem::DamageObject
 #include "../../include/common_misc.h"    // LOOT_UNSEEN_*, SUBOBJ_ID_ROOT / SUBOBJ_ID_POWER
 #include "../../include/common_id.h"      // ID_String::IsEmpty / get_string
 #include "../../include/dacom.h"          // FDUMP
@@ -22,37 +22,37 @@
 namespace
 {
 // .rdata:06d65f9c -- the __FILE__ every Loot.cpp FDUMP passes.
-char const kLootCppPath[] = "E:\\FL\\Scratch\\Source\\Server\\Space\\Loot.cpp";
+char const g_LootCppPath[] = "E:\\FL\\Scratch\\Source\\Server\\Space\\Loot.cpp";
 } // namespace
 
 // ---------------------------------------------------------------------------
 // FUN_06cf2440 -- vtable +0x164.
 // ---------------------------------------------------------------------------
-bool Loot::create(Archetype::Root* Arch)
+bool CSrvLoot::Create(Archetype::CRootArchetype* arch)
 {
-    Object = CObject::Alloc(CObject::ClassLoot);
+    m_Object = CObject::Alloc(CObject::CLASS_LOOT);
 
     // The CLoot narrowing is applied only to the open() call, with no null test.
-    CObject* Narrowed = Object;
-    if (Narrowed == nullptr || !IsObjectClass(Narrowed, CObject::ClassLoot))
+    CObject* narrowed = m_Object;
+    if (narrowed == nullptr || !IsObjectClass(narrowed, CObject::CLASS_LOOT))
     {
-        Narrowed = nullptr;
+        narrowed = nullptr;
     }
-    Narrowed->open(Arch);
+    narrowed->Open(arch);
 
-    advise(true);
+    Advise(true);
 
     // Unlike Ship/Solar, Loot makes the engine instance after open and advise; the engine
     // stores the id at CObject+4 through IEngineInstance::initialize_instance.
-    Arch->create_instance(static_cast<IEngineInstance*>(Object));
+    arch->CreateInstance(static_cast<IEngineInstance*>(m_Object));
 
     // No null test on the engine.
-    DALib::g_Engine->UpdateInstance(Object->EngineInstanceId, 0, nullptr);
+    DALib::g_Engine->UpdateInstance(m_Object->m_EngineInstanceID, 0, nullptr);
 
-    return get_index() != -1;
+    return GetIndex() != -1;
 }
 
-Loot::~Loot()
+CSrvLoot::~CSrvLoot()
 {
 }
 
@@ -60,10 +60,10 @@ Loot::~Loot()
 // Loot -- create .text:06cf2440
 // ---------------------------------------------------------------------------
 
-Loot::Loot()
-    : CheckTimer(0.0f)
-    , UnseenLife(0.0f)
-    , DecayAccum(0.0f)
+CSrvLoot::CSrvLoot()
+    : m_CheckTimer(0.0f)
+    , m_UnseenLife(0.0f)
+    , m_DecayAccum(0.0f)
 {
     // Retail has no Loot constructor of its own: the spawner FUN_06d08a40 runs
     // GameObject's (FUN_06cee360), zeroes +0x60/+0x64/+0x68 and stores the
@@ -72,105 +72,105 @@ Loot::Loot()
 
 // Loot::create (.text:06cf2440) lives in server_loot.cpp.
 
-bool Loot::find(unsigned int const& Id)
+bool CSrvLoot::Find(unsigned int const& id)
 {
     // .text:06d02cb0, the shared "return false" ICF body: a Loot is never found
     // by id, it is only ever created.
-    (void)Id;
+    (void)id;
     return false;
 }
 
 // ---------------------------------------------------------------------------
 // LAB_06cf24c0 -- vtable +0x16c.
 // ---------------------------------------------------------------------------
-bool Loot::update(float Dt)
+bool CSrvLoot::Update(float dt)
 {
-    if (!GameObject::update(Dt))
+    if (!CSrvGameObject::Update(dt))
         return false;
 
     // Player-owned loot updates as a dumb (client-driven) object. The CSimple narrowing
     // (+0xb4) is not null-tested; the update goes through the raw CBase::Object.
-    unsigned int const Mode = (csimple()->OwnerPlayer != 0) ? CObject::UPDATE_DUMB
+    unsigned int const mode = (Csimple()->m_OwnerPlayer != 0) ? CObject::UPDATE_DUMB
                                                             : CObject::UPDATE_DEFAULT;
-    Object->update(Dt, Mode);
+    m_Object->Update(dt, mode);
 
-    update_decay(Dt); // result ignored
+    UpdateDecay(dt); // result ignored
 
-    if (is_destroyed())
+    if (IsDestroyed())
         return false;
 
     // Invincible loot never times out.
-    if (!is_invincible())
+    if (!IsInvincible())
     {
         // The compare reads the unrounded double sum, not the stored float.
-        double const NewCheckTimer = (double)Dt + (double)CheckTimer;
-        CheckTimer = (float)NewCheckTimer;
-        UnseenLife = UnseenLife - Dt;
+        double const newCheckTimer = (double)dt + (double)m_CheckTimer;
+        m_CheckTimer = (float)newCheckTimer;
+        m_UnseenLife = m_UnseenLife - dt;
         // Scan only once more than 3.0f (.rdata:06d65f90) seconds have passed.
-        if (NewCheckTimer > 3.0)
+        if (newCheckTimer > 3.0)
         {
             // RadiusSq is rounded to float; the IObjDB cursor {0, 0, 0x7f0000} walks the
             // system's ships.
-            float const RadiusSq = LOOT_UNSEEN_RADIUS * LOOT_UNSEEN_RADIUS;
-            unsigned int Cursor[3];
-            Cursor[0] = 0;
-            Cursor[1] = 0;
-            Cursor[2] = OBJ_SHIP_MASK;
-            IObjRW* Other = OwnerSystem->GetNext(Cursor);
-            while (Other != nullptr)
+            float const radiusSq = g_LootUnseenRadius * g_LootUnseenRadius;
+            unsigned int cursor[3];
+            cursor[0] = 0;
+            cursor[1] = 0;
+            cursor[2] = OBJ_SHIP_MASK;
+            IObjRW* other = m_OwnerSystem->GetNext(cursor);
+            while (other != nullptr)
             {
-                if (Other->is_player())
+                if (other->IsPlayer())
                 {
                     // Summed x, z, then y in double precision; strictly inside the radius
                     // resets the unseen life.
-                    Vector const& Mine = get_position();
-                    Vector const& Theirs = Other->get_position();
-                    double const Dx = (double)Theirs.x - (double)Mine.x;
-                    double const Dy = (double)Theirs.y - (double)Mine.y;
-                    double const Dz = (double)Theirs.z - (double)Mine.z;
-                    double const DistSq = (Dx * Dx + Dz * Dz) + Dy * Dy;
-                    if (DistSq < (double)RadiusSq)
-                        UnseenLife = LOOT_UNSEEN_LIFE_TIME;
+                    Vector const& mine = GetPosition();
+                    Vector const& theirs = other->GetPosition();
+                    double const dx = (double)theirs.x - (double)mine.x;
+                    double const dy = (double)theirs.y - (double)mine.y;
+                    double const dz = (double)theirs.z - (double)mine.z;
+                    double const distSq = (dx * dx + dz * dz) + dy * dy;
+                    if (distSq < (double)radiusSq)
+                        m_UnseenLife = g_LootUnseenLifeTime;
                 }
-                Other = OwnerSystem->GetNext(Cursor);
+                other = m_OwnerSystem->GetNext(cursor);
             }
 
             // Expired loot is removed and the scan timer is left running; otherwise the
             // timer restarts.
-            if (UnseenLife < 0.0f)
-                destroy(DESTROY_VANISH, get_id());
+            if (m_UnseenLife < 0.0f)
+                Destroy(DESTROY_VANISH, GetID());
             else
-                CheckTimer = 0.0f;
+                m_CheckTimer = 0.0f;
         }
     }
 
-    return !is_destroyed();
+    return !IsDestroyed();
 }
 
 // ---------------------------------------------------------------------------
 // FUN_06cf2660 -- vtable +0x158.
 // ---------------------------------------------------------------------------
-bool Loot::destroy(int Kind, unsigned int ObjId)
+bool CSrvLoot::Destroy(int kind, unsigned int objID)
 {
     // Controller message 0x39 with an empty drop list; read order is id, system id
     // (FUN_06d06cd0), position.
-    FObjectDestroyedEvent Event;
-    Event.ObjId = get_id();
-    Event.KillerId = ObjId;
-    Event.SystemId = OwnerSystem->SystemInfo->NicknameId;
-    Event.OwnerPlayer = 0;
-    Event.Kind = Kind;
-    Event.Position = get_position();
-    Server_ControllerDispatch(0, pub::Controller::EMessage::ObjectDestroyed, &Event);
+    ObjectDestroyedEvent event;
+    event.objID = GetID();
+    event.killerID = objID;
+    event.systemID = m_OwnerSystem->m_SystemInfo->m_NicknameID;
+    event.ownerPlayer = 0;
+    event.kind = kind;
+    event.position = GetPosition();
+    Server_ControllerDispatch(0, pub::Controller::Message::OBJECT_DESTROYED, &event);
 
     // GameObject's destroy (FUN_06cee630); its result is not used.
-    GameObject::destroy(Kind, ObjId);
+    CSrvGameObject::Destroy(kind, objID);
 
     // A real kill also blows the crate up and spills its cargo.
-    if (Kind == DESTROY_FUSE)
+    if (kind == DESTROY_FUSE)
     {
-        explode_on_destroy(); // FUN_06cf2b10
-        split_stack();        // FUN_06cf2c10
+        ExplodeOnDestroy(); // FUN_06cf2b10
+        SplitStack();        // FUN_06cf2c10
     }
 
     return true;
@@ -179,262 +179,262 @@ bool Loot::destroy(int Kind, unsigned int ObjId)
 // ---------------------------------------------------------------------------
 // FUN_06cf2750 -- vtable +0x188.
 // ---------------------------------------------------------------------------
-void Loot::apply_damage_list(DamageList& Damage)
+void CSrvLoot::ApplyDamageList(DamageList& damage)
 {
     // Re-entry is reported, not refused. Retail evaluates the cause string, then the
     // archetype nickname, then the id.
-    if (is_in_damage_callback())
+    if (IsInDamageCallback())
     {
-        char const* const CauseName = DamageList::DmgCauseToString(Damage.Cause);
-        char const* const ArchName = cloot()->get_archetype()->Nickname.get_string();
-        unsigned int const Id = get_id();
-        FDUMP(kFdumpError,
+        char const* const causeName = DamageList::DmgCauseToString(damage.m_Cause);
+        char const* const archName = Cloot()->GetArchetype()->m_Nickname.GetString();
+        unsigned int const id = GetID();
+        g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: ID(0x%X) Arch(%s): Tried to apply damage of type %s within "
               "another damage callback.",
-              kLootCppPath, 0xa1, Id, ArchName, CauseName);
+              g_LootCppPath, 0xa1, id, archName, causeName);
     }
 
-    set_in_damage_callback(true);
+    SetInDamageCallback(true);
 
     // An empty list skips the entries and the system broadcast.
-    if (Damage.Count != 0)
+    if (damage.m_Count != 0)
     {
-        for (std::list<DamageEntry>::iterator It = Damage.Entries.begin();
-             It != Damage.Entries.end(); ++It)
+        for (std::list<DamageEntry>::iterator it = damage.m_Entries.begin();
+             it != damage.m_Entries.end(); ++it)
         {
-            DamageEntry const& Entry = *It;
-            if (Entry.SubObjId == SUBOBJ_ID_ROOT)
+            DamageEntry const& entry = *it;
+            if (entry.m_SubObjID == SUBOBJ_ID_ROOT)
             {
-                apply_root_damage(Entry);
+                ApplyRootDamage(entry);
             }
-            else if (Entry.HitPts > 0.0f)
+            else if (entry.m_HitPts > 0.0f)
             {
                 // A positive value becomes the current unit's hit points (CLoot+0xf4).
-                cloot()->ContentsHitPts = Entry.HitPts;
+                Cloot()->m_ContentsHitPts = entry.m_HitPts;
             }
             else
             {
                 // One unit is gone (CLoot+0xf0) and the next starts at the contents
                 // archetype's full hit points.
-                cloot()->Units = cloot()->Units - 1;
-                cloot()->ContentsHitPts = cloot()->ContentsArch->HitPts;
+                Cloot()->m_Units = Cloot()->m_Units - 1;
+                Cloot()->m_ContentsHitPts = Cloot()->m_ContentsArch->m_HitPts;
             }
         }
         // FUN_06d0b800.
-        OwnerSystem->damage_object(this, &Damage);
+        m_OwnerSystem->DamageObject(this, &damage);
     }
 
     // The invincibility gate (+0x1b8) can block the kill.
-    if (Damage.bDestroyed && !is_damage_blocked(Damage) && !is_destroyed())
-        destroy(DESTROY_FUSE, Damage.InflictorId);
+    if (damage.m_Destroyed && !IsDamageBlocked(damage) && !IsDestroyed())
+        Destroy(DESTROY_FUSE, damage.m_InflictorID);
 
-    set_in_damage_callback(false);
+    SetInDamageCallback(false);
 }
 
 // ---------------------------------------------------------------------------
 // FUN_06cf2910.
 // ---------------------------------------------------------------------------
-bool Loot::update_decay(float Dt)
+bool CSrvLoot::UpdateDecay(float dt)
 {
     // Only commodities decay; the CLoot narrowing is not null-tested.
-    Archetype::Equipment const* const Contents = cloot()->ContentsArch;
-    if (Contents->get_class_type() != Archetype::AClassCommodity)
+    Archetype::CEquipmentArchetype const* const contents = Cloot()->m_ContentsArch;
+    if (contents->GetClassType() != Archetype::A_CLASS_COMMODITY)
         return true;
 
     // The product and the sum below stay on the FPU stack, so both compares read the
     // unrounded x87 values.
-    double const Decay =
-        (double)static_cast<Archetype::Commodity const*>(cloot()->ContentsArch)
-                                ->get_decay_per_second() *
-        (double)Dt;
-    if (!(Decay > 0.0))
+    double const decay =
+        (double)static_cast<Archetype::CCommodityArchetype const*>(Cloot()->m_ContentsArch)
+                                ->GetDecayPerSecond() *
+        (double)dt;
+    if (!(decay > 0.0))
         return true;
 
     // More than a whole unit's hit points (strictly greater) takes a unit off.
-    double const NewAccum = Decay + (double)DecayAccum;
-    DecayAccum = (float)NewAccum;
-    if (!(NewAccum > (double)cloot()->ContentsArch->HitPts))
+    double const newAccum = decay + (double)m_DecayAccum;
+    m_DecayAccum = (float)newAccum;
+    if (!(newAccum > (double)Cloot()->m_ContentsArch->m_HitPts))
         return true;
 
-    if (cloot()->Units == 1)
+    if (Cloot()->m_Units == 1)
     {
-        destroy(DESTROY_FUSE, get_id());
+        Destroy(DESTROY_FUSE, GetID());
         return false;
     }
 
-    // Cause 0x14 with one non-positive SUBOBJ_ID_POWER entry; apply_damage_list (+0x188)
+    // Cause 0x14 with one non-positive SUBOBJ_ID_POWER entry; ApplyDamageList (+0x188)
     // turns that into "one unit fewer".
     {
-        DamageList Damage;
-        Damage.Cause = DamageCause::LootDecay;
-        Damage.add_damage_entry(SUBOBJ_ID_POWER, 0.0f, DamageEntry::SubObjFate::None);
-        apply_damage_list(Damage);
+        DamageList damage;
+        damage.m_Cause = DamageCause::LOOT_DECAY;
+        damage.AddDamageEntry(SUBOBJ_ID_POWER, 0.0f, DamageEntry::SubObjFate::NONE);
+        ApplyDamageList(damage);
     }
 
-    DecayAccum = DecayAccum - cloot()->ContentsArch->HitPts;
+    m_DecayAccum = m_DecayAccum - Cloot()->m_ContentsArch->m_HitPts;
     return true;
 }
 
 // ---------------------------------------------------------------------------
 // FUN_06cf2b10.
 // ---------------------------------------------------------------------------
-void Loot::explode_on_destroy()
+void CSrvLoot::ExplodeOnDestroy()
 {
     // explosion_arch is Root+0x24.
-    Archetype::Root* const Arch = cloot()->get_archetype();
-    ID_String const& ExplosionId = Arch->ExplosionArch;
-    if (ExplosionId.IsEmpty())
+    Archetype::CRootArchetype* const arch = Cloot()->GetArchetype();
+    IDString const& explosionID = arch->m_ExplosionArch;
+    if (explosionID.IsEmpty())
         return;
 
-    Archetype::Explosion* const Explosion = Archetype::GetExplosion(ExplosionId);
-    if (Explosion == nullptr)
+    Archetype::Explosion* const explosion = Archetype::GetExplosion(explosionID);
+    if (explosion == nullptr)
         return;
 
     // Needs a radius and at least one of impulse, hull or energy damage (double 0.0001 at
     // .rdata:06d65190).
-    double const Epsilon = 0.0001;
-    if (!((double)Explosion->Radius > Epsilon))
+    double const epsilon = 0.0001;
+    if (!((double)explosion->m_Radius > epsilon))
         return;
-    if (!((double)Explosion->Impulse > Epsilon) &&
-        !((double)Explosion->HullDamage > Epsilon) &&
-        !((double)Explosion->EnergyDamage > Epsilon))
+    if (!((double)explosion->m_Impulse > epsilon) &&
+        !((double)explosion->m_HullDamage > epsilon) &&
+        !((double)explosion->m_EnergyDamage > epsilon))
     {
         return;
     }
 
     // StarSystem::explode (FUN_06d0b260).
-    ExplosionDamageEvent Blast;
-    Blast.InflictorId = 0;
-    Blast.SkipCollisionGroup = nullptr;
-    Blast.ExplodingObjId = get_id();
-    Blast.Cause = DamageCause::Explosion;
-    Blast.Position = get_position();
-    Blast.Explosion = Explosion;
-    OwnerSystem->explode(Blast);
+    ExplosionDamageEvent blast;
+    blast.inflictorID = 0;
+    blast.skipCollisionGroup = nullptr;
+    blast.explodingObjID = GetID();
+    blast.cause = DamageCause::EXPLOSION;
+    blast.position = GetPosition();
+    blast.explosion = explosion;
+    m_OwnerSystem->Explode(blast);
 }
 
 // ---------------------------------------------------------------------------
 // FUN_06cf2c10: a destroyed CargoPod spills its units as new loot crates.
 // ---------------------------------------------------------------------------
-void Loot::split_stack()
+void CSrvLoot::SplitStack()
 {
-    if (cloot()->get_archetype()->get_class_type() != Archetype::AClassCargoPod)
+    if (Cloot()->GetArchetype()->GetClassType() != Archetype::A_CLASS_CARGO_POD)
         return;
 
-    // Unsigned compare of Units (CLoot+0xf0) with UnitsPerContainer (ContentsArch+0x64):
+    // Unsigned compare of Units (CLoot+0xf0) with m_UnitsPerContainer (ContentsArch+0x64):
     // nothing to split unless strictly more.
-    unsigned int Remaining = cloot()->Units;
-    unsigned int const PerContainer =
-        (unsigned int)cloot()->ContentsArch->UnitsPerContainer;
-    if (!(PerContainer < Remaining))
+    unsigned int remaining = Cloot()->m_Units;
+    unsigned int const perContainer =
+        (unsigned int)Cloot()->m_ContentsArch->m_UnitsPerContainer;
+    if (!(perContainer < remaining))
         return;
 
     // 0x6c-byte records.
-    std::vector<FLootRecord> Records;
-    CFLIDMaker* const Maker = CFLIDMaker::GetInstance();
+    std::vector<FLootRecord> records;
+    FLIDMaker* const maker = FLIDMaker::GetInstance();
 
     // At most five records, even if units remain.
-    int Index = 0;
-    while (Remaining != 0 && Index <= 4)
+    int index = 0;
+    while (remaining != 0 && index <= 4)
     {
-        Index = Index + 1;
+        index = index + 1;
 
         // FUN_06cf3040 appends a template: first eight dwords zero (no player to mark, +0x18,
         // no name id, +0x1c), +0x68 = 1, +0x69 = 0; the rest is written below.
-        FLootRecord Template = {};
-        Template.bCanAiTractor = 1;
-        Template.bMission = 0;
-        Records.push_back(Template);
-        FLootRecord& Record = Records.back();
+        FLootRecord templateObject = {};
+        templateObject.canAITractor = 1;
+        templateObject.mission = 0;
+        records.push_back(templateObject);
+        FLootRecord& record = records.back();
 
         // The maker's dynamic counter, post-incremented, 30 bits.
-        Record.Id = Maker->AllocateObjectID();
+        record.id = maker->AllocateObjectID();
         // CLoot+0xec / +0xf4.
-        Record.ContentsArch = cloot()->ContentsArch;
-        Record.ContentsHitPts = cloot()->ContentsHitPts;
-        Record.Count = (int)((Remaining > PerContainer) ? PerContainer : Remaining);
+        record.contentsArch = Cloot()->m_ContentsArch;
+        record.contentsHitPts = Cloot()->m_ContentsHitPts;
+        record.count = (int)((remaining > perContainer) ? perContainer : remaining);
         // The crate is the contents' loot appearance (Equipment vt+0x1c).
-        Archetype::Equipment* const Appearance =
-            const_cast<Archetype::Equipment*>(Record.ContentsArch)->get_loot_appearance();
-        Record.Arch = Appearance;
-        Record.HitPts = Appearance->HitPts;
-        Record.Position = get_position();
-        Record.Orientation = get_transform().Rotation;
-        Record.Velocity = get_velocity();
+        Archetype::CEquipmentArchetype* const appearance =
+            const_cast<Archetype::CEquipmentArchetype*>(record.contentsArch)->GetLootAppearance();
+        record.arch = appearance;
+        record.hitPts = appearance->m_HitPts;
+        record.position = GetPosition();
+        record.orientation = GetTransform().rotation;
+        record.velocity = GetVelocity();
 
         // Random push: rand() * 2^-15 (.rdata:06d656b8) kept as a double and doubled, times
         // random_on_unit_sphere (stored as floats), times 10.0f (.rdata:06d65f98).
-        int const SpeedRoll = rand();
-        double const Speed = (double)SpeedRoll * (1.0 / 32768.0);
-        Vector const Direction = random_on_unit_sphere();
-        double const Speed2 = Speed + Speed;
-        Vector Push;
-        Push.x = (float)(Speed2 * (double)Direction.x);
-        Push.y = (float)(Speed2 * (double)Direction.y);
-        Push.z = (float)(Speed2 * (double)Direction.z);
-        Vector Kick;
-        Kick.x = (float)((double)Push.x * 10.0);
-        Kick.y = (float)((double)Push.y * 10.0);
-        Kick.z = (float)((double)Push.z * 10.0);
-        Record.Velocity.x = (float)((double)Kick.x +
-                                               (double)Record.Velocity.x);
-        Record.Velocity.y = (float)((double)Kick.y +
-                                               (double)Record.Velocity.y);
-        Record.Velocity.z = (float)((double)Kick.z +
-                                               (double)Record.Velocity.z);
+        int const speedRoll = rand();
+        double const speed = (double)speedRoll * (1.0 / 32768.0);
+        Vector const direction = RandomOnUnitSphere();
+        double const speed2 = speed + speed;
+        Vector push;
+        push.x = (float)(speed2 * (double)direction.x);
+        push.y = (float)(speed2 * (double)direction.y);
+        push.z = (float)(speed2 * (double)direction.z);
+        Vector kick;
+        kick.x = (float)((double)push.x * 10.0);
+        kick.y = (float)((double)push.y * 10.0);
+        kick.z = (float)((double)push.z * 10.0);
+        record.velocity.x = (float)((double)kick.x +
+                                               (double)record.velocity.x);
+        record.velocity.y = (float)((double)kick.y +
+                                               (double)record.velocity.y);
+        record.velocity.z = (float)((double)kick.z +
+                                               (double)record.velocity.z);
 
         // Spin about the crate's first column, scaled by rand() * 2^-15 * 0.8 - 0.4
         // (doubles at .rdata:06d656b0 / 06d656a8), the scale rounded to float.
-        Matrix const& Rot = Record.Orientation;
-        int const SpinRollA = rand();
-        float const SpinA = (float)(
-            (double)SpinRollA * (1.0 / 32768.0) * 0.8 - 0.4);
-        Vector SpinX;
-        SpinX = {(float)((double)Rot.E[0][0] * (double)SpinA),
-                 (float)((double)Rot.E[1][0] * (double)SpinA),
-                 (float)((double)Rot.E[2][0] * (double)SpinA)};
+        Matrix const& rot = record.orientation;
+        int const spinRollA = rand();
+        float const spinA = (float)(
+            (double)spinRollA * (1.0 / 32768.0) * 0.8 - 0.4);
+        Vector spinX;
+        spinX = {(float)((double)rot.e[0][0] * (double)spinA),
+                 (float)((double)rot.e[1][0] * (double)spinA),
+                 (float)((double)rot.e[2][0] * (double)spinA)};
 
         // The same about the third column.
-        int const SpinRollB = rand();
-        float const SpinB = (float)(
-            (double)SpinRollB * (1.0 / 32768.0) * 0.8 - 0.4);
-        Vector SpinZ;
-        SpinZ = {(float)((double)Rot.E[0][2] * (double)SpinB),
-                 (float)((double)Rot.E[1][2] * (double)SpinB),
-                 (float)((double)Rot.E[2][2] * (double)SpinB)};
+        int const spinRollB = rand();
+        float const spinB = (float)(
+            (double)spinRollB * (1.0 / 32768.0) * 0.8 - 0.4);
+        Vector spinZ;
+        spinZ = {(float)((double)rot.e[0][2] * (double)spinB),
+                 (float)((double)rot.e[1][2] * (double)spinB),
+                 (float)((double)rot.e[2][2] * (double)spinB)};
 
         // Record +0x5c.
-        Record.AngularVelocity.x =
-            (float)((double)SpinX.x + (double)SpinZ.x);
-        Record.AngularVelocity.y =
-            (float)((double)SpinX.y + (double)SpinZ.y);
-        Record.AngularVelocity.z =
-            (float)((double)SpinX.z + (double)SpinZ.z);
+        record.angularVelocity.x =
+            (float)((double)spinX.x + (double)spinZ.x);
+        record.angularVelocity.y =
+            (float)((double)spinX.y + (double)spinZ.y);
+        record.angularVelocity.z =
+            (float)((double)spinX.z + (double)spinZ.z);
 
-        Remaining = Remaining - (unsigned int)Record.Count;
+        remaining = remaining - (unsigned int)record.count;
     }
 
     // The system's loot spawner (FUN_06d08a40) in mode 2; retail reads this crate's id only
     // after the emptiness test.
-    if (!Records.empty())
+    if (!records.empty())
     {
-        int const Count = (int)Records.size();
-        OwnerSystem->create_loot(get_id(), 2, &Records[0], Count);
+        int const count = (int)records.size();
+        m_OwnerSystem->CreateLoot(GetID(), 2, &records[0], count);
     }
 }
 
 // .text:06d08eb0.
-unsigned int Loot::get_type_bits() const
+unsigned int CSrvLoot::GetTypeBits() const
 {
     return OBJ_LOOT;
 }
 
-CLoot* Loot::cloot() const
+CLoot* CSrvLoot::Cloot() const
 {
-    CObject* Obj = cobj();
-    if (Obj == nullptr)
+    CObject* obj = Cobj();
+    if (obj == nullptr)
         return nullptr;
-    if (!IsObjectClass(Obj, CObject::ClassLoot))
+    if (!IsObjectClass(obj, CObject::CLASS_LOOT))
         return nullptr;
-    return static_cast<CLoot*>(Obj);
+    return static_cast<CLoot*>(obj);
 }

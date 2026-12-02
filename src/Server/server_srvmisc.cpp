@@ -30,100 +30,100 @@ namespace SpaceObj {
 // Without pod hardpoints every node becomes one internal cargo item.
 // Each append is retail's insert(end, 1, EquipDesc()) followed by setters on the new
 // last element; add_equipment_item(.., false) never folds.
-static void SpaceObj_AppendDefaultEquip(EquipDescVector& Out) {
-    EquipDesc const Blank;
-    Out.add_equipment_item(Blank, false);
+static void SpaceObj_AppendDefaultEquip(EquipDescVector& out) {
+    EquipDesc const blank;
+    out.AddEquipmentItem(blank, false);
 }
 
-void SpaceObj_BuildTransportLoadout(Archetype::Ship const* Arch,
-                                           SubObjectID::EquipIdMaker* IdMaker,
-                                           OwnerList<CargoDesc> const* Cargo,
-                                           EquipDescVector* Out) {
+void SpaceObj_BuildTransportLoadout(Archetype::CShipArchetype const* arch,
+                                           SubObjectID::EquipIDMaker* idMaker,
+                                           COwnerList<CargoDesc> const* cargo,
+                                           EquipDescVector* out) {
     // Reserve size + cargo node count.
-    unsigned int Need = (Out->Begin == nullptr) ? 0
-        : (unsigned int)(Out->End - Out->Begin);
-    for (MetaNode<CargoDesc> const* Node = Cargo->get_head(); Node != nullptr; Node = Node->Next)
-        ++Need;
-    unsigned int const Capacity = (Out->Begin == nullptr) ? 0
-        : (unsigned int)(Out->Cap - Out->Begin);
-    if (Capacity < Need) {                                          // unsigned compare
-        int const AllocCount = (int)Need >= 0 ? (int)Need : 0;
-        EquipDesc* const NewBuf = static_cast<EquipDesc*>(
-            ::operator new((size_t)AllocCount * sizeof(EquipDesc)));
-        EquipDesc* Dst = NewBuf;
-        for (EquipDesc* Src = Out->Begin; Src != Out->End; ++Src, ++Dst)
-            new (Dst) EquipDesc(*Src);
+    unsigned int need = (out->m_Begin == nullptr) ? 0
+        : (unsigned int)(out->m_End - out->m_Begin);
+    for (MetaNode<CargoDesc> const* node = cargo->GetHead(); node != nullptr; node = node->next)
+        ++need;
+    unsigned int const capacity = (out->m_Begin == nullptr) ? 0
+        : (unsigned int)(out->m_Cap - out->m_Begin);
+    if (capacity < need) {                                          // unsigned compare
+        int const allocCount = (int)need >= 0 ? (int)need : 0;
+        EquipDesc* const newBuf = static_cast<EquipDesc*>(
+            ::operator new((size_t)allocCount * sizeof(EquipDesc)));
+        EquipDesc* dst = newBuf;
+        for (EquipDesc* src = out->m_Begin; src != out->m_End; ++src, ++dst)
+            new (dst) EquipDesc(*src);
         // _Destroy is a no-op: EquipDesc's destructor is trivial.
-        unsigned int const OldSize = (Out->Begin == nullptr) ? 0
-            : (unsigned int)(Out->End - Out->Begin);
-        ::operator delete(Out->Begin);                              // FUN_06d5ffb0
-        Out->Cap = NewBuf + Need;
-        Out->End = NewBuf + OldSize;
-        Out->Begin = NewBuf;
+        unsigned int const oldSize = (out->m_Begin == nullptr) ? 0
+            : (unsigned int)(out->m_End - out->m_Begin);
+        ::operator delete(out->m_Begin);                              // FUN_06d5ffb0
+        out->m_Cap = newBuf + need;
+        out->m_End = newBuf + oldSize;
+        out->m_Begin = newBuf;
     }
 
-    std::vector<CacheString> const* const Hps = Arch->get_legal_hps(HpTypeCargoPod);
-    if (Hps != nullptr && !Hps->empty()) {
-        int const HpCount = (int)Hps->size();
-        int Index = 0;
-        for (MetaNode<CargoDesc> const* Node = Cargo->get_head(); Node != nullptr;
-             Node = Node->Next) {
-            CargoDesc const* const Desc = Node->Data;
-            GoodInfo const* const Good = GoodList::find_by_id(Desc->GoodId);
-            unsigned int const ArchId = Good->ArchId;
-            Archetype::Equipment* const Eq = Archetype::GetEquipment(ArchId);
-            Archetype::CargoPod* const Pod = Eq->get_pod_appearance();
-            if (Pod == nullptr) {
-                FDUMP(kFdumpWarning,
+    std::vector<CacheString> const* const hps = arch->GetLegalHps(HP_TYPE_CARGO_POD);
+    if (hps != nullptr && !hps->empty()) {
+        int const hpCount = (int)hps->size();
+        int index = 0;
+        for (MetaNode<CargoDesc> const* node = cargo->GetHead(); node != nullptr;
+             node = node->next) {
+            CargoDesc const* const desc = node->data;
+            CGoodInfo const* const good = GoodList::FindByID(desc->goodID);
+            unsigned int const archID = good->m_ArchID;
+            Archetype::CEquipmentArchetype* const eq = Archetype::GetEquipment(archID);
+            Archetype::CCargoPodArchetype* const pod = eq->GetPodAppearance();
+            if (pod == nullptr) {
+                g_Fdump(FDUMP_WARNING,
                       "%s(%d) : *** WARNING: Equipment(%s) has no pod_appearance.  Transport loadout aborted.",
                       "E:\\FL\\Scratch\\Source\\Server\\SrvMisc.cpp", 0x3a,
-                      Eq->Nickname.get_string());
+                      eq->m_Nickname.GetString());
                 return;
             }
             // Retail divides via FILD/FIDIV/ftol; both operands fit a double exactly and
             // ftol truncates, so this is the same integer.
-            int const PerHp = (int)(
-                (double)Desc->Count / (double)HpCount);
-            int Left = (int)Desc->Count;
-            for (std::vector<CacheString>::const_iterator Hp = Hps->begin();
-                 Hp != Hps->end(); ++Hp) {
-                SpaceObj_AppendDefaultEquip(*Out);
-                EquipDesc* Last = Out->End - 1;
-                Last->set_id(IdMaker->CreateEquipID());
-                Last->set_arch_id(Pod->Nickname.Id);
-                Last->set_count(1);
-                Last->set_status(1.0f);
-                Last->set_hardpoint(*Hp);
-                Last->set_equipped(true);
+            int const perHP = (int)(
+                (double)desc->count / (double)hpCount);
+            int left = (int)desc->count;
+            for (std::vector<CacheString>::const_iterator hp = hps->begin();
+                 hp != hps->end(); ++hp) {
+                SpaceObj_AppendDefaultEquip(*out);
+                EquipDesc* last = out->m_End - 1;
+                last->SetID(idMaker->CreateEquipID());
+                last->SetArchID(pod->m_Nickname.m_ID);
+                last->SetCount(1);
+                last->SetStatus(1.0f);
+                last->SetHardpoint(*hp);
+                last->SetEquipped(true);
 
-                SpaceObj_AppendDefaultEquip(*Out);
-                Last = Out->End - 1;
-                Last->set_id(IdMaker->CreateEquipID());
-                Last->set_arch_id(ArchId);
-                Last->set_status(1.0f);
-                Last->set_hardpoint(*Hp);
-                Last->set_equipped(false);
-                Last->set_count(PerHp);
-                Left -= PerHp;
+                SpaceObj_AppendDefaultEquip(*out);
+                last = out->m_End - 1;
+                last->SetID(idMaker->CreateEquipID());
+                last->SetArchID(archID);
+                last->SetStatus(1.0f);
+                last->SetHardpoint(*hp);
+                last->SetEquipped(false);
+                last->SetCount(perHP);
+                left -= perHP;
             }
-            (Out->End - 1)->set_count(Left + PerHp);
-            if (++Index > 1)                                        // first two nodes only
+            (out->m_End - 1)->SetCount(left + perHP);
+            if (++index > 1)                                        // first two nodes only
                 return;
         }
         return;
     }
 
     // No cargo-pod hardpoint: every node.
-    for (MetaNode<CargoDesc> const* Node = Cargo->get_head(); Node != nullptr; Node = Node->Next) {
-        CargoDesc const* const Desc = Node->Data;
-        SpaceObj_AppendDefaultEquip(*Out);
-        EquipDesc* const Last = Out->End - 1;
-        Last->set_id(IdMaker->CreateEquipID());
-        Last->set_arch_id(Good2Arch(Desc->GoodId));
-        Last->set_count((int)Desc->Count);
-        Last->set_status(1.0f);
-        Last->make_internal();
-        Last->set_equipped(false);
+    for (MetaNode<CargoDesc> const* node = cargo->GetHead(); node != nullptr; node = node->next) {
+        CargoDesc const* const desc = node->data;
+        SpaceObj_AppendDefaultEquip(*out);
+        EquipDesc* const last = out->m_End - 1;
+        last->SetID(idMaker->CreateEquipID());
+        last->SetArchID(Good2Arch(desc->goodID));
+        last->SetCount((int)desc->count);
+        last->SetStatus(1.0f);
+        last->MakeInternal();
+        last->SetEquipped(false);
     }
 }
 

@@ -1,4 +1,4 @@
-// FFxEffectArchetype, the effect archetype component (IFxEffectArchetype): the stored node
+// CFXEffectArchetype, the effect archetype component (IFxEffectArchetype): the stored node
 // records and association pairs from which an effect is instantiated.
 //
 // Retail: alchemy.dll.
@@ -12,74 +12,74 @@
 
 namespace AlchemyImpl
 {
-    class FFxEffectArchetype final : public IFxEffectArchetype
+    class CFXEffectArchetype final : public IFxEffectArchetype
     {
     public:
-        FFxEffectArchetype()
-            : RefCount_(1), NextId_(0), Rec16_(nullptr), Rec16Count_(0), Rec16Capacity_(0),
-              Rec8_(nullptr), Rec8Count_(0), Rec8Capacity_(0)
+        CFXEffectArchetype()
+            : m_RefCount(1), m_NextID(0), m_Rec16(nullptr), m_Rec16Count(0), m_Rec16Capacity(0),
+              m_Rec8(nullptr), m_Rec8Count(0), m_Rec8Capacity(0)
         {
-            std::memset(Header16_, 0, sizeof(Header16_));
+            std::memset(m_Header16, 0, sizeof(m_Header16));
         }
 
-        ~FFxEffectArchetype()
+        ~CFXEffectArchetype()
         {
-            delete[] Rec8_;
-            Rec8_ = nullptr;
-            Rec8Count_ = 0;
-            Rec8Capacity_ = 0;
-            delete[] Rec16_;
-            Rec16_ = nullptr;
-            Rec16Count_ = 0;
-            Rec16Capacity_ = 0;
+            delete[] m_Rec8;
+            m_Rec8 = nullptr;
+            m_Rec8Count = 0;
+            m_Rec8Capacity = 0;
+            delete[] m_Rec16;
+            m_Rec16 = nullptr;
+            m_Rec16Count = 0;
+            m_Rec16Capacity = 0;
         }
 
-        GENRESULT DACOM_API QueryInterface(const char* Iid, void** Out) override;
-        unsigned long DACOM_API AddRef() override { return ++RefCount_; }
+        Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
+        unsigned long DACOM_API AddRef() override { return ++m_RefCount; }
         unsigned long DACOM_API Release() override;
 
-        GENRESULT DACOM_API ResetRecords() override;
-        GENRESULT DACOM_API SetName(const char* Name) override;
-        const char* DACOM_API GetName() override { return Name_.c_str(); }
+        Genresult DACOM_API ResetRecords() override;
+        Genresult DACOM_API SetName(const char* name) override;
+        const char* DACOM_API GetName() override { return m_Name.c_str(); }
 
-        GENRESULT DACOM_API AddRec16(const FAleRec16* Rec, unsigned long* OutId,
-                                     unsigned long Flag) override;
-        GENRESULT DACOM_API RemoveRec16(unsigned long Id) override;
-        GENRESULT DACOM_API SetRec16Parent(unsigned long Id, unsigned long Value) override;
-        GENRESULT DACOM_API AddRec8(const FAleRec8* Rec) override;
-        GENRESULT DACOM_API RemoveRec8(const FAleRec8* Rec) override;
+        Genresult DACOM_API AddRec16(const ALERec16* rec, unsigned long* outID,
+                                     unsigned long flag) override;
+        Genresult DACOM_API RemoveRec16(unsigned long id) override;
+        Genresult DACOM_API SetRec16Parent(unsigned long id, unsigned long value) override;
+        Genresult DACOM_API AddRec8(const ALERec8* rec) override;
+        Genresult DACOM_API RemoveRec8(const ALERec8* rec) override;
 
-        unsigned long DACOM_API GetRec16Count() override { return Rec16Count_; }
-        unsigned long DACOM_API GetRec8Count() override { return Rec8Count_; }
+        unsigned long DACOM_API GetRec16Count() override { return m_Rec16Count; }
+        unsigned long DACOM_API GetRec8Count() override { return m_Rec8Count; }
 
-        GENRESULT DACOM_API GetRec16(unsigned long Index, FAleRec16* Out) override;
-        GENRESULT DACOM_API GetRec8(unsigned long Index, FAleRec8* Out) override;
-        GENRESULT DACOM_API GetRec16ById(unsigned long Id, FAleRec16* Out) override;
-        GENRESULT DACOM_API FindRec8Index(const FAleRec8* Rec, unsigned long* OutIndex) override;
-        GENRESULT DACOM_API RemapRec16FieldD(unsigned long OldId, unsigned long NewId) override;
-        GENRESULT DACOM_API GetHeader16(unsigned char* Out16) override;
-        GENRESULT DACOM_API SetHeader16(const unsigned char* Header16) override;
+        Genresult DACOM_API GetRec16(unsigned long index, ALERec16* out) override;
+        Genresult DACOM_API GetRec8(unsigned long index, ALERec8* out) override;
+        Genresult DACOM_API GetRec16ByID(unsigned long id, ALERec16* out) override;
+        Genresult DACOM_API FindRec8Index(const ALERec8* rec, unsigned long* outIndex) override;
+        Genresult DACOM_API RemapRec16FieldD(unsigned long oldID, unsigned long newID) override;
+        Genresult DACOM_API GetHeader16(unsigned char* out16) override;
+        Genresult DACOM_API SetHeader16(const unsigned char* header16) override;
 
-        GENRESULT DACOM_API Initialize(AGGDESC* /*Desc*/) override
+        Genresult DACOM_API Initialize(Aggdesc* /*Desc*/) override
         {
             ResetRecords();
             return GR_OK;
         }
 
     private:
-        void AppendRec16(const FAleRec16& Record);
-        void AppendRec8(const FAleRec8& Record);
+        void AppendRec16(const ALERec16& record);
+        void AppendRec8(const ALERec8& record);
 
-        unsigned long RefCount_;
-        std::string Name_;
-        unsigned char Header16_[16];
-        unsigned long NextId_;
-        FAleRec16* Rec16_;
-        unsigned long Rec16Count_;
-        unsigned long Rec16Capacity_;
-        FAleRec8* Rec8_;
-        unsigned long Rec8Count_;
-        unsigned long Rec8Capacity_;
+        unsigned long m_RefCount;
+        std::string m_Name;
+        unsigned char m_Header16[16];
+        unsigned long m_NextID;
+        ALERec16* m_Rec16;
+        unsigned long m_Rec16Count;
+        unsigned long m_Rec16Capacity;
+        ALERec8* m_Rec8;
+        unsigned long m_Rec8Count;
+        unsigned long m_Rec8Capacity;
     };
 
 } // namespace AlchemyImpl

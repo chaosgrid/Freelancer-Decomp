@@ -20,67 +20,67 @@ namespace
 {
     // .bss 0x10055058 / 0x1005505c / 0x10055060: the spin lock, its owner and the 0xffff-character
     // buffer every message is serialised into.
-    volatile LONG GSerialLock = 0;
-    DWORD GSerialOwner = 0;
-    wchar_t GSerialBuffer[0x10000];
+    volatile LONG g_SerialLock = 0;
+    DWORD g_SerialOwner = 0;
+    wchar_t g_SerialBuffer[0x10000];
 
-    const int GSerialChars = 0xffff;
+    const int SERIAL_CHARS = 0xffff;
 
     // Formats of the leaf serialisers (wide strings 0x10050228..0x10050600).
-    const wchar_t GFormatOpen[] = L"<%hs ";                                      // 0x10050c18
-    const wchar_t GFormatCx[] = L"%hs=\"0x%x\" ";                                // 0x10050c24
-    const wchar_t GFormatCxHr[] = L"%hs=\"0x%x\" %hs=\"0x%x\" ";                 // 0x10050c3c
-    const wchar_t GFormatStrEmpty[] = L"%hs=\"%ls\" />";                         // 0x10050228
-    const wchar_t GFormatClose[] = L"</%hs> ";                                   // 0x10050244
-    const wchar_t GFormatIntOpen[] = L"%hs=\"%d\" >";                            // 0x10050254
-    const wchar_t GFormatIntStrOpen[] = L"%hs=\"%d\" %hs=\"%ls\" >";             // 0x1005026c
-    const wchar_t GFormatIntEmpty[] = L"%hs=\"%d\" />";                          // 0x10050298
-    const wchar_t GFormatEmpty[] = L"/>";                                        // 0x100502b0
-    const wchar_t GFormatGt[] = L">";                                            // 0x100502fc
-    const wchar_t GFormatPage[] = L"%hs=\"%d\" %hs=\"%d\" %hs=\"%d\" %hs=\"%ls\" />";   // 0x100505a8
-    const wchar_t GFormatPageRes[] = L"%hs=\"%d\" %hs=\"%d\" %hs=\"%d\" %hs=\"%d\" >";  // 0x100505f8
+    const wchar_t g_FormatOpen[] = L"<%hs ";                                      // 0x10050c18
+    const wchar_t g_FormatCx[] = L"%hs=\"0x%x\" ";                                // 0x10050c24
+    const wchar_t g_FormatCxHr[] = L"%hs=\"0x%x\" %hs=\"0x%x\" ";                 // 0x10050c3c
+    const wchar_t g_FormatStrEmpty[] = L"%hs=\"%ls\" />";                         // 0x10050228
+    const wchar_t g_FormatClose[] = L"</%hs> ";                                   // 0x10050244
+    const wchar_t g_FormatIntOpen[] = L"%hs=\"%d\" >";                            // 0x10050254
+    const wchar_t g_FormatIntStrOpen[] = L"%hs=\"%d\" %hs=\"%ls\" >";             // 0x1005026c
+    const wchar_t g_FormatIntEmpty[] = L"%hs=\"%d\" />";                          // 0x10050298
+    const wchar_t g_FormatEmpty[] = L"/>";                                        // 0x100502b0
+    const wchar_t g_FormatGt[] = L">";                                            // 0x100502fc
+    const wchar_t g_FormatPage[] = L"%hs=\"%d\" %hs=\"%d\" %hs=\"%d\" %hs=\"%ls\" />";   // 0x100505a8
+    const wchar_t g_FormatPageRes[] = L"%hs=\"%d\" %hs=\"%d\" %hs=\"%d\" %hs=\"%d\" >";  // 0x100505f8
 
     // Element names (.rdata 0x10049eb8.., 0x1004a5cc..).
-    const char GElementConnect[] = "Connect";
-    const char GElementConnectRes[] = "ConnectRes";
-    const char GElementConInfo[] = "ConInfo";
-    const char GElementConInfoRes[] = "ConInfoRes";
-    const char GElementConnectEv[] = "ConnectEv";
-    const char GElementDisconnectEv[] = "DisconnectEv";
-    const char GElementConnectFailedEv[] = "ConnectFailedEv";
-    const char GElementHostData[] = "HostData";
-    const char GElementHostDataRes[] = "HostDataRes";
-    const char GElementPage[] = "Page";
-    const char GElementPageRes[] = "PageRes";
+    const char g_ElementConnect[] = "Connect";
+    const char g_ElementConnectRes[] = "ConnectRes";
+    const char g_ElementConInfo[] = "ConInfo";
+    const char g_ElementConInfoRes[] = "ConInfoRes";
+    const char g_ElementConnectEv[] = "ConnectEv";
+    const char g_ElementDisconnectEv[] = "DisconnectEv";
+    const char g_ElementConnectFailedEv[] = "ConnectFailedEv";
+    const char g_ElementHostData[] = "HostData";
+    const char g_ElementHostDataRes[] = "HostDataRes";
+    const char g_ElementPage[] = "Page";
+    const char g_ElementPageRes[] = "PageRes";
 
     // The 0x10075060 the original passes as the node of every document call: never written, so
     // always the root element.
-    FXmlNode* const GRootNode = nullptr;
+    FXMLNode* const g_RootNode = nullptr;
 
-    const char* ElementOf(unsigned long Type)
+    const char* ElementOf(unsigned long type)
     {
-        const FGunMessageClass* const Class = GunFindMessageClass(Type);
-        return Class != nullptr ? Class->Element : "";
+        const GunMessageClass* const gunMessageClass = GunFindMessageClass(type);
+        return gunMessageClass != nullptr ? gunMessageClass->element : "";
     }
 }
 
 // 0x1001c480
 void GunInitSerialLock()
 {
-    GSerialLock = 0;
-    GSerialOwner = 0;
+    g_SerialLock = 0;
+    g_SerialOwner = 0;
 }
 
 namespace
 {
     // 0x1001c470: the static initialiser that runs GunInitSerialLock when the library loads.
-    struct FSerialLockInit
+    struct SerialLockInit
     {
-        FSerialLockInit()
+        SerialLockInit()
         {
             GunInitSerialLock();
         }
-    } GSerialLockInit;
+    } g_SerialLockInit;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -88,46 +88,46 @@ namespace
 // ---------------------------------------------------------------------------------------------
 
 // 0x1001c3f0
-CGunMessage::CGunMessage(unsigned long TypeIn)
+CGunMessage::CGunMessage(unsigned long typeIn)
 {
-    bReady = 0;
-    Type = TypeIn;
-    Document = nullptr;
-    Text = nullptr;
-    TextLength = 0;
-    TextCapacity = 0;
+    m_Ready = 0;
+    m_Type = typeIn;
+    m_Document = nullptr;
+    m_Text = nullptr;
+    m_TextLength = 0;
+    m_TextCapacity = 0;
 }
 
 // 0x1001c3a0
-CGunMessage::CGunMessage(unsigned long TypeIn, CXmlDocument* DocumentIn)
+CGunMessage::CGunMessage(unsigned long typeIn, CXmlDocument* documentIn)
 {
-    Type = TypeIn;
-    bReady = 0;
-    Document = DocumentIn;
-    Text = nullptr;
-    TextLength = 0;
-    TextCapacity = 0;
+    m_Type = typeIn;
+    m_Ready = 0;
+    m_Document = documentIn;
+    m_Text = nullptr;
+    m_TextLength = 0;
+    m_TextCapacity = 0;
 }
 
 // 0x1001c420
 CGunMessage::~CGunMessage()
 {
-    if (Document != nullptr)
+    if (m_Document != nullptr)
     {
-        GunXmlRelease(Document);
-        Document = nullptr;
+        GunXMLRelease(m_Document);
+        m_Document = nullptr;
     }
-    if (Text != nullptr)
+    if (m_Text != nullptr)
     {
-        GunFree(Text);
-        Text = nullptr;
+        GunFree(m_Text);
+        m_Text = nullptr;
     }
 }
 
 // 0x1001c460
 HRESULT __stdcall CGunMessage::Parse()
 {
-    bReady = 1;
+    m_Ready = 1;
     return S_OK;
 }
 
@@ -135,100 +135,100 @@ HRESULT __stdcall CGunMessage::Parse()
 // failing with anything but 0xC1120002 is not noticed; the text is then converted as it stands.
 HRESULT __stdcall CGunMessage::Render()
 {
-    int Chars = 0;
-    char* Utf8 = nullptr;
-    int Written = 0;
-    HRESULT Result;
-    while (InterlockedExchange(&GSerialLock, 1) == 1)
+    int chars = 0;
+    char* utf8 = nullptr;
+    int written = 0;
+    HRESULT result;
+    while (InterlockedExchange(&g_SerialLock, 1) == 1)
         Sleep(0);
-    GSerialOwner = GetCurrentThreadId();
-    if (Document != nullptr)
-        Result = Document->Serialize(GSerialBuffer, GSerialChars, &Chars);
+    g_SerialOwner = GetCurrentThreadId();
+    if (m_Document != nullptr)
+        result = m_Document->Serialize(g_SerialBuffer, SERIAL_CHARS, &chars);
     else
-        Result = Serialize(GSerialBuffer, GSerialChars, &Chars);
-    if (Result == GUN_E_BUFFERTOOSMALL)
+        result = Serialize(g_SerialBuffer, SERIAL_CHARS, &chars);
+    if (result == GUN_E_BUFFERTOOSMALL)
     {
-        Result = GUN_E_STRINGTOOLONG;
+        result = GUN_E_STRINGTOOLONG;
     }
     else
     {
-        int Size = Chars * 2;
-        GSerialBuffer[GSerialChars] = 0;
-        Utf8 = static_cast<char*>(GunAlloc(Size));
-        if (Utf8 == nullptr)
+        int size = chars * 2;
+        g_SerialBuffer[SERIAL_CHARS] = 0;
+        utf8 = static_cast<char*>(GunAlloc(size));
+        if (utf8 == nullptr)
         {
-            Result = E_OUTOFMEMORY;
+            result = E_OUTOFMEMORY;
         }
         else
         {
-            Result = GunWideToUtf8(GSerialBuffer, Utf8, Size, &Written);
-            bool bStore = true;
-            if (Result == GUN_E_BUFFERTOOSMALL)
+            result = GunWideToUTF8(g_SerialBuffer, utf8, size, &written);
+            bool store = true;
+            if (result == GUN_E_BUFFERTOOSMALL)
             {
-                GunFree(Utf8);
+                GunFree(utf8);
                 // The original keeps the freed pointer here and frees it again when the next
                 // call fails (0x1001c5dd); that call fails only when memory runs out.
-                Utf8 = nullptr;
-                Result = GunWideToUtf8Alloc(GSerialBuffer, &Utf8, &Written);
-                if (Result < 0)
-                    bStore = false;
+                utf8 = nullptr;
+                result = GunWideToUTF8Alloc(g_SerialBuffer, &utf8, &written);
+                if (result < 0)
+                    store = false;
                 else
-                    Size = Written;
+                    size = written;
             }
-            if (bStore)
+            if (store)
             {
-                Text = Utf8;
-                Utf8 = nullptr;
-                TextLength = Written;
-                TextCapacity = Size;
+                m_Text = utf8;
+                utf8 = nullptr;
+                m_TextLength = written;
+                m_TextCapacity = size;
             }
         }
     }
-    GSerialOwner = 0;
-    InterlockedExchange(&GSerialLock, 0);
-    if (Utf8 != nullptr)
-        GunFree(Utf8);
-    return Result;
+    g_SerialOwner = 0;
+    InterlockedExchange(&g_SerialLock, 0);
+    if (utf8 != nullptr)
+        GunFree(utf8);
+    return result;
 }
 
 // 0x1001c600
-HRESULT __stdcall CGunMessage::GetBytes(char* Buffer, unsigned long Size, unsigned long* Length)
+HRESULT __stdcall CGunMessage::GetBytes(char* buffer, unsigned long size, unsigned long* length)
 {
-    HRESULT Result = S_OK;
-    if (bReady == 0)
+    HRESULT result = S_OK;
+    if (m_Ready == 0)
         return GUN_E_NOTINITIALIZED;
-    if (Text == nullptr)
+    if (m_Text == nullptr)
     {
-        Result = Render();
-        if (Result < 0)
-            return Result;
+        result = Render();
+        if (result < 0)
+            return result;
     }
-    if (Size < TextLength)
+    if (size < m_TextLength)
         return GUN_E_BUFFERTOOSMALL;
-    memcpy(Buffer, Text, TextLength);
-    *Length = TextLength;
-    return Result;
+    memcpy(buffer, m_Text, m_TextLength);
+    *length = m_TextLength;
+    return result;
 }
 
 // 0x1001c6a0
-HRESULT __stdcall CGunMessage::WriteOpenTag(wchar_t* Buffer, const char* Name, int MaxChars, int* Length)
+HRESULT __stdcall CGunMessage::WriteOpenTag(wchar_t* buffer, const char* name, int maxChars, int* length)
 {
-    const int Written = _snwprintf(Buffer, MaxChars, GFormatOpen, Name);
-    if (Written < 0)
+    const int written = _snwprintf(buffer, maxChars, g_FormatOpen, name);
+    if (written < 0)
         return GUN_E_BUFFERTOOSMALL;
-    *Length = Written;
+    *length = written;
     return S_OK;
 }
 
 // 0x1001c9a0
-CGunMessageEvent::CGunMessageEvent(unsigned long TypeIn)
-    : CGunMessage(TypeIn)
+CGunMessageEvent::CGunMessageEvent(unsigned long typeIn)
+    : CGunMessage(typeIn)
 {
 }
 
 // 0x1001c9e0
-CGunMessageEvent::CGunMessageEvent(unsigned long TypeIn, CXmlDocument* DocumentIn)
-    : CGunMessage(TypeIn, DocumentIn)
+CGunMessageEvent::CGunMessageEvent(unsigned long typeIn, CXmlDocument* documentIn)
+    : CGunMessage(typeIn, documentIn)
 {
 }
 
@@ -244,34 +244,34 @@ HRESULT __stdcall CGunMessageEvent::Parse()
 }
 
 // 0x1001ca10
-HRESULT __stdcall CGunMessageEvent::SetHeader(unsigned long Unused)
+HRESULT __stdcall CGunMessageEvent::SetHeader(unsigned long unused)
 {
-    (void)Unused;
+    (void)unused;
     return S_OK;
 }
 
 // 0x1001ca30
-HRESULT __stdcall CGunMessageEvent::WriteEventOpenTag(wchar_t* Buffer, const char* Name, int MaxChars, int* Length)
+HRESULT __stdcall CGunMessageEvent::WriteEventOpenTag(wchar_t* buffer, const char* name, int maxChars, int* length)
 {
-    int Written = 0;
-    const HRESULT Result = WriteOpenTag(Buffer, Name, MaxChars, &Written);
-    if (Result >= 0)
-        *Length = Written;
-    return Result;
+    int written = 0;
+    const HRESULT result = WriteOpenTag(buffer, name, maxChars, &written);
+    if (result >= 0)
+        *length = written;
+    return result;
 }
 
 // 0x1001c6e0
-CGunMessageCx::CGunMessageCx(unsigned long TypeIn)
-    : CGunMessage(TypeIn)
+CGunMessageCx::CGunMessageCx(unsigned long typeIn)
+    : CGunMessage(typeIn)
 {
-    Cx = 0;
+    m_Cx = 0;
 }
 
 // 0x1001c720
-CGunMessageCx::CGunMessageCx(unsigned long TypeIn, CXmlDocument* DocumentIn)
-    : CGunMessage(TypeIn, DocumentIn)
+CGunMessageCx::CGunMessageCx(unsigned long typeIn, CXmlDocument* documentIn)
+    : CGunMessage(typeIn, documentIn)
 {
-    Cx = 0;
+    m_Cx = 0;
 }
 
 // 0x1001c750
@@ -282,47 +282,47 @@ CGunMessageCx::~CGunMessageCx()
 // 0x1001c770
 HRESULT __stdcall CGunMessageCx::Parse()
 {
-    const HRESULT Result = CGunMessage::Parse();
-    if (Result < 0)
-        return Result;
-    return Document->GetAttrHex(GRootNode, GunAttr_Cx, reinterpret_cast<int*>(&Cx));
+    const HRESULT result = CGunMessage::Parse();
+    if (result < 0)
+        return result;
+    return m_Document->GetAttrHex(g_RootNode, g_GunAttr_Cx, reinterpret_cast<int*>(&m_Cx));
 }
 
 // 0x1001c760
-HRESULT __stdcall CGunMessageCx::SetCx(unsigned long CxIn)
+HRESULT __stdcall CGunMessageCx::SetCx(unsigned long cxIn)
 {
-    Cx = CxIn;
+    m_Cx = cxIn;
     return S_OK;
 }
 
 // 0x1001c7a0
-HRESULT __stdcall CGunMessageCx::WriteCxOpenTag(wchar_t* Buffer, const char* Name, int MaxChars, int* Length)
+HRESULT __stdcall CGunMessageCx::WriteCxOpenTag(wchar_t* buffer, const char* name, int maxChars, int* length)
 {
-    int Written = 0;
-    const HRESULT Result = WriteOpenTag(Buffer, Name, MaxChars, &Written);
-    if (Result < 0)
-        return Result;
-    const int Header = _snwprintf(Buffer + Written, MaxChars - Written, GFormatCx, GunAttr_Cx, Cx);
-    if (Header < 0)
+    int written = 0;
+    const HRESULT result = WriteOpenTag(buffer, name, maxChars, &written);
+    if (result < 0)
+        return result;
+    const int header = _snwprintf(buffer + written, maxChars - written, g_FormatCx, g_GunAttr_Cx, m_Cx);
+    if (header < 0)
         return GUN_E_BUFFERTOOSMALL;
-    *Length = Written + Header;
-    return Result;
+    *length = written + header;
+    return result;
 }
 
 // 0x1001c820
-CGunMessageCxHr::CGunMessageCxHr(unsigned long TypeIn)
-    : CGunMessage(TypeIn)
+CGunMessageCxHr::CGunMessageCxHr(unsigned long typeIn)
+    : CGunMessage(typeIn)
 {
-    Cx = 0;
-    HR = 0;
+    m_Cx = 0;
+    m_HR = 0;
 }
 
 // 0x1001c870
-CGunMessageCxHr::CGunMessageCxHr(unsigned long TypeIn, CXmlDocument* DocumentIn)
-    : CGunMessage(TypeIn, DocumentIn)
+CGunMessageCxHr::CGunMessageCxHr(unsigned long typeIn, CXmlDocument* documentIn)
+    : CGunMessage(typeIn, documentIn)
 {
-    Cx = 0;
-    HR = 0;
+    m_Cx = 0;
+    m_HR = 0;
 }
 
 // 0x1001c8a0
@@ -333,35 +333,35 @@ CGunMessageCxHr::~CGunMessageCxHr()
 // 0x1001c8d0
 HRESULT __stdcall CGunMessageCxHr::Parse()
 {
-    HRESULT Result = CGunMessage::Parse();
-    if (Result < 0)
-        return Result;
-    Result = Document->GetAttrHex(GRootNode, GunAttr_Cx, reinterpret_cast<int*>(&Cx));
-    if (Result < 0)
-        return Result;
-    return Document->GetAttrHex2(GRootNode, GunAttr_HR, reinterpret_cast<int*>(&HR));
+    HRESULT result = CGunMessage::Parse();
+    if (result < 0)
+        return result;
+    result = m_Document->GetAttrHex(g_RootNode, g_GunAttr_Cx, reinterpret_cast<int*>(&m_Cx));
+    if (result < 0)
+        return result;
+    return m_Document->GetAttrHex2(g_RootNode, g_GunAttr_HR, reinterpret_cast<int*>(&m_HR));
 }
 
 // 0x1001c8b0
-HRESULT __stdcall CGunMessageCxHr::SetCxHr(unsigned long CxIn, HRESULT HrIn)
+HRESULT __stdcall CGunMessageCxHr::SetCxHr(unsigned long cxIn, HRESULT hrIn)
 {
-    Cx = CxIn;
-    HR = HrIn;
+    m_Cx = cxIn;
+    m_HR = hrIn;
     return S_OK;
 }
 
 // 0x1001c920
-HRESULT __stdcall CGunMessageCxHr::WriteCxHrOpenTag(wchar_t* Buffer, const char* Name, int MaxChars, int* Length)
+HRESULT __stdcall CGunMessageCxHr::WriteCxHrOpenTag(wchar_t* buffer, const char* name, int maxChars, int* length)
 {
-    int Written = 0;
-    const HRESULT Result = WriteOpenTag(Buffer, Name, MaxChars, &Written);
-    if (Result < 0)
-        return Result;
-    const int Header = _snwprintf(Buffer + Written, MaxChars - Written, GFormatCxHr, GunAttr_Cx, Cx, GunAttr_HR, HR);
-    if (Header < 0)
+    int written = 0;
+    const HRESULT result = WriteOpenTag(buffer, name, maxChars, &written);
+    if (result < 0)
+        return result;
+    const int header = _snwprintf(buffer + written, maxChars - written, g_FormatCxHr, g_GunAttr_Cx, m_Cx, g_GunAttr_HR, m_HR);
+    if (header < 0)
         return GUN_E_BUFFERTOOSMALL;
-    *Length = Written + Header;
-    return Result;
+    *length = written + header;
+    return result;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -370,89 +370,89 @@ HRESULT __stdcall CGunMessageCxHr::WriteCxHrOpenTag(wchar_t* Buffer, const char*
 
 // 0x1000cba0
 CGunConnectMsg::CGunConnectMsg()
-    : CGunMessageCx(GunType_Connect)
+    : CGunMessageCx(GUN_TYPE_CONNECT)
 {
-    ProtoVer = nullptr;
+    m_ProtoVer = nullptr;
 }
 
 // 0x1000cbe0
-CGunConnectMsg::CGunConnectMsg(CXmlDocument* DocumentIn)
-    : CGunMessageCx(GunType_Connect, DocumentIn)
+CGunConnectMsg::CGunConnectMsg(CXmlDocument* documentIn)
+    : CGunMessageCx(GUN_TYPE_CONNECT, documentIn)
 {
-    ProtoVer = nullptr;
+    m_ProtoVer = nullptr;
 }
 
 // 0x1000cd00
 CGunConnectMsg::~CGunConnectMsg()
 {
-    if (Document == nullptr)
-        GunFree(ProtoVer);
+    if (m_Document == nullptr)
+        GunFree(m_ProtoVer);
 }
 
 // 0x1000cc10
-HRESULT __stdcall CGunConnectMsg::Init(unsigned long CxIn, const wchar_t* ProtoVerIn)
+HRESULT __stdcall CGunConnectMsg::Init(unsigned long cxIn, const wchar_t* protoVerIn)
 {
-    if (Document != nullptr)
+    if (m_Document != nullptr)
         return GUN_E_READONLY;
-    const HRESULT Result = SetCx(CxIn);
-    if (Result < 0)
-        return Result;
-    wchar_t* const Copy = GunStrDupW(ProtoVerIn);
-    if (Copy == nullptr && ProtoVerIn != nullptr)
+    const HRESULT result = SetCx(cxIn);
+    if (result < 0)
+        return result;
+    wchar_t* const copy = GunStrDupW(protoVerIn);
+    if (copy == nullptr && protoVerIn != nullptr)
         return E_OUTOFMEMORY;
-    ProtoVer = Copy;
-    bReady = 1;
+    m_ProtoVer = copy;
+    m_Ready = 1;
     return S_OK;
 }
 
 // 0x1000cc70
 HRESULT __stdcall CGunConnectMsg::Parse()
 {
-    wchar_t* Value = nullptr;
-    if (Document == nullptr)
+    wchar_t* value = nullptr;
+    if (m_Document == nullptr)
         return GUN_E_MISSINGOBJECT;
-    HRESULT Result = CGunMessageCx::Parse();
-    if (Result >= 0)
+    HRESULT result = CGunMessageCx::Parse();
+    if (result >= 0)
     {
-        Result = Document->GetAttr(GRootNode, GunAttr_ProtoVer, &Value);
-        if (Result == GUN_E_ATTRIBUTENOTFOUND)
+        result = m_Document->GetAttr(g_RootNode, g_GunAttr_ProtoVer, &value);
+        if (result == GUN_E_ATTRIBUTENOTFOUND)
         {
-            ProtoVer = Value;
+            m_ProtoVer = value;
             return S_OK;
         }
-        if (Result >= 0)
+        if (result >= 0)
         {
-            ProtoVer = Value;
-            return Result;
+            m_ProtoVer = value;
+            return result;
         }
     }
-    if (Value != nullptr)
-        GunFree(Value);
-    return Result;
+    if (value != nullptr)
+        GunFree(value);
+    return result;
 }
 
 // 0x1000cd60
-HRESULT __stdcall CGunConnectMsg::Serialize(wchar_t* Buffer, int MaxChars, int* Length)
+HRESULT __stdcall CGunConnectMsg::Serialize(wchar_t* buffer, int maxChars, int* length)
 {
-    wchar_t* Escaped = nullptr;
-    int Written = 0;
-    HRESULT Result = WriteCxOpenTag(Buffer, GElementConnect, MaxChars, &Written);
-    if (Result >= 0)
+    wchar_t* escaped = nullptr;
+    int written = 0;
+    HRESULT result = WriteCxOpenTag(buffer, g_ElementConnect, maxChars, &written);
+    if (result >= 0)
     {
-        const int Total = Written;
-        Buffer += Written;
-        MaxChars -= Written;
-        Result = GunXmlEscape(ProtoVer, &Escaped);
-        if (Result >= 0)
+        const int total = written;
+        buffer += written;
+        maxChars -= written;
+        result = GunXMLEscape(m_ProtoVer, &escaped);
+        if (result >= 0)
         {
-            Result = GunXmlPrintf(Buffer, MaxChars, &Written, GFormatStrEmpty, GunAttr_ProtoVer, Escaped);
-            if (Result >= 0)
-                *Length = Total + Written;
+            result = GunXMLPrintf(buffer, maxChars, &written, g_FormatStrEmpty, g_GunAttr_ProtoVer, escaped);
+            if (result >= 0)
+                *length = total + written;
         }
     }
-    if (Escaped != ProtoVer)
-        GunFree(Escaped);
-    return Result;
+    if (escaped != m_ProtoVer)
+        GunFree(escaped);
+    return result;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -461,160 +461,160 @@ HRESULT __stdcall CGunConnectMsg::Serialize(wchar_t* Buffer, int MaxChars, int* 
 
 // 0x1000d110
 CGunConInfoMsg::CGunConInfoMsg()
-    : CGunMessageCx(GunType_ConInfo)
+    : CGunMessageCx(GUN_TYPE_CON_INFO)
 {
-    Locale = 0;
-    CdKey = nullptr;
-    AppGuid = nullptr;
-    Random = nullptr;
+    m_Locale = 0;
+    m_CDKey = nullptr;
+    m_AppGUID = nullptr;
+    m_Random = nullptr;
 }
 
 // 0x1000d160
-CGunConInfoMsg::CGunConInfoMsg(CXmlDocument* DocumentIn)
-    : CGunMessageCx(GunType_ConInfo, DocumentIn)
+CGunConInfoMsg::CGunConInfoMsg(CXmlDocument* documentIn)
+    : CGunMessageCx(GUN_TYPE_CON_INFO, documentIn)
 {
-    Locale = 0;
-    CdKey = nullptr;
-    AppGuid = nullptr;
-    Random = nullptr;
+    m_Locale = 0;
+    m_CDKey = nullptr;
+    m_AppGUID = nullptr;
+    m_Random = nullptr;
 }
 
 // 0x1000d3e0
 CGunConInfoMsg::~CGunConInfoMsg()
 {
-    GunFreeBlob(Document != nullptr, CdKey);
-    GunFreeBlob(Document != nullptr, Random);
-    if (Document == nullptr)
-        GunFree(AppGuid);
+    GunFreeBlob(m_Document != nullptr, m_CDKey);
+    GunFreeBlob(m_Document != nullptr, m_Random);
+    if (m_Document == nullptr)
+        GunFree(m_AppGUID);
 }
 
 // 0x1000d190
-HRESULT __stdcall CGunConInfoMsg::Init(unsigned long CxIn, int LocaleIn, const FGunBlob* CdKeyIn,
-                                       const wchar_t* AppGuidIn, const FGunBlob* RandomIn)
+HRESULT __stdcall CGunConInfoMsg::Init(unsigned long cxIn, int localeIn, const GunBlob* cdKeyIn,
+                                       const wchar_t* appGUIDIn, const GunBlob* randomIn)
 {
-    FGunBlob* KeyCopy = nullptr;
-    FGunBlob* RandomCopy = nullptr;
-    wchar_t* GuidCopy = nullptr;
-    if (Document != nullptr)
+    GunBlob* keyCopy = nullptr;
+    GunBlob* randomCopy = nullptr;
+    wchar_t* guidCopy = nullptr;
+    if (m_Document != nullptr)
         return GUN_E_READONLY;
-    HRESULT Result = SetCx(CxIn);
-    if (Result < 0)
+    HRESULT result = SetCx(cxIn);
+    if (result < 0)
         goto Failed;
-    Result = GunCopyBlob(&KeyCopy, CdKeyIn);
-    if (Result < 0)
+    result = GunCopyBlob(&keyCopy, cdKeyIn);
+    if (result < 0)
         goto Failed;
-    GuidCopy = GunStrDupW(AppGuidIn);
-    if (GuidCopy == nullptr && AppGuidIn != nullptr)
+    guidCopy = GunStrDupW(appGUIDIn);
+    if (guidCopy == nullptr && appGUIDIn != nullptr)
     {
-        Result = E_OUTOFMEMORY;
+        result = E_OUTOFMEMORY;
         goto Failed;
     }
-    Result = GunCopyBlob(&RandomCopy, RandomIn);
-    if (Result < 0)
+    result = GunCopyBlob(&randomCopy, randomIn);
+    if (result < 0)
         goto Failed;
-    CdKey = KeyCopy;
-    AppGuid = GuidCopy;
-    bReady = 1;
-    Locale = LocaleIn;
-    Random = RandomCopy;
-    return Result;
+    m_CDKey = keyCopy;
+    m_AppGUID = guidCopy;
+    m_Ready = 1;
+    m_Locale = localeIn;
+    m_Random = randomCopy;
+    return result;
 
 Failed:
-    if (KeyCopy != nullptr)
-        GunFreeBlob(Document != nullptr, KeyCopy);
-    if (GuidCopy != nullptr)
-        GunFree(GuidCopy);
-    if (RandomCopy != nullptr)
-        GunFreeBlob(Document != nullptr, RandomCopy);
-    return Result;
+    if (keyCopy != nullptr)
+        GunFreeBlob(m_Document != nullptr, keyCopy);
+    if (guidCopy != nullptr)
+        GunFree(guidCopy);
+    if (randomCopy != nullptr)
+        GunFreeBlob(m_Document != nullptr, randomCopy);
+    return result;
 }
 
-// 0x1000d280. When Random fails after AppGuid was found, the original passes AppGuid - a
+// 0x1000d280. When Random fails after m_AppGUID was found, the original passes m_AppGUID - a
 // pointer into the document - to operator delete (0x1000d3ac); its header word is two characters
 // of the text, never a valid tag, so nothing is freed.
 HRESULT __stdcall CGunConInfoMsg::Parse()
 {
-    int LocaleValue = 0;
-    FGunBlob* KeyValue = nullptr;
-    wchar_t* GuidValue = nullptr;
-    FGunBlob* RandomValue = nullptr;
-    if (Document == nullptr)
+    int localeValue = 0;
+    GunBlob* keyValue = nullptr;
+    wchar_t* guidValue = nullptr;
+    GunBlob* randomValue = nullptr;
+    if (m_Document == nullptr)
         return GUN_E_MISSINGOBJECT;
-    HRESULT Result = CGunMessageCx::Parse();
-    if (Result < 0)
+    HRESULT result = CGunMessageCx::Parse();
+    if (result < 0)
         goto Failed;
-    Result = Document->GetAttrInt(GRootNode, GunAttr_Locale, &LocaleValue);
-    if (Result != GUN_E_ATTRIBUTENOTFOUND && Result < 0)
+    result = m_Document->GetAttrInt(g_RootNode, g_GunAttr_Locale, &localeValue);
+    if (result != GUN_E_ATTRIBUTENOTFOUND && result < 0)
         goto Failed;
-    Result = GunReadBlob(Document, GRootNode, GunAttr_CdKey, &KeyValue);
-    if (Result != GUN_E_ATTRIBUTENOTFOUND && Result < 0)
+    result = GunReadBlob(m_Document, g_RootNode, g_GunAttr_CDKey, &keyValue);
+    if (result != GUN_E_ATTRIBUTENOTFOUND && result < 0)
         goto Failed;
-    Result = Document->GetAttr(GRootNode, GunAttr_AppGuid, &GuidValue);
-    if (Result != GUN_E_ATTRIBUTENOTFOUND && Result < 0)
+    result = m_Document->GetAttr(g_RootNode, g_GunAttr_AppGUID, &guidValue);
+    if (result != GUN_E_ATTRIBUTENOTFOUND && result < 0)
         goto Failed;
-    Result = GunReadBlob(Document, GRootNode, GunAttr_Random, &RandomValue);
-    if (Result == GUN_E_ATTRIBUTENOTFOUND)
-        Result = S_OK;
-    else if (Result < 0)
+    result = GunReadBlob(m_Document, g_RootNode, g_GunAttr_Random, &randomValue);
+    if (result == GUN_E_ATTRIBUTENOTFOUND)
+        result = S_OK;
+    else if (result < 0)
         goto Failed;
-    Locale = LocaleValue;
-    Random = RandomValue;
-    CdKey = KeyValue;
-    AppGuid = GuidValue;
-    return Result;
+    m_Locale = localeValue;
+    m_Random = randomValue;
+    m_CDKey = keyValue;
+    m_AppGUID = guidValue;
+    return result;
 
 Failed:
-    if (KeyValue != nullptr)
-        GunFreeBlob(Document != nullptr, KeyValue);
-    if (GuidValue != nullptr)
-        GunFree(GuidValue);
-    if (RandomValue != nullptr)
-        GunFreeBlob(Document != nullptr, RandomValue);
-    return Result;
+    if (keyValue != nullptr)
+        GunFreeBlob(m_Document != nullptr, keyValue);
+    if (guidValue != nullptr)
+        GunFree(guidValue);
+    if (randomValue != nullptr)
+        GunFreeBlob(m_Document != nullptr, randomValue);
+    return result;
 }
 
 // 0x1000d470
-HRESULT __stdcall CGunConInfoMsg::Serialize(wchar_t* Buffer, int MaxChars, int* Length)
+HRESULT __stdcall CGunConInfoMsg::Serialize(wchar_t* buffer, int maxChars, int* length)
 {
-    wchar_t* Escaped = nullptr;
-    int Written = 0;
-    HRESULT Result = WriteCxOpenTag(Buffer, GElementConInfo, MaxChars, &Written);
-    if (Result >= 0)
+    wchar_t* escaped = nullptr;
+    int written = 0;
+    HRESULT result = WriteCxOpenTag(buffer, g_ElementConInfo, maxChars, &written);
+    if (result >= 0)
     {
-        int Total = Written;
-        Buffer += Written;
-        MaxChars -= Written;
-        Result = GunXmlEscape(AppGuid, &Escaped);
-        if (Result < 0)
+        int total = written;
+        buffer += written;
+        maxChars -= written;
+        result = GunXMLEscape(m_AppGUID, &escaped);
+        if (result < 0)
             goto Done;
-        Result = GunXmlPrintf(Buffer, MaxChars, &Written, GFormatIntStrOpen, GunAttr_Locale, Locale,
-                              GunAttr_AppGuid, Escaped);
-        if (Result < 0)
+        result = GunXMLPrintf(buffer, maxChars, &written, g_FormatIntStrOpen, g_GunAttr_Locale, m_Locale,
+                              g_GunAttr_AppGUID, escaped);
+        if (result < 0)
             goto Done;
-        Buffer += Written;
-        MaxChars -= Written;
-        Total += Written;
-        Result = GunWriteBlob(Buffer, MaxChars, &Written, GunAttr_CdKey, CdKey);
-        if (Result < 0)
+        buffer += written;
+        maxChars -= written;
+        total += written;
+        result = GunWriteBlob(buffer, maxChars, &written, g_GunAttr_CDKey, m_CDKey);
+        if (result < 0)
             goto Done;
-        Buffer += Written;
-        MaxChars -= Written;
-        Total += Written;
-        Result = GunWriteBlob(Buffer, MaxChars, &Written, GunAttr_Random, Random);
-        if (Result < 0)
+        buffer += written;
+        maxChars -= written;
+        total += written;
+        result = GunWriteBlob(buffer, maxChars, &written, g_GunAttr_Random, m_Random);
+        if (result < 0)
             goto Done;
-        Buffer += Written;
-        MaxChars -= Written;
-        Total += Written;
-        Result = GunXmlPrintf(Buffer, MaxChars, &Written, GFormatClose, GElementConInfo);
-        if (Result < 0)
+        buffer += written;
+        maxChars -= written;
+        total += written;
+        result = GunXMLPrintf(buffer, maxChars, &written, g_FormatClose, g_ElementConInfo);
+        if (result < 0)
             goto Done;
-        *Length = Total + Written;
+        *length = total + written;
     }
 Done:
-    if (Escaped != AppGuid)
-        GunFree(Escaped);
-    return Result;
+    if (escaped != m_AppGUID)
+        GunFree(escaped);
+    return result;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -623,105 +623,105 @@ Done:
 
 // 0x1000ce10
 CGunConnectResMsg::CGunConnectResMsg()
-    : CGunMessageCxHr(GunType_ConnectRes)
+    : CGunMessageCxHr(GUN_TYPE_CONNECT_RES)
 {
-    Random = 0;
-    RsaKey = nullptr;
+    m_Random = 0;
+    m_RsaKey = nullptr;
 }
 
 // 0x1000ce50
-CGunConnectResMsg::CGunConnectResMsg(CXmlDocument* DocumentIn)
-    : CGunMessageCxHr(GunType_ConnectRes, DocumentIn)
+CGunConnectResMsg::CGunConnectResMsg(CXmlDocument* documentIn)
+    : CGunMessageCxHr(GUN_TYPE_CONNECT_RES, documentIn)
 {
-    Random = 0;
-    RsaKey = nullptr;
+    m_Random = 0;
+    m_RsaKey = nullptr;
 }
 
 // 0x1000cff0
 CGunConnectResMsg::~CGunConnectResMsg()
 {
-    GunFreeBlob(Document != nullptr, RsaKey);
+    GunFreeBlob(m_Document != nullptr, m_RsaKey);
 }
 
 // 0x1000ce80
-HRESULT __stdcall CGunConnectResMsg::Init(unsigned long CxIn, HRESULT HrIn, int RandomIn, const FGunBlob* RsaKeyIn)
+HRESULT __stdcall CGunConnectResMsg::Init(unsigned long cxIn, HRESULT hrIn, int randomIn, const GunBlob* rsaKeyIn)
 {
-    FGunBlob* KeyCopy = nullptr;
-    if (Document != nullptr)
+    GunBlob* keyCopy = nullptr;
+    if (m_Document != nullptr)
         return GUN_E_READONLY;
-    HRESULT Result = SetCxHr(CxIn, HrIn);
-    if (Result >= 0)
+    HRESULT result = SetCxHr(cxIn, hrIn);
+    if (result >= 0)
     {
-        Result = GunCopyBlob(&KeyCopy, RsaKeyIn);
-        if (Result >= 0)
+        result = GunCopyBlob(&keyCopy, rsaKeyIn);
+        if (result >= 0)
         {
-            bReady = 1;
-            Random = RandomIn;
-            RsaKey = KeyCopy;
-            return Result;
+            m_Ready = 1;
+            m_Random = randomIn;
+            m_RsaKey = keyCopy;
+            return result;
         }
     }
-    if (KeyCopy != nullptr)
-        GunFreeBlob(Document != nullptr, KeyCopy);
-    return Result;
+    if (keyCopy != nullptr)
+        GunFreeBlob(m_Document != nullptr, keyCopy);
+    return result;
 }
 
 // 0x1000cf10
 HRESULT __stdcall CGunConnectResMsg::Parse()
 {
-    int RandomValue = 0;
-    FGunBlob* KeyValue = nullptr;
-    if (Document == nullptr)
+    int randomValue = 0;
+    GunBlob* keyValue = nullptr;
+    if (m_Document == nullptr)
         return GUN_E_MISSINGOBJECT;
-    HRESULT Result = CGunMessageCxHr::Parse();
-    if (Result < 0)
+    HRESULT result = CGunMessageCxHr::Parse();
+    if (result < 0)
         goto Failed;
-    Result = Document->GetAttrInt(GRootNode, GunAttr_Random, &RandomValue);
-    if (Result != GUN_E_ATTRIBUTENOTFOUND && Result < 0)
+    result = m_Document->GetAttrInt(g_RootNode, g_GunAttr_Random, &randomValue);
+    if (result != GUN_E_ATTRIBUTENOTFOUND && result < 0)
         goto Failed;
-    Result = GunReadBlob(Document, GRootNode, GunAttr_RSAKey, &KeyValue);
-    if (Result == GUN_E_ATTRIBUTENOTFOUND)
-        Result = S_OK;
-    else if (Result < 0)
+    result = GunReadBlob(m_Document, g_RootNode, g_GunAttr_RSAKey, &keyValue);
+    if (result == GUN_E_ATTRIBUTENOTFOUND)
+        result = S_OK;
+    else if (result < 0)
         goto Failed;
-    Random = RandomValue;
-    RsaKey = KeyValue;
-    return Result;
+    m_Random = randomValue;
+    m_RsaKey = keyValue;
+    return result;
 
 Failed:
-    if (KeyValue != nullptr)
-        GunFreeBlob(Document != nullptr, KeyValue);
-    return Result;
+    if (keyValue != nullptr)
+        GunFreeBlob(m_Document != nullptr, keyValue);
+    return result;
 }
 
 // 0x1000d050. GunWriteBlob reports a text that does not fit as Length -1 with S_OK; the
 // original goes on with it (the buffer pointer then moves back one character).
-HRESULT __stdcall CGunConnectResMsg::Serialize(wchar_t* Buffer, int MaxChars, int* Length)
+HRESULT __stdcall CGunConnectResMsg::Serialize(wchar_t* buffer, int maxChars, int* length)
 {
-    int Written = 0;
-    HRESULT Result = WriteCxHrOpenTag(Buffer, GElementConnectRes, MaxChars, &Written);
-    if (Result < 0)
-        return Result;
-    int Total = Written;
-    MaxChars -= Written;
-    Buffer += Written;
-    Result = GunXmlPrintf(Buffer, MaxChars, &Written, GFormatIntOpen, GunAttr_Random, Random);
-    if (Result < 0)
-        return Result;
-    Buffer += Written;
-    MaxChars -= Written;
-    Total += Written;
-    Result = GunWriteBlob(Buffer, MaxChars, &Written, GunAttr_RSAKey, RsaKey);
-    if (Result < 0)
-        return Result;
-    MaxChars -= Written;
-    Buffer += Written;
-    Total += Written;
-    Result = GunXmlPrintf(Buffer, MaxChars, &Written, GFormatClose, GElementConnectRes);
-    if (Result < 0)
-        return Result;
-    *Length = Total + Written;
-    return Result;
+    int written = 0;
+    HRESULT result = WriteCxHrOpenTag(buffer, g_ElementConnectRes, maxChars, &written);
+    if (result < 0)
+        return result;
+    int total = written;
+    maxChars -= written;
+    buffer += written;
+    result = GunXMLPrintf(buffer, maxChars, &written, g_FormatIntOpen, g_GunAttr_Random, m_Random);
+    if (result < 0)
+        return result;
+    buffer += written;
+    maxChars -= written;
+    total += written;
+    result = GunWriteBlob(buffer, maxChars, &written, g_GunAttr_RSAKey, m_RsaKey);
+    if (result < 0)
+        return result;
+    maxChars -= written;
+    buffer += written;
+    total += written;
+    result = GunXMLPrintf(buffer, maxChars, &written, g_FormatClose, g_ElementConnectRes);
+    if (result < 0)
+        return result;
+    *length = total + written;
+    return result;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -730,16 +730,16 @@ HRESULT __stdcall CGunConnectResMsg::Serialize(wchar_t* Buffer, int MaxChars, in
 
 // 0x1000d5c0
 CGunConInfoResMsg::CGunConInfoResMsg()
-    : CGunMessageCxHr(GunType_ConInfoRes)
+    : CGunMessageCxHr(GUN_TYPE_CON_INFO_RES)
 {
-    Time = 0;
+    m_Time = 0;
 }
 
 // 0x1000d600
-CGunConInfoResMsg::CGunConInfoResMsg(CXmlDocument* DocumentIn)
-    : CGunMessageCxHr(GunType_ConInfoRes, DocumentIn)
+CGunConInfoResMsg::CGunConInfoResMsg(CXmlDocument* documentIn)
+    : CGunMessageCxHr(GUN_TYPE_CON_INFO_RES, documentIn)
 {
-    Time = 0;
+    m_Time = 0;
 }
 
 // 0x1000d6e0
@@ -748,53 +748,53 @@ CGunConInfoResMsg::~CGunConInfoResMsg()
 }
 
 // 0x1000d630
-HRESULT __stdcall CGunConInfoResMsg::Init(unsigned long CxIn, HRESULT HrIn, int TimeIn)
+HRESULT __stdcall CGunConInfoResMsg::Init(unsigned long cxIn, HRESULT hrIn, int timeIn)
 {
-    if (Document != nullptr)
+    if (m_Document != nullptr)
         return GUN_E_READONLY;
-    const HRESULT Result = SetCxHr(CxIn, HrIn);
-    if (Result >= 0)
+    const HRESULT result = SetCxHr(cxIn, hrIn);
+    if (result >= 0)
     {
-        bReady = 1;
-        Time = TimeIn;
+        m_Ready = 1;
+        m_Time = timeIn;
     }
-    return Result;
+    return result;
 }
 
 // 0x1000d670
 HRESULT __stdcall CGunConInfoResMsg::Parse()
 {
-    int Value = 0;
-    if (Document == nullptr)
+    int value = 0;
+    if (m_Document == nullptr)
         return GUN_E_MISSINGOBJECT;
-    HRESULT Result = CGunMessageCxHr::Parse();
-    if (Result < 0)
-        return Result;
-    Result = Document->GetAttrInt(GRootNode, GunAttr_Time, &Value);
-    if (Result == GUN_E_ATTRIBUTENOTFOUND)
+    HRESULT result = CGunMessageCxHr::Parse();
+    if (result < 0)
+        return result;
+    result = m_Document->GetAttrInt(g_RootNode, g_GunAttr_Time, &value);
+    if (result == GUN_E_ATTRIBUTENOTFOUND)
     {
-        Time = Value;
+        m_Time = value;
         return S_OK;
     }
-    if (Result >= 0)
-        Time = Value;
-    return Result;
+    if (result >= 0)
+        m_Time = value;
+    return result;
 }
 
 // 0x1000d6f0
-HRESULT __stdcall CGunConInfoResMsg::Serialize(wchar_t* Buffer, int MaxChars, int* Length)
+HRESULT __stdcall CGunConInfoResMsg::Serialize(wchar_t* buffer, int maxChars, int* length)
 {
-    int Written = 0;
-    HRESULT Result = WriteCxHrOpenTag(Buffer, GElementConInfoRes, MaxChars, &Written);
-    if (Result < 0)
-        return Result;
-    const int Total = Written;
-    int Tail = 0;
-    Result = GunXmlPrintf(Buffer + Written, MaxChars - Written, &Tail, GFormatIntEmpty, GunAttr_Time, Time);
-    if (Result < 0)
-        return Result;
-    *Length = Total + Tail;
-    return Result;
+    int written = 0;
+    HRESULT result = WriteCxHrOpenTag(buffer, g_ElementConInfoRes, maxChars, &written);
+    if (result < 0)
+        return result;
+    const int total = written;
+    int tail = 0;
+    result = GunXMLPrintf(buffer + written, maxChars - written, &tail, g_FormatIntEmpty, g_GunAttr_Time, m_Time);
+    if (result < 0)
+        return result;
+    *length = total + tail;
+    return result;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -803,16 +803,16 @@ HRESULT __stdcall CGunConInfoResMsg::Serialize(wchar_t* Buffer, int MaxChars, in
 
 // 0x1000d760
 CGunConnectEvMsg::CGunConnectEvMsg()
-    : CGunMessageEvent(GunType_ConnectEv)
+    : CGunMessageEvent(GUN_TYPE_CONNECT_EV)
 {
-    Time = 0;
+    m_Time = 0;
 }
 
 // 0x1000d7a0
-CGunConnectEvMsg::CGunConnectEvMsg(CXmlDocument* DocumentIn)
-    : CGunMessageEvent(GunType_ConnectEv, DocumentIn)
+CGunConnectEvMsg::CGunConnectEvMsg(CXmlDocument* documentIn)
+    : CGunMessageEvent(GUN_TYPE_CONNECT_EV, documentIn)
 {
-    Time = 0;
+    m_Time = 0;
 }
 
 // 0x1000d880
@@ -821,64 +821,64 @@ CGunConnectEvMsg::~CGunConnectEvMsg()
 }
 
 // 0x1000d7d0
-HRESULT __stdcall CGunConnectEvMsg::Init(unsigned long Unused, int TimeIn)
+HRESULT __stdcall CGunConnectEvMsg::Init(unsigned long unused, int timeIn)
 {
-    if (Document != nullptr)
+    if (m_Document != nullptr)
         return GUN_E_READONLY;
-    const HRESULT Result = SetHeader(Unused);
-    if (Result >= 0)
+    const HRESULT result = SetHeader(unused);
+    if (result >= 0)
     {
-        bReady = 1;
-        Time = TimeIn;
+        m_Ready = 1;
+        m_Time = timeIn;
     }
-    return Result;
+    return result;
 }
 
 // 0x1000d810
 HRESULT __stdcall CGunConnectEvMsg::Parse()
 {
-    int Value = 0;
-    if (Document == nullptr)
+    int value = 0;
+    if (m_Document == nullptr)
         return GUN_E_MISSINGOBJECT;
-    HRESULT Result = CGunMessageEvent::Parse();
-    if (Result < 0)
-        return Result;
-    Result = Document->GetAttrInt(GRootNode, GunAttr_Time, &Value);
-    if (Result == GUN_E_ATTRIBUTENOTFOUND)
+    HRESULT result = CGunMessageEvent::Parse();
+    if (result < 0)
+        return result;
+    result = m_Document->GetAttrInt(g_RootNode, g_GunAttr_Time, &value);
+    if (result == GUN_E_ATTRIBUTENOTFOUND)
     {
-        Time = Value;
+        m_Time = value;
         return S_OK;
     }
-    if (Result >= 0)
-        Time = Value;
-    return Result;
+    if (result >= 0)
+        m_Time = value;
+    return result;
 }
 
 // 0x1000d890
-HRESULT __stdcall CGunConnectEvMsg::Serialize(wchar_t* Buffer, int MaxChars, int* Length)
+HRESULT __stdcall CGunConnectEvMsg::Serialize(wchar_t* buffer, int maxChars, int* length)
 {
-    int Written = 0;
-    HRESULT Result = WriteEventOpenTag(Buffer, GElementConnectEv, MaxChars, &Written);
-    if (Result < 0)
-        return Result;
-    const int Total = Written;
-    int Tail = 0;
-    Result = GunXmlPrintf(Buffer + Written, MaxChars - Written, &Tail, GFormatIntEmpty, GunAttr_Time, Time);
-    if (Result < 0)
-        return Result;
-    *Length = Total + Tail;
-    return Result;
+    int written = 0;
+    HRESULT result = WriteEventOpenTag(buffer, g_ElementConnectEv, maxChars, &written);
+    if (result < 0)
+        return result;
+    const int total = written;
+    int tail = 0;
+    result = GunXMLPrintf(buffer + written, maxChars - written, &tail, g_FormatIntEmpty, g_GunAttr_Time, m_Time);
+    if (result < 0)
+        return result;
+    *length = total + tail;
+    return result;
 }
 
 // 0x1000d900
 CGunDisconnectEvMsg::CGunDisconnectEvMsg()
-    : CGunMessageEvent(GunType_DisconnectEv)
+    : CGunMessageEvent(GUN_TYPE_DISCONNECT_EV)
 {
 }
 
 // 0x1000d940
-CGunDisconnectEvMsg::CGunDisconnectEvMsg(CXmlDocument* DocumentIn)
-    : CGunMessageEvent(GunType_DisconnectEv, DocumentIn)
+CGunDisconnectEvMsg::CGunDisconnectEvMsg(CXmlDocument* documentIn)
+    : CGunMessageEvent(GUN_TYPE_DISCONNECT_EV, documentIn)
 {
 }
 
@@ -888,49 +888,49 @@ CGunDisconnectEvMsg::~CGunDisconnectEvMsg()
 }
 
 // 0x1000d960
-HRESULT __stdcall CGunDisconnectEvMsg::Init(unsigned long Unused)
+HRESULT __stdcall CGunDisconnectEvMsg::Init(unsigned long unused)
 {
-    if (Document != nullptr)
+    if (m_Document != nullptr)
         return GUN_E_READONLY;
-    const HRESULT Result = SetHeader(Unused);
-    if (Result >= 0)
-        bReady = 1;
-    return Result;
+    const HRESULT result = SetHeader(unused);
+    if (result >= 0)
+        m_Ready = 1;
+    return result;
 }
 
 // 0x1000d990
 HRESULT __stdcall CGunDisconnectEvMsg::Parse()
 {
-    if (Document == nullptr)
+    if (m_Document == nullptr)
         return GUN_E_MISSINGOBJECT;
     return CGunMessageEvent::Parse();
 }
 
 // 0x1000d9c0
-HRESULT __stdcall CGunDisconnectEvMsg::Serialize(wchar_t* Buffer, int MaxChars, int* Length)
+HRESULT __stdcall CGunDisconnectEvMsg::Serialize(wchar_t* buffer, int maxChars, int* length)
 {
-    int Written = 0;
-    HRESULT Result = WriteEventOpenTag(Buffer, GElementDisconnectEv, MaxChars, &Written);
-    if (Result < 0)
-        return Result;
-    const int Total = Written;
-    int Tail = 0;
-    Result = GunXmlPrintf(Buffer + Written, MaxChars - Written, &Tail, GFormatEmpty);
-    if (Result < 0)
-        return Result;
-    *Length = Total + Tail;
-    return Result;
+    int written = 0;
+    HRESULT result = WriteEventOpenTag(buffer, g_ElementDisconnectEv, maxChars, &written);
+    if (result < 0)
+        return result;
+    const int total = written;
+    int tail = 0;
+    result = GunXMLPrintf(buffer + written, maxChars - written, &tail, g_FormatEmpty);
+    if (result < 0)
+        return result;
+    *length = total + tail;
+    return result;
 }
 
 // 0x1000da30
 CGunConnectFailedEvMsg::CGunConnectFailedEvMsg()
-    : CGunMessageEvent(GunType_ConnectFailedEv)
+    : CGunMessageEvent(GUN_TYPE_CONNECT_FAILED_EV)
 {
 }
 
 // 0x1000da70
-CGunConnectFailedEvMsg::CGunConnectFailedEvMsg(CXmlDocument* DocumentIn)
-    : CGunMessageEvent(GunType_ConnectFailedEv, DocumentIn)
+CGunConnectFailedEvMsg::CGunConnectFailedEvMsg(CXmlDocument* documentIn)
+    : CGunMessageEvent(GUN_TYPE_CONNECT_FAILED_EV, documentIn)
 {
 }
 
@@ -940,150 +940,150 @@ CGunConnectFailedEvMsg::~CGunConnectFailedEvMsg()
 }
 
 // 0x1000da90
-HRESULT __stdcall CGunConnectFailedEvMsg::Init(unsigned long Unused)
+HRESULT __stdcall CGunConnectFailedEvMsg::Init(unsigned long unused)
 {
-    if (Document != nullptr)
+    if (m_Document != nullptr)
         return GUN_E_READONLY;
-    const HRESULT Result = SetHeader(Unused);
-    if (Result >= 0)
-        bReady = 1;
-    return Result;
+    const HRESULT result = SetHeader(unused);
+    if (result >= 0)
+        m_Ready = 1;
+    return result;
 }
 
 // 0x1000dac0
 HRESULT __stdcall CGunConnectFailedEvMsg::Parse()
 {
-    if (Document == nullptr)
+    if (m_Document == nullptr)
         return GUN_E_MISSINGOBJECT;
     return CGunMessageEvent::Parse();
 }
 
 // 0x1000daf0
-HRESULT __stdcall CGunConnectFailedEvMsg::Serialize(wchar_t* Buffer, int MaxChars, int* Length)
+HRESULT __stdcall CGunConnectFailedEvMsg::Serialize(wchar_t* buffer, int maxChars, int* length)
 {
-    int Written = 0;
-    HRESULT Result = WriteEventOpenTag(Buffer, GElementConnectFailedEv, MaxChars, &Written);
-    if (Result < 0)
-        return Result;
-    const int Total = Written;
-    int Tail = 0;
-    Result = GunXmlPrintf(Buffer + Written, MaxChars - Written, &Tail, GFormatEmpty);
-    if (Result < 0)
-        return Result;
-    *Length = Total + Tail;
-    return Result;
+    int written = 0;
+    HRESULT result = WriteEventOpenTag(buffer, g_ElementConnectFailedEv, maxChars, &written);
+    if (result < 0)
+        return result;
+    const int total = written;
+    int tail = 0;
+    result = GunXMLPrintf(buffer + written, maxChars - written, &tail, g_FormatEmpty);
+    if (result < 0)
+        return result;
+    *length = total + tail;
+    return result;
 }
 
 // ---------------------------------------------------------------------------------------------
-// 0x7100 HostData, 0x7200 HostDataRes
+// 0x7100 m_HostData, 0x7200 HostDataRes
 // ---------------------------------------------------------------------------------------------
 
 // 0x10019250
 CGunHostDataMsg::CGunHostDataMsg()
-    : CGunMessageCx(GunType_HostData)
+    : CGunMessageCx(GUN_TYPE_HOST_DATA)
 {
-    HostData = nullptr;
+    m_HostData = nullptr;
 }
 
 // 0x10019290
-CGunHostDataMsg::CGunHostDataMsg(CXmlDocument* DocumentIn)
-    : CGunMessageCx(GunType_HostData, DocumentIn)
+CGunHostDataMsg::CGunHostDataMsg(CXmlDocument* documentIn)
+    : CGunMessageCx(GUN_TYPE_HOST_DATA, documentIn)
 {
-    HostData = nullptr;
+    m_HostData = nullptr;
 }
 
 // 0x100193e0
 CGunHostDataMsg::~CGunHostDataMsg()
 {
-    GunFreeHostData(Document != nullptr, HostData);
+    GunFreeHostData(m_Document != nullptr, m_HostData);
 }
 
 // 0x100192c0
-HRESULT __stdcall CGunHostDataMsg::Init(unsigned long CxIn, const FGunHostData* Data)
+HRESULT __stdcall CGunHostDataMsg::Init(unsigned long cxIn, const GunHostData* data)
 {
-    FGunHostData* Copy = nullptr;
-    if (Document != nullptr)
+    GunHostData* copy = nullptr;
+    if (m_Document != nullptr)
         return GUN_E_READONLY;
-    HRESULT Result = SetCx(CxIn);
-    if (Result >= 0)
+    HRESULT result = SetCx(cxIn);
+    if (result >= 0)
     {
-        Result = GunCopyHostData(&Copy, Data);
-        if (Result >= 0)
+        result = GunCopyHostData(&copy, data);
+        if (result >= 0)
         {
-            HostData = Copy;
-            bReady = 1;
-            return Result;
+            m_HostData = copy;
+            m_Ready = 1;
+            return result;
         }
     }
-    if (Copy != nullptr)
-        GunFreeHostData(Document != nullptr, Copy);
-    return Result;
+    if (copy != nullptr)
+        GunFreeHostData(m_Document != nullptr, copy);
+    return result;
 }
 
 // 0x10019340
 HRESULT __stdcall CGunHostDataMsg::Parse()
 {
-    FGunHostData* Value = nullptr;
-    if (Document == nullptr)
+    GunHostData* value = nullptr;
+    if (m_Document == nullptr)
         return GUN_E_MISSINGOBJECT;
-    HRESULT Result = CGunMessageCx::Parse();
-    if (Result >= 0)
+    HRESULT result = CGunMessageCx::Parse();
+    if (result >= 0)
     {
-        Result = GunReadHostData(Document, GRootNode, GunAttr_HostData, &Value);
-        if (Result == GUN_E_ATTRIBUTENOTFOUND)
+        result = GunReadHostData(m_Document, g_RootNode, g_GunAttr_HostData, &value);
+        if (result == GUN_E_ATTRIBUTENOTFOUND)
         {
-            HostData = Value;
+            m_HostData = value;
             return S_OK;
         }
-        if (Result >= 0)
+        if (result >= 0)
         {
-            HostData = Value;
-            return Result;
+            m_HostData = value;
+            return result;
         }
     }
-    if (Value != nullptr)
-        GunFreeHostData(Document != nullptr, Value);
-    return Result;
+    if (value != nullptr)
+        GunFreeHostData(m_Document != nullptr, value);
+    return result;
 }
 
 // 0x10019440
-HRESULT __stdcall CGunHostDataMsg::Serialize(wchar_t* Buffer, int MaxChars, int* Length)
+HRESULT __stdcall CGunHostDataMsg::Serialize(wchar_t* buffer, int maxChars, int* length)
 {
-    int Written = 0;
-    HRESULT Result = WriteCxOpenTag(Buffer, GElementHostData, MaxChars, &Written);
-    if (Result < 0)
-        return Result;
-    int Total = Written;
-    MaxChars -= Written;
-    Buffer += Written;
-    Result = GunXmlPrintf(Buffer, MaxChars, &Written, GFormatGt);
-    if (Result < 0)
-        return Result;
-    Buffer += Written;
-    MaxChars -= Written;
-    Total += Written;
-    Result = GunWriteHostData(Buffer, MaxChars, &Written, GunAttr_HostData, HostData);
-    if (Result < 0)
-        return Result;
-    MaxChars -= Written;
-    Buffer += Written;
-    Total += Written;
-    Result = GunXmlPrintf(Buffer, MaxChars, &Written, GFormatClose, GElementHostData);
-    if (Result < 0)
-        return Result;
-    *Length = Total + Written;
-    return Result;
+    int written = 0;
+    HRESULT result = WriteCxOpenTag(buffer, g_ElementHostData, maxChars, &written);
+    if (result < 0)
+        return result;
+    int total = written;
+    maxChars -= written;
+    buffer += written;
+    result = GunXMLPrintf(buffer, maxChars, &written, g_FormatGt);
+    if (result < 0)
+        return result;
+    buffer += written;
+    maxChars -= written;
+    total += written;
+    result = GunWriteHostData(buffer, maxChars, &written, g_GunAttr_HostData, m_HostData);
+    if (result < 0)
+        return result;
+    maxChars -= written;
+    buffer += written;
+    total += written;
+    result = GunXMLPrintf(buffer, maxChars, &written, g_FormatClose, g_ElementHostData);
+    if (result < 0)
+        return result;
+    *length = total + written;
+    return result;
 }
 
 // 0x100194f0
 CGunHostDataResMsg::CGunHostDataResMsg()
-    : CGunMessageCxHr(GunType_HostDataRes)
+    : CGunMessageCxHr(GUN_TYPE_HOST_DATA_RES)
 {
 }
 
 // 0x10019530
-CGunHostDataResMsg::CGunHostDataResMsg(CXmlDocument* DocumentIn)
-    : CGunMessageCxHr(GunType_HostDataRes, DocumentIn)
+CGunHostDataResMsg::CGunHostDataResMsg(CXmlDocument* documentIn)
+    : CGunMessageCxHr(GUN_TYPE_HOST_DATA_RES, documentIn)
 {
 }
 
@@ -1093,38 +1093,38 @@ CGunHostDataResMsg::~CGunHostDataResMsg()
 }
 
 // 0x10019550
-HRESULT __stdcall CGunHostDataResMsg::Init(unsigned long CxIn, HRESULT HrIn)
+HRESULT __stdcall CGunHostDataResMsg::Init(unsigned long cxIn, HRESULT hrIn)
 {
-    if (Document != nullptr)
+    if (m_Document != nullptr)
         return GUN_E_READONLY;
-    const HRESULT Result = SetCxHr(CxIn, HrIn);
-    if (Result >= 0)
-        bReady = 1;
-    return Result;
+    const HRESULT result = SetCxHr(cxIn, hrIn);
+    if (result >= 0)
+        m_Ready = 1;
+    return result;
 }
 
 // 0x10019590
 HRESULT __stdcall CGunHostDataResMsg::Parse()
 {
-    if (Document == nullptr)
+    if (m_Document == nullptr)
         return GUN_E_MISSINGOBJECT;
     return CGunMessageCxHr::Parse();
 }
 
 // 0x100195c0
-HRESULT __stdcall CGunHostDataResMsg::Serialize(wchar_t* Buffer, int MaxChars, int* Length)
+HRESULT __stdcall CGunHostDataResMsg::Serialize(wchar_t* buffer, int maxChars, int* length)
 {
-    int Written = 0;
-    HRESULT Result = WriteCxHrOpenTag(Buffer, GElementHostDataRes, MaxChars, &Written);
-    if (Result < 0)
-        return Result;
-    const int Total = Written;
-    int Tail = 0;
-    Result = GunXmlPrintf(Buffer + Written, MaxChars - Written, &Tail, GFormatEmpty);
-    if (Result < 0)
-        return Result;
-    *Length = Total + Tail;
-    return Result;
+    int written = 0;
+    HRESULT result = WriteCxHrOpenTag(buffer, g_ElementHostDataRes, maxChars, &written);
+    if (result < 0)
+        return result;
+    const int total = written;
+    int tail = 0;
+    result = GunXMLPrintf(buffer + written, maxChars - written, &tail, g_FormatEmpty);
+    if (result < 0)
+        return result;
+    *length = total + tail;
+    return result;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1133,317 +1133,317 @@ HRESULT __stdcall CGunHostDataResMsg::Serialize(wchar_t* Buffer, int MaxChars, i
 
 // 0x10019900
 CGunPageMsg::CGunPageMsg()
-    : CGunMessageCx(GunType_Page)
+    : CGunMessageCx(GUN_TYPE_PAGE)
 {
-    Vid = 0;
-    PageNo = 0;
-    Num = 0;
-    Str = nullptr;
+    m_Vid = 0;
+    m_PageNo = 0;
+    m_Num = 0;
+    m_Str = nullptr;
 }
 
 // 0x10019950
-CGunPageMsg::CGunPageMsg(CXmlDocument* DocumentIn)
-    : CGunMessageCx(GunType_Page, DocumentIn)
+CGunPageMsg::CGunPageMsg(CXmlDocument* documentIn)
+    : CGunMessageCx(GUN_TYPE_PAGE, documentIn)
 {
-    Vid = 0;
-    PageNo = 0;
-    Num = 0;
-    Str = nullptr;
+    m_Vid = 0;
+    m_PageNo = 0;
+    m_Num = 0;
+    m_Str = nullptr;
 }
 
 // 0x10019b20
 CGunPageMsg::~CGunPageMsg()
 {
-    if (Document == nullptr)
-        GunFree(Str);
+    if (m_Document == nullptr)
+        GunFree(m_Str);
 }
 
 // 0x10019980
-HRESULT __stdcall CGunPageMsg::Init(unsigned long CxIn, int VidIn, int PageNoIn, int NumIn, const wchar_t* StrIn)
+HRESULT __stdcall CGunPageMsg::Init(unsigned long cxIn, int vidIn, int pageNoIn, int numIn, const wchar_t* strIn)
 {
-    if (Document != nullptr)
+    if (m_Document != nullptr)
         return GUN_E_READONLY;
-    const HRESULT Result = SetCx(CxIn);
-    if (Result < 0)
-        return Result;
-    wchar_t* const Copy = GunStrDupW(StrIn);
-    if (Copy == nullptr && StrIn != nullptr)
+    const HRESULT result = SetCx(cxIn);
+    if (result < 0)
+        return result;
+    wchar_t* const copy = GunStrDupW(strIn);
+    if (copy == nullptr && strIn != nullptr)
         return E_OUTOFMEMORY;
-    Vid = VidIn;
-    PageNo = PageNoIn;
-    Str = Copy;
-    bReady = 1;
-    Num = NumIn;
+    m_Vid = vidIn;
+    m_PageNo = pageNoIn;
+    m_Str = copy;
+    m_Ready = 1;
+    m_Num = numIn;
     return S_OK;
 }
 
 // 0x100199f0
 HRESULT __stdcall CGunPageMsg::Parse()
 {
-    int VidValue = 0;
-    int PageValue = 0;
-    int NumValue = 0;
-    wchar_t* StrValue = nullptr;
-    if (Document == nullptr)
+    int vidValue = 0;
+    int pageValue = 0;
+    int numValue = 0;
+    wchar_t* strValue = nullptr;
+    if (m_Document == nullptr)
         return GUN_E_MISSINGOBJECT;
-    HRESULT Result = CGunMessageCx::Parse();
-    if (Result < 0)
+    HRESULT result = CGunMessageCx::Parse();
+    if (result < 0)
         goto Failed;
-    Result = Document->GetAttrInt(GRootNode, GunAttr_Vid, &VidValue);
-    if (Result != GUN_E_ATTRIBUTENOTFOUND && Result < 0)
+    result = m_Document->GetAttrInt(g_RootNode, g_GunAttr_Vid, &vidValue);
+    if (result != GUN_E_ATTRIBUTENOTFOUND && result < 0)
         goto Failed;
-    Result = Document->GetAttrInt(GRootNode, GunAttr_PageNo, &PageValue);
-    if (Result != GUN_E_ATTRIBUTENOTFOUND && Result < 0)
+    result = m_Document->GetAttrInt(g_RootNode, g_GunAttr_PageNo, &pageValue);
+    if (result != GUN_E_ATTRIBUTENOTFOUND && result < 0)
         goto Failed;
-    Result = Document->GetAttrInt(GRootNode, GunAttr_Num, &NumValue);
-    if (Result != GUN_E_ATTRIBUTENOTFOUND && Result < 0)
+    result = m_Document->GetAttrInt(g_RootNode, g_GunAttr_Num, &numValue);
+    if (result != GUN_E_ATTRIBUTENOTFOUND && result < 0)
         goto Failed;
-    Result = Document->GetAttr(GRootNode, GunAttr_Str, &StrValue);
-    if (Result == GUN_E_ATTRIBUTENOTFOUND)
-        Result = S_OK;
-    else if (Result < 0)
+    result = m_Document->GetAttr(g_RootNode, g_GunAttr_Str, &strValue);
+    if (result == GUN_E_ATTRIBUTENOTFOUND)
+        result = S_OK;
+    else if (result < 0)
         goto Failed;
-    Vid = VidValue;
-    Str = StrValue;
-    PageNo = PageValue;
-    Num = NumValue;
-    return Result;
+    m_Vid = vidValue;
+    m_Str = strValue;
+    m_PageNo = pageValue;
+    m_Num = numValue;
+    return result;
 
 Failed:
-    if (StrValue != nullptr)
-        GunFree(StrValue);
-    return Result;
+    if (strValue != nullptr)
+        GunFree(strValue);
+    return result;
 }
 
 // 0x10019b80
-HRESULT __stdcall CGunPageMsg::Serialize(wchar_t* Buffer, int MaxChars, int* Length)
+HRESULT __stdcall CGunPageMsg::Serialize(wchar_t* buffer, int maxChars, int* length)
 {
-    wchar_t* Escaped = nullptr;
-    int Written = 0;
-    HRESULT Result = WriteCxOpenTag(Buffer, GElementPage, MaxChars, &Written);
-    if (Result >= 0)
+    wchar_t* escaped = nullptr;
+    int written = 0;
+    HRESULT result = WriteCxOpenTag(buffer, g_ElementPage, maxChars, &written);
+    if (result >= 0)
     {
-        const int Total = Written;
-        Buffer += Written;
-        MaxChars -= Written;
-        Result = GunXmlEscape(Str, &Escaped);
-        if (Result >= 0)
+        const int total = written;
+        buffer += written;
+        maxChars -= written;
+        result = GunXMLEscape(m_Str, &escaped);
+        if (result >= 0)
         {
-            Result = GunXmlPrintf(Buffer, MaxChars, &Written, GFormatPage, GunAttr_Vid, Vid, GunAttr_PageNo, PageNo,
-                                  GunAttr_Num, Num, GunAttr_Str, Escaped);
-            if (Result >= 0)
-                *Length = Total + Written;
+            result = GunXMLPrintf(buffer, maxChars, &written, g_FormatPage, g_GunAttr_Vid, m_Vid, g_GunAttr_PageNo, m_PageNo,
+                                  g_GunAttr_Num, m_Num, g_GunAttr_Str, escaped);
+            if (result >= 0)
+                *length = total + written;
         }
     }
-    if (Escaped != Str)
-        GunFree(Escaped);
-    return Result;
+    if (escaped != m_Str)
+        GunFree(escaped);
+    return result;
 }
 
 // 0x1001a520
 CGunPageResMsg::CGunPageResMsg()
-    : CGunMessageCxHr(GunType_PageRes)
+    : CGunMessageCxHr(GUN_TYPE_PAGE_RES)
 {
-    RowCount = 0;
-    Rows = nullptr;
-    Vid = 0;
-    VIdx = 0;
-    VTotal = 0;
+    m_RowCount = 0;
+    m_Rows = nullptr;
+    m_Vid = 0;
+    m_VIdx = 0;
+    m_VTotal = 0;
 }
 
 // 0x1001a570
-CGunPageResMsg::CGunPageResMsg(CXmlDocument* DocumentIn)
-    : CGunMessageCxHr(GunType_PageRes, DocumentIn)
+CGunPageResMsg::CGunPageResMsg(CXmlDocument* documentIn)
+    : CGunMessageCxHr(GUN_TYPE_PAGE_RES, documentIn)
 {
-    RowCount = 0;
-    Rows = nullptr;
-    Vid = 0;
-    VIdx = 0;
-    VTotal = 0;
+    m_RowCount = 0;
+    m_Rows = nullptr;
+    m_Vid = 0;
+    m_VIdx = 0;
+    m_VTotal = 0;
 }
 
 // 0x1001a790
 CGunPageResMsg::~CGunPageResMsg()
 {
-    GunFreeRowList(Document != nullptr, Rows, RowCount);
+    GunFreeRowList(m_Document != nullptr, m_Rows, m_RowCount);
 }
 
 // 0x1001a5a0
-HRESULT __stdcall CGunPageResMsg::Init(unsigned long CxIn, HRESULT HrIn, unsigned long RowCountIn,
-                                       FGunRow* const* RowsIn, int VidIn, int VIdxIn, int VTotalIn)
+HRESULT __stdcall CGunPageResMsg::Init(unsigned long cxIn, HRESULT hrIn, unsigned long rowCountIn,
+                                       GunRow* const* rowsIn, int vidIn, int vIdxIn, int vTotalIn)
 {
-    FGunRow** Copy = nullptr;
-    if (Document != nullptr)
+    GunRow** copy = nullptr;
+    if (m_Document != nullptr)
         return GUN_E_READONLY;
-    HRESULT Result = SetCxHr(CxIn, HrIn);
-    if (Result >= 0)
+    HRESULT result = SetCxHr(cxIn, hrIn);
+    if (result >= 0)
     {
-        Result = GunCopyRowList(&Copy, RowsIn, RowCountIn);
-        if (Result >= 0)
+        result = GunCopyRowList(&copy, rowsIn, rowCountIn);
+        if (result >= 0)
         {
-            Rows = Copy;
-            VIdx = VIdxIn;
-            RowCount = RowCountIn;
-            bReady = 1;
-            Vid = VidIn;
-            VTotal = VTotalIn;
-            return Result;
+            m_Rows = copy;
+            m_VIdx = vIdxIn;
+            m_RowCount = rowCountIn;
+            m_Ready = 1;
+            m_Vid = vidIn;
+            m_VTotal = vTotalIn;
+            return result;
         }
     }
-    if (Copy != nullptr)
-        GunFreeRowList(Document != nullptr, Copy, RowCountIn);
-    return Result;
+    if (copy != nullptr)
+        GunFreeRowList(m_Document != nullptr, copy, rowCountIn);
+    return result;
 }
 
 // 0x1001a640. The row count is written into the slot of the message's own argument
 // (0x1001a685): every path of GunReadRowList that succeeds writes it.
 HRESULT __stdcall CGunPageResMsg::Parse()
 {
-    FGunRow** RowsValue = nullptr;
-    unsigned long CountValue = 0;
-    int VidValue = 0;
-    int VIdxValue = 0;
-    int VTotalValue = 0;
-    if (Document == nullptr)
+    GunRow** rowsValue = nullptr;
+    unsigned long countValue = 0;
+    int vidValue = 0;
+    int vIdxValue = 0;
+    int vTotalValue = 0;
+    if (m_Document == nullptr)
         return GUN_E_MISSINGOBJECT;
-    HRESULT Result = CGunMessageCxHr::Parse();
-    if (Result < 0)
+    HRESULT result = CGunMessageCxHr::Parse();
+    if (result < 0)
         goto Failed;
-    Result = GunReadRowList(Document, GRootNode, GunAttr_Row, &RowsValue, &CountValue);
-    if (Result != GUN_E_ATTRIBUTENOTFOUND && Result < 0)
+    result = GunReadRowList(m_Document, g_RootNode, g_GunAttr_Row, &rowsValue, &countValue);
+    if (result != GUN_E_ATTRIBUTENOTFOUND && result < 0)
         goto Failed;
-    Result = Document->GetAttrInt(GRootNode, GunAttr_Vid, &VidValue);
-    if (Result != GUN_E_ATTRIBUTENOTFOUND && Result < 0)
+    result = m_Document->GetAttrInt(g_RootNode, g_GunAttr_Vid, &vidValue);
+    if (result != GUN_E_ATTRIBUTENOTFOUND && result < 0)
         goto Failed;
-    Result = Document->GetAttrInt(GRootNode, GunAttr_VIdx, &VIdxValue);
-    if (Result != GUN_E_ATTRIBUTENOTFOUND && Result < 0)
+    result = m_Document->GetAttrInt(g_RootNode, g_GunAttr_VIdx, &vIdxValue);
+    if (result != GUN_E_ATTRIBUTENOTFOUND && result < 0)
         goto Failed;
-    Result = Document->GetAttrInt(GRootNode, GunAttr_VTotal, &VTotalValue);
-    if (Result == GUN_E_ATTRIBUTENOTFOUND)
-        Result = S_OK;
-    else if (Result < 0)
+    result = m_Document->GetAttrInt(g_RootNode, g_GunAttr_VTotal, &vTotalValue);
+    if (result == GUN_E_ATTRIBUTENOTFOUND)
+        result = S_OK;
+    else if (result < 0)
         goto Failed;
-    RowCount = CountValue;
-    Rows = RowsValue;
-    VIdx = VIdxValue;
-    Vid = VidValue;
-    VTotal = VTotalValue;
-    return Result;
+    m_RowCount = countValue;
+    m_Rows = rowsValue;
+    m_VIdx = vIdxValue;
+    m_Vid = vidValue;
+    m_VTotal = vTotalValue;
+    return result;
 
 Failed:
-    if (RowsValue != nullptr)
-        GunFreeRowList(Document != nullptr, RowsValue, CountValue);
-    return Result;
+    if (rowsValue != nullptr)
+        GunFreeRowList(m_Document != nullptr, rowsValue, countValue);
+    return result;
 }
 
 // 0x1001a7f0
-HRESULT __stdcall CGunPageResMsg::Serialize(wchar_t* Buffer, int MaxChars, int* Length)
+HRESULT __stdcall CGunPageResMsg::Serialize(wchar_t* buffer, int maxChars, int* length)
 {
-    int Written = 0;
-    HRESULT Result = WriteCxHrOpenTag(Buffer, GElementPageRes, MaxChars, &Written);
-    if (Result < 0)
-        return Result;
-    int Total = Written;
-    MaxChars -= Written;
-    Buffer += Written;
-    Result = GunXmlPrintf(Buffer, MaxChars, &Written, GFormatPageRes, GunAttr_Cnt, RowCount, GunAttr_Vid, Vid,
-                          GunAttr_VIdx, VIdx, GunAttr_VTotal, VTotal);
-    if (Result < 0)
-        return Result;
-    Buffer += Written;
-    MaxChars -= Written;
-    Total += Written;
-    Result = GunWriteRowList(Buffer, MaxChars, &Written, GunAttr_Row, Rows, RowCount);
-    if (Result < 0)
-        return Result;
-    Buffer += Written;
-    MaxChars -= Written;
-    Total += Written;
-    Result = GunXmlPrintf(Buffer, MaxChars, &Written, GFormatClose, GElementPageRes);
-    if (Result < 0)
-        return Result;
-    *Length = Total + Written;
-    return Result;
+    int written = 0;
+    HRESULT result = WriteCxHrOpenTag(buffer, g_ElementPageRes, maxChars, &written);
+    if (result < 0)
+        return result;
+    int total = written;
+    maxChars -= written;
+    buffer += written;
+    result = GunXMLPrintf(buffer, maxChars, &written, g_FormatPageRes, g_GunAttr_Cnt, m_RowCount, g_GunAttr_Vid, m_Vid,
+                          g_GunAttr_VIdx, m_VIdx, g_GunAttr_VTotal, m_VTotal);
+    if (result < 0)
+        return result;
+    buffer += written;
+    maxChars -= written;
+    total += written;
+    result = GunWriteRowList(buffer, maxChars, &written, g_GunAttr_Row, m_Rows, m_RowCount);
+    if (result < 0)
+        return result;
+    buffer += written;
+    maxChars -= written;
+    total += written;
+    result = GunXMLPrintf(buffer, maxChars, &written, g_FormatClose, g_ElementPageRes);
+    if (result < 0)
+        return result;
+    *length = total + written;
+    return result;
 }
 
 // ---------------------------------------------------------------------------------------------
 // Generic messages (port-only)
 // ---------------------------------------------------------------------------------------------
 
-CGunGenericEventMsg::CGunGenericEventMsg(unsigned long TypeIn, CXmlDocument* DocumentIn)
-    : CGunMessageEvent(TypeIn, DocumentIn)
+CGunGenericEventMsg::CGunGenericEventMsg(unsigned long typeIn, CXmlDocument* documentIn)
+    : CGunMessageEvent(typeIn, documentIn)
 {
-    memset(Fields, 0, sizeof(Fields));
+    memset(m_Fields, 0, sizeof(m_Fields));
 }
 
 HRESULT __stdcall CGunGenericEventMsg::Parse()
 {
-    if (Document == nullptr)
+    if (m_Document == nullptr)
         return GUN_E_MISSINGOBJECT;
     return CGunMessageEvent::Parse();
 }
 
-HRESULT __stdcall CGunGenericEventMsg::Serialize(wchar_t* Buffer, int MaxChars, int* Length)
+HRESULT __stdcall CGunGenericEventMsg::Serialize(wchar_t* buffer, int maxChars, int* length)
 {
-    int Written = 0;
-    HRESULT Result = WriteEventOpenTag(Buffer, ElementOf(Type), MaxChars, &Written);
-    if (Result < 0)
-        return Result;
-    int Tail = 0;
-    Result = GunXmlPrintf(Buffer + Written, MaxChars - Written, &Tail, GFormatEmpty);
-    if (Result >= 0)
-        *Length = Written + Tail;
-    return Result;
+    int written = 0;
+    HRESULT result = WriteEventOpenTag(buffer, ElementOf(m_Type), maxChars, &written);
+    if (result < 0)
+        return result;
+    int tail = 0;
+    result = GunXMLPrintf(buffer + written, maxChars - written, &tail, g_FormatEmpty);
+    if (result >= 0)
+        *length = written + tail;
+    return result;
 }
 
-CGunGenericCxMsg::CGunGenericCxMsg(unsigned long TypeIn, CXmlDocument* DocumentIn)
-    : CGunMessageCx(TypeIn, DocumentIn)
+CGunGenericCxMsg::CGunGenericCxMsg(unsigned long typeIn, CXmlDocument* documentIn)
+    : CGunMessageCx(typeIn, documentIn)
 {
-    memset(Fields, 0, sizeof(Fields));
+    memset(m_Fields, 0, sizeof(m_Fields));
 }
 
 HRESULT __stdcall CGunGenericCxMsg::Parse()
 {
-    if (Document == nullptr)
+    if (m_Document == nullptr)
         return GUN_E_MISSINGOBJECT;
     return CGunMessageCx::Parse();
 }
 
-HRESULT __stdcall CGunGenericCxMsg::Serialize(wchar_t* Buffer, int MaxChars, int* Length)
+HRESULT __stdcall CGunGenericCxMsg::Serialize(wchar_t* buffer, int maxChars, int* length)
 {
-    int Written = 0;
-    HRESULT Result = WriteCxOpenTag(Buffer, ElementOf(Type), MaxChars, &Written);
-    if (Result < 0)
-        return Result;
-    int Tail = 0;
-    Result = GunXmlPrintf(Buffer + Written, MaxChars - Written, &Tail, GFormatEmpty);
-    if (Result >= 0)
-        *Length = Written + Tail;
-    return Result;
+    int written = 0;
+    HRESULT result = WriteCxOpenTag(buffer, ElementOf(m_Type), maxChars, &written);
+    if (result < 0)
+        return result;
+    int tail = 0;
+    result = GunXMLPrintf(buffer + written, maxChars - written, &tail, g_FormatEmpty);
+    if (result >= 0)
+        *length = written + tail;
+    return result;
 }
 
-CGunGenericCxHrMsg::CGunGenericCxHrMsg(unsigned long TypeIn, CXmlDocument* DocumentIn)
-    : CGunMessageCxHr(TypeIn, DocumentIn)
+CGunGenericCxHrMsg::CGunGenericCxHrMsg(unsigned long typeIn, CXmlDocument* documentIn)
+    : CGunMessageCxHr(typeIn, documentIn)
 {
-    memset(Fields, 0, sizeof(Fields));
+    memset(m_Fields, 0, sizeof(m_Fields));
 }
 
 HRESULT __stdcall CGunGenericCxHrMsg::Parse()
 {
-    if (Document == nullptr)
+    if (m_Document == nullptr)
         return GUN_E_MISSINGOBJECT;
     return CGunMessageCxHr::Parse();
 }
 
-HRESULT __stdcall CGunGenericCxHrMsg::Serialize(wchar_t* Buffer, int MaxChars, int* Length)
+HRESULT __stdcall CGunGenericCxHrMsg::Serialize(wchar_t* buffer, int maxChars, int* length)
 {
-    int Written = 0;
-    HRESULT Result = WriteCxHrOpenTag(Buffer, ElementOf(Type), MaxChars, &Written);
-    if (Result < 0)
-        return Result;
-    int Tail = 0;
-    Result = GunXmlPrintf(Buffer + Written, MaxChars - Written, &Tail, GFormatEmpty);
-    if (Result >= 0)
-        *Length = Written + Tail;
-    return Result;
+    int written = 0;
+    HRESULT result = WriteCxHrOpenTag(buffer, ElementOf(m_Type), maxChars, &written);
+    if (result < 0)
+        return result;
+    int tail = 0;
+    result = GunXMLPrintf(buffer + written, maxChars - written, &tail, g_FormatEmpty);
+    if (result >= 0)
+        *length = written + tail;
+    return result;
 }

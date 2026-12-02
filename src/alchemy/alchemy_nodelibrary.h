@@ -1,8 +1,8 @@
-// The node library registry shared by FAlchemy's embedded IFxNodeLibrary and the standalone
-// FxNodeLibrary component: an unsigned-key map owns the node prototypes, and the nodes' own
+// The node library registry shared by CAlchemy's embedded IFxNodeLibrary and the standalone
+// g_FXNodeLibrary component: an unsigned-key map owns the node prototypes, and the nodes' own
 // Next/Prev links form the borrowed insertion-order list used for enumeration and saving.
 //
-// Retail: alchemy.dll, Src\Alchemy\FxNodeLibrary.cpp.
+// Retail: alchemy.dll, Src\Alchemy\g_FXNodeLibrary.cpp.
 
 #pragma once
 
@@ -16,124 +16,124 @@ namespace AlchemyImpl
 {
     using ::IFxNodeLibrary;
 
-    struct FAlchemyComponentReference
+    struct AlchemyComponentReference
     {
-        FAlchemyComponentReference() : Component(nullptr) {}
-        explicit FAlchemyComponentReference(IDAComponent* Value) : Component(Value)
+        AlchemyComponentReference() : m_Component(nullptr) {}
+        explicit AlchemyComponentReference(IDAComponent* value) : m_Component(value)
         {
-            if (Component != nullptr)
-                Component->AddRef();
+            if (m_Component != nullptr)
+                m_Component->AddRef();
         }
-        FAlchemyComponentReference(const FAlchemyComponentReference& Other)
-            : FAlchemyComponentReference(Other.Component) {}
-        ~FAlchemyComponentReference() { Reset(); }
-        FAlchemyComponentReference& operator=(const FAlchemyComponentReference&) = delete;
+        AlchemyComponentReference(const AlchemyComponentReference& other)
+            : AlchemyComponentReference(other.m_Component) {}
+        ~AlchemyComponentReference() { Reset(); }
+        AlchemyComponentReference& operator=(const AlchemyComponentReference&) = delete;
 
         void Reset()
         {
-            if (Component != nullptr)
+            if (m_Component != nullptr)
             {
-                Component->Release();
-                Component = nullptr;
+                m_Component->Release();
+                m_Component = nullptr;
             }
         }
 
-        IDAComponent* Component;
+        IDAComponent* m_Component;
     };
 
-    class FNodePrototypeRegistry
+    class NodePrototypeRegistry
     {
     public:
-        FNodePrototypeRegistry()
-            : Entries_(new FPrototypeMap), MapOwner_(this, Entries_),
-              Count_(0), Head_(nullptr), Tail_(nullptr) {}
-        ~FNodePrototypeRegistry() noexcept(false);
-        FNodePrototypeRegistry(const FNodePrototypeRegistry&) = delete;
-        FNodePrototypeRegistry& operator=(const FNodePrototypeRegistry&) = delete;
+        NodePrototypeRegistry()
+            : m_Entries(new PrototypeMap), m_MapOwner(this, m_Entries),
+              m_Count(0), m_Head(nullptr), m_Tail(nullptr) {}
+        ~NodePrototypeRegistry() noexcept(false);
+        NodePrototypeRegistry(const NodePrototypeRegistry&) = delete;
+        NodePrototypeRegistry& operator=(const NodePrototypeRegistry&) = delete;
 
-        IDAComponent* Find(unsigned long Hash);
-        GENRESULT FindWithRef(unsigned long Hash, IDAComponent** Out);
-        GENRESULT Insert(IFxNodeLibrary* Library, const char* Name, IDAComponent* Node,
-                         unsigned long* OutHash);
-        GENRESULT Remove(unsigned long Hash);
-        GENRESULT Enumerate(FNodeLibraryEnumCallback Callback, void* Context);
-        GENRESULT Load(IFxNodeLibrary* Library, IFileSystem* Filesys);
+        IDAComponent* Find(unsigned long hash);
+        Genresult FindWithRef(unsigned long hash, IDAComponent** out);
+        Genresult Insert(IFxNodeLibrary* library, const char* name, IDAComponent* node,
+                         unsigned long* outHash);
+        Genresult Remove(unsigned long hash);
+        Genresult Enumerate(NodeLibraryEnumCallback callback, void* context);
+        Genresult Load(IFxNodeLibrary* library, IFileSystem* filesys);
         void Clear();
         void Destroy();
-        unsigned long Count() const { return Count_; }
-        const unsigned long* CountAddress() const { return &Count_; }
-        IDAComponent* First() const { return Head_; }
+        unsigned long Count() const { return m_Count; }
+        const unsigned long* CountAddress() const { return &m_Count; }
+        IDAComponent* First() const { return m_Head; }
 
     private:
-        IDAComponent* UnlinkPrototype(IDAComponent* Node);
-        using FPrototypeMap = std::map<unsigned long, FAlchemyComponentReference>;
-        struct FMapStorageOwner
+        IDAComponent* UnlinkPrototype(IDAComponent* node);
+        using PrototypeMap = std::map<unsigned long, AlchemyComponentReference>;
+        struct MapStorageOwner
         {
-            FMapStorageOwner(FNodePrototypeRegistry* InOwner, FPrototypeMap* InStorage)
-                : Owner(InOwner), Storage(InStorage) {}
-            ~FMapStorageOwner() noexcept(false);
-            FMapStorageOwner(const FMapStorageOwner&) = delete;
-            FMapStorageOwner& operator=(const FMapStorageOwner&) = delete;
+            MapStorageOwner(NodePrototypeRegistry* inOwner, PrototypeMap* inStorage)
+                : owner(inOwner), storage(inStorage) {}
+            ~MapStorageOwner() noexcept(false);
+            MapStorageOwner(const MapStorageOwner&) = delete;
+            MapStorageOwner& operator=(const MapStorageOwner&) = delete;
 
-            FNodePrototypeRegistry* Owner;
-            FPrototypeMap* Storage;
+            NodePrototypeRegistry* owner;
+            PrototypeMap* storage;
         };
         void DetachPrototypes();
-        void ClearMapEntries(FPrototypeMap* Storage);
-        void DestroyMapStorage(FPrototypeMap* Storage);
-        FPrototypeMap* Entries_;
-        FMapStorageOwner MapOwner_;
-        unsigned long Count_;
-        IDAComponent* Head_;
-        IDAComponent* Tail_;
+        void ClearMapEntries(PrototypeMap* storage);
+        void DestroyMapStorage(PrototypeMap* storage);
+        PrototypeMap* m_Entries;
+        MapStorageOwner m_MapOwner;
+        unsigned long m_Count;
+        IDAComponent* m_Head;
+        IDAComponent* m_Tail;
     };
 
-    class FFxNodeLibrary final : public IFxNodeLibrary
+    class CFXNodeLibrary final : public IFxNodeLibrary
     {
     public:
-        FFxNodeLibrary()
-            : RefCount_(1)
+        CFXNodeLibrary()
+            : m_RefCount(1)
         {
         }
 
-        ~FFxNodeLibrary() noexcept(false);
+        ~CFXNodeLibrary() noexcept(false);
 
-        GENRESULT DACOM_API QueryInterface(const char* Iid, void** Out) override;
-        unsigned long DACOM_API AddRef() override { return ++RefCount_; }
+        Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
+        unsigned long DACOM_API AddRef() override { return ++m_RefCount; }
         unsigned long DACOM_API Release() override;
 
-        GENRESULT DACOM_API LoadNodeLibrary(IFileSystem* Filesys) override;
-        GENRESULT DACOM_API SaveNodeLibrary(IFileSystem* Filesys) override;
-        unsigned long DACOM_API HashNodeName(const char* Name) override
+        Genresult DACOM_API LoadNodeLibrary(IFileSystem* filesys) override;
+        Genresult DACOM_API SaveNodeLibrary(IFileSystem* filesys) override;
+        unsigned long DACOM_API HashNodeName(const char* name) override
         {
-            return HashNameCrc(Name);
+            return HashNameCRC(name);
         }
         // FUN_062274b0 RET 0x10: name, prototype, optional output hash.
-        GENRESULT DACOM_API InsertNode(const char* Name, IDAComponent* Node,
-                                       unsigned long* OutHash) override;
-        GENRESULT DACOM_API RemoveNodeByHash(unsigned long Hash) override;
+        Genresult DACOM_API InsertNode(const char* name, IDAComponent* node,
+                                       unsigned long* outHash) override;
+        Genresult DACOM_API RemoveNodeByHash(unsigned long hash) override;
         // FUN_06228b00: enumerate this object's own node-lib entries,
         // Callback(Node, Context) cdecl, stop at first nonzero result.
-        GENRESULT DACOM_API EnumerateNodes(FNodeLibraryEnumCallback Callback, void* Context) override;
-        GENRESULT DACOM_API ClearNodeLibrary() override;
+        Genresult DACOM_API EnumerateNodes(NodeLibraryEnumCallback callback, void* context) override;
+        Genresult DACOM_API ClearNodeLibrary() override;
         // FUN_062277e0: "#N" collision-avoidance MakeUniqueName, checked
-        // against this object's own table (not FAlchemy's).
-        GENRESULT DACOM_API MakeUniqueName(const char* Name, const char** Out) override;
+        // against this object's own table (not CAlchemy's).
+        Genresult DACOM_API MakeUniqueName(const char* name, const char** out) override;
         // LAB_06227710: find the prototype by hash, then CloneNode(Out).
         // Miss = GR_ALE_CREATE_FAIL (-8), output untouched.
-        GENRESULT DACOM_API CreateNodeByHash(unsigned long Hash, IDAComponent** Out) override;
+        Genresult DACOM_API CreateNodeByHash(unsigned long hash, IDAComponent** out) override;
         // LAB_06227770: find CRC in this object's own table, out = stored
         // node, AddRef.
-        GENRESULT DACOM_API FindNodeByHash(unsigned long Hash, IDAComponent** Out) override;
+        Genresult DACOM_API FindNodeByHash(unsigned long hash, IDAComponent** out) override;
 
     private:
-        IDAComponent* FindNodeEntry(unsigned long Hash);
-        GENRESULT InsertNodeByName(const char* Name, IDAComponent* Node,
-                                  unsigned long* OutHash = nullptr);
+        IDAComponent* FindNodeEntry(unsigned long hash);
+        Genresult InsertNodeByName(const char* name, IDAComponent* node,
+                                  unsigned long* outHash = nullptr);
         void ClearNodeList();
 
-        unsigned long RefCount_;
-        FNodePrototypeRegistry NodeRegistry_;
+        unsigned long m_RefCount;
+        NodePrototypeRegistry m_NodeRegistry;
     };
 
 } // namespace AlchemyImpl

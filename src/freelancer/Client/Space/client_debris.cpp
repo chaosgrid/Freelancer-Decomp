@@ -7,7 +7,7 @@
 #include "Space/client_debris.h"
 
 #include "Space/Effects/client_explosion.h"   // Action_Explode (FUN_005361e0)
-#include "Space/client_objdb.h"       // ClientObjDb_RegisterGameobj (FUN_00540c30)
+#include "Space/client_objdb.h"       // ClientObjDB_RegisterGameobj (FUN_00540c30)
 #include "common_csys.h"        // LookMatrix, Acquire3DMathEngine
 #include "common_ini.h"         // INI_Reader
 #include "common_physys.h"
@@ -15,9 +15,9 @@
 #include "dacom.h"              // FDUMP
 #include "GameFlow/gf_object_ship.h"     // ShipTransposeRotate (FUN_00447be0)
 #include "Space/Effects/particle_effect.h"    // CliCreateEffectOneShot (FUN_00503070)
-#include "Space/Environment/star_sys.h"           // StarSysGetActiveSystemId / StarSysFindNebula
+#include "Space/Environment/star_sys.h"           // StarSysGetActiveSystemID / StarSysFindNebula
 #include "Common/Graphics/vis_effect_arch.h"    // FindEffectArch (FUN_0040f080)
-#include "x86math.h"            // I3DMathEngine, Transform
+#include "x86math.h"            // CI3DMathEngine, Transform
 
 #include <cfloat>
 #include <cstdint>
@@ -28,31 +28,31 @@
 
 namespace
 {
-    char const kDebrisSourceFile[] = "E:\\FL\\Scratch\\Source\\Client\\space\\Debris.cpp";
+    char const g_DebrisSourceFile[] = "E:\\FL\\Scratch\\Source\\Client\\space\\Debris.cpp";
 
     // DAT_005caeec: 1/32768, the rand() scale.
-    constexpr float kRandScale = 3.0517578125e-05f;
+    constexpr float RAND_SCALE = 3.0517578125e-05f;
 
     // DAT_006754f4 -- the [Debris] table, keyed by the nickname id (the static initialiser
     // LAB_00530860 builds it, LAB_00530890 tears it down at exit).
-    std::map<unsigned, FDebrisArch> G_DebrisArchDb;
+    std::map<unsigned, DebrisArch> g_DebrisArchDB;
 
     // DAT_006754d0 -- the record FUN_00530a10 hands out when a name is unknown (LAB_00530960).
-    FDebrisArch G_DefaultDebrisArch;
+    DebrisArch g_DefaultDebrisArch;
 
     // DAT_00675514 -- Debris.cpp's lazily acquired 3DMathEngine.
-    I3DMathEngine* G_DebrisMathEngine = nullptr;
+    CI3DMathEngine* g_DebrisMathEngine = nullptr;
 
-    // The object narrowed by (ObjectClass & Mask) == Mask, null otherwise (inlined by
+    // The object narrowed by (m_ObjectClass & Mask) == Mask, null otherwise (inlined by
     // FUN_005306e0).
-    CObject* NarrowDebrisObject(FClientGameobj* Gameobj, unsigned Mask)
+    CObject* NarrowDebrisObject(CClientGameobj* gameobj, unsigned mask)
     {
-        if (Gameobj == nullptr)
+        if (gameobj == nullptr)
             return nullptr;
-        CObject* const Obj = Gameobj->Object;
-        if (Obj == nullptr || ((unsigned)Obj->ObjectClass & Mask) != Mask)
+        CObject* const obj = gameobj->m_Object;
+        if (obj == nullptr || ((unsigned)obj->m_ObjectClass & mask) != mask)
             return nullptr;
-        return Obj;
+        return obj;
     }
 }
 
@@ -60,385 +60,385 @@ namespace
 // The [Debris] table
 // ===========================================================================
 
-FDebrisArch::FDebrisArch()
+DebrisArch::DebrisArch()
 {
-    LifetimeMin = 0.0f;
-    LifetimeMax = FLT_MAX; // 0x7f7fffff
-    DeathMethod = 1;
-    Explosion.clear();
-    Trail.clear();
-    LinearDrag = 0.0f;
-    AngularDrag = {0.0f, 0.0f, 0.0f};
+    lifetimeMin = 0.0f;
+    lifetimeMax = FLT_MAX; // 0x7f7fffff
+    deathMethod = 1;
+    explosion.Clear();
+    trail.Clear();
+    linearDrag = 0.0f;
+    angularDrag = {0.0f, 0.0f, 0.0f};
 }
 
-bool ReadDebrisArch(INI_Reader* Reader, bool bQuiet)
+bool ReadDebrisArch(INIReader* reader, bool quiet)
 {
     // FUN_00530a20
-    FDebrisArch Arch;
-    ID_String Nickname;
-    Nickname.clear();
+    DebrisArch arch;
+    IDString nickname;
+    nickname.Clear();
 
-    while (Reader->read_value())
+    while (reader->ReadValue())
     {
-        if (Reader->is_value("nickname"))
+        if (reader->IsValue("nickname"))
         {
-            Nickname.Id = CreateID(Reader->get_value_string());
+            nickname.m_ID = CreateID(reader->GetValueString());
         }
-        else if (Reader->is_value("trail"))
+        else if (reader->IsValue("trail"))
         {
-            Arch.Trail.Id = CreateID(Reader->get_value_string());
+            arch.trail.m_ID = CreateID(reader->GetValueString());
         }
-        else if (Reader->is_value("lifetime"))
+        else if (reader->IsValue("lifetime"))
         {
             // The second value is read again for the store.
-            Arch.LifetimeMin = Reader->get_value_float(0);
-            if (Reader->is_value_empty(1))
-                Arch.LifetimeMax = Arch.LifetimeMin;
-            else if (Reader->get_value_float(1) < Arch.LifetimeMin)
-                Arch.LifetimeMax = Arch.LifetimeMin;
+            arch.lifetimeMin = reader->GetValueFloat(0);
+            if (reader->IsValueEmpty(1))
+                arch.lifetimeMax = arch.lifetimeMin;
+            else if (reader->GetValueFloat(1) < arch.lifetimeMin)
+                arch.lifetimeMax = arch.lifetimeMin;
             else
-                Arch.LifetimeMax = Reader->get_value_float(1);
+                arch.lifetimeMax = reader->GetValueFloat(1);
         }
-        else if (Reader->is_value("explosion"))
+        else if (reader->IsValue("explosion"))
         {
-            Arch.Explosion.Id = CreateID(Reader->get_value_string());
+            arch.explosion.m_ID = CreateID(reader->GetValueString());
         }
-        else if (Reader->is_value("death_method"))
+        else if (reader->IsValue("death_method"))
         {
             // Retail compares a 15-character copy; the cut cannot turn a longer value into
             // either name, so comparing the value itself decides the same. Any other value
             // leaves the method as it was.
-            char const* const Method = Reader->get_value_string();
-            if (Method != nullptr)
+            char const* const method = reader->GetValueString();
+            if (method != nullptr)
             {
-                if (_stricmp(Method, "exploding") == 0)
-                    Arch.DeathMethod = 0;
-                else if (_stricmp(Method, "vanishing") == 0)
-                    Arch.DeathMethod = 1;
+                if (_stricmp(method, "exploding") == 0)
+                    arch.deathMethod = 0;
+                else if (_stricmp(method, "vanishing") == 0)
+                    arch.deathMethod = 1;
             }
         }
-        else if (Reader->is_value("linear_drag"))
+        else if (reader->IsValue("linear_drag"))
         {
-            Arch.LinearDrag = Reader->get_value_float(0);
+            arch.linearDrag = reader->GetValueFloat(0);
         }
-        else if (Reader->is_value("angular_drag"))
+        else if (reader->IsValue("angular_drag"))
         {
             // Read as values 2, 1, 0.
-            float const Z = Reader->get_value_float(2);
-            float const Y = Reader->get_value_float(1);
-            float const X = Reader->get_value_float(0);
-            Arch.AngularDrag = {X, Y, Z};
+            float const z = reader->GetValueFloat(2);
+            float const y = reader->GetValueFloat(1);
+            float const x = reader->GetValueFloat(0);
+            arch.angularDrag = {x, y, z};
         }
     }
 
     // An existing nickname keeps its first record (FUN_005310c0 does not replace), despite
     // what the warning text says.
-    if (Nickname.IsEmpty())
+    if (nickname.IsEmpty())
         return false;
-    std::pair<std::map<unsigned, FDebrisArch>::iterator, bool> const Inserted =
-        G_DebrisArchDb.insert(std::make_pair(Nickname.Id, Arch));
-    if (Inserted.second)
+    std::pair<std::map<unsigned, DebrisArch>::iterator, bool> const inserted =
+        g_DebrisArchDB.insert(std::make_pair(nickname.m_ID, arch));
+    if (inserted.second)
         return true;
-    if (!bQuiet)
+    if (!quiet)
     {
-        FDUMP(kFdumpWarning,
+        g_Fdump(FDUMP_WARNING,
               "%s(%d) : *** WARNING: Duplicate [Debris] name(%s).  First overwritten with second!",
-              kDebrisSourceFile, 0xf8, Nickname.get_string());
+              g_DebrisSourceFile, 0xf8, nickname.GetString());
     }
     return false;
 }
 
-int LoadDebrisArchFile(char const* Path, bool bQuiet)
+int LoadDebrisArchFile(char const* path, bool quiet)
 {
     // FUN_00530d20
-    size_t const SizeBefore = G_DebrisArchDb.size();
-    INI_Reader Reader;
-    if (Reader.open(Path, false))
+    size_t const sizeBefore = g_DebrisArchDB.size();
+    INIReader reader;
+    if (reader.Open(path, false))
     {
-        while (Reader.read_header())
+        while (reader.ReadHeader())
         {
-            if (Reader.is_header("Debris"))
-                ReadDebrisArch(&Reader, bQuiet);
+            if (reader.IsHeader("Debris"))
+                ReadDebrisArch(&reader, quiet);
         }
     }
     else
     {
-        FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: Failed to open debris file[%s].",
-              kDebrisSourceFile, 0x147, Path);
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Failed to open debris file[%s].",
+              g_DebrisSourceFile, 0x147, path);
     }
-    return (int)(G_DebrisArchDb.size() - SizeBefore);
+    return (int)(g_DebrisArchDB.size() - sizeBefore);
 }
 
-void ShutdownDebrisArchDb()
+void ShutdownDebrisArchDB()
 {
     // FUN_00530fa0
-    G_DebrisArchDb.clear();
+    g_DebrisArchDB.clear();
 }
 
-FDebrisArch* FindDebrisArch(ID_String const* Nickname)
+DebrisArch* FindDebrisArch(IDString const* nickname)
 {
     // FUN_005309c0
-    std::map<unsigned, FDebrisArch>::iterator const It = G_DebrisArchDb.find(Nickname->Id);
-    if (It == G_DebrisArchDb.end())
+    std::map<unsigned, DebrisArch>::iterator const it = g_DebrisArchDB.find(nickname->m_ID);
+    if (it == g_DebrisArchDB.end())
         return nullptr;
-    return &It->second;
+    return &it->second;
 }
 
-FDebrisArch* GetDefaultDebrisArch()
+DebrisArch* GetDefaultDebrisArch()
 {
     // FUN_00530a10
-    return &G_DefaultDebrisArch;
+    return &g_DefaultDebrisArch;
 }
 
 // ===========================================================================
 // Debris
 // ===========================================================================
 
-FClientDebrisGameobj::FClientDebrisGameobj()
-    : FClientGameobj(EClientGameobjKind::Debris)
+CClientDebrisGameobj::CClientDebrisGameobj()
+    : CClientGameobj(ClientGameobjKind::DEBRIS)
 {
     // The death method and the two lifetimes are left for Init.
-    Explosion = nullptr;
-    Remaining = 0.0f;
-    bNeverCulled = 1;
+    m_Explosion = nullptr;
+    m_Remaining = 0.0f;
+    m_NeverCulled = 1;
 }
 
-FClientDebrisGameobj::~FClientDebrisGameobj()
+CClientDebrisGameobj::~CClientDebrisGameobj()
 {
     // FUN_00530160, then GameObject's destructor FUN_005394b0.
-    if (Explosion != nullptr)
-        ExplosionArchRelease(Explosion);
+    if (m_Explosion != nullptr)
+        ExplosionArchRelease(m_Explosion);
 }
 
-int FClientDebrisGameobj::get_type(uint& OutType) const
+int CClientDebrisGameobj::GetType(Uint& outType) const
 {
     // LAB_00530610
-    OutType = OBJ_DEBRIS;
+    outType = OBJ_DEBRIS;
     return 0;
 }
 
-void FClientDebrisGameobj::create(Archetype::Root* Arch)
+void CClientDebrisGameobj::Create(Archetype::CRootArchetype* arch)
 {
     // FUN_005304b0: no narrowing, no null test on the new object.
-    CreateOfClass(CObject::ClassObject, Arch);
-    Object->open(Arch);
+    CreateOfClass(CObject::CLASS_OBJECT, arch);
+    m_Object->Open(arch);
 }
 
-bool FClientDebrisGameobj::find(unsigned const& Id)
+bool CClientDebrisGameobj::Find(unsigned const& id)
 {
     // FUN_0053f330
-    (void)Id;
+    (void)id;
     return false;
 }
 
-void FClientDebrisGameobj::update(float Dt)
+void CClientDebrisGameobj::Update(float dt)
 {
     // LAB_005304d0
-    Object->update(Dt, CObject::UPDATE_DEFAULT);
-    FClientGameobj::update(Dt);
+    m_Object->Update(dt, CObject::UPDATE_DEFAULT);
+    CClientGameobj::Update(dt);
 
-    if (!(Remaining > 0.0f))
+    if (!(m_Remaining > 0.0f))
         return;
-    Remaining = Remaining - Dt;
+    m_Remaining = m_Remaining - dt;
 
-    // A vanishing piece (method 1) with bNeverCulled clear goes at once when it has lived
+    // A vanishing piece (method 1) with m_NeverCulled clear goes at once when it has lived
     // longer than lifetime min.
-    int const Method = DeathMethod;
-    if (Method == 1 && bNeverCulled == 0)
+    int const method = m_DeathMethod;
+    if (method == 1 && m_NeverCulled == 0)
     {
-        if (LifetimeMax - Remaining > LifetimeMin)
-            Remaining = 0.0f;
+        if (m_LifetimeMax - m_Remaining > m_LifetimeMin)
+            m_Remaining = 0.0f;
     }
 
     // At 0 or below (ordered): exploding (0) goes through slot 108 with no position,
     // vanishing (1) finishes the Gameobj (slot 87).
-    if (!(Remaining <= 0.0f))
+    if (!(m_Remaining <= 0.0f))
         return;
 
-    if (Method == 0)
+    if (method == 0)
     {
         Explode(nullptr);
         return;
     }
-    if (Method == 1)
+    if (method == 1)
         MarkForRemoval(true);
 }
 
-unsigned* FClientDebrisGameobj::PickLod(unsigned* OutLod, FSpaceCamera* Camera,
-                                        unsigned const* CachedLod)
+unsigned* CClientDebrisGameobj::PickLOD(unsigned* outLOD, CSpaceCamera* camera,
+                                        unsigned const* cachedLOD)
 {
     // FUN_005300f0: GameObject's pick FUN_00539820 into a local, its return value ignored.
-    unsigned Lod = 0;
-    FClientGameobj::PickLod(&Lod, Camera, CachedLod);
+    unsigned lod = 0;
+    CClientGameobj::PickLOD(&lod, camera, cachedLOD);
     // Unsigned low word, signed high word.
-    unsigned short const LowWord = (unsigned short)(Lod & 0xffff);
-    short const HighWord = (short)(unsigned short)(Lod >> 16);
-    if (LowWord < 3u || HighWord >= 2)
-        bNeverCulled = 0;
-    *OutLod = Lod;
-    return OutLod;
+    unsigned short const lowWord = (unsigned short)(lod & 0xffff);
+    short const highWord = (short)(unsigned short)(lod >> 16);
+    if (lowWord < 3u || highWord >= 2)
+        m_NeverCulled = 0;
+    *outLOD = lod;
+    return outLOD;
 }
 
-void FClientDebrisGameobj::Explode(Vector const* Pos)
+void CClientDebrisGameobj::Explode(Vector const* pos)
 {
     // LAB_005305a0
-    if (Explosion == nullptr)
+    if (m_Explosion == nullptr)
     {
-        FClientGameobj::Explode(Pos); // FUN_0053a880
+        CClientGameobj::Explode(pos); // FUN_0053a880
         return;
     }
     // Unlike GameObject's slot 108 the effect list is not cleared.
-    Vector const* const Where = (Pos != nullptr) ? Pos : &get_position();
-    Vector const Copy = *Where;
-    Actions.add(Action_Explode::Create(Explosion, this, &Copy));
+    Vector const* const where = (pos != nullptr) ? pos : &GetPosition();
+    Vector const copy = *where;
+    m_Actions.Add(CAction_Explode::Create(m_Explosion, this, &copy));
 }
 
-void FClientDebrisGameobj::Init(FDebrisArch const* Arch)
+void CClientDebrisGameobj::Init(DebrisArch const* arch)
 {
     // FUN_005301d0
     // GameObject's slot 92 FUN_00539740, called directly. It reads bWatchListed only after
     // get_type, and Debris's get_type (0x80000000) has none of the bits it tests.
-    FClientGameobj::PostCreateInit();
+    CClientGameobj::PostCreateInit();
 
     // The retail dword store at +0xa8 overwrites the bWatchListed byte too.
-    DeathMethod = Arch->DeathMethod;
-    bWatchListed = (unsigned char)(DeathMethod & 0xff);
-    LifetimeMin = Arch->LifetimeMin;
-    LifetimeMax = Arch->LifetimeMax;
+    m_DeathMethod = arch->deathMethod;
+    m_WatchListed = (unsigned char)(m_DeathMethod & 0xff);
+    m_LifetimeMin = arch->lifetimeMin;
+    m_LifetimeMax = arch->lifetimeMax;
 
-    if (!Arch->Explosion.IsEmpty())
+    if (!arch->explosion.IsEmpty())
     {
-        Explosion = Archetype::GetExplosion(Arch->Explosion);
-        if (Explosion != nullptr)
-            ExplosionArchAddRef(Explosion);
+        m_Explosion = Archetype::GetExplosion(arch->explosion);
+        if (m_Explosion != nullptr)
+            ExplosionArchAddRef(m_Explosion);
     }
     else
     {
-        Explosion = nullptr;
+        m_Explosion = nullptr;
     }
 
-    float const Min = LifetimeMin;
-    float const Max = LifetimeMax;
-    Remaining = (float)rand() * kRandScale * (Max - Min) + Min;
+    float const minimum = m_LifetimeMin;
+    float const maximum = m_LifetimeMax;
+    m_Remaining = (float)rand() * RAND_SCALE * (maximum - minimum) + minimum;
 
     // The trail -- a one-shot on this Gameobj, pointing along the velocity at the centre of
     // mass (get_position() without a body), expressed in the object's frame.
-    if (!Arch->Trail.IsEmpty())
+    if (!arch->trail.IsEmpty())
     {
-        Vector Where;
-        if (Object->BodyPtr != nullptr)
-            Where = Object->get_center_of_mass();
+        Vector where;
+        if (m_Object->m_BodyPtr != nullptr)
+            where = m_Object->GetCenterOfMass();
         else
-            Where = get_position();
-        Vector const Velocity = get_velocity();
-        Matrix const Look = LookMatrix(Velocity);
-        Transform World;
-        World.Rotation = Look;
-        World.Translation = Where;
+            where = GetPosition();
+        Vector const velocity = GetVelocity();
+        Matrix const look = LookMatrix(velocity);
+        Transform world;
+        world.rotation = look;
+        world.translation = where;
 
         // The inverse of the object's frame: rotation transposed (FUN_00447b60), translation
         // -(M^T * P) (FUN_00447be0); FUN_00447bb0 packs the two.
-        Transform const& ObjectFrame = reinterpret_cast<Transform const&>(get_orientation());
-        Matrix const& Rotation = ObjectFrame.Rotation;
-        Vector ObjectPos;
-        ObjectPos = ObjectFrame.Translation;
-        Vector Rotated;
-        ShipTransposeRotate(Rotated, Rotation, ObjectPos);
-        Transform Inverse;
-        int Row = 0;
-        for (Row = 0; Row < 3; ++Row)
+        Transform const& objectFrame = reinterpret_cast<Transform const&>(GetOrientation());
+        Matrix const& rotation = objectFrame.rotation;
+        Vector objectPos;
+        objectPos = objectFrame.translation;
+        Vector rotated;
+        ShipTransposeRotate(rotated, rotation, objectPos);
+        Transform inverse;
+        int row = 0;
+        for (row = 0; row < 3; ++row)
         {
-            int Col = 0;
-            for (Col = 0; Col < 3; ++Col)
-                Inverse.Rotation.E[Row][Col] = Rotation.E[Col][Row];
+            int col = 0;
+            for (col = 0; col < 3; ++col)
+                inverse.rotation.e[row][col] = rotation.e[col][row];
         }
-        Inverse.Translation.x = -Rotated.x;
-        Inverse.Translation.y = -Rotated.y;
-        Inverse.Translation.z = -Rotated.z;
+        inverse.translation.x = -rotated.x;
+        inverse.translation.y = -rotated.y;
+        inverse.translation.z = -rotated.z;
 
-        if (G_DebrisMathEngine == nullptr)
-            G_DebrisMathEngine = Acquire3DMathEngine();
-        Transform Local;
-        G_DebrisMathEngine->MulTransform(Local, Inverse, World);
+        if (g_DebrisMathEngine == nullptr)
+            g_DebrisMathEngine = Acquire3DMathEngine();
+        Transform local;
+        g_DebrisMathEngine->MulTransform(local, inverse, world);
 
         // The trail id is tested again (retail).
-        int const Index = (int)get_index();
-        if (!Arch->Trail.IsEmpty())
-            CliCreateEffectOneShot(FindEffectArch(&Arch->Trail.Id), this, Index, &Local, nullptr);
+        int const index = (int)GetIndex();
+        if (!arch->trail.IsEmpty())
+            CliCreateEffectOneShot(FindEffectArch(&arch->trail.m_ID), this, index, &local, nullptr);
     }
 
     // Drag divided by the mass and by the moment of inertia (zero when the body is gone by the
     // second test).
-    if (Object->BodyPtr != nullptr)
+    if (m_Object->m_BodyPtr != nullptr)
     {
-        float const Linear = Arch->LinearDrag / Object->get_mass();
-        Vector Inertia;
-        if (Object->BodyPtr != nullptr)
+        float const linear = arch->linearDrag / m_Object->GetMass();
+        Vector inertia;
+        if (m_Object->m_BodyPtr != nullptr)
         {
-            Inertia = PhySys::GetMomentOfInertia(Object);
+            inertia = PhySys::GetMomentOfInertia(m_Object);
         }
         else
         {
-            Inertia = {0.0f, 0.0f, 0.0f};
+            inertia = {0.0f, 0.0f, 0.0f};
         }
-        Vector Angular;
-        Angular.x = Arch->AngularDrag.x / Inertia.x;
-        Angular.y = Arch->AngularDrag.y / Inertia.y;
-        Angular.z = Arch->AngularDrag.z / Inertia.z;
-        PhySys::SetDamping(Object, Linear, Angular);
+        Vector angular;
+        angular.x = arch->angularDrag.x / inertia.x;
+        angular.y = arch->angularDrag.y / inertia.y;
+        angular.z = arch->angularDrag.z / inertia.z;
+        PhySys::SetDamping(m_Object, linear, angular);
     }
 
     // The nebula at get_position() into +0x38, its fog factor into +0x3c (FUN_005553b0).
-    FNebulaEffect* const Nebula =
-        StarSysFindNebula(&get_position(), &NebulaFogFactor, nullptr);
-    CurrentNebula = Nebula;
+    CNebulaEffect* const nebula =
+        StarSysFindNebula(&GetPosition(), &m_NebulaFogFactor, nullptr);
+    m_CurrentNebula = nebula;
 }
 
-FClientDebrisGameobj* CreateDebrisGameobjForObject(CObject* Object, FDebrisArch const* Arch)
+CClientDebrisGameobj* CreateDebrisGameobjForObject(CObject* object, DebrisArch const* arch)
 {
     // FUN_00530620
-    FClientDebrisGameobj* const Debris = new FClientDebrisGameobj();
-    Debris->Object = Object;
-    Debris->advise(true);
-    Debris->Init(Arch);
-    ClientObjDb_RegisterGameobj(Debris, false);
-    return Debris;
+    CClientDebrisGameobj* const debris = new CClientDebrisGameobj();
+    debris->m_Object = object;
+    debris->Advise(true);
+    debris->Init(arch);
+    ClientObjDB_RegisterGameobj(debris, false);
+    return debris;
 }
 
-FClientDebrisGameobj* CreateDebrisGameobjFromArch(Archetype::Root* Arch,
-                                                  FDebrisArch const* DebrisArch,
-                                                  Vector const* Pos)
+CClientDebrisGameobj* CreateDebrisGameobjFromArch(Archetype::CRootArchetype* arch,
+                                                  DebrisArch const* debrisArch,
+                                                  Vector const* pos)
 {
     // FUN_005306e0
-    FClientDebrisGameobj* const Debris = new FClientDebrisGameobj();
-    Arch->load();
-    Arch->Companion->Load(1);
-    Debris->create(Arch);
-    Arch->Release();
+    CClientDebrisGameobj* const debris = new CClientDebrisGameobj();
+    arch->Load();
+    arch->m_Companion->Load(1);
+    debris->Create(arch);
+    arch->Release();
 
     // No null test on the narrowed object.
-    CObject* const Simple = NarrowDebrisObject(Debris, CObject::ClassObject);
-    Simple->WorldPosition = *Pos;
+    CObject* const simple = NarrowDebrisObject(debris, CObject::CLASS_OBJECT);
+    simple->m_WorldPosition = *pos;
 
     // The current system (FUN_00554e90) is read last.
-    PhySys::CreateParms Parms;
-    std::memset(&Parms, 0, sizeof(Parms));
-    Parms.Mass = 1.0f;
-    Parms.LinearDamping = PhySys::DEFAULT_LINEAR_DAMPING;
-    Parms.AngularDamping.x = PhySys::DEFAULT_ANGULAR_DAMPING.x;
-    Parms.AngularDamping.y = PhySys::DEFAULT_ANGULAR_DAMPING.y;
-    Parms.AngularDamping.z = PhySys::DEFAULT_ANGULAR_DAMPING.z;
-    Parms.SystemId = 0;
-    Parms.Type = 2;
-    Parms.bPhysicalUnmoveable = 0;
-    Parms.bEnableCollisions = 1;
-    Parms.bHasInertia = 0;
-    Parms.Inertia = {0.0f, 0.0f, 0.0f};
-    Parms.Name[0] = '\0';
-    Parms.SystemId = StarSysGetActiveSystemId();
-    PhySys::BuildIVP_Real(Simple, Parms);
+    PhySys::CreateParms parms;
+    std::memset(&parms, 0, sizeof(parms));
+    parms.mass = 1.0f;
+    parms.linearDamping = PhySys::g_DefaultLinearDamping;
+    parms.angularDamping.x = PhySys::g_DefaultAngularDamping.x;
+    parms.angularDamping.y = PhySys::g_DefaultAngularDamping.y;
+    parms.angularDamping.z = PhySys::g_DefaultAngularDamping.z;
+    parms.systemID = 0;
+    parms.type = 2;
+    parms.physicalUnmoveable = 0;
+    parms.enableCollisions = 1;
+    parms.hasInertia = 0;
+    parms.inertia = {0.0f, 0.0f, 0.0f};
+    parms.name[0] = '\0';
+    parms.systemID = StarSysGetActiveSystemID();
+    PhySys::BuildIVPReal(simple, parms);
 
-    Debris->Init(DebrisArch);
-    ClientObjDb_RegisterGameobj(Debris, false);
-    return Debris;
+    debris->Init(debrisArch);
+    ClientObjDB_RegisterGameobj(debris, false);
+    return debris;
 }

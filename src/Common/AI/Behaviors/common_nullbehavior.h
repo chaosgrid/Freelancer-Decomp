@@ -26,13 +26,13 @@
 // call BindContext, so Behavior's fields keep FUN_062d2020's values.
 // ============================================================================
 
-class NullBehavior : public Behavior
+class CNullBehavior : public CBehavior
 {
 public:
     // Retail's ctor argument is the behavior type id (0, "NULL"), pushed by the factory out of
     // the descriptor's +0x04 -- see Behavior::TypeId in common_behavior.h.
-    explicit NullBehavior(int InTypeId);
-    ~NullBehavior() override;
+    explicit CNullBehavior(int inTypeID);
+    ~CNullBehavior() override;
 
     // ------------------------------------------------------------------
     // Vtable (.rdata:0x063a0244, 27 slots). Own entries:
@@ -46,7 +46,7 @@ public:
     // ------------------------------------------------------------------
 
     // Slot 1: returns true, touches nothing (no BindContext call).
-    bool SetContext(IObjRW* Param1, IBehaviorManager* Param2, SystemManager* Param3);
+    bool SetContext(IObjRW* param1, IBehaviorManager* param2, SystemManager* param3);
 
     // Slot 7: returns 2.
     int Update();
@@ -65,4 +65,4 @@ public:
     // No fields of its own: Behavior's +0x04..+0x29, as FUN_062d2020 (called at
     // .text:062d170a) leaves them.
 };
-static_assert(sizeof(NullBehavior) == 0x2c, "NullBehavior size == retail operator_new argument at .text:062d16e8");
+static_assert(sizeof(CNullBehavior) == 0x2c, "CNullBehavior size == retail operator_new argument at .text:062d16e8");

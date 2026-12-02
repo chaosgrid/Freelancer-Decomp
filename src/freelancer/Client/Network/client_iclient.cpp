@@ -12,8 +12,8 @@
 #include "NeuroNet/Missions/best_path.h"                // objective map slots 71 / 72 / 73 (DAT_0067294c)
 #include "Core/player_state.h"   // player-state setters (FUN_004c3e20 ..)
 #include "NeuroNet/Chat/chat_init.h"                // ChatDispatchIncoming (FUN_0046a150), FUN_0046b500/0046b520
-#include "Space/client_gameobj.h"           // FClientGameobj / FClientShipGameobj
-#include "Space/client_objdb.h"             // ClientObjDb_FindObject (FUN_005416c0)
+#include "Space/client_gameobj.h"           // CClientGameobj / CClientShipGameobj
+#include "Space/client_objdb.h"             // ClientObjDB_FindObject (FUN_005416c0)
 #include "common_cobject.h"           // CEqObj
 #include "common_goods.h"             // EquipDescList, the mirror property classes
 #include "common_iface.h"             // ScriptBehavior
@@ -23,14 +23,14 @@
 #include "server_pub.h"            // IServer (DAT_0067ecd0)
 #include "common_misc.h"              // SinglePlayer
 #include "dacom.h"
-#include "Space/HUD/hud_target.h"               // G_bTradeRequested (DAT_00674b00)
-#include "Network/login_mgr.h"                // CLoginMgr G_LoginMgr (DAT_0067e7b8)
+#include "Space/HUD/hud_target.h"               // g_TradeRequested (DAT_00674b00)
+#include "Network/login_mgr.h"                // CLoginMgr g_LoginMgr (DAT_0067e7b8)
 #include "GameFlow/location_controller.h"       // LocationController setters (FUN_0043a5a0 ..)
 #include "Common/misc_util.h"                // FmtStrSprintf (FUN_0041c970)
-#include "NeuroNet/Missions/nn_mission_vendor.h"        // NnMissionVendor, G_MissionVendorNoMissionsReason
-#include "NeuroNet/nn_modal.h"                 // NnMainButtonOnModalOpen (FUN_0045a460)
+#include "NeuroNet/Missions/nn_mission_vendor.h"        // CNNMissionVendor, g_MissionVendorNoMissionsReason
+#include "NeuroNet/nn_modal.h"                 // NNMainButtonOnModalOpen (FUN_0045a460)
 #include "NeuroNet/Missions/nn_story_star.h"            // StoryStarOnMissionMessage (FUN_004b9c60, slot 70)
-#include "NeuroNet/Economy/nn_trade.h"                 // G_NnTrade (DAT_006724b4)
+#include "NeuroNet/Economy/nn_trade.h"                 // g_NNTrade (DAT_006724b4)
 #include "Space/player_behavior.h"          // SetTarget/StatusWindowNotification (FUN_004c83a0/b0)
 #include "Space/player_spawn.h"             // player ids (DAT_00673344 / DAT_00673378)
 #include "rpc_iclient_args.h"         // ServerSetReputationInfo (slot 66)
@@ -49,11 +49,11 @@ namespace
 {
     // DAT_006724b0 -- touched only by slots 107 / 108: incremented per trade request announced,
     // decremented per withdrawal, even when the ship is not found. Nothing reads it otherwise.
-    int G_PendingTradeRequestCount = 0;
+    int g_PendingTradeRequestCount = 0;
 
     // DAT_0067e770 -- player id -> name (static initialiser LAB_005a6270). Only slots 110 / 111
     // touch it; nothing reads it.
-    std::map<unsigned, std::wstring> G_PlayerListNames;
+    std::map<unsigned, std::wstring> g_PlayerListNames;
 
     IServer* LocalServer()
     {
@@ -72,7 +72,7 @@ IClientImpl::IClientImpl()
 // ---------------------------------------------------------------------------------------------
 
 // LAB_0052fba0 (shared stub).
-bool IClientImpl::Startup(unsigned int /*MaxPlayers*/, unsigned int /*Port*/)
+bool IClientImpl::Startup(unsigned int /*maxPlayers*/, unsigned int /*Port*/)
 {
     return true;
 }
@@ -93,31 +93,31 @@ int IClientImpl::Update()
 // ---------------------------------------------------------------------------------------------
 
 // LAB_005a81f0: DAT_0067ecbf = 1, then tail-jumps to CLoginMgr::OnConnectResponse (FUN_005a9c10).
-void IClientImpl::OnConnect(unsigned int ClientId)
+void IClientImpl::OnConnect(unsigned int clientID)
 {
-    G_bServerConnected = true;
-    G_LoginMgr.OnConnectResponse(ClientId);
+    g_ServerConnected = true;
+    g_LoginMgr.OnConnectResponse(clientID);
 }
 
 // LAB_005a8210: tail-jumps to CLoginMgr::OnLoginResponse (FUN_005aa660); the second argument
 // points at the response, whose first byte is the login status.
-void IClientImpl::SendServerLoginResponse(unsigned int ClientId, const unsigned char& Status)
+void IClientImpl::SendServerLoginResponse(unsigned int clientID, const unsigned char& status)
 {
-    G_LoginMgr.OnLoginResponse(ClientId, &Status);
+    g_LoginMgr.OnLoginResponse(clientID, &status);
 }
 
 // LAB_005a8220: FUN_005aa9c0 on the connect context (ch2 0x03 FLPACKET_SERVER_CHARACTERINFO).
-void IClientImpl::SendServerCharacterInfo(unsigned int /*ClientId*/, const CCharacterSet& Characters)
+void IClientImpl::SendServerCharacterInfo(unsigned int /*ClientId*/, const CharacterSet& characters)
 {
-    CharacterSelect_ReceiveCharacterInfo(Characters);
+    CharacterSelectReceiveCharacterInfo(characters);
 }
 
 // LAB_005a8240: CLoginMgr::OnCharacterSelectResponse (FUN_005ab380). The CLoginMgr chain
 // (NotifyCharacterSelectComplete) still reads the record as dwords, hence the cast.
 void IClientImpl::SendServerCharSelectVerified(unsigned int /*ClientId*/,
-                                               const ServerCharSelectVerifiedInfo& Info)
+                                               const ServerCharSelectVerifiedInfo& info)
 {
-    G_LoginMgr.OnCharacterSelectResponse(reinterpret_cast<unsigned int const*>(&Info));
+    g_LoginMgr.OnCharacterSelectResponse(reinterpret_cast<unsigned int const*>(&info));
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -131,10 +131,10 @@ void IClientImpl::DisconnectClient(unsigned int /*ClientId*/)
     {
         return;
     }
-    SetPlayerConnectionId(0);
-    if (G_bServerConnected)
+    SetPlayerConnectionID(0);
+    if (g_ServerConnected)
     {
-        G_bServerDisconnected = true;
+        g_ServerDisconnected = true;
     }
 }
 
@@ -143,52 +143,52 @@ void IClientImpl::DisconnectClient(unsigned int /*ClientId*/)
 // ---------------------------------------------------------------------------------------------
 
 // LAB_00437510 (RET 8): FUN_004c3e20(ShipArchId) -- ch2 0x23 SETSHIPARCH.
-void IClientImpl::SendServerSetShipArch(unsigned int /*ClientId*/, unsigned int ShipArchId)
+void IClientImpl::SendServerSetShipArch(unsigned int /*ClientId*/, unsigned int shipArchID)
 {
-    SetPlayerShipArchetypeIdRetail(ShipArchId);
+    SetPlayerShipArchetypeIDRetail(shipArchID);
 }
 
 // LAB_00437520 (RET 8): FUN_004c4f80(HullStatus) -- ch2 0x49 SETHULLSTATUS.
-void IClientImpl::SendServerSetHullStatus(unsigned int /*ClientId*/, float HullStatus)
+void IClientImpl::SendServerSetHullStatus(unsigned int /*ClientId*/, float hullStatus)
 {
-    SetPlayerHealthScaleRetail(HullStatus);
+    SetPlayerHealthScaleRetail(hullStatus);
 }
 
 // LAB_00437530 (RET 8): FUN_004c3f30 -- ch2 0x48 SETCOLLISIONGROUPS (Server.dll hands over
-// &PlayerData::collision_groups).
+// &PlayerData::m_CollisionGroups).
 void IClientImpl::SendServerSetCollisionGroups(unsigned int /*ClientId*/,
-                                               const std::list<CollisionGroupDesc>& Groups)
+                                               const std::list<CollisionGroupDesc>& groups)
 {
-    SyncPlayerCollisionGroupListRetail(Groups);
+    SyncPlayerCollisionGroupListRetail(groups);
 }
 
 // FUN_00437540 (RET 8) -- ch2 0x24 SETEQUIPMENT: FUN_004c4070 on a temporary EquipDescList.
-void IClientImpl::SendServerSetEquipment(unsigned int /*ClientId*/, const EquipDescVector& Equipment)
+void IClientImpl::SendServerSetEquipment(unsigned int /*ClientId*/, const EquipDescVector& equipment)
 {
-    EquipDescList const Received(Equipment);
-    SyncPlayerEquipDescListRetail(Received);
+    EquipDescList const received(equipment);
+    SyncPlayerEquipDescListRetail(received);
 }
 
 // LAB_004375e0 (RET 0xc): FUN_004c4170(AddResult, &Item) -- ch2 0x2e SETADDITEM; the callee
 // reads only the EquipDesc.
-void IClientImpl::SendServerSetAddItem(unsigned int /*ClientId*/, int AddResult, const EquipDesc& Item)
+void IClientImpl::SendServerSetAddItem(unsigned int /*ClientId*/, int addResult, const EquipDesc& item)
 {
-    AddPlayerEquipRetail((unsigned char)AddResult, &Item);
+    AddPlayerEquipRetail((unsigned char)addResult, &item);
 }
 
 // LAB_00437600 (RET 0x10): FUN_004c4320(RemoveResult, ItemId, Count) -- ch2 0x2f SETREMOVEITEM.
 // The first argument is never read by the callee.
-void IClientImpl::SendServerSetRemoveItem(unsigned int /*ClientId*/, int RemoveResult, unsigned short ItemId,
-                                          int Count)
+void IClientImpl::SendServerSetRemoveItem(unsigned int /*ClientId*/, int removeResult, unsigned short itemID,
+                                          int count)
 {
-    RemovePlayerEquipRetail((unsigned char)RemoveResult, ItemId, Count);
+    RemovePlayerEquipRetail((unsigned char)removeResult, itemID, count);
 }
 
 // LAB_00437620 (RET 0xc): LocationController FUN_0043a5a0(BaseId, RoomId) -- ch2 0x0d
 // SETSTARTROOM.
-void IClientImpl::SendServerSetStartRoom(unsigned int /*ClientId*/, unsigned int BaseId, unsigned int RoomId)
+void IClientImpl::SendServerSetStartRoom(unsigned int /*ClientId*/, unsigned int baseID, unsigned int roomID)
 {
-    SetClientLocationBaseStartLocation(BaseId, RoomId);
+    SetClientLocationBaseStartLocation(baseID, roomID);
 }
 
 // LAB_004376e0 (RET 0xc): calls the shared no-op 0x0053aaa0 (Ghidra mislabels it
@@ -199,151 +199,151 @@ void IClientImpl::SendServerGFDestroyCharacter(unsigned int /*ClientId*/, unsign
 }
 
 // FUN_00437640 (RET 0xc) -- ch2 0x26 GFUPDATECHAR: LocationController FUN_0043abf0.
-void IClientImpl::SendServerGFUpdateChar(unsigned int /*ClientId*/, const unsigned char* Data,
-                                         unsigned int Size)
+void IClientImpl::SendServerGFUpdateChar(unsigned int /*ClientId*/, const unsigned char* data,
+                                         unsigned int size)
 {
-    MarshalBuffer Buffer;
-    Buffer.use_read_buffer(Data, (int)Size);
-    CharacterProperties Properties;
-    Properties.unmarshal(&Buffer);
-    UpsertClientLocationRoomCharacter(Properties);
+    MarshalBuffer buffer;
+    buffer.UseReadBuffer(data, (int)size);
+    CharacterProperties properties;
+    properties.Unmarshal(&buffer);
+    UpsertClientLocationRoomCharacter(properties);
 }
 
 // LAB_00437700 (RET 8): LocationController FUN_0043ace0(RoomId) -- ch2 0x0f GFCOMPLETECHARLIST.
-void IClientImpl::SendServerGFCompleteCharList(unsigned int /*ClientId*/, unsigned int RoomId)
+void IClientImpl::SendServerGFCompleteCharList(unsigned int /*ClientId*/, unsigned int roomID)
 {
-    SetClientLocationRoomCharactersComplete(RoomId);
+    SetClientLocationRoomCharactersComplete(roomID);
 }
 
 // FUN_00437720 (RET 0xc) -- ch2 0x1a GFSCRIPTBEHAVIOR: as GFUPDATECHAR with ScriptBehavior and
 // FUN_0043ade0.
-void IClientImpl::SendServerGFScriptBehavior(unsigned int /*ClientId*/, const unsigned char* Data,
-                                             unsigned int Size)
+void IClientImpl::SendServerGFScriptBehavior(unsigned int /*ClientId*/, const unsigned char* data,
+                                             unsigned int size)
 {
-    MarshalBuffer Buffer;
-    Buffer.use_read_buffer(Data, (int)Size);
-    ScriptBehavior Behavior;
-    Behavior.unmarshal(&Buffer);
-    UpsertClientLocationRoomScriptBehavior(Behavior);
+    MarshalBuffer buffer;
+    buffer.UseReadBuffer(data, (int)size);
+    ScriptBehavior behavior;
+    behavior.Unmarshal(&buffer);
+    UpsertClientLocationRoomScriptBehavior(behavior);
 }
 
 // LAB_004377c0 (RET 0xc): LocationController FUN_0043ae70(RoomId, BehaviorId) -- ch2 0x17
 // GFDESTROYSCRIPTBEHAVIOR.
-void IClientImpl::SendServerGFDestroyScriptBehavior(unsigned int /*ClientId*/, unsigned int RoomId,
-                                                    unsigned int BehaviorId)
+void IClientImpl::SendServerGFDestroyScriptBehavior(unsigned int /*ClientId*/, unsigned int roomID,
+                                                    unsigned int behaviorID)
 {
-    EraseClientLocationRoomScriptBehavior(RoomId, BehaviorId);
+    EraseClientLocationRoomScriptBehavior(roomID, behaviorID);
 }
 
 // LAB_004377e0 (RET 8): LocationController FUN_0043af80(RoomId) -- ch2 0x11
 // GFCOMPLETESCRIPTBEHAVIORLIST.
-void IClientImpl::SendServerGFCompleteScriptBehaviorList(unsigned int /*ClientId*/, unsigned int RoomId)
+void IClientImpl::SendServerGFCompleteScriptBehaviorList(unsigned int /*ClientId*/, unsigned int roomID)
 {
-    SetClientLocationRoomScriptBehaviorsComplete(RoomId);
+    SetClientLocationRoomScriptBehaviorsComplete(roomID);
 }
 
 // FUN_00437800 (RET 0xc) -- ch2 0x1f GFUPDATEAMBIENTSCRIPT: as GFUPDATECHAR with
 // AmbientScriptProperties and FUN_0043b080.
-void IClientImpl::SendServerGFUpdateAmbientScript(unsigned int /*ClientId*/, const unsigned char* Data,
-                                                  unsigned int Size)
+void IClientImpl::SendServerGFUpdateAmbientScript(unsigned int /*ClientId*/, const unsigned char* data,
+                                                  unsigned int size)
 {
-    MarshalBuffer Buffer;
-    Buffer.use_read_buffer(Data, (int)Size);
-    AmbientScriptProperties Properties;
-    Properties.unmarshal(&Buffer);
-    UpsertClientLocationRoomAmbientScript(Properties);
+    MarshalBuffer buffer;
+    buffer.UseReadBuffer(data, (int)size);
+    AmbientScriptProperties properties;
+    properties.Unmarshal(&buffer);
+    UpsertClientLocationRoomAmbientScript(properties);
 }
 
 // LAB_00437890 (RET 0xc): LocationController FUN_0043b110(RoomId, Key) -- ch2 0x19
 // GFDESTROYAMBIENTSCRIPT.
-void IClientImpl::SendServerGFDestroyAmbientScript(unsigned int /*ClientId*/, unsigned int RoomId,
-                                                   unsigned int Key)
+void IClientImpl::SendServerGFDestroyAmbientScript(unsigned int /*ClientId*/, unsigned int roomID,
+                                                   unsigned int key)
 {
-    EraseClientLocationRoomAmbientScript(RoomId, Key);
+    EraseClientLocationRoomAmbientScript(roomID, key);
 }
 
 // LAB_004378b0 (RET 8): LocationController FUN_0043b220(RoomId) -- ch2 0x13
 // GFCOMPLETEAMBIENTSCRIPTLIST.
-void IClientImpl::SendServerGFCompleteAmbientScriptList(unsigned int /*ClientId*/, unsigned int RoomId)
+void IClientImpl::SendServerGFCompleteAmbientScriptList(unsigned int /*ClientId*/, unsigned int roomID)
 {
-    SetClientLocationRoomAmbientScriptsComplete(RoomId);
+    SetClientLocationRoomAmbientScriptsComplete(roomID);
 }
 
 // LAB_004378d0 (RET 0xc): LocationController FUN_0043a9f0(BaseId, Key) -- ch2 0x16
 // GFDESTROYMISSIONCOMPUTER: the base runtime's MissionVendorProperties erase.
-void IClientImpl::SendServerGFDestroyMissionComputer(unsigned int /*ClientId*/, unsigned int BaseId,
-                                                     unsigned int Key)
+void IClientImpl::SendServerGFDestroyMissionComputer(unsigned int /*ClientId*/, unsigned int baseID,
+                                                     unsigned int key)
 {
-    EraseClientLocationBaseMissionOffer(BaseId, Key);
+    EraseClientLocationBaseMissionOffer(baseID, key);
 }
 
 // FUN_004378f0 (RET 0xc) -- ch2 0x1d GFUPDATEMISSIONCOMPUTER: as GFUPDATECHAR with
 // MissionVendorProperties and FUN_0043a960 (the base runtime's +0x00 bucket upsert).
-void IClientImpl::SendServerGFUpdateMissionComputer(unsigned int /*ClientId*/, const unsigned char* Data,
-                                                    unsigned int Size)
+void IClientImpl::SendServerGFUpdateMissionComputer(unsigned int /*ClientId*/, const unsigned char* data,
+                                                    unsigned int size)
 {
-    MarshalBuffer Buffer;
-    Buffer.use_read_buffer(Data, (int)Size);
-    MissionVendorProperties Properties;
-    Properties.unmarshal(&Buffer);
-    UpsertClientLocationBaseMissionOffer(Properties);
+    MarshalBuffer buffer;
+    buffer.UseReadBuffer(data, (int)size);
+    MissionVendorProperties properties;
+    properties.Unmarshal(&buffer);
+    UpsertClientLocationBaseMissionOffer(properties);
 }
 
 // LAB_00437990 (RET 8): LocationController FUN_0043aaf0(BaseId) -- ch2 0x10
 // GFCOMPLETEMISSIONCOMPUTERLIST, the base runtime's +0x14 byte.
-void IClientImpl::SendServerGFCompleteMissionComputerList(unsigned int /*ClientId*/, unsigned int BaseId)
+void IClientImpl::SendServerGFCompleteMissionComputerList(unsigned int /*ClientId*/, unsigned int baseID)
 {
-    SetClientLocationBaseMissionListComplete(BaseId);
+    SetClientLocationBaseMissionListComplete(baseID);
 }
 
 // FUN_004379b0 (RET 0xc) -- ch2 0x20 GFMISSIONVENDORACCEPTANCE: FUN_0048d4a0 (cdecl).
-void IClientImpl::SendServerGFMissionVendorAcceptance(unsigned int /*ClientId*/, const unsigned char* Data,
-                                                      unsigned int Size)
+void IClientImpl::SendServerGFMissionVendorAcceptance(unsigned int /*ClientId*/, const unsigned char* data,
+                                                      unsigned int size)
 {
-    MarshalBuffer Buffer;
-    Buffer.use_read_buffer(Data, (int)Size);
-    MissionVendorAcceptance Acceptance;
-    Acceptance.unmarshal(&Buffer);
-    NnMissionVendor::OnAcceptResult(Acceptance);
+    MarshalBuffer buffer;
+    buffer.UseReadBuffer(data, (int)size);
+    MissionVendorAcceptanceInfo acceptance;
+    acceptance.Unmarshal(&buffer);
+    CNNMissionVendor::OnAcceptResult(acceptance);
 }
 
 // LAB_00437a40 (RET 8): DAT_00672038 = Reason -- ch2 0x5a GFMISSIONVENDORWHYEMPTY.
-void IClientImpl::SendServerGFMissionVendorWhyEmpty(unsigned int /*ClientId*/, unsigned int Reason)
+void IClientImpl::SendServerGFMissionVendorWhyEmpty(unsigned int /*ClientId*/, unsigned int reason)
 {
-    G_MissionVendorNoMissionsReason = (int)Reason;
+    g_MissionVendorNoMissionsReason = (int)reason;
 }
 
 // LAB_00437a50 (RET 0xc): LocationController FUN_0043a750(BaseId, Key) -- ch2 0x14
 // GFDESTROYNEWSBROADCAST: the base runtime's NewsBroadcastProperties erase.
-void IClientImpl::SendServerGFDestroyNewsBroadcast(unsigned int /*ClientId*/, unsigned int BaseId,
-                                                   unsigned int Key)
+void IClientImpl::SendServerGFDestroyNewsBroadcast(unsigned int /*ClientId*/, unsigned int baseID,
+                                                   unsigned int key)
 {
-    EraseClientLocationBaseNews(BaseId, Key);
+    EraseClientLocationBaseNews(baseID, key);
 }
 
 // FUN_00437a70 (RET 0xc) -- ch2 0x1e GFUPDATENEWSBROADCAST: as GFUPDATECHAR with
 // NewsBroadcastProperties and FUN_0043a6c0 (the base runtime's +0x18 bucket upsert).
-void IClientImpl::SendServerGFUpdateNewsBroadcast(unsigned int /*ClientId*/, const unsigned char* Data,
-                                                  unsigned int Size)
+void IClientImpl::SendServerGFUpdateNewsBroadcast(unsigned int /*ClientId*/, const unsigned char* data,
+                                                  unsigned int size)
 {
-    MarshalBuffer Buffer;
-    Buffer.use_read_buffer(Data, (int)Size);
-    NewsBroadcastProperties Properties;
-    Properties.unmarshal(&Buffer);
-    UpsertClientLocationBaseNews(Properties);
+    MarshalBuffer buffer;
+    buffer.UseReadBuffer(data, (int)size);
+    NewsBroadcastProperties properties;
+    properties.Unmarshal(&buffer);
+    UpsertClientLocationBaseNews(properties);
 }
 
 // LAB_00437b10 (RET 8): LocationController FUN_0043a860(BaseId) -- ch2 0x0e
 // GFCOMPLETENEWSBROADCASTLIST, the base runtime's +0x2c byte.
-void IClientImpl::SendServerGFCompleteNewsBroadcastList(unsigned int /*ClientId*/, unsigned int BaseId)
+void IClientImpl::SendServerGFCompleteNewsBroadcastList(unsigned int /*ClientId*/, unsigned int baseID)
 {
-    SetClientLocationBaseNewsListComplete(BaseId);
+    SetClientLocationBaseNewsListComplete(baseID);
 }
 
 // LAB_00437b30: tail call into the server interface's slot 59 (MissionSaveB, vt+0xec).
-void IClientImpl::SendServerMissionSaveA(unsigned int ClientId, unsigned long MissionId)
+void IClientImpl::SendServerMissionSaveA(unsigned int clientID, unsigned long missionID)
 {
-    LocalServer()->MissionSaveB(ClientId, MissionId);
+    LocalServer()->MissionSaveB(clientID, missionID);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -351,128 +351,128 @@ void IClientImpl::SendServerMissionSaveA(unsigned int ClientId, unsigned long Mi
 // ---------------------------------------------------------------------------------------------
 
 // LAB_005a5ac0 (RET 8) -- ch2 0x29 SETREPUTATION.
-void IClientImpl::SendServerSetReputation(unsigned int /*ClientId*/, const ServerSetReputationInfo& Info)
+void IClientImpl::SendServerSetReputation(unsigned int /*ClientId*/, const ServerSetReputationInfo& info)
 {
     if (!SinglePlayer())
     {
-        Reputation::Vibe::EnsureExists(Info.vibeHandle);
-        Reputation::Vibe::SetAttitudeTowardsPlayer(Info.vibeHandle, Info.attitude);
-        Reputation::Vibe::SetAffiliation(Info.vibeHandle, Info.affiliation, false);
+        Reputation::Vibe::EnsureExists(info.vibeHandle);
+        Reputation::Vibe::SetAttitudeTowardsPlayer(info.vibeHandle, info.attitude);
+        Reputation::Vibe::SetAffiliation(info.vibeHandle, info.affiliation, false);
         return;
     }
-    wchar_t const* DisplayName = Info.displayName;
-    wchar_t Printed[0x18];
-    if (Info.nameB.MadLibId != 0)
+    wchar_t const* displayName = info.displayName;
+    wchar_t printed[0x18];
+    if (info.nameB.m_MadLibID != 0)
     {
-        FmtStrSprintf(&Info.nameB, Printed, 0x18);
-        DisplayName = Printed;
+        FmtStrSprintf(&info.nameB, printed, 0x18);
+        displayName = printed;
     }
     // Retail quirk: Vibe::GetRank writes into the stack slot that held the Info pointer, so the
     // rank's initial value (kept when GetRank leaves it alone) is the pointer's own bits.
-    unsigned Rank = (unsigned)reinterpret_cast<uintptr_t>(&Info);
-    Reputation::Vibe::GetRank(Info.vibeHandle, Rank);
-    Reputation::Vibe::Set(Info.vibeHandle, Info.affiliation, Rank, Info.relationCount,
-                          Info.relations, Info.nameA, Info.nameB, DisplayName);
+    unsigned rank = (unsigned)reinterpret_cast<uintptr_t>(&info);
+    Reputation::Vibe::GetRank(info.vibeHandle, rank);
+    Reputation::Vibe::Set(info.vibeHandle, info.affiliation, rank, info.relationCount,
+                          info.relations, info.nameA, info.nameB, displayName);
 }
 
 // LAB_005a5a90 (RET 8) -- ch2 0x2a ADJUSTATTITUDE. The group goes by reference to the record's
 // own +0x00, hence the int view of that unsigned field.
-void IClientImpl::SendServerAdjustAttitude(unsigned int /*ClientId*/, const PayloadServerAdjustAttitude& Info)
+void IClientImpl::SendServerAdjustAttitude(unsigned int /*ClientId*/, const PayloadServerAdjustAttitude& info)
 {
-    int const PlayerVibe = GetPlayerRepVibeRetail(); // FUN_004c4670 -> DAT_0061226c
-    Reputation::Vibe::AdjustAttitude(*reinterpret_cast<int const*>(&Info.vibeHandle), PlayerVibe,
-                                     Info.attitude);
+    int const playerVibe = GetPlayerRepVibeRetail(); // FUN_004c4670 -> DAT_0061226c
+    Reputation::Vibe::AdjustAttitude(*reinterpret_cast<int const*>(&info.vibeHandle), playerVibe,
+                                     info.attitude);
 }
 
 // LAB_005a5ba0 (RET 8) -- ch2 0x45 SET_MISSION_MESSAGE: FUN_004b9c60.
-void IClientImpl::SendServerSetMissionMessage(const unsigned int& /*ClientId*/, const SetMissionMessageInfo& Message)
+void IClientImpl::SendServerSetMissionMessage(const unsigned int& /*ClientId*/, const SetMissionMessageInfo& message)
 {
-    StoryStarOnMissionMessage(&Message.text, (int)Message.type);
+    StoryStarOnMissionMessage(&message.text, (int)message.type);
 }
 
 // FUN_005a5b60 (RET 8) -- ch2 0x34 REPLACEMISSIONOBJECTIVE, body in best_path.cpp.
 void IClientImpl::SendServerReplaceMissionObjective(const unsigned int& /*ClientId*/,
-                                                    const ServerReplaceMissionObjectiveInfo& Info)
+                                                    const ServerReplaceMissionObjectiveInfo& info)
 {
-    BestPathReplaceObjective(&Info);
+    BestPathReplaceObjective(&info);
 }
 
 // LAB_005a5bc0 (RET 8) -- ch2 0x35 SETMISSIONOBJECTIVES, body in best_path.cpp.
 void IClientImpl::SendServerSetMissionObjectives(const unsigned int& /*ClientId*/,
-                                                 const ServerSetMissionObjectivesInfo& Info)
+                                                 const ServerSetMissionObjectivesInfo& info)
 {
-    BestPathSetObjectives(&Info);
+    BestPathSetObjectives(&info);
 }
 
 // LAB_005a5e80 (RET 8) -- ch2 0x33 SETMISSIONOBJECTIVESTATE, body in best_path.cpp.
 void IClientImpl::SendServerSetMissionObjectiveState(const unsigned int& /*ClientId*/,
-                                                     const ServerMissionObjectiveStateInfo& Info)
+                                                     const ServerMissionObjectiveStateInfo& info)
 {
-    BestPathSetObjectiveState(&Info);
+    BestPathSetObjectiveState(&info);
 }
 
 // FUN_005a5ed0 (RET 0xc) -- ch2 0x46 MARKOBJ: the object in bucket 1, else 2, else 7
 // (FUN_005416c0); when found, FUN_00547550(DAT_00673344, MarkType) on it -- the watch-list flag.
-void IClientImpl::SendServerMarkObj(const unsigned int& /*ClientId*/, unsigned int ObjectId, int MarkType)
+void IClientImpl::SendServerMarkObj(const unsigned int& /*ClientId*/, unsigned int objectID, int markType)
 {
-    FClientGameobj* Found = ClientObjDb_FindObject(ObjectId, 1);
-    if (Found == nullptr)
+    CClientGameobj* found = ClientObjDB_FindObject(objectID, 1);
+    if (found == nullptr)
     {
-        Found = ClientObjDb_FindObject(ObjectId, 2);
-        if (Found == nullptr)
+        found = ClientObjDB_FindObject(objectID, 2);
+        if (found == nullptr)
         {
-            Found = ClientObjDb_FindObject(ObjectId, 7);
-            if (Found == nullptr)
+            found = ClientObjDB_FindObject(objectID, 7);
+            if (found == nullptr)
             {
                 return;
             }
         }
     }
-    static_cast<FClientSimpleGameobj*>(Found)->SetWatchListed(
-        (int)GetPlayerConnectionId(), MarkType);
+    static_cast<CClientSimpleGameobj*>(found)->SetWatchListed(
+        (int)GetPlayerConnectionID(), markType);
 }
 
 // LAB_005a5f20 (RET 8) -- ch2 0x47 CFGINTERFACENOTIFICATION: "target_window" sets
 // .data:00673568 (FUN_004c83a0), "status_window" .data:0067356c (FUN_004c83b0). Param is read
 // as float bits; the record's +0x08 is unread.
 void IClientImpl::SendServerCfgInterfaceNotification(const unsigned int& /*ClientId*/,
-                                                     const PayloadServerCfgInterfaceNotification& Info)
+                                                     const PayloadServerCfgInterfaceNotification& info)
 {
-    unsigned int const TargetWindow = MakeId("target_window");
-    unsigned int const StatusWindow = MakeId("status_window");
-    if (Info.notifType == TargetWindow)
+    unsigned int const targetWindow = MakeID("target_window");
+    unsigned int const statusWindow = MakeID("status_window");
+    if (info.notifType == targetWindow)
     {
-        SetTargetWindowNotification(BitCast<float>(Info.param));
+        SetTargetWindowNotification(BitCast<float>(info.param));
         return;
     }
-    if (Info.notifType == StatusWindow)
+    if (info.notifType == statusWindow)
     {
-        SetStatusWindowNotification(BitCast<float>(Info.param));
+        SetStatusWindowNotification(BitCast<float>(info.param));
     }
 }
 
 // LAB_005a5f70 (RET 8): FUN_004c4cf0(Cash, 0) -- ch2 0x30 SETCASH.
-void IClientImpl::SendServerSetCash(const unsigned int& /*ClientId*/, int Cash)
+void IClientImpl::SendServerSetCash(const unsigned int& /*ClientId*/, int cash)
 {
-    SetPlayerCreditsRetail((unsigned)Cash, 0);
+    SetPlayerCreditsRetail((unsigned)cash, 0);
 }
 
 // LAB_005a5f90 (RET 8): FUN_004c4d70(NumKills) -- ch2 0x3e SETNUMKILLS.
-void IClientImpl::SendServerSetNumKills(const unsigned int& /*ClientId*/, int NumKills)
+void IClientImpl::SendServerSetNumKills(const unsigned int& /*ClientId*/, int numKills)
 {
-    SetPlayerNumKillsRetail((unsigned)NumKills);
+    SetPlayerNumKillsRetail((unsigned)numKills);
 }
 
 // LAB_005a5fa0 (RET 8): FUN_004c4d80(NumSuccesses) -- ch2 0x3f SETMISSIONSUCCESSES.
-void IClientImpl::SendServerSetMissionSuccesses(const unsigned int& /*ClientId*/, int NumSuccesses)
+void IClientImpl::SendServerSetMissionSuccesses(const unsigned int& /*ClientId*/, int numSuccesses)
 {
-    SetPlayerMissionSuccessesRetail((unsigned)NumSuccesses);
+    SetPlayerMissionSuccessesRetail((unsigned)numSuccesses);
 }
 
 // LAB_005a5fb0 (RET 8): FUN_004c4d90(NumFailures) -- ch2 0x40 SETMISSIONFAILURES.
-void IClientImpl::SendServerSetMissionFailures(const unsigned int& /*ClientId*/, int NumFailures)
+void IClientImpl::SendServerSetMissionFailures(const unsigned int& /*ClientId*/, int numFailures)
 {
-    SetPlayerMissionFailuresRetail((unsigned)NumFailures);
+    SetPlayerMissionFailuresRetail((unsigned)numFailures);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -481,154 +481,154 @@ void IClientImpl::SendServerSetMissionFailures(const unsigned int& /*ClientId*/,
 
 // LAB_005a5fc0 (RET 8): the factory result is not kept -- the NN_Trade ctor stores
 // DAT_006724b4 -- and retail does not test the window pointer.
-void IClientImpl::SendCommonPlayerTradeInitiateTrade(unsigned int /*ClientId*/, unsigned int ShipId)
+void IClientImpl::SendCommonPlayerTradeInitiateTrade(unsigned int /*ClientId*/, unsigned int shipID)
 {
-    NnMainButtonOnModalOpen(); // FUN_0045a460
+    NNMainButtonOnModalOpen(); // FUN_0045a460
     WinFactoryCreate("NN_Trade", "NN_Trade", nullptr, nullptr);
-    Vector const Where = {0.0f, 0.35f, -1.4f};
-    G_NnTrade->SetPosition(&Where);
-    G_NnTrade->Flags = (unsigned char)(G_NnTrade->Flags | kWin3DActive | kWin3DVisible);
-    G_NnTrade->SetTarget(ShipId); // FUN_004c2510
-    ChatGroupTradeRequestRemoved(ShipId); // FUN_0046b520
+    Vector const where = {0.0f, 0.35f, -1.4f};
+    g_NNTrade->SetPosition(&where);
+    g_NNTrade->m_Flags = (unsigned char)(g_NNTrade->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
+    g_NNTrade->SetTarget(shipID); // FUN_004c2510
+    ChatGroupTradeRequestRemoved(shipID); // FUN_0046b520
 }
 
 // LAB_005a6070 (RET 8). A completed trade (Reason == 1) re-syncs the ship's cargo with the
-// player's equipment list; retail tests neither narrowed pointer (ManagerKind 1, class 0x503)
+// player's equipment list; retail tests neither narrowed pointer (m_ManagerKind 1, class 0x503)
 // for null.
-void IClientImpl::SendCommonPlayerTradeTerminateTrade(unsigned int /*ClientId*/, int Reason)
+void IClientImpl::SendCommonPlayerTradeTerminateTrade(unsigned int /*ClientId*/, int reason)
 {
-    if (G_NnTrade != nullptr)
+    if (g_NNTrade != nullptr)
     {
-        if (Reason == 1)
+        if (reason == 1)
         {
-            FClientGameobj* const Found = ClientObjDb_FindObject(GetPlayerCharacterId(), 1);
-            if (Found != nullptr)
+            CClientGameobj* const found = ClientObjDB_FindObject(GetPlayerCharacterID(), 1);
+            if (found != nullptr)
             {
-                FClientGameobj* const Ship = (Found->ManagerKind == EClientGameobjKind::Ship) ? Found : nullptr;
-                CObject* const Obj = Ship->GetObject();
-                CEqObj* const Eq = ObjectCast<CEqObj>(Obj, CObject::ClassShip);
-                Eq->sync_cargo(GetPlayerEquipDescListRetail());
+                CClientGameobj* const ship = (found->m_ManagerKind == ClientGameobjKind::SHIP) ? found : nullptr;
+                CObject* const obj = ship->GetObject();
+                CEqObj* const eq = ObjectCast<CEqObj>(obj, CObject::CLASS_SHIP);
+                eq->SyncCargo(GetPlayerEquipDescListRetail());
             }
         }
-        G_NnTrade->SetProperty(kWinMsgHide, 0, 0);
+        g_NNTrade->SetProperty(WIN_MSG_HIDE, 0, 0);
     }
-    G_bTradeRequested = 0; // DAT_00674b00
+    g_TradeRequested = 0; // DAT_00674b00
 }
 
 // LAB_005a6040 (RET 0xc).
-void IClientImpl::SendCommonPlayerTradeAcceptTrade(unsigned int /*ClientId*/, unsigned int ShipId, bool bAccepted)
+void IClientImpl::SendCommonPlayerTradeAcceptTrade(unsigned int /*ClientId*/, unsigned int shipID, bool accepted)
 {
-    if (G_NnTrade == nullptr)
+    if (g_NNTrade == nullptr)
     {
         return;
     }
-    if (ShipId != GetPlayerCharacterId())
+    if (shipID != GetPlayerCharacterID())
     {
-        G_NnTrade->SetTargetAccepted((unsigned char)bAccepted);
+        g_NNTrade->SetTargetAccepted((unsigned char)accepted);
     }
     else
     {
-        G_NnTrade->SetPlayerAccepted((unsigned char)bAccepted);
+        g_NNTrade->SetPlayerAccepted((unsigned char)accepted);
     }
 }
 
 // LAB_005a6100 (RET 0xc): either way both "accepted" texts drop back to red.
-void IClientImpl::SendCommonPlayerTradeSetTradeMoney(unsigned int /*ClientId*/, unsigned int ShipId,
-                                                     unsigned long Money)
+void IClientImpl::SendCommonPlayerTradeSetTradeMoney(unsigned int /*ClientId*/, unsigned int shipID,
+                                                     unsigned long money)
 {
-    if (G_NnTrade == nullptr)
+    if (g_NNTrade == nullptr)
     {
         return;
     }
-    if (ShipId != GetPlayerCharacterId())
+    if (shipID != GetPlayerCharacterID())
     {
-        G_NnTrade->SetTargetMoney((int)Money);
+        g_NNTrade->SetTargetMoney((int)money);
     }
-    G_NnTrade->SetTargetAccepted(0);
-    G_NnTrade->SetPlayerAccepted(0);
+    g_NNTrade->SetTargetAccepted(0);
+    g_NNTrade->SetPlayerAccepted(0);
 }
 
 // LAB_005a6140 (RET 0xc): as SetTradeMoney with FUN_004c2220 (the other player offered the item).
-void IClientImpl::SendCommonPlayerTradeAddTradeEquip(unsigned int /*ClientId*/, unsigned int ShipId,
-                                                     const EquipDesc& Item)
+void IClientImpl::SendCommonPlayerTradeAddTradeEquip(unsigned int /*ClientId*/, unsigned int shipID,
+                                                     const EquipDesc& item)
 {
-    if (G_NnTrade == nullptr)
+    if (g_NNTrade == nullptr)
     {
         return;
     }
-    if (ShipId != GetPlayerCharacterId())
+    if (shipID != GetPlayerCharacterID())
     {
-        G_NnTrade->AddTargetItem(&Item);
+        g_NNTrade->AddTargetItem(&item);
     }
-    G_NnTrade->SetTargetAccepted(0);
-    G_NnTrade->SetPlayerAccepted(0);
+    g_NNTrade->SetTargetAccepted(0);
+    g_NNTrade->SetPlayerAccepted(0);
 }
 
 // LAB_005a6180 (RET 0xc): as SetTradeMoney with FUN_004c2380 (the other player took the item
 // back).
-void IClientImpl::SendCommonPlayerTradeDelTradeEquip(unsigned int /*ClientId*/, unsigned int ShipId,
-                                                     const EquipDesc& Item)
+void IClientImpl::SendCommonPlayerTradeDelTradeEquip(unsigned int /*ClientId*/, unsigned int shipID,
+                                                     const EquipDesc& item)
 {
-    if (G_NnTrade == nullptr)
+    if (g_NNTrade == nullptr)
     {
         return;
     }
-    if (ShipId != GetPlayerCharacterId())
+    if (shipID != GetPlayerCharacterID())
     {
-        G_NnTrade->RemoveTargetItem(&Item);
+        g_NNTrade->RemoveTargetItem(&item);
     }
-    G_NnTrade->SetTargetAccepted(0);
-    G_NnTrade->SetPlayerAccepted(0);
+    g_NNTrade->SetTargetAccepted(0);
+    g_NNTrade->SetPlayerAccepted(0);
 }
 
-// FUN_005a61c0 (RET 8): ShipFlags bit 2 (+0x18c) marks a ship with a pending trade request,
+// FUN_005a61c0 (RET 8): m_ShipFlags bit 2 (+0x18c) marks a ship with a pending trade request,
 // queued on NN_GroupControl (AddTradeRequest FUN_004632f0).
-void IClientImpl::SendCommonPlayerTradeRequestTrade(unsigned int /*ClientId*/, unsigned int ShipId)
+void IClientImpl::SendCommonPlayerTradeRequestTrade(unsigned int /*ClientId*/, unsigned int shipID)
 {
-    FClientGameobj* const Found = ClientObjDb_FindObject(ShipId, 1);
-    if (Found != nullptr && Found->ManagerKind == EClientGameobjKind::Ship)
+    CClientGameobj* const found = ClientObjDB_FindObject(shipID, 1);
+    if (found != nullptr && found->m_ManagerKind == ClientGameobjKind::SHIP)
     {
-        FClientShipGameobj* const Ship = static_cast<FClientShipGameobj*>(Found);
-        Ship->ShipFlags = (unsigned char)(Ship->ShipFlags | kShipFlagTradeRequest);
-        ChatGroupTradeRequestReceived(ShipId); // FUN_0046b500
+        CClientShipGameobj* const ship = static_cast<CClientShipGameobj*>(found);
+        ship->m_ShipFlags = (unsigned char)(ship->m_ShipFlags | SHIP_FLAG_TRADE_REQUEST);
+        ChatGroupTradeRequestReceived(shipID); // FUN_0046b500
     }
-    ++G_PendingTradeRequestCount;
+    ++g_PendingTradeRequestCount;
 }
 
 // FUN_005a6200 (RET 8): the mirror of RequestTrade.
-void IClientImpl::SendCommonPlayerTradeStopTradeRequest(unsigned int /*ClientId*/, unsigned int ShipId)
+void IClientImpl::SendCommonPlayerTradeStopTradeRequest(unsigned int /*ClientId*/, unsigned int shipID)
 {
-    FClientGameobj* const Found = ClientObjDb_FindObject(ShipId, 1);
-    if (Found != nullptr && Found->ManagerKind == EClientGameobjKind::Ship)
+    CClientGameobj* const found = ClientObjDB_FindObject(shipID, 1);
+    if (found != nullptr && found->m_ManagerKind == ClientGameobjKind::SHIP)
     {
-        FClientShipGameobj* const Ship = static_cast<FClientShipGameobj*>(Found);
-        Ship->ShipFlags = (unsigned char)(Ship->ShipFlags & ~kShipFlagTradeRequest);
-        ChatGroupTradeRequestRemoved(ShipId); // FUN_0046b520
+        CClientShipGameobj* const ship = static_cast<CClientShipGameobj*>(found);
+        ship->m_ShipFlags = (unsigned char)(ship->m_ShipFlags & ~SHIP_FLAG_TRADE_REQUEST);
+        ChatGroupTradeRequestRemoved(shipID); // FUN_0046b520
     }
-    G_bTradeRequested = 0; // DAT_00674b00
-    --G_PendingTradeRequestCount;
+    g_TradeRequested = 0; // DAT_00674b00
+    --g_PendingTradeRequestCount;
 }
 
 // FUN_005a6380 (RET 0x10) -- ch2 0x52 PLAYERLIST (add): the name, the player id, a byte flag.
-void IClientImpl::SendServerPlayerListAdd(unsigned int /*ClientId*/, const wchar_t* Name, unsigned int PlayerId,
-                                          bool bAlreadyPresent)
+void IClientImpl::SendServerPlayerListAdd(unsigned int /*ClientId*/, const wchar_t* name, unsigned int playerID,
+                                          bool alreadyPresent)
 {
-    std::wstring const NameCopy(Name, wcslen(Name));
+    std::wstring const nameCopy(name, wcslen(name));
     // FUN_005a70b0: map insert, an existing entry kept.
-    std::map<unsigned, std::wstring>::iterator const It =
-        G_PlayerListNames.insert(std::make_pair((unsigned)PlayerId, std::wstring())).first;
-    It->second = NameCopy;
-    ChatPlayerJoined(Name, PlayerId, (unsigned char)bAlreadyPresent == 0);
+    std::map<unsigned, std::wstring>::iterator const it =
+        g_PlayerListNames.insert(std::make_pair((unsigned)playerID, std::wstring())).first;
+    it->second = nameCopy;
+    ChatPlayerJoined(name, playerID, (unsigned char)alreadyPresent == 0);
 }
 
 // FUN_005a64f0 (RET 8) -- ch2 0x52 PLAYERLIST (remove).
-void IClientImpl::SendServerPlayerListRemove(unsigned int /*ClientId*/, unsigned int PlayerId)
+void IClientImpl::SendServerPlayerListRemove(unsigned int /*ClientId*/, unsigned int playerID)
 {
     // Retail inserts here too (005a654f, FUN_005a70b0), so an unknown id gets an empty entry, and
     // nothing ever erases from DAT_0067e770; it then copies the name into a local nothing reads.
     // Nothing reads the map at all; the port erases the departing player's entry.
-    G_PlayerListNames.erase((unsigned)PlayerId);
-    ChatPlayerLeft(PlayerId, true);
+    g_PlayerListNames.erase((unsigned)playerID);
+    ChatPlayerLeft(playerID, true);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -637,8 +637,8 @@ void IClientImpl::SendServerPlayerListRemove(unsigned int /*ClientId*/, unsigned
 
 // IChatClient slot 0, LAB_005a6250 (RET 0x10) -- ch1 CHATMSG: FUN_0046a150. TargetId is not
 // read.
-void IClientImpl::SendCommonChatMsg(CHAT_ID /*TargetId*/, CHAT_ID SenderId, unsigned long Size,
-                                    const void* Data)
+void IClientImpl::SendCommonChatMsg(ChatID /*TargetId*/, ChatID senderID, unsigned long size,
+                                    const void* data)
 {
-    ChatDispatchIncoming(SenderId, Data, (unsigned)Size);
+    ChatDispatchIncoming(senderID, data, (unsigned)size);
 }

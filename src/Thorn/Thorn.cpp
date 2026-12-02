@@ -11,7 +11,7 @@
 #include "Thorn.h"
 #include "bit_cast.h"
 #include "text_or_empty.h"
-#include "dacom_factory.h"   // FDacomComponentFactory
+#include "dacom_factory.h"   // CDacomComponentFactory
 #include "readfile.h"
 #include "ThornScene.h"
 
@@ -27,544 +27,544 @@ namespace
 {
 }
 
-void ThornFdump(const char* Message)
+void ThornFdump(const char* message)
 {
-    if (Message != nullptr)
-        OutputDebugStringA(Message);
-    if (FDUMP != nullptr)
+    if (message != nullptr)
+        OutputDebugStringA(message);
+    if (g_Fdump != nullptr)
     {
-        FDUMP(kFdumpWarning, "%s(%d) : WARNING:General:%s", "Thorn.cpp", 0,
-              TextOrEmpty(Message));
+        g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", "Thorn.cpp", 0,
+              TextOrEmpty(message));
     }
 }
 
-bool ThornNameEqual(const char* Left, const char* Right)
+bool ThornNameEqual(const char* left, const char* right)
 {
-    if (Left == nullptr || Right == nullptr)
+    if (left == nullptr || right == nullptr)
         return false;
     // Retail's IID-table lookups here compare case-insensitively.
-    return _stricmp(Left, Right) == 0;
+    return _stricmp(left, right) == 0;
 }
 
-I3DMathEngine* ThornAcquire3DMathEngine()
+CI3DMathEngine* ThornAcquire3DMathEngine()
 {
-    I3DMathEngine* MathEngine;
-    ICOManager* Manager = DACOM_Acquire();
+    CI3DMathEngine* mathEngine;
+    ICOManager* manager = DACOM_Acquire();
 
-    FAggDescC Desc;
-    Desc.Size = G_AggDescSizeMath;
-    Desc.NameAt4 = G_Name3DMathEngine;
-    Desc.Outer = nullptr;
-    Manager->CreateInstance(reinterpret_cast<AGGDESC*>(&Desc),
-                            reinterpret_cast<void**>(&MathEngine));
-    return MathEngine;
+    AggDescC desc;
+    desc.size = AGG_DESC_SIZE_MATH;
+    desc.nameAt4 = g_Name3DMathEngine;
+    desc.outer = nullptr;
+    manager->CreateInstance(reinterpret_cast<Aggdesc*>(&desc),
+                            reinterpret_cast<void**>(&mathEngine));
+    return mathEngine;
 }
 
 namespace
 {
     // Lua 3.2 process state: ThornLua.cpp (FUN_06f24c80 / FUN_06f24cb0).
 
-    class FThornDefaultSaveParser final : public IThornSaveParser
+    class CThornDefaultSaveParser final : public IThornSaveParser
     {
     public:
-        explicit FThornDefaultSaveParser(FThornScene& Scene)
-            : Scene_(Scene), EntityCount_(0), EventCount_(0), DurationMs_(0)
+        explicit CThornDefaultSaveParser(ThornScene& scene)
+            : m_Scene(scene), m_EntityCount(0), m_EventCount(0), m_DurationMs(0)
         {
         }
 
-        void DACOM_API SetEntityCount(unsigned int Count) override { EntityCount_ = Count; }
-        void DACOM_API SetEventCount(unsigned int Count) override { EventCount_ = Count; }
-        void DACOM_API SetDuration(unsigned int Ms) override { DurationMs_ = Ms; }
+        void DACOM_API SetEntityCount(unsigned int count) override { m_EntityCount = count; }
+        void DACOM_API SetEventCount(unsigned int count) override { m_EventCount = count; }
+        void DACOM_API SetDuration(unsigned int ms) override { m_DurationMs = ms; }
 
-        GENRESULT DACOM_API Save(IFileSystem* FileSystem, IScriptEngine* Engine,
-                                 IThornComContext* ComContext) override
+        Genresult DACOM_API Save(IFileSystem* fileSystem, IScriptEngine* engine,
+                                 IThornComContext* comContext) override
         {
             // The default writer needs FS, engine, and either entities or a nonzero duration.
-            if (FileSystem == nullptr || Engine == nullptr ||
-                (EntityCount_ == 0 && DurationMs_ == 0))
+            if (fileSystem == nullptr || engine == nullptr ||
+                (m_EntityCount == 0 && m_DurationMs == 0))
                 return GR_GENERIC;
-            return Scene_.SaveToFileSystem(FileSystem, ComContext, DurationMs_);
+            return m_Scene.SaveToFileSystem(fileSystem, comContext, m_DurationMs);
         }
 
     private:
-        FThornScene& Scene_;
-        unsigned int EntityCount_;
-        unsigned int EventCount_;
-        unsigned int DurationMs_;
+        ThornScene& m_Scene;
+        unsigned int m_EntityCount;
+        unsigned int m_EventCount;
+        unsigned int m_DurationMs;
     };
 
-    struct FThornFileSystemRelease
+    struct ThornFileSystemRelease
     {
-        void operator()(IFileSystem* FileSystem) const { FileSystem->Release(); }
+        void operator()(IFileSystem* fileSystem) const { fileSystem->Release(); }
     };
 
-    struct FThornContextTailRelease
+    struct ThornContextTailRelease
     {
-        explicit FThornContextTailRelease(IThornComContext*& Context) : Context_(Context) {}
-        ~FThornContextTailRelease() noexcept(false)
+        explicit ThornContextTailRelease(IThornComContext*& contextValue) : context(contextValue) {}
+        ~ThornContextTailRelease() noexcept(false)
         {
             // A callback may install a new context during Clear.
-            if (Context_ != nullptr)
+            if (context != nullptr)
             {
-                Context_->Release();
-                Context_ = nullptr;
+                context->Release();
+                context = nullptr;
             }
         }
-        IThornComContext*& Context_;
+        IThornComContext*& context;
     };
 
     // FUN_06f37b50 stores three vtables: +0 IScriptEngine (.rdata:06f5ad50), +4
     // IGeoTransformControl (06f5ad34, seven slots) and +8 IScriptControl (06f5ad18, seven
     // slots) -- three real bases, answered by the {IID, offset} table at .rdata:06f5b010
     // (offsets 0 / 4 / 8).
-    class FScriptEngine final : public IScriptEngine, public IGeoTransformControl,
+    class CScriptEngine final : public IScriptEngine, public IGeoTransformControl,
                                 public IScriptControl
     {
     public:
         // FUN_06f37b50 (0x118-byte object): +0/+4/+8 the three facet vtables,
-        // +0xc a VC6 basic_string (ScriptPath_ -- assigned by LAB_06f38110
+        // +0xc a VC6 basic_string (m_ScriptPath -- assigned by LAB_06f38110
         // LoadFromPath / LAB_06f38590 SaveToPath, read back only by
         // SavePath as the "FileSystem"/"DOS" AGGDESC DataPath), the scene
         // containers (+0xa4 map, +0xbc/+0xcc/+0xdc vectors, +0xe8/+0xf4
         // lists), +0x108 controlling unknown and +0x10c the embedded inner
         // unknown {PTR_LAB_06f5b004, RefCount=1, Owner}.
-        FScriptEngine()
-            : Outer_(nullptr),
-              Inner_(this, &FScriptEngine::InnerQueryInterface, &FScriptEngine::InnerDestroy),
-              ComContext_(nullptr), ContextTailRelease_(ComContext_), LoadParser_(nullptr), SaveParser_(nullptr)
+        CScriptEngine()
+            : m_Outer(nullptr),
+              m_Inner(this, &CScriptEngine::InnerQueryInterface, &CScriptEngine::InnerDestroy),
+              m_ComContext(nullptr), m_ContextTailRelease(m_ComContext), m_LoadParser(nullptr), m_SaveParser(nullptr)
         {
-            Outer_ = &Inner_;
-            Scene_.ForwardCsys().Translation = {0.0f, 0.0f, 0.0f};
-            std::memset(&Scene_.ForwardCsys().Rotation, 0, sizeof(Scene_.ForwardCsys().Rotation));
-            Scene_.ForwardCsys().Rotation.E[0][0] = 1.0f;
-            Scene_.ForwardCsys().Rotation.E[1][1] = 1.0f;
-            Scene_.ForwardCsys().Rotation.E[2][2] = 1.0f;
+            m_Outer = &m_Inner;
+            m_Scene.ForwardCsys().translation = {0.0f, 0.0f, 0.0f};
+            std::memset(&m_Scene.ForwardCsys().rotation, 0, sizeof(m_Scene.ForwardCsys().rotation));
+            m_Scene.ForwardCsys().rotation.e[0][0] = 1.0f;
+            m_Scene.ForwardCsys().rotation.e[1][1] = 1.0f;
+            m_Scene.ForwardCsys().rotation.e[2][2] = 1.0f;
             // FUN_06f37b50 initializes the inverse to identity/+0 directly.
-            TransformSetIdentity(SceneCsys_);
+            TransformSetIdentity(m_SceneCsys);
         }
 
-        ~FScriptEngine() noexcept(false)
+        ~CScriptEngine() noexcept(false)
         {
             // FUN_06f37e00 releases the COM context twice, re-checking for null between calls;
             // this pairs with SetComContext's double AddRef.
-            if (ComContext_ != nullptr)
+            if (m_ComContext != nullptr)
             {
-                ComContext_->Release();
-                if (ComContext_ != nullptr)
+                m_ComContext->Release();
+                if (m_ComContext != nullptr)
                 {
-                    ComContext_->Release();
-                    ComContext_ = nullptr;
+                    m_ComContext->Release();
+                    m_ComContext = nullptr;
                 }
             }
             // The scene is cleared only after both context releases.
-            Scene_.Clear();
+            m_Scene.Clear();
         }
 
         // COM aggregation (LAB_06f3f4c0 factory): the public facets' QI/AddRef/Release
         // (FUN_06f3f7a0 / 7c0 / 7e0) forward to the controlling unknown at +0x108, either the
         // aggregating Outer or the object's own inner unknown at +0x10c.
-        IDAComponent* Aggregate(IDAComponent* Outer)
+        IDAComponent* Aggregate(IDAComponent* outer)
         {
-            Outer_ = (Outer != nullptr) ? Outer : static_cast<IDAComponent*>(&Inner_);
-            return &Inner_;
+            m_Outer = (outer != nullptr) ? outer : static_cast<IDAComponent*>(&m_Inner);
+            return &m_Inner;
         }
 
-        GENRESULT DACOM_API QueryInterface(const char* Iid, void** Out) override
+        Genresult DACOM_API QueryInterface(const char* iid, void** out) override
         {
-            return Outer_->QueryInterface(Iid, Out);
+            return m_Outer->QueryInterface(iid, out);
         }
 
-        unsigned long DACOM_API AddRef() override { return Outer_->AddRef(); }
+        unsigned long DACOM_API AddRef() override { return m_Outer->AddRef(); }
 
-        unsigned long DACOM_API Release() override { return Outer_->Release(); }
+        unsigned long DACOM_API Release() override { return m_Outer->Release(); }
 
         // LAB_06f3f690 (inner unknown slot 0): the table walk (.rdata:06f5b010) is a plain
         // case-sensitive strcmp, unlike the module's other dispatchers. A hit AddRefs through
         // the facet's own (delegating) AddRef.
-        GENRESULT NonDelegatingQueryInterface(const char* Iid, void** Out)
+        Genresult NonDelegatingQueryInterface(const char* iid, void** out)
         {
-            void* Interface;
-            if (std::strcmp(Iid, Iids::ScriptEngine) == 0)
-                Interface = static_cast<IScriptEngine*>(this);
-            else if (std::strcmp(Iid, Iids::GeoTransformControl) == 0)
-                Interface = static_cast<IGeoTransformControl*>(this);
-            else if (std::strcmp(Iid, Iids::ScriptControl) == 0)
-                Interface = static_cast<IScriptControl*>(this);
+            void* interfaceObject;
+            if (std::strcmp(iid, Iids::g_ScriptEngine) == 0)
+                interfaceObject = static_cast<IScriptEngine*>(this);
+            else if (std::strcmp(iid, Iids::g_GeoTransformControl) == 0)
+                interfaceObject = static_cast<IGeoTransformControl*>(this);
+            else if (std::strcmp(iid, Iids::g_ScriptControl) == 0)
+                interfaceObject = static_cast<IScriptControl*>(this);
             else
             {
-                *Out = nullptr;
+                *out = nullptr;
                 return GR_INTERFACE_UNSUPPORTED;
             }
 
             AddRef();
-            *Out = Interface;
+            *out = interfaceObject;
             return GR_OK;
         }
 
-        static GENRESULT InnerQueryInterface(void* Owner, const char* Iid, void** Out)
+        static Genresult InnerQueryInterface(void* owner, const char* iid, void** out)
         {
-            return static_cast<FScriptEngine*>(Owner)->NonDelegatingQueryInterface(Iid, Out);
+            return static_cast<CScriptEngine*>(owner)->NonDelegatingQueryInterface(iid, out);
         }
 
         // LAB_06f3f760 (inner Release, count reached 0): FUN_06f37e00 dtor +
         // operator delete on the owner.
-        static void InnerDestroy(void* Owner) { delete static_cast<FScriptEngine*>(Owner); }
+        static void InnerDestroy(void* owner) { delete static_cast<CScriptEngine*>(owner); }
 
-        GENRESULT DACOM_API Slot3(void* A, void* B) override
+        Genresult DACOM_API Slot3(void* a, void* b) override
         {
             // LAB_06f3a910: returns 0.
-            (void)A;
-            (void)B;
+            (void)a;
+            (void)b;
             return GR_OK;
         }
 
-        GENRESULT DACOM_API Load(IFileSystem* FileSystem) override
+        Genresult DACOM_API Load(IFileSystem* fileSystem) override
         {
             // LAB_06f38250: a NULL FS returns 0 without creating a parser.
-            if (Scene_.PlaybackState() != 0)
-                Scene_.Clear();
-            if (FileSystem == nullptr)
+            if (m_Scene.PlaybackState() != 0)
+                m_Scene.Clear();
+            if (fileSystem == nullptr)
                 return GR_OK;
-            const bool bDefaultParser = LoadParser_ == nullptr;
-            if (bDefaultParser)
-                LoadParser_ = ThornCreateLuaLoadParser(&Scene_);
-            GENRESULT Result = GR_GENERIC;
-            const GENRESULT LoadResult = LoadParser_->Load(FileSystem);
-            if (LoadResult >= 0)
+            const bool defaultParser = m_LoadParser == nullptr;
+            if (defaultParser)
+                m_LoadParser = ThornCreateLuaLoadParser(&m_Scene);
+            Genresult result = GR_GENERIC;
+            const Genresult loadResult = m_LoadParser->Load(fileSystem);
+            if (loadResult >= 0)
             {
-                Scene_.SetDuration((int)LoadParser_->GetDuration());
-                LoadParser_->Build(FileSystem,
-                                   static_cast<IScriptEngine*>(this), ComContext_);
-                Scene_.MarkLoaded();
-                Scene_.FinalizeLoad((int)LoadParser_->GetDuration());
-                Result = GR_OK;
+                m_Scene.SetDuration((int)m_LoadParser->GetDuration());
+                m_LoadParser->Build(fileSystem,
+                                   static_cast<IScriptEngine*>(this), m_ComContext);
+                m_Scene.MarkLoaded();
+                m_Scene.FinalizeLoad((int)m_LoadParser->GetDuration());
+                result = GR_OK;
             }
-            if (bDefaultParser)
+            if (defaultParser)
             {
-                if (LoadParser_ != nullptr)
-                    LoadParser_->Destroy(1);
-                LoadParser_ = nullptr;
+                if (m_LoadParser != nullptr)
+                    m_LoadParser->Destroy(1);
+                m_LoadParser = nullptr;
             }
-            if (Result < 0)
-                return Result;
+            if (result < 0)
+                return result;
 
             // Exactly one monitor and camera, with no existing SET_CAMERA event, produces a
             // zero-time default event.
-            int MonitorCount = 0;
-            int CameraCount = 0;
-            int MonitorIndex = 0;
-            int CameraIndex = 0;
-            for (unsigned long Index = 0; Index < Scene_.EntityCount(); ++Index)
+            int monitorCount = 0;
+            int cameraCount = 0;
+            int monitorIndex = 0;
+            int cameraIndex = 0;
+            for (unsigned long index = 0; index < m_Scene.EntityCount(); ++index)
             {
-                const int Handle = (int)reinterpret_cast<std::intptr_t>(
-                    GetEntityHandle((int)Index));
-                const FThornEntity* Entity = Scene_.EntityAt(Handle);
-                if (Entity->Snap.Type == kThornEntityMonitor)
+                const int handle = (int)reinterpret_cast<std::intptr_t>(
+                    GetEntityHandle((int)index));
+                const CThornEntity* entity = m_Scene.EntityAt(handle);
+                if (entity->m_Snap.type == THORN_ENTITY_MONITOR)
                 {
-                    ++MonitorCount;
-                    MonitorIndex = (int)Index;
+                    ++monitorCount;
+                    monitorIndex = (int)index;
                 }
-                else if (Entity->Snap.Type == kThornEntityCamera)
+                else if (entity->m_Snap.type == THORN_ENTITY_CAMERA)
                 {
-                    ++CameraCount;
-                    CameraIndex = (int)Index;
+                    ++cameraCount;
+                    cameraIndex = (int)index;
                 }
             }
-            if (MonitorCount != 1 || CameraCount != 1 || Scene_.HasEventType(kThornTypeSetCamera))
-                return Result;
+            if (monitorCount != 1 || cameraCount != 1 || m_Scene.HasEventType(THORN_TYPE_SET_CAMERA))
+                return result;
 
-            int Desc[11] = {};
-            Desc[0] = kThornTypeSetCamera;
-            Desc[5] = -1;
-            Desc[7] = MonitorIndex;
-            Desc[8] = CameraIndex;
+            int desc[11] = {};
+            desc[0] = THORN_TYPE_SET_CAMERA;
+            desc[5] = -1;
+            desc[7] = monitorIndex;
+            desc[8] = cameraIndex;
             // Retail constructs this heap event and never frees it.
-            FThornEvent* Temporary = new(std::nothrow) FThornEvent(kThornTypeSetCamera, Desc);
-            const void* TemporaryDesc = Temporary != nullptr
-                ? &Temporary->SetCameraDesc : nullptr;
-            int EventId;
-            AddEvent(TemporaryDesc, &EventId);
-            return Result;
+            CThornEvent* temporary = new(std::nothrow) CThornEvent(THORN_TYPE_SET_CAMERA, desc);
+            const void* temporaryDesc = temporary != nullptr
+                ? &temporary->m_SetCameraDesc : nullptr;
+            int eventID;
+            AddEvent(temporaryDesc, &eventID);
+            return result;
         }
 
-        GENRESULT DACOM_API Save(IFileSystem* FileSystem) override
+        Genresult DACOM_API Save(IFileSystem* fileSystem) override
         {
-            if (FileSystem == nullptr)
+            if (fileSystem == nullptr)
                 return GR_GENERIC;
-            IFileSystem* Fs = FileSystem;
-            Fs->AddRef();
-            std::unique_ptr<IFileSystem, FThornFileSystemRelease> FileSystemReference(Fs);
-            const bool bDefaultParser = SaveParser_ == nullptr;
-            if (bDefaultParser)
-                SaveParser_ = new(std::nothrow) FThornDefaultSaveParser(Scene_);
-            SaveParser_->SetEntityCount((unsigned int)Scene_.LiveEntityCount());
-            SaveParser_->SetEventCount((unsigned int)Scene_.EventCount());
-            SaveParser_->SetDuration((unsigned int)Scene_.DurationMs());
-            const GENRESULT Hr = SaveParser_->Save(Fs, static_cast<IScriptEngine*>(this), ComContext_);
-            if (bDefaultParser)
+            IFileSystem* fs = fileSystem;
+            fs->AddRef();
+            std::unique_ptr<IFileSystem, ThornFileSystemRelease> fileSystemReference(fs);
+            const bool defaultParser = m_SaveParser == nullptr;
+            if (defaultParser)
+                m_SaveParser = new(std::nothrow) CThornDefaultSaveParser(m_Scene);
+            m_SaveParser->SetEntityCount((unsigned int)m_Scene.LiveEntityCount());
+            m_SaveParser->SetEventCount((unsigned int)m_Scene.EventCount());
+            m_SaveParser->SetDuration((unsigned int)m_Scene.DurationMs());
+            const Genresult hr = m_SaveParser->Save(fs, static_cast<IScriptEngine*>(this), m_ComContext);
+            if (defaultParser)
             {
                 // Retail reloads the member after the callbacks and deallocates without a
                 // virtual destructor call.
-                ::operator delete(SaveParser_);
-                SaveParser_ = nullptr;
+                ::operator delete(m_SaveParser);
+                m_SaveParser = nullptr;
             }
-            return Hr;
+            return hr;
         }
 
-        unsigned long DACOM_API GetEntityCount() override { return Scene_.LiveEntityCount(); }
+        unsigned long DACOM_API GetEntityCount() override { return m_Scene.LiveEntityCount(); }
 
-        void* DACOM_API GetEntityHandle(int Index) override { return Scene_.EntityHandle(Index); }
+        void* DACOM_API GetEntityHandle(int index) override { return m_Scene.EntityHandle(index); }
 
-        void* DACOM_API GetEntityDescInOrder(int Index) override
+        void* DACOM_API GetEntityDescInOrder(int index) override
         {
             // LAB_06f388c0: same inorder walk as slot 7, inner vtable+0x1C snapshot; fail → 0.
-            return Scene_.EntitySnapInorder(Index);
+            return m_Scene.EntitySnapInorder(index);
         }
 
-        void* DACOM_API GetEntityDesc(int Index) override { return Scene_.EntitySnap(Index); }
+        void* DACOM_API GetEntityDesc(int index) override { return m_Scene.EntitySnap(index); }
 
-        GENRESULT DACOM_API GetEntityPosition(int Index, Vector* OutVec3) override
+        Genresult DACOM_API GetEntityPosition(int index, Vector* outVec3) override
         {
-            return Scene_.GetEntityPos(Index, OutVec3);
+            return m_Scene.GetEntityPos(index, outVec3);
         }
 
-        GENRESULT DACOM_API GetEntityOrientation(int Index, Matrix* OutMat9) override
+        Genresult DACOM_API GetEntityOrientation(int index, Matrix* outMat9) override
         {
-            return Scene_.GetEntityOrient(Index, OutMat9);
+            return m_Scene.GetEntityOrient(index, outMat9);
         }
 
-        GENRESULT DACOM_API AttachEntity(int Index, void* EngineObj) override
+        Genresult DACOM_API AttachEntity(int index, void* engineObj) override
         {
-            if ((unsigned int)Index >= Scene_.EntityCount())
+            if ((unsigned int)index >= m_Scene.EntityCount())
                 return GR_GENERIC;
-            return Scene_.Attach(Index, EngineObj);
+            return m_Scene.Attach(index, engineObj);
         }
 
-        GENRESULT DACOM_API DetachEntity(int Index) override
+        Genresult DACOM_API DetachEntity(int index) override
         {
-            if ((unsigned int)Index >= Scene_.EntityCount())
+            if ((unsigned int)index >= m_Scene.EntityCount())
                 return GR_GENERIC;
-            return Scene_.Detach(Index);
+            return m_Scene.Detach(index);
         }
 
-        unsigned long DACOM_API GetEventCount() override { return Scene_.EventCount(); }
+        unsigned long DACOM_API GetEventCount() override { return m_Scene.EventCount(); }
 
-        void* DACOM_API GetEventByIndex(int Index) override
+        void* DACOM_API GetEventByIndex(int index) override
         {
-            return Scene_.EventDescByIndex(Index);
+            return m_Scene.EventDescByIndex(index);
         }
 
-        void* DACOM_API GetEventById(int Id) override { return Scene_.EventDescById(Id); }
+        void* DACOM_API GetEventByID(int id) override { return m_Scene.EventDescByID(id); }
 
-        int DACOM_API GetScriptDuration() override { return Scene_.DurationMs(); }
+        int DACOM_API GetScriptDuration() override { return m_Scene.DurationMs(); }
 
-        GENRESULT DACOM_API SetScriptDuration(int Ms) override
+        Genresult DACOM_API SetScriptDuration(int ms) override
         {
-            Scene_.SetDuration(Ms);
+            m_Scene.SetDuration(ms);
             return GR_OK;
         }
 
-        int DACOM_API GetClockMs() override { return Scene_.ClockMs(); }
+        int DACOM_API GetClockMs() override { return m_Scene.ClockMs(); }
 
-        GENRESULT __thiscall SetLooping(unsigned char Value) override
+        Genresult __thiscall SetLooping(unsigned char value) override
         {
             // LAB_06f39430: byte at +0x30.
-            Scene_.SetLoop(Value);
+            m_Scene.SetLoop(value);
             return GR_OK;
         }
 
-        GENRESULT DACOM_API GetPlayState() override
+        Genresult DACOM_API GetPlayState() override
         {
             // LAB_06f39440: return this+0x2c.
-            return (GENRESULT)Scene_.PlaybackState();
+            return (Genresult)m_Scene.PlaybackState();
         }
 
-        GENRESULT DACOM_API StartPlayback(int Arg) override { return Scene_.StartPlayback(Arg); }
+        Genresult DACOM_API StartPlayback(int arg) override { return m_Scene.StartPlayback(arg); }
 
-        GENRESULT DACOM_API StopPlayback() override { return Scene_.StopPlayback(); }
+        Genresult DACOM_API StopPlayback() override { return m_Scene.StopPlayback(); }
 
-        GENRESULT DACOM_API PausePlayback() override { return Scene_.PausePlayback(); }
+        Genresult DACOM_API PausePlayback() override { return m_Scene.PausePlayback(); }
 
-        GENRESULT DACOM_API Slot25Start(int Arg) override
+        Genresult DACOM_API Slot25Start(int arg) override
         {
             // LAB_06f39450: tail-jumps to slot 22 through the vtable.
-            return StartPlayback(Arg);
+            return StartPlayback(arg);
         }
 
-        GENRESULT DACOM_API TickPlayback(int DtMs) override { return Scene_.Tick(DtMs); }
+        Genresult DACOM_API TickPlayback(int dtMs) override { return m_Scene.Tick(dtMs); }
 
-        GENRESULT DACOM_API Slot27(void* A) override
+        Genresult DACOM_API Slot27(void* a) override
         {
-            (void)A;
+            (void)a;
             return GR_OK;
         }
 
-        GENRESULT DACOM_API Slot28(void* A, void* B) override
+        Genresult DACOM_API Slot28(void* a, void* b) override
         {
-            (void)A;
-            (void)B;
+            (void)a;
+            (void)b;
             return GR_OK;
         }
 
-        GENRESULT DACOM_API Slot29(void* A, void* B, void* C) override
+        Genresult DACOM_API Slot29(void* a, void* b, void* c) override
         {
-            (void)A;
-            (void)B;
-            (void)C;
+            (void)a;
+            (void)b;
+            (void)c;
             return GR_GENERIC;
         }
 
-        GENRESULT DACOM_API Slot30(void* A, void* B, void* C) override
+        Genresult DACOM_API Slot30(void* a, void* b, void* c) override
         {
-            (void)A;
-            (void)B;
-            (void)C;
+            (void)a;
+            (void)b;
+            (void)c;
             return GR_GENERIC;
         }
 
-        unsigned long DACOM_API GetUserPropCount(int Index) override
+        unsigned long DACOM_API GetUserPropCount(int index) override
         {
             // LAB_06f38ca0: lookup entity; return inner+0x80 (_Mysize of string userprops).
-            return Scene_.UserPropCount(Index);
+            return m_Scene.UserPropCount(index);
         }
 
-        const char* DACOM_API GetUserPropKey(int Index, int N) override
+        const char* DACOM_API GetUserPropKey(int index, int n) override
         {
             // LAB_06f38d20: N-th inorder key of the same map as slots 33/34 (inner+0x74).
-            return Scene_.UserPropKey(Index, N);
+            return m_Scene.UserPropKey(index, n);
         }
 
-        GENRESULT DACOM_API GetUserProp(void* Handle, const char* Key, char** Out) override
+        Genresult DACOM_API GetUserProp(void* handle, const char* key, char** out) override
         {
-            return Scene_.UserProp(Handle, Key, Out);
+            return m_Scene.UserProp(handle, key, out);
         }
 
-        GENRESULT DACOM_API SetUserProp(int Index, const char* Key, const char* Value) override
+        Genresult DACOM_API SetUserProp(int index, const char* key, const char* value) override
         {
-            return Scene_.SetUserProp(Index, Key, Value);
+            return m_Scene.SetUserProp(index, key, value);
         }
 
-        GENRESULT DACOM_API AddEntity(void* Desc, int* OutIndex) override
+        Genresult DACOM_API AddEntity(void* desc, int* outIndex) override
         {
-            return Scene_.AddEntityFromDesc(Desc, OutIndex);
+            return m_Scene.AddEntityFromDesc(desc, outIndex);
         }
 
-        GENRESULT DACOM_API RemoveEntity(int Index) override
+        Genresult DACOM_API RemoveEntity(int index) override
         {
-            return Scene_.RemoveEntityAt(Index);
+            return m_Scene.RemoveEntityAt(index);
         }
 
-        GENRESULT DACOM_API UpdateEntity(int Index, void* Desc) override
+        Genresult DACOM_API UpdateEntity(int index, void* desc) override
         {
-            return Scene_.UpdateEntityFromDesc(Index, Desc);
+            return m_Scene.UpdateEntityFromDesc(index, desc);
         }
 
-        GENRESULT DACOM_API AddEvent(const void* Desc, int* OutId) override
+        Genresult DACOM_API AddEvent(const void* desc, int* outID) override
         {
-            return Scene_.AddEventFromDesc(Desc, OutId);
+            return m_Scene.AddEventFromDesc(desc, outID);
         }
 
-        GENRESULT DACOM_API RemoveEvent(int Id) override
+        Genresult DACOM_API RemoveEvent(int id) override
         {
-            return Scene_.RemoveEventById(Id);
+            return m_Scene.RemoveEventByID(id);
         }
 
-        GENRESULT DACOM_API SetComContext(IThornComContext* Com) override
+        Genresult DACOM_API SetComContext(IThornComContext* com) override
         {
             // FUN_06f3a380: the old context (+0x1c) is released twice and the new one AddRef'd
             // twice.
-            if (ComContext_ != nullptr)
+            if (m_ComContext != nullptr)
             {
-                ComContext_->Release();
-                if (ComContext_ != nullptr)
+                m_ComContext->Release();
+                if (m_ComContext != nullptr)
                 {
-                    ComContext_->Release();
-                    ComContext_ = nullptr;
+                    m_ComContext->Release();
+                    m_ComContext = nullptr;
                 }
             }
-            if (ComContext_ != Com)
+            if (m_ComContext != com)
             {
-                if (ComContext_ != nullptr)
+                if (m_ComContext != nullptr)
                 {
-                    ComContext_->Release();
-                    ComContext_ = nullptr;
+                    m_ComContext->Release();
+                    m_ComContext = nullptr;
                 }
-                ComContext_ = Com;
-                if (Com != nullptr)
-                    Com->AddRef();
+                m_ComContext = com;
+                if (com != nullptr)
+                    com->AddRef();
             }
-            if (ComContext_ != nullptr)
+            if (m_ComContext != nullptr)
             {
-                ComContext_->AddRef();
+                m_ComContext->AddRef();
                 return GR_OK;
             }
             return GR_GENERIC;
         }
 
-        GENRESULT DACOM_API SetLoadParser(IThornLoadParser* Parser) override
+        Genresult DACOM_API SetLoadParser(IThornLoadParser* parser) override
         {
-            LoadParser_ = Parser;
+            m_LoadParser = parser;
             return GR_OK;
         }
 
-        GENRESULT DACOM_API SetSaveParser(IThornSaveParser* Parser) override
+        Genresult DACOM_API SetSaveParser(IThornSaveParser* parser) override
         {
-            SaveParser_ = Parser;
+            m_SaveParser = parser;
             return GR_OK;
         }
 
-        GENRESULT DACOM_API LoadFromPath(const char* Path) override
+        Genresult DACOM_API LoadFromPath(const char* path) override
         {
             // LAB_06f38110: a NULL path still goes to slot 4. The path is stored into the +0xc
             // string only on the non-NULL branch.
-            IFileSystem* FileSystem = nullptr;
-            if (Path != nullptr)
+            IFileSystem* fileSystem = nullptr;
+            if (path != nullptr)
             {
-                ScriptPath_ = Path;
-                FFileSystemDesc Desc = {};
-                Desc.Size = offsetof(FFileSystemDesc, MemBuffer);
-                Desc.ComponentName = "FileSystem";
-                Desc.Path = Path;
-                Desc.Access = GENERIC_READ;
-                Desc.ShareMode = FILE_SHARE_READ;
-                Desc.Creation = OPEN_EXISTING;
-                Desc.Flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
-                Desc.FindHandle = 0xFFFFFFFF;
-                ICOManager* Manager = DACOM_Acquire();
-                const GENRESULT Result = Manager->CreateInstance(
-                    reinterpret_cast<AGGDESC*>(&Desc),
-                    reinterpret_cast<void**>(&FileSystem));
-                if (Result < 0)
-                    return Result;
+                m_ScriptPath = path;
+                FileSystemDesc desc = {};
+                desc.m_Size = offsetof(FileSystemDesc, m_MemBuffer);
+                desc.m_ComponentName = "FileSystem";
+                desc.m_Path = path;
+                desc.m_Access = GENERIC_READ;
+                desc.m_ShareMode = FILE_SHARE_READ;
+                desc.m_Creation = OPEN_EXISTING;
+                desc.m_Flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
+                desc.m_FindHandle = 0xFFFFFFFF;
+                ICOManager* manager = DACOM_Acquire();
+                const Genresult result = manager->CreateInstance(
+                    reinterpret_cast<Aggdesc*>(&desc),
+                    reinterpret_cast<void**>(&fileSystem));
+                if (result < 0)
+                    return result;
             }
-            const GENRESULT Hr = Load(FileSystem);
-            if (FileSystem != nullptr)
-                FileSystem->Release();
-            return Hr;
+            const Genresult hr = Load(fileSystem);
+            if (fileSystem != nullptr)
+                fileSystem->Release();
+            return hr;
         }
 
-        GENRESULT DACOM_API SaveToPath(const char* Path) override
+        Genresult DACOM_API SaveToPath(const char* path) override
         {
             // LAB_06f38590: no null path gate; Release follows on both result paths, even when
             // the create failed.
-            ScriptPath_ = Path;
-            FFileSystemDesc Desc = {};
-            Desc.Size = offsetof(FFileSystemDesc, MemBuffer);
-            Desc.ComponentName = "FileSystem";
-            Desc.Path = ScriptPath_.c_str();
-            Desc.Access = GENERIC_READ | GENERIC_WRITE;
-            Desc.ShareMode = FILE_SHARE_READ;
-            Desc.Creation = CREATE_ALWAYS;
-            Desc.Flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
-            Desc.FindHandle = 0xFFFFFFFF;
-            IFileSystem* FileSystem;
-            ICOManager* Manager = DACOM_Acquire();
-            GENRESULT Result = Manager->CreateInstance(reinterpret_cast<AGGDESC*>(&Desc),
-                                                       reinterpret_cast<void**>(&FileSystem));
-            if (Result >= 0)
-                Result = Save(FileSystem);
-            FileSystem->Release();
-            return Result;
+            m_ScriptPath = path;
+            FileSystemDesc desc = {};
+            desc.m_Size = offsetof(FileSystemDesc, m_MemBuffer);
+            desc.m_ComponentName = "FileSystem";
+            desc.m_Path = m_ScriptPath.c_str();
+            desc.m_Access = GENERIC_READ | GENERIC_WRITE;
+            desc.m_ShareMode = FILE_SHARE_READ;
+            desc.m_Creation = CREATE_ALWAYS;
+            desc.m_Flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
+            desc.m_FindHandle = 0xFFFFFFFF;
+            IFileSystem* fileSystem;
+            ICOManager* manager = DACOM_Acquire();
+            Genresult result = manager->CreateInstance(reinterpret_cast<Aggdesc*>(&desc),
+                                                       reinterpret_cast<void**>(&fileSystem));
+            if (result >= 0)
+                result = Save(fileSystem);
+            fileSystem->Release();
+            return result;
         }
 
         // IGeoTransformControl facet (+4, .rdata:06f5ad34). QueryInterface / AddRef / Release
@@ -572,99 +572,99 @@ namespace
 
         // Slot 3, LAB_06f3b530: snapshot the inverse csys, copy the three floats into the
         // forward position, rebuild the inverse and push it to the bound entities.
-        GENRESULT DACOM_API SetPosition(const Vector* Position) override
+        Genresult DACOM_API SetPosition(const Vector* position) override
         {
-            Transform OldInverse = *SceneCsys();
-            const float* Source = &Position->x;
+            Transform oldInverse = *SceneCsys();
+            const float* source = &position->x;
             // Three raw forward copies, sequential, matching overlapping input (as retail).
-            for (int Index = 0; Index < 3; ++Index)
-                BitCopy((&ScenePos()->x)[Index], Source[Index]);
+            for (int index = 0; index < 3; ++index)
+                BitCopy((&ScenePos()->x)[index], source[index]);
             RebuildSceneCsys();
-            Scene_.PushBoundGeoFromScene(OldInverse, false);
+            m_Scene.PushBoundGeoFromScene(oldInverse, false);
             return GR_OK;
         }
 
         // Slot 4, LAB_06f3b6c0: the same for the nine orientation dwords.
-        GENRESULT DACOM_API SetOrientation(const Matrix* Orient9) override
+        Genresult DACOM_API SetOrientation(const Matrix* orient9) override
         {
-            Transform OldInverse = *SceneCsys();
-            const float* Source = &Orient9->E[0][0];
+            Transform oldInverse = *SceneCsys();
+            const float* source = &orient9->e[0][0];
             // A forward raw copy, one dword at a time (as retail).
-            for (int Index = 0; Index < 9; ++Index)
-                BitCopy((&SceneOrient()->E[0][0])[Index], Source[Index]);
+            for (int index = 0; index < 9; ++index)
+                BitCopy((&SceneOrient()->e[0][0])[index], source[index]);
             RebuildSceneCsys();
-            Scene_.PushBoundGeoFromScene(OldInverse, true);
+            m_Scene.PushBoundGeoFromScene(oldInverse, true);
             return GR_OK;
         }
 
         // Slot 5, LAB_06f3b860: three dwords from facet+0x54. Nothing is null-tested.
-        GENRESULT DACOM_API GetPosition(Vector* OutPosition) override
+        Genresult DACOM_API GetPosition(Vector* outPosition) override
         {
-            *OutPosition = *ScenePos();
+            *outPosition = *ScenePos();
             return GR_OK;
         }
 
         // Slot 6, LAB_06f3b880: nine dwords from facet+0x30.
-        GENRESULT DACOM_API GetOrientation(Matrix* OutOrient9) override
+        Genresult DACOM_API GetOrientation(Matrix* outOrient9) override
         {
-            *OutOrient9 = *SceneOrient();
+            *outOrient9 = *SceneOrient();
             return GR_OK;
         }
 
         // IScriptControl facet (+8, .rdata:06f5ad18). Each slot is an adjustor thunk into this
         // object's IScriptEngine slot.
         // Slot 3, LAB_06f3c080 -> +0x58, slot 22.
-        GENRESULT DACOM_API Start(int Arg) override { return StartPlayback(Arg); }
+        Genresult DACOM_API Start(int arg) override { return StartPlayback(arg); }
         // Slot 4, LAB_06f3c0a0 -> +0x68, slot 26.
-        GENRESULT DACOM_API Tick(int DtMs) override { return TickPlayback(DtMs); }
+        Genresult DACOM_API Tick(int dtMs) override { return TickPlayback(dtMs); }
         // Slot 5, LAB_06f3c0c0 -> +0x5c, slot 23.
-        GENRESULT DACOM_API Stop() override { return StopPlayback(); }
+        Genresult DACOM_API Stop() override { return StopPlayback(); }
         // Slot 6, LAB_06f3c0e0 -> +0x44, slot 17.
         int DACOM_API GetDuration() override { return GetScriptDuration(); }
 
-        Vector* ScenePos() { return &Scene_.ForwardCsys().Translation; }
-        Matrix* SceneOrient() { return &Scene_.ForwardCsys().Rotation; }
-        FThornScene& Scene() { return Scene_; }
+        Vector* ScenePos() { return &m_Scene.ForwardCsys().translation; }
+        Matrix* SceneOrient() { return &m_Scene.ForwardCsys().rotation; }
+        ThornScene& Scene() { return m_Scene; }
 
         void RebuildSceneCsys()
         {
             // Retail (06f3b9a0) calls 3DMath +0x38, then packs the inverse.
-            Scene_.BuildInverseCsys(&SceneCsys_);
+            m_Scene.BuildInverseCsys(&m_SceneCsys);
         }
 
-        const Transform* SceneCsys() const { return &SceneCsys_; }
+        const Transform* SceneCsys() const { return &m_SceneCsys; }
 
     private:
         // Retail +0x108 controlling unknown / +0x10c embedded inner unknown, which holds the
         // reference count.
-        IDAComponent* Outer_;
-        FThornInnerUnknown Inner_;
+        IDAComponent* m_Outer;
+        CThornInnerUnknown m_Inner;
         // Retail +0xc basic_string: the last path handed to LoadPath/SavePath.
-        std::string ScriptPath_;
-        IThornComContext* ComContext_;
+        std::string m_ScriptPath;
+        IThornComContext* m_ComContext;
         // Reverse member destruction: scene teardown, late context Release, path string.
-        FThornContextTailRelease ContextTailRelease_;
-        FThornScene Scene_;
-        Transform SceneCsys_;
-        IThornLoadParser* LoadParser_;
-        IThornSaveParser* SaveParser_;
+        ThornContextTailRelease m_ContextTailRelease;
+        ThornScene m_Scene;
+        Transform m_SceneCsys;
+        IThornLoadParser* m_LoadParser;
+        IThornSaveParser* m_SaveParser;
     };
 
-    enum EThornFactoryKind
+    enum ThornFactoryKind
     {
-        KindScriptEngine,
-        KindParamCurve,
-        KindSplinePos,
-        KindSplineOrient,
+        KIND_SCRIPT_ENGINE,
+        KIND_PARAM_CURVE,
+        KIND_SPLINE_POS,
+        KIND_SPLINE_ORIENT,
     };
 
-    // QueryInterface (an exact compare of G_FactoryIidCompareBytes = 0x17 bytes), AddRef and
-    // Release are FDacomComponentFactory's.
-    class FThornFactory final : public FDacomComponentFactory
+    // QueryInterface (an exact compare of FACTORY_IID_COMPARE_BYTES = 0x17 bytes), AddRef and
+    // Release are CDacomComponentFactory's.
+    class CThornFactory final : public CDacomComponentFactory
     {
     public:
-        FThornFactory(const char* InName, EThornFactoryKind Kind, bool bDeadSecondLinear)
-            : FDacomComponentFactory(InName), Kind_(Kind), bDeadSecondLinear_(bDeadSecondLinear)
+        CThornFactory(const char* inName, ThornFactoryKind kind, bool deadSecondLinear)
+            : CDacomComponentFactory(inName), m_Kind(kind), m_DeadSecondLinear(deadSecondLinear)
         {
         }
 
@@ -673,54 +673,54 @@ namespace
         // FUN_06f374d0 / FUN_06f37b50, controlling unknown at +0x70 / +0x108, and with an Outer
         // *[Desc+0xc] = inner without a NULL test. The post-init calls FUN_06f34830 /
         // FUN_06f3b520 return 0. The name compare is case-sensitive.
-        GENRESULT DACOM_API CreateInstance(AGGDESC* Desc, void** Instance) override
+        Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) override
         {
-            if (Desc->size != G_AggDescSizeThorn)
+            if (desc->size != AGG_DESC_SIZE_THORN)
             {
-                *Instance = nullptr;
+                *instance = nullptr;
                 return GR_INTERFACE_UNSUPPORTED;
             }
 
-            FAGGDESC14* Extended = reinterpret_cast<FAGGDESC14*>(Desc);
-            if (std::strcmp(Extended->NameAt4, Name) != 0)
+            Faggdesc14* extended = reinterpret_cast<Faggdesc14*>(desc);
+            if (std::strcmp(extended->nameAt4, m_Name) != 0)
             {
-                *Instance = nullptr;
+                *instance = nullptr;
                 return GR_INTERFACE_UNSUPPORTED;
             }
 
-            IDAComponent* Object = nullptr;
-            IDAComponent* Inner = nullptr;
-            if (Kind_ == KindScriptEngine)
+            IDAComponent* object = nullptr;
+            IDAComponent* inner = nullptr;
+            if (m_Kind == KIND_SCRIPT_ENGINE)
             {
-                FScriptEngine* Engine = new (std::nothrow) FScriptEngine();
-                if (Engine == nullptr)
+                CScriptEngine* engine = new (std::nothrow) CScriptEngine();
+                if (engine == nullptr)
                 {
-                    *Instance = nullptr;
+                    *instance = nullptr;
                     return GR_OUT_OF_MEMORY;
                 }
-                Inner = Engine->Aggregate(Extended->OuterUnknown);
-                Object = static_cast<IScriptEngine*>(Engine);
+                inner = engine->Aggregate(extended->outerUnknown);
+                object = static_cast<IScriptEngine*>(engine);
             }
-            else if (Kind_ == KindParamCurve)
+            else if (m_Kind == KIND_PARAM_CURVE)
             {
                 // 06f31e70 and its eleven factory clones: neither Desc+8 nor Desc+0xc is
                 // read; curves do not aggregate.
-                Object = ThornCreateParamCurve(Name, bDeadSecondLinear_);
-                if (Object == nullptr)
+                object = ThornCreateParamCurve(m_Name, m_DeadSecondLinear);
+                if (object == nullptr)
                 {
-                    *Instance = nullptr;
+                    *instance = nullptr;
                     return GR_OUT_OF_MEMORY;
                 }
             }
-            else if (Kind_ == KindSplinePos || Kind_ == KindSplineOrient)
+            else if (m_Kind == KIND_SPLINE_POS || m_Kind == KIND_SPLINE_ORIENT)
             {
                 // Only allocation failure returns -4 here; math is acquired lazily by spline
                 // operations.
-                Object = ThornCreateSplinePath(Name, Kind_ == KindSplineOrient, Extended->OuterUnknown,
-                                               &Inner);
-                if (Object == nullptr)
+                object = ThornCreateSplinePath(m_Name, m_Kind == KIND_SPLINE_ORIENT, extended->outerUnknown,
+                                               &inner);
+                if (object == nullptr)
                 {
-                    *Instance = nullptr;
+                    *instance = nullptr;
                     return GR_OUT_OF_MEMORY;
                 }
             }
@@ -729,36 +729,36 @@ namespace
                 return GR_GENERIC;
             }
 
-            if (Kind_ != KindParamCurve && Extended->OuterUnknown != nullptr)
-                *Extended->InnerUnknown = Inner;
+            if (m_Kind != KIND_PARAM_CURVE && extended->outerUnknown != nullptr)
+                *extended->innerUnknown = inner;
 
-            *Instance = Object;
+            *instance = object;
             return GR_OK;
         }
 
     private:
-        EThornFactoryKind Kind_;
-        bool bDeadSecondLinear_;
+        ThornFactoryKind m_Kind;
+        bool m_DeadSecondLinear;
     };
 
-    struct FThornFactoryWarning
+    struct ThornFactoryWarning
     {
-        const char* Message;
-        int Line;
+        const char* message;
+        int line;
     };
 
-    struct FThornCurveRegistration
+    struct ThornCurveRegistration
     {
-        const char* Name;
-        FThornFactoryWarning RegisterFailure;
-        FThornFactoryWarning AllocationFailure;
+        const char* name;
+        ThornFactoryWarning registerFailure;
+        ThornFactoryWarning allocationFailure;
     };
 
-    const char* const G_ParamCurveRegistrationSource = "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\THORN\\ParamCurve.cpp";
-    const char* const G_SplineRegistrationSource = "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\THORN\\SplinePath.cpp";
-    const char* const G_ThornRegistrationSource = "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\THORN\\Thorn.cpp";
+    const char* const g_ParamCurveRegistrationSource = "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\THORN\\ParamCurve.cpp";
+    const char* const g_SplineRegistrationSource = "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\THORN\\SplinePath.cpp";
+    const char* const g_ThornRegistrationSource = "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\THORN\\Thorn.cpp";
 
-    const FThornCurveRegistration G_ParamCurveRegistrations[] = {
+    const ThornCurveRegistration g_ParamCurveRegistrations[] = {
         {"CatmullRomPCurve",
          {"ParamCurve: DllMain: unable to register CLSID_CR_PCurve component!\n", 852},
          {"ParamCurve: DllMain: unable to create CLSID_CR_PCurve component factory!\n", 858}},
@@ -797,90 +797,90 @@ namespace
          {"ParamCurve: DllMain: unable to create CLSID_FreeForm_PCurve component factory!\n", 1001}},
     };
 
-    const char* const G_SplineNames[] = {
+    const char* const g_SplineNames[] = {
         "CV_CRSplinePath",
         "CV_CROrientationSplinePath",
     };
 
-    void RegisterOneFactory(const char* Name, EThornFactoryKind Kind,
-                            bool bDeadSecondLinear, const FThornCurveRegistration* Warnings)
+    void RegisterOneFactory(const char* name, ThornFactoryKind kind,
+                            bool deadSecondLinear, const ThornCurveRegistration* warnings)
     {
-        FThornFactory* Factory =
-            new (std::nothrow) FThornFactory(Name, Kind, bDeadSecondLinear);
-        if (Factory == nullptr)
+        CThornFactory* factory =
+            new (std::nothrow) CThornFactory(name, kind, deadSecondLinear);
+        if (factory == nullptr)
         {
-            if (Warnings != nullptr)
-                FDUMP(kFdumpWarning, "%s(%d) : WARNING:General:%s",
-                      G_ParamCurveRegistrationSource, Warnings->AllocationFailure.Line,
-                      Warnings->AllocationFailure.Message);
+            if (warnings != nullptr)
+                g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
+                      g_ParamCurveRegistrationSource, warnings->allocationFailure.line,
+                      warnings->allocationFailure.message);
             return;
         }
 
-        ICOManager* Manager = DACOM_Acquire();
-        const GENRESULT Result =
-            Manager->RegisterComponent(Factory, Name, reinterpret_cast<void*>(G_ThornRegisterPriority));
-        if (Result != GR_OK && Warnings != nullptr)
-            FDUMP(kFdumpWarning, "%s(%d) : WARNING:General:%s",
-                  G_ParamCurveRegistrationSource, Warnings->RegisterFailure.Line,
-                  Warnings->RegisterFailure.Message);
-        Factory->Release();
+        ICOManager* manager = DACOM_Acquire();
+        const Genresult result =
+            manager->RegisterComponent(factory, name, reinterpret_cast<void*>(THORN_REGISTER_PRIORITY));
+        if (result != GR_OK && warnings != nullptr)
+            g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
+                  g_ParamCurveRegistrationSource, warnings->registerFailure.line,
+                  warnings->registerFailure.message);
+        factory->Release();
     }
 
     void RegisterParamCurveComponents()
     {
-        ICOManager* Manager = DACOM_Acquire();
-        if (Manager == nullptr)
+        ICOManager* manager = DACOM_Acquire();
+        if (manager == nullptr)
         {
-            FDUMP(kFdumpWarning, "%s(%d) : WARNING:General:%s",
-                  G_ParamCurveRegistrationSource, 0x34c, "register_param_curve_components: unable to get DACOM!\n");
+            g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
+                  g_ParamCurveRegistrationSource, 0x34c, "register_param_curve_components: unable to get DACOM!\n");
             return;
         }
 
-        const int Count = (int)(sizeof(G_ParamCurveRegistrations) / sizeof(G_ParamCurveRegistrations[0]));
-        for (int Index = 0; Index < Count; ++Index)
+        const int count = (int)(sizeof(g_ParamCurveRegistrations) / sizeof(g_ParamCurveRegistrations[0]));
+        for (int index = 0; index < count; ++index)
         {
-            const FThornCurveRegistration& Registration = G_ParamCurveRegistrations[Index];
-            const bool bDeadSecondLinear = Index == 6;
-            RegisterOneFactory(Registration.Name, KindParamCurve, bDeadSecondLinear, &Registration);
+            const ThornCurveRegistration& registration = g_ParamCurveRegistrations[index];
+            const bool deadSecondLinear = index == 6;
+            RegisterOneFactory(registration.name, KIND_PARAM_CURVE, deadSecondLinear, &registration);
         }
     }
 
     void RegisterSplinePathComponents()
     {
-        ICOManager* Manager = DACOM_Acquire();
-        if (Manager == nullptr)
+        ICOManager* manager = DACOM_Acquire();
+        if (manager == nullptr)
         {
-            FDUMP(kFdumpWarning, "%s(%d) : WARNING:General:%s",
-                  G_SplineRegistrationSource, 0x2bc, "register_spline_path_components: unable to get DACOM!\n");
+            g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
+                  g_SplineRegistrationSource, 0x2bc, "register_spline_path_components: unable to get DACOM!\n");
             return;
         }
 
-        const int Count = (int)(sizeof(G_SplineNames) / sizeof(G_SplineNames[0]));
-        for (int Index = 0; Index < Count; ++Index)
+        const int count = (int)(sizeof(g_SplineNames) / sizeof(g_SplineNames[0]));
+        for (int index = 0; index < count; ++index)
         {
-            const EThornFactoryKind Kind = Index == 0 ? KindSplinePos : KindSplineOrient;
-            RegisterOneFactory(G_SplineNames[Index], Kind, false, nullptr);
+            const ThornFactoryKind kind = index == 0 ? KIND_SPLINE_POS : KIND_SPLINE_ORIENT;
+            RegisterOneFactory(g_SplineNames[index], kind, false, nullptr);
         }
     }
 
     void RegisterThornComponents()
     {
-        ICOManager* Manager = DACOM_Acquire();
-        if (Manager == nullptr)
+        ICOManager* manager = DACOM_Acquire();
+        if (manager == nullptr)
         {
-            FDUMP(kFdumpWarning, "%s(%d) : WARNING:General:%s",
-                  G_ThornRegistrationSource, 0x6a6, "Thorn: DllMain: unable to get DACOM!\n");
+            g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
+                  g_ThornRegistrationSource, 0x6a6, "Thorn: DllMain: unable to get DACOM!\n");
             return;
         }
 
-        FThornFactory* ScriptFactory =
-            new (std::nothrow) FThornFactory(G_NameScriptEngine, KindScriptEngine, false);
-        if (ScriptFactory != nullptr)
+        CThornFactory* scriptFactory =
+            new (std::nothrow) CThornFactory(g_NameScriptEngine, KIND_SCRIPT_ENGINE, false);
+        if (scriptFactory != nullptr)
         {
-            Manager = DACOM_Acquire();
-            Manager->RegisterComponent(ScriptFactory, G_NameScriptEngine,
-                                       reinterpret_cast<void*>(G_ThornRegisterPriority));
-            ScriptFactory->Release();
+            manager = DACOM_Acquire();
+            manager->RegisterComponent(scriptFactory, g_NameScriptEngine,
+                                       reinterpret_cast<void*>(THORN_REGISTER_PRIORITY));
+            scriptFactory->Release();
             ThornLuaOpen();
         }
 
@@ -889,14 +889,14 @@ namespace
     }
 }
 
-BOOL WINAPI DllMain(HINSTANCE Instance, DWORD Reason, LPVOID /*Reserved*/)
+BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID /*Reserved*/)
 {
-    if (Reason == DLL_PROCESS_ATTACH)
+    if (reason == DLL_PROCESS_ATTACH)
     {
-        DisableThreadLibraryCalls(Instance);
+        DisableThreadLibraryCalls(instance);
         RegisterThornComponents();
     }
-    else if (Reason == DLL_PROCESS_DETACH)
+    else if (reason == DLL_PROCESS_DETACH)
     {
         ThornLuaClose();
     }

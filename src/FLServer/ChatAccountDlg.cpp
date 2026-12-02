@@ -20,70 +20,70 @@ namespace
 {
 	// .data:0042957c — the open account chat windows by account name. Built by the CRT
 	// initializer .text:00413eb0, destroyed by its atexit thunk 00413ee0.
-	std::map<CiWString, CChatAccountDlg*> GChatAccountDialogs;
+	std::map<CiWString, CChatAccountDlg*> g_ChatAccountDialogs;
 
 	// .data:00428d70 — the encoded outgoing message (0x800 bytes).
-	char GChatAccountBuffer[0x800];
+	char g_ChatAccountBuffer[0x800];
 
 	// .data:00428d68 — the shared chat-id header's "console" id: word 0 and byte 2 set to 0 by
 	// the CRT initializer .text:00413e00, byte 3 left at its .data zero. The sender of every
 	// message this dialog submits.
-	const CHAT_ID GChatIdConsole(0x00000000);
+	const ChatID CHAT_ID_CONSOLE(0x00000000);
 
 	// Style id of the outgoing message's StyleNode (.text:004142e1).
-	const unsigned short ChatAccountStyleId = 0x8283;
+	const unsigned short CHAT_ACCOUNT_STYLE_ID = 0x8283;
 	// EM_EXLIMITTEXT limit of the input box and EM_GETTEXTEX byte count of the send path.
-	const int InputLimitChars = 0x200;
-	const int InputTextBytes = 0x800;
+	const int INPUT_LIMIT_CHARS = 0x200;
+	const int INPUT_TEXT_BYTES = 0x800;
 }
 
 // .text:00413fd0 — AccountName empty; three CRichEditCtrl members.
-CChatAccountDlg::CChatAccountDlg(CWnd* Parent)
-	: CDialog(IDD, Parent)
+CChatAccountDlg::CChatAccountDlg(CWnd* parent)
+	: CDialog(IDD, parent)
 {
 }
 
 // .text:004140a0 — erases this window's entry from the map.
 CChatAccountDlg::~CChatAccountDlg()
 {
-	GChatAccountDialogs.erase(AccountName);
+	g_ChatAccountDialogs.erase(m_AccountName);
 }
 
 // .text:004141a0
-void CChatAccountDlg::DoDataExchange(CDataExchange* DX)
+void CChatAccountDlg::DoDataExchange(CDataExchange* dx)
 {
-	DDX_Control(DX, kControlInput, InputEdit);
-	DDX_Control(DX, kControlLog, LogEdit);
-	DDX_Control(DX, kControlTitle, TitleEdit);
+	DDX_Control(dx, CONTROL_INPUT, m_InputEdit);
+	DDX_Control(dx, CONTROL_LOG, m_LogEdit);
+	DDX_Control(dx, CONTROL_TITLE, m_TitleEdit);
 }
 
 // Message map .rdata:0041e290.
 BEGIN_MESSAGE_MAP(CChatAccountDlg, CDialog)
-	ON_NOTIFY(EN_MSGFILTER, kControlInput, &CChatAccountDlg::OnMsgFilterInput) // 00414260
-	ON_BN_CLICKED(kControlClose, &CChatAccountDlg::OnCloseButton)             // 00414690
+	ON_NOTIFY(EN_MSGFILTER, CONTROL_INPUT, &CChatAccountDlg::OnMsgFilterInput) // 00414260
+	ON_BN_CLICKED(CONTROL_CLOSE, &CChatAccountDlg::OnCloseButton)             // 00414690
 END_MESSAGE_MAP()
 
 // .text:004141e0
-CChatAccountDlg* CChatAccountDlg::FindByName(CiWString& Name)
+CChatAccountDlg* CChatAccountDlg::FindByName(CiWString& name)
 {
-	std::map<CiWString, CChatAccountDlg*>::iterator It = GChatAccountDialogs.find(Name);
-	if (It == GChatAccountDialogs.end())
+	std::map<CiWString, CChatAccountDlg*>::iterator it = g_ChatAccountDialogs.find(name);
+	if (it == g_ChatAccountDialogs.end())
 	{
 		return nullptr;
 	}
-	return It->second;
+	return it->second;
 }
 
 // .text:00414510
 BOOL CChatAccountDlg::OnInitDialog()
 {
 	CDialog::OnInitDialog();
-	::SendMessageA(InputEdit.m_hWnd, EM_SETEVENTMASK, 0, ENM_KEYEVENTS);
-	::SendMessageA(InputEdit.m_hWnd, EM_EXLIMITTEXT, 0, InputLimitChars);
-	GChatAccountDialogs[AccountName] = this;
-	SetRichEditText(TitleEdit.m_hWnd, AccountName.c_str());
+	::SendMessageA(m_InputEdit.m_hWnd, EM_SETEVENTMASK, 0, ENM_KEYEVENTS);
+	::SendMessageA(m_InputEdit.m_hWnd, EM_EXLIMITTEXT, 0, INPUT_LIMIT_CHARS);
+	g_ChatAccountDialogs[m_AccountName] = this;
+	SetRichEditText(m_TitleEdit.m_hWnd, m_AccountName.c_str());
 	LockServer();
-	g_pPrivateChatHook = &CChatAccountDlg::OnPrivateChat;
+	g_PrivateChatHook = &CChatAccountDlg::OnPrivateChat;
 	UnlockServer();
 	return TRUE;
 }
@@ -111,80 +111,80 @@ void CChatAccountDlg::OnCloseButton()
 // TextNode in the binary rich-text format, from the console id to the account's client id
 // (0 when the account is not found), system -1. Either way the input is cleared and the
 // key is eaten (*Result = 1); any other key passes (*Result = 0).
-void CChatAccountDlg::OnMsgFilterInput(NMHDR* Header, LRESULT* Result)
+void CChatAccountDlg::OnMsgFilterInput(NMHDR* header, LRESULT* result)
 {
-	const MSGFILTER* Filter = reinterpret_cast<const MSGFILTER*>(Header);
-	if (Filter->wParam != VK_RETURN)
+	const MSGFILTER* filter = reinterpret_cast<const MSGFILTER*>(header);
+	if (filter->wParam != VK_RETURN)
 	{
-		*Result = 0;
+		*result = 0;
 		return;
 	}
 
-	if (::SendMessageA(InputEdit.m_hWnd, WM_GETTEXTLENGTH, 0, 0) != 0)
+	if (::SendMessageA(m_InputEdit.m_hWnd, WM_GETTEXTLENGTH, 0, 0) != 0)
 	{
-		wchar_t Text[InputTextBytes / sizeof(wchar_t)];
-		GetRichEditText(InputEdit.m_hWnd, Text, InputTextBytes);
+		wchar_t text[INPUT_TEXT_BYTES / sizeof(wchar_t)];
+		GetRichEditText(m_InputEdit.m_hWnd, text, INPUT_TEXT_BYTES);
 		LockServer();
 		{
-			RenderDisplayList Rdl;
+			RenderDisplayList rdl;
 			// Each node is cloned twice, as retail does: the stack node is cloned into a holder,
 			// the list insert 004149a0 clones that clone into the new cell, then the holder
 			// deletes the first clone before the stack node's destructor runs.
 			{
-				StyleNode Style(ChatAccountStyleId);
+				CStyleNode style(CHAT_ACCOUNT_STYLE_ID);
 				{
-					const FChatRdlNodeHolder FirstClone(Style.Clone());
-					AppendChatRdlNode(Rdl, FirstClone);
+					const ChatRdlNodeHolder firstClone(style.Clone());
+					AppendChatRdlNode(rdl, firstClone);
 				}
 			}
 			// The same for the text.
 			{
-				TextNode Line(Text, -1);
+				CTextNode line(text, -1);
 				{
-					const FChatRdlNodeHolder FirstClone(Line.Clone());
-					AppendChatRdlNode(Rdl, FirstClone);
+					const ChatRdlNodeHolder firstClone(line.Clone());
+					AppendChatRdlNode(rdl, firstClone);
 				}
 			}
 
-			BinaryRDLWriter Writer;
-			unsigned int Size;
-			if (Writer.write_buffer(Rdl, GChatAccountBuffer, sizeof(GChatAccountBuffer), Size))
+			CBinaryRDLWriter writer;
+			unsigned int size;
+			if (writer.WriteBuffer(rdl, g_ChatAccountBuffer, sizeof(g_ChatAccountBuffer), size))
 			{
-				CAccount* Account = Players.FindAccountFromName(AccountName);
+				CAccount* account = g_Players.FindAccountFromName(m_AccountName);
 				// Retail builds the target id from the low word of m_ClientID (+0x34) and
 				// zeroes bytes 2 and 3.
-				const CHAT_ID Target(Account != nullptr ? (unsigned short)Account->m_ClientID : 0u);
-				Server.SubmitChat(GChatIdConsole, Size, GChatAccountBuffer, Target, -1);
+				const ChatID target(account != nullptr ? (unsigned short)account->m_ClientID : 0u);
+				g_Server.SubmitChat(CHAT_ID_CONSOLE, size, g_ChatAccountBuffer, target, -1);
 			}
 			// Retail releases the server lock before the list is destroyed.
 			UnlockServer();
 		}
 	}
 
-	InputEdit.SetSel(0, -1);
-	::SendMessageA(InputEdit.m_hWnd, WM_CLEAR, 0, 0);
-	*Result = 1;
+	m_InputEdit.SetSel(0, -1);
+	::SendMessageA(m_InputEdit.m_hWnd, WM_CLEAR, 0, 0);
+	*result = 1;
 }
 
 // .text:004145a0 — runs on the server thread inside IServerImpl::SubmitChat. Scrolls the log
 // to the new lines only when the log does not have the focus.
-void __cdecl CChatAccountDlg::OnPrivateChat(wchar_t* Text, int ClientId)
+void __cdecl CChatAccountDlg::OnPrivateChat(wchar_t* text, int clientID)
 {
 	LockServer();
-	CAccount* Account = Players.FindAccountFromClientID((unsigned int)ClientId);
-	if (Account != nullptr)
+	CAccount* account = g_Players.FindAccountFromClientID((unsigned int)clientID);
+	if (account != nullptr)
 	{
-		std::map<CiWString, CChatAccountDlg*>::iterator It = GChatAccountDialogs.find(Account->m_Name);
-		if (It != GChatAccountDialogs.end() && It->second != nullptr)
+		std::map<CiWString, CChatAccountDlg*>::iterator it = g_ChatAccountDialogs.find(account->m_Name);
+		if (it != g_ChatAccountDialogs.end() && it->second != nullptr)
 		{
-			CChatAccountDlg* Dlg = It->second;
-			const int LinesBefore = (int)::SendMessageA(Dlg->LogEdit.m_hWnd, EM_GETLINECOUNT, 0, 0);
-			AppendRichEditText(Dlg->LogEdit.m_hWnd, Text);
-			AppendRichEditText(Dlg->LogEdit.m_hWnd, L"\n");
-			const int LinesAfter = (int)::SendMessageA(Dlg->LogEdit.m_hWnd, EM_GETLINECOUNT, 0, 0);
-			if (::GetFocus() != Dlg->LogEdit.m_hWnd)
+			CChatAccountDlg* dlg = it->second;
+			const int linesBefore = (int)::SendMessageA(dlg->m_LogEdit.m_hWnd, EM_GETLINECOUNT, 0, 0);
+			AppendRichEditText(dlg->m_LogEdit.m_hWnd, text);
+			AppendRichEditText(dlg->m_LogEdit.m_hWnd, L"\n");
+			const int linesAfter = (int)::SendMessageA(dlg->m_LogEdit.m_hWnd, EM_GETLINECOUNT, 0, 0);
+			if (::GetFocus() != dlg->m_LogEdit.m_hWnd)
 			{
-				Dlg->LogEdit.LineScroll(LinesAfter - LinesBefore, 0);
+				dlg->m_LogEdit.LineScroll(linesAfter - linesBefore, 0);
 			}
 		}
 	}

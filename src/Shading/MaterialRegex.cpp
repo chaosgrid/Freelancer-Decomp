@@ -10,278 +10,278 @@
 
 namespace
 {
-    constexpr int GNullNode = -1;
-    constexpr int GDummyNode = -2;
+    constexpr int NULL_NODE = -1;
+    constexpr int DUMMY_NODE = -2;
 
     // 06ed0ab0: links are unsigned, big-endian, and BACK reverses direction.
-    int NextRegexNode(const unsigned char* Program, int Node)
+    int NextRegexNode(const unsigned char* program, int node)
     {
-        if (Node == GDummyNode)
-            return GNullNode;
-        const unsigned int Offset = (Program[Node + 1] << 8) | Program[Node + 2];
-        if (Offset == 0)
-            return GNullNode;
-        return Program[Node] == kRegexBack ? Node - (int)Offset
-                                  : Node + (int)Offset;
+        if (node == DUMMY_NODE)
+            return NULL_NODE;
+        const unsigned int offset = (program[node + 1] << 8) | program[node + 2];
+        if (offset == 0)
+            return NULL_NODE;
+        return program[node] == REGEX_BACK ? node - (int)offset
+                                  : node + (int)offset;
     }
 
-    bool IsRegexQuantifier(char Character)
+    bool IsRegexQuantifier(char character)
     {
-        return Character == '*' || Character == '+' || Character == '?';
+        return character == '*' || character == '+' || character == '?';
     }
 
-    struct FRegexCompiler
+    struct RegexCompiler
     {
-        const char* Parse;
-        unsigned char* Program;
-        int Cursor = 0;
-        int Size = 0;
-        int GroupNumber = 1;
+        const char* m_Parse;
+        unsigned char* m_Program;
+        int m_Cursor = 0;
+        int m_Size = 0;
+        int m_GroupNumber = 1;
 
         // 06ed0400 / 06ed0440: pass one counts without constructing links.
-        int EmitNode(unsigned char Opcode)
+        int EmitNode(unsigned char opcode)
         {
-            if (Program == nullptr)
+            if (m_Program == nullptr)
             {
-                Size += 3;
-                return GDummyNode;
+                m_Size += 3;
+                return DUMMY_NODE;
             }
-            const int Node = Cursor;
-            Program[Cursor++] = Opcode;
-            Program[Cursor++] = 0;
-            Program[Cursor++] = 0;
-            return Node;
+            const int node = m_Cursor;
+            m_Program[m_Cursor++] = opcode;
+            m_Program[m_Cursor++] = 0;
+            m_Program[m_Cursor++] = 0;
+            return node;
         }
 
-        void EmitByte(unsigned char Character)
+        void EmitByte(unsigned char character)
         {
-            if (Program == nullptr)
-                ++Size;
+            if (m_Program == nullptr)
+                ++m_Size;
             else
-                Program[Cursor++] = Character;
+                m_Program[m_Cursor++] = character;
         }
 
         // 06ed0460: insert the three-byte prefix before an existing atom.
-        void InsertNode(unsigned char Opcode, int Node)
+        void InsertNode(unsigned char opcode, int node)
         {
-            if (Program == nullptr)
+            if (m_Program == nullptr)
             {
-                Size += 3;
+                m_Size += 3;
                 return;
             }
-            for (int Index = Cursor; Index > Node; --Index)
-                Program[Index + 2] = Program[Index - 1];
-            Cursor += 3;
-            Program[Node] = Opcode;
-            Program[Node + 1] = 0;
-            Program[Node + 2] = 0;
+            for (int index = m_Cursor; index > node; --index)
+                m_Program[index + 2] = m_Program[index - 1];
+            m_Cursor += 3;
+            m_Program[node] = opcode;
+            m_Program[node + 1] = 0;
+            m_Program[node + 2] = 0;
         }
 
         // 06ed04b0: patch the final link, with the BACK sign convention.
-        void PatchTail(int Node, int Target)
+        void PatchTail(int node, int target)
         {
-            if (Node == GDummyNode)
+            if (node == DUMMY_NODE)
                 return;
-            int Next = NextRegexNode(Program, Node);
-            while (Next != GNullNode)
+            int next = NextRegexNode(m_Program, node);
+            while (next != NULL_NODE)
             {
-                Node = Next;
-                Next = NextRegexNode(Program, Node);
+                node = next;
+                next = NextRegexNode(m_Program, node);
             }
-            const int Offset = Program[Node] == kRegexBack ? Node - Target : Target - Node;
-            Program[Node + 1] = (unsigned char)(Offset >> 8);
-            Program[Node + 2] = (unsigned char)Offset;
+            const int offset = m_Program[node] == REGEX_BACK ? node - target : target - node;
+            m_Program[node + 1] = (unsigned char)(offset >> 8);
+            m_Program[node + 2] = (unsigned char)offset;
         }
 
         // 06ed0510: only branch nodes have an operand tail to patch.
-        void PatchOperandTail(int Node, int Target)
+        void PatchOperandTail(int node, int target)
         {
-            if (Node != GNullNode && Node != GDummyNode && Program[Node] == kRegexBranch)
-                PatchTail(Node + 3, Target);
+            if (node != NULL_NODE && node != DUMMY_NODE && m_Program[node] == REGEX_BRANCH)
+                PatchTail(node + 3, target);
         }
 
         // 06ecfc30: parentheses, newline/pipe alternatives and closing nodes.
-        int CompileExpression(bool bParenthesized, unsigned int& Flags)
+        int CompileExpression(bool parenthesized, unsigned int& flags)
         {
-            Flags = kRegexHasWidth;
-            int Group = 0;
-            int Result = GNullNode;
-            if (bParenthesized)
+            flags = REGEX_HAS_WIDTH;
+            int group = 0;
+            int result = NULL_NODE;
+            if (parenthesized)
             {
-                if (GroupNumber >= 10)
-                    return GNullNode;
-                Group = GroupNumber++;
-                Result = EmitNode((unsigned char)(kRegexOpen + Group));
+                if (m_GroupNumber >= 10)
+                    return NULL_NODE;
+                group = m_GroupNumber++;
+                result = EmitNode((unsigned char)(REGEX_OPEN + group));
             }
-            unsigned int BranchFlags;
-            int Branch = CompileBranch(BranchFlags);
-            if (Branch == GNullNode)
-                return GNullNode;
-            if (Result != GNullNode)
-                PatchTail(Result, Branch);
+            unsigned int branchFlags;
+            int branch = CompileBranch(branchFlags);
+            if (branch == NULL_NODE)
+                return NULL_NODE;
+            if (result != NULL_NODE)
+                PatchTail(result, branch);
             else
-                Result = Branch;
+                result = branch;
             for (;;)
             {
-                if ((BranchFlags & kRegexHasWidth) == 0)
-                    Flags &= ~(unsigned int)kRegexHasWidth;
-                Flags |= BranchFlags & kRegexStartsProgram;
-                if (*Parse != '|' && *Parse != '\n')
+                if ((branchFlags & REGEX_HAS_WIDTH) == 0)
+                    flags &= ~(unsigned int)REGEX_HAS_WIDTH;
+                flags |= branchFlags & REGEX_STARTS_PROGRAM;
+                if (*m_Parse != '|' && *m_Parse != '\n')
                     break;
-                ++Parse;
-                Branch = CompileBranch(BranchFlags);
-                if (Branch == GNullNode)
-                    return GNullNode;
-                PatchTail(Result, Branch);
+                ++m_Parse;
+                branch = CompileBranch(branchFlags);
+                if (branch == NULL_NODE)
+                    return NULL_NODE;
+                PatchTail(result, branch);
             }
-            const int End = EmitNode((unsigned char)(bParenthesized ? kRegexClose + Group : kRegexEnd));
-            PatchTail(Result, End);
-            for (int Node = Result; Node != GNullNode; Node = NextRegexNode(Program, Node))
-                PatchOperandTail(Node, End);
-            if (bParenthesized)
+            const int end = EmitNode((unsigned char)(parenthesized ? REGEX_CLOSE + group : REGEX_END));
+            PatchTail(result, end);
+            for (int node = result; node != NULL_NODE; node = NextRegexNode(m_Program, node))
+                PatchOperandTail(node, end);
+            if (parenthesized)
             {
-                const char Closing = *Parse++;
-                if (Closing != ')')
-                    return GNullNode;
+                const char closing = *m_Parse++;
+                if (closing != ')')
+                    return NULL_NODE;
             }
-            else if (*Parse != '\0')
-                return GNullNode;
-            return Result;
+            else if (*m_Parse != '\0')
+                return NULL_NODE;
+            return result;
         }
 
         // 06ecfd50: concatenation; an empty branch owns a NOTHING operand.
-        int CompileBranch(unsigned int& Flags)
+        int CompileBranch(unsigned int& flags)
         {
-            Flags = 0;
-            const int Result = EmitNode(kRegexBranch);
-            int Previous = GNullNode;
-            while (*Parse != '\0' && *Parse != ')' && *Parse != '\n' && *Parse != '|')
+            flags = 0;
+            const int result = EmitNode(REGEX_BRANCH);
+            int previous = NULL_NODE;
+            while (*m_Parse != '\0' && *m_Parse != ')' && *m_Parse != '\n' && *m_Parse != '|')
             {
-                unsigned int PieceFlags;
-                const int Piece = CompilePiece(PieceFlags);
-                if (Piece == GNullNode)
-                    return GNullNode;
-                Flags |= PieceFlags & kRegexHasWidth;
-                if (Previous == GNullNode)
-                    Flags |= PieceFlags & kRegexStartsProgram;
+                unsigned int pieceFlags;
+                const int piece = CompilePiece(pieceFlags);
+                if (piece == NULL_NODE)
+                    return NULL_NODE;
+                flags |= pieceFlags & REGEX_HAS_WIDTH;
+                if (previous == NULL_NODE)
+                    flags |= pieceFlags & REGEX_STARTS_PROGRAM;
                 else
-                    PatchTail(Previous, Piece);
-                Previous = Piece;
+                    PatchTail(previous, piece);
+                previous = piece;
             }
-            if (Previous == GNullNode)
-                EmitNode(kRegexNothing);
-            return Result;
+            if (previous == NULL_NODE)
+                EmitNode(REGEX_NOTHING);
+            return result;
         }
 
         // 06ecfdf0: simple repetitions use STAR/PLUS; composite ones branch back.
-        int CompilePiece(unsigned int& Flags)
+        int CompilePiece(unsigned int& flags)
         {
-            unsigned int AtomFlags;
-            const int Result = CompileAtom(AtomFlags);
-            if (Result == GNullNode)
-                return GNullNode;
-            const char Quantifier = *Parse;
-            if (!IsRegexQuantifier(Quantifier))
+            unsigned int atomFlags;
+            const int result = CompileAtom(atomFlags);
+            if (result == NULL_NODE)
+                return NULL_NODE;
+            const char quantifier = *m_Parse;
+            if (!IsRegexQuantifier(quantifier))
             {
-                Flags = AtomFlags;
-                return Result;
+                flags = atomFlags;
+                return result;
             }
-            if ((AtomFlags & kRegexHasWidth) == 0 && Quantifier != '?')
-                return GNullNode;
-            Flags = Quantifier == '+' ? kRegexHasWidth : kRegexStartsProgram;
-            if (Quantifier == '*')
+            if ((atomFlags & REGEX_HAS_WIDTH) == 0 && quantifier != '?')
+                return NULL_NODE;
+            flags = quantifier == '+' ? REGEX_HAS_WIDTH : REGEX_STARTS_PROGRAM;
+            if (quantifier == '*')
             {
-                if ((AtomFlags & kRegexSimple) != 0)
-                    InsertNode(kRegexStar, Result);
+                if ((atomFlags & REGEX_SIMPLE) != 0)
+                    InsertNode(REGEX_STAR, result);
                 else
                 {
-                    InsertNode(kRegexBranch, Result);
-                    const int Back = EmitNode(kRegexBack);
-                    PatchOperandTail(Result, Back);
-                    PatchOperandTail(Result, Result);
-                    const int Branch = EmitNode(kRegexBranch);
-                    PatchTail(Result, Branch);
-                    const int Nothing = EmitNode(kRegexNothing);
-                    PatchTail(Result, Nothing);
+                    InsertNode(REGEX_BRANCH, result);
+                    const int back = EmitNode(REGEX_BACK);
+                    PatchOperandTail(result, back);
+                    PatchOperandTail(result, result);
+                    const int branch = EmitNode(REGEX_BRANCH);
+                    PatchTail(result, branch);
+                    const int nothing = EmitNode(REGEX_NOTHING);
+                    PatchTail(result, nothing);
                 }
             }
-            else if (Quantifier == '+')
+            else if (quantifier == '+')
             {
-                if ((AtomFlags & kRegexSimple) != 0)
-                    InsertNode(kRegexPlus, Result);
+                if ((atomFlags & REGEX_SIMPLE) != 0)
+                    InsertNode(REGEX_PLUS, result);
                 else
                 {
-                    const int Branch = EmitNode(kRegexBranch);
-                    PatchTail(Result, Branch);
-                    const int Back = EmitNode(kRegexBack);
-                    PatchTail(Back, Result);
-                    const int Alternate = EmitNode(kRegexBranch);
-                    PatchTail(Branch, Alternate);
-                    const int Nothing = EmitNode(kRegexNothing);
-                    PatchTail(Result, Nothing);
+                    const int branch = EmitNode(REGEX_BRANCH);
+                    PatchTail(result, branch);
+                    const int back = EmitNode(REGEX_BACK);
+                    PatchTail(back, result);
+                    const int alternate = EmitNode(REGEX_BRANCH);
+                    PatchTail(branch, alternate);
+                    const int nothing = EmitNode(REGEX_NOTHING);
+                    PatchTail(result, nothing);
                 }
             }
             else
             {
-                InsertNode(kRegexBranch, Result);
-                const int Branch = EmitNode(kRegexBranch);
-                PatchTail(Result, Branch);
-                const int Nothing = EmitNode(kRegexNothing);
-                PatchTail(Result, Nothing);
-                PatchOperandTail(Result, Nothing);
+                InsertNode(REGEX_BRANCH, result);
+                const int branch = EmitNode(REGEX_BRANCH);
+                PatchTail(result, branch);
+                const int nothing = EmitNode(REGEX_NOTHING);
+                PatchTail(result, nothing);
+                PatchOperandTail(result, nothing);
             }
-            ++Parse;
-            return IsRegexQuantifier(*Parse) ? GNullNode : Result;
+            ++m_Parse;
+            return IsRegexQuantifier(*m_Parse) ? NULL_NODE : result;
         }
 
         // 06ecff60: this is the retail dialect, including its class-only escapes.
-        int CompileAtom(unsigned int& Flags)
+        int CompileAtom(unsigned int& flags)
         {
-            Flags = 0;
-            const char Character = *Parse++;
-            switch (Character)
+            flags = 0;
+            const char character = *m_Parse++;
+            switch (character)
             {
-            case '^': return EmitNode(kRegexBol);
-            case '$': return EmitNode(kRegexEol);
-            case '.': Flags = kRegexHasWidth | kRegexSimple; return EmitNode(kRegexAny);
+            case '^': return EmitNode(REGEX_BOL);
+            case '$': return EmitNode(REGEX_EOL);
+            case '.': flags = REGEX_HAS_WIDTH | REGEX_SIMPLE; return EmitNode(REGEX_ANY);
             case '(':
             {
-                unsigned int GroupFlags;
-                const int Group = CompileExpression(true, GroupFlags);
-                if (Group != GNullNode)
-                    Flags |= GroupFlags & (kRegexHasWidth | kRegexStartsProgram);
-                return Group;
+                unsigned int groupFlags;
+                const int group = CompileExpression(true, groupFlags);
+                if (group != NULL_NODE)
+                    flags |= groupFlags & (REGEX_HAS_WIDTH | REGEX_STARTS_PROGRAM);
+                return group;
             }
             case '[':
             {
-                const bool bNegated = *Parse == '^';
-                const int Result = EmitNode(bNegated ? kRegexAnyBut : kRegexAnyOf);
-                if (bNegated)
-                    ++Parse;
-                if (*Parse == ']' || *Parse == '-')
-                    EmitByte((unsigned char)*Parse++);
-                while (*Parse != '\0' && *Parse != ']')
+                const bool negated = *m_Parse == '^';
+                const int result = EmitNode(negated ? REGEX_ANY_BUT : REGEX_ANY_OF);
+                if (negated)
+                    ++m_Parse;
+                if (*m_Parse == ']' || *m_Parse == '-')
+                    EmitByte((unsigned char)*m_Parse++);
+                while (*m_Parse != '\0' && *m_Parse != ']')
                 {
-                    const char ClassCharacter = *Parse++;
-                    if (ClassCharacter == '-')
+                    const char classCharacter = *m_Parse++;
+                    if (classCharacter == '-')
                     {
-                        if (*Parse == ']' || *Parse == '\0')
+                        if (*m_Parse == ']' || *m_Parse == '\0')
                             EmitByte('-');
                         else
                         {
-                            unsigned int First = (unsigned char)Parse[-2] + 1u;
-                            const unsigned int Last = (unsigned char)*Parse;
-                            if (First > Last + 1)
-                                return GNullNode;
-                            for (; First <= Last; ++First)
-                                EmitByte((unsigned char)First);
-                            ++Parse;
+                            unsigned int first = (unsigned char)m_Parse[-2] + 1u;
+                            const unsigned int last = (unsigned char)*m_Parse;
+                            if (first > last + 1)
+                                return NULL_NODE;
+                            for (; first <= last; ++first)
+                                EmitByte((unsigned char)first);
+                            ++m_Parse;
                         }
                     }
-                    else if (ClassCharacter == '\\')
+                    else if (classCharacter == '\\')
                     {
-                        const char Escape = *Parse++;
-                        switch (Escape)
+                        const char escape = *m_Parse++;
+                        switch (escape)
                         {
                         case '-': EmitByte('-'); break;
                         case '\\': EmitByte('\\'); break;
@@ -292,322 +292,322 @@ namespace
                             EmitByte(' '); EmitByte('\t'); EmitByte('\n'); EmitByte('\r');
                             break;
                         case 'd':
-                            for (unsigned char Digit = '0'; Digit <= '9'; ++Digit)
-                                EmitByte(Digit);
+                            for (unsigned char digit = '0'; digit <= '9'; ++digit)
+                                EmitByte(digit);
                             break;
                         default: break; // Retail consumes unknown escapes without emitting.
                         }
                     }
                     else
-                        EmitByte((unsigned char)ClassCharacter);
+                        EmitByte((unsigned char)classCharacter);
                 }
                 EmitByte(0);
-                if (*Parse != ']')
-                    return GNullNode;
-                ++Parse;
-                Flags = kRegexHasWidth | kRegexSimple;
-                return Result;
+                if (*m_Parse != ']')
+                    return NULL_NODE;
+                ++m_Parse;
+                flags = REGEX_HAS_WIDTH | REGEX_SIMPLE;
+                return result;
             }
             case '\0': case '\n': case ')': case '*': case '+': case '?': case '|':
-                return GNullNode;
+                return NULL_NODE;
             case '\\':
-                if (*Parse == '\0')
+                if (*m_Parse == '\0')
                 {
-                    ++Parse;
-                    return GNullNode;
+                    ++m_Parse;
+                    return NULL_NODE;
                 }
-                if (*Parse == '<')
+                if (*m_Parse == '<')
                 {
-                    ++Parse;
-                    return EmitNode(kRegexWordStart);
+                    ++m_Parse;
+                    return EmitNode(REGEX_WORD_START);
                 }
-                if (*Parse == '>')
+                if (*m_Parse == '>')
                 {
-                    ++Parse;
-                    return EmitNode(kRegexWordEnd);
+                    ++m_Parse;
+                    return EmitNode(REGEX_WORD_END);
                 }
-                ++Parse;
+                ++m_Parse;
                 break;
             default: break;
             }
-            --Parse;
-            const int Result = EmitNode(kRegexExactly);
-            const char* Previous = nullptr;
+            --m_Parse;
+            const int result = EmitNode(REGEX_EXACTLY);
+            const char* previous = nullptr;
             for (;;)
             {
-                const char* SavedPrevious = Previous;
-                const unsigned char Literal = (unsigned char)*Parse++;
-                const char Next = *Parse;
-                if (Next == '\\')
+                const char* savedPrevious = previous;
+                const unsigned char literal = (unsigned char)*m_Parse++;
+                const char next = *m_Parse;
+                if (next == '\\')
                 {
-                    EmitByte(Literal);
-                    if (Parse[1] == '\0' || Parse[1] == '<' || Parse[1] == '>')
+                    EmitByte(literal);
+                    if (m_Parse[1] == '\0' || m_Parse[1] == '<' || m_Parse[1] == '>')
                         break;
-                    Previous = Parse++;
+                    previous = m_Parse++;
                 }
-                else if (IsRegexQuantifier(Next))
+                else if (IsRegexQuantifier(next))
                 {
-                    if (SavedPrevious != nullptr)
-                        Parse = SavedPrevious;
+                    if (savedPrevious != nullptr)
+                        m_Parse = savedPrevious;
                     else
-                        EmitByte(Literal);
-                    Previous = SavedPrevious;
+                        EmitByte(literal);
+                    previous = savedPrevious;
                     break;
                 }
-                else if (Next == '\0' || Next == '\n' || Next == '$' || Next == '(' ||
-                         Next == ')' || Next == '.' || Next == '[' || Next == '^' || Next == '|')
+                else if (next == '\0' || next == '\n' || next == '$' || next == '(' ||
+                         next == ')' || next == '.' || next == '[' || next == '^' || next == '|')
                 {
-                    EmitByte(Literal);
-                    Previous = SavedPrevious;
+                    EmitByte(literal);
+                    previous = savedPrevious;
                     break;
                 }
                 else
                 {
-                    EmitByte(Literal);
-                    Previous = Parse;
+                    EmitByte(literal);
+                    previous = m_Parse;
                 }
             }
             EmitByte(0);
-            Flags = Previous == nullptr ? (kRegexHasWidth | kRegexSimple) : kRegexHasWidth;
-            return Result;
+            flags = previous == nullptr ? (REGEX_HAS_WIDTH | REGEX_SIMPLE) : REGEX_HAS_WIDTH;
+            return result;
         }
     };
 
-    struct FRegexExecutor
+    struct RegexExecutor
     {
-        const unsigned char* Program;
-        const char* Input;
-        const char* Begin;
-        const char* Starts[10] = {};
-        const char* Ends[10] = {};
+        const unsigned char* m_Program;
+        const char* m_Input;
+        const char* m_Begin;
+        const char* m_Starts[10] = {};
+        const char* m_Ends[10] = {};
 
         // 06ed09c0: maximal consumption of simple repeat operands.
-        int Repeat(int Node)
+        int Repeat(int node)
         {
-            const char* Scan = Input;
-            const char* Operand = (const char*)(Program + Node + 3);
-            switch (Program[Node])
+            const char* scan = m_Input;
+            const char* operand = (const char*)(m_Program + node + 3);
+            switch (m_Program[node])
             {
-            case kRegexAny: Scan += std::strlen(Scan); break;
-            case kRegexAnyOf:
-                while (*Scan != '\0' && std::strchr(Operand, *Scan) != nullptr)
-                    ++Scan;
+            case REGEX_ANY: scan += std::strlen(scan); break;
+            case REGEX_ANY_OF:
+                while (*scan != '\0' && std::strchr(operand, *scan) != nullptr)
+                    ++scan;
                 break;
-            case kRegexAnyBut:
-                while (*Scan != '\0' && std::strchr(Operand, *Scan) == nullptr)
-                    ++Scan;
+            case REGEX_ANY_BUT:
+                while (*scan != '\0' && std::strchr(operand, *scan) == nullptr)
+                    ++scan;
                 break;
-            case kRegexExactly:
-                while (*Scan == *Operand)
-                    ++Scan;
+            case REGEX_EXACTLY:
+                while (*scan == *operand)
+                    ++scan;
                 break;
             default: break;
             }
-            const int Count = (int)(Scan - Input);
-            Input = Scan;
-            return Count;
+            const int count = (int)(scan - m_Input);
+            m_Input = scan;
+            return count;
         }
 
         // 06ed06a0: ordered recursive backtracking with deferred capture writes.
-        bool Match(int Node)
+        bool Match(int node)
         {
-            while (Node != GNullNode)
+            while (node != NULL_NODE)
             {
-                int Next = NextRegexNode(Program, Node);
-                const char* Saved = Input;
-                const unsigned char Opcode = Program[Node];
-                const char* Operand = (const char*)(Program + Node + 3);
-                switch (Opcode)
+                int next = NextRegexNode(m_Program, node);
+                const char* saved = m_Input;
+                const unsigned char opcode = m_Program[node];
+                const char* operand = (const char*)(m_Program + node + 3);
+                switch (opcode)
                 {
-                case kRegexEnd: return true;
-                case kRegexBol: if (Input != Begin) return false; break;
-                case kRegexEol: if (*Input != '\0') return false; break;
-                case kRegexAny: if (*Input == '\0') return false; ++Input; break;
-                case kRegexAnyOf:
-                    if (*Input == '\0' || std::strchr(Operand, *Input) == nullptr)
+                case REGEX_END: return true;
+                case REGEX_BOL: if (m_Input != m_Begin) return false; break;
+                case REGEX_EOL: if (*m_Input != '\0') return false; break;
+                case REGEX_ANY: if (*m_Input == '\0') return false; ++m_Input; break;
+                case REGEX_ANY_OF:
+                    if (*m_Input == '\0' || std::strchr(operand, *m_Input) == nullptr)
                         return false;
-                    ++Input; break;
-                case kRegexAnyBut:
-                    if (*Input == '\0' || std::strchr(Operand, *Input) != nullptr)
+                    ++m_Input; break;
+                case REGEX_ANY_BUT:
+                    if (*m_Input == '\0' || std::strchr(operand, *m_Input) != nullptr)
                         return false;
-                    ++Input; break;
-                case kRegexBranch:
-                    if (Program[Next] != kRegexBranch)
-                        Next = Node + 3;
+                    ++m_Input; break;
+                case REGEX_BRANCH:
+                    if (m_Program[next] != REGEX_BRANCH)
+                        next = node + 3;
                     else
                     {
                         do
                         {
-                            Saved = Input;
-                            if (Match(Node + 3))
+                            saved = m_Input;
+                            if (Match(node + 3))
                                 return true;
-                            Input = Saved;
-                            Node = NextRegexNode(Program, Node);
-                        } while (Node != GNullNode && Program[Node] == kRegexBranch);
+                            m_Input = saved;
+                            node = NextRegexNode(m_Program, node);
+                        } while (node != NULL_NODE && m_Program[node] == REGEX_BRANCH);
                         return false;
                     }
                     break;
-                case kRegexBack: case kRegexNothing: break;
-                case kRegexExactly:
+                case REGEX_BACK: case REGEX_NOTHING: break;
+                case REGEX_EXACTLY:
                 {
-                    if (*Operand != *Input)
+                    if (*operand != *m_Input)
                         return false;
-                    const size_t Length = std::strlen(Operand);
-                    if (Length > 1 && std::strncmp(Operand, Input, Length) != 0)
+                    const size_t length = std::strlen(operand);
+                    if (length > 1 && std::strncmp(operand, m_Input, length) != 0)
                         return false;
-                    Input += Length;
+                    m_Input += length;
                     break;
                 }
-                case kRegexStar: case kRegexPlus:
+                case REGEX_STAR: case REGEX_PLUS:
                 {
-                    const char NextCharacter = Program[Next] == kRegexExactly
-                        ? (char)Program[Next + 3] : '\0';
-                    int Count = Repeat(Node + 3);
-                    const int Minimum = Opcode == kRegexStar ? 0 : 1;
-                    for (; Count >= Minimum; --Count)
+                    const char nextCharacter = m_Program[next] == REGEX_EXACTLY
+                        ? (char)m_Program[next + 3] : '\0';
+                    int count = Repeat(node + 3);
+                    const int minimum = opcode == REGEX_STAR ? 0 : 1;
+                    for (; count >= minimum; --count)
                     {
-                        if ((NextCharacter == '\0' || *Input == NextCharacter) && Match(Next))
+                        if ((nextCharacter == '\0' || *m_Input == nextCharacter) && Match(next))
                             return true;
-                        Input = Saved + Count - 1;
+                        m_Input = saved + count - 1;
                     }
                     return false;
                 }
-                case kRegexWordStart:
-                    if (std::isalnum(*Input) == 0 && *Input != '_')
+                case REGEX_WORD_START:
+                    if (std::isalnum(*m_Input) == 0 && *m_Input != '_')
                         return false;
-                    if (Input > Begin && (std::isalnum(Input[-1]) != 0 || Input[-1] == '_'))
+                    if (m_Input > m_Begin && (std::isalnum(m_Input[-1]) != 0 || m_Input[-1] == '_'))
                         return false;
                     break;
-                case kRegexWordEnd:
-                    if (std::isalnum(*Input) != 0 || *Input == '_')
+                case REGEX_WORD_END:
+                    if (std::isalnum(*m_Input) != 0 || *m_Input == '_')
                         return false;
                     break;
                 default:
-                    if (Opcode >= kRegexOpen + 1 && Opcode <= kRegexOpen + 9)
+                    if (opcode >= REGEX_OPEN + 1 && opcode <= REGEX_OPEN + 9)
                     {
-                        if (!Match(Next))
+                        if (!Match(next))
                             return false;
-                        if (Starts[Opcode - kRegexOpen] == nullptr)
-                            Starts[Opcode - kRegexOpen] = Saved;
+                        if (m_Starts[opcode - REGEX_OPEN] == nullptr)
+                            m_Starts[opcode - REGEX_OPEN] = saved;
                         return true;
                     }
-                    if (Opcode < kRegexClose + 1 || Opcode > kRegexClose + 9)
+                    if (opcode < REGEX_CLOSE + 1 || opcode > REGEX_CLOSE + 9)
                         return false;
 
-                    if (!Match(Next))
+                    if (!Match(next))
                         return false;
-                    if (Ends[Opcode - kRegexClose] == nullptr)
-                        Ends[Opcode - kRegexClose] = Saved;
+                    if (m_Ends[opcode - REGEX_CLOSE] == nullptr)
+                        m_Ends[opcode - REGEX_CLOSE] = saved;
                     return true;
                 }
-                Node = Next;
+                node = next;
             }
             return false;
         }
 
         // 06ed0630: every attempted start clears all ten capture pairs.
-        bool Try(const char* Start)
+        bool Try(const char* start)
         {
-            Input = Start;
-            for (int Index = 0; Index < 10; ++Index)
+            m_Input = start;
+            for (int index = 0; index < 10; ++index)
             {
-                Starts[Index] = nullptr;
-                Ends[Index] = nullptr;
+                m_Starts[index] = nullptr;
+                m_Ends[index] = nullptr;
             }
             if (!Match(1))
                 return false;
-            Starts[0] = Start;
-            Ends[0] = Input;
+            m_Starts[0] = start;
+            m_Ends[0] = m_Input;
             return true;
         }
     };
 }
 
 // 06ecfae0: count pass, bounded allocation, emit pass, then search hints.
-std::unique_ptr<FMaterialRegex> FMaterialRegex::Compile(const char* Pattern)
+std::unique_ptr<MaterialRegex> MaterialRegex::Compile(const char* pattern)
 {
-    if (Pattern == nullptr)
+    if (pattern == nullptr)
         return nullptr;
-    FRegexCompiler Count = { Pattern, nullptr };
-    Count.EmitByte(kRegexMagic);
-    unsigned int Flags;
-    if (Count.CompileExpression(false, Flags) == GNullNode || Count.Size >= 0x7fff)
+    RegexCompiler count = { pattern, nullptr };
+    count.EmitByte(REGEX_MAGIC);
+    unsigned int flags;
+    if (count.CompileExpression(false, flags) == NULL_NODE || count.m_Size >= 0x7fff)
         return nullptr;
-    std::unique_ptr<FMaterialRegex> Result(new (std::nothrow) FMaterialRegex);
-    if (Result == nullptr)
+    std::unique_ptr<MaterialRegex> result(new (std::nothrow) MaterialRegex);
+    if (result == nullptr)
         return nullptr;
     try
     {
-        Result->Program.resize(Count.Size);
+        result->m_Program.resize(count.m_Size);
     }
     catch (const std::bad_alloc&)
     {
         return nullptr;
     }
-    FRegexCompiler Emit = { Pattern, Result->Program.data() };
-    Emit.EmitByte(kRegexMagic);
-    if (Emit.CompileExpression(false, Flags) == GNullNode)
+    RegexCompiler emit = { pattern, result->m_Program.data() };
+    emit.EmitByte(REGEX_MAGIC);
+    if (emit.CompileExpression(false, flags) == NULL_NODE)
         return nullptr;
-    const unsigned char* Program = Result->Program.data();
-    if (Program[NextRegexNode(Program, 1)] == kRegexEnd)
+    const unsigned char* program = result->m_Program.data();
+    if (program[NextRegexNode(program, 1)] == REGEX_END)
     {
-        int Node = 4;
-        if (Program[Node] == kRegexExactly)
-            Result->StartCharacter = Program[Node + 3];
-        else if (Program[Node] == kRegexBol)
-            Result->bAnchored = true;
-        if ((Flags & kRegexStartsProgram) != 0)
+        int node = 4;
+        if (program[node] == REGEX_EXACTLY)
+            result->m_StartCharacter = program[node + 3];
+        else if (program[node] == REGEX_BOL)
+            result->m_Anchored = true;
+        if ((flags & REGEX_STARTS_PROGRAM) != 0)
         {
-            while (Node != GNullNode)
+            while (node != NULL_NODE)
             {
-                if (Program[Node] == kRegexExactly)
+                if (program[node] == REGEX_EXACTLY)
                 {
-                    const int Length = (int)std::strlen((const char*)(Program + Node + 3));
-                    if (Length >= Result->MustLength)
+                    const int length = (int)std::strlen((const char*)(program + node + 3));
+                    if (length >= result->m_MustLength)
                     {
-                        Result->MustOffset = Node + 3;
-                        Result->MustLength = Length;
+                        result->m_MustOffset = node + 3;
+                        result->m_MustLength = length;
                     }
                 }
-                Node = NextRegexNode(Program, Node);
+                node = NextRegexNode(program, node);
             }
         }
     }
-    return Result;
+    return result;
 }
 
 // 06ed0540: mandatory-substring precheck, anchored/start-character/general search.
-bool FMaterialRegex::Search(const FMaterialRegex* Expression, const char* Text)
+bool MaterialRegex::Search(const MaterialRegex* expression, const char* text)
 {
-    if (Expression == nullptr || Text == nullptr || Expression->Program[0] != kRegexMagic)
+    if (expression == nullptr || text == nullptr || expression->m_Program[0] != REGEX_MAGIC)
         return false;
-    if (Expression->MustOffset != -1)
+    if (expression->m_MustOffset != -1)
     {
-        const char* Must = (const char*)(Expression->Program.data() + Expression->MustOffset);
-        const char* Found = std::strchr(Text, *Must);
-        while (Found != nullptr && std::strncmp(Found, Must, Expression->MustLength) != 0)
-            Found = std::strchr(Found + 1, *Must);
-        if (Found == nullptr)
+        const char* must = (const char*)(expression->m_Program.data() + expression->m_MustOffset);
+        const char* found = std::strchr(text, *must);
+        while (found != nullptr && std::strncmp(found, must, expression->m_MustLength) != 0)
+            found = std::strchr(found + 1, *must);
+        if (found == nullptr)
             return false;
     }
-    FRegexExecutor Executor = { Expression->Program.data(), Text, Text };
-    if (Expression->bAnchored)
-        return Executor.Try(Text);
-    if (Expression->StartCharacter != 0)
+    RegexExecutor executor = { expression->m_Program.data(), text, text };
+    if (expression->m_Anchored)
+        return executor.Try(text);
+    if (expression->m_StartCharacter != 0)
     {
-        const char* Found = std::strchr(Text, Expression->StartCharacter);
-        while (Found != nullptr)
+        const char* found = std::strchr(text, expression->m_StartCharacter);
+        while (found != nullptr)
         {
-            if (Executor.Try(Found))
+            if (executor.Try(found))
                 return true;
-            Found = std::strchr(Found + 1, Expression->StartCharacter);
+            found = std::strchr(found + 1, expression->m_StartCharacter);
         }
         return false;
     }
     do
     {
-        if (Executor.Try(Text))
+        if (executor.Try(text))
             return true;
-    } while (*Text++ != '\0');
+    } while (*text++ != '\0');
     return false;
 }

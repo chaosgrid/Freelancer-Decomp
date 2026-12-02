@@ -6,16 +6,16 @@
 
 #include "Interface/mission_briefing.h"
 
-#include "NeuroNet/Missions/best_path.h"              // BestPathGetWaypointCount, G_BestPaths
-#include "Core/player_state.h" // SetPlayerBaseIdRetail, GetPlayerStarSystemIdRetail
+#include "NeuroNet/Missions/best_path.h"              // BestPathGetWaypointCount, g_BestPaths
+#include "Core/player_state.h" // SetPlayerBaseIDRetail, GetPlayerStarSystemIDRetail
 #include "NeuroNet/Chat/chat_init.h"              // ChatIsInputOpen
 #include "Core/client_frame_tick.h"
 #include "GameFlow/gameflow.h"               // DAT_00668780 / DAT_00668781 / DAT_00668784
 #include "Common/mouse.h"          // MouseSetCursor, SetClientMouseCursorDrawFlag
 #include "Interface/loading_screen.h"         // LoadingScreenReset
 #include "Common/Audio/sound_arch.h"        // TickClientSoundMixer, SetClientBackgroundMusic
-#include "Interface/ui_sounds.h"           // IsAnyUiSoundPlaying
-#include "NeuroNet/nn_modal.h"               // NnSystemInit / NnSystemShutdown
+#include "Interface/ui_sounds.h"           // IsAnyUISoundPlaying
+#include "NeuroNet/nn_modal.h"               // NNSystemInit / NNSystemShutdown
 #include "NeuroNet/Controls/nn_static_control.h"      // StaticControl::Init
 #include "NeuroNet/Missions/nn_story_star.h"          // StoryStarReset
 #include "Interface/win3d.h"                  // Win3DDrawAll, Win3DDeleteTree
@@ -30,69 +30,69 @@
 namespace
 {
     // .rdata 0x005cb0d0.
-    char const kBriefingWindowMesh[] = "Interface\\NeuroNet\\Inventory\\repairblackbox.3db";
+    char const g_BriefingWindowMesh[] = "Interface\\NeuroNet\\Inventory\\repairblackbox.3db";
 
     // RTTI .?AUMissionBriefing@@; the slot map is in mission_briefing.h.
-    struct MissionBriefing : public IEnvironment
+    struct CMissionBriefing : public IEnvironment
     {
-        bool OnKeyMessage(unsigned A, unsigned Message, unsigned B, unsigned C) override;
-        bool Slot01(unsigned A, unsigned B, unsigned C) override;
-        bool OnMouseMove(unsigned A, unsigned B, unsigned long Packed) override;
-        bool OnMouseButton(unsigned A, unsigned Message, unsigned B, unsigned long Packed) override;
-        bool Slot04(unsigned A, unsigned B, unsigned C) override;
+        bool OnKeyMessage(unsigned a, unsigned message, unsigned b, unsigned c) override;
+        bool Slot01(unsigned a, unsigned b, unsigned c) override;
+        bool OnMouseMove(unsigned a, unsigned b, unsigned long packed) override;
+        bool OnMouseButton(unsigned a, unsigned message, unsigned b, unsigned long packed) override;
+        bool Slot04(unsigned a, unsigned b, unsigned c) override;
         void Slot05() override;
-        void Slot06(unsigned A) override;
+        void Slot06(unsigned a) override;
         int GetEnvironmentType() override;
         void PreInit() override;
         void Shutdown() override;
         void Slot10() override;
-        void Resize(int Width, int Height) override;
-        bool Init(int Param) override;
+        void Resize(int width, int height) override;
+        bool Init(int param) override;
         void Destroy() override;
-        int Update(float DeltaSeconds) override;
+        int Update(float deltaSeconds) override;
 
         // Its static initializer LAB_0043d120 only stamps the vptr; the rest is .bss zero until
         // slot 8 runs.
-        unsigned char bFirstFramePending = 0; // +0x04
-        Win3D* ParentWindow = nullptr;        // +0x08 "BriefingParentWindow"
-        // +0x0c / +0x0d / +0x10: G_bMissionBriefingNavMapUp, G_bMissionBriefingContinue and
+        unsigned char m_FirstFramePending = 0; // +0x04
+        CWin3D* m_ParentWindow = nullptr;        // +0x08 "BriefingParentWindow"
+        // +0x0c / +0x0d / +0x10: g_MissionBriefingNavMapUp, g_MissionBriefingContinue and
         // DAT_00668784 (gameflow.cpp).
-        unsigned char bIdle = 0;              // +0x14
+        unsigned char m_Idle = 0;              // +0x14
     };
 
     // The frame both halves of Update draw (inlined twice in retail).
-    void DrawBriefingFrame(float DeltaSeconds)
+    void DrawBriefingFrame(float deltaSeconds)
     {
-        TickClientSoundMixer(nullptr, DeltaSeconds);
+        TickClientSoundMixer(nullptr, deltaSeconds);
         if (!BeginClientRenderFrame())
             return;
-        unsigned char const Black[4] = {0, 0, 0, 0xff};
-        ClearWin3DBuffersToColor(Black);
+        unsigned char const black[4] = {0, 0, 0, 0xff};
+        ClearWin3DBuffersToColor(black);
         Win3DDrawAll();
         EndClientRenderScene();
         PresentClientRenderFrame();
     }
 
     // The exit both Destroy and Update take (inlined in retail).
-    void LeaveBriefing(MissionBriefing* State)
+    void LeaveBriefing(CMissionBriefing* state)
     {
-        State->bIdle = 1;
-        State->bFirstFramePending = 1;
-        G_bMissionBriefingContinue = 0;
-        State->ParentWindow->Flags = (unsigned char)(
-            State->ParentWindow->Flags & ~(kWin3DActive | kWin3DVisible));
-        SetPlayerBaseIdRetail(0);
-        NnSystemShutdown();
+        state->m_Idle = 1;
+        state->m_FirstFramePending = 1;
+        g_MissionBriefingContinue = 0;
+        state->m_ParentWindow->m_Flags = (unsigned char)(
+            state->m_ParentWindow->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+        SetPlayerBaseIDRetail(0);
+        NNSystemShutdown();
     }
 
     // Slot 0 (LAB_0043d130). Unless the chat input "CTID" is up, GetKeyState(VK_SHIFT) and
     // GetKeyState(VK_CONTROL) with their results dropped; true either way.
-    bool MissionBriefing::OnKeyMessage(unsigned A, unsigned Message, unsigned B, unsigned C)
+    bool CMissionBriefing::OnKeyMessage(unsigned a, unsigned message, unsigned b, unsigned c)
     {
-        (void)A;
-        (void)Message;
-        (void)B;
-        (void)C;
+        (void)a;
+        (void)message;
+        (void)b;
+        (void)c;
         if (!ChatIsInputOpen())
         {
             GetKeyState(VK_SHIFT);
@@ -102,145 +102,145 @@ namespace
     }
 
     // Slots 1, 2 and 4 (LAB_0043d160).
-    bool MissionBriefing::Slot01(unsigned A, unsigned B, unsigned C)
+    bool CMissionBriefing::Slot01(unsigned a, unsigned b, unsigned c)
     {
-        (void)A;
-        (void)B;
-        (void)C;
+        (void)a;
+        (void)b;
+        (void)c;
         return true;
     }
 
-    bool MissionBriefing::OnMouseMove(unsigned A, unsigned B, unsigned long Packed)
+    bool CMissionBriefing::OnMouseMove(unsigned a, unsigned b, unsigned long packed)
     {
-        (void)A;
-        (void)B;
-        (void)Packed;
+        (void)a;
+        (void)b;
+        (void)packed;
         return true;
     }
 
-    bool MissionBriefing::Slot04(unsigned A, unsigned B, unsigned C)
+    bool CMissionBriefing::Slot04(unsigned a, unsigned b, unsigned c)
     {
-        (void)A;
-        (void)B;
-        (void)C;
+        (void)a;
+        (void)b;
+        (void)c;
         return true;
     }
 
     // Slot 3 (LAB_0043d150).
-    bool MissionBriefing::OnMouseButton(unsigned A, unsigned Message, unsigned B, unsigned long Packed)
+    bool CMissionBriefing::OnMouseButton(unsigned a, unsigned message, unsigned b, unsigned long packed)
     {
-        (void)A;
-        (void)Message;
-        (void)B;
-        (void)Packed;
+        (void)a;
+        (void)message;
+        (void)b;
+        (void)packed;
         return true;
     }
 
     // Slots 5 and 10 (0x00401e90).
-    void MissionBriefing::Slot05()
+    void CMissionBriefing::Slot05()
     {
     }
 
-    void MissionBriefing::Slot10()
+    void CMissionBriefing::Slot10()
     {
     }
 
     // Slot 6 (0x0053e4a0).
-    void MissionBriefing::Slot06(unsigned A)
+    void CMissionBriefing::Slot06(unsigned a)
     {
-        (void)A;
+        (void)a;
     }
 
     // Slot 7 (LAB_0043d2e0) -- GF answers 1, IntroFocus 2.
-    int MissionBriefing::GetEnvironmentType()
+    int CMissionBriefing::GetEnvironmentType()
     {
-        return kEnvironmentMissionBriefing;
+        return ENVIRONMENT_MISSION_BRIEFING;
     }
 
     // Slot 8 (LAB_0043d170).
-    void MissionBriefing::PreInit()
+    void CMissionBriefing::PreInit()
     {
-        MissionBriefing* const State = this;
-        State->bFirstFramePending = 1;
-        G_bMissionBriefingNavMapUp = 0;
-        G_bMissionBriefingContinue = 0;
+        CMissionBriefing* const state = this;
+        state->m_FirstFramePending = 1;
+        g_MissionBriefingNavMapUp = 0;
+        g_MissionBriefingContinue = 0;
         SetGameflowLocationBase(0);
-        State->bIdle = 1;
-        State->ParentWindow = WinFactoryCreate("BriefingParentWindow", "StaticControl", nullptr,
+        state->m_Idle = 1;
+        state->m_ParentWindow = WinFactoryCreate("BriefingParentWindow", "StaticControl", nullptr,
                                                nullptr);
-        if (State->ParentWindow == nullptr)
+        if (state->m_ParentWindow == nullptr)
             return;
         // Init flags: only NoWireRender and NoClearRender set.
-        Vector const Offset = {0.0f, 0.0f, 0.0f};
-        Vector const HalfExtents = {0.0f, 0.0f, 0.0f};
-        Vector const StartYpr = {0.0f, 0.0f, 0.0f};
-        static_cast<NnStaticControl*>(State->ParentWindow)
-            ->Init(kBriefingWindowMesh, &Offset, nullptr, &HalfExtents, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0,
-                   &StartYpr);
-        Vector const Position = {-0.62f, 0.3f, -1.25f};
-        State->ParentWindow->SetPosition(&Position);
+        Vector const offset = {0.0f, 0.0f, 0.0f};
+        Vector const halfExtents = {0.0f, 0.0f, 0.0f};
+        Vector const startYpr = {0.0f, 0.0f, 0.0f};
+        static_cast<CNNStaticControl*>(state->m_ParentWindow)
+            ->Init(g_BriefingWindowMesh, &offset, nullptr, &halfExtents, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0,
+                   &startYpr);
+        Vector const position = {-0.62f, 0.3f, -1.25f};
+        state->m_ParentWindow->SetPosition(&position);
         // Hidden until the first frame.
-        State->ParentWindow->Flags = (unsigned char)(
-            State->ParentWindow->Flags & ~(kWin3DActive | kWin3DVisible));
+        state->m_ParentWindow->m_Flags = (unsigned char)(
+            state->m_ParentWindow->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
     }
 
     // Slot 9 (LAB_0043d260) -- Win3DDeleteTree's body inlined.
-    void MissionBriefing::Shutdown()
+    void CMissionBriefing::Shutdown()
     {
-        if (ParentWindow == nullptr)
+        if (m_ParentWindow == nullptr)
             return;
-        Win3DDeleteTree(ParentWindow);
-        ParentWindow = nullptr;
+        Win3DDeleteTree(m_ParentWindow);
+        m_ParentWindow = nullptr;
     }
 
     // Slot 11 (0x0053aaa0).
-    void MissionBriefing::Resize(int Width, int Height)
+    void CMissionBriefing::Resize(int width, int height)
     {
-        (void)Width;
-        (void)Height;
+        (void)width;
+        (void)height;
     }
 
     // Slot 12 (LAB_0043d2f0). The argument is not read.
-    bool MissionBriefing::Init(int Param)
+    bool CMissionBriefing::Init(int param)
     {
-        (void)Param;
-        bIdle = 0;
+        (void)param;
+        m_Idle = 0;
         return true;
     }
 
     // Slot 13 (LAB_0043d300).
-    void MissionBriefing::Destroy()
+    void CMissionBriefing::Destroy()
     {
-        MissionBriefing* const State = this;
+        CMissionBriefing* const state = this;
         // Only while the briefing is up (first frame done) and the window exists.
-        if (State->bFirstFramePending != 0 || State->ParentWindow == nullptr)
+        if (state->m_FirstFramePending != 0 || state->m_ParentWindow == nullptr)
             return;
-        LeaveBriefing(State);
+        LeaveBriefing(state);
         StoryStarReset();
         // The window's first child, the NeuroNetNavMap, gets the close message 0xef02.
-        Win3D* const NavMap = State->ParentWindow->GetChildHead();
-        if (NavMap != nullptr)
-            NavMap->ProcessMessage(kWinMsgHide, 0, 0);
+        CWin3D* const navMap = state->m_ParentWindow->GetChildHead();
+        if (navMap != nullptr)
+            navMap->ProcessMessage(WIN_MSG_HIDE, 0, 0);
     }
 
     // Slot 14 (LAB_0043d360, RET 4).
-    int MissionBriefing::Update(float DeltaSeconds)
+    int CMissionBriefing::Update(float deltaSeconds)
     {
-        MissionBriefing* const State = this;
+        CMissionBriefing* const state = this;
 
         // An unordered DeltaSeconds does not count as 0, as retail's x87 test.
-        if (DeltaSeconds == 0.0f || G_bMissionBriefingContinue != 0)
+        if (deltaSeconds == 0.0f || g_MissionBriefingContinue != 0)
         {
-            DrawBriefingFrame(DeltaSeconds);
+            DrawBriefingFrame(deltaSeconds);
             // With the continue request up, wait while a UI sound plays.
-            if (G_bMissionBriefingContinue != 0 && IsAnyUiSoundPlaying())
+            if (g_MissionBriefingContinue != 0 && IsAnyUISoundPlaying())
                 return 0;
         }
 
-        if (State->bIdle != 0)
+        if (state->m_Idle != 0)
             return 0;
 
-        if (State->bFirstFramePending != 0)
+        if (state->m_FirstFramePending != 0)
         {
             // No route, an empty route list, or a route whose Text MadLibId is 1 or 2: no
             // briefing, back to space.
@@ -249,44 +249,44 @@ namespace
                 StoryStarReset();
                 return 2;
             }
-            if (G_BestPaths.empty())
+            if (g_BestPaths.empty())
             {
                 StoryStarReset();
                 return 2;
             }
-            unsigned const MadLibId = G_BestPaths.begin()->second.Text.MadLibId;
-            if (MadLibId == 2 || MadLibId == 1)
+            unsigned const madLibID = g_BestPaths.begin()->second.text.m_MadLibID;
+            if (madLibID == 2 || madLibID == 1)
             {
                 StoryStarReset();
                 return 2;
             }
 
             // No NN_MainButton.
-            State->bFirstFramePending = 0;
-            NnSystemInit(false);
-            State->ParentWindow->Flags = (unsigned char)(
-                State->ParentWindow->Flags | kWin3DActive | kWin3DVisible);
-            SetPlayerBaseIdRetail(GetGameflowLocationBase());
+            state->m_FirstFramePending = 0;
+            NNSystemInit(false);
+            state->m_ParentWindow->m_Flags = (unsigned char)(
+                state->m_ParentWindow->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
+            SetPlayerBaseIDRetail(GetGameflowLocationBase());
             // The nav map's Create reads the "being built" flag. No null test on the create.
-            G_bMissionBriefingNavMapUp = 1;
-            Win3D* const NavMap = WinFactoryCreate("NeuroNetNavMap", "NeuroNetNavMap",
-                                                   State->ParentWindow, nullptr);
-            NavMap->ProcessMessage(kWinMsgShow, 0, 0);
-            NavMap->Flags =
-                (unsigned char)(NavMap->Flags | kWin3DActive | kWin3DVisible);
-            G_bMissionBriefingNavMapUp = 0;
+            g_MissionBriefingNavMapUp = 1;
+            CWin3D* const navMap = WinFactoryCreate("NeuroNetNavMap", "NeuroNetNavMap",
+                                                   state->m_ParentWindow, nullptr);
+            navMap->ProcessMessage(WIN_MSG_SHOW, 0, 0);
+            navMap->m_Flags =
+                (unsigned char)(navMap->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
+            g_MissionBriefingNavMapUp = 0;
             MouseSetCursor("arrow", false);
             SetClientMouseCursorDrawFlag(1);
             // The player's system's space music; no system, no music change.
-            Universe::ISystem const* const System =
-                Universe::get_system(GetPlayerStarSystemIdRetail());
-            if (System != nullptr)
-                SetClientBackgroundMusic(System->GetSpaceMusic(), 1, -1.0f);
+            Universe::ISystem const* const system =
+                Universe::GetSystem(GetPlayerStarSystemIDRetail());
+            if (system != nullptr)
+                SetClientBackgroundMusic(system->GetSpaceMusic(), 1, -1.0f);
         }
 
-        DrawBriefingFrame(DeltaSeconds);
+        DrawBriefingFrame(deltaSeconds);
 
-        if (G_bMissionBriefingContinue == 0)
+        if (g_MissionBriefingContinue == 0)
         {
             LoadingScreenReset();
             SetClientMouseCursorDrawFlag(1);
@@ -294,18 +294,18 @@ namespace
         }
 
         // The nav map asked to continue.
-        LeaveBriefing(State);
+        LeaveBriefing(state);
         StoryStarReset();
         return 2;
     }
 
     // DAT_00668774. Its static initializer LAB_0043d120 only stamps the vptr; the rest is .bss
     // zero until slot 8 runs.
-    MissionBriefing G_MissionBriefing;
+    CMissionBriefing g_MissionBriefing;
 }
 
 IEnvironment* GetMissionBriefingState()
 {
     // FUN_0043d560.
-    return &G_MissionBriefing;
+    return &g_MissionBriefing;
 }

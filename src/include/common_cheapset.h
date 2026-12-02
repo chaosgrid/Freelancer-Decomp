@@ -26,52 +26,52 @@
 //     then find again; the result is built by FUN_062bed70 (pair<iterator, bool> ctor) with
 //     true for a new element and false for one already present.
 // Pred is never used by those bodies; it only takes part in the mangled name.
-template <class T, class Pred = std::less<T>>
+template <class T, class PredType = std::less<T>>
 struct CheapSet
 {
     typedef typename std::vector<T>::iterator Iterator;
     typedef typename std::vector<T>::const_iterator ConstIterator;
 
     // FUN_0627f260.
-    Iterator Find(T const& Value)
+    Iterator Find(T const& value)
     {
-        Iterator It = Items.begin();
-        for (; It != Items.end(); ++It)
+        Iterator it = m_Items.begin();
+        for (; it != m_Items.end(); ++it)
         {
-            if (*It == Value)
-                return It;
+            if (*it == value)
+                return it;
         }
-        return Items.end();
+        return m_Items.end();
     }
 
-    ConstIterator Find(T const& Value) const
+    ConstIterator Find(T const& value) const
     {
-        ConstIterator It = Items.begin();
-        for (; It != Items.end(); ++It)
+        ConstIterator it = m_Items.begin();
+        for (; it != m_Items.end(); ++it)
         {
-            if (*It == Value)
-                return It;
+            if (*it == value)
+                return it;
         }
-        return Items.end();
+        return m_Items.end();
     }
 
     // find; absent -> insert at end and find again (retail re-runs FUN_0627f260); FUN_062bed70.
-    std::pair<Iterator, bool> Insert(T const& Value)
+    std::pair<Iterator, bool> Insert(T const& value)
     {
-        Iterator It = Find(Value);
-        if (It != Items.end())
-            return std::pair<Iterator, bool>(It, false);
-        Items.insert(Items.end(), Value);
-        return std::pair<Iterator, bool>(Find(Value), true);
+        Iterator it = Find(value);
+        if (it != m_Items.end())
+            return std::pair<Iterator, bool>(it, false);
+        m_Items.insert(m_Items.end(), value);
+        return std::pair<Iterator, bool>(Find(value), true);
     }
 
-    Iterator Begin() { return Items.begin(); }
-    Iterator End() { return Items.end(); }
-    ConstIterator Begin() const { return Items.begin(); }
-    ConstIterator End() const { return Items.end(); }
+    Iterator Begin() { return m_Items.begin(); }
+    Iterator End() { return m_Items.end(); }
+    ConstIterator Begin() const { return m_Items.begin(); }
+    ConstIterator End() const { return m_Items.end(); }
 
     // Retail computes (end - begin) >> 2, or 0 while begin is null.
-    int Num() const { return static_cast<int>(Items.size()); }
+    int Num() const { return static_cast<int>(m_Items.size()); }
 
-    std::vector<T> Items;
+    std::vector<T> m_Items;
 };

@@ -15,176 +15,176 @@
 #include <math.h>
 #include <string.h>
 
-TextWin::TextWin()
+CTextWin::CTextWin()
 {
     // Inlined into every derived ctor in retail.
-    ColorIdle = 0;
-    ColorPulse = 0;
-    ColorD4 = 0;
-    BackgroundColor = 0;
-    ColorInactive = 0;
+    m_ColorIdle = 0;
+    m_ColorPulse = 0;
+    m_ColorD4 = 0;
+    m_BackgroundColor = 0;
+    m_ColorInactive = 0;
 }
 
-TextWin::~TextWin()
+CTextWin::~CTextWin()
 {
     // FUN_005a1af0: the text cleared and the Win3D Destroy body inlined.
-    Text.ClearContents();
-    Flags = (unsigned char)(Flags & ~(kWin3DActive | kWin3DVisible));
-    for (Win3D* Child = ChildHead; Child != nullptr; Child = Child->NextSibling)
-        Child->Destroy();
+    m_Text.ClearContents();
+    m_Flags = (unsigned char)(m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+    for (CWin3D* child = childHead; child != nullptr; child = child->nextSibling)
+        child->Destroy();
     Win3DUnregister(this);
 }
 
-bool TextWin::HitTest(Vector const* Ray)
+bool CTextWin::HitTest(Vector const* ray)
 {
     // FUN_004b51d0: the ray's point at this object's depth must sit inside [x, x + width] and
     // [y - height, y]. The y product is rounded to float; the x difference stays double.
-    double const T = (double)Position.z / Ray->z;
-    float const PointY = (float)(T * Ray->y);
-    double const DeltaX = T * Ray->x - Position.x;
-    if (DeltaX < 0.0)
+    double const t = (double)position.z / ray->z;
+    float const pointY = (float)(t * ray->y);
+    double const deltaX = t * ray->x - position.x;
+    if (deltaX < 0.0)
         return false;
-    if (!(DeltaX <= Width))
+    if (!(deltaX <= m_Width))
         return false;
-    double const DeltaY = (double)Position.y - PointY;
-    if (DeltaY < 0.0)
+    double const deltaY = (double)position.y - pointY;
+    if (deltaY < 0.0)
         return false;
-    if (!(DeltaY <= Height))
+    if (!(deltaY <= m_Height))
         return false;
     return true;
 }
 
-bool TextWin::Create(Win3D* NewParent, void* /*Data*/)
+bool CTextWin::Create(CWin3D* newParent, void* /*Data*/)
 {
     // FUN_004b5180 (RET 8).
-    Win3DReparent(this, NewParent);
+    Win3DReparent(this, newParent);
     Win3DRegister(this);
-    Flags = (unsigned char)((Flags & ~kWin3DUnregistered) | kWin3DActive | kWin3DVisible);
+    m_Flags = (unsigned char)((m_Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
     InitTextDefaults();
-    Width = 0.1f;
-    Height = 0.1f;
+    m_Width = 0.1f;
+    m_Height = 0.1f;
     return true;
 }
 
-void TextWin::Destroy()
+void CTextWin::Destroy()
 {
     // FUN_005a1c10.
-    Text.ClearContents();
-    Flags = (unsigned char)(Flags & ~(kWin3DActive | kWin3DVisible));
-    for (Win3D* Child = ChildHead; Child != nullptr; Child = Child->NextSibling)
-        Child->Destroy();
+    m_Text.ClearContents();
+    m_Flags = (unsigned char)(m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+    for (CWin3D* child = childHead; child != nullptr; child = child->nextSibling)
+        child->Destroy();
     Win3DUnregister(this);
 }
 
-void TextWin::Draw()
+void CTextWin::Draw()
 {
     // FUN_005a1d40.
-    if (GetGameOption(kGameOptInterfaceGroup) == 0)
+    if (GetGameOption(GAME_OPT_INTERFACE_GROUP) == 0)
         return;
-    if ((Flags & kWin3DVisible) == 0)
+    if ((m_Flags & WIN3D_VISIBLE) == 0)
         return;
 
-    Bounds[3] = -Height;
-    Bounds[0] = 0.0f;
-    Bounds[2] = Width;
-    Bounds[1] = 0.0f;
+    m_Bounds[3] = -m_Height;
+    m_Bounds[0] = 0.0f;
+    m_Bounds[2] = m_Width;
+    m_Bounds[1] = 0.0f;
 
-    // Under the mouse the pulse built around ColorPulse; otherwise the idle colour, or the
+    // Under the mouse the pulse built around m_ColorPulse; otherwise the idle colour, or the
     // inactive colour when +0xe6 is clear. The pulse is computed either way.
-    bool const bHover = Win3DGetHover() == this;
-    unsigned long Pulsed = 0;
-    NnUiPulseBlendFromArgb(&Pulsed, ColorPulse);
-    unsigned long const* Color = &ColorInactive;
-    if (bEnabled != 0)
-        Color = bHover ? &Pulsed : &ColorIdle;
-    FontAtlasSetDrawColor((unsigned)(*Color));
+    bool const hover = Win3DGetHover() == this;
+    unsigned long pulsed = 0;
+    NNUIPulseBlendFromARGB(&pulsed, m_ColorPulse);
+    unsigned long const* color = &m_ColorInactive;
+    if (m_Enabled != 0)
+        color = hover ? &pulsed : &m_ColorIdle;
+    FontAtlasSetDrawColor((unsigned)(*color));
 
-    float ScreenWidth = 0.0f;
-    float ScreenHeight = 0.0f;
-    TextWinProjectExtent(Width, Height, Position.z, &ScreenWidth, &ScreenHeight);
-    float ScreenX = 0.0f;
-    float ScreenY = 0.0f;
-    TextWinProjectPoint(&Position, &ScreenX, &ScreenY);
+    float screenWidth = 0.0f;
+    float screenHeight = 0.0f;
+    TextWinProjectExtent(m_Width, m_Height, position.z, &screenWidth, &screenHeight);
+    float screenX = 0.0f;
+    float screenY = 0.0f;
+    TextWinProjectPoint(&position, &screenX, &screenY);
 
-    FFontStringDrawOrigin Origin;
-    Origin.X = ScreenX;
-    Origin.Y = ScreenY;
-    Origin.Scale = ScreenWidth;
-    Origin.Height = ScreenHeight;
-    Origin.HAlign = HAlign;
-    Origin.VAlign = 0;
-    Origin.DrawChildren(&Text, 0.0f, 0.0f);
+    FontStringDrawOrigin origin;
+    origin.m_X = screenX;
+    origin.m_Y = screenY;
+    origin.m_Scale = screenWidth;
+    origin.m_Height = screenHeight;
+    origin.m_HAlign = m_HAlign;
+    origin.m_VAlign = 0;
+    origin.DrawChildren(&m_Text, 0.0f, 0.0f);
 }
 
-void TextWin::SetText(wchar_t const* NewText)
+void CTextWin::SetText(wchar_t const* newText)
 {
     // LAB_005a1cb0.
-    Text.SetText(NewText);
+    m_Text.SetText(newText);
 }
 
-void TextWin::InitTextDefaults()
+void CTextWin::InitTextDefaults()
 {
     // FUN_005a1c50.
-    FlagE0 = 0;
-    FlagE3 = 0;
-    bDrawBackground = 0;
-    FlagE2 = 1;
-    bEnabled = 1;
-    HAlign = 0;
-    TextScale = 0.002f; // DAT_005e5f88
-    ColorIdle = G_NnPaletteCyan;
-    ColorPulse = G_NnPaletteAmber;
-    ColorInactive = G_NnPaletteGrey;
+    m_FlagE0 = 0;
+    m_FlagE3 = 0;
+    m_DrawBackground = 0;
+    m_FlagE2 = 1;
+    m_Enabled = 1;
+    m_HAlign = 0;
+    m_TextScale = 0.002f; // DAT_005e5f88
+    m_ColorIdle = g_NNPaletteCyan;
+    m_ColorPulse = g_NNPaletteAmber;
+    m_ColorInactive = g_NNPaletteGrey;
 }
 
-void TextWin::SetFont(char const* FontName, float Scale)
+void CTextWin::SetFont(char const* fontName, float scale)
 {
     // FUN_005a1cc0.
-    IFont* const Font = FindMenuFontImp(FontName);
-    if (Text.FontIface != Font)
+    IFont* const font = FindMenuFontImp(fontName);
+    if (m_Text.m_FontIface != font)
     {
-        // The call does not look at the child slot's kind byte: a FontString child binds the
+        // The call does not look at the child slot's kind byte: a m_FontString child binds the
         // font (LAB_004148b0), a NumberString child takes it as its face key (FUN_00414fb0);
         // both are slot +8.
-        Text.FontIface = Font;
-        for (unsigned Index = 0;
-             Text.ChildBegin != nullptr &&
-             Index < (unsigned)(Text.ChildEnd - Text.ChildBegin);
-             ++Index)
+        m_Text.m_FontIface = font;
+        for (unsigned index = 0;
+             m_Text.m_ChildBegin != nullptr &&
+             index < (unsigned)(m_Text.m_ChildEnd - m_Text.m_ChildBegin);
+             ++index)
         {
-            Text.ChildBegin[Index].Child->BindFont(Text.FontIface);
+            m_Text.m_ChildBegin[index].child->BindFont(m_Text.m_FontIface);
         }
-        Text.LayoutGen = 0;
+        m_Text.m_LayoutGen = 0;
     }
-    TextScale = Scale;
+    m_TextScale = scale;
 }
 
-void TextWinProjectExtent(float Width, float Height, float Z, float* OutWidth,
-                          float* OutHeight)
+void TextWinProjectExtent(float width, float height, float z, float* outWidth,
+                          float* outHeight)
 {
     // FUN_004176c0. A depth closer than 0.001 (DAT_005c75f8) is taken as 1.0.
-    FSpaceCamera const* const Cam = Win3DGetCamera();
-    double Depth = fabs(static_cast<double>(Z));
-    if (Depth < 0.001)
-        Depth = 1.0;
-    double const NearOverDepth = static_cast<double>(Cam->ZNear) / Depth;
-    double const InvNear = 1.0 / static_cast<double>(Cam->ZNear);
-    *OutWidth = static_cast<float>(static_cast<double>(Cam->XScale) * InvNear * NearOverDepth *
-                                   Width);
-    *OutHeight = static_cast<float>(-(InvNear * Cam->YScale * NearOverDepth * Height));
+    CSpaceCamera const* const cam = Win3DGetCamera();
+    double depth = fabs(static_cast<double>(z));
+    if (depth < 0.001)
+        depth = 1.0;
+    double const nearOverDepth = static_cast<double>(cam->m_ZNear) / depth;
+    double const invNear = 1.0 / static_cast<double>(cam->m_ZNear);
+    *outWidth = static_cast<float>(static_cast<double>(cam->m_XScale) * invNear * nearOverDepth *
+                                   width);
+    *outHeight = static_cast<float>(-(invNear * cam->m_YScale * nearOverDepth * height));
 }
 
-void TextWinProjectPoint(Vector const* World, float* OutX, float* OutY)
+void TextWinProjectPoint(Vector const* world, float* outX, float* outY)
 {
     // FUN_00417730.
-    float X = 0.0f;
-    float Y = 0.0f;
-    float Z = 0.0f;
-    if (AsCamera(Win3DGetCamera())->Project(&X, &Y, &Z, World) == 0)
+    float x = 0.0f;
+    float y = 0.0f;
+    float z = 0.0f;
+    if (AsCamera(Win3DGetCamera())->Project(&x, &y, &z, world) == 0)
     {
-        X = 0.0f;
-        Y = 0.0f;
+        x = 0.0f;
+        y = 0.0f;
     }
-    *OutX = X;
-    *OutY = Y;
+    *outX = x;
+    *outY = y;
 }

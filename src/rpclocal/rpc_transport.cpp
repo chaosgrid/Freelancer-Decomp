@@ -124,19 +124,19 @@ void RPCPacketDestroyEmbeddedList(void* listHeader) {
 }
 
 // ===========================================================================
-// CRPCMarshalStream -- see the derivation in rpc_transport.h.
+// RPCMarshalStream -- see the derivation in rpc_transport.h.
 // ===========================================================================
 
-const double CRPCMarshalStream::ORIENTATION_SCALE = 127.0;
-const double CRPCMarshalStream::ORIENTATION_INV_SCALE = 0.007874015748031496;
-const double CRPCMarshalStream::PERCENT_SCALE = 255.0;
-const double CRPCMarshalStream::PERCENT_INV_SCALE = 0.00392156862745098;
+const double RPCMarshalStream::ORIENTATION_SCALE = 127.0;
+const double RPCMarshalStream::ORIENTATION_INV_SCALE = 0.007874015748031496;
+const double RPCMarshalStream::PERCENT_SCALE = 255.0;
+const double RPCMarshalStream::PERCENT_INV_SCALE = 0.00392156862745098;
 // DAT_06db6554 is a FLOAT (cd cc cc 3d), widened by the FMUL; DAT_06db6558 is the
 // double 14 14 14 14 14 14 a4 3f.
-const double CRPCMarshalStream::TENTH_SCALE = 0.10000000149011612;
-const double CRPCMarshalStream::TENTH_INV_SCALE = 0.0392156862745098;
+const double RPCMarshalStream::TENTH_SCALE = 0.10000000149011612;
+const double RPCMarshalStream::TENTH_INV_SCALE = 0.0392156862745098;
 
-CRPCMarshalStream::CRPCMarshalStream(CDAPacket& inPacket, void* inBuffer,
+RPCMarshalStream::RPCMarshalStream(CDAPacket& inPacket, void* inBuffer,
                                      unsigned int inCapacity)
     : m_Packet(inPacket) {
     m_Packet.m_MarshalCursor = 0;
@@ -147,7 +147,7 @@ CRPCMarshalStream::CRPCMarshalStream(CDAPacket& inPacket, void* inBuffer,
 
 // The shared prologue: advance, bounds-check, then short-circuit if the stream has already
 // failed. m_MarshalCursor == m_MarshalLimit is still in bounds (JBE).
-bool CRPCMarshalStream::Advance(unsigned int width, unsigned int errorCode) {
+bool RPCMarshalStream::Advance(unsigned int width, unsigned int errorCode) {
     m_Packet.m_MarshalCursor += width;
     if (m_Packet.m_MarshalCursor > m_Packet.m_MarshalLimit) {
         m_Packet.m_MarshalError = errorCode;
@@ -157,14 +157,14 @@ bool CRPCMarshalStream::Advance(unsigned int width, unsigned int errorCode) {
 
 // The bare cursor bump, with no access and no pointer move. See the note on the
 // declaration: ch1 0x12 PLAYER_TRADE is the codec that needs the two apart.
-bool CRPCMarshalStream::Reserve(unsigned int width, unsigned int errorCode) {
+bool RPCMarshalStream::Reserve(unsigned int width, unsigned int errorCode) {
     return Advance(width, errorCode);
 }
 
 // The JC variant: continues only while m_MarshalCursor < m_MarshalLimit, where every other bounds
 // check in the module lets m_MarshalCursor == m_MarshalLimit through. The advanced cursor is stored
 // before the test, so a failure still leaves it moved.
-bool CRPCMarshalStream::AdvanceStrict(unsigned int width, unsigned int errorCode) {
+bool RPCMarshalStream::AdvanceStrict(unsigned int width, unsigned int errorCode) {
     m_Packet.m_MarshalCursor += width;
     if (m_Packet.m_MarshalCursor >= m_Packet.m_MarshalLimit) {
         return false;
@@ -174,7 +174,7 @@ bool CRPCMarshalStream::AdvanceStrict(unsigned int width, unsigned int errorCode
 }
 
 // FUN_06da14f0.
-bool CRPCMarshalStream::PutWideString(const wchar_t* text) {
+bool RPCMarshalStream::PutWideString(const wchar_t* text) {
     if (!AdvanceStrict(2, ENCODE_OVERFLOW)) {
         return false;
     }
@@ -202,7 +202,7 @@ bool CRPCMarshalStream::PutWideString(const wchar_t* text) {
 }
 
 // FUN_06da1580.
-bool CRPCMarshalStream::GetWideString(wchar_t*& outText) {
+bool RPCMarshalStream::GetWideString(wchar_t*& outText) {
     if (!AdvanceStrict(2, DECODE_OVERRUN)) {
         return false;
     }
@@ -229,7 +229,7 @@ bool CRPCMarshalStream::GetWideString(wchar_t*& outText) {
     return true;
 }
 
-bool CRPCMarshalStream::PutDwordUncounted(unsigned int value) {
+bool RPCMarshalStream::PutDwordUncounted(unsigned int value) {
     if (m_Packet.m_MarshalError != 0) {
         return false;
     }
@@ -239,7 +239,7 @@ bool CRPCMarshalStream::PutDwordUncounted(unsigned int value) {
     return true;
 }
 
-bool CRPCMarshalStream::GetDwordUncounted(unsigned int& outValue) {
+bool RPCMarshalStream::GetDwordUncounted(unsigned int& outValue) {
     if (m_Packet.m_MarshalError != 0) {
         return false;
     }
@@ -249,7 +249,7 @@ bool CRPCMarshalStream::GetDwordUncounted(unsigned int& outValue) {
     return true;
 }
 
-bool CRPCMarshalStream::PutDword(unsigned int value) {
+bool RPCMarshalStream::PutDword(unsigned int value) {
     if (!Advance(4, ENCODE_OVERFLOW)) {
         return false;
     }
@@ -259,7 +259,7 @@ bool CRPCMarshalStream::PutDword(unsigned int value) {
     return true;
 }
 
-bool CRPCMarshalStream::PutWord(unsigned short value) {
+bool RPCMarshalStream::PutWord(unsigned short value) {
     if (!Advance(2, ENCODE_OVERFLOW)) {
         return false;
     }
@@ -271,7 +271,7 @@ bool CRPCMarshalStream::PutWord(unsigned short value) {
 
 // See the note on the declaration. No Advance, no check; covers both the inlined
 // LAB_06da13d0 and the out-of-line FUN_06da1380.
-void CRPCMarshalStream::PutHeaderUnchecked(unsigned short value) {
+void RPCMarshalStream::PutHeaderUnchecked(unsigned short value) {
     unsigned char* ptr = m_Packet.MarshalBuffer();
     memcpy(ptr, &value, sizeof(value));
     m_Packet.m_MarshalPtr += 2;
@@ -282,7 +282,7 @@ void CRPCMarshalStream::PutHeaderUnchecked(unsigned short value) {
     m_Packet.m_MarshalError = 0;
 }
 
-bool CRPCMarshalStream::PutByte(unsigned char value) {
+bool RPCMarshalStream::PutByte(unsigned char value) {
     if (!Advance(1, ENCODE_OVERFLOW)) {
         return false;
     }
@@ -292,7 +292,7 @@ bool CRPCMarshalStream::PutByte(unsigned char value) {
     return true;
 }
 
-bool CRPCMarshalStream::PutFloat(float value) {
+bool RPCMarshalStream::PutFloat(float value) {
     if (!Advance(4, ENCODE_OVERFLOW)) {
         return false;
     }
@@ -304,7 +304,7 @@ bool CRPCMarshalStream::PutFloat(float value) {
 
 // The cursor is advanced by the whole run first, then the run is copied. A zero-length run
 // cannot fail. The source is not tested.
-bool CRPCMarshalStream::PutBytes(const void* source, unsigned int count) {
+bool RPCMarshalStream::PutBytes(const void* source, unsigned int count) {
     if (!Advance(count, ENCODE_OVERFLOW)) {
         return false;
     }
@@ -318,7 +318,7 @@ bool CRPCMarshalStream::PutBytes(const void* source, unsigned int count) {
 // The cursor moves over count bytes and nothing is written -- the three-byte holes of
 // ch2 0x4e SETDIRECTIVE (see rpc_wire_ch2.cpp), which retail fills from its own
 // uninitialised stack temporary. Same bounds check as PutBytes.
-bool CRPCMarshalStream::PutGap(unsigned int count) {
+bool RPCMarshalStream::PutGap(unsigned int count) {
     if (!Advance(count, ENCODE_OVERFLOW)) {
         return false;
     }
@@ -327,26 +327,26 @@ bool CRPCMarshalStream::PutGap(unsigned int count) {
 }
 
 // Float times scale, MSVCRT ftol, one byte. ftol truncates toward zero, as the cast does.
-bool CRPCMarshalStream::PutQuantized(float value, double scale) {
+bool RPCMarshalStream::PutQuantized(float value, double scale) {
     const long scaled = (long)((double)value * scale);
     return PutByte((unsigned char)((unsigned long)scaled & 0xff));
 }
 
 // The FIREWEAPON middle tier: the same truncating ftol, stored as a word.
-bool CRPCMarshalStream::PutQuantizedWord(float value, double scale) {
+bool RPCMarshalStream::PutQuantizedWord(float value, double scale) {
     const long scaled = (long)((double)value * scale);
     return PutWord((unsigned short)((unsigned long)scaled & 0xffff));
 }
 
 // The SENDCOMM tier: float times 0.1f, times 255.0, ftol, one byte. Two separate
 // multiplies on purpose -- see the note on the declaration.
-bool CRPCMarshalStream::PutQuantizedTwoStage(float value, double scale1, double scale2) {
+bool RPCMarshalStream::PutQuantizedTwoStage(float value, double scale1, double scale2) {
     const double stage1 = (double)value * scale1;
     const long scaled = (long)(stage1 * scale2);
     return PutByte((unsigned char)((unsigned long)scaled & 0xff));
 }
 
-bool CRPCMarshalStream::GetDword(unsigned int& outValue) {
+bool RPCMarshalStream::GetDword(unsigned int& outValue) {
     if (!Advance(4, DECODE_OVERRUN)) {
         return false;
     }
@@ -356,7 +356,7 @@ bool CRPCMarshalStream::GetDword(unsigned int& outValue) {
     return true;
 }
 
-bool CRPCMarshalStream::GetWord(unsigned short& outValue) {
+bool RPCMarshalStream::GetWord(unsigned short& outValue) {
     if (!Advance(2, DECODE_OVERRUN)) {
         return false;
     }
@@ -366,7 +366,7 @@ bool CRPCMarshalStream::GetWord(unsigned short& outValue) {
     return true;
 }
 
-bool CRPCMarshalStream::GetByte(unsigned char& outValue) {
+bool RPCMarshalStream::GetByte(unsigned char& outValue) {
     if (!Advance(1, DECODE_OVERRUN)) {
         return false;
     }
@@ -376,7 +376,7 @@ bool CRPCMarshalStream::GetByte(unsigned char& outValue) {
     return true;
 }
 
-bool CRPCMarshalStream::GetFloat(float& outValue) {
+bool RPCMarshalStream::GetFloat(float& outValue) {
     if (!Advance(4, DECODE_OVERRUN)) {
         return false;
     }
@@ -388,7 +388,7 @@ bool CRPCMarshalStream::GetFloat(float& outValue) {
 
 // The destination is not tested either: retail decoders copy into it once the bounds check
 // has passed.
-bool CRPCMarshalStream::GetBytes(void* dest, unsigned int count) {
+bool RPCMarshalStream::GetBytes(void* dest, unsigned int count) {
     if (!Advance(count, DECODE_OVERRUN)) {
         return false;
     }
@@ -400,7 +400,7 @@ bool CRPCMarshalStream::GetBytes(void* dest, unsigned int count) {
 }
 
 // The decode-side twin of PutGap: consumes count bytes and stores none of them.
-bool CRPCMarshalStream::GetGap(unsigned int count) {
+bool RPCMarshalStream::GetGap(unsigned int count) {
     if (!Advance(count, DECODE_OVERRUN)) {
         return false;
     }
@@ -410,7 +410,7 @@ bool CRPCMarshalStream::GetGap(unsigned int count) {
 
 // The inverse of PutQuantized: the byte is sign-extended, then multiplied by the
 // reciprocal (DAT_06db3fe0), so the 127.0 scale covers [-1,1].
-bool CRPCMarshalStream::GetQuantizedSigned(float& outValue, double invScale) {
+bool RPCMarshalStream::GetQuantizedSigned(float& outValue, double invScale) {
     unsigned char raw = 0;
     if (!GetByte(raw)) {
         return false;
@@ -421,7 +421,7 @@ bool CRPCMarshalStream::GetQuantizedSigned(float& outValue, double invScale) {
 }
 
 // The word is sign-extended, so the 32767.0 scale covers [-1,+1].
-bool CRPCMarshalStream::GetQuantizedWordSigned(float& outValue, double invScale) {
+bool RPCMarshalStream::GetQuantizedWordSigned(float& outValue, double invScale) {
     unsigned short raw = 0;
     if (!GetWord(raw)) {
         return false;
@@ -433,7 +433,7 @@ bool CRPCMarshalStream::GetQuantizedWordSigned(float& outValue, double invScale)
 
 // The 255.0 family (equipment status, collision-group health) widens without sign, so the
 // byte covers [0,+1] and 0xff is +1.0.
-bool CRPCMarshalStream::GetQuantizedUnsigned(float& outValue, double invScale) {
+bool RPCMarshalStream::GetQuantizedUnsigned(float& outValue, double invScale) {
     unsigned char raw = 0;
     if (!GetByte(raw)) {
         return false;
@@ -587,23 +587,23 @@ void RPCRecordDecodedPacket(unsigned int packetID, unsigned int length) {
 // The three per-channel registrators live in rpc_packet_registry.cpp.
 
 // ===========================================================================
-// CPacketQueue / CRPCConnection -- retail CDAConnection (0x30 bytes) and its four queues.
+// PacketQueue / CRPCConnection -- retail CDAConnection (0x30 bytes) and its four queues.
 // The queue stores the packet pointer by value in its own std::deque block (FUN_06d8cb70);
 // CDAPacket+0x08 is not a link. Layout evidence is in the header.
 // ===========================================================================
 
-// --- CPacketQueue: retail's operator_new(0x30) queue object -------------------------
+// --- PacketQueue: retail's operator_new(0x30) queue object -------------------------
 // The mode byte at +0x00 comes from FUN_06d85b60's argument; everything above it is an
 // MSVC6 std::deque<CDAPacket*>.
-CPacketQueue::CPacketQueue(unsigned char inMode) : m_Mode(inMode) {
+PacketQueue::PacketQueue(unsigned char inMode) : m_Mode(inMode) {
 }
 
-void CPacketQueue::Push(CDAPacket* packet) {
+void PacketQueue::Push(CDAPacket* packet) {
     // No null test in retail (FUN_06d85e00 / FUN_06d86150).
     m_Packets.push_back(packet);
 }
 
-CDAPacket* CPacketQueue::Pop() {
+CDAPacket* PacketQueue::Pop() {
     if (m_Packets.empty()) {
         return nullptr;
     }
@@ -614,7 +614,7 @@ CDAPacket* CPacketQueue::Pop() {
 
 // One arm of retail FUN_06d857c0: pop and delete while the queue is non-empty; a null front
 // stops it. The packet is deleted through slot 0, not released: its use count is ignored.
-void CPacketQueue::DestroyAll() {
+void PacketQueue::DestroyAll() {
     while (!m_Packets.empty()) {
         CDAPacket* packet = m_Packets.front();
         if (packet == nullptr) {
@@ -627,7 +627,7 @@ void CPacketQueue::DestroyAll() {
 
 // --- CRPCConnection: retail's operator_new(0x30) CDAConnection ----------------------
 // FUN_06d88280 zeroes +0x00..+0x10 and the byte at +0x14 and stops there.
-CRPCConnection::CRPCConnection()
+RPCConnection::RPCConnection()
     : m_ServerBoundRead(nullptr)
     , m_ServerBoundWrite(nullptr)
     , m_ClientBoundRead(nullptr)
@@ -638,7 +638,7 @@ CRPCConnection::CRPCConnection()
 }
 
 // FUN_06d85b60. IServerImpl::Connect passes 1; the body tests bit 0 then bit 1.
-unsigned int CRPCConnection::Start(unsigned int inMode) {
+unsigned int RPCConnection::Start(unsigned int inMode) {
     if (m_Started) {
         return START_ALREADY_ON;
     }
@@ -647,18 +647,18 @@ unsigned int CRPCConnection::Start(unsigned int inMode) {
 
     if ((inMode & MODE_SINGLE_BUFFERED) != 0) {
         // Two queues, at +0x00 and +0x08.
-        m_ServerBoundRead = new (std::nothrow) CPacketQueue(modeByte);
-        m_ClientBoundRead = new (std::nothrow) CPacketQueue(modeByte);
+        m_ServerBoundRead = new (std::nothrow) PacketQueue(modeByte);
+        m_ClientBoundRead = new (std::nothrow) PacketQueue(modeByte);
         if (m_ServerBoundRead == nullptr || m_ClientBoundRead == nullptr) {
             return START_ALLOC_FAILED;
         }
     } else if ((inMode & MODE_DOUBLE_BUFFERED) != 0) {
         // Four queues, allocated in retail's order +0x00, +0x08, +0x0c, +0x04, all checked
         // before succeeding.
-        m_ServerBoundRead  = new (std::nothrow) CPacketQueue(modeByte);
-        m_ClientBoundRead  = new (std::nothrow) CPacketQueue(modeByte);
-        m_ClientBoundWrite = new (std::nothrow) CPacketQueue(modeByte);
-        m_ServerBoundWrite = new (std::nothrow) CPacketQueue(modeByte);
+        m_ServerBoundRead  = new (std::nothrow) PacketQueue(modeByte);
+        m_ClientBoundRead  = new (std::nothrow) PacketQueue(modeByte);
+        m_ClientBoundWrite = new (std::nothrow) PacketQueue(modeByte);
+        m_ServerBoundWrite = new (std::nothrow) PacketQueue(modeByte);
         if (m_ServerBoundRead == nullptr || m_ClientBoundRead == nullptr ||
             m_ClientBoundWrite == nullptr || m_ServerBoundWrite == nullptr) {
             return START_ALLOC_FAILED;
@@ -676,7 +676,7 @@ unsigned int CRPCConnection::Start(unsigned int inMode) {
 // One arm of retail FUN_06d857c0: if the queue exists, drain it destroying every packet,
 // then the deque destructor (FUN_06d85ac0) and the free of the queue. The member is not
 // cleared -- the whole connection is freed right after.
-void CRPCConnection::DestroyQueue(CPacketQueue* queue) {
+void RPCConnection::DestroyQueue(PacketQueue* queue) {
     if (queue == nullptr) {
         return;
     }
@@ -687,7 +687,7 @@ void CRPCConnection::DestroyQueue(CPacketQueue* queue) {
 // FUN_06d857c0, run by IServerImpl::Shutdown before the free: DeleteCriticalSection first
 // and unconditionally, then the queues in the order +0x0c, +0x04, +0x08, +0x00. It touches
 // no other field.
-CRPCConnection::~CRPCConnection() {
+RPCConnection::~RPCConnection() {
     DeleteCriticalSection(&m_Lock);
     DestroyQueue(m_ClientBoundWrite);
     DestroyQueue(m_ServerBoundWrite);
@@ -698,8 +698,8 @@ CRPCConnection::~CRPCConnection() {
 // FUN_06d86150: the write queue when there is one, otherwise the read queue; 4 when neither
 // exists. IServerImpl::PushToServer (0x06d8f460) tail-jumps into it and drops the packet
 // when DAT_06dbbd58 is null. No packet test, no lock.
-unsigned int CRPCConnection::PushServerBound(CDAPacket* packet) {
-    CPacketQueue* queue = (m_ServerBoundWrite != nullptr) ? m_ServerBoundWrite : m_ServerBoundRead;
+unsigned int RPCConnection::PushServerBound(CDAPacket* packet) {
+    PacketQueue* queue = (m_ServerBoundWrite != nullptr) ? m_ServerBoundWrite : m_ServerBoundRead;
     if (queue == nullptr) {
         return PUSH_NO_QUEUE;
     }
@@ -709,14 +709,14 @@ unsigned int CRPCConnection::PushServerBound(CDAPacket* packet) {
 
 // FUN_06d86580 -- reads +0x00 only; drained by IClient slot 16 (0x06d8efc0). Null queue or
 // size 0 -> 0. No lock.
-CDAPacket* CRPCConnection::PopServerBound() {
+CDAPacket* RPCConnection::PopServerBound() {
     return (m_ServerBoundRead != nullptr) ? m_ServerBoundRead->Pop() : nullptr;
 }
 
 // FUN_06d85e00, called from IClient slot 9 (0x06d8f080): +0x0c, else +0x08, else 4. No
 // packet test, no lock.
-unsigned int CRPCConnection::PushClientBound(CDAPacket* packet) {
-    CPacketQueue* queue = (m_ClientBoundWrite != nullptr) ? m_ClientBoundWrite : m_ClientBoundRead;
+unsigned int RPCConnection::PushClientBound(CDAPacket* packet) {
+    PacketQueue* queue = (m_ClientBoundWrite != nullptr) ? m_ClientBoundWrite : m_ClientBoundRead;
     if (queue == nullptr) {
         return PUSH_NO_QUEUE;
     }
@@ -726,23 +726,23 @@ unsigned int CRPCConnection::PushClientBound(CDAPacket* packet) {
 
 // FUN_06d864a0 -- reads +0x08 only; drained by IServerImpl::Update. Null queue or size 0 ->
 // 0. No lock.
-CDAPacket* CRPCConnection::PopClientBound() {
+CDAPacket* RPCConnection::PopClientBound() {
     return (m_ClientBoundRead != nullptr) ? m_ClientBoundRead->Pop() : nullptr;
 }
 
 // ===========================================================================
 // Module-wide transport state (retail keeps the same things in .data)
 // ===========================================================================
-CRPCConnection* g_RPCConnection = nullptr;        // retail .data:DAT_06dbbb5c
+RPCConnection* g_RPCConnection = nullptr;        // retail .data:DAT_06dbbb5c
 IClient* g_RealClient = nullptr;                  // retail .data:0x06dbbcd8
 IChatClient* g_RealChatClient = nullptr;          // retail .data:0x06dbbcd4
 char g_CallerModulePath[260] = { 0 };             // retail .data:0x06dbbbc0
 
 // FUN_06d88280: return the cached singleton, creating it on the first call (caching null
 // again when operator new fails). It does not start the connection.
-CRPCConnection* RPCCreateConnection() {
+RPCConnection* RPCCreateConnection() {
     if (g_RPCConnection == nullptr) {
-        g_RPCConnection = new (std::nothrow) CRPCConnection();
+        g_RPCConnection = new (std::nothrow) RPCConnection();
     }
     return g_RPCConnection;
 }

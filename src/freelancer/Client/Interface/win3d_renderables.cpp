@@ -22,24 +22,24 @@
 #include <string.h>
 #include <windows.h>
 
-int G_DrawCallCount = 0;
+int g_DrawCallCount = 0;
 
-static_assert(sizeof(FImmedVertex) == 0x10, "FImmedVertex is 0x10 bytes");
-static_assert(offsetof(FImmedBatcher, VertBase) == 0x0c, "immed VertBase");
-static_assert(offsetof(FImmedBatcher, VertCount) == 0x1c, "immed VertCount");
-static_assert(offsetof(FImmedBatcher, Dirty) == 0x24, "immed Dirty");
-static_assert(sizeof(FImmedBatcher) == 0x28, "FImmedBatcher is 0x28 bytes");
+static_assert(sizeof(ImmedVertex) == 0x10, "FImmedVertex is 0x10 bytes");
+static_assert(offsetof(ImmedBatcher, m_VertBase) == 0x0c, "immed VertBase");
+static_assert(offsetof(ImmedBatcher, m_VertCount) == 0x1c, "immed VertCount");
+static_assert(offsetof(ImmedBatcher, m_Dirty) == 0x24, "immed Dirty");
+static_assert(sizeof(ImmedBatcher) == 0x28, "FImmedBatcher is 0x28 bytes");
 
 // Static initializers LAB_005a28c0 / LAB_005a2900.
-FImmedBatcher G_ImmedBatchA = {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
+ImmedBatcher g_ImmedBatchA = {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
                                nullptr, 0, 0, 1, 0, {0, 0}}; // DAT_0067dd90
-FImmedBatcher G_ImmedBatchB = {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
+ImmedBatcher g_ImmedBatchB = {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
                                nullptr, 0, 0, 1, 0, {0, 0}}; // DAT_0067dd68
 
 namespace
 {
     // DAT_006105b5 — default 1; forces texture stage states 0x10 / 0x11 on in the overlay prep.
-    unsigned char G_UiOverlayForceTss = 1;
+    unsigned char g_UIOverlayForceTss = 1;
 
     IRenderPipeline* GetPipe()
     {
@@ -51,240 +51,240 @@ namespace
     void ResetImmedBatchDirty()
     {
         // FUN_005a29b0
-        if (G_ImmedBatchA.Dirty != 0)
+        if (g_ImmedBatchA.m_Dirty != 0)
         {
-            G_ImmedBatchA.Dirty = 0;
-            G_ImmedBatchA.VertCount = 0;
-            G_ImmedBatchA.IndexCount = 0;
-            G_ImmedBatchA.VertCursor = G_ImmedBatchA.VertBase;
-            G_ImmedBatchA.IndexCursor = G_ImmedBatchA.IndexBase;
+            g_ImmedBatchA.m_Dirty = 0;
+            g_ImmedBatchA.m_VertCount = 0;
+            g_ImmedBatchA.m_IndexCount = 0;
+            g_ImmedBatchA.m_VertCursor = g_ImmedBatchA.m_VertBase;
+            g_ImmedBatchA.m_IndexCursor = g_ImmedBatchA.m_IndexBase;
         }
-        if (G_ImmedBatchB.Dirty == 0)
+        if (g_ImmedBatchB.m_Dirty == 0)
             return;
 
-        G_ImmedBatchB.Dirty = 0;
-        G_ImmedBatchB.VertCount = 0;
-        G_ImmedBatchB.IndexCount = 0;
-        G_ImmedBatchB.VertCursor = G_ImmedBatchB.VertBase;
-        G_ImmedBatchB.IndexCursor = G_ImmedBatchB.IndexBase;
+        g_ImmedBatchB.m_Dirty = 0;
+        g_ImmedBatchB.m_VertCount = 0;
+        g_ImmedBatchB.m_IndexCount = 0;
+        g_ImmedBatchB.m_VertCursor = g_ImmedBatchB.m_VertBase;
+        g_ImmedBatchB.m_IndexCursor = g_ImmedBatchB.m_IndexBase;
     }
 
     // {state, value} tables the flush walks until a zero state: DAT_005e6014 (render states
     // on), DAT_005e602c (render states off), DAT_005e603c (texture stage states, applied to
     // stage 0 and then stage 1).
-    struct FImmedStatePair
+    struct ImmedStatePair
     {
-        int State;
-        int Value;
+        int state;
+        int value;
     };
-    FImmedStatePair const kImmedRsOn[] = {{0x8d, 1}, {0x91, 1}, {0, 0}};
-    FImmedStatePair const kImmedRsOff[] = {{0x8d, 0}, {0, 0}};
-    FImmedStatePair const kImmedTss[] = {{1, 1}, {2, 2}, {3, 1}, {4, 1}, {5, 2}, {6, 1}, {0, 0}};
+    ImmedStatePair const g_ImmedRsOn[] = {{0x8d, 1}, {0x91, 1}, {0, 0}};
+    ImmedStatePair const g_ImmedRsOff[] = {{0x8d, 0}, {0, 0}};
+    ImmedStatePair const g_ImmedTss[] = {{1, 1}, {2, 2}, {3, 1}, {4, 1}, {5, 2}, {6, 1}, {0, 0}};
 
     // The handle the flush passes for "the pipeline's current buffer".
-    void* const kImmedCurrentBuffer = reinterpret_cast<void*>((intptr_t)(-1));
+    void* const g_ImmedCurrentBuffer = reinterpret_cast<void*>((intptr_t)(-1));
 
     // Retail's EH-guarded stack object: the state is read into it and set to 0, and written
     // back when it goes out of scope.
-    struct FImmedStateSaver
+    struct ImmedStateSaver
     {
-        IRenderPipeline* Pipe;
-        int State;
-        int Saved;
+        IRenderPipeline* pipe;
+        int state;
+        int saved;
 
-        explicit FImmedStateSaver(int InState) : Pipe(DALib::g_Pipeline), State(InState), Saved(0)
+        explicit ImmedStateSaver(int inState) : pipe(DALib::g_Pipeline), state(inState), saved(0)
         {
-            Pipe->GetRenderState((D3DRENDERSTATETYPE)State, &Saved);
-            Pipe->SetRenderState((D3DRENDERSTATETYPE)State, 0);
+            pipe->GetRenderState((D3DRENDERSTATETYPE)state, &saved);
+            pipe->SetRenderState((D3DRENDERSTATETYPE)state, 0);
         }
 
-        ~FImmedStateSaver()
+        ~ImmedStateSaver()
         {
-            Pipe->SetRenderState((D3DRENDERSTATETYPE)State, Saved);
+            pipe->SetRenderState((D3DRENDERSTATETYPE)state, saved);
         }
     };
 
     // FUN_005a2ee0 (thiscall on a batcher).
-    void FlushImmedBatch(FImmedBatcher* Batch)
+    void FlushImmedBatch(ImmedBatcher* batch)
     {
         // The dirty byte is raised before the empty test.
-        Batch->Dirty = 1;
-        if (Batch->VertCount == 0)
+        batch->m_Dirty = 1;
+        if (batch->m_VertCount == 0)
             return;
 
-        FSpaceCamera* const WinCamera = Win3DGetCamera();
-        if (Batch->bOrtho == 0)
+        CSpaceCamera* const winCamera = Win3DGetCamera();
+        if (batch->m_Ortho == 0)
         {
-            Win3DApplyCamera(AsCamera(WinCamera));
-            Win3DDisable(kWin3DLightingCap);
-            Win3DDisable(kWin3DDepthTest);
-            Win3DDisable(kWin3DCullFace);
-            Win3DDisable(kWin3DTexture2D);
-            Win3DEnable(kWin3DBlend);
-            Win3DSetBlendFunc(kWin3DBlendSrcAlpha, kWin3DBlendInvSrcAlpha);
+            Win3DApplyCamera(AsCamera(winCamera));
+            Win3DDisable(WIN3D_LIGHTING_CAP);
+            Win3DDisable(WIN3D_DEPTH_TEST);
+            Win3DDisable(WIN3D_CULL_FACE);
+            Win3DDisable(WIN3D_TEXTURE2D);
+            Win3DEnable(WIN3D_BLEND);
+            Win3DSetBlendFunc(WIN3D_BLEND_SRC_ALPHA, WIN3D_BLEND_INV_SRC_ALPHA);
         }
         else
         {
-            Win3DDisable(kWin3DLightingCap);
-            Win3DDisable(kWin3DTexture2D);
-            Win3DDisable(kWin3DCullFace);
-            Win3DDisable(kWin3DDepthTest);
-            Win3DDisable(kWin3DFog);
+            Win3DDisable(WIN3D_LIGHTING_CAP);
+            Win3DDisable(WIN3D_TEXTURE2D);
+            Win3DDisable(WIN3D_CULL_FACE);
+            Win3DDisable(WIN3D_DEPTH_TEST);
+            Win3DDisable(WIN3D_FOG);
             DALib::g_Pipeline->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
-            Win3DSetOrtho2DForCamera(WinCamera);
+            Win3DSetOrtho2DForCamera(winCamera);
             DALib::g_Pipeline->SetRenderState(D3DRS_AMBIENT, -1);
-            Win3DEnable(kWin3DBlend);
-            Win3DSetBlendFunc(kWin3DBlendSrcAlpha, kWin3DBlendInvSrcAlpha);
+            Win3DEnable(WIN3D_BLEND);
+            Win3DSetBlendFunc(WIN3D_BLEND_SRC_ALPHA, WIN3D_BLEND_INV_SRC_ALPHA);
         }
 
-        FRpVertexSrcDesc Desc;
-        memset(&Desc, 0, sizeof(Desc));
-        Desc.Flags = 2;
-        Desc.Position.Base = reinterpret_cast<unsigned char const*>(Batch->VertBase);
-        Desc.Position.ByteSize = 0xc;
-        Desc.Position.Stride = 0x10;
-        Desc.Diffuse.Base = reinterpret_cast<unsigned char const*>(Batch->VertBase) + 0xc;
-        Desc.Diffuse.ByteSize = 4;
-        Desc.Diffuse.Stride = 0x10;
-        Desc.SrcFvf = D3DFVF_XYZ | D3DFVF_DIFFUSE;
-        Desc.SrcCount = (unsigned int)Batch->VertCount;
+        RpVertexSrcDesc desc;
+        memset(&desc, 0, sizeof(desc));
+        desc.flags = 2;
+        desc.position.base = reinterpret_cast<unsigned char const*>(batch->m_VertBase);
+        desc.position.byteSize = 0xc;
+        desc.position.stride = 0x10;
+        desc.diffuse.base = reinterpret_cast<unsigned char const*>(batch->m_VertBase) + 0xc;
+        desc.diffuse.byteSize = 4;
+        desc.diffuse.stride = 0x10;
+        desc.srcFvf = D3DFVF_XYZ | D3DFVF_DIFFUSE;
+        desc.srcCount = (unsigned int)batch->m_VertCount;
 
-        for (FImmedStatePair const* Pair = kImmedRsOn; Pair->State != 0; ++Pair)
-            DALib::g_Pipeline->SetRenderState((D3DRENDERSTATETYPE)Pair->State, Pair->Value);
+        for (ImmedStatePair const* pair = g_ImmedRsOn; pair->state != 0; ++pair)
+            DALib::g_Pipeline->SetRenderState((D3DRENDERSTATETYPE)pair->state, pair->value);
         {
-            FImmedStateSaver LightingSaver(0x89);
-            for (FImmedStatePair const* Pair = kImmedTss; Pair->State != 0; ++Pair)
-                DALib::g_Pipeline->SetTextureStageState(0, Pair->State, Pair->Value);
-            for (FImmedStatePair const* Pair = kImmedTss; Pair->State != 0; ++Pair)
-                DALib::g_Pipeline->SetTextureStageState(1, Pair->State, Pair->Value);
+            ImmedStateSaver lightingSaver(0x89);
+            for (ImmedStatePair const* pair = g_ImmedTss; pair->state != 0; ++pair)
+                DALib::g_Pipeline->SetTextureStageState(0, pair->state, pair->value);
+            for (ImmedStatePair const* pair = g_ImmedTss; pair->state != 0; ++pair)
+                DALib::g_Pipeline->SetTextureStageState(1, pair->state, pair->value);
 
             // The first non-zero result skips the rest; the draw's own result is not read.
-            unsigned int VbOffset = 0;
-            unsigned int IbOffset = 0;
-            if (Batch->Vb->CopyVertices(kImmedCurrentBuffer, &VbOffset, &Desc, 0,
-                                        (unsigned int)Batch->VertCount) == 0 &&
-                Batch->Ib->CopyIndices(kImmedCurrentBuffer, &IbOffset, Batch->IndexBase,
-                                       (unsigned int)Batch->IndexCount) == 0 &&
-                Batch->Vb->SelectVb(kImmedCurrentBuffer) == 0 &&
-                Batch->Ib->SelectIb(kImmedCurrentBuffer, VbOffset, 0, 0) == 0)
+            unsigned int vbOffset = 0;
+            unsigned int ibOffset = 0;
+            if (batch->m_VB->CopyVertices(g_ImmedCurrentBuffer, &vbOffset, &desc, 0,
+                                        (unsigned int)batch->m_VertCount) == 0 &&
+                batch->m_IB->CopyIndices(g_ImmedCurrentBuffer, &ibOffset, batch->m_IndexBase,
+                                       (unsigned int)batch->m_IndexCount) == 0 &&
+                batch->m_VB->SelectVB(g_ImmedCurrentBuffer) == 0 &&
+                batch->m_IB->SelectIB(g_ImmedCurrentBuffer, vbOffset, 0, 0) == 0)
             {
-                Batch->Draw->DrawIndexedPrimitive(D3DPT_TRIANGLELIST, 0,
-                                                  (unsigned int)Batch->VertCount,
-                                                  IbOffset,
-                                                  (unsigned int)Batch->IndexCount);
+                batch->m_Draw->DrawIndexedPrimitive(D3DPT_TRIANGLELIST, 0,
+                                                  (unsigned int)batch->m_VertCount,
+                                                  ibOffset,
+                                                  (unsigned int)batch->m_IndexCount);
             }
 
             // The perspective again after an ortho flush; the saver restores RS 0x89 last.
-            for (FImmedStatePair const* Pair = kImmedRsOff; Pair->State != 0; ++Pair)
-                DALib::g_Pipeline->SetRenderState((D3DRENDERSTATETYPE)Pair->State, Pair->Value);
-            if (Batch->bOrtho != 0)
-                Win3DApplyCamera(AsCamera(WinCamera));
+            for (ImmedStatePair const* pair = g_ImmedRsOff; pair->state != 0; ++pair)
+                DALib::g_Pipeline->SetRenderState((D3DRENDERSTATETYPE)pair->state, pair->value);
+            if (batch->m_Ortho != 0)
+                Win3DApplyCamera(AsCamera(winCamera));
         }
     }
 
     // FUN_005a2df0 (thiscall). The cursors are left to the reset; the query results are not
     // read.
-    void CreateImmedBatch(FImmedBatcher* Batch)
+    void CreateImmedBatch(ImmedBatcher* batch)
     {
-        Batch->VertBase = static_cast<FImmedVertex*>(operator new(0xc000));
-        Batch->IndexBase = static_cast<unsigned short*>(operator new(0x3000));
-        Batch->VertCount = 0;
-        Batch->IndexCount = 0;
-        if (Batch->Vb == nullptr)
-            DALib::g_Pipeline->QueryInterface(Iids::RPVertexBuffer,
-                                            reinterpret_cast<void**>(&Batch->Vb));
-        if (Batch->Ib == nullptr)
-            DALib::g_Pipeline->QueryInterface(Iids::RPIndexBuffer,
-                                            reinterpret_cast<void**>(&Batch->Ib));
-        if (Batch->Draw == nullptr)
-            DALib::g_Pipeline->QueryInterface(Iids::RPDraw, reinterpret_cast<void**>(&Batch->Draw));
+        batch->m_VertBase = static_cast<ImmedVertex*>(operator new(0xc000));
+        batch->m_IndexBase = static_cast<unsigned short*>(operator new(0x3000));
+        batch->m_VertCount = 0;
+        batch->m_IndexCount = 0;
+        if (batch->m_VB == nullptr)
+            DALib::g_Pipeline->QueryInterface(Iids::g_RPVertexBuffer,
+                                            reinterpret_cast<void**>(&batch->m_VB));
+        if (batch->m_IB == nullptr)
+            DALib::g_Pipeline->QueryInterface(Iids::g_RPIndexBuffer,
+                                            reinterpret_cast<void**>(&batch->m_IB));
+        if (batch->m_Draw == nullptr)
+            DALib::g_Pipeline->QueryInterface(Iids::g_RPDraw, reinterpret_cast<void**>(&batch->m_Draw));
     }
 
     // FUN_005a2e80 (thiscall).
-    void DestroyImmedBatch(FImmedBatcher* Batch)
+    void DestroyImmedBatch(ImmedBatcher* batch)
     {
-        if (Batch->VertBase != nullptr)
+        if (batch->m_VertBase != nullptr)
         {
-            operator delete(Batch->VertBase);
-            Batch->VertBase = nullptr;
+            operator delete(batch->m_VertBase);
+            batch->m_VertBase = nullptr;
         }
-        if (Batch->IndexBase != nullptr)
+        if (batch->m_IndexBase != nullptr)
         {
-            operator delete(Batch->IndexBase);
-            Batch->IndexBase = nullptr;
+            operator delete(batch->m_IndexBase);
+            batch->m_IndexBase = nullptr;
         }
-        if (Batch->Vb != nullptr)
+        if (batch->m_VB != nullptr)
         {
-            Batch->Vb->Release();
-            Batch->Vb = nullptr;
+            batch->m_VB->Release();
+            batch->m_VB = nullptr;
         }
-        if (Batch->Ib != nullptr)
+        if (batch->m_IB != nullptr)
         {
-            Batch->Ib->Release();
-            Batch->Ib = nullptr;
+            batch->m_IB->Release();
+            batch->m_IB = nullptr;
         }
-        if (Batch->Draw != nullptr)
+        if (batch->m_Draw != nullptr)
         {
-            Batch->Draw->Release();
-            Batch->Draw = nullptr;
+            batch->m_Draw->Release();
+            batch->m_Draw = nullptr;
         }
     }
 
     void FlushImmedBatchers()
     {
         // FUN_005a2a20
-        FlushImmedBatch(&G_ImmedBatchA);
-        FlushImmedBatch(&G_ImmedBatchB);
+        FlushImmedBatch(&g_ImmedBatchA);
+        FlushImmedBatch(&g_ImmedBatchB);
     }
 
     void EnsureButtonMontage()
     {
         // FUN_00559c10
-        if (!G_bButtonMontageLoaded)
+        if (!g_ButtonMontageLoaded)
             LoadButtonMontage();
     }
 
     void FlushMontageButtons()
     {
-        // FUN_00559c20 -- the body lives in NnMontageFlushButtons (nn_montage_draw.cpp).
-        NnMontageFlushButtons();
+        // FUN_00559c20 -- the body lives in NNMontageFlushButtons (nn_montage_draw.cpp).
+        NNMontageFlushButtons();
     }
 
-    void PrepUiOverlayPipeline()
+    void PrepUIOverlayPipeline()
     {
         // FUN_00417f10. Retail first calls an empty function (0x00401e90) with 0x1701.
         Win3DPushProjection();
         Win3DSetOrtho2D();
 
-        IRenderPipeline* Pipe = GetPipe();
-        if (Pipe != nullptr)
+        IRenderPipeline* pipe = GetPipe();
+        if (pipe != nullptr)
         {
-            int SavedTss10 = 0;
-            int SavedTss11 = 0;
-            Pipe->GetTextureStageState(0, D3DTSS_MAGFILTER, &SavedTss10);
-            Pipe->GetTextureStageState(0, D3DTSS_MINFILTER, &SavedTss11);
-            if (G_UiOverlayForceTss != 0)
+            int savedTss10 = 0;
+            int savedTss11 = 0;
+            pipe->GetTextureStageState(0, D3DTSS_MAGFILTER, &savedTss10);
+            pipe->GetTextureStageState(0, D3DTSS_MINFILTER, &savedTss11);
+            if (g_UIOverlayForceTss != 0)
             {
-                Pipe->SetTextureStageState(0, D3DTSS_MAGFILTER, D3DTEXF_POINT);
-                Pipe->SetTextureStageState(0, D3DTSS_MINFILTER, D3DTEXF_POINT);
+                pipe->SetTextureStageState(0, D3DTSS_MAGFILTER, D3DTEXF_POINT);
+                pipe->SetTextureStageState(0, D3DTSS_MINFILTER, D3DTEXF_POINT);
             }
 
-            int Saved17 = 0;
-            int Saved0E = 0;
-            Pipe->GetRenderState(D3DRS_ZFUNC, &Saved17);
-            Pipe->SetRenderState(D3DRS_ZFUNC, D3DCMP_ALWAYS);
-            Pipe->GetRenderState(D3DRS_ZWRITEENABLE, &Saved0E);
-            Pipe->SetRenderState(D3DRS_ZWRITEENABLE, 0);
+            int saved17 = 0;
+            int saved0E = 0;
+            pipe->GetRenderState(D3DRS_ZFUNC, &saved17);
+            pipe->SetRenderState(D3DRS_ZFUNC, D3DCMP_ALWAYS);
+            pipe->GetRenderState(D3DRS_ZWRITEENABLE, &saved0E);
+            pipe->SetRenderState(D3DRS_ZWRITEENABLE, 0);
 
             // The font atlas list (DAT_00616670), found by its key with no material-key call
             // before it.
-            ScreenQuadFlush(Pipe, FontAtlasMaterialKey());
+            ScreenQuadFlush(pipe, FontAtlasMaterialKey());
 
-            Pipe->SetTextureStageState(0, D3DTSS_MAGFILTER, SavedTss10);
-            Pipe->SetTextureStageState(0, D3DTSS_MINFILTER, SavedTss11);
+            pipe->SetTextureStageState(0, D3DTSS_MAGFILTER, savedTss10);
+            pipe->SetTextureStageState(0, D3DTSS_MINFILTER, savedTss11);
             Win3DPopProjection();
-            Pipe->SetRenderState(D3DRS_ZWRITEENABLE, Saved0E);
-            Pipe->SetRenderState(D3DRS_ZFUNC, Saved17);
+            pipe->SetRenderState(D3DRS_ZWRITEENABLE, saved0E);
+            pipe->SetRenderState(D3DRS_ZFUNC, saved17);
         }
         else
         {
@@ -303,79 +303,79 @@ void Win3DImmedBatchFlushAll()
     FlushImmedBatchers();
 }
 
-void FImmedBatcher::AddLine(Vector const* A, Vector const* B, unsigned long Color,
-                            unsigned long EdgeColor, float Width)
+void ImmedBatcher::AddLine(Vector const* a, Vector const* b, unsigned long color,
+                            unsigned long edgeColor, float width)
 {
     // FUN_005a2a40. Signed compares; the reset is inlined.
-    if (IndexCount + 12 >= 0x1800 || VertCount + 8 >= 0xc00)
+    if (m_IndexCount + 12 >= 0x1800 || m_VertCount + 8 >= 0xc00)
     {
-        FlushImmedBatch(&G_ImmedBatchA);
-        FlushImmedBatch(&G_ImmedBatchB);
+        FlushImmedBatch(&g_ImmedBatchA);
+        FlushImmedBatch(&g_ImmedBatchB);
         ResetImmedBatchDirty();
     }
 
     // The index count first, then twelve indices on the current vertex count (16-bit adds),
     // then the vertex count.
-    IndexCount += 12;
-    static unsigned short const kLineIndexOffsets[12] = {0, 1, 2, 2, 3, 1, 4, 5, 6, 6, 7, 5};
-    for (int Index = 0; Index < 12; ++Index)
+    m_IndexCount += 12;
+    static unsigned short const LINE_INDEX_OFFSETS[12] = {0, 1, 2, 2, 3, 1, 4, 5, 6, 6, 7, 5};
+    for (int index = 0; index < 12; ++index)
     {
-        *IndexCursor = (unsigned short)(
-            (unsigned short)VertCount + kLineIndexOffsets[Index]);
-        ++IndexCursor;
+        *m_IndexCursor = (unsigned short)(
+            (unsigned short)m_VertCount + LINE_INDEX_OFFSETS[index]);
+        ++m_IndexCursor;
     }
-    VertCount += 8;
+    m_VertCount += 8;
 
     // atan2(dx, dy) -- the arguments in that order -- plus DAT_005d3e88. x87: the cosine is
     // rounded to float before the multiply; the sine * Width stays double.
-    double const Dx = (double)B->x - (double)A->x;
-    double const Dy = (double)B->y - (double)A->y;
-    double const Angle = atan2(Dx, Dy) + 1.57079632675;
-    float const CosAngle = (float)cos(Angle);
-    double const SinW = sin(Angle) * (double)Width;
-    double const CosW = (double)CosAngle * (double)Width;
+    double const dx = (double)b->x - (double)a->x;
+    double const dy = (double)b->y - (double)a->y;
+    double const angle = atan2(dx, dy) + 1.57079632675;
+    float const cosAngle = (float)cos(angle);
+    double const sinW = sin(angle) * (double)width;
+    double const cosW = (double)cosAngle * (double)width;
 
     // A, A + off, B, B + off, A, A - off, B, B - off with off = (SinW, CosW, 0).
-    FImmedVertex Vertices[8];
-    Vertices[0] = {A->x, A->y, A->z, Color};
-    Vertices[1] = {(float)((double)A->x + SinW),
-                   (float)((double)A->y + CosW), A->z, EdgeColor};
-    Vertices[2] = {B->x, B->y, B->z, Color};
-    Vertices[3] = {(float)((double)B->x + SinW),
-                   (float)((double)B->y + CosW), B->z, EdgeColor};
-    Vertices[4] = {A->x, A->y, A->z, Color};
-    Vertices[5] = {(float)((double)A->x - SinW),
-                   (float)((double)A->y - CosW), A->z, EdgeColor};
-    Vertices[6] = {B->x, B->y, B->z, Color};
-    Vertices[7] = {(float)((double)B->x - SinW),
-                   (float)((double)B->y - CosW), B->z, EdgeColor};
-    for (int Index = 0; Index < 8; ++Index)
+    ImmedVertex vertices[8];
+    vertices[0] = {a->x, a->y, a->z, color};
+    vertices[1] = {(float)((double)a->x + sinW),
+                   (float)((double)a->y + cosW), a->z, edgeColor};
+    vertices[2] = {b->x, b->y, b->z, color};
+    vertices[3] = {(float)((double)b->x + sinW),
+                   (float)((double)b->y + cosW), b->z, edgeColor};
+    vertices[4] = {a->x, a->y, a->z, color};
+    vertices[5] = {(float)((double)a->x - sinW),
+                   (float)((double)a->y - cosW), a->z, edgeColor};
+    vertices[6] = {b->x, b->y, b->z, color};
+    vertices[7] = {(float)((double)b->x - sinW),
+                   (float)((double)b->y - cosW), b->z, edgeColor};
+    for (int index = 0; index < 8; ++index)
     {
-        *VertCursor = Vertices[Index];
-        ++VertCursor;
+        *m_VertCursor = vertices[index];
+        ++m_VertCursor;
     }
 }
 
 void Win3DImmedBatchCreateAll()
 {
     // FUN_005a2970
-    CreateImmedBatch(&G_ImmedBatchA);
-    CreateImmedBatch(&G_ImmedBatchB);
-    G_ImmedBatchB.bOrtho = 1;
+    CreateImmedBatch(&g_ImmedBatchA);
+    CreateImmedBatch(&g_ImmedBatchB);
+    g_ImmedBatchB.m_Ortho = 1;
 }
 
 void Win3DImmedBatchDestroyAll()
 {
     // FUN_005a2990
-    DestroyImmedBatch(&G_ImmedBatchA);
-    DestroyImmedBatch(&G_ImmedBatchB);
+    DestroyImmedBatch(&g_ImmedBatchA);
+    DestroyImmedBatch(&g_ImmedBatchB);
 }
 
-void Win3DImmedDrawLine(Vector const* A, Vector const* B, unsigned long Color,
-                        unsigned long EdgeColor, float Width)
+void Win3DImmedDrawLine(Vector const* a, Vector const* b, unsigned long color,
+                        unsigned long edgeColor, float width)
 {
     // FUN_005a2940
-    G_ImmedBatchB.AddLine(A, B, Color, EdgeColor, Width);
+    g_ImmedBatchB.AddLine(a, b, color, edgeColor, width);
 }
 
 void ButtonMontageEnsure()
@@ -388,9 +388,9 @@ void ButtonMontageFlushBatch()
     FlushMontageButtons();
 }
 
-void UiOverlayPrepPipeline()
+void UIOverlayPrepPipeline()
 {
-    PrepUiOverlayPipeline();
+    PrepUIOverlayPipeline();
 }
 
 void Win3DFlushBeforeOverlayDraw()
@@ -400,5 +400,5 @@ void Win3DFlushBeforeOverlayDraw()
     ResetImmedBatchDirty();
     FlushMontageButtons();
     EnsureButtonMontage();
-    PrepUiOverlayPipeline();
+    PrepUIOverlayPipeline();
 }

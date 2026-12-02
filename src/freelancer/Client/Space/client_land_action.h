@@ -1,5 +1,5 @@
 // Action_Land: the IAction a client Ship's action list runs after the Ship asked to land on a
-// dock (FClientShipGameobj::RequestLand, FUN_00543b40). It also rides the ship's physics as a
+// dock (CClientShipGameobj::RequestLand, FUN_00543b40). It also rides the ship's physics as a
 // PhySys::Controller and flies the ship into the dock for three seconds.
 //
 // Retail: freelancer.exe, Client\space\ship.cpp (.text 0x00542b70-0x00542f03).
@@ -20,44 +20,44 @@
 #include "common_physys.h" // PhySys::Controller, IVP_Event_Sim
 #include "x86math.h"       // Quaternion
 
-class FClientGameobj;
-class FClientShipGameobj;
+class CClientGameobj;
+class CClientShipGameobj;
 struct CEqObj;
 
-struct Action_Land : public IAction, public PhySys::Controller
+struct CAction_Land : public IAction, public PhySys::CController
 {
 public:
     // FUN_00542b70. Dock is the dock's object narrowed to a CEqObj by the caller.
-    Action_Land(FClientShipGameobj* InShip, CEqObj* Dock);
+    CAction_Land(CClientShipGameobj* inShip, CEqObj* dock);
     // FUN_00542d40 (body) / FUN_00542d20 (deleting).
-    ~Action_Land() override;
+    ~CAction_Land() override;
 
     // LAB_00542d10: "Land".
-    char const* get_id() const override;
+    char const* GetID() const override;
     // LAB_00542da0. Always true: the action list never drops it.
-    bool update(float Dt) override;
+    bool Update(float dt) override;
 
 protected:
     // LAB_00542e10 -- the Controller face's slot 4.
-    void do_simulation_controller(IVP_Event_Sim* EventSim,
-                                  IVP_U_Vector<IVP_Core>* CoreList) override;
+    void do_simulation_controller(IVP_Event_Sim* eventSim,
+                                  IVP_U_Vector<IVP_Core>* coreList) override;
 
 private:
-    FClientGameobj* Gameobj;   // +0x18  the landing Ship gameobj (the ctor's first argument)
-    unsigned BaseId;           // +0x1c  the dock's CEqObj::DockingPointBaseId (+0x164)
-    float Elapsed;             // +0x20  0 at construction, + Dt every update
-    float Speed;               // +0x24  |velocity| at construction
-    bool bNoDockingCamera;     // +0x28  !dock->eqobjarch()->bDockingCamera (+0x81)
-    Matrix Orient;             // +0x2c  the dock's launch orientation, columns 0 and 2 negated
+    CClientGameobj* m_Gameobj;   // +0x18  the landing Ship gameobj (the ctor's first argument)
+    unsigned m_BaseID;           // +0x1c  the dock's CEqObj::m_DockingPointBaseID (+0x164)
+    float m_Elapsed;             // +0x20  0 at construction, + Dt every update
+    float m_Speed;               // +0x24  |velocity| at construction
+    bool m_NoDockingCamera;     // +0x28  !dock->eqobjarch()->m_DockingCamera (+0x81)
+    Matrix m_Orient;             // +0x2c  the dock's launch orientation, columns 0 and 2 negated
 };
 
-// freelancer.exe ship.cpp .text:00542f10-00543316: Action_JumpOut, the IAction the Ship's jump
-// out (FClientShipGameobj::BeginJumpOut, FUN_00543530) puts on its action list. As a
+// freelancer.exe ship.cpp .text:00542f10-00543316: CAction_JumpOut, the IAction the Ship's jump
+// out (CClientShipGameobj::BeginJumpOut, FUN_00543530) puts on its action list. As a
 // PhySys::Controller it swings the ship from where it was to the gate's jump-out hardpoint over
 // the gate's JumpOutTime, easing in (t squared), then marks itself done; its update keeps the
 // controller awake until then and drops the action after.
 //
-//   struct Action_JumpOut : IAction, PhySys::Controller   sizeof 0x64 (IAction::operator
+//   struct CAction_JumpOut : IAction, PhySys::Controller   sizeof 0x64 (IAction::operator
 //                                                            new(0x64))
 //   IAction face    .rdata:005dfcc8 = {LAB_00543100 get_id "JumpOut", FUN_00543190 update,
 //                                      FUN_00543110 deleting dtor}
@@ -65,39 +65,39 @@ private:
 //                                      IVP defaults 0043d930 / 0053aaa0,
 //                                      LAB_005431c0 do_simulation_controller,
 //                                      LAB_005473f0 (SUB ECX,8 -> FUN_00543110)}
-struct Action_JumpOut : public IAction, public PhySys::Controller
+struct CAction_JumpOut : public IAction, public PhySys::CController
 {
 public:
     // FUN_00542f10. Duration is the ship effect's JumpOutTime and GateType the gate solar's
     // get_type (0 without a gate).
-    Action_JumpOut(FClientShipGameobj* InShip, float InDuration, unsigned InGateType);
+    CAction_JumpOut(CClientShipGameobj* inShip, float inDuration, unsigned inGateType);
     // FUN_00543130 (body) / FUN_00543110 (deleting).
-    ~Action_JumpOut() override;
+    ~CAction_JumpOut() override;
 
     // LAB_00543100: "JumpOut".
-    char const* get_id() const override;
+    char const* GetID() const override;
     // FUN_00543190. Dt is not read.
-    bool update(float Dt) override;
+    bool Update(float dt) override;
 
 protected:
     // LAB_005431c0 -- the Controller face's slot 4.
-    void do_simulation_controller(IVP_Event_Sim* EventSim,
-                                  IVP_U_Vector<IVP_Core>* CoreList) override;
+    void do_simulation_controller(IVP_Event_Sim* eventSim,
+                                  IVP_U_Vector<IVP_Core>* coreList) override;
 
 private:
-    unsigned GateType;              // +0x18  bit 0x800: keep the start orientation (no slerp)
-    float Elapsed;                  // +0x1c  0 at construction, + delta_time every sim step
-    float Duration;                 // +0x20
-    FClientShipGameobj* Ship;       // +0x24
-    Quaternion StartRotation;      // +0x28  the ship's orientation at construction
-    Vector StartPosition;           // +0x38  the ship's position at construction
-    Quaternion EndRotation;        // +0x44  the jump effect's +0xa8 orientation (else the ship's)
-    Vector EndPosition;             // +0x54  the jump effect's +0xa8 position (else the ship's)
-    bool bDone;                     // +0x60  set once Elapsed passes Duration
+    unsigned m_GateType;              // +0x18  bit 0x800: keep the start orientation (no slerp)
+    float m_Elapsed;                  // +0x1c  0 at construction, + delta_time every sim step
+    float m_Duration;                 // +0x20
+    CClientShipGameobj* m_Ship;       // +0x24
+    Quaternion m_StartRotation;      // +0x28  the ship's orientation at construction
+    Vector m_StartPosition;           // +0x38  the ship's position at construction
+    Quaternion m_EndRotation;        // +0x44  the jump effect's +0xa8 orientation (else the ship's)
+    Vector m_EndPosition;             // +0x54  the jump effect's +0xa8 position (else the ship's)
+    bool m_Done;                     // +0x60  set once Elapsed passes Duration
 };
 
-// FClientShipGameobj::RequestLand is declared in client_gameobj.h (FUN_00543b40).
+// CClientShipGameobj::RequestLand is declared in client_gameobj.h (FUN_00543b40).
 
 // DAT_00678b68 -- ship.cpp's 3DMathEngine, acquired on first use; shared by the actions above
 // and the Ship draw LAB_00546050.
-I3DMathEngine* GetShipMathEngine();
+CI3DMathEngine* GetShipMathEngine();

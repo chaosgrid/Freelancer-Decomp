@@ -8,26 +8,26 @@
 #include "Interface/cargo_bar_control.h"
 #include "Core/player_state.h" // GetPlayerCreditsRetail, GetPlayerHealthScaleRetail, the
                                     // revisions, the collision-group and equipment lists,
-                                    // GetPlayerShipArchetypeIdRetail
+                                    // GetPlayerShipArchetypeIDRetail
 #include "NeuroNet/Economy/client_base_market.h"     // ClientMarketGetPrice (FUN_00438060),
 #include "NeuroNet/Controls/nn_button_control.h"
                                     // GetClientLocationBaseMarket (FUN_0043a510),
                                     // GetClientCurrentLocationBaseData (FUN_0043b630)
 #include "Common/client_cliobj.h"          // Archetype::CliObjMaterialPaths (companion +0x20)
-#include "Interface/event_handler.h"   // EventHandler::PushCancelHandler (FUN_00576360)
-#include "Space/HUD/hud_target.h"             // HudIsMousePickBlocked (FUN_0045a740),
-                                    // HudCollisionGroupTypeIds (FUN_0045a7c0)
-#include "Interface/ui_sounds.h"           // PlayOrRewindUiSoundSlot (FUN_005645c0)
+#include "Interface/event_handler.h"   // CEventHandler::PushCancelHandler (FUN_00576360)
+#include "Space/HUD/hud_target.h"             // HUDIsMousePickBlocked (FUN_0045a740),
+                                    // HUDCollisionGroupTypeIDs (FUN_0045a7c0)
+#include "Interface/ui_sounds.h"           // PlayOrRewindUISoundSlot (FUN_005645c0)
 #include "GameFlow/location_controller.h"     // GetClientLocationCurrentBase (DAT_0066873c)
 #include "Common/misc_util.h"              // FormatGroupedNumber (FUN_004779a0)
 #include "GameFlow/nav_bar.h"                // NavBarCloseService (FUN_004424f0)
 #include "NeuroNet/Economy/nn_inventory.h"           // ReqPlayerSpendCashRetail, ReqPlayerHullStatusRetail,
                                     // ReqPlayerCollisionGroupsRetail, ReqPlayerEquipmentRetail
-#include "NeuroNet/nn_messaging.h"           // NnVoiceEnqueue (FUN_00489e80)
+#include "NeuroNet/nn_messaging.h"           // NNVoiceEnqueue (FUN_00489e80)
 #include "NeuroNet/Controls/nn_static_control.h"
 #include "NeuroNet/Controls/nn_text_control.h"
-#include "NeuroNet/Controls/nn_ui_pulse.h"            // G_NnPaletteGreen
-#include "Interface/ship_view_control.h"      // ShipViewEquipmentHpClass (FUN_005835f0)
+#include "NeuroNet/Controls/nn_ui_pulse.h"            // g_NNPaletteGreen
+#include "Interface/ship_view_control.h"      // ShipViewEquipmentHPClass (FUN_005835f0)
 #include "Interface/UIPage/ui_scroll.h"
 #include "Interface/win3d.h"                  // Win3DReparent, Win3DFindByName, Win3DDeleteTree
 #include "Interface/win_factory.h"
@@ -47,332 +47,332 @@
 
 // Retail DAT_00672210 -- WINFACTORY<NN_Repair> static (LAB_004b2ba0 -> FUN_004b4830; Create
 // FUN_004b48a0; atexit LAB_004b2bc0 -> FUN_00579380).
-WINFACTORY<NnRepair> G_NnRepairFactory("NN_Repair");
+CWinfactory<CNNRepair> g_NNRepairFactory("NN_Repair");
 
 namespace
 {
-    char const kBackgroundMesh[] = "Interface\\NeuroNet\\Inventory\\repair_bakgrnd.cmp";
-    char const kCloseMesh[] = "Interface\\NeuroNet\\Inventory\\X.3db";
-    char const kCheckMesh[] = "Interface\\NeuroNet\\Inventory\\check.3db";
-    char const kBlackBoxMesh[] = "Interface\\NeuroNet\\Inventory\\repairblackbox.3db";
-    char const kCheckToggleMesh[] = "Interface\\NeuroNet\\Inventory\\checktoggle.3db";
-    char const kSelectSound[] = "ui_select_item";
+    char const g_BackgroundMesh[] = "Interface\\NeuroNet\\Inventory\\repair_bakgrnd.cmp";
+    char const g_CloseMesh[] = "Interface\\NeuroNet\\Inventory\\X.3db";
+    char const g_CheckMesh[] = "Interface\\NeuroNet\\Inventory\\check.3db";
+    char const g_BlackBoxMesh[] = "Interface\\NeuroNet\\Inventory\\repairblackbox.3db";
+    char const g_CheckToggleMesh[] = "Interface\\NeuroNet\\Inventory\\checktoggle.3db";
+    char const g_SelectSound[] = "ui_select_item";
     // PTR_DAT_005d0ec4 -- L"%d".
-    wchar_t const kCountFormat[] = L"%d";
+    wchar_t const g_CountFormat[] = L"%d";
 
     // LAB_004b2bd0 -- DAT_0067220c = CreateID("repair_complete"); read once, by the OK button
     // (0x004b37b5).
-    unsigned const G_NnVoiceRepairCompleteId = CreateID("repair_complete");
+    unsigned const NN_VOICE_REPAIR_COMPLETE_ID = CreateID("repair_complete");
 
     // DAT_00672244 / DAT_00672240 / DAT_0067223c (-0.6f / -0.6f / 0.6f, static inits
     // LAB_004b2b70 / LAB_004b2b80 / LAB_004b2b90) are this TU's copies of a header float
     // constant that nothing reads; the port has no counterpart.
 
-    uintptr_t PointerArg(void const* Pointer)
+    uintptr_t PointerArg(void const* pointer)
     {
-        return reinterpret_cast<uintptr_t>(Pointer);
+        return reinterpret_cast<uintptr_t>(pointer);
     }
 
     // The first material path of an equipment archetype's companion, 0 when it has none
     // (inlined at 0x004b3c77 / 0x004b3c9f).
-    char const* FirstMaterialPath(Archetype::Equipment const* Equipment)
+    char const* FirstMaterialPath(Archetype::CEquipmentArchetype const* equipment)
     {
-        Archetype::ICliObj* const Companion = Equipment->Companion;
-        if (Companion == nullptr)
+        Archetype::ICliObj* const companion = equipment->m_Companion;
+        if (companion == nullptr)
             return nullptr;
-        Archetype::FCliVc6Vector<Archetype::FCliMaterialPathPair> const* const Paths =
-            Archetype::CliObjMaterialPaths(Companion);
-        if (Paths->Begin == nullptr || Paths->End - Paths->Begin == 0)
+        Archetype::CliVc6Vector<Archetype::CliMaterialPathPair> const* const paths =
+            Archetype::CliObjMaterialPaths(companion);
+        if (paths->begin == nullptr || paths->end - paths->begin == 0)
             return nullptr;
-        return Paths->Begin->Path;
+        return paths->begin->path;
     }
 }
 
-NnRepair::NnRepair()
-    : ScrollOffset(0)
-    , OkButton(nullptr)
-    , CancelButton(nullptr)
-    , Hovered(-1)
-    , EquipRevision(0xffffffff)
-    , CollisionRevision(0xffffffff)
-    , HealthScale(-1.0f)
+CNNRepair::CNNRepair()
+    : m_ScrollOffset(0)
+    , m_OkButton(nullptr)
+    , m_CancelButton(nullptr)
+    , m_Hovered(-1)
+    , m_EquipRevision(0xffffffff)
+    , m_CollisionRevision(0xffffffff)
+    , m_HealthScale(-1.0f)
 {
     // Inlined into FUN_004b48a0 (0x004b48e3). The control arrays are not written.
 }
 
-NnRepair::~NnRepair()
+CNNRepair::~CNNRepair()
 {
     // FUN_004b2c10.
 }
 
-int NnRepair::SelectedTotal() const
+int CNNRepair::SelectedTotal() const
 {
-    int Total = 0;
-    for (size_t Index = 0; Index < Items.size(); ++Index)
+    int total = 0;
+    for (size_t index = 0; index < m_Items.size(); ++index)
     {
-        if (Items[Index].bSelected != 0)
-            Total += Items[Index].Cost;
+        if (m_Items[index].selected != 0)
+            total += m_Items[index].cost;
     }
-    return Total;
+    return total;
 }
 
-void NnRepair::ShowTotalCost()
+void CNNRepair::ShowTotalCost()
 {
-    wchar_t Buffer[0x100];
-    swprintf(Buffer, 0x100, kCountFormat, SelectedTotal());
-    TotalCost->SetProperty(kTextPropSetText, PointerArg(Buffer), 0);
+    wchar_t buffer[0x100];
+    swprintf(buffer, 0x100, g_CountFormat, SelectedTotal());
+    m_TotalCost->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(buffer), 0);
 }
 
-void NnRepair::ShowPlayerCash()
+void CNNRepair::ShowPlayerCash()
 {
-    wchar_t Buffer[0x100];
-    FormatGroupedNumber(Buffer, (int)GetPlayerCreditsRetail(), IDS_CREDITS_DOLLAR);
-    PlayerCash->SetProperty(kTextPropSetText, PointerArg(Buffer), 0);
+    wchar_t buffer[0x100];
+    FormatGroupedNumber(buffer, (int)GetPlayerCreditsRetail(), IDS_CREDITS_DOLLAR);
+    m_PlayerCash->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(buffer), 0);
 }
 
-bool NnRepair::Create(Win3D* NewParent, void* Data)
+bool CNNRepair::Create(CWin3D* newParent, void* data)
 {
     // FUN_004b2c90 (RET 8).
-    SetMesh(kBackgroundMesh, 0);
-    WinControlHalfExtentsFromMesh(&HalfExtents, &MeshHolder); // FUN_005a1340
+    SetMesh(g_BackgroundMesh, 0);
+    WinControlHalfExtentsFromMesh(&m_HalfExtents, &m_MeshHolder); // FUN_005a1340
 
     {
-        Vector const Position = {0.0f, -0.204f, 0.0f};
-        Vector const Half = {0.133f, 0.026f, 0.0f};
-        OkButton = CreateWireButtonControl("RepairOkButton", "ui_execute_transaction", &Position,
-                                           &Half, 0, 0, IDS_TIP_REPAIR_THE_SELECTED_ITEMS, 0, 0);
-        OkButton->Hide();
+        Vector const position = {0.0f, -0.204f, 0.0f};
+        Vector const half = {0.133f, 0.026f, 0.0f};
+        m_OkButton = CreateWireButtonControl("RepairOkButton", "ui_execute_transaction", &position,
+                                           &half, 0, 0, IDS_TIP_REPAIR_THE_SELECTED_ITEMS, 0, 0);
+        m_OkButton->Hide();
     }
     {
-        Vector const Position = {0.0f, -0.216f, 0.0f};
-        RepairText = CreateTextControl("RepairText", "ButtonText", &Position, nullptr, 0.265f, 0.06f,
+        Vector const position = {0.0f, -0.216f, 0.0f};
+        m_RepairText = CreateTextControl("RepairText", "ButtonText", &position, nullptr, 0.265f, 0.06f,
                                        1.5f, IDS_REPAIR, 1, 0, 0);
-        RepairText->Hide();
+        m_RepairText->Hide();
     }
     {
-        Vector const Position = {0.22f, 0.231f, 0.0f};
-        Vector const Half = {0.02f, 0.02f, 0.0f};
-        CancelButton = CreateButtonControl("RepairCancelButton", kCloseMesh, nullptr, kSelectSound,
-                                           nullptr, &Position, nullptr, &Half, 0, 0, 0, 0, IDS_DIALOG_CANCEL, 0,
+        Vector const position = {0.22f, 0.231f, 0.0f};
+        Vector const half = {0.02f, 0.02f, 0.0f};
+        m_CancelButton = CreateButtonControl("RepairCancelButton", g_CloseMesh, nullptr, g_SelectSound,
+                                           nullptr, &position, nullptr, &half, 0, 0, 0, 0, IDS_DIALOG_CANCEL, 0,
                                            0);
     }
 
     // Nine rows, 0.0282 apart, all in float (the item-name row's qword 0x005d5370 is 0.141f
     // widened, so it is the same value).
-    char Name[0x100];
-    for (int Index = 0; Index < 9; ++Index)
+    char name[0x100];
+    for (int index = 0; index < 9; ++index)
     {
-        float const Step = (float)Index * 0.0282f;
-        float const CheckY = 0.14f - Step;
-        float const RowY = 0.141f - Step;
-        float const DamageY = 0.13f - Step;
-        Vector const Small = {0.014f, 0.014f, 0.0f};
+        float const step = (float)index * 0.0282f;
+        float const checkY = 0.14f - step;
+        float const rowY = 0.141f - step;
+        float const damageY = 0.13f - step;
+        Vector const smallObject = {0.014f, 0.014f, 0.0f};
 
-        sprintf(Name, "RepairCheckBox%d", Index);
+        sprintf(name, "RepairCheckBox%d", index);
         {
-            Vector const Position = {-0.215f, CheckY, 0.0f};
-            CheckBoxes[Index] = CreateToggleButtonControl(Name, kCheckMesh, kBlackBoxMesh,
-                                                          kSelectSound, nullptr, &Position, nullptr,
-                                                          &Small, 0, 0, 1, 0, IDS_TIP_SELECT_UNSELECT_FOR_REPAIR, 0);
+            Vector const position = {-0.215f, checkY, 0.0f};
+            m_CheckBoxes[index] = CreateToggleButtonControl(name, g_CheckMesh, g_BlackBoxMesh,
+                                                          g_SelectSound, nullptr, &position, nullptr,
+                                                          &smallObject, 0, 0, 1, 0, IDS_TIP_SELECT_UNSELECT_FOR_REPAIR, 0);
         }
-        sprintf(Name, "RepairCheckBoxFrame%d", Index);
+        sprintf(name, "RepairCheckBoxFrame%d", index);
         {
-            Vector const Position = {-0.215f, CheckY, 0.0f};
-            CheckBoxFrames[Index] = CreateWireButtonControl(Name, kSelectSound, &Position, &Small, 0, 0,
+            Vector const position = {-0.215f, checkY, 0.0f};
+            m_CheckBoxFrames[index] = CreateWireButtonControl(name, g_SelectSound, &position, &smallObject, 0, 0,
                                                             0, 0, 0);
         }
-        sprintf(Name, "RepairIconFrames%d", Index);
+        sprintf(name, "RepairIconFrames%d", index);
         {
-            Vector const Position = {-0.176f, RowY, 0.0f};
-            IconFrames[Index] = CreateWireButtonControl(Name, kSelectSound, &Position, &Small, 0, 0, 0,
+            Vector const position = {-0.176f, rowY, 0.0f};
+            m_IconFrames[index] = CreateWireButtonControl(name, g_SelectSound, &position, &smallObject, 0, 0, 0,
                                                         0, 0);
         }
-        sprintf(Name, "RepairSmallIcons%d", Index);
+        sprintf(name, "RepairSmallIcons%d", index);
         {
-            Vector const Position = {-0.176f, RowY, -1.1f};
-            Vector const Zero = {0.0f, 0.0f, 0.0f};
-            SmallIcons[Index] = CreateStaticControl(Name, kBlackBoxMesh, &Position, nullptr, &Small, 0,
-                                                    0, 0, 1, 0, 1, 1, 0x6e, 0, 0, &Zero);
+            Vector const position = {-0.176f, rowY, -1.1f};
+            Vector const zero = {0.0f, 0.0f, 0.0f};
+            m_SmallIcons[index] = CreateStaticControl(name, g_BlackBoxMesh, &position, nullptr, &smallObject, 0,
+                                                    0, 0, 1, 0, 1, 1, 0x6e, 0, 0, &zero);
             // Not pickable.
-            SmallIcons[Index]->Flags = (unsigned char)(SmallIcons[Index]->Flags & ~kWin3DPickable);
+            m_SmallIcons[index]->m_Flags = (unsigned char)(m_SmallIcons[index]->m_Flags & ~WIN3D_PICKABLE);
         }
-        sprintf(Name, "RepairTextArea%d", Index);
+        sprintf(name, "RepairTextArea%d", index);
         {
-            Vector const Position = {0.02f, RowY, 0.0f};
-            Vector const Half = {0.171f, 0.014f, 0.0f};
-            TextAreas[Index] = CreateWireButtonControl(Name, kSelectSound, &Position, &Half, 0, 0, 0, 0,
+            Vector const position = {0.02f, rowY, 0.0f};
+            Vector const half = {0.171f, 0.014f, 0.0f};
+            m_TextAreas[index] = CreateWireButtonControl(name, g_SelectSound, &position, &half, 0, 0, 0, 0,
                                                        0);
         }
-        sprintf(Name, "RepairItemName%d", Index);
+        sprintf(name, "RepairItemName%d", index);
         {
-            Vector const Position = {-0.01f, RowY, 0.0f};
-            ItemNames[Index] = CreateTextControl(Name, "ItemName", &Position, nullptr, 0.27f, 0.03f,
+            Vector const position = {-0.01f, rowY, 0.0f};
+            m_ItemNames[index] = CreateTextControl(name, "ItemName", &position, nullptr, 0.27f, 0.03f,
                                                  1.2f, IDS_NEURAL_NET, 0, 0, 0);
         }
-        sprintf(Name, "RepairItemPrice%d", Index);
+        sprintf(name, "RepairItemPrice%d", index);
         {
-            Vector const Position = {0.136f, RowY, 0.0f};
-            ItemPrices[Index] = CreateTextControl(Name, "ItemName", &Position, nullptr, 0.105f, 0.03f,
+            Vector const position = {0.136f, rowY, 0.0f};
+            m_ItemPrices[index] = CreateTextControl(name, "ItemName", &position, nullptr, 0.105f, 0.03f,
                                                   1.2f, IDS_CHANGE_VIEW, 2, 0, 0);
         }
-        sprintf(Name, "RepairItemDamage%d", Index);
+        sprintf(name, "RepairItemDamage%d", index);
         {
-            Vector const Position = {-0.176f, DamageY, 0.001f};
-            Vector const Half = {0.014f, 0.002f, 0.0f};
-            ItemDamages[Index] = CreateCargoBarControl(Name, "", &Position, nullptr, &Half, 1, IDS_TIP_ITEM_HEALTH,
-                                                       G_NnPaletteGreen,
-                                                       G_NnPaletteGreen);
-            ItemDamages[Index]->SetProperty(kWinPropRenderFlags, kRenderArgNoWireRender, 0);
+            Vector const position = {-0.176f, damageY, 0.001f};
+            Vector const half = {0.014f, 0.002f, 0.0f};
+            m_ItemDamages[index] = CreateCargoBarControl(name, "", &position, nullptr, &half, 1, IDS_TIP_ITEM_HEALTH,
+                                                       g_NNPaletteGreen,
+                                                       g_NNPaletteGreen);
+            m_ItemDamages[index]->SetProperty(WIN_PROP_RENDER_FLAGS, RENDER_ARG_NO_WIRE_RENDER, 0);
         }
     }
 
     {
-        Vector const Position = {0.19f, 0.14f, -1.0f};
-        Scroll = CreateUIScroll("RepairScroll", &Position, 0.018f, 0.23f, 0, 5, 9, 0);
+        Vector const position = {0.19f, 0.14f, -1.0f};
+        m_Scroll = CreateUIScroll("RepairScroll", &position, 0.018f, 0.23f, 0, 5, 9, 0);
     }
     {
-        Vector const Position = {0.01f, 0.233f, 0.0f};
-        CreateTextControl("RepairList", "PageHeader", &Position, nullptr, 0.483f, 0.03f, 1.7f, IDS_DAMAGED_ITEMS,
+        Vector const position = {0.01f, 0.233f, 0.0f};
+        CreateTextControl("RepairList", "PageHeader", &position, nullptr, 0.483f, 0.03f, 1.7f, IDS_DAMAGED_ITEMS,
                           1, 0, 0);
     }
     {
-        Vector const Position = {-0.215f, -0.13f, 0.0f};
-        Vector const Half = {0.02f, 0.02f, 0.0f};
-        ToggleChecks = CreateButtonControl("RepairToggleChecks", kCheckToggleMesh, nullptr,
-                                           kSelectSound, nullptr, &Position, nullptr, &Half, 0, 0, 0,
+        Vector const position = {-0.215f, -0.13f, 0.0f};
+        Vector const half = {0.02f, 0.02f, 0.0f};
+        m_ToggleChecks = CreateButtonControl("RepairToggleChecks", g_CheckToggleMesh, nullptr,
+                                           g_SelectSound, nullptr, &position, nullptr, &half, 0, 0, 0,
                                            0, IDS_TIP_TOGGLE_ALL_REPAIR_SELECTIONS, 0, 0);
     }
     {
-        Vector const Position = {0.005f, 0.192f, 0.0f};
-        PlayerCash = CreateTextControl("RepairPlayerCash", "Normal", &Position, nullptr, 0.488f, 0.03f,
+        Vector const position = {0.005f, 0.192f, 0.0f};
+        m_PlayerCash = CreateTextControl("RepairPlayerCash", "Normal", &position, nullptr, 0.488f, 0.03f,
                                        1.4f, 0, 1, 0, 0);
     }
     {
-        Vector const Position = {-0.067f, -0.13f, 0.0f};
-        CreateTextControl("RepairTotalCostText", "Normal", &Position, nullptr, 0.15f, 0.03f, 1.2f,
+        Vector const position = {-0.067f, -0.13f, 0.0f};
+        CreateTextControl("RepairTotalCostText", "Normal", &position, nullptr, 0.15f, 0.03f, 1.2f,
                           IDS_TOTAL_COST, 0, 0, 0);
     }
     {
-        Vector const Position = {0.12f, -0.13f, 0.0f};
-        TotalCost = CreateTextControl("RepairTotalCost", "Normal", &Position, nullptr, 0.15f, 0.03f,
+        Vector const position = {0.12f, -0.13f, 0.0f};
+        m_TotalCost = CreateTextControl("RepairTotalCost", "Normal", &position, nullptr, 0.15f, 0.03f,
                                       1.2f, 0, 2, 0, 0);
     }
     {
-        Vector const Position = {0.005f, -0.195f, 0.0f};
-        NotEnoughCash = CreateTextControl("RepairNotEnoughCash", "Normal", &Position, nullptr, 0.488f,
+        Vector const position = {0.005f, -0.195f, 0.0f};
+        m_NotEnoughCash = CreateTextControl("RepairNotEnoughCash", "Normal", &position, nullptr, 0.488f,
                                           0.03f, 1.2f, IDS_ERR_NO_CREDITS_TO_REPAIR, 1, 0, 0);
-        NotEnoughCash->Hide();
+        m_NotEnoughCash->Hide();
     }
 
     ShowPlayerCash();
     PushCancelHandler(0); // FUN_00576360
-    return Win3D::Create(NewParent, Data);      // FUN_004b5060
+    return CWin3D::Create(newParent, data);      // FUN_004b5060
 }
 
-intptr_t NnRepair::SetProperty(int Msg, uintptr_t A, uintptr_t B)
+intptr_t CNNRepair::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
     // LAB_004b3530 (RET 0xc): byte table 0x004b397c over Msg - 0x26. Every path returns 0.
-    switch (Msg)
+    switch (msg)
     {
-    case kWinNotifyHighlight:
-    case kWinNotifyUnhighlight:
+    case WIN_NOTIFY_HIGHLIGHT:
+    case WIN_NOTIFY_UNHIGHLIGHT:
     {
-        int Row = 0;
-        for (; Row < 9; ++Row)
+        int row = 0;
+        for (; row < 9; ++row)
         {
-            if (A == PointerArg(CheckBoxFrames[Row]) || A == PointerArg(IconFrames[Row]) ||
-                A == PointerArg(TextAreas[Row]) || A == PointerArg(CheckBoxes[Row]))
+            if (a == PointerArg(m_CheckBoxFrames[row]) || a == PointerArg(m_IconFrames[row]) ||
+                a == PointerArg(m_TextAreas[row]) || a == PointerArg(m_CheckBoxes[row]))
                 break;
         }
-        if (Row == 9)
+        if (row == 9)
             return 0;
-        if (Msg == kWinNotifyHighlight)
-            Hovered = Row;
-        else if (Hovered == Row)
-            Hovered = -1;
+        if (msg == WIN_NOTIFY_HIGHLIGHT)
+            m_Hovered = row;
+        else if (m_Hovered == row)
+            m_Hovered = -1;
         // The row's other controls get the same message.
-        if (A != PointerArg(CheckBoxFrames[Row]))
-            CheckBoxFrames[Row]->SetProperty(Msg, 0, 0);
-        if (A != PointerArg(CheckBoxes[Row]))
-            CheckBoxes[Row]->SetProperty(Msg, 0, 0);
-        if (A != PointerArg(IconFrames[Row]))
-            IconFrames[Row]->SetProperty(Msg, 0, 0);
-        if (A != PointerArg(TextAreas[Row]))
-            TextAreas[Row]->SetProperty(Msg, 0, 0);
+        if (a != PointerArg(m_CheckBoxFrames[row]))
+            m_CheckBoxFrames[row]->SetProperty(msg, 0, 0);
+        if (a != PointerArg(m_CheckBoxes[row]))
+            m_CheckBoxes[row]->SetProperty(msg, 0, 0);
+        if (a != PointerArg(m_IconFrames[row]))
+            m_IconFrames[row]->SetProperty(msg, 0, 0);
+        if (a != PointerArg(m_TextAreas[row]))
+            m_TextAreas[row]->SetProperty(msg, 0, 0);
         return 0;
     }
-    case kWinPropCloseFromOutside:
+    case WIN_PROP_CLOSE_FROM_OUTSIDE:
     {
         // Closed from outside: no NavBar.
-        Flags = (unsigned char)(Flags & ~(kWin3DActive | kWin3DVisible));
+        m_Flags = (unsigned char)(m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
         Win3DReparent(this, nullptr); // FUN_0059dd00
         Win3DDeleteTree(this);
         return 0;
     }
-    case kWinNotifyToggled:
+    case WIN_NOTIFY_TOGGLED:
     {
         // A check box changed; B == 0 checks its item. Every row is tested (no break); an item
         // index past the list is ignored (unsigned compare).
-        for (int Row = 0; Row < 9; ++Row)
+        for (int row = 0; row < 9; ++row)
         {
-            if (A != PointerArg(CheckBoxes[Row]))
+            if (a != PointerArg(m_CheckBoxes[row]))
                 continue;
-            unsigned const Index = (unsigned)(ScrollOffset + Row);
-            if (Index < Items.size())
-                Items[Index].bSelected = (B == 0) ? 1 : 0;
+            unsigned const index = (unsigned)(m_ScrollOffset + row);
+            if (index < m_Items.size())
+                m_Items[index].selected = (b == 0) ? 1 : 0;
         }
         ShowTotalCost();
         return 0;
     }
-    case kWinNotifyScrollValue:
+    case WIN_NOTIFY_SCROLL_VALUE:
     {
-        if (A != PointerArg(Scroll))
+        if (a != PointerArg(m_Scroll))
             return 0;
-        ScrollOffset = (int)B;
+        m_ScrollOffset = (int)b;
         RefreshRows();
         return 0;
     }
-    case kWinPropPlaceAtOffset:
+    case WIN_PROP_PLACE_AT_OFFSET:
     {
-        float const* const Target = reinterpret_cast<float const*>(A);
-        SetOffset(Target[0], Target[1], Target[2]);
-        SetPosition(&Position);
-        PlayOrRewindUiSoundSlot(kUiSoundWindowOpen); // FUN_005645c0
+        float const* const target = reinterpret_cast<float const*>(a);
+        SetOffset(target[0], target[1], target[2]);
+        SetPosition(&position);
+        PlayOrRewindUISoundSlot(UI_SOUND_WINDOW_OPEN); // FUN_005645c0
         return 0;
     }
-    case kWinNotifyClick:
+    case WIN_NOTIFY_CLICK:
     {
         // An icon frame or a text area toggles its row's check box: property 0x30 flips on its
         // argument, so writing the state read back is the toggle.
-        for (int Row = 0; Row < 9; ++Row)
+        for (int row = 0; row < 9; ++row)
         {
-            if (A != PointerArg(IconFrames[Row]) && A != PointerArg(TextAreas[Row]))
+            if (a != PointerArg(m_IconFrames[row]) && a != PointerArg(m_TextAreas[row]))
                 continue;
-            int State = 0;
-            CheckBoxes[Row]->SetProperty(kTogglePropGetState, PointerArg(&State), 0);
-            CheckBoxes[Row]->SetProperty(kTogglePropSetState, (uintptr_t)State, 0);
-            SetProperty(kWinNotifyToggled, PointerArg(CheckBoxes[Row]), (State != 0) ? 0u : 1u);
+            int state = 0;
+            m_CheckBoxes[row]->SetProperty(BUTTON_TOGGLE_PROP_GET_STATE, PointerArg(&state), 0);
+            m_CheckBoxes[row]->SetProperty(BUTTON_TOGGLE_PROP_SET_STATE, (uintptr_t)state, 0);
+            SetProperty(WIN_NOTIFY_TOGGLED, PointerArg(m_CheckBoxes[row]), (state != 0) ? 0u : 1u);
             return 0;
         }
-        if (A == PointerArg(OkButton))
+        if (a == PointerArg(m_OkButton))
         {
             DoRepair(); // FUN_004b40d0
-            NnVoiceEnqueue(G_NnVoiceRepairCompleteId, 0); // FUN_00489e80
+            NNVoiceEnqueue(NN_VOICE_REPAIR_COMPLETE_ID, 0); // FUN_00489e80
             return 0;
         }
-        if (A == PointerArg(CancelButton))
+        if (a == PointerArg(m_CancelButton))
         {
-            Flags = (unsigned char)(Flags & ~(kWin3DActive | kWin3DVisible));
+            m_Flags = (unsigned char)(m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
             Win3DReparent(this, nullptr); // FUN_0059dd00
             NavBarCloseService(false);    // FUN_004424f0(0)
             Win3DDeleteTree(this);
             return 0;
         }
-        if (A != PointerArg(ToggleChecks))
+        if (a != PointerArg(m_ToggleChecks))
             return 0;
 
-        for (size_t Index = 0; Index < Items.size(); ++Index)
-            Items[Index].bSelected = (Items[Index].bSelected == 0) ? 1 : 0;
+        for (size_t index = 0; index < m_Items.size(); ++index)
+            m_Items[index].selected = (m_Items[index].selected == 0) ? 1 : 0;
         RefreshRows();
         ShowTotalCost();
         return 0;
@@ -382,280 +382,280 @@ intptr_t NnRepair::SetProperty(int Msg, uintptr_t A, uintptr_t B)
     }
 }
 
-void NnRepair::PopulateList()
+void CNNRepair::PopulateList()
 {
     // FUN_004b39b0.
-    Items.clear();
+    m_Items.clear();
 
     // The base's repair scale (BaseData +0x0c). The FPU keeps the product at extended
     // precision; the port's double product truncates the same way for every realistic
     // hit-point and scale value.
-    float const RepairScale = GetClientCurrentLocationBaseData()->ShipRepairCost;
-    float const Health = GetPlayerHealthScaleRetail();
-    Archetype::Ship const* Ship = nullptr;
-    int HullCost = 0;
-    unsigned const ShipArchId = GetPlayerShipArchetypeIdRetail();
-    if (ShipArchId != 0)
+    float const repairScale = GetClientCurrentLocationBaseData()->m_ShipRepairCost;
+    float const health = GetPlayerHealthScaleRetail();
+    Archetype::CShipArchetype const* ship = nullptr;
+    int hullCost = 0;
+    unsigned const shipArchID = GetPlayerShipArchetypeIDRetail();
+    if (shipArchID != 0)
     {
-        Ship = Archetype::GetShip(ShipArchId);
-        if (Ship != nullptr)
-            HullCost = (int)((1.0 - (double)Health) *
-                                        (double)Ship->HitPts *
-                                        (double)RepairScale);
+        ship = Archetype::GetShip(shipArchID);
+        if (ship != nullptr)
+            hullCost = (int)((1.0 - (double)health) *
+                                        (double)ship->m_HitPts *
+                                        (double)repairScale);
     }
 
     // A damaged hull is listed with at least 1 (a negative cost is dropped); an undamaged one
     // only for a positive cost.
-    bool bAddHull = false;
-    if (Health != 1.0f)
+    bool addHull = false;
+    if (health != 1.0f)
     {
-        if (HullCost == 0)
+        if (hullCost == 0)
         {
-            HullCost = 1;
-            bAddHull = true;
+            hullCost = 1;
+            addHull = true;
         }
         else
         {
-            bAddHull = HullCost > 0;
+            addHull = hullCost > 0;
         }
     }
     else
     {
-        bAddHull = HullCost > 0;
+        addHull = hullCost > 0;
     }
-    if (bAddHull)
+    if (addHull)
     {
-        FRepairItem Item;
-        memset(&Item, 0, sizeof(Item));
-        Item.Kind = kRepairItemHull;
-        Item.Id = 0;
-        Item.NameIds = 0x428;
-        Item.Cost = HullCost;
-        Item.HealthPercent = (int)((double)Health * 100.0);
-        Item.IconMesh = nullptr;
-        Item.IconMaterial = nullptr;
-        Item.bSelected = 1;
-        Items.push_back(Item); // FUN_004b49a0(end, &Item)
+        RepairItem item;
+        memset(&item, 0, sizeof(item));
+        item.kind = REPAIR_ITEM_HULL;
+        item.id = 0;
+        item.nameIDs = 0x428;
+        item.cost = hullCost;
+        item.healthPercent = (int)((double)health * 100.0);
+        item.iconMesh = nullptr;
+        item.iconMaterial = nullptr;
+        item.selected = 1;
+        m_Items.push_back(item); // FUN_004b49a0(end, &Item)
     }
 
     // Every collision group whose health is not exactly 1.0, cost at least 1. A group the ship
     // archetype does not have is left out (retail reads it through null).
-    std::list<CollisionGroupDesc> const& Groups = GetPlayerCollisionGroupListRetail();
-    for (std::list<CollisionGroupDesc>::const_iterator It = Groups.begin(); It != Groups.end(); ++It)
+    std::list<CollisionGroupDesc> const& groups = GetPlayerCollisionGroupListRetail();
+    for (std::list<CollisionGroupDesc>::const_iterator it = groups.begin(); it != groups.end(); ++it)
     {
-        CollisionGroupDesc const& Desc = *It;
+        CollisionGroupDesc const& desc = *it;
         // The bits of the health are compared with those of 1.0f (0x004b3ab8), not the value.
-        if (BitCast<uint32_t>(Desc.Health) == 0x3f800000)
+        if (BitCast<uint32_t>(desc.health) == 0x3f800000)
             continue;
-        int NameIds = 0x429;
-        int Cost = 0;
-        if (Ship != nullptr)
+        int nameIDs = 0x429;
+        int cost = 0;
+        if (ship != nullptr)
         {
-            Archetype::CollisionGroup const* const Group = Ship->get_group_by_id(Desc.Id);
+            Archetype::CollisionGroup const* const group = ship->GetGroupByID(desc.id);
             // Retail (004b3ad9 `call [005c6220h]`, then `mov eax,[edi+0Ch]`) reads the group
             // through null when the ship archetype has no group with this id; the port leaves the
-            // entry out of the list, as GfShipApplyCollisionDamage leaves such a group out.
-            if (Group == nullptr)
+            // entry out of the list, as GFShipApplyCollisionDamage leaves such a group out.
+            if (group == nullptr)
                 continue;
-            NameIds = (int)HudCollisionGroupTypeIds(Group->Type); // FUN_0045a7c0
-            Cost = (int)((1.0 - (double)Desc.Health) *
-                                    (double)Group->HitPts *
-                                    (double)RepairScale);
+            nameIDs = (int)HUDCollisionGroupTypeIDs(group->type); // FUN_0045a7c0
+            cost = (int)((1.0 - (double)desc.health) *
+                                    (double)group->hitPts *
+                                    (double)repairScale);
         }
-        if (Cost == 0)
-            Cost = 1;
+        if (cost == 0)
+            cost = 1;
 
-        FRepairItem Item;
-        memset(&Item, 0, sizeof(Item));
-        Item.Kind = kRepairItemCollisionGroup;
-        Item.Id = Desc.Id;
-        Item.NameIds = NameIds;
-        Item.Cost = Cost;
-        Item.HealthPercent = (int)((double)Desc.Health * 100.0);
-        Item.IconMesh = nullptr;
-        Item.IconMaterial = nullptr;
-        Item.bSelected = 1;
-        Items.push_back(Item); // FUN_004b49a0(end, &Item)
+        RepairItem item;
+        memset(&item, 0, sizeof(item));
+        item.kind = REPAIR_ITEM_COLLISION_GROUP;
+        item.id = desc.id;
+        item.nameIDs = nameIDs;
+        item.cost = cost;
+        item.healthPercent = (int)((double)desc.health * 100.0);
+        item.iconMesh = nullptr;
+        item.iconMaterial = nullptr;
+        item.selected = 1;
+        m_Items.push_back(item); // FUN_004b49a0(end, &Item)
     }
 
     // A copy of the player's equipment, priced at the market of the base the player is in.
-    EquipDescList const Equipment(GetPlayerEquipDescListRetail());
-    FClientMarket* const Market = GetClientLocationBaseMarket(GetClientLocationCurrentBase());
-    for (std::list<EquipDesc>::const_iterator It = Equipment.Items.begin(); It != Equipment.Items.end();
-         ++It)
+    EquipDescList const equipment(GetPlayerEquipDescListRetail());
+    ClientMarket* const market = GetClientLocationBaseMarket(GetClientLocationCurrentBase());
+    for (std::list<EquipDesc>::const_iterator it = equipment.m_Items.begin(); it != equipment.m_Items.end();
+         ++it)
     {
-        EquipDesc const& Desc = *It;
+        EquipDesc const& desc = *it;
 
         // Items of hp class 1 are never repaired.
-        Archetype::Equipment const* Weapon = nullptr;
-        Archetype::Equipment const* Shield = nullptr;
-        if (ShipViewEquipmentHpClass(Desc.ArchId, &Weapon, &Shield) == 1) // FUN_005835f0
+        Archetype::CEquipmentArchetype const* weapon = nullptr;
+        Archetype::CEquipmentArchetype const* shield = nullptr;
+        if (ShipViewEquipmentHPClass(desc.m_ArchID, &weapon, &shield) == 1) // FUN_005835f0
             continue;
 
         // 30% (DAT_005d51b4) of the market price, scaled by the damage and the count. Both
         // prices go back to the FPU as unsigned qwords; the cost is stored as float.
-        unsigned const GoodId = Arch2Good(Desc.ArchId);
-        int const Price1 = (int)ClientMarketGetPrice(Market, GoodId); // FUN_00438060
-        int const Price2 = (int)(
-            (double)(uint32_t)Price1 * (double)0.3f);
-        float const CostF = (float)(
-            (double)(uint32_t)Price2 *
-            (1.0 - (double)Desc.Health) * (double)Desc.Count);
+        unsigned const goodID = Arch2Good(desc.m_ArchID);
+        int const price1 = (int)ClientMarketGetPrice(market, goodID); // FUN_00438060
+        int const price2 = (int)(
+            (double)(uint32_t)price1 * (double)0.3f);
+        float const costF = (float)(
+            (double)(uint32_t)price2 *
+            (1.0 - (double)desc.m_Health) * (double)desc.m_Count);
 
         // An unknown archetype, one without a name or an undamaged item is skipped.
-        Archetype::Equipment const* const Arch = Archetype::GetEquipment(Desc.ArchId);
-        if (Arch == nullptr)
+        Archetype::CEquipmentArchetype const* const arch = Archetype::GetEquipment(desc.m_ArchID);
+        if (arch == nullptr)
             continue;
-        int const IdsName = Arch->IdsName;
-        if (IdsName == 0)
+        int const idsName = arch->m_IDsName;
+        if (idsName == 0)
             continue;
-        if (Desc.Health == 1.0f)
+        if (desc.m_Health == 1.0f)
             continue;
 
         // The icon: the good's item icon; else its shop model with the companion's first
         // material; without a good the archetype's model with that material.
-        char const* Mesh = nullptr;
-        char const* Material = nullptr;
-        GoodInfo const* const Good = GoodList::find_by_id(GoodId);
-        if (Good != nullptr)
+        char const* mesh = nullptr;
+        char const* material = nullptr;
+        CGoodInfo const* const good = GoodList::FindByID(goodID);
+        if (good != nullptr)
         {
-            Mesh = Good->ItemIcon.Value; // +0x78
-            if (Mesh == nullptr)
+            mesh = good->m_ItemIcon.m_Value; // +0x78
+            if (mesh == nullptr)
             {
-                Mesh = Good->ShopArchetype.Value; // +0x74
-                Material = FirstMaterialPath(Arch);
+                mesh = good->m_ShopArchetype.m_Value; // +0x74
+                material = FirstMaterialPath(arch);
             }
         }
         else
         {
-            Mesh = Arch->DaArchetype.Value; // +0x0c
-            Material = FirstMaterialPath(Arch);
+            mesh = arch->m_DAArchetype.m_Value; // +0x0c
+            material = FirstMaterialPath(arch);
         }
 
-        int Cost = (int)CostF;
-        if (Cost == 0)
-            Cost = 1;
-        FRepairItem Item;
-        memset(&Item, 0, sizeof(Item));
-        Item.Kind = kRepairItemEquipment;
-        Item.Id = Desc.Id;
-        Item.NameIds = IdsName;
-        Item.Cost = Cost;
-        Item.HealthPercent = (int)((double)Desc.Health * 100.0);
-        Item.IconMesh = Mesh;
-        Item.IconMaterial = Material;
-        Item.bSelected = 1;
-        Items.insert(Items.end(), 1, Item); // FUN_004b4ba0(end, 1, &Item)
+        int cost = (int)costF;
+        if (cost == 0)
+            cost = 1;
+        RepairItem item;
+        memset(&item, 0, sizeof(item));
+        item.kind = REPAIR_ITEM_EQUIPMENT;
+        item.id = desc.m_ID;
+        item.nameIDs = idsName;
+        item.cost = cost;
+        item.healthPercent = (int)((double)desc.m_Health * 100.0);
+        item.iconMesh = mesh;
+        item.iconMaterial = material;
+        item.selected = 1;
+        m_Items.insert(m_Items.end(), 1, item); // FUN_004b4ba0(end, 1, &Item)
     }
 
     // -1 for an empty list, as in retail.
-    Scroll->SetProperty(kScrollPropSetRange, 0, (uintptr_t)((int)Items.size() - 1));
+    m_Scroll->SetProperty(SCROLL_PROP_SET_RANGE, 0, (uintptr_t)((int)m_Items.size() - 1));
 }
 
-void NnRepair::RefreshRows()
+void CNNRepair::RefreshRows()
 {
     // FUN_004b3dd0.
-    wchar_t Buffer[0x100];
-    int Row = 0;
-    for (int Index = ScrollOffset; (unsigned)Index < Items.size(); ++Index)
+    wchar_t buffer[0x100];
+    int row = 0;
+    for (int index = m_ScrollOffset; (unsigned)index < m_Items.size(); ++index)
     {
-        FRepairItem const& Item = Items[(unsigned)Index];
+        RepairItem const& item = m_Items[(unsigned)index];
 
-        ItemNames[Row]->Enable();
-        ItemPrices[Row]->Enable();
-        CheckBoxes[Row]->Enable();
-        CheckBoxFrames[Row]->Enable();
-        IconFrames[Row]->Enable();
-        SmallIcons[Row]->Show();
-        TextAreas[Row]->Enable();
-        ItemDamages[Row]->Show();
+        m_ItemNames[row]->Enable();
+        m_ItemPrices[row]->Enable();
+        m_CheckBoxes[row]->Enable();
+        m_CheckBoxFrames[row]->Enable();
+        m_IconFrames[row]->Enable();
+        m_SmallIcons[row]->Show();
+        m_TextAreas[row]->Enable();
+        m_ItemDamages[row]->Show();
 
-        ItemNames[Row]->SetProperty(kTextPropSetIds, (uintptr_t)Item.NameIds, 0);
-        swprintf(Buffer, 0x100, kCountFormat, Item.Cost);
-        ItemPrices[Row]->SetProperty(kTextPropSetText, PointerArg(Buffer), 0);
-        CheckBoxes[Row]->SetProperty(kTogglePropSetState, Item.bSelected, 0);
+        m_ItemNames[row]->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)item.nameIDs, 0);
+        swprintf(buffer, 0x100, g_CountFormat, item.cost);
+        m_ItemPrices[row]->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(buffer), 0);
+        m_CheckBoxes[row]->SetProperty(BUTTON_TOGGLE_PROP_SET_STATE, item.selected, 0);
 
-        if (Item.IconMesh == nullptr)
-            SmallIcons[Row]->SetProperty(kWinPropMesh, PointerArg(kBlackBoxMesh), 0);
+        if (item.iconMesh == nullptr)
+            m_SmallIcons[row]->SetProperty(WIN_PROP_MESH, PointerArg(g_BlackBoxMesh), 0);
         else
-            SmallIcons[Row]->SetProperty(kWinPropMesh, PointerArg(Item.IconMesh), PointerArg(Item.IconMaterial));
+            m_SmallIcons[row]->SetProperty(WIN_PROP_MESH, PointerArg(item.iconMesh), PointerArg(item.iconMaterial));
 
-        int const Percent = Item.HealthPercent;
-        ItemDamages[Row]->SetProperty(kBarPropFill, 100, (uintptr_t)Percent);
-        unsigned Colour = 0;
-        if (Percent >= 0x46)
-            Colour = 0xff30c24b; // bytes 4b c2 30 ff
-        else if (Percent >= 0x1e)
-            Colour = 0xff26eaf5; // bytes f5 ea 26 ff
+        int const percent = item.healthPercent;
+        m_ItemDamages[row]->SetProperty(BAR_PROP_FILL, 100, (uintptr_t)percent);
+        unsigned colour = 0;
+        if (percent >= 0x46)
+            colour = 0xff30c24b; // bytes 4b c2 30 ff
+        else if (percent >= 0x1e)
+            colour = 0xff26eaf5; // bytes f5 ea 26 ff
         else
-            Colour = 0xff2626ff; // bytes ff 26 26 ff
-        ItemDamages[Row]->SetProperty(kBarPropColour, Colour, 0);
+            colour = 0xff2626ff; // bytes ff 26 26 ff
+        m_ItemDamages[row]->SetProperty(BAR_PROP_COLOUR, colour, 0);
 
-        ++Row;
-        if (Row >= 9)
+        ++row;
+        if (row >= 9)
             return;
     }
 
     // The rows past the list.
-    for (; Row < 9; ++Row)
+    for (; row < 9; ++row)
     {
-        ItemNames[Row]->SetProperty(kTextPropSetIds, 0, 0);
-        ItemNames[Row]->Disable();
-        ItemPrices[Row]->SetProperty(kTextPropSetIds, 0, 0);
-        ItemPrices[Row]->Disable();
-        CheckBoxes[Row]->Disable();
-        CheckBoxFrames[Row]->Disable();
-        IconFrames[Row]->Disable();
-        TextAreas[Row]->Disable();
-        ItemDamages[Row]->Hide();
-        CheckBoxes[Row]->SetProperty(kTogglePropSetState, 0, 0);
-        SmallIcons[Row]->Hide();
+        m_ItemNames[row]->SetProperty(TEXT_PROP_SET_IDS, 0, 0);
+        m_ItemNames[row]->Disable();
+        m_ItemPrices[row]->SetProperty(TEXT_PROP_SET_IDS, 0, 0);
+        m_ItemPrices[row]->Disable();
+        m_CheckBoxes[row]->Disable();
+        m_CheckBoxFrames[row]->Disable();
+        m_IconFrames[row]->Disable();
+        m_TextAreas[row]->Disable();
+        m_ItemDamages[row]->Hide();
+        m_CheckBoxes[row]->SetProperty(BUTTON_TOGGLE_PROP_SET_STATE, 0, 0);
+        m_SmallIcons[row]->Hide();
     }
 }
 
-void NnRepair::DoRepair()
+void CNNRepair::DoRepair()
 {
     // FUN_004b40d0. Signed compare.
-    int const Total = SelectedTotal();
-    if ((int)GetPlayerCreditsRetail() < Total)
+    int const total = SelectedTotal();
+    if ((int)GetPlayerCreditsRetail() < total)
         return;
 
-    ReqPlayerSpendCashRetail(Total); // FUN_004c4d50
-    std::list<CollisionGroupDesc> Groups(GetPlayerCollisionGroupListRetail());
-    EquipDescList Equipment(GetPlayerEquipDescListRetail());
+    ReqPlayerSpendCashRetail(total); // FUN_004c4d50
+    std::list<CollisionGroupDesc> groups(GetPlayerCollisionGroupListRetail());
+    EquipDescList equipment(GetPlayerEquipDescListRetail());
 
     // The hull goes through the server at once; every group / item of the item's id is set to
     // 1.0 in the copies (no break).
-    bool bGroupsChanged = false;
-    bool bEquipmentChanged = false;
-    for (size_t Index = 0; Index < Items.size(); ++Index)
+    bool groupsChanged = false;
+    bool equipmentChanged = false;
+    for (size_t index = 0; index < m_Items.size(); ++index)
     {
-        FRepairItem const& Item = Items[Index];
-        if (Item.bSelected == 0)
+        RepairItem const& item = m_Items[index];
+        if (item.selected == 0)
             continue;
-        switch (Item.Kind)
+        switch (item.kind)
         {
-        case kRepairItemHull:
+        case REPAIR_ITEM_HULL:
             ReqPlayerHullStatusRetail(1.0f); // FUN_004c4f50
             break;
-        case kRepairItemCollisionGroup:
-            for (std::list<CollisionGroupDesc>::iterator It = Groups.begin(); It != Groups.end(); ++It)
+        case REPAIR_ITEM_COLLISION_GROUP:
+            for (std::list<CollisionGroupDesc>::iterator it = groups.begin(); it != groups.end(); ++it)
             {
-                if (It->Id == Item.Id)
+                if (it->id == item.id)
                 {
-                    It->Health = 1.0f;
-                    bGroupsChanged = true;
+                    it->health = 1.0f;
+                    groupsChanged = true;
                 }
             }
             break;
-        case kRepairItemEquipment:
-            for (std::list<EquipDesc>::iterator It = Equipment.Items.begin();
-                 It != Equipment.Items.end(); ++It)
+        case REPAIR_ITEM_EQUIPMENT:
+            for (std::list<EquipDesc>::iterator it = equipment.m_Items.begin();
+                 it != equipment.m_Items.end(); ++it)
             {
-                if (It->Id == Item.Id)
+                if (it->m_ID == item.id)
                 {
-                    It->set_status(1.0f);
-                    bEquipmentChanged = true;
+                    it->SetStatus(1.0f);
+                    equipmentChanged = true;
                 }
             }
             break;
@@ -664,84 +664,84 @@ void NnRepair::DoRepair()
         }
     }
 
-    if (bGroupsChanged)
-        ReqPlayerCollisionGroupsRetail(&Groups); // FUN_004c3f10
-    if (bEquipmentChanged)
-        ReqPlayerEquipmentRetail(&Equipment);    // FUN_004c4040
+    if (groupsChanged)
+        ReqPlayerCollisionGroupsRetail(&groups); // FUN_004c3f10
+    if (equipmentChanged)
+        ReqPlayerEquipmentRetail(&equipment);    // FUN_004c4040
     ShowPlayerCash();
 }
 
-void NnRepair::Draw()
+void CNNRepair::Draw()
 {
     // FUN_004b43b0.
-    if (HudIsMousePickBlocked()) // FUN_0045a740
+    if (HUDIsMousePickBlocked()) // FUN_0045a740
         return;
 
     // With something checked, "not enough cash" shows exactly when the total is over the
     // credits (signed), and the OK button and caption when it is not.
-    int const Total = SelectedTotal();
-    if (Total == 0)
+    int const total = SelectedTotal();
+    if (total == 0)
     {
-        NotEnoughCash->Hide();
-        OkButton->Hide();
-        RepairText->Hide();
+        m_NotEnoughCash->Hide();
+        m_OkButton->Hide();
+        m_RepairText->Hide();
     }
     else
     {
-        bool const bOver = Total > (int)GetPlayerCreditsRetail();
-        NotEnoughCash->SetProperty(kWinPropHide, bOver ? 0u : 1u, 0);
-        OkButton->SetProperty(kWinPropHide, bOver ? 1u : 0u, 0);
-        RepairText->SetProperty(kWinPropHide, bOver ? 1u : 0u, 0);
+        bool const over = total > (int)GetPlayerCreditsRetail();
+        m_NotEnoughCash->SetProperty(WIN_PROP_HIDE, over ? 0u : 1u, 0);
+        m_OkButton->SetProperty(WIN_PROP_HIDE, over ? 1u : 0u, 0);
+        m_RepairText->SetProperty(WIN_PROP_HIDE, over ? 1u : 0u, 0);
     }
 
     // The hovered row's frames draw at 0x65.
-    for (Win3D* Child = ChildHead; Child != nullptr; Child = Child->NextSibling)
+    for (CWin3D* child = childHead; child != nullptr; child = child->nextSibling)
     {
-        Child->DrawLayer = 0x64;
-        if (Hovered < 0)
+        child->m_DrawLayer = 0x64;
+        if (m_Hovered < 0)
             continue;
-        WinControl* const Control = Child->AsWinControl(); // slot 2
-        if (Control == CheckBoxFrames[Hovered] || Control == IconFrames[Hovered] ||
-            Control == TextAreas[Hovered])
-            Child->DrawLayer = 0x65;
+        CWinControl* const control = child->AsWinControl(); // slot 2
+        if (control == m_CheckBoxFrames[m_Hovered] || control == m_IconFrames[m_Hovered] ||
+            control == m_TextAreas[m_Hovered])
+            child->m_DrawLayer = 0x65;
     }
 
-    WireControlsJoinColumn(IconFrames, 9);     // FUN_005a4b50
-    WireControlsJoinColumn(TextAreas, 9);
-    WireControlsJoinColumn(CheckBoxFrames, 9);
-    WinControl::Draw(); // FUN_005a0760 (tail jump)
+    WireControlsJoinColumn(m_IconFrames, 9);     // FUN_005a4b50
+    WireControlsJoinColumn(m_TextAreas, 9);
+    WireControlsJoinColumn(m_CheckBoxFrames, 9);
+    CWinControl::Draw(); // FUN_005a0760 (tail jump)
 }
 
-bool NnRepair::PlayerNeedsRepair()
+bool CNNRepair::PlayerNeedsRepair()
 {
     // FUN_004b4510.
     if (GetPlayerHealthScaleRetail() != 1.0f)
         return true;
 
-    std::list<CollisionGroupDesc> const& Groups = GetPlayerCollisionGroupListRetail();
-    for (std::list<CollisionGroupDesc>::const_iterator It = Groups.begin(); It != Groups.end(); ++It)
+    std::list<CollisionGroupDesc> const& groups = GetPlayerCollisionGroupListRetail();
+    for (std::list<CollisionGroupDesc>::const_iterator it = groups.begin(); it != groups.end(); ++it)
     {
         // The bits of the health are compared with those of 1.0f (0x004b4564), not the value.
-        if (BitCast<uint32_t>(It->Health) != 0x3f800000)
+        if (BitCast<uint32_t>(it->health) != 0x3f800000)
             return true;
     }
 
     // In a copy of the equipment, a damaged item of any hp class but 1.
-    EquipDescList const Equipment(GetPlayerEquipDescListRetail());
-    for (std::list<EquipDesc>::const_iterator It = Equipment.Items.begin(); It != Equipment.Items.end();
-         ++It)
+    EquipDescList const equipment(GetPlayerEquipDescListRetail());
+    for (std::list<EquipDesc>::const_iterator it = equipment.m_Items.begin(); it != equipment.m_Items.end();
+         ++it)
     {
-        if (It->Health == 1.0f)
+        if (it->m_Health == 1.0f)
             continue;
-        Archetype::Equipment const* Weapon = nullptr;
-        Archetype::Equipment const* Shield = nullptr;
-        if (ShipViewEquipmentHpClass(It->ArchId, &Weapon, &Shield) != 1) // FUN_005835f0
+        Archetype::CEquipmentArchetype const* weapon = nullptr;
+        Archetype::CEquipmentArchetype const* shield = nullptr;
+        if (ShipViewEquipmentHPClass(it->m_ArchID, &weapon, &shield) != 1) // FUN_005835f0
             return true;
     }
     return false;
 }
 
-void NnRepair::Update()
+void CNNRepair::Update()
 {
     // LAB_004b4670. Out of the base the window takes itself apart (no NavBar; retail tests
     // `this` first).
@@ -752,28 +752,28 @@ void NnRepair::Update()
     }
 
     // Rebuild only when the equipment / collision revisions or the hull health changed.
-    Win3D::Update(); // FUN_005a17b0
-    if (EquipRevision == GetPlayerEquipRevisionRetail() &&
-        CollisionRevision == GetPlayerCollisionRevisionRetail() &&
-        GetPlayerHealthScaleRetail() == HealthScale)
+    CWin3D::Update(); // FUN_005a17b0
+    if (m_EquipRevision == GetPlayerEquipRevisionRetail() &&
+        m_CollisionRevision == GetPlayerCollisionRevisionRetail() &&
+        GetPlayerHealthScaleRetail() == m_HealthScale)
         return;
 
-    EquipRevision = GetPlayerEquipRevisionRetail();
-    CollisionRevision = GetPlayerCollisionRevisionRetail();
-    HealthScale = GetPlayerHealthScaleRetail();
+    m_EquipRevision = GetPlayerEquipRevisionRetail();
+    m_CollisionRevision = GetPlayerCollisionRevisionRetail();
+    m_HealthScale = GetPlayerHealthScaleRetail();
     PopulateList();
     RefreshRows();
     ShowTotalCost();
     ShowPlayerCash();
 }
 
-bool NnRepair::OnEvent(unsigned MsgId)
+bool CNNRepair::OnEvent(unsigned msgID)
 {
     // LAB_004b47c0 (RET 4), on the +0x32c face: USER_STACKABLE_CANCEL (0x10) closes the window like the
     // cancel button. (Retail tests the adjusted `this` for null.)
-    if (MsgId != USER_STACKABLE_CANCEL)
+    if (msgID != USER_STACKABLE_CANCEL)
         return false;
-    Flags = (unsigned char)(Flags & ~(kWin3DActive | kWin3DVisible));
+    m_Flags = (unsigned char)(m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
     Win3DReparent(this, nullptr); // FUN_0059dd00
     NavBarCloseService(false);    // FUN_004424f0(0)
     Win3DDeleteTree(this);

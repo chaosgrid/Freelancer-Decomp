@@ -1,4 +1,4 @@
-// Loader and registries of the effect archetypes: the VisEffect, beam and Effect sections of
+// Loader and registries of the effect archetypes: the m_VisEffect, beam and Effect sections of
 // the effects ini files, with lookup by nickname and by effect type.
 //
 // The structures are declared in vis_effect_arch.h.
@@ -24,663 +24,663 @@
 #include <string.h>
 
 // Defined below; used by BeamArchFindOrInsert / LoadEffectSection.
-FBeamEffectArch* FindBeamEffectArchByNickname(char const* Nickname);
-FVisEffectArch* FindVisEffectByNickname(char const* Nickname);
-FEffectArch* FindEffectArch(unsigned const* NicknameId);
+BeamEffectArch* FindBeamEffectArchByNickname(char const* nickname);
+VisEffectArch* FindVisEffectByNickname(char const* nickname);
+EffectArch* FindEffectArch(unsigned const* nicknameID);
 
 namespace
 {
-    static const float kColorScale = 0.003921569f; // 1/255
-    static const float kBrightMin = 0.01f;
-    static const unsigned kBrightMinBits = 0x3c23d70a; // 0.01f
-    static const unsigned kOneBits = 0x3f800000;       // 1.0f
+    static const float COLOR_SCALE = 0.003921569f; // 1/255
+    static const float BRIGHT_MIN = 0.01f;
+    static const unsigned BRIGHT_MIN_BITS = 0x3c23d70a; // 0.01f
+    static const unsigned ONE_BITS = 0x3f800000;       // 1.0f
 
     // DAT_006164b0 -- the EffectArch registry, a std::map keyed by the nickname's CreateID
     // (unsigned compare, FUN_0052c7a0 / FUN_0046d6d0) holding operator-new'd EffectArchs.
     // Built by the static initializer LAB_0040e9c0, destroyed through atexit LAB_0040e9f0.
-    std::map<unsigned, FEffectArch*> G_EffectArchs;
+    std::map<unsigned, EffectArch*> g_EffectArchs;
 
-    // DAT_00667e14 -- set by FUN_0042e290 once the FxRuntime is bound, cleared by FUN_0042e2f0.
-    bool G_bFxRuntimeBound = false;
+    // DAT_00667e14 -- set by FUN_0042e290 once the g_FXRuntime is bound, cleared by FUN_0042e2f0.
+    bool g_FXRuntimeBound = false;
 
     // s_E:\FL\Scratch\Source\Client\cmn\EffectArch.cpp_005c84cc.
-    char const kEffectArchCpp[] = "E:\\FL\\Scratch\\Source\\Client\\cmn\\EffectArch.cpp";
+    char const g_EffectArchCpp[] = "E:\\FL\\Scratch\\Source\\Client\\cmn\\EffectArch.cpp";
 
     // The nickname id as retail's ID_String::get_string formats it.
-    char const* EffectArchNickname(FEffectArch const* Arch)
+    char const* EffectArchNickname(EffectArch const* arch)
     {
-        ID_String Name;
-        Name.Id = Arch->NicknameId;
-        return Name.get_string();
+        IDString name;
+        name.m_ID = arch->m_NicknameID;
+        return name.GetString();
     }
 
     // Client\cmn\ALELib.cpp. The map DAT_00616440 is ordered by stricmp (FUN_004016f0 /
     // FUN_00401130); its value is { use count (node + 0x10), handle (node + 0x14) }.
-    struct FAleNameLess
+    struct ALENameLess
     {
-        bool operator()(std::string const& A, std::string const& B) const
+        bool operator()(std::string const& a, std::string const& b) const
         {
-            return _stricmp(A.c_str(), B.c_str()) < 0;
+            return _stricmp(a.c_str(), b.c_str()) < 0;
         }
     };
 
-    struct FAleLibEntry
+    struct ALELibEntry
     {
-        int RefCount;
-        int Handle;
+        int refCount;
+        int handle;
     };
 
-    std::map<std::string, FAleLibEntry, FAleNameLess> G_AleLib; // DAT_00616440
-    int G_AleLibNextHandle = 1;                                 // DAT_006101d0 (.data init 1)
+    std::map<std::string, ALELibEntry, ALENameLess> g_ALELib; // DAT_00616440
+    int g_ALELibNextHandle = 1;                                 // DAT_006101d0 (.data init 1)
 
-    // DAT_00667df0 -- Client\cmn\VisEffectArch.cpp's VisEffect map, built by the static
+    // DAT_00667df0 -- Client\cmn\VisEffectArch.cpp's m_VisEffect map, built by the static
     // initializer LAB_0042d8f0 and torn down through atexit LAB_0042d920. Node: key at +0x0c,
-    // the VisEffect by value at +0x10. Retail keys it by the StringAlloc'd nickname POINTER
+    // the m_VisEffect by value at +0x10. Retail keys it by the StringAlloc'd nickname POINTER
     // (unsigned compare FUN_0042f0f0, lower bound FUN_0052c7a0, find FUN_0042dd20).
     // StringAlloc(Text, false) interns through Common's stricmp-ordered StringCache (Common
     // FUN_06333ea0), so two keys are one entry exactly when their texts are stricmp-equal.
     // The port keys the map by the text under the same stricmp (StringAlloc interns, so the
     // entries and lookups are retail's). Only the iteration order differs, and only the exit
     // teardown walks it.
-    // Teardown order as in retail's XC table: G_AleLib (slot 0x0060f010, above in this file)
+    // Teardown order as in retail's XC table: g_ALELib (slot 0x0060f010, above in this file)
     // and the material cache (client_cliobj.cpp, slot 0x0060f0bc, linked before this file --
     // see the note in freelancer.vcxproj) are built first, so both outlive this map, whose
-    // ~FVisEffectArch (FUN_0042edb0) releases through them.
-    std::map<std::string, FVisEffectArch, FAleNameLess> G_VisEffects;
+    // ~VisEffectArch (FUN_0042edb0) releases through them.
+    std::map<std::string, VisEffectArch, ALENameLess> g_VisEffects;
 
     // DAT_00667d78 -- the BeamSpear / BeamBolt map, the same shape: built by the static
     // initializer at 0x0042e320, torn down through atexit 0x0042e350, keyed by the StringAlloc'd
     // nickname pointer (operator[] FUN_0042ed30, find FUN_0042e9e0 through FUN_0052c7a0's
     // lower bound), the value (FUN_0042e430 defaults) at node + 0x10. Keyed here by the text
-    // under stricmp for the reason given on G_VisEffects.
-    std::map<std::string, FBeamEffectArch, FAleNameLess> G_BeamArches;
+    // under stricmp for the reason given on g_VisEffects.
+    std::map<std::string, BeamEffectArch, ALENameLess> g_BeamArches;
 
-    void CopyZ(char* Dest, int DestChars, char const* Src)
+    void CopyZ(char* dest, int destChars, char const* src)
     {
-        if (Dest == nullptr || DestChars <= 0)
+        if (dest == nullptr || destChars <= 0)
             return;
-        if (Src == nullptr)
+        if (src == nullptr)
         {
-            Dest[0] = '\0';
+            dest[0] = '\0';
             return;
         }
-        strncpy(Dest, Src, (size_t)(DestChars - 1));
-        Dest[DestChars - 1] = '\0';
+        strncpy(dest, src, (size_t)(destChars - 1));
+        dest[destChars - 1] = '\0';
     }
 
     // 5-char retail strncmp style (counts down including NUL for short words).
-    bool Match5(char const* Value, char const* Literal)
+    bool Match5(char const* value, char const* literal)
     {
-        if (Value == nullptr || Literal == nullptr)
+        if (value == nullptr || literal == nullptr)
             return false;
-        int Remain = 5;
-        char const* A = Value;
-        char const* B = Literal;
-        bool bEqual = true;
-        while (Remain != 0)
+        int remain = 5;
+        char const* a = value;
+        char const* b = literal;
+        bool equal = true;
+        while (remain != 0)
         {
-            Remain -= 1;
-            bEqual = (*A == *B);
-            if (!bEqual)
+            remain -= 1;
+            equal = (*a == *b);
+            if (!equal)
                 break;
-            A += 1;
-            B += 1;
+            a += 1;
+            b += 1;
         }
-        return bEqual;
+        return equal;
     }
 
     // FUN_0042e1d0 (thiscall) -- resolve one material-cache entry per texture name, in order.
     // A name that does not resolve is reported and erased from the name list (the iterator
-    // stays put); a resolved one is appended to TextureSlots. Returns the last iteration's
+    // stays put); a resolved one is appended to m_TextureSlots. Returns the last iteration's
     // outcome, false for an empty list.
-    bool VisEffectArchLoadTextures(FVisEffectArch* Vis)
+    bool VisEffectArchLoadTextures(VisEffectArch* vis)
     {
-        bool bOk = false;
-        size_t Index = 0;
-        while (Index != Vis->Textures.size())
+        bool ok = false;
+        size_t index = 0;
+        while (index != vis->m_Textures.size())
         {
             // FUN_0041aa50.
-            Archetype::FCliMaterialEntry* const Slot =
-                Archetype::ResolveMaterialEntry(Vis->Textures[Index].c_str(), true, 0xffffffff);
-            bOk = Slot != nullptr;
-            if (bOk)
+            Archetype::CliMaterialEntry* const slot =
+                Archetype::ResolveMaterialEntry(vis->m_Textures[index].c_str(), true, 0xffffffff);
+            ok = slot != nullptr;
+            if (ok)
             {
-                Vis->TextureSlots.push_back(Slot);
-                ++Index;
+                vis->m_TextureSlots.push_back(slot);
+                ++index;
             }
             else
             {
                 // The "%s" before the name is the .rdata literal "temp".
-                FDUMP(kFdumpError,
+                g_Fdump(FDUMP_ERROR,
                       "%s(%d) : *** ERROR: [VisEffect] %s: Failed to load texture library: %s.  "
                       "Removing from txm list.",
                       "E:\\FL\\Scratch\\Source\\Client\\cmn\\VisEffectArch.cpp", 0x166, "temp",
-                      Vis->Textures[Index].c_str());
-                Vis->Textures.erase(Vis->Textures.begin() + (ptrdiff_t)Index);
+                      vis->m_Textures[index].c_str());
+                vis->m_Textures.erase(vis->m_Textures.begin() + (ptrdiff_t)index);
             }
         }
-        return bOk;
+        return ok;
     }
 
     // Inlined in FUN_0042e080 and FUN_0042e160: FUN_0041b030 on every slot.
-    void VisEffectArchReleaseTextures(FVisEffectArch* Vis)
+    void VisEffectArchReleaseTextures(VisEffectArch* vis)
     {
-        for (size_t Index = 0; Index < Vis->TextureSlots.size(); ++Index)
-            Archetype::ReleaseMaterialEntrySlot(&Vis->TextureSlots[Index]);
-        Vis->TextureSlots.clear();
+        for (size_t index = 0; index < vis->m_TextureSlots.size(); ++index)
+            Archetype::ReleaseMaterialEntrySlot(&vis->m_TextureSlots[index]);
+        vis->m_TextureSlots.clear();
     }
 
     // FUN_0042e430 — default TrailAppearance / BeamEffectArch (all 1.0f).
-    void BeamArchInitDefaults(FBeamEffectArch* Arch)
+    void BeamArchInitDefaults(BeamEffectArch* arch)
     {
-        memset(Arch, 0, sizeof(*Arch));
-        Arch->Nickname = nullptr;
-        Arch->SegmentMode = 0;
-        Arch->UvModeV = 0;
-        Arch->UvModeU = 0;
-        float* F = &Arch->ColorCoreR;
-        int Index = 0;
-        for (Index = 0; Index < 28; ++Index)
-            F[Index] = 1.0f;
+        memset(arch, 0, sizeof(*arch));
+        arch->nickname = nullptr;
+        arch->segmentMode = 0;
+        arch->uvModeV = 0;
+        arch->uvModeU = 0;
+        float* f = &arch->colorCoreR;
+        int index = 0;
+        for (index = 0; index < 28; ++index)
+            f[index] = 1.0f;
     }
 
     // FUN_0042e920 — clamp lengths vs core_width and brightness to [0.01, 1].
-    void BeamArchClamp(FBeamEffectArch* Arch)
+    void BeamArchClamp(BeamEffectArch* arch)
     {
-        if (Arch->Radius0 < Arch->RadiusNear)
-            Arch->Radius0 = Arch->RadiusNear;
-        if (Arch->SegmentMode == 0)
+        if (arch->radius0 < arch->radiusNear)
+            arch->radius0 = arch->radiusNear;
+        if (arch->segmentMode == 0)
         {
-            if (Arch->Radius1 < Arch->RadiusNear)
-                Arch->Radius1 = Arch->RadiusNear;
+            if (arch->radius1 < arch->radiusNear)
+                arch->radius1 = arch->radiusNear;
         }
-        else if (Arch->SegmentMode == 1)
+        else if (arch->segmentMode == 1)
         {
-            if (Arch->Radius1 < Arch->SecCoreWidth)
-                Arch->Radius1 = Arch->SecCoreWidth;
+            if (arch->radius1 < arch->secCoreWidth)
+                arch->radius1 = arch->secCoreWidth;
         }
-        if (Arch->RadiusTip < Arch->RadiusNear)
-            Arch->RadiusTip = Arch->RadiusNear;
+        if (arch->radiusTip < arch->radiusNear)
+            arch->radiusTip = arch->radiusNear;
 
-        if (Arch->IntensityScale0 < kBrightMin)
+        if (arch->intensityScale0 < BRIGHT_MIN)
         {
-            unsigned Bits = kBrightMinBits;
-            Arch->IntensityScale0 = *reinterpret_cast<float*>(&Bits);
+            unsigned bits = BRIGHT_MIN_BITS;
+            arch->intensityScale0 = *reinterpret_cast<float*>(&bits);
         }
-        else if (Arch->IntensityScale0 > 1.0f)
+        else if (arch->intensityScale0 > 1.0f)
         {
-            unsigned Bits = kOneBits;
-            Arch->IntensityScale0 = *reinterpret_cast<float*>(&Bits);
+            unsigned bits = ONE_BITS;
+            arch->intensityScale0 = *reinterpret_cast<float*>(&bits);
         }
 
-        if (Arch->IntensityScale1 < kBrightMin)
+        if (arch->intensityScale1 < BRIGHT_MIN)
         {
-            unsigned Bits = kBrightMinBits;
-            Arch->IntensityScale1 = *reinterpret_cast<float*>(&Bits);
+            unsigned bits = BRIGHT_MIN_BITS;
+            arch->intensityScale1 = *reinterpret_cast<float*>(&bits);
             return;
         }
-        if (Arch->IntensityScale1 > 1.0f)
+        if (arch->intensityScale1 > 1.0f)
         {
-            unsigned Bits = kOneBits;
-            Arch->IntensityScale1 = *reinterpret_cast<float*>(&Bits);
+            unsigned bits = ONE_BITS;
+            arch->intensityScale1 = *reinterpret_cast<float*>(&bits);
         }
     }
 
-    void WriteRgb255(float* Dest, float R, float G, float B)
+    void WriteRGB255(float* dest, float r, float g, float b)
     {
-        Dest[0] = R * kColorScale;
-        Dest[1] = G * kColorScale;
-        Dest[2] = B * kColorScale;
+        dest[0] = r * COLOR_SCALE;
+        dest[1] = g * COLOR_SCALE;
+        dest[2] = b * COLOR_SCALE;
     }
 
     // FUN_0042e4a0 — one INI value into an open BeamSpear/Bolt arch.
-    bool BeamArchParseValue(FBeamEffectArch* Arch, INI_Reader* Reader)
+    bool BeamArchParseValue(BeamEffectArch* arch, INIReader* reader)
     {
-        if (Reader->is_value("tip_color"))
+        if (reader->IsValue("tip_color"))
         {
-            WriteRgb255(&Arch->ColorCoreR, Reader->get_value_float(0), Reader->get_value_float(1),
-                        Reader->get_value_float(2));
+            WriteRGB255(&arch->colorCoreR, reader->GetValueFloat(0), reader->GetValueFloat(1),
+                        reader->GetValueFloat(2));
             return true;
         }
-        if (Reader->is_value("tail_color"))
+        if (reader->IsValue("tail_color"))
         {
-            WriteRgb255(&Arch->ColorMidR, Reader->get_value_float(0), Reader->get_value_float(1),
-                        Reader->get_value_float(2));
+            WriteRGB255(&arch->colorMidR, reader->GetValueFloat(0), reader->GetValueFloat(1),
+                        reader->GetValueFloat(2));
             return true;
         }
-        if (Reader->is_value("core_color"))
+        if (reader->IsValue("core_color"))
         {
-            WriteRgb255(&Arch->ColorOuterR, Reader->get_value_float(0), Reader->get_value_float(1),
-                        Reader->get_value_float(2));
+            WriteRGB255(&arch->colorOuterR, reader->GetValueFloat(0), reader->GetValueFloat(1),
+                        reader->GetValueFloat(2));
             return true;
         }
-        if (Reader->is_value("sec_core_color"))
+        if (reader->IsValue("sec_core_color"))
         {
-            WriteRgb255(&Arch->ColorBand1R, Reader->get_value_float(0), Reader->get_value_float(1),
-                        Reader->get_value_float(2));
+            WriteRGB255(&arch->colorBand1R, reader->GetValueFloat(0), reader->GetValueFloat(1),
+                        reader->GetValueFloat(2));
             return true;
         }
-        if (Reader->is_value("outter_color"))
+        if (reader->IsValue("outter_color"))
         {
-            WriteRgb255(&Arch->ColorTipR, Reader->get_value_float(0), Reader->get_value_float(1),
-                        Reader->get_value_float(2));
+            WriteRGB255(&arch->colorTipR, reader->GetValueFloat(0), reader->GetValueFloat(1),
+                        reader->GetValueFloat(2));
             return true;
         }
-        if (Reader->is_value("sec_outter_color"))
+        if (reader->IsValue("sec_outter_color"))
         {
-            WriteRgb255(&Arch->ColorBand2R, Reader->get_value_float(0), Reader->get_value_float(1),
-                        Reader->get_value_float(2));
+            WriteRGB255(&arch->colorBand2R, reader->GetValueFloat(0), reader->GetValueFloat(1),
+                        reader->GetValueFloat(2));
             return true;
         }
-        if (Reader->is_value("tip_length"))
+        if (reader->IsValue("tip_length"))
         {
-            Arch->Radius0 = Reader->get_value_float(0);
+            arch->radius0 = reader->GetValueFloat(0);
             return true;
         }
-        if (Reader->is_value("tail_length"))
+        if (reader->IsValue("tail_length"))
         {
-            Arch->Radius1 = Reader->get_value_float(0);
+            arch->radius1 = reader->GetValueFloat(0);
             return true;
         }
-        if (Reader->is_value("core_length"))
+        if (reader->IsValue("core_length"))
         {
-            Arch->RadiusMid = Reader->get_value_float(0);
+            arch->radiusMid = reader->GetValueFloat(0);
             return true;
         }
-        if (Reader->is_value("core_width"))
+        if (reader->IsValue("core_width"))
         {
-            Arch->RadiusNear = Reader->get_value_float(0);
+            arch->radiusNear = reader->GetValueFloat(0);
             return true;
         }
-        if (Reader->is_value("sec_core_width"))
+        if (reader->IsValue("sec_core_width"))
         {
-            Arch->SecCoreWidth = Reader->get_value_float(0);
+            arch->secCoreWidth = reader->GetValueFloat(0);
             return true;
         }
-        if (Reader->is_value("head_brightness"))
+        if (reader->IsValue("head_brightness"))
         {
-            Arch->IntensityScale0 = Reader->get_value_float(0);
+            arch->intensityScale0 = reader->GetValueFloat(0);
             return true;
         }
-        if (Reader->is_value("trail_brightness"))
+        if (reader->IsValue("trail_brightness"))
         {
-            Arch->IntensityScale1 = Reader->get_value_float(0);
+            arch->intensityScale1 = reader->GetValueFloat(0);
             return true;
         }
-        if (Reader->is_value("flash_size"))
+        if (reader->IsValue("flash_size"))
         {
-            Arch->RadiusNearAlt = Reader->get_value_float(0);
+            arch->radiusNearAlt = reader->GetValueFloat(0);
             return true;
         }
-        if (Reader->is_value("head_width"))
+        if (reader->IsValue("head_width"))
         {
-            Arch->RadiusTip = Reader->get_value_float(0);
+            arch->radiusTip = reader->GetValueFloat(0);
             return true;
         }
-        if (Reader->is_value("head_texture"))
+        if (reader->IsValue("head_texture"))
         {
             // ball → 1, star/other → 0 (5-char compare).
-            char const* Value = Reader->get_value_string();
-            if (!Match5(Value, "star") && Match5(Value, "ball"))
-                Arch->UvModeV = 1;
+            char const* value = reader->GetValueString();
+            if (!Match5(value, "star") && Match5(value, "ball"))
+                arch->uvModeV = 1;
             else
-                Arch->UvModeV = 0;
+                arch->uvModeV = 0;
             return true;
         }
-        if (!Reader->is_value("trail_texture"))
+        if (!reader->IsValue("trail_texture"))
             return false;
 
         // thin → 1, wide/other → 0.
-        char const* Value = Reader->get_value_string();
-        if (!Match5(Value, "wide") && Match5(Value, "thin"))
-            Arch->UvModeU = 1;
+        char const* value = reader->GetValueString();
+        if (!Match5(value, "wide") && Match5(value, "thin"))
+            arch->uvModeU = 1;
         else
-            Arch->UvModeU = 0;
+            arch->uvModeU = 0;
         return true;
     }
 
-    FBeamEffectArch* BeamArchFindOrInsert(char const* Nickname)
+    BeamEffectArch* BeamArchFindOrInsert(char const* nickname)
     {
         // FUN_0042ed30 (thiscall on DAT_00667d78, RET 4): the map's operator[] with FUN_0042e430
         // defaults. An existing entry is returned untouched.
-        std::map<std::string, FBeamEffectArch, FAleNameLess>::iterator Found =
-            G_BeamArches.find(std::string(Nickname));
-        if (Found != G_BeamArches.end())
-            return &Found->second;
-        FBeamEffectArch Defaults;
-        BeamArchInitDefaults(&Defaults);
-        std::pair<std::map<std::string, FBeamEffectArch, FAleNameLess>::iterator, bool> Inserted =
-            G_BeamArches.insert(
-                std::pair<std::string const, FBeamEffectArch>(std::string(Nickname), Defaults));
-        return &Inserted.first->second;
+        std::map<std::string, BeamEffectArch, ALENameLess>::iterator found =
+            g_BeamArches.find(std::string(nickname));
+        if (found != g_BeamArches.end())
+            return &found->second;
+        BeamEffectArch defaults;
+        BeamArchInitDefaults(&defaults);
+        std::pair<std::map<std::string, BeamEffectArch, ALENameLess>::iterator, bool> inserted =
+            g_BeamArches.insert(
+                std::pair<std::string const, BeamEffectArch>(std::string(nickname), defaults));
+        return &inserted.first->second;
     }
 
     // FUN_0042e850 (cdecl) -- one [BeamSpear] / [BeamBolt] section; both headers reach it from
     // one call in FUN_0040eac0. Returns whether an arch was selected.
-    bool LoadBeamSection(INI_Reader* Reader)
+    bool LoadBeamSection(INIReader* reader)
     {
-        FBeamEffectArch* Current = nullptr;
-        bool bHaveValue = Reader->read_value();
-        while (bHaveValue)
+        BeamEffectArch* current = nullptr;
+        bool haveValue = reader->ReadValue();
+        while (haveValue)
         {
-            if (Reader->is_value("nickname"))
+            if (reader->IsValue("nickname"))
             {
-                char* const Nick = StringAlloc(Reader->get_value_string(), false);
-                Current = BeamArchFindOrInsert(Nick);
-                Current->Nickname = Nick;
+                char* const nick = StringAlloc(reader->GetValueString(), false);
+                current = BeamArchFindOrInsert(nick);
+                current->nickname = nick;
                 // Any other header leaves +0x04 as it was.
-                if (Reader->is_header("BeamSpear"))
-                    Current->SegmentMode = 0;
-                else if (Reader->is_header("BeamBolt"))
-                    Current->SegmentMode = 1;
+                if (reader->IsHeader("BeamSpear"))
+                    current->segmentMode = 0;
+                else if (reader->IsHeader("BeamBolt"))
+                    current->segmentMode = 1;
             }
-            else if (Current != nullptr)
+            else if (current != nullptr)
             {
-                BeamArchParseValue(Current, Reader);
+                BeamArchParseValue(current, reader);
             }
-            bHaveValue = Reader->read_value();
+            haveValue = reader->ReadValue();
         }
-        if (Current != nullptr)
-            BeamArchClamp(Current);
-        return Current != nullptr;
+        if (current != nullptr)
+            BeamArchClamp(current);
+        return current != nullptr;
     }
 
     // FUN_00402180 -- _vsnprintf into a 0x2000-byte buffer; FUN_0040e300 hands the text to
     // INI_Reader::log_link.
-    void EffectArchLogLink(INI_Reader* Reader, char const* Format, char const* A, char const* B)
+    void EffectArchLogLink(INIReader* reader, char const* format, char const* a, char const* b)
     {
-        char Buffer[0x2000];
-        _snprintf(Buffer, sizeof(Buffer), Format, A, B);
-        Reader->log_link(Buffer);
+        char buffer[0x2000];
+        _snprintf(buffer, sizeof(buffer), format, a, b);
+        reader->LogLink(buffer);
     }
 
     // FUN_0040e300 (thiscall on the arch, RET 4) -- one INI value into an open [Effect] arch;
     // true for every key it knows (a failed lookup included), false otherwise.
-    bool EffectArchParseValue(FEffectArch* Effect, INI_Reader* Reader)
+    bool EffectArchParseValue(EffectArch* effect, INIReader* reader)
     {
-        if (Reader->is_value("nickname"))
+        if (reader->IsValue("nickname"))
         {
-            Effect->NicknameId = CreateID(Reader->get_value_string());
+            effect->m_NicknameID = CreateID(reader->GetValueString());
             return true;
         }
-        if (Reader->is_value("effect_type"))
+        if (reader->IsValue("effect_type"))
         {
             // FUN_004fd500 into +0x00; 0x2f (unknown): log_link("") and an error.
-            int const TypeIndex = EffectTypeIndexFromName(Reader->get_value_string());
-            Effect->EffectType = TypeIndex;
-            if (TypeIndex == kEffectTypeCount)
+            int const typeIndex = EffectTypeIndexFromName(reader->GetValueString());
+            effect->m_EffectType = typeIndex;
+            if (typeIndex == EFFECT_TYPE_COUNT)
             {
-                Reader->log_link("");
-                FDUMP(kFdumpError, "%s(%d) : ERROR:General:%s", kEffectArchCpp, 0x3a,
+                reader->LogLink("");
+                g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", g_EffectArchCpp, 0x3a,
                       "unknown effect type");
                 return true;
             }
             // FUN_004fd560; no info -> an error naming the index.
-            FEffectTypeInfo const* const Info = EffectTypeInfoByIndex(TypeIndex);
-            if (Info == nullptr)
+            EffectTypeInfo const* const info = EffectTypeInfoByIndex(typeIndex);
+            if (info == nullptr)
             {
-                FDUMP(kFdumpError,
+                g_Fdump(FDUMP_ERROR,
                       "%s(%d) : *** ERROR: EffectTypeInfo missing for EffectType (%d)",
-                      kEffectArchCpp, 0x47, Effect->EffectType);
+                      g_EffectArchCpp, 0x47, effect->m_EffectType);
                 return true;
             }
             // An unordered run_time clears the bit.
-            if (Info->RunTime < 0.0f)
-                Effect->Flags = (unsigned char)(Effect->Flags | kEffectArchFlagLooping);
+            if (info->runTime < 0.0f)
+                effect->m_Flags = (unsigned char)(effect->m_Flags | EFFECT_ARCH_FLAG_LOOPING);
             else
-                Effect->Flags = (unsigned char)(Effect->Flags & ~kEffectArchFlagLooping);
+                effect->m_Flags = (unsigned char)(effect->m_Flags & ~EFFECT_ARCH_FLAG_LOOPING);
             return true;
         }
-        // FUN_0042dd20; a hit also copies the VisEffect's nickname into +0x0c.
-        if (Reader->is_value("vis_effect"))
+        // FUN_0042dd20; a hit also copies the m_VisEffect's nickname into +0x0c.
+        if (reader->IsValue("vis_effect"))
         {
-            char const* const Name = StringAlloc(Reader->get_value_string(), false);
-            Effect->VisEffect = FindVisEffectByNickname(Name);
-            if (Effect->VisEffect != nullptr)
-                Effect->VisEffectName = Effect->VisEffect->Nickname;
-            if (Effect->VisEffect == nullptr)
+            char const* const name = StringAlloc(reader->GetValueString(), false);
+            effect->m_VisEffect = FindVisEffectByNickname(name);
+            if (effect->m_VisEffect != nullptr)
+                effect->m_VisEffectName = effect->m_VisEffect->m_Nickname;
+            if (effect->m_VisEffect == nullptr)
             {
-                EffectArchLogLink(Reader, "[Effect] %s couldn't find [VisEffect] %s.",
-                                  EffectArchNickname(Effect), Name);
+                EffectArchLogLink(reader, "[Effect] %s couldn't find [VisEffect] %s.",
+                                  EffectArchNickname(effect), name);
             }
             return true;
         }
-        // A miss reports the same [VisEffect] text (retail jumps back into vis_effect's test).
-        if (Reader->is_value("vis_generic"))
+        // A miss reports the same [m_VisEffect] text (retail jumps back into vis_effect's test).
+        if (reader->IsValue("vis_generic"))
         {
-            char const* const Name = StringAlloc(Reader->get_value_string(), false);
-            Effect->VisGeneric = FindVisEffectByNickname(Name);
-            if (Effect->VisGeneric == nullptr)
+            char const* const name = StringAlloc(reader->GetValueString(), false);
+            effect->m_VisGeneric = FindVisEffectByNickname(name);
+            if (effect->m_VisGeneric == nullptr)
             {
-                EffectArchLogLink(Reader, "[Effect] %s couldn't find [VisEffect] %s.",
-                                  EffectArchNickname(Effect), Name);
+                EffectArchLogLink(reader, "[Effect] %s couldn't find [VisEffect] %s.",
+                                  EffectArchNickname(effect), name);
             }
             return true;
         }
         // FUN_0042e9e0.
-        if (Reader->is_value("vis_beam"))
+        if (reader->IsValue("vis_beam"))
         {
-            char const* const Name = StringAlloc(Reader->get_value_string(), false);
-            Effect->VisBeam = FindBeamEffectArchByNickname(Name);
-            if (Effect->VisBeam == nullptr)
+            char const* const name = StringAlloc(reader->GetValueString(), false);
+            effect->m_VisBeam = FindBeamEffectArchByNickname(name);
+            if (effect->m_VisBeam == nullptr)
             {
-                EffectArchLogLink(Reader, "[Effect] %s couldn't find [VisBeam] %s.",
-                                  EffectArchNickname(Effect), Name);
+                EffectArchLogLink(reader, "[Effect] %s couldn't find [VisBeam] %s.",
+                                  EffectArchNickname(effect), name);
             }
             return true;
         }
         // FUN_0042ae40.
-        if (Reader->is_value("snd_effect"))
+        if (reader->IsValue("snd_effect"))
         {
-            char const* const Name = Reader->get_value_string();
-            ID_String SoundId;
-            SoundId.Id = CreateID(Name);
-            Effect->SndEffect = LookupClientSoundArch(&SoundId);
-            if (Effect->SndEffect == nullptr)
+            char const* const name = reader->GetValueString();
+            IDString soundID;
+            soundID.m_ID = CreateID(name);
+            effect->m_SndEffect = LookupClientSoundArch(&soundID);
+            if (effect->m_SndEffect == nullptr)
             {
-                char const* const SoundText = SoundId.get_string();
-                EffectArchLogLink(Reader, "[Effect] %s couldn't find [Sound] %s.",
-                                  EffectArchNickname(Effect), SoundText);
+                char const* const soundText = soundID.GetString();
+                EffectArchLogLink(reader, "[Effect] %s couldn't find [Sound] %s.",
+                                  EffectArchNickname(effect), soundText);
             }
             return true;
         }
         // At most 0x1f characters.
-        if (Reader->is_value("lgt_effect"))
+        if (reader->IsValue("lgt_effect"))
         {
-            char const* const Name = Reader->get_value_string();
-            if (Name == nullptr)
+            char const* const name = reader->GetValueString();
+            if (name == nullptr)
             {
-                Effect->LgtEffectLen = 0;
-                Effect->LgtEffect[0] = '\0';
+                effect->m_LgtEffectLen = 0;
+                effect->m_LgtEffect[0] = '\0';
                 return true;
             }
-            size_t Len = strlen(Name);
-            if (Len >= 0x20)
-                Len = 0x1f;
-            memcpy(Effect->LgtEffect, Name, Len);
-            Effect->LgtEffect[Len] = '\0';
-            Effect->LgtEffectLen = (unsigned)Len;
+            size_t len = strlen(name);
+            if (len >= 0x20)
+                len = 0x1f;
+            memcpy(effect->m_LgtEffect, name, len);
+            effect->m_LgtEffect[len] = '\0';
+            effect->m_LgtEffectLen = (unsigned)len;
             return true;
         }
-        if (Reader->is_value("lgt_range_scale"))
+        if (reader->IsValue("lgt_range_scale"))
         {
-            Effect->LgtRangeScale = Reader->get_value_float(0);
+            effect->m_LgtRangeScale = reader->GetValueFloat(0);
             return true;
         }
-        if (Reader->is_value("lgt_time_scale"))
+        if (reader->IsValue("lgt_time_scale"))
         {
-            Effect->LgtTimeScale = Reader->get_value_float(0);
+            effect->m_LgtTimeScale = reader->GetValueFloat(0);
             return true;
         }
-        if (Reader->is_value("lgt_radius"))
+        if (reader->IsValue("lgt_radius"))
         {
-            Effect->LgtRadius = Reader->get_value_float(0);
+            effect->m_LgtRadius = reader->GetValueFloat(0);
             return true;
         }
-        if (!Reader->is_value("lgt_color"))
+        if (!reader->IsValue("lgt_color"))
             return false;
 
         // Three ftol'd floats; only the low bytes are kept.
-        Effect->LgtColorR = (unsigned char)(long)Reader->get_value_float(0);
-        Effect->LgtColorG = (unsigned char)(long)Reader->get_value_float(1);
-        Effect->LgtColorB = (unsigned char)(long)Reader->get_value_float(2);
+        effect->m_LgtColorR = (unsigned char)(long)reader->GetValueFloat(0);
+        effect->m_LgtColorG = (unsigned char)(long)reader->GetValueFloat(1);
+        effect->m_LgtColorB = (unsigned char)(long)reader->GetValueFloat(2);
         return true;
     }
 
     // The four bytes +0x4c..+0x4f as the one dword FUN_0040e6e0 compares and prints.
-    unsigned EffectArchColorDword(FEffectArch const* Arch)
+    unsigned EffectArchColorDword(EffectArch const* arch)
     {
-        return ((unsigned)Arch->LgtColorA << 24) |
-               ((unsigned)Arch->LgtColorB << 16) |
-               ((unsigned)Arch->LgtColorG << 8) |
-               (unsigned)Arch->LgtColorR;
+        return ((unsigned)arch->m_LgtColorA << 24) |
+               ((unsigned)arch->m_LgtColorB << 16) |
+               ((unsigned)arch->m_LgtColorG << 8) |
+               (unsigned)arch->m_LgtColorR;
     }
 
     // The dword +0x50..+0x53 FUN_0040e6e0 compares and copies.
-    unsigned EffectArchFlagsDword(FEffectArch const* Arch)
+    unsigned EffectArchFlagsDword(EffectArch const* arch)
     {
-        return (unsigned)Arch->Flags |
-               ((unsigned)Arch->FlagsHigh[0] << 8) |
-               ((unsigned)Arch->FlagsHigh[1] << 16) |
-               ((unsigned)Arch->FlagsHigh[2] << 24);
+        return (unsigned)arch->m_Flags |
+               ((unsigned)arch->m_FlagsHigh[0] << 8) |
+               ((unsigned)arch->m_FlagsHigh[1] << 16) |
+               ((unsigned)arch->m_FlagsHigh[2] << 24);
     }
 
     // FUN_0040e6e0 (thiscall on the registered arch, RET 4) -- a reload's copy of an [Effect]
     // merged into the registered one: every field that differs is warned about, then copied.
-    void EffectArchMerge(FEffectArch* Existing, FEffectArch const* Incoming)
+    void EffectArchMerge(EffectArch* existing, EffectArch const* incoming)
     {
-        // The new VisEffect is named by its ale name, "NULL" without one.
-        if (Incoming->VisEffect != Existing->VisEffect)
+        // The new m_VisEffect is named by its ale name, "NULL" without one.
+        if (incoming->m_VisEffect != existing->m_VisEffect)
         {
-            char const* const NewName =
-                Incoming->VisEffect != nullptr ? Incoming->VisEffect->AlchemyPath : "NULL";
-            FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %s: 'vis_effect' changed to %s",
-                  kEffectArchCpp, 0x89, EffectArchNickname(Existing), NewName);
-            Existing->VisEffect = Incoming->VisEffect;
-            Existing->VisEffectName = Incoming->VisEffectName;
+            char const* const newName =
+                incoming->m_VisEffect != nullptr ? incoming->m_VisEffect->m_AlchemyPath : "NULL";
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s: 'vis_effect' changed to %s",
+                  g_EffectArchCpp, 0x89, EffectArchNickname(existing), newName);
+            existing->m_VisEffect = incoming->m_VisEffect;
+            existing->m_VisEffectName = incoming->m_VisEffectName;
         }
 
         // The pointer is copied; nothing is acquired.
-        if (Incoming->SndEffect != Existing->SndEffect)
+        if (incoming->m_SndEffect != existing->m_SndEffect)
         {
-            char const* const NewName =
-                Incoming->SndEffect != nullptr
-                    ? Incoming->SndEffect->GetFileName()
+            char const* const newName =
+                incoming->m_SndEffect != nullptr
+                    ? incoming->m_SndEffect->GetFileName()
                     : "NULL";
-            FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %s: 'snd_effect' changed to %s",
-                  kEffectArchCpp, 0x93, EffectArchNickname(Existing), NewName);
-            Existing->SndEffect = Incoming->SndEffect;
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s: 'snd_effect' changed to %s",
+                  g_EffectArchCpp, 0x93, EffectArchNickname(existing), newName);
+            existing->m_SndEffect = incoming->m_SndEffect;
         }
 
         // Retail prints the old light name where the other messages print the arch nickname.
-        if (strcmp(Existing->LgtEffect, Incoming->LgtEffect) != 0)
+        if (strcmp(existing->m_LgtEffect, incoming->m_LgtEffect) != 0)
         {
-            FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %s: 'lgt_effect.name' changed to %s.",
-                  kEffectArchCpp, 0x97, Existing->LgtEffect, Incoming->LgtEffect);
-            size_t Len = strlen(Incoming->LgtEffect);
-            if (Len >= 0x20)
-                Len = 0x1f;
-            memmove(Existing->LgtEffect, Incoming->LgtEffect, Len);
-            Existing->LgtEffect[Len] = '\0';
-            Existing->LgtEffectLen = (unsigned)Len;
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s: 'lgt_effect.name' changed to %s.",
+                  g_EffectArchCpp, 0x97, existing->m_LgtEffect, incoming->m_LgtEffect);
+            size_t len = strlen(incoming->m_LgtEffect);
+            if (len >= 0x20)
+                len = 0x1f;
+            memmove(existing->m_LgtEffect, incoming->m_LgtEffect, len);
+            existing->m_LgtEffect[len] = '\0';
+            existing->m_LgtEffectLen = (unsigned)len;
         }
 
         // An unordered pair counts as changed.
-        if (Incoming->LgtRangeScale != Existing->LgtRangeScale)
+        if (incoming->m_LgtRangeScale != existing->m_LgtRangeScale)
         {
-            FDUMP(kFdumpWarning,
+            g_Fdump(FDUMP_WARNING,
                   "%s(%d) : *** WARNING: %.2f: 'lgt_effect.range_scale' changed to %.2f.",
-                  kEffectArchCpp, 0x98, (double)Existing->LgtRangeScale,
-                  (double)Incoming->LgtRangeScale);
-            Existing->LgtRangeScale = Incoming->LgtRangeScale;
+                  g_EffectArchCpp, 0x98, (double)existing->m_LgtRangeScale,
+                  (double)incoming->m_LgtRangeScale);
+            existing->m_LgtRangeScale = incoming->m_LgtRangeScale;
         }
-        if (Incoming->LgtTimeScale != Existing->LgtTimeScale)
+        if (incoming->m_LgtTimeScale != existing->m_LgtTimeScale)
         {
-            FDUMP(kFdumpWarning,
+            g_Fdump(FDUMP_WARNING,
                   "%s(%d) : *** WARNING: %.2f: 'lgt_effect.time_scale' changed to %.2f.",
-                  kEffectArchCpp, 0x99, (double)Existing->LgtTimeScale,
-                  (double)Incoming->LgtTimeScale);
-            Existing->LgtTimeScale = Incoming->LgtTimeScale;
+                  g_EffectArchCpp, 0x99, (double)existing->m_LgtTimeScale,
+                  (double)incoming->m_LgtTimeScale);
+            existing->m_LgtTimeScale = incoming->m_LgtTimeScale;
         }
 
-        unsigned const OldColor = EffectArchColorDword(Existing);
-        unsigned const NewColor = EffectArchColorDword(Incoming);
-        if (NewColor != OldColor)
+        unsigned const oldColor = EffectArchColorDword(existing);
+        unsigned const newColor = EffectArchColorDword(incoming);
+        if (newColor != oldColor)
         {
-            FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %x: 'lgt_color_value' changed to %x.",
-                  kEffectArchCpp, 0x9b, OldColor, NewColor);
-            Existing->LgtColorR = Incoming->LgtColorR;
-            Existing->LgtColorG = Incoming->LgtColorG;
-            Existing->LgtColorB = Incoming->LgtColorB;
-            Existing->LgtColorA = Incoming->LgtColorA;
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %x: 'lgt_color_value' changed to %x.",
+                  g_EffectArchCpp, 0x9b, oldColor, newColor);
+            existing->m_LgtColorR = incoming->m_LgtColorR;
+            existing->m_LgtColorG = incoming->m_LgtColorG;
+            existing->m_LgtColorB = incoming->m_LgtColorB;
+            existing->m_LgtColorA = incoming->m_LgtColorA;
         }
 
-        if (Incoming->LgtRadius != Existing->LgtRadius)
+        if (incoming->m_LgtRadius != existing->m_LgtRadius)
         {
-            FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %2.f: 'lgt_radius' changed to %2.f.",
-                  kEffectArchCpp, 0x9c, (double)Existing->LgtRadius,
-                  (double)Incoming->LgtRadius);
-            Existing->LgtRadius = Incoming->LgtRadius;
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %2.f: 'lgt_radius' changed to %2.f.",
+                  g_EffectArchCpp, 0x9c, (double)existing->m_LgtRadius,
+                  (double)incoming->m_LgtRadius);
+            existing->m_LgtRadius = incoming->m_LgtRadius;
         }
 
-        unsigned const OldFlags = EffectArchFlagsDword(Existing);
-        unsigned const NewFlags = EffectArchFlagsDword(Incoming);
-        if (NewFlags == OldFlags)
+        unsigned const oldFlags = EffectArchFlagsDword(existing);
+        unsigned const newFlags = EffectArchFlagsDword(incoming);
+        if (newFlags == oldFlags)
             return;
 
-        FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %x: 'flags' changed to %x.", kEffectArchCpp,
-              0x9e, OldFlags, NewFlags);
-        Existing->Flags = Incoming->Flags;
-        Existing->FlagsHigh[0] = Incoming->FlagsHigh[0];
-        Existing->FlagsHigh[1] = Incoming->FlagsHigh[1];
-        Existing->FlagsHigh[2] = Incoming->FlagsHigh[2];
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %x: 'flags' changed to %x.", g_EffectArchCpp,
+              0x9e, oldFlags, newFlags);
+        existing->m_Flags = incoming->m_Flags;
+        existing->m_FlagsHigh[0] = incoming->m_FlagsHigh[0];
+        existing->m_FlagsHigh[1] = incoming->m_FlagsHigh[1];
+        existing->m_FlagsHigh[2] = incoming->m_FlagsHigh[2];
     }
 
     // FUN_0040eac0's [Effect] branch.
-    void LoadEffectSection(INI_Reader* Reader, bool bReload)
+    void LoadEffectSection(INIReader* reader, bool reload)
     {
         // FUN_0040e250 inlined (a failed new leaves a null arch, which the value loop then
         // writes through, as retail).
-        FEffectArch* const Arch = static_cast<FEffectArch*>(operator new(sizeof(FEffectArch)));
-        if (Arch != nullptr)
-            Arch->Construct();
+        EffectArch* const arch = static_cast<EffectArch*>(operator new(sizeof(EffectArch)));
+        if (arch != nullptr)
+            arch->Construct();
 
-        while (Reader->read_value())
-            EffectArchParseValue(Arch, Reader);
+        while (reader->ReadValue())
+            EffectArchParseValue(arch, reader);
 
         // FUN_0046d6d0.
-        std::pair<std::map<unsigned, FEffectArch*>::iterator, bool> const Inserted =
-            G_EffectArchs.insert(std::make_pair(Arch->NicknameId, Arch));
-        if (Inserted.second)
+        std::pair<std::map<unsigned, EffectArch*>::iterator, bool> const inserted =
+            g_EffectArchs.insert(std::make_pair(arch->m_NicknameID, arch));
+        if (inserted.second)
             return;
 
-        if (bReload)
+        if (reload)
         {
-            EffectArchMerge(Inserted.first->second, Arch);
+            EffectArchMerge(inserted.first->second, arch);
         }
         else
         {
-            FDUMP(kFdumpWarning,
+            g_Fdump(FDUMP_WARNING,
                   "%s(%d) : *** WARNING: [Effect] nickname = %s value is not unique. Aborted "
                   "second version.",
-                  kEffectArchCpp, 0xfc, EffectArchNickname(Arch));
+                  g_EffectArchCpp, 0xfc, EffectArchNickname(arch));
         }
 
         // FUN_0040e2a0 inlined.
-        if (Arch != nullptr)
+        if (arch != nullptr)
         {
-            Arch->Destruct();
-            operator delete(Arch);
+            arch->Destruct();
+            operator delete(arch);
         }
     }
 
-    // FUN_0042e290 (cdecl) -- once (DAT_00667e14), with an FxRuntime: IFxRuntime +0x10 and
+    // FUN_0042e290 (cdecl) -- once (DAT_00667e14), with an g_FXRuntime: IFxRuntime +0x10 and
     // +0x0c get DALib::g_Alchemy, +0x14 gets DALib::g_FxEffectLibrary.
-    void VisEffectBindFxRuntime()
+    void VisEffectBindFXRuntime()
     {
-        if (G_bFxRuntimeBound)
+        if (g_FXRuntimeBound)
             return;
-        G_bFxRuntimeBound = true;
+        g_FXRuntimeBound = true;
         if (DALib::g_FxRuntime == nullptr)
             return;
         DALib::g_FxRuntime->BindUnknown(DALib::g_Alchemy);
@@ -690,239 +690,239 @@ namespace
 
     // FUN_0042e2f0 (cdecl) -- DALib::g_Alchemy vt+0x24 (ClearNodeLibrary) and
     // DALib::g_FxEffectLibrary vt+0x24 (ClearEffects), each when present; the bind latch drops.
-    void VisEffectUnbindFxRuntime()
+    void VisEffectUnbindFXRuntime()
     {
         if (DALib::g_Alchemy != nullptr)
             DALib::g_Alchemy->ClearNodeLibrary();
         if (DALib::g_FxEffectLibrary != nullptr)
             DALib::g_FxEffectLibrary->ClearEffects();
-        G_bFxRuntimeBound = false;
+        g_FXRuntimeBound = false;
     }
 
-    // FUN_0042dc40 -- one [VisEffect] section: "nickname" selects the entry (find-or-insert,
+    // FUN_0042dc40 -- one [m_VisEffect] section: "nickname" selects the entry (find-or-insert,
     // FUN_0042eaa0 on DAT_00667df0); every other key goes to FUN_0042de30 on the selected
     // entry, and keys before the first nickname are dropped. Returns whether an entry was
     // selected; the one caller drops it.
-    bool VisEffectLoadSection(INI_Reader* Reader)
+    bool VisEffectLoadSection(INIReader* reader)
     {
-        FVisEffectArch* Entry = nullptr;
+        VisEffectArch* entry = nullptr;
 
-        bool bHaveValue = Reader->read_value();
-        while (bHaveValue)
+        bool haveValue = reader->ReadValue();
+        while (haveValue)
         {
-            if (Reader->is_value("nickname"))
+            if (reader->IsValue("nickname"))
             {
                 // FUN_0042eaa0: find or insert; the nickname is stored either way.
-                char const* const Nick = StringAlloc(Reader->get_value_string(), false);
-                Entry = &G_VisEffects[std::string(Nick)];
-                Entry->Nickname = Nick;
+                char const* const nick = StringAlloc(reader->GetValueString(), false);
+                entry = &g_VisEffects[std::string(nick)];
+                entry->m_Nickname = nick;
             }
-            else if (Entry != nullptr)
+            else if (entry != nullptr)
             {
                 // FUN_0042de30 (thiscall, RET 4): the first matching key wins.
-                if (Reader->is_value("effect_crc"))
+                if (reader->IsValue("effect_crc"))
                 {
-                    Entry->EffectCrc = (unsigned long)Reader->get_value_int(0);
+                    entry->m_EffectCRC = (unsigned long)reader->GetValueInt(0);
                 }
-                else if (Reader->is_value("has_alpha"))
+                else if (reader->IsValue("has_alpha"))
                 {
-                    Entry->bHasAlpha = Reader->get_value_bool(0);
+                    entry->m_HasAlpha = reader->GetValueBool(0);
                 }
-                else if (Reader->is_value("alchemy"))
+                else if (reader->IsValue("alchemy"))
                 {
                     // Retail stores a StringAlloc'd pointer; the port copies at most
                     // MAX_PATH-1 characters, and longer paths cannot be opened by either.
-                    CopyZ(Entry->AlchemyPath, MAX_PATH, Reader->get_value_string());
+                    CopyZ(entry->m_AlchemyPath, MAX_PATH, reader->GetValueString());
                 }
-                else if (Reader->is_value("textures"))
+                else if (reader->IsValue("textures"))
                 {
-                    char const* const Texture = Reader->get_value_string();
-                    Entry->Textures.push_back(std::string(TextOrEmpty(Texture)));
+                    char const* const texture = reader->GetValueString();
+                    entry->m_Textures.push_back(std::string(TextOrEmpty(texture)));
                 }
             }
-            bHaveValue = Reader->read_value();
+            haveValue = reader->ReadValue();
         }
-        return Entry != nullptr;
+        return entry != nullptr;
     }
 }
 
-int EffectArchLoadIni(char const* Path, bool bReload)
+int EffectArchLoadINI(char const* path, bool reload)
 {
     // FUN_0040eac0.
-    VisEffectBindFxRuntime();
+    VisEffectBindFXRuntime();
 
     // The answer is the growth of DAT_006164c0.
-    size_t const OldCount = G_EffectArchs.size();
+    size_t const oldCount = g_EffectArchs.size();
 
-    INI_Reader Reader;
-    if (Reader.open(Path, false) && Reader.read_header())
+    INIReader reader;
+    if (reader.Open(path, false) && reader.ReadHeader())
     {
         do
         {
             // The section headers in retail's test order.
-            if (Reader.is_header("Effect"))
+            if (reader.IsHeader("Effect"))
             {
-                LoadEffectSection(&Reader, bReload);
+                LoadEffectSection(&reader, reload);
             }
-            else if (Reader.is_header("EffectLOD"))
+            else if (reader.IsHeader("EffectLOD"))
             {
-                LoadEffectLodSection(&Reader);  // FUN_0042dae0
+                LoadEffectLODSection(&reader);  // FUN_0042dae0
             }
-            else if (Reader.is_header("EffectType"))
+            else if (reader.IsHeader("EffectType"))
             {
-                LoadEffectTypeSection(&Reader); // FUN_004fd5a0
+                LoadEffectTypeSection(&reader); // FUN_004fd5a0
             }
-            else if (Reader.is_header("VisEffect"))
+            else if (reader.IsHeader("VisEffect"))
             {
-                VisEffectLoadSection(&Reader);  // FUN_0042dc40
+                VisEffectLoadSection(&reader);  // FUN_0042dc40
             }
-            else if (Reader.is_header("BeamSpear") || Reader.is_header("BeamBolt"))
+            else if (reader.IsHeader("BeamSpear") || reader.IsHeader("BeamBolt"))
             {
                 // FUN_0042e850 reads the kind from the header itself.
-                LoadBeamSection(&Reader);
+                LoadBeamSection(&reader);
             }
-        } while (Reader.read_header());
+        } while (reader.ReadHeader());
     }
 
-    return (int)(G_EffectArchs.size() - OldCount);
+    return (int)(g_EffectArchs.size() - oldCount);
 }
 
-void FEffectArch::Construct()
+void EffectArch::Construct()
 {
     // FUN_0040e250 (also inlined in FUN_0040eac0).
-    EffectType = 0;          // +0x00
-    NicknameId = 0;          // +0x04  ID_String()
-    VisEffect = nullptr;     // +0x08
-    VisEffectName = nullptr; // +0x0c  CacheString()
-    VisGeneric = nullptr;    // +0x10
-    VisBeam = nullptr;       // +0x14
-    SndEffect = nullptr;     // +0x18
-    LgtEffectLen = 0;        // +0x1c
-    LgtEffect[0] = '\0';     // +0x20  (a byte store)
-    LgtRangeScale = 1.0f;    // +0x40
-    LgtTimeScale = 1.0f;     // +0x44
-    LgtRadius = 0.0f;        // +0x48
-    LgtColorR = 0xff;        // +0x4c  (one dword store of -1)
-    LgtColorG = 0xff;
-    LgtColorB = 0xff;
-    LgtColorA = 0xff;
-    Flags = 0;               // +0x50  (a dword store)
-    FlagsHigh[0] = 0;
-    FlagsHigh[1] = 0;
-    FlagsHigh[2] = 0;
-    RefCount = 0;            // +0x54
+    m_EffectType = 0;          // +0x00
+    m_NicknameID = 0;          // +0x04  ID_String()
+    m_VisEffect = nullptr;     // +0x08
+    m_VisEffectName = nullptr; // +0x0c  CacheString()
+    m_VisGeneric = nullptr;    // +0x10
+    m_VisBeam = nullptr;       // +0x14
+    m_SndEffect = nullptr;     // +0x18
+    m_LgtEffectLen = 0;        // +0x1c
+    m_LgtEffect[0] = '\0';     // +0x20  (a byte store)
+    m_LgtRangeScale = 1.0f;    // +0x40
+    m_LgtTimeScale = 1.0f;     // +0x44
+    m_LgtRadius = 0.0f;        // +0x48
+    m_LgtColorR = 0xff;        // +0x4c  (one dword store of -1)
+    m_LgtColorG = 0xff;
+    m_LgtColorB = 0xff;
+    m_LgtColorA = 0xff;
+    m_Flags = 0;               // +0x50  (a dword store)
+    m_FlagsHigh[0] = 0;
+    m_FlagsHigh[1] = 0;
+    m_FlagsHigh[2] = 0;
+    m_RefCount = 0;            // +0x54
 }
 
-void FEffectArch::Destruct()
+void EffectArch::Destruct()
 {
     // FUN_0040e2a0 (also inlined in FUN_0040eac0 and FUN_0040ef30).
-    int Dangling = RefCount;
-    if (Dangling <= 0)
+    int dangling = m_RefCount;
+    if (dangling <= 0)
         return;
-    FDUMP(kFdumpWarning,
+    g_Fdump(FDUMP_WARNING,
           "%s(%d) : *** WARNING: Destroying effect archetype (%s) with %d dangling references. "
           "See SSTEVENS",
-          kEffectArchCpp, 0x25, EffectArchNickname(this), Dangling);
-    while (Dangling > 0)
+          g_EffectArchCpp, 0x25, EffectArchNickname(this), dangling);
+    while (dangling > 0)
     {
         Release();
-        --Dangling;
+        --dangling;
     }
 }
 
 void EffectArchShutdown()
 {
     // FUN_0040ef30. The nodes stay until the clear below.
-    for (std::map<unsigned, FEffectArch*>::iterator It = G_EffectArchs.begin();
-         It != G_EffectArchs.end(); ++It)
+    for (std::map<unsigned, EffectArch*>::iterator it = g_EffectArchs.begin();
+         it != g_EffectArchs.end(); ++it)
     {
-        FEffectArch* const Arch = It->second;
-        if (Arch == nullptr)
+        EffectArch* const arch = it->second;
+        if (arch == nullptr)
             continue;
-        Arch->Destruct();
-        operator delete(Arch);
+        arch->Destruct();
+        operator delete(arch);
     }
 
-    G_EffectArchs.clear();
+    g_EffectArchs.clear();
 
     // Tail jump to FUN_0042e2f0.
-    VisEffectUnbindFxRuntime();
+    VisEffectUnbindFXRuntime();
 }
 
-FVisEffectArch* FindVisEffectByNickname(char const* Nickname)
+VisEffectArch* FindVisEffectByNickname(char const* nickname)
 {
     // FUN_0042dd20 (cdecl; retail takes the StringAlloc'd CacheString by address). Every caller
     // passes a StringAlloc result, which is never null (an empty text is a valid key).
-    std::map<std::string, FVisEffectArch, FAleNameLess>::iterator Found =
-        G_VisEffects.find(std::string(Nickname));
-    if (Found == G_VisEffects.end())
+    std::map<std::string, VisEffectArch, ALENameLess>::iterator found =
+        g_VisEffects.find(std::string(nickname));
+    if (found == g_VisEffects.end())
         return nullptr;
-    return &Found->second;
+    return &found->second;
 }
 
-FBeamEffectArch* FindBeamEffectArchByNickname(char const* Nickname)
+BeamEffectArch* FindBeamEffectArchByNickname(char const* nickname)
 {
     // FUN_0042e9e0 (cdecl, &StringAlloc'd CacheString). The one caller (vis_beam) passes a
     // StringAlloc result.
-    std::map<std::string, FBeamEffectArch, FAleNameLess>::iterator Found =
-        G_BeamArches.find(std::string(Nickname));
-    if (Found == G_BeamArches.end())
+    std::map<std::string, BeamEffectArch, ALENameLess>::iterator found =
+        g_BeamArches.find(std::string(nickname));
+    if (found == g_BeamArches.end())
         return nullptr;
-    return &Found->second;
+    return &found->second;
 }
 
-FEffectArch* FindEffectArch(unsigned const* NicknameId)
+EffectArch* FindEffectArch(unsigned const* nicknameID)
 {
     // FUN_0040f080 (cdecl): FUN_0052c7a0 lower_bound, unsigned key compare.
-    std::map<unsigned, FEffectArch*>::iterator const Found = G_EffectArchs.lower_bound(*NicknameId);
-    if (Found == G_EffectArchs.end() || *NicknameId < Found->first)
+    std::map<unsigned, EffectArch*>::iterator const found = g_EffectArchs.lower_bound(*nicknameID);
+    if (found == g_EffectArchs.end() || *nicknameID < found->first)
         return nullptr;
-    return Found->second;
+    return found->second;
 }
 
-void FEffectArch::AddRef(unsigned UnusedArg)
+void EffectArch::AddRef(unsigned unusedArg)
 {
-    // FUN_0040e960. The VisEffect AddRef's result is not read.
-    (void)UnusedArg;
-    if (VisEffect != nullptr)
-        VisEffect->AddRef();
-    if (SndEffect != nullptr)
-        AcquireClientSoundArch(SndEffect);
-    RefCount = RefCount + 1;
+    // FUN_0040e960. The m_VisEffect AddRef's result is not read.
+    (void)unusedArg;
+    if (m_VisEffect != nullptr)
+        m_VisEffect->AddRef();
+    if (m_SndEffect != nullptr)
+        AcquireClientSoundArch(m_SndEffect);
+    m_RefCount = m_RefCount + 1;
 }
 
-void FEffectArch::Release()
+void EffectArch::Release()
 {
     // FUN_0040e990.
-    if (VisEffect != nullptr)
-        VisEffect->Release();
-    if (SndEffect != nullptr)
-        ReleaseClientSoundArch(SndEffect);
-    RefCount = RefCount - 1;
+    if (m_VisEffect != nullptr)
+        m_VisEffect->Release();
+    if (m_SndEffect != nullptr)
+        ReleaseClientSoundArch(m_SndEffect);
+    m_RefCount = m_RefCount - 1;
 }
 
-FVisEffectArch::~FVisEffectArch()
+VisEffectArch::~VisEffectArch()
 {
-    // FUN_0042edb0: only a VisEffect still referenced gives anything back.
-    if (RefCount > 0)
+    // FUN_0042edb0: only a m_VisEffect still referenced gives anything back.
+    if (m_RefCount > 0)
     {
         VisEffectArchReleaseTextures(this);
-        AleLibRelease(AleHandle);
-        AleHandle = -1;
+        ALELibRelease(m_ALEHandle);
+        m_ALEHandle = -1;
     }
 }
 
-bool FVisEffectArch::AddRef()
+bool VisEffectArch::AddRef()
 {
     // FUN_0042e080. A live reference only counts up (and answers false).
-    bool bLoaded = false;
-    if (RefCount > 0)
+    bool loaded = false;
+    if (m_RefCount > 0)
     {
-        RefCount += 1;
-        return bLoaded;
+        m_RefCount += 1;
+        return loaded;
     }
 
-    if (TextureSlots.size() != Textures.size())
+    if (m_TextureSlots.size() != m_Textures.size())
     {
         VisEffectArchReleaseTextures(this);
         // Its answer is not read.
@@ -930,139 +930,139 @@ bool FVisEffectArch::AddRef()
     }
 
     // An empty ale name is an error; the count still goes up.
-    if (AlchemyPath[0] == '\0')
+    if (m_AlchemyPath[0] == '\0')
     {
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: %s",
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
               "E:\\FL\\Scratch\\Source\\Client\\cmn\\VisEffectArch.cpp", 0x13a,
               "[VisEffect]: Missing ale file name!");
-        RefCount += 1;
-        return bLoaded;
+        m_RefCount += 1;
+        return loaded;
     }
 
-    AleHandle = AleLibLoad(AlchemyPath);
-    if (AleHandle != -1)
-        bLoaded = true;
-    RefCount += 1;
-    return bLoaded;
+    m_ALEHandle = ALELibLoad(m_AlchemyPath);
+    if (m_ALEHandle != -1)
+        loaded = true;
+    m_RefCount += 1;
+    return loaded;
 }
 
-bool FVisEffectArch::Release()
+bool VisEffectArch::Release()
 {
     // FUN_0042e160.
-    RefCount -= 1;
-    if (RefCount != 0)
+    m_RefCount -= 1;
+    if (m_RefCount != 0)
         return false;
 
     VisEffectArchReleaseTextures(this);
-    AleLibRelease(AleHandle);
-    AleHandle = -1;
+    ALELibRelease(m_ALEHandle);
+    m_ALEHandle = -1;
     return true;
 }
 
-int AleLibLoad(char const* AleName)
+int ALELibLoad(char const* aleName)
 {
     // FUN_00401160 (cdecl; retail takes the CacheString by address and reads its char*).
-    if (AleName[0] == '\0')
+    if (aleName[0] == '\0')
         return -1;
 
-    int Handle = -1;
-    std::map<std::string, FAleLibEntry, FAleNameLess>::iterator Found =
-        G_AleLib.find(std::string(AleName));
-    if (Found != G_AleLib.end())
+    int handle = -1;
+    std::map<std::string, ALELibEntry, ALENameLess>::iterator found =
+        g_ALELib.find(std::string(aleName));
+    if (found != g_ALELib.end())
     {
-        Found->second.RefCount += 1;
-        Handle = Found->second.Handle;
+        found->second.refCount += 1;
+        handle = found->second.handle;
     }
-    if (Handle != -1)
-        return Handle;
+    if (handle != -1)
+        return handle;
 
     if (DALib::g_Alchemy == nullptr)
-        return Handle;
+        return handle;
 
     // The DALib::OpenData-shaped FileSystem desc (as FUN_00420dd0 builds it).
-    FileSystemAggDesc Desc;
-    memset(&Desc, 0, sizeof(Desc));
-    Desc.size = 0x34;
-    Desc.componentName = "FileSystem";
-    Desc.dataPath = AleName;
-    Desc.access = GENERIC_READ;
-    Desc.shareMode = FILE_SHARE_READ;
-    Desc.creation = OPEN_EXISTING;
-    Desc.flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
-    Desc.findHandle = 0xffffffff;
+    FileSystemAggDesc desc;
+    memset(&desc, 0, sizeof(desc));
+    desc.size = 0x34;
+    desc.componentName = "FileSystem";
+    desc.dataPath = aleName;
+    desc.access = GENERIC_READ;
+    desc.shareMode = FILE_SHARE_READ;
+    desc.creation = OPEN_EXISTING;
+    desc.flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
+    desc.findHandle = 0xffffffff;
 
-    IFileSystem* FsOut = nullptr;
+    IFileSystem* fsOut = nullptr;
     if (static_cast<IFileSystem*>(DALib::g_Data)
-            ->CreateInstance(reinterpret_cast<AGGDESC*>(&Desc), reinterpret_cast<void**>(&FsOut)) == 0)
+            ->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), reinterpret_cast<void**>(&fsOut)) == 0)
     {
-        IFileSystem* const Filesys = FsOut;
+        IFileSystem* const filesys = fsOut;
         // Neither result is read.
-        DALib::g_Alchemy->LoadNodeLibrary(Filesys);
-        DALib::g_FxEffectLibrary->LoadAle(Filesys);
+        DALib::g_Alchemy->LoadNodeLibrary(filesys);
+        DALib::g_FxEffectLibrary->LoadALE(filesys);
 
-        Handle = G_AleLibNextHandle;
-        G_AleLibNextHandle += 1;
-        FAleLibEntry Entry;
-        Entry.RefCount = 1;
-        Entry.Handle = Handle;
-        G_AleLib.insert(std::make_pair(std::string(AleName), Entry));
+        handle = g_ALELibNextHandle;
+        g_ALELibNextHandle += 1;
+        ALELibEntry entry;
+        entry.refCount = 1;
+        entry.handle = handle;
+        g_ALELib.insert(std::make_pair(std::string(aleName), entry));
     }
     else
     {
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: Failed to load %s.",
-              "E:\\FL\\Scratch\\Source\\Client\\cmn\\ALELib.cpp", 0x5c, AleName);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Failed to load %s.",
+              "E:\\FL\\Scratch\\Source\\Client\\cmn\\ALELib.cpp", 0x5c, aleName);
     }
 
-    if (FsOut != nullptr)
-        FsOut->Release();
-    return Handle;
+    if (fsOut != nullptr)
+        fsOut->Release();
+    return handle;
 }
 
-int AleLibRelease(int Handle)
+int ALELibRelease(int handle)
 {
     // FUN_00401300 (cdecl).
-    if (Handle == -1)
+    if (handle == -1)
         return -1;
 
     // Linear walk for the entry holding Handle.
-    std::map<std::string, FAleLibEntry, FAleNameLess>::iterator It = G_AleLib.begin();
-    while (It != G_AleLib.end())
+    std::map<std::string, ALELibEntry, ALENameLess>::iterator it = g_ALELib.begin();
+    while (it != g_ALELib.end())
     {
-        if (It->second.Handle == Handle)
+        if (it->second.handle == handle)
             break;
-        ++It;
+        ++it;
     }
-    if (It == G_AleLib.end())
+    if (it == g_ALELib.end())
         return -1;
 
     // Nothing is unloaded.
-    It->second.RefCount -= 1;
-    int const Count = It->second.RefCount;
-    if (Count != 0 && Count < 0)
+    it->second.refCount -= 1;
+    int const count = it->second.refCount;
+    if (count != 0 && count < 0)
     {
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: %s ref count < 0!",
-              "E:\\FL\\Scratch\\Source\\Client\\cmn\\ALELib.cpp", 0x7d, It->first.c_str());
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s ref count < 0!",
+              "E:\\FL\\Scratch\\Source\\Client\\cmn\\ALELib.cpp", 0x7d, it->first.c_str());
     }
-    return Count;
+    return count;
 }
 
-int AleLibShutdown()
+int ALELibShutdown()
 {
     // FUN_00401380 (cdecl).
-    int Dangling = 0;
-    std::map<std::string, FAleLibEntry, FAleNameLess>::iterator It = G_AleLib.begin();
-    for (; It != G_AleLib.end(); ++It)
+    int dangling = 0;
+    std::map<std::string, ALELibEntry, ALENameLess>::iterator it = g_ALELib.begin();
+    for (; it != g_ALELib.end(); ++it)
     {
-        if (It->second.RefCount <= 0)
+        if (it->second.refCount <= 0)
             continue;
 
-        FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: ALELib::Shutdown(): %s has %d dangling refs.",
-              "E:\\FL\\Scratch\\Source\\Client\\cmn\\ALELib.cpp", 0x96, It->first.c_str(),
-              It->second.RefCount);
-        ++Dangling;
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: ALELib::Shutdown(): %s has %d dangling refs.",
+              "E:\\FL\\Scratch\\Source\\Client\\cmn\\ALELib.cpp", 0x96, it->first.c_str(),
+              it->second.refCount);
+        ++dangling;
     }
 
     // The handle counter DAT_006101d0 is left alone.
-    G_AleLib.clear();
-    return Dangling;
+    g_ALELib.clear();
+    return dangling;
 }

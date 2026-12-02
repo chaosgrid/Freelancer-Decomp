@@ -7,69 +7,69 @@
 #include "AI/Behaviors/common_idlebehavior.h"
 
 // FUN_062cd530 (vtable .rdata:0639fc5c).
-IdleBehavior::IdleBehavior(int InTypeId)
-    : Behavior(InTypeId)
-    , Watcher2c()   // FUN_062d9b10, IdleIdea's ctor
+CIdleBehavior::CIdleBehavior(int inTypeID)
+    : CBehavior(inTypeID)
+    , m_Watcher2c()   // FUN_062d9b10, IdleIdea's ctor
 {
 }
 
 // Scalar deleting FUN_062c7090 (shared by 7 vtables) only chains to ~Behavior; no
 // IdleBehavior-specific cleanup.
-IdleBehavior::~IdleBehavior()
+CIdleBehavior::~CIdleBehavior()
 {
 }
 
 // Slot 1, LAB_062cd590. The idea is bound only when BindContext (FUN_062d2090) succeeds.
-bool IdleBehavior::SetContext(IObjRW* Param1, IBehaviorManager* Param2, SystemManager* Param3)
+bool CIdleBehavior::SetContext(IObjRW* param1, IBehaviorManager* param2, SystemManager* param3)
 {
-    bool const bOk = BindContext(Param1, Param2, Param3);
-    if (bOk)
-        Watcher2c.SetContext(OwnerContext, SysMgr, Param2);
-    return bOk;
+    bool const ok = BindContext(param1, param2, param3);
+    if (ok)
+        m_Watcher2c.SetContext(m_OwnerContext, m_SysMgr, param2);
+    return ok;
 }
 
 // Slot 3, LAB_062cd5d0: jumps to Behavior's slot 3 (FUN_062d20d0).
-void IdleBehavior::ResetTickState()
+void CIdleBehavior::ResetTickState()
 {
-    Behavior::OnEngage();
+    CBehavior::OnEngage();
 }
 
 // Slot 4, FUN_062cd5e0.
-void IdleBehavior::Disengage()
+void CIdleBehavior::Disengage()
 {
-    Watcher2c.Commit();     // IdleIdea's Commit is a bare RET
-    Behavior::OnDisengage();
+    m_Watcher2c.Commit();     // IdleIdea's Commit is a bare RET
+    CBehavior::OnDisengage();
 }
 
 // Slot 5, LAB_062ce3c0.
-int IdleBehavior::SetModeFromFlags()
+int CIdleBehavior::SetModeFromFlags()
 {
-    int const Mode = (bDisabled != 0) ? 3 : 1;
-    Readiness = Mode;
-    return Mode;
+    int const mode = (m_Disabled != 0) ? 3 : 1;
+    m_Readiness = mode;
+    return mode;
 }
 
 // Slot 7, FUN_062cd600.
-int IdleBehavior::Update()
+int CIdleBehavior::Update()
 {
-    if (OwnerContext == nullptr)
+    if (m_OwnerContext == nullptr)
     {
-        UpdateResult = kBehaviorUpdateAborted;
-        return UpdateResult;
+        m_UpdateResult = BEHAVIOR_UPDATE_ABORTED;
+        return m_UpdateResult;
     }
 
     // Result discarded.
-    Watcher2c.Update(DeltaTime);
+    m_Watcher2c.Update(m_DeltaTime);
 
-    UpdateResult = kBehaviorUpdateRunning;
-    return UpdateResult;
+    m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
+    return m_UpdateResult;
 }
 
 // Slot 10, LAB_062cd630 -- ICF-shared with FormationBehavior::OnApplyDirective; reproduced as
 // its own method rather than a cast to that unrelated type.
-bool IdleBehavior::RequestFlag()
+bool CIdleBehavior::RequestFlag()
 {
-    StateFlags = (unsigned char)(StateFlags | kBehaviorFlagDirectiveAccepted);
+    m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
     return true;
 }
 

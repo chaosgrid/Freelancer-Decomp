@@ -1,10 +1,10 @@
-// CCharacterSet: the character-select list that Server.dll builds for every saved character, the
+// CharacterSet: the character-select list that Server.dll builds for every saved character, the
 // list that IClient slot 13 (CHARACTERINFO) carries, declared once for Server.dll, rpclocal.dll
 // and freelancer.exe.
 //
 // The names are retail's, from RTTI; the derivation is below.
 //
-// Retail: Server.dll, class CCharacterSet.
+// Retail: Server.dll, class CharacterSet.
 
 #pragma once
 
@@ -24,16 +24,16 @@
 // and 06d70910's base list names MetaList<> as OwnerList<>'s base
 // (.rdata:06d70924). freelancer.exe carries the same two descriptors
 // (.data:00615b24 / 00615b5c). So the record is `struct
-// CCharacterSet::CharacterInfo` and the list is OwnerList<> of it -- the
+// CharacterSet::CharacterInfo` and the list is OwnerList<> of it -- the
 // template in common_metalist.h, whose MetaList<GoodDesc> bodies are
 // instruction-for-instruction what this instantiation compiled to:
 //   * CharacterInfoReq's teardown (.text:06d452c0 .. .text:06d45341) is
 //     OwnerList::free (record destructor FUN_06d45e50 + free, Data = 0, then
-//     the nodes through FUN_06d0f970 = free_node) followed by MetaList's
+//     the nodes through FUN_06d0f970 = FreeNode) followed by MetaList's
 //     destructor (the MetaList vptr, then the pool drain);
 //   * the builder's FUN_06d5b0b0 / FUN_06d5a930 / FUN_06d11850 are prepend /
-//     append / alloc_node, and its inline link at .text:06d49eda .. 06d49ef1
-//     is insert_after;
+//     append / AllocNode, and its inline link at .text:06d49eda .. 06d49ef1
+//     is InsertAfter;
 //   * rpclocal's FUN_06d852e0 / FUN_06d85340 (vtables .rdata:06db3758 /
 //     06db3754) are ~MetaList / ~OwnerList of the same instantiation;
 //   * freelancer.exe's FUN_005ae700 is append.
@@ -41,9 +41,9 @@
 // WHAT THE 0x18 OBJECT IS. The OwnerList sits at +0x00 with ITS OWN vptr as
 // the complete-object vptr (the locator at 06d70910 has offset 0), so whatever
 // encloses it adds no virtual function; the only other field is the dword at
-// +0x14. That the enclosing type is CCharacterSet itself is the natural reading
+// +0x14. That the enclosing type is CharacterSet itself is the natural reading
 // of the RTTI (CharacterInfo is nested in it) but is NOT proven by a descriptor
-// of its own -- CCharacterSet has none, because it is not polymorphic.
+// of its own -- CharacterSet has none, because it is not polymorphic.
 //
 // MODERN TYPES. Retail's two strings are MSVCP60 basic_string<unsigned short>
 // (VC6 spelled wchar_t that way) and its two lists are VC6 std::list; the port
@@ -59,69 +59,69 @@
 #include <list>
 #include <string>
 
-class CCharacterSet
+class CharacterSet
 {
 public:
     struct CharacterInfo;
 
-    // +0x00 .. +0x13. bUseHeap is false on every constructor in all three
+    // +0x00 .. +0x13. m_UseHeap is false on every constructor in all three
     // modules (CharacterInfoReq's inline stores .text:06d45278 .. 06d45284;
     // rpclocal FUN_06d852c0 with `PUSH EBP` = 0 at .text:06d844ad).
-    OwnerList<CharacterInfo> Characters;
+    COwnerList<CharacterInfo> characters;
 
-    // +0x14. Server fills it from PlayerData::save_failure_count (+0x344) and
+    // +0x14. Server fills it from PlayerData::m_SaveFailureCount (+0x344) and
     // then zeroes the counter (.text:06d49f21 .. .text:06d49f39); rpclocal
     // carries it as the payload's first dword (06d89e9d / 06d84a93);
     // freelancer.exe copies it to its connect context +0x1cc (.text:005aac82).
     // CharacterInfoReq never writes it when its bool is true (the local is
     // uninitialised there); the port's constructor zeroes it.
-    unsigned int SaveFailureCount;
+    unsigned int saveFailureCount;
 
     // Defined below, after OwnerListDeleteData's specialisation for the record:
     // the constructor is what instantiates OwnerList<CharacterInfo>'s vtable,
     // and with it free() and the element delete.
-    CCharacterSet();
+    CharacterSet();
 };
 
-// The record. Server.dll FUN_06d499c0 builds it from a PlayerData::FSavedCharacter
+// The record. Server.dll FUN_06d499c0 builds it from a PlayerData::SavedCharacter
 // (the per-field source is named on each member); freelancer.exe FUN_005aa9c0
 // copies it member by member (.text:005aab18 .. .text:005aac5b) and FUN_005ab250
 // reads it at character select.
-struct CCharacterSet::CharacterInfo
+struct CharacterSet::CharacterInfo
 {
-    CHARACTER_ID Id;                 // +0x000 the saved_characters key (.text:06d49bdc)
+    CharacterID id;                 // +0x000 the m_SavedCharacters key (.text:06d49bdc)
     // +0x200 / +0x201: stricmp(FileName, "Restart.fl") == 0 and
     // stricmp(FileName, "AutoSave.fl") == 0 (.text:06d49bee / .text:06d49c05,
     // `NEG / SBB / INC`). Also the first two keys of the list's sort order.
-    unsigned char bIsRestart;        // +0x200
-    unsigned char bIsAutoSave;       // +0x201
-    std::wstring Name;               // +0x204 <- FSavedCharacter::Name
-    std::wstring Description;        // +0x214 <- ::Description; L"" for the autosave
-    unsigned int DescripStrId;       // +0x224 <- ::DescripStrId; 0x65c for the autosave
+    unsigned char isRestart;        // +0x200
+    unsigned char isAutoSave;       // +0x201
+    std::wstring name;               // +0x204 <- SavedCharacter::Name
+    std::wstring description;        // +0x214 <- ::Description; L"" for the autosave
+    unsigned int descripStrID;       // +0x224 <- ::descripStrID; 0x65c for the autosave
     // +0x228 / +0x22c: a FILETIME -- CompareFileTime reads it at .text:06d4999d.
-    unsigned int TimestampLow;       // +0x228 <- ::TimestampLow  (dwLowDateTime)
-    unsigned int TimestampHigh;      // +0x22c <- ::TimestampHigh (dwHighDateTime)
-    unsigned int ShipArchetype;      // +0x230 <- ::ShipArchetype
-    int Money;                       // +0x234 <- ::Money
-    int NumKills;                    // +0x238 <- ::NumKills
-    int NumMissionSuccesses;         // +0x23c <- ::NumMissionSuccesses
-    int NumMissionFailures;          // +0x240 <- ::NumMissionFailures
-    float HullStatus;                // +0x244 <- ::HullStatus
+    unsigned int timestampLow;       // +0x228 <- ::timestampLow  (dwLowDateTime)
+    unsigned int timestampHigh;      // +0x22c <- ::timestampHigh (dwHighDateTime)
+    unsigned int shipArchetype;      // +0x230 <- ::ShipArchetype
+    int money;                       // +0x234 <- ::Money
+    int numKills;                    // +0x238 <- ::numKills
+    int numMissionSuccesses;         // +0x23c <- ::numMissionSuccesses
+    int numMissionFailures;          // +0x240 <- ::numMissionFailures
+    float hullStatus;                // +0x244 <- ::hullStatus
     // +0x248 is a COMMON.DLL EquipDescList: the inlined constructor calls
     // ??0EquipDescList@@QAE@XZ on it (Server .text:06d49b56 via .rdata:06d648f0,
     // rpclocal .text:06d845b0 via .rdata:06db30b8), and rpclocal's EH map destroys it
     // with the imported ~EquipDescList (Unwind@06db2349, ECX = record+0x248). In
     // freelancer.exe the same member's ctor/operator= are expanded to the underlying
     // std::list<EquipDesc> imports (.text:005aaa9a, .text:005aabe7).
-    EquipDescList Equipment;                     // +0x248 <- ::Equipment
-    std::list<CollisionGroupDesc> CollisionGroups; // +0x254 <- ::CollisionGroups
-    unsigned int SystemId;           // +0x260 <- ::SystemId   (.text:06d49dab)
-    unsigned int BaseId;             // +0x264 <- ::BaseId     (.text:06d49db7)
-    unsigned int LocationId;         // +0x268 <- ::LocationId (.text:06d49dc3)
-    unsigned int VoiceId;            // +0x26c <- CreateID(::Voice's text) (.text:06d49dd6)
-    unsigned int Rank;               // +0x270 <- ::Rank       (.text:06d49de2)
-    Costume ComCostume;              // +0x274 <- ::ComCostume  (.text:06d49e3a)
-    Costume BaseCostume;             // +0x2a8 <- ::BaseCostume (.text:06d49dee)
+    EquipDescList equipment;                     // +0x248 <- ::Equipment
+    std::list<CollisionGroupDesc> collisionGroups; // +0x254 <- ::CollisionGroups
+    unsigned int systemID;           // +0x260 <- ::SystemId   (.text:06d49dab)
+    unsigned int baseID;             // +0x264 <- ::BaseId     (.text:06d49db7)
+    unsigned int locationID;         // +0x268 <- ::LocationId (.text:06d49dc3)
+    unsigned int voiceID;            // +0x26c <- CreateID(::Voice's text) (.text:06d49dd6)
+    unsigned int rank;               // +0x270 <- ::Rank       (.text:06d49de2)
+    Costume comCostume;              // +0x274 <- ::comCostume  (.text:06d49e3a)
+    Costume baseCostume;             // +0x2a8 <- ::BaseCostume (.text:06d49dee)
 
     // The constructor both Server (.text:06d49ae1 .. .text:06d49bb7) and
     // freelancer.exe (.text:005aaa27 .. .text:005aab00) inline: the key's first
@@ -130,23 +130,23 @@ struct CCharacterSet::CharacterInfo
     // count, not the accessory slots). Each costume copy reads accessory ids
     // only up to AccessoryCount; the remaining slots stay unwritten.
     CharacterInfo()
-        : bIsRestart(0), bIsAutoSave(0), DescripStrId(0), TimestampLow(0), TimestampHigh(0),
-          ShipArchetype(0), Money(0), NumKills(0), NumMissionSuccesses(0),
-          NumMissionFailures(0), HullStatus(0.0f), SystemId(0), BaseId(0), LocationId(0),
-          VoiceId(0), Rank(0)
+        : isRestart(0), isAutoSave(0), descripStrID(0), timestampLow(0), timestampHigh(0),
+          shipArchetype(0), money(0), numKills(0), numMissionSuccesses(0),
+          numMissionFailures(0), hullStatus(0.0f), systemID(0), baseID(0), locationID(0),
+          voiceID(0), rank(0)
     {
-        Id.Buffer[0] = '\0';
-        // RS 06bd4eb0 / Server 06d0a060 / game 004cdc10: ComCostume, then BaseCostume.
-        ComCostume.PartIds[0] = 0;
-        ComCostume.PartIds[1] = 0;
-        ComCostume.PartIds[2] = 0;
-        ComCostume.PartIds[3] = 0;
-        ComCostume.AccessoryCount = 0;
-        BaseCostume.PartIds[0] = 0;
-        BaseCostume.PartIds[1] = 0;
-        BaseCostume.PartIds[2] = 0;
-        BaseCostume.PartIds[3] = 0;
-        BaseCostume.AccessoryCount = 0;
+        id.m_Buffer[0] = '\0';
+        // RS 06bd4eb0 / Server 06d0a060 / game 004cdc10: comCostume, then BaseCostume.
+        comCostume.m_PartIDs[0] = 0;
+        comCostume.m_PartIDs[1] = 0;
+        comCostume.m_PartIDs[2] = 0;
+        comCostume.m_PartIDs[3] = 0;
+        comCostume.m_AccessoryCount = 0;
+        baseCostume.m_PartIDs[0] = 0;
+        baseCostume.m_PartIDs[1] = 0;
+        baseCostume.m_PartIDs[2] = 0;
+        baseCostume.m_PartIDs[3] = 0;
+        baseCostume.m_AccessoryCount = 0;
     }
 };
 
@@ -156,27 +156,27 @@ struct CCharacterSet::CharacterInfo
 // rpclocal FUN_06d85340's record pass (the two lists, the two strings, then the
 // block, .text:06d85396 .. .text:06d853d3).
 template <>
-inline void OwnerListDeleteData<CCharacterSet::CharacterInfo>(CCharacterSet::CharacterInfo* Data)
+inline void OwnerListDeleteData<CharacterSet::CharacterInfo>(CharacterSet::CharacterInfo* data)
 {
-    delete Data;
+    delete data;
 }
 
 // The retail Costume assignment every CharacterInfo copy uses (Server inline at
 // .text:06d49df4 .. .text:06d49e7f, freelancer.exe FUN_0053c250): the four
 // parts, the count, then only `count` accessory ids, with a SIGNED count test
 // (`JLE` / `JL`).
-inline void CharacterInfoCopyCostume(Costume& Dest, Costume const& Source)
+inline void CharacterInfoCopyCostume(Costume& dest, Costume const& source)
 {
-    Dest.PartIds[0] = Source.PartIds[0];
-    Dest.PartIds[1] = Source.PartIds[1];
-    Dest.PartIds[2] = Source.PartIds[2];
-    Dest.PartIds[3] = Source.PartIds[3];
-    Dest.AccessoryCount = Source.AccessoryCount;
-    for (int Index = 0; Index < (int)Dest.AccessoryCount; ++Index)
-        Dest.AccessoryIds[Index] = Source.AccessoryIds[Index];
+    dest.m_PartIDs[0] = source.m_PartIDs[0];
+    dest.m_PartIDs[1] = source.m_PartIDs[1];
+    dest.m_PartIDs[2] = source.m_PartIDs[2];
+    dest.m_PartIDs[3] = source.m_PartIDs[3];
+    dest.m_AccessoryCount = source.m_AccessoryCount;
+    for (int index = 0; index < (int)dest.m_AccessoryCount; ++index)
+        dest.m_AccessoryIDs[index] = source.m_AccessoryIDs[index];
 }
 
-inline CCharacterSet::CCharacterSet()
-    : Characters(), SaveFailureCount(0)
+inline CharacterSet::CharacterSet()
+    : characters(), saveFailureCount(0)
 {
 }

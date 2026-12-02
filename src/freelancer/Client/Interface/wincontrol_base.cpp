@@ -23,632 +23,632 @@
 namespace
 {
     // DAT_005c7f68 -- 1/255 (0x3b808081).
-    float const kInv255 = 1.0f / 255.0f;
+    float const INV255 = 1.0f / 255.0f;
 
-    void SetIdentity3x3(Matrix* M)
+    void SetIdentity3X3(Matrix* m)
     {
-        MatrixSetIdentity(*M);
+        MatrixSetIdentity(*m);
     }
 
     // DALib::g_Engine vt+0x8c SetInstancePosition then vt+0x6c UpdateInstance(inst, 0, 0), the
     // pair every WinControl slot below issues after moving its instance.
-    void SetInstancePositionAndUpdate(InstanceIndex Instance, Vector* Position)
+    void SetInstancePositionAndUpdate(InstanceIndex instance, Vector* position)
     {
-        DALib::g_Engine->SetInstancePosition(Instance, Position);
-        DALib::g_Engine->UpdateInstance(Instance, 0, nullptr);
+        DALib::g_Engine->SetInstancePosition(instance, position);
+        DALib::g_Engine->UpdateInstance(instance, 0, nullptr);
     }
 
-    bool HasInstance(WinControl const* Control)
+    bool HasInstance(CWinControl const* control)
     {
         // Several slots inline this test instead of calling FUN_00420d60.
-        return Control->MeshHolder.EngineInstance !=
-               InvalidInstanceIndex;
+        return control->m_MeshHolder.m_EngineInstance !=
+               INVALID_INSTANCE_INDEX;
     }
 }
 
-WinControl::WinControl()
+CWinControl::CWinControl()
 {
     // FUN_0059f860 (Win3D base ctor FUN_004b6790; holder ctor FUN_00420d40). Retail interleaves
     // the field stores.
-    ClientMeshHolderConstruct(&MeshHolder);
-    MeshHolder.UserFloats[3] = 1.0f;
-    MeshHolder.UserFloats[2] = 1.0f;
-    MeshHolder.UserFloats[1] = 1.0f;
-    MeshHolder.UserFloats[0] = 1.0f;
-    MeshHolder.UserFloats[4] = 1.0f;
-    MeshHolder.AnimOrArchIndex = -1;
+    ClientMeshHolderConstruct(&m_MeshHolder);
+    m_MeshHolder.m_UserFloats[3] = 1.0f;
+    m_MeshHolder.m_UserFloats[2] = 1.0f;
+    m_MeshHolder.m_UserFloats[1] = 1.0f;
+    m_MeshHolder.m_UserFloats[0] = 1.0f;
+    m_MeshHolder.m_UserFloats[4] = 1.0f;
+    m_MeshHolder.m_AnimOrArchIndex = -1;
 
-    SetIdentity3x3(&AttachOrientation);
-    AttachPosition.z = 0.0f;
-    AttachPosition.y = 0.0f;
-    AttachPosition.x = 0.0f;
+    SetIdentity3X3(&attachOrientation);
+    attachPosition.z = 0.0f;
+    attachPosition.y = 0.0f;
+    attachPosition.x = 0.0f;
 
-    Offset = {0.0f, 0.0f, 0.0f};
-    HalfExtents = {0.0f, 0.0f, 0.0f};
+    m_Offset = {0.0f, 0.0f, 0.0f};
+    m_HalfExtents = {0.0f, 0.0f, 0.0f};
 
-    bCaptured = 0;
-    bNoZEnable = 0;
-    ToolTipIds = 0;
-    UserData = 0;
-    OwnerData = 0;
-    PositionFlags = (unsigned char)(PositionFlags | kWinPositionAddOffset);
-    bIdentityHitOrientation = 1;
-    HitOffset = {0.0f, 0.0f, 0.0f};
-    RequestedPosition.x = 0.0f;
-    RequestedPosition.y = 0.0f;
-    RequestedPosition.z = 10000.0f; // 0x461c4000
-    bAttached = 0;
-    MeshPath[0] = '\0';
-    HardpointName[0] = '\0';
-    Field2d2 = 0;
+    m_Captured = 0;
+    m_NoZEnable = 0;
+    m_ToolTipIDs = 0;
+    m_UserData = 0;
+    m_OwnerData = 0;
+    m_PositionFlags = (unsigned char)(m_PositionFlags | WIN_POSITION_ADD_OFFSET);
+    m_IdentityHitOrientation = 1;
+    m_HitOffset = {0.0f, 0.0f, 0.0f};
+    m_RequestedPosition.x = 0.0f;
+    m_RequestedPosition.y = 0.0f;
+    m_RequestedPosition.z = 10000.0f; // 0x461c4000
+    m_Attached = 0;
+    m_MeshPath[0] = '\0';
+    m_HardpointName[0] = '\0';
+    m_Field2d2 = 0;
 }
 
-WinControl::~WinControl()
+CWinControl::~CWinControl()
 {
     // FUN_0059fa50.
-    if (bCaptured != 0)
+    if (m_Captured != 0)
     {
-        bCaptured = 0;
+        m_Captured = 0;
         Win3DRemoveCapture(this);
     }
-    MeshHolder.ReleaseWithAnim();
+    m_MeshHolder.ReleaseWithAnim();
 
     // Retail also dynamic_casts each child to WinControl here and discards the result.
-    Win3D* Child = ChildHead;
-    while (Child != nullptr)
+    CWin3D* child = childHead;
+    while (child != nullptr)
     {
-        Child->Destroy();
-        delete Child;
-        Child = ChildHead;
+        child->Destroy();
+        delete child;
+        child = childHead;
     }
 
-    Flags = (unsigned char)(Flags & ~(kWin3DActive | kWin3DVisible));
-    for (Win3D* Rest = ChildHead; Rest != nullptr; Rest = Rest->NextSibling)
-        Rest->Destroy();
+    m_Flags = (unsigned char)(m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+    for (CWin3D* rest = childHead; rest != nullptr; rest = rest->nextSibling)
+        rest->Destroy();
     Win3DUnregister(this);
 
-    // Then ~FClientMeshHolder (FUN_0059ef20) and the Win3D dtor FUN_004b4fd0.
+    // Then ~CClientMeshHolder (FUN_0059ef20) and the Win3D dtor FUN_004b4fd0.
 }
 
-WinControl* WinControl::AsWinControl()
+CWinControl* CWinControl::AsWinControl()
 {
     // FUN_0043d950.
     return this;
 }
 
-bool WinControl::HitTest(Vector const* Ray)
+bool CWinControl::HitTest(Vector const* ray)
 {
     // FUN_005a0340.
-    Transform Xform;
-    SetIdentity3x3(&Xform.Rotation);
-    Xform.Translation = {0.0f, 0.0f, 0.0f};
-    if (MeshHolder.HasInstance())
+    Transform xform;
+    SetIdentity3X3(&xform.rotation);
+    xform.translation = {0.0f, 0.0f, 0.0f};
+    if (m_MeshHolder.HasInstance())
     {
-        Xform = *DALib::g_Engine->GetInstanceTransform(MeshHolder.EngineInstance);
+        xform = *DALib::g_Engine->GetInstanceTransform(m_MeshHolder.m_EngineInstance);
     }
     else
     {
-        Xform.Translation.x = Position.x + Offset.x;
-        Xform.Translation.y = Position.y + Offset.y;
-        Xform.Translation.z = Position.z + Offset.z;
+        xform.translation.x = position.x + m_Offset.x;
+        xform.translation.y = position.y + m_Offset.y;
+        xform.translation.z = position.z + m_Offset.z;
     }
-    Xform.Translation.x = Xform.Translation.x + HitOffset.x;
-    Xform.Translation.y = Xform.Translation.y + HitOffset.y;
-    Xform.Translation.z = Xform.Translation.z + HitOffset.z;
-    if (bIdentityHitOrientation != 0)
-        SetIdentity3x3(&Xform.Rotation);
+    xform.translation.x = xform.translation.x + m_HitOffset.x;
+    xform.translation.y = xform.translation.y + m_HitOffset.y;
+    xform.translation.z = xform.translation.z + m_HitOffset.z;
+    if (m_IdentityHitOrientation != 0)
+        SetIdentity3X3(&xform.rotation);
 
-    bool const bHit = Win3DRayHitsAabbHalfExtents(&HalfExtents, &Xform, Ray);
-    if (!bHit)
-        return bHit;
+    bool const hit = Win3DRayHitsAABBHalfExtents(&m_HalfExtents, &xform, ray);
+    if (!hit)
+        return hit;
 
     // The parent hears property 0x25, then 0x4f when a tooltip id is set; a non-zero answer to
     // 0x4f suppresses this control's own tooltip.
-    if (Parent != nullptr)
+    if (parent != nullptr)
     {
-        WinControl* const ParentControl = Parent->AsWinControl();
-        if (ParentControl != nullptr)
+        CWinControl* const parentControl = parent->AsWinControl();
+        if (parentControl != nullptr)
         {
-            ParentControl->SetProperty(kWinNotifyHover, reinterpret_cast<uintptr_t>(AsWinControl()), 0);
-            if (ToolTipIds == 0)
-                return bHit;
-            if (ParentControl->SetProperty(kWinNotifyToolTip, reinterpret_cast<uintptr_t>(AsWinControl()),
+            parentControl->SetProperty(WIN_NOTIFY_HOVER, reinterpret_cast<uintptr_t>(AsWinControl()), 0);
+            if (m_ToolTipIDs == 0)
+                return hit;
+            if (parentControl->SetProperty(WIN_NOTIFY_TOOL_TIP, reinterpret_cast<uintptr_t>(AsWinControl()),
                                            0) != 0)
-                return bHit;
+                return hit;
         }
     }
 
-    if (ToolTipIds != 0 && (Flags & kWin3DActive) != 0 && (Flags & kWin3DVisible) != 0)
+    if (m_ToolTipIDs != 0 && (m_Flags & WIN3D_ACTIVE) != 0 && (m_Flags & WIN3D_VISIBLE) != 0)
         ShowToolTip();
-    return bHit;
+    return hit;
 }
 
-void WinControl::SetPosition(Vector const* NewPosition)
+void CWinControl::SetPosition(Vector const* newPosition)
 {
     // FUN_005a0880.
-    Position = *NewPosition;
+    position = *newPosition;
     if (HasInstance(this))
     {
-        Vector Placed;
-        if ((PositionFlags & kWinPositionAddOffset) != 0)
+        Vector placed;
+        if ((m_PositionFlags & WIN_POSITION_ADD_OFFSET) != 0)
         {
-            Placed.x = Offset.x + Position.x;
-            Placed.y = Position.y + Offset.y;
-            Placed.z = Position.z + Offset.z;
+            placed.x = m_Offset.x + position.x;
+            placed.y = position.y + m_Offset.y;
+            placed.z = position.z + m_Offset.z;
         }
         else
         {
-            Placed = Position;
+            placed = position;
         }
-        SetInstancePositionAndUpdate(MeshHolder.EngineInstance, &Placed);
+        SetInstancePositionAndUpdate(m_MeshHolder.m_EngineInstance, &placed);
     }
 
-    for (Win3D* Child = ChildHead; Child != nullptr; Child = Child->NextSibling)
-        Child->SetPosition(&Position);
+    for (CWin3D* child = childHead; child != nullptr; child = child->nextSibling)
+        child->SetPosition(&position);
 }
 
-void WinControl::SetOrientation(Matrix const* NewOrientation)
+void CWinControl::SetOrientation(Matrix const* newOrientation)
 {
     // FUN_005a0950.
-    Orientation = *NewOrientation;
-    if (MeshHolder.HasInstance())
+    orientation = *newOrientation;
+    if (m_MeshHolder.HasInstance())
     {
-        DALib::g_Engine->SetInstanceOrientation(MeshHolder.EngineInstance,
-                                              const_cast<Matrix*>(NewOrientation));
-        DALib::g_Engine->UpdateInstance(MeshHolder.EngineInstance, 0, nullptr);
+        DALib::g_Engine->SetInstanceOrientation(m_MeshHolder.m_EngineInstance,
+                                              const_cast<Matrix*>(newOrientation));
+        DALib::g_Engine->UpdateInstance(m_MeshHolder.m_EngineInstance, 0, nullptr);
     }
-    for (Win3D* Child = ChildHead; Child != nullptr; Child = Child->NextSibling)
-        Child->SetOrientation(NewOrientation);
+    for (CWin3D* child = childHead; child != nullptr; child = child->nextSibling)
+        child->SetOrientation(newOrientation);
 }
 
-void WinControl::Destroy()
+void CWinControl::Destroy()
 {
     // FUN_0059fb60.
-    MeshHolder.ReleaseWithAnim();
-    Win3D* Child = ChildHead;
-    while (Child != nullptr)
+    m_MeshHolder.ReleaseWithAnim();
+    CWin3D* child = childHead;
+    while (child != nullptr)
     {
-        Child->Destroy();
-        delete Child;
-        Child = ChildHead;
+        child->Destroy();
+        delete child;
+        child = childHead;
     }
-    Flags = (unsigned char)(Flags & ~(kWin3DActive | kWin3DVisible));
-    for (Win3D* Rest = ChildHead; Rest != nullptr; Rest = Rest->NextSibling)
-        Rest->Destroy();
+    m_Flags = (unsigned char)(m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+    for (CWin3D* rest = childHead; rest != nullptr; rest = rest->nextSibling)
+        rest->Destroy();
     Win3DUnregister(this);
 }
 
-void WinControl::Draw()
+void CWinControl::Draw()
 {
-    // Port-only: owners that walk their children themselves (HudTargetBase, NN_MainButton)
+    // Port-only: owners that walk their children themselves (CHUDTargetBase, NN_MainButton)
     // reach this without the Win3D draw walk, so the control sets its own HUD shift.
-    FWidescreenHudShiftScope const WidescreenScope(WidescreenHudShiftPixelsFor(this), true);
+    WidescreenHUDShiftScope const widescreenScope(WidescreenHUDShiftPixelsFor(this), true);
     // FUN_005a0760 (FUN_005a06a0 inlined).
     DrawStaticMesh();
     DrawChildren();
     PostDraw();
 }
 
-void WinControl::DrawStaticMesh()
+void CWinControl::DrawStaticMesh()
 {
     // FUN_005a06a0. The tint is the HUD chrome colour DAT_00679bb4.
-    if (GetGameOption(kGameOptDrawStaticControls) == 0 || !MeshHolder.HasInstance())
+    if (GetGameOption(GAME_OPT_DRAW_STATIC_CONTROLS) == 0 || !m_MeshHolder.HasInstance())
         return;
 
-    Win3DDisable(kWin3DDepthTest);
-    MeshHolder.UserFloats[0] =
-        (float)((double)G_HudChromeColorRgba[0] * kInv255);
-    MeshHolder.UserFloats[1] =
-        (float)((double)G_HudChromeColorRgba[1] * kInv255);
-    MeshHolder.UserFloats[2] =
-        (float)((double)G_HudChromeColorRgba[2] * kInv255);
-    MeshHolder.UserFloats[4] =
-        (float)((double)G_HudChromeColorRgba[3] * kInv255);
-    MeshHolder.SubmitWin3DEngineInstance(Win3DGetCamera(), 0, 1.0f, 0);
-    Win3DDisable(kWin3DDepthTest);
+    Win3DDisable(WIN3D_DEPTH_TEST);
+    m_MeshHolder.m_UserFloats[0] =
+        (float)((double)g_HUDChromeColorRGBA[0] * INV255);
+    m_MeshHolder.m_UserFloats[1] =
+        (float)((double)g_HUDChromeColorRGBA[1] * INV255);
+    m_MeshHolder.m_UserFloats[2] =
+        (float)((double)g_HUDChromeColorRGBA[2] * INV255);
+    m_MeshHolder.m_UserFloats[4] =
+        (float)((double)g_HUDChromeColorRGBA[3] * INV255);
+    m_MeshHolder.SubmitWin3DEngineInstance(Win3DGetCamera(), 0, 1.0f, 0);
+    Win3DDisable(WIN3D_DEPTH_TEST);
 }
 
-void WinControl::SetHiddenWithChildren(bool bHide)
+void CWinControl::SetHiddenWithChildren(bool hide)
 {
     // FUN_005a0c30.
-    for (Win3D* Child = ChildHead; Child != nullptr; Child = Child->NextSibling)
+    for (CWin3D* child = childHead; child != nullptr; child = child->nextSibling)
     {
-        WinControl* const AsControl = Child->AsWinControl();
-        if (AsControl != nullptr)
+        CWinControl* const asControl = child->AsWinControl();
+        if (asControl != nullptr)
         {
-            AsControl->SetProperty(kWinPropHide, bHide ? 1u : 0u, 0);
+            asControl->SetProperty(WIN_PROP_HIDE, hide ? 1u : 0u, 0);
         }
     }
-    if (bHide)
-        Flags = (unsigned char)(Flags & ~(kWin3DActive | kWin3DVisible));
+    if (hide)
+        m_Flags = (unsigned char)(m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
     else
-        Flags = (unsigned char)(Flags | kWin3DActive | kWin3DVisible);
+        m_Flags = (unsigned char)(m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
 }
 
-bool WinControl::MouseEvent(FWin3DMouseEvent const* Event)
+bool CWinControl::MouseEvent(Win3DMouseEvent const* event)
 {
     // FUN_005a0650: a capturing control takes every left-button event; otherwise the event
     // is taken when the cached mouse ray hits this control.
-    if (bCaptured != 0 && Event->Button == kWin3DMouseLeft)
+    if (m_Captured != 0 && event->button == WIN3D_MOUSE_LEFT)
         return true;
-    Vector Ray;
-    return HitTest(Win3DGetMouseRay(&Ray));
+    Vector ray;
+    return HitTest(Win3DGetMouseRay(&ray));
 }
 
-bool WinControl::ProcessMessage(unsigned Msg, unsigned /*A*/, unsigned /*B*/)
+bool CWinControl::ProcessMessage(unsigned msg, unsigned /*A*/, unsigned /*B*/)
 {
     // FUN_005a0840.
-    if (Msg == kWinMsgShow)
+    if (msg == WIN_MSG_SHOW)
     {
-        if (Parent != nullptr)
-            SetPosition(&Parent->Position);
-        Flags = (unsigned char)(Flags | kWin3DActive | kWin3DVisible);
+        if (parent != nullptr)
+            SetPosition(&parent->position);
+        m_Flags = (unsigned char)(m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
         return true;
     }
-    if (Msg == kWinMsgHide)
+    if (msg == WIN_MSG_HIDE)
     {
-        Flags = (unsigned char)(Flags & ~(kWin3DActive | kWin3DVisible));
+        m_Flags = (unsigned char)(m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
         return true;
     }
     return false;
 }
 
-void WinControl::DataViewSlot0(unsigned /*A*/, unsigned /*B*/)
+void CWinControl::DataViewSlot0(unsigned /*A*/, unsigned /*B*/)
 {
     // LAB_0053aaa0.
 }
 
-void WinControl::DataViewSlot1(unsigned /*A*/)
+void CWinControl::DataViewSlot1(unsigned /*A*/)
 {
     // FUN_0053e4a0.
 }
 
-void WinControl::LoadIni(char const* Path)
+void CWinControl::LoadINI(char const* path)
 {
     // LAB_0059fd10.
-    INI_Reader Ini;
-    if (!Ini.open(Path, false) || !Ini.find_header("BaseFrame") || !Ini.is_header("BaseFrame"))
+    INIReader ini;
+    if (!ini.Open(path, false) || !ini.FindHeader("BaseFrame") || !ini.IsHeader("BaseFrame"))
         return;
 
-    while (Ini.read_value())
+    while (ini.ReadValue())
     {
-        if (Ini.is_value("behavior"))
+        if (ini.IsValue("behavior"))
             continue;
-        if (Ini.is_value("mesh"))
+        if (ini.IsValue("mesh"))
         {
-            SetMesh(Ini.get_value_string(), 0);
+            SetMesh(ini.GetValueString(), 0);
             continue;
         }
-        if (Ini.is_value("offset"))
+        if (ini.IsValue("offset"))
         {
-            float const Y = Ini.get_value_float(1);
-            float const X = Ini.get_value_float(0);
-            float const Z = Ini.get_value_float(2);
-            Offset = {X, Y, Z};
-            if (!MeshHolder.HasInstance())
+            float const y = ini.GetValueFloat(1);
+            float const x = ini.GetValueFloat(0);
+            float const z = ini.GetValueFloat(2);
+            m_Offset = {x, y, z};
+            if (!m_MeshHolder.HasInstance())
                 continue;
 
-            Vector Placed;
-            Placed.z = Offset.z + Position.z;
-            Placed.y = Offset.y + Position.y;
-            Placed.x = Offset.x + Position.x;
-            SetInstancePositionAndUpdate(MeshHolder.EngineInstance, &Placed);
+            Vector placed;
+            placed.z = m_Offset.z + position.z;
+            placed.y = m_Offset.y + position.y;
+            placed.x = m_Offset.x + position.x;
+            SetInstancePositionAndUpdate(m_MeshHolder.m_EngineInstance, &placed);
             continue;
         }
-        if (Ini.is_value("subcontrol"))
+        if (ini.IsValue("subcontrol"))
             continue;
-        if (Ini.is_value("mouse_size"))
+        if (ini.IsValue("mouse_size"))
         {
-            float const Y = Ini.get_value_float(1);
-            float const X = Ini.get_value_float(0);
-            float const Z = Ini.get_value_float(2);
-            HalfExtents = {X, Y, Z};
+            float const y = ini.GetValueFloat(1);
+            float const x = ini.GetValueFloat(0);
+            float const z = ini.GetValueFloat(2);
+            m_HalfExtents = {x, y, z};
             continue;
         }
-        if (Ini.is_value("no_z_enable"))
+        if (ini.IsValue("no_z_enable"))
         {
-            bNoZEnable = (Ini.get_value_float(0) != 0.0) ? 1 : 0;
+            m_NoZEnable = (ini.GetValueFloat(0) != 0.0) ? 1 : 0;
             continue;
         }
-        if (Ini.is_value("z_order"))
+        if (ini.IsValue("z_order"))
         {
-            DrawLayer = (unsigned)(int)Ini.get_value_float(0);
+            m_DrawLayer = (unsigned)(int)ini.GetValueFloat(0);
             continue;
         }
-        if (Ini.is_value("tooltip"))
-            ToolTipIds = (int)Ini.get_value_float(0);
+        if (ini.IsValue("tooltip"))
+            m_ToolTipIDs = (int)ini.GetValueFloat(0);
     }
 
     // Every further section names a child; its class_name value picks the factory.
-    while (Ini.read_header())
+    while (ini.ReadHeader())
     {
-        char SectionName[0x100];
-        strcpy(SectionName, Ini.get_header_ptr());
-        while (Ini.read_value())
+        char sectionName[0x100];
+        strcpy(sectionName, ini.GetHeaderPtr());
+        while (ini.ReadValue())
         {
-            if (Ini.is_value("class_name"))
+            if (ini.IsValue("class_name"))
             {
-                WinFactoryCreate(SectionName, Ini.get_value_string(), this, &Ini);
+                WinFactoryCreate(sectionName, ini.GetValueString(), this, &ini);
                 break;
             }
         }
     }
 }
 
-void WinControl::SaveIni(FILE* /*File*/)
+void CWinControl::SaveINI(FILE* /*File*/)
 {
     // FUN_0053e4a0.
 }
 
-void WinControl::Slot30(unsigned /*A*/)
+void CWinControl::Slot30(unsigned /*A*/)
 {
     // FUN_0053e4a0.
 }
 
-void WinControl::SetOffset(float X, float Y, float Z)
+void CWinControl::SetOffset(float x, float y, float z)
 {
     // FUN_005a0250.
-    Vector Delta;
-    Delta.x = X - Offset.x;
-    Delta.y = Y - Offset.y;
-    Delta.z = Z - Offset.z;
-    Offset = {X, Y, Z};
-    for (Win3D* Child = ChildHead; Child != nullptr; Child = Child->NextSibling)
+    Vector delta;
+    delta.x = x - m_Offset.x;
+    delta.y = y - m_Offset.y;
+    delta.z = z - m_Offset.z;
+    m_Offset = {x, y, z};
+    for (CWin3D* child = childHead; child != nullptr; child = child->nextSibling)
     {
-        WinControl* const ChildControl = Child->AsWinControl();
-        if (ChildControl != nullptr)
-            ChildControl->AddAttachOffset(&Delta);
+        CWinControl* const childControl = child->AsWinControl();
+        if (childControl != nullptr)
+            childControl->AddAttachOffset(&delta);
     }
-    if (Parent != nullptr)
-        SetPosition(&Parent->Position);
+    if (parent != nullptr)
+        SetPosition(&parent->position);
     else
-        SetPosition(&Position);
+        SetPosition(&position);
 }
 
-void WinControl::CaptureMouse()
+void CWinControl::CaptureMouse()
 {
     // FUN_005a0300.
-    if (bCaptured != 0)
+    if (m_Captured != 0)
         return;
-    bCaptured = 1;
+    m_Captured = 1;
     Win3DPushCapture(this);
 }
 
-void WinControl::ReleaseMouse()
+void CWinControl::ReleaseMouse()
 {
     // FUN_005a0320.
-    if (bCaptured == 0)
+    if (m_Captured == 0)
         return;
-    bCaptured = 0;
+    m_Captured = 0;
     Win3DRemoveCapture(this);
 }
 
-void WinControl::ShowToolTip()
+void CWinControl::ShowToolTip()
 {
     // FUN_005a0530: the hover record's key (+0x00, compared by FUN_004bdea0 against the
     // ToolTip's +0xf4) is this control. Retail leaves the world position / half extents
     // (+0x48..+0x5f) as stack garbage; the port zeroes them.
-    FToolTipHoverInfo Info;
-    Info.AuxField = 0;                // +0x44
-    Info.bLive = 0;                   // +0x60
-    Info.Ids = (int)reinterpret_cast<intptr_t>(this); // +0x00
-    Info.IdsAlt = ToolTipIds;         // +0x04 <- +0xcc
-    NnToolTipFeedHover(&Info);        // FUN_004be370
+    ToolTipHoverInfo info;
+    info.m_AuxField = 0;                // +0x44
+    info.m_Live = 0;                   // +0x60
+    info.m_IDs = (int)reinterpret_cast<intptr_t>(this); // +0x00
+    info.m_IDsAlt = m_ToolTipIDs;         // +0x04 <- +0xcc
+    NNToolTipFeedHover(&info);        // FUN_004be370
 }
 
-void WinControl::RefreshAttachment()
+void CWinControl::RefreshAttachment()
 {
     // FUN_005a09d0: last, the PARENT (not this) is re-placed at its own position, which moves
     // this control along with its siblings.
-    for (Win3D* Child = ChildHead; Child != nullptr; Child = Child->NextSibling)
+    for (CWin3D* child = childHead; child != nullptr; child = child->nextSibling)
     {
-        WinControl* const ChildControl = Child->AsWinControl();
-        if (ChildControl != nullptr)
-            ChildControl->RefreshAttachment();
+        CWinControl* const childControl = child->AsWinControl();
+        if (childControl != nullptr)
+            childControl->RefreshAttachment();
     }
-    if (Parent != nullptr)
+    if (parent != nullptr)
     {
-        SetIdentity3x3(&AttachOrientation);
-        AttachPosition.z = 0.0f;
-        AttachPosition.y = 0.0f;
-        AttachPosition.x = 0.0f;
-        WinControl* const ParentControl = Parent->AsWinControl();
-        if (ParentControl != nullptr)
-            bAttached = ParentControl->GetHardpointTransform(HardpointName, &AttachXform)
+        SetIdentity3X3(&attachOrientation);
+        attachPosition.z = 0.0f;
+        attachPosition.y = 0.0f;
+        attachPosition.x = 0.0f;
+        CWinControl* const parentControl = parent->AsWinControl();
+        if (parentControl != nullptr)
+            m_Attached = parentControl->GetHardpointTransform(m_HardpointName, &attachXform)
                             ? 1
                             : 0;
     }
-    if (Parent != nullptr)
-        Parent->SetPosition(&Parent->Position);
+    if (parent != nullptr)
+        parent->SetPosition(&parent->position);
 }
 
-bool WinControl::GetHardpointTransform(char const* Name, Transform* OutXform)
+bool CWinControl::GetHardpointTransform(char const* name, Transform* outXform)
 {
     // FUN_005a0a70 (RET 8). *OutXform is 3x3 orientation then position; the position always has
     // +0xa8 added.
-    if (MeshHolder.HasInstance())
+    if (m_MeshHolder.HasInstance())
     {
-        const ArchetypeIndex Archetype = DALib::g_Engine->GetInstanceArchetype(MeshHolder.EngineInstance);
-        DALib::g_Engine->ReleaseHandle(Archetype);
-        FHardpointKey Key;
-        Key.Name = Name;
-        Key.Crc = DACOM_CRC::GetCRC32(Name);
-        FHardpointData hardpoint;
-        if ((unsigned char)DALib::g_Hardpoint->GetHardpoint(Archetype, &Key, &hardpoint) != 0)
+        const ArchetypeIndex archetype = DALib::g_Engine->GetInstanceArchetype(m_MeshHolder.m_EngineInstance);
+        DALib::g_Engine->ReleaseHandle(archetype);
+        HardpointKey key;
+        key.name = name;
+        key.crc = DACOM_CRC::GetCRC32(name);
+        HardpointData hardpoint;
+        if ((unsigned char)DALib::g_Hardpoint->GetHardpoint(archetype, &key, &hardpoint) != 0)
         {
-            Transform Local;
-            Local.Rotation = hardpoint.Orient;
-            Local.Translation = hardpoint.Position;
-            *OutXform = Local;
-            OutXform->Translation.x = Offset.x + OutXform->Translation.x;
-            OutXform->Translation.y = Offset.y + OutXform->Translation.y;
-            OutXform->Translation.z = Offset.z + OutXform->Translation.z;
+            Transform local;
+            local.rotation = hardpoint.orient;
+            local.translation = hardpoint.position;
+            *outXform = local;
+            outXform->translation.x = m_Offset.x + outXform->translation.x;
+            outXform->translation.y = m_Offset.y + outXform->translation.y;
+            outXform->translation.z = m_Offset.z + outXform->translation.z;
             return true;
         }
     }
-    SetIdentity3x3(&OutXform->Rotation);
-    OutXform->Translation.z = 0.0f;
-    OutXform->Translation.y = 0.0f;
-    OutXform->Translation.x = 0.0f;
-    OutXform->Translation.x = Offset.x + OutXform->Translation.x;
-    OutXform->Translation.y = Offset.y + OutXform->Translation.y;
-    OutXform->Translation.z = Offset.z + OutXform->Translation.z;
+    SetIdentity3X3(&outXform->rotation);
+    outXform->translation.z = 0.0f;
+    outXform->translation.y = 0.0f;
+    outXform->translation.x = 0.0f;
+    outXform->translation.x = m_Offset.x + outXform->translation.x;
+    outXform->translation.y = m_Offset.y + outXform->translation.y;
+    outXform->translation.z = m_Offset.z + outXform->translation.z;
     return false;
 }
 
-WinControl* WinControl::FindChild(char const* ChildName)
+CWinControl* CWinControl::FindChild(char const* childName)
 {
     // FUN_005a0bc0.
-    for (Win3D* Child = ChildHead; Child != nullptr; Child = Child->NextSibling)
+    for (CWin3D* child = childHead; child != nullptr; child = child->nextSibling)
     {
-        if (strcmp(Child->Name, ChildName) == 0)
-            return Child->AsWinControl();
+        if (strcmp(child->m_Name, childName) == 0)
+            return child->AsWinControl();
     }
     return nullptr;
 }
 
-void WinControl::SetMesh(char const* Path, char const* MaterialPath)
+void CWinControl::SetMesh(char const* path, char const* materialPath)
 {
     // FUN_0059fbd0 (RET 8). A bound instance of the same path (stricmp) is left alone.
-    if (HasInstance(this) && _stricmp(MeshPath, Path) == 0)
+    if (HasInstance(this) && _stricmp(m_MeshPath, path) == 0)
         return;
-    strcpy(MeshPath, Path);
-    MeshHolder.ReleaseWithAnim();
-    if (Path[0] != '\0')
-        MeshHolder.LoadFromPath(Path, MaterialPath, false);
+    strcpy(m_MeshPath, path);
+    m_MeshHolder.ReleaseWithAnim();
+    if (path[0] != '\0')
+        m_MeshHolder.LoadFromPath(path, materialPath, false);
     if (HasInstance(this))
     {
-        Transform Xform;
-        SetIdentity3x3(&Xform.Rotation);
-        Xform.Translation.x = Offset.x + Position.x;
-        Xform.Translation.y = Offset.y + Position.y;
-        Xform.Translation.z = Offset.z + Position.z;
-        DALib::g_Engine->SetInstanceMatrix(MeshHolder.EngineInstance, &Xform);
-        DALib::g_Engine->UpdateInstance(MeshHolder.EngineInstance, 0, nullptr);
+        Transform xform;
+        SetIdentity3X3(&xform.rotation);
+        xform.translation.x = m_Offset.x + position.x;
+        xform.translation.y = m_Offset.y + position.y;
+        xform.translation.z = m_Offset.z + position.z;
+        DALib::g_Engine->SetInstanceMatrix(m_MeshHolder.m_EngineInstance, &xform);
+        DALib::g_Engine->UpdateInstance(m_MeshHolder.m_EngineInstance, 0, nullptr);
     }
     RefreshAttachment();
 }
 
-void WinControl::PostDraw()
+void CWinControl::PostDraw()
 {
     // FUN_00401e90.
 }
 
-void WinControl::GetAttachOrientation(Matrix* OutOrientation)
+void CWinControl::GetAttachOrientation(Matrix* outOrientation)
 {
     // FUN_005a1670.
-    if (Parent != nullptr && bAttached != 0 && Parent->AsWinControl() != nullptr)
+    if (parent != nullptr && m_Attached != 0 && parent->AsWinControl() != nullptr)
     {
-        *OutOrientation = AttachOrientation;
+        *outOrientation = attachOrientation;
         return;
     }
-    Matrix Identity;
-    SetIdentity3x3(&Identity);
-    *OutOrientation = Identity;
+    Matrix identity;
+    SetIdentity3X3(&identity);
+    *outOrientation = identity;
 }
 
-void WinControl::GetAttachPosition(Vector* OutPosition)
+void CWinControl::GetAttachPosition(Vector* outPosition)
 {
     // FUN_005a1750.
-    if (Parent != nullptr && bAttached != 0 && Parent->AsWinControl() != nullptr)
+    if (parent != nullptr && m_Attached != 0 && parent->AsWinControl() != nullptr)
     {
-        *OutPosition = AttachPosition;
+        *outPosition = attachPosition;
         return;
     }
-    *OutPosition = {0.0f, 0.0f, 0.0f};
+    *outPosition = {0.0f, 0.0f, 0.0f};
 }
 
-intptr_t WinControl::SetProperty(int Msg, uintptr_t A, uintptr_t B)
+intptr_t CWinControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
     // FUN_005a13c0 (RET 0xc), jump table 0x005a1638 over Msg - 1.
-    switch (Msg)
+    switch (msg)
     {
-    case kWinPropHide:
-        if (A == 1)
-            Flags = (unsigned char)(Flags & ~(kWin3DActive | kWin3DVisible));
+    case WIN_PROP_HIDE:
+        if (a == 1)
+            m_Flags = (unsigned char)(m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
         else
-            Flags = (unsigned char)(Flags | kWin3DActive | kWin3DVisible);
+            m_Flags = (unsigned char)(m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
         return 1;
-    case kWinPropDisable:
-        Flags = (unsigned char)((Flags & ~kWin3DActive) | (A == 0 ? 1 : 0));
+    case WIN_PROP_DISABLE:
+        m_Flags = (unsigned char)((m_Flags & ~WIN3D_ACTIVE) | (a == 0 ? 1 : 0));
         return 1;
-    case kWinPropToolTip:
-        ToolTipIds = (int)A;
+    case WIN_PROP_TOOL_TIP:
+        m_ToolTipIDs = (int)a;
         return 1;
-    case kWinPropMesh:
-        SetMesh(reinterpret_cast<char const*>(A), reinterpret_cast<char const*>(B));
+    case WIN_PROP_MESH:
+        SetMesh(reinterpret_cast<char const*>(a), reinterpret_cast<char const*>(b));
         return 1;
-    case kWinPropPosition:
-        SetPosition(reinterpret_cast<Vector const*>(A));
+    case WIN_PROP_POSITION:
+        SetPosition(reinterpret_cast<Vector const*>(a));
         return 1;
-    case kWinPropOffset:
+    case WIN_PROP_OFFSET:
     {
-        float const* const NewOffset = reinterpret_cast<float const*>(A);
-        Offset = {NewOffset[0], NewOffset[1], NewOffset[2]};
+        float const* const newOffset = reinterpret_cast<float const*>(a);
+        m_Offset = {newOffset[0], newOffset[1], newOffset[2]};
         if (!HasInstance(this))
             return 0;
 
-        Vector Placed;
-        if ((PositionFlags & kWinPositionAddOffset) != 0)
+        Vector placed;
+        if ((m_PositionFlags & WIN_POSITION_ADD_OFFSET) != 0)
         {
-            Placed.x = Offset.x + Position.x;
-            Placed.y = Offset.y + Position.y;
-            Placed.z = Offset.z + Position.z;
+            placed.x = m_Offset.x + position.x;
+            placed.y = m_Offset.y + position.y;
+            placed.z = m_Offset.z + position.z;
         }
         else
         {
-            Placed = Position;
+            placed = position;
         }
-        SetInstancePositionAndUpdate(MeshHolder.EngineInstance, &Placed);
+        SetInstancePositionAndUpdate(m_MeshHolder.m_EngineInstance, &placed);
         return 0;
     }
-    case kWinPropGetOffset:
+    case WIN_PROP_GET_OFFSET:
     {
-        float* const Out = reinterpret_cast<float*>(A);
-        Out[0] = Offset.x;
-        Out[1] = Offset.y;
-        Out[2] = Offset.z;
+        float* const out = reinterpret_cast<float*>(a);
+        out[0] = m_Offset.x;
+        out[1] = m_Offset.y;
+        out[2] = m_Offset.z;
         return 0;
     }
-    case kWinPropOrientation:
+    case WIN_PROP_ORIENTATION:
         if (HasInstance(this))
         {
-            Transform Xform;
-            Xform.Rotation = *reinterpret_cast<Matrix const*>(A);
-            Xform.Translation.x = Position.x + Offset.x;
-            Xform.Translation.y = Position.y + Offset.y;
-            Xform.Translation.z = Position.z + Offset.z;
-            DALib::g_Engine->SetInstanceMatrix(MeshHolder.EngineInstance, &Xform);
-            DALib::g_Engine->UpdateInstance(MeshHolder.EngineInstance, 0, nullptr);
+            Transform xform;
+            xform.rotation = *reinterpret_cast<Matrix const*>(a);
+            xform.translation.x = position.x + m_Offset.x;
+            xform.translation.y = position.y + m_Offset.y;
+            xform.translation.z = position.z + m_Offset.z;
+            DALib::g_Engine->SetInstanceMatrix(m_MeshHolder.m_EngineInstance, &xform);
+            DALib::g_Engine->UpdateInstance(m_MeshHolder.m_EngineInstance, 0, nullptr);
         }
         return 1;
-    case kWinPropFlag2d2:
-        Field2d2 = (A != 0) ? 1 : 0;
+    case WIN_PROP_FLAG2D2:
+        m_Field2d2 = (a != 0) ? 1 : 0;
         return 1;
-    case kWinPropGetInstance:
-        return (intptr_t)MeshHolder.EngineInstance;
-    case kWinPropGetMeshPath:
-        strncpy(reinterpret_cast<char*>(A), MeshPath, (size_t)B);
+    case WIN_PROP_GET_INSTANCE:
+        return (intptr_t)m_MeshHolder.m_EngineInstance;
+    case WIN_PROP_GET_MESH_PATH:
+        strncpy(reinterpret_cast<char*>(a), m_MeshPath, (size_t)b);
         return 0;
     default:
         return 0;
     }
 }
 
-void WinControl::AddAttachOffset(Vector const* Delta)
+void CWinControl::AddAttachOffset(Vector const* delta)
 {
     // FUN_005a1380.
-    AttachPosition.x = AttachPosition.x + Delta->x;
-    AttachPosition.y = Delta->y + AttachPosition.y;
-    AttachPosition.z = Delta->z + AttachPosition.z;
+    attachPosition.x = attachPosition.x + delta->x;
+    attachPosition.y = delta->y + attachPosition.y;
+    attachPosition.z = delta->z + attachPosition.z;
 }
 
-bool WinControl::NameEquals(char const* OtherName)
+bool CWinControl::NameEquals(char const* otherName)
 {
     // FUN_00585090.
-    return strcmp(Name, OtherName) == 0;
+    return strcmp(m_Name, otherName) == 0;
 }
 
 // Retail DAT_0067dd14 -- WINFACTORY<WinControl> static (initializer LAB_0059f830, atexit
 // LAB_0059f850; Create FUN_005a1a20).
-WINFACTORY<WinControl> G_WinControlFactory("WinControl");
+CWinfactory<CWinControl> g_WinControlFactory("WinControl");

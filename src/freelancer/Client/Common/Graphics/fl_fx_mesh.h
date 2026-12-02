@@ -17,8 +17,8 @@
 struct IFxMeshFactory;
 
 // DAT_00674cdc -- the factory FUN_004f70d0 creates and FUN_004f7140 releases.
-extern IFxMeshFactory* G_FLFxMeshFactory;
+extern IFxMeshFactory* g_FLFXMeshFactory;
 
 // FUN_004f67e0 (cdecl Out): a new factory (reference count 1) into *Out -- or null when the
 // allocation failed. Returns true either way.
-bool FLFxMeshFactoryCreate(IFxMeshFactory** Out);
+bool FLFXMeshFactoryCreate(IFxMeshFactory** out);

@@ -15,39 +15,39 @@
 
 #include "Space/Cameras/space_camera_game.h"
 
-#include "Common/Graphics/client_mesh_load.h"   // FMeshHolder (FUN_00420d40)
+#include "Common/Graphics/client_mesh_load.h"   // CMeshHolder (FUN_00420d40)
 
 #include <stddef.h>
 
 // The three (position, orientation) pairs the ctor plants, at their retail offsets. The loader
 // overwrites the middle one from the cockpit mesh's "cam" part; the attach (LAB_005178e0) writes
 // the first and the eye position, the per-frame update (LAB_00517ba0) the eye position.
-struct FFirstPersonCamera : FHudCamera
+struct CFirstPersonCamera : CHUDCamera
 {
     void ScaleEnvironmentEffects() override;
     char const* GetName() override;
-    void Attach(IObjRW* Object) override;
+    void Attach(IObjRW* object) override;
     void Deactivate() override;
-    void Update(float DeltaSeconds) override;
-    void DrawScene(unsigned LayerFlags, unsigned Param2) override;
-    bool OnEvent(unsigned MsgId) override;
+    void Update(float deltaSeconds) override;
+    void DrawScene(unsigned layerFlags, unsigned param2) override;
+    bool OnEvent(unsigned msgID) override;
 
 
-    Vector CockpitHpPosition;        // +0x100  zeroed; the attach writes the "HpCockpit" hardpoint
-    Matrix CockpitHpOrientation;     // +0x10c  identity; likewise
-    Vector HeadPosition;             // +0x130  zeroed; loader fills it from IEngine slot 0x90
-    Matrix HeadOrientation;          // +0x13c  identity; loader fills it from IEngine slot 0x98
-    Vector EyePosition;              // +0x160  zeroed; the eye point the attach and update place
-    float EyeOrientation[9];         // +0x16c  identity, never written again; the update
+    Vector m_CockpitHPPosition;        // +0x100  zeroed; the attach writes the "HpCockpit" hardpoint
+    Matrix m_CockpitHPOrientation;     // +0x10c  identity; likewise
+    Vector m_HeadPosition;             // +0x130  zeroed; loader fills it from IEngine slot 0x90
+    Matrix m_HeadOrientation;          // +0x13c  identity; loader fills it from IEngine slot 0x98
+    Vector m_EyePosition;              // +0x160  zeroed; the eye point the attach and update place
+    float m_EyeOrientation[9];         // +0x16c  identity, never written again; the update
                                      //         multiplies it onto the head orientation
 
     // FUN_00420d40 builds the cockpit mesh holder in place here; FUN_00420dd0
     // loads it from the mesh and material-library names the loader collected, and its +0x04
     // (+0x194 here) is the compound instance CompoundInstanceAnalyze walks to find the
     // cockpit's camera hardpoint.
-    FMeshHolder Mesh;                // +0x190
+    CMeshHolder m_Mesh;                // +0x190
 
-    unsigned char bJustAttached;     // +0x1a0  ctor and attach set 1, the update clears it
+    unsigned char m_JustAttached;     // +0x1a0  ctor and attach set 1, the update clears it
     unsigned char Pad1A1[3];
 
     // FUN_00517180. Chains to the HUDCamera ctor, builds the mesh helper, then plants three
@@ -63,29 +63,29 @@ struct FFirstPersonCamera : FHudCamera
     // obsolete [Camera] header, loads the cockpit mesh, takes the head transform from its "cam"
     // part and finishes with the same 4:3 sanity check the third-person loader runs. Returns
     // nothing: a missing file and an odd aspect are FDUMP warnings only.
-    void Load(const char* CockpitIniPath);
+    void Load(const char* cockpitINIPath);
 };
 
 // The third-person camera sits at controller + 0x1b0 and this one at + 0x00c.
-static_assert(sizeof(FFirstPersonCamera) == 0x1a4, "FFirstPersonCamera must be 0x1a4");
-static_assert(offsetof(FFirstPersonCamera, CockpitHpPosition) == 0x100, "FP +0x100");
-static_assert(offsetof(FFirstPersonCamera, CockpitHpOrientation) == 0x10c, "FP +0x10c");
-static_assert(offsetof(FFirstPersonCamera, HeadPosition) == 0x130, "FP +0x130");
-static_assert(offsetof(FFirstPersonCamera, HeadOrientation) == 0x13c, "FP +0x13c");
-static_assert(offsetof(FFirstPersonCamera, EyePosition) == 0x160, "FP +0x160");
-static_assert(offsetof(FFirstPersonCamera, EyeOrientation) == 0x16c, "FP +0x16c");
-static_assert(offsetof(FFirstPersonCamera, Mesh) == 0x190, "FP +0x190");
-static_assert(offsetof(FFirstPersonCamera, bJustAttached) == 0x1a0, "FP +0x1a0");
+static_assert(sizeof(CFirstPersonCamera) == 0x1a4, "CFirstPersonCamera must be 0x1a4");
+static_assert(offsetof(CFirstPersonCamera, m_CockpitHPPosition) == 0x100, "FP +0x100");
+static_assert(offsetof(CFirstPersonCamera, m_CockpitHPOrientation) == 0x10c, "FP +0x10c");
+static_assert(offsetof(CFirstPersonCamera, m_HeadPosition) == 0x130, "FP +0x130");
+static_assert(offsetof(CFirstPersonCamera, m_HeadOrientation) == 0x13c, "FP +0x13c");
+static_assert(offsetof(CFirstPersonCamera, m_EyePosition) == 0x160, "FP +0x160");
+static_assert(offsetof(CFirstPersonCamera, m_EyeOrientation) == 0x16c, "FP +0x16c");
+static_assert(offsetof(CFirstPersonCamera, m_Mesh) == 0x190, "FP +0x190");
+static_assert(offsetof(CFirstPersonCamera, m_JustAttached) == 0x1a0, "FP +0x1a0");
 
 // [Cockpit] head_turn, which retail keeps in two globals rather than on the camera --
 // DAT_006135a0 and DAT_006135a4 (.data 30.0f / 25.0f; written by the loader, read by nothing).
-extern float G_CockpitHeadTurnX;    // DAT_006135a0
-extern float G_CockpitHeadTurnY;    // DAT_006135a4
+extern float g_CockpitHeadTurnX;    // DAT_006135a0
+extern float g_CockpitHeadTurnY;    // DAT_006135a4
 
-// DAT_00675220: Cockpit.cpp's lazily-filled I3DMathEngine cache (FUN_005b73e0 on first use),
+// DAT_00675220: Cockpit.cpp's lazily-filled CI3DMathEngine cache (FUN_005b73e0 on first use),
 // read by the first-person attach/update and by the rear-view update LAB_0051b0d0.
-struct I3DMathEngine;
-extern I3DMathEngine* G_FirstPersonMathEngine;
+struct CI3DMathEngine;
+extern CI3DMathEngine* g_FirstPersonMathEngine;
 
 // Slot 0x54 (0x00517330): the class name, a plain .rdata literal.
 const char* FirstPersonCameraGetName();

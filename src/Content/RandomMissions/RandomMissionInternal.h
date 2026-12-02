@@ -11,17 +11,17 @@
 namespace
 {
     // FUN_06f95e00 and its inline copies: linear find, insert at end when absent.
-    void AppendUnique(std::vector<unsigned int>* Values, unsigned int Value)
+    void AppendUnique(std::vector<unsigned int>* values, unsigned int value)
     {
-        std::vector<unsigned int>::iterator It = std::find(Values->begin(), Values->end(), Value);
-        if (It == Values->end())
-            Values->insert(Values->end(), Value);
+        std::vector<unsigned int>::iterator it = std::find(values->begin(), values->end(), value);
+        if (it == values->end())
+            values->insert(values->end(), value);
     }
 
-    void AppendUniqueInt(std::vector<int>* Values, int Value)
+    void AppendUniqueInt(std::vector<int>* values, int value)
     {
-        std::vector<int>::iterator It = std::find(Values->begin(), Values->end(), Value);
-        if (It == Values->end())
-            Values->insert(Values->end(), Value);
+        std::vector<int>::iterator it = std::find(values->begin(), values->end(), value);
+        if (it == values->end())
+            values->insert(values->end(), value);
     }
 }

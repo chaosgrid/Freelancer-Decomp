@@ -13,10 +13,10 @@
 #include "NeuroNet/Chat/chat_msg_win.h" // ChatCreateMsgWin (FUN_0046b580)
 #include "Network/connect_flow.h" // PreConnectReset (FUN_004c4a80)
 #include "dacom.h" // FDUMP
-#include "Core/dataconfig_progress.h" // GetIntroConfigState (bDrawScripts, DAT_00614a9c)
+#include "Core/dataconfig_progress.h" // GetIntroConfigState (drawScripts, DAT_00614a9c)
 #include "Common/Graphics/fade_to_black.h" // SetFadeImmediate / SetFadeTarget (FUN_00412070 / FUN_00412050)
 #include "Common/Fonts/font_imp.h"
-#include "GameFlow/Thorn/gf_script.h" // G_GfScriptManager (DAT_0066d2d0)
+#include "GameFlow/Thorn/gf_script.h" // g_GFScriptManager (DAT_0066d2d0)
 #include "Core/globals.h"
 #include "GameFlow/location_controller.h" // LeaveClientLocationBase (FUN_0043b3e0)
 #include "Common/Fonts/ids_strings.h"
@@ -24,18 +24,18 @@
 #include "Interface/loading_screen.h"
 #include "Network/login_mgr.h"
 #include "Common/Audio/sound_arch.h" // TickClientSoundMixer (FUN_00428040)
-#include "NeuroNet/nn_preferences.h"  // NnPreferences::bClosed (+0x32c)
+#include "NeuroNet/nn_preferences.h"  // CNNPreferences::bClosed (+0x32c)
 #include "NeuroNet/Controls/nn_static_control.h"
 #include "NeuroNet/Controls/nn_text_control.h"
 #include "Interface/Pages/page_account_select.h" // PageAccountSelect (DAT_0067aa10)
-#include "Interface/Pages/page_character_create.h" // PageCharacterCreate (DAT_0067a890)
-#include "Interface/Pages/page_character_select.h" // PageCharacterSelect (DAT_0067b180), G_NoCharacterId
+#include "Interface/Pages/page_character_create.h" // CPageCharacterCreate (DAT_0067a890)
+#include "Interface/Pages/page_character_select.h" // PageCharacterSelect (DAT_0067b180), g_NoCharacterID
 #include "Interface/Pages/page_character_select_single.h" // PageCharacterSelectSingle (DAT_0067ae10)
 #include "Interface/Pages/page_server_select.h"  // PageServerSelect (DAT_0067ab20)
 #include "Interface/Pages/page_options.h"
 #include "Space/player_spawn.h" // ResetMissionOfferAnswerRetail (FUN_004c55b0)
-#include "GameFlow/room_camera.h"  // FRoomCamera (FUN_0041a140's receiver)
-#include "GameFlow/room_control.h" // GetRoomObjectList (FUN_005593c0), FRoomObject
+#include "GameFlow/room_camera.h"  // CRoomCamera (FUN_0041a140's receiver)
+#include "GameFlow/room_control.h" // GetRoomObjectList (FUN_005593c0), CRoomObject
 #include "Network/server_connect.h"
 #include "Common/Audio/sound_config.h" // SetClientAudioMode (FUN_00428030)
 #include "Space/space_letterbox.h" // UpdateRoomLetterbox (FUN_0041a140)
@@ -67,56 +67,56 @@
 namespace
 {
     // .rdata:005e2724 -- the source name of the driver's frame.
-    char const kIntroCpp[] = "E:\\FL\\Scratch\\Source\\Client\\Interface\\Intro.cpp";
+    char const g_IntroCpp[] = "E:\\FL\\Scratch\\Source\\Client\\Interface\\Intro.cpp";
 
-    // EnterState case 1 column: y = Y0 - i * YStep.
-    float const kMainColumnPosX = -0.330000013f; // 0xbea8f5c3
-    float const kMainColumnPosZ = -1.0f;         // 0xbf800000
-    float const kMainColumnPosY0 = 0.155000001f; // DAT_005e3210
-    float const kMainColumnPosYStep = 0.081500001f; // DAT_005e3214
-    float const kMainColumnBoxWidth = 0.25f;
-    float const kFontLineScale = 0.002f;         // DAT_005e2554
+    // EnterState case 1 column: y = y0 - i * YStep.
+    float const MAIN_COLUMN_POS_X = -0.330000013f; // 0xbea8f5c3
+    float const MAIN_COLUMN_POS_Z = -1.0f;         // 0xbf800000
+    float const MAIN_COLUMN_POS_Y0 = 0.155000001f; // DAT_005e3210
+    float const MAIN_COLUMN_POS_Y_STEP = 0.081500001f; // DAT_005e3214
+    float const MAIN_COLUMN_BOX_WIDTH = 0.25f;
+    float const FONT_LINE_SCALE = 0.002f;         // DAT_005e2554
 
     // The "Version" TextControl position.
-    float const kVersionPosX = 0.319999993f;  // 0x3ea3d70a
-    float const kVersionPosY = -0.349999994f; // 0xbeb33333
-    float const kVersionPosZ = -1.0f;         // 0xbf800000
+    float const VERSION_POS_X = 0.319999993f;  // 0x3ea3d70a
+    float const VERSION_POS_Y = -0.349999994f; // 0xbeb33333
+    float const VERSION_POS_Z = -1.0f;         // 0xbf800000
 
-    char const kFrontButtonMesh[] = "Interface\\NeuroNet\\Inventory\\FRONT_button.cmp";
-    char const kShortOptionsBox[] = "Interface\\NeuroNet\\Inventory\\FRONT_shortoptions_box.cmp";
-    char const kInfoWindowMesh[] = "Interface\\LoadSave\\FRONT_infowindow.cmp";
+    char const g_FrontButtonMesh[] = "Interface\\NeuroNet\\Inventory\\FRONT_button.cmp";
+    char const g_ShortOptionsBox[] = "Interface\\NeuroNet\\Inventory\\FRONT_shortoptions_box.cmp";
+    char const g_InfoWindowMesh[] = "Interface\\LoadSave\\FRONT_infowindow.cmp";
 
-    char const kPageServerSelect[] = "Interface\\intro\\PAGE_ServerSelect.page";
-    char const kPageAccountSelect[] = "Interface\\intro\\PAGE_AccountSelect.page";
-    char const kPageCharacterSelect[] = "Interface\\intro\\PAGE_CharacterSelect.page";
-    char const kPageCharacterCreate[] = "Interface\\intro\\PAGE_CharacterCreate.page";
-    char const kPageCharSelectSingle[] = "Interface\\intro\\PAGE_CharSelectSingle.page";
+    char const g_PageServerSelect[] = "Interface\\intro\\PAGE_ServerSelect.page";
+    char const g_PageAccountSelect[] = "Interface\\intro\\PAGE_AccountSelect.page";
+    char const g_PageCharacterSelect[] = "Interface\\intro\\PAGE_CharacterSelect.page";
+    char const g_PageCharacterCreate[] = "Interface\\intro\\PAGE_CharacterCreate.page";
+    char const g_PageCharSelectSingle[] = "Interface\\intro\\PAGE_CharSelectSingle.page";
 
     // The five TextMsgButtons: caption IDS and ProcessMessage command.
-    struct FMainColumnSlot
+    struct MainColumnSlot
     {
-        unsigned LabelIds;
-        int Command;
+        unsigned labelIDs;
+        int command;
     };
 
-    FMainColumnSlot const kMainColumnSlots[5] = {
-        {0x4f4u, kMenuStateNewGame},
-        {0x4f5u, kMenuStateLoadGame},
-        {0x4f6u, kMenuStateMultiplayer},
-        {0x4f8u, kMenuStateOptions},
-        {0x4f9u, kMenuStateExit},
+    MainColumnSlot const g_MainColumnSlots[5] = {
+        {0x4f4u, MENU_STATE_NEW_GAME},
+        {0x4f5u, MENU_STATE_LOAD_GAME},
+        {0x4f6u, MENU_STATE_MULTIPLAYER},
+        {0x4f8u, MENU_STATE_OPTIONS},
+        {0x4f9u, MENU_STATE_EXIT},
     };
 
     // DAT_0067c200 request / DAT_0067c1fc latch.
-    int GIntroModeRequest = 0; // DAT_0067c200
-    int GIntroModeLatch = 0;   // DAT_0067c1fc
+    int g_IntroModeRequest = 0; // DAT_0067c200
+    int g_IntroModeLatch = 0;   // DAT_0067c1fc
 
     // DAT_0067c204 -- set by case 5, cleared when state 5 is left.
-    unsigned char GServerSelectActive = 0;
+    unsigned char g_ServerSelectActive = 0;
     // DAT_0067c20c -- a Win3D the driver deletes when state 10 is left while it is inactive.
     // Nothing in retail writes a non-null value (its only references are two reads and a clear
     // in FUN_00573c00, and its address is never taken), so it stays null.
-    Win3D* GOptionsChild_67c20c = nullptr;
+    CWin3D* g_OptionsChild_67c20c = nullptr;
 
     // The intro base teardown the driver inlines three times (Update's character-select polls
     // and EnterState case 12). The last store clears LocationController +0x5a (DAT_00668762),
@@ -124,259 +124,259 @@ namespace
     void LeaveIntroBase()
     {
         LeaveClientLocationBase();
-        G_GfScriptManager.Shutdown();
-        SetPlayerBaseIdRetail(0);
-        SetPlayerLocationIdRetail(0);
+        g_GFScriptManager.Shutdown();
+        SetPlayerBaseIDRetail(0);
+        SetPlayerLocationIDRetail(0);
         SetFadeImmediate(1.0f);
         SetFadeTarget(0.0f, static_cast<float>(1.0 / static_cast<double>(GetFadeDuration())));
         SetClientLocationNoServerNotify(false);
     }
 
     // Retail inlines this at each page change; `this` is never tested.
-    void ReleaseActivePageInternal(FMenuNavState* Nav)
+    void ReleaseActivePageInternal(MenuNavState* nav)
     {
-        if (Nav->ActivePage != nullptr)
+        if (nav->m_ActivePage != nullptr)
         {
-            Nav->ActivePage->Destroy();
-            Nav->ActivePage = nullptr;
+            nav->m_ActivePage->Destroy();
+            nav->m_ActivePage = nullptr;
         }
     }
 
     // Case 18's five chrome statics are members of PageCharacterSelectSingle (DAT_0067ae10,
     // +0xf4..+0x104); case 18 stores them absolutely (DAT_0067af04..DAT_0067af14), the page's
     // methods read them through `this`. Ghidra leaves this range undisassembled.
-    struct FCase18Static
+    struct Case18Static
     {
-        char const* Nickname;
-        char const* Mesh;
-        Vector Offset;
+        char const* nickname;
+        char const* mesh;
+        Vector offset;
     };
 
-    FCase18Static const kCase18Statics[5] = {
-        {"bImg", kFrontButtonMesh, {-0.34799999f, 0.19499999f, -1.0f}},
-        {"bImg", kFrontButtonMesh, {-0.34900001f, 0.11050000f, -1.0f}},
-        {"bImg", kFrontButtonMesh, {-0.34900001f, 0.029999999f, -1.0f}},
-        {"bigBox", kShortOptionsBox, {0.019999999f, -0.019999999f, -0.98000002f}},
-        {"smallBox", kInfoWindowMesh, {-0.34999999f, -0.19699999f, -1.0f}},
+    Case18Static const g_Case18Statics[5] = {
+        {"bImg", g_FrontButtonMesh, {-0.34799999f, 0.19499999f, -1.0f}},
+        {"bImg", g_FrontButtonMesh, {-0.34900001f, 0.11050000f, -1.0f}},
+        {"bImg", g_FrontButtonMesh, {-0.34900001f, 0.029999999f, -1.0f}},
+        {"bigBox", g_ShortOptionsBox, {0.019999999f, -0.019999999f, -0.98000002f}},
+        {"smallBox", g_InfoWindowMesh, {-0.34999999f, -0.19699999f, -1.0f}},
     };
 
-    Win3D*& Case18StaticSlot(PageCharacterSelectSingle& Page, int Index)
+    CWin3D*& Case18StaticSlot(CPageCharacterSelectSingle& page, int index)
     {
-        if (Index < 3)
-            return Page.ButtonImages[Index];
-        if (Index == 3)
-            return Page.BigBox;
-        return Page.SmallBox;
+        if (index < 3)
+            return page.m_ButtonImages[index];
+        if (index == 3)
+            return page.m_BigBox;
+        return page.m_SmallBox;
     }
 
     // Built before the page is loaded. Init's flags: NoWireRender, NoColoring and NoClearRender
     // set, the rest clear. The three "bImg" skip the Init on a null create; "bigBox" and
     // "smallBox" have no null test, as retail. Every entry into case 18 builds them again (no
     // latch; the page's Destroy on the way out destroys the old ones as its children).
-    void EnterCase18Chrome(PageCharacterSelectSingle& Page)
+    void EnterCase18Chrome(CPageCharacterSelectSingle& page)
     {
-        Vector const Zero = {0.0f, 0.0f, 0.0f};
-        for (int Index = 0; Index < 5; ++Index)
+        Vector const zero = {0.0f, 0.0f, 0.0f};
+        for (int index = 0; index < 5; ++index)
         {
-            FCase18Static const& Slot = kCase18Statics[Index];
-            Win3D* const Created = WinFactoryCreate(Slot.Nickname, "StaticControl", &Page, nullptr);
-            Case18StaticSlot(Page, Index) = Created;
-            if (Index < 3 && Created == nullptr)
+            Case18Static const& slot = g_Case18Statics[index];
+            CWin3D* const created = WinFactoryCreate(slot.nickname, "StaticControl", &page, nullptr);
+            Case18StaticSlot(page, index) = created;
+            if (index < 3 && created == nullptr)
                 continue;
-            static_cast<NnStaticControl*>(Created)->Init(Slot.Mesh, &Slot.Offset, nullptr, &Zero, 0, 0,
-                                                         0, 1, 1, 0, 1, 0, 0, 0, &Zero);
+            static_cast<CNNStaticControl*>(created)->Init(slot.mesh, &slot.offset, nullptr, &zero, 0, 0,
+                                                         0, 1, 1, 0, 1, 0, 0, 0, &zero);
         }
     }
 }
 
-void MenuEnterStateReleaseActivePage(FMenuNavState* Nav)
+void MenuEnterStateReleaseActivePage(MenuNavState* nav)
 {
-    ReleaseActivePageInternal(Nav);
+    ReleaseActivePageInternal(nav);
 }
 
-bool FMenuNavState::StartSinglePlayer()
+bool MenuNavState::StartSinglePlayer()
 {
     // FUN_005739c0 (thiscall on the IntroFocus).
     SetMultiPlayer(false);
-    bFromMultiplayer = 0;
+    m_FromMultiplayer = 0;
     ChatDestroyMsgWin();
-    G_LoginMgr.LoginName = L"SinglePlayer";
-    G_LoginMgr.LoginPassword = L"";
-    G_LoginMgr.ServerPassword = L"";
-    if (!ConnectToServer(g_display.ini_path.Text))
+    g_LoginMgr.m_LoginName = L"SinglePlayer";
+    g_LoginMgr.m_LoginPassword = L"";
+    g_LoginMgr.m_ServerPassword = L"";
+    if (!ConnectToServer(g_Display.m_INIPath.m_Text))
         return false;
     if (!LoginToServer())
         return false;
-    G_LoginMgr.Reset();
-    G_LoginMgr.ReloadFactions();
-    return G_LoginMgr.RequestCharacterInfo() != 0;
+    g_LoginMgr.Reset();
+    g_LoginMgr.ReloadFactions();
+    return g_LoginMgr.RequestCharacterInfo() != 0;
 }
 
 namespace
 {
     // EnterState case 1: the main menu.
-    void EnterCase1(FMenuNavState* Nav)
+    void EnterCase1(MenuNavState* nav)
     {
-        G_LoginMgr.DestroyGun();
+        g_LoginMgr.DestroyGun();
 
-        if (Nav->bFromMultiplayer != 0)
+        if (nav->m_FromMultiplayer != 0)
         {
             // Back from multiplayer: restart the single-player session (retail inlines
-            // FMenuNavState::StartSinglePlayer here).
+            // MenuNavState::StartSinglePlayer here).
             ShutdownServerConnection();
             ResetMissionOfferAnswerRetail();
-            G_LoginMgr.Reset();
-            if (!Nav->StartSinglePlayer())
-                Nav->CurrentState = kMenuStateQuit;
+            g_LoginMgr.Reset();
+            if (!nav->StartSinglePlayer())
+                nav->m_CurrentState = MENU_STATE_QUIT;
         }
 
         SetClientMouseCursorDrawFlag(1);
-        if (Nav->ActivePage != nullptr)
+        if (nav->m_ActivePage != nullptr)
         {
-            Nav->ActivePage->Destroy();
-            Nav->ActivePage = nullptr;
+            nav->m_ActivePage->Destroy();
+            nav->m_ActivePage = nullptr;
         }
 
-        TypeSelect& Column = GetTypeSelect();
-        Column.NextState = 0;
-        Column.bAnimating = 0;
-        Column.PendingCommand = 0;
-        Column.Create(nullptr, nullptr);
+        CTypeSelect& column = GetTypeSelect();
+        column.m_NextState = 0;
+        column.m_Animating = 0;
+        column.m_PendingCommand = 0;
+        column.Create(nullptr, nullptr);
 
         // The caption box height is the "Normal" font's line height (unsigned) times 0.002.
-        IFont* const NormalFont = FindMenuFontImp("Normal");
-        float const BoxHeight =
-            (float)(unsigned)NormalFont->GetLineHeight() *
-            kFontLineScale;
+        IFont* const normalFont = FindMenuFontImp("Normal");
+        float const boxHeight =
+            (float)(unsigned)normalFont->GetLineHeight() *
+            FONT_LINE_SCALE;
 
-        for (int Index = 0; Index < 5; ++Index)
+        for (int index = 0; index < 5; ++index)
         {
-            Win3D* const Created = WinFactoryCreate("bImg", "StaticControl", &Column, nullptr);
-            Column.Statics[Index] = Created;
-            if (Created == nullptr)
+            CWin3D* const created = WinFactoryCreate("bImg", "StaticControl", &column, nullptr);
+            column.m_Statics[index] = created;
+            if (created == nullptr)
                 continue;
-            float const PosY =
-                kMainColumnPosY0 - (float)Index * kMainColumnPosYStep;
+            float const posY =
+                MAIN_COLUMN_POS_Y0 - (float)index * MAIN_COLUMN_POS_Y_STEP;
             // The same Init flags as case 18's statics.
-            Vector const Offset = {kMainColumnPosX, PosY, kMainColumnPosZ};
-            Vector const ZeroVector = {0.0f, 0.0f, 0.0f};
-            static_cast<NnStaticControl*>(Created)->Init(kFrontButtonMesh, &Offset, nullptr,
-                                                         &ZeroVector, 0, 0, 0, 1, 1, 0, 1, 0, 0,
-                                                         0, &ZeroVector);
+            Vector const offset = {MAIN_COLUMN_POS_X, posY, MAIN_COLUMN_POS_Z};
+            Vector const zeroVector = {0.0f, 0.0f, 0.0f};
+            static_cast<CNNStaticControl*>(created)->Init(g_FrontButtonMesh, &offset, nullptr,
+                                                         &zeroVector, 0, 0, 0, 1, 1, 0, 1, 0, 0,
+                                                         0, &zeroVector);
         }
 
-        for (int Index = 0; Index < 5; ++Index)
+        for (int index = 0; index < 5; ++index)
         {
-            wchar_t Caption[0x40];
-            GetIdsStringWWithRawFallback(kMainColumnSlots[Index].LabelIds, Caption, 0x40);
-            Column.Buttons[Index].Init(&Column, Caption, kMainColumnBoxWidth, BoxHeight,
-                                       kMainColumnSlots[Index].Command);
+            wchar_t caption[0x40];
+            GetIDsStringWWithRawFallback(g_MainColumnSlots[index].labelIDs, caption, 0x40);
+            column.m_Buttons[index].Init(&column, caption, MAIN_COLUMN_BOX_WIDTH, boxHeight,
+                                       g_MainColumnSlots[index].command);
         }
-        for (int Index = 0; Index < 5; ++Index)
+        for (int index = 0; index < 5; ++index)
         {
-            Column.Buttons[Index].HAlign = 1; // centred
-            Column.Buttons[Index].SetFlagsE4E5(1, 1);
+            column.m_Buttons[index].m_HAlign = 1; // centred
+            column.m_Buttons[index].SetFlagsE4E5(1, 1);
         }
-        Column.AnimTime = -2.0;
+        column.m_AnimTime = -2.0;
 
-        Win3D* const VersionWin = WinFactoryCreate("Version", "TextControl", &Column, nullptr);
-        Column.Version = VersionWin;
-        if (VersionWin != nullptr)
+        CWin3D* const versionWin = WinFactoryCreate("Version", "TextControl", &column, nullptr);
+        column.m_Version = versionWin;
+        if (versionWin != nullptr)
         {
             // The text comes from property 0x1d below.
-            NnTextControl* const VersionText = static_cast<NnTextControl*>(VersionWin);
-            Vector const VersionPos = {kVersionPosX, kVersionPosY, kVersionPosZ};
-            VersionText->Init("Normal", &VersionPos, nullptr, kMainColumnBoxWidth, BoxHeight, 1.0f,
+            CNNTextControl* const versionText = static_cast<CNNTextControl*>(versionWin);
+            Vector const versionPos = {VERSION_POS_X, VERSION_POS_Y, VERSION_POS_Z};
+            versionText->Init("Normal", &versionPos, nullptr, MAIN_COLUMN_BOX_WIDTH, boxHeight, 1.0f,
                               0, 1, 0, 0);
 
-            wchar_t Format[0x100];
-            GetIdsStringWWithRawFallback(IDS_VERSION_FORMAT, Format, 0x100);
-            // The version word is the high half of g_client.packed_version (DAT_0067ecba).
-            unsigned const VersionWord =
-                ((unsigned)g_client.packed_version >> 16) & 0xffff;
-            wchar_t Text[0x100];
-            swprintf(Text, 0x100, Format, (VersionWord >> 8) & 0xff, VersionWord & 0xff);
-            VersionText->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(Text), 0);
+            wchar_t format[0x100];
+            GetIDsStringWWithRawFallback(IDS_VERSION_FORMAT, format, 0x100);
+            // The version word is the high half of g_Client.packedVersion (DAT_0067ecba).
+            unsigned const versionWord =
+                ((unsigned)g_Client.packedVersion >> 16) & 0xffff;
+            wchar_t text[0x100];
+            swprintf(text, 0x100, format, (versionWord >> 8) & 0xff, versionWord & 0xff);
+            versionText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(text), 0);
         }
 
-        Column.RegisterEvent(USER_CANCEL); // USER_CANCEL
-        Nav->ActivePage = &Column;
-        GetPageCharacterSelect().CurrentCharacter = G_NoCharacterId;
+        column.RegisterEvent(USER_CANCEL); // USER_CANCEL
+        nav->m_ActivePage = &column;
+        GetPageCharacterSelect().m_CurrentCharacter = g_NoCharacterID;
     }
 }
 
-void FMenuNavState::EnterState(int State)
+void MenuNavState::EnterState(int state)
 {
     // FUN_005743a0 (thiscall, RET 4). No test of `this`. Retail also sprintf()s
     // "EnterState %d\n" into a local nobody reads; not ported.
     RefreshLoadingProgress();
 
-    switch (State)
+    switch (state)
     {
-    case kMenuStateMainMenu:
+    case MENU_STATE_MAIN_MENU:
         EnterCase1(this);
         break;
 
-    case kMenuStateLogin:
+    case MENU_STATE_LOGIN:
         if (SinglePlayer())
         {
-            CurrentState = kMenuStateSingleCharacterSelect;
+            m_CurrentState = MENU_STATE_SINGLE_CHARACTER_SELECT;
         }
         else
         {
             LoadingScreenStart();
             // LoadAccount's result is not tested; only VerifyAccount decides.
-            CPlayerAccount Account;
-            Account.LoadAccount();
-            if (!Account.VerifyAccount())
+            CPlayerAccount account;
+            account.LoadAccount();
+            if (!account.VerifyAccount())
             {
-                CurrentState = kMenuStateServerSelect;
+                m_CurrentState = MENU_STATE_SERVER_SELECT;
                 break;
             }
             // CLoginMgr +0x1a8 -- LoginToServer sends it.
-            G_LoginMgr.bCreateAccount = 1;
+            g_LoginMgr.m_CreateAccount = 1;
             // The login name is the account's signature of the current server's +0x64 string.
-            G_LoginMgr.LoginName = std::wstring(
-                Account.GetServerSignature(G_LoginMgr.GetCurrentServer().ServerSig.c_str())
+            g_LoginMgr.m_LoginName = std::wstring(
+                account.GetServerSignature(g_LoginMgr.GetCurrentServer().serverSig.c_str())
                     .c_str());
-            G_LoginMgr.LoginPassword = std::wstring(L"");
+            g_LoginMgr.m_LoginPassword = std::wstring(L"");
             if (LoginToServer())
             {
-                G_LoginMgr.Reset();
-                CurrentState = kMenuStateCharacterSelect;
+                g_LoginMgr.Reset();
+                m_CurrentState = MENU_STATE_CHARACTER_SELECT;
             }
             else
             {
-                CurrentState = kMenuStateMultiplayer;
+                m_CurrentState = MENU_STATE_MULTIPLAYER;
             }
         }
         break;
 
-    case kMenuStateLoadGame:
-        CurrentState = kMenuStateLogin;
+    case MENU_STATE_LOAD_GAME:
+        m_CurrentState = MENU_STATE_LOGIN;
         break;
 
-    case kMenuStateMultiplayer:
+    case MENU_STATE_MULTIPLAYER:
         // Multiplayer.
         ShutdownServerConnection();
         ResetMissionOfferAnswerRetail();
-        G_LoginMgr.Reset();
+        g_LoginMgr.Reset();
         SetMultiPlayer(true);
-        bFromMultiplayer = 1;
+        m_FromMultiplayer = 1;
         ChatCreateMsgWin();
-        CurrentState = kMenuStateServerSelect;
+        m_CurrentState = MENU_STATE_SERVER_SELECT;
         {
             // No account or a failed check -> state 6, the account page.
-            CPlayerAccount Account;
-            if (!Account.LoadAccount() || !Account.VerifyAccount())
-                CurrentState = kMenuStateAccountSelect;
+            CPlayerAccount account;
+            if (!account.LoadAccount() || !account.VerifyAccount())
+                m_CurrentState = MENU_STATE_ACCOUNT_SELECT;
         }
         LoadingScreenStart();
         break;
 
-    case kMenuStateServerSelect:
+    case MENU_STATE_SERVER_SELECT:
     {
-        GetPageCharacterSelect().CurrentCharacter = G_NoCharacterId;
+        GetPageCharacterSelect().m_CurrentCharacter = g_NoCharacterID;
         LoadingScreenStart();
         ShutdownServerConnection();
         // The chat window is hidden in multiplayer.
@@ -386,202 +386,202 @@ void FMenuNavState::EnterState(int State)
             ChatShowMsgWin(false);
         // Unless the server page is already active: lists reset, the Gun made, the page loaded.
         // A failed load goes back to state 1.
-        PageServerSelect& ServerPage = GetPageServerSelect();
-        if (ActivePage == &ServerPage)
+        CPageServerSelect& serverPage = GetPageServerSelect();
+        if (m_ActivePage == &serverPage)
             break;
-        G_LoginMgr.ResetServerLists();
-        G_LoginMgr.CreateGun();
+        g_LoginMgr.ResetServerLists();
+        g_LoginMgr.CreateGun();
         ReleaseActivePageInternal(this);
-        if (!ServerPage.Desc.LoadFromFile(GetFullFilename(kPageServerSelect)))
+        if (!serverPage.m_Desc.LoadFromFile(GetFullFilename(g_PageServerSelect)))
         {
-            CurrentState = kMenuStateMainMenu;
+            m_CurrentState = MENU_STATE_MAIN_MENU;
             break;
         }
-        ServerPage.Create(nullptr, nullptr);
-        ActivePage = &ServerPage;
-        GServerSelectActive = 1;
+        serverPage.Create(nullptr, nullptr);
+        m_ActivePage = &serverPage;
+        g_ServerSelectActive = 1;
         break;
     }
 
-    case kMenuStateAccountSelect:
+    case MENU_STATE_ACCOUNT_SELECT:
     {
         // As case 5, for the account page.
         ReleaseActivePageInternal(this);
         SetClientMouseCursorDrawFlag(1);
         if (!SinglePlayer())
             ChatShowMsgWin(false);
-        PageAccountSelect& AccountPage = GetPageAccountSelect();
-        if (ActivePage == &AccountPage)
+        CPageAccountSelect& accountPage = GetPageAccountSelect();
+        if (m_ActivePage == &accountPage)
             break;
         ReleaseActivePageInternal(this);
-        if (!AccountPage.Desc.LoadFromFile(GetFullFilename(kPageAccountSelect)))
+        if (!accountPage.m_Desc.LoadFromFile(GetFullFilename(g_PageAccountSelect)))
         {
-            CurrentState = kMenuStateMainMenu;
+            m_CurrentState = MENU_STATE_MAIN_MENU;
             break;
         }
-        AccountPage.Create(nullptr, nullptr);
-        ActivePage = &AccountPage;
+        accountPage.Create(nullptr, nullptr);
+        m_ActivePage = &accountPage;
         break;
     }
 
     case 7:
-    case kMenuStateExit:
-    case kMenuStateQuit:
+    case MENU_STATE_EXIT:
+    case MENU_STATE_QUIT:
         break;
 
     case 8:
     case 15:
-        CurrentState = kMenuStateCharacterSelect;
+        m_CurrentState = MENU_STATE_CHARACTER_SELECT;
         break;
 
-    case kMenuStateCharacterSelect:
+    case MENU_STATE_CHARACTER_SELECT:
     {
         // A failed load goes back to state 1.
         PreConnectReset();
         ReleaseActivePageInternal(this);
         if (!SinglePlayer())
             ChatShowMsgWin(false);
-        PageCharacterSelect& CharacterPage = GetPageCharacterSelect();
-        if (!CharacterPage.Desc.LoadFromFile(GetFullFilename(kPageCharacterSelect)))
+        CPageCharacterSelect& characterPage = GetPageCharacterSelect();
+        if (!characterPage.m_Desc.LoadFromFile(GetFullFilename(g_PageCharacterSelect)))
         {
-            CurrentState = kMenuStateMainMenu;
+            m_CurrentState = MENU_STATE_MAIN_MENU;
             break;
         }
-        CharacterPage.Create(nullptr, nullptr);
-        ActivePage = &CharacterPage;
+        characterPage.Create(nullptr, nullptr);
+        m_ActivePage = &characterPage;
         break;
     }
 
-    case kMenuStateOptions:
+    case MENU_STATE_OPTIONS:
         ReleaseActivePageInternal(this);
         GetPageOptions().Create(nullptr, nullptr);
-        ActivePage = &GetPageOptions();
+        m_ActivePage = &GetPageOptions();
         break;
 
-    case kMenuStateEnterGame:
+    case MENU_STATE_ENTER_GAME:
         // Load the chosen character into the game.
         {
             LoadingScreenSetClear(1);
             LoadingScreenStart();
-            // With bDrawScripts (DAT_00614a9c) and latch != 4, the intro base IntroFocus::Init
+            // With drawScripts (DAT_00614a9c) and latch != 4, the intro base IntroFocus::Init
             // entered is left.
-            if (GetIntroConfigState()->bDrawScripts && GIntroModeLatch != 4)
+            if (GetIntroConfigState()->drawScripts && g_IntroModeLatch != 4)
                 LeaveIntroBase();
-            bool bSelected = false;
-            if (bHasCharacterPick != 0)
+            bool selected = false;
+            if (m_HasCharacterPick != 0)
             {
-                bSelected = G_LoginMgr.SelectCharacterById(CharacterId);
+                selected = g_LoginMgr.SelectCharacterByID(m_CharacterID);
             }
             else
             {
                 // The autosave, copied to a local first; none leaves the result false.
-                CCharacterSet::CharacterInfo const* const AutoSave =
-                    G_LoginMgr.FindAutoSaveCharacter();
-                if (AutoSave != nullptr)
+                CharacterSet::CharacterInfo const* const autoSave =
+                    g_LoginMgr.FindAutoSaveCharacter();
+                if (autoSave != nullptr)
                 {
-                    CHARACTER_ID const Local = AutoSave->Id;
-                    bSelected = G_LoginMgr.SelectCharacterById(Local);
+                    CharacterID const local = autoSave->id;
+                    selected = g_LoginMgr.SelectCharacterByID(local);
                 }
             }
             RefreshLoadingProgress();
-            if (bSelected)
+            if (selected)
             {
-                G_LoginMgr.DestroyGun();
-                CurrentState = kMenuStateInGame;
+                g_LoginMgr.DestroyGun();
+                m_CurrentState = MENU_STATE_IN_GAME;
             }
             else
             {
-                CurrentState = kMenuStateServerSelect;
+                m_CurrentState = MENU_STATE_SERVER_SELECT;
             }
         }
         break;
 
-    case kMenuStateCharacterCreate:
+    case MENU_STATE_CHARACTER_CREATE:
     {
         ReleaseActivePageInternal(this);
-        PageCharacterCreate& CreatePage = GetPageCharacterCreate();
-        if (!CreatePage.Load(GetFullFilename(kPageCharacterCreate)))
+        CPageCharacterCreate& createPage = GetPageCharacterCreate();
+        if (!createPage.Load(GetFullFilename(g_PageCharacterCreate)))
         {
-            CurrentState = kMenuStateCharacterSelect;
+            m_CurrentState = MENU_STATE_CHARACTER_SELECT;
             break;
         }
-        ActivePage = &CreatePage;
+        m_ActivePage = &createPage;
         break;
     }
 
-    case kMenuStateNewGame:
+    case MENU_STATE_NEW_GAME:
         // New Game: the Restart.fl record the single-player session listed.
         {
-            CCharacterSet::CharacterInfo const* const Restart = G_LoginMgr.FindRestartCharacter();
-            if (Restart == nullptr)
+            CharacterSet::CharacterInfo const* const restart = g_LoginMgr.FindRestartCharacter();
+            if (restart == nullptr)
             {
-                FDUMP(kFdumpError, "%s(%d) : *** ERROR: %s",
+                g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
                       "E:\\FL\\Scratch\\Source\\Client\\Interface\\Intro.cpp", 0x1d95,
                       "New game character file not found\n");
-                CurrentState = kMenuStateMainMenu;
+                m_CurrentState = MENU_STATE_MAIN_MENU;
             }
             else
             {
-                CharacterId = Restart->Id;
-                bHasCharacterPick = 1;
-                CurrentState = kMenuStateEnterGame;
+                m_CharacterID = restart->id;
+                m_HasCharacterPick = 1;
+                m_CurrentState = MENU_STATE_ENTER_GAME;
             }
         }
         break;
 
-    case kMenuStateFlasher:
+    case MENU_STATE_FLASHER:
         // Minimise, run Flasher.exe and wait for it, maximise again.
-        ShowWindow(g_client.window, SW_MINIMIZE);
+        ShowWindow(g_Client.window, SW_MINIMIZE);
         _spawnl(_P_WAIT, "Flasher.exe", "Flasher.exe", nullptr);
-        ShowWindow(g_client.window, SW_MAXIMIZE);
+        ShowWindow(g_Client.window, SW_MAXIMIZE);
         break;
 
-    case kMenuStateSingleCharacterSelect:
+    case MENU_STATE_SINGLE_CHARACTER_SELECT:
     {
         ReleaseActivePageInternal(this);
         // The path is computed before the statics are built.
-        char const* const PagePath = GetFullFilename(kPageCharSelectSingle);
-        PageCharacterSelectSingle& SinglePage = GetPageCharacterSelectSingle();
-        EnterCase18Chrome(SinglePage);
-        if (SinglePage.Desc.LoadFromFile(PagePath))
+        char const* const pagePath = GetFullFilename(g_PageCharSelectSingle);
+        CPageCharacterSelectSingle& singlePage = GetPageCharacterSelectSingle();
+        EnterCase18Chrome(singlePage);
+        if (singlePage.m_Desc.LoadFromFile(pagePath))
         {
-            SinglePage.Create(nullptr, nullptr);
-            ActivePage = &SinglePage;
+            singlePage.Create(nullptr, nullptr);
+            m_ActivePage = &singlePage;
         }
         else
         {
-            SinglePage.SlideT = -2.0;
-            CurrentState = kMenuStateMainMenu;
+            singlePage.m_SlideT = -2.0;
+            m_CurrentState = MENU_STATE_MAIN_MENU;
         }
         break;
     }
 
-    case kMenuStateReturnFromGame:
+    case MENU_STATE_RETURN_FROM_GAME:
         // Back from the game (latch 2 / 4). Latch 2 -> the character list (state 9); otherwise
         // the character by the name DAT_006732f0 kept, and on success straight back into the
         // game (0x14).
-        if (G_LoginMgr.RequestCharacterInfo() == 0)
+        if (g_LoginMgr.RequestCharacterInfo() == 0)
         {
             break;
         }
-        if (GIntroModeLatch == 2)
+        if (g_IntroModeLatch == 2)
         {
-            CurrentState = kMenuStateCharacterSelect;
+            m_CurrentState = MENU_STATE_CHARACTER_SELECT;
             break;
         }
         {
             // Retail faults inside FindCharacterByName when the character is no longer in the
             // list; the port shows the character list then, as latch 2 does above.
-            CCharacterSet::CharacterInfo* const Character =
-                G_LoginMgr.FindCharacterByName(GetPlayerCharacterNameRetail());
-            if (Character == nullptr)
+            CharacterSet::CharacterInfo* const character =
+                g_LoginMgr.FindCharacterByName(GetPlayerCharacterNameRetail());
+            if (character == nullptr)
             {
-                CurrentState = kMenuStateCharacterSelect;
+                m_CurrentState = MENU_STATE_CHARACTER_SELECT;
                 break;
             }
-            if (G_LoginMgr.SelectCharacter(Character))
+            if (g_LoginMgr.SelectCharacter(character))
             {
-                CurrentState = kMenuStateInGame;
+                m_CurrentState = MENU_STATE_IN_GAME;
             }
         }
         break;
@@ -592,57 +592,57 @@ void FMenuNavState::EnterState(int State)
     RefreshLoadingProgress();
 }
 
-int FMenuNavState::Update(float DeltaSeconds)
+int MenuNavState::Update(float deltaSeconds)
 {
     // FUN_00573eb0 (thiscall, RET 4).
-    int TransitionCode = 0;
-    bool bDidEnter = false;
+    int transitionCode = 0;
+    bool didEnter = false;
 
     // Leave the old state, enter the new one, until it settles.
-    while (CurrentState != PrevState)
+    while (m_CurrentState != m_PrevState)
     {
-        bDidEnter = true;
+        didEnter = true;
         RefreshLoadingProgress();
-        int const Leaving = PrevState;
+        int const leaving = m_PrevState;
         // Retail sprintf()s "ExitState %d\n" into a local nobody reads; not ported.
 
-        if (Leaving == kMenuStateServerSelect)
+        if (leaving == MENU_STATE_SERVER_SELECT)
         {
-            GServerSelectActive = 0;
+            g_ServerSelectActive = 0;
         }
-        else if (Leaving == kMenuStateOptions)
+        else if (leaving == MENU_STATE_OPTIONS)
         {
-            if (GOptionsChild_67c20c == nullptr || (GOptionsChild_67c20c->Flags & kWin3DActive) == 0)
+            if (g_OptionsChild_67c20c == nullptr || (g_OptionsChild_67c20c->m_Flags & WIN3D_ACTIVE) == 0)
             {
-                CurrentState = kMenuStateMainMenu;
-                if (GOptionsChild_67c20c != nullptr)
-                    delete GOptionsChild_67c20c;
-                GOptionsChild_67c20c = nullptr;
+                m_CurrentState = MENU_STATE_MAIN_MENU;
+                if (g_OptionsChild_67c20c != nullptr)
+                    delete g_OptionsChild_67c20c;
+                g_OptionsChild_67c20c = nullptr;
             }
         }
 
         RefreshLoadingProgress();
-        PrevState = CurrentState;
-        EnterState(CurrentState);
+        m_PrevState = m_CurrentState;
+        EnterState(m_CurrentState);
         RefreshLoadingProgress();
     }
 
-    // Per-state poll: retail's byte table 0x00574380 over CurrentState - 1; index 10 polls
+    // Per-state poll: retail's byte table 0x00574380 over m_CurrentState - 1; index 10 polls
     // nothing.
-    static unsigned char const kPollIndex[20] = {0, 10, 10, 10, 1, 2, 10, 10, 3, 4,
+    static unsigned char const POLL_INDEX[20] = {0, 10, 10, 10, 1, 2, 10, 10, 3, 4,
                                                  10, 10, 5, 6, 10, 10, 7, 8, 10, 9};
-    unsigned const PollSlot = (unsigned)(CurrentState - 1);
-    unsigned char const Poll = PollSlot < 20 ? kPollIndex[PollSlot] : 10;
-    switch (Poll)
+    unsigned const pollSlot = (unsigned)(m_CurrentState - 1);
+    unsigned char const poll = pollSlot < 20 ? POLL_INDEX[pollSlot] : 10;
+    switch (poll)
     {
     case 0:
     {
         // State 1: not cleared here -- EnterState case 1 clears it.
-        int const Next = GetTypeSelect().NextState;
-        if (Next != 0)
+        int const next = GetTypeSelect().m_NextState;
+        if (next != 0)
         {
-            CurrentState = Next;
-            if (Next == kMenuStateEnterGame)
+            m_CurrentState = next;
+            if (next == MENU_STATE_ENTER_GAME)
                 RefreshLoadingProgress();
         }
         break;
@@ -650,84 +650,84 @@ int FMenuNavState::Update(float DeltaSeconds)
     case 1:
     {
         // State 5: cleared once taken.
-        PageServerSelect& ServerPage = GetPageServerSelect();
-        if (ServerPage.Result != 0)
+        CPageServerSelect& serverPage = GetPageServerSelect();
+        if (serverPage.m_Result != 0)
         {
-            CurrentState = ServerPage.Result;
-            ServerPage.Result = 0;
+            m_CurrentState = serverPage.m_Result;
+            serverPage.m_Result = 0;
         }
         break;
     }
     case 2:
     {
         // State 6: cleared once taken.
-        PageAccountSelect& AccountPage = GetPageAccountSelect();
-        if (AccountPage.Result != 0)
+        CPageAccountSelect& accountPage = GetPageAccountSelect();
+        if (accountPage.m_Result != 0)
         {
-            CurrentState = AccountPage.Result;
-            AccountPage.Result = 0;
+            m_CurrentState = accountPage.m_Result;
+            accountPage.m_Result = 0;
         }
         break;
     }
     case 3:
     {
         // State 9. With the latch at 4, DAT_00668762 is cleared a second time.
-        PageCharacterSelect& CharacterPage = GetPageCharacterSelect();
-        if (CharacterPage.bLoadRequested != 0)
+        CPageCharacterSelect& characterPage = GetPageCharacterSelect();
+        if (characterPage.m_LoadRequested != 0)
         {
-            if (GetIntroConfigState()->bDrawScripts)
+            if (GetIntroConfigState()->drawScripts)
                 LeaveIntroBase();
-            if (GIntroModeLatch == 4)
+            if (g_IntroModeLatch == 4)
                 SetClientLocationNoServerNotify(false);
-            CharacterPage.bIntroBaseLeft = 1;
+            characterPage.m_IntroBaseLeft = 1;
         }
         // The Result field is not cleared.
-        if (CharacterPage.Result != 0)
+        if (characterPage.m_Result != 0)
         {
-            CurrentState = CharacterPage.Result;
-            CharacterId = CharacterPage.SelectedCharacter;
-            bHasCharacterPick = 1;
+            m_CurrentState = characterPage.m_Result;
+            m_CharacterID = characterPage.m_SelectedCharacter;
+            m_HasCharacterPick = 1;
         }
         break;
     }
     case 4:
     {
         // State 10.
-        PageOptions& Options = GetPageOptions();
-        WinControl* const Preferences = Options.Preferences;
-        if (Preferences == nullptr)
+        CPageOptions& options = GetPageOptions();
+        CWinControl* const preferences = options.m_Preferences;
+        if (preferences == nullptr)
         {
-            CurrentState = kMenuStateMainMenu;
-            Options.Result = 0;
+            m_CurrentState = MENU_STATE_MAIN_MENU;
+            options.m_Result = 0;
             break;
         }
-        // NnPreferences::bClosed (+0x32c), set by its close paths and by a failed Create.
-        bool const bClosed = static_cast<NnPreferences*>(Preferences)->bClosed != 0;
-        if (bClosed)
+        // CNNPreferences::bClosed (+0x32c), set by its close paths and by a failed Create.
+        bool const closed = static_cast<CNNPreferences*>(preferences)->m_Closed != 0;
+        if (closed)
         {
-            Win3DDeleteTree(Preferences);
-            Options.Preferences = nullptr;
-            CurrentState = kMenuStateMainMenu;
-            Options.Result = 0;
+            Win3DDeleteTree(preferences);
+            options.m_Preferences = nullptr;
+            m_CurrentState = MENU_STATE_MAIN_MENU;
+            options.m_Result = 0;
             break;
         }
-        if (Options.Result != 0)
+        if (options.m_Result != 0)
         {
-            CurrentState = Options.Result;
-            Options.Result = 0;
+            m_CurrentState = options.m_Result;
+            options.m_Result = 0;
         }
         break;
     }
     case 5:
         // State 13: the single-player start failed -- client state 1 (quit).
-        TransitionCode = kClientStateQuit;
+        transitionCode = CLIENT_STATE_QUIT;
         break;
     case 6:
     {
         // State 14. The field is not cleared.
-        PageCharacterCreate& CreatePage = GetPageCharacterCreate();
-        if (CreatePage.HasResult())
-            CurrentState = CreatePage.GetResult();
+        CPageCharacterCreate& createPage = GetPageCharacterCreate();
+        if (createPage.HasResult())
+            m_CurrentState = createPage.GetResult();
         break;
     }
     case 7:
@@ -736,26 +736,26 @@ int FMenuNavState::Update(float DeltaSeconds)
     case 8:
     {
         // State 18. Unlike state 9 there is no latch-4 write.
-        PageCharacterSelectSingle& SinglePage = GetPageCharacterSelectSingle();
-        if (SinglePage.bLoadRequested != 0)
+        CPageCharacterSelectSingle& singlePage = GetPageCharacterSelectSingle();
+        if (singlePage.m_LoadRequested != 0)
         {
-            if (GetIntroConfigState()->bDrawScripts)
+            if (GetIntroConfigState()->drawScripts)
                 LeaveIntroBase();
-            SinglePage.bIntroBaseLeft = 1;
+            singlePage.m_IntroBaseLeft = 1;
         }
         // The Result field is not cleared.
-        if (SinglePage.Result != 0)
+        if (singlePage.m_Result != 0)
         {
-            CurrentState = SinglePage.Result;
-            CharacterId = SinglePage.SelectedCharacter;
-            bHasCharacterPick = 1;
+            m_CurrentState = singlePage.m_Result;
+            m_CharacterID = singlePage.m_SelectedCharacter;
+            m_HasCharacterPick = 1;
         }
         break;
     }
     case 9:
         // State 20: into the game -- 3 when the player has a base (DAT_00673358), else 2.
-        TransitionCode =
-            (GetPlayerBaseIdRetail() & 0x3fffffff) != 0 ? kClientStateBase : kClientStateSpace;
+        transitionCode =
+            (GetPlayerBaseIDRetail() & 0x3fffffff) != 0 ? CLIENT_STATE_BASE : CLIENT_STATE_SPACE;
         break;
     default:
         break;
@@ -763,59 +763,59 @@ int FMenuNavState::Update(float DeltaSeconds)
 
     // No camera (retail passes a register that is 0 on every path): the mixer keeps its
     // listener. dt is the uncapped argument.
-    SetClientAudioMode(kClientAudioModeRtc);
-    TickClientSoundMixer(nullptr, DeltaSeconds);
+    SetClientAudioMode(CLIENT_AUDIO_MODE_RTC);
+    TickClientSoundMixer(nullptr, deltaSeconds);
 
-    if (bDidEnter)
+    if (didEnter)
     {
-        return TransitionCode;
+        return transitionCode;
     }
-    if (!GetIntroConfigState()->bDrawScripts)
-        return TransitionCode;
+    if (!GetIntroConfigState()->drawScripts)
+        return transitionCode;
 
     // Capped at 0.2 (DAT_005cf100); unordered is kept.
-    double Dt = (double)DeltaSeconds;
-    if (Dt > 0.2)
-        Dt = 0.2;
+    double dt = (double)deltaSeconds;
+    if (dt > 0.2)
+        dt = 0.2;
     // Whole milliseconds go to the script manager; the remainder is computed from the sum
     // rounded to float, while floor() takes the unrounded sum.
-    double const Sum = (double)ScriptTimeRemainder + Dt;
-    float const SumAsFloat = (float)Sum;
-    double const Milliseconds = floor(Sum * 1000.0);
-    ScriptTimeRemainder =
-        (float)((double)SumAsFloat - Milliseconds * 0.001);
-    G_GfScriptManager.Update((int)Milliseconds);
+    double const sum = (double)m_ScriptTimeRemainder + dt;
+    float const sumAsFloat = (float)sum;
+    double const milliseconds = floor(sum * 1000.0);
+    m_ScriptTimeRemainder =
+        (float)((double)sumAsFloat - milliseconds * 0.001);
+    g_GFScriptManager.Update((int)milliseconds);
 
-    float const DtFloat = (float)Dt;
-    TickClientLocationController(DtFloat);
+    float const dtFloat = (float)dt;
+    TickClientLocationController(dtFloat);
 
     // Room objects get the capped double.
-    std::list<FRoomObject*>& Objects = GetRoomObjectList();
-    for (std::list<FRoomObject*>::iterator It = Objects.begin(); It != Objects.end(); ++It)
+    std::list<CRoomObject*>& objects = GetRoomObjectList();
+    for (std::list<CRoomObject*>::iterator it = objects.begin(); it != objects.end(); ++it)
     {
-        FRoomObject* const Object = *It;
-        if (Object->bNoUpdate == 0)
-            Object->Update(Dt);
+        CRoomObject* const object = *it;
+        if (object->m_NoUpdate == 0)
+            object->Update(dt);
     }
 
     // The material animation tick takes the uncapped argument.
-    UpdateRoomLetterbox(static_cast<FRoomCamera*>(GetClientRoomCamera()), DtFloat);
-    UpdateFade(DtFloat);
-    TickMaterialAnimationPlayback(DeltaSeconds);
+    UpdateRoomLetterbox(static_cast<CRoomCamera*>(GetClientRoomCamera()), dtFloat);
+    UpdateFade(dtFloat);
+    TickMaterialAnimationPlayback(deltaSeconds);
 
     if (BeginClientRenderFrame())
     {
         LoadingScreenReset();
-        Win3DSetViewport(nullptr, kIntroCpp, 0x1ac7);
+        Win3DSetViewport(nullptr, g_IntroCpp, 0x1ac7);
         Win3DSetPipelineClearColor(0.0f, 0.0f, 0.0f, 1.0f);
-        ClearWin3DBuffers(kWin3DClearColour | kWin3DClearDepth);
+        ClearWin3DBuffers(WIN3D_CLEAR_COLOUR | WIN3D_CLEAR_DEPTH);
         DrawClientLocation();
         // Port-only: the logo sits in the top left of its 4:3 picture and goes with the main
         // menu column to the left edge (hud_widescreen.cpp).
         ImageSetWidescreenAlign(-1);
-        LogoImage.Draw();
+        m_LogoImage.Draw();
         ImageSetWidescreenAlign(0);
-        ClearWin3DBuffers(kWin3DClearDepth);
+        ClearWin3DBuffers(WIN3D_CLEAR_DEPTH);
         Win3DDrawAll();
         if (!IsClientServerTickPaused())
             DrawFade(GetClientRoomCamera());
@@ -826,45 +826,45 @@ int FMenuNavState::Update(float DeltaSeconds)
 
     // Once: the loading screen gets its progress bar, drops the startup Image and stops
     // clearing.
-    if (bLoadingScreenSettled != 0)
-        return TransitionCode;
+    if (m_LoadingScreenSettled != 0)
+        return transitionCode;
 
     LoadingScreenCreateProgressBar();
     LoadingScreenReleaseImage();
     LoadingScreenSetClear(0);
-    bLoadingScreenSettled = 1;
+    m_LoadingScreenSettled = 1;
 
-    return TransitionCode;
+    return transitionCode;
 }
 
 int MenuNavGetIntroModeLatch()
 {
-    return GIntroModeLatch;
+    return g_IntroModeLatch;
 }
 
-void MenuNavSetIntroModeRequest(int Mode)
+void MenuNavSetIntroModeRequest(int mode)
 {
     // Consumed into the latch at menu Init.
-    GIntroModeRequest = Mode;
+    g_IntroModeRequest = mode;
 }
 
 int MenuNavGetIntroModeRequest()
 {
-    return GIntroModeRequest;
+    return g_IntroModeRequest;
 }
 
 bool MenuNavIsServerSelectActive()
 {
     // FUN_00564b20. Read by WaitForServerResponse.
-    return GServerSelectActive != 0;
+    return g_ServerSelectActive != 0;
 }
 
 void MenuNavConsumeIntroModeRequest()
 {
-    GIntroModeLatch = GIntroModeRequest;
-    GIntroModeRequest = 0;
+    g_IntroModeLatch = g_IntroModeRequest;
+    g_IntroModeRequest = 0;
 }
 
 // The column's TextMsgButtons get the mouse the retail way: MouseDispatchEvents ->
-// KeyMapRouteMouseEvent -> commands 4..13 -> FWin3DInputHandler::Handle -> Win3DPick ->
+// KeyMapRouteMouseEvent -> commands 4..13 -> CWin3DInputHandler::Handle -> Win3DPick ->
 // MouseEvent; the hover from Win3DUpdateAll, the draw from Win3DDrawAll.

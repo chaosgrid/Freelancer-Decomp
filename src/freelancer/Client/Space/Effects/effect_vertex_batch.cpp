@@ -1,7 +1,7 @@
 // The growable vertex and index batch the effect draw code fills, and its flush to the renderer.
 //
 // The batch is declared in effect_vertex_batch.h; this file also holds the batch's static init
-// and shutdown and the effect math-engine cache (G_EffectMathEngine).
+// and shutdown and the effect math-engine cache (g_EffectMathEngine).
 //
 // Retail: freelancer.exe, Client\space\Effect.cpp.
 
@@ -20,32 +20,32 @@
 #include <new>
 
 // Retail DAT_00674c7c … DAT_00674cb4.
-FEffectVertexBatch G_EffectVertexBatch = {};
-unsigned char G_EffectVertexBatchDtorOnce = 0;
-I3DMathEngine* G_EffectMathEngine = nullptr; // DAT_00674f50 (Effect.cpp math cache)
+EffectVertexBatch g_EffectVertexBatch = {};
+unsigned char g_EffectVertexBatchDtorOnce = 0;
+CI3DMathEngine* g_EffectMathEngine = nullptr; // DAT_00674f50 (Effect.cpp math cache)
 
 namespace
 {
-    struct FEffectVertexBatchAutoInit
+    struct EffectVertexBatchAutoInit
     {
-        FEffectVertexBatchAutoInit()
+        EffectVertexBatchAutoInit()
         {
             EffectVertexBatchStaticInit();
         }
-        ~FEffectVertexBatchAutoInit()
+        ~EffectVertexBatchAutoInit()
         {
             EffectVertexBatchStaticShutdown();
         }
     };
 
-    FEffectVertexBatchAutoInit G_EffectVertexBatchAutoInit;
+    EffectVertexBatchAutoInit g_EffectVertexBatchAutoInit;
 
-    constexpr unsigned kEffectFvf = D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1;
-    constexpr int kDefaultGrowth = 0x80;
+    constexpr unsigned EFFECT_FVF = D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1;
+    constexpr int DEFAULT_GROWTH = 0x80;
 
     // DAT_005d9a04 — SetTextureStageState stage 0: (type,value) chain, type starts at 1.
     // Walked as: value=[p+4], next_type=[p+8], p+=8 until next_type==0.
-    int const kTssStage0[] = {
+    int const g_TssStage0[] = {
         D3DTSS_COLOROP, D3DTOP_MODULATE,
         D3DTSS_COLORARG1, D3DTA_TEXTURE,
         D3DTSS_COLORARG2, D3DTA_DIFFUSE,
@@ -56,7 +56,7 @@ namespace
     };
 
     // DAT_005d9a3c — stage 1.
-    int const kTssStage1[] = {
+    int const g_TssStage1[] = {
         D3DTSS_COLOROP, D3DTOP_DISABLE,
         D3DTSS_COLORARG1, D3DTA_TEXTURE,
         D3DTSS_COLORARG2, D3DTA_CURRENT,
@@ -67,262 +67,262 @@ namespace
     };
 
     // DAT_005d99dc — SetRenderState chain, state starts at 0x8d.
-    int const kRsSetup[] = {
+    int const g_RsSetup[] = {
         D3DRS_COLORVERTEX, 1,
         D3DRS_DIFFUSEMATERIALSOURCE, D3DMCS_COLOR1,
         0
     };
 
     // DAT_005d99f4 — restore.
-    int const kRsRestore[] = {
+    int const g_RsRestore[] = {
         D3DRS_COLORVERTEX, 0,
         0
     };
 
-    void BatchFree(void* Ptr)
+    void BatchFree(void* ptr)
     {
-        operator delete(Ptr);
+        operator delete(ptr);
     }
 
     // The index-buffer growth body of FUN_004fcb40, which the reset and push paths repeat
     // inline. VC6's operator new returns null rather than throwing, and a null leaves the batch
     // as it is (std::nothrow here). The old buffer is freed even when null.
-    void GrowIndexBuffer(FEffectVertexBatch* Batch, unsigned ExtraWords)
+    void GrowIndexBuffer(EffectVertexBatch* batch, unsigned extraWords)
     {
-        unsigned short* NewBuf = static_cast<unsigned short*>(operator new(
-            (size_t)(Batch->IndexCapacity + ExtraWords) * sizeof(unsigned short), std::nothrow));
-        if (NewBuf == nullptr)
+        unsigned short* newBuf = static_cast<unsigned short*>(operator new(
+            (size_t)(batch->m_IndexCapacity + extraWords) * sizeof(unsigned short), std::nothrow));
+        if (newBuf == nullptr)
             return;
-        if (Batch->Indices != nullptr)
-            std::memcpy(NewBuf, Batch->Indices,
-                        (size_t)Batch->IndexCapacity * sizeof(unsigned short));
-        BatchFree(Batch->Indices);
-        Batch->Indices = NewBuf;
-        Batch->IndexCapacity = Batch->IndexCapacity + ExtraWords;
+        if (batch->m_Indices != nullptr)
+            std::memcpy(newBuf, batch->m_Indices,
+                        (size_t)batch->m_IndexCapacity * sizeof(unsigned short));
+        BatchFree(batch->m_Indices);
+        batch->m_Indices = newBuf;
+        batch->m_IndexCapacity = batch->m_IndexCapacity + extraWords;
     }
 
-    void ApplyTssTable(IRenderPipeline* Pipe, int Stage, int const* Table)
+    void ApplyTssTable(IRenderPipeline* pipe, int stage, int const* table)
     {
-        int Type = Table[0];
-        int const* P = Table;
-        while (Type != 0)
+        int type = table[0];
+        int const* p = table;
+        while (type != 0)
         {
-            int const Value = P[1];
-            Pipe->SetTextureStageState(Stage, Type, Value);
-            Type = P[2];
-            P = P + 2;
+            int const value = p[1];
+            pipe->SetTextureStageState(stage, type, value);
+            type = p[2];
+            p = p + 2;
         }
     }
 
-    void ApplyRsTable(IRenderPipeline* Pipe, int const* Table)
+    void ApplyRsTable(IRenderPipeline* pipe, int const* table)
     {
-        int State = Table[0];
-        int const* P = Table;
-        while (State != 0)
+        int state = table[0];
+        int const* p = table;
+        while (state != 0)
         {
-            int const Value = P[1];
-            Pipe->SetRenderState((D3DRENDERSTATETYPE)State, Value);
-            State = P[2];
-            P = P + 2;
+            int const value = p[1];
+            pipe->SetRenderState((D3DRENDERSTATETYPE)state, value);
+            state = p[2];
+            p = p + 2;
         }
     }
 
     // FUN_00425640 — the shape's GPU texture handle for a frame, or 0 without a texture.
-    void* ResolveBeamTextureHandle(void* ShapeObj, int Frame)
+    void* ResolveBeamTextureHandle(void* shapeObj, int frame)
     {
-        return (static_cast<FTexShape const*>(ShapeObj))->GetGpuHandle(Frame);
+        return (static_cast<TexShape const*>(shapeObj))->GetGPUHandle(frame);
     }
 }
 
 void EffectVertexBatchStaticInit()
 {
-    G_EffectVertexBatch.Vertices = nullptr;
-    G_EffectVertexBatch.VertCount = 0;
-    G_EffectVertexBatch.Indices = nullptr;
-    G_EffectVertexBatch.IndexCount = 0;
-    G_EffectVertexBatch.Pipeline = nullptr;
-    G_EffectVertexBatch.VertCapacity = 0;
-    G_EffectVertexBatch.IndexCapacity = 0;
-    G_EffectVertexBatch.bCloseLoop = 0;
-    G_EffectVertexBatch.bStripMode = 0;
-    G_EffectVertexBatch.StripCounter = 0;
-    G_EffectVertexBatch.Type = 1;
-    G_EffectVertexBatch.Fvf = kEffectFvf;
-    G_EffectVertexBatch.Growth = kDefaultGrowth;
-    G_EffectVertexBatch.ColorA = 0xff;
-    G_EffectVertexBatch.ColorB = 0xff;
-    G_EffectVertexBatch.ColorG = 0xff;
-    G_EffectVertexBatch.ColorR = 0xff;
-    G_EffectVertexBatch.V = 0.0f;
-    G_EffectVertexBatch.U = 0.0f;
+    g_EffectVertexBatch.m_Vertices = nullptr;
+    g_EffectVertexBatch.m_VertCount = 0;
+    g_EffectVertexBatch.m_Indices = nullptr;
+    g_EffectVertexBatch.m_IndexCount = 0;
+    g_EffectVertexBatch.m_Pipeline = nullptr;
+    g_EffectVertexBatch.m_VertCapacity = 0;
+    g_EffectVertexBatch.m_IndexCapacity = 0;
+    g_EffectVertexBatch.m_CloseLoop = 0;
+    g_EffectVertexBatch.m_StripMode = 0;
+    g_EffectVertexBatch.m_StripCounter = 0;
+    g_EffectVertexBatch.m_Type = 1;
+    g_EffectVertexBatch.m_Fvf = EFFECT_FVF;
+    g_EffectVertexBatch.m_Growth = DEFAULT_GROWTH;
+    g_EffectVertexBatch.m_ColorA = 0xff;
+    g_EffectVertexBatch.m_ColorB = 0xff;
+    g_EffectVertexBatch.m_ColorG = 0xff;
+    g_EffectVertexBatch.m_ColorR = 0xff;
+    g_EffectVertexBatch.m_V = 0.0f;
+    g_EffectVertexBatch.m_U = 0.0f;
 }
 
 void EffectVertexBatchStaticShutdown()
 {
-    if ((G_EffectVertexBatchDtorOnce & 1) != 0)
+    if ((g_EffectVertexBatchDtorOnce & 1) != 0)
         return;
-    G_EffectVertexBatchDtorOnce =
-        (unsigned char)(G_EffectVertexBatchDtorOnce | 1u);
+    g_EffectVertexBatchDtorOnce =
+        (unsigned char)(g_EffectVertexBatchDtorOnce | 1u);
 
-    if (G_EffectVertexBatch.Pipeline != nullptr)
+    if (g_EffectVertexBatch.m_Pipeline != nullptr)
     {
-        G_EffectVertexBatch.Pipeline->Release();
-        G_EffectVertexBatch.Pipeline = nullptr;
+        g_EffectVertexBatch.m_Pipeline->Release();
+        g_EffectVertexBatch.m_Pipeline = nullptr;
     }
-    if (G_EffectVertexBatch.Vertices != nullptr)
+    if (g_EffectVertexBatch.m_Vertices != nullptr)
     {
-        BatchFree(G_EffectVertexBatch.Vertices);
-        G_EffectVertexBatch.Vertices = nullptr;
+        BatchFree(g_EffectVertexBatch.m_Vertices);
+        g_EffectVertexBatch.m_Vertices = nullptr;
     }
-    if (G_EffectVertexBatch.Indices != nullptr)
+    if (g_EffectVertexBatch.m_Indices != nullptr)
     {
-        BatchFree(G_EffectVertexBatch.Indices);
-        G_EffectVertexBatch.Indices = nullptr;
+        BatchFree(g_EffectVertexBatch.m_Indices);
+        g_EffectVertexBatch.m_Indices = nullptr;
     }
 }
 
-void FEffectVertexBatch::Destroy()
+void EffectVertexBatch::Destroy()
 {
     // FUN_0046e9c0. The buffers are freed without a null test.
-    if (Pipeline != nullptr)
+    if (m_Pipeline != nullptr)
     {
-        Pipeline->Release();
-        Pipeline = nullptr;
+        m_Pipeline->Release();
+        m_Pipeline = nullptr;
     }
-    BatchFree(Vertices);
-    Vertices = nullptr;
-    BatchFree(Indices);
-    Indices = nullptr;
+    BatchFree(m_Vertices);
+    m_Vertices = nullptr;
+    BatchFree(m_Indices);
+    m_Indices = nullptr;
 }
 
-void FEffectVertexBatch::GrowVertices()
+void EffectVertexBatch::GrowVertices()
 {
     // FUN_0046ecd0: nothing while count < capacity (unsigned). Otherwise grow by +0x1c; a null
     // from VC6's operator new leaves the batch untouched (std::nothrow here), and the old buffer
     // is freed even when null.
-    if ((unsigned)VertCount < VertCapacity)
+    if ((unsigned)m_VertCount < m_VertCapacity)
         return;
 
-    FEffectVertex* NewBuf = static_cast<FEffectVertex*>(operator new(
-        (size_t)((unsigned)Growth + VertCapacity) *
-            sizeof(FEffectVertex),
+    EffectVertex* newBuf = static_cast<EffectVertex*>(operator new(
+        (size_t)((unsigned)m_Growth + m_VertCapacity) *
+            sizeof(EffectVertex),
         std::nothrow));
-    if (NewBuf == nullptr)
+    if (newBuf == nullptr)
         return;
 
-    if (Vertices != nullptr)
-        std::memcpy(NewBuf, Vertices,
-                    (size_t)VertCapacity * sizeof(FEffectVertex));
-    BatchFree(Vertices);
-    Vertices = NewBuf;
-    VertCapacity = VertCapacity + (unsigned)Growth;
+    if (m_Vertices != nullptr)
+        std::memcpy(newBuf, m_Vertices,
+                    (size_t)m_VertCapacity * sizeof(EffectVertex));
+    BatchFree(m_Vertices);
+    m_Vertices = newBuf;
+    m_VertCapacity = m_VertCapacity + (unsigned)m_Growth;
 }
 
-void FEffectVertexBatch::Reset()
+void EffectVertexBatch::Reset()
 {
-    VertCount = 0;
-    bStripMode = 0;
-    bCloseLoop = 0;
-    StripCounter = 0;
-    IndexCount = 0;
+    m_VertCount = 0;
+    m_StripMode = 0;
+    m_CloseLoop = 0;
+    m_StripCounter = 0;
+    m_IndexCount = 0;
     GrowVertices();
-    if (IndexCapacity < (unsigned)IndexCount + 1)
-        GrowIndexBuffer(this, (unsigned)(Growth * 3));
+    if (m_IndexCapacity < (unsigned)m_IndexCount + 1)
+        GrowIndexBuffer(this, (unsigned)(m_Growth * 3));
 }
 
-int FEffectVertexBatch::Append(float X, float Y, float Z)
+int EffectVertexBatch::Append(float x, float y, float z)
 {
-    if (bStripMode != 0)
+    if (m_StripMode != 0)
     {
-        if ((StripCounter & 3) == 3)
+        if ((m_StripCounter & 3) == 3)
         {
-            VertCount = VertCount + 2;
+            m_VertCount = m_VertCount + 2;
             GrowVertices();
-            FEffectVertex* Base = Vertices;
-            int const C = VertCount;
-            Base[C - 2] = Base[C - 5];
-            Base[C - 1] = Base[C - 3];
+            EffectVertex* base = m_Vertices;
+            int const c = m_VertCount;
+            base[c - 2] = base[c - 5];
+            base[c - 1] = base[c - 3];
         }
-        StripCounter = StripCounter + 1;
+        m_StripCounter = m_StripCounter + 1;
     }
 
-    FEffectVertex* Vert = &Vertices[VertCount];
-    Vert->R = ColorR;
-    Vert->G = ColorG;
-    Vert->B = ColorB;
-    Vert->A = ColorA;
-    Vert->U = U;
-    Vert->V = V;
-    Vert->X = X;
-    Vert->Y = Y;
-    Vert->Z = Z;
-    VertCount = VertCount + 1;
+    EffectVertex* vert = &m_Vertices[m_VertCount];
+    vert->r = m_ColorR;
+    vert->g = m_ColorG;
+    vert->b = m_ColorB;
+    vert->a = m_ColorA;
+    vert->u = m_U;
+    vert->v = m_V;
+    vert->x = x;
+    vert->y = y;
+    vert->z = z;
+    m_VertCount = m_VertCount + 1;
     GrowVertices();
-    return VertCount - 1;
+    return m_VertCount - 1;
 }
 
-void FEffectVertexBatch::EnsureIndices(int Needed)
+void EffectVertexBatch::EnsureIndices(int needed)
 {
-    if (IndexCapacity >= (unsigned)(IndexCount + Needed))
+    if (m_IndexCapacity >= (unsigned)(m_IndexCount + needed))
         return;
-    GrowIndexBuffer(this, (unsigned)(Growth * 3));
+    GrowIndexBuffer(this, (unsigned)(m_Growth * 3));
 }
 
-void FEffectVertexBatch::PushTriangle(unsigned short I0, unsigned short I1, unsigned short I2)
+void EffectVertexBatch::PushTriangle(unsigned short i0, unsigned short i1, unsigned short i2)
 {
-    if (IndexCapacity < (unsigned)(IndexCount + 3))
-        GrowIndexBuffer(this, (unsigned)(Growth * 3));
+    if (m_IndexCapacity < (unsigned)(m_IndexCount + 3))
+        GrowIndexBuffer(this, (unsigned)(m_Growth * 3));
 
-    Indices[IndexCount] = I0;
-    IndexCount = IndexCount + 1;
-    Indices[IndexCount] = I1;
-    IndexCount = IndexCount + 1;
-    Indices[IndexCount] = I2;
-    IndexCount = IndexCount + 1;
+    m_Indices[m_IndexCount] = i0;
+    m_IndexCount = m_IndexCount + 1;
+    m_Indices[m_IndexCount] = i1;
+    m_IndexCount = m_IndexCount + 1;
+    m_Indices[m_IndexCount] = i2;
+    m_IndexCount = m_IndexCount + 1;
 }
 
-void FEffectVertexBatch::PushQuad(unsigned short I0, unsigned short I1, unsigned short I2,
-                                  unsigned short I3)
+void EffectVertexBatch::PushQuad(unsigned short i0, unsigned short i1, unsigned short i2,
+                                  unsigned short i3)
 {
-    if (IndexCapacity < (unsigned)(IndexCount + 6))
-        GrowIndexBuffer(this, (unsigned)(Growth * 3));
+    if (m_IndexCapacity < (unsigned)(m_IndexCount + 6))
+        GrowIndexBuffer(this, (unsigned)(m_Growth * 3));
 
-    Indices[IndexCount] = I0;
-    IndexCount = IndexCount + 1;
-    Indices[IndexCount] = I1;
-    IndexCount = IndexCount + 1;
-    Indices[IndexCount] = I2;
-    IndexCount = IndexCount + 1;
-    Indices[IndexCount] = I0;
-    IndexCount = IndexCount + 1;
-    Indices[IndexCount] = I2;
-    IndexCount = IndexCount + 1;
-    Indices[IndexCount] = I3;
-    IndexCount = IndexCount + 1;
+    m_Indices[m_IndexCount] = i0;
+    m_IndexCount = m_IndexCount + 1;
+    m_Indices[m_IndexCount] = i1;
+    m_IndexCount = m_IndexCount + 1;
+    m_Indices[m_IndexCount] = i2;
+    m_IndexCount = m_IndexCount + 1;
+    m_Indices[m_IndexCount] = i0;
+    m_IndexCount = m_IndexCount + 1;
+    m_Indices[m_IndexCount] = i2;
+    m_IndexCount = m_IndexCount + 1;
+    m_Indices[m_IndexCount] = i3;
+    m_IndexCount = m_IndexCount + 1;
 }
 
-void FEffectVertexBatch::SetColor(float R, float G, float B)
+void EffectVertexBatch::SetColor(float r, float g, float b)
 {
     // FUN_004fc950: each argument * 255.0 (double 0x005c89c0) truncated, the low byte stored.
-    ColorR = (unsigned char)(long)((double)R * 255.0);
-    ColorG = (unsigned char)(long)((double)G * 255.0);
-    ColorB = (unsigned char)(long)((double)B * 255.0);
-    ColorA = 0xff;
+    m_ColorR = (unsigned char)(long)((double)r * 255.0);
+    m_ColorG = (unsigned char)(long)((double)g * 255.0);
+    m_ColorB = (unsigned char)(long)((double)b * 255.0);
+    m_ColorA = 0xff;
 }
 
 // FUN_004f9de0. Its sole caller is the beam branch of FUN_004f7480. It works on the Effect.cpp
 // batch DAT_00674c7c directly; DALib::g_Pipeline is re-read for every call and never tested.
-void EffectVertexBatchFlush(ICamera* Cam)
+void EffectVertexBatchFlush(ICamera* cam)
 {
-    FEffectVertexBatch* const Batch = &G_EffectVertexBatch;
+    EffectVertexBatch* const batch = &g_EffectVertexBatch;
 
     DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_TEXCOORDINDEX, 0);
-    ApplyTssTable(DALib::g_Pipeline, 0, kTssStage0);
-    ApplyTssTable(DALib::g_Pipeline, 1, kTssStage1);
-    ApplyRsTable(DALib::g_Pipeline, kRsSetup);
+    ApplyTssTable(DALib::g_Pipeline, 0, g_TssStage0);
+    ApplyTssTable(DALib::g_Pipeline, 1, g_TssStage1);
+    ApplyRsTable(DALib::g_Pipeline, g_RsSetup);
 
     // The code_beam texture (DAT_00674f54), frame 0.
-    DALib::g_Pipeline->SetTextureStageTexture(0, ResolveBeamTextureHandle(G_BeamEffectTexture, 0));
+    DALib::g_Pipeline->SetTextureStageTexture(0, ResolveBeamTextureHandle(g_BeamEffectTexture, 0));
 
     DALib::g_Pipeline->SetRenderState(D3DRS_CLIPPING, 1);  // CLIPPING
     DALib::g_Pipeline->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);  // CULLMODE = NONE
@@ -332,43 +332,43 @@ void EffectVertexBatchFlush(ICamera* Cam)
     DALib::g_Pipeline->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_ONE);  // SRCBLEND = ONE
     DALib::g_Pipeline->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_ONE);  // DESTBLEND = ONE
 
-    int SavedLighting = 0;
-    DALib::g_Pipeline->GetRenderState(D3DRS_LIGHTING, &SavedLighting);
+    int savedLighting = 0;
+    DALib::g_Pipeline->GetRenderState(D3DRS_LIGHTING, &savedLighting);
     DALib::g_Pipeline->SetRenderState(D3DRS_LIGHTING, 0);
 
-    IRenderPipeline* const ModelviewPipe = DALib::g_Pipeline;
-    ModelviewPipe->SetModelview(Cam->GetViewTransform());
+    IRenderPipeline* const modelviewPipe = DALib::g_Pipeline;
+    modelviewPipe->SetModelview(cam->GetViewTransform());
 
     // The batch's pipeline reference (DAT_00674c94) is replaced; retail's own null test on the
     // smart-pointer assignment.
-    if (Batch->Pipeline != nullptr)
+    if (batch->m_Pipeline != nullptr)
     {
-        Batch->Pipeline->Release();
-        Batch->Pipeline = nullptr;
+        batch->m_Pipeline->Release();
+        batch->m_Pipeline = nullptr;
     }
-    IRenderPipeline* const Taken = DALib::g_Pipeline;
-    if (Taken != nullptr)
+    IRenderPipeline* const taken = DALib::g_Pipeline;
+    if (taken != nullptr)
     {
-        Batch->Pipeline = Taken;
-        Taken->AddRef();
+        batch->m_Pipeline = taken;
+        taken->AddRef();
     }
 
     // No count or buffer test.
-    if (Batch->Pipeline != nullptr)
+    if (batch->m_Pipeline != nullptr)
     {
-        Batch->Pipeline->DrawIndexedPrimitiveUp(
-            4, Batch->Fvf, Batch->Vertices, (unsigned)Batch->VertCount,
-            Batch->Indices, (unsigned)Batch->IndexCount, 0);
-        if (Batch->Pipeline != nullptr)
+        batch->m_Pipeline->DrawIndexedPrimitiveUp(
+            4, batch->m_Fvf, batch->m_Vertices, (unsigned)batch->m_VertCount,
+            batch->m_Indices, (unsigned)batch->m_IndexCount, 0);
+        if (batch->m_Pipeline != nullptr)
         {
-            Batch->Pipeline->Release();
-            Batch->Pipeline = nullptr;
+            batch->m_Pipeline->Release();
+            batch->m_Pipeline = nullptr;
         }
     }
 
-    DALib::g_Pipeline->SetRenderState(D3DRS_LIGHTING, SavedLighting);
+    DALib::g_Pipeline->SetRenderState(D3DRS_LIGHTING, savedLighting);
     DALib::g_Pipeline->SetRenderState(D3DRS_ALPHABLENDENABLE, 0);
     DALib::g_Pipeline->SetRenderState(D3DRS_ZWRITEENABLE, 1);
     DALib::g_Pipeline->SetRenderState(D3DRS_CULLMODE, D3DCULL_CW);
-    ApplyRsTable(DALib::g_Pipeline, kRsRestore);
+    ApplyRsTable(DALib::g_Pipeline, g_RsRestore);
 }

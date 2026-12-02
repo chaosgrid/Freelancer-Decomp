@@ -24,10 +24,10 @@
 
 namespace
 {
-    static const int kUiSoundTableCount = 0x2d;
+    static const int UI_SOUND_TABLE_COUNT = 0x2d;
 
     // DAT_006149e8.
-    static const char* kUiSoundNames[kUiSoundTableCount] = {
+    static const char* g_UISoundNames[UI_SOUND_TABLE_COUNT] = {
         "ui_select_item",                    // 0
         "ui_item_select",                    // 1
         "ui_window_open",                    // 2
@@ -76,119 +76,119 @@ namespace
     };
 
     // DAT_0067a4a8 -- cached SoundArch pointers.
-    Archetype::ISound* GUiSoundTable[kUiSoundTableCount] = {};
+    Archetype::ISound* g_UISoundTable[UI_SOUND_TABLE_COUNT] = {};
 
 }
 
-void InitUiSoundTable()
+void InitUISoundTable()
 {
     // FUN_00564520.
-    for (int Index = 0; Index < kUiSoundTableCount; ++Index)
-        GUiSoundTable[Index] = nullptr;
+    for (int index = 0; index < UI_SOUND_TABLE_COUNT; ++index)
+        g_UISoundTable[index] = nullptr;
 }
 
-int FindUiSoundSlot(const char* Name)
+int FindUISoundSlot(const char* name)
 {
     // FUN_00564610 (cdecl). No test of Name.
-    for (int Index = 0; Index < kUiSoundTableCount; ++Index)
+    for (int index = 0; index < UI_SOUND_TABLE_COUNT; ++index)
     {
-        if (_stricmp(kUiSoundNames[Index], Name) == 0)
-            return Index;
+        if (_stricmp(g_UISoundNames[index], name) == 0)
+            return index;
     }
     return -1;
 }
 
-void PlayUiSoundSlot(unsigned int Slot)
+void PlayUISoundSlot(unsigned int slot)
 {
     // FUN_00564570: no range check and no init latch. An empty cache slot is filled lazily, with
     // no null test on the lookup.
-    if (GUiSoundTable[Slot] == nullptr)
+    if (g_UISoundTable[slot] == nullptr)
     {
-        char const* const Name = kUiSoundNames[Slot];
-        ID_String NicknameId;
-        NicknameId.Id = CreateID(Name);
-        GUiSoundTable[Slot] = LookupClientSoundArch(&NicknameId);
-        AcquireClientSoundArch(GUiSoundTable[Slot]);
+        char const* const name = g_UISoundNames[slot];
+        IDString nicknameID;
+        nicknameID.m_ID = CreateID(name);
+        g_UISoundTable[slot] = LookupClientSoundArch(&nicknameID);
+        AcquireClientSoundArch(g_UISoundTable[slot]);
     }
-    PlayClientSoundArchIfIdle(GUiSoundTable[Slot], nullptr, nullptr);
+    PlayClientSoundArchIfIdle(g_UISoundTable[slot], nullptr, nullptr);
 }
 
-void PlayUiSoundSlotFlag1(unsigned int Slot)
+void PlayUISoundSlotFlag1(unsigned int slot)
 {
     // FUN_00564650: a 0x18-byte play key, the +0x04 byte (flags & 0xf8) | 1. Deviation: retail
     // keeps bits 3..7 of that byte and the dword's upper three bytes from stack garbage; the port
     // zeroes them.
-    if (GUiSoundTable[Slot] == nullptr)
+    if (g_UISoundTable[slot] == nullptr)
     {
-        char const* const Name = kUiSoundNames[Slot];
-        ID_String NicknameId;
-        NicknameId.Id = CreateID(Name);
-        GUiSoundTable[Slot] = LookupClientSoundArch(&NicknameId);
-        AcquireClientSoundArch(GUiSoundTable[Slot]);
+        char const* const name = g_UISoundNames[slot];
+        IDString nicknameID;
+        nicknameID.m_ID = CreateID(name);
+        g_UISoundTable[slot] = LookupClientSoundArch(&nicknameID);
+        AcquireClientSoundArch(g_UISoundTable[slot]);
     }
-    unsigned Key[6] = {0, 1, 0, 0, 0, 0};
-    PlayClientSoundArchIfIdle(GUiSoundTable[Slot], Key, nullptr);
+    unsigned key[6] = {0, 1, 0, 0, 0, 0};
+    PlayClientSoundArchIfIdle(g_UISoundTable[slot], key, nullptr);
 }
 
-void PlayOrRewindUiSoundSlot(unsigned int Slot)
+void PlayOrRewindUISoundSlot(unsigned int slot)
 {
     // FUN_005645c0. No range check, no init latch.
-    if (GUiSoundTable[Slot] == nullptr)
+    if (g_UISoundTable[slot] == nullptr)
     {
-        char const* const Name = kUiSoundNames[Slot];
-        ID_String NicknameId;
-        NicknameId.Id = CreateID(Name);
-        GUiSoundTable[Slot] = LookupClientSoundArch(&NicknameId);
-        AcquireClientSoundArch(GUiSoundTable[Slot]);
+        char const* const name = g_UISoundNames[slot];
+        IDString nicknameID;
+        nicknameID.m_ID = CreateID(name);
+        g_UISoundTable[slot] = LookupClientSoundArch(&nicknameID);
+        AcquireClientSoundArch(g_UISoundTable[slot]);
     }
     // It never stops anything.
-    PlayOrRewindClientSoundArch(GUiSoundTable[Slot], nullptr, nullptr);
+    PlayOrRewindClientSoundArch(g_UISoundTable[slot], nullptr, nullptr);
 }
 
-void StopUiSoundSlot(unsigned int Slot)
+void StopUISoundSlot(unsigned int slot)
 {
     // FUN_005646e0: no lazy fill, no range check.
-    StopClientSoundArch(GUiSoundTable[Slot]);
+    StopClientSoundArch(g_UISoundTable[slot]);
 }
 
-void PlayUiRolloverSound()
+void PlayUIRolloverSound()
 {
     // FUN_00564700: a plain start, not the if-idle variant.
     if (!IsClientIntroEnvironment() && !IsClientServerTickPaused())
         return;
-    unsigned int const Slot = kUiSoundRollover;
-    if (GUiSoundTable[Slot] == nullptr)
+    unsigned int const slot = UI_SOUND_ROLLOVER;
+    if (g_UISoundTable[slot] == nullptr)
     {
-        char const* const Name = kUiSoundNames[Slot];
-        ID_String NicknameId;
-        NicknameId.Id = CreateID(Name);
-        GUiSoundTable[Slot] = LookupClientSoundArch(&NicknameId);
-        AcquireClientSoundArch(GUiSoundTable[Slot]);
+        char const* const name = g_UISoundNames[slot];
+        IDString nicknameID;
+        nicknameID.m_ID = CreateID(name);
+        g_UISoundTable[slot] = LookupClientSoundArch(&nicknameID);
+        AcquireClientSoundArch(g_UISoundTable[slot]);
     }
-    PlayClientSoundArch(GUiSoundTable[Slot], nullptr, nullptr, 0);
+    PlayClientSoundArch(g_UISoundTable[slot], nullptr, nullptr, 0);
 }
 
-bool IsAnyUiSoundPlaying()
+bool IsAnyUISoundPlaying()
 {
     // FUN_00564760.
-    for (int Index = 0; Index < kUiSoundTableCount; ++Index)
+    for (int index = 0; index < UI_SOUND_TABLE_COUNT; ++index)
     {
-        if (GUiSoundTable[Index] == nullptr)
+        if (g_UISoundTable[index] == nullptr)
             continue;
-        if (CountClientSoundArchSources(GUiSoundTable[Index]) != 0)
+        if (CountClientSoundArchSources(g_UISoundTable[index]) != 0)
             return true;
     }
     return false;
 }
 
-// FUN_00564540. No init latch: the table is static storage, zero before InitUiSoundTable runs.
-void ShutdownUiSoundTable()
+// FUN_00564540. No init latch: the table is static storage, zero before InitUISoundTable runs.
+void ShutdownUISoundTable()
 {
-    for (int Index = 0; Index < kUiSoundTableCount; ++Index)
+    for (int index = 0; index < UI_SOUND_TABLE_COUNT; ++index)
     {
-        if (GUiSoundTable[Index] == nullptr)
+        if (g_UISoundTable[index] == nullptr)
             continue;
-        ReleaseClientSoundArch(GUiSoundTable[Index]);
-        GUiSoundTable[Index] = nullptr;
+        ReleaseClientSoundArch(g_UISoundTable[index]);
+        g_UISoundTable[index] = nullptr;
     }
 }

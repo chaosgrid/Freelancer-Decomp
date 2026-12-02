@@ -17,62 +17,62 @@
 
 // Vtable 0x005cbc0c, operator new(0x80) in FUN_0044a030 and FUN_0044e430.
 
-class HardpointSummary;
+class CHardpointSummary;
 
 // The prop description FUN_0044a030 / FUN_0044e430 fill on the stack and FUN_004464f0 reads
 // (sizeof 0x64; three VC6 strings at +0x00 / +0x10 / +0x54).
-struct FPropData
+struct PropData
 {
     // FUN_00445e20 -- empty strings, Type -1, Pos 0, Orient identity.
-    FPropData();
+    PropData();
     // FUN_00445ea0 -- the three strings, last to first.
 
-    std::string Template;   // +0x00 the archetype / PetalDB nickname (or a "$..." indirection)
-    std::string Name;       // +0x10 the entity name (FUN_0044a2f0 finds props by it)
-    int Type;               // +0x20 EPetalCategory (common_fuses.h): 0/5/6 PetalDB, 1..4 archetypes
-    Vector Pos;             // +0x24
-    Matrix Orient;          // +0x30
-    std::string Loadout;    // +0x54 only read for Type 1
+    std::string templateObject;   // +0x00 the archetype / PetalDB nickname (or a "$..." indirection)
+    std::string name;       // +0x10 the entity name (FUN_0044a2f0 finds props by it)
+    int type;               // +0x20 PetalCategory (common_fuses.h): 0/5/6 PetalDB, 1..4 archetypes
+    Vector pos;             // +0x24
+    Matrix orient;          // +0x30
+    std::string loadout;    // +0x54 only read for Type 1
 };
 
-class FObjectProp : public FRoomObject
+class CObjectProp : public CRoomObject
 {
 public:
     // FUN_00445f40 (thiscall, RET 8).
-    FObjectProp(FRoomRuntime* InOwner, FPropData const& Data);
+    CObjectProp(CRoomRuntime* inOwner, PropData const& data);
     // FUN_00446020 (FUN_00446000 is the scalar deleting destructor).
-    ~FObjectProp() override;
+    ~CObjectProp() override;
 
-    void Update(double DeltaSeconds) override;      // 5  FUN_00446a60
+    void Update(double deltaSeconds) override;      // 5  FUN_00446a60
     InstanceIndex GetEngineInstance() override;             // 6  LAB_00443870: +0x30
-    void DrawOpaque(ICamera* Camera) override;      // 7  FUN_00446ac0
-    void DrawTranslucent(ICamera* Camera) override; // 8  FUN_00446b40
+    void DrawOpaque(ICamera* camera) override;      // 7  FUN_00446ac0
+    void DrawTranslucent(ICamera* camera) override; // 8  FUN_00446b40
 
     // RoomControl's reads (FUN_0044a030 / FUN_0044e430 read +0x58, the script table's +0x0c;
     // FUN_00449420 tests +0x49).
-    unsigned long GetMainScript() const { return Scripts.Script; }
-    char const* GetName() const { return Name.c_str(); }
+    unsigned long GetMainScript() const { return m_Scripts.m_Script; }
+    char const* GetName() const { return m_Name.c_str(); }
 
-    InstanceIndex Instance;                        // +0x30 -1 until a mesh loaded
-    int Type;                                      // +0x34 FPropData::Type
-    std::string Name;                              // +0x38 FPropData::Name
-    unsigned char bDetached;                       // +0x48 0; gates the draws and the release
-    unsigned char bRoomMain;                       // +0x49 RoomPropInfo+0x3f (FUN_0044a030)
-    FAnimScriptSet Scripts;                        // +0x4c FUN_00555a40 / FUN_00555a70
-    HardpointSummary* Hardpoints;                  // +0x64 FUN_004467e0, when a loadout loaded
-    std::list<InstanceIndex> Attached;             // +0x68 loadout equipment instances
-    FFlashLightSet Flashlights;                    // +0x74 FUN_00558180
+    InstanceIndex m_Instance;                        // +0x30 -1 until a mesh loaded
+    int m_Type;                                      // +0x34 PropData::Type
+    std::string m_Name;                              // +0x38 PropData::Name
+    unsigned char m_Detached;                       // +0x48 0; gates the draws and the release
+    unsigned char m_RoomMain;                       // +0x49 RoomPropInfo+0x3f (FUN_0044a030)
+    AnimScriptSet m_Scripts;                        // +0x4c FUN_00555a40 / FUN_00555a70
+    CHardpointSummary* m_Hardpoints;                  // +0x64 FUN_004467e0, when a loadout loaded
+    std::list<InstanceIndex> m_Attached;             // +0x68 loadout equipment instances
+    FlashLightSet m_Flashlights;                    // +0x74 FUN_00558180
 
 private:
     // FUN_004464f0 (thiscall, RET 4) -- load the mesh the description names, place it.
-    void Load(FPropData const& Data);
+    void Load(PropData const& data);
     // FUN_00446160 (thiscall, RET 8) -- load a PetalDB record's mesh with its extra materials.
-    void LoadPetal(void const* Record, char const* Template);
+    void LoadPetal(void const* record, char const* templateObject);
     // FUN_00446280 (thiscall, RET 4) -- the nickname id of Template; "$..." names one of the
     // current base's ship / terrain nicknames.
-    unsigned ResolveTemplate(char const* Template);
+    unsigned ResolveTemplate(char const* templateObject);
     // FUN_004467e0 (thiscall, RET 4) -- attach a ship loadout's equipment.
-    void LoadLoadout(char const* LoadoutName);
+    void LoadLoadout(char const* loadoutName);
     // FUN_004468f0 (thiscall, RET 8) -- attach one loadout item.
-    void AttachEquipment(void const* Item, HardpointSummary* Summary);
+    void AttachEquipment(void const* item, CHardpointSummary* summary);
 };

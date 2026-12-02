@@ -9,11 +9,11 @@
 
 #include "Space/Environment/cli_asteroid.h"
 #include "Space/Effects/client_explosion.h"   // Action_Explode (FUN_005361e0)
-#include "Space/client_objdb.h"       // ClientObjDb_RegisterGameobj (FUN_00540c30)
+#include "Space/client_objdb.h"       // ClientObjDB_RegisterGameobj (FUN_00540c30)
 #include "server_pub.h"      // IServer::SPBadLandsObjCollision (slot 54)
 #include "common_misc.h"        // SinglePlayer
 #include "dacom.h"              // FDUMP
-#include "Space/player_spawn.h"       // GetPlayerConnectionId (DAT_00673344)
+#include "Space/player_spawn.h"       // GetPlayerConnectionID (DAT_00673344)
 #include "Network/server_connect.h"     // GetLocalServerInterface (DAT_0067ecd0)
 
 #include <cstdint>
@@ -23,200 +23,200 @@
 namespace
 {
     // .rdata:005dc47c -- CliAsteroid.cpp's FDUMP file argument.
-    char const kCliAsteroidSourceFile[] = "E:\\FL\\Scratch\\Source\\Client\\Space\\CliAsteroid.cpp";
+    char const g_CliAsteroidSourceFile[] = "E:\\FL\\Scratch\\Source\\Client\\Space\\CliAsteroid.cpp";
 
-    static_assert(sizeof(FCliAsteroidCubeMap) <= sizeof(FCliAsteroid::CubeMapStorage),
+    static_assert(sizeof(CliAsteroidCubeMap) <= sizeof(CliAsteroid::m_CubeMapStorage),
                   "the cube map must fit the retail 0x14 bytes at FCliAsteroid+0x08");
-    static_assert(alignof(FCliAsteroidCubeMap) <= 8, "FCliAsteroid+0x08 is 8-aligned");
+    static_assert(alignof(CliAsteroidCubeMap) <= 8, "FCliAsteroid+0x08 is 8-aligned");
 }
 
 // ===========================================================================
 // MedAsteroid
 // ===========================================================================
 
-FCliMedAsteroidGameobj::FCliMedAsteroidGameobj()
-    : FClientGameobj(EClientGameobjKind::MedAsteroid)
+CCliMedAsteroidGameobj::CCliMedAsteroidGameobj()
+    : CClientGameobj(ClientGameobjKind::MED_ASTEROID)
 {
     // bWatchListed (+0xa8) is not written here; ApplyEvent stores the instant-kill byte into it
     // after PostCreateInit (slot 92) has already read it.
 }
 
-FCliMedAsteroidGameobj::~FCliMedAsteroidGameobj()
+CCliMedAsteroidGameobj::~CCliMedAsteroidGameobj()
 {
 }
 
-bool FCliMedAsteroidGameobj::find(unsigned const& Id)
+bool CCliMedAsteroidGameobj::Find(unsigned const& id)
 {
     // The exe imports the reference overload of CObject::Find and passes the slot's own
     // reference argument through.
-    Object = CObject::Find(Id, CObject::ClassAsteroid);
-    if (Object != nullptr)
-        advise(true);
-    return Object != nullptr;
+    m_Object = CObject::Find(id, CObject::CLASS_ASTEROID);
+    if (m_Object != nullptr)
+        Advise(true);
+    return m_Object != nullptr;
 }
 
-void FCliMedAsteroidGameobj::OnSurfaceCollisionHit(FClientCollisionRecord const* Contact, void const* B, FClientGameobj* Other,
-                                     void const* D)
+void CCliMedAsteroidGameobj::OnSurfaceCollisionHit(ClientCollisionRecord const* contact, void const* b, CClientGameobj* other,
+                                     void const* d)
 {
     // Retail also tests Other's CBase (+0xc), never null for a live Other. class & 0x503 is a
     // CShip.
-    if (bWatchListed != 0 && Other != nullptr && Other->GetObject() != nullptr &&
-        IsObjectClass(Other->GetObject(), CObject::ClassShip))
+    if (m_WatchListed != 0 && other != nullptr && other->GetObject() != nullptr &&
+        IsObjectClass(other->GetObject(), CObject::CLASS_SHIP))
     {
-        Explode(&Contact->Point);
+        Explode(&contact->point);
         return;
     }
     // Retail tail-jumps to GameObject's FUN_00539cd0.
-    FClientGameobj::OnSurfaceCollisionHit(Contact, B, Other, D);
+    CClientGameobj::OnSurfaceCollisionHit(contact, b, other, d);
 }
 
-void FCliMedAsteroidGameobj::ReportCollisionToServer(FClientCollisionRecord const* A, void const* B, FClientGameobj* Other,
-                                     void const* D)
+void CCliMedAsteroidGameobj::ReportCollisionToServer(ClientCollisionRecord const* a, void const* b, CClientGameobj* other,
+                                     void const* d)
 {
-    if (bWatchListed == 0)
+    if (m_WatchListed == 0)
     {
-        FClientGameobj::ReportCollisionToServer(A, B, Other, D);
+        CClientGameobj::ReportCollisionToServer(a, b, other, d);
         return;
     }
 
-    if (Other->get_id() == 0)
+    if (other->GetID() == 0)
         return;
 
     // In multiplayer only an Other the local player owns reports -- its class & 3 object's
     // OwnerPlayer (+0xb4), or the player connection id (FUN_0054bb00) when the narrow fails.
     if (!SinglePlayer())
     {
-        CObject* const OtherObj = Other->GetObject();
-        unsigned Owner = 0;
-        if (OtherObj != nullptr && IsObjectClass(OtherObj, CObject::ClassSimple))
-            Owner = static_cast<CSimple const*>(OtherObj)->OwnerPlayer;
+        CObject* const otherObj = other->GetObject();
+        unsigned owner = 0;
+        if (otherObj != nullptr && IsObjectClass(otherObj, CObject::CLASS_SIMPLE))
+            owner = static_cast<CSimple const*>(otherObj)->m_OwnerPlayer;
         else
-            Owner = GetPlayerConnectionId();
-        if (Owner != GetPlayerConnectionId())
+            owner = GetPlayerConnectionID();
+        if (owner != GetPlayerConnectionID())
             return;
     }
 
     // No null test of the server interface. Retail leaves the word at +0x0a as the stack held
     // it; the port zeroes it.
-    SSPBadLandsObjCollisionInfo Info;
-    Info.BadLandsObjId = get_id();
-    Info.ObjectId = Other->get_id();
-    Info.SubObjId = (unsigned short)reinterpret_cast<uintptr_t>(D);
-    Info.Pad_0x0a = 0;
+    SPBadLandsObjCollisionInfo info;
+    info.badLandsObjID = GetID();
+    info.objectID = other->GetID();
+    info.subObjID = (unsigned short)reinterpret_cast<uintptr_t>(d);
+    info.Pad_0x0a = 0;
     GetLocalServerInterface()
-        ->SPBadLandsObjCollision(Info, GetPlayerConnectionId());
+        ->SPBadLandsObjCollision(info, GetPlayerConnectionID());
 }
 
-void FCliMedAsteroidGameobj::Explode(Vector const* Pos)
+void CCliMedAsteroidGameobj::Explode(Vector const* pos)
 {
-    if (Actions.get_action_count() != 0)
+    if (m_Actions.GetActionCount() != 0)
         return;
 
-    if (ExplosionArch == nullptr)
+    if (m_ExplosionArch == nullptr)
     {
-        FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %s", kCliAsteroidSourceFile, 0x7a5,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_CliAsteroidSourceFile, 0x7a5,
               "asteroid_mine told to explode but has no explosion archetype");
         return;
     }
-    if (ExplosionArch->Process != Archetype::Explosion::ProcessNone)
+    if (m_ExplosionArch->m_Process != Archetype::Explosion::PROCESS_NONE)
     {
-        FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %s", kCliAsteroidSourceFile, 0x79c,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_CliAsteroidSourceFile, 0x79c,
               "Explosion process for asteroid should be set to none");
         return;
     }
     // The pointer itself, no stack copy (unlike DynamicAsteroid's Explode).
-    Vector const* const Where = (Pos != nullptr) ? Pos : &get_position();
-    Actions.add(Action_Explode::Create(ExplosionArch, this, Where));
+    Vector const* const where = (pos != nullptr) ? pos : &GetPosition();
+    m_Actions.Add(CAction_Explode::Create(m_ExplosionArch, this, where));
 }
 
-unsigned short* FCliMedAsteroidGameobj::Slot1bc(unsigned short* Out, unsigned A, unsigned B,
-                                               unsigned C, unsigned D)
+unsigned short* CCliMedAsteroidGameobj::Slot1bc(unsigned short* out, unsigned a, unsigned b,
+                                               unsigned c, unsigned d)
 {
-    (void)A;
-    (void)B;
-    (void)C;
-    (void)D;
-    return CliAsteroidSlot1bcBody(Out);
+    (void)a;
+    (void)b;
+    (void)c;
+    (void)d;
+    return CliAsteroidSlot1BcBody(out);
 }
 
-unsigned short* CliAsteroidSlot1bcBody(unsigned short* Out)
+unsigned short* CliAsteroidSlot1BcBody(unsigned short* out)
 {
-    Out[0] = 0;
-    Out[1] = 0xffff;
-    return Out;
+    out[0] = 0;
+    out[1] = 0xffff;
+    return out;
 }
 
 // ===========================================================================
 // The cube value
 // ===========================================================================
 
-FCliAsteroidCube::FCliAsteroidCube()
-    : CubeId(0)
-    , CubeSize(0xfa)
+CliAsteroidCube::CliAsteroidCube()
+    : m_CubeID(0)
+    , m_CubeSize(0xfa)
 {
 }
 
-FCliAsteroidCube::~FCliAsteroidCube()
+CliAsteroidCube::~CliAsteroidCube()
 {
-    for (std::map<unsigned long, FCliMedAsteroidGameobj*>::iterator It = Asteroids.begin();
-         It != Asteroids.end(); ++It)
+    for (std::map<unsigned long, CCliMedAsteroidGameobj*>::iterator it = m_Asteroids.begin();
+         it != m_Asteroids.end(); ++it)
     {
-        It->second->MarkForRemoval(true);
+        it->second->MarkForRemoval(true);
     }
 }
 
-void FCliAsteroidCube::ApplyEvent(CmnAsteroid::asteroid_marker const* Event)
+void CliAsteroidCube::ApplyEvent(CmnAsteroid::AsteroidMarker const* event)
 {
-    std::map<unsigned long, FCliMedAsteroidGameobj*>::iterator const It =
-        Asteroids.find(Event->AsteroidId);
+    std::map<unsigned long, CCliMedAsteroidGameobj*>::iterator const it =
+        m_Asteroids.find(event->asteroidID);
 
-    if (Event->bCubeActive) // +0x0c
+    if (event->cubeActive) // +0x0c
     {
-        if (It != Asteroids.end())
+        if (it != m_Asteroids.end())
         {
-            FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %s", kCliAsteroidSourceFile, 0x72d,
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_CliAsteroidSourceFile, 0x72d,
                   "asteroid cube told to create asteroid that already exists");
             return;
         }
-        FCliMedAsteroidGameobj* const Med = new FCliMedAsteroidGameobj();
-        Asteroids.insert(std::pair<unsigned long const, FCliMedAsteroidGameobj*>(
-            Event->AsteroidId, Med));
-        Med->find(Event->ObjId);
-        Med->PostCreateInit();
+        CCliMedAsteroidGameobj* const med = new CCliMedAsteroidGameobj();
+        m_Asteroids.insert(std::pair<unsigned long const, CCliMedAsteroidGameobj*>(
+            event->asteroidID, med));
+        med->Find(event->objID);
+        med->PostCreateInit();
         // The instant-kill byte is stored after PostCreateInit, as retail.
-        Med->bWatchListed = Event->bInstantKill ? 1 : 0;
-        ClientObjDb_RegisterGameobj(Med, false);
+        med->m_WatchListed = event->instantKill ? 1 : 0;
+        ClientObjDB_RegisterGameobj(med, false);
         return;
     }
 
-    if (It == Asteroids.end())
+    if (it == m_Asteroids.end())
     {
-        FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %s", kCliAsteroidSourceFile, 0x739,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_CliAsteroidSourceFile, 0x739,
               "asteroid cube told to delete asteroid that does not exist");
         return;
     }
-    It->second->MarkForRemoval(true);
-    Asteroids.erase(It);
+    it->second->MarkForRemoval(true);
+    m_Asteroids.erase(it);
 }
 
 // ===========================================================================
 // The field's cube map (FCliAsteroid +0x08)
 // ===========================================================================
 
-FCliAsteroidCubeMap& FCliAsteroid::CubeMap()
+CliAsteroidCubeMap& CliAsteroid::CubeMap()
 {
-    return *reinterpret_cast<FCliAsteroidCubeMap*>(CubeMapStorage);
+    return *reinterpret_cast<CliAsteroidCubeMap*>(m_CubeMapStorage);
 }
 
-void FCliAsteroid::CubeMapConstruct()
+void CliAsteroid::CubeMapConstruct()
 {
     // Retail's allocator bytes (+0x08, +0x09), the byte at +0x14 and the head node -- one
     // std::map here.
-    new (CubeMapStorage) FCliAsteroidCubeMap();
+    new (m_CubeMapStorage) CliAsteroidCubeMap();
 }
 
-void FCliAsteroid::CubeMapDestruct()
+void CliAsteroid::CubeMapDestruct()
 {
     // Each pair's destructor (FUN_00522480) runs the value's FUN_00524af0.
-    CubeMap().~FCliAsteroidCubeMap();
+    CubeMap().~CliAsteroidCubeMap();
 }

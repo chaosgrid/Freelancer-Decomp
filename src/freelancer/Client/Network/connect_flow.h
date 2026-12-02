@@ -10,9 +10,9 @@
 //   FUN_005a8840 -> LoginToServer     CLoginMgr::Login (single player retries with account
 //                                     creation), error dialog on failure
 //   FUN_005a8960 -> ConnectAndLogin   both
-bool ConnectToServer(char const* IniPath);
+bool ConnectToServer(char const* iniPath);
 bool LoginToServer();
-bool ConnectAndLogin(char const* IniPath);
+bool ConnectAndLogin(char const* iniPath);
 
 // Retail connect UI list teardown FUN_004c4a80 / FUN_004c4bc0.
 void PreConnectReset();

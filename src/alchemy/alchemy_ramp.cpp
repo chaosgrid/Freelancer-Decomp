@@ -30,29 +30,29 @@ namespace AlchemyImpl
     // result (a NaN or an out-of-range value gives 0x80000000'00000000, low half 0).
     // The value arrives unrounded from the x87 stack; the process runs at 53-bit
     // precision control (exe DAT_00610848 = 0x35), so the port passes a double.
-    static long RampFtol(double Value)
+    static long RampFtol(double value)
     {
-        return (long)static_cast<long long>(Value);
+        return (long)static_cast<long long>(value);
     }
 
     // CPUID leaf 1, EDX bit 25: SSE.
-    static const int kCpuidFeatureSse = 0x2000000;
+    static const int CPUID_FEATURE_SSE = 0x2000000;
 
     // SetMode's CPUID test (06242930 / 06241c0a): EDX bit 25, SSE. Executed on every
     // SetMode call, as retail does.
-    static bool RampCpuHasSse()
+    static bool RampCPUHasSse()
     {
-        int Registers[4] = {0, 0, 0, 0};
-        __cpuid(Registers, 1);
-        return (Registers[3] & kCpuidFeatureSse) != 0;
+        int registers[4] = {0, 0, 0, 0};
+        __cpuid(registers, 1);
+        return (registers[3] & CPUID_FEATURE_SSE) != 0;
     }
 
     // DAT_0624bac4 = 1.0f, DAT_0624bb14 = 3.0f, DAT_0624babc = 255.0f,
     // DAT_0624bc98 = 0x3b808081 (1/255 rounded up), DAT_0624bc38 = 0.0f.
-    static const float kRampOne = 1.0f;
-    static const float kRampThree = 3.0f;
-    static const float kRamp255 = 255.0f;
-    static const float kRampInv255 = 0.003921568859368563f;
+    static const float RAMP_ONE = 1.0f;
+    static const float RAMP_THREE = 3.0f;
+    static const float RAMP255 = 255.0f;
+    static const float RAMP_INV255 = 0.003921568859368563f;
 
     // ---- FxRampSingle interpolators (cdecl, (A, B, T) -> ST0) ----------------------------
     // x87 bodies 06242970..06242a70; the SSE table swaps only mode 4 for 06242ac0. Every
@@ -60,61 +60,61 @@ namespace AlchemyImpl
     // port computes in double and returns double.
 
     // [0] 06242970: step.
-    static double RampSingleStep(float A, float /*B*/, float /*T*/)
+    static double RampSingleStep(float a, float /*B*/, float /*T*/)
     {
-        return A;
+        return a;
     }
 
     // [1] 06242980.
-    static double RampSingleLinear(float A, float B, float T)
+    static double RampSingleLinear(float a, float b, float t)
     {
-        return ((double)B - A) * T + A;
+        return ((double)b - a) * t + a;
     }
 
     // [2] 062429a0.
-    static double RampSingleEaseIn(float A, float B, float T)
+    static double RampSingleEaseIn(float a, float b, float t)
     {
-        return ((double)B - A) * ((double)T * T) + A;
+        return ((double)b - a) * ((double)t * t) + a;
     }
 
     // [3] 062429c0.
-    static double RampSingleEaseOut(float A, float B, float T)
+    static double RampSingleEaseOut(float a, float b, float t)
     {
-        const double OneMinusT = (double)kRampOne - T;
-        const double W = (double)kRampOne - OneMinusT * OneMinusT;
-        return ((double)B - A) * W + A;
+        const double oneMinusT = (double)RAMP_ONE - t;
+        const double w = (double)RAMP_ONE - oneMinusT * oneMinusT;
+        return ((double)b - a) * w + a;
     }
 
     // [4] 062429f0.
-    static double RampSingleSmooth(float A, float B, float T)
+    static double RampSingleSmooth(float a, float b, float t)
     {
-        const double W = ((double)kRampThree - ((double)T + T)) * T * T;
-        return ((double)B - A) * W + A;
+        const double w = ((double)RAMP_THREE - ((double)t + t)) * t * t;
+        return ((double)b - a) * w + a;
     }
 
     // [5] 06242a20: equal and unordered take the ease-out body.
-    static double RampSingleEaseByRise(float A, float B, float T)
+    static double RampSingleEaseByRise(float a, float b, float t)
     {
-        if (A < B)
-            return RampSingleEaseIn(A, B, T);
-        return RampSingleEaseOut(A, B, T);
+        if (a < b)
+            return RampSingleEaseIn(a, b, t);
+        return RampSingleEaseOut(a, b, t);
     }
 
     // [6] 06242a70: the same with the operands swapped.
-    static double RampSingleEaseByFall(float A, float B, float T)
+    static double RampSingleEaseByFall(float a, float b, float t)
     {
-        if (B < A)
-            return RampSingleEaseIn(A, B, T);
-        return RampSingleEaseOut(A, B, T);
+        if (b < a)
+            return RampSingleEaseIn(a, b, t);
+        return RampSingleEaseOut(a, b, t);
     }
 
     // SSE [4] 06242ac0 (DAT_0624fa84 = -2.0f, DAT_0624fa88 = 3.0f): all single precision,
     // so this one returns a float-rounded value.
-    static double RampSingleSmoothSse(float A, float B, float T)
+    static double RampSingleSmoothSse(float a, float b, float t)
     {
-        const float W = (T * -2.0f + 3.0f) * T * T;
-        const float Result = (B - A) * W + A;
-        return Result;
+        const float w = (t * -2.0f + 3.0f) * t * t;
+        const float result = (b - a) * w + a;
+        return result;
     }
 
     // SetMode 06242880 fills two seven-entry tables once (guard bits 1 and 2 of
@@ -123,8 +123,8 @@ namespace AlchemyImpl
     // .data, so they are one array here: x87 entries 0..6, SSE entries 7..13. A Mode above
     // 6 therefore reads on into the next table exactly as retail does (x87 mode 7 lands on
     // the SSE step entry); retail has no check and neither does the port.
-    typedef double (*FRampSingleInterpolator)(float A, float B, float T);
-    static const FRampSingleInterpolator G_RampSingleInterpolators[14] = {
+    typedef double (*RampSingleInterpolatorFn)(float a, float b, float t);
+    static const RampSingleInterpolatorFn g_RampSingleInterpolators[14] = {
         RampSingleStep,     RampSingleLinear, RampSingleEaseIn,     RampSingleEaseOut,
         RampSingleSmooth,   RampSingleEaseByRise, RampSingleEaseByFall,
         RampSingleStep,     RampSingleLinear, RampSingleEaseIn,     RampSingleEaseOut,
@@ -138,69 +138,69 @@ namespace AlchemyImpl
     // The shared channel blend of every x87 body: W = ftol(w * 255), then per channel
     // ((b - a) * W >> 8) + a with an arithmetic shift, masked back into R (<<16), G (<<8)
     // and B; the top byte comes out 0. The weight never leaves the x87 stack, hence double.
-    static unsigned long RampColorBlend(unsigned long A, unsigned long B, double Weight)
+    static unsigned long RampColorBlend(unsigned long a, unsigned long b, double weight)
     {
-        const long W = RampFtol(Weight * kRamp255);
-        const long RedA = (long)((A >> 16) & 0xFF);
-        const long GreenA = (long)((A >> 8) & 0xFF);
-        const long BlueA = (long)(A & 0xFF);
-        const long RedB = (long)((B >> 16) & 0xFF);
-        const long GreenB = (long)((B >> 8) & 0xFF);
-        const long BlueB = (long)(B & 0xFF);
-        const long Red = (((RedB - RedA) * W) >> 8) + RedA;
-        const long Green = (((GreenB - GreenA) * W) >> 8) + GreenA;
-        const long Blue = (((BlueB - BlueA) * W) >> 8) + BlueA;
-        return (((unsigned long)Red << 16) & 0xFF0000) |
-               (((unsigned long)Green << 8) & 0xFF00) |
-               ((unsigned long)Blue & 0xFF);
+        const long w = RampFtol(weight * RAMP255);
+        const long redA = (long)((a >> 16) & 0xFF);
+        const long greenA = (long)((a >> 8) & 0xFF);
+        const long blueA = (long)(a & 0xFF);
+        const long redB = (long)((b >> 16) & 0xFF);
+        const long greenB = (long)((b >> 8) & 0xFF);
+        const long blueB = (long)(b & 0xFF);
+        const long red = (((redB - redA) * w) >> 8) + redA;
+        const long green = (((greenB - greenA) * w) >> 8) + greenA;
+        const long blue = (((blueB - blueA) * w) >> 8) + blueA;
+        return (((unsigned long)red << 16) & 0xFF0000) |
+               (((unsigned long)green << 8) & 0xFF00) |
+               ((unsigned long)blue & 0xFF);
     }
 
     // [0] 06241cc0 / 06242070: step, the whole dword including its top byte.
-    static unsigned long RampColorStep(unsigned long A, unsigned long /*B*/, float /*T*/)
+    static unsigned long RampColorStep(unsigned long a, unsigned long /*B*/, float /*T*/)
     {
-        return A;
+        return a;
     }
 
     // [1] 06241cd0 / 06242080: W = T.
-    static unsigned long RampColorLinear(unsigned long A, unsigned long B, float T)
+    static unsigned long RampColorLinear(unsigned long a, unsigned long b, float t)
     {
-        return RampColorBlend(A, B, T);
+        return RampColorBlend(a, b, t);
     }
 
     // [2] 06241d50 / 06242100: W = T * T.
-    static unsigned long RampColorEaseIn(unsigned long A, unsigned long B, float T)
+    static unsigned long RampColorEaseIn(unsigned long a, unsigned long b, float t)
     {
-        return RampColorBlend(A, B, (double)T * T);
+        return RampColorBlend(a, b, (double)t * t);
     }
 
     // [3] 06241de0 / 06242190: W = 1 - (1 - T)^2.
-    static unsigned long RampColorEaseOut(unsigned long A, unsigned long B, float T)
+    static unsigned long RampColorEaseOut(unsigned long a, unsigned long b, float t)
     {
-        const double OneMinusT = (double)kRampOne - T;
-        return RampColorBlend(A, B, (double)kRampOne - OneMinusT * OneMinusT);
+        const double oneMinusT = (double)RAMP_ONE - t;
+        return RampColorBlend(a, b, (double)RAMP_ONE - oneMinusT * oneMinusT);
     }
 
     // [4] 06241e80: W = (3 - (T + T)) * T * T.
-    static unsigned long RampColorSmooth(unsigned long A, unsigned long B, float T)
+    static unsigned long RampColorSmooth(unsigned long a, unsigned long b, float t)
     {
         return RampColorBlend(
-            A, B, ((double)kRampThree - ((double)T + T)) * T * T);
+            a, b, ((double)RAMP_THREE - ((double)t + t)) * t * t);
     }
 
     // [5] 06241f10 / 062422b0: unsigned compare of the packed dwords.
-    static unsigned long RampColorEaseByRise(unsigned long A, unsigned long B, float T)
+    static unsigned long RampColorEaseByRise(unsigned long a, unsigned long b, float t)
     {
-        if (A < B)
-            return RampColorEaseIn(A, B, T);
-        return RampColorEaseOut(A, B, T);
+        if (a < b)
+            return RampColorEaseIn(a, b, t);
+        return RampColorEaseOut(a, b, t);
     }
 
     // [6] 06241fc0 / 06242360.
-    static unsigned long RampColorEaseByFall(unsigned long A, unsigned long B, float T)
+    static unsigned long RampColorEaseByFall(unsigned long a, unsigned long b, float t)
     {
-        if (B < A)
-            return RampColorEaseIn(A, B, T);
-        return RampColorEaseOut(A, B, T);
+        if (b < a)
+            return RampColorEaseIn(a, b, t);
+        return RampColorEaseOut(a, b, t);
     }
 
     // SSE [4] 06242230: W = cvtss2si((T * -2 + 3) * T * T * 255) (DAT_0624fa68/6c/70,
@@ -209,65 +209,65 @@ namespace AlchemyImpl
     // per word (b * W) and (a * (255 - W)) keep their low 16 bits (PMULLW), shift right 8
     // (PSRLW), add with signed saturation (PADDSW), pack with unsigned saturation
     // (PACKUSWB). The alpha word has both weights 0, so the top byte comes out 0.
-    static unsigned long RampColorSmoothMmx(unsigned long A, unsigned long B, float T)
+    static unsigned long RampColorSmoothMmx(unsigned long a, unsigned long b, float t)
     {
-        const float Weight = (T * -2.0f + 3.0f) * T * T * kRamp255;
-        const int W = _mm_cvtss_si32(_mm_set_ss(Weight));
-        const unsigned short WeightB = (unsigned short)W;
-        const unsigned short WeightA = (unsigned short)(0xFF - WeightB);
-        unsigned long Result = 0;
-        for (int Channel = 0; Channel < 3; ++Channel)
+        const float weight = (t * -2.0f + 3.0f) * t * t * RAMP255;
+        const int w = _mm_cvtss_si32(_mm_set_ss(weight));
+        const unsigned short weightB = (unsigned short)w;
+        const unsigned short weightA = (unsigned short)(0xFF - weightB);
+        unsigned long result = 0;
+        for (int channel = 0; channel < 3; ++channel)
         {
-            const unsigned int ByteA = (A >> (Channel * 8)) & 0xFF;
-            const unsigned int ByteB = (B >> (Channel * 8)) & 0xFF;
-            const unsigned int PartB = (unsigned short)(ByteB * WeightB) >> 8;
-            const unsigned int PartA = (unsigned short)(ByteA * WeightA) >> 8;
-            int Sum = (int)(short)PartB +
-                      (int)(short)PartA;
-            if (Sum > 0x7FFF)
-                Sum = 0x7FFF;
-            if (Sum < 0)
-                Sum = 0;
-            if (Sum > 0xFF)
-                Sum = 0xFF;
-            Result |= (unsigned long)Sum << (Channel * 8);
+            const unsigned int byteA = (a >> (channel * 8)) & 0xFF;
+            const unsigned int byteB = (b >> (channel * 8)) & 0xFF;
+            const unsigned int partB = (unsigned short)(byteB * weightB) >> 8;
+            const unsigned int partA = (unsigned short)(byteA * weightA) >> 8;
+            int sum = (int)(short)partB +
+                      (int)(short)partA;
+            if (sum > 0x7FFF)
+                sum = 0x7FFF;
+            if (sum < 0)
+                sum = 0;
+            if (sum > 0xFF)
+                sum = 0xFF;
+            result |= (unsigned long)sum << (channel * 8);
         }
-        return Result;
+        return result;
     }
 
     // SetMode 06241b50: the same two adjacent seven-entry tables (x87 at DAT_06257be4,
     // SSE at DAT_06257c00, guard DAT_06257be0), stored into +0x24 unchecked.
-    typedef unsigned long (*FRampColorInterpolator)(unsigned long A, unsigned long B, float T);
-    static const FRampColorInterpolator G_RampColorInterpolators[14] = {
+    typedef unsigned long (*RampColorInterpolatorFn)(unsigned long a, unsigned long b, float t);
+    static const RampColorInterpolatorFn g_RampColorInterpolators[14] = {
         RampColorStep,   RampColorLinear, RampColorEaseIn,     RampColorEaseOut,
         RampColorSmooth, RampColorEaseByRise, RampColorEaseByFall,
         RampColorStep,   RampColorLinear, RampColorEaseIn,     RampColorEaseOut,
         RampColorSmoothMmx, RampColorEaseByRise, RampColorEaseByFall,
     };
 
-    // The float-to-packed conversion AddKey (062098e0) and SetKeyRgb (06209a70) inline:
+    // The float-to-packed conversion AddKey (062098e0) and SetKeyRGB (06209a70) inline:
     // G, R, B each ftol(c * 255), combined as ((R << 8 | G) << 8) | B with no masking,
     // so an out-of-range channel bleeds into its neighbours exactly as in retail.
-    static unsigned long RampPackRgb(const float* Rgb)
+    static unsigned long RampPackRGB(const float* rgb)
     {
-        const unsigned long Green =
-            (unsigned long)RampFtol((double)Rgb[1] * kRamp255);
-        const unsigned long Red =
-            (unsigned long)RampFtol((double)Rgb[0] * kRamp255);
-        unsigned long Packed = Green | (Red << 8);
-        Packed <<= 8;
-        const unsigned long Blue =
-            (unsigned long)RampFtol((double)Rgb[2] * kRamp255);
-        return Packed | Blue;
+        const unsigned long green =
+            (unsigned long)RampFtol((double)rgb[1] * RAMP255);
+        const unsigned long red =
+            (unsigned long)RampFtol((double)rgb[0] * RAMP255);
+        unsigned long packed = green | (red << 8);
+        packed <<= 8;
+        const unsigned long blue =
+            (unsigned long)RampFtol((double)rgb[2] * RAMP255);
+        return packed | blue;
     }
 
-    // GetKeyRgb (062099f0) / EvalRgb (06242410): each byte as a float times
+    // GetKeyRGB (062099f0) / EvalRGB (06242410): each byte as a float times
     // DAT_0624bc98.
-    static void RampUnpackRgb(unsigned long Packed, float* Out)
+    static void RampUnpackRGB(unsigned long packed, float* out)
     {
-        Out[0] = (float)((Packed >> 16) & 0xFF) * kRampInv255;
-        Out[1] = (float)((Packed >> 8) & 0xFF) * kRampInv255;
-        Out[2] = (float)(Packed & 0xFF) * kRampInv255;
+        out[0] = (float)((packed >> 16) & 0xFF) * RAMP_INV255;
+        out[1] = (float)((packed >> 8) & 0xFF) * RAMP_INV255;
+        out[2] = (float)(packed & 0xFF) * RAMP_INV255;
     }
 
     // ---- FxRampSingle (vtable 0x0624bbf0) -------------------------------------------------
@@ -275,544 +275,544 @@ namespace AlchemyImpl
     // The inline constructor of FUN_06208bc0 / 06242c90: Mode 4, empty keys, RefCount 1.
     // Retail leaves InvSpan, the cached segment and the interpolator uninitialised until
     // SetMode / AddKey write them; every retail construction runs both before any Eval.
-    FRampSingle::FRampSingle()
-        : Mode_(4), InvSpan_(0.0f), Cache_(0), Interpolator_(nullptr), RefCount_(1)
+    CRampSingle::CRampSingle()
+        : m_Mode(4), m_InvSpan(0.0f), m_Cache(0), m_Interpolator(nullptr), m_RefCount(1)
     {
     }
 
     // 0620a950: interface table 0x0624bcf0 {"1.11_IRampSingle", 0},
     // {"1.11_IDAComponent", 0}.
-    GENRESULT DACOM_API FRampSingle::QueryInterface(const char* Iid, void** Out)
+    Genresult DACOM_API CRampSingle::QueryInterface(const char* iid, void** out)
     {
-        if (Iids::EqualNoNullTest(Iid, Iids::RampSingle) || Iids::EqualNoNullTest(Iid, Iids::DAComponent))
+        if (Iids::EqualNoNullTest(iid, Iids::g_RampSingle) || Iids::EqualNoNullTest(iid, Iids::g_DAComponent))
         {
             AddRef();
-            *Out = static_cast<IRampSingle*>(this);
+            *out = static_cast<IRampSingle*>(this);
             return GR_OK;
         }
-        *Out = nullptr;
+        *out = nullptr;
         return GR_INTERFACE_UNSUPPORTED;
     }
 
     // 0620aa00 (count at +0x28).
-    unsigned long DACOM_API FRampSingle::AddRef()
+    unsigned long DACOM_API CRampSingle::AddRef()
     {
-        ++RefCount_;
-        return RefCount_;
+        ++m_RefCount;
+        return m_RefCount;
     }
 
     // 0620aa10: guarded decrement; at zero RefCount = 1, then the key container's
     // destructor (FUN_0620cce0) and the free.
-    unsigned long DACOM_API FRampSingle::Release()
+    unsigned long DACOM_API CRampSingle::Release()
     {
-        if (RefCount_ != 0)
-            --RefCount_;
-        if (RefCount_ == 0)
+        if (m_RefCount != 0)
+            --m_RefCount;
+        if (m_RefCount == 0)
         {
-            RefCount_ = 1;
+            m_RefCount = 1;
             delete this;
             return 0;
         }
-        return RefCount_;
+        return m_RefCount;
     }
 
     // 06208c50: resize the keys to 0 (FUN_0620a260(0)), free the buffer when Capacity is
     // non-zero. Mode, InvSpan, the cache and the interpolator are untouched.
-    GENRESULT DACOM_API FRampSingle::Reset()
+    Genresult DACOM_API CRampSingle::Reset()
     {
-        Keys_.Free();
+        m_Keys.Free();
         return GR_OK;
     }
 
     // 06242810.
-    GENRESULT DACOM_API FRampSingle::CopyFrom(IRampSingle* Other)
+    Genresult DACOM_API CRampSingle::CopyFrom(IRampSingle* other)
     {
         Reset();
-        SetMode(Other->GetMode());
-        const int Count = Other->GetKeyCount();
-        for (int Index = 0; Index < Count; ++Index)
+        SetMode(other->GetMode());
+        const int count = other->GetKeyCount();
+        for (int index = 0; index < count; ++index)
         {
-            float Time = 0.0f;
-            float Value = 0.0f;
-            Other->GetKeyTime(Index, &Time);
-            Other->GetKeyValue(Index, &Value);
-            AddKey(Time, &Value);
+            float time = 0.0f;
+            float value = 0.0f;
+            other->GetKeyTime(index, &time);
+            other->GetKeyValue(index, &value);
+            AddKey(time, &value);
         }
         return GR_OK;
     }
 
-    void FRampSingle::ResetEvalCache()
+    void CRampSingle::ResetEvalCache()
     {
         // Only an exactly-zero span skips the divide (unordered divides).
-        Cache_ = 0;
-        InvSpan_ = 0.0f;
-        if (Keys_.Count() > 1)
+        m_Cache = 0;
+        m_InvSpan = 0.0f;
+        if (m_Keys.Count() > 1)
         {
             // The span stays on the x87 stack; only the quotient is stored as a float.
-            const double Span = (double)Keys_.At(1).Time - Keys_.At(0).Time;
-            if (!(Span == 0.0))
-                InvSpan_ = (float)((double)kRampOne / Span);
+            const double span = (double)m_Keys.At(1).time - m_Keys.At(0).time;
+            if (!(span == 0.0))
+                m_InvSpan = (float)((double)RAMP_ONE / span);
         }
     }
 
     // 06208c90: inserts after keys of equal time (see UpperBound); returns the index.
-    int DACOM_API FRampSingle::AddKey(float Time, const float* Value)
+    int DACOM_API CRampSingle::AddKey(float time, const float* value)
     {
-        const int Index = Keys_.UpperBound(Time);
-        Keys_.InsertAt(Index, Time, *Value);
+        const int index = m_Keys.UpperBound(time);
+        m_Keys.InsertAt(index, time, *value);
         ResetEvalCache();
-        return Index;
+        return index;
     }
 
     // 06208d80. No bounds check.
-    GENRESULT DACOM_API FRampSingle::RemoveKey(int Index)
+    Genresult DACOM_API CRampSingle::RemoveKey(int index)
     {
-        Keys_.EraseAt(Index);
+        m_Keys.EraseAt(index);
         ResetEvalCache();
         return GR_OK;
     }
 
     // 06242b10. No guard for an empty ramp: retail reads key 0 unconditionally. Every
     // compare is ordered: an unordered time falls through to the cached segment.
-    double DACOM_API FRampSingle::Eval(float Time)
+    double DACOM_API CRampSingle::Eval(float time)
     {
-        if (Time <= Keys_.At(0).Time)
-            return Keys_.At(0).Value;
-        const int Last = Keys_.LastIndex();
-        if (Time >= Keys_.At(Last).Time)
-            return Keys_.At(Last).Value;
+        if (time <= m_Keys.At(0).time)
+            return m_Keys.At(0).value;
+        const int last = m_Keys.LastIndex();
+        if (time >= m_Keys.At(last).time)
+            return m_Keys.At(last).value;
 
-        int Index = Cache_;
-        bool bRecompute = false;
-        if (Time < Keys_.At(Index).Time)
+        int index = m_Cache;
+        bool recompute = false;
+        if (time < m_Keys.At(index).time)
         {
-            --Index;
-            Cache_ = Index;
-            while (Time < Keys_.At(Index).Time)
+            --index;
+            m_Cache = index;
+            while (time < m_Keys.At(index).time)
             {
-                --Index;
-                Cache_ = Index;
+                --index;
+                m_Cache = index;
             }
-            bRecompute = true;
+            recompute = true;
         }
-        else if (Keys_.At(Index + 1).Time < Time)
+        else if (m_Keys.At(index + 1).time < time)
         {
-            ++Index;
-            Cache_ = Index;
-            while (Keys_.At(Index + 1).Time < Time)
+            ++index;
+            m_Cache = index;
+            while (m_Keys.At(index + 1).time < time)
             {
-                ++Index;
-                Cache_ = Index;
+                ++index;
+                m_Cache = index;
             }
-            bRecompute = true;
+            recompute = true;
         }
-        if (bRecompute)
+        if (recompute)
         {
             // The span stays on the x87 stack; only the quotient is stored as a float.
-            const double Span =
-                (double)Keys_.At(Index + 1).Time - Keys_.At(Index).Time;
-            if (Span == 0.0)
-                InvSpan_ = 0.0f;
+            const double span =
+                (double)m_Keys.At(index + 1).time - m_Keys.At(index).time;
+            if (span == 0.0)
+                m_InvSpan = 0.0f;
             else
-                InvSpan_ = (float)((double)kRampOne / Span);
+                m_InvSpan = (float)((double)RAMP_ONE / span);
         }
-        const float U =
-            (float)(((double)Time - Keys_.At(Index).Time) * InvSpan_);
+        const float u =
+            (float)(((double)time - m_Keys.At(index).time) * m_InvSpan);
         // The interpolator's ST0 is returned as it is.
-        return Interpolator_(Keys_.At(Index).Value, Keys_.At(Index + 1).Value, U);
+        return m_Interpolator(m_Keys.At(index).value, m_Keys.At(index + 1).value, u);
     }
 
     // 06208e00.
-    GENRESULT DACOM_API FRampSingle::GetKeyTime(int Index, float* Out)
+    Genresult DACOM_API CRampSingle::GetKeyTime(int index, float* out)
     {
-        *Out = Keys_.At(Index).Time;
+        *out = m_Keys.At(index).time;
         return GR_OK;
     }
 
     // 06208e20.
-    GENRESULT DACOM_API FRampSingle::GetKeyValue(int Index, float* Out)
+    Genresult DACOM_API CRampSingle::GetKeyValue(int index, float* out)
     {
-        *Out = Keys_.At(Index).Value;
+        *out = m_Keys.At(index).value;
         return GR_OK;
     }
 
     // 06208e40.
-    GENRESULT DACOM_API FRampSingle::SetKeyTime(int Index, float Time, int* OutNewIndex)
+    Genresult DACOM_API CRampSingle::SetKeyTime(int index, float time, int* outNewIndex)
     {
-        const int NewIndex = Keys_.Reposition(Index, Time);
+        const int newIndex = m_Keys.Reposition(index, time);
         ResetEvalCache();
-        *OutNewIndex = NewIndex;
+        *outNewIndex = newIndex;
         return GR_OK;
     }
 
     // 062090f0. No eval-cache reset.
-    GENRESULT DACOM_API FRampSingle::SetKeyValue(int Index, const float* Value)
+    Genresult DACOM_API CRampSingle::SetKeyValue(int index, const float* value)
     {
-        Keys_.At(Index).Value = *Value;
+        m_Keys.At(index).value = *value;
         return GR_OK;
     }
 
     // 06209110: [+4].
-    unsigned long DACOM_API FRampSingle::GetMode()
+    unsigned long DACOM_API CRampSingle::GetMode()
     {
-        return Mode_;
+        return m_Mode;
     }
 
-    // 06242880 (see G_RampSingleInterpolators).
-    GENRESULT DACOM_API FRampSingle::SetMode(unsigned long Mode)
+    // 06242880 (see g_RampSingleInterpolators).
+    Genresult DACOM_API CRampSingle::SetMode(unsigned long mode)
     {
-        Mode_ = Mode;
-        const unsigned long TableBase = RampCpuHasSse() ? 7 : 0;
-        Interpolator_ = G_RampSingleInterpolators[TableBase + Mode];
+        m_Mode = mode;
+        const unsigned long tableBase = RampCPUHasSse() ? 7 : 0;
+        m_Interpolator = g_RampSingleInterpolators[tableBase + mode];
         return GR_OK;
     }
 
     // 06209120: LastIndex + 1.
-    int DACOM_API FRampSingle::GetKeyCount()
+    int DACOM_API CRampSingle::GetKeyCount()
     {
-        return Keys_.Count();
+        return m_Keys.Count();
     }
 
     // 06209130: Out is not written.
-    GENRESULT DACOM_API FRampSingle::GetKeyFactoryName(const char** /*Out*/)
+    Genresult DACOM_API CRampSingle::GetKeyFactoryName(const char** /*Out*/)
     {
-        return kRampNoKeyFactory;
+        return RAMP_NO_KEY_FACTORY;
     }
 
     // 06209210, called only by the factory.
-    GENRESULT DACOM_API FRampSingle::Initialize(AGGDESC* /*Desc*/)
+    Genresult DACOM_API CRampSingle::Initialize(Aggdesc* /*Desc*/)
     {
         Reset();
         SetMode(4);
-        const float Zero = 0.0f;
-        AddKey(0.0f, &Zero);
+        const float zero = 0.0f;
+        AddKey(0.0f, &zero);
         return GR_OK;
     }
 
     // ---- FxRampColor (vtable 0x0624bc40) --------------------------------------------------
 
     // FUN_06209240 / 06242630 inline constructor: Mode 4, empty keys, RefCount 1.
-    FRampColor::FRampColor()
-        : Mode_(4), InvSpan_(0.0f), Cache_(0), Interpolator_(nullptr), RefCount_(1)
+    CRampColor::CRampColor()
+        : m_Mode(4), m_InvSpan(0.0f), m_Cache(0), m_Interpolator(nullptr), m_RefCount(1)
     {
     }
 
     // 0620aa50: interface table 0x0624bd08 {"1.11_IRampColor", 0},
     // {"1.11_IDAComponent", 0}.
-    GENRESULT DACOM_API FRampColor::QueryInterface(const char* Iid, void** Out)
+    Genresult DACOM_API CRampColor::QueryInterface(const char* iid, void** out)
     {
-        if (Iids::EqualNoNullTest(Iid, Iids::RampColor) || Iids::EqualNoNullTest(Iid, Iids::DAComponent))
+        if (Iids::EqualNoNullTest(iid, Iids::g_RampColor) || Iids::EqualNoNullTest(iid, Iids::g_DAComponent))
         {
             AddRef();
-            *Out = static_cast<IRampColor*>(this);
+            *out = static_cast<IRampColor*>(this);
             return GR_OK;
         }
-        *Out = nullptr;
+        *out = nullptr;
         return GR_INTERFACE_UNSUPPORTED;
     }
 
     // 0620ab00.
-    unsigned long DACOM_API FRampColor::AddRef()
+    unsigned long DACOM_API CRampColor::AddRef()
     {
-        ++RefCount_;
-        return RefCount_;
+        ++m_RefCount;
+        return m_RefCount;
     }
 
     // 0620ab10: the FxRampSingle Release shape.
-    unsigned long DACOM_API FRampColor::Release()
+    unsigned long DACOM_API CRampColor::Release()
     {
-        if (RefCount_ != 0)
-            --RefCount_;
-        if (RefCount_ == 0)
+        if (m_RefCount != 0)
+            --m_RefCount;
+        if (m_RefCount == 0)
         {
-            RefCount_ = 1;
+            m_RefCount = 1;
             delete this;
             return 0;
         }
-        return RefCount_;
+        return m_RefCount;
     }
 
     // 062092d0: FUN_0620a380(0), free when Capacity is non-zero.
-    GENRESULT DACOM_API FRampColor::Reset()
+    Genresult DACOM_API CRampColor::Reset()
     {
-        Keys_.Free();
+        m_Keys.Free();
         return GR_OK;
     }
 
     // 06241ae0: the packed value round-trips through RGB floats, as in retail.
-    GENRESULT DACOM_API FRampColor::CopyFrom(IRampColor* Other)
+    Genresult DACOM_API CRampColor::CopyFrom(IRampColor* other)
     {
         Reset();
-        SetMode(Other->GetMode());
-        const int Count = Other->GetKeyCount();
-        for (int Index = 0; Index < Count; ++Index)
+        SetMode(other->GetMode());
+        const int count = other->GetKeyCount();
+        for (int index = 0; index < count; ++index)
         {
-            float Time = 0.0f;
-            float Rgb[3] = {0.0f, 0.0f, 0.0f};
-            Other->GetKeyTime(Index, &Time);
-            Other->GetKeyRgb(Index, Rgb);
-            AddKey(Time, Rgb);
+            float time = 0.0f;
+            float rgb[3] = {0.0f, 0.0f, 0.0f};
+            other->GetKeyTime(index, &time);
+            other->GetKeyRGB(index, rgb);
+            AddKey(time, rgb);
         }
         return GR_OK;
     }
 
-    void FRampColor::ResetEvalCache()
+    void CRampColor::ResetEvalCache()
     {
-        Cache_ = 0;
-        InvSpan_ = 0.0f;
-        if (Keys_.Count() > 1)
+        m_Cache = 0;
+        m_InvSpan = 0.0f;
+        if (m_Keys.Count() > 1)
         {
             // The span stays on the x87 stack; only the quotient is stored as a float.
-            const double Span = (double)Keys_.At(1).Time - Keys_.At(0).Time;
-            if (!(Span == 0.0))
-                InvSpan_ = (float)((double)kRampOne / Span);
+            const double span = (double)m_Keys.At(1).time - m_Keys.At(0).time;
+            if (!(span == 0.0))
+                m_InvSpan = (float)((double)RAMP_ONE / span);
         }
     }
 
-    // 062098e0: pack the RGB floats (RampPackRgb), then the AddKeyPacked body.
-    int DACOM_API FRampColor::AddKey(float Time, const float* Rgb)
+    // 062098e0: pack the RGB floats (RampPackRGB), then the AddKeyPacked body.
+    int DACOM_API CRampColor::AddKey(float time, const float* rgb)
     {
-        const unsigned long Packed = RampPackRgb(Rgb);
-        const int Index = Keys_.UpperBound(Time);
-        Keys_.InsertAt(Index, Time, Packed);
+        const unsigned long packed = RampPackRGB(rgb);
+        const int index = m_Keys.UpperBound(time);
+        m_Keys.InsertAt(index, time, packed);
         ResetEvalCache();
-        return Index;
+        return index;
     }
 
     // 06209400: the FxRampSingle RemoveKey body.
-    GENRESULT DACOM_API FRampColor::RemoveKey(int Index)
+    Genresult DACOM_API CRampColor::RemoveKey(int index)
     {
-        Keys_.EraseAt(Index);
+        m_Keys.EraseAt(index);
         ResetEvalCache();
         return GR_OK;
     }
 
     // 06242410: EvalPacked through the vtable.
-    float* DACOM_API FRampColor::EvalRgb(float* Out, float Time)
+    float* DACOM_API CRampColor::EvalRGB(float* out, float time)
     {
-        const unsigned long Packed = EvalPacked(Time);
-        RampUnpackRgb(Packed, Out);
-        return Out;
+        const unsigned long packed = EvalPacked(time);
+        RampUnpackRGB(packed, out);
+        return out;
     }
 
     // 062424b0: FxRampSingle::Eval's search and cache (06242b10) over packed values.
-    unsigned long DACOM_API FRampColor::EvalPacked(float Time)
+    unsigned long DACOM_API CRampColor::EvalPacked(float time)
     {
-        if (Time <= Keys_.At(0).Time)
-            return Keys_.At(0).Value;
-        const int Last = Keys_.LastIndex();
-        if (Time >= Keys_.At(Last).Time)
-            return Keys_.At(Last).Value;
+        if (time <= m_Keys.At(0).time)
+            return m_Keys.At(0).value;
+        const int last = m_Keys.LastIndex();
+        if (time >= m_Keys.At(last).time)
+            return m_Keys.At(last).value;
 
-        int Index = Cache_;
-        bool bRecompute = false;
-        if (Time < Keys_.At(Index).Time)
+        int index = m_Cache;
+        bool recompute = false;
+        if (time < m_Keys.At(index).time)
         {
-            --Index;
-            Cache_ = Index;
-            while (Time < Keys_.At(Index).Time)
+            --index;
+            m_Cache = index;
+            while (time < m_Keys.At(index).time)
             {
-                --Index;
-                Cache_ = Index;
+                --index;
+                m_Cache = index;
             }
-            bRecompute = true;
+            recompute = true;
         }
-        else if (Keys_.At(Index + 1).Time < Time)
+        else if (m_Keys.At(index + 1).time < time)
         {
-            ++Index;
-            Cache_ = Index;
-            while (Keys_.At(Index + 1).Time < Time)
+            ++index;
+            m_Cache = index;
+            while (m_Keys.At(index + 1).time < time)
             {
-                ++Index;
-                Cache_ = Index;
+                ++index;
+                m_Cache = index;
             }
-            bRecompute = true;
+            recompute = true;
         }
-        if (bRecompute)
+        if (recompute)
         {
             // The span stays on the x87 stack; only the quotient is stored as a float.
-            const double Span =
-                (double)Keys_.At(Index + 1).Time - Keys_.At(Index).Time;
-            if (Span == 0.0)
-                InvSpan_ = 0.0f;
+            const double span =
+                (double)m_Keys.At(index + 1).time - m_Keys.At(index).time;
+            if (span == 0.0)
+                m_InvSpan = 0.0f;
             else
-                InvSpan_ = (float)((double)kRampOne / Span);
+                m_InvSpan = (float)((double)RAMP_ONE / span);
         }
-        const float U =
-            (float)(((double)Time - Keys_.At(Index).Time) * InvSpan_);
-        return Interpolator_(Keys_.At(Index).Value, Keys_.At(Index + 1).Value, U);
+        const float u =
+            (float)(((double)time - m_Keys.At(index).time) * m_InvSpan);
+        return m_Interpolator(m_Keys.At(index).value, m_Keys.At(index + 1).value, u);
     }
 
     // 06209480.
-    GENRESULT DACOM_API FRampColor::GetKeyTime(int Index, float* Out)
+    Genresult DACOM_API CRampColor::GetKeyTime(int index, float* out)
     {
-        *Out = Keys_.At(Index).Time;
+        *out = m_Keys.At(index).time;
         return GR_OK;
     }
 
     // 062099f0: the stored packed value unpacked into three floats.
-    GENRESULT DACOM_API FRampColor::GetKeyRgb(int Index, float* Out)
+    Genresult DACOM_API CRampColor::GetKeyRGB(int index, float* out)
     {
-        RampUnpackRgb(Keys_.At(Index).Value, Out);
+        RampUnpackRGB(m_Keys.At(index).value, out);
         return GR_OK;
     }
 
     // 062094c0: the FxRampSingle SetKeyTime body (06208e40).
-    GENRESULT DACOM_API FRampColor::SetKeyTime(int Index, float Time, int* OutNewIndex)
+    Genresult DACOM_API CRampColor::SetKeyTime(int index, float time, int* outNewIndex)
     {
-        const int NewIndex = Keys_.Reposition(Index, Time);
+        const int newIndex = m_Keys.Reposition(index, time);
         ResetEvalCache();
-        *OutNewIndex = NewIndex;
+        *outNewIndex = newIndex;
         return GR_OK;
     }
 
     // 06209a70.
-    GENRESULT DACOM_API FRampColor::SetKeyRgb(int Index, const float* Rgb)
+    Genresult DACOM_API CRampColor::SetKeyRGB(int index, const float* rgb)
     {
-        Keys_.At(Index).Value = RampPackRgb(Rgb);
+        m_Keys.At(index).value = RampPackRGB(rgb);
         return GR_OK;
     }
 
     // 06209790.
-    unsigned long DACOM_API FRampColor::GetMode()
+    unsigned long DACOM_API CRampColor::GetMode()
     {
-        return Mode_;
+        return m_Mode;
     }
 
-    // 06241b50 (see G_RampColorInterpolators).
-    GENRESULT DACOM_API FRampColor::SetMode(unsigned long Mode)
+    // 06241b50 (see g_RampColorInterpolators).
+    Genresult DACOM_API CRampColor::SetMode(unsigned long mode)
     {
-        Mode_ = Mode;
-        const unsigned long TableBase = RampCpuHasSse() ? 7 : 0;
-        Interpolator_ = G_RampColorInterpolators[TableBase + Mode];
+        m_Mode = mode;
+        const unsigned long tableBase = RampCPUHasSse() ? 7 : 0;
+        m_Interpolator = g_RampColorInterpolators[tableBase + mode];
         return GR_OK;
     }
 
     // 062097a0.
-    int DACOM_API FRampColor::GetKeyCount()
+    int DACOM_API CRampColor::GetKeyCount()
     {
-        return Keys_.Count();
+        return m_Keys.Count();
     }
 
     // 062097b0: Out is not written.
-    GENRESULT DACOM_API FRampColor::GetKeyFactoryName(const char** /*Out*/)
+    Genresult DACOM_API CRampColor::GetKeyFactoryName(const char** /*Out*/)
     {
-        return kRampNoKeyFactory;
+        return RAMP_NO_KEY_FACTORY;
     }
 
     // 06209310: the AddKey body over a caller-packed value.
-    int DACOM_API FRampColor::AddKeyPacked(float Time, const unsigned long* Packed)
+    int DACOM_API CRampColor::AddKeyPacked(float time, const unsigned long* packed)
     {
-        const int Index = Keys_.UpperBound(Time);
-        Keys_.InsertAt(Index, Time, *Packed);
+        const int index = m_Keys.UpperBound(time);
+        m_Keys.InsertAt(index, time, *packed);
         ResetEvalCache();
-        return Index;
+        return index;
     }
 
     // 062094a0.
-    GENRESULT DACOM_API FRampColor::GetKeyPacked(int Index, unsigned long* Out)
+    Genresult DACOM_API CRampColor::GetKeyPacked(int index, unsigned long* out)
     {
-        *Out = Keys_.At(Index).Value;
+        *out = m_Keys.At(index).value;
         return GR_OK;
     }
 
     // 06209770.
-    GENRESULT DACOM_API FRampColor::SetKeyPacked(int Index, const unsigned long* Packed)
+    Genresult DACOM_API CRampColor::SetKeyPacked(int index, const unsigned long* packed)
     {
-        Keys_.At(Index).Value = *Packed;
+        m_Keys.At(index).value = *packed;
         return GR_OK;
     }
 
     // 06209890, called only by the factory 06242630.
-    GENRESULT DACOM_API FRampColor::Initialize(AGGDESC* /*Desc*/)
+    Genresult DACOM_API CRampColor::Initialize(Aggdesc* /*Desc*/)
     {
         Reset();
         SetMode(4);
-        const float Grey[3] = {0.8f, 0.8f, 0.8f};
-        AddKey(0.0f, Grey);
+        const float grey[3] = {0.8f, 0.8f, 0.8f};
+        AddKey(0.0f, grey);
         return GR_OK;
     }
 
     // ---- Nested scalar ramps (FxRampSingleRamp 0x0624bb18, FxAnimatedSingleRamp
     // 0x0624bac8) -------------------------------------------------------------------------
-    // Addresses are given as RampSingleRamp / AnimatedSingleRamp.
+    // Addresses are given as g_RampSingleRamp / g_AnimatedSingleRamp.
 
     // FUN_06207490 / FUN_06210860 (and the inline copies in the factories 062414e0 /
     // 06241900 and in FUN_06210900): Mode 4, empty keys, RefCount 1.
-    template <typename TTraits>
-    TNestedSingleRamp<TTraits>::TNestedSingleRamp() : Mode_(4), RefCount_(1)
+    template <typename TraitsType>
+    CNestedSingleRamp<TraitsType>::CNestedSingleRamp() : m_Mode(4), m_RefCount(1)
     {
     }
 
     // Release's teardown (FUN_0620cf20 / FUN_0620cde0): every stored child released,
     // then the buffer freed by the key container's destructor.
-    template <typename TTraits>
-    TNestedSingleRamp<TTraits>::~TNestedSingleRamp()
+    template <typename TraitsType>
+    CNestedSingleRamp<TraitsType>::~CNestedSingleRamp()
     {
         ReleaseChildren();
     }
 
-    template <typename TTraits>
-    void TNestedSingleRamp<TTraits>::ReleaseChildren()
+    template <typename TraitsType>
+    void CNestedSingleRamp<TraitsType>::ReleaseChildren()
     {
         // FUN_062086e0 / FUN_06208910 per key: release a non-null child and null the slot.
-        const int Last = Keys_.LastIndex();
-        for (int Index = 0; Index <= Last; ++Index)
+        const int last = m_Keys.LastIndex();
+        for (int index = 0; index <= last; ++index)
         {
-            FChild* Child = Keys_.At(Index).Value;
-            if (Child != nullptr)
+            Child* child = m_Keys.At(index).value;
+            if (child != nullptr)
             {
-                Child->Release();
-                Keys_.At(Index).Value = nullptr;
+                child->Release();
+                m_Keys.At(index).value = nullptr;
             }
         }
     }
 
     // 0620ad40 / 0620ac40: "1.11_IRampSingleRamp" / "1.11_IAnimatedSingleRamp", then
     // "1.11_IDAComponent".
-    template <typename TTraits>
-    GENRESULT DACOM_API TNestedSingleRamp<TTraits>::QueryInterface(const char* Iid, void** Out)
+    template <typename TraitsType>
+    Genresult DACOM_API CNestedSingleRamp<TraitsType>::QueryInterface(const char* iid, void** out)
     {
-        if (Iids::EqualNoNullTest(Iid, TTraits::Iid()) || Iids::EqualNoNullTest(Iid, Iids::DAComponent))
+        if (Iids::EqualNoNullTest(iid, TraitsType::IID()) || Iids::EqualNoNullTest(iid, Iids::g_DAComponent))
         {
             AddRef();
-            *Out = static_cast<typename TTraits::FInterface*>(this);
+            *out = static_cast<typename TraitsType::CInterface*>(this);
             return GR_OK;
         }
-        *Out = nullptr;
+        *out = nullptr;
         return GR_INTERFACE_UNSUPPORTED;
     }
 
     // 0620adf0 / 0620acf0 (count at +0x1C).
-    template <typename TTraits>
-    unsigned long DACOM_API TNestedSingleRamp<TTraits>::AddRef()
+    template <typename TraitsType>
+    unsigned long DACOM_API CNestedSingleRamp<TraitsType>::AddRef()
     {
-        ++RefCount_;
-        return RefCount_;
+        ++m_RefCount;
+        return m_RefCount;
     }
 
     // 0620ae00 / 0620ad00: the FxRampSingle Release shape.
-    template <typename TTraits>
-    unsigned long DACOM_API TNestedSingleRamp<TTraits>::Release()
+    template <typename TraitsType>
+    unsigned long DACOM_API CNestedSingleRamp<TraitsType>::Release()
     {
-        if (RefCount_ != 0)
-            --RefCount_;
-        if (RefCount_ == 0)
+        if (m_RefCount != 0)
+            --m_RefCount;
+        if (m_RefCount == 0)
         {
-            RefCount_ = 1;
+            m_RefCount = 1;
             delete this;
             return 0;
         }
-        return RefCount_;
+        return m_RefCount;
     }
 
     // 062074f0 / 06206d40: releases every child (FUN_0620a4c0(0)) and frees the buffer.
     // Mode is untouched.
-    template <typename TTraits>
-    GENRESULT DACOM_API TNestedSingleRamp<TTraits>::Reset()
+    template <typename TraitsType>
+    Genresult DACOM_API CNestedSingleRamp<TraitsType>::Reset()
     {
         ReleaseChildren();
-        Keys_.Free();
+        m_Keys.Free();
         return GR_OK;
     }
 
@@ -820,54 +820,54 @@ namespace AlchemyImpl
     // deep-copied through a fresh child from CreateKeyValue. Retail's two smart-pointer
     // locals (EH state 06247520 / 062474c0) are plain pointers here, released in the same
     // order. CreateKeyValue's result is not checked, as in retail.
-    template <typename TTraits>
-    GENRESULT DACOM_API TNestedSingleRamp<TTraits>::CopyFrom(INestedSingleRamp* Other)
+    template <typename TraitsType>
+    Genresult DACOM_API CNestedSingleRamp<TraitsType>::CopyFrom(INestedSingleRamp* other)
     {
         Reset();
-        Mode_ = Other->GetMode();
-        const int Count = Other->GetKeyCount();
-        for (int Index = 0; Index < Count; ++Index)
+        m_Mode = other->GetMode();
+        const int count = other->GetKeyCount();
+        for (int index = 0; index < count; ++index)
         {
-            float Time = 0.0f;
-            IDAComponent* Source = nullptr;
-            IDAComponent* Copy = nullptr;
-            Other->GetKeyTime(Index, &Time);
-            Other->GetKeyValue(Index, &Source);
-            CreateKeyValue(&Copy);
-            TTraits::CopyChild(static_cast<FChild*>(Copy), static_cast<FChild*>(Source));
-            AddKey(Time, Copy);
-            if (Copy != nullptr)
-                Copy->Release();
-            if (Source != nullptr)
-                Source->Release();
+            float time = 0.0f;
+            IDAComponent* source = nullptr;
+            IDAComponent* copy = nullptr;
+            other->GetKeyTime(index, &time);
+            other->GetKeyValue(index, &source);
+            CreateKeyValue(&copy);
+            TraitsType::CopyChild(static_cast<Child*>(copy), static_cast<Child*>(source));
+            AddKey(time, copy);
+            if (copy != nullptr)
+                copy->Release();
+            if (source != nullptr)
+                source->Release();
         }
         return GR_OK;
     }
 
     // 06207650 / 06206ea0: inserts after keys of equal time; the stored copy AddRefs a
     // non-null child. No eval cache in the nested ramps.
-    template <typename TTraits>
-    int DACOM_API TNestedSingleRamp<TTraits>::AddKey(float Time, IDAComponent* Child)
+    template <typename TraitsType>
+    int DACOM_API CNestedSingleRamp<TraitsType>::AddKey(float time, IDAComponent* child)
     {
-        FChild* Typed = static_cast<FChild*>(Child);
-        const int Index = Keys_.UpperBound(Time);
-        Keys_.InsertAt(Index, Time, Typed);
-        if (Typed != nullptr)
-            Typed->AddRef();
-        return Index;
+        Child* typed = static_cast<Child*>(child);
+        const int index = m_Keys.UpperBound(time);
+        m_Keys.InsertAt(index, time, typed);
+        if (typed != nullptr)
+            typed->AddRef();
+        return index;
     }
 
     // 062076f0 / 06206f40.
-    template <typename TTraits>
-    GENRESULT DACOM_API TNestedSingleRamp<TTraits>::RemoveKey(int Index)
+    template <typename TraitsType>
+    Genresult DACOM_API CNestedSingleRamp<TraitsType>::RemoveKey(int index)
     {
-        FChild* Child = Keys_.At(Index).Value;
-        if (Child != nullptr)
+        Child* child = m_Keys.At(index).value;
+        if (child != nullptr)
         {
-            Child->Release();
-            Keys_.At(Index).Value = nullptr;
+            child->Release();
+            m_Keys.At(index).value = nullptr;
         }
-        Keys_.EraseAt(Index);
+        m_Keys.EraseAt(index);
         return GR_OK;
     }
 
@@ -875,356 +875,356 @@ namespace AlchemyImpl
     // IFxAnimatedSingle::Eval at child +0x28). No eval cache and no empty-ramp guard; all
     // compares are ordered. Next is evaluated before Floor. The segment divide has no
     // zero guard. Modes other than 2..6 (and 1) blend linearly.
-    template <typename TTraits>
-    double DACOM_API TNestedSingleRamp<TTraits>::Eval(float OuterTime, float InnerTime)
+    template <typename TraitsType>
+    double DACOM_API CNestedSingleRamp<TraitsType>::Eval(float outerTime, float innerTime)
     {
-        if (OuterTime <= Keys_.At(0).Time)
-            return TTraits::EvalChild(Keys_.At(0).Value, InnerTime);
-        const int Last = Keys_.LastIndex();
-        if (Last + 1 == 1)
-            return TTraits::EvalChild(Keys_.At(0).Value, InnerTime);
-        if (OuterTime >= Keys_.At(Last).Time)
-            return TTraits::EvalChild(Keys_.At(Last).Value, InnerTime);
+        if (outerTime <= m_Keys.At(0).time)
+            return TraitsType::EvalChild(m_Keys.At(0).value, innerTime);
+        const int last = m_Keys.LastIndex();
+        if (last + 1 == 1)
+            return TraitsType::EvalChild(m_Keys.At(0).value, innerTime);
+        if (outerTime >= m_Keys.At(last).time)
+            return TraitsType::EvalChild(m_Keys.At(last).value, innerTime);
 
-        int Index = 0;
-        while (Index < Last && !(OuterTime < Keys_.At(Index + 1).Time))
-            ++Index;
+        int index = 0;
+        while (index < last && !(outerTime < m_Keys.At(index + 1).time))
+            ++index;
 
-        if (Mode_ == RampModeStep)
-            return TTraits::EvalChild(Keys_.At(Index).Value, InnerTime);
+        if (m_Mode == RAMP_MODE_STEP)
+            return TraitsType::EvalChild(m_Keys.At(index).value, innerTime);
 
         // Next is stored to the Inner argument slot as a float; Floor, U and W stay on the
         // x87 stack, hence double here.
-        const float NextValue =
-            static_cast<float>(TTraits::EvalChild(Keys_.At(Index + 1).Value, InnerTime));
-        const double FloorValue = TTraits::EvalChild(Keys_.At(Index).Value, InnerTime);
-        const double FloorTime = Keys_.At(Index).Time;
-        const double U = ((double)OuterTime - FloorTime) /
-                         (static_cast<double>(Keys_.At(Index + 1).Time) - FloorTime);
-        const double One = kRampOne;
+        const float nextValue =
+            static_cast<float>(TraitsType::EvalChild(m_Keys.At(index + 1).value, innerTime));
+        const double floorValue = TraitsType::EvalChild(m_Keys.At(index).value, innerTime);
+        const double floorTime = m_Keys.At(index).time;
+        const double u = ((double)outerTime - floorTime) /
+                         (static_cast<double>(m_Keys.At(index + 1).time) - floorTime);
+        const double one = RAMP_ONE;
 
-        double W = U;
-        switch (Mode_)
+        double w = u;
+        switch (m_Mode)
         {
-        case RampModeEaseIn:
-            W = U * U;
+        case RAMP_MODE_EASE_IN:
+            w = u * u;
             break;
-        case RampModeEaseOut:
-            W = One - (One - U) * (One - U);
+        case RAMP_MODE_EASE_OUT:
+            w = one - (one - u) * (one - u);
             break;
-        case RampModeEaseInOut:
-            W = U * (((double)kRampThree - (U + U)) * U);
+        case RAMP_MODE_EASE_IN_OUT:
+            w = u * (((double)RAMP_THREE - (u + u)) * u);
             break;
-        case RampModeEaseInWhenFalling:
-            if (NextValue < FloorValue)
-                W = U * U;
+        case RAMP_MODE_EASE_IN_WHEN_FALLING:
+            if (nextValue < floorValue)
+                w = u * u;
             else
-                W = One - (One - U) * (One - U);
+                w = one - (one - u) * (one - u);
             break;
-        case RampModeEaseInWhenRising:
-            if (FloorValue < NextValue)
-                W = U * U;
+        case RAMP_MODE_EASE_IN_WHEN_RISING:
+            if (floorValue < nextValue)
+                w = u * u;
             else
-                W = One - (One - U) * (One - U);
+                w = one - (one - u) * (one - u);
             break;
         default:
             break;
         }
-        return FloorValue * (One - W) + (double)NextValue * W;
+        return floorValue * (one - w) + (double)nextValue * w;
     }
 
     // 06207880 / 062070d0.
-    template <typename TTraits>
-    GENRESULT DACOM_API TNestedSingleRamp<TTraits>::GetKeyTime(int Index, float* Out)
+    template <typename TraitsType>
+    Genresult DACOM_API CNestedSingleRamp<TraitsType>::GetKeyTime(int index, float* out)
     {
-        *Out = Keys_.At(Index).Time;
+        *out = m_Keys.At(index).time;
         return GR_OK;
     }
 
     // 062078a0 / 062070f0: AddRef with no null check.
-    template <typename TTraits>
-    GENRESULT DACOM_API TNestedSingleRamp<TTraits>::GetKeyValue(int Index, IDAComponent** Out)
+    template <typename TraitsType>
+    Genresult DACOM_API CNestedSingleRamp<TraitsType>::GetKeyValue(int index, IDAComponent** out)
     {
-        FChild* Child = Keys_.At(Index).Value;
-        *Out = Child;
-        Child->AddRef();
+        Child* child = m_Keys.At(index).value;
+        *out = child;
+        child->AddRef();
         return GR_OK;
     }
 
     // 062078c0 / 06207110. Retail holds the moved child in a refcounted temporary across
     // the erase and the insert; the count ends where it started, so the port moves the
     // pointer.
-    template <typename TTraits>
-    GENRESULT DACOM_API TNestedSingleRamp<TTraits>::SetKeyTime(int Index, float Time,
-                                                               int* OutNewIndex)
+    template <typename TraitsType>
+    Genresult DACOM_API CNestedSingleRamp<TraitsType>::SetKeyTime(int index, float time,
+                                                               int* outNewIndex)
     {
-        *OutNewIndex = Keys_.Reposition(Index, Time);
+        *outNewIndex = m_Keys.Reposition(index, time);
         return GR_OK;
     }
 
     // 06207b70 / 062073c0.
-    template <typename TTraits>
-    GENRESULT DACOM_API TNestedSingleRamp<TTraits>::SetKeyValue(int Index, IDAComponent* Child)
+    template <typename TraitsType>
+    Genresult DACOM_API CNestedSingleRamp<TraitsType>::SetKeyValue(int index, IDAComponent* child)
     {
-        FChild* Typed = static_cast<FChild*>(Child);
-        FChild*& Slot = Keys_.At(Index).Value;
-        if (!(Slot != Typed))
+        Child* typed = static_cast<Child*>(child);
+        Child*& slot = m_Keys.At(index).value;
+        if (!(slot != typed))
             return GR_OK;
 
-        if (Slot != nullptr)
+        if (slot != nullptr)
         {
-            Slot->Release();
-            Slot = nullptr;
+            slot->Release();
+            slot = nullptr;
         }
-        Slot = Typed;
-        if (Typed != nullptr)
-            Typed->AddRef();
+        slot = typed;
+        if (typed != nullptr)
+            typed->AddRef();
         return GR_OK;
     }
 
     // 06207bb0 / 06207400.
-    template <typename TTraits>
-    unsigned long DACOM_API TNestedSingleRamp<TTraits>::GetMode()
+    template <typename TraitsType>
+    unsigned long DACOM_API CNestedSingleRamp<TraitsType>::GetMode()
     {
-        return Mode_;
+        return m_Mode;
     }
 
     // 06207bc0 / 06207410: a plain store, no interpolator table.
-    template <typename TTraits>
-    GENRESULT DACOM_API TNestedSingleRamp<TTraits>::SetMode(unsigned long Mode)
+    template <typename TraitsType>
+    Genresult DACOM_API CNestedSingleRamp<TraitsType>::SetMode(unsigned long mode)
     {
-        Mode_ = Mode;
+        m_Mode = mode;
         return GR_OK;
     }
 
     // 06207bd0 / 06207420.
-    template <typename TTraits>
-    int DACOM_API TNestedSingleRamp<TTraits>::GetKeyCount()
+    template <typename TraitsType>
+    int DACOM_API CNestedSingleRamp<TraitsType>::GetKeyCount()
     {
-        return Keys_.Count();
+        return m_Keys.Count();
     }
 
     // 06209b40 / 06209b60.
-    template <typename TTraits>
-    GENRESULT DACOM_API TNestedSingleRamp<TTraits>::GetKeyFactoryName(const char** Out)
+    template <typename TraitsType>
+    Genresult DACOM_API CNestedSingleRamp<TraitsType>::GetKeyFactoryName(const char** out)
     {
-        *Out = TTraits::KeyFactoryName();
+        *out = TraitsType::KeyFactoryName();
         return GR_OK;
     }
 
     // 062074e0 / 06206d30 (factories 062414e0 / 06241900).
-    template <typename TTraits>
-    GENRESULT DACOM_API TNestedSingleRamp<TTraits>::Initialize(AGGDESC* /*Desc*/)
+    template <typename TraitsType>
+    Genresult DACOM_API CNestedSingleRamp<TraitsType>::Initialize(Aggdesc* /*Desc*/)
     {
         Reset();
         return GR_OK;
     }
 
     // 06207be0 / 06207430: GetKeyFactoryName(&Name), then CreateRampKeyValue.
-    template <typename TTraits>
-    GENRESULT DACOM_API TNestedSingleRamp<TTraits>::CreateKeyValue(IDAComponent** Out)
+    template <typename TraitsType>
+    Genresult DACOM_API CNestedSingleRamp<TraitsType>::CreateKeyValue(IDAComponent** out)
     {
-        const char* Name = nullptr;
-        GetKeyFactoryName(&Name);
-        return CreateRampKeyValue(Name, Out);
+        const char* name = nullptr;
+        GetKeyFactoryName(&name);
+        return CreateRampKeyValue(name, out);
     }
 
-    template class TNestedSingleRamp<FRampSingleRampTraits>;
-    template class TNestedSingleRamp<FAnimatedSingleRampTraits>;
+    template class CNestedSingleRamp<RampSingleRampTraits>;
+    template class CNestedSingleRamp<AnimatedSingleRampTraits>;
 
     // ---- FxRampColorRamp (vtable 0x0624bb68) ---------------------------------------------
 
     // FUN_062108b0 / FUN_06207c40 / factory 062416f0: Mode 4, empty keys, RefCount 1.
-    FRampColorRamp::FRampColorRamp() : Mode_(4), RefCount_(1)
+    CRampColorRamp::CRampColorRamp() : m_Mode(4), m_RefCount(1)
     {
     }
 
     // FUN_0620d0a0-style teardown: children released, buffer freed.
-    FRampColorRamp::~FRampColorRamp()
+    CRampColorRamp::~CRampColorRamp()
     {
         ReleaseChildren();
     }
 
-    void FRampColorRamp::ReleaseChildren()
+    void CRampColorRamp::ReleaseChildren()
     {
         // FUN_06208800 per key.
-        const int Last = Keys_.LastIndex();
-        for (int Index = 0; Index <= Last; ++Index)
+        const int last = m_Keys.LastIndex();
+        for (int index = 0; index <= last; ++index)
         {
-            IRampColor* Child = Keys_.At(Index).Value;
-            if (Child != nullptr)
+            IRampColor* child = m_Keys.At(index).value;
+            if (child != nullptr)
             {
-                Child->Release();
-                Keys_.At(Index).Value = nullptr;
+                child->Release();
+                m_Keys.At(index).value = nullptr;
             }
         }
     }
 
     // 0620ae40: "1.11_IRampColorRamp", then "1.11_IDAComponent".
-    GENRESULT DACOM_API FRampColorRamp::QueryInterface(const char* Iid, void** Out)
+    Genresult DACOM_API CRampColorRamp::QueryInterface(const char* iid, void** out)
     {
-        if (Iids::EqualNoNullTest(Iid, Iids::RampColorRamp) || Iids::EqualNoNullTest(Iid, Iids::DAComponent))
+        if (Iids::EqualNoNullTest(iid, Iids::g_RampColorRamp) || Iids::EqualNoNullTest(iid, Iids::g_DAComponent))
         {
             AddRef();
-            *Out = static_cast<IRampColorRamp*>(this);
+            *out = static_cast<IRampColorRamp*>(this);
             return GR_OK;
         }
-        *Out = nullptr;
+        *out = nullptr;
         return GR_INTERFACE_UNSUPPORTED;
     }
 
     // 0620aef0.
-    unsigned long DACOM_API FRampColorRamp::AddRef()
+    unsigned long DACOM_API CRampColorRamp::AddRef()
     {
-        ++RefCount_;
-        return RefCount_;
+        ++m_RefCount;
+        return m_RefCount;
     }
 
     // 0620af00.
-    unsigned long DACOM_API FRampColorRamp::Release()
+    unsigned long DACOM_API CRampColorRamp::Release()
     {
-        if (RefCount_ != 0)
-            --RefCount_;
-        if (RefCount_ == 0)
+        if (m_RefCount != 0)
+            --m_RefCount;
+        if (m_RefCount == 0)
         {
-            RefCount_ = 1;
+            m_RefCount = 1;
             delete this;
             return 0;
         }
-        return RefCount_;
+        return m_RefCount;
     }
 
     // 06207ca0.
-    GENRESULT DACOM_API FRampColorRamp::Reset()
+    Genresult DACOM_API CRampColorRamp::Reset()
     {
         ReleaseChildren();
-        Keys_.Free();
+        m_Keys.Free();
         return GR_OK;
     }
 
     // 06207ce0: the 06207530 body over colour children (GetKeyCount +0x3C,
     // GetKeyValue +0x28, CreateKeyValue +0x48, child CopyFrom +0x10, AddKey +0x14).
-    GENRESULT DACOM_API FRampColorRamp::CopyFrom(IRampColorRamp* Other)
+    Genresult DACOM_API CRampColorRamp::CopyFrom(IRampColorRamp* other)
     {
         Reset();
-        Mode_ = Other->GetMode();
-        const int Count = Other->GetKeyCount();
-        for (int Index = 0; Index < Count; ++Index)
+        m_Mode = other->GetMode();
+        const int count = other->GetKeyCount();
+        for (int index = 0; index < count; ++index)
         {
-            float Time = 0.0f;
-            IRampColor* Source = nullptr;
-            IDAComponent* Copy = nullptr;
-            Other->GetKeyTime(Index, &Time);
-            Other->GetKeyValue(Index, &Source);
-            CreateKeyValue(&Copy);
-            IRampColor* TypedCopy = static_cast<IRampColor*>(Copy);
-            TypedCopy->CopyFrom(Source);
-            AddKey(Time, TypedCopy);
-            if (Copy != nullptr)
-                Copy->Release();
-            if (Source != nullptr)
-                Source->Release();
+            float time = 0.0f;
+            IRampColor* source = nullptr;
+            IDAComponent* copy = nullptr;
+            other->GetKeyTime(index, &time);
+            other->GetKeyValue(index, &source);
+            CreateKeyValue(&copy);
+            IRampColor* typedCopy = static_cast<IRampColor*>(copy);
+            typedCopy->CopyFrom(source);
+            AddKey(time, typedCopy);
+            if (copy != nullptr)
+                copy->Release();
+            if (source != nullptr)
+                source->Release();
         }
         return GR_OK;
     }
 
     // 06207e00: the 06207650 body over colour children.
-    int DACOM_API FRampColorRamp::AddKey(float Time, IRampColor* Child)
+    int DACOM_API CRampColorRamp::AddKey(float time, IRampColor* child)
     {
-        const int Index = Keys_.UpperBound(Time);
-        Keys_.InsertAt(Index, Time, Child);
-        if (Child != nullptr)
-            Child->AddRef();
-        return Index;
+        const int index = m_Keys.UpperBound(time);
+        m_Keys.InsertAt(index, time, child);
+        if (child != nullptr)
+            child->AddRef();
+        return index;
     }
 
     // 06207ea0.
-    GENRESULT DACOM_API FRampColorRamp::RemoveKey(int Index)
+    Genresult DACOM_API CRampColorRamp::RemoveKey(int index)
     {
-        IRampColor* Child = Keys_.At(Index).Value;
-        if (Child != nullptr)
+        IRampColor* child = m_Keys.At(index).value;
+        if (child != nullptr)
         {
-            Child->Release();
-            Keys_.At(Index).Value = nullptr;
+            child->Release();
+            m_Keys.At(index).value = nullptr;
         }
-        Keys_.EraseAt(Index);
+        m_Keys.EraseAt(index);
         return GR_OK;
     }
 
-    // 06207ef0: the 06207740 search over colour children (EvalRgb, child +0x1C). Modes 5
+    // 06207ef0: the 06207740 search over colour children (EvalRGB, child +0x1C). Modes 5
     // and 6 compare channel sums ((r + g) + b).
-    float* DACOM_API FRampColorRamp::EvalRgb(float* Out, float OuterTime, float InnerTime)
+    float* DACOM_API CRampColorRamp::EvalRGB(float* out, float outerTime, float innerTime)
     {
-        if (OuterTime <= Keys_.At(0).Time)
+        if (outerTime <= m_Keys.At(0).time)
         {
-            Keys_.At(0).Value->EvalRgb(Out, InnerTime);
-            return Out;
+            m_Keys.At(0).value->EvalRGB(out, innerTime);
+            return out;
         }
-        const int Last = Keys_.LastIndex();
-        if (Last + 1 == 1)
+        const int last = m_Keys.LastIndex();
+        if (last + 1 == 1)
         {
-            Keys_.At(0).Value->EvalRgb(Out, InnerTime);
-            return Out;
+            m_Keys.At(0).value->EvalRGB(out, innerTime);
+            return out;
         }
-        if (OuterTime >= Keys_.At(Last).Time)
+        if (outerTime >= m_Keys.At(last).time)
         {
-            Keys_.At(Last).Value->EvalRgb(Out, InnerTime);
-            return Out;
-        }
-
-        int Index = 0;
-        while (Index < Last && !(OuterTime < Keys_.At(Index + 1).Time))
-            ++Index;
-
-        if (Mode_ == RampModeStep)
-        {
-            Keys_.At(Index).Value->EvalRgb(Out, InnerTime);
-            return Out;
+            m_Keys.At(last).value->EvalRGB(out, innerTime);
+            return out;
         }
 
-        float Next[3];
-        float Floor[3];
-        Keys_.At(Index + 1).Value->EvalRgb(Next, InnerTime);
-        Keys_.At(Index).Value->EvalRgb(Floor, InnerTime);
+        int index = 0;
+        while (index < last && !(outerTime < m_Keys.At(index + 1).time))
+            ++index;
+
+        if (m_Mode == RAMP_MODE_STEP)
+        {
+            m_Keys.At(index).value->EvalRGB(out, innerTime);
+            return out;
+        }
+
+        float next[3];
+        float floor[3];
+        m_Keys.At(index + 1).value->EvalRGB(next, innerTime);
+        m_Keys.At(index).value->EvalRGB(floor, innerTime);
         // U, W and 1 - W stay on the x87 stack.
-        const double FloorTime = Keys_.At(Index).Time;
-        const double U = ((double)OuterTime - FloorTime) /
-                         ((double)Keys_.At(Index + 1).Time - FloorTime);
-        const double One = kRampOne;
+        const double floorTime = m_Keys.At(index).time;
+        const double u = ((double)outerTime - floorTime) /
+                         ((double)m_Keys.At(index + 1).time - floorTime);
+        const double one = RAMP_ONE;
 
         // Mode 1 and every Mode above 6 blend with W = U.
-        double W = U;
-        switch (Mode_)
+        double w = u;
+        switch (m_Mode)
         {
-        case RampModeEaseIn:
-            W = U * U;
+        case RAMP_MODE_EASE_IN:
+            w = u * u;
             break;
-        case RampModeEaseOut:
-            W = One - (One - U) * (One - U);
+        case RAMP_MODE_EASE_OUT:
+            w = one - (one - u) * (one - u);
             break;
-        case RampModeEaseInOut:
-            W = U * (((double)kRampThree - (U + U)) * U);
+        case RAMP_MODE_EASE_IN_OUT:
+            w = u * (((double)RAMP_THREE - (u + u)) * u);
             break;
-        case RampModeEaseInWhenFalling:
+        case RAMP_MODE_EASE_IN_WHEN_FALLING:
         {
             // Ease-in only when SumFloor > SumNext (unordered takes ease-out).
-            const double SumNext = ((double)Next[0] + Next[1]) + Next[2];
-            const double SumFloor = ((double)Floor[0] + Floor[1]) + Floor[2];
-            if (SumFloor > SumNext)
-                W = U * U;
+            const double sumNext = ((double)next[0] + next[1]) + next[2];
+            const double sumFloor = ((double)floor[0] + floor[1]) + floor[2];
+            if (sumFloor > sumNext)
+                w = u * u;
             else
-                W = One - (One - U) * (One - U);
+                w = one - (one - u) * (one - u);
             break;
         }
-        case RampModeEaseInWhenRising:
+        case RAMP_MODE_EASE_IN_WHEN_RISING:
         {
             // The sums pushed the other way: ease-in only when SumNext > SumFloor.
-            const double SumFloor = ((double)Floor[0] + Floor[1]) + Floor[2];
-            const double SumNext = ((double)Next[0] + Next[1]) + Next[2];
-            if (SumNext > SumFloor)
-                W = U * U;
+            const double sumFloor = ((double)floor[0] + floor[1]) + floor[2];
+            const double sumNext = ((double)next[0] + next[1]) + next[2];
+            if (sumNext > sumFloor)
+                w = u * u;
             else
-                W = One - (One - U) * (One - U);
+                w = one - (one - u) * (one - u);
             break;
         }
         default:
@@ -1233,55 +1233,55 @@ namespace AlchemyImpl
 
         // The three Floor * (1 - W) and the first two Next * W products are stored as
         // floats; Next[2] * W stays on the stack until its add.
-        const double OneMinusW = One - W;
-        const float FloorPart0 = (float)(Floor[0] * OneMinusW);
-        const float FloorPart1 = (float)(Floor[1] * OneMinusW);
-        const float FloorPart2 = (float)(Floor[2] * OneMinusW);
-        const float NextPart0 = (float)(Next[0] * W);
-        const float NextPart1 = (float)(Next[1] * W);
-        const double NextPart2 = Next[2] * W;
-        Out[0] = (float)((double)NextPart0 + FloorPart0);
-        Out[1] = (float)((double)NextPart1 + FloorPart1);
-        Out[2] = (float)(NextPart2 + FloorPart2);
-        return Out;
+        const double oneMinusW = one - w;
+        const float floorPart0 = (float)(floor[0] * oneMinusW);
+        const float floorPart1 = (float)(floor[1] * oneMinusW);
+        const float floorPart2 = (float)(floor[2] * oneMinusW);
+        const float nextPart0 = (float)(next[0] * w);
+        const float nextPart1 = (float)(next[1] * w);
+        const double nextPart2 = next[2] * w;
+        out[0] = (float)((double)nextPart0 + floorPart0);
+        out[1] = (float)((double)nextPart1 + floorPart1);
+        out[2] = (float)(nextPart2 + floorPart2);
+        return out;
     }
 
     // 06241320: the same search with child->EvalPacked(Inner) (child +0x20). Retail weights
     // the two children by ftol(InnerTime * 255), not the segment's U, with no mode switch, and
     // blends from next towards floor (FL_FIX_FX_COLOR_RAMP_WEIGHT uses the eased segment weight
-    // from floor to next, as EvalRgb does).
-    unsigned long DACOM_API FRampColorRamp::EvalPacked(float OuterTime, float InnerTime)
+    // from floor to next, as EvalRGB does).
+    unsigned long DACOM_API CRampColorRamp::EvalPacked(float outerTime, float innerTime)
     {
-        if (OuterTime <= Keys_.At(0).Time)
-            return Keys_.At(0).Value->EvalPacked(InnerTime);
-        const int Last = Keys_.LastIndex();
-        if (Last + 1 == 1)
-            return Keys_.At(0).Value->EvalPacked(InnerTime);
-        if (OuterTime >= Keys_.At(Last).Time)
-            return Keys_.At(Last).Value->EvalPacked(InnerTime);
+        if (outerTime <= m_Keys.At(0).time)
+            return m_Keys.At(0).value->EvalPacked(innerTime);
+        const int last = m_Keys.LastIndex();
+        if (last + 1 == 1)
+            return m_Keys.At(0).value->EvalPacked(innerTime);
+        if (outerTime >= m_Keys.At(last).time)
+            return m_Keys.At(last).value->EvalPacked(innerTime);
 
-        int Index = 0;
-        while (Index < Last && !(OuterTime < Keys_.At(Index + 1).Time))
-            ++Index;
+        int index = 0;
+        while (index < last && !(outerTime < m_Keys.At(index + 1).time))
+            ++index;
 
-        if (Mode_ == RampModeStep)
-            return Keys_.At(Index).Value->EvalPacked(InnerTime);
+        if (m_Mode == RAMP_MODE_STEP)
+            return m_Keys.At(index).value->EvalPacked(innerTime);
 
-        const unsigned long Next = Keys_.At(Index + 1).Value->EvalPacked(InnerTime);
-        const unsigned long Floor = Keys_.At(Index).Value->EvalPacked(InnerTime);
+        const unsigned long next = m_Keys.At(index + 1).value->EvalPacked(innerTime);
+        const unsigned long floor = m_Keys.At(index).value->EvalPacked(innerTime);
 #if !FL_FIX_FX_COLOR_RAMP_WEIGHT
-        const long W = RampFtol((double)InnerTime * kRamp255);
+        const long w = RampFtol((double)innerTime * RAMP255);
 #endif
-        const long RedNext = (long)((Next >> 16) & 0xFF);
-        const long GreenNext = (long)((Next >> 8) & 0xFF);
-        const long BlueNext = (long)(Next & 0xFF);
-        const long RedFloor = (long)((Floor >> 16) & 0xFF);
-        const long GreenFloor = (long)((Floor >> 8) & 0xFF);
-        const long BlueFloor = (long)(Floor & 0xFF);
+        const long redNext = (long)((next >> 16) & 0xFF);
+        const long greenNext = (long)((next >> 8) & 0xFF);
+        const long blueNext = (long)(next & 0xFF);
+        const long redFloor = (long)((floor >> 16) & 0xFF);
+        const long greenFloor = (long)((floor >> 8) & 0xFF);
+        const long blueFloor = (long)(floor & 0xFF);
 #if FL_FIX_FX_COLOR_RAMP_WEIGHT
-        // The segment position of OuterTime with the mode easing, as EvalRgb (06207ef0) computes
+        // The segment position of OuterTime with the mode easing, as EvalRGB (06207ef0) computes
         // it; the span cannot be 0 here (the search ends with t(i) <= OuterTime < t(i+1)). Modes
-        // 5 and 6 compare the byte sums where EvalRgb compares float sums.
+        // 5 and 6 compare the byte sums where EvalRGB compares float sums.
         const double FloorTime = Keys_.At(Index).Time;
         const double U = (static_cast<double>(OuterTime) - FloorTime) /
                          (static_cast<double>(Keys_.At(Index + 1).Time) - FloorTime);
@@ -1316,407 +1316,407 @@ namespace AlchemyImpl
         const long Green = (((GreenNext - GreenFloor) * Weight) >> 8) + GreenFloor;
         const long Blue = (((BlueNext - BlueFloor) * Weight) >> 8) + BlueFloor;
 #else
-        const long Red = (((RedFloor - RedNext) * W) >> 8) + RedNext;
-        const long Green = (((GreenFloor - GreenNext) * W) >> 8) + GreenNext;
-        const long Blue = (((BlueFloor - BlueNext) * W) >> 8) + BlueNext;
+        const long red = (((redFloor - redNext) * w) >> 8) + redNext;
+        const long green = (((greenFloor - greenNext) * w) >> 8) + greenNext;
+        const long blue = (((blueFloor - blueNext) * w) >> 8) + blueNext;
 #endif
-        return (((unsigned long)Red << 16) & 0xFF0000) |
-               (((unsigned long)Green << 8) & 0xFF00) |
-               ((unsigned long)Blue & 0xFF);
+        return (((unsigned long)red << 16) & 0xFF0000) |
+               (((unsigned long)green << 8) & 0xFF00) |
+               ((unsigned long)blue & 0xFF);
     }
 
     // 062080f0.
-    GENRESULT DACOM_API FRampColorRamp::GetKeyTime(int Index, float* Out)
+    Genresult DACOM_API CRampColorRamp::GetKeyTime(int index, float* out)
     {
-        *Out = Keys_.At(Index).Time;
+        *out = m_Keys.At(index).time;
         return GR_OK;
     }
 
     // 06208110: AddRef unchecked.
-    GENRESULT DACOM_API FRampColorRamp::GetKeyValue(int Index, IRampColor** Out)
+    Genresult DACOM_API CRampColorRamp::GetKeyValue(int index, IRampColor** out)
     {
-        IRampColor* Child = Keys_.At(Index).Value;
-        *Out = Child;
-        Child->AddRef();
+        IRampColor* child = m_Keys.At(index).value;
+        *out = child;
+        child->AddRef();
         return GR_OK;
     }
 
     // 06208130.
-    GENRESULT DACOM_API FRampColorRamp::SetKeyTime(int Index, float Time, int* OutNewIndex)
+    Genresult DACOM_API CRampColorRamp::SetKeyTime(int index, float time, int* outNewIndex)
     {
-        *OutNewIndex = Keys_.Reposition(Index, Time);
+        *outNewIndex = m_Keys.Reposition(index, time);
         return GR_OK;
     }
 
     // 062083e0: the 06207b70 body.
-    GENRESULT DACOM_API FRampColorRamp::SetKeyValue(int Index, IRampColor* Child)
+    Genresult DACOM_API CRampColorRamp::SetKeyValue(int index, IRampColor* child)
     {
-        IRampColor*& Slot = Keys_.At(Index).Value;
-        if (Slot == Child)
+        IRampColor*& slot = m_Keys.At(index).value;
+        if (slot == child)
             return GR_OK;
 
-        if (Slot != nullptr)
+        if (slot != nullptr)
         {
-            Slot->Release();
-            Slot = nullptr;
+            slot->Release();
+            slot = nullptr;
         }
-        Slot = Child;
-        if (Child != nullptr)
-            Child->AddRef();
+        slot = child;
+        if (child != nullptr)
+            child->AddRef();
         return GR_OK;
     }
 
     // 06208420.
-    unsigned long DACOM_API FRampColorRamp::GetMode()
+    unsigned long DACOM_API CRampColorRamp::GetMode()
     {
-        return Mode_;
+        return m_Mode;
     }
 
     // 06208430.
-    GENRESULT DACOM_API FRampColorRamp::SetMode(unsigned long Mode)
+    Genresult DACOM_API CRampColorRamp::SetMode(unsigned long mode)
     {
-        Mode_ = Mode;
+        m_Mode = mode;
         return GR_OK;
     }
 
     // 06208440.
-    int DACOM_API FRampColorRamp::GetKeyCount()
+    int DACOM_API CRampColorRamp::GetKeyCount()
     {
-        return Keys_.Count();
+        return m_Keys.Count();
     }
 
     // 06209b50.
-    GENRESULT DACOM_API FRampColorRamp::GetKeyFactoryName(const char** Out)
+    Genresult DACOM_API CRampColorRamp::GetKeyFactoryName(const char** out)
     {
-        *Out = "FxRampColor";
+        *out = "FxRampColor";
         return GR_OK;
     }
 
     // 06207c90.
-    GENRESULT DACOM_API FRampColorRamp::Initialize(AGGDESC* /*Desc*/)
+    Genresult DACOM_API CRampColorRamp::Initialize(Aggdesc* /*Desc*/)
     {
         Reset();
         return GR_OK;
     }
 
     // 06208450.
-    GENRESULT DACOM_API FRampColorRamp::CreateKeyValue(IDAComponent** Out)
+    Genresult DACOM_API CRampColorRamp::CreateKeyValue(IDAComponent** out)
     {
-        const char* Name = nullptr;
-        GetKeyFactoryName(&Name);
-        return CreateRampKeyValue(Name, Out);
+        const char* name = nullptr;
+        GetKeyFactoryName(&name);
+        return CreateRampKeyValue(name, out);
     }
 
     // ---- Free helpers ---------------------------------------------------------------------
 
-    GENRESULT CreateRampKeyValue(const char* Name, IDAComponent** Out)
+    Genresult CreateRampKeyValue(const char* name, IDAComponent** out)
     {
-        AGGDESC Desc;
-        Desc.size = 8;
-        Desc.interface_name = Name;
-        ICOManager* Manager = DACOM_Acquire();
-        return Manager->CreateInstance(&Desc, reinterpret_cast<void**>(Out));
+        Aggdesc desc;
+        desc.size = 8;
+        desc.interfaceName = name;
+        ICOManager* manager = DACOM_Acquire();
+        return manager->CreateInstance(&desc, reinterpret_cast<void**>(out));
     }
 
     // FUN_06208bc0: operator_new(0x2C), not null-checked.
-    void MakeRampSingle(float Value, IRampSingle** Out)
+    void MakeRampSingle(float value, IRampSingle** out)
     {
-        FRampSingle* Ramp = new FRampSingle();
-        Ramp->SetMode(4);
-        Ramp->AddKey(0.0f, &Value);
-        *Out = Ramp;
+        CRampSingle* ramp = new CRampSingle();
+        ramp->SetMode(4);
+        ramp->AddKey(0.0f, &value);
+        *out = ramp;
     }
 
     // FUN_06209240: the same over FxRampColor.
-    void MakeRampColor(const float* Rgb, IRampColor** Out)
+    void MakeRampColor(const float* rgb, IRampColor** out)
     {
-        FRampColor* Ramp = new FRampColor();
-        Ramp->SetMode(4);
-        Ramp->AddKey(0.0f, Rgb);
-        *Out = Ramp;
+        CRampColor* ramp = new CRampColor();
+        ramp->SetMode(4);
+        ramp->AddKey(0.0f, rgb);
+        *out = ramp;
     }
 
     // FUN_06210900: a fresh FxAnimatedSingleRamp (0x20, vtable 0x0624bac8) holding one
     // fresh FxAnimatedSingle (0x10) at time 0.
-    void MakeAnimatedSingleRamp(float Weight, INestedSingleRamp** Out)
+    void MakeAnimatedSingleRamp(float weight, INestedSingleRamp** out)
     {
-        FAnimatedSingleRamp* const Ramp = new FAnimatedSingleRamp();
-        struct FChildReference
+        CAnimatedSingleRamp* const ramp = new CAnimatedSingleRamp();
+        struct ChildReference
         {
-            FFxAnimatedSingle* Child;
-            ~FChildReference() noexcept(false)
+            CFXAnimatedSingle* child;
+            ~ChildReference() noexcept(false)
             {
-                if (Child != nullptr)
-                    Child->Release();
+                if (child != nullptr)
+                    child->Release();
             }
         };
-        FChildReference ChildReference = {nullptr};
-        FFxAnimatedSingle* const Child = new FFxAnimatedSingle();
-        Child->SetWeight(Weight);
-        ChildReference.Child = Child;
-        Ramp->AddKey(0.0f, Child);
-        *Out = Ramp;
+        ChildReference childReference = {nullptr};
+        CFXAnimatedSingle* const child = new CFXAnimatedSingle();
+        child->SetWeight(weight);
+        childReference.child = child;
+        ramp->AddKey(0.0f, child);
+        *out = ramp;
     }
 
     // Inlined in the descriptor builders (e.g. at 062324a3) and their twins.
-    void MakeRampSingleRamp(float Value, INestedSingleRamp** Out)
+    void MakeRampSingleRamp(float value, INestedSingleRamp** out)
     {
-        IRampSingle* Child = nullptr;
-        MakeRampSingle(Value, &Child);
-        FRampSingleRamp* Ramp = new FRampSingleRamp();
-        Ramp->AddKey(0.0f, Child);
-        *Out = Ramp;
-        Child->Release();
+        IRampSingle* child = nullptr;
+        MakeRampSingle(value, &child);
+        CRampSingleRamp* ramp = new CRampSingleRamp();
+        ramp->AddKey(0.0f, child);
+        *out = ramp;
+        child->Release();
     }
 
     // The colour twin (e.g. at 06232408).
-    void MakeRampColorRamp(const float* Rgb, IRampColorRamp** Out)
+    void MakeRampColorRamp(const float* rgb, IRampColorRamp** out)
     {
-        IRampColor* Child = nullptr;
-        MakeRampColor(Rgb, &Child);
-        FRampColorRamp* Ramp = new FRampColorRamp();
-        Ramp->AddKey(0.0f, Child);
-        *Out = Ramp;
-        Child->Release();
+        IRampColor* child = nullptr;
+        MakeRampColor(rgb, &child);
+        CRampColorRamp* ramp = new CRampColorRamp();
+        ramp->AddKey(0.0f, child);
+        *out = ramp;
+        child->Release();
     }
 
-    // ---- FFxAnimatedSingle (vtable 0x0624bca0) ---------------------------------------------
+    // ---- CFXAnimatedSingle (vtable 0x0624bca0) ---------------------------------------------
 
-    FFxAnimatedSingle::FFxAnimatedSingle() : Weight_(1.0f), Track_(nullptr), RefCount_(1)
+    CFXAnimatedSingle::CFXAnimatedSingle() : m_Weight(1.0f), m_Track(nullptr), m_RefCount(1)
     {
     }
 
-    FFxAnimatedSingle::~FFxAnimatedSingle()
+    CFXAnimatedSingle::~CFXAnimatedSingle()
     {
-        if (Track_ != nullptr)
+        if (m_Track != nullptr)
         {
-            delete Track_;
-            Track_ = nullptr;
+            delete m_Track;
+            m_Track = nullptr;
         }
     }
 
     // 0620ab50: {"1.11_IAnimatedSingle", "1.11_IDAComponent"}.
-    GENRESULT DACOM_API FFxAnimatedSingle::QueryInterface(const char* Iid, void** Out)
+    Genresult DACOM_API CFXAnimatedSingle::QueryInterface(const char* iid, void** out)
     {
-        if (Iids::EqualNoNullTest(Iid, Iids::AnimatedSingle) || Iids::EqualNoNullTest(Iid, Iids::DAComponent))
+        if (Iids::EqualNoNullTest(iid, Iids::g_AnimatedSingle) || Iids::EqualNoNullTest(iid, Iids::g_DAComponent))
         {
             AddRef();
-            *Out = static_cast<IFxAnimatedSingle*>(this);
+            *out = static_cast<IFxAnimatedSingle*>(this);
             return GR_OK;
         }
-        *Out = nullptr;
+        *out = nullptr;
         return GR_INTERFACE_UNSUPPORTED;
     }
 
     // 0620ac00 (count at +0xC).
-    unsigned long DACOM_API FFxAnimatedSingle::AddRef()
+    unsigned long DACOM_API CFXAnimatedSingle::AddRef()
     {
-        ++RefCount_;
-        return RefCount_;
+        ++m_RefCount;
+        return m_RefCount;
     }
 
     // 0620ac10: the FxRampSingle Release shape (scalar deleting destructor 06209b10).
-    unsigned long DACOM_API FFxAnimatedSingle::Release()
+    unsigned long DACOM_API CFXAnimatedSingle::Release()
     {
-        if (RefCount_ != 0)
-            --RefCount_;
-        if (RefCount_ == 0)
+        if (m_RefCount != 0)
+            --m_RefCount;
+        if (m_RefCount == 0)
         {
-            RefCount_ = 1;
+            m_RefCount = 1;
             delete this;
             return 0;
         }
-        return RefCount_;
+        return m_RefCount;
     }
 
     // 06242ec0: with a track, erase [begin, end) -- end = begin, the buffer is kept.
     // LoopType and Weight are untouched.
-    GENRESULT DACOM_API FFxAnimatedSingle::Reset()
+    Genresult DACOM_API CFXAnimatedSingle::Reset()
     {
-        if (Track_ != nullptr)
-            Track_->Keys.clear();
+        if (m_Track != nullptr)
+            m_Track->keys.clear();
         return GR_OK;
     }
 
     // 06242f30: the time scratch slot is not re-zeroed per key; SetLoopType's failure
     // is ignored.
-    GENRESULT DACOM_API FFxAnimatedSingle::CopyFrom(IFxAnimatedSingle* Other)
+    Genresult DACOM_API CFXAnimatedSingle::CopyFrom(IFxAnimatedSingle* other)
     {
         Reset();
-        const int Count = Other->GetKeyCount();
-        float Time = 0.0f;
-        int Index = 0;
-        while (Index < Count)
+        const int count = other->GetKeyCount();
+        float time = 0.0f;
+        int index = 0;
+        while (index < count)
         {
-            float Value[3] = {0.0f, 0.0f, 0.0f};
-            Other->GetKeyTime(Index, &Time);
-            Other->GetKeyValue(Index, Value);
-            AddKey(Time, Value);
-            ++Index;
+            float value[3] = {0.0f, 0.0f, 0.0f};
+            other->GetKeyTime(index, &time);
+            other->GetKeyValue(index, value);
+            AddKey(time, value);
+            ++index;
         }
-        unsigned long LoopType = 0;
-        Other->GetLoopType(&LoopType);
-        SetLoopType(LoopType);
-        float Weight = 0.0f;
-        Other->GetWeight(&Weight);
-        SetWeight(Weight);
+        unsigned long loopType = 0;
+        other->GetLoopType(&loopType);
+        SetLoopType(loopType);
+        float weight = 0.0f;
+        other->GetWeight(&weight);
+        SetWeight(weight);
         return GR_OK;
     }
 
     // 06243000: 0 without a track or with a null begin, else (end - begin) / 16.
-    int DACOM_API FFxAnimatedSingle::GetKeyCount()
+    int DACOM_API CFXAnimatedSingle::GetKeyCount()
     {
-        if (Track_ == nullptr)
+        if (m_Track == nullptr)
             return 0;
-        return (int)Track_->Keys.size();
+        return (int)m_Track->keys.size();
     }
 
     // 06242fd0 (Weight at +4).
-    GENRESULT DACOM_API FFxAnimatedSingle::SetWeight(float Weight)
+    Genresult DACOM_API CFXAnimatedSingle::SetWeight(float weight)
     {
-        Weight_ = Weight;
+        m_Weight = weight;
         return GR_OK;
     }
 
     // 06242fe0.
-    GENRESULT DACOM_API FFxAnimatedSingle::GetWeight(float* Out)
+    Genresult DACOM_API CFXAnimatedSingle::GetWeight(float* out)
     {
-        *Out = Weight_;
+        *out = m_Weight;
         return GR_OK;
     }
 
     // FUN_06243280: operator_new(0x14), LoopType 0, empty vector, stored at [this+8].
-    void FFxAnimatedSingle::EnsureTrack()
+    void CFXAnimatedSingle::EnsureTrack()
     {
-        if (Track_ == nullptr)
+        if (m_Track == nullptr)
         {
-            Track_ = new FTrack();
-            Track_->LoopType = 0;
+            m_Track = new Track();
+            m_Track->loopType = 0;
         }
     }
 
     // 06243030.
-    int DACOM_API FFxAnimatedSingle::AddKey(float Time, const float* Value)
+    int DACOM_API CFXAnimatedSingle::AddKey(float time, const float* value)
     {
         EnsureTrack();
-        FKey Key;
-        Key.Value = Value[0];
-        Key.Time = Time;
-        Key.InSlope = Value[1];
-        Key.OutSlope = Value[2];
-        return InsertTrackKey(Track_, Key);
+        Key key;
+        key.value = value[0];
+        key.time = time;
+        key.inSlope = value[1];
+        key.outSlope = value[2];
+        return InsertTrackKey(m_Track, key);
     }
 
     // FUN_06246780: the insertion index is the first key with NewTime <= key time
     // (unordered keeps scanning), so a new key lands before keys of the same time. The
     // rest is the VC6 vector insert-one (grow to size + max(size, 1)).
-    int FFxAnimatedSingle::InsertTrackKey(FTrack* Track, const FKey& Key)
+    int CFXAnimatedSingle::InsertTrackKey(Track* track, const Key& key)
     {
-        const int Count = (int)Track->Keys.size();
-        int Index = 0;
-        while (Index < Count && !(Key.Time <= Track->Keys[Index].Time))
-            ++Index;
-        Track->Keys.insert(Track->Keys.begin() + Index, Key);
-        return Index;
+        const int count = (int)track->keys.size();
+        int index = 0;
+        while (index < count && !(key.time <= track->keys[index].time))
+            ++index;
+        track->keys.insert(track->keys.begin() + index, key);
+        return index;
     }
 
     // 06243080: no track check and no bounds check.
-    GENRESULT DACOM_API FFxAnimatedSingle::RemoveKey(int Index)
+    Genresult DACOM_API CFXAnimatedSingle::RemoveKey(int index)
     {
-        Track_->Keys.erase(Track_->Keys.begin() + Index);
+        m_Track->keys.erase(m_Track->keys.begin() + index);
         return GR_OK;
     }
 
     // 062430e0.
-    double DACOM_API FFxAnimatedSingle::Eval(float Time)
+    double DACOM_API CFXAnimatedSingle::Eval(float time)
     {
-        if (Track_ == nullptr)
-            return Weight_;
-        return EvalTrack(Track_, Time);
+        if (m_Track == nullptr)
+            return m_Weight;
+        return EvalTrack(m_Track, time);
     }
 
     // 06243100: no bounds check.
-    GENRESULT DACOM_API FFxAnimatedSingle::GetKeyTime(int Index, float* Out)
+    Genresult DACOM_API CFXAnimatedSingle::GetKeyTime(int index, float* out)
     {
-        if (Track_ == nullptr)
+        if (m_Track == nullptr)
         {
-            *Out = 0.0f;
+            *out = 0.0f;
             return GR_OK;
         }
-        *Out = Track_->Keys.data()[Index].Time;
+        *out = m_Track->keys.data()[index].time;
         return GR_OK;
     }
 
     // 06243130.
-    GENRESULT DACOM_API FFxAnimatedSingle::GetKeyValue(int Index, float* Out)
+    Genresult DACOM_API CFXAnimatedSingle::GetKeyValue(int index, float* out)
     {
-        float Triple[3] = {0.0f, 0.0f, 0.0f};
-        if (Track_ != nullptr)
+        float triple[3] = {0.0f, 0.0f, 0.0f};
+        if (m_Track != nullptr)
         {
-            const FKey& Key = Track_->Keys.data()[Index];
-            Triple[0] = Key.Value;
-            Triple[1] = Key.InSlope;
-            Triple[2] = Key.OutSlope;
+            const Key& key = m_Track->keys.data()[index];
+            triple[0] = key.value;
+            triple[1] = key.inSlope;
+            triple[2] = key.outSlope;
         }
-        Out[0] = Triple[0];
-        Out[1] = Triple[1];
-        Out[2] = Triple[2];
+        out[0] = triple[0];
+        out[1] = triple[1];
+        out[2] = triple[2];
         return GR_OK;
     }
 
     // 062431a0.
-    GENRESULT DACOM_API FFxAnimatedSingle::SetKeyTime(int Index, float Time, int* OutNewIndex)
+    Genresult DACOM_API CFXAnimatedSingle::SetKeyTime(int index, float time, int* outNewIndex)
     {
-        if (Track_ == nullptr)
+        if (m_Track == nullptr)
             return GR_GENERIC;
-        *OutNewIndex = SetTrackKeyTime(Track_, Index, Time);
+        *outNewIndex = SetTrackKeyTime(m_Track, index, time);
         return GR_OK;
     }
 
     // 062431d0.
-    GENRESULT DACOM_API FFxAnimatedSingle::SetKeyValue(int Index, const float* Value)
+    Genresult DACOM_API CFXAnimatedSingle::SetKeyValue(int index, const float* value)
     {
-        if (Track_ == nullptr)
+        if (m_Track == nullptr)
             return GR_GENERIC;
-        FKey& Key = Track_->Keys.data()[Index];
-        Key.InSlope = Value[1];
-        Key.OutSlope = Value[2];
-        Key.Value = Value[0];
+        Key& key = m_Track->keys.data()[index];
+        key.inSlope = value[1];
+        key.outSlope = value[2];
+        key.value = value[0];
         return GR_OK;
     }
 
     // 06243210.
-    GENRESULT DACOM_API FFxAnimatedSingle::SetLoopType(unsigned long LoopType)
+    Genresult DACOM_API CFXAnimatedSingle::SetLoopType(unsigned long loopType)
     {
-        if (Track_ == nullptr)
+        if (m_Track == nullptr)
             return GR_GENERIC;
-        Track_->LoopType = LoopType;
+        m_Track->loopType = loopType;
         return GR_OK;
     }
 
     // 06243230.
-    GENRESULT DACOM_API FFxAnimatedSingle::GetLoopType(unsigned long* Out)
+    Genresult DACOM_API CFXAnimatedSingle::GetLoopType(unsigned long* out)
     {
-        if (Track_ == nullptr)
+        if (m_Track == nullptr)
         {
-            *Out = 0;
+            *out = 0;
             return GR_OK;
         }
-        *Out = Track_->LoopType;
+        *out = m_Track->loopType;
         return GR_OK;
     }
 
     // 06243260.
-    GENRESULT DACOM_API FFxAnimatedSingle::ComputeSlopes(unsigned long Mode)
+    Genresult DACOM_API CFXAnimatedSingle::ComputeSlopes(unsigned long mode)
     {
-        if (Track_ == nullptr)
+        if (m_Track == nullptr)
             return GR_GENERIC;
-        ComputeTrackSlopes(Track_, Mode);
+        ComputeTrackSlopes(m_Track, mode);
         return GR_OK;
     }
 
     // 06242f20. The factory 06243390 runs it right after construction.
-    GENRESULT DACOM_API FFxAnimatedSingle::Initialize(AGGDESC* /*Desc*/)
+    Genresult DACOM_API CFXAnimatedSingle::Initialize(Aggdesc* /*Desc*/)
     {
         Reset();
         return GR_OK;
@@ -1725,137 +1725,137 @@ namespace AlchemyImpl
     // FUN_06246660: the scan continues while NewTime < key or unordered. A stop right
     // after Index updates the time in place; otherwise the key is erased and re-inserted
     // as in FUN_06246780 (insert FUN_06246d50). No bounds check.
-    int FFxAnimatedSingle::SetTrackKeyTime(FTrack* Track, int Index, float NewTime)
+    int CFXAnimatedSingle::SetTrackKeyTime(Track* track, int index, float newTime)
     {
-        const int Count = (int)Track->Keys.size();
-        int Scan = 0;
-        while (Scan < Count)
+        const int count = (int)track->keys.size();
+        int scan = 0;
+        while (scan < count)
         {
-            if (NewTime >= Track->Keys[Scan].Time && Scan != Index)
+            if (newTime >= track->keys[scan].time && scan != index)
                 break;
-            ++Scan;
+            ++scan;
         }
-        if (Scan == Index + 1)
+        if (scan == index + 1)
         {
-            Track->Keys.data()[Index].Time = NewTime;
-            return Index;
+            track->keys.data()[index].time = newTime;
+            return index;
         }
 
-        const FKey Old = Track->Keys.data()[Index];
-        FKey Moved;
-        Moved.Value = Old.Value;
-        Moved.Time = NewTime;
-        Moved.InSlope = Old.InSlope;
-        Moved.OutSlope = Old.OutSlope;
-        Track->Keys.erase(Track->Keys.begin() + Index);
+        const Key old = track->keys.data()[index];
+        Key moved;
+        moved.value = old.value;
+        moved.time = newTime;
+        moved.inSlope = old.inSlope;
+        moved.outSlope = old.outSlope;
+        track->keys.erase(track->keys.begin() + index);
 
-        const int Remaining = (int)Track->Keys.size();
-        int Insert = 0;
-        while (Insert < Remaining && !(NewTime <= Track->Keys[Insert].Time))
-            ++Insert;
-        Track->Keys.insert(Track->Keys.begin() + Insert, Moved);
-        return Insert;
+        const int remaining = (int)track->keys.size();
+        int insert = 0;
+        while (insert < remaining && !(newTime <= track->keys[insert].time))
+            ++insert;
+        track->keys.insert(track->keys.begin() + insert, moved);
+        return insert;
     }
 
     // FUN_06246550(Mode): LoopType = 0; then for every adjacent pair (Prev, Cur):
     //   Dt and Dv are stored as float; only Dt < 1e-4 (ordered, DAT_0624f1a4) is clamped
     //   to 1e-4f. H = Dv / (Dt * 0.5) (DAT_0624bab8) stays on the x87 stack.
-    //   0: Prev.OutSlope = 0xFFFFFFFF (step)      1: both = Dv / Dt
+    //   0: Prev.outSlope = 0xFFFFFFFF (step)      1: both = Dv / Dt
     //   2: Prev.Out = 0, Cur.In = H               3: Prev.Out = H, Cur.In = 0
     //   4: both 0
     //   5: Prev.Value <= Cur.Value (or unordered) -> as 3, greater -> as 2.
     //   6: Prev.Value >= Cur.Value (or unordered) -> as 3, less -> as 2.
     //   Other modes leave the pair alone.
-    void FFxAnimatedSingle::ComputeTrackSlopes(FTrack* Track, unsigned long Mode)
+    void CFXAnimatedSingle::ComputeTrackSlopes(Track* track, unsigned long mode)
     {
-        Track->LoopType = 0;
-        const int Count = (int)Track->Keys.size();
-        int CurIndex = 1;
-        while (CurIndex < Count)
+        track->loopType = 0;
+        const int count = (int)track->keys.size();
+        int curIndex = 1;
+        while (curIndex < count)
         {
-            FKey& Prev = Track->Keys[CurIndex - 1];
-            FKey& Cur = Track->Keys[CurIndex];
-            float Dt = Cur.Time - Prev.Time;
-            const float Dv = Cur.Value - Prev.Value;
-            if (Dt < 0.0001f)
-                Dt = 0.0001f;
-            const double Half = (double)Dv / ((double)Dt * 0.5f);
-            switch (Mode)
+            Key& prev = track->keys[curIndex - 1];
+            Key& cur = track->keys[curIndex];
+            float dt = cur.time - prev.time;
+            const float dv = cur.value - prev.value;
+            if (dt < 0.0001f)
+                dt = 0.0001f;
+            const double half = (double)dv / ((double)dt * 0.5f);
+            switch (mode)
             {
-            case RampModeStep:
-                BitCopy(Prev.OutSlope, 0xFFFFFFFF); // the step marker, tested as an integer
+            case RAMP_MODE_STEP:
+                BitCopy(prev.outSlope, 0xFFFFFFFF); // the step marker, tested as an integer
                 break;
-            case RampModeLinear:
+            case RAMP_MODE_LINEAR:
             {
-                const float Slope = (float)((double)Dv / Dt);
-                Cur.InSlope = Slope;
-                Prev.OutSlope = Slope;
+                const float slope = (float)((double)dv / dt);
+                cur.inSlope = slope;
+                prev.outSlope = slope;
                 break;
             }
-            case RampModeEaseIn:
-                Prev.OutSlope = 0.0f;
-                Cur.InSlope = (float)Half;
+            case RAMP_MODE_EASE_IN:
+                prev.outSlope = 0.0f;
+                cur.inSlope = (float)half;
                 break;
-            case RampModeEaseOut:
-                Prev.OutSlope = (float)Half;
-                Cur.InSlope = 0.0f;
+            case RAMP_MODE_EASE_OUT:
+                prev.outSlope = (float)half;
+                cur.inSlope = 0.0f;
                 break;
-            case RampModeEaseInOut:
-                Prev.OutSlope = 0.0f;
-                Cur.InSlope = 0.0f;
+            case RAMP_MODE_EASE_IN_OUT:
+                prev.outSlope = 0.0f;
+                cur.inSlope = 0.0f;
                 break;
-            case RampModeEaseInWhenFalling:
-                if (Prev.Value > Cur.Value)
+            case RAMP_MODE_EASE_IN_WHEN_FALLING:
+                if (prev.value > cur.value)
                 {
-                    Prev.OutSlope = 0.0f;
-                    Cur.InSlope = (float)Half;
+                    prev.outSlope = 0.0f;
+                    cur.inSlope = (float)half;
                 }
                 else
                 {
-                    Prev.OutSlope = (float)Half;
-                    Cur.InSlope = 0.0f;
+                    prev.outSlope = (float)half;
+                    cur.inSlope = 0.0f;
                 }
                 break;
-            case RampModeEaseInWhenRising:
-                if (Prev.Value < Cur.Value)
+            case RAMP_MODE_EASE_IN_WHEN_RISING:
+                if (prev.value < cur.value)
                 {
-                    Prev.OutSlope = 0.0f;
-                    Cur.InSlope = (float)Half;
+                    prev.outSlope = 0.0f;
+                    cur.inSlope = (float)half;
                 }
                 else
                 {
-                    Prev.OutSlope = (float)Half;
-                    Cur.InSlope = 0.0f;
+                    prev.outSlope = (float)half;
+                    cur.inSlope = 0.0f;
                 }
                 break;
             default:
                 break;
             }
-            ++CurIndex;
+            ++curIndex;
         }
     }
 
     // FUN_06246950 (cdecl, result in ST0): Hermite segment. Span stays on the x87 stack;
-    // U is stored as float. A.OutSlope bits 0xFFFFFFFF mean step.
-    double FFxAnimatedSingle::EvalSegment(const FKey* A, const FKey* B, float Time)
+    // U is stored as float. A.outSlope bits 0xFFFFFFFF mean step.
+    double CFXAnimatedSingle::EvalSegment(const Key* a, const Key* b, float time)
     {
-        if (A->Time == Time)
-            return A->Value;
-        if (B->Time == Time)
-            return B->Value;
-        const double Span = static_cast<double>(B->Time) - A->Time;
-        const float U = static_cast<float>((static_cast<double>(Time) - A->Time) / Span);
-        const unsigned long OutBits = BitCast<unsigned long>(A->OutSlope);
-        if (OutBits == 0xFFFFFFFF)
-            return A->Value;
-        const double U2 = static_cast<double>(U) * U;
-        const double U3 = U * U2;
-        const double TwoU3 = U3 + U3;
-        const double ThreeU2 = U2 * 3.0f;
-        const double Tangents = (((U3 - (U2 + U2)) + U) * A->OutSlope * Span) +
-                                ((U3 - U2) * B->InSlope * Span);
-        const double WithA = Tangents + ((TwoU3 - ThreeU2) + 1.0f) * A->Value;
-        return WithA + (ThreeU2 - TwoU3) * B->Value;
+        if (a->time == time)
+            return a->value;
+        if (b->time == time)
+            return b->value;
+        const double span = static_cast<double>(b->time) - a->time;
+        const float u = static_cast<float>((static_cast<double>(time) - a->time) / span);
+        const unsigned long outBits = BitCast<unsigned long>(a->outSlope);
+        if (outBits == 0xFFFFFFFF)
+            return a->value;
+        const double u2 = static_cast<double>(u) * u;
+        const double u3 = u * u2;
+        const double twoU3 = u3 + u3;
+        const double threeU2 = u2 * 3.0f;
+        const double tangents = (((u3 - (u2 + u2)) + u) * a->outSlope * span) +
+                                ((u3 - u2) * b->inSlope * span);
+        const double withA = tangents + ((twoU3 - threeU2) + 1.0f) * a->value;
+        return withA + (threeU2 - twoU3) * b->value;
     }
 
     // FUN_062469f0(Time) on the track (low nibble of LoopType: before the first key,
@@ -1866,122 +1866,122 @@ namespace AlchemyImpl
     //   and begin[-1], as retail does. Rel = T - T0 is kept on the stack for fmod
     //   (_CIfmod) but rounded to float for Q. The lookup guesses
     //   ftol((T - T0) / Span * Last) and steps from there.
-    double FFxAnimatedSingle::EvalTrack(FTrack* Track, float Time)
+    double CFXAnimatedSingle::EvalTrack(Track* track, float time)
     {
-        const int Count = (int)Track->Keys.size();
-        const FKey* const Begin = Track->Keys.data();
-        const unsigned long LoopType = Track->LoopType;
-        if (Count == 1)
+        const int count = (int)track->keys.size();
+        const Key* const begin = track->keys.data();
+        const unsigned long loopType = track->loopType;
+        if (count == 1)
         {
-            if (Time == Begin[0].Time)
-                return Begin[0].Value;
-            if (Time < Begin[0].Time && (LoopType & kLoopBeforeLinear) == 0)
-                return Begin[0].Value;
-            if (Time > Begin[0].Time && (LoopType & kLoopAfterLinear) == 0)
-                return Begin[0].Value;
+            if (time == begin[0].time)
+                return begin[0].value;
+            if (time < begin[0].time && (loopType & LOOP_BEFORE_LINEAR) == 0)
+                return begin[0].value;
+            if (time > begin[0].time && (loopType & LOOP_AFTER_LINEAR) == 0)
+                return begin[0].value;
         }
 
-        const int Last = Count - 1;
-        const FKey* const LastKey = Begin + Last;
-        const float T0 = Begin[0].Time;
-        const float V0 = Begin[0].Value;
-        const float Tl = LastKey->Time;
-        const float Vl = LastKey->Value;
-        const float Span = Tl - T0;
-        float Offset = 0.0f;
+        const int last = count - 1;
+        const Key* const lastKey = begin + last;
+        const float t0 = begin[0].time;
+        const float v0 = begin[0].value;
+        const float tl = lastKey->time;
+        const float vl = lastKey->value;
+        const float span = tl - t0;
+        float offset = 0.0f;
 
-        if (Time < T0)
+        if (time < t0)
         {
-            const unsigned long Mode = LoopType & kLoopBeforeMask;
-            if (Mode == 0)
-                return V0;
-            const double Rel = static_cast<double>(Time) - T0;
-            const float RelF = static_cast<float>(Rel);
-            const float Fm = static_cast<float>(std::fmod(Rel, static_cast<double>(Span)));
-            double Q = static_cast<double>(RelF) / Span;
-            if (Q < 0.0f)
-                Q = Q - 1.0f;
-            const float N = static_cast<float>(RampFtol(Q));
-            switch (Mode)
+            const unsigned long mode = loopType & LOOP_BEFORE_MASK;
+            if (mode == 0)
+                return v0;
+            const double rel = static_cast<double>(time) - t0;
+            const float relF = static_cast<float>(rel);
+            const float fm = static_cast<float>(std::fmod(rel, static_cast<double>(span)));
+            double q = static_cast<double>(relF) / span;
+            if (q < 0.0f)
+                q = q - 1.0f;
+            const float n = static_cast<float>(RampFtol(q));
+            switch (mode)
             {
-            case kLoopBeforeRepeat:
-                Time = static_cast<float>(static_cast<double>(Fm) + Tl);
+            case LOOP_BEFORE_REPEAT:
+                time = static_cast<float>(static_cast<double>(fm) + tl);
                 break;
-            case kLoopBeforeRepeatOffset:
-                Time = static_cast<float>(static_cast<double>(Fm) + Tl);
-                Offset = static_cast<float>((static_cast<double>(Vl) - V0) * N);
+            case LOOP_BEFORE_REPEAT_OFFSET:
+                time = static_cast<float>(static_cast<double>(fm) + tl);
+                offset = static_cast<float>((static_cast<double>(vl) - v0) * n);
                 break;
-            case kLoopBeforeOscillate:
-                if ((RampFtol(N) & 1) == 0)
-                    Time = static_cast<float>(static_cast<double>(Fm) + Tl);
+            case LOOP_BEFORE_OSCILLATE:
+                if ((RampFtol(n) & 1) == 0)
+                    time = static_cast<float>(static_cast<double>(fm) + tl);
                 else
-                    Time = static_cast<float>(static_cast<double>(T0) - Fm);
+                    time = static_cast<float>(static_cast<double>(t0) - fm);
                 break;
-            case kLoopBeforeLinear:
-                return V0 - (static_cast<double>(T0) - Time) * Begin[0].InSlope;
+            case LOOP_BEFORE_LINEAR:
+                return v0 - (static_cast<double>(t0) - time) * begin[0].inSlope;
             default:
                 break;
             }
         }
-        else if (Time > Tl)
+        else if (time > tl)
         {
-            const unsigned long Mode = LoopType & kLoopAfterMask;
-            if (Mode == 0)
-                return Vl;
-            const double Rel = static_cast<double>(Time) - T0;
-            const float RelF = static_cast<float>(Rel);
-            const float Fm = static_cast<float>(std::fmod(Rel, static_cast<double>(Span)));
-            double Q = static_cast<double>(RelF) / Span;
-            if (Q < 0.0f)
-                Q = Q - 1.0f;
-            const float N = static_cast<float>(RampFtol(Q));
-            switch (Mode)
+            const unsigned long mode = loopType & LOOP_AFTER_MASK;
+            if (mode == 0)
+                return vl;
+            const double rel = static_cast<double>(time) - t0;
+            const float relF = static_cast<float>(rel);
+            const float fm = static_cast<float>(std::fmod(rel, static_cast<double>(span)));
+            double q = static_cast<double>(relF) / span;
+            if (q < 0.0f)
+                q = q - 1.0f;
+            const float n = static_cast<float>(RampFtol(q));
+            switch (mode)
             {
-            case kLoopAfterRepeat:
-                Time = static_cast<float>(static_cast<double>(Fm) + T0);
+            case LOOP_AFTER_REPEAT:
+                time = static_cast<float>(static_cast<double>(fm) + t0);
                 break;
-            case kLoopAfterRepeatOffset:
-                Time = static_cast<float>(static_cast<double>(Fm) + T0);
-                Offset = static_cast<float>((static_cast<double>(Vl) - V0) * N);
+            case LOOP_AFTER_REPEAT_OFFSET:
+                time = static_cast<float>(static_cast<double>(fm) + t0);
+                offset = static_cast<float>((static_cast<double>(vl) - v0) * n);
                 break;
-            case kLoopAfterOscillate:
-                if ((RampFtol(N) & 1) == 0)
-                    Time = static_cast<float>(static_cast<double>(Fm) + T0);
+            case LOOP_AFTER_OSCILLATE:
+                if ((RampFtol(n) & 1) == 0)
+                    time = static_cast<float>(static_cast<double>(fm) + t0);
                 else
-                    Time = static_cast<float>(static_cast<double>(Tl) - Fm);
+                    time = static_cast<float>(static_cast<double>(tl) - fm);
                 break;
-            case kLoopAfterLinear:
-                return Vl - (static_cast<double>(Tl) - Time) * LastKey->OutSlope;
+            case LOOP_AFTER_LINEAR:
+                return vl - (static_cast<double>(tl) - time) * lastKey->outSlope;
             default:
                 break;
             }
         }
 
-        const long Guess = RampFtol((static_cast<double>(Time) - T0) / Span * Last);
-        const FKey* Probe = Begin + Guess;
-        const FKey* SegmentA = nullptr;
-        const FKey* SegmentB = nullptr;
-        if (Probe->Time > Time)
+        const long guess = RampFtol((static_cast<double>(time) - t0) / span * last);
+        const Key* probe = begin + guess;
+        const Key* segmentA = nullptr;
+        const Key* segmentB = nullptr;
+        if (probe->time > time)
         {
-            while (Probe > Begin && !(Probe->Time < Time))
-                --Probe;
-            SegmentA = Probe;
-            SegmentB = Probe + 1;
+            while (probe > begin && !(probe->time < time))
+                --probe;
+            segmentA = probe;
+            segmentB = probe + 1;
         }
         else
         {
-            while (Probe <= LastKey && !(Probe->Time > Time))
-                ++Probe;
-            SegmentA = Probe - 1;
-            SegmentB = Probe;
+            while (probe <= lastKey && !(probe->time > time))
+                ++probe;
+            segmentA = probe - 1;
+            segmentB = probe;
         }
-        return EvalSegment(SegmentA, SegmentB, Time) + Offset;
+        return EvalSegment(segmentA, segmentB, time) + offset;
     }
 
-    // ---- FFxAnimatedTransform (vtable 0x0624bbb8) ------------------------------------------
+    // ---- CFXAnimatedTransform (vtable 0x0624bbb8) ------------------------------------------
 
     // DAT_062575e8.
-    const float FFxAnimatedTransform::kChannelDefaults[FFxAnimatedTransform::kChannelCount] = {
+    const float CFXAnimatedTransform::s_ChannelDefaults[CFXAnimatedTransform::CHANNEL_COUNT] = {
         0.0f, 0.0f, 0.0f, // Translate X/Y/Z
         0.0f, 0.0f, 0.0f, // Rotate X/Y/Z (degrees)
         1.0f, 1.0f, 1.0f, // Scale X/Y/Z
@@ -1990,97 +1990,97 @@ namespace AlchemyImpl
     // FUN_062434c0 (via FUN_06208620, which then stores vtable 0x0624bbb8): each channel
     // gets an FxAnimatedSingleRamp holding one default key, then Reset (FUN_062436a0,
     // inlined) rebuilds them all again, as retail does.
-    FFxAnimatedTransform::FFxAnimatedTransform() : RefCount_(1), PackedModes_(0x435), ChannelFlags_(0)
+    CFXAnimatedTransform::CFXAnimatedTransform() : m_RefCount(1), m_PackedModes(0x435), m_ChannelFlags(0)
     {
-        unsigned long Index = 0;
-        for (Index = 0; Index < kChannelCount; ++Index)
-            Children_[Index] = nullptr;
-        for (Index = 0; Index < kChannelCount; ++Index)
+        unsigned long index = 0;
+        for (index = 0; index < CHANNEL_COUNT; ++index)
+            m_Children[index] = nullptr;
+        for (index = 0; index < CHANNEL_COUNT; ++index)
         {
-            if (Children_[Index] != nullptr)
+            if (m_Children[index] != nullptr)
             {
-                Children_[Index]->Release();
-                Children_[Index] = nullptr;
+                m_Children[index]->Release();
+                m_Children[index] = nullptr;
             }
-            const float Weight = kChannelDefaults[Index];
-            FAnimatedSingleRamp* Ramp = new FAnimatedSingleRamp();
-            FFxAnimatedSingle* Key = new FFxAnimatedSingle();
-            Key->SetWeight(Weight);
-            Ramp->AddKey(0.0f, Key);
-            Children_[Index] = Ramp;
-            Key->Release();
+            const float weight = s_ChannelDefaults[index];
+            CAnimatedSingleRamp* ramp = new CAnimatedSingleRamp();
+            CFXAnimatedSingle* key = new CFXAnimatedSingle();
+            key->SetWeight(weight);
+            ramp->AddKey(0.0f, key);
+            m_Children[index] = ramp;
+            key->Release();
         }
         Reset();
     }
 
     // 0620b910: the QI table walk over {"1.11_IAnimatedTransform", "1.11_IDAComponent"}.
-    GENRESULT DACOM_API FFxAnimatedTransform::QueryInterface(const char* Iid, void** Out)
+    Genresult DACOM_API CFXAnimatedTransform::QueryInterface(const char* iid, void** out)
     {
-        if (Iids::EqualNoNullTest(Iid, Iids::AnimatedTransform) || Iids::EqualNoNullTest(Iid, Iids::DAComponent))
+        if (Iids::EqualNoNullTest(iid, Iids::g_AnimatedTransform) || Iids::EqualNoNullTest(iid, Iids::g_DAComponent))
         {
             AddRef();
-            *Out = static_cast<IAnimatedTransform*>(this);
+            *out = static_cast<IAnimatedTransform*>(this);
             return GR_OK;
         }
-        *Out = nullptr;
+        *out = nullptr;
         return GR_INTERFACE_UNSUPPORTED;
     }
 
-    unsigned long DACOM_API FFxAnimatedTransform::Release()
+    unsigned long DACOM_API CFXAnimatedTransform::Release()
     {
-        if (RefCount_ != 0)
-            --RefCount_;
-        if (RefCount_ != 0)
-            return RefCount_;
+        if (m_RefCount != 0)
+            --m_RefCount;
+        if (m_RefCount != 0)
+            return m_RefCount;
 
-        RefCount_ = 1;
-        this->~FFxAnimatedTransform();
+        m_RefCount = 1;
+        this->~CFXAnimatedTransform();
         ::operator delete(this);
         return 0;
     }
 
     // +0xC FUN_062436a0.
-    GENRESULT DACOM_API FFxAnimatedTransform::Reset()
+    Genresult DACOM_API CFXAnimatedTransform::Reset()
     {
-        unsigned long Index = 0;
-        for (Index = 0; Index < kChannelCount; ++Index)
+        unsigned long index = 0;
+        for (index = 0; index < CHANNEL_COUNT; ++index)
         {
-            Children_[Index]->Reset();
-            FFxAnimatedSingle* Key = new FFxAnimatedSingle();
-            Key->SetWeight(kChannelDefaults[Index]);
-            Children_[Index]->AddKey(0.0f, Key);
-            Key->Release();
+            m_Children[index]->Reset();
+            CFXAnimatedSingle* key = new CFXAnimatedSingle();
+            key->SetWeight(s_ChannelDefaults[index]);
+            m_Children[index]->AddKey(0.0f, key);
+            key->Release();
         }
-        ChannelFlags_ = 0x1FF;
+        m_ChannelFlags = 0x1FF;
         return GR_OK;
     }
 
     // +0x10 LAB_06243770. No null test on Other.
-    GENRESULT DACOM_API FFxAnimatedTransform::CopyFrom(IAnimatedTransform* Other)
+    Genresult DACOM_API CFXAnimatedTransform::CopyFrom(IAnimatedTransform* other)
     {
-        unsigned long Index = 0;
-        for (Index = 0; Index < kChannelCount; ++Index)
+        unsigned long index = 0;
+        for (index = 0; index < CHANNEL_COUNT; ++index)
         {
-            IDAComponent* OtherChild = nullptr;
-            Other->GetChild(Index, &OtherChild);
-            Children_[Index]->CopyFrom(static_cast<INestedSingleRamp*>(OtherChild));
-            if (OtherChild != nullptr)
-                OtherChild->Release();
+            IDAComponent* otherChild = nullptr;
+            other->GetChild(index, &otherChild);
+            m_Children[index]->CopyFrom(static_cast<INestedSingleRamp*>(otherChild));
+            if (otherChild != nullptr)
+                otherChild->Release();
         }
-        unsigned long A = 0;
-        unsigned long B = 0;
-        unsigned long C = 0;
-        Other->GetPackedModes(&A, &B, &C);
-        SetPackedModes(A, B, C);
-        Other->GetChannelFlags(&ChannelFlags_);
+        unsigned long a = 0;
+        unsigned long b = 0;
+        unsigned long c = 0;
+        other->GetPackedModes(&a, &b, &c);
+        SetPackedModes(a, b, c);
+        other->GetChannelFlags(&m_ChannelFlags);
         return GR_OK;
     }
 
     // +0x14 LAB_06243830. No bounds or null tests.
-    GENRESULT DACOM_API FFxAnimatedTransform::GetChild(unsigned long Index, IDAComponent** Out)
+    Genresult DACOM_API CFXAnimatedTransform::GetChild(unsigned long index, IDAComponent** out)
     {
-        *Out = Children_[Index];
-        (*Out)->AddRef();
+        *out = m_Children[index];
+        (*out)->AddRef();
         return GR_OK;
     }
 
@@ -2088,59 +2088,59 @@ namespace AlchemyImpl
     // (DAT_062575e8[i]; unordered counts as different). Retail reads key 0 on every pass
     // (06243894: the pushed index register is never advanced); FL_FIX_FX_ANIMATED_TRANSFORM_KEYS
     // tests key KeyIndex, so a channel whose later keys differ is evaluated.
-    GENRESULT DACOM_API FFxAnimatedTransform::UpdateChannelFlags()
+    Genresult DACOM_API CFXAnimatedTransform::UpdateChannelFlags()
     {
-        ChannelFlags_ = 0;
-        unsigned long Bit = 1;
-        unsigned long Index = 0;
-        for (Index = 0; Index < kChannelCount; ++Index)
+        m_ChannelFlags = 0;
+        unsigned long bit = 1;
+        unsigned long index = 0;
+        for (index = 0; index < CHANNEL_COUNT; ++index)
         {
-            FAnimatedSingleRamp* Child = Children_[Index];
-            const int KeyCount = Child->GetKeyCount();
-            bool bMatchesDefault = true;
-            int KeyIndex = 0;
-            while (KeyIndex < KeyCount)
+            CAnimatedSingleRamp* child = m_Children[index];
+            const int keyCount = child->GetKeyCount();
+            bool matchesDefault = true;
+            int keyIndex = 0;
+            while (keyIndex < keyCount)
             {
-                IDAComponent* EntryObject = nullptr;
+                IDAComponent* entryObject = nullptr;
 #if FL_FIX_FX_ANIMATED_TRANSFORM_KEYS
                 Child->GetKeyValue(KeyIndex, &EntryObject);
 #else
-                Child->GetKeyValue(0, &EntryObject);
+                child->GetKeyValue(0, &entryObject);
 #endif
-                IFxAnimatedSingle* Entry = static_cast<IFxAnimatedSingle*>(EntryObject);
-                const int EntryKeyCount = Entry->GetKeyCount();
-                float Value = 0.0f;
-                if (EntryKeyCount == 0)
+                IFxAnimatedSingle* entry = static_cast<IFxAnimatedSingle*>(entryObject);
+                const int entryKeyCount = entry->GetKeyCount();
+                float value = 0.0f;
+                if (entryKeyCount == 0)
                 {
-                    Entry->GetWeight(&Value);
+                    entry->GetWeight(&value);
                 }
-                else if (EntryKeyCount == 1)
+                else if (entryKeyCount == 1)
                 {
-                    float Triple[3] = {0.0f, 0.0f, 0.0f};
-                    Entry->GetKeyValue(0, Triple);
-                    Value = Triple[0];
+                    float triple[3] = {0.0f, 0.0f, 0.0f};
+                    entry->GetKeyValue(0, triple);
+                    value = triple[0];
                 }
                 else
                 {
-                    if (Entry != nullptr)
-                        Entry->Release();
-                    bMatchesDefault = false;
+                    if (entry != nullptr)
+                        entry->Release();
+                    matchesDefault = false;
                     break;
                 }
-                if (!(Value == kChannelDefaults[Index]))
+                if (!(value == s_ChannelDefaults[index]))
                 {
-                    if (Entry != nullptr)
-                        Entry->Release();
-                    bMatchesDefault = false;
+                    if (entry != nullptr)
+                        entry->Release();
+                    matchesDefault = false;
                     break;
                 }
-                if (Entry != nullptr)
-                    Entry->Release();
-                ++KeyIndex;
+                if (entry != nullptr)
+                    entry->Release();
+                ++keyIndex;
             }
-            if (bMatchesDefault)
-                ChannelFlags_ |= Bit;
-            Bit = Bit + Bit;
+            if (matchesDefault)
+                m_ChannelFlags |= bit;
+            bit = bit + bit;
         }
         return GR_OK;
     }
@@ -2150,119 +2150,119 @@ namespace AlchemyImpl
     // sin a / sin b stay on the x87 stack. Each element is stored as float through the
     // native x87 kernels.
 #pragma float_control(except, on, push)
-    void FFxAnimatedTransform::BuildEulerRotation3x3(float* Out9, const float& AngleA,
-                                                     const float& AngleB, const float& AngleC)
+    void CFXAnimatedTransform::BuildEulerRotation3X3(float* out9, const float& angleA,
+                                                     const float& angleB, const float& angleC)
     {
-        const float kDegToRad = 0.017453292f;
+        const float DEG_TO_RAD = 0.017453292f;
 
-        const double RadC = (double)AngleC * kDegToRad;
-        Out9[1] = 0.0f;
-        Out9[4] = BitCast<float>(0x3F800000u);
-        Out9[5] = 0.0f;
-        Out9[7] = 0.0f;
-        float RadCf;
-        StoreAlchemyFpuFloat(RadCf, RadC);
-        const double CosC = ComputeAlchemyFpuCosineAndClear(RadC, Out9[3]);
-        const double RadCfExt = RadCf;
-        const double SinC = ComputeAlchemyFpuSine(RadCfExt);
-        StoreAlchemyFpuFloat(Out9[0], CosC);
-        StoreAlchemyFpuFloat(Out9[2], SinC);
-        StoreAlchemyFpuFloat(Out9[6], -SinC);
-        StoreAlchemyFpuFloat(Out9[8], CosC);
+        const double radC = (double)angleC * DEG_TO_RAD;
+        out9[1] = 0.0f;
+        out9[4] = BitCast<float>(0x3F800000u);
+        out9[5] = 0.0f;
+        out9[7] = 0.0f;
+        float radCf;
+        StoreAlchemyFpuFloat(radCf, radC);
+        const double cosC = ComputeAlchemyFpuCosineAndClear(radC, out9[3]);
+        const double radCfExt = radCf;
+        const double sinC = ComputeAlchemyFpuSine(radCfExt);
+        StoreAlchemyFpuFloat(out9[0], cosC);
+        StoreAlchemyFpuFloat(out9[2], sinC);
+        StoreAlchemyFpuFloat(out9[6], -sinC);
+        StoreAlchemyFpuFloat(out9[8], cosC);
 
-        const double RadA = (double)AngleA * kDegToRad;
-        float CosA;
-        StoreAlchemyFpuFloat(CosA, ComputeAlchemyFpuCosine(RadA));
-        const double SinA = ComputeAlchemyFpuSine(RadA);
-        int Column = 0;
-        for (Column = 0; Column < 3; ++Column)
+        const double radA = (double)angleA * DEG_TO_RAD;
+        float cosA;
+        StoreAlchemyFpuFloat(cosA, ComputeAlchemyFpuCosine(radA));
+        const double sinA = ComputeAlchemyFpuSine(radA);
+        int column = 0;
+        for (column = 0; column < 3; ++column)
         {
-            const double Row1 = Out9[3 + Column];
-            StoreAlchemyFpuFloat(Out9[3 + Column],
-                                 (double)CosA * Row1 - SinA * Out9[6 + Column]);
-            StoreAlchemyFpuFloat(Out9[6 + Column],
-                                 (double)CosA * Out9[6 + Column] + Row1 * SinA);
+            const double row1 = out9[3 + column];
+            StoreAlchemyFpuFloat(out9[3 + column],
+                                 (double)cosA * row1 - sinA * out9[6 + column]);
+            StoreAlchemyFpuFloat(out9[6 + column],
+                                 (double)cosA * out9[6 + column] + row1 * sinA);
         }
 
-        const double RadB = (double)AngleB * kDegToRad;
-        float CosB;
-        StoreAlchemyFpuFloat(CosB, ComputeAlchemyFpuCosine(RadB));
-        const double SinB = ComputeAlchemyFpuSine(RadB);
-        for (Column = 0; Column < 3; ++Column)
+        const double radB = (double)angleB * DEG_TO_RAD;
+        float cosB;
+        StoreAlchemyFpuFloat(cosB, ComputeAlchemyFpuCosine(radB));
+        const double sinB = ComputeAlchemyFpuSine(radB);
+        for (column = 0; column < 3; ++column)
         {
-            const double Row0 = Out9[Column];
-            StoreAlchemyFpuFloat(Out9[Column],
-                                 (double)CosB * Row0 - SinB * Out9[3 + Column]);
-            StoreAlchemyFpuFloat(Out9[3 + Column],
-                                 (double)CosB * Out9[3 + Column] + Row0 * SinB);
+            const double row0 = out9[column];
+            StoreAlchemyFpuFloat(out9[column],
+                                 (double)cosB * row0 - sinB * out9[3 + column]);
+            StoreAlchemyFpuFloat(out9[3 + column],
+                                 (double)cosB * out9[3 + column] + row0 * sinB);
         }
     }
 
     // +0x2C LAB_06243a60. The ramp's outer time is TimeA. Rotation children are
     // evaluated in the order 4, 5, 3, then FUN_06243c50(Out; child3, child5, child4).
-    void DACOM_API FFxAnimatedTransform::Evaluate(float TimeA, float TimeB,
-                                                  Transform* Out)
+    void DACOM_API CFXAnimatedTransform::Evaluate(float timeA, float timeB,
+                                                  Transform* out)
     {
-        const unsigned long IdentityBits[12] = {
+        const unsigned long identityBits[12] = {
             0x3F800000, 0, 0, 0, 0x3F800000, 0, 0, 0, 0x3F800000, 0, 0, 0};
-        std::memcpy(Out, IdentityBits, sizeof(IdentityBits));
+        std::memcpy(out, identityBits, sizeof(identityBits));
 
-        if (ChannelFlags_ == kChannelAllIdentity)
+        if (m_ChannelFlags == CHANNEL_ALL_IDENTITY)
             return;
 
         // The two times are float parameters; retail pushes them into the child calls as raw
         // dwords.
 
-        if ((ChannelFlags_ & kChannelRotateMask) != kChannelRotateMask)
+        if ((m_ChannelFlags & CHANNEL_ROTATE_MASK) != CHANNEL_ROTATE_MASK)
         {
-            FAnimatedSingleRamp* const Child4 = Children_[4];
-            FAnimatedSingleRamp* const Child5 = Children_[5];
-            FAnimatedSingleRamp* const Child3 = Children_[3];
-            float Rotate4;
-            float Rotate5;
-            float Rotate3;
-            StoreAlchemyFpuFloat(Rotate4, ForwardAppearanceSingleEval(Child4, TimeA, TimeB));
-            StoreAlchemyFpuFloat(Rotate5, ForwardAppearanceSingleEval(Child5, TimeA, TimeB));
-            StoreAlchemyFpuFloat(Rotate3, ForwardAppearanceSingleEval(Child3, TimeA, TimeB));
-            BuildEulerRotation3x3(&Out->Rotation.E[0][0], Rotate3, Rotate5, Rotate4);
+            CAnimatedSingleRamp* const child4 = m_Children[4];
+            CAnimatedSingleRamp* const child5 = m_Children[5];
+            CAnimatedSingleRamp* const child3 = m_Children[3];
+            float rotate4;
+            float rotate5;
+            float rotate3;
+            StoreAlchemyFpuFloat(rotate4, ForwardAppearanceSingleEval(child4, timeA, timeB));
+            StoreAlchemyFpuFloat(rotate5, ForwardAppearanceSingleEval(child5, timeA, timeB));
+            StoreAlchemyFpuFloat(rotate3, ForwardAppearanceSingleEval(child3, timeA, timeB));
+            BuildEulerRotation3X3(&out->rotation.e[0][0], rotate3, rotate5, rotate4);
         }
 
         // Scale on a local identity's diagonal; the 3DMathEngine (DAT_06257c58, created
         // on first use) composes Scale * Out.
-        if ((ChannelFlags_ & kChannelScaleMask) != kChannelScaleMask)
+        if ((m_ChannelFlags & CHANNEL_SCALE_MASK) != CHANNEL_SCALE_MASK)
         {
-            Transform ScaleXform;
-            std::memcpy(&ScaleXform, IdentityBits, sizeof(IdentityBits));
-            StoreAlchemyFpuFloat(ScaleXform.Rotation.E[0][0],
-                                 ForwardAppearanceSingleEval(Children_[6], TimeA, TimeB));
-            StoreAlchemyFpuFloat(ScaleXform.Rotation.E[1][1],
-                                 ForwardAppearanceSingleEval(Children_[7], TimeA, TimeB));
-            StoreAlchemyFpuFloat(ScaleXform.Rotation.E[2][2],
-                                 ForwardAppearanceSingleEval(Children_[8], TimeA, TimeB));
+            Transform scaleXform;
+            std::memcpy(&scaleXform, identityBits, sizeof(identityBits));
+            StoreAlchemyFpuFloat(scaleXform.rotation.e[0][0],
+                                 ForwardAppearanceSingleEval(m_Children[6], timeA, timeB));
+            StoreAlchemyFpuFloat(scaleXform.rotation.e[1][1],
+                                 ForwardAppearanceSingleEval(m_Children[7], timeA, timeB));
+            StoreAlchemyFpuFloat(scaleXform.rotation.e[2][2],
+                                 ForwardAppearanceSingleEval(m_Children[8], timeA, timeB));
 
-            I3DMathEngine* Math = Shared3DMath();
-            Transform Composed;
-            Math->MulTransform( // +0x1C
-                Composed,
-                ScaleXform,
-                *Out);
-            *Out = Composed;
+            CI3DMathEngine* math = Shared3DMath();
+            Transform composed;
+            math->MulTransform( // +0x1C
+                composed,
+                scaleXform,
+                *out);
+            *out = composed;
         }
 
-        if ((ChannelFlags_ & kChannelTranslateMask) == kChannelTranslateMask)
+        if ((m_ChannelFlags & CHANNEL_TRANSLATE_MASK) == CHANNEL_TRANSLATE_MASK)
             return;
 
         // Translation children are evaluated in the order 2, 1, 0.
-        FAnimatedSingleRamp* const Child2 = Children_[2];
-        FAnimatedSingleRamp* const Child1 = Children_[1];
-        FAnimatedSingleRamp* const Child0 = Children_[0];
-        float Translate2;
-        float Translate1;
-        StoreAlchemyFpuFloat(Translate2, ForwardAppearanceSingleEval(Child2, TimeA, TimeB));
-        StoreAlchemyFpuFloat(Translate1, ForwardAppearanceSingleEval(Child1, TimeA, TimeB));
-        StoreAlchemyFpuFloat(Out->Translation.x, ForwardAppearanceSingleEval(Child0, TimeA, TimeB));
-        Out->Translation.y = Translate1;
-        Out->Translation.z = Translate2;
+        CAnimatedSingleRamp* const child2 = m_Children[2];
+        CAnimatedSingleRamp* const child1 = m_Children[1];
+        CAnimatedSingleRamp* const child0 = m_Children[0];
+        float translate2;
+        float translate1;
+        StoreAlchemyFpuFloat(translate2, ForwardAppearanceSingleEval(child2, timeA, timeB));
+        StoreAlchemyFpuFloat(translate1, ForwardAppearanceSingleEval(child1, timeA, timeB));
+        StoreAlchemyFpuFloat(out->translation.x, ForwardAppearanceSingleEval(child0, timeA, timeB));
+        out->translation.y = translate1;
+        out->translation.z = translate2;
     }
 #pragma float_control(pop)
 

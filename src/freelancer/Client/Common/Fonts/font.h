@@ -28,7 +28,7 @@ class IFont
 public:
     // +0x00 LAB_00416550 -- `LEA EAX,[ECX+0x4c]`: the id string's text (FontImp::Id, "%s,%d"
     // written by FUN_00415a80). Caller not identified.
-    virtual char const* GetId() = 0;
+    virtual char const* GetID() = 0;
     // +0x04 LAB_00416560 -- `LEA EAX,[ECX+0x8]`: the nickname (FUN_004177b0 matches it).
     virtual char const* GetName() = 0;
     // +0x08 LAB_00416ad0 -- `FLD [ECX+0xd0]`: fixed_height.
@@ -43,7 +43,7 @@ public:
     // +0x14 LAB_00416dc0 -- the ratio-target autoscale prelude, then GetCharWidthW of one
     // character as a float (FUN_00418180 word-wrap). Named GetGlyphAdvance: Windows.h maps
     // GetCharWidth to GetCharWidthA/W.
-    virtual float GetGlyphAdvance(wchar_t Ch) = 0;
+    virtual float GetGlyphAdvance(wchar_t ch) = 0;
     // +0x18 LAB_00416af0 -- the autoscale prelude, then the realized TEXTMETRIC height (+0x120)
     // or, with no HFONT (+0x118), GetInitLineHeight. ListBox::Update (FUN_005a2230) divides the cursor
     // offset by it to find the hovered row.
@@ -51,15 +51,15 @@ public:
     // +0x1c LAB_00416ae0 -- `MOV EAX,[ECX+0xd4]`: the tmHeight FUN_00415a80 snapshots at init.
     virtual int GetInitLineHeight() = 0;
     // +0x20 LAB_00415f60 -- measure a string: Out[0] = width, Out[1] = height.
-    virtual void MeasureString(int* OutWH, wchar_t const* Text, int Len) = 0;
+    virtual void MeasureString(int* outWH, wchar_t const* text, int len) = 0;
     // +0x24 LAB_004172b0 (RET 0xc) -- the ratio-target autoscale prelude, then the number of
     // leading characters whose summed GetCharWidthW stays within MaxWidth (Len == -1: wcslen).
-    virtual int ProbeString(int MaxWidth, wchar_t const* Text, int Len) = 0;
+    virtual int ProbeString(int maxWidth, wchar_t const* text, int len) = 0;
     // +0x28 LAB_004170e0 (RET 0xc) -- the ratio-target autoscale prelude, then GetCharWidthW for
     // each of Len characters (Len == -1: wcslen) into OutWidths[i]; returns the sum. Callers: the
     // NumberString face build (FUN_00414070 0x004141ed, LAB_00415090 0x00415220) with the glyph
     // string's capacity as Len.
-    virtual int GetCharWidths(wchar_t const* Text, int Len, int* OutWidths) = 0;
+    virtual int GetCharWidths(wchar_t const* text, int len, int* outWidths) = 0;
 };
 
 static_assert(sizeof(void*) == 4, "IFont is 32-bit exe");

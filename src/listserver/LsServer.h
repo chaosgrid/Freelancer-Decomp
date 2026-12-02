@@ -53,10 +53,10 @@ struct ClientConnection
     std::string closeReason;
 };
 
-class CListServer
+class ListServer
 {
 public:
-    CListServer(const ServerSettings& settings, CTransport* transport, const CKeyExchange* keys);
+    ListServer(const ServerSettings& settings, Transport* transport, const KeyExchange* keys);
 
     void HandleEvent(const TransportEvent& event);
     // Once a second: the handshake and idle deadlines, the end of identity holds.
@@ -80,12 +80,12 @@ private:
     void RemoveEntry(ClientConnection& connection, const char* why);
 
     const ServerSettings& m_Settings;
-    CTransport* m_Transport;
-    const CKeyExchange* m_Keys;
+    Transport* m_Transport;
+    const KeyExchange* m_Keys;
     std::map<DPNID, ClientConnection> m_Connections;
     std::map<unsigned long long, HostEntry> m_Entries;     // in registration order
     std::map<std::string, unsigned long> m_AddressEntries;
-    CIdentityTable m_Identities{m_Settings, &m_Entries};
+    IdentityTable m_Identities{m_Settings, &m_Entries};
     unsigned long long m_NextSerial = 1;
     unsigned long m_NextNumber = 1;
 

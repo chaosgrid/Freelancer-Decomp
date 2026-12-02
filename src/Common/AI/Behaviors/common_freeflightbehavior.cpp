@@ -7,90 +7,90 @@
 // Retail: Common.dll, class FreeFlightBehavior.
 
 #include "AI/Behaviors/common_freeflightbehavior.h"
-#include "common_systemmanager.h"  // SystemManager::Thrust (ThrustManager::bAutoAvoidance)
+#include "common_systemmanager.h"  // SystemManager::Thrust (ThrustManager::m_AutoAvoidance)
 
-// FUN_062c6d10. Flag3fc is not written by retail; it is value-initialised here and OnEngage
+// FUN_062c6d10. m_Flag3fc is not written by retail; it is value-initialised here and OnEngage
 // clears it before anything could read it.
-FreeFlightBehavior::FreeFlightBehavior(int InTypeId)
-    : GotoBehavior(InTypeId)
-    , Flag3fc(0)
+CFreeFlightBehavior::CFreeFlightBehavior(int inTypeID)
+    : CGotoBehavior(inTypeID)
+    , m_Flag3fc(0)
     , Pad3fd{}
 {
-    Flag2eb = 1;
+    m_Flag2eb = 1;
 }
 
 // FUN_062c6df0 (scalar deleting FUN_062c6dd0): only the ~GotoBehavior chain.
-FreeFlightBehavior::~FreeFlightBehavior()
+CFreeFlightBehavior::~CFreeFlightBehavior()
 {
 }
 
 // Slot 3, FUN_062c6ee0.
-void FreeFlightBehavior::OnEngage()
+void CFreeFlightBehavior::OnEngage()
 {
-    Behavior::OnEngage();
-    StateFlags = (unsigned char)(StateFlags | kBehaviorFlagDirectiveAccepted);
-    bCruiseRangePending = 1;
-    Flag3fc = 0;
-    Move.SetAngle38(3.14159274f);                             // 0x40490fdb
-    ArrivalRange = 0.0f;
-    Move.SetRange3c(0.0f);
-    Move.SetField58(false);                                   // FUN_062d5a10
-    Move.SetField44(kMoveStopFlyThrough);                                       // FUN_062d88b0
-    // The lock value is ThrustManager::bAutoAvoidance, read through the ICF fold named
+    CBehavior::OnEngage();
+    m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
+    m_CruiseRangePending = 1;
+    m_Flag3fc = 0;
+    m_Move.SetAngle38(3.14159274f);                             // 0x40490fdb
+    m_ArrivalRange = 0.0f;
+    m_Move.SetRange3c(0.0f);
+    m_Move.SetField58(false);                                   // FUN_062d5a10
+    m_Move.SetField44(MOVE_STOP_FLY_THROUGH);                                       // FUN_062d88b0
+    // The lock value is ThrustManager::m_AutoAvoidance, read through the ICF fold named
     // EquipDesc::get_temporary.
-    SystemManager* const Sys = SysMgr;
-    SetAvoidanceAllowed(Sys->Thrust.bAutoAvoidance, kAvoidanceObstacleNudge | kAvoidancePoint);                   // FUN_062d21d0
-    GotoKind = kGotoKindPoint;
-    bSteerAxisSet = 1;
-    SteerAxis.x = 0.0f;
-    SteerAxis.y = 0.0f;
-    SteerAxis.z = 0.0f;
-    OwnerContext->get_throttle(UserThrottle);
-    OwnerContext->is_cruise_active(reinterpret_cast<bool&>(bUserCruise));
+    SystemManager* const sys = m_SysMgr;
+    SetAvoidanceAllowed(sys->m_Thrust.m_AutoAvoidance, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);                   // FUN_062d21d0
+    m_GotoKind = GOTO_KIND_POINT;
+    m_SteerAxisSet = 1;
+    m_SteerAxis.x = 0.0f;
+    m_SteerAxis.y = 0.0f;
+    m_SteerAxis.z = 0.0f;
+    m_OwnerContext->GetThrottle(m_UserThrottle);
+    m_OwnerContext->IsCruiseActive(reinterpret_cast<bool&>(m_UserCruise));
     // Unordered keeps the throttle.
-    if (UserThrottle < 0.0f)
+    if (m_UserThrottle < 0.0f)
     {
-        UserThrottle = 1.0f;
-        bBrakeReverse = 1;
+        m_UserThrottle = 1.0f;
+        m_BrakeReverse = 1;
     }
     else
     {
-        bBrakeReverse = 0;
+        m_BrakeReverse = 0;
     }
-    Destination.x = 1000000.0f;
-    Destination.y = 1000000.0f;
-    Destination.z = 1000000.0f;
+    m_Destination.x = 1000000.0f;
+    m_Destination.y = 1000000.0f;
+    m_Destination.z = 1000000.0f;
 }
 
 // Slot 4, LAB_062c6fc0: jumps to Behavior's slot 4, bypassing GotoBehavior::OnDisengage.
-void FreeFlightBehavior::OnDisengage()
+void CFreeFlightBehavior::OnDisengage()
 {
-    Behavior::OnDisengage();
+    CBehavior::OnDisengage();
 }
 
 // Slot 6, LAB_062d1730 (ICF-shared with CruiseBehavior's slot 6 and NullBehavior's slot 5).
-EvaluateResult FreeFlightBehavior::evaluate(unsigned int Context)
+EvaluateResult CFreeFlightBehavior::Evaluate(unsigned int context)
 {
-    (void)Context;
-    return EvalBlocked;
+    (void)context;
+    return EVAL_BLOCKED;
 }
 
 // Slot 10, LAB_062c6fd0 (argument unread; the op is not copied).
-bool FreeFlightBehavior::OnApplyDirective(void* DirectiveOp)
+bool CFreeFlightBehavior::OnApplyDirective(void* directiveOp)
 {
-    (void)DirectiveOp;
-    StateFlags = (unsigned char)((StateFlags & ~kBehaviorFlagDisengageRequested) | kBehaviorFlagDirectiveAccepted);
-    SteerAxis.x = 0.0f;
-    SteerAxis.y = 0.0f;
-    SteerAxis.z = 0.0f;
-    UserThrottle = 0.0f;
-    bUserCruise = 0;
+    (void)directiveOp;
+    m_StateFlags = (unsigned char)((m_StateFlags & ~BEHAVIOR_FLAG_DISENGAGE_REQUESTED) | BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
+    m_SteerAxis.x = 0.0f;
+    m_SteerAxis.y = 0.0f;
+    m_SteerAxis.z = 0.0f;
+    m_UserThrottle = 0.0f;
+    m_UserCruise = 0;
     return true;
 }
 
 // Slot 15, LAB_062c7000.
-void FreeFlightBehavior::engage_engine(bool bOn)
+void CFreeFlightBehavior::EngageEngine(bool on)
 {
-    bUserEngineOn = bOn ? 1 : 0;
-    bUserCruise = 0;
+    m_UserEngineOn = on ? 1 : 0;
+    m_UserCruise = 0;
 }

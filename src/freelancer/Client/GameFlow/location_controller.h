@@ -8,7 +8,7 @@
 class RoomData;
 class BaseData;
 struct ICamera;
-struct FRoomRuntime;
+struct CRoomRuntime;
 
 // FUN_004393b0 — LocationController base/room registry, built once after DataConfig. Retail
 // reaches it through the menu pre-init chain: singleton FUN_00437420, vtable slot 8
@@ -16,88 +16,88 @@ struct FRoomRuntime;
 void BuildClientLocationMaps();
 void ClearClientLocationMaps();
 // FUN_0043bab0's lookup through this+0x0c (record[0] = RoomData*). Null when the id is unknown.
-RoomData* LookupClientLocationRoom(unsigned LocationId);
+RoomData* LookupClientLocationRoom(unsigned locationID);
 // FUN_0043a2b0 -- this+0x20, keyed by BaseData::BaseId. Returns BaseData*; an unknown id FDUMPs
 // and reads through null, as retail.
-BaseData* LookupClientLocationBase(unsigned BaseId);
+BaseData* LookupClientLocationBase(unsigned baseID);
 
 // LocationController field accessors (FUN_0043a460/a5a0/a630/a860/ -- a510 and b630 are
 // GetClientLocationBaseMarket / GetClientCurrentLocationBaseData in client_base_market.h;
 // a8d0/aaf0/ab60). Runtime/State pointers are opaque (FLocationBaseRuntime/State are file-local
 // types); they are null until the base (FUN_004397a0) / room (FUN_00439d80) is loaded.
-void* GetClientLocationBaseRuntime(unsigned BaseId);          // FUN_0043a8d0
+void* GetClientLocationBaseRuntime(unsigned baseID);          // FUN_0043a8d0
 // FUN_0043a8d0 again, typed: the runtime's +0x00 MissionVendorProperties cache
 // (mirror_property_bucket.h), which is what NN_MissionVendor walks.
-template <class T> struct TMirrorPropertyBucket;
+template <class T> struct MirrorPropertyBucket;
 class MissionVendorProperties;
-TMirrorPropertyBucket<MissionVendorProperties>* GetClientLocationBaseMissionOffers(unsigned BaseId);
+MirrorPropertyBucket<MissionVendorProperties>* GetClientLocationBaseMissionOffers(unsigned baseID);
 // FUN_0043a630 — the runtime's +0x18 NewsBroadcastProperties cache, which NN_News walks.
 class NewsBroadcastProperties;
-TMirrorPropertyBucket<NewsBroadcastProperties>* GetClientLocationBaseNews(unsigned BaseId);
-void SetClientLocationBaseStartLocation(unsigned BaseId, unsigned LocationId); // FUN_0043a5a0
-void UpsertClientLocationBaseMissionOffer(MissionVendorProperties const& Offer); // FUN_0043a960
-void EraseClientLocationBaseMissionOffer(unsigned BaseId, unsigned long Key);   // FUN_0043a9f0
-void UpsertClientLocationBaseNews(NewsBroadcastProperties const& News);         // FUN_0043a6c0
-void EraseClientLocationBaseNews(unsigned BaseId, unsigned long Key);           // FUN_0043a750
-void SetClientLocationBaseMissionListComplete(unsigned BaseId); // FUN_0043aaf0 (+0x14)
-void SetClientLocationBaseNewsListComplete(unsigned BaseId);    // FUN_0043a860 (+0x2c)
-void* GetClientLocationRoomState(unsigned LocationId);        // FUN_0043ab60
+MirrorPropertyBucket<NewsBroadcastProperties>* GetClientLocationBaseNews(unsigned baseID);
+void SetClientLocationBaseStartLocation(unsigned baseID, unsigned locationID); // FUN_0043a5a0
+void UpsertClientLocationBaseMissionOffer(MissionVendorProperties const& offer); // FUN_0043a960
+void EraseClientLocationBaseMissionOffer(unsigned baseID, unsigned long key);   // FUN_0043a9f0
+void UpsertClientLocationBaseNews(NewsBroadcastProperties const& news);         // FUN_0043a6c0
+void EraseClientLocationBaseNews(unsigned baseID, unsigned long key);           // FUN_0043a750
+void SetClientLocationBaseMissionListComplete(unsigned baseID); // FUN_0043aaf0 (+0x14)
+void SetClientLocationBaseNewsListComplete(unsigned baseID);    // FUN_0043a860 (+0x2c)
+void* GetClientLocationRoomState(unsigned locationID);        // FUN_0043ab60
 // The room state's MirrorDatabase buckets (the 0x48-byte object FUN_00439d80 allocates at room
 // entry +0x04). Callers: IClient slots 30..37 (client_iclient.cpp).
 class CharacterProperties;
 class ScriptBehavior;
 class AmbientScriptProperties;
-void UpsertClientLocationRoomCharacter(CharacterProperties const& Character);          // FUN_0043abf0
-void SetClientLocationRoomCharactersComplete(unsigned LocationId);                     // FUN_0043ace0
-void UpsertClientLocationRoomScriptBehavior(ScriptBehavior const& Behavior);           // FUN_0043ade0
-void EraseClientLocationRoomScriptBehavior(unsigned LocationId, unsigned long Key);    // FUN_0043ae70
-void SetClientLocationRoomScriptBehaviorsComplete(unsigned LocationId);                // FUN_0043af80
-void UpsertClientLocationRoomAmbientScript(AmbientScriptProperties const& Script);     // FUN_0043b080
-void EraseClientLocationRoomAmbientScript(unsigned LocationId, unsigned long Key);     // FUN_0043b110
-void SetClientLocationRoomAmbientScriptsComplete(unsigned LocationId);                 // FUN_0043b220
+void UpsertClientLocationRoomCharacter(CharacterProperties const& character);          // FUN_0043abf0
+void SetClientLocationRoomCharactersComplete(unsigned locationID);                     // FUN_0043ace0
+void UpsertClientLocationRoomScriptBehavior(ScriptBehavior const& behavior);           // FUN_0043ade0
+void EraseClientLocationRoomScriptBehavior(unsigned locationID, unsigned long key);    // FUN_0043ae70
+void SetClientLocationRoomScriptBehaviorsComplete(unsigned locationID);                // FUN_0043af80
+void UpsertClientLocationRoomAmbientScript(AmbientScriptProperties const& script);     // FUN_0043b080
+void EraseClientLocationRoomAmbientScript(unsigned locationID, unsigned long key);     // FUN_0043b110
+void SetClientLocationRoomAmbientScriptsComplete(unsigned locationID);                 // FUN_0043b220
 // FUN_0043ab60 (typed) / FUN_0043ad50 -- the room state's +0x00 / +0x18 buckets. Caller:
 // RoomControl FUN_00449f40.
-TMirrorPropertyBucket<CharacterProperties>* GetClientLocationRoomCharacters(unsigned LocationId);
-TMirrorPropertyBucket<ScriptBehavior>* GetClientLocationRoomScriptBehaviors(unsigned LocationId);
+MirrorPropertyBucket<CharacterProperties>* GetClientLocationRoomCharacters(unsigned locationID);
+MirrorPropertyBucket<ScriptBehavior>* GetClientLocationRoomScriptBehaviors(unsigned locationID);
 // FUN_0043aff0 -- the room state's +0x30 bucket. Caller: RoomControl FUN_0044a540.
-TMirrorPropertyBucket<AmbientScriptProperties>* GetClientLocationRoomAmbientScripts(
-    unsigned LocationId);
+MirrorPropertyBucket<AmbientScriptProperties>* GetClientLocationRoomAmbientScripts(
+    unsigned locationID);
 // FUN_0043a340 (RET 4) -- the location's RoomData is loaded (RoomData +0x08). Caller: the Gf
 // script sequence stop FUN_004554c0.
-bool IsClientLocationRoomLoaded(unsigned LocationId);
-FRoomRuntime* GetClientCurrentLocationRuntime();                      // FUN_0043a460
-void UnloadClientLocationRoomState(unsigned LocationId);      // FUN_0043a080
+bool IsClientLocationRoomLoaded(unsigned locationID);
+CRoomRuntime* GetClientCurrentLocationRuntime();                      // FUN_0043a460
+void UnloadClientLocationRoomState(unsigned locationID);      // FUN_0043a080
 
 // LocationController (DAT_00668708) base and location changes. Every IServer notification
 // (BaseEnter / BaseExit / LocationEnter / LocationExit / *InfoRequest) goes to DAT_0067ecd0
 // with the session DAT_00673344 when both the server exists and this+0x5a is clear.
 // IntroFocus writes +0x5a = 1 before entering an intro base, then clears it when leaving that
 // base.
-void SetClientLocationNoServerNotify(bool bDisabled);
+void SetClientLocationNoServerNotify(bool disabled);
 //
 // FUN_00439200 -- +0x34..+0x44, +0x48, +0x4c, +0x50 and +0x59 zeroed.
 void ResetClientLocationController();
 // FUN_00439540 (RET 4) -- count a queued change's timer up; once it reaches the delay, change
 // to the queued location (FUN_0043b6b0), run its audio (FUN_0043bab0) when asked, clear the
 // queue. Caller: the Gameflow tick FUN_00558ac0.
-void TickClientLocationController(float DeltaSeconds);
+void TickClientLocationController(float deltaSeconds);
 // FUN_0043ba90 (RET 0xc) -- queue a location change after Delay seconds.
-void QueueClientLocationChange(unsigned Location, float Delay, bool bWithAudio);
+void QueueClientLocationChange(unsigned location, float delay, bool withAudio);
 // FUN_0043b290 (RET 4) -- enter BaseId: BaseEnter, load it at a zero count, count + 1, then
 // its start location (the server's, runtime+0x48, else BaseData's) through FUN_0043bab0 and
 // FUN_0043b6b0. Caller: FUN_005588a0 (no location given).
-void EnterClientLocationBase(unsigned BaseId);
+void EnterClientLocationBase(unsigned baseID);
 // FUN_0043b570 (RET 4) -- the base half of FUN_0043b290 alone. Caller: FUN_005588a0 (a
 // location given).
-void SetClientLocationBase(unsigned BaseId);
+void SetClientLocationBase(unsigned baseID);
 // FUN_0043b6b0 (RET 4) -- move to Location: across bases (leave the room, unload/exit the old
 // base, enter/load the new one, FUN_004c4910 / FUN_004c4a10 / FUN_0043d590) or within one
 // (leave the room), then the new location's records (+0x3c / +0x40), LocationEnter and the room
 // loaded at a zero count, count + 1. +0x59 is set for the length of the call.
-void ChangeClientLocation(unsigned Location);
+void ChangeClientLocation(unsigned location);
 // FUN_0043bab0 (RET 4) -- the location's music and ambience (RoomData +0xcc..+0xd5) and the Gf
 // audio fade. Callers outside the controller: FUN_005588a0 (a location given).
-void ApplyClientLocationAudio(unsigned LocationId);
+void ApplyClientLocationAudio(unsigned locationID);
 // Inlined in FUN_005588a0 -- DAT_00668760 (the controller's this+0x58) = 1: the next
 // FUN_0043bab0 keeps a non-looping music / ambience, then clears the byte.
 void SetClientLocationKeepAudio();
@@ -110,7 +110,7 @@ void DrawClientLocation();
 unsigned GetClientLocationCurrentBase();  // this+0x34
 // FUN_0043bc90 (thiscall on DAT_00668708) -- this+0x54, the loaded base's solar object id
 // (FUN_004397a0). Callers: the NavBar's dealer tabs (nav_bar.cpp).
-unsigned GetClientLocationBaseSolarId();
+unsigned GetClientLocationBaseSolarID();
 // FUN_0043bbe0 (thiscall on DAT_00668708) -- the strid_name of the base the player is in: the
 // this+0x34 base looked up (FUN_00439590 inlined, FDUMP on a miss), its BaseData's id through
 // Universe::get_base, then IBase slot 2 (+0x08, [+0x0c] = strid_name). 0 when the entry has no

@@ -1,7 +1,7 @@
 // Declaration of CImeUiFont, the GDI font that the IME user interface measures and draws text
 // with.
 //
-// CImeUiFont implements the CImeUiFont_Base contract from src/include/imeui.h; ImeUi_GetTextExtent
+// CImeUiFont implements the CImeUiFont_Base contract from src/include/imeui.h; IMEUI_GetTextExtent
 // is the text-extent helper it uses.
 //
 // Retail: imeui.dll, class CImeUiFont.
@@ -9,29 +9,29 @@
 #pragma once
 #include "imeui.h"
 
-BOOL ImeUi_GetTextExtent(HDC Dc, const wchar_t* Text, int Count, SIZE* Size);
+BOOL IMEUI_GetTextExtent(HDC dc, const wchar_t* text, int count, SIZE* size);
 
 class CImeUiFont : public CImeUiFont_Base
 {
 public:
-    CImeUiFont(IMEInputBox* Owner = nullptr);
+    CImeUiFont(IMEInputBox* owner = nullptr);
     ~CImeUiFont();
-    void SetHeight(int Height) override;
-    void SetColor(unsigned Color) override;
-    void SetPosition(int X, int Y) override;
-    void GetTextExtent(const wchar_t* Text, int* Width, int* Height) override;
-    void Draw(const wchar_t* Text) override;
-    void SetLogFont(const LOGFONTA* Font);
+    void SetHeight(int height) override;
+    void SetColor(unsigned color) override;
+    void SetPosition(int x, int y) override;
+    void GetTextExtent(const wchar_t* text, int* width, int* height) override;
+    void Draw(const wchar_t* text) override;
+    void SetLogFont(const LOGFONTA* font);
     void UpdateFont();
     HFONT GetHFont();
     const LOGFONTA* GetLogFont() const;
 
-    HDC m_hDC;
-    HFONT m_hFont;
+    HDC m_HDC;
+    HFONT m_Font;
     LOGFONTA m_LogFont;
-    bool m_bDirty;
-    unsigned Color;
-    int X;
-    int Y;
-    IMEInputBox* m_pOwner;
+    bool m_Dirty;
+    unsigned m_Color;
+    int m_X;
+    int m_Y;
+    IMEInputBox* m_Owner;
 };

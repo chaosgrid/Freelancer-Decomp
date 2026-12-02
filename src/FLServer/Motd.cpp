@@ -1,4 +1,4 @@
-// The server's message of the day: the GMotd string and SaveMotd, which writes it to motd.dat.
+// The server's message of the day: the g_Motd string and SaveMotd, which writes it to motd.dat.
 //
 // Retail: FLServer.exe.
 
@@ -11,21 +11,21 @@
 #include "server_playerdb.h"   // PlayerDB, Players
 #include "Motd.h"
 
-std::wstring GMotd;
+std::wstring g_Motd;
 
 void SaveMotd()
 {
-	char Path[0x400] = "";
-	Players.MakeLocalUserPath(Path, "motd.dat");
-	FILE* File = fopen(Path, "w");
-	if (File == NULL)
+	char path[0x400] = "";
+	g_Players.MakeLocalUserPath(path, "motd.dat");
+	FILE* file = fopen(path, "w");
+	if (file == NULL)
 	{
 		return;
 	}
 	// Retail copies the text into a zeroed 0x1400-wchar stack buffer, then writes wcslen(copy)
 	// characters starting at the string's own buffer.
-	wchar_t Copy[0x1400] = L"";
-	wcscpy(Copy, GMotd.c_str());
-	fwrite(GMotd.c_str(), 2, wcslen(Copy), File);
-	fclose(File);
+	wchar_t copy[0x1400] = L"";
+	wcscpy(copy, g_Motd.c_str());
+	fwrite(g_Motd.c_str(), 2, wcslen(copy), file);
+	fclose(file);
 }

@@ -23,16 +23,16 @@
 
 namespace
 {
-    char const* const GBaseDBFile = "E:\\FL\\Scratch\\Source\\Server\\gf\\BaseDB.cpp";
+    char const* const g_BaseDBFile = "E:\\FL\\Scratch\\Source\\Server\\gf\\BaseDB.cpp";
 
-    // The five handle pools (see FHandlePool). Static storage is zero-filled,
+    // The five handle pools (see HandlePool). Static storage is zero-filled,
     // which is all their __xc initializers LAB_06d118a0 / 06d122d0 / 06d12500 /
     // 06d13050 / 06d13330 do.
-    FHandlePool GCharacterHandles;     // DAT_06d8e328
-    FHandlePool GBehaviorHandles;      // DAT_06d8e120
-    FHandlePool GAmbientScriptHandles; // DAT_06d8df18
-    FHandlePool GMissionVendorHandles; // DAT_06d8dd10
-    FHandlePool GNewsHandles;          // DAT_06d8db08
+    HandlePool g_CharacterHandles;     // DAT_06d8e328
+    HandlePool g_BehaviorHandles;      // DAT_06d8e120
+    HandlePool g_AmbientScriptHandles; // DAT_06d8df18
+    HandlePool g_MissionVendorHandles; // DAT_06d8dd10
+    HandlePool g_NewsHandles;          // DAT_06d8db08
 
     // FUN_06d15f90: std::bitset<4096>'s _Xran -- builds
     // std::out_of_range("invalid bitset<N> position") and throws it (ThrowInfo
@@ -45,60 +45,60 @@ namespace
 }
 
 // ============================================================================
-// FSessionList
+// SessionList
 // ============================================================================
 
-// See FSessionList::free in server_basedb.h (.text:06ce57a0, ICF-folded
+// See SessionList::free in server_basedb.h (.text:06ce57a0, ICF-folded
 // OwnerList<CargoDesc>::free).
-void FSessionList::free()
+void SessionList::Free()
 {
     // Every payload is deleted and its slot nulled.
-    MetaNode<unsigned int>* Node = nullptr;
-    while (List.traverse(Node, true))
+    MetaNode<unsigned int>* node = nullptr;
+    while (m_List.Traverse(node, true))
     {
-        delete Node->Data;
-        Node->Data = nullptr;
+        delete node->data;
+        node->data = nullptr;
     }
-    List.free();
+    m_List.Free();
 }
 
 // FUN_06d11670.
-bool FSessionList::contains(unsigned int SessionId) const
+bool SessionList::Contains(unsigned int sessionID) const
 {
-    MetaNode<unsigned int>* Node = List.get_head();
-    while (Node != nullptr)
+    MetaNode<unsigned int>* node = m_List.GetHead();
+    while (node != nullptr)
     {
-        if (*Node->Data == SessionId)
+        if (*node->data == sessionID)
             break;
-        Node = Node->Next;
+        node = node->next;
     }
-    return Node != nullptr;
+    return node != nullptr;
 }
 
 // FUN_06d116b0.
-void FSessionList::add(unsigned int SessionId)
+void SessionList::Add(unsigned int sessionID)
 {
-    if (contains(SessionId))
+    if (Contains(sessionID))
         return;
-    unsigned int* Payload = new unsigned int;
-    *Payload = SessionId;
-    List.append(Payload);
+    unsigned int* payload = new unsigned int;
+    *payload = sessionID;
+    m_List.Append(payload);
 }
 
 // FUN_06d11720: the payload is deleted before the node is unlinked.
-void FSessionList::remove(unsigned int SessionId)
+void SessionList::Remove(unsigned int sessionID)
 {
-    MetaNode<unsigned int>* Node = List.get_head();
-    while (Node != nullptr)
+    MetaNode<unsigned int>* node = m_List.GetHead();
+    while (node != nullptr)
     {
-        if (*Node->Data == SessionId)
+        if (*node->data == sessionID)
             break;
-        Node = Node->Next;
+        node = node->next;
     }
-    if (Node == nullptr)
+    if (node == nullptr)
         return;
-    delete Node->Data;
-    List.remove(Node);
+    delete node->data;
+    m_List.Remove(node);
 }
 
 // ============================================================================
@@ -107,512 +107,512 @@ void FSessionList::remove(unsigned int SessionId)
 // ============================================================================
 
 // FUN_06d118c0 (IClient +0x78).
-void CharacterRecord::send_update(unsigned int SessionId)
+void CCharacterRecord::SendUpdate(unsigned int sessionID)
 {
-    MarshalBuffer Buf;
-    Buf.use_default();
-    Props.marshal(&Buf);
-    g_pClientInterface->SendServerGFUpdateChar(SessionId, Buf.get_buffer(), (unsigned int)Buf.get_num_written());
+    MarshalBuffer buf;
+    buf.UseDefault();
+    m_Props.Marshal(&buf);
+    g_ClientInterface->SendServerGFUpdateChar(sessionID, buf.GetBuffer(), (unsigned int)buf.GetNumWritten());
 }
 
 // LAB_06d11910 (IClient +0x74).
-void CharacterRecord::send_destroy(unsigned int SessionId)
+void CCharacterRecord::SendDestroy(unsigned int sessionID)
 {
-    g_pClientInterface->SendServerGFDestroyCharacter(SessionId, Props.RoomId, Props.Key);
+    g_ClientInterface->SendServerGFDestroyCharacter(sessionID, m_Props.m_RoomID, m_Props.m_Key);
 }
 
 // FUN_06d11950 (IClient +0x80).
-void BehaviorRecord::send_update(unsigned int SessionId)
+void CBehaviorRecord::SendUpdate(unsigned int sessionID)
 {
-    MarshalBuffer Buf;
-    Buf.use_default();
-    Props.marshal(&Buf);
-    g_pClientInterface->SendServerGFScriptBehavior(SessionId, Buf.get_buffer(), (unsigned int)Buf.get_num_written());
+    MarshalBuffer buf;
+    buf.UseDefault();
+    m_Props.Marshal(&buf);
+    g_ClientInterface->SendServerGFScriptBehavior(sessionID, buf.GetBuffer(), (unsigned int)buf.GetNumWritten());
 }
 
 // LAB_06d119a0 (IClient +0x84).
-void BehaviorRecord::send_destroy(unsigned int SessionId)
+void CBehaviorRecord::SendDestroy(unsigned int sessionID)
 {
-    g_pClientInterface->SendServerGFDestroyScriptBehavior(SessionId, Props.LocationId, (unsigned int)Props.BehaviorId);
+    g_ClientInterface->SendServerGFDestroyScriptBehavior(sessionID, m_Props.m_LocationID, (unsigned int)m_Props.m_BehaviorID);
 }
 
 // FUN_06d119d0 (IClient +0x8c).
-void AmbientScriptRecord::send_update(unsigned int SessionId)
+void CAmbientScriptRecord::SendUpdate(unsigned int sessionID)
 {
-    MarshalBuffer Buf;
-    Buf.use_default();
-    Props.marshal(&Buf);
-    g_pClientInterface->SendServerGFUpdateAmbientScript(SessionId, Buf.get_buffer(), (unsigned int)Buf.get_num_written());
+    MarshalBuffer buf;
+    buf.UseDefault();
+    m_Props.Marshal(&buf);
+    g_ClientInterface->SendServerGFUpdateAmbientScript(sessionID, buf.GetBuffer(), (unsigned int)buf.GetNumWritten());
 }
 
 // LAB_06d11a20 (IClient +0x90).
-void AmbientScriptRecord::send_destroy(unsigned int SessionId)
+void CAmbientScriptRecord::SendDestroy(unsigned int sessionID)
 {
-    g_pClientInterface->SendServerGFDestroyAmbientScript(SessionId, Props.RoomId, (unsigned int)Props.Key);
+    g_ClientInterface->SendServerGFDestroyAmbientScript(sessionID, m_Props.m_RoomID, (unsigned int)m_Props.m_Key);
 }
 
 // FUN_06d11a50 (IClient +0x9c).
-void MissionComputerRecord::send_update(unsigned int SessionId)
+void CMissionComputerRecord::SendUpdate(unsigned int sessionID)
 {
-    MarshalBuffer Buf;
-    Buf.use_default();
-    Props.marshal(&Buf);
-    g_pClientInterface->SendServerGFUpdateMissionComputer(SessionId, Buf.get_buffer(), (unsigned int)Buf.get_num_written());
+    MarshalBuffer buf;
+    buf.UseDefault();
+    m_Props.Marshal(&buf);
+    g_ClientInterface->SendServerGFUpdateMissionComputer(sessionID, buf.GetBuffer(), (unsigned int)buf.GetNumWritten());
 }
 
 // LAB_06d11aa0 (IClient +0x98).
-void MissionComputerRecord::send_destroy(unsigned int SessionId)
+void CMissionComputerRecord::SendDestroy(unsigned int sessionID)
 {
-    g_pClientInterface->SendServerGFDestroyMissionComputer(SessionId, Props.BaseId, (unsigned int)Props.Key);
+    g_ClientInterface->SendServerGFDestroyMissionComputer(sessionID, m_Props.m_BaseID, (unsigned int)m_Props.m_Key);
 }
 
 // FUN_06d11ad0 (IClient +0xb0).
-void NewsBroadcastRecord::send_update(unsigned int SessionId)
+void CNewsBroadcastRecord::SendUpdate(unsigned int sessionID)
 {
-    MarshalBuffer Buf;
-    Buf.use_default();
-    Props.marshal(&Buf);
-    g_pClientInterface->SendServerGFUpdateNewsBroadcast(SessionId, Buf.get_buffer(), (unsigned int)Buf.get_num_written());
+    MarshalBuffer buf;
+    buf.UseDefault();
+    m_Props.Marshal(&buf);
+    g_ClientInterface->SendServerGFUpdateNewsBroadcast(sessionID, buf.GetBuffer(), (unsigned int)buf.GetNumWritten());
 }
 
 // LAB_06d11b20 (IClient +0xac).
-void NewsBroadcastRecord::send_destroy(unsigned int SessionId)
+void CNewsBroadcastRecord::SendDestroy(unsigned int sessionID)
 {
-    g_pClientInterface->SendServerGFDestroyNewsBroadcast(SessionId, Props.BaseId, (unsigned int)Props.Key);
+    g_ClientInterface->SendServerGFDestroyNewsBroadcast(sessionID, m_Props.m_BaseID, (unsigned int)m_Props.m_Key);
 }
 
 // FUN_06d167a0.
-void FAmbientScriptList::send_all(unsigned int SessionId, unsigned int RoomId)
+void AmbientScriptList::SendAll(unsigned int sessionID, unsigned int roomID)
 {
-    MetaNode<AmbientScriptRecord>* Node = nullptr;
-    while (Records.traverse(Node, true))
+    MetaNode<CAmbientScriptRecord>* node = nullptr;
+    while (m_Records.Traverse(node, true))
     {
-        AmbientScriptRecord* Record = Node->Data;
-        if (BroadcastRecord::session_passes(SessionId, Record->Filter))
-            Record->send_update(SessionId);
+        CAmbientScriptRecord* record = node->data;
+        if (CBroadcastRecord::SessionPasses(sessionID, record->m_Filter))
+            record->SendUpdate(sessionID);
     }
-    g_pClientInterface->SendServerGFCompleteAmbientScriptList(SessionId, RoomId);
+    g_ClientInterface->SendServerGFCompleteAmbientScriptList(sessionID, roomID);
 }
 
 // ============================================================================
-// FHandlePool
+// HandlePool
 // ============================================================================
 
 // FUN_06d15d80.
-void FHandlePool::set(unsigned int Position, bool bValue)
+void HandlePool::Set(unsigned int position, bool value)
 {
-    if (Position > 0xfff)
+    if (position > 0xfff)
         ThrowBitsetPosition();
-    if (bValue)
-        Bits[Position >> 5] |= 1u << (Position & 0x1f);
+    if (value)
+        m_Bits[position >> 5] |= 1u << (position & 0x1f);
     else
-        Bits[Position >> 5] &= ~(1u << (Position & 0x1f));
+        m_Bits[position >> 5] &= ~(1u << (position & 0x1f));
 }
 
 // FUN_06d15720: returns the handle (bit + 1), or -1 when the pool is full. The range
 // throw is unreachable after a wrap.
-int FHandlePool::allocate()
+int HandlePool::Allocate()
 {
-    bool bSearching = true;
-    unsigned int Position = Last + 1;
-    if (Position >= 0x1000)
-        Position = 0;
+    bool searching = true;
+    unsigned int position = m_Last + 1;
+    if (position >= 0x1000)
+        position = 0;
     for (;;)
     {
-        if (Position >= 0x1000)
+        if (position >= 0x1000)
             ThrowBitsetPosition();
-        if (!test(Position))
+        if (!Test(position))
         {
-            if (!bSearching)
+            if (!searching)
                 return -1;
-            set(Position, true);
-            Last = Position;
-            return (int)Position + 1;
+            Set(position, true);
+            m_Last = position;
+            return (int)position + 1;
         }
-        if (!bSearching)
+        if (!searching)
             return -1;
-        ++Position;
-        if (Position >= 0x1000)
-            Position = 0;
-        else if (Position == Last)
-            bSearching = false;
+        ++position;
+        if (position >= 0x1000)
+            position = 0;
+        else if (position == m_Last)
+            searching = false;
     }
 }
 
 // The copy inlined in FUN_06d122f0 and three siblings: identical scan, but the handle is
 // the bit index itself and stays 0xffffffff when the scan gives up. The caller creates
 // its record either way.
-unsigned int FHandlePool::allocate_index()
+unsigned int HandlePool::AllocateIndex()
 {
-    bool bSearching = true;
-    unsigned int Position = Last + 1;
-    if (Position >= 0x1000)
-        Position = 0;
+    bool searching = true;
+    unsigned int position = m_Last + 1;
+    if (position >= 0x1000)
+        position = 0;
     for (;;)
     {
-        if (Position >= 0x1000)
+        if (position >= 0x1000)
             ThrowBitsetPosition();
-        if (!test(Position))
+        if (!Test(position))
         {
-            if (!bSearching)
+            if (!searching)
                 return 0xffffffff;
-            set(Position, true);
-            Last = Position;
-            return Position;
+            Set(position, true);
+            m_Last = position;
+            return position;
         }
-        if (!bSearching)
+        if (!searching)
             return 0xffffffff;
-        ++Position;
-        if (Position >= 0x1000)
-            Position = 0;
-        else if (Position == Last)
-            bSearching = false;
+        ++position;
+        if (position >= 0x1000)
+            position = 0;
+        else if (position == m_Last)
+            searching = false;
     }
 }
 
 // ============================================================================
-// FRoomEntry
+// RoomEntry
 // ============================================================================
 
 // FUN_06d11b70.
-FRoomEntry::FRoomEntry()
+RoomEntry::RoomEntry()
 {
-    init();
+    Init();
 }
 
 // FUN_06d11c20.
-FRoomEntry::~FRoomEntry()
+RoomEntry::~RoomEntry()
 {
-    Characters.clear();
-    Behaviors.clear();
-    AmbientScripts.clear();
-    Sessions.free();
-    init();
+    m_Characters.Clear();
+    m_Behaviors.Clear();
+    m_AmbientScripts.Clear();
+    m_Sessions.Free();
+    Init();
 }
 
 // FUN_06d11ec0. Retail then calls an empty member of the session list (an ICF fold,
 // 06ce1090); nothing is emitted for it.
-void FRoomEntry::init()
+void RoomEntry::Init()
 {
-    BaseId = 0;
-    RoomId = 0;
-    Data = nullptr;
-    Characters.Sessions = &Sessions;
-    Behaviors.Sessions = &Sessions;
-    AmbientScripts.Sessions = &Sessions;
+    m_BaseID = 0;
+    m_RoomID = 0;
+    m_Data = nullptr;
+    m_Characters.m_Sessions = &m_Sessions;
+    m_Behaviors.m_Sessions = &m_Sessions;
+    m_AmbientScripts.m_Sessions = &m_Sessions;
 }
 
 // FUN_06d11ee0 (thiscall): the player's own character record for this room.
-void FRoomEntry::enter(unsigned int SessionId)
+void RoomEntry::Enter(unsigned int sessionID)
 {
-    int const Handle = GCharacterHandles.allocate();
-    CharacterRecord* Record = new CharacterRecord();     // new(0x70)
-    Record->Props.Key = (unsigned int)Handle;
-    Record->Props.SessionId = SessionId;
-    Record->Props.RoomId = RoomId;
-    Record->Props.NameIds = 0;
-    Record->Props.FactionId = 0xffffffff;
-    PlayerData& Slot = Players[SessionId];
-    malloc_wstrcpy(&Record->Props.NameWide, Slot.get_character_name());
+    int const handle = g_CharacterHandles.Allocate();
+    CCharacterRecord* record = new CCharacterRecord();     // new(0x70)
+    record->m_Props.m_Key = (unsigned int)handle;
+    record->m_Props.m_SessionID = sessionID;
+    record->m_Props.m_RoomID = m_RoomID;
+    record->m_Props.m_NameIDs = 0;
+    record->m_Props.m_FactionID = 0xffffffff;
+    PlayerData& slot = g_Players[sessionID];
+    MallocWstrcpy(&record->m_Props.m_NameWide, slot.GetCharacterName());
 
     // A local copy of the 0x34-byte Costume at slot+0x2e4, then the four part ids, the
     // accessory count and the first `count` accessories -- not the whole struct.
-    Costume const Source = Slot.costume;
-    Record->Props.Cost.PartIds[0] = Source.PartIds[0];
-    Record->Props.Cost.PartIds[1] = Source.PartIds[1];
-    Record->Props.Cost.PartIds[2] = Source.PartIds[2];
-    Record->Props.Cost.PartIds[3] = Source.PartIds[3];
-    Record->Props.Cost.AccessoryCount = Source.AccessoryCount;
-    for (int Index = 0; Index < (int)Record->Props.Cost.AccessoryCount; ++Index)
-        Record->Props.Cost.AccessoryIds[Index] = Source.AccessoryIds[Index];
+    Costume const source = slot.m_Costume;
+    record->m_Props.m_Cost.m_PartIDs[0] = source.m_PartIDs[0];
+    record->m_Props.m_Cost.m_PartIDs[1] = source.m_PartIDs[1];
+    record->m_Props.m_Cost.m_PartIDs[2] = source.m_PartIDs[2];
+    record->m_Props.m_Cost.m_PartIDs[3] = source.m_PartIDs[3];
+    record->m_Props.m_Cost.m_AccessoryCount = source.m_AccessoryCount;
+    for (int index = 0; index < (int)record->m_Props.m_Cost.m_AccessoryCount; ++index)
+        record->m_Props.m_Cost.m_AccessoryIDs[index] = source.m_AccessoryIDs[index];
 
-    malloc_strcpy(&Record->Props.Script, "scripts\\extras\\player_fidget.thn");
-    Record->Props.BehaviorId = 0xffffffff;
-    Record->Props.VoiceId = CreateID(Slot.voice);
-    Record->Props.NameAnsi = nullptr;
-    Record->Props.CharType = kSetpointCharPc;
-    Record->Props.Posture = kSetpointPostureStand;
-    Record->Filter = 0;
-    Record->bDirty = true;
+    MallocStrcpy(&record->m_Props.m_Script, "scripts\\extras\\player_fidget.thn");
+    record->m_Props.m_BehaviorID = 0xffffffff;
+    record->m_Props.m_VoiceID = CreateID(slot.m_Voice);
+    record->m_Props.m_NameAnsi = nullptr;
+    record->m_Props.m_CharType = SETPOINT_CHAR_PC;
+    record->m_Props.m_Posture = SETPOINT_POSTURE_STAND;
+    record->m_Filter = 0;
+    record->m_Dirty = true;
 
-    Characters.Records.append(Record);
+    m_Characters.m_Records.Append(record);
 
     // Every session of the room that the filter (FUN_06d11b50, inlined) admits.
-    MetaNode<unsigned int>* Session = nullptr;
-    while (Characters.Sessions->traverse(Session, true))
+    MetaNode<unsigned int>* session = nullptr;
+    while (m_Characters.m_Sessions->Traverse(session, true))
     {
-        unsigned int const Sid = *Session->Data;
-        if (BroadcastRecord::session_passes(Sid, Record->Filter))
-            Record->send_update(Sid);
+        unsigned int const sid = *session->data;
+        if (CBroadcastRecord::SessionPasses(sid, record->m_Filter))
+            record->SendUpdate(sid);
     }
-    Record->bDirty = false;
+    record->m_Dirty = false;
 }
 
 // FUN_06d120b0 (thiscall).
-int FRoomEntry::create_character(CharacterProperties const& Props, unsigned int RecordFilter)
+int RoomEntry::CreateCharacter(CharacterProperties const& props, unsigned int recordFilter)
 {
-    int const Handle = GCharacterHandles.allocate();
-    CharacterRecord* Record = new CharacterRecord();        // new(0x70)
-    Record->Props = Props;
-    Record->Props.Key = (unsigned int)Handle;
+    int const handle = g_CharacterHandles.Allocate();
+    CCharacterRecord* record = new CCharacterRecord();        // new(0x70)
+    record->m_Props = props;
+    record->m_Props.m_Key = (unsigned int)handle;
 
     // The placement the description names (Props+0x18) is looked up by name in the room's
     // character placements; its posture (+0x38) goes to Props+0x20. A miss leaves the
     // index at -1 and retail reads placements[-1] regardless; no name at all keeps the
     // posture at -1.
-    unsigned int Posture = 0xffffffff;
-    char const* const PlacementName = Props.NameAnsi;
-    if (PlacementName != nullptr)
+    unsigned int posture = 0xffffffff;
+    char const* const placementName = props.m_NameAnsi;
+    if (placementName != nullptr)
     {
-        int Found = -1;
-        int Index = 0;
+        int found = -1;
+        int index = 0;
         for (;;)
         {
             // Re-read each pass.
-            int const Count = (int)Data->CharacterPlacements.size();
-            if (Index >= Count)
+            int const count = (int)m_Data->m_CharacterPlacements.size();
+            if (index >= count)
                 break;
-            char const* const Name = Data->CharacterPlacements.data()[Index]->Name;
-            if (Name != nullptr && _stricmp(Name, PlacementName) == 0)
+            char const* const name = m_Data->m_CharacterPlacements.data()[index]->m_Name;
+            if (name != nullptr && _stricmp(name, placementName) == 0)
             {
-                Found = Index;
+                found = index;
                 break;
             }
-            ++Index;
+            ++index;
         }
-        CharPlaceInfo const* const Placement = Data->CharacterPlacements.data()[Found];
-        char const* const FoundName = Placement->Name;
-        Posture = (unsigned int)Placement->Posture;
+        CharPlaceInfo const* const placement = m_Data->m_CharacterPlacements.data()[found];
+        char const* const foundName = placement->m_Name;
+        posture = (unsigned int)placement->m_Posture;
 
         // A walk over the room's characters for one on the same placement that the filter
         // admits. Nothing reads the result.
-        MetaNode<CharacterRecord>* Node = nullptr;
-        while (Characters.Records.traverse(Node, true))
+        MetaNode<CCharacterRecord>* node = nullptr;
+        while (m_Characters.m_Records.Traverse(node, true))
         {
-            CharacterRecord const* const Other = Node->Data;
-            if (Other->Props.NameAnsi == nullptr || FoundName == nullptr)
+            CCharacterRecord const* const other = node->data;
+            if (other->m_Props.m_NameAnsi == nullptr || foundName == nullptr)
                 continue;
-            if (_stricmp(Other->Props.NameAnsi, FoundName) != 0)
+            if (_stricmp(other->m_Props.m_NameAnsi, foundName) != 0)
                 continue;
-            if (RecordFilter == 0 || Other->Filter == 0 || Other->Filter == RecordFilter)
+            if (recordFilter == 0 || other->m_Filter == 0 || other->m_Filter == recordFilter)
                 break;
         }
     }
 
-    Record->Props.CharType = kSetpointCharNpc;
-    Record->Props.Posture = Posture;
-    Record->Filter = RecordFilter;
-    Record->bDirty = true;
-    Characters.Records.append(Record);
+    record->m_Props.m_CharType = SETPOINT_CHAR_NPC;
+    record->m_Props.m_Posture = posture;
+    record->m_Filter = recordFilter;
+    record->m_Dirty = true;
+    m_Characters.m_Records.Append(record);
 
-    MetaNode<unsigned int>* Session = nullptr;
-    while (Characters.Sessions->traverse(Session, true))
+    MetaNode<unsigned int>* session = nullptr;
+    while (m_Characters.m_Sessions->Traverse(session, true))
     {
-        unsigned int const Sid = *Session->Data;
-        if (BroadcastRecord::session_passes(Sid, Record->Filter))
-            Record->send_update(Sid);
+        unsigned int const sid = *session->data;
+        if (CBroadcastRecord::SessionPasses(sid, record->m_Filter))
+            record->SendUpdate(sid);
     }
-    Record->bDirty = false;
-    return Handle;
+    record->m_Dirty = false;
+    return handle;
 }
 
 // FUN_06d122f0 (thiscall).
-unsigned int FRoomEntry::create_behavior(ScriptBehavior const& Props, unsigned int RecordFilter)
+unsigned int RoomEntry::CreateBehavior(ScriptBehavior const& props, unsigned int recordFilter)
 {
-    unsigned int const Handle = GBehaviorHandles.allocate_index();
-    BehaviorRecord* Record = new BehaviorRecord();                 // new(0x26c)
-    Record->Props = Props;
-    Record->Props.BehaviorId = (int)Handle;
-    Record->Filter = RecordFilter;
-    Record->bDirty = true;
-    Behaviors.Records.append(Record);
+    unsigned int const handle = g_BehaviorHandles.AllocateIndex();
+    CBehaviorRecord* record = new CBehaviorRecord();                 // new(0x26c)
+    record->m_Props = props;
+    record->m_Props.m_BehaviorID = (int)handle;
+    record->m_Filter = recordFilter;
+    record->m_Dirty = true;
+    m_Behaviors.m_Records.Append(record);
 
-    MetaNode<unsigned int>* Session = nullptr;
-    while (Behaviors.Sessions->traverse(Session, true))
+    MetaNode<unsigned int>* session = nullptr;
+    while (m_Behaviors.m_Sessions->Traverse(session, true))
     {
-        unsigned int const Sid = *Session->Data;
-        if (BroadcastRecord::session_passes(Sid, Record->Filter))
-            Record->send_update(Sid);
+        unsigned int const sid = *session->data;
+        if (CBroadcastRecord::SessionPasses(sid, record->m_Filter))
+            record->SendUpdate(sid);
     }
-    Record->bDirty = false;
-    return Handle;
+    record->m_Dirty = false;
+    return handle;
 }
 
 // FUN_06d12520 (thiscall): FUN_06d122f0's twin on the ambient pool, a 0x20-byte
 // AmbientScriptRecord and the list at room+0x40.
-unsigned int FRoomEntry::create_ambient_script(AmbientScriptProperties const& Props, unsigned int RecordFilter)
+unsigned int RoomEntry::CreateAmbientScript(AmbientScriptProperties const& props, unsigned int recordFilter)
 {
-    unsigned int const Handle = GAmbientScriptHandles.allocate_index();
-    AmbientScriptRecord* Record = new AmbientScriptRecord();
-    Record->Props = Props;
-    Record->Props.Key = (int)Handle;
-    Record->Filter = RecordFilter;
-    Record->bDirty = true;
-    AmbientScripts.Records.append(Record);
+    unsigned int const handle = g_AmbientScriptHandles.AllocateIndex();
+    CAmbientScriptRecord* record = new CAmbientScriptRecord();
+    record->m_Props = props;
+    record->m_Props.m_Key = (int)handle;
+    record->m_Filter = recordFilter;
+    record->m_Dirty = true;
+    m_AmbientScripts.m_Records.Append(record);
 
-    MetaNode<unsigned int>* Session = nullptr;
-    while (AmbientScripts.Sessions->traverse(Session, true))
+    MetaNode<unsigned int>* session = nullptr;
+    while (m_AmbientScripts.m_Sessions->Traverse(session, true))
     {
-        unsigned int const Sid = *Session->Data;
-        if (BroadcastRecord::session_passes(Sid, Record->Filter))
-            Record->send_update(Sid);
+        unsigned int const sid = *session->data;
+        if (CBroadcastRecord::SessionPasses(sid, record->m_Filter))
+            record->SendUpdate(sid);
     }
-    Record->bDirty = false;
-    return Handle;
+    record->m_Dirty = false;
+    return handle;
 }
 
 // FUN_06d127d0 (thiscall): the name of placement `index` (read unchecked), then the
 // first character on that placement whose filter admits `filter` -- its key, else 0.
-unsigned int FRoomEntry::get_character_on_placement(unsigned int SessionFilter, int PlacementIndex) const
+unsigned int RoomEntry::GetCharacterOnPlacement(unsigned int sessionFilter, int placementIndex) const
 {
-    char const* const PlacementName = Data->CharacterPlacements.data()[PlacementIndex]->Name;
-    MetaNode<CharacterRecord>* Node = nullptr;
-    while (Characters.Records.traverse(Node, true))
+    char const* const placementName = m_Data->m_CharacterPlacements.data()[placementIndex]->m_Name;
+    MetaNode<CCharacterRecord>* node = nullptr;
+    while (m_Characters.m_Records.Traverse(node, true))
     {
-        CharacterRecord const* const Record = Node->Data;
-        if (Record->Props.NameAnsi == nullptr || PlacementName == nullptr)
+        CCharacterRecord const* const record = node->data;
+        if (record->m_Props.m_NameAnsi == nullptr || placementName == nullptr)
             continue;
-        if (_stricmp(Record->Props.NameAnsi, PlacementName) != 0)
+        if (_stricmp(record->m_Props.m_NameAnsi, placementName) != 0)
             continue;
-        if (SessionFilter == 0 || Record->Filter == 0 || Record->Filter == SessionFilter)
-            return Record->Props.Key;
+        if (sessionFilter == 0 || record->m_Filter == 0 || record->m_Filter == sessionFilter)
+            return record->m_Props.m_Key;
     }
     return 0;
 }
 
 // ============================================================================
-// FBaseEntry
+// BaseEntry
 // ============================================================================
 
 // FUN_06d12860.
-FBaseEntry::FBaseEntry()
+BaseEntry::BaseEntry()
 {
-    init();
+    Init();
 }
 
 // FUN_06d12900.
-FBaseEntry::~FBaseEntry()
+BaseEntry::~BaseEntry()
 {
-    delete[] Rooms;
-    MissionVendors.clear();
-    NewsBroadcasts.clear();
-    Sessions.free();
-    init();
+    delete[] m_Rooms;
+    m_MissionVendors.Clear();
+    m_NewsBroadcasts.Clear();
+    m_Sessions.Free();
+    Init();
 }
 
 // FUN_06d12b10, with the same empty ICF-folded call FUN_06d11ec0 has.
-void FBaseEntry::init()
+void BaseEntry::Init()
 {
-    BaseId = 0;
-    Data = nullptr;
-    Rooms = nullptr;
-    NumRooms = 0;
-    MissionVendors.Sessions = &Sessions;
-    NewsBroadcasts.Sessions = &Sessions;
+    m_BaseID = 0;
+    m_Data = nullptr;
+    m_Rooms = nullptr;
+    m_NumRooms = 0;
+    m_MissionVendors.m_Sessions = &m_Sessions;
+    m_NewsBroadcasts.m_Sessions = &m_Sessions;
 }
 
 // FUN_06d12b30 (thiscall). No test of the allocation.
-void FBaseEntry::load(BaseData* Source)
+void BaseEntry::Load(BaseData* source)
 {
-    Data = Source;
-    BaseId = Source->BaseId;
-    NumRooms = (int)Source->Rooms.size();
-    Rooms = new FRoomEntry[NumRooms];
-    int Index = 0;
-    for (std::list<RoomData*>::iterator It = Source->Rooms.begin(); It != Source->Rooms.end(); ++It, ++Index)
+    m_Data = source;
+    m_BaseID = source->m_BaseID;
+    m_NumRooms = (int)source->m_Rooms.size();
+    m_Rooms = new RoomEntry[m_NumRooms];
+    int index = 0;
+    for (std::list<RoomData*>::iterator it = source->m_Rooms.begin(); it != source->m_Rooms.end(); ++it, ++index)
     {
-        RoomData* const Room = *It;
-        Rooms[Index].BaseId = Room->BaseId;
-        Rooms[Index].RoomId = Room->RoomId;
-        Rooms[Index].Data = Room;
+        RoomData* const room = *it;
+        m_Rooms[index].m_BaseID = room->m_BaseID;
+        m_Rooms[index].m_RoomID = room->m_RoomID;
+        m_Rooms[index].m_Data = room;
     }
 }
 
 // FUN_06d12be0 (thiscall). No default start room FDUMPs and carries on. Room by room,
 // the first behaviour record with a non-zero StartRoomLocationId overrides it. IClient
 // +0x70.
-void FBaseEntry::send_start_room(unsigned int SessionId)
+void BaseEntry::SendStartRoom(unsigned int sessionID)
 {
-    unsigned int const DefaultRoom = Data->StartRoomId;
-    if (DefaultRoom == 0)
+    unsigned int const defaultRoom = m_Data->m_StartRoomID;
+    if (defaultRoom == 0)
     {
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: No start room in base %u\n", GBaseDBFile, 0x454, Data->BaseId);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: No start room in base %u\n", g_BaseDBFile, 0x454, m_Data->m_BaseID);
     }
 
-    unsigned int StartRoom = DefaultRoom;
-    for (int Index = 0; Index < NumRooms; ++Index)
+    unsigned int startRoom = defaultRoom;
+    for (int index = 0; index < m_NumRooms; ++index)
     {
-        MetaNode<BehaviorRecord>* Node = Rooms[Index].Behaviors.Records.get_head();
-        while (Node != nullptr && Node->Data->Props.StartRoomLocationId == 0)
-            Node = Node->Next;
-        if (Node != nullptr)
+        MetaNode<CBehaviorRecord>* node = m_Rooms[index].m_Behaviors.m_Records.GetHead();
+        while (node != nullptr && node->data->m_Props.m_StartRoomLocationID == 0)
+            node = node->next;
+        if (node != nullptr)
         {
-            StartRoom = Node->Data->Props.StartRoomLocationId;
+            startRoom = node->data->m_Props.m_StartRoomLocationID;
             break;
         }
     }
 
-    g_pClientInterface->SendServerSetStartRoom(SessionId, BaseId, StartRoom);
+    g_ClientInterface->SendServerSetStartRoom(sessionID, m_BaseID, startRoom);
 }
 
 // FUN_06d13070 (thiscall): FUN_06d122f0's twin on the mission-vendor pool, a 0x6c-byte
 // MissionComputerRecord and the list at base+0x14.
-unsigned int FBaseEntry::create_mission_vendor(MissionVendorProperties const& Props, unsigned int RecordFilter)
+unsigned int BaseEntry::CreateMissionVendor(MissionVendorProperties const& props, unsigned int recordFilter)
 {
-    unsigned int const Handle = GMissionVendorHandles.allocate_index();
-    MissionComputerRecord* Record = new MissionComputerRecord();
-    Record->Props = Props;
-    Record->Props.Key = (int)Handle;
-    Record->Filter = RecordFilter;
-    Record->bDirty = true;
-    MissionVendors.Records.append(Record);
+    unsigned int const handle = g_MissionVendorHandles.AllocateIndex();
+    CMissionComputerRecord* record = new CMissionComputerRecord();
+    record->m_Props = props;
+    record->m_Props.m_Key = (int)handle;
+    record->m_Filter = recordFilter;
+    record->m_Dirty = true;
+    m_MissionVendors.m_Records.Append(record);
 
-    MetaNode<unsigned int>* Session = nullptr;
-    while (MissionVendors.Sessions->traverse(Session, true))
+    MetaNode<unsigned int>* session = nullptr;
+    while (m_MissionVendors.m_Sessions->Traverse(session, true))
     {
-        unsigned int const Sid = *Session->Data;
-        if (BroadcastRecord::session_passes(Sid, Record->Filter))
-            Record->send_update(Sid);
+        unsigned int const sid = *session->data;
+        if (CBroadcastRecord::SessionPasses(sid, record->m_Filter))
+            record->SendUpdate(sid);
     }
-    Record->bDirty = false;
-    return Handle;
+    record->m_Dirty = false;
+    return handle;
 }
 
 // FUN_06d13270 (thiscall): IClient +0xa4.
-void FBaseEntry::mission_vendor_acceptance(unsigned long Handle, bool bAccepted, FmtStr const& Reason,
-                                           unsigned int SessionId)
+void BaseEntry::MissionVendorAcceptance(unsigned long handle, bool accepted, FmtStr const& reason,
+                                           unsigned int sessionID)
 {
-    MissionVendorAcceptance Acceptance;
-    Acceptance.Key = (int)Handle;
-    Acceptance.TargetId = BaseId;
-    Acceptance.bAccepted = bAccepted;
-    Acceptance.Reason = Reason;
-    MarshalBuffer Buf;
-    Buf.use_default();
-    Acceptance.marshal(&Buf);
-    g_pClientInterface->SendServerGFMissionVendorAcceptance(SessionId, Buf.get_buffer(), (unsigned int)Buf.get_num_written());
+    MissionVendorAcceptanceInfo acceptance;
+    acceptance.m_Key = (int)handle;
+    acceptance.m_TargetID = m_BaseID;
+    acceptance.m_Accepted = accepted;
+    acceptance.m_Reason = reason;
+    MarshalBuffer buf;
+    buf.UseDefault();
+    acceptance.Marshal(&buf);
+    g_ClientInterface->SendServerGFMissionVendorAcceptance(sessionID, buf.GetBuffer(), (unsigned int)buf.GetNumWritten());
 }
 
 // FUN_06d13350: the news twin (0x6c-byte NewsBroadcastRecord, list at base+0x2c).
-unsigned int FBaseEntry::create_news_broadcast(NewsBroadcastProperties const& Props, unsigned int RecordFilter)
+unsigned int BaseEntry::CreateNewsBroadcast(NewsBroadcastProperties const& props, unsigned int recordFilter)
 {
-    unsigned int const Handle = GNewsHandles.allocate_index();
-    NewsBroadcastRecord* Record = new NewsBroadcastRecord();
-    Record->Props = Props;
-    Record->Props.Key = (int)Handle;
-    Record->Filter = RecordFilter;
-    Record->bDirty = true;
-    NewsBroadcasts.Records.append(Record);
+    unsigned int const handle = g_NewsHandles.AllocateIndex();
+    CNewsBroadcastRecord* record = new CNewsBroadcastRecord();
+    record->m_Props = props;
+    record->m_Props.m_Key = (int)handle;
+    record->m_Filter = recordFilter;
+    record->m_Dirty = true;
+    m_NewsBroadcasts.m_Records.Append(record);
 
-    MetaNode<unsigned int>* Session = nullptr;
-    while (NewsBroadcasts.Sessions->traverse(Session, true))
+    MetaNode<unsigned int>* session = nullptr;
+    while (m_NewsBroadcasts.m_Sessions->Traverse(session, true))
     {
-        unsigned int const Sid = *Session->Data;
-        if (BroadcastRecord::session_passes(Sid, Record->Filter))
-            Record->send_update(Sid);
+        unsigned int const sid = *session->data;
+        if (CBroadcastRecord::SessionPasses(sid, record->m_Filter))
+            record->SendUpdate(sid);
     }
-    Record->bDirty = false;
-    return Handle;
+    record->m_Dirty = false;
+    return handle;
 }
 
 // ============================================================================
@@ -622,622 +622,622 @@ unsigned int FBaseEntry::create_news_broadcast(NewsBroadcastProperties const& Pr
 namespace
 {
     // DAT_06d8da70 (__xc initializer FUN_06d15620, atexit thunk FUN_06d15640).
-    BaseDB GBaseDB;
+    BaseDB g_BaseDB;
 }
 
 // FUN_06d15650.
 BaseDB* GetBaseDB()
 {
-    return &GBaseDB;
+    return &g_BaseDB;
 }
 
 // FUN_06d18840.
 void Server_SubsystemInit()
 {
-    GetBaseDB()->init();
+    GetBaseDB()->Init();
 }
 
 // FUN_06d18850.
 void Server_SubsystemShutdown()
 {
-    GetBaseDB()->shutdown();
+    GetBaseDB()->Shutdown();
 }
 
 // FUN_06d18860.
-void Server_SubsystemUpdate(float DeltaTime)
+void Server_SubsystemUpdate(float deltaTime)
 {
-    GetBaseDB()->update(DeltaTime);
+    GetBaseDB()->Update(deltaTime);
 }
 
 // FUN_06d13550.
 BaseDB::BaseDB()
-    : Bases(nullptr)
-    , NumBases(0)
+    : m_Bases(nullptr)
+    , m_NumBases(0)
 {
 }
 
 // FUN_06d13960.
 BaseDB::~BaseDB()
 {
-    BaseMap.clear();
-    LocationMap.clear();
-    CharacterMap.clear();
-    BehaviorMap.clear();
-    MissionVendorMap.clear();
-    NewsMap.clear();
-    AmbientScriptMap.clear();
-    delete[] Bases;
-    Bases = nullptr;
-    NumBases = 0;
+    m_BaseMap.clear();
+    m_LocationMap.clear();
+    m_CharacterMap.clear();
+    m_BehaviorMap.clear();
+    m_MissionVendorMap.clear();
+    m_NewsMap.clear();
+    m_AmbientScriptMap.clear();
+    delete[] m_Bases;
+    m_Bases = nullptr;
+    m_NumBases = 0;
 }
 
 // FUN_06d13cc0. No latch, no null test of the list, no clearing beforehand.
-void BaseDB::init()
+void BaseDB::Init()
 {
-    std::list<BaseData*>* const List = BaseDataList_get()->get_base_data_list();
-    NumBases = (int)List->size();
-    Bases = new FBaseEntry[NumBases];
-    int Index = 0;
-    for (std::list<BaseData*>::iterator It = List->begin(); It != List->end(); ++It, ++Index)
-        Bases[Index].load(*It);
+    std::list<BaseData*>* const list = BaseDataListGet()->GetBaseDataList();
+    m_NumBases = (int)list->size();
+    m_Bases = new BaseEntry[m_NumBases];
+    int index = 0;
+    for (std::list<BaseData*>::iterator it = list->begin(); it != list->end(); ++it, ++index)
+        m_Bases[index].Load(*it);
 
-    for (int BaseIndex = 0; BaseIndex < NumBases; ++BaseIndex)
+    for (int baseIndex = 0; baseIndex < m_NumBases; ++baseIndex)
     {
-        FBaseEntry* const Base = &Bases[BaseIndex];
-        BaseMap.insert(std::map<unsigned int, FBaseEntry*>::value_type(Base->BaseId, Base));
-        for (int RoomIndex = 0; RoomIndex < Base->NumRooms; ++RoomIndex)
+        BaseEntry* const base = &m_Bases[baseIndex];
+        m_BaseMap.insert(std::map<unsigned int, BaseEntry*>::value_type(base->m_BaseID, base));
+        for (int roomIndex = 0; roomIndex < base->m_NumRooms; ++roomIndex)
         {
-            FRoomEntry* const Room = &Base->Rooms[RoomIndex];
-            LocationMap.insert(std::map<unsigned int, FRoomEntry*>::value_type(Room->RoomId, Room));
+            RoomEntry* const room = &base->m_Rooms[roomIndex];
+            m_LocationMap.insert(std::map<unsigned int, RoomEntry*>::value_type(room->m_RoomID, room));
         }
     }
 }
 
 // FUN_06d13bf0.
-void BaseDB::shutdown()
+void BaseDB::Shutdown()
 {
-    BaseMap.clear();
-    LocationMap.clear();
-    CharacterMap.clear();
-    BehaviorMap.clear();
-    MissionVendorMap.clear();
-    NewsMap.clear();
-    AmbientScriptMap.clear();
-    delete[] Bases;
-    Bases = nullptr;
-    NumBases = 0;
+    m_BaseMap.clear();
+    m_LocationMap.clear();
+    m_CharacterMap.clear();
+    m_BehaviorMap.clear();
+    m_MissionVendorMap.clear();
+    m_NewsMap.clear();
+    m_AmbientScriptMap.clear();
+    delete[] m_Bases;
+    m_Bases = nullptr;
+    m_NumBases = 0;
 }
 
 // FUN_06d13ef0 (thiscall). The float is never read. For every base with a subscriber,
 // every room with a subscriber re-broadcasts its dirty records (FUN_06d17120); then, when
 // the base still has a subscriber (re-tested), its dirty mission-vendor and news records.
-void BaseDB::update(float DeltaTime)
+void BaseDB::Update(float deltaTime)
 {
-    (void)DeltaTime;
-    for (int BaseIndex = 0; BaseIndex < NumBases; ++BaseIndex)
+    (void)deltaTime;
+    for (int baseIndex = 0; baseIndex < m_NumBases; ++baseIndex)
     {
-        FBaseEntry* const Base = &Bases[BaseIndex];
-        if (Base->Sessions.empty())
+        BaseEntry* const base = &m_Bases[baseIndex];
+        if (base->m_Sessions.empty())
             continue;
 
-        for (int RoomIndex = 0; RoomIndex < Base->NumRooms; ++RoomIndex)
+        for (int roomIndex = 0; roomIndex < base->m_NumRooms; ++roomIndex)
         {
-            FRoomEntry* const Room = &Base->Rooms[RoomIndex];
-            if (Room->Sessions.empty())
+            RoomEntry* const room = &base->m_Rooms[roomIndex];
+            if (room->m_Sessions.empty())
                 continue;
 
-            MetaNode<CharacterRecord>* Character = nullptr;
-            while (Room->Characters.Records.traverse(Character, true))
+            MetaNode<CCharacterRecord>* character = nullptr;
+            while (room->m_Characters.m_Records.Traverse(character, true))
             {
-                CharacterRecord* const Record = Character->Data;
-                if (!Record->bDirty)
+                CCharacterRecord* const record = character->data;
+                if (!record->m_Dirty)
                     continue;
-                Room->Characters.broadcast(Record);
-                Record->bDirty = false;
+                room->m_Characters.Broadcast(record);
+                record->m_Dirty = false;
             }
 
-            MetaNode<BehaviorRecord>* Behavior = nullptr;
-            while (Room->Behaviors.Records.traverse(Behavior, true))
+            MetaNode<CBehaviorRecord>* behavior = nullptr;
+            while (room->m_Behaviors.m_Records.Traverse(behavior, true))
             {
-                BehaviorRecord* const Record = Behavior->Data;
-                if (Record->bDirty)
+                CBehaviorRecord* const record = behavior->data;
+                if (record->m_Dirty)
                 {
-                    Room->Behaviors.broadcast(Record);
-                    Record->bDirty = false;
+                    room->m_Behaviors.Broadcast(record);
+                    record->m_Dirty = false;
                 }
             }
 
-            MetaNode<AmbientScriptRecord>* Ambient = nullptr;
-            while (Room->AmbientScripts.Records.traverse(Ambient, true))
+            MetaNode<CAmbientScriptRecord>* ambient = nullptr;
+            while (room->m_AmbientScripts.m_Records.Traverse(ambient, true))
             {
-                AmbientScriptRecord* const Record = Ambient->Data;
-                if (Record->bDirty)
+                CAmbientScriptRecord* const record = ambient->data;
+                if (record->m_Dirty)
                 {
-                    Room->AmbientScripts.broadcast(Record);
-                    Record->bDirty = false;
+                    room->m_AmbientScripts.Broadcast(record);
+                    record->m_Dirty = false;
                 }
             }
         }
 
-        if (Base->Sessions.empty())
+        if (base->m_Sessions.empty())
             continue;
 
-        MetaNode<MissionComputerRecord>* Offer = nullptr;
-        while (Base->MissionVendors.Records.traverse(Offer, true))
+        MetaNode<CMissionComputerRecord>* offer = nullptr;
+        while (base->m_MissionVendors.m_Records.Traverse(offer, true))
         {
-            MissionComputerRecord* const Record = Offer->Data;
-            if (!Record->bDirty)
+            CMissionComputerRecord* const record = offer->data;
+            if (!record->m_Dirty)
                 continue;
-            Base->MissionVendors.broadcast(Record);
-            Record->bDirty = false;
+            base->m_MissionVendors.Broadcast(record);
+            record->m_Dirty = false;
         }
 
-        MetaNode<NewsBroadcastRecord>* News = nullptr;
-        while (Base->NewsBroadcasts.Records.traverse(News, true))
+        MetaNode<CNewsBroadcastRecord>* news = nullptr;
+        while (base->m_NewsBroadcasts.m_Records.Traverse(news, true))
         {
-            NewsBroadcastRecord* const Record = News->Data;
-            if (!Record->bDirty)
+            CNewsBroadcastRecord* const record = news->data;
+            if (!record->m_Dirty)
                 continue;
-            Base->NewsBroadcasts.broadcast(Record);
-            Record->bDirty = false;
+            base->m_NewsBroadcasts.Broadcast(record);
+            record->m_Dirty = false;
         }
     }
 }
 
 // FUN_06d140f0.
-FBaseEntry* BaseDB::find_base(unsigned int Id)
+BaseEntry* BaseDB::FindBase(unsigned int id)
 {
-    std::map<unsigned int, FBaseEntry*>::iterator It = BaseMap.find(Id);
-    if (It != BaseMap.end())
-        return It->second;
-    FDUMP(kFdumpError, "%s(%d) : *** ERROR: Base %u is invalid\n", GBaseDBFile, 0x659, Id);
+    std::map<unsigned int, BaseEntry*>::iterator it = m_BaseMap.find(id);
+    if (it != m_BaseMap.end())
+        return it->second;
+    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Base %u is invalid\n", g_BaseDBFile, 0x659, id);
     return nullptr;
 }
 
 // FUN_06d14170.
-FRoomEntry* BaseDB::find_location(unsigned int Id)
+RoomEntry* BaseDB::FindLocation(unsigned int id)
 {
-    std::map<unsigned int, FRoomEntry*>::iterator It = LocationMap.find(Id);
-    if (It != LocationMap.end())
-        return It->second;
-    FDUMP(kFdumpError, "%s(%d) : *** ERROR: Location %u is invalid\n", GBaseDBFile, 0x66d, Id);
+    std::map<unsigned int, RoomEntry*>::iterator it = m_LocationMap.find(id);
+    if (it != m_LocationMap.end())
+        return it->second;
+    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Location %u is invalid\n", g_BaseDBFile, 0x66d, id);
     return nullptr;
 }
 
 // FUN_06d14230 (from IServerImpl::BaseEnter): RoomData::load on every room. SessionId is
 // pushed but never read.
-void BaseDB::load_base(unsigned int SessionId, unsigned int Id)
+void BaseDB::LoadBase(unsigned int sessionID, unsigned int id)
 {
-    (void)SessionId;
-    std::map<unsigned int, FBaseEntry*>::iterator It = BaseMap.find(Id);
-    if (It == BaseMap.end())
+    (void)sessionID;
+    std::map<unsigned int, BaseEntry*>::iterator it = m_BaseMap.find(id);
+    if (it == m_BaseMap.end())
     {
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: Base %u is invalid\n", GBaseDBFile, 0x659, Id);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Base %u is invalid\n", g_BaseDBFile, 0x659, id);
         return;
     }
-    FBaseEntry* const Base = It->second;
-    if (Base == nullptr)
+    BaseEntry* const base = it->second;
+    if (base == nullptr)
         return;
-    for (int Index = 0; Index < Base->NumRooms; ++Index)
+    for (int index = 0; index < base->m_NumRooms; ++index)
     {
         // Retail tests the element address.
-        FRoomEntry* const Room = &Base->Rooms[Index];
-        if (Room != nullptr)
-            Room->Data->load();
+        RoomEntry* const room = &base->m_Rooms[index];
+        if (room != nullptr)
+            room->m_Data->Load();
     }
 }
 
 // FUN_06d142c0: FUN_06d14230 with RoomData::unload. SessionId unused.
-void BaseDB::unload_base(unsigned int SessionId, unsigned int Id)
+void BaseDB::UnloadBase(unsigned int sessionID, unsigned int id)
 {
-    (void)SessionId;
-    std::map<unsigned int, FBaseEntry*>::iterator It = BaseMap.find(Id);
-    if (It == BaseMap.end())
+    (void)sessionID;
+    std::map<unsigned int, BaseEntry*>::iterator it = m_BaseMap.find(id);
+    if (it == m_BaseMap.end())
     {
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: Base %u is invalid\n", GBaseDBFile, 0x659, Id);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Base %u is invalid\n", g_BaseDBFile, 0x659, id);
         return;
     }
-    FBaseEntry* const Base = It->second;
-    if (Base == nullptr)
+    BaseEntry* const base = it->second;
+    if (base == nullptr)
         return;
-    for (int Index = 0; Index < Base->NumRooms; ++Index)
+    for (int index = 0; index < base->m_NumRooms; ++index)
     {
         // Retail tests the element address.
-        FRoomEntry* const Room = &Base->Rooms[Index];
-        if (Room != nullptr)
-            Room->Data->unload();
+        RoomEntry* const room = &base->m_Rooms[index];
+        if (room != nullptr)
+            room->m_Data->Unload();
     }
 }
 
 // FUN_06d14350.
-void BaseDB::enter_location(unsigned int SessionId, unsigned int Id)
+void BaseDB::EnterLocation(unsigned int sessionID, unsigned int id)
 {
-    std::map<unsigned int, FRoomEntry*>::iterator It = LocationMap.find(Id);
-    if (It == LocationMap.end())
+    std::map<unsigned int, RoomEntry*>::iterator it = m_LocationMap.find(id);
+    if (it == m_LocationMap.end())
     {
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: Location %u is invalid\n", GBaseDBFile, 0x66d, Id);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Location %u is invalid\n", g_BaseDBFile, 0x66d, id);
         return;
     }
-    if (It->second != nullptr)
-        It->second->enter(SessionId);
+    if (it->second != nullptr)
+        it->second->Enter(sessionID);
 }
 
 // FUN_06d143e0: removes the session's own character record from the room, then clears
-// pool bit (handle - 1) whether or not the record was found. CharacterMap is not touched.
-void BaseDB::exit_location(unsigned int SessionId, unsigned int Id)
+// pool bit (handle - 1) whether or not the record was found. m_CharacterMap is not touched.
+void BaseDB::ExitLocation(unsigned int sessionID, unsigned int id)
 {
-    std::map<unsigned int, FRoomEntry*>::iterator It = LocationMap.find(Id);
-    if (It == LocationMap.end())
+    std::map<unsigned int, RoomEntry*>::iterator it = m_LocationMap.find(id);
+    if (it == m_LocationMap.end())
     {
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: Location %u is invalid\n", GBaseDBFile, 0x66d, Id);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Location %u is invalid\n", g_BaseDBFile, 0x66d, id);
         return;
     }
-    FRoomEntry* const Room = It->second;
-    if (Room == nullptr)
+    RoomEntry* const room = it->second;
+    if (room == nullptr)
         return;
 
-    unsigned int Handle = 0;
-    MetaNode<CharacterRecord>* Node = nullptr;
-    while (Room->Characters.Records.traverse(Node, true))
+    unsigned int handle = 0;
+    MetaNode<CCharacterRecord>* node = nullptr;
+    while (room->m_Characters.m_Records.Traverse(node, true))
     {
-        if (Node->Data->Props.SessionId == SessionId)
+        if (node->data->m_Props.m_SessionID == sessionID)
         {
-            Handle = Node->Data->Props.Key;
+            handle = node->data->m_Props.m_Key;
             break;
         }
     }
-    if ((Handle & 0x3fffffff) == 0)
+    if ((handle & 0x3fffffff) == 0)
         return;
 
-    Node = nullptr;
-    while (Room->Characters.Records.traverse(Node, true))
+    node = nullptr;
+    while (room->m_Characters.m_Records.Traverse(node, true))
     {
-        CharacterRecord* const Record = Node->Data;
-        if (!Record->matches(Handle))
+        CCharacterRecord* const record = node->data;
+        if (!record->Matches(handle))
             continue;
-        MetaNode<unsigned int>* Session = nullptr;
-        while (Room->Characters.Sessions->traverse(Session, true))
+        MetaNode<unsigned int>* session = nullptr;
+        while (room->m_Characters.m_Sessions->Traverse(session, true))
         {
-            unsigned int const Sid = *Session->Data;
-            if (BroadcastRecord::session_passes(Sid, Record->Filter))
-                Record->send_destroy(Sid);
+            unsigned int const sid = *session->data;
+            if (CBroadcastRecord::SessionPasses(sid, record->m_Filter))
+                record->SendDestroy(sid);
         }
-        delete Record;
-        Room->Characters.Records.remove(Node);
+        delete record;
+        room->m_Characters.m_Records.Remove(node);
         break;
     }
-    GCharacterHandles.set(Handle - 1, false);
+    g_CharacterHandles.Set(handle - 1, false);
 }
 
 // FUN_06d14570: !bFull unsubscribes; a new subscriber gets the start room, the offers
 // (IClient +0xa0 ends the list) and the news (IClient +0xb4).
-void BaseDB::base_info(unsigned int SessionId, unsigned int Id, bool bFull)
+void BaseDB::BaseInfo(unsigned int sessionID, unsigned int id, bool full)
 {
-    std::map<unsigned int, FBaseEntry*>::iterator It = BaseMap.find(Id);
-    if (It == BaseMap.end())
+    std::map<unsigned int, BaseEntry*>::iterator it = m_BaseMap.find(id);
+    if (it == m_BaseMap.end())
     {
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: Base %u is invalid\n", GBaseDBFile, 0x659, Id);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Base %u is invalid\n", g_BaseDBFile, 0x659, id);
         return;
     }
-    FBaseEntry* const Base = It->second;
-    if (Base == nullptr)
+    BaseEntry* const base = it->second;
+    if (base == nullptr)
         return;
-    if (!bFull)
+    if (!full)
     {
-        Base->Sessions.remove(SessionId);
+        base->m_Sessions.Remove(sessionID);
         return;
     }
-    if (Base->Sessions.contains(SessionId))
+    if (base->m_Sessions.Contains(sessionID))
         return;
-    Base->Sessions.add(SessionId);
-    Base->send_start_room(SessionId);
+    base->m_Sessions.Add(sessionID);
+    base->SendStartRoom(sessionID);
 
-    unsigned int const BaseId = Base->BaseId;
-    MetaNode<MissionComputerRecord>* Offer = nullptr;
-    while (Base->MissionVendors.Records.traverse(Offer, true))
+    unsigned int const baseID = base->m_BaseID;
+    MetaNode<CMissionComputerRecord>* offer = nullptr;
+    while (base->m_MissionVendors.m_Records.Traverse(offer, true))
     {
-        if (BroadcastRecord::session_passes(SessionId, Offer->Data->Filter))
-            Offer->Data->send_update(SessionId);
+        if (CBroadcastRecord::SessionPasses(sessionID, offer->data->m_Filter))
+            offer->data->SendUpdate(sessionID);
     }
-    g_pClientInterface->SendServerGFCompleteMissionComputerList(SessionId, BaseId);
+    g_ClientInterface->SendServerGFCompleteMissionComputerList(sessionID, baseID);
 
-    MetaNode<NewsBroadcastRecord>* News = nullptr;
-    while (Base->NewsBroadcasts.Records.traverse(News, true))
+    MetaNode<CNewsBroadcastRecord>* news = nullptr;
+    while (base->m_NewsBroadcasts.m_Records.Traverse(news, true))
     {
-        if (BroadcastRecord::session_passes(SessionId, News->Data->Filter))
-            News->Data->send_update(SessionId);
+        if (CBroadcastRecord::SessionPasses(sessionID, news->data->m_Filter))
+            news->data->SendUpdate(sessionID);
     }
-    g_pClientInterface->SendServerGFCompleteNewsBroadcastList(SessionId, BaseId);
+    g_ClientInterface->SendServerGFCompleteNewsBroadcastList(sessionID, baseID);
 }
 
-// FUN_06d146e0: the room twin of base_info -- characters (IClient +0x7c), behaviours
+// FUN_06d146e0: the room twin of BaseInfo -- characters (IClient +0x7c), behaviours
 // (+0x88), ambient scripts (FUN_06d167a0, +0x94).
-void BaseDB::location_info(unsigned int SessionId, unsigned int Id, bool bFull)
+void BaseDB::LocationInfo(unsigned int sessionID, unsigned int id, bool full)
 {
-    std::map<unsigned int, FRoomEntry*>::iterator It = LocationMap.find(Id);
-    if (It == LocationMap.end())
+    std::map<unsigned int, RoomEntry*>::iterator it = m_LocationMap.find(id);
+    if (it == m_LocationMap.end())
     {
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: Location %u is invalid\n", GBaseDBFile, 0x66d, Id);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Location %u is invalid\n", g_BaseDBFile, 0x66d, id);
         return;
     }
-    FRoomEntry* const Room = It->second;
-    if (Room == nullptr)
+    RoomEntry* const room = it->second;
+    if (room == nullptr)
         return;
-    if (!bFull)
+    if (!full)
     {
-        Room->Sessions.remove(SessionId);
+        room->m_Sessions.Remove(sessionID);
         return;
     }
-    if (Room->Sessions.contains(SessionId))
+    if (room->m_Sessions.Contains(sessionID))
         return;
-    Room->Sessions.add(SessionId);
+    room->m_Sessions.Add(sessionID);
 
-    MetaNode<CharacterRecord>* Character = nullptr;
-    while (Room->Characters.Records.traverse(Character, true))
+    MetaNode<CCharacterRecord>* character = nullptr;
+    while (room->m_Characters.m_Records.Traverse(character, true))
     {
-        if (BroadcastRecord::session_passes(SessionId, Character->Data->Filter))
-            Character->Data->send_update(SessionId);
+        if (CBroadcastRecord::SessionPasses(sessionID, character->data->m_Filter))
+            character->data->SendUpdate(sessionID);
     }
-    g_pClientInterface->SendServerGFCompleteCharList(SessionId, Room->RoomId);
+    g_ClientInterface->SendServerGFCompleteCharList(sessionID, room->m_RoomID);
 
-    MetaNode<BehaviorRecord>* Behavior = nullptr;
-    while (Room->Behaviors.Records.traverse(Behavior, true))
+    MetaNode<CBehaviorRecord>* behavior = nullptr;
+    while (room->m_Behaviors.m_Records.Traverse(behavior, true))
     {
-        if (BroadcastRecord::session_passes(SessionId, Behavior->Data->Filter))
-            Behavior->Data->send_update(SessionId);
+        if (CBroadcastRecord::SessionPasses(sessionID, behavior->data->m_Filter))
+            behavior->data->SendUpdate(sessionID);
     }
-    g_pClientInterface->SendServerGFCompleteScriptBehaviorList(SessionId, Room->RoomId);
+    g_ClientInterface->SendServerGFCompleteScriptBehaviorList(sessionID, room->m_RoomID);
 
-    Room->AmbientScripts.send_all(SessionId, Room->RoomId);
+    room->m_AmbientScripts.SendAll(sessionID, room->m_RoomID);
 }
 
 // FUN_06d14870: a missing room FDUMPs and goes on with a null room, which retail then
 // calls through.
-int BaseDB::create_character(CharacterProperties const& Props, unsigned int RecordFilter)
+int BaseDB::CreateCharacter(CharacterProperties const& props, unsigned int recordFilter)
 {
-    FRoomEntry* Room = nullptr;
-    std::map<unsigned int, FRoomEntry*>::iterator It = LocationMap.find(Props.RoomId);
-    if (It != LocationMap.end())
-        Room = It->second;
+    RoomEntry* room = nullptr;
+    std::map<unsigned int, RoomEntry*>::iterator it = m_LocationMap.find(props.m_RoomID);
+    if (it != m_LocationMap.end())
+        room = it->second;
     else
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: Location %u is invalid\n", GBaseDBFile, 0x66d, Props.RoomId);
-    int const Handle = Room->create_character(Props, RecordFilter);
-    CharacterMap.insert(std::map<unsigned int, FRoomEntry*>::value_type((unsigned int)Handle, Room));
-    return Handle;
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Location %u is invalid\n", g_BaseDBFile, 0x66d, props.m_RoomID);
+    int const handle = room->CreateCharacter(props, recordFilter);
+    m_CharacterMap.insert(std::map<unsigned int, RoomEntry*>::value_type((unsigned int)handle, room));
+    return handle;
 }
 
 // FUN_06d149c0: a miss FDUMPs and goes on; then the map is searched again for the erase
 // (a second FDUMP on a miss).
-void BaseDB::destroy_character(unsigned int Handle)
+void BaseDB::DestroyCharacter(unsigned int handle)
 {
-    std::map<unsigned int, FRoomEntry*>::iterator It = CharacterMap.find(Handle);
-    if (It == CharacterMap.end())
+    std::map<unsigned int, RoomEntry*>::iterator it = m_CharacterMap.find(handle);
+    if (it == m_CharacterMap.end())
     {
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: Could not find npc character %u\n", GBaseDBFile, 0x720, Handle);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find npc character %u\n", g_BaseDBFile, 0x720, handle);
     }
-    else if (It->second != nullptr)
+    else if (it->second != nullptr)
     {
-        It->second->Characters.remove(Handle);
-        GCharacterHandles.set(Handle - 1, false);
+        it->second->m_Characters.Remove(handle);
+        g_CharacterHandles.Set(handle - 1, false);
     }
-    It = CharacterMap.find(Handle);
-    if (It == CharacterMap.end())
+    it = m_CharacterMap.find(handle);
+    if (it == m_CharacterMap.end())
     {
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: Could not find npc character %u\n", GBaseDBFile, 0x739, Handle);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find npc character %u\n", g_BaseDBFile, 0x739, handle);
         return;
     }
-    CharacterMap.erase(It);
+    m_CharacterMap.erase(it);
 }
 
 // FUN_06d14ac0: the record lookup may yield null; retail writes through it regardless.
-void BaseDB::set_character_behavior(unsigned int Handle, unsigned long Behavior)
+void BaseDB::SetCharacterBehavior(unsigned int handle, unsigned long behavior)
 {
-    std::map<unsigned int, FRoomEntry*>::iterator It = CharacterMap.find(Handle);
-    if (It == CharacterMap.end())
+    std::map<unsigned int, RoomEntry*>::iterator it = m_CharacterMap.find(handle);
+    if (it == m_CharacterMap.end())
     {
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: Could not find npc character %u\n", GBaseDBFile, 0x720, Handle);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find npc character %u\n", g_BaseDBFile, 0x720, handle);
         return;
     }
-    FRoomEntry* const Room = It->second;
-    if (Room == nullptr)
+    RoomEntry* const room = it->second;
+    if (room == nullptr)
         return;
-    CharacterRecord* Record = nullptr;
-    MetaNode<CharacterRecord>* Node = nullptr;
-    while (Room->Characters.Records.traverse(Node, true))
+    CCharacterRecord* record = nullptr;
+    MetaNode<CCharacterRecord>* node = nullptr;
+    while (room->m_Characters.m_Records.Traverse(node, true))
     {
-        if (Node->Data->matches(Handle))
+        if (node->data->Matches(handle))
         {
-            Record = Node->Data;
+            record = node->data;
             break;
         }
     }
-    Record->Props.BehaviorId = (unsigned int)Behavior;
-    Record->bDirty = true;
+    record->m_Props.m_BehaviorID = (unsigned int)behavior;
+    record->m_Dirty = true;
 }
 
 // FUN_06d14b70: FUN_06d14870 for behaviours.
-unsigned int BaseDB::create_behavior(ScriptBehavior const& Props, unsigned int RecordFilter)
+unsigned int BaseDB::CreateBehavior(ScriptBehavior const& props, unsigned int recordFilter)
 {
-    FRoomEntry* Room = nullptr;
-    std::map<unsigned int, FRoomEntry*>::iterator It = LocationMap.find(Props.LocationId);
-    if (It != LocationMap.end())
-        Room = It->second;
+    RoomEntry* room = nullptr;
+    std::map<unsigned int, RoomEntry*>::iterator it = m_LocationMap.find(props.m_LocationID);
+    if (it != m_LocationMap.end())
+        room = it->second;
     else
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: Location %u is invalid\n", GBaseDBFile, 0x66d, Props.LocationId);
-    unsigned int const Handle = Room->create_behavior(Props, RecordFilter);
-    BehaviorMap.insert(std::map<unsigned int, FRoomEntry*>::value_type(Handle, Room));
-    return Handle;
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Location %u is invalid\n", g_BaseDBFile, 0x66d, props.m_LocationID);
+    unsigned int const handle = room->CreateBehavior(props, recordFilter);
+    m_BehaviorMap.insert(std::map<unsigned int, RoomEntry*>::value_type(handle, room));
+    return handle;
 }
 
 // FUN_06d14cc0: FUN_06d149c0 for behaviours; the pool bit is the handle itself.
-void BaseDB::destroy_behavior(unsigned long Handle)
+void BaseDB::DestroyBehavior(unsigned long handle)
 {
-    unsigned int const Key = (unsigned int)Handle;
-    std::map<unsigned int, FRoomEntry*>::iterator It = BehaviorMap.find(Key);
-    if (It == BehaviorMap.end())
+    unsigned int const key = (unsigned int)handle;
+    std::map<unsigned int, RoomEntry*>::iterator it = m_BehaviorMap.find(key);
+    if (it == m_BehaviorMap.end())
     {
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: Could not find behavior %u\n", GBaseDBFile, 0x774, Key);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find behavior %u\n", g_BaseDBFile, 0x774, key);
     }
-    else if (It->second != nullptr)
+    else if (it->second != nullptr)
     {
-        It->second->Behaviors.remove(Key);
-        GBehaviorHandles.set(Key, false);
+        it->second->m_Behaviors.Remove(key);
+        g_BehaviorHandles.Set(key, false);
     }
-    It = BehaviorMap.find(Key);
-    if (It == BehaviorMap.end())
+    it = m_BehaviorMap.find(key);
+    if (it == m_BehaviorMap.end())
     {
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: Could not find behavior %u\n", GBaseDBFile, 0x78d, Key);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find behavior %u\n", g_BaseDBFile, 0x78d, key);
         return;
     }
-    BehaviorMap.erase(It);
+    m_BehaviorMap.erase(it);
 }
 
 // FUN_06d14dc0: a missing base is passed on as null.
-unsigned int BaseDB::create_mission_vendor(MissionVendorProperties const& Props, unsigned int RecordFilter)
+unsigned int BaseDB::CreateMissionVendor(MissionVendorProperties const& props, unsigned int recordFilter)
 {
-    FBaseEntry* Base = nullptr;
-    std::map<unsigned int, FBaseEntry*>::iterator It = BaseMap.find(Props.BaseId);
-    if (It != BaseMap.end())
-        Base = It->second;
+    BaseEntry* base = nullptr;
+    std::map<unsigned int, BaseEntry*>::iterator it = m_BaseMap.find(props.m_BaseID);
+    if (it != m_BaseMap.end())
+        base = it->second;
     else
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: Base %u is invalid\n", GBaseDBFile, 0x659, Props.BaseId);
-    unsigned int const Handle = Base->create_mission_vendor(Props, RecordFilter);
-    MissionVendorMap.insert(std::map<unsigned int, FBaseEntry*>::value_type(Handle, Base));
-    return Handle;
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Base %u is invalid\n", g_BaseDBFile, 0x659, props.m_BaseID);
+    unsigned int const handle = base->CreateMissionVendor(props, recordFilter);
+    m_MissionVendorMap.insert(std::map<unsigned int, BaseEntry*>::value_type(handle, base));
+    return handle;
 }
 
-// FUN_06d14f10: as destroy_behavior.
-void BaseDB::destroy_mission_vendor(unsigned long Handle)
+// FUN_06d14f10: as DestroyBehavior.
+void BaseDB::DestroyMissionVendor(unsigned long handle)
 {
-    unsigned int const Key = (unsigned int)Handle;
-    std::map<unsigned int, FBaseEntry*>::iterator It = MissionVendorMap.find(Key);
-    if (It == MissionVendorMap.end())
+    unsigned int const key = (unsigned int)handle;
+    std::map<unsigned int, BaseEntry*>::iterator it = m_MissionVendorMap.find(key);
+    if (it == m_MissionVendorMap.end())
     {
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: Could not find mission vendor offer %u\n", GBaseDBFile, 0x7b2, Key);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find mission vendor offer %u\n", g_BaseDBFile, 0x7b2, key);
     }
-    else if (It->second != nullptr)
+    else if (it->second != nullptr)
     {
-        It->second->MissionVendors.remove(Key);
-        GMissionVendorHandles.set(Key, false);
+        it->second->m_MissionVendors.Remove(key);
+        g_MissionVendorHandles.Set(key, false);
     }
-    It = MissionVendorMap.find(Key);
-    if (It == MissionVendorMap.end())
+    it = m_MissionVendorMap.find(key);
+    if (it == m_MissionVendorMap.end())
     {
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: Could not find mission vendor offer %u\n", GBaseDBFile, 0x7cb, Key);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find mission vendor offer %u\n", g_BaseDBFile, 0x7cb, key);
         return;
     }
-    MissionVendorMap.erase(It);
+    m_MissionVendorMap.erase(it);
 }
 
 // FUN_06d15010: a missing base FDUMPs and goes on with a null base, whose list retail
 // then reads.
-int BaseDB::count_mission_vendors(unsigned int Id, unsigned int SessionFilter)
+int BaseDB::CountMissionVendors(unsigned int id, unsigned int sessionFilter)
 {
-    FBaseEntry* Base = nullptr;
-    std::map<unsigned int, FBaseEntry*>::iterator It = BaseMap.find(Id);
-    if (It != BaseMap.end())
-        Base = It->second;
+    BaseEntry* base = nullptr;
+    std::map<unsigned int, BaseEntry*>::iterator it = m_BaseMap.find(id);
+    if (it != m_BaseMap.end())
+        base = it->second;
     else
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: Base %u is invalid\n", GBaseDBFile, 0x659, Id);
-    int Count = 0;
-    MetaNode<MissionComputerRecord>* Node = nullptr;
-    while (Base->MissionVendors.Records.traverse(Node, true))
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Base %u is invalid\n", g_BaseDBFile, 0x659, id);
+    int count = 0;
+    MetaNode<CMissionComputerRecord>* node = nullptr;
+    while (base->m_MissionVendors.m_Records.Traverse(node, true))
     {
-        unsigned int const RecordFilter = Node->Data->Filter;
-        if (SessionFilter == 0 || RecordFilter == 0 || RecordFilter == SessionFilter)
-            ++Count;
+        unsigned int const recordFilter = node->data->m_Filter;
+        if (sessionFilter == 0 || recordFilter == 0 || recordFilter == sessionFilter)
+            ++count;
     }
-    return Count;
+    return count;
 }
 
 // FUN_06d150a0.
-void BaseDB::mission_vendor_acceptance(unsigned long Handle, bool bAccepted, FmtStr const& Reason,
-                                       unsigned int SessionId)
+void BaseDB::MissionVendorAcceptance(unsigned long handle, bool accepted, FmtStr const& reason,
+                                       unsigned int sessionID)
 {
-    std::map<unsigned int, FBaseEntry*>::iterator It = MissionVendorMap.find((unsigned int)Handle);
-    if (It == MissionVendorMap.end())
+    std::map<unsigned int, BaseEntry*>::iterator it = m_MissionVendorMap.find((unsigned int)handle);
+    if (it == m_MissionVendorMap.end())
     {
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: Could not find mission vendor offer %u\n", GBaseDBFile, 0x7b2,
-              (unsigned int)Handle);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find mission vendor offer %u\n", g_BaseDBFile, 0x7b2,
+              (unsigned int)handle);
         return;
     }
-    if (It->second != nullptr)
-        It->second->mission_vendor_acceptance(Handle, bAccepted, Reason, SessionId);
+    if (it->second != nullptr)
+        it->second->MissionVendorAcceptance(handle, accepted, reason, sessionID);
 }
 
-// FUN_06d15140: as create_mission_vendor.
-unsigned int BaseDB::create_news_broadcast(NewsBroadcastProperties const& Props, unsigned int RecordFilter)
+// FUN_06d15140: as CreateMissionVendor.
+unsigned int BaseDB::CreateNewsBroadcast(NewsBroadcastProperties const& props, unsigned int recordFilter)
 {
-    FBaseEntry* Base = nullptr;
-    std::map<unsigned int, FBaseEntry*>::iterator It = BaseMap.find(Props.BaseId);
-    if (It != BaseMap.end())
-        Base = It->second;
+    BaseEntry* base = nullptr;
+    std::map<unsigned int, BaseEntry*>::iterator it = m_BaseMap.find(props.m_BaseID);
+    if (it != m_BaseMap.end())
+        base = it->second;
     else
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: Base %u is invalid\n", GBaseDBFile, 0x659, Props.BaseId);
-    unsigned int const Handle = Base->create_news_broadcast(Props, RecordFilter);
-    NewsMap.insert(std::map<unsigned int, FBaseEntry*>::value_type(Handle, Base));
-    return Handle;
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Base %u is invalid\n", g_BaseDBFile, 0x659, props.m_BaseID);
+    unsigned int const handle = base->CreateNewsBroadcast(props, recordFilter);
+    m_NewsMap.insert(std::map<unsigned int, BaseEntry*>::value_type(handle, base));
+    return handle;
 }
 
-// FUN_06d15290: as destroy_behavior.
-void BaseDB::destroy_news_broadcast(unsigned long Handle)
+// FUN_06d15290: as DestroyBehavior.
+void BaseDB::DestroyNewsBroadcast(unsigned long handle)
 {
-    unsigned int const Key = (unsigned int)Handle;
-    std::map<unsigned int, FBaseEntry*>::iterator It = NewsMap.find(Key);
-    if (It == NewsMap.end())
+    unsigned int const key = (unsigned int)handle;
+    std::map<unsigned int, BaseEntry*>::iterator it = m_NewsMap.find(key);
+    if (it == m_NewsMap.end())
     {
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: Could not find news broadcast %u\n", GBaseDBFile, 0x809, Key);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find news broadcast %u\n", g_BaseDBFile, 0x809, key);
     }
-    else if (It->second != nullptr)
+    else if (it->second != nullptr)
     {
-        It->second->NewsBroadcasts.remove(Key);
-        GNewsHandles.set(Key, false);
+        it->second->m_NewsBroadcasts.Remove(key);
+        g_NewsHandles.Set(key, false);
     }
-    It = NewsMap.find(Key);
-    if (It == NewsMap.end())
+    it = m_NewsMap.find(key);
+    if (it == m_NewsMap.end())
     {
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: Could not find news broadcast %u\n", GBaseDBFile, 0x822, Key);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find news broadcast %u\n", g_BaseDBFile, 0x822, key);
         return;
     }
-    NewsMap.erase(It);
+    m_NewsMap.erase(it);
 }
 
 // FUN_06d15390: unlike its siblings, a missing or null room returns 0xffffffff.
-unsigned int BaseDB::create_ambient_script(AmbientScriptProperties const& Props, unsigned int RecordFilter)
+unsigned int BaseDB::CreateAmbientScript(AmbientScriptProperties const& props, unsigned int recordFilter)
 {
-    std::map<unsigned int, FRoomEntry*>::iterator It = LocationMap.find(Props.RoomId);
-    if (It == LocationMap.end())
+    std::map<unsigned int, RoomEntry*>::iterator it = m_LocationMap.find(props.m_RoomID);
+    if (it == m_LocationMap.end())
     {
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: Location %u is invalid\n", GBaseDBFile, 0x66d, Props.RoomId);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Location %u is invalid\n", g_BaseDBFile, 0x66d, props.m_RoomID);
         return 0xffffffff;
     }
-    FRoomEntry* const Room = It->second;
-    if (Room == nullptr)
+    RoomEntry* const room = it->second;
+    if (room == nullptr)
         return 0xffffffff;
-    unsigned int const Handle = Room->create_ambient_script(Props, RecordFilter);
-    AmbientScriptMap.insert(std::map<unsigned int, FRoomEntry*>::value_type(Handle, Room));
-    return Handle;
+    unsigned int const handle = room->CreateAmbientScript(props, recordFilter);
+    m_AmbientScriptMap.insert(std::map<unsigned int, RoomEntry*>::value_type(handle, room));
+    return handle;
 }
 
-// FUN_06d15510: as destroy_behavior.
-void BaseDB::destroy_ambient_script(unsigned long Handle)
+// FUN_06d15510: as DestroyBehavior.
+void BaseDB::DestroyAmbientScript(unsigned long handle)
 {
-    unsigned int const Key = (unsigned int)Handle;
-    std::map<unsigned int, FRoomEntry*>::iterator It = AmbientScriptMap.find(Key);
-    if (It == AmbientScriptMap.end())
+    unsigned int const key = (unsigned int)handle;
+    std::map<unsigned int, RoomEntry*>::iterator it = m_AmbientScriptMap.find(key);
+    if (it == m_AmbientScriptMap.end())
     {
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: Could not find ambient script %u\n", GBaseDBFile, 0x84a, Key);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find ambient script %u\n", g_BaseDBFile, 0x84a, key);
     }
-    else if (It->second != nullptr)
+    else if (it->second != nullptr)
     {
-        It->second->AmbientScripts.remove(Key);
-        GAmbientScriptHandles.set(Key, false);
+        it->second->m_AmbientScripts.Remove(key);
+        g_AmbientScriptHandles.Set(key, false);
     }
-    It = AmbientScriptMap.find(Key);
-    if (It == AmbientScriptMap.end())
+    it = m_AmbientScriptMap.find(key);
+    if (it == m_AmbientScriptMap.end())
     {
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: Could not find ambient script %u\n", GBaseDBFile, 0x863, Key);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find ambient script %u\n", g_BaseDBFile, 0x863, key);
         return;
     }
-    AmbientScriptMap.erase(It);
+    m_AmbientScriptMap.erase(it);
 }

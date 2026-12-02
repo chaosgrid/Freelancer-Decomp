@@ -18,239 +18,239 @@
 
 #include <stdint.h>
 
-FKnowledgeMap* G_KnowledgeMap = nullptr; // DAT_0066d334
+KnowledgeMap* g_KnowledgeMap = nullptr; // DAT_0066d334
 
 namespace
 {
     // The find every method inlines (FUN_0052c7a0 / FUN_00432240 / FUN_0041bd10 lower_bound,
     // then `end or Key < node key` is a miss).
-    FKnowledgeMapEntry const* KnowledgeFind(FKnowledgeMap const* Map, unsigned Key)
+    KnowledgeMapEntry const* KnowledgeFind(KnowledgeMap const* map, unsigned key)
     {
-        std::map<unsigned, FKnowledgeMapEntry>::const_iterator const It = Map->Entries.find(Key);
-        if (It == Map->Entries.end())
+        std::map<unsigned, KnowledgeMapEntry>::const_iterator const it = map->m_Entries.find(key);
+        if (it == map->m_Entries.end())
         {
             return nullptr;
         }
-        return &It->second;
+        return &it->second;
     }
 
     // One {Id, Flags} line of MarkKnown's walk; both writes notify the server.
-    void KnowledgeMarkLine(unsigned Id, unsigned char Flags)
+    void KnowledgeMarkLine(unsigned id, unsigned char flags)
     {
-        unsigned char Known = 0;
-        if (GetPlayerVisitFlagsRetail(Id, &Known, 0, 0))
+        unsigned char known = 0;
+        if (GetPlayerVisitFlagsRetail(id, &known, 0, 0))
         {
-            if ((unsigned char)(Flags & Known) == Flags)
+            if ((unsigned char)(flags & known) == flags)
             {
                 return;
             }
-            SetPlayerVisitFlagsRetail(Id, (unsigned char)(Known | Flags), true);
+            SetPlayerVisitFlagsRetail(id, (unsigned char)(known | flags), true);
             return;
         }
-        SetPlayerVisitFlagsRetail(Id, Flags, true);
+        SetPlayerVisitFlagsRetail(id, flags, true);
     }
 }
 
-void FKnowledgeMap::Load()
+void KnowledgeMap::Load()
 {
     // FUN_00459470.
-    char Path[0x100];
-    GetFileSysPath(Path, "interface\\KnowledgeMap.ini", nullptr);
-    INI_Reader Reader;
-    if (!Reader.open(Path, false) || !Reader.read_header())
+    char path[0x100];
+    GetFileSysPath(path, "interface\\KnowledgeMap.ini", nullptr);
+    INIReader reader;
+    if (!reader.Open(path, false) || !reader.ReadHeader())
     {
         return;
     }
     do
     {
-        if (!Reader.is_header("KnowledgeMapTable") || !Reader.read_value())
+        if (!reader.IsHeader("KnowledgeMapTable") || !reader.ReadValue())
         {
             continue;
         }
         do
         {
-            if (!Reader.is_value("map"))
+            if (!reader.IsValue("map"))
             {
                 continue;
             }
-            unsigned const Key = (unsigned)(int)Reader.get_value_float(0);
-            unsigned Id = CreateID(Reader.get_value_string(1));
-            unsigned char const Flags =
-                (unsigned char)(int)Reader.get_value_float(2);
-            if ((Flags & 0x40) != 0)
+            unsigned const key = (unsigned)(int)reader.GetValueFloat(0);
+            unsigned id = CreateID(reader.GetValueString(1));
+            unsigned char const flags =
+                (unsigned char)(int)reader.GetValueFloat(2);
+            if ((flags & 0x40) != 0)
             {
                 // A faction (empty name for a missing value).
-                char const* const Nickname = Reader.get_value_string(1);
-                TString<16> Name;
-                Name.Length = 0;
-                Name.Data[0] = '\0';
-                if (Nickname != nullptr)
+                char const* const nickname = reader.GetValueString(1);
+                FixedString<16> name;
+                name.length = 0;
+                name.data[0] = '\0';
+                if (nickname != nullptr)
                 {
-                    Name.Length = CopyBoundedString(Name.Data, 0x10, Nickname);
+                    name.length = CopyBoundedString(name.data, 0x10, nickname);
                 }
-                Id = Reputation::get_id(Name);
+                id = Reputation::GetID(name);
             }
 
-            std::map<unsigned, FKnowledgeMapEntry>::iterator const It = Entries.find(Key);
-            if (It == Entries.end())
+            std::map<unsigned, KnowledgeMapEntry>::iterator const it = m_Entries.find(key);
+            if (it == m_Entries.end())
             {
-                FKnowledgeMapEntry Entry;
-                Entry.Id = Id;
-                Entry.Flags = Flags;
-                Entries.insert(std::pair<unsigned const, FKnowledgeMapEntry>(Key, Entry));
+                KnowledgeMapEntry entry;
+                entry.id = id;
+                entry.flags = flags;
+                m_Entries.insert(std::pair<unsigned const, KnowledgeMapEntry>(key, entry));
             }
             else
             {
-                FKnowledgeMapLink Link;
-                Link.Id = Id;
-                Link.Flags = Flags;
-                It->second.More.push_front(Link);
+                KnowledgeMapLink link;
+                link.id = id;
+                link.flags = flags;
+                it->second.more.push_front(link);
             }
-        } while (Reader.read_value());
-    } while (Reader.read_header());
+        } while (reader.ReadValue());
+    } while (reader.ReadHeader());
 }
 
-void FKnowledgeMap::MarkKnown(unsigned Key)
+void KnowledgeMap::MarkKnown(unsigned key)
 {
     // FUN_00459210 (RET 4).
-    FKnowledgeMapEntry const* const Entry = KnowledgeFind(this, Key);
-    if (Entry == nullptr)
+    KnowledgeMapEntry const* const entry = KnowledgeFind(this, key);
+    if (entry == nullptr)
     {
         return;
     }
-    KnowledgeMarkLine(Entry->Id, Entry->Flags);
-    for (std::forward_list<FKnowledgeMapLink>::const_iterator It = Entry->More.begin();
-         It != Entry->More.end(); ++It)
+    KnowledgeMarkLine(entry->id, entry->flags);
+    for (std::forward_list<KnowledgeMapLink>::const_iterator it = entry->more.begin();
+         it != entry->more.end(); ++it)
     {
-        KnowledgeMarkLine(It->Id, It->Flags);
+        KnowledgeMarkLine(it->id, it->flags);
     }
 }
 
-bool FKnowledgeMap::Resolve(FmtStr const* Text, unsigned* OutId, unsigned char* OutFlags)
+bool KnowledgeMap::Resolve(FmtStr const* text, unsigned* outID, unsigned char* outFlags)
 {
     // FUN_004592b0 (RET 0xc).
-    FKnowledgeMapEntry const* Entry = KnowledgeFind(this, Text->MadLibId);
-    if (Entry == nullptr)
+    KnowledgeMapEntry const* entry = KnowledgeFind(this, text->m_MadLibID);
+    if (entry == nullptr)
     {
-        for (FmtStr::Val const* Val = Text->Head; Val != nullptr; Val = Val->Next)
+        for (FmtStr::Val const* val = text->m_Head; val != nullptr; val = val->m_Next)
         {
-            unsigned Key = 0;
-            switch (Val->TypeTag)
+            unsigned key = 0;
+            switch (val->m_TypeTag)
             {
-            case FmtStr::TagString:
-                Key = Val->Value;
+            case FmtStr::TAG_STRING:
+                key = val->value;
                 // Marked known through DAT_0066d334 (not this) first.
-                G_KnowledgeMap->MarkKnown(Key);
+                g_KnowledgeMap->MarkKnown(key);
                 break;
-            case FmtStr::TagSystem:
-                Key = (unsigned)Universe::get_system(Val->Value)->GetStridName();
+            case FmtStr::TAG_SYSTEM:
+                key = (unsigned)Universe::GetSystem(val->value)->GetStridName();
                 break;
-            case FmtStr::TagBase: // BASE vtable +0x8 (strid_name)
-                Key = (unsigned)Universe::get_base(Val->Value)->StridName;
+            case FmtStr::TAG_BASE: // BASE vtable +0x8 (strid_name)
+                key = (unsigned)Universe::GetBase(val->value)->m_StridName;
                 break;
-            case FmtStr::TagRepGroup:
-                Key = Reputation::get_name(Val->Value);
+            case FmtStr::TAG_REP_GROUP:
+                key = Reputation::GetName(val->value);
                 break;
             default:
                 continue;
             }
-            Entry = KnowledgeFind(this, Key);
-            if (Entry != nullptr)
+            entry = KnowledgeFind(this, key);
+            if (entry != nullptr)
             {
                 break;
             }
         }
-        if (Entry == nullptr)
+        if (entry == nullptr)
         {
             return false;
         }
     }
-    *OutId = Entry->Id;
-    *OutFlags = Entry->Flags;
+    *outID = entry->id;
+    *outFlags = entry->flags;
     return true;
 }
 
 void KnowledgeMapCreate()
 {
     // FUN_00459830.
-    if (G_KnowledgeMap != nullptr)
+    if (g_KnowledgeMap != nullptr)
     {
         return;
     }
-    FKnowledgeMap* const Map = new FKnowledgeMap();
-    Map->Load();
-    G_KnowledgeMap = Map;
+    KnowledgeMap* const map = new KnowledgeMap();
+    map->Load();
+    g_KnowledgeMap = map;
 }
 
 void KnowledgeMapDestroy()
 {
     // FUN_00459900.
-    FKnowledgeMap* const Map = G_KnowledgeMap;
-    if (Map == nullptr)
+    KnowledgeMap* const map = g_KnowledgeMap;
+    if (map == nullptr)
     {
         return;
     }
-    delete Map; // FUN_00459060 + FUN_005b7e1d
-    G_KnowledgeMap = nullptr;
+    delete map; // FUN_00459060 + FUN_005b7e1d
+    g_KnowledgeMap = nullptr;
 }
 
-void KnowledgeMapReveal(unsigned Key)
+void KnowledgeMapReveal(unsigned key)
 {
     // FUN_00459930.
-    if (G_KnowledgeMap != nullptr)
+    if (g_KnowledgeMap != nullptr)
     {
-        G_KnowledgeMap->MarkKnown(Key);
+        g_KnowledgeMap->MarkKnown(key);
     }
 }
 
-void KnowledgeMapRevealFmtStr(FmtStr const* Text)
+void KnowledgeMapRevealFmtStr(FmtStr const* text)
 {
     // FUN_00459950.
-    if (G_KnowledgeMap == nullptr)
+    if (g_KnowledgeMap == nullptr)
     {
         return;
     }
-    G_KnowledgeMap->MarkKnown(Text->MadLibId);
+    g_KnowledgeMap->MarkKnown(text->m_MadLibID);
 
     // DAT_0066d334 is re-read for every call.
-    for (FmtStr::Val const* Val = Text->Head; Val != nullptr; Val = Val->Next)
+    for (FmtStr::Val const* val = text->m_Head; val != nullptr; val = val->m_Next)
     {
-        switch (Val->TypeTag)
+        switch (val->m_TypeTag)
         {
-        case FmtStr::TagString:
-            G_KnowledgeMap->MarkKnown(Val->Value);
+        case FmtStr::TAG_STRING:
+            g_KnowledgeMap->MarkKnown(val->value);
             break;
-        case FmtStr::TagSystem:
+        case FmtStr::TAG_SYSTEM:
         {
-            unsigned const Key =
-                (unsigned)Universe::get_system(Val->Value)->GetStridName();
-            G_KnowledgeMap->MarkKnown(Key);
-            break;
-        }
-        case FmtStr::TagBase:
-        {
-            unsigned const Key =
-                (unsigned)Universe::get_base(Val->Value)->StridName;
-            G_KnowledgeMap->MarkKnown(Key);
+            unsigned const key =
+                (unsigned)Universe::GetSystem(val->value)->GetStridName();
+            g_KnowledgeMap->MarkKnown(key);
             break;
         }
-        case FmtStr::TagRepGroup:
+        case FmtStr::TAG_BASE:
         {
-            unsigned const Key = Reputation::get_name(Val->Value);
-            G_KnowledgeMap->MarkKnown(Key);
+            unsigned const key =
+                (unsigned)Universe::GetBase(val->value)->m_StridName;
+            g_KnowledgeMap->MarkKnown(key);
             break;
         }
-        case FmtStr::TagZoneId: // only a zone that exists
+        case FmtStr::TAG_REP_GROUP:
         {
-            Universe::IZone const* const Zone = Universe::get_zone(Val->Value);
-            if (Zone != nullptr)
+            unsigned const key = Reputation::GetName(val->value);
+            g_KnowledgeMap->MarkKnown(key);
+            break;
+        }
+        case FmtStr::TAG_ZONE_ID: // only a zone that exists
+        {
+            Universe::IZone const* const zone = Universe::GetZone(val->value);
+            if (zone != nullptr)
             {
-                G_KnowledgeMap->MarkKnown((unsigned)Zone->GetName());
+                g_KnowledgeMap->MarkKnown((unsigned)zone->GetName());
             }
             break;
         }
-        case FmtStr::TagFmtStr: // a nested FmtStr
-            KnowledgeMapRevealFmtStr(Val->Subtree);
+        case FmtStr::TAG_FMT_STR: // a nested FmtStr
+            KnowledgeMapRevealFmtStr(val->subtree);
             break;
         default:
             break;
@@ -258,12 +258,12 @@ void KnowledgeMapRevealFmtStr(FmtStr const* Text)
     }
 }
 
-bool KnowledgeMapLookupFmtStr(FmtStr const* Text, unsigned* OutId, unsigned char* OutFlags)
+bool KnowledgeMapLookupFmtStr(FmtStr const* text, unsigned* outID, unsigned char* outFlags)
 {
     // FUN_00459ad0.
-    if (G_KnowledgeMap == nullptr)
+    if (g_KnowledgeMap == nullptr)
     {
         return false;
     }
-    return G_KnowledgeMap->Resolve(Text, OutId, OutFlags);
+    return g_KnowledgeMap->Resolve(text, outID, outFlags);
 }

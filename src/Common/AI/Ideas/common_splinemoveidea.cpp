@@ -17,7 +17,7 @@
 #include "common_iface.h"     // IObjInspect / IObjRW / IBehaviorManager / ObjRwFromWatchable
 #include "common_pathfind.h"  // PathfindManager (IBehaviorManager::Pathfind)
 #include "common_systemmanager.h" // SystemManager / ThrustManager (BaseIdea::Handle)
-#include "x86math.h"          // I3DMathEngine::TransformMatrix
+#include "x86math.h"          // CI3DMathEngine::TransformMatrix
 
 #include <cmath>
 #include <cstring>
@@ -30,273 +30,273 @@ using namespace CmnAiSteer;
 // ----------------------------------------------------------------------------
 
 // FUN_062d9bf0. See common_idea.h for the RTTI walk and field citations. Retail
-// leaves Spline/CoastDistance/SplineLength/PersistedT untouched; zeroed here as a
+// leaves Spline/m_CoastDistance/m_SplineLength/m_PersistedT untouched; zeroed here as a
 // port-only safety init.
-SplineMoveIdea::SplineMoveIdea()
-    : BaseIdea()
-    , Move()
-    , Face()
-    , Spline(nullptr)
-    , WideMode(0)
+CSplineMoveIdea::CSplineMoveIdea()
+    : CBaseIdea()
+    , m_Move()
+    , m_Face()
+    , m_Spline(nullptr)
+    , m_WideMode(0)
     , Pad151{}
-    , BankBlendCap(1.0f)
-    , StopStyle(kMoveStopThrottleCut)
-    , MaxSpeed15c(0.0f)
-    , CoastDistance(0.0f)
-    , SplineLength(0.0f)
-    , StepNumerator(10.0f)
-    , ExtrapolateBase(50.0f)
-    , PersistedT(0.0f)
+    , m_BankBlendCap(1.0f)
+    , m_StopStyle(MOVE_STOP_THROTTLE_CUT)
+    , m_MaxSpeed15c(0.0f)
+    , m_CoastDistance(0.0f)
+    , m_SplineLength(0.0f)
+    , m_StepNumerator(10.0f)
+    , m_ExtrapolateBase(50.0f)
+    , m_PersistedT(0.0f)
 {
 }
 
 // Own vtable slot 0 override -- FUN_062d9c80, RET 0xc. All three context pointers
 // go to both embedded members (Ghidra shows two arguments; the listing pushes three).
-bool SplineMoveIdea::SetContext(IObjRW* InObject, SystemManager* InHandle, IBehaviorManager* InContext)
+bool CSplineMoveIdea::SetContext(IObjRW* inObject, SystemManager* inHandle, IBehaviorManager* inContext)
 {
-    if (InObject == nullptr || InHandle == nullptr)
+    if (inObject == nullptr || inHandle == nullptr)
     {
         return false;
     }
 
-    Attached = 1;
-    Object = InObject;
-    Handle = InHandle;
-    Context = InContext;
+    m_Attached = 1;
+    m_Object = inObject;
+    m_Handle = inHandle;
+    m_Context = inContext;
 
     // Real virtual dispatch through each member's own slot 0.
-    Move.SetContext(InObject, InHandle, InContext);
-    Face.SetContext(InObject, InHandle, InContext);
+    m_Move.SetContext(inObject, inHandle, inContext);
+    m_Face.SetContext(inObject, inHandle, inContext);
 
-    Spline = nullptr;
+    m_Spline = nullptr;
 
     // Context is dereferenced unguarded, as retail does.
-    Context->Pathfind->AvoidExcludeId = 0;
+    m_Context->m_Pathfind->m_AvoidExcludeID = 0;
 
-    PersistedT = 0.0f;
+    m_PersistedT = 0.0f;
     return true;
 }
 
 // Own vtable slot 4 override -- LAB_062da310.
-void SplineMoveIdea::Commit()
+void CSplineMoveIdea::Commit()
 {
-    Context->Pathfind->AvoidExcludeId = 0;
+    m_Context->m_Pathfind->m_AvoidExcludeID = 0;
 
-    Move.Commit();
-    Face.Commit();
+    m_Move.Commit();
+    m_Face.Commit();
 
-    Vector const ZeroVector{ 0.0f, 0.0f, 0.0f };
-    Handle->Thrust.SetNudgeDirection(ZeroVector); // never tested
+    Vector const zeroVector{ 0.0f, 0.0f, 0.0f };
+    m_Handle->m_Thrust.SetNudgeDirection(zeroVector); // never tested
 
-    PersistedT = 0.0f;
+    m_PersistedT = 0.0f;
 }
 
 // Folded at .text:062da4d0 with IBehaviorManager::set_camera_mode --
 // `MOV [ECX+0x154],EAX; RET 4`. See the declaration for the receiver proof.
-void SplineMoveIdea::SetBankBlendCap(float Value)
+void CSplineMoveIdea::SetBankBlendCap(float value)
 {
-    BankBlendCap = Value;
+    m_BankBlendCap = value;
 }
 
-// FUN_062da4e0. No Mode ladder: the thrust type is always ThrustEquipEngine.
-void SplineMoveIdea::SetThrottleScale(float Value)
+// FUN_062da4e0. No Mode ladder: the thrust type is always THRUST_EQUIP_ENGINE.
+void CSplineMoveIdea::SetThrottleScale(float value)
 {
-    BankBlendCap = Behavior_GetProjectedThrottle(Object, Value, ThrustEquipEngine);
+    m_BankBlendCap = Behavior_GetProjectedThrottle(m_Object, value, THRUST_EQUIP_ENGINE);
 }
 
 // FUN_062da400 -- `MOV [ECX+0x158],EAX; RET 4`. See the declaration for the
 // receiver proof.
-void SplineMoveIdea::SetStopStyle(int Value)
+void CSplineMoveIdea::SetStopStyle(int value)
 {
-    StopStyle = Value;
+    m_StopStyle = value;
 }
 
 // FUN_062da410, RET 4. Retail's branch tree is MoveIdea::SetMode (FUN_062d5980)
 // inlined on Move with NewMode == (bWide ? 2 : 0); every transition matches.
-void SplineMoveIdea::SetWideMode(unsigned char Value)
+void CSplineMoveIdea::SetWideMode(unsigned char value)
 {
-    WideMode = Value; // the caller's byte stored raw
-    Move.SetMode(Value != 0 ? kMoveModeCruise : kMoveModeEngine);
+    m_WideMode = value; // the caller's byte stored raw
+    m_Move.SetMode(value != 0 ? MOVE_MODE_CRUISE : MOVE_MODE_ENGINE);
 }
 
 // FUN_062da380, RET 4.
-void SplineMoveIdea::SetSpline(ICRSplineSegment* NewSpline)
+void CSplineMoveIdea::SetSpline(ICRSplineSegment* newSpline)
 {
-    Move.ArrivalRange = ExtrapolateBase;
+    m_Move.m_ArrivalRange = m_ExtrapolateBase;
 
-    Spline = NewSpline;
-    Move.StopStyle = kMoveStopFlyThrough;
-    Move.bKillEngineOffBearing = 0;
+    m_Spline = newSpline;
+    m_Move.m_StopStyle = MOVE_STOP_FLY_THROUGH;
+    m_Move.m_KillEngineOffBearing = 0;
 
     // FUN_062e5af0: get_speed at full engine throttle.
-    MaxSpeed15c = Behavior_GetSpeed(Object, 1.0f, ThrustEquipEngine);
+    m_MaxSpeed15c = Behavior_GetSpeed(m_Object, 1.0f, THRUST_EQUIP_ENGINE);
 
     // FUN_062e5ab0 consumes the rounded result above.
-    CoastDistance = Behavior_GetCoastDistance(Object, MaxSpeed15c);
+    m_CoastDistance = Behavior_GetCoastDistance(m_Object, m_MaxSpeed15c);
 
     // No null test on the spline, as retail.
-    SplineLength = Spline->get_spline_length();
+    m_SplineLength = m_Spline->GetSplineLength();
 }
 
 // Own vtable slot 1 -- LAB_062d9d00, RET 4. Returns 3 when not attached / no spline
 // / no object, 0 while steering, 1 once the segment end is reached and the idea
 // has committed itself.
-int SplineMoveIdea::Update(float Dt)
+int CSplineMoveIdea::Update(float dt)
 {
-    if (Attached == 0)
+    if (m_Attached == 0)
         return 3;
-    if (Spline == nullptr)
+    if (m_Spline == nullptr)
         return 3;
-    if (Object == nullptr)
+    if (m_Object == nullptr)
         return 3;
 
     // FUN_062ebf50 on Handle+0x1364 into an envelope retail zeroes first. Its
     // Throttle is read twice: here and as the tail's first min-clamp.
-    FormationFollowerEnvelope Envelope;
-    Envelope.Speed = 0.0f;
-    Envelope.Throttle = 0.0f;
-    Envelope.AngularSpeed = 0.0f;
-    Envelope.AngularThrottle = 0.0f;
-    if (Handle->FormationLeaders.ComputeFormationFollowerEnvelope(&Envelope))
-        Move.Throttle = Envelope.Throttle;
+    FormationFollowerEnvelope envelope;
+    envelope.speed = 0.0f;
+    envelope.throttle = 0.0f;
+    envelope.angularSpeed = 0.0f;
+    envelope.angularThrottle = 0.0f;
+    if (m_Handle->m_FormationLeaders.ComputeFormationFollowerEnvelope(&envelope))
+        m_Move.m_Throttle = envelope.throttle;
 
-    FAiTarget* const Elem = &Handle->SelfTarget;
+    AITarget* const elem = &m_Handle->m_SelfTarget;
 
-    // FAiTarget::RefreshPos, inlined by retail.
-    Elem->RefreshPos();
+    // AITarget::RefreshPos, inlined by retail.
+    elem->RefreshPos();
     // The centre is copied once; both get_t_from_point and the look-ahead use the copy.
-    Vector const ElemPos = Elem->CachedPos;
+    Vector const elemPos = elem->m_CachedPos;
 
-    float const T1 = Spline->get_t_from_point(ElemPos, PersistedT, StepNumerator / SplineLength);
-    PersistedT = T1;
+    float const t1 = m_Spline->GetTFromPoint(elemPos, m_PersistedT, m_StepNumerator / m_SplineLength);
+    m_PersistedT = t1;
     // Retail samples at T1 and never reads the result.
-    (void)Spline->calculate_spline_vector(T1);
+    (void)m_Spline->CalculateSplineVector(t1);
 
     // Unrounded |v| against 1.0f; not-less (and NaN) normalises the velocity.
-    Vector const RawForward = Object->get_velocity();
-    double const RawForwardLen = std::sqrt(((double)RawForward.y * RawForward.y + (double)RawForward.z * RawForward.z) +
-                                           (double)RawForward.x * RawForward.x);
-    Vector DirA;
-    if (!(RawForwardLen < 1.0))
+    Vector const rawForward = m_Object->GetVelocity();
+    double const rawForwardLen = std::sqrt(((double)rawForward.y * rawForward.y + (double)rawForward.z * rawForward.z) +
+                                           (double)rawForward.x * rawForward.x);
+    Vector dirA;
+    if (!(rawForwardLen < 1.0))
     {
-        VecNormalize3(&RawForward, &DirA);
+        VecNormalize3(&rawForward, &dirA);
     }
     else
     {
         // Nearly stopped: use the heading, -(column 2).
-        Vector const Column2 = MatrixColumn2(Elem->Iface->get_transform().Rotation);
-        DirA.x = -Column2.x;
-        DirA.y = -Column2.y;
-        DirA.z = -Column2.z;
+        Vector const column2 = MatrixColumn2(elem->m_Iface->GetTransform().rotation);
+        dirA.x = -column2.x;
+        dirA.y = -column2.y;
+        dirA.z = -column2.z;
     }
 
-    // LookaheadPoint = ElemPos + DirA * CoastDistance (the element position, not the
+    // LookaheadPoint = ElemPos + DirA * m_CoastDistance (the element position, not the
     // spline sample); the scaled vector rounds before the add.
-    Vector const ScaledDirA{ DirA.x * CoastDistance, DirA.y * CoastDistance, DirA.z * CoastDistance };
-    Vector const LookaheadPoint{ ElemPos.x + ScaledDirA.x, ElemPos.y + ScaledDirA.y, ElemPos.z + ScaledDirA.z };
-    float const T2 = Spline->get_t_from_point(LookaheadPoint, T1, StepNumerator / SplineLength);
+    Vector const scaledDirA{ dirA.x * m_CoastDistance, dirA.y * m_CoastDistance, dirA.z * m_CoastDistance };
+    Vector const lookaheadPoint{ elemPos.x + scaledDirA.x, elemPos.y + scaledDirA.y, elemPos.z + scaledDirA.z };
+    float const t2 = m_Spline->GetTFromPoint(lookaheadPoint, t1, m_StepNumerator / m_SplineLength);
 
-    bool const bWide = WideMode != 0;
-    double BankBlend = 1.0f;
+    bool const wide = m_WideMode != 0;
+    double bankBlend = 1.0f;
 
     // Both arms refresh the cached radius again and sample the far point at
-    // T3 = ((Radius + bonus) / SplineLength) + T2, rounded once.
-    Elem->RefreshPos();
-    float const LookaheadRadiusBonus = bWide ? 200.0f : 50.0f; // DAT_0639b22c / DAT_0639e6d4
-    float const T3 = (float)(((double)Elem->CachedRadius + LookaheadRadiusBonus) / SplineLength + T2);
-    Vector const FarPoint = Spline->calculate_spline_vector(T3);
+    // T3 = ((Radius + bonus) / m_SplineLength) + T2, rounded once.
+    elem->RefreshPos();
+    float const lookaheadRadiusBonus = wide ? 200.0f : 50.0f; // DAT_0639b22c / DAT_0639e6d4
+    float const t3 = (float)(((double)elem->m_CachedRadius + lookaheadRadiusBonus) / m_SplineLength + t2);
+    Vector const farPoint = m_Spline->CalculateSplineVector(t3);
 
-    if (!bWide)
+    if (!wide)
     {
-        Vector const Delta = Sub(FarPoint, LookaheadPoint);
+        Vector const delta = Sub(farPoint, lookaheadPoint);
         // Unrounded |Delta| against 0.99989998f (DAT_0639f538); not-less (and NaN)
         // takes the dot arm.
-        double const DeltaLen = std::sqrt(((double)Delta.y * Delta.y + (double)Delta.z * Delta.z) +
-                                          (double)Delta.x * Delta.x);
-        double BankFactor = 1.0f;
-        if (!(DeltaLen < 0.99989998f))
+        double const deltaLen = std::sqrt(((double)delta.y * delta.y + (double)delta.z * delta.z) +
+                                          (double)delta.x * delta.x);
+        double bankFactor = 1.0f;
+        if (!(deltaLen < 0.99989998f))
         {
             // Unrounded dot, floored at 0.1f (NaN kept).
-            Vector NormDelta;
-            VecNormalize3(&Delta, &NormDelta);
-            double const Dot = ClampedDot3(NormDelta, DirA);
-            BankFactor = (Dot < 0.1f) ? (double)0.1f : Dot;
+            Vector normDelta;
+            VecNormalize3(&delta, &normDelta);
+            double const dot = ClampedDot3(normDelta, dirA);
+            bankFactor = (dot < 0.1f) ? (double)0.1f : dot;
         }
 
         // FUN_062e5bc0 then FUN_062e5b70(Object, that, Engine).
-        IObjInspect const* const Inspect = Object;
-        float const SlotDCResult = Behavior_GetInitialSpeedToCoastDistance(Inspect, (float)(BankFactor * CoastDistance));
-        BankBlend = Behavior_GetProjectedThrottle(Inspect, SlotDCResult, ThrustEquipEngine);
+        IObjInspect const* const inspect = m_Object;
+        float const slotDCResult = Behavior_GetInitialSpeedToCoastDistance(inspect, (float)(bankFactor * m_CoastDistance));
+        bankBlend = Behavior_GetProjectedThrottle(inspect, slotDCResult, THRUST_EQUIP_ENGINE);
     }
     else
     {
         // MoveIdea::SetMode(2) inlined.
-        if (Move.Mode != kMoveModeCruise && Move.Mode == kMoveModeTradelane)
+        if (m_Move.m_Mode != MOVE_MODE_CRUISE && m_Move.m_Mode == MOVE_MODE_TRADELANE)
         {
-            Vector ZeroDir{ 0.0f, 0.0f, 0.0f };
-            Move.Handle->Thrust.SetNudgeDirection(ZeroDir);
+            Vector zeroDir{ 0.0f, 0.0f, 0.0f };
+            m_Move.m_Handle->m_Thrust.SetNudgeDirection(zeroDir);
         }
-        Move.Mode = kMoveModeCruise;
+        m_Move.m_Mode = MOVE_MODE_CRUISE;
     }
 
     // Two min-clamps on the unrounded value: the first keeps it on less or
     // unordered, the second on less, equal or unordered.
-    if (!(BankBlend < Envelope.Throttle))
-        BankBlend = Envelope.Throttle;
-    if (BankBlend > BankBlendCap)
-        BankBlend = BankBlendCap;
+    if (!(bankBlend < envelope.throttle))
+        bankBlend = envelope.throttle;
+    if (bankBlend > m_BankBlendCap)
+        bankBlend = m_BankBlendCap;
 
     // Move's bearing default back to pi (0x40490fdb).
-    Move.Throttle = (float)BankBlend;
-    Move.MaxThrustBearing = BitCast<float>(0x40490fdbu);
-    Move.TargetKind48 = kMoveTargetPoint;
+    m_Move.m_Throttle = (float)bankBlend;
+    m_Move.m_MaxThrustBearing = BitCast<float>(0x40490fdbu);
+    m_Move.m_TargetKind48 = MOVE_TARGET_POINT;
 
     // Retail dereferences the Context->Pathfind chain unconditionally.
-    Move.Position = Spline->P2;
-    Move.Context->Pathfind->CachedTargetPosition = Move.Position;
+    m_Move.m_Position = m_Spline->m_P2;
+    m_Move.m_Context->m_Pathfind->m_CachedTargetPosition = m_Move.m_Position;
 
-    Move.Context->Pathfind->NudgeObstacleTypeMask = OBJ_FIGHTER | OBJ_FREIGHTER | OBJ_MISSION_SATELLITE | OBJ_SATELLITE | OBJ_LOOT | OBJ_ASTEROID;
+    m_Move.m_Context->m_Pathfind->m_NudgeObstacleTypeMask = OBJ_FIGHTER | OBJ_FREIGHTER | OBJ_MISSION_SATELLITE | OBJ_SATELLITE | OBJ_LOOT | OBJ_ASTEROID;
 
-    int const MoveResult = Move.Update(Dt);
+    int const moveResult = m_Move.Update(dt);
 
     // Against the double 1.0 (DAT_06399410): not-less (and NaN) faces along the
-    // chord P3 - P2 (tag 3), less faces FarPoint (tag 2).
-    if (!((double)T2 < 1.0))
+    // chord m_P3 - m_P2 (tag 3), less faces FarPoint (tag 2).
+    if (!((double)t2 < 1.0))
     {
-        Vector const Chord{ Spline->P3.x - Spline->P2.x, Spline->P3.y - Spline->P2.y, Spline->P3.z - Spline->P2.z };
-        Face.Direction28 = Chord;
-        Face.TargetKind = kFaceTargetDirection;
+        Vector const chord{ m_Spline->m_P3.x - m_Spline->m_P2.x, m_Spline->m_P3.y - m_Spline->m_P2.y, m_Spline->m_P3.z - m_Spline->m_P2.z };
+        m_Face.m_Direction28 = chord;
+        m_Face.m_TargetKind = FACE_TARGET_DIRECTION;
     }
     else
     {
-        Face.Position1c = FarPoint;
-        Face.TargetKind = kFaceTargetPoint;
+        m_Face.m_Position1c = farPoint;
+        m_Face.m_TargetKind = FACE_TARGET_POINT;
     }
-    (void)Face.Update(Dt);
+    (void)m_Face.Update(dt);
 
     // Probe only when Move returned 1, or else when T1 > the double 1.0.
-    if (MoveResult != 1 && !((double)T1 > 1.0))
+    if (moveResult != 1 && !((double)t1 > 1.0))
         return 0;
 
-    // ProbePos = P2 + normalize(P3 - P2) * s, s = -ExtrapolateBase - 1.0f unrounded;
+    // ProbePos = m_P2 + normalize(m_P3 - m_P2) * s, s = -m_ExtrapolateBase - 1.0f unrounded;
     // the x and y products round before their adds, z's does not.
-    Vector const Chord{ Spline->P3.x - Spline->P2.x, Spline->P3.y - Spline->P2.y, Spline->P3.z - Spline->P2.z };
-    Vector ChordDir;
-    VecNormalize3(&Chord, &ChordDir);
-    double const ExtrapolateFactor = -(double)ExtrapolateBase - 1.0f;
-    float const ScaledX = (float)(ChordDir.x * ExtrapolateFactor);
-    float const ScaledY = (float)(ChordDir.y * ExtrapolateFactor);
-    Vector const ProbePos{
-        ScaledX + Spline->P2.x,
-        ScaledY + Spline->P2.y,
-        (float)(ExtrapolateFactor * ChordDir.z + Spline->P2.z)
+    Vector const chord{ m_Spline->m_P3.x - m_Spline->m_P2.x, m_Spline->m_P3.y - m_Spline->m_P2.y, m_Spline->m_P3.z - m_Spline->m_P2.z };
+    Vector chordDir;
+    VecNormalize3(&chord, &chordDir);
+    double const extrapolateFactor = -(double)m_ExtrapolateBase - 1.0f;
+    float const scaledX = (float)(chordDir.x * extrapolateFactor);
+    float const scaledY = (float)(chordDir.y * extrapolateFactor);
+    Vector const probePos{
+        scaledX + m_Spline->m_P2.x,
+        scaledY + m_Spline->m_P2.y,
+        (float)(extrapolateFactor * chordDir.z + m_Spline->m_P2.z)
     };
     // FUN_062e53e0.
-    if (!IsPointOutsideHeadingCone(ProbePos, Object, 0.0f))
+    if (!IsPointOutsideHeadingCone(probePos, m_Object, 0.0f))
         return 0;
 
     // Commit() is a virtual call through this object's slot 4.
-    Move.StopStyle = StopStyle;
+    m_Move.m_StopStyle = m_StopStyle;
     Commit();
     return 1;
 }

@@ -42,49 +42,49 @@
 // Secondary vtable .rdata:0x0639fe38 (RequestCB, 1 slot): LAB_062cf150 OnResult.
 // ============================================================================
 
-// InstantTradeLaneBehavior::LaneState (+0x30), the state Update (LAB_062cefb0) switches on. States
+// InstantTradeLaneBehavior::m_LaneState (+0x30), the state Update (LAB_062cefb0) switches on. States
 // 1 and 2 are never entered; anything above 6 runs like 1.
-enum EItlState
+enum ItlState
 {
-    kItlStateStart = 0,     // OnEngage's value: looks up the lane (get_lane_start)
-    kItlStateEnter = 3,     // lane found / request granted: go_tradelane, then directive result BEHAVIOR_INSTANT_TRADE_LANE
-    kItlStateInLane = 4,    // go_tradelane succeeded; travelling
-    kItlStateLeftLane = 5,  // the ship left the lane (event 4, bEnteringLane == 0): finishes with result 0
-    kItlStateFailed = 6,    // request refused or go_tradelane failed: finishes with result 2
+    ITL_STATE_START = 0,     // OnEngage's value: looks up the lane (get_lane_start)
+    ITL_STATE_ENTER = 3,     // lane found / request granted: go_tradelane, then directive result BEHAVIOR_INSTANT_TRADE_LANE
+    ITL_STATE_IN_LANE = 4,    // go_tradelane succeeded; travelling
+    ITL_STATE_LEFT_LANE = 5,  // the ship left the lane (event 4, enteringLane == 0): finishes with result 0
+    ITL_STATE_FAILED = 6,    // request refused or go_tradelane failed: finishes with result 2
 };
-// Behavior (0x2c bytes) comes first, so the RequestCB vptr lands at +0x2c and LaneState at +0x30.
-class InstantTradeLaneBehavior : public Behavior, public IObjAffect::RequestCB
+// Behavior (0x2c bytes) comes first, so the RequestCB vptr lands at +0x2c and m_LaneState at +0x30.
+class CInstantTradeLaneBehavior : public CBehavior, public IObjAffect::CRequestCB
 {
 public:
     // Retail's ctor argument is the behavior type id (9, "InstantTradeLane"), forwarded to Behavior's ctor.
-    explicit InstantTradeLaneBehavior(int InTypeId);
+    explicit CInstantTradeLaneBehavior(int inTypeID);
 
     // Slot 0 is the shared thunk; FUN_062d2080 (~Behavior) runs after this body.
-    ~InstantTradeLaneBehavior() override;
+    ~CInstantTradeLaneBehavior() override;
 
     // Slot 1, LAB_062cee70, RET 0xc (.text:062ceea2): BindContext (FUN_062d2090) with all
     // three parameters; on success (`CMP AL,CL; JZ` skips otherwise) clears the cached lane
     // state. Returns BindContext's bool.
-    bool SetContext(IObjRW* Param1, IBehaviorManager* Param2, SystemManager* Param3);
+    bool SetContext(IObjRW* param1, IBehaviorManager* param2, SystemManager* param3);
 
     // Slot 3, FUN_062cef10: with a target, SetAvoidanceAllowed(0, 3).
     void TurnOff();
 
     // Slot 4, FUN_062cef40 (.text:062cef66-062cef87):
-    //   CObject const* Obj = OwnerContext->cobject();        // vtbl+0x150,
+    //   CObject const* Obj = m_OwnerContext->cobject();        // vtbl+0x150,
     //                                                       // IObjInspect slot 84
-    //   CShip* Ship = (Obj && (Obj->ObjectClass & 0x503) == 0x503)
+    //   CShip* Ship = (Obj && (Obj->m_ObjectClass & 0x503) == 0x503)
     //                     ? (CShip*)Obj : nullptr;          // +0x4c IS CObject::
-    //                                                       // ObjectClass, common_cobject.h
+    //                                                       // m_ObjectClass, common_cobject.h
     //   Ship->request_exit_tradelane();                     // called unconditionally
     void RequestExitTradeLane();
 
     // Slot 5, LAB_062ceeb0:
     //   mode = 2;
-    //   if (OwnerContext) {
-    //       if (bInTradeLane) mode = 1;
-    //       if (EntranceRing) {
-    //           uint Type = 0; EntranceRing->get_type(Type);   // vtbl+0x88, slot 34
+    //   if (m_OwnerContext) {
+    //       if (m_InTradeLane) mode = 1;
+    //       if (m_EntranceRing) {
+    //           uint Type = 0; m_EntranceRing->get_type(Type);   // vtbl+0x88, slot 34
     //           if (Type & 0x80) mode = 1;                     // low byte's sign bit
     //       }
     //   }
@@ -94,18 +94,18 @@ public:
     // (.text:062ceee1-062ceee7), so the predicate is `Type & 0x80`.
     int UpdateMode();   // returns the mode in EAX, RET 4
 
-    // Slot 7, LAB_062cefb0 (124 instructions), switch on LaneState:
-    //   state 0: `OwnerContext->get_lane_start(EntranceRing, OutLane, LaneStart3c, LaneEnd48)`.
-    //            Nonzero -> UpdateResult = 3, return 3. Zero (`JZ` is the success path) ->
-    //            ExitRing = OutLane, LaneState = 3, bLaneRequestActive = 1, Flag55 = 0, UpdateResult = 1,
-    //            return 1. Skipped when ExitRing is already set.
-    //   state 3: go_tradelane(EntranceRing, ExitRing, 1, LaneSpeed) on OwnerContext's
-    //            IObjAffect. Zero -> BehaviorMgr->QueueNotification(OwnerContext, 0, 0.0f),
-    //            UpdateResult = 0, bInTradeLane = 1, LaneState = 4, return 0. Nonzero -> LaneState = 6,
-    //            UpdateResult = 1, return 1.
+    // Slot 7, LAB_062cefb0 (124 instructions), switch on m_LaneState:
+    //   state 0: `m_OwnerContext->get_lane_start(m_EntranceRing, OutLane, m_LaneStart3c, m_LaneEnd48)`.
+    //            Nonzero -> m_UpdateResult = 3, return 3. Zero (`JZ` is the success path) ->
+    //            m_ExitRing = OutLane, m_LaneState = 3, m_LaneRequestActive = 1, m_Flag55 = 0, m_UpdateResult = 1,
+    //            return 1. Skipped when m_ExitRing is already set.
+    //   state 3: go_tradelane(m_EntranceRing, m_ExitRing, 1, m_LaneSpeed) on m_OwnerContext's
+    //            IObjAffect. Zero -> m_BehaviorMgr->QueueNotification(m_OwnerContext, 0, 0.0f),
+    //            m_UpdateResult = 0, m_InTradeLane = 1, m_LaneState = 4, return 0. Nonzero -> m_LaneState = 6,
+    //            m_UpdateResult = 1, return 1.
     //   states 5/6: StateFlags |= 1, RequestExitTradeLane(), SetDirectiveResult(9,
-    //            state 6 ? 2 : 0); UpdateResult = 2.
-    //   states 1/2/4 and above 6: UpdateResult = 1, no other effect.
+    //            state 6 ? 2 : 0); m_UpdateResult = 2.
+    //   states 1/2/4 and above 6: m_UpdateResult = 1, no other effect.
     int Update();
 
     // Slot 7: IBehaviorManager::UpdateBehaviorTick dispatches through vtable +0x1c.
@@ -115,63 +115,63 @@ public:
     void OnEngage() override { TurnOff(); }                                   // 3  FUN_062cef10
     void OnDisengage() override { RequestExitTradeLane(); }                      // 4  FUN_062cef40
     int OnEvaluateReadiness(float) override { return UpdateMode(); }                     // 5  LAB_062ceeb0 (RET 4)
-    bool OnApplyDirective(void* DirectiveOp) override { return AttachDirective(DirectiveOp); } // 10 LAB_062cf0f0
-    void OnEvent(void* Event) override { HandleTargetEvent(Event); }        // 22 LAB_062cf1d0
+    bool OnApplyDirective(void* directiveOp) override { return AttachDirective(directiveOp); } // 10 LAB_062cf0f0
+    void OnEvent(void* event) override { HandleTargetEvent(event); }        // 22 LAB_062cf1d0
 
-    // Slot 10, LAB_062cf0f0: resolves EntranceRing / ExitRing through FUN_062e74a0
-    // (SystemManagerTimerTable::FindVerifiedObject) on SysMgr+0x34, twice.
-    bool AttachDirective(void* Directive);
+    // Slot 10, LAB_062cf0f0: resolves m_EntranceRing / m_ExitRing through FUN_062e74a0
+    // (SystemManagerTimerTable::FindVerifiedObject) on m_SysMgr+0x34, twice.
+    bool AttachDirective(void* directive);
 
     // Slot 22, LAB_062cf1d0: if the event's tag == 4, its first payload byte == 0 and
-    // OwnerContext->get_id() equals payload +0xc, LaneState = 5 (regardless of EntranceRing);
-    // then, with EntranceRing set, OwnerContext->request_cancel(2, &EntranceRing->get_id(), 0).
-    void HandleTargetEvent(void* Event);
+    // m_OwnerContext->get_id() equals payload +0xc, m_LaneState = 5 (regardless of m_EntranceRing);
+    // then, with m_EntranceRing set, m_OwnerContext->RequestCancel(2, &m_EntranceRing->get_id(), 0).
+    void HandleTargetEvent(void* event);
 
     // RequestCB slot 0, LAB_062cf150 (47 instructions): `this` arrives adjusted to +0x2c.
-    // Param3 != -1 -> bLaneRequestActive = 1, LaneState = 3; else LaneState = 6 and, with bLaneRequestActive, the same
-    // request_cancel as HandleTargetEvent.
-    bool OnResult(int Param1, int Param2, int Param3) override;
+    // Param3 != -1 -> m_LaneRequestActive = 1, m_LaneState = 3; else m_LaneState = 6 and, with m_LaneRequestActive, the same
+    // RequestCancel as HandleTargetEvent.
+    bool OnResult(int param1, int param2, int param3) override;
 
     // ------------------------------------------------------------------
     // Fields; retail size 0x5c. +0x04..+0x29 is Behavior's; +0x2c is
     // the RequestCB vptr.
     // ------------------------------------------------------------------
 
-    int LaneState;              // +0x30. EItlState: Update's switch; OnEngage 0, Update/OnResult/HandleTargetEvent
+    int m_LaneState;              // +0x30. ItlState: Update's switch; OnEngage 0, Update/OnResult/HandleTargetEvent
                                 // 3/4/5/6
 
     // +0x34: the ring the ship enters the lane at -- get_lane_start's `Self` and go_tradelane's
-    // EntranceRing; get_type / get_id are called on it. AttachDirective() resolves it from the
-    // op's TradeLaneId.
-    IObjInspect const* EntranceRing;
+    // m_EntranceRing; get_type / get_id are called on it. AttachDirective() resolves it from the
+    // op's m_TradeLaneID.
+    IObjInspect const* m_EntranceRing;
 
-    // +0x38: go_tradelane's ExitRing. AttachDirective() resolves it from the op's ExitRingId;
+    // +0x38: go_tradelane's m_ExitRing. AttachDirective() resolves it from the op's m_ExitRingID;
     // when that is 0, Update's state 0 fills it from get_lane_start's OutLane (.text:062cf02f).
-    IObjInspect const* ExitRing;
+    IObjInspect const* m_ExitRing;
 
     // +0x3c / +0x48: get_lane_start's OutStart / OutEnd (arguments 3 / 4 by the push order at
     // .text:062ceffe-062cf005).
-    Vector LaneStart3c;
-    Vector LaneEnd48;
-    unsigned char bInTradeLane; // +0x54. Set when go_tradelane succeeds (state 4); exit then calls
+    Vector m_LaneStart3c;
+    Vector m_LaneEnd48;
+    unsigned char m_InTradeLane; // +0x54. Set when go_tradelane succeeds (state 4); exit then calls
                                 // request_exit_tradelane; readiness 1
-    unsigned char Flag55;       // +0x55. Only ever zeroed; OnResult cancels the lane request when it or bLaneRequestActive is set
+    unsigned char m_Flag55;       // +0x55. Only ever zeroed; OnResult cancels the lane request when it or m_LaneRequestActive is set
                                 // (.text:062cf17b)
-    unsigned char bLaneRequestActive; // +0x56. Set on entering state 3 (lane found or granted); a refused OnResult then
+    unsigned char m_LaneRequestActive; // +0x56. Set on entering state 3 (lane found or granted); a refused OnResult then
                                       // cancels the lane request
     unsigned char Pad57;        // +0x57, alignment only.
-    float LaneSpeed;              // +0x58. Set by AttachDirective() from the op's LaneSpeed;
+    float m_LaneSpeed;              // +0x58. Set by AttachDirective() from the op's m_LaneSpeed;
                                  // go_tradelane's fourth argument (Server's Ship body
                                  // .text:06d028c0 forwards it as CShip::go_tradelane's Speed).
 };
 
-static_assert(offsetof(InstantTradeLaneBehavior, LaneState) == 0x30, "InstantTradeLaneBehavior::LaneState offset");
-static_assert(offsetof(InstantTradeLaneBehavior, EntranceRing) == 0x34, "InstantTradeLaneBehavior::EntranceRing offset");
-static_assert(offsetof(InstantTradeLaneBehavior, ExitRing) == 0x38, "InstantTradeLaneBehavior::ExitRing offset");
-static_assert(offsetof(InstantTradeLaneBehavior, LaneStart3c) == 0x3c, "InstantTradeLaneBehavior::LaneStart3c offset");
-static_assert(offsetof(InstantTradeLaneBehavior, LaneEnd48) == 0x48, "InstantTradeLaneBehavior::LaneEnd48 offset");
-static_assert(offsetof(InstantTradeLaneBehavior, bInTradeLane) == 0x54, "InstantTradeLaneBehavior::bInTradeLane offset");
-static_assert(offsetof(InstantTradeLaneBehavior, Flag55) == 0x55, "InstantTradeLaneBehavior::Flag55 offset");
-static_assert(offsetof(InstantTradeLaneBehavior, bLaneRequestActive) == 0x56, "InstantTradeLaneBehavior::bLaneRequestActive offset");
-static_assert(offsetof(InstantTradeLaneBehavior, LaneSpeed) == 0x58, "InstantTradeLaneBehavior::LaneSpeed offset");
-static_assert(sizeof(InstantTradeLaneBehavior) == 0x5c, "InstantTradeLaneBehavior size (operator_new(0x5c) in the factory)");
+static_assert(offsetof(CInstantTradeLaneBehavior, m_LaneState) == 0x30, "CInstantTradeLaneBehavior::LaneState offset");
+static_assert(offsetof(CInstantTradeLaneBehavior, m_EntranceRing) == 0x34, "CInstantTradeLaneBehavior::EntranceRing offset");
+static_assert(offsetof(CInstantTradeLaneBehavior, m_ExitRing) == 0x38, "CInstantTradeLaneBehavior::ExitRing offset");
+static_assert(offsetof(CInstantTradeLaneBehavior, m_LaneStart3c) == 0x3c, "CInstantTradeLaneBehavior::LaneStart3c offset");
+static_assert(offsetof(CInstantTradeLaneBehavior, m_LaneEnd48) == 0x48, "CInstantTradeLaneBehavior::LaneEnd48 offset");
+static_assert(offsetof(CInstantTradeLaneBehavior, m_InTradeLane) == 0x54, "CInstantTradeLaneBehavior::bInTradeLane offset");
+static_assert(offsetof(CInstantTradeLaneBehavior, m_Flag55) == 0x55, "CInstantTradeLaneBehavior::Flag55 offset");
+static_assert(offsetof(CInstantTradeLaneBehavior, m_LaneRequestActive) == 0x56, "CInstantTradeLaneBehavior::bLaneRequestActive offset");
+static_assert(offsetof(CInstantTradeLaneBehavior, m_LaneSpeed) == 0x58, "CInstantTradeLaneBehavior::LaneSpeed offset");
+static_assert(sizeof(CInstantTradeLaneBehavior) == 0x5c, "CInstantTradeLaneBehavior size (operator_new(0x5c) in the factory)");

@@ -19,20 +19,20 @@ class CCreateAccountDlg : public CDialog
 public:
 	enum { IDD = 0x8a };
 	// Control ids of the dialog template.
-	enum EControl
+	enum Control
 	{
-		kControlName = 1037,
-		kControlPassword = 1038,
+		CONTROL_NAME = 1037,
+		CONTROL_PASSWORD = 1038,
 	};
 
-	explicit CCreateAccountDlg(CWnd* Parent = nullptr);
+	explicit CCreateAccountDlg(CWnd* parent = nullptr);
 
-	CRichEditCtrl NameEdit;       // +0x60, control 1037
-	CRichEditCtrl PasswordEdit;   // +0xa0, control 1038
-	CAccount* CreatedAccount;     // +0xe0, the new account after a successful OnOK
+	CRichEditCtrl m_NameEdit;       // +0x60, control 1037
+	CRichEditCtrl m_PasswordEdit;   // +0xa0, control 1038
+	CAccount* m_CreatedAccount;     // +0xe0, the new account after a successful OnOK
 
 protected:
-	virtual void DoDataExchange(CDataExchange* DX);
+	virtual void DoDataExchange(CDataExchange* dx);
 	virtual void OnOK();
 
 	DECLARE_MESSAGE_MAP()

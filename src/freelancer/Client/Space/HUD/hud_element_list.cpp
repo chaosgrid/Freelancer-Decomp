@@ -37,109 +37,109 @@
 
 namespace
 {
-    HUDItem_Factory* G_HudFactoryHead = nullptr; // DAT_00673510
-    HUDItem_Factory* G_HudFactoryTail = nullptr; // DAT_00673514
+    CHUDItemFactory* g_HUDFactoryHead = nullptr; // DAT_00673510
+    CHUDItemFactory* g_HUDFactoryTail = nullptr; // DAT_00673514
 
-    HUDItem* G_HudItemHead = nullptr; // DAT_00673518
-    HUDItem* G_HudItemTail = nullptr; // DAT_0067351c
+    CHUDItem* g_HUDItemHead = nullptr; // DAT_00673518
+    CHUDItem* g_HUDItemTail = nullptr; // DAT_0067351c
 
     // DAT_00673408 / DAT_0067340c -- FUN_004c7370's copy of the hud.ini path (cap 0x103).
-    unsigned G_HudIniPathLength = 0;
-    char G_HudIniPath[0x104] = {};
+    unsigned g_HUDINIPathLength = 0;
+    char g_HUDINIPath[0x104] = {};
 
-    // DAT_00673570 -- the [HUD] static_txm texture (FTextureRef's ctor is the static
+    // DAT_00673570 -- the [HUD] static_txm texture (TextureRef's ctor is the static
     // initializer LAB_004cc950, its dtor the atexit thunk LAB_004cc970).
-    FTextureRef G_HudStaticTexture;
+    TextureRef g_HUDStaticTexture;
 
     // DAT_00612374 -- [HUD] static_blend, initialised data 2.
-    int G_HudStaticBlend = 2;
+    int g_HUDStaticBlend = 2;
 
     // DAT_00673548 -- HUD_Steer::Render's 3DMathEngine (FUN_005b73e0 on first use).
-    I3DMathEngine* G_HudSteerMath = nullptr;
+    CI3DMathEngine* g_HUDSteerMath = nullptr;
 
-    char const kHudCpp[] = "E:\\FL\\Scratch\\Source\\Client\\space\\HUD.cpp"; // .rdata 0x005d6dcc
+    char const g_HUDCpp[] = "E:\\FL\\Scratch\\Source\\Client\\space\\HUD.cpp"; // .rdata 0x005d6dcc
 
     // Inlined in HUD_Steer::Render and FUN_004c7cb0: the player's IObjRW, `+ 0xc` tested
     // against null, the CEqObj* at [+0x10], and the ship class test.
-    CEqObj* HudPlayerShip()
+    CEqObj* HUDPlayerShip()
     {
-        IObjRW* const ObjRW = GetPlayerObjRW();
+        IObjRW* const objRW = GetPlayerObjRW();
         // Retail tests `ObjRW + 0xc`, so an IObjRW* of -0xc is the other "no object" value.
-        if (ObjRW == nullptr || ObjRW == reinterpret_cast<IObjRW*>((intptr_t)(-0xc)))
+        if (objRW == nullptr || objRW == reinterpret_cast<IObjRW*>((intptr_t)(-0xc)))
             return nullptr;
-        CEqObj* const EqObj =
-            static_cast<CEqObj*>(static_cast<IObjInspectImpl*>(ObjRW)->Object);
-        if (EqObj == nullptr)
+        CEqObj* const eqObj =
+            static_cast<CEqObj*>(static_cast<IObjInspectImpl*>(objRW)->m_Object);
+        if (eqObj == nullptr)
             return nullptr;
-        if (!IsObjectClass(EqObj, CObject::ClassShip))
+        if (!IsObjectClass(eqObj, CObject::CLASS_SHIP))
             return nullptr;
-        return EqObj;
+        return eqObj;
     }
 
     // The cursor Y block Render repeats twice: with the mouse-flight lock on
     // (FUN_0045a470 clear and DAT_0067354c set) or the hold timer past 0.25s, "INVERSE MOUSE"
     // (option 0x17) flips the cursor against the laid-out surface height DAT_00610854.
-    int HudSteerCursorY(int CursorY)
+    int HUDSteerCursorY(int cursorY)
     {
-        bool const bFlightView = IsMouseFlightLocked() || IsMouseFlightHoldThresholdReached();
-        if (bFlightView && GetGameOption(kGameOptInverseMouse) != 0)
-            return (int)G_RenderSurfaceHeight - CursorY;
-        return CursorY;
+        bool const flightView = IsMouseFlightLocked() || IsMouseFlightHoldThresholdReached();
+        if (flightView && GetGameOption(GAME_OPT_INVERSE_MOUSE) != 0)
+            return (int)g_RenderSurfaceHeight - cursorY;
+        return cursorY;
     }
 }
 
-void HudVec3ScaleByInverse(Vector* Out, Vector const* In, float Length)
+void HUDVec3ScaleByInverse(Vector* out, Vector const* in, float length)
 {
     // FUN_004c8b10: Z uses the unrounded reciprocal, Y and X the reciprocal rounded to float.
-    double const InvExact = 1.0 / static_cast<double>(Length);
-    float const Inv = static_cast<float>(InvExact);
-    float const Z = static_cast<float>(InvExact * In->z);
-    float const Y = static_cast<float>(static_cast<double>(Inv) * In->y);
-    float const X = static_cast<float>(static_cast<double>(Inv) * In->x);
-    *Out = {X, Y, Z};
+    double const invExact = 1.0 / static_cast<double>(length);
+    float const inv = static_cast<float>(invExact);
+    float const z = static_cast<float>(invExact * in->z);
+    float const y = static_cast<float>(static_cast<double>(inv) * in->y);
+    float const x = static_cast<float>(static_cast<double>(inv) * in->x);
+    *out = {x, y, z};
 }
 
-void HudMatrixRotationY(Matrix* M, float Angle)
+void HUDMatrixRotationY(Matrix* m, float angle)
 {
     // FUN_004c8b40.
-    double const C = cos(static_cast<double>(Angle));
-    double const S = sin(static_cast<double>(Angle));
-    M->E[0][1] = 0.0f;
-    M->E[1][0] = 0.0f;
-    M->E[1][1] = 1.0f;
-    M->E[1][2] = 0.0f;
-    M->E[2][1] = 0.0f;
-    M->E[0][0] = static_cast<float>(C);
-    M->E[0][2] = static_cast<float>(S);
-    M->E[2][0] = static_cast<float>(-S);
-    M->E[2][2] = static_cast<float>(C);
+    double const c = cos(static_cast<double>(angle));
+    double const s = sin(static_cast<double>(angle));
+    m->e[0][1] = 0.0f;
+    m->e[1][0] = 0.0f;
+    m->e[1][1] = 1.0f;
+    m->e[1][2] = 0.0f;
+    m->e[2][1] = 0.0f;
+    m->e[0][0] = static_cast<float>(c);
+    m->e[0][2] = static_cast<float>(s);
+    m->e[2][0] = static_cast<float>(-s);
+    m->e[2][2] = static_cast<float>(c);
 }
 
-void HudMatrixRotateRows12(Matrix* M, float Angle)
+void HUDMatrixRotateRows12(Matrix* m, float angle)
 {
     // FUN_004c8b80.
-    double const C = cos(static_cast<double>(Angle));
-    double const S = sin(static_cast<double>(Angle));
-    for (int Col = 0; Col < 3; ++Col)
+    double const c = cos(static_cast<double>(angle));
+    double const s = sin(static_cast<double>(angle));
+    for (int col = 0; col < 3; ++col)
     {
-        double const A = M->E[1][Col];
-        double const B = M->E[2][Col];
-        M->E[1][Col] = static_cast<float>(A * C - S * B);
-        M->E[2][Col] = static_cast<float>(A * S + C * B);
+        double const a = m->e[1][col];
+        double const b = m->e[2][col];
+        m->e[1][col] = static_cast<float>(a * c - s * b);
+        m->e[2][col] = static_cast<float>(a * s + c * b);
     }
 }
 
-void HudMatrixRotateRows01(Matrix* M, float Angle)
+void HUDMatrixRotateRows01(Matrix* m, float angle)
 {
     // FUN_004c8bc0.
-    double const C = cos(static_cast<double>(Angle));
-    double const S = sin(static_cast<double>(Angle));
-    for (int Col = 0; Col < 3; ++Col)
+    double const c = cos(static_cast<double>(angle));
+    double const s = sin(static_cast<double>(angle));
+    for (int col = 0; col < 3; ++col)
     {
-        double const A = M->E[0][Col];
-        double const B = M->E[1][Col];
-        M->E[0][Col] = static_cast<float>(A * C - S * B);
-        M->E[1][Col] = static_cast<float>(C * B + A * S);
+        double const a = m->e[0][col];
+        double const b = m->e[1][col];
+        m->e[0][col] = static_cast<float>(a * c - s * b);
+        m->e[1][col] = static_cast<float>(c * b + a * s);
     }
 }
 
@@ -147,138 +147,138 @@ void HudMatrixRotateRows01(Matrix* M, float Angle)
 // HUDItem
 // ============================================================================================
 
-HUDItem::HUDItem()
+CHUDItem::CHUDItem()
 {
     // Always inlined in retail; the second set(nullptr) is the inlined SetTarget(0).
-    Name.Length = 0;
-    Name.Data[0] = '\0';
-    Target.set(nullptr);
-    Next = nullptr;
-    Target.set(nullptr);
-    ToolTipIds = 0;
+    m_Name.length = 0;
+    m_Name.data[0] = '\0';
+    m_Target.Set(nullptr);
+    m_Next = nullptr;
+    m_Target.Set(nullptr);
+    m_ToolTipIDs = 0;
 }
 
-HUDItem::~HUDItem()
+CHUDItem::~CHUDItem()
 {
     // FUN_004c8630; the member's own destructor then finds nothing to unlink.
-    if (Target.target() != nullptr)
-        Target.set(nullptr);
+    if (m_Target.Target() != nullptr)
+        m_Target.Set(nullptr);
 }
 
-bool HUDItem::Slot1()
+bool CHUDItem::Slot1()
 {
     // FUN_0044fd00.
     return false;
 }
 
-void HUDItem::SetViewport(int const* ViewRect4)
+void CHUDItem::SetViewport(int const* viewRect4)
 {
     // FUN_0053e4a0.
-    (void)ViewRect4;
+    (void)viewRect4;
 }
 
-bool HUDItem::Init()
+bool CHUDItem::Init()
 {
     // FUN_004b6c50.
     return true;
 }
 
-void HUDItem::Shutdown()
+void CHUDItem::Shutdown()
 {
     // FUN_00401e90.
 }
 
-void HUDItem::SetTarget(IObjRW* NewTarget)
+void CHUDItem::SetTarget(IObjRW* newTarget)
 {
     // FUN_004c81a0: the Watchable is IObjRW + 8 (null stays null).
-    Watchable const* const Watched = (NewTarget == nullptr)
+    CWatchable const* const watched = (newTarget == nullptr)
         ? nullptr
-        : reinterpret_cast<Watchable const*>(reinterpret_cast<unsigned char const*>(NewTarget) + 8);
-    Target.set(Watched);
+        : reinterpret_cast<CWatchable const*>(reinterpret_cast<unsigned char const*>(newTarget) + 8);
+    m_Target.Set(watched);
 }
 
-void HUDItem::Render(FSpaceCamera* Camera, float DeltaSeconds)
+void CHUDItem::Render(CSpaceCamera* camera, float deltaSeconds)
 {
     // FUN_0053aaa0.
-    (void)Camera;
-    (void)DeltaSeconds;
+    (void)camera;
+    (void)deltaSeconds;
 }
 
-bool HUDItem::Slot7(FSpaceCommand* Command)
+bool CHUDItem::Slot7(SpaceCommand* command)
 {
     // FUN_0053f330.
-    (void)Command;
+    (void)command;
     return false;
 }
 
-bool HUDItem::Slot8(FSpaceCommand* Command)
+bool CHUDItem::Slot8(SpaceCommand* command)
 {
     // FUN_0053f330.
-    (void)Command;
+    (void)command;
     return false;
 }
 
-bool HUDItem::Slot9(FSpaceCommand* Command)
+bool CHUDItem::Slot9(SpaceCommand* command)
 {
     // FUN_0053f330.
-    (void)Command;
+    (void)command;
     return false;
 }
 
-void HUDItem::Slot10()
+void CHUDItem::Slot10()
 {
     // FUN_00401e90.
 }
 
-void HUDItem::ShowToolTip()
+void CHUDItem::ShowToolTip()
 {
     // FUN_004c81d0.
-    if (ToolTipIds == 0)
+    if (m_ToolTipIDs == 0)
         return;
 
     // The record's fields are reset, then filled: +0x04 = the id and +0x00 = this + id (the
     // ToolTip's "same source" key).
-    FToolTipHoverInfo Info;
-    Info.IdsAlt = 0;
-    Info.Ids = -1;
-    Info.AuxField = 0;
-    Info.bLive = 0;
-    Info.IdsAlt = ToolTipIds;
-    Info.Ids = (int)(reinterpret_cast<intptr_t>(this) + ToolTipIds);
-    NnToolTipFeedHover(&Info); // FUN_004be370
+    ToolTipHoverInfo info;
+    info.m_IDsAlt = 0;
+    info.m_IDs = -1;
+    info.m_AuxField = 0;
+    info.m_Live = 0;
+    info.m_IDsAlt = m_ToolTipIDs;
+    info.m_IDs = (int)(reinterpret_cast<intptr_t>(this) + m_ToolTipIDs);
+    NNToolTipFeedHover(&info); // FUN_004be370
 }
 
 // ============================================================================================
 // HUDItem_Factory
 // ============================================================================================
 
-HUDItem_Factory::HUDItem_Factory(char const* Name)
+CHUDItemFactory::CHUDItemFactory(char const* name)
 {
     // Always inlined in retail. A null name leaves it empty.
-    SectionName.Length = 0;
-    SectionName.Data[0] = '\0';
-    Next = nullptr;
-    SectionName = Name;
-    HudElementFactoryListAdd(this);
+    m_SectionName.length = 0;
+    m_SectionName.data[0] = '\0';
+    m_Next = nullptr;
+    m_SectionName = name;
+    HUDElementFactoryListAdd(this);
 }
 
-HUDItem_Factory::~HUDItem_Factory()
+CHUDItemFactory::~CHUDItemFactory()
 {
     // LAB_004c8350 (FUN_004c72e0's body inlined).
-    HudElementFactoryListRemove(this);
+    HUDElementFactoryListRemove(this);
 }
 
-HUDItem* HUDItem_Factory::Create(INI_Reader& Reader)
+CHUDItem* CHUDItemFactory::Create(INIReader& reader)
 {
     // FUN_0053e180.
-    (void)Reader;
+    (void)reader;
     return nullptr;
 }
 
-HUDItem* HUDItem_Factory::Slot1(void* Arg)
+CHUDItem* CHUDItemFactory::Slot1(void* arg)
 {
     // FUN_0053e180.
-    (void)Arg;
+    (void)arg;
     return nullptr;
 }
 
@@ -286,179 +286,179 @@ HUDItem* HUDItem_Factory::Slot1(void* Arg)
 // Registry
 // ============================================================================================
 
-void HudElementFactoryListInit()
+void HUDElementFactoryListInit()
 {
     // LAB_004c72a0.
-    G_HudFactoryHead = nullptr;
-    G_HudFactoryTail = nullptr;
+    g_HUDFactoryHead = nullptr;
+    g_HUDFactoryTail = nullptr;
 }
 
-void HudElementFactoryListAdd(HUDItem_Factory* Factory)
+void HUDElementFactoryListAdd(CHUDItemFactory* factory)
 {
     // FUN_004c72b0: no null test on the argument.
-    if (G_HudFactoryTail != nullptr)
+    if (g_HUDFactoryTail != nullptr)
     {
-        G_HudFactoryTail->Next = Factory;
-        G_HudFactoryTail = Factory;
+        g_HUDFactoryTail->m_Next = factory;
+        g_HUDFactoryTail = factory;
         return;
     }
-    G_HudFactoryHead = Factory;
-    G_HudFactoryTail = Factory;
+    g_HUDFactoryHead = factory;
+    g_HUDFactoryTail = factory;
 }
 
-void HudElementFactoryListRemove(HUDItem_Factory* Factory)
+void HUDElementFactoryListRemove(CHUDItemFactory* factory)
 {
     // FUN_004c72e0.
-    HUDItem_Factory* Prev = nullptr;
-    HUDItem_Factory* Cur = G_HudFactoryHead;
-    if (Cur == nullptr)
+    CHUDItemFactory* prev = nullptr;
+    CHUDItemFactory* cur = g_HUDFactoryHead;
+    if (cur == nullptr)
         return;
-    while (Cur != Factory)
+    while (cur != factory)
     {
-        Prev = Cur;
-        Cur = Cur->Next;
-        if (Cur == nullptr)
+        prev = cur;
+        cur = cur->m_Next;
+        if (cur == nullptr)
             return;
     }
-    if (Prev != nullptr)
-        Prev->Next = Cur->Next;
+    if (prev != nullptr)
+        prev->m_Next = cur->m_Next;
     else
-        G_HudFactoryHead = Cur->Next;
-    if (Cur == G_HudFactoryTail)
-        G_HudFactoryTail = Prev;
-    Factory->Next = nullptr;
+        g_HUDFactoryHead = cur->m_Next;
+    if (cur == g_HUDFactoryTail)
+        g_HUDFactoryTail = prev;
+    factory->m_Next = nullptr;
 }
 
-void HudElementListInit()
+void HUDElementListInit()
 {
     // LAB_004c7260.
-    G_HudItemHead = nullptr;
-    G_HudItemTail = nullptr;
+    g_HUDItemHead = nullptr;
+    g_HUDItemTail = nullptr;
 }
 
-void HudElementListSetTarget(IObjRW* NewTarget)
+void HUDElementListSetTarget(IObjRW* newTarget)
 {
     // FUN_004c7330.
-    for (HUDItem* Item = G_HudItemHead; Item != nullptr; Item = Item->Next)
-        Item->SetTarget(NewTarget);
+    for (CHUDItem* item = g_HUDItemHead; item != nullptr; item = item->m_Next)
+        item->SetTarget(newTarget);
 }
 
-void HudElementListSetViewport(int const* ViewRect4)
+void HUDElementListSetViewport(int const* viewRect4)
 {
     // FUN_004c78a0.
-    for (HUDItem* Item = G_HudItemHead; Item != nullptr; Item = Item->Next)
-        Item->SetViewport(ViewRect4);
+    for (CHUDItem* item = g_HUDItemHead; item != nullptr; item = item->m_Next)
+        item->SetViewport(viewRect4);
 }
 
-void HudElementListRender(FSpaceCamera* Camera, float DeltaSeconds)
+void HUDElementListRender(CSpaceCamera* camera, float deltaSeconds)
 {
     // FUN_004c8090.
     DALib::g_MaterialBatcher->SetBinOrder(1, -1);
-    for (HUDItem* Item = G_HudItemHead; Item != nullptr; Item = Item->Next)
-        Item->Render(Camera, DeltaSeconds);
+    for (CHUDItem* item = g_HUDItemHead; item != nullptr; item = item->m_Next)
+        item->Render(camera, deltaSeconds);
     DALib::g_MaterialBatcher->SetBinOrder(1, 1);
 }
 
-bool HudElementListAnySlot7(FSpaceCommand* Command)
+bool HUDElementListAnySlot7(SpaceCommand* command)
 {
     // FUN_004c7820.
-    for (HUDItem* Item = G_HudItemHead; Item != nullptr; Item = Item->Next)
+    for (CHUDItem* item = g_HUDItemHead; item != nullptr; item = item->m_Next)
     {
-        if (Item->Slot7(Command))
+        if (item->Slot7(command))
             return true;
     }
     return false;
 }
 
-bool HudElementListAnySlot8(FSpaceCommand* Command)
+bool HUDElementListAnySlot8(SpaceCommand* command)
 {
     // FUN_004c7860.
-    for (HUDItem* Item = G_HudItemHead; Item != nullptr; Item = Item->Next)
+    for (CHUDItem* item = g_HUDItemHead; item != nullptr; item = item->m_Next)
     {
-        if (Item->Slot8(Command))
+        if (item->Slot8(command))
             return true;
     }
     return false;
 }
 
-void HudElementListShutdown()
+void HUDElementListShutdown()
 {
     // FUN_004c77a0.
-    if (G_HudStaticTexture.Texture != nullptr)
+    if (g_HUDStaticTexture.m_Texture != nullptr)
     {
-        DALib::g_TextureLib->ReleaseTextureRecord(G_HudStaticTexture.Texture);
-        G_HudStaticTexture.Texture = nullptr;
+        DALib::g_TextureLib->ReleaseTextureRecord(g_HUDStaticTexture.m_Texture);
+        g_HUDStaticTexture.m_Texture = nullptr;
     }
-    for (HUDItem* Item = G_HudItemHead; Item != nullptr; Item = Item->Next)
-        Item->Shutdown();
-    HUDItem* Item = G_HudItemHead;
-    while (Item != nullptr)
+    for (CHUDItem* item = g_HUDItemHead; item != nullptr; item = item->m_Next)
+        item->Shutdown();
+    CHUDItem* item = g_HUDItemHead;
+    while (item != nullptr)
     {
-        HUDItem* const NextItem = Item->Next;
-        delete Item;
-        Item = NextItem;
+        CHUDItem* const nextItem = item->m_Next;
+        delete item;
+        item = nextItem;
     }
-    G_HudItemTail = nullptr;
-    G_HudItemHead = nullptr;
-    G_HudShapeDB.Clear(); // FUN_00425a20 (tail jump)
+    g_HUDItemTail = nullptr;
+    g_HUDItemHead = nullptr;
+    g_HUDShapeDB.Clear(); // FUN_00425a20 (tail jump)
 }
 
-void SetHudIniPath(char const* Path)
+void SetHUDINIPath(char const* path)
 {
     // FUN_004c7370.
-    if (Path == nullptr)
+    if (path == nullptr)
     {
-        G_HudIniPathLength = 0;
-        G_HudIniPath[0] = '\0';
+        g_HUDINIPathLength = 0;
+        g_HUDINIPath[0] = '\0';
         return;
     }
-    unsigned Len = (unsigned)strlen(Path);
-    if (Len >= 0x104)
-        Len = 0x103;
-    memcpy(G_HudIniPath, Path, Len);
-    G_HudIniPath[Len] = '\0';
-    G_HudIniPathLength = Len;
+    unsigned len = (unsigned)strlen(path);
+    if (len >= 0x104)
+        len = 0x103;
+    memcpy(g_HUDINIPath, path, len);
+    g_HUDINIPath[len] = '\0';
+    g_HUDINIPathLength = len;
 }
 
-FTextureRef* GetHudStaticTexture()
+TextureRef* GetHUDStaticTexture()
 {
-    return &G_HudStaticTexture;
+    return &g_HUDStaticTexture;
 }
 
-int GetHudStaticBlend()
+int GetHUDStaticBlend()
 {
-    return G_HudStaticBlend;
+    return g_HUDStaticBlend;
 }
 
-void LoadHudElementsFromIni()
+void LoadHUDElementsFromINI()
 {
     // FUN_004c73d0.
-    INI_Reader Reader;
-    if (!Reader.open(G_HudIniPath, false))
+    INIReader reader;
+    if (!reader.Open(g_HUDINIPath, false))
     {
-        FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: hud file not found '%s'\n", kHudCpp, 0x13d,
-              G_HudIniPath);
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: hud file not found '%s'\n", g_HUDCpp, 0x13d,
+              g_HUDINIPath);
     }
-    else if (Reader.read_header())
+    else if (reader.ReadHeader())
     {
         do
         {
-            if (Reader.is_header("HUD"))
+            if (reader.IsHeader("HUD"))
             {
-                while (Reader.read_value())
+                while (reader.ReadValue())
                 {
-                    if (Reader.is_value("shapes"))
+                    if (reader.IsValue("shapes"))
                     {
-                        G_HudShapeDB.Load(Reader.get_value_string(), DALib::g_Data); // FUN_00425b30
+                        g_HUDShapeDB.Load(reader.GetValueString(), DALib::g_Data); // FUN_00425b30
                     }
-                    else if (Reader.is_value("static_txm"))
+                    else if (reader.IsValue("static_txm"))
                     {
-                        G_HudStaticTexture.Load(Reader.get_value_string()); // FUN_004255c0
+                        g_HUDStaticTexture.Load(reader.GetValueString()); // FUN_004255c0
                     }
-                    else if (Reader.is_value("static_blend"))
+                    else if (reader.IsValue("static_blend"))
                     {
                         // Read as a float, then truncated.
-                        G_HudStaticBlend = (int)Reader.get_value_float(0);
+                        g_HUDStaticBlend = (int)reader.GetValueFloat(0);
                     }
                 }
                 continue;
@@ -466,246 +466,246 @@ void LoadHudElementsFromIni()
 
             // Every factory whose name matches the header is asked in chain order; the first one
             // that returns an element wins.
-            HUDItem* Item = nullptr;
-            for (HUDItem_Factory* Factory = G_HudFactoryHead; Factory != nullptr;
-                 Factory = Factory->Next)
+            CHUDItem* item = nullptr;
+            for (CHUDItemFactory* factory = g_HUDFactoryHead; factory != nullptr;
+                 factory = factory->m_Next)
             {
-                if (!Reader.is_header(Factory->SectionName.Data))
+                if (!reader.IsHeader(factory->m_SectionName.data))
                     continue;
-                Item = Factory->Create(Reader);
-                if (Item != nullptr)
+                item = factory->Create(reader);
+                if (item != nullptr)
                     break;
             }
 
-            if (Item == nullptr)
+            if (item == nullptr)
             {
-                FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: HUD - unknown INI entry '%s'\n", kHudCpp,
-                      0x136, Reader.get_header_ptr());
+                g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: HUD - unknown INI entry '%s'\n", g_HUDCpp,
+                      0x136, reader.GetHeaderPtr());
                 continue;
             }
 
-            if (Item->Init())
+            if (item->Init())
             {
-                if (G_HudItemTail != nullptr)
+                if (g_HUDItemTail != nullptr)
                 {
-                    G_HudItemTail->Next = Item;
-                    G_HudItemTail = Item;
+                    g_HUDItemTail->m_Next = item;
+                    g_HUDItemTail = item;
                 }
                 else
                 {
-                    G_HudItemHead = Item;
-                    G_HudItemTail = Item;
+                    g_HUDItemHead = item;
+                    g_HUDItemTail = item;
                 }
             }
             else
             {
-                delete Item;
+                delete item;
             }
-        } while (Reader.read_header());
+        } while (reader.ReadHeader());
     }
 
     ResetMouseFlightState();
 }
 
-float HudVectorAngle(float X, float Y)
+float HUDVectorAngle(float x, float y)
 {
     // FUN_0053eb10.
-    float const AbsX = fabsf(X);
-    float const AbsY = fabsf(Y);
-    if (X == 0.0f && Y == 0.0f)
+    float const absX = fabsf(x);
+    float const absY = fabsf(y);
+    if (x == 0.0f && y == 0.0f)
         return 0.0f;
 
-    double const HalfPi = 1.5707963705062866;  // DAT_005dc88c
-    double const Pi = 3.1415927410125732;      // DAT_005c8a5c
-    double const MinusPi = -3.1415927410125732; // DAT_005df814
+    double const halfPi = 1.5707963705062866;  // DAT_005dc88c
+    double const pi = 3.1415927410125732;      // DAT_005c8a5c
+    double const minusPi = -3.1415927410125732; // DAT_005df814
 
-    if (AbsX > AbsY)
+    if (absX > absY)
     {
-        double const A = atan((double)Y / AbsX);
-        if (X > 0.0f)
-            return (float)(A - HalfPi);
-        return (float)(HalfPi - A);
+        double const a = atan((double)y / absX);
+        if (x > 0.0f)
+            return (float)(a - halfPi);
+        return (float)(halfPi - a);
     }
 
-    double const A = atan(-((double)X / AbsY));
-    if (!(Y < 0.0f))
-        return (float)A;
-    if (A > 0.0)
-        return (float)(Pi - A);
-    return (float)(MinusPi - A);
+    double const a = atan(-((double)x / absY));
+    if (!(y < 0.0f))
+        return (float)a;
+    if (a > 0.0)
+        return (float)(pi - a);
+    return (float)(minusPi - a);
 }
 
 // ============================================================================================
 // HUD_Steer
 // ============================================================================================
 
-HUD_Steer::HUD_Steer(INI_Reader& Reader)
+CHUD_Steer::CHUD_Steer(INIReader& reader)
 {
     // Inlined in FUN_004c84a0 after operator new(0x74).
-    ClientMeshHolderConstruct(&MeshHolder);
-    MeshHolder.UserFloats[4] = 1.0f;
-    MeshHolder.UserFloats[3] = 1.0f;
-    MeshHolder.UserFloats[2] = 1.0f;
-    MeshHolder.UserFloats[1] = 1.0f;
-    MeshHolder.UserFloats[0] = 1.0f;
-    MeshHolder.AnimOrArchIndex = -1;
-    Name = "Steer";
-    Byte38 = 0;
-    Target.set(nullptr);
-    Field44 = 0.2f;
-    Range = 200.0f;
-    Radius = 40.0f;
-    Byte48 = 0;
-    MeshHolder.LoadFromPath("interface\\hud\\HUD_steeringarrow.3db", 0, true);
+    ClientMeshHolderConstruct(&m_MeshHolder);
+    m_MeshHolder.m_UserFloats[4] = 1.0f;
+    m_MeshHolder.m_UserFloats[3] = 1.0f;
+    m_MeshHolder.m_UserFloats[2] = 1.0f;
+    m_MeshHolder.m_UserFloats[1] = 1.0f;
+    m_MeshHolder.m_UserFloats[0] = 1.0f;
+    m_MeshHolder.m_AnimOrArchIndex = -1;
+    m_Name = "Steer";
+    m_Byte38 = 0;
+    m_Target.Set(nullptr);
+    m_Field44 = 0.2f;
+    m_Range = 200.0f;
+    m_Radius = 40.0f;
+    m_Byte48 = 0;
+    m_MeshHolder.LoadFromPath("interface\\hud\\HUD_steeringarrow.3db", 0, true);
 
-    while (Reader.read_value())
+    while (reader.ReadValue())
     {
-        if (Reader.is_value("radius"))
-            Radius = Reader.get_value_float(0);
-        else if (Reader.is_value("range"))
-            Range = Reader.get_value_float(0);
+        if (reader.IsValue("radius"))
+            m_Radius = reader.GetValueFloat(0);
+        else if (reader.IsValue("range"))
+            m_Range = reader.GetValueFloat(0);
     }
 }
 
-HUD_Steer::~HUD_Steer()
+CHUD_Steer::~CHUD_Steer()
 {
     // FUN_004c8c20; the holder's own destructor then runs the same release again and finds
     // nothing.
-    if (MeshHolder.EngineInstance != InvalidInstanceIndex)
-        MeshHolder.ReleaseWithAnim();
+    if (m_MeshHolder.m_EngineInstance != INVALID_INSTANCE_INDEX)
+        m_MeshHolder.ReleaseWithAnim();
 }
 
-bool HUD_Steer::Slot1()
+bool CHUD_Steer::Slot1()
 {
     // LAB_004c8670.
-    return Byte38 != 0;
+    return m_Byte38 != 0;
 }
 
-void HUD_Steer::Render(FSpaceCamera* Camera, float DeltaSeconds)
+void CHUD_Steer::Render(CSpaceCamera* camera, float deltaSeconds)
 {
     // LAB_004c8680. Neither argument is read.
-    (void)Camera;
-    (void)DeltaSeconds;
+    (void)camera;
+    (void)deltaSeconds;
 
     // Shown unless the player's ship says otherwise -- its behaviour interface's steering
     // byte, then a tradelane ride or the letterbox hides it. Without a ship the arrow stays
     // enabled.
-    unsigned char bShow = 1;
-    CEqObj* const Ship = HudPlayerShip();
-    if (Ship != nullptr)
+    unsigned char show = 1;
+    CEqObj* const ship = HUDPlayerShip();
+    if (ship != nullptr)
     {
-        IBehaviorManager* const Behavior = Ship->get_behavior_interface();
-        if (Behavior != nullptr)
-            bShow = Behavior->bAllowUserSteering;
-        if (static_cast<CShip*>(Ship)->is_using_tradelane())
-            bShow = 0;
+        IBehaviorManager* const behavior = ship->GetBehaviorInterface();
+        if (behavior != nullptr)
+            show = behavior->m_AllowUserSteering;
+        if (static_cast<CShip*>(ship)->IsUsingTradelane())
+            show = 0;
         else if (IsLetterboxVisible())
-            bShow = 0;
+            show = 0;
     }
 
     // Under the 0.25s hold, only a locked mouse-flight draws.
     if (!IsMouseFlightHoldThresholdReached() && !IsMouseFlightLocked())
         return;
-    if (HudStatusIsTurretView() || HudStatusIsRearView())
+    if (HUDStatusIsTurretView() || HUDStatusIsRearView())
         return;
     if (ShouldSkipLocalServerTick())
         return;
-    if (bShow == 0)
+    if (show == 0)
         return;
 
-    int CursorX = 0;
-    int CursorY = 0;
-    int CursorZ = 0;
-    GetClientSoftwareCursor(&CursorX, &CursorY, &CursorZ);
-    int const SurfaceW = (int)G_RenderSurfaceWidth;   // DAT_00610850
-    int const SurfaceH = (int)G_RenderSurfaceHeight;  // DAT_00610854
+    int cursorX = 0;
+    int cursorY = 0;
+    int cursorZ = 0;
+    GetClientSoftwareCursor(&cursorX, &cursorY, &cursorZ);
+    int const surfaceW = (int)g_RenderSurfaceWidth;   // DAT_00610850
+    int const surfaceH = (int)g_RenderSurfaceHeight;  // DAT_00610854
 
     // The cursor's offset from the surface centre, divided by -(range * width * 0.00125), and
     // radius / range as the dead zone.
-    float const CursorYf = (float)HudSteerCursorY(CursorY);
-    float const HalfW = (float)(SurfaceW / 2);
-    float const HalfH = (float)(SurfaceH / 2);
+    float const cursorYf = (float)HUDSteerCursorY(cursorY);
+    float const halfW = (float)(surfaceW / 2);
+    float const halfH = (float)(surfaceH / 2);
     // Port-only Hor+: the steering circle is interface, scaled by height like the rest of it
     // (retail: the surface width SurfaceW).
-    float const RangePixels = (float)(
-        (double)Range * WidescreenEquivalentSurfaceWidth() * 0.0012499999720603228);
-    int const CursorYi = (int)CursorYf;
-    float const Cursor[3] = {(float)CursorX, (float)CursorYi, 0.0f};
-    Vector const Offset = {Cursor[0] - HalfW, Cursor[1] - HalfH, 0.0f}; // FUN_00423b60
-    Vector Dir;
-    HudVec3ScaleByInverse(&Dir, &Offset, -RangePixels);
-    float const DeadZone = (float)((double)Radius / Range);
+    float const rangePixels = (float)(
+        (double)m_Range * WidescreenEquivalentSurfaceWidth() * 0.0012499999720603228);
+    int const cursorYi = (int)cursorYf;
+    float const cursor[3] = {(float)cursorX, (float)cursorYi, 0.0f};
+    Vector const offset = {cursor[0] - halfW, cursor[1] - halfH, 0.0f}; // FUN_00423b60
+    Vector dir;
+    HUDVec3ScaleByInverse(&dir, &offset, -rangePixels);
+    float const deadZone = (float)((double)m_Radius / m_Range);
 
     // The length (FUN_00410190) clamped to 1, and zero inside the dead zone.
-    double const LengthExact = sqrt((double)Dir.x * Dir.x +
-                                    (double)Dir.y * Dir.y +
-                                    (double)Dir.z * Dir.z);
-    float Length = (float)LengthExact;
-    if (LengthExact > 1.0)
-        Length = 1.0f;
+    double const lengthExact = sqrt((double)dir.x * dir.x +
+                                    (double)dir.y * dir.y +
+                                    (double)dir.z * dir.z);
+    float length = (float)lengthExact;
+    if (lengthExact > 1.0)
+        length = 1.0f;
     // An unordered compare keeps the length.
-    if (Length <= DeadZone)
-        Length = 0.0f;
+    if (length <= deadZone)
+        length = 0.0f;
 
     // The arrow's roll; retail recomputes the cursor Y here.
-    int const CursorYi2 = (int)(float)HudSteerCursorY(CursorY);
-    float const Dx = (float)(CursorX - SurfaceW / 2);
-    float const Dy = (float)(SurfaceH / 2 - CursorYi2);
-    float const Angle = -HudVectorAngle(Dx, Dy);
+    int const cursorYi2 = (int)(float)HUDSteerCursorY(cursorY);
+    float const dx = (float)(cursorX - surfaceW / 2);
+    float const dy = (float)(surfaceH / 2 - cursorYi2);
+    float const angle = -HUDVectorAngle(dx, dy);
 
     Win3DBeginDraw();
 
     // The HUD chrome colour into the holder's user floats.
-    double const Inv255 = 0.003921568859368563; // DAT_005c7f68
-    MeshHolder.UserFloats[0] = (float)(G_HudChromeColorRgba[0] * Inv255);
-    MeshHolder.UserFloats[1] = (float)(G_HudChromeColorRgba[1] * Inv255);
-    MeshHolder.UserFloats[2] = (float)(G_HudChromeColorRgba[2] * Inv255);
-    MeshHolder.UserFloats[4] = (float)(G_HudChromeColorRgba[3] * Inv255);
+    double const inv255 = 0.003921568859368563; // DAT_005c7f68
+    m_MeshHolder.m_UserFloats[0] = (float)(g_HUDChromeColorRGBA[0] * inv255);
+    m_MeshHolder.m_UserFloats[1] = (float)(g_HUDChromeColorRGBA[1] * inv255);
+    m_MeshHolder.m_UserFloats[2] = (float)(g_HUDChromeColorRGBA[2] * inv255);
+    m_MeshHolder.m_UserFloats[4] = (float)(g_HUDChromeColorRGBA[3] * inv255);
 
     // The roll is multiplied by -0.99999994f (DAT_005d6ee0), not negated.
-    Matrix Rotation;
-    HudMatrixRotationY(&Rotation, 0.0f);
-    HudMatrixRotateRows12(&Rotation, 0.0f);
-    HudMatrixRotateRows01(&Rotation,
-                          (float)((double)Angle * -0.9999999403953552));
+    Matrix rotation;
+    HUDMatrixRotationY(&rotation, 0.0f);
+    HUDMatrixRotateRows12(&rotation, 0.0f);
+    HUDMatrixRotateRows01(&rotation,
+                          (float)((double)angle * -0.9999999403953552));
 
     // One arrow segment every 0.15 (DAT_005d6edc) while below the length: placed at
     // Rotation * (0, t * 0.265, 0) with z = -1, scaled by t * 0.5 + 0.1.
-    float const Step = 0.15000000596046448f;
-    float T = Step;
-    if (Step < Length)
+    float const step = 0.15000000596046448f;
+    float t = step;
+    if (step < length)
     {
         do
         {
-            Vector Local;
-            Local.x = 0.0f;
-            Local.y = (float)((double)T * 0.26499998569488525);
-            Local.z = 0.0f;
-            if (G_HudSteerMath == nullptr)
-                G_HudSteerMath = Acquire3DMathEngine();
-            Vector Placed;
-            G_HudSteerMath->TransformMatrix(Placed, Rotation, Local);
+            Vector local;
+            local.x = 0.0f;
+            local.y = (float)((double)t * 0.26499998569488525);
+            local.z = 0.0f;
+            if (g_HUDSteerMath == nullptr)
+                g_HUDSteerMath = Acquire3DMathEngine();
+            Vector placed;
+            g_HUDSteerMath->TransformMatrix(placed, rotation, local);
 
-            Transform Xform;
-            Xform.Rotation = Rotation;
-            Xform.Translation.x = Placed.x;
-            Xform.Translation.y = Placed.y;
-            Xform.Translation.z = -1.0f;
-            if (G_HudSteerMath == nullptr)
-                G_HudSteerMath = Acquire3DMathEngine();
-            float const Scale = (float)((double)T * 0.5 +
+            Transform xform;
+            xform.rotation = rotation;
+            xform.translation.x = placed.x;
+            xform.translation.y = placed.y;
+            xform.translation.z = -1.0f;
+            if (g_HUDSteerMath == nullptr)
+                g_HUDSteerMath = Acquire3DMathEngine();
+            float const scale = (float)((double)t * 0.5 +
                                                    0.10000000149011612);
-            G_HudSteerMath->Scale(Xform.Rotation, Xform.Rotation, Scale);
+            g_HUDSteerMath->Scale(xform.rotation, xform.rotation, scale);
 
-            DALib::g_Engine->SetInstanceMatrix(MeshHolder.EngineInstance, &Xform);
-            DALib::g_Engine->UpdateInstance(MeshHolder.EngineInstance, 0, nullptr);
-            DALib::g_Renderer->RenderInstance(Win3DGetCamera(), MeshHolder.EngineInstance, 1.0f, 0, nullptr,
+            DALib::g_Engine->SetInstanceMatrix(m_MeshHolder.m_EngineInstance, &xform);
+            DALib::g_Engine->UpdateInstance(m_MeshHolder.m_EngineInstance, 0, nullptr);
+            DALib::g_Renderer->RenderInstance(Win3DGetCamera(), m_MeshHolder.m_EngineInstance, 1.0f, 0, nullptr,
                                    nullptr);
 
             // The unrounded sum is compared against the length.
-            double const Sum = (double)T + Step;
-            T = (float)Sum;
-            if (!(Sum < Length))
+            double const sum = (double)t + step;
+            t = (float)sum;
+            if (!(sum < length))
                 break;
         } while (true);
     }
@@ -713,14 +713,14 @@ void HUD_Steer::Render(FSpaceCamera* Camera, float DeltaSeconds)
     Win3DEndDraw();
 }
 
-HUDItem* HUD_SteerFactory::Create(INI_Reader& Reader)
+CHUDItem* CHUD_SteerFactory::Create(INIReader& reader)
 {
     // FUN_004c84a0: operator new(0x74); a failed allocation returns 0.
-    return new HUD_Steer(Reader);
+    return new CHUD_Steer(reader);
 }
 
 namespace
 {
     // DAT_006733dc (XC entry LAB_004c82f0, atexit LAB_004c8310).
-    HUD_SteerFactory G_HudSteerFactory("Steer");
+    CHUD_SteerFactory g_HUDSteerFactory("Steer");
 }

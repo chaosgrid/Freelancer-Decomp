@@ -14,7 +14,7 @@
 // FUN_00580170 (scalar deleting dtor), and MouseOver / MouseLeave share LAB_00583120, which
 // forwards to MouseEnter. The IDataViewOwner face (+0x7c, 0x005e4978) keeps WinControl's.
 //
-// Each of the three buttons is one FScrollControlPart (0xa4 bytes); the thumb has two
+// Each of the three buttons is one ScrollControlPart (0xa4 bytes); the thumb has two
 // hardpoint transforms (its ends of travel) and a current transform interpolated between them
 // by the value.
 //
@@ -30,117 +30,117 @@
 #include <stdint.h>
 
 // One button of the bar (back plate +0x32c, next +0x3d0, prev +0x474).
-struct FScrollControlPart
+struct ScrollControlPart
 {
-    FClientMeshHolder Holder;    // +0x00 "<part>_mesh"
-    Vector Offset;              // +0x28 "<part>_offset"
-    Transform Xform;            // +0x34 the instance transform: Hp moved by Offset + position
-    Vector MouseSize;           // +0x64 "<part>_mouse" -- the half extents the ray is tested on
-    unsigned char bNoMeshRender; // +0x70 "<part>_no_mesh_render" -- skip the untinted pass
-    Transform Hp;               // +0x74 "<part>_hp" -- the parent's hardpoint (identity if none)
+    CClientMeshHolder holder;    // +0x00 "<part>_mesh"
+    Vector offset;              // +0x28 "<part>_offset"
+    Transform xform;            // +0x34 the instance transform: Hp moved by Offset + position
+    Vector mouseSize;           // +0x64 "<part>_mouse" -- the half extents the ray is tested on
+    unsigned char noMeshRender; // +0x70 "<part>_no_mesh_render" -- skip the untinted pass
+    Transform hp;               // +0x74 "<part>_hp" -- the parent's hardpoint (identity if none)
 };
 
-static_assert(sizeof(FScrollControlPart) == 0xa4, "ScrollControl part stride 0xa4");
-static_assert(offsetof(FScrollControlPart, Xform) == 0x34, "part +0x34 transform");
-static_assert(offsetof(FScrollControlPart, Hp) == 0x74, "part +0x74 hardpoint transform");
+static_assert(sizeof(ScrollControlPart) == 0xa4, "CScrollControl part stride 0xa4");
+static_assert(offsetof(ScrollControlPart, xform) == 0x34, "part +0x34 transform");
+static_assert(offsetof(ScrollControlPart, hp) == 0x74, "part +0x74 hardpoint transform");
 
-class ScrollControl : public WinControl
+class CScrollControl : public CWinControl
 {
 public:
     // FUN_0057fd50
-    ScrollControl();
+    CScrollControl();
     // FUN_00580190
-    ~ScrollControl() override;
+    ~CScrollControl() override;
 
     // FUN_00582120 (RET 0x6c) -- the argument list of CreateScrollControl after the name. A null
     // mesh leaves that holder alone; a null hardpoint name leaves that transform alone. A null
     // PrevMesh skips the whole prev block (offset, hardpoint, mouse, no-mesh-render), as retail.
-    void Init(char const* BackMesh, Vector const* BackOffset, char const* BackHp,
-              Vector const* BackMouse, bool bBackNoMeshRender, char const* NextMesh,
-              Vector const* NextOffset, char const* NextHp, Vector const* NextMouse,
-              bool bNextNoMeshRender, char const* PrevMesh, Vector const* PrevOffset,
-              char const* PrevHp, Vector const* PrevMouse, bool bPrevNoMeshRender,
-              char const* ThumbMesh, Vector const* NewThumbOffset0, Vector const* NewThumbOffset1,
-              char const* NewThumbHp0, char const* NewThumbHp1, Vector const* NewThumbMouse,
-              bool bNewThumbNoMeshRender, int NewMinRange, int NewMaxRange, int NewPageSize,
-              bool bNewSliderBehavior, bool bNewNoZEnable);
+    void Init(char const* backMesh, Vector const* backOffset, char const* backHP,
+              Vector const* backMouse, bool backNoMeshRender, char const* nextMesh,
+              Vector const* nextOffset, char const* nextHP, Vector const* nextMouse,
+              bool nextNoMeshRender, char const* prevMesh, Vector const* prevOffset,
+              char const* prevHP, Vector const* prevMouse, bool prevNoMeshRender,
+              char const* thumbMesh, Vector const* newThumbOffset0, Vector const* newThumbOffset1,
+              char const* newThumbHP0, char const* newThumbHP1, Vector const* newThumbMouse,
+              bool newThumbNoMeshRender, int newMinRange, int newMaxRange, int newPageSize,
+              bool newSliderBehavior, bool newNoZEnable);
 
     // --- Win3D / WinControl overrides ---
-    bool HitTest(Vector const* Ray) override;                          // slot 4  LAB_00583130
-    void SetPosition(Vector const* NewPosition) override;              // slot 5  LAB_00582aa0
-    void SetOrientation(Matrix const* NewOrientation) override;        // slot 7  FUN_00582ac0
-    bool Create(Win3D* NewParent, void* Data) override;               // slot 9  LAB_005815a0
+    bool HitTest(Vector const* ray) override;                          // slot 4  LAB_00583130
+    void SetPosition(Vector const* newPosition) override;              // slot 5  LAB_00582aa0
+    void SetOrientation(Matrix const* newOrientation) override;        // slot 7  FUN_00582ac0
+    bool Create(CWin3D* newParent, void* data) override;               // slot 9  LAB_005815a0
     void Update() override;                                           // slot 11 FUN_00582ae0
     void Draw() override;                                             // slot 13 LAB_005826e0
-    void MouseOver(Vector const* Ray) override;                        // slot 14 LAB_00583120
-    void MouseEnter(Vector const* Ray) override;                       // slot 15 LAB_005830a0
-    void MouseLeave(Vector const* Ray) override;                       // slot 16 LAB_00583120
-    bool MouseEvent(FWin3DMouseEvent const* Event) override;          // slot 19 LAB_00582c50
+    void MouseOver(Vector const* ray) override;                        // slot 14 LAB_00583120
+    void MouseEnter(Vector const* ray) override;                       // slot 15 LAB_005830a0
+    void MouseLeave(Vector const* ray) override;                       // slot 16 LAB_00583120
+    bool MouseEvent(Win3DMouseEvent const* event) override;          // slot 19 LAB_00582c50
     void RefreshAttachment() override;                                // slot 35 FUN_00401e90
-    intptr_t SetProperty(int Msg, uintptr_t A, uintptr_t B) override; // slot 42 FUN_005831b0
-    void AddAttachOffset(Vector const* Delta) override;                // slot 43 LAB_00583390
+    intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override; // slot 42 FUN_005831b0
+    void AddAttachOffset(Vector const* delta) override;                // slot 43 LAB_00583390
 
     // FUN_00580290 -- the thumb transform for the current value (valid only for
-    // Min < Max and Min <= Value <= Max; otherwise bThumbValid is cleared and nothing moves).
+    // Min < Max and Min <= Value <= Max; otherwise m_ThumbValid is cleared and nothing moves).
     void UpdateThumb();
     // FUN_005803d0 -- rebuild every part transform from its hardpoint, offset and the control's
     // position, push them to the engine, then UpdateThumb.
     void UpdateLayout();
-    // FUN_00580750 (RET 8) -- which way a click on the back plate pages: bPageTowardMin.
-    void ChoosePageDirection(unsigned ScreenX, unsigned ScreenY);
+    // FUN_00580750 (RET 8) -- which way a click on the back plate pages: m_PageTowardMin.
+    void ChoosePageDirection(unsigned screenX, unsigned screenY);
     // FUN_00580d00 -- one page towards the cursor, while the thumb has not reached it.
     void PageStep();
     // FUN_005811b0 (RET 8) -- the value under the cursor projected on the thumb's track.
-    void DragThumb(unsigned ScreenX, unsigned ScreenY);
+    void DragThumb(unsigned screenX, unsigned screenY);
     // FUN_00581560 -- parent->SetProperty(0x3e, this, Value).
     void NotifyValue();
 
-    FScrollControlPart Back;         // +0x32c "back_*"
-    FScrollControlPart Next;         // +0x3d0 "nextb_*"
-    FScrollControlPart Prev;         // +0x474 "prevb_*"
-    FClientMeshHolder ThumbHolder;   // +0x518 "thumb_mesh"
-    Transform ThumbStart;           // +0x540 ThumbHp0 moved by ThumbOffset0 + position
-    Transform ThumbEnd;             // +0x570 ThumbHp1 moved by ThumbOffset1 + position
-    Vector ThumbOffset0;            // +0x5a0 "thumb_offset0"
-    Vector ThumbOffset1;            // +0x5ac "thumb_offset1"
-    Transform ThumbXform;           // +0x5b8 the thumb now
-    Vector ThumbMouse;              // +0x5e8 "thumb_mouse"
-    unsigned char bThumbNoMeshRender; // +0x5f4 "thumb_no_mesh_render"
-    Transform ThumbHp0;             // +0x5f8 "thumb_hp0"
-    Transform ThumbHp1;             // +0x628 "thumb_hp1"
-    int MinRange;                    // +0x658 "min_range"
-    int MaxRange;                    // +0x65c "max_range"
-    int PageSize;                    // +0x660 "page_size" (ctor 1)
-    int Value;                       // +0x664
-    int Step;                        // +0x668 the button step (ctor 1; property 0x3c)
-    unsigned char bSliderBehavior;   // +0x66c "slider_behavior": a back click drags the thumb
-    unsigned char bThumbValid;       // +0x66d set by UpdateThumb
-    float RepeatTime;                // +0x670 the last auto-repeat; not set by the ctor
-    unsigned char bDragging;         // +0x674 the thumb follows the cursor
-    unsigned char bPaging;           // +0x675 the back plate is held: page every 0.3 s
-    unsigned char bNextPressed;      // +0x676 the next button is held: step every 0.3 s
-    unsigned char bPrevPressed;      // +0x677 the prev button is held
-    unsigned char bThumbHover;       // +0x678
-    unsigned char bNextHover;        // +0x679
-    unsigned char bPrevHover;        // +0x67a
-    unsigned char bPageTowardMin;    // +0x67b ChoosePageDirection; not set by the ctor
+    ScrollControlPart m_Back;         // +0x32c "back_*"
+    ScrollControlPart m_Next;         // +0x3d0 "nextb_*"
+    ScrollControlPart m_Prev;         // +0x474 "prevb_*"
+    CClientMeshHolder m_ThumbHolder;   // +0x518 "thumb_mesh"
+    Transform m_ThumbStart;           // +0x540 m_ThumbHP0 moved by m_ThumbOffset0 + position
+    Transform m_ThumbEnd;             // +0x570 m_ThumbHP1 moved by m_ThumbOffset1 + position
+    Vector m_ThumbOffset0;            // +0x5a0 "thumb_offset0"
+    Vector m_ThumbOffset1;            // +0x5ac "thumb_offset1"
+    Transform m_ThumbXform;           // +0x5b8 the thumb now
+    Vector m_ThumbMouse;              // +0x5e8 "thumb_mouse"
+    unsigned char m_ThumbNoMeshRender; // +0x5f4 "thumb_no_mesh_render"
+    Transform m_ThumbHP0;             // +0x5f8 "thumb_hp0"
+    Transform m_ThumbHP1;             // +0x628 "thumb_hp1"
+    int m_MinRange;                    // +0x658 "min_range"
+    int m_MaxRange;                    // +0x65c "max_range"
+    int m_PageSize;                    // +0x660 "page_size" (ctor 1)
+    int m_Value;                       // +0x664
+    int m_Step;                        // +0x668 the button step (ctor 1; property 0x3c)
+    unsigned char m_SliderBehavior;   // +0x66c "slider_behavior": a back click drags the thumb
+    unsigned char m_ThumbValid;       // +0x66d set by UpdateThumb
+    float m_RepeatTime;                // +0x670 the last auto-repeat; not set by the ctor
+    unsigned char m_Dragging;         // +0x674 the thumb follows the cursor
+    unsigned char m_Paging;           // +0x675 the back plate is held: page every 0.3 s
+    unsigned char m_NextPressed;      // +0x676 the next button is held: step every 0.3 s
+    unsigned char m_PrevPressed;      // +0x677 the prev button is held
+    unsigned char m_ThumbHover;       // +0x678
+    unsigned char m_NextHover;        // +0x679
+    unsigned char m_PrevHover;        // +0x67a
+    unsigned char m_PageTowardMin;    // +0x67b ChoosePageDirection; not set by the ctor
 
 private:
-    ScrollControl(ScrollControl const&) = delete;
-    ScrollControl& operator=(ScrollControl const&) = delete;
+    CScrollControl(CScrollControl const&) = delete;
+    CScrollControl& operator=(CScrollControl const&) = delete;
 };
 
-static_assert(sizeof(ScrollControl) == 0x67c, "retail ScrollControl is 0x67c bytes (0x00583508)");
-static_assert(offsetof(ScrollControl, Back) == 0x32c, "ScrollControl +0x32c back");
-static_assert(offsetof(ScrollControl, Next) == 0x3d0, "ScrollControl +0x3d0 next");
-static_assert(offsetof(ScrollControl, Prev) == 0x474, "ScrollControl +0x474 prev");
-static_assert(offsetof(ScrollControl, ThumbHolder) == 0x518, "ScrollControl +0x518 thumb");
-static_assert(offsetof(ScrollControl, ThumbXform) == 0x5b8, "ScrollControl +0x5b8 thumb xform");
-static_assert(offsetof(ScrollControl, ThumbHp1) == 0x628, "ScrollControl +0x628 thumb hp1");
-static_assert(offsetof(ScrollControl, MinRange) == 0x658, "ScrollControl +0x658 min");
-static_assert(offsetof(ScrollControl, RepeatTime) == 0x670, "ScrollControl +0x670 repeat time");
-static_assert(offsetof(ScrollControl, bPageTowardMin) == 0x67b, "ScrollControl +0x67b");
+static_assert(sizeof(CScrollControl) == 0x67c, "retail CScrollControl is 0x67c bytes (0x00583508)");
+static_assert(offsetof(CScrollControl, m_Back) == 0x32c, "CScrollControl +0x32c back");
+static_assert(offsetof(CScrollControl, m_Next) == 0x3d0, "CScrollControl +0x3d0 next");
+static_assert(offsetof(CScrollControl, m_Prev) == 0x474, "CScrollControl +0x474 prev");
+static_assert(offsetof(CScrollControl, m_ThumbHolder) == 0x518, "CScrollControl +0x518 thumb");
+static_assert(offsetof(CScrollControl, m_ThumbXform) == 0x5b8, "CScrollControl +0x5b8 thumb xform");
+static_assert(offsetof(CScrollControl, m_ThumbHP1) == 0x628, "CScrollControl +0x628 thumb hp1");
+static_assert(offsetof(CScrollControl, m_MinRange) == 0x658, "CScrollControl +0x658 min");
+static_assert(offsetof(CScrollControl, m_RepeatTime) == 0x670, "CScrollControl +0x670 repeat time");
+static_assert(offsetof(CScrollControl, m_PageTowardMin) == 0x67b, "CScrollControl +0x67b");
 
 // DAT_0067c4c4 -- set while a ScrollControl drags its thumb, cleared by the dtor, Update and
 // MouseEvent; retail never reads it.
-extern unsigned char G_ScrollControlDragging;
+extern unsigned char g_ScrollControlDragging;

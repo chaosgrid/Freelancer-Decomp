@@ -13,8 +13,8 @@
 #include "../../include/common_universe.h"
 #include "../../include/common_reputation.h"
 #include "../../include/server_sysdb.h"
-#include "../../include/server_gameobject.h" // GameObject's +0x154..+0x160 slots (StarSystem::remove_player/unload)
-#include "../../include/common_cobjdb.h"  // IObjDB::GetZoneDb (SrvAsteroid_UpdateSystem, FUN_06d03480)
+#include "../../include/server_gameobject.h" // GameObject's +0x154..+0x160 slots (StarSystem::RemovePlayer/unload)
+#include "../../include/common_cobjdb.h"  // IObjDB::GetZoneDB (SrvAsteroid_UpdateSystem, FUN_06d03480)
 #include "../../include/DALib.h"          // DALib::g_Data (SrvAsteroid's GetFileSysPath calls)
 #include "../../include/rpc_iclient.h"
 #include "../server_internal.h"
@@ -30,18 +30,18 @@
 //
 // Three levels, all owned by the Server.dll-static map DAT_06d8d980:
 //   std::map<unsigned int, SrvAsteroidSystem>   one per loaded system
-//     SrvAsteroidSystem::m_Fields               one FSrvAsteroidField per
+//     SrvAsteroidSystem::m_Fields               one SrvAsteroidField per
 //                                               CmnAsteroid::CAsteroidField
-//       FSrvAsteroidField::Cubes                one FSrvAsteroidCube per cube
+//       SrvAsteroidField::Cubes                one SrvAsteroidCube per cube
 //                                               that reported changes
-//         FSrvAsteroidCube::Objects             the server object standing in
+//         SrvAsteroidCube::Objects             the server object standing in
 //                                               for each live asteroid/mine
 // The containers are std:: containers, not VC6 layouts; every member keeps its retail
 // offset in a comment.
 //
 // The server objects are MedAsteroid (ctor FUN_06d04ba0, vtable .rdata:06d67894) and
 // MedMine (ctor FUN_06d04c70, vtable .rdata:06d67aec), declared in server_gameobject.h;
-// StarSystem makes them (create_med_asteroid / create_med_mine, FUN_06d09bb0 /
+// StarSystem makes them (CreateMedAsteroid / CreateMedMine, FUN_06d09bb0 /
 // FUN_06d09c80).
 // ===========================================================================
 
@@ -49,168 +49,168 @@ namespace SrvAsteroid {
 namespace {
 
 // DAT_06d8d980 (static initializer LAB_06d03270, atexit FUN_06d032a0).
-typedef std::map<unsigned int, SrvAsteroidSystem> FSrvAsteroidSystemMap;
+typedef std::map<unsigned int, SrvAsteroidSystem> SrvAsteroidSystemMap;
 
-FSrvAsteroidSystemMap GSrvAsteroidSystems;
+SrvAsteroidSystemMap g_SrvAsteroidSystems;
 
 } // namespace
 
 // FUN_06d032b0: 2 when the system is already loaded (ref-counted), else 1 after loading.
-int SrvAsteroid_LoadSystem(unsigned int SystemId, const char* Path) {
-    FSrvAsteroidSystemMap::iterator It = GSrvAsteroidSystems.find(SystemId);
-    if (It != GSrvAsteroidSystems.end()) {
-        ++It->second.m_RefCount;
+int SrvAsteroid_LoadSystem(unsigned int systemID, const char* path) {
+    SrvAsteroidSystemMap::iterator it = g_SrvAsteroidSystems.find(systemID);
+    if (it != g_SrvAsteroidSystems.end()) {
+        ++it->second.m_RefCount;
         return 2;
     }
-    It = GSrvAsteroidSystems.insert(std::make_pair(SystemId, SrvAsteroidSystem())).first;
-    ++It->second.m_RefCount;
-    It->second.m_SystemId = SystemId;
-    It->second.load(Path);
+    it = g_SrvAsteroidSystems.insert(std::make_pair(systemID, SrvAsteroidSystem())).first;
+    ++it->second.m_RefCount;
+    it->second.m_SystemID = systemID;
+    it->second.Load(path);
     return 1;
 }
 
 // FUN_06d03410: 0 when missing, 2 while still referenced, 1 after the erase.
-int SrvAsteroid_UnloadSystem(unsigned int SystemId) {
-    FSrvAsteroidSystemMap::iterator It = GSrvAsteroidSystems.find(SystemId);
-    if (It == GSrvAsteroidSystems.end())
+int SrvAsteroid_UnloadSystem(unsigned int systemID) {
+    SrvAsteroidSystemMap::iterator it = g_SrvAsteroidSystems.find(systemID);
+    if (it == g_SrvAsteroidSystems.end())
         return 0;
-    if (--It->second.m_RefCount != 0)
+    if (--it->second.m_RefCount != 0)
         return 2;
-    GSrvAsteroidSystems.erase(It);
+    g_SrvAsteroidSystems.erase(it);
     return 1;
 }
 
 // The value of a field entry's cube map, 0x24 bytes (offsets from FUN_06d04480).
-struct FSrvAsteroidCube {
-    CmnAsteroid::CAsteroidCube* Cube;              // +0x00
-    unsigned int SystemId;                         // +0x04 (FUN_06d04ab0 reads it for SysMap)
-    unsigned long CubeId;                          // +0x08
-    int CubeSize;                                  // +0x0c
+struct SrvAsteroidCube {
+    CmnAsteroid::AsteroidCube* m_Cube;              // +0x00
+    unsigned int m_SystemID;                         // +0x04 (FUN_06d04ab0 reads it for SysMap)
+    unsigned long m_CubeID;                          // +0x08
+    int m_CubeSize;                                  // +0x0c
     // +0x10..+0x20: asteroid_marker::AsteroidId -> the server object (node+0x10).
     // Size at +0x20 is what FUN_06d04480's prune pass tests (node+0x30).
-    std::map<unsigned long, GameObject*> Objects;
+    std::map<unsigned long, CSrvGameObject*> m_Objects;
 
-    FSrvAsteroidCube()
-        : Cube(nullptr)
-        , SystemId(0)
-        , CubeId(0)
-        , CubeSize(0xfa) {
+    SrvAsteroidCube()
+        : m_Cube(nullptr)
+        , m_SystemID(0)
+        , m_CubeID(0)
+        , m_CubeSize(0xfa) {
     }
 
-    // FUN_06d048f0 / FUN_06d046c0: destroy_notify on every object, in map order.
-    ~FSrvAsteroidCube() {
-        for (std::map<unsigned long, GameObject*>::iterator It = Objects.begin(); It != Objects.end(); ++It)
-            It->second->destroy_notify();
+    // FUN_06d048f0 / FUN_06d046c0: DestroyNotify on every object, in map order.
+    ~SrvAsteroidCube() {
+        for (std::map<unsigned long, CSrvGameObject*>::iterator it = m_Objects.begin(); it != m_Objects.end(); ++it)
+            it->second->DestroyNotify();
     }
 
-    void apply_marker(CmnAsteroid::asteroid_marker const* Marker);
+    void ApplyMarker(CmnAsteroid::AsteroidMarker const* marker);
 };
 
 // A field entry, operator_new(0x20).
-struct FSrvAsteroidField {
-    CmnAsteroid::CAsteroidField* Field;                   // +0x00
-    std::map<unsigned long, FSrvAsteroidCube> Cubes;      // +0x04..+0x14, keyed by CubeId
-    int CubeSize;                                         // +0x18
-    unsigned int SystemId;                                // +0x1c
+struct SrvAsteroidField {
+    CmnAsteroid::AsteroidField* m_Field;                   // +0x00
+    std::map<unsigned long, SrvAsteroidCube> m_Cubes;      // +0x04..+0x14, keyed by CubeId
+    int m_CubeSize;                                         // +0x18
+    unsigned int m_SystemID;                                // +0x1c
 
-    FSrvAsteroidField()
-        : Field(nullptr)
-        , CubeSize(0xfa)
-        , SystemId(0) {
+    SrvAsteroidField()
+        : m_Field(nullptr)
+        , m_CubeSize(0xfa)
+        , m_SystemID(0) {
     }
 
     // FUN_06d03fc0 (scalar deleting destructor FUN_06d038a0); the cube map's destructor
     // runs after this body, as in retail.
-    ~FSrvAsteroidField() {
-        if (Field != nullptr)
-            Field->Release();
+    ~SrvAsteroidField() {
+        if (m_Field != nullptr)
+            m_Field->Release();
     }
 
-    void set_field(CmnAsteroid::CAsteroidField* InField);
-    void load(char const* Path);
-    void update();
+    void SetField(CmnAsteroid::AsteroidField* inField);
+    void Load(char const* path);
+    void Update();
 };
 
-// FUN_06d03480 (cdecl). The argument is the StarSystem as an IObjDB; GetZoneDb gives its
+// FUN_06d03480 (cdecl). The argument is the StarSystem as an IObjDB; GetZoneDB gives its
 // Universe::ISystem, whose id (NicknameId in this port) keys the map.
-void SrvAsteroid_UpdateSystem(IObjDB* Db) {
-    Universe::ISystem const* Info = Db->GetZoneDb();
-    unsigned int SystemId = Info->NicknameId;
-    FSrvAsteroidSystemMap::iterator It = GSrvAsteroidSystems.find(SystemId);
-    if (It == GSrvAsteroidSystems.end())
+void SrvAsteroid_UpdateSystem(IObjDB* db) {
+    Universe::ISystem const* info = db->GetZoneDB();
+    unsigned int systemID = info->m_NicknameID;
+    SrvAsteroidSystemMap::iterator it = g_SrvAsteroidSystems.find(systemID);
+    if (it == g_SrvAsteroidSystems.end())
         return;
-    for (std::list<FSrvAsteroidField*>::iterator Field = It->second.m_Fields.begin();
-         Field != It->second.m_Fields.end(); ++Field)
-        (*Field)->update();
+    for (std::list<SrvAsteroidField*>::iterator field = it->second.m_Fields.begin();
+         field != it->second.m_Fields.end(); ++field)
+        (*field)->Update();
 }
 
 // FUN_06d03500 (cdecl), single player. No find first: an existing entry is kept and reused,
 // and its fields are mapped again.
-void SrvAsteroid_MapSystem(unsigned int SystemId) {
-    CmnAsteroid::CAsteroidSystem* Cmn = CmnAsteroid::Find(SystemId);
-    if (Cmn == nullptr)
+void SrvAsteroid_MapSystem(unsigned int systemID) {
+    CmnAsteroid::AsteroidSystem* cmn = CmnAsteroid::Find(systemID);
+    if (cmn == nullptr)
         return;
-    Cmn->AddRef();
-    FSrvAsteroidSystemMap::iterator It =
-        GSrvAsteroidSystems.insert(std::make_pair(SystemId, SrvAsteroidSystem())).first;
-    SrvAsteroidSystem& System = It->second;
-    ++System.m_RefCount;
-    System.set_cmn_system(Cmn);
-    System.map_asteroid_fields();
-    Cmn->Release();
+    cmn->AddRef();
+    SrvAsteroidSystemMap::iterator it =
+        g_SrvAsteroidSystems.insert(std::make_pair(systemID, SrvAsteroidSystem())).first;
+    SrvAsteroidSystem& system = it->second;
+    ++system.m_RefCount;
+    system.SetCmnSystem(cmn);
+    system.MapAsteroidFields();
+    cmn->Release();
 }
 
 // Retail .text:06d03710 (ordinal 17).
 SrvAsteroidSystem::SrvAsteroidSystem()
     : m_CmnSystem(nullptr)
-    , m_SystemId(0)
+    , m_SystemID(0)
     , m_RefCount(0) {
 }
 
 // Retail .text:06ce30d0 (ordinal 16): member-wise; CmnSystem without an AddRef, the entry
 // pointers shallow.
-SrvAsteroidSystem::SrvAsteroidSystem(const SrvAsteroidSystem& Other)
-    : m_CmnSystem(Other.m_CmnSystem)
-    , m_Fields(Other.m_Fields)
-    , m_SystemId(Other.m_SystemId)
-    , m_RefCount(Other.m_RefCount) {
+SrvAsteroidSystem::SrvAsteroidSystem(const SrvAsteroidSystem& other)
+    : m_CmnSystem(other.m_CmnSystem)
+    , m_Fields(other.m_Fields)
+    , m_SystemID(other.m_SystemID)
+    , m_RefCount(other.m_RefCount) {
 }
 
 // Retail .text:06d03740 (ordinal 22).
 SrvAsteroidSystem::~SrvAsteroidSystem() {
     if (m_CmnSystem != nullptr)
         m_CmnSystem->Release();
-    for (std::list<FSrvAsteroidField*>::iterator It = m_Fields.begin(); It != m_Fields.end(); ++It) {
-        if (*It != nullptr)
-            delete *It;
+    for (std::list<SrvAsteroidField*>::iterator it = m_Fields.begin(); it != m_Fields.end(); ++it) {
+        if (*it != nullptr)
+            delete *it;
     }
     m_Fields.clear();
 }
 
 // Retail .text:06ce3170 (ordinal 32): CmnSystem copied without AddRef; retail's self check
 // guards only the list assign.
-SrvAsteroidSystem& SrvAsteroidSystem::operator=(const SrvAsteroidSystem& Other) {
-    m_CmnSystem = Other.m_CmnSystem;
-    m_Fields = Other.m_Fields;
-    m_SystemId = Other.m_SystemId;
-    m_RefCount = Other.m_RefCount;
+SrvAsteroidSystem& SrvAsteroidSystem::operator=(const SrvAsteroidSystem& other) {
+    m_CmnSystem = other.m_CmnSystem;
+    m_Fields = other.m_Fields;
+    m_SystemID = other.m_SystemID;
+    m_RefCount = other.m_RefCount;
     return *this;
 }
 
 namespace {
 
 // .rdata:06d6777c -- the __FILE__ of SrvAsteroidSystem::load's FDUMP.
-char const* const SrvAsteroidSource = "E:\\FL\\Scratch\\Source\\Server\\Space\\SrvAsteroid.cpp";
+char const* const g_SrvAsteroidSource = "E:\\FL\\Scratch\\Source\\Server\\Space\\SrvAsteroid.cpp";
 
 // FUN_06d03cf0 (cdecl); the same body is CopyBoundedString in server_characterfile.cpp.
 // SrvAsteroidSystem::load inlines the null arm itself.
-unsigned int SrvAsteroid_CopyBounded(char* Dst, unsigned int Size, char const* Src) {
-    unsigned int Length = (unsigned int)strlen(Src);
-    if (!(Length < Size))
-        Length = Size - 1;
-    memcpy(Dst, Src, Length);
-    Dst[Length] = '\0';
-    return Length;
+unsigned int SrvAsteroid_CopyBounded(char* dst, unsigned int size, char const* src) {
+    unsigned int length = (unsigned int)strlen(src);
+    if (!(length < size))
+        length = size - 1;
+    memcpy(dst, src, length);
+    dst[length] = '\0';
+    return length;
 }
 
 } // namespace
@@ -218,102 +218,102 @@ unsigned int SrvAsteroid_CopyBounded(char* Dst, unsigned int Size, char const* S
 // Retail .text:06d038c0 (ordinal 498): every [Asteroids] section with both a "file" and a
 // "zone" becomes a field entry. A missing zone FDUMPs and retail then calls through it
 // anyway.
-void SrvAsteroidSystem::load(const char* Path) {
-    INI_Reader Reader;
-    char FullPath[0x100];
-    GetFileSysPath(FullPath, Path, DALib::g_Data);
-    if (!Reader.open(FullPath, false))
+void SrvAsteroidSystem::Load(const char* path) {
+    INIReader reader;
+    char fullPath[0x100];
+    GetFileSysPath(fullPath, path, DALib::g_Data);
+    if (!reader.Open(fullPath, false))
         return;
 
-    while (Reader.read_header()) {
-        if (!Reader.is_header("Asteroids"))
+    while (reader.ReadHeader()) {
+        if (!reader.IsHeader("Asteroids"))
             continue;
 
-        unsigned int FileLen = 0;
-        char FileName[0x100];
-        FileName[0] = '\0';
-        unsigned int ZoneLen = 0;
-        char ZoneName[0x40];
-        ZoneName[0] = '\0';
+        unsigned int fileLen = 0;
+        char fileName[0x100];
+        fileName[0] = '\0';
+        unsigned int zoneLen = 0;
+        char zoneName[0x40];
+        zoneName[0] = '\0';
 
-        while (Reader.read_value()) {
-            if (Reader.is_value("file")) {
-                char const* Value = Reader.get_value_string();
-                if (Value == nullptr) {
-                    FileLen = 0;
-                    FileName[0] = '\0';
+        while (reader.ReadValue()) {
+            if (reader.IsValue("file")) {
+                char const* value = reader.GetValueString();
+                if (value == nullptr) {
+                    fileLen = 0;
+                    fileName[0] = '\0';
                 } else {
-                    FileLen = SrvAsteroid_CopyBounded(FileName, 0x100, Value);
+                    fileLen = SrvAsteroid_CopyBounded(fileName, 0x100, value);
                 }
-            } else if (Reader.is_value("zone")) {
-                char const* Value = Reader.get_value_string();
-                if (Value == nullptr) {
-                    ZoneLen = 0;
-                    ZoneName[0] = '\0';
+            } else if (reader.IsValue("zone")) {
+                char const* value = reader.GetValueString();
+                if (value == nullptr) {
+                    zoneLen = 0;
+                    zoneName[0] = '\0';
                 } else {
-                    ZoneLen = SrvAsteroid_CopyBounded(ZoneName, 0x40, Value);
+                    zoneLen = SrvAsteroid_CopyBounded(zoneName, 0x40, value);
                 }
             }
         }
 
-        if (FileLen == 0 || ZoneLen == 0)
+        if (fileLen == 0 || zoneLen == 0)
             continue;
 
-        CmnAsteroid::CAsteroidField* Field = CmnAsteroid::CreateAsteroidField(m_SystemId);
-        m_Fields.push_back(new FSrvAsteroidField());
-        FSrvAsteroidField* Entry = m_Fields.back();
-        Entry->Field = Field;
-        if (Field != nullptr) {
-            Field->AddRef();
-            Entry->CubeSize = Entry->Field->CubeSize;
+        CmnAsteroid::AsteroidField* field = CmnAsteroid::CreateAsteroidField(m_SystemID);
+        m_Fields.push_back(new SrvAsteroidField());
+        SrvAsteroidField* entry = m_Fields.back();
+        entry->m_Field = field;
+        if (field != nullptr) {
+            field->AddRef();
+            entry->m_CubeSize = entry->m_Field->m_CubeSize;
         }
-        Entry->SystemId = m_SystemId;
+        entry->m_SystemID = m_SystemID;
 
-        Universe::IZone const* Zone = Universe::get_zone(m_SystemId, ZoneName);
-        if (Zone == nullptr)
-            FDUMP(kFdumpError, "%s(%d) : *** ERROR: AsteroidField linked to missing Zone (%s)",
-                  SrvAsteroidSource, 0xa1, ZoneName);
+        Universe::IZone const* zone = Universe::GetZone(m_SystemID, zoneName);
+        if (zone == nullptr)
+            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: AsteroidField linked to missing Zone (%s)",
+                  g_SrvAsteroidSource, 0xa1, zoneName);
         // Zone vtable +0x18, the shape id; retail discards the result. A null zone faults
         // here, as in retail.
-        (void)Zone->Shape;
-        Field->set_zone(Zone);
-        Entry->load(FileName);
+        (void)zone->m_Shape;
+        field->SetZone(zone);
+        entry->Load(fileName);
     }
 }
 
 // Retail .text:06d03d40 (ordinal 520): FUN_06d04480 on every field entry.
-void SrvAsteroidSystem::update() {
-    for (std::list<FSrvAsteroidField*>::iterator It = m_Fields.begin(); It != m_Fields.end(); ++It)
-        (*It)->update();
+void SrvAsteroidSystem::Update() {
+    for (std::list<SrvAsteroidField*>::iterator it = m_Fields.begin(); it != m_Fields.end(); ++it)
+        (*it)->Update();
 }
 
 // Retail .text:06d03d70 (ordinal 514).
-void SrvAsteroidSystem::set_sys_id(unsigned int SystemId) {
-    m_SystemId = SystemId;
+void SrvAsteroidSystem::SetSysID(unsigned int systemID) {
+    m_SystemID = systemID;
 }
 
 // Retail .text:06d03d80 (ordinal 511). The previous pointer is NOT released.
-void SrvAsteroidSystem::set_cmn_system(CmnAsteroid::CAsteroidSystem* Sys) {
-    m_CmnSystem = Sys;
-    if (Sys == nullptr) {
-        m_SystemId = 0;
+void SrvAsteroidSystem::SetCmnSystem(CmnAsteroid::AsteroidSystem* sys) {
+    m_CmnSystem = sys;
+    if (sys == nullptr) {
+        m_SystemID = 0;
         return;
     }
-    Sys->AddRef();
-    m_SystemId = m_CmnSystem->get_sys_id();
+    sys->AddRef();
+    m_SystemID = m_CmnSystem->GetSysID();
 }
 
 // Retail .text:06d03db0 (ordinal 504). No null check on CmnSystem.
-void SrvAsteroidSystem::map_asteroid_fields() {
-    CmnAsteroid::CAsteroidField* Field = m_CmnSystem->FindFirst();
-    while (Field != nullptr) {
-        Field->AddRef();
-        m_Fields.push_back(new FSrvAsteroidField());
-        FSrvAsteroidField* Entry = m_Fields.back();
-        Entry->set_field(Field);
-        Entry->SystemId = m_SystemId;
-        Field->Release();
-        Field = m_CmnSystem->FindNext();
+void SrvAsteroidSystem::MapAsteroidFields() {
+    CmnAsteroid::AsteroidField* field = m_CmnSystem->FindFirst();
+    while (field != nullptr) {
+        field->AddRef();
+        m_Fields.push_back(new SrvAsteroidField());
+        SrvAsteroidField* entry = m_Fields.back();
+        entry->SetField(field);
+        entry->m_SystemID = m_SystemID;
+        field->Release();
+        field = m_CmnSystem->FindNext();
     }
 }
 
@@ -331,79 +331,79 @@ int SrvAsteroidSystem::Release() {
 // [Field] cube_size / fill_dist / empty_cube_frequency are ftol'd ints; with a field set,
 // the reader is rewound for CAsteroidField::load and the two values stored (the frequency
 // as a float).
-void FSrvAsteroidField::load(char const* Path) {
-    int FillDist = 0;
-    int EmptyFreq = 0;
-    INI_Reader Reader;
-    char FullPath[0x100];
-    GetFileSysPath(FullPath, Path, DALib::g_Data);
-    if (!Reader.open(FullPath, false))
+void SrvAsteroidField::Load(char const* path) {
+    int fillDist = 0;
+    int emptyFreq = 0;
+    INIReader reader;
+    char fullPath[0x100];
+    GetFileSysPath(fullPath, path, DALib::g_Data);
+    if (!reader.Open(fullPath, false))
         return;
 
-    INI_Reader::State Start;
-    Reader.get_state(Start);
-    while (Reader.read_header()) {
-        if (!Reader.is_header("Field"))
+    INIReader::State start;
+    reader.GetState(start);
+    while (reader.ReadHeader()) {
+        if (!reader.IsHeader("Field"))
             continue;
-        while (Reader.read_value()) {
+        while (reader.ReadValue()) {
             // x87: ftol straight on the unrounded ST0 (64-bit truncation, low dword stored).
-            if (Reader.is_value("cube_size"))
-                CubeSize = (int)(long long)Reader.get_value_float(0);
-            else if (Reader.is_value("fill_dist"))
-                FillDist = (int)(long long)Reader.get_value_float(0);
-            else if (Reader.is_value("empty_cube_frequency"))
-                EmptyFreq = (int)(long long)Reader.get_value_float(0);
+            if (reader.IsValue("cube_size"))
+                m_CubeSize = (int)(long long)reader.GetValueFloat(0);
+            else if (reader.IsValue("fill_dist"))
+                fillDist = (int)(long long)reader.GetValueFloat(0);
+            else if (reader.IsValue("empty_cube_frequency"))
+                emptyFreq = (int)(long long)reader.GetValueFloat(0);
         }
     }
 
-    if (Field == nullptr)
+    if (m_Field == nullptr)
         return;
-    Reader.set_state(Start);
-    Field->load(Reader, CubeSize);
-    Field->FillDist = FillDist;
-    Field->EmptyFreq = (float)EmptyFreq;
+    reader.SetState(start);
+    m_Field->Load(reader, m_CubeSize);
+    m_Field->m_FillDist = fillDist;
+    m_Field->m_EmptyFreq = (float)emptyFreq;
 }
 
 // FUN_06d04480 (thiscall on the entry); callers SrvAsteroidSystem::update and FUN_06d03480.
 // Each changed marker is applied to its cube record (created on first sight); then every
 // record with no objects is erased.
-void FSrvAsteroidField::update() {
-    CmnAsteroid::asteroid_marker* Marker = Field->get_changes();
-    while (Marker != nullptr) {
-        FSrvAsteroidCube* Record;
-        std::map<unsigned long, FSrvAsteroidCube>::iterator It = Cubes.find(Marker->CubeId);
-        if (It == Cubes.end()) {
-            It = Cubes.insert(std::make_pair(Marker->CubeId, FSrvAsteroidCube())).first;
-            Record = &It->second;
-            CmnAsteroid::CAsteroidCube* Cube = Field->find_cube(Marker->CubeId);
-            if (Cube != nullptr) {
-                Record->Cube = Cube;
-                Record->CubeId = Cube->get_id();
-                Record->CubeSize = CubeSize;
-                Record->SystemId = SystemId;
+void SrvAsteroidField::Update() {
+    CmnAsteroid::AsteroidMarker* marker = m_Field->GetChanges();
+    while (marker != nullptr) {
+        SrvAsteroidCube* record;
+        std::map<unsigned long, SrvAsteroidCube>::iterator it = m_Cubes.find(marker->cubeID);
+        if (it == m_Cubes.end()) {
+            it = m_Cubes.insert(std::make_pair(marker->cubeID, SrvAsteroidCube())).first;
+            record = &it->second;
+            CmnAsteroid::AsteroidCube* cube = m_Field->FindCube(marker->cubeID);
+            if (cube != nullptr) {
+                record->m_Cube = cube;
+                record->m_CubeID = cube->GetID();
+                record->m_CubeSize = m_CubeSize;
+                record->m_SystemID = m_SystemID;
             }
         } else {
-            Record = &It->second;
+            record = &it->second;
         }
-        Record->apply_marker(Marker);
-        Marker = Marker->Next;
+        record->ApplyMarker(marker);
+        marker = marker->next;
     }
 
-    std::map<unsigned long, FSrvAsteroidCube>::iterator It = Cubes.begin();
-    while (It != Cubes.end()) {
-        if (It->second.Objects.size() == 0)
-            It = Cubes.erase(It);
+    std::map<unsigned long, SrvAsteroidCube>::iterator it = m_Cubes.begin();
+    while (it != m_Cubes.end()) {
+        if (it->second.m_Objects.size() == 0)
+            it = m_Cubes.erase(it);
         else
-            ++It;
+            ++it;
     }
 }
 
 // FUN_06d04810. The previous field is not released.
-void FSrvAsteroidField::set_field(CmnAsteroid::CAsteroidField* InField) {
-    Field = InField;
-    if (InField != nullptr) {
-        InField->AddRef();
-        CubeSize = Field->CubeSize;
+void SrvAsteroidField::SetField(CmnAsteroid::AsteroidField* inField) {
+    m_Field = inField;
+    if (inField != nullptr) {
+        inField->AddRef();
+        m_CubeSize = m_Field->m_CubeSize;
     }
 }
 
@@ -412,31 +412,31 @@ void FSrvAsteroidField::set_field(CmnAsteroid::CAsteroidField* InField) {
 // radius, read through cobject() with no class narrowing) or a MedAsteroid, with no end
 // check on the SysMap lookup. An active one with an object calls get_position and drops the
 // result.
-void FSrvAsteroidCube::apply_marker(CmnAsteroid::asteroid_marker const* Marker) {
-    std::map<unsigned long, GameObject*>::iterator It = Objects.find(Marker->AsteroidId);
-    if (!Marker->bCubeActive) {
-        if (It != Objects.end()) {
-            It->second->destroy_notify();
-            Objects.erase(It);
+void SrvAsteroidCube::ApplyMarker(CmnAsteroid::AsteroidMarker const* marker) {
+    std::map<unsigned long, CSrvGameObject*>::iterator it = m_Objects.find(marker->asteroidID);
+    if (!marker->cubeActive) {
+        if (it != m_Objects.end()) {
+            it->second->DestroyNotify();
+            m_Objects.erase(it);
         }
         return;
     }
-    if (It == Objects.end()) {
-        StarSystem& System = SysDB::SysMap.find(SystemId)->second;
-        GameObject* Obj = nullptr;
-        if (Marker->bMine) {
-            MedMine* const Mine = System.create_med_mine(Marker->ObjId);
-            Archetype::Asteroid const* const Arch =
-                static_cast<Archetype::Asteroid const*>(Mine->cobject()->get_archetype());
-            Mine->arm(Arch->DetectRadius, SystemId);
-            Obj = Mine;
+    if (it == m_Objects.end()) {
+        CStarSystem& system = SysDB::g_SysMap.find(m_SystemID)->second;
+        CSrvGameObject* obj = nullptr;
+        if (marker->mine) {
+            CSrvMedMine* const mine = system.CreateMedMine(marker->objID);
+            Archetype::CAsteroidArchetype const* const arch =
+                static_cast<Archetype::CAsteroidArchetype const*>(mine->Cobject()->GetArchetype());
+            mine->Arm(arch->m_DetectRadius, m_SystemID);
+            obj = mine;
         } else {
-            Obj = System.create_med_asteroid(Marker->ObjId);
+            obj = system.CreateMedAsteroid(marker->objID);
         }
-        Objects.insert(std::map<unsigned long, GameObject*>::value_type(Marker->AsteroidId, Obj));
+        m_Objects.insert(std::map<unsigned long, CSrvGameObject*>::value_type(marker->asteroidID, obj));
         return;
     }
-    It->second->get_position();
+    it->second->GetPosition();
 }
 
 // ---------------------------------------------------------------------------
@@ -445,229 +445,229 @@ void FSrvAsteroidCube::apply_marker(CmnAsteroid::asteroid_marker const* Marker) 
 // ---------------------------------------------------------------------------
 
 // FUN_06d04ba0 (vtables .rdata:06d67894 / 06d67814 / 06d67808).
-MedAsteroid::MedAsteroid()
+CSrvMedAsteroid::CSrvMedAsteroid()
     : Field_0x60(0)
     , Field_0x64(nullptr)
 {
 }
 
 // FUN_06d04c00 (scalar deleting destructor FUN_06d04bd0).
-MedAsteroid::~MedAsteroid()
+CSrvMedAsteroid::~CSrvMedAsteroid()
 {
     if (Field_0x64 != nullptr)
         operator delete(Field_0x64);
 }
 
 // LAB_06d02cb0: returns false; the same body sits in 21 slots across Server.dll's wrappers.
-bool MedAsteroid::create(Archetype::Root* Arch)
+bool CSrvMedAsteroid::Create(Archetype::CRootArchetype* arch)
 {
-    (void)Arch;
+    (void)arch;
     return false;
 }
 
 // LAB_06d02cb0 -- see MedAsteroid::create.
-bool MedMine::create(Archetype::Root* Arch)
+bool CSrvMedMine::Create(Archetype::CRootArchetype* arch)
 {
-    (void)Arch;
+    (void)arch;
     return false;
 }
 
 // LAB_06d04c30, shared by MedAsteroid and MedMine. Unlike Ship::find
 // (GameObject::FindOfClass), advise runs only on a hit.
-bool MedAsteroid::find(unsigned int const& Id)
+bool CSrvMedAsteroid::Find(unsigned int const& id)
 {
-    Object = CObject::Find(Id, CObject::ClassAsteroid);
-    if (Object != nullptr)
-        advise(true);
-    return Object != nullptr;
+    m_Object = CObject::Find(id, CObject::CLASS_ASTEROID);
+    if (m_Object != nullptr)
+        Advise(true);
+    return m_Object != nullptr;
 }
 
-// LAB_06d04c30 -- see MedAsteroid::find (the same body, ClassAsteroid 0x1003).
-bool MedMine::find(unsigned int const& Id)
+// LAB_06d04c30 -- see MedAsteroid::find (the same body, CLASS_ASTEROID 0x1003).
+bool CSrvMedMine::Find(unsigned int const& id)
 {
-    Object = CObject::Find(Id, CObject::ClassAsteroid);
-    if (Object != nullptr)
-        advise(true);
-    return Object != nullptr;
+    m_Object = CObject::Find(id, CObject::CLASS_ASTEROID);
+    if (m_Object != nullptr)
+        Advise(true);
+    return m_Object != nullptr;
 }
 
 // Empty (.text:06d28880, ICF-folded with IServerImpl::Connect).
-void MedAsteroid::damage_sub_obj(FSubObjDamage const& Hit, DamageList& Damage)
+void CSrvMedAsteroid::DamageSubObj(SubObjDamage const& hit, DamageList& damage)
 {
-    (void)Hit;
-    (void)Damage;
+    (void)hit;
+    (void)damage;
 }
 
 // Empty (.text:06d28880).
-void MedAsteroid::munition_hit(FMunitionImpact const& Hit, DamageList& Damage)
+void CSrvMedAsteroid::MunitionHit(MunitionImpact const& hit, DamageList& damage)
 {
-    (void)Hit;
-    (void)Damage;
+    (void)hit;
+    (void)damage;
 }
 
 // Empty (.text:06d28880).
-void MedAsteroid::explosion_hit(ExplosionDamageEvent const& Blast, DamageList& Damage)
+void CSrvMedAsteroid::ExplosionHit(ExplosionDamageEvent const& blast, DamageList& damage)
 {
-    (void)Blast;
-    (void)Damage;
+    (void)blast;
+    (void)damage;
 }
 
 // Empty (.text:06ce1050). MedMine does NOT override this slot; it keeps GameObject's
 // FUN_06ceee70.
-void MedAsteroid::apply_damage_list(DamageList& Damage)
+void CSrvMedAsteroid::ApplyDamageList(DamageList& damage)
 {
-    (void)Damage;
+    (void)damage;
 }
 
 // FUN_06d04c70 (vtables .rdata:06d67aec / 06d67a6c / 06d67a60, CObjectCB .rdata:06d67a54 at
 // +0x60). Retail leaves +0x64, +0x68, +0x6c..+0x74 and +0x84 for arm() to write; the port
 // zeroes them.
-MedMine::MedMine()
-    : Phantom(nullptr)
-    , IntruderCount(0)
-    , Explosion(nullptr)
-    , RechargeTimer(1.0f)
-    , RechargeTime(1.0f)
-    , ExplosionOffset(0.0f)
+CSrvMedMine::CSrvMedMine()
+    : m_Phantom(nullptr)
+    , m_IntruderCount(0)
+    , m_Explosion(nullptr)
+    , m_RechargeTimer(1.0f)
+    , m_RechargeTime(1.0f)
+    , m_ExplosionOffset(0.0f)
 {
-    Direction = {0.0f, 0.0f, 0.0f};
+    m_Direction = {0.0f, 0.0f, 0.0f};
 }
 
 // FUN_06d04ce0 (scalar deleting destructor FUN_06d04cb0). No null test before
 // DestroyPhantom.
-MedMine::~MedMine()
+CSrvMedMine::~CSrvMedMine()
 {
-    PhySys::DestroyPhantom(Phantom);
-    Phantom = nullptr;
+    PhySys::DestroyPhantom(m_Phantom);
+    m_Phantom = nullptr;
 }
 
 // Empty (.text:06d28880).
-void MedMine::damage_sub_obj(FSubObjDamage const& Hit, DamageList& Damage)
+void CSrvMedMine::DamageSubObj(SubObjDamage const& hit, DamageList& damage)
 {
-    (void)Hit;
-    (void)Damage;
+    (void)hit;
+    (void)damage;
 }
 
 // Empty (.text:06d28880).
-void MedMine::munition_hit(FMunitionImpact const& Hit, DamageList& Damage)
+void CSrvMedMine::MunitionHit(MunitionImpact const& hit, DamageList& damage)
 {
-    (void)Hit;
-    (void)Damage;
+    (void)hit;
+    (void)damage;
 }
 
 // Empty (.text:06d28880).
-void MedMine::explosion_hit(ExplosionDamageEvent const& Blast, DamageList& Damage)
+void CSrvMedMine::ExplosionHit(ExplosionDamageEvent const& blast, DamageList& damage)
 {
-    (void)Blast;
-    (void)Damage;
+    (void)blast;
+    (void)damage;
 }
 
 // Empty (.text:06d28880) -- MedMine's own +0x1bc (.rdata:06d67ca8).
-void MedMine::Slot1bc(unsigned int Arg1, unsigned int Arg2)
+void CSrvMedMine::Slot1bc(unsigned int arg1, unsigned int arg2)
 {
-    (void)Arg1;
-    (void)Arg2;
+    (void)arg1;
+    (void)arg2;
 }
 
 // FUN_06d04d60: a phantom of the detect radius at the mine's position, listening through
 // the CObjectCB sub-object (+0x60), attached to the raw CBase::Object; then the explosion,
 // offset and recharge time from the archetype. Name[1..9] of the parms is never written
 // (stack garbage in retail).
-void MedMine::arm(float DetectRadius, unsigned int SystemId)
+void CSrvMedMine::Arm(float detectRadius, unsigned int systemID)
 {
-    IntruderCount = 0;
+    m_IntruderCount = 0;
 
-    PhySys::PhantomParms Parms;
-    Parms.bPhysicalUnmoveable = 0;
-    Parms.bResolveCompoundMindists = 0;
-    Parms.Name[0] = '\0';
-    Parms.Orientation = Matrix(1.0f, 0.0f, 0.0f,
+    PhySys::PhantomParms parms;
+    parms.physicalUnmoveable = 0;
+    parms.resolveCompoundMindists = 0;
+    parms.name[0] = '\0';
+    parms.orientation = Matrix(1.0f, 0.0f, 0.0f,
                                0.0f, 1.0f, 0.0f,
                                0.0f, 0.0f, 1.0f);
-    Parms.SystemId = SystemId;
-    Parms.Position = get_position();
-    Parms.Listener = static_cast<PhySys::CObjectCB*>(this);
+    parms.systemID = systemID;
+    parms.position = GetPosition();
+    parms.listener = static_cast<PhySys::CObjectCB*>(this);
 
-    PhySys::CreatePhantom(Parms, DetectRadius, Phantom);
-    PhySys::AttachPhantom(Object, Phantom);
-    PhySys::SetCollisionStatePhantom(Phantom, true);
+    PhySys::CreatePhantom(parms, detectRadius, m_Phantom);
+    PhySys::AttachPhantom(m_Object, m_Phantom);
+    PhySys::SetCollisionStatePhantom(m_Phantom, true);
 
-    Archetype::Asteroid const* const Arch =
-        static_cast<Archetype::Asteroid const*>(Object->get_archetype());
-    Explosion = Archetype::GetExplosion(Arch->ExplosionArch);
-    ExplosionOffset = Arch->ExplosionOffset;
-    RechargeTime = Arch->RechargeTime;
-    RechargeTimer = Arch->RechargeTime;
+    Archetype::CAsteroidArchetype const* const arch =
+        static_cast<Archetype::CAsteroidArchetype const*>(m_Object->GetArchetype());
+    m_Explosion = Archetype::GetExplosion(arch->m_ExplosionArch);
+    m_ExplosionOffset = arch->m_ExplosionOffset;
+    m_RechargeTime = arch->m_RechargeTime;
+    m_RechargeTimer = arch->m_RechargeTime;
 }
 
 // LAB_06d04e50 -- MedMine's update (+0x16c). While an intruder is inside and the recharge
 // timer has run out, the mine explodes (when the explosion has a radius and any damage
 // above 0.0001, DAT_06d65190) and the mine-explosion packet goes out; a failed explosion
 // test skips only the explode call, not the packet or the timer reset.
-bool MedMine::update(float Dt)
+bool CSrvMedMine::Update(float dt)
 {
-    if (RechargeTimer < RechargeTime)
-        RechargeTimer = Dt + RechargeTimer;
+    if (m_RechargeTimer < m_RechargeTime)
+        m_RechargeTimer = dt + m_RechargeTimer;
 
-    if (IntruderCount != 0 && RechargeTimer >= RechargeTime) {
-        ExplosionDamageEvent Blast;
-        Blast.ExplodingObjId = get_id();
-        Blast.InflictorId = get_id();
-        Blast.Cause = DamageCause::Mine;
-        Blast.Position = get_position();
-        Blast.Explosion = Explosion;
-        Blast.SkipCollisionGroup = nullptr;
-        if (Explosion != nullptr && Explosion->Radius > 0.0001 &&
-            (Explosion->Impulse > 0.0001 || Explosion->HullDamage > 0.0001 ||
-             Explosion->EnergyDamage > 0.0001))
-            OwnerSystem->explode(Blast);
+    if (m_IntruderCount != 0 && m_RechargeTimer >= m_RechargeTime) {
+        ExplosionDamageEvent blast;
+        blast.explodingObjID = GetID();
+        blast.inflictorID = GetID();
+        blast.cause = DamageCause::MINE;
+        blast.position = GetPosition();
+        blast.explosion = m_Explosion;
+        blast.skipCollisionGroup = nullptr;
+        if (m_Explosion != nullptr && m_Explosion->m_Radius > 0.0001 &&
+            (m_Explosion->m_Impulse > 0.0001 || m_Explosion->m_HullDamage > 0.0001 ||
+             m_Explosion->m_EnergyDamage > 0.0001))
+            m_OwnerSystem->Explode(blast);
 
-        FMineExplosion Rec;
-        Rec.Offset.x = ExplosionOffset * Direction.x;
-        Rec.Offset.y = ExplosionOffset * Direction.y;
-        Rec.Offset.z = ExplosionOffset * Direction.z;
-        Rec.MineId = get_id();
-        OwnerSystem->send_mine_explosion(Rec);
-        RechargeTimer = 0.0f;
+        MineExplosion rec;
+        rec.offset.x = m_ExplosionOffset * m_Direction.x;
+        rec.offset.y = m_ExplosionOffset * m_Direction.y;
+        rec.offset.z = m_ExplosionOffset * m_Direction.z;
+        rec.mineID = GetID();
+        m_OwnerSystem->SendMineExplosion(rec);
+        m_RechargeTimer = 0.0f;
     }
-    return !is_destroyed();
+    return !IsDestroyed();
 }
 
 // LAB_06d04fb0 -- CObjectCB slot 0 (this + 0x60). A ship root counts as an intruder; the
 // direction is from the mine to the ARGUMENT's own position (not its root), normalised with
 // no zero test.
-void MedMine::added(CObject* Obj)
+void CSrvMedMine::Added(CObject* obj)
 {
-    CObject* const Root = GetRoot(Obj);
-    if (Root == nullptr)
+    CObject* const root = GetRoot(obj);
+    if (root == nullptr)
         return;
-    if (!IsObjectClass(Root, CObject::ClassShip))
+    if (!IsObjectClass(root, CObject::CLASS_SHIP))
         return;
 
-    Vector const& MinePos = get_position();
-    Direction.x = Obj->WorldPosition.x - MinePos.x;
-    Direction.y = Obj->WorldPosition.y - MinePos.y;
-    Direction.z = Obj->WorldPosition.z - MinePos.z;
+    Vector const& minePos = GetPosition();
+    m_Direction.x = obj->m_WorldPosition.x - minePos.x;
+    m_Direction.y = obj->m_WorldPosition.y - minePos.y;
+    m_Direction.z = obj->m_WorldPosition.z - minePos.z;
 
-    float const Length = sqrtf((Direction.x * Direction.x + Direction.y * Direction.y) +
-                               Direction.z * Direction.z);
-    float const Inverse = 1.0f / Length;
-    Direction.x = Inverse * Direction.x;
-    Direction.y = Inverse * Direction.y;
-    Direction.z = Inverse * Direction.z;
+    float const length = sqrtf((m_Direction.x * m_Direction.x + m_Direction.y * m_Direction.y) +
+                               m_Direction.z * m_Direction.z);
+    float const inverse = 1.0f / length;
+    m_Direction.x = inverse * m_Direction.x;
+    m_Direction.y = inverse * m_Direction.y;
+    m_Direction.z = inverse * m_Direction.z;
 
-    ++IntruderCount;
+    ++m_IntruderCount;
 }
 
 // LAB_06d05070 -- CObjectCB slot 1.
-void MedMine::deleted(CObject* Obj)
+void CSrvMedMine::Deleted(CObject* obj)
 {
-    CObject* const Root = GetRoot(Obj);
-    if (Root == nullptr)
+    CObject* const root = GetRoot(obj);
+    if (root == nullptr)
         return;
-    if (!IsObjectClass(Root, CObject::ClassShip))
+    if (!IsObjectClass(root, CObject::CLASS_SHIP))
         return;
-    --IntruderCount;
+    --m_IntruderCount;
 }
 
 } // namespace SrvAsteroid

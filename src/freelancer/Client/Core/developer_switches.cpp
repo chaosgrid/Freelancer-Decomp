@@ -7,117 +7,117 @@
 
 #include "Core/game_options.h"
 #include "Core/globals.h"
-#include "Interface/UIPage/ui_page.h" // G_bUiPageLayoutFrames (DAT_0067dbc4)
+#include "Interface/UIPage/ui_page.h" // g_UIPageLayoutFrames (DAT_0067dbc4)
 
 #include "common_ini.h"
 #include "dacom.h" // FDUMP
 
 #include <string.h>
 
-unsigned char G_bDevNavMapTeleport = 0;
-unsigned char G_bDevNavMapZoneOutlines = 0;
+unsigned char g_DevNavMapTeleport = 0;
+unsigned char g_DevNavMapZoneOutlines = 0;
 
 namespace
 {
-    char const kDeveloperSwitchesSource[] = "developer_switches.cpp";
+    char const g_DeveloperSwitchesSource[] = "developer_switches.cpp";
 
     // The value into every descriptor row called Name (index 0x2f has two rows). The descriptor
     // table is read only by LoadStartupConfig's scatter, so setting the value right after the
     // scatter is setting the row's default. Names compare without case, as INI_Reader compares
     // section and key names. False when no row has the name.
-    bool SetGameOptionByName(const char* Name, int Value)
+    bool SetGameOptionByName(const char* name, int value)
     {
-        bool bFound = false;
-        for (int Row = 0; Row < GGameOptionDescCount; ++Row)
+        bool found = false;
+        for (int row = 0; row < GAME_OPTION_DESC_COUNT; ++row)
         {
-            if (_stricmp(GGameOptionDescs[Row].Name, Name) == 0)
+            if (_stricmp(g_GameOptionDescs[row].name, name) == 0)
             {
-                g_display.options[GGameOptionDescs[Row].Index] = Value;
-                bFound = true;
+                g_Display.m_Options[g_GameOptionDescs[row].index] = value;
+                found = true;
             }
         }
-        return bFound;
+        return found;
     }
 
-    unsigned char ReadSwitch(INI_Reader& Reader)
+    unsigned char ReadSwitch(INIReader& reader)
     {
-        return Reader.get_value_bool(0) ? 1 : 0;
+        return reader.GetValueBool(0) ? 1 : 0;
     }
 
     // One notice per switch that is on.
-    void LogSwitchOn(unsigned char bOn, const char* Key)
+    void LogSwitchOn(unsigned char on, const char* key)
     {
-        if (bOn != 0)
+        if (on != 0)
         {
-            FDUMP(kFdumpNotice, "%s(%d) : NOTICE:General:Developer: %s is on\n",
-                  kDeveloperSwitchesSource, __LINE__, Key);
+            g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:Developer: %s is on\n",
+                  g_DeveloperSwitchesSource, __LINE__, key);
         }
     }
 }
 
-void LoadDeveloperSwitches(const char* IniPath)
+void LoadDeveloperSwitches(const char* iniPath)
 {
-    INI_Reader Reader;
-    if (!Reader.open(IniPath, false))
+    INIReader reader;
+    if (!reader.Open(iniPath, false))
         return;
-    if (!Reader.read_header())
+    if (!reader.ReadHeader())
         return;
     do
     {
-        if (!Reader.is_header("Developer"))
+        if (!reader.IsHeader("Developer"))
             continue;
-        while (Reader.read_value())
+        while (reader.ReadValue())
         {
-            if (Reader.is_value("nav_map_teleport"))
+            if (reader.IsValue("nav_map_teleport"))
             {
-                G_bDevNavMapTeleport = ReadSwitch(Reader);
+                g_DevNavMapTeleport = ReadSwitch(reader);
             }
-            else if (Reader.is_value("nav_map_zone_outlines"))
+            else if (reader.IsValue("nav_map_zone_outlines"))
             {
-                G_bDevNavMapZoneOutlines = ReadSwitch(Reader);
+                g_DevNavMapZoneOutlines = ReadSwitch(reader);
             }
-            else if (Reader.is_value("run_when_inactive"))
+            else if (reader.IsValue("run_when_inactive"))
             {
                 // Retail's only store is LoadStartupConfig's 0 (0x00562225).
-                g_display.present_when_inactive = (char)ReadSwitch(Reader);
+                g_Display.m_PresentWhenInactive = (char)ReadSwitch(reader);
             }
-            else if (Reader.is_value("menu_layout_frames"))
+            else if (reader.IsValue("menu_layout_frames"))
             {
-                G_bUiPageLayoutFrames = ReadSwitch(Reader);
+                g_UIPageLayoutFrames = ReadSwitch(reader);
             }
-            else if (Reader.is_value("option"))
+            else if (reader.IsValue("option"))
             {
                 // Field 0 lives in the reader's scratch buffer until the next get_value_* call.
-                char Name[0x40];
-                Name[0] = '\0';
-                CopyBoundedString(Name, sizeof(Name), Reader.get_value_string(0));
+                char name[0x40];
+                name[0] = '\0';
+                CopyBoundedString(name, sizeof(name), reader.GetValueString(0));
                 // A missing or empty value ("option = HUD" or "option = HUD,") is not applied.
-                bool bApplied = false;
-                int Value = 0;
-                if (Reader.get_num_parameters() >= 2 && Reader.get_value_string(1)[0] != '\0')
+                bool applied = false;
+                int value = 0;
+                if (reader.GetNumParameters() >= 2 && reader.GetValueString(1)[0] != '\0')
                 {
-                    Value = Reader.get_value_int(1);
-                    bApplied = SetGameOptionByName(Name, Value);
+                    value = reader.GetValueInt(1);
+                    applied = SetGameOptionByName(name, value);
                 }
-                if (bApplied)
+                if (applied)
                 {
-                    FDUMP(kFdumpNotice, "%s(%d) : NOTICE:General:Developer: option %s is %d\n",
-                          kDeveloperSwitchesSource, __LINE__, Name, Value);
+                    g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:Developer: option %s is %d\n",
+                          g_DeveloperSwitchesSource, __LINE__, name, value);
                 }
                 else
                 {
-                    FDUMP(kFdumpWarning,
+                    g_Fdump(FDUMP_WARNING,
                           "%s(%d) : *** WARNING: Developer: option \"%s\" ignored: no option of "
                           "that name, or no value\n",
-                          kDeveloperSwitchesSource, __LINE__, Name);
+                          g_DeveloperSwitchesSource, __LINE__, name);
                 }
             }
             // allow_multiple_instances and missions_cannot_fail have their own readers.
         }
-    } while (Reader.read_header());
+    } while (reader.ReadHeader());
 
-    LogSwitchOn(G_bDevNavMapTeleport, "nav_map_teleport");
-    LogSwitchOn(G_bDevNavMapZoneOutlines, "nav_map_zone_outlines");
-    LogSwitchOn((unsigned char)g_display.present_when_inactive, "run_when_inactive");
-    LogSwitchOn(G_bUiPageLayoutFrames, "menu_layout_frames");
+    LogSwitchOn(g_DevNavMapTeleport, "nav_map_teleport");
+    LogSwitchOn(g_DevNavMapZoneOutlines, "nav_map_zone_outlines");
+    LogSwitchOn((unsigned char)g_Display.m_PresentWhenInactive, "run_when_inactive");
+    LogSwitchOn(g_UIPageLayoutFrames, "menu_layout_frames");
 }

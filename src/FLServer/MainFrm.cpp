@@ -9,7 +9,7 @@
 #include "StdAfx.h"
 
 #include "MainFrm.h"
-#include "FLServer.h"           // GApp
+#include "FLServer.h"           // g_App
 #include "ServerControl.h"      // LoadStringChecked
 
 #include "remoteclient.h"       // GetNumClients, GetClientStats, ClientStats
@@ -25,8 +25,8 @@ namespace
 {
 	// .data:00425978 — the status bar panes: the stretching message pane and the uptime pane
 	// (0xe707, string 59143 "Time: 00:00:00" in ServerResources.dll).
-	const UINT kIndicatorUptime = 0xe707;
-	const UINT GStatusIndicators[] = { ID_SEPARATOR, kIndicatorUptime };
+	const UINT INDICATOR_UPTIME = 0xe707;
+	const UINT g_StatusIndicators[] = { ID_SEPARATOR, INDICATOR_UPTIME };
 
 	// Port-only: the panes of the five update handlers retail compiles but never connects
 	// (OnUpdateTraffic 004121a0 .. OnUpdatePacketsIn 00412430). Their indicator ids are the ids
@@ -34,89 +34,89 @@ namespace
 	// handler's text (MFC sizes a pane by its id's string): 0xe706 "0000000.00 kbi, 0000000.00
 	// kbo", 0xe708 "Connects: 00", 0xe709 "0000  bp/s", 0xe70a "PktOut: 00000", 0xe70b "PktIn:
 	// 00000". Retail's code names none of these ids; the panes follow the order of the ids.
-	const UINT kIndicatorTraffic = 0xe706;
-	const UINT kIndicatorConnects = 0xe708;
-	const UINT kIndicatorThroughput = 0xe709;
-	const UINT kIndicatorPacketsOut = 0xe70a;
-	const UINT kIndicatorPacketsIn = 0xe70b;
-	const UINT GTrafficStatusIndicators[] = { ID_SEPARATOR, kIndicatorTraffic, kIndicatorUptime,
-		kIndicatorConnects, kIndicatorThroughput, kIndicatorPacketsOut, kIndicatorPacketsIn };
+	const UINT INDICATOR_TRAFFIC = 0xe706;
+	const UINT INDICATOR_CONNECTS = 0xe708;
+	const UINT INDICATOR_THROUGHPUT = 0xe709;
+	const UINT INDICATOR_PACKETS_OUT = 0xe70a;
+	const UINT INDICATOR_PACKETS_IN = 0xe70b;
+	const UINT g_TrafficStatusIndicators[] = { ID_SEPARATOR, INDICATOR_TRAFFIC, INDICATOR_UPTIME,
+		INDICATOR_CONNECTS, INDICATOR_THROUGHPUT, INDICATOR_PACKETS_OUT, INDICATOR_PACKETS_IN };
 
 	// Port-only: [Developer] server_traffic_panes of freelancer.ini, read by OnCreate.
-	bool GbTrafficPanes = false;
+	bool g_TrafficPanes = false;
 
 	// The freelancer.ini beside the program, the file InitInstance later reads through
-	// FServerControl::SetIniPath; the frame is created before that. Read into memory and
+	// ServerControl::SetINIPath; the frame is created before that. Read into memory and
 	// parsed with INI_Reader::open_memory, as Content.dll reads its [Developer] key.
 	bool ReadServerTrafficPanesSwitch()
 	{
-		char ModulePath[MAX_PATH];
-		if (GetModuleFileNameA(NULL, ModulePath, MAX_PATH) == 0)
+		char modulePath[MAX_PATH];
+		if (GetModuleFileNameA(NULL, modulePath, MAX_PATH) == 0)
 		{
 			return false;
 		}
-		char Drive[_MAX_DRIVE];
-		char Dir[_MAX_DIR];
-		_splitpath(ModulePath, Drive, Dir, NULL, NULL);
-		char IniPath[MAX_PATH];
-		_makepath(IniPath, Drive, Dir, "freelancer.ini", NULL);
+		char drive[_MAX_DRIVE];
+		char dir[_MAX_DIR];
+		_splitpath(modulePath, drive, dir, NULL, NULL);
+		char iniPath[MAX_PATH];
+		_makepath(iniPath, drive, dir, "freelancer.ini", NULL);
 
-		HANDLE File = CreateFileA(IniPath, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING,
+		HANDLE file = CreateFileA(iniPath, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING,
 			FILE_ATTRIBUTE_NORMAL, NULL);
-		if (File == INVALID_HANDLE_VALUE)
+		if (file == INVALID_HANDLE_VALUE)
 		{
 			return false;
 		}
-		DWORD Bytes = GetFileSize(File, NULL);
-		char* Buffer = (Bytes != INVALID_FILE_SIZE && Bytes != 0) ? (char*)malloc(Bytes) : NULL;
-		DWORD BytesRead = 0;
-		bool bRead = Buffer != NULL && ReadFile(File, Buffer, Bytes, &BytesRead, NULL) != FALSE &&
-			BytesRead == Bytes;
-		CloseHandle(File);
+		DWORD bytes = GetFileSize(file, NULL);
+		char* buffer = (bytes != INVALID_FILE_SIZE && bytes != 0) ? (char*)malloc(bytes) : NULL;
+		DWORD bytesRead = 0;
+		bool read = buffer != NULL && ReadFile(file, buffer, bytes, &bytesRead, NULL) != FALSE &&
+			bytesRead == bytes;
+		CloseHandle(file);
 
 		// open_memory keeps its own copy of the text.
-		INI_Reader Reader;
-		bool bOpen = bRead && Reader.open_memory(Buffer, Bytes);
-		free(Buffer);
-		if (!bOpen || !Reader.read_header())
+		INIReader reader;
+		bool open = read && reader.OpenMemory(buffer, bytes);
+		free(buffer);
+		if (!open || !reader.ReadHeader())
 		{
 			return false;
 		}
-		bool bOn = false;
+		bool on = false;
 		do
 		{
-			if (!Reader.is_header("Developer"))
+			if (!reader.IsHeader("Developer"))
 			{
 				continue;
 			}
-			while (Reader.read_value())
+			while (reader.ReadValue())
 			{
-				if (Reader.is_value("server_traffic_panes"))
+				if (reader.IsValue("server_traffic_panes"))
 				{
-					bOn = Reader.get_value_bool(0);
+					on = reader.GetValueBool(0);
 				}
 			}
-		} while (Reader.read_header());
-		return bOn;
+		} while (reader.ReadHeader());
+		return on;
 	}
 
 	// .data:00427d98 / .data:00428528 — RemoteClient's per-client counters at the last and the
 	// previous 1 s sample (16 records of 0x78 bytes each); OnTimer zeroes both once, guarded by
 	// .data:00428cb0.
-	ClientStats GClientStats[0x10];
-	ClientStats GPrevClientStats[0x10];
-	bool GbClientStatsCleared = false;
+	ClientStats g_ClientStats[0x10];
+	ClientStats g_PrevClientStats[0x10];
+	bool g_ClientStatsCleared = false;
 
 	// .rdata:0041dea8 (1/1024: bytes to KB) and .rdata:0041deb0 (0.001: bits to kbit).
-	const double GBytesToKb = 0.0009765625;
-	const double GBitsToKbit = 0.001;
+	const double BYTES_TO_KB = 0.0009765625;
+	const double BITS_TO_KBIT = 0.001;
 
 	// OnCreate's two timers. 0x111 drives the bandwidth sample in OnTimer; 0x112 is set and
 	// killed but OnTimer does not test for it.
-	const UINT_PTR BandwidthSampleTimerId = 0x111;
-	const UINT BandwidthSampleMs = 1000;
-	const UINT_PTR Timer112Id = 0x112;
-	const UINT Timer112Ms = 11000;
+	const UINT_PTR BANDWIDTH_SAMPLE_TIMER_ID = 0x111;
+	const UINT BANDWIDTH_SAMPLE_MS = 1000;
+	const UINT_PTR TIMER112_ID = 0x112;
+	const UINT TIMER112_MS = 11000;
 }
 
 IMPLEMENT_DYNCREATE(CMainFrame, CFrameWnd)
@@ -126,282 +126,282 @@ BEGIN_MESSAGE_MAP(CMainFrame, CFrameWnd)
 	ON_WM_CREATE()
 	ON_WM_TIMER()
 	ON_WM_CLOSE()
-	ON_UPDATE_COMMAND_UI(kIndicatorUptime, &CMainFrame::OnUpdateUptime)
+	ON_UPDATE_COMMAND_UI(INDICATOR_UPTIME, &CMainFrame::OnUpdateUptime)
 	// Port-only: the five traffic panes. Only those panes ask for these ids, and they exist
 	// only with server_traffic_panes on, so without it the entries are never reached.
-	ON_UPDATE_COMMAND_UI(kIndicatorTraffic, &CMainFrame::OnUpdateTraffic)
-	ON_UPDATE_COMMAND_UI(kIndicatorConnects, &CMainFrame::OnUpdateConnects)
-	ON_UPDATE_COMMAND_UI(kIndicatorThroughput, &CMainFrame::OnUpdateThroughput)
-	ON_UPDATE_COMMAND_UI(kIndicatorPacketsOut, &CMainFrame::OnUpdatePacketsOut)
-	ON_UPDATE_COMMAND_UI(kIndicatorPacketsIn, &CMainFrame::OnUpdatePacketsIn)
+	ON_UPDATE_COMMAND_UI(INDICATOR_TRAFFIC, &CMainFrame::OnUpdateTraffic)
+	ON_UPDATE_COMMAND_UI(INDICATOR_CONNECTS, &CMainFrame::OnUpdateConnects)
+	ON_UPDATE_COMMAND_UI(INDICATOR_THROUGHPUT, &CMainFrame::OnUpdateThroughput)
+	ON_UPDATE_COMMAND_UI(INDICATOR_PACKETS_OUT, &CMainFrame::OnUpdatePacketsOut)
+	ON_UPDATE_COMMAND_UI(INDICATOR_PACKETS_IN, &CMainFrame::OnUpdatePacketsIn)
 END_MESSAGE_MAP()
 
 // .text:00411f40
 CMainFrame::CMainFrame()
 {
-	TotalBytes = 0;
-	BytesReceived = 0;
-	BytesSent = 0;
-	PrevTotalBytes = 0;
-	ThroughputBits = 0;
-	PacketsSent = 0;
-	PacketsReceived = 0;
-	PrevSampleTime = 0;
-	SampleTime = 0;
-	ClientCount = 0;
+	m_TotalBytes = 0;
+	m_BytesReceived = 0;
+	m_BytesSent = 0;
+	m_PrevTotalBytes = 0;
+	m_ThroughputBits = 0;
+	m_PacketsSent = 0;
+	m_PacketsReceived = 0;
+	m_PrevSampleTime = 0;
+	m_SampleTime = 0;
+	m_ClientCount = 0;
 	// winbase.h #defines GetCurrentTime() as GetTickCount(), so VC6 compiled CTime::GetCurrentTime
 	// into CTime::GetTickCount (the MFC42 import retail calls); ATL's CTime names it the same.
-	StartTime = CTime::GetTickCount();
-	BandwidthLog = NULL;
+	m_StartTime = CTime::GetTickCount();
+	m_BandwidthLog = NULL;
 }
 
 // .text:00412020
 CMainFrame::~CMainFrame()
 {
-	if (BandwidthLog != NULL)
+	if (m_BandwidthLog != NULL)
 	{
-		fclose(BandwidthLog);
-		BandwidthLog = NULL;
+		fclose(m_BandwidthLog);
+		m_BandwidthLog = NULL;
 	}
 }
 
 // .text:004120b0
-BOOL CMainFrame::LoadFrame(UINT IdResource, DWORD DefaultStyle, CWnd* ParentWnd, CCreateContext* Context)
+BOOL CMainFrame::LoadFrame(UINT idResource, DWORD defaultStyle, CWnd* parentWnd, CCreateContext* context)
 {
-	DefaultStyle &= ~WS_THICKFRAME;
-	return CFrameWnd::LoadFrame(IdResource, DefaultStyle, ParentWnd, Context);
+	defaultStyle &= ~WS_THICKFRAME;
+	return CFrameWnd::LoadFrame(idResource, defaultStyle, parentWnd, context);
 }
 
 // .text:004120d0
-int CMainFrame::OnCreate(LPCREATESTRUCT CreateStruct)
+int CMainFrame::OnCreate(LPCREATESTRUCT createStruct)
 {
-	if (CFrameWnd::OnCreate(CreateStruct) == -1)
+	if (CFrameWnd::OnCreate(createStruct) == -1)
 	{
 		return -1;
 	}
-	if (!StatusBar.Create(this, WS_CHILD | WS_VISIBLE | CBRS_BOTTOM, AFX_IDW_STATUS_BAR)) // 0x50008200, 0xe801
+	if (!m_StatusBar.Create(this, WS_CHILD | WS_VISIBLE | CBRS_BOTTOM, AFX_IDW_STATUS_BAR)) // 0x50008200, 0xe801
 	{
 		return -1;
 	}
 	// Port-only: with [Developer] server_traffic_panes the five traffic panes as well.
-	GbTrafficPanes = ReadServerTrafficPanesSwitch();
-	const UINT* Indicators = GbTrafficPanes ? GTrafficStatusIndicators : GStatusIndicators;
-	int IndicatorCount = GbTrafficPanes ? (int)(sizeof(GTrafficStatusIndicators) / sizeof(UINT)) : 2;
-	if (!StatusBar.SetIndicators(Indicators, IndicatorCount))
+	g_TrafficPanes = ReadServerTrafficPanesSwitch();
+	const UINT* indicators = g_TrafficPanes ? g_TrafficStatusIndicators : g_StatusIndicators;
+	int indicatorCount = g_TrafficPanes ? (int)(sizeof(g_TrafficStatusIndicators) / sizeof(UINT)) : 2;
+	if (!m_StatusBar.SetIndicators(indicators, indicatorCount))
 	{
 		return -1;
 	}
-	::SetTimer(m_hWnd, BandwidthSampleTimerId, BandwidthSampleMs, NULL);
-	::SetTimer(m_hWnd, Timer112Id, Timer112Ms, NULL);
-	CMenu* Menu = CMenu::FromHandle(::GetMenu(m_hWnd));
-	if (Menu != NULL)
+	::SetTimer(m_hWnd, BANDWIDTH_SAMPLE_TIMER_ID, BANDWIDTH_SAMPLE_MS, NULL);
+	::SetTimer(m_hWnd, TIMER112_ID, TIMER112_MS, NULL);
+	CMenu* menu = CMenu::FromHandle(::GetMenu(m_hWnd));
+	if (menu != NULL)
 	{
-		DeleteMenu(Menu->m_hMenu, 5, MF_BYPOSITION);
+		DeleteMenu(menu->m_hMenu, 5, MF_BYPOSITION);
 	}
 	return 0;
 }
 
 // .text:00412180 — the base's answer normalised to 0/1.
-BOOL CMainFrame::PreCreateWindow(CREATESTRUCT& Cs)
+BOOL CMainFrame::PreCreateWindow(CREATESTRUCT& cs)
 {
-	return CFrameWnd::PreCreateWindow(Cs) != 0 ? TRUE : FALSE;
+	return CFrameWnd::PreCreateWindow(cs) != 0 ? TRUE : FALSE;
 }
 
 // .text:004121a0 — "%.2f kbi, %.2f kbo" (0xf028).
-void CMainFrame::OnUpdateTraffic(CCmdUI* CmdUI)
+void CMainFrame::OnUpdateTraffic(CCmdUI* cmdUI)
 {
-	CString Format;
-	LoadStringChecked(Format, 0xf028);
-	char Text[0x40];
-	sprintf(Text, (LPCTSTR)Format, (double)BytesReceived * GBytesToKb, (double)BytesSent * GBytesToKb);
-	CmdUI->SetText(Text);
+	CString format;
+	LoadStringChecked(format, 0xf028);
+	char text[0x40];
+	sprintf(text, (LPCTSTR)format, (double)m_BytesReceived * BYTES_TO_KB, (double)m_BytesSent * BYTES_TO_KB);
+	cmdUI->SetText(text);
 }
 
 // .text:00412270 — "Connects: %02d" (0xf029).
-void CMainFrame::OnUpdateConnects(CCmdUI* CmdUI)
+void CMainFrame::OnUpdateConnects(CCmdUI* cmdUI)
 {
-	CString Format;
-	LoadStringChecked(Format, 0xf029);
-	char Text[0x40];
-	sprintf(Text, (LPCTSTR)Format, ClientCount);
-	CmdUI->SetText(Text);
+	CString format;
+	LoadStringChecked(format, 0xf029);
+	char text[0x40];
+	sprintf(text, (LPCTSTR)format, m_ClientCount);
+	cmdUI->SetText(text);
 }
 
 // .text:00412300 — "%03.2f kbp/s" (0xf02a).
-void CMainFrame::OnUpdateThroughput(CCmdUI* CmdUI)
+void CMainFrame::OnUpdateThroughput(CCmdUI* cmdUI)
 {
-	CString Format;
-	LoadStringChecked(Format, 0xf02a);
-	char Text[0x40];
-	sprintf(Text, (LPCTSTR)Format, (double)ThroughputBits * GBitsToKbit);
-	CmdUI->SetText(Text);
+	CString format;
+	LoadStringChecked(format, 0xf02a);
+	char text[0x40];
+	sprintf(text, (LPCTSTR)format, (double)m_ThroughputBits * BITS_TO_KBIT);
+	cmdUI->SetText(text);
 }
 
 // .text:004123a0 — "PktOut: %05d" (0xf02b).
-void CMainFrame::OnUpdatePacketsOut(CCmdUI* CmdUI)
+void CMainFrame::OnUpdatePacketsOut(CCmdUI* cmdUI)
 {
-	CString Format;
-	LoadStringChecked(Format, 0xf02b);
-	char Text[0x40];
-	sprintf(Text, (LPCTSTR)Format, PacketsSent);
-	CmdUI->SetText(Text);
+	CString format;
+	LoadStringChecked(format, 0xf02b);
+	char text[0x40];
+	sprintf(text, (LPCTSTR)format, m_PacketsSent);
+	cmdUI->SetText(text);
 }
 
 // .text:00412430 — "PktIn: %05d" (0xf02c).
-void CMainFrame::OnUpdatePacketsIn(CCmdUI* CmdUI)
+void CMainFrame::OnUpdatePacketsIn(CCmdUI* cmdUI)
 {
-	CString Format;
-	LoadStringChecked(Format, 0xf02c);
-	char Text[0x40];
-	sprintf(Text, (LPCTSTR)Format, PacketsReceived);
-	CmdUI->SetText(Text);
+	CString format;
+	LoadStringChecked(format, 0xf02c);
+	char text[0x40];
+	sprintf(text, (LPCTSTR)format, m_PacketsReceived);
+	cmdUI->SetText(text);
 }
 
 // .text:004124c0 — the uptime pane: "%D:%H:%M:%S" since the frame was built. Retail measures
 // the text in the status bar's font and widens pane 0 (not the uptime pane) to that width
 // with SBPS_STRETCH added.
-void CMainFrame::OnUpdateUptime(CCmdUI* CmdUI)
+void CMainFrame::OnUpdateUptime(CCmdUI* cmdUI)
 {
-	CString Uptime("00:00:00:00");
-	CString Text("");
-	CTimeSpan Span = CTime::GetTickCount() - StartTime;   // GetCurrentTime macro, see the ctor
-	Uptime = Span.Format("%D:%H:%M:%S");
-	Text = Text + Uptime;
+	CString uptime("00:00:00:00");
+	CString text("");
+	CTimeSpan span = CTime::GetTickCount() - m_StartTime;   // GetCurrentTime macro, see the ctor
+	uptime = span.Format("%D:%H:%M:%S");
+	text = text + uptime;
 
-	HFONT Font = (HFONT)::SendMessageA(StatusBar.m_hWnd, WM_GETFONT, 0, 0);
-	SIZE Extent;
+	HFONT font = (HFONT)::SendMessageA(m_StatusBar.m_hWnd, WM_GETFONT, 0, 0);
+	SIZE extent;
 	{
-		CClientDC Dc(NULL);
-		HGDIOBJ OldFont = NULL;
-		if (Font != NULL)
+		CClientDC dc(NULL);
+		HGDIOBJ oldFont = NULL;
+		if (font != NULL)
 		{
-			OldFont = SelectObject(Dc.m_hDC, Font);
+			oldFont = SelectObject(dc.m_hDC, font);
 		}
-		GetTextExtentPoint32A(Dc.m_hDC, (LPCTSTR)Text, Text.GetLength(), &Extent);
-		if (OldFont != NULL)
+		GetTextExtentPoint32A(dc.m_hDC, (LPCTSTR)text, text.GetLength(), &extent);
+		if (oldFont != NULL)
 		{
-			SelectObject(Dc.m_hDC, OldFont);
+			SelectObject(dc.m_hDC, oldFont);
 		}
 	}
 
-	UINT Id;
-	UINT Style;
-	int Width;
-	StatusBar.GetPaneInfo(0, Id, Style, Width);
-	Style |= SBPS_STRETCH;
-	StatusBar.SetPaneInfo(0, Id, Style, Extent.cx);
-	CmdUI->SetText(Text);
-	CmdUI->Enable(TRUE);
+	UINT id;
+	UINT style;
+	int width;
+	m_StatusBar.GetPaneInfo(0, id, style, width);
+	style |= SBPS_STRETCH;
+	m_StatusBar.SetPaneInfo(0, id, style, extent.cx);
+	cmdUI->SetText(text);
+	cmdUI->Enable(TRUE);
 }
 
 // .text:00412670 — timer 0x111 (1 s): samples RemoteClient's per-client counters, sums them,
 // appends a CSV row to the bandwidth log and computes the throughput. With no client, or more
 // than 16, the sample stops early and the message is not passed on.
-void CMainFrame::OnTimer(UINT_PTR IdEvent)
+void CMainFrame::OnTimer(UINT_PTR idEvent)
 {
-	if (IdEvent == BandwidthSampleTimerId)
+	if (idEvent == BANDWIDTH_SAMPLE_TIMER_ID)
 	{
-		if (!GbClientStatsCleared)
+		if (!g_ClientStatsCleared)
 		{
-			memset(GClientStats, 0, sizeof(GClientStats));
-			memset(GPrevClientStats, 0, sizeof(GPrevClientStats));
-			GbClientStatsCleared = true;
+			memset(g_ClientStats, 0, sizeof(g_ClientStats));
+			memset(g_PrevClientStats, 0, sizeof(g_PrevClientStats));
+			g_ClientStatsCleared = true;
 		}
-		PrevTotalBytes = TotalBytes;
-		PrevSampleTime = SampleTime;
-		SampleTime = timeGetTime();
-		ClientCount = GetNumClients();
-		if (ClientCount == 0 || ClientCount > 0x10)
+		m_PrevTotalBytes = m_TotalBytes;
+		m_PrevSampleTime = m_SampleTime;
+		m_SampleTime = timeGetTime();
+		m_ClientCount = GetNumClients();
+		if (m_ClientCount == 0 || m_ClientCount > 0x10)
 		{
 			return;
 		}
 
-		if (BandwidthLog != NULL)
+		if (m_BandwidthLog != NULL)
 		{
 			// Retail's _timeb has a 32-bit time field (VC6 MSVCRT ftime).
-			struct __timeb32 Now;
-			_ftime32(&Now);
-			fprintf(BandwidthLog, "%d.%04d, %d", (int)Now.time, (int)Now.millitm, ClientCount);
+			struct __timeb32 now;
+			_ftime32(&now);
+			fprintf(m_BandwidthLog, "%d.%04d, %d", (int)now.time, (int)now.millitm, m_ClientCount);
 		}
 
-		TotalBytes = 0;
-		BytesReceived = 0;
-		BytesSent = 0;
-		PacketsReceived = 0;
-		PacketsSent = 0;
-		GetClientStats(GClientStats, &ClientCount);
-		for (int Index = 0; Index < ClientCount; ++Index)
+		m_TotalBytes = 0;
+		m_BytesReceived = 0;
+		m_BytesSent = 0;
+		m_PacketsReceived = 0;
+		m_PacketsSent = 0;
+		GetClientStats(g_ClientStats, &m_ClientCount);
+		for (int index = 0; index < m_ClientCount; ++index)
 		{
-			const ClientStats& Stats = GClientStats[Index];
-			BytesSent += Stats.bytesSentGuaranteed;
-			BytesReceived += Stats.bytesReceivedGuaranteed;
-			TotalBytes += Stats.bytesSentGuaranteed;
-			TotalBytes += Stats.bytesReceivedGuaranteed;
-			PacketsReceived += Stats.packetsReceivedGuaranteed;
-			PacketsSent += Stats.packetsSentGuaranteed;
+			const ClientStats& stats = g_ClientStats[index];
+			m_BytesSent += stats.bytesSentGuaranteed;
+			m_BytesReceived += stats.bytesReceivedGuaranteed;
+			m_TotalBytes += stats.bytesSentGuaranteed;
+			m_TotalBytes += stats.bytesReceivedGuaranteed;
+			m_PacketsReceived += stats.packetsReceivedGuaranteed;
+			m_PacketsSent += stats.packetsSentGuaranteed;
 		}
 
-		if (BandwidthLog != NULL)
+		if (m_BandwidthLog != NULL)
 		{
 			// Every one of the 16 slots, as the change since the previous sample.
-			for (int Index = 0; Index < 0x10; ++Index)
+			for (int index = 0; index < 0x10; ++index)
 			{
-				const ClientStats& Stats = GClientStats[Index];
-				const ClientStats& Prev = GPrevClientStats[Index];
-				fprintf(BandwidthLog, ", %d, %d, %d, %d",
-					(int)(Stats.bytesSentGuaranteed - Prev.bytesSentGuaranteed),
-					(int)(Stats.bytesReceivedGuaranteed - Prev.bytesReceivedGuaranteed),
-					(int)(Stats.packetsSentGuaranteed - Prev.packetsSentGuaranteed),
-					(int)(Stats.packetsReceivedGuaranteed - Prev.packetsReceivedGuaranteed));
+				const ClientStats& stats = g_ClientStats[index];
+				const ClientStats& prev = g_PrevClientStats[index];
+				fprintf(m_BandwidthLog, ", %d, %d, %d, %d",
+					(int)(stats.bytesSentGuaranteed - prev.bytesSentGuaranteed),
+					(int)(stats.bytesReceivedGuaranteed - prev.bytesReceivedGuaranteed),
+					(int)(stats.packetsSentGuaranteed - prev.packetsSentGuaranteed),
+					(int)(stats.packetsReceivedGuaranteed - prev.packetsReceivedGuaranteed));
 			}
-			fprintf(BandwidthLog, "\n");
-			fflush(BandwidthLog);
+			fprintf(m_BandwidthLog, "\n");
+			fflush(m_BandwidthLog);
 		}
 
-		unsigned int Seconds = (SampleTime - PrevSampleTime) / 1000;
-		if (Seconds == 0)
+		unsigned int seconds = (m_SampleTime - m_PrevSampleTime) / 1000;
+		if (seconds == 0)
 		{
-			Seconds = 0xffffffff;
+			seconds = 0xffffffff;
 		}
-		ThroughputBits = ((TotalBytes - PrevTotalBytes) * 8) / Seconds;
-		memcpy(GPrevClientStats, GClientStats, sizeof(GClientStats));
+		m_ThroughputBits = ((m_TotalBytes - m_PrevTotalBytes) * 8) / seconds;
+		memcpy(g_PrevClientStats, g_ClientStats, sizeof(g_ClientStats));
 	}
 	Default();
 }
 
 // .text:004128b0
-void CMainFrame::OpenBandwidthLog(const char* Path)
+void CMainFrame::OpenBandwidthLog(const char* path)
 {
-	if (BandwidthLog != NULL)
+	if (m_BandwidthLog != NULL)
 	{
-		fclose(BandwidthLog);
-		BandwidthLog = NULL;
+		fclose(m_BandwidthLog);
+		m_BandwidthLog = NULL;
 	}
-	if (Path[0] == '\0')
-	{
-		return;
-	}
-	BandwidthLog = fopen(Path, "wt");
-	if (BandwidthLog == NULL)
+	if (path[0] == '\0')
 	{
 		return;
 	}
-	fprintf(BandwidthLog, "Timestamp,Connection Count");
-	for (int Client = 1; Client <= 0x10; ++Client)
+	m_BandwidthLog = fopen(path, "wt");
+	if (m_BandwidthLog == NULL)
 	{
-		fprintf(BandwidthLog, ", Bytes Xmit %d, Bytes Recv %d, Packets Xmit %d, Packets Recv %d",
-			Client, Client, Client, Client);
+		return;
 	}
-	fprintf(BandwidthLog, "\n");
+	fprintf(m_BandwidthLog, "Timestamp,Connection Count");
+	for (int client = 1; client <= 0x10; ++client)
+	{
+		fprintf(m_BandwidthLog, ", Bytes Xmit %d, Bytes Recv %d, Packets Xmit %d, Packets Recv %d",
+			client, client, client, client);
+	}
+	fprintf(m_BandwidthLog, "\n");
 }
 
 // .text:00412950
 void CMainFrame::CloseBandwidthLog()
 {
-	if (BandwidthLog != NULL)
+	if (m_BandwidthLog != NULL)
 	{
-		fclose(BandwidthLog);
-		BandwidthLog = NULL;
+		fclose(m_BandwidthLog);
+		m_BandwidthLog = NULL;
 	}
 }
 
@@ -410,9 +410,9 @@ void CMainFrame::CloseBandwidthLog()
 // InitInstance calls this once the frame and its document are set up.
 void WriteServerTrafficPanesNotice()
 {
-	if (GbTrafficPanes)
+	if (g_TrafficPanes)
 	{
-		FDUMP(kFdumpNotice, "%s(%d) : NOTICE:General:Developer: server_traffic_panes is on\n",
+		g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:Developer: server_traffic_panes is on\n",
 			"MainFrm.cpp", __LINE__);
 	}
 }
@@ -420,9 +420,9 @@ void WriteServerTrafficPanesNotice()
 // .text:00412980
 void CMainFrame::OnClose()
 {
-	GApp->WaitForStartupThread();
-	::KillTimer(m_hWnd, BandwidthSampleTimerId);
-	::KillTimer(m_hWnd, Timer112Id);
-	GApp->BeginShutdown();
+	g_App->WaitForStartupThread();
+	::KillTimer(m_hWnd, BANDWIDTH_SAMPLE_TIMER_ID);
+	::KillTimer(m_hWnd, TIMER112_ID);
+	g_App->BeginShutdown();
 	CFrameWnd::OnClose();
 }

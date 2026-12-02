@@ -17,9 +17,9 @@
 //
 // Its own fields, all zeroed by the ctor:
 //
-//   +0xf8   bFadePending   whether the docking fade-out has been armed
-//   +0xfc   TotalSeconds   how long the docking sequence lasts
-//   +0x100  ElapsedSeconds how much of it has gone by
+//   +0xf8   m_FadePending   whether the docking fade-out has been armed
+//   +0xfc   m_TotalSeconds   how long the docking sequence lasts
+//   +0x100  m_ElapsedSeconds how much of it has gone by
 //
 // The countdown is what makes the screen fade to black just as the ship reaches the airlock: the
 // update fades out once the REMAINING time drops below the fade's own duration, so the fade
@@ -27,28 +27,28 @@
 
 #include "Space/Cameras/space_camera_game.h"
 
-struct FDockingCamera : FGameCamera
+struct CDockingCamera : CGameCamera
 {
-    void Attach(IObjRW* Object) override;
+    void Attach(IObjRW* object) override;
     bool IsFinished() override;
-    bool Activate(int const* ViewRect4) override;
+    bool Activate(int const* viewRect4) override;
     void Deactivate() override;
-    void Update(float DeltaSeconds) override;
+    void Update(float deltaSeconds) override;
 
-    unsigned char bFadePending;      // +0x0f8  ctor writes 0
+    unsigned char m_FadePending;      // +0x0f8  ctor writes 0
     unsigned char Pad0F9[3];
-    float         TotalSeconds;      // +0x0fc  ctor writes 0
-    float         ElapsedSeconds;    // +0x100  ctor writes 0
+    float         m_TotalSeconds;      // +0x0fc  ctor writes 0
+    float         m_ElapsedSeconds;    // +0x100  ctor writes 0
 
     // FUN_0051ea20.
     void Construct();
 
     // FUN_0051ebd0 -- a non-virtual method, called from FUN_0054bc0a. Arms the countdown: the
     // sequence is Seconds long, and the elapsed counter starts at 0.1 (0x3dcccccd) rather than zero.
-    void BeginSequence(float Seconds);
+    void BeginSequence(float seconds);
 };
 
-static_assert(sizeof(FDockingCamera) == 0x104, "FDockingCamera is 0x104");
-static_assert(offsetof(FDockingCamera, bFadePending) == 0x0f8, "DC +0x0f8");
-static_assert(offsetof(FDockingCamera, TotalSeconds) == 0x0fc, "DC +0x0fc");
-static_assert(offsetof(FDockingCamera, ElapsedSeconds) == 0x100, "DC +0x100");
+static_assert(sizeof(CDockingCamera) == 0x104, "CDockingCamera is 0x104");
+static_assert(offsetof(CDockingCamera, m_FadePending) == 0x0f8, "DC +0x0f8");
+static_assert(offsetof(CDockingCamera, m_TotalSeconds) == 0x0fc, "DC +0x0fc");
+static_assert(offsetof(CDockingCamera, m_ElapsedSeconds) == 0x100, "DC +0x100");

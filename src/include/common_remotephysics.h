@@ -54,78 +54,78 @@ public:
     // copy: each embedded CDeadReckonedVector via its own (implicit) copy ctor, which
     // stamps the module's own ??_7CDeadReckonedVector, then the trailing members, then
     // this's vptr last. Only padding is left unwritten (+0x2bc, +0x2e1..+0x2e7).
-    CRemotePhysicsSimulation(const CRemotePhysicsSimulation& Other)
-        : m_PositionDRV(Other.m_PositionDRV)
-        , m_OrientAxisXDRV(Other.m_OrientAxisXDRV)
-        , m_OrientAxisYDRV(Other.m_OrientAxisYDRV)
-        , m_Velocity(Other.m_Velocity)                          // +0x278
-        , m_BlendFromVelocity(Other.m_BlendFromVelocity)        // +0x284
-        , m_BlendToVelocity(Other.m_BlendToVelocity)            // +0x290
-        , m_Orientation(Other.m_Orientation)                    // +0x29c
-        , m_ProjectedPosition(Other.m_ProjectedPosition)        // +0x2ac
-        , m_SampleCount(Other.m_SampleCount)                    // +0x2b8
-        , m_SimulationTime(Other.m_SimulationTime)              // +0x2c0
-        , m_ConvergeWindow(Other.m_ConvergeWindow)              // +0x2c8
-        , m_Unread2D0{Other.m_Unread2D0[0], Other.m_Unread2D0[1]}  // +0x2d0
-        , m_SyncBackoff(Other.m_SyncBackoff)                    // +0x2d8
-        , m_bLogging(Other.m_bLogging)                          // +0x2e0
+    CRemotePhysicsSimulation(const CRemotePhysicsSimulation& other)
+        : m_PositionDRV(other.m_PositionDRV)
+        , m_OrientAxisXDRV(other.m_OrientAxisXDRV)
+        , m_OrientAxisYDRV(other.m_OrientAxisYDRV)
+        , m_Velocity(other.m_Velocity)                          // +0x278
+        , m_BlendFromVelocity(other.m_BlendFromVelocity)        // +0x284
+        , m_BlendToVelocity(other.m_BlendToVelocity)            // +0x290
+        , m_Orientation(other.m_Orientation)                    // +0x29c
+        , m_ProjectedPosition(other.m_ProjectedPosition)        // +0x2ac
+        , m_SampleCount(other.m_SampleCount)                    // +0x2b8
+        , m_SimulationTime(other.m_SimulationTime)              // +0x2c0
+        , m_ConvergeWindow(other.m_ConvergeWindow)              // +0x2c8
+        , m_Unread2D0{other.m_Unread2D0[0], other.m_Unread2D0[1]}  // +0x2d0
+        , m_SyncBackoff(other.m_SyncBackoff)                    // +0x2d8
+        , m_Logging(other.m_Logging)                          // +0x2e0
     {
     }
 
     virtual ~CRemotePhysicsSimulation();                                         // vtable slot 0, Common only
     // vtable slot 1 (.text:06291e10). Feeds one network sample to the three
     // dead-reckoning sub-objects: the position verbatim, then the orientation's first two
-    // basis columns from I3DMathEngine::QuaternionToMatrix. Common only.
-    virtual void RemoteUpdate(Vector const& Position, Quaternion const& Orientation,
-                              double Timestamp);
+    // basis columns from CI3DMathEngine::QuaternionToMatrix. Common only.
+    virtual void RemoteUpdate(Vector const& position, Quaternion const& orientation,
+                              double timestamp);
 
     // operator= -- Common .text:06283b30. Compiler-generated memberwise assignment; no
     // vptr writes and no self-assignment test, as in retail.
-    CRemotePhysicsSimulation& operator=(const CRemotePhysicsSimulation& Other)
+    CRemotePhysicsSimulation& operator=(const CRemotePhysicsSimulation& other)
     {
-        m_PositionDRV = Other.m_PositionDRV;
-        m_OrientAxisXDRV = Other.m_OrientAxisXDRV;
-        m_OrientAxisYDRV = Other.m_OrientAxisYDRV;
-        m_Velocity = Other.m_Velocity;                                // +0x278
-        m_BlendFromVelocity = Other.m_BlendFromVelocity;              // +0x284
-        m_BlendToVelocity = Other.m_BlendToVelocity;                  // +0x290
-        m_Orientation = Other.m_Orientation;                          // +0x29c
-        m_ProjectedPosition = Other.m_ProjectedPosition;              // +0x2ac
-        m_SampleCount = Other.m_SampleCount;                          // +0x2b8
-        m_SimulationTime = Other.m_SimulationTime;                    // +0x2c0
-        m_ConvergeWindow = Other.m_ConvergeWindow;                    // +0x2c8
-        m_Unread2D0[0] = Other.m_Unread2D0[0];                        // +0x2d0
-        m_Unread2D0[1] = Other.m_Unread2D0[1];                        // +0x2d4
-        m_SyncBackoff = Other.m_SyncBackoff;                          // +0x2d8
-        m_bLogging = Other.m_bLogging;                                // +0x2e0
+        m_PositionDRV = other.m_PositionDRV;
+        m_OrientAxisXDRV = other.m_OrientAxisXDRV;
+        m_OrientAxisYDRV = other.m_OrientAxisYDRV;
+        m_Velocity = other.m_Velocity;                                // +0x278
+        m_BlendFromVelocity = other.m_BlendFromVelocity;              // +0x284
+        m_BlendToVelocity = other.m_BlendToVelocity;                  // +0x290
+        m_Orientation = other.m_Orientation;                          // +0x29c
+        m_ProjectedPosition = other.m_ProjectedPosition;              // +0x2ac
+        m_SampleCount = other.m_SampleCount;                          // +0x2b8
+        m_SimulationTime = other.m_SimulationTime;                    // +0x2c0
+        m_ConvergeWindow = other.m_ConvergeWindow;                    // +0x2c8
+        m_Unread2D0[0] = other.m_Unread2D0[0];                        // +0x2d0
+        m_Unread2D0[1] = other.m_Unread2D0[1];                        // +0x2d4
+        m_SyncBackoff = other.m_SyncBackoff;                          // +0x2d8
+        m_Logging = other.m_Logging;                                // +0x2e0
         return *this;
     }
 
     // The accessors below read the position sub-object's fields directly, as retail does
-    // (e.g. this+0x74 = m_PositionDRV(+0x08) + TrackedPosition(+0x6c)).
+    // (e.g. this+0x74 = m_PositionDRV(+0x08) + m_TrackedPosition(+0x6c)).
 
     // CalcPositionError -- Common .text:06283510. Every term stays on the x87 stack and
     // the FSQRT result is returned in ST0, so the port keeps every intermediate in double.
     // Summation order is retail's: (Dx^2 + Dz^2) + Dy^2.
-    double CalcPositionError(Vector const& Point)
+    double CalcPositionError(Vector const& point)
     {
-        Vector const& Tracked = m_PositionDRV.TrackedPosition;      // this+0x74
-        double const Dx = (double)Point.x - Tracked.x;
-        double const Dy = (double)Point.y - Tracked.y;
-        double const Dz = (double)Point.z - Tracked.z;
-        return sqrt((Dx * Dx + Dz * Dz) + Dy * Dy);
+        Vector const& tracked = m_PositionDRV.m_TrackedPosition;      // this+0x74
+        double const dx = (double)point.x - tracked.x;
+        double const dy = (double)point.y - tracked.y;
+        double const dz = (double)point.z - tracked.z;
+        return sqrt((dx * dx + dz * dz) + dy * dy);
     }
 
     // Common .text:06283550: the position DRV's Samples[0].
     Vector GetLatestUpdate()
     {
-        return m_PositionDRV.Samples[0];                             // this+0x10
+        return m_PositionDRV.m_Samples[0];                             // this+0x10
     }
 
     // Common .text:06283570. No bounds check.
-    Vector GetSample(int Index)
+    Vector GetSample(int index)
     {
-        return m_PositionDRV.Samples[Index];                         // this+0x10+Index*0xc
+        return m_PositionDRV.m_Samples[index];                         // this+0x10+Index*0xc
     }
 
     // Common .text:06283540.
@@ -141,29 +141,29 @@ public:
     }
 
     // Common .text:062835a0.
-    void SetLogging(bool bEnable)
+    void SetLogging(bool enable)
     {
-        m_bLogging = bEnable;
+        m_Logging = enable;
     }
 
     // Common only from here to the end of the public section.
     // Doit — advance simulation by Dt seconds (Server.dll's Observer update).
-    void Doit(double Dt);
+    void Doit(double dt);
 
     // Common.dll.c 0x325c0: whether the caller should force a resync of this object's
     // dead-reckoned state. Param1/Param2 are two independently sampled positions (their
     // separation scales the tolerance); Param3 is the orientation checked against the
     // tracked basis vectors. Details on the implementation.
-    bool CheckForSync(Vector const& Param1, Vector const& Param2, Quaternion const& Param3);
+    bool CheckForSync(Vector const& param1, Vector const& param2, Quaternion const& param3);
 
     // Common.dll.c 0x31d70: re-primes the trailing scratch/sync fields (sample count,
-    // simulation time, sync backoff) without touching the DRV sub-objects or m_bLogging.
+    // simulation time, sync backoff) without touching the DRV sub-objects or m_Logging.
     void Reset();
 
-    // FUN_06291bb0: gated on m_bLogging. Writes to c:\flservertrace.txt (MP server, fopen "wt"
+    // FUN_06291bb0: gated on m_Logging. Writes to c:\flservertrace.txt (MP server, fopen "wt"
     // once, handle kept open) or appends to c:\client.updates (otherwise, fopen "a+" per call).
 
-    void tracef(char const* Format, ...);
+    void Tracef(char const* format, ...);
 
 public:
     // Data members are public: PhySys::GetVelocity (.text:06285823) reads m_Velocity
@@ -189,14 +189,14 @@ public:
     // Velocity + 0.5*Acceleration*Window^2 of the new fit (RemoteUpdate): the lerp's "to".
     Vector m_BlendToVelocity;                 // +0x290
     // The orthonormal basis Doit() rebuilds each tick, written by
-    // I3DMathEngine::MatrixToQuaternion in (W,X,Y,Z) order.
+    // CI3DMathEngine::MatrixToQuaternion in (W,X,Y,Z) order.
     Quaternion m_Orientation;                 // +0x29C
-    // Mirror of m_PositionDRV.ProjectedPosition.
+    // Mirror of m_PositionDRV.m_ProjectedPosition.
     Vector m_ProjectedPosition;               // +0x2AC
     unsigned long m_SampleCount;              // +0x2B8
     // (+0x2BC: alignment padding, not copied by the copy ctor / operator=)
     double m_SimulationTime;                  // +0x2C0
-    // The blend window: RemoteUpdate copies m_PositionDRV.ConvergeWindow here, Reset
+    // The blend window: RemoteUpdate copies m_PositionDRV.m_ConvergeWindow here, Reset
     // zeroes it, Doit compares the clock with it.
     double m_ConvergeWindow;                  // +0x2C8
     // Eight bytes the copy ctor and operator= copy as two dwords; no other Common.dll code
@@ -205,7 +205,7 @@ public:
     // CheckForSync's resync backoff timer: 5.0 from the ctor/Reset, doubled each time
     // m_SimulationTime outgrows it, back to 5.0 once a resync is forced.
     double m_SyncBackoff;                     // +0x2D8
-    bool m_bLogging;                          // +0x2E0
+    bool m_Logging;                          // +0x2E0
 };
 
 static_assert(offsetof(CRemotePhysicsSimulation, m_PositionDRV) == 0x08, "CRPS +0x08");
@@ -218,7 +218,7 @@ static_assert(offsetof(CRemotePhysicsSimulation, m_SampleCount) == 0x2B8, "CRPS 
 static_assert(offsetof(CRemotePhysicsSimulation, m_SimulationTime) == 0x2C0, "CRPS +0x2c0");
 static_assert(offsetof(CRemotePhysicsSimulation, m_ConvergeWindow) == 0x2C8, "CRPS +0x2c8");
 static_assert(offsetof(CRemotePhysicsSimulation, m_SyncBackoff) == 0x2D8, "CRPS +0x2d8");
-static_assert(offsetof(CRemotePhysicsSimulation, m_bLogging) == 0x2E0, "CRPS +0x2e0");
+static_assert(offsetof(CRemotePhysicsSimulation, m_Logging) == 0x2E0, "CRPS +0x2e0");
 
 // Retail's element stride from the vector deleting destructor; no STL member, so safe.
 static_assert(sizeof(CRemotePhysicsSimulation) == 0x2E8, "CRemotePhysicsSimulation sizeof 0x2e8");
@@ -237,7 +237,7 @@ static_assert(sizeof(CRemotePhysicsSimulation) == 0x2E8, "CRemotePhysicsSimulati
 //   .rdata:0639ba2c (CRemotePhysicsSimulation base, +0xd0): [0] 06285de0 this-adjusting
 //     dtor thunk, [1] 062923a0 RemoteUpdate.
 // Layout (operator new(0x3c0), .text:06285962): +0x000 IVP_Controller_Golem (0xd0),
-// +0x0d0 CRemotePhysicsSimulation (0x2e8), +0x3b8 RealObject (the CObject's +0x54 body;
+// +0x0d0 CRemotePhysicsSimulation (0x2e8), +0x3b8 m_RealObject (the CObject's +0x54 body;
 // stored but never read by Common).
 //
 // Not exported by retail. Server.dll only names it in an __RTDynamicCast (FUN_06d4ccd0)
@@ -250,26 +250,26 @@ public:
     // Inlined by retail into PhySys::RCBegin: both bases, the two vptrs,
     // RemoteUpdate(Pos, Orient, 0.0) through this class's override (called directly), then
     // the velocity into +0x348, the body into +0x3b8 and the sample count back to zero.
-    CRemotePhysicsController(IVP_Real_Object* InBody, FLControllerGolemParms const& Parms,
-                             Vector const& Position, Quaternion const& Orientation,
-                             Vector const& Velocity);
+    CRemotePhysicsController(IVP_Real_Object* inBody, FLControllerGolemParms const& parms,
+                             Vector const& position, Quaternion const& orientation,
+                             Vector const& velocity);
 
     // FUN_06285aa0 (body) / FUN_06285a80 (scalar deleting) / LAB_06285de0 (thunk).
     virtual ~CRemotePhysicsController();
 
     // LAB_062923e0
-    virtual void do_simulation_controller(IVP_Event_Sim* EventSim,
-                                          IVP_U_Vector<IVP_Core>* AffectedCores) override;
+    virtual void do_simulation_controller(IVP_Event_Sim* eventSim,
+                                          IVP_U_Vector<IVP_Core>* affectedCores) override;
 
     // FUN_06292570
-    virtual int beam_to_target(IVP_Event_Sim const* EventSim, int Reason) override;
+    virtual int beam_to_target(IVP_Event_Sim const* eventSim, int reason) override;
 
     // FUN_062923a0
-    virtual void RemoteUpdate(Vector const& Position, Quaternion const& Orientation,
-                              double Timestamp) override;
+    virtual void RemoteUpdate(Vector const& position, Quaternion const& orientation,
+                              double timestamp) override;
 
 public:
-    IVP_Real_Object* RealObject;  // +0x3b8
+    IVP_Real_Object* m_RealObject;  // +0x3b8
 };
 
 static_assert(sizeof(CRemotePhysicsController) == 0x3C0,

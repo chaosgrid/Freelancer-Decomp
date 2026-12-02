@@ -23,69 +23,69 @@
 #include <new>
 #include <string.h>
 
-int __cdecl Hierarchy::GetDepth(long ParentInst, long ChildInst)
+int __cdecl Hierarchy::GetDepth(long parentInst, long childInst)
 {
     // FUN_0630e6d0. GetInstanceParent is slot +0xd4; no null test on DALib::g_Engine.
-    int Depth = 0;
-    while (ChildInst != -1)
+    int depth = 0;
+    while (childInst != -1)
     {
-        if (ChildInst == ParentInst)
-            return Depth;
-        ++Depth;
-        ChildInst = DALib::g_Engine->GetInstanceParent(ChildInst);
+        if (childInst == parentInst)
+            return depth;
+        ++depth;
+        childInst = DALib::g_Engine->GetInstanceParent(childInst);
     }
     return -1;
 }
 
-bool __cdecl IsDescendant(long ParentInst, long ChildInst)
+bool __cdecl IsDescendant(long parentInst, long childInst)
 {
     // FUN_0630e710, GetDepth inlined. A child of -1 is never a descendant, even of -1.
-    int Depth = 0;
+    int depth = 0;
     while (true)
     {
-        if (ChildInst == -1)
+        if (childInst == -1)
         {
-            Depth = -1;
+            depth = -1;
             break;
         }
-        if (ChildInst == ParentInst)
+        if (childInst == parentInst)
             break;
-        ++Depth;
-        ChildInst = DALib::g_Engine->GetInstanceParent(ChildInst);
+        ++depth;
+        childInst = DALib::g_Engine->GetInstanceParent(childInst);
     }
-    return Depth != -1;
+    return depth != -1;
 }
 
-bool __cdecl HardpointPosition(long Instance, char const* HpName, Vector* OutPos, Matrix* OutOrient)
+bool __cdecl HardpointPosition(long instance, char const* hpName, Vector* outPos, Matrix* outOrient)
 {
     // FUN_0630ef30. FindHardpoint_OS (FUN_0630e870) searches Instance and its compound
     // children; the result is moved into world space with the found instance's position
     // (Engine +0x90) and orientation (+0x98).
-    long FoundOn;
-    HardpointInfo Info;
-    if (!FindHardpoint_OS(Instance, HpName, FoundOn, Info))
+    long foundOn;
+    HardpointInfo info;
+    if (!FindHardpointOS(instance, hpName, foundOn, info))
         return false;
 
-    const Vector* const InstancePos = DALib::g_Engine->GetInstancePosition(FoundOn);
-    float const PosX = InstancePos->x;
-    float const PosY = InstancePos->y;
-    float const PosZ = InstancePos->z;
-    Matrix const InstanceOrient =
-        *DALib::g_Engine->GetInstanceOrientation(FoundOn);
+    const Vector* const instancePos = DALib::g_Engine->GetInstancePosition(foundOn);
+    float const posX = instancePos->x;
+    float const posY = instancePos->y;
+    float const posZ = instancePos->z;
+    Matrix const instanceOrient =
+        *DALib::g_Engine->GetInstanceOrientation(foundOn);
 
-    if (OutPos != nullptr)
+    if (outPos != nullptr)
     {
-        Vector Rotated;
-        Acquire3DMathEngine()->TransformMatrix(Rotated, InstanceOrient, Info.Position);
-        OutPos->x = Rotated.x + PosX;
-        OutPos->y = Rotated.y + PosY;
-        OutPos->z = Rotated.z + PosZ;
+        Vector rotated;
+        Acquire3DMathEngine()->TransformMatrix(rotated, instanceOrient, info.position);
+        outPos->x = rotated.x + posX;
+        outPos->y = rotated.y + posY;
+        outPos->z = rotated.z + posZ;
     }
-    if (OutOrient != nullptr)
+    if (outOrient != nullptr)
     {
-        Matrix Combined;
-        Acquire3DMathEngine()->MulMatrix(Combined, InstanceOrient, Info.Orient);
-        *OutOrient = Combined;
+        Matrix combined;
+        Acquire3DMathEngine()->MulMatrix(combined, instanceOrient, info.orient);
+        *outOrient = combined;
     }
     return true;
 }
@@ -96,299 +96,299 @@ namespace
 {
     // Engine slot 54 (+0xd8) with flag 1: the next child of Instance after Previous (-1 = the
     // first); -1 when there are no more.
-    long NextChildInstance(long Instance, long Previous)
+    long NextChildInstance(long instance, long previous)
     {
-        return DALib::g_Engine->GetRelatedInstance(Instance, 1, Previous);
+        return DALib::g_Engine->GetRelatedInstance(instance, 1, previous);
     }
 }
 
-void __cdecl CompoundInstanceAnalyze(long Instance, void (__cdecl* Callback)(long, void*), void* Context)
+void __cdecl CompoundInstanceAnalyze(long instance, void (__cdecl* callback)(long, void*), void* context)
 {
     // FUN_063034f0. Pre-order. No checks of Callback, Instance or DALib::g_Engine.
-    Callback(Instance, Context);
-    long Child = -1;
+    callback(instance, context);
+    long child = -1;
     do
     {
-        Child = NextChildInstance(Instance, Child);
-        if (Child != -1)
-            CompoundInstanceAnalyze(Child, Callback, Context);
-    } while (Child != -1);
+        child = NextChildInstance(instance, child);
+        if (child != -1)
+            CompoundInstanceAnalyze(child, callback, context);
+    } while (child != -1);
 }
 
 // FUN_06303550
-static void __cdecl CompoundInstanceCount_AnalyzeCallback(long /*Instance*/, void* Context)
+static void __cdecl CompoundInstanceCountAnalyzeCallback(long /*Instance*/, void* context)
 {
-    int* const Count = static_cast<int*>(Context);
-    ++*Count;
+    int* const count = static_cast<int*>(context);
+    ++*count;
 }
 
-int __cdecl CompoundInstanceCount(long Instance)
+int __cdecl CompoundInstanceCount(long instance)
 {
     // FUN_06303560
-    int Count = 1;
-    long Child = -1;
+    int count = 1;
+    long child = -1;
     do
     {
-        Child = NextChildInstance(Instance, Child);
-        if (Child != -1)
-            CompoundInstanceAnalyze(Child, CompoundInstanceCount_AnalyzeCallback, &Count);
-    } while (Child != -1);
-    return Count;
+        child = NextChildInstance(instance, child);
+        if (child != -1)
+            CompoundInstanceAnalyze(child, CompoundInstanceCountAnalyzeCallback, &count);
+    } while (child != -1);
+    return count;
 }
 
 namespace
 {
     // FUN_063036d0. Engine slot 26 (+0x68) fills an 8-byte record whose first word is the
     // name; null reads as "" (DAT_063997b0).
-    bool __cdecl CompoundInstanceNameMatches(long Instance, char const* Name)
+    bool __cdecl CompoundInstanceNameMatches(long instance, char const* name)
     {
-        FEngineName Info = {nullptr, 0};
-        FEngineName* const Result = DALib::g_Engine->GetInstanceName(&Info, Instance);
-        char const* Found = Result->Text;
-        if (Found == nullptr)
-            Found = "";
-        return CallDacomStricmp(Found, Name) == 0;
+        EngineName info = {nullptr, 0};
+        EngineName* const result = DALib::g_Engine->GetInstanceName(&info, instance);
+        char const* found = result->text;
+        if (found == nullptr)
+            found = "";
+        return CallDacomStricmp(found, name) == 0;
     }
 
     // CompoundInstanceFindFirstName's context: the match counter on the first walk and the
     // write cursor on the second, the predicate (always FUN_063036d0), and its Name.
-    struct FNameScan
+    struct NameScan
     {
         union
         {
-            int* MatchCount;
-            long* Cursor;
+            int* matchCount;
+            long* cursor;
         };
-        bool (__cdecl* Predicate)(long, char const*);
-        char const* Name;
+        bool (__cdecl* predicate)(long, char const*);
+        char const* name;
     };
 
     // FUN_06303680
-    void __cdecl CountMatchingName(long Instance, void* Context)
+    void __cdecl CountMatchingName(long instance, void* context)
     {
-        FNameScan* const Scan = static_cast<FNameScan*>(Context);
-        if (Scan->Predicate(Instance, Scan->Name))
-            *Scan->MatchCount += 1;
+        NameScan* const scan = static_cast<NameScan*>(context);
+        if (scan->predicate(instance, scan->name))
+            *scan->matchCount += 1;
     }
 
     // FUN_063036a0
-    void __cdecl AppendMatchingName(long Instance, void* Context)
+    void __cdecl AppendMatchingName(long instance, void* context)
     {
-        FNameScan* const Scan = static_cast<FNameScan*>(Context);
-        if (!Scan->Predicate(Instance, Scan->Name))
+        NameScan* const scan = static_cast<NameScan*>(context);
+        if (!scan->predicate(instance, scan->name))
             return;
-        *Scan->Cursor = Instance;
-        Scan->Cursor += 1;
+        *scan->cursor = instance;
+        scan->cursor += 1;
     }
 
     // FUN_063035b0
-    void __cdecl AppendInstance(long Instance, void* Context)
+    void __cdecl AppendInstance(long instance, void* context)
     {
-        long** const Cursor = static_cast<long**>(Context);
-        **Cursor = Instance;
-        *Cursor += 1;
+        long** const cursor = static_cast<long**>(context);
+        **cursor = instance;
+        *cursor += 1;
     }
 }
 
-void __cdecl CompoundInstanceList(long Instance, int* OutCount, long** OutArray)
+void __cdecl CompoundInstanceList(long instance, int* outCount, long** outArray)
 {
     // FUN_063035c0, with CompoundInstanceCount inlined. No null checks of the outputs. The
     // caller frees the array with operator delete, hence the raw allocation.
-    int Count = 1;
-    long Child = -1;
+    int count = 1;
+    long child = -1;
     do
     {
-        Child = NextChildInstance(Instance, Child);
-        if (Child != -1)
-            CompoundInstanceAnalyze(Child, CompoundInstanceCount_AnalyzeCallback, &Count);
-    } while (Child != -1);
+        child = NextChildInstance(instance, child);
+        if (child != -1)
+            CompoundInstanceAnalyze(child, CompoundInstanceCountAnalyzeCallback, &count);
+    } while (child != -1);
 
-    *OutCount = Count;
-    long* const Array = (long*)::operator new((size_t)Count * sizeof(long));
-    *OutArray = Array;
-    Array[0] = Instance;
+    *outCount = count;
+    long* const array = (long*)::operator new((size_t)count * sizeof(long));
+    *outArray = array;
+    array[0] = instance;
 
-    long* Cursor = Array + 1;
-    Child = -1;
+    long* cursor = array + 1;
+    child = -1;
     do
     {
-        Child = NextChildInstance(Instance, Child);
-        if (Child != -1)
-            CompoundInstanceAnalyze(Child, AppendInstance, &Cursor);
-    } while (Child != -1);
+        child = NextChildInstance(instance, child);
+        if (child != -1)
+            CompoundInstanceAnalyze(child, AppendInstance, &cursor);
+    } while (child != -1);
 }
 
-long __cdecl CompoundInstanceFindFirstName(long Instance, char const* Name)
+long __cdecl CompoundInstanceFindFirstName(long instance, char const* name)
 {
     // FUN_06303720. Counts the matches, allocates, collects them in a second walk and returns
     // the first; with none it returns the child walk's final value (-1). No null check of Name.
-    FNameScan Scan;
-    int Count = 0;
-    Scan.MatchCount = &Count;
-    Scan.Predicate = CompoundInstanceNameMatches;
-    Scan.Name = Name;
-    if (CompoundInstanceNameMatches(Instance, Name))
-        ++Count;
-    long Child = -1;
+    NameScan scan;
+    int count = 0;
+    scan.matchCount = &count;
+    scan.predicate = CompoundInstanceNameMatches;
+    scan.name = name;
+    if (CompoundInstanceNameMatches(instance, name))
+        ++count;
+    long child = -1;
     do
     {
-        Child = NextChildInstance(Instance, Child);
-        if (Child != -1)
-            CompoundInstanceAnalyze(Child, CountMatchingName, &Scan);
-    } while (Child != -1);
+        child = NextChildInstance(instance, child);
+        if (child != -1)
+            CompoundInstanceAnalyze(child, CountMatchingName, &scan);
+    } while (child != -1);
 
-    long* const Array = new long[Count];
-    FNameScan Fill;
-    Fill.Cursor = Array;
-    Fill.Predicate = CompoundInstanceNameMatches;
-    Fill.Name = Name;
-    if (CompoundInstanceNameMatches(Instance, Name))
+    long* const array = new long[count];
+    NameScan fill;
+    fill.cursor = array;
+    fill.predicate = CompoundInstanceNameMatches;
+    fill.name = name;
+    if (CompoundInstanceNameMatches(instance, name))
     {
-        *Fill.Cursor = Instance;
-        Fill.Cursor += 1;
+        *fill.cursor = instance;
+        fill.cursor += 1;
     }
-    Child = -1;
+    child = -1;
     do
     {
-        Child = NextChildInstance(Instance, Child);
-        if (Child != -1)
-            CompoundInstanceAnalyze(Child, AppendMatchingName, &Fill);
-    } while (Child != -1);
+        child = NextChildInstance(instance, child);
+        if (child != -1)
+            CompoundInstanceAnalyze(child, AppendMatchingName, &fill);
+    } while (child != -1);
 
-    if (Count == 0)
+    if (count == 0)
     {
-        delete[] Array;
-        return Child;
+        delete[] array;
+        return child;
     }
-    long const Result = Array[0];
-    delete[] Array;
-    return Result;
+    long const result = array[0];
+    delete[] array;
+    return result;
 }
 
 // FUN_0630e750 (export ordinal 1439). DFS for the first descendant named Name (CRT _stricmp,
 // null name read as ""). Retail quirk kept: Found is tested at the top of the loop, so after a
 // successful recursive find one more sibling is fetched before returning. No null test of
 // DALib::g_Engine or the GetInstanceName result.
-long __cdecl FindChild(long Instance, char const* Name)
+long __cdecl FindChild(long instance, char const* name)
 {
-    long Found = -1;
-    long Child = DALib::g_Engine->GetRelatedInstance(Instance, 1, InvalidInstanceIndex);
-    if (Child == -1)
-        return Found;
+    long found = -1;
+    long child = DALib::g_Engine->GetRelatedInstance(instance, 1, INVALID_INSTANCE_INDEX);
+    if (child == -1)
+        return found;
 
     do
     {
-        if (Found != -1)
-            return Found;
-        FEngineName Info = {nullptr, 0};
-        char const* ChildName = DALib::g_Engine->GetInstanceName(&Info, Child)->Text;
-        if (ChildName == nullptr)
-            ChildName = "";
-        if (_stricmp(ChildName, Name) == 0)
-            return Child;
-        Found = FindChild(Child, Name);
-        Child = DALib::g_Engine->GetRelatedInstance(Instance, 1, Child);
-    } while (Child != -1);
-    return Found;
+        if (found != -1)
+            return found;
+        EngineName info = {nullptr, 0};
+        char const* childName = DALib::g_Engine->GetInstanceName(&info, child)->text;
+        if (childName == nullptr)
+            childName = "";
+        if (_stricmp(childName, name) == 0)
+            return child;
+        found = FindChild(child, name);
+        child = DALib::g_Engine->GetRelatedInstance(instance, 1, child);
+    } while (child != -1);
+    return found;
 }
 
 // Slot 53 is GetInstanceParent and slot 32 GetInstanceUserData -- which is where a CObject
 // rides on its engine instance.
 
-COMMON_API long __cdecl GetRoot(long Inst)
+COMMON_API long __cdecl GetRoot(long inst)
 {
-    long ParentInst;
+    long parentInst;
     do
     {
-        ParentInst = Inst;
-        Inst = DALib::g_Engine->GetInstanceParent(ParentInst);
-    } while (Inst != -1);
-    return ParentInst;
+        parentInst = inst;
+        inst = DALib::g_Engine->GetInstanceParent(parentInst);
+    } while (inst != -1);
+    return parentInst;
 }
 
-COMMON_API CObject* __cdecl GetRoot(CObject const* Obj)
+COMMON_API CObject* __cdecl GetRoot(CObject const* obj)
 {
-    long Inst = Obj->EngineInstanceId;
-    if (Inst == -1)
-        return const_cast<CObject*>(Obj);
+    long inst = obj->m_EngineInstanceID;
+    if (inst == -1)
+        return const_cast<CObject*>(obj);
 
-    long ParentInst;
+    long parentInst;
     do
     {
-        ParentInst = Inst;
-        Inst = DALib::g_Engine->GetInstanceParent(ParentInst);
-    } while (Inst != -1);
-    return static_cast<CObject*>(DALib::g_Engine->GetInstanceUserData(ParentInst));
+        parentInst = inst;
+        inst = DALib::g_Engine->GetInstanceParent(parentInst);
+    } while (inst != -1);
+    return static_cast<CObject*>(DALib::g_Engine->GetInstanceUserData(parentInst));
 }
 
-COMMON_API void __cdecl HardpointToObject(long Inst, HardpointInfo& Info)
+COMMON_API void __cdecl HardpointToObject(long inst, HardpointInfo& info)
 {
     // FUN_0630ec40 (from the listing). The mirror of HardpointToWorld
     // (later in this file): a world-space frame into Inst's object space, through the
     // inverse of Engine +0xa0 (TransposeTransform +0x38, Matrix ctor FUN_06284f70, MulTransform
     // +0x1c). No null checks.
-    Transform World;
-    World.Rotation = Info.Orient;
-    World.Translation = Info.Position;
+    Transform world;
+    world.rotation = info.orient;
+    world.translation = info.position;
 
-    Transform const* const InstXform =
-        DALib::g_Engine->GetInstanceTransform(Inst);
+    Transform const* const instXform =
+        DALib::g_Engine->GetInstanceTransform(inst);
 
-    I3DMathEngine* const Math = Acquire3DMathEngine();
-    Vector Rotated;
-    Math->TransposeTransform(Rotated, InstXform->Rotation, InstXform->Translation);
-    Matrix const& R = InstXform->Rotation;
-    Transform Inverse;
-    Inverse.Rotation = Matrix(R.E[0][0], R.E[1][0], R.E[2][0],
-                              R.E[0][1], R.E[1][1], R.E[2][1],
-                              R.E[0][2], R.E[1][2], R.E[2][2]);
-    Inverse.Translation.x = -Rotated.x;
-    Inverse.Translation.y = -Rotated.y;
-    Inverse.Translation.z = -Rotated.z;
+    CI3DMathEngine* const math = Acquire3DMathEngine();
+    Vector rotated;
+    math->TransposeTransform(rotated, instXform->rotation, instXform->translation);
+    Matrix const& r = instXform->rotation;
+    Transform inverse;
+    inverse.rotation = Matrix(r.e[0][0], r.e[1][0], r.e[2][0],
+                              r.e[0][1], r.e[1][1], r.e[2][1],
+                              r.e[0][2], r.e[1][2], r.e[2][2]);
+    inverse.translation.x = -rotated.x;
+    inverse.translation.y = -rotated.y;
+    inverse.translation.z = -rotated.z;
 
-    Transform Local;
-    Acquire3DMathEngine()->MulTransform(Local, Inverse, World);
-    Info.Position = Local.Translation;
-    Info.Orient = Local.Rotation;
+    Transform local;
+    Acquire3DMathEngine()->MulTransform(local, inverse, world);
+    info.position = local.translation;
+    info.orient = local.rotation;
 }
 
 namespace
 {
     // Retail passes FUN_06303550 (which touches only its second argument) to
     // EnumerateHardpoints; this wrapper has that callback's signature.
-    void __cdecl NumHardpoints_CountCallback(char const* /*Name*/, void* Context)
+    void __cdecl NumHardpointsCountCallback(char const* /*Name*/, void* context)
     {
-        int* const Count = static_cast<int*>(Context);
-        ++*Count;
+        int* const count = static_cast<int*>(context);
+        ++*count;
     }
 }
 
-COMMON_API int __cdecl NumHardpoints(long Inst, bool bFlag)
+COMMON_API int __cdecl NumHardpoints(long inst, bool flag)
 {
     // FUN_0630f070 (from the listing). With bFlag, also every child from GetRelatedInstance
     // with flag 0 (not CompoundInstanceAnalyze's 1). The archetype handle (+0x64) is released
     // at once (+0x3c) but stays a valid lookup key. No null tests on DALib.
-    int Count = 0;
-    auto const CountHardpointsOn = [&](long Handle)
+    int count = 0;
+    auto const countHardpointsOn = [&](long handle)
     {
-        const ArchetypeIndex Arch = DALib::g_Engine->GetInstanceArchetype(Handle);
-        DALib::g_Engine->ReleaseHandle(Arch);
-        DALib::g_Hardpoint->EnumerateHardpoints(&NumHardpoints_CountCallback, Arch, &Count);
+        const ArchetypeIndex arch = DALib::g_Engine->GetInstanceArchetype(handle);
+        DALib::g_Engine->ReleaseHandle(arch);
+        DALib::g_Hardpoint->EnumerateHardpoints(&NumHardpointsCountCallback, arch, &count);
     };
 
-    CountHardpointsOn(Inst);
+    countHardpointsOn(inst);
 
-    if (!bFlag)
-        return Count;
+    if (!flag)
+        return count;
 
-    for (long Child = DALib::g_Engine->GetRelatedInstance(Inst, 0, InvalidInstanceIndex);
-         Child != -1;
-         Child = DALib::g_Engine->GetRelatedInstance(Inst, 0, Child))
+    for (long child = DALib::g_Engine->GetRelatedInstance(inst, 0, INVALID_INSTANCE_INDEX);
+         child != -1;
+         child = DALib::g_Engine->GetRelatedInstance(inst, 0, child))
     {
-        CountHardpointsOn(Child);
+        countHardpointsOn(child);
     }
 
-    return Count;
+    return count;
 }
 
 struct JointInfo;
@@ -400,232 +400,232 @@ namespace
     // read, so it stays an opaque 0x5c-byte blob (zeroes for a null Joint).
     struct JointEnumNode
     {
-        JointEnumNode* Next;            // +0x00
-        JointEnumNode* Prev;            // +0x04
-        long Param1;                    // +0x08  the parent handle the engine passed
-        long Param2;                    // +0x0c  the child handle
-        unsigned char JointCopy[0x5c];  // +0x10
+        JointEnumNode* next;            // +0x00
+        JointEnumNode* prev;            // +0x04
+        long param1;                    // +0x08  the parent handle the engine passed
+        long param2;                    // +0x0c  the child handle
+        unsigned char jointCopy[0x5c];  // +0x10
     };
     static_assert(sizeof(JointEnumNode) == 0x6c, "JointEnumNode sizeof 0x6c");
 
     struct JointEnumContext
     {
-        unsigned char Allocator;        // +0x00  the list's allocator byte
-        JointEnumNode* Head;            // +0x04  sentinel
-        int Count;                      // +0x08
+        unsigned char allocator;        // +0x00  the list's allocator byte
+        JointEnumNode* head;            // +0x04  sentinel
+        int count;                      // +0x08
     };
 } // namespace
 
-COMMON_API bool __cdecl JointEnumCallback(long Param1, long Param2, struct JointInfo const* Joint, void* Context)
+COMMON_API bool __cdecl JointEnumCallback(long param1, long param2, struct JointInfo const* joint, void* context)
 {
-    unsigned char JointCopy[0x5c];
-    if (Joint != nullptr)
-        memcpy(JointCopy, Joint, sizeof(JointCopy));
+    unsigned char jointCopy[0x5c];
+    if (joint != nullptr)
+        memcpy(jointCopy, joint, sizeof(jointCopy));
     else
-        memset(JointCopy, 0, sizeof(JointCopy));
+        memset(jointCopy, 0, sizeof(jointCopy));
 
-    JointEnumContext* const Ctx = static_cast<JointEnumContext*>(Context);
-    JointEnumNode* const HeadNode = Ctx->Head;
-    JointEnumNode* const OldPrev = HeadNode->Prev;
-    JointEnumNode* const NewNode = new JointEnumNode;
-    NewNode->Next = HeadNode;
-    NewNode->Prev = (OldPrev != nullptr) ? OldPrev : NewNode;
-    HeadNode->Prev = NewNode;
-    NewNode->Prev->Next = NewNode;
-    NewNode->Param1 = Param1;
-    NewNode->Param2 = Param2;
-    memcpy(NewNode->JointCopy, JointCopy, sizeof(JointCopy));
+    JointEnumContext* const ctx = static_cast<JointEnumContext*>(context);
+    JointEnumNode* const headNode = ctx->head;
+    JointEnumNode* const oldPrev = headNode->prev;
+    JointEnumNode* const newNode = new JointEnumNode;
+    newNode->next = headNode;
+    newNode->prev = (oldPrev != nullptr) ? oldPrev : newNode;
+    headNode->prev = newNode;
+    newNode->prev->next = newNode;
+    newNode->param1 = param1;
+    newNode->param2 = param2;
+    memcpy(newNode->jointCopy, jointCopy, sizeof(jointCopy));
 
-    ++Ctx->Count;
+    ++ctx->count;
     return true;
 }
 
-bool __cdecl HardpointPositionA(long Instance, char const* HpName, Vector* OutPos, Matrix* OutOrient)
+bool __cdecl HardpointPositionA(long instance, char const* hpName, Vector* outPos, Matrix* outOrient)
 {
     // FUN_0630eda0. A compound archetype (Engine +0x4c) recurses into its children (+0x54)
     // in order; otherwise IHardpoint +0xc on Instance. The outputs are archetype-local, with no
     // world transform.
-    bool bFound = false;
-    if (DALib::g_Engine->IsCompoundArchetype(Instance) != 0)
+    bool found = false;
+    if (DALib::g_Engine->IsCompoundArchetype(instance) != 0)
     {
-        JointEnumContext Children;
-        Children.Allocator = (unsigned char)Instance;
-        Children.Head = new JointEnumNode;
-        Children.Head->Next = Children.Head;
-        Children.Head->Prev = Children.Head;
-        Children.Count = 0;
+        JointEnumContext children;
+        children.allocator = (unsigned char)instance;
+        children.head = new JointEnumNode;
+        children.head->next = children.head;
+        children.head->prev = children.head;
+        children.count = 0;
         // Retail passes JointEnumCallback itself; its exported signature differs from the
         // engine's callback type only in parameter and return types of the same width.
         DALib::g_Engine->EnumerateArchetypeChildren(
-            Instance, (int(__cdecl*)(ArchetypeIndex, ArchetypeIndex, int, void*))&JointEnumCallback, &Children);
+            instance, (int(__cdecl*)(ArchetypeIndex, ArchetypeIndex, int, void*))&JointEnumCallback, &children);
 
-        for (JointEnumNode* Node = Children.Head->Next; Node != Children.Head; Node = Node->Next)
+        for (JointEnumNode* node = children.head->next; node != children.head; node = node->next)
         {
-            if (HardpointPositionA(Node->Param2, HpName, OutPos, OutOrient))
+            if (HardpointPositionA(node->param2, hpName, outPos, outOrient))
             {
-                bFound = true;
+                found = true;
                 break;
             }
         }
 
-        JointEnumNode* Node = Children.Head->Next;
-        while (Node != Children.Head)
+        JointEnumNode* node = children.head->next;
+        while (node != children.head)
         {
-            JointEnumNode* const NextNode = Node->Next;
-            Node->Prev->Next = Node->Next;
-            Node->Next->Prev = Node->Prev;
-            delete Node;
-            --Children.Count;
-            Node = NextNode;
+            JointEnumNode* const nextNode = node->next;
+            node->prev->next = node->next;
+            node->next->prev = node->prev;
+            delete node;
+            --children.count;
+            node = nextNode;
         }
-        delete Children.Head;
-        return bFound;
+        delete children.head;
+        return found;
     }
 
-    FHardpointKey Key;
-    Key.Name = HpName;
-    Key.Crc = DACOM_CRC::GetCRC32(HpName);
-    HardpointInfo Info;
+    HardpointKey key;
+    key.name = hpName;
+    key.crc = DACOM_CRC::GetCRC32(hpName);
+    HardpointInfo info;
     // Retail tests AL only.
-    if ((unsigned char)DALib::g_Hardpoint->GetHardpoint(Instance, &Key, &Info) == 0)
+    if ((unsigned char)DALib::g_Hardpoint->GetHardpoint(instance, &key, &info) == 0)
         return false;
-    if (OutPos != nullptr)
-        *OutPos = Info.Position;
-    if (OutOrient != nullptr)
-        *OutOrient = Info.Orient;
+    if (outPos != nullptr)
+        *outPos = info.position;
+    if (outOrient != nullptr)
+        *outOrient = info.orient;
     return true;
 }
 
 namespace
 {
     // The engine handle sentinel the whole hardpoint block compares against.
-    long const kNoEngineHandle = -1;
+    long const NO_ENGINE_HANDLE = -1;
 
     // FUN_0630e870 — the search shared by FindHardpoint and FindHardpoint_OS. Returns the
     // handle it matched on, which for a child hit is the child's, not the caller's.
-    bool FindHardpointCore(long Handle, char const* Name, long* OutHandle, HardpointInfo* OutInfo)
+    bool FindHardpointCore(long handle, char const* name, long* outHandle, HardpointInfo* outInfo)
     {
         // No null checks on Engine, Hardpoint, Name or the out pointers, as in retail.
-        IEngine* const Engine = DALib::g_Engine;
+        IEngine* const engine = DALib::g_Engine;
 
         // The archetype (part) handle of the instance; -1 when there is none.
-        const ArchetypeIndex Part = Engine->GetInstanceArchetype(Handle);
-        if ((long)Part == kNoEngineHandle)
+        const ArchetypeIndex part = engine->GetInstanceArchetype(handle);
+        if ((long)part == NO_ENGINE_HANDLE)
             return false;
 
-        FHardpointKey Query;
-        Query.Name = Name;
-        Query.Crc = DACOM_CRC::GetCRC32(Name);
+        HardpointKey query;
+        query.name = name;
+        query.crc = DACOM_CRC::GetCRC32(name);
 
-        bool const bFound = DALib::g_Hardpoint->GetHardpoint(Part, &Query, OutInfo) != 0;
+        bool const found = DALib::g_Hardpoint->GetHardpoint(part, &query, outInfo) != 0;
 
         // The part is released whether or not the name matched.
-        Engine->ReleaseHandle(Part);
+        engine->ReleaseHandle(part);
 
-        if (bFound)
+        if (found)
         {
-            *OutHandle = Handle;
+            *outHandle = handle;
             return true;
         }
 
-        long Child = kNoEngineHandle;
+        long child = NO_ENGINE_HANDLE;
         while (true)
         {
-            Child = Engine->GetRelatedInstance(Handle, 1, Child);
-            if (Child == kNoEngineHandle)
+            child = engine->GetRelatedInstance(handle, 1, child);
+            if (child == NO_ENGINE_HANDLE)
                 return false;
-            if (FindHardpointCore(Child, Name, OutHandle, OutInfo))
+            if (FindHardpointCore(child, name, outHandle, outInfo))
                 return true;
         }
     }
 
     // Engine slot 40 (+0xa0) hands back the instance's transform: a 3x3 followed by a vector,
     // which is a Transform.
-    Transform const* EngineGetTransform(long Handle)
+    Transform const* EngineGetTransform(long handle)
     {
         // No null gate, as in retail.
-        IEngine* const Engine = DALib::g_Engine;
-        return Engine->GetInstanceTransform(Handle);
+        IEngine* const engine = DALib::g_Engine;
+        return engine->GetInstanceTransform(handle);
     }
 
     // Out = Parent * Local via the 3DMathEngine's MulTransform.
-    void ComposeTransform(Transform& Out, Transform const& Parent, Transform const& Local)
+    void ComposeTransform(Transform& out, Transform const& parent, Transform const& local)
     {
-        Acquire3DMathEngine()->MulTransform(Out, Parent, Local);
+        Acquire3DMathEngine()->MulTransform(out, parent, local);
     }
 }
 
-bool __cdecl FindHardpoint(long Handle, char const* Name, long& OutHandle)
+bool __cdecl FindHardpoint(long handle, char const* name, long& outHandle)
 {
     // FUN_0630e940; the info goes to an uninitialised scratch that is thrown away.
-    HardpointInfo Scratch;
-    return FindHardpointCore(Handle, Name, &OutHandle, &Scratch);
+    HardpointInfo scratch;
+    return FindHardpointCore(handle, name, &outHandle, &scratch);
 }
 
-bool __cdecl FindHardpoint_OS(long Handle, char const* Name, long& OutHandle,
-                              HardpointInfo& OutInfo)
+bool __cdecl FindHardpointOS(long handle, char const* name, long& outHandle,
+                              HardpointInfo& outInfo)
 {
     // 0xaeb70 — the core, unmodified.
-    return FindHardpointCore(Handle, Name, &OutHandle, &OutInfo);
+    return FindHardpointCore(handle, name, &outHandle, &outInfo);
 }
 
-bool __cdecl FindHardpoint_PS(long Handle, char const* Name, long& OutHandle,
-                              HardpointInfo& OutInfo)
+bool __cdecl FindHardpointPS(long handle, char const* name, long& outHandle,
+                              HardpointInfo& outInfo)
 {
     // FUN_0630e960. A hardpoint on Handle itself is returned in object space. Otherwise its
     // frame is lifted to world through the found instance's transform, then brought into
     // Handle's space with the inverse of Handle's transform built by hand (FUN_0630f140:
     // transposed rotation, minus the transposed-rotated translation). No null checks of either
     // engine transform.
-    if (!FindHardpointCore(Handle, Name, &OutHandle, &OutInfo))
+    if (!FindHardpointCore(handle, name, &outHandle, &outInfo))
         return false;
-    if (OutHandle == Handle)
+    if (outHandle == handle)
         return true;
 
-    Transform Local;
-    Local.Rotation = OutInfo.Orient;
-    Local.Translation = OutInfo.Position;
+    Transform local;
+    local.rotation = outInfo.orient;
+    local.translation = outInfo.position;
 
-    Transform const* const Found = EngineGetTransform(OutHandle);
-    Transform World;
-    ComposeTransform(World, *Found, Local);
-    OutInfo.Position = World.Translation;
-    OutInfo.Orient = World.Rotation;
-    Local = World;
+    Transform const* const found = EngineGetTransform(outHandle);
+    Transform world;
+    ComposeTransform(world, *found, local);
+    outInfo.position = world.translation;
+    outInfo.orient = world.rotation;
+    local = world;
 
-    Transform const* const Space = EngineGetTransform(Handle);
-    Vector Rotated;
-    Acquire3DMathEngine()->TransposeTransform(Rotated, Space->Rotation, Space->Translation);
-    Vector NegRotated;
-    Vec3Assign(&NegRotated, -Rotated.x, -Rotated.y, -Rotated.z);
-    Matrix const& R = Space->Rotation;
-    Matrix const Transposed(R.E[0][0], R.E[1][0], R.E[2][0],
-                            R.E[0][1], R.E[1][1], R.E[2][1],
-                            R.E[0][2], R.E[1][2], R.E[2][2]);
-    Transform Inverse;
-    Inverse.Rotation = Transposed;
-    Inverse.Translation = NegRotated;
+    Transform const* const space = EngineGetTransform(handle);
+    Vector rotated;
+    Acquire3DMathEngine()->TransposeTransform(rotated, space->rotation, space->translation);
+    Vector negRotated;
+    Vec3Assign(&negRotated, -rotated.x, -rotated.y, -rotated.z);
+    Matrix const& r = space->rotation;
+    Matrix const transposed(r.e[0][0], r.e[1][0], r.e[2][0],
+                            r.e[0][1], r.e[1][1], r.e[2][1],
+                            r.e[0][2], r.e[1][2], r.e[2][2]);
+    Transform inverse;
+    inverse.rotation = transposed;
+    inverse.translation = negRotated;
 
-    Transform Result;
-    ComposeTransform(Result, Inverse, Local);
-    OutInfo.Position = Result.Translation;
-    OutInfo.Orient = Result.Rotation;
+    Transform result;
+    ComposeTransform(result, inverse, local);
+    outInfo.position = result.translation;
+    outInfo.orient = result.rotation;
     return true;
 }
 
-void __cdecl HardpointToWorld(long Handle, HardpointInfo& Info)
+void __cdecl HardpointToWorld(long handle, HardpointInfo& info)
 {
     // FUN_0630eba0. No null check on the engine transform.
-    Transform const* const Parent = EngineGetTransform(Handle);
+    Transform const* const parent = EngineGetTransform(handle);
 
-    Transform Local;
-    Local.Rotation = Info.Orient;
-    Local.Translation = Info.Position;
+    Transform local;
+    local.rotation = info.orient;
+    local.translation = info.position;
 
-    Transform World;
-    ComposeTransform(World, *Parent, Local);
-    Info.Position = World.Translation;
-    Info.Orient = World.Rotation;
+    Transform world;
+    ComposeTransform(world, *parent, local);
+    info.position = world.translation;
+    info.orient = world.rotation;
 }
 
 // ---------------------------------------------------------------------------
@@ -633,233 +633,233 @@ void __cdecl HardpointToWorld(long Handle, HardpointInfo& Info)
 // ---------------------------------------------------------------------------
 
 // 063345c0
-HardpointSummary::HardpointSummary()
-    : Count(0)
-    , Names(nullptr)
-    , Infos(nullptr)
-    , Instances(nullptr)
-    , FillInstance(-1)
-    , FillPart(InvalidArchetypeIndex)
-    , FillCursor(0)
+CHardpointSummary::CHardpointSummary()
+    : m_Count(0)
+    , m_Names(nullptr)
+    , m_Infos(nullptr)
+    , m_Instances(nullptr)
+    , m_FillInstance(-1)
+    , m_FillPart(INVALID_ARCHETYPE_INDEX)
+    , m_FillCursor(0)
 {
 }
 
 // 06273150: a shallow copy -- the three array pointers are shared, so destroying both copies
 // frees them twice (retail's own hazard).
-HardpointSummary::HardpointSummary(HardpointSummary const& Other)
-    : Count(Other.Count)
-    , Names(Other.Names)
-    , Infos(Other.Infos)
-    , Instances(Other.Instances)
-    , FillInstance(Other.FillInstance)
-    , FillPart(Other.FillPart)
-    , FillCursor(Other.FillCursor)
+CHardpointSummary::CHardpointSummary(CHardpointSummary const& other)
+    : m_Count(other.m_Count)
+    , m_Names(other.m_Names)
+    , m_Infos(other.m_Infos)
+    , m_Instances(other.m_Instances)
+    , m_FillInstance(other.m_FillInstance)
+    , m_FillPart(other.m_FillPart)
+    , m_FillCursor(other.m_FillCursor)
 {
 }
 
 // 063345f0: destroy() inlined.
-HardpointSummary::~HardpointSummary()
+CHardpointSummary::~CHardpointSummary()
 {
-    destroy();
+    Destroy();
 }
 
 // 06273190: shallow; no self test, nothing freed.
-HardpointSummary& HardpointSummary::operator=(HardpointSummary const& Other)
+CHardpointSummary& CHardpointSummary::operator=(CHardpointSummary const& other)
 {
-    Count = Other.Count;
-    Names = Other.Names;
-    Infos = Other.Infos;
-    Instances = Other.Instances;
-    FillInstance = Other.FillInstance;
-    FillPart = Other.FillPart;
-    FillCursor = Other.FillCursor;
+    m_Count = other.m_Count;
+    m_Names = other.m_Names;
+    m_Infos = other.m_Infos;
+    m_Instances = other.m_Instances;
+    m_FillInstance = other.m_FillInstance;
+    m_FillPart = other.m_FillPart;
+    m_FillCursor = other.m_FillCursor;
     return *this;
 }
 
 // 06334660 (nothing freed).
-void HardpointSummary::clear()
+void CHardpointSummary::Clear()
 {
-    Count = 0;
-    Names = nullptr;
-    Infos = nullptr;
-    Instances = nullptr;
-    FillInstance = -1;
-    FillPart = InvalidArchetypeIndex;
-    FillCursor = 0;
+    m_Count = 0;
+    m_Names = nullptr;
+    m_Infos = nullptr;
+    m_Instances = nullptr;
+    m_FillInstance = -1;
+    m_FillPart = INVALID_ARCHETYPE_INDEX;
+    m_FillCursor = 0;
 }
 
 // 06334680. No null tests (Count > 0 implies the name array exists).
-void HardpointSummary::destroy()
+void CHardpointSummary::Destroy()
 {
-    int Index = 0;
-    for (Index = 0; Index < Count; ++Index)
-        malloc_strfree(const_cast<char**>(&Names[Index]));
-    delete[] Names;
-    Names = nullptr;
-    operator delete(Infos);
-    Infos = nullptr;
-    delete[] Instances;
-    clear();
+    int index = 0;
+    for (index = 0; index < m_Count; ++index)
+        MallocStrfree(const_cast<char**>(&m_Names[index]));
+    delete[] m_Names;
+    m_Names = nullptr;
+    operator delete(m_Infos);
+    m_Infos = nullptr;
+    delete[] m_Instances;
+    Clear();
 }
 
-int HardpointSummary::get_count() const
+int CHardpointSummary::GetCount() const
 {
-    return Count;
+    return m_Count;
 }
 
 // 063346f0: Names[Index], unchecked.
-char const* HardpointSummary::get_name(int Index) const
+char const* CHardpointSummary::GetName(int index) const
 {
-    return Names[Index];
+    return m_Names[index];
 }
 
 // 06334700: Infos + Index * 0x48, unchecked.
-HardpointInfo const& HardpointSummary::get_info(int Index) const
+HardpointInfo const& CHardpointSummary::GetInfo(int index) const
 {
-    return Infos[Index];
+    return m_Infos[index];
 }
 
 // 06334710: Instances[Index], unchecked.
-long HardpointSummary::get_instance(int Index) const
+long CHardpointSummary::GetInstance(int index) const
 {
-    return Instances[Index];
+    return m_Instances[index];
 }
 
 // 06334720: whole scan with MSVCRT _stricmp, the LAST match wins; -1 when none.
-int HardpointSummary::find_name(char const* Name) const
+int CHardpointSummary::FindName(char const* name) const
 {
-    int Result = -1;
-    int Index = 0;
-    for (Index = 0; Index < Count; ++Index)
+    int result = -1;
+    int index = 0;
+    for (index = 0; index < m_Count; ++index)
     {
-        if (_stricmp(Names[Index], Name) == 0)
-            Result = Index;
+        if (_stricmp(m_Names[index], name) == 0)
+            result = index;
     }
-    return Result;
+    return result;
 }
 
 // 06334770: the same scan (MSVCRT _stricmp, last match wins); Instances[match] or -1.
-long HardpointSummary::find_name_instance(char const* Name) const
+long CHardpointSummary::FindNameInstance(char const* name) const
 {
-    int Result = -1;
-    int Index = 0;
-    for (Index = 0; Index < Count; ++Index)
+    int result = -1;
+    int index = 0;
+    for (index = 0; index < m_Count; ++index)
     {
-        if (_stricmp(Names[Index], Name) == 0)
-            Result = Index;
+        if (_stricmp(m_Names[index], name) == 0)
+            result = index;
     }
-    if (Result == -1)
+    if (result == -1)
         return -1;
-    return Instances[Result];
+    return m_Instances[result];
 }
 
 // 063347c0: the same scan with DACOM.DLL!stricmp; &Infos[last match] or null.
-HardpointInfo const* HardpointSummary::get_info_by_name(char const* Name) const
+HardpointInfo const* CHardpointSummary::GetInfoByName(char const* name) const
 {
-    HardpointInfo const* Result = nullptr;
-    int Index = 0;
-    for (Index = 0; Index < Count; ++Index)
+    HardpointInfo const* result = nullptr;
+    int index = 0;
+    for (index = 0; index < m_Count; ++index)
     {
-        if (CallDacomStricmp(Names[Index], Name) == 0)
-            Result = &Infos[Index];
+        if (CallDacomStricmp(m_Names[index], name) == 0)
+            result = &m_Infos[index];
     }
-    return Result;
+    return result;
 }
 
 // 06334810
-void HardpointSummary::hardpoint_callback1(char const* Name, void* Context)
+void CHardpointSummary::HardpointCallback1(char const* name, void* context)
 {
-    (void)Name;
-    HardpointSummary* const Self = static_cast<HardpointSummary*>(Context);
-    Self->Count++;
+    (void)name;
+    CHardpointSummary* const self = static_cast<CHardpointSummary*>(context);
+    self->m_Count++;
 }
 
 // 06334820. No null tests.
-void HardpointSummary::count_hardpoints_callback(long Instance, void* Context)
+void CHardpointSummary::CountHardpointsCallback(long instance, void* context)
 {
-    const ArchetypeIndex Part = DALib::g_Engine->GetInstanceArchetype(Instance);
-    DALib::g_Hardpoint->EnumerateHardpoints(&hardpoint_callback1, Part, Context);
-    DALib::g_Engine->ReleaseHandle(Part);
+    const ArchetypeIndex part = DALib::g_Engine->GetInstanceArchetype(instance);
+    DALib::g_Hardpoint->EnumerateHardpoints(&HardpointCallback1, part, context);
+    DALib::g_Engine->ReleaseHandle(part);
 }
 
 // 06334860
-void HardpointSummary::count_hardpoints(long Instance)
+void CHardpointSummary::CountHardpoints(long instance)
 {
-    Count = 0;
-    CompoundInstanceAnalyze(Instance, count_hardpoints_callback, this);
+    m_Count = 0;
+    CompoundInstanceAnalyze(instance, CountHardpointsCallback, this);
 }
 
 // 06334880. The info is copied only when the low byte of the lookup result is non-zero. No
 // bounds or null tests.
-void HardpointSummary::hardpoint_callback2(char const* Name, void* Context)
+void CHardpointSummary::HardpointCallback2(char const* name, void* context)
 {
-    HardpointSummary* const Self = static_cast<HardpointSummary*>(Context);
-    malloc_strcpy(const_cast<char**>(&Self->Names[Self->FillCursor]), Name);
+    CHardpointSummary* const self = static_cast<CHardpointSummary*>(context);
+    MallocStrcpy(const_cast<char**>(&self->m_Names[self->m_FillCursor]), name);
 
-    FHardpointKey Query;
-    Query.Name = Name;
-    Query.Crc = DACOM_CRC::GetCRC32(Name);
-    HardpointInfo Found;
-    unsigned long const Hit = DALib::g_Hardpoint->GetHardpoint(Self->FillPart, &Query, &Found);
-    if ((unsigned char)Hit != 0)
-        Self->Infos[Self->FillCursor] = Found;
+    HardpointKey query;
+    query.name = name;
+    query.crc = DACOM_CRC::GetCRC32(name);
+    HardpointInfo found;
+    unsigned long const hit = DALib::g_Hardpoint->GetHardpoint(self->m_FillPart, &query, &found);
+    if ((unsigned char)hit != 0)
+        self->m_Infos[self->m_FillCursor] = found;
 
-    Self->Instances[Self->FillCursor] = Self->FillInstance;
-    Self->FillCursor++;
+    self->m_Instances[self->m_FillCursor] = self->m_FillInstance;
+    self->m_FillCursor++;
 }
 
 // 06334900. No null tests.
-void HardpointSummary::fill_hardpoints_callback(long Instance, void* Context)
+void CHardpointSummary::FillHardpointsCallback(long instance, void* context)
 {
-    const ArchetypeIndex Part = DALib::g_Engine->GetInstanceArchetype(Instance);
-    HardpointSummary* const Self = static_cast<HardpointSummary*>(Context);
-    Self->FillInstance = Instance;
-    Self->FillPart = Part;
-    DALib::g_Hardpoint->EnumerateHardpoints(&hardpoint_callback2, Part, Context);
-    DALib::g_Engine->ReleaseHandle(Part);
+    const ArchetypeIndex part = DALib::g_Engine->GetInstanceArchetype(instance);
+    CHardpointSummary* const self = static_cast<CHardpointSummary*>(context);
+    self->m_FillInstance = instance;
+    self->m_FillPart = part;
+    DALib::g_Hardpoint->EnumerateHardpoints(&HardpointCallback2, part, context);
+    DALib::g_Engine->ReleaseHandle(part);
 }
 
 // 06334950
-void HardpointSummary::fill_hardpoints(long Instance)
+void CHardpointSummary::FillHardpoints(long instance)
 {
-    FillCursor = 0;
-    CompoundInstanceAnalyze(Instance, fill_hardpoints_callback, this);
+    m_FillCursor = 0;
+    CompoundInstanceAnalyze(instance, FillHardpointsCallback, this);
 }
 
 // 06334970 (destroy, count and fill inlined). The Infos block stays a raw allocation: retail
 // leaves it uninitialised.
-int HardpointSummary::analyze_instance(long Instance)
+int CHardpointSummary::AnalyzeInstance(long instance)
 {
-    destroy();
+    Destroy();
 
-    if (Instance != -1)
+    if (instance != -1)
     {
-        count_hardpoints(Instance);
+        CountHardpoints(instance);
 
-        Names = new char const*[Count];
-        Infos = (HardpointInfo*)operator new((size_t)Count * sizeof(HardpointInfo));
-        Instances = new long[Count];
+        m_Names = new char const*[m_Count];
+        m_Infos = (HardpointInfo*)operator new((size_t)m_Count * sizeof(HardpointInfo));
+        m_Instances = new long[m_Count];
 
-        int Index = 0;
-        for (Index = 0; Index < Count; ++Index)
+        int index = 0;
+        for (index = 0; index < m_Count; ++index)
         {
-            Names[Index] = nullptr;
-            Instances[Index] = -1;
+            m_Names[index] = nullptr;
+            m_Instances[index] = -1;
         }
 
-        fill_hardpoints(Instance);
+        FillHardpoints(instance);
     }
 
-    FillCursor = 0;
-    FillInstance = -1;
-    FillPart = InvalidArchetypeIndex;
-    return Count;
+    m_FillCursor = 0;
+    m_FillInstance = -1;
+    m_FillPart = INVALID_ARCHETYPE_INDEX;
+    return m_Count;
 }
 
 // 06334a60
-void HardpointSummary::expire_instance()
+void CHardpointSummary::ExpireInstance()
 {
-    int Index = 0;
-    for (Index = 0; Index < Count; ++Index)
-        Instances[Index] = -1;
+    int index = 0;
+    for (index = 0; index < m_Count; ++index)
+        m_Instances[index] = -1;
 }

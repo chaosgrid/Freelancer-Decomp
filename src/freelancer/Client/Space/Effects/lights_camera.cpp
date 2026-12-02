@@ -16,75 +16,75 @@
 
 namespace
 {
-    char const* const GLightsCameraFile = "E:\\FL\\Scratch\\Source\\Client\\supt\\LightsCamera.cpp";
+    char const* const g_LightsCameraFile = "E:\\FL\\Scratch\\Source\\Client\\supt\\LightsCamera.cpp";
 }
 
 // FUN_00557360.
-bool FLightsCameraParticles::Create(FVisEffectArch* InVis)
+bool FLightsCameraParticles::Create(VisEffectArch* inVis)
 {
     if (DALib::g_Alchemy == nullptr)
         return false;
 
-    bool bCreated = false;
-    Vis = InVis;
-    Vis->AddRef();
+    bool created = false;
+    m_Vis = inVis;
+    m_Vis->AddRef();
 
-    IDAComponent* Node = nullptr;
-    AGGDESC Desc = {8, "FxNode"};
-    bool bFailed = true;
-    if (DALib::g_Dacom->CreateInstance(&Desc, reinterpret_cast<void**>(&Node)) == GR_OK)
+    IDAComponent* node = nullptr;
+    Aggdesc desc = {8, "FxNode"};
+    bool failed = true;
+    if (DALib::g_Dacom->CreateInstance(&desc, reinterpret_cast<void**>(&node)) == GR_OK)
     {
-        if (DALib::g_FxEffectLibrary->CreateEffect(Node, reinterpret_cast<void*>(Vis->EffectCrc),
-                                                 &Effect) == GR_OK)
+        if (DALib::g_FxEffectLibrary->CreateEffect(node, reinterpret_cast<void*>(m_Vis->m_EffectCRC),
+                                                 &m_Effect) == GR_OK)
         {
-            IDAComponent* Root = nullptr;
-            DALib::g_Alchemy->GetRootNode(&Root);
-            DALib::g_Alchemy->AttachNode(Root, Node);
-            Root->Release();
-            bCreated = true;
-            bFailed = false;
+            IDAComponent* root = nullptr;
+            DALib::g_Alchemy->GetRootNode(&root);
+            DALib::g_Alchemy->AttachNode(root, node);
+            root->Release();
+            created = true;
+            failed = false;
         }
     }
-    if (bFailed)
+    if (failed)
     {
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: ParticleEffect could not create Alchemy effect (%s)\n",
-              GLightsCameraFile, 0x215, Vis->Nickname);
-        Vis->Release();
-        Vis = nullptr;
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: ParticleEffect could not create Alchemy effect (%s)\n",
+              g_LightsCameraFile, 0x215, m_Vis->m_Nickname);
+        m_Vis->Release();
+        m_Vis = nullptr;
     }
-    if (Node != nullptr)
-        static_cast<IDAComponent*>(Node)->Release();
-    return bCreated;
+    if (node != nullptr)
+        static_cast<IDAComponent*>(node)->Release();
+    return created;
 }
 
 // FUN_005574a0. No null test of Vis.
 void FLightsCameraParticles::Destroy()
 {
-    if (Effect == nullptr)
+    if (m_Effect == nullptr)
         return;
-    Effect->DestroyNodes(reinterpret_cast<void*>(7));
-    static_cast<IDAComponent*>(Effect)->Release();
-    Effect = nullptr;
-    Vis->Release();
-    Vis = nullptr;
+    m_Effect->DestroyNodes(reinterpret_cast<void*>(7));
+    static_cast<IDAComponent*>(m_Effect)->Release();
+    m_Effect = nullptr;
+    m_Vis->Release();
+    m_Vis = nullptr;
 }
 
 // FUN_005574d0. The 0x14-byte stack block is shared by slots 4 and 15 as in retail: the centre
 // at Scratch[1..3], the radius at Scratch[4].
-void FLightsCameraParticles::Draw(ICamera* Camera)
+void FLightsCameraParticles::Draw(ICamera* camera)
 {
-    if (Effect == nullptr)
+    if (m_Effect == nullptr)
         return;
-    if (GetGameOption(kGameOptEffectsGroup) == 0)
+    if (GetGameOption(GAME_OPT_EFFECTS_GROUP) == 0)
         return;
-    if (GetGameOption(kGameOptParticles) == 0)
+    if (GetGameOption(GAME_OPT_PARTICLES) == 0)
         return;
 
-    float Scratch[5];
-    Effect->GetTransform(0, reinterpret_cast<Transform**>(&Scratch[0]));
-    if (Effect->GetBoundingSphere(&Scratch[1]) < 0)
+    float scratch[5];
+    m_Effect->GetTransform(0, reinterpret_cast<Transform**>(&scratch[0]));
+    if (m_Effect->GetBoundingSphere(&scratch[1]) < 0)
         return;
-    if (!MiscUtilSphereInView(Camera, reinterpret_cast<Vector const*>(&Scratch[1]), Scratch[4]))
+    if (!MiscUtilSphereInView(camera, reinterpret_cast<Vector const*>(&scratch[1]), scratch[4]))
         return;
-    Effect->Draw(Camera);
+    m_Effect->Draw(camera);
 }

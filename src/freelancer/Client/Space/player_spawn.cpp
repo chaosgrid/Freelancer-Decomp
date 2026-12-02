@@ -12,8 +12,8 @@
 #include "Core/player_state.h"
 #include "Common/client_cliobj.h"   // Archetype::LoadMountedEquipmentCompanions / HookUpInstanceTreeMaterials
 #include "Space/Effects/client_fuse.h"
-#include "Space/client_gameobj.h"  // FClientShipGameobj (FUN_00543380)
-#include "Space/HUD/hud_waypoint.h"    // HudWaypointOnPlayerWaypointsCleared (FUN_004f4cd0)
+#include "Space/client_gameobj.h"  // CClientShipGameobj (FUN_00543380)
+#include "Space/HUD/hud_waypoint.h"    // HUDWaypointOnPlayerWaypointsCleared (FUN_004f4cd0)
 #include "Interface/loading_screen.h"  // LoadingScreenStart (FUN_00579290)
 #include "Common/Graphics/engine_light.h"
 #include "common_archetype.h"
@@ -25,12 +25,12 @@
 #include "server_pub.h"   // IServer (DAT_0067ecd0)
 #include "common_misc.h"     // SinglePlayer
 #include "common_universe.h"
-#include "Space/Effects/gate_tunnel.h"     // GateTunnelIniLoad (FUN_004fe1c0)
-#include "Network/login_mgr.h"       // G_Server (DAT_0067ecd0)
-#include "Core/globals.h"         // g_display.gate_tunnels (DAT_0067a22c)
+#include "Space/Effects/gate_tunnel.h"     // GateTunnelINILoad (FUN_004fe1c0)
+#include "Network/login_mgr.h"       // g_Server (DAT_0067ecd0)
+#include "Core/globals.h"         // g_Display.m_GateTunnels (DAT_0067a22c)
 #include "Interface/keymap.h"
 #include "Common/Audio/sound_arch.h"  // PreloadClientSoundArchesByCategory (FUN_0042acb0)
-#include "NeuroNet/nn_modal.h"         // NnSystemInit (FUN_0045a100)
+#include "NeuroNet/nn_modal.h"         // NNSystemInit (FUN_0045a100)
 #include "Network/server_connect.h"
 #include "Space/Cameras/space_camera.h"
 #include "Space/Environment/star_sys.h"
@@ -47,170 +47,170 @@ namespace
 {
     // Retail globals touched by FUN_0054b520 / FUN_0054ab40.
     // DAT_0067337c (ship archetype) lives in player_state.cpp.
-    static unsigned G_PlayerCharacterId = 0;       // DAT_00673378
-    static unsigned G_PlayerConnectionId = 0;        // DAT_00673344
-    static unsigned G_PlayerShipCharMirror = 0;    // DAT_00679774
+    static unsigned g_PlayerCharacterID = 0;       // DAT_00673378
+    static unsigned g_PlayerConnectionID = 0;        // DAT_00673344
+    static unsigned g_PlayerShipCharMirror = 0;    // DAT_00679774
     // DAT_00679744 -- the BaseWatcher on the player's Ship gameobj (its Watchable at IObjRW+8).
     // FUN_0054b520 points it at the gameobj it builds; FUN_0054baf0 and its inlined copies read
     // the watched pointer and subtract eight.
-    static BaseWatcher G_PlayerShipWatcher;
+    static BaseWatcher g_PlayerShipWatcher;
     // DAT_00678b96 (see player_spawn.h). A byte, because the wait takes it by address.
-    static unsigned char G_bPlayerLaunchAcknowledged = 0;
+    static unsigned char g_PlayerLaunchAcknowledged = 0;
 
     // DAT_00672978 (99 records of 0x18) and DAT_00673374 (the count).
-    static const int kMaxPlayerWaypoints = 0x63;
-    static FPlayerWaypointRecord G_PlayerWaypoints[kMaxPlayerWaypoints] = {};
-    static int G_PlayerWaypointCount = 0;
+    static const int MAX_PLAYER_WAYPOINTS = 0x63;
+    static PlayerWaypointRecord g_PlayerWaypoints[MAX_PLAYER_WAYPOINTS] = {};
+    static int g_PlayerWaypointCount = 0;
     // DAT_00673390 -- read by FUN_004c4ea0, written only by FUN_004c4eb0.
-    static unsigned G_PlayerWaypointTailTag = 0;
+    static unsigned g_PlayerWaypointTailTag = 0;
 
     // DAT_00673348 / DAT_0067334c / DAT_00673350 -- the multiplayer group mission-offer answer
     // (player_spawn.h).
-    static unsigned G_MissionOfferAnswered = 0;              // DAT_00673348
-    static unsigned G_MissionOfferAcceptorId = 0;            // DAT_0067334c
-    static FGfScriptSequence* G_MissionOfferSequence = nullptr; // DAT_00673350
+    static unsigned g_MissionOfferAnswered = 0;              // DAT_00673348
+    static unsigned g_MissionOfferAcceptorID = 0;            // DAT_0067334c
+    static GFScriptSequence* g_MissionOfferSequence = nullptr; // DAT_00673350
 }
 
 int GetPlayerWaypointCountRetail()
 {
     // FUN_004c4690
-    return G_PlayerWaypointCount;
+    return g_PlayerWaypointCount;
 }
 
-FPlayerWaypointRecord* GetPlayerWaypointRetail(int Index)
+PlayerWaypointRecord* GetPlayerWaypointRetail(int index)
 {
     // FUN_004c46a0 (signed compares).
-    if (Index < 0 || Index >= G_PlayerWaypointCount)
+    if (index < 0 || index >= g_PlayerWaypointCount)
         return nullptr;
-    return &G_PlayerWaypoints[Index];
+    return &g_PlayerWaypoints[index];
 }
 
 void ResetPlayerWaypointsRetail()
 {
     // FUN_004c46c0: only a positive count is cleared and notified (FUN_004f4cd0).
-    if (G_PlayerWaypointCount > 0)
+    if (g_PlayerWaypointCount > 0)
     {
-        G_PlayerWaypointCount = 0;
-        HudWaypointOnPlayerWaypointsCleared();
+        g_PlayerWaypointCount = 0;
+        HUDWaypointOnPlayerWaypointsCleared();
     }
 }
 
-void RemovePlayerWaypointRetail(int Index)
+void RemovePlayerWaypointRetail(int index)
 {
     // FUN_004c46e0
-    if (Index < 0 || Index >= G_PlayerWaypointCount)
+    if (index < 0 || index >= g_PlayerWaypointCount)
         return;
-    G_PlayerWaypointCount = G_PlayerWaypointCount - 1;
-    for (int Slot = Index; Slot < G_PlayerWaypointCount; ++Slot)
-        G_PlayerWaypoints[Slot] = G_PlayerWaypoints[Slot + 1];
+    g_PlayerWaypointCount = g_PlayerWaypointCount - 1;
+    for (int slot = index; slot < g_PlayerWaypointCount; ++slot)
+        g_PlayerWaypoints[slot] = g_PlayerWaypoints[slot + 1];
 }
 
-int GetPlayerWaypointMaxIdRetail()
+int GetPlayerWaypointMaxIDRetail()
 {
     // FUN_004c4750 (signed compares).
-    int MaxId = 0;
-    for (int Slot = 0; Slot < G_PlayerWaypointCount; ++Slot)
+    int maxID = 0;
+    for (int slot = 0; slot < g_PlayerWaypointCount; ++slot)
     {
-        if (G_PlayerWaypoints[Slot].AutoId > MaxId)
-            MaxId = G_PlayerWaypoints[Slot].AutoId;
+        if (g_PlayerWaypoints[slot].autoID > maxID)
+            maxID = g_PlayerWaypoints[slot].autoID;
     }
-    return MaxId;
+    return maxID;
 }
 
 unsigned GetPlayerWaypointTailTagRetail()
 {
     // FUN_004c4ea0
-    return G_PlayerWaypointTailTag;
+    return g_PlayerWaypointTailTag;
 }
 
-void RequestBestPathRetail(Vector const& From, Vector const& To, unsigned Tag, unsigned ToSystemId)
+void RequestBestPathRetail(Vector const& from, Vector const& to, unsigned tag, unsigned toSystemID)
 {
     // FUN_004c4eb0: the 0x34-byte request through IServer slot 72. Port deviation: the
     // untouched bytes (+0x09..+0x0b) are stack garbage in retail; the port zeroes them.
     // Server's RequestBestPath forwards +0x00, +0x1c, +0x0c, +0x20 and +0x30 as Content's
     // FBestPathRequest {+0x04 cookie, FromSystemId, FromPosition, ToPosition, ToSystemId}; the
     // cookie comes back in the reply header +0x00. +0x04 is not forwarded.
-    G_PlayerWaypointTailTag = Tag;
-    unsigned char Request[0x34];
-    memset(Request, 0, sizeof(Request));
-    unsigned const ClientCookie = (unsigned)GetPlayerRepVibeRetail(); // DAT_0061226c
-    unsigned const Field04 = 2;
-    unsigned const FromSystemId = GetPlayerStarSystemIdRetail(); // DAT_00673354
-    memcpy(Request + 0x00, &ClientCookie, sizeof(ClientCookie));
-    memcpy(Request + 0x04, &Field04, sizeof(Field04));
-    memcpy(Request + 0x0c, &From, sizeof(From));
-    memcpy(Request + 0x1c, &FromSystemId, sizeof(FromSystemId));
-    memcpy(Request + 0x20, &To, sizeof(To));
-    memcpy(Request + 0x30, &ToSystemId, sizeof(ToSystemId));
-    G_Server->RequestBestPath(GetPlayerConnectionId(), Request, 0x34);
+    g_PlayerWaypointTailTag = tag;
+    unsigned char request[0x34];
+    memset(request, 0, sizeof(request));
+    unsigned const clientCookie = (unsigned)GetPlayerRepVibeRetail(); // DAT_0061226c
+    unsigned const field04 = 2;
+    unsigned const fromSystemID = GetPlayerStarSystemIDRetail(); // DAT_00673354
+    memcpy(request + 0x00, &clientCookie, sizeof(clientCookie));
+    memcpy(request + 0x04, &field04, sizeof(field04));
+    memcpy(request + 0x0c, &from, sizeof(from));
+    memcpy(request + 0x1c, &fromSystemID, sizeof(fromSystemID));
+    memcpy(request + 0x20, &to, sizeof(to));
+    memcpy(request + 0x30, &toSystemID, sizeof(toSystemID));
+    g_Server->RequestBestPath(GetPlayerConnectionID(), request, 0x34);
 }
 
 void ResetMissionOfferAnswerRetail()
 {
     // FUN_004c55b0
-    G_MissionOfferAnswered = 0;
-    G_MissionOfferAcceptorId = 0;
-    G_MissionOfferSequence = nullptr;
+    g_MissionOfferAnswered = 0;
+    g_MissionOfferAcceptorID = 0;
+    g_MissionOfferSequence = nullptr;
 }
 
-void SetMissionOfferAnswerRetail(unsigned Answered, unsigned AcceptorId)
+void SetMissionOfferAnswerRetail(unsigned answered, unsigned acceptorID)
 {
     // IClient slot 114 (inline in retail).
-    G_MissionOfferAcceptorId = AcceptorId;
-    G_MissionOfferAnswered = Answered;
+    g_MissionOfferAcceptorID = acceptorID;
+    g_MissionOfferAnswered = answered;
 }
 
 unsigned GetMissionOfferAnsweredRetail()
 {
-    return G_MissionOfferAnswered;
+    return g_MissionOfferAnswered;
 }
 
-unsigned GetMissionOfferAcceptorIdRetail()
+unsigned GetMissionOfferAcceptorIDRetail()
 {
-    return G_MissionOfferAcceptorId;
+    return g_MissionOfferAcceptorID;
 }
 
-FGfScriptSequence* GetMissionOfferSequenceRetail()
+GFScriptSequence* GetMissionOfferSequenceRetail()
 {
-    return G_MissionOfferSequence;
+    return g_MissionOfferSequence;
 }
 
-void SetMissionOfferSequenceRetail(FGfScriptSequence* Sequence)
+void SetMissionOfferSequenceRetail(GFScriptSequence* sequence)
 {
-    G_MissionOfferSequence = Sequence;
+    g_MissionOfferSequence = sequence;
 }
 
-bool AddPlayerWaypointRetail(Vector const& Pos, unsigned SystemId, unsigned ObjectId)
+bool AddPlayerWaypointRetail(Vector const& pos, unsigned systemID, unsigned objectID)
 {
-    // FUN_004c4780: refused at 0x63 records or once the largest AutoId reaches 0x63.
-    if (G_PlayerWaypointCount >= kMaxPlayerWaypoints)
+    // FUN_004c4780: refused at 0x63 records or once the largest autoID reaches 0x63.
+    if (g_PlayerWaypointCount >= MAX_PLAYER_WAYPOINTS)
         return false;
-    int const MaxId = GetPlayerWaypointMaxIdRetail();
-    if (MaxId >= kMaxPlayerWaypoints)
+    int const maxID = GetPlayerWaypointMaxIDRetail();
+    if (maxID >= MAX_PLAYER_WAYPOINTS)
         return false;
-    FPlayerWaypointRecord& Record = G_PlayerWaypoints[G_PlayerWaypointCount];
-    Record.Pos = Pos;
-    Record.SystemId = SystemId;
-    Record.ObjectId = ObjectId;
-    Record.AutoId = MaxId + 1;
-    G_PlayerWaypointCount = G_PlayerWaypointCount + 1;
+    PlayerWaypointRecord& record = g_PlayerWaypoints[g_PlayerWaypointCount];
+    record.pos = pos;
+    record.systemID = systemID;
+    record.objectID = objectID;
+    record.autoID = maxID + 1;
+    g_PlayerWaypointCount = g_PlayerWaypointCount + 1;
     return true;
 }
 
-// FUN_004c4610 -- the player ship archetype's HoldSize (+0x100); used with
+// FUN_004c4610 -- the player ship archetype's m_HoldSize (+0x100); used with
 // get_cargo_space_occupied (FUN_004c4640) to compute remaining cargo space.
 float GetPlayerShipHoldSizeRetail()
 {
     // 0.0 (DAT_005c7474) without a ship archetype id; GetShip is not null-tested.
-    if (GetPlayerShipArchetypeIdRetail() == 0)
+    if (GetPlayerShipArchetypeIDRetail() == 0)
         return 0.0f;
-    Archetype::Ship* const ShipArch = Archetype::GetShip(GetPlayerShipArchetypeIdRetail());
-    return ShipArch->HoldSize;
+    Archetype::CShipArchetype* const shipArch = Archetype::GetShip(GetPlayerShipArchetypeIDRetail());
+    return shipArch->m_HoldSize;
 }
 
-unsigned GetPlayerCharacterId()
+unsigned GetPlayerCharacterID()
 {
-    return G_PlayerCharacterId;
+    return g_PlayerCharacterID;
 }
 
 namespace
@@ -218,154 +218,154 @@ namespace
     // DAT_00678b94 / DAT_00678b95 -- the server's answer to IServer::RequestCreateShip and "an
     // answer arrived". Written by IClient slot 61; FUN_0054ab40 clears both before the request
     // and waits on +0x95 through FUN_005a89b0.
-    unsigned char G_PlayerCreateShipResult = 0;      // DAT_00678b94
-    unsigned char G_bPlayerCreateShipAnswered = 0;   // DAT_00678b95
+    unsigned char g_PlayerCreateShipResult = 0;      // DAT_00678b94
+    unsigned char g_PlayerCreateShipAnswered = 0;   // DAT_00678b95
 }
 
-void SetPlayerCreateShipResponse(unsigned char Result, unsigned CharacterId)
+void SetPlayerCreateShipResponse(unsigned char result, unsigned characterID)
 {
     // LAB_0053d920 -- the only retail writer of DAT_00673378.
-    G_bPlayerCreateShipAnswered = 1;
-    G_PlayerCreateShipResult = Result;
-    G_PlayerCharacterId = CharacterId;
+    g_PlayerCreateShipAnswered = 1;
+    g_PlayerCreateShipResult = result;
+    g_PlayerCharacterID = characterID;
 }
 
 void ClearPlayerCreateShipResponse()
 {
-    G_bPlayerCreateShipAnswered = 0;
-    G_PlayerCreateShipResult = 0;
+    g_PlayerCreateShipAnswered = 0;
+    g_PlayerCreateShipResult = 0;
 }
 
 unsigned char* GetPlayerCreateShipAnsweredByte()
 {
-    return &G_bPlayerCreateShipAnswered;
+    return &g_PlayerCreateShipAnswered;
 }
 
 unsigned char* GetPlayerLaunchAcknowledgedByte()
 {
-    return &G_bPlayerLaunchAcknowledged;
+    return &g_PlayerLaunchAcknowledged;
 }
 
-bool IsPlayerShipId(unsigned Id)
+bool IsPlayerShipID(unsigned id)
 {
     // FUN_00548eb0
-    if ((Id & 0x3fffffff) == 0)
+    if ((id & 0x3fffffff) == 0)
     {
         return false;
     }
-    return G_PlayerShipCharMirror == Id;
+    return g_PlayerShipCharMirror == id;
 }
 
-unsigned GetPlayerShipId()
+unsigned GetPlayerShipID()
 {
-    return G_PlayerShipCharMirror;
+    return g_PlayerShipCharMirror;
 }
 
-unsigned GetPlayerConnectionId()
+unsigned GetPlayerConnectionID()
 {
-    return G_PlayerConnectionId;
+    return g_PlayerConnectionID;
 }
 
-void SetPlayerConnectionId(unsigned Id)
+void SetPlayerConnectionID(unsigned id)
 {
-    G_PlayerConnectionId = Id;
+    g_PlayerConnectionID = id;
 }
 
-Watchable* GetPlayerShipWatcher()
+CWatchable* GetPlayerShipWatcher()
 {
-    return const_cast<Watchable*>(G_PlayerShipWatcher.target());
+    return const_cast<CWatchable*>(g_PlayerShipWatcher.Target());
 }
 
 void ClearPlayerShipWatcher()
 {
     // Inline in the SpaceApp ctor.
-    if (G_PlayerShipWatcher.target() != nullptr)
-        G_PlayerShipWatcher.set(nullptr);
+    if (g_PlayerShipWatcher.Target() != nullptr)
+        g_PlayerShipWatcher.Set(nullptr);
 }
 
-void SetPlayerLaunchAcknowledged(bool bAcknowledged)
+void SetPlayerLaunchAcknowledged(bool acknowledged)
 {
-    G_bPlayerLaunchAcknowledged = bAcknowledged ? 1 : 0;
+    g_PlayerLaunchAcknowledged = acknowledged ? 1 : 0;
 }
 
-FClientShipGameobj* SpawnPlayerShip()
+CClientShipGameobj* SpawnPlayerShip()
 {
     // FUN_0054b520 (the one caller drops the result).
-    FClientShipGameobj* const Go = new FClientShipGameobj();
+    CClientShipGameobj* const go = new CClientShipGameobj();
 
     // Retail tests neither the archetype nor the gameobj.
-    Archetype::Ship* const ShipArch = Archetype::GetShip(GetPlayerShipArchetypeIdRetail());
-    ShipArch->load();
-    Go->create(ShipArch);
-    ShipArch->Release();
+    Archetype::CShipArchetype* const shipArch = Archetype::GetShip(GetPlayerShipArchetypeIDRetail());
+    shipArch->Load();
+    go->Create(shipArch);
+    shipArch->Release();
 
-    CObject* const Obj = Go->Object;
-    CShip* const Ship = ObjectCast<CShip>(Obj, CObject::ClassShip);
+    CObject* const obj = go->m_Object;
+    CShip* const ship = ObjectCast<CShip>(obj, CObject::CLASS_SHIP);
 
     // FUN_0052e0a0 on the CSimple head, FUN_004cdc10 on the costume; value-initialisation
     // covers the rest of retail's stores.
-    CShip::CreateParms Parms{};
-    InitCreateParmsScratchRetail(&Parms);
-    Parms.DockingBaseId = 0;
-    Parms.VibeId = 0xffffffff;
+    CShip::CreateParms parms{};
+    InitCreateParmsScratchRetail(&parms);
+    parms.dockingBaseID = 0;
+    parms.vibeID = 0xffffffff;
 
-    Parms.Id = G_PlayerCharacterId;
-    Parms.ObjDb = GetClientObjDb();
-    Parms.OwnerPlayer = G_PlayerConnectionId;
+    parms.id = g_PlayerCharacterID;
+    parms.objDB = GetClientObjDB();
+    parms.ownerPlayer = g_PlayerConnectionID;
 
     // FUN_004c4670: the player's reputation vibe (DAT_0061226c).
-    Parms.VibeId = (unsigned)GetPlayerRepVibeRetail();
+    parms.vibeID = (unsigned)GetPlayerRepVibeRetail();
 
     // The costume from FUN_004c3de0 (DAT_006728e4).
-    unsigned const* const ComParts = GetPlayerComCostumePartsRetail();
-    Parms.SpaceCostume.PartIds[0] = ComParts[0];
-    Parms.SpaceCostume.PartIds[1] = ComParts[1];
-    Parms.SpaceCostume.PartIds[2] = ComParts[2];
-    Parms.SpaceCostume.PartIds[3] = ComParts[3];
-    Parms.SpaceCostume.AccessoryCount = GetPlayerComCostumeAccessoryCountRetail();
-    unsigned const* const ComAccessories = GetPlayerComCostumeAccessoriesRetail();
-    for (int Index = 0; Index < (int)Parms.SpaceCostume.AccessoryCount; ++Index)
-        Parms.SpaceCostume.AccessoryIds[Index] = ComAccessories[Index];
+    unsigned const* const comParts = GetPlayerComCostumePartsRetail();
+    parms.spaceCostume.m_PartIDs[0] = comParts[0];
+    parms.spaceCostume.m_PartIDs[1] = comParts[1];
+    parms.spaceCostume.m_PartIDs[2] = comParts[2];
+    parms.spaceCostume.m_PartIDs[3] = comParts[3];
+    parms.spaceCostume.m_AccessoryCount = GetPlayerComCostumeAccessoryCountRetail();
+    unsigned const* const comAccessories = GetPlayerComCostumeAccessoriesRetail();
+    for (int index = 0; index < (int)parms.spaceCostume.m_AccessoryCount; ++index)
+        parms.spaceCostume.m_AccessoryIDs[index] = comAccessories[index];
 
-    Parms.VoiceId = GetPlayerVoiceIdRetail(); // FUN_004c4650 (DAT_00673360)
+    parms.voiceID = GetPlayerVoiceIDRetail(); // FUN_004c4650 (DAT_00673360)
     // FUN_004c4f70 (DAT_00673380) is a health fraction.
-    Parms.HitPts = GetPlayerHealthScaleRetail() * ShipArch->HitPts;
+    parms.hitPts = GetPlayerHealthScaleRetail() * shipArch->m_HitPts;
 
-    Parms.Equipment = EquipDescVector(GetPlayerEquipDescListRetail());
-    Parms.ArchGroupDescs = GetPlayerCollisionGroupListRetail();
+    parms.equipment = EquipDescVector(GetPlayerEquipDescListRetail());
+    parms.archGroupDescs = GetPlayerCollisionGroupListRetail();
 
     // GetRank's return value is ignored (it writes the out value on every path).
-    int const VibeId = GetPlayerRepVibeRetail();
-    unsigned Rank = 0;
-    Reputation::Vibe::GetRank(VibeId, Rank);
-    Parms.Rank = Rank;
+    int const vibeID = GetPlayerRepVibeRetail();
+    unsigned rank = 0;
+    Reputation::Vibe::GetRank(vibeID, rank);
+    parms.rank = rank;
     // Not reproduced: retail's wcscpy of the character's name (DAT_006732f0) into +0xb8.
     // Nothing on this path reads +0xb8..+0xe7 (only CSolar::init does), and the port's
     // CreateParms has named CSolar fields there instead.
 
-    Ship->init(Parms);
+    ship->Init(parms);
 
-    Ship->get_archetype()->Companion->Load(1);
+    ship->GetArchetype()->m_Companion->Load(1);
 
-    Archetype::LoadMountedEquipmentCompanions(&Parms.Equipment, 1);
-    Archetype::HookUpInstanceTreeMaterials(Go->get_index());
+    Archetype::LoadMountedEquipmentCompanions(&parms.equipment, 1);
+    Archetype::HookUpInstanceTreeMaterials(go->GetIndex());
 
-    Go->PostCreateInit();
+    go->PostCreateInit();
 
     // ObjDB bucket + remote-physics block.
-    ClientObjDb_RegisterGameobj(Go, true);
+    ClientObjDB_RegisterGameobj(go, true);
 
     if (!SinglePlayer())
-        Ship->enable_collisions_r(true);
+        ship->EnableCollisionsR(true);
 
-    G_PlayerShipCharMirror = G_PlayerCharacterId;
+    g_PlayerShipCharMirror = g_PlayerCharacterID;
 
-    G_PlayerShipWatcher.set(static_cast<Watchable const*>(static_cast<IObjRW*>(Go)));
+    g_PlayerShipWatcher.Set(static_cast<CWatchable const*>(static_cast<IObjRW*>(go)));
 
     // IServer slot 48; no null test on the server.
-    G_bPlayerLaunchAcknowledged = false;
+    g_PlayerLaunchAcknowledged = false;
     GetLocalServerInterface()
-        ->PlayerLaunch(G_PlayerCharacterId, G_PlayerConnectionId);
+        ->PlayerLaunch(g_PlayerCharacterID, g_PlayerConnectionID);
 
-    return Go;
+    return go;
 }

@@ -1,4 +1,4 @@
-// The method bodies of FFxEffectObject: node transforms, update and draw, node lookup and
+// The method bodies of CFXEffectObject: node transforms, update and draw, node lookup and
 // enumeration, destroying nodes, the finished test, and binding to the archetype. Declared in
 // alchemy_effectobject.h.
 //
@@ -19,148 +19,148 @@ namespace AlchemyImpl
 {
     // Every node this object holds is an IGenericFx; retail calls their slots straight off
     // the stored pointer (e.g. 0x0621f537) with no QueryInterface, so this is a cast.
-    static IGenericFx* AsFx(IDAComponent* Node)
+    static IGenericFx* AsFX(IDAComponent* node)
     {
-        return static_cast<IGenericFx*>(Node);
+        return static_cast<IGenericFx*>(node);
     }
 
-    struct FFxTemporaryInterface
+    struct FXTemporaryInterface
     {
-        FFxTemporaryInterface() : Value(nullptr) {}
-        ~FFxTemporaryInterface() noexcept(false) { Reset(); }
+        FXTemporaryInterface() : m_Value(nullptr) {}
+        ~FXTemporaryInterface() noexcept(false) { Reset(); }
 
         void Reset()
         {
-            if (Value != nullptr)
+            if (m_Value != nullptr)
             {
-                Value->Release();
-                Value = nullptr;
+                m_Value->Release();
+                m_Value = nullptr;
             }
         }
 
-        IDAComponent* Value;
+        IDAComponent* m_Value;
     };
 
     namespace
     {
-        unsigned long EffectRecordDistance(const FFxEffectNodeRec* First,
-                                           const FFxEffectNodeRec* Last)
+        unsigned long EffectRecordDistance(const FXEffectNodeRec* first,
+                                           const FXEffectNodeRec* last)
         {
-            return First == Last ? 0 : (unsigned long)(Last - First);
+            return first == last ? 0 : (unsigned long)(last - first);
         }
 
-        FFxEffectNodeRec* CopyEffectRecords(const FFxEffectNodeRec* First,
-                                           const FFxEffectNodeRec* Last,
-                                           FFxEffectNodeRec* Destination)
+        FXEffectNodeRec* CopyEffectRecords(const FXEffectNodeRec* first,
+                                           const FXEffectNodeRec* last,
+                                           FXEffectNodeRec* destination)
         {
-            while (First != Last)
+            while (first != last)
             {
-                new (Destination) FFxEffectNodeRec(*First);
-                ++First;
-                ++Destination;
+                new (destination) FXEffectNodeRec(*first);
+                ++first;
+                ++destination;
             }
-            return Destination;
+            return destination;
         }
 
-        void ConstructEffectRecords(FFxEffectNodeRec* Destination, unsigned long Count,
-                                    const FFxEffectNodeRec& Record)
+        void ConstructEffectRecords(FXEffectNodeRec* destination, unsigned long count,
+                                    const FXEffectNodeRec& record)
         {
-            while (Count != 0)
+            while (count != 0)
             {
-                new (Destination) FFxEffectNodeRec(Record);
-                ++Destination;
-                --Count;
-            }
-        }
-
-        void AssignEffectRecords(FFxEffectNodeRec* First, FFxEffectNodeRec* Last,
-                                 const FFxEffectNodeRec& Record)
-        {
-            while (First != Last)
-            {
-                *First = Record;
-                ++First;
+                new (destination) FXEffectNodeRec(record);
+                ++destination;
+                --count;
             }
         }
 
-        void CopyEffectRecordsBackward(const FFxEffectNodeRec* First,
-                                        const FFxEffectNodeRec* Last,
-                                        FFxEffectNodeRec* DestinationEnd)
+        void AssignEffectRecords(FXEffectNodeRec* first, FXEffectNodeRec* last,
+                                 const FXEffectNodeRec& record)
         {
-            while (First != Last)
+            while (first != last)
             {
-                --Last;
-                --DestinationEnd;
-                *DestinationEnd = *Last;
+                *first = record;
+                ++first;
             }
         }
 
-        void DestroyEffectRecords(FFxEffectNodeRec* First, FFxEffectNodeRec* Last)
+        void CopyEffectRecordsBackward(const FXEffectNodeRec* first,
+                                        const FXEffectNodeRec* last,
+                                        FXEffectNodeRec* destinationEnd)
         {
-            while (First != Last)
+            while (first != last)
             {
-                First->~FFxEffectNodeRec();
-                ++First;
+                --last;
+                --destinationEnd;
+                *destinationEnd = *last;
+            }
+        }
+
+        void DestroyEffectRecords(FXEffectNodeRec* first, FXEffectNodeRec* last)
+        {
+            while (first != last)
+            {
+                first->~FXEffectNodeRec();
+                ++first;
             }
         }
     }
 
-    FFxEffectObject::~FFxEffectObject() noexcept(false)
+    CFXEffectObject::~CFXEffectObject() noexcept(false)
     {
-        struct FNodeStorageOwner
+        struct NodeStorageOwner
         {
-            FFxEffectObject* Owner;
+            CFXEffectObject* owner;
 
-            ~FNodeStorageOwner() noexcept(false)
+            ~NodeStorageOwner() noexcept(false)
             {
-                FFxEffectNodeRec* Record = Owner->Nodes_;
-                FFxEffectNodeRec* const End = Owner->NodeCount_ == 0 ?
-                    Owner->Nodes_ : Owner->Nodes_ + Owner->NodeCount_;
-                DestroyEffectRecords(Record, End);
-                ::operator delete(Owner->Nodes_);
-                Owner->Nodes_ = nullptr;
-                Owner->NodeCount_ = 0;
-                Owner->NodeCapacity_ = 0;
+                FXEffectNodeRec* record = owner->m_Nodes;
+                FXEffectNodeRec* const end = owner->m_NodeCount == 0 ?
+                    owner->m_Nodes : owner->m_Nodes + owner->m_NodeCount;
+                DestroyEffectRecords(record, end);
+                ::operator delete(owner->m_Nodes);
+                owner->m_Nodes = nullptr;
+                owner->m_NodeCount = 0;
+                owner->m_NodeCapacity = 0;
             }
-        } Storage{this};
+        } storage{this};
 
-        if (Archetype_ != nullptr)
+        if (m_Archetype != nullptr)
         {
-            Archetype_->Release();
-            Archetype_ = nullptr;
+            m_Archetype->Release();
+            m_Archetype = nullptr;
         }
     }
 
-    GENRESULT DACOM_API FFxEffectObject::QueryInterface(const char* Iid, void** Out)
+    Genresult DACOM_API CFXEffectObject::QueryInterface(const char* iid, void** out)
     {
-        if (Iids::EqualNoNullTest(Iid, Iids::FxEffect) || Iids::EqualNoNullTest(Iid, Iids::DAComponent))
+        if (Iids::EqualNoNullTest(iid, Iids::g_FXEffect) || Iids::EqualNoNullTest(iid, Iids::g_DAComponent))
         {
             AddRef();
-            *Out = static_cast<IFxEffect*>(this);
+            *out = static_cast<IFxEffect*>(this);
             return GR_OK;
         }
-        *Out = nullptr;
+        *out = nullptr;
         return GR_INTERFACE_UNSUPPORTED;
     }
 
-    unsigned long DACOM_API FFxEffectObject::Release()
+    unsigned long DACOM_API CFXEffectObject::Release()
     {
         // LAB_06222810: the decrement saturates at 0.
-        if (RefCount_ != 0)
-            --RefCount_;
-        const unsigned long Next = RefCount_;
-        if (Next != 0)
-            return Next;
+        if (m_RefCount != 0)
+            --m_RefCount;
+        const unsigned long next = m_RefCount;
+        if (next != 0)
+            return next;
 
         // Retail sets the count (+0x20) back to 1 before the scalar deleting
         // destructor (vtable+0x44), so a reentrant Release does not reach 0 again.
-        RefCount_ = 1;
-        this->~FFxEffectObject();
+        m_RefCount = 1;
+        this->~CFXEffectObject();
         ::operator delete(this);
         return 0;
     }
 
-    GENRESULT DACOM_API FFxEffectObject::SetTransform(unsigned long A, const Transform* B)
+    Genresult DACOM_API CFXEffectObject::SetTransform(unsigned long a, const Transform* b)
     {
         // FUN_0621f610 (see the header). Initialize selects this+0x18 as an alias to the
         // override-folder record. On an appearance the nodes' vt+0x3c is the this+0xc
@@ -169,474 +169,474 @@ namespace AlchemyImpl
         // gf_thorn_psys.cpp (1, Xform), particle_effect.cpp (0, &World).
 
         // The override node takes the call alone, with no null test on the node.
-        const unsigned long SlotIndex = A;
-        const Transform* const Source = B;
-        if (TransformExtra_ != nullptr)
+        const unsigned long slotIndex = a;
+        const Transform* const source = b;
+        if (m_TransformExtra != nullptr)
         {
-            IDAComponent* const Node = TransformExtra_->Node;
-            return AsFx(Node)->SetNodeTransform(SlotIndex, Source);
+            IDAComponent* const node = m_TransformExtra->node;
+            return AsFX(node)->SetNodeTransform(slotIndex, source);
         }
 
         // Every root-prefix record (count +4), no null test on the node. Retail tests only
         // AL of IsNodeDead.
-        FFxEffectNodeRec* Record = Nodes_;
-        for (long Index = 0; Index < RootNodeCount_; ++Index, ++Record)
+        FXEffectNodeRec* record = m_Nodes;
+        for (long index = 0; index < m_RootNodeCount; ++index, ++record)
         {
-            IGenericFx* const Fx = AsFx(Record->Node);
-            if ((unsigned char)Fx->IsNodeDead() != 0)
+            IGenericFx* const fx = AsFX(record->node);
+            if ((unsigned char)fx->IsNodeDead() != 0)
                 continue;
-            if (Fx->SetNodeTransform(SlotIndex, Source) == GR_OK)
+            if (fx->SetNodeTransform(slotIndex, source) == GR_OK)
                 continue;
-            FDUMP(kFdumpWarning, "%s(%d) : WARNING:General:%s",
+            g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
                   "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Alchemy\\FxEffect.cpp",
                   0x19e, "Failed to set node transform. Continuing.");
         }
         return GR_OK;
     }
 
-    GENRESULT DACOM_API FFxEffectObject::GetTransform(unsigned long A, Transform** B)
+    Genresult DACOM_API CFXEffectObject::GetTransform(unsigned long a, Transform** b)
     {
-        // LAB_0621f6a0: TransformExtra_ (this+0x18) takes priority over the node list,
+        // LAB_0621f6a0: m_TransformExtra (this+0x18) takes priority over the node list,
         // no null test. A = slot index, B = float** out.
-        const unsigned long SlotIndex = A;
-        Transform** const OutSlot = B;
-        if (TransformExtra_ != nullptr)
+        const unsigned long slotIndex = a;
+        Transform** const outSlot = b;
+        if (m_TransformExtra != nullptr)
         {
-            IDAComponent* const Node = TransformExtra_->Node;
-            return AsFx(Node)->GetNodeTransform(SlotIndex, OutSlot);
+            IDAComponent* const node = m_TransformExtra->node;
+            return AsFX(node)->GetNodeTransform(slotIndex, outSlot);
         }
         // Otherwise the first record's node takes it, with neither a count nor a null test.
-        return AsFx(Nodes_[0].Node)->GetNodeTransform(SlotIndex, OutSlot);
+        return AsFX(m_Nodes[0].node)->GetNodeTransform(slotIndex, outSlot);
     }
 
-    GENRESULT DACOM_API FFxEffectObject::ComposeTransforms(void* Arg)
+    Genresult DACOM_API CFXEffectObject::ComposeTransforms(void* arg)
     {
         // FUN_0621f6d0: the IAlchemy +0x3C walk only (no +0x64 call).
-        return WalkNodesAlchemy(&IAlchemy::ComposeNodeTransforms, Arg);
+        return WalkNodesAlchemy(&IAlchemy::ComposeNodeTransforms, arg);
     }
 
-    GENRESULT DACOM_API FFxEffectObject::Update(void* Arg)
+    Genresult DACOM_API CFXEffectObject::Update(void* arg)
     {
         // FUN_0621f730: the IAlchemy +0x40 walk only.
-        return WalkNodesAlchemy(&IAlchemy::UpdateNodes, Arg);
+        return WalkNodesAlchemy(&IAlchemy::UpdateNodes, arg);
     }
 
-    GENRESULT DACOM_API FFxEffectObject::Draw(void* Arg)
+    Genresult DACOM_API CFXEffectObject::Draw(void* arg)
     {
         // FUN_0621f790: the IAlchemy +0x44 walk only.
-        return WalkNodesAlchemy(&IAlchemy::DrawNodes, Arg);
+        return WalkNodesAlchemy(&IAlchemy::DrawNodes, arg);
     }
 
-    GENRESULT DACOM_API FFxEffectObject::FindNodeById(void* IdRaw, void** Out)
+    Genresult DACOM_API CFXEffectObject::FindNodeByID(void* idRaw, void** out)
     {
-        const unsigned long Id =
-            (unsigned long)reinterpret_cast<unsigned int>(IdRaw);
-        for (unsigned long Index = 0; Index < NodeCount_; ++Index)
+        const unsigned long id =
+            (unsigned long)reinterpret_cast<unsigned int>(idRaw);
+        for (unsigned long index = 0; index < m_NodeCount; ++index)
         {
-            if (Nodes_[Index].Id != Id)
+            if (m_Nodes[index].id != id)
                 continue;
-            *Out = Nodes_[Index].Node;
+            *out = m_Nodes[index].node;
             return GR_OK;
         }
         return GR_GENERIC;
     }
 
-    GENRESULT DACOM_API FFxEffectObject::IsFinished(void* Arg)
+    Genresult DACOM_API CFXEffectObject::IsFinished(void* arg)
     {
-        return WalkNodesFlagged((unsigned long)reinterpret_cast<unsigned int>(Arg));
+        return WalkNodesFlagged((unsigned long)reinterpret_cast<unsigned int>(arg));
     }
 
-    GENRESULT DACOM_API FFxEffectObject::EnumerateNodes(void* A, void* B)
+    Genresult DACOM_API CFXEffectObject::EnumerateNodes(void* a, void* b)
     {
-        return WalkNodesEnumerate(A, B);
+        return WalkNodesEnumerate(a, b);
     }
 
-    GENRESULT DACOM_API FFxEffectObject::DestroyNodes(void* Arg)
+    Genresult DACOM_API CFXEffectObject::DestroyNodes(void* arg)
     {
-        return DispatchFlagsToAlchemy((unsigned long)reinterpret_cast<unsigned int>(Arg));
+        return DispatchFlagsToAlchemy((unsigned long)reinterpret_cast<unsigned int>(arg));
     }
 
-    GENRESULT DACOM_API FFxEffectObject::GetBoundingSphere(void* Arg)
+    Genresult DACOM_API CFXEffectObject::GetBoundingSphere(void* arg)
     {
-        return MergeNodeBoundsSphere(Arg);
+        return MergeNodeBoundsSphere(arg);
     }
 
-    GENRESULT DACOM_API FFxEffectObject::GetBoundComponent(void** Out)
+    Genresult DACOM_API CFXEffectObject::GetBoundComponent(void** out)
     {
         // 0621fd00: AddRef with no null test.
-        IFxEffectArchetype* const Bound = Archetype_;
-        *Out = Bound;
-        Bound->AddRef();
+        IFxEffectArchetype* const bound = m_Archetype;
+        *out = bound;
+        bound->AddRef();
         return GR_OK;
     }
 
-    GENRESULT DACOM_API FFxEffectObject::DestructorSlot()
+    Genresult DACOM_API CFXEffectObject::DestructorSlot()
     {
         Unbind();
         return GR_OK;
     }
 
-    GENRESULT DACOM_API FFxEffectObject::Initialize(AGGDESC* Desc)
+    Genresult DACOM_API CFXEffectObject::Initialize(Aggdesc* desc)
     {
         // FUN_0621eed0 reads desc+8 unconditionally (no size or null test); CreateEffect
-        // passes {8, "FxEffect", archetype, Param1}.
-        FFxEffectCreateDesc* Extended = reinterpret_cast<FFxEffectCreateDesc*>(Desc);
-        IFxEffectArchetype* const InitialArchetype = Extended->Archetype;
-        BindArchetype(InitialArchetype);
-        return InstantiateNodesFromArchetype(InitialArchetype, Extended);
+        // passes {8, "FxEffect", archetype, param1}.
+        FXEffectCreateDesc* extended = reinterpret_cast<FXEffectCreateDesc*>(desc);
+        IFxEffectArchetype* const initialArchetype = extended->archetype;
+        BindArchetype(initialArchetype);
+        return InstantiateNodesFromArchetype(initialArchetype, extended);
     }
 
-    void FFxEffectObject::BindArchetype(IFxEffectArchetype* Archetype)
+    void CFXEffectObject::BindArchetype(IFxEffectArchetype* archetype)
     {
         // FUN_0621eed0's inline rebind: if the archetype changes, release the old
         // (FUN_062212e0, release-and-null), store and AddRef the new.
-        if (Archetype_ == Archetype)
+        if (m_Archetype == archetype)
             return;
-        if (Archetype_ != nullptr)
-            Archetype_->Release();
-        Archetype_ = Archetype;
-        if (Archetype_ != nullptr)
-            Archetype_->AddRef();
+        if (m_Archetype != nullptr)
+            m_Archetype->Release();
+        m_Archetype = archetype;
+        if (m_Archetype != nullptr)
+            m_Archetype->AddRef();
     }
 
-    void FFxEffectObject::Unbind()
+    void CFXEffectObject::Unbind()
     {
         ClearNodes();
-        if (Archetype_ != nullptr)
+        if (m_Archetype != nullptr)
         {
-            Archetype_->Release();
-            Archetype_ = nullptr;
+            m_Archetype->Release();
+            m_Archetype = nullptr;
         }
     }
 
-    GENRESULT FFxEffectObject::WalkNodesAlchemy(
-        GENRESULT (DACOM_API IAlchemy::*Method)(void*, IDAComponent*), void* Arg)
+    Genresult CFXEffectObject::WalkNodesAlchemy(
+        Genresult (DACOM_API IAlchemy::*method)(void*, IDAComponent*), void* arg)
     {
-        GENRESULT Result = GR_OK;
-        FFxEffectNodeRec* Record = Nodes_;
-        for (long Index = 0; Index < RootNodeCount_; ++Index, ++Record)
+        Genresult result = GR_OK;
+        FXEffectNodeRec* record = m_Nodes;
+        for (long index = 0; index < m_RootNodeCount; ++index, ++record)
         {
-            IDAComponent* Node = Record->Node;
-            if ((unsigned char)AsFx(Node)->IsNodeDead() != 0)
+            IDAComponent* node = record->node;
+            if ((unsigned char)AsFX(node)->IsNodeDead() != 0)
                 continue;
-            Result = (G_EffectAlchemy->*Method)(Arg, Node);
+            result = (g_EffectAlchemy->*method)(arg, node);
         }
-        return Result;
+        return result;
     }
 
-    unsigned char FFxEffectObject::CallNodeFlagSlot(
-        IDAComponent* Node, GENRESULT (DACOM_API IGenericFx::*Query)(unsigned char*))
+    unsigned char CFXEffectObject::CallNodeFlagSlot(
+        IDAComponent* node, Genresult (DACOM_API IGenericFx::*query)(unsigned char*))
     {
-        unsigned char OutFlag = 0;
-        (AsFx(Node)->*Query)(&OutFlag);
-        return OutFlag;
+        unsigned char outFlag = 0;
+        (AsFX(node)->*query)(&outFlag);
+        return outFlag;
     }
 
-    GENRESULT FFxEffectObject::WalkNodesFlagged(unsigned long Flags)
+    Genresult CFXEffectObject::WalkNodesFlagged(unsigned long flags)
     {
-        const unsigned long Count = NodeCount_;
-        FFxEffectNodeRec* Record = Nodes_;
-        for (unsigned long Index = 0; Index < Count; ++Index, ++Record)
+        const unsigned long count = m_NodeCount;
+        FXEffectNodeRec* record = m_Nodes;
+        for (unsigned long index = 0; index < count; ++index, ++record)
         {
-            if (TransformExtra_ != nullptr &&
-                Record->Node == TransformExtra_->Node)
+            if (m_TransformExtra != nullptr &&
+                record->node == m_TransformExtra->node)
                 continue;
-            if ((unsigned char)AsFx(Record->Node)->IsNodeDead() != 0)
+            if ((unsigned char)AsFX(record->node)->IsNodeDead() != 0)
                 continue;
 
-            if (Flags == (kFxNodeClassEmitter | kFxNodeClassField | kFxNodeClassAppearance))
+            if (flags == (FX_NODE_CLASS_EMITTER | FX_NODE_CLASS_FIELD | FX_NODE_CLASS_APPEARANCE))
                 return 0;
-            if ((Flags & kFxNodeClassEmitter) != 0 && CallNodeFlagSlot(Record->Node, &IGenericFx::GetIsEmitter) != 0)
+            if ((flags & FX_NODE_CLASS_EMITTER) != 0 && CallNodeFlagSlot(record->node, &IGenericFx::GetIsEmitter) != 0)
                 return 0;
-            if ((Flags & kFxNodeClassField) != 0 && CallNodeFlagSlot(Record->Node, &IGenericFx::GetIsField) != 0)
+            if ((flags & FX_NODE_CLASS_FIELD) != 0 && CallNodeFlagSlot(record->node, &IGenericFx::GetIsField) != 0)
                 return 0;
-            if ((Flags & kFxNodeClassAppearance) != 0 && CallNodeFlagSlot(Record->Node, &IGenericFx::GetIsAppearance) != 0)
+            if ((flags & FX_NODE_CLASS_APPEARANCE) != 0 && CallNodeFlagSlot(record->node, &IGenericFx::GetIsAppearance) != 0)
                 return 0;
         }
         return 1;
     }
 
-    GENRESULT FFxEffectObject::DispatchFlagsToAlchemy(unsigned long Flags)
+    Genresult CFXEffectObject::DispatchFlagsToAlchemy(unsigned long flags)
     {
-        FFxEffectNodeRec* Record = Nodes_;
-        if (Flags == (kFxNodeClassEmitter | kFxNodeClassField | kFxNodeClassAppearance))
+        FXEffectNodeRec* record = m_Nodes;
+        if (flags == (FX_NODE_CLASS_EMITTER | FX_NODE_CLASS_FIELD | FX_NODE_CLASS_APPEARANCE))
         {
-            const unsigned long Count = NodeCount_;
-            for (long Index = 0; Index < RootNodeCount_ &&
-                                  (unsigned long)Index < Count; ++Index, ++Record)
+            const unsigned long count = m_NodeCount;
+            for (long index = 0; index < m_RootNodeCount &&
+                                  (unsigned long)index < count; ++index, ++record)
             {
-                IDAComponent* Node = Record->Node;
-                if ((unsigned char)AsFx(Node)->IsNodeDead() == 0)
-                    G_EffectAlchemy->SubmitNode(Node);
+                IDAComponent* node = record->node;
+                if ((unsigned char)AsFX(node)->IsNodeDead() == 0)
+                    g_EffectAlchemy->SubmitNode(node);
             }
             DestroyNodeRecords();
             return GR_OK;
         }
-        if (NodeCount_ == 0)
+        if (m_NodeCount == 0)
             return GR_OK;
         // Retail (FUN_0621fba0) submits a node once per matching class test; a node has one
         // class tag, so the port submits it once.
         do
         {
-            IDAComponent* Node = Record->Node;
-            if ((unsigned char)AsFx(Node)->IsNodeDead() == 0)
+            IDAComponent* node = record->node;
+            if ((unsigned char)AsFX(node)->IsNodeDead() == 0)
             {
-                if (((Flags & kFxNodeClassEmitter) != 0 &&
-                     CallNodeFlagSlot(Record->Node, &IGenericFx::GetIsEmitter) != 0) ||
-                    ((Flags & kFxNodeClassField) != 0 &&
-                     CallNodeFlagSlot(Record->Node, &IGenericFx::GetIsField) != 0) ||
-                    ((Flags & kFxNodeClassAppearance) != 0 &&
-                     CallNodeFlagSlot(Record->Node, &IGenericFx::GetIsAppearance) != 0))
-                    G_EffectAlchemy->SubmitNode(Node);
+                if (((flags & FX_NODE_CLASS_EMITTER) != 0 &&
+                     CallNodeFlagSlot(record->node, &IGenericFx::GetIsEmitter) != 0) ||
+                    ((flags & FX_NODE_CLASS_FIELD) != 0 &&
+                     CallNodeFlagSlot(record->node, &IGenericFx::GetIsField) != 0) ||
+                    ((flags & FX_NODE_CLASS_APPEARANCE) != 0 &&
+                     CallNodeFlagSlot(record->node, &IGenericFx::GetIsAppearance) != 0))
+                    g_EffectAlchemy->SubmitNode(node);
             }
-            ++Record;
-        } while (Record != Nodes_ + NodeCount_);
+            ++record;
+        } while (record != m_Nodes + m_NodeCount);
         return GR_OK;
     }
 
-    GENRESULT FFxEffectObject::WalkNodesEnumerate(void* Callback, void* Context)
+    Genresult CFXEffectObject::WalkNodesEnumerate(void* callback, void* context)
     {
-        using FnEnum = unsigned long(__cdecl*)(const FNodeIdPair*, void*);
-        FnEnum Enum = reinterpret_cast<FnEnum>(Callback);
-        const unsigned long Count = NodeCount_;
-        FFxEffectNodeRec* Record = Nodes_;
-        for (unsigned long Index = 0; Index < Count; ++Index, ++Record)
+        using FnEnumFn = unsigned long(__cdecl*)(const NodeIDPair*, void*);
+        FnEnumFn fnEnumFn = reinterpret_cast<FnEnumFn>(callback);
+        const unsigned long count = m_NodeCount;
+        FXEffectNodeRec* record = m_Nodes;
+        for (unsigned long index = 0; index < count; ++index, ++record)
         {
-            FNodeIdPair Pair;
-            Pair.Id = Record->Id;
-            Pair.Node = Record->Node;
-            if (Enum(&Pair, Context) != 0)
+            NodeIDPair pair;
+            pair.id = record->id;
+            pair.node = record->node;
+            if (fnEnumFn(&pair, context) != 0)
                 break;
         }
         return GR_OK;
     }
 
-    GENRESULT FFxEffectObject::MergeNodeBoundsSphere(void* Arg)
+    Genresult CFXEffectObject::MergeNodeBoundsSphere(void* arg)
     {
-        float* Sphere = static_cast<float*>(Arg);
-        unsigned long SphereCount = 0;
-        FFxEffectNodeRec* Record = Nodes_;
-        FFxEffectNodeRec* const End = NodeCount_ == 0 ? Nodes_ : Nodes_ + NodeCount_;
-        for (; Record != End; ++Record)
+        float* sphere = static_cast<float*>(arg);
+        unsigned long sphereCount = 0;
+        FXEffectNodeRec* record = m_Nodes;
+        FXEffectNodeRec* const end = m_NodeCount == 0 ? m_Nodes : m_Nodes + m_NodeCount;
+        for (; record != end; ++record)
         {
-            IGenericFx* Fx = AsFx(Record->Node);
-            if (SphereCount == 0)
+            IGenericFx* fx = AsFX(record->node);
+            if (sphereCount == 0)
             {
-                if (Fx->GetBoundingSphere(Sphere) == GR_OK)
-                    SphereCount = 1;
+                if (fx->GetBoundingSphere(sphere) == GR_OK)
+                    sphereCount = 1;
                 continue;
             }
 
-            float NodeSphere[4];
-            if (Fx->GetBoundingSphere(NodeSphere) != GR_OK)
+            float nodeSphere[4];
+            if (fx->GetBoundingSphere(nodeSphere) != GR_OK)
                 continue;
-            ++SphereCount;
+            ++sphereCount;
 
             // Volatile float stores retain the retail FST/FSTP rounding boundaries.
-            const volatile float Dx = (float)((double)NodeSphere[0] - Sphere[0]);
-            const volatile float Dy = (float)((double)NodeSphere[1] - Sphere[1]);
-            const double DzWide = (double)NodeSphere[2] - Sphere[2];
-            const volatile float Dz = (float)DzWide;
-            const double Dot = (DzWide * Dz + (double)Dy * Dy) + (double)Dx * Dx;
-            const volatile float DotStored = (float)Dot;
-            const float DotForBits = DotStored;
-            const std::uint32_t DotBits = BitCast<std::uint32_t>(DotForBits);
-            const std::uint32_t SeedBits = 0x5f3759df - (std::uint32_t)((std::int32_t)DotBits >> 1);
-            const float Seed = BitCast<float>(SeedBits);
-            const double SeedSquared = (double)Seed * Seed;
-            const double Correction = 1.5 - (SeedSquared * Dot) * 0.5;
-            const volatile float Distance = (float)((Correction * Seed) * Dot);
+            const volatile float dx = (float)((double)nodeSphere[0] - sphere[0]);
+            const volatile float dy = (float)((double)nodeSphere[1] - sphere[1]);
+            const double dzWide = (double)nodeSphere[2] - sphere[2];
+            const volatile float dz = (float)dzWide;
+            const double dot = (dzWide * dz + (double)dy * dy) + (double)dx * dx;
+            const volatile float dotStored = (float)dot;
+            const float dotForBits = dotStored;
+            const std::uint32_t dotBits = BitCast<std::uint32_t>(dotForBits);
+            const std::uint32_t seedBits = 0x5f3759df - (std::uint32_t)((std::int32_t)dotBits >> 1);
+            const float seed = BitCast<float>(seedBits);
+            const double seedSquared = (double)seed * seed;
+            const double correction = 1.5 - (seedSquared * dot) * 0.5;
+            const volatile float distance = (float)((correction * seed) * dot);
 
-            if ((double)Distance + Sphere[3] < NodeSphere[3])
+            if ((double)distance + sphere[3] < nodeSphere[3])
             {
-                Sphere[0] = NodeSphere[0];
-                Sphere[1] = NodeSphere[1];
-                Sphere[2] = NodeSphere[2];
-                Sphere[3] = NodeSphere[3];
+                sphere[0] = nodeSphere[0];
+                sphere[1] = nodeSphere[1];
+                sphere[2] = nodeSphere[2];
+                sphere[3] = nodeSphere[3];
             }
-            else if (!((double)NodeSphere[3] + Distance < Sphere[3]))
+            else if (!((double)nodeSphere[3] + distance < sphere[3]))
             {
-                const double NewRadius = (((double)NodeSphere[3] + Sphere[3]) + Distance) * 0.5;
+                const double newRadius = (((double)nodeSphere[3] + sphere[3]) + distance) * 0.5;
                 // An ordered <= epsilon skips; unordered continues.
-                if (!((double)Distance <= 1e-6))
+                if (!((double)distance <= 1e-6))
                 {
-                    const double Reciprocal = 1.0 / Distance;
-                    const double NormalX = (double)Dx * Reciprocal;
-                    const volatile float NormalY = (float)(Reciprocal * Dy);
-                    const volatile float NormalZ = (float)((double)Dz * Reciprocal);
-                    const double Offset = NewRadius - Sphere[3];
-                    const volatile float OffsetStored = (float)Offset;
-                    const double ShiftX = Offset * NormalX;
-                    const double ShiftY = (double)NormalY * OffsetStored;
-                    const volatile float ShiftZ = (float)((double)NormalZ * OffsetStored);
-                    Sphere[0] = (float)(ShiftX + Sphere[0]);
-                    Sphere[1] = (float)(ShiftY + Sphere[1]);
-                    Sphere[2] = (float)((double)ShiftZ + Sphere[2]);
+                    const double reciprocal = 1.0 / distance;
+                    const double normalX = (double)dx * reciprocal;
+                    const volatile float normalY = (float)(reciprocal * dy);
+                    const volatile float normalZ = (float)((double)dz * reciprocal);
+                    const double offset = newRadius - sphere[3];
+                    const volatile float offsetStored = (float)offset;
+                    const double shiftX = offset * normalX;
+                    const double shiftY = (double)normalY * offsetStored;
+                    const volatile float shiftZ = (float)((double)normalZ * offsetStored);
+                    sphere[0] = (float)(shiftX + sphere[0]);
+                    sphere[1] = (float)(shiftY + sphere[1]);
+                    sphere[2] = (float)((double)shiftZ + sphere[2]);
                 }
-                Sphere[3] = (float)NewRadius;
+                sphere[3] = (float)newRadius;
             }
         }
-        return SphereCount != 0 ? GR_OK : GR_GENERIC;
+        return sphereCount != 0 ? GR_OK : GR_GENERIC;
     }
 
-    float FFxEffectObject::ComputeMaxSubtreeDuration(IDAComponent* FirstSibling)
+    float CFXEffectObject::ComputeMaxSubtreeDuration(IDAComponent* firstSibling)
     {
-        float MaxDuration = 0.0f;
-        for (IDAComponent* Sibling = FirstSibling; Sibling != nullptr;)
+        float maxDuration = 0.0f;
+        for (IDAComponent* sibling = firstSibling; sibling != nullptr;)
         {
-            IGenericFx* Fx = AsFx(Sibling);
+            IGenericFx* fx = AsFX(sibling);
 
-            float OwnDuration = 0.0f;
-            Fx->GetSubtreeDuration(&OwnDuration);
-            if (OwnDuration > MaxDuration)
-                MaxDuration = OwnDuration;
+            float ownDuration = 0.0f;
+            fx->GetSubtreeDuration(&ownDuration);
+            if (ownDuration > maxDuration)
+                maxDuration = ownDuration;
 
-            IDAComponent* Child = Fx->GetFirstChild();
-            if (Child != nullptr)
+            IDAComponent* child = fx->GetFirstChild();
+            if (child != nullptr)
             {
                 // Retail (FUN_0621ee50) evaluates the child subtree a second time to take its
                 // value; the walk only reads stored durations and links, so the port keeps the
                 // first result.
-                const float SubtreeMax = ComputeMaxSubtreeDuration(Child);
-                if (!(SubtreeMax < MaxDuration))
-                    MaxDuration = SubtreeMax;
+                const float subtreeMax = ComputeMaxSubtreeDuration(child);
+                if (!(subtreeMax < maxDuration))
+                    maxDuration = subtreeMax;
             }
 
-            Sibling = Fx->GetNextSibling();
+            sibling = fx->GetNextSibling();
         }
-        return MaxDuration;
+        return maxDuration;
     }
 
-    FFxEffectNodeRec* FFxEffectObject::NodeRecordsEnd() const
+    FXEffectNodeRec* CFXEffectObject::NodeRecordsEnd() const
     {
-        return NodeCount_ == 0 ? Nodes_ : Nodes_ + NodeCount_;
+        return m_NodeCount == 0 ? m_Nodes : m_Nodes + m_NodeCount;
     }
 
     // 06220ef0: copy ranges keep captured cursors; container endpoints are reloaded only
     // where retail reloads them after reference callbacks.
-    void FFxEffectObject::InsertNodeRecords(unsigned long InsertIndex,
-                                           unsigned long InsertCount,
-                                           const FFxEffectNodeRec& Record)
+    void CFXEffectObject::InsertNodeRecords(unsigned long insertIndex,
+                                           unsigned long insertCount,
+                                           const FXEffectNodeRec& record)
     {
-        FFxEffectNodeRec* const Position = InsertIndex == 0 ? Nodes_ : Nodes_ + InsertIndex;
-        FFxEffectNodeRec* const EntryEnd = NodeRecordsEnd();
-        if (NodeCapacity_ - NodeCount_ < InsertCount)
+        FXEffectNodeRec* const position = insertIndex == 0 ? m_Nodes : m_Nodes + insertIndex;
+        FXEffectNodeRec* const entryEnd = NodeRecordsEnd();
+        if (m_NodeCapacity - m_NodeCount < insertCount)
         {
-            const unsigned long Growth = NodeCount_ > InsertCount ? NodeCount_ : InsertCount;
-            const unsigned long Capacity = NodeCount_ + Growth;
-            const unsigned long AllocationCount = (long)Capacity < 0 ? 0 : Capacity;
-            FFxEffectNodeRec* Next = static_cast<FFxEffectNodeRec*>(
-                ::operator new(sizeof(FFxEffectNodeRec) * AllocationCount));
-            FFxEffectNodeRec* const NewPosition = CopyEffectRecords(Nodes_, Position, Next);
-            ConstructEffectRecords(NewPosition, InsertCount, Record);
-            CopyEffectRecords(Position, NodeRecordsEnd(), NewPosition + InsertCount);
-            DestroyEffectRecords(Nodes_, NodeRecordsEnd());
-            ::operator delete(Nodes_);
-            NodeCapacity_ = Capacity;
-            const unsigned long CurrentCount = Nodes_ != nullptr ? NodeCount_ : 0;
-            Nodes_ = Next;
-            NodeCount_ = CurrentCount + InsertCount;
+            const unsigned long growth = m_NodeCount > insertCount ? m_NodeCount : insertCount;
+            const unsigned long capacity = m_NodeCount + growth;
+            const unsigned long allocationCount = (long)capacity < 0 ? 0 : capacity;
+            FXEffectNodeRec* next = static_cast<FXEffectNodeRec*>(
+                ::operator new(sizeof(FXEffectNodeRec) * allocationCount));
+            FXEffectNodeRec* const newPosition = CopyEffectRecords(m_Nodes, position, next);
+            ConstructEffectRecords(newPosition, insertCount, record);
+            CopyEffectRecords(position, NodeRecordsEnd(), newPosition + insertCount);
+            DestroyEffectRecords(m_Nodes, NodeRecordsEnd());
+            ::operator delete(m_Nodes);
+            m_NodeCapacity = capacity;
+            const unsigned long currentCount = m_Nodes != nullptr ? m_NodeCount : 0;
+            m_Nodes = next;
+            m_NodeCount = currentCount + insertCount;
             return;
         }
 
-        if (EffectRecordDistance(Position, EntryEnd) < InsertCount)
+        if (EffectRecordDistance(position, entryEnd) < insertCount)
         {
-            CopyEffectRecords(Position, EntryEnd, Position + InsertCount);
-            FFxEffectNodeRec* const ConstructAt = NodeRecordsEnd();
-            ConstructEffectRecords(ConstructAt,
-                InsertCount - EffectRecordDistance(Position, ConstructAt), Record);
-            AssignEffectRecords(Position, NodeRecordsEnd(), Record);
+            CopyEffectRecords(position, entryEnd, position + insertCount);
+            FXEffectNodeRec* const constructAt = NodeRecordsEnd();
+            ConstructEffectRecords(constructAt,
+                insertCount - EffectRecordDistance(position, constructAt), record);
+            AssignEffectRecords(position, NodeRecordsEnd(), record);
         }
-        else if (InsertCount != 0)
+        else if (insertCount != 0)
         {
-            CopyEffectRecords(EntryEnd - InsertCount, EntryEnd, EntryEnd);
-            FFxEffectNodeRec* const ShiftEnd = NodeRecordsEnd();
-            CopyEffectRecordsBackward(Position, ShiftEnd - InsertCount, ShiftEnd);
-            AssignEffectRecords(Position, Position + InsertCount, Record);
+            CopyEffectRecords(entryEnd - insertCount, entryEnd, entryEnd);
+            FXEffectNodeRec* const shiftEnd = NodeRecordsEnd();
+            CopyEffectRecordsBackward(position, shiftEnd - insertCount, shiftEnd);
+            AssignEffectRecords(position, position + insertCount, record);
         }
-        NodeCount_ += InsertCount;
+        m_NodeCount += insertCount;
     }
 
     // 06220ac0: single-element overload, including its own returned position.
-    FFxEffectNodeRec* FFxEffectObject::InsertSingleNodeRecord(unsigned long InsertIndex,
-                                                            const FFxEffectNodeRec& Record)
+    FXEffectNodeRec* CFXEffectObject::InsertSingleNodeRecord(unsigned long insertIndex,
+                                                            const FXEffectNodeRec& record)
     {
-        FFxEffectNodeRec* const Position = InsertIndex == 0 ? Nodes_ : Nodes_ + InsertIndex;
-        FFxEffectNodeRec* const EntryEnd = NodeRecordsEnd();
-        if (NodeCapacity_ - NodeCount_ < 1)
+        FXEffectNodeRec* const position = insertIndex == 0 ? m_Nodes : m_Nodes + insertIndex;
+        FXEffectNodeRec* const entryEnd = NodeRecordsEnd();
+        if (m_NodeCapacity - m_NodeCount < 1)
         {
-            const unsigned long Growth = NodeCount_ > 1 ? NodeCount_ : 1;
-            const unsigned long Capacity = NodeCount_ + Growth;
-            const unsigned long AllocationCount = (long)Capacity < 0 ? 0 : Capacity;
-            FFxEffectNodeRec* Next = static_cast<FFxEffectNodeRec*>(
-                ::operator new(sizeof(FFxEffectNodeRec) * AllocationCount));
-            FFxEffectNodeRec* const NewPosition = CopyEffectRecords(Nodes_, Position, Next);
-            new (NewPosition) FFxEffectNodeRec(Record);
-            CopyEffectRecords(Position, NodeRecordsEnd(), NewPosition + 1);
-            DestroyEffectRecords(Nodes_, NodeRecordsEnd());
-            ::operator delete(Nodes_);
-            NodeCapacity_ = Capacity;
-            const unsigned long CurrentCount = Nodes_ != nullptr ? NodeCount_ : 0;
-            Nodes_ = Next;
-            NodeCount_ = CurrentCount + 1;
-            return InsertIndex == 0 ? Next : Next + InsertIndex;
+            const unsigned long growth = m_NodeCount > 1 ? m_NodeCount : 1;
+            const unsigned long capacity = m_NodeCount + growth;
+            const unsigned long allocationCount = (long)capacity < 0 ? 0 : capacity;
+            FXEffectNodeRec* next = static_cast<FXEffectNodeRec*>(
+                ::operator new(sizeof(FXEffectNodeRec) * allocationCount));
+            FXEffectNodeRec* const newPosition = CopyEffectRecords(m_Nodes, position, next);
+            new (newPosition) FXEffectNodeRec(record);
+            CopyEffectRecords(position, NodeRecordsEnd(), newPosition + 1);
+            DestroyEffectRecords(m_Nodes, NodeRecordsEnd());
+            ::operator delete(m_Nodes);
+            m_NodeCapacity = capacity;
+            const unsigned long currentCount = m_Nodes != nullptr ? m_NodeCount : 0;
+            m_Nodes = next;
+            m_NodeCount = currentCount + 1;
+            return insertIndex == 0 ? next : next + insertIndex;
         }
-        if (EffectRecordDistance(Position, EntryEnd) < 1)
+        if (EffectRecordDistance(position, entryEnd) < 1)
         {
-            CopyEffectRecords(Position, EntryEnd, EntryEnd);
-            FFxEffectNodeRec* const ConstructAt = NodeRecordsEnd();
-            ConstructEffectRecords(ConstructAt,
-                1 - EffectRecordDistance(Position, ConstructAt), Record);
-            AssignEffectRecords(Position, NodeRecordsEnd(), Record);
+            CopyEffectRecords(position, entryEnd, entryEnd);
+            FXEffectNodeRec* const constructAt = NodeRecordsEnd();
+            ConstructEffectRecords(constructAt,
+                1 - EffectRecordDistance(position, constructAt), record);
+            AssignEffectRecords(position, NodeRecordsEnd(), record);
         }
         else
         {
-            CopyEffectRecords(EntryEnd - 1, EntryEnd, EntryEnd);
-            FFxEffectNodeRec* const ShiftEnd = NodeRecordsEnd();
-            CopyEffectRecordsBackward(Position, ShiftEnd - 1, ShiftEnd);
-            AssignEffectRecords(Position, Position + 1, Record);
+            CopyEffectRecords(entryEnd - 1, entryEnd, entryEnd);
+            FXEffectNodeRec* const shiftEnd = NodeRecordsEnd();
+            CopyEffectRecordsBackward(position, shiftEnd - 1, shiftEnd);
+            AssignEffectRecords(position, position + 1, record);
         }
-        FFxEffectNodeRec* const ResultBase = Nodes_;
-        ++NodeCount_;
-        return InsertIndex == 0 ? ResultBase : ResultBase + InsertIndex;
+        FXEffectNodeRec* const resultBase = m_Nodes;
+        ++m_NodeCount;
+        return insertIndex == 0 ? resultBase : resultBase + insertIndex;
     }
 
-    GENRESULT FFxEffectObject::InstantiateNodesFromArchetype(
-        IFxEffectArchetype* InitialArchetype, const FFxEffectCreateDesc* Desc)
+    Genresult CFXEffectObject::InstantiateNodesFromArchetype(
+        IFxEffectArchetype* initialArchetype, const FXEffectCreateDesc* desc)
     {
-        const unsigned long RecCount = InitialArchetype->GetRec16Count();
+        const unsigned long recCount = initialArchetype->GetRec16Count();
         DestroyNodeRecords();
-        if (NodeCapacity_ < RecCount)
+        if (m_NodeCapacity < recCount)
         {
-            const unsigned long AllocationCount = (long)RecCount < 0 ? 0 : RecCount;
-            FFxEffectNodeRec* Next = static_cast<FFxEffectNodeRec*>(
-                ::operator new(sizeof(FFxEffectNodeRec) * AllocationCount));
-            CopyEffectRecords(Nodes_, NodeRecordsEnd(), Next);
-            DestroyEffectRecords(Nodes_, NodeRecordsEnd());
-            ::operator delete(Nodes_);
-            NodeCapacity_ = RecCount;
-            const unsigned long CurrentCount = Nodes_ != nullptr ? NodeCount_ : 0;
-            Nodes_ = Next;
-            NodeCount_ = CurrentCount;
+            const unsigned long allocationCount = (long)recCount < 0 ? 0 : recCount;
+            FXEffectNodeRec* next = static_cast<FXEffectNodeRec*>(
+                ::operator new(sizeof(FXEffectNodeRec) * allocationCount));
+            CopyEffectRecords(m_Nodes, NodeRecordsEnd(), next);
+            DestroyEffectRecords(m_Nodes, NodeRecordsEnd());
+            ::operator delete(m_Nodes);
+            m_NodeCapacity = recCount;
+            const unsigned long currentCount = m_Nodes != nullptr ? m_NodeCount : 0;
+            m_Nodes = next;
+            m_NodeCount = currentCount;
         }
-        unsigned long SortedRootCount = 0;
-        unsigned long OverrideId = kNodeParentRoot;
-        for (long Index = 0; Index < (long)RecCount; ++Index)
+        unsigned long sortedRootCount = 0;
+        unsigned long overrideID = NODE_PARENT_ROOT;
+        for (long index = 0; index < (long)recCount; ++index)
         {
-            FAleRec16 Rec = {};
-            InitialArchetype->GetRec16((unsigned long)Index, &Rec);
+            ALERec16 rec = {};
+            initialArchetype->GetRec16((unsigned long)index, &rec);
 
-            FFxTemporaryInterface Created;
-            IDAComponent*& Node = Created.Value;
-            if (Rec.A == 0)
+            FXTemporaryInterface created;
+            IDAComponent*& node = created.m_Value;
+            if (rec.a == 0)
             {
-                // Rec.B is the node-name hash (HashNameCrc, as LoadNodeLibrary inserts it),
+                // Rec.B is the node-name hash (HashNameCRC, as LoadNodeLibrary inserts it),
                 // not Rec.C, the parent tag used later for the list insert.
-                const GENRESULT Lookup =
-                    G_EffectNodeLibrary->CreateNodeByHash(Rec.B, &Node);
-                if (Lookup < 0)
+                const Genresult lookup =
+                    g_EffectNodeLibrary->CreateNodeByHash(rec.b, &node);
+                if (lookup < 0)
                 {
-                    FDUMP(kFdumpError, "%s(%d) : ERROR:General:%s",
+                    g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s",
                           "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Alchemy\\FxEffect.cpp",
                           0x113, "couldn't create instace of node\n");
                     return GR_GENERIC;
@@ -644,66 +644,66 @@ namespace AlchemyImpl
             }
             else
             {
-                AGGDESC Desc = {};
-                Desc.size = 8;
-                Desc.interface_name = kFxNodeFactory;
-                if (DACOM_Acquire()->CreateInstance(&Desc, reinterpret_cast<void**>(&Node)) < 0)
+                Aggdesc desc = {};
+                desc.size = 8;
+                desc.interfaceName = g_FXNodeFactory;
+                if (DACOM_Acquire()->CreateInstance(&desc, reinterpret_cast<void**>(&node)) < 0)
                 {
-                    FDUMP(kFdumpError, "%s(%d) : ERROR:General:%s",
+                    g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s",
                           "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Alchemy\\FxEffect.cpp",
                           0x11d, "couldn't create instace of folder\n");
                     return GR_GENERIC;
                 }
-                if (Rec.B == 0xEE223B51)
-                    OverrideId = Rec.D;
+                if (rec.b == 0xEE223B51)
+                    overrideID = rec.d;
             }
 
-            const bool bRoot = Rec.C == kNodeParentRoot;
-            unsigned long InsertIndex = NodeCount_;
-            if (bRoot)
+            const bool root = rec.c == NODE_PARENT_ROOT;
+            unsigned long insertIndex = m_NodeCount;
+            if (root)
             {
-                InsertIndex = 0;
-                if (SortedRootCount != 0)
+                insertIndex = 0;
+                if (sortedRootCount != 0)
                 {
-                    const int SortKey = AsFx(Node)->GetSortKey();
-                    while (InsertIndex < SortedRootCount &&
-                           AsFx(Nodes_[InsertIndex].Node)->GetSortKey() <= SortKey)
-                        ++InsertIndex;
+                    const int sortKey = AsFX(node)->GetSortKey();
+                    while (insertIndex < sortedRootCount &&
+                           AsFX(m_Nodes[insertIndex].node)->GetSortKey() <= sortKey)
+                        ++insertIndex;
                 }
             }
             {
-                FFxEffectNodeRec Inserted(Node, Rec.A, Rec.D, Rec.C);
-                if (bRoot)
-                    InsertNodeRecords(InsertIndex, 1, Inserted);
+                FXEffectNodeRec inserted(node, rec.a, rec.d, rec.c);
+                if (root)
+                    InsertNodeRecords(insertIndex, 1, inserted);
                 else
-                    InsertSingleNodeRecord(NodeCount_, Inserted);
+                    InsertSingleNodeRecord(m_NodeCount, inserted);
             }
-            if (bRoot)
-                ++SortedRootCount;
+            if (root)
+                ++sortedRootCount;
         }
-        TransformExtra_ = nullptr;
-        if (OverrideId != kNodeParentRoot)
+        m_TransformExtra = nullptr;
+        if (overrideID != NODE_PARENT_ROOT)
         {
-            unsigned long Index = 0;
-            while (Index < NodeCount_ && Nodes_[Index].Id != OverrideId)
-                ++Index;
-            TransformExtra_ = &Nodes_[Index];
+            unsigned long index = 0;
+            while (index < m_NodeCount && m_Nodes[index].id != overrideID)
+                ++index;
+            m_TransformExtra = &m_Nodes[index];
         }
-        FFxEffectNodeRec* const AttachedEnd = AttachAlchemyTree(Desc);
-        BindRec8Associates(InitialArchetype);
+        FXEffectNodeRec* const attachedEnd = AttachAlchemyTree(desc);
+        BindRec8Associates(initialArchetype);
 
         // FUN_0621eed0's tail: every record of kind 1 (record+4 = Rec.A, the
         // "FxNode" groups) gets the max Duration of its subtree
         // (FUN_0621ee50) through SetNodeDuration; a group with no children gets 0. Leaf
         // nodes keep their own 100.0 default.
-        FFxEffectNodeRec* DurationRecord = Nodes_;
-        for (; DurationRecord != AttachedEnd; ++DurationRecord)
+        FXEffectNodeRec* durationRecord = m_Nodes;
+        for (; durationRecord != attachedEnd; ++durationRecord)
         {
-            if (DurationRecord->Kind != 1)
+            if (durationRecord->kind != 1)
                 continue;
-            IDAComponent* Child = AsFx(DurationRecord->Node)->GetFirstChild();
-            const float MaxDuration = (Child != nullptr) ? ComputeMaxSubtreeDuration(Child) : 0.0f;
-            AsFx(DurationRecord->Node)->SetNodeDuration(MaxDuration);
+            IDAComponent* child = AsFX(durationRecord->node)->GetFirstChild();
+            const float maxDuration = (child != nullptr) ? ComputeMaxSubtreeDuration(child) : 0.0f;
+            AsFX(durationRecord->node)->SetNodeDuration(maxDuration);
         }
 
         return GR_OK;
@@ -711,103 +711,103 @@ namespace AlchemyImpl
 
     // Inlined in FUN_0621eed0. Retail returns the Node of the record the loop stops on, so a miss
     // reads End->Node, past the array (0621f2f4..0621f30a). The port answers null on a miss, as
-    // the public FindNodeById does with GR_GENERIC; its callers skip the record.
-    IDAComponent* FFxEffectObject::FindNodeById(unsigned long Id) const
+    // the public FindNodeByID does with GR_GENERIC; its callers skip the record.
+    IDAComponent* CFXEffectObject::FindNodeByID(unsigned long id) const
     {
-        const FFxEffectNodeRec* const End = NodeRecordsEnd();
-        for (const FFxEffectNodeRec* Record = Nodes_; Record != End; ++Record)
+        const FXEffectNodeRec* const end = NodeRecordsEnd();
+        for (const FXEffectNodeRec* record = m_Nodes; record != end; ++record)
         {
-            if (Record->Id == Id)
-                return Record->Node;
+            if (record->id == id)
+                return record->node;
         }
         return nullptr;
     }
 
-    FFxEffectNodeRec* FFxEffectObject::AttachAlchemyTree(const FFxEffectCreateDesc* Desc)
+    FXEffectNodeRec* CFXEffectObject::AttachAlchemyTree(const FXEffectCreateDesc* desc)
     {
-        FFxEffectNodeRec* const End = NodeRecordsEnd();
-        FFxEffectNodeRec* Record = Nodes_;
-        RootNodeCount_ = 0;
-        for (; Record != End; ++Record)
+        FXEffectNodeRec* const end = NodeRecordsEnd();
+        FXEffectNodeRec* record = m_Nodes;
+        m_RootNodeCount = 0;
+        for (; record != end; ++record)
         {
-            IDAComponent* Parent = Desc->RootParent;
-            if (Record->Parent != kNodeParentRoot)
+            IDAComponent* parent = desc->rootParent;
+            if (record->parent != NODE_PARENT_ROOT)
             {
-                Parent = FindNodeById(Record->Parent);
+                parent = FindNodeByID(record->parent);
                 // A parent id this effect does not have: the node stays out of the tree.
-                if (Parent == nullptr)
+                if (parent == nullptr)
                     continue;
             }
             else
             {
-                ++RootNodeCount_;
+                ++m_RootNodeCount;
             }
-            G_EffectAlchemy->AttachNode(Parent, Record->Node);
+            g_EffectAlchemy->AttachNode(parent, record->node);
         }
-        return End;
+        return end;
     }
 
-    void FFxEffectObject::BindRec8Associates(IFxEffectArchetype* InitialArchetype)
+    void CFXEffectObject::BindRec8Associates(IFxEffectArchetype* initialArchetype)
     {
-        const unsigned long Rec8Count = InitialArchetype->GetRec8Count();
-        for (long Index = 0; Index < (long)Rec8Count; ++Index)
+        const unsigned long rec8Count = initialArchetype->GetRec8Count();
+        for (long index = 0; index < (long)rec8Count; ++index)
         {
-            FAleRec8 Rec8 = {};
-            InitialArchetype->GetRec8((unsigned long)Index, &Rec8);
-            IDAComponent* NodeA = FindNodeById(Rec8.A);
+            ALERec8 rec8 = {};
+            initialArchetype->GetRec8((unsigned long)index, &rec8);
+            IDAComponent* nodeA = FindNodeByID(rec8.a);
             // A pair naming a node this effect does not have is skipped.
-            if (NodeA == nullptr)
+            if (nodeA == nullptr)
                 continue;
-            FFxTemporaryInterface Emitter;
-            FFxTemporaryInterface Appearance;
-            if (NodeA->QueryInterface(Iids::FxEmitter,
-                                     reinterpret_cast<void**>(&Emitter.Value)) >= 0)
+            FXTemporaryInterface emitter;
+            FXTemporaryInterface appearance;
+            if (nodeA->QueryInterface(Iids::g_FXEmitter,
+                                     reinterpret_cast<void**>(&emitter.m_Value)) >= 0)
             {
-                Appearance.Reset();
-                IDAComponent* NodeB = FindNodeById(Rec8.B);
-                if (NodeB == nullptr)
+                appearance.Reset();
+                IDAComponent* nodeB = FindNodeByID(rec8.b);
+                if (nodeB == nullptr)
                     continue;
-                NodeB->QueryInterface(Iids::FxAppearance,
-                                      reinterpret_cast<void**>(&Appearance.Value));
-                AsFx(Emitter.Value)->AssociateAppearance(Appearance.Value);
+                nodeB->QueryInterface(Iids::g_FXAppearance,
+                                      reinterpret_cast<void**>(&appearance.m_Value));
+                AsFX(emitter.m_Value)->AssociateAppearance(appearance.m_Value);
                 continue;
             }
-            Appearance.Reset();
-            if (NodeA->QueryInterface(Iids::FxAppearance,
-                                     reinterpret_cast<void**>(&Appearance.Value)) >= 0)
+            appearance.Reset();
+            if (nodeA->QueryInterface(Iids::g_FXAppearance,
+                                     reinterpret_cast<void**>(&appearance.m_Value)) >= 0)
             {
-                FFxTemporaryInterface Field;
-                IDAComponent* NodeB = FindNodeById(Rec8.B);
-                if (NodeB == nullptr)
+                FXTemporaryInterface field;
+                IDAComponent* nodeB = FindNodeByID(rec8.b);
+                if (nodeB == nullptr)
                     continue;
-                NodeB->QueryInterface(Iids::FxField, reinterpret_cast<void**>(&Field.Value));
-                AsFx(Appearance.Value)->AssociateField(Field.Value);
+                nodeB->QueryInterface(Iids::g_FXField, reinterpret_cast<void**>(&field.m_Value));
+                AsFX(appearance.m_Value)->AssociateField(field.m_Value);
                 continue;
             }
 
-            FDUMP(kFdumpError, "%s(%d) : ERROR:General:%s",
+            g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s",
                   "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Alchemy\\FxEffect.cpp",
                   0x17b, "Unknown associate combination\n");
         }
     }
 
-    void FFxEffectObject::ClearNodes()
+    void CFXEffectObject::ClearNodes()
     {
         DestroyNodeRecords();
-        ::operator delete(Nodes_);
-        Nodes_ = nullptr;
-        NodeCapacity_ = 0;
+        ::operator delete(m_Nodes);
+        m_Nodes = nullptr;
+        m_NodeCapacity = 0;
     }
 
-    void FFxEffectObject::DestroyNodeRecords()
+    void CFXEffectObject::DestroyNodeRecords()
     {
-        const unsigned long Count = NodeCount_;
-        FFxEffectNodeRec* Record = Nodes_;
-        for (unsigned long Index = 0; Index < Count; ++Index, ++Record)
+        const unsigned long count = m_NodeCount;
+        FXEffectNodeRec* record = m_Nodes;
+        for (unsigned long index = 0; index < count; ++index, ++record)
         {
-            Record->~FFxEffectNodeRec();
+            record->~FXEffectNodeRec();
         }
-        NodeCount_ = 0;
+        m_NodeCount = 0;
     }
 
 } // namespace AlchemyImpl

@@ -16,16 +16,16 @@
 
 namespace
 {
-    struct FExtendedDecimal
+    struct ExtendedDecimal
     {
-        unsigned short Mantissa[5]; // Explicit 80-bit significand, least significant word first.
-        int Exponent;              // Bias 0x3fff; sign is applied after conversion.
+        unsigned short mantissa[5]; // Explicit 80-bit significand, least significant word first.
+        int exponent;              // Bias 0x3fff; sign is applied after conversion.
     };
 
     // MSVCRT's 12-byte decimal power tables (SysWOW64 file RVAs 0xb5410/0xb5570).
     // Five words of mantissa followed by the biased exponent. The table is indexed
     // in groups of seven: 10^(1..7), 10^(8,16..56), then powers of 64,512,4096.
-    static unsigned short const GPositivePowers[29][6] = {
+    static unsigned short const g_PositivePowers[29][6] = {
         {0x0000, 0x0000, 0x0000, 0x0000, 0xa000, 0x4002},
         {0x0000, 0x0000, 0x0000, 0x0000, 0xc800, 0x4005},
         {0x0000, 0x0000, 0x0000, 0x0000, 0xfa00, 0x4008},
@@ -57,7 +57,7 @@ namespace
         {0xc94c, 0x979b, 0x8a20, 0x5202, 0xc460, 0x7525},
     };
 
-    static unsigned short const GNegativePowers[29][6] = {
+    static unsigned short const g_NegativePowers[29][6] = {
         {0xcccd, 0xcccd, 0xcccc, 0xcccc, 0xcccc, 0x3ffb},
         {0x3d71, 0xd70a, 0x70a3, 0x0a3d, 0xa3d7, 0x3ff8},
         {0x645a, 0xdf3b, 0x8d4f, 0x6e97, 0x8312, 0x3ff5},
@@ -89,277 +89,277 @@ namespace
         {0x2de4, 0x9fde, 0xd2ce, 0x04c8, 0xa6dd, 0x0ad8},
     };
 
-    void ShiftLeft(unsigned short* Words, unsigned int Count)
+    void ShiftLeft(unsigned short* words, unsigned int count)
     {
-        unsigned int Carry = 0;
-        for (unsigned int Index = 0; Index < Count; ++Index)
+        unsigned int carry = 0;
+        for (unsigned int index = 0; index < count; ++index)
         {
-            unsigned int Value = (Words[Index] << 1) | Carry;
-            Words[Index] = (unsigned short)Value; // keep the low 16 bits; bit 16 is the carry
-            Carry = Value >> 16;
+            unsigned int value = (words[index] << 1) | carry;
+            words[index] = (unsigned short)value; // keep the low 16 bits; bit 16 is the carry
+            carry = value >> 16;
         }
     }
 
-    void Multiply(FExtendedDecimal& Left, FExtendedDecimal const& Right)
+    void Multiply(ExtendedDecimal& left, ExtendedDecimal const& right)
     {
-        int Exponent = Left.Exponent + Right.Exponent - 0x3ffe;
-        if (Left.Exponent >= 0x7fff || Right.Exponent >= 0x7fff || Exponent >= 0x7fff)
+        int exponent = left.exponent + right.exponent - 0x3ffe;
+        if (left.exponent >= 0x7fff || right.exponent >= 0x7fff || exponent >= 0x7fff)
         {
-            memset(Left.Mantissa, 0, sizeof(Left.Mantissa));
-            Left.Exponent = 0x7fff;
+            memset(left.mantissa, 0, sizeof(left.mantissa));
+            left.exponent = 0x7fff;
             return;
         }
-        if (Exponent <= -63)
+        if (exponent <= -63)
         {
-            memset(Left.Mantissa, 0, sizeof(Left.Mantissa));
-            Left.Exponent = 0;
+            memset(left.mantissa, 0, sizeof(left.mantissa));
+            left.exponent = 0;
             return;
         }
 
         // Preserve the legacy convolution: products below bit64 are not summed.
         // Rounding and the 16-bit carry increment follow the captured CRT algorithm.
-        unsigned short Product[6] = {};
-        for (unsigned int Column = 0; Column < 5; ++Column)
+        unsigned short product[6] = {};
+        for (unsigned int column = 0; column < 5; ++column)
         {
-            for (unsigned int Index = Column; Index < 5; ++Index)
+            for (unsigned int index = column; index < 5; ++index)
             {
                 // 16x16 -> 32-bit unsigned product (as int it could overflow).
-                unsigned int Term =
-                    (unsigned int)Left.Mantissa[Index] * Right.Mantissa[Column + 4 - Index];
+                unsigned int term =
+                    (unsigned int)left.mantissa[index] * right.mantissa[column + 4 - index];
                 // Word pair as one dword; the high word is widened before the shift.
-                unsigned int Previous = Product[Column] | ((unsigned int)Product[Column + 1] << 16);
-                unsigned int Sum = Previous + Term;
-                Product[Column] = (unsigned short)Sum; // low word
-                Product[Column + 1] = Sum >> 16;
-                if (Sum < Previous)
-                    ++Product[Column + 2];
+                unsigned int previous = product[column] | ((unsigned int)product[column + 1] << 16);
+                unsigned int sum = previous + term;
+                product[column] = (unsigned short)sum; // low word
+                product[column + 1] = sum >> 16;
+                if (sum < previous)
+                    ++product[column + 2];
             }
         }
-        while (Exponent > 0 && (Product[5] & 0x8000) == 0)
+        while (exponent > 0 && (product[5] & 0x8000) == 0)
         {
-            ShiftLeft(Product, 6);
-            --Exponent;
+            ShiftLeft(product, 6);
+            --exponent;
         }
-        if (Exponent <= 0)
+        if (exponent <= 0)
         {
             // Such extended subnormals are already below the double range.
-            memset(Left.Mantissa, 0, sizeof(Left.Mantissa));
-            Left.Exponent = 0;
+            memset(left.mantissa, 0, sizeof(left.mantissa));
+            left.exponent = 0;
             return;
         }
-        if (Product[0] > 0x8000u || (Product[0] == 0x8000 && (Product[1] & 1)))
+        if (product[0] > 0x8000u || (product[0] == 0x8000 && (product[1] & 1)))
         {
-            unsigned int Index = 1;
-            while (Index < 6 && ++Product[Index] == 0)
-                ++Index;
-            if (Index == 6)
+            unsigned int index = 1;
+            while (index < 6 && ++product[index] == 0)
+                ++index;
+            if (index == 6)
             {
-                Product[5] = 0x8000;
-                ++Exponent;
+                product[5] = 0x8000;
+                ++exponent;
             }
         }
-        for (unsigned int Index = 0; Index < 5; ++Index)
-            Left.Mantissa[Index] = Product[Index + 1];
-        Left.Exponent = Exponent;
+        for (unsigned int index = 0; index < 5; ++index)
+            left.mantissa[index] = product[index + 1];
+        left.exponent = exponent;
     }
 
-    void MultiplyPower(FExtendedDecimal& Value, int Power)
+    void MultiplyPower(ExtendedDecimal& value, int power)
     {
-        bool const bNegative = Power < 0;
-        unsigned int Remaining = bNegative ? -Power : Power;
-        unsigned int Group = 0;
-        while (Remaining != 0)
+        bool const negative = power < 0;
+        unsigned int remaining = negative ? -power : power;
+        unsigned int group = 0;
+        while (remaining != 0)
         {
-            unsigned int Digit = Remaining & 7;
-            Remaining >>= 3;
-            if (Digit != 0)
+            unsigned int digit = remaining & 7;
+            remaining >>= 3;
+            if (digit != 0)
             {
-                unsigned short const* Row = bNegative ? GNegativePowers[Group + Digit - 1] :
-                    GPositivePowers[Group + Digit - 1];
-                FExtendedDecimal Factor;
-                memcpy(Factor.Mantissa, Row, sizeof(Factor.Mantissa));
-                Factor.Exponent = Row[5];
-                if (Factor.Mantissa[0] >= 0x8000u)
+                unsigned short const* row = negative ? g_NegativePowers[group + digit - 1] :
+                    g_PositivePowers[group + digit - 1];
+                ExtendedDecimal factor;
+                memcpy(factor.mantissa, row, sizeof(factor.mantissa));
+                factor.exponent = row[5];
+                if (factor.mantissa[0] >= 0x8000u)
                 {
                     // Words 1..2 as one dword (high word widened before the shift), minus 1.
-                    unsigned int Low =
-                        Factor.Mantissa[1] | ((unsigned int)Factor.Mantissa[2] << 16);
-                    --Low;
-                    Factor.Mantissa[1] = (unsigned short)Low; // low word
-                    Factor.Mantissa[2] = Low >> 16;
+                    unsigned int low =
+                        factor.mantissa[1] | ((unsigned int)factor.mantissa[2] << 16);
+                    --low;
+                    factor.mantissa[1] = (unsigned short)low; // low word
+                    factor.mantissa[2] = low >> 16;
                 }
-                Multiply(Value, Factor);
+                Multiply(value, factor);
             }
-            Group += 7;
+            group += 7;
         }
     }
 
-    double ToDouble(FExtendedDecimal const& Value, bool bNegative)
+    double ToDouble(ExtendedDecimal const& value, bool negative)
     {
-        uint64_t Bits = bNegative ? UINT64_C(0x8000000000000000) : 0;
+        uint64_t bits = negative ? UINT64_C(0x8000000000000000) : 0;
         // Words 1..4 as one qword; each word is widened to 64 bits before its shift.
-        uint64_t High = Value.Mantissa[1] |
-            ((uint64_t)Value.Mantissa[2] << 16) |
-            ((uint64_t)Value.Mantissa[3] << 32) |
-            ((uint64_t)Value.Mantissa[4] << 48);
-        int Exponent = Value.Exponent - 0x3fff;
-        if (Value.Exponent >= 0x7fff)
+        uint64_t high = value.mantissa[1] |
+            ((uint64_t)value.mantissa[2] << 16) |
+            ((uint64_t)value.mantissa[3] << 32) |
+            ((uint64_t)value.mantissa[4] << 48);
+        int exponent = value.exponent - 0x3fff;
+        if (value.exponent >= 0x7fff)
         {
-            Bits |= UINT64_C(0x7ff0000000000000);
+            bits |= UINT64_C(0x7ff0000000000000);
         }
-        else if (High != 0)
+        else if (high != 0)
         {
-            uint64_t Significand = High >> 11;
-            uint64_t const Tail = High & 0x7ff;
+            uint64_t significand = high >> 11;
+            uint64_t const tail = high & 0x7ff;
             // _ld12tod rounds strictly greater than halfway; an exact midpoint
             // is truncated even when its retained low bit is odd.
-            if (Tail > 0x400 || (Tail == 0x400 && Value.Mantissa[0] != 0))
-                ++Significand;
-            if (Significand == (UINT64_C(1) << 53))
+            if (tail > 0x400 || (tail == 0x400 && value.mantissa[0] != 0))
+                ++significand;
+            if (significand == (UINT64_C(1) << 53))
             {
-                Significand >>= 1;
-                ++Exponent;
+                significand >>= 1;
+                ++exponent;
             }
-            if (Exponent >= 1024)
+            if (exponent >= 1024)
             {
-                Bits |= UINT64_C(0x7ff0000000000000);
+                bits |= UINT64_C(0x7ff0000000000000);
             }
-            else if (Exponent >= -1022)
-                Bits |= ((uint64_t)(Exponent + 1023) << 52) | // widened before the shift
-                    (Significand & UINT64_C(0xfffffffffffff));
+            else if (exponent >= -1022)
+                bits |= ((uint64_t)(exponent + 1023) << 52) | // widened before the shift
+                    (significand & UINT64_C(0xfffffffffffff));
             else
             {
                 // 10162f37 restores the original mantissa, shifts relative to
                 // -1023, rounds to 53 bits, then packs with a 12-bit shift. The
                 // final extra bit is discarded rather than rounded again.
-                unsigned int Shift = -1023 - (Value.Exponent - 0x3fff);
-                uint64_t Fraction = 0;
-                if (Shift < 64)
+                unsigned int shift = -1023 - (value.exponent - 0x3fff);
+                uint64_t fraction = 0;
+                if (shift < 64)
                 {
-                    uint64_t Shifted = High >> Shift;
+                    uint64_t shifted = high >> shift;
                     // The word shifted out below the 64 kept bits (only its low 16 bits).
-                    unsigned short Extra = Shift == 0 ? Value.Mantissa[0] :
-                        (Shift < 16 ? (unsigned short)((High << (16 - Shift)) |
-                            (Value.Mantissa[0] >> Shift)) :
-                            (unsigned short)(High >> (Shift - 16)));
-                    uint64_t Rounded = Shifted >> 11;
-                    uint64_t const Remainder = Shifted & 0x7ff;
-                    if (Remainder > 0x400 || (Remainder == 0x400 && Extra != 0))
-                        ++Rounded;
-                    Fraction = Rounded >> 1;
+                    unsigned short extra = shift == 0 ? value.mantissa[0] :
+                        (shift < 16 ? (unsigned short)((high << (16 - shift)) |
+                            (value.mantissa[0] >> shift)) :
+                            (unsigned short)(high >> (shift - 16)));
+                    uint64_t rounded = shifted >> 11;
+                    uint64_t const remainder = shifted & 0x7ff;
+                    if (remainder > 0x400 || (remainder == 0x400 && extra != 0))
+                        ++rounded;
+                    fraction = rounded >> 1;
                 }
-                Bits |= Fraction;
+                bits |= fraction;
             }
         }
-        return BitCast<double>(Bits);
+        return BitCast<double>(bits);
     }
 }
 
-double MsvcrtAtof(char const* Text)
+double MsvcrtAtof(char const* text)
 {
-    char const* Cursor = Text;
-    while (isspace((unsigned char)*Cursor)) // ctype takes the byte value, not a negative char
-        ++Cursor;
-    bool const bNegative = *Cursor == '-';
-    if (*Cursor == '+' || *Cursor == '-')
-        ++Cursor;
-    unsigned char Digits[24] = {};
-    int Stored = 0;
-    int Significant = 0;
-    int Fractional = 0;
-    bool bPoint = false;
-    bool bAnyDigit = false;
-    unsigned int RoundDigit = 0;
-    unsigned char const Point = localeconv()->decimal_point[0];
-    for (;; ++Cursor)
+    char const* cursor = text;
+    while (isspace((unsigned char)*cursor)) // ctype takes the byte value, not a negative char
+        ++cursor;
+    bool const negative = *cursor == '-';
+    if (*cursor == '+' || *cursor == '-')
+        ++cursor;
+    unsigned char digits[24] = {};
+    int stored = 0;
+    int significant = 0;
+    int fractional = 0;
+    bool pointFlag = false;
+    bool anyDigit = false;
+    unsigned int roundDigit = 0;
+    unsigned char const point = localeconv()->decimal_point[0];
+    for (;; ++cursor)
     {
-        unsigned char C = *Cursor;
-        if (C >= '0' && C <= '9')
+        unsigned char c = *cursor;
+        if (c >= '0' && c <= '9')
         {
-            bAnyDigit = true;
-            if (bPoint)
-                ++Fractional;
-            if (Significant != 0 || C != '0')
+            anyDigit = true;
+            if (pointFlag)
+                ++fractional;
+            if (significant != 0 || c != '0')
             {
-                ++Significant;
-                if (Stored < 24)
-                    Digits[Stored++] = C - '0';
-                else if (Significant == 25)
-                    RoundDigit = C - '0';
+                ++significant;
+                if (stored < 24)
+                    digits[stored++] = c - '0';
+                else if (significant == 25)
+                    roundDigit = c - '0';
             }
         }
-        else if (!bPoint && C == Point)
-            bPoint = true;
+        else if (!pointFlag && c == point)
+            pointFlag = true;
         else
             break;
     }
-    if (!bAnyDigit)
+    if (!anyDigit)
         return 0.0;
 
-    int ExplicitExponent = 0;
-    if (*Cursor == 'e' || *Cursor == 'E' || *Cursor == 'd' || *Cursor == 'D')
+    int explicitExponent = 0;
+    if (*cursor == 'e' || *cursor == 'E' || *cursor == 'd' || *cursor == 'D')
     {
-        ++Cursor;
-        bool const bExponentNegative = *Cursor == '-';
-        if (*Cursor == '+' || *Cursor == '-')
-            ++Cursor;
-        while (*Cursor >= '0' && *Cursor <= '9')
+        ++cursor;
+        bool const exponentNegative = *cursor == '-';
+        if (*cursor == '+' || *cursor == '-')
+            ++cursor;
+        while (*cursor >= '0' && *cursor <= '9')
         {
-            if (ExplicitExponent < 10000)
-                ExplicitExponent = ExplicitExponent * 10 + (*Cursor - '0');
-            ++Cursor;
+            if (explicitExponent < 10000)
+                explicitExponent = explicitExponent * 10 + (*cursor - '0');
+            ++cursor;
         }
-        if (bExponentNegative)
-            ExplicitExponent = -ExplicitExponent;
+        if (exponentNegative)
+            explicitExponent = -explicitExponent;
     }
-    if (Stored == 0)
+    if (stored == 0)
     {
-        uint64_t Bits = bNegative ? UINT64_C(0x8000000000000000) : 0;
-        return BitCast<double>(Bits);
+        uint64_t bits = negative ? UINT64_C(0x8000000000000000) : 0;
+        return BitCast<double>(bits);
     }
 
-    int Power = ExplicitExponent - Fractional + Significant - Stored;
-    if (RoundDigit >= 5)
-        ++Digits[Stored - 1];
-    FExtendedDecimal Value = {};
-    for (int Index = 0; Index < Stored; ++Index)
+    int power = explicitExponent - fractional + significant - stored;
+    if (roundDigit >= 5)
+        ++digits[stored - 1];
+    ExtendedDecimal value = {};
+    for (int index = 0; index < stored; ++index)
     {
-        unsigned int Carry = Digits[Index];
-        for (unsigned int Word = 0; Word < 5; ++Word)
+        unsigned int carry = digits[index];
+        for (unsigned int word = 0; word < 5; ++word)
         {
-            unsigned int Product = Value.Mantissa[Word] * 10u + Carry;
-            Value.Mantissa[Word] = (unsigned short)Product; // low word; the rest carries on
-            Carry = Product >> 16;
+            unsigned int product = value.mantissa[word] * 10u + carry;
+            value.mantissa[word] = (unsigned short)product; // low word; the rest carries on
+            carry = product >> 16;
         }
     }
-    Value.Exponent = 0x3fff + 79;
-    while ((Value.Mantissa[4] & 0x8000) == 0)
+    value.exponent = 0x3fff + 79;
+    while ((value.mantissa[4] & 0x8000) == 0)
     {
-        ShiftLeft(Value.Mantissa, 5);
-        --Value.Exponent;
+        ShiftLeft(value.mantissa, 5);
+        --value.exponent;
     }
-    if (Power > 5200)
-        Value.Exponent = 0x7fff;
-    else if (Power < -5200)
+    if (power > 5200)
+        value.exponent = 0x7fff;
+    else if (power < -5200)
     {
-        memset(Value.Mantissa, 0, sizeof(Value.Mantissa));
-        Value.Exponent = 0;
+        memset(value.mantissa, 0, sizeof(value.mantissa));
+        value.exponent = 0;
     }
     else
-        MultiplyPower(Value, Power);
+        MultiplyPower(value, power);
     // The default (non-12-byte) parser path rounds the temporary to 64 bits
     // before _ld12tod. Exact halfway values are truncated at this stage too.
-    if (Value.Mantissa[0] > 0x8000u)
+    if (value.mantissa[0] > 0x8000u)
     {
-        unsigned int Word = 1;
-        while (Word < 5 && ++Value.Mantissa[Word] == 0)
-            ++Word;
-        if (Word == 5)
+        unsigned int word = 1;
+        while (word < 5 && ++value.mantissa[word] == 0)
+            ++word;
+        if (word == 5)
         {
-            Value.Mantissa[4] = 0x8000;
-            ++Value.Exponent;
+            value.mantissa[4] = 0x8000;
+            ++value.exponent;
         }
     }
-    Value.Mantissa[0] = 0;
-    return ToDouble(Value, bNegative);
+    value.mantissa[0] = 0;
+    return ToDouble(value, negative);
 }

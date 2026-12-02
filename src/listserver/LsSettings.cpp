@@ -1,4 +1,4 @@
-// The list server's settings. Every number has a default and bounds in SETTING_TABLE; a value of
+// The list server's settings. Every number has a default and bounds in g_SettingTable; a value of
 // the ini file or the command line outside the bounds is clamped and reported, a value that is not
 // a number is ignored and reported.
 //
@@ -29,7 +29,7 @@ namespace
     {section, key, defaultValue, lowest, highest, offsetof(ServerSettings, field)}
 
     // The port first: the command line's -port refers to it.
-    const SettingDesc SETTING_TABLE[] = {
+    const SettingDesc g_SettingTable[] = {
         SETTING_ROW("Server", "port", port, 2300, 1, 65535),
         SETTING_ROW("Server", "signed_session", signedSession, 1, 0, 1),
         SETTING_ROW("Server", "max_log_megabytes", maxLogMegabytes, 64, 1, 4096),
@@ -117,7 +117,7 @@ namespace
 bool LoadSettings(int argCount, char** args, ServerSettings* settings)
 {
     memset(settings, 0, sizeof(*settings));
-    for (const SettingDesc& desc : SETTING_TABLE)
+    for (const SettingDesc& desc : g_SettingTable)
         *FieldOf(settings, desc) = desc.defaultValue;
 
     // The program's folder, with its backslash.
@@ -163,7 +163,7 @@ bool LoadSettings(int argCount, char** args, ServerSettings* settings)
     }
 
     char value[MAX_PATH];
-    for (const SettingDesc& desc : SETTING_TABLE)
+    for (const SettingDesc& desc : g_SettingTable)
     {
         GetPrivateProfileStringA(desc.section, desc.key, "", value, sizeof(value), settings->iniPath);
         Trim(value);
@@ -182,7 +182,7 @@ bool LoadSettings(int argCount, char** args, ServerSettings* settings)
         strncpy_s(settings->logFile, value, _TRUNCATE);
 
     if (portArgument != nullptr)
-        SetNumber(settings, SETTING_TABLE[0], portArgument, "command line");
+        SetNumber(settings, g_SettingTable[0], portArgument, "command line");
     return true;
 }
 
@@ -195,7 +195,7 @@ void LogSettings(const ServerSettings& settings)
             settings.maxLogMegabytes, settings.signedSession);
     char line[1024] = "";
     size_t used = 0;
-    for (const SettingDesc& desc : SETTING_TABLE)
+    for (const SettingDesc& desc : g_SettingTable)
     {
         if (strcmp(desc.section, "Server") == 0)
             continue;

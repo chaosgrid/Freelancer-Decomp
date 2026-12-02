@@ -17,110 +17,110 @@ namespace AlchemyImpl
 {
     // GetKeyFactoryName on the flat ramps (06209130 single, 062097b0 colour): a flat ramp
     // has no key objects to create.
-    static const GENRESULT kRampNoKeyFactory = (GENRESULT)0xFFFFFFF9;
+    static const Genresult RAMP_NO_KEY_FACTORY = (Genresult)0xFFFFFFF9;
 
-    // The ramp interpolation mode (SetMode / GetMode, and FFxAnimatedSingle::ComputeSlopes):
+    // The ramp interpolation mode (SetMode / GetMode, and CFXAnimatedSingle::ComputeSlopes):
     // the weight between two keys is U (linear), U*U (ease-in), 1-(1-U)^2 (ease-out) or
     // U*U*(3-2U) (ease-in-out); modes 5 / 6 pick ease-in when the value falls / rises
     // across the segment and ease-out otherwise. The nested ramps blend any other mode
     // linearly.
-    enum ERampMode : unsigned long
+    enum RampMode : unsigned long
     {
-        RampModeStep = 0,
-        RampModeLinear = 1,
-        RampModeEaseIn = 2,
-        RampModeEaseOut = 3,
-        RampModeEaseInOut = 4,
-        RampModeEaseInWhenFalling = 5,
-        RampModeEaseInWhenRising = 6,
+        RAMP_MODE_STEP = 0,
+        RAMP_MODE_LINEAR = 1,
+        RAMP_MODE_EASE_IN = 2,
+        RAMP_MODE_EASE_OUT = 3,
+        RAMP_MODE_EASE_IN_OUT = 4,
+        RAMP_MODE_EASE_IN_WHEN_FALLING = 5,
+        RAMP_MODE_EASE_IN_WHEN_RISING = 6,
     };
 
     // The key container every ramp embeds at +8: {vptr, Data (+4), ?, LastIndex (+0xC,
-    // count - 1, -1 when empty), Capacity (+0x10)} over 8-byte {float Time; TValue} keys.
+    // count - 1, -1 when empty), Capacity (+0x10)} over 8-byte {float Time; ValueType} keys.
     // Value moves only; children are AddRef'd / Released by the owning ramp.
-    template <typename TValue>
-    class TRampKeyVector
+    template <typename ValueType>
+    class RampKeyVector
     {
     public:
-        struct FKey
+        struct Key
         {
-            float Time;
-            TValue Value;
+            float time;
+            ValueType value;
         };
 
-        TRampKeyVector() : Data_(nullptr), LastIndex_(-1), Capacity_(0)
+        RampKeyVector() : m_Data(nullptr), m_LastIndex(-1), m_Capacity(0)
         {
         }
 
-        ~TRampKeyVector()
+        ~RampKeyVector()
         {
-            delete[] Data_;
+            delete[] m_Data;
         }
 
         int Count() const
         {
-            return LastIndex_ + 1;
+            return m_LastIndex + 1;
         }
 
         int LastIndex() const
         {
-            return LastIndex_;
+            return m_LastIndex;
         }
 
-        FKey& At(int Index)
+        Key& At(int index)
         {
-            return Data_[Index];
+            return m_Data[index];
         }
 
         // Insertion point of AddKey (06208c90, 062098e0, 06209310, 06207650, 06207e00,
         // 06206ea0): the first key whose time is greater than Time. Equal and unordered
         // keep scanning, so a new key lands after keys of the same time.
-        int UpperBound(float Time) const
+        int UpperBound(float time) const
         {
-            int Index = 0;
-            while (Index <= LastIndex_ && !(Time < Data_[Index].Time))
-                ++Index;
-            return Index;
+            int index = 0;
+            while (index <= m_LastIndex && !(time < m_Data[index].time))
+                ++index;
+            return index;
         }
 
         // The append / insert helpers (FUN_0620c300 / FUN_0620c420 and their per-type
         // twins): grow when full, shift up, store, bump LastIndex.
-        void InsertAt(int Index, float Time, TValue Value)
+        void InsertAt(int index, float time, ValueType value)
         {
             Grow();
-            int Slot = LastIndex_ + 1;
-            while (Slot > Index)
+            int slot = m_LastIndex + 1;
+            while (slot > index)
             {
-                Data_[Slot] = Data_[Slot - 1];
-                --Slot;
+                m_Data[slot] = m_Data[slot - 1];
+                --slot;
             }
-            Data_[Index].Time = Time;
-            Data_[Index].Value = Value;
-            ++LastIndex_;
+            m_Data[index].time = time;
+            m_Data[index].value = value;
+            ++m_LastIndex;
         }
 
         // RemoveKey's memmove of the tail (06208d80 and twins), then LastIndex - 1.
-        void EraseAt(int Index)
+        void EraseAt(int index)
         {
-            int Slot = Index;
-            while (Slot < LastIndex_)
+            int slot = index;
+            while (slot < m_LastIndex)
             {
-                Data_[Slot] = Data_[Slot + 1];
-                ++Slot;
+                m_Data[slot] = m_Data[slot + 1];
+                ++slot;
             }
-            --LastIndex_;
+            --m_LastIndex;
         }
 
         // Reset's container half: resize to 0 (LastIndex = -1), then, when Capacity is
         // non-zero, free Data and zero Data and Capacity (06208c50 and twins).
         void Free()
         {
-            LastIndex_ = -1;
-            if (Capacity_ != 0)
+            m_LastIndex = -1;
+            if (m_Capacity != 0)
             {
-                delete[] Data_;
-                Data_ = nullptr;
-                Capacity_ = 0;
+                delete[] m_Data;
+                m_Data = nullptr;
+                m_Capacity = 0;
             }
         }
 
@@ -130,44 +130,44 @@ namespace AlchemyImpl
         //   untouched. A neighbour test that is unordered moves the key. A moved key lands
         //   after equal times going forward, before them going backward. The insert never
         //   grows.
-        int Reposition(int Index, float NewTime)
+        int Reposition(int index, float newTime)
         {
-            const float OldTime = Data_[Index].Time;
-            int NewIndex = Index;
-            if (NewTime > OldTime)
+            const float oldTime = m_Data[index].time;
+            int newIndex = index;
+            if (newTime > oldTime)
             {
-                if (Index == LastIndex_ || NewTime <= Data_[Index + 1].Time)
+                if (index == m_LastIndex || newTime <= m_Data[index + 1].time)
                 {
-                    Data_[Index].Time = NewTime;
-                    return NewIndex;
+                    m_Data[index].time = newTime;
+                    return newIndex;
                 }
-                int Scan = Index + 1;
-                while (Scan <= LastIndex_ && !(NewTime < Data_[Scan].Time))
+                int scan = index + 1;
+                while (scan <= m_LastIndex && !(newTime < m_Data[scan].time))
                 {
-                    ++NewIndex;
-                    ++Scan;
+                    ++newIndex;
+                    ++scan;
                 }
             }
             else
             {
-                if (!(NewTime < OldTime))
-                    return NewIndex;
-                if (Index == 0 || NewTime >= Data_[Index - 1].Time)
+                if (!(newTime < oldTime))
+                    return newIndex;
+                if (index == 0 || newTime >= m_Data[index - 1].time)
                 {
-                    Data_[Index].Time = NewTime;
-                    return NewIndex;
+                    m_Data[index].time = newTime;
+                    return newIndex;
                 }
-                int Scan = Index - 1;
-                while (Scan >= 0 && !(NewTime > Data_[Scan].Time))
+                int scan = index - 1;
+                while (scan >= 0 && !(newTime > m_Data[scan].time))
                 {
-                    --NewIndex;
-                    --Scan;
+                    --newIndex;
+                    --scan;
                 }
             }
-            const TValue Moved = Data_[Index].Value;
-            EraseAt(Index);
-            InsertAt(NewIndex, NewTime, Moved);
-            return NewIndex;
+            const ValueType moved = m_Data[index].value;
+            EraseAt(index);
+            InsertAt(newIndex, newTime, moved);
+            return newIndex;
         }
 
     private:
@@ -176,189 +176,189 @@ namespace AlchemyImpl
         // and the old buffer (Capacity keys) is copied over and freed (FUN_0620c3d0).
         void Grow()
         {
-            const int CurrentCount = LastIndex_ + 1;
-            if (CurrentCount + 1 <= Capacity_)
+            const int currentCount = m_LastIndex + 1;
+            if (currentCount + 1 <= m_Capacity)
                 return;
-            const double Scaled = (double)CurrentCount * (double)0.1f;
-            int Step = (int)(long long)Scaled;
-            if (Step <= 1)
-                Step = 1;
-            const int NewCapacity = CurrentCount + Step;
-            if (NewCapacity == Capacity_)
+            const double scaled = (double)currentCount * (double)0.1f;
+            int step = (int)(long long)scaled;
+            if (step <= 1)
+                step = 1;
+            const int newCapacity = currentCount + step;
+            if (newCapacity == m_Capacity)
                 return;
-            FKey* NewData = new FKey[NewCapacity];
-            if (Data_ != nullptr)
+            Key* newData = new Key[newCapacity];
+            if (m_Data != nullptr)
             {
-                int Slot = 0;
-                while (Slot < Capacity_)
+                int slot = 0;
+                while (slot < m_Capacity)
                 {
-                    NewData[Slot] = Data_[Slot];
-                    ++Slot;
+                    newData[slot] = m_Data[slot];
+                    ++slot;
                 }
-                delete[] Data_;
+                delete[] m_Data;
             }
-            Data_ = NewData;
-            Capacity_ = NewCapacity;
+            m_Data = newData;
+            m_Capacity = newCapacity;
         }
 
-        FKey* Data_;
-        int LastIndex_;
-        int Capacity_;
+        Key* m_Data;
+        int m_LastIndex;
+        int m_Capacity;
     };
 
     // FxRampSingle (vtable 0x0624bbf0). Constructed by FUN_06229eb0 / FUN_062446c0 and
     // inline in FUN_06208bc0: Mode 4, empty keys, RefCount 1; InvSpan, the cached segment
     // and the interpolator are left unset by retail until AddKey / SetMode write them (the
     // port zeroes them). The factory path (06242c90) then calls Initialize.
-    class FRampSingle final : public IRampSingle
+    class CRampSingle final : public IRampSingle
     {
     public:
         // Returns the x87 ST0 value (53-bit precision control), hence double.
-        typedef double (*FInterpolator)(float A, float B, float T);
+        typedef double (*InterpolatorFn)(float a, float b, float t);
 
-        FRampSingle();
+        CRampSingle();
 
-        GENRESULT DACOM_API QueryInterface(const char* Iid, void** Out) override;
+        Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
         unsigned long DACOM_API AddRef() override;
         unsigned long DACOM_API Release() override;
 
-        GENRESULT DACOM_API Reset() override;
-        GENRESULT DACOM_API CopyFrom(IRampSingle* Other) override;
-        int DACOM_API AddKey(float Time, const float* Value) override;
-        GENRESULT DACOM_API RemoveKey(int Index) override;
-        double DACOM_API Eval(float Time) override;
-        GENRESULT DACOM_API GetKeyTime(int Index, float* Out) override;
-        GENRESULT DACOM_API GetKeyValue(int Index, float* Out) override;
-        GENRESULT DACOM_API SetKeyTime(int Index, float Time, int* OutNewIndex) override;
-        GENRESULT DACOM_API SetKeyValue(int Index, const float* Value) override;
+        Genresult DACOM_API Reset() override;
+        Genresult DACOM_API CopyFrom(IRampSingle* other) override;
+        int DACOM_API AddKey(float time, const float* value) override;
+        Genresult DACOM_API RemoveKey(int index) override;
+        double DACOM_API Eval(float time) override;
+        Genresult DACOM_API GetKeyTime(int index, float* out) override;
+        Genresult DACOM_API GetKeyValue(int index, float* out) override;
+        Genresult DACOM_API SetKeyTime(int index, float time, int* outNewIndex) override;
+        Genresult DACOM_API SetKeyValue(int index, const float* value) override;
         unsigned long DACOM_API GetMode() override;
-        GENRESULT DACOM_API SetMode(unsigned long Mode) override;
+        Genresult DACOM_API SetMode(unsigned long mode) override;
         int DACOM_API GetKeyCount() override;
-        GENRESULT DACOM_API GetKeyFactoryName(const char** Out) override;
-        GENRESULT DACOM_API Initialize(AGGDESC* Desc) override;
+        Genresult DACOM_API GetKeyFactoryName(const char** out) override;
+        Genresult DACOM_API Initialize(Aggdesc* desc) override;
 
     private:
         // The tail AddKey / RemoveKey / SetKeyTime share: cached segment 0, InvSpan 0, and
         // with two or more keys InvSpan = 1 / (t1 - t0) unless that span is exactly zero.
         void ResetEvalCache();
 
-        unsigned long Mode_;          // +0x04
-        TRampKeyVector<float> Keys_;  // +0x08
-        float InvSpan_;               // +0x1C
-        int Cache_;                   // +0x20
-        FInterpolator Interpolator_;  // +0x24
-        unsigned long RefCount_;      // +0x28
+        unsigned long m_Mode;          // +0x04
+        RampKeyVector<float> m_Keys;  // +0x08
+        float m_InvSpan;               // +0x1C
+        int m_Cache;                   // +0x20
+        InterpolatorFn m_Interpolator;  // +0x24
+        unsigned long m_RefCount;      // +0x28
     };
 
     // FxRampColor (vtable 0x0624bc40): FxRampSingle's layout and search with packed
     // colours (constructed by FUN_06229f00 and inline in FUN_06209240; factory 06242630).
-    class FRampColor final : public IRampColor
+    class CRampColor final : public IRampColor
     {
     public:
-        typedef unsigned long (*FInterpolator)(unsigned long A, unsigned long B, float T);
+        typedef unsigned long (*InterpolatorFn)(unsigned long a, unsigned long b, float t);
 
-        FRampColor();
+        CRampColor();
 
-        GENRESULT DACOM_API QueryInterface(const char* Iid, void** Out) override;
+        Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
         unsigned long DACOM_API AddRef() override;
         unsigned long DACOM_API Release() override;
 
-        GENRESULT DACOM_API Reset() override;
-        GENRESULT DACOM_API CopyFrom(IRampColor* Other) override;
-        int DACOM_API AddKey(float Time, const float* Rgb) override;
-        GENRESULT DACOM_API RemoveKey(int Index) override;
-        float* DACOM_API EvalRgb(float* Out, float Time) override;
-        unsigned long DACOM_API EvalPacked(float Time) override;
-        GENRESULT DACOM_API GetKeyTime(int Index, float* Out) override;
-        GENRESULT DACOM_API GetKeyRgb(int Index, float* Out) override;
-        GENRESULT DACOM_API SetKeyTime(int Index, float Time, int* OutNewIndex) override;
-        GENRESULT DACOM_API SetKeyRgb(int Index, const float* Rgb) override;
+        Genresult DACOM_API Reset() override;
+        Genresult DACOM_API CopyFrom(IRampColor* other) override;
+        int DACOM_API AddKey(float time, const float* rgb) override;
+        Genresult DACOM_API RemoveKey(int index) override;
+        float* DACOM_API EvalRGB(float* out, float time) override;
+        unsigned long DACOM_API EvalPacked(float time) override;
+        Genresult DACOM_API GetKeyTime(int index, float* out) override;
+        Genresult DACOM_API GetKeyRGB(int index, float* out) override;
+        Genresult DACOM_API SetKeyTime(int index, float time, int* outNewIndex) override;
+        Genresult DACOM_API SetKeyRGB(int index, const float* rgb) override;
         unsigned long DACOM_API GetMode() override;
-        GENRESULT DACOM_API SetMode(unsigned long Mode) override;
+        Genresult DACOM_API SetMode(unsigned long mode) override;
         int DACOM_API GetKeyCount() override;
-        GENRESULT DACOM_API GetKeyFactoryName(const char** Out) override;
-        int DACOM_API AddKeyPacked(float Time, const unsigned long* Packed) override;
-        GENRESULT DACOM_API GetKeyPacked(int Index, unsigned long* Out) override;
-        GENRESULT DACOM_API SetKeyPacked(int Index, const unsigned long* Packed) override;
-        GENRESULT DACOM_API Initialize(AGGDESC* Desc) override;
+        Genresult DACOM_API GetKeyFactoryName(const char** out) override;
+        int DACOM_API AddKeyPacked(float time, const unsigned long* packed) override;
+        Genresult DACOM_API GetKeyPacked(int index, unsigned long* out) override;
+        Genresult DACOM_API SetKeyPacked(int index, const unsigned long* packed) override;
+        Genresult DACOM_API Initialize(Aggdesc* desc) override;
 
     private:
         void ResetEvalCache();
 
-        unsigned long Mode_;                  // +0x04
-        TRampKeyVector<unsigned long> Keys_;  // +0x08
-        float InvSpan_;                       // +0x1C
-        int Cache_;                           // +0x20
-        FInterpolator Interpolator_;          // +0x24
-        unsigned long RefCount_;              // +0x28
+        unsigned long m_Mode;                  // +0x04
+        RampKeyVector<unsigned long> m_Keys;  // +0x08
+        float m_InvSpan;                       // +0x1C
+        int m_Cache;                           // +0x20
+        InterpolatorFn m_Interpolator;          // +0x24
+        unsigned long m_RefCount;              // +0x28
     };
 
     // FxAnimatedSingle (vtable 0x0624bca0; interface and object layout in alchemy_types.h,
     // IFxAnimatedSingle). Every body below is ported from its own slot; the key track's
     // helpers (FUN_06246550 .. FUN_06246950) are private statics.
-    class FFxAnimatedSingle final : public IFxAnimatedSingle
+    class CFXAnimatedSingle final : public IFxAnimatedSingle
     {
     public:
         // Retail's 16-byte key record. The value triple the key slots take and return is
-        // {Value, InSlope, OutSlope}.
-        struct FKey
+        // {Value, inSlope, outSlope}.
+        struct Key
         {
-            float Value;     // +0x0
-            float Time;      // +0x4
-            float InSlope;   // +0x8
-            float OutSlope;  // +0xC; the bit pattern 0xFFFFFFFF marks a step (06246987)
+            float value;     // +0x0
+            float time;      // +0x4
+            float inSlope;   // +0x8
+            float outSlope;  // +0xC; the bit pattern 0xFFFFFFFF marks a step (06246987)
         };
 
         // FUN_06243280's 0x14-byte allocation: +0 LoopType (low nibble: behaviour before
-        // the first key, high nibble: after the last), +4 a VC6 std::vector of FKey
+        // the first key, high nibble: after the last), +4 a VC6 std::vector of Key
         // (allocator byte, begin, end, capacity end), held here as a std::vector.
-        struct FTrack
+        struct Track
         {
-            unsigned long LoopType;
-            std::vector<FKey> Keys;
+            unsigned long loopType;
+            std::vector<Key> keys;
         };
 
         // 06209ad0 / 06243390 / 06227cbd (inline): Weight 1.0f, no track, RefCount 1.
-        FFxAnimatedSingle();
+        CFXAnimatedSingle();
         // FUN_06242e70 (reached through 06209b10): when a track exists, its key buffer
         // (FUN_06242ea0) and the track itself are freed.
-        ~FFxAnimatedSingle();
+        ~CFXAnimatedSingle();
 
-        GENRESULT DACOM_API QueryInterface(const char* Iid, void** Out) override;
+        Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
         unsigned long DACOM_API AddRef() override;
         unsigned long DACOM_API Release() override;
 
-        GENRESULT DACOM_API Reset() override;
-        GENRESULT DACOM_API CopyFrom(IFxAnimatedSingle* Other) override;
+        Genresult DACOM_API Reset() override;
+        Genresult DACOM_API CopyFrom(IFxAnimatedSingle* other) override;
         int DACOM_API GetKeyCount() override;
-        GENRESULT DACOM_API SetWeight(float Weight) override;
-        GENRESULT DACOM_API GetWeight(float* Out) override;
-        int DACOM_API AddKey(float Time, const float* Value) override;
-        GENRESULT DACOM_API RemoveKey(int Index) override;
-        double DACOM_API Eval(float Time) override;
-        GENRESULT DACOM_API GetKeyTime(int Index, float* Out) override;
-        GENRESULT DACOM_API GetKeyValue(int Index, float* Out) override;
-        GENRESULT DACOM_API SetKeyTime(int Index, float Time, int* OutNewIndex) override;
-        GENRESULT DACOM_API SetKeyValue(int Index, const float* Value) override;
-        GENRESULT DACOM_API SetLoopType(unsigned long LoopType) override;
-        GENRESULT DACOM_API GetLoopType(unsigned long* Out) override;
-        GENRESULT DACOM_API ComputeSlopes(unsigned long Mode) override;
-        GENRESULT DACOM_API Initialize(AGGDESC* Desc) override;
+        Genresult DACOM_API SetWeight(float weight) override;
+        Genresult DACOM_API GetWeight(float* out) override;
+        int DACOM_API AddKey(float time, const float* value) override;
+        Genresult DACOM_API RemoveKey(int index) override;
+        double DACOM_API Eval(float time) override;
+        Genresult DACOM_API GetKeyTime(int index, float* out) override;
+        Genresult DACOM_API GetKeyValue(int index, float* out) override;
+        Genresult DACOM_API SetKeyTime(int index, float time, int* outNewIndex) override;
+        Genresult DACOM_API SetKeyValue(int index, const float* value) override;
+        Genresult DACOM_API SetLoopType(unsigned long loopType) override;
+        Genresult DACOM_API GetLoopType(unsigned long* out) override;
+        Genresult DACOM_API ComputeSlopes(unsigned long mode) override;
+        Genresult DACOM_API Initialize(Aggdesc* desc) override;
 
     private:
         // FUN_06243280: allocate the track on the first AddKey.
         void EnsureTrack();
 
         // The track's own thiscall helpers.
-        static int InsertTrackKey(FTrack* Track, const FKey& Key);              // 06246780
-        static int SetTrackKeyTime(FTrack* Track, int Index, float NewTime);    // 06246660
-        static void ComputeTrackSlopes(FTrack* Track, unsigned long Mode);      // 06246550
-        static double EvalTrack(FTrack* Track, float Time);                     // 062469f0
-        static double EvalSegment(const FKey* A, const FKey* B, float Time);    // 06246950
+        static int InsertTrackKey(Track* track, const Key& key);              // 06246780
+        static int SetTrackKeyTime(Track* track, int index, float newTime);    // 06246660
+        static void ComputeTrackSlopes(Track* track, unsigned long mode);      // 06246550
+        static double EvalTrack(Track* track, float time);                     // 062469f0
+        static double EvalSegment(const Key* a, const Key* b, float time);    // 06246950
 
-        float Weight_;              // +0x04
-        FTrack* Track_;             // +0x08
-        unsigned long RefCount_;    // +0x0C
+        float m_Weight;              // +0x04
+        Track* m_Track;             // +0x08
+        unsigned long m_RefCount;    // +0x0C
     };
 
     // One class template for the two scalar nested ramps (see INestedSingleRamp in
@@ -367,240 +367,240 @@ namespace AlchemyImpl
     // Both explicit instantiations live in alchemy_ramp.cpp. Object: +4 Mode (every ctor
     // stores 4 -- FUN_06207490, FUN_06210860, FUN_06210900, the factories 062414e0 /
     // 06241900), +8 keys of {float Time; child*}, +0x1C RefCount.
-    template <typename TTraits>
-    class TNestedSingleRamp final : public TTraits::FInterface
+    template <typename TraitsType>
+    class CNestedSingleRamp final : public TraitsType::CInterface
     {
     public:
-        typedef typename TTraits::FChild FChild;
+        typedef typename TraitsType::CChild Child;
 
-        TNestedSingleRamp();
-        ~TNestedSingleRamp();
+        CNestedSingleRamp();
+        ~CNestedSingleRamp();
 
-        GENRESULT DACOM_API QueryInterface(const char* Iid, void** Out) override;
+        Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
         unsigned long DACOM_API AddRef() override;
         unsigned long DACOM_API Release() override;
 
-        GENRESULT DACOM_API Reset() override;
-        GENRESULT DACOM_API CopyFrom(INestedSingleRamp* Other) override;
-        int DACOM_API AddKey(float Time, IDAComponent* Child) override;
-        GENRESULT DACOM_API RemoveKey(int Index) override;
-        double DACOM_API Eval(float OuterTime, float InnerTime) override;
-        GENRESULT DACOM_API GetKeyTime(int Index, float* Out) override;
-        GENRESULT DACOM_API GetKeyValue(int Index, IDAComponent** Out) override;
-        GENRESULT DACOM_API SetKeyTime(int Index, float Time, int* OutNewIndex) override;
-        GENRESULT DACOM_API SetKeyValue(int Index, IDAComponent* Child) override;
+        Genresult DACOM_API Reset() override;
+        Genresult DACOM_API CopyFrom(INestedSingleRamp* other) override;
+        int DACOM_API AddKey(float time, IDAComponent* child) override;
+        Genresult DACOM_API RemoveKey(int index) override;
+        double DACOM_API Eval(float outerTime, float innerTime) override;
+        Genresult DACOM_API GetKeyTime(int index, float* out) override;
+        Genresult DACOM_API GetKeyValue(int index, IDAComponent** out) override;
+        Genresult DACOM_API SetKeyTime(int index, float time, int* outNewIndex) override;
+        Genresult DACOM_API SetKeyValue(int index, IDAComponent* child) override;
         unsigned long DACOM_API GetMode() override;
-        GENRESULT DACOM_API SetMode(unsigned long Mode) override;
+        Genresult DACOM_API SetMode(unsigned long mode) override;
         int DACOM_API GetKeyCount() override;
-        GENRESULT DACOM_API GetKeyFactoryName(const char** Out) override;
-        GENRESULT DACOM_API Initialize(AGGDESC* Desc) override;
-        GENRESULT DACOM_API CreateKeyValue(IDAComponent** Out) override;
+        Genresult DACOM_API GetKeyFactoryName(const char** out) override;
+        Genresult DACOM_API Initialize(Aggdesc* desc) override;
+        Genresult DACOM_API CreateKeyValue(IDAComponent** out) override;
 
     private:
         // Release every stored child (the resize-to-0 half of Reset, and the teardown of
         // Release at zero -- FUN_0620cf20 / FUN_0620cde0).
         void ReleaseChildren();
 
-        unsigned long Mode_;              // +0x04
-        TRampKeyVector<FChild*> Keys_;    // +0x08
-        unsigned long RefCount_;          // +0x1C
+        unsigned long m_Mode;              // +0x04
+        RampKeyVector<Child*> m_Keys;    // +0x08
+        unsigned long m_RefCount;          // +0x1C
     };
 
-    struct FRampSingleRampTraits
+    struct RampSingleRampTraits
     {
-        typedef IRampSingleRamp FInterface;
-        typedef IRampSingle FChild;
-        static const char* Iid() { return Iids::RampSingleRamp; }
+        typedef IRampSingleRamp CInterface;
+        typedef IRampSingle CChild;
+        static const char* IID() { return Iids::g_RampSingleRamp; }
         // 06209b40.
         static const char* KeyFactoryName() { return "FxRampSingle"; }
         // Child slot +0x1c.
-        static double EvalChild(IRampSingle* Child, float Time) { return Child->Eval(Time); }
+        static double EvalChild(IRampSingle* child, float time) { return child->Eval(time); }
         // Child slot +0x10.
-        static void CopyChild(IRampSingle* Dst, IRampSingle* Src) { Dst->CopyFrom(Src); }
+        static void CopyChild(IRampSingle* dst, IRampSingle* src) { dst->CopyFrom(src); }
     };
 
-    struct FAnimatedSingleRampTraits
+    struct AnimatedSingleRampTraits
     {
-        typedef IAnimatedSingleRamp FInterface;
-        typedef IFxAnimatedSingle FChild;
-        static const char* Iid() { return Iids::AnimatedSingleRamp; }
+        typedef IAnimatedSingleRamp CInterface;
+        typedef IFxAnimatedSingle CChild;
+        static const char* IID() { return Iids::g_AnimatedSingleRamp; }
         // 06209b60.
         static const char* KeyFactoryName() { return "FxAnimatedSingle"; }
         // Child slot +0x28.
-        static double EvalChild(IFxAnimatedSingle* Child, float Time) { return Child->Eval(Time); }
+        static double EvalChild(IFxAnimatedSingle* child, float time) { return child->Eval(time); }
         // Child slot +0x10.
-        static void CopyChild(IFxAnimatedSingle* Dst, IFxAnimatedSingle* Src) { Dst->CopyFrom(Src); }
+        static void CopyChild(IFxAnimatedSingle* dst, IFxAnimatedSingle* src) { dst->CopyFrom(src); }
     };
 
-    typedef TNestedSingleRamp<FRampSingleRampTraits> FRampSingleRamp;
-    typedef TNestedSingleRamp<FAnimatedSingleRampTraits> FAnimatedSingleRamp;
-    extern template class TNestedSingleRamp<FRampSingleRampTraits>;
-    extern template class TNestedSingleRamp<FAnimatedSingleRampTraits>;
+    typedef CNestedSingleRamp<RampSingleRampTraits> CRampSingleRamp;
+    typedef CNestedSingleRamp<AnimatedSingleRampTraits> CAnimatedSingleRamp;
+    extern template class CNestedSingleRamp<RampSingleRampTraits>;
+    extern template class CNestedSingleRamp<AnimatedSingleRampTraits>;
 
     // FxRampColorRamp (vtable 0x0624bb68): the FxRampSingleRamp layout over IRampColor*
     // children (ctor FUN_062108b0 / factory 062416f0: Mode 4, RefCount 1).
-    class FRampColorRamp final : public IRampColorRamp
+    class CRampColorRamp final : public IRampColorRamp
     {
     public:
-        FRampColorRamp();
-        ~FRampColorRamp();
+        CRampColorRamp();
+        ~CRampColorRamp();
 
-        GENRESULT DACOM_API QueryInterface(const char* Iid, void** Out) override;
+        Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
         unsigned long DACOM_API AddRef() override;
         unsigned long DACOM_API Release() override;
 
-        GENRESULT DACOM_API Reset() override;
-        GENRESULT DACOM_API CopyFrom(IRampColorRamp* Other) override;
-        int DACOM_API AddKey(float Time, IRampColor* Child) override;
-        GENRESULT DACOM_API RemoveKey(int Index) override;
-        float* DACOM_API EvalRgb(float* Out, float OuterTime, float InnerTime) override;
-        unsigned long DACOM_API EvalPacked(float OuterTime, float InnerTime) override;
-        GENRESULT DACOM_API GetKeyTime(int Index, float* Out) override;
-        GENRESULT DACOM_API GetKeyValue(int Index, IRampColor** Out) override;
-        GENRESULT DACOM_API SetKeyTime(int Index, float Time, int* OutNewIndex) override;
-        GENRESULT DACOM_API SetKeyValue(int Index, IRampColor* Child) override;
+        Genresult DACOM_API Reset() override;
+        Genresult DACOM_API CopyFrom(IRampColorRamp* other) override;
+        int DACOM_API AddKey(float time, IRampColor* child) override;
+        Genresult DACOM_API RemoveKey(int index) override;
+        float* DACOM_API EvalRGB(float* out, float outerTime, float innerTime) override;
+        unsigned long DACOM_API EvalPacked(float outerTime, float innerTime) override;
+        Genresult DACOM_API GetKeyTime(int index, float* out) override;
+        Genresult DACOM_API GetKeyValue(int index, IRampColor** out) override;
+        Genresult DACOM_API SetKeyTime(int index, float time, int* outNewIndex) override;
+        Genresult DACOM_API SetKeyValue(int index, IRampColor* child) override;
         unsigned long DACOM_API GetMode() override;
-        GENRESULT DACOM_API SetMode(unsigned long Mode) override;
+        Genresult DACOM_API SetMode(unsigned long mode) override;
         int DACOM_API GetKeyCount() override;
-        GENRESULT DACOM_API GetKeyFactoryName(const char** Out) override;
-        GENRESULT DACOM_API Initialize(AGGDESC* Desc) override;
-        GENRESULT DACOM_API CreateKeyValue(IDAComponent** Out) override;
+        Genresult DACOM_API GetKeyFactoryName(const char** out) override;
+        Genresult DACOM_API Initialize(Aggdesc* desc) override;
+        Genresult DACOM_API CreateKeyValue(IDAComponent** out) override;
 
     private:
         void ReleaseChildren();
 
-        unsigned long Mode_;                  // +0x04
-        TRampKeyVector<IRampColor*> Keys_;    // +0x08
-        unsigned long RefCount_;              // +0x1C
+        unsigned long m_Mode;                  // +0x04
+        RampKeyVector<IRampColor*> m_Keys;    // +0x08
+        unsigned long m_RefCount;              // +0x1C
     };
 
     // The nested ramps' CreateKeyValue tail (06207be0, 06208450, 06207430): DACOM_Acquire()
     // then ICOManager +0x0C CreateInstance({8, Name}, Out); its result is returned as-is.
-    GENRESULT CreateRampKeyValue(const char* Name, IDAComponent** Out);
+    Genresult CreateRampKeyValue(const char* name, IDAComponent** out);
 
     // The descriptor / property builders' one-key ramp helpers (FUN_06208bc0,
     // FUN_06209240, FUN_06210900). Each hands its construction reference to *Out, as
     // retail does.
-    void MakeRampSingle(float Value, IRampSingle** Out);
-    void MakeRampColor(const float* Rgb, IRampColor** Out);
-    void MakeAnimatedSingleRamp(float Weight, INestedSingleRamp** Out);
+    void MakeRampSingle(float value, IRampSingle** out);
+    void MakeRampColor(const float* rgb, IRampColor** out);
+    void MakeAnimatedSingleRamp(float weight, INestedSingleRamp** out);
     // The one-key nested scalar ramp every descriptor builder repeats inline (e.g. at
     // 062324a3).
-    void MakeRampSingleRamp(float Value, INestedSingleRamp** Out);
+    void MakeRampSingleRamp(float value, INestedSingleRamp** out);
     // The colour twin (e.g. at 06232408).
-    void MakeRampColorRamp(const float* Rgb, IRampColorRamp** Out);
+    void MakeRampColorRamp(const float* rgb, IRampColorRamp** out);
 
-    // FFxAnimatedTransform (vtable 0x0624bbb8; interface in alchemy_types.h): composes an
+    // CFXAnimatedTransform (vtable 0x0624bbb8; interface in alchemy_types.h): composes an
     // animated Translate(3)+Rotate(3)+Scale(3) from 9 fixed per-channel
     // FxAnimatedSingleRamp children.
-    class FFxAnimatedTransform final : public IAnimatedTransform
+    class CFXAnimatedTransform final : public IAnimatedTransform
     {
     public:
         // FUN_06208620 -> FUN_062434c0, then vtable 0x0624bbb8 and RefCount (+0x30) = 1.
-        FFxAnimatedTransform();
+        CFXAnimatedTransform();
 
         // FUN_0620d310 -> 06246194: children 8..0, Release then clear each slot.
         // The remaining earlier children also unwind through 062461fc/06246214.
-        ~FFxAnimatedTransform() noexcept(false)
+        ~CFXAnimatedTransform() noexcept(false)
         {
-            struct FChildCleanup
+            struct ChildCleanup
             {
-                FAnimatedSingleRamp** Children;
-                unsigned long Remaining;
+                CAnimatedSingleRamp** m_Children;
+                unsigned long m_Remaining;
 
-                ~FChildCleanup() noexcept(false) { ReleaseRemaining(); }
+                ~ChildCleanup() noexcept(false) { ReleaseRemaining(); }
 
                 void ReleaseRemaining()
                 {
-                    while (Remaining != 0)
+                    while (m_Remaining != 0)
                     {
-                        --Remaining;
-                        FAnimatedSingleRamp*& Child = Children[Remaining];
-                        if (Child != nullptr)
+                        --m_Remaining;
+                        CAnimatedSingleRamp*& child = m_Children[m_Remaining];
+                        if (child != nullptr)
                         {
-                            Child->Release();
-                            Child = nullptr;
+                            child->Release();
+                            child = nullptr;
                         }
                     }
                 }
             };
 
-            FChildCleanup Cleanup = {Children_, kChannelCount};
-            Cleanup.ReleaseRemaining();
+            ChildCleanup cleanup = {m_Children, CHANNEL_COUNT};
+            cleanup.ReleaseRemaining();
         }
 
-        GENRESULT DACOM_API QueryInterface(const char* Iid, void** Out) override;
-        unsigned long DACOM_API AddRef() override { return ++RefCount_; }
+        Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
+        unsigned long DACOM_API AddRef() override { return ++m_RefCount; }
         unsigned long DACOM_API Release() override;
 
         // +0xC FUN_062436a0: rebuilds every channel to a single default key and sets
         // ChannelFlags = 0x1FF.
-        GENRESULT DACOM_API Reset() override;
+        Genresult DACOM_API Reset() override;
 
         // +0x10 LAB_06243770.
-        GENRESULT DACOM_API CopyFrom(IAnimatedTransform* Other) override;
+        Genresult DACOM_API CopyFrom(IAnimatedTransform* other) override;
 
         // +0x14 LAB_06243830.
-        GENRESULT DACOM_API GetChild(unsigned long Index, IDAComponent** Out) override;
+        Genresult DACOM_API GetChild(unsigned long index, IDAComponent** out) override;
 
         // +0x18 FUN_06243850.
-        GENRESULT DACOM_API UpdateChannelFlags() override;
+        Genresult DACOM_API UpdateChannelFlags() override;
 
         // +0x1C LAB_062439b0.
-        GENRESULT DACOM_API GetChannelFlags(unsigned long* Out) override
+        Genresult DACOM_API GetChannelFlags(unsigned long* out) override
         {
-            *Out = ChannelFlags_;
+            *out = m_ChannelFlags;
             return GR_OK;
         }
 
         // +0x20 LAB_062439d0.
         unsigned char DACOM_API IsIdentity() override
         {
-            return ChannelFlags_ == kChannelAllIdentity ? 1 : 0;
+            return m_ChannelFlags == CHANNEL_ALL_IDENTITY ? 1 : 0;
         }
 
         // +0x24 LAB_062439f0: packs 3 nibbles, no masking on write (matches
         // retail -- a caller value >0xF bleeds into the adjacent nibble).
-        GENRESULT DACOM_API SetPackedModes(unsigned long A, unsigned long B,
-                                           unsigned long C) override
+        Genresult DACOM_API SetPackedModes(unsigned long a, unsigned long b,
+                                           unsigned long c) override
         {
-            PackedModes_ = (((A << 4) | B) << 4) | C;
+            m_PackedModes = (((a << 4) | b) << 4) | c;
             return GR_OK;
         }
 
         // +0x28 LAB_06243a20: unpacks the same 3 nibbles (top/mid/low),
         // masked 0xF on read; no null tests.
-        GENRESULT DACOM_API GetPackedModes(unsigned long* A, unsigned long* B,
-                                           unsigned long* C) override
+        Genresult DACOM_API GetPackedModes(unsigned long* a, unsigned long* b,
+                                           unsigned long* c) override
         {
-            *A = (PackedModes_ >> 8) & 0xF;
-            *B = (PackedModes_ >> 4) & 0xF;
-            *C = PackedModes_ & 0xF;
+            *a = (m_PackedModes >> 8) & 0xF;
+            *b = (m_PackedModes >> 4) & 0xF;
+            *c = m_PackedModes & 0xF;
             return GR_OK;
         }
 
         // +0x2C LAB_06243a60.
-        void DACOM_API Evaluate(float TimeA, float TimeB, Transform* Out) override;
+        void DACOM_API Evaluate(float timeA, float timeB, Transform* out) override;
 
         // +0x30 LAB_06243690: returns 0, no side effect.
-        GENRESULT DACOM_API Slot0x30(unsigned long /*Arg*/) override { return GR_OK; }
+        Genresult DACOM_API Slot0x30(unsigned long /*Arg*/) override { return GR_OK; }
 
     private:
-        static const unsigned long kChannelCount = 9;
+        static const unsigned long CHANNEL_COUNT = 9;
         // Translate X/Y/Z, Rotate X/Y/Z (degrees), Scale X/Y/Z: DAT_062575e8.
-        static const float kChannelDefaults[kChannelCount];
+        static const float s_ChannelDefaults[CHANNEL_COUNT];
 
         // FUN_06243c50 (thiscall on the 3x3 block of Out12): the rotation from three
         // angles in degrees (Evaluate passes child 3, child 5, child 4).
-        static void BuildEulerRotation3x3(float* Out9, const float& AngleA,
-                                         const float& AngleB, const float& AngleC);
+        static void BuildEulerRotation3X3(float* out9, const float& angleA,
+                                         const float& angleB, const float& angleC);
 
         // Retail keeps RefCount at +0x30, after the children; the order here is the
         // port's own (no raw offset reaches this object).
-        unsigned long RefCount_;
-        unsigned long PackedModes_;              // +0x04
-        unsigned long ChannelFlags_;             // +0x08
-        FAnimatedSingleRamp* Children_[kChannelCount]; // +0x0C
+        unsigned long m_RefCount;
+        unsigned long m_PackedModes;              // +0x04
+        unsigned long m_ChannelFlags;             // +0x08
+        CAnimatedSingleRamp* m_Children[CHANNEL_COUNT]; // +0x0C
     };
 
 } // namespace AlchemyImpl

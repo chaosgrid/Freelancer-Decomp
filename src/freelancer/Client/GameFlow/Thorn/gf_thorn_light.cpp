@@ -21,244 +21,244 @@
 namespace
 {
     // DAT_0066d130 / DAT_0066d230.
-    const int kGfLightRegistrySize = 0x40;
-    FGfLightWrapper* G_GfLightRegistry[kGfLightRegistrySize] = {};
-    unsigned char G_GfLightEnabled[kGfLightRegistrySize] = {};
+    const int GF_LIGHT_REGISTRY_SIZE = 0x40;
+    GFLightWrapper* g_GFLightRegistry[GF_LIGHT_REGISTRY_SIZE] = {};
+    unsigned char g_GFLightEnabled[GF_LIGHT_REGISTRY_SIZE] = {};
 }
 
-int GfLightRegistryCount()
+int GFLightRegistryCount()
 {
     // FUN_00452f70.
-    return kGfLightRegistrySize;
+    return GF_LIGHT_REGISTRY_SIZE;
 }
 
-FGfLightWrapper* GfLightRegistryGet(int Index)
+GFLightWrapper* GFLightRegistryGet(int index)
 {
     // FUN_00452f80: only an enable byte of exactly 1 returns the slot.
-    if (G_GfLightEnabled[Index] != 1)
+    if (g_GFLightEnabled[index] != 1)
         return nullptr;
-    return G_GfLightRegistry[Index];
+    return g_GFLightRegistry[index];
 }
 
-int GfLightRegistryAdd(FGfLightWrapper* Wrapper, bool bOn)
+int GFLightRegistryAdd(GFLightWrapper* wrapper, bool on)
 {
     // Inlined in FUN_00452fa0: the first null slot of DAT_0066d130.
-    int Index = 0;
-    for (Index = 0; Index < kGfLightRegistrySize; ++Index)
+    int index = 0;
+    for (index = 0; index < GF_LIGHT_REGISTRY_SIZE; ++index)
     {
-        if (G_GfLightRegistry[Index] == nullptr)
+        if (g_GFLightRegistry[index] == nullptr)
         {
-            G_GfLightRegistry[Index] = Wrapper;
-            G_GfLightEnabled[Index] = bOn ? 1 : 0;
-            return Index;
+            g_GFLightRegistry[index] = wrapper;
+            g_GFLightEnabled[index] = on ? 1 : 0;
+            return index;
         }
     }
     return -1;
 }
 
-void GfLightRegistrySetEnabled(int Index, bool bOn)
+void GFLightRegistrySetEnabled(int index, bool on)
 {
     // Thorn_Light's D3D-light slot 3, LAB_00453310. The caller tests the index for -1 first.
-    G_GfLightEnabled[Index] = bOn ? 1 : 0;
+    g_GFLightEnabled[index] = on ? 1 : 0;
 }
 
-bool GfLightRegistryIsEnabled(int Index)
+bool GFLightRegistryIsEnabled(int index)
 {
     // Thorn_Light's D3D-light slot 6, LAB_004533f0. The byte only ever holds 0 or 1.
-    return G_GfLightEnabled[Index] != 0;
+    return g_GFLightEnabled[index] != 0;
 }
 
-void GfLightRegistryRemove(int Index)
+void GFLightRegistryRemove(int index)
 {
     // LAB_00453100. No range check, as retail.
-    G_GfLightRegistry[Index] = nullptr;
-    G_GfLightEnabled[Index] = 0;
+    g_GFLightRegistry[index] = nullptr;
+    g_GFLightEnabled[index] = 0;
 }
 
-FGfLightWrapper* GfLightWrapperCreate(Csys const* Frame12, FD3dLight8 const* Source,
-                                      Vector const* Direction, unsigned char Group)
+GFLightWrapper* GFLightWrapperCreate(Csys const* frame12, D3DLight8 const* source,
+                                      Vector const* direction, unsigned char group)
 {
     // FUN_00556fd0: operator new(8), both fields zeroed.
-    FGfLightWrapper* Wrapper = new FGfLightWrapper;
-    Wrapper->Light = nullptr;
-    Wrapper->Group = 0;
+    GFLightWrapper* wrapper = new GFLightWrapper;
+    wrapper->light = nullptr;
+    wrapper->group = 0;
     // The 0xc8 light, its source, position and look-at orientation, then the enable through its
     // slot 1 -- all of it is EngineLightCreate.
-    Wrapper->Light = EngineLightCreate(Frame12, Source, Direction);
-    Wrapper->Group = Group;
-    return Wrapper;
+    wrapper->light = EngineLightCreate(frame12, source, direction);
+    wrapper->group = group;
+    return wrapper;
 }
 
-void GfLightWrapperDestroy(FGfLightWrapper** Field)
+void GFLightWrapperDestroy(GFLightWrapper** field)
 {
     // FUN_00557130.
-    FGfLightWrapper* Wrapper = *Field;
-    if (Wrapper == nullptr)
+    GFLightWrapper* wrapper = *field;
+    if (wrapper == nullptr)
         return;
-    if (Wrapper->Light != nullptr)
-        EngineLightDestroy(Wrapper->Light);
-    Wrapper->Light = nullptr;
-    Wrapper->Group = 0;
-    delete Wrapper;
-    *Field = nullptr;
+    if (wrapper->light != nullptr)
+        EngineLightDestroy(wrapper->light);
+    wrapper->light = nullptr;
+    wrapper->group = 0;
+    delete wrapper;
+    *field = nullptr;
 }
 
-bool GfLightScore(FD3dLight8 const* D3d, Vector const* LightPos3, Vector const* Dir3,
-                  float const* Pos3, float /*Radius*/, float* OutScore)
+bool GFLightScore(D3DLight8 const* d3d, Vector const* lightPos3, Vector const* dir3,
+                  float const* pos3, float /*Radius*/, float* outScore)
 {
     // FUN_005586f0 (cdecl; the fifth argument is never read). The x87 sequence is modelled at
     // the 53-bit precision control MSVC runs with: every float store is a float rounding below,
     // every value left on the stack stays a double.
-    if (D3d->Type == kLightDirectional)
+    if (d3d->type == LIGHT_DIRECTIONAL)
     {
         // Directional: always taken.
-        *OutScore = 3.0f;
+        *outScore = 3.0f;
         return true;
     }
 
     // Only an exact zero (not a NaN) is "not taken".
-    double const RangeSq = static_cast<double>(D3d->Range) * static_cast<double>(D3d->Range);
-    if (RangeSq == 0.0)
+    double const rangeSq = static_cast<double>(d3d->range) * static_cast<double>(d3d->range);
+    if (rangeSq == 0.0)
     {
-        *OutScore = 0.0f;
+        *outScore = 0.0f;
         return false;
     }
 
     // dx / dy are stored as floats, dz is kept on the stack and multiplied by its stored float;
     // sum order (dz*dz + dx*dx) + dy*dy.
-    float const Dx = static_cast<float>(static_cast<double>(Pos3[0]) - LightPos3->x);
-    float const Dy = static_cast<float>(static_cast<double>(Pos3[1]) - LightPos3->y);
-    double const DzWide = static_cast<double>(Pos3[2]) - LightPos3->z;
-    float const Dz = static_cast<float>(DzWide);
-    double const DistSq =
-        (DzWide * Dz + static_cast<double>(Dx) * Dx) + static_cast<double>(Dy) * Dy;
+    float const dx = static_cast<float>(static_cast<double>(pos3[0]) - lightPos3->x);
+    float const dy = static_cast<float>(static_cast<double>(pos3[1]) - lightPos3->y);
+    double const dzWide = static_cast<double>(pos3[2]) - lightPos3->z;
+    float const dz = static_cast<float>(dzWide);
+    double const distSq =
+        (dzWide * dz + static_cast<double>(dx) * dx) + static_cast<double>(dy) * dy;
 
     // 2.0f is DAT_005d55b4; a point light keeps it.
-    double Base = 2.0;
-    if (D3d->Type != kLightPoint)
+    double base = 2.0;
+    if (d3d->type != LIGHT_POINT)
     {
         // The cone test runs unless DistSq < 1e-5 (DAT_005c75f0).
-        if (!(DistSq < 1e-5))
+        if (!(distSq < 1e-5))
         {
-            double const Dot = (static_cast<double>(Dir3->z) * Dz +
-                                static_cast<double>(Dir3->y) * Dy) +
-                               static_cast<double>(Dx) * Dir3->x;
-            double const CosAngle = Dot / sqrt(DistSq);
-            float const CosAngleStored = static_cast<float>(CosAngle);
+            double const dot = (static_cast<double>(dir3->z) * dz +
+                                static_cast<double>(dir3->y) * dy) +
+                               static_cast<double>(dx) * dir3->x;
+            double const cosAngle = dot / sqrt(distSq);
+            float const cosAngleStored = static_cast<float>(cosAngle);
             // 2.0 is kept only when the angle is strictly inside the half cone.
-            double const CosHalfPhi = cos(static_cast<double>(D3d->Phi) * 0.5);
-            if (!(CosAngle > CosHalfPhi))
-                Base = CosAngleStored;
+            double const cosHalfPhi = cos(static_cast<double>(d3d->phi) * 0.5);
+            if (!(cosAngle > cosHalfPhi))
+                base = cosAngleStored;
         }
     }
 
-    *OutScore = static_cast<float>(Base - DistSq / RangeSq);
+    *outScore = static_cast<float>(base - distSq / rangeSq);
     return true;
 }
 
-void GfLightsSelectNearest(FGfLightWrapper* const* List, int Count, float const* Pos3,
-                           float Radius, unsigned char Group, int MaxCount,
-                           FEngineLight** OutLights, float* OutScores, int* InOutCount)
+void GFLightsSelectNearest(GFLightWrapper* const* list, int count, float const* pos3,
+                           float radius, unsigned char group, int maxCount,
+                           CEngineLight** outLights, float* outScores, int* inOutCount)
 {
     // FUN_00557170 (cdecl).
-    int Index = 0;
-    for (Index = 0; Index < *InOutCount; ++Index)
+    int index = 0;
+    for (index = 0; index < *inOutCount; ++index)
     {
-        OutLights[Index] = nullptr;
-        OutScores[Index] = 0.0f;
+        outLights[index] = nullptr;
+        outScores[index] = 0.0f;
     }
-    *InOutCount = 0;
+    *inOutCount = 0;
 
-    for (Index = 0; Index < Count; ++Index)
+    for (index = 0; index < count; ++index)
     {
-        FGfLightWrapper* Wrapper = List[Index];
-        if (Wrapper == nullptr)
+        GFLightWrapper* wrapper = list[index];
+        if (wrapper == nullptr)
             continue;
-        FEngineLight* Light = Wrapper->Light;
-        if (Light == nullptr)
+        CEngineLight* light = wrapper->light;
+        if (light == nullptr)
             continue;
-        if (Wrapper->Group != Group)
+        if (wrapper->group != group)
             continue;
 
         // FUN_00411370, then FUN_005586f0.
-        Vector Dir;
-        Vector* DirOut = Light->ComputeDirection(&Dir, nullptr, nullptr);
-        float Score = 0.0f;
-        if (!GfLightScore(&Light->D3d, &Light->Position, DirOut, Pos3, Radius, &Score))
+        Vector dir;
+        Vector* dirOut = light->ComputeDirection(&dir, nullptr, nullptr);
+        float score = 0.0f;
+        if (!GFLightScore(&light->m_D3d, &light->m_Position, dirOut, pos3, radius, &score))
             continue;
 
         // The arrays run from the highest score down.
-        int const Used = *InOutCount;
-        int Slot = 0;
-        while (Slot < Used && Score < OutScores[Slot])
-            ++Slot;
-        int Move = 0;
-        for (Move = Used; Move > Slot; --Move)
+        int const used = *inOutCount;
+        int slot = 0;
+        while (slot < used && score < outScores[slot])
+            ++slot;
+        int move = 0;
+        for (move = used; move > slot; --move)
         {
-            OutLights[Move] = OutLights[Move - 1];
-            OutScores[Move] = OutScores[Move - 1];
+            outLights[move] = outLights[move - 1];
+            outScores[move] = outScores[move - 1];
         }
-        OutLights[Slot] = Light;
-        OutScores[Slot] = Score;
-        ++*InOutCount;
+        outLights[slot] = light;
+        outScores[slot] = score;
+        ++*inOutCount;
     }
 
     // The count is cut to MaxCount only at the end.
-    if (*InOutCount > MaxCount)
-        *InOutCount = MaxCount;
+    if (*inOutCount > maxCount)
+        *inOutCount = maxCount;
 }
 
-void GfLightsApplyNearest(FGfLightWrapper* const* List, int Count, InstanceIndex Instance,
-                          unsigned char Group, ICamera* Camera)
+void GFLightsApplyNearest(GFLightWrapper* const* list, int count, InstanceIndex instance,
+                          unsigned char group, ICamera* camera)
 {
     // FUN_005572b0 (cdecl).
-    const Vector* Pos = DALib::g_Engine->GetInstancePosition(Instance);
+    const Vector* pos = DALib::g_Engine->GetInstancePosition(instance);
     // Radius 10000.0f (DAT_005e129c), at most 4 lights, 0x40-entry arrays with the in/out count
     // seeded to 0x40.
-    FEngineLight* Lights[0x40];
-    float Scores[0x40];
-    int Selected = 0x40;
-    float const PosCopy[3] = {Pos->x, Pos->y, Pos->z};
-    GfLightsSelectNearest(List, Count, PosCopy, 10000.0f, Group, 4, Lights, Scores, &Selected);
+    CEngineLight* lights[0x40];
+    float scores[0x40];
+    int selected = 0x40;
+    float const posCopy[3] = {pos->x, pos->y, pos->z};
+    GFLightsSelectNearest(list, count, posCopy, 10000.0f, group, 4, lights, scores, &selected);
     // FUN_004102c0.
-    EngineLightApplyList(Lights, (unsigned)Selected, Camera, nullptr);
+    EngineLightApplyList(lights, (unsigned)selected, camera, nullptr);
 }
 
 namespace
 {
-    char const* const GScriptLightFile = "E:\\FL\\Scratch\\Source\\Client\\GF\\ScriptLight.cpp";
+    char const* const g_ScriptLightFile = "E:\\FL\\Scratch\\Source\\Client\\GF\\ScriptLight.cpp";
 
     // DAT_0066d27c -- this file's 3DMathEngine, acquired (FUN_005b73e0) on first use by each of
     // the three bodies that read it.
-    I3DMathEngine* G_ThornLightMath = nullptr;
+    CI3DMathEngine* g_ThornLightMath = nullptr;
 
-    I3DMathEngine* ThornLightMath()
+    CI3DMathEngine* ThornLightMath()
     {
-        if (G_ThornLightMath == nullptr)
-            G_ThornLightMath = Acquire3DMathEngine();
-        return G_ThornLightMath;
+        if (g_ThornLightMath == nullptr)
+            g_ThornLightMath = Acquire3DMathEngine();
+        return g_ThornLightMath;
     }
 
-    FEngineLight* EngineLightOf(FGfLightWrapper* Wrapper)
+    CEngineLight* EngineLightOf(GFLightWrapper* wrapper)
     {
-        return Wrapper->Light;
+        return wrapper->light;
     }
 
     // The tail shared by LAB_00453150 / LAB_004531e0 / LAB_00453330: the direction carried into
     // the current orientation (3DMathEngine slot 11, TransformMatrix(out, Orient, Direction)),
     // LookMatrixYup of it, and FUN_00410f60 on the engine light when the wrapper holds one. The
     // wrapper itself is dereferenced without a test.
-    void PushLightOrientation(FThornLight& Self)
+    void PushLightOrientation(CThornLight& self)
     {
-        Vector Rotated;
-        ThornLightMath()->TransformMatrix(Rotated, Self.Orient,
-                                          Self.Direction);
-        Vector Look;
-        Look = Rotated;
-        Matrix const LookOrient = LookMatrixYup(Look);
-        FEngineLight* const Light = EngineLightOf(Self.Wrapper);
-        if (Light != nullptr)
-            Light->SetOrientation(&LookOrient.E[0][0]);
+        Vector rotated;
+        ThornLightMath()->TransformMatrix(rotated, self.m_Orient,
+                                          self.m_Direction);
+        Vector look;
+        look = rotated;
+        Matrix const lookOrient = LookMatrixYup(look);
+        CEngineLight* const light = EngineLightOf(self.m_Wrapper);
+        if (light != nullptr)
+            light->SetOrientation(&lookOrient.e[0][0]);
     }
 }
 
@@ -268,139 +268,139 @@ namespace
 
 // FUN_00452fa0. FUN_00556fd0 gets the snap's position, props+0x28 (the D3DLIGHT8), props+0x0c and
 // the light group; the registry slot takes the enable byte props+0x20 != 0.
-FThornLight::FThornLight(Csys const& ScriptFrame, FGfScript* InOwner, FThornEntitySnap const* Desc)
-    : FThornComponent(ScriptFrame, InOwner, Desc),
-      Wrapper(nullptr),
-      RegistryIndex(-1)
+CThornLight::CThornLight(Csys const& scriptFrame, GFScript* inOwner, ThornEntitySnap const* desc)
+    : CThornComponent(scriptFrame, inOwner, desc),
+      m_Wrapper(nullptr),
+      m_RegistryIndex(-1)
 {
-    FThornLightProps const* const Props = &Desc->Light;
+    ThornLightProps const* const props = &desc->light;
     // Pos (+0x08) and Orient (+0x14) of the snap are a Csys.
-    Wrapper = GfLightWrapperCreate(reinterpret_cast<Csys const*>(&Desc->Pos),
-                                   ThornLightPropsD3d(Props), ThornLightPropsTarget(Props),
-                                   Desc->LtGrp);
-    Orient = Desc->Orient;
-    Direction = Desc->Light.Direction;
-    RegistryIndex = GfLightRegistryAdd(Wrapper, Desc->Light.On != 0);
+    m_Wrapper = GFLightWrapperCreate(reinterpret_cast<Csys const*>(&desc->pos),
+                                   ThornLightPropsD3d(props), ThornLightPropsTarget(props),
+                                   desc->ltGrp);
+    m_Orient = desc->orient;
+    m_Direction = desc->light.direction;
+    m_RegistryIndex = GFLightRegistryAdd(m_Wrapper, desc->light.on != 0);
 }
 
 // LAB_004531e0. No script-frame transform.
-GENRESULT DACOM_API FThornLight::SetTransform(const Transform* Transform12)
+Genresult DACOM_API CThornLight::SetTransform(const Transform* transform12)
 {
-    FEngineLight* const Light = EngineLightOf(Wrapper);
-    if (Light != nullptr)
-        Light->SetPosition(&Transform12->Translation);
-    Orient = Transform12->Rotation;
+    CEngineLight* const light = EngineLightOf(m_Wrapper);
+    if (light != nullptr)
+        light->SetPosition(&transform12->translation);
+    m_Orient = transform12->rotation;
     PushLightOrientation(*this);
     return GR_OK;
 }
 
 // LAB_004532d0. Without a light the position part of Out is not written.
-GENRESULT DACOM_API FThornLight::GetTransform(Transform* OutTransform12)
+Genresult DACOM_API CThornLight::GetTransform(Transform* outTransform12)
 {
-    FEngineLight* const Light = EngineLightOf(Wrapper);
-    if (Light != nullptr)
+    CEngineLight* const light = EngineLightOf(m_Wrapper);
+    if (light != nullptr)
     {
-        OutTransform12->Translation = Light->Position;
+        outTransform12->translation = light->m_Position;
     }
-    OutTransform12->Rotation = Orient;
+    outTransform12->rotation = m_Orient;
     return GR_OK;
 }
 
-// LAB_00453130. FEngineLight::SetPosition is FUN_00410ef0.
-GENRESULT DACOM_API FThornLight::SetPosition(const Vector* Position)
+// LAB_00453130. CEngineLight::SetPosition is FUN_00410ef0.
+Genresult DACOM_API CThornLight::SetPosition(const Vector* position)
 {
-    FEngineLight* const Light = EngineLightOf(Wrapper);
-    if (Light != nullptr)
-        Light->SetPosition(Position);
+    CEngineLight* const light = EngineLightOf(m_Wrapper);
+    if (light != nullptr)
+        light->SetPosition(position);
     return GR_OK;
 }
 
 // LAB_00453150.
-GENRESULT DACOM_API FThornLight::SetOrientation(const Matrix* Orient9)
+Genresult DACOM_API CThornLight::SetOrientation(const Matrix* orient9)
 {
-    Orient = *Orient9;
+    m_Orient = *orient9;
     PushLightOrientation(*this);
     return GR_OK;
 }
 
 // LAB_00453280. Without a light nothing is written.
-GENRESULT DACOM_API FThornLight::GetPosition(Vector* OutPosition)
+Genresult DACOM_API CThornLight::GetPosition(Vector* outPosition)
 {
-    FEngineLight* const Light = EngineLightOf(Wrapper);
-    if (Light != nullptr)
+    CEngineLight* const light = EngineLightOf(m_Wrapper);
+    if (light != nullptr)
     {
-        *OutPosition = Light->Position;
+        *outPosition = light->m_Position;
     }
     return GR_OK;
 }
 
 // LAB_004532b0.
-GENRESULT DACOM_API FThornLight::GetOrientation(Matrix* OutOrient9)
+Genresult DACOM_API CThornLight::GetOrientation(Matrix* outOrient9)
 {
-    *OutOrient9 = Orient;
+    *outOrient9 = m_Orient;
     return GR_OK;
 }
 
 // LAB_00453310.
-GENRESULT DACOM_API FThornLight::SetOn(int On)
+Genresult DACOM_API CThornLight::SetOn(int on)
 {
-    if (RegistryIndex != -1)
-        GfLightRegistrySetEnabled(RegistryIndex, On != 0);
+    if (m_RegistryIndex != -1)
+        GFLightRegistrySetEnabled(m_RegistryIndex, on != 0);
     return GR_OK;
 }
 
-// LAB_004533d0. FEngineLight::SetLight is FUN_00411120.
-GENRESULT DACOM_API FThornLight::SetLight(void const* D3dLight8)
+// LAB_004533d0. CEngineLight::SetLight is FUN_00411120.
+Genresult DACOM_API CThornLight::SetLight(void const* d3DLight8)
 {
-    FEngineLight* const Light = EngineLightOf(Wrapper);
-    if (Light != nullptr)
-        Light->SetLight(static_cast<FD3dLight8 const*>(D3dLight8));
+    CEngineLight* const light = EngineLightOf(m_Wrapper);
+    if (light != nullptr)
+        light->SetLight(static_cast<D3DLight8 const*>(d3DLight8));
     return GR_OK;
 }
 
 // LAB_00453330.
-GENRESULT DACOM_API FThornLight::SetDirection(Vector* Dir)
+Genresult DACOM_API CThornLight::SetDirection(Vector* dir)
 {
-    Direction = *Dir;
+    m_Direction = *dir;
     PushLightOrientation(*this);
     return GR_OK;
 }
 
 // LAB_004533f0.
-GENRESULT DACOM_API FThornLight::GetOn(int* OutOn)
+Genresult DACOM_API CThornLight::GetOn(int* outOn)
 {
-    *OutOn = 0;
-    if (RegistryIndex != -1)
-        *OutOn = GfLightRegistryIsEnabled(RegistryIndex) ? 1 : 0;
+    *outOn = 0;
+    if (m_RegistryIndex != -1)
+        *outOn = GFLightRegistryIsEnabled(m_RegistryIndex) ? 1 : 0;
     return GR_OK;
 }
 
 // LAB_00453450. 0x1a dwords from the light's +0x0c.
-GENRESULT DACOM_API FThornLight::GetLight(void* OutD3dLight8)
+Genresult DACOM_API CThornLight::GetLight(void* outD3DLight8)
 {
-    FEngineLight* const Light = EngineLightOf(Wrapper);
-    if (Light != nullptr)
-        *static_cast<FD3dLight8*>(OutD3dLight8) = Light->D3d;
+    CEngineLight* const light = EngineLightOf(m_Wrapper);
+    if (light != nullptr)
+        *static_cast<D3DLight8*>(outD3DLight8) = light->m_D3d;
     return GR_OK;
 }
 
 // LAB_00453420.
-GENRESULT DACOM_API FThornLight::GetDirection(Vector* OutDir)
+Genresult DACOM_API CThornLight::GetDirection(Vector* outDir)
 {
-    *OutDir = Direction;
+    *outDir = m_Direction;
     return GR_OK;
 }
 
 // LAB_00453100. No -1 test on the registry index.
-void FThornLight::Stop()
+void CThornLight::Stop()
 {
-    GfLightRegistryRemove(RegistryIndex);
-    RegistryIndex = -1;
-    GfLightWrapperDestroy(&Wrapper);
+    GFLightRegistryRemove(m_RegistryIndex);
+    m_RegistryIndex = -1;
+    GFLightWrapperDestroy(&m_Wrapper);
 }
 
 // FUN_00450870.
-InstanceIndex FThornLight::GetEngineInstance()
+InstanceIndex CThornLight::GetEngineInstance()
 {
     return (intptr_t)(-1);
 }
@@ -409,53 +409,53 @@ InstanceIndex FThornLight::GetEngineInstance()
 // The reference forwarders (ICF-shared by the light, marker and sound references)
 // ---------------------------------------------------------------------------------------
 
-GENRESULT ThornReferenceSetPosition(FThornComponent* Target, const Vector* Position)
+Genresult ThornReferenceSetPosition(CThornComponent* target, const Vector* position)
 {
-    if (Target == nullptr)
-        return kThornReferenceMissing;
-    return Target->SetPosition(Position);
+    if (target == nullptr)
+        return THORN_REFERENCE_MISSING;
+    return target->SetPosition(position);
 }
 
-GENRESULT ThornReferenceSetOrientation(FThornComponent* Target, const Matrix* Orient9)
+Genresult ThornReferenceSetOrientation(CThornComponent* target, const Matrix* orient9)
 {
-    if (Target == nullptr)
-        return kThornReferenceMissing;
-    return Target->SetOrientation(Orient9);
+    if (target == nullptr)
+        return THORN_REFERENCE_MISSING;
+    return target->SetOrientation(orient9);
 }
 
-GENRESULT ThornReferenceGetPosition(FThornComponent* Target, Vector* OutPosition)
+Genresult ThornReferenceGetPosition(CThornComponent* target, Vector* outPosition)
 {
-    if (Target == nullptr)
-        return kThornReferenceMissing;
-    return Target->GetPosition(OutPosition);
+    if (target == nullptr)
+        return THORN_REFERENCE_MISSING;
+    return target->GetPosition(outPosition);
 }
 
-GENRESULT ThornReferenceGetOrientation(FThornComponent* Target, Matrix* OutOrient9)
+Genresult ThornReferenceGetOrientation(CThornComponent* target, Matrix* outOrient9)
 {
-    if (Target == nullptr)
-        return kThornReferenceMissing;
-    return Target->GetOrientation(OutOrient9);
+    if (target == nullptr)
+        return THORN_REFERENCE_MISSING;
+    return target->GetOrientation(outOrient9);
 }
 
-GENRESULT ThornReferenceSetTransform(FThornComponent* Target, const Transform* Xform12)
+Genresult ThornReferenceSetTransform(CThornComponent* target, const Transform* xform12)
 {
-    if (Target == nullptr)
-        return kThornReferenceMissing;
-    return Target->SetTransform(Xform12);
+    if (target == nullptr)
+        return THORN_REFERENCE_MISSING;
+    return target->SetTransform(xform12);
 }
 
-GENRESULT ThornReferenceGetTransform(FThornComponent* Target, Transform* OutXform12)
+Genresult ThornReferenceGetTransform(CThornComponent* target, Transform* outXform12)
 {
-    if (Target == nullptr)
-        return kThornReferenceMissing;
-    return Target->GetTransform(OutXform12);
+    if (target == nullptr)
+        return THORN_REFERENCE_MISSING;
+    return target->GetTransform(outXform12);
 }
 
-InstanceIndex ThornReferenceGetEngineInstance(FThornComponent* Target)
+InstanceIndex ThornReferenceGetEngineInstance(CThornComponent* target)
 {
-    if (Target == nullptr)
+    if (target == nullptr)
         return (intptr_t)(-1);
-    return Target->GetEngineInstance();
+    return target->GetEngineInstance();
 }
 
 // ---------------------------------------------------------------------------------------
@@ -463,100 +463,100 @@ InstanceIndex ThornReferenceGetEngineInstance(FThornComponent* Target)
 // ---------------------------------------------------------------------------------------
 
 // FUN_00453480. The lookup uses the snap's name, not the malloc'd copy.
-FThornLightReference::FThornLightReference(Csys const& ScriptFrame, FGfScript* InOwner,
-                                           FThornEntitySnap const* Desc)
-    : FThornComponent(ScriptFrame, InOwner, Desc),
-      Target(nullptr)
+CThornLightReference::CThornLightReference(Csys const& scriptFrame, GFScript* inOwner,
+                                           ThornEntitySnap const* desc)
+    : CThornComponent(scriptFrame, inOwner, desc),
+      m_Target(nullptr)
 {
-    Target = G_GfScriptManager.FindCreatedEntity(kThornEntityLight, Desc->Name);
-    if (Target == nullptr)
-        FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: invalid light reference to name %s",
-              GScriptLightFile, 0x177, Desc->Name);
+    m_Target = g_GFScriptManager.FindCreatedEntity(THORN_ENTITY_LIGHT, desc->name);
+    if (m_Target == nullptr)
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: invalid light reference to name %s",
+              g_ScriptLightFile, 0x177, desc->name);
 }
 
 // LAB_00457c00 / LAB_00457c20.
-GENRESULT DACOM_API FThornLightReference::SetTransform(const Transform* Transform12)
+Genresult DACOM_API CThornLightReference::SetTransform(const Transform* transform12)
 {
-    return ThornReferenceSetTransform(Target, Transform12);
+    return ThornReferenceSetTransform(m_Target, transform12);
 }
 
-GENRESULT DACOM_API FThornLightReference::GetTransform(Transform* OutTransform12)
+Genresult DACOM_API CThornLightReference::GetTransform(Transform* outTransform12)
 {
-    return ThornReferenceGetTransform(Target, OutTransform12);
+    return ThornReferenceGetTransform(m_Target, outTransform12);
 }
 
 // LAB_00457bc0 / LAB_00457be0 / LAB_00453560 / LAB_00453580.
-GENRESULT DACOM_API FThornLightReference::SetPosition(const Vector* Position)
+Genresult DACOM_API CThornLightReference::SetPosition(const Vector* position)
 {
-    return ThornReferenceSetPosition(Target, Position);
+    return ThornReferenceSetPosition(m_Target, position);
 }
 
-GENRESULT DACOM_API FThornLightReference::SetOrientation(const Matrix* Orient9)
+Genresult DACOM_API CThornLightReference::SetOrientation(const Matrix* orient9)
 {
-    return ThornReferenceSetOrientation(Target, Orient9);
+    return ThornReferenceSetOrientation(m_Target, orient9);
 }
 
-GENRESULT DACOM_API FThornLightReference::GetPosition(Vector* OutPosition)
+Genresult DACOM_API CThornLightReference::GetPosition(Vector* outPosition)
 {
-    return ThornReferenceGetPosition(Target, OutPosition);
+    return ThornReferenceGetPosition(m_Target, outPosition);
 }
 
-GENRESULT DACOM_API FThornLightReference::GetOrientation(Matrix* OutOrient9)
+Genresult DACOM_API CThornLightReference::GetOrientation(Matrix* outOrient9)
 {
-    return ThornReferenceGetOrientation(Target, OutOrient9);
+    return ThornReferenceGetOrientation(m_Target, outOrient9);
 }
 
 // LAB_004535a0 .. LAB_00453640 -- the target's D3D-light facet, same slot; -1 without one.
-GENRESULT DACOM_API FThornLightReference::SetOn(int On)
+Genresult DACOM_API CThornLightReference::SetOn(int on)
 {
-    if (Target == nullptr)
-        return kThornReferenceMissing;
-    return static_cast<ID3DLightControl*>(Target)->SetOn(On);
+    if (m_Target == nullptr)
+        return THORN_REFERENCE_MISSING;
+    return static_cast<ID3DLightControl*>(m_Target)->SetOn(on);
 }
 
-GENRESULT DACOM_API FThornLightReference::SetLight(void const* D3dLight8)
+Genresult DACOM_API CThornLightReference::SetLight(void const* d3DLight8)
 {
-    if (Target == nullptr)
-        return kThornReferenceMissing;
-    return Target->SetLight(D3dLight8);
+    if (m_Target == nullptr)
+        return THORN_REFERENCE_MISSING;
+    return m_Target->SetLight(d3DLight8);
 }
 
-GENRESULT DACOM_API FThornLightReference::SetDirection(Vector* Dir)
+Genresult DACOM_API CThornLightReference::SetDirection(Vector* dir)
 {
-    if (Target == nullptr)
-        return kThornReferenceMissing;
-    return Target->SetDirection(Dir);
+    if (m_Target == nullptr)
+        return THORN_REFERENCE_MISSING;
+    return m_Target->SetDirection(dir);
 }
 
-GENRESULT DACOM_API FThornLightReference::GetOn(int* OutOn)
+Genresult DACOM_API CThornLightReference::GetOn(int* outOn)
 {
-    if (Target == nullptr)
-        return kThornReferenceMissing;
-    return Target->GetOn(OutOn);
+    if (m_Target == nullptr)
+        return THORN_REFERENCE_MISSING;
+    return m_Target->GetOn(outOn);
 }
 
-GENRESULT DACOM_API FThornLightReference::GetLight(void* OutD3dLight8)
+Genresult DACOM_API CThornLightReference::GetLight(void* outD3DLight8)
 {
-    if (Target == nullptr)
-        return kThornReferenceMissing;
-    return Target->GetLight(OutD3dLight8);
+    if (m_Target == nullptr)
+        return THORN_REFERENCE_MISSING;
+    return m_Target->GetLight(outD3DLight8);
 }
 
-GENRESULT DACOM_API FThornLightReference::GetDirection(Vector* OutDir)
+Genresult DACOM_API CThornLightReference::GetDirection(Vector* outDir)
 {
-    if (Target == nullptr)
-        return kThornReferenceMissing;
-    return Target->GetDirection(OutDir);
+    if (m_Target == nullptr)
+        return THORN_REFERENCE_MISSING;
+    return m_Target->GetDirection(outDir);
 }
 
 // LAB_00450cd0.
-void FThornLightReference::Stop()
+void CThornLightReference::Stop()
 {
-    Target = nullptr;
+    m_Target = nullptr;
 }
 
 // LAB_00453550.
-InstanceIndex FThornLightReference::GetEngineInstance()
+InstanceIndex CThornLightReference::GetEngineInstance()
 {
-    return ThornReferenceGetEngineInstance(Target);
+    return ThornReferenceGetEngineInstance(m_Target);
 }

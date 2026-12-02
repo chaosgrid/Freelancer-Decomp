@@ -1,7 +1,7 @@
 // The Thorn entity control interfaces: the small DACOM facets that thorn.dll queries off the
 // object a script is attached to (transform, camera, script, compound, IK, light).
 //
-// thorn.dll queries them by IID (Iids::GeoTransformControl and friends, in dacom_iids.h) and calls
+// thorn.dll queries them by IID (Iids::g_GeoTransformControl and friends, in dacom_iids.h) and calls
 // slots on them. freelancer.exe implements them, as several facets of one attach object
 // (Client/Gf/ScriptBase.cpp in retail; here Thorn_Component and its per-entity-type subclasses).
 //
@@ -16,7 +16,7 @@
 //
 // A Thorn scene drives the world through small DACOM facets QI'd off whatever object the
 // script is attached to: one for the transform, one for the camera, one for lights, and so on.
-// thorn.dll QIs them by IID (Iids::GeoTransformControl and friends, all in dacom_iids.h) and
+// thorn.dll QIs them by IID (Iids::g_GeoTransformControl and friends, all in dacom_iids.h) and
 // then calls slots on them. freelancer.exe implements them, as several facets of one attach
 // object -- Client/Gf/ScriptBase.cpp in retail; here Thorn_Component
 // (src/freelancer/Client/gf_thorn_component.cpp) and its per-entity-type subclasses in
@@ -43,10 +43,10 @@
 // Retail: the only control every entity type answers to.
 struct IGeoTransformControl : IDAComponent
 {
-    virtual GENRESULT DACOM_API SetPosition(const Vector* Position) = 0;     // 3
-    virtual GENRESULT DACOM_API SetOrientation(const Matrix* Orient9) = 0;   // 4
-    virtual GENRESULT DACOM_API GetPosition(Vector* OutPosition) = 0;  // 5
-    virtual GENRESULT DACOM_API GetOrientation(Matrix* OutOrient9) = 0; // 6
+    virtual Genresult DACOM_API SetPosition(const Vector* position) = 0;     // 3
+    virtual Genresult DACOM_API SetOrientation(const Matrix* orient9) = 0;   // 4
+    virtual Genresult DACOM_API GetPosition(Vector* outPosition) = 0;  // 5
+    virtual Genresult DACOM_API GetOrientation(Matrix* outOrient9) = 0; // 6
     // The interface stops here: the two retail sinks in freelancer.exe's script camera
     // (.rdata tables behind 0x0051e830) are seven entries long.
 };
@@ -62,16 +62,16 @@ struct ICameraControl : IDAComponent
     // Modern typed pointer transport preserves the raw F32 word until the callee
     // consumes it. Retail forwards DWORDs without evaluating floating arguments.
     // Slot count/order is unchanged; every port caller and implementation agrees.
-    virtual GENRESULT DACOM_API SetFov(const float* Fov) = 0;          // 3  LAB_00450b40
-    virtual GENRESULT DACOM_API CameraSlot4(void* Arg) = 0;     // 4  LAB_00454190
-    virtual GENRESULT DACOM_API SetAspect(const float* Aspect) = 0;    // 5  LAB_00454190
-    virtual GENRESULT DACOM_API SetNear(const float* Near) = 0;        // 6  LAB_00450b80
-    virtual GENRESULT DACOM_API SetFar(const float* Far) = 0;          // 7  LAB_00450bc0
-    virtual GENRESULT DACOM_API GetFov(float* OutFov) = 0;      // 8  LAB_00450c00
-    virtual GENRESULT DACOM_API CameraSlot9(void* Arg) = 0;     // 9  LAB_00454190
-    virtual GENRESULT DACOM_API GetAspect(float* OutAspect) = 0; // 10 LAB_00454190
-    virtual GENRESULT DACOM_API GetNear(float* OutNear) = 0;    // 11 LAB_00450c20
-    virtual GENRESULT DACOM_API GetFar(float* OutFar) = 0;      // 12 LAB_00450c40
+    virtual Genresult DACOM_API SetFov(const float* fov) = 0;          // 3  LAB_00450b40
+    virtual Genresult DACOM_API CameraSlot4(void* arg) = 0;     // 4  LAB_00454190
+    virtual Genresult DACOM_API SetAspect(const float* aspect) = 0;    // 5  LAB_00454190
+    virtual Genresult DACOM_API SetNear(const float* nearObject) = 0;        // 6  LAB_00450b80
+    virtual Genresult DACOM_API SetFar(const float* farObject) = 0;          // 7  LAB_00450bc0
+    virtual Genresult DACOM_API GetFov(float* outFov) = 0;      // 8  LAB_00450c00
+    virtual Genresult DACOM_API CameraSlot9(void* arg) = 0;     // 9  LAB_00454190
+    virtual Genresult DACOM_API GetAspect(float* outAspect) = 0; // 10 LAB_00454190
+    virtual Genresult DACOM_API GetNear(float* outNear) = 0;    // 11 LAB_00450c20
+    virtual Genresult DACOM_API GetFar(float* outFar) = 0;      // 12 LAB_00450c40
 };
 
 // "1.11_IScriptControl" -- a sub-scene entity's control: thorn.dll's own script engine
@@ -82,9 +82,9 @@ struct ICameraControl : IDAComponent
 // (`this -= 8; JMP [vtbl+n]`) into IScriptEngine slots 22 / 26 / 23 / 17, which name them.
 struct IScriptControl : IDAComponent
 {
-    virtual GENRESULT DACOM_API Start(int Arg) = 0;      // 3  LAB_06f3c080 -> engine slot 22
-    virtual GENRESULT DACOM_API Tick(int DtMs) = 0;      // 4  LAB_06f3c0a0 -> engine slot 26
-    virtual GENRESULT DACOM_API Stop() = 0;              // 5  LAB_06f3c0c0 -> engine slot 23
+    virtual Genresult DACOM_API Start(int arg) = 0;      // 3  LAB_06f3c080 -> engine slot 22
+    virtual Genresult DACOM_API Tick(int dtMs) = 0;      // 4  LAB_06f3c0a0 -> engine slot 26
+    virtual Genresult DACOM_API Stop() = 0;              // 5  LAB_06f3c0c0 -> engine slot 23
     virtual int DACOM_API GetDuration() = 0;             // 6  LAB_06f3c0e0 -> engine slot 17
 };
 
@@ -101,30 +101,30 @@ struct ICompoundControl : IDAComponent
     // slot does, the facet's prefix plus the slot number where they do not.
     //
     // 3 / 4: START_MOTION / its stop, with the motion descriptor (thorn_iface.h
-    // FThornMotionEventDesc). Compound FUN_004513b0 / FUN_00451450, Deformable LAB_00452240 /
+    // ThornMotionEventDesc). Compound FUN_004513b0 / FUN_00451450, Deformable LAB_00452240 /
     // LAB_004523a0.
-    virtual GENRESULT DACOM_API StartMotion(void* Desc) = 0;  // 3
-    virtual GENRESULT DACOM_API StopMotion(void* Desc) = 0;   // 4
+    virtual Genresult DACOM_API StartMotion(void* desc) = 0;  // 3
+    virtual Genresult DACOM_API StopMotion(void* desc) = 0;   // 4
     // 5: ThornScene sends a float -- the floor height (Deformable LAB_00452d00 stores it at
     // +0x74 and hands the character the height above the script frame).
-    virtual GENRESULT DACOM_API SetFloorHeight(float Height) = 0;
+    virtual Genresult DACOM_API SetFloorHeight(float height) = 0;
     // 6: elapsed milliseconds (Deformable LAB_00452210 turns them into the character's update).
-    virtual GENRESULT DACOM_API AdvanceTime(int DeltaMs) = 0;
+    virtual Genresult DACOM_API AdvanceTime(int deltaMs) = 0;
     // 7 / 8: CONNECT_HARDPOINTS / its disconnect, with the event descriptor (+0x1c / +0x20 the
     // two entity indices, +0x2c / +0x30 the two hardpoint names).
-    virtual GENRESULT DACOM_API ConnectHardpoints(void* Desc) = 0;
-    virtual GENRESULT DACOM_API DisconnectHardpoints(void* Desc) = 0;
+    virtual Genresult DACOM_API ConnectHardpoints(void* desc) = 0;
+    virtual Genresult DACOM_API DisconnectHardpoints(void* desc) = 0;
     // 9: ThornScene sends (int TargetType, const char* Name, Transform* OutXform). The out is
     // a Common Transform: the 3x3 orientation, then the position at +0x24.
-    virtual GENRESULT DACOM_API GetHardpointXform(int TargetType, char const* Name,
-                                                  Transform* OutXform) = 0;
+    virtual Genresult DACOM_API GetHardpointXform(int targetType, char const* name,
+                                                  Transform* outXform) = 0;
     // 10: GET, not set. Retail's thorn at 0x06f497fa does `LEA EAX,[ESI+0x70]; PUSH EAX;
     // PUSH ECX; CALL [EDX+0x28]` -- slot 10, and the argument is an address.
-    virtual GENRESULT DACOM_API GetFloorHeight(float* OutHeight) = 0;
+    virtual Genresult DACOM_API GetFloorHeight(float* outHeight) = 0;
     // 11 / 12: the whole frame as a Common Transform (orientation, then position at +0x24):
     // Compound LAB_00451660 / LAB_00451a00, Deformable LAB_00452b50 / LAB_00452c70. Both RET 8.
-    virtual GENRESULT DACOM_API SetTransform(const Transform* Transform12) = 0;
-    virtual GENRESULT DACOM_API GetTransform(Transform* OutTransform12) = 0;
+    virtual Genresult DACOM_API SetTransform(const Transform* transform12) = 0;
+    virtual Genresult DACOM_API GetTransform(Transform* outTransform12) = 0;
 };
 
 // "1.11_IIKControl" -- inverse kinematics on deformable entities. Three slots
@@ -135,9 +135,9 @@ struct IIKControl : IDAComponent
     // 3 and 5: ThornScene sends (void* Desc, Vector* Position, Matrix* Orientation) to both.
     // Deformable: 3 starts an aim on a free slot, 4 stops the slot whose event id matches, 5
     // moves a running aim's target.
-    virtual GENRESULT DACOM_API StartIk(void* Desc, Vector* Position, Matrix* Orientation) = 0;
-    virtual GENRESULT DACOM_API StopIk(void* Desc) = 0;
-    virtual GENRESULT DACOM_API UpdateIk(void* Desc, Vector* Position, Matrix* Orientation) = 0;
+    virtual Genresult DACOM_API StartIk(void* desc, Vector* position, Matrix* orientation) = 0;
+    virtual Genresult DACOM_API StopIk(void* desc) = 0;
+    virtual Genresult DACOM_API UpdateIk(void* desc, Vector* position, Matrix* orientation) = 0;
 };
 
 // "1.11_ILightControl" -- light and scene entities. ThornScene sends the cone cutoff to slot 6
@@ -152,27 +152,27 @@ struct IIKControl : IDAComponent
 // neither a body nor a call site: their widths cannot be recovered and they keep placeholders.
 struct ILightControl : IDAComponent
 {
-    virtual GENRESULT DACOM_API SetColor(int* Rgb) = 0;        // 3
-    virtual GENRESULT DACOM_API SetDirection(Vector* Dir) = 0; // 4
-    virtual GENRESULT DACOM_API SetRange(float Range) = 0;     // 5
-    virtual GENRESULT DACOM_API SetCutoff(float Radians) = 0;  // 6
-    virtual GENRESULT DACOM_API SetOn(int On) = 0;             // 7
+    virtual Genresult DACOM_API SetColor(int* rgb) = 0;        // 3
+    virtual Genresult DACOM_API SetDirection(Vector* dir) = 0; // 4
+    virtual Genresult DACOM_API SetRange(float range) = 0;     // 5
+    virtual Genresult DACOM_API SetCutoff(float radians) = 0;  // 6
+    virtual Genresult DACOM_API SetOn(int on) = 0;             // 7
     // 8: ThornScene sends `(Type == 3) ? 1 : 0` (D3DLIGHT_DIRECTIONAL == 3).
-    virtual GENRESULT DACOM_API SetInfinite(int IsInfinite) = 0;
-    virtual GENRESULT DACOM_API GetColor(int* OutRgb) = 0;        // 9
-    virtual GENRESULT DACOM_API GetDirection(Vector* OutDir) = 0; // 10
-    virtual GENRESULT DACOM_API GetRange(float* OutRange) = 0;    // 11
-    virtual GENRESULT DACOM_API GetCutoff(float* OutRadians) = 0; // 12
+    virtual Genresult DACOM_API SetInfinite(int isInfinite) = 0;
+    virtual Genresult DACOM_API GetColor(int* outRGB) = 0;        // 9
+    virtual Genresult DACOM_API GetDirection(Vector* outDir) = 0; // 10
+    virtual Genresult DACOM_API GetRange(float* outRange) = 0;    // 11
+    virtual Genresult DACOM_API GetCutoff(float* outRadians) = 0; // 12
     // 13 / 14: the light GET (06f457bf..06f457e2) writes them to light props +0x20 (On) and
     // +0x24 (Infinite), the words the SET sends to slots 7 / 8.
-    virtual GENRESULT DACOM_API GetOn(int* OutOn) = 0;
-    virtual GENRESULT DACOM_API GetInfinite(int* OutIsInfinite) = 0;
+    virtual Genresult DACOM_API GetOn(int* outOn) = 0;
+    virtual Genresult DACOM_API GetInfinite(int* outIsInfinite) = 0;
     // 15..19: never called, never implemented (see above); widths unrecoverable.
-    virtual GENRESULT DACOM_API Slot15() = 0;
-    virtual GENRESULT DACOM_API Slot16(void* Arg) = 0;
-    virtual GENRESULT DACOM_API Slot17(void* Arg) = 0;
-    virtual GENRESULT DACOM_API Slot18(void* Arg) = 0;
-    virtual GENRESULT DACOM_API Slot19(void* Arg) = 0;
+    virtual Genresult DACOM_API Slot15() = 0;
+    virtual Genresult DACOM_API Slot16(void* arg) = 0;
+    virtual Genresult DACOM_API Slot17(void* arg) = 0;
+    virtual Genresult DACOM_API Slot18(void* arg) = 0;
+    virtual Genresult DACOM_API Slot19(void* arg) = 0;
 };
 
 // "1.11_ID3DLightControl" -- the Direct3D-facing half of a light entity.
@@ -189,12 +189,12 @@ struct ILightControl : IDAComponent
 // (engine_light.h) and Thorn only forwards the blob.
 struct ID3DLightControl : IDAComponent
 {
-    virtual GENRESULT DACOM_API SetOn(int On) = 0;                   // 3
-    virtual GENRESULT DACOM_API SetLight(void const* D3dLight8) = 0; // 4
-    virtual GENRESULT DACOM_API SetDirection(Vector* Dir) = 0;       // 5
-    virtual GENRESULT DACOM_API GetOn(int* OutOn) = 0;               // 6
-    virtual GENRESULT DACOM_API GetLight(void* OutD3dLight8) = 0;    // 7
-    virtual GENRESULT DACOM_API GetDirection(Vector* OutDir) = 0;    // 8
+    virtual Genresult DACOM_API SetOn(int on) = 0;                   // 3
+    virtual Genresult DACOM_API SetLight(void const* d3DLight8) = 0; // 4
+    virtual Genresult DACOM_API SetDirection(Vector* dir) = 0;       // 5
+    virtual Genresult DACOM_API GetOn(int* outOn) = 0;               // 6
+    virtual Genresult DACOM_API GetLight(void* outD3DLight8) = 0;    // 7
+    virtual Genresult DACOM_API GetDirection(Vector* outDir) = 0;    // 8
     // Six slots (Thorn_Component 0x005cc610..0x005cc624, all LAB_00454190: one argument).
 };
 
@@ -206,36 +206,36 @@ struct ID3DLightControl : IDAComponent
 // Names and argument types read off that table (LAB_00454450..FUN_00454690): the colour is
 // three ints whose low bytes are kept (LAB_00454500), and slots 11 / 12 exchange the 0x20-byte
 // block {+0 on, +1 table, +4 int colour[3], +0x10 mode, +0x14 start, +0x18 end, +0x1c density}
-// (FThornFog8, thorn_iface.h) through the facet's own slots 3/5/7/9 and 4/6/8/10. thorn.dll FUN_06f43140 passes the colour
+// (ThornFog8, thorn_iface.h) through the facet's own slots 3/5/7/9 and 4/6/8/10. thorn.dll FUN_06f43140 passes the colour
 // ints straight from that block (0x06f431bb ADD ESI,0x13c; PUSH ESI).
-struct FThornFog8; // thorn_iface.h
+struct ThornFog8; // thorn_iface.h
 struct IFogControl : IDAComponent
 {
-    virtual GENRESULT DACOM_API SetOn(unsigned char On) = 0;                          // 3
-    virtual GENRESULT DACOM_API GetOn(unsigned char* OutOn) = 0;                      // 4
-    virtual GENRESULT DACOM_API SetColor(int const* Rgb3) = 0;                        // 5
-    virtual GENRESULT DACOM_API GetColor(int* OutRgb3) = 0;                           // 6
-    virtual GENRESULT DACOM_API SetRange(float Start, float End, float Density) = 0;  // 7
-    virtual GENRESULT DACOM_API GetRange(float* OutStart, float* OutEnd,
-                                         float* OutDensity) = 0;                      // 8
-    virtual GENRESULT DACOM_API SetTableMode(unsigned char Table, unsigned int Mode) = 0; // 9
-    virtual GENRESULT DACOM_API GetTableMode(unsigned char* OutTable,
-                                             unsigned int* OutMode) = 0;              // 10
-    virtual GENRESULT DACOM_API SetPacked(FThornFog8 const* Packed) = 0;              // 11
-    virtual GENRESULT DACOM_API GetPacked(FThornFog8* Out) = 0;                       // 12
+    virtual Genresult DACOM_API SetOn(unsigned char on) = 0;                          // 3
+    virtual Genresult DACOM_API GetOn(unsigned char* outOn) = 0;                      // 4
+    virtual Genresult DACOM_API SetColor(int const* rgb3) = 0;                        // 5
+    virtual Genresult DACOM_API GetColor(int* outRGB3) = 0;                           // 6
+    virtual Genresult DACOM_API SetRange(float start, float end, float density) = 0;  // 7
+    virtual Genresult DACOM_API GetRange(float* outStart, float* outEnd,
+                                         float* outDensity) = 0;                      // 8
+    virtual Genresult DACOM_API SetTableMode(unsigned char table, unsigned int mode) = 0; // 9
+    virtual Genresult DACOM_API GetTableMode(unsigned char* outTable,
+                                             unsigned int* outMode) = 0;              // 10
+    virtual Genresult DACOM_API SetPacked(ThornFog8 const* packed) = 0;              // 11
+    virtual Genresult DACOM_API GetPacked(ThornFog8* out) = 0;                       // 12
     // Modern raw-DWORD transport; original thirteen slots retain their indices.
-    virtual GENRESULT DACOM_API SetRangeValue(const float* Start, const float* End,
-                                              const float* Density) = 0;             // 13 +0x34
+    virtual Genresult DACOM_API SetRangeValue(const float* start, const float* end,
+                                              const float* density) = 0;             // 13 +0x34
 };
 
 // "1.11_IReverbControl" -- scene entities.
 struct IReverbControl : IDAComponent
 {
     // 3 and 4: ThornScene sends four dwords to each.
-    virtual GENRESULT DACOM_API SetReverb(unsigned int Environment, float Volume, float Decay,
-                                          float Damping) = 0;
-    virtual GENRESULT DACOM_API GetReverb(float* OutEnvironment, float* OutVolume,
-                                          float* OutDecay, float* OutDamping) = 0;
+    virtual Genresult DACOM_API SetReverb(unsigned int environment, float volume, float decay,
+                                          float damping) = 0;
+    virtual Genresult DACOM_API GetReverb(float* outEnvironment, float* outVolume,
+                                          float* outDecay, float* outDamping) = 0;
     // Two slots (Thorn_Component 0x005cc59c / 0x005cc5a0, LAB_0044fcf0: four arguments).
 };
 
@@ -246,32 +246,32 @@ struct IReverbControl : IDAComponent
 // thiscall Stop() of their own (identity slot 14) that it would collide with.
 struct IPSysControl : IDAComponent
 {
-    virtual GENRESULT DACOM_API Start() = 0;                   // 3
-    virtual GENRESULT DACOM_API StopEffect() = 0;              // 4
-    virtual GENRESULT DACOM_API Tick(int DeltaMs) = 0;         // 5
-    virtual GENRESULT DACOM_API SetSparam(float Value) = 0;    // 6
-    virtual GENRESULT DACOM_API GetSparam(float* OutValue) = 0; // 7
+    virtual Genresult DACOM_API Start() = 0;                   // 3
+    virtual Genresult DACOM_API StopEffect() = 0;              // 4
+    virtual Genresult DACOM_API Tick(int deltaMs) = 0;         // 5
+    virtual Genresult DACOM_API SetSparam(float value) = 0;    // 6
+    virtual Genresult DACOM_API GetSparam(float* outValue) = 0; // 7
 };
 
 // "1.11_ISoundControl" -- sound entities. Eight slots (Thorn_Component 0x005cc6ac..0x005cc6c8:
 // 3, 9 and 10 LAB_0044fce0 with two arguments, 4..8 LAB_00454190 with one).
 struct ISoundControl : IDAComponent
 {
-    virtual GENRESULT DACOM_API StartSound(void* Desc, int TimeMs) = 0; // 3
+    virtual Genresult DACOM_API StartSound(void* desc, int timeMs) = 0; // 3
     // 4..8 read off Thorn_Sound's table 0x005ce234: slot 4 (LAB_004575e0) stops the playing
     // handle and ThornScene sends it when a START_SOUND event ends; 5 / 7 (LAB_004576c0 /
     // LAB_00457700) keep the attenuation at +0x88 that identity slot 21 adds to the fade before
     // the handle's SetAttenuation (ISoundSource slot 32); 6 / 8 (LAB_00457720 / LAB_00457740)
     // keep the pan at +0x8c that goes, times 100, to the handle's SetPan (slot 33).
-    virtual GENRESULT DACOM_API StopSound(void* Desc) = 0;               // 4
-    virtual GENRESULT DACOM_API SetAttenuation(float Attenuation) = 0;   // 5
-    virtual GENRESULT DACOM_API SetPan(float Pan) = 0;                   // 6
-    virtual GENRESULT DACOM_API GetAttenuation(float* OutAttenuation) = 0; // 7
-    virtual GENRESULT DACOM_API GetPan(float* OutPan) = 0;               // 8
+    virtual Genresult DACOM_API StopSound(void* desc) = 0;               // 4
+    virtual Genresult DACOM_API SetAttenuation(float attenuation) = 0;   // 5
+    virtual Genresult DACOM_API SetPan(float pan) = 0;                   // 6
+    virtual Genresult DACOM_API GetAttenuation(float* outAttenuation) = 0; // 7
+    virtual Genresult DACOM_API GetPan(float* outPan) = 0;               // 8
     // 9: ThornScene sends (float* Props8, int Mask).
-    virtual GENRESULT DACOM_API SetAudioProps(float const* Props8, int Mask) = 0;
+    virtual Genresult DACOM_API SetAudioProps(float const* props8, int mask) = 0;
     // 10: the capture half of the same pair.
-    virtual GENRESULT DACOM_API GetAudioProps(float* Props8, int Mask) = 0;
+    virtual Genresult DACOM_API GetAudioProps(float* props8, int mask) = 0;
 };
 
 // "1.11_ISubtitleControl". Thorn binds it separately from UserEventControl: subtitle calls
@@ -279,37 +279,37 @@ struct ISoundControl : IDAComponent
 // ILightControl); slots 5..15 are never called and keep placeholders.
 struct ISubtitleControl : IDAComponent
 {
-    virtual GENRESULT DACOM_API ShowSubtitle(int StringId) = 0;   // 3
-    virtual GENRESULT DACOM_API HideSubtitle(int StringId) = 0;   // 4
-    virtual GENRESULT DACOM_API Slot5() = 0;
-    virtual GENRESULT DACOM_API Slot6() = 0;
-    virtual GENRESULT DACOM_API Slot7(void* Arg) = 0;
-    virtual GENRESULT DACOM_API Slot8(void* Arg) = 0;
-    virtual GENRESULT DACOM_API Slot9(void* Arg) = 0;
-    virtual GENRESULT DACOM_API Slot10(void* Arg) = 0;
-    virtual GENRESULT DACOM_API Slot11(void* Arg) = 0;
-    virtual GENRESULT DACOM_API Slot12(void* Arg) = 0;
-    virtual GENRESULT DACOM_API Slot13(void* Arg) = 0;
-    virtual GENRESULT DACOM_API Slot14(void* Arg) = 0;
-    virtual GENRESULT DACOM_API Slot15(void* Arg) = 0;
+    virtual Genresult DACOM_API ShowSubtitle(int stringID) = 0;   // 3
+    virtual Genresult DACOM_API HideSubtitle(int stringID) = 0;   // 4
+    virtual Genresult DACOM_API Slot5() = 0;
+    virtual Genresult DACOM_API Slot6() = 0;
+    virtual Genresult DACOM_API Slot7(void* arg) = 0;
+    virtual Genresult DACOM_API Slot8(void* arg) = 0;
+    virtual Genresult DACOM_API Slot9(void* arg) = 0;
+    virtual Genresult DACOM_API Slot10(void* arg) = 0;
+    virtual Genresult DACOM_API Slot11(void* arg) = 0;
+    virtual Genresult DACOM_API Slot12(void* arg) = 0;
+    virtual Genresult DACOM_API Slot13(void* arg) = 0;
+    virtual Genresult DACOM_API Slot14(void* arg) = 0;
+    virtual Genresult DACOM_API Slot15(void* arg) = 0;
 };
 
 // "1.11_IUserEventControl", QI'd into every entity's UserEventControl field. No retail
 // implementation (see ILightControl); slots 5..15 are never called and keep placeholders.
 struct IUserEventControl : IDAComponent
 {
-    virtual GENRESULT DACOM_API StartUserEvent(void* Desc) = 0; // 3
+    virtual Genresult DACOM_API StartUserEvent(void* desc) = 0; // 3
     // 4: ThornScene passes a descriptor.
-    virtual GENRESULT DACOM_API StopUserEvent(void* Desc) = 0;
-    virtual GENRESULT DACOM_API Slot5() = 0;
-    virtual GENRESULT DACOM_API Slot6() = 0;
-    virtual GENRESULT DACOM_API Slot7(void* Arg) = 0;
-    virtual GENRESULT DACOM_API Slot8(void* Arg) = 0;
-    virtual GENRESULT DACOM_API Slot9(void* Arg) = 0;
-    virtual GENRESULT DACOM_API Slot10(void* Arg) = 0;
-    virtual GENRESULT DACOM_API Slot11(void* Arg) = 0;
-    virtual GENRESULT DACOM_API Slot12(void* Arg) = 0;
-    virtual GENRESULT DACOM_API Slot13(void* Arg) = 0;
-    virtual GENRESULT DACOM_API Slot14(void* Arg) = 0;
-    virtual GENRESULT DACOM_API Slot15(void* Arg) = 0;
+    virtual Genresult DACOM_API StopUserEvent(void* desc) = 0;
+    virtual Genresult DACOM_API Slot5() = 0;
+    virtual Genresult DACOM_API Slot6() = 0;
+    virtual Genresult DACOM_API Slot7(void* arg) = 0;
+    virtual Genresult DACOM_API Slot8(void* arg) = 0;
+    virtual Genresult DACOM_API Slot9(void* arg) = 0;
+    virtual Genresult DACOM_API Slot10(void* arg) = 0;
+    virtual Genresult DACOM_API Slot11(void* arg) = 0;
+    virtual Genresult DACOM_API Slot12(void* arg) = 0;
+    virtual Genresult DACOM_API Slot13(void* arg) = 0;
+    virtual Genresult DACOM_API Slot14(void* arg) = 0;
+    virtual Genresult DACOM_API Slot15(void* arg) = 0;
 };

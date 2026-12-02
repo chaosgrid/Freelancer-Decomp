@@ -9,31 +9,31 @@
 
 #include "RichEditText.h"
 
-int GetRichEditText(HWND Window, wchar_t* Buf, int BufBytes)
+int GetRichEditText(HWND window, wchar_t* buf, int bufBytes)
 {
-	GETTEXTEX Request;
-	Request.cb = BufBytes;
-	Request.flags = GT_DEFAULT;
-	Request.codepage = 1200;
-	Request.lpDefaultChar = NULL;
-	Request.lpUsedDefChar = NULL;
-	return (int)SendMessageA(Window, EM_GETTEXTEX, (WPARAM)&Request, (LPARAM)Buf);
+	GETTEXTEX request;
+	request.cb = bufBytes;
+	request.flags = GT_DEFAULT;
+	request.codepage = 1200;
+	request.lpDefaultChar = NULL;
+	request.lpUsedDefChar = NULL;
+	return (int)SendMessageA(window, EM_GETTEXTEX, (WPARAM)&request, (LPARAM)buf);
 }
 
-void SetRichEditText(HWND Window, const wchar_t* Text)
+void SetRichEditText(HWND window, const wchar_t* text)
 {
-	SETTEXTEX Request;
-	Request.flags = ST_DEFAULT;
-	Request.codepage = 1200;
-	SendMessageA(Window, EM_SETTEXTEX, (WPARAM)&Request, (LPARAM)Text);
+	SETTEXTEX request;
+	request.flags = ST_DEFAULT;
+	request.codepage = 1200;
+	SendMessageA(window, EM_SETTEXTEX, (WPARAM)&request, (LPARAM)text);
 }
 
-void AppendRichEditText(HWND Window, const wchar_t* Text)
+void AppendRichEditText(HWND window, const wchar_t* text)
 {
-	const LRESULT Length = SendMessageA(Window, WM_GETTEXTLENGTH, 0, 0);
-	SendMessageA(Window, EM_SETSEL, (WPARAM)Length, (LPARAM)Length);
-	SETTEXTEX Request;
-	Request.flags = ST_SELECTION;
-	Request.codepage = 1200;
-	SendMessageA(Window, EM_SETTEXTEX, (WPARAM)&Request, (LPARAM)Text);
+	const LRESULT length = SendMessageA(window, WM_GETTEXTLENGTH, 0, 0);
+	SendMessageA(window, EM_SETSEL, (WPARAM)length, (LPARAM)length);
+	SETTEXTEX request;
+	request.flags = ST_SELECTION;
+	request.codepage = 1200;
+	SendMessageA(window, EM_SETTEXTEX, (WPARAM)&request, (LPARAM)text);
 }

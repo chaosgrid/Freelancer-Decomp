@@ -39,12 +39,12 @@ CDAPacket::~CDAPacket() {}
 void CDAPacket::Dump(std::ostream& out) const {}
 unsigned int CDAPacket::Encode(unsigned char** bufferHolder, unsigned int capacity, unsigned int* outLength) {
     // Retail 06bebec0.
-    CRPCWireStream stream(*this, bufferHolder, capacity);
+    RPCWireStream stream(*this, bufferHolder, capacity);
     stream.PutHeader();
     return stream.FinishEncodeSuccess(outLength);
 }
 unsigned int CDAPacket::Decode(const unsigned char* buffer, unsigned int size, unsigned int* outLength) {
-    CRPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
+    RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
     return stream.Finish(outLength, false);
 }
 

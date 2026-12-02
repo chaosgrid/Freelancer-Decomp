@@ -8,29 +8,29 @@
 #include "Interface/UIPage/ui_page_desc.h"
 #include "Interface/win_factory.h"
 
-UiRichTextWin::UiRichTextWin()
+CUIRichTextWin::CUIRichTextWin()
 {
     // Inlined into FUN_0059cbd0.
 }
 
-UiRichTextWin::~UiRichTextWin()
+CUIRichTextWin::~CUIRichTextWin()
 {
     // FUN_0059bf80.
 }
 
-bool UiRichTextWin::Create(Win3D* NewParent, void* Data)
+bool CUIRichTextWin::Create(CWin3D* newParent, void* data)
 {
     // FUN_0059bfa0 (RET 8): RichTextWin's Create without a payload, then the page payload's
     // size into +0x330 / +0x334.
-    bool const bCreated = RichTextWin::Create(NewParent, nullptr);
-    if (bCreated && Data != nullptr)
+    bool const created = CRichTextWin::Create(newParent, nullptr);
+    if (created && data != nullptr)
     {
-        FUiPayloadBounds const* const Bounds = static_cast<FUiPayloadBounds const*>(Data);
-        NormWidth = Bounds->Right;
-        NormHeight = Bounds->Bottom;
+        UIPayloadBounds const* const bounds = static_cast<UIPayloadBounds const*>(data);
+        m_NormWidth = bounds->right;
+        m_NormHeight = bounds->bottom;
     }
-    return bCreated;
+    return created;
 }
 
 // DAT_0067da68.
-WINFACTORY<UiRichTextWin> G_UIRichTextWinFactory("UIRichTextWin");
+CWinfactory<CUIRichTextWin> g_UIRichTextWinFactory("UIRichTextWin");

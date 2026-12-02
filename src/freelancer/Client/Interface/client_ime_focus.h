@@ -9,27 +9,27 @@
 
 #include <stddef.h>
 
-class FontStringChild;
+class CFontStringChild;
 
 #pragma pack(push, 4)
 // Retail vftable PTR_FUN_005e2210 (dtor FUN_00564150, DrawRect, DrawTextW).
 // Retail operator new(0x1c).
-struct ClientIMEFocus : public IMEFocus
+struct CClientIMEFocus : public IMEFocus
 {
-    explicit ClientIMEFocus(HWND Hwnd);
-    ~ClientIMEFocus() override;
+    explicit CClientIMEFocus(HWND hwnd);
+    ~CClientIMEFocus() override;
 
-    void DrawRect(int X1, int Y1, int X2, int Y2, DWORD Color) override; // LAB_00563e70
-    void DrawTextW(const wchar_t* Text, unsigned Color, void* Layout,
-                   unsigned Count) override; // LAB_00563cf0
+    void DrawRect(int x1, int y1, int x2, int y2, DWORD color) override; // LAB_00563e70
+    void DrawTextW(const wchar_t* text, unsigned color, void* layout,
+                   unsigned count) override; // LAB_00563cf0
 
-    FontStringChild* ConfirmText; // retail wrapper +0x18
+    CFontStringChild* m_ConfirmText; // retail wrapper +0x18
 };
 #pragma pack(pop)
 
 static_assert(sizeof(IMEFocus) == 0x18, "IMEFocus base 0x18");
-static_assert(offsetof(ClientIMEFocus, ConfirmText) == 0x18, "Confirm at +0x18");
-static_assert(sizeof(ClientIMEFocus) == 0x1c, "client wrapper 0x1c");
+static_assert(offsetof(CClientIMEFocus, m_ConfirmText) == 0x18, "Confirm at +0x18");
+static_assert(sizeof(CClientIMEFocus) == 0x1c, "client wrapper 0x1c");
 
 // FUN_00564060 -- construct the client IMEFocus singleton (once, from the pre-init tail).
 IMEFocus* EnsureClientIMEFocus();
@@ -40,13 +40,13 @@ void ReleaseClientIMEFocus();
 
 class IFont;
 
-// DAT_0067a4a0 -- "ConfirmPlayerText", fetched on first use at every site (ClientIMEFocus and
+// DAT_0067a4a0 -- "ConfirmPlayerText", fetched on first use at every site (CClientIMEFocus and
 // FLImeInputBox ctors).
 IFont* ClientConfirmPlayerFont();
 
 // DAT_0067a480 / DAT_0067a484 -- the CRCs of "IMEbkground" / "IMEtext".
-unsigned long ClientImeBackgroundKey();
-unsigned long ClientImeTextKey();
+unsigned long ClientIMEBackgroundKey();
+unsigned long ClientIMETextKey();
 
 // FUN_00417790 -- swap the font atlas material key; the previous one goes to OutPrev.
-void ClientImeSwapFontMaterialKey(unsigned* OutPrev, unsigned NewKey);
+void ClientIMESwapFontMaterialKey(unsigned* outPrev, unsigned newKey);

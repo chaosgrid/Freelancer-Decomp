@@ -6,7 +6,7 @@
 
 #pragma once
 
-// No fields of its own: the controller ctor calls the FGameCamera ctor (FUN_0051b2f0) and then
+// No fields of its own: the controller ctor calls the CGameCamera ctor (FUN_0051b2f0) and then
 // overwrites the vptr (0x005493c6), and the docking camera at controller + 0xa9c is exactly 0xf8
 // past it. Three overridden slots:
 //
@@ -14,19 +14,19 @@
 //   0x68  LAB_0051e980  deactivate: the mirror image, bars out
 //   0x74  LAB_0051e9d0  event:      event 15 hands the view back to the player
 //
-// Everything else, including the per-frame update, is FGameCamera's.
+// Everything else, including the per-frame update, is CGameCamera's.
 
 #include "Space/Cameras/space_camera_game.h"
 
-struct FStaticCamera : FGameCamera
+struct CStaticCamera : CGameCamera
 {
-    bool Activate(int const* ViewRect4) override;
+    bool Activate(int const* viewRect4) override;
     void Deactivate() override;
-    int HandleCommand74(FSpaceCommand* Command) override;
+    int HandleCommand74(SpaceCommand* command) override;
 
 };
 
-static_assert(sizeof(FStaticCamera) == 0x0f8, "FStaticCamera adds nothing to FGameCamera");
+static_assert(sizeof(CStaticCamera) == 0x0f8, "CStaticCamera adds nothing to CGameCamera");
 
 // The controller ctor's step for this slot: FUN_0051b2f0 then the vptr, nothing more.
-void StaticCameraConstruct(FStaticCamera* Cam);
+void StaticCameraConstruct(CStaticCamera* cam);

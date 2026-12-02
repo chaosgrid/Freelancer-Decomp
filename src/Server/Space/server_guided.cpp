@@ -7,9 +7,9 @@
 // Retail: Server.dll, classes Guided and Bullet (06cf3ce0..06cf4ecf).
 
 #include "../../include/server_gameobject.h"
-#include "../../include/server_sysdb.h"       // StarSystem::explode / munition_collision / find_object
+#include "../../include/server_sysdb.h"       // StarSystem::explode / MunitionCollision / FindObject
 #include "../../include/server_createinfo.h"  // Server_Acquire3DMathEngine (FUN_06d5ff70)
-#include "../../include/x86math.h"            // I3DMathEngine::TransformMatrix
+#include "../../include/x86math.h"            // CI3DMathEngine::TransformMatrix
 #include "../../include/common_misc.h"        // SUBOBJ_ID_ROOT, DamageList
 #include "../../include/common_id.h"          // ID_String::IsEmpty
 #include "../../include/common_csys.h"        // Matrix, Transform (get_transform)
@@ -24,16 +24,16 @@
 // +0x74..+0x7f; size 0x80 from the spawner (StarSystem FUN_06d09640).
 // Bullet has no field of its own (operator new(0x60) in FUN_06d099e0).
 // ---------------------------------------------------------------------------
-// FUN_06cf4a90: Matrix * Vector through I3DMathEngine::TransformMatrix (vt+0x2c). The
+// FUN_06cf4a90: Matrix * Vector through CI3DMathEngine::TransformMatrix (vt+0x2c). The
 // engine is fetched once (FUN_06d5ff70) and never null-tested.
 // ---------------------------------------------------------------------------
-static Vector Guided_TransformMatrix(Matrix const& M, Vector const& V)
+static Vector GuidedTransformMatrix(Matrix const& m, Vector const& v)
 {
-    Vector Tmp;
-    Server_MathEngine()->TransformMatrix(Tmp, M, V);
-    Vector Out;
-    Out = Tmp;
-    return Out;
+    Vector tmp;
+    Server_MathEngine()->TransformMatrix(tmp, m, v);
+    Vector out;
+    out = tmp;
+    return out;
 }
 
 // ===========================================================================
@@ -41,212 +41,212 @@ static Vector Guided_TransformMatrix(Matrix const& M, Vector const& V)
 // ===========================================================================
 
 // ---------------------------------------------------------------------------
-// FUN_06cf3ce0. Fields: +0x74 Phantom, byte +0x78 bTriggered, +0x7c TriggerObjId.
+// FUN_06cf3ce0. Fields: +0x74 Phantom, byte +0x78 m_Triggered, +0x7c m_TriggerObjID.
 // ---------------------------------------------------------------------------
-Guided::Guided()
-    : Phantom(nullptr)
-    , bTriggered(false)
-    , TriggerObjId(0)
+CSrvGuided::CSrvGuided()
+    : m_Phantom(nullptr)
+    , m_Triggered(false)
+    , m_TriggerObjID(0)
 {
 }
 
 // ---------------------------------------------------------------------------
 // FUN_06cf3db0, entered on the CBase sub-object (+0xc).
 // ---------------------------------------------------------------------------
-Guided::~Guided()
+CSrvGuided::~CSrvGuided()
 {
     // Retail calls the +0x15c slot of Guided's own table (.rdata:06d66698), which from the
-    // destructor resolves to GameObject's destroy_notify (FUN_06cee670).
-    GameObject::destroy_notify();
+    // destructor resolves to GameObject's DestroyNotify (FUN_06cee670).
+    CSrvGameObject::DestroyNotify();
 
     // No null test on the phantom.
-    PhySys::DestroyPhantom(Phantom);
-    Phantom = nullptr;
+    PhySys::DestroyPhantom(m_Phantom);
+    m_Phantom = nullptr;
 }
 
 // LAB_06cf3d70.
-unsigned int Guided::get_type_bits() const
+unsigned int CSrvGuided::GetTypeBits() const
 {
     return OBJ_GUIDED;
 }
 
-CGuided* Guided::cguided() const
+CGuided* CSrvGuided::Cguided() const
 {
-    CObject* const Obj = Object;
-    if (Obj == nullptr || !IsObjectClass(Obj, CObject::ClassGuided))
+    CObject* const obj = m_Object;
+    if (obj == nullptr || !IsObjectClass(obj, CObject::CLASS_GUIDED))
         return nullptr;
-    return static_cast<CGuided*>(Obj);
+    return static_cast<CGuided*>(obj);
 }
 
 // ---------------------------------------------------------------------------
 // LAB_06cf3e50 -- vtable +0x164.
 // ---------------------------------------------------------------------------
-bool Guided::create(Archetype::Root* Arch)
+bool CSrvGuided::Create(Archetype::CRootArchetype* arch)
 {
-    Object = CObject::Alloc(CObject::ClassGuided);
+    m_Object = CObject::Alloc(CObject::CLASS_GUIDED);
 
     // create_instance runs before open.
-    Arch->create_instance(static_cast<IEngineInstance*>(Object));
+    arch->CreateInstance(static_cast<IEngineInstance*>(m_Object));
 
-    DALib::g_Engine->UpdateInstance(Object->EngineInstanceId, 0, nullptr);
+    DALib::g_Engine->UpdateInstance(m_Object->m_EngineInstanceID, 0, nullptr);
 
     // The CGuided narrowing is not null-tested before open (vt+0x4c).
-    CObject* Narrowed = Object;
-    if (Narrowed == nullptr || !IsObjectClass(Narrowed, CObject::ClassGuided))
-        Narrowed = nullptr;
-    Narrowed->open(Arch);
+    CObject* narrowed = m_Object;
+    if (narrowed == nullptr || !IsObjectClass(narrowed, CObject::CLASS_GUIDED))
+        narrowed = nullptr;
+    narrowed->Open(arch);
 
-    advise(true);
+    Advise(true);
 
-    return get_index() != -1;
+    return GetIndex() != -1;
 }
 
 // ---------------------------------------------------------------------------
 // LAB_06cf3ed0 -- vtable +0x168.
 // ---------------------------------------------------------------------------
-bool Guided::find(unsigned int const& Id)
+bool CSrvGuided::Find(unsigned int const& id)
 {
-    Object = CObject::Find(Id, CObject::ClassGuided);
-    advise(true);
-    return Object != nullptr;
+    m_Object = CObject::Find(id, CObject::CLASS_GUIDED);
+    Advise(true);
+    return m_Object != nullptr;
 }
 
 // ---------------------------------------------------------------------------
 // LAB_06cf4310 -- vtable +0x1bc.
 // ---------------------------------------------------------------------------
-void Guided::arm()
+void CSrvGuided::Arm()
 {
-    PhySys::Controller::Register(static_cast<PhySys::Controller*>(this), Object);
+    PhySys::CController::Register(static_cast<PhySys::CController*>(this), m_Object);
 
     // A proximity phantom only for a strictly positive detonation distance (Munition+0xa4,
     // squared).
-    Archetype::Munition const* const Arch =
-        static_cast<Archetype::Munition const*>(Object->get_archetype());
-    if (!(Arch->DetonationDistSq > 0.0f))
+    Archetype::CMunitionArchetype const* const arch =
+        static_cast<Archetype::CMunitionArchetype const*>(m_Object->GetArchetype());
+    if (!(arch->m_DetonationDistSq > 0.0f))
         return;
 
-    PhySys::PhantomParms Parms;
-    Parms.SystemId = 0;
-    Parms.bPhysicalUnmoveable = 0;
-    Parms.bResolveCompoundMindists = 0;
-    Parms.Name[0] = '\0';
-    Parms.Position = {0.0f, 0.0f, 0.0f};
-    Parms.Orientation = Matrix(1.0f, 0.0f, 0.0f,
+    PhySys::PhantomParms parms;
+    parms.systemID = 0;
+    parms.physicalUnmoveable = 0;
+    parms.resolveCompoundMindists = 0;
+    parms.name[0] = '\0';
+    parms.position = {0.0f, 0.0f, 0.0f};
+    parms.orientation = Matrix(1.0f, 0.0f, 0.0f,
                                0.0f, 1.0f, 0.0f,
                                0.0f, 0.0f, 1.0f);
-    Parms.Listener = nullptr;
+    parms.listener = nullptr;
 
     // FUN_06d06cd0, the system's nickname id.
-    Parms.SystemId = OwnerSystem->SystemInfo->NicknameId;
+    parms.systemID = m_OwnerSystem->m_SystemInfo->m_NicknameID;
 
     // The group name is passed as the format string, as retail does.
-    std::sprintf(Parms.Name, PhySys::GetCollisionGroup(Object));
+    std::sprintf(parms.name, PhySys::GetCollisionGroup(m_Object));
 
     // The CObjectCB sub-object (+0x70) is the listener.
-    Parms.Position = get_position();
-    Parms.Listener = static_cast<PhySys::CObjectCB*>(this);
-    Parms.bResolveCompoundMindists = 1;
+    parms.position = GetPosition();
+    parms.listener = static_cast<PhySys::CObjectCB*>(this);
+    parms.resolveCompoundMindists = 1;
 
-    float const Radius = (float)std::sqrt((double)Arch->DetonationDistSq);
-    PhySys::CreatePhantom(Parms, Radius, Phantom);
-    PhySys::AttachPhantom(Object, Phantom);
+    float const radius = (float)std::sqrt((double)arch->m_DetonationDistSq);
+    PhySys::CreatePhantom(parms, radius, m_Phantom);
+    PhySys::AttachPhantom(m_Object, m_Phantom);
 }
 
 // ---------------------------------------------------------------------------
 // LAB_06cf3f10 -- vtable +0x16c.
 // ---------------------------------------------------------------------------
-bool Guided::update(float Dt)
+bool CSrvGuided::Update(float dt)
 {
-    if (!GameObject::update(Dt))
+    if (!CSrvGameObject::Update(dt))
         return false;
 
     // The narrowing is not null-tested.
-    CGuided* const Cg = cguided();
-    Cg->update(Dt, CObject::UPDATE_DEFAULT);
+    CGuided* const cg = Cguided();
+    cg->Update(dt, CObject::UPDATE_DEFAULT);
 
     // A spent lifetime (CProjectile+0xe8 below zero, or unordered) kills.
-    if (!(Cg->Lifetime >= 0.0f))
+    if (!(cg->m_Lifetime >= 0.0f))
     {
-        destroy(DESTROY_FUSE, 0);
-        return !is_destroyed();
+        Destroy(DESTROY_FUSE, 0);
+        return !IsDestroyed();
     }
 
     // The phantom's collisions go on first; once they are on, a touch latched by added()
     // detonates.
-    if (!PhySys::GetCollisionStatePhantom(Phantom))
-        PhySys::SetCollisionStatePhantom(Phantom, true);
-    else if (bTriggered)
-        destroy(DESTROY_FUSE, TriggerObjId);
+    if (!PhySys::GetCollisionStatePhantom(m_Phantom))
+        PhySys::SetCollisionStatePhantom(m_Phantom, true);
+    else if (m_Triggered)
+        Destroy(DESTROY_FUSE, m_TriggerObjID);
 
-    wakeup();
+    Wakeup();
 
     // Only a lock-on seeker (Munition+0x90 == 2) steers; retail tests zero, then two.
-    Archetype::Munition const* const Arch =
-        static_cast<Archetype::Munition const*>(Object->get_archetype());
-    if (Arch->Seeker == Archetype::Munition::SeekerNone)
-        return !is_destroyed();
-    if (Arch->Seeker != Archetype::Munition::SeekerLock)
-        return !is_destroyed();
+    Archetype::CMunitionArchetype const* const arch =
+        static_cast<Archetype::CMunitionArchetype const*>(m_Object->GetArchetype());
+    if (arch->m_Seeker == Archetype::CMunitionArchetype::SEEKER_NONE)
+        return !IsDestroyed();
+    if (arch->m_Seeker != Archetype::CMunitionArchetype::SEEKER_LOCK)
+        return !IsDestroyed();
 
     // ... and only with a target (CGuided+0xf0, the watched IObjRW).
-    if (cguided()->get_target() == nullptr)
-        return !is_destroyed();
+    if (Cguided()->GetTarget() == nullptr)
+        return !IsDestroyed();
 
     // Aim point: a sub-targeted CEqObj gives its sub-object's centre of mass (CEqObj
     // vt+0xe0); otherwise, or when that fails, the target's centre of mass. Retail leaves
     // the slot unwritten if the re-read finds no target (ruled out above); the port zeroes it.
-    Vector TargetPos;
-    TargetPos = {0.0f, 0.0f, 0.0f};
-    IObjRW* const PosTarget = cguided()->get_target();
-    if (PosTarget != nullptr)
+    Vector targetPos;
+    targetPos = {0.0f, 0.0f, 0.0f};
+    IObjRW* const posTarget = Cguided()->GetTarget();
+    if (posTarget != nullptr)
     {
-        bool bHavePos = false;
-        CObject const* const TargetObj = PosTarget->cobject();                     // vt+0x150
-        if (TargetObj != nullptr && IsObjectClass(TargetObj, CObject::ClassEqObj))
+        bool havePos = false;
+        CObject const* const targetObj = posTarget->Cobject();                     // vt+0x150
+        if (targetObj != nullptr && IsObjectClass(targetObj, CObject::CLASS_EQ_OBJ))
         {
-            unsigned short const SubTarget = cguided()->SubTarget;
-            if (SUBOBJ_ID_ROOT != SubTarget)
+            unsigned short const subTarget = Cguided()->m_SubTarget;
+            if (SUBOBJ_ID_ROOT != subTarget)
             {
-                bHavePos = static_cast<CEqObj const*>(TargetObj)->get_sub_obj_center_of_mass(
-                    cguided()->SubTarget, TargetPos);
+                havePos = static_cast<CEqObj const*>(targetObj)->GetSubObjCenterOfMass(
+                    Cguided()->m_SubTarget, targetPos);
             }
         }
-        if (!bHavePos)
-            TargetPos = PosTarget->get_center_of_mass();
+        if (!havePos)
+            targetPos = posTarget->GetCenterOfMass();
     }
 
-    if (cguided()->seeker_can_see(TargetPos))
+    if (Cguided()->SeekerCanSee(targetPos))
     {
         // Same shape for velocity: sub-object velocity (CEqObj vt+0xdc), else the target's.
-        Vector TargetVel;
-        TargetVel = {0.0f, 0.0f, 0.0f};
-        IObjRW* const VelTarget = cguided()->get_target();
-        if (VelTarget != nullptr)
+        Vector targetVel;
+        targetVel = {0.0f, 0.0f, 0.0f};
+        IObjRW* const velTarget = Cguided()->GetTarget();
+        if (velTarget != nullptr)
         {
-            bool bHaveVel = false;
-            CObject const* const TargetObj = VelTarget->cobject();
-            if (TargetObj != nullptr && IsObjectClass(TargetObj, CObject::ClassEqObj))
+            bool haveVel = false;
+            CObject const* const targetObj = velTarget->Cobject();
+            if (targetObj != nullptr && IsObjectClass(targetObj, CObject::CLASS_EQ_OBJ))
             {
-                unsigned short const SubTarget = cguided()->SubTarget;
-                if (SUBOBJ_ID_ROOT != SubTarget)
+                unsigned short const subTarget = Cguided()->m_SubTarget;
+                if (SUBOBJ_ID_ROOT != subTarget)
                 {
-                    bHaveVel = static_cast<CEqObj const*>(TargetObj)->get_sub_obj_velocity(
-                        cguided()->SubTarget, TargetVel);
+                    haveVel = static_cast<CEqObj const*>(targetObj)->GetSubObjVelocity(
+                        Cguided()->m_SubTarget, targetVel);
                 }
             }
-            if (!bHaveVel)
-                TargetVel = VelTarget->get_velocity();
+            if (!haveVel)
+                targetVel = velTarget->GetVelocity();
         }
 
-        seek(TargetPos, TargetVel);
+        Seek(targetPos, targetVel);
     }
     else
     {
         // Lost sight: this Guided's own set_target (IObjAffect vt+0x48).
-        set_target(nullptr, SUBOBJ_ID_ROOT, 0);
+        SetTarget(nullptr, SUBOBJ_ID_ROOT, 0);
     }
 
-    return !is_destroyed();
+    return !IsDestroyed();
 }
 
 // ---------------------------------------------------------------------------
@@ -254,332 +254,332 @@ bool Guided::update(float Dt)
 // FUN_06cf4960 length, FUN_06cf4990 negate, FUN_06cf49b0 add, FUN_06ce7c10 construct)
 // stores floats, so each intermediate is rounded to float where retail stores it.
 // ---------------------------------------------------------------------------
-void Guided::seek(Vector const& TargetPos, Vector const& TargetVel)
+void CSrvGuided::Seek(Vector const& targetPos, Vector const& targetVel)
 {
-    Vector const& MyPos = get_position();
-    Vector RelPos;
-    RelPos.x = (float)((double)TargetPos.x - (double)MyPos.x);
-    RelPos.y = (float)((double)TargetPos.y - (double)MyPos.y);
-    RelPos.z = (float)((double)TargetPos.z - (double)MyPos.z);
+    Vector const& myPos = GetPosition();
+    Vector relPos;
+    relPos.x = (float)((double)targetPos.x - (double)myPos.x);
+    relPos.y = (float)((double)targetPos.y - (double)myPos.y);
+    relPos.z = (float)((double)targetPos.z - (double)myPos.z);
 
-    Vector const MyVel = get_velocity();
-    Vector RelVel;
-    RelVel.x = (float)((double)TargetVel.x - (double)MyVel.x);
-    RelVel.y = (float)((double)TargetVel.y - (double)MyVel.y);
-    RelVel.z = (float)((double)TargetVel.z - (double)MyVel.z);
+    Vector const myVel = GetVelocity();
+    Vector relVel;
+    relVel.x = (float)((double)targetVel.x - (double)myVel.x);
+    relVel.y = (float)((double)targetVel.y - (double)myVel.y);
+    relVel.z = (float)((double)targetVel.z - (double)myVel.z);
 
     // Turn only while the target closes in (strictly negative; unordered does not turn).
     // The summation order (z, y, then x) is retail's.
-    double const Closing =
-        ((double)RelVel.z * (double)RelPos.z +
-         (double)RelVel.y * (double)RelPos.y) +
-        (double)RelVel.x * (double)RelPos.x;
-    if (Closing < 0.0)
+    double const closing =
+        ((double)relVel.z * (double)relPos.z +
+         (double)relVel.y * (double)relPos.y) +
+        (double)relVel.x * (double)relPos.x;
+    if (closing < 0.0)
     {
         // RelPos x RelVel, computed z, then y, then x.
-        Vector Cross;
-        Cross.z = (float)((double)RelVel.y * (double)RelPos.x -
-                                     (double)RelPos.y * (double)RelVel.x);
-        Cross.y = (float)((double)RelPos.z * (double)RelVel.x -
-                                     (double)RelVel.z * (double)RelPos.x);
-        Cross.x = (float)((double)RelVel.z * (double)RelPos.y -
-                                     (double)RelPos.z * (double)RelVel.y);
+        Vector cross;
+        cross.z = (float)((double)relVel.y * (double)relPos.x -
+                                     (double)relPos.y * (double)relVel.x);
+        cross.y = (float)((double)relPos.z * (double)relVel.x -
+                                     (double)relVel.z * (double)relPos.x);
+        cross.x = (float)((double)relVel.z * (double)relPos.y -
+                                     (double)relPos.z * (double)relVel.y);
 
         // No turn below 0.0001f (.rdata:06d66968) or unordered.
-        double const DistSq =
-            ((double)RelPos.z * (double)RelPos.z +
-             (double)RelPos.y * (double)RelPos.y) +
-            (double)RelPos.x * (double)RelPos.x;
-        if (DistSq >= (double)0.0001f)
+        double const distSq =
+            ((double)relPos.z * (double)relPos.z +
+             (double)relPos.y * (double)relPos.y) +
+            (double)relPos.x * (double)relPos.x;
+        if (distSq >= (double)0.0001f)
         {
             // Line-of-sight rate; the reciprocal is rounded to float first.
-            float const InvDistSq = (float)(1.0 / DistSq);
-            Vector Omega;
-            Omega.x = (float)((double)InvDistSq * (double)Cross.x);
-            Omega.y = (float)((double)InvDistSq * (double)Cross.y);
-            Omega.z = (float)((double)InvDistSq * (double)Cross.z);
+            float const invDistSq = (float)(1.0 / distSq);
+            Vector omega;
+            omega.x = (float)((double)invDistSq * (double)cross.x);
+            omega.y = (float)((double)invDistSq * (double)cross.y);
+            omega.z = (float)((double)invDistSq * (double)cross.z);
 
             // Navigation gain 3.0f (.rdata:06d6649c).
-            Vector Desired;
-            Desired.x = (float)(3.0 * (double)Omega.x);
-            Desired.y = (float)(3.0 * (double)Omega.y);
-            Desired.z = (float)(3.0 * (double)Omega.z);
+            Vector desired;
+            desired.x = (float)(3.0 * (double)omega.x);
+            desired.y = (float)(3.0 * (double)omega.y);
+            desired.z = (float)(3.0 * (double)omega.z);
 
             // Summed y, z, then x here (unlike the normalise below).
-            float const Magnitude = (float)std::sqrt(
-                ((double)Desired.y * (double)Desired.y +
-                 (double)Desired.z * (double)Desired.z) +
-                (double)Desired.x * (double)Desired.x);
+            float const magnitude = (float)std::sqrt(
+                ((double)desired.y * (double)desired.y +
+                 (double)desired.z * (double)desired.z) +
+                (double)desired.x * (double)desired.x);
 
-            // Only a strictly larger rate is clamped to MaxAngularVelocity (Munition+0xa0).
-            Archetype::Munition const* const Arch =
-                static_cast<Archetype::Munition const*>(Object->get_archetype());
-            if (Magnitude > Arch->MaxAngularVelocity)
+            // Only a strictly larger rate is clamped to m_MaxAngularVelocity (Munition+0xa0).
+            Archetype::CMunitionArchetype const* const arch =
+                static_cast<Archetype::CMunitionArchetype const*>(m_Object->GetArchetype());
+            if (magnitude > arch->m_MaxAngularVelocity)
             {
                 // Normalise (FUN_06cf4960); the reciprocal stays on the FPU unrounded.
-                double const Length = std::sqrt(
-                    ((double)Desired.x * (double)Desired.x +
-                     (double)Desired.y * (double)Desired.y) +
-                    (double)Desired.z * (double)Desired.z);
-                double const Inverse = 1.0 / Length;
-                Desired.x = (float)((double)Desired.x * Inverse);
-                Desired.y = (float)((double)Desired.y * Inverse);
-                Desired.z = (float)((double)Desired.z * Inverse);
+                double const length = std::sqrt(
+                    ((double)desired.x * (double)desired.x +
+                     (double)desired.y * (double)desired.y) +
+                    (double)desired.z * (double)desired.z);
+                double const inverse = 1.0 / length;
+                desired.x = (float)((double)desired.x * inverse);
+                desired.y = (float)((double)desired.y * inverse);
+                desired.z = (float)((double)desired.z * inverse);
 
-                double const MaxRate = (double)Arch->MaxAngularVelocity;
-                Desired.x = (float)(MaxRate * (double)Desired.x);
-                Desired.y = (float)(MaxRate * (double)Desired.y);
-                Desired.z = (float)(MaxRate * (double)Desired.z);
+                double const maxRate = (double)arch->m_MaxAngularVelocity;
+                desired.x = (float)(maxRate * (double)desired.x);
+                desired.y = (float)(maxRate * (double)desired.y);
+                desired.z = (float)(maxRate * (double)desired.z);
             }
 
-            Vector const AngularVelocity = PhySys::GetAngularVelocityOS(Object);
-            Vector NegAngular;
-            NegAngular.x = -AngularVelocity.x;
-            NegAngular.y = -AngularVelocity.y;
-            NegAngular.z = -AngularVelocity.z;
+            Vector const angularVelocity = PhySys::GetAngularVelocityOS(m_Object);
+            Vector negAngular;
+            negAngular.x = -angularVelocity.x;
+            negAngular.y = -angularVelocity.y;
+            negAngular.z = -angularVelocity.z;
 
             // Transpose of CObject+0x08 (FUN_06cf4a40).
-            Matrix const& Orientation = Object->Orientation;
-            Matrix const Transposed(Orientation.E[0][0], Orientation.E[1][0], Orientation.E[2][0],
-                                    Orientation.E[0][1], Orientation.E[1][1], Orientation.E[2][1],
-                                    Orientation.E[0][2], Orientation.E[1][2], Orientation.E[2][2]);
+            Matrix const& orientation = m_Object->m_Orientation;
+            Matrix const transposed(orientation.e[0][0], orientation.e[1][0], orientation.e[2][0],
+                                    orientation.e[0][1], orientation.e[1][1], orientation.e[2][1],
+                                    orientation.e[0][2], orientation.e[1][2], orientation.e[2][2]);
 
             // The wanted rate in object space.
-            Vector const LocalRate = Guided_TransformMatrix(Transposed, Desired);
+            Vector const localRate = GuidedTransformMatrix(transposed, desired);
 
             // Adding (wanted - current) sets the object-space angular velocity to the wanted one.
-            Vector Change;
-            Change.x = (float)((double)NegAngular.x + (double)LocalRate.x);
-            Change.y = (float)((double)NegAngular.y + (double)LocalRate.y);
-            Change.z = (float)((double)NegAngular.z + (double)LocalRate.z);
-            PhySys::AddToAngularVelocityOS(Object, Change);
+            Vector change;
+            change.x = (float)((double)negAngular.x + (double)localRate.x);
+            change.y = (float)((double)negAngular.y + (double)localRate.y);
+            change.z = (float)((double)negAngular.z + (double)localRate.z);
+            PhySys::AddToAngularVelocityOS(m_Object, change);
         }
     }
 
     // The nose is minus the third rotation column.
-    Vector const Velocity = get_velocity();
-    Transform const& Xform = get_transform();
-    Vector Nose;
-    Nose.z = -Xform.Rotation.E[2][2];
-    Nose.y = -Xform.Rotation.E[1][2];
-    Nose.x = -Xform.Rotation.E[0][2];
+    Vector const velocity = GetVelocity();
+    Transform const& xform = GetTransform();
+    Vector nose;
+    nose.z = -xform.rotation.e[2][2];
+    nose.y = -xform.rotation.e[1][2];
+    nose.x = -xform.rotation.e[0][2];
 
     // Nothing unless flying nose first (strictly positive; double 0.0 at .rdata:06d65538).
-    double const Along =
-        ((double)Nose.z * (double)Velocity.z +
-         (double)Nose.y * (double)Velocity.y) +
-        (double)Velocity.x * (double)Nose.x;
-    if (!(Along > 0.0))
+    double const along =
+        ((double)nose.z * (double)velocity.z +
+         (double)nose.y * (double)velocity.y) +
+        (double)velocity.x * (double)nose.x;
+    if (!(along > 0.0))
         return;
 
-    float const Speed = (float)std::sqrt(
-        ((double)Velocity.z * (double)Velocity.z +
-         (double)Velocity.y * (double)Velocity.y) +
-        (double)Velocity.x * (double)Velocity.x);
+    float const speed = (float)std::sqrt(
+        ((double)velocity.z * (double)velocity.z +
+         (double)velocity.y * (double)velocity.y) +
+        (double)velocity.x * (double)velocity.x);
 
     // Retail fetches the transform again.
-    Transform const& Xform2 = get_transform();
-    Vector Forward;
-    Forward = {-Xform2.Rotation.E[0][2], -Xform2.Rotation.E[1][2], -Xform2.Rotation.E[2][2]};
+    Transform const& xform2 = GetTransform();
+    Vector forward;
+    forward = {-xform2.rotation.e[0][2], -xform2.rotation.e[1][2], -xform2.rotation.e[2][2]};
 
-    Vector Wanted;
-    Wanted.z = (float)((double)Forward.z * (double)Speed);
-    Wanted.y = (float)((double)Forward.y * (double)Speed);
-    Wanted.x = (float)((double)Forward.x * (double)Speed);
+    Vector wanted;
+    wanted.z = (float)((double)forward.z * (double)speed);
+    wanted.y = (float)((double)forward.y * (double)speed);
+    wanted.x = (float)((double)forward.x * (double)speed);
 
-    Vector NegVelocity;
-    NegVelocity.z = -Velocity.z;
-    NegVelocity.y = -Velocity.y;
-    NegVelocity.x = -Velocity.x;
+    Vector negVelocity;
+    negVelocity.z = -velocity.z;
+    negVelocity.y = -velocity.y;
+    negVelocity.x = -velocity.x;
 
     // The whole speed is put back on the nose.
-    Vector Change;
-    Change.z = (float)((double)Wanted.z + (double)NegVelocity.z);
-    Change.y = (float)((double)Wanted.y + (double)NegVelocity.y);
-    Change.x = (float)((double)Wanted.x + (double)NegVelocity.x);
-    PhySys::AddToVelocity(Object, Change);
+    Vector change;
+    change.z = (float)((double)wanted.z + (double)negVelocity.z);
+    change.y = (float)((double)wanted.y + (double)negVelocity.y);
+    change.x = (float)((double)wanted.x + (double)negVelocity.x);
+    PhySys::AddToVelocity(m_Object, change);
 }
 
 // ---------------------------------------------------------------------------
 // LAB_06cf4450 -- vtable +0x158.
 // ---------------------------------------------------------------------------
-bool Guided::destroy(int Kind, unsigned int ObjId)
+bool CSrvGuided::Destroy(int kind, unsigned int objID)
 {
     // GameObject's destroy (FUN_06cee630); its result is not used.
-    GameObject::destroy(Kind, ObjId);
+    CSrvGameObject::Destroy(kind, objID);
 
     // Explode only on a real kill, and not one by a countermeasure (type mask 0x8000000).
-    if (Kind != DESTROY_FUSE)
+    if (kind != DESTROY_FUSE)
         return true;
-    if (OwnerSystem->find_object(ObjId, OBJ_COUNTERMEASURE) != nullptr)
+    if (m_OwnerSystem->FindObject(objID, OBJ_COUNTERMEASURE) != nullptr)
         return true;
 
     // Needs an explosion with a radius and some effect (double 0.0001 at .rdata:06d65190).
-    Archetype::Root* const Arch = Object->get_archetype();
-    if (Arch->ExplosionArch.IsEmpty())
+    Archetype::CRootArchetype* const arch = m_Object->GetArchetype();
+    if (arch->m_ExplosionArch.IsEmpty())
         return true;
-    Archetype::Explosion* const Explosion = Archetype::GetExplosion(Arch->ExplosionArch);
-    if (Explosion == nullptr)
+    Archetype::Explosion* const explosion = Archetype::GetExplosion(arch->m_ExplosionArch);
+    if (explosion == nullptr)
         return true;
-    double const Epsilon = 0.0001;
-    if (!((double)Explosion->Radius > Epsilon))
+    double const epsilon = 0.0001;
+    if (!((double)explosion->m_Radius > epsilon))
         return true;
-    if (!((double)Explosion->Impulse > Epsilon) &&
-        !((double)Explosion->HullDamage > Epsilon) &&
-        !((double)Explosion->EnergyDamage > Epsilon))
+    if (!((double)explosion->m_Impulse > epsilon) &&
+        !((double)explosion->m_HullDamage > epsilon) &&
+        !((double)explosion->m_EnergyDamage > epsilon))
         return true;
 
     // Owner is CGuided+0xe4 (narrowing not null-tested). Cause 6 for a cruise disruptor
     // (Munition+0xac), else 5; retail first stores 4, then overwrites it.
-    ExplosionDamageEvent Blast;
-    Blast.ExplodingObjId = get_id();
-    Blast.InflictorId = cguided()->OwnerId;
-    Archetype::Munition const* const MunitionArch =
-        static_cast<Archetype::Munition const*>(Object->get_archetype());
-    Blast.Cause = MunitionArch->bCruiseDisruptor ? DamageCause::CruiseDisrupter : DamageCause::MissileTorpedo;
-    Blast.Position = get_position();
-    Blast.Explosion = Explosion;
-    Blast.SkipCollisionGroup = nullptr;
-    OwnerSystem->explode(Blast);
+    ExplosionDamageEvent blast;
+    blast.explodingObjID = GetID();
+    blast.inflictorID = Cguided()->m_OwnerID;
+    Archetype::CMunitionArchetype const* const munitionArch =
+        static_cast<Archetype::CMunitionArchetype const*>(m_Object->GetArchetype());
+    blast.cause = munitionArch->m_CruiseDisruptor ? DamageCause::CRUISE_DISRUPTER : DamageCause::MISSILE_TORPEDO;
+    blast.position = GetPosition();
+    blast.explosion = explosion;
+    blast.skipCollisionGroup = nullptr;
+    m_OwnerSystem->Explode(blast);
 
     return true;
 }
 
-// .text:06cf4230 -- Guided's +0x17c, the body Mine::damage_sub_obj ports.
-void Guided::damage_sub_obj(FSubObjDamage const& Hit, DamageList& Damage)
+// .text:06cf4230 -- Guided's +0x17c, the body Mine::DamageSubObj ports.
+void CSrvGuided::DamageSubObj(SubObjDamage const& hit, DamageList& damage)
 {
-    (void)Hit;
-    Damage.bDestroyed = true;
+    (void)hit;
+    damage.m_Destroyed = true;
 }
 
-// .text:06cf4240 -- Guided's +0x180, the body Mine::munition_hit ports.
-void Guided::munition_hit(FMunitionImpact const& Hit, DamageList& Damage)
+// .text:06cf4240 -- Guided's +0x180, the body Mine::MunitionHit ports.
+void CSrvGuided::MunitionHit(MunitionImpact const& hit, DamageList& damage)
 {
-    if (Hit.Munition->Seeker != Archetype::Munition::SeekerNone)
+    if (hit.munition->m_Seeker != Archetype::CMunitionArchetype::SEEKER_NONE)
     {
-        Damage.bDestroyed = true;
+        damage.m_Destroyed = true;
         return;
     }
-    GameObject::munition_hit(Hit, Damage);
+    CSrvGameObject::MunitionHit(hit, damage);
 }
 
 // ---------------------------------------------------------------------------
 // LAB_06cf4270 -- vtable +0x1a4.
 // ---------------------------------------------------------------------------
-void Guided::on_collision(FCollisionEvent const& Hit)
+void CSrvGuided::OnCollision(CollisionEvent const& hit)
 {
-    if (Hit.Other->get_id() == 0)
+    if (hit.other->GetID() == 0)
         return;
 
     // Not null-tested.
-    CGuided* const Cg = cguided();
+    CGuided* const cg = Cguided();
 
     // A player-owned object (CSimple+0xb4; narrowing not null-tested) handles the hit on
     // its own client.
-    if (Hit.Other->csimple()->OwnerPlayer != 0)
+    if (hit.other->Csimple()->m_OwnerPlayer != 0)
         return;
 
-    // StarSystem::munition_collision (FUN_06d0d500). Retail never writes the record's
+    // StarSystem::MunitionCollision (FUN_06d0d500). Retail never writes the record's
     // +0x10..+0x1b (hit position); the port zeroes it.
-    SSPMunitionCollisionInfo Info = {};
-    Info.ProjectileArchId = Object->get_archetype()->Nickname.Id;
-    Info.AttackerId = Cg->OwnerId;
-    Info.ObjectId = Hit.Other->get_id();
-    Info.SubObjId = Hit.OtherSubObjId;
-    OwnerSystem->munition_collision(Info);
+    SPMunitionCollisionInfo info = {};
+    info.projectileArchID = m_Object->GetArchetype()->m_Nickname.m_ID;
+    info.attackerID = cg->m_OwnerID;
+    info.objectID = hit.other->GetID();
+    info.subObjID = hit.otherSubObjID;
+    m_OwnerSystem->MunitionCollision(info);
 }
 
 // ---------------------------------------------------------------------------
 // LAB_06cf4ae0 -- CObjectCB slot 0 on the +0x70 sub-object: something entered the
 // proximity phantom.
 // ---------------------------------------------------------------------------
-void Guided::added(CObject* Obj)
+void CSrvGuided::Added(CObject* obj)
 {
-    CObject* const Root = GetRoot(Obj);
-    unsigned int Id = 0;
-    if (Root != nullptr && IsObjectClass(Root, CObject::ClassSimple))
-        Id = static_cast<CSimple*>(Root)->Id;
+    CObject* const root = GetRoot(obj);
+    unsigned int id = 0;
+    if (root != nullptr && IsObjectClass(root, CObject::CLASS_SIMPLE))
+        id = static_cast<CSimple*>(root)->m_ID;
 
     // The owner is exempt while its owner-safe time runs (narrowing not null-tested).
-    CGuided* const Cg = cguided();
-    if (Id != 0 && Id == Cg->OwnerId && Cg->is_owner_safe())
+    CGuided* const cg = Cguided();
+    if (id != 0 && id == cg->m_OwnerID && cg->IsOwnerSafe())
         return;
 
-    bTriggered = true;
-    TriggerObjId = Id;
+    m_Triggered = true;
+    m_TriggerObjID = id;
 }
 
 // .text:06ce1050 -- CObjectCB slot 1 of Guided's table: nothing.
-void Guided::deleted(CObject* Obj)
+void CSrvGuided::Deleted(CObject* obj)
 {
-    (void)Obj;
+    (void)obj;
 }
 
 // ---------------------------------------------------------------------------
 // LAB_06cf4b50 -- PhySys::Controller slot 4 on +0x60.
 // ---------------------------------------------------------------------------
-void Guided::do_simulation_controller(IVP_Event_Sim* EventSim, IVP_U_Vector<IVP_Core>* CoreList)
+void CSrvGuided::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IVP_Core>* coreList)
 {
-    (void)CoreList;
+    (void)coreList;
 
-    // Only while the motor burns: MotorData (CGuided+0xfc) set and SeekerElapsed (+0x100)
+    // Only while the motor burns: MotorData (CGuided+0xfc) set and m_SeekerElapsed (+0x100)
     // within [Delay (+8), Delay + Lifetime (+0x10)]; an unordered compare also stops it.
-    CGuided* const Cg = cguided();
-    Archetype::MotorData const* const Motor = Cg->MotorArch;
-    if (Motor == nullptr)
+    CGuided* const cg = Cguided();
+    Archetype::MotorData const* const motor = cg->m_MotorArch;
+    if (motor == nullptr)
         return;
-    if (!(Cg->SeekerElapsed >= Motor->Delay))
+    if (!(cg->m_SeekerElapsed >= motor->m_Delay))
         return;
-    double const BurnEnd = (double)Motor->Lifetime + (double)Motor->Delay;
-    if (!(BurnEnd >= (double)Cg->SeekerElapsed))
+    double const burnEnd = (double)motor->m_Lifetime + (double)motor->m_Delay;
+    if (!(burnEnd >= (double)cg->m_SeekerElapsed))
         return;
 
     // Retail re-narrows to re-read the motor.
-    Archetype::MotorData const* const Motor2 = cguided()->MotorArch;
-    Transform const& Xform = get_transform();
-    Vector Axis;
-    Axis = {Xform.Rotation.E[0][2], Xform.Rotation.E[1][2], Xform.Rotation.E[2][2]};
+    Archetype::MotorData const* const motor2 = Cguided()->m_MotorArch;
+    Transform const& xform = GetTransform();
+    Vector axis;
+    axis = {xform.rotation.e[0][2], xform.rotation.e[1][2], xform.rotation.e[2][2]};
 
     // Accel is MotorData+0xc.
-    float const Mass = get_mass();
-    float const Amount = (float)(
-        -(((double)Mass * (double)Motor2->Accel) *
-          (double)EventSim->delta_time));
-    push(Axis, Amount);
+    float const mass = GetMass();
+    float const amount = (float)(
+        -(((double)mass * (double)motor2->m_Accel) *
+          (double)eventSim->delta_time));
+    Push(axis, amount);
 }
 
 // ---------------------------------------------------------------------------
 // LAB_06cf4c10 -- IObjAffect +0x48 on the +4 sub-object.
 // ---------------------------------------------------------------------------
-int Guided::set_target(IObjRW* Target, unsigned short SubTarget, int SourceClient)
+int CSrvGuided::SetTarget(IObjRW* target, unsigned short subTarget, int sourceClient)
 {
-    if (SourceClient == -1)
-        SourceClient = 0;
+    if (sourceClient == -1)
+        sourceClient = 0;
 
     // A non-seeking munition refuses (narrowing not null-tested).
-    if (cguided()->munitionarch()->Seeker == Archetype::Munition::SeekerNone)
+    if (Cguided()->Munitionarch()->m_Seeker == Archetype::CMunitionArchetype::SEEKER_NONE)
         return -3;
 
     // In single player a change from a client is only relayed.
-    bool bChanged = false;
-    if (!SinglePlayer() || SourceClient == 0)
+    bool changed = false;
+    if (!SinglePlayer() || sourceClient == 0)
     {
         // CGuided's set_target / set_sub_target are inlined in retail.
-        CGuided* const Cg = cguided();
-        if (Cg->get_target() != Target || Cg->SubTarget != SubTarget)
+        CGuided* const cg = Cguided();
+        if (cg->GetTarget() != target || cg->m_SubTarget != subTarget)
         {
-            bChanged = true;
-            Cg->set_target(Target);
-            Cg->set_sub_target(SubTarget);
+            changed = true;
+            cg->SetTarget(target);
+            cg->SetSubTarget(subTarget);
         }
 
-        if (SourceClient == 0 && !bChanged)
+        if (sourceClient == 0 && !changed)
             return 0;
     }
 
     // StarSystem FUN_06d0e670 -- IClient XSetTarget.
-    unsigned int const ObjId = get_id();
-    OwnerSystem->notify_set_target(ObjId, SUBOBJ_ID_ROOT, Target, SubTarget, SourceClient);
+    unsigned int const objID = GetID();
+    m_OwnerSystem->NotifySetTarget(objID, SUBOBJ_ID_ROOT, target, subTarget, sourceClient);
 
     return 0;
 }
@@ -589,110 +589,110 @@ int Guided::set_target(IObjRW* Target, unsigned short SubTarget, int SourceClien
 // ===========================================================================
 
 // .text:06d09b90.
-unsigned int Bullet::get_type_bits() const
+unsigned int CSrvBullet::GetTypeBits() const
 {
     return OBJ_BULLET;
 }
 
-CBeam* Bullet::cbeam() const
+CBeam* CSrvBullet::Cbeam() const
 {
-    CObject* const Obj = Object;
-    if (Obj == nullptr || !IsObjectClass(Obj, CObject::ClassBeam))
+    CObject* const obj = m_Object;
+    if (obj == nullptr || !IsObjectClass(obj, CObject::CLASS_BEAM))
         return nullptr;
-    return static_cast<CBeam*>(Obj);
+    return static_cast<CBeam*>(obj);
 }
 
 // ---------------------------------------------------------------------------
 // FUN_06cf4d40 -- vtable +0x164. Same shape as Guided::create.
 // ---------------------------------------------------------------------------
-bool Bullet::create(Archetype::Root* Arch)
+bool CSrvBullet::Create(Archetype::CRootArchetype* arch)
 {
-    Object = CObject::Alloc(CObject::ClassBeam);
+    m_Object = CObject::Alloc(CObject::CLASS_BEAM);
 
-    Arch->create_instance(static_cast<IEngineInstance*>(Object));
+    arch->CreateInstance(static_cast<IEngineInstance*>(m_Object));
 
-    DALib::g_Engine->UpdateInstance(Object->EngineInstanceId, 0, nullptr);
+    DALib::g_Engine->UpdateInstance(m_Object->m_EngineInstanceID, 0, nullptr);
 
     // The CBeam narrowing is not null-tested before open.
-    CObject* Narrowed = Object;
-    if (Narrowed == nullptr || !IsObjectClass(Narrowed, CObject::ClassBeam))
-        Narrowed = nullptr;
-    Narrowed->open(Arch);
+    CObject* narrowed = m_Object;
+    if (narrowed == nullptr || !IsObjectClass(narrowed, CObject::CLASS_BEAM))
+        narrowed = nullptr;
+    narrowed->Open(arch);
 
-    advise(true);
+    Advise(true);
 
-    return get_index() != -1;
+    return GetIndex() != -1;
 }
 
 // .text:06d02cb0 -- the Bullet vtable's +0x168.
-bool Bullet::find(unsigned int const& Id)
+bool CSrvBullet::Find(unsigned int const& id)
 {
-    (void)Id;
+    (void)id;
     return false;
 }
 
 // ---------------------------------------------------------------------------
 // FUN_06cf4dc0 -- vtable +0x16c.
 // ---------------------------------------------------------------------------
-bool Bullet::update(float Dt)
+bool CSrvBullet::Update(float dt)
 {
-    if (!GameObject::update(Dt))
+    if (!CSrvGameObject::Update(dt))
         return false;
 
     // Not null-tested.
-    CBeam* const Cb = cbeam();
-    Cb->update(Dt, CObject::UPDATE_DEFAULT);
+    CBeam* const cb = Cbeam();
+    cb->Update(dt, CObject::UPDATE_DEFAULT);
 
     // A spent lifetime (CProjectile+0xe8 below zero, or unordered) removes it quietly.
-    if (!(Cb->Lifetime >= 0.0f))
-        destroy(DESTROY_VANISH, 0);
+    if (!(cb->m_Lifetime >= 0.0f))
+        Destroy(DESTROY_VANISH, 0);
 
-    return !is_destroyed();
+    return !IsDestroyed();
 }
 
 // .text:06d28880 -- Bullet's +0x17c: nothing.
-void Bullet::damage_sub_obj(FSubObjDamage const& Hit, DamageList& Damage)
+void CSrvBullet::DamageSubObj(SubObjDamage const& hit, DamageList& damage)
 {
-    (void)Hit;
-    (void)Damage;
+    (void)hit;
+    (void)damage;
 }
 
 // .text:06d28880 -- Bullet's +0x180: nothing.
-void Bullet::munition_hit(FMunitionImpact const& Hit, DamageList& Damage)
+void CSrvBullet::MunitionHit(MunitionImpact const& hit, DamageList& damage)
 {
-    (void)Hit;
-    (void)Damage;
+    (void)hit;
+    (void)damage;
 }
 
 // .text:06d28880 -- Bullet's +0x184: nothing.
-void Bullet::explosion_hit(ExplosionDamageEvent const& Blast, DamageList& Damage)
+void CSrvBullet::ExplosionHit(ExplosionDamageEvent const& blast, DamageList& damage)
 {
-    (void)Blast;
-    (void)Damage;
+    (void)blast;
+    (void)damage;
 }
 
 // .text:06d28880 -- Bullet's own +0x1bc: nothing.
-void Bullet::Slot1bc(unsigned int Arg1, unsigned int Arg2)
+void CSrvBullet::Slot1bc(unsigned int arg1, unsigned int arg2)
 {
-    (void)Arg1;
-    (void)Arg2;
+    (void)arg1;
+    (void)arg2;
 }
 
 // ---------------------------------------------------------------------------
 // LAB_06cf4e40 -- vtable +0x1a4.
 // ---------------------------------------------------------------------------
-void Bullet::on_collision(FCollisionEvent const& Hit)
+void CSrvBullet::OnCollision(CollisionEvent const& hit)
 {
     // Owner is CBeam+0xe4 (narrowing not null-tested). Retail never writes the record's
     // +0x10..+0x1b (hit position); the port zeroes it.
-    CBeam* const Cb = cbeam();
-    SSPMunitionCollisionInfo Info = {};
-    Info.ProjectileArchId = Object->get_archetype()->Nickname.Id;
-    Info.AttackerId = Cb->OwnerId;
-    Info.ObjectId = Hit.Other->get_id();
-    Info.SubObjId = Hit.OtherSubObjId;
-    OwnerSystem->munition_collision(Info);
+    CBeam* const cb = Cbeam();
+    SPMunitionCollisionInfo info = {};
+    info.projectileArchID = m_Object->GetArchetype()->m_Nickname.m_ID;
+    info.attackerID = cb->m_OwnerID;
+    info.objectID = hit.other->GetID();
+    info.subObjID = hit.otherSubObjID;
+    m_OwnerSystem->MunitionCollision(info);
 
     // The round is spent.
-    destroy(DESTROY_FUSE, Hit.Other->get_id());
+    Destroy(DESTROY_FUSE, hit.other->GetID());
 }

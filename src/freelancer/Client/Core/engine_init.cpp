@@ -25,7 +25,7 @@
 #include "dacom.h"
 #include "Core/dataconfig_progress.h"
 #include "Common/Fonts/font_atlas.h"
-#include "Common/Fonts/font_string.h"   // FHudWideText, FHudWideText::Reserve / FHudWideText::Free
+#include "Common/Fonts/font_string.h"   // HUDWideText, HUDWideText::Reserve / HUDWideText::Free
 #include "GameFlow/gameflow.h"
 #include "Core/client_state.h"  // GetIntroFocusState (FUN_00575430)
 #include "Space/space_app.h"   // GetSpaceState (FUN_0054bd30)
@@ -65,16 +65,16 @@
 #pragma comment(lib, "winmm.lib")
 
 // RenderMgr.cpp .data (declared in globals.h).
-int G_FpuPrecisionWanted = 0x35; // DAT_00610848
-int G_FpuPrecisionFound = 0x18;  // DAT_0061084c
+int g_FpuPrecisionWanted = 0x35; // DAT_00610848
+int g_FpuPrecisionFound = 0x18;  // DAT_0061084c
 
 // DAT_0067ecb4 (.bss 0; declared in globals.h).
-Win3D* G_WinDebugRoot = nullptr;
+CWin3D* g_WinDebugRoot = nullptr;
 
 namespace
 {
-    const char kMainCppPath[] = "E:\\FL\\Scratch\\Source\\Client\\main.cpp";
-    const char kRenderMgrCppPath[] = "E:\\FL\\Scratch\\Source\\Client\\cmn\\RenderMgr.cpp";
+    const char g_MainCppPath[] = "E:\\FL\\Scratch\\Source\\Client\\main.cpp";
+    const char g_RenderMgrCppPath[] = "E:\\FL\\Scratch\\Source\\Client\\cmn\\RenderMgr.cpp";
 
     // The message loop FUN_005b1300 inlines after every stage: the body of FUN_005b0b60 except
     // that WM_QUIT only makes InitializeEngine return 0 -- the exit code is not stored.
@@ -82,18 +82,18 @@ namespace
     {
         // FUN_0041ef20 drains the DirectInput mouse queue first.
         MouseDispatchEvents();
-        MSG Msg;
-        while (PeekMessageA(&Msg, nullptr, 0, 0, PM_NOREMOVE))
+        MSG msg;
+        while (PeekMessageA(&msg, nullptr, 0, 0, PM_NOREMOVE))
         {
-            if (!GetMessageA(&Msg, nullptr, 0, 0))
+            if (!GetMessageA(&msg, nullptr, 0, 0))
                 return false;
-            IMEFocus* const Ime = IMEFocus::GetSingleton();
-            if ((Ime == nullptr || !Ime->IgnoreHotKey(&Msg)) &&
-                !KeyMapRouteInputMessage(Msg.message, (unsigned)Msg.wParam,
-                                         (unsigned)Msg.lParam))
+            IMEFocus* const ime = IMEFocus::GetSingleton();
+            if ((ime == nullptr || !ime->IgnoreHotKey(&msg)) &&
+                !KeyMapRouteInputMessage(msg.message, (unsigned)msg.wParam,
+                                         (unsigned)msg.lParam))
             {
-                TranslateMessage(&Msg);
-                DispatchMessageA(&Msg);
+                TranslateMessage(&msg);
+                DispatchMessageA(&msg);
             }
         }
         return true;
@@ -101,13 +101,13 @@ namespace
 
     // RTTI .?AUDataConfigPump@@ : DataConfig::ProgressCB, vftable 0x005e6ab8 = {LAB_005b1fe0}.
     // No data members; InitializeEngine keeps one on the stack for DataConfig::startup.
-    struct DataConfigPump : public DataConfig::ProgressCB
+    struct CDataConfigPump : public DataConfig::CProgressCB
     {
         // LAB_005b1fe0 (thiscall, RET 4): the value string is not read. The same loop as
         // PumpInitMessages; WM_QUIT returns 1, an empty queue 0.
-        int OnProgress(char const* ValueString) override
+        int OnProgress(char const* valueString) override
         {
-            (void)ValueString;
+            (void)valueString;
             return PumpInitMessages() ? 0 : 1;
         }
     };
@@ -115,29 +115,29 @@ namespace
     // Inlined twice in FUN_005b1300: message ids 0xd7 (pipeline startup) or 0xc9 (no display
     // mode), with built-in fallbacks; drop the render device, force the cursor visible, show
     // the box and exit.
-    __declspec(noreturn) void ShowEngineFatalError(unsigned int MessageIds)
+    __declspec(noreturn) void ShowEngineFatalError(unsigned int messageIDs)
     {
-        wchar_t Caption[0x100];
-        if (GetIdsStringWWithRawFallback(IDS_FREELANCER_FATAL_ERROR, Caption, 0x100) == 0)
-            wcscpy(Caption, L"Freelancer Fatal Error");
-        wchar_t Message[0x1000];
-        if (GetIdsStringWWithRawFallback(MessageIds, Message, 0x1000) == 0)
-            wcscpy(Message, L"Freelancer has encountered a fatal error and will now terminate.\n");
+        wchar_t caption[0x100];
+        if (GetIDsStringWWithRawFallback(IDS_FREELANCER_FATAL_ERROR, caption, 0x100) == 0)
+            wcscpy(caption, L"Freelancer Fatal Error");
+        wchar_t message[0x1000];
+        if (GetIDsStringWWithRawFallback(messageIDs, message, 0x1000) == 0)
+            wcscpy(message, L"Freelancer has encountered a fatal error and will now terminate.\n");
         ShutdownRenderMgr(true);
         while (ShowCursor(TRUE) < 0)
         {
         }
-        MessageBoxW(g_client.window, Message, Caption, 0x10030);
+        MessageBoxW(g_Client.window, message, caption, 0x10030);
         exit(1);
     }
 
     // FUN_004247a0.
     bool StartupRenderPipeline()
     {
-        IRenderPipeline* const Pipeline = DALib::g_Pipeline;
-        if (Pipeline == nullptr)
+        IRenderPipeline* const pipeline = DALib::g_Pipeline;
+        if (pipeline == nullptr)
             return false;
-        return Pipeline->Startup(nullptr) >= 0;
+        return pipeline->Startup(nullptr) >= 0;
     }
 
 }
@@ -145,39 +145,39 @@ namespace
     // FUN_00424ce0 (cdecl): try the mode; a windowed mode
     // with a non-zero options size then retries with Format 32/24/16 (WantedZ any); after that
     // the options object itself; failing all of it, lay the window out at 640x480 windowed.
-    bool SetRenderModeWithFallback(HWND Hwnd, const DisplaySettings* Mode)
+    bool SetRenderModeWithFallback(HWND hwnd, const DisplaySettings* mode)
     {
-        DisplaySettings Local;
-        memcpy(&Local, Mode, offsetof(DisplaySettings, options));
-        bool bOk = RenderMgrCreateBuffers(Hwnd, &Local, &g_display);
-        if (bOk)
+        DisplaySettings local;
+        memcpy(&local, mode, offsetof(DisplaySettings, m_Options));
+        bool ok = RenderMgrCreateBuffers(hwnd, &local, &g_Display);
+        if (ok)
             return true;
 
-        if (Local.fullscreen == 0)
+        if (local.m_Fullscreen == 0)
         {
-            if (g_display.width == 0)
+            if (g_Display.m_Width == 0)
             {
-                ApplyGameWindowLayout(Hwnd, false, 0x280, 0x1e0);
-                return bOk;
+                ApplyGameWindowLayout(hwnd, false, 0x280, 0x1e0);
+                return ok;
             }
-            if (g_display.height != 0)
+            if (g_Display.m_Height != 0)
             {
-                const int kFormats[3] = {0x20, 0x18, 0x10};
-                for (unsigned Index = 0; Index < 3; ++Index)
+                const int FORMATS[3] = {0x20, 0x18, 0x10};
+                for (unsigned index = 0; index < 3; ++index)
                 {
-                    Local.color_bpp = kFormats[Index];
-                    Local.depth_bpp = -1;
-                    bOk = RenderMgrCreateBuffers(Hwnd, &Local, &g_display);
-                    if (bOk)
+                    local.m_ColorBpp = FORMATS[index];
+                    local.m_DepthBpp = -1;
+                    ok = RenderMgrCreateBuffers(hwnd, &local, &g_Display);
+                    if (ok)
                         return true;
                 }
             }
         }
 
-        if (g_display.width != 0 && g_display.height != 0)
-            return RenderMgrCreateBuffers(Hwnd, &g_display, &g_display);
-        ApplyGameWindowLayout(Hwnd, false, 0x280, 0x1e0);
-        return bOk;
+        if (g_Display.m_Width != 0 && g_Display.m_Height != 0)
+            return RenderMgrCreateBuffers(hwnd, &g_Display, &g_Display);
+        ApplyGameWindowLayout(hwnd, false, 0x280, 0x1e0);
+        return ok;
     }
 
 namespace
@@ -186,78 +186,78 @@ namespace
     // the ladder is {mode size and Format, 800x600 at that Format, 800x600x16}; without one the
     // first rung is 800x600x16, or 1024x768x32 on an adapter reporting more than 16 MB of video
     // memory (QueryDeviceAbility 3, >> 20) and ability 4. WantedZ is always "any".
-    bool SelectInitialRenderMode(HWND Hwnd, const DisplaySettings* Mode, char bFullscreen)
+    bool SelectInitialRenderMode(HWND hwnd, const DisplaySettings* mode, char fullscreen)
     {
-        DisplaySettings Local;
-        Local.mode_field00 = -1;
-        Local.refresh_rate = 0x3c;
-        Local.stencil_bpp = 0;
-        Local.interval = 1;
-        Local.buffer_count = 2;
-        Local.border = 1;
+        DisplaySettings local;
+        local.m_ModeField00 = -1;
+        local.m_RefreshRate = 0x3c;
+        local.m_StencilBpp = 0;
+        local.m_Interval = 1;
+        local.m_BufferCount = 2;
+        local.m_Border = 1;
 
-        unsigned Width;
-        unsigned Height;
-        int Format;
-        if (Mode->width != 0 && Mode->height != 0)
+        unsigned width;
+        unsigned height;
+        int format;
+        if (mode->m_Width != 0 && mode->m_Height != 0)
         {
-            memcpy(&Local, Mode, offsetof(DisplaySettings, options));
-            Width = (unsigned)Local.width;
-            Height = (unsigned)Local.height;
-            Format = Local.color_bpp;
+            memcpy(&local, mode, offsetof(DisplaySettings, m_Options));
+            width = (unsigned)local.m_Width;
+            height = (unsigned)local.m_Height;
+            format = local.m_ColorBpp;
         }
         else
         {
-            // Local.width/height/color_bpp stay unset: every rung below writes them.
-            Local.fullscreen = bFullscreen;
-            unsigned long VideoMemory = 0;
-            DALib::g_Pipeline->QueryDeviceAbility(3, &VideoMemory);
-            Width = 0x320;
-            Height = 0x258;
-            Format = 0x10;
-            VideoMemory >>= 20;
-            if (VideoMemory >= 0x11)
+            // Local.width/height/m_ColorBpp stay unset: every rung below writes them.
+            local.m_Fullscreen = fullscreen;
+            unsigned long videoMemory = 0;
+            DALib::g_Pipeline->QueryDeviceAbility(3, &videoMemory);
+            width = 0x320;
+            height = 0x258;
+            format = 0x10;
+            videoMemory >>= 20;
+            if (videoMemory >= 0x11)
             {
-                unsigned long Ability4 = 0;
-                DALib::g_Pipeline->QueryDeviceAbility(4, &Ability4);
-                Format = 0x20;
-                if (Ability4 != 0)
+                unsigned long ability4 = 0;
+                DALib::g_Pipeline->QueryDeviceAbility(4, &ability4);
+                format = 0x20;
+                if (ability4 != 0)
                 {
-                    Width = 0x400;
-                    Height = 0x300;
+                    width = 0x400;
+                    height = 0x300;
                 }
             }
             // Port-only: full screen with no saved [Display] size on a 32-bit capable adapter,
             // the first rung is the desktop's own size when it is at least 800x600 and at least
             // as wide as 4:3 -- a widescreen monitor starts native instead of stretching 1024x768.
-            int DesktopWidth = 0;
-            int DesktopHeight = 0;
-            if (bFullscreen != 0 && Format == 32 && WidescreenGetDesktopSize(&DesktopWidth, &DesktopHeight) &&
-                DesktopWidth >= 800 && DesktopHeight >= 600 &&
-                DesktopWidth * 3 >= DesktopHeight * 4)
+            int desktopWidth = 0;
+            int desktopHeight = 0;
+            if (fullscreen != 0 && format == 32 && WidescreenGetDesktopSize(&desktopWidth, &desktopHeight) &&
+                desktopWidth >= 800 && desktopHeight >= 600 &&
+                desktopWidth * 3 >= desktopHeight * 4)
             {
-                Width = (unsigned)DesktopWidth;
-                Height = (unsigned)DesktopHeight;
+                width = (unsigned)desktopWidth;
+                height = (unsigned)desktopHeight;
             }
         }
 
-        const unsigned Rungs[3][3] = {
-            {Width, Height, (unsigned)Format},
-            {0x320, 0x258, (unsigned)Format},
+        const unsigned rungs[3][3] = {
+            {width, height, (unsigned)format},
+            {0x320, 0x258, (unsigned)format},
             {0x320, 0x258, 0x10},
         };
-        Local.depth_bpp = -1;
-        bool bOk = false;
-        for (unsigned Index = 0; Index < 3; ++Index)
+        local.m_DepthBpp = -1;
+        bool ok = false;
+        for (unsigned index = 0; index < 3; ++index)
         {
-            Local.width = (int)Rungs[Index][0];
-            Local.height = (int)Rungs[Index][1];
-            Local.color_bpp = (int)Rungs[Index][2];
-            bOk = RenderMgrCreateBuffers(Hwnd, &Local, &g_display);
-            if (bOk)
+            local.m_Width = (int)rungs[index][0];
+            local.m_Height = (int)rungs[index][1];
+            local.m_ColorBpp = (int)rungs[index][2];
+            ok = RenderMgrCreateBuffers(hwnd, &local, &g_Display);
+            if (ok)
                 break;
         }
-        return bOk;
+        return ok;
     }
 
     // FUN_005b1300's three [Startup] movies: movie.dll's MediaPlayer, linked through its import
@@ -268,16 +268,16 @@ namespace
             (MediaPlayer::Approach)0); // DAT_0067eccc, zero .bss, never written
         MediaPlayer::Startup();
 
-        for (unsigned Index = 0; Index < 3; ++Index)
+        for (unsigned index = 0; index < 3; ++index)
         {
-            const FClientPathString& Movie = g_display.movie_files[Index];
-            if (Movie.Length == 0)
+            const ClientPathString& movie = g_Display.m_MovieFiles[index];
+            if (movie.m_Length == 0)
                 continue;
 
             // FUN_00402180: _vsnprintf into a 0x2000-byte buffer, "%s\%s" (data path, movie).
-            char Path[0x2000];
-            _snprintf(Path, 0x2000, "%s\\%s", g_display.data_path.Text, Movie.Text);
-            MediaPlayer::PlayMovie(g_client.window, g_display.fullscreen != 0, Path);
+            char path[0x2000];
+            _snprintf(path, 0x2000, "%s\\%s", g_Display.m_DataPath.m_Text, movie.m_Text);
+            MediaPlayer::PlayMovie(g_Client.window, g_Display.m_Fullscreen != 0, path);
             if (MediaPlayer::UpdateMovie())
             {
                 do
@@ -303,49 +303,49 @@ namespace
     // The inlined "append a wide string" block FUN_005b0220 repeats after every string it
     // fetches: nothing for an empty Source, else grow the text to old + len + 1 (FUN_004142a0),
     // wcsncpy len chars after the old text, terminate.
-    void LowMachineWarningAppend(FHudWideText* Text, wchar_t const* Source)
+    void LowMachineWarningAppend(HUDWideText* text, wchar_t const* source)
     {
-        int const Length = (int)wcslen(Source);
-        if (Length <= 0)
+        int const length = (int)wcslen(source);
+        if (length <= 0)
             return;
-        int const Old = Text->Text != nullptr ? (int)wcslen(Text->Text) : 0;
-        int const Total = Old + Length;
-        Text->Reserve((unsigned)(Total + 1));
-        wcsncpy(Text->Text + Old, Source, (size_t)Length);
-        Text->Text[Total] = 0;
+        int const old = text->m_Text != nullptr ? (int)wcslen(text->m_Text) : 0;
+        int const total = old + length;
+        text->Reserve((unsigned)(total + 1));
+        wcsncpy(text->m_Text + old, source, (size_t)length);
+        text->m_Text[total] = 0;
     }
 
     // One warning line: the ids string (L"" when the lookup returns 0), then L"\n\n".
-    void LowMachineWarningAppendIds(FHudWideText* Text, unsigned Ids)
+    void LowMachineWarningAppendIDs(HUDWideText* text, unsigned ids)
     {
-        wchar_t Line[0x100];
-        if (GetIdsStringWWithRawFallback(Ids, Line, 0x100) == 0) // FUN_004347e0
-            wcscpy(Line, L"");
-        LowMachineWarningAppend(Text, Line);
-        LowMachineWarningAppend(Text, L"\n\n");
+        wchar_t line[0x100];
+        if (GetIDsStringWWithRawFallback(ids, line, 0x100) == 0) // FUN_004347e0
+            wcscpy(line, L"");
+        LowMachineWarningAppend(text, line);
+        LowMachineWarningAppend(text, L"\n\n");
     }
 
     // FUN_005b0220 (cdecl): the low-machine warning text for InitializeEngine. True when the
     // text is non-empty.
-    bool BuildLowMachineWarning(FHudWideText* Text)
+    bool BuildLowMachineWarning(HUDWideText* text)
     {
         // Retail quirk: dwLength is never set before GlobalMemoryStatus.
-        MEMORYSTATUS Status;
-        GlobalMemoryStatus(&Status);
-        int const TotalPhysMb = (int)(Status.dwTotalPhys >> 20);
-        int const AvailVirtualMb = (int)(Status.dwAvailVirtual >> 20);
+        MEMORYSTATUS status;
+        GlobalMemoryStatus(&status);
+        int const totalPhysMb = (int)(status.dwTotalPhys >> 20);
+        int const availVirtualMb = (int)(status.dwAvailVirtual >> 20);
 
-        if (TotalPhysMb < 0x78)
+        if (totalPhysMb < 0x78)
         {
             // Under 120 MB of RAM. The skip flag (DAT_0067a439) ends it here.
             if (GetSkipMachineWarnings())
                 goto Done;
-            LowMachineWarningAppendIds(Text, IDS_WARN_BELOW_MINIMUM_MEMORY);
+            LowMachineWarningAppendIDs(text, IDS_WARN_BELOW_MINIMUM_MEMORY);
         }
-        else if (AvailVirtualMb < 0x190)
+        else if (availVirtualMb < 0x190)
         {
             // Under 400 MB of free virtual memory.
-            LowMachineWarningAppendIds(Text, IDS_WARN_LOW_VIRTUAL_MEMORY);
+            LowMachineWarningAppendIDs(text, IDS_WARN_LOW_VIRTUAL_MEMORY);
         }
 
         // The pipeline's ability 0xf selects {none, 0xcd, 0xce, 0xcf} (a local table, indexed
@@ -353,71 +353,71 @@ namespace
         if (GetSkipMachineWarnings())
             goto Done;
         {
-            unsigned long Level = 0;
-            DALib::g_Pipeline->QueryDeviceAbility(0xf, &Level);
-            if (Level != 0)
+            unsigned long level = 0;
+            DALib::g_Pipeline->QueryDeviceAbility(0xf, &level);
+            if (level != 0)
             {
-                unsigned const LevelIds[4] = {0, 0xcd, 0xce, 0xcf};
-                LowMachineWarningAppendIds(Text, LevelIds[Level]);
+                unsigned const levelIDs[4] = {0, 0xcd, 0xce, 0xcf};
+                LowMachineWarningAppendIDs(text, levelIDs[level]);
             }
         }
 
     Done:
-        return Text->Text != nullptr && wcslen(Text->Text) != 0;
+        return text->m_Text != nullptr && wcslen(text->m_Text) != 0;
     }
 
     // FUN_005b05a0 -- the DLGPROC of dialog 0x82.
-    INT_PTR CALLBACK LowMachineWarningDialogProc(HWND Dialog, UINT Message, WPARAM WParam,
-                                                 LPARAM LParam)
+    INT_PTR CALLBACK LowMachineWarningDialogProc(HWND dialog, UINT message, WPARAM wParam,
+                                                 LPARAM lParam)
     {
-        if (Message == WM_INITDIALOG)
+        if (message == WM_INITDIALOG)
         {
             // The check box is checked and enabled while warnings are not skipped. Each missing
             // string becomes L"".
-            wchar_t Buffer[0x100];
-            if (GetIdsStringWWithRawFallback(IDS_FREELANCER_CRITICAL_WARNING, Buffer, 0x100) == 0)
-                wcscpy(Buffer, L"");
-            SetWindowTextW(Dialog, Buffer);
-            SetWindowTextW(GetDlgItem(Dialog, 0x83), *reinterpret_cast<wchar_t**>(LParam));
+            wchar_t buffer[0x100];
+            if (GetIDsStringWWithRawFallback(IDS_FREELANCER_CRITICAL_WARNING, buffer, 0x100) == 0)
+                wcscpy(buffer, L"");
+            SetWindowTextW(dialog, buffer);
+            SetWindowTextW(GetDlgItem(dialog, 0x83), *reinterpret_cast<wchar_t**>(lParam));
 
-            HWND const CheckBox = GetDlgItem(Dialog, 0x84);
-            if (GetIdsStringWWithRawFallback(IDS_STARTUP_CHECK_EVERY_TIME, Buffer, 0x100) == 0)
-                wcscpy(Buffer, L"");
-            SetWindowTextW(CheckBox, Buffer);
-            SendMessageA(CheckBox, BM_SETCHECK, GetSkipMachineWarnings() ? 0 : 1, 0);
-            EnableWindow(CheckBox, GetSkipMachineWarnings() ? FALSE : TRUE);
+            HWND const checkBox = GetDlgItem(dialog, 0x84);
+            if (GetIDsStringWWithRawFallback(IDS_STARTUP_CHECK_EVERY_TIME, buffer, 0x100) == 0)
+                wcscpy(buffer, L"");
+            SetWindowTextW(checkBox, buffer);
+            SendMessageA(checkBox, BM_SETCHECK, GetSkipMachineWarnings() ? 0 : 1, 0);
+            EnableWindow(checkBox, GetSkipMachineWarnings() ? FALSE : TRUE);
 
-            HWND const Label = GetDlgItem(Dialog, 0x85);
-            if (GetIdsStringWWithRawFallback(IDS_STARTUP_CONTINUE_QUESTION, Buffer, 0x100) == 0)
-                wcscpy(Buffer, L"");
-            SetWindowTextW(Label, Buffer);
+            HWND const label = GetDlgItem(dialog, 0x85);
+            if (GetIDsStringWWithRawFallback(IDS_STARTUP_CONTINUE_QUESTION, buffer, 0x100) == 0)
+                wcscpy(buffer, L"");
+            SetWindowTextW(label, buffer);
 
-            HWND const YesButton = GetDlgItem(Dialog, 6);
-            if (GetIdsStringWWithRawFallback(IDS_YES, Buffer, 0x100) == 0)
-                wcscpy(Buffer, L"");
-            SetWindowTextW(YesButton, Buffer);
+            HWND const yesButton = GetDlgItem(dialog, 6);
+            if (GetIDsStringWWithRawFallback(IDS_YES, buffer, 0x100) == 0)
+                wcscpy(buffer, L"");
+            SetWindowTextW(yesButton, buffer);
 
-            HWND const NoButton = GetDlgItem(Dialog, 7);
-            if (GetIdsStringWWithRawFallback(IDS_NO, Buffer, 0x100) == 0)
-                wcscpy(Buffer, L"");
-            SetWindowTextW(NoButton, Buffer);
+            HWND const noButton = GetDlgItem(dialog, 7);
+            if (GetIDsStringWWithRawFallback(IDS_NO, buffer, 0x100) == 0)
+                wcscpy(buffer, L"");
+            SetWindowTextW(noButton, buffer);
             return 1;
         }
-        if (Message != WM_COMMAND)
+        if (message != WM_COMMAND)
             return 0;
 
         // BM_GETCHECK first, then the whole wParam is switched on.
-        LRESULT const Checked = SendMessageA(GetDlgItem(Dialog, 0x84), BM_GETCHECK, 0, 0);
-        switch (WParam)
+        LRESULT const checked = SendMessageA(GetDlgItem(dialog, 0x84), BM_GETCHECK, 0, 0);
+        switch (wParam)
         {
         case IDOK:
         case IDYES:
-            SetSkipMachineWarnings(Checked == 0);
-            EndDialog(Dialog, 1);
+            SetSkipMachineWarnings(checked == 0);
+            EndDialog(dialog, 1);
             return 1;
         case IDCANCEL:
         case IDNO:
-            EndDialog(Dialog, 2);
+            EndDialog(dialog, 2);
             return 1;
         default:
             return 0;
@@ -426,137 +426,137 @@ namespace
     }
 }
 
-float G_RenderGamma = 1.3f;  // DAT_00610858
-int G_bRenderDither = 1;     // DAT_0061085c
-int G_RenderMipFilter = 1;   // DAT_00610860
+float g_RenderGamma = 1.3f;  // DAT_00610858
+int g_RenderDither = 1;     // DAT_0061085c
+int g_RenderMipFilter = 1;   // DAT_00610860
 
 bool RenderMgrApplyGamma()
 {
     // FUN_00424510. A null pipeline returns false.
-    bool bOk = false;
-    IRenderPipeline* const Pipe = DALib::g_Pipeline;
-    if (Pipe == nullptr)
-        return bOk;
+    bool ok = false;
+    IRenderPipeline* const pipe = DALib::g_Pipeline;
+    if (pipe == nullptr)
+        return ok;
 
     // A failed QueryInterface skips straight to the release test.
-    IGammaControl* Gamma = nullptr;
-    if (Pipe->QueryInterface(Iids::GammaControl, reinterpret_cast<void**>(&Gamma)) == 0)
+    IGammaControl* gamma = nullptr;
+    if (pipe->QueryInterface(Iids::g_GammaControl, reinterpret_cast<void**>(&gamma)) == 0)
     {
         // Result unread.
-        Gamma->SetGammaEnable((unsigned char)g_display.fullscreen);
-        bOk = Gamma->SetGammaFunction(kRpGammaRed | kRpGammaGreen | kRpGammaBlue, G_RenderGamma,
+        gamma->SetGammaEnable((unsigned char)g_Display.m_Fullscreen);
+        ok = gamma->SetGammaFunction(RP_GAMMA_RED | RP_GAMMA_GREEN | RP_GAMMA_BLUE, g_RenderGamma,
                                       0.0f, 1.0f, 0.0f) >= 0;
     }
-    if (Gamma != nullptr)
-        Gamma->Release();
-    return bOk;
+    if (gamma != nullptr)
+        gamma->Release();
+    return ok;
 }
 
-void ApplyGammaRampOption(float Value)
+void ApplyGammaRampOption(float value)
 {
     // LAB_004244e0: a value below 0 (or unordered) does nothing; the add is done in double.
-    if (!(Value >= 0.0f))
+    if (!(value >= 0.0f))
         return;
-    G_RenderGamma = (float)((double)Value + 1.0);
+    g_RenderGamma = (float)((double)value + 1.0);
     RenderMgrApplyGamma();
 }
 
-void ApplyDitherControlOption(float Value)
+void ApplyDitherControlOption(float value)
 {
     // LAB_00424630: below 0.3 (or unordered) stores 0; the compare is in double.
-    G_bRenderDither = 1;
-    if (!((double)Value >= 0.3))
-        G_bRenderDither = 0;
+    g_RenderDither = 1;
+    if (!((double)value >= 0.3))
+        g_RenderDither = 0;
 }
 
-void ApplyMipFilterControlOption(float Value)
+void ApplyMipFilterControlOption(float value)
 {
     // LAB_004246d0: 1 whatever the value.
-    (void)Value;
-    G_RenderMipFilter = 1;
+    (void)value;
+    g_RenderMipFilter = 1;
 }
 
 // FUN_004249c0 (cdecl): create the device buffers for
 // a mode and bring everything that depends on the surface size up to date.
-bool RenderMgrCreateBuffers(HWND Hwnd, const DisplaySettings* Mode, DisplaySettings* Out)
+bool RenderMgrCreateBuffers(HWND hwnd, const DisplaySettings* mode, DisplaySettings* out)
 {
-    IRenderPipeline* const Pipeline = DALib::g_Pipeline;
-    if (Pipeline == nullptr)
+    IRenderPipeline* const pipeline = DALib::g_Pipeline;
+    if (pipeline == nullptr)
         return false;
-    if (Mode->width == 0 || Mode->height == 0)
+    if (mode->m_Width == 0 || mode->m_Height == 0)
         return false;
 
-    DisplaySettings Local;
-    memcpy(&Local, Mode, offsetof(DisplaySettings, options));
-    G_bRenderPostCreate = false; // DAT_00610864
+    DisplaySettings local;
+    memcpy(&local, mode, offsetof(DisplaySettings, m_Options));
+    g_RenderPostCreate = false; // DAT_00610864
 
-    if (Local.fullscreen == 0)
+    if (local.m_Fullscreen == 0)
     {
         // Windowed -- adapter format and depth, and never larger than the desktop.
-        Local.color_bpp = -1;
-        Local.depth_bpp = -1;
-        RECT Desktop;
-        GetWindowRect(GetDesktopWindow(), &Desktop);
-        const unsigned DesktopRight = (unsigned)Desktop.right;
-        if (DesktopRight < (unsigned)Local.width ||
-            (unsigned)Desktop.bottom < (unsigned)Local.height)
+        local.m_ColorBpp = -1;
+        local.m_DepthBpp = -1;
+        RECT desktop;
+        GetWindowRect(GetDesktopWindow(), &desktop);
+        const unsigned desktopRight = (unsigned)desktop.right;
+        if (desktopRight < (unsigned)local.m_Width ||
+            (unsigned)desktop.bottom < (unsigned)local.m_Height)
         {
-            Local.width = (int)DesktopRight;
-            Local.height = (int)((DesktopRight * 3) >> 2);
+            local.m_Width = (int)desktopRight;
+            local.m_Height = (int)((desktopRight * 3) >> 2);
         }
     }
 
-    Local.depth_bpp = -1;
-    Local.mode_field00 = -1;
-    bool bLaidOut = false;
-    if (Local.fullscreen != 0)
+    local.m_DepthBpp = -1;
+    local.m_ModeField00 = -1;
+    bool laidOut = false;
+    if (local.m_Fullscreen != 0)
     {
-        ApplyGameWindowLayout(Hwnd, true, (unsigned)Local.width,
-                              (unsigned)Local.height);
-        bLaidOut = true;
+        ApplyGameWindowLayout(hwnd, true, (unsigned)local.m_Width,
+                              (unsigned)local.m_Height);
+        laidOut = true;
     }
 
-    if (Pipeline->CreateBuffers(Hwnd, reinterpret_cast<int*>(&Local), reinterpret_cast<int*>(Out)) !=
+    if (pipeline->CreateBuffers(hwnd, reinterpret_cast<int*>(&local), reinterpret_cast<int*>(out)) !=
         0)
     {
-        FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: RenderMgr - failed to create_buffers(%d,%d) %d,%d\n",
-              kRenderMgrCppPath, 0x240, Local.width, Local.height, Local.color_bpp,
-              Local.depth_bpp);
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: RenderMgr - failed to create_buffers(%d,%d) %d,%d\n",
+              g_RenderMgrCppPath, 0x240, local.m_Width, local.m_Height, local.m_ColorBpp,
+              local.m_DepthBpp);
         return false;
     }
 
     RenderMgrApplyGamma(); // result unread
 
-    if (DALib::g_VertexBuffer->VbMgrInit(reinterpret_cast<void*>(1), reinterpret_cast<void*>(0x252),
+    if (DALib::g_VertexBuffer->VBMgrInit(reinterpret_cast<void*>(1), reinterpret_cast<void*>(0x252),
                                        reinterpret_cast<void*>(0xfc00), nullptr) != 0)
     {
-        FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %s", kRenderMgrCppPath, 0x24b,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_RenderMgrCppPath, 0x24b,
               "unable to initialize VertexBuffer manager\n");
         return false;
     }
 
-    if (!bLaidOut)
-        ApplyGameWindowLayout(Hwnd, Out->fullscreen != 0, (unsigned)Out->width,
-                              (unsigned)Out->height);
+    if (!laidOut)
+        ApplyGameWindowLayout(hwnd, out->m_Fullscreen != 0, (unsigned)out->m_Width,
+                              (unsigned)out->m_Height);
 
     // Restore the FPU precision the renderer wants if the device changed it.
-    const unsigned int Control = _control87(0, 0);
-    G_FpuPrecisionFound = ((Control & _MCW_PC) == _PC_24) ? 24 : 53;
-    if (G_FpuPrecisionFound != G_FpuPrecisionWanted)
+    const unsigned int control = _control87(0, 0);
+    g_FpuPrecisionFound = ((control & _MCW_PC) == _PC_24) ? 24 : 53;
+    if (g_FpuPrecisionFound != g_FpuPrecisionWanted)
     {
-        if (G_FpuPrecisionWanted == 24)
+        if (g_FpuPrecisionWanted == 24)
             _control87(_PC_24, _MCW_PC);
-        else if (G_FpuPrecisionWanted == 53)
+        else if (g_FpuPrecisionWanted == 53)
             _control87(_PC_53, _MCW_PC);
         else
             _control87(0, 0);
     }
 
     // FUN_00421620: the full-surface viewport.
-    Win3DSetViewportRect(0, 0, (int)G_RenderSurfaceWidth,
-                         (int)G_RenderSurfaceHeight,
+    Win3DSetViewportRect(0, 0, (int)g_RenderSurfaceWidth,
+                         (int)g_RenderSurfaceHeight,
                          "E:\\FL\\Scratch\\Source\\Client\\cmn\\RenderMgr.cpp", 0x269);
-    InitializeRichText((int)G_RenderSurfaceHeight);
+    InitializeRichText((int)g_RenderSurfaceHeight);
     ReinitializeRichTextFonts();
     // FUN_004213d0(w, h), both arguments unread: render-state defaults.
     Win3DResetState();
@@ -565,197 +565,197 @@ bool RenderMgrCreateBuffers(HWND Hwnd, const DisplaySettings* Mode, DisplaySetti
     FontDeviceReset();
     // FUN_0059dcc0(w, h): the UI scene camera viewport {0, 0, w - 1, h - 1}.
     {
-        int ViewRect[4];
-        ViewRect[0] = 0;
-        ViewRect[1] = 0;
-        ViewRect[2] = (int)G_RenderSurfaceWidth - 1;
-        ViewRect[3] = (int)G_RenderSurfaceHeight - 1;
-        GetWin3DSceneCamera()->SetViewportEx(ViewRect, 1);
+        int viewRect[4];
+        viewRect[0] = 0;
+        viewRect[1] = 0;
+        viewRect[2] = (int)g_RenderSurfaceWidth - 1;
+        viewRect[3] = (int)g_RenderSurfaceHeight - 1;
+        GetWin3DSceneCamera()->SetViewportEx(viewRect, 1);
     }
     // The current client state's slot 11 Resize: space_app.cpp, gameflow.cpp /
     // client_state.cpp (shared LAB_00437400), mission_briefing.cpp.
-    if (g_client.current_state != nullptr)
+    if (g_Client.currentState != nullptr)
     {
-        g_client.current_state->Resize((int)G_RenderSurfaceWidth,
-                                       (int)G_RenderSurfaceHeight);
+        g_Client.currentState->Resize((int)g_RenderSurfaceWidth,
+                                       (int)g_RenderSurfaceHeight);
     }
-    MouseSetEnabled(ClientAppIsActive(), (int)G_RenderSurfaceWidth,
-                    (int)G_RenderSurfaceHeight, G_bRenderSurfaceFullscreen);
-    G_bRenderPostCreate = true;
+    MouseSetEnabled(ClientAppIsActive(), (int)g_RenderSurfaceWidth,
+                    (int)g_RenderSurfaceHeight, g_RenderSurfaceFullscreen);
+    g_RenderPostCreate = true;
     return true;
 }
 
 // FUN_004247c0.
-void ShutdownRenderMgr(bool bRestoreWindowedMode)
+void ShutdownRenderMgr(bool restoreWindowedMode)
 {
-    if (G_bRenderMgrShuttingDown)
+    if (g_RenderMgrShuttingDown)
     {
         // A nested call only clears the latch.
-        G_bRenderMgrShuttingDown = false;
+        g_RenderMgrShuttingDown = false;
         return;
     }
 
-    HWND const Hwnd = G_RenderMgrWindow;
-    G_bRenderMgrShuttingDown = true;
-    ApplyGameWindowLayout(Hwnd, false, 10, 10);
-    if (DALib::g_Pipeline != nullptr && bRestoreWindowedMode)
+    HWND const hwnd = g_RenderMgrWindow;
+    g_RenderMgrShuttingDown = true;
+    ApplyGameWindowLayout(hwnd, false, 10, 10);
+    if (DALib::g_Pipeline != nullptr && restoreWindowedMode)
     {
-        if (g_display.width != 0 && g_display.height != 0 && g_display.fullscreen != 0)
+        if (g_Display.m_Width != 0 && g_Display.m_Height != 0 && g_Display.m_Fullscreen != 0)
         {
-            DisplaySettings Windowed;
-            memcpy(&Windowed, &g_display, offsetof(DisplaySettings, options));
-            Windowed.fullscreen = 0;
-            SetRenderModeWithFallback(Hwnd, &Windowed);
+            DisplaySettings windowed;
+            memcpy(&windowed, &g_Display, offsetof(DisplaySettings, m_Options));
+            windowed.m_Fullscreen = 0;
+            SetRenderModeWithFallback(hwnd, &windowed);
         }
-        DALib::g_VertexBuffer->VbMgrReleaseAll();  // +0x10
-        DALib::g_Pipeline->DestroyGpuResources(); // +0x38
+        DALib::g_VertexBuffer->VBMgrReleaseAll();  // +0x10
+        DALib::g_Pipeline->DestroyGPUResources(); // +0x38
     }
-    G_bRenderMgrShuttingDown = false;
+    g_RenderMgrShuttingDown = false;
 }
 
 // The ToolTip and Rollover objects the client pre-init creates. Both use the nickname as the class
 // name; retail ignores the return values. WINFACTORY<ToolTip> is in nn_tooltip.cpp,
 // WINFACTORY<Rollover> in nn_rollover.cpp.
-static void MenuUiInitToolTipAndRollover()
+static void MenuUIInitToolTipAndRollover()
 {
     WinFactoryCreate("ToolTip", "ToolTip", nullptr, nullptr);
     WinFactoryCreate("Rollover", "Rollover", nullptr, nullptr);
 }
 
-// FUN_005b1300 -- Client/main.cpp InitializeEngine, cdecl(FClientCommandLine*).
-bool InitializeEngine(const FClientCommandLine* CommandLine)
+// FUN_005b1300 -- Client/main.cpp InitializeEngine, cdecl(ClientCommandLine*).
+bool InitializeEngine(const ClientCommandLine* commandLine)
 {
-    if (!DALib::Startup(g_client.window, nullptr))
+    if (!DALib::Startup(g_Client.window, nullptr))
         return false;
-    DALib::OpenData(g_display.data_path.c_str());
+    DALib::OpenData(g_Display.m_DataPath.CStr());
     if (!PumpInitMessages())
         return false;
 
     if (DALib::g_Data == nullptr)
     {
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: could not find DATA directory (%s)\n", kMainCppPath,
-              0x2f8, g_display.data_path.Text);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: could not find DATA directory (%s)\n", g_MainCppPath,
+              0x2f8, g_Display.m_DataPath.m_Text);
         return false;
     }
     if (DALib::g_Hardpoint == nullptr)
     {
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: missing DA component (%s)\n", kMainCppPath, 0x2fd,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: missing DA component (%s)\n", g_MainCppPath, 0x2fd,
               "IHardpoint");
         return false;
     }
     if (DALib::g_Renderer == nullptr)
     {
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: missing DA component (%s)\n", kMainCppPath, 0x302,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: missing DA component (%s)\n", g_MainCppPath, 0x302,
               "IRenderer");
         return false;
     }
     if (DALib::g_TextureLib == nullptr)
     {
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: missing DA component (%s)\n", kMainCppPath, 0x307,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: missing DA component (%s)\n", g_MainCppPath, 0x307,
               "ITextureLibrary");
         return false;
     }
     if (DALib::g_MaterialLib == nullptr)
     {
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: missing DA component (%s)\n", kMainCppPath, 0x30c,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: missing DA component (%s)\n", g_MainCppPath, 0x30c,
               "IMaterialLibrary");
         return false;
     }
     if (DALib::g_VertexBuffer == nullptr)
     {
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: missing DA component (%s)\n", kMainCppPath, 0x311,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: missing DA component (%s)\n", g_MainCppPath, 0x311,
               "IVertexBufferManager");
         return false;
     }
     if (DALib::g_Alchemy == nullptr)
     {
         // Reported, not fatal.
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: missing DA component (%s)\n", kMainCppPath, 0x316,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: missing DA component (%s)\n", g_MainCppPath, 0x316,
               "IAlchemy");
     }
     if (DALib::g_MaterialBatcher == nullptr)
     {
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: missing DA component (%s)\n", kMainCppPath, 0x31b,
-              Iids::MaterialBatcher2);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: missing DA component (%s)\n", g_MainCppPath, 0x31b,
+              Iids::g_MaterialBatcher2);
         return false;
     }
     if (!PumpInitMessages())
         return false;
 
     Async::Startup();
-    Timing::init();
+    Timing::Init();
     if (!StartupRenderPipeline())
         ShowEngineFatalError(IDS_ERR_DIRECTX_INIT_FAILED);
 
     // The local render mode PerfOptions.ini's [Display] may overwrite.
-    DisplaySettings Mode;
-    Mode.mode_field00 = -1;
-    Mode.refresh_rate = 0x3c;
-    Mode.width = 0;
-    Mode.height = 0;
-    Mode.color_bpp = -1;
-    Mode.depth_bpp = -1;
-    Mode.stencil_bpp = 0;
-    Mode.interval = 1;
-    Mode.buffer_count = 2;
-    Mode.border = 1;
-    Mode.fullscreen = 1;
-    static_assert(offsetof(DisplaySettings, height) == offsetof(DisplaySettings, width) + 4 &&
-                      offsetof(DisplaySettings, color_bpp) == offsetof(DisplaySettings, width) + 8 &&
-                      offsetof(DisplaySettings, depth_bpp) == offsetof(DisplaySettings, width) + 12,
+    DisplaySettings mode;
+    mode.m_ModeField00 = -1;
+    mode.m_RefreshRate = 0x3c;
+    mode.m_Width = 0;
+    mode.m_Height = 0;
+    mode.m_ColorBpp = -1;
+    mode.m_DepthBpp = -1;
+    mode.m_StencilBpp = 0;
+    mode.m_Interval = 1;
+    mode.m_BufferCount = 2;
+    mode.m_Border = 1;
+    mode.m_Fullscreen = 1;
+    static_assert(offsetof(DisplaySettings, m_Height) == offsetof(DisplaySettings, m_Width) + 4 &&
+                      offsetof(DisplaySettings, m_ColorBpp) == offsetof(DisplaySettings, m_Width) + 8 &&
+                      offsetof(DisplaySettings, m_DepthBpp) == offsetof(DisplaySettings, m_Width) + 12,
                   "FPerfDisplaySettings mirrors mode +0x08..+0x14");
-    const bool bPerfOptionsCurrent =
-        LoadPerfOptions("PerfOptions.ini", reinterpret_cast<FPerfDisplaySettings*>(&Mode.width));
+    const bool perfOptionsCurrent =
+        LoadPerfOptions("PerfOptions.ini", reinterpret_cast<PerfDisplaySettings*>(&mode.m_Width));
 
     // The low-machine warning. With text: show the cursor until visible (counting the extra
     // calls), run dialog 0x82, hide it extra + 1 times, free the text (not zeroed); anything
     // but 1 from the dialog fails InitializeEngine.
     {
-        FHudWideText WarningText;
-        WarningText.Text = nullptr;
-        WarningText.Capacity = 0;
-        if (!BuildLowMachineWarning(&WarningText))
+        HUDWideText warningText;
+        warningText.m_Text = nullptr;
+        warningText.m_Capacity = 0;
+        if (!BuildLowMachineWarning(&warningText))
         {
-            WarningText.Free();
+            warningText.Free();
         }
         else
         {
-            int ExtraShows = 0;
+            int extraShows = 0;
             if (ShowCursor(TRUE) < 0)
             {
                 do
                 {
-                    ++ExtraShows;
+                    ++extraShows;
                 } while (ShowCursor(TRUE) < 0);
             }
-            INT_PTR const Result =
-                DialogBoxParamA(g_client.resources, MAKEINTRESOURCEA(0x82), g_client.window,
+            INT_PTR const result =
+                DialogBoxParamA(g_Client.resources, MAKEINTRESOURCEA(0x82), g_Client.window,
                                 LowMachineWarningDialogProc,
-                                reinterpret_cast<LPARAM>(&WarningText));
-            if (ExtraShows >= 0)
+                                reinterpret_cast<LPARAM>(&warningText));
+            if (extraShows >= 0)
             {
-                ++ExtraShows;
+                ++extraShows;
                 do
                 {
                     ShowCursor(FALSE);
-                    --ExtraShows;
-                } while (ExtraShows != 0);
+                    --extraShows;
+                } while (extraShows != 0);
             }
-            bool const bAccepted = Result == 1;
-            if (WarningText.Text != nullptr)
-                free(WarningText.Text);
-            if (!bAccepted)
+            bool const accepted = result == 1;
+            if (warningText.m_Text != nullptr)
+                free(warningText.m_Text);
+            if (!accepted)
                 return false;
         }
     }
 
-    Mode.ApplyCmdlineOverrides(CommandLine);
-    if (!SelectInitialRenderMode(g_client.window, &Mode, Mode.fullscreen))
+    mode.ApplyCmdlineOverrides(commandLine);
+    if (!SelectInitialRenderMode(g_Client.window, &mode, mode.m_Fullscreen))
         ShowEngineFatalError(IDS_ERR_NO_3D_VIDEO_CARD);
 
-    if (!bPerfOptionsCurrent)
+    if (!perfOptionsCurrent)
     {
-        NnPreferences::SeedGraphicsDefaults(); // FUN_004a9380 (result not read)
+        CNNPreferences::SeedGraphicsDefaults(); // FUN_004a9380 (result not read)
         ApplyChangedPerfOptions(); // FUN_005b40f0
     }
     // FUN_005b3ec0 writes [Display] from the options object.
@@ -766,52 +766,52 @@ bool InitializeEngine(const FClientCommandLine* CommandLine)
         return false;
 
     // The startup picture: width (unsigned compare) and colour bits pick one of four.
-    char const* SplashPath = nullptr;
-    if ((unsigned)g_display.width >= 1280)
+    char const* splashPath = nullptr;
+    if ((unsigned)g_Display.m_Width >= 1280)
     {
-        if (g_display.color_bpp == 32)
-            SplashPath = "../Data/Interface/Intro/images/startupscreen_1280.tga";
+        if (g_Display.m_ColorBpp == 32)
+            splashPath = "../Data/Interface/Intro/images/startupscreen_1280.tga";
         else
-            SplashPath = "../Data/Interface/Intro/images/startupscreen_1280_16.bmp";
+            splashPath = "../Data/Interface/Intro/images/startupscreen_1280_16.bmp";
     }
-    else if (g_display.color_bpp == 32)
+    else if (g_Display.m_ColorBpp == 32)
     {
-        SplashPath = "../Data/Interface/Intro/images/startupscreen.tga";
+        splashPath = "../Data/Interface/Intro/images/startupscreen.tga";
     }
     else
     {
-        SplashPath = "../Data/Interface/Intro/images/startupscreen_16.bmp";
+        splashPath = "../Data/Interface/Intro/images/startupscreen_16.bmp";
     }
 
     // The loading screen is registered with Common.dll, gets the same picture as its Image,
     // and runs once.
     LoadingScreenRegister();              // FUN_00579180
-    LoadingScreenSetImage(SplashPath);    // FUN_00579220
+    LoadingScreenSetImage(splashPath);    // FUN_00579220
     LoadingScreenStart();                 // FUN_00579290
 
     // A stack Image shows the picture for two frames, then drops its BigImage. The object
     // itself lives to the end of the function.
-    Image Splash;
-    Win3DSetViewport(nullptr, kMainCppPath, 0x3a4);   // FUN_00422610(0, main.cpp, 0x3a4)
+    CUIImage splash;
+    Win3DSetViewport(nullptr, g_MainCppPath, 0x3a4);   // FUN_00422610(0, main.cpp, 0x3a4)
     Win3DSetPipelineClearColor(0.0f, 0.0f, 0.0f, 1.0f); // FUN_004214d0
-    if (Splash.Load(SplashPath))                        // FUN_00565430
+    if (splash.Load(splashPath))                        // FUN_00565430
     {
         if (BeginClientRenderFrame()) // FUN_00424f30
         {
             ClearWin3DBuffers(0x4100); // FUN_004215e0
-            Splash.Draw();             // FUN_00565a10
+            splash.Draw();             // FUN_00565a10
             EndClientRenderScene();    // FUN_00425080
             PresentClientRenderFrame(); // FUN_00425140
         }
         if (BeginClientRenderFrame())
         {
             ClearWin3DBuffers(0x4100);
-            Splash.Draw();
+            splash.Draw();
             EndClientRenderScene();
             PresentClientRenderFrame();
         }
     }
-    Splash.Release(); // FUN_005650d0
+    splash.Release(); // FUN_005650d0
 
     RefreshLoadingProgress();
     if (!PumpInitMessages())
@@ -820,21 +820,21 @@ bool InitializeEngine(const FClientCommandLine* CommandLine)
     srand(timeGetTime());
     if (CreateID("Freelancer") == 0)
     {
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: %s", kMainCppPath, 0x3d1,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_MainCppPath, 0x3d1,
               "Failed to initialize global ID maker instance.\n");
         return false;
     }
 
     RefreshLoadingProgress();
     // A stack DataConfigPump pumps messages for every [Data] value DataConfig::startup reads.
-    DataConfigPump Pump;
-    const int ConfigResult = DataConfig::startup(g_display.ini_path.c_str(),
-                                                 &Archetype::GCliObjFactory, &Pump);
-    if (ConfigResult == 1)
+    CDataConfigPump pump;
+    const int configResult = DataConfig::Startup(g_Display.m_INIPath.CStr(),
+                                                 &Archetype::g_CliObjFactory, &pump);
+    if (configResult == 1)
         return false;
-    if (ConfigResult != 0)
+    if (configResult != 0)
     {
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: %s", kMainCppPath, 0x3e1,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_MainCppPath, 0x3e1,
               "Config::startup() failed.\n");
         return false;
     }
@@ -847,15 +847,15 @@ bool InitializeEngine(const FClientCommandLine* CommandLine)
     ChatRegisterTextStyles();
     // FUN_005b0c30 -- freelancer.ini's client [Data] keys, its [Resources] DLLs and
     // audio\SoundCFG.ini; the result is not read.
-    LoadClientIniData(g_display.ini_path.c_str());
+    LoadClientINIData(g_Display.m_INIPath.CStr());
     if (!PumpInitMessages())
         return false;
 
     RefreshLoadingProgress();
-    Win3DStartupManager(g_display.width, g_display.height);
-    InitUiSoundTable(); // FUN_00564520
+    Win3DStartupManager(g_Display.m_Width, g_Display.m_Height);
+    InitUISoundTable(); // FUN_00564520
     // No factory answers to "WinDebug", so this stores null (see globals.h).
-    G_WinDebugRoot = WinFactoryCreate("WinDebug", "WinDebug", nullptr, nullptr);
+    g_WinDebugRoot = WinFactoryCreate("WinDebug", "WinDebug", nullptr, nullptr);
     if (!PumpInitMessages())
         return false;
 
@@ -873,11 +873,11 @@ bool InitializeEngine(const FClientCommandLine* CommandLine)
     GetMissionBriefingState()->PreInit(); // LAB_0043d170
 
     EnsureClientIMEFocus();                                   // FUN_00564060
-    InitializeRichText((int)G_RenderSurfaceHeight);
+    InitializeRichText((int)g_RenderSurfaceHeight);
     ReinitializeRichTextFonts();
-    DeviceTRC::set_image_root(g_display.data_path.c_str());
+    CDeviceTRC::SetImageRoot(g_Display.m_DataPath.CStr());
     ChatInit();                                               // FUN_004690c0
-    MenuUiInitToolTipAndRollover(); // FUN_0059db20("ToolTip") + FUN_0059db20("Rollover")
+    MenuUIInitToolTipAndRollover(); // FUN_0059db20("ToolTip") + FUN_0059db20("Rollover")
     RefreshLoadingProgress();
     WarmUpEffectShapes(); // FUN_004f70d0
     RefreshLoadingProgress();
@@ -896,21 +896,21 @@ bool InitializeEngine(const FClientCommandLine* CommandLine)
 // 0xC-byte descriptor {size 0xC, "3DMathEngine", 0} on the stack and calls
 // DACOM_Acquire()->CreateInstance (vtable +0x0C). No cache here: retail's callers keep their
 // own DAT_ statics. No null check on the manager, as retail.
-I3DMathEngine* __cdecl Acquire3DMathEngine()
+CI3DMathEngine* __cdecl Acquire3DMathEngine()
 {
-    struct FMathEngineDesc
+    struct MathEngineDesc
     {
-        unsigned long Size;
-        const char* Name;
-        void* Implementation;
+        unsigned long size;
+        const char* name;
+        void* implementation;
     };
 
-    FMathEngineDesc Desc;
-    Desc.Size = 0xC;
-    Desc.Name = "3DMathEngine";
-    Desc.Implementation = nullptr;
+    MathEngineDesc desc;
+    desc.size = 0xC;
+    desc.name = "3DMathEngine";
+    desc.implementation = nullptr;
 
-    void* Instance = nullptr;
-    DACOM_Acquire()->CreateInstance(reinterpret_cast<AGGDESC*>(&Desc), &Instance);
-    return static_cast<I3DMathEngine*>(Instance);
+    void* instance = nullptr;
+    DACOM_Acquire()->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), &instance);
+    return static_cast<CI3DMathEngine*>(instance);
 }

@@ -7,109 +7,109 @@
 #include "Space/Effects/effect_type_list.h"
 #include "Space/Effects/effect_base.h"
 
-FEffectTypeBucket G_EffectTypeBuckets[kEffectTypeBucketCount] = {};
+EffectTypeBucket g_EffectTypeBuckets[EFFECT_TYPE_BUCKET_COUNT] = {};
 
 namespace
 {
-    void** NodePrev(void* Node)
+    void** NodePrev(void* node)
     {
-        return &static_cast<FEffectTypeLink*>(Node)->Prev;
+        return &static_cast<EffectTypeLink*>(node)->prev;
     }
 
-    void** NodeNext(void* Node)
+    void** NodeNext(void* node)
     {
-        return &static_cast<FEffectTypeLink*>(Node)->Next;
+        return &static_cast<EffectTypeLink*>(node)->next;
     }
 
-    // The owning effect's LinkSelf.
-    void* NodeOwner(void* Node)
+    // The owning effect's m_LinkSelf.
+    void* NodeOwner(void* node)
     {
-        return static_cast<FEffectTypeLink*>(Node)->Owner;
+        return static_cast<EffectTypeLink*>(node)->owner;
     }
 
-    void* EffectLinkNode(FEffectBase* Effect)
+    void* EffectLinkNode(CEffectBase* effect)
     {
-        return &Effect->LinkPrev;
+        return &effect->m_LinkPrev;
     }
 }
 
-void FEffectTypeBucket::PushFront(void* Node)
+void EffectTypeBucket::PushFront(void* node)
 {
     // FUN_004fc920 (on the bucket): only the node is tested.
-    if (Node == nullptr)
+    if (node == nullptr)
         return;
 
-    *NodeNext(Node) = Head;
-    *NodePrev(Node) = nullptr;
-    if (Head != nullptr)
+    *NodeNext(node) = m_Head;
+    *NodePrev(node) = nullptr;
+    if (m_Head != nullptr)
     {
-        *NodePrev(Head) = Node;
-        Head = Node;
-        ++Count;
+        *NodePrev(m_Head) = node;
+        m_Head = node;
+        ++m_Count;
         return;
     }
-    Tail = Node;
-    Head = Node;
-    ++Count;
+    m_Tail = node;
+    m_Head = node;
+    ++m_Count;
 }
 
-void FEffectBase::LinkToTypeList()
+void CEffectBase::LinkToTypeList()
 {
     // FUN_004f7af0: no test of `this`, no range test on the type id.
-    if (LinkSelf != nullptr)
+    if (m_LinkSelf != nullptr)
         return;
-    if ((EffectFlags & kEffectFlagDeactivated) != 0)
+    if ((m_EffectFlags & EFFECT_FLAG_DEACTIVATED) != 0)
         return;
 
-    unsigned const TypeId = EffectTypeId;
+    unsigned const typeID = m_EffectTypeID;
 
-    void* const Node = EffectLinkNode(this);
-    LinkSelf = this;
-    G_EffectTypeBuckets[TypeId].PushFront(Node);
-    RefCount += 1;
+    void* const node = EffectLinkNode(this);
+    m_LinkSelf = this;
+    g_EffectTypeBuckets[typeID].PushFront(node);
+    m_RefCount += 1;
 }
 
-void EffectTypeListUnlinkAndRelease(void* EffectPtr)
+void EffectTypeListUnlinkAndRelease(void* effectPtr)
 {
     // Inlined in retail's bucket walk, FUN_004f7140 and FUN_004f73c0: only a linked effect is
     // touched; +0x68 is cleared FIRST, the +0x60 node is unlinked from bucket[+0x5c], the bucket
     // count drops, then the link's reference is released (signed; below 1 deletes).
-    FEffectBase* const Effect = static_cast<FEffectBase*>(EffectPtr);
-    if (Effect->LinkSelf == nullptr)
+    CEffectBase* const effect = static_cast<CEffectBase*>(effectPtr);
+    if (effect->m_LinkSelf == nullptr)
         return;
 
-    FEffectTypeBucket* const Bucket = &G_EffectTypeBuckets[Effect->EffectTypeId];
-    void* const Node = EffectLinkNode(Effect);
-    Effect->LinkSelf = nullptr;
+    EffectTypeBucket* const bucket = &g_EffectTypeBuckets[effect->m_EffectTypeID];
+    void* const node = EffectLinkNode(effect);
+    effect->m_LinkSelf = nullptr;
 
-    void* const Prev = *NodePrev(Node);
-    void* const Next = *NodeNext(Node);
-    if (Prev == nullptr)
+    void* const prev = *NodePrev(node);
+    void* const next = *NodeNext(node);
+    if (prev == nullptr)
     {
-        Bucket->Head = Next;
-        if (Next != nullptr)
-            *NodePrev(Next) = nullptr;
+        bucket->m_Head = next;
+        if (next != nullptr)
+            *NodePrev(next) = nullptr;
         else
-            Bucket->Tail = nullptr;
+            bucket->m_Tail = nullptr;
     }
-    else if (Next == nullptr)
+    else if (next == nullptr)
     {
-        Bucket->Tail = Prev;
-        *NodeNext(Prev) = nullptr;
+        bucket->m_Tail = prev;
+        *NodeNext(prev) = nullptr;
     }
     else
     {
-        *NodeNext(Prev) = Next;
-        *NodePrev(Next) = Prev;
+        *NodeNext(prev) = next;
+        *NodePrev(next) = prev;
     }
-    *NodePrev(Node) = nullptr;
-    *NodeNext(Node) = nullptr;
-    --Bucket->Count;
+    *NodePrev(node) = nullptr;
+    *NodeNext(node) = nullptr;
+    --bucket->m_Count;
 
-    int const Remaining = (int)Effect->RefCount - 1;
-    Effect->RefCount = (unsigned)Remaining;
-    if (Remaining <= 0)
-        delete Effect;
+    int const remaining = (int)effect->m_RefCount - 1;
+    effect->m_RefCount = (unsigned)remaining;
+    if (remaining <= 0)
+        delete effect;
 }
 
 void EffectTypeListKillAll()
@@ -118,14 +118,14 @@ void EffectTypeListKillAll()
     // head, take the head's effect (node +8, i.e. Effect+0x68), run its slot +4 (kill -- which
     // links it if needed), then unlink it and drop the link's reference. The head is re-read
     // each time, so the loop ends when the bucket is empty.
-    for (int Index = 0; Index < kEffectTypeBucketCount; ++Index)
+    for (int index = 0; index < EFFECT_TYPE_BUCKET_COUNT; ++index)
     {
-        FEffectTypeBucket* const Bucket = &G_EffectTypeBuckets[Index];
-        while (Bucket->Head != nullptr)
+        EffectTypeBucket* const bucket = &g_EffectTypeBuckets[index];
+        while (bucket->m_Head != nullptr)
         {
-            FEffectBase* const Effect = static_cast<FEffectBase*>(NodeOwner(Bucket->Head));
-            Effect->Kill();
-            EffectTypeListUnlinkAndRelease(Effect);
+            CEffectBase* const effect = static_cast<CEffectBase*>(NodeOwner(bucket->m_Head));
+            effect->Kill();
+            EffectTypeListUnlinkAndRelease(effect);
         }
     }
 }

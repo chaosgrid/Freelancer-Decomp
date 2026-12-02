@@ -8,16 +8,16 @@
 #include "Space/HUD/hud_waypoint.h"
 
 #include "NeuroNet/Missions/best_path.h"
-#include "Core/player_state.h" // GetPlayerStarSystemIdRetail (FUN_004c4830)
-#include "Space/client_gameobj.h"         // FClientGameobj, FClientSolarGameobj (FUN_005475b0)
-#include "Space/client_objdb.h"           // ClientObjDb_RegisterGameobj (FUN_00540c30)
+#include "Core/player_state.h" // GetPlayerStarSystemIDRetail (FUN_004c4830)
+#include "Space/client_gameobj.h"         // CClientGameobj, CClientSolarGameobj (FUN_005475b0)
+#include "Space/client_objdb.h"           // ClientObjDB_RegisterGameobj (FUN_00540c30)
 #include "Core/game_options.h"           // GetGameOption (FUN_005792b0)
-#include "Interface/event_handler.h"   // FSpaceCommand, SpaceSendCommand (FUN_0054bcb0)
+#include "Interface/event_handler.h"   // SpaceCommand, SpaceSendCommand (FUN_0054bcb0)
 #include "Common/mouse.h"          // GetClientMouseCursorDrawFlag (FUN_0041dd90)
-#include "NeuroNet/nn_messaging.h"           // NnVoiceEnqueue (FUN_00489e80)
+#include "NeuroNet/nn_messaging.h"           // NNVoiceEnqueue (FUN_00489e80)
 #include "Space/player_behavior.h"        // GetPlayerObjRW (FUN_0054baf0)
-#include "Space/player_spawn.h"           // the player waypoint list, GetPlayerConnectionId
-#include "Space/Environment/star_sphere.h"            // Win3DIdentityRotation3x3 (FUN_004215b0)
+#include "Space/player_spawn.h"           // the player waypoint list, GetPlayerConnectionID
+#include "Space/Environment/star_sphere.h"            // Win3DIdentityRotation3X3 (FUN_004215b0)
 
 #include "common_archetype.h"
 #include "common_cobject.h"
@@ -34,192 +34,192 @@
 #include <stdio.h>
 #include <string.h>
 
-static_assert(sizeof(HUD_Waypoint) == 0x390, "retail HUD_Waypoint is 0x390 bytes");
+static_assert(sizeof(CHUD_Waypoint) == 0x390, "retail CHUD_Waypoint is 0x390 bytes");
 
 namespace
 {
     // DAT_00674bc8.
-    HUD_Waypoint* G_HudWaypoint = nullptr;
+    CHUD_Waypoint* g_HUDWaypoint = nullptr;
 
     // LAB_004f3aa0 (static initializer): DAT_00674bb4 = CreateID("objective_reached").
-    unsigned const G_VoiceObjectiveReached = CreateID("objective_reached");
+    unsigned const VOICE_OBJECTIVE_REACHED = CreateID("objective_reached");
 
     // DAT_005d97b8 15.0f, DAT_005ca230 100.0f, DAT_005c99c8 0.01f, DAT_005d97b4 150.0f,
     // DAT_005c8a60 16.0f, DAT_005d7e80 300.0f, DAT_005d97b0 250.0f, DAT_005c77f4 pi / 180
     // (float), DAT_005ca228 2.0 (double).
-    float const kScaleZeroDistance = 15.0f;
-    float const kScaleFullDistance = 100.0f;
-    float const kScalePerMeter = 0.01f;
-    float const kReachedDistance = 150.0f;
-    float const kBestPathMatchSq = 16.0f;
-    float const kUserPickDistance = 300.0f;
-    float const kSpinDegPerSecond = 250.0f;
-    float const kDegToRad = 0.0174532924f;
-    double const kSameSpotAxis = 2.0;
+    float const SCALE_ZERO_DISTANCE = 15.0f;
+    float const SCALE_FULL_DISTANCE = 100.0f;
+    float const SCALE_PER_METER = 0.01f;
+    float const REACHED_DISTANCE = 150.0f;
+    float const BEST_PATH_MATCH_SQ = 16.0f;
+    float const USER_PICK_DISTANCE = 300.0f;
+    float const SPIN_DEG_PER_SECOND = 250.0f;
+    float const DEG_TO_RAD = 0.0174532924f;
+    double const SAME_SPOT_AXIS = 2.0;
 
     // FUN_00489e80(Id, 0) -- the NN voice queue (nn_messaging.cpp).
-    void QueueWaypointVoice(unsigned VoiceId)
+    void QueueWaypointVoice(unsigned voiceID)
     {
-        NnVoiceEnqueue(VoiceId, 0);
+        NNVoiceEnqueue(voiceID, 0);
     }
 
-    IObjRW* WatchedObjRw(BaseWatcher const& Watcher)
+    IObjRW* WatchedObjRw(BaseWatcher const& watcher)
     {
-        return WatchedObject(Watcher);
+        return WatchedObject(watcher);
     }
 
     // The client gameobj behind a watched IObjRW (retail calls its extension slots straight
     // through the IObjRW vftable).
-    FClientGameobj* AsGameobj(IObjRW* Obj)
+    CClientGameobj* AsGameobj(IObjRW* obj)
     {
-        return static_cast<FClientGameobj*>(static_cast<IObjInspectImpl*>(Obj));
+        return static_cast<CClientGameobj*>(static_cast<IObjInspectImpl*>(obj));
     }
 
     // The release sequence retail inlines three times: with a watched waypoint, its slot 87
     // (MarkForRemoval) with 1, then the watcher dropped.
-    void ReleaseWaypointObject(BaseWatcher& Watcher)
+    void ReleaseWaypointObject(BaseWatcher& watcher)
     {
-        IObjRW* const Obj = WatchedObjRw(Watcher);
-        if (Obj == nullptr)
+        IObjRW* const obj = WatchedObjRw(watcher);
+        if (obj == nullptr)
             return;
-        AsGameobj(Obj)->MarkForRemoval(true);
-        Watcher.set(nullptr);
+        AsGameobj(obj)->MarkForRemoval(true);
+        watcher.Set(nullptr);
     }
 
     // Command 0x1c (target) on object ObjectId, through FUN_0054bcb0.
-    void SendTargetCommand(unsigned ObjectId)
+    void SendTargetCommand(unsigned objectID)
     {
-        FSpaceCommand Command = {};
-        Command.Id = USER_SET_TARGET;
-        Command.ObjectId = ObjectId;
-        Command.SubObjectId = SUBOBJ_ID_NONE;
-        Command.Byte26 = 1;
-        SpaceSendCommand(&Command);
+        SpaceCommand command = {};
+        command.id = USER_SET_TARGET;
+        command.objectID = objectID;
+        command.subObjectID = SUBOBJ_ID_NONE;
+        command.byte26 = 1;
+        SpaceSendCommand(&command);
     }
 
     // Retail's summation order: sqrt(dz*dz + dy*dy + dx*dx).
-    double Distance(Vector const& A, Vector const& B)
+    double Distance(Vector const& a, Vector const& b)
     {
-        double const Dx = static_cast<double>(A.x) - static_cast<double>(B.x);
-        double const Dy = static_cast<double>(A.y) - static_cast<double>(B.y);
-        double const Dz = static_cast<double>(A.z) - static_cast<double>(B.z);
-        return sqrt(Dz * Dz + Dy * Dy + Dx * Dx);
+        double const dx = static_cast<double>(a.x) - static_cast<double>(b.x);
+        double const dy = static_cast<double>(a.y) - static_cast<double>(b.y);
+        double const dz = static_cast<double>(a.z) - static_cast<double>(b.z);
+        return sqrt(dz * dz + dy * dy + dx * dx);
     }
 
     // SetWaypoint's summation order: sqrt(dx*dx + dy*dy + dz*dz).
-    double DistanceXFirst(Vector const& A, Vector const& B)
+    double DistanceXFirst(Vector const& a, Vector const& b)
     {
-        double const Dx = static_cast<double>(A.x) - static_cast<double>(B.x);
-        double const Dy = static_cast<double>(A.y) - static_cast<double>(B.y);
-        double const Dz = static_cast<double>(A.z) - static_cast<double>(B.z);
-        return sqrt(Dx * Dx + Dy * Dy + Dz * Dz);
+        double const dx = static_cast<double>(a.x) - static_cast<double>(b.x);
+        double const dy = static_cast<double>(a.y) - static_cast<double>(b.y);
+        double const dz = static_cast<double>(a.z) - static_cast<double>(b.z);
+        return sqrt(dx * dx + dy * dy + dz * dz);
     }
 }
 
-HUD_Waypoint* GetHudWaypoint()
+CHUD_Waypoint* GetHUDWaypoint()
 {
-    return G_HudWaypoint;
+    return g_HUDWaypoint;
 }
 
-HUD_Waypoint::HUD_Waypoint(INI_Reader& /*Reader*/)
-    : SpawnCounter(0)
-    , SpinAngle(0.0f)
-    , bUser(0)
-    , Index(0)
-    , Scale(1.0f)
-    , bReached(0)
-    , Id(-1)
-    , Field388(0)
-    , bActive(0)
+CHUD_Waypoint::CHUD_Waypoint(INIReader& /*Reader*/)
+    : m_SpawnCounter(0)
+    , m_SpinAngle(0.0f)
+    , m_User(0)
+    , m_Index(0)
+    , m_Scale(1.0f)
+    , m_Reached(0)
+    , m_ID(-1)
+    , m_Field388(0)
+    , m_Active(0)
 {
     // FUN_004f3af0: Create's body is inlined here (Win3D::Create called directly);
-    // SpawnCounter is written twice, as in retail. Index (+0x378) is not written in retail
+    // m_SpawnCounter is written twice, as in retail. Index (+0x378) is not written in retail
     // (operator new memory); the port starts it at 0.
-    G_HudWaypoint = this;
-    HUDItem::Name = "Waypoint";
+    g_HUDWaypoint = this;
+    CHUDItem::m_Name = "Waypoint";
     SetOffset(0.0f, 0.0f, -1.0f);
-    SetPosition(&Position);
-    Win3D::Create(nullptr, nullptr);
-    SpawnCounter = 0;
-    SpinAngle = 0.0f;
-    Win3D::SetName("HUD_Waypoint");
-    SpawnCounter = -1;
-    Id = -1;
-    ClassName = "HUD_Waypoint";
+    SetPosition(&position);
+    CWin3D::Create(nullptr, nullptr);
+    m_SpawnCounter = 0;
+    m_SpinAngle = 0.0f;
+    CWin3D::SetName("HUD_Waypoint");
+    m_SpawnCounter = -1;
+    m_ID = -1;
+    m_ClassName = "HUD_Waypoint";
 }
 
-HUD_Waypoint::~HUD_Waypoint()
+CHUD_Waypoint::~CHUD_Waypoint()
 {
     // FUN_004f3cd0: then the member and base destructors.
-    G_HudWaypoint = nullptr;
+    g_HUDWaypoint = nullptr;
 }
 
-bool HUD_Waypoint::Create(Win3D* NewParent, void* Data)
+bool CHUD_Waypoint::Create(CWin3D* newParent, void* data)
 {
     // LAB_004f3d70 (this = the WinControl face).
     SetOffset(0.0f, 0.0f, -1.0f);
-    SetPosition(&Position);
-    return Win3D::Create(NewParent, Data);
+    SetPosition(&position);
+    return CWin3D::Create(newParent, data);
 }
 
-void HUD_Waypoint::Update()
+void CHUD_Waypoint::Update()
 {
     // LAB_004f4c50 (this = the WinControl face).
     if (GetClientMouseCursorDrawFlag() != 0
-        && GetGameOption(kGameOptInterfaceGroup) != 0
-        && GetGameOption(kGameOptHud) != 0
+        && GetGameOption(GAME_OPT_INTERFACE_GROUP) != 0
+        && GetGameOption(GAME_OPT_HUD) != 0
         && GetPlayerObjRW() != nullptr)
     {
         SetHiddenWithChildren(false);
-        Win3D::Update();
+        CWin3D::Update();
         return;
     }
     SetHiddenWithChildren(true);
 }
 
-void HUD_Waypoint::UpdateInactive()
+void CHUD_Waypoint::UpdateInactive()
 {
     // FUN_004d6140 (this = the WinControl face; the body HUD_CruiseProgress shares).
     if (GetClientMouseCursorDrawFlag() != 0 && GetPlayerObjRW() != nullptr)
     {
         SetHiddenWithChildren(false);
     }
-    Win3D::UpdateInactive();
+    CWin3D::UpdateInactive();
 }
 
-void HUD_Waypoint::Render(FSpaceCamera* /*Camera*/, float DeltaSeconds)
+void CHUD_Waypoint::Render(CSpaceCamera* /*Camera*/, float deltaSeconds)
 {
     // LAB_004f3de0.
-    IObjRW* const Player = GetPlayerObjRW();
-    if (Player == nullptr)
+    IObjRW* const player = GetPlayerObjRW();
+    if (player == nullptr)
         return;
-    Scale = 1.0f;
+    m_Scale = 1.0f;
 
-    if (WatchedObjRw(Waypoint) != nullptr && bActive != 0)
+    if (WatchedObjRw(m_Waypoint) != nullptr && m_Active != 0)
     {
         // The player must still target the waypoint Solar.
-        IObjRW* Target = nullptr;
-        Player->get_target(Target);
-        if (Target == nullptr)
+        IObjRW* target = nullptr;
+        player->GetTarget(target);
+        if (target == nullptr)
         {
-            bActive = 0;
+            m_Active = 0;
         }
-        else if (Target->get_id() != WatchedObjRw(Waypoint)->get_id())
+        else if (target->GetID() != WatchedObjRw(m_Waypoint)->GetID())
         {
-            bActive = 0;
+            m_Active = 0;
         }
         else
         {
-            bool bFound = false;
-            if (bUser != 0)
+            bool found = false;
+            if (m_User != 0)
             {
                 // The entry with our id is still in the player's list.
-                int const Count = GetPlayerWaypointCountRetail();
-                for (int i = 0; i < Count; ++i)
+                int const count = GetPlayerWaypointCountRetail();
+                for (int i = 0; i < count; ++i)
                 {
-                    if (GetPlayerWaypointRetail(i)->AutoId == Id)   // no null test
+                    if (GetPlayerWaypointRetail(i)->autoID == m_ID)   // no null test
                     {
-                        bFound = true;
+                        found = true;
                         break;
                     }
                 }
@@ -228,72 +228,72 @@ void HUD_Waypoint::Render(FSpaceCamera* /*Camera*/, float DeltaSeconds)
             {
                 // A best-path record in the player's system lies within 4 m (squared 16) of the
                 // waypoint Solar.
-                int const Count = BestPathGetWaypointCount();
-                Vector const WaypointPos = WatchedObjRw(Waypoint)->get_position();
-                for (int i = 0; i < Count; ++i)
+                int const count = BestPathGetWaypointCount();
+                Vector const waypointPos = WatchedObjRw(m_Waypoint)->GetPosition();
+                for (int i = 0; i < count; ++i)
                 {
-                    FBestPathWaypoint* const Record = BestPathGetWaypoint(i);
-                    Vector RecordPos;
-                    unsigned RecordSystem = 0;
-                    if (!Record->ResolvePosition(&RecordPos, &RecordSystem))
+                    BestPathWaypoint* const record = BestPathGetWaypoint(i);
+                    Vector recordPos;
+                    unsigned recordSystem = 0;
+                    if (!record->ResolvePosition(&recordPos, &recordSystem))
                         continue;
-                    if (GetPlayerStarSystemIdRetail() != RecordSystem)
+                    if (GetPlayerStarSystemIDRetail() != recordSystem)
                         continue;
                     // Float differences (FUN_00422b80), then dy^2 + dz^2 + dx^2 strictly below
                     // 16.
-                    float const Dx = RecordPos.x - WaypointPos.x;
-                    float const Dy = RecordPos.y - WaypointPos.y;
-                    float const Dz = RecordPos.z - WaypointPos.z;
-                    double const Sq = static_cast<double>(Dy) * Dy + static_cast<double>(Dz) * Dz +
-                                      static_cast<double>(Dx) * Dx;
-                    if (Sq < kBestPathMatchSq)
+                    float const dx = recordPos.x - waypointPos.x;
+                    float const dy = recordPos.y - waypointPos.y;
+                    float const dz = recordPos.z - waypointPos.z;
+                    double const sq = static_cast<double>(dy) * dy + static_cast<double>(dz) * dz +
+                                      static_cast<double>(dx) * dx;
+                    if (sq < BEST_PATH_MATCH_SQ)
                     {
-                        bFound = true;
+                        found = true;
                         break;
                     }
                 }
             }
 
-            if (!bFound)
+            if (!found)
             {
                 // Drop the waypoint; a best-path one moves on to the route's first point.
-                ReleaseWaypointObject(Waypoint);
-                if (bUser != 0)
+                ReleaseWaypointObject(m_Waypoint);
+                if (m_User != 0)
                     return;
-                HudWaypointSelectBestPath(0);
+                HUDWaypointSelectBestPath(0);
                 return;
             }
 
             // The distance from the waypoint to the player sets the scale -- 0 inside 15 m,
             // dist * 0.01 below 100 m (NaN keeps 1).
-            double const Dist = Distance(Player->get_position(), Target->get_position());
-            if (Dist < kScaleZeroDistance)
+            double const dist = Distance(player->GetPosition(), target->GetPosition());
+            if (dist < SCALE_ZERO_DISTANCE)
             {
-                Scale = 0.0f;
+                m_Scale = 0.0f;
             }
-            else if (Dist < kScaleFullDistance)
+            else if (dist < SCALE_FULL_DISTANCE)
             {
-                Scale = static_cast<float>(static_cast<double>(kScalePerMeter) * Dist);
+                m_Scale = static_cast<float>(static_cast<double>(SCALE_PER_METER) * dist);
             }
 
             // First time within 150 m -- reached.
-            if (bReached == 0 && Dist < kReachedDistance)
+            if (m_Reached == 0 && dist < REACHED_DISTANCE)
             {
-                bReached = 1;
-                QueueWaypointVoice(G_VoiceObjectiveReached);
-                if (bUser != 0)
+                m_Reached = 1;
+                QueueWaypointVoice(VOICE_OBJECTIVE_REACHED);
+                if (m_User != 0)
                 {
                     // Index + 1 removals of entry Index, i.e. this entry and every one before it.
-                    if (Index >= 0)
+                    if (m_Index >= 0)
                     {
-                        for (int Left = Index + 1; Left != 0; --Left)
-                            RemovePlayerWaypointRetail(Index);
+                        for (int left = m_Index + 1; left != 0; --left)
+                            RemovePlayerWaypointRetail(m_Index);
                     }
-                    ReleaseWaypointObject(Waypoint);
+                    ReleaseWaypointObject(m_Waypoint);
                     // The entry now at Index becomes the waypoint.
-                    FPlayerWaypointRecord* const Next = GetPlayerWaypointRetail(Index);
-                    if (Next != nullptr)
-                        SetWaypoint(&Next->Pos, true, Index, Next->AutoId);
+                    PlayerWaypointRecord* const next = GetPlayerWaypointRetail(m_Index);
+                    if (next != nullptr)
+                        SetWaypoint(&next->pos, true, m_Index, next->autoID);
                 }
             }
         }
@@ -302,309 +302,309 @@ void HUD_Waypoint::Render(FSpaceCamera* /*Camera*/, float DeltaSeconds)
     {
         // No live waypoint -- the first player waypoint within 300 m counts as reached, and it
         // and every entry before it are removed.
-        int const Count = GetPlayerWaypointCountRetail();
-        for (int i = 0; i < Count; ++i)
+        int const count = GetPlayerWaypointCountRetail();
+        for (int i = 0; i < count; ++i)
         {
-            FPlayerWaypointRecord* const Record = GetPlayerWaypointRetail(i);
-            if (Record == nullptr)
+            PlayerWaypointRecord* const record = GetPlayerWaypointRetail(i);
+            if (record == nullptr)
                 continue;
-            if (!(Distance(Player->get_position(), Record->Pos) < kUserPickDistance))
+            if (!(Distance(player->GetPosition(), record->pos) < USER_PICK_DISTANCE))
                 continue;
 
-            QueueWaypointVoice(G_VoiceObjectiveReached);
-            for (int Remove = i; Remove >= 0; --Remove)
-                RemovePlayerWaypointRetail(Remove);
+            QueueWaypointVoice(VOICE_OBJECTIVE_REACHED);
+            for (int remove = i; remove >= 0; --remove)
+                RemovePlayerWaypointRetail(remove);
             break;
         }
     }
 
     // Spin the waypoint Solar about its Y axis.
-    if (WatchedObjRw(Waypoint) == nullptr)
+    if (WatchedObjRw(m_Waypoint) == nullptr)
         return;
     // The sum stays unrounded for the radians; the cosine takes the unrounded angle, the sine
     // the angle rounded to float.
-    double const Sum = static_cast<double>(DeltaSeconds) * kSpinDegPerSecond +
-                       static_cast<double>(SpinAngle);
-    SpinAngle = static_cast<float>(Sum);
-    double const Radians = Sum * static_cast<double>(kDegToRad);
-    float const RadiansF = static_cast<float>(Radians);
-    float const Cos = static_cast<float>(cos(Radians));
-    float const Sin = static_cast<float>(sin(static_cast<double>(RadiansF)));
-    Matrix Rotation(Cos, 0.0f, Sin, 0.0f, 1.0f, 0.0f, -Sin, 0.0f, Cos);
-    HudMatrixRotateRows12(&Rotation, 0.0f);
-    HudMatrixRotateRows01(&Rotation, 0.0f);
+    double const sum = static_cast<double>(deltaSeconds) * SPIN_DEG_PER_SECOND +
+                       static_cast<double>(m_SpinAngle);
+    m_SpinAngle = static_cast<float>(sum);
+    double const radians = sum * static_cast<double>(DEG_TO_RAD);
+    float const radiansF = static_cast<float>(radians);
+    float const cosValue = static_cast<float>(cos(radians));
+    float const sinValue = static_cast<float>(sin(static_cast<double>(radiansF)));
+    Matrix rotation(cosValue, 0.0f, sinValue, 0.0f, 1.0f, 0.0f, -sinValue, 0.0f, cosValue);
+    HUDMatrixRotateRows12(&rotation, 0.0f);
+    HUDMatrixRotateRows01(&rotation, 0.0f);
 
     // Into the CObject's orientation when it is a CSimple.
-    IObjRW* const Obj = WatchedObjRw(Waypoint);
-    if (Obj == nullptr)
+    IObjRW* const obj = WatchedObjRw(m_Waypoint);
+    if (obj == nullptr)
         return;
-    CObject* const Object = static_cast<CBase*>(static_cast<IObjInspectImpl*>(Obj))->Object;
-    if (Object == nullptr)
+    CObject* const object = static_cast<CBase*>(static_cast<IObjInspectImpl*>(obj))->m_Object;
+    if (object == nullptr)
         return;
-    if (!IsObjectClass(Object, CObject::ClassSimple))
+    if (!IsObjectClass(object, CObject::CLASS_SIMPLE))
         return;
-    Object->Orientation = Rotation;
+    object->m_Orientation = rotation;
 }
 
-void HUD_Waypoint::SetWaypoint(Vector const* Pos, bool bNewUser, int NewIndex, int NewId)
+void CHUD_Waypoint::SetWaypoint(Vector const* pos, bool newUser, int newIndex, int newID)
 {
     // FUN_004f42e0.
     //
     // The same entry, and its Solar strictly within 2 m on every axis -- just target it again.
     // dx stays unrounded, dy / dz are rounded to float.
-    IObjRW* const Current = WatchedObjRw(Waypoint);
-    if (Current != nullptr && (unsigned char)bNewUser == bUser && NewIndex == Index &&
-        NewId == Id)
+    IObjRW* const current = WatchedObjRw(m_Waypoint);
+    if (current != nullptr && (unsigned char)newUser == m_User && newIndex == m_Index &&
+        newID == m_ID)
     {
-        Vector const WaypointPos = Current->get_position();
-        double const Dx = static_cast<double>(WaypointPos.x) - static_cast<double>(Pos->x);
-        float const Dy = WaypointPos.y - Pos->y;
-        float const Dz = WaypointPos.z - Pos->z;
-        if (fabs(Dx) < kSameSpotAxis && fabs(static_cast<double>(Dy)) < kSameSpotAxis &&
-            fabs(static_cast<double>(Dz)) < kSameSpotAxis)
+        Vector const waypointPos = current->GetPosition();
+        double const dx = static_cast<double>(waypointPos.x) - static_cast<double>(pos->x);
+        float const dy = waypointPos.y - pos->y;
+        float const dz = waypointPos.z - pos->z;
+        if (fabs(dx) < SAME_SPOT_AXIS && fabs(static_cast<double>(dy)) < SAME_SPOT_AXIS &&
+            fabs(static_cast<double>(dz)) < SAME_SPOT_AXIS)
         {
-            bActive = 1;
-            SendTargetCommand(WatchedObjRw(Waypoint)->get_id());
+            m_Active = 1;
+            SendTargetCommand(WatchedObjRw(m_Waypoint)->GetID());
             return;
         }
     }
 
     // Drop the old Solar, remember the entry.
-    ReleaseWaypointObject(Waypoint);
-    bUser = (unsigned char)bNewUser;
-    Index = NewIndex;
-    Id = NewId;
+    ReleaseWaypointObject(m_Waypoint);
+    m_User = (unsigned char)newUser;
+    m_Index = newIndex;
+    m_ID = newID;
 
     // The "waypoint" solar archetype, loaded, and its companion's Load(0). Retail tests
     // neither for null.
-    ID_String ArchName;
-    ArchName.Id = CreateID("waypoint");
-    Archetype::Solar* const Arch = Archetype::GetSolar(Archetype::GetSolarID(ArchName));
-    Arch->load();
-    Arch->Companion->Load(0);
+    IDString archName;
+    archName.m_ID = CreateID("waypoint");
+    Archetype::CSolarArchetype* const arch = Archetype::GetSolar(Archetype::GetSolarID(archName));
+    arch->Load();
+    arch->m_Companion->Load(0);
 
     // CSolar::CreateParms on the stack: the CEqObj part through FUN_004f4930, then the CSolar
     // part cleared.
-    CSolar::CreateParms Parms;
-    EqObjCreateParmsDefaults(Parms);
-    Parms.NicknameSrc.clear();
-    Parms.VisitValue = 0;
-    Parms.ParentNicknameId = 0;                                     // ID_String::clear
-    Parms.bDestructible = 0;
-    Parms.bDynamic = 0;
-    Parms.DestSystem = 0;
-    Parms.DestGateId = 0;                                           // ID_String::clear
-    Parms.PrevRing = 0;
-    Parms.NextRing = 0;
-    Parms.TradelaneSpaceNameId = 0;
-    Parms.AtmosphereRange = 0.0f;
-    Parms.DockWithBaseId = 0;
+    CSolar::CreateParms parms;
+    EqObjCreateParmsDefaults(parms);
+    parms.nicknameSrc.Clear();
+    parms.visitValue = 0;
+    parms.parentNicknameID = 0;                                     // ID_String::clear
+    parms.destructible = 0;
+    parms.dynamic = 0;
+    parms.destSystem = 0;
+    parms.destGateID = 0;                                           // ID_String::clear
+    parms.prevRing = 0;
+    parms.nextRing = 0;
+    parms.tradelaneSpaceNameID = 0;
+    parms.atmosphereRange = 0.0f;
+    parms.dockWithBaseID = 0;
 
     // Nickname "waypoint_target<old counter>", the counter incremented; the id goes into Id,
     // the nickname and the reputation group, which gets an entry and affiliation -1.
-    char Nickname[0x80];
-    int const Suffix = SpawnCounter;
+    char nickname[0x80];
+    int const suffix = m_SpawnCounter;
     // PTR_DAT_00613ed0 -> CreateParms+0x04.
-    Parms.ObjDb = GetClientObjDb();
-    SpawnCounter = Suffix + 1;
-    sprintf(Nickname, "waypoint_target%d", Suffix);
-    unsigned const NewObjectId = CreateID(Nickname);
-    Parms.NicknameSrc.Id = NewObjectId;
-    Parms.Id = NewObjectId;
-    Parms.VibeId = NewObjectId;
-    int const& RepGroup = reinterpret_cast<int const&>(Parms.VibeId);
-    Reputation::Vibe::Alloc(RepGroup);
-    Reputation::Vibe::SetAffiliation(RepGroup, kNoAffiliation, false);
+    parms.objDB = GetClientObjDB();
+    m_SpawnCounter = suffix + 1;
+    sprintf(nickname, "waypoint_target%d", suffix);
+    unsigned const newObjectID = CreateID(nickname);
+    parms.nicknameSrc.m_ID = newObjectID;
+    parms.id = newObjectID;
+    parms.vibeID = newObjectID;
+    int const& repGroup = reinterpret_cast<int const&>(parms.vibeID);
+    Reputation::Vibe::Alloc(repGroup);
+    Reputation::Vibe::SetAffiliation(repGroup, NO_AFFILIATION, false);
 
     // The name is mad-lib ids 0x442 with no values, the second name empty; no infocard.
-    FmtStr Name;
-    FmtStr Name2;
-    Name.begin_mad_lib(0x442);
-    Name.end_mad_lib();
-    Reputation::Vibe::SetName(RepGroup, Name, Name2, nullptr);
-    Reputation::Vibe::SetInfocard(RepGroup, 0);
+    FmtStr name;
+    FmtStr name2;
+    name.BeginMadLib(0x442);
+    name.EndMadLib();
+    Reputation::Vibe::SetName(repGroup, name, name2, nullptr);
+    Reputation::Vibe::SetInfocard(repGroup, 0);
 
-    Parms.Pos = *Pos;
+    parms.pos = *pos;
 
     // A client Solar (FUN_005475b0), created, CSolar::init on its CObject when that is a solar
     // (retail calls init on whatever that yields, null included), then registered.
-    FClientSolarGameobj* const Solar = new FClientSolarGameobj();
-    Solar->create(Arch);
-    CObject* const SolarObject = static_cast<CBase*>(Solar)->Object;
-    CSolar* SolarCObject = nullptr;
-    if (SolarObject != nullptr && IsObjectClass(SolarObject, CObject::ClassSolar))
-        SolarCObject = static_cast<CSolar*>(SolarObject);
-    SolarCObject->init(Parms);
-    Solar->PostCreateInit();
-    ClientObjDb_RegisterGameobj(Solar, false);
+    CClientSolarGameobj* const solar = new CClientSolarGameobj();
+    solar->Create(arch);
+    CObject* const solarObject = static_cast<CBase*>(solar)->m_Object;
+    CSolar* solarCObject = nullptr;
+    if (solarObject != nullptr && IsObjectClass(solarObject, CObject::CLASS_SOLAR))
+        solarCObject = static_cast<CSolar*>(solarObject);
+    solarCObject->Init(parms);
+    solar->PostCreateInit();
+    ClientObjDB_RegisterGameobj(solar, false);
 
-    Arch->Release();
-    SolarCObject->enable_collisions_r(false);
+    arch->Release();
+    solarCObject->EnableCollisionsR(false);
 
-    SendTargetCommand(Solar->get_id());
+    SendTargetCommand(solar->GetID());
 
     // Watch it; live, not reached yet.
-    Waypoint.set(static_cast<Watchable const*>(static_cast<IObjRW*>(Solar)));
-    bActive = 1;
-    bReached = 0;
+    m_Waypoint.Set(static_cast<CWatchable const*>(static_cast<IObjRW*>(solar)));
+    m_Active = 1;
+    m_Reached = 0;
 
     // Already within 100 m (at most 100) counts as reached.
-    IObjRW* const Player = GetPlayerObjRW();
-    if (Player != nullptr)
+    IObjRW* const player = GetPlayerObjRW();
+    if (player != nullptr)
     {
-        Vector const& WaypointPos = WatchedObjRw(Waypoint)->get_position();
-        if (DistanceXFirst(Player->get_position(), WaypointPos) <= kScaleFullDistance)
-            bReached = 1;
+        Vector const& waypointPos = WatchedObjRw(m_Waypoint)->GetPosition();
+        if (DistanceXFirst(player->GetPosition(), waypointPos) <= SCALE_FULL_DISTANCE)
+            m_Reached = 1;
     }
 }
 
-bool HUD_Waypoint::GetWaypointEntry(unsigned char* OutUser, int* OutIndex)
+bool CHUD_Waypoint::GetWaypointEntry(unsigned char* outUser, int* outIndex)
 {
     // FUN_004f42a0.
-    if (WatchedObjRw(Waypoint) == nullptr || bActive == 0)
+    if (WatchedObjRw(m_Waypoint) == nullptr || m_Active == 0)
         return false;
-    *OutUser = bUser;
-    *OutIndex = Index;
+    *outUser = m_User;
+    *outIndex = m_Index;
     return true;
 }
 
-bool HUD_Waypoint::IsWaypointAt(Vector const* Pos)
+bool CHUD_Waypoint::IsWaypointAt(Vector const* pos)
 {
     // FUN_004f4b90: SetWaypoint's same-spot test.
-    if (WatchedObjRw(Waypoint) == nullptr || bActive == 0)
+    if (WatchedObjRw(m_Waypoint) == nullptr || m_Active == 0)
         return false;
-    Vector const WaypointPos = WatchedObjRw(Waypoint)->get_position();
-    double const Dx = (double)WaypointPos.x - (double)Pos->x;
-    float const Dy = WaypointPos.y - Pos->y;
-    float const Dz = WaypointPos.z - Pos->z;
-    if (!(fabs(Dx) < kSameSpotAxis))
+    Vector const waypointPos = WatchedObjRw(m_Waypoint)->GetPosition();
+    double const dx = (double)waypointPos.x - (double)pos->x;
+    float const dy = waypointPos.y - pos->y;
+    float const dz = waypointPos.z - pos->z;
+    if (!(fabs(dx) < SAME_SPOT_AXIS))
         return false;
-    if (!(fabs((double)Dy) < kSameSpotAxis))
+    if (!(fabs((double)dy) < SAME_SPOT_AXIS))
         return false;
-    if (!(fabs((double)Dz) < kSameSpotAxis))
+    if (!(fabs((double)dz) < SAME_SPOT_AXIS))
         return false;
     return true;
 }
 
-float HUD_Waypoint::GetScale() const
+float CHUD_Waypoint::GetScale() const
 {
     // FUN_004f4ca0.
-    return Scale;
+    return m_Scale;
 }
 
-IObjRW* HUD_Waypoint::GetWaypointObject() const
+IObjRW* CHUD_Waypoint::GetWaypointObject() const
 {
     // FUN_004f4cb0.
-    return WatchedObjRw(Waypoint);
+    return WatchedObjRw(m_Waypoint);
 }
 
-bool HUD_Waypoint::IsActive() const
+bool CHUD_Waypoint::IsActive() const
 {
     // FUN_004f4d20.
-    return bActive != 0;
+    return m_Active != 0;
 }
 
-void HudWaypointOnPlayerWaypointsCleared()
+void HUDWaypointOnPlayerWaypointsCleared()
 {
     // FUN_004f4cd0.
-    if (G_HudWaypoint == nullptr)
+    if (g_HUDWaypoint == nullptr)
         return;
-    IObjRW* const Player = GetPlayerObjRW();
-    if (Player == nullptr)
+    IObjRW* const player = GetPlayerObjRW();
+    if (player == nullptr)
         return;
-    if (WatchedObjRw(G_HudWaypoint->Waypoint) == nullptr)
+    if (WatchedObjRw(g_HUDWaypoint->m_Waypoint) == nullptr)
         return;
-    if (G_HudWaypoint->bActive == 0)
+    if (g_HUDWaypoint->m_Active == 0)
         return;
-    static_cast<IObjAffect*>(Player)->set_target(nullptr, SUBOBJ_ID_NONE,
-                                                 (int)GetPlayerConnectionId());
+    static_cast<IObjAffect*>(player)->SetTarget(nullptr, SUBOBJ_ID_NONE,
+                                                 (int)GetPlayerConnectionID());
 }
 
-int HudWaypointGetObjectCount()
+int HUDWaypointGetObjectCount()
 {
     // FUN_004c83c0 (no null test of DAT_00674bc8).
-    return G_HudWaypoint->GetWaypointObject() != nullptr ? 1 : 0;
+    return g_HUDWaypoint->GetWaypointObject() != nullptr ? 1 : 0;
 }
 
-IObjRW* HudWaypointGetObject(int ObjectIndex)
+IObjRW* HUDWaypointGetObject(int objectIndex)
 {
     // FUN_004c83e0.
-    if (ObjectIndex != 0)
+    if (objectIndex != 0)
         return nullptr;
-    return G_HudWaypoint->GetWaypointObject();
+    return g_HUDWaypoint->GetWaypointObject();
 }
 
-void EqObjCreateParmsDefaults(CEqObj::CreateParms& Parms)
+void EqObjCreateParmsDefaults(CEqObj::CreateParms& parms)
 {
     // FUN_004f4930, in retail's store order.
-    Parms.HitPts = -1.0f;                                           // +0xc
-    Parms.Id = 0;                                                   // +0x0
-    Parms.ObjDb = nullptr;                                          // +0x4
-    Parms.OwnerPlayer = 0;                                          // +0x8
-    Parms.Pos.x = 0.0f;                                             // +0x10..+0x18
-    Parms.Pos.y = 0.0f;
-    Parms.Pos.z = 0.0f;
-    Parms.Velocity.x = 0.0f;                                        // +0x40..+0x54
-    Parms.Velocity.y = 0.0f;
-    Parms.Velocity.z = 0.0f;
-    Parms.AngularVelocity = {0.0f, 0.0f, 0.0f};
-    Parms.Pad58 = 0;                                                // +0x58
-    Win3DIdentityRotation3x3(&Parms.Orient); // FUN_004215b0 on +0x1c
-    Parms.DockingBaseId = 0;                                        // +0x5c
-    Parms.VibeId = 0xffffffff;                                     // +0x60
-    Parms.SpaceCostume.PartIds[0] = 0;                              // +0x64..+0x70
-    Parms.SpaceCostume.PartIds[1] = 0;
-    Parms.SpaceCostume.PartIds[2] = 0;
-    Parms.SpaceCostume.PartIds[3] = 0;
-    Parms.SpaceCostume.AccessoryCount = 0;                          // +0x94
-    Parms.VoiceId = 0;                                              // +0x98
-    // Equipment (+0x9c) and ArchGroupDescs (+0xac) are already empty from their std
-    // constructors. +0x74..+0x90 (AccessoryIds) are not written.
+    parms.hitPts = -1.0f;                                           // +0xc
+    parms.id = 0;                                                   // +0x0
+    parms.objDB = nullptr;                                          // +0x4
+    parms.ownerPlayer = 0;                                          // +0x8
+    parms.pos.x = 0.0f;                                             // +0x10..+0x18
+    parms.pos.y = 0.0f;
+    parms.pos.z = 0.0f;
+    parms.velocity.x = 0.0f;                                        // +0x40..+0x54
+    parms.velocity.y = 0.0f;
+    parms.velocity.z = 0.0f;
+    parms.angularVelocity = {0.0f, 0.0f, 0.0f};
+    parms.Pad58 = 0;                                                // +0x58
+    Win3DIdentityRotation3X3(&parms.orient); // FUN_004215b0 on +0x1c
+    parms.dockingBaseID = 0;                                        // +0x5c
+    parms.vibeID = 0xffffffff;                                     // +0x60
+    parms.spaceCostume.m_PartIDs[0] = 0;                              // +0x64..+0x70
+    parms.spaceCostume.m_PartIDs[1] = 0;
+    parms.spaceCostume.m_PartIDs[2] = 0;
+    parms.spaceCostume.m_PartIDs[3] = 0;
+    parms.spaceCostume.m_AccessoryCount = 0;                          // +0x94
+    parms.voiceID = 0;                                              // +0x98
+    // Equipment (+0x9c) and archGroupDescs (+0xac) are already empty from their std
+    // constructors. +0x74..+0x90 (m_AccessoryIDs) are not written.
 }
 
-void HudWaypointSelectBestPath(int PointIndex)
+void HUDWaypointSelectBestPath(int pointIndex)
 {
     // FUN_004cef30 (cdecl).
-    if (PointIndex >= BestPathGetWaypointCount())                  // signed
+    if (pointIndex >= BestPathGetWaypointCount())                  // signed
         return;
-    FBestPathWaypoint* const Record = BestPathGetWaypoint(PointIndex);
+    BestPathWaypoint* const record = BestPathGetWaypoint(pointIndex);
 
     // A record that names an object -- target it.
-    IObjRW* const Obj = Record->ResolveObject();
-    if (Obj != nullptr)
+    IObjRW* const obj = record->ResolveObject();
+    if (obj != nullptr)
     {
-        SendTargetCommand(Obj->get_id());
+        SendTargetCommand(obj->GetID());
         return;
     }
 
     // Otherwise its position becomes the waypoint (the system is not read; DAT_00674bc8 is not
     // tested).
-    Vector Pos;
-    unsigned System = 0;
-    if (Record->ResolvePosition(&Pos, &System))
-        G_HudWaypoint->SetWaypoint(&Pos, false, PointIndex, PointIndex);
+    Vector pos;
+    unsigned system = 0;
+    if (record->ResolvePosition(&pos, &system))
+        g_HUDWaypoint->SetWaypoint(&pos, false, pointIndex, pointIndex);
 }
 
-void HudWaypointSelectPlayerWaypoint(int Index)
+void HUDWaypointSelectPlayerWaypoint(int index)
 {
     // FUN_004ceeb0 (cdecl).
-    if (Index >= GetPlayerWaypointCountRetail())                   // signed
+    if (index >= GetPlayerWaypointCountRetail())                   // signed
         return;
-    FPlayerWaypointRecord* const Record = GetPlayerWaypointRetail(Index);
+    PlayerWaypointRecord* const record = GetPlayerWaypointRetail(index);
 
     // A waypoint on an object -- target it.
-    if (Record->ObjectId != 0)
+    if (record->objectID != 0)
     {
-        SendTargetCommand(Record->ObjectId);
+        SendTargetCommand(record->objectID);
         return;
     }
 
     // Otherwise its position becomes the waypoint (DAT_00674bc8 is not tested).
-    G_HudWaypoint->SetWaypoint(&Record->Pos, true, Index, Record->AutoId);
+    g_HUDWaypoint->SetWaypoint(&record->pos, true, index, record->autoID);
 }
 
 namespace
 {
     // DAT_00674b88; see the header for the factory's retail functions.
-    HUDFACTORY<HUD_Waypoint> G_HudWaypointFactory("Waypoint");
+    CHudfactory<CHUD_Waypoint> g_HUDWaypointFactory("Waypoint");
 }

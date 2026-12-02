@@ -16,163 +16,163 @@
 
 #pragma comment(lib, "dacom.lib")
 
-IRenderPipeline* G_Pipeline = nullptr;
-IRPDraw* G_Draw = nullptr;
-IRPIndexBuffer* G_IndexBuffer = nullptr;
-IRPVertexBuffer* G_VertexBuffer = nullptr;
-IVertexBufferManager* G_VbManager = nullptr;
-IMaterialLibrary* G_MaterialLibrary = nullptr;
-IEngine* G_Engine = nullptr;
+IRenderPipeline* g_Pipeline = nullptr;
+IRPDraw* g_Draw = nullptr;
+IRPIndexBuffer* g_IndexBuffer = nullptr;
+IRPVertexBuffer* g_VertexBuffer = nullptr;
+IVertexBufferManager* g_VBManager = nullptr;
+IMaterialLibrary* g_MaterialLibrary = nullptr;
+IEngine* g_Engine = nullptr;
 
 // The per-caller 3DMathEngine caches (RendComp.h, MathEngineCached).
-I3DMathEngine* G_MathTriMeshDraw = nullptr; // DAT_06c37cc0
-I3DMathEngine* G_MathSphere = nullptr;      // DAT_06c37cc8
-I3DMathEngine* G_MathVMesh = nullptr;       // DAT_06c37d44
-I3DMathEngine* G_MathRenderMgr = nullptr;   // DAT_06c37d48
+CI3DMathEngine* g_MathTriMeshDraw = nullptr; // DAT_06c37cc0
+CI3DMathEngine* g_MathSphere = nullptr;      // DAT_06c37cc8
+CI3DMathEngine* g_MathVMesh = nullptr;       // DAT_06c37d44
+CI3DMathEngine* g_MathRenderMgr = nullptr;   // DAT_06c37d48
 
 // Retail calls through the FDUMP import with no null check.
-void RendCompFdumpAt(int Flags, const char* File, int Line, const char* Message)
+void RendCompFdumpAt(int flags, const char* file, int line, const char* message)
 {
-    const char* Format = G_FdumpFmtNotice;
-    if (Flags == kFdumpError)
-        Format = G_FdumpFmtError;
-    else if (Flags == kFdumpWarning)
-        Format = G_FdumpFmtWarning;
-    FDUMP(Flags, Format, File, Line, Message);
+    const char* format = g_FdumpFmtNotice;
+    if (flags == FDUMP_ERROR)
+        format = g_FdumpFmtError;
+    else if (flags == FDUMP_WARNING)
+        format = g_FdumpFmtWarning;
+    g_Fdump(flags, format, file, line, message);
 }
 
 // FUN_06c24980 (thiscall on the desc).
-FFileSystemDesc* FFileSystemDesc::Init(const char* Path, const char* ComponentName)
+FileSystemDesc* FileSystemDesc::Init(const char* path, const char* componentName)
 {
-    std::memset(this, 0, sizeof(FFileSystemDesc));
-    this->ComponentName = ComponentName;
-    Access = GENERIC_READ;
-    ShareMode = FILE_SHARE_READ;
-    Creation = OPEN_EXISTING;
-    Flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
-    this->Path = Path;
-    Size = 0x34;
-    FindHandle = 0xFFFFFFFF;
+    std::memset(this, 0, sizeof(FileSystemDesc));
+    this->m_ComponentName = componentName;
+    m_Access = GENERIC_READ;
+    m_ShareMode = FILE_SHARE_READ;
+    m_Creation = OPEN_EXISTING;
+    m_Flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
+    this->m_Path = path;
+    m_Size = 0x34;
+    m_FindHandle = 0xFFFFFFFF;
     return this;
 }
 
-void ReleaseIf(IDAComponent* Object)
+void ReleaseIf(IDAComponent* object)
 {
-    if (Object != nullptr)
-        Object->Release();
+    if (object != nullptr)
+        object->Release();
 }
 
 // FUN_06c34e60: DACOM_Acquire's result is dereferenced unchecked and the CreateInstance result
 // is ignored. Retail's out slot is uninitialised stack; the port's starts at nullptr.
-I3DMathEngine* AcquireMathEngine()
+CI3DMathEngine* AcquireMathEngine()
 {
-    ICOManager* Manager = DACOM_Acquire();
-    FMathDesc Desc;
-    Desc.Size = 0xC;
-    Desc.InterfaceName = "3DMathEngine";
-    Desc.Implementation = nullptr;
-    void* Math = nullptr;
-    Manager->CreateInstance(reinterpret_cast<AGGDESC*>(&Desc), &Math);
-    return static_cast<I3DMathEngine*>(Math);
+    ICOManager* manager = DACOM_Acquire();
+    MathDesc desc;
+    desc.size = 0xC;
+    desc.interfaceName = "3DMathEngine";
+    desc.implementation = nullptr;
+    void* math = nullptr;
+    manager->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), &math);
+    return static_cast<CI3DMathEngine*>(math);
 }
 
-void PipelineApplySubmit(ICamera* Camera, InstanceIndex Inst, const void* ExtraXform,
-                         const Transform** OutCameraView, const Transform** OutWorld)
+void PipelineApplySubmit(ICamera* camera, InstanceIndex inst, const void* extraXform,
+                         const Transform** outCameraView, const Transform** outWorld)
 {
-    const Transform* CameraView = (Camera->GetViewTransform());
-    const Transform* World =
-        static_cast<const Transform*>(G_Engine->GetInstanceTransform(Inst));
-    *OutCameraView = CameraView;
-    *OutWorld = World;
-    int State = 1;
-    G_Pipeline->GetPipelineState(Render::PipelineStateViewspaceLights, &State);
+    const Transform* cameraView = (camera->GetViewTransform());
+    const Transform* world =
+        static_cast<const Transform*>(g_Engine->GetInstanceTransform(inst));
+    *outCameraView = cameraView;
+    *outWorld = world;
+    int state = 1;
+    g_Pipeline->GetPipelineState(Render::PIPELINE_STATE_VIEWSPACE_LIGHTS, &state);
 
-    const Transform* Extra = static_cast<const Transform*>(ExtraXform);
-    if (State != 0)
+    const Transform* extra = static_cast<const Transform*>(extraXform);
+    if (state != 0)
     {
-        Transform Modelview;
-        if (Extra != nullptr)
+        Transform modelview;
+        if (extra != nullptr)
         {
-            Transform ExtraWorld;
-            MathEngineCached(G_MathTriMeshDraw)->MulTransform(ExtraWorld, *Extra, *World);
-            MathEngineCached(G_MathTriMeshDraw)->MulTransform(Modelview, *CameraView, ExtraWorld);
+            Transform extraWorld;
+            MathEngineCached(g_MathTriMeshDraw)->MulTransform(extraWorld, *extra, *world);
+            MathEngineCached(g_MathTriMeshDraw)->MulTransform(modelview, *cameraView, extraWorld);
         }
         else
         {
-            MathEngineCached(G_MathTriMeshDraw)->MulTransform(Modelview, *CameraView, *World);
+            MathEngineCached(g_MathTriMeshDraw)->MulTransform(modelview, *cameraView, *world);
         }
-        G_Pipeline->SetModelview(&Modelview);
+        g_Pipeline->SetModelview(&modelview);
         return;
     }
 
-    if (Extra != nullptr)
+    if (extra != nullptr)
     {
-        Transform Unused;
-        MathEngineCached(G_MathTriMeshDraw)->MulTransform(Unused, *Extra, *World);
+        Transform unused;
+        MathEngineCached(g_MathTriMeshDraw)->MulTransform(unused, *extra, *world);
     }
-    G_Pipeline->SetWorld(World);
+    g_Pipeline->SetWorld(world);
 }
 
 // FUN_06c33090 (thiscall on Src). Only caller: IRenderer slot 7.
-void VectorNegate3(const Vector* Src, Vector* Dest)
+void VectorNegate3(const Vector* src, Vector* dest)
 {
-    Dest->x = -Src->x;
-    Dest->y = -Src->y;
-    Dest->z = -Src->z;
+    dest->x = -src->x;
+    dest->y = -src->y;
+    dest->z = -src->z;
 }
 
 // FUN_06c330b0 (thiscall on Src).
-Matrix* TransposeXform3x3(const Transform* Src, Matrix* Dest)
+Matrix* TransposeXform3X3(const Transform* src, Matrix* dest)
 {
-    Dest->E[0][0] = Src->Rotation.E[0][0];
-    Dest->E[0][1] = Src->Rotation.E[1][0];
-    Dest->E[0][2] = Src->Rotation.E[2][0];
-    Dest->E[1][0] = Src->Rotation.E[0][1];
-    Dest->E[1][1] = Src->Rotation.E[1][1];
-    Dest->E[1][2] = Src->Rotation.E[2][1];
-    Dest->E[2][0] = Src->Rotation.E[0][2];
-    Dest->E[2][1] = Src->Rotation.E[1][2];
-    Dest->E[2][2] = Src->Rotation.E[2][2];
-    return Dest;
+    dest->e[0][0] = src->rotation.e[0][0];
+    dest->e[0][1] = src->rotation.e[1][0];
+    dest->e[0][2] = src->rotation.e[2][0];
+    dest->e[1][0] = src->rotation.e[0][1];
+    dest->e[1][1] = src->rotation.e[1][1];
+    dest->e[1][2] = src->rotation.e[2][1];
+    dest->e[2][0] = src->rotation.e[0][2];
+    dest->e[2][1] = src->rotation.e[1][2];
+    dest->e[2][2] = src->rotation.e[2][2];
+    return dest;
 }
 
 // FUN_06c33100: math engine DAT_06c37d48, TransposeTransform into a local. No fallback.
-Vector* TransformPoint3(Vector* Dest, const Transform* Xform, const Vector* Point)
+Vector* TransformPoint3(Vector* dest, const Transform* xform, const Vector* point)
 {
-    Vector Local;
-    MathEngineCached(G_MathRenderMgr)->TransposeTransform(Local, Xform->Rotation, *Point);
-    *Dest = Local;
-    return Dest;
+    Vector local;
+    MathEngineCached(g_MathRenderMgr)->TransposeTransform(local, xform->rotation, *point);
+    *dest = local;
+    return dest;
 }
 
 // LAB_06c221d0 (slot 0 of every RendComp factory vtable): a 0x17-byte compare against
 // "1.11_IComponentFactory" (NUL included, so an exact match).
-GENRESULT DACOM_API FDacomFactory::QueryInterface(const char* Iid, void** Out)
+Genresult DACOM_API CDacomFactory::QueryInterface(const char* iid, void** out)
 {
-    *Out = nullptr;
-    if (std::strcmp(Iid, Iids::ComponentFactory) != 0)
+    *out = nullptr;
+    if (std::strcmp(iid, Iids::g_ComponentFactory) != 0)
         return GR_INTERFACE_UNSUPPORTED;
-    *Out = static_cast<IComponentFactory*>(this);
+    *out = static_cast<IComponentFactory*>(this);
     AddRef();
     return GR_OK;
 }
 
 // LAB_06c306b0.
-unsigned long DACOM_API FDacomFactory::AddRef()
+unsigned long DACOM_API CDacomFactory::AddRef()
 {
-    RefCount += 1;
-    return RefCount;
+    m_RefCount += 1;
+    return m_RefCount;
 }
 
 // FUN_06c2a3a0: at zero the count is pinned at 1 before operator delete (FUN_06c34ea0). The
 // factories have no destructor; every derived factory is the 0xC base.
-unsigned long DACOM_API FDacomFactory::Release()
+unsigned long DACOM_API CDacomFactory::Release()
 {
-    if (RefCount > 0)
-        RefCount -= 1;
-    if (RefCount != 0)
-        return RefCount;
-    RefCount = 1;
+    if (m_RefCount > 0)
+        m_RefCount -= 1;
+    if (m_RefCount != 0)
+        return m_RefCount;
+    m_RefCount = 1;
     operator delete(this);
     return 0;
 }
@@ -180,81 +180,81 @@ unsigned long DACOM_API FDacomFactory::Release()
 namespace
 {
     template <typename FactoryType>
-    void RegisterFactoryUnchecked(const char* Name, const char* Iid)
+    void RegisterFactoryUnchecked(const char* name, const char* iid)
     {
-        FactoryType* Factory = new (std::nothrow) FactoryType();
-        if (Factory == nullptr)
+        FactoryType* factory = new (std::nothrow) FactoryType();
+        if (factory == nullptr)
             return;
-        Factory->RefCount = 1;
-        Factory->Name = Name != nullptr ? Name : Iid;
-        ICOManager* Manager = DACOM_Acquire();
-        Manager->RegisterComponent(Factory, Name,
-                                   (void*)G_RegisterPriority);
-        Factory->Release();
+        factory->m_RefCount = 1;
+        factory->m_Name = name != nullptr ? name : iid;
+        ICOManager* manager = DACOM_Acquire();
+        manager->RegisterComponent(factory, name,
+                                   (void*)REGISTER_PRIORITY);
+        factory->Release();
     }
 
     template <typename FactoryType>
-    FactoryType* RegisterFactoryChecked(const char* Name, const char* Iid)
+    FactoryType* RegisterFactoryChecked(const char* name, const char* iid)
     {
-        FactoryType* Factory = new FactoryType();
-        Factory->RefCount = 1;
-        Factory->Name = Name != nullptr ? Name : Iid;
-        ICOManager* Manager = DACOM_Acquire();
-        if (Manager != nullptr)
-            Manager->RegisterComponent(Factory, Name,
-                                       (void*)G_RegisterPriority);
-        return Factory;
+        FactoryType* factory = new FactoryType();
+        factory->m_RefCount = 1;
+        factory->m_Name = name != nullptr ? name : iid;
+        ICOManager* manager = DACOM_Acquire();
+        if (manager != nullptr)
+            manager->RegisterComponent(factory, name,
+                                       (void*)REGISTER_PRIORITY);
+        return factory;
     }
 
     // FUN_06c2ecf0.
     void RegisterVMeshLibrary()
     {
-        RegisterFactoryUnchecked<CVMeshLibraryFactory>(G_NameVMeshLibrary, Iids::VMeshLibrary);
+        RegisterFactoryUnchecked<CVMeshLibraryFactory>(g_NameVMeshLibrary, Iids::g_VMeshLibrary);
     }
 
     // FUN_06c2f490.
     void RegisterVMeshWire()
     {
-        RegisterFactoryUnchecked<CVMeshWireFactory>(G_NameVMeshWire, nullptr);
+        RegisterFactoryUnchecked<CVMeshWireFactory>(g_NameVMeshWire, nullptr);
     }
 
     // FUN_06c21a90.
     void RegisterTriMesh()
     {
-        CTriMeshFactory* Factory =
-            RegisterFactoryChecked<CTriMeshFactory>(G_NameTriMesh, Iids::RenderComponent);
-        Factory->Release();
+        CTriMeshFactory* factory =
+            RegisterFactoryChecked<CTriMeshFactory>(g_NameTriMesh, Iids::g_RenderComponent);
+        factory->Release();
     }
 
     // FUN_06c2a000.
     void RegisterSphereMesh()
     {
-        CSphereMeshFactory* Factory =
-            RegisterFactoryChecked<CSphereMeshFactory>(G_NameSphereMesh, Iids::RenderComponent);
-        Factory->Release();
+        CSphereMeshFactory* factory =
+            RegisterFactoryChecked<CSphereMeshFactory>(g_NameSphereMesh, Iids::g_RenderComponent);
+        factory->Release();
     }
 
-    // FUN_06c2dae0: registers VMesh, then VMeshLibrary and VMeshWire, and only then releases
+    // FUN_06c2dae0: registers VMesh, then g_VMeshLibrary and g_VMeshWire, and only then releases
     // its own factory.
     void RegisterVMesh()
     {
-        CVMeshPluginFactory* Factory =
-            RegisterFactoryChecked<CVMeshPluginFactory>(G_NameVMesh, Iids::RenderComponent);
+        CVMeshPluginFactory* factory =
+            RegisterFactoryChecked<CVMeshPluginFactory>(g_NameVMesh, Iids::g_RenderComponent);
         RegisterVMeshLibrary();
         RegisterVMeshWire();
-        Factory->Release();
+        factory->Release();
     }
 }
 
-BOOL APIENTRY DllMain(HMODULE Module, DWORD Reason, LPVOID /*Reserved*/)
+BOOL APIENTRY DllMain(HMODULE module, DWORD reason, LPVOID /*Reserved*/)
 {
-    if (Reason != DLL_PROCESS_ATTACH)
+    if (reason != DLL_PROCESS_ATTACH)
         return TRUE;
 
-    // FUN_06c34080: RenderManager inline, then FUN_06c21a90, FUN_06c2a000,
+    // FUN_06c34080: g_RenderManager inline, then FUN_06c21a90, FUN_06c2a000,
     // FUN_06c2dae0 (which chains FUN_06c2ecf0 and FUN_06c2f490).
-    DisableThreadLibraryCalls(Module);
-    RegisterFactoryUnchecked<CRenderManagerFactory>(G_NameRenderManager, Iids::Renderer2);
+    DisableThreadLibraryCalls(module);
+    RegisterFactoryUnchecked<CRenderManagerFactory>(g_NameRenderManager, Iids::g_Renderer2);
     RegisterTriMesh();
     RegisterSphereMesh();
     RegisterVMesh();

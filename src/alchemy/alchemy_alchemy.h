@@ -1,4 +1,4 @@
-// FAlchemy, the Alchemy component (IAlchemy and IFxNodeLibrary): the node library (load, save,
+// CAlchemy, the Alchemy component (IAlchemy and IFxNodeLibrary): the node library (load, save,
 // insert, enumerate, create by hash), the node tree (create, attach, compose, update, draw),
 // the particle vertex buffer, and the draw begin/end with the fixed particle render state.
 //
@@ -13,149 +13,149 @@
 namespace AlchemyImpl
 {
     // FUN_0623f450: the fixed particle-draw render-state and texture-stage
-    // block, applied to G_RenderPipeline (DAT_06257bc0). Retail
-    // callers: FAlchemy::BeginDraw (0x06201b5e) and the two material Bind slots
+    // block, applied to g_RenderPipeline (DAT_06257bc0). Retail
+    // callers: CAlchemy::BeginDraw (0x06201b5e) and the two material Bind slots
     // in alchemy_material.cpp (LAB_06203300 / LAB_06203320).
     void ApplyParticleDrawRenderState();
 
-    class FAlchemy final : public IAlchemy
+    class CAlchemy final : public IAlchemy
     {
     public:
         // DLL-global callbacks set by LAB_062024c0 / LAB_062024d0.
         using FnUpdateCallback = void(__cdecl*)(unsigned long, void*, unsigned long);
         using FnFilterCallback = unsigned long(__cdecl*)(void*, void*);
 
-        FAlchemy()
-            : Inner_(this), Controller_(&Inner_), InitNode_(nullptr)
+        CAlchemy()
+            : m_Inner(this), m_Controller(&m_Inner), m_InitNode(nullptr)
         {
-            SavedRsCullMode_ = 0;
-            SavedRsAlphaBlend_ = 0;
-            SavedRsSrcBlend_ = 0;
-            SavedRsDestBlend_ = 0;
-            SavedRsLighting_ = 0;
-            SavedRsZWriteEnable_ = 0;
+            m_SavedRsCullMode = 0;
+            m_SavedRsAlphaBlend = 0;
+            m_SavedRsSrcBlend = 0;
+            m_SavedRsDestBlend = 0;
+            m_SavedRsLighting = 0;
+            m_SavedRsZWriteEnable = 0;
         }
 
-        ~FAlchemy() noexcept(false);
+        ~CAlchemy() noexcept(false);
 
-        GENRESULT DACOM_API QueryInterface(const char* Iid, void** Out) override;
+        Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
         unsigned long DACOM_API AddRef() override;
         unsigned long DACOM_API Release() override;
 
-        void SetController(IDAComponent* OuterUnknown)
+        void SetController(IDAComponent* outerUnknown)
         {
-            Controller_ = OuterUnknown != nullptr ? OuterUnknown : &Inner_;
+            m_Controller = outerUnknown != nullptr ? outerUnknown : &m_Inner;
         }
-        IDAComponent* InnerUnknown() { return &Inner_; }
+        IDAComponent* InnerUnknown() { return &m_Inner; }
 
-        GENRESULT DACOM_API LoadNodeLibrary(IFileSystem* Filesys) override;
-        GENRESULT DACOM_API SaveNodeLibrary(IFileSystem* Filesys) override;
-        unsigned long DACOM_API HashNodeName(const char* Name) override
+        Genresult DACOM_API LoadNodeLibrary(IFileSystem* filesys) override;
+        Genresult DACOM_API SaveNodeLibrary(IFileSystem* filesys) override;
+        unsigned long DACOM_API HashNodeName(const char* name) override
         {
-            return HashNameCrc(Name);
+            return HashNameCRC(name);
         }
         // FUN_062274b0: name, prototype, optional output hash.
-        GENRESULT DACOM_API InsertNode(const char* Name, IDAComponent* Node,
-                                       unsigned long* OutHash) override;
-        GENRESULT DACOM_API RemoveNodeByHash(unsigned long Hash) override;
+        Genresult DACOM_API InsertNode(const char* name, IDAComponent* node,
+                                       unsigned long* outHash) override;
+        Genresult DACOM_API RemoveNodeByHash(unsigned long hash) override;
         // FUN_06228b00: enumerate node-lib entries, Callback(Node, Context),
         // stop at first nonzero result.
-        GENRESULT DACOM_API EnumerateNodes(FNodeLibraryEnumCallback Callback, void* Context) override;
-        GENRESULT DACOM_API ClearNodeLibrary() override;
+        Genresult DACOM_API EnumerateNodes(NodeLibraryEnumCallback callback, void* context) override;
+        Genresult DACOM_API ClearNodeLibrary() override;
         // FUN_062277e0: MakeUniqueName-style "#N" collision avoidance.
-        GENRESULT DACOM_API MakeUniqueName(const char* Name, const char** Out) override;
+        Genresult DACOM_API MakeUniqueName(const char* name, const char** out) override;
         // LAB_06227710: find prototype by hash, then CloneNode(Out).
-        GENRESULT DACOM_API CreateNodeByHash(unsigned long Hash, IDAComponent** Out) override;
+        Genresult DACOM_API CreateNodeByHash(unsigned long hash, IDAComponent** out) override;
         // LAB_06227770: find CRC, write stored ptr, AddRef.
-        GENRESULT DACOM_API FindNodeByHash(unsigned long Hash, IDAComponent** Out) override;
+        Genresult DACOM_API FindNodeByHash(unsigned long hash, IDAComponent** out) override;
 
-        GENRESULT DACOM_API CreateVertexBuffer() override;
-        GENRESULT DACOM_API ReleaseVertexBuffer() override;
-        GENRESULT DACOM_API ComposeNodeTransforms(void* A, IDAComponent* B) override;
-        GENRESULT DACOM_API UpdateNodes(void* A, IDAComponent* B) override;
-        GENRESULT DACOM_API DrawNodes(void* Cookie, IDAComponent* StartNode) override;
-        GENRESULT DACOM_API GetDrawCookie() override
+        Genresult DACOM_API CreateVertexBuffer() override;
+        Genresult DACOM_API ReleaseVertexBuffer() override;
+        Genresult DACOM_API ComposeNodeTransforms(void* a, IDAComponent* b) override;
+        Genresult DACOM_API UpdateNodes(void* a, IDAComponent* b) override;
+        Genresult DACOM_API DrawNodes(void* cookie, IDAComponent* startNode) override;
+        Genresult DACOM_API GetDrawCookie() override
         {
-            return (GENRESULT)G_DrawCookie;
+            return (Genresult)g_DrawCookie;
         }
-        GENRESULT DACOM_API CreateNamedNode(const char* Name, void* Unused) override;
-        GENRESULT DACOM_API AttachNode(IDAComponent* ParentRaw, IDAComponent* ChildRaw) override;
-        GENRESULT DACOM_API AttachNodeFiltered(void* A, IDAComponent* B) override;
-        GENRESULT DACOM_API DetachNode(IDAComponent* Node) override;
-        GENRESULT DACOM_API SubmitNode(IDAComponent* Node) override;
-        GENRESULT DACOM_API SubmitChildNodes(IDAComponent* Node) override;
-        GENRESULT DACOM_API GetRootNode(IDAComponent** Out) override;
+        Genresult DACOM_API CreateNamedNode(const char* name, void* unused) override;
+        Genresult DACOM_API AttachNode(IDAComponent* parentRaw, IDAComponent* childRaw) override;
+        Genresult DACOM_API AttachNodeFiltered(void* a, IDAComponent* b) override;
+        Genresult DACOM_API DetachNode(IDAComponent* node) override;
+        Genresult DACOM_API SubmitNode(IDAComponent* node) override;
+        Genresult DACOM_API SubmitChildNodes(IDAComponent* node) override;
+        Genresult DACOM_API GetRootNode(IDAComponent** out) override;
         // FUN_06202180: Out is written through; StartNode is never read.
-        GENRESULT DACOM_API FindNode(IDAComponent** Out, void* SearchKey, IDAComponent* StartNode) override;
-        GENRESULT DACOM_API SetUpdateCallback(void* Fn) override;
-        GENRESULT DACOM_API SetFilterCallback(void* Fn) override;
+        Genresult DACOM_API FindNode(IDAComponent** out, void* searchKey, IDAComponent* startNode) override;
+        Genresult DACOM_API SetUpdateCallback(void* fn) override;
+        Genresult DACOM_API SetFilterCallback(void* fn) override;
 
-        GENRESULT DACOM_API BeginDraw() override;
-        GENRESULT DACOM_API EndDraw() override;
+        Genresult DACOM_API BeginDraw() override;
+        Genresult DACOM_API EndDraw() override;
 
-        GENRESULT DACOM_API SetUseMaterialBatcher(unsigned char Value) override
+        Genresult DACOM_API SetUseMaterialBatcher(unsigned char value) override
         {
-            G_Defaults.bUseMaterialBatcher = Value;
+            g_Defaults.useMaterialBatcher = value;
             return GR_OK;
         }
-        GENRESULT DACOM_API GetUseMaterialBatcher() override
+        Genresult DACOM_API GetUseMaterialBatcher() override
         {
-            return (GENRESULT)G_Defaults.bUseMaterialBatcher;
+            return (Genresult)g_Defaults.useMaterialBatcher;
         }
-        GENRESULT DACOM_API EnqueueAppearance(void* ListIndexRaw, IDAComponent* AppearanceRaw) override;
+        Genresult DACOM_API EnqueueAppearance(void* listIndexRaw, IDAComponent* appearanceRaw) override;
         void* DACOM_API GetVertexBufferHandle() override
         {
-            return G_VbHandle;
+            return g_VBHandle;
         }
-        GENRESULT DACOM_API SetDrawFlags(unsigned char* Pair) override;
-        GENRESULT DACOM_API CopyCounters(unsigned char* Out9Dwords) override;
+        Genresult DACOM_API SetDrawFlags(unsigned char* pair) override;
+        Genresult DACOM_API CopyCounters(unsigned char* out9Dwords) override;
 
-        GENRESULT DACOM_API Initialize(AGGDESC* Desc) override;
+        Genresult DACOM_API Initialize(Aggdesc* desc) override;
 
-        GENRESULT DACOM_API Slot38() override { return GR_OK; }
-        GENRESULT DACOM_API GetFlagA() override
+        Genresult DACOM_API Slot38() override { return GR_OK; }
+        Genresult DACOM_API GetFlagA() override
         {
-            return (GENRESULT)G_DrawFlagA;
+            return (Genresult)g_DrawFlagA;
         }
-        GENRESULT DACOM_API GetFlagB() override
+        Genresult DACOM_API GetFlagB() override
         {
-            return (GENRESULT)G_DrawFlagB;
+            return (Genresult)g_DrawFlagB;
         }
 
     private:
-        class FInnerUnknown final : public IDAComponent
+        class CInnerUnknown final : public IDAComponent
         {
         public:
-            explicit FInnerUnknown(FAlchemy* Owner) : RefCount_(1), Owner_(Owner) {}
+            explicit CInnerUnknown(CAlchemy* owner) : m_RefCount(1), m_Owner(owner) {}
 
-            GENRESULT DACOM_API QueryInterface(const char* Iid, void** Out) override;
+            Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
             unsigned long DACOM_API AddRef() override;
             unsigned long DACOM_API Release() override;
 
         private:
-            unsigned long RefCount_;
-            FAlchemy* Owner_;
+            unsigned long m_RefCount;
+            CAlchemy* m_Owner;
         };
 
-        GENRESULT AcquirePipelineInterfaces(AGGDESC* Desc);
-        void BindInitFxNode();
-        IDAComponent* FindNodeEntry(unsigned long Hash);
-        GENRESULT InsertNodeByName(const char* Name, IDAComponent* Node,
-                                  unsigned long* OutHash = nullptr);
+        Genresult AcquirePipelineInterfaces(Aggdesc* desc);
+        void BindInitFXNode();
+        IDAComponent* FindNodeEntry(unsigned long hash);
+        Genresult InsertNodeByName(const char* name, IDAComponent* node,
+                                  unsigned long* outHash = nullptr);
         void ClearNodeList();
         // FUN_06202070: shared submit walk used by SubmitNode/SubmitChildNodes.
-        void SubmitNodeChain(IDAComponent* Node);
+        void SubmitNodeChain(IDAComponent* node);
 
-        FInnerUnknown Inner_;
-        IDAComponent* Controller_;
-        FNodePrototypeRegistry NodeRegistry_;
-        IDAComponent* InitNode_;
-        int SavedRsCullMode_;
-        int SavedRsAlphaBlend_;
-        int SavedRsSrcBlend_;
-        int SavedRsDestBlend_;
-        int SavedRsLighting_;
-        int SavedRsZWriteEnable_;
+        CInnerUnknown m_Inner;
+        IDAComponent* m_Controller;
+        NodePrototypeRegistry m_NodeRegistry;
+        IDAComponent* m_InitNode;
+        int m_SavedRsCullMode;
+        int m_SavedRsAlphaBlend;
+        int m_SavedRsSrcBlend;
+        int m_SavedRsDestBlend;
+        int m_SavedRsLighting;
+        int m_SavedRsZWriteEnable;
     };
 
 } // namespace AlchemyImpl

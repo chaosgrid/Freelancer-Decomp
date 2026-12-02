@@ -1,4 +1,4 @@
-// The FLAppearance component (IFLAppearance, an engine component): creates the override
+// The g_FLAppearance component (IFLAppearance, an engine component): creates the override
 // materials, and draws the backdrop, starsphere and shadows, and counts visible geometry for
 // the engine.
 //
@@ -10,7 +10,7 @@
 #include "engine/engbase.h" // IEngine
 #include "render/rendcomp.h" // IRenderer2
 #include "render/shading.h"  // IMaterialLibrary, ITextureLibrary2
-#include "x86math.h"         // I3DMathEngine
+#include "x86math.h"         // CI3DMathEngine
 
 #include <cmath>
 #include <cstddef>
@@ -20,9 +20,9 @@
 
 namespace
 {
-    const char* const kFlmFile = "E:\\FL\\Scratch\\Source\\FLMaterials\\FLMaterials.cpp";
+    const char* const g_FlmFile = "E:\\FL\\Scratch\\Source\\FLMaterials\\FLMaterials.cpp";
 
-    const char* const kOverrideNames[] = {
+    const char* const g_OverrideNames[] = {
         "ColorizeMaterial",        // 0
         "WireMaterial",            // 1
         "WireMaterial2",           // 2
@@ -33,1200 +33,1200 @@ namespace
         "ShadowMaterial",          // 7
         "VisibleCounterMaterial",  // 8
     };
-    const int kOverrideCount = 9;
+    const int OVERRIDE_COUNT = 9;
 
-    IMaterial* G_Overrides[kOverrideCount] = {};
+    IMaterial* g_Overrides[OVERRIDE_COUNT] = {};
 
     // Slot 6 writes these; no readers in this DLL. CRT-initialised defaults.
-    float G_DirectionalLightDir[3] = {0.0f, -1.0f, 0.0f};
-    float G_DirectionalLightColor[3] = {1.0f, 1.0f, 1.0f};
-    unsigned char G_bDirectionalLightEnabled = 0;
+    float g_DirectionalLightDir[3] = {0.0f, -1.0f, 0.0f};
+    float g_DirectionalLightColor[3] = {1.0f, 1.0f, 1.0f};
+    unsigned char g_DirectionalLightEnabled = 0;
 
     // LAB_066fc980: native private unique-key map owns construction and CRT teardown.
-    std::map<int, void*> G_IdValues;
+    std::map<int, void*> g_IDValues;
 
     // Slot 11/12 flags: initialized DATA bytes are 1; BSS flag bytes stay zero.
-    unsigned char G_FadingShadowFadeAlpha = 1; // DAT_0670406C
-    unsigned char G_FadingShadowScaleQuad = 1; // DAT_06704068
-    unsigned char G_FadingShadowAddExtent = 0; // DAT_0670463C
-    unsigned char G_FadingShadowUseBounds = 1; // DAT_06704064
-    unsigned char G_FixedShadowFadeAlpha = 0; // DAT_0670464C
-    unsigned char G_FixedShadowScaleQuad = 0; // DAT_06704648
-    unsigned char G_FixedShadowAddExtent = 1; // DAT_06704094
-    unsigned char G_FixedShadowUseBounds = 0; // DAT_06704644
+    unsigned char g_FadingShadowFadeAlpha = 1; // DAT_0670406C
+    unsigned char g_FadingShadowScaleQuad = 1; // DAT_06704068
+    unsigned char g_FadingShadowAddExtent = 0; // DAT_0670463C
+    unsigned char g_FadingShadowUseBounds = 1; // DAT_06704064
+    unsigned char g_FixedShadowFadeAlpha = 0; // DAT_0670464C
+    unsigned char g_FixedShadowScaleQuad = 0; // DAT_06704648
+    unsigned char g_FixedShadowAddExtent = 1; // DAT_06704094
+    unsigned char g_FixedShadowUseBounds = 0; // DAT_06704644
 
-    const unsigned long kShadowDrawRs[] = {
+    const unsigned long g_ShadowDrawRs[] = {
         D3DRS_LIGHTING, FALSE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, TRUE,
         D3DRS_SRCBLEND, D3DBLEND_SRCALPHA, D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA, 0};
-    const unsigned long kShadowDrawTss0[] = {
+    const unsigned long g_ShadowDrawTss0[] = {
         D3DTSS_COLOROP, D3DTOP_MODULATE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
         D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_MODULATE,
         D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0};
-    const unsigned long kShadowDrawTss1[] = {
+    const unsigned long g_ShadowDrawTss1[] = {
         D3DTSS_COLOROP, D3DTOP_DISABLE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
         D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_DISABLE,
         D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0};
 
-    const char* const G_Name3DMathEngine = "3DMathEngine";
-    const float kCameraNearConst = 1.0f;       // DAT_06701394
-    const float kCameraFarConst = 200000.0f;   // DAT_06702A8C
-    const float kHalf = 0.5f;                  // DAT_06702FB0
-    const float kShadowExtentX = 0.28f;        // DAT_06704090
-    const float kShadowExtentZ = 0.24f;        // DAT_0670408C
-    const float kShadowExtentAdd = 0.05f;      // DAT_06704088
-    const float kShadowZBias = -0.1f;          // DAT_06704084
-    const float kShadowFadeRange = 50.0f;      // DAT_06704080
-    const float kShadowFadeQuad = 4.0f;        // DAT_0670407C
-    const float kShadowAlphaSub = 0.8f;        // DAT_06704074
-    const float kShadowAlphaConst = 0.6f;      // DAT_06704070
-    const float kShadowColorScale = 255.0f;    // DAT_067022C4
-    const float kShadowFadeForce = 10.0f;      // DAT_06702FC0
-    const double kShadowScaleBias = 0.8;       // DAT_06702FB8
-    const unsigned long kShadowFvf = D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1;
-    float G_ShadowQuadScale = 1.0f;            // DAT_06704078
-    unsigned char G_ShadowFadeForce = 0;       // DAT_06704640
-    I3DMathEngine* G_MathEngine = nullptr;
+    const char* const g_Name3DMathEngine = "3DMathEngine";
+    const float CAMERA_NEAR_CONST = 1.0f;       // DAT_06701394
+    const float CAMERA_FAR_CONST = 200000.0f;   // DAT_06702A8C
+    const float HALF = 0.5f;                  // DAT_06702FB0
+    const float SHADOW_EXTENT_X = 0.28f;        // DAT_06704090
+    const float SHADOW_EXTENT_Z = 0.24f;        // DAT_0670408C
+    const float SHADOW_EXTENT_ADD = 0.05f;      // DAT_06704088
+    const float SHADOW_Z_BIAS = -0.1f;          // DAT_06704084
+    const float SHADOW_FADE_RANGE = 50.0f;      // DAT_06704080
+    const float SHADOW_FADE_QUAD = 4.0f;        // DAT_0670407C
+    const float SHADOW_ALPHA_SUB = 0.8f;        // DAT_06704074
+    const float SHADOW_ALPHA_CONST = 0.6f;      // DAT_06704070
+    const float SHADOW_COLOR_SCALE = 255.0f;    // DAT_067022C4
+    const float SHADOW_FADE_FORCE = 10.0f;      // DAT_06702FC0
+    const double SHADOW_SCALE_BIAS = 0.8;       // DAT_06702FB8
+    const unsigned long SHADOW_FVF = D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1;
+    float g_ShadowQuadScale = 1.0f;            // DAT_06704078
+    unsigned char g_ShadowFadeForce = 0;       // DAT_06704640
+    CI3DMathEngine* g_MathEngine = nullptr;
 
-    void IdentityTransform(float* M12)
+    void IdentityTransform(float* m12)
     {
-        M12[0] = 1.0f;
-        M12[1] = 0.0f;
-        M12[2] = 0.0f;
-        M12[3] = 0.0f;
-        M12[4] = 1.0f;
-        M12[5] = 0.0f;
-        M12[6] = 0.0f;
-        M12[7] = 0.0f;
-        M12[8] = 1.0f;
-        M12[9] = 0.0f;
-        M12[10] = 0.0f;
-        M12[11] = 0.0f;
+        m12[0] = 1.0f;
+        m12[1] = 0.0f;
+        m12[2] = 0.0f;
+        m12[3] = 0.0f;
+        m12[4] = 1.0f;
+        m12[5] = 0.0f;
+        m12[6] = 0.0f;
+        m12[7] = 0.0f;
+        m12[8] = 1.0f;
+        m12[9] = 0.0f;
+        m12[10] = 0.0f;
+        m12[11] = 0.0f;
     }
 
     // Camera wrapper borrows its inner camera and adjusts the projected scale.
-    class FCameraBlob : public IDAComponent
+    class CCameraBlob : public IDAComponent
     {
     public:
-        FCameraBlob()
-            : Inner_(nullptr), bBackdropClip_(0), bOwnTransform_(0), Pad0_(0), Pad1_(0), RefCount_(1)
+        CCameraBlob()
+            : m_Inner(nullptr), m_BackdropClip(0), m_OwnTransform(0), Pad0_(0), Pad1_(0), m_RefCount(1)
         {
-            IdentityTransform(CameraTransform_);
-            IdentityTransform(ViewTransform_);
-            SidePlaneX_ = {1.0f, 0.0f, 0.0f};
-            SidePlaneY_ = {0.0f, 1.0f, 0.0f};
+            IdentityTransform(m_CameraTransform);
+            IdentityTransform(m_ViewTransform);
+            m_SidePlaneX = {1.0f, 0.0f, 0.0f};
+            m_SidePlaneY = {0.0f, 1.0f, 0.0f};
         }
 
-        GENRESULT DACOM_API QueryInterface(const char* Iid, void** Out) override
+        Genresult DACOM_API QueryInterface(const char* iid, void** out) override
         {
             // LAB_066ff700: immutable map contains only Camera at offset zero.
-            if (std::strcmp(Iid, Iids::Camera) != 0)
+            if (std::strcmp(iid, Iids::g_Camera) != 0)
             {
-                *Out = nullptr;
+                *out = nullptr;
                 return GR_INTERFACE_UNSUPPORTED;
             }
             AddRef();
-            *Out = static_cast<IDAComponent*>(this);
+            *out = static_cast<IDAComponent*>(this);
             return GR_OK;
         }
 
         unsigned long DACOM_API AddRef() override
         {
-            RefCount_ += 1;
-            return RefCount_;
+            m_RefCount += 1;
+            return m_RefCount;
         }
 
         unsigned long DACOM_API Release() override
         {
-            if (RefCount_ != 0)
-                RefCount_ -= 1;
-            const unsigned long Next = RefCount_;
-            if (Next == 0)
+            if (m_RefCount != 0)
+                m_RefCount -= 1;
+            const unsigned long next = m_RefCount;
+            if (next == 0)
             {
-                RefCount_ = 1;
+                m_RefCount = 1;
                 delete this;
             }
-            return Next;
+            return next;
         }
 
         // +0x0C LAB_066fdc60: byte+9 → this+0x30, else inner GetPosition.
         virtual float const* DACOM_API GetPosition()
         {
-            if (bOwnTransform_ != 0)
-                return CameraTransform_ + 9;
-            return (const float*)Inner_->GetPosition();
+            if (m_OwnTransform != 0)
+                return m_CameraTransform + 9;
+            return (const float*)m_Inner->GetPosition();
         }
 
         // +0x10 LAB_066fdc80: byte+9 → this+0x0C, else inner GetOrientation.
         virtual float const* DACOM_API GetOrientation()
         {
-            if (bOwnTransform_ != 0)
-                return CameraTransform_;
-            return (const float*)Inner_->GetOrientation();
+            if (m_OwnTransform != 0)
+                return m_CameraTransform;
+            return (const float*)m_Inner->GetOrientation();
         }
 
         // +0x14 LAB_066fdcc0: tail-call inner GetViewport.
-        virtual int const* DACOM_API GetViewport() { return Inner_->GetViewport(); }
+        virtual int const* DACOM_API GetViewport() { return m_Inner->GetViewport(); }
 
         // +0x18 LAB_066fdcd0: tail-call inner GetHalfFovXDeg. Float in ST0, not EAX.
-        virtual float DACOM_API GetHalfFovXDeg() { return Inner_->GetHalfFovXDeg(); }
+        virtual float DACOM_API GetHalfFovXDeg() { return m_Inner->GetHalfFovXDeg(); }
 
         // +0x1C LAB_066fdce0: tail-call inner GetFovYDeg.
-        virtual float DACOM_API GetFovYDeg() { return Inner_->GetFovYDeg(); }
+        virtual float DACOM_API GetFovYDeg() { return m_Inner->GetFovYDeg(); }
 
         // +0x20 LAB_066fdcf0: byte+8 → 1.0, else inner GetZNear.
         virtual float DACOM_API GetZNear()
         {
-            if (bBackdropClip_ != 0)
-                return kCameraNearConst;
-            return Inner_->GetZNear();
+            if (m_BackdropClip != 0)
+                return CAMERA_NEAR_CONST;
+            return m_Inner->GetZNear();
         }
 
         // +0x24 LAB_066fdd10: byte+8 → 200000, else inner GetZFar.
         virtual float DACOM_API GetZFar()
         {
-            if (bBackdropClip_ != 0)
-                return kCameraFarConst;
-            return Inner_->GetZFar();
+            if (m_BackdropClip != 0)
+                return CAMERA_FAR_CONST;
+            return m_Inner->GetZFar();
         }
 
         // +0x28 LAB_066fdd30: tail-call inner GetAspect.
-        virtual float DACOM_API GetAspect() { return Inner_->GetAspect(); }
+        virtual float DACOM_API GetAspect() { return m_Inner->GetAspect(); }
 
         // Round each inner scale result to float before dividing.
         virtual double DACOM_API GetXScaleOverNear()
         {
-            const float First = (float)(Inner_->GetXScaleOverNear());
-            if (bBackdropClip_ == 0)
-                return First;
-            return (double)(Inner_->GetZNear()) * First;
+            const float first = (float)(m_Inner->GetXScaleOverNear());
+            if (m_BackdropClip == 0)
+                return first;
+            return (double)(m_Inner->GetZNear()) * first;
         }
 
         // +0x30 FUN_066fdd80: same shape as slot 11, on GetYScaleOverNear.
         virtual double DACOM_API GetYScaleOverNear()
         {
-            const float First = (float)(Inner_->GetYScaleOverNear());
-            if (bBackdropClip_ == 0)
-                return First;
-            return (double)(Inner_->GetZNear()) * First;
+            const float first = (float)(m_Inner->GetYScaleOverNear());
+            if (m_BackdropClip == 0)
+                return first;
+            return (double)(m_Inner->GetZNear()) * first;
         }
 
         // +0x34 LAB_066fddc0 RET 0x14: tail-call inner Project.
-        virtual int DACOM_API Project(float* OutX, float* OutY, float* OutZ, const Vector* World)
+        virtual int DACOM_API Project(float* outX, float* outY, float* outZ, const Vector* world)
         {
-            return Inner_->Project(OutX, OutY, OutZ, World);
+            return m_Inner->Project(outX, outY, outZ, world);
         }
 
         // +0x38 LAB_066fddd0 RET 0x10: tail-call inner Unproject.
-        virtual void DACOM_API Unproject(Vector* OutWorld3, float ScreenX, float ScreenY)
+        virtual void DACOM_API Unproject(Vector* outWorld3, float screenX, float screenY)
         {
-            Inner_->Unproject(OutWorld3, ScreenX, ScreenY);
+            m_Inner->Unproject(outWorld3, screenX, screenY);
         }
 
         // +0x3C LAB_066fddf0 RET 0xC. Byte+8 clear forwards ClassifySphere. Byte+8 set
         // classifies against this object's near/far and the axes at +0x6C/+0x78.
-        virtual int DACOM_API ClassifySphere(const Vector* Center, float Radius)
+        virtual int DACOM_API ClassifySphere(const Vector* center, float radius)
         {
-            if (bBackdropClip_ == 0)
-                return Inner_->ClassifySphere(Center, Radius);
+            if (m_BackdropClip == 0)
+                return m_Inner->ClassifySphere(center, radius);
 
-            const float ZNear = GetZNear();
-            const float ZFar = GetZFar();
-            const float Cx = Center->x;
-            const float Cy = Center->y;
-            const float Cz = Center->z;
+            const float zNear = GetZNear();
+            const float zFar = GetZFar();
+            const float cx = center->x;
+            const float cy = center->y;
+            const float cz = center->z;
 
-            if (((double)Radius - ZNear) < Cz)
-                return kSphereOutside;
+            if (((double)radius - zNear) < cz)
+                return SPHERE_OUTSIDE;
 
-            int Rank = kSphereInside;
-            if (!(((double)Radius + Cz) < -(double)ZNear))
-                Rank = kSphereStraddling;
-            if (((double)Radius + Cz) < -(double)ZFar)
-                return kSphereOutside;
-            if (!(((double)Radius - ZFar) < Cz))
-                Rank = kSphereStraddling;
+            int rank = SPHERE_INSIDE;
+            if (!(((double)radius + cz) < -(double)zNear))
+                rank = SPHERE_STRADDLING;
+            if (((double)radius + cz) < -(double)zFar)
+                return SPHERE_OUTSIDE;
+            if (!(((double)radius - zFar) < cz))
+                rank = SPHERE_STRADDLING;
 
-            const double SumX = std::fabs((double)Cx) * SidePlaneX_.x
-                + (double)Cz * SidePlaneX_.z;
-            if (SumX > Radius)
-                return kSphereOutside;
-            if (!(SumX < -Radius))
-                Rank = kSphereStraddling;
+            const double sumX = std::fabs((double)cx) * m_SidePlaneX.x
+                + (double)cz * m_SidePlaneX.z;
+            if (sumX > radius)
+                return SPHERE_OUTSIDE;
+            if (!(sumX < -radius))
+                rank = SPHERE_STRADDLING;
 
-            const double SumY = std::fabs((double)Cy) * SidePlaneY_.y
-                + (double)Cz * SidePlaneY_.z;
-            if (SumY > Radius)
-                return kSphereOutside;
-            if (SumY < -Radius)
-                return Rank;
-            return kSphereStraddling;
+            const double sumY = std::fabs((double)cy) * m_SidePlaneY.y
+                + (double)cz * m_SidePlaneY.z;
+            if (sumY > radius)
+                return SPHERE_OUTSIDE;
+            if (sumY < -radius)
+                return rank;
+            return SPHERE_STRADDLING;
         }
 
         // +0x40 LAB_066fdca0: byte+9 → this+0x3C, else inner GetViewTransform.
         virtual float const* DACOM_API GetViewTransform()
         {
-            if (bOwnTransform_ != 0)
-                return ViewTransform_;
-            return (const float*)Inner_->GetViewTransform();
+            if (m_OwnTransform != 0)
+                return m_ViewTransform;
+            return (const float*)m_Inner->GetViewTransform();
         }
 
-        void BindArg(void* Arg, unsigned char bBackdropClip, unsigned char bOwnTransform)
+        void BindArg(void* arg, unsigned char backdropClip, unsigned char ownTransform)
         {
-            Inner_ = static_cast<ICamera*>(Arg);
-            bBackdropClip_ = bBackdropClip;
-            bOwnTransform_ = bOwnTransform;
+            m_Inner = static_cast<ICamera*>(arg);
+            m_BackdropClip = backdropClip;
+            m_OwnTransform = ownTransform;
         }
 
         void ClearArg()
         {
-            Inner_ = nullptr;
-            bOwnTransform_ = 0;
+            m_Inner = nullptr;
+            m_OwnTransform = 0;
         }
 
-        void SetBackdropClip(unsigned char Value) { bBackdropClip_ = Value; }
-        unsigned char BackdropClip() const { return bBackdropClip_; }
-        unsigned char OwnTransform() const { return bOwnTransform_; }
-        float* CameraTransform() { return CameraTransform_; }
-        float* ViewTransform() { return ViewTransform_; }
-        Vector* SidePlaneX() { return &SidePlaneX_; }
-        Vector* SidePlaneY() { return &SidePlaneY_; }
-        ICamera* Inner() const { return Inner_; }
+        void SetBackdropClip(unsigned char value) { m_BackdropClip = value; }
+        unsigned char BackdropClip() const { return m_BackdropClip; }
+        unsigned char OwnTransform() const { return m_OwnTransform; }
+        float* CameraTransform() { return m_CameraTransform; }
+        float* ViewTransform() { return m_ViewTransform; }
+        Vector* SidePlaneX() { return &m_SidePlaneX; }
+        Vector* SidePlaneY() { return &m_SidePlaneY; }
+        ICamera* Inner() const { return m_Inner; }
 
         // FUN_066fe700: 9 floats from the orientation, then 3 from the second pointer, at +0x24.
-        void SetOrientationAndTranslation(const float* Matrix9, const Vector* Translation)
+        void SetOrientationAndTranslation(const float* matrix9, const Vector* translation)
         {
-            for (int Index = 0; Index < 9; ++Index)
-                CameraTransform_[Index] = Matrix9[Index];
-            CameraTransform_[9] = Translation->x;
-            CameraTransform_[10] = Translation->y;
-            CameraTransform_[11] = Translation->z;
+            for (int index = 0; index < 9; ++index)
+                m_CameraTransform[index] = matrix9[index];
+            m_CameraTransform[9] = translation->x;
+            m_CameraTransform[10] = translation->y;
+            m_CameraTransform[11] = translation->z;
         }
 
         // FUN_066fe4b0: preserve source; write inverse to the separate output transform.
-        void BuildInverseTransform(float* OutTransform)
+        void BuildInverseTransform(float* outTransform)
         {
-            if (G_MathEngine == nullptr)
-                G_MathEngine = FlmCreateMathEngine();
-            I3DMathEngine* Math = G_MathEngine;
-            Vector Dest;
+            if (g_MathEngine == nullptr)
+                g_MathEngine = FlmCreateMathEngine();
+            CI3DMathEngine* math = g_MathEngine;
+            Vector dest;
             // These references view float storage without a numeric conversion.
-            Math->TransposeTransform(Dest,
-                                     reinterpret_cast<const Matrix&>(CameraTransform_[0]),
-                                     reinterpret_cast<const Vector&>(CameraTransform_[9]));
-            float Transposed[12];
-            Transposed[0] = CameraTransform_[0];
-            Transposed[1] = CameraTransform_[3];
-            Transposed[2] = CameraTransform_[6];
-            Transposed[3] = CameraTransform_[1];
-            Transposed[4] = CameraTransform_[4];
-            Transposed[5] = CameraTransform_[7];
-            Transposed[6] = CameraTransform_[2];
-            Transposed[7] = CameraTransform_[5];
-            Transposed[8] = CameraTransform_[8];
-            Transposed[9] = -Dest.x;
-            Transposed[10] = -Dest.y;
-            Transposed[11] = -Dest.z;
-            for (int Index = 0; Index < 12; ++Index)
-                OutTransform[Index] = Transposed[Index];
+            math->TransposeTransform(dest,
+                                     reinterpret_cast<const Matrix&>(m_CameraTransform[0]),
+                                     reinterpret_cast<const Vector&>(m_CameraTransform[9]));
+            float transposed[12];
+            transposed[0] = m_CameraTransform[0];
+            transposed[1] = m_CameraTransform[3];
+            transposed[2] = m_CameraTransform[6];
+            transposed[3] = m_CameraTransform[1];
+            transposed[4] = m_CameraTransform[4];
+            transposed[5] = m_CameraTransform[7];
+            transposed[6] = m_CameraTransform[2];
+            transposed[7] = m_CameraTransform[5];
+            transposed[8] = m_CameraTransform[8];
+            transposed[9] = -dest.x;
+            transposed[10] = -dest.y;
+            transposed[11] = -dest.z;
+            for (int index = 0; index < 12; ++index)
+                outTransform[index] = transposed[index];
         }
 
     private:
-        ICamera* Inner_;
+        ICamera* m_Inner;
         // +0x08: backdrop draw: fixed near 1 / far 200000, scales times ZNear, own frustum test.
-        unsigned char bBackdropClip_;
+        unsigned char m_BackdropClip;
         // +0x09: starsphere draw: position / orientation / view come from the transforms below.
-        unsigned char bOwnTransform_;
+        unsigned char m_OwnTransform;
         unsigned char Pad0_;
         unsigned char Pad1_;
-        float CameraTransform_[12]; // +0x0C: orientation 3x3, then position
-        float ViewTransform_[12];   // +0x3C: inverse of CameraTransform_
-        Vector SidePlaneX_;         // +0x6C: unit normal of the left/right frustum planes
-        Vector SidePlaneY_;         // +0x78: unit normal of the top/bottom frustum planes
-        unsigned long RefCount_;
+        float m_CameraTransform[12]; // +0x0C: orientation 3x3, then position
+        float m_ViewTransform[12];   // +0x3C: inverse of m_CameraTransform
+        Vector m_SidePlaneX;         // +0x6C: unit normal of the left/right frustum planes
+        Vector m_SidePlaneY;         // +0x78: unit normal of the top/bottom frustum planes
+        unsigned long m_RefCount;
     };
 
-    static_assert(sizeof(FCameraBlob) == 0x88, "retail camera object is 0x88");
+    static_assert(sizeof(CCameraBlob) == 0x88, "retail camera object is 0x88");
 
-    void CopyVec3(float* Dest, const float* Source)
+    void CopyVec3(float* dest, const float* source)
     {
-        Dest[0] = Source[0];
-        Dest[1] = Source[1];
-        Dest[2] = Source[2];
+        dest[0] = source[0];
+        dest[1] = source[1];
+        dest[2] = source[2];
     }
 
     void ReleaseOverrides()
     {
-        for (int Index = 0; Index < kOverrideCount; ++Index)
+        for (int index = 0; index < OVERRIDE_COUNT; ++index)
         {
-            if (G_Overrides[Index] != nullptr)
+            if (g_Overrides[index] != nullptr)
             {
-                G_Overrides[Index]->Release();
-                G_Overrides[Index] = nullptr;
+                g_Overrides[index]->Release();
+                g_Overrides[index] = nullptr;
             }
         }
     }
 
-    void CreateOneOverride(IDAComponent* Library, int Index)
+    void CreateOneOverride(IDAComponent* library, int index)
     {
-        const char* Name = kOverrideNames[Index];
-        G_Overrides[Index] = nullptr;
-        IMaterialLibrary* Materials = static_cast<IMaterialLibrary*>(Library);
-        const GENRESULT Found = Materials->FindOrCreate(Name, Name, 0, &G_Overrides[Index]);
-        if (Found != GR_OK)
+        const char* name = g_OverrideNames[index];
+        g_Overrides[index] = nullptr;
+        IMaterialLibrary* materials = static_cast<IMaterialLibrary*>(library);
+        const Genresult found = materials->FindOrCreate(name, name, 0, &g_Overrides[index]);
+        if (found != GR_OK)
         {
-            FDUMP(kFdumpError, "%s(%d) : ERROR:General:FLMaterials: couldnt create override material %s",
-                  kFlmFile, 0x49 + Index, Name);
+            g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:FLMaterials: couldnt create override material %s",
+                  g_FlmFile, 0x49 + index, name);
             return;
         }
 
-        unsigned long CrcStruct[2];
-        CrcStruct[0] = (unsigned long)(Name);
-        CrcStruct[1] = DACOM_CRC::GetCRC32(Name);
-        Materials->RemoveMaterial(0, CrcStruct);
+        unsigned long crcStruct[2];
+        crcStruct[0] = (unsigned long)(name);
+        crcStruct[1] = DACOM_CRC::GetCRC32(name);
+        materials->RemoveMaterial(0, crcStruct);
     }
 
-    void CreateOverrides(IDAComponent* Library)
+    void CreateOverrides(IDAComponent* library)
     {
-        for (int Index = 0; Index < kOverrideCount; ++Index)
-            CreateOneOverride(Library, Index);
+        for (int index = 0; index < OVERRIDE_COUNT; ++index)
+            CreateOneOverride(library, index);
 
-        unsigned long Reserve[2];
-        Reserve[0] = 1;
-        Reserve[1] = 0;
-        (static_cast<IMaterialLibrary*>(Library))->SetGlobalRecord(4, Reserve);
+        unsigned long reserve[2];
+        reserve[0] = 1;
+        reserve[1] = 0;
+        (static_cast<IMaterialLibrary*>(library))->SetGlobalRecord(4, reserve);
     }
 
-    class FFLAppearanceBase : public IFLAppearance
+    class CFLAppearanceBase : public IFLAppearance
     {
     public:
-        class FEngineFace final : public IEngineComponent
+        class CEngineFace final : public IEngineComponent
         {
         public:
-            GENRESULT DACOM_API QueryInterface(const char* Iid, void** Out) override;
+            Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
             unsigned long DACOM_API AddRef() override;
             unsigned long DACOM_API Release() override;
             int DACOM_API Initialize() override;
-            int DACOM_API CreateArchetype(ArchetypeIndex A, IFileSystem* B) override { (void)A; (void)B; return GR_OK; }
-            int DACOM_API DuplicateArchetype(ArchetypeIndex A, ArchetypeIndex B) override { (void)A; (void)B; return GR_OK; }
-            int DACOM_API DestroyArchetype(ArchetypeIndex A) override { (void)A; return GR_OK; }
-            int DACOM_API QueryArchetype(ArchetypeIndex A, const char* B, void** C) override
+            int DACOM_API CreateArchetype(ArchetypeIndex a, IFileSystem* b) override { (void)a; (void)b; return GR_OK; }
+            int DACOM_API DuplicateArchetype(ArchetypeIndex a, ArchetypeIndex b) override { (void)a; (void)b; return GR_OK; }
+            int DACOM_API DestroyArchetype(ArchetypeIndex a) override { (void)a; return GR_OK; }
+            int DACOM_API QueryArchetype(ArchetypeIndex a, const char* b, void** c) override
             {
-                (void)A;
-                (void)B;
-                (void)C;
+                (void)a;
+                (void)b;
+                (void)c;
                 return GR_GENERIC;
             }
-            int DACOM_API CreateInstance(InstanceIndex A, ArchetypeIndex B) override { (void)A; (void)B; return GR_OK; }
-            int DACOM_API DestroyInstance(InstanceIndex A) override;
-            int DACOM_API UpdateInstance(InstanceIndex A, void* B) override { (void)A; (void)B; return GR_OK; }
-            int DACOM_API QueryInstance(InstanceIndex A, const char* B, void** C) override
+            int DACOM_API CreateInstance(InstanceIndex a, ArchetypeIndex b) override { (void)a; (void)b; return GR_OK; }
+            int DACOM_API DestroyInstance(InstanceIndex a) override;
+            int DACOM_API UpdateInstance(InstanceIndex a, void* b) override { (void)a; (void)b; return GR_OK; }
+            int DACOM_API QueryInstance(InstanceIndex a, const char* b, void** c) override
             {
-                (void)A;
-                (void)B;
-                (void)C;
+                (void)a;
+                (void)b;
+                (void)c;
                 return GR_GENERIC;
             }
-            int DACOM_API Notify(void* A) override { (void)A; return GR_OK; }
+            int DACOM_API Notify(void* a) override { (void)a; return GR_OK; }
         };
 
-        class FInner final : public IDAComponent
+        class CInner final : public IDAComponent
         {
         public:
-            GENRESULT DACOM_API QueryInterface(const char* Iid, void** Out) override;
+            Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
             unsigned long DACOM_API AddRef() override;
             unsigned long DACOM_API Release() override;
-            unsigned long RefCount;
-            FFLAppearanceBase* Owner;
+            unsigned long m_RefCount;
+            CFLAppearanceBase* m_Owner;
         };
 
-        FFLAppearanceBase();
-        virtual ~FFLAppearanceBase() noexcept(false);
+        CFLAppearanceBase();
+        virtual ~CFLAppearanceBase() noexcept(false);
 
-        GENRESULT DACOM_API QueryInterface(const char* Iid, void** Out) override = 0;
+        Genresult DACOM_API QueryInterface(const char* iid, void** out) override = 0;
         unsigned long DACOM_API AddRef() override = 0;
         unsigned long DACOM_API Release() override = 0;
-        GENRESULT DACOM_API SetInstanceValue(int Id, void* Value) override;
-        GENRESULT DACOM_API GetInstanceValue(int Id, void** Out) override;
-        GENRESULT DACOM_API RemoveInstanceValue(int Key) override;
-        GENRESULT DACOM_API SetDirectionalLight(const float* First, const float* Second) override;
-        GENRESULT DACOM_API SetDirectionalLightEnabled(unsigned char Flag) override;
-        GENRESULT DACOM_API GetOverrideMaterial(unsigned long Index, void** Out) override;
-        GENRESULT DACOM_API DrawBackdrop(void* A, InstanceIndex Extra) override;
-        GENRESULT DACOM_API DrawStarsphere(void* A, InstanceIndex Extra) override;
-        GENRESULT DACOM_API DrawFadingShadows(void* A, void* B, void* C, void* D) override;
-        GENRESULT DACOM_API DrawFixedShadows(void* A, void* B, void* C, void* D) override;
-        GENRESULT DACOM_API CountVisibleGeometry(void* A, InstanceIndex B, void* C) override;
+        Genresult DACOM_API SetInstanceValue(int id, void* value) override;
+        Genresult DACOM_API GetInstanceValue(int id, void** out) override;
+        Genresult DACOM_API RemoveInstanceValue(int key) override;
+        Genresult DACOM_API SetDirectionalLight(const float* first, const float* second) override;
+        Genresult DACOM_API SetDirectionalLightEnabled(unsigned char flag) override;
+        Genresult DACOM_API GetOverrideMaterial(unsigned long index, void** out) override;
+        Genresult DACOM_API DrawBackdrop(void* a, InstanceIndex extra) override;
+        Genresult DACOM_API DrawStarsphere(void* a, InstanceIndex extra) override;
+        Genresult DACOM_API DrawFadingShadows(void* a, void* b, void* c, void* d) override;
+        Genresult DACOM_API DrawFixedShadows(void* a, void* b, void* c, void* d) override;
+        Genresult DACOM_API CountVisibleGeometry(void* a, InstanceIndex b, void* c) override;
 
-        GENRESULT FinishCreate(FAggDesc18* Desc, void** Instance);
-        GENRESULT EngineInitialize();
+        Genresult FinishCreate(AggDesc18* desc, void** instance);
+        Genresult EngineInitialize();
 
-        FEngineFace EngineFace_;
-        IEngine* Engine_;
-        IDAComponent* System_;
-        IRenderer2* Renderer_;
-        IRenderPipeline* Pipeline_;
-        IVertexBufferManager* VertexBuffers_;
-        ITextureLibrary2* TextureLibrary_;
-        FCameraBlob* Scratch88_;
-        IDAComponent* Outer_;
-        FInner Inner_;
+        CEngineFace m_EngineFace;
+        IEngine* m_Engine;
+        IDAComponent* m_System;
+        IRenderer2* m_Renderer;
+        IRenderPipeline* m_Pipeline;
+        IVertexBufferManager* m_VertexBuffers;
+        ITextureLibrary2* m_TextureLibrary;
+        CCameraBlob* m_Scratch88;
+        IDAComponent* m_Outer;
+        CInner m_Inner;
     };
 
     // Native C++ installs the retail pure QI/refcount base phase before callbacks.
-    class FFLAppearance final : public FFLAppearanceBase
+    class CFLAppearance final : public CFLAppearanceBase
     {
     public:
-        GENRESULT DACOM_API QueryInterface(const char* Iid, void** Out) override
+        Genresult DACOM_API QueryInterface(const char* iid, void** out) override
         {
-            return Outer_->QueryInterface(Iid, Out);
+            return m_Outer->QueryInterface(iid, out);
         }
-        unsigned long DACOM_API AddRef() override { return Outer_->AddRef(); }
-        unsigned long DACOM_API Release() override { return Outer_->Release(); }
+        unsigned long DACOM_API AddRef() override { return m_Outer->AddRef(); }
+        unsigned long DACOM_API Release() override { return m_Outer->Release(); }
     };
 
-    FFLAppearanceBase* OwnerFromEngineFace(FFLAppearanceBase::FEngineFace* Face)
+    CFLAppearanceBase* OwnerFromEngineFace(CFLAppearanceBase::CEngineFace* face)
     {
-        return reinterpret_cast<FFLAppearanceBase*>(((char*)Face -
-                                                offsetof(FFLAppearanceBase, EngineFace_)));
+        return reinterpret_cast<CFLAppearanceBase*>(((char*)face -
+                                                offsetof(CFLAppearanceBase, m_EngineFace)));
     }
 
-    FFLAppearanceBase::FFLAppearanceBase()
-        : Engine_(nullptr),
-          System_(nullptr),
-          Renderer_(nullptr),
-          Pipeline_(nullptr),
-          VertexBuffers_(nullptr),
-          TextureLibrary_(nullptr),
-          Scratch88_(nullptr),
-          Outer_(nullptr)
+    CFLAppearanceBase::CFLAppearanceBase()
+        : m_Engine(nullptr),
+          m_System(nullptr),
+          m_Renderer(nullptr),
+          m_Pipeline(nullptr),
+          m_VertexBuffers(nullptr),
+          m_TextureLibrary(nullptr),
+          m_Scratch88(nullptr),
+          m_Outer(nullptr)
     {
-        Inner_.RefCount = 1;
-        Inner_.Owner = this;
+        m_Inner.m_RefCount = 1;
+        m_Inner.m_Owner = this;
     }
 
-    FFLAppearanceBase::~FFLAppearanceBase() noexcept(false)
+    CFLAppearanceBase::~CFLAppearanceBase() noexcept(false)
     {
         // LAB_066ff8d0: base phase, overrides, direct camera deletion, owner free.
         ReleaseOverrides();
-        delete Scratch88_;
+        delete m_Scratch88;
     }
 
-    GENRESULT DACOM_API FFLAppearanceBase::FEngineFace::QueryInterface(const char* Iid, void** Out)
+    Genresult DACOM_API CFLAppearanceBase::CEngineFace::QueryInterface(const char* iid, void** out)
     {
-        return OwnerFromEngineFace(this)->QueryInterface(Iid, Out);
+        return OwnerFromEngineFace(this)->QueryInterface(iid, out);
     }
 
-    unsigned long DACOM_API FFLAppearanceBase::FEngineFace::AddRef()
+    unsigned long DACOM_API CFLAppearanceBase::CEngineFace::AddRef()
     {
         return OwnerFromEngineFace(this)->AddRef();
     }
 
-    unsigned long DACOM_API FFLAppearanceBase::FEngineFace::Release()
+    unsigned long DACOM_API CFLAppearanceBase::CEngineFace::Release()
     {
         return OwnerFromEngineFace(this)->Release();
     }
 
-    int DACOM_API FFLAppearanceBase::FEngineFace::Initialize()
+    int DACOM_API CFLAppearanceBase::CEngineFace::Initialize()
     {
         return OwnerFromEngineFace(this)->EngineInitialize();
     }
 
-    int DACOM_API FFLAppearanceBase::FEngineFace::DestroyInstance(InstanceIndex Instance)
+    int DACOM_API CFLAppearanceBase::CEngineFace::DestroyInstance(InstanceIndex instance)
     {
         // LAB_066fda20: adjust the receiver and forward to IFLAppearance slot 5.
         return OwnerFromEngineFace(this)->RemoveInstanceValue(
-            (int)((unsigned long)(Instance)));
+            (int)((unsigned long)(instance)));
     }
 
-    GENRESULT DACOM_API FFLAppearanceBase::FInner::QueryInterface(const char* Iid, void** Out)
+    Genresult DACOM_API CFLAppearanceBase::CInner::QueryInterface(const char* iid, void** out)
     {
         // LAB_066ff810: the immutable map contains these three owner faces only.
-        IDAComponent* Face;
-        if (std::strcmp(Iid, Iids::FLAppearance) == 0)
-            Face = static_cast<IFLAppearance*>(Owner);
-        else if (std::strcmp(Iid, Iids::AggregateComponent) == 0 ||
-                 std::strcmp(Iid, Iids::EngineComponent) == 0)
-            Face = static_cast<IEngineComponent*>(&Owner->EngineFace_);
+        IDAComponent* face;
+        if (std::strcmp(iid, Iids::g_FLAppearance) == 0)
+            face = static_cast<IFLAppearance*>(m_Owner);
+        else if (std::strcmp(iid, Iids::g_AggregateComponent) == 0 ||
+                 std::strcmp(iid, Iids::g_EngineComponent) == 0)
+            face = static_cast<IEngineComponent*>(&m_Owner->m_EngineFace);
         else
         {
-            *Out = nullptr;
+            *out = nullptr;
             return GR_INTERFACE_UNSUPPORTED;
         }
-        Face->AddRef();
-        *Out = Face;
+        face->AddRef();
+        *out = face;
         return GR_OK;
     }
 
-    unsigned long DACOM_API FFLAppearanceBase::FInner::AddRef()
+    unsigned long DACOM_API CFLAppearanceBase::CInner::AddRef()
     {
-        RefCount += 1;
-        return RefCount;
+        m_RefCount += 1;
+        return m_RefCount;
     }
 
-    unsigned long DACOM_API FFLAppearanceBase::FInner::Release()
+    unsigned long DACOM_API CFLAppearanceBase::CInner::Release()
     {
         // LAB_066ff8d0: zero skips decrement, then still enters destruction.
-        if (RefCount != 0)
-            RefCount -= 1;
-        const unsigned long Next = RefCount;
-        if (Next == 0)
+        if (m_RefCount != 0)
+            m_RefCount -= 1;
+        const unsigned long next = m_RefCount;
+        if (next == 0)
         {
-            RefCount = 1;
-            if (Owner != nullptr)
+            m_RefCount = 1;
+            if (m_Owner != nullptr)
             {
-                delete Owner;
+                delete m_Owner;
             }
         }
-        return Next;
+        return next;
     }
 
-    GENRESULT FFLAppearanceBase::FinishCreate(FAggDesc18* Desc, void** Instance)
+    Genresult CFLAppearanceBase::FinishCreate(AggDesc18* desc, void** instance)
     {
-        if (Desc->OuterAt8 != nullptr)
+        if (desc->outerAt8 != nullptr)
         {
-            Outer_ = static_cast<IDAComponent*>(Desc->OuterAt8);
-            *Desc->InnerOutAtC = static_cast<IDAComponent*>(&Inner_);
+            m_Outer = static_cast<IDAComponent*>(desc->outerAt8);
+            *desc->innerOutAtC = static_cast<IDAComponent*>(&m_Inner);
         }
         else
         {
-            Outer_ = &Inner_;
+            m_Outer = &m_Inner;
         }
 
-        const GENRESULT EngineQi =
-            QueryInterface(Iids::Engine, (void**)(&Engine_));
-        if (EngineQi < 0)
+        const Genresult engineQi =
+            QueryInterface(Iids::g_Engine, (void**)(&m_Engine));
+        if (engineQi < 0)
         {
-            FlmFdump(kFdumpError, kFlmFile, 0xCA, "ERROR",
+            FlmFdump(FDUMP_ERROR, g_FlmFile, 0xCA, "ERROR",
                      "FLAppearance: Initialize: Unable to acquire IID_IEngine, unable to continue.");
             return GR_GENERIC;
         }
-        Engine_->Release();
+        m_Engine->Release();
 
-        System_ = Desc->SystemAt14;
-        if (System_ == nullptr)
+        m_System = desc->systemAt14;
+        if (m_System == nullptr)
         {
-            FlmFdump(kFdumpError, kFlmFile, 0xD1, "ERROR",
+            FlmFdump(FDUMP_ERROR, g_FlmFile, 0xD1, "ERROR",
                      "FLAppearance: Initialize: Unable to acquire IID_ISystem, unable to continue.");
             return GR_GENERIC;
         }
 
-        *Instance = this;
+        *instance = this;
         return GR_OK;
     }
 
-    GENRESULT FFLAppearanceBase::EngineInitialize()
+    Genresult CFLAppearanceBase::EngineInitialize()
     {
-        if (System_ == nullptr)
+        if (m_System == nullptr)
             return GR_GENERIC;
 
         // Unwind@06700da0: retain the local library across every QI and allocation.
-        struct FMaterialLibraryReference
+        struct MaterialLibraryReference
         {
-            IDAComponent* Library = nullptr;
-            ~FMaterialLibraryReference() noexcept(false)
+            IDAComponent* library = nullptr;
+            ~MaterialLibraryReference() noexcept(false)
             {
-                if (Library != nullptr)
+                if (library != nullptr)
                 {
-                    Library->Release();
-                    Library = nullptr;
+                    library->Release();
+                    library = nullptr;
                 }
             }
-        } Reference;
-        GENRESULT Result =
-            System_->QueryInterface(Iids::MaterialLibrary, (void**)(&Reference.Library));
-        if (Result < 0)
+        } reference;
+        Genresult result =
+            m_System->QueryInterface(Iids::g_MaterialLibrary, (void**)(&reference.library));
+        if (result < 0)
         {
-            FlmFdump(kFdumpError, kFlmFile, 0x118, "ERROR",
+            FlmFdump(FDUMP_ERROR, g_FlmFile, 0x118, "ERROR",
                      "FLAppearance: Initialize: Unable to acquire IID_IMaterialLibrary, unable to continue.");
             return GR_GENERIC;
         }
 
-        Result = System_->QueryInterface(Iids::RenderPipeline8B, (void**)(&Pipeline_));
-        if (Result < 0)
+        result = m_System->QueryInterface(Iids::g_RenderPipeline8B, (void**)(&m_Pipeline));
+        if (result < 0)
         {
-            FlmFdump(kFdumpError, kFlmFile, 0x11E, "ERROR",
+            FlmFdump(FDUMP_ERROR, g_FlmFile, 0x11E, "ERROR",
                      "FLAppearance: Initialize: Unable to acquire IID_IRenderPipeline, unable to continue.");
             return GR_GENERIC;
         }
         // Released right after the successful QI; the raw pointer is kept.
-        Pipeline_->Release();
+        m_Pipeline->Release();
 
-        Result =
-            System_->QueryInterface(Iids::VertexBufferManager, (void**)&VertexBuffers_);
-        if (Result < 0)
+        result =
+            m_System->QueryInterface(Iids::g_VertexBufferManager, (void**)&m_VertexBuffers);
+        if (result < 0)
         {
-            FlmFdump(kFdumpError, kFlmFile, 0x125, "ERROR",
+            FlmFdump(FDUMP_ERROR, g_FlmFile, 0x125, "ERROR",
                      "FLAppearance: Initialize: Unable to acquire IID_IVertexBufferManager, unable to continue.");
             return GR_GENERIC;
         }
-        VertexBuffers_->Release();
+        m_VertexBuffers->Release();
 
-        Result =
-            System_->QueryInterface(Iids::TextureLibraryA, (void**)(&TextureLibrary_));
-        if (Result < 0)
+        result =
+            m_System->QueryInterface(Iids::g_TextureLibraryA, (void**)(&m_TextureLibrary));
+        if (result < 0)
         {
-            FlmFdump(kFdumpError, kFlmFile, 300, "ERROR",
+            FlmFdump(FDUMP_ERROR, g_FlmFile, 300, "ERROR",
                      "FLAppearance: Initialize: Unable to acquire IID_ITextureLibrary, unable to continue.");
             return GR_GENERIC;
         }
-        TextureLibrary_->Release();
+        m_TextureLibrary->Release();
 
-        Result = Engine_->QueryInterface(Iids::Renderer, (void**)&Renderer_);
-        if (Result < 0)
+        result = m_Engine->QueryInterface(Iids::g_Renderer, (void**)&m_Renderer);
+        if (result < 0)
         {
-            FlmFdump(kFdumpError, kFlmFile, 0x133, "ERROR",
+            FlmFdump(FDUMP_ERROR, g_FlmFile, 0x133, "ERROR",
                      "FLAppearance: Initialize: Unable to acquire IID_IRenderer, unable to continue.");
             return GR_GENERIC;
         }
-        Renderer_->Release();
+        m_Renderer->Release();
 
         // FUN_066FCA80's first statement (DAT_06704630 = arg). See flmaterials.h.
-        G_FlmEngineOuter = Engine_;
-        CreateOverrides(Reference.Library);
+        g_FlmEngineOuter = m_Engine;
+        CreateOverrides(reference.library);
 
-        FCameraBlob* Camera = new (std::nothrow) FCameraBlob();
-        Scratch88_ = Camera;
+        CCameraBlob* camera = new (std::nothrow) CCameraBlob();
+        m_Scratch88 = camera;
         return GR_OK;
     }
 
-    GENRESULT DACOM_API FFLAppearanceBase::SetInstanceValue(int Id, void* Value)
+    Genresult DACOM_API CFLAppearanceBase::SetInstanceValue(int id, void* value)
     {
-        if (Id == -1)
-            return (GENRESULT)-1;
+        if (id == -1)
+            return (Genresult)-1;
         // LAB_066fdf20: unique insert with initial null value, then assign caller value.
-        G_IdValues[Id] = Value;
+        g_IDValues[id] = value;
         return GR_OK;
     }
 
-    GENRESULT DACOM_API FFLAppearanceBase::GetInstanceValue(int Id, void** Out)
+    Genresult DACOM_API CFLAppearanceBase::GetInstanceValue(int id, void** out)
     {
-        if (Id == -1)
-            return (GENRESULT)-1;
-        std::map<int, void*>::const_iterator Found = G_IdValues.find(Id);
-        if (Found == G_IdValues.end())
-            return (GENRESULT)-1;
-        *Out = Found->second;
+        if (id == -1)
+            return (Genresult)-1;
+        std::map<int, void*>::const_iterator found = g_IDValues.find(id);
+        if (found == g_IDValues.end())
+            return (Genresult)-1;
+        *out = found->second;
         return GR_OK;
     }
 
-    GENRESULT DACOM_API FFLAppearanceBase::RemoveInstanceValue(int Key)
+    Genresult DACOM_API CFLAppearanceBase::RemoveInstanceValue(int key)
     {
-        if (Key == -1)
-            return (GENRESULT)-1;
-        G_IdValues.erase(Key);
+        if (key == -1)
+            return (Genresult)-1;
+        g_IDValues.erase(key);
         return GR_OK;
     }
 
-    GENRESULT DACOM_API FFLAppearanceBase::SetDirectionalLight(const float* First, const float* Second)
+    Genresult DACOM_API CFLAppearanceBase::SetDirectionalLight(const float* first, const float* second)
     {
         // LAB_066fe1f0: flag precedes both mandatory vector reads.
-        G_bDirectionalLightEnabled = 1;
-        CopyVec3(G_DirectionalLightDir, First);
-        CopyVec3(G_DirectionalLightColor, Second);
+        g_DirectionalLightEnabled = 1;
+        CopyVec3(g_DirectionalLightDir, first);
+        CopyVec3(g_DirectionalLightColor, second);
         return GR_OK;
     }
 
-    GENRESULT DACOM_API FFLAppearanceBase::SetDirectionalLightEnabled(unsigned char Flag)
+    Genresult DACOM_API CFLAppearanceBase::SetDirectionalLightEnabled(unsigned char flag)
     {
-        G_bDirectionalLightEnabled = Flag;
+        g_DirectionalLightEnabled = flag;
         return GR_OK;
     }
 
-    GENRESULT DACOM_API FFLAppearanceBase::GetOverrideMaterial(unsigned long Index, void** Out)
+    Genresult DACOM_API CFLAppearanceBase::GetOverrideMaterial(unsigned long index, void** out)
     {
-        *Out = G_Overrides[Index];
-        if (*Out != nullptr)
+        *out = g_Overrides[index];
+        if (*out != nullptr)
             return GR_OK;
-        return (GENRESULT)-1;
+        return (Genresult)-1;
     }
 
-    void CallSetPerspective(IRenderPipeline* Pipeline, FCameraBlob* Camera)
+    void CallSetPerspective(IRenderPipeline* pipeline, CCameraBlob* camera)
     {
         // Retail evaluates these virtual calls in push order, rounding each to float.
-        const float FarPlane = Camera->GetZFar();
-        const float NearPlane = Camera->GetZNear();
-        const float Aspect = Camera->GetAspect();
-        const float Fov = Camera->GetFovYDeg();
-        PipelineSetPerspective(Pipeline, Fov, Aspect, NearPlane, FarPlane);
+        const float farPlane = camera->GetZFar();
+        const float nearPlane = camera->GetZNear();
+        const float aspect = camera->GetAspect();
+        const float fov = camera->GetFovYDeg();
+        PipelineSetPerspective(pipeline, fov, aspect, nearPlane, farPlane);
     }
 
-    double CameraAxisLength(const Vector* Axis) // FUN_066fe480
+    double CameraAxisLength(const Vector* axis) // FUN_066fe480
     {
-        const double X = Axis->x;
-        const double Y = Axis->y;
-        const double Z = Axis->z;
-        return std::sqrt((X * X + Y * Y) + Z * Z);
+        const double x = axis->x;
+        const double y = axis->y;
+        const double z = axis->z;
+        return std::sqrt((x * x + y * y) + z * z);
     }
 
-    void FillLocalAxes(FCameraBlob* Camera)
+    void FillLocalAxes(CCameraBlob* camera)
     {
-        const int* Viewport = Camera->Inner()->GetViewport();
-        const long Width = (long)Viewport[2] - (long)Viewport[0];
-        const float HalfWidth = (float)((double)Width * kHalf);
-        const float Horizontal = (float)((double)HalfWidth / Camera->GetXScaleOverNear());
-        const float Vertical = (float)((double)Horizontal / Camera->GetAspect());
-        Vector* Right = Camera->SidePlaneX();
-        *Right = {1.0f, 0.0f, Horizontal};
-        const double RightScale = (double)kCameraNearConst / CameraAxisLength(Right);
-        Right->x = (float)(RightScale * Right->x);
-        Right->y = (float)(RightScale * Right->y);
-        Right->z = (float)(RightScale * Right->z);
-        Vector* Up = Camera->SidePlaneY();
-        *Up = {0.0f, 1.0f, Vertical};
-        const double UpScale = (double)kCameraNearConst / CameraAxisLength(Up);
-        Up->x = (float)(UpScale * Up->x);
-        Up->y = (float)(UpScale * Up->y);
-        Up->z = (float)(UpScale * Up->z);
+        const int* viewport = camera->Inner()->GetViewport();
+        const long width = (long)viewport[2] - (long)viewport[0];
+        const float halfWidth = (float)((double)width * HALF);
+        const float horizontal = (float)((double)halfWidth / camera->GetXScaleOverNear());
+        const float vertical = (float)((double)horizontal / camera->GetAspect());
+        Vector* right = camera->SidePlaneX();
+        *right = {1.0f, 0.0f, horizontal};
+        const double rightScale = (double)CAMERA_NEAR_CONST / CameraAxisLength(right);
+        right->x = (float)(rightScale * right->x);
+        right->y = (float)(rightScale * right->y);
+        right->z = (float)(rightScale * right->z);
+        Vector* up = camera->SidePlaneY();
+        *up = {0.0f, 1.0f, vertical};
+        const double upScale = (double)CAMERA_NEAR_CONST / CameraAxisLength(up);
+        up->x = (float)(upScale * up->x);
+        up->y = (float)(upScale * up->y);
+        up->z = (float)(upScale * up->z);
     }
 
-    class FAppearanceRenderStateScope
+    class AppearanceRenderStateScope
     {
     public:
-        explicit FAppearanceRenderStateScope(IRenderPipeline* Pipeline)
-            : Pipeline(Pipeline)
+        explicit AppearanceRenderStateScope(IRenderPipeline* pipeline)
+            : pipeline(pipeline)
         {
-            PipelineGetRenderState(Pipeline, D3DRS_AMBIENT, &Saved);
-            PipelineSetRenderState(Pipeline, D3DRS_AMBIENT, (unsigned long)-1);
+            PipelineGetRenderState(pipeline, D3DRS_AMBIENT, &saved);
+            PipelineSetRenderState(pipeline, D3DRS_AMBIENT, (unsigned long)-1);
         }
-        ~FAppearanceRenderStateScope() noexcept(false) { PipelineSetRenderState(Pipeline, D3DRS_AMBIENT, Saved); }
+        ~AppearanceRenderStateScope() noexcept(false) { PipelineSetRenderState(pipeline, D3DRS_AMBIENT, saved); }
     private:
-        IRenderPipeline* Pipeline;
-        unsigned long Saved;
+        IRenderPipeline* pipeline;
+        unsigned long saved;
     };
 
-    struct FShadowTextureScope // FUN_066ff260
+    struct ShadowTextureScope // FUN_066ff260
     {
-        explicit FShadowTextureScope(ITextureLibrary2* Library) : Library(Library), Record(nullptr) {}
-        ~FShadowTextureScope() noexcept(false)
+        explicit ShadowTextureScope(ITextureLibrary2* library) : library(library), record(nullptr) {}
+        ~ShadowTextureScope() noexcept(false)
         {
-            if (Record != nullptr)
+            if (record != nullptr)
             {
-                Library->ReleaseTextureRecord(Record);
-                Record = nullptr;
+                library->ReleaseTextureRecord(record);
+                record = nullptr;
             }
         }
-        ITextureLibrary2* Library;
-        void* Record;
+        ITextureLibrary2* library;
+        void* record;
     };
 
-    struct FShadowRenderStateScope // FUN_066f3080
+    struct ShadowRenderStateScope // FUN_066f3080
     {
-        FShadowRenderStateScope(IRenderPipeline* Pipeline, D3DRENDERSTATETYPE State, unsigned long Value)
-            : Pipeline(Pipeline), State(State)
+        ShadowRenderStateScope(IRenderPipeline* pipeline, D3DRENDERSTATETYPE state, unsigned long value)
+            : pipeline(pipeline), state(state)
         {
-            PipelineGetRenderState(Pipeline, State, &Saved);
-            PipelineSetRenderState(Pipeline, State, Value);
+            PipelineGetRenderState(pipeline, state, &saved);
+            PipelineSetRenderState(pipeline, state, value);
         }
-        ~FShadowRenderStateScope() noexcept(false) { PipelineSetRenderState(Pipeline, State, Saved); }
-        IRenderPipeline* Pipeline;
-        D3DRENDERSTATETYPE State;
-        unsigned long Saved;
+        ~ShadowRenderStateScope() noexcept(false) { PipelineSetRenderState(pipeline, state, saved); }
+        IRenderPipeline* pipeline;
+        D3DRENDERSTATETYPE state;
+        unsigned long saved;
     };
 
-    struct FShadowInterfacesScope
+    struct ShadowInterfacesScope
     {
-        FShadowInterfacesScope(IRenderPipeline* Pipeline, IVertexBufferManager* Manager)
-            : Pipeline(Pipeline), Manager(Manager)
+        ShadowInterfacesScope(IRenderPipeline* pipeline, IVertexBufferManager* manager)
+            : pipeline(pipeline), manager(manager)
         {
-            if (Pipeline != nullptr)
-                Pipeline->AddRef();
-            if (Manager != nullptr)
-                Manager->AddRef();
+            if (pipeline != nullptr)
+                pipeline->AddRef();
+            if (manager != nullptr)
+                manager->AddRef();
         }
-        ~FShadowInterfacesScope() noexcept(false)
+        ~ShadowInterfacesScope() noexcept(false)
         {
-            if (Pipeline != nullptr)
+            if (pipeline != nullptr)
             {
-                Pipeline->Release();
-                Pipeline = nullptr;
+                pipeline->Release();
+                pipeline = nullptr;
             }
-            if (Manager != nullptr)
+            if (manager != nullptr)
             {
-                Manager->Release();
-                Manager = nullptr;
+                manager->Release();
+                manager = nullptr;
             }
         }
-        IRenderPipeline* Pipeline;
-        IVertexBufferManager* Manager;
+        IRenderPipeline* pipeline;
+        IVertexBufferManager* manager;
     };
 
-    struct FShadowInstance
+    struct ShadowInstance
     {
-        InstanceIndex Id;
-        float Radius;
+        InstanceIndex id;
+        float radius;
     };
 
-    struct FShadowCorner
+    struct ShadowCorner
     {
-        float X;
-        float Y;
-        float Z;
-        unsigned long Color;
-        float U;
-        float V;
+        float x;
+        float y;
+        float z;
+        unsigned long color;
+        float u;
+        float v;
     };
 
-    struct FShadowVertWriter
+    struct ShadowVertWriter
     {
-        char* Xyz;
-        char* Color;
-        char* Uv;
-        int Stride;
-        int Written;
-        int MaxVerts;
-        unsigned long ColorValue;
-        float U;
-        float V;
-        unsigned long ExpanderCount;
-        FShadowCorner Saved[2];
+        char* xyz;
+        char* color;
+        char* uv;
+        int stride;
+        int written;
+        int maxVerts;
+        unsigned long colorValue;
+        float u;
+        float v;
+        unsigned long expanderCount;
+        ShadowCorner saved[2];
     };
 
-    void ShadowWriterReset(FShadowVertWriter* Writer, char* Dest, int MaxVerts, unsigned long Fvf)
+    void ShadowWriterReset(ShadowVertWriter* writer, char* dest, int maxVerts, unsigned long fvf)
     {
-        Writer->Xyz = Dest;
-        const unsigned long PositionBytes = (Fvf & D3DFVF_XYZB4) == D3DFVF_XYZB4 ? 28 :
-            ((Fvf & D3DFVF_XYZRHW) != 0 ? 16 : ((Fvf & D3DFVF_XYZ) != 0 ? 12 : 0));
-        const unsigned long NormalBytes = (Fvf & D3DFVF_NORMAL) != 0 ? 12 : 0;
-        const unsigned long ColorBytes = ((Fvf & D3DFVF_DIFFUSE) != 0 ? 4 : 0) + ((Fvf & D3DFVF_SPECULAR) != 0 ? 4 : 0);
-        unsigned long TextureBytes = 0;
-        for (unsigned long Index = 0; Index < ((Fvf >> 8) & 15); ++Index)
+        writer->xyz = dest;
+        const unsigned long positionBytes = (fvf & D3DFVF_XYZB4) == D3DFVF_XYZB4 ? 28 :
+            ((fvf & D3DFVF_XYZRHW) != 0 ? 16 : ((fvf & D3DFVF_XYZ) != 0 ? 12 : 0));
+        const unsigned long normalBytes = (fvf & D3DFVF_NORMAL) != 0 ? 12 : 0;
+        const unsigned long colorBytes = ((fvf & D3DFVF_DIFFUSE) != 0 ? 4 : 0) + ((fvf & D3DFVF_SPECULAR) != 0 ? 4 : 0);
+        unsigned long textureBytes = 0;
+        for (unsigned long index = 0; index < ((fvf >> 8) & 15); ++index)
         {
-            const unsigned long Lane = (Fvf >> ((16 + Index * 2) & 31)) & 3;
-            TextureBytes += Lane == D3DFVF_TEXTUREFORMAT2 ? 8 : (Lane == D3DFVF_TEXTUREFORMAT3 ? 12 : (Lane == D3DFVF_TEXTUREFORMAT4 ? 16 : 4));
+            const unsigned long lane = (fvf >> ((16 + index * 2) & 31)) & 3;
+            textureBytes += lane == D3DFVF_TEXTUREFORMAT2 ? 8 : (lane == D3DFVF_TEXTUREFORMAT3 ? 12 : (lane == D3DFVF_TEXTUREFORMAT4 ? 16 : 4));
         }
-        Writer->Color = Dest + PositionBytes + NormalBytes;
-        Writer->Uv = Dest + PositionBytes + NormalBytes + ColorBytes;
-        Writer->Stride = (int)(PositionBytes + NormalBytes + ColorBytes + TextureBytes);
-        Writer->Written = 0;
-        Writer->MaxVerts = MaxVerts;
-        Writer->ColorValue = 0xFFFFFFFF;
-        Writer->U = 0.0f;
-        Writer->V = 0.0f;
-        Writer->ExpanderCount = 0;
+        writer->color = dest + positionBytes + normalBytes;
+        writer->uv = dest + positionBytes + normalBytes + colorBytes;
+        writer->stride = (int)(positionBytes + normalBytes + colorBytes + textureBytes);
+        writer->written = 0;
+        writer->maxVerts = maxVerts;
+        writer->colorValue = 0xFFFFFFFF;
+        writer->u = 0.0f;
+        writer->v = 0.0f;
+        writer->expanderCount = 0;
     }
 
-    void ShadowWriterRaw(FShadowVertWriter* Writer, const FShadowCorner* Corner)
+    void ShadowWriterRaw(ShadowVertWriter* writer, const ShadowCorner* corner)
     {
-        float* Xyz = (float*)Writer->Xyz;
-        Xyz[0] = Corner->X;
-        Xyz[1] = Corner->Y;
-        Xyz[2] = Corner->Z;
-        Writer->Xyz += Writer->Stride;
-        *(unsigned long*)Writer->Color = Corner->Color;
-        Writer->Color += Writer->Stride;
-        float* Uv = (float*)Writer->Uv;
-        Uv[0] = Corner->U;
-        Uv[1] = Corner->V;
-        Writer->Uv += Writer->Stride;
-        Writer->Written += 1;
+        float* xyz = (float*)writer->xyz;
+        xyz[0] = corner->x;
+        xyz[1] = corner->y;
+        xyz[2] = corner->z;
+        writer->xyz += writer->stride;
+        *(unsigned long*)writer->color = corner->color;
+        writer->color += writer->stride;
+        float* uv = (float*)writer->uv;
+        uv[0] = corner->u;
+        uv[1] = corner->v;
+        writer->uv += writer->stride;
+        writer->written += 1;
     }
 
     // FUN_066FF460 + bit4 expander: 4 corners → 6-vert triangle list (0,1,2)+(3,0,2).
-    void ShadowWriterEmit(FShadowVertWriter* Writer, float X, float Y, float Z)
+    void ShadowWriterEmit(ShadowVertWriter* writer, float x, float y, float z)
     {
-        FShadowCorner Corner;
-        Corner.X = X;
-        Corner.Y = Y;
-        Corner.Z = Z;
-        Corner.Color = Writer->ColorValue;
-        Corner.U = Writer->U;
-        Corner.V = Writer->V;
-        ShadowWriterRaw(Writer, &Corner);
-        const unsigned long Index = Writer->ExpanderCount;
-        if ((Index & 1) == 0)
-            Writer->Saved[Index >> 1] = Corner;
-        Writer->ExpanderCount = Index + 1;
-        if (Writer->ExpanderCount > 3)
+        ShadowCorner corner;
+        corner.x = x;
+        corner.y = y;
+        corner.z = z;
+        corner.color = writer->colorValue;
+        corner.u = writer->u;
+        corner.v = writer->v;
+        ShadowWriterRaw(writer, &corner);
+        const unsigned long index = writer->expanderCount;
+        if ((index & 1) == 0)
+            writer->saved[index >> 1] = corner;
+        writer->expanderCount = index + 1;
+        if (writer->expanderCount > 3)
         {
-            Writer->ExpanderCount = 0;
-            ShadowWriterRaw(Writer, &Writer->Saved[0]);
-            ShadowWriterRaw(Writer, &Writer->Saved[1]);
+            writer->expanderCount = 0;
+            ShadowWriterRaw(writer, &writer->saved[0]);
+            ShadowWriterRaw(writer, &writer->saved[1]);
         }
     }
 
-    GENRESULT DrawShadowLike(FFLAppearanceBase* Appearance, unsigned char bFadeAlpha, unsigned char bScaleQuad,
-                             unsigned char bAddExtent, unsigned char bUseBounds, void* A, void* B, void* C,
-                             void* D)
+    Genresult DrawShadowLike(CFLAppearanceBase* appearance, unsigned char fadeAlpha, unsigned char scaleQuad,
+                             unsigned char addExtent, unsigned char useBounds, void* a, void* b, void* c,
+                             void* d)
     {
-        (void)D;
-        unsigned long Ability = 0;
-        PipelineQueryDeviceAbility(Appearance->Pipeline_, Render::DepthBias, &Ability);
-        if (Ability == 0)
-            return (GENRESULT)-1;
-        const int InstanceCount = (int)((unsigned long)(C));
-        if (InstanceCount == 0)
+        (void)d;
+        unsigned long ability = 0;
+        PipelineQueryDeviceAbility(appearance->m_Pipeline, Render::DEVICE_ABILITY_DEPTH_BIAS, &ability);
+        if (ability == 0)
+            return (Genresult)-1;
+        const int instanceCount = (int)((unsigned long)(c));
+        if (instanceCount == 0)
             return GR_OK;
 
-        FShadowTextureScope Texture(Appearance->TextureLibrary_);
-        unsigned long Handle = 0;
-        unsigned long Crc[2] = {(unsigned long)("efxshadow"), DACOM_CRC::GetCRC32("efxshadow")};
-        const GENRESULT Found = Texture.Library->FindTextureByCrc(Crc, &Texture.Record);
-        if (Found < 0)
+        ShadowTextureScope texture(appearance->m_TextureLibrary);
+        unsigned long handle = 0;
+        unsigned long crc[2] = {(unsigned long)("efxshadow"), DACOM_CRC::GetCRC32("efxshadow")};
+        const Genresult found = texture.library->FindTextureByCRC(crc, &texture.record);
+        if (found < 0)
         {
-            FDUMP(kFdumpWarning, "%s(%d) : WARNING:General:%s",
+            g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
                   "E:\\FL\\Scratch\\Source\\FLMaterials\\shadows_inl.h", 0x24,
                   "couldnt find texture 'efxshadow' (from efx.txm?)");
         }
         else
         {
-            unsigned long Frame[5];
-            if (Texture.Library->GetTextureFrame(Texture.Record, 0, Frame) >= 0)
-                Handle = Frame[0];
+            unsigned long frame[5];
+            if (texture.library->GetTextureFrame(texture.record, 0, frame) >= 0)
+                handle = frame[0];
         }
-        if (Handle == 0)
-            return (GENRESULT)-1;
+        if (handle == 0)
+            return (Genresult)-1;
 
-        PipelineApplyRsTable(Appearance->Pipeline_, kShadowDrawRs);
-        PipelineSetModelview(Appearance->Pipeline_, (const float*)(static_cast<ICamera*>(A))->GetViewTransform());
-        FShadowRenderStateScope DepthFunction(Appearance->Pipeline_, D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
-        FShadowRenderStateScope CullMode(Appearance->Pipeline_, D3DRS_CULLMODE, D3DCULL_NONE);
-        FShadowRenderStateScope DepthBias(Appearance->Pipeline_, D3DRS_ZBIAS, 4);
-        FShadowRenderStateScope DepthWrite(Appearance->Pipeline_, D3DRS_ZWRITEENABLE, FALSE);
-        PipelineSetTextureStageState(Appearance->Pipeline_, 0, D3DTSS_TEXCOORDINDEX, 0);
-        PipelineSetTextureStageTexture(Appearance->Pipeline_, 0, Handle);
-        PipelineApplyTssTable(Appearance->Pipeline_, 0, kShadowDrawTss0);
-        PipelineApplyTssTable(Appearance->Pipeline_, 1, kShadowDrawTss1);
+        PipelineApplyRsTable(appearance->m_Pipeline, g_ShadowDrawRs);
+        PipelineSetModelview(appearance->m_Pipeline, (const float*)(static_cast<ICamera*>(a))->GetViewTransform());
+        ShadowRenderStateScope depthFunction(appearance->m_Pipeline, D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
+        ShadowRenderStateScope cullMode(appearance->m_Pipeline, D3DRS_CULLMODE, D3DCULL_NONE);
+        ShadowRenderStateScope depthBias(appearance->m_Pipeline, D3DRS_ZBIAS, 4);
+        ShadowRenderStateScope depthWrite(appearance->m_Pipeline, D3DRS_ZWRITEENABLE, FALSE);
+        PipelineSetTextureStageState(appearance->m_Pipeline, 0, D3DTSS_TEXCOORDINDEX, 0);
+        PipelineSetTextureStageTexture(appearance->m_Pipeline, 0, handle);
+        PipelineApplyTssTable(appearance->m_Pipeline, 0, g_ShadowDrawTss0);
+        PipelineApplyTssTable(appearance->m_Pipeline, 1, g_ShadowDrawTss1);
 
-        FShadowInterfacesScope Interfaces(Appearance->Pipeline_, Appearance->VertexBuffers_);
-        const unsigned long QuadVertsBits = (unsigned long)InstanceCount * 4;
-        const int QuadVerts = (int)QuadVertsBits;
-        const unsigned long LockCount = QuadVertsBits + (unsigned long)(QuadVerts / 4) * 2;
-        if (QuadVerts == 0)
+        ShadowInterfacesScope interfaces(appearance->m_Pipeline, appearance->m_VertexBuffers);
+        const unsigned long quadVertsBits = (unsigned long)instanceCount * 4;
+        const int quadVerts = (int)quadVertsBits;
+        const unsigned long lockCount = quadVertsBits + (unsigned long)(quadVerts / 4) * 2;
+        if (quadVerts == 0)
             return GR_OK;
 
-        FVertexMemoryLock LockOut = {{nullptr, kShadowFvf, 0}, nullptr};
-        if (Interfaces.Manager->LockVertexMemory(kShadowFvf, LockCount, &LockOut) == GR_OK)
+        VertexMemoryLock lockOut = {{nullptr, SHADOW_FVF, 0}, nullptr};
+        if (interfaces.manager->LockVertexMemory(SHADOW_FVF, lockCount, &lockOut) == GR_OK)
         {
-            FShadowVertWriter Writer;
-            ShadowWriterReset(&Writer, (char*)LockOut.Vertices, (int)LockCount, LockOut.Listing.Fvf);
-            const FShadowInstance* Instances = static_cast<const FShadowInstance*>(B);
-            for (int Index = 0; Index < InstanceCount; ++Index)
+            ShadowVertWriter writer;
+            ShadowWriterReset(&writer, (char*)lockOut.vertices, (int)lockCount, lockOut.listing.fvf);
+            const ShadowInstance* instances = static_cast<const ShadowInstance*>(b);
+            for (int index = 0; index < instanceCount; ++index)
             {
-                IEngine* Engine = Appearance->Engine_;
-                const Transform* Transform = Engine->GetInstanceTransform(Instances[Index].Id);
-                float PosX = Transform->Translation.x;
-                float PosY = Transform->Translation.y;
-                float PosZ = Transform->Translation.z;
-                ArchetypeIndex Archetype = Engine->GetInstanceArchetype(Instances[Index].Id);
-                Engine->ReleaseHandle(Archetype);
-                float Extents[6];
-                bool bUsedFallback = true;
-                if (bUseBounds != 0 && Archetype != InvalidArchetypeIndex)
-                    bUsedFallback = Appearance->Renderer_->GetBounds(Archetype, 1.0f, Extents) < 0;
-                if (bUsedFallback)
+                IEngine* engine = appearance->m_Engine;
+                const Transform* transform = engine->GetInstanceTransform(instances[index].id);
+                float posX = transform->translation.x;
+                float posY = transform->translation.y;
+                float posZ = transform->translation.z;
+                ArchetypeIndex archetype = engine->GetInstanceArchetype(instances[index].id);
+                engine->ReleaseHandle(archetype);
+                float extents[6];
+                bool usedFallback = true;
+                if (useBounds != 0 && archetype != INVALID_ARCHETYPE_INDEX)
+                    usedFallback = appearance->m_Renderer->GetBounds(archetype, 1.0f, extents) < 0;
+                if (usedFallback)
                 {
-                    Extents[0] = kShadowExtentX;
-                    Extents[1] = -kShadowExtentX;
-                    Extents[2] = 0.0f;
-                    Extents[3] = kShadowExtentAdd;
-                    Extents[4] = kShadowExtentZ;
-                    Extents[5] = -kShadowExtentZ;
-                    const float OffsetX = (float)((double)kShadowZBias * Transform->Rotation.E[0][2]);
-                    const float OffsetY = (float)((double)kShadowZBias * Transform->Rotation.E[1][2]);
-                    const float OffsetZ = (float)((double)kShadowZBias * Transform->Rotation.E[2][2]);
-                    PosX = (float)((double)OffsetX + PosX);
-                    PosY = (float)((double)OffsetY + PosY);
-                    PosZ = (float)((double)OffsetZ + PosZ);
+                    extents[0] = SHADOW_EXTENT_X;
+                    extents[1] = -SHADOW_EXTENT_X;
+                    extents[2] = 0.0f;
+                    extents[3] = SHADOW_EXTENT_ADD;
+                    extents[4] = SHADOW_EXTENT_Z;
+                    extents[5] = -SHADOW_EXTENT_Z;
+                    const float offsetX = (float)((double)SHADOW_Z_BIAS * transform->rotation.e[0][2]);
+                    const float offsetY = (float)((double)SHADOW_Z_BIAS * transform->rotation.e[1][2]);
+                    const float offsetZ = (float)((double)SHADOW_Z_BIAS * transform->rotation.e[2][2]);
+                    posX = (float)((double)offsetX + posX);
+                    posY = (float)((double)offsetY + posY);
+                    posZ = (float)((double)offsetZ + posZ);
                 }
-                float Radius = Instances[Index].Radius;
-                if (bAddExtent != 0)
-                    Radius = (float)((double)Radius + Extents[3]);
-                double Fade = (double)PosY - Radius;
+                float radius = instances[index].radius;
+                if (addExtent != 0)
+                    radius = (float)((double)radius + extents[3]);
+                double fade = (double)posY - radius;
                 // Unordered is kept; only negative becomes zero.
-                if (Fade < 0.0)
-                    Fade = 0.0;
-                if (G_ShadowFadeForce != 0)
-                    Fade = kShadowFadeForce;
+                if (fade < 0.0)
+                    fade = 0.0;
+                if (g_ShadowFadeForce != 0)
+                    fade = SHADOW_FADE_FORCE;
                 // Skips only ordered-greater values.
-                if (Fade > kShadowFadeRange)
+                if (fade > SHADOW_FADE_RANGE)
                     continue;
-                Fade /= kShadowFadeRange;
-                if (bScaleQuad != 0)
-                    G_ShadowQuadScale = (float)((Fade * Fade) * kShadowFadeQuad + kShadowScaleBias);
-                double Alpha = kShadowAlphaConst;
-                if (bFadeAlpha != 0)
+                fade /= SHADOW_FADE_RANGE;
+                if (scaleQuad != 0)
+                    g_ShadowQuadScale = (float)((fade * fade) * SHADOW_FADE_QUAD + SHADOW_SCALE_BIAS);
+                double alpha = SHADOW_ALPHA_CONST;
+                if (fadeAlpha != 0)
                 {
-                    Alpha = (double)kShadowAlphaSub - Fade;
+                    alpha = (double)SHADOW_ALPHA_SUB - fade;
                     // Negative skips; <= 1 and unordered are kept.
-                    if (Alpha < 0.0)
+                    if (alpha < 0.0)
                         continue;
-                    if (Alpha > 1.0)
-                        Alpha = 1.0;
+                    if (alpha > 1.0)
+                        alpha = 1.0;
                 }
                 // Skips <= 0 and unordered.
-                if (!(Alpha > 0.0))
+                if (!(alpha > 0.0))
                     continue;
-                const int ColorByte = (int)((Alpha * Alpha) * kShadowColorScale);
-                Writer.ColorValue = ((unsigned long)ColorByte << 24) | 0x00FFFFFF;
-                const double Angle = std::atan2((double)Transform->Rotation.E[0][2], (double)Transform->Rotation.E[2][2]);
-                const double SinA = std::sin(Angle) * G_ShadowQuadScale;
-                const double CosA = std::cos(Angle) * G_ShadowQuadScale;
-                const double WidthX = (double)Extents[0] - Extents[1];
-                const float WidthZ = (float)((double)Extents[4] - Extents[5]);
-                const float CenterX = (float)((0.5 * WidthX + Extents[1]) + PosX);
-                const float CenterZ = (float)(((double)WidthZ * 0.5 + Extents[5]) + PosZ);
-                const float Hx = (float)(WidthX * CosA);
-                const float Hy = (float)(WidthX * SinA);
-                const float Zx = (float)((double)WidthZ * CosA);
-                const float Zy = (float)((double)WidthZ * SinA);
-                const float Left = (float)((double)CenterX - Hx);
-                Writer.U = 0.0f;
-                Writer.V = 0.0f;
-                ShadowWriterEmit(&Writer, (float)((double)Left + Zy), Radius,
-                    (float)(((double)Zx + Hy) + CenterZ));
-                Writer.U = 0.0f;
-                Writer.V = 1.0f;
-                ShadowWriterEmit(&Writer, (float)((double)Left - Zy), Radius,
-                    (float)(((double)Hy + CenterZ) - Zx));
-                const double Back = (double)CenterZ - Hy;
-                const float BackStored = (float)Back;
-                Writer.U = 1.0f;
-                Writer.V = 1.0f;
-                ShadowWriterEmit(&Writer, (float)(((double)Hx + CenterX) - Zy), Radius,
-                    (float)(Back - Zx));
-                Writer.U = 1.0f;
-                Writer.V = 0.0f;
-                ShadowWriterEmit(&Writer, (float)(((double)Zy + Hx) + CenterX), Radius,
-                    (float)((double)BackStored + Zx));
+                const int colorByte = (int)((alpha * alpha) * SHADOW_COLOR_SCALE);
+                writer.colorValue = ((unsigned long)colorByte << 24) | 0x00FFFFFF;
+                const double angle = std::atan2((double)transform->rotation.e[0][2], (double)transform->rotation.e[2][2]);
+                const double sinA = std::sin(angle) * g_ShadowQuadScale;
+                const double cosA = std::cos(angle) * g_ShadowQuadScale;
+                const double widthX = (double)extents[0] - extents[1];
+                const float widthZ = (float)((double)extents[4] - extents[5]);
+                const float centerX = (float)((0.5 * widthX + extents[1]) + posX);
+                const float centerZ = (float)(((double)widthZ * 0.5 + extents[5]) + posZ);
+                const float hx = (float)(widthX * cosA);
+                const float hy = (float)(widthX * sinA);
+                const float zx = (float)((double)widthZ * cosA);
+                const float zy = (float)((double)widthZ * sinA);
+                const float left = (float)((double)centerX - hx);
+                writer.u = 0.0f;
+                writer.v = 0.0f;
+                ShadowWriterEmit(&writer, (float)((double)left + zy), radius,
+                    (float)(((double)zx + hy) + centerZ));
+                writer.u = 0.0f;
+                writer.v = 1.0f;
+                ShadowWriterEmit(&writer, (float)((double)left - zy), radius,
+                    (float)(((double)hy + centerZ) - zx));
+                const double back = (double)centerZ - hy;
+                const float backStored = (float)back;
+                writer.u = 1.0f;
+                writer.v = 1.0f;
+                ShadowWriterEmit(&writer, (float)(((double)hx + centerX) - zy), radius,
+                    (float)(back - zx));
+                writer.u = 1.0f;
+                writer.v = 0.0f;
+                ShadowWriterEmit(&writer, (float)(((double)zy + hx) + centerX), radius,
+                    (float)((double)backStored + zx));
             }
-            Interfaces.Manager->UnlockVertexMemory(&LockOut);
-            if (Writer.Written != 0)
-                PipelineDrawPrimitiveVb(Interfaces.Pipeline, D3DPT_TRIANGLELIST, LockOut.Listing.VertexBuffer, LockOut.Listing.BaseVertex,
-                    (unsigned long)Writer.Written, nullptr);
+            interfaces.manager->UnlockVertexMemory(&lockOut);
+            if (writer.written != 0)
+                PipelineDrawPrimitiveVB(interfaces.pipeline, D3DPT_TRIANGLELIST, lockOut.listing.vertexBuffer, lockOut.listing.baseVertex,
+                    (unsigned long)writer.written, nullptr);
         }
         return GR_OK;
     }
 
-    GENRESULT DACOM_API FFLAppearanceBase::DrawBackdrop(void* A, InstanceIndex Extra)
+    Genresult DACOM_API CFLAppearanceBase::DrawBackdrop(void* a, InstanceIndex extra)
     {
-        if (Renderer_ == nullptr)
+        if (m_Renderer == nullptr)
             return GR_OK;
-        FCameraBlob* Camera = Scratch88_;
-        IDAComponent* const Override = G_Overrides[5];
-        Camera->BindArg(A, 1, 0);
-        CallSetPerspective(Pipeline_, Camera);
-        FillLocalAxes(Camera);
-        if (Camera->OwnTransform() != 0)
+        CCameraBlob* camera = m_Scratch88;
+        IDAComponent* const override = g_Overrides[5];
+        camera->BindArg(a, 1, 0);
+        CallSetPerspective(m_Pipeline, camera);
+        FillLocalAxes(camera);
+        if (camera->OwnTransform() != 0)
         {
-            const Vector Translation = {};
-            Camera->SetOrientationAndTranslation((const float*)(static_cast<ICamera*>(A))->GetOrientation(), &Translation);
-            float Inverse[12];
-            Camera->BuildInverseTransform(Inverse);
-            float* Dest = Camera->ViewTransform();
-            for (int Index = 0; Index < 12; ++Index)
-                Dest[Index] = Inverse[Index];
+            const Vector translation = {};
+            camera->SetOrientationAndTranslation((const float*)(static_cast<ICamera*>(a))->GetOrientation(), &translation);
+            float inverse[12];
+            camera->BuildInverseTransform(inverse);
+            float* dest = camera->ViewTransform();
+            for (int index = 0; index < 12; ++index)
+                dest[index] = inverse[index];
         }
         // LAB_066fe41c: Inst is the second argument, Extra is the Backdrop override.
-        IRenderer2* const Renderer = Renderer_;
-        Camera = Scratch88_;
-        Renderer->RenderInstance(Camera, Extra, 1.0f, 0, nullptr, Override);
-        Camera = Scratch88_;
-        if (Camera->BackdropClip() != 0)
+        IRenderer2* const renderer = m_Renderer;
+        camera = m_Scratch88;
+        renderer->RenderInstance(camera, extra, 1.0f, 0, nullptr, override);
+        camera = m_Scratch88;
+        if (camera->BackdropClip() != 0)
         {
-            Camera->SetBackdropClip(0);
-            CallSetPerspective(Pipeline_, Camera);
+            camera->SetBackdropClip(0);
+            CallSetPerspective(m_Pipeline, camera);
         }
-        Camera->ClearArg();
+        camera->ClearArg();
         return GR_OK;
     }
 
-    GENRESULT DACOM_API FFLAppearanceBase::DrawStarsphere(void* A, InstanceIndex Extra)
+    Genresult DACOM_API CFLAppearanceBase::DrawStarsphere(void* a, InstanceIndex extra)
     {
-        if (Renderer_ == nullptr)
+        if (m_Renderer == nullptr)
             return GR_OK;
         // The pipeline (+0x14) is used with no null test, as in retail.
-        FAppearanceRenderStateScope SavedState(Pipeline_);
-        IDAComponent* const Override = G_Overrides[6];
-        FCameraBlob* Camera = Scratch88_;
-        Camera->BindArg(A, 0, 1);
+        AppearanceRenderStateScope savedState(m_Pipeline);
+        IDAComponent* const override = g_Overrides[6];
+        CCameraBlob* camera = m_Scratch88;
+        camera->BindArg(a, 0, 1);
         {
-            const float* Orientation = (const float*)(static_cast<ICamera*>(A))->GetOrientation();
-            Vector Translation = {};
-            Camera->SetOrientationAndTranslation(Orientation, &Translation);
-            float Inverse[12];
-            Camera->BuildInverseTransform(Inverse);
-            float* Dest = Camera->ViewTransform();
-            for (int Index = 0; Index < 12; ++Index)
-                Dest[Index] = Inverse[Index];
+            const float* orientation = (const float*)(static_cast<ICamera*>(a))->GetOrientation();
+            Vector translation = {};
+            camera->SetOrientationAndTranslation(orientation, &translation);
+            float inverse[12];
+            camera->BuildInverseTransform(inverse);
+            float* dest = camera->ViewTransform();
+            for (int index = 0; index < 12; ++index)
+                dest[index] = inverse[index];
         }
         // LAB_066fe667: Inst is the second argument, Extra is the Starsphere override.
-        IRenderer2* const Renderer = Renderer_;
-        Camera = Scratch88_;
-        Renderer->RenderInstance(Camera, Extra, 1.0f, kDrawKeepCurrent, nullptr, Override);
-        Camera = Scratch88_;
-        if (Camera->BackdropClip() != 0)
+        IRenderer2* const renderer = m_Renderer;
+        camera = m_Scratch88;
+        renderer->RenderInstance(camera, extra, 1.0f, DRAW_KEEP_CURRENT, nullptr, override);
+        camera = m_Scratch88;
+        if (camera->BackdropClip() != 0)
         {
-            Camera->SetBackdropClip(0);
-            CallSetPerspective(Pipeline_, Camera);
+            camera->SetBackdropClip(0);
+            CallSetPerspective(m_Pipeline, camera);
         }
-        Camera->ClearArg();
+        camera->ClearArg();
         return GR_OK;
     }
 
-    GENRESULT DACOM_API FFLAppearanceBase::DrawFadingShadows(void* A, void* B, void* C, void* D)
+    Genresult DACOM_API CFLAppearanceBase::DrawFadingShadows(void* a, void* b, void* c, void* d)
     {
-        DrawShadowLike(this, G_FadingShadowFadeAlpha, G_FadingShadowScaleQuad, G_FadingShadowAddExtent, G_FadingShadowUseBounds, A, B, C, D);
+        DrawShadowLike(this, g_FadingShadowFadeAlpha, g_FadingShadowScaleQuad, g_FadingShadowAddExtent, g_FadingShadowUseBounds, a, b, c, d);
         return GR_OK;
     }
 
-    GENRESULT DACOM_API FFLAppearanceBase::DrawFixedShadows(void* A, void* B, void* C, void* D)
+    Genresult DACOM_API CFLAppearanceBase::DrawFixedShadows(void* a, void* b, void* c, void* d)
     {
-        DrawShadowLike(this, G_FixedShadowFadeAlpha, G_FixedShadowScaleQuad, G_FixedShadowAddExtent, G_FixedShadowUseBounds, A, B, C, D);
+        DrawShadowLike(this, g_FixedShadowFadeAlpha, g_FixedShadowScaleQuad, g_FixedShadowAddExtent, g_FixedShadowUseBounds, a, b, c, d);
         return GR_OK;
     }
 
-    GENRESULT DACOM_API FFLAppearanceBase::CountVisibleGeometry(void* A, InstanceIndex B, void* C)
+    Genresult DACOM_API CFLAppearanceBase::CountVisibleGeometry(void* a, InstanceIndex b, void* c)
     {
-        void* Visible = nullptr;
-        const GENRESULT Got = GetOverrideMaterial(8, &Visible);
-        if (Got < 0)
+        void* visible = nullptr;
+        const Genresult got = GetOverrideMaterial(8, &visible);
+        if (got < 0)
             return GR_OK;
         FlmVisibleCounterReset();
         // FUN_066ff620: both renderer and result destination are mandatory.
-        Renderer_->RenderInstance(A, B, 1.0f, kDrawKeepCurrent, nullptr, Visible);
-        FlmVisibleCounterCopy((unsigned long*)C);
+        m_Renderer->RenderInstance(a, b, 1.0f, DRAW_KEEP_CURRENT, nullptr, visible);
+        FlmVisibleCounterCopy((unsigned long*)c);
         return GR_OK;
     }
 }
 
-I3DMathEngine* FlmCreateMathEngine() // FUN_067006d0, shared by all three retail callers
+CI3DMathEngine* FlmCreateMathEngine() // FUN_067006d0, shared by all three retail callers
 {
-    FMathDesc Desc = {0x0C, G_Name3DMathEngine, nullptr};
-    ICOManager* Manager = DACOM_Acquire();
-    void* Created = nullptr;
-    Manager->CreateInstance(reinterpret_cast<AGGDESC*>(&Desc), &Created);
-    return static_cast<I3DMathEngine*>(Created);
+    MathDesc desc = {0x0C, g_Name3DMathEngine, nullptr};
+    ICOManager* manager = DACOM_Acquire();
+    void* created = nullptr;
+    manager->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), &created);
+    return static_cast<CI3DMathEngine*>(created);
 }
 
-IEngine* G_FlmEngineOuter = nullptr;
+IEngine* g_FlmEngineOuter = nullptr;
 
-bool FlmLookupIdValue(int Id, void** Out)
+bool FlmLookupIDValue(int id, void** out)
 {
-    if (Id == -1)
+    if (id == -1)
         return false;
-    std::map<int, void*>::const_iterator Found = G_IdValues.find(Id);
-    if (Found == G_IdValues.end())
+    std::map<int, void*>::const_iterator found = g_IDValues.find(id);
+    if (found == g_IDValues.end())
         return false;
-    *Out = Found->second;
+    *out = found->second;
     return true;
 }
 
-GENRESULT FlmCreateAppearanceInstance(FAggDesc18* Desc, void** Instance)
+Genresult FlmCreateAppearanceInstance(AggDesc18* desc, void** instance)
 {
-    FFLAppearance* Appearance = new (std::nothrow) FFLAppearance();
-    if (Appearance == nullptr)
+    CFLAppearance* appearance = new (std::nothrow) CFLAppearance();
+    if (appearance == nullptr)
     {
-        *Instance = nullptr;
+        *instance = nullptr;
         return GR_OUT_OF_MEMORY;
     }
-    const GENRESULT Result = Appearance->FinishCreate(Desc, Instance);
-    if (Result >= 0)
-        return Result;
+    const Genresult result = appearance->FinishCreate(desc, instance);
+    if (result >= 0)
+        return result;
 
     // LAB_066fd92a: clear published inner before base destruction callbacks.
-    if (Desc->InnerOutAtC != nullptr)
-        *Desc->InnerOutAtC = nullptr;
-    delete Appearance;
-    *Instance = nullptr;
-    return Result;
+    if (desc->innerOutAtC != nullptr)
+        *desc->innerOutAtC = nullptr;
+    delete appearance;
+    *instance = nullptr;
+    return result;
 }

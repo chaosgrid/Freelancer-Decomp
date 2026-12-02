@@ -18,35 +18,35 @@
 
 // FleeBehavior; see common_fleebehavior.h.
 
-using pub::AI::ContentCallback;
+using pub::AI::CContentCallback;
 
-// FUN_062ecaf0 is FFormationLeaderState::GetCurrentLeader: the follow / formation leader
+// FUN_062ecaf0 is FormationLeaderState::GetCurrentLeader: the follow / formation leader
 // watched at SystemManager+0x1364, or 0.
 namespace
 {
 // DAT_0639f7a4: 00 40 1c 46 == 10000.0f. Ghidra merges its last byte into the string that
 // follows ("FFleeBehavior::deactivate()..."); the string itself starts at 0639f7a8.
-float const GFleeDestinationOffsetX = 10000.0f;
+float const FLEE_DESTINATION_OFFSET_X = 10000.0f;
 
 // The format strings of retail's dead diagnostics (formatted into a stack buffer and never
 // read): 0639f6b8 and 0639f7a8.
-char const* const GPerformUninitialized =
+char const* const g_PerformUninitialized =
     "FleeBehavior::Perform() running uninitialized flee_type. Quitting behavior. Ship id: %d (decimal)";
-char const* const GDeactivateUninitialized =
+char const* const g_DeactivateUninitialized =
     "FleeBehavior::deactivate() running uninitialized flee_type. Quitting behavior. Ship id: %d (decimal)";
 
 // OnEvaluateReadiness's hostile-power-ratio thresholds, indexed by
-// JobParams.FleeSceneThreatStyle (0..4), default 0.5f: DAT_0639e0e0, DAT_0639e0dc,
+// m_JobParams.fleeSceneThreatStyle (0..4), default 0.5f: DAT_0639e0e0, DAT_0639e0dc,
 // DAT_0639e0d8, DAT_0639e0d4, DAT_0639a1d0, DAT_0639c13c.
-float FleeHostileRatioThreshold(int Level)
+float FleeHostileRatioThreshold(int level)
 {
-    switch (Level)
+    switch (level)
     {
-    case pub::AI::Personality::ToughnessEasiest: return 0.15f;
-    case pub::AI::Personality::ToughnessEasy: return 0.35f;
-    case pub::AI::Personality::ToughnessEqual: return 0.65f;
-    case pub::AI::Personality::ToughnessHard: return 0.85f;
-    case pub::AI::Personality::ToughnessHardest: return 1.0f;
+    case pub::AI::Personality::TOUGHNESS_EASIEST: return 0.15f;
+    case pub::AI::Personality::TOUGHNESS_EASY: return 0.35f;
+    case pub::AI::Personality::TOUGHNESS_EQUAL: return 0.65f;
+    case pub::AI::Personality::TOUGHNESS_HARD: return 0.85f;
+    case pub::AI::Personality::TOUGHNESS_HARDEST: return 1.0f;
     default: return 0.5f;
     }
 }
@@ -55,80 +55,80 @@ float FleeHostileRatioThreshold(int Level)
 // FUN_062c7020: FUN_062d2020(TypeId), DirectiveGotoOp ctor on +0x4c, DirectiveDockOp ctor on
 // +0xbc, +0x2c/+0x38/+0x34 = 0, +0x30 = 4. Retail leaves +0x3c..+0x48 unwritten (slots
 // 3/4/5/22 write the delegate pointers before anything reads them); the port zeroes them.
-FleeBehavior::FleeBehavior(int InTypeId)
-    : Behavior(InTypeId)
-    , bFleeActive(0)
+CFleeBehavior::CFleeBehavior(int inTypeID)
+    : CBehavior(inTypeID)
+    , m_FleeActive(0)
     , Pad2d{}
-    , FleeReason(ContentCallback::FleeReasonOther)
-    , FleeDestType(ContentCallback::FleeDestNone)
-    , bFollowFleeingTarget(0)
+    , m_FleeReason(CContentCallback::FLEE_REASON_OTHER)
+    , m_FleeDestType(CContentCallback::FLEE_DEST_NONE)
+    , m_FollowFleeingTarget(0)
     , Pad39{}
-    , GotoDelegate(nullptr)
-    , DockDelegate(nullptr)
-    , FormationDelegate(nullptr)
-    , bHasSavedDirective(0)
+    , m_GotoDelegate(nullptr)
+    , m_DockDelegate(nullptr)
+    , m_FormationDelegate(nullptr)
+    , m_HasSavedDirective(0)
     , Pad49{}
-    , GotoOp()
-    , DockOp()
+    , m_GotoOp()
+    , m_DockOp()
 {
 }
 
 // Slot 0 is FUN_062c7090, the scalar-deleting dtor ICF-shared by seven behavior vtables.
-FleeBehavior::~FleeBehavior()
+CFleeBehavior::~CFleeBehavior()
 {
 }
 
 // Slot 1, LAB_062cf3e0: `JMP FUN_062d2090`.
-bool FleeBehavior::SetContext(IObjRW* Owner, IBehaviorManager* Manager, SystemManager* Sys)
+bool CFleeBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys)
 {
-    return BindContext(Owner, Manager, Sys);
+    return BindContext(owner, manager, sys);
 }
 
 // The three loads slots 3/4/5/22 each open with (inlined in retail).
-void FleeBehavior::RefreshDelegates()
+void CFleeBehavior::RefreshDelegates()
 {
-    GotoDelegate = BehaviorMgr->BehaviorDispatchTable[2];    // +0x17c
-    DockDelegate = BehaviorMgr->BehaviorDispatchTable[7];    // +0x190
-    FormationDelegate = BehaviorMgr->BehaviorDispatchTable[10];   // +0x19c
+    m_GotoDelegate = m_BehaviorMgr->m_BehaviorDispatchTable[2];    // +0x17c
+    m_DockDelegate = m_BehaviorMgr->m_BehaviorDispatchTable[7];    // +0x190
+    m_FormationDelegate = m_BehaviorMgr->m_BehaviorDispatchTable[10];   // +0x19c
 }
 
 // ============================================================================
 // Slot 5, LAB_062c70b0.
 // ============================================================================
-int FleeBehavior::OnEvaluateReadiness(float Unused)
+int CFleeBehavior::OnEvaluateReadiness(float unused)
 {
-    (void)Unused;
-    SystemManager* const Sys = SysMgr;
-    pub::AI::Personality::JobStruct const& Job = Sys->PersonalityData.JobParams;
+    (void)unused;
+    SystemManager* const sys = m_SysMgr;
+    pub::AI::Personality::JobStruct const& job = sys->m_PersonalityData.m_JobParams;
 
     // 2 is the "do not flee" answer.
-    bFollowFleeingTarget = 0;
-    int Result = 2;
-    if (Job.bFleeWhenLeaderFleesStyle != 0)                                  // Sys+0x1950
+    m_FollowFleeingTarget = 0;
+    int result = 2;
+    if (job.fleeWhenLeaderFleesStyle != 0)                                  // Sys+0x1950
     {
-        IObjRW* const Watched = Sys->FormationLeaders.GetCurrentLeader();   // FUN_062ecaf0
-        if (Watched != nullptr)
+        IObjRW* const watched = sys->m_FormationLeaders.GetCurrentLeader();   // FUN_062ecaf0
+        if (watched != nullptr)
         {
-            // GetBehaviorManager(obj)->CurrentBehaviorIndex == 4: the target is fleeing.
-            IBehaviorManager* const TargetMgr = GetBehaviorManager(Watched);
-            if (TargetMgr->CurrentBehaviorIndex == BEHAVIOR_FLEE)
+            // GetBehaviorManager(obj)->m_CurrentBehaviorIndex == 4: the target is fleeing.
+            IBehaviorManager* const targetMgr = GetBehaviorManager(watched);
+            if (targetMgr->m_CurrentBehaviorIndex == BEHAVIOR_FLEE)
             {
-                bFollowFleeingTarget = 1;
-                bFleeActive = 1;
-                FleeReason = ContentCallback::FleeReasonLeaderFleeing;
+                m_FollowFleeingTarget = 1;
+                m_FleeActive = 1;
+                m_FleeReason = CContentCallback::FLEE_REASON_LEADER_FLEEING;
             }
         }
     }
 
     // A flee already running answers 3 (with +0x29) or 0.
-    if (bFleeActive != 0)
+    if (m_FleeActive != 0)
     {
-        if (bDisabled != 0)
+        if (m_Disabled != 0)
         {
-            Readiness = 3;
+            m_Readiness = 3;
             return 3;
         }
-        Readiness = 0;
+        m_Readiness = 0;
         return 0;
     }
 
@@ -136,291 +136,291 @@ int FleeBehavior::OnEvaluateReadiness(float Unused)
 
     // The own ship's shield (SystemManager's watcher at +0x08); retail calls through the
     // receiver even when it is null.
-    float ShieldCur = 0.0f;
-    float ShieldMax = 0.0f;
-    bool bShieldActive = false;
+    float shieldCur = 0.0f;
+    float shieldMax = 0.0f;
+    bool shieldActive = false;
     {
-        IObjRW* const Object = WatchedObject(Sys->Watcher);
-        (void)Object->get_shield_status(ShieldCur, ShieldMax, bShieldActive);
+        IObjRW* const object = WatchedObject(sys->m_Watcher);
+        (void)object->GetShieldStatus(shieldCur, shieldMax, shieldActive);
     }
 
     // Retail calls get_status twice; the ratio reads HitPts from the first call and MaxHitPts
     // from the second.
-    float HitPtsA = 0.0f;
-    float MaxHitPtsA = 0.0f;
-    float HitPtsB = 0.0f;
-    float MaxHitPtsB = 0.0f;
-    IObjInspect const* const External = Sys->SelfTarget.Iface;
-    (void)External->get_status(HitPtsA, MaxHitPtsA);
-    (void)External->get_status(HitPtsB, MaxHitPtsB);
+    float hitPtsA = 0.0f;
+    float maxHitPtsA = 0.0f;
+    float hitPtsB = 0.0f;
+    float maxHitPtsB = 0.0f;
+    IObjInspect const* const external = sys->m_SelfTarget.m_Iface;
+    (void)external->GetStatus(hitPtsA, maxHitPtsA);
+    (void)external->GetStatus(hitPtsB, maxHitPtsB);
 
-    // Strictly below FleeWhenHullDamagedPercent (Sys+0x194c); unordered does not flee.
-    bool bFlee = false;
+    // Strictly below fleeWhenHullDamagedPercent (Sys+0x194c); unordered does not flee.
+    bool flee = false;
     {
-        double const Ratio = ((double)HitPtsA + (double)ShieldCur) /
-                             ((double)MaxHitPtsB + (double)ShieldMax);
-        if (Ratio < (double)Job.FleeWhenHullDamagedPercent)
+        double const ratio = ((double)hitPtsA + (double)shieldCur) /
+                             ((double)maxHitPtsB + (double)shieldMax);
+        if (ratio < (double)job.fleeWhenHullDamagedPercent)
         {
-            bFlee = true;
-            FleeReason = ContentCallback::FleeReasonDamaged;
+            flee = true;
+            m_FleeReason = CContentCallback::FLEE_REASON_DAMAGED;
         }
     }
 
-    // Targeting.AggressionRatio (Sys+0x1438) strictly above the per-level threshold.
-    if ((double)Sys->Targeting.AggressionRatio >
-        (double)FleeHostileRatioThreshold(Job.FleeSceneThreatStyle))   // Sys+0x1948
+    // Targeting.m_AggressionRatio (Sys+0x1438) strictly above the per-level threshold.
+    if ((double)sys->m_Targeting.m_AggressionRatio >
+        (double)FleeHostileRatioThreshold(job.fleeSceneThreatStyle))   // Sys+0x1948
     {
-        bFlee = true;
-        FleeReason = ContentCallback::FleeReasonTough;
+        flee = true;
+        m_FleeReason = CContentCallback::FLEE_REASON_TOUGH;
     }
 
-    // With bFleeNoWeaponsStyle (Sys+0x1951), no ready weapon (FUN_062eb910) forces the flee.
-    if (Job.bFleeNoWeaponsStyle != 0 && !Sys->GunGroups.HasReadyWeaponSlot())
+    // With fleeNoWeaponsStyle (Sys+0x1951), no ready weapon (FUN_062eb910) forces the flee.
+    if (job.fleeNoWeaponsStyle != 0 && !sys->m_GunGroups.HasReadyWeaponSlot())
     {
-        FleeReason = ContentCallback::FleeReasonNoWeapons;
-        Result = 0;
+        m_FleeReason = CContentCallback::FLEE_REASON_NO_WEAPONS;
+        result = 0;
     }
-    else if (bFlee)
+    else if (flee)
     {
-        Result = 0;
+        result = 0;
     }
 
-    if (bDisabled != 0)
+    if (m_Disabled != 0)
     {
-        Readiness = 3;
+        m_Readiness = 3;
         return 3;
     }
-    Readiness = Result;
-    return Result;
+    m_Readiness = result;
+    return result;
 }
 
 // ============================================================================
-// Slot 7, FleeBehavior::Perform, LAB_062c72c0. SysMgr, ExternalIface and the delegates are
+// Slot 7, FleeBehavior::Perform, LAB_062c72c0. m_SysMgr, ExternalIface and the delegates are
 // not null-tested.
 // ============================================================================
-int FleeBehavior::Perform()
+int CFleeBehavior::Perform()
 {
-    SystemManager* const Sys = SysMgr;
+    SystemManager* const sys = m_SysMgr;
 
-    if (bFleeActive == 0)
+    if (m_FleeActive == 0)
     {
-        bFleeActive = 1;
+        m_FleeActive = 1;
 
         // Retail seeds only Radius (500.0f); the other out-params are uninitialised stack.
-        ContentCallback::FleeDestinationType Type =
-            ContentCallback::FleeDestNone;
-        Vector Destination = { 0.0f, 0.0f, 0.0f };
-        uint DestinationId = 0;
-        float Radius = 500.0f;
-        uint const OwnerId = Sys->SelfTarget.Iface->get_id();
-        if (!BehaviorMgr->RequestFleeDestination(
-                OwnerId, (ContentCallback::FleeReason)FleeReason,
-                Type, Destination, DestinationId, Radius))
+        CContentCallback::FleeDestinationType type =
+            CContentCallback::FLEE_DEST_NONE;
+        Vector destination = { 0.0f, 0.0f, 0.0f };
+        Uint destinationID = 0;
+        float radius = 500.0f;
+        Uint const ownerID = sys->m_SelfTarget.m_Iface->GetID();
+        if (!m_BehaviorMgr->RequestFleeDestination(
+                ownerID, (CContentCallback::FleeReason)m_FleeReason,
+                type, destination, destinationID, radius))
         {
             // Fallback: type 3, the cached physical centre pushed 10000 along X only.
-            Type = ContentCallback::FleeDestPoint;
-            if (Sys->SelfTarget.bPosValid == 0)
+            type = CContentCallback::FLEE_DEST_POINT;
+            if (sys->m_SelfTarget.m_PosValid == 0)
             {
-                Sys->SelfTarget.bPosValid = 1;
-                (void)Sys->SelfTarget.Iface->get_physical_radius(
-                    Sys->SelfTarget.CachedRadius, Sys->SelfTarget.CachedPos);
+                sys->m_SelfTarget.m_PosValid = 1;
+                (void)sys->m_SelfTarget.m_Iface->GetPhysicalRadius(
+                    sys->m_SelfTarget.m_CachedRadius, sys->m_SelfTarget.m_CachedPos);
             }
-            Destination.x = Sys->SelfTarget.CachedPos.x + GFleeDestinationOffsetX;
-            Destination.y = Sys->SelfTarget.CachedPos.y;
-            Destination.z = Sys->SelfTarget.CachedPos.z;
-            Radius = 500.0f;
+            destination.x = sys->m_SelfTarget.m_CachedPos.x + FLEE_DESTINATION_OFFSET_X;
+            destination.y = sys->m_SelfTarget.m_CachedPos.y;
+            destination.z = sys->m_SelfTarget.m_CachedPos.z;
+            radius = 500.0f;
         }
 
-        FleeDestType = (int)Type;
-        if (FleeDestType == ContentCallback::FleeDestDock)
+        m_FleeDestType = (int)type;
+        if (m_FleeDestType == CContentCallback::FLEE_DEST_DOCK)
         {
             // Save the dock delegate's current op when it is the active directive (type 7).
-            pub::AI::DirectiveDockOp Op;
-            Op.DockObjectId = DestinationId;
-            bHasSavedDirective = 0;
-            IDirectiveInfo const* const Current = BehaviorMgr->get_current_directive();
-            if (Current != nullptr &&
-                Current->GetBehaviorId() == BEHAVIOR_DOCK)
+            pub::AI::CDirectiveDockOp op;
+            op.m_DockObjectID = destinationID;
+            m_HasSavedDirective = 0;
+            IDirectiveInfo const* const current = m_BehaviorMgr->GetCurrentDirective();
+            if (current != nullptr &&
+                current->GetBehaviorID() == BEHAVIOR_DOCK)
             {
-                if (static_cast<DockBehavior*>(DockDelegate)->CopyDockOp(&DockOp))
-                    bHasSavedDirective = 1;
+                if (static_cast<CDockBehavior*>(m_DockDelegate)->CopyDockOp(&m_DockOp))
+                    m_HasSavedDirective = 1;
             }
-            DockDelegate->OnApplyDirective(&Op);
-            DockDelegate->OnEngage();
+            m_DockDelegate->OnApplyDirective(&op);
+            m_DockDelegate->OnEngage();
         }
-        else if (FleeDestType == ContentCallback::FleeDestObject || FleeDestType == ContentCallback::FleeDestPoint)
+        else if (m_FleeDestType == CContentCallback::FLEE_DEST_OBJECT || m_FleeDestType == CContentCallback::FLEE_DEST_POINT)
         {
-            pub::AI::DirectiveGotoOp Op;
-            if (FleeDestType == ContentCallback::FleeDestPoint)
+            pub::AI::CDirectiveGotoOp op;
+            if (m_FleeDestType == CContentCallback::FLEE_DEST_POINT)
             {
-                Op.GotoKind = kGotoKindPoint;
-                Op.Destination = Destination;
+                op.m_GotoKind = GOTO_KIND_POINT;
+                op.m_Destination = destination;
             }
             else
             {
-                Op.GotoKind = kGotoKindObject;
-                Op.TargetId = (int32_t)DestinationId;
+                op.m_GotoKind = GOTO_KIND_OBJECT;
+                op.m_TargetID = (int32_t)destinationID;
             }
-            Op.ArrivalRange = Radius;
-            bHasSavedDirective = 0;
-            IDirectiveInfo const* const Current = BehaviorMgr->get_current_directive();
-            if (Current != nullptr &&
-                Current->GetBehaviorId() == BEHAVIOR_GOTO)
+            op.m_ArrivalRange = radius;
+            m_HasSavedDirective = 0;
+            IDirectiveInfo const* const current = m_BehaviorMgr->GetCurrentDirective();
+            if (current != nullptr &&
+                current->GetBehaviorID() == BEHAVIOR_GOTO)
             {
-                if (static_cast<GotoBehavior*>(GotoDelegate)->CopyGotoOp(&GotoOp))
-                    bHasSavedDirective = 1;
+                if (static_cast<CGotoBehavior*>(m_GotoDelegate)->CopyGotoOp(&m_GotoOp))
+                    m_HasSavedDirective = 1;
             }
-            GotoDelegate->OnApplyDirective(&Op);
-            GotoDelegate->OnEngage();
+            m_GotoDelegate->OnApplyDirective(&op);
+            m_GotoDelegate->OnEngage();
         }
         else
         {
-            FDUMP(kFdumpError, "%s(%d) : *** ERROR: %s",
+            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
                   "E:\\FL\\Scratch\\Source\\Common\\Ai\\BehaviorClasses.cpp", 0x453,
                   "FleeBehavior::perform() has uninitialized flee type from callback. Come get Joel W");
         }
 
-        if (bFleeActive == 0)
+        if (m_FleeActive == 0)
         {
-            UpdateResult = kBehaviorUpdateRunning;
-            return kBehaviorUpdateRunning;
+            m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
+            return BEHAVIOR_UPDATE_RUNNING;
         }
     }
 
-    if (bFollowFleeingTarget != 0)
+    if (m_FollowFleeingTarget != 0)
     {
-        FormationDelegate->OnEngage();
-        FormationDelegate->DeltaTime = DeltaTime;
-        (void)FormationDelegate->OnUpdate();
-        UpdateResult = kBehaviorUpdateRunning;
-        return kBehaviorUpdateRunning;
+        m_FormationDelegate->OnEngage();
+        m_FormationDelegate->m_DeltaTime = m_DeltaTime;
+        (void)m_FormationDelegate->OnUpdate();
+        m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
+        return BEHAVIOR_UPDATE_RUNNING;
     }
 
-    // Types 1/3 drive GotoDelegate, type 2 DockDelegate, unguarded.
-    if (FleeDestType == ContentCallback::FleeDestObject || FleeDestType == ContentCallback::FleeDestDock || FleeDestType == ContentCallback::FleeDestPoint)
+    // Types 1/3 drive m_GotoDelegate, type 2 m_DockDelegate, unguarded.
+    if (m_FleeDestType == CContentCallback::FLEE_DEST_OBJECT || m_FleeDestType == CContentCallback::FLEE_DEST_DOCK || m_FleeDestType == CContentCallback::FLEE_DEST_POINT)
     {
-        Behavior* const Delegate = (FleeDestType == ContentCallback::FleeDestDock) ? DockDelegate : GotoDelegate;
-        Delegate->DeltaTime = DeltaTime;
-        int const ChildResult = Delegate->OnUpdate();
-        if (ChildResult != kBehaviorUpdateFinished && ChildResult != kBehaviorUpdateAborted)
+        CBehavior* const delegate = (m_FleeDestType == CContentCallback::FLEE_DEST_DOCK) ? m_DockDelegate : m_GotoDelegate;
+        delegate->m_DeltaTime = m_DeltaTime;
+        int const childResult = delegate->OnUpdate();
+        if (childResult != BEHAVIOR_UPDATE_FINISHED && childResult != BEHAVIOR_UPDATE_ABORTED)
         {
-            UpdateResult = kBehaviorUpdateRunning;
-            return kBehaviorUpdateRunning;
+            m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
+            return BEHAVIOR_UPDATE_RUNNING;
         }
     }
     else
     {
         // Retail formats into a stack buffer that is never read, then finishes.
-        char Buffer[0xf4];
-        std::sprintf(Buffer, GPerformUninitialized, Sys->SelfTarget.Iface->get_id());
+        char buffer[0xf4];
+        std::sprintf(buffer, g_PerformUninitialized, sys->m_SelfTarget.m_Iface->GetID());
     }
 
-    bFleeActive = 0;
-    BehaviorMgr->SetDirectiveResult(BEHAVIOR_FLEE, 0);                              // FUN_062d29a0
-    UpdateResult = kBehaviorUpdateFinished;
-    return kBehaviorUpdateFinished;
+    m_FleeActive = 0;
+    m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_FLEE, 0);                              // FUN_062d29a0
+    m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
+    return BEHAVIOR_UPDATE_FINISHED;
 }
 
 // ============================================================================
 // Slot 3, LAB_062c7570.
 // ============================================================================
-void FleeBehavior::OnEngage()
+void CFleeBehavior::OnEngage()
 {
     RefreshDelegates();
-    if (bFleeActive == 0)
+    if (m_FleeActive == 0)
         return;
-    if (bFollowFleeingTarget != 0)
+    if (m_FollowFleeingTarget != 0)
     {
-        FormationDelegate->OnEngage();
-        return;
-    }
-    if (FleeDestType == ContentCallback::FleeDestObject || FleeDestType == ContentCallback::FleeDestPoint)
-    {
-        GotoDelegate->OnEngage();
+        m_FormationDelegate->OnEngage();
         return;
     }
-    if (FleeDestType == ContentCallback::FleeDestDock)
+    if (m_FleeDestType == CContentCallback::FLEE_DEST_OBJECT || m_FleeDestType == CContentCallback::FLEE_DEST_POINT)
     {
-        DockDelegate->OnEngage();
+        m_GotoDelegate->OnEngage();
+        return;
+    }
+    if (m_FleeDestType == CContentCallback::FLEE_DEST_DOCK)
+    {
+        m_DockDelegate->OnEngage();
         return;
     }
     // Retail formats the "deactivate()" message into a stack buffer that is never read.
-    SystemManager* const Sys = SysMgr;
-    char Buffer[0x100];
-    std::sprintf(Buffer, GDeactivateUninitialized, Sys->SelfTarget.Iface->get_id());
+    SystemManager* const sys = m_SysMgr;
+    char buffer[0x100];
+    std::sprintf(buffer, g_DeactivateUninitialized, sys->m_SelfTarget.m_Iface->GetID());
 }
 
 // ============================================================================
 // Slot 4, LAB_062c7610. Restores the delegate's saved op when it is still the active directive.
 // ============================================================================
-void FleeBehavior::OnDisengage()
+void CFleeBehavior::OnDisengage()
 {
     RefreshDelegates();
-    if (bFollowFleeingTarget != 0)
+    if (m_FollowFleeingTarget != 0)
     {
-        FormationDelegate->OnDisengage();
+        m_FormationDelegate->OnDisengage();
         return;
     }
-    if (FleeDestType == ContentCallback::FleeDestObject || FleeDestType == ContentCallback::FleeDestPoint)
+    if (m_FleeDestType == CContentCallback::FLEE_DEST_OBJECT || m_FleeDestType == CContentCallback::FLEE_DEST_POINT)
     {
-        if (GotoDelegate == nullptr)
+        if (m_GotoDelegate == nullptr)
             return;
-        GotoDelegate->OnDisengage();
-        IDirectiveInfo const* const Current = BehaviorMgr->get_current_directive();
-        if (Current != nullptr &&
-            Current->GetBehaviorId() == BEHAVIOR_GOTO &&
-            bHasSavedDirective != 0)
+        m_GotoDelegate->OnDisengage();
+        IDirectiveInfo const* const current = m_BehaviorMgr->GetCurrentDirective();
+        if (current != nullptr &&
+            current->GetBehaviorID() == BEHAVIOR_GOTO &&
+            m_HasSavedDirective != 0)
         {
-            GotoDelegate->OnApplyDirective(&GotoOp);
+            m_GotoDelegate->OnApplyDirective(&m_GotoOp);
         }
         return;
     }
-    if (FleeDestType == ContentCallback::FleeDestDock)
+    if (m_FleeDestType == CContentCallback::FLEE_DEST_DOCK)
     {
-        if (DockDelegate == nullptr)
+        if (m_DockDelegate == nullptr)
             return;
-        DockDelegate->OnDisengage();
-        DockDelegate->ReleaseDirectiveTarget();                            // FUN_062d21c0
-        IDirectiveInfo const* const Current = BehaviorMgr->get_current_directive();
-        if (Current != nullptr &&
-            Current->GetBehaviorId() == BEHAVIOR_DOCK &&
-            bHasSavedDirective != 0)
+        m_DockDelegate->OnDisengage();
+        m_DockDelegate->ReleaseDirectiveTarget();                            // FUN_062d21c0
+        IDirectiveInfo const* const current = m_BehaviorMgr->GetCurrentDirective();
+        if (current != nullptr &&
+            current->GetBehaviorID() == BEHAVIOR_DOCK &&
+            m_HasSavedDirective != 0)
         {
-            DockDelegate->OnApplyDirective(&DockOp);
+            m_DockDelegate->OnApplyDirective(&m_DockOp);
         }
         return;
     }
     // Formatted into a never-read buffer, as retail.
-    SystemManager* const Sys = SysMgr;
-    char Buffer[0x100];
-    std::sprintf(Buffer, GDeactivateUninitialized, Sys->SelfTarget.Iface->get_id());
+    SystemManager* const sys = m_SysMgr;
+    char buffer[0x100];
+    std::sprintf(buffer, g_DeactivateUninitialized, sys->m_SelfTarget.m_Iface->GetID());
 }
 
 // ============================================================================
 // Slot 22, LAB_062c7710.
 // ============================================================================
-void FleeBehavior::OnEvent(void* Event)
+void CFleeBehavior::OnEvent(void* event)
 {
     RefreshDelegates();
-    if (bFollowFleeingTarget != 0)
+    if (m_FollowFleeingTarget != 0)
     {
-        if (FormationDelegate != nullptr)
-            FormationDelegate->OnEvent(Event);
+        if (m_FormationDelegate != nullptr)
+            m_FormationDelegate->OnEvent(event);
         return;
     }
-    if (FleeDestType == ContentCallback::FleeDestObject || FleeDestType == ContentCallback::FleeDestPoint)
+    if (m_FleeDestType == CContentCallback::FLEE_DEST_OBJECT || m_FleeDestType == CContentCallback::FLEE_DEST_POINT)
     {
-        if (GotoDelegate != nullptr)
-            GotoDelegate->OnEvent(Event);
+        if (m_GotoDelegate != nullptr)
+            m_GotoDelegate->OnEvent(event);
         return;
     }
-    if (FleeDestType == ContentCallback::FleeDestDock)
+    if (m_FleeDestType == CContentCallback::FLEE_DEST_DOCK)
     {
-        if (DockDelegate != nullptr)
-            DockDelegate->OnEvent(Event);
+        if (m_DockDelegate != nullptr)
+            m_DockDelegate->OnEvent(event);
         return;
     }
-    FDUMP(kFdumpError, "%s(%d) : *** ERROR: %s",
+    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
           "E:\\FL\\Scratch\\Source\\Common\\Ai\\BehaviorClasses.cpp", 0x504,
           "FleeBehavior::event_handler() has failed because of uninitialized values. Come get Joel W");
 }

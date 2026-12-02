@@ -24,42 +24,42 @@
 #include <vector>
 #include <windows.h>
 
-void __cdecl AppendMissionLogData(FmtStr const* Fmt, unsigned char*& Buffer, int& Offset, int MaxSize)
+void __cdecl AppendMissionLogData(FmtStr const* fmt, unsigned char*& buffer, int& offset, int maxSize)
 {
-    int Result = Fmt->flatten(Buffer, MaxSize);
-    Offset += Result;
-    Buffer += Result;
+    int result = fmt->Flatten(buffer, maxSize);
+    offset += result;
+    buffer += result;
 }
 
-void __cdecl ExtractMissionLogData(FmtStr* Fmt, unsigned char*& Buffer, int& Remaining)
+void __cdecl ExtractMissionLogData(FmtStr* fmt, unsigned char*& buffer, int& remaining)
 {
     // Retail (063137bb) passes a size of 0 to unflatten, which reads on past Remaining when the
     // entry there is longer. The port empties Fmt (as unflatten of nothing does) and moves
     // nothing when the entry does not fit in Remaining or nests deeper than 16 levels.
-    if (Remaining <= 0 || FmtStrFlatSize(Buffer, (unsigned int)Remaining) == 0)
+    if (remaining <= 0 || FmtStrFlatSize(buffer, (unsigned int)remaining) == 0)
     {
-        Fmt->unflatten(nullptr, 0);
+        fmt->Unflatten(nullptr, 0);
         return;
     }
-    int Result = Fmt->unflatten(Buffer, 0);
-    Remaining -= Result;
-    Buffer += Result;
+    int result = fmt->Unflatten(buffer, 0);
+    remaining -= result;
+    buffer += result;
 }
 
-int __cdecl PackMissionLogData(int Type, FmtStr const* Fmt, unsigned char* Buffer, int MaxSize)
+int __cdecl PackMissionLogData(int type, FmtStr const* fmt, unsigned char* buffer, int maxSize)
 {
-    FMissionLogDataHeader* const Header = reinterpret_cast<FMissionLogDataHeader*>(Buffer);
-    Header->Type = Type;
-    if (Type == 0)
+    MissionLogDataHeader* const header = reinterpret_cast<MissionLogDataHeader*>(buffer);
+    header->type = type;
+    if (type == 0)
     {
-        Header->Count = 0;
+        header->count = 0;
         return 8;
     }
-    if (Type == 1)
+    if (type == 1)
     {
-        Header->Count = 1;
-        int Result = Fmt->flatten(Buffer + 8, MaxSize);
-        return Result + 8;
+        header->count = 1;
+        int result = fmt->Flatten(buffer + 8, maxSize);
+        return result + 8;
     }
     return 8;
 }
@@ -68,105 +68,105 @@ int __cdecl PackMissionLogData(int Type, FmtStr const* Fmt, unsigned char* Buffe
 // FmtStr -- linked-list formatted string.
 // ============================================================================
 
-FmtStr::Val::Val(unsigned short InType, void* InData, unsigned char InFlags)
+FmtStr::Val::Val(unsigned short inType, void* inData, unsigned char inFlags)
 {
     // FUN_0630d570. The exported signature takes the payload as void*; retail stores the dword
     // as-is, whatever the tag.
-    Next = nullptr;
-    Value = (unsigned int)(std::uintptr_t)InData;
-    TypeTag = InType;
-    Flags = InFlags;
+    m_Next = nullptr;
+    value = (unsigned int)(std::uintptr_t)inData;
+    m_TypeTag = inType;
+    m_Flags = inFlags;
 }
 
-FmtStr::Val::Val(void const* Src, int& OutConsumed)
+FmtStr::Val::Val(void const* src, int& outConsumed)
 {
     // FUN_0630d660: from a serialized Val, reporting the bytes consumed.
-    Next = nullptr;
-    OutConsumed = InitFromVoid(Src);
+    m_Next = nullptr;
+    outConsumed = InitFromVoid(src);
 }
 
-FmtStr::Val::Val(void const* Src)
+FmtStr::Val::Val(void const* src)
 {
     // FUN_0630d680
-    Next = nullptr;
-    InitFromVoid(Src);
+    m_Next = nullptr;
+    InitFromVoid(src);
 }
 
-FmtStr::Val::Val(const Val& Other)
+FmtStr::Val::Val(const Val& other)
 {
     // FUN_0630d6a0: forwards to operator=, which deep-copies 0x21/0x4E payloads.
-    *this = Other;
+    *this = other;
 }
 
 FmtStr::Val::~Val()
 {
     // FUN_0630d510. Tag 0x21: delete each child, clear the subtree's Head, delete the subtree.
     // Tag 0x4E: delete the block.
-    if (TypeTag == FmtStr::TagFmtStr)
+    if (m_TypeTag == FmtStr::TAG_FMT_STR)
     {
-        if (Subtree != nullptr)
+        if (subtree != nullptr)
         {
-            Val* Child = Subtree->Head;
-            while (Child != nullptr)
+            Val* child = subtree->m_Head;
+            while (child != nullptr)
             {
-                Val* NextChild = Child->Next;
-                delete Child;
-                Child = NextChild;
+                Val* nextChild = child->m_Next;
+                delete child;
+                child = nextChild;
             }
-            Subtree->Head = nullptr;
+            subtree->m_Head = nullptr;
             // Retail calls operator delete directly; ~FmtStr on the emptied subtree does nothing.
-            delete Subtree;
+            delete subtree;
         }
     }
-    else if (TypeTag == FmtStr::TagNavMarker)
+    else if (m_TypeTag == FmtStr::TAG_NAV_MARKER)
     {
         // No null test, no store afterwards.
-        delete Marker;
+        delete marker;
     }
 }
 
-FmtStr::Val const& FmtStr::Val::operator=(const Val& Other)
+FmtStr::Val const& FmtStr::Val::operator=(const Val& other)
 {
     // FUN_0630d6c0. Next, TypeTag and Flags are copied shallowly; 0x21/0x4E payloads get a
     // fresh deep copy, as CopyFmtStrChain does. No self-assignment guard, as retail.
-    Next = Other.Next;
-    Value = Other.Value; // the raw payload dword, whatever the tag
-    TypeTag = Other.TypeTag;
-    Flags = Other.Flags;
+    m_Next = other.m_Next;
+    value = other.value; // the raw payload dword, whatever the tag
+    m_TypeTag = other.m_TypeTag;
+    m_Flags = other.m_Flags;
 
-    if (TypeTag == FmtStr::TagFmtStr)
+    if (m_TypeTag == FmtStr::TAG_FMT_STR)
     {
         // VC6 operator new returns null on failure (hence nothrow); a null subtree skips the
         // copy.
-        FmtStr* const NewSub = new (std::nothrow) FmtStr();
-        if (NewSub != nullptr)
-            *NewSub = *Other.Subtree;
-        Subtree = NewSub;
+        FmtStr* const newSub = new (std::nothrow) FmtStr();
+        if (newSub != nullptr)
+            *newSub = *other.subtree;
+        subtree = newSub;
     }
-    else if (TypeTag == FmtStr::TagNavMarker)
+    else if (m_TypeTag == FmtStr::TAG_NAV_MARKER)
     {
         // The new block is not null-tested, as retail.
-        NavMarker* const NewBlock = new (std::nothrow) NavMarker;
-        *NewBlock = *Other.Marker;
-        Marker = NewBlock;
+        NavMarker* const newBlock = new (std::nothrow) NavMarker;
+        *newBlock = *other.marker;
+        marker = newBlock;
     }
     return *this;
 }
 
-bool FmtStr::Val::operator==(const Val& Other) const
+bool FmtStr::Val::operator==(const Val& other) const
 {
     // FUN_0630d770
-    if (TypeTag != Other.TypeTag)
+    if (m_TypeTag != other.m_TypeTag)
     {
         return false;
     }
-    if (TypeTag == FmtStr::TagNavMarker)
+    if (m_TypeTag == FmtStr::TAG_NAV_MARKER)
     {
         // Dwords 0..1 compare as integers, dwords 2..4 (presumably the position) with a float
         // epsilon. Neither payload is null-tested.
-        unsigned int const* ThisData = Marker->Data;
-        unsigned int const* OtherData = Other.Marker->Data;
-        if (ThisData[0] != OtherData[0] || ThisData[1] != OtherData[1])
+        unsigned int const* thisData = marker->data;
+        unsigned int const* otherData = other.marker->data;
+        if (thisData[0] != otherData[0] || thisData[1] != otherData[1])
         {
             return false;
         }
@@ -174,183 +174,183 @@ bool FmtStr::Val::operator==(const Val& Other) const
         {
             // x87: the square stays unrounded against 0.01f; NaN is unequal. The dwords hold
             // float bit patterns.
-            float FA = *reinterpret_cast<float const*>(&ThisData[i]);
-            float FB = *reinterpret_cast<float const*>(&OtherData[i]);
-            double const Delta = (double)FA - (double)FB;
-            double const Diff = Delta * Delta;
-            if (!(Diff <= 0.01f))
+            float fa = *reinterpret_cast<float const*>(&thisData[i]);
+            float fb = *reinterpret_cast<float const*>(&otherData[i]);
+            double const delta = (double)fa - (double)fb;
+            double const diff = delta * delta;
+            if (!(diff <= 0.01f))
             {
                 return false;
             }
         }
         return true;
     }
-    if (TypeTag != FmtStr::TagFmtStr)
-        return Value == Other.Value;
+    if (m_TypeTag != FmtStr::TAG_FMT_STR)
+        return value == other.value;
 
     // MadLibId first, then both child lists. Neither subtree is null-tested.
-    FmtStr const* ThisSub = Subtree;
-    FmtStr const* OtherSub = Other.Subtree;
-    if (ThisSub->MadLibId != OtherSub->MadLibId)
+    FmtStr const* thisSub = subtree;
+    FmtStr const* otherSub = other.subtree;
+    if (thisSub->m_MadLibID != otherSub->m_MadLibID)
     {
         return false;
     }
-    Val* A = ThisSub->Head;
-    Val* B = OtherSub->Head;
-    while (A != nullptr && B != nullptr)
+    Val* a = thisSub->m_Head;
+    Val* b = otherSub->m_Head;
+    while (a != nullptr && b != nullptr)
     {
-        if (!(*A == *B))
+        if (!(*a == *b))
         {
             return false;
         }
-        A = A->Next;
-        B = B->Next;
+        a = a->m_Next;
+        b = b->m_Next;
     }
-    return A == nullptr && B == nullptr;
+    return a == nullptr && b == nullptr;
     // Default: compare the values themselves
 }
 
-void* FmtStr::Val::operator new(size_t Size)
+void* FmtStr::Val::operator new(size_t size)
 {
     // FUN_062fd560
-    return malloc(Size);
+    return malloc(size);
 }
 
-void FmtStr::Val::operator delete(void* Ptr)
+void FmtStr::Val::operator delete(void* ptr)
 {
     // FUN_062fd570
-    free(Ptr);
+    free(ptr);
 }
 
-int FmtStr::Val::InitFromVoid(const void* Src)
+int FmtStr::Val::InitFromVoid(const void* src)
 {
     // FUN_0630d5a0: deserialize a Val from raw bytes.
-    const FFmtValFlat* Rec = static_cast<const FFmtValFlat*>(Src);
-    unsigned short Tag = Rec->TypeTag;
-    TypeTag = Tag;
-    Flags = Rec->Flags;
+    const FmtValFlat* rec = static_cast<const FmtValFlat*>(src);
+    unsigned short tag = rec->typeTag;
+    m_TypeTag = tag;
+    m_Flags = rec->flags;
 
-    if (Tag == FmtStr::TagFmtStr)
+    if (tag == FmtStr::TAG_FMT_STR)
     {
         // A nested subtree: the bytes unflatten consumed plus this node's 3-byte header.
         // A failed allocation is not tested: retail unflattens into the null subtree and faults;
         // so does the port.
-        FmtStr* Sub = new (std::nothrow) FmtStr();
-        Subtree = Sub;
-        int const Consumed = Sub->unflatten((void*)&Rec->Subtree, 0);
-        return Consumed + 3;
+        FmtStr* sub = new (std::nothrow) FmtStr();
+        subtree = sub;
+        int const consumed = sub->Unflatten((void*)&rec->subtree, 0);
+        return consumed + 3;
     }
-    if (Tag == FmtStr::TagNavMarker)
+    if (tag == FmtStr::TAG_NAV_MARKER)
     {
         // Data block: 5 dwords, filled with no null test.
-        NavMarker* Block = new (std::nothrow) NavMarker;
-        const unsigned int* SrcBlock = Rec->Marker.Data;
+        NavMarker* block = new (std::nothrow) NavMarker;
+        const unsigned int* srcBlock = rec->marker.data;
         for (int i = 0; i < 5; i++)
         {
-            Block->Data[i] = SrcBlock[i];
+            block->data[i] = srcBlock[i];
         }
-        Marker = Block;
+        marker = block;
         return 0x17;
     }
     // Simple value: 4 bytes
-    Value = Rec->Value;
+    value = rec->value;
     return 7;
 }
 
-unsigned int FmtStr::Val::flatten(void* Dest, unsigned int MaxSize) const
+unsigned int FmtStr::Val::Flatten(void* dest, unsigned int maxSize) const
 {
     // FUN_0630d460: serialize this node.
-    unsigned char* P = static_cast<unsigned char*>(Dest);
-    FFmtValFlat* const Rec = static_cast<FFmtValFlat*>(Dest);
-    Rec->TypeTag = TypeTag;
-    Rec->Flags = Flags;
+    unsigned char* p = static_cast<unsigned char*>(dest);
+    FmtValFlat* const rec = static_cast<FmtValFlat*>(dest);
+    rec->typeTag = m_TypeTag;
+    rec->flags = m_Flags;
 
-    if (TypeTag == FmtStr::TagFmtStr)
+    if (m_TypeTag == FmtStr::TAG_FMT_STR)
     {
         // A 9-byte header (tag, flags, the subtree's MadLibId, child count), then the children;
         // the result is the bytes written. The subtree is not null-tested.
-        FmtStr const* Sub = Subtree;
-        Rec->Subtree.MadLibId = Sub->MadLibId;
-        unsigned int NodeCount = 0;
-        for (Val* V = Sub->Head; V != nullptr; V = V->Next)
+        FmtStr const* sub = subtree;
+        rec->subtree.madLibID = sub->m_MadLibID;
+        unsigned int nodeCount = 0;
+        for (Val* v = sub->m_Head; v != nullptr; v = v->m_Next)
         {
-            NodeCount++;
+            nodeCount++;
         }
-        unsigned short ChildCount = (unsigned short)NodeCount;
-        Rec->Subtree.NodeCount = ChildCount;
+        unsigned short childCount = (unsigned short)nodeCount;
+        rec->subtree.nodeCount = childCount;
         // Recursively flatten each child starting at P+9
-        unsigned char* Cur = P + 9;
-        unsigned int Remaining = MaxSize - 6;
-        for (Val* V = Sub->Head; V != nullptr; V = V->Next)
+        unsigned char* cur = p + 9;
+        unsigned int remaining = maxSize - 6;
+        for (Val* v = sub->m_Head; v != nullptr; v = v->m_Next)
         {
-            unsigned int Written = V->flatten(Cur, Remaining);
-            Cur += Written;
-            Remaining -= Written;
+            unsigned int written = v->Flatten(cur, remaining);
+            cur += written;
+            remaining -= written;
         }
-        return (unsigned int)(Cur - P);
+        return (unsigned int)(cur - p);
     }
-    if (TypeTag == FmtStr::TagNavMarker)
+    if (m_TypeTag == FmtStr::TAG_NAV_MARKER)
     {
         // Copy 5 dwords from Data block
-        unsigned int const* SrcBlock = Marker->Data;
-        unsigned int* DestBlock = Rec->Marker.Data;
+        unsigned int const* srcBlock = marker->data;
+        unsigned int* destBlock = rec->marker.data;
         for (int i = 0; i < 5; i++)
         {
-            DestBlock[i] = SrcBlock[i];
+            destBlock[i] = srcBlock[i];
         }
         return 0x17;
     }
     // Simple value: 4 bytes
-    Rec->Value = Value;
+    rec->value = value;
     return 7;
 }
 
-unsigned int FmtStr::Val::get_flattened_size() const
+unsigned int FmtStr::Val::GetFlattenedSize() const
 {
     // FUN_06263a20
-    if (TypeTag != FmtStr::TagFmtStr)
+    if (m_TypeTag != FmtStr::TAG_FMT_STR)
     {
-        if (TypeTag == FmtStr::TagNavMarker)
+        if (m_TypeTag == FmtStr::TAG_NAV_MARKER)
         {
             return 0x17;
         }
         return 7;
     }
     // A nested subtree, not null-tested.
-    unsigned int Total = 6;
-    for (Val* V = Subtree->Head; V != nullptr; V = V->Next)
+    unsigned int total = 6;
+    for (Val* v = subtree->m_Head; v != nullptr; v = v->m_Next)
     {
-        Total += V->get_flattened_size();
+        total += v->GetFlattenedSize();
     }
-    return Total + 3;
+    return total + 3;
 }
 
 namespace
 {
     // The tail link every append_* inlines: walk to the last node and store the new one there,
     // or into Head when the list is empty.
-    void LinkFmtStrTail(FmtStr& Str, FmtStr::Val* Node)
+    void LinkFmtStrTail(FmtStr& str, FmtStr::Val* node)
     {
-        FmtStr::Val** Link = &Str.Head;
-        while (*Link != nullptr)
-            Link = &(*Link)->Next;
-        *Link = Node;
+        FmtStr::Val** link = &str.m_Head;
+        while (*link != nullptr)
+            link = &(*link)->m_Next;
+        *link = node;
     }
 
     // The simple append_* bodies (FUN_0630d980 system ... FUN_0630dd50 loot): a malloc'd node;
     // when that fails nothing happens (the counter does not move either). Otherwise Flags = the
     // kind's counter (post-incremented), and the node goes to the tail.
-    void AppendValueNode(FmtStr& Str, unsigned short Tag, unsigned int Value, unsigned char& Counter)
+    void AppendValueNode(FmtStr& str, unsigned short tag, unsigned int value, unsigned char& counter)
     {
-        FmtStr::Val* const Node = static_cast<FmtStr::Val*>(malloc(sizeof(FmtStr::Val)));
-        if (Node == nullptr)
+        FmtStr::Val* const node = static_cast<FmtStr::Val*>(malloc(sizeof(FmtStr::Val)));
+        if (node == nullptr)
             return;
-        Node->Flags = Counter;
-        ++Counter;
-        Node->Value = Value;
-        Node->Next = nullptr;
-        Node->TypeTag = Tag;
-        LinkFmtStrTail(Str, Node);
+        node->m_Flags = counter;
+        ++counter;
+        node->value = value;
+        node->m_Next = nullptr;
+        node->m_TypeTag = tag;
+        LinkFmtStrTail(str, node);
     }
 
     // FUN_0630de20 (operator= and the (id, list) ctor): free Dest's chain, then copy Src node by
@@ -358,340 +358,340 @@ namespace
     // on failure, else operator=); the source payload is not null-tested either. Retail quirk
     // kept: a failed node malloc stores 0 into the current link, and the next node's link is
     // then taken from that null node.
-    void CopyFmtStrChain(FmtStr& Dest, FmtStr::Val const* Src)
+    void CopyFmtStrChain(FmtStr& dest, FmtStr::Val const* src)
     {
-        Dest.destroy();
-        FmtStr::Val** Link = &Dest.Head;
-        for (FmtStr::Val const* Cur = Src; Cur != nullptr; Cur = Cur->Next)
+        dest.Destroy();
+        FmtStr::Val** link = &dest.m_Head;
+        for (FmtStr::Val const* cur = src; cur != nullptr; cur = cur->m_Next)
         {
-            FmtStr::Val* const Node = static_cast<FmtStr::Val*>(malloc(sizeof(FmtStr::Val)));
-            if (Node != nullptr)
+            FmtStr::Val* const node = static_cast<FmtStr::Val*>(malloc(sizeof(FmtStr::Val)));
+            if (node != nullptr)
             {
-                Node->Next = Cur->Next;
-                Node->Value = Cur->Value; // the raw payload slot, whatever the tag
-                Node->TypeTag = Cur->TypeTag;
-                Node->Flags = Cur->Flags;
-                if (Node->TypeTag == FmtStr::TagFmtStr)
+                node->m_Next = cur->m_Next;
+                node->value = cur->value; // the raw payload slot, whatever the tag
+                node->m_TypeTag = cur->m_TypeTag;
+                node->m_Flags = cur->m_Flags;
+                if (node->m_TypeTag == FmtStr::TAG_FMT_STR)
                 {
                     // A null subtree (VC6 new, hence nothrow) skips the copy.
-                    FmtStr* const Sub = new (std::nothrow) FmtStr();
-                    if (Sub != nullptr)
-                        *Sub = *Cur->Subtree;
-                    Node->Subtree = Sub;
+                    FmtStr* const sub = new (std::nothrow) FmtStr();
+                    if (sub != nullptr)
+                        *sub = *cur->subtree;
+                    node->subtree = sub;
                 }
-                else if (Node->TypeTag == FmtStr::TagNavMarker)
+                else if (node->m_TypeTag == FmtStr::TAG_NAV_MARKER)
                 {
                     // Filled without a null test.
-                    FmtStr::NavMarker* const Block = new (std::nothrow) FmtStr::NavMarker;
-                    *Block = *Cur->Marker;
-                    Node->Marker = Block;
+                    FmtStr::NavMarker* const block = new (std::nothrow) FmtStr::NavMarker;
+                    *block = *cur->marker;
+                    node->marker = block;
                 }
             }
-            *Link = Node;
-            Link = reinterpret_cast<FmtStr::Val**>(Node); // &Node->Next (Next is at +0); null after a failed malloc
+            *link = node;
+            link = reinterpret_cast<FmtStr::Val**>(node); // &Node->Next (Next is at +0); null after a failed malloc
         }
     }
 }
 
 // FmtStr::FmtStr() is inline in common_text.h and not exported -- see the note on the struct.
 
-FmtStr::FmtStr(const FmtStr& Other)
+FmtStr::FmtStr(const FmtStr& other)
 {
     // FUN_0630e1f0. Retail zeroes only the head pointer and then runs operator=, which copies
     // the id and all fourteen counters.
-    Head = nullptr;
-    MadLibId = 0;
-    memset(ValueIndex, 0, sizeof(ValueIndex));
-    *this = Other;
+    m_Head = nullptr;
+    m_MadLibID = 0;
+    memset(m_ValueIndex, 0, sizeof(m_ValueIndex));
+    *this = other;
 }
 
-FmtStr::FmtStr(unsigned int InMadLibId, const Val* ValueList)
+FmtStr::FmtStr(unsigned int inMadLibID, const Val* valueList)
 {
     // FUN_0630e2d0. The mad-lib id and the head of a node chain to deep-copy.
-    Head = nullptr;
-    memset(ValueIndex, 0, sizeof(ValueIndex));
-    MadLibId = InMadLibId;
-    CopyFmtStrChain(*this, ValueList);
+    m_Head = nullptr;
+    memset(m_ValueIndex, 0, sizeof(m_ValueIndex));
+    m_MadLibID = inMadLibID;
+    CopyFmtStrChain(*this, valueList);
 }
 
 FmtStr::~FmtStr()
 {
     // FUN_0630e210
-    destroy();
+    Destroy();
 }
 
-const FmtStr& FmtStr::operator=(const FmtStr& Other)
+const FmtStr& FmtStr::operator=(const FmtStr& other)
 {
     // FUN_0630dda0: the id, a deep copy of the chain, then all fourteen counters. Retail
     // returns a const reference. Deviation: retail has no self test (self-assignment frees the
     // chain it is about to copy); the port keeps the chain.
-    if (this != &Other)
+    if (this != &other)
     {
-        MadLibId = Other.MadLibId;
-        CopyFmtStrChain(*this, Other.Head);
-        memcpy(ValueIndex, Other.ValueIndex, sizeof(ValueIndex));
+        m_MadLibID = other.m_MadLibID;
+        CopyFmtStrChain(*this, other.m_Head);
+        memcpy(m_ValueIndex, other.m_ValueIndex, sizeof(m_ValueIndex));
     }
     return *this;
 }
 
-bool FmtStr::operator==(const FmtStr& Other) const
+bool FmtStr::operator==(const FmtStr& other) const
 {
     // FUN_0630e060: MadLibId first, then the node lists.
-    if (MadLibId != Other.MadLibId)
+    if (m_MadLibID != other.m_MadLibID)
     {
         return false;
     }
-    Val* A = Head;
-    Val* B = Other.Head;
-    while (A != nullptr && B != nullptr)
+    Val* a = m_Head;
+    Val* b = other.m_Head;
+    while (a != nullptr && b != nullptr)
     {
-        if (!(*A == *B))
+        if (!(*a == *b))
         {
             return false;
         }
-        A = A->Next;
-        B = B->Next;
+        a = a->m_Next;
+        b = b->m_Next;
     }
-    return A == nullptr && B == nullptr;
+    return a == nullptr && b == nullptr;
 }
 
-void FmtStr::destroy()
+void FmtStr::Destroy()
 {
     // FUN_0630e270. Only the node chain goes; the counters and the mad-lib id stay.
-    Val* Current = Head;
-    while (Current != nullptr)
+    Val* current = m_Head;
+    while (current != nullptr)
     {
-        Val* Next = Current->Next;
-        if (Current->TypeTag == FmtStr::TagFmtStr && Current->Subtree != nullptr)
+        Val* next = current->m_Next;
+        if (current->m_TypeTag == FmtStr::TAG_FMT_STR && current->subtree != nullptr)
         {
-            FmtStr* SubTree = Current->Subtree;
-            SubTree->destroy();
-            delete SubTree;
+            FmtStr* subTree = current->subtree;
+            subTree->Destroy();
+            delete subTree;
         }
-        else if (Current->TypeTag == FmtStr::TagNavMarker)
+        else if (current->m_TypeTag == FmtStr::TAG_NAV_MARKER)
         {
-            delete Current->Marker; // no null test
+            delete current->marker; // no null test
         }
-        free(Current);
-        Current = Next;
+        free(current);
+        current = next;
     }
-    Head = nullptr;
+    m_Head = nullptr;
 }
 
-void FmtStr::begin_mad_lib(unsigned int Id)
+void FmtStr::BeginMadLib(unsigned int id)
 {
     // FUN_06309b30 (ICF-folded with a dozen setters).
-    MadLibId = Id;
+    m_MadLibID = id;
 }
 
-void FmtStr::end_mad_lib()
+void FmtStr::EndMadLib()
 {
     // FUN_062a8920, the DLL's shared empty function.
 }
 
-void FmtStr::append(Val* Node)
+void FmtStr::Append(Val* node)
 {
     // FUN_0630d850. Takes ownership of an already-built node; a null node is ignored.
     // Node->Next is not touched, so a chain is appended whole.
-    if (Node == nullptr)
+    if (node == nullptr)
         return;
-    LinkFmtStrTail(*this, Node);
+    LinkFmtStrTail(*this, node);
 }
 
-void FmtStr::append_fmt_str(const FmtStr& Other)
+void FmtStr::AppendFmtStr(const FmtStr& other)
 {
     // FUN_0630dc50: tag 0x21, a nested subtree, with its own counter at +0x13
-    // (ValueIndex[KindFmtStr]). A failed malloc does nothing; a null subtree (VC6 new) still
+    // (ValueIndex[KIND_FMT_STR]). A failed malloc does nothing; a null subtree (VC6 new) still
     // appends the node with a null payload.
 
-    Val* const Node = static_cast<Val*>(malloc(sizeof(Val)));
-    if (Node == nullptr)
+    Val* const node = static_cast<Val*>(malloc(sizeof(Val)));
+    if (node == nullptr)
         return;
-    FmtStr* const Sub = new (std::nothrow) FmtStr();
-    if (Sub != nullptr)
-        *Sub = Other;
-    Node->Flags = ValueIndex[KindFmtStr];
-    ++ValueIndex[KindFmtStr];
-    Node->Subtree = Sub;
-    Node->Next = nullptr;
-    Node->TypeTag = FmtStr::TagFmtStr;
-    LinkFmtStrTail(*this, Node);
+    FmtStr* const sub = new (std::nothrow) FmtStr();
+    if (sub != nullptr)
+        *sub = other;
+    node->m_Flags = m_ValueIndex[KIND_FMT_STR];
+    ++m_ValueIndex[KIND_FMT_STR];
+    node->subtree = sub;
+    node->m_Next = nullptr;
+    node->m_TypeTag = FmtStr::TAG_FMT_STR;
+    LinkFmtStrTail(*this, node);
 }
 
-void FmtStr::append_nav_marker(const NavMarker& Marker)
+void FmtStr::AppendNavMarker(const NavMarker& marker)
 {
     // FUN_0630d8e0: tag 0x4E, counter +0x08. A failed malloc does nothing; the payload block is
     // null-tested here (on failure the node keeps a null payload).
-    Val* const Node = static_cast<Val*>(malloc(sizeof(Val)));
-    if (Node == nullptr)
+    Val* const node = static_cast<Val*>(malloc(sizeof(Val)));
+    if (node == nullptr)
         return;
-    NavMarker* const Block = new (std::nothrow) NavMarker;
-    if (Block != nullptr)
-        *Block = Marker;
-    Node->Flags = ValueIndex[KindNavMarker];
-    ++ValueIndex[KindNavMarker];
-    Node->Next = nullptr;
-    Node->Marker = Block;
-    Node->TypeTag = FmtStr::TagNavMarker;
-    LinkFmtStrTail(*this, Node);
+    NavMarker* const block = new (std::nothrow) NavMarker;
+    if (block != nullptr)
+        *block = marker;
+    node->m_Flags = m_ValueIndex[KIND_NAV_MARKER];
+    ++m_ValueIndex[KIND_NAV_MARKER];
+    node->m_Next = nullptr;
+    node->marker = block;
+    node->m_TypeTag = FmtStr::TAG_NAV_MARKER;
+    LinkFmtStrTail(*this, node);
 }
 
-int FmtStr::append_void(void* Data)
+int FmtStr::AppendVoid(void* data)
 {
     // FUN_0630d870: a node straight from a serialized Val, so the flags come from the source
     // and no counter moves. Returns the bytes consumed. Retail quirk kept: a failed malloc
     // returns the Data pointer itself.
-    Val* const Node = static_cast<Val*>(malloc(sizeof(Val)));
-    if (Node == nullptr)
-        return (int)(std::uintptr_t)Data;
-    Node->Next = nullptr;
-    int const Consumed = Node->InitFromVoid(Data);
-    LinkFmtStrTail(*this, Node);
-    return Consumed;
+    Val* const node = static_cast<Val*>(malloc(sizeof(Val)));
+    if (node == nullptr)
+        return (int)(std::uintptr_t)data;
+    node->m_Next = nullptr;
+    int const consumed = node->InitFromVoid(data);
+    LinkFmtStrTail(*this, node);
+    return consumed;
 }
 
-void FmtStr::append_system(const unsigned int& Id)
+void FmtStr::AppendSystem(const unsigned int& id)
 {
     // FUN_0630d980: tag 0x53 'S', counter +0x09.
-    AppendValueNode(*this, FmtStr::TagSystem, Id, ValueIndex[KindSystem]);
+    AppendValueNode(*this, FmtStr::TAG_SYSTEM, id, m_ValueIndex[KIND_SYSTEM]);
 }
 
-void FmtStr::append_base(const unsigned int& Id)
+void FmtStr::AppendBase(const unsigned int& id)
 {
     // FUN_0630d9d0: tag 0x42 'B', counter +0x0A. An id by reference, not a char*.
-    AppendValueNode(*this, FmtStr::TagBase, Id, ValueIndex[KindBase]);
+    AppendValueNode(*this, FmtStr::TAG_BASE, id, m_ValueIndex[KIND_BASE]);
 }
 
-void FmtStr::append_string(unsigned int Id)
+void FmtStr::AppendString(unsigned int id)
 {
     // FUN_0630da20: tag 0x73 's', counter +0x0B. An IDS id, not a char*.
-    AppendValueNode(*this, FmtStr::TagString, Id, ValueIndex[KindString]);
+    AppendValueNode(*this, FmtStr::TAG_STRING, id, m_ValueIndex[KIND_STRING]);
 }
 
-void FmtStr::append_good(const unsigned int& Id)
+void FmtStr::AppendGood(const unsigned int& id)
 {
     // FUN_0630da70: tag 0x47 'G', counter +0x0C.
-    AppendValueNode(*this, FmtStr::TagGood, Id, ValueIndex[KindGood]);
+    AppendValueNode(*this, FmtStr::TAG_GOOD, id, m_ValueIndex[KIND_GOOD]);
 }
 
-void FmtStr::append_int(unsigned int Value)
+void FmtStr::AppendInt(unsigned int value)
 {
     // FUN_0630dac0: tag 0x64 'd', counter +0x0E.
-    AppendValueNode(*this, FmtStr::TagInt, Value, ValueIndex[KindInt]);
+    AppendValueNode(*this, FmtStr::TAG_INT, value, m_ValueIndex[KIND_INT]);
 }
 
-void FmtStr::append_rep_instance(const int& Id)
+void FmtStr::AppendRepInstance(const int& id)
 {
     // FUN_0630db10: tag 0x52 'R', counter +0x0F. Signed, unlike its group sibling.
-    AppendValueNode(*this, FmtStr::TagRepInstance, Id, ValueIndex[KindRepInstance]);
+    AppendValueNode(*this, FmtStr::TAG_REP_INSTANCE, id, m_ValueIndex[KIND_REP_INSTANCE]);
 }
 
-void FmtStr::append_rep_group(const unsigned int& Id)
+void FmtStr::AppendRepGroup(const unsigned int& id)
 {
     // FUN_0630db60: tag 0x46 'F', counter +0x10.
-    AppendValueNode(*this, FmtStr::TagRepGroup, Id, ValueIndex[KindRepGroup]);
+    AppendValueNode(*this, FmtStr::TAG_REP_GROUP, id, m_ValueIndex[KIND_REP_GROUP]);
 }
 
-void FmtStr::append_zone_id(const unsigned int& Id)
+void FmtStr::AppendZoneID(const unsigned int& id)
 {
     // FUN_0630dbb0: tag 0x5A 'Z', counter +0x11.
-    AppendValueNode(*this, FmtStr::TagZoneId, Id, ValueIndex[KindZoneId]);
+    AppendValueNode(*this, FmtStr::TAG_ZONE_ID, id, m_ValueIndex[KIND_ZONE_ID]);
 }
 
-void FmtStr::append_spaceobj_id(const unsigned int& Id)
+void FmtStr::AppendSpaceobjID(const unsigned int& id)
 {
     // FUN_0630dc00: tag 0x4F 'O', counter +0x12.
-    AppendValueNode(*this, FmtStr::TagSpaceObjId, Id, ValueIndex[KindSpaceObjId]);
+    AppendValueNode(*this, FmtStr::TAG_SPACE_OBJ_ID, id, m_ValueIndex[KIND_SPACE_OBJ_ID]);
 }
 
-void FmtStr::append_installation(int Id)
+void FmtStr::AppendInstallation(int id)
 {
     // FUN_0630dd00: tag 0x49 'I', counter +0x14.
-    AppendValueNode(*this, FmtStr::TagInstallation, Id, ValueIndex[KindInstallation]);
+    AppendValueNode(*this, FmtStr::TAG_INSTALLATION, id, m_ValueIndex[KIND_INSTALLATION]);
 }
 
-void FmtStr::append_loot(int Id)
+void FmtStr::AppendLoot(int id)
 {
     // FUN_0630dd50: tag 0x4C 'L', counter +0x15.
-    AppendValueNode(*this, FmtStr::TagLoot, Id, ValueIndex[KindLoot]);
+    AppendValueNode(*this, FmtStr::TAG_LOOT, id, m_ValueIndex[KIND_LOOT]);
 }
 
-int FmtStr::flatten(void* Dest, unsigned int MaxSize) const
+int FmtStr::Flatten(void* dest, unsigned int maxSize) const
 {
     // FUN_0630df60. The wire header is {mad-lib id : dword, node count : word}.
-    unsigned char* const Base = static_cast<unsigned char*>(Dest);
-    FFmtStrFlat* const Header = static_cast<FFmtStrFlat*>(Dest);
-    Header->MadLibId = MadLibId;
+    unsigned char* const base = static_cast<unsigned char*>(dest);
+    FmtStrFlat* const header = static_cast<FmtStrFlat*>(dest);
+    header->madLibID = m_MadLibID;
 
-    unsigned short NodeCount = 0;
-    for (Val const* V = Head; V != nullptr; V = V->Next)
-        NodeCount += 1;
-    Header->NodeCount = NodeCount;
+    unsigned short nodeCount = 0;
+    for (Val const* v = m_Head; v != nullptr; v = v->m_Next)
+        nodeCount += 1;
+    header->nodeCount = nodeCount;
 
-    unsigned char* Cursor = Base + 6;
-    unsigned int Remaining = MaxSize - 6;
-    for (Val const* V = Head; V != nullptr; V = V->Next)
+    unsigned char* cursor = base + 6;
+    unsigned int remaining = maxSize - 6;
+    for (Val const* v = m_Head; v != nullptr; v = v->m_Next)
     {
-        FFmtValFlat* const Rec = reinterpret_cast<FFmtValFlat*>(Cursor);
-        Rec->TypeTag = V->TypeTag;
-        Rec->Flags = V->Flags;
+        FmtValFlat* const rec = reinterpret_cast<FmtValFlat*>(cursor);
+        rec->typeTag = v->m_TypeTag;
+        rec->flags = v->m_Flags;
 
-        unsigned int Written;
-        if (V->TypeTag == FmtStr::TagFmtStr)
+        unsigned int written;
+        if (v->m_TypeTag == FmtStr::TAG_FMT_STR)
         {
             // The nested flatten gets the same (not reduced) budget; its byte count plus the
             // 3-byte header is this node's size. The subtree is not null-tested.
-            Written = V->Subtree->flatten(&Rec->Subtree, Remaining) + 3;
+            written = v->subtree->Flatten(&rec->subtree, remaining) + 3;
         }
-        else if (V->TypeTag == FmtStr::TagNavMarker)
+        else if (v->m_TypeTag == FmtStr::TAG_NAV_MARKER)
         {
-            Rec->Marker = *V->Marker;
-            Written = 0x17;
+            rec->marker = *v->marker;
+            written = 0x17;
         }
         else
         {
-            Rec->Value = V->Value;
-            Written = 7;
+            rec->value = v->value;
+            written = 7;
         }
-        Cursor += Written;
-        Remaining -= Written;
+        cursor += written;
+        remaining -= written;
     }
-    return (int)(Cursor - Base);
+    return (int)(cursor - base);
 }
 
-int FmtStr::unflatten(void* Src, unsigned int Size)
+int FmtStr::Unflatten(void* src, unsigned int size)
 {
     // FUN_0630e010, the inverse of flatten. Returns the bytes consumed. The whole object (head,
     // id and all fourteen counters) is zeroed before the null test, and the wire format never
     // carries the counters, so they end up zero.
-    (void)Size;
-    destroy();
-    MadLibId = 0;
-    memset(ValueIndex, 0, sizeof(ValueIndex));
-    if (Src == nullptr)
+    (void)size;
+    Destroy();
+    m_MadLibID = 0;
+    memset(m_ValueIndex, 0, sizeof(m_ValueIndex));
+    if (src == nullptr)
         return 0;
 
-    unsigned char const* const Base = reinterpret_cast<unsigned char const*>(Src);
-    FFmtStrFlat const* const Header = static_cast<FFmtStrFlat const*>(Src);
-    MadLibId = Header->MadLibId;
-    unsigned short const NodeCount = Header->NodeCount;
+    unsigned char const* const base = reinterpret_cast<unsigned char const*>(src);
+    FmtStrFlat const* const header = static_cast<FmtStrFlat const*>(src);
+    m_MadLibID = header->madLibID;
+    unsigned short const nodeCount = header->nodeCount;
 
     // Retail quirk kept: a failed malloc stores 0 and advances the cursor by the previous step
     // (initially the Src pointer itself); the next node's link store then goes through null.
-    unsigned char const* Cursor = Base + 6;
-    Val** Link = &Head;
-    std::uintptr_t Step = (std::uintptr_t)Src;
-    for (unsigned int Index = 0; Index < NodeCount; ++Index)
+    unsigned char const* cursor = base + 6;
+    Val** link = &m_Head;
+    std::uintptr_t step = (std::uintptr_t)src;
+    for (unsigned int index = 0; index < nodeCount; ++index)
     {
-        Val* const Node = static_cast<Val*>(malloc(sizeof(Val)));
-        if (Node != nullptr)
+        Val* const node = static_cast<Val*>(malloc(sizeof(Val)));
+        if (node != nullptr)
         {
-            Node->Next = nullptr;
-            Step = (std::uintptr_t)Node->InitFromVoid(Cursor);
+            node->m_Next = nullptr;
+            step = (std::uintptr_t)node->InitFromVoid(cursor);
         }
-        Cursor += Step;
-        *Link = Node;
-        Link = reinterpret_cast<Val**>(Node); // &Node->Next (Next is at +0)
+        cursor += step;
+        *link = node;
+        link = reinterpret_cast<Val**>(node); // &Node->Next (Next is at +0)
     }
-    return (int)(Cursor - Base);
+    return (int)(cursor - base);
 }

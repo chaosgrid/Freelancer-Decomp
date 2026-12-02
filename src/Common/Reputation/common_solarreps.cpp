@@ -1,6 +1,6 @@
 // Loading of the solar object vibes (reputation entries) from the system INI files.
 //
-// SolarReps::LoadObjectVibesFromSystemIni runs over each system file before the Zone and Object
+// SolarReps::LoadObjectVibesFromSystemINI runs over each system file before the Zone and Object
 // sections are parsed and seeds a Reputation::Vibe for every [Object] nickname, so that the
 // Vibe::Verify gate in CSolar::ReadObj can pass; FindSolarRep looks one up. The object database
 // itself (IObjDB) is declared in common_cobjdb.h.
@@ -28,108 +28,108 @@ namespace
 {
     // FUN_062b8ab0 (cdecl). Returns the vibe handle, which is the nickname id; Vibe::Alloc does
     // not write it back.
-    int AllocObjectVibe(ID_String const* Nick, unsigned IdsName, TString<16> const* Group,
-                        unsigned Infocard, Archetype::Solar const* Arch)
+    int AllocObjectVibe(IDString const* nick, unsigned idsName, FixedString<16> const* group,
+                        unsigned infocard, Archetype::CSolarArchetype const* arch)
     {
-        int Handle = (int)Nick->Id;
-        Reputation::Vibe::Alloc(Handle);
+        int handle = (int)nick->m_ID;
+        Reputation::Vibe::Alloc(handle);
 
         // The false is an EBX push left on the stack after get_id's call.
-        Reputation::Vibe::SetAffiliation(Handle, Reputation::get_id(*Group), false);
+        Reputation::Vibe::SetAffiliation(handle, Reputation::GetID(*group), false);
 
         // begin_mad_lib is the folded setter 06309b30, end_mad_lib the empty 062a8920.
-        FmtStr Name1;
-        FmtStr Name2;
-        Name1.begin_mad_lib(IdsName);
-        Name1.end_mad_lib();
-        Reputation::Vibe::SetName(Handle, Name1, Name2, nullptr);
+        FmtStr name1;
+        FmtStr name2;
+        name1.BeginMadLib(idsName);
+        name1.EndMadLib();
+        Reputation::Vibe::SetName(handle, name1, name2, nullptr);
 
-        Reputation::Vibe::SetInfocard(Handle, Infocard);
+        Reputation::Vibe::SetInfocard(handle, infocard);
 
-        if (Arch != nullptr)
-            Reputation::Vibe::SetRank(Handle, (unsigned)Arch->Toughness);
+        if (arch != nullptr)
+            Reputation::Vibe::SetRank(handle, (unsigned)arch->m_Toughness);
 
-        return Handle;
+        return handle;
     }
 
     // FUN_062b8c20. One [Object] section.
-    int LoadOneObjectSection(INI_Reader& Reader)
+    int LoadOneObjectSection(INIReader& reader)
     {
-        ID_String Nick;
-        Nick.clear();
-        TString<16> Group;
-        Group.Length = 0;
-        Group.Data[0] = '\0';
-        unsigned IdsName = 0;
-        unsigned Infocard = 0;
-        Archetype::Solar const* Arch = nullptr;
+        IDString nick;
+        nick.Clear();
+        FixedString<16> group;
+        group.length = 0;
+        group.data[0] = '\0';
+        unsigned idsName = 0;
+        unsigned infocard = 0;
+        Archetype::CSolarArchetype const* arch = nullptr;
 
-        if (Reader.read_value())
+        if (reader.ReadValue())
         {
             do
             {
                 // Retail (062b8c60..062b8c77) stops reading the section once ids_name, nickname
                 // and group are known, which skips later infocard and archetype keys. The port
                 // reads the whole section.
-                if (Reader.is_value("nickname"))
+                if (reader.IsValue("nickname"))
                 {
-                    Nick.Id = CreateID(Reader.get_value_string());
+                    nick.m_ID = CreateID(reader.GetValueString());
                 }
-                else if (Reader.is_value("ids_name"))
+                else if (reader.IsValue("ids_name"))
                 {
-                    IdsName = (unsigned)Reader.get_value_int(0);
+                    idsName = (unsigned)reader.GetValueInt(0);
                 }
-                else if (Reader.is_value("infocard_ids") || Reader.is_value("ids_info"))
+                else if (reader.IsValue("infocard_ids") || reader.IsValue("ids_info"))
                 {
-                    Infocard = (unsigned)Reader.get_value_int(0);
+                    infocard = (unsigned)reader.GetValueInt(0);
                 }
-                else if (Reader.is_value("group"))
+                else if (reader.IsValue("group"))
                 {
-                    char const* Text = Reader.get_value_string();
-                    if (Text == nullptr)
+                    char const* text = reader.GetValueString();
+                    if (text == nullptr)
                     {
-                        Group.Length = 0;
-                        Group.Data[0] = '\0';
+                        group.length = 0;
+                        group.data[0] = '\0';
                     }
                     else
                     {
-                        unsigned Len = (unsigned)std::strlen(Text);
-                        if (Len >= 16)
-                            Len = 15;
-                        std::memcpy(Group.Data, Text, Len);
-                        Group.Data[Len] = '\0';
-                        Group.Length = Len;
+                        unsigned len = (unsigned)std::strlen(text);
+                        if (len >= 16)
+                            len = 15;
+                        std::memcpy(group.data, text, len);
+                        group.data[len] = '\0';
+                        group.length = len;
                     }
                 }
-                else if (Reader.is_value("archetype"))
+                else if (reader.IsValue("archetype"))
                 {
-                    ID_String ArchName;
-                    ArchName.Id = CreateID(Reader.get_value_string());
-                    Arch = Archetype::GetSolar(Archetype::GetAsteroidID(ArchName));
+                    IDString archName;
+                    archName.m_ID = CreateID(reader.GetValueString());
+                    arch = Archetype::GetSolar(Archetype::GetAsteroidID(archName));
                 }
-            } while (Reader.read_value());
+            } while (reader.ReadValue());
         }
 
-        if (Nick.IsEmpty())
+        if (nick.IsEmpty())
             return -1;
-        return AllocObjectVibe(&Nick, IdsName, &Group, Infocard, Arch);
+        return AllocObjectVibe(&nick, idsName, &group, infocard, arch);
     }
 }
 
-int __cdecl SolarReps::FindSolarRep(ID_String const& Id)
+int __cdecl SolarReps::FindSolarRep(IDString const& id)
 {
     // FUN_062b8a80
-    if (Reputation::Vibe::Verify((int)Id.Id))
-        return (int)Id.Id;
+    if (Reputation::Vibe::Verify((int)id.m_ID))
+        return (int)id.m_ID;
     return -1;
 }
 
-void __cdecl Reputation::SolarReps::LoadObjectVibesFromSystemIni(INI_Reader& Reader)
+void __cdecl Reputation::SolarReps::LoadObjectVibesFromSystemINI(INIReader& reader)
 {
     // FUN_062b8de0
-    while (Reader.read_header())
+    while (reader.ReadHeader())
     {
-        if (Reader.is_header("Object"))
-            LoadOneObjectSection(Reader);
+        if (reader.IsHeader("Object"))
+            LoadOneObjectSection(reader);
     }
 }

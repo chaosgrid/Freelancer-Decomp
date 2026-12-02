@@ -7,91 +7,91 @@
 #include "common_ini.h"   // INI_Reader
 #include "common_misc.h"  // GetFileSysPath
 
-FInfocardMap* G_InfocardMap = nullptr; // DAT_0066d320
+InfocardMap* g_InfocardMap = nullptr; // DAT_0066d320
 
-void FInfocardMap::Load()
+void InfocardMap::Load()
 {
     // FUN_004583a0.
-    char Path[0x100];
-    GetFileSysPath(Path, "interface\\InfocardMap.ini", nullptr);
-    INI_Reader Reader;
-    if (!Reader.open(Path, false) || !Reader.read_header())
+    char path[0x100];
+    GetFileSysPath(path, "interface\\InfocardMap.ini", nullptr);
+    INIReader reader;
+    if (!reader.Open(path, false) || !reader.ReadHeader())
     {
         return;
     }
     do
     {
-        if (!Reader.is_header("InfocardMapTable") || !Reader.read_value())
+        if (!reader.IsHeader("InfocardMapTable") || !reader.ReadValue())
         {
             continue;
         }
         do
         {
-            if (!Reader.is_value("map"))
+            if (!reader.IsValue("map"))
             {
                 continue;
             }
-            unsigned const Key = (unsigned)(int)Reader.get_value_float(0);
-            FInfocardMapEntry Entry;
-            Entry.ExtraIds = (int)Reader.get_value_float(1);
-            Entry.bShowEquipment = 1;
-            Entry.bShowCommodities = 1;
-            Entry.bShowShips = 1;
-            if (!Reader.is_value_empty(2))
+            unsigned const key = (unsigned)(int)reader.GetValueFloat(0);
+            InfocardMapEntry entry;
+            entry.extraIDs = (int)reader.GetValueFloat(1);
+            entry.showEquipment = 1;
+            entry.showCommodities = 1;
+            entry.showShips = 1;
+            if (!reader.IsValueEmpty(2))
             {
-                Entry.bShowEquipment = (int)Reader.get_value_float(2);
+                entry.showEquipment = (int)reader.GetValueFloat(2);
             }
-            if (!Reader.is_value_empty(3))
+            if (!reader.IsValueEmpty(3))
             {
-                Entry.bShowCommodities = (int)Reader.get_value_float(3);
+                entry.showCommodities = (int)reader.GetValueFloat(3);
             }
-            if (!Reader.is_value_empty(4))
+            if (!reader.IsValueEmpty(4))
             {
-                Entry.bShowShips = (int)Reader.get_value_float(4);
+                entry.showShips = (int)reader.GetValueFloat(4);
             }
             // FUN_00458d00: a key already in the tree keeps its first line.
-            Entries.insert(std::pair<unsigned const, FInfocardMapEntry>(Key, Entry));
-        } while (Reader.read_value());
-    } while (Reader.read_header());
+            m_Entries.insert(std::pair<unsigned const, InfocardMapEntry>(key, entry));
+        } while (reader.ReadValue());
+    } while (reader.ReadHeader());
 }
 
 void InfocardMapCreate()
 {
     // FUN_00458790.
-    if (G_InfocardMap != nullptr)
+    if (g_InfocardMap != nullptr)
     {
         return;
     }
-    FInfocardMap* const Map = new FInfocardMap();
-    Map->Load();
-    G_InfocardMap = Map;
+    InfocardMap* const map = new InfocardMap();
+    map->Load();
+    g_InfocardMap = map;
 }
 
 void InfocardMapDestroy()
 {
     // FUN_00458860.
-    FInfocardMap* const Map = G_InfocardMap;
-    if (Map == nullptr)
+    InfocardMap* const map = g_InfocardMap;
+    if (map == nullptr)
     {
         return;
     }
-    delete Map;
-    G_InfocardMap = nullptr;
+    delete map;
+    g_InfocardMap = nullptr;
 }
 
-bool InfocardMapFind(unsigned Key, FInfocardMapEntry const** OutEntry)
+bool InfocardMapFind(unsigned key, InfocardMapEntry const** outEntry)
 {
     // FUN_00458890.
-    FInfocardMap const* const Map = G_InfocardMap;
-    if (Map == nullptr)
+    InfocardMap const* const map = g_InfocardMap;
+    if (map == nullptr)
     {
         return false;
     }
-    std::map<unsigned, FInfocardMapEntry>::const_iterator const It = Map->Entries.find(Key);
-    if (It == Map->Entries.end())
+    std::map<unsigned, InfocardMapEntry>::const_iterator const it = map->m_Entries.find(key);
+    if (it == map->m_Entries.end())
     {
         return false;
     }
-    *OutEntry = &It->second;
+    *outEntry = &it->second;
     return true;
 }

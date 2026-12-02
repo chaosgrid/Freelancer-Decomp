@@ -14,27 +14,27 @@
 #pragma once
 
 // One colour channel of a descriptor.
-struct FPixelFormatChannel
+struct PixelFormatChannel
 {
-    unsigned long Bits;  // +0x00
-    unsigned long Mask;  // +0x04
-    unsigned long Shift; // +0x08
-    unsigned long Loss;  // +0x0c -- 8 - Bits
+    unsigned long bits;  // +0x00
+    unsigned long mask;  // +0x04
+    unsigned long shift; // +0x08
+    unsigned long loss;  // +0x0c -- 8 - Bits
 };
 
 // DAT_00615ec8 entry.
-struct FPixelFormatDesc
+struct PixelFormatDesc
 {
-    unsigned long Id;             // +0x00
-    unsigned long Bpp;            // +0x04
-    FPixelFormatChannel Red;      // +0x08
-    FPixelFormatChannel Green;    // +0x18
-    FPixelFormatChannel Blue;     // +0x28
-    FPixelFormatChannel Alpha;    // +0x38
-    unsigned long HasAlpha;       // +0x48 -- FUN_005b7050 reads its low byte
+    unsigned long id;             // +0x00
+    unsigned long bpp;            // +0x04
+    PixelFormatChannel red;      // +0x08
+    PixelFormatChannel green;    // +0x18
+    PixelFormatChannel blue;     // +0x28
+    PixelFormatChannel alpha;    // +0x38
+    unsigned long hasAlpha;       // +0x48 -- FUN_005b7050 reads its low byte
 };
 
-static_assert(sizeof(FPixelFormatDesc) == 0x4c, "retail PixelFormat descriptor is 0x4c bytes");
+static_assert(sizeof(PixelFormatDesc) == 0x4c, "retail PixelFormat descriptor is 0x4c bytes");
 
 // FUN_005b7000 -- DAT_00615e70, the 0x16-entry D3DFORMAT array.
 unsigned long* PixelFormatGetD3DFormats();
@@ -44,13 +44,13 @@ unsigned long* PixelFormatGetD3DFormats();
 int PixelFormatFromD3D(unsigned long D3DFormat);
 
 // FUN_005b7030 (cdecl) -- the descriptor of Id; an Id above 14 (signed compare) gives entry 0.
-FPixelFormatDesc* PixelFormatGetDesc(int Id);
+PixelFormatDesc* PixelFormatGetDesc(int id);
 
 // FUN_005b7050 (thiscall on the id, RET 0x14) -- the first of the first nine descriptors with
-// this Bpp, HasAlpha == (AlphaBits != 0), and matching channel widths. Stores its id in *OutId
+// this Bpp, hasAlpha == (AlphaBits != 0), and matching channel widths. Stores its id in *OutId
 // and returns true; otherwise stores FUN_005b7010(0) and returns false.
 //
 // Retail quirk kept: the blue width is compared against the descriptor's RED width, not its
 // blue width.
-bool PixelFormatFind(unsigned long* OutId, unsigned long Bpp, unsigned long RedBits,
-                     unsigned long GreenBits, unsigned long BlueBits, unsigned long AlphaBits);
+bool PixelFormatFind(unsigned long* outID, unsigned long bpp, unsigned long redBits,
+                     unsigned long greenBits, unsigned long blueBits, unsigned long alphaBits);

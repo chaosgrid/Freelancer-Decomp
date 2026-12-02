@@ -24,301 +24,301 @@
 
 namespace
 {
-    const char kCArchGroupSource[] = "E:\\FL\\Scratch\\Source\\Common\\CArchGroupManager.cpp";
+    const char g_CArchGroupSource[] = "E:\\FL\\Scratch\\Source\\Common\\CArchGroupManager.cpp";
 }
 
-CArchGroup::CArchGroup(Archetype::CollisionGroup const& GroupArch, CEqObj* const OwnerObj)
+ArchGroup::ArchGroup(Archetype::CollisionGroup const& groupArch, CEqObj* const ownerObj)
 {
-    Owner = OwnerObj;
-    Arch = &GroupArch;
-    HitPts = (float)GroupArch.HitPts;
-    Field10 = 1;
-    State = STATE_ALIVE;
-    Fate = 0;
-    DestroyedObj = nullptr;
+    m_Owner = ownerObj;
+    m_Arch = &groupArch;
+    m_HitPts = (float)groupArch.hitPts;
+    m_Field10 = 1;
+    m_State = STATE_ALIVE;
+    m_Fate = 0;
+    m_DestroyedObj = nullptr;
     // +0x20..+0x30; the padding +0x21..+0x23 is left alone.
-    bBoundsValid = false;
-    BoundRadius = 0.0f;
-    BoundCenter.x = 0.0f;
-    BoundCenter.y = 0.0f;
-    BoundCenter.z = 0.0f;
+    m_BoundsValid = false;
+    m_BoundRadius = 0.0f;
+    m_BoundCenter.x = 0.0f;
+    m_BoundCenter.y = 0.0f;
+    m_BoundCenter.z = 0.0f;
 
     // The root instance of the group: the child of the owner's instance named by Arch's "obj".
-    RootIndex = FindChild(OwnerObj->EngineInstanceId, GroupArch.ObjName);
+    m_RootIndex = FindChild(ownerObj->m_EngineInstanceID, groupArch.objName);
 
     LoadDamageObjs();
 }
 
-CArchGroup::~CArchGroup()
+ArchGroup::~ArchGroup()
 {
-    // FUN_062a01e0. DestroyedObj is +0x1c.
-    if (DestroyedObj != nullptr)
-        DestroyedObj->Release();
+    // FUN_062a01e0. m_DestroyedObj is +0x1c.
+    if (m_DestroyedObj != nullptr)
+        m_DestroyedObj->Release();
     FreeDamageObjs();
 }
 
-void CArchGroup::LoadDamageObjs()
+void ArchGroup::LoadDamageObjs()
 {
     // FUN_062a0e00. Parent list (Arch+0x40), then group list (Arch+0x4c). The list heads are
     // not tested (the CollisionGroup ctor always allocates them).
-    std::vector<Archetype::DamageObjInfo>::const_iterator It = Arch->DmgObjs.Items->begin();
-    for (; It != Arch->DmgObjs.Items->end(); ++It)
+    std::vector<Archetype::DamageObjInfo>::const_iterator it = m_Arch->dmgObjs.m_Items->begin();
+    for (; it != m_Arch->dmgObjs.m_Items->end(); ++it)
     {
-        Archetype::Root* const Simple = Archetype::GetSimple(It->Arch.Id);
-        if (Simple != nullptr)
-            Simple->load();
+        Archetype::CRootArchetype* const simple = Archetype::GetSimple(it->arch.m_ID);
+        if (simple != nullptr)
+            simple->Load();
     }
-    for (It = Arch->GroupDmgObjs.Items->begin(); It != Arch->GroupDmgObjs.Items->end(); ++It)
+    for (it = m_Arch->groupDmgObjs.m_Items->begin(); it != m_Arch->groupDmgObjs.m_Items->end(); ++it)
     {
-        Archetype::Root* const Simple = Archetype::GetSimple(It->Arch.Id);
-        if (Simple != nullptr)
-            Simple->load();
+        Archetype::CRootArchetype* const simple = Archetype::GetSimple(it->arch.m_ID);
+        if (simple != nullptr)
+            simple->Load();
     }
 }
 
-void CArchGroup::FreeDamageObjs()
+void ArchGroup::FreeDamageObjs()
 {
     // FUN_062a0e70
-    std::vector<Archetype::DamageObjInfo>::const_iterator It = Arch->DmgObjs.Items->begin();
-    for (; It != Arch->DmgObjs.Items->end(); ++It)
+    std::vector<Archetype::DamageObjInfo>::const_iterator it = m_Arch->dmgObjs.m_Items->begin();
+    for (; it != m_Arch->dmgObjs.m_Items->end(); ++it)
     {
-        Archetype::Root* const Simple = Archetype::GetSimple(It->Arch.Id);
-        if (Simple != nullptr)
-            Simple->Release();
+        Archetype::CRootArchetype* const simple = Archetype::GetSimple(it->arch.m_ID);
+        if (simple != nullptr)
+            simple->Release();
     }
-    for (It = Arch->GroupDmgObjs.Items->begin(); It != Arch->GroupDmgObjs.Items->end(); ++It)
+    for (it = m_Arch->groupDmgObjs.m_Items->begin(); it != m_Arch->groupDmgObjs.m_Items->end(); ++it)
     {
-        Archetype::Root* const Simple = Archetype::GetSimple(It->Arch.Id);
-        if (Simple != nullptr)
-            Simple->Release();
+        Archetype::CRootArchetype* const simple = Archetype::GetSimple(it->arch.m_ID);
+        if (simple != nullptr)
+            simple->Release();
     }
 }
 
-void CArchGroup::AttachDamageObjs(CObject* Target, Archetype::DamageObjInfoList const& List) const
+void ArchGroup::AttachDamageObjs(CObject* target, Archetype::DamageObjInfoList const& list) const
 {
     // FUN_062a0c10. Retail tests neither the list head nor GetSimpleByName's result.
-    std::vector<Archetype::DamageObjInfo>::const_iterator It = List.Items->begin();
-    for (; It != List.Items->end(); ++It)
+    std::vector<Archetype::DamageObjInfo>::const_iterator it = list.m_Items->begin();
+    for (; it != list.m_Items->end(); ++it)
     {
-        Archetype::DamageObjInfo const& Info = *It;
-        CacheString const& HpName = Info.Hardpoint;
+        Archetype::DamageObjInfo const& info = *it;
+        CacheString const& hpName = info.hardpoint;
 
-        long Handle = -1;
-        HardpointInfo HpInfo;
-        if (!FindHardpoint_PS(Target->EngineInstanceId, Info.Hardpoint.Value, Handle, HpInfo))
+        long handle = -1;
+        HardpointInfo hpInfo;
+        if (!FindHardpointPS(target->m_EngineInstanceID, info.hardpoint.m_Value, handle, hpInfo))
             continue;
-        if (Owner->is_damaged_obj_attached(HpName))
+        if (m_Owner->IsDamagedObjAttached(hpName))
             continue;
-        Owner->attaching_damaged_obj(HpName);
+        m_Owner->AttachingDamagedObj(hpName);
 
-        Archetype::Root* Simple = Archetype::GetSimpleByName(Info.Arch);
-        Simple->load();
-        if (Simple->Companion != nullptr)
-            Simple->Companion->Load(0);
+        Archetype::CRootArchetype* simple = Archetype::GetSimpleByName(info.arch);
+        simple->Load();
+        if (simple->m_Companion != nullptr)
+            simple->m_Companion->Load(0);
 
-        CObject* Obj = CObject::Alloc(CObject::ClassObject);
-        Simple->create_instance(Obj);
-        Obj->open(Simple);
+        CObject* obj = CObject::Alloc(CObject::CLASS_OBJECT);
+        simple->CreateInstance(obj);
+        obj->Open(simple);
 
-        FHardpointKey ChildKey;
-        ChildKey.Name = "DpConnect";
-        ChildKey.Crc = DACOM_CRC::GetCRC32("DpConnect");
-        FHardpointKey ParentKey;
-        ParentKey.Name = Info.Hardpoint.Value;
-        ParentKey.Crc = DACOM_CRC::GetCRC32(Info.Hardpoint.Value);
-        if (DALib::g_Hardpoint->ConnectHardpoints(Handle, &ParentKey,
-                                                Obj->EngineInstanceId, &ChildKey) == 0)
+        HardpointKey childKey;
+        childKey.name = "DpConnect";
+        childKey.crc = DACOM_CRC::GetCRC32("DpConnect");
+        HardpointKey parentKey;
+        parentKey.name = info.hardpoint.m_Value;
+        parentKey.crc = DACOM_CRC::GetCRC32(info.hardpoint.m_Value);
+        if (DALib::g_Hardpoint->ConnectHardpoints(handle, &parentKey,
+                                                obj->m_EngineInstanceID, &childKey) == 0)
         {
-            DALib::g_Engine->UpdateInstance(Obj->EngineInstanceId, 0, nullptr);
+            DALib::g_Engine->UpdateInstance(obj->m_EngineInstanceID, 0, nullptr);
 
-            PhySys::CreateParms Phy;
-            Phy.Mass = Simple->Mass;
-            Phy.LinearDamping = PhySys::DEFAULT_LINEAR_DAMPING;
-            Phy.AngularDamping.x = PhySys::DEFAULT_ANGULAR_DAMPING.x;
-            Phy.AngularDamping.y = PhySys::DEFAULT_ANGULAR_DAMPING.y;
-            Phy.AngularDamping.z = PhySys::DEFAULT_ANGULAR_DAMPING.z;
-            Phy.SystemId = Owner->PhysicsSystemId;
-            Phy.Type = PhySys::ANIM_TECHNIQUE_MERGED;
-            Phy.bPhysicalUnmoveable = 0;
-            Phy.bEnableCollisions = 1;
-            Phy.bHasInertia = 0;
-            Phy.Inertia.x = 0.0f;
-            Phy.Inertia.y = 0.0f;
-            Phy.Inertia.z = 0.0f;
-            strcpy(Phy.Name, PhySys::GetCollisionGroup(Target));
-            PhySys::BuildIVP_Real(Obj, Phy);
-            PhySys::Attach(Target, Obj);
+            PhySys::CreateParms phy;
+            phy.mass = simple->m_Mass;
+            phy.linearDamping = PhySys::g_DefaultLinearDamping;
+            phy.angularDamping.x = PhySys::g_DefaultAngularDamping.x;
+            phy.angularDamping.y = PhySys::g_DefaultAngularDamping.y;
+            phy.angularDamping.z = PhySys::g_DefaultAngularDamping.z;
+            phy.systemID = m_Owner->m_PhysicsSystemID;
+            phy.type = PhySys::ANIM_TECHNIQUE_MERGED;
+            phy.physicalUnmoveable = 0;
+            phy.enableCollisions = 1;
+            phy.hasInertia = 0;
+            phy.inertia.x = 0.0f;
+            phy.inertia.y = 0.0f;
+            phy.inertia.z = 0.0f;
+            strcpy(phy.name, PhySys::GetCollisionGroup(target));
+            PhySys::BuildIVPReal(obj, phy);
+            PhySys::Attach(target, obj);
         }
-        Simple->Release();
+        simple->Release();
     }
 }
 
-void CArchGroup::SetRelativeHealth(float Frac)
+void ArchGroup::SetRelativeHealth(float frac)
 {
     // FUN_062a0270. The int max is exact on the x87; one rounding to float.
-    HitPts = (float)((double)Arch->HitPts * Frac);
+    m_HitPts = (float)((double)m_Arch->hitPts * frac);
 }
 
-double CArchGroup::GetRelativeHealth() const
+double ArchGroup::GetRelativeHealth() const
 {
     // FUN_062a0260. No zero test (a zero max gives inf or NaN); returned unrounded in ST0.
-    return (double)HitPts / Arch->HitPts;
+    return (double)m_HitPts / m_Arch->hitPts;
 }
 
-void CArchGroup::Kill(DamageEntry::SubObjFate FateValue)
+void ArchGroup::Kill(DamageEntry::SubObjFate fateValue)
 {
-    State = STATE_KILLED;
-    Fate = (int)FateValue;
+    m_State = STATE_KILLED;
+    m_Fate = (int)fateValue;
 }
 
-DamageEntry::SubObjFate CArchGroup::GetFate() const
+DamageEntry::SubObjFate ArchGroup::GetFate() const
 {
     // FUN_062a0160. Fate is an int because Destroy also tests 4 and 5, which SubObjFate does
     // not name.
-    return (DamageEntry::SubObjFate)Fate;
+    return (DamageEntry::SubObjFate)m_Fate;
 }
 
-void CArchGroup::Destroy()
+void ArchGroup::Destroy()
 {
     // FUN_062a0450. Only a separable group (Arch+0x14) still on a live root instance does
     // anything beyond State = STATE_DESTROYED.
-    if (Arch->bSeparable && RootIndex != -1)
+    if (m_Arch->separable && m_RootIndex != -1)
     {
-        AttachDamageObjs(Owner, ParentDamageObjs());                      // Arch+0x40
+        AttachDamageObjs(m_Owner, ParentDamageObjs());                      // Arch+0x40
         // IEngine +0xd4; the result is not used.
-        (void)DALib::g_Engine->GetInstanceParent(RootIndex);
+        (void)DALib::g_Engine->GetInstanceParent(m_RootIndex);
 
-        if (Fate == 2)
+        if (m_Fate == 2)
         {
             // Impulses scaled by Arch+0x18 / Arch+0x1c (float products).
-            Vector ParentPush;
-            Vector ChildPush;
-            Vector Point;
-            ComputeExplosiveImpulses(RootIndex, ParentPush, ChildPush, Point);
-            ParentPush.x = ParentPush.x * Arch->ParentImpulse;
-            ParentPush.y = ParentPush.y * Arch->ParentImpulse;
-            ParentPush.z = ParentPush.z * Arch->ParentImpulse;
-            ChildPush.x = ChildPush.x * Arch->ChildImpulse;
-            ChildPush.y = ChildPush.y * Arch->ChildImpulse;
-            ChildPush.z = ChildPush.z * Arch->ChildImpulse;
+            Vector parentPush;
+            Vector childPush;
+            Vector point;
+            ComputeExplosiveImpulses(m_RootIndex, parentPush, childPush, point);
+            parentPush.x = parentPush.x * m_Arch->parentImpulse;
+            parentPush.y = parentPush.y * m_Arch->parentImpulse;
+            parentPush.z = parentPush.z * m_Arch->parentImpulse;
+            childPush.x = childPush.x * m_Arch->childImpulse;
+            childPush.y = childPush.y * m_Arch->childImpulse;
+            childPush.z = childPush.z * m_Arch->childImpulse;
 
             // Retail stores the default dampings first and then overwrites them with zeros.
             // Name is itoa(Owner->Id) in radix 0x18 (sic).
-            PhySys::DetachParms Parms;
-            Parms.LinearDamping = 0.0f;
-            Parms.AngularDamping.x = 0.0f;
-            Parms.AngularDamping.y = 0.0f;
-            Parms.AngularDamping.z = 0.0f;
-            Parms.Name[0] = '\0';
-            Parms.Mass = Arch->Mass;
-            Parms.bHasInertia = 0;
-            Parms.Inertia.x = 0.0f;
-            Parms.Inertia.y = 0.0f;
-            Parms.Inertia.z = 0.0f;
-            if (Arch->bHasRotationInertia)
+            PhySys::DetachParms parms;
+            parms.linearDamping = 0.0f;
+            parms.angularDamping.x = 0.0f;
+            parms.angularDamping.y = 0.0f;
+            parms.angularDamping.z = 0.0f;
+            parms.name[0] = '\0';
+            parms.mass = m_Arch->mass;
+            parms.hasInertia = 0;
+            parms.inertia.x = 0.0f;
+            parms.inertia.y = 0.0f;
+            parms.inertia.z = 0.0f;
+            if (m_Arch->hasRotationInertia)
             {
-                Parms.Inertia.x = Arch->RotationInertiaX;
-                Parms.Inertia.y = Arch->RotationInertiaY;
-                Parms.Inertia.z = Arch->RotationInertiaZ;
-                Parms.bHasInertia = 1;
+                parms.inertia.x = m_Arch->rotationInertiaX;
+                parms.inertia.y = m_Arch->rotationInertiaY;
+                parms.inertia.z = m_Arch->rotationInertiaZ;
+                parms.hasInertia = 1;
             }
-            _itoa((int)Owner->Id, Parms.Name, 0x18);
+            _itoa((int)m_Owner->m_ID, parms.name, 0x18);
 
             // FUN_0628a050 splits the group's instance off into a debris object.
-            DestroyedObj = DetachInstance(RootIndex, Parms);
-            if (DestroyedObj != nullptr)
+            m_DestroyedObj = DetachInstance(m_RootIndex, parms);
+            if (m_DestroyedObj != nullptr)
             {
-                AttachDamageObjs(DestroyedObj, GroupDamageObjs());         // Arch+0x4c
-                if (DestroyedObj->BodyPtr != nullptr)
-                    PhySys::AddImpulseAtPoint(DestroyedObj, ChildPush, Point);
-                if (Owner->BodyPtr != nullptr)
-                    PhySys::AddImpulseAtPoint(Owner, ParentPush, Point);
-                Owner->notify(INotify::ArchGroupSeparated, this);
+                AttachDamageObjs(m_DestroyedObj, GroupDamageObjs());         // Arch+0x4c
+                if (m_DestroyedObj->m_BodyPtr != nullptr)
+                    PhySys::AddImpulseAtPoint(m_DestroyedObj, childPush, point);
+                if (m_Owner->m_BodyPtr != nullptr)
+                    PhySys::AddImpulseAtPoint(m_Owner, parentPush, point);
+                m_Owner->Notify(INotify::ARCH_GROUP_SEPARATED, this);
             }
         }
-        else if (Fate == 3 || Fate == 4 || Fate == 5)
+        else if (m_Fate == 3 || m_Fate == 4 || m_Fate == 5)
         {
-            Owner->notify(INotify::ArchGroupDetachedInPlace, this);
-            DetachInstanceInPlace(RootIndex);
+            m_Owner->Notify(INotify::ARCH_GROUP_DETACHED_IN_PLACE, this);
+            DetachInstanceInPlace(m_RootIndex);
         }
-        RootIndex = -1;
+        m_RootIndex = -1;
     }
-    State = STATE_DESTROYED;
+    m_State = STATE_DESTROYED;
 }
 
-bool CArchGroup::IsDead() const
+bool ArchGroup::IsDead() const
 {
     // FUN_062a0130. Killed (2) or destroyed (3).
-    return State == STATE_KILLED || State == STATE_DESTROYED;
+    return m_State == STATE_KILLED || m_State == STATE_DESTROYED;
 }
 
-bool CArchGroup::IsDestroyed() const
+bool ArchGroup::IsDestroyed() const
 {
     // FUN_062a0150
-    return State == STATE_DESTROYED;
+    return m_State == STATE_DESTROYED;
 }
 
-void CArchGroup::GetCollisionGroupDesc(CollisionGroupDesc& Out) const
+void ArchGroup::GetCollisionGroupDesc(CollisionGroupDesc& out) const
 {
     // FUN_062a0280. Extended-precision divide, one rounding. No null test.
-    Out.Id = Arch->Id;
-    Out.Health = (float)((double)HitPts / Arch->HitPts);
+    out.id = m_Arch->id;
+    out.health = (float)((double)m_HitPts / m_Arch->hitPts);
 }
 
-CacheString const& CArchGroup::Name() const
+CacheString const& ArchGroup::Name() const
 {
     // FUN_062a06b0. CollisionGroup's "obj" CacheString at +0x08. No null check on Arch.
-    return *reinterpret_cast<CacheString const*>(&Arch->ObjName);
+    return *reinterpret_cast<CacheString const*>(&m_Arch->objName);
 }
 
-unsigned short CArchGroup::GetID() const
+unsigned short ArchGroup::GetID() const
 {
     // FUN_062a0120
-    return Arch->Id;
+    return m_Arch->id;
 }
 
-long CArchGroup::GetRootIndex() const
+long ArchGroup::GetRootIndex() const
 {
     // FUN_062a02a0
-    if (State == STATE_DESTROYED)
+    if (m_State == STATE_DESTROYED)
         return -1;
-    return RootIndex;
+    return m_RootIndex;
 }
 
-bool CArchGroup::IsInstInGroup(long InstIndex) const
+bool ArchGroup::IsInstInGroup(long instIndex) const
 {
     // FUN_062a02b0
-    if (State == STATE_DESTROYED)
+    if (m_State == STATE_DESTROYED)
         return false;
-    return IsDescendant(RootIndex, InstIndex);
+    return IsDescendant(m_RootIndex, instIndex);
 }
 
-bool CArchGroup::GetVelocity(Vector& Out) const
+bool ArchGroup::GetVelocity(Vector& out) const
 {
     // FUN_062a0300. The velocity of the CObject riding on the root instance; no null test of
     // the user data.
-    Out.x = 0.0f;
-    Out.y = 0.0f;
-    Out.z = 0.0f;
-    if (State == STATE_DESTROYED || RootIndex == -1)
+    out.x = 0.0f;
+    out.y = 0.0f;
+    out.z = 0.0f;
+    if (m_State == STATE_DESTROYED || m_RootIndex == -1)
         return false;
-    Out = PhySys::GetVelocity(static_cast<CObject const*>(DALib::g_Engine->GetInstanceUserData(RootIndex)));
+    out = PhySys::GetVelocity(static_cast<CObject const*>(DALib::g_Engine->GetInstanceUserData(m_RootIndex)));
     return true;
 }
 
 namespace
 {
     // The 16-byte element GetBoundingSphere collects (vector insert FUN_062a0ee0).
-    struct FArchGroupChildSphere
+    struct ArchGroupChildSphere
     {
-        Vector Center;
-        float Radius;
+        Vector center;
+        float radius;
     };
 
-    static_assert(sizeof(FArchGroupChildSphere) == 0x10, "CArchGroup child-sphere element stride 0x10");
+    static_assert(sizeof(ArchGroupChildSphere) == 0x10, "CArchGroup child-sphere element stride 0x10");
 }
 
-void CArchGroup::GetBoundingSphere(float& OutRadius, Vector& OutCenter) const
+void ArchGroup::GetBoundingSphere(float& outRadius, Vector& outCenter) const
 {
     // FUN_062a07a0 (ported from the listing; Ghidra's .c is corrupt). An AABB in the root's
     // parent frame over the root's and every group descendant's extent sphere; its midpoint is
@@ -327,508 +327,508 @@ void CArchGroup::GetBoundingSphere(float& OutRadius, Vector& OutCenter) const
     // retail keeps on the FPU stack are double; each float store is a rounding.
 
     // A destroyed group enumerates from the invalid handle.
-    long const RootInst = (State == STATE_DESTROYED) ? -1 : RootIndex;
+    long const rootInst = (m_State == STATE_DESTROYED) ? -1 : m_RootIndex;
 
     // Retail does not pre-set the outputs; every GetExtra path writes both.
-    float RootExtent = 0.0f;
-    Vector RootLocal = { 0.0f, 0.0f, 0.0f };
-    DALib::g_Engine->GetInstanceExtent(RootInst, 1, &RootExtent, &RootLocal);
+    float rootExtent = 0.0f;
+    Vector rootLocal = { 0.0f, 0.0f, 0.0f };
+    DALib::g_Engine->GetInstanceExtent(rootInst, 1, &rootExtent, &rootLocal);
 
     // The root transform is copied; the tail reuses the copy.
-    Transform const RootXform =
-        *DALib::g_Engine->GetInstanceTransform(RootInst);
-    I3DMathEngine* const Math = Acquire3DMathEngine();
+    Transform const rootXform =
+        *DALib::g_Engine->GetInstanceTransform(rootInst);
+    CI3DMathEngine* const math = Acquire3DMathEngine();
 
-    Vector RootCenter;
-    Math->TransformXform(RootCenter, RootXform, RootLocal);   // slot +0x28
+    Vector rootCenter;
+    math->TransformXform(rootCenter, rootXform, rootLocal);   // slot +0x28
 
-    float MinX = (float)((double)RootCenter.x - RootExtent);
-    float MaxX = (float)((double)RootCenter.x + RootExtent);
-    float MinY = (float)((double)RootCenter.y - RootExtent);
-    float MaxY = (float)((double)RootCenter.y + RootExtent);
-    float MinZ = (float)((double)RootCenter.z - RootExtent);
-    float MaxZ = (float)((double)RootCenter.z + RootExtent);
+    float minX = (float)((double)rootCenter.x - rootExtent);
+    float maxX = (float)((double)rootCenter.x + rootExtent);
+    float minY = (float)((double)rootCenter.y - rootExtent);
+    float maxY = (float)((double)rootCenter.y + rootExtent);
+    float minZ = (float)((double)rootCenter.z - rootExtent);
+    float maxZ = (float)((double)rootCenter.z + rootExtent);
 
-    std::vector<FArchGroupChildSphere> ChildSpheres;
+    std::vector<ArchGroupChildSphere> childSpheres;
 
-    for (long Child = DALib::g_Engine->GetRelatedInstance(RootInst, 0,
-                                                              InvalidInstanceIndex);
-         Child != -1;
-         Child = DALib::g_Engine->GetRelatedInstance(RootInst, 0, Child))
+    for (long child = DALib::g_Engine->GetRelatedInstance(rootInst, 0,
+                                                              INVALID_INSTANCE_INDEX);
+         child != -1;
+         child = DALib::g_Engine->GetRelatedInstance(rootInst, 0, child))
     {
         // Only instances the owner maps to this group (16-bit compare).
-        if (Owner->inst_to_subobj_id(Child) != Arch->Id)
+        if (m_Owner->InstToSubobjID(child) != m_Arch->id)
             continue;
 
         // The radius output is pre-zeroed, the centre output is not.
-        float ChildExtent = 0.0f;
-        Vector ChildLocal;
-        DALib::g_Engine->GetInstanceExtent(Child, 1, &ChildExtent, &ChildLocal);
+        float childExtent = 0.0f;
+        Vector childLocal;
+        DALib::g_Engine->GetInstanceExtent(child, 1, &childExtent, &childLocal);
 
-        Transform const* const ChildXform =
-            DALib::g_Engine->GetInstanceTransform(Child);
-        Vector ChildCenter;
-        Math->TransformXform(ChildCenter, *ChildXform, ChildLocal);
+        Transform const* const childXform =
+            DALib::g_Engine->GetInstanceTransform(child);
+        Vector childCenter;
+        math->TransformXform(childCenter, *childXform, childLocal);
 
-        FArchGroupChildSphere Entry;
-        Entry.Center = ChildCenter;
-        Entry.Radius = ChildExtent;
-        ChildSpheres.push_back(Entry);
+        ArchGroupChildSphere entry;
+        entry.center = childCenter;
+        entry.radius = childExtent;
+        childSpheres.push_back(entry);
 
         // Folds on the unrounded candidate; equal or unordered stores it.
-        double const CandMinX = (double)ChildCenter.x - ChildExtent;
-        if (!(MinX < CandMinX))
-            MinX = (float)CandMinX;
-        double const CandMaxX = (double)ChildCenter.x + ChildExtent;
-        if (!(MaxX > CandMaxX))
-            MaxX = (float)CandMaxX;
-        double const CandMinY = (double)ChildCenter.y - ChildExtent;
-        if (!(MinY < CandMinY))
-            MinY = (float)CandMinY;
-        double const CandMaxY = (double)ChildCenter.y + ChildExtent;
-        if (!(MaxY > CandMaxY))
-            MaxY = (float)CandMaxY;
-        double const CandMinZ = (double)ChildCenter.z - ChildExtent;
-        if (!(MinZ < CandMinZ))
-            MinZ = (float)CandMinZ;
-        double const CandMaxZ = (double)ChildCenter.z + ChildExtent;
-        if (!(MaxZ > CandMaxZ))
-            MaxZ = (float)CandMaxZ;
+        double const candMinX = (double)childCenter.x - childExtent;
+        if (!(minX < candMinX))
+            minX = (float)candMinX;
+        double const candMaxX = (double)childCenter.x + childExtent;
+        if (!(maxX > candMaxX))
+            maxX = (float)candMaxX;
+        double const candMinY = (double)childCenter.y - childExtent;
+        if (!(minY < candMinY))
+            minY = (float)candMinY;
+        double const candMaxY = (double)childCenter.y + childExtent;
+        if (!(maxY > candMaxY))
+            maxY = (float)candMaxY;
+        double const candMinZ = (double)childCenter.z - childExtent;
+        if (!(minZ < candMinZ))
+            minZ = (float)candMinZ;
+        double const candMaxZ = (double)childCenter.z + childExtent;
+        if (!(maxZ > candMaxZ))
+            maxZ = (float)candMaxZ;
     }
 
     // 0.5f is DAT_0639c13c. Retail keeps the X/Y sums unrounded but rounds the Z sum to float
     // before halving it.
-    OutCenter.x = (float)(((double)MaxX + MinX) * 0.5);
-    OutCenter.y = (float)(((double)MaxY + MinY) * 0.5);
-    float const SumZ = (float)((double)MaxZ + MinZ);
-    OutCenter.z = (float)((double)SumZ * 0.5);
+    outCenter.x = (float)(((double)maxX + minX) * 0.5);
+    outCenter.y = (float)(((double)maxY + minY) * 0.5);
+    float const sumZ = (float)((double)maxZ + minZ);
+    outCenter.z = (float)((double)sumZ * 0.5);
 
     // SpanX stays unrounded, SpanY and SpanZ are rounded; NaN takes the later span. The
     // unrounded half is kept for the next compare.
-    double const SpanX = (double)MaxX - MinX;
-    float const SpanY = (float)((double)MaxY - MinY);
-    float const SpanZ = (float)((double)MaxZ - MinZ);
-    double MaxSpan = (SpanX > SpanY) ? SpanX : (double)SpanY;
-    if (!(MaxSpan > SpanZ))
-        MaxSpan = SpanZ;
-    double const HalfSpan = MaxSpan * 0.5;
-    OutRadius = (float)HalfSpan;
+    double const spanX = (double)maxX - minX;
+    float const spanY = (float)((double)maxY - minY);
+    float const spanZ = (float)((double)maxZ - minZ);
+    double maxSpan = (spanX > spanY) ? spanX : (double)spanY;
+    if (!(maxSpan > spanZ))
+        maxSpan = spanZ;
+    double const halfSpan = maxSpan * 0.5;
+    outRadius = (float)halfSpan;
 
     // Grow to cover the root sphere (compared with the unrounded half, sum order dz, dy, dx).
     {
-        double const Dx = (double)OutCenter.x - RootCenter.x;
-        double const Dy = (double)OutCenter.y - RootCenter.y;
-        double const Dz = (double)OutCenter.z - RootCenter.z;
-        double const Reach = std::sqrt((Dz * Dz + Dy * Dy) + Dx * Dx) + RootExtent;
-        if (Reach > HalfSpan)
-            OutRadius = (float)Reach;
+        double const dx = (double)outCenter.x - rootCenter.x;
+        double const dy = (double)outCenter.y - rootCenter.y;
+        double const dz = (double)outCenter.z - rootCenter.z;
+        double const reach = std::sqrt((dz * dz + dy * dy) + dx * dx) + rootExtent;
+        if (reach > halfSpan)
+            outRadius = (float)reach;
     }
 
     // Grow to cover every child sphere.
-    std::vector<FArchGroupChildSphere>::const_iterator It = ChildSpheres.begin();
-    for (; It != ChildSpheres.end(); ++It)
+    std::vector<ArchGroupChildSphere>::const_iterator it = childSpheres.begin();
+    for (; it != childSpheres.end(); ++it)
     {
-        double const Dx = (double)It->Center.x - OutCenter.x;
-        double const Dy = (double)It->Center.y - OutCenter.y;
-        double const Dz = (double)It->Center.z - OutCenter.z;
-        double const Reach = std::sqrt((Dz * Dz + Dy * Dy) + Dx * Dx) + It->Radius;
-        if (Reach > OutRadius)
-            OutRadius = (float)Reach;
+        double const dx = (double)it->center.x - outCenter.x;
+        double const dy = (double)it->center.y - outCenter.y;
+        double const dz = (double)it->center.z - outCenter.z;
+        double const reach = std::sqrt((dz * dz + dy * dy) + dx * dx) + it->radius;
+        if (reach > outRadius)
+            outRadius = (float)reach;
     }
 
     // InverseTransform (slot +0x3c) into the root's local frame; the radius is not transformed.
-    Vector const ParentCenter = { OutCenter.x, OutCenter.y, OutCenter.z };
-    Vector LocalCenter;
-    Math->InverseTransform(LocalCenter, RootXform, ParentCenter);
-    OutCenter.x = LocalCenter.x;
-    OutCenter.y = LocalCenter.y;
-    OutCenter.z = LocalCenter.z;
+    Vector const parentCenter = { outCenter.x, outCenter.y, outCenter.z };
+    Vector localCenter;
+    math->InverseTransform(localCenter, rootXform, parentCenter);
+    outCenter.x = localCenter.x;
+    outCenter.y = localCenter.y;
+    outCenter.z = localCenter.z;
 }
 
-bool CArchGroup::GetCenterOfMass(Vector& Out) const
+bool ArchGroup::GetCenterOfMass(Vector& out) const
 {
     // FUN_062a0360
-    Out.x = 0.0f;
-    Out.y = 0.0f;
-    Out.z = 0.0f;
-    if (State == STATE_DESTROYED || RootIndex == -1)
+    out.x = 0.0f;
+    out.y = 0.0f;
+    out.z = 0.0f;
+    if (m_State == STATE_DESTROYED || m_RootIndex == -1)
         return false;
 
     // The flag is set before the call, so a re-entrant call cannot recurse through here.
-    if (!bBoundsValid)
+    if (!m_BoundsValid)
     {
-        bBoundsValid = true;
-        GetBoundingSphere(BoundRadius, BoundCenter);
+        m_BoundsValid = true;
+        GetBoundingSphere(m_BoundRadius, m_BoundCenter);
     }
 
-    // BoundCenter is cached in the root's local frame, so it goes back out through the root
+    // m_BoundCenter is cached in the root's local frame, so it goes back out through the root
     // transform (IEngine +0xa0, math singleton DAT_063fc26c slot +0x28). No null tests.
-    Transform const* const Xform =
-        DALib::g_Engine->GetInstanceTransform(RootIndex);
-    I3DMathEngine* const Math = Acquire3DMathEngine();
+    Transform const* const xform =
+        DALib::g_Engine->GetInstanceTransform(m_RootIndex);
+    CI3DMathEngine* const math = Acquire3DMathEngine();
 
-    Vector World;
-    Math->TransformXform(World, *Xform, BoundCenter);
-    Out.x = World.x;
-    Out.y = World.y;
-    Out.z = World.z;
+    Vector world;
+    math->TransformXform(world, *xform, m_BoundCenter);
+    out.x = world.x;
+    out.y = world.y;
+    out.z = world.z;
     return true;
 }
 
-bool CArchGroup::GetRadius(float& Out) const
+bool ArchGroup::GetRadius(float& out) const
 {
     // FUN_062a0400
-    Out = 0.0f;
-    if (State == STATE_DESTROYED || RootIndex == -1)
+    out = 0.0f;
+    if (m_State == STATE_DESTROYED || m_RootIndex == -1)
         return false;
 
-    if (!bBoundsValid)
+    if (!m_BoundsValid)
     {
-        bBoundsValid = true;
-        GetBoundingSphere(BoundRadius, BoundCenter);
+        m_BoundsValid = true;
+        GetBoundingSphere(m_BoundRadius, m_BoundCenter);
     }
 
-    Out = BoundRadius;
+    out = m_BoundRadius;
     return true;
 }
 
-int CArchGroup::InstDepthInGroup(long InstIndex) const
+int ArchGroup::InstDepthInGroup(long instIndex) const
 {
     // FUN_062a0690
-    if (State == STATE_DESTROYED)
+    if (m_State == STATE_DESTROYED)
         return -1;
-    return Hierarchy::GetDepth(RootIndex, InstIndex);
+    return Hierarchy::GetDepth(m_RootIndex, instIndex);
 }
 
-double CArchGroup::GetMaxHitPoints() const
+double ArchGroup::GetMaxHitPoints() const
 {
     // FUN_062a0200. The int is returned exactly in ST0.
-    return Arch->HitPts;
+    return m_Arch->hitPts;
 }
 
-float CArchGroup::GetHitPoints() const
+float ArchGroup::GetHitPoints() const
 {
-    return HitPts;
+    return m_HitPts;
 }
 
-void CArchGroup::SetHitPoints(float NewHitPts)
+void ArchGroup::SetHitPoints(float newHitPts)
 {
     // FUN_062a0210. Notifies (CEqObj vtable +0xc8) only on a strict decrease to a positive
     // value; unordered does not notify.
-    float const OldHitPts = HitPts;
-    HitPts = NewHitPts;
-    if (NewHitPts > 0.0f && NewHitPts < OldHitPts)
-        Owner->notify(INotify::ArchGroupDamaged, this);
+    float const oldHitPts = m_HitPts;
+    m_HitPts = newHitPts;
+    if (newHitPts > 0.0f && newHitPts < oldHitPts)
+        m_Owner->Notify(INotify::ARCH_GROUP_DAMAGED, this);
 }
 
-unsigned CArchGroup::GetCollisionGroupType() const
+unsigned ArchGroup::GetCollisionGroupType() const
 {
     // FUN_062a06c0
-    return Arch->Type;
+    return m_Arch->type;
 }
 
 // FUN_062a02f0
-CObject* CArchGroup::RetreiveDestroyedObj()
+CObject* ArchGroup::RetreiveDestroyedObj()
 {
-    CObject* Obj = DestroyedObj;
-    DestroyedObj = nullptr;
-    return Obj;
+    CObject* obj = m_DestroyedObj;
+    m_DestroyedObj = nullptr;
+    return obj;
 }
 
 // The CArchGroup accessors .text:062a06d0..062a0796 are all `MOV EAX,[this+4]` (Arch) and one
 // load or LEA off it, without a null test.
 
 // .text:062a06d0: byte [Arch+0x14].
-bool CArchGroup::Separable() const
+bool ArchGroup::Separable() const
 {
-    return Arch->bSeparable;
+    return m_Arch->separable;
 }
 
 // .text:062a06e0: byte [Arch+0x15].
-bool CArchGroup::DestroysParent() const
+bool ArchGroup::DestroysParent() const
 {
-    return Arch->bDestroyParent;
+    return m_Arch->destroyParent;
 }
 
 // .text:062a06f0: byte [Arch+0x16].
-bool CArchGroup::IsRootHealthProxy() const
+bool ArchGroup::IsRootHealthProxy() const
 {
-    return Arch->bRootHealthProxy;
+    return m_Arch->rootHealthProxy;
 }
 
 // .text:062a0710: LEA [Arch+0x38].
-ID_String const& CArchGroup::DebrisTypeName() const
+IDString const& ArchGroup::DebrisTypeName() const
 {
-    return Arch->DebrisType;
+    return m_Arch->debrisType;
 }
 
 // .text:062a0720: FLD [Arch+0x18].
-float CArchGroup::ExplosionParentImpulse() const
+float ArchGroup::ExplosionParentImpulse() const
 {
-    return Arch->ParentImpulse;
+    return m_Arch->parentImpulse;
 }
 
 // .text:062a0730: FLD [Arch+0x1c].
-float CArchGroup::ExplosionGroupImpulse() const
+float ArchGroup::ExplosionGroupImpulse() const
 {
-    return Arch->ChildImpulse;
+    return m_Arch->childImpulse;
 }
 
 // .text:062a0770: [Arch+0x64].
-unsigned CArchGroup::LinkedEquipmentType() const
+unsigned ArchGroup::LinkedEquipmentType() const
 {
-    return Arch->LinkedEquipType;
+    return m_Arch->linkedEquipType;
 }
 
 // .text:062a0780: FLD [Arch+0x68].
-float CArchGroup::LinkedEquipmentDamage() const
+float ArchGroup::LinkedEquipmentDamage() const
 {
-    return Arch->LinkedEquipHealth;
+    return m_Arch->linkedEquipHealth;
 }
 
 // .text:062a0790: FLD [Arch+0x3c].
-float CArchGroup::ExplosionResistance() const
+float ArchGroup::ExplosionResistance() const
 {
-    return Arch->ExplosionResistance;
+    return m_Arch->explosionResistance;
 }
 
-Archetype::DamageObjInfoList const& CArchGroup::ParentDamageObjs() const
+Archetype::DamageObjInfoList const& ArchGroup::ParentDamageObjs() const
 {
     // .text:062a0740: LEA [Arch+0x40].
-    return Arch->DmgObjs;
+    return m_Arch->dmgObjs;
 }
 
-Archetype::DamageObjInfoList const& CArchGroup::GroupDamageObjs() const
+Archetype::DamageObjInfoList const& ArchGroup::GroupDamageObjs() const
 {
     // .text:062a0750: LEA [Arch+0x4c].
-    return Arch->GroupDmgObjs;
+    return m_Arch->groupDmgObjs;
 }
 
-Archetype::FuseIgnitionList const& CArchGroup::FuseIgnitions() const
+Archetype::FuseIgnitionList const& ArchGroup::FuseIgnitions() const
 {
     // .text:062a0760: LEA [Arch+0x58].
-    return Arch->Fuses;
+    return m_Arch->fuses;
 }
 
 // .text:062a0700: LEA [Arch+0x34].
-ID_String const& CArchGroup::ExplosionTypeName() const
+IDString const& ArchGroup::ExplosionTypeName() const
 {
-    return Arch->SeparationExplosion;
+    return m_Arch->separationExplosion;
 }
 
-CArchGroupManager::CArchGroupManager()
-    : Owner(nullptr)
-    , TreeAllocator(0)
-    , TreeCompare(0)
-    , Groups(nullptr)
-    , TreeNilSlot(0)
-    , bTreeMulti(false)
-    , Count(0)
+ArchGroupManager::ArchGroupManager()
+    : m_Owner(nullptr)
+    , m_TreeAllocator(0)
+    , m_TreeCompare(0)
+    , m_Groups(nullptr)
+    , m_TreeNilSlot(0)
+    , m_TreeMulti(false)
+    , m_Count(0)
 {
     // FUN_06280b60. Deviation: retail stores uninitialised stack bytes into +0x04/+0x05.
-    Groups = new std::map<unsigned short, CArchGroup*>();
+    m_Groups = new std::map<unsigned short, ArchGroup*>();
 }
 
-CArchGroupManager::~CArchGroupManager()
+ArchGroupManager::~ArchGroupManager()
 {
     // FUN_062a1230. Clear()'s steps, a warning when the saved Count (+0x14) was nonzero, then
     // the map's own destructor (`delete Groups` here).
-    unsigned OldCount = Count;
+    unsigned oldCount = m_Count;
     Clear();
-    if (OldCount != 0)
+    if (oldCount != 0)
     {
-        FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %s",
-              kCArchGroupSource, 0x12, "CArchGroupList: Destructing with ArchGroups still present");
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s",
+              g_CArchGroupSource, 0x12, "CArchGroupList: Destructing with ArchGroups still present");
     }
-    delete Groups;
-    Groups = nullptr;
-    Count = 0;
+    delete m_Groups;
+    m_Groups = nullptr;
+    m_Count = 0;
 }
 
 // FUN_06280bd0. The CArchGroup* values are copied shallowly.
-CArchGroupManager::CArchGroupManager(CArchGroupManager const& Other)
-    : Owner(Other.Owner)
-    , TreeAllocator(Other.TreeAllocator)
-    , TreeCompare(Other.TreeCompare)
-    , Groups(new std::map<unsigned short, CArchGroup*>(*Other.Groups))
-    , TreeNilSlot(0)
-    , bTreeMulti(Other.bTreeMulti)
-    , Count(Other.Count)
+ArchGroupManager::ArchGroupManager(ArchGroupManager const& other)
+    : m_Owner(other.m_Owner)
+    , m_TreeAllocator(other.m_TreeAllocator)
+    , m_TreeCompare(other.m_TreeCompare)
+    , m_Groups(new std::map<unsigned short, ArchGroup*>(*other.m_Groups))
+    , m_TreeNilSlot(0)
+    , m_TreeMulti(other.m_TreeMulti)
+    , m_Count(other.m_Count)
 {
 }
 
 // FUN_06280d30. Owner is copied even on self-assignment. The old nodes are freed without
 // deleting their CArchGroup values; only the key_compare byte is copied (not the allocator
 // byte or _Multi).
-CArchGroupManager& CArchGroupManager::operator=(CArchGroupManager const& Other)
+ArchGroupManager& ArchGroupManager::operator=(ArchGroupManager const& other)
 {
-    Owner = Other.Owner;
-    if (this != &Other)
+    m_Owner = other.m_Owner;
+    if (this != &other)
     {
-        Groups->clear();
-        TreeCompare = Other.TreeCompare;
-        *Groups = *Other.Groups;
-        Count = Other.Count;
+        m_Groups->clear();
+        m_TreeCompare = other.m_TreeCompare;
+        *m_Groups = *other.m_Groups;
+        m_Count = other.m_Count;
     }
     return *this;
 }
 
-bool CArchGroupManager::Init(CEqObj* OwnerObj)
+bool ArchGroupManager::Init(CEqObj* ownerObj)
 {
-    if (Owner == nullptr)
-        Owner = OwnerObj;
-    return Owner != nullptr;
+    if (m_Owner == nullptr)
+        m_Owner = ownerObj;
+    return m_Owner != nullptr;
 }
 
-bool CArchGroupManager::AddNewArchGroup(CArchGroup* Group)
+bool ArchGroupManager::AddNewArchGroup(ArchGroup* group)
 {
     // FUN_062a17f0. No null test on Group. A rejected group is not freed (it leaks, as in
     // retail).
-    unsigned short const GroupId = Group->GetID();
-    if (Groups->find(GroupId) != Groups->end())
+    unsigned short const groupID = group->GetID();
+    if (m_Groups->find(groupID) != m_Groups->end())
     {
-        FDUMP(kFdumpWarning,
+        g_Fdump(FDUMP_WARNING,
               "%s(%d) : *** WARNING: CArchGroupList: Insertion failed: Group SUBOBJ_ID[%d] already on list",
-              kCArchGroupSource, 0xce, (unsigned)GroupId);
+              g_CArchGroupSource, 0xce, (unsigned)groupID);
         return false;
     }
     // Retail's Count (+0x14) is the map's own size; the port keeps it in step.
-    (*Groups)[GroupId] = Group;
-    Count = (unsigned)Groups->size();
+    (*m_Groups)[groupID] = group;
+    m_Count = (unsigned)m_Groups->size();
     return true;
 }
 
-int CArchGroupManager::Clear()
+int ArchGroupManager::Clear()
 {
     // FUN_062a1680. Returns the old Count.
-    int const OldCount = (int)Count;
-    for (std::map<unsigned short, CArchGroup*>::iterator It = Groups->begin(); It != Groups->end(); ++It)
+    int const oldCount = (int)m_Count;
+    for (std::map<unsigned short, ArchGroup*>::iterator it = m_Groups->begin(); it != m_Groups->end(); ++it)
     {
-        CArchGroup* const Group = It->second;
-        if (Group != nullptr)
-            delete Group;
+        ArchGroup* const group = it->second;
+        if (group != nullptr)
+            delete group;
     }
-    Groups->clear();
-    Count = 0;
-    return OldCount;
+    m_Groups->clear();
+    m_Count = 0;
+    return oldCount;
 }
 
-int CArchGroupManager::NumLiving() const
+int ArchGroupManager::NumLiving() const
 {
     // FUN_062a17a0. Groups not Killed (2) or Destroyed (3).
-    int LivingCount = 0;
-    CArchGrpTraverser Traverser;
-    for (CArchGroup const* Group = Traverse(Traverser); Group != nullptr; Group = Traverse(Traverser))
+    int livingCount = 0;
+    ArchGrpTraverser traverser;
+    for (ArchGroup const* group = Traverse(traverser); group != nullptr; group = Traverse(traverser))
     {
-        if (Group->State != CArchGroup::STATE_KILLED && Group->State != CArchGroup::STATE_DESTROYED)
-            ++LivingCount;
+        if (group->m_State != ArchGroup::STATE_KILLED && group->m_State != ArchGroup::STATE_DESTROYED)
+            ++livingCount;
     }
-    return LivingCount;
+    return livingCount;
 }
 
-bool CArchGroupManager::DeleteArchGroup(unsigned short GroupId)
+bool ArchGroupManager::DeleteArchGroup(unsigned short groupID)
 {
     // FUN_062a18b0. Unlike DestroyDeadGroups, this deletes the group and erases its entry.
-    std::map<unsigned short, CArchGroup*>::iterator It = Groups->find(GroupId);
-    if (It == Groups->end())
+    std::map<unsigned short, ArchGroup*>::iterator it = m_Groups->find(groupID);
+    if (it == m_Groups->end())
     {
-        FDUMP(kFdumpWarning,
+        g_Fdump(FDUMP_WARNING,
               "%s(%d) : *** WARNING: CArchGroupList: Removal failed: Group SUBOBJ_ID[%d] not on list",
-              kCArchGroupSource, 0xe7, (unsigned)GroupId);
+              g_CArchGroupSource, 0xe7, (unsigned)groupID);
         return false;
     }
 
-    CArchGroup* const Group = It->second;
-    if (Group != nullptr)
-        delete Group;
-    Groups->erase(It);
-    Count = (unsigned)Groups->size();
+    ArchGroup* const group = it->second;
+    if (group != nullptr)
+        delete group;
+    m_Groups->erase(it);
+    m_Count = (unsigned)m_Groups->size();
     return true;
 }
 
-bool CArchGroupManager::DestroyDeadGroups()
+bool ArchGroupManager::DestroyDeadGroups()
 {
     // FUN_062a1a50. Values are dereferenced without a null test; retail's two state tests
     // reduce to State == STATE_KILLED. flush_animations is CEqObj vtable +0xcc.
-    for (std::map<unsigned short, CArchGroup*>::iterator It = Groups->begin(); It != Groups->end(); ++It)
+    for (std::map<unsigned short, ArchGroup*>::iterator it = m_Groups->begin(); it != m_Groups->end(); ++it)
     {
-        if (It->second->State != CArchGroup::STATE_KILLED)
+        if (it->second->m_State != ArchGroup::STATE_KILLED)
             continue;
-        Owner->flush_animations();
-        CArchGroup* const Group = It->second;
-        DestroyLowerGroups(*Group);
-        Group->Destroy();
+        m_Owner->FlushAnimations();
+        ArchGroup* const group = it->second;
+        DestroyLowerGroups(*group);
+        group->Destroy();
     }
     return true;
 }
 
-bool CArchGroupManager::DestroyGroups(DamageList const& List, bool Param2)
+bool ArchGroupManager::DestroyGroups(DamageList const& list, bool param2)
 {
     // FUN_062a1960. Param2 selects between two pushes of the same value, so it has no effect.
-    (void)Param2;
+    (void)param2;
 
-    for (std::list<DamageEntry>::const_iterator EntryIt = List.Entries.begin(); EntryIt != List.Entries.end(); ++EntryIt)
+    for (std::list<DamageEntry>::const_iterator entryIt = list.m_Entries.begin(); entryIt != list.m_Entries.end(); ++entryIt)
     {
-        if (!SubObjectID::IsArchGroupID(EntryIt->SubObjId))
+        if (!SubObjectID::IsArchGroupID(entryIt->m_SubObjID))
             continue;
-        if (EntryIt->Fate == DamageEntry::SubObjFate::None)
+        if (entryIt->m_Fate == DamageEntry::SubObjFate::NONE)
             continue;
-        std::map<unsigned short, CArchGroup*>::iterator Found = Groups->find(EntryIt->SubObjId);
-        if (Found == Groups->end())
+        std::map<unsigned short, ArchGroup*>::iterator found = m_Groups->find(entryIt->m_SubObjID);
+        if (found == m_Groups->end())
             continue;
-        CArchGroup* const Group = Found->second;
-        if (Group == nullptr || Group->State == CArchGroup::STATE_KILLED || Group->State == CArchGroup::STATE_DESTROYED)
+        ArchGroup* const group = found->second;
+        if (group == nullptr || group->m_State == ArchGroup::STATE_KILLED || group->m_State == ArchGroup::STATE_DESTROYED)
             continue;
-        Group->Kill(EntryIt->Fate);
+        group->Kill(entryIt->m_Fate);
     }
 
     // DestroyDeadGroups, inlined.
-    for (std::map<unsigned short, CArchGroup*>::iterator It = Groups->begin(); It != Groups->end(); ++It)
+    for (std::map<unsigned short, ArchGroup*>::iterator it = m_Groups->begin(); it != m_Groups->end(); ++it)
     {
-        if (It->second->State != CArchGroup::STATE_KILLED)
+        if (it->second->m_State != ArchGroup::STATE_KILLED)
             continue;
-        Owner->flush_animations();
-        CArchGroup* const Group = It->second;
-        DestroyLowerGroups(*Group);
-        Group->Destroy();
+        m_Owner->FlushAnimations();
+        ArchGroup* const group = it->second;
+        DestroyLowerGroups(*group);
+        group->Destroy();
     }
     return true;
 }
 
-void CArchGroupManager::DestroyDeadGroup(CArchGroup& Group)
+void ArchGroupManager::DestroyDeadGroup(ArchGroup& group)
 {
     // FUN_062a1c10
-    DestroyLowerGroups(Group);
-    Group.Destroy();
+    DestroyLowerGroups(group);
+    group.Destroy();
 }
 
-void CArchGroupManager::DestroyLowerGroups(CArchGroup const& DeadGroup)
+void ArchGroupManager::DestroyLowerGroups(ArchGroup const& deadGroup)
 {
     // FUN_062a1ac0. Every other group under DeadGroup's instance is either dead (recurse, then
     // Destroy()) or still alive, an "UnDead lower group" that retail logs and deletes. Values
     // are dereferenced without a null test.
-    std::map<unsigned short, CArchGroup*>::iterator It = Groups->begin();
-    while (It != Groups->end())
+    std::map<unsigned short, ArchGroup*>::iterator it = m_Groups->begin();
+    while (it != m_Groups->end())
     {
-        CArchGroup* const Entry = It->second;
-        if (DeadGroup.GetID() != Entry->GetID() && DeadGroup.IsInstInGroup(Entry->GetRootIndex()))
+        ArchGroup* const entry = it->second;
+        if (deadGroup.GetID() != entry->GetID() && deadGroup.IsInstInGroup(entry->GetRootIndex()))
         {
-            if (Entry->State == CArchGroup::STATE_KILLED || Entry->State == CArchGroup::STATE_DESTROYED)
+            if (entry->m_State == ArchGroup::STATE_KILLED || entry->m_State == ArchGroup::STATE_DESTROYED)
             {
-                DestroyLowerGroups(*Entry);
-                Entry->Destroy();
+                DestroyLowerGroups(*entry);
+                entry->Destroy();
             }
             else
             {
-                char const* const EntryName = Entry->Name().Value;
-                char const* const DeadName = DeadGroup.Name().Value;
-                FDUMP(kFdumpWarning,
+                char const* const entryName = entry->Name().m_Value;
+                char const* const deadName = deadGroup.Name().m_Value;
+                g_Fdump(FDUMP_WARNING,
                       "%s(%d) : *** WARNING: DestroyLowerGroups(%s): Deleting UnDead lower group[%s].",
-                      kCArchGroupSource, 0x146, DeadName, EntryName);
-                unsigned const EntryId = Entry->GetID();
-                long const EntryRoot = Entry->GetRootIndex();
-                FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: Dead DUMP: Inst:%d\t ID:%d",
-                      kCArchGroupSource, 0x148, EntryRoot, EntryId);
+                      g_CArchGroupSource, 0x146, deadName, entryName);
+                unsigned const entryID = entry->GetID();
+                long const entryRoot = entry->GetRootIndex();
+                g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Dead DUMP: Inst:%d\t ID:%d",
+                      g_CArchGroupSource, 0x148, entryRoot, entryID);
 
                 // Retail decrements the iterator (_Dec), deletes and erases, then the loop's
                 // _Inc resumes after the erased node. Retail quirk kept: when the erased node
@@ -838,142 +838,142 @@ void CArchGroupManager::DestroyLowerGroups(CArchGroup const& DeadGroup)
                 // (not visible through std::map). If the erased first node is the root, retail
                 // reads the freed node (UB) and reaches the rightmost node too. DeadGroup's
                 // own node keeps the map non-empty.
-                bool const bWasFirst = (It == Groups->begin());
-                std::map<unsigned short, CArchGroup*>::iterator const Erased = It;
-                if (!bWasFirst)
-                    --It;
-                if (Entry != nullptr)
-                    delete Entry;
-                Groups->erase(Erased);
-                Count = (unsigned)Groups->size();
-                if (bWasFirst)
+                bool const wasFirst = (it == m_Groups->begin());
+                std::map<unsigned short, ArchGroup*>::iterator const erased = it;
+                if (!wasFirst)
+                    --it;
+                if (entry != nullptr)
+                    delete entry;
+                m_Groups->erase(erased);
+                m_Count = (unsigned)m_Groups->size();
+                if (wasFirst)
                 {
-                    It = Groups->end();
-                    --It;
+                    it = m_Groups->end();
+                    --it;
                     continue;
                 }
             }
         }
-        ++It;
+        ++it;
     }
 }
 
-CArchGroup* CArchGroupManager::FindByID(unsigned short GroupId)
+ArchGroup* ArchGroupManager::FindByID(unsigned short groupID)
 {
     // FUN_062a1540 (serves both overloads)
-    std::map<unsigned short, CArchGroup*>::iterator It = Groups->find(GroupId);
-    if (It == Groups->end())
+    std::map<unsigned short, ArchGroup*>::iterator it = m_Groups->find(groupID);
+    if (it == m_Groups->end())
         return nullptr;
-    return It->second;
+    return it->second;
 }
 
-CArchGroup const* CArchGroupManager::FindByID(unsigned short GroupId) const
+ArchGroup const* ArchGroupManager::FindByID(unsigned short groupID) const
 {
-    return const_cast<CArchGroupManager*>(this)->FindByID(GroupId);
+    return const_cast<ArchGroupManager*>(this)->FindByID(groupID);
 }
 
-int CArchGroupManager::Size() const
+int ArchGroupManager::Size() const
 {
     // FUN_06263bb0 (ICF fold)
-    return (int)Count;
+    return (int)m_Count;
 }
 
-bool CArchGroupManager::IsOnMap(unsigned short GroupId, bool CheckDestroyed) const
+bool ArchGroupManager::IsOnMap(unsigned short groupID, bool checkDestroyed) const
 {
     // FUN_062a1460. With CheckDestroyed, whether the group is Destroyed (no null test).
-    std::map<unsigned short, CArchGroup*>::const_iterator It = Groups->find(GroupId);
-    if (It == Groups->end())
+    std::map<unsigned short, ArchGroup*>::const_iterator it = m_Groups->find(groupID);
+    if (it == m_Groups->end())
         return false;
-    if (CheckDestroyed)
-        return It->second->State == CArchGroup::STATE_DESTROYED;
+    if (checkDestroyed)
+        return it->second->m_State == ArchGroup::STATE_DESTROYED;
     return true;
 }
 
-CArchGroup* CArchGroupManager::FindByName(CacheString const& Name)
+ArchGroup* ArchGroupManager::FindByName(CacheString const& name)
 {
     // FUN_062a14e0. First living group whose interned name pointer matches. No null test on the
     // value.
-    CArchGroup* Result = nullptr;
-    for (std::map<unsigned short, CArchGroup*>::iterator It = Groups->begin();
-         It != Groups->end() && Result == nullptr; ++It)
+    ArchGroup* result = nullptr;
+    for (std::map<unsigned short, ArchGroup*>::iterator it = m_Groups->begin();
+         it != m_Groups->end() && result == nullptr; ++it)
     {
-        CArchGroup* const Group = It->second;
-        if (Group->Name().Value == Name.Value && Group->State != CArchGroup::STATE_KILLED && Group->State != CArchGroup::STATE_DESTROYED)
-            Result = Group;
+        ArchGroup* const group = it->second;
+        if (group->Name().m_Value == name.m_Value && group->m_State != ArchGroup::STATE_KILLED && group->m_State != ArchGroup::STATE_DESTROYED)
+            result = group;
     }
-    return Result;
+    return result;
 }
 
-CArchGroup const* CArchGroupManager::FindByName(CacheString const& Name) const
+ArchGroup const* ArchGroupManager::FindByName(CacheString const& name) const
 {
-    return const_cast<CArchGroupManager*>(this)->FindByName(Name);
+    return const_cast<ArchGroupManager*>(this)->FindByName(name);
 }
 
 // FUN_06280ec0
-CArchGrpTraverser::CArchGrpTraverser()
-    : AtStart(true)
+ArchGrpTraverser::ArchGrpTraverser()
+    : m_AtStart(true)
 {
 }
 
 // FUN_06280ed0
-void CArchGrpTraverser::Restart()
+void ArchGrpTraverser::Restart()
 {
-    AtStart = true;
+    m_AtStart = true;
 }
 
-CArchGroup* CArchGroupManager::Traverse(CArchGrpTraverser& Traverser)
+ArchGroup* ArchGroupManager::Traverse(ArchGrpTraverser& traverser)
 {
     // FUN_062a15a0. Deviation: the port keeps the current key and steps with upper_bound;
     // retail keeps the node and increments it, which differs only if that node was erased
     // between calls (retail then increments a freed node).
-    if (!Traverser.AtStart)
+    if (!traverser.m_AtStart)
     {
-        std::map<unsigned short, CArchGroup*>::iterator Next = Groups->upper_bound(Traverser.CurrentKey);
-        if (Next != Groups->end())
+        std::map<unsigned short, ArchGroup*>::iterator next = m_Groups->upper_bound(traverser.m_CurrentKey);
+        if (next != m_Groups->end())
         {
-            Traverser.CurrentKey = Next->first;
-            return Next->second;
+            traverser.m_CurrentKey = next->first;
+            return next->second;
         }
-        Traverser.AtStart = true;
+        traverser.m_AtStart = true;
     }
-    else if (Count != 0)
+    else if (m_Count != 0)
     {
-        Traverser.AtStart = false;
-        std::map<unsigned short, CArchGroup*>::iterator First = Groups->begin();
-        Traverser.CurrentKey = First->first;
-        return First->second;
+        traverser.m_AtStart = false;
+        std::map<unsigned short, ArchGroup*>::iterator first = m_Groups->begin();
+        traverser.m_CurrentKey = first->first;
+        return first->second;
     }
     return nullptr;
 }
 
 // FUN_062a15f0, a JMP thunk to the non-const overload.
-CArchGroup const* CArchGroupManager::Traverse(CArchGrpTraverser& Traverser) const
+ArchGroup const* ArchGroupManager::Traverse(ArchGrpTraverser& traverser) const
 {
-    return const_cast<CArchGroupManager*>(this)->Traverse(Traverser);
+    return const_cast<ArchGroupManager*>(this)->Traverse(traverser);
 }
 
-unsigned short CArchGroupManager::InstToSubObjID(long InstIndex) const
+unsigned short ArchGroupManager::InstToSubObjID(long instIndex) const
 {
     // FUN_062a1600. The group holding InstIndex at the smallest depth; the walk stops at depth 0.
     // No null test on the value.
-    unsigned short Result = SUBOBJ_ID_NONE;
-    if (InstIndex == -1)
-        return Result;
+    unsigned short result = SUBOBJ_ID_NONE;
+    if (instIndex == -1)
+        return result;
 
-    int BestDepth = 0x7fff;
-    for (std::map<unsigned short, CArchGroup*>::const_iterator It = Groups->begin();
-         It != Groups->end() && BestDepth > 0; ++It)
+    int bestDepth = 0x7fff;
+    for (std::map<unsigned short, ArchGroup*>::const_iterator it = m_Groups->begin();
+         it != m_Groups->end() && bestDepth > 0; ++it)
     {
-        CArchGroup const* const Group = It->second;
-        int const Depth = Group->InstDepthInGroup(InstIndex);
-        if (Depth != -1 && Depth < BestDepth)
+        ArchGroup const* const group = it->second;
+        int const depth = group->InstDepthInGroup(instIndex);
+        if (depth != -1 && depth < bestDepth)
         {
-            BestDepth = Depth;
-            Result = Group->GetID();
+            bestDepth = depth;
+            result = group->GetID();
         }
     }
-    return Result;
+    return result;
 }
 
 // Export ordinal 1835, .rdata 0x0639d9dc. Never read in Common.dll; exported for symbol parity.
-int const CArchGroupManager::MAX_GROUP_DEPTH = 0x7FFF;
+int const ArchGroupManager::MAX_GROUP_DEPTH = 0x7FFF;

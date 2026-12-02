@@ -1,9 +1,9 @@
 // The IME engine of imeui.dll: it follows the keyboard layout and IME state, handles composition,
 // reading-window and candidate-list messages, and draws them.
 //
-// ImeUi_ProcessMessage is the message entry point; ImeUi_Render draws the composition string,
-// candidate list and reading window through the callbacks that IMEFocus registers (GDrawRect,
-// GDrawFan, GSendChar, GSendKey). It tells the Chinese and Korean IME families apart where their
+// IMEUI_ProcessMessage is the message entry point; IMEUI_Render draws the composition string,
+// candidate list and reading window through the callbacks that IMEFocus registers (g_DrawRect,
+// g_DrawFan, g_SendChar, g_SendKey). It tells the Chinese and Korean IME families apart where their
 // reading and candidate windows differ. Declared in ImeUiCore.h.
 //
 // Retail: imeui.dll.
@@ -30,261 +30,261 @@
 // tells apart (the low word of the keyboard layout / IME id).
 enum
 {
-    kLangIdChineseTraditional = MAKELANGID(LANG_CHINESE, SUBLANG_CHINESE_TRADITIONAL),
-    kLangIdChineseSimplified = MAKELANGID(LANG_CHINESE, SUBLANG_CHINESE_SIMPLIFIED),
+    LANG_ID_CHINESE_TRADITIONAL = MAKELANGID(LANG_CHINESE, SUBLANG_CHINESE_TRADITIONAL),
+    LANG_ID_CHINESE_SIMPLIFIED = MAKELANGID(LANG_CHINESE, SUBLANG_CHINESE_SIMPLIFIED),
 };
 
 // Global variables
-HWND GWindow = NULL;
-HWND GMessageWindow = NULL;
-bool GbInitialized = false;
-bool GbEnabled = false;
-DWORD GSupportLevel = 0;
-DWORD GRequestedSupportLevel = 0;
-bool GbInsertMode = true;
-bool GbShowReading = false;
-bool GbCandidateListOpen = false;
-bool GbVerticalCandidates = true;
-static bool GbDisabled = false;
-static DWORD GImeState = 0;
-static int GScreenWidth = 0;
-static int GScreenHeight = 0;
-static CImeUiFont_Base* GCompositionFont = NULL;
-static int GCandidateColor = 0;
-static DWORD GCompositionColor = 0;
-static DWORD GCompositionBackgrounds[5] = {};
-static bool GbFinalizing = false;
-static bool GbSyntheticKey = false;
-static BYTE GCompositionAttributes[256] = {};
-PFN_SENDCHAR GSendChar = NULL;
-PFN_SENDKEY GSendKey = NULL;
+HWND g_Window = NULL;
+HWND g_MessageWindow = NULL;
+bool g_Initialized = false;
+bool g_Enabled = false;
+DWORD g_SupportLevel = 0;
+DWORD g_RequestedSupportLevel = 0;
+bool g_InsertMode = true;
+bool g_ShowReading = false;
+bool g_CandidateListOpen = false;
+bool g_VerticalCandidates = true;
+static bool g_Disabled = false;
+static DWORD g_IMEState = 0;
+static int g_ScreenWidth = 0;
+static int g_ScreenHeight = 0;
+static CImeUiFont_Base* g_CompositionFont = NULL;
+static int g_CandidateColor = 0;
+static DWORD g_CompositionColor = 0;
+static DWORD g_CompositionBackgrounds[5] = {};
+static bool g_Finalizing = false;
+static bool g_SyntheticKey = false;
+static BYTE g_CompositionAttributes[256] = {};
+PfnSendcharFn g_SendChar = NULL;
+PfnSendkeyFn g_SendKey = NULL;
 static void SendComposition();
-static bool GbUnicodeWindow = true;
-static bool GbUnicodeIme = true;
-static bool GbCapturedContext = false;
-static OSVERSIONINFOA GVersion = { sizeof(OSVERSIONINFOA) };
-static DWORD GCodePage = 0;
-static BYTE GLeadBytes[256] = {};
-static const wchar_t* GLanguageSymbol = L"A";
-static bool GbHorizontalReading = false;
-static DWORD GImeId[2] = {};
-static HKL GImeIdLayout = NULL;
-static DWORD GetImeId(unsigned Index);
-static int ParseUnsigned(const char* Text);
+static bool g_UnicodeWindow = true;
+static bool g_UnicodeIME = true;
+static bool g_CapturedContextFlag = false;
+static OSVERSIONINFOA g_Version = { sizeof(OSVERSIONINFOA) };
+static DWORD g_CodePage = 0;
+static BYTE g_LeadBytes[256] = {};
+static const wchar_t* g_LanguageSymbol = L"A";
+static bool g_HorizontalReading = false;
+static DWORD g_IMEID[2] = {};
+static HKL g_IMEIDLayout = NULL;
+static DWORD GetIMEID(unsigned index);
+static int ParseUnsigned(const char* text);
 static void SetupReadingApi();
-static DWORD AllocateCandidates(HIMC Context, DWORD Index, CANDIDATELIST** Output);
-static void FormatCandidate(wchar_t* Destination, int Number, const wchar_t* Source);
-static LONG GetComposition(HIMC Context, DWORD Kind, void* Output, DWORD Capacity);
-static void SendKey(unsigned Key, unsigned Count);
-static void RemoveComposition(HWND Window, bool bAll, int NewLength);
+static DWORD AllocateCandidates(HIMC context, DWORD index, CANDIDATELIST** output);
+static void FormatCandidate(wchar_t* destination, int number, const wchar_t* source);
+static LONG GetComposition(HIMC context, DWORD kind, void* output, DWORD capacity);
+static void SendKey(unsigned key, unsigned count);
+static void RemoveComposition(HWND window, bool all, int newLength);
 static void ResetComposition();
-static void UpdateReadingOrientation(DWORD Id);
+static void UpdateReadingOrientation(DWORD id);
 static void AssembleReading();
-DWORD GLanguage = 0;
-HKL GKeyboardLayout = NULL;
-HIMC GCapturedContext = NULL;
-UINT GCaretBlinkInterval = 0;
+DWORD g_Language = 0;
+HKL g_KeyboardLayout = NULL;
+HIMC g_CapturedContext = NULL;
+UINT g_CaretBlinkInterval = 0;
 
-POINT GPosition = { 0, 0 };
-RECT GBounding = {};
+POINT g_Position = { 0, 0 };
+RECT g_Bounding = {};
 
-wchar_t GComposition[MAX_COMPSTRING_SIZE] = { 0 };
-wchar_t GCandidates[MAX_CANDLIST][MAX_COMPSTRING_SIZE] = { 0 };
-wchar_t GReading[MAX_COMPSTRING_SIZE] = { 0 };
+wchar_t g_Composition[MAX_COMPSTRING_SIZE] = { 0 };
+wchar_t g_Candidates[MAX_CANDLIST][MAX_COMPSTRING_SIZE] = { 0 };
+wchar_t g_Reading[MAX_COMPSTRING_SIZE] = { 0 };
 
-int GClientCaret = 0;
-int GCompositionCursor = 0;
-int GCandidateSelection = 0;
-int GCandidateCount = 0;
-int GCandidatePageSize = 0;
-int GReadingSelection = 0;
+int g_ClientCaret = 0;
+int g_CompositionCursor = 0;
+int g_CandidateSelection = 0;
+int g_CandidateCount = 0;
+int g_CandidatePageSize = 0;
+int g_ReadingSelection = 0;
 
-_IMEUI_APPEARANCE GAppearance = { 0, 0x404040, 0xff000000, 24, 160, 0, 0, NULL, 0xffffffff, 0xff000000, 0, 0x00ffff00, 0xff, 0xff00, 0xff0000, 0xff0000, 128, {}, 0 };
+IMEUIAPPEARANCE g_Appearance = { 0, 0x404040, 0xff000000, 24, 160, 0, 0, NULL, 0xffffffff, 0xff000000, 0, 0x00ffff00, 0xff, 0xff00, 0xff0000, 0xff0000, 128, {}, 0 };
 
 static void UpdateCompositionColors()
 {
-    DWORD Alpha = GSupportLevel == 2 ? 0xff000000 : DWORD(GAppearance.CompositionAlpha) << 24;
-    GCompositionBackgrounds[0] = GAppearance.CompositionInputColor | Alpha;
-    GCompositionBackgrounds[1] = GAppearance.CompositionTargetColor | Alpha;
-    GCompositionBackgrounds[2] = GAppearance.CompositionConvertedColor | Alpha;
-    GCompositionBackgrounds[3] = GAppearance.CompositionTargetConvertedColor | Alpha;
-    GCompositionBackgrounds[4] = GAppearance.CompositionErrorColor | Alpha;
+    DWORD alpha = g_SupportLevel == 2 ? 0xff000000 : DWORD(g_Appearance.compositionAlpha) << 24;
+    g_CompositionBackgrounds[0] = g_Appearance.compositionInputColor | alpha;
+    g_CompositionBackgrounds[1] = g_Appearance.compositionTargetColor | alpha;
+    g_CompositionBackgrounds[2] = g_Appearance.compositionConvertedColor | alpha;
+    g_CompositionBackgrounds[3] = g_Appearance.compositionTargetConvertedColor | alpha;
+    g_CompositionBackgrounds[4] = g_Appearance.compositionErrorColor | alpha;
 }
-PFN_DRAWRECT GDrawRect = NULL;
-PFN_DRAWFAN GDrawFan = NULL;
+PfnDrawrectFn g_DrawRect = NULL;
+PfnDrawfanFn g_DrawFan = NULL;
 
-typedef UINT (WINAPI *PFN_GETREADINGSTRING)(HIMC, UINT, PVOID, PINT, BOOL*, PUINT);
-static PFN_GETREADINGSTRING GGetReadingString = NULL;
+typedef UINT (WINAPI *PfnGetreadingstringFn)(HIMC, UINT, PVOID, PINT, BOOL*, PUINT);
+static PfnGetreadingstringFn g_GetReadingString = NULL;
 
-typedef BOOL (WINAPI *PFN_SHOWREADINGWINDOW)(HIMC, BOOL);
-static PFN_SHOWREADINGWINDOW GShowReadingWindow = NULL;
+typedef BOOL (WINAPI *PfnShowreadingwindowFn)(HIMC, BOOL);
+static PfnShowreadingwindowFn g_ShowReadingWindow = NULL;
 
-typedef BOOL (WINAPI *PFN_IMMDISABLETEXTFRAMESERVICE)(DWORD);
-static PFN_IMMDISABLETEXTFRAMESERVICE GImmDisableTextFrameService = NULL;
-typedef void* (WINAPI *PFN_LOCKIMC)(HIMC);
-typedef BOOL (WINAPI *PFN_UNLOCKIMC)(HIMC);
-typedef void* (WINAPI *PFN_LOCKIMCC)(HIMCC);
-typedef BOOL (WINAPI *PFN_UNLOCKIMCC)(HIMCC);
-static PFN_LOCKIMC GLockImc = NULL;
-static PFN_UNLOCKIMC GUnlockImc = NULL;
-static PFN_LOCKIMCC GLockImcc = NULL;
-static PFN_UNLOCKIMCC GUnlockImcc = NULL;
+typedef BOOL (WINAPI *PfnImmdisabletextframeserviceFn)(DWORD);
+static PfnImmdisabletextframeserviceFn g_ImmDisableTextFrameService = NULL;
+typedef void* (WINAPI *PfnLockimcFn)(HIMC);
+typedef BOOL (WINAPI *PfnUnlockimcFn)(HIMC);
+typedef void* (WINAPI *PfnLockimccFn)(HIMCC);
+typedef BOOL (WINAPI *PfnUnlockimccFn)(HIMCC);
+static PfnLockimcFn g_LockImc = NULL;
+static PfnUnlockimcFn g_UnlockImc = NULL;
+static PfnLockimccFn g_LockImcc = NULL;
+static PfnUnlockimccFn g_UnlockImcc = NULL;
 
-bool ImeUi_Initialize(HWND Window, bool bDisabled)
+bool IMEUI_Initialize(HWND window, bool disabled)
 {
-    GMessageWindow = Window;
+    g_MessageWindow = window;
     #pragma warning(suppress: 4996) // Retail platform branch uses GetVersionExA.
-    GetVersionExA(&GVersion);
-    GbUnicodeIme = GVersion.dwPlatformId == VER_PLATFORM_WIN32_NT || GVersion.dwMajorVersion > 4 || (GVersion.dwMajorVersion == 4 && GVersion.dwMinorVersion > 0);
-    HMODULE Library = LoadLibraryA("imm32.dll");
-    if (!Library)
+    GetVersionExA(&g_Version);
+    g_UnicodeIME = g_Version.dwPlatformId == VER_PLATFORM_WIN32_NT || g_Version.dwMajorVersion > 4 || (g_Version.dwMajorVersion == 4 && g_Version.dwMinorVersion > 0);
+    HMODULE library = LoadLibraryA("imm32.dll");
+    if (!library)
     {
-        GbDisabled = true;
+        g_Disabled = true;
         return false;
     }
-    GLockImc = reinterpret_cast<PFN_LOCKIMC>(GetProcAddress(Library, "ImmLockIMC"));
-    GUnlockImc = reinterpret_cast<PFN_UNLOCKIMC>(GetProcAddress(Library, "ImmUnlockIMC"));
-    GLockImcc = reinterpret_cast<PFN_LOCKIMCC>(GetProcAddress(Library, "ImmLockIMCC"));
-    GUnlockImcc = reinterpret_cast<PFN_UNLOCKIMCC>(GetProcAddress(Library, "ImmUnlockIMCC"));
-    GImmDisableTextFrameService = reinterpret_cast<PFN_IMMDISABLETEXTFRAMESERVICE>(GetProcAddress(Library, "ImmDisableTextFrameService"));
-    if (GImmDisableTextFrameService) GImmDisableTextFrameService(0xffffffff);
-    GbUnicodeWindow = GVersion.dwPlatformId == VER_PLATFORM_WIN32_NT || IsWindowUnicode(Window);
-    GbInitialized = true;
-    if (!GbCapturedContext)
+    g_LockImc = reinterpret_cast<PfnLockimcFn>(GetProcAddress(library, "ImmLockIMC"));
+    g_UnlockImc = reinterpret_cast<PfnUnlockimcFn>(GetProcAddress(library, "ImmUnlockIMC"));
+    g_LockImcc = reinterpret_cast<PfnLockimccFn>(GetProcAddress(library, "ImmLockIMCC"));
+    g_UnlockImcc = reinterpret_cast<PfnUnlockimccFn>(GetProcAddress(library, "ImmUnlockIMCC"));
+    g_ImmDisableTextFrameService = reinterpret_cast<PfnImmdisabletextframeserviceFn>(GetProcAddress(library, "ImmDisableTextFrameService"));
+    if (g_ImmDisableTextFrameService) g_ImmDisableTextFrameService(0xffffffff);
+    g_UnicodeWindow = g_Version.dwPlatformId == VER_PLATFORM_WIN32_NT || IsWindowUnicode(window);
+    g_Initialized = true;
+    if (!g_CapturedContextFlag)
     {
-        GbCapturedContext = true;
-        ImeUi_SetMessageWindow(Window);
-        GCapturedContext = ImmGetContext(Window);
-        ImmReleaseContext(Window, GCapturedContext);
+        g_CapturedContextFlag = true;
+        IMEUI_SetMessageWindow(window);
+        g_CapturedContext = ImmGetContext(window);
+        ImmReleaseContext(window, g_CapturedContext);
     }
-    if (!GCapturedContext || bDisabled || !GDrawRect || !GDrawFan)
+    if (!g_CapturedContext || disabled || !g_DrawRect || !g_DrawFan)
     {
-        GbDisabled = true;
-        ImeUi_SetState(false);
-        GbInitialized = !GCapturedContext || bDisabled;
+        g_Disabled = true;
+        IMEUI_SetState(false);
+        g_Initialized = !g_CapturedContext || disabled;
         return false;
     }
-    GCaretBlinkInterval = GetCaretBlinkTime();
-    GPosition.x = GPosition.y = 0;
-    GCompositionFont = NULL;
-    GCandidateColor = 0;
-    GCompositionColor = 0;
-    GBounding = { 0, 0, 640, 480 };
-    ImeUi_CheckLanguage();
-    ImeUi_SetSupportLevel(3);
-    ImeUi_GetState();
-    ImeUi_SetState(false);
+    g_CaretBlinkInterval = GetCaretBlinkTime();
+    g_Position.x = g_Position.y = 0;
+    g_CompositionFont = NULL;
+    g_CandidateColor = 0;
+    g_CompositionColor = 0;
+    g_Bounding = { 0, 0, 640, 480 };
+    IMEUI_CheckLanguage();
+    IMEUI_SetSupportLevel(3);
+    IMEUI_GetState();
+    IMEUI_SetState(false);
     SetupReadingApi();
-    return GbCapturedContext && GbInitialized && !GbDisabled;
+    return g_CapturedContextFlag && g_Initialized && !g_Disabled;
 }
 
-void ImeUi_SetState(bool bState)
+void IMEUI_SetState(bool state)
 {
-    if (!GbInitialized || !GWindow)
+    if (!g_Initialized || !g_Window)
         return;
 
-    if (GbDisabled)
-        bState = false;
-    if (GWindow == GMessageWindow)
+    if (g_Disabled)
+        state = false;
+    if (g_Window == g_MessageWindow)
     {
-        HIMC hImc = bState ? GCapturedContext : NULL;
-        ImmAssociateContext(GWindow, hImc);
+        HIMC imc = state ? g_CapturedContext : NULL;
+        ImmAssociateContext(g_Window, imc);
     }
-    GbEnabled = bState;
-    if (bState)
+    g_Enabled = state;
+    if (state)
     {
-        ImeUi_GetState();
+        IMEUI_GetState();
     }
 }
 
-void ImeUi_SetMessageWindow(HWND Window)
+void IMEUI_SetMessageWindow(HWND window)
 {
-    GWindow = Window;
+    g_Window = window;
 }
 
-bool ImeUi_IsCompositionEmpty()
+bool IMEUI_IsCompositionEmpty()
 {
-    return !GbInitialized || GComposition[0] == 0;
+    return !g_Initialized || g_Composition[0] == 0;
 }
 
-DWORD ImeUi_GetState()
+DWORD IMEUI_GetState()
 {
-    if (!GbInitialized)
+    if (!g_Initialized)
         return 0;
-    ImeUi_CheckLanguage();
-    HIMC Context = ImmGetContext(GWindow);
-    if (!Context)
-        return GImeState = 0;
-    if (ImmIsIME(GKeyboardLayout))
+    IMEUI_CheckLanguage();
+    HIMC context = ImmGetContext(g_Window);
+    if (!context)
+        return g_IMEState = 0;
+    if (ImmIsIME(g_KeyboardLayout))
     {
-        if (PRIMARYLANGID(LOWORD(GLanguage)) == LANG_CHINESE)
+        if (PRIMARYLANGID(LOWORD(g_Language)) == LANG_CHINESE)
         {
-            DWORD Conversion;
-            DWORD Sentence;
-            ImmGetConversionStatus(Context, &Conversion, &Sentence);
-            GImeState = (Conversion & 1) ? 1 : 2;
+            DWORD conversion;
+            DWORD sentence;
+            ImmGetConversionStatus(context, &conversion, &sentence);
+            g_IMEState = (conversion & 1) ? 1 : 2;
         }
         else
-            GImeState = ImmGetOpenStatus(Context) ? 1 : 0;
+            g_IMEState = ImmGetOpenStatus(context) ? 1 : 0;
     }
     else
-        GImeState = 0;
-    ImmReleaseContext(GWindow, Context);
-    return GImeState;
+        g_IMEState = 0;
+    ImmReleaseContext(g_Window, context);
+    return g_IMEState;
 }
 
-void ImeUi_SetSupportLevel(DWORD Level)
+void IMEUI_SetSupportLevel(DWORD level)
 {
-    if (!GbInitialized)
+    if (!g_Initialized)
         return;
-    GRequestedSupportLevel = Level;
-    if (Level < 2 || Level > 3)
+    g_RequestedSupportLevel = level;
+    if (level < 2 || level > 3)
         return;
 
-    if ((GLanguage & 0x3FF) == LANG_KOREAN) // Korean
+    if ((g_Language & 0x3FF) == LANG_KOREAN) // Korean
     {
-        Level = 3;
+        level = 3;
     }
-    GSupportLevel = Level;
-    ImeUi_FinalizeString(true);
+    g_SupportLevel = level;
+    IMEUI_FinalizeString(true);
     UpdateCompositionColors();
 }
 
-void ImeUi_SetAppearance(const _IMEUI_APPEARANCE* Appearance)
+void IMEUI_SetAppearance(const IMEUIAPPEARANCE* appearance)
 {
-    if (!GbInitialized || !Appearance)
+    if (!g_Initialized || !appearance)
         return;
 
-    GAppearance = *Appearance;
-    GAppearance.SymbolOnColor &= 0x00ffffff;
-    GAppearance.SymbolOffColor &= 0x00ffffff;
-    GAppearance.SymbolBackgroundColor &= 0x00ffffff;
-    GAppearance.CompositionInputColor &= 0x00ffffff;
-    GAppearance.CompositionTargetColor &= 0x00ffffff;
-    GAppearance.CompositionConvertedColor &= 0x00ffffff;
-    GAppearance.CompositionTargetConvertedColor &= 0x00ffffff;
-    GAppearance.CompositionErrorColor &= 0x00ffffff;
+    g_Appearance = *appearance;
+    g_Appearance.symbolOnColor &= 0x00ffffff;
+    g_Appearance.symbolOffColor &= 0x00ffffff;
+    g_Appearance.symbolBackgroundColor &= 0x00ffffff;
+    g_Appearance.compositionInputColor &= 0x00ffffff;
+    g_Appearance.compositionTargetColor &= 0x00ffffff;
+    g_Appearance.compositionConvertedColor &= 0x00ffffff;
+    g_Appearance.compositionTargetConvertedColor &= 0x00ffffff;
+    g_Appearance.compositionErrorColor &= 0x00ffffff;
     UpdateCompositionColors();
 }
 
-void ImeUi_SetInsertMode(bool bInsert)
+void IMEUI_SetInsertMode(bool insert)
 {
-    if (GbInitialized)
+    if (g_Initialized)
     {
-        GbInsertMode = bInsert;
+        g_InsertMode = insert;
     }
 }
 
-bool ImeUi_IgnoreHotKey(const MSG* Message)
+bool IMEUI_IgnoreHotKey(const MSG* message)
 {
-    if (!(GbInitialized && Message && (Message->message == WM_KEYDOWN || Message->message == WM_SYSKEYDOWN)))
+    if (!(g_Initialized && message && (message->message == WM_KEYDOWN || message->message == WM_SYSKEYDOWN)))
         return false;
 
-    if (Message->wParam != VK_PROCESSKEY)
+    if (message->wParam != VK_PROCESSKEY)
         return false;
 
-    struct FHotKey { bool bControl; bool bShift; UINT Key; };
-    static const FHotKey HotKeys[20] = {
+    struct HotKey { bool control; bool shift; UINT key; };
+    static const HotKey hotKeys[20] = {
         {false,false,VK_APPS}, {true,false,'8'}, {true,false,'Y'},
         {true,false,VK_DELETE}, {true,false,VK_F7}, {true,false,VK_F9},
         {true,false,VK_F10}, {true,false,VK_F11}, {true,false,VK_F12},
@@ -293,594 +293,594 @@ bool ImeUi_IgnoreHotKey(const MSG* Message)
         {false,true,VK_F7}, {false,true,VK_F8}, {true,true,VK_F10},
         {true,false,VK_SPACE}, {true,false,VK_BACK}
     };
-    UINT Key = ImmGetVirtualKey(Message->hwnd);
-    bool bControl = GetKeyState(VK_CONTROL) < 0;
-    bool bShift = GetKeyState(VK_SHIFT) < 0;
-    for (int Index = 0; Index < 20; ++Index)
-        if (HotKeys[Index].bControl == bControl && HotKeys[Index].bShift == bShift && HotKeys[Index].Key == Key)
+    UINT key = ImmGetVirtualKey(message->hwnd);
+    bool control = GetKeyState(VK_CONTROL) < 0;
+    bool shift = GetKeyState(VK_SHIFT) < 0;
+    for (int index = 0; index < 20; ++index)
+        if (hotKeys[index].control == control && hotKeys[index].shift == shift && hotKeys[index].key == key)
             return true;
     return false;
 }
 
-void ImeUi_SetCaretPosition(int X, int Y)
+void IMEUI_SetCaretPosition(int x, int y)
 {
-    if (GbInitialized)
+    if (g_Initialized)
     {
-        GPosition.x = X;
-        GPosition.y = Y;
+        g_Position.x = x;
+        g_Position.y = y;
     }
 }
 
-void ImeUi_SetFontAppearance(CImeUiFont_Base* Font, unsigned Color, const RECT* Rect)
+void IMEUI_SetFontAppearance(CImeUiFont_Base* font, unsigned color, const RECT* rect)
 {
-    if (!GbInitialized)
+    if (!g_Initialized)
         return;
 
-    GCompositionFont = Font;
-    GBounding = *Rect;
-    GCandidateColor = GAppearance.CandidateColor ? GAppearance.CandidateColor : Color;
-    GCompositionColor = GAppearance.CompositionColor ? GAppearance.CompositionColor : Color;
+    g_CompositionFont = font;
+    g_Bounding = *rect;
+    g_CandidateColor = g_Appearance.candidateColor ? g_Appearance.candidateColor : color;
+    g_CompositionColor = g_Appearance.compositionColor ? g_Appearance.compositionColor : color;
 }
 
-void ImeUi_SetScreenSize(int Width, int Height)
+void IMEUI_SetScreenSize(int width, int height)
 {
-    if (GbInitialized)
+    if (g_Initialized)
     {
-        GScreenWidth = Width;
-        GScreenHeight = Height;
+        g_ScreenWidth = width;
+        g_ScreenHeight = height;
     }
 }
 
-void ImeUi_FinalizeString(bool bSendMsg)
+void IMEUI_FinalizeString(bool sendMsg)
 {
-    if (!GbInitialized || !GWindow)
+    if (!g_Initialized || !g_Window)
         return;
 
-    HIMC hImc = ImmGetContext(GWindow);
-    if (!hImc)
+    HIMC imc = ImmGetContext(g_Window);
+    if (!imc)
         return;
 
-    if (GbFinalizing)
+    if (g_Finalizing)
     {
-        ImmReleaseContext(GWindow, hImc);
+        ImmReleaseContext(g_Window, imc);
         return;
     }
-    GbFinalizing = true;
-    if (GSupportLevel == 2 && bSendMsg)
+    g_Finalizing = true;
+    if (g_SupportLevel == 2 && sendMsg)
     {
         SendComposition();
     }
-    memset(GComposition, 0, sizeof(GComposition));
-    memset(GCompositionAttributes, 0, sizeof(GCompositionAttributes));
-    GClientCaret = 0;
-    GCompositionCursor = 0;
-    ImmNotifyIME(hImc, NI_CLOSECANDIDATE, 4, 0);
-    ImmNotifyIME(hImc, NI_COMPOSITIONSTR, CPS_CANCEL, 0);
-    ImmReleaseContext(GWindow, hImc);
-    GbFinalizing = false;
+    memset(g_Composition, 0, sizeof(g_Composition));
+    memset(g_CompositionAttributes, 0, sizeof(g_CompositionAttributes));
+    g_ClientCaret = 0;
+    g_CompositionCursor = 0;
+    ImmNotifyIME(imc, NI_CLOSECANDIDATE, 4, 0);
+    ImmNotifyIME(imc, NI_COMPOSITIONSTR, CPS_CANCEL, 0);
+    ImmReleaseContext(g_Window, imc);
+    g_Finalizing = false;
 }
 
 static void SendComposition()
 {
-    if (GSendChar)
+    if (g_SendChar)
     {
-        for (int Index = 0; GComposition[Index]; ++Index)
-            GSendChar(GComposition[Index]);
+        for (int index = 0; g_Composition[index]; ++index)
+            g_SendChar(g_Composition[index]);
     }
-    else if (GbUnicodeWindow)
+    else if (g_UnicodeWindow)
     {
-        for (int Index = 0; GComposition[Index]; ++Index)
-            SendMessageW(GWindow, WM_CHAR, GComposition[Index], 0);
+        for (int index = 0; g_Composition[index]; ++index)
+            SendMessageW(g_Window, WM_CHAR, g_Composition[index], 0);
     }
     else
     {
-        char Bytes[512];
-        int Count = WideCharToMultiByte(ImeUi_GetCodePage(), 0, GComposition, -1, Bytes, sizeof(Bytes), NULL, NULL);
-        for (int Index = 0; Index < Count; ++Index)
-            SendMessageA(GWindow, WM_CHAR, (unsigned char)Bytes[Index], 0);
+        char bytes[512];
+        int count = WideCharToMultiByte(IMEUI_GetCodePage(), 0, g_Composition, -1, bytes, sizeof(bytes), NULL, NULL);
+        for (int index = 0; index < count; ++index)
+            SendMessageA(g_Window, WM_CHAR, (unsigned char)bytes[index], 0);
     }
 }
 
-void ImeUi_CheckLanguage()
+void IMEUI_CheckLanguage()
 {
-    static HKL PreviousLayout = NULL;
-    GKeyboardLayout = GetKeyboardLayout(0);
-    GLanguage = (DWORD)reinterpret_cast<UINT_PTR>(GKeyboardLayout);
-    if (PreviousLayout == GKeyboardLayout) return;
-    PreviousLayout = GKeyboardLayout;
-    DWORD Language = PRIMARYLANGID(LOWORD(GLanguage));
-    if (Language == LANG_CHINESE)
+    static HKL previousLayout = NULL;
+    g_KeyboardLayout = GetKeyboardLayout(0);
+    g_Language = (DWORD)reinterpret_cast<UINT_PTR>(g_KeyboardLayout);
+    if (previousLayout == g_KeyboardLayout) return;
+    previousLayout = g_KeyboardLayout;
+    DWORD language = PRIMARYLANGID(LOWORD(g_Language));
+    if (language == LANG_CHINESE)
     {
-        DWORD SubLanguage = SUBLANGID(LOWORD(GLanguage));
-        GbVerticalCandidates = true;
-        GLanguageSymbol = L"\x4e2d";
-        if (SubLanguage != SUBLANG_CHINESE_TRADITIONAL)
+        DWORD subLanguage = SUBLANGID(LOWORD(g_Language));
+        g_VerticalCandidates = true;
+        g_LanguageSymbol = L"\x4e2d";
+        if (subLanguage != SUBLANG_CHINESE_TRADITIONAL)
         {
-            GLanguageSymbol = L"A";
-            if (SubLanguage == SUBLANG_CHINESE_SIMPLIFIED)
+            g_LanguageSymbol = L"A";
+            if (subLanguage == SUBLANG_CHINESE_SIMPLIFIED)
             {
-                GLanguageSymbol = L"\x4e2d";
-                GbVerticalCandidates = GetImeId(0) == 0;
+                g_LanguageSymbol = L"\x4e2d";
+                g_VerticalCandidates = GetIMEID(0) == 0;
             }
         }
     }
-    else if (Language == LANG_JAPANESE)
+    else if (language == LANG_JAPANESE)
     {
-        GbVerticalCandidates = true;
-        GLanguageSymbol = L"\x3042";
+        g_VerticalCandidates = true;
+        g_LanguageSymbol = L"\x3042";
     }
-    else if (Language == LANG_KOREAN)
+    else if (language == LANG_KOREAN)
     {
-        GbVerticalCandidates = false;
-        GLanguageSymbol = L"\xac00";
+        g_VerticalCandidates = false;
+        g_LanguageSymbol = L"\xac00";
     }
     else
-        GLanguageSymbol = L"A";
-    char CodePage[8];
-    GetLocaleInfoA(LOWORD(GLanguage), LOCALE_IDEFAULTANSICODEPAGE, CodePage, sizeof(CodePage));
-    GCodePage = ParseUnsigned(CodePage);
-    for (int Index = 0; Index < 256; ++Index)
-        GLeadBytes[Index] = (BYTE)IsDBCSLeadByteEx(GCodePage, (BYTE)Index);
+        g_LanguageSymbol = L"A";
+    char codePage[8];
+    GetLocaleInfoA(LOWORD(g_Language), LOCALE_IDEFAULTANSICODEPAGE, codePage, sizeof(codePage));
+    g_CodePage = ParseUnsigned(codePage);
+    for (int index = 0; index < 256; ++index)
+        g_LeadBytes[index] = (BYTE)IsDBCSLeadByteEx(g_CodePage, (BYTE)index);
 }
 
-void ImeUi_UpdateCandidateList(HWND Window)
+void IMEUI_UpdateCandidateList(HWND window)
 {
-    HIMC Context = ImmGetContext(Window);
-    if (!Context) return;
-    CANDIDATELIST* List;
-    GbShowReading = false;
-    if (!AllocateCandidates(Context, 0, &List)) return;
-    GCandidateSelection = (int)List->dwSelection;
-    GCandidateCount = (int)List->dwCount;
-    DWORD Start = 0;
-    if (LOWORD(GLanguage) == kLangIdChineseSimplified && GetImeId(0))
+    HIMC context = ImmGetContext(window);
+    if (!context) return;
+    CANDIDATELIST* list;
+    g_ShowReading = false;
+    if (!AllocateCandidates(context, 0, &list)) return;
+    g_CandidateSelection = (int)list->dwSelection;
+    g_CandidateCount = (int)list->dwCount;
+    DWORD start = 0;
+    if (LOWORD(g_Language) == LANG_ID_CHINESE_SIMPLIFIED && GetIMEID(0))
     {
-        DWORD Accumulated = 0;
-        DWORD Index = 0;
-        for (; Index < List->dwCount; ++Index)
+        DWORD accumulated = 0;
+        DWORD index = 0;
+        for (; index < list->dwCount; ++index)
         {
-            const wchar_t* Text = reinterpret_cast<const wchar_t*>(reinterpret_cast<BYTE*>(List) + List->dwOffset[Index]);
-            DWORD Length = (DWORD)wcslen(Text) + 1;
-            if (Accumulated + Length > 18)
+            const wchar_t* text = reinterpret_cast<const wchar_t*>(reinterpret_cast<BYTE*>(list) + list->dwOffset[index]);
+            DWORD length = (DWORD)wcslen(text) + 1;
+            if (accumulated + length > 18)
             {
-                if (Index > List->dwSelection) break;
-                Start = Index;
-                Accumulated = Length;
+                if (index > list->dwSelection) break;
+                start = index;
+                accumulated = length;
             }
-            else Accumulated += Length;
+            else accumulated += length;
         }
-        GCandidatePageSize = (int)(Index - Start);
+        g_CandidatePageSize = (int)(index - start);
     }
     else
     {
-        GCandidatePageSize = List->dwPageSize < 10 ? List->dwPageSize : 10;
-        Start = (List->dwSelection / GCandidatePageSize) * GCandidatePageSize;
+        g_CandidatePageSize = list->dwPageSize < 10 ? list->dwPageSize : 10;
+        start = (list->dwSelection / g_CandidatePageSize) * g_CandidatePageSize;
     }
-    if (LOWORD(GLanguage) == kLangIdChineseSimplified && !GetImeId(0))
-        GCandidateSelection = -1;
+    if (LOWORD(g_Language) == LANG_ID_CHINESE_SIMPLIFIED && !GetIMEID(0))
+        g_CandidateSelection = -1;
     else
-        GCandidateSelection -= Start;
-    memset(GCandidates, 0, sizeof(GCandidates));
-    DWORD DisplayIndex = 0;
-    for (DWORD Index = Start; Index < List->dwCount && DisplayIndex < (DWORD)GCandidatePageSize; ++Index)
+        g_CandidateSelection -= start;
+    memset(g_Candidates, 0, sizeof(g_Candidates));
+    DWORD displayIndex = 0;
+    for (DWORD index = start; index < list->dwCount && displayIndex < (DWORD)g_CandidatePageSize; ++index)
     {
-        const wchar_t* Text = reinterpret_cast<const wchar_t*>(reinterpret_cast<BYTE*>(List) + List->dwOffset[Index]);
-        FormatCandidate(GCandidates[DisplayIndex], (int)DisplayIndex + 1, Text);
-        ++DisplayIndex;
+        const wchar_t* text = reinterpret_cast<const wchar_t*>(reinterpret_cast<BYTE*>(list) + list->dwOffset[index]);
+        FormatCandidate(g_Candidates[displayIndex], (int)displayIndex + 1, text);
+        ++displayIndex;
     }
-    free(List);
-    ImmReleaseContext(Window, Context);
-    if (PRIMARYLANGID(LOWORD(GLanguage)) == LANG_KOREAN || (LOWORD(GLanguage) == kLangIdChineseTraditional && !GetImeId(0)))
-        GCandidateSelection = -1;
+    free(list);
+    ImmReleaseContext(window, context);
+    if (PRIMARYLANGID(LOWORD(g_Language)) == LANG_KOREAN || (LOWORD(g_Language) == LANG_ID_CHINESE_TRADITIONAL && !GetIMEID(0)))
+        g_CandidateSelection = -1;
 }
 
 // The reading-string records inside the private context data (INPUTCONTEXT::hPrivate) of the
 // legacy Chinese IMEs that have no GetReadingString export. Undocumented: each IME's own data,
-// with no SDK or DDK declaration; these are the layouts ImeUi_GetReadingString reads (the same
+// with no SDK or DDK declaration; these are the layouts IMEUI_GetReadingString reads (the same
 // ones the DirectX SDK's IME sample reads). Only the fields read are named.
 //
 // New Phonetic / ChanJie (CHT 4.2-4.4) and MSPY (CHS 4.1).
-struct FImeReadingRecord4
+struct IMEReadingRecord4
 {
-    unsigned char Unknown00[0x38];
-    unsigned char Reading[0x64];   // +0x38 the reading string, WCHARs
-    DWORD Length;                  // +0x9C characters in Reading
-    DWORD Error;                   // +0xA0 the first character in error
+    unsigned char unknown00[0x38];
+    unsigned char reading[0x64];   // +0x38 the reading string, WCHARs
+    DWORD length;                  // +0x9C characters in Reading
+    DWORD error;                   // +0xA0 the first character in error
 };
-static_assert(offsetof(FImeReadingRecord4, Length) == 0x9C, "reading record Length");
-static_assert(offsetof(FImeReadingRecord4, Error) == 0xA0, "reading record Error");
+static_assert(offsetof(IMEReadingRecord4, length) == 0x9C, "reading record Length");
+static_assert(offsetof(IMEReadingRecord4, error) == 0xA0, "reading record Error");
 
 // The typing record of CHT 5.0 (ANSI) and CHT 5.1 / 5.2, CHS 5.3 (Unicode): sixteen
 // characters of reading string, then its length and the first character in error.
-struct FImeTypingInfoA
+struct IMETypingInfoA
 {
-    unsigned char Unknown00[0x40];
-    unsigned char Reading[0x10];   // +0x40 chars
-    DWORD Length;                  // +0x50
-    DWORD Error;                   // +0x54
+    unsigned char unknown00[0x40];
+    unsigned char reading[0x10];   // +0x40 chars
+    DWORD length;                  // +0x50
+    DWORD error;                   // +0x54
 };
-static_assert(offsetof(FImeTypingInfoA, Length) == 0x50, "typing record A Length");
-static_assert(offsetof(FImeTypingInfoA, Error) == 0x54, "typing record A Error");
+static_assert(offsetof(IMETypingInfoA, length) == 0x50, "typing record A Length");
+static_assert(offsetof(IMETypingInfoA, error) == 0x54, "typing record A Error");
 
-struct FImeTypingInfoW
+struct IMETypingInfoW
 {
-    unsigned char Unknown00[0x40];
-    unsigned char Reading[0x20];   // +0x40 WCHARs
-    DWORD Length;                  // +0x60
-    DWORD Error;                   // +0x64
+    unsigned char unknown00[0x40];
+    unsigned char reading[0x20];   // +0x40 WCHARs
+    DWORD length;                  // +0x60
+    DWORD error;                   // +0x64
 };
-static_assert(offsetof(FImeTypingInfoW, Length) == 0x60, "typing record W Length");
-static_assert(offsetof(FImeTypingInfoW, Error) == 0x64, "typing record W Error");
+static_assert(offsetof(IMETypingInfoW, length) == 0x60, "typing record W Length");
+static_assert(offsetof(IMETypingInfoW, error) == 0x64, "typing record W Error");
 
-void ImeUi_GetReadingString(HWND Window)
+void IMEUI_GetReadingString(HWND window)
 {
-    DWORD Id = GetImeId(0);
-    if (!Id) return;
-    HIMC Context = ImmGetContext(Window);
-    if (!Context) return;
-    unsigned Length = 0;
-    unsigned Error = 0;
-    const BYTE* Text = NULL;
-    bool bUnicode = false;
-    INPUTCONTEXT* LockedContext = NULL;
-    BYTE* Private = NULL;
-    std::vector<wchar_t> Reading;
-    if (GGetReadingString)
+    DWORD id = GetIMEID(0);
+    if (!id) return;
+    HIMC context = ImmGetContext(window);
+    if (!context) return;
+    unsigned length = 0;
+    unsigned error = 0;
+    const BYTE* text = NULL;
+    bool unicode = false;
+    INPUTCONTEXT* lockedContext = NULL;
+    BYTE* privateObject = NULL;
+    std::vector<wchar_t> reading;
+    if (g_GetReadingString)
     {
-        BOOL bVertical;
-        UINT MaxLength;
-        Length = GGetReadingString(Context, 0, NULL, reinterpret_cast<int*>(&Error), &bVertical, &MaxLength);
-        if (Length)
+        BOOL vertical;
+        UINT maxLength;
+        length = g_GetReadingString(context, 0, NULL, reinterpret_cast<int*>(&error), &vertical, &maxLength);
+        if (length)
         {
-            Reading.resize(Length);
-            Length = GGetReadingString(Context, Length, Reading.data(), reinterpret_cast<int*>(&Error), &bVertical, &MaxLength);
-            Text = reinterpret_cast<const BYTE*>(Reading.data());
+            reading.resize(length);
+            length = g_GetReadingString(context, length, reading.data(), reinterpret_cast<int*>(&error), &vertical, &maxLength);
+            text = reinterpret_cast<const BYTE*>(reading.data());
         }
-        bUnicode = true;
-        GbHorizontalReading = !bVertical;
+        unicode = true;
+        g_HorizontalReading = !vertical;
     }
     else
     {
-        LockedContext = static_cast<INPUTCONTEXT*>(GLockImc(Context));
-        HIMCC PrivateHandle = LockedContext->hPrivate;
-        BYTE* Record = NULL;
-        switch (Id)
+        lockedContext = static_cast<INPUTCONTEXT*>(g_LockImc(context));
+        HIMCC privateHandle = lockedContext->hPrivate;
+        BYTE* record = NULL;
+        switch (id)
         {
         case 0x04020404:
         case 0x04030404:
         case 0x04040404:
-            Private = static_cast<BYTE*>(GLockImcc(PrivateHandle));
-            Record = *reinterpret_cast<BYTE**>(Private + 0x18);
-            if (Record) { const FImeReadingRecord4* Reading4 = reinterpret_cast<const FImeReadingRecord4*>(Record); Length = Reading4->Length; Error = Reading4->Error; Text = Reading4->Reading; bUnicode = true; }
+            privateObject = static_cast<BYTE*>(g_LockImcc(privateHandle));
+            record = *reinterpret_cast<BYTE**>(privateObject + 0x18);
+            if (record) { const IMEReadingRecord4* reading4 = reinterpret_cast<const IMEReadingRecord4*>(record); length = reading4->length; error = reading4->error; text = reading4->reading; unicode = true; }
             break;
         case 0x04010804:
         {
-            unsigned Offset = GetImeId(1) < 2 ? 0x1c : 0x20;
-            Private = static_cast<BYTE*>(GLockImcc(PrivateHandle));
-            Record = *reinterpret_cast<BYTE**>(Private + Offset);
-            if (!Record)
+            unsigned offset = GetIMEID(1) < 2 ? 0x1c : 0x20;
+            privateObject = static_cast<BYTE*>(g_LockImcc(privateHandle));
+            record = *reinterpret_cast<BYTE**>(privateObject + offset);
+            if (!record)
                 break;
 
-            const FImeReadingRecord4* Reading4 = reinterpret_cast<const FImeReadingRecord4*>(Record);
-            Length = Reading4->Length;
-            Error = Reading4->Error;
-            if (Error >= Length) Error = Length;
-            Text = Reading4->Reading;
-            bUnicode = true;
+            const IMEReadingRecord4* reading4 = reinterpret_cast<const IMEReadingRecord4*>(record);
+            length = reading4->length;
+            error = reading4->error;
+            if (error >= length) error = length;
+            text = reading4->reading;
+            unicode = true;
             break;
         }
         case 0x04020804:
-            Private = static_cast<BYTE*>(GLockImcc(PrivateHandle));
-            Record = *reinterpret_cast<BYTE**>(Private + 0x20);
-            if (Record)
+            privateObject = static_cast<BYTE*>(g_LockImcc(privateHandle));
+            record = *reinterpret_cast<BYTE**>(privateObject + 0x20);
+            if (record)
             {
-                bool bNt = GVersion.dwPlatformId == VER_PLATFORM_WIN32_NT;
-                Length = *reinterpret_cast<unsigned*>(Record + (bNt ? 0x60 : 0x50));
-                Error = *reinterpret_cast<unsigned*>(Record + (bNt ? 0x64 : 0x54));
-                Text = Record + 0x40;
-                bUnicode = bNt;
+                bool nt = g_Version.dwPlatformId == VER_PLATFORM_WIN32_NT;
+                length = *reinterpret_cast<unsigned*>(record + (nt ? 0x60 : 0x50));
+                error = *reinterpret_cast<unsigned*>(record + (nt ? 0x64 : 0x54));
+                text = record + 0x40;
+                unicode = nt;
             }
             break;
         case 0x05000404:
-            Private = static_cast<BYTE*>(GLockImcc(PrivateHandle));
-            Record = *reinterpret_cast<BYTE**>(Private + 0x0c);
-            if (Record) Record = *reinterpret_cast<BYTE**>(Record + 0x20);
-            if (Record) { const FImeTypingInfoA* Typing = reinterpret_cast<const FImeTypingInfoA*>(Record); Length = Typing->Length; Error = Typing->Error; Text = Typing->Reading; }
+            privateObject = static_cast<BYTE*>(g_LockImcc(privateHandle));
+            record = *reinterpret_cast<BYTE**>(privateObject + 0x0c);
+            if (record) record = *reinterpret_cast<BYTE**>(record + 0x20);
+            if (record) { const IMETypingInfoA* typing = reinterpret_cast<const IMETypingInfoA*>(record); length = typing->length; error = typing->error; text = typing->reading; }
             break;
         case 0x05010404:
         case 0x05020404:
         case 0x05030804:
-            Private = static_cast<BYTE*>(GLockImcc(PrivateHandle));
-            Record = *reinterpret_cast<BYTE**>(Private + 4);
-            if (Record) Record = *reinterpret_cast<BYTE**>(Record + 0x18);
-            if (Record) { const FImeTypingInfoW* Typing = reinterpret_cast<const FImeTypingInfoW*>(Record); Length = Typing->Length; Error = Typing->Error; Text = Typing->Reading; bUnicode = true; }
+            privateObject = static_cast<BYTE*>(g_LockImcc(privateHandle));
+            record = *reinterpret_cast<BYTE**>(privateObject + 4);
+            if (record) record = *reinterpret_cast<BYTE**>(record + 0x18);
+            if (record) { const IMETypingInfoW* typing = reinterpret_cast<const IMETypingInfoW*>(record); length = typing->length; error = typing->error; text = typing->reading; unicode = true; }
             break;
         }
-        for (int Index = 0; Index < 4; ++Index) GCandidates[Index][0] = 0;
+        for (int index = 0; index < 4; ++index) g_Candidates[index][0] = 0;
     }
-    GCandidateSelection = -1;
-    GCandidateCount = Length;
-    unsigned DisplayIndex = 0;
-    if (bUnicode)
+    g_CandidateSelection = -1;
+    g_CandidateCount = length;
+    unsigned displayIndex = 0;
+    if (unicode)
     {
-        for (; DisplayIndex < Length; ++DisplayIndex)
+        for (; displayIndex < length; ++displayIndex)
         {
-            if (Error <= DisplayIndex && GCandidateSelection == -1) GCandidateSelection = DisplayIndex;
-            GCandidates[DisplayIndex][0] = reinterpret_cast<const wchar_t*>(Text)[DisplayIndex];
-            GCandidates[DisplayIndex][1] = 0;
+            if (error <= displayIndex && g_CandidateSelection == -1) g_CandidateSelection = displayIndex;
+            g_Candidates[displayIndex][0] = reinterpret_cast<const wchar_t*>(text)[displayIndex];
+            g_Candidates[displayIndex][1] = 0;
         }
     }
     else
     {
-        for (unsigned ByteIndex = 0; ByteIndex < Length; ++ByteIndex)
+        for (unsigned byteIndex = 0; byteIndex < length; ++byteIndex)
         {
-            if (Error <= ByteIndex && GCandidateSelection == -1) GCandidateSelection = DisplayIndex;
-            bool bLead = GLeadBytes[Text[ByteIndex]] != 0;
-            MultiByteToWideChar(GCodePage, 0, reinterpret_cast<const char*>(Text + ByteIndex), bLead ? 2 : 1, GCandidates[DisplayIndex], 1);
-            if (bLead) ++ByteIndex;
-            ++DisplayIndex;
+            if (error <= byteIndex && g_CandidateSelection == -1) g_CandidateSelection = displayIndex;
+            bool lead = g_LeadBytes[text[byteIndex]] != 0;
+            MultiByteToWideChar(g_CodePage, 0, reinterpret_cast<const char*>(text + byteIndex), lead ? 2 : 1, g_Candidates[displayIndex], 1);
+            if (lead) ++byteIndex;
+            ++displayIndex;
         }
-        GCandidateCount = DisplayIndex;
+        g_CandidateCount = displayIndex;
     }
-    GCandidates[DisplayIndex][0] = 0;
-    if (!GGetReadingString)
+    g_Candidates[displayIndex][0] = 0;
+    if (!g_GetReadingString)
     {
-        GUnlockImcc(LockedContext->hPrivate);
-        GUnlockImc(Context);
-        UpdateReadingOrientation(Id);
+        g_UnlockImcc(lockedContext->hPrivate);
+        g_UnlockImc(context);
+        UpdateReadingOrientation(id);
     }
-    ImmReleaseContext(Window, Context);
-    GbShowReading = true;
-    if (GbHorizontalReading) AssembleReading();
-    GCandidatePageSize = 10;
+    ImmReleaseContext(window, context);
+    g_ShowReading = true;
+    if (g_HorizontalReading) AssembleReading();
+    g_CandidatePageSize = 10;
 }
 
-DWORD ImeUi_GetCodePage()
+DWORD IMEUI_GetCodePage()
 {
-    return GCodePage;
+    return g_CodePage;
 }
 
-static DWORD GLastCaretTick = 0;
-static bool GbCaretVisible = false;
-static wchar_t GRenderedComposition[256] = {};
+static DWORD g_LastCaretTick = 0;
+static bool g_CaretVisible = false;
+static wchar_t g_RenderedComposition[256] = {};
 
-static void DrawCompositionCaret(int X, int Y, int Height)
+static void DrawCompositionCaret(int x, int y, int height)
 {
-    if (GbCaretVisible) GDrawRect(X, Y + 1, X + 2, Y + Height - 1, GCompositionColor);
+    if (g_CaretVisible) g_DrawRect(x, y + 1, x + 2, y + height - 1, g_CompositionColor);
 }
 
-void ImeUi_Render(bool bDrawComposition, bool bShowToolbar)
+void IMEUI_Render(bool drawComposition, bool showToolbar)
 {
-    if (!GbInitialized || !GbEnabled || !GCompositionFont || (!bDrawComposition && !bShowToolbar)) return;
-    if (GSupportLevel == 2 && !bShowToolbar) return;
-    if (bShowToolbar) ImeUi_RenderToolbar(GAppearance, GBounding, GScreenWidth, GScreenHeight, GImeState, GLanguage, GLanguageSymbol);
-    DWORD Tick = GetTickCount();
-    if (Tick - GLastCaretTick > GCaretBlinkInterval)
+    if (!g_Initialized || !g_Enabled || !g_CompositionFont || (!drawComposition && !showToolbar)) return;
+    if (g_SupportLevel == 2 && !showToolbar) return;
+    if (showToolbar) IMEUI_RenderToolbar(g_Appearance, g_Bounding, g_ScreenWidth, g_ScreenHeight, g_IMEState, g_Language, g_LanguageSymbol);
+    DWORD tick = GetTickCount();
+    if (tick - g_LastCaretTick > g_CaretBlinkInterval)
     {
-        GbCaretVisible = !GbCaretVisible;
-        GLastCaretTick = Tick;
+        g_CaretVisible = !g_CaretVisible;
+        g_LastCaretTick = tick;
     }
-    GCompositionFont->SetColor(GCompositionColor);
-    int Length = (int)wcslen(GComposition);
-    int X = GPosition.x;
-    int Y = GPosition.y;
-    int SpaceWidth = 0;
-    int FontHeight = 0;
-    GCompositionFont->GetTextExtent(L" ", &SpaceWidth, &FontHeight);
-    if (GSupportLevel == 3 && GClientCaret && GComposition[0])
+    g_CompositionFont->SetColor(g_CompositionColor);
+    int length = (int)wcslen(g_Composition);
+    int x = g_Position.x;
+    int y = g_Position.y;
+    int spaceWidth = 0;
+    int fontHeight = 0;
+    g_CompositionFont->GetTextExtent(L" ", &spaceWidth, &fontHeight);
+    if (g_SupportLevel == 3 && g_ClientCaret && g_Composition[0])
     {
-        wchar_t Saved = GComposition[GClientCaret];
-        GComposition[GClientCaret] = 0;
-        int Width;
-        int Height;
-        GCompositionFont->GetTextExtent(GComposition, &Width, &Height);
-        X -= Width;
-        GComposition[GClientCaret] = Saved;
+        wchar_t saved = g_Composition[g_ClientCaret];
+        g_Composition[g_ClientCaret] = 0;
+        int width;
+        int height;
+        g_CompositionFont->GetTextExtent(g_Composition, &width, &height);
+        x -= width;
+        g_Composition[g_ClientCaret] = saved;
     }
-    int StartX = X;
-    int AnchorX = 0;
-    int AnchorY = 0;
-    int RenderedLength = 0;
-    int Index = 0;
-    if (PRIMARYLANGID(LOWORD(GLanguage)) != LANG_KOREAN || GbCaretVisible)
+    int startX = x;
+    int anchorX = 0;
+    int anchorY = 0;
+    int renderedLength = 0;
+    int index = 0;
+    if (PRIMARYLANGID(LOWORD(g_Language)) != LANG_KOREAN || g_CaretVisible)
     {
-        for (; Index < Length; ++Index)
+        for (; index < length; ++index)
         {
-            int PreviousX = X;
-            wchar_t Saved = GComposition[Index + 1];
-            GComposition[Index + 1] = 0;
-            int Width;
-            GCompositionFont->GetTextExtent(GComposition, &Width, &FontHeight);
-            X = Width + StartX;
-            GComposition[Index + 1] = Saved;
-            DWORD Background = 0;
-            bool bTarget = false;
-            BYTE Attribute = GCompositionAttributes[Index];
-            if (Attribute <= 4)
+            int previousX = x;
+            wchar_t saved = g_Composition[index + 1];
+            g_Composition[index + 1] = 0;
+            int width;
+            g_CompositionFont->GetTextExtent(g_Composition, &width, &fontHeight);
+            x = width + startX;
+            g_Composition[index + 1] = saved;
+            DWORD background = 0;
+            bool target = false;
+            BYTE attribute = g_CompositionAttributes[index];
+            if (attribute <= 4)
             {
-                Background = GCompositionBackgrounds[Attribute];
-                if (Attribute == ATTR_TARGET_CONVERTED && LOWORD(GetImeId(0)) != kLangIdChineseSimplified) bTarget = true;
+                background = g_CompositionBackgrounds[attribute];
+                if (attribute == ATTR_TARGET_CONVERTED && LOWORD(GetIMEID(0)) != LANG_ID_CHINESE_SIMPLIFIED) target = true;
             }
-            if (GSupportLevel == 3)
+            if (g_SupportLevel == 3)
             {
-                if (bDrawComposition && PreviousX >= GBounding.left && PreviousX <= GBounding.right)
-                    GDrawRect(PreviousX, Y, X, Y + FontHeight, Background);
+                if (drawComposition && previousX >= g_Bounding.left && previousX <= g_Bounding.right)
+                    g_DrawRect(previousX, y, x, y + fontHeight, background);
             }
-            else if (GSupportLevel == 2)
+            else if (g_SupportLevel == 2)
             {
-                GDrawRect(PreviousX, Y, X, Y + FontHeight, Background);
-                if (RenderedLength < 251) GRenderedComposition[RenderedLength++] = GComposition[Index];
-                if (Index == GClientCaret) DrawCompositionCaret(PreviousX, Y, FontHeight);
+                g_DrawRect(previousX, y, x, y + fontHeight, background);
+                if (renderedLength < 251) g_RenderedComposition[renderedLength++] = g_Composition[index];
+                if (index == g_ClientCaret) DrawCompositionCaret(previousX, y, fontHeight);
             }
-            if ((bTarget && !AnchorX) || (LOWORD(GetImeId(0)) == kLangIdChineseSimplified && Index == GCompositionCursor))
+            if ((target && !anchorX) || (LOWORD(GetIMEID(0)) == LANG_ID_CHINESE_SIMPLIFIED && index == g_CompositionCursor))
             {
-                AnchorX = PreviousX;
-                AnchorY = Y;
+                anchorX = previousX;
+                anchorY = y;
             }
         }
     }
-    if (GSupportLevel == 2)
+    if (g_SupportLevel == 2)
     {
-        if (Length && Index == GClientCaret) DrawCompositionCaret(X, Y, FontHeight);
-        GRenderedComposition[RenderedLength] = 0;
-        GRenderedComposition[RenderedLength + 1] = 0;
-        int LineX = GPosition.x;
-        int LineY = GPosition.y;
-        wchar_t* Line = GRenderedComposition;
-        while (*Line && Line - GRenderedComposition < 256)
+        if (length && index == g_ClientCaret) DrawCompositionCaret(x, y, fontHeight);
+        g_RenderedComposition[renderedLength] = 0;
+        g_RenderedComposition[renderedLength + 1] = 0;
+        int lineX = g_Position.x;
+        int lineY = g_Position.y;
+        wchar_t* line = g_RenderedComposition;
+        while (*line && line - g_RenderedComposition < 256)
         {
-            GCompositionFont->SetPosition(LineX, LineY);
-            GCompositionFont->Draw(Line);
-            Line += wcslen(Line) + 1;
-            LineY += FontHeight;
-            LineX = GBounding.left;
+            g_CompositionFont->SetPosition(lineX, lineY);
+            g_CompositionFont->Draw(line);
+            line += wcslen(line) + 1;
+            lineY += fontHeight;
+            lineX = g_Bounding.left;
         }
     }
-    if (!bShowToolbar || !GCandidateCount || !GCandidates[0][0]) return;
-    if (!AnchorX) { AnchorX = GPosition.x; AnchorY = GPosition.y; }
-    int DigitWidth = 0;
-    int MaxWidth = 0;
-    int MaxHeight = 0;
-    GCompositionFont->GetTextExtent(L"0", &DigitWidth, &MaxHeight);
-    GCompositionFont->GetTextExtent(L" ", &SpaceWidth, &MaxHeight);
-    int Padding = (unsigned)(SpaceWidth + 1) >> 1;
-    int Widths[10];
-    int TotalWidth = 0;
-    if (GbShowReading && GbHorizontalReading)
-        GCompositionFont->GetTextExtent(GReading, &MaxWidth, &MaxHeight);
+    if (!showToolbar || !g_CandidateCount || !g_Candidates[0][0]) return;
+    if (!anchorX) { anchorX = g_Position.x; anchorY = g_Position.y; }
+    int digitWidth = 0;
+    int maxWidth = 0;
+    int maxHeight = 0;
+    g_CompositionFont->GetTextExtent(L"0", &digitWidth, &maxHeight);
+    g_CompositionFont->GetTextExtent(L" ", &spaceWidth, &maxHeight);
+    int padding = (unsigned)(spaceWidth + 1) >> 1;
+    int widths[10];
+    int totalWidth = 0;
+    if (g_ShowReading && g_HorizontalReading)
+        g_CompositionFont->GetTextExtent(g_Reading, &maxWidth, &maxHeight);
     else
     {
-        for (int CandidateIndex = 0; GCandidates[CandidateIndex][0] && CandidateIndex < GCandidatePageSize; ++CandidateIndex)
+        for (int candidateIndex = 0; g_Candidates[candidateIndex][0] && candidateIndex < g_CandidatePageSize; ++candidateIndex)
         {
-            int Width;
-            int Height;
-            GCompositionFont->GetTextExtent(GCandidates[CandidateIndex], &Width, &Height);
-            if (Width > MaxWidth) MaxWidth = Width;
-            if (Height > MaxHeight) MaxHeight = Height;
-            Widths[CandidateIndex] = Width;
-            TotalWidth += Width;
+            int width;
+            int height;
+            g_CompositionFont->GetTextExtent(g_Candidates[candidateIndex], &width, &height);
+            if (width > maxWidth) maxWidth = width;
+            if (height > maxHeight) maxHeight = height;
+            widths[candidateIndex] = width;
+            totalWidth += width;
         }
     }
-    int Count = GbShowReading && GCandidateCount < GCandidatePageSize ? GCandidateCount : GCandidatePageSize;
-    int OuterHeight = (GbVerticalCandidates && (!GbShowReading || !GbHorizontalReading) ? Count * MaxHeight : MaxHeight) + 2;
-    if ((unsigned)(AnchorY + FontHeight + OuterHeight) > (unsigned)GScreenHeight) AnchorY -= OuterHeight;
-    else AnchorY += FontHeight;
-    if (AnchorY < 0) AnchorY = 0;
-    int OuterWidth;
-    if (!GbShowReading && LOWORD(GetImeId(0)) == kLangIdChineseSimplified) OuterWidth = TotalWidth + Count * Padding;
-    else if (GbShowReading && GbHorizontalReading) OuterWidth = MaxWidth + Padding * 2 + 2;
-    else if (!GbVerticalCandidates && !GbShowReading) OuterWidth = (MaxWidth + 1) * Count + 1;
-    else OuterWidth = MaxWidth + Padding * 2 + 2;
-    if (AnchorX < 0) AnchorX = 0;
-    int Right = AnchorX + OuterWidth;
-    int Bottom = AnchorY + OuterHeight;
-    GDrawRect(AnchorX, AnchorY, Right, Bottom, GAppearance.CandidateSelectedTextColor);
-    int InnerX = AnchorX + 1;
-    int InnerY = AnchorY + 1;
-    --Right;
-    --Bottom;
-    if (!GbShowReading && LOWORD(GetImeId(0)) != kLangIdChineseSimplified)
+    int count = g_ShowReading && g_CandidateCount < g_CandidatePageSize ? g_CandidateCount : g_CandidatePageSize;
+    int outerHeight = (g_VerticalCandidates && (!g_ShowReading || !g_HorizontalReading) ? count * maxHeight : maxHeight) + 2;
+    if ((unsigned)(anchorY + fontHeight + outerHeight) > (unsigned)g_ScreenHeight) anchorY -= outerHeight;
+    else anchorY += fontHeight;
+    if (anchorY < 0) anchorY = 0;
+    int outerWidth;
+    if (!g_ShowReading && LOWORD(GetIMEID(0)) == LANG_ID_CHINESE_SIMPLIFIED) outerWidth = totalWidth + count * padding;
+    else if (g_ShowReading && g_HorizontalReading) outerWidth = maxWidth + padding * 2 + 2;
+    else if (!g_VerticalCandidates && !g_ShowReading) outerWidth = (maxWidth + 1) * count + 1;
+    else outerWidth = maxWidth + padding * 2 + 2;
+    if (anchorX < 0) anchorX = 0;
+    int right = anchorX + outerWidth;
+    int bottom = anchorY + outerHeight;
+    g_DrawRect(anchorX, anchorY, right, bottom, g_Appearance.candidateSelectedTextColor);
+    int innerX = anchorX + 1;
+    int innerY = anchorY + 1;
+    --right;
+    --bottom;
+    if (!g_ShowReading && LOWORD(GetIMEID(0)) != LANG_ID_CHINESE_SIMPLIFIED)
     {
-        if (!GbVerticalCandidates)
+        if (!g_VerticalCandidates)
         {
-            int CellX = InnerX;
-            for (int CandidateIndex = 0; CandidateIndex < Count; ++CandidateIndex)
+            int cellX = innerX;
+            for (int candidateIndex = 0; candidateIndex < count; ++candidateIndex)
             {
-                GDrawRect(CellX, InnerY, CellX + MaxWidth, Bottom, GAppearance.CandidateTextColor);
-                CellX += MaxWidth + 1;
+                g_DrawRect(cellX, innerY, cellX + maxWidth, bottom, g_Appearance.candidateTextColor);
+                cellX += maxWidth + 1;
             }
         }
         else
         {
-            int Divider = InnerX + ((unsigned)SpaceWidth >> 1) + Padding + DigitWidth - 1;
-            GDrawRect(InnerX, InnerY, Divider, Bottom, GAppearance.CandidateTextColor);
-            GDrawRect(Divider + 1, InnerY, Right, Bottom, GAppearance.CandidateTextColor);
+            int divider = innerX + ((unsigned)spaceWidth >> 1) + padding + digitWidth - 1;
+            g_DrawRect(innerX, innerY, divider, bottom, g_Appearance.candidateTextColor);
+            g_DrawRect(divider + 1, innerY, right, bottom, g_Appearance.candidateTextColor);
         }
     }
-    else GDrawRect(InnerX, InnerY, Right, Bottom, GAppearance.CandidateTextColor);
-    DWORD InverseColor = ~(GCandidateColor & 0xffffff) - 0x01000000;
-    if (GbShowReading && GbHorizontalReading)
+    else g_DrawRect(innerX, innerY, right, bottom, g_Appearance.candidateTextColor);
+    DWORD inverseColor = ~(g_CandidateColor & 0xffffff) - 0x01000000;
+    if (g_ShowReading && g_HorizontalReading)
     {
-        int TextX = InnerX + Padding;
-        int LeftWidth = -1;
-        if (GReadingSelection >= 0)
+        int textX = innerX + padding;
+        int leftWidth = -1;
+        if (g_ReadingSelection >= 0)
         {
-            wchar_t Prefix[256];
-            wcscpy(Prefix, GReading);
-            Prefix[GReadingSelection + 1] = 0;
-            int RightWidth;
-            int Height;
-            GCompositionFont->GetTextExtent(Prefix, &RightWidth, &Height);
-            wchar_t Saved = Prefix[GReadingSelection];
-            Prefix[GReadingSelection] = 0;
-            GCompositionFont->GetTextExtent(Prefix, &LeftWidth, &Height);
-            Prefix[GReadingSelection] = Saved;
-            GDrawRect(TextX + LeftWidth, InnerY, TextX + RightWidth, InnerY + MaxHeight, GAppearance.CandidateSelectedTextColor);
+            wchar_t prefix[256];
+            wcscpy(prefix, g_Reading);
+            prefix[g_ReadingSelection + 1] = 0;
+            int rightWidth;
+            int height;
+            g_CompositionFont->GetTextExtent(prefix, &rightWidth, &height);
+            wchar_t saved = prefix[g_ReadingSelection];
+            prefix[g_ReadingSelection] = 0;
+            g_CompositionFont->GetTextExtent(prefix, &leftWidth, &height);
+            prefix[g_ReadingSelection] = saved;
+            g_DrawRect(textX + leftWidth, innerY, textX + rightWidth, innerY + maxHeight, g_Appearance.candidateSelectedTextColor);
         }
-        GCompositionFont->SetPosition(TextX, InnerY);
-        GCompositionFont->SetColor(GCandidateColor);
-        GCompositionFont->Draw(GReading);
-        if (LeftWidth < 0)
+        g_CompositionFont->SetPosition(textX, innerY);
+        g_CompositionFont->SetColor(g_CandidateColor);
+        g_CompositionFont->Draw(g_Reading);
+        if (leftWidth < 0)
             return;
 
-        GCompositionFont->SetPosition(TextX + LeftWidth, InnerY);
-        GCompositionFont->SetColor(InverseColor);
-        wchar_t Selected[256];
-        wcscpy(Selected, GReading);
-        Selected[GReadingSelection + 1] = 0;
-        GCompositionFont->Draw(Selected + GReadingSelection);
+        g_CompositionFont->SetPosition(textX + leftWidth, innerY);
+        g_CompositionFont->SetColor(inverseColor);
+        wchar_t selected[256];
+        wcscpy(selected, g_Reading);
+        selected[g_ReadingSelection + 1] = 0;
+        g_CompositionFont->Draw(selected + g_ReadingSelection);
         return;
     }
-    for (int CandidateIndex = 0; CandidateIndex < GCandidatePageSize; ++CandidateIndex)
+    for (int candidateIndex = 0; candidateIndex < g_CandidatePageSize; ++candidateIndex)
     {
-        if (CandidateIndex >= GCandidateCount) return;
-        if (CandidateIndex == GCandidateSelection)
+        if (candidateIndex >= g_CandidateCount) return;
+        if (candidateIndex == g_CandidateSelection)
         {
-            GCompositionFont->SetColor(InverseColor);
-            if (!GbShowReading && !GbVerticalCandidates)
-                GDrawRect(InnerX, InnerY, InnerX + Widths[CandidateIndex], InnerY + MaxHeight, GAppearance.CandidateSelectedTextColor);
+            g_CompositionFont->SetColor(inverseColor);
+            if (!g_ShowReading && !g_VerticalCandidates)
+                g_DrawRect(innerX, innerY, innerX + widths[candidateIndex], innerY + maxHeight, g_Appearance.candidateSelectedTextColor);
             else
-                GDrawRect(InnerX, InnerY + MaxHeight * CandidateIndex, InnerX + OuterWidth - 1, InnerY + MaxHeight * (CandidateIndex + 1), GAppearance.CandidateSelectedTextColor);
+                g_DrawRect(innerX, innerY + maxHeight * candidateIndex, innerX + outerWidth - 1, innerY + maxHeight * (candidateIndex + 1), g_Appearance.candidateSelectedTextColor);
         }
-        else GCompositionFont->SetColor(GCandidateColor);
-        if (GCandidates[CandidateIndex][0])
+        else g_CompositionFont->SetColor(g_CandidateColor);
+        if (g_Candidates[candidateIndex][0])
         {
-            if (!GbShowReading && !GbVerticalCandidates)
-                GCompositionFont->SetPosition(InnerX + ((unsigned)SpaceWidth >> 1), InnerY);
-            else GCompositionFont->SetPosition(InnerX + Padding, InnerY + MaxHeight * CandidateIndex);
-            GCompositionFont->Draw(GCandidates[CandidateIndex]);
+            if (!g_ShowReading && !g_VerticalCandidates)
+                g_CompositionFont->SetPosition(innerX + ((unsigned)spaceWidth >> 1), innerY);
+            else g_CompositionFont->SetPosition(innerX + padding, innerY + maxHeight * candidateIndex);
+            g_CompositionFont->Draw(g_Candidates[candidateIndex]);
         }
-        if (!GbShowReading && !GbVerticalCandidates)
-            InnerX += LOWORD(GetImeId(0)) == kLangIdChineseSimplified ? Widths[CandidateIndex] + Padding : MaxWidth + 1;
+        if (!g_ShowReading && !g_VerticalCandidates)
+            innerX += LOWORD(GetIMEID(0)) == LANG_ID_CHINESE_SIMPLIFIED ? widths[candidateIndex] + padding : maxWidth + 1;
     }
 }
 
-int ImeUi_ProcessMessage(HWND Window, UINT MessageId, WPARAM MessageParam, LPARAM MessageData, BOOL* Handled)
+int IMEUI_ProcessMessage(HWND window, UINT messageID, WPARAM messageParam, LPARAM messageData, BOOL* handled)
 {
-    *Handled = FALSE;
-    if (!GbInitialized || GbDisabled) return 0;
-    switch (MessageId)
+    *handled = FALSE;
+    if (!g_Initialized || g_Disabled) return 0;
+    switch (messageID)
     {
     case WM_INPUTLANGCHANGE:
         {
-            DWORD OldLanguage = PRIMARYLANGID(LOWORD(GLanguage));
-            ImeUi_GetState();
-            DWORD NewLanguage = PRIMARYLANGID(LOWORD(GLanguage));
-            if (OldLanguage != NewLanguage)
+            DWORD oldLanguage = PRIMARYLANGID(LOWORD(g_Language));
+            IMEUI_GetState();
+            DWORD newLanguage = PRIMARYLANGID(LOWORD(g_Language));
+            if (oldLanguage != newLanguage)
             {
-                DWORD Requested = GRequestedSupportLevel;
-                ImeUi_SetSupportLevel(NewLanguage == LANG_KOREAN ? 3 : Requested);
-                GRequestedSupportLevel = Requested;
+                DWORD requested = g_RequestedSupportLevel;
+                IMEUI_SetSupportLevel(newLanguage == LANG_KOREAN ? 3 : requested);
+                g_RequestedSupportLevel = requested;
             }
             SetupReadingApi();
-            if (!GShowReadingWindow)
+            if (!g_ShowReadingWindow)
                 return 0;
 
-            HIMC Context = ImmGetContext(GWindow);
-            if (Context)
+            HIMC context = ImmGetContext(g_Window);
+            if (context)
             {
-                GShowReadingWindow(Context, FALSE);
-                ImmReleaseContext(GWindow, Context);
+                g_ShowReadingWindow(context, FALSE);
+                ImmReleaseContext(g_Window, context);
             }
             return 0;
         }
@@ -889,452 +889,452 @@ int ImeUi_ProcessMessage(HWND Window, UINT MessageId, WPARAM MessageParam, LPARA
     case WM_KEYUP:
     case WM_SYSKEYUP:
         {
-            static DWORD ModifierState[3] = { 0x80000000, 0x80000000, 0x80000000 };
-            if (MessageId == WM_KEYUP || MessageId == WM_SYSKEYUP)
+            static DWORD modifierState[3] = { 0x80000000, 0x80000000, 0x80000000 };
+            if (messageID == WM_KEYUP || messageID == WM_SYSKEYUP)
             {
-                unsigned Modifier = 0;
-                for (; Modifier < 3; ++Modifier)
+                unsigned modifier = 0;
+                for (; modifier < 3; ++modifier)
                 {
-                    unsigned Key = Modifier == 0 ? VK_MENU : Modifier == 1 ? VK_CONTROL : VK_SHIFT;
-                    if (!(ModifierState[Modifier] & 0x80000000) && MessageParam != Key && GetAsyncKeyState(Key) >= 0)
+                    unsigned key = modifier == 0 ? VK_MENU : modifier == 1 ? VK_CONTROL : VK_SHIFT;
+                    if (!(modifierState[modifier] & 0x80000000) && messageParam != key && GetAsyncKeyState(key) >= 0)
                     {
-                        PostMessageA(GetFocus(), WM_KEYUP, Key, (ModifierState[Modifier] & 0x01ff0000) | 0xc0000001);
+                        PostMessageA(GetFocus(), WM_KEYUP, key, (modifierState[modifier] & 0x01ff0000) | 0xc0000001);
                         break;
                     }
                 }
             }
-            if (MessageParam == VK_MENU) ModifierState[0] = (DWORD)MessageData;
-            else if (MessageParam == VK_CONTROL) ModifierState[1] = (DWORD)MessageData;
-            else if (MessageParam == VK_SHIFT) ModifierState[2] = (DWORD)MessageData;
+            if (messageParam == VK_MENU) modifierState[0] = (DWORD)messageData;
+            else if (messageParam == VK_CONTROL) modifierState[1] = (DWORD)messageData;
+            else if (messageParam == VK_SHIFT) modifierState[2] = (DWORD)messageData;
             return 0;
         }
     case WM_IME_SETCONTEXT:
         return 0;
     case WM_IME_STARTCOMPOSITION:
         ResetComposition();
-        *Handled = TRUE;
+        *handled = TRUE;
         return 0;
     case WM_IME_ENDCOMPOSITION:
-        RemoveComposition(GWindow, true, 0);
+        RemoveComposition(g_Window, true, 0);
         ResetComposition();
         return 0;
     case WM_IME_COMPOSITION:
         {
-            *Handled = TRUE;
-            HIMC Context = ImmGetContext(Window);
-            if (!Context) return 0;
-            wchar_t Text[256];
-            if (MessageData & GCS_RESULTSTR)
+            *handled = TRUE;
+            HIMC context = ImmGetContext(window);
+            if (!context) return 0;
+            wchar_t text[256];
+            if (messageData & GCS_RESULTSTR)
             {
-                DWORD Size = GetComposition(Context, GCS_RESULTSTR, Text, 256);
-                Text[(Size & ~1u) / 2] = 0;
-                int Length = (int)wcslen(Text);
-                RemoveComposition(GWindow, false, Length);
-                wcscpy(GComposition, Text);
+                DWORD size = GetComposition(context, GCS_RESULTSTR, text, 256);
+                text[(size & ~1u) / 2] = 0;
+                int length = (int)wcslen(text);
+                RemoveComposition(g_Window, false, length);
+                wcscpy(g_Composition, text);
                 SendComposition();
                 ResetComposition();
             }
-            if (MessageData & GCS_COMPSTR)
+            if (messageData & GCS_COMPSTR)
             {
-                DWORD Size = GetComposition(Context, GCS_COMPSTR, Text, 256);
-                Text[(Size & ~1u) / 2] = 0;
-                int Length = (int)wcslen(Text);
-                RemoveComposition(GWindow, false, Length);
-                wcscpy(GComposition, Text);
-                LONG AttributeSize = GetComposition(Context, GCS_COMPATTR, GCompositionAttributes, 256);
-                GCompositionAttributes[AttributeSize] = 0;
-                if (LOWORD(GLanguage) == kLangIdChineseTraditional && !GetImeId(0))
+                DWORD size = GetComposition(context, GCS_COMPSTR, text, 256);
+                text[(size & ~1u) / 2] = 0;
+                int length = (int)wcslen(text);
+                RemoveComposition(g_Window, false, length);
+                wcscpy(g_Composition, text);
+                LONG attributeSize = GetComposition(context, GCS_COMPATTR, g_CompositionAttributes, 256);
+                g_CompositionAttributes[attributeSize] = 0;
+                if (LOWORD(g_Language) == LANG_ID_CHINESE_TRADITIONAL && !GetIMEID(0))
                 {
-                    if (!Length) GCandidateCount = 0;
+                    if (!length) g_CandidateCount = 0;
                     else
                     {
-                        GCandidateCount = 4;
-                        GCandidateSelection = -1;
-                        for (int Index = 3; Index >= 0; --Index)
+                        g_CandidateCount = 4;
+                        g_CandidateSelection = -1;
+                        for (int index = 3; index >= 0; --index)
                         {
-                            GCandidates[Index][0] = Index < Length ? GComposition[Index] : 0;
-                            if (Index < Length) GCandidates[Index][1] = 0;
+                            g_Candidates[index][0] = index < length ? g_Composition[index] : 0;
+                            if (index < length) g_Candidates[index][1] = 0;
                         }
-                        memset(GComposition, 0, 8);
-                        GCandidatePageSize = 10;
-                        GbShowReading = true;
+                        memset(g_Composition, 0, 8);
+                        g_CandidatePageSize = 10;
+                        g_ShowReading = true;
                         UpdateReadingOrientation(0);
-                        if (GbHorizontalReading) AssembleReading();
+                        if (g_HorizontalReading) AssembleReading();
                     }
                 }
-                GClientCaret = GetComposition(Context, GCS_CURSORPOS, NULL, 0);
-                GCompositionCursor = GClientCaret;
-                if (GSupportLevel == 3)
+                g_ClientCaret = GetComposition(context, GCS_CURSORPOS, NULL, 0);
+                g_CompositionCursor = g_ClientCaret;
+                if (g_SupportLevel == 3)
                 {
                     SendComposition();
-                    SendKey(VK_LEFT, (unsigned)wcslen(GComposition + GClientCaret));
+                    SendKey(VK_LEFT, (unsigned)wcslen(g_Composition + g_ClientCaret));
                 }
             }
-            ImmReleaseContext(Window, Context);
+            ImmReleaseContext(window, context);
             return 0;
         }
     case WM_IME_NOTIFY:
-        switch (MessageParam)
+        switch (messageParam)
         {
         case IMN_SETCONVERSIONMODE:
         case IMN_SETOPENSTATUS:
-            ImeUi_GetState();
+            IMEUI_GetState();
             return 0;
         case IMN_OPENCANDIDATE:
         case IMN_CHANGECANDIDATE:
-            GbCandidateListOpen = true;
-            *Handled = TRUE;
-            ImeUi_UpdateCandidateList(Window);
+            g_CandidateListOpen = true;
+            *handled = TRUE;
+            IMEUI_UpdateCandidateList(window);
             return 0;
         case IMN_CLOSECANDIDATE:
-            GbCandidateListOpen = false;
-            if (!GbShowReading)
+            g_CandidateListOpen = false;
+            if (!g_ShowReading)
             {
-                GCandidateCount = 0;
-                memset(GCandidates, 0, sizeof(GCandidates));
-                *Handled = TRUE;
+                g_CandidateCount = 0;
+                memset(g_Candidates, 0, sizeof(g_Candidates));
+                *handled = TRUE;
             }
             return 0;
         case IMN_PRIVATE:
             {
-                if (!GbCandidateListOpen) ImeUi_GetReadingString(Window);
-                DWORD Id = GetImeId(0);
-                bool bHandled;
-                switch (Id)
+                if (!g_CandidateListOpen) IMEUI_GetReadingString(window);
+                DWORD id = GetIMEID(0);
+                bool handledFlag;
+                switch (id)
                 {
                 case 0x04010804:
                 case 0x04020804:
                 case 0x04020404:
                 case 0x04030404:
                 case 0x04040404:
-                    bHandled = MessageData == 1 || MessageData == 2;
+                    handledFlag = messageData == 1 || messageData == 2;
                     break;
                 case 0x05000404:
                 case 0x05010404:
                 case 0x05020404:
                 case 0x05030804:
                 case 0x06000404:
-                    bHandled = MessageData == 0x10 || MessageData == 0x11 || MessageData == 0x1a || MessageData == 0x1b || MessageData == 0x1c;
+                    handledFlag = messageData == 0x10 || messageData == 0x11 || messageData == 0x1a || messageData == 0x1b || messageData == 0x1c;
                     break;
                 default:
                     return 0;
                 }
-                if (bHandled) *Handled = TRUE;
+                if (handledFlag) *handled = TRUE;
                 return 0;
             }
         default:
-            *Handled = TRUE;
+            *handled = TRUE;
             return 0;
         }
     default:
         return 0;
     }
 }
-static int ParseUnsigned(const char* Text)
+static int ParseUnsigned(const char* text)
 {
-    if (!Text) return 0;
-    unsigned Result = 0;
-    if (Text[0] == '0' && (Text[1] == 'X' || Text[1] == 'X'))
+    if (!text) return 0;
+    unsigned result = 0;
+    if (text[0] == '0' && (text[1] == 'X' || text[1] == 'X'))
     {
-        Text += 2;
-        while (*Text)
+        text += 2;
+        while (*text)
         {
-            unsigned Digit;
-            if (*Text >= '0' && *Text <= '9') Digit = *Text - '0';
-            else if (*Text >= 'A' && *Text <= 'F') Digit = *Text - 'A' + 10;
-            else if (*Text >= 'a' && *Text <= 'f') Digit = *Text - 'a' + 10;
+            unsigned digit;
+            if (*text >= '0' && *text <= '9') digit = *text - '0';
+            else if (*text >= 'A' && *text <= 'F') digit = *text - 'A' + 10;
+            else if (*text >= 'a' && *text <= 'f') digit = *text - 'a' + 10;
             else break;
-            Result = Result * 16 + Digit;
-            ++Text;
+            result = result * 16 + digit;
+            ++text;
         }
     }
     else
     {
-        while (*Text >= '0' && *Text <= '9')
-            Result = Result * 10 + *Text++ - '0';
+        while (*text >= '0' && *text <= '9')
+            result = result * 10 + *text++ - '0';
     }
-    return (int)Result;
+    return (int)result;
 }
 
-static DWORD GetImeId(unsigned Index)
+static DWORD GetIMEID(unsigned index)
 {
-    if (Index > 1) return 0;
-    if (GImeIdLayout == GKeyboardLayout) return GImeId[Index];
-    GImeIdLayout = GKeyboardLayout;
-    DWORD Layout = (DWORD)reinterpret_cast<UINT_PTR>(GKeyboardLayout);
-    WORD Language = LOWORD(Layout);
-    if (Layout == 0xe0080404 || Layout == 0xe0090404 || Layout == 0xe00e0804)
+    if (index > 1) return 0;
+    if (g_IMEIDLayout == g_KeyboardLayout) return g_IMEID[index];
+    g_IMEIDLayout = g_KeyboardLayout;
+    DWORD layout = (DWORD)reinterpret_cast<UINT_PTR>(g_KeyboardLayout);
+    WORD language = LOWORD(layout);
+    if (layout == 0xe0080404 || layout == 0xe0090404 || layout == 0xe00e0804)
     {
-        char FileName[1024];
-        if (ImmGetIMEFileNameA(GKeyboardLayout, FileName, 1023))
+        char fileName[1024];
+        if (ImmGetIMEFileNameA(g_KeyboardLayout, fileName, 1023))
         {
-            bool bRecognized = GGetReadingString != NULL;
-            static const char* Names[] = { "TINTLGNT.IME", "CINTLGNT.IME", "MSTCIPHA.IME", "PINTLGNT.IME", "MSSCIPYA.IME" };
-            for (int NameIndex = 0; NameIndex < 5 && !bRecognized; ++NameIndex)
-                if (CompareStringA(MAKELCID(MAKELANGID(LANG_ENGLISH, SUBLANG_ENGLISH_US), SORT_DEFAULT), NORM_IGNORECASE, FileName, -1, Names[NameIndex], -1) == CSTR_EQUAL)
-                    bRecognized = true;
-            if (bRecognized)
+            bool recognized = g_GetReadingString != NULL;
+            static const char* names[] = { "TINTLGNT.IME", "CINTLGNT.IME", "MSTCIPHA.IME", "PINTLGNT.IME", "MSSCIPYA.IME" };
+            for (int nameIndex = 0; nameIndex < 5 && !recognized; ++nameIndex)
+                if (CompareStringA(MAKELCID(MAKELANGID(LANG_ENGLISH, SUBLANG_ENGLISH_US), SORT_DEFAULT), NORM_IGNORECASE, fileName, -1, names[nameIndex], -1) == CSTR_EQUAL)
+                    recognized = true;
+            if (recognized)
             {
-                DWORD Handle;
-                DWORD Size = GetFileVersionInfoSizeA(FileName, &Handle);
-                if (Size)
+                DWORD handle;
+                DWORD size = GetFileVersionInfoSizeA(fileName, &handle);
+                if (size)
                 {
-                    void* Data = malloc(Size);
-                    if (Data && GetFileVersionInfoA(FileName, Handle, Size, Data))
+                    void* data = malloc(size);
+                    if (data && GetFileVersionInfoA(fileName, handle, size, data))
                     {
-                        VS_FIXEDFILEINFO* Version;
-                        UINT VersionSize;
-                        if (VerQueryValueA(Data, "\\", reinterpret_cast<void**>(&Version), &VersionSize))
+                        VS_FIXEDFILEINFO* version;
+                        UINT versionSize;
+                        if (VerQueryValueA(data, "\\", reinterpret_cast<void**>(&version), &versionSize))
                         {
-                            DWORD Id = (((Version->dwFileVersionMS & 0xff) << 8) | (Version->dwFileVersionMS & 0xffff0000)) * 256;
-                            bool bVersionRecognized = GGetReadingString != NULL;
-                            if (Language == kLangIdChineseTraditional)
-                                bVersionRecognized = bVersionRecognized || Id == 0x04020000 || Id == 0x04030000 || Id == 0x04040000 || Id == 0x05000000 || Id == 0x05010000 || Id == 0x05020000 || Id == 0x06000000;
-                            else if (Language == kLangIdChineseSimplified)
-                                bVersionRecognized = bVersionRecognized || Id == 0x04010000 || Id == 0x04020000 || Id == 0x05030000;
-                            if (bVersionRecognized)
+                            DWORD id = (((version->dwFileVersionMS & 0xff) << 8) | (version->dwFileVersionMS & 0xffff0000)) * 256;
+                            bool versionRecognized = g_GetReadingString != NULL;
+                            if (language == LANG_ID_CHINESE_TRADITIONAL)
+                                versionRecognized = versionRecognized || id == 0x04020000 || id == 0x04030000 || id == 0x04040000 || id == 0x05000000 || id == 0x05010000 || id == 0x05020000 || id == 0x06000000;
+                            else if (language == LANG_ID_CHINESE_SIMPLIFIED)
+                                versionRecognized = versionRecognized || id == 0x04010000 || id == 0x04020000 || id == 0x05030000;
+                            if (versionRecognized)
                             {
-                                GImeId[0] = Id | Language;
-                                GImeId[1] = Version->dwFileVersionLS;
-                                free(Data);
+                                g_IMEID[0] = id | language;
+                                g_IMEID[1] = version->dwFileVersionLS;
+                                free(data);
                                 // Retail returns first ID on the first lookup, irrespective of Index.
-                                return GImeId[0];
+                                return g_IMEID[0];
                             }
                         }
                     }
-                    free(Data);
+                    free(data);
                 }
             }
         }
     }
-    GImeId[0] = GImeId[1] = 0;
-    return GImeId[Index];
+    g_IMEID[0] = g_IMEID[1] = 0;
+    return g_IMEID[index];
 }
 
 static void SetupReadingApi()
 {
-    GGetReadingString = NULL;
-    GShowReadingWindow = NULL;
-    char FileName[264];
-    if (!ImmGetIMEFileNameA(GKeyboardLayout, FileName, 260))
+    g_GetReadingString = NULL;
+    g_ShowReadingWindow = NULL;
+    char fileName[264];
+    if (!ImmGetIMEFileNameA(g_KeyboardLayout, fileName, 260))
         return;
 
-    HMODULE Library = LoadLibraryA(FileName);
-    if (Library)
+    HMODULE library = LoadLibraryA(fileName);
+    if (library)
     {
-        GGetReadingString = reinterpret_cast<PFN_GETREADINGSTRING>(GetProcAddress(Library, "GetReadingString"));
-        GShowReadingWindow = reinterpret_cast<PFN_SHOWREADINGWINDOW>(GetProcAddress(Library, "ShowReadingWindow"));
+        g_GetReadingString = reinterpret_cast<PfnGetreadingstringFn>(GetProcAddress(library, "GetReadingString"));
+        g_ShowReadingWindow = reinterpret_cast<PfnShowreadingwindowFn>(GetProcAddress(library, "ShowReadingWindow"));
     }
 }
 // FUN_067142e0: synthesized cursor keys do not feed the client's normal key filtering.
-static void SendKey(unsigned Key, unsigned Count)
+static void SendKey(unsigned key, unsigned count)
 {
-    if (!Count) return;
-    for (unsigned Index = 0; Index < Count; ++Index)
+    if (!count) return;
+    for (unsigned index = 0; index < count; ++index)
     {
-        if (GSendKey) GSendKey(Key);
+        if (g_SendKey) g_SendKey(key);
         else
         {
-            GbSyntheticKey = true;
-            SendMessageA(GWindow, WM_KEYDOWN, Key, 0);
-            GbSyntheticKey = false;
+            g_SyntheticKey = true;
+            SendMessageA(g_Window, WM_KEYDOWN, key, 0);
+            g_SyntheticKey = false;
         }
     }
-    if (!GSendKey)
+    if (!g_SendKey)
     {
-        GbSyntheticKey = true;
-        SendMessageA(GWindow, WM_KEYUP, Key, 0);
-        GbSyntheticKey = false;
+        g_SyntheticKey = true;
+        SendMessageA(g_Window, WM_KEYUP, key, 0);
+        g_SyntheticKey = false;
     }
 }
 
 static void MoveCompositionCaretToEnd()
 {
-    SendKey(VK_RIGHT, (unsigned)(wcslen(GComposition) - GCompositionCursor));
+    SendKey(VK_RIGHT, (unsigned)(wcslen(g_Composition) - g_CompositionCursor));
 }
 
 // FUN_06714360(HWND, bool, int); the HWND parameter is real.
-static void RemoveComposition(HWND Window, bool bAll, int NewLength)
+static void RemoveComposition(HWND window, bool all, int newLength)
 {
-    if (GSupportLevel != 3) return;
-    int Length = (int)wcslen(GComposition);
+    if (g_SupportLevel != 3) return;
+    int length = (int)wcslen(g_Composition);
     MoveCompositionCaretToEnd();
-    if (bAll || GbInsertMode) NewLength = 0;
-    if (NewLength < Length)
+    if (all || g_InsertMode) newLength = 0;
+    if (newLength < length)
     {
-        for (int Index = 0; Index < Length - NewLength; ++Index)
+        for (int index = 0; index < length - newLength; ++index)
         {
-            if (GSendKey) GSendKey(VK_BACK);
+            if (g_SendKey) g_SendKey(VK_BACK);
             else
             {
-                GbSyntheticKey = true;
-                SendMessageA(Window, WM_KEYDOWN, VK_BACK, 0);
-                GbSyntheticKey = false;
+                g_SyntheticKey = true;
+                SendMessageA(window, WM_KEYDOWN, VK_BACK, 0);
+                g_SyntheticKey = false;
             }
-            if (!GSendKey) SendMessageA(Window, WM_CHAR, VK_BACK, 0);
+            if (!g_SendKey) SendMessageA(window, WM_CHAR, VK_BACK, 0);
         }
-        if (!GSendKey)
+        if (!g_SendKey)
         {
-            GbSyntheticKey = true;
-            SendMessageA(Window, WM_KEYUP, VK_BACK, 0);
-            GbSyntheticKey = false;
-            SendKey(VK_LEFT, NewLength);
+            g_SyntheticKey = true;
+            SendMessageA(window, WM_KEYUP, VK_BACK, 0);
+            g_SyntheticKey = false;
+            SendKey(VK_LEFT, newLength);
             return;
         }
     }
-    else NewLength = Length;
-    SendKey(VK_LEFT, NewLength);
+    else newLength = length;
+    SendKey(VK_LEFT, newLength);
 }
 
 static void ResetComposition()
 {
-    memset(GComposition, 0, sizeof(GComposition));
-    memset(GCompositionAttributes, 0, sizeof(GCompositionAttributes));
-    GClientCaret = 0;
-    GCompositionCursor = 0;
+    memset(g_Composition, 0, sizeof(g_Composition));
+    memset(g_CompositionAttributes, 0, sizeof(g_CompositionAttributes));
+    g_ClientCaret = 0;
+    g_CompositionCursor = 0;
 }
 
-static void FormatCandidate(wchar_t* Destination, int Number, const wchar_t* Source)
+static void FormatCandidate(wchar_t* destination, int number, const wchar_t* source)
 {
-    *Destination++ = (wchar_t)(Number % 10 + L'0');
-    if (GbVerticalCandidates) *Destination++ = L' ';
-    while (*Source) *Destination++ = *Source++;
-    if (!GbVerticalCandidates) *Destination++ = L' ';
-    *Destination = 0;
+    *destination++ = (wchar_t)(number % 10 + L'0');
+    if (g_VerticalCandidates) *destination++ = L' ';
+    while (*source) *destination++ = *source++;
+    if (!g_VerticalCandidates) *destination++ = L' ';
+    *destination = 0;
 }
-static DWORD AllocateCandidates(HIMC Context, DWORD Index, CANDIDATELIST** Output)
+static DWORD AllocateCandidates(HIMC context, DWORD index, CANDIDATELIST** output)
 {
-    DWORD Size = GbUnicodeIme ? ImmGetCandidateListW(Context, Index, NULL, 0) : ImmGetCandidateListA(Context, Index, NULL, 0);
-    if (!Size) return 0;
-    CANDIDATELIST* List = static_cast<CANDIDATELIST*>(malloc(Size));
-    if (GbUnicodeIme)
+    DWORD size = g_UnicodeIME ? ImmGetCandidateListW(context, index, NULL, 0) : ImmGetCandidateListA(context, index, NULL, 0);
+    if (!size) return 0;
+    CANDIDATELIST* list = static_cast<CANDIDATELIST*>(malloc(size));
+    if (g_UnicodeIME)
     {
-        *Output = List;
-        return ImmGetCandidateListW(Context, Index, List, Size);
+        *output = list;
+        return ImmGetCandidateListW(context, index, list, size);
     }
-    if (!List) return 0;
-    DWORD Result = ImmGetCandidateListA(Context, Index, List, Size);
-    if (!Result)
+    if (!list) return 0;
+    DWORD result = ImmGetCandidateListA(context, index, list, size);
+    if (!result)
     {
-        free(List);
+        free(list);
         return 0;
     }
-    DWORD UnicodeSize = List->dwOffset[0];
-    for (DWORD CandidateIndex = 0; CandidateIndex < List->dwCount; ++CandidateIndex)
+    DWORD unicodeSize = list->dwOffset[0];
+    for (DWORD candidateIndex = 0; candidateIndex < list->dwCount; ++candidateIndex)
     {
-        const char* Text = reinterpret_cast<const char*>(List) + List->dwOffset[CandidateIndex];
-        UnicodeSize += MultiByteToWideChar(GCodePage, 0, Text, -1, NULL, 0) * 2;
+        const char* text = reinterpret_cast<const char*>(list) + list->dwOffset[candidateIndex];
+        unicodeSize += MultiByteToWideChar(g_CodePage, 0, text, -1, NULL, 0) * 2;
     }
-    CANDIDATELIST* Converted = static_cast<CANDIDATELIST*>(malloc(UnicodeSize));
-    *Output = Converted;
-    memcpy(Converted, List, List->dwOffset[0]);
-    wchar_t* Next = reinterpret_cast<wchar_t*>(reinterpret_cast<BYTE*>(Converted) + List->dwOffset[0]);
-    for (DWORD CandidateIndex = 0; CandidateIndex < List->dwCount; ++CandidateIndex)
+    CANDIDATELIST* converted = static_cast<CANDIDATELIST*>(malloc(unicodeSize));
+    *output = converted;
+    memcpy(converted, list, list->dwOffset[0]);
+    wchar_t* next = reinterpret_cast<wchar_t*>(reinterpret_cast<BYTE*>(converted) + list->dwOffset[0]);
+    for (DWORD candidateIndex = 0; candidateIndex < list->dwCount; ++candidateIndex)
     {
-        Converted->dwOffset[CandidateIndex] = (DWORD)(reinterpret_cast<BYTE*>(Next) - reinterpret_cast<BYTE*>(Converted));
-        const char* Text = reinterpret_cast<const char*>(List) + List->dwOffset[CandidateIndex];
-        Next += MultiByteToWideChar(GCodePage, 0, Text, -1, Next, 256);
+        converted->dwOffset[candidateIndex] = (DWORD)(reinterpret_cast<BYTE*>(next) - reinterpret_cast<BYTE*>(converted));
+        const char* text = reinterpret_cast<const char*>(list) + list->dwOffset[candidateIndex];
+        next += MultiByteToWideChar(g_CodePage, 0, text, -1, next, 256);
     }
-    free(List);
-    return UnicodeSize;
+    free(list);
+    return unicodeSize;
 }
 
-static LONG GetComposition(HIMC Context, DWORD Kind, void* Output, DWORD Capacity)
+static LONG GetComposition(HIMC context, DWORD kind, void* output, DWORD capacity)
 {
-    if (GbUnicodeIme) return ImmGetCompositionStringW(Context, Kind, Output, Capacity);
-    char Bytes[512];
-    LONG Result = ImmGetCompositionStringA(Context, Kind, Bytes, sizeof(Bytes));
-    if (Kind == GCS_CURSORPOS) return (DWORD)Result >> 1;
-    if (Kind == GCS_COMPATTR)
+    if (g_UnicodeIME) return ImmGetCompositionStringW(context, kind, output, capacity);
+    char bytes[512];
+    LONG result = ImmGetCompositionStringA(context, kind, bytes, sizeof(bytes));
+    if (kind == GCS_CURSORPOS) return (DWORD)result >> 1;
+    if (kind == GCS_COMPATTR)
     {
-        char Text[512];
-        LONG TextResult = ImmGetCompositionStringA(Context, GCS_COMPSTR, Text, sizeof(Text));
-        if (!TextResult) TextResult = ImmGetCompositionStringA(Context, GCS_RESULTSTR, Text, sizeof(Text));
-        if (!TextResult) return Result;
-        BYTE* Next = static_cast<BYTE*>(Output);
-        for (unsigned Index = 0; Index < (unsigned)Result; ++Index)
+        char text[512];
+        LONG textResult = ImmGetCompositionStringA(context, GCS_COMPSTR, text, sizeof(text));
+        if (!textResult) textResult = ImmGetCompositionStringA(context, GCS_RESULTSTR, text, sizeof(text));
+        if (!textResult) return result;
+        BYTE* next = static_cast<BYTE*>(output);
+        for (unsigned index = 0; index < (unsigned)result; ++index)
         {
-            *Next++ = (BYTE)Bytes[Index];
-            if (GLeadBytes[(BYTE)Text[Index]]) ++Index;
+            *next++ = (BYTE)bytes[index];
+            if (g_LeadBytes[(BYTE)text[index]]) ++index;
         }
-        return (LONG)(Next - static_cast<BYTE*>(Output));
+        return (LONG)(next - static_cast<BYTE*>(output));
     }
-    if ((Kind == GCS_COMPSTR || Kind == GCS_RESULTSTR) && Result)
+    if ((kind == GCS_COMPSTR || kind == GCS_RESULTSTR) && result)
     {
-        Bytes[Result] = 0;
-        LONG Converted = MultiByteToWideChar(GCodePage, 0, Bytes, -1, static_cast<wchar_t*>(Output), Capacity);
-        Result = Converted ? Converted * 2 - 2 : 0;
+        bytes[result] = 0;
+        LONG converted = MultiByteToWideChar(g_CodePage, 0, bytes, -1, static_cast<wchar_t*>(output), capacity);
+        result = converted ? converted * 2 - 2 : 0;
     }
-    return Result;
+    return result;
 }
-static void UpdateReadingOrientation(DWORD Id)
+static void UpdateReadingOrientation(DWORD id)
 {
-    DWORD Layout = (DWORD)reinterpret_cast<UINT_PTR>(GKeyboardLayout);
-    if (Layout == 0xe00e0804 || Layout == 0xe0090404 || !Id)
+    DWORD layout = (DWORD)reinterpret_cast<UINT_PTR>(g_KeyboardLayout);
+    if (layout == 0xe00e0804 || layout == 0xe0090404 || !id)
     {
-        GbHorizontalReading = true;
+        g_HorizontalReading = true;
         return;
     }
-    GbHorizontalReading = false;
-    if (LOWORD(Id) != kLangIdChineseTraditional) return;
-    DWORD Version = Id & 0xffff0000;
-    char KeyName[260];
-    lstrcpyA(KeyName, "software\\microsoft\\windows\\currentversion\\");
-    lstrcatA(KeyName, Version < 0x05010000 ? "TINTLGNT" : "MSTCIPH");
-    HKEY Key;
-    if (RegOpenKeyExA(HKEY_CURRENT_USER, KeyName, 0, KEY_READ, &Key) != ERROR_SUCCESS)
+    g_HorizontalReading = false;
+    if (LOWORD(id) != LANG_ID_CHINESE_TRADITIONAL) return;
+    DWORD version = id & 0xffff0000;
+    char keyName[260];
+    lstrcpyA(keyName, "software\\microsoft\\windows\\currentversion\\");
+    lstrcatA(keyName, version < 0x05010000 ? "TINTLGNT" : "MSTCIPH");
+    HKEY key;
+    if (RegOpenKeyExA(HKEY_CURRENT_USER, keyName, 0, KEY_READ, &key) != ERROR_SUCCESS)
         return;
 
-    DWORD Mapping;
-    DWORD Size = 4;
-    DWORD Type;
-    if (RegQueryValueExA(Key, "keyboard mapping", NULL, &Type, reinterpret_cast<BYTE*>(&Mapping), &Size) == ERROR_SUCCESS)
+    DWORD mapping;
+    DWORD size = 4;
+    DWORD type;
+    if (RegQueryValueExA(key, "keyboard mapping", NULL, &type, reinterpret_cast<BYTE*>(&mapping), &size) == ERROR_SUCCESS)
     {
-        BYTE Value = (BYTE)Mapping;
-        if ((Version <= 0x05000000 && (Value == 0x22 || Value == 0x23)) || ((Version == 0x05010000 || Version == 0x05020000) && Value >= 0x22 && Value <= 0x24))
-            GbHorizontalReading = true;
+        BYTE value = (BYTE)mapping;
+        if ((version <= 0x05000000 && (value == 0x22 || value == 0x23)) || ((version == 0x05010000 || version == 0x05020000) && value >= 0x22 && value <= 0x24))
+            g_HorizontalReading = true;
     }
-    RegCloseKey(Key);
+    RegCloseKey(key);
 }
 
 static void AssembleReading()
 {
-    GReadingSelection = -1;
-    GReading[0] = 0;
-    for (int Index = 0; Index < GCandidateCount; ++Index)
+    g_ReadingSelection = -1;
+    g_Reading[0] = 0;
+    for (int index = 0; index < g_CandidateCount; ++index)
     {
-        if (GCandidateSelection == Index) GReadingSelection = (int)wcslen(GReading);
-        wcscat(GReading, GCandidates[Index]);
+        if (g_CandidateSelection == index) g_ReadingSelection = (int)wcslen(g_Reading);
+        wcscat(g_Reading, g_Candidates[index]);
     }
 }
-void ImeUi_SetActive(bool bInactive)
+void IMEUI_SetActive(bool inactive)
 {
-    static bool bPreviousInactive = true;
-    static int DefaultWindowSupported = -1;
-    static DWORD SavedFloatingFlags = 0;
-    bool bTransition = bPreviousInactive || bInactive;
-    bPreviousInactive = bInactive;
-    if (!bTransition) return;
-    if (DefaultWindowSupported == -1)
-        DefaultWindowSupported = GVersion.dwPlatformId == VER_PLATFORM_WIN32_NT && GVersion.dwMajorVersion >= 5 && (GVersion.dwMinorVersion > 1 || (GVersion.dwMinorVersion == 1 && lstrlenA(GVersion.szCSDVersion) != 0));
-    HWND ImeWindow = ImmGetDefaultIMEWnd(GWindow);
-    if (ImeWindow && bInactive && DefaultWindowSupported) SendMessageA(ImeWindow, WM_IME_CONTROL, 0x22, 0);
+    static bool previousInactive = true;
+    static int defaultWindowSupported = -1;
+    static DWORD savedFloatingFlags = 0;
+    bool transition = previousInactive || inactive;
+    previousInactive = inactive;
+    if (!transition) return;
+    if (defaultWindowSupported == -1)
+        defaultWindowSupported = g_Version.dwPlatformId == VER_PLATFORM_WIN32_NT && g_Version.dwMajorVersion >= 5 && (g_Version.dwMinorVersion > 1 || (g_Version.dwMinorVersion == 1 && lstrlenA(g_Version.szCSDVersion) != 0));
+    HWND imeWindow = ImmGetDefaultIMEWnd(g_Window);
+    if (imeWindow && inactive && defaultWindowSupported) SendMessageA(imeWindow, WM_IME_CONTROL, 0x22, 0);
     if (SUCCEEDED(CoInitialize(NULL)))
     {
-        static const CLSID LanguageBarClass = { 0xebb08c45, 0x6c4a, 0x4fdc, { 0xae, 0x53, 0x4e, 0xb8, 0xc4, 0xc7, 0xdb, 0x8e } };
-        ITfLangBarMgr* Manager = NULL;
-        if (SUCCEEDED(CoCreateInstance(LanguageBarClass, NULL, CLSCTX_INPROC_SERVER, __uuidof(ITfLangBarMgr), reinterpret_cast<void**>(&Manager))) && Manager)
+        static const CLSID languageBarClass = { 0xebb08c45, 0x6c4a, 0x4fdc, { 0xae, 0x53, 0x4e, 0xb8, 0xc4, 0xc7, 0xdb, 0x8e } };
+        ITfLangBarMgr* manager = NULL;
+        if (SUCCEEDED(CoCreateInstance(languageBarClass, NULL, CLSCTX_INPROC_SERVER, __uuidof(ITfLangBarMgr), reinterpret_cast<void**>(&manager))) && manager)
         {
-            if (!bInactive)
+            if (!inactive)
             {
-                DWORD Flags;
-                if (SUCCEEDED(Manager->GetShowFloatingStatus(&Flags))) SavedFloatingFlags = Flags;
-                if (!(SavedFloatingFlags & TF_SFT_DESKBAND)) Manager->ShowFloating(TF_SFT_HIDDEN);
+                DWORD flags;
+                if (SUCCEEDED(manager->GetShowFloatingStatus(&flags))) savedFloatingFlags = flags;
+                if (!(savedFloatingFlags & TF_SFT_DESKBAND)) manager->ShowFloating(TF_SFT_HIDDEN);
             }
-            else if (SavedFloatingFlags) Manager->ShowFloating(SavedFloatingFlags);
-            Manager->Release();
+            else if (savedFloatingFlags) manager->ShowFloating(savedFloatingFlags);
+            manager->Release();
         }
         CoUninitialize();
     }
-    if (ImeWindow && !bInactive) SendMessageA(ImeWindow, WM_IME_CONTROL, 0x21, 0);
+    if (imeWindow && !inactive) SendMessageA(imeWindow, WM_IME_CONTROL, 0x21, 0);
 }

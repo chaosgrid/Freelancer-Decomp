@@ -33,26 +33,26 @@
 // retail's carry G. The only member retail's code shows is compare, inlined by
 // basic_string::compare for the two account maps (_wcsnicmp / _strnicmp over the shorter
 // length; equal -> shorter is less).
-struct ci_char_traits : public std::char_traits<char>
+struct CiCharTraits : public std::char_traits<char>
 {
-    static int compare(const char* Lhs, const char* Rhs, size_t Count)
+    static int compare(const char* lhs, const char* rhs, size_t count)
     {
-        return _strnicmp(Lhs, Rhs, Count);
+        return _strnicmp(lhs, rhs, count);
     }
 };
 
-struct ci_wchar_traits : public std::char_traits<wchar_t>
+struct CiWcharTraits : public std::char_traits<wchar_t>
 {
-    static int compare(const wchar_t* Lhs, const wchar_t* Rhs, size_t Count)
+    static int compare(const wchar_t* lhs, const wchar_t* rhs, size_t count)
     {
-        return _wcsnicmp(Lhs, Rhs, Count);
+        return _wcsnicmp(lhs, rhs, count);
     }
 };
 
 // basic_string<wchar_t, ci_wchar_traits>: account and character names.
-typedef std::basic_string<wchar_t, ci_wchar_traits> CiWString;
+typedef std::basic_string<wchar_t, CiWcharTraits> CiWString;
 // basic_string<char, ci_char_traits>: "<hash>.fl" character ids.
-typedef std::basic_string<char, ci_char_traits> CiString;
+typedef std::basic_string<char, CiCharTraits> CiString;
 
 // ============================================================================
 // CAccount
@@ -64,17 +64,17 @@ typedef std::basic_string<char, ci_char_traits> CiString;
 class SERVER_API CAccount {
 public:
     CAccount();
-    CAccount(const CAccount& Other);
+    CAccount(const CAccount& other);
     virtual ~CAccount();
-    CAccount& operator=(const CAccount& Other);
+    CAccount& operator=(const CAccount& other);
 
     // Server .text:06ce1050: `RET 4` -- the body is empty (ICF-folded with the
     // empty IServerImpl slots and ContentCallback::scan_state_change).
-    void AppendCharacterNames(std::list<CiWString>& Names);
-    void DeleteCharacterFromID(CiString& CharId);
+    void AppendCharacterNames(std::list<CiWString>& names);
+    void DeleteCharacterFromID(CiString& charID);
     // Server .text:06d56dd0, returns void.
     void ForceLogout();
-    void InitFromFolder(const char* FolderPath);
+    void InitFromFolder(const char* folderPath);
 
     // Member order is retail's 0x38-byte layout, from the default ctor (.text:06d567d0):
     //   +0x00  vftable
@@ -101,15 +101,15 @@ public:
     // +0x30: set by PlayerDB::LockAccountAccess (.text:06d52a78), cleared by
     // UnlockAccountAccess (.text:06d52ad1); FUN_06d48e80 refuses a login with 7
     // while it is set (.text:06d48f4e).
-    bool m_bLocked;
+    bool m_Locked;
     // +0x31: 1 = the account may log in. InitFromFolder clears it when a
     // "banned" file exists (.text:06d56b73); FUN_06d48e80 returns 0 when it is
     // clear (.text:06d48f5c); GetAccountBanned returns its negation (SETZ at
     // .text:06d52028).
-    bool m_bNotBanned;
+    bool m_NotBanned;
     // +0x32: InitFromFolder sets it for an "admin" file (.text:06d56bad);
     // GetAccountAdminRights returns it (.text:06d52781).
-    bool m_bAdmin;
+    bool m_Admin;
     // +0x34: the logged-in client, 0 when none (FUN_06d48e80 .text:06d48f7b).
     unsigned int m_ClientID;
 };
@@ -122,65 +122,65 @@ public:
 class SERVER_API PlayerDB {
 public:
     PlayerDB();
-    PlayerDB(const PlayerDB& Other);
+    PlayerDB(const PlayerDB& other);
     ~PlayerDB();
-    PlayerDB& operator=(const PlayerDB& Other);
+    PlayerDB& operator=(const PlayerDB& other);
 
-    void init(unsigned int MaxPlayers, bool bAllowNewPlayers);
-    void free();
-    void cleanup(unsigned int SessionId);
+    void Init(unsigned int maxPlayers, bool allowNewPlayers);
+    void Free();
+    void Cleanup(unsigned int sessionID);
     unsigned int GetMaxPlayerCount();
     unsigned int GetServerID();
     const char* GetServerSig();
-    bool is_valid(const unsigned int& Id);
+    bool IsValid(const unsigned int& id);
     // 0x06ce1a40: the first reference is the player id (range-checked against MaxPlayers
     // and the slot's client id), the second the ship flid.
-    bool is_valid_ship_owner(const unsigned int& PlayerId, const unsigned int& ShipFlid);
-    PlayerData& operator[](const unsigned int& Id);
-    PlayerData* traverse_active(PlayerData* Current) const;
-    unsigned char login(const SLoginInfo& Info, unsigned int SessionId);
-    void logout(unsigned int SessionId);
-    void logout_all();
-    const wchar_t* GetActiveCharacterName(unsigned int SessionId) const;
-    unsigned int CountPlayersInSystem(int SystemId);
-    unsigned int GetGroupID(unsigned int PlayerId);
-    void SendGroupID(unsigned int PlayerId, unsigned int GroupId);
-    void SendSystemID(unsigned int PlayerId, unsigned int SystemId);
+    bool IsValidShipOwner(const unsigned int& playerID, const unsigned int& shipFlid);
+    PlayerData& operator[](const unsigned int& id);
+    PlayerData* TraverseActive(PlayerData* current) const;
+    unsigned char Login(const LoginInfo& info, unsigned int sessionID);
+    void Logout(unsigned int sessionID);
+    void LogoutAll();
+    const wchar_t* GetActiveCharacterName(unsigned int sessionID) const;
+    unsigned int CountPlayersInSystem(int systemID);
+    unsigned int GetGroupID(unsigned int playerID);
+    void SendGroupID(unsigned int playerID, unsigned int groupID);
+    void SendSystemID(unsigned int playerID, unsigned int systemID);
     void BuildLocalUserDir();
-    bool MakeLocalUserPath(char* OutPath, const char* FileName);
-    CAccount* FindAccountFromClientID(unsigned int ClientId);
-    bool create_restart_file(const char* FileName);
-    bool create_new_character(const SCreateCharacterInfo& Info, unsigned int SessionId);
+    bool MakeLocalUserPath(char* outPath, const char* fileName);
+    CAccount* FindAccountFromClientID(unsigned int clientID);
+    bool CreateRestartFile(const char* fileName);
+    bool CreateNewCharacter(const CreateCharacterInfo& info, unsigned int sessionID);
 
     // Name/id parameters are non-const references, exactly as retail mangles
     // them (AAV?$basic_string@GUci_wchar_traits@@...; G is VC6's wchar_t).
-    void UnlockAccountAccess(CiWString& CharName);
-    void ReadCharacterName(const char* FilePath, CiWString& OutName);
-    void SetMOTD(std::wstring& Message);
+    void UnlockAccountAccess(CiWString& charName);
+    void ReadCharacterName(const char* filePath, CiWString& outName);
+    void SetMOTD(std::wstring& message);
     std::wstring& GetMOTD();
-    void DeleteCharacterFromID(CiString& CharId);
-    bool DeleteCharacterFromName(CiWString& CharName);
+    void DeleteCharacterFromID(CiString& charID);
+    bool DeleteCharacterFromName(CiWString& charName);
 
-    bool CreateAccount(CiWString& AccountName);
-    void DeleteAccount(CiWString& AccountName);
-    bool BanAccount(CiWString& AccountName, bool bBan);
-    bool GetAccountBanned(CiWString& AccountName);
-    bool SetAccountPassword(CiWString& AccountName, CiWString& Password);
-    bool GetCharactersForAccount(CiWString& AccountName, std::list<CiWString>& OutCharacters);
+    bool CreateAccount(CiWString& accountName);
+    void DeleteAccount(CiWString& accountName);
+    bool BanAccount(CiWString& accountName, bool ban);
+    bool GetAccountBanned(CiWString& accountName);
+    bool SetAccountPassword(CiWString& accountName, CiWString& password);
+    bool GetCharactersForAccount(CiWString& accountName, std::list<CiWString>& outCharacters);
 
-    CAccount* FindAccountFromName(CiWString& Name);
-    CAccount* FindAccountFromCharacterName(CiWString& CharName);
-    CAccount* FindAccountFromCharacterID(CiString& CharId);
-    bool GetAccountAdminRights(CiWString& Name);
-    bool SetAccountAdminRights(CiWString& Name, bool bAdmin);
-    void LockAccountAccess(CiWString& Name);
+    CAccount* FindAccountFromName(CiWString& name);
+    CAccount* FindAccountFromCharacterName(CiWString& charName);
+    CAccount* FindAccountFromCharacterID(CiString& charID);
+    bool GetAccountAdminRights(CiWString& name);
+    bool SetAccountAdminRights(CiWString& name, bool admin);
+    void LockAccountAccess(CiWString& name);
 
 private:
     // Retail marks these three `private:` (?create_account@PlayerDB@@AAE...,
     // ?load_user_data@PlayerDB@@AAE..., ?to_index@PlayerDB@@AAE...).
-    int create_account(const SLoginInfo& Info);
-    unsigned char load_user_data(const SLoginInfo& Info, unsigned int SessionId);
-    unsigned int to_index(unsigned int SessionId);
+    int CreateAccount(const LoginInfo& info);
+    unsigned char LoadUserData(const LoginInfo& info, unsigned int sessionID);
+    unsigned int ToIndex(unsigned int sessionID);
 
 protected:
     // Member order follows retail's, from the ctor (0x06d50b10) and init (0x06d510c0):
@@ -197,11 +197,11 @@ protected:
     PlayerData* m_PlayerArray;
     unsigned int m_MaxPlayers;
     unsigned int m_ServerID;
-    bool m_bAllowNewPlayers;
+    bool m_AllowNewPlayers;
     // +0x10: what GetServerSig (0x06ce1ac0, ADD ECX,0x10) goes through.
     CPlayerAccount m_ServerAccount;
     PlayerData* m_PlayerArrayEnd;
-    std::wstring m_MOTD;
+    std::wstring m_Motd;
     // Account lookup maps (retail: char-ID map at this+0x30, name map at this+0x44),
     // ordered by the ci traits' compare exactly like retail's std::less keys.
     // Values are bare CAccount* as in retail (node+0x1c); the name map owns
@@ -218,4 +218,4 @@ public:
 // (the slot array base, first member) and its method calls as
 // `MOV ECX,.data:Players` (the object's address) -- for example 0x06ce904b/
 // 0x06ce9057, which is `Players.operator[](...)`.
-extern SERVER_API PlayerDB Players;
+extern SERVER_API PlayerDB g_Players;

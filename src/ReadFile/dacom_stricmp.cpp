@@ -5,9 +5,9 @@
 //
 // Port-only: file split forced by the CRT headers; retail imports the function directly.
 
-extern "C" __declspec(dllimport) int __cdecl stricmp(const char* Left, const char* Right);
+extern "C" __declspec(dllimport) int __cdecl stricmp(const char* left, const char* right);
 
-int CallDacomStricmp(const char* Left, const char* Right)
+int CallDacomStricmp(const char* left, const char* right)
 {
-    return stricmp(Left, Right);
+    return stricmp(left, right);
 }

@@ -20,67 +20,67 @@
 #include "Interface/UIPage/ui_page.h"
 #include "Interface/UIPage/ui_page_desc.h"
 
-class UiRichTextWin;
-class UiTextEdit;
-class UiTextMsgButton;
+class CUIRichTextWin;
+class CUITextEdit;
+class CUITextMsgButton;
 
-// The button commands PageAccountSelect::ProcessMessage receives with kWinMsgCommand.
-enum EAccountSelectCommand
+// The button commands PageAccountSelect::ProcessMessage receives with WIN_MSG_COMMAND.
+enum AccountSelectCommand
 {
-    kAccountCmdBack = 0x3e9,
-    kAccountCmdSelectServer = 0x3ea
+    ACCOUNT_CMD_BACK = 0x3e9,
+    ACCOUNT_CMD_SELECT_SERVER = 0x3ea
 };
 
-class PageAccountSelect : public UIPage::MasterWin
+class CPageAccountSelect : public UIPage::CMasterWin
 {
 public:
     // FUN_005726c0.
-    PageAccountSelect();
+    CPageAccountSelect();
     // FUN_00573470.
-    ~PageAccountSelect() override;
+    ~CPageAccountSelect() override;
 
     // slot 9 FUN_005727f0 (RET 8).
-    bool Create(Win3D* NewParent, void* Payload) override;
+    bool Create(CWin3D* newParent, void* payload) override;
     // slot 10 FUN_005727b0.
     void Destroy() override;
     // slot 11 LAB_00572cc0 -- the slide in / out, then Win3D's child walk.
     void Update() override;
     // slot 23 FUN_00573010 (RET 0xc).
-    bool ProcessMessage(unsigned Msg, unsigned A, unsigned B) override;
+    bool ProcessMessage(unsigned msg, unsigned a, unsigned b) override;
     // Event::Handler face (+0x80) slot 0 LAB_005733b0 (RET 4).
-    bool OnEvent(unsigned MsgId) override;
+    bool OnEvent(unsigned msgID) override;
 
-    // FUN_00573370 (RET 4) -- FUN_00579890(bEnabled) on AccountID, SelectServer and Back.
-    void SetToolTipsEnabled(bool bEnabled);
+    // FUN_00573370 (RET 4) -- FUN_00579890(bEnabled) on AccountID, m_SelectServer and Back.
+    void SetToolTipsEnabled(bool enabled);
 
-    FUiPageDesc Desc;              // +0x8c -- EnterState case 6 loads it (DAT_0067aa9c)
-    int Result;                    // +0xb4 -- DAT_0067aac4: the next IntroFocus state
-    double SlideT;                 // +0xb8 -- Create -1.5; 0..2 while in, 0..-0.9 while leaving
-    unsigned char bLeaving;        // +0xc0
-    int LeaveDirection;            // +0xc4 -- 1 on to ServerSelect (Result 5), -1 back (1)
-    Vector BoxHome;                // +0xd4 -- AccountBoxShort's position after Create
-    UiTextEdit* AccountId;         // +0xe0 -- "AccountID"
-    UiTextMsgButton* SelectServer; // +0xe4 -- "SelectServer"
-    UiTextMsgButton* Back;         // +0xe8 -- "Back"
-    UiRichTextWin* Explain;        // +0xec -- "Explain"
-    Win3D* AccountBox;             // +0xf0 -- "AccountBoxShort" (UIWinObject)
-    RenderDisplayList ExplainText; // +0xf4 -- StyleNode 0x9ca4 + IDS 0x60005
+    UIPageDesc m_Desc;              // +0x8c -- EnterState case 6 loads it (DAT_0067aa9c)
+    int m_Result;                    // +0xb4 -- DAT_0067aac4: the next IntroFocus state
+    double m_SlideT;                 // +0xb8 -- Create -1.5; 0..2 while in, 0..-0.9 while leaving
+    unsigned char m_Leaving;        // +0xc0
+    int m_LeaveDirection;            // +0xc4 -- 1 on to ServerSelect (Result 5), -1 back (1)
+    Vector m_BoxHome;                // +0xd4 -- AccountBoxShort's position after Create
+    CUITextEdit* m_AccountID;         // +0xe0 -- "AccountID"
+    CUITextMsgButton* m_SelectServer; // +0xe4 -- "m_SelectServer"
+    CUITextMsgButton* m_Back;         // +0xe8 -- "Back"
+    CUIRichTextWin* m_Explain;        // +0xec -- "Explain"
+    CWin3D* m_AccountBox;             // +0xf0 -- "AccountBoxShort" (UIWinObject)
+    RenderDisplayList m_ExplainText; // +0xf4 -- StyleNode 0x9ca4 + IDS 0x60005
     // +0x100 -- StyleNode 0x9ca4 + IDS 0x601eb (the ESRB online-play notice); no reader here
-    RenderDisplayList EsrbNoticeText;
+    RenderDisplayList m_EsrbNoticeText;
 
 private:
     // The leave sequence retail inlines at four sites in ProcessMessage and OnEvent: leaving from
-    // SlideT 0, both buttons inert and their surfaces frozen, the edit field and the explanation
+    // m_SlideT 0, both buttons inert and their surfaces frozen, the edit field and the explanation
     // hidden, the slide sound, the three ToolTips off, then the direction.
-    void BeginLeave(int Direction);
-    // The key check both "SelectServer" (0x3004 / 0x3ea) and 0xf004 spell out: the typed key
+    void BeginLeave(int direction);
+    // The key check both "m_SelectServer" (0x3004 / 0x3ea) and 0xf004 spell out: the typed key
     // lower-cased and narrowed into CPlayerAccount::SetTextKey; refused -> the 0x76a error and
     // no direction, accepted -> leave towards ServerSelect. Always true.
     bool SubmitTypedKey();
 
-    PageAccountSelect(PageAccountSelect const&) = delete;
-    PageAccountSelect& operator=(PageAccountSelect const&) = delete;
+    CPageAccountSelect(CPageAccountSelect const&) = delete;
+    CPageAccountSelect& operator=(CPageAccountSelect const&) = delete;
 };
 
 // DAT_0067aa10.
-PageAccountSelect& GetPageAccountSelect();
+CPageAccountSelect& GetPageAccountSelect();

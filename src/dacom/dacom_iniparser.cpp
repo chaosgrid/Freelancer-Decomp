@@ -26,215 +26,215 @@ namespace
 
     // Retail 0x8-byte key record: ctor FUN_065b1000, dtor FUN_065b1080. Value is null for a
     // line without '=' (distinct from an empty value).
-    struct FIniKeyValue
+    struct INIKeyValue
     {
-        FIniKeyValue(const char* KeyIn, const char* ValueIn)
-            : Key(DuplicateString(KeyIn))
-            , Value(DuplicateString(ValueIn))
+        INIKeyValue(const char* keyIn, const char* valueIn)
+            : key(DuplicateString(keyIn))
+            , value(DuplicateString(valueIn))
         {
         }
 
-        ~FIniKeyValue()
+        ~INIKeyValue()
         {
-            FreeString(Key);
-            Key = nullptr;
-            FreeString(Value);
-            Value = nullptr;
+            FreeString(key);
+            key = nullptr;
+            FreeString(value);
+            value = nullptr;
         }
 
-        FIniKeyValue(const FIniKeyValue&) = delete;
-        FIniKeyValue& operator=(const FIniKeyValue&) = delete;
+        INIKeyValue(const INIKeyValue&) = delete;
+        INIKeyValue& operator=(const INIKeyValue&) = delete;
 
-        char* Key;
-        char* Value;
+        char* key;
+        char* value;
     };
 
-    // Retail 0x10-byte section: {Name, std::list<FIniKeyValue*>}. Ctor FUN_065b10b0, dtor
+    // Retail 0x10-byte section: {Name, std::list<INIKeyValue*>}. Ctor FUN_065b10b0, dtor
     // FUN_065b1110. The section pointer itself is the IProfileParser section handle
     // (FUN_065b1560 is the identity cast).
-    class FIniSection
+    class INISection
     {
     public:
-        explicit FIniSection(const char* NameIn) : Name(DuplicateString(NameIn)) {}
+        explicit INISection(const char* nameIn) : m_Name(DuplicateString(nameIn)) {}
 
-        ~FIniSection()
+        ~INISection()
         {
-            FreeString(Name);
-            Name = nullptr;
-            for (std::list<FIniKeyValue*>::iterator It = Keys.begin(); It != Keys.end(); It = Keys.erase(It))
+            FreeString(m_Name);
+            m_Name = nullptr;
+            for (std::list<INIKeyValue*>::iterator it = m_Keys.begin(); it != m_Keys.end(); it = m_Keys.erase(it))
             {
-                if (*It != nullptr)
-                    delete *It;
+                if (*it != nullptr)
+                    delete *it;
             }
         }
 
-        FIniSection(const FIniSection&) = delete;
-        FIniSection& operator=(const FIniSection&) = delete;
+        INISection(const INISection&) = delete;
+        INISection& operator=(const INISection&) = delete;
 
         // Retail FUN_065b11c0. A failed allocation stores a null record, as retail does.
-        bool AddKey(const char* Key, const char* Value)
+        bool AddKey(const char* key, const char* value)
         {
-            FIniKeyValue* Pair = new (std::nothrow) FIniKeyValue(Key, Value);
-            Keys.push_back(Pair);
+            INIKeyValue* pair = new (std::nothrow) INIKeyValue(key, value);
+            m_Keys.push_back(pair);
             return true;
         }
 
         // Retail FUN_065b1230. LineNumber is 1-based. "key = value", or the bare key when the
         // line had no '='. The "key = value" path is an unbounded sprintf, as retail.
-        bool GetLine(int LineNumber, unsigned int BufferSize, char* Buffer) const
+        bool GetLine(int lineNumber, unsigned int bufferSize, char* buffer) const
         {
-            std::list<FIniKeyValue*>::const_iterator It = FindLine(LineNumber);
-            if (It == Keys.end())
+            std::list<INIKeyValue*>::const_iterator it = FindLine(lineNumber);
+            if (it == m_Keys.end())
                 return false;
-            const FIniKeyValue* Pair = *It;
-            if (Pair->Value != nullptr)
+            const INIKeyValue* pair = *it;
+            if (pair->value != nullptr)
             {
-                sprintf(Buffer, "%s = %s", Pair->Key, Pair->Value);
+                sprintf(buffer, "%s = %s", pair->key, pair->value);
                 return true;
             }
-            strncpy(Buffer, Pair->Key, BufferSize);
-            Buffer[BufferSize - 1] = '\0';
+            strncpy(buffer, pair->key, bufferSize);
+            buffer[bufferSize - 1] = '\0';
             return true;
         }
 
         // Retail FUN_065b12a0: the length GetLine would produce (0 when out of range).
-        int GetLineLength(int LineNumber) const
+        int GetLineLength(int lineNumber) const
         {
-            std::list<FIniKeyValue*>::const_iterator It = FindLine(LineNumber);
-            if (It == Keys.end())
+            std::list<INIKeyValue*>::const_iterator it = FindLine(lineNumber);
+            if (it == m_Keys.end())
                 return 0;
-            const FIniKeyValue* Pair = *It;
-            const int KeyLength = (int)(std::strlen(Pair->Key));
-            if (Pair->Value == nullptr)
-                return KeyLength;
-            return KeyLength + (int)(std::strlen(Pair->Value)) + 3;
+            const INIKeyValue* pair = *it;
+            const int keyLength = (int)(std::strlen(pair->key));
+            if (pair->value == nullptr)
+                return keyLength;
+            return keyLength + (int)(std::strlen(pair->value)) + 3;
         }
 
         // Retail FUN_065b1300: first key with _stricmp == 0. A key without a value yields "".
-        bool GetValue(const char* Key, unsigned int BufferSize, char* Buffer) const
+        bool GetValue(const char* key, unsigned int bufferSize, char* buffer) const
         {
-            for (std::list<FIniKeyValue*>::const_iterator It = Keys.begin(); It != Keys.end(); ++It)
+            for (std::list<INIKeyValue*>::const_iterator it = m_Keys.begin(); it != m_Keys.end(); ++it)
             {
-                const FIniKeyValue* Pair = *It;
-                if (_stricmp(Pair->Key, Key) != 0)
+                const INIKeyValue* pair = *it;
+                if (_stricmp(pair->key, key) != 0)
                     continue;
-                if (Pair->Value != nullptr)
+                if (pair->value != nullptr)
                 {
-                    strncpy(Buffer, Pair->Value, BufferSize);
-                    Buffer[BufferSize - 1] = '\0';
+                    strncpy(buffer, pair->value, bufferSize);
+                    buffer[bufferSize - 1] = '\0';
                     return true;
                 }
-                Buffer[0] = '\0';
+                buffer[0] = '\0';
                 return true;
             }
             return false;
         }
 
         // Retail FUN_065b1380.
-        int GetValueLength(const char* Key) const
+        int GetValueLength(const char* key) const
         {
-            for (std::list<FIniKeyValue*>::const_iterator It = Keys.begin(); It != Keys.end(); ++It)
+            for (std::list<INIKeyValue*>::const_iterator it = m_Keys.begin(); it != m_Keys.end(); ++it)
             {
-                const FIniKeyValue* Pair = *It;
-                if (_stricmp(Pair->Key, Key) != 0)
+                const INIKeyValue* pair = *it;
+                if (_stricmp(pair->key, key) != 0)
                     continue;
-                if (Pair->Value == nullptr)
+                if (pair->value == nullptr)
                     return 0;
-                return (int)(std::strlen(Pair->Value));
+                return (int)(std::strlen(pair->value));
             }
             return 0;
         }
 
-        char* Name;
-        std::list<FIniKeyValue*> Keys;
+        char* m_Name;
+        std::list<INIKeyValue*> m_Keys;
 
     private:
         // The walk shared by 065b1230 / 065b12a0: n < 1 or past the end -> end().
-        std::list<FIniKeyValue*>::const_iterator FindLine(int LineNumber) const
+        std::list<INIKeyValue*>::const_iterator FindLine(int lineNumber) const
         {
-            if (LineNumber < 1)
-                return Keys.end();
-            std::list<FIniKeyValue*>::const_iterator It = Keys.begin();
-            if (It == Keys.end())
-                return It;
-            int Remaining = LineNumber;
-            while (--Remaining != 0)
+            if (lineNumber < 1)
+                return m_Keys.end();
+            std::list<INIKeyValue*>::const_iterator it = m_Keys.begin();
+            if (it == m_Keys.end())
+                return it;
+            int remaining = lineNumber;
+            while (--remaining != 0)
             {
-                ++It;
-                if (It == Keys.end())
-                    return It;
+                ++it;
+                if (it == m_Keys.end())
+                    return it;
             }
-            return It;
+            return it;
         }
     };
 
     // Lexer token codes (retail FUN_065b1cc0 return values).
-    enum EIniToken : int
+    enum INIToken : int
     {
-        IniTokenWord = 0,
-        IniTokenInclude = 1,
-        IniTokenOpenBracket = 2,
-        IniTokenCloseBracket = 3,
-        IniTokenEquals = 4,
-        IniTokenOverflow = 100,
-        IniTokenNewline = 0x65,
-        IniTokenEnd = 0x66,
+        INI_TOKEN_WORD = 0,
+        INI_TOKEN_INCLUDE = 1,
+        INI_TOKEN_OPEN_BRACKET = 2,
+        INI_TOKEN_CLOSE_BRACKET = 3,
+        INI_TOKEN_EQUALS = 4,
+        INI_TOKEN_OVERFLOW = 100,
+        INI_TOKEN_NEWLINE = 0x65,
+        INI_TOKEN_END = 0x66,
     };
 
     // Retail 0x418-byte lexer: {+0 Buffer, +4 Size, +8 Cursor, +0xC Current, +0x10 Text[0x400],
-    // +0x410 Length, +0x414 LastToken}. Ctor FUN_065b1b40, dtor FUN_065b1b60.
-    class FIniLexer
+    // +0x410 Length, +0x414 m_LastToken}. Ctor FUN_065b1b40, dtor FUN_065b1b60.
+    class INILexer
     {
     public:
-        FIniLexer() : Buffer(nullptr), Size(0) { Reset(); }
+        INILexer() : m_Buffer(nullptr), m_Size(0) { Reset(); }
 
-        ~FIniLexer()
+        ~INILexer()
         {
-            delete[] Buffer;
-            Buffer = nullptr;
+            delete[] m_Buffer;
+            m_Buffer = nullptr;
         }
 
-        FIniLexer(const FIniLexer&) = delete;
-        FIniLexer& operator=(const FIniLexer&) = delete;
+        INILexer(const INILexer&) = delete;
+        INILexer& operator=(const INILexer&) = delete;
 
         // Retail FUN_065b1b80: the whole file into one buffer ("rb"). A short read frees the
         // buffer and fails without resetting the cursor.
-        bool LoadFile(const char* Path)
+        bool LoadFile(const char* path)
         {
-            delete[] Buffer;
-            Buffer = nullptr;
-            FILE* File = fopen(Path, "rb");
-            if (File == nullptr)
+            delete[] m_Buffer;
+            m_Buffer = nullptr;
+            FILE* file = fopen(path, "rb");
+            if (file == nullptr)
             {
                 Reset();
                 return false;
             }
-            fseek(File, 0, SEEK_END);
-            const long FileSize = ftell(File);
-            fseek(File, 0, SEEK_SET);
-            Buffer = new char[(size_t)FileSize];
-            if (fread(Buffer, 1, (size_t)FileSize, File) != (size_t)FileSize)
+            fseek(file, 0, SEEK_END);
+            const long fileSize = ftell(file);
+            fseek(file, 0, SEEK_SET);
+            m_Buffer = new char[(size_t)fileSize];
+            if (fread(m_Buffer, 1, (size_t)fileSize, file) != (size_t)fileSize)
             {
-                delete[] Buffer;
-                Buffer = nullptr;
-                fclose(File);
+                delete[] m_Buffer;
+                m_Buffer = nullptr;
+                fclose(file);
                 return false;
             }
-            Size = (unsigned int)FileSize;
-            fclose(File);
+            m_Size = (unsigned int)fileSize;
+            fclose(file);
             Reset();
             return true;
         }
 
         // Retail FUN_065b1c30: copy of the caller's buffer.
-        bool LoadBuffer(const char* Source, unsigned int SourceSize)
+        bool LoadBuffer(const char* source, unsigned int sourceSize)
         {
-            delete[] Buffer;
-            Buffer = nullptr;
-            Buffer = new char[SourceSize];
-            std::memcpy(Buffer, Source, SourceSize);
-            Cursor = Buffer;
-            Size = SourceSize;
+            delete[] m_Buffer;
+            m_Buffer = nullptr;
+            m_Buffer = new char[sourceSize];
+            std::memcpy(m_Buffer, source, sourceSize);
+            m_Cursor = m_Buffer;
+            m_Size = sourceSize;
             Reset();
             return true;
         }
@@ -242,60 +242,60 @@ namespace
         // Retail FUN_065b1f70.
         int Next()
         {
-            LastToken = Scan();
-            return LastToken;
+            m_LastToken = Scan();
+            return m_LastToken;
         }
 
         // The inline "read one char" every retail lexer path repeats: past the end -> -1.
         void Advance()
         {
-            if (Cursor < Buffer + Size)
+            if (m_Cursor < m_Buffer + m_Size)
             {
-                Current = (signed char)(*Cursor);
-                ++Cursor;
+                m_Current = (signed char)(*m_Cursor);
+                ++m_Cursor;
             }
             else
             {
-                Current = -1;
+                m_Current = -1;
             }
         }
 
         // Retail +0x10. A word longer than 0x400 chars runs past it into Length, exactly as
         // the retail loop (no bound) does.
-        char Text[0x400];
-        int Length;
+        char m_Text[0x400];
+        int m_Length;
 
     private:
         // Retail FUN_065b1ca0.
         void Reset()
         {
-            Length = 0;
-            Current = '\n';
-            Cursor = Buffer;
+            m_Length = 0;
+            m_Current = '\n';
+            m_Cursor = m_Buffer;
         }
 
         // Retail FUN_065b1c90.
-        void TerminateText() { Text[Length] = '\0'; }
+        void TerminateText() { m_Text[m_Length] = '\0'; }
 
-        int SingleCharToken(int Token)
+        int SingleCharToken(int token)
         {
-            Text[0] = (char)Current;
-            ++Length;
+            m_Text[0] = (char)m_Current;
+            ++m_Length;
             TerminateText();
             Advance();
-            return Token;
+            return token;
         }
 
         // Retail FUN_065b1cc0 (switch on Current + 1, jump table 065b1ee8 / index 065b1f08).
         int Scan()
         {
-            Length = 0;
+            m_Length = 0;
             for (;;)
             {
-                switch (Current)
+                switch (m_Current)
                 {
                 case -1:
-                    return IniTokenEnd;
+                    return INI_TOKEN_END;
                 case '\t':
                 case '\r':
                 case ' ':
@@ -305,26 +305,26 @@ namespace
                     // Comment: up to (and keeping current) the newline, or the end.
                     for (;;)
                     {
-                        if (!(Cursor < Buffer + Size))
+                        if (!(m_Cursor < m_Buffer + m_Size))
                         {
-                            Current = -1;
+                            m_Current = -1;
                             break;
                         }
-                        Current = (signed char)(*Cursor);
-                        ++Cursor;
-                        if (Current == '\n' || Current == -1)
+                        m_Current = (signed char)(*m_Cursor);
+                        ++m_Cursor;
+                        if (m_Current == '\n' || m_Current == -1)
                             break;
                     }
-                    Length = 0;
+                    m_Length = 0;
                     continue;
                 case '\n':
-                    return SingleCharToken(IniTokenNewline);
+                    return SingleCharToken(INI_TOKEN_NEWLINE);
                 case '[':
-                    return SingleCharToken(IniTokenOpenBracket);
+                    return SingleCharToken(INI_TOKEN_OPEN_BRACKET);
                 case ']':
-                    return SingleCharToken(IniTokenCloseBracket);
+                    return SingleCharToken(INI_TOKEN_CLOSE_BRACKET);
                 case '=':
-                    return SingleCharToken(IniTokenEquals);
+                    return SingleCharToken(INI_TOKEN_EQUALS);
                 default:
                     break;
                 }
@@ -333,212 +333,212 @@ namespace
                 // a NUL byte (it finds the terminator), so NUL ends a word too.
                 do
                 {
-                    Text[Length] = (char)Current;
-                    ++Length;
+                    m_Text[m_Length] = (char)m_Current;
+                    ++m_Length;
                     Advance();
-                } while (std::strchr(" \r\n\t[];=", Current) == nullptr && Current != -1);
+                } while (std::strchr(" \r\n\t[];=", m_Current) == nullptr && m_Current != -1);
                 TerminateText();
-                return _stricmp(Text, "@include") == 0 ? IniTokenInclude : IniTokenWord;
+                return _stricmp(m_Text, "@include") == 0 ? INI_TOKEN_INCLUDE : INI_TOKEN_WORD;
             }
         }
 
-        char* Buffer;
-        unsigned int Size;
-        char* Cursor;
-        int Current;
-        int LastToken;
+        char* m_Buffer;
+        unsigned int m_Size;
+        char* m_Cursor;
+        int m_Current;
+        int m_LastToken;
     };
 
-    // Retail database at parser object +0x08: {std::list<FIniSection*> sorted by name,
-    // CurrentSection}. Ctor FUN_065b13e0, dtor FUN_065b1420.
-    class FIniDatabase
+    // Retail database at parser object +0x08: {std::list<INISection*> sorted by name,
+    // m_CurrentSection}. Ctor FUN_065b13e0, dtor FUN_065b1420.
+    class INIDatabase
     {
     public:
-        FIniDatabase() : CurrentSection(nullptr) { LoadFile(nullptr); }
+        INIDatabase() : m_CurrentSection(nullptr) { LoadFile(nullptr); }
 
-        ~FIniDatabase() { Clear(); }
+        ~INIDatabase() { Clear(); }
 
-        FIniDatabase(const FIniDatabase&) = delete;
-        FIniDatabase& operator=(const FIniDatabase&) = delete;
+        INIDatabase(const INIDatabase&) = delete;
+        INIDatabase& operator=(const INIDatabase&) = delete;
 
         // Retail FUN_065b1480: a null path just empties the database.
-        bool LoadFile(const char* Path)
+        bool LoadFile(const char* path)
         {
             Clear();
-            CurrentSection = nullptr;
-            if (Path == nullptr)
+            m_CurrentSection = nullptr;
+            if (path == nullptr)
                 return true;
-            return ParseFile(Path);
+            return ParseFile(path);
         }
 
         // Retail FUN_065b14b0.
-        bool LoadBuffer(const char* Source, unsigned int SourceSize)
+        bool LoadBuffer(const char* source, unsigned int sourceSize)
         {
             Clear();
-            CurrentSection = nullptr;
-            if (Source == nullptr)
+            m_CurrentSection = nullptr;
+            if (source == nullptr)
                 return true;
-            return ParseBuffer(Source, SourceSize);
+            return ParseBuffer(source, sourceSize);
         }
 
         // Retail FUN_065b14f0.
         void Clear()
         {
-            for (std::list<FIniSection*>::iterator It = Sections.begin(); It != Sections.end(); It = Sections.erase(It))
+            for (std::list<INISection*>::iterator it = m_Sections.begin(); it != m_Sections.end(); it = m_Sections.erase(it))
             {
-                if (*It != nullptr)
-                    delete *It;
+                if (*it != nullptr)
+                    delete *it;
             }
         }
 
         // Retail FUN_065b1570 (thunk FUN_065b1550): the list is sorted, so the walk stops at the
         // first name that sorts after the one asked for.
-        FIniSection* FindSection(const char* Name) const
+        INISection* FindSection(const char* name) const
         {
-            for (std::list<FIniSection*>::const_iterator It = Sections.begin(); It != Sections.end(); ++It)
+            for (std::list<INISection*>::const_iterator it = m_Sections.begin(); it != m_Sections.end(); ++it)
             {
-                const int Order = _stricmp((*It)->Name, Name);
-                if (Order == 0)
-                    return *It;
-                if (Order > 0)
+                const int order = _stricmp((*it)->m_Name, name);
+                if (order == 0)
+                    return *it;
+                if (order > 0)
                     return nullptr;
             }
             return nullptr;
         }
 
         // Retail FUN_065b1560.
-        static FIniSection* SectionFromHandle(void* Handle) { return static_cast<FIniSection*>(Handle); }
+        static INISection* SectionFromHandle(void* handle) { return static_cast<INISection*>(handle); }
 
-        std::list<FIniSection*> Sections;
+        std::list<INISection*> m_Sections;
 
     private:
         // Retail FUN_065b15c0: inserted before the first section that sorts after it, so
         // duplicates are kept and a new one lands behind its equals.
-        FIniSection* AddSection(const char* Name)
+        INISection* AddSection(const char* name)
         {
-            std::list<FIniSection*>::iterator Position = Sections.begin();
-            while (Position != Sections.end() && _stricmp((*Position)->Name, Name) <= 0)
-                ++Position;
-            FIniSection* Section = new (std::nothrow) FIniSection(Name);
-            Sections.insert(Position, Section);
-            return Section;
+            std::list<INISection*>::iterator position = m_Sections.begin();
+            while (position != m_Sections.end() && _stricmp((*position)->m_Name, name) <= 0)
+                ++position;
+            INISection* section = new (std::nothrow) INISection(name);
+            m_Sections.insert(position, section);
+            return section;
         }
 
         // Retail FUN_065b1650: space-joins tokens until StopToken, a newline or the end
         // (the end reports a newline). 100 when the phrase would not fit.
-        static int ReadPhrase(FIniLexer& Lexer, int StopToken, int MaxLength, char* Out)
+        static int ReadPhrase(INILexer& lexer, int stopToken, int maxLength, char* out)
         {
-            bool bFirst = true;
-            int Used = 0;
-            int Token = Lexer.Next();
-            if (Token == IniTokenOverflow)
+            bool first = true;
+            int used = 0;
+            int token = lexer.Next();
+            if (token == INI_TOKEN_OVERFLOW)
             {
-                Out[Used] = '\0';
-                return Token;
+                out[used] = '\0';
+                return token;
             }
             for (;;)
             {
-                if (Token == IniTokenNewline)
+                if (token == INI_TOKEN_NEWLINE)
                 {
-                    Out[Used] = '\0';
-                    return Token;
+                    out[used] = '\0';
+                    return token;
                 }
-                if (Token == IniTokenEnd)
+                if (token == INI_TOKEN_END)
                 {
-                    Out[Used] = '\0';
-                    return IniTokenNewline;
+                    out[used] = '\0';
+                    return INI_TOKEN_NEWLINE;
                 }
-                if (Token == StopToken)
+                if (token == stopToken)
                 {
-                    Out[Used] = '\0';
-                    return Token;
+                    out[used] = '\0';
+                    return token;
                 }
-                if (Used + Lexer.Length + 1 >= MaxLength - 1)
+                if (used + lexer.m_Length + 1 >= maxLength - 1)
                 {
-                    Out[Used] = '\0';
-                    return IniTokenOverflow;
+                    out[used] = '\0';
+                    return INI_TOKEN_OVERFLOW;
                 }
-                if (!bFirst)
+                if (!first)
                 {
-                    Out[Used] = ' ';
-                    ++Used;
+                    out[used] = ' ';
+                    ++used;
                 }
-                std::strcpy(Out + Used, Lexer.Text);
-                bFirst = false;
-                Used += Lexer.Length;
-                Token = Lexer.Next();
-                if (Token == IniTokenOverflow)
+                std::strcpy(out + used, lexer.m_Text);
+                first = false;
+                used += lexer.m_Length;
+                token = lexer.Next();
+                if (token == INI_TOKEN_OVERFLOW)
                 {
-                    Out[Used] = '\0';
-                    return Token;
+                    out[used] = '\0';
+                    return token;
                 }
             }
         }
 
         // Retail FUN_065b16f0.
-        bool ParseFile(const char* Path)
+        bool ParseFile(const char* path)
         {
-            FIniLexer Lexer;
-            if (!Lexer.LoadFile(Path))
+            INILexer lexer;
+            if (!lexer.LoadFile(path))
                 return false;
-            return Parse(Lexer, Path);
+            return Parse(lexer, path);
         }
 
         // Retail FUN_065b1760.
-        bool ParseBuffer(const char* Source, unsigned int SourceSize)
+        bool ParseBuffer(const char* source, unsigned int sourceSize)
         {
-            FIniLexer Lexer;
-            if (!Lexer.LoadBuffer(Source, SourceSize))
+            INILexer lexer;
+            if (!lexer.LoadBuffer(source, sourceSize))
                 return false;
-            return Parse(Lexer, "(local buffer)");
+            return Parse(lexer, "(local buffer)");
         }
 
         // "first tail" when the phrase after the first word is not empty.
-        static void BuildKey(char* Out, const char* First, const char* Tail)
+        static void BuildKey(char* out, const char* first, const char* tail)
         {
-            if (std::strlen(Tail) != 0)
-                sprintf(Out, "%s %s", First, Tail);
+            if (std::strlen(tail) != 0)
+                sprintf(out, "%s %s", first, tail);
             else
-                std::strcpy(Out, First);
+                std::strcpy(out, first);
         }
 
         // Retail FUN_065b17d0 (jump table 065b1abc). Unexpected input hits
         // INT3 exactly where retail has one. A key before the first section dereferences the
-        // null CurrentSection, as retail does (no check).
-        bool Parse(FIniLexer& Lexer, const char* SourceName)
+        // null m_CurrentSection, as retail does (no check).
+        bool Parse(INILexer& lexer, const char* sourceName)
         {
-            char First[0x40c];
-            char Drive[0x100];
-            char Directory[0x100];
-            char Tail[0x404];
-            char FileName[0x104];
-            char Extension[0x104];
-            char Line[0xc04];
-            char Value[0x400];
+            char first[0x40c];
+            char drive[0x100];
+            char directory[0x100];
+            char tail[0x404];
+            char fileName[0x104];
+            char extension[0x104];
+            char line[0xc04];
+            char value[0x400];
 
-            int Token = Lexer.Next();
-            while (Token != IniTokenEnd)
+            int token = lexer.Next();
+            while (token != INI_TOKEN_END)
             {
-                switch (Token)
+                switch (token)
                 {
-                case IniTokenWord:
+                case INI_TOKEN_WORD:
                 {
-                    std::strcpy(First, Lexer.Text);
-                    const int TailResult = ReadPhrase(Lexer, IniTokenEquals, 0x400, Tail);
-                    if (TailResult == IniTokenEquals)
+                    std::strcpy(first, lexer.m_Text);
+                    const int tailResult = ReadPhrase(lexer, INI_TOKEN_EQUALS, 0x400, tail);
+                    if (tailResult == INI_TOKEN_EQUALS)
                     {
-                        if (ReadPhrase(Lexer, IniTokenNewline, 0x400, Value) != IniTokenNewline)
+                        if (ReadPhrase(lexer, INI_TOKEN_NEWLINE, 0x400, value) != INI_TOKEN_NEWLINE)
                         {
                             __debugbreak();
                             return false;
                         }
-                        BuildKey(Line, First, Tail);
-                        CurrentSection->AddKey(Line, Value);
+                        BuildKey(line, first, tail);
+                        m_CurrentSection->AddKey(line, value);
                     }
-                    else if (TailResult == IniTokenNewline)
+                    else if (tailResult == INI_TOKEN_NEWLINE)
                     {
-                        BuildKey(Line, First, Tail);
-                        CurrentSection->AddKey(Line, nullptr);
+                        BuildKey(line, first, tail);
+                        m_CurrentSection->AddKey(line, nullptr);
                     }
                     else
                     {
@@ -547,132 +547,132 @@ namespace
                     }
                     break;
                 }
-                case IniTokenInclude:
+                case INI_TOKEN_INCLUDE:
                 {
-                    if (Lexer.Next() != IniTokenWord)
+                    if (lexer.Next() != INI_TOKEN_WORD)
                         return false;
-                    _splitpath(Lexer.Text, Drive, Directory, FileName, Extension);
-                    if (Drive[0] == '\0' && Directory[0] != '\\')
+                    _splitpath(lexer.m_Text, drive, directory, fileName, extension);
+                    if (drive[0] == '\0' && directory[0] != '\\')
                     {
                         // Relative include: next to the file being parsed.
-                        _splitpath(SourceName, Drive, Directory, FileName, Extension);
-                        sprintf(Line, "%s%s%s", Drive, Directory, Lexer.Text);
+                        _splitpath(sourceName, drive, directory, fileName, extension);
+                        sprintf(line, "%s%s%s", drive, directory, lexer.m_Text);
                     }
                     else
                     {
-                        std::strcpy(Line, Lexer.Text);
+                        std::strcpy(line, lexer.m_Text);
                     }
-                    ParseFile(Line); // result ignored
-                    Lexer.Advance();
+                    ParseFile(line); // result ignored
+                    lexer.Advance();
                     break;
                 }
-                case IniTokenOpenBracket:
+                case INI_TOKEN_OPEN_BRACKET:
                 {
-                    const int NameResult = ReadPhrase(Lexer, IniTokenCloseBracket, 0x400, First);
-                    if (NameResult == IniTokenCloseBracket)
+                    const int nameResult = ReadPhrase(lexer, INI_TOKEN_CLOSE_BRACKET, 0x400, first);
+                    if (nameResult == INI_TOKEN_CLOSE_BRACKET)
                     {
-                        CurrentSection = AddSection(First);
+                        m_CurrentSection = AddSection(first);
                     }
-                    else if (NameResult != IniTokenNewline)
+                    else if (nameResult != INI_TOKEN_NEWLINE)
                     {
                         __debugbreak();
                         return false;
                     }
                     break;
                 }
-                case IniTokenNewline:
+                case INI_TOKEN_NEWLINE:
                     break;
                 default:
                     // Token 100 and 3..0x63: INT3, then keep going.
                     __debugbreak();
                     break;
                 }
-                Token = Lexer.Next();
+                token = lexer.Next();
             }
             return true;
         }
 
-        FIniSection* CurrentSection;
+        INISection* m_CurrentSection;
     };
 
     // ---------------------------------------------------------------------------------------
     // Built-in profile parser
 
-    class FProfileParserObject;
+    class CProfileParserObject;
 
     // Inner (non-delegating) unknown at parser object +0x1c, vtable 065b7168.
-    class FProfileParserInner final : public IDAComponent
+    class CProfileParserInner final : public IDAComponent
     {
     public:
-        explicit FProfileParserInner(FProfileParserObject* OwnerIn) : RefCount(1), Owner(OwnerIn) {}
+        explicit CProfileParserInner(CProfileParserObject* ownerIn) : m_RefCount(1), m_Owner(ownerIn) {}
 
-        GENRESULT DACOM_API QueryInterface(const char* Iid, void** Out) override;
-        unsigned long DACOM_API AddRef() override { return ++RefCount; } // 065b4740
+        Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
+        unsigned long DACOM_API AddRef() override { return ++m_RefCount; } // 065b4740
         unsigned long DACOM_API Release() override;
 
-        unsigned long RefCount;      // +0x20
-        FProfileParserObject* Owner; // +0x24
+        unsigned long m_RefCount;      // +0x20
+        CProfileParserObject* m_Owner; // +0x24
     };
 
     // Retail 0x28-byte parser object built by FUN_065b4750: +0 IProfileParser (065b7144),
     // +4 IProfileParser2 (065b7118), +8 database, +0x18 outer, +0x1c inner unknown.
-    class FProfileParserObject final : public IProfileParser, public IProfileParser2
+    class CProfileParserObject final : public IProfileParser, public IProfileParser2
     {
     public:
-        FProfileParserObject() : Outer(nullptr), Inner(this) {}
+        CProfileParserObject() : m_Outer(nullptr), m_Inner(this) {}
 
         // Retail FUN_065b4400 (Clear, then the database dtor).
-        ~FProfileParserObject() { Database.Clear(); }
+        ~CProfileParserObject() { m_Database.Clear(); }
 
-        FProfileParserObject(const FProfileParserObject&) = delete;
-        FProfileParserObject& operator=(const FProfileParserObject&) = delete;
+        CProfileParserObject(const CProfileParserObject&) = delete;
+        CProfileParserObject& operator=(const CProfileParserObject&) = delete;
 
         // Both faces forward their IDAComponent slots to the outer unknown
         // (065b4960/4970/4980, adjustors 065b49e0/49f0/4a00).
-        GENRESULT DACOM_API QueryInterface(const char* Iid, void** Out) override
+        Genresult DACOM_API QueryInterface(const char* iid, void** out) override
         {
-            return Outer->QueryInterface(Iid, Out);
+            return m_Outer->QueryInterface(iid, out);
         }
 
-        unsigned long DACOM_API AddRef() override { return Outer->AddRef(); }
+        unsigned long DACOM_API AddRef() override { return m_Outer->AddRef(); }
 
-        unsigned long DACOM_API Release() override { return Outer->Release(); }
+        unsigned long DACOM_API Release() override { return m_Outer->Release(); }
 
         // Retail FUN_065b4430: load an INI file. Flag 1 is refused.
-        GENRESULT DACOM_API LoadFile(const char* Path, unsigned int Flags) override
+        Genresult DACOM_API LoadFile(const char* path, unsigned int flags) override
         {
-            if ((Flags & 1) != 0)
+            if ((flags & 1) != 0)
                 return GR_GENERIC;
-            return Database.LoadFile(Path) ? GR_OK : GR_GENERIC;
+            return m_Database.LoadFile(path) ? GR_OK : GR_GENERIC;
         }
 
         // Retail LAB_065b4460: Callback(this, section name, Context) for every section, in
         // sorted order; a zero return stops the walk and returns 0.
-        int DACOM_API EnumerateSections(FSectionEnumCallback Callback, void* Context) override
+        int DACOM_API EnumerateSections(SectionEnumCallback callback, void* context) override
         {
-            if (Callback == nullptr)
+            if (callback == nullptr)
                 return 0;
-            for (std::list<FIniSection*>::iterator It = Database.Sections.begin(); It != Database.Sections.end();
-                 ++It)
+            for (std::list<INISection*>::iterator it = m_Database.m_Sections.begin(); it != m_Database.m_Sections.end();
+                 ++it)
             {
-                if (Callback(static_cast<IProfileParser*>(this), (*It)->Name, Context) == 0)
+                if (callback(static_cast<IProfileParser*>(this), (*it)->m_Name, context) == 0)
                     return 0;
             }
             return 1;
         }
 
         // Retail LAB_065b45a0.
-        GENRESULT DACOM_API LoadFromMemory(const char* Buffer, unsigned int Size) override
+        Genresult DACOM_API LoadFromMemory(const char* buffer, unsigned int size) override
         {
-            return Database.LoadBuffer(Buffer, Size) ? GR_OK : GR_GENERIC;
+            return m_Database.LoadBuffer(buffer, size) ? GR_OK : GR_GENERIC;
         }
 
         // Retail FUN_065b44b0: only flags == 3 is answered.
-        void* DACOM_API OpenSection(const char* Name, unsigned int Flags) override
+        void* DACOM_API OpenSection(const char* name, unsigned int flags) override
         {
-            if (Flags != 3)
+            if (flags != 3)
                 return nullptr;
-            return Database.FindSection(Name);
+            return m_Database.FindSection(name);
         }
 
         // Retail FUN_065b44d0.
@@ -680,158 +680,158 @@ namespace
 
         // Retail FUN_065b44e0: strlen of the line written, or with no buffer the length the
         // line would need. Index is 0-based here and 1-based in the section.
-        int DACOM_API ReadLine(void* Handle, int Index, char* Buffer, unsigned int BufferSize) override
+        int DACOM_API ReadLine(void* handle, int index, char* buffer, unsigned int bufferSize) override
         {
-            FIniSection* Section = FIniDatabase::SectionFromHandle(Handle);
-            if (Section == nullptr)
+            INISection* section = INIDatabase::SectionFromHandle(handle);
+            if (section == nullptr)
                 return 0;
-            if (Buffer == nullptr)
-                return Section->GetLineLength(Index + 1);
-            if (!Section->GetLine(Index + 1, BufferSize, Buffer))
+            if (buffer == nullptr)
+                return section->GetLineLength(index + 1);
+            if (!section->GetLine(index + 1, bufferSize, buffer))
                 return 0;
-            return (int)(std::strlen(Buffer));
+            return (int)(std::strlen(buffer));
         }
 
         // Retail FUN_065b4540: same contract for a key's value.
-        int DACOM_API GetString(void* Handle, const char* Key, char* Buffer, unsigned int BufferSize) override
+        int DACOM_API GetString(void* handle, const char* key, char* buffer, unsigned int bufferSize) override
         {
-            FIniSection* Section = FIniDatabase::SectionFromHandle(Handle);
-            if (Section == nullptr)
+            INISection* section = INIDatabase::SectionFromHandle(handle);
+            if (section == nullptr)
                 return 0;
-            if (Buffer == nullptr)
-                return Section->GetValueLength(Key);
-            if (!Section->GetValue(Key, BufferSize, Buffer))
+            if (buffer == nullptr)
+                return section->GetValueLength(key);
+            if (!section->GetValue(key, bufferSize, buffer))
                 return 0;
-            return (int)(std::strlen(Buffer));
+            return (int)(std::strlen(buffer));
         }
 
         // Retail FUN_065b45c0: Visitor->Visit(face, section name, nullptr, Context).
-        int DACOM_API EnumerateSections(IProfileParserVisitor* Visitor, void* Context) override
+        int DACOM_API EnumerateSections(IProfileParserVisitor* visitor, void* context) override
         {
-            if (Visitor == nullptr)
+            if (visitor == nullptr)
                 return 0;
-            for (std::list<FIniSection*>::iterator It = Database.Sections.begin(); It != Database.Sections.end();
-                 ++It)
+            for (std::list<INISection*>::iterator it = m_Database.m_Sections.begin(); it != m_Database.m_Sections.end();
+                 ++it)
             {
-                if (Visitor->Visit(static_cast<IProfileParser2*>(this), (*It)->Name, nullptr, Context) == 0)
+                if (visitor->Visit(static_cast<IProfileParser2*>(this), (*it)->m_Name, nullptr, context) == 0)
                     return 0;
             }
             return 1;
         }
 
         // Retail FUN_065b4620: Visitor->Visit(face, key, value, Context) for one section.
-        int DACOM_API EnumerateKeys(IProfileParserVisitor* Visitor, void* Handle, void* Context) override
+        int DACOM_API EnumerateKeys(IProfileParserVisitor* visitor, void* handle, void* context) override
         {
-            if (Visitor == nullptr || Handle == nullptr)
+            if (visitor == nullptr || handle == nullptr)
                 return 0;
-            FIniSection* Section = FIniDatabase::SectionFromHandle(Handle);
-            if (Section == nullptr)
+            INISection* section = INIDatabase::SectionFromHandle(handle);
+            if (section == nullptr)
                 return 0;
-            for (std::list<FIniKeyValue*>::iterator It = Section->Keys.begin(); It != Section->Keys.end(); ++It)
+            for (std::list<INIKeyValue*>::iterator it = section->m_Keys.begin(); it != section->m_Keys.end(); ++it)
             {
-                if (Visitor->Visit(static_cast<IProfileParser2*>(this), (*It)->Key, (*It)->Value, Context) == 0)
+                if (visitor->Visit(static_cast<IProfileParser2*>(this), (*it)->key, (*it)->value, context) == 0)
                     return 0;
             }
             return 1;
         }
 
         // Retail FUN_065b4420: post-construction init, always 0.
-        GENRESULT Initialize(AGGDESC* /*Desc*/) { return GR_OK; }
+        Genresult Initialize(Aggdesc* /*Desc*/) { return GR_OK; }
 
-        FIniDatabase Database;     // +0x08
-        IDAComponent* Outer;       // +0x18
-        FProfileParserInner Inner; // +0x1c
+        INIDatabase m_Database;     // +0x08
+        IDAComponent* m_Outer;       // +0x18
+        CProfileParserInner m_Inner; // +0x1c
     };
 
     // Retail QI table 065b7174: {iid, face}. Retail stores the byte offset of the face (0 / 4);
     // the port's object layout is its own, so the face is named instead. Neither record uses
     // the high-bit (indirect) form the generic retail walk also supports.
-    enum class EParserFace
+    enum class ParserFace
     {
-        ProfileParser,
-        ProfileParser2,
+        PROFILE_PARSER,
+        PROFILE_PARSER2,
     };
 
-    struct FParserQueryRecord
+    struct ParserQueryRecord
     {
-        const char* Iid;
-        EParserFace Face;
+        const char* iid;
+        ParserFace face;
     };
 
-    const FParserQueryRecord GParserQueryTable[] = {
-        {Iids::ProfileParser, EParserFace::ProfileParser},
-        {Iids::ProfileParser2, EParserFace::ProfileParser2},
-        {nullptr, EParserFace::ProfileParser},
+    const ParserQueryRecord g_ParserQueryTable[] = {
+        {Iids::g_ProfileParser, ParserFace::PROFILE_PARSER},
+        {Iids::g_ProfileParser2, ParserFace::PROFILE_PARSER2},
+        {nullptr, ParserFace::PROFILE_PARSER},
     };
 
     // Retail LAB_065b4860: table walk with strcmp; the face is AddRef'd (which reaches the
     // outer) and returned. A miss writes null and returns -3.
-    GENRESULT DACOM_API FProfileParserInner::QueryInterface(const char* Iid, void** Out)
+    Genresult DACOM_API CProfileParserInner::QueryInterface(const char* iid, void** out)
     {
-        for (int Index = 0; GParserQueryTable[Index].Iid != nullptr; ++Index)
+        for (int index = 0; g_ParserQueryTable[index].iid != nullptr; ++index)
         {
-            if (std::strcmp(GParserQueryTable[Index].Iid, Iid) != 0)
+            if (std::strcmp(g_ParserQueryTable[index].iid, iid) != 0)
                 continue;
-            IDAComponent* Face = nullptr;
-            if (GParserQueryTable[Index].Face == EParserFace::ProfileParser)
-                Face = static_cast<IProfileParser*>(Owner);
+            IDAComponent* face = nullptr;
+            if (g_ParserQueryTable[index].face == ParserFace::PROFILE_PARSER)
+                face = static_cast<IProfileParser*>(m_Owner);
             else
-                Face = static_cast<IProfileParser2*>(Owner);
-            Face->AddRef();
-            *Out = Face;
+                face = static_cast<IProfileParser2*>(m_Owner);
+            face->AddRef();
+            *out = face;
             return GR_OK;
         }
-        *Out = nullptr;
+        *out = nullptr;
         return GR_INTERFACE_UNSUPPORTED;
     }
 
     // Retail LAB_065b4920: at zero the count is reset to 1 and the owner object deleted.
-    unsigned long DACOM_API FProfileParserInner::Release()
+    unsigned long DACOM_API CProfileParserInner::Release()
     {
-        if (RefCount > 0)
-            --RefCount;
-        if (RefCount != 0)
-            return RefCount;
-        RefCount = 1;
-        FProfileParserObject* Object = Owner;
-        if (Object != nullptr)
-            delete Object;
+        if (m_RefCount > 0)
+            --m_RefCount;
+        if (m_RefCount != 0)
+            return m_RefCount;
+        m_RefCount = 1;
+        CProfileParserObject* object = m_Owner;
+        if (object != nullptr)
+            delete object;
         return 0;
     }
 }
 
 // Retail FUN_065b4750. The descriptor is the 0x14-byte aggregate form: +4 the factory
 // name, +8 the controlling outer unknown, +0xC the inner-unknown output.
-GENRESULT DACOM_API FProfileParserFactory::CreateInstance(AGGDESC* Desc, void** Instance)
+Genresult DACOM_API CProfileParserFactory::CreateInstance(Aggdesc* desc, void** instance)
 {
-    FAGGDESC14* Aggregate = reinterpret_cast<FAGGDESC14*>(Desc);
-    if (Aggregate->Size != sizeof(FAGGDESC14) || std::strcmp(Aggregate->NameAt4, Name) != 0)
+    Faggdesc14* aggregate = reinterpret_cast<Faggdesc14*>(desc);
+    if (aggregate->size != sizeof(Faggdesc14) || std::strcmp(aggregate->nameAt4, m_Name) != 0)
     {
-        *Instance = nullptr;
+        *instance = nullptr;
         return GR_INTERFACE_UNSUPPORTED;
     }
-    FProfileParserObject* Object = new (std::nothrow) FProfileParserObject();
-    if (Object == nullptr)
+    CProfileParserObject* object = new (std::nothrow) CProfileParserObject();
+    if (object == nullptr)
     {
-        *Instance = nullptr;
+        *instance = nullptr;
         return GR_OUT_OF_MEMORY;
     }
-    IDAComponent* OuterIn = Aggregate->OuterUnknown;
-    Object->Outer = OuterIn;
-    if (OuterIn == nullptr)
-        Object->Outer = &Object->Inner;
+    IDAComponent* outerIn = aggregate->outerUnknown;
+    object->m_Outer = outerIn;
+    if (outerIn == nullptr)
+        object->m_Outer = &object->m_Inner;
     else
-        *Aggregate->InnerUnknown = static_cast<IDAComponent*>(&Object->Inner);
+        *aggregate->innerUnknown = static_cast<IDAComponent*>(&object->m_Inner);
 
-    const GENRESULT Result = Object->Initialize(Desc);
-    if (Result != GR_OK)
+    const Genresult result = object->Initialize(desc);
+    if (result != GR_OK)
     {
-        if (Aggregate->InnerUnknown != nullptr)
-            *Aggregate->InnerUnknown = nullptr;
-        delete Object;
-        *Instance = nullptr;
-        return Result;
+        if (aggregate->innerUnknown != nullptr)
+            *aggregate->innerUnknown = nullptr;
+        delete object;
+        *instance = nullptr;
+        return result;
     }
-    *Instance = static_cast<IProfileParser*>(Object);
+    *instance = static_cast<IProfileParser*>(object);
     return GR_OK;
 }

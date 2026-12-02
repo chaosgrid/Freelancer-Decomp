@@ -1,4 +1,4 @@
-// The "Edit Server News" dialog (dialog 0x98): edits the message of the day (GMotd), saves
+// The "Edit Server News" dialog (dialog 0x98): edits the message of the day (g_Motd), saves
 // motd.dat and hands it to Players.SetMOTD.
 //
 // Retail: FLServer.exe, class CServerNewsDlg.
@@ -12,22 +12,22 @@ class CServerNewsDlg : public CDialog
 public:
 	enum { IDD = 0x98 };
 	// Control ids of the dialog template.
-	enum EControl
+	enum Control
 	{
-		kControlNews = 1058,
+		CONTROL_NEWS = 1058,
 	};
 
-	explicit CServerNewsDlg(CWnd* Parent = nullptr);
+	explicit CServerNewsDlg(CWnd* parent = nullptr);
 
-	CRichEditCtrl NewsEdit; // +0x60, control 1058
+	CRichEditCtrl m_NewsEdit; // +0x60, control 1058
 
 protected:
-	virtual void DoDataExchange(CDataExchange* DX);
+	virtual void DoDataExchange(CDataExchange* dx);
 	virtual BOOL OnInitDialog();
 	virtual void OnOK();
 
 	DECLARE_MESSAGE_MAP()
 };
 
-// Pushes GMotd into Players under the server lock (called by the server thread at start).
+// Pushes g_Motd into Players under the server lock (called by the server thread at start).
 void ApplyServerNews();

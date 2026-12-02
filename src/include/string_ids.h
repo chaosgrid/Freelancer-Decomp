@@ -1,4 +1,4 @@
-// EStringId: the ids of the retail string resources that the code asks for by number.
+// StringID: the ids of the retail string resources that the code asks for by number.
 //
 // An id is the index of the resource DLL in freelancer.ini's [Resources] list (resources.dll
 // itself is 0) times 0x10000, plus the string's number in that DLL. The retail names are not known
@@ -8,7 +8,7 @@
 
 #pragma once
 
-enum EStringId : unsigned int
+enum StringID : unsigned int
 {
     // resources.dll
     IDS_BLANK = 0x1,                                        // " "

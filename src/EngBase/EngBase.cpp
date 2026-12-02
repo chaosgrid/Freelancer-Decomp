@@ -1,4 +1,4 @@
-// DllMain and component registration (Engine, Animation, Hardpoint, ChannelArchetype), the
+// DllMain and component registration (Engine, Animation, Hardpoint, g_ChannelArchetype), the
 // factory base class and the 3DMathEngine accessor.
 //
 // The typed animation channels are in EngBaseTypedChannel.cpp.
@@ -23,194 +23,194 @@
 
 // Thin wrappers over the 3DMathEngine calls the channel and joint code makes (the others are
 // in EngBaseInternal.h and EngBaseTypedChannel.cpp).
-GENRESULT MathQuatToMatrix(I3DMathEngine* Math, Matrix* Dst, const Quaternion* A)
+Genresult MathQuatToMatrix(CI3DMathEngine* math, Matrix* dst, const Quaternion* a)
 {
-    return Math->QuaternionToMatrix(*Dst, *A);
+    return math->QuaternionToMatrix(*dst, *a);
 }
 
-static const char* const G_FdumpFmtNotice = "%s(%d) : NOTICE:General:%s";
-static const char* const G_FdumpFmtError = "%s(%d) : ERROR:General:%s";
-static const char* const G_FdumpFmtWarning = "%s(%d) : WARNING:General:%s";
+static const char* const g_FdumpFmtNotice = "%s(%d) : NOTICE:General:%s";
+static const char* const g_FdumpFmtError = "%s(%d) : ERROR:General:%s";
+static const char* const g_FdumpFmtWarning = "%s(%d) : WARNING:General:%s";
 // Pushed with 0x100000 (e.g. 06615567 / 0661556c).
-static const char* const G_FdumpFmtFatal = "%s(%d) : FATAL:General:%s";
-static_assert(sizeof(FAggDesc18) == 0x18, "AGGDESC 0x18");
-static_assert(sizeof(FAggDescC) == 0xC, "AGGDESC 0xC");
+static const char* const g_FdumpFmtFatal = "%s(%d) : FATAL:General:%s";
+static_assert(sizeof(AggDesc18) == 0x18, "AGGDESC 0x18");
+static_assert(sizeof(AggDescC) == 0xC, "AGGDESC 0xC");
 
 // Preserve imported FDUMP formatting and call behavior.
-void EngBaseFdump(int Flags, const char* File, int Line, const char* Kind, const char* Message)
+void EngBaseFdump(int flags, const char* file, int line, const char* kind, const char* message)
 {
-    const char* Format = G_FdumpFmtNotice;
-    if (Flags == kFdumpError)
-        Format = G_FdumpFmtError;
-    else if (Flags == kFdumpWarning)
-        Format = G_FdumpFmtWarning;
-    else if (Flags == kFdumpFatal)
-        Format = G_FdumpFmtFatal;
-    (void)Kind;
-    FDUMP(Flags, Format, File, Line, Message);
+    const char* format = g_FdumpFmtNotice;
+    if (flags == FDUMP_ERROR)
+        format = g_FdumpFmtError;
+    else if (flags == FDUMP_WARNING)
+        format = g_FdumpFmtWarning;
+    else if (flags == FDUMP_FATAL)
+        format = g_FdumpFmtFatal;
+    (void)kind;
+    g_Fdump(flags, format, file, line, message);
 }
 
 // FUN_06611d80 (cdecl, variadic): _vsnprintf(Buffer, 0x2000, Format, args) and return Buffer.
-char* FormatFdumpMessage(char* Buffer, const char* Format, ...)
+char* FormatFdumpMessage(char* buffer, const char* format, ...)
 {
-    va_list Args;
-    va_start(Args, Format);
-    _vsnprintf(Buffer, 0x2000, Format, Args);
-    va_end(Args);
-    return Buffer;
+    va_list args;
+    va_start(args, format);
+    _vsnprintf(buffer, 0x2000, format, args);
+    va_end(args);
+    return buffer;
 }
 
 // FUN_0661d700: always 0; factories destroy the object if nonzero.
-int DACOM_API EngBaseAggregationHook(void* Desc)
+int DACOM_API EngBaseAggregationHook(void* desc)
 {
-    (void)Desc;
+    (void)desc;
     return 0;
 }
 
-GENRESULT DACOM_API FDacomFactory::QueryInterface(const char* Iid, void** Out)
+Genresult DACOM_API CDacomFactory::QueryInterface(const char* iid, void** out)
 {
-    if (Out != nullptr)
-        *Out = nullptr;
-    if (Iid == nullptr || Out == nullptr)
+    if (out != nullptr)
+        *out = nullptr;
+    if (iid == nullptr || out == nullptr)
         return GR_INTERFACE_UNSUPPORTED;
-    if (!Iids::Equal(Iid, Iids::ComponentFactory))
+    if (!Iids::Equal(iid, Iids::g_ComponentFactory))
         return GR_INTERFACE_UNSUPPORTED;
-    *Out = this;
+    *out = this;
     AddRef();
     return GR_OK;
 }
 
-unsigned long DACOM_API FDacomFactory::AddRef()
+unsigned long DACOM_API CDacomFactory::AddRef()
 {
-    RefCount += 1;
-    return RefCount;
+    m_RefCount += 1;
+    return m_RefCount;
 }
 
-unsigned long DACOM_API FDacomFactory::Release()
+unsigned long DACOM_API CDacomFactory::Release()
 {
-    if (RefCount != 0)
-        RefCount -= 1;
-    const unsigned long Count = RefCount;
-    if (Count == 0)
+    if (m_RefCount != 0)
+        m_RefCount -= 1;
+    const unsigned long count = m_RefCount;
+    if (count == 0)
     {
-        RefCount = 1;
+        m_RefCount = 1;
         std::free(this);
         return 0;
     }
-    return Count;
+    return count;
 }
 
 // The IFileSystem calls every EngBase site makes inline through the vtable, without testing
 // the pointer or the arguments.
-int FileSystemOpenNode(IFileSystem* FileSystem, const char* Name)
+int FileSystemOpenNode(IFileSystem* fileSystem, const char* name)
 {
-    return FileSystem->OpenNode(Name); // +0x60
+    return fileSystem->OpenNode(name); // +0x60
 }
 
-int FileSystemFindFirst(IFileSystem* FileSystem, const char* Pattern, WIN32_FIND_DATAA* FindData)
+int FileSystemFindFirst(IFileSystem* fileSystem, const char* pattern, WIN32_FIND_DATAA* findData)
 {
-    return FileSystem->FindFirst(Pattern, // +0x48
-                                            FindData);
+    return fileSystem->FindFirst(pattern, // +0x48
+                                            findData);
 }
 
-int FileSystemFindNext(IFileSystem* FileSystem, int FindHandle, WIN32_FIND_DATAA* FindData)
+int FileSystemFindNext(IFileSystem* fileSystem, int findHandle, WIN32_FIND_DATAA* findData)
 {
-    return FileSystem->FindNext((unsigned long)FindHandle, // +0x4C
-                                            FindData);
+    return fileSystem->FindNext((unsigned long)findHandle, // +0x4C
+                                            findData);
 }
 
-void FileSystemFindClose(IFileSystem* FileSystem, int FindHandle)
+void FileSystemFindClose(IFileSystem* fileSystem, int findHandle)
 {
-    FileSystem->FindClose((unsigned long)FindHandle); // +0x50
+    fileSystem->FindClose((unsigned long)findHandle); // +0x50
 }
 
-void MathMulMatrix3(I3DMathEngine* Math, Matrix* Out, const Matrix* Left, const Matrix* Right)
+void MathMulMatrix3(CI3DMathEngine* math, Matrix* out, const Matrix* left, const Matrix* right)
 {
-    MathMulMatrix(Math, Out, Left, Right);
+    MathMulMatrix(math, out, left, right);
 }
 
-void MathTransformVec(I3DMathEngine* Math, Vector* Out, const Matrix* Rotation, const Vector* In)
+void MathTransformVec(CI3DMathEngine* math, Vector* out, const Matrix* rotation, const Vector* in)
 {
-    MathTransformMatrix(Math, Out, Rotation, In);
+    MathTransformMatrix(math, out, rotation, in);
 }
 
-static I3DMathEngine* G_MathEngine = nullptr;
+static CI3DMathEngine* g_MathEngine = nullptr;
 
 // FUN_06628190. The hr is not tested; the out local is uninitialised in retail, 0 here.
-I3DMathEngine* Create3DMathEngine()
+CI3DMathEngine* Create3DMathEngine()
 {
-    FAggDescC Desc = {};
-    Desc.Size = G_AggDescSizeMath;
-    Desc.Name = G_Name3DMathEngine;
-    void* Created = nullptr;
-    DACOM_Acquire()->CreateInstance(reinterpret_cast<AGGDESC*>(&Desc), &Created);
-    return static_cast<I3DMathEngine*>(Created);
+    AggDescC desc = {};
+    desc.size = AGG_DESC_SIZE_MATH;
+    desc.name = g_Name3DMathEngine;
+    void* created = nullptr;
+    DACOM_Acquire()->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), &created);
+    return static_cast<CI3DMathEngine*>(created);
 }
 
 // Shared with EngBaseMixer.cpp; see EngBase.h for the per-site caches retail keeps instead.
-I3DMathEngine* Acquire3DMathEngine()
+CI3DMathEngine* Acquire3DMathEngine()
 {
-    if (G_MathEngine == nullptr)
-        G_MathEngine = Create3DMathEngine();
-    return G_MathEngine;
+    if (g_MathEngine == nullptr)
+        g_MathEngine = Create3DMathEngine();
+    return g_MathEngine;
 }
 
-static void RegisterFactory(FDacomFactory* Factory, const char* Name, unsigned long Priority)
+static void RegisterFactory(CDacomFactory* factory, const char* name, unsigned long priority)
 {
-    if (Factory == nullptr)
+    if (factory == nullptr)
         return;
-    Factory->RefCount = 1;
-    Factory->Name = Name;
-    ICOManager* Dacom = DACOM_Acquire();
-    if (Dacom != nullptr)
+    factory->m_RefCount = 1;
+    factory->m_Name = name;
+    ICOManager* dacom = DACOM_Acquire();
+    if (dacom != nullptr)
     {
-        Dacom->RegisterComponent(Factory, Name,
-                                 (void*)Priority);
-        Factory->Release();
+        dacom->RegisterComponent(factory, name,
+                                 (void*)priority);
+        factory->Release();
     }
     else
     {
-        Factory->Release();
+        factory->Release();
     }
 }
 
 void RegisterEngBaseComponents()
 {
-    FAnimationFactory* Animation =
-        static_cast<FAnimationFactory*>(std::calloc(1, sizeof(FAnimationFactory)));
-    if (Animation != nullptr)
+    CAnimationFactory* animation =
+        static_cast<CAnimationFactory*>(std::calloc(1, sizeof(CAnimationFactory)));
+    if (animation != nullptr)
     {
-        new (Animation) FAnimationFactory();
-        RegisterFactory(Animation, G_NameAnimation, G_PriorityAnimation);
+        new (animation) CAnimationFactory();
+        RegisterFactory(animation, g_NameAnimation, PRIORITY_ANIMATION);
     }
-    FChannelArchetypeFactory* ChannelArch = static_cast<FChannelArchetypeFactory*>(
-        std::calloc(1, sizeof(FChannelArchetypeFactory)));
-    if (ChannelArch != nullptr)
+    CChannelArchetypeFactory* channelArch = static_cast<CChannelArchetypeFactory*>(
+        std::calloc(1, sizeof(CChannelArchetypeFactory)));
+    if (channelArch != nullptr)
     {
-        new (ChannelArch) FChannelArchetypeFactory();
-        RegisterFactory(ChannelArch, G_NameChannelArchetype, G_PriorityChannelArchetype);
+        new (channelArch) CChannelArchetypeFactory();
+        RegisterFactory(channelArch, g_NameChannelArchetype, PRIORITY_CHANNEL_ARCHETYPE);
     }
-    FHardpointFactory* Hardpoint =
-        static_cast<FHardpointFactory*>(std::calloc(1, sizeof(FHardpointFactory)));
-    if (Hardpoint != nullptr)
+    CHardpointFactory* hardpoint =
+        static_cast<CHardpointFactory*>(std::calloc(1, sizeof(CHardpointFactory)));
+    if (hardpoint != nullptr)
     {
-        new (Hardpoint) FHardpointFactory();
-        RegisterFactory(Hardpoint, G_NameHardpoint, G_PriorityHardpoint);
+        new (hardpoint) CHardpointFactory();
+        RegisterFactory(hardpoint, g_NameHardpoint, PRIORITY_HARDPOINT);
     }
-    FEngineFactory* Engine = static_cast<FEngineFactory*>(std::calloc(1, sizeof(FEngineFactory)));
-    if (Engine != nullptr)
+    CEngineFactory* engine = static_cast<CEngineFactory*>(std::calloc(1, sizeof(CEngineFactory)));
+    if (engine != nullptr)
     {
-        new (Engine) FEngineFactory();
-        RegisterFactory(Engine, G_NameEngine, G_PriorityEngine);
+        new (engine) CEngineFactory();
+        RegisterFactory(engine, g_NameEngine, PRIORITY_ENGINE);
     }
 }
 
-BOOL APIENTRY DllMain(HMODULE Module, DWORD Reason, LPVOID Reserved)
+BOOL APIENTRY DllMain(HMODULE module, DWORD reason, LPVOID Reserved)
 {
     (void)Reserved;
-    if (Reason == DLL_PROCESS_ATTACH)
+    if (reason == DLL_PROCESS_ATTACH)
     {
-        DisableThreadLibraryCalls(Module);
+        DisableThreadLibraryCalls(module);
         RegisterEngBaseComponents();
     }
     return TRUE;

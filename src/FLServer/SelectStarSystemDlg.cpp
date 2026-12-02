@@ -14,27 +14,27 @@
 namespace
 {
 	// Control id of the list box (ServerResources.dll dialog 150).
-	const int SystemListId = 1040;
+	const int SYSTEM_LIST_ID = 1040;
 }
 
 // .text:004061e0 (static initializer: ctor with a null parent, then atexit(00406200)).
-CSelectStarSystemDlg GSelectStarSystemDlg;
+CSelectStarSystemDlg g_SelectStarSystemDlg;
 
 // .text:00406260
-CSelectStarSystemDlg::CSelectStarSystemDlg(CWnd* Parent)
-	: CDialog(IDD, Parent)
+CSelectStarSystemDlg::CSelectStarSystemDlg(CWnd* parent)
+	: CDialog(IDD, parent)
 {
 }
 
 // .text:004062e0
-void CSelectStarSystemDlg::DoDataExchange(CDataExchange* DX)
+void CSelectStarSystemDlg::DoDataExchange(CDataExchange* dx)
 {
-	DDX_Control(DX, SystemListId, SystemList);
+	DDX_Control(dx, SYSTEM_LIST_ID, m_SystemList);
 }
 
 // Message map .rdata:0041c4e8.
 BEGIN_MESSAGE_MAP(CSelectStarSystemDlg, CDialog)
-	ON_LBN_DBLCLK(SystemListId, &CSelectStarSystemDlg::OnDblClkSystemList)
+	ON_LBN_DBLCLK(SYSTEM_LIST_ID, &CSelectStarSystemDlg::OnDblClkSystemList)
 	ON_WM_MEASUREITEM()
 END_MESSAGE_MAP()
 
@@ -48,7 +48,7 @@ void CSelectStarSystemDlg::OnDblClkSystemList()
 BOOL CSelectStarSystemDlg::OnInitDialog()
 {
 	CDialog::OnInitDialog();
-	FillStarSystemList(1, &SystemList);
+	FillStarSystemList(1, &m_SystemList);
 	return TRUE;
 }
 
@@ -63,41 +63,41 @@ void CSelectStarSystemDlg::OnCancel()
 // Retail takes no server lock here.
 void CSelectStarSystemDlg::OnOK()
 {
-	const int Selection = (int)::SendMessage(SystemList.m_hWnd, LB_GETCURSEL, 0, 0);
-	if (Selection > -1)
+	const int selection = (int)::SendMessage(m_SystemList.m_hWnd, LB_GETCURSEL, 0, 0);
+	if (selection > -1)
 	{
-		const unsigned int SystemId =
-			(unsigned int)::SendMessage(SystemList.m_hWnd, LB_GETITEMDATA, Selection, 0);
-		CChatSystemDlg* Chat = CChatSystemDlg::FindBySystem(SystemId);
-		if (Chat == nullptr)
+		const unsigned int systemID =
+			(unsigned int)::SendMessage(m_SystemList.m_hWnd, LB_GETITEMDATA, selection, 0);
+		CChatSystemDlg* chat = CChatSystemDlg::FindBySystem(systemID);
+		if (chat == nullptr)
 		{
-			Chat = new CChatSystemDlg(nullptr);
-			Chat->SystemId = SystemId;
-			Chat->Create(CChatSystemDlg::IDD, nullptr);
-			Chat->ShowWindow(SW_SHOW);
+			chat = new CChatSystemDlg(nullptr);
+			chat->m_SystemID = systemID;
+			chat->Create(CChatSystemDlg::IDD, nullptr);
+			chat->ShowWindow(SW_SHOW);
 		}
 		else
 		{
-			Chat->ShowWindow(SW_SHOW);
-			::BringWindowToTop(Chat->m_hWnd);
+			chat->ShowWindow(SW_SHOW);
+			::BringWindowToTop(chat->m_hWnd);
 		}
 	}
 	DestroyWindow();
 }
 
 // .text:00406460 — list rows are as tall as the list's regular font.
-void CSelectStarSystemDlg::OnMeasureItem(int IDCtl, LPMEASUREITEMSTRUCT MeasureInfo)
+void CSelectStarSystemDlg::OnMeasureItem(int idCtl, LPMEASUREITEMSTRUCT measureInfo)
 {
-	if (IDCtl != SystemListId)
+	if (idCtl != SYSTEM_LIST_ID)
 	{
-		CDialog::OnMeasureItem(IDCtl, MeasureInfo);
+		CDialog::OnMeasureItem(idCtl, measureInfo);
 		return;
 	}
-	CDC MeasureDC;
-	MeasureDC.Attach(CreateCompatibleDC(nullptr));
-	CFont* OldFont = MeasureDC.SelectObject(&SystemList.RegularFont);
-	TEXTMETRICA Metrics;
-	MeasureDC.GetTextMetrics(&Metrics);
-	MeasureDC.SelectObject(OldFont);
-	MeasureInfo->itemHeight = Metrics.tmHeight;
+	CDC measureDC;
+	measureDC.Attach(CreateCompatibleDC(nullptr));
+	CFont* oldFont = measureDC.SelectObject(&m_SystemList.m_RegularFont);
+	TEXTMETRICA metrics;
+	measureDC.GetTextMetrics(&metrics);
+	measureDC.SelectObject(oldFont);
+	measureInfo->itemHeight = metrics.tmHeight;
 }

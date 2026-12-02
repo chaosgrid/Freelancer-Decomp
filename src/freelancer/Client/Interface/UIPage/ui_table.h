@@ -20,97 +20,97 @@
 
 #include <vector>
 
-class BaseRichTextWin;
+class CBaseRichTextWin;
 
 // One +0x0b4 element (8 bytes). Retail quirk kept: the copy constructor (FUN_005999d0) copies
 // byte 1 and the handle but NOT byte 0, so an element built by copy (every element
 // vector::resize adds, and every element moved by a reallocation) keeps whatever byte 0 the
 // allocator returned.
-struct FUiTableRow
+struct UITableRow
 {
     // Create's prototype row: {1, 1, null}.
-    FUiTableRow(unsigned char InHoverable, unsigned char InSelectable)
-        : bHoverable(InHoverable)
-        , bSelectable(InSelectable)
+    UITableRow(unsigned char inHoverable, unsigned char inSelectable)
+        : hoverable(inHoverable)
+        , selectable(inSelectable)
     {
     }
 
-    FUiTableRow(FUiTableRow const& Other)
-        : bSelectable(Other.bSelectable)
-        , Payload(Other.Payload)
+    UITableRow(UITableRow const& other)
+        : selectable(other.selectable)
+        , payload(other.payload)
     {
         }
 
     // FUN_005987a0 -- the handle's release.
-    ~FUiTableRow()
+    ~UITableRow()
     {
     }
 
-    unsigned char bHoverable;  // +0x00 -- Update only hovers rows with this set
-    unsigned char bSelectable; // +0x01 -- MouseEvent selects only rows with this set
-    UiFastTableRefPtr Payload; // +0x04
+    unsigned char hoverable;  // +0x00 -- Update only hovers rows with this set
+    unsigned char selectable; // +0x01 -- MouseEvent selects only rows with this set
+    UIFastTableRefPtr payload; // +0x04
 };
 
-class UiTable : public Win3D
+class CUITable : public CWin3D
 {
 public:
     // FUN_00597cd0
-    UiTable();
+    CUITable();
     // FUN_00597ed0 (scalar deleting FUN_00597eb0)
-    ~UiTable() override;
+    ~CUITable() override;
 
     // slot 4 LAB_00599160
-    bool HitTest(Vector const* Ray) override;
+    bool HitTest(Vector const* ray) override;
     // slot 5 LAB_00598850
-    void SetPosition(Vector const* NewPosition) override;
+    void SetPosition(Vector const* newPosition) override;
     // slot 8 LAB_005987e0
-    void SetTransform(Transform const* NewXform) override;
+    void SetTransform(Transform const* newXform) override;
     // slot 9 LAB_00598490 (RET 8)
-    bool Create(Win3D* NewParent, void* Data) override;
+    bool Create(CWin3D* newParent, void* data) override;
     // slot 11 LAB_005988c0
     void Update() override;
     // slot 13 FUN_00598c40
     void Draw() override;
     // slot 19 LAB_00599090 (RET 4)
-    bool MouseEvent(FWin3DMouseEvent const* Event) override;
+    bool MouseEvent(Win3DMouseEvent const* event) override;
 
     // FUN_00597ff0 (RET 8) -- move column edge Index (1..count-1) to X, clamped between its
     // neighbours; false for edge 0 or an index out of range.
-    bool SetColumnEdge(unsigned Index, float X);
+    bool SetColumnEdge(unsigned index, float x);
     // FUN_00598100 (RET 8) -- the same for row edge Index and Y.
-    bool SetRowEdge(unsigned Index, float Y);
+    bool SetRowEdge(unsigned index, float y);
     // FUN_00598210 (RET 0x10) -- place and size the cells of rows [RowStart, RowStart + RowCount)
     // and columns [ColStart, ColStart + ColCount); a zero count means "to the end".
-    void Layout(unsigned RowStart, unsigned RowCount, unsigned ColStart, unsigned ColCount);
+    void Layout(unsigned rowStart, unsigned rowCount, unsigned colStart, unsigned colCount);
 
-    float Width;                          // +0x07c -- payload [0]
-    float Height;                         // +0x080 -- payload [1]
-    std::vector<BaseRichTextWin*> Cells;  // +0x084
-    std::vector<float> RowEdges;          // +0x094
-    std::vector<float> ColumnEdges;       // +0x0a4
-    std::vector<FUiTableRow> Rows;        // +0x0b4
-    unsigned char FieldC4;                // +0x0c4 -- ctor 1, not read by UITable
-    unsigned char bSelected;              // +0x0d0
-    unsigned SelectedRow;                 // +0x0d4
-    unsigned char bHovered;               // +0x0d8
-    unsigned HoveredRow;                  // +0x0dc
-    unsigned char FrameRgba[4];           // +0x0e0
-    unsigned char SelectedRgba[4];        // +0x0e4
-    unsigned char HoveredRgba[4];         // +0x0e8
-    float GrabDistance;                   // +0x0ec -- 0.004f
-    unsigned char bColumnsResizable;      // +0x0f0 -- ctor 1, nothing clears it
-    unsigned char bRowsResizable;         // +0x0f1 -- ctor 1, nothing clears it
-    Transform InverseTransform;           // +0x0f4 -- inverse of the +0x3c transform
-    HCURSOR RowResizeCursor;              // +0x124 -- IDC_SIZENS
-    HCURSOR ColumnResizeCursor;           // +0x128 -- IDC_SIZEWE
-    HCURSOR DefaultCursor;                // +0x12c -- the cursor at construction
-    unsigned char bDragArmed;             // +0x130
-    unsigned char bDragging;              // +0x131
-    unsigned char bDragColumn;            // +0x132
-    unsigned DragEdge;                    // +0x134
-    float DragOffset;                     // +0x138
+    float m_Width;                          // +0x07c -- payload [0]
+    float m_Height;                         // +0x080 -- payload [1]
+    std::vector<CBaseRichTextWin*> m_Cells;  // +0x084
+    std::vector<float> m_RowEdges;          // +0x094
+    std::vector<float> m_ColumnEdges;       // +0x0a4
+    std::vector<UITableRow> m_Rows;        // +0x0b4
+    unsigned char m_FieldC4;                // +0x0c4 -- ctor 1, not read by UITable
+    unsigned char m_Selected;              // +0x0d0
+    unsigned m_SelectedRow;                 // +0x0d4
+    unsigned char m_Hovered;               // +0x0d8
+    unsigned m_HoveredRow;                  // +0x0dc
+    unsigned char m_FrameRGBA[4];           // +0x0e0
+    unsigned char m_SelectedRGBA[4];        // +0x0e4
+    unsigned char m_HoveredRGBA[4];         // +0x0e8
+    float m_GrabDistance;                   // +0x0ec -- 0.004f
+    unsigned char m_ColumnsResizable;      // +0x0f0 -- ctor 1, nothing clears it
+    unsigned char m_RowsResizable;         // +0x0f1 -- ctor 1, nothing clears it
+    Transform m_InverseTransform;           // +0x0f4 -- inverse of the +0x3c transform
+    HCURSOR m_RowResizeCursor;              // +0x124 -- IDC_SIZENS
+    HCURSOR m_ColumnResizeCursor;           // +0x128 -- IDC_SIZEWE
+    HCURSOR m_DefaultCursor;                // +0x12c -- the cursor at construction
+    unsigned char m_DragArmed;             // +0x130
+    unsigned char m_Dragging;              // +0x131
+    unsigned char m_DragColumn;            // +0x132
+    unsigned m_DragEdge;                    // +0x134
+    float m_DragOffset;                     // +0x138
 
 private:
-    UiTable(UiTable const&) = delete;
-    UiTable& operator=(UiTable const&) = delete;
+    CUITable(CUITable const&) = delete;
+    CUITable& operator=(CUITable const&) = delete;
 };

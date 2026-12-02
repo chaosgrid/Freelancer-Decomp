@@ -17,7 +17,7 @@
 //   +0x334 callback argument
 //   +0x338 bImmediate -- Update closes at once (FUN_00471f30's argument)
 //   +0x339 software-cursor draw flag saved by FUN_004a7670
-//   +0x33c ExitText (TextControl), +0x340 ExitButtonBox0/1 (WireButtonControl),
+//   +0x33c m_ExitText (TextControl), +0x340 ExitButtonBox0/1 (WireButtonControl),
 //   +0x348 ExitButtonText0/1 (TextControl)
 //   size 0x350
 
@@ -26,55 +26,55 @@
 
 #include <stddef.h>
 
-typedef void (*FNnDialogResultFn)(void* Arg, int Result);
+typedef void (*NNDialogResultFn)(void* arg, int result);
 
-class NnExit : public WinControl, public EventHandler
+class CNNExit : public CWinControl, public CEventHandler
 {
 public:
     // Inlined into FUN_00472020: WinControl ctor, then +0x330 / +0x334 / +0x338 = 0.
-    NnExit();
+    CNNExit();
     // FUN_00471790
-    ~NnExit() override;
+    ~CNNExit() override;
 
     // slot 9 FUN_00471810
-    bool Create(Win3D* NewParent, void* Data) override;
+    bool Create(CWin3D* newParent, void* data) override;
     // slot 11 FUN_00471e00
     void Update() override;
     // slot 13 FUN_00471b60
     void Draw() override;
     // slot 42 LAB_00471cb0
-    intptr_t SetProperty(int Msg, uintptr_t A, uintptr_t B) override;
+    intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
 
     // Event::Handler face, LAB_00471b90
-    bool OnEvent(unsigned MsgId) override;
+    bool OnEvent(unsigned msgID) override;
 
-    FNnDialogResultFn ResultFn;   // +0x330
-    void* ResultArg;              // +0x334
-    unsigned char bImmediate;     // +0x338
-    unsigned char bCursorDrawFlag; // +0x339
+    NNDialogResultFn m_ResultFn;   // +0x330
+    void* m_ResultArg;              // +0x334
+    unsigned char m_Immediate;     // +0x338
+    unsigned char m_CursorDrawFlag; // +0x339
     unsigned char Pad33a[2];      // +0x33a
-    WinControl* ExitText;         // +0x33c
-    WinControl* ButtonBox[2];     // +0x340
-    WinControl* ButtonText[2];    // +0x348
+    CWinControl* m_ExitText;         // +0x33c
+    CWinControl* m_ButtonBox[2];     // +0x340
+    CWinControl* m_ButtonText[2];    // +0x348
 
 private:
     // The close sequence every exit path shares: FUN_004a7690(+0x339), the callback with
     // Result, slot 33 ReleaseMouse, FUN_0043d2a0 on every child, slot 10 Destroy, delete.
-    void Close(int Result);
+    void Close(int result);
 };
 
-static_assert(sizeof(NnExit) == 0x350, "retail NN_Exit is 0x350 bytes (operator_new 00472039)");
-static_assert(offsetof(NnExit, ResultFn) == 0x330, "NN_Exit +0x330 callback");
-static_assert(offsetof(NnExit, bImmediate) == 0x338, "NN_Exit +0x338 immediate");
-static_assert(offsetof(NnExit, ExitText) == 0x33c, "NN_Exit +0x33c ExitText");
-static_assert(offsetof(NnExit, ButtonBox) == 0x340, "NN_Exit +0x340 button boxes");
-static_assert(offsetof(NnExit, ButtonText) == 0x348, "NN_Exit +0x348 button texts");
+static_assert(sizeof(CNNExit) == 0x350, "retail NN_Exit is 0x350 bytes (operator_new 00472039)");
+static_assert(offsetof(CNNExit, m_ResultFn) == 0x330, "NN_Exit +0x330 callback");
+static_assert(offsetof(CNNExit, m_Immediate) == 0x338, "NN_Exit +0x338 immediate");
+static_assert(offsetof(CNNExit, m_ExitText) == 0x33c, "NN_Exit +0x33c ExitText");
+static_assert(offsetof(CNNExit, m_ButtonBox) == 0x340, "NN_Exit +0x340 button boxes");
+static_assert(offsetof(CNNExit, m_ButtonText) == 0x348, "NN_Exit +0x348 button texts");
 
 // FUN_00471e80 (cdecl) -- the player's ship is gone: a mission message of kind 5 (the story star,
 // FUN_004b9c60) whose FmtStr is the bare ids 0x723. Caller: the space state's frame, once per
 // loss (space_app.cpp, latched in its +0x09).
-void NnExitPostShipLostMessage();
+void NNExitPostShipLostMessage();
 
 // FUN_00471f30 (cdecl) -- unless an NN_Exit is registered, build one through the factory, centre
 // it (SetProperty 0x42 with {0,0,0}), store bImmediate at +0x338 and capture the mouse.
-void NnExitOpen(bool bImmediate);
+void NNExitOpen(bool immediate);

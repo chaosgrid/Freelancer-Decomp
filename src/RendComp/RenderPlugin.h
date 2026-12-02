@@ -1,10 +1,10 @@
-// The base class of the TriMesh and SphereMesh render plugins: the IRenderComponent plumbing, the
+// The base class of the g_TriMesh and g_SphereMesh render plugins: the IRenderComponent plumbing, the
 // instance map with its last-hit cache and the tick helpers.
 //
-// Methods that touch FTriMeshAnim are defined in TriMeshPlugin.cpp; FSphereMeshPlugin
+// Methods that touch CTriMeshAnim are defined in TriMeshPlugin.cpp; CSphereMeshPlugin
 // derives from this class too.
 //
-// Retail: RendComp.dll, Src\RendComp\TriMesh\TriMesh.cpp.
+// Retail: RendComp.dll, Src\RendComp\g_TriMesh\g_TriMesh.cpp.
 
 #pragma once
 
@@ -15,114 +15,114 @@
 #include <cstring>
 #include <map>
 
-static int IrcHandleOk(void* Handle)
+static int IrcHandleOk(void* handle)
 {
-    if (Handle == nullptr || Handle == (void*)G_HandleFail)
+    if (handle == nullptr || handle == (void*)HANDLE_FAIL)
         return 0;
     return 1;
 }
 
 // LAB_06c215a0's QueryGeometry test: the mode is argument A, the flags B, the out pointer D.
-static int QueryGeometryCanWrite(int QueryMode, unsigned long Flags, void* Out)
+static int QueryGeometryCanWrite(int queryMode, unsigned long flags, void* out)
 {
-    if (QueryMode != 0 && QueryMode != 2 && QueryMode != 3)
+    if (queryMode != 0 && queryMode != 2 && queryMode != 3)
         return 0;
-    if ((Flags & 0xFFF) != 3)
+    if ((flags & 0xFFF) != 3)
         return 0;
-    if ((Flags & 0x4000) == 0)
+    if ((flags & 0x4000) == 0)
         return 0;
-    if (Out == nullptr)
+    if (out == nullptr)
         return 0;
     return 1;
 }
 
-class FTriMeshAnim;
+class CTriMeshAnim;
 
-class FRenderPlugin : public IRenderComponent
+class CRenderPlugin : public IRenderComponent
 {
 public:
-    unsigned long RefCount;
-    std::map<long, FTriMeshAnim*> InstanceMap;   // retail: std::map<long,...>, signed keys
-    void* LastHitKey;
-    FTriMeshAnim* LastHitAnim;
-    unsigned char bLastHit;
-    unsigned long LookupCount;
-    unsigned long HitCount;
+    unsigned long m_RefCount;
+    std::map<long, CTriMeshAnim*> m_InstanceMap;   // retail: std::map<long,...>, signed keys
+    void* m_LastHitKey;
+    CTriMeshAnim* m_LastHitAnim;
+    unsigned char m_LastHit;
+    unsigned long m_LookupCount;
+    unsigned long m_HitCount;
 
-    FRenderPlugin()
-        : RefCount(1)
-        , LastHitKey(nullptr)
-        , LastHitAnim(nullptr)
-        , bLastHit(0)
-        , LookupCount(0)
-        , HitCount(0)
+    CRenderPlugin()
+        : m_RefCount(1)
+        , m_LastHitKey(nullptr)
+        , m_LastHitAnim(nullptr)
+        , m_LastHit(0)
+        , m_LookupCount(0)
+        , m_HitCount(0)
     {
     }
 
-    virtual ~FRenderPlugin();
+    virtual ~CRenderPlugin();
 
-    FTriMeshAnim* FindInstance(void* InstId);
-    void ClearLastHit(void* InstId);
-    void DropInstance(void* InstId);
-    void TickInstance(void* InstId, void* Arg);
-    void TickAllInstances(void* Arg);
+    CTriMeshAnim* FindInstance(void* instID);
+    void ClearLastHit(void* instID);
+    void DropInstance(void* instID);
+    void TickInstance(void* instID, void* arg);
+    void TickAllInstances(void* arg);
     void DestroyInstanceMap();
 
-    GENRESULT DACOM_API QueryInterface(const char* Iid, void** Out) override
+    Genresult DACOM_API QueryInterface(const char* iid, void** out) override
     {
-        if (std::strcmp(Iid, Iids::RenderComponent) != 0)
+        if (std::strcmp(iid, Iids::g_RenderComponent) != 0)
         {
-            *Out = nullptr;
+            *out = nullptr;
             return GR_INTERFACE_UNSUPPORTED;
         }
-        IRenderComponent* Interface = static_cast<IRenderComponent*>(this);
-        Interface->AddRef();
-        *Out = Interface;
+        IRenderComponent* interfaceObject = static_cast<IRenderComponent*>(this);
+        interfaceObject->AddRef();
+        *out = interfaceObject;
         return GR_OK;
     }
 
     unsigned long DACOM_API AddRef() override
     {
-        RefCount += 1;
-        return RefCount;
+        m_RefCount += 1;
+        return m_RefCount;
     }
 
     unsigned long DACOM_API Release() override
     {
-        if (RefCount != 0)
-            RefCount -= 1;
-        const unsigned long Count = RefCount;
-        if (Count == 0)
+        if (m_RefCount != 0)
+            m_RefCount -= 1;
+        const unsigned long count = m_RefCount;
+        if (count == 0)
         {
             delete this;
             return 0;
         }
-        return Count;
+        return count;
     }
 
     int DACOM_API CloneHandle(void* /*Handle*/) override
     {
-        return (int)G_HandleFail;
+        return (int)HANDLE_FAIL;
     }
 
-    int DACOM_API QueryHandle(void* Handle, const char* Iid, void** Out) override
+    int DACOM_API QueryHandle(void* handle, const char* iid, void** out) override
     {
-        if (Handle == nullptr || Handle == (void*)G_HandleFail)
+        if (handle == nullptr || handle == (void*)HANDLE_FAIL)
             return -1;
-        IDAComponent* Object = static_cast<IDAComponent*>(Handle);
-        return Object->QueryInterface(Iid, Out);
+        IDAComponent* object = static_cast<IDAComponent*>(handle);
+        return object->QueryInterface(iid, out);
     }
 
-    int DACOM_API CreateMeshInstance(InstanceIndex /*InstId*/, void* Handle) override
+    int DACOM_API CreateMeshInstance(InstanceIndex /*InstId*/, void* handle) override
     {
-        if (Handle == nullptr || Handle == (void*)G_HandleFail)
+        if (handle == nullptr || handle == (void*)HANDLE_FAIL)
             return 0;
         return 1;
     }
 
-    int DACOM_API DestroyMeshInstance(InstanceIndex InstId, void* /*Handle*/) override
+    int DACOM_API DestroyMeshInstance(InstanceIndex instID, void* /*Handle*/) override
     {
-        DropInstance((void*)InstId);
+        DropInstance((void*)instID);
         return 0;
     }
 
@@ -131,50 +131,50 @@ public:
         return 0;
     }
 
-    // Defined in TriMeshPlugin.cpp, after FTriMeshAnim.
-    int DACOM_API QueryMeshInstance(InstanceIndex InstId, void* /*Handle*/, const char* Iid, void** Out) override;
+    // Defined in TriMeshPlugin.cpp, after CTriMeshAnim.
+    int DACOM_API QueryMeshInstance(InstanceIndex instID, void* /*Handle*/, const char* iid, void** out) override;
 
     int DACOM_API UpdateMeshInstances(void* /*InstId*/) override
     {
         return 0;
     }
 
-    int DACOM_API QueryGeometry(void* Handle, int /*Lod*/, void* A, void* B, void* /*C*/, int* Out,
+    int DACOM_API QueryGeometry(void* handle, int /*Lod*/, void* a, void* b, void* /*C*/, int* out,
                          void* /*E*/) override
     {
-        if (IrcHandleOk(Handle) == 0)
+        if (IrcHandleOk(handle) == 0)
             return 0;
-        const int QueryMode = (int)((intptr_t)A);
-        const unsigned long Flags = (unsigned long)((uintptr_t)B);
-        if (QueryGeometryCanWrite(QueryMode, Flags, Out) == 0)
+        const int queryMode = (int)((intptr_t)a);
+        const unsigned long flags = (unsigned long)((uintptr_t)b);
+        if (QueryGeometryCanWrite(queryMode, flags, out) == 0)
             return 0;
         return 1;
     }
 
-    int DACOM_API GetBounds(void* Handle, float /*Lod*/, float* /*Out*/) override
+    int DACOM_API GetBounds(void* handle, float /*Lod*/, float* /*Out*/) override
     {
-        if (Handle == nullptr || Handle == (void*)G_HandleFail)
+        if (handle == nullptr || handle == (void*)HANDLE_FAIL)
             return 0;
         return 1;
     }
 
-    int DACOM_API GetCentroid(void* Handle, float /*Lod*/, void* /*Out*/) override
+    int DACOM_API GetCentroid(void* handle, float /*Lod*/, void* /*Out*/) override
     {
-        if (Handle == nullptr || Handle == (void*)G_HandleFail)
+        if (handle == nullptr || handle == (void*)HANDLE_FAIL)
             return 0;
         return 1;
     }
 
-    // As SphereMesh LAB_06c29bc0, whose FUN_06c2aef0 always fails: 0 either way.
-    int DACOM_API SplitByPlane(void* Handle, float* /*A*/, void* /*B*/, void** /*C*/, void** /*D*/, void* /*E*/,
+    // As g_SphereMesh LAB_06c29bc0, whose FUN_06c2aef0 always fails: 0 either way.
+    int DACOM_API SplitByPlane(void* handle, float* /*A*/, void* /*B*/, void** /*C*/, void** /*D*/, void* /*E*/,
                          void* /*F*/) override
     {
-        if (IrcHandleOk(Handle) == 0)
+        if (IrcHandleOk(handle) == 0)
             return 0;
         return 0;
     }
 
-    // FUN_06c21a00 (TriMesh table 06c36114; SphereMesh overrides it). Defined after
-    // FTriMeshAnim.
-    int DACOM_API BindMeshInstance(InstanceIndex InstId, void* Handle) override;
+    // FUN_06c21a00 (g_TriMesh table 06c36114; g_SphereMesh overrides it). Defined after
+    // CTriMeshAnim.
+    int DACOM_API BindMeshInstance(InstanceIndex instID, void* handle) override;
 };

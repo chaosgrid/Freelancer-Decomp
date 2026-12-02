@@ -1,4 +1,4 @@
-// Declarations of the material library service: FMaterialLibrary (IMaterialLibrary), its
+// Declarations of the material library service: CMaterialLibrary (IMaterialLibrary), its
 // controller and aggregate facets, and the global material record helpers.
 //
 // Retail: Shading.dll, Src\Shading\Materials\MaterialLibrary.cpp.
@@ -9,97 +9,97 @@
 
 #include <map>
 
-unsigned long GetMaterialGlobalRecordValue(unsigned long Index);
-void ActivateMaterialGlobalRecord(unsigned long Index);
+unsigned long GetMaterialGlobalRecordValue(unsigned long index);
+void ActivateMaterialGlobalRecord(unsigned long index);
 
-class FMaterialLibrary;
+class CMaterialLibrary;
 
-class FMaterialLibraryController final : public IDAComponent
+class CMaterialLibraryController final : public IDAComponent
 {
 public:
-    explicit FMaterialLibraryController(FMaterialLibrary* InOwner);
-    GENRESULT DACOM_API QueryInterface(const char* Iid, void** Out) override;
+    explicit CMaterialLibraryController(CMaterialLibrary* inOwner);
+    Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
     unsigned long DACOM_API AddRef() override;
     unsigned long DACOM_API Release() override;
 
-    FMaterialLibrary* Owner;
+    CMaterialLibrary* m_Owner;
 };
 
-class FLibraryAggregate final : public IAggregateComponent
+class CFLibraryAggregate final : public IAggregateComponent
 {
 public:
-    FLibraryAggregate();
+    CFLibraryAggregate();
 
-    GENRESULT DACOM_API QueryInterface(const char* Iid, void** Out) override;
+    Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
     unsigned long DACOM_API AddRef() override;
     unsigned long DACOM_API Release() override;
-    GENRESULT DACOM_API Initialize() override;
+    Genresult DACOM_API Initialize() override;
 
-    class FMaterialLibrary* Owner;
+    class CMaterialLibrary* m_Owner;
 };
 
-class FMaterialLibrary final : public IMaterialLibrary
+class CMaterialLibrary final : public IMaterialLibrary
 {
 public:
-    FMaterialLibrary();
-    ~FMaterialLibrary();
+    CMaterialLibrary();
+    ~CMaterialLibrary();
 
-    GENRESULT DACOM_API QueryInterface(const char* Iid, void** Out) override;
+    Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
     unsigned long DACOM_API AddRef() override;
     unsigned long DACOM_API Release() override;
 
-    GENRESULT DACOM_API AddMapRule(int Unused, const char* Pattern, const char* TypeName) override;
-    GENRESULT DACOM_API FindMapRule(int Key, const char* Pattern, void* Unused,
-                                    char* OutType) override;
-    GENRESULT DACOM_API RemapType(const char* Name, const char* Type, void* Unused,
-                                  char* OutType) override;
-    GENRESULT DACOM_API RemoveMapRule(int Key, const char* Pattern) override;
-    GENRESULT DACOM_API AllocateGroup(unsigned long* OutId) override;
-    GENRESULT DACOM_API LoadFromFileSystem(IFileSystem* FileSystem, void* Extra) override;
-    GENRESULT DACOM_API UnsupportedOperation(void* Arg1, void* Arg2) override;
-    GENRESULT DACOM_API DeleteGroup(int GroupId) override;
-    GENRESULT DACOM_API ApplyVerifyGroup(int GroupId, void* Context, void* Extra) override;
-    GENRESULT DACOM_API ResolveTexturesGroup(int GroupId, float Delta) override;
-    GENRESULT DACOM_API SetGroupName(int GroupId, const char* Name) override;
-    GENRESULT DACOM_API GetGroupName(int GroupId, char* Buffer, unsigned long Size) override;
-    GENRESULT DACOM_API FindOrCreate(const char* Name, const char* Type, IDAComponent* AggregateOuter,
-                                     IMaterial** Out) override;
-    GENRESULT DACOM_API FindMaterialByCrc(void* Query, IMaterial** Out) override;
-    GENRESULT DACOM_API AddMaterial(int GroupId, void* Record, IMaterial* Material) override;
-    GENRESULT DACOM_API RemoveMaterial(unsigned long GroupId, void* Record) override;
-    GENRESULT DACOM_API GetGroupCount(unsigned long* OutCount) override;
-    GENRESULT DACOM_API EnumGroup(unsigned long Index, unsigned long* OutId) override;
-    GENRESULT DACOM_API GetGroupMaterialCount(unsigned long GroupId, int* OutCount) override;
-    GENRESULT DACOM_API EnumGroupMaterial(unsigned long GroupId, unsigned long Index,
-                                           IMaterial** Out) override;
-    GENRESULT DACOM_API SetGlobalRecord(unsigned long Index,
-                                         const unsigned long* Value) override;
-    GENRESULT DACOM_API SetGlobalRecordValue(unsigned long Index,
-                                              const unsigned long* Value) override;
-    GENRESULT DACOM_API GetGlobalRecordValue(unsigned long Index,
-                                              unsigned long* OutValue) override;
-    FMaterialLibraryRecord* DACOM_API CreateAfterMap(const char* Name, const char* Type,
-                                       unsigned char bRemap, IDAComponent* AggregateOuter) override;
-    FMaterialLibraryRecord* CreateGenericRecord(const char* Name, const char* Type,
-                                       unsigned char bRemap, IDAComponent* AggregateOuter);
+    Genresult DACOM_API AddMapRule(int unused, const char* pattern, const char* typeName) override;
+    Genresult DACOM_API FindMapRule(int key, const char* pattern, void* unused,
+                                    char* outType) override;
+    Genresult DACOM_API RemapType(const char* name, const char* type, void* unused,
+                                  char* outType) override;
+    Genresult DACOM_API RemoveMapRule(int key, const char* pattern) override;
+    Genresult DACOM_API AllocateGroup(unsigned long* outID) override;
+    Genresult DACOM_API LoadFromFileSystem(IFileSystem* fileSystem, void* extra) override;
+    Genresult DACOM_API UnsupportedOperation(void* arg1, void* arg2) override;
+    Genresult DACOM_API DeleteGroup(int groupID) override;
+    Genresult DACOM_API ApplyVerifyGroup(int groupID, void* context, void* extra) override;
+    Genresult DACOM_API ResolveTexturesGroup(int groupID, float delta) override;
+    Genresult DACOM_API SetGroupName(int groupID, const char* name) override;
+    Genresult DACOM_API GetGroupName(int groupID, char* buffer, unsigned long size) override;
+    Genresult DACOM_API FindOrCreate(const char* name, const char* type, IDAComponent* aggregateOuter,
+                                     IMaterial** out) override;
+    Genresult DACOM_API FindMaterialByCRC(void* query, IMaterial** out) override;
+    Genresult DACOM_API AddMaterial(int groupID, void* record, IMaterial* material) override;
+    Genresult DACOM_API RemoveMaterial(unsigned long groupID, void* record) override;
+    Genresult DACOM_API GetGroupCount(unsigned long* outCount) override;
+    Genresult DACOM_API EnumGroup(unsigned long index, unsigned long* outID) override;
+    Genresult DACOM_API GetGroupMaterialCount(unsigned long groupID, int* outCount) override;
+    Genresult DACOM_API EnumGroupMaterial(unsigned long groupID, unsigned long index,
+                                           IMaterial** out) override;
+    Genresult DACOM_API SetGlobalRecord(unsigned long index,
+                                         const unsigned long* value) override;
+    Genresult DACOM_API SetGlobalRecordValue(unsigned long index,
+                                              const unsigned long* value) override;
+    Genresult DACOM_API GetGlobalRecordValue(unsigned long index,
+                                              unsigned long* outValue) override;
+    MaterialLibraryRecord* DACOM_API CreateAfterMap(const char* name, const char* type,
+                                       unsigned char remap, IDAComponent* aggregateOuter) override;
+    MaterialLibraryRecord* CreateGenericRecord(const char* name, const char* type,
+                                       unsigned char remap, IDAComponent* aggregateOuter);
 
-    FLibraryAggregate Aggregate; // +4
-    unsigned long RefCount;
-    IDAComponent* Outer;
-    class FMaterialBatcher* OwnerBatcher;
-    std::vector<FMaterialMapRule> MapRules;
-    std::map<unsigned long, FCrcSlot> CrcMap;
-    std::map<unsigned long, FMaterialGroup> Groups;
-    unsigned long NextGroupId;
-    char RemapScratch[64];
-    FMaterialLibraryController Controller;
-    IDAComponent* ControllingUnknown; // standalone +44, distinct from base Outer+40
+    CFLibraryAggregate m_Aggregate; // +4
+    unsigned long m_RefCount;
+    IDAComponent* m_Outer;
+    class CMaterialBatcher* m_OwnerBatcher;
+    std::vector<MaterialMapRule> m_MapRules;
+    std::map<unsigned long, CRCSlot> m_CRCMap;
+    std::map<unsigned long, MaterialGroup> m_Groups;
+    unsigned long m_NextGroupID;
+    char m_RemapScratch[64];
+    CMaterialLibraryController m_Controller;
+    IDAComponent* m_ControllingUnknown; // standalone +44, distinct from base Outer+40
 
-    GENRESULT ClearRuntime();
-    GENRESULT InitializeBase(IDAComponent* InOuter);
-    GENRESULT InitializeFromDescriptor(const FMaterialAggregateDesc* Desc);
-    GENRESULT ParseMaterialMap();
-    FCrcSlot* FindByCrc(unsigned long Crc);
-    FMaterialGroup* FindGroup(unsigned long Id);
-    void StoreCrc(unsigned long Crc, IMaterial* Material);
+    Genresult ClearRuntime();
+    Genresult InitializeBase(IDAComponent* inOuter);
+    Genresult InitializeFromDescriptor(const MaterialAggregateDesc* desc);
+    Genresult ParseMaterialMap();
+    CRCSlot* FindByCRC(unsigned long crc);
+    MaterialGroup* FindGroup(unsigned long id);
+    void StoreCRC(unsigned long crc, IMaterial* material);
 };

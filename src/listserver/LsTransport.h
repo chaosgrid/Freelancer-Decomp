@@ -49,11 +49,11 @@ struct TransportCounts
 // Freelancer's application GUID {A690F026-26F0-4E57-ACA0-ECF868E48D21}.
 extern const GUID FREELANCER_APP_GUID;
 
-class CTransport
+class Transport
 {
 public:
-    CTransport();
-    ~CTransport();
+    Transport();
+    ~Transport();
 
     bool Start(const ServerSettings& settings, std::string* error);
     // Ends the session (every client is removed) and releases DirectPlay.

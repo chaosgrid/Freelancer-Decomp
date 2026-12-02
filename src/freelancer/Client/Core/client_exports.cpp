@@ -18,10 +18,10 @@
 // IClient special members — same trivial bodies Server/rpclocal define for their
 // own link of this abstract base (exe does not import Server's copies).
 IClient::IClient() {}
-IClient::IClient(const IClient& Other) { (void)Other; }
-IClient& IClient::operator=(const IClient& Other)
+IClient::IClient(const IClient& other) { (void)other; }
+IClient& IClient::operator=(const IClient& other)
 {
-    (void)Other;
+    (void)other;
     return *this;
 }
 
@@ -29,16 +29,16 @@ IClient& IClient::operator=(const IClient& Other)
 // (ordinal 66) -- extern "C" for that reason, which is also why it cannot carry the G
 // prefix. Retail remoteserver.dll imports it (IAT, name hint 0x41). The static initializer
 // .text:005b0840 is IClientImpl's constructor (client_iclient.cpp).
-IClientImpl Client;
+IClientImpl g_Client;
 
 // Retail 005b0860 (ordinal 68).
 extern "C" __declspec(dllexport) IClient* GetClientInterface()
 {
-    return static_cast<IClient*>(&Client);
+    return static_cast<IClient*>(&g_Client);
 }
 
 // Retail 005b0870 (ordinal 67): the IChatClient sub-object of Client (+4).
 extern "C" __declspec(dllexport) IChatClient* GetChatClientInterface()
 {
-    return static_cast<IChatClient*>(&Client);
+    return static_cast<IChatClient*>(&g_Client);
 }

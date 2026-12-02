@@ -16,21 +16,21 @@
 // a terminator into Dest and returns the count copied. A null Src returns 0 and leaves Dest
 // untouched (callers that can see a null clear the buffer themselves). Shared by the options
 // object below and many loaders across the exe.
-unsigned CopyBoundedString(char* Dest, unsigned Capacity, const char* Src);
+unsigned CopyBoundedString(char* dest, unsigned capacity, const char* src);
 
 // The {length, text[0x104]} path buffer the options object keeps its strings in. FUN_00417c50
 // fills Text and the caller stores the returned length in front of it; the accessor retail calls
 // (ICF-folded with MD5Hash::GetStatePtr, 004d9980) returns Text.
-struct FClientPathString
+struct ClientPathString
 {
-    unsigned Length;  // +0x00
-    char Text[0x104]; // +0x04
+    unsigned m_Length;  // +0x00
+    char m_Text[0x104]; // +0x04
 
-    const char* c_str() const { return Text; }
+    const char* CStr() const { return m_Text; }
 };
-static_assert(sizeof(FClientPathString) == 0x108, "FClientPathString stride is 0x108");
+static_assert(sizeof(ClientPathString) == 0x108, "FClientPathString stride is 0x108");
 
-struct FClientCommandLine;
+struct ClientCommandLine;
 
 // The options object at DAT_00679bc0 (this of FUN_005621a0). Its first 0x28 bytes are the
 // ten-dword render mode FUN_004249c0 hands to RP8 create_buffers as the out-blob (RP8 FRp8Mode:
@@ -39,40 +39,40 @@ struct FClientCommandLine;
 // FUN_005621a0's stores.
 struct DisplaySettings
 {
-    int mode_field00;   // +0x000  -1
-    int refresh_rate;   // +0x004  0x3c
-    int width;          // +0x008  0x400
-    int height;         // +0x00c  0x300
-    int color_bpp;      // +0x010  -1   (RP8 Format)
-    int depth_bpp;      // +0x014  -1   (RP8 WantedZ)
-    int stencil_bpp;    // +0x018  0    (RP8 WantedStencil)
-    int interval;       // +0x01c  1
-    int buffer_count;   // +0x020  2
-    char border;        // +0x024  1    (FUN_004242e0 "B")
-    char fullscreen;    // +0x025  1    (FUN_004242e0 "F"/"W"; read as DAT_00679be5)
-    char pad26[2];
+    int m_ModeField00;   // +0x000  -1
+    int m_RefreshRate;   // +0x004  0x3c
+    int m_Width;          // +0x008  0x400
+    int m_Height;         // +0x00c  0x300
+    int m_ColorBpp;      // +0x010  -1   (RP8 Format)
+    int m_DepthBpp;      // +0x014  -1   (RP8 WantedZ)
+    int m_StencilBpp;    // +0x018  0    (RP8 WantedStencil)
+    int m_Interval;       // +0x01c  1
+    int m_BufferCount;   // +0x020  2
+    char m_Border;        // +0x024  1    (FUN_004242e0 "B")
+    char m_Fullscreen;    // +0x025  1    (FUN_004242e0 "F"/"W"; read as DAT_00679be5)
+    char m_Pad26[2];
     // +0x028 .. +0x140: the debug option table FUN_005792b0 reads (DAT_00679be8); written only
     // by the scatter loop at 0x005621c0. See game_options.h.
-    int options[0x46];
-    FClientPathString ini_path;       // +0x140  "Freelancer.ini" (text is DAT_00679d04)
-    FClientPathString data_path;      // +0x248  "..\\Data" / [Freelancer] data path (DAT_00679e0c)
-    FClientPathString movie_files[3]; // +0x350  [Startup] movie_file, first three only
-    FClientPathString gate_tunnels;   // +0x668  [Data] gate_tunnels
-    FClientPathString jump_effect;    // +0x770  [Data] jump_effect
-    char present_when_inactive;       // +0x878  (DAT_0067a438) cleared by FUN_005621a0 through `this`,
+    int m_Options[0x46];
+    ClientPathString m_INIPath;       // +0x140  "Freelancer.ini" (text is DAT_00679d04)
+    ClientPathString m_DataPath;      // +0x248  "..\\Data" / [Freelancer] data path (DAT_00679e0c)
+    ClientPathString m_MovieFiles[3]; // +0x350  [Startup] movie_file, first three only
+    ClientPathString m_GateTunnels;   // +0x668  [Data] m_GateTunnels
+    ClientPathString m_JumpEffect;    // +0x770  [Data] m_JumpEffect
+    char m_PresentWhenInactive;       // +0x878  (DAT_0067a438) cleared by FUN_005621a0 through `this`,
                                       //         never set in retail (the port: [Developer]
                                       //         run_when_inactive); ClientWndProc's WM_ACTIVATEAPP
                                       //         keeps a windowed single-player session
                                       //         presenting with it
-    char quick_flag;                  // +0x879  "+Q"/"-Q": set to 1, never read anywhere in the PE
-    char pad87a[2];
+    char m_QuickFlag;                  // +0x879  "+Q"/"-Q": set to 1, never read anywhere in the PE
+    char m_Pad87a[2];
 
     // FUN_005621a0 -- thiscall on the options object at DAT_00679bc0, argument WinMain's command line.
-    void LoadStartupConfig(const FClientCommandLine* CommandLine);
+    void LoadStartupConfig(const ClientCommandLine* commandLine);
 
     // FUN_004242e0 -- thiscall on a render mode block (the first 0x28 bytes of the DisplaySettings
     // layout): applies "+B/-B", "+F/-F", "+W", "+M<size>". True if any of those letters was seen.
-    bool ApplyCmdlineOverrides(const FClientCommandLine* CommandLine);
+    bool ApplyCmdlineOverrides(const ClientCommandLine* commandLine);
 };
 static_assert(sizeof(DisplaySettings) == 0x87c, "options object ends after +0x879");
 
@@ -80,16 +80,16 @@ static_assert(sizeof(DisplaySettings) == 0x87c, "options object ends after +0x87
 // Count; FUN_005b3400 copies lpCmdLine into Buffer and splits it in place on " \t", honouring
 // double quotes, appending each token to Argv. Retail bounds neither the token count nor the
 // copied length, and neither does the port.
-struct FClientCommandLine
+struct ClientCommandLine
 {
-    unsigned Count;     // +0x000
-    char* Argv[16];     // +0x004
-    char Buffer[0x200]; // +0x044
+    unsigned m_Count;     // +0x000
+    char* m_Argv[16];     // +0x004
+    char m_Buffer[0x200]; // +0x044
 
-    FClientCommandLine();                // FUN_005b33f0
-    void Parse(const char* CommandLine); // FUN_005b3400
+    ClientCommandLine();                // FUN_005b33f0
+    void Parse(const char* commandLine); // FUN_005b3400
 };
-static_assert(sizeof(FClientCommandLine) == 0x244, "WinMain local_5e4 is 0x244 bytes");
+static_assert(sizeof(ClientCommandLine) == 0x244, "WinMain local_5e4 is 0x244 bytes");
 
 struct IEnvironment;
 
@@ -98,69 +98,69 @@ struct ClientGlobals
     HINSTANCE instance;
     HWND window;
     HMODULE resources;
-    unsigned int packed_version;
-    IEnvironment* current_state; // DAT_0067ecac — the current client state (client_environment.h)
+    unsigned int packedVersion;
+    IEnvironment* currentState; // DAT_0067ecac — the current client state (client_environment.h)
 };
 
-extern DisplaySettings g_display; // DAT_00679bc0
-extern ClientGlobals g_client;
+extern DisplaySettings g_Display; // DAT_00679bc0
+extern ClientGlobals g_Client;
 
 // DAT_0067ecbc -- "+X"/"-X" (FUN_005621a0's second command-line loop); WinMain and the frame
 // bracket (FUN_00424f30 / FUN_00425080) gate FUN_005b27c0 on it.
-extern bool G_bFpExceptionTrap;
+extern bool g_FpExceptionTrap;
 
 // DAT_0067ecb4 -- the "WinDebug" root window: InitializeEngine stores
 // FUN_0059db20("WinDebug", "WinDebug", 0, 0), the atexit teardown deletes its tree (FUN_0043d2a0
 // inlined). No WinFactory in the exe registers the class "WinDebug", so the root is always null
 // in retail.
-struct Win3D;
-extern Win3D* G_WinDebugRoot;
+struct CWin3D;
+extern CWin3D* g_WinDebugRoot;
 
-HWND CreateGameWindow(const char* class_name, DisplaySettings* display, const char* title);
+HWND CreateGameWindow(const char* className, DisplaySettings* display, const char* title);
 // FUN_00424870 -- record the surface size/mode and restyle + resize the window for it.
-void ApplyGameWindowLayout(HWND Hwnd, bool bFullscreen, unsigned Width, unsigned Height);
+void ApplyGameWindowLayout(HWND hwnd, bool fullscreen, unsigned width, unsigned height);
 
 // RenderMgr.cpp state.
-extern HWND G_RenderMgrWindow;          // DAT_006679f4 -- the game window (FUN_004246e0)
-extern unsigned G_RenderSurfaceWidth;   // DAT_00610850 -- surface size last laid out (0x280)
-extern unsigned G_RenderSurfaceHeight;  // DAT_00610854 -- (0x1e0)
-extern bool G_bRenderSurfaceFullscreen; // DAT_006679f0
-extern bool G_bRenderMgrShuttingDown;   // DAT_006679f9 -- FUN_004247c0 re-entry latch
-extern float G_RenderGamma;             // DAT_00610858 -- .data 1.3f; "gamma_ramp" option + 1.0
-extern int G_bRenderDither;             // DAT_0061085c -- .data 1; "DitherControl" option >= 0.3
-extern int G_RenderMipFilter;           // DAT_00610860 -- .data 1; "MipFilterControlCallback"
+extern HWND g_RenderMgrWindow;          // DAT_006679f4 -- the game window (FUN_004246e0)
+extern unsigned g_RenderSurfaceWidth;   // DAT_00610850 -- surface size last laid out (0x280)
+extern unsigned g_RenderSurfaceHeight;  // DAT_00610854 -- (0x1e0)
+extern bool g_RenderSurfaceFullscreen; // DAT_006679f0
+extern bool g_RenderMgrShuttingDown;   // DAT_006679f9 -- FUN_004247c0 re-entry latch
+extern float g_RenderGamma;             // DAT_00610858 -- .data 1.3f; "gamma_ramp" option + 1.0
+extern int g_RenderDither;             // DAT_0061085c -- .data 1; "DitherControl" option >= 0.3
+extern int g_RenderMipFilter;           // DAT_00610860 -- .data 1; "MipFilterControlCallback"
 // DAT_00610864 -- .data 1. Cleared by FUN_004249c0 on entry and by FUN_00424c60 when a fullscreen
 // surface is re-activated; set at the end of a successful FUN_004249c0; FUN_00425140 stores
 // (SwapBuffers == 0) into it.
-extern bool G_bRenderPostCreate;
+extern bool g_RenderPostCreate;
 // DAT_006679f8 -- this frame's BeginScene succeeded. Written only by FUN_00424f30 (which returns
 // it); FUN_00424cb0 reads it.
-extern bool G_bRenderFrameBegun;
+extern bool g_RenderFrameBegun;
 // DAT_00610848 -- .data 0x35, never written: the FPU precision the renderer wants (0x35 = 53-bit,
 // 0x18 = 24-bit). DAT_0061084c -- .data 0x18, the precision FUN_004249c0 found in the control word
 // after create_buffers. FUN_00424f30 puts the found one in place for the frame,
 // FUN_00425080 puts the wanted one back.
-extern int G_FpuPrecisionWanted;
-extern int G_FpuPrecisionFound;
+extern int g_FpuPrecisionWanted;
+extern int g_FpuPrecisionFound;
 
 // FUN_00424510 -- QI the pipeline for IGammaControl; with it, SetGammaEnable(fullscreen) and
-// SetGammaFunction(7, G_RenderGamma, 0, 1.0f, 0). True when the function call succeeded.
+// SetGammaFunction(7, g_RenderGamma, 0, 1.0f, 0). True when the function call succeeded.
 bool RenderMgrApplyGamma();
 // The apply slots (vtable slot 1) of the three RenderMgr.cpp perf options.
-void ApplyGammaRampOption(float Value);         // LAB_004244e0
-void ApplyDitherControlOption(float Value);     // LAB_00424630
-void ApplyMipFilterControlOption(float Value);  // LAB_004246d0
+void ApplyGammaRampOption(float value);         // LAB_004244e0
+void ApplyDitherControlOption(float value);     // LAB_00424630
+void ApplyMipFilterControlOption(float value);  // LAB_004246d0
 
 // FUN_004247c0 -- release the render device. With bRestoreWindowedMode (the fatal-error and
 // crash paths) a fullscreen session is first switched back to a windowed surface.
-void ShutdownRenderMgr(bool bRestoreWindowedMode);
+void ShutdownRenderMgr(bool restoreWindowedMode);
 // FUN_004249c0 -- create the device buffers for the render mode in the first 0x28 bytes of Mode;
 // the pipeline writes the mode it actually got to Out (the options object at every retail call).
-bool RenderMgrCreateBuffers(HWND Hwnd, const DisplaySettings* Mode, DisplaySettings* Out);
+bool RenderMgrCreateBuffers(HWND hwnd, const DisplaySettings* mode, DisplaySettings* out);
 // FUN_00424ce0 (cdecl) -- try Mode (its first 0x28 bytes); a windowed mode then retries Format
 // 32/24/16, then the options object itself, then a 640x480 window. Callers: InitializeEngine
 // (engine_init.cpp) and NN_Preferences::TryApplyVideoMode.
-bool SetRenderModeWithFallback(HWND Hwnd, const DisplaySettings* Mode);
+bool SetRenderModeWithFallback(HWND hwnd, const DisplaySettings* mode);
 LRESULT CALLBACK ClientWndProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam);
 
 // DAT_00615ba8 — WinMain only presents a frame while this is set. WM_ACTIVATEAPP
@@ -180,13 +180,13 @@ bool RenderMgrFrameReadyToDraw();
 // DAT_0067ecc8 / DAT_0067ecc9 — WinMain arms the quit screen once InitializeEngine returns and
 // replays a close that arrived earlier.
 void ClientNoteEngineReady();
-// FUN_00471f30(0) — raise NN_Exit (nn_exit.h NnExitOpen).
+// FUN_00471f30(0) — raise NN_Exit (nn_exit.h NNExitOpen).
 void RequestClientQuitDialog();
 
-bool PumpMessages(int* exit_code); // FUN_005b0b60
+bool PumpMessages(int* exitCode); // FUN_005b0b60
 void UpdateClientTiming();         // FUN_005b2360
 void TickClientFrameTimer();       // FUN_0042d770 on its own
-void SeedClientAccumulatedTime(double Seconds); // FUN_005ab380 -> _DAT_0067ecd8
+void SeedClientAccumulatedTime(double seconds); // FUN_005ab380 -> _DAT_0067ecd8
 // The retail frame-timer accessors around FUN_0042d770 (0042d650..0042d6e0).
 double GetClientFrameTimeCapped();      // FUN_0042d680 — 0.0 while paused
 double GetClientFrameTimeRaw();         // FUN_0042d6a0 — 0.0 while paused
@@ -195,13 +195,13 @@ unsigned GetClientFrameCount();         // FUN_0042d6e0
 unsigned long GetClientFrameTimestampMs(); // FUN_0042d670
 void PushClientTimingPause();           // FUN_0042d6c0
 void PopClientTimingPause();            // FUN_0042d6d0
-void SetClientServerTickPause(bool bPause); // FUN_0042d6f0 — DAT_00667d54
+void SetClientServerTickPause(bool pause); // FUN_0042d6f0 — DAT_00667d54
 bool ShouldSkipLocalServerTick();       // FUN_0042d740 — SP && DAT_00667d54 > 0
 bool IsClientServerTickPaused();        // FUN_0042d730 — DAT_00667d54 > 0 (signed, no SP test)
-void SetClientFpsCap(float Fps);        // DAT_00610a0c
-bool InitializeEngine(const FClientCommandLine* CommandLine); // FUN_005b1300
+void SetClientFpsCap(float fps);        // DAT_00610a0c
+bool InitializeEngine(const ClientCommandLine* commandLine); // FUN_005b1300
 void OpenSpewLog();               // FUN_005b2800
-// FUN_005b27c0 — developer FPU-exception-trap toggle, "+X"/"-X"-gated (G_bFpExceptionTrap).
+// FUN_005b27c0 — developer FPU-exception-trap toggle, "+X"/"-X"-gated (g_FpExceptionTrap).
 // Retail calls this every frame (off in FUN_00424f30, on again in FUN_00425080), not just once at
 // WinMain startup.
-void SetFpuExceptionTrap(bool Enable);
+void SetFpuExceptionTrap(bool enable);

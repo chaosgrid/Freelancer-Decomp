@@ -1,4 +1,4 @@
-// The method bodies of FFxRuntime and its aggregate facet. Declared in alchemy_fxruntime.h.
+// The method bodies of CFXRuntime and its aggregate facet. Declared in alchemy_fxruntime.h.
 //
 // Retail: alchemy.dll.
 
@@ -8,130 +8,130 @@
 
 namespace AlchemyImpl
 {
-    GENRESULT DACOM_API FFxRuntimeAggregate::QueryInterface(const char* Iid, void** Out)
+    Genresult DACOM_API CFXRuntimeAggregate::QueryInterface(const char* iid, void** out)
     {
-        return Outer_->QueryInterface(Iid, Out);
+        return m_Outer->QueryInterface(iid, out);
     }
 
-    unsigned long DACOM_API FFxRuntimeAggregate::AddRef() { return Outer_->AddRef(); }
+    unsigned long DACOM_API CFXRuntimeAggregate::AddRef() { return m_Outer->AddRef(); }
 
-    unsigned long DACOM_API FFxRuntimeAggregate::Release() { return Outer_->Release(); }
+    unsigned long DACOM_API CFXRuntimeAggregate::Release() { return m_Outer->Release(); }
 
-    GENRESULT DACOM_API FFxRuntime::FInnerUnknown::QueryInterface(const char* Iid, void** Out)
+    Genresult DACOM_API CFXRuntime::CInnerUnknown::QueryInterface(const char* iid, void** out)
     {
         // LAB_062043a0: only IFxRuntime and IAggregateComponent are listed.
-        if (Iids::EqualNoNullTest(Iid, Iids::FxRuntime))
+        if (Iids::EqualNoNullTest(iid, Iids::g_FXRuntime))
         {
-            IFxRuntime* const Interface = Owner_;
-            Interface->AddRef();
-            *Out = Interface;
+            IFxRuntime* const interfaceObject = m_Owner;
+            interfaceObject->AddRef();
+            *out = interfaceObject;
             return GR_OK;
         }
-        if (Iids::EqualNoNullTest(Iid, Iids::AggregateComponent))
+        if (Iids::EqualNoNullTest(iid, Iids::g_AggregateComponent))
         {
-            IAggregateComponent* const Interface = &Owner_->Aggregate_;
-            Interface->AddRef();
-            *Out = Interface;
+            IAggregateComponent* const interfaceObject = &m_Owner->m_Aggregate;
+            interfaceObject->AddRef();
+            *out = interfaceObject;
             return GR_OK;
         }
-        *Out = nullptr;
+        *out = nullptr;
         return GR_INTERFACE_UNSUPPORTED;
     }
 
-    unsigned long DACOM_API FFxRuntime::FInnerUnknown::AddRef()
+    unsigned long DACOM_API CFXRuntime::CInnerUnknown::AddRef()
     {
-        return ++RefCount_;
+        return ++m_RefCount;
     }
 
-    unsigned long DACOM_API FFxRuntime::FInnerUnknown::Release()
+    unsigned long DACOM_API CFXRuntime::CInnerUnknown::Release()
     {
-        if (RefCount_ != 0)
-            --RefCount_;
-        const unsigned long Next = RefCount_;
-        if (Next != 0)
-            return Next;
+        if (m_RefCount != 0)
+            --m_RefCount;
+        const unsigned long next = m_RefCount;
+        if (next != 0)
+            return next;
 
-        RefCount_ = 1;
-        if (Owner_ != nullptr)
-            delete Owner_;
+        m_RefCount = 1;
+        if (m_Owner != nullptr)
+            delete m_Owner;
         return 0;
     }
 
-    GENRESULT DACOM_API FFxRuntime::QueryInterface(const char* Iid, void** Out)
+    Genresult DACOM_API CFXRuntime::QueryInterface(const char* iid, void** out)
     {
-        return Controller_->QueryInterface(Iid, Out);
+        return m_Controller->QueryInterface(iid, out);
     }
 
-    unsigned long DACOM_API FFxRuntime::AddRef()
+    unsigned long DACOM_API CFXRuntime::AddRef()
     {
-        return Controller_->AddRef();
+        return m_Controller->AddRef();
     }
 
-    unsigned long DACOM_API FFxRuntime::Release()
+    unsigned long DACOM_API CFXRuntime::Release()
     {
-        return Controller_->Release();
+        return m_Controller->Release();
     }
 
-    GENRESULT DACOM_API FFxRuntime::BindAlchemy(IAlchemy* Alchemy)
+    Genresult DACOM_API CFXRuntime::BindAlchemy(IAlchemy* alchemy)
     {
         // LAB_0623b670 (DAT_06257b98): raw store, no AddRef / no Release of the
         // previous value.
-        G_RuntimeAlchemy = Alchemy;
+        g_RuntimeAlchemy = alchemy;
         return GR_OK;
     }
-    GENRESULT DACOM_API FFxRuntime::BindUnknown(void* Value)
+    Genresult DACOM_API CFXRuntime::BindUnknown(void* value)
     {
         // LAB_0623b680 (DAT_06257b94): raw store, no AddRef / no Release.
-        G_RuntimeUnknown = Value;
+        g_RuntimeUnknown = value;
         return GR_OK;
     }
-    GENRESULT DACOM_API FFxRuntime::BindEffectLibrary(IFxEffectLibrary* Library)
+    Genresult DACOM_API CFXRuntime::BindEffectLibrary(IFxEffectLibrary* library)
     {
         // LAB_0623b690 (DAT_06257b90): raw store, no AddRef / no Release.
-        G_RuntimeEffectLibrary = Library;
+        g_RuntimeEffectLibrary = library;
         return GR_OK;
     }
-    GENRESULT DACOM_API FFxRuntime::GetAlchemy(void** Out)
+    Genresult DACOM_API CFXRuntime::GetAlchemy(void** out)
     {
         // LAB_0623b6b0: a miss leaves Out untouched. Reload the global after
         // AddRef, since the bound object's callback may change the binding.
-        if (G_RuntimeAlchemy == nullptr)
+        if (g_RuntimeAlchemy == nullptr)
             return GR_GENERIC;
-        G_RuntimeAlchemy->AddRef();
-        *Out = G_RuntimeAlchemy;
+        g_RuntimeAlchemy->AddRef();
+        *out = g_RuntimeAlchemy;
         return GR_OK;
     }
-    GENRESULT DACOM_API FFxRuntime::GetUnknown(void** Out)
+    Genresult DACOM_API CFXRuntime::GetUnknown(void** out)
     {
         // LAB_0623b6e0: miss does not write Out; hit reloads after AddRef.
-        if (G_RuntimeUnknown == nullptr)
+        if (g_RuntimeUnknown == nullptr)
             return GR_GENERIC;
-        static_cast<IDAComponent*>(G_RuntimeUnknown)->AddRef();
-        *Out = G_RuntimeUnknown;
+        static_cast<IDAComponent*>(g_RuntimeUnknown)->AddRef();
+        *out = g_RuntimeUnknown;
         return GR_OK;
     }
-    GENRESULT DACOM_API FFxRuntime::GetEffectLibrary(void** Out)
+    Genresult DACOM_API CFXRuntime::GetEffectLibrary(void** out)
     {
         // LAB_0623b710: miss does not write Out; hit reloads after AddRef.
-        if (G_RuntimeEffectLibrary == nullptr)
+        if (g_RuntimeEffectLibrary == nullptr)
             return GR_GENERIC;
-        G_RuntimeEffectLibrary->AddRef();
-        *Out = G_RuntimeEffectLibrary;
+        g_RuntimeEffectLibrary->AddRef();
+        *out = g_RuntimeEffectLibrary;
         return GR_OK;
     }
-    GENRESULT DACOM_API FFxRuntime::BindMeshFactory(IFxMeshFactory* Factory)
+    Genresult DACOM_API CFXRuntime::BindMeshFactory(IFxMeshFactory* factory)
     {
         // LAB_0623b6a0: raw store, no AddRef / no Release of the previous.
-        G_FxMeshFactory = Factory;
+        g_FXMeshFactory = factory;
         return GR_OK;
     }
-    GENRESULT DACOM_API FFxRuntime::GetMeshFactory(void** Out)
+    Genresult DACOM_API CFXRuntime::GetMeshFactory(void** out)
     {
         // LAB_0623b740: miss does not write Out; hit reloads after AddRef.
-        if (G_FxMeshFactory == nullptr)
+        if (g_FXMeshFactory == nullptr)
             return GR_GENERIC;
-        G_FxMeshFactory->AddRef();
-        *Out = G_FxMeshFactory;
+        g_FXMeshFactory->AddRef();
+        *out = g_FXMeshFactory;
         return GR_OK;
     }
 

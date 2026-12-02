@@ -11,7 +11,7 @@
 #include "common_csys.h"
 #include "DALib.h"
 #include "dacom.h"            // DACOM_CRC::GetCRC32
-#include "Core/globals.h"          // G_RenderSurfaceWidth / G_RenderSurfaceHeight (DAT_00610850 / 854)
+#include "Core/globals.h"          // g_RenderSurfaceWidth / g_RenderSurfaceHeight (DAT_00610850 / 854)
 #include "render/IRenderPipeline.h"
 #include "Space/Cameras/space_camera.h"
 #include "Interface/win3d_immediate.h"  // Win3DPushProjection / Win3DSetOrtho2D / Win3DPopProjection
@@ -28,215 +28,215 @@
 
 // DAT_006101d8 -- the default texture frame {no texture, u0 0, v0 0, u1 1, v1 1} (.data, never
 // written); see the header.
-unsigned long const G_ScreenQuadDefaultFrame[5] = {0u, 0u, 0u, 0x3f800000u, 0x3f800000u};
+unsigned long const g_ScreenQuadDefaultFrame[5] = {0u, 0u, 0u, 0x3f800000u, 0x3f800000u};
 
 namespace
 {
-    static const unsigned kScreenQuadFvf = D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_SPECULAR | D3DFVF_TEX1;
+    static const unsigned SCREEN_QUAD_FVF = D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_SPECULAR | D3DFVF_TEX1;
 
     // FVF 0x1C4 vertex — FUN_004042c0 expand shape (8 dwords / 0x20).
-    struct FScreenQuadGpuVert
+    struct ScreenQuadGPUVert
     {
-        float X;
-        float Y;
-        float Z;
-        float Rhw;
-        unsigned Color;
-        unsigned Specular;
-        float U;
-        float V;
+        float x;
+        float y;
+        float z;
+        float rhw;
+        unsigned color;
+        unsigned specular;
+        float u;
+        float v;
     };
 
     // Retail material node — exactly 0x28 (FUN_00403160 / FUN_00402ed0).
     // +0x08/+0x0c/+0x10 = AABB record buffer (stride 0x2C); +0x14/+0x18/+0x1c =
     // rotated FVF verts (stride 0x20); +0x20 texture key; +0x24 blend.
-    struct FScreenQuadBatchNode
+    struct ScreenQuadBatchNode
     {
-        FScreenQuadBatchNode* Next;        // +0x00
-        FScreenQuadBatchNode* Prev;        // +0x04
-        FScreenQuadRecord* Records;        // +0x08
-        int RecordCount;                   // +0x0c
-        int RecordCapacity;                // +0x10
-        FScreenQuadGpuVert* RotatedVerts;  // +0x14
-        int RotVertCount;                  // +0x18
-        int RotVertCapacity;               // +0x1c
-        void* TextureHandle;               // +0x20
-        int BlendMode;                     // +0x24
+        ScreenQuadBatchNode* next;        // +0x00
+        ScreenQuadBatchNode* prev;        // +0x04
+        ScreenQuadRecord* records;        // +0x08
+        int recordCount;                   // +0x0c
+        int recordCapacity;                // +0x10
+        ScreenQuadGPUVert* rotatedVerts;  // +0x14
+        int rotVertCount;                  // +0x18
+        int rotVertCapacity;               // +0x1c
+        void* textureHandle;               // +0x20
+        int blendMode;                     // +0x24
     };
-    static_assert(sizeof(FScreenQuadBatchNode) == 0x28, "batch node 0x28");
+    static_assert(sizeof(ScreenQuadBatchNode) == 0x28, "batch node 0x28");
 
     // DAT_00616498 batch container (map value body). Free list at +0x00,
     // live list at +0x0c, current at +0x18, 5-dword material key at +0x1c.
-    struct FScreenQuadBatchContainer
+    struct ScreenQuadBatchContainer
     {
-        FScreenQuadBatchNode* FreeHead; // +0x00
-        FScreenQuadBatchNode* FreeTail; // +0x04
-        int FreeCount;                  // +0x08
-        FScreenQuadBatchNode* LiveHead; // +0x0c
-        FScreenQuadBatchNode* LiveTail; // +0x10
-        int LiveCount;                  // +0x14
-        FScreenQuadBatchNode* Current;  // +0x18
-        unsigned MatKey[5];             // +0x1c..+0x2c (key[0]=tex; [1..4]=UV floats)
-        int Sentinel;                   // +0x30 = -1
+        ScreenQuadBatchNode* freeHead; // +0x00
+        ScreenQuadBatchNode* freeTail; // +0x04
+        int freeCount;                  // +0x08
+        ScreenQuadBatchNode* liveHead; // +0x0c
+        ScreenQuadBatchNode* liveTail; // +0x10
+        int liveCount;                  // +0x14
+        ScreenQuadBatchNode* current;  // +0x18
+        unsigned matKey[5];             // +0x1c..+0x2c (key[0]=tex; [1..4]=UV floats)
+        int sentinel;                   // +0x30 = -1
     };
 
     // DAT_00616498 -- the container of the current material key inside the map DAT_00616478
     // (defined below, after the container destructor), or null.
-    FScreenQuadBatchContainer* G_ActiveContainer = nullptr;
+    ScreenQuadBatchContainer* g_ActiveContainer = nullptr;
 
     // DAT_00616474 — FUN_00402d30 material-list key; change nulls DAT_00616498.
-    unsigned long G_MaterialListKey = 0;
+    unsigned long g_MaterialListKey = 0;
     // DAT_00616490 — default key restored by FUN_00402d50 / FUN_00403ea0 epilogue.
-    unsigned long G_MaterialListKeyDefault = 0;
+    unsigned long g_MaterialListKeyDefault = 0;
 
     // DAT_00616494 — lazy 3DMathEngine (FUN_005b73e0 CreateInstance "3DMathEngine").
-    I3DMathEngine* G_ScreenQuadMath = nullptr;
+    CI3DMathEngine* g_ScreenQuadMath = nullptr;
 
 
-    I3DMathEngine* AcquireScreenQuadMath()
+    CI3DMathEngine* AcquireScreenQuadMath()
     {
         // FUN_005b73e0 → CreateInstance("3DMathEngine"); cached as DAT_00616494.
-        if (G_ScreenQuadMath == nullptr)
-            G_ScreenQuadMath = Acquire3DMathEngine();
-        return G_ScreenQuadMath;
+        if (g_ScreenQuadMath == nullptr)
+            g_ScreenQuadMath = Acquire3DMathEngine();
+        return g_ScreenQuadMath;
     }
 
     // FUN_00403160 (thiscall on the node) -- every dword zeroed, then +0xc and +0x18 zeroed
     // again. No null check in retail.
-    void InitBatchNode(FScreenQuadBatchNode* Node)
+    void InitBatchNode(ScreenQuadBatchNode* node)
     {
-        Node->Next = nullptr;
-        Node->Prev = nullptr;
-        Node->Records = nullptr;
-        Node->RecordCount = 0;
-        Node->RecordCapacity = 0;
-        Node->RotatedVerts = nullptr;
-        Node->RotVertCount = 0;
-        Node->RotVertCapacity = 0;
-        Node->TextureHandle = nullptr;
-        Node->BlendMode = 0;
-        Node->RecordCount = 0;
-        Node->RotVertCount = 0;
+        node->next = nullptr;
+        node->prev = nullptr;
+        node->records = nullptr;
+        node->recordCount = 0;
+        node->recordCapacity = 0;
+        node->rotatedVerts = nullptr;
+        node->rotVertCount = 0;
+        node->rotVertCapacity = 0;
+        node->textureHandle = nullptr;
+        node->blendMode = 0;
+        node->recordCount = 0;
+        node->rotVertCount = 0;
     }
 
     // FUN_004031e0 (thiscall on the node) -- the fields are not cleared (the sole caller
     // FUN_00403190 frees the node next). No null check in retail.
-    void ReleaseNodeBuffers(FScreenQuadBatchNode* Node)
+    void ReleaseNodeBuffers(ScreenQuadBatchNode* node)
     {
-        operator delete(Node->RotatedVerts);
-        operator delete(Node->Records);
+        operator delete(node->rotatedVerts);
+        operator delete(node->records);
     }
 
     // FUN_00402ed0 (thiscall on the free list at container+0) -- the free head, or a new node
     // zeroed as FUN_00403160; a failed new returns 0 (the VC6 operator new returns null, hence
     // nothrow here).
-    FScreenQuadBatchNode* AllocBatchNode(FScreenQuadBatchContainer* Pool)
+    ScreenQuadBatchNode* AllocBatchNode(ScreenQuadBatchContainer* pool)
     {
-        FScreenQuadBatchNode* Node = Pool->FreeHead;
-        if (Node == nullptr)
+        ScreenQuadBatchNode* node = pool->freeHead;
+        if (node == nullptr)
         {
-            Node = static_cast<FScreenQuadBatchNode*>(operator new(0x28u, std::nothrow));
-            if (Node == nullptr)
+            node = static_cast<ScreenQuadBatchNode*>(operator new(0x28u, std::nothrow));
+            if (node == nullptr)
                 return nullptr;
-            InitBatchNode(Node);
-            return Node;
+            InitBatchNode(node);
+            return node;
         }
-        if (Node->Prev == nullptr)
-            Pool->FreeHead = Node->Next;
+        if (node->prev == nullptr)
+            pool->freeHead = node->next;
         else
-            Node->Prev->Next = Node->Next;
-        if (Node->Next == nullptr)
-            Pool->FreeTail = Node->Prev;
+            node->prev->next = node->next;
+        if (node->next == nullptr)
+            pool->freeTail = node->prev;
         else
-            Node->Next->Prev = Node->Prev;
-        Pool->FreeCount -= 1;
-        return Node;
+            node->next->prev = node->prev;
+        pool->freeCount -= 1;
+        return node;
     }
 
     // FUN_00404580 (thiscall on the free list at container+0, RET 4) -- a null node is ignored
     // (the only check retail makes).
-    void SpliceOntoFreeList(FScreenQuadBatchContainer* Pool, FScreenQuadBatchNode* Node)
+    void SpliceOntoFreeList(ScreenQuadBatchContainer* pool, ScreenQuadBatchNode* node)
     {
-        if (Node == nullptr)
+        if (node == nullptr)
             return;
-        FScreenQuadBatchNode* OldTail = Pool->FreeTail;
-        Pool->FreeTail = Node;
-        if (OldTail == nullptr)
+        ScreenQuadBatchNode* oldTail = pool->freeTail;
+        pool->freeTail = node;
+        if (oldTail == nullptr)
         {
-            Pool->FreeHead = Node;
-            Node->Next = nullptr;
-            Node->Prev = nullptr;
+            pool->freeHead = node;
+            node->next = nullptr;
+            node->prev = nullptr;
         }
         else
         {
-            OldTail->Next = Node;
-            Node->Next = nullptr;
-            Node->Prev = OldTail;
+            oldTail->next = node;
+            node->next = nullptr;
+            node->prev = oldTail;
         }
-        Pool->FreeCount += 1;
+        pool->freeCount += 1;
     }
 
     // FUN_00404d90 (thiscall on a {head, tail, count} list, RET 4; here the live list at
     // container+0xc). No null checks in retail.
-    void UnlinkFromLiveList(FScreenQuadBatchContainer* Pool, FScreenQuadBatchNode* Node)
+    void UnlinkFromLiveList(ScreenQuadBatchContainer* pool, ScreenQuadBatchNode* node)
     {
-        if (Node->Prev == nullptr)
-            Pool->LiveHead = Node->Next;
+        if (node->prev == nullptr)
+            pool->liveHead = node->next;
         else
-            Node->Prev->Next = Node->Next;
-        if (Node->Next == nullptr)
-            Pool->LiveTail = Node->Prev;
+            node->prev->next = node->next;
+        if (node->next == nullptr)
+            pool->liveTail = node->prev;
         else
-            Node->Next->Prev = Node->Prev;
-        Pool->LiveCount -= 1;
+            node->next->prev = node->prev;
+        pool->liveCount -= 1;
     }
 
     // FUN_00403190 (thiscall on the free list). No null check in retail.
-    void DestroyFreeList(FScreenQuadBatchContainer* Pool)
+    void DestroyFreeList(ScreenQuadBatchContainer* pool)
     {
-        while (Pool->FreeHead != nullptr)
+        while (pool->freeHead != nullptr)
         {
-            FScreenQuadBatchNode* Node = Pool->FreeHead;
-            if (Node->Prev == nullptr)
-                Pool->FreeHead = Node->Next;
+            ScreenQuadBatchNode* node = pool->freeHead;
+            if (node->prev == nullptr)
+                pool->freeHead = node->next;
             else
-                Node->Prev->Next = Node->Next;
-            if (Node->Next == nullptr)
-                Pool->FreeTail = Node->Prev;
+                node->prev->next = node->next;
+            if (node->next == nullptr)
+                pool->freeTail = node->prev;
             else
-                Node->Next->Prev = Node->Prev;
-            Pool->FreeCount -= 1;
-            ReleaseNodeBuffers(Node);
-            operator delete(Node);
+                node->next->prev = node->prev;
+            pool->freeCount -= 1;
+            ReleaseNodeBuffers(node);
+            operator delete(node);
         }
     }
 
     // FUN_00403200 (thiscall on the container) -- live nodes moved to the free list (inline
     // FUN_00404d90 / FUN_00404580), then every free node freed. No null check, and +0x18 is
     // left as it is.
-    void DestroyBatchContainer(FScreenQuadBatchContainer* Pool)
+    void DestroyBatchContainer(ScreenQuadBatchContainer* pool)
     {
-        while (Pool->LiveHead != nullptr)
+        while (pool->liveHead != nullptr)
         {
-            FScreenQuadBatchNode* Node = Pool->LiveHead;
-            UnlinkFromLiveList(Pool, Node);
-            SpliceOntoFreeList(Pool, Node);
+            ScreenQuadBatchNode* node = pool->liveHead;
+            UnlinkFromLiveList(pool, node);
+            SpliceOntoFreeList(pool, node);
         }
-        while (Pool->FreeHead != nullptr)
+        while (pool->freeHead != nullptr)
         {
-            FScreenQuadBatchNode* Node = Pool->FreeHead;
-            if (Node->Prev == nullptr)
-                Pool->FreeHead = Node->Next;
+            ScreenQuadBatchNode* node = pool->freeHead;
+            if (node->prev == nullptr)
+                pool->freeHead = node->next;
             else
-                Node->Prev->Next = Node->Next;
-            if (Node->Next == nullptr)
-                Pool->FreeTail = Node->Prev;
+                node->prev->next = node->next;
+            if (node->next == nullptr)
+                pool->freeTail = node->prev;
             else
-                Node->Next->Prev = Node->Prev;
-            Pool->FreeCount -= 1;
-            operator delete(Node->RotatedVerts);
-            operator delete(Node->Records);
-            operator delete(Node);
+                node->next->prev = node->prev;
+            pool->freeCount -= 1;
+            operator delete(node->rotatedVerts);
+            operator delete(node->records);
+            operator delete(node);
         }
     }
 
@@ -245,345 +245,345 @@ namespace
     // (FUN_004045b0 / the inline copy in FUN_00402f40); constructing the entry in place gives the
     // same value. The key words +0x1c..+0x2c of that temporary are never initialised in retail;
     // every insert path overwrites them from DAT_006101d8 before they are read.
-    struct FScreenQuadBatchEntry
+    struct ScreenQuadBatchEntry
     {
-        FScreenQuadBatchContainer Container;
+        ScreenQuadBatchContainer container;
 
-        FScreenQuadBatchEntry()
+        ScreenQuadBatchEntry()
         {
-            Container.FreeHead = nullptr;
-            Container.FreeTail = nullptr;
-            Container.FreeCount = 0;
-            Container.LiveHead = nullptr;
-            Container.LiveTail = nullptr;
-            Container.LiveCount = 0;
-            Container.Current = nullptr;
-            for (int Index = 0; Index < 5; ++Index)
-                Container.MatKey[Index] = 0;
-            Container.Sentinel = -1;
+            container.freeHead = nullptr;
+            container.freeTail = nullptr;
+            container.freeCount = 0;
+            container.liveHead = nullptr;
+            container.liveTail = nullptr;
+            container.liveCount = 0;
+            container.current = nullptr;
+            for (int index = 0; index < 5; ++index)
+                container.matKey[index] = 0;
+            container.sentinel = -1;
         }
 
-        ~FScreenQuadBatchEntry()
+        ~ScreenQuadBatchEntry()
         {
-            DestroyBatchContainer(&Container);
+            DestroyBatchContainer(&container);
         }
 
-        FScreenQuadBatchEntry(FScreenQuadBatchEntry const&) = delete;
-        FScreenQuadBatchEntry& operator=(FScreenQuadBatchEntry const&) = delete;
+        ScreenQuadBatchEntry(ScreenQuadBatchEntry const&) = delete;
+        ScreenQuadBatchEntry& operator=(ScreenQuadBatchEntry const&) = delete;
     };
 
     // FUN_004032a0 -- FUN_00403200's body on the container at this + 4 (the map node's value).
     void DestroyBatchContainerEmbedded(
-        std::pair<unsigned long const, FScreenQuadBatchEntry>* Owner)
+        std::pair<unsigned long const, ScreenQuadBatchEntry>* owner)
     {
-        FScreenQuadBatchContainer* Pool = &Owner->second.Container;
-        DestroyBatchContainer(Pool);
+        ScreenQuadBatchContainer* pool = &owner->second.container;
+        DestroyBatchContainer(pool);
     }
 
     // DAT_00616478 -- std::map<material-list key, container> (head DAT_0061647c, size
     // DAT_00616488). Static init LAB_00402c10 / atexit LAB_00402c40.
-    std::map<unsigned long, FScreenQuadBatchEntry> G_BatchMap;
+    std::map<unsigned long, ScreenQuadBatchEntry> g_BatchMap;
 
 
     // FUN_00404d50 as the insert paths use it (the live list at container+0xc, before node 0):
     // Node goes to the live tail.
-    void AppendToLiveList(FScreenQuadBatchContainer* Pool, FScreenQuadBatchNode* Node)
+    void AppendToLiveList(ScreenQuadBatchContainer* pool, ScreenQuadBatchNode* node)
     {
-        FScreenQuadBatchNode* const OldTail = Pool->LiveTail;
-        Pool->LiveTail = Node;
-        if (OldTail == nullptr)
-            Pool->LiveHead = Node;
+        ScreenQuadBatchNode* const oldTail = pool->liveTail;
+        pool->liveTail = node;
+        if (oldTail == nullptr)
+            pool->liveHead = node;
         else
-            OldTail->Next = Node;
-        Node->Next = nullptr;
-        Node->Prev = OldTail;
-        Pool->LiveCount += 1;
+            oldTail->next = node;
+        node->next = nullptr;
+        node->prev = oldTail;
+        pool->liveCount += 1;
     }
 
     // FUN_004045d0 (thiscall on a container, RET 0xc: frame, blend, bFind) -- the body
     // FUN_00402e30 inlines after FUN_00402f40.
-    FScreenQuadBatchNode* ContainerBeginBatch(FScreenQuadBatchContainer* C,
-                                              unsigned long const* Frame, int BlendMode,
-                                              bool bFind)
+    ScreenQuadBatchNode* ContainerBeginBatch(ScreenQuadBatchContainer* c,
+                                              unsigned long const* frame, int blendMode,
+                                              bool find)
     {
-        for (int Index = 0; Index < 5; ++Index)
-            C->MatKey[Index] = (unsigned)Frame[Index];
-        void* const Texture = reinterpret_cast<void*>((uintptr_t)C->MatKey[0]);
-        if (C->Current != nullptr && C->Current->TextureHandle != Texture)
+        for (int index = 0; index < 5; ++index)
+            c->matKey[index] = (unsigned)frame[index];
+        void* const texture = reinterpret_cast<void*>((uintptr_t)c->matKey[0]);
+        if (c->current != nullptr && c->current->textureHandle != texture)
         {
-            if (!bFind)
+            if (!find)
             {
-                C->Current = nullptr;
+                c->current = nullptr;
             }
             else
             {
-                C->Current = C->LiveHead;
-                while (C->Current != nullptr && C->Current->TextureHandle != Texture)
-                    C->Current = C->Current->Next;
+                c->current = c->liveHead;
+                while (c->current != nullptr && c->current->textureHandle != texture)
+                    c->current = c->current->next;
             }
         }
-        if (C->Current != nullptr)
-            return C->Current;
+        if (c->current != nullptr)
+            return c->current;
 
-        FScreenQuadBatchNode* const Node = AllocBatchNode(C);
-        C->Current = Node;
-        AppendToLiveList(C, Node);
-        Node->TextureHandle = Texture;
-        Node->BlendMode = BlendMode;
-        Node->RecordCount = 0;
-        Node->RotVertCount = 0;
-        return C->Current;
+        ScreenQuadBatchNode* const node = AllocBatchNode(c);
+        c->current = node;
+        AppendToLiveList(c, node);
+        node->textureHandle = texture;
+        node->blendMode = blendMode;
+        node->recordCount = 0;
+        node->rotVertCount = 0;
+        return c->current;
     }
 
     // FUN_00402f40 -- DAT_00616498, found or inserted.
-    FScreenQuadBatchContainer* EnsureBatchContainer()
+    ScreenQuadBatchContainer* EnsureBatchContainer()
     {
-        if (G_ActiveContainer != nullptr)
-            return G_ActiveContainer;
+        if (g_ActiveContainer != nullptr)
+            return g_ActiveContainer;
 
         // FUN_00404f20; an existing entry for the key is left untouched.
-        std::pair<std::map<unsigned long, FScreenQuadBatchEntry>::iterator, bool> const Inserted =
-            G_BatchMap.try_emplace(G_MaterialListKey);
-        FScreenQuadBatchContainer* const C = &Inserted.first->second.Container;
-        G_ActiveContainer = C;
-        if (!Inserted.second)
-            return C;
+        std::pair<std::map<unsigned long, ScreenQuadBatchEntry>::iterator, bool> const inserted =
+            g_BatchMap.try_emplace(g_MaterialListKey);
+        ScreenQuadBatchContainer* const c = &inserted.first->second.container;
+        g_ActiveContainer = c;
+        if (!inserted.second)
+            return c;
 
         // A new entry takes the default frame as its key.
-        for (int Index = 0; Index < 5; ++Index)
-            C->MatKey[Index] = (unsigned)G_ScreenQuadDefaultFrame[Index];
-        void* const Texture = reinterpret_cast<void*>((uintptr_t)C->MatKey[0]);
+        for (int index = 0; index < 5; ++index)
+            c->matKey[index] = (unsigned)g_ScreenQuadDefaultFrame[index];
+        void* const texture = reinterpret_cast<void*>((uintptr_t)c->matKey[0]);
 
         // FUN_004045d0's search inlined (a new entry has no nodes).
-        if (C->Current != nullptr && C->Current->TextureHandle != Texture)
+        if (c->current != nullptr && c->current->textureHandle != texture)
         {
-            C->Current = C->LiveHead;
-            while (C->Current != nullptr && C->Current->TextureHandle != Texture)
-                C->Current = C->Current->Next;
+            c->current = c->liveHead;
+            while (c->current != nullptr && c->current->textureHandle != texture)
+                c->current = c->current->next;
         }
 
-        if (C->Current != nullptr)
-            return C;
+        if (c->current != nullptr)
+            return c;
 
-        FScreenQuadBatchNode* const Node = AllocBatchNode(C);
-        C->Current = Node;
-        AppendToLiveList(C, Node);
-        Node->TextureHandle = Texture;
-        Node->BlendMode = 0;
-        Node->RecordCount = 0;
-        Node->RotVertCount = 0;
-        return C;
+        ScreenQuadBatchNode* const node = AllocBatchNode(c);
+        c->current = node;
+        AppendToLiveList(c, node);
+        node->textureHandle = texture;
+        node->blendMode = 0;
+        node->recordCount = 0;
+        node->rotVertCount = 0;
+        return c;
     }
 
     // The container's UV rect, key words +0x20..+0x2c, read as dwords (FUN_004034a0,
     // FUN_004038f0). The container always exists when these are read (FUN_00402f40 never
     // returns null).
-    float BatchU0(FScreenQuadBatchContainer* C)
+    float BatchU0(ScreenQuadBatchContainer* c)
     {
-        return BitCast<float>(C->MatKey[1]);
+        return BitCast<float>(c->matKey[1]);
     }
-    float BatchV0(FScreenQuadBatchContainer* C)
+    float BatchV0(ScreenQuadBatchContainer* c)
     {
-        return BitCast<float>(C->MatKey[2]);
+        return BitCast<float>(c->matKey[2]);
     }
-    float BatchU1(FScreenQuadBatchContainer* C)
+    float BatchU1(ScreenQuadBatchContainer* c)
     {
-        return BitCast<float>(C->MatKey[3]);
+        return BitCast<float>(c->matKey[3]);
     }
-    float BatchV1(FScreenQuadBatchContainer* C)
+    float BatchV1(ScreenQuadBatchContainer* c)
     {
-        return BitCast<float>(C->MatKey[4]);
+        return BitCast<float>(c->matKey[4]);
     }
     // The record append retail inlines (FUN_004038f0, FUN_004034a0, LAB_004137a0). The capacity
     // compare is signed.
-    void AppendRecordToNode(FScreenQuadBatchNode* Node, FScreenQuadRecord const& Record)
+    void AppendRecordToNode(ScreenQuadBatchNode* node, ScreenQuadRecord const& record)
     {
-        int const Count = Node->RecordCount;
-        Node->RecordCount = Count + 1;
-        if (Count + 1 > Node->RecordCapacity)
+        int const count = node->recordCount;
+        node->recordCount = count + 1;
+        if (count + 1 > node->recordCapacity)
         {
-            Node->RecordCapacity = Count + 1 + 0x20;
-            FScreenQuadRecord* const Grown = static_cast<FScreenQuadRecord*>(
-                operator new((size_t)Node->RecordCapacity * 0x2c));
-            if (Node->Records != nullptr)
-                memcpy(Grown, Node->Records, (size_t)Count * 0x2c);
-            operator delete(Node->Records);
-            Node->Records = Grown;
+            node->recordCapacity = count + 1 + 0x20;
+            ScreenQuadRecord* const grown = static_cast<ScreenQuadRecord*>(
+                operator new((size_t)node->recordCapacity * 0x2c));
+            if (node->records != nullptr)
+                memcpy(grown, node->records, (size_t)count * 0x2c);
+            operator delete(node->records);
+            node->records = grown;
         }
-        Node->Records[Count] = Record;
+        node->records[count] = record;
     }
 
     // One FVF 0x1c4 vertex of an axis-aligned record, as FUN_004042c0 writes it: Z = +0x10,
     // RHW = +0x14, the colour dword +0x28 copied raw, specular 0.
-    void WriteRecordVertex(FScreenQuadGpuVert* Out, FScreenQuadRecord const& Rec, float X, float Y,
-                           float U, float V)
+    void WriteRecordVertex(ScreenQuadGPUVert* out, ScreenQuadRecord const& rec, float x, float y,
+                           float u, float v)
     {
-        Out->X = X;
-        Out->Y = Y;
-        Out->Z = Rec.DepthA;
-        Out->Rhw = Rec.DepthB;
-        Out->Color = Rec.ColorBits;
-        Out->Specular = 0;
-        Out->U = U;
-        Out->V = V;
+        out->x = x;
+        out->y = y;
+        out->z = rec.depthA;
+        out->rhw = rec.depthB;
+        out->color = rec.colorBits;
+        out->specular = 0;
+        out->u = u;
+        out->v = v;
     }
 
     // FUN_004042c0 (thiscall on a node, RET 0x10: pipeline, vertex-buffer manager, index buffer,
     // draw). No argument is null-checked in retail.
-    void FlushOneBatch(FScreenQuadBatchNode* Node, IRenderPipeline* Pipe,
-                       IVertexBufferManager* Vbm, IRPIndexBuffer* Ib, IRPDraw* Draw)
+    void FlushOneBatch(ScreenQuadBatchNode* node, IRenderPipeline* pipe,
+                       IVertexBufferManager* vbm, IRPIndexBuffer* ib, IRPDraw* draw)
     {
-        Pipe->SetTextureStageTexture(0, Node->TextureHandle);
+        pipe->SetTextureStageTexture(0, node->textureHandle);
 
         // Any other blend mode leaves the blend factors alone.
-        int const BlendMode = Node->BlendMode;
-        if (BlendMode == 1)
+        int const blendMode = node->blendMode;
+        if (blendMode == 1)
         {
-            Pipe->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_ONE);
-            Pipe->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_ONE);
+            pipe->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_ONE);
+            pipe->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_ONE);
         }
-        else if (BlendMode == 2)
+        else if (blendMode == 2)
         {
-            Pipe->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
-            Pipe->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+            pipe->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+            pipe->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
         }
-        Pipe->SetRenderState(D3DRS_ALPHABLENDENABLE, (BlendMode != 0) ? 1 : 0);
+        pipe->SetRenderState(D3DRS_ALPHABLENDENABLE, (blendMode != 0) ? 1 : 0);
 
-        unsigned int const VertexCount =
-            (unsigned int)(Node->RotVertCount + Node->RecordCount * 4);
-        if (VertexCount != 0)
+        unsigned int const vertexCount =
+            (unsigned int)(node->rotVertCount + node->recordCount * 4);
+        if (vertexCount != 0)
         {
-            FVertexMemoryLock Lock;
-            if (Vbm->LockVertexMemory(kScreenQuadFvf, VertexCount, &Lock) >= 0)
+            VertexMemoryLock lock;
+            if (vbm->LockVertexMemory(SCREEN_QUAD_FVF, vertexCount, &lock) >= 0)
             {
                 // The record count is re-read every pass.
-                FScreenQuadGpuVert* Dst =
-                    static_cast<FScreenQuadGpuVert*>(Lock.Vertices);
-                for (int Index = 0; Index < Node->RecordCount; ++Index)
+                ScreenQuadGPUVert* dst =
+                    static_cast<ScreenQuadGPUVert*>(lock.vertices);
+                for (int index = 0; index < node->recordCount; ++index)
                 {
-                    FScreenQuadRecord const& Rec = Node->Records[Index];
-                    WriteRecordVertex(Dst + 0, Rec, Rec.X0, Rec.Y0, Rec.U0, Rec.V0);
-                    WriteRecordVertex(Dst + 1, Rec, Rec.X0, Rec.Y1, Rec.U0, Rec.V1);
-                    WriteRecordVertex(Dst + 2, Rec, Rec.X1, Rec.Y1, Rec.U1, Rec.V1);
-                    WriteRecordVertex(Dst + 3, Rec, Rec.X1, Rec.Y0, Rec.U1, Rec.V0);
-                    Dst += 4;
+                    ScreenQuadRecord const& rec = node->records[index];
+                    WriteRecordVertex(dst + 0, rec, rec.x0, rec.y0, rec.u0, rec.v0);
+                    WriteRecordVertex(dst + 1, rec, rec.x0, rec.y1, rec.u0, rec.v1);
+                    WriteRecordVertex(dst + 2, rec, rec.x1, rec.y1, rec.u1, rec.v1);
+                    WriteRecordVertex(dst + 3, rec, rec.x1, rec.y0, rec.u1, rec.v0);
+                    dst += 4;
                 }
 
                 // The rotated vertices follow the records.
-                memcpy(Dst, Node->RotatedVerts,
-                       (size_t)Node->RotVertCount * sizeof(FScreenQuadGpuVert));
+                memcpy(dst, node->rotatedVerts,
+                       (size_t)node->rotVertCount * sizeof(ScreenQuadGPUVert));
 
-                Vbm->UnlockVertexMemory(&Lock);
+                vbm->UnlockVertexMemory(&lock);
 
                 // Six indices per quad from the index buffer's scratch (-1).
-                unsigned int const QuadCount = VertexCount >> 2;
-                unsigned int const IndexCount = QuadCount * 6;
-                void* const ScratchIb = reinterpret_cast<void*>((intptr_t)(-1));
-                unsigned int IndexOffset = 0;
-                void* Indices = nullptr;
-                if (Ib->LockIb(ScratchIb, &IndexOffset, &Indices, IndexCount) >= 0)
+                unsigned int const quadCount = vertexCount >> 2;
+                unsigned int const indexCount = quadCount * 6;
+                void* const scratchIB = reinterpret_cast<void*>((intptr_t)(-1));
+                unsigned int indexOffset = 0;
+                void* indices = nullptr;
+                if (ib->LockIB(scratchIB, &indexOffset, &indices, indexCount) >= 0)
                 {
-                    unsigned short* Out = static_cast<unsigned short*>(Indices);
-                    unsigned int Base = 0;
-                    for (unsigned int Quad = 0; Quad < QuadCount; ++Quad)
+                    unsigned short* out = static_cast<unsigned short*>(indices);
+                    unsigned int base = 0;
+                    for (unsigned int quad = 0; quad < quadCount; ++quad)
                     {
-                        Out[0] = (unsigned short)Base;
-                        Out[1] = (unsigned short)(Base + 1);
-                        Out[2] = (unsigned short)(Base + 2);
-                        Out[3] = (unsigned short)Base;
-                        Out[4] = (unsigned short)(Base + 2);
-                        Out[5] = (unsigned short)(Base + 3);
-                        Out += 6;
-                        Base += 4;
+                        out[0] = (unsigned short)base;
+                        out[1] = (unsigned short)(base + 1);
+                        out[2] = (unsigned short)(base + 2);
+                        out[3] = (unsigned short)base;
+                        out[4] = (unsigned short)(base + 2);
+                        out[5] = (unsigned short)(base + 3);
+                        out += 6;
+                        base += 4;
                     }
 
-                    Ib->UnlockIb(ScratchIb);
-                    if (Ib->SelectIb(ScratchIb, (unsigned int)Lock.Listing.BaseVertex, 0, 0) >= 0)
-                        Draw->DrawIndexedPrimitive(D3DPT_TRIANGLELIST, 0, VertexCount, IndexOffset, IndexCount);
+                    ib->UnlockIB(scratchIB);
+                    if (ib->SelectIB(scratchIB, (unsigned int)lock.listing.baseVertex, 0, 0) >= 0)
+                        draw->DrawIndexedPrimitive(D3DPT_TRIANGLELIST, 0, vertexCount, indexOffset, indexCount);
                 }
             }
         }
 
         // ALPHABLENDENABLE off on every path.
-        Pipe->SetRenderState(D3DRS_ALPHABLENDENABLE, 0);
+        pipe->SetRenderState(D3DRS_ALPHABLENDENABLE, 0);
     }
 
     // FUN_00403ea0's drain loop (inlined twice): FUN_004042c0 runs with the DALib globals (not
     // the caller's pipeline); the freed nodes keep their counts.
-    void FlushContainer(FScreenQuadBatchContainer* C)
+    void FlushContainer(ScreenQuadBatchContainer* c)
     {
-        IRenderPipeline* const Pipe = DALib::g_Pipeline;
-        IVertexBufferManager* const Vbm = DALib::g_VertexBuffer;
-        IRPIndexBuffer* const Ib = DALib::g_RPIndexBuffer;
-        IRPDraw* const Draw = DALib::g_RPDraw;
-        while (C->LiveHead != nullptr)
+        IRenderPipeline* const pipe = DALib::g_Pipeline;
+        IVertexBufferManager* const vbm = DALib::g_VertexBuffer;
+        IRPIndexBuffer* const ib = DALib::g_RPIndexBuffer;
+        IRPDraw* const draw = DALib::g_RPDraw;
+        while (c->liveHead != nullptr)
         {
-            FScreenQuadBatchNode* const Node = C->LiveHead;
-            if (Node->RotVertCount + Node->RecordCount * 4 != 0)
-                FlushOneBatch(Node, Pipe, Vbm, Ib, Draw);
-            UnlinkFromLiveList(C, Node);
-            SpliceOntoFreeList(C, Node);
+            ScreenQuadBatchNode* const node = c->liveHead;
+            if (node->rotVertCount + node->recordCount * 4 != 0)
+                FlushOneBatch(node, pipe, vbm, ib, draw);
+            UnlinkFromLiveList(c, node);
+            SpliceOntoFreeList(c, node);
         }
-        C->Current = nullptr;
+        c->current = nullptr;
     }
 
 }
 
-FScreenQuadRenderStateSaver::FScreenQuadRenderStateSaver(IRenderPipeline* InPipe, int InState,
-                                                         int Value)
-    : Pipe(InPipe), State(InState), Saved(0)
+ScreenQuadRenderStateSaver::ScreenQuadRenderStateSaver(IRenderPipeline* inPipe, int inState,
+                                                         int value)
+    : pipe(inPipe), state(inState), saved(0)
 {
-    Pipe->GetRenderState((D3DRENDERSTATETYPE)State, &Saved);
-    Pipe->SetRenderState((D3DRENDERSTATETYPE)State, Value);
+    pipe->GetRenderState((D3DRENDERSTATETYPE)state, &saved);
+    pipe->SetRenderState((D3DRENDERSTATETYPE)state, value);
 }
 
-FScreenQuadRenderStateSaver::~FScreenQuadRenderStateSaver()
+ScreenQuadRenderStateSaver::~ScreenQuadRenderStateSaver()
 {
     // FUN_00405840 (inlined at most sites).
-    Pipe->SetRenderState((D3DRENDERSTATETYPE)State, Saved);
+    pipe->SetRenderState((D3DRENDERSTATETYPE)state, saved);
 }
 
-int ScreenQuadClip1D(float* Edge0, float* Edge1, float* Attr0, float* Attr1, float Lo, float Hi,
-                     float Span)
+int ScreenQuadClip1D(float* edge0, float* edge1, float* attr0, float* attr1, float lo, float hi,
+                     float span)
 {
     // FUN_00404670 (cdecl). No guard on Span: retail divides by it as given. Every compare's
     // unordered outcome is retail's (NaN edges pass both rejection tests).
-    if (*Edge1 < Lo)
+    if (*edge1 < lo)
         return 0;
-    if ((double)(*Edge0) >= (double)Hi)
+    if ((double)(*edge0) >= (double)hi)
         return 0;
-    int Result = 1;
+    int result = 1;
     // The delta stays on the FPU.
-    double const DeltaLo = (double)Lo - (double)(*Edge0);
-    if (DeltaLo > 0.0)
+    double const deltaLo = (double)lo - (double)(*edge0);
+    if (deltaLo > 0.0)
     {
-        Result = -1;
-        *Edge0 = (float)(DeltaLo + (double)(*Edge0));
-        *Attr0 = (float)(
-            ((double)(*Attr1) - (double)(*Attr0)) *
-                (DeltaLo / (double)Span) +
-            (double)(*Attr0));
+        result = -1;
+        *edge0 = (float)(deltaLo + (double)(*edge0));
+        *attr0 = (float)(
+            ((double)(*attr1) - (double)(*attr0)) *
+                (deltaLo / (double)span) +
+            (double)(*attr0));
     }
-    double const DeltaHi = (double)Hi - (double)(*Edge1);
-    if (!(DeltaHi < 0.0))
-        return Result;
+    double const deltaHi = (double)hi - (double)(*edge1);
+    if (!(deltaHi < 0.0))
+        return result;
     // Uses the Attr0 written above.
-    *Edge1 = (float)(DeltaHi + (double)(*Edge1));
-    *Attr1 = (float)(
-        ((double)(*Attr1) - (double)(*Attr0)) *
-            (DeltaHi / (double)Span) +
-        (double)(*Attr1));
+    *edge1 = (float)(deltaHi + (double)(*edge1));
+    *attr1 = (float)(
+        ((double)(*attr1) - (double)(*attr0)) *
+            (deltaHi / (double)span) +
+        (double)(*attr1));
     return -1;
 }
 
-void ScreenQuadSetMaterialKey(unsigned long Key)
+void ScreenQuadSetMaterialKey(unsigned long key)
 {
     // FUN_00402d30. The previous key's container keeps its queued nodes in the map until a
     // flush names that key.
-    if (G_MaterialListKey != Key)
+    if (g_MaterialListKey != key)
     {
-        G_MaterialListKey = Key;
-        G_ActiveContainer = nullptr;
+        g_MaterialListKey = key;
+        g_ActiveContainer = nullptr;
     }
 }
 
@@ -591,11 +591,11 @@ void ScreenQuadSetMaterialKey(unsigned long Key)
 // key already current, DAT_00616498 is left pointing into the freed node when it was set.
 void ScreenQuadResetDrawBatchCache()
 {
-    G_BatchMap.clear();
-    if (G_MaterialListKey != G_MaterialListKeyDefault)
+    g_BatchMap.clear();
+    if (g_MaterialListKey != g_MaterialListKeyDefault)
     {
-        G_MaterialListKey = G_MaterialListKeyDefault;
-        G_ActiveContainer = nullptr;
+        g_MaterialListKey = g_MaterialListKeyDefault;
+        g_ActiveContainer = nullptr;
     }
 }
 
@@ -604,353 +604,353 @@ namespace
     // One of FUN_004038f0's two quads (bulb, glow): nothing unless the horizontal radius is
     // above 1 (unordered skips) and the three colour bytes sum (unsigned) above 1. The colour
     // is 0xFFrrggbb from the components' low bytes.
-    void EnqueueFlareQuad(FScreenQuadBatchContainer* C, int const* Rect, float const* Color,
-                          float RadiusX, float RadiusY, float ScreenX, float ScreenY,
-                          float DepthA, float InvDepth)
+    void EnqueueFlareQuad(ScreenQuadBatchContainer* c, int const* rect, float const* color,
+                          float radiusX, float radiusY, float screenX, float screenY,
+                          float depthA, float invDepth)
     {
-        if (!(RadiusX > 1.0f))
+        if (!(radiusX > 1.0f))
             return;
-        unsigned int const R = (unsigned int)(
-            (int)((double)Color[0] * (double)255.0f));
-        unsigned int const G = (unsigned int)(
-            (int)((double)Color[1] * (double)255.0f));
-        unsigned int const B = (unsigned int)(
-            (int)((double)Color[2] * (double)255.0f));
-        if (B + G + R <= 1)
+        unsigned int const r = (unsigned int)(
+            (int)((double)color[0] * (double)255.0f));
+        unsigned int const g = (unsigned int)(
+            (int)((double)color[1] * (double)255.0f));
+        unsigned int const b = (unsigned int)(
+            (int)((double)color[2] * (double)255.0f));
+        if (b + g + r <= 1)
             return;
-        unsigned int const Packed = (((R | 0xffffff00) << 8 | (G & 0xff)) << 8) | (B & 0xff);
+        unsigned int const packed = (((r | 0xffffff00) << 8 | (g & 0xff)) << 8) | (b & 0xff);
 
-        float X0 = (float)((double)ScreenX - RadiusX);
-        float X1 = (float)((double)ScreenX + RadiusX);
-        float Y0 = (float)((double)ScreenY - RadiusY);
-        float Y1 = (float)((double)ScreenY + RadiusY);
-        float U0 = BatchU0(C);
-        float V0 = BatchV0(C);
-        float U1 = BatchU1(C);
-        float V1 = BatchV1(C);
-        if (ScreenQuadClip1D(&X0, &X1, &U0, &U1, (float)Rect[0],
-                             (float)Rect[2], RadiusX + RadiusX) == 0)
+        float x0 = (float)((double)screenX - radiusX);
+        float x1 = (float)((double)screenX + radiusX);
+        float y0 = (float)((double)screenY - radiusY);
+        float y1 = (float)((double)screenY + radiusY);
+        float u0 = BatchU0(c);
+        float v0 = BatchV0(c);
+        float u1 = BatchU1(c);
+        float v1 = BatchV1(c);
+        if (ScreenQuadClip1D(&x0, &x1, &u0, &u1, (float)rect[0],
+                             (float)rect[2], radiusX + radiusX) == 0)
             return;
-        if (ScreenQuadClip1D(&Y0, &Y1, &V0, &V1, (float)Rect[1],
-                             (float)Rect[3], RadiusY + RadiusY) == 0)
+        if (ScreenQuadClip1D(&y0, &y1, &v0, &v1, (float)rect[1],
+                             (float)rect[3], radiusY + radiusY) == 0)
             return;
 
-        FScreenQuadRecord Rec;
-        Rec.X0 = X0;
-        Rec.Y0 = Y0;
-        Rec.X1 = X1;
-        Rec.Y1 = Y1;
-        Rec.DepthA = DepthA;
-        Rec.DepthB = InvDepth;
-        Rec.U0 = U0;
-        Rec.V0 = V0;
-        Rec.U1 = U1;
-        Rec.V1 = V1;
-        Rec.ColorBits = Packed;
-        AppendRecordToNode(C->Current, Rec);
+        ScreenQuadRecord rec;
+        rec.x0 = x0;
+        rec.y0 = y0;
+        rec.x1 = x1;
+        rec.y1 = y1;
+        rec.depthA = depthA;
+        rec.depthB = invDepth;
+        rec.u0 = u0;
+        rec.v0 = v0;
+        rec.u1 = u1;
+        rec.v1 = v1;
+        rec.colorBits = packed;
+        AppendRecordToNode(c->current, rec);
     }
 }
 
-unsigned char ScreenQuadEnqueueFlare(ICamera* Cam, float const* Position, FColorRGB const* BulbColor,
-                                     FColorRGB const* GlowColor, float BulbSize, float GlowSize)
+unsigned char ScreenQuadEnqueueFlare(ICamera* cam, float const* position, ColorRGB const* bulbColor,
+                                     ColorRGB const* glowColor, float bulbSize, float glowSize)
 {
     // FUN_004038f0 (cdecl). Sole caller FUN_004fdda0. No argument is null-checked in retail.
-    const float* const View = reinterpret_cast<const float*>(Cam->GetViewTransform());
-    I3DMathEngine* const Math = AcquireScreenQuadMath();
-    Vector CamSpace;
-    Math->TransformXform(CamSpace, *reinterpret_cast<Transform const*>(View),
-                         *reinterpret_cast<Vector const*>(Position));
+    const float* const view = reinterpret_cast<const float*>(cam->GetViewTransform());
+    CI3DMathEngine* const math = AcquireScreenQuadMath();
+    Vector camSpace;
+    math->TransformXform(camSpace, *reinterpret_cast<Transform const*>(view),
+                         *reinterpret_cast<Vector const*>(position));
 
     // Depth z - z * 0.001 (double DAT_005c75f8), stored as a float; only in front of the near
     // plane (unordered continues).
-    float const Depth = (float)((double)CamSpace.z -
-                                           (double)CamSpace.z * 0.001);
-    if ((double)Depth - (double)Cam->GetZNear() >= 0.0)
+    float const depth = (float)((double)camSpace.z -
+                                           (double)camSpace.z * 0.001);
+    if ((double)depth - (double)cam->GetZNear() >= 0.0)
         return 0;
 
     // DAT_005c7500 = -1. Each screen scale goes through a float temporary, in retail's call
     // order (slot 11, 8, 12, 8).
-    float const InvDepth = (float)(-1.0 / (double)Depth);
-    float const XScaleOverNear = (float)Cam->GetXScaleOverNear();
-    float const ScaleX =
-        (float)((double)Cam->GetZNear() * XScaleOverNear);
-    float const YScaleOverNear = (float)Cam->GetYScaleOverNear();
-    float const ScaleY =
-        (float)((double)Cam->GetZNear() * YScaleOverNear);
+    float const invDepth = (float)(-1.0 / (double)depth);
+    float const xScaleOverNear = (float)cam->GetXScaleOverNear();
+    float const scaleX =
+        (float)((double)cam->GetZNear() * xScaleOverNear);
+    float const yScaleOverNear = (float)cam->GetYScaleOverNear();
+    float const scaleY =
+        (float)((double)cam->GetZNear() * yScaleOverNear);
 
     // Horizontal radii keep their sign, vertical ones are made positive.
-    double const PerDepthX = (double)ScaleX * (double)InvDepth;
-    double const PerDepthY = (double)ScaleY * (double)InvDepth;
-    double const BulbRadiusXOnFpu = (double)BulbSize * PerDepthX;
-    float const BulbRadiusX = (float)BulbRadiusXOnFpu;
-    float const BulbRadiusY =
-        (float)std::fabs((double)BulbSize * PerDepthY);
-    float const GlowRadiusX = (float)(PerDepthX * (double)GlowSize);
-    float const GlowRadiusY =
-        (float)std::fabs(PerDepthY * (double)GlowSize);
+    double const perDepthX = (double)scaleX * (double)invDepth;
+    double const perDepthY = (double)scaleY * (double)invDepth;
+    double const bulbRadiusXOnFpu = (double)bulbSize * perDepthX;
+    float const bulbRadiusX = (float)bulbRadiusXOnFpu;
+    float const bulbRadiusY =
+        (float)std::fabs((double)bulbSize * perDepthY);
+    float const glowRadiusX = (float)(perDepthX * (double)glowSize);
+    float const glowRadiusY =
+        (float)std::fabs(perDepthY * (double)glowSize);
 
     // Culled when both horizontal radii are below 1 (DAT_005c75dc; unordered continues). The
     // bulb one is compared unrounded, off the FPU.
-    if (BulbRadiusXOnFpu < 1.0 && (double)GlowRadiusX < 1.0)
+    if (bulbRadiusXOnFpu < 1.0 && (double)glowRadiusX < 1.0)
         return 0;
 
     // DAT_005c75e0 = 0.5f.
-    int const* const Rect = Cam->GetViewport();
-    double const HalfSpanX = (double)(Rect[2] - Rect[0]) * (double)0.5f;
-    float const ScreenX = (float)(
-        (HalfSpanX + (double)CamSpace.x * ScaleX * InvDepth) +
-        (double)Rect[0]);
-    double const HalfSpanY = (double)(Rect[3] - Rect[1]) * (double)0.5f;
-    float const ScreenY = (float)(
-        (HalfSpanY + (double)CamSpace.y * ScaleY * InvDepth) +
-        (double)Rect[1]);
+    int const* const rect = cam->GetViewport();
+    double const halfSpanX = (double)(rect[2] - rect[0]) * (double)0.5f;
+    float const screenX = (float)(
+        (halfSpanX + (double)camSpace.x * scaleX * invDepth) +
+        (double)rect[0]);
+    double const halfSpanY = (double)(rect[3] - rect[1]) * (double)0.5f;
+    float const screenY = (float)(
+        (halfSpanY + (double)camSpace.y * scaleY * invDepth) +
+        (double)rect[1]);
 
-    float const DepthA = (float)(
-        1.0 - (double)Cam->GetZNear() * (double)InvDepth);
+    float const depthA = (float)(
+        1.0 - (double)cam->GetZNear() * (double)invDepth);
 
     // FUN_00402f40, once for both quads.
-    FScreenQuadBatchContainer* const C = EnsureBatchContainer();
+    ScreenQuadBatchContainer* const c = EnsureBatchContainer();
 
-    EnqueueFlareQuad(C, Rect, &BulbColor->r, BulbRadiusX, BulbRadiusY, ScreenX, ScreenY, DepthA,
-                     InvDepth);
-    EnqueueFlareQuad(C, Rect, &GlowColor->r, GlowRadiusX, GlowRadiusY, ScreenX, ScreenY, DepthA,
-                     InvDepth);
+    EnqueueFlareQuad(c, rect, &bulbColor->r, bulbRadiusX, bulbRadiusY, screenX, screenY, depthA,
+                     invDepth);
+    EnqueueFlareQuad(c, rect, &glowColor->r, glowRadiusX, glowRadiusY, screenX, screenY, depthA,
+                     invDepth);
 
     // 1 on every path past the near and size culls.
     return 1;
 }
 
-void ScreenQuadBeginBatchFrame(unsigned long const* Frame, int BlendMode, bool bFind)
+void ScreenQuadBeginBatchFrame(unsigned long const* frame, int blendMode, bool find)
 {
     // FUN_00402e30 = FUN_00402f40, then the body FUN_004045d0 has as a container method.
-    ContainerBeginBatch(EnsureBatchContainer(), Frame, BlendMode, bFind);
+    ContainerBeginBatch(EnsureBatchContainer(), frame, blendMode, find);
 }
 
-void ScreenQuadAppendRecord(FScreenQuadRecord const& Record)
+void ScreenQuadAppendRecord(ScreenQuadRecord const& record)
 {
     // See the header: the node FUN_00402e30 returned is the container's current node.
-    AppendRecordToNode(EnsureBatchContainer()->Current, Record);
+    AppendRecordToNode(EnsureBatchContainer()->current, record);
 }
 
-void ScreenQuadEnqueueIcon(ICamera* Cam, float const* Position, unsigned long Argb, float Size,
-                           float Angle, int /*Unused*/)
+void ScreenQuadEnqueueIcon(ICamera* cam, float const* position, unsigned long argb, float size,
+                           float angle, int /*Unused*/)
 {
     // FUN_004034a0. Retail's FUN_00403350 writes into stack and reused argument slots.
-    float ScreenX = 0.0f;
-    float ScreenY = 0.0f;
-    float HalfW = 0.0f;
-    float HalfH = 0.0f;
-    float InvDepth = 0.0f;
-    if (!ScreenQuadProjectObjectExtent(Cam, Position, Size, &ScreenX, &ScreenY, &HalfW, &HalfH,
-                                       &InvDepth))
+    float screenX = 0.0f;
+    float screenY = 0.0f;
+    float halfW = 0.0f;
+    float halfH = 0.0f;
+    float invDepth = 0.0f;
+    if (!ScreenQuadProjectObjectExtent(cam, position, size, &screenX, &screenY, &halfW, &halfH,
+                                       &invDepth))
         return;
-    FScreenQuadBatchContainer* const C = EnsureBatchContainer();
-    int const* const Rect = Cam->GetViewport();
-    float const U0 = BatchU0(C);
-    float const V0 = BatchV0(C);
-    float const U1 = BatchU1(C);
-    float const V1 = BatchV1(C);
+    ScreenQuadBatchContainer* const c = EnsureBatchContainer();
+    int const* const rect = cam->GetViewport();
+    float const u0 = BatchU0(c);
+    float const v0 = BatchV0(c);
+    float const u1 = BatchU1(c);
+    float const v1 = BatchV1(c);
 
     // |Angle| above 1e-5 (DAT_005c75f0) rotates; NaN does not.
-    if (!(std::fabs(static_cast<double>(Angle)) > 1.0e-5))
+    if (!(std::fabs(static_cast<double>(angle)) > 1.0e-5))
     {
         // Each edge + 0.5 (DAT_005c75e8).
-        float X0 = static_cast<float>(static_cast<double>(ScreenX) - HalfW + 0.5);
-        float X1 = static_cast<float>(static_cast<double>(ScreenX) + HalfW + 0.5);
-        float Y0 = static_cast<float>(static_cast<double>(ScreenY) - HalfH + 0.5);
-        float Y1 = static_cast<float>(static_cast<double>(ScreenY) + HalfH + 0.5);
-        float ClipU0 = U0;
-        float ClipV0 = V0;
-        float ClipU1 = U1;
-        float ClipV1 = V1;
+        float x0 = static_cast<float>(static_cast<double>(screenX) - halfW + 0.5);
+        float x1 = static_cast<float>(static_cast<double>(screenX) + halfW + 0.5);
+        float y0 = static_cast<float>(static_cast<double>(screenY) - halfH + 0.5);
+        float y1 = static_cast<float>(static_cast<double>(screenY) + halfH + 0.5);
+        float clipU0 = u0;
+        float clipV0 = v0;
+        float clipU1 = u1;
+        float clipV1 = v1;
 
-        if (ScreenQuadClip1D(&X0, &X1, &ClipU0, &ClipU1, static_cast<float>(Rect[0]),
-                             static_cast<float>(Rect[2]), HalfW + HalfW) == 0)
+        if (ScreenQuadClip1D(&x0, &x1, &clipU0, &clipU1, static_cast<float>(rect[0]),
+                             static_cast<float>(rect[2]), halfW + halfW) == 0)
             return;
-        if (ScreenQuadClip1D(&Y0, &Y1, &ClipV0, &ClipV1, static_cast<float>(Rect[1]),
-                             static_cast<float>(Rect[3]), HalfH + HalfH) == 0)
+        if (ScreenQuadClip1D(&y0, &y1, &clipV0, &clipV1, static_cast<float>(rect[1]),
+                             static_cast<float>(rect[3]), halfH + halfH) == 0)
             return;
 
         // The record append inlined.
-        float const DepthA = static_cast<float>(
-            1.0 - static_cast<double>(Cam->GetZNear()) * static_cast<double>(InvDepth));
-        FScreenQuadBatchNode* const Node = C->Current;
-        int const Count = Node->RecordCount;
-        Node->RecordCount = Count + 1;
-        if (Count + 1 > Node->RecordCapacity)
+        float const depthA = static_cast<float>(
+            1.0 - static_cast<double>(cam->GetZNear()) * static_cast<double>(invDepth));
+        ScreenQuadBatchNode* const node = c->current;
+        int const count = node->recordCount;
+        node->recordCount = count + 1;
+        if (count + 1 > node->recordCapacity)
         {
-            Node->RecordCapacity = Count + 1 + 0x20;
-            FScreenQuadRecord* const Grown = static_cast<FScreenQuadRecord*>(
-                operator new((size_t)Node->RecordCapacity * 0x2c));
-            if (Node->Records != nullptr)
-                memcpy(Grown, Node->Records, (size_t)Count * 0x2c);
-            operator delete(Node->Records);
-            Node->Records = Grown;
+            node->recordCapacity = count + 1 + 0x20;
+            ScreenQuadRecord* const grown = static_cast<ScreenQuadRecord*>(
+                operator new((size_t)node->recordCapacity * 0x2c));
+            if (node->records != nullptr)
+                memcpy(grown, node->records, (size_t)count * 0x2c);
+            operator delete(node->records);
+            node->records = grown;
         }
-        FScreenQuadRecord& Rec = Node->Records[Count];
-        Rec.X0 = X0;
-        Rec.Y0 = Y0;
-        Rec.X1 = X1;
-        Rec.Y1 = Y1;
-        Rec.DepthA = DepthA;
-        Rec.DepthB = InvDepth;
-        Rec.U0 = ClipU0;
-        Rec.V0 = ClipV0;
-        Rec.U1 = ClipU1;
-        Rec.V1 = ClipV1;
-        Rec.ColorBits = Argb;
+        ScreenQuadRecord& rec = node->records[count];
+        rec.x0 = x0;
+        rec.y0 = y0;
+        rec.x1 = x1;
+        rec.y1 = y1;
+        rec.depthA = depthA;
+        rec.depthB = invDepth;
+        rec.u0 = clipU0;
+        rec.v0 = clipV0;
+        rec.u1 = clipU1;
+        rec.v1 = clipV1;
+        rec.colorBits = argb;
         return;
     }
 
-    double const Cos = std::cos(static_cast<double>(Angle));
-    double const Sin = std::sin(static_cast<double>(Angle));
-    float const CosHalfW = static_cast<float>(Cos * HalfW);
-    float const SinHalfW = static_cast<float>(static_cast<double>(HalfW) * Sin);
-    float const CosHalfH = static_cast<float>(Cos * HalfH);
-    float const SinHalfH = static_cast<float>(Sin * HalfH);
-    float const DepthA = static_cast<float>(
-        1.0 - static_cast<double>(Cam->GetZNear()) * static_cast<double>(InvDepth));
+    double const cosValue = std::cos(static_cast<double>(angle));
+    double const sinValue = std::sin(static_cast<double>(angle));
+    float const cosHalfW = static_cast<float>(cosValue * halfW);
+    float const sinHalfW = static_cast<float>(static_cast<double>(halfW) * sinValue);
+    float const cosHalfH = static_cast<float>(cosValue * halfH);
+    float const sinHalfH = static_cast<float>(sinValue * halfH);
+    float const depthA = static_cast<float>(
+        1.0 - static_cast<double>(cam->GetZNear()) * static_cast<double>(invDepth));
 
     // The corners, in retail's operand order.
-    double const X = static_cast<double>(ScreenX);
-    double const Y = static_cast<double>(ScreenY);
-    double const XMinusCos = X - CosHalfW;
-    double const YMinusSin = Y - SinHalfW;
-    float CornerX[4];
-    float CornerY[4];
-    CornerX[0] = static_cast<float>(XMinusCos - SinHalfH);
-    CornerY[0] = static_cast<float>((static_cast<double>(SinHalfW) + Y) - CosHalfH);
-    CornerX[1] = static_cast<float>(XMinusCos + SinHalfH);
-    CornerY[1] = static_cast<float>((static_cast<double>(CosHalfH) + SinHalfW) + Y);
-    CornerX[2] = static_cast<float>((static_cast<double>(SinHalfH) + CosHalfW) + X);
-    CornerY[2] = static_cast<float>(static_cast<double>(CosHalfH) + YMinusSin);
-    CornerX[3] = static_cast<float>((static_cast<double>(CosHalfW) + X) - SinHalfH);
-    CornerY[3] = static_cast<float>(YMinusSin - CosHalfH);
+    double const x = static_cast<double>(screenX);
+    double const y = static_cast<double>(screenY);
+    double const xMinusCos = x - cosHalfW;
+    double const yMinusSin = y - sinHalfW;
+    float cornerX[4];
+    float cornerY[4];
+    cornerX[0] = static_cast<float>(xMinusCos - sinHalfH);
+    cornerY[0] = static_cast<float>((static_cast<double>(sinHalfW) + y) - cosHalfH);
+    cornerX[1] = static_cast<float>(xMinusCos + sinHalfH);
+    cornerY[1] = static_cast<float>((static_cast<double>(cosHalfH) + sinHalfW) + y);
+    cornerX[2] = static_cast<float>((static_cast<double>(sinHalfH) + cosHalfW) + x);
+    cornerY[2] = static_cast<float>(static_cast<double>(cosHalfH) + yMinusSin);
+    cornerX[3] = static_cast<float>((static_cast<double>(cosHalfW) + x) - sinHalfH);
+    cornerY[3] = static_cast<float>(yMinusSin - cosHalfH);
 
     // Every corner inside [left, right) x [top, bottom), unordered values passing.
-    float const Left = static_cast<float>(Rect[0]);
-    for (int Index = 0; Index < 4; ++Index)
+    float const left = static_cast<float>(rect[0]);
+    for (int index = 0; index < 4; ++index)
     {
-        if (CornerX[Index] < Left)
+        if (cornerX[index] < left)
             return;
-        if (static_cast<double>(Rect[2]) <= static_cast<double>(CornerX[Index]))
+        if (static_cast<double>(rect[2]) <= static_cast<double>(cornerX[index]))
             return;
-        if (static_cast<double>(Rect[1]) > static_cast<double>(CornerY[Index]))
+        if (static_cast<double>(rect[1]) > static_cast<double>(cornerY[index]))
             return;
-        if (static_cast<double>(Rect[3]) <= static_cast<double>(CornerY[Index]))
+        if (static_cast<double>(rect[3]) <= static_cast<double>(cornerY[index]))
             return;
     }
 
     // Four vertices appended (grown to count + 0x24 when full).
-    FScreenQuadBatchNode* const Node = C->Current;
-    int const Count = Node->RotVertCount;
-    Node->RotVertCount = Count + 4;
-    if (Count + 4 > Node->RotVertCapacity)
+    ScreenQuadBatchNode* const node = c->current;
+    int const count = node->rotVertCount;
+    node->rotVertCount = count + 4;
+    if (count + 4 > node->rotVertCapacity)
     {
-        Node->RotVertCapacity = Count + 4 + 0x20;
-        FScreenQuadGpuVert* const Grown = static_cast<FScreenQuadGpuVert*>(
-            operator new((size_t)Node->RotVertCapacity * 0x20));
-        if (Node->RotatedVerts != nullptr)
-            memcpy(Grown, Node->RotatedVerts, (size_t)Count * 0x20);
-        operator delete(Node->RotatedVerts);
-        Node->RotatedVerts = Grown;
+        node->rotVertCapacity = count + 4 + 0x20;
+        ScreenQuadGPUVert* const grown = static_cast<ScreenQuadGPUVert*>(
+            operator new((size_t)node->rotVertCapacity * 0x20));
+        if (node->rotatedVerts != nullptr)
+            memcpy(grown, node->rotatedVerts, (size_t)count * 0x20);
+        operator delete(node->rotatedVerts);
+        node->rotatedVerts = grown;
     }
-    float const VertU[4] = {U0, U0, U1, U1};
-    float const VertV[4] = {V0, V1, V1, V0};
-    for (int Index = 0; Index < 4; ++Index)
+    float const vertU[4] = {u0, u0, u1, u1};
+    float const vertV[4] = {v0, v1, v1, v0};
+    for (int index = 0; index < 4; ++index)
     {
-        FScreenQuadGpuVert& Vert = Node->RotatedVerts[Count + Index];
-        Vert.X = CornerX[Index];
-        Vert.Y = CornerY[Index];
-        Vert.Z = DepthA;
-        Vert.Rhw = InvDepth;
-        Vert.Color = (unsigned)Argb;
-        Vert.Specular = 0;
-        Vert.U = VertU[Index];
-        Vert.V = VertV[Index];
+        ScreenQuadGPUVert& vert = node->rotatedVerts[count + index];
+        vert.x = cornerX[index];
+        vert.y = cornerY[index];
+        vert.z = depthA;
+        vert.rhw = invDepth;
+        vert.color = (unsigned)argb;
+        vert.specular = 0;
+        vert.u = vertU[index];
+        vert.v = vertV[index];
     }
 }
 
 // DAT_0061648c -- the static initializer LAB_00402c00 stores -1; never written again.
-unsigned long G_ScreenQuadCurrentListKey = 0xffffffff;
+unsigned long g_ScreenQuadCurrentListKey = 0xffffffff;
 
 // FUN_00403ea0 (cdecl: pipeline, list key).
-void ScreenQuadFlush(IRenderPipeline* Pipe, unsigned long Key)
+void ScreenQuadFlush(IRenderPipeline* pipe, unsigned long key)
 {
     // Three savers on the caller's pipeline, restored in reverse order at the end.
-    FScreenQuadRenderStateSaver const SaverA(Pipe, 0x88, 0);
-    FScreenQuadRenderStateSaver const SaverB(Pipe, 0x8b, -1);
-    FScreenQuadRenderStateSaver const SaverC(Pipe, 0x16, 1);
+    ScreenQuadRenderStateSaver const saverA(pipe, 0x88, 0);
+    ScreenQuadRenderStateSaver const saverB(pipe, 0x8b, -1);
+    ScreenQuadRenderStateSaver const saverC(pipe, 0x16, 1);
 
     // DAT_005c7520.
-    Pipe->SetRenderState(D3DRS_LIGHTING, 0);
-    Pipe->SetRenderState(D3DRS_SPECULARENABLE, 0);
-    Pipe->SetRenderState(D3DRS_ALPHABLENDENABLE, 0);
+    pipe->SetRenderState(D3DRS_LIGHTING, 0);
+    pipe->SetRenderState(D3DRS_SPECULARENABLE, 0);
+    pipe->SetRenderState(D3DRS_ALPHABLENDENABLE, 0);
     // DAT_005c7540.
-    Pipe->SetRenderState(D3DRS_COLORVERTEX, 1);
-    Pipe->SetRenderState(D3DRS_DIFFUSEMATERIALSOURCE, D3DMCS_COLOR1);
+    pipe->SetRenderState(D3DRS_COLORVERTEX, 1);
+    pipe->SetRenderState(D3DRS_DIFFUSEMATERIALSOURCE, D3DMCS_COLOR1);
     // Stage 0 type 0xb = 0 (the table loop leaves the register at 0).
-    Pipe->SetTextureStageState(0, D3DTSS_TEXCOORDINDEX, 0);
+    pipe->SetTextureStageState(0, D3DTSS_TEXCOORDINDEX, 0);
     // DAT_005c7568 on stage 0.
-    Pipe->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
-    Pipe->SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
-    Pipe->SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
-    Pipe->SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
-    Pipe->SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
-    Pipe->SetTextureStageState(0, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
+    pipe->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+    pipe->SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    pipe->SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
+    pipe->SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
+    pipe->SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+    pipe->SetTextureStageState(0, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
     // DAT_005c75a0 on stage 1.
-    Pipe->SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
-    Pipe->SetTextureStageState(1, D3DTSS_COLORARG1, D3DTA_TEXTURE);
-    Pipe->SetTextureStageState(1, D3DTSS_COLORARG2, D3DTA_CURRENT);
-    Pipe->SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
-    Pipe->SetTextureStageState(1, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
-    Pipe->SetTextureStageState(1, D3DTSS_ALPHAARG2, D3DTA_CURRENT);
-    Pipe->SetTextureStageState(0, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_DISABLE);
-    Pipe->SetTextureStageState(0, D3DTSS_ADDRESSU, D3DTADDRESS_CLAMP);
-    Pipe->SetTextureStageState(0, D3DTSS_ADDRESSV, D3DTADDRESS_CLAMP);
+    pipe->SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
+    pipe->SetTextureStageState(1, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    pipe->SetTextureStageState(1, D3DTSS_COLORARG2, D3DTA_CURRENT);
+    pipe->SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+    pipe->SetTextureStageState(1, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+    pipe->SetTextureStageState(1, D3DTSS_ALPHAARG2, D3DTA_CURRENT);
+    pipe->SetTextureStageState(0, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_DISABLE);
+    pipe->SetTextureStageState(0, D3DTSS_ADDRESSU, D3DTADDRESS_CLAMP);
+    pipe->SetTextureStageState(0, D3DTSS_ADDRESSV, D3DTADDRESS_CLAMP);
 
-    if (Key == G_ScreenQuadCurrentListKey)
+    if (key == g_ScreenQuadCurrentListKey)
     {
         // The current container, created on demand (FUN_00404f00 / FUN_00404e40); a new entry
         // is given the default frame through FUN_004045d0(DAT_006101d8, 0, 1).
-        if (G_ActiveContainer == nullptr)
+        if (g_ActiveContainer == nullptr)
         {
-            std::pair<std::map<unsigned long, FScreenQuadBatchEntry>::iterator, bool> const
-                Inserted = G_BatchMap.try_emplace(G_MaterialListKey);
-            G_ActiveContainer = &Inserted.first->second.Container;
-            if (Inserted.second)
-                ContainerBeginBatch(G_ActiveContainer, G_ScreenQuadDefaultFrame, 0, true);
+            std::pair<std::map<unsigned long, ScreenQuadBatchEntry>::iterator, bool> const
+                inserted = g_BatchMap.try_emplace(g_MaterialListKey);
+            g_ActiveContainer = &inserted.first->second.container;
+            if (inserted.second)
+                ContainerBeginBatch(g_ActiveContainer, g_ScreenQuadDefaultFrame, 0, true);
         }
-        FlushContainer(G_ActiveContainer);
+        FlushContainer(g_ActiveContainer);
     }
     else
     {
         // FUN_00432240 (find); no entry -> nothing drawn.
-        std::map<unsigned long, FScreenQuadBatchEntry>::iterator const Found =
-            G_BatchMap.find(Key);
-        if (Found != G_BatchMap.end())
-            FlushContainer(&Found->second.Container);
+        std::map<unsigned long, ScreenQuadBatchEntry>::iterator const found =
+            g_BatchMap.find(key);
+        if (found != g_BatchMap.end())
+            FlushContainer(&found->second.container);
     }
 
     // DAT_005c7558.
-    Pipe->SetRenderState(D3DRS_COLORVERTEX, 0);
-    Pipe->SetTextureStageState(0, D3DTSS_ADDRESSU, D3DTADDRESS_WRAP);
-    Pipe->SetTextureStageState(0, D3DTSS_ADDRESSV, D3DTADDRESS_WRAP);
+    pipe->SetRenderState(D3DRS_COLORVERTEX, 0);
+    pipe->SetTextureStageState(0, D3DTSS_ADDRESSU, D3DTADDRESS_WRAP);
+    pipe->SetTextureStageState(0, D3DTSS_ADDRESSV, D3DTADDRESS_WRAP);
 
     // DAT_00616498 is nulled only on a change.
-    if (G_MaterialListKey != G_MaterialListKeyDefault)
+    if (g_MaterialListKey != g_MaterialListKeyDefault)
     {
-        G_MaterialListKey = G_MaterialListKeyDefault;
-        G_ActiveContainer = nullptr;
+        g_MaterialListKey = g_MaterialListKeyDefault;
+        g_ActiveContainer = nullptr;
     }
 }
 
 // DAT_006101ec -- .data byte, initial 1, never written; sole reader FUN_00404720. Set: the
 // big-image tiles are drawn with stage 0 MAGFILTER / MINFILTER forced to point.
-unsigned char G_BigImageTilePointFilter = 1;
+unsigned char g_BigImageTilePointFilter = 1;
 
-void __cdecl ScreenQuadDrawBigImageTile(void* TextureHandle, unsigned long PackedColor,
-                                        float* DestXy, float* UvQuad)
+void __cdecl ScreenQuadDrawBigImageTile(void* textureHandle, unsigned long packedColor,
+                                        float* destXy, float* uvQuad)
 {
     // FUN_00404720 (cdecl). No argument is checked. The glMatrixMode(0x1701) call before it is
     // the empty RET at 0x00401e90.
@@ -958,9 +958,9 @@ void __cdecl ScreenQuadDrawBigImageTile(void* TextureHandle, unsigned long Packe
     Win3DSetOrtho2D();
 
     // EH states 0..2.
-    FScreenQuadRenderStateSaver const SaverA(DALib::g_Pipeline, 0x88, 0);
-    FScreenQuadRenderStateSaver const SaverB(DALib::g_Pipeline, 0x8b, -1);
-    FScreenQuadRenderStateSaver const SaverC(DALib::g_Pipeline, 0x16, 1);
+    ScreenQuadRenderStateSaver const saverA(DALib::g_Pipeline, 0x88, 0);
+    ScreenQuadRenderStateSaver const saverB(DALib::g_Pipeline, 0x8b, -1);
+    ScreenQuadRenderStateSaver const saverC(DALib::g_Pipeline, 0x16, 1);
 
     // DAT_005c7520.
     DALib::g_Pipeline->SetRenderState(D3DRS_LIGHTING, 0);
@@ -988,73 +988,73 @@ void __cdecl ScreenQuadDrawBigImageTile(void* TextureHandle, unsigned long Packe
     DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_ADDRESSU, D3DTADDRESS_CLAMP);
     DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_ADDRESSV, D3DTADDRESS_CLAMP);
 
-    int SavedStage0Type10 = 0;
-    int SavedStage0Type11 = 0;
-    DALib::g_Pipeline->GetTextureStageState(0, 0x10, &SavedStage0Type10);
-    DALib::g_Pipeline->GetTextureStageState(0, 0x11, &SavedStage0Type11);
+    int savedStage0Type10 = 0;
+    int savedStage0Type11 = 0;
+    DALib::g_Pipeline->GetTextureStageState(0, 0x10, &savedStage0Type10);
+    DALib::g_Pipeline->GetTextureStageState(0, 0x11, &savedStage0Type11);
 
-    if (G_BigImageTilePointFilter != 0)
+    if (g_BigImageTilePointFilter != 0)
     {
         DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_MAGFILTER, D3DTEXF_POINT);
         DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_MINFILTER, D3DTEXF_POINT);
     }
 
     // EH states 3, 4.
-    FScreenQuadRenderStateSaver const SaverD(DALib::g_Pipeline, 0x17, 8);
-    FScreenQuadRenderStateSaver const SaverE(DALib::g_Pipeline, 0xe, 0);
+    ScreenQuadRenderStateSaver const saverD(DALib::g_Pipeline, 0x17, 8);
+    ScreenQuadRenderStateSaver const saverE(DALib::g_Pipeline, 0xe, 0);
 
     // FUN_00402d30 inlined.
     ScreenQuadSetMaterialKey(DACOM_CRC::GetCRC32("image"));
 
     // The UV quad's corners 0, 7, 6, 1 give (u0, v0, u1, v1), copied as dwords.
-    unsigned long Frame[5];
-    Frame[0] = (unsigned long)reinterpret_cast<uintptr_t>(TextureHandle);
-    Frame[1] = BitCast<unsigned long>(UvQuad[0]);
-    Frame[2] = BitCast<unsigned long>(UvQuad[7]);
-    Frame[3] = BitCast<unsigned long>(UvQuad[6]);
-    Frame[4] = BitCast<unsigned long>(UvQuad[1]);
+    unsigned long frame[5];
+    frame[0] = (unsigned long)reinterpret_cast<uintptr_t>(textureHandle);
+    frame[1] = BitCast<unsigned long>(uvQuad[0]);
+    frame[2] = BitCast<unsigned long>(uvQuad[7]);
+    frame[3] = BitCast<unsigned long>(uvQuad[6]);
+    frame[4] = BitCast<unsigned long>(uvQuad[1]);
 
-    FScreenQuadBatchNode* const Node =
-        ContainerBeginBatch(EnsureBatchContainer(), Frame, 2, false);
+    ScreenQuadBatchNode* const node =
+        ContainerBeginBatch(EnsureBatchContainer(), frame, 2, false);
 
-    float X0 = DestXy[0];
-    float Y0 = DestXy[1];
-    float X1 = DestXy[2];
-    float Y1 = DestXy[3];
-    float U0;
-    float V0;
-    float U1;
-    float V1;
-    BitCopy(U0, Frame[1]);
-    BitCopy(V0, Frame[2]);
-    BitCopy(U1, Frame[3]);
-    BitCopy(V1, Frame[4]);
+    float x0 = destXy[0];
+    float y0 = destXy[1];
+    float x1 = destXy[2];
+    float y1 = destXy[3];
+    float u0;
+    float v0;
+    float u1;
+    float v1;
+    BitCopy(u0, frame[1]);
+    BitCopy(v0, frame[2]);
+    BitCopy(u1, frame[3]);
+    BitCopy(v1, frame[4]);
 
     // Clipped to the surface; the spans are stored as floats.
-    float const SpanX = (float)((double)X1 - (double)X0);
-    float const HiX = (float)(int)(G_RenderSurfaceWidth - 1);
-    if (ScreenQuadClip1D(&X0, &X1, &U0, &U1, 0.0f, HiX, SpanX) != 0)
+    float const spanX = (float)((double)x1 - (double)x0);
+    float const hiX = (float)(int)(g_RenderSurfaceWidth - 1);
+    if (ScreenQuadClip1D(&x0, &x1, &u0, &u1, 0.0f, hiX, spanX) != 0)
     {
-        float const SpanY = (float)((double)Y1 - (double)Y0);
-        float const HiY = (float)(int)(G_RenderSurfaceHeight - 1);
-        if (ScreenQuadClip1D(&Y0, &Y1, &V0, &V1, 0.0f, HiY, SpanY) != 0)
+        float const spanY = (float)((double)y1 - (double)y0);
+        float const hiY = (float)(int)(g_RenderSurfaceHeight - 1);
+        if (ScreenQuadClip1D(&y0, &y1, &v0, &v1, 0.0f, hiY, spanY) != 0)
         {
             // FUN_00404ce0(node + 8, 1).
-            FScreenQuadRecord Rec;
-            Rec.X0 = X0;
-            Rec.Y0 = Y0;
-            Rec.X1 = X1;
-            Rec.Y1 = Y1;
-            Rec.DepthA = 1.0f;
-            Rec.DepthB = 1.0f;
-            Rec.U0 = U0;
-            Rec.V0 = V0;
-            Rec.U1 = U1;
-            Rec.V1 = V1;
-            Rec.ColorBits = PackedColor;
-            AppendRecordToNode(Node, Rec);
+            ScreenQuadRecord rec;
+            rec.x0 = x0;
+            rec.y0 = y0;
+            rec.x1 = x1;
+            rec.y1 = y1;
+            rec.depthA = 1.0f;
+            rec.depthB = 1.0f;
+            rec.u0 = u0;
+            rec.v0 = v0;
+            rec.u1 = u1;
+            rec.v1 = v1;
+            rec.colorBits = packedColor;
+            AppendRecordToNode(node, rec);
 
-            ScreenQuadFlush(DALib::g_Pipeline, G_ScreenQuadCurrentListKey);
+            ScreenQuadFlush(DALib::g_Pipeline, g_ScreenQuadCurrentListKey);
         }
     }
 
@@ -1062,57 +1062,57 @@ void __cdecl ScreenQuadDrawBigImageTile(void* TextureHandle, unsigned long Packe
     DALib::g_Pipeline->SetRenderState(D3DRS_COLORVERTEX, 0);
     DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_ADDRESSU, D3DTADDRESS_WRAP);
     DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_ADDRESSV, D3DTADDRESS_WRAP);
-    DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_MAGFILTER, SavedStage0Type10);
-    DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_MINFILTER, SavedStage0Type11);
+    DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_MAGFILTER, savedStage0Type10);
+    DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_MINFILTER, savedStage0Type11);
 
     // FUN_00422ab0; the savers then restore in reverse order.
     Win3DPopProjection();
 }
 
-unsigned char ScreenQuadProjectObjectExtent(ICamera* Cam, float const* Position, float Size,
-                                            float* OutScreenX, float* OutScreenY,
-                                            float* OutHalfW, float* OutHalfH,
-                                            float* OutInvDepth)
+unsigned char ScreenQuadProjectObjectExtent(ICamera* cam, float const* position, float size,
+                                            float* outScreenX, float* outScreenY,
+                                            float* outHalfW, float* outHalfH,
+                                            float* outInvDepth)
 {
     // FUN_00403350.
-    const float* const View = reinterpret_cast<const float*>(Cam->GetViewTransform());
-    I3DMathEngine* const Math = AcquireScreenQuadMath();
-    Vector CamSpace;
-    Math->TransformXform(CamSpace, *reinterpret_cast<Transform const*>(View),
-                         *reinterpret_cast<Vector const*>(Position));
+    const float* const view = reinterpret_cast<const float*>(cam->GetViewTransform());
+    CI3DMathEngine* const math = AcquireScreenQuadMath();
+    Vector camSpace;
+    math->TransformXform(camSpace, *reinterpret_cast<Transform const*>(view),
+                         *reinterpret_cast<Vector const*>(position));
 
     // Only in front of the near plane (unordered continues).
-    if ((double)CamSpace.z - (double)Cam->GetZNear() >= 0.0)
+    if ((double)camSpace.z - (double)cam->GetZNear() >= 0.0)
         return 0;
 
     // DAT_005c7500 = -1; each value stored as a float.
-    float const InvDepth = (float)(-1.0 / (double)CamSpace.z);
-    *OutInvDepth = InvDepth;
-    float const XScaleOverNear = (float)Cam->GetXScaleOverNear();
-    float const ScaleX = (float)((double)Cam->GetZNear() * XScaleOverNear);
-    float const YScaleOverNear = (float)Cam->GetYScaleOverNear();
-    float const ScaleY = (float)((double)Cam->GetZNear() * YScaleOverNear);
+    float const invDepth = (float)(-1.0 / (double)camSpace.z);
+    *outInvDepth = invDepth;
+    float const xScaleOverNear = (float)cam->GetXScaleOverNear();
+    float const scaleX = (float)((double)cam->GetZNear() * xScaleOverNear);
+    float const yScaleOverNear = (float)cam->GetYScaleOverNear();
+    float const scaleY = (float)((double)cam->GetZNear() * yScaleOverNear);
 
     // DAT_005c75e0 = 0.5f. Culled when the horizontal extent (unrounded) is below 1.
-    double const HalfW = (double)ScaleX * (double)InvDepth *
-                         (double)Size * (double)0.5f;
-    *OutHalfW = (float)HalfW;
-    *OutHalfH = (float)std::fabs((double)ScaleY *
-                                             (double)InvDepth *
-                                             (double)Size *
+    double const halfW = (double)scaleX * (double)invDepth *
+                         (double)size * (double)0.5f;
+    *outHalfW = (float)halfW;
+    *outHalfH = (float)std::fabs((double)scaleY *
+                                             (double)invDepth *
+                                             (double)size *
                                              (double)0.5f);
-    if (HalfW < 1.0)
+    if (halfW < 1.0)
         return 0;
 
     // Retail's operand order differs between x and y.
-    int const* const Rect = Cam->GetViewport();
-    double const HalfSpanY = (double)(Rect[3] - Rect[1]) * (double)0.5f;
-    double const HalfSpanX = (double)(Rect[2] - Rect[0]) * (double)0.5f;
-    *OutScreenX = (float)(
-        (HalfSpanX + (double)CamSpace.x * ScaleX * InvDepth) +
-        (double)Rect[0]);
-    *OutScreenY = (float)(
-        ((double)CamSpace.y * ScaleY * InvDepth + (double)Rect[1]) +
-        HalfSpanY);
+    int const* const rect = cam->GetViewport();
+    double const halfSpanY = (double)(rect[3] - rect[1]) * (double)0.5f;
+    double const halfSpanX = (double)(rect[2] - rect[0]) * (double)0.5f;
+    *outScreenX = (float)(
+        (halfSpanX + (double)camSpace.x * scaleX * invDepth) +
+        (double)rect[0]);
+    *outScreenY = (float)(
+        ((double)camSpace.y * scaleY * invDepth + (double)rect[1]) +
+        halfSpanY);
     return 1;
 }

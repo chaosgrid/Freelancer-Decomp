@@ -5,17 +5,17 @@
 
 #include "Interface/Pages/page_character_select_single.h"
 
-#include "Common/Fonts/font_string.h"       // FHudWideText, FHudWideText::Assign (FUN_00413df0)
+#include "Common/Fonts/font_string.h"       // HUDWideText, HUDWideText::Assign (FUN_00413df0)
 #include "Core/globals.h"           // GetClientFrameTimeCapped (FUN_0042d680)
-#include "Common/Fonts/ids_rdl.h"           // AppendTextAsRdl (FUN_0057db50), AppendTextMaybeXmlRdl (FUN_0057e2c0)
-#include "Common/Fonts/ids_strings.h"       // GetIdsStringWWithRawFallback (FUN_004347e0)
+#include "Common/Fonts/ids_rdl.h"           // AppendTextAsRdl (FUN_0057db50), AppendTextMaybeXMLRdl (FUN_0057e2c0)
+#include "Common/Fonts/ids_strings.h"       // GetIDsStringWWithRawFallback (FUN_004347e0)
 #include "Interface/Pages/intro_page_util.h"
 #include "Interface/loading_screen.h"    // LoadingScreenSetClear / LoadingScreenStart (FUN_00579280 / 290)
-#include "Network/login_mgr.h"         // G_LoginMgr (DAT_0067e7b8)
-#include "Interface/ui_sounds.h"      // PlayUiSoundSlot (FUN_00564570), PlayOrRewindUiSoundSlot (5645c0)
-#include "NeuroNet/Dialogs/nn_confirm.h"        // NnConfirmOpenFormatted (FUN_00488a80)
-#include "NeuroNet/Dialogs/nn_error.h"          // NnErrorRunModal (FUN_00473cb0)
-#include "NeuroNet/nn_load_save.h"      // NnLoadSaveEntryText (FUN_00488b70)
+#include "Network/login_mgr.h"         // g_LoginMgr (DAT_0067e7b8)
+#include "Interface/ui_sounds.h"      // PlayUISoundSlot (FUN_00564570), PlayOrRewindUISoundSlot (5645c0)
+#include "NeuroNet/Dialogs/nn_confirm.h"        // NNConfirmOpenFormatted (FUN_00488a80)
+#include "NeuroNet/Dialogs/nn_error.h"          // NNErrorRunModal (FUN_00473cb0)
+#include "NeuroNet/nn_load_save.h"      // NNLoadSaveEntryText (FUN_00488b70)
 #include "Interface/UIPage/ui_list_box.h"
 #include "Interface/UIPage/ui_rich_text_win.h"
 #include "Interface/UIPage/ui_scroll.h"
@@ -42,792 +42,792 @@ using namespace IntroPageUtil;
 namespace
 {
     // DAT_0067ae10.
-    PageCharacterSelectSingle G_PageCharacterSelectSingle;
+    CPageCharacterSelectSingle g_PageCharacterSelectSingle;
 
     // .rdata:005e2af4 -- L"-", the text of an empty value window.
-    wchar_t const kDashText[] = L"-";
+    wchar_t const g_DashText[] = L"-";
 
     // The UIListBox rows carry the CharacterInfo* as their data word.
-    int InfoToItemData(CCharacterSet::CharacterInfo* Info)
+    int InfoToItemData(CharacterSet::CharacterInfo* info)
     {
-        return (int)reinterpret_cast<intptr_t>(Info);
+        return (int)reinterpret_cast<intptr_t>(info);
     }
 
-    CCharacterSet::CharacterInfo* ItemDataToInfo(int Data)
+    CharacterSet::CharacterInfo* ItemDataToInfo(int data)
     {
-        return reinterpret_cast<CCharacterSet::CharacterInfo*>((intptr_t)Data);
+        return reinterpret_cast<CharacterSet::CharacterInfo*>((intptr_t)data);
     }
 
-    void AppendStyle(UiRichTextWin* Win, unsigned short Style)
+    void AppendStyle(CUIRichTextWin* win, unsigned short style)
     {
-        StyleNode const Node(Style);
-        Win->AppendNode(Node);
+        CStyleNode const node(style);
+        win->AppendNode(node);
     }
 
-    void AppendRef(UiRichTextWin* Win, RenderDisplayList& Rdl)
+    void AppendRef(CUIRichTextWin* win, RenderDisplayList& rdl)
     {
-        RDLRefNode const Node(Rdl);
-        Win->AppendNode(Node);
+        CRDLRefNode const node(rdl);
+        win->AppendNode(node);
     }
 
     // The {Text, Capacity} local of ShowDetails: free()d on the way out, also by the EH unwind.
-    struct FScopedWideText : FHudWideText
+    struct ScopedWideText : HUDWideText
     {
-        FScopedWideText()
+        ScopedWideText()
         {
-            Text = nullptr;
-            Capacity = 0;
+            m_Text = nullptr;
+            m_Capacity = 0;
         }
-        ~FScopedWideText()
+        ~ScopedWideText()
         {
-            if (Text != nullptr)
-                free(Text);
+            if (m_Text != nullptr)
+                free(m_Text);
         }
-        FScopedWideText(FScopedWideText const&) = delete;
-        FScopedWideText& operator=(FScopedWideText const&) = delete;
+        ScopedWideText(ScopedWideText const&) = delete;
+        ScopedWideText& operator=(ScopedWideText const&) = delete;
     };
 
     // The row loop over the three "bImg" statics, inlined twice in Update: the row index runs
     // 2 down to 0, V = Row * 0.1 (DAT_005c7720) + SlideT; at or below 0.0 (or unordered) the
     // image goes to {V, 0, 0}, above to {0, 0, 0}.
-    void PlaceButtonImages(Win3D* const* Images, double SlideT)
+    void PlaceButtonImages(CWin3D* const* images, double slideT)
     {
-        int Row = 2;
-        for (int Index = 0; Index < 3; ++Index, --Row)
+        int row = 2;
+        for (int index = 0; index < 3; ++index, --row)
         {
-            double const V = (double)Row * 0.1 + SlideT;
-            Vector Position;
-            if (V > 0.0)
+            double const v = (double)row * 0.1 + slideT;
+            Vector position;
+            if (v > 0.0)
             {
-                Position = {0.0f, 0.0f, 0.0f};
+                position = {0.0f, 0.0f, 0.0f};
             }
             else
             {
-                Position = {(float)V, 0.0f, 0.0f};
+                position = {(float)v, 0.0f, 0.0f};
             }
-            Images[Index]->SetPosition(&Position);
+            images[index]->SetPosition(&position);
         }
     }
 }
 
 // ---------------------------------------------------------------------------------------------
 
-PageCharacterSelectSingle::PageCharacterSelectSingle()
-    : UIPage::MasterWin(Desc.GetPageData())
-    , Result(0)
-    , CharacterMoney(nullptr)
-    , CharacterRank(nullptr)
-    , CharacterLocation(nullptr)
-    , CharacterShip(nullptr)
-    , LoadCharacter(nullptr)
-    , DeleteCharacter(nullptr)
-    , MainMenu(nullptr)
-    , CharScroll(nullptr)
-    , CharSelDesc(nullptr)
-    , CharSelTime(nullptr)
-    , MoneyLabel(nullptr)
-    , RankLabel(nullptr)
-    , LocationLabel(nullptr)
-    , ShipLabel(nullptr)
-    , ScreenTitle(nullptr)
-    , ButtonImages{nullptr, nullptr, nullptr}
-    , BigBox(nullptr)
-    , SmallBox(nullptr)
-    , SlideT(1.0)
-    , bLeaving(0)
-    , LeaveDirection(-1)
-    , bDeletePending(0)
-    , bCharacterChosen(0)
-    , bLoadRequested(0)
-    , bIntroBaseLeft(0)
+CPageCharacterSelectSingle::CPageCharacterSelectSingle()
+    : UIPage::CMasterWin(m_Desc.GetPageData())
+    , m_Result(0)
+    , m_CharacterMoney(nullptr)
+    , m_CharacterRank(nullptr)
+    , m_CharacterLocation(nullptr)
+    , m_CharacterShip(nullptr)
+    , m_LoadCharacter(nullptr)
+    , m_DeleteCharacter(nullptr)
+    , m_MainMenu(nullptr)
+    , m_CharScroll(nullptr)
+    , m_CharSelDesc(nullptr)
+    , m_CharSelTime(nullptr)
+    , m_MoneyLabel(nullptr)
+    , m_RankLabel(nullptr)
+    , m_LocationLabel(nullptr)
+    , m_ShipLabel(nullptr)
+    , m_ScreenTitle(nullptr)
+    , m_ButtonImages{nullptr, nullptr, nullptr}
+    , m_BigBox(nullptr)
+    , m_SmallBox(nullptr)
+    , m_SlideT(1.0)
+    , m_Leaving(0)
+    , m_LeaveDirection(-1)
+    , m_DeletePending(0)
+    , m_CharacterChosen(0)
+    , m_LoadRequested(0)
+    , m_IntroBaseLeft(0)
 {
     // FUN_0056b050. Retail leaves the statics +0xf4..+0x104 and the bytes +0x318 / +0x319
     // unwritten; the static object starts zeroed, which is what the initialisers above reproduce.
 }
 
-PageCharacterSelectSingle::~PageCharacterSelectSingle()
+CPageCharacterSelectSingle::~CPageCharacterSelectSingle()
 {
     // FUN_0056d360.
 }
 
-void PageCharacterSelectSingle::Destroy()
+void CPageCharacterSelectSingle::Destroy()
 {
     // LAB_0056b240. Hidden first.
-    Flags = (unsigned char)(Flags & ~(kWin3DActive | kWin3DVisible));
+    m_Flags = (unsigned char)(m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
 
     // Every child is destroyed; the StaticControls IntroFocus built are also deleted. The class
     // name is copied before Destroy and compared afterwards (14 bytes, terminator included).
-    Win3D* Child = ChildHead;
-    while (Child != nullptr)
+    CWin3D* child = childHead;
+    while (child != nullptr)
     {
-        Win3D* const Next = Child->NextSibling;
-        TString<32> ClassCopy;
-        ClassCopy.Length = 0;
-        ClassCopy.Data[0] = '\0';
-        ClassCopy = Child->ClassName;
-        Child->Destroy();
-        if (memcmp(ClassCopy.Data, "StaticControl", sizeof("StaticControl")) == 0)
-            delete Child;
-        Child = Next;
+        CWin3D* const next = child->nextSibling;
+        FixedString<32> classCopy;
+        classCopy.length = 0;
+        classCopy.data[0] = '\0';
+        classCopy = child->m_ClassName;
+        child->Destroy();
+        if (memcmp(classCopy.data, "StaticControl", sizeof("StaticControl")) == 0)
+            delete child;
+        child = next;
     }
 
-    UIPage::MasterWin::Destroy();
+    UIPage::CMasterWin::Destroy();
     UnregisterEvent(USER_CANCEL);
 
-    CharacterShip = nullptr;
-    LoadCharacter = nullptr;
-    DeleteCharacter = nullptr;
-    MainMenu = nullptr;
-    CharacterMoney = nullptr;
-    CharacterRank = nullptr;
-    CharacterLocation = nullptr;
-    CharScroll = nullptr;
-    CharSelDesc = nullptr;
-    CharSelTime = nullptr;
-    MoneyLabel = nullptr;
-    RankLabel = nullptr;
-    LocationLabel = nullptr;
-    ShipLabel = nullptr;
-    ScreenTitle = nullptr;
+    m_CharacterShip = nullptr;
+    m_LoadCharacter = nullptr;
+    m_DeleteCharacter = nullptr;
+    m_MainMenu = nullptr;
+    m_CharacterMoney = nullptr;
+    m_CharacterRank = nullptr;
+    m_CharacterLocation = nullptr;
+    m_CharScroll = nullptr;
+    m_CharSelDesc = nullptr;
+    m_CharSelTime = nullptr;
+    m_MoneyLabel = nullptr;
+    m_RankLabel = nullptr;
+    m_LocationLabel = nullptr;
+    m_ShipLabel = nullptr;
+    m_ScreenTitle = nullptr;
 }
 
-bool PageCharacterSelectSingle::Create(Win3D* NewParent, void* /*Payload*/)
+bool CPageCharacterSelectSingle::Create(CWin3D* newParent, void* /*Payload*/)
 {
     // LAB_0056b330. MasterWin::Create with no payload; its result is not tested.
-    UIPage::MasterWin::Create(NewParent, nullptr);
-    Result = 0;
+    UIPage::CMasterWin::Create(newParent, nullptr);
+    m_Result = 0;
 
     // In retail's lookup order.
-    CharacterShip = static_cast<UiRichTextWin*>(FindWidget("CharacterShip"));
-    LoadCharacter = static_cast<UiTextMsgButton*>(FindWidget("LoadCharacter"));
-    DeleteCharacter = static_cast<UiTextMsgButton*>(FindWidget("DeleteCharacter"));
-    MainMenu = static_cast<UiTextMsgButton*>(FindWidget("MainMenu"));
-    CharacterMoney = static_cast<UiRichTextWin*>(FindWidget("CharacterMoney"));
-    CharacterRank = static_cast<UiRichTextWin*>(FindWidget("CharacterRank"));
-    CharacterLocation = static_cast<UiRichTextWin*>(FindWidget("CharacterLocation"));
-    CharScroll = static_cast<UiScroll*>(FindWidget("CharScroll"));
-    CharSelDesc = static_cast<UiListBox*>(FindWidget("CharSelDesc"));
-    CharSelTime = static_cast<UiListBox*>(FindWidget("CharSelTime"));
-    MoneyLabel = static_cast<UiRichTextWin*>(FindWidget("MoneyLabel"));
-    RankLabel = static_cast<UiRichTextWin*>(FindWidget("RankLabel"));
-    LocationLabel = static_cast<UiRichTextWin*>(FindWidget("LocationLabel"));
-    ShipLabel = static_cast<UiRichTextWin*>(FindWidget("ShipLabel"));
-    ScreenTitle = static_cast<UiRichTextWin*>(FindWidget("ScreenTitle"));
+    m_CharacterShip = static_cast<CUIRichTextWin*>(FindWidget("CharacterShip"));
+    m_LoadCharacter = static_cast<CUITextMsgButton*>(FindWidget("LoadCharacter"));
+    m_DeleteCharacter = static_cast<CUITextMsgButton*>(FindWidget("DeleteCharacter"));
+    m_MainMenu = static_cast<CUITextMsgButton*>(FindWidget("MainMenu"));
+    m_CharacterMoney = static_cast<CUIRichTextWin*>(FindWidget("CharacterMoney"));
+    m_CharacterRank = static_cast<CUIRichTextWin*>(FindWidget("CharacterRank"));
+    m_CharacterLocation = static_cast<CUIRichTextWin*>(FindWidget("CharacterLocation"));
+    m_CharScroll = static_cast<CUIScroll*>(FindWidget("CharScroll"));
+    m_CharSelDesc = static_cast<CUIListBox*>(FindWidget("CharSelDesc"));
+    m_CharSelTime = static_cast<CUIListBox*>(FindWidget("CharSelTime"));
+    m_MoneyLabel = static_cast<CUIRichTextWin*>(FindWidget("MoneyLabel"));
+    m_RankLabel = static_cast<CUIRichTextWin*>(FindWidget("RankLabel"));
+    m_LocationLabel = static_cast<CUIRichTextWin*>(FindWidget("LocationLabel"));
+    m_ShipLabel = static_cast<CUIRichTextWin*>(FindWidget("ShipLabel"));
+    m_ScreenTitle = static_cast<CUIRichTextWin*>(FindWidget("ScreenTitle"));
 
     RegisterEvent(USER_CANCEL);
 
-    CharScroll->SetArrowColors(ChromeColor(), ChromeColor());
-    CharScroll->SetBarColors(ChromeColor(), ChromeColor());
-    CharScroll->SetPage(20.0f);
-    CharScroll->SetStep(1.0f);
+    m_CharScroll->SetArrowColors(ChromeColor(), ChromeColor());
+    m_CharScroll->SetBarColors(ChromeColor(), ChromeColor());
+    m_CharScroll->SetPage(20.0f);
+    m_CharScroll->SetStep(1.0f);
 
-    LoadCharacter->SetDrawFrame(false);
-    DeleteCharacter->SetDrawFrame(false);
-    MainMenu->SetDrawFrame(false);
+    m_LoadCharacter->SetDrawFrame(false);
+    m_DeleteCharacter->SetDrawFrame(false);
+    m_MainMenu->SetDrawFrame(false);
 
-    bDeletePending = 0;
-    bCharacterChosen = 0;
-    SlideT = -2.0;
+    m_DeletePending = 0;
+    m_CharacterChosen = 0;
+    m_SlideT = -2.0;
 
-    G_LoginMgr.ReloadFactions();
+    g_LoginMgr.ReloadFactions();
 
     // Only a 1 fills the lists.
-    if (G_LoginMgr.RequestCharacterInfo() == 1)
+    if (g_LoginMgr.RequestCharacterInfo() == 1)
     {
-        CharSelDesc->ItemCount = 0;
-        CharSelTime->ItemCount = 0;
-        CharScroll->SetPage(20.0f);
-        CharScroll->SetStep(1.0f);
-        ShowWin3D(CharScroll);
+        m_CharSelDesc->m_ItemCount = 0;
+        m_CharSelTime->m_ItemCount = 0;
+        m_CharScroll->SetPage(20.0f);
+        m_CharScroll->SetStep(1.0f);
+        ShowWin3D(m_CharScroll);
 
         // One row per record that is not the restart save.
-        int Added = 0;
-        unsigned const Count = G_LoginMgr.Characters.count();
-        Entries.clear();
-        Entries.reserve(Count);
-        for (unsigned Index = 0; Index < Count; ++Index)
+        int added = 0;
+        unsigned const count = g_LoginMgr.m_Characters.Count();
+        m_Entries.clear();
+        m_Entries.reserve(count);
+        for (unsigned index = 0; index < count; ++index)
         {
-            CCharacterSet::CharacterInfo* const Info =
-                G_LoginMgr.CharacterAt((int)Index);
-            if (Info == nullptr || Info->bIsRestart != 0)
+            CharacterSet::CharacterInfo* const info =
+                g_LoginMgr.CharacterAt((int)index);
+            if (info == nullptr || info->isRestart != 0)
                 continue;
-            FCharSelectSingleEntry Entry;
-            Entry.Info = Info;
-            wchar_t const* const EntryText = NnLoadSaveEntryText(Info);
-            Entry.Name.assign(EntryText, wcslen(EntryText));
-            wchar_t const* const TimeText =
-                filetime_to_wstring(*reinterpret_cast<_FILETIME const*>(&Info->TimestampLow));
-            Entry.Time.assign(TimeText, wcslen(TimeText));
-            Entries.push_back(Entry);
-            FCharSelectSingleEntry const& Last = Entries.back();
-            CharSelDesc->AddItem(Last.Name.c_str(), InfoToItemData(Last.Info));
-            CharSelTime->AddItem(Last.Time.c_str(), InfoToItemData(Last.Info));
-            ++Added;
+            CharSelectSingleEntry entry;
+            entry.info = info;
+            wchar_t const* const entryText = NNLoadSaveEntryText(info);
+            entry.name.assign(entryText, wcslen(entryText));
+            wchar_t const* const timeText =
+                FiletimeToWstring(*reinterpret_cast<_FILETIME const*>(&info->timestampLow));
+            entry.time.assign(timeText, wcslen(timeText));
+            m_Entries.push_back(entry);
+            CharSelectSingleEntry const& last = m_Entries.back();
+            m_CharSelDesc->AddItem(last.name.c_str(), InfoToItemData(last.info));
+            m_CharSelTime->AddItem(last.time.c_str(), InfoToItemData(last.info));
+            ++added;
         }
 
-        CharScroll->SetRange(0.0f, (float)Added);
-        CharScroll->SetPage(20.0f);
-        CharScroll->SetStep(1.0f);
-        CharScroll->SetValue(0.0f);
+        m_CharScroll->SetRange(0.0f, (float)added);
+        m_CharScroll->SetPage(20.0f);
+        m_CharScroll->SetStep(1.0f);
+        m_CharScroll->SetValue(0.0f);
         UpdateScrollVisibility();
 
-        CharSelDesc->FirstVisible = (int)CharScroll->GetValue();
-        CharSelTime->FirstVisible = (int)CharScroll->GetValue();
+        m_CharSelDesc->m_FirstVisible = (int)m_CharScroll->GetValue();
+        m_CharSelTime->m_FirstVisible = (int)m_CharScroll->GetValue();
     }
 
-    CharacterShip->ClearContent();
-    LoadCharacter->Flags =
-        (unsigned char)(LoadCharacter->Flags | kWin3DActive | kWin3DVisible);
-    DeleteCharacter->Flags =
-        (unsigned char)(DeleteCharacter->Flags | kWin3DActive | kWin3DVisible);
-    MainMenu->Flags = (unsigned char)(MainMenu->Flags | kWin3DActive | kWin3DVisible);
+    m_CharacterShip->ClearContent();
+    m_LoadCharacter->m_Flags =
+        (unsigned char)(m_LoadCharacter->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
+    m_DeleteCharacter->m_Flags =
+        (unsigned char)(m_DeleteCharacter->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
+    m_MainMenu->m_Flags = (unsigned char)(m_MainMenu->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
 
-    CharSelDesc->bDrawFrame = 0;
-    CharSelDesc->bDrawRowRules = 1;
-    CharSelTime->bDrawFrame = 0;
-    CharSelTime->bDrawRowRules = 1;
+    m_CharSelDesc->m_DrawFrame = 0;
+    m_CharSelDesc->m_DrawRowRules = 1;
+    m_CharSelTime->m_DrawFrame = 0;
+    m_CharSelTime->m_DrawRowRules = 1;
 
     ShowDetails(nullptr);
 
-    HideWin3D(CharacterMoney);
-    HideWin3D(CharacterRank);
-    HideWin3D(CharacterLocation);
-    HideWin3D(CharacterShip);
-    HideWin3D(LoadCharacter);
-    HideWin3D(DeleteCharacter);
-    HideWin3D(MainMenu);
-    HideWin3D(CharScroll);
-    HideWin3D(CharSelDesc);
-    HideWin3D(CharSelTime);
-    HideWin3D(MoneyLabel);
-    HideWin3D(RankLabel);
-    HideWin3D(LocationLabel);
-    HideWin3D(ShipLabel);
-    HideWin3D(ScreenTitle);
+    HideWin3D(m_CharacterMoney);
+    HideWin3D(m_CharacterRank);
+    HideWin3D(m_CharacterLocation);
+    HideWin3D(m_CharacterShip);
+    HideWin3D(m_LoadCharacter);
+    HideWin3D(m_DeleteCharacter);
+    HideWin3D(m_MainMenu);
+    HideWin3D(m_CharScroll);
+    HideWin3D(m_CharSelDesc);
+    HideWin3D(m_CharSelTime);
+    HideWin3D(m_MoneyLabel);
+    HideWin3D(m_RankLabel);
+    HideWin3D(m_LocationLabel);
+    HideWin3D(m_ShipLabel);
+    HideWin3D(m_ScreenTitle);
 
     // No trailing-paragraph cut here.
-    LoadIds(MoneyLabelText, IDS_CREDITS_COLON);
-    LoadIds(RankLabelText, IDS_CHARACTER_LEVEL);
-    LoadIds(LocationLabelText, IDS_LOCATION);
-    LoadIds(ShipLabelText, IDS_SHIP_COLON);
-    LoadIds(TitleText, IDS_LOAD_GAME);
+    LoadIDs(m_MoneyLabelText, IDS_CREDITS_COLON);
+    LoadIDs(m_RankLabelText, IDS_CHARACTER_LEVEL);
+    LoadIDs(m_LocationLabelText, IDS_LOCATION);
+    LoadIDs(m_ShipLabelText, IDS_SHIP_COLON);
+    LoadIDs(m_TitleText, IDS_LOAD_GAME);
 
-    MoneyLabel->ClearContent();
-    AppendStyle(MoneyLabel, 0x5724);
-    AppendRef(MoneyLabel, MoneyLabelText);
-    RankLabel->ClearContent();
-    AppendStyle(RankLabel, 0x5724);
-    AppendRef(RankLabel, RankLabelText);
-    LocationLabel->ClearContent();
-    AppendStyle(LocationLabel, 0x5724);
-    AppendRef(LocationLabel, LocationLabelText);
-    ShipLabel->ClearContent();
-    AppendStyle(ShipLabel, 0x5724);
-    AppendRef(ShipLabel, ShipLabelText);
-    ScreenTitle->ClearContent();
-    AppendStyle(ScreenTitle, kTextStyleScreenTitle);
-    AppendRef(ScreenTitle, TitleText);
+    m_MoneyLabel->ClearContent();
+    AppendStyle(m_MoneyLabel, 0x5724);
+    AppendRef(m_MoneyLabel, m_MoneyLabelText);
+    m_RankLabel->ClearContent();
+    AppendStyle(m_RankLabel, 0x5724);
+    AppendRef(m_RankLabel, m_RankLabelText);
+    m_LocationLabel->ClearContent();
+    AppendStyle(m_LocationLabel, 0x5724);
+    AppendRef(m_LocationLabel, m_LocationLabelText);
+    m_ShipLabel->ClearContent();
+    AppendStyle(m_ShipLabel, 0x5724);
+    AppendRef(m_ShipLabel, m_ShipLabelText);
+    m_ScreenTitle->ClearContent();
+    AppendStyle(m_ScreenTitle, TEXT_STYLE_SCREEN_TITLE);
+    AppendRef(m_ScreenTitle, m_TitleText);
 
     // Retail repeats ShowDetails(nullptr)'s dash fill here, without the button changes.
     {
-        RenderDisplayList Dash;
-        AppendTextMaybeXmlRdl(kDashText, (unsigned)wcslen(kDashText), Dash, false);
-        CharacterShip->ClearContent();
-        AppendStyle(CharacterShip, 0x5724);
-        CharacterShip->AppendContent(Dash);
-        CharacterMoney->ClearContent();
-        AppendStyle(CharacterMoney, 0x5724);
-        CharacterMoney->AppendContent(Dash);
-        CharacterRank->ClearContent();
-        AppendStyle(CharacterRank, 0x5724);
-        CharacterRank->AppendContent(Dash);
-        CharacterLocation->ClearContent();
-        AppendStyle(CharacterLocation, 0x5724);
-        CharacterLocation->AppendContent(Dash);
+        RenderDisplayList dash;
+        AppendTextMaybeXMLRdl(g_DashText, (unsigned)wcslen(g_DashText), dash, false);
+        m_CharacterShip->ClearContent();
+        AppendStyle(m_CharacterShip, 0x5724);
+        m_CharacterShip->AppendContent(dash);
+        m_CharacterMoney->ClearContent();
+        AppendStyle(m_CharacterMoney, 0x5724);
+        m_CharacterMoney->AppendContent(dash);
+        m_CharacterRank->ClearContent();
+        AppendStyle(m_CharacterRank, 0x5724);
+        m_CharacterRank->AppendContent(dash);
+        m_CharacterLocation->ClearContent();
+        AppendStyle(m_CharacterLocation, 0x5724);
+        m_CharacterLocation->AppendContent(dash);
 
-        CharSelDesc->VisibleRows = 0x14;
-        CharSelTime->VisibleRows = 0x14;
+        m_CharSelDesc->m_VisibleRows = 0x14;
+        m_CharSelTime->m_VisibleRows = 0x14;
     }
     return true;
 }
 
-void PageCharacterSelectSingle::UpdateScrollVisibility()
+void CPageCharacterSelectSingle::UpdateScrollVisibility()
 {
     // FUN_0056bd10.
-    if (CharSelDesc->ItemCount - 0x14 >= 1)
-        CharScroll->Flags =
-            (unsigned char)(CharScroll->Flags | kWin3DActive | kWin3DVisible);
+    if (m_CharSelDesc->m_ItemCount - 0x14 >= 1)
+        m_CharScroll->m_Flags =
+            (unsigned char)(m_CharScroll->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
     else
-        CharScroll->Flags =
-            (unsigned char)(CharScroll->Flags & ~(kWin3DActive | kWin3DVisible));
+        m_CharScroll->m_Flags =
+            (unsigned char)(m_CharScroll->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
 }
 
-void PageCharacterSelectSingle::ShowDetails(CCharacterSet::CharacterInfo const* Info)
+void CPageCharacterSelectSingle::ShowDetails(CharacterSet::CharacterInfo const* info)
 {
     // FUN_0056bd40 (RET 4).
-    if (Info == nullptr)
+    if (info == nullptr)
     {
-        RenderDisplayList Dash;
-        AppendTextMaybeXmlRdl(kDashText, (unsigned)wcslen(kDashText), Dash, false);
-        CharacterShip->ClearContent();
-        AppendStyle(CharacterShip, 0x5724);
-        CharacterShip->AppendContent(Dash);
-        CharacterMoney->ClearContent();
-        AppendStyle(CharacterMoney, 0x5724);
-        CharacterMoney->AppendContent(Dash);
-        CharacterRank->ClearContent();
-        AppendStyle(CharacterRank, 0x5724);
-        CharacterRank->AppendContent(Dash);
-        CharacterLocation->ClearContent();
-        AppendStyle(CharacterLocation, 0x5724);
-        CharacterLocation->AppendContent(Dash);
-        LoadCharacter->Flags = (unsigned char)(LoadCharacter->Flags & ~kWin3DActive);
-        DeleteCharacter->Flags = (unsigned char)(DeleteCharacter->Flags & ~kWin3DActive);
-        LoadCharacter->bInteractive = 0;
-        DeleteCharacter->bInteractive = 0;
+        RenderDisplayList dash;
+        AppendTextMaybeXMLRdl(g_DashText, (unsigned)wcslen(g_DashText), dash, false);
+        m_CharacterShip->ClearContent();
+        AppendStyle(m_CharacterShip, 0x5724);
+        m_CharacterShip->AppendContent(dash);
+        m_CharacterMoney->ClearContent();
+        AppendStyle(m_CharacterMoney, 0x5724);
+        m_CharacterMoney->AppendContent(dash);
+        m_CharacterRank->ClearContent();
+        AppendStyle(m_CharacterRank, 0x5724);
+        m_CharacterRank->AppendContent(dash);
+        m_CharacterLocation->ClearContent();
+        AppendStyle(m_CharacterLocation, 0x5724);
+        m_CharacterLocation->AppendContent(dash);
+        m_LoadCharacter->m_Flags = (unsigned char)(m_LoadCharacter->m_Flags & ~WIN3D_ACTIVE);
+        m_DeleteCharacter->m_Flags = (unsigned char)(m_DeleteCharacter->m_Flags & ~WIN3D_ACTIVE);
+        m_LoadCharacter->m_Interactive = 0;
+        m_DeleteCharacter->m_Interactive = 0;
         return;
     }
 
-    wchar_t Number[0x80];
-    swprintf(Number, 0x80, L"%d", Info->Money);
-    CharacterMoney->ClearContent();
-    AppendStyle(CharacterMoney, 0x5724);
-    RenderDisplayList MoneyText;
-    AppendTextAsRdl(Number, (unsigned)wcslen(Number), MoneyText, false);
-    CharacterMoney->AppendContent(MoneyText);
+    wchar_t number[0x80];
+    swprintf(number, 0x80, L"%d", info->money);
+    m_CharacterMoney->ClearContent();
+    AppendStyle(m_CharacterMoney, 0x5724);
+    RenderDisplayList moneyText;
+    AppendTextAsRdl(number, (unsigned)wcslen(number), moneyText, false);
+    m_CharacterMoney->AppendContent(moneyText);
 
-    swprintf(Number, 0x80, L"%d", Info->Rank);
-    CharacterRank->ClearContent();
-    AppendStyle(CharacterRank, 0x5724);
-    RenderDisplayList RankText;
-    AppendTextAsRdl(Number, (unsigned)wcslen(Number), RankText, false);
-    CharacterRank->AppendContent(RankText);
+    swprintf(number, 0x80, L"%d", info->rank);
+    m_CharacterRank->ClearContent();
+    AppendStyle(m_CharacterRank, 0x5724);
+    RenderDisplayList rankText;
+    AppendTextAsRdl(number, (unsigned)wcslen(number), rankText, false);
+    m_CharacterRank->AppendContent(rankText);
 
     // The ship's name only with a ship archetype that resolves; a missed lookup leaves the
     // window with just the style.
-    CharacterShip->ClearContent();
-    if (Info->ShipArchetype != 0)
+    m_CharacterShip->ClearContent();
+    if (info->shipArchetype != 0)
     {
-        Archetype::Ship const* const Ship = Archetype::GetShip(Info->ShipArchetype);
-        if (Ship != nullptr)
+        Archetype::CShipArchetype const* const ship = Archetype::GetShip(info->shipArchetype);
+        if (ship != nullptr)
         {
-            wchar_t ShipName[0x80];
-            if (GetIdsStringWWithRawFallback((unsigned)Ship->IdsName, ShipName,
+            wchar_t shipName[0x80];
+            if (GetIDsStringWWithRawFallback((unsigned)ship->m_IDsName, shipName,
                                              0x80) == 0)
-                ShipName[0] = L'\0';
-            AppendStyle(CharacterShip, 0x5724);
-            RenderDisplayList ShipText;
-            AppendTextAsRdl(ShipName, (unsigned)wcslen(ShipName), ShipText, false);
-            CharacterShip->AppendContent(ShipText);
+                shipName[0] = L'\0';
+            AppendStyle(m_CharacterShip, 0x5724);
+            RenderDisplayList shipText;
+            AppendTextAsRdl(shipName, (unsigned)wcslen(shipName), shipText, false);
+            m_CharacterShip->AppendContent(shipText);
         }
     }
 
     // The system's name, "IDS?" on a missed lookup.
-    Universe::ISystem const* const System = Universe::get_system(Info->SystemId);
-    CharacterLocation->ClearContent();
-    if (System != nullptr)
+    Universe::ISystem const* const system = Universe::GetSystem(info->systemID);
+    m_CharacterLocation->ClearContent();
+    if (system != nullptr)
     {
-        FScopedWideText SystemName;
-        wchar_t Buffer[0x1000];
-        unsigned const Length = GetIdsStringWWithRawFallback(
-            (unsigned)System->GetStridName(), Buffer, 0x1000);
-        if (Length == 0)
-            SystemName.Assign(L"IDS?", 0xffffffff);
+        ScopedWideText systemName;
+        wchar_t buffer[0x1000];
+        unsigned const length = GetIDsStringWWithRawFallback(
+            (unsigned)system->GetStridName(), buffer, 0x1000);
+        if (length == 0)
+            systemName.Assign(L"IDS?", 0xffffffff);
         else
-            SystemName.Assign(Buffer, Length);
-        AppendStyle(CharacterLocation, 0x5724);
-        RenderDisplayList LocationText;
-        AppendTextAsRdl(SystemName.Text, (unsigned)wcslen(SystemName.Text),
-                        LocationText, false);
-        CharacterLocation->AppendContent(LocationText);
+            systemName.Assign(buffer, length);
+        AppendStyle(m_CharacterLocation, 0x5724);
+        RenderDisplayList locationText;
+        AppendTextAsRdl(systemName.m_Text, (unsigned)wcslen(systemName.m_Text),
+                        locationText, false);
+        m_CharacterLocation->AppendContent(locationText);
     }
 
-    LoadCharacter->Flags = (unsigned char)(LoadCharacter->Flags | kWin3DActive);
-    DeleteCharacter->Flags = (unsigned char)(DeleteCharacter->Flags | kWin3DActive);
-    LoadCharacter->bInteractive = 1;
-    DeleteCharacter->bInteractive = 1;
+    m_LoadCharacter->m_Flags = (unsigned char)(m_LoadCharacter->m_Flags | WIN3D_ACTIVE);
+    m_DeleteCharacter->m_Flags = (unsigned char)(m_DeleteCharacter->m_Flags | WIN3D_ACTIVE);
+    m_LoadCharacter->m_Interactive = 1;
+    m_DeleteCharacter->m_Interactive = 1;
 }
 
-void PageCharacterSelectSingle::BeginLeave(int Direction)
+void CPageCharacterSelectSingle::BeginLeave(int direction)
 {
-    HideWin3D(CharacterMoney);
-    HideWin3D(CharacterRank);
-    HideWin3D(CharacterLocation);
-    HideWin3D(CharacterShip);
-    HideWin3D(LoadCharacter);
-    HideWin3D(DeleteCharacter);
-    HideWin3D(MainMenu);
-    HideWin3D(CharScroll);
-    HideWin3D(CharSelDesc);
-    HideWin3D(CharSelTime);
-    HideWin3D(MoneyLabel);
-    HideWin3D(RankLabel);
-    HideWin3D(LocationLabel);
-    HideWin3D(ShipLabel);
-    HideWin3D(ScreenTitle);
-    ShowWin3D(ButtonImages[0]);
-    ShowWin3D(ButtonImages[1]);
-    ShowWin3D(ButtonImages[2]);
-    CharSelDesc->bSelectable = 0;
-    CharSelTime->bSelectable = 0;
-    LoadCharacter->bInteractive = 0;
-    DeleteCharacter->bInteractive = 0;
-    MainMenu->bInteractive = 0;
-    LeaveDirection = Direction;
-    bLeaving = 1;
-    SlideT = 0.0;
-    PlayUiSoundSlot(kUiSoundMotionSwish);
+    HideWin3D(m_CharacterMoney);
+    HideWin3D(m_CharacterRank);
+    HideWin3D(m_CharacterLocation);
+    HideWin3D(m_CharacterShip);
+    HideWin3D(m_LoadCharacter);
+    HideWin3D(m_DeleteCharacter);
+    HideWin3D(m_MainMenu);
+    HideWin3D(m_CharScroll);
+    HideWin3D(m_CharSelDesc);
+    HideWin3D(m_CharSelTime);
+    HideWin3D(m_MoneyLabel);
+    HideWin3D(m_RankLabel);
+    HideWin3D(m_LocationLabel);
+    HideWin3D(m_ShipLabel);
+    HideWin3D(m_ScreenTitle);
+    ShowWin3D(m_ButtonImages[0]);
+    ShowWin3D(m_ButtonImages[1]);
+    ShowWin3D(m_ButtonImages[2]);
+    m_CharSelDesc->m_Selectable = 0;
+    m_CharSelTime->m_Selectable = 0;
+    m_LoadCharacter->m_Interactive = 0;
+    m_DeleteCharacter->m_Interactive = 0;
+    m_MainMenu->m_Interactive = 0;
+    m_LeaveDirection = direction;
+    m_Leaving = 1;
+    m_SlideT = 0.0;
+    PlayUISoundSlot(UI_SOUND_MOTION_SWISH);
 }
 
-bool PageCharacterSelectSingle::ProcessMessage(unsigned Msg, unsigned A, unsigned B)
+bool CPageCharacterSelectSingle::ProcessMessage(unsigned msg, unsigned a, unsigned b)
 {
     // LAB_0056c360.
-    if (Msg == kWinMsgCommand)
+    if (msg == WIN_MSG_COMMAND)
     {
-        PlayOrRewindUiSoundSlot(kUiSoundSelectItem);
-        if (A == kCharSelectSingleCmdLoad)
+        PlayOrRewindUISoundSlot(UI_SOUND_SELECT_ITEM);
+        if (a == CHAR_SELECT_SINGLE_CMD_LOAD)
         {
-            if (bLeaving != 0)
+            if (m_Leaving != 0)
                 return true;
             BeginLeave(1);
             return true;
         }
-        if (A == kCharSelectSingleCmdMainMenu)
+        if (a == CHAR_SELECT_SINGLE_CMD_MAIN_MENU)
         {
-            if (bLeaving != 0)
+            if (m_Leaving != 0)
                 return true;
             BeginLeave(0);
             return true;
         }
-        if (A == kCharSelectSingleCmdDelete)
+        if (a == CHAR_SELECT_SINGLE_CMD_DELETE)
         {
-            if (bDeletePending != 0)
+            if (m_DeletePending != 0)
             {
                 // The confirm box said yes: everything live again.
-                bDeletePending = 0;
-                CharScroll->Flags = (unsigned char)(CharScroll->Flags | kWin3DActive);
-                CharSelDesc->Flags = (unsigned char)(CharSelDesc->Flags | kWin3DActive);
-                CharSelTime->Flags = (unsigned char)(CharSelTime->Flags | kWin3DActive);
-                MainMenu->Flags = (unsigned char)(MainMenu->Flags | kWin3DActive);
-                LoadCharacter->Flags = (unsigned char)(LoadCharacter->Flags | kWin3DActive);
-                DeleteCharacter->Flags = (unsigned char)(DeleteCharacter->Flags | kWin3DActive);
-                MainMenu->bInteractive = 1;
-                LoadCharacter->bInteractive = 1;
-                DeleteCharacter->bInteractive = 1;
-                if (CharSelDesc->SelectedIndex == -1)
+                m_DeletePending = 0;
+                m_CharScroll->m_Flags = (unsigned char)(m_CharScroll->m_Flags | WIN3D_ACTIVE);
+                m_CharSelDesc->m_Flags = (unsigned char)(m_CharSelDesc->m_Flags | WIN3D_ACTIVE);
+                m_CharSelTime->m_Flags = (unsigned char)(m_CharSelTime->m_Flags | WIN3D_ACTIVE);
+                m_MainMenu->m_Flags = (unsigned char)(m_MainMenu->m_Flags | WIN3D_ACTIVE);
+                m_LoadCharacter->m_Flags = (unsigned char)(m_LoadCharacter->m_Flags | WIN3D_ACTIVE);
+                m_DeleteCharacter->m_Flags = (unsigned char)(m_DeleteCharacter->m_Flags | WIN3D_ACTIVE);
+                m_MainMenu->m_Interactive = 1;
+                m_LoadCharacter->m_Interactive = 1;
+                m_DeleteCharacter->m_Interactive = 1;
+                if (m_CharSelDesc->m_SelectedIndex == -1)
                     return true;
 
                 // The id is copied raw before the rows that point into the roster are dropped.
-                CCharacterSet::CharacterInfo const* const Victim =
-                    ItemDataToInfo(CharSelDesc->GetItemData(CharSelDesc->SelectedIndex));
-                CHARACTER_ID VictimId;
-                memcpy(VictimId.Buffer, Victim->Id.Buffer, sizeof(VictimId.Buffer));
-                Entries.clear();
-                CharSelDesc->ItemCount = 0;
-                CharSelTime->ItemCount = 0;
-                CharScroll->SetRange(0.0f, 0.0f);
+                CharacterSet::CharacterInfo const* const victim =
+                    ItemDataToInfo(m_CharSelDesc->GetItemData(m_CharSelDesc->m_SelectedIndex));
+                CharacterID victimID;
+                memcpy(victimID.m_Buffer, victim->id.m_Buffer, sizeof(victimID.m_Buffer));
+                m_Entries.clear();
+                m_CharSelDesc->m_ItemCount = 0;
+                m_CharSelTime->m_ItemCount = 0;
+                m_CharScroll->SetRange(0.0f, 0.0f);
 
-                int const Destroyed = G_LoginMgr.DestroyCharacter(VictimId);
-                if (Destroyed == 1)
+                int const destroyed = g_LoginMgr.DestroyCharacter(victimID);
+                if (destroyed == 1)
                 {
-                    if (CharSelDesc->ItemCount > -1)
-                        CharSelDesc->SelectedIndex = -1;
-                    if (CharSelTime->ItemCount > -1)
-                        CharSelTime->SelectedIndex = -1;
-                    float Min = 0.0f;
-                    float Max = 0.0f;
-                    CharScroll->GetRange(&Min, &Max);
-                    CharScroll->SetRange(Min, (float)(Max - 1.0f));
+                    if (m_CharSelDesc->m_ItemCount > -1)
+                        m_CharSelDesc->m_SelectedIndex = -1;
+                    if (m_CharSelTime->m_ItemCount > -1)
+                        m_CharSelTime->m_SelectedIndex = -1;
+                    float minimum = 0.0f;
+                    float maximum = 0.0f;
+                    m_CharScroll->GetRange(&minimum, &maximum);
+                    m_CharScroll->SetRange(minimum, (float)(maximum - 1.0f));
                     ShowDetails(nullptr);
                     RefillLists();
                     return true;
                 }
-                if (Destroyed != 2)
+                if (destroyed != 2)
                 {
                     // The delete failed.
-                    NnErrorRunModal(IDS_ERR_CHARACTER_NOT_DESTROYED, false, nullptr);
-                    SlideT = -2.0;
-                    G_LoginMgr.ReloadFactions();
-                    int const Relisted = G_LoginMgr.RequestCharacterInfo();
-                    if (Relisted == 1)
+                    NNErrorRunModal(IDS_ERR_CHARACTER_NOT_DESTROYED, false, nullptr);
+                    m_SlideT = -2.0;
+                    g_LoginMgr.ReloadFactions();
+                    int const relisted = g_LoginMgr.RequestCharacterInfo();
+                    if (relisted == 1)
                     {
                         RefillLists();
                         return true;
                     }
-                    if (Relisted != 2)
-                        NnErrorRunModal(IDS_ERR_CHARACTER_LIST_FAILED, false, nullptr);
+                    if (relisted != 2)
+                        NNErrorRunModal(IDS_ERR_CHARACTER_LIST_FAILED, false, nullptr);
                 }
-                Result = kMenuStateServerSelect;
+                m_Result = MENU_STATE_SERVER_SELECT;
                 RefillLists();
                 return true;
             }
 
             // First press: the confirm box over the page; everything inactive until it answers
             // (0x3006).
-            bDeletePending = 1;
-            CharScroll->Flags = (unsigned char)(CharScroll->Flags & ~kWin3DActive);
-            CharSelDesc->Flags = (unsigned char)(CharSelDesc->Flags & ~kWin3DActive);
-            CharSelTime->Flags = (unsigned char)(CharSelTime->Flags & ~kWin3DActive);
-            MainMenu->Flags = (unsigned char)(MainMenu->Flags & ~kWin3DActive);
-            LoadCharacter->Flags = (unsigned char)(LoadCharacter->Flags & ~kWin3DActive);
-            DeleteCharacter->Flags = (unsigned char)(DeleteCharacter->Flags & ~kWin3DActive);
-            MainMenu->bInteractive = 0;
-            LoadCharacter->bInteractive = 0;
-            DeleteCharacter->bInteractive = 0;
-            if (CharSelDesc->SelectedIndex == -1)
+            m_DeletePending = 1;
+            m_CharScroll->m_Flags = (unsigned char)(m_CharScroll->m_Flags & ~WIN3D_ACTIVE);
+            m_CharSelDesc->m_Flags = (unsigned char)(m_CharSelDesc->m_Flags & ~WIN3D_ACTIVE);
+            m_CharSelTime->m_Flags = (unsigned char)(m_CharSelTime->m_Flags & ~WIN3D_ACTIVE);
+            m_MainMenu->m_Flags = (unsigned char)(m_MainMenu->m_Flags & ~WIN3D_ACTIVE);
+            m_LoadCharacter->m_Flags = (unsigned char)(m_LoadCharacter->m_Flags & ~WIN3D_ACTIVE);
+            m_DeleteCharacter->m_Flags = (unsigned char)(m_DeleteCharacter->m_Flags & ~WIN3D_ACTIVE);
+            m_MainMenu->m_Interactive = 0;
+            m_LoadCharacter->m_Interactive = 0;
+            m_DeleteCharacter->m_Interactive = 0;
+            if (m_CharSelDesc->m_SelectedIndex == -1)
                 return true;
-            CCharacterSet::CharacterInfo const* const Selected =
-                ItemDataToInfo(CharSelDesc->GetItemData(CharSelDesc->SelectedIndex));
-            NnConfirmOpenFormatted(this, NnLoadSaveEntryText(Selected), nullptr);
+            CharacterSet::CharacterInfo const* const selected =
+                ItemDataToInfo(m_CharSelDesc->GetItemData(m_CharSelDesc->m_SelectedIndex));
+            NNConfirmOpenFormatted(this, NNLoadSaveEntryText(selected), nullptr);
             return true;
         }
-        if (A != 0xf003)
+        if (a != 0xf003)
             return false;
 
         // The confirm box said no: everything live again; false either way.
-        if (bDeletePending == 0)
+        if (m_DeletePending == 0)
             return false;
 
-        bDeletePending = 0;
-        CharScroll->Flags = (unsigned char)(CharScroll->Flags | kWin3DActive);
-        CharSelDesc->Flags = (unsigned char)(CharSelDesc->Flags | kWin3DActive);
-        CharSelTime->Flags = (unsigned char)(CharSelTime->Flags | kWin3DActive);
-        MainMenu->Flags = (unsigned char)(MainMenu->Flags | kWin3DActive);
-        LoadCharacter->Flags = (unsigned char)(LoadCharacter->Flags | kWin3DActive);
-        DeleteCharacter->Flags = (unsigned char)(DeleteCharacter->Flags | kWin3DActive);
-        MainMenu->bInteractive = 1;
-        LoadCharacter->bInteractive = 1;
-        DeleteCharacter->bInteractive = 1;
+        m_DeletePending = 0;
+        m_CharScroll->m_Flags = (unsigned char)(m_CharScroll->m_Flags | WIN3D_ACTIVE);
+        m_CharSelDesc->m_Flags = (unsigned char)(m_CharSelDesc->m_Flags | WIN3D_ACTIVE);
+        m_CharSelTime->m_Flags = (unsigned char)(m_CharSelTime->m_Flags | WIN3D_ACTIVE);
+        m_MainMenu->m_Flags = (unsigned char)(m_MainMenu->m_Flags | WIN3D_ACTIVE);
+        m_LoadCharacter->m_Flags = (unsigned char)(m_LoadCharacter->m_Flags | WIN3D_ACTIVE);
+        m_DeleteCharacter->m_Flags = (unsigned char)(m_DeleteCharacter->m_Flags | WIN3D_ACTIVE);
+        m_MainMenu->m_Interactive = 1;
+        m_LoadCharacter->m_Interactive = 1;
+        m_DeleteCharacter->m_Interactive = 1;
         return false;
     }
 
-    if (Msg == kWinMsgPress)
+    if (msg == WIN_MSG_PRESS)
     {
         // A click on row B (from ListBox::MouseEvent) selects it in both lists when
         // -1 <= B < count; the details follow even for an out-of-range B.
-        int const Row = (int)B;
-        if (Row >= -1 && Row < CharSelDesc->ItemCount)
-            CharSelDesc->SelectedIndex = Row;
-        if (Row >= -1 && Row < CharSelTime->ItemCount)
-            CharSelTime->SelectedIndex = Row;
-        ShowDetails(ItemDataToInfo(CharSelDesc->GetItemData(Row)));
+        int const row = (int)b;
+        if (row >= -1 && row < m_CharSelDesc->m_ItemCount)
+            m_CharSelDesc->m_SelectedIndex = row;
+        if (row >= -1 && row < m_CharSelTime->m_ItemCount)
+            m_CharSelTime->m_SelectedIndex = row;
+        ShowDetails(ItemDataToInfo(m_CharSelDesc->GetItemData(row)));
         return false;
     }
 
-    if (Msg == kWinMsgConfirmAnswer)
+    if (msg == WIN_MSG_CONFIRM_ANSWER)
     {
         // The confirm box's answer, back through the virtual ProcessMessage.
-        if (A == 0)
+        if (a == 0)
         {
-            ProcessMessage(kWinMsgCommand, 0xf003, 0);
+            ProcessMessage(WIN_MSG_COMMAND, 0xf003, 0);
             return true;
         }
-        if (A == 1)
+        if (a == 1)
         {
-            ProcessMessage(kWinMsgCommand, kCharSelectSingleCmdDelete, 0);
+            ProcessMessage(WIN_MSG_COMMAND, CHAR_SELECT_SINGLE_CMD_DELETE, 0);
             return true;
         }
         return true;
     }
 
-    if (Msg == kWinMsgDoubleClick)
+    if (msg == WIN_MSG_DOUBLE_CLICK)
     {
         // A double click loads the selection.
-        if (CharSelDesc->SelectedIndex == -1)
+        if (m_CharSelDesc->m_SelectedIndex == -1)
             return true;
-        if (bLeaving != 0)
+        if (m_Leaving != 0)
             return true;
         BeginLeave(1);
         return true;
     }
 
-    if (Msg == kWinMsgScroll)
+    if (msg == WIN_MSG_SCROLL)
     {
         // The bar moved.
-        CharSelDesc->FirstVisible = (int)CharScroll->GetValue();
-        CharSelTime->FirstVisible = (int)CharScroll->GetValue();
+        m_CharSelDesc->m_FirstVisible = (int)m_CharScroll->GetValue();
+        m_CharSelTime->m_FirstVisible = (int)m_CharScroll->GetValue();
         return true;
     }
     return false;
 }
 
-void PageCharacterSelectSingle::RefillLists()
+void CPageCharacterSelectSingle::RefillLists()
 {
     // FUN_0056cb40. The same fill as Create's.
-    CharSelDesc->ItemCount = 0;
-    CharSelTime->ItemCount = 0;
-    CharScroll->SetPage(20.0f);
-    CharScroll->SetStep(1.0f);
-    ShowWin3D(CharScroll);
+    m_CharSelDesc->m_ItemCount = 0;
+    m_CharSelTime->m_ItemCount = 0;
+    m_CharScroll->SetPage(20.0f);
+    m_CharScroll->SetStep(1.0f);
+    ShowWin3D(m_CharScroll);
 
-    int Added = 0;
-    unsigned const Count = G_LoginMgr.Characters.count();
-    Entries.clear();
-    if (Entries.capacity() < Count)
-        Entries.reserve(Count);
+    int added = 0;
+    unsigned const count = g_LoginMgr.m_Characters.Count();
+    m_Entries.clear();
+    if (m_Entries.capacity() < count)
+        m_Entries.reserve(count);
 
-    for (unsigned Index = 0; Index < Count; ++Index)
+    for (unsigned index = 0; index < count; ++index)
     {
-        CCharacterSet::CharacterInfo* const Info = G_LoginMgr.CharacterAt((int)Index);
-        if (Info == nullptr || Info->bIsRestart != 0)
+        CharacterSet::CharacterInfo* const info = g_LoginMgr.CharacterAt((int)index);
+        if (info == nullptr || info->isRestart != 0)
             continue;
-        FCharSelectSingleEntry Entry;
-        Entry.Info = Info;
-        wchar_t const* const EntryText = NnLoadSaveEntryText(Info);
-        Entry.Name.assign(EntryText, wcslen(EntryText));
-        wchar_t const* const TimeText =
-            filetime_to_wstring(*reinterpret_cast<_FILETIME const*>(&Info->TimestampLow));
-        Entry.Time.assign(TimeText, wcslen(TimeText));
-        Entries.push_back(Entry);
-        FCharSelectSingleEntry const& Last = Entries.back();
-        CharSelDesc->AddItem(Last.Name.c_str(), InfoToItemData(Last.Info));
-        CharSelTime->AddItem(Last.Time.c_str(), InfoToItemData(Last.Info));
-        ++Added;
+        CharSelectSingleEntry entry;
+        entry.info = info;
+        wchar_t const* const entryText = NNLoadSaveEntryText(info);
+        entry.name.assign(entryText, wcslen(entryText));
+        wchar_t const* const timeText =
+            FiletimeToWstring(*reinterpret_cast<_FILETIME const*>(&info->timestampLow));
+        entry.time.assign(timeText, wcslen(timeText));
+        m_Entries.push_back(entry);
+        CharSelectSingleEntry const& last = m_Entries.back();
+        m_CharSelDesc->AddItem(last.name.c_str(), InfoToItemData(last.info));
+        m_CharSelTime->AddItem(last.time.c_str(), InfoToItemData(last.info));
+        ++added;
     }
 
-    CharScroll->SetRange(0.0f, (float)Added);
-    CharScroll->SetPage(20.0f);
-    CharScroll->SetStep(1.0f);
-    CharScroll->SetValue(0.0f);
+    m_CharScroll->SetRange(0.0f, (float)added);
+    m_CharScroll->SetPage(20.0f);
+    m_CharScroll->SetStep(1.0f);
+    m_CharScroll->SetValue(0.0f);
     UpdateScrollVisibility(); // inlined in retail
-    CharSelDesc->FirstVisible = (int)CharScroll->GetValue();
-    CharSelTime->FirstVisible = (int)CharScroll->GetValue();
+    m_CharSelDesc->m_FirstVisible = (int)m_CharScroll->GetValue();
+    m_CharSelTime->m_FirstVisible = (int)m_CharScroll->GetValue();
 }
 
-void PageCharacterSelectSingle::Update()
+void CPageCharacterSelectSingle::Update()
 {
     // FUN_0056ce30.
-    Win3D::Update();
+    CWin3D::Update();
 
-    // The row under the cursor in either list (CharSelTime's wins) pulses in both.
-    int Hover = -1;
-    if (CharSelDesc->HoverIndex != -1)
-        Hover = CharSelDesc->HoverIndex;
-    if (CharSelTime->HoverIndex != -1)
-        Hover = CharSelTime->HoverIndex;
-    if (Hover >= -1 && Hover < CharSelDesc->ItemCount)
-        CharSelDesc->HighlightIndex = Hover;
-    if (Hover >= -1 && Hover < CharSelTime->ItemCount)
-        CharSelTime->HighlightIndex = Hover;
+    // The row under the cursor in either list (m_CharSelTime's wins) pulses in both.
+    int hover = -1;
+    if (m_CharSelDesc->m_HoverIndex != -1)
+        hover = m_CharSelDesc->m_HoverIndex;
+    if (m_CharSelTime->m_HoverIndex != -1)
+        hover = m_CharSelTime->m_HoverIndex;
+    if (hover >= -1 && hover < m_CharSelDesc->m_ItemCount)
+        m_CharSelDesc->m_HighlightIndex = hover;
+    if (hover >= -1 && hover < m_CharSelTime->m_ItemCount)
+        m_CharSelTime->m_HighlightIndex = hover;
 
     // Not leaving and below 1.0 (DAT_005c89b8) slides in; leaving slides out at any value.
-    bool const bBelowOne = SlideT < 1.0;
-    if (bLeaving == 0 && bBelowOne)
+    bool const belowOne = m_SlideT < 1.0;
+    if (m_Leaving == 0 && belowOne)
     {
         // Frame time capped at 0.5 (DAT_005c75e8), 1.3 per second (DAT_005e2a58).
-        double Dt = GetClientFrameTimeCapped();
-        if (Dt > 0.5)
-            Dt = 0.5;
-        SlideT = Dt * 1.3 + SlideT;
+        double dt = GetClientFrameTimeCapped();
+        if (dt > 0.5)
+            dt = 0.5;
+        m_SlideT = dt * 1.3 + m_SlideT;
 
-        PlaceButtonImages(ButtonImages, SlideT);
+        PlaceButtonImages(m_ButtonImages, m_SlideT);
 
         // At or below 0.0, or unordered, the boxes follow SlideT; above, everything arrives.
-        if (SlideT > 0.0)
+        if (m_SlideT > 0.0)
         {
             // UpdateScrollVisibility's test is inlined here.
-            Vector const Home = {0.0f, 0.0f, 0.0f};
-            BigBox->SetPosition(&Home);
-            SmallBox->SetPosition(&Home);
-            ShowWin3D(CharacterMoney);
-            ShowWin3D(CharacterRank);
-            ShowWin3D(CharacterLocation);
-            ShowWin3D(CharacterShip);
-            ShowWin3D(LoadCharacter);
-            ShowWin3D(DeleteCharacter);
-            ShowWin3D(MainMenu);
-            if (CharSelDesc->ItemCount - 0x14 >= 1)
-                ShowWin3D(CharScroll);
+            Vector const home = {0.0f, 0.0f, 0.0f};
+            m_BigBox->SetPosition(&home);
+            m_SmallBox->SetPosition(&home);
+            ShowWin3D(m_CharacterMoney);
+            ShowWin3D(m_CharacterRank);
+            ShowWin3D(m_CharacterLocation);
+            ShowWin3D(m_CharacterShip);
+            ShowWin3D(m_LoadCharacter);
+            ShowWin3D(m_DeleteCharacter);
+            ShowWin3D(m_MainMenu);
+            if (m_CharSelDesc->m_ItemCount - 0x14 >= 1)
+                ShowWin3D(m_CharScroll);
             else
-                HideWin3D(CharScroll);
-            ShowWin3D(CharSelDesc);
-            ShowWin3D(CharSelTime);
-            ShowWin3D(MoneyLabel);
-            ShowWin3D(RankLabel);
-            ShowWin3D(LocationLabel);
-            ShowWin3D(ShipLabel);
-            ShowWin3D(ScreenTitle);
-            HideWin3D(ButtonImages[0]);
-            HideWin3D(ButtonImages[1]);
-            HideWin3D(ButtonImages[2]);
-            SlideT = 2.0;
+                HideWin3D(m_CharScroll);
+            ShowWin3D(m_CharSelDesc);
+            ShowWin3D(m_CharSelTime);
+            ShowWin3D(m_MoneyLabel);
+            ShowWin3D(m_RankLabel);
+            ShowWin3D(m_LocationLabel);
+            ShowWin3D(m_ShipLabel);
+            ShowWin3D(m_ScreenTitle);
+            HideWin3D(m_ButtonImages[0]);
+            HideWin3D(m_ButtonImages[1]);
+            HideWin3D(m_ButtonImages[2]);
+            m_SlideT = 2.0;
         }
         else
         {
             // -1.5 is DAT_005e2bb0.
-            Vector const BigPosition = {(float)(SlideT * -1.5), 0.0f, 0.0f};
-            BigBox->SetPosition(&BigPosition);
-            Vector const SmallPosition = {0.0f, (float)SlideT, 0.0f};
-            SmallBox->SetPosition(&SmallPosition);
+            Vector const bigPosition = {(float)(m_SlideT * -1.5), 0.0f, 0.0f};
+            m_BigBox->SetPosition(&bigPosition);
+            Vector const smallPosition = {0.0f, (float)m_SlideT, 0.0f};
+            m_SmallBox->SetPosition(&smallPosition);
         }
 
         // -0.5 is DAT_005e2a50, -0.1 DAT_005d5070.
-        if (SlideT > -0.5 && SlideT < -0.1)
-            PlayUiSoundSlot(kUiSoundMotionSwish);
+        if (m_SlideT > -0.5 && m_SlideT < -0.1)
+            PlayUISoundSlot(UI_SOUND_MOTION_SWISH);
     }
-    else if (bLeaving != 0)
+    else if (m_Leaving != 0)
     {
         // 1.5 per second (DAT_005d3c48), no frame-time cap.
-        SlideT = SlideT - GetClientFrameTimeCapped() * 1.5;
+        m_SlideT = m_SlideT - GetClientFrameTimeCapped() * 1.5;
 
-        PlaceButtonImages(ButtonImages, SlideT);
+        PlaceButtonImages(m_ButtonImages, m_SlideT);
 
         // Not below -0.5, or unordered, the boxes follow; below, the leave ends. Direction 1 asks
         // IntroFocus to leave the intro base, anything else is state 1.
-        if (SlideT < -0.5)
+        if (m_SlideT < -0.5)
         {
-            HideWin3D(ButtonImages[0]);
-            HideWin3D(ButtonImages[1]);
-            HideWin3D(ButtonImages[2]);
-            bLeaving = 0;
-            if (LeaveDirection == 1)
-                bLoadRequested = 1;
+            HideWin3D(m_ButtonImages[0]);
+            HideWin3D(m_ButtonImages[1]);
+            HideWin3D(m_ButtonImages[2]);
+            m_Leaving = 0;
+            if (m_LeaveDirection == 1)
+                m_LoadRequested = 1;
             else
-                Result = kMenuStateMainMenu;
-            SlideT = -2.0;
+                m_Result = MENU_STATE_MAIN_MENU;
+            m_SlideT = -2.0;
         }
         else
         {
-            Vector const BigPosition = {(float)(SlideT * -1.5), 0.0f, 0.0f};
-            BigBox->SetPosition(&BigPosition);
-            Vector const SmallPosition = {0.0f, (float)SlideT, 0.0f};
-            SmallBox->SetPosition(&SmallPosition);
+            Vector const bigPosition = {(float)(m_SlideT * -1.5), 0.0f, 0.0f};
+            m_BigBox->SetPosition(&bigPosition);
+            Vector const smallPosition = {0.0f, (float)m_SlideT, 0.0f};
+            m_SmallBox->SetPosition(&smallPosition);
         }
     }
 
     // Once IntroFocus has left the intro base, the selected row's record becomes the chosen
     // character (loading screen first), state 0xc.
-    if (bIntroBaseLeft == 0)
+    if (m_IntroBaseLeft == 0)
         return;
-    bIntroBaseLeft = 0;
-    bLoadRequested = 0;
-    if (bCharacterChosen != 0)
+    m_IntroBaseLeft = 0;
+    m_LoadRequested = 0;
+    if (m_CharacterChosen != 0)
         return;
     LoadingScreenSetClear(1);
     LoadingScreenStart();
-    CCharacterSet::CharacterInfo const* const Chosen =
-        ItemDataToInfo(CharSelDesc->GetItemData(CharSelDesc->SelectedIndex));
-    if (Chosen == nullptr)
+    CharacterSet::CharacterInfo const* const chosen =
+        ItemDataToInfo(m_CharSelDesc->GetItemData(m_CharSelDesc->m_SelectedIndex));
+    if (chosen == nullptr)
         return;
-    bCharacterChosen = 1;
-    CHARACTER_ID Local; // raw copy, then CHARACTER_ID::operator=, as retail
-    memcpy(Local.Buffer, Chosen->Id.Buffer, sizeof(Local.Buffer));
-    SelectedCharacter = Local;
-    Result = kMenuStateEnterGame;
+    m_CharacterChosen = 1;
+    CharacterID local; // raw copy, then CHARACTER_ID::operator=, as retail
+    memcpy(local.m_Buffer, chosen->id.m_Buffer, sizeof(local.m_Buffer));
+    m_SelectedCharacter = local;
+    m_Result = MENU_STATE_ENTER_GAME;
 }
 
-bool PageCharacterSelectSingle::OnEvent(unsigned MsgId)
+bool CPageCharacterSelectSingle::OnEvent(unsigned msgID)
 {
     // LAB_0056d310 (this = the +0x80 face).
-    if (MsgId == USER_CANCEL && bLeaving == 0)
+    if (msgID == USER_CANCEL && m_Leaving == 0)
     {
-        Result = kMenuStateMainMenu;
+        m_Result = MENU_STATE_MAIN_MENU;
         return true;
     }
-    return UIPage::MasterWin::OnEvent(MsgId);
+    return UIPage::CMasterWin::OnEvent(msgID);
 }
 
-PageCharacterSelectSingle& GetPageCharacterSelectSingle()
+CPageCharacterSelectSingle& GetPageCharacterSelectSingle()
 {
-    return G_PageCharacterSelectSingle;
+    return g_PageCharacterSelectSingle;
 }

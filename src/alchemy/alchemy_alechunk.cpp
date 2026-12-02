@@ -1,4 +1,4 @@
-// FAleChunk, the cursor over an ALE effect library file: opening and creating nodes, and
+// ALEChunk, the cursor over an ALE effect library file: opening and creating nodes, and
 // reading and writing the chunk's values. Declared in alchemy_types.h.
 //
 // Retail: alchemy.dll.
@@ -13,106 +13,106 @@
 
 namespace AlchemyImpl
 {
-    int FAleChunk::OpenNode(const char* Name)
+    int ALEChunk::OpenNode(const char* name)
     {
-        return Filesys->OpenNode(Name);
+        return m_Filesys->OpenNode(name);
     }
 
     // IFileSystem +0x54 (name, 0): the savers create the directory before entering it
     // (effect library FUN_06220140 at 0622016c).
-    void FAleChunk::CreateNode(const char* Name)
+    void ALEChunk::CreateNode(const char* name)
     {
-        Filesys->CreateNode(Name, 0);
+        m_Filesys->CreateNode(name, 0);
     }
 
-    bool FAleChunk::OpenChunk(IFileSystem* Fs, const char* Name, unsigned char bWrite)
+    bool ALEChunk::OpenChunk(IFileSystem* fs, const char* name, unsigned char write)
     {
-        Filesys = Fs;
-        Handle = 0xFFFFFFFF;
-        FFileSystemDesc Desc;
-        std::memset(&Desc, 0, sizeof(Desc));
-        Desc.Size = kAleDescSize;
-        Desc.ComponentName = kAleFileSystemName;
-        Desc.Path = Name;
-        Desc.Access = bWrite != 0 ? kAleAccessWrite : kAleAccessRead;
-        Desc.ShareMode = bWrite != 0 ? 0 : kAleShareRead;
-        Desc.Creation = bWrite != 0 ? kAleCreateAlways : kAleOpenExisting;
-        Desc.Flags = kAleFileFlags;
-        Desc.FindHandle = 0xFFFFFFFF;
-        const int Result = Filesys->OpenByDesc(&Desc);
-        Handle = (unsigned long)Result;
-        if (Result == -1)
+        m_Filesys = fs;
+        m_Handle = 0xFFFFFFFF;
+        FileSystemDesc desc;
+        std::memset(&desc, 0, sizeof(desc));
+        desc.m_Size = ALE_DESC_SIZE;
+        desc.m_ComponentName = g_ALEFileSystemName;
+        desc.m_Path = name;
+        desc.m_Access = write != 0 ? ALE_ACCESS_WRITE : ALE_ACCESS_READ;
+        desc.m_ShareMode = write != 0 ? 0 : ALE_SHARE_READ;
+        desc.m_Creation = write != 0 ? ALE_CREATE_ALWAYS : ALE_OPEN_EXISTING;
+        desc.m_Flags = ALE_FILE_FLAGS;
+        desc.m_FindHandle = 0xFFFFFFFF;
+        const int result = m_Filesys->OpenByDesc(&desc);
+        m_Handle = (unsigned long)result;
+        if (result == -1)
         {
-            FDUMP(kFdumpError, "%s(%d) : ERROR:General:%s", "alchemy.cpp", 0x1E,
+            g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", "alchemy.cpp", 0x1E,
                   "Couldn't create write chunk\n");
             return false;
         }
         return true;
     }
 
-    void FAleChunk::CloseChunk()
+    void ALEChunk::CloseChunk()
     {
-        if (Handle == 0xFFFFFFFF)
+        if (m_Handle == 0xFFFFFFFF)
             return;
-        Filesys->CloseFile(Handle);
-        Handle = 0xFFFFFFFF;
+        m_Filesys->CloseFile(m_Handle);
+        m_Handle = 0xFFFFFFFF;
     }
 
-    int FAleChunk::ReadBytes(void* Buffer, unsigned long Size)
+    int ALEChunk::ReadBytes(void* buffer, unsigned long size)
     {
-        unsigned long Bytes = 0xFFFFFFFF;
-        const int Ok = Filesys->Read(Handle, Buffer, Size, &Bytes, 0);
-        if (Ok == 0)
+        unsigned long bytes = 0xFFFFFFFF;
+        const int ok = m_Filesys->Read(m_Handle, buffer, size, &bytes, 0);
+        if (ok == 0)
             return -1;
-        return Bytes == Size ? 0 : -1;
+        return bytes == size ? 0 : -1;
     }
 
-    int FAleChunk::WriteBytes(const void* Buffer, unsigned long Size)
+    int ALEChunk::WriteBytes(const void* buffer, unsigned long size)
     {
-        unsigned long Bytes = 0xFFFFFFFF;
-        const int Ok = Filesys->Write(
-            Handle, Buffer, Size, &Bytes, nullptr);
-        if (Ok == 0)
+        unsigned long bytes = 0xFFFFFFFF;
+        const int ok = m_Filesys->Write(
+            m_Handle, buffer, size, &bytes, nullptr);
+        if (ok == 0)
             return -1;
-        return Bytes == Size ? 0 : -1;
+        return bytes == size ? 0 : -1;
     }
 
     // FUN_06223070: uint16 length + bytes; odd length gets 1 pad byte. < 0 on failure.
-    int FAleChunk::ReadString(char* Buffer, unsigned long MaxChars)
+    int ALEChunk::ReadString(char* buffer, unsigned long maxChars)
     {
-        unsigned short Length = 0;
-        if (ReadBytes(&Length, 2) < 0)
+        unsigned short length = 0;
+        if (ReadBytes(&length, 2) < 0)
             return -1;
-        if (Length == 0)
+        if (length == 0)
         {
-            Buffer[0] = '\0';
+            buffer[0] = '\0';
             return 0;
         }
-        if ((unsigned long)Length > MaxChars)
+        if ((unsigned long)length > maxChars)
             return -1;
-        int Result = ReadBytes(Buffer, Length);
-        if ((Length & 1) != 0)
+        int result = ReadBytes(buffer, length);
+        if ((length & 1) != 0)
         {
-            Result = ReadBytes(&MaxChars, 1);
+            result = ReadBytes(&maxChars, 1);
         }
-        return Result;
+        return result;
     }
 
     // FUN_06222f80: uint16 (strlen+1 or 0) + bytes + odd pad.
-    int FAleChunk::WriteString(const char* Text)
+    int ALEChunk::WriteString(const char* text)
     {
-        unsigned short Length = 0;
-        if (Text != nullptr)
-            Length = (unsigned short)(std::strlen(Text) + 1);
-        WriteBytes(&Length, 2);
-        if (Length == 0)
+        unsigned short length = 0;
+        if (text != nullptr)
+            length = (unsigned short)(std::strlen(text) + 1);
+        WriteBytes(&length, 2);
+        if (length == 0)
             return 0;
-        int Result = WriteBytes(Text, Length);
-        if ((Length & 1) != 0)
+        int result = WriteBytes(text, length);
+        if ((length & 1) != 0)
         {
-            const unsigned long Pad = 0;
-            Result = WriteBytes(&Pad, 1);
+            const unsigned long pad = 0;
+            result = WriteBytes(&pad, 1);
         }
-        return Result;
+        return result;
     }
 } // namespace AlchemyImpl

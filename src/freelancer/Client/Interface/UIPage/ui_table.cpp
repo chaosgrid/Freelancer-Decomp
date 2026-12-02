@@ -19,23 +19,23 @@
 namespace
 {
     // DAT_0067da38 -- this TU's lazily acquired 3DMathEngine.
-    I3DMathEngine* G_UiTableMath = nullptr;
+    CI3DMathEngine* g_UITableMath = nullptr;
 
-    I3DMathEngine* UiTableMath()
+    CI3DMathEngine* UITableMath()
     {
-        if (G_UiTableMath == nullptr)
-            G_UiTableMath = Acquire3DMathEngine();
-        return G_UiTableMath;
+        if (g_UITableMath == nullptr)
+            g_UITableMath = Acquire3DMathEngine();
+        return g_UITableMath;
     }
 
     // .data DAT_006156a8 / DAT_006156ac / DAT_006156b0, read only by the constructor and never
     // written. R, G, B, A byte order.
-    unsigned char const kUiTableFrameRgba[4] = {0x00, 0xff, 0x00, 0xff};
-    unsigned char const kUiTableSelectedRgba[4] = {0xa0, 0x00, 0x00, 0xa0};
-    unsigned char const kUiTableHoveredRgba[4] = {0x80, 0x80, 0x80, 0x80};
+    unsigned char const g_UITableFrameRGBA[4] = {0x00, 0xff, 0x00, 0xff};
+    unsigned char const g_UITableSelectedRGBA[4] = {0xa0, 0x00, 0x00, 0xa0};
+    unsigned char const g_UITableHoveredRGBA[4] = {0x80, 0x80, 0x80, 0x80};
 
     // The seven render states both halves of Draw set.
-    void UiTableSetDrawStates()
+    void UITableSetDrawStates()
     {
         DALib::g_Pipeline->SetRenderState(D3DRS_ZENABLE, 0);
         DALib::g_Pipeline->SetRenderState(D3DRS_ZWRITEENABLE, 0);
@@ -48,423 +48,423 @@ namespace
 
     // The mouse ray scaled onto the table's z plane (the quotient stays double), then taken into
     // table space through the +0xf4 inverse.
-    Vector UiTableRayToLocal(UiTable const* Table, Vector const* Ray)
+    Vector UITableRayToLocal(CUITable const* table, Vector const* ray)
     {
-        double const Scale = (double)Table->Position.z / Ray->z;
-        Vector Scaled;
-        Scaled.x = (float)(Ray->x * Scale);
-        Scaled.y = (float)(Ray->y * Scale);
-        Scaled.z = (float)(Ray->z * Scale);
-        Vector Local;
-        UiTableMath()->TransformXform(Local, Table->InverseTransform, Scaled);
-        return Local;
+        double const scale = (double)table->position.z / ray->z;
+        Vector scaled;
+        scaled.x = (float)(ray->x * scale);
+        scaled.y = (float)(ray->y * scale);
+        scaled.z = (float)(ray->z * scale);
+        Vector local;
+        UITableMath()->TransformXform(local, table->m_InverseTransform, scaled);
+        return local;
     }
 
     // Draw's highlight quad for row Row.
-    void UiTableDrawRowQuad(UiTable const* Table, unsigned char const* Rgba, unsigned Row)
+    void UITableDrawRowQuad(CUITable const* table, unsigned char const* rgba, unsigned row)
     {
-        Win3DColor4ubv(Rgba);
-        Win3DBegin(kWin3DQuads);
-        Win3DVertex3f(Table->ColumnEdges[0], Table->RowEdges[Row], 0.0f);
-        Win3DVertex3f(Table->Width, Table->RowEdges[Row], 0.0f);
-        if (Row + 1 < Table->RowEdges.size())
+        Win3DColor4Ubv(rgba);
+        Win3DBegin(WIN3D_QUADS);
+        Win3DVertex3f(table->m_ColumnEdges[0], table->m_RowEdges[row], 0.0f);
+        Win3DVertex3f(table->m_Width, table->m_RowEdges[row], 0.0f);
+        if (row + 1 < table->m_RowEdges.size())
         {
-            Win3DVertex3f(Table->Width, Table->RowEdges[Row + 1], 0.0f);
-            Win3DVertex3f(Table->ColumnEdges[0], Table->RowEdges[Row + 1], 0.0f);
+            Win3DVertex3f(table->m_Width, table->m_RowEdges[row + 1], 0.0f);
+            Win3DVertex3f(table->m_ColumnEdges[0], table->m_RowEdges[row + 1], 0.0f);
         }
         else
         {
-            Win3DVertex3f(Table->Width, -Table->Height, 0.0f);
-            Win3DVertex3f(Table->ColumnEdges[0], -Table->Height, 0.0f);
+            Win3DVertex3f(table->m_Width, -table->m_Height, 0.0f);
+            Win3DVertex3f(table->m_ColumnEdges[0], -table->m_Height, 0.0f);
         }
         Win3DEnd();
     }
 }
 
 // DAT_0067da00.
-WINFACTORY<UiTable> G_UITableFactory("UITable");
+CWinfactory<CUITable> g_UITableFactory("UITable");
 
-UiTable::UiTable()
-    : Width(0.0f)
-    , Height(0.0f)
-    , FieldC4(1)
-    , bSelected(0)
-    , SelectedRow(0)
-    , bHovered(0)
-    , HoveredRow(0)
-    , GrabDistance(0.004f)
-    , bColumnsResizable(1)
-    , bRowsResizable(1)
-    , bDragArmed(0)
-    , bDragging(0)
-    , bDragColumn(0)
-    , DragEdge(0)
-    , DragOffset(0.0f)
+CUITable::CUITable()
+    : m_Width(0.0f)
+    , m_Height(0.0f)
+    , m_FieldC4(1)
+    , m_Selected(0)
+    , m_SelectedRow(0)
+    , m_Hovered(0)
+    , m_HoveredRow(0)
+    , m_GrabDistance(0.004f)
+    , m_ColumnsResizable(1)
+    , m_RowsResizable(1)
+    , m_DragArmed(0)
+    , m_Dragging(0)
+    , m_DragColumn(0)
+    , m_DragEdge(0)
+    , m_DragOffset(0.0f)
 {
     // FUN_00597cd0.
-    TransformSetIdentity(InverseTransform);
-    for (int I = 0; I < 4; ++I)
+    TransformSetIdentity(m_InverseTransform);
+    for (int i = 0; i < 4; ++i)
     {
-        FrameRgba[I] = kUiTableFrameRgba[I];
-        HoveredRgba[I] = kUiTableHoveredRgba[I];
-        SelectedRgba[I] = kUiTableSelectedRgba[I];
+        m_FrameRGBA[i] = g_UITableFrameRGBA[i];
+        m_HoveredRGBA[i] = g_UITableHoveredRGBA[i];
+        m_SelectedRGBA[i] = g_UITableSelectedRGBA[i];
     }
-    RowResizeCursor = static_cast<HCURSOR>(
+    m_RowResizeCursor = static_cast<HCURSOR>(
         LoadImageA(nullptr, MAKEINTRESOURCEA(32645), IMAGE_CURSOR, 0, 0, LR_SHARED));
-    ColumnResizeCursor = static_cast<HCURSOR>(
+    m_ColumnResizeCursor = static_cast<HCURSOR>(
         LoadImageA(nullptr, MAKEINTRESOURCEA(32644), IMAGE_CURSOR, 0, 0, LR_SHARED));
-    DefaultCursor = GetCursor();
+    m_DefaultCursor = GetCursor();
 }
 
-UiTable::~UiTable()
+CUITable::~CUITable()
 {
     // FUN_00597ed0.
 }
 
-bool UiTable::SetColumnEdge(unsigned Index, float X)
+bool CUITable::SetColumnEdge(unsigned index, float x)
 {
     // FUN_00597ff0
-    if (Index == 0 || ColumnEdges.empty() || Index >= ColumnEdges.size())
+    if (index == 0 || m_ColumnEdges.empty() || index >= m_ColumnEdges.size())
         return false;
-    unsigned const Prev = Index - 1;
-    unsigned Count = 2;
-    if (Prev + 2 > ColumnEdges.size())
-        Count = (unsigned)ColumnEdges.size() - Prev;
-    float const Gap2 = GrabDistance + GrabDistance;
-    float const Lo = Gap2 + ColumnEdges[Prev];
-    float const Next = Index + 1 == ColumnEdges.size() ? Width : ColumnEdges[Index + 1];
-    float const Hi = Next - Gap2;
-    if (X < Lo)
-        X = Lo;
-    else if (X > Hi)
-        X = Hi;
-    if (X != ColumnEdges[Index])
+    unsigned const prev = index - 1;
+    unsigned count = 2;
+    if (prev + 2 > m_ColumnEdges.size())
+        count = (unsigned)m_ColumnEdges.size() - prev;
+    float const gap2 = m_GrabDistance + m_GrabDistance;
+    float const lo = gap2 + m_ColumnEdges[prev];
+    float const next = index + 1 == m_ColumnEdges.size() ? m_Width : m_ColumnEdges[index + 1];
+    float const hi = next - gap2;
+    if (x < lo)
+        x = lo;
+    else if (x > hi)
+        x = hi;
+    if (x != m_ColumnEdges[index])
     {
-        ColumnEdges[Index] = X;
-        Layout(0, 0, Prev, Count);
+        m_ColumnEdges[index] = x;
+        Layout(0, 0, prev, count);
     }
     return true;
 }
 
-bool UiTable::SetRowEdge(unsigned Index, float Y)
+bool CUITable::SetRowEdge(unsigned index, float y)
 {
     // FUN_00598100
-    if (Index == 0 || RowEdges.empty() || Index >= RowEdges.size())
+    if (index == 0 || m_RowEdges.empty() || index >= m_RowEdges.size())
         return false;
-    unsigned const Prev = Index - 1;
-    unsigned Count = 2;
-    if (Prev + 2 > RowEdges.size())
-        Count = (unsigned)RowEdges.size() - Prev;
-    float const Gap2 = GrabDistance + GrabDistance;
-    float const Lo = RowEdges[Prev] - Gap2;
+    unsigned const prev = index - 1;
+    unsigned count = 2;
+    if (prev + 2 > m_RowEdges.size())
+        count = (unsigned)m_RowEdges.size() - prev;
+    float const gap2 = m_GrabDistance + m_GrabDistance;
+    float const lo = m_RowEdges[prev] - gap2;
     // x87: the lower limit stays double. Retail bug kept: for the last edge retail adds +Height,
     // not -Height, so the limit is above every edge, the first test always clamps to it and the
     // second clamps to Lo; the last row edge only ever lands on Lo.
-    double const Hi = (double)(Index + 1 == RowEdges.size() ? Height
-                                                                        : RowEdges[Index + 1])
-                      + Gap2;
-    if (Y < Hi)
-        Y = (float)Hi;
-    else if (Y > Lo)
-        Y = Lo;
-    if (RowEdges[Index] != Y)
+    double const hi = (double)(index + 1 == m_RowEdges.size() ? m_Height
+                                                                        : m_RowEdges[index + 1])
+                      + gap2;
+    if (y < hi)
+        y = (float)hi;
+    else if (y > lo)
+        y = lo;
+    if (m_RowEdges[index] != y)
     {
-        RowEdges[Index] = Y;
-        Layout(Prev, Count, 0, 0);
+        m_RowEdges[index] = y;
+        Layout(prev, count, 0, 0);
     }
     return true;
 }
 
-void UiTable::Layout(unsigned RowStart, unsigned RowCount, unsigned ColStart, unsigned ColCount)
+void CUITable::Layout(unsigned rowStart, unsigned rowCount, unsigned colStart, unsigned colCount)
 {
     // FUN_00598210
-    if (RowEdges.empty() || RowStart >= RowEdges.size())
+    if (m_RowEdges.empty() || rowStart >= m_RowEdges.size())
         return;
-    if (ColumnEdges.empty() || ColStart >= ColumnEdges.size())
+    if (m_ColumnEdges.empty() || colStart >= m_ColumnEdges.size())
         return;
-    if (RowCount == 0)
-        RowCount = (unsigned)RowEdges.size() - RowStart;
-    if (ColCount == 0)
-        ColCount = (unsigned)ColumnEdges.size() - ColStart;
-    unsigned const RowEnd = RowStart + RowCount;
-    unsigned const ColEnd = ColStart + ColCount;
-    for (unsigned Row = RowStart; Row < RowEnd; ++Row)
+    if (rowCount == 0)
+        rowCount = (unsigned)m_RowEdges.size() - rowStart;
+    if (colCount == 0)
+        colCount = (unsigned)m_ColumnEdges.size() - colStart;
+    unsigned const rowEnd = rowStart + rowCount;
+    unsigned const colEnd = colStart + colCount;
+    for (unsigned row = rowStart; row < rowEnd; ++row)
     {
         // Height of the row: to the next edge, the last one to -Height.
-        float const RowHeight = Row < (unsigned)RowEdges.size() - 1
-                                    ? RowEdges[Row] - RowEdges[Row + 1]
-                                    : RowEdges[Row] + Height;
-        for (unsigned Col = ColStart; Col < ColEnd; ++Col)
+        float const rowHeight = row < (unsigned)m_RowEdges.size() - 1
+                                    ? m_RowEdges[row] - m_RowEdges[row + 1]
+                                    : m_RowEdges[row] + m_Height;
+        for (unsigned col = colStart; col < colEnd; ++col)
         {
             // The element address, or 0 when either index or the flat index is out of range.
             // Retail (0059837b `xor esi,esi`, 0059837d `cmp [esi],0`) reads the element through
             // that null address; the port skips the cell, as it skips an empty one.
-            BaseRichTextWin** Cell = nullptr;
-            if (Row < RowEdges.size() && Col < ColumnEdges.size())
+            CBaseRichTextWin** cell = nullptr;
+            if (row < m_RowEdges.size() && col < m_ColumnEdges.size())
             {
-                unsigned const Flat = (unsigned)ColumnEdges.size() * Row + Col;
-                if (Flat < Cells.size())
-                    Cell = &Cells[Flat];
+                unsigned const flat = (unsigned)m_ColumnEdges.size() * row + col;
+                if (flat < m_Cells.size())
+                    cell = &m_Cells[flat];
             }
-            if (Cell == nullptr || *Cell == nullptr)
+            if (cell == nullptr || *cell == nullptr)
                 continue;
 
             // Cell transform = this transform * (identity, (column edge, row edge, 0)).
-            Transform Offset;
-            Win3DIdentityRotation3x3(&Offset.Rotation);
-            Offset.Translation = {ColumnEdges[Col], RowEdges[Row], 0.0f};
-            Transform World;
-            UiTableMath()->MulTransform(World, Placement,
-                                        Offset);
-            Transform const Copy = World;
-            (*Cell)->SetTransform(&Copy);
+            Transform offset;
+            Win3DIdentityRotation3X3(&offset.rotation);
+            offset.translation = {m_ColumnEdges[col], m_RowEdges[row], 0.0f};
+            Transform world;
+            UITableMath()->MulTransform(world, placement,
+                                        offset);
+            Transform const copy = world;
+            (*cell)->SetTransform(&copy);
 
-            float const ColumnWidth = Col < (unsigned)ColumnEdges.size() - 1
-                                          ? ColumnEdges[Col + 1] - ColumnEdges[Col]
-                                          : Width - ColumnEdges[Col];
-            (*Cell)->SetNormSize(ColumnWidth, RowHeight);
-            (*Cell)->EnsureSurface();
+            float const columnWidth = col < (unsigned)m_ColumnEdges.size() - 1
+                                          ? m_ColumnEdges[col + 1] - m_ColumnEdges[col]
+                                          : m_Width - m_ColumnEdges[col];
+            (*cell)->SetNormSize(columnWidth, rowHeight);
+            (*cell)->EnsureSurface();
         }
     }
 }
 
-bool UiTable::Create(Win3D* NewParent, void* Data)
+bool CUITable::Create(CWin3D* newParent, void* data)
 {
     // LAB_00598490
-    Win3DReparent(this, NewParent);
+    Win3DReparent(this, newParent);
     Win3DRegister(this);
-    Flags = (unsigned char)((Flags & ~kWin3DUnregistered) | kWin3DActive | kWin3DVisible);
-    if (Data != nullptr)
+    m_Flags = (unsigned char)((m_Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
+    if (data != nullptr)
     {
-        // FUiPayloadTable: {Right, Bottom, rows, columns}.
-        float const* const Size = static_cast<float const*>(Data);
-        int const* const Counts = static_cast<int const*>(Data);
-        Width = Size[0];
-        Height = Size[1];
-        RowEdges.resize((unsigned)Counts[2], 0.0f);
-        ColumnEdges.resize((unsigned)Counts[3], 0.0f);
-        Cells.resize((unsigned)Counts[3] * (unsigned)Counts[2],
+        // UIPayloadTable: {Right, Bottom, rows, columns}.
+        float const* const size = static_cast<float const*>(data);
+        int const* const counts = static_cast<int const*>(data);
+        m_Width = size[0];
+        m_Height = size[1];
+        m_RowEdges.resize((unsigned)counts[2], 0.0f);
+        m_ColumnEdges.resize((unsigned)counts[3], 0.0f);
+        m_Cells.resize((unsigned)counts[3] * (unsigned)counts[2],
                      nullptr);
-        FUiTableRow const Prototype(1, 1);
-        Rows.resize((unsigned)Counts[2], Prototype);
+        UITableRow const prototype(1, 1);
+        m_Rows.resize((unsigned)counts[2], prototype);
     }
 
     // Evenly spaced edges: rows going down from 0, columns going right from 0. No Layout here.
-    if (ColumnEdges.size() <= 0 || RowEdges.empty() || RowEdges.size() <= 0)
+    if (m_ColumnEdges.size() <= 0 || m_RowEdges.empty() || m_RowEdges.size() <= 0)
         return true;
 
-    float const RowStep = (float)(
-        Height / (double)(unsigned)RowEdges.size());
-    float const ColumnStep = (float)(
-        Width / (double)(unsigned)ColumnEdges.size());
-    for (unsigned I = 0; !RowEdges.empty() && I < RowEdges.size(); ++I)
-        RowEdges[I] = (float)(-((double)I * RowStep));
-    for (unsigned I = 0; !ColumnEdges.empty() && I < ColumnEdges.size(); ++I)
-        ColumnEdges[I] = (float)((double)I * ColumnStep);
+    float const rowStep = (float)(
+        m_Height / (double)(unsigned)m_RowEdges.size());
+    float const columnStep = (float)(
+        m_Width / (double)(unsigned)m_ColumnEdges.size());
+    for (unsigned i = 0; !m_RowEdges.empty() && i < m_RowEdges.size(); ++i)
+        m_RowEdges[i] = (float)(-((double)i * rowStep));
+    for (unsigned i = 0; !m_ColumnEdges.empty() && i < m_ColumnEdges.size(); ++i)
+        m_ColumnEdges[i] = (float)((double)i * columnStep);
     return true;
 }
 
-void UiTable::SetTransform(Transform const* NewXform)
+void CUITable::SetTransform(Transform const* newXform)
 {
     // LAB_005987e0: both setters are virtual calls; then the inverse and a full Layout.
-    SetOrientation(&NewXform->Rotation);
-    SetPosition(&NewXform->Translation);
-    float W = 0.0f;
-    Transform Inverse;
-    UiTableMath()->GeneralInverse(Inverse, W, Placement);
-    InverseTransform = Inverse;
+    SetOrientation(&newXform->rotation);
+    SetPosition(&newXform->translation);
+    float w = 0.0f;
+    Transform inverse;
+    UITableMath()->GeneralInverse(inverse, w, placement);
+    m_InverseTransform = inverse;
     Layout(0, 0, 0, 0);
 }
 
-void UiTable::SetPosition(Vector const* NewPosition)
+void CUITable::SetPosition(Vector const* newPosition)
 {
     // LAB_00598850.
-    Position = *NewPosition;
-    float W = 0.0f;
-    Transform Inverse;
-    UiTableMath()->GeneralInverse(Inverse, W, Placement);
-    InverseTransform = Inverse;
+    position = *newPosition;
+    float w = 0.0f;
+    Transform inverse;
+    UITableMath()->GeneralInverse(inverse, w, placement);
+    m_InverseTransform = inverse;
     Layout(0, 0, 0, 0);
 }
 
-void UiTable::Update()
+void CUITable::Update()
 {
     // LAB_005988c0.
-    Win3D::Update();
+    CWin3D::Update();
 
-    if (Win3DGetCapture() == this && bDragging != 0)
+    if (Win3DGetCapture() == this && m_Dragging != 0)
     {
         // Dragging an edge: follow the mouse with the grab offset kept.
-        Vector Ray;
-        Win3DGetMouseRay(&Ray);
-        Vector const Local = UiTableRayToLocal(this, &Ray);
-        if (bDragColumn != 0)
+        Vector ray;
+        Win3DGetMouseRay(&ray);
+        Vector const local = UITableRayToLocal(this, &ray);
+        if (m_DragColumn != 0)
         {
-            SetColumnEdge(DragEdge, Local.x + DragOffset);
-            SetCursor(ColumnResizeCursor);
+            SetColumnEdge(m_DragEdge, local.x + m_DragOffset);
+            SetCursor(m_ColumnResizeCursor);
         }
         else
         {
-            SetRowEdge(DragEdge, Local.y + DragOffset);
-            SetCursor(RowResizeCursor);
+            SetRowEdge(m_DragEdge, local.y + m_DragOffset);
+            SetCursor(m_RowResizeCursor);
         }
         return;
     }
     if (Win3DGetCapture() != nullptr)
         return;
 
-    Vector Ray;
-    Win3DGetMouseRay(&Ray);
-    Vector const Local = UiTableRayToLocal(this, &Ray);
-    bHovered = 0;
-    bDragArmed = 0;
-    bDragging = 0;
+    Vector ray;
+    Win3DGetMouseRay(&ray);
+    Vector const local = UITableRayToLocal(this, &ray);
+    m_Hovered = 0;
+    m_DragArmed = 0;
+    m_Dragging = 0;
     // Outside the table: nothing more, no SetCursor either.
-    if (!(Local.x >= 0.0f))
+    if (!(local.x >= 0.0f))
         return;
-    if (!(Local.x < Width))
+    if (!(local.x < m_Width))
         return;
-    if (!(Local.y <= 0.0f))
+    if (!(local.y <= 0.0f))
         return;
-    float const Bottom = -Height;
-    if (!(Local.y > Bottom))
+    float const bottom = -m_Height;
+    if (!(local.y > bottom))
         return;
 
-    if (bColumnsResizable != 0)
+    if (m_ColumnsResizable != 0)
     {
-        for (unsigned I = 1; !ColumnEdges.empty() && I < ColumnEdges.size(); ++I)
+        for (unsigned i = 1; !m_ColumnEdges.empty() && i < m_ColumnEdges.size(); ++i)
         {
-            float const Edge = ColumnEdges[I];
-            if (!(GrabDistance > fabs((double)Local.x - Edge)))
+            float const edge = m_ColumnEdges[i];
+            if (!(m_GrabDistance > fabs((double)local.x - edge)))
                 continue;
 
-            SetCursor(ColumnResizeCursor);
-            DragEdge = I;
-            bDragArmed = 1;
-            DragOffset = Edge - Local.x;
-            bDragColumn = 1;
+            SetCursor(m_ColumnResizeCursor);
+            m_DragEdge = i;
+            m_DragArmed = 1;
+            m_DragOffset = edge - local.x;
+            m_DragColumn = 1;
             return;
         }
     }
 
-    unsigned I = 0;
-    while (!RowEdges.empty() && I < RowEdges.size())
+    unsigned i = 0;
+    while (!m_RowEdges.empty() && i < m_RowEdges.size())
     {
-        float const Edge = RowEdges[I];
-        float const Next = I + 1 < RowEdges.size() ? RowEdges[I + 1] : Bottom;
-        if (bRowsResizable != 0 && I > 0
-            && GrabDistance > fabs((double)Local.y - Edge))
+        float const edge = m_RowEdges[i];
+        float const next = i + 1 < m_RowEdges.size() ? m_RowEdges[i + 1] : bottom;
+        if (m_RowsResizable != 0 && i > 0
+            && m_GrabDistance > fabs((double)local.y - edge))
         {
-            SetCursor(RowResizeCursor);
-            DragEdge = I;
-            bDragColumn = 0;
-            DragOffset = Edge - Local.y;
-            bDragArmed = 1;
+            SetCursor(m_RowResizeCursor);
+            m_DragEdge = i;
+            m_DragColumn = 0;
+            m_DragOffset = edge - local.y;
+            m_DragArmed = 1;
             return;
         }
         // Above this edge, at or below the next one, or unordered: next row.
-        if (!(Local.y <= Edge) || !(Local.y > Next))
+        if (!(local.y <= edge) || !(local.y > next))
         {
-            ++I;
+            ++i;
             continue;
         }
-        if (!RowEdges.empty() && I < RowEdges.size() && Rows[I].bHoverable != 0)
+        if (!m_RowEdges.empty() && i < m_RowEdges.size() && m_Rows[i].hoverable != 0)
         {
-            HoveredRow = I;
-            bHovered = 1;
+            m_HoveredRow = i;
+            m_Hovered = 1;
         }
         break;
     }
-    SetCursor(DefaultCursor);
+    SetCursor(m_DefaultCursor);
 }
 
-void UiTable::Draw()
+void CUITable::Draw()
 {
     // FUN_00598c40
-    Win3DBindModelview(nullptr, &Placement);
-    UiTableSetDrawStates();
-    if (bSelected != 0)
-        UiTableDrawRowQuad(this, SelectedRgba, SelectedRow);
-    if (bHovered != 0)
-        UiTableDrawRowQuad(this, HoveredRgba, HoveredRow);
+    Win3DBindModelview(nullptr, &placement);
+    UITableSetDrawStates();
+    if (m_Selected != 0)
+        UITableDrawRowQuad(this, m_SelectedRGBA, m_SelectedRow);
+    if (m_Hovered != 0)
+        UITableDrawRowQuad(this, m_HoveredRGBA, m_HoveredRow);
 
     DrawChildren();
 
-    Win3DBindModelview(nullptr, &Placement);
-    UiTableSetDrawStates();
-    Win3DColor4ubv(FrameRgba);
-    Win3DBegin(kWin3DLineLoop);
+    Win3DBindModelview(nullptr, &placement);
+    UITableSetDrawStates();
+    Win3DColor4Ubv(m_FrameRGBA);
+    Win3DBegin(WIN3D_LINE_LOOP);
     Win3DVertex3f(0.0f, 0.0f, 0.0f);
-    Win3DVertex3f(Width, 0.0f, 0.0f);
-    Win3DVertex3f(Width, -Height, 0.0f);
-    Win3DVertex3f(0.0f, -Height, 0.0f);
+    Win3DVertex3f(m_Width, 0.0f, 0.0f);
+    Win3DVertex3f(m_Width, -m_Height, 0.0f);
+    Win3DVertex3f(0.0f, -m_Height, 0.0f);
     Win3DEnd();
-    Win3DBegin(kWin3DLines);
-    for (unsigned I = 0; !RowEdges.empty() && I < RowEdges.size(); ++I)
+    Win3DBegin(WIN3D_LINES);
+    for (unsigned i = 0; !m_RowEdges.empty() && i < m_RowEdges.size(); ++i)
     {
-        Win3DVertex3f(0.0f, RowEdges[I], 0.0f);
-        Win3DVertex3f(Width, RowEdges[I], 0.0f);
+        Win3DVertex3f(0.0f, m_RowEdges[i], 0.0f);
+        Win3DVertex3f(m_Width, m_RowEdges[i], 0.0f);
     }
-    for (unsigned I = 0; !ColumnEdges.empty() && I < ColumnEdges.size(); ++I)
+    for (unsigned i = 0; !m_ColumnEdges.empty() && i < m_ColumnEdges.size(); ++i)
     {
-        Win3DVertex3f(ColumnEdges[I], 0.0f, 0.0f);
-        Win3DVertex3f(ColumnEdges[I], -Height, 0.0f);
+        Win3DVertex3f(m_ColumnEdges[i], 0.0f, 0.0f);
+        Win3DVertex3f(m_ColumnEdges[i], -m_Height, 0.0f);
     }
     Win3DEnd();
 }
 
-bool UiTable::MouseEvent(FWin3DMouseEvent const* Event)
+bool CUITable::MouseEvent(Win3DMouseEvent const* event)
 {
     // LAB_00599090
-    if (Event->Button == kWin3DMouseLeft)
+    if (event->button == WIN3D_MOUSE_LEFT)
     {
-        if (Event->Action == kWin3DMousePress)
+        if (event->action == WIN3D_MOUSE_PRESS)
         {
-            if (bHovered != 0)
+            if (m_Hovered != 0)
             {
                 // Press on the hovered row: select it when it is both selectable and hoverable.
-                unsigned const Row = HoveredRow;
-                if (!RowEdges.empty() && Row < RowEdges.size() && Rows[Row].bSelectable != 0
-                    && Rows[Row].bHoverable != 0)
+                unsigned const row = m_HoveredRow;
+                if (!m_RowEdges.empty() && row < m_RowEdges.size() && m_Rows[row].selectable != 0
+                    && m_Rows[row].hoverable != 0)
                 {
-                    SelectedRow = Row;
-                    bSelected = 1;
+                    m_SelectedRow = row;
+                    m_Selected = 1;
                 }
                 return true;
             }
-            if (bDragArmed != 0)
+            if (m_DragArmed != 0)
             {
                 // Press on an edge: take the capture and start dragging.
                 Win3DPushCapture(this);
-                bDragging = 1;
+                m_Dragging = 1;
                 return true;
             }
         }
-        else if (Win3DGetCapture() == this && bDragging != 0)
+        else if (Win3DGetCapture() == this && m_Dragging != 0)
         {
-            bDragging = 0;
+            m_Dragging = 0;
             Win3DRemoveCapture(this);
             return true;
         }
     }
     // Bubble to the parent, false at the root.
-    if (Parent != nullptr)
-        return Parent->MouseEvent(Event);
+    if (parent != nullptr)
+        return parent->MouseEvent(event);
     return false;
 }
 
-bool UiTable::HitTest(Vector const* Ray)
+bool CUITable::HitTest(Vector const* ray)
 {
     // LAB_00599160: the given ray on the table plane, in table space, inside
     // [0, Width) x (-Height, 0].
-    Vector const Local = UiTableRayToLocal(this, Ray);
-    if (!(Local.x >= 0.0f))
+    Vector const local = UITableRayToLocal(this, ray);
+    if (!(local.x >= 0.0f))
         return false;
-    if (!(Local.x < Width))
+    if (!(local.x < m_Width))
         return false;
-    if (!(Local.y <= 0.0f))
+    if (!(local.y <= 0.0f))
         return false;
-    if (!(-Height < Local.y))
+    if (!(-m_Height < local.y))
         return false;
     return true;
 }

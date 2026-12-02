@@ -22,50 +22,50 @@ namespace
 {
     // DAT_0067c278 — the seven-dword event record. DAT_0067c280 is its +0x08 (Modifiers) and
     // DAT_0067c290 its +0x18 byte; they are fields of this one record, not separate globals.
-    FHudCmdRecord G_HudCmdRecord = {};
+    HUDCmdRecord g_HUDCmdRecord = {};
 
     // DAT_0067c3ac — optional filter when Mode==1 (only matching handler ptr). Set by
-    // FUN_00577b40 (HudPushInputFocus), restored by FUN_00577c30 (HudPopInputFocus).
-    FHudCmdHandler* G_HudCmdMode1Filter = nullptr;
+    // FUN_00577b40 (HUDPushInputFocus), restored by FUN_00577c30 (HUDPopInputFocus).
+    CHUDCmdHandler* g_HUDCmdMode1Filter = nullptr;
 
     // DAT_0067c3a8 — the filters pushed aside by FUN_00577b40: a 0xc-byte std::list object
     // (allocator byte, head, size) allocated on the first push and freed by FUN_00577c30 as soon
     // as it runs empty.
-    std::list<FHudCmdHandler*>* G_HudCmdFocusStack = nullptr;
+    std::list<CHUDCmdHandler*>* g_HUDCmdFocusStack = nullptr;
 
     // DAT_0067c26c (allocator byte) / DAT_0067c270 (sentinel) / DAT_0067c274 (count) — the
     // cancel stack: handlers that FUN_00576360 pushed to receive USER_CANCEL (0xf) in mode 1.
     // Retail builds the list in the static initializer LAB_00576250 and frees it in the atexit
     // LAB_00576290, which also zeroes the count, so a handler destroyed later at exit finds
     // FUN_005762f0's count test at 0 and touches nothing. The port keeps that shape: the node
-    // list lives behind a pointer and FHudCmdCancelStackLifetime plays both thunks.
-    std::list<FHudCmdHandler*>* G_HudCmdCancelNodes = nullptr;
-    int G_HudCmdCancelCount = 0;
+    // list lives behind a pointer and HUDCmdCancelStackLifetime plays both thunks.
+    std::list<CHUDCmdHandler*>* g_HUDCmdCancelNodes = nullptr;
+    int g_HUDCmdCancelCount = 0;
 
-    struct FHudCmdCancelStackLifetime
+    struct HUDCmdCancelStackLifetime
     {
-        FHudCmdCancelStackLifetime()
+        HUDCmdCancelStackLifetime()
         {
             // LAB_00576250: empty sentinel into DAT_0067c270, DAT_0067c274 = 0.
-            G_HudCmdCancelNodes = new std::list<FHudCmdHandler*>();
-            G_HudCmdCancelCount = 0;
+            g_HUDCmdCancelNodes = new std::list<CHUDCmdHandler*>();
+            g_HUDCmdCancelCount = 0;
         }
-        ~FHudCmdCancelStackLifetime()
+        ~HUDCmdCancelStackLifetime()
         {
             // LAB_00576290: free every node and the sentinel, zero both globals.
-            delete G_HudCmdCancelNodes;
-            G_HudCmdCancelNodes = nullptr;
-            G_HudCmdCancelCount = 0;
+            delete g_HUDCmdCancelNodes;
+            g_HUDCmdCancelNodes = nullptr;
+            g_HUDCmdCancelCount = 0;
         }
     };
-    FHudCmdCancelStackLifetime G_HudCmdCancelStackLifetime;
+    HUDCmdCancelStackLifetime g_HUDCmdCancelStackLifetime;
 
     // DAT_0067c3a4 — multimap MsgId → Handler* (retail VC6 _Tree with the _Multi byte set at
     // +0xc by FUN_00575e00; port: vector kept sorted by MsgId, equal ids in insertion order).
-    struct FHudCmdRegEntry
+    struct HUDCmdRegEntry
     {
-        unsigned MsgId;
-        FHudCmdHandler* Handler;
+        unsigned msgID;
+        CHUDCmdHandler* handler;
     };
 
     // Retail's DAT_0067c3a4 is a pointer to a tree allocated on the first insert (FUN_00575e00),
@@ -73,309 +73,309 @@ namespace
     // handler does, from LAB_0059d060). The port keeps that shape: a pointer, zero before any
     // dynamic initializer runs, allocated on first use, and freed again (pointer zeroed) when the
     // last registration goes (FUN_00576190 / FUN_00576010 tail).
-    std::vector<FHudCmdRegEntry>* G_HudCmdRegistryPtr = nullptr;
+    std::vector<HUDCmdRegEntry>* g_HUDCmdRegistryPtr = nullptr;
 
-    void EnsureHudCmdRegistry()
+    void EnsureHUDCmdRegistry()
     {
         // FUN_00575e00's lazy header allocation.
-        if (G_HudCmdRegistryPtr == nullptr)
-            G_HudCmdRegistryPtr = new std::vector<FHudCmdRegEntry>();
+        if (g_HUDCmdRegistryPtr == nullptr)
+            g_HUDCmdRegistryPtr = new std::vector<HUDCmdRegEntry>();
     }
 
     // FUN_00576190 body, also inlined as the middle of FUN_00576010: erase every node whose
     // +0x10 is Handler, then free the tree when it is empty.
-    void EraseAllRegistrations(FHudCmdHandler* Handler)
+    void EraseAllRegistrations(CHUDCmdHandler* handler)
     {
-        if (G_HudCmdRegistryPtr == nullptr)
+        if (g_HUDCmdRegistryPtr == nullptr)
             return;
-        std::vector<FHudCmdRegEntry>& Registry = *G_HudCmdRegistryPtr;
-        std::vector<FHudCmdRegEntry>::iterator It = Registry.begin();
-        while (It != Registry.end())
+        std::vector<HUDCmdRegEntry>& registry = *g_HUDCmdRegistryPtr;
+        std::vector<HUDCmdRegEntry>::iterator it = registry.begin();
+        while (it != registry.end())
         {
-            if (It->Handler == Handler)
-                It = Registry.erase(It);
+            if (it->handler == handler)
+                it = registry.erase(it);
             else
-                ++It;
+                ++it;
         }
         // An empty tree is freed and DAT_0067c3a4 zeroed.
-        if (Registry.empty())
+        if (registry.empty())
         {
-            delete G_HudCmdRegistryPtr;
-            G_HudCmdRegistryPtr = nullptr;
+            delete g_HUDCmdRegistryPtr;
+            g_HUDCmdRegistryPtr = nullptr;
         }
     }
 }
 
 // FUN_005760d0 — register Handler for MsgId into DAT_0067c3a4 multimap (after existing entries
 // with the same id; duplicates allowed).
-void EventHandler::RegisterEvent(unsigned MsgId)
+void CEventHandler::RegisterEvent(unsigned msgID)
 {
     // FUN_005760d0 → FUN_00575e00: multimap insert. An equal key goes right, so the new entry
     // lands after every existing entry with the same id. The _Multi byte skips the duplicate
     // check: the same handler may be registered twice for one id.
-    EnsureHudCmdRegistry();
+    EnsureHUDCmdRegistry();
 
-    FHudCmdRegEntry Entry;
-    Entry.MsgId = MsgId;
-    Entry.Handler = this;
+    HUDCmdRegEntry entry;
+    entry.msgID = msgID;
+    entry.handler = this;
 
-    std::vector<FHudCmdRegEntry>& Registry = *G_HudCmdRegistryPtr;
-    std::vector<FHudCmdRegEntry>::iterator It = Registry.begin();
-    while (It != Registry.end() && (int)It->MsgId <= (int)MsgId)
-        ++It;
-    Registry.insert(It, Entry);
+    std::vector<HUDCmdRegEntry>& registry = *g_HUDCmdRegistryPtr;
+    std::vector<HUDCmdRegEntry>::iterator it = registry.begin();
+    while (it != registry.end() && (int)it->msgID <= (int)msgID)
+        ++it;
+    registry.insert(it, entry);
 }
 
 // FUN_005760f0 — erase Handler's entries for one MsgId (the tree is kept even if it empties).
-void EventHandler::UnregisterEvent(unsigned MsgId)
+void CEventHandler::UnregisterEvent(unsigned msgID)
 {
     // FUN_005760f0: erase the nodes of equal_range(MsgId) whose +0x10 is this handler. The tree
     // is not freed here even when it empties.
-    if (G_HudCmdRegistryPtr == nullptr)
+    if (g_HUDCmdRegistryPtr == nullptr)
         return;
-    std::vector<FHudCmdRegEntry>& Registry = *G_HudCmdRegistryPtr;
-    std::vector<FHudCmdRegEntry>::iterator It = Registry.begin();
-    while (It != Registry.end())
+    std::vector<HUDCmdRegEntry>& registry = *g_HUDCmdRegistryPtr;
+    std::vector<HUDCmdRegEntry>::iterator it = registry.begin();
+    while (it != registry.end())
     {
-        if (It->MsgId == MsgId && It->Handler == this)
-            It = Registry.erase(It);
+        if (it->msgID == msgID && it->handler == this)
+            it = registry.erase(it);
         else
-            ++It;
+            ++it;
     }
 }
 
 // FUN_00576190 — erase every entry whose handler == Handler; free the tree once it is empty.
-void EventHandler::UnregisterAllEvents()
+void CEventHandler::UnregisterAllEvents()
 {
     // FUN_00576190.
     EraseAllRegistrations(this);
 }
 
-void EventHandler::RemoveCancelHandler(int Skip)
+void CEventHandler::RemoveCancelHandler(int skip)
 {
     // FUN_005762f0.
-    if (G_HudCmdCancelCount == 0)
+    if (g_HUDCmdCancelCount == 0)
         return;
-    if (G_HudCmdCancelNodes->empty())
+    if (g_HUDCmdCancelNodes->empty())
         return;
     // Skip the first Skip nodes holding Handler, unlink every later one.
-    std::list<FHudCmdHandler*>::iterator It = G_HudCmdCancelNodes->begin();
-    while (It != G_HudCmdCancelNodes->end())
+    std::list<CHUDCmdHandler*>::iterator it = g_HUDCmdCancelNodes->begin();
+    while (it != g_HUDCmdCancelNodes->end())
     {
-        if (*It == this)
+        if (*it == this)
         {
-            if (Skip != 0)
+            if (skip != 0)
             {
-                Skip = Skip - 1;
-                ++It;
+                skip = skip - 1;
+                ++it;
                 continue;
             }
-            It = G_HudCmdCancelNodes->erase(It);
-            G_HudCmdCancelCount = G_HudCmdCancelCount - 1;
+            it = g_HUDCmdCancelNodes->erase(it);
+            g_HUDCmdCancelCount = g_HUDCmdCancelCount - 1;
             continue;
         }
-        ++It;
+        ++it;
     }
 }
 
-void EventHandler::PushCancelHandler(int Skip)
+void CEventHandler::PushCancelHandler(int skip)
 {
     // FUN_00576360.
-    RemoveCancelHandler(Skip);
-    G_HudCmdCancelNodes->push_back(this);
-    G_HudCmdCancelCount = G_HudCmdCancelCount + 1;
+    RemoveCancelHandler(skip);
+    g_HUDCmdCancelNodes->push_back(this);
+    g_HUDCmdCancelCount = g_HUDCmdCancelCount + 1;
 }
 
-EventHandler::~EventHandler()
+CEventHandler::~CEventHandler()
 {
     // FUN_00576010 — the Event::Handler base destructor (vptr 005cbed8); FUN_00576190's erase is
     // inlined.
-    HudPopInputFocus(this);
+    HUDPopInputFocus(this);
     EraseAllRegistrations(this);
     RemoveCancelHandler(0);
 }
 
-int HudDispatchCommand(unsigned MsgId, int Mode)
+int HUDDispatchCommand(unsigned msgID, int mode)
 {
     // FUN_00576410. No tree -> false, before the record is touched.
-    if (G_HudCmdRegistryPtr == nullptr)
+    if (g_HUDCmdRegistryPtr == nullptr)
         return 0;
-    std::vector<FHudCmdRegEntry>& Registry = *G_HudCmdRegistryPtr;
+    std::vector<HUDCmdRegEntry>& registry = *g_HUDCmdRegistryPtr;
 
-    G_HudCmdRecord.MsgId = MsgId;
+    g_HUDCmdRecord.msgID = msgID;
 
     // equal_range on MsgId, with the Mode 1 filter DAT_0067c3ac. The handlers go into a
     // 32-slot stack buffer with no bound check, as in retail (never more than 32 per id).
-    FHudCmdHandler* Collected[32];
-    int Count = 0;
-    for (size_t Index = 0; Index < Registry.size(); ++Index)
+    CHUDCmdHandler* collected[32];
+    int count = 0;
+    for (size_t index = 0; index < registry.size(); ++index)
     {
-        FHudCmdRegEntry const& Entry = Registry[Index];
-        if (Entry.MsgId != MsgId)
+        HUDCmdRegEntry const& entry = registry[index];
+        if (entry.msgID != msgID)
             continue;
-        if (Mode == 1 && G_HudCmdMode1Filter != nullptr &&
-            Entry.Handler != G_HudCmdMode1Filter)
+        if (mode == 1 && g_HUDCmdMode1Filter != nullptr &&
+            entry.handler != g_HUDCmdMode1Filter)
             continue;
-        Collected[Count] = Entry.Handler;
-        Count = Count + 1;
+        collected[count] = entry.handler;
+        count = count + 1;
     }
 
     // Called in reverse order; non-zero consumes.
-    for (int Index = Count - 1; Index >= 0; --Index)
+    for (int index = count - 1; index >= 0; --index)
     {
-        FHudCmdHandler* Handler = Collected[Index];
-        bool const Handled = Handler->OnEvent(MsgId);
-        if (Handled != 0)
+        CHUDCmdHandler* handler = collected[index];
+        bool const handled = handler->OnEvent(msgID);
+        if (handled != 0)
             return 1;
     }
 
     // Mode 1, USER_CANCEL (0xf), a key-down event and a non-empty cancel stack (DAT_0067c274).
-    if (Mode != 1 || MsgId != USER_CANCEL)
+    if (mode != 1 || msgID != USER_CANCEL)
         return 0;
-    if (G_HudCmdRecord.bKeyDown == 0)
+    if (g_HUDCmdRecord.keyDown == 0)
         return 0;
-    if (G_HudCmdCancelCount <= 0)
+    if (g_HUDCmdCancelCount <= 0)
         return 0;
 
     // The last pushed handler is unlinked and called with 0x10; its answer is ignored and the
     // event counts as consumed.
-    FHudCmdHandler* const Cancelled = G_HudCmdCancelNodes->back();
-    G_HudCmdCancelNodes->pop_back();
-    G_HudCmdCancelCount = G_HudCmdCancelCount - 1;
-    Cancelled->OnEvent(USER_STACKABLE_CANCEL);
+    CHUDCmdHandler* const cancelled = g_HUDCmdCancelNodes->back();
+    g_HUDCmdCancelNodes->pop_back();
+    g_HUDCmdCancelCount = g_HUDCmdCancelCount - 1;
+    cancelled->OnEvent(USER_STACKABLE_CANCEL);
     return 1;
 }
 
-int HudPostCommand(unsigned MsgId, int bSkipMods)
+int HUDPostCommand(unsigned msgID, int skipMods)
 {
     // FUN_005763b0, tail-jumping FUN_00576410(msgId, 0).
-    if (bSkipMods == 0)
+    if (skipMods == 0)
     {
-        memset(&G_HudCmdRecord, 0, sizeof(G_HudCmdRecord));
+        memset(&g_HUDCmdRecord, 0, sizeof(g_HUDCmdRecord));
 
-        unsigned Mods = 0;
+        unsigned mods = 0;
         if ((GetKeyState(VK_SHIFT) & 0x8000) != 0)
-            Mods = Mods | 1;
+            mods = mods | 1;
         if ((GetKeyState(VK_CONTROL) & 0x8000) != 0)
-            Mods = Mods | 4;
+            mods = mods | 4;
         if ((GetKeyState(VK_MENU) & 0x8000) != 0)
-            Mods = Mods | 0x10;
+            mods = mods | 0x10;
 
-        G_HudCmdRecord.Modifiers = Mods;
-        G_HudCmdRecord.bKeyDown = 1;
+        g_HUDCmdRecord.modifiers = mods;
+        g_HUDCmdRecord.keyDown = 1;
     }
 
-    return HudDispatchCommand(MsgId, 0);
+    return HUDDispatchCommand(msgID, 0);
 }
 
-void HudPushInputFocus(FHudCmdHandler* Handler)
+void HUDPushInputFocus(CHUDCmdHandler* handler)
 {
     // FUN_00577b40.
-    if (G_HudCmdMode1Filter != nullptr)
+    if (g_HUDCmdMode1Filter != nullptr)
     {
         // The stack object is allocated on first use.
-        if (G_HudCmdFocusStack == nullptr)
-            G_HudCmdFocusStack = new std::list<FHudCmdHandler*>();
-        G_HudCmdFocusStack->push_back(G_HudCmdMode1Filter);
+        if (g_HUDCmdFocusStack == nullptr)
+            g_HUDCmdFocusStack = new std::list<CHUDCmdHandler*>();
+        g_HUDCmdFocusStack->push_back(g_HUDCmdMode1Filter);
     }
-    G_HudCmdMode1Filter = Handler;
+    g_HUDCmdMode1Filter = handler;
 }
 
-void HudPopInputFocus(FHudCmdHandler* Handler)
+void HUDPopInputFocus(CHUDCmdHandler* handler)
 {
     // FUN_00577c30.
-    if (G_HudCmdMode1Filter == Handler)
+    if (g_HUDCmdMode1Filter == handler)
     {
-        if (G_HudCmdFocusStack == nullptr)
+        if (g_HUDCmdFocusStack == nullptr)
         {
-            G_HudCmdMode1Filter = nullptr;
+            g_HUDCmdMode1Filter = nullptr;
             return;
         }
         // The last pushed filter comes back.
-        G_HudCmdMode1Filter = G_HudCmdFocusStack->back();
-        G_HudCmdFocusStack->pop_back();
+        g_HUDCmdMode1Filter = g_HUDCmdFocusStack->back();
+        g_HUDCmdFocusStack->pop_back();
     }
     else
     {
         // Not the active filter: unlink the first stacked node holding it, if any.
-        if (G_HudCmdFocusStack == nullptr)
+        if (g_HUDCmdFocusStack == nullptr)
             return;
-        std::list<FHudCmdHandler*>::iterator It = G_HudCmdFocusStack->begin();
-        for (; It != G_HudCmdFocusStack->end(); ++It)
+        std::list<CHUDCmdHandler*>::iterator it = g_HUDCmdFocusStack->begin();
+        for (; it != g_HUDCmdFocusStack->end(); ++it)
         {
-            if (*It == Handler)
+            if (*it == handler)
             {
-                G_HudCmdFocusStack->erase(It);
+                g_HUDCmdFocusStack->erase(it);
                 break;
             }
         }
     }
 
     // An empty stack is freed and the pointer cleared.
-    if (G_HudCmdFocusStack != nullptr && G_HudCmdFocusStack->empty())
+    if (g_HUDCmdFocusStack != nullptr && g_HUDCmdFocusStack->empty())
     {
-        delete G_HudCmdFocusStack;
-        G_HudCmdFocusStack = nullptr;
+        delete g_HUDCmdFocusStack;
+        g_HUDCmdFocusStack = nullptr;
     }
 }
 
-FHudCmdHandler* HudGetInputFocus()
+CHUDCmdHandler* HUDGetInputFocus()
 {
     // FUN_00577d50.
-    return G_HudCmdMode1Filter;
+    return g_HUDCmdMode1Filter;
 }
 
-FHudCmdRecord* HudCommandRecord()
+HUDCmdRecord* HUDCommandRecord()
 {
     // FUN_00576240.
-    return &G_HudCmdRecord;
+    return &g_HUDCmdRecord;
 }
 
-bool SpaceSendCommand(FSpaceCommand* Command)
+bool SpaceSendCommand(SpaceCommand* command)
 {
     // FUN_0054bcb0. DAT_00678ba0 is the "controller exists" byte.
     if (!IsSpaceCameraControllerReady())
         return false;
 
     // DAT_00679738 is re-read before every use, as retail does.
-    FGameCamera* Camera = GetActiveSpaceCamera();
-    if (Camera != nullptr)
+    CGameCamera* camera = GetActiveSpaceCamera();
+    if (camera != nullptr)
     {
         // Slot 0x70; the result is ignored, but a record whose id it cleared to 0 is consumed.
-        Camera->HandleCommand70(Command);
-        if (Command->Id == 0)
+        camera->HandleCommand70(command);
+        if (command->id == 0)
             return true;
 
         // Slot 0x74; non-zero consumes the record.
-        Camera = GetActiveSpaceCamera();
-        if (Camera->HandleCommand74(Command) != 0)
+        camera = GetActiveSpaceCamera();
+        if (camera->HandleCommand74(command) != 0)
             return true;
 
-        Camera = GetActiveSpaceCamera();
+        camera = GetActiveSpaceCamera();
     }
 
     // Ids up to 0xe stop here, unconsumed.
-    if (Command->Id <= (int)USER_EVENTS)
+    if (command->id <= (int)USER_EVENTS)
         return false;
 
-    if (Camera == nullptr)
+    if (camera == nullptr)
         return true;
 
-    // The camera's watched object, when it is a ship (ManagerKind 1), gets the record through
+    // The camera's watched object, when it is a ship (m_ManagerKind 1), gets the record through
     // its slot 115 (+0x1cc; the ship's FUN_00544d70 over EquippedObj's FUN_00534460), result
-    // ignored. FSpaceCommand here is FCliEquipFirePacket on the object side.
-    FGameCamera* const GameCamera = Camera;
-    unsigned char* const Held = const_cast<unsigned char*>(
-        reinterpret_cast<unsigned char const*>(GameCamera->Watched.target()));
-    if (Held == nullptr)
+    // ignored. SpaceCommand here is CliEquipFirePacket on the object side.
+    CGameCamera* const gameCamera = camera;
+    unsigned char* const held = const_cast<unsigned char*>(
+        reinterpret_cast<unsigned char const*>(gameCamera->m_Watched.Target()));
+    if (held == nullptr)
         return true;
 
-    FClientGameobj* const Object = reinterpret_cast<FClientGameobj*>(Held - 8);
-    // ManagerKind 1 is the ship bucket: the object is an FClientShipGameobj, whose
-    // slot 115 is FClientEquippedObj::HandleEquipMsg (overridden by the ship).
-    if (Object != nullptr && Object->ManagerKind == EClientGameobjKind::Ship)
-        static_cast<FClientShipGameobj*>(Object)->HandleEquipMsg(
-            reinterpret_cast<FCliEquipFirePacket const*>(Command));
+    CClientGameobj* const object = reinterpret_cast<CClientGameobj*>(held - 8);
+    // m_ManagerKind 1 is the ship bucket: the object is an CClientShipGameobj, whose
+    // slot 115 is CClientEquippedObj::HandleEquipMsg (overridden by the ship).
+    if (object != nullptr && object->m_ManagerKind == ClientGameobjKind::SHIP)
+        static_cast<CClientShipGameobj*>(object)->HandleEquipMsg(
+            reinterpret_cast<CliEquipFirePacket const*>(command));
 
     // Every path past the id test answers true.
     return true;

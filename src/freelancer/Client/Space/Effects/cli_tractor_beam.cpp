@@ -6,15 +6,15 @@
 
 #include "Space/Effects/cli_tractor_beam.h"
 
-#include "Space/Effects/client_equip_fx.h"   // FClientEquip
+#include "Space/Effects/client_equip_fx.h"   // CClientEquip
 #include "Space/Effects/effect_type_info.h"  // EFT_TRACTORBEAM
-#include "Space/Cameras/space_camera.h"      // FSpaceCamera
-#include "Common/Graphics/texture_shapes.h"    // G_EffectShapeDB (DAT_00674f24)
+#include "Space/Cameras/space_camera.h"      // CSpaceCamera
+#include "Common/Graphics/texture_shapes.h"    // g_EffectShapeDB (DAT_00674f24)
 #include "Interface/win3d_immediate.h"   // Win3DDrawFuzzyLine (FUN_00423be0), state setters
 #include "Interface/win3d_render.h"      // Win3DApplyCamera (FUN_00422950)
 
 #include "common_cequip.h"     // CETractor, CEquip::IsFunctioning
-#include "common_archetype.h"  // Archetype::Tractor::MaxLength (+0x70)
+#include "common_archetype.h"  // Archetype::Tractor::m_MaxLength (+0x70)
 #include "common_cobject.h"    // CLoot
 #include "common_csys.h"       // LookMatrixYup, Acquire3DMathEngine (FUN_005b73e0)
 #include "x86math.h"
@@ -28,266 +28,266 @@
 namespace
 {
     // DAT_005c7f68 (0x3b808081): 1/255.
-    constexpr float kByteToUnit = 1.0f / 255.0f;
+    constexpr float BYTE_TO_UNIT = 1.0f / 255.0f;
 
     // The tractor effect's type bucket, EFT_TRACTORBEAM.
-    constexpr unsigned kTractorBeamEffectType = EFT_TRACTORBEAM;
+    constexpr unsigned TRACTOR_BEAM_EFFECT_TYPE = EFT_TRACTORBEAM;
 
     // LAB_00512da0's constants: DAT_005cf100 (0.2 as a double), DAT_005db708 (0.8 pi as a
     // double), DAT_005d3e08 (0.3f); the rest are immediates.
-    constexpr float kLineJitterScale = 0.2f;
-    constexpr float kBeamWidth = 5.0f;
-    constexpr double kLootRadiusScale = 0.2;
-    constexpr float kEndJitter = 0.5f;
-    constexpr double kSparkSpreadScale = 2.5132741928100586;
-    constexpr float kSparkPullBack = 0.3f;
-    constexpr float kTwoPi = 6.2831855f;
+    constexpr float LINE_JITTER_SCALE = 0.2f;
+    constexpr float BEAM_WIDTH = 5.0f;
+    constexpr double LOOT_RADIUS_SCALE = 0.2;
+    constexpr float END_JITTER = 0.5f;
+    constexpr double SPARK_SPREAD_SCALE = 2.5132741928100586;
+    constexpr float SPARK_PULL_BACK = 0.3f;
+    constexpr float TWO_PI = 6.2831855f;
 
     // DAT_005da778: 1/32767 as a float.
-    constexpr float kRandUnit = 1.0f / 32767.0f;
+    constexpr float RAND_UNIT = 1.0f / 32767.0f;
 
     // DAT_006751b0 -- the beam draw's 3DMathEngine, acquired on first use.
-    I3DMathEngine* G_TractorBeamMath = nullptr;
+    CI3DMathEngine* g_TractorBeamMath = nullptr;
 
     // FUN_0053ebe0: `rand() * Scale * DAT_005da778`, unrounded. Its only callers are in
     // LAB_00512da0.
-    double RandomScaled(float Scale)
+    double RandomScaled(float scale)
     {
-        return (double)rand() * Scale * kRandUnit;
+        return (double)rand() * scale * RAND_UNIT;
     }
 
     // [[this+0x6c]+4]: the wrapper's equipment, used as the CETractor without a cast.
-    CETractor* BeamTractor(FCliTractorBeam const* Self)
+    CETractor* BeamTractor(CCliTractorBeam const* self)
     {
-        return static_cast<CETractor*>(Self->Owner->Equip);
+        return static_cast<CETractor*>(self->m_Owner->m_Equip);
     }
 }
 
-float FCliTractorBeam::GetWorldPos(Vector* Out)
+float CCliTractorBeam::GetWorldPos(Vector* out)
 {
-    FCliTractorBeam* const Self = this;
+    CCliTractorBeam* const self = this;
     // LAB_005133b0: the source position; the radius is the arch's max_length (+0x70).
-    CETractor* const Tractor = BeamTractor(Self);
-    Vector const Source = Tractor->GetSourcePos();
-    *Out = Source;
-    return Tractor->TractorArch()->MaxLength;
+    CETractor* const tractor = BeamTractor(self);
+    Vector const source = tractor->GetSourcePos();
+    *out = source;
+    return tractor->TractorArch()->m_MaxLength;
 }
 
-unsigned char FCliTractorBeam::UpdateVisibility(float Dt, FSpaceCamera* Cam)
+unsigned char CCliTractorBeam::UpdateVisibility(float dt, CSpaceCamera* cam)
 {
-    FCliTractorBeam* const Self = this;
+    CCliTractorBeam* const self = this;
     // LAB_005133f0: FUN_004f7b50 with the camera only.
-    return Self->InCameraView(Cam);
+    return self->InCameraView(cam);
 }
 
-unsigned char FCliTractorBeam::BuildGeometry(FSpaceCamera* Cam)
+unsigned char CCliTractorBeam::BuildGeometry(CSpaceCamera* cam)
 {
-    FCliTractorBeam* const Self = this;
+    CCliTractorBeam* const self = this;
     // LAB_00512da0.
-    CETractor* const Tractor = BeamTractor(Self);
-    if (!Tractor->IsFunctioning())
+    CETractor* const tractor = BeamTractor(self);
+    if (!tractor->IsFunctioning())
         return 0;
 
     // The line record's fixed fields (the "line" texture without a null test). Retail leaves
     // the rest of its stack record unwritten until each draw fills it; the port
     // value-initialises it (no field is read before it is written).
-    Vector const Source = Tractor->GetSourcePos();
-    FWin3DFuzzyLine Line = {};
-    Line.Color.r = Self->Color.r;
-    Line.Color.g = Self->Color.g;
-    Line.Color.b = Self->Color.b;
-    Line.Texture = Self->LineShape->Texture;
-    Line.JitterScale = kLineJitterScale;
-    const Vector* const Eye = AsCamera(Cam)->GetPosition();
-    Line.EyePos = *Eye;
-    Line.SideScale = 1.0f;
+    Vector const source = tractor->GetSourcePos();
+    Win3DFuzzyLine line = {};
+    line.color.r = self->m_Color.r;
+    line.color.g = self->m_Color.g;
+    line.color.b = self->m_Color.b;
+    line.texture = self->m_LineShape->m_Texture;
+    line.jitterScale = LINE_JITTER_SCALE;
+    const Vector* const eye = AsCamera(cam)->GetPosition();
+    line.eyePos = *eye;
+    line.sideScale = 1.0f;
 
     Win3DSetDepthWrite(0);
-    Win3DDisable(kWin3DCullFace);
-    Win3DApplyCamera(AsCamera(Cam));
+    Win3DDisable(WIN3D_CULL_FACE);
+    Win3DApplyCamera(AsCamera(cam));
 
     // The drawn-arm count is tested before every arm (> 10), so at most eleven are drawn.
-    std::vector<TractorArm> const& Arms = Tractor->GetTractorArms();
-    int Drawn = 0;
-    for (size_t ArmIndex = 0; ArmIndex < Arms.size(); ++ArmIndex)
+    std::vector<TractorArm> const& arms = tractor->GetTractorArms();
+    int drawn = 0;
+    for (size_t armIndex = 0; armIndex < arms.size(); ++armIndex)
     {
-        if (Drawn > 10)
+        if (drawn > 10)
             break;
-        TractorArm const& Arm = Arms[ArmIndex];
+        TractorArm const& arm = arms[armIndex];
 
         // The watcher's Watchable and the CLoot 0x9c before it (GetTarget inlined); either null
         // skips the arm without counting it.
-        if (Arm.TargetWatch.target() == nullptr)
+        if (arm.m_TargetWatch.Target() == nullptr)
             continue;
-        CLoot* const Loot = Arm.GetTarget();
-        if (Loot == nullptr)
+        CLoot* const loot = arm.GetTarget();
+        if (loot == nullptr)
             continue;
 
         // The source -> tip distance (rounded to float) and the unit direction.
-        Vector const Tip = Arm.GetTipPos();
-        float const ToTip[3] = {Tip.x - Source.x, Tip.y - Source.y, Tip.z - Source.z};
-        float const TipDistance = (float)(
-            sqrt((double)ToTip[1] * ToTip[1] +
-                 (double)ToTip[2] * ToTip[2] +
-                 (double)ToTip[0] * ToTip[0]));
-        double const InvTipDistance = 1.0 / TipDistance;
-        float const TipDir[3] = {(float)(ToTip[0] * InvTipDistance),
-                                 (float)(ToTip[1] * InvTipDistance),
-                                 (float)(ToTip[2] * InvTipDistance)};
+        Vector const tip = arm.GetTipPos();
+        float const toTip[3] = {tip.x - source.x, tip.y - source.y, tip.z - source.z};
+        float const tipDistance = (float)(
+            sqrt((double)toTip[1] * toTip[1] +
+                 (double)toTip[2] * toTip[2] +
+                 (double)toTip[0] * toTip[0]));
+        double const invTipDistance = 1.0 / tipDistance;
+        float const tipDir[3] = {(float)(toTip[0] * invTipDistance),
+                                 (float)(toTip[1] * invTipDistance),
+                                 (float)(toTip[2] * invTipDistance)};
 
-        Vector const LootPos = Loot->WorldPosition;
-        float const ToLoot[3] = {LootPos.x - Source.x, LootPos.y - Source.y,
-                                 LootPos.z - Source.z};
-        float const LootDistance = (float)(
-            sqrt((double)ToLoot[1] * ToLoot[1] +
-                 (double)ToLoot[2] * ToLoot[2] +
-                 (double)ToLoot[0] * ToLoot[0]));
+        Vector const lootPos = loot->m_WorldPosition;
+        float const toLoot[3] = {lootPos.x - source.x, lootPos.y - source.y,
+                                 lootPos.z - source.z};
+        float const lootDistance = (float)(
+            sqrt((double)toLoot[1] * toLoot[1] +
+                 (double)toLoot[2] * toLoot[2] +
+                 (double)toLoot[0] * toLoot[0]));
 
         // Reach = distance to the loot's shell (0.2 x its physical radius), Excess = how far the
         // tip is beyond it.
-        Vector RadiusCentre;
-        float const Radius =
-            (float)(Loot->get_physical_radius_r(RadiusCentre) * kLootRadiusScale);
-        float const Reach = LootDistance - Radius;
-        Vector EndPoint = {Tip.x, Tip.y, Tip.z};
-        float const Excess = TipDistance - Reach;
+        Vector radiusCentre;
+        float const radius =
+            (float)(loot->GetPhysicalRadiusR(radiusCentre) * LOOT_RADIUS_SCALE);
+        float const reach = lootDistance - radius;
+        Vector endPoint = {tip.x, tip.y, tip.z};
+        float const excess = tipDistance - reach;
 
         // Strictly past the shell (not NaN) the end stops on it -- unscaled when |ToLoot|^2 is
         // exactly 0. z keeps its product unrounded into the sum; x and y are rounded first.
-        if (Excess > 0.0f)
+        if (excess > 0.0f)
         {
-            double const LootDistanceSq = (double)ToLoot[1] * ToLoot[1] +
-                                          (double)ToLoot[2] * ToLoot[2] +
-                                          (double)ToLoot[0] * ToLoot[0];
-            float ShellX = ToLoot[0];
-            float ShellY = ToLoot[1];
-            double ShellZ = ToLoot[2];
-            if (LootDistanceSq != 0.0)
+            double const lootDistanceSq = (double)toLoot[1] * toLoot[1] +
+                                          (double)toLoot[2] * toLoot[2] +
+                                          (double)toLoot[0] * toLoot[0];
+            float shellX = toLoot[0];
+            float shellY = toLoot[1];
+            double shellZ = toLoot[2];
+            if (lootDistanceSq != 0.0)
             {
-                double const Scale = Reach / sqrt(LootDistanceSq);
-                ShellX = (float)(ToLoot[0] * Scale);
-                ShellY = (float)(ToLoot[1] * Scale);
-                ShellZ = ToLoot[2] * Scale;
+                double const scale = reach / sqrt(lootDistanceSq);
+                shellX = (float)(toLoot[0] * scale);
+                shellY = (float)(toLoot[1] * scale);
+                shellZ = toLoot[2] * scale;
             }
-            EndPoint.x = ShellX + Source.x;
-            EndPoint.y = ShellY + Source.y;
-            EndPoint.z = (float)(ShellZ + Source.z);
+            endPoint.x = shellX + source.x;
+            endPoint.y = shellY + source.y;
+            endPoint.z = (float)(shellZ + source.z);
         }
 
         // Two draws: the first (rounded) moves y, the second (unrounded) moves x.
-        float const JitterY = (float)RandomScaled(kEndJitter);
-        double const JitterX = RandomScaled(kEndJitter);
-        EndPoint.x = (float)(EndPoint.x + JitterX);
-        EndPoint.y = EndPoint.y + JitterY;
+        float const jitterY = (float)RandomScaled(END_JITTER);
+        double const jitterX = RandomScaled(END_JITTER);
+        endPoint.x = (float)(endPoint.x + jitterX);
+        endPoint.y = endPoint.y + jitterY;
 
         // The straight beam, source -> end.
-        Line.bCurved = 0;
-        Line.Start = Source;
-        Line.End = EndPoint;
-        Line.Width = kBeamWidth;
-        Win3DDrawFuzzyLine(&Line);
+        line.curved = 0;
+        line.start = source;
+        line.end = endPoint;
+        line.width = BEAM_WIDTH;
+        Win3DDrawFuzzyLine(&line);
 
         // The same Excess test again for the sparks.
-        if (Excess > 0.0f)
+        if (excess > 0.0f)
         {
             // The spread Excess / Radius * 0.8 pi.
-            float const Spread = (float)((double)Excess / Radius *
-                                                    kSparkSpreadScale);
-            Vector LookDir;
-            LookDir = {ToLoot[0], ToLoot[1], ToLoot[2]};
-            Matrix const Look = LookMatrixYup(LookDir);
-            Matrix LookMatrix;
-            for (int Row = 0; Row < 3; ++Row)
+            float const spread = (float)((double)excess / radius *
+                                                    SPARK_SPREAD_SCALE);
+            Vector lookDir;
+            lookDir = {toLoot[0], toLoot[1], toLoot[2]};
+            Matrix const look = LookMatrixYup(lookDir);
+            Matrix lookMatrix;
+            for (int row = 0; row < 3; ++row)
             {
-                for (int Col = 0; Col < 3; ++Col)
-                    LookMatrix.E[Row][Col] = Look.E[Row][Col];
+                for (int col = 0; col < 3; ++col)
+                    lookMatrix.e[row][col] = look.e[row][col];
             }
 
             // The spark centre, 0.3f back along the beam from the loot; x and y subtract the
             // unrounded product, z the rounded one.
-            float const Centre[3] = {
-                (float)(LootPos.x - (double)TipDir[0] * kSparkPullBack),
-                (float)(LootPos.y - (double)TipDir[1] * kSparkPullBack),
-                LootPos.z - TipDir[2] * kSparkPullBack};
+            float const centre[3] = {
+                (float)(lootPos.x - (double)tipDir[0] * SPARK_PULL_BACK),
+                (float)(lootPos.y - (double)tipDir[1] * SPARK_PULL_BACK),
+                lootPos.z - tipDir[2] * SPARK_PULL_BACK};
 
             // sin kept as a double, cos rounded to float.
-            double const SinSpread = sin((double)Spread);
-            float const CosSpread = (float)cos((double)Spread);
+            double const sinSpread = sin((double)spread);
+            float const cosSpread = (float)cos((double)spread);
 
-            for (int Spark = 0; Spark < 5; ++Spark)
+            for (int spark = 0; spark < 5; ++spark)
             {
                 // A direction on the cone about the look axis.
-                double const Theta = RandomScaled(kTwoPi);
-                Vector ConeDir;
-                ConeDir.x = (float)(cos(Theta) * SinSpread);
-                ConeDir.y = (float)(sin(Theta) * SinSpread);
-                ConeDir.z = CosSpread;
+                double const theta = RandomScaled(TWO_PI);
+                Vector coneDir;
+                coneDir.x = (float)(cos(theta) * sinSpread);
+                coneDir.y = (float)(sin(theta) * sinSpread);
+                coneDir.z = cosSpread;
 
-                if (G_TractorBeamMath == nullptr)
-                    G_TractorBeamMath = Acquire3DMathEngine();
-                Vector Local;
-                G_TractorBeamMath->TransformMatrix(Local, LookMatrix, ConeDir);
+                if (g_TractorBeamMath == nullptr)
+                    g_TractorBeamMath = Acquire3DMathEngine();
+                Vector local;
+                g_TractorBeamMath->TransformMatrix(local, lookMatrix, coneDir);
 
                 // The arc from the beam end to Centre + Local, bent about Centre.
-                Line.End.x = Local.x + Centre[0];
-                Line.End.y = Local.y + Centre[1];
-                Line.End.z = Local.z + Centre[2];
-                Line.Control = {Centre[0], Centre[1], Centre[2]};
-                Line.Start = EndPoint;
-                Line.Width = 1.0f;
-                Line.bCurved = 1;
-                Win3DDrawFuzzyLine(&Line);
+                line.end.x = local.x + centre[0];
+                line.end.y = local.y + centre[1];
+                line.end.z = local.z + centre[2];
+                line.control = {centre[0], centre[1], centre[2]};
+                line.start = endPoint;
+                line.width = 1.0f;
+                line.curved = 1;
+                Win3DDrawFuzzyLine(&line);
             }
         }
 
-        ++Drawn;
+        ++drawn;
     }
 
     Win3DSetDepthWrite(1);
-    Win3DEnable(kWin3DCullFace);
-    Win3DDisable(kWin3DBlend);
+    Win3DEnable(WIN3D_CULL_FACE);
+    Win3DDisable(WIN3D_BLEND);
     return 1;
 }
 
-FCliTractorBeam::FCliTractorBeam() : FEffectBase(kTractorBeamEffectType)
+CCliTractorBeam::CCliTractorBeam() : CEffectBase(TRACTOR_BEAM_EFFECT_TYPE)
 {
-    Owner = nullptr;
-    Color.r = 0.0f;
-    Color.g = 0.0f;
-    Color.b = 0.0f;
-    LineShape = nullptr;
-    BulbShape = nullptr;
+    m_Owner = nullptr;
+    m_Color.r = 0.0f;
+    m_Color.g = 0.0f;
+    m_Color.b = 0.0f;
+    m_LineShape = nullptr;
+    m_BulbShape = nullptr;
 }
 
-FCliTractorBeam* CliTractorBeamCreate()
+CCliTractorBeam* CliTractorBeamCreate()
 {
     // Inlined in the tractor's equip FX (0x0052fa2b).
-    FCliTractorBeam* const Beam = static_cast<FCliTractorBeam*>(EffectAlloc(0x84));
-    if (Beam == nullptr)
+    CCliTractorBeam* const beam = static_cast<CCliTractorBeam*>(EffectAlloc(0x84));
+    if (beam == nullptr)
         return nullptr;
-    ::new (Beam) FCliTractorBeam();
-    return Beam;
+    ::new (beam) CCliTractorBeam();
+    return beam;
 }
 
-unsigned char FCliTractorBeam::Init(FClientEquip* Owner)
+unsigned char CCliTractorBeam::Init(CClientEquip* owner)
 {
     // FUN_00512be0.
-    this->Owner = Owner;
+    this->m_Owner = owner;
 
     // The CliEQTractor companion's colour bytes +0x54..+0x56 (no tests), scaled by 1/255.
-    unsigned char const* const Comp =
-        reinterpret_cast<unsigned char const*>(Owner->Equip->Arch->Companion);
-    Color.r = (float)Comp[0x54] * kByteToUnit;
-    Color.g = (float)Comp[0x55] * kByteToUnit;
-    Color.b = (float)Comp[0x56] * kByteToUnit;
+    unsigned char const* const comp =
+        reinterpret_cast<unsigned char const*>(owner->m_Equip->m_Arch->m_Companion);
+    m_Color.r = (float)comp[0x54] * BYTE_TO_UNIT;
+    m_Color.g = (float)comp[0x55] * BYTE_TO_UNIT;
+    m_Color.b = (float)comp[0x56] * BYTE_TO_UNIT;
 
     // The inlined ShapeDB find FDUMPs a miss (cmn\ShapeDB.h line 0xf2).
-    LineShape = G_EffectShapeDB.Find("line");
-    if (LineShape == nullptr)
+    m_LineShape = g_EffectShapeDB.Find("line");
+    if (m_LineShape == nullptr)
         return 0;
 
-    BulbShape = G_EffectShapeDB.Find("bulb");
-    if (BulbShape == nullptr)
+    m_BulbShape = g_EffectShapeDB.Find("bulb");
+    if (m_BulbShape == nullptr)
         return 0;
 
     LinkToTypeList();

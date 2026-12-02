@@ -33,409 +33,409 @@
 
 namespace
 {
-    char const* const kMiscUtilCpp = "E:\\FL\\Scratch\\Source\\Client\\cmn\\MiscUtil.cpp";
-    char const* const kFailedToLoadIds = "%s(%d) : *** WARNING: Failed to load ids: %u";
+    char const* const g_MiscUtilCpp = "E:\\FL\\Scratch\\Source\\Client\\cmn\\MiscUtil.cpp";
+    char const* const g_FailedToLoadIDs = "%s(%d) : *** WARNING: Failed to load ids: %u";
 }
 
-FmtStr::Val const* FmtStrFindVal(FmtStr const* Fmt, unsigned char Index, unsigned short Code)
+FmtStr::Val const* FmtStrFindVal(FmtStr const* fmt, unsigned char index, unsigned short code)
 {
     // 0041c940.
-    for (FmtStr::Val const* Node = Fmt->Head; Node != nullptr; Node = Node->Next)
+    for (FmtStr::Val const* node = fmt->m_Head; node != nullptr; node = node->m_Next)
     {
-        if (Node->TypeTag == Code && Node->Flags == Index)
-            return Node;
+        if (node->m_TypeTag == code && node->m_Flags == index)
+            return node;
     }
     return nullptr;
 }
 
-wchar_t const* MiscUtilLoadIdsCopy(wchar_t** Out, unsigned Ids)
+wchar_t const* MiscUtilLoadIDsCopy(wchar_t** out, unsigned ids)
 {
     // 0041c770.
-    wchar_t Text[0x400]; // local_800
-    if (GetIdsStringWWithRawFallback(Ids, Text, 0x400) == 0)
+    wchar_t text[0x400]; // local_800
+    if (GetIDsStringWWithRawFallback(ids, text, 0x400) == 0)
     {
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: Failed to find string resource %d\n", kMiscUtilCpp,
-              0xf1, Ids);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Failed to find string resource %d\n", g_MiscUtilCpp,
+              0xf1, ids);
     }
-    return malloc_wstrcpy(Out, Text);
+    return MallocWstrcpy(out, text);
 }
 
-int MiscUtilLoadTextureLibrary(char const* File)
+int MiscUtilLoadTextureLibrary(char const* file)
 {
     // 0041c7e0. The out slot of TextureLib slot 5 is the local the prologue's PUSH ECX made; it
     // is not initialised first, so a failing load hands back whatever slot 5 left there. The
     // file system is not checked for null.
-    IFileSystem* FileSystem = nullptr;
-    DAEngine_create_filesystem(File, &FileSystem, "UTF");
-    int Group;
-    DALib::g_TextureLib->LoadTextureGroup(FileSystem, &Group);
-    DAEngine_release_filesystem(&FileSystem);
-    return Group;
+    IFileSystem* fileSystem = nullptr;
+    DAEngineCreateFilesystem(file, &fileSystem, "UTF");
+    int group;
+    DALib::g_TextureLib->LoadTextureGroup(fileSystem, &group);
+    DAEngineReleaseFilesystem(&fileSystem);
+    return group;
 }
 
-void MiscUtilReleaseTextureLibrary(int Group)
+void MiscUtilReleaseTextureLibrary(int group)
 {
     // 0041c830: TextureLib slot 7 (+0x1c), the result dropped.
-    DALib::g_TextureLib->GarbageCollect(Group);
+    DALib::g_TextureLib->GarbageCollect(group);
 }
 
-int MiscUtilLoadMaterialLibrary(char const* File)
+int MiscUtilLoadMaterialLibrary(char const* file)
 {
     // 0041c850. The file system lands in the argument's own stack slot; the group local is -1
     // before the load. Implementation 0 lets Common pick the file system. None of the results
     // is checked.
-    IFileSystem* FileSystem = nullptr;
-    unsigned long Group = 0xffffffff;
-    DAEngine_create_filesystem(File, &FileSystem, nullptr);
-    DALib::g_MaterialLib->LoadFromFileSystem(FileSystem, &Group);            // slot 8 (+0x20)
-    DALib::g_MaterialLib->ApplyVerifyGroup((int)Group, nullptr, // slot 11 (+0x2c)
+    IFileSystem* fileSystem = nullptr;
+    unsigned long group = 0xffffffff;
+    DAEngineCreateFilesystem(file, &fileSystem, nullptr);
+    DALib::g_MaterialLib->LoadFromFileSystem(fileSystem, &group);            // slot 8 (+0x20)
+    DALib::g_MaterialLib->ApplyVerifyGroup((int)group, nullptr, // slot 11 (+0x2c)
                                          reinterpret_cast<void*>(0x3f800000));
-    DALib::g_MaterialLib->ResolveTexturesGroup((int)Group, 0.0f); // slot 12 (+0x30)
-    DAEngine_release_filesystem(&FileSystem);
-    return (int)Group;
+    DALib::g_MaterialLib->ResolveTexturesGroup((int)group, 0.0f); // slot 12 (+0x30)
+    DAEngineReleaseFilesystem(&fileSystem);
+    return (int)group;
 }
 
-void MiscUtilAppendIds(wchar_t** Cursor, wchar_t* End, unsigned Ids)
+void MiscUtilAppendIDs(wchar_t** cursor, wchar_t* end, unsigned ids)
 {
     // 0041d5b0.
-    int const Copied = (int)(
-        GetIdsStringWWithRawFallback(Ids, *Cursor, (int)(End - *Cursor)));
-    if (Copied == 0)
-        FDUMP(kFdumpWarning, kFailedToLoadIds, kMiscUtilCpp, 0x18c, Ids);
-    *Cursor += Copied;
-    if (End == *Cursor)
+    int const copied = (int)(
+        GetIDsStringWWithRawFallback(ids, *cursor, (int)(end - *cursor)));
+    if (copied == 0)
+        g_Fdump(FDUMP_WARNING, g_FailedToLoadIDs, g_MiscUtilCpp, 0x18c, ids);
+    *cursor += copied;
+    if (end == *cursor)
     {
-        *Cursor -= 1;
-        **Cursor = L'\0';
-        *Cursor += 1;
+        *cursor -= 1;
+        **cursor = L'\0';
+        *cursor += 1;
     }
 }
 
-void FormatGroupedNumber(wchar_t* Out, int Value, int PrefixIds)
+void FormatGroupedNumber(wchar_t* out, int value, int prefixIDs)
 {
     // 004779a0.
-    if (PrefixIds < 0)
-        GetIdsStringWWithRawFallback(IDS_DOLLAR_SIGN, Out, 0xff);
-    else if (PrefixIds != 0)
-        GetIdsStringWWithRawFallback((unsigned)PrefixIds, Out, 0xff);
+    if (prefixIDs < 0)
+        GetIDsStringWWithRawFallback(IDS_DOLLAR_SIGN, out, 0xff);
+    else if (prefixIDs != 0)
+        GetIDsStringWWithRawFallback((unsigned)prefixIDs, out, 0xff);
     else
-        Out[0] = L'\0';
+        out[0] = L'\0';
 
-    if (Value == 0)
+    if (value == 0)
     {
-        wcscat(Out, L"0"); // DAT_005d0ed8
+        wcscat(out, L"0"); // DAT_005d0ed8
         return;
     }
 
-    int Divisor = 1000000;
-    bool bStarted = false;
+    int divisor = 1000000;
+    bool started = false;
     do
     {
-        if (Value >= Divisor || bStarted)
+        if (value >= divisor || started)
         {
-            int const Group = Value / Divisor;
-            wchar_t Text[64];
+            int const group = value / divisor;
+            wchar_t text[64];
             // u"%03d" 005d0ecc once a group has been written, u"%d" 005d0ec4 before.
-            swprintf(Text, 64, bStarted ? L"%03d" : L"%d", Group);
-            wcscat(Out, Text);
-            if (Divisor > 1)
-                wcscat(Out, L","); // DAT_005d0ec0
-            Value -= Group * Divisor;
-            bStarted = true;
+            swprintf(text, 64, started ? L"%03d" : L"%d", group);
+            wcscat(out, text);
+            if (divisor > 1)
+                wcscat(out, L","); // DAT_005d0ec0
+            value -= group * divisor;
+            started = true;
         }
-        Divisor /= 1000;
-    } while (Divisor > 0);
+        divisor /= 1000;
+    } while (divisor > 0);
 }
 
-void MiscUtilAppendRepInstanceName(int RepId, wchar_t** Cursor, wchar_t* End)
+void MiscUtilAppendRepInstanceName(int repID, wchar_t** cursor, wchar_t* end)
 {
     // 0041d440. End (the third argument) is never read: the copy is an unbounded wcscpy.
-    (void)End;
+    (void)end;
 
-    FmtStr Name1;
-    FmtStr Name2;
-    wchar_t Rebuilt[0x18];
+    FmtStr name1;
+    FmtStr name2;
+    wchar_t rebuilt[0x18];
     // Retail does not initialise this local; on a miss GetName leaves it untouched and retail
     // reads whatever the stack held. Null steers that case into the rebuild branch.
-    wchar_t const* DisplayName = nullptr;
+    wchar_t const* displayName = nullptr;
 
-    Reputation::Vibe::GetName(RepId, Name1, Name2, DisplayName);
-    if (DisplayName == nullptr || DisplayName[0] == L'\0')
+    Reputation::Vibe::GetName(repID, name1, name2, displayName);
+    if (displayName == nullptr || displayName[0] == L'\0')
     {
-        FmtStrSprintf(&Name2, Rebuilt, 0x18);
-        Reputation::Vibe::SetName(RepId, Name1, Name2, Rebuilt);
-        DisplayName = Rebuilt;
+        FmtStrSprintf(&name2, rebuilt, 0x18);
+        Reputation::Vibe::SetName(repID, name1, name2, rebuilt);
+        displayName = rebuilt;
     }
 
-    size_t const Length = wcslen(DisplayName);
-    wcscpy(*Cursor, DisplayName);
-    *Cursor += Length;
+    size_t const length = wcslen(displayName);
+    wcscpy(*cursor, displayName);
+    *cursor += length;
 }
 
-int FmtStrSprintf(FmtStr const* Fmt, wchar_t* Dest, int DestChars)
+int FmtStrSprintf(FmtStr const* fmt, wchar_t* dest, int destChars)
 {
     // 0041c970.
-    wchar_t* const End = Dest + DestChars;
-    if (End == Dest)
+    wchar_t* const end = dest + destChars;
+    if (end == dest)
         return 0;
-    *Dest = L'\0';
-    if (Fmt->MadLibId == 0)
+    *dest = L'\0';
+    if (fmt->m_MadLibID == 0)
         return 0;
 
-    bool bPercent = false;
-    wchar_t Number[32];
-    wchar_t Digits[64];
-    wchar_t Template[0x1000];
-    GetIdsStringWWithRawFallback(Fmt->MadLibId, Template, 0x1000); // result unused
+    bool percent = false;
+    wchar_t number[32];
+    wchar_t digits[64];
+    wchar_t templateObject[0x1000];
+    GetIDsStringWWithRawFallback(fmt->m_MadLibID, templateObject, 0x1000); // result unused
 
-    wchar_t* Cursor = Dest;
-    wchar_t const* Source = Template;
+    wchar_t* cursor = dest;
+    wchar_t const* source = templateObject;
     for (;;)
     {
-        if (Cursor >= End)
+        if (cursor >= end)
         {
-            FDUMP(kFdumpWarning,
+            g_Fdump(FDUMP_WARNING,
                   "%s(%d) : *** WARNING: FmtStr::sprintf(): mad_lib %u (%S) was too long, please shorten",
-                  kMiscUtilCpp, 0x1d3, Fmt->MadLibId, Dest);
+                  g_MiscUtilCpp, 0x1d3, fmt->m_MadLibID, dest);
             break;
         }
 
-        wchar_t const Code = *Source;
-        if (Code == L'\0')
+        wchar_t const code = *source;
+        if (code == L'\0')
             break;
-        ++Source;
+        ++source;
 
-        if (Code == L'%')
+        if (code == L'%')
         {
-            bPercent = true;
+            percent = true;
             continue;
         }
 
-        if (!bPercent)
+        if (!percent)
         {
-            *Cursor = Code;
-            ++Cursor;
-            if (Cursor == End)
+            *cursor = code;
+            ++cursor;
+            if (cursor == end)
                 break;
-            *Cursor = L'\0';
+            *cursor = L'\0';
             continue;
         }
 
         // "%<code><index digits>[v<digit>]".
-        bPercent = false;
-        unsigned DigitCount = 0;
-        wchar_t Next = *Source;
-        if (Next >= L'0')
+        percent = false;
+        unsigned digitCount = 0;
+        wchar_t next = *source;
+        if (next >= L'0')
         {
             for (;;)
             {
-                if (Next > L'9')
+                if (next > L'9')
                     break;
-                Digits[DigitCount] = Next;
-                ++DigitCount;
+                digits[digitCount] = next;
+                ++digitCount;
                 // The 63rd digit is stored but Source is not stepped past it.
-                if (DigitCount >= 0x3f)
+                if (digitCount >= 0x3f)
                     break;
-                Next = Source[1];
-                ++Source;
-                if (Next < L'0')
+                next = source[1];
+                ++source;
+                if (next < L'0')
                     break;
             }
         }
-        Digits[DigitCount] = L'\0';
-        unsigned char const Index = (unsigned char)MsvcrtWtoi(Digits);
+        digits[digitCount] = L'\0';
+        unsigned char const index = (unsigned char)MsvcrtWtoi(digits);
 
-        int Variant = -1;
-        if (*Source == L'v')
+        int variant = -1;
+        if (*source == L'v')
         {
             // The low byte of the next character, compared signed.
-            signed char const VariantChar = (signed char)Source[1];
-            if (VariantChar >= '0' && VariantChar <= '9')
+            signed char const variantChar = (signed char)source[1];
+            if (variantChar >= '0' && variantChar <= '9')
             {
-                Source += 2;
-                Variant = VariantChar - '0';
+                source += 2;
+                variant = variantChar - '0';
             }
         }
 
-        switch (Code)
+        switch (code)
         {
         case L's':
         {
-            FmtStr::Val const* Val = FmtStrFindVal(Fmt, Index, Code);
-            if (Val == nullptr)
+            FmtStr::Val const* val = FmtStrFindVal(fmt, index, code);
+            if (val == nullptr)
                 break;
-            unsigned const Ids = Val->Value;
-            if (Ids == 2)
+            unsigned const ids = val->value;
+            if (ids == 2)
                 break;
-            MiscUtilAppendIds(&Cursor, End, Ids);
+            MiscUtilAppendIDs(&cursor, end, ids);
             break;
         }
 
         case L'd':
         {
-            FmtStr::Val const* Val = FmtStrFindVal(Fmt, Index, Code);
-            if (Val == nullptr)
+            FmtStr::Val const* val = FmtStrFindVal(fmt, index, code);
+            if (val == nullptr)
                 break;
-            FormatGroupedNumber(Number, (int)Val->Value, 0x1f);
-            size_t const Length = wcslen(Number);
-            if (Cursor + Length < End)
+            FormatGroupedNumber(number, (int)val->value, 0x1f);
+            size_t const length = wcslen(number);
+            if (cursor + length < end)
             {
-                wcscat(Cursor, Number);
-                Cursor += Length;
+                wcscat(cursor, number);
+                cursor += length;
             }
             break;
         }
 
         case L'S':
         {
-            FmtStr::Val const* Val = FmtStrFindVal(Fmt, Index, Code);
-            if (Val == nullptr)
+            FmtStr::Val const* val = FmtStrFindVal(fmt, index, code);
+            if (val == nullptr)
                 break;
-            Universe::ISystem const* System =
-                Universe::get_system(Val->Value);
-            if (System == nullptr)
+            Universe::ISystem const* system =
+                Universe::GetSystem(val->value);
+            if (system == nullptr)
                 break;
-            MiscUtilAppendIds(&Cursor, End, (unsigned)System->GetStridName()); // vtable +0xc
+            MiscUtilAppendIDs(&cursor, end, (unsigned)system->GetStridName()); // vtable +0xc
             break;
         }
 
         case L'B':
         {
-            FmtStr::Val const* Val = FmtStrFindVal(Fmt, Index, Code);
-            if (Val == nullptr)
+            FmtStr::Val const* val = FmtStrFindVal(fmt, index, code);
+            if (val == nullptr)
                 break;
-            Universe::IBase const* Base =
-                Universe::get_base(Val->Value);
-            if (Base == nullptr)
+            Universe::IBase const* base =
+                Universe::GetBase(val->value);
+            if (base == nullptr)
                 break;
             // Retail calls IBase vtable +0x8 (Common 0629fb90, returns strid_name at +0xc); the
             // port's Universe::IBase is a plain record, so the field is read directly.
-            MiscUtilAppendIds(&Cursor, End, (unsigned)Base->StridName);
+            MiscUtilAppendIDs(&cursor, end, (unsigned)base->m_StridName);
             break;
         }
 
         case L'R':
         {
-            FmtStr::Val const* Val = FmtStrFindVal(Fmt, Index, Code);
-            if (Val == nullptr)
+            FmtStr::Val const* val = FmtStrFindVal(fmt, index, code);
+            if (val == nullptr)
                 break;
-            MiscUtilAppendRepInstanceName((int)Val->Value,
-                                          &Cursor, End);
+            MiscUtilAppendRepInstanceName((int)val->value,
+                                          &cursor, end);
             break;
         }
 
         case L'F':
         {
-            FmtStr::Val const* Val = FmtStrFindVal(Fmt, Index, Code);
-            if (Val == nullptr)
+            FmtStr::Val const* val = FmtStrFindVal(fmt, index, code);
+            if (val == nullptr)
                 break;
-            unsigned const Name =
-                Reputation::get_name(Val->Value);
-            if (Name == 0xffffffff)
+            unsigned const name =
+                Reputation::GetName(val->value);
+            if (name == 0xffffffff)
                 break;
-            if (Variant < 0)
+            if (variant < 0)
             {
-                MiscUtilAppendIds(&Cursor, End, Name);
+                MiscUtilAppendIDs(&cursor, end, name);
                 break;
             }
             // The faction's variant name table.
-            unsigned const Offset = Name - 0x300ee;
-            if (Offset >= 100)
+            unsigned const offset = name - 0x300ee;
+            if (offset >= 100)
                 break;
-            MiscUtilAppendIds(&Cursor, End, (unsigned)(Variant * 100) + Offset + 0x503e8);
+            MiscUtilAppendIDs(&cursor, end, (unsigned)(variant * 100) + offset + 0x503e8);
             break;
         }
 
         case L'G':
         {
-            FmtStr::Val const* Val = FmtStrFindVal(Fmt, Index, Code);
-            if (Val == nullptr)
+            FmtStr::Val const* val = FmtStrFindVal(fmt, index, code);
+            if (val == nullptr)
                 break;
-            GoodInfo const* Good =
-                GoodList::find_by_id(Val->Value);
-            if (Good == nullptr)
+            CGoodInfo const* good =
+                GoodList::FindByID(val->value);
+            if (good == nullptr)
                 break;
-            MiscUtilAppendIds(&Cursor, End, (unsigned)Good->IdsName); // [+0x88]
+            MiscUtilAppendIDs(&cursor, end, (unsigned)good->m_IDsName); // [+0x88]
             break;
         }
 
         case L'N':
         {
-            FmtStr::Val const* Val = FmtStrFindVal(Fmt, Index, Code);
-            if (Val == nullptr)
+            FmtStr::Val const* val = FmtStrFindVal(fmt, index, code);
+            if (val == nullptr)
                 break;
-            FmtStr::NavMarker const* Marker = Val->Marker;
-            if (Marker == nullptr)
+            FmtStr::NavMarker const* marker = val->marker;
+            if (marker == nullptr)
                 break;
-            MiscUtilAppendIds(&Cursor, End, Marker->Field04);
+            MiscUtilAppendIDs(&cursor, end, marker->field04);
             break;
         }
 
         case L'Z':
         {
-            FmtStr::Val const* Val = FmtStrFindVal(Fmt, Index, Code);
-            if (Val == nullptr)
+            FmtStr::Val const* val = FmtStrFindVal(fmt, index, code);
+            if (val == nullptr)
                 break;
-            unsigned const ZoneId = Val->Value;
-            Universe::IZone const* Zone = Universe::get_zone(ZoneId);
-            if (Variant < 0)
+            unsigned const zoneID = val->value;
+            Universe::IZone const* zone = Universe::GetZone(zoneID);
+            if (variant < 0)
             {
-                if (Zone != nullptr)
+                if (zone != nullptr)
                 {
-                    MiscUtilAppendIds(&Cursor, End, (unsigned)Zone->GetName()); // +0x84
+                    MiscUtilAppendIDs(&cursor, end, (unsigned)zone->GetName()); // +0x84
                     break;
                 }
                 // No zone -- a grid cell id: ids 0x331b, ids 1, column, row.
-                if (ZoneId > 0x3f)
+                if (zoneID > 0x3f)
                     break;
-                MiscUtilAppendIds(&Cursor, End, IDS_SECTOR_PREFIX);
-                MiscUtilAppendIds(&Cursor, End, IDS_BLANK);
-                MiscUtilAppendIds(&Cursor, End, (ZoneId & 7) + 0x514);
-                MiscUtilAppendIds(&Cursor, End, ((ZoneId >> 3) & 7) + 0x506);
+                MiscUtilAppendIDs(&cursor, end, IDS_SECTOR_PREFIX);
+                MiscUtilAppendIDs(&cursor, end, IDS_BLANK);
+                MiscUtilAppendIDs(&cursor, end, (zoneID & 7) + 0x514);
+                MiscUtilAppendIDs(&cursor, end, ((zoneID >> 3) & 7) + 0x506);
                 break;
             }
-            if (Zone != nullptr)
+            if (zone != nullptr)
             {
-                unsigned const Offset = (unsigned)Zone->GetName() - 0x3fc58;
-                if (Offset >= 0xc7)
+                unsigned const offset = (unsigned)zone->GetName() - 0x3fc58;
+                if (offset >= 0xc7)
                     break;
-                MiscUtilAppendIds(&Cursor, End, (unsigned)(Variant * 200) + Offset + 0x50fa1);
+                MiscUtilAppendIDs(&cursor, end, (unsigned)(variant * 200) + offset + 0x50fa1);
                 break;
             }
             // Retail builds the inlined append's FDUMP severity with FUN_00411c50(0x10000, 2),
             // the same 0x100002 every other warning passes.
-            if (ZoneId > 0x3f)
+            if (zoneID > 0x3f)
                 break;
-            MiscUtilAppendIds(&Cursor, End, (unsigned)(Variant * 200) + 0x50fa0);
-            MiscUtilAppendIds(&Cursor, End, IDS_BLANK);
-            MiscUtilAppendIds(&Cursor, End, (ZoneId & 7) + 0x514);
-            MiscUtilAppendIds(&Cursor, End, ((ZoneId >> 3) & 7) + 0x506);
+            MiscUtilAppendIDs(&cursor, end, (unsigned)(variant * 200) + 0x50fa0);
+            MiscUtilAppendIDs(&cursor, end, IDS_BLANK);
+            MiscUtilAppendIDs(&cursor, end, (zoneID & 7) + 0x514);
+            MiscUtilAppendIDs(&cursor, end, ((zoneID >> 3) & 7) + 0x506);
             break;
         }
 
         case L'!':
         {
-            FmtStr::Val const* Val = FmtStrFindVal(Fmt, Index, Code);
-            if (Val == nullptr || Val->Subtree == nullptr)
+            FmtStr::Val const* val = FmtStrFindVal(fmt, index, code);
+            if (val == nullptr || val->subtree == nullptr)
                 break;
-            int const Written = FmtStrSprintf(Val->Subtree, Cursor,
-                                              (int)(End - Cursor));
-            Cursor += Written;
+            int const written = FmtStrSprintf(val->subtree, cursor,
+                                              (int)(end - cursor));
+            cursor += written;
             break;
         }
 
         case L'I':
         case L'L':
         {
-            FmtStr::Val const* Val = FmtStrFindVal(Fmt, Index, Code);
-            if (Val == nullptr)
+            FmtStr::Val const* val = FmtStrFindVal(fmt, index, code);
+            if (val == nullptr)
                 break;
-            unsigned const Id = Val->Value;
-            if (Id >= 100)
+            unsigned const id = val->value;
+            if (id >= 100)
                 break;
-            unsigned const Page = Variant > 0 ? (unsigned)Variant : 0;
-            unsigned const Base = Code == L'I' ? 0x507d0u : 0x50bb8u;
-            MiscUtilAppendIds(&Cursor, End, Page * 100 + Id + Base);
+            unsigned const page = variant > 0 ? (unsigned)variant : 0;
+            unsigned const base = code == L'I' ? 0x507d0u : 0x50bb8u;
+            MiscUtilAppendIDs(&cursor, end, page * 100 + id + base);
             break;
         }
 
@@ -444,109 +444,109 @@ int FmtStrSprintf(FmtStr const* Fmt, wchar_t* Dest, int DestChars)
         }
     }
 
-    if (Cursor >= End)
-        Cursor = End - 1;
-    *Cursor = L'\0';
-    return (int)(Cursor - Dest);
+    if (cursor >= end)
+        cursor = end - 1;
+    *cursor = L'\0';
+    return (int)(cursor - dest);
 }
 
-InstanceIndex MiscUtilLoadEngineInstance(char const* File, IFileSystem* /*Data*/, FAnimScriptSet* Scripts,
+InstanceIndex MiscUtilLoadEngineInstance(char const* file, IFileSystem* /*Data*/, AnimScriptSet* scripts,
                                  void* /*Unused*/,
-                                 Archetype::FCliVc6Vector<Archetype::FCliMaterialPathPair> const*
-                                     MaterialPaths,
-                                 std::vector<Archetype::FCliMaterialEntry*>* Entries,
-                                 long* OutHandle)
+                                 Archetype::CliVc6Vector<Archetype::CliMaterialPathPair> const*
+                                     materialPaths,
+                                 std::vector<Archetype::CliMaterialEntry*>* entries,
+                                 long* outHandle)
 {
     // FUN_0041c540.
-    InstanceIndex Instance = InvalidInstanceIndex;
-    FEngineName Key;
-    Key.Text = File;
-    Key.Crc = DACOM_CRC::GetCRC32(File);
-    const ArchetypeIndex Found = DALib::g_Engine->FindArchetype(&Key);
+    InstanceIndex instance = INVALID_INSTANCE_INDEX;
+    EngineName key;
+    key.text = file;
+    key.crc = DACOM_CRC::GetCRC32(file);
+    const ArchetypeIndex found = DALib::g_Engine->FindArchetype(&key);
 
-    if (Found != InvalidArchetypeIndex)
+    if (found != INVALID_ARCHETYPE_INDEX)
     {
         // Already loaded.
-        if (OutHandle != nullptr)
-            *OutHandle = reinterpret_cast<long>(Found);
-        const InstanceIndex Created = DALib::g_Engine->CreateInstance(Found, nullptr);
-        DALib::g_Engine->ReleaseHandle(Found);
-        if (Scripts == nullptr)
-            return Created;
+        if (outHandle != nullptr)
+            *outHandle = reinterpret_cast<long>(found);
+        const InstanceIndex created = DALib::g_Engine->CreateInstance(found, nullptr);
+        DALib::g_Engine->ReleaseHandle(found);
+        if (scripts == nullptr)
+            return created;
 
         // The scripts through a fresh file system, which retail does not test.
-        IFileSystem* Filesys = nullptr;
-        DAEngine_create_filesystem(File, &Filesys, nullptr);
-        Scripts->Load(reinterpret_cast<unsigned long>(DALib::g_Anim->OpenScript(Filesys)));
-        DAEngine_release_filesystem(&Filesys);
-        return Created;
+        IFileSystem* filesys = nullptr;
+        DAEngineCreateFilesystem(file, &filesys, nullptr);
+        scripts->Load(reinterpret_cast<unsigned long>(DALib::g_Anim->OpenScript(filesys)));
+        DAEngineReleaseFilesystem(&filesys);
+        return created;
     }
 
-    IFileSystem* Filesys = nullptr;
-    DAEngine_create_filesystem(File, &Filesys, nullptr);
-    if (Filesys == nullptr)
+    IFileSystem* filesys = nullptr;
+    DAEngineCreateFilesystem(file, &filesys, nullptr);
+    if (filesys == nullptr)
     {
-        FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: file (%s) does not exist.", kMiscUtilCpp, 0xbe,
-              File);
-        return Instance;
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: file (%s) does not exist.", g_MiscUtilCpp, 0xbe,
+              file);
+        return instance;
     }
 
     // The file's own material entry, then at most 5 listed extra files.
-    Archetype::FCliMaterialEntry* FileEntry =
-        Archetype::ResolveMaterialEntryFromFs(Filesys, File, true, 0xffffffff);
-    Archetype::FCliMaterialEntry* ExtraEntries[5];
-    int const ExtraCount = Archetype::ResolveMaterialEntryList(MaterialPaths, ExtraEntries, 5);
+    Archetype::CliMaterialEntry* fileEntry =
+        Archetype::ResolveMaterialEntryFromFs(filesys, file, true, 0xffffffff);
+    Archetype::CliMaterialEntry* extraEntries[5];
+    int const extraCount = Archetype::ResolveMaterialEntryList(materialPaths, extraEntries, 5);
 
     // A failed archetype load leaves the file system and the entries as
     // they are.
-    long Handle = 0;
-    if (!Archetype::Load(Filesys, &Handle, nullptr))
+    long handle = 0;
+    if (!Archetype::LoadMesh(filesys, &handle, nullptr))
     {
-        FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: couldnt load archetype (%s) .", kMiscUtilCpp,
-              0x96, File);
-        return Instance;
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: couldnt load archetype (%s) .", g_MiscUtilCpp,
+              0x96, file);
+        return instance;
     }
 
-    if (OutHandle != nullptr)
-        *OutHandle = Handle;
-    Instance = DALib::g_Engine->CreateInstance(Handle, nullptr);
-    DALib::g_Engine->ReleaseHandle(Handle);
+    if (outHandle != nullptr)
+        *outHandle = handle;
+    instance = DALib::g_Engine->CreateInstance(handle, nullptr);
+    DALib::g_Engine->ReleaseHandle(handle);
 
-    if (Scripts != nullptr)
-        Scripts->Load(reinterpret_cast<unsigned long>(DALib::g_Anim->OpenScript(Filesys)));
-    DAEngine_release_filesystem(&Filesys);
+    if (scripts != nullptr)
+        scripts->Load(reinterpret_cast<unsigned long>(DALib::g_Anim->OpenScript(filesys)));
+    DAEngineReleaseFilesystem(&filesys);
 
     // The entries are appended to Entries, the file's own first, or each released
     // (FUN_0041b030).
-    if (Entries != nullptr)
+    if (entries != nullptr)
     {
-        Entries->push_back(FileEntry);
-        for (int Index = 0; Index < ExtraCount; ++Index)
-            Entries->push_back(ExtraEntries[Index]);
-        return Instance;
+        entries->push_back(fileEntry);
+        for (int index = 0; index < extraCount; ++index)
+            entries->push_back(extraEntries[index]);
+        return instance;
     }
-    Archetype::ReleaseMaterialEntrySlot(&FileEntry);
-    for (int Index = 0; Index < ExtraCount; ++Index)
-        Archetype::ReleaseMaterialEntrySlot(&ExtraEntries[Index]);
-    return Instance;
+    Archetype::ReleaseMaterialEntrySlot(&fileEntry);
+    for (int index = 0; index < extraCount; ++index)
+        Archetype::ReleaseMaterialEntrySlot(&extraEntries[index]);
+    return instance;
 }
 
 namespace
 {
     // DAT_00616720 -- this file's 3DMathEngine, acquired (FUN_005b73e0) by FUN_0041c8d0 on first
     // use.
-    I3DMathEngine* G_MiscUtilMath = nullptr;
+    CI3DMathEngine* g_MiscUtilMath = nullptr;
 }
 
 // FUN_0041c8d0.
-bool MiscUtilSphereInView(ICamera* Camera, Vector const* Center, float Radius)
+bool MiscUtilSphereInView(ICamera* camera, Vector const* center, float radius)
 {
-    const float* const View = reinterpret_cast<const float*>(Camera->GetViewTransform());
-    if (G_MiscUtilMath == nullptr)
-        G_MiscUtilMath = Acquire3DMathEngine();
-    Vector InView;
-    G_MiscUtilMath->TransformXform(InView, *reinterpret_cast<Transform const*>(View), *Center);
-    Vector Local;
-    Local = InView;
-    return Camera->ClassifySphere(&Local, Radius) >= kSphereStraddling;
+    const float* const view = reinterpret_cast<const float*>(camera->GetViewTransform());
+    if (g_MiscUtilMath == nullptr)
+        g_MiscUtilMath = Acquire3DMathEngine();
+    Vector inView;
+    g_MiscUtilMath->TransformXform(inView, *reinterpret_cast<Transform const*>(view), *center);
+    Vector local;
+    local = inView;
+    return camera->ClassifySphere(&local, radius) >= SPHERE_STRADDLING;
 }

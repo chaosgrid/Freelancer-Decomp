@@ -47,110 +47,110 @@
 #endif
 
 // FLD; FSIN; FSTP qword.
-inline double X87Sin(double Angle)
+inline double X87Sin(double angle)
 {
-    double Result;
+    double result;
     __asm
     {
-        fld qword ptr [Angle]
+        fld qword ptr [angle]
         fsin
-        fstp qword ptr [Result]
+        fstp qword ptr [result]
     }
-    return Result;
+    return result;
 }
 
 // FLD; FSIN; FSTP dword.
-inline float X87SinF(double Angle)
+inline float X87SinF(double angle)
 {
-    float Result;
+    float result;
     __asm
     {
-        fld qword ptr [Angle]
+        fld qword ptr [angle]
         fsin
-        fstp dword ptr [Result]
+        fstp dword ptr [result]
     }
-    return Result;
+    return result;
 }
 
 // FLD; FCOS; FSTP qword.
-inline double X87Cos(double Angle)
+inline double X87Cos(double angle)
 {
-    double Result;
+    double result;
     __asm
     {
-        fld qword ptr [Angle]
+        fld qword ptr [angle]
         fcos
-        fstp qword ptr [Result]
+        fstp qword ptr [result]
     }
-    return Result;
+    return result;
 }
 
 // FLD; FCOS; FSTP dword.
-inline float X87CosF(double Angle)
+inline float X87CosF(double angle)
 {
-    float Result;
+    float result;
     __asm
     {
-        fld qword ptr [Angle]
+        fld qword ptr [angle]
         fcos
-        fstp dword ptr [Result]
+        fstp dword ptr [result]
     }
-    return Result;
+    return result;
 }
 
 // FLD; FPTAN; FSTP ST0 (drops the 1.0 FPTAN pushes); FSTP qword.
-inline double X87Tan(double Angle)
+inline double X87Tan(double angle)
 {
-    double Result;
+    double result;
     __asm
     {
-        fld qword ptr [Angle]
+        fld qword ptr [angle]
         fptan
         fstp st(0)
-        fstp qword ptr [Result]
+        fstp qword ptr [result]
     }
-    return Result;
+    return result;
 }
 
 // atan(X) as VC6 inlines it: FLD X; FLD1; FPATAN (= atan(ST1 / ST0)); FSTP qword.
-inline double X87Atan(double X)
+inline double X87Atan(double x)
 {
-    double Result;
+    double result;
     __asm
     {
-        fld qword ptr [X]
+        fld qword ptr [x]
         fld1
         fpatan
-        fstp qword ptr [Result]
+        fstp qword ptr [result]
     }
-    return Result;
+    return result;
 }
 
 // FLD X; FLD1; FPATAN; FSTP dword.
-inline float X87AtanF(double X)
+inline float X87AtanF(double x)
 {
-    float Result;
+    float result;
     __asm
     {
-        fld qword ptr [X]
+        fld qword ptr [x]
         fld1
         fpatan
-        fstp dword ptr [Result]
+        fstp dword ptr [result]
     }
-    return Result;
+    return result;
 }
 
 // atan2(Y, X) as VC6 inlines it: FLD Y; FLD X; FPATAN (= atan(ST1 / ST0), quadrant from both
 // signs); FSTP dword.
-inline float X87Atan2F(double Y, double X)
+inline float X87Atan2F(double y, double x)
 {
-    float Result;
+    float result;
     __asm
     {
-        fld qword ptr [Y]
-        fld qword ptr [X]
+        fld qword ptr [y]
+        fld qword ptr [x]
         fpatan
-        fstp dword ptr [Result]
+        fstp dword ptr [result]
     }
-    return Result;
+    return result;
 }

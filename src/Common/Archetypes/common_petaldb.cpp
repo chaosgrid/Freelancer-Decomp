@@ -21,41 +21,41 @@
 
 extern "C"
 {
-    __declspec(dllimport) extern void(__cdecl* FDUMP)(int flags, const char* fmt, ...);
+    __declspec(dllimport) extern void(__cdecl* g_Fdump)(int flags, const char* fmt, ...);
 }
 
 namespace
 {
-    const char kPetalSource[] = "E:\\FL\\Scratch\\Source\\Common\\PetalDB.cpp";
+    const char g_PetalSource[] = "E:\\FL\\Scratch\\Source\\Common\\PetalDB.cpp";
 
-    const unsigned kPetalNameChars = 0x400;
-    const int kMaxPetalExtras = 0x10;
+    const unsigned PETAL_NAME_CHARS = 0x400;
+    const int MAX_PETAL_EXTRAS = 0x10;
     // load_from_ini's GetFileSysPath destination is 0x400 bytes (the frame slot size), not
     // MAX_PATH.
-    const unsigned kPetalPathChars = 0x400;
+    const unsigned PETAL_PATH_CHARS = 0x400;
 
-    PetalInterfaceDatabase GPetalDb;
+    PetalInterfaceDatabase g_PetalDB;
 
     // Deviation: load_from_ini's value copies are unbounded inline strcpy loops into 0x400-byte
     // heap buffers in retail; the port keeps the copy inside the buffer. The source is never
     // null: get_value_string(int) returns "" for a missing parameter.
-    void CopyZ(char* Dest, unsigned DestChars, char const* Src)
+    void CopyZ(char* dest, unsigned destChars, char const* src)
     {
-        unsigned Index = 0;
-        for (; Index + 1 < DestChars && Src[Index] != '\0'; ++Index)
-            Dest[Index] = Src[Index];
-        Dest[Index] = '\0';
+        unsigned index = 0;
+        for (; index + 1 < destChars && src[index] != '\0'; ++index)
+            dest[index] = src[index];
+        dest[index] = '\0';
     }
 
     // DACOM stricmp.
-    int ObjectTableCategory(char const* ValueName)
+    int ObjectTableCategory(char const* valueName)
     {
-        if (CallDacomStricmp(ValueName, "room") == 0)
-            return PetalCategoryRoom;
-        if (CallDacomStricmp(ValueName, "cart") == 0)
-            return PetalCategoryEquipmentCart;
-        if (CallDacomStricmp(ValueName, "prop") == 0)
-            return PetalCategoryProp;
+        if (CallDacomStricmp(valueName, "room") == 0)
+            return PETAL_CATEGORY_ROOM;
+        if (CallDacomStricmp(valueName, "cart") == 0)
+            return PETAL_CATEGORY_EQUIPMENT_CART;
+        if (CallDacomStricmp(valueName, "prop") == 0)
+            return PETAL_CATEGORY_PROP;
         return -1;
     }
 }
@@ -66,150 +66,150 @@ PetalInterfaceDatabase::PetalInterfaceDatabase()
 
 PetalInterfaceDatabase::~PetalInterfaceDatabase()
 {
-    destroy();
+    Destroy();
 }
 
-void PetalInterfaceDatabase::destroy()
+void PetalInterfaceDatabase::Destroy()
 {
-    unsigned Category = 0;
-    for (; Category < PetalCategoryCount; ++Category)
-        Categories[Category].clear();
+    unsigned category = 0;
+    for (; category < PETAL_CATEGORY_COUNT; ++category)
+        m_Categories[category].clear();
 }
 
-int __cdecl PetalInterfaceDatabase::get_category(char const* Name)
+int __cdecl PetalInterfaceDatabase::GetCategory(char const* name)
 {
-    if (Name == nullptr || Name[0] == '\0')
+    if (name == nullptr || name[0] == '\0')
         return -1;
-    if (std::strcmp(Name, "Room") == 0)
-        return PetalCategoryRoom;
-    if (std::strcmp(Name, "Spaceship") == 0)
-        return PetalCategorySpaceship;
-    if (std::strcmp(Name, "Solar") == 0)
-        return PetalCategorySolar;
-    if (std::strcmp(Name, "Asteroid") == 0)
-        return PetalCategoryAsteroid;
-    if (std::strcmp(Name, "Equipment") == 0)
-        return PetalCategoryEquipment;
-    if (std::strcmp(Name, "Equipment Cart") == 0)
-        return PetalCategoryEquipmentCart;
-    if (std::strcmp(Name, "Prop") == 0)
-        return PetalCategoryProp;
+    if (std::strcmp(name, "Room") == 0)
+        return PETAL_CATEGORY_ROOM;
+    if (std::strcmp(name, "Spaceship") == 0)
+        return PETAL_CATEGORY_SPACESHIP;
+    if (std::strcmp(name, "Solar") == 0)
+        return PETAL_CATEGORY_SOLAR;
+    if (std::strcmp(name, "Asteroid") == 0)
+        return PETAL_CATEGORY_ASTEROID;
+    if (std::strcmp(name, "Equipment") == 0)
+        return PETAL_CATEGORY_EQUIPMENT;
+    if (std::strcmp(name, "Equipment Cart") == 0)
+        return PETAL_CATEGORY_EQUIPMENT_CART;
+    if (std::strcmp(name, "Prop") == 0)
+        return PETAL_CATEGORY_PROP;
 
-    FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: Unknown Petal category name %s\n", kPetalSource, 0xbb,
-          Name);
+    g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Unknown Petal category name %s\n", g_PetalSource, 0xbb,
+          name);
     return -1;
 }
 
 // FUN_0631c870. The nickname text is dropped (only its id kept); extras are StringAlloc'd with
 // the temporary flag. The first record under a nickname stays. Category is used as an index
 // with no range test.
-void PetalInterfaceDatabase::add_record(int Category, char const* Nickname, char const* Mesh,
-                                        char** ExtraNames, int ExtraCount)
+void PetalInterfaceDatabase::AddRecord(int category, char const* nickname, char const* mesh,
+                                        char** extraNames, int extraCount)
 {
-    petal_record Record;
-    Record.NicknameId = CreateID(Nickname);
-    Record.Mesh.assign(Mesh, strlen(Mesh));
+    PetalRecord record;
+    record.nicknameID = CreateID(nickname);
+    record.mesh.assign(mesh, strlen(mesh));
 
-    int ExtraIndex = 0;
-    for (ExtraIndex = 0; ExtraIndex < ExtraCount; ++ExtraIndex)
-        Record.Extras.push_back(StringAlloc(ExtraNames[ExtraIndex], true));
+    int extraIndex = 0;
+    for (extraIndex = 0; extraIndex < extraCount; ++extraIndex)
+        record.extras.push_back(StringAlloc(extraNames[extraIndex], true));
 
-    Categories[Category].insert(
-        std::pair<unsigned const, petal_record>(Record.NicknameId, Record));
+    m_Categories[category].insert(
+        std::pair<unsigned const, PetalRecord>(record.nicknameID, record));
 }
 
 // FUN_0631cb40; no range test of Category.
-PetalInterfaceDatabase::petal_record const* PetalInterfaceDatabase::find_record(
-    int Category, unsigned long NicknameId) const
+PetalInterfaceDatabase::PetalRecord const* PetalInterfaceDatabase::FindRecord(
+    int category, unsigned long nicknameID) const
 {
-    std::map<unsigned, petal_record>::const_iterator It =
-        Categories[Category].find(NicknameId);
-    if (It == Categories[Category].end())
+    std::map<unsigned, PetalRecord>::const_iterator it =
+        m_Categories[category].find(nicknameID);
+    if (it == m_Categories[category].end())
         return nullptr;
-    return &It->second;
+    return &it->second;
 }
 
-void PetalInterfaceDatabase::load_from_ini(char const* RelPath)
+void PetalInterfaceDatabase::LoadFromINI(char const* relPath)
 {
     // FUN_0631c210. Retail heap-allocates the 18 scratch buffers with operator new(0x400); the
     // port keeps the same sizes on the stack.
-    char FullPath[kPetalPathChars];
-    GetFileSysPath(FullPath, RelPath, DALib::g_Data);
+    char fullPath[PETAL_PATH_CHARS];
+    GetFileSysPath(fullPath, relPath, DALib::g_Data);
 
-    INI_Reader Reader;
-    if (!Reader.open(FullPath, false))
+    INIReader reader;
+    if (!reader.Open(fullPath, false))
     {
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: Cannot open petal database file %s\n", kPetalSource,
-              0x86, FullPath);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Cannot open petal database file %s\n", g_PetalSource,
+              0x86, fullPath);
         return;
     }
 
-    while (Reader.read_header())
+    while (reader.ReadHeader())
     {
-        if (!Reader.is_header("ObjectTable"))
+        if (!reader.IsHeader("ObjectTable"))
             continue;
-        if (!Reader.read_value())
+        if (!reader.ReadValue())
             continue;
 
         do
         {
-            char const* ValueName = Reader.get_name_ptr();
-            int Category = ObjectTableCategory(ValueName);
-            if (Category < 0)
+            char const* valueName = reader.GetNamePtr();
+            int category = ObjectTableCategory(valueName);
+            if (category < 0)
             {
-                FDUMP(kFdumpError, "%s(%d) : *** ERROR: Invalid category '%s' in petal database file %s\n",
-                      kPetalSource, 0x59, ValueName, FullPath);
+                g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Invalid category '%s' in petal database file %s\n",
+                      g_PetalSource, 0x59, valueName, fullPath);
             }
 
-            if (Reader.is_value_empty(0) || Reader.is_value_empty(1))
+            if (reader.IsValueEmpty(0) || reader.IsValueEmpty(1))
             {
-                FDUMP(kFdumpError,
+                g_Fdump(FDUMP_ERROR,
                       "%s(%d) : *** ERROR: Invalid PetalDB entry %s in .ini file %s, cannot find nickname and mesh\n",
-                      kPetalSource, 0x61, Reader.get_value_string(), FullPath);
+                      g_PetalSource, 0x61, reader.GetValueString(), fullPath);
             }
 
-            char NicknameBuf[kPetalNameChars];
-            char MeshBuf[kPetalNameChars];
-            char ExtraBufs[kMaxPetalExtras][kPetalNameChars];
-            char* ExtraPtrs[kMaxPetalExtras];
+            char nicknameBuf[PETAL_NAME_CHARS];
+            char meshBuf[PETAL_NAME_CHARS];
+            char extraBufs[MAX_PETAL_EXTRAS][PETAL_NAME_CHARS];
+            char* extraPtrs[MAX_PETAL_EXTRAS];
 
-            CopyZ(NicknameBuf, kPetalNameChars, Reader.get_value_string(0));
-            CopyZ(MeshBuf, kPetalNameChars, Reader.get_value_string(1));
+            CopyZ(nicknameBuf, PETAL_NAME_CHARS, reader.GetValueString(0));
+            CopyZ(meshBuf, PETAL_NAME_CHARS, reader.GetValueString(1));
 
             // Deviation: retail has no upper bound on the extras even though only 16 buffers
             // exist (more than 16 writes through garbage pointers); the port stops at 16.
-            int ExtraCount = 0;
-            unsigned ParamIndex = 2;
-            while (!Reader.is_value_empty(ParamIndex) && ExtraCount < kMaxPetalExtras)
+            int extraCount = 0;
+            unsigned paramIndex = 2;
+            while (!reader.IsValueEmpty(paramIndex) && extraCount < MAX_PETAL_EXTRAS)
             {
-                CopyZ(ExtraBufs[ExtraCount], kPetalNameChars, Reader.get_value_string(ParamIndex));
-                ExtraPtrs[ExtraCount] = ExtraBufs[ExtraCount];
-                ExtraCount += 1;
-                ParamIndex += 1;
+                CopyZ(extraBufs[extraCount], PETAL_NAME_CHARS, reader.GetValueString(paramIndex));
+                extraPtrs[extraCount] = extraBufs[extraCount];
+                extraCount += 1;
+                paramIndex += 1;
             }
 
             // An unrecognised value name still parses its strings, it just never reaches
             // add_record.
-            if (Category != -1)
-                add_record(Category, NicknameBuf, MeshBuf, ExtraPtrs, ExtraCount);
-        } while (Reader.read_value());
+            if (category != -1)
+                AddRecord(category, nicknameBuf, meshBuf, extraPtrs, extraCount);
+        } while (reader.ReadValue());
     }
 
     // Retail closes the reader explicitly here; the failed-open path does not.
-    Reader.close();
+    reader.Close();
 }
 
-void __cdecl PetalDB_load(char const* RelPath)
+void __cdecl PetalDBLoad(char const* relPath)
 {
-    GPetalDb.load_from_ini(RelPath);
+    g_PetalDB.LoadFromINI(relPath);
 }
 
-void __cdecl PetalDB_destroy()
+void __cdecl PetalDBDestroy()
 {
-    GPetalDb.destroy();
+    g_PetalDB.Destroy();
 }
 
-PetalInterfaceDatabase const* __cdecl PetalDB_get()
+PetalInterfaceDatabase const* __cdecl PetalDBGet()
 {
-    return &GPetalDb;
+    return &g_PetalDB;
 }

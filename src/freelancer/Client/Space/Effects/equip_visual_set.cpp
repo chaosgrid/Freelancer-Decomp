@@ -18,121 +18,121 @@
 #include <stdint.h>
 #include <string.h>
 
-FEquipVisualSet::FEquipVisualSet()
-    : Summary(nullptr), Count(0), Instances(nullptr), ArchIds(nullptr)
+EquipVisualSet::EquipVisualSet()
+    : m_Summary(nullptr), m_Count(0), m_Instances(nullptr), m_ArchIDs(nullptr)
 {
     // FUN_00457d60: the vector (+0x10..+0x1c) and FUN_00558180 on +0x20 first, then the four
     // head dwords -- the member order of the initializer list above is only notation.
 }
 
-FEquipVisualSet::~FEquipVisualSet()
+EquipVisualSet::~EquipVisualSet()
 {
     // FUN_00457dc0: FUN_00457e30, then FUN_005581b0 on +0x20 and operator delete on the vector
     // buffer -- the member destructors in reverse declaration order.
     Clear();
 }
 
-void FEquipVisualSet::ResetFields()
+void EquipVisualSet::ResetFields()
 {
     // FUN_00457e20.
-    Summary = nullptr;
-    Count = 0;
-    Instances = nullptr;
-    ArchIds = nullptr;
+    m_Summary = nullptr;
+    m_Count = 0;
+    m_Instances = nullptr;
+    m_ArchIDs = nullptr;
 }
 
-void FEquipVisualSet::Clear()
+void EquipVisualSet::Clear()
 {
     // FUN_00457e30.
-    for (size_t Index = 0; Index < MaterialEntries.size(); ++Index)
-        Archetype::ReleaseMaterialEntrySlot(&MaterialEntries[Index]);
-    MaterialEntries.clear();
+    for (size_t index = 0; index < m_MaterialEntries.size(); ++index)
+        Archetype::ReleaseMaterialEntrySlot(&m_MaterialEntries[index]);
+    m_MaterialEntries.clear();
 
-    for (int Index = 0; Index < Count; ++Index)
+    for (int index = 0; index < m_Count; ++index)
     {
-        if (Instances[Index] != -1)
+        if (m_Instances[index] != -1)
         {
-            DALib::g_Engine->DestroyInstance(Instances[Index]);
-            Instances[Index] = -1;
+            DALib::g_Engine->DestroyInstance(m_Instances[index]);
+            m_Instances[index] = -1;
         }
-        ArchIds[Index] = 0;
+        m_ArchIDs[index] = 0;
     }
 
-    FlashLights.Clear();
+    m_FlashLights.Clear();
 
-    operator delete(Instances);
-    operator delete(ArchIds);
-    if (Summary != nullptr)
-        delete Summary;
+    operator delete(m_Instances);
+    operator delete(m_ArchIDs);
+    if (m_Summary != nullptr)
+        delete m_Summary;
 
-    Summary = nullptr;
-    Count = 0;
-    Instances = nullptr;
-    ArchIds = nullptr;
+    m_Summary = nullptr;
+    m_Count = 0;
+    m_Instances = nullptr;
+    m_ArchIDs = nullptr;
 }
 
-long FEquipVisualSet::GetInstance(int Index) const
+long EquipVisualSet::GetInstance(int index) const
 {
     // FUN_00457f00.
-    return Instances[Index];
+    return m_Instances[index];
 }
 
-void FEquipVisualSet::Populate(long RootInstance)
+void EquipVisualSet::Populate(long rootInstance)
 {
     // FUN_00457f10. operator new(0x20); retail tests the allocation and stores 0 on failure,
     // which the port's throwing new never returns.
-    Summary = new HardpointSummary();
-    Summary->analyze_instance(RootInstance);
-    Count = Summary->get_count();
-    Instances = static_cast<long*>(operator new((size_t)Count * sizeof(long)));
-    ArchIds = static_cast<unsigned*>(operator new((size_t)Count * sizeof(unsigned)));
-    for (int Index = 0; Index < Count; ++Index)
+    m_Summary = new CHardpointSummary();
+    m_Summary->AnalyzeInstance(rootInstance);
+    m_Count = m_Summary->GetCount();
+    m_Instances = static_cast<long*>(operator new((size_t)m_Count * sizeof(long)));
+    m_ArchIDs = static_cast<unsigned*>(operator new((size_t)m_Count * sizeof(unsigned)));
+    for (int index = 0; index < m_Count; ++index)
     {
-        Instances[Index] = -1;
-        ArchIds[Index] = 0;
+        m_Instances[index] = -1;
+        m_ArchIDs[index] = 0;
     }
 }
 
-bool FEquipVisualSet::Attach(int HpIndex, Archetype::Equipment const* Equip)
+bool EquipVisualSet::Attach(int hpIndex, Archetype::CEquipmentArchetype const* equip)
 {
     // FUN_00457fe0.
-    if (Instances[HpIndex] != -1)
+    if (m_Instances[hpIndex] != -1)
         return false;
 
     // Retail reads the archetype with no test (00457ff9); the port mounts nothing for an
     // archetype the client does not have, as for a good without a visual.
-    if (Equip == nullptr)
+    if (equip == nullptr)
         return false;
 
     // The archetype id is recorded before the good is even looked up.
-    unsigned const ArchId = Equip->Nickname.Id;
-    ArchIds[HpIndex] = ArchId;
-    Archetype::ICliObj* const Companion = Equip->Companion;
+    unsigned const archID = equip->m_Nickname.m_ID;
+    m_ArchIDs[hpIndex] = archID;
+    Archetype::ICliObj* const companion = equip->m_Companion;
 
-    GoodInfo const* const Good = GoodList::find_by_archetype(ArchId);
-    if (Good == nullptr)
+    CGoodInfo const* const good = GoodList::FindByArchetype(archID);
+    if (good == nullptr)
         return false;
-    if (!Good->has_visual_attachment())
+    if (!good->HasVisualAttachment())
         return false;
 
     // FUN_0041c540.
-    Instances[HpIndex] = MiscUtilLoadEngineInstance(
-        Good->AttachmentArchetype.Value, DALib::g_Data, nullptr, nullptr,
-        Archetype::CliObjMaterialPaths(Companion), &MaterialEntries, nullptr);
+    m_Instances[hpIndex] = MiscUtilLoadEngineInstance(
+        good->m_AttachmentArchetype.m_Value, DALib::g_Data, nullptr, nullptr,
+        Archetype::CliObjMaterialPaths(companion), &m_MaterialEntries, nullptr);
 
-    char const* const HpChild = Good->HpChild.Value;
-    if (HpChild != nullptr)
+    char const* const hpChild = good->m_HPChild.m_Value;
+    if (hpChild != nullptr)
     {
         // The attachment's HpChild hardpoint is connected to the ship's hardpoint.
-        FHardpointKey ChildKey;
-        ChildKey.Name = HpChild;
-        ChildKey.Crc = DACOM_CRC::GetCRC32(HpChild);
-        FHardpointKey ParentKey;
-        ParentKey.Name = Summary->get_name(HpIndex);
-        ParentKey.Crc = DACOM_CRC::GetCRC32(ParentKey.Name);
-        const InstanceIndex Child = Instances[HpIndex];
-        const InstanceIndex Parent = Summary->get_instance(HpIndex);
-        DALib::g_Hardpoint->ConnectHardpoints(Parent, &ParentKey, Child, &ChildKey);
+        HardpointKey childKey;
+        childKey.name = hpChild;
+        childKey.crc = DACOM_CRC::GetCRC32(hpChild);
+        HardpointKey parentKey;
+        parentKey.name = m_Summary->GetName(hpIndex);
+        parentKey.crc = DACOM_CRC::GetCRC32(parentKey.name);
+        const InstanceIndex child = m_Instances[hpIndex];
+        const InstanceIndex parent = m_Summary->GetInstance(hpIndex);
+        DALib::g_Hardpoint->ConnectHardpoints(parent, &parentKey, child, &childKey);
         return true;
     }
 
@@ -140,80 +140,80 @@ bool FEquipVisualSet::Attach(int HpIndex, Archetype::Equipment const* Equip)
     // retail's full 0x5C-byte joint block (EngBase FUN_0661ec90 copies all 0x17 dwords); retail
     // writes only [0], [4..6] and [7..15]. Deviation: the port zeroes dwords 1..3 and 16..22,
     // which retail leaves as stack garbage.
-    unsigned long Payload[G_EngineJointPayloadDwords];
-    memset(Payload, 0, sizeof(Payload));
-    HardpointInfo const& PosInfo = Summary->get_info(HpIndex);
-    memcpy(&Payload[4], &PosInfo.Position, 3 * sizeof(float));
-    HardpointInfo const& OrientInfo = Summary->get_info(HpIndex);
-    memcpy(&Payload[7], &OrientInfo.Orient, 9 * sizeof(float));
-    const InstanceIndex Child = Instances[HpIndex];
-    const InstanceIndex Parent = Summary->get_instance(HpIndex);
-    DALib::g_Engine->CreateJoint(Parent, Child, Payload);
+    unsigned long payload[ENGINE_JOINT_PAYLOAD_DWORDS];
+    memset(payload, 0, sizeof(payload));
+    HardpointInfo const& posInfo = m_Summary->GetInfo(hpIndex);
+    memcpy(&payload[4], &posInfo.position, 3 * sizeof(float));
+    HardpointInfo const& orientInfo = m_Summary->GetInfo(hpIndex);
+    memcpy(&payload[7], &orientInfo.orient, 9 * sizeof(float));
+    const InstanceIndex child = m_Instances[hpIndex];
+    const InstanceIndex parent = m_Summary->GetInstance(hpIndex);
+    DALib::g_Engine->CreateJoint(parent, child, payload);
     return true;
 }
 
-void FEquipVisualSet::Detach(int HpIndex)
+void EquipVisualSet::Detach(int hpIndex)
 {
     // FUN_00458160.
-    if (Instances[HpIndex] != -1)
+    if (m_Instances[hpIndex] != -1)
     {
-        DALib::g_Engine->DestroyInstance(Instances[HpIndex]);
-        Instances[HpIndex] = -1;
+        DALib::g_Engine->DestroyInstance(m_Instances[hpIndex]);
+        m_Instances[hpIndex] = -1;
     }
-    ArchIds[HpIndex] = 0;
+    m_ArchIDs[hpIndex] = 0;
 }
 
-void FEquipVisualSet::AttachAll(EquipDescList const* List)
+void EquipVisualSet::AttachAll(EquipDescList const* list)
 {
     // FUN_004581b0: the list in its own order (node +0x08 is the EquipDesc).
-    for (std::list<EquipDesc>::const_iterator It = List->Items.begin(); It != List->Items.end(); ++It)
+    for (std::list<EquipDesc>::const_iterator it = list->m_Items.begin(); it != list->m_Items.end(); ++it)
     {
-        EquipDesc const& Desc = *It;
-        Archetype::Equipment* const Equip = Archetype::GetEquipment(Desc.ArchId);
-        if (Desc.is_internal())
+        EquipDesc const& desc = *it;
+        Archetype::CEquipmentArchetype* const equip = Archetype::GetEquipment(desc.m_ArchID);
+        if (desc.IsInternal())
             continue;
-        int const HpIndex = Summary->find_name(Desc.Hardpoint);
-        if (HpIndex == -1)
+        int const hpIndex = m_Summary->FindName(desc.m_Hardpoint);
+        if (hpIndex == -1)
             continue;
-        Attach(HpIndex, Equip);
+        Attach(hpIndex, equip);
     }
 }
 
-void FEquipVisualSet::AddFlashLights(EquipDescList const* List)
+void EquipVisualSet::AddFlashLights(EquipDescList const* list)
 {
     // FUN_00458220.
-    for (std::list<EquipDesc>::const_iterator It = List->Items.begin(); It != List->Items.end(); ++It)
+    for (std::list<EquipDesc>::const_iterator it = list->m_Items.begin(); it != list->m_Items.end(); ++it)
     {
-        EquipDesc const& Desc = *It;
-        Archetype::Equipment* const Equip = Archetype::GetEquipment(Desc.ArchId);
-        if (Desc.is_internal())
+        EquipDesc const& desc = *it;
+        Archetype::CEquipmentArchetype* const equip = Archetype::GetEquipment(desc.m_ArchID);
+        if (desc.IsInternal())
             continue;
-        int const HpIndex = Summary->find_name(Desc.Hardpoint);
-        if (HpIndex == -1)
+        int const hpIndex = m_Summary->FindName(desc.m_Hardpoint);
+        if (hpIndex == -1)
             continue;
         // Always-on lights only (class type 0x15).
         // Retail reads the archetype with no test (00458276); the port skips one it does not
         // have.
-        if (Equip == nullptr)
+        if (equip == nullptr)
             continue;
-        Archetype::ICliObj* const Companion = Equip->Companion;
-        if (Equip->get_class_type() != Archetype::AClassLight)
+        Archetype::ICliObj* const companion = equip->m_Companion;
+        if (equip->GetClassType() != Archetype::A_CLASS_LIGHT)
             continue;
-        if (!static_cast<Archetype::Light const*>(static_cast<Archetype::Root const*>(Equip))
-                 ->bAlwaysOn)
+        if (!static_cast<Archetype::CLightArchetype const*>(static_cast<Archetype::CRootArchetype const*>(equip))
+                 ->m_AlwaysOn)
             continue;
-        FlashLights.Add(Companion, HpIndex);
+        m_FlashLights.Add(companion, hpIndex);
     }
 }
 
-void FEquipVisualSet::DrawFlashLights(ICamera* Camera)
+void EquipVisualSet::DrawFlashLights(ICamera* camera)
 {
     // FUN_004582b0.
-    FlashLights.Draw(Camera);
+    m_FlashLights.Draw(camera);
 }
 
-void FEquipVisualSet::UpdateFlashLights(float Delta)
+void EquipVisualSet::UpdateFlashLights(float delta)
 {
     // FUN_004582c0.
-    FlashLights.Update(Summary, Delta);
+    m_FlashLights.Update(m_Summary, delta);
 }

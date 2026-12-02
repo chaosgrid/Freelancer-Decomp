@@ -8,14 +8,14 @@
 
 #include "Core/game_options.h"      // GetGameOption (FUN_005792b0)
 #include "Core/globals.h"           // GetClientElapsedTime (FUN_0042d660)
-#include "Space/HUD/hud_element_list.h"  // HudVec3ScaleByInverse (FUN_004c8b10)
-#include "Space/HUD/hud_target.h"        // HudTransformPoint (FUN_004e7090)
+#include "Space/HUD/hud_element_list.h"  // HUDVec3ScaleByInverse (FUN_004c8b10)
+#include "Space/HUD/hud_target.h"        // HUDTransformPoint (FUN_004e7090)
 #include "Common/mouse.h"     // GetClientSoftwareCursor (DAT_00616840 / DAT_00616844)
-#include "NeuroNet/Controls/nn_ui_pulse.h"       // G_NnPaletteCyan
-#include "Space/Cameras/space_camera.h"      // AsCamera, FSpaceCamera
-#include "Space/Environment/star_sphere.h"       // Win3DIdentityRotation3x3 (FUN_004215b0)
+#include "NeuroNet/Controls/nn_ui_pulse.h"       // g_NNPaletteCyan
+#include "Space/Cameras/space_camera.h"      // AsCamera, CSpaceCamera
+#include "Space/Environment/star_sphere.h"       // Win3DIdentityRotation3X3 (FUN_004215b0)
 #include "Interface/win3d.h"
-#include "Interface/win3d_engine_submit.h" // FClientMeshHolder::FClientMeshHolder::SubmitWin3DEngineInstance, Win3DRayHitsAabbHalfExtents
+#include "Interface/win3d_engine_submit.h" // CClientMeshHolder::CClientMeshHolder::SubmitWin3DEngineInstance, Win3DRayHitsAABBHalfExtents
 #include "Interface/win3d_immediate.h"   // Win3DDisable (FUN_00421ed0)
 #include "Interface/win_factory.h"
 
@@ -30,1229 +30,1229 @@
 #include <string.h>
 
 // DAT_0067c488 (static init LAB_0057fd20, atexit LAB_0057fd40).
-WINFACTORY<ScrollControl> G_ScrollControlFactory("ScrollControl");
+CWinfactory<CScrollControl> g_ScrollControlFactory("ScrollControl");
 
-unsigned char G_ScrollControlDragging = 0; // DAT_0067c4c4
+unsigned char g_ScrollControlDragging = 0; // DAT_0067c4c4
 
 namespace
 {
     // DAT_0067c4c0 -- this TU's 3DMathEngine, acquired on first use.
-    I3DMathEngine* G_ScrollControlMath = nullptr;
+    CI3DMathEngine* g_ScrollControlMath = nullptr;
 
-    I3DMathEngine* ScrollControlMath()
+    CI3DMathEngine* ScrollControlMath()
     {
-        if (G_ScrollControlMath == nullptr)
-            G_ScrollControlMath = Acquire3DMathEngine();
-        return G_ScrollControlMath;
+        if (g_ScrollControlMath == nullptr)
+            g_ScrollControlMath = Acquire3DMathEngine();
+        return g_ScrollControlMath;
     }
 
     // The instance-bound test plus SetInstanceMatrix / UpdateInstance pair every slot inlines.
-    void PushInstanceMatrix(FClientMeshHolder* Holder, Transform* Xform)
+    void PushInstanceMatrix(CClientMeshHolder* holder, Transform* xform)
     {
-        if (!Holder->HasInstance())
+        if (!holder->HasInstance())
             return;
-        DALib::g_Engine->SetInstanceMatrix(Holder->EngineInstance, Xform);
-        DALib::g_Engine->UpdateInstance(Holder->EngineInstance, 0, nullptr);
+        DALib::g_Engine->SetInstanceMatrix(holder->m_EngineInstance, xform);
+        DALib::g_Engine->UpdateInstance(holder->m_EngineInstance, 0, nullptr);
     }
 
     // The same with SetInstancePosition (the "<part>_offset" keys).
-    void PushInstancePosition(FClientMeshHolder* Holder, Vector* Position)
+    void PushInstancePosition(CClientMeshHolder* holder, Vector* position)
     {
-        if (!Holder->HasInstance())
+        if (!holder->HasInstance())
             return;
-        DALib::g_Engine->SetInstancePosition(Holder->EngineInstance, Position);
-        DALib::g_Engine->UpdateInstance(Holder->EngineInstance, 0, nullptr);
+        DALib::g_Engine->SetInstancePosition(holder->m_EngineInstance, position);
+        DALib::g_Engine->UpdateInstance(holder->m_EngineInstance, 0, nullptr);
     }
 
     // The "<part>_mesh" sequence.
-    void LoadPartMesh(ScrollControl* Control, FClientMeshHolder* Holder, char const* Path,
-                      Transform* Xform)
+    void LoadPartMesh(CScrollControl* control, CClientMeshHolder* holder, char const* path,
+                      Transform* xform)
     {
-        Holder->ReleaseWithAnim();
-        if (Path[0] != '\0')
-            Holder->LoadFromPath(Path, 0, false);
-        PushInstanceMatrix(Holder, Xform);
-        Control->RefreshAttachment();
+        holder->ReleaseWithAnim();
+        if (path[0] != '\0')
+            holder->LoadFromPath(path, 0, false);
+        PushInstanceMatrix(holder, xform);
+        control->RefreshAttachment();
     }
 
     // The "<part>_hp" sequence with a non-null Parent.
-    void AskHardpoint(Win3D* Parent, char const* Name, Transform* Xform)
+    void AskHardpoint(CWin3D* parent, char const* name, Transform* xform)
     {
-        WinControl* const Owner = Parent->AsWinControl();
-        if (Owner == nullptr)
+        CWinControl* const owner = parent->AsWinControl();
+        if (owner == nullptr)
             return;
-        Owner->GetHardpointTransform(Name, Xform);
+        owner->GetHardpointTransform(name, xform);
     }
 
     // The three floats of a vector key, read in retail's order (index 1, 0, 2).
-    void ReadVector(INI_Reader* Reader, Vector* Out)
+    void ReadVector(INIReader* reader, Vector* out)
     {
-        float const Y = Reader->get_value_float(1);
-        float const X = Reader->get_value_float(0);
-        float const Z = Reader->get_value_float(2);
-        *Out = {X, Y, Z};
+        float const y = reader->GetValueFloat(1);
+        float const x = reader->GetValueFloat(0);
+        float const z = reader->GetValueFloat(2);
+        *out = {x, y, z};
     }
 
     // A flag key: get_value_float(0) != 0.0.
-    unsigned char ReadFlag(INI_Reader* Reader)
+    unsigned char ReadFlag(INIReader* reader)
     {
-        return ((double)Reader->get_value_float(0) != 0.0) ? 1 : 0;
+        return ((double)reader->GetValueFloat(0) != 0.0) ? 1 : 0;
     }
 
     // FUN_00507e70 (cdecl) -- the bit-trick reciprocal square root with one Newton step; retail
     // leaves the result unrounded on the x87 stack, the port returns double.
-    double FastInvSqrt(float X)
+    double FastInvSqrt(float x)
     {
-        int Bits = BitCast<int>(X);
-        Bits = 0x5f3759df - (Bits >> 1);
-        float Y = BitCast<float>(Bits);
-        return (1.5 - (double)Y * Y * X * 0.5) * Y;
+        int bits = BitCast<int>(x);
+        bits = 0x5f3759df - (bits >> 1);
+        float y = BitCast<float>(bits);
+        return (1.5 - (double)y * y * x * 0.5) * y;
     }
 
     // The same step inlined with the squared length kept double (rounded to float for the bits
     // only), times the length, stored as float.
-    float FastLengthExtended(double Len2)
+    float FastLengthExtended(double len2)
     {
-        float const Len2Float = static_cast<float>(Len2);
-        int Bits = BitCast<int>(Len2Float);
-        Bits = 0x5f3759df - (Bits >> 1);
-        float Y = BitCast<float>(Bits);
-        return static_cast<float>((1.5 - static_cast<double>(Y) * Y * Len2 * 0.5) * Y * Len2);
+        float const len2Float = static_cast<float>(len2);
+        int bits = BitCast<int>(len2Float);
+        bits = 0x5f3759df - (bits >> 1);
+        float y = BitCast<float>(bits);
+        return static_cast<float>((1.5 - static_cast<double>(y) * y * len2 * 0.5) * y * len2);
     }
 
     // The FastInvSqrt form: the squared length rounded to float first.
-    float FastLengthStored(double Len2)
+    float FastLengthStored(double len2)
     {
-        float const Len2Float = static_cast<float>(Len2);
-        return static_cast<float>(FastInvSqrt(Len2Float) * Len2Float);
+        float const len2Float = static_cast<float>(len2);
+        return static_cast<float>(FastInvSqrt(len2Float) * len2Float);
     }
 
     // z * z + y * y + x * x in that order (every call site here sums from z).
-    double SquaredLengthZyx(Vector const& V)
+    double SquaredLengthZyx(Vector const& v)
     {
-        return (static_cast<double>(V.z) * V.z + static_cast<double>(V.y) * V.y) +
-               static_cast<double>(V.x) * V.x;
+        return (static_cast<double>(v.z) * v.z + static_cast<double>(v.y) * v.y) +
+               static_cast<double>(v.x) * v.x;
     }
 
     // FUN_00423b60 (cdecl).
-    Vector Subtract(Vector const& A, Vector const& B)
+    Vector Subtract(Vector const& a, Vector const& b)
     {
-        Vector Out;
-        Out.x = A.x - B.x;
-        Out.y = A.y - B.y;
-        Out.z = A.z - B.z;
-        return Out;
+        Vector out;
+        out.x = a.x - b.x;
+        out.y = a.y - b.y;
+        out.z = a.z - b.z;
+        return out;
     }
 
     // FUN_00423b30 (cdecl).
-    Vector Add(Vector const& A, Vector const& B)
+    Vector Add(Vector const& a, Vector const& b)
     {
-        Vector Out;
-        Out.x = A.x + B.x;
-        Out.y = A.y + B.y;
-        Out.z = A.z + B.z;
-        return Out;
+        Vector out;
+        out.x = a.x + b.x;
+        out.y = a.y + b.y;
+        out.z = a.z + b.z;
+        return out;
     }
 
     // Through the Win3D camera (DAT_0067dbf8); only the low byte of the result is tested.
-    bool ProjectToScreen(Vector const& World, Vector* OutScreen)
+    bool ProjectToScreen(Vector const& world, Vector* outScreen)
     {
-        ICamera* const Camera = AsCamera(Win3DGetCamera());
+        ICamera* const camera = AsCamera(Win3DGetCamera());
         return (unsigned char)(
-                   Camera->Project(&OutScreen->x, &OutScreen->y, &OutScreen->z,
-                                   &World)) != 0;
+                   camera->Project(&outScreen->x, &outScreen->y, &outScreen->z,
+                                   &world)) != 0;
     }
 
     // FUN_005a1130 (thiscall on the half extents, RET 8).
-    bool RayHits(Vector const& HalfExtents, Transform const& Xform, Vector const* Ray)
+    bool RayHits(Vector const& halfExtents, Transform const& xform, Vector const* ray)
     {
-        return Win3DRayHitsAabbHalfExtents(&HalfExtents, &Xform, Ray);
+        return Win3DRayHitsAABBHalfExtents(&halfExtents, &xform, ray);
     }
 
     // One tinted part draw, inlined in every Draw block (the colour conversion is
     // FUN_004a1af0's arithmetic).
-    void DrawPartMesh(FClientMeshHolder* Holder, unsigned long const* Rgba)
+    void DrawPartMesh(CClientMeshHolder* holder, unsigned long const* rgba)
     {
-        Holder->SetColor(reinterpret_cast<unsigned char const*>(Rgba));
-        Holder->SubmitWin3DEngineInstance(Win3DGetCamera(), 0, 1.0f, 0);
-        Win3DDisable(kWin3DDepthTest);
+        holder->SetColor(reinterpret_cast<unsigned char const*>(rgba));
+        holder->SubmitWin3DEngineInstance(Win3DGetCamera(), 0, 1.0f, 0);
+        Win3DDisable(WIN3D_DEPTH_TEST);
     }
 
     int CursorPixelX()
     {
-        int X = 0;
-        int Y = 0;
-        GetClientSoftwareCursor(&X, &Y, nullptr);
-        return X;
+        int x = 0;
+        int y = 0;
+        GetClientSoftwareCursor(&x, &y, nullptr);
+        return x;
     }
 
     int CursorPixelY()
     {
-        int X = 0;
-        int Y = 0;
-        GetClientSoftwareCursor(&X, &Y, nullptr);
-        return Y;
+        int x = 0;
+        int y = 0;
+        GetClientSoftwareCursor(&x, &y, nullptr);
+        return y;
     }
 }
 
-ScrollControl::ScrollControl()
+CScrollControl::CScrollControl()
 {
     // FUN_0057fd50. Retail sets the working transforms to identity a second time; same values,
     // not repeated here.
-    ClientMeshHolderConstruct(&Back.Holder);
-    TransformSetIdentity(Back.Xform);
-    TransformSetIdentity(Back.Hp);
-    ClientMeshHolderConstruct(&Next.Holder);
-    TransformSetIdentity(Next.Xform);
-    TransformSetIdentity(Next.Hp);
-    ClientMeshHolderConstruct(&Prev.Holder);
-    TransformSetIdentity(Prev.Xform);
-    TransformSetIdentity(Prev.Hp);
-    ClientMeshHolderConstruct(&ThumbHolder);
-    TransformSetIdentity(ThumbStart);
-    TransformSetIdentity(ThumbEnd);
-    TransformSetIdentity(ThumbXform);
-    TransformSetIdentity(ThumbHp0);
-    TransformSetIdentity(ThumbHp1);
+    ClientMeshHolderConstruct(&m_Back.holder);
+    TransformSetIdentity(m_Back.xform);
+    TransformSetIdentity(m_Back.hp);
+    ClientMeshHolderConstruct(&m_Next.holder);
+    TransformSetIdentity(m_Next.xform);
+    TransformSetIdentity(m_Next.hp);
+    ClientMeshHolderConstruct(&m_Prev.holder);
+    TransformSetIdentity(m_Prev.xform);
+    TransformSetIdentity(m_Prev.hp);
+    ClientMeshHolderConstruct(&m_ThumbHolder);
+    TransformSetIdentity(m_ThumbStart);
+    TransformSetIdentity(m_ThumbEnd);
+    TransformSetIdentity(m_ThumbXform);
+    TransformSetIdentity(m_ThumbHP0);
+    TransformSetIdentity(m_ThumbHP1);
 
-    Back.Offset = {0.0f, 0.0f, 0.0f};
-    Back.MouseSize = {0.0f, 0.0f, 0.0f};
-    Next.Offset = {0.0f, 0.0f, 0.0f};
-    Next.MouseSize = {0.0f, 0.0f, 0.0f};
-    Prev.Offset = {0.0f, 0.0f, 0.0f};
-    Prev.MouseSize = {0.0f, 0.0f, 0.0f};
-    ThumbOffset0 = {0.0f, 0.0f, 0.0f};
-    ThumbOffset1 = {0.0f, 0.0f, 0.0f};
-    ThumbMouse = {0.0f, 0.0f, 0.0f};
+    m_Back.offset = {0.0f, 0.0f, 0.0f};
+    m_Back.mouseSize = {0.0f, 0.0f, 0.0f};
+    m_Next.offset = {0.0f, 0.0f, 0.0f};
+    m_Next.mouseSize = {0.0f, 0.0f, 0.0f};
+    m_Prev.offset = {0.0f, 0.0f, 0.0f};
+    m_Prev.mouseSize = {0.0f, 0.0f, 0.0f};
+    m_ThumbOffset0 = {0.0f, 0.0f, 0.0f};
+    m_ThumbOffset1 = {0.0f, 0.0f, 0.0f};
+    m_ThumbMouse = {0.0f, 0.0f, 0.0f};
 
-    Back.bNoMeshRender = 0;
-    Next.bNoMeshRender = 0;
-    Prev.bNoMeshRender = 0;
-    bThumbNoMeshRender = 0;
+    m_Back.noMeshRender = 0;
+    m_Next.noMeshRender = 0;
+    m_Prev.noMeshRender = 0;
+    m_ThumbNoMeshRender = 0;
 
-    // RepeatTime (+0x670) and bPageTowardMin (+0x67b) are not written.
-    PageSize = 1;
-    Step = 1;
-    MinRange = 0;
-    MaxRange = 0;
-    Value = 0;
-    bSliderBehavior = 0;
-    bNoZEnable = 0;
-    bThumbValid = 0;
-    bDragging = 0;
-    bPaging = 0;
-    bNextPressed = 0;
-    bPrevPressed = 0;
-    bThumbHover = 0;
-    bNextHover = 0;
-    bPrevHover = 0;
+    // m_RepeatTime (+0x670) and m_PageTowardMin (+0x67b) are not written.
+    m_PageSize = 1;
+    m_Step = 1;
+    m_MinRange = 0;
+    m_MaxRange = 0;
+    m_Value = 0;
+    m_SliderBehavior = 0;
+    m_NoZEnable = 0;
+    m_ThumbValid = 0;
+    m_Dragging = 0;
+    m_Paging = 0;
+    m_NextPressed = 0;
+    m_PrevPressed = 0;
+    m_ThumbHover = 0;
+    m_NextHover = 0;
+    m_PrevHover = 0;
 }
 
-ScrollControl::~ScrollControl()
+CScrollControl::~CScrollControl()
 {
     // FUN_00580190. Back, prev, next, thumb, in that order.
-    Back.Holder.ReleaseWithAnim();
-    Prev.Holder.ReleaseWithAnim();
-    Next.Holder.ReleaseWithAnim();
-    ThumbHolder.ReleaseWithAnim();
+    m_Back.holder.ReleaseWithAnim();
+    m_Prev.holder.ReleaseWithAnim();
+    m_Next.holder.ReleaseWithAnim();
+    m_ThumbHolder.ReleaseWithAnim();
 
     // A held thumb, back plate or button drops the capture.
-    if (bDragging != 0 || bPaging != 0 || bNextPressed != 0 || bPrevPressed != 0)
+    if (m_Dragging != 0 || m_Paging != 0 || m_NextPressed != 0 || m_PrevPressed != 0)
     {
         Win3DRemoveCapture(this);
-        G_ScrollControlDragging = 0;
+        g_ScrollControlDragging = 0;
     }
 }
 
-void ScrollControl::UpdateThumb()
+void CScrollControl::UpdateThumb()
 {
     // FUN_00580290.
-    int const Min = MinRange;
-    int const Max = MaxRange;
-    if (Min >= Max || Min > Value || Max < Value)
+    int const minimum = m_MinRange;
+    int const maximum = m_MaxRange;
+    if (minimum >= maximum || minimum > m_Value || maximum < m_Value)
     {
-        bThumbValid = 0;
+        m_ThumbValid = 0;
         return;
     }
 
     // Kept double.
-    double const T = (double)(Value - Min) / (double)(Max - Min);
-    bThumbValid = 1;
-    ThumbXform = ThumbStart;
+    double const t = (double)(m_Value - minimum) / (double)(maximum - minimum);
+    m_ThumbValid = 1;
+    m_ThumbXform = m_ThumbStart;
 
     // dz is rounded to float before its product, dx * t is rounded to float, dy * t stays double.
-    double const Dx = (double)ThumbEnd.Translation.x - ThumbStart.Translation.x;
-    double const Dy = (double)ThumbEnd.Translation.y - ThumbStart.Translation.y;
-    float const Dz = (float)((double)ThumbEnd.Translation.z -
-                                        ThumbStart.Translation.z);
-    float const Dxt = (float)(Dx * T);
-    float const Dzt = (float)((double)Dz * T);
-    ThumbXform.Translation.x = (float)((double)Dxt +
-                                                  ThumbStart.Translation.x);
-    ThumbXform.Translation.y = (float)(Dy * T + ThumbStart.Translation.y);
-    ThumbXform.Translation.z = (float)((double)Dzt +
-                                                  ThumbStart.Translation.z);
+    double const dx = (double)m_ThumbEnd.translation.x - m_ThumbStart.translation.x;
+    double const dy = (double)m_ThumbEnd.translation.y - m_ThumbStart.translation.y;
+    float const dz = (float)((double)m_ThumbEnd.translation.z -
+                                        m_ThumbStart.translation.z);
+    float const dxt = (float)(dx * t);
+    float const dzt = (float)((double)dz * t);
+    m_ThumbXform.translation.x = (float)((double)dxt +
+                                                  m_ThumbStart.translation.x);
+    m_ThumbXform.translation.y = (float)(dy * t + m_ThumbStart.translation.y);
+    m_ThumbXform.translation.z = (float)((double)dzt +
+                                                  m_ThumbStart.translation.z);
 
-    PushInstanceMatrix(&ThumbHolder, &ThumbXform);
+    PushInstanceMatrix(&m_ThumbHolder, &m_ThumbXform);
 }
 
-void ScrollControl::UpdateLayout()
+void CScrollControl::UpdateLayout()
 {
     // FUN_005803d0. With a WinControl parent the working transforms are rebuilt: each is its
     // hardpoint transform moved by (offset + position) + WinControl::Offset. The thumb's start
     // and end add in a different order, as retail.
-    if (Parent != nullptr && Parent->AsWinControl() != nullptr)
+    if (parent != nullptr && parent->AsWinControl() != nullptr)
     {
-        Vector const Position = {Win3D::Position.x, Win3D::Position.y, Win3D::Position.z};
-        Vector const ControlOffset = {Offset.x, Offset.y, Offset.z};
+        Vector const position = {CWin3D::position.x, CWin3D::position.y, CWin3D::position.z};
+        Vector const controlOffset = {m_Offset.x, m_Offset.y, m_Offset.z};
 
-        Back.Xform = Back.Hp;
-        Vector Moved = Add(Add(Back.Offset, Position), ControlOffset);
-        Back.Xform.Translation.x += Moved.x;
-        Back.Xform.Translation.y += Moved.y;
-        Back.Xform.Translation.z += Moved.z;
+        m_Back.xform = m_Back.hp;
+        Vector moved = Add(Add(m_Back.offset, position), controlOffset);
+        m_Back.xform.translation.x += moved.x;
+        m_Back.xform.translation.y += moved.y;
+        m_Back.xform.translation.z += moved.z;
 
-        Next.Xform = Next.Hp;
-        Moved = Add(Add(Next.Offset, Position), ControlOffset);
-        Next.Xform.Translation.x += Moved.x;
-        Next.Xform.Translation.y += Moved.y;
-        Next.Xform.Translation.z += Moved.z;
+        m_Next.xform = m_Next.hp;
+        moved = Add(Add(m_Next.offset, position), controlOffset);
+        m_Next.xform.translation.x += moved.x;
+        m_Next.xform.translation.y += moved.y;
+        m_Next.xform.translation.z += moved.z;
 
         // Retail's second sum for prev goes through FUN_00422b80.
-        Prev.Xform = Prev.Hp;
-        Moved = Add(Add(Prev.Offset, Position), ControlOffset);
-        Prev.Xform.Translation.x += Moved.x;
-        Prev.Xform.Translation.y += Moved.y;
-        Prev.Xform.Translation.z += Moved.z;
+        m_Prev.xform = m_Prev.hp;
+        moved = Add(Add(m_Prev.offset, position), controlOffset);
+        m_Prev.xform.translation.x += moved.x;
+        m_Prev.xform.translation.y += moved.y;
+        m_Prev.xform.translation.z += moved.z;
 
-        ThumbStart = ThumbHp0;
-        Moved = Add(Add(Position, ThumbOffset0), ControlOffset);
-        ThumbStart.Translation.x += Moved.x;
-        ThumbStart.Translation.y += Moved.y;
-        ThumbStart.Translation.z += Moved.z;
+        m_ThumbStart = m_ThumbHP0;
+        moved = Add(Add(position, m_ThumbOffset0), controlOffset);
+        m_ThumbStart.translation.x += moved.x;
+        m_ThumbStart.translation.y += moved.y;
+        m_ThumbStart.translation.z += moved.z;
 
-        ThumbEnd = ThumbHp1;
-        Moved = Add(Add(ThumbOffset1, Position), ControlOffset);
-        ThumbEnd.Translation.x += Moved.x;
-        ThumbEnd.Translation.y += Moved.y;
-        ThumbEnd.Translation.z += Moved.z;
+        m_ThumbEnd = m_ThumbHP1;
+        moved = Add(Add(m_ThumbOffset1, position), controlOffset);
+        m_ThumbEnd.translation.x += moved.x;
+        m_ThumbEnd.translation.y += moved.y;
+        m_ThumbEnd.translation.z += moved.z;
     }
 
-    PushInstanceMatrix(&Back.Holder, &Back.Xform);
-    PushInstanceMatrix(&Next.Holder, &Next.Xform);
-    PushInstanceMatrix(&Prev.Holder, &Prev.Xform);
+    PushInstanceMatrix(&m_Back.holder, &m_Back.xform);
+    PushInstanceMatrix(&m_Next.holder, &m_Next.xform);
+    PushInstanceMatrix(&m_Prev.holder, &m_Prev.xform);
     UpdateThumb();
 }
 
-void ScrollControl::ChoosePageDirection(unsigned ScreenX, unsigned ScreenY)
+void CScrollControl::ChoosePageDirection(unsigned screenX, unsigned screenY)
 {
     // FUN_00580750 (RET 8). At either end of the range the answer is fixed first.
-    if (Value == MinRange)
-        bPageTowardMin = 0;
-    else if (Value == MaxRange)
-        bPageTowardMin = 1;
+    if (m_Value == m_MinRange)
+        m_PageTowardMin = 0;
+    else if (m_Value == m_MaxRange)
+        m_PageTowardMin = 1;
 
     // The pixel converts as unsigned.
-    Vector const Mouse = {static_cast<float>(ScreenX), static_cast<float>(ScreenY), 0.0f};
-    Vector const Zero = {0.0f, 0.0f, 0.0f};
+    Vector const mouse = {static_cast<float>(screenX), static_cast<float>(screenY), 0.0f};
+    Vector const zero = {0.0f, 0.0f, 0.0f};
 
-    int const ToMax = abs(MaxRange - Value);
-    int const ToMin = abs(MinRange - Value);
-    if (ToMax < ToMin)
+    int const toMax = abs(m_MaxRange - m_Value);
+    int const toMin = abs(m_MinRange - m_Value);
+    if (toMax < toMin)
     {
         // Nearer the top. Is the cursor, seen from the thumb's start, at least as far along the
         // start->thumb line as the thumb itself?
-        Vector Current;
-        Vector Start;
-        HudTransformPoint(&ThumbXform, &Current, &Zero);
-        HudTransformPoint(&ThumbStart, &Start, &Zero);
-        Vector CurrentScreen;
-        Vector StartScreen;
-        if (!ProjectToScreen(Current, &CurrentScreen) || !ProjectToScreen(Start, &StartScreen))
+        Vector current;
+        Vector start;
+        HUDTransformPoint(&m_ThumbXform, &current, &zero);
+        HUDTransformPoint(&m_ThumbStart, &start, &zero);
+        Vector currentScreen;
+        Vector startScreen;
+        if (!ProjectToScreen(current, &currentScreen) || !ProjectToScreen(start, &startScreen))
         {
-            bPageTowardMin = 1;
+            m_PageTowardMin = 1;
             return;
         }
-        Vector const Track = Subtract(CurrentScreen, StartScreen);
-        float const TrackLength = FastLengthExtended(SquaredLengthZyx(Track));
-        Vector const ToMouse = Subtract(Mouse, StartScreen);
-        float const MouseLength = FastLengthExtended(SquaredLengthZyx(ToMouse));
-        if (TrackLength == 0.0f || MouseLength == 0.0f)
+        Vector const track = Subtract(currentScreen, startScreen);
+        float const trackLength = FastLengthExtended(SquaredLengthZyx(track));
+        Vector const toMouse = Subtract(mouse, startScreen);
+        float const mouseLength = FastLengthExtended(SquaredLengthZyx(toMouse));
+        if (trackLength == 0.0f || mouseLength == 0.0f)
         {
-            bPageTowardMin = 1;
+            m_PageTowardMin = 1;
             return;
         }
-        Vector TrackDir;
-        Vector MouseDir;
-        HudVec3ScaleByInverse(&TrackDir, &Track, TrackLength);
-        HudVec3ScaleByInverse(&MouseDir, &ToMouse, MouseLength);
-        double const Dot = (static_cast<double>(MouseDir.z) * TrackDir.z +
-                            static_cast<double>(MouseDir.y) * TrackDir.y) +
-                           static_cast<double>(MouseDir.x) * TrackDir.x;
+        Vector trackDir;
+        Vector mouseDir;
+        HUDVec3ScaleByInverse(&trackDir, &track, trackLength);
+        HUDVec3ScaleByInverse(&mouseDir, &toMouse, mouseLength);
+        double const dot = (static_cast<double>(mouseDir.z) * trackDir.z +
+                            static_cast<double>(mouseDir.y) * trackDir.y) +
+                           static_cast<double>(mouseDir.x) * trackDir.x;
         // Unordered gives 0.
-        bPageTowardMin = (Dot * MouseLength < TrackLength) ? 1 : 0;
+        m_PageTowardMin = (dot * mouseLength < trackLength) ? 1 : 0;
         return;
     }
 
     // Nearer the bottom (or halfway): the same test from the thumb's end, through this TU's math
     // engine.
-    Vector Current;
-    Vector End;
-    ScrollControlMath()->TransformXform(Current, ThumbXform, Zero);
-    ScrollControlMath()->TransformXform(End, ThumbEnd, Zero);
-    Vector CurrentScreen;
-    Vector EndScreen;
-    if (!ProjectToScreen(Current, &CurrentScreen) || !ProjectToScreen(End, &EndScreen))
+    Vector current;
+    Vector end;
+    ScrollControlMath()->TransformXform(current, m_ThumbXform, zero);
+    ScrollControlMath()->TransformXform(end, m_ThumbEnd, zero);
+    Vector currentScreen;
+    Vector endScreen;
+    if (!ProjectToScreen(current, &currentScreen) || !ProjectToScreen(end, &endScreen))
     {
-        bPageTowardMin = 1;
+        m_PageTowardMin = 1;
         return;
     }
-    Vector const Track = Subtract(CurrentScreen, EndScreen);
-    float const TrackLength = FastLengthExtended(SquaredLengthZyx(Track));
+    Vector const track = Subtract(currentScreen, endScreen);
+    float const trackLength = FastLengthExtended(SquaredLengthZyx(track));
     // z is the negated end z (the cursor's z is 0).
-    Vector ToMouse;
-    ToMouse.x = Mouse.x - EndScreen.x;
-    ToMouse.y = Mouse.y - EndScreen.y;
-    ToMouse.z = -EndScreen.z;
-    float const MouseLength = FastLengthExtended(SquaredLengthZyx(ToMouse));
-    if (TrackLength == 0.0f || MouseLength == 0.0f)
+    Vector toMouse;
+    toMouse.x = mouse.x - endScreen.x;
+    toMouse.y = mouse.y - endScreen.y;
+    toMouse.z = -endScreen.z;
+    float const mouseLength = FastLengthExtended(SquaredLengthZyx(toMouse));
+    if (trackLength == 0.0f || mouseLength == 0.0f)
     {
-        bPageTowardMin = 1;
+        m_PageTowardMin = 1;
         return;
     }
-    Vector TrackDir;
-    HudVec3ScaleByInverse(&TrackDir, &Track, TrackLength);
+    Vector trackDir;
+    HUDVec3ScaleByInverse(&trackDir, &track, trackLength);
     // The reciprocal stays double, the products are rounded to float.
-    double const InvMouse = 1.0 / static_cast<double>(MouseLength);
-    float const MouseDir[3] = {static_cast<float>(ToMouse.x * InvMouse),
-                               static_cast<float>(ToMouse.y * InvMouse),
-                               static_cast<float>(ToMouse.z * InvMouse)};
-    double const Dot = (static_cast<double>(TrackDir.x) * MouseDir[0] +
-                        static_cast<double>(MouseDir[1]) * TrackDir.y) +
-                       static_cast<double>(MouseDir[2]) * TrackDir.z;
+    double const invMouse = 1.0 / static_cast<double>(mouseLength);
+    float const mouseDir[3] = {static_cast<float>(toMouse.x * invMouse),
+                               static_cast<float>(toMouse.y * invMouse),
+                               static_cast<float>(toMouse.z * invMouse)};
+    double const dot = (static_cast<double>(trackDir.x) * mouseDir[0] +
+                        static_cast<double>(mouseDir[1]) * trackDir.y) +
+                       static_cast<double>(mouseDir[2]) * trackDir.z;
     // Unordered gives 1.
-    bPageTowardMin = (Dot * MouseLength < TrackLength) ? 0 : 1;
+    m_PageTowardMin = (dot * mouseLength < trackLength) ? 0 : 1;
 }
 
-void ScrollControl::PageStep()
+void CScrollControl::PageStep()
 {
     // FUN_00580d00. The cursor is read straight from DAT_00616840 / DAT_00616844, as signed.
-    Vector const Zero = {0.0f, 0.0f, 0.0f};
-    Vector const Mouse = {static_cast<float>(CursorPixelX()), static_cast<float>(CursorPixelY()),
+    Vector const zero = {0.0f, 0.0f, 0.0f};
+    Vector const mouse = {static_cast<float>(CursorPixelX()), static_cast<float>(CursorPixelY()),
                            0.0f};
 
-    if (bPageTowardMin != 0)
+    if (m_PageTowardMin != 0)
     {
         // Towards the start while the cursor lies short of the thumb.
-        Vector Current;
-        Vector Start;
-        HudTransformPoint(&ThumbXform, &Current, &Zero);
-        HudTransformPoint(&ThumbStart, &Start, &Zero);
-        Vector CurrentScreen;
-        Vector StartScreen;
-        if (!ProjectToScreen(Current, &CurrentScreen))
+        Vector current;
+        Vector start;
+        HUDTransformPoint(&m_ThumbXform, &current, &zero);
+        HUDTransformPoint(&m_ThumbStart, &start, &zero);
+        Vector currentScreen;
+        Vector startScreen;
+        if (!ProjectToScreen(current, &currentScreen))
             return;
-        if (!ProjectToScreen(Start, &StartScreen))
+        if (!ProjectToScreen(start, &startScreen))
             return;
-        Vector const Track = Subtract(CurrentScreen, StartScreen);
-        float const TrackLength = FastLengthStored(SquaredLengthZyx(Track));
-        Vector const ToMouse = Subtract(Mouse, StartScreen);
-        float const MouseLength = FastLengthStored(SquaredLengthZyx(ToMouse));
-        if (TrackLength == 0.0f || MouseLength == 0.0f)
+        Vector const track = Subtract(currentScreen, startScreen);
+        float const trackLength = FastLengthStored(SquaredLengthZyx(track));
+        Vector const toMouse = Subtract(mouse, startScreen);
+        float const mouseLength = FastLengthStored(SquaredLengthZyx(toMouse));
+        if (trackLength == 0.0f || mouseLength == 0.0f)
             return;
-        Vector TrackDir;
-        Vector MouseDir;
-        HudVec3ScaleByInverse(&TrackDir, &Track, TrackLength);
-        HudVec3ScaleByInverse(&MouseDir, &ToMouse, MouseLength);
-        double const Dot = (static_cast<double>(TrackDir.x) * MouseDir.x +
-                            static_cast<double>(TrackDir.y) * MouseDir.y) +
-                           static_cast<double>(TrackDir.z) * MouseDir.z;
+        Vector trackDir;
+        Vector mouseDir;
+        HUDVec3ScaleByInverse(&trackDir, &track, trackLength);
+        HUDVec3ScaleByInverse(&mouseDir, &toMouse, mouseLength);
+        double const dot = (static_cast<double>(trackDir.x) * mouseDir.x +
+                            static_cast<double>(trackDir.y) * mouseDir.y) +
+                           static_cast<double>(trackDir.z) * mouseDir.z;
         // Only strictly below goes on.
-        if (!(Dot * MouseLength < TrackLength))
+        if (!(dot * mouseLength < trackLength))
             return;
-        Value -= PageSize;
-        if (Value < MinRange)
-            Value = MinRange;
+        m_Value -= m_PageSize;
+        if (m_Value < m_MinRange)
+            m_Value = m_MinRange;
     }
     else
     {
         // Towards the end.
-        Vector Current;
-        Vector End;
-        HudTransformPoint(&ThumbXform, &Current, &Zero);
-        HudTransformPoint(&ThumbEnd, &End, &Zero);
-        Vector CurrentScreen;
-        Vector EndScreen;
-        if (!ProjectToScreen(Current, &CurrentScreen))
+        Vector current;
+        Vector end;
+        HUDTransformPoint(&m_ThumbXform, &current, &zero);
+        HUDTransformPoint(&m_ThumbEnd, &end, &zero);
+        Vector currentScreen;
+        Vector endScreen;
+        if (!ProjectToScreen(current, &currentScreen))
             return;
-        if (!ProjectToScreen(End, &EndScreen))
+        if (!ProjectToScreen(end, &endScreen))
             return;
-        Vector const Track = Subtract(CurrentScreen, EndScreen);
-        float const TrackLength = FastLengthStored(SquaredLengthZyx(Track));
-        Vector const ToMouse = Subtract(Mouse, EndScreen);
-        float const MouseLength = FastLengthExtended(SquaredLengthZyx(ToMouse));
-        if (TrackLength == 0.0f || MouseLength == 0.0f)
+        Vector const track = Subtract(currentScreen, endScreen);
+        float const trackLength = FastLengthStored(SquaredLengthZyx(track));
+        Vector const toMouse = Subtract(mouse, endScreen);
+        float const mouseLength = FastLengthExtended(SquaredLengthZyx(toMouse));
+        if (trackLength == 0.0f || mouseLength == 0.0f)
             return;
-        Vector TrackDir;
-        Vector MouseDir;
-        HudVec3ScaleByInverse(&TrackDir, &Track, TrackLength);
-        HudVec3ScaleByInverse(&MouseDir, &ToMouse, MouseLength);
-        double const Dot = (static_cast<double>(TrackDir.x) * MouseDir.x +
-                            static_cast<double>(TrackDir.y) * MouseDir.y) +
-                           static_cast<double>(TrackDir.z) * MouseDir.z;
-        if (!(Dot * MouseLength < TrackLength))
+        Vector trackDir;
+        Vector mouseDir;
+        HUDVec3ScaleByInverse(&trackDir, &track, trackLength);
+        HUDVec3ScaleByInverse(&mouseDir, &toMouse, mouseLength);
+        double const dot = (static_cast<double>(trackDir.x) * mouseDir.x +
+                            static_cast<double>(trackDir.y) * mouseDir.y) +
+                           static_cast<double>(trackDir.z) * mouseDir.z;
+        if (!(dot * mouseLength < trackLength))
             return;
-        Value += PageSize;
-        if (Value > MaxRange)
-            Value = MaxRange;
+        m_Value += m_PageSize;
+        if (m_Value > m_MaxRange)
+            m_Value = m_MaxRange;
     }
 
     UpdateThumb();
     NotifyValue();
 }
 
-void ScrollControl::DragThumb(unsigned ScreenX, unsigned ScreenY)
+void CScrollControl::DragThumb(unsigned screenX, unsigned screenY)
 {
     // FUN_005811b0 (RET 8). The cursor projected on the start->end track of the thumb, as a
     // fraction of the range.
-    Vector const Zero = {0.0f, 0.0f, 0.0f};
-    Vector Start;
-    Vector End;
-    ScrollControlMath()->TransformXform(Start, ThumbStart, Zero);
-    ScrollControlMath()->TransformXform(End, ThumbEnd, Zero);
-    Vector StartScreen;
-    Vector EndScreen;
-    if (!ProjectToScreen(Start, &StartScreen))
+    Vector const zero = {0.0f, 0.0f, 0.0f};
+    Vector start;
+    Vector end;
+    ScrollControlMath()->TransformXform(start, m_ThumbStart, zero);
+    ScrollControlMath()->TransformXform(end, m_ThumbEnd, zero);
+    Vector startScreen;
+    Vector endScreen;
+    if (!ProjectToScreen(start, &startScreen))
         return;
-    if (!ProjectToScreen(End, &EndScreen))
+    if (!ProjectToScreen(end, &endScreen))
         return;
 
-    Vector const Mouse = {(float)ScreenX, (float)ScreenY, 0.0f};
-    Vector const Track = Subtract(EndScreen, StartScreen);
-    float const TrackLength = FastLengthExtended(SquaredLengthZyx(Track));
-    Vector const ToMouse = Subtract(Mouse, StartScreen);
-    float const MouseLength = FastLengthExtended(SquaredLengthZyx(ToMouse));
-    if (TrackLength == 0.0f || MouseLength == 0.0f)
+    Vector const mouse = {(float)screenX, (float)screenY, 0.0f};
+    Vector const track = Subtract(endScreen, startScreen);
+    float const trackLength = FastLengthExtended(SquaredLengthZyx(track));
+    Vector const toMouse = Subtract(mouse, startScreen);
+    float const mouseLength = FastLengthExtended(SquaredLengthZyx(toMouse));
+    if (trackLength == 0.0f || mouseLength == 0.0f)
         return;
 
     // Both directions through a double reciprocal; the track's reciprocal is also rounded to
     // float and that float is used again below.
-    double const InvTrack = 1.0 / (double)TrackLength;
-    float const InvTrackFloat = (float)InvTrack;
-    float const TrackDir[3] = {(float)(Track.x * InvTrack),
-                               (float)(Track.y * InvTrack),
-                               (float)(Track.z * InvTrack)};
-    double const InvMouse = 1.0 / (double)MouseLength;
-    float const MouseDir[3] = {(float)(ToMouse.x * InvMouse),
-                               (float)(ToMouse.y * InvMouse),
-                               (float)(ToMouse.z * InvMouse)};
-    double const Dot = ((double)TrackDir[0] * MouseDir[0] +
-                        (double)TrackDir[1] * MouseDir[1]) +
-                       (double)TrackDir[2] * MouseDir[2];
+    double const invTrack = 1.0 / (double)trackLength;
+    float const invTrackFloat = (float)invTrack;
+    float const trackDir[3] = {(float)(track.x * invTrack),
+                               (float)(track.y * invTrack),
+                               (float)(track.z * invTrack)};
+    double const invMouse = 1.0 / (double)mouseLength;
+    float const mouseDir[3] = {(float)(toMouse.x * invMouse),
+                               (float)(toMouse.y * invMouse),
+                               (float)(toMouse.z * invMouse)};
+    double const dot = ((double)trackDir[0] * mouseDir[0] +
+                        (double)trackDir[1] * mouseDir[1]) +
+                       (double)trackDir[2] * mouseDir[2];
 
-    int const Min = MinRange;
-    int const Range = MaxRange - Min;
-    double const Scaled = Dot * MouseLength * InvTrackFloat * Range + 0.5;
-    Value = (int)floor(Scaled) + Min;
-    if (Value > MaxRange)
-        Value = MaxRange;
-    if (Value < Min)
-        Value = Min;
+    int const minimum = m_MinRange;
+    int const range = m_MaxRange - minimum;
+    double const scaled = dot * mouseLength * invTrackFloat * range + 0.5;
+    m_Value = (int)floor(scaled) + minimum;
+    if (m_Value > m_MaxRange)
+        m_Value = m_MaxRange;
+    if (m_Value < minimum)
+        m_Value = minimum;
 
     UpdateThumb();
     NotifyValue(); // inlined in retail
 }
 
-void ScrollControl::NotifyValue()
+void CScrollControl::NotifyValue()
 {
     // FUN_00581560.
-    if (Parent == nullptr)
+    if (parent == nullptr)
         return;
-    WinControl* const Owner = Parent->AsWinControl();
-    if (Owner == nullptr)
+    CWinControl* const owner = parent->AsWinControl();
+    if (owner == nullptr)
         return;
-    int const Current = Value;
-    Owner->SetProperty(kWinNotifyScrollValue, reinterpret_cast<uintptr_t>(AsWinControl()),
-                       (uintptr_t)Current);
+    int const current = m_Value;
+    owner->SetProperty(WIN_NOTIFY_SCROLL_VALUE, reinterpret_cast<uintptr_t>(AsWinControl()),
+                       (uintptr_t)current);
 }
 
-bool ScrollControl::Create(Win3D* NewParent, void* Data)
+bool CScrollControl::Create(CWin3D* newParent, void* data)
 {
     // LAB_005815a0 (RET 8): Win3D::Create's body inlined, then the [ScrollControl] keys from the
     // INI_Reader in Data.
-    Win3DReparent(this, NewParent);
+    Win3DReparent(this, newParent);
     Win3DRegister(this);
-    Flags = (unsigned char)((Flags & ~kWin3DUnregistered) | kWin3DActive | kWin3DVisible);
+    m_Flags = (unsigned char)((m_Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
 
-    INI_Reader* const Reader = static_cast<INI_Reader*>(Data);
-    if (Reader != nullptr)
+    INIReader* const reader = static_cast<INIReader*>(data);
+    if (reader != nullptr)
     {
-        while (Reader->read_value())
+        while (reader->ReadValue())
         {
-            if (Reader->is_value("back_mesh"))
+            if (reader->IsValue("back_mesh"))
             {
-                LoadPartMesh(this, &Back.Holder, Reader->get_value_string(), &Back.Xform);
+                LoadPartMesh(this, &m_Back.holder, reader->GetValueString(), &m_Back.xform);
             }
-            else if (Reader->is_value("back_offset"))
+            else if (reader->IsValue("back_offset"))
             {
-                ReadVector(Reader, &Back.Offset);
+                ReadVector(reader, &m_Back.offset);
                 UpdateLayout();
-                PushInstancePosition(&Back.Holder, &Back.Xform.Translation);
+                PushInstancePosition(&m_Back.holder, &m_Back.xform.translation);
             }
-            else if (Reader->is_value("back_hp"))
+            else if (reader->IsValue("back_hp"))
             {
                 // The hardpoint is asked of the Create argument, not of the linked parent.
-                TransformSetIdentity(Back.Hp);
-                if (NewParent != nullptr)
-                    AskHardpoint(NewParent, Reader->get_value_string(), &Back.Hp);
+                TransformSetIdentity(m_Back.hp);
+                if (newParent != nullptr)
+                    AskHardpoint(newParent, reader->GetValueString(), &m_Back.hp);
             }
-            else if (Reader->is_value("back_mouse"))
+            else if (reader->IsValue("back_mouse"))
             {
-                ReadVector(Reader, &Back.MouseSize);
+                ReadVector(reader, &m_Back.mouseSize);
             }
-            else if (Reader->is_value("back_no_mesh_render"))
+            else if (reader->IsValue("back_no_mesh_render"))
             {
-                Back.bNoMeshRender = ReadFlag(Reader);
+                m_Back.noMeshRender = ReadFlag(reader);
             }
-            else if (Reader->is_value("nextb_mesh"))
+            else if (reader->IsValue("nextb_mesh"))
             {
-                LoadPartMesh(this, &Next.Holder, Reader->get_value_string(), &Next.Xform);
+                LoadPartMesh(this, &m_Next.holder, reader->GetValueString(), &m_Next.xform);
             }
-            else if (Reader->is_value("nextb_offset"))
+            else if (reader->IsValue("nextb_offset"))
             {
-                ReadVector(Reader, &Next.Offset);
+                ReadVector(reader, &m_Next.offset);
                 UpdateLayout();
-                PushInstancePosition(&Next.Holder, &Next.Xform.Translation);
+                PushInstancePosition(&m_Next.holder, &m_Next.xform.translation);
             }
-            else if (Reader->is_value("nextb_hp"))
+            else if (reader->IsValue("nextb_hp"))
             {
-                TransformSetIdentity(Next.Hp);
-                if (NewParent != nullptr)
-                    AskHardpoint(NewParent, Reader->get_value_string(), &Next.Hp);
+                TransformSetIdentity(m_Next.hp);
+                if (newParent != nullptr)
+                    AskHardpoint(newParent, reader->GetValueString(), &m_Next.hp);
             }
-            else if (Reader->is_value("nextb_mouse"))
+            else if (reader->IsValue("nextb_mouse"))
             {
-                ReadVector(Reader, &Next.MouseSize);
+                ReadVector(reader, &m_Next.mouseSize);
             }
-            else if (Reader->is_value("nextb_no_mesh_render"))
+            else if (reader->IsValue("nextb_no_mesh_render"))
             {
-                Next.bNoMeshRender = ReadFlag(Reader);
+                m_Next.noMeshRender = ReadFlag(reader);
             }
-            else if (Reader->is_value("prevb_mesh"))
+            else if (reader->IsValue("prevb_mesh"))
             {
-                LoadPartMesh(this, &Prev.Holder, Reader->get_value_string(), &Prev.Xform);
+                LoadPartMesh(this, &m_Prev.holder, reader->GetValueString(), &m_Prev.xform);
             }
-            else if (Reader->is_value("prevb_offset"))
+            else if (reader->IsValue("prevb_offset"))
             {
-                ReadVector(Reader, &Prev.Offset);
+                ReadVector(reader, &m_Prev.offset);
                 UpdateLayout();
-                PushInstancePosition(&Prev.Holder, &Prev.Xform.Translation);
+                PushInstancePosition(&m_Prev.holder, &m_Prev.xform.translation);
             }
-            else if (Reader->is_value("prevb_hp"))
+            else if (reader->IsValue("prevb_hp"))
             {
-                TransformSetIdentity(Prev.Hp);
-                if (NewParent != nullptr)
-                    AskHardpoint(NewParent, Reader->get_value_string(), &Prev.Hp);
+                TransformSetIdentity(m_Prev.hp);
+                if (newParent != nullptr)
+                    AskHardpoint(newParent, reader->GetValueString(), &m_Prev.hp);
             }
-            else if (Reader->is_value("prevb_mouse"))
+            else if (reader->IsValue("prevb_mouse"))
             {
-                ReadVector(Reader, &Prev.MouseSize);
+                ReadVector(reader, &m_Prev.mouseSize);
             }
-            else if (Reader->is_value("prevb_no_mesh_render"))
+            else if (reader->IsValue("prevb_no_mesh_render"))
             {
-                Prev.bNoMeshRender = ReadFlag(Reader);
+                m_Prev.noMeshRender = ReadFlag(reader);
             }
-            else if (Reader->is_value("thumb_mesh"))
+            else if (reader->IsValue("thumb_mesh"))
             {
-                LoadPartMesh(this, &ThumbHolder, Reader->get_value_string(), &ThumbXform);
+                LoadPartMesh(this, &m_ThumbHolder, reader->GetValueString(), &m_ThumbXform);
             }
-            else if (Reader->is_value("thumb_offset0"))
+            else if (reader->IsValue("thumb_offset0"))
             {
-                ReadVector(Reader, &ThumbOffset0);
+                ReadVector(reader, &m_ThumbOffset0);
                 UpdateLayout();
-                PushInstancePosition(&ThumbHolder, &ThumbXform.Translation);
+                PushInstancePosition(&m_ThumbHolder, &m_ThumbXform.translation);
             }
-            else if (Reader->is_value("thumb_offset1"))
+            else if (reader->IsValue("thumb_offset1"))
             {
-                ReadVector(Reader, &ThumbOffset1);
+                ReadVector(reader, &m_ThumbOffset1);
                 UpdateLayout();
-                PushInstancePosition(&ThumbHolder, &ThumbXform.Translation);
+                PushInstancePosition(&m_ThumbHolder, &m_ThumbXform.translation);
             }
-            else if (Reader->is_value("thumb_hp0"))
+            else if (reader->IsValue("thumb_hp0"))
             {
-                TransformSetIdentity(ThumbHp0);
-                if (NewParent != nullptr)
-                    AskHardpoint(NewParent, Reader->get_value_string(), &ThumbHp0);
+                TransformSetIdentity(m_ThumbHP0);
+                if (newParent != nullptr)
+                    AskHardpoint(newParent, reader->GetValueString(), &m_ThumbHP0);
             }
-            else if (Reader->is_value("thumb_hp1"))
+            else if (reader->IsValue("thumb_hp1"))
             {
-                TransformSetIdentity(ThumbHp1);
-                if (NewParent != nullptr)
-                    AskHardpoint(NewParent, Reader->get_value_string(), &ThumbHp1);
+                TransformSetIdentity(m_ThumbHP1);
+                if (newParent != nullptr)
+                    AskHardpoint(newParent, reader->GetValueString(), &m_ThumbHP1);
             }
-            else if (Reader->is_value("thumb_mouse"))
+            else if (reader->IsValue("thumb_mouse"))
             {
-                ReadVector(Reader, &ThumbMouse);
+                ReadVector(reader, &m_ThumbMouse);
             }
-            else if (Reader->is_value("thumb_no_mesh_render"))
+            else if (reader->IsValue("thumb_no_mesh_render"))
             {
-                bThumbNoMeshRender = ReadFlag(Reader);
+                m_ThumbNoMeshRender = ReadFlag(reader);
             }
-            else if (Reader->is_value("min_range"))
+            else if (reader->IsValue("min_range"))
             {
-                MinRange = (int)Reader->get_value_float(0); // ftol
+                m_MinRange = (int)reader->GetValueFloat(0); // ftol
             }
-            else if (Reader->is_value("max_range"))
+            else if (reader->IsValue("max_range"))
             {
-                MaxRange = (int)Reader->get_value_float(0);
+                m_MaxRange = (int)reader->GetValueFloat(0);
             }
-            else if (Reader->is_value("page_size"))
+            else if (reader->IsValue("page_size"))
             {
-                PageSize = (int)Reader->get_value_float(0);
+                m_PageSize = (int)reader->GetValueFloat(0);
             }
-            else if (Reader->is_value("slider_behavior"))
+            else if (reader->IsValue("slider_behavior"))
             {
-                bSliderBehavior = ReadFlag(Reader);
+                m_SliderBehavior = ReadFlag(reader);
             }
-            else if (Reader->is_value("no_z_enable"))
+            else if (reader->IsValue("no_z_enable"))
             {
-                bNoZEnable = ReadFlag(Reader);
+                m_NoZEnable = ReadFlag(reader);
             }
         }
     }
 
     // The linked parent re-applies its own position.
-    Win3D* const LinkedParent = Parent;
-    if (LinkedParent != nullptr)
-        LinkedParent->SetPosition(&LinkedParent->Position);
+    CWin3D* const linkedParent = parent;
+    if (linkedParent != nullptr)
+        linkedParent->SetPosition(&linkedParent->position);
     return true;
 }
 
-void ScrollControl::Init(char const* BackMesh, Vector const* BackOffset, char const* BackHp,
-                         Vector const* BackMouse, bool bBackNoMeshRender, char const* NextMesh,
-                         Vector const* NextOffset, char const* NextHp, Vector const* NextMouse,
-                         bool bNextNoMeshRender, char const* PrevMesh, Vector const* PrevOffset,
-                         char const* PrevHp, Vector const* PrevMouse, bool bPrevNoMeshRender,
-                         char const* ThumbMesh, Vector const* NewThumbOffset0,
-                         Vector const* NewThumbOffset1, char const* NewThumbHp0,
-                         char const* NewThumbHp1, Vector const* NewThumbMouse,
-                         bool bNewThumbNoMeshRender, int NewMinRange, int NewMaxRange,
-                         int NewPageSize, bool bNewSliderBehavior, bool bNewNoZEnable)
+void CScrollControl::Init(char const* backMesh, Vector const* backOffset, char const* backHP,
+                         Vector const* backMouse, bool backNoMeshRender, char const* nextMesh,
+                         Vector const* nextOffset, char const* nextHP, Vector const* nextMouse,
+                         bool nextNoMeshRender, char const* prevMesh, Vector const* prevOffset,
+                         char const* prevHP, Vector const* prevMouse, bool prevNoMeshRender,
+                         char const* thumbMesh, Vector const* newThumbOffset0,
+                         Vector const* newThumbOffset1, char const* newThumbHP0,
+                         char const* newThumbHP1, Vector const* newThumbMouse,
+                         bool newThumbNoMeshRender, int newMinRange, int newMaxRange,
+                         int newPageSize, bool newSliderBehavior, bool newNoZEnable)
 {
     // FUN_00582120 (RET 0x6c). Hardpoints here are asked of the linked parent (+4).
-    if (BackMesh != nullptr)
-        LoadPartMesh(this, &Back.Holder, BackMesh, &Back.Xform);
-    Back.Offset = {BackOffset->x, BackOffset->y, BackOffset->z};
+    if (backMesh != nullptr)
+        LoadPartMesh(this, &m_Back.holder, backMesh, &m_Back.xform);
+    m_Back.offset = {backOffset->x, backOffset->y, backOffset->z};
     UpdateLayout();
-    PushInstancePosition(&Back.Holder, &Back.Xform.Translation);
-    if (BackHp != nullptr)
+    PushInstancePosition(&m_Back.holder, &m_Back.xform.translation);
+    if (backHP != nullptr)
     {
-        TransformSetIdentity(Back.Hp);
-        if (Parent != nullptr)
-            AskHardpoint(Parent, BackHp, &Back.Hp);
+        TransformSetIdentity(m_Back.hp);
+        if (parent != nullptr)
+            AskHardpoint(parent, backHP, &m_Back.hp);
     }
-    Back.MouseSize = {BackMouse->x, BackMouse->y, BackMouse->z};
-    Back.bNoMeshRender = bBackNoMeshRender ? 1 : 0;
+    m_Back.mouseSize = {backMouse->x, backMouse->y, backMouse->z};
+    m_Back.noMeshRender = backNoMeshRender ? 1 : 0;
 
-    if (NextMesh != nullptr)
-        LoadPartMesh(this, &Next.Holder, NextMesh, &Next.Xform);
-    Next.Offset = {NextOffset->x, NextOffset->y, NextOffset->z};
+    if (nextMesh != nullptr)
+        LoadPartMesh(this, &m_Next.holder, nextMesh, &m_Next.xform);
+    m_Next.offset = {nextOffset->x, nextOffset->y, nextOffset->z};
     UpdateLayout();
-    PushInstancePosition(&Next.Holder, &Next.Xform.Translation);
-    if (NextHp != nullptr)
+    PushInstancePosition(&m_Next.holder, &m_Next.xform.translation);
+    if (nextHP != nullptr)
     {
-        TransformSetIdentity(Next.Hp);
-        if (Parent != nullptr)
-            AskHardpoint(Parent, NextHp, &Next.Hp);
+        TransformSetIdentity(m_Next.hp);
+        if (parent != nullptr)
+            AskHardpoint(parent, nextHP, &m_Next.hp);
     }
-    Next.MouseSize = {NextMouse->x, NextMouse->y, NextMouse->z};
-    Next.bNoMeshRender = bNextNoMeshRender ? 1 : 0;
+    m_Next.mouseSize = {nextMouse->x, nextMouse->y, nextMouse->z};
+    m_Next.noMeshRender = nextNoMeshRender ? 1 : 0;
 
     // Prev: all of it only with a mesh name.
-    if (PrevMesh != nullptr)
+    if (prevMesh != nullptr)
     {
-        LoadPartMesh(this, &Prev.Holder, PrevMesh, &Prev.Xform);
-        Prev.Offset = {PrevOffset->x, PrevOffset->y, PrevOffset->z};
+        LoadPartMesh(this, &m_Prev.holder, prevMesh, &m_Prev.xform);
+        m_Prev.offset = {prevOffset->x, prevOffset->y, prevOffset->z};
         UpdateLayout();
-        PushInstancePosition(&Prev.Holder, &Prev.Xform.Translation);
-        if (PrevHp != nullptr)
+        PushInstancePosition(&m_Prev.holder, &m_Prev.xform.translation);
+        if (prevHP != nullptr)
         {
-            TransformSetIdentity(Prev.Hp);
-            if (Parent != nullptr)
-                AskHardpoint(Parent, PrevHp, &Prev.Hp);
+            TransformSetIdentity(m_Prev.hp);
+            if (parent != nullptr)
+                AskHardpoint(parent, prevHP, &m_Prev.hp);
         }
-        Prev.MouseSize = {PrevMouse->x, PrevMouse->y, PrevMouse->z};
-        Prev.bNoMeshRender = bPrevNoMeshRender ? 1 : 0;
+        m_Prev.mouseSize = {prevMouse->x, prevMouse->y, prevMouse->z};
+        m_Prev.noMeshRender = prevNoMeshRender ? 1 : 0;
     }
 
-    if (ThumbMesh != nullptr)
-        LoadPartMesh(this, &ThumbHolder, ThumbMesh, &ThumbXform);
-    ThumbOffset0 = {NewThumbOffset0->x, NewThumbOffset0->y, NewThumbOffset0->z};
+    if (thumbMesh != nullptr)
+        LoadPartMesh(this, &m_ThumbHolder, thumbMesh, &m_ThumbXform);
+    m_ThumbOffset0 = {newThumbOffset0->x, newThumbOffset0->y, newThumbOffset0->z};
     UpdateLayout();
-    PushInstancePosition(&ThumbHolder, &ThumbXform.Translation);
-    ThumbOffset1 = {NewThumbOffset1->x, NewThumbOffset1->y, NewThumbOffset1->z};
+    PushInstancePosition(&m_ThumbHolder, &m_ThumbXform.translation);
+    m_ThumbOffset1 = {newThumbOffset1->x, newThumbOffset1->y, newThumbOffset1->z};
     UpdateLayout();
-    PushInstancePosition(&ThumbHolder, &ThumbXform.Translation);
-    if (NewThumbHp0 != nullptr)
+    PushInstancePosition(&m_ThumbHolder, &m_ThumbXform.translation);
+    if (newThumbHP0 != nullptr)
     {
-        TransformSetIdentity(ThumbHp0);
-        if (Parent != nullptr)
-            AskHardpoint(Parent, NewThumbHp0, &ThumbHp0);
+        TransformSetIdentity(m_ThumbHP0);
+        if (parent != nullptr)
+            AskHardpoint(parent, newThumbHP0, &m_ThumbHP0);
     }
-    if (NewThumbHp1 != nullptr)
+    if (newThumbHP1 != nullptr)
     {
-        TransformSetIdentity(ThumbHp1);
-        if (Parent != nullptr)
-            AskHardpoint(Parent, NewThumbHp1, &ThumbHp1);
+        TransformSetIdentity(m_ThumbHP1);
+        if (parent != nullptr)
+            AskHardpoint(parent, newThumbHP1, &m_ThumbHP1);
     }
 
-    ThumbMouse ={NewThumbMouse->x, NewThumbMouse->y, NewThumbMouse->z};
-    bThumbNoMeshRender = bNewThumbNoMeshRender ? 1 : 0;
-    MinRange = NewMinRange;
-    MaxRange = NewMaxRange;
-    PageSize = NewPageSize;
-    bSliderBehavior = bNewSliderBehavior ? 1 : 0;
-    bNoZEnable = bNewNoZEnable ? 1 : 0;
+    m_ThumbMouse ={newThumbMouse->x, newThumbMouse->y, newThumbMouse->z};
+    m_ThumbNoMeshRender = newThumbNoMeshRender ? 1 : 0;
+    m_MinRange = newMinRange;
+    m_MaxRange = newMaxRange;
+    m_PageSize = newPageSize;
+    m_SliderBehavior = newSliderBehavior ? 1 : 0;
+    m_NoZEnable = newNoZEnable ? 1 : 0;
 }
 
-bool ScrollControl::HitTest(Vector const* Ray)
+bool CScrollControl::HitTest(Vector const* ray)
 {
     // LAB_00583130: any button, or a valid thumb.
-    if (RayHits(Back.MouseSize, Back.Xform, Ray))
+    if (RayHits(m_Back.mouseSize, m_Back.xform, ray))
         return true;
-    if (RayHits(Next.MouseSize, Next.Xform, Ray))
+    if (RayHits(m_Next.mouseSize, m_Next.xform, ray))
         return true;
-    if (RayHits(Prev.MouseSize, Prev.Xform, Ray))
+    if (RayHits(m_Prev.mouseSize, m_Prev.xform, ray))
         return true;
-    if (bThumbValid != 0 && RayHits(ThumbMouse, ThumbXform, Ray))
+    if (m_ThumbValid != 0 && RayHits(m_ThumbMouse, m_ThumbXform, ray))
         return true;
     return false;
 }
 
-void ScrollControl::SetPosition(Vector const* NewPosition)
+void CScrollControl::SetPosition(Vector const* newPosition)
 {
     // LAB_00582aa0.
-    WinControl::SetPosition(NewPosition);
+    CWinControl::SetPosition(newPosition);
     UpdateLayout();
 }
 
-void ScrollControl::SetOrientation(Matrix const* NewOrientation)
+void CScrollControl::SetOrientation(Matrix const* newOrientation)
 {
     // FUN_00582ac0: straight into Win3D's orientation (not WinControl's SetOrientation).
-    Orientation = *NewOrientation;
+    orientation = *newOrientation;
     UpdateLayout();
 }
 
-void ScrollControl::Update()
+void CScrollControl::Update()
 {
     // FUN_00582ae0: the children first.
-    WinControl::Update();
+    CWinControl::Update();
 
-    if (bThumbValid == 0)
+    if (m_ThumbValid == 0)
     {
         Win3DRemoveCapture(this);
-        G_ScrollControlDragging = 0;
-        bDragging = 0;
-        bPaging = 0;
-        bNextPressed = 0;
-        bPrevPressed = 0;
+        g_ScrollControlDragging = 0;
+        m_Dragging = 0;
+        m_Paging = 0;
+        m_NextPressed = 0;
+        m_PrevPressed = 0;
         return;
     }
 
-    if (bDragging != 0)
+    if (m_Dragging != 0)
     {
         DragThumb((unsigned)CursorPixelX(), (unsigned)CursorPixelY());
         return;
     }
 
     // Auto-repeat every 0.3 s (DAT_005c9858); only strictly later goes on.
-    if (bPaging != 0)
+    if (m_Paging != 0)
     {
-        if (GetClientElapsedTime() - (double)RepeatTime > 0.3)
+        if (GetClientElapsedTime() - (double)m_RepeatTime > 0.3)
         {
             PageStep();
-            RepeatTime = (float)GetClientElapsedTime();
+            m_RepeatTime = (float)GetClientElapsedTime();
         }
         return;
     }
 
-    if (bNextPressed != 0)
+    if (m_NextPressed != 0)
     {
-        if (!(GetClientElapsedTime() - (double)RepeatTime > 0.3))
+        if (!(GetClientElapsedTime() - (double)m_RepeatTime > 0.3))
             return;
-        if (Value < MaxRange)
+        if (m_Value < m_MaxRange)
         {
-            Value += Step;
-            if (Value > MaxRange)
-                Value = MaxRange;
+            m_Value += m_Step;
+            if (m_Value > m_MaxRange)
+                m_Value = m_MaxRange;
             UpdateThumb();
             NotifyValue(); // inlined in retail
         }
-        RepeatTime = (float)GetClientElapsedTime();
+        m_RepeatTime = (float)GetClientElapsedTime();
         return;
     }
 
-    if (bPrevPressed == 0)
+    if (m_PrevPressed == 0)
         return;
 
-    if (!(GetClientElapsedTime() - (double)RepeatTime > 0.3))
+    if (!(GetClientElapsedTime() - (double)m_RepeatTime > 0.3))
         return;
-    if (Value > MinRange)
+    if (m_Value > m_MinRange)
     {
-        Value -= Step;
-        if (Value < MinRange)
-            Value = MinRange;
+        m_Value -= m_Step;
+        if (m_Value < m_MinRange)
+            m_Value = m_MinRange;
         UpdateThumb();
         NotifyValue();
     }
-    RepeatTime = (float)GetClientElapsedTime();
+    m_RepeatTime = (float)GetClientElapsedTime();
 }
 
-void ScrollControl::Draw()
+void CScrollControl::Draw()
 {
     // LAB_005826e0: "[INTERFACE]" (option 6) and "NEURONET" (option 9), the children, then the
     // parts -- only while the thumb is valid.
-    if (GetGameOption(kGameOptInterfaceGroup) == 0)
+    if (GetGameOption(GAME_OPT_INTERFACE_GROUP) == 0)
         return;
-    if (GetGameOption(kGameOptNeuronet) == 0)
+    if (GetGameOption(GAME_OPT_NEURONET) == 0)
         return;
     DrawChildren();
-    if (bThumbValid == 0)
+    if (m_ThumbValid == 0)
         return;
 
     // The idle colour DAT_00679bb0 and the hot colour.
-    unsigned long const Idle = G_NnPaletteCyan;
-    unsigned char const HotBytes[4] = {0xf5, 0xea, 0x52, 0xff};
-    unsigned long Hot = 0;
-    memcpy(&Hot, HotBytes, sizeof(Hot));
-    FSpaceCamera* const Camera = Win3DGetCamera();
+    unsigned long const idle = g_NNPaletteCyan;
+    unsigned char const hotBytes[4] = {0xf5, 0xea, 0x52, 0xff};
+    unsigned long hot = 0;
+    memcpy(&hot, hotBytes, sizeof(hot));
+    CSpaceCamera* const camera = Win3DGetCamera();
 
     // The back plate: the untinted pass unless back_no_mesh_render, then depth test off and
     // always the idle-tinted pass.
-    if (Back.Holder.HasInstance())
+    if (m_Back.holder.HasInstance())
     {
-        if (Back.bNoMeshRender == 0)
-            DrawPartMesh(&Back.Holder, &Idle);
-        Win3DDisable(kWin3DDepthTest);
-        unsigned long Tint = Idle;
-        SubmitWin3DTintedEngineInstanceWrapped(Camera, Back.Holder.EngineInstance, 1,
-                                               reinterpret_cast<unsigned char const*>(&Tint), 1,
+        if (m_Back.noMeshRender == 0)
+            DrawPartMesh(&m_Back.holder, &idle);
+        Win3DDisable(WIN3D_DEPTH_TEST);
+        unsigned long tint = idle;
+        SubmitWin3DTintedEngineInstanceWrapped(camera, m_Back.holder.m_EngineInstance, 1,
+                                               reinterpret_cast<unsigned char const*>(&tint), 1,
                                                1.0f, 0);
     }
 
     // Next: hot while pressed or hovered; no tinted pass.
-    if (Next.Holder.HasInstance())
+    if (m_Next.holder.HasInstance())
     {
-        unsigned long const* const Color =
-            (bNextPressed != 0 || bNextHover != 0) ? &Hot : &Idle;
-        if (Next.bNoMeshRender == 0)
-            DrawPartMesh(&Next.Holder, Color);
-        Win3DDisable(kWin3DDepthTest);
+        unsigned long const* const color =
+            (m_NextPressed != 0 || m_NextHover != 0) ? &hot : &idle;
+        if (m_Next.noMeshRender == 0)
+            DrawPartMesh(&m_Next.holder, color);
+        Win3DDisable(WIN3D_DEPTH_TEST);
     }
 
-    if (Prev.Holder.HasInstance())
+    if (m_Prev.holder.HasInstance())
     {
-        unsigned long const* const Color =
-            (bPrevPressed != 0 || bPrevHover != 0) ? &Hot : &Idle;
-        if (Prev.bNoMeshRender == 0)
-            DrawPartMesh(&Prev.Holder, Color);
-        Win3DDisable(kWin3DDepthTest);
+        unsigned long const* const color =
+            (m_PrevPressed != 0 || m_PrevHover != 0) ? &hot : &idle;
+        if (m_Prev.noMeshRender == 0)
+            DrawPartMesh(&m_Prev.holder, color);
+        Win3DDisable(WIN3D_DEPTH_TEST);
     }
 
     // The thumb: untinted in the idle colour unless thumb_no_mesh_render, then tinted hot while
     // dragged or hovered, then depth test off.
-    if (bThumbValid == 0)
+    if (m_ThumbValid == 0)
         return;
-    if (!ThumbHolder.HasInstance())
+    if (!m_ThumbHolder.HasInstance())
         return;
-    if (bThumbNoMeshRender == 0)
-        DrawPartMesh(&ThumbHolder, &Idle);
-    unsigned long Tint = (bDragging != 0 || bThumbHover != 0) ? Hot : Idle;
-    SubmitWin3DTintedEngineInstanceWrapped(Camera, ThumbHolder.EngineInstance, 1,
-                                           reinterpret_cast<unsigned char const*>(&Tint), 1, 1.0f,
+    if (m_ThumbNoMeshRender == 0)
+        DrawPartMesh(&m_ThumbHolder, &idle);
+    unsigned long tint = (m_Dragging != 0 || m_ThumbHover != 0) ? hot : idle;
+    SubmitWin3DTintedEngineInstanceWrapped(camera, m_ThumbHolder.m_EngineInstance, 1,
+                                           reinterpret_cast<unsigned char const*>(&tint), 1, 1.0f,
                                            0);
-    Win3DDisable(kWin3DDepthTest);
+    Win3DDisable(WIN3D_DEPTH_TEST);
 }
 
-void ScrollControl::MouseOver(Vector const* Ray)
+void CScrollControl::MouseOver(Vector const* ray)
 {
     // LAB_00583120: a virtual tail jump to MouseEnter.
-    MouseEnter(Ray);
+    MouseEnter(ray);
 }
 
-void ScrollControl::MouseEnter(Vector const* Ray)
+void CScrollControl::MouseEnter(Vector const* ray)
 {
     // LAB_005830a0 (RET 4): the hover bytes; a hovered valid thumb masks both buttons.
-    bNextHover = RayHits(Next.MouseSize, Next.Xform, Ray) ? 1 : 0;
-    bPrevHover = RayHits(Prev.MouseSize, Prev.Xform, Ray) ? 1 : 0;
-    bThumbHover = 0;
-    if (bThumbValid == 0)
+    m_NextHover = RayHits(m_Next.mouseSize, m_Next.xform, ray) ? 1 : 0;
+    m_PrevHover = RayHits(m_Prev.mouseSize, m_Prev.xform, ray) ? 1 : 0;
+    m_ThumbHover = 0;
+    if (m_ThumbValid == 0)
         return;
-    bThumbHover = RayHits(ThumbMouse, ThumbXform, Ray) ? 1 : 0;
-    if (bThumbHover != 0)
+    m_ThumbHover = RayHits(m_ThumbMouse, m_ThumbXform, ray) ? 1 : 0;
+    if (m_ThumbHover != 0)
     {
-        bNextHover = 0;
-        bPrevHover = 0;
+        m_NextHover = 0;
+        m_PrevHover = 0;
     }
 }
 
-void ScrollControl::MouseLeave(Vector const* Ray)
+void CScrollControl::MouseLeave(Vector const* ray)
 {
     // LAB_00583120.
-    MouseEnter(Ray);
+    MouseEnter(ray);
 }
 
-bool ScrollControl::MouseEvent(FWin3DMouseEvent const* Event)
+bool CScrollControl::MouseEvent(Win3DMouseEvent const* event)
 {
     // LAB_00582c50 (RET 4). Without a valid thumb nothing is taken; with one every event is.
-    if (bThumbValid == 0)
+    if (m_ThumbValid == 0)
         return false;
 
     // A held part lets go on the left-button release.
-    bool const bRelease =
-        Event->Button == kWin3DMouseLeft && Event->Action == kWin3DMouseRelease;
-    if (bDragging != 0)
+    bool const release =
+        event->button == WIN3D_MOUSE_LEFT && event->action == WIN3D_MOUSE_RELEASE;
+    if (m_Dragging != 0)
     {
-        if (bRelease)
+        if (release)
         {
             Win3DRemoveCapture(this);
-            bDragging = 0;
-            G_ScrollControlDragging = 0;
+            m_Dragging = 0;
+            g_ScrollControlDragging = 0;
         }
         return true;
     }
-    if (bNextPressed != 0)
+    if (m_NextPressed != 0)
     {
-        if (bRelease)
+        if (release)
         {
             Win3DRemoveCapture(this);
-            bNextPressed = 0;
+            m_NextPressed = 0;
         }
         return true;
     }
-    if (bPrevPressed != 0)
+    if (m_PrevPressed != 0)
     {
-        if (bRelease)
+        if (release)
         {
             Win3DRemoveCapture(this);
-            bPrevPressed = 0;
+            m_PrevPressed = 0;
         }
         return true;
     }
-    if (bPaging != 0)
+    if (m_Paging != 0)
     {
-        if (bRelease)
+        if (release)
         {
             Win3DRemoveCapture(this);
-            bPaging = 0;
+            m_Paging = 0;
         }
         return true;
     }
 
     // Only {-1, 2} (the press) goes on.
-    if (Event->Button != kWin3DMouseLeft || Event->Action != kWin3DMousePress)
+    if (event->button != WIN3D_MOUSE_LEFT || event->action != WIN3D_MOUSE_PRESS)
         return true;
 
     // The cursor ray: the pixel onto the near plane of the Win3D camera DAT_0067dbf8 through a
     // copy of its orientation, normalised with a real sqrt (unlike the fast inverse root above).
-    FSpaceCamera* const Cam = Win3DGetCamera();
-    int const CursorX = CursorPixelX();
-    int const CursorY = CursorPixelY();
-    Vector Local;
-    Local.x = (float)(((double)CursorX - Cam->ScreenCenterX) /
-                                 Cam->XScale * Cam->ZNear);
-    Local.y = (float)(((double)CursorY - Cam->ScreenCenterY) /
-                                 Cam->YScale * Cam->ZNear);
-    Local.z = -Cam->ZNear;
-    Matrix CamOrientation;
-    CamOrientation = Cam->World;
-    Vector World;
-    ScrollControlMath()->TransformMatrix(World, CamOrientation, Local);
-    double const Inv = 1.0 / sqrt(((double)World.x * World.x +
-                                   (double)World.y * World.y) +
-                                  (double)World.z * World.z);
-    Vector Ray;
-    Ray.x = (float)(World.x * Inv);
-    Ray.y = (float)(World.y * Inv);
-    Ray.z = (float)(World.z * Inv);
+    CSpaceCamera* const cam = Win3DGetCamera();
+    int const cursorX = CursorPixelX();
+    int const cursorY = CursorPixelY();
+    Vector local;
+    local.x = (float)(((double)cursorX - cam->m_ScreenCenterX) /
+                                 cam->m_XScale * cam->m_ZNear);
+    local.y = (float)(((double)cursorY - cam->m_ScreenCenterY) /
+                                 cam->m_YScale * cam->m_ZNear);
+    local.z = -cam->m_ZNear;
+    Matrix camOrientation;
+    camOrientation = cam->world;
+    Vector world;
+    ScrollControlMath()->TransformMatrix(world, camOrientation, local);
+    double const inv = 1.0 / sqrt(((double)world.x * world.x +
+                                   (double)world.y * world.y) +
+                                  (double)world.z * world.z);
+    Vector ray;
+    ray.x = (float)(world.x * inv);
+    ray.y = (float)(world.y * inv);
+    ray.z = (float)(world.z * inv);
 
-    bool bStartDrag = false;
-    if (bThumbValid != 0 && RayHits(ThumbMouse, ThumbXform, &Ray))
+    bool startDrag = false;
+    if (m_ThumbValid != 0 && RayHits(m_ThumbMouse, m_ThumbXform, &ray))
     {
         Win3DPushCapture(this);
-        bStartDrag = true;
+        startDrag = true;
     }
-    else if (RayHits(Next.MouseSize, Next.Xform, &Ray))
+    else if (RayHits(m_Next.mouseSize, m_Next.xform, &ray))
     {
         // One step up at once, then auto-repeat from Update.
         Win3DPushCapture(this);
-        if (Value < MaxRange)
+        if (m_Value < m_MaxRange)
         {
-            Value += Step;
-            if (Value > MaxRange)
-                Value = MaxRange;
+            m_Value += m_Step;
+            if (m_Value > m_MaxRange)
+                m_Value = m_MaxRange;
             UpdateThumb();
             NotifyValue();
         }
-        bNextPressed = 1;
-        RepeatTime = (float)GetClientElapsedTime();
+        m_NextPressed = 1;
+        m_RepeatTime = (float)GetClientElapsedTime();
         return true;
     }
-    else if (RayHits(Prev.MouseSize, Prev.Xform, &Ray))
+    else if (RayHits(m_Prev.mouseSize, m_Prev.xform, &ray))
     {
         Win3DPushCapture(this);
-        if (Value > MinRange)
+        if (m_Value > m_MinRange)
         {
-            Value -= Step;
-            if (Value < MinRange)
-                Value = MinRange;
+            m_Value -= m_Step;
+            if (m_Value < m_MinRange)
+                m_Value = m_MinRange;
             UpdateThumb();
             NotifyValue();
         }
-        bPrevPressed = 1;
-        RepeatTime = (float)GetClientElapsedTime();
+        m_PrevPressed = 1;
+        m_RepeatTime = (float)GetClientElapsedTime();
         return true;
     }
     else
     {
         // The back plate.
-        if (bThumbValid == 0)
+        if (m_ThumbValid == 0)
             return true;
-        if (!RayHits(Back.MouseSize, Back.Xform, &Ray))
+        if (!RayHits(m_Back.mouseSize, m_Back.xform, &ray))
             return true;
         Win3DPushCapture(this);
-        if (bSliderBehavior == 0)
+        if (m_SliderBehavior == 0)
         {
             // Page, and keep paging from Update.
-            bPaging = 1;
-            RepeatTime = (float)GetClientElapsedTime();
+            m_Paging = 1;
+            m_RepeatTime = (float)GetClientElapsedTime();
             ChoosePageDirection((unsigned)CursorPixelX(),
                                 (unsigned)CursorPixelY());
             PageStep();
             return true;
         }
-        bStartDrag = true;
+        startDrag = true;
     }
 
-    if (bStartDrag)
+    if (startDrag)
     {
-        bDragging = 1;
-        G_ScrollControlDragging = 1;
+        m_Dragging = 1;
+        g_ScrollControlDragging = 1;
         DragThumb((unsigned)CursorPixelX(), (unsigned)CursorPixelY());
     }
     return true;
 }
 
-void ScrollControl::RefreshAttachment()
+void CScrollControl::RefreshAttachment()
 {
     // FUN_00401e90 (empty): a ScrollControl does not follow a hardpoint the way WinControl's
     // does.
 }
 
-intptr_t ScrollControl::SetProperty(int Msg, uintptr_t A, uintptr_t B)
+intptr_t CScrollControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
     // FUN_005831b0 (RET 0xc).
-    switch (Msg)
+    switch (msg)
     {
-    case kWinPropOffset:
+    case WIN_PROP_OFFSET:
     {
         // WinControl::Offset (+0xa8) from the vector at A, then the layout.
-        float const* const NewOffset = reinterpret_cast<float const*>(A);
-        Offset = {NewOffset[0], NewOffset[1], NewOffset[2]};
+        float const* const newOffset = reinterpret_cast<float const*>(a);
+        m_Offset = {newOffset[0], newOffset[1], newOffset[2]};
         UpdateLayout();
         return 0;
     }
-    case kScrollPropSetRange:
+    case SCROLL_PROP_SET_RANGE:
     {
         // The range, ordered, the value clamped into it, reported.
-        int const First = (int)A;
-        int const Second = (int)B;
-        MinRange = First;
-        MaxRange = Second;
-        if (First > Second)
+        int const first = (int)a;
+        int const second = (int)b;
+        m_MinRange = first;
+        m_MaxRange = second;
+        if (first > second)
         {
-            MaxRange = First;
-            MinRange = Second;
+            m_MaxRange = first;
+            m_MinRange = second;
         }
-        if (Value > MaxRange)
-            Value = MaxRange;
-        if (Value < MinRange)
-            Value = MinRange;
+        if (m_Value > m_MaxRange)
+            m_Value = m_MaxRange;
+        if (m_Value < m_MinRange)
+            m_Value = m_MinRange;
         UpdateThumb();
         NotifyValue();
         return 0;
     }
-    case kScrollPropSetValue:
+    case SCROLL_PROP_SET_VALUE:
     {
         // The value, not below the minimum; above the maximum only when the range is not empty.
         // Not reported.
-        Value = (int)A;
-        if (Value < MinRange)
-            Value = MinRange;
-        if (Value > MaxRange && MaxRange > MinRange)
-            Value = MaxRange;
+        m_Value = (int)a;
+        if (m_Value < m_MinRange)
+            m_Value = m_MinRange;
+        if (m_Value > m_MaxRange && m_MaxRange > m_MinRange)
+            m_Value = m_MaxRange;
         UpdateThumb();
         return 0;
     }
-    case kScrollPropGetMax:
-        return MaxRange;
-    case kScrollPropGetMin:
-        return MinRange;
-    case kScrollPropGetValue:
-        return Value;
-    case kScrollPropSetPage:
+    case SCROLL_PROP_GET_MAX:
+        return m_MaxRange;
+    case SCROLL_PROP_GET_MIN:
+        return m_MinRange;
+    case SCROLL_PROP_GET_VALUE:
+        return m_Value;
+    case SCROLL_PROP_SET_PAGE:
         // The page size, and the button step (0 means 1).
-        PageSize = (int)A;
-        Step = (B != 0) ? (int)B : 1;
+        m_PageSize = (int)a;
+        m_Step = (b != 0) ? (int)b : 1;
         return 0;
-    case kScrollPropGetPage:
-        return PageSize;
+    case SCROLL_PROP_GET_PAGE:
+        return m_PageSize;
     default:
-        return WinControl::SetProperty(Msg, A, B);
+        return CWinControl::SetProperty(msg, a, b);
     }
 }
 
-void ScrollControl::AddAttachOffset(Vector const* Delta)
+void CScrollControl::AddAttachOffset(Vector const* delta)
 {
     // LAB_00583390 (RET 4): Delta onto the translation of every hardpoint transform; nothing
     // is re-laid out.
-    Back.Hp.Translation.x += Delta->x;
-    Back.Hp.Translation.y += Delta->y;
-    Back.Hp.Translation.z += Delta->z;
-    Next.Hp.Translation.x += Delta->x;
-    Next.Hp.Translation.y += Delta->y;
-    Next.Hp.Translation.z += Delta->z;
-    Prev.Hp.Translation.x += Delta->x;
-    Prev.Hp.Translation.y += Delta->y;
-    Prev.Hp.Translation.z += Delta->z;
-    ThumbHp0.Translation.x += Delta->x;
-    ThumbHp0.Translation.y += Delta->y;
-    ThumbHp0.Translation.z += Delta->z;
-    ThumbHp1.Translation.x += Delta->x;
-    ThumbHp1.Translation.y += Delta->y;
-    ThumbHp1.Translation.z += Delta->z;
+    m_Back.hp.translation.x += delta->x;
+    m_Back.hp.translation.y += delta->y;
+    m_Back.hp.translation.z += delta->z;
+    m_Next.hp.translation.x += delta->x;
+    m_Next.hp.translation.y += delta->y;
+    m_Next.hp.translation.z += delta->z;
+    m_Prev.hp.translation.x += delta->x;
+    m_Prev.hp.translation.y += delta->y;
+    m_Prev.hp.translation.z += delta->z;
+    m_ThumbHP0.translation.x += delta->x;
+    m_ThumbHP0.translation.y += delta->y;
+    m_ThumbHP0.translation.z += delta->z;
+    m_ThumbHP1.translation.x += delta->x;
+    m_ThumbHP1.translation.y += delta->y;
+    m_ThumbHP1.translation.z += delta->z;
 }
 
-ScrollControl* WinControl::CreateScrollControl(
-    char const* Name, char const* BackMesh, Vector const* BackOffset, char const* BackHp,
-    Vector const* BackMouse, bool bBackNoMeshRender, char const* NextMesh, Vector const* NextOffset,
-    char const* NextHp, Vector const* NextMouse, bool bNextNoMeshRender, char const* PrevMesh,
-    Vector const* PrevOffset, char const* PrevHp, Vector const* PrevMouse, bool bPrevNoMeshRender,
-    char const* ThumbMesh, Vector const* ThumbOffset0, Vector const* ThumbOffset1,
-    char const* ThumbHp0, char const* ThumbHp1, Vector const* ThumbMouse,
-    bool bThumbNoMeshRender, int MinRange, int MaxRange, int PageSize, bool bSliderBehavior,
-    bool bNoZEnableArg)
+CScrollControl* CWinControl::CreateScrollControl(
+    char const* name, char const* backMesh, Vector const* backOffset, char const* backHP,
+    Vector const* backMouse, bool backNoMeshRender, char const* nextMesh, Vector const* nextOffset,
+    char const* nextHP, Vector const* nextMouse, bool nextNoMeshRender, char const* prevMesh,
+    Vector const* prevOffset, char const* prevHP, Vector const* prevMouse, bool prevNoMeshRender,
+    char const* thumbMesh, Vector const* thumbOffset0, Vector const* thumbOffset1,
+    char const* thumbHP0, char const* thumbHP1, Vector const* thumbMouse,
+    bool thumbNoMeshRender, int minRange, int maxRange, int pageSize, bool sliderBehavior,
+    bool noZEnableArg)
 {
     // FUN_005a0ef0 (RET 0x70).
-    Win3D* const Created = WinFactoryCreate(Name, "ScrollControl", this, nullptr);
-    if (Created == nullptr)
-        return static_cast<ScrollControl*>(Created);
+    CWin3D* const created = WinFactoryCreate(name, "ScrollControl", this, nullptr);
+    if (created == nullptr)
+        return static_cast<CScrollControl*>(created);
 
-    static_cast<ScrollControl*>(Created)->Init(
-        BackMesh, BackOffset, BackHp, BackMouse, bBackNoMeshRender, NextMesh, NextOffset,
-        NextHp, NextMouse, bNextNoMeshRender, PrevMesh, PrevOffset, PrevHp, PrevMouse,
-        bPrevNoMeshRender, ThumbMesh, ThumbOffset0, ThumbOffset1, ThumbHp0, ThumbHp1,
-        ThumbMouse, bThumbNoMeshRender, MinRange, MaxRange, PageSize, bSliderBehavior,
-        bNoZEnableArg);
-    return static_cast<ScrollControl*>(Created);
+    static_cast<CScrollControl*>(created)->Init(
+        backMesh, backOffset, backHP, backMouse, backNoMeshRender, nextMesh, nextOffset,
+        nextHP, nextMouse, nextNoMeshRender, prevMesh, prevOffset, prevHP, prevMouse,
+        prevNoMeshRender, thumbMesh, thumbOffset0, thumbOffset1, thumbHP0, thumbHP1,
+        thumbMouse, thumbNoMeshRender, minRange, maxRange, pageSize, sliderBehavior,
+        noZEnableArg);
+    return static_cast<CScrollControl*>(created);
 }

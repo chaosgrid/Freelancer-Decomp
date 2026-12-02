@@ -24,30 +24,30 @@ public:
     // return this.
 
     // Common FUN_062e2590 (RET 4). Caller: BuildOrientationBasis (FUN_062e1f40, 2 sites).
-    Vector& operator-=(Vector const& V)
+    Vector& operator-=(Vector const& v)
     {
-        x -= V.x;
-        y -= V.y;
-        z -= V.z;
+        x -= v.x;
+        y -= v.y;
+        z -= v.z;
         return *this;
     }
 
     // freelancer.exe FUN_004d7270 (RET 4), each sum in the original's operand order.
-    Vector& operator+=(Vector const& V)
+    Vector& operator+=(Vector const& v)
     {
-        x = V.x + x;
-        y = V.y + y;
-        z = V.z + z;
+        x = v.x + x;
+        y = v.y + y;
+        z = v.z + z;
         return *this;
     }
 
     // Common FUN_062e25c0 (RET 4). Callers: BuildOrientationBasis (4 sites) and
     // ComputeInitialSplit (FUN_0632f480, 2 sites).
-    Vector& operator*=(float S)
+    Vector& operator*=(float s)
     {
-        x *= S;
-        y *= S;
-        z *= S;
+        x *= s;
+        y *= s;
+        z *= s;
         return *this;
     }
 
@@ -55,23 +55,23 @@ public:
     // three multiplies through 062dc42d, only the stores round), then this times that
     // reciprocal. The callers normalise by a length already computed (VectorLength,
     // FUN_06347e60).
-    Vector& operator/=(float S)
+    Vector& operator/=(float s)
     {
-        double const Inv = 1.0 / (double)S;
-        x = (float)(x * Inv);
-        y = (float)(y * Inv);
-        z = (float)(z * Inv);
+        double const inv = 1.0 / (double)s;
+        x = (float)(x * inv);
+        y = (float)(y * inv);
+        z = (float)(z * inv);
         return *this;
     }
 
     // Common FUN_062c5a70 (RET 4: the hidden result pointer, returned in EAX).
     Vector operator-() const
     {
-        Vector R;
-        R.x = -x;
-        R.y = -y;
-        R.z = -z;
-        return R;
+        Vector r;
+        r.x = -x;
+        r.y = -y;
+        r.z = -z;
+        return r;
     }
 };
 
@@ -89,40 +89,40 @@ public:
            float m10, float m11, float m12,
            float m20, float m21, float m22)
     {
-        E[0][0] = m00;
-        E[0][1] = m01;
-        E[0][2] = m02;
-        E[1][0] = m10;
-        E[1][1] = m11;
-        E[1][2] = m12;
-        E[2][0] = m20;
-        E[2][1] = m21;
-        E[2][2] = m22;
+        e[0][0] = m00;
+        e[0][1] = m01;
+        e[0][2] = m02;
+        e[1][0] = m10;
+        e[1][1] = m11;
+        e[1][2] = m12;
+        e[2][0] = m20;
+        e[2][1] = m21;
+        e[2][2] = m22;
     }
 
-    float E[3][3];
+    float e[3][3];
 };
 
 // Writes the identity. Port helper: the original writes the nine values in place wherever it
 // needs an identity (Csys::set_identity, Common .text:06261170), without a function.
 inline void MatrixSetIdentity(Matrix& out)
 {
-    out.E[0][0] = 1.0f;
-    out.E[0][1] = 0.0f;
-    out.E[0][2] = 0.0f;
-    out.E[1][0] = 0.0f;
-    out.E[1][1] = 1.0f;
-    out.E[1][2] = 0.0f;
-    out.E[2][0] = 0.0f;
-    out.E[2][1] = 0.0f;
-    out.E[2][2] = 1.0f;
+    out.e[0][0] = 1.0f;
+    out.e[0][1] = 0.0f;
+    out.e[0][2] = 0.0f;
+    out.e[1][0] = 0.0f;
+    out.e[1][1] = 1.0f;
+    out.e[1][2] = 0.0f;
+    out.e[2][0] = 0.0f;
+    out.e[2][1] = 0.0f;
+    out.e[2][2] = 1.0f;
 }
 
 class Transform
 {
 public:
-    Matrix Rotation;    // +0x00
-    Vector Translation; // +0x24
+    Matrix rotation;    // +0x00
+    Vector translation; // +0x24
 };
 
 // Writes the identity rotation and a zero translation (twelve plain stores, inlined).
@@ -130,10 +130,10 @@ public:
 // place, often as a memset of the Transform and the three diagonal 1.0f stores.
 inline void TransformSetIdentity(Transform& out)
 {
-    MatrixSetIdentity(out.Rotation);
-    out.Translation.x = 0.0f;
-    out.Translation.y = 0.0f;
-    out.Translation.z = 0.0f;
+    MatrixSetIdentity(out.rotation);
+    out.translation.x = 0.0f;
+    out.translation.y = 0.0f;
+    out.translation.z = 0.0f;
 }
 
 // Four floats (w, x, y, z).

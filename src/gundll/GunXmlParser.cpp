@@ -17,47 +17,47 @@
 
 namespace
 {
-    // .bss 0x10075068: 0x101 classes, filled once by GunXmlInitCharClasses (flag 0x1007546e).
-    int GXmlCharClass[0x101];
-    bool GXmlCharClassReady = false;
+    // .bss 0x10075068: 0x101 classes, filled once by GunXMLInitCharClasses (flag 0x1007546e).
+    int g_XMLCharClass[0x101];
+    bool g_XMLCharClassReady = false;
 
     // .bss 0x1007546c: the character the cursor points at once the text is used up.
-    wchar_t GXmlEndOfText = 0;
+    wchar_t g_XMLEndOfText = 0;
 
-    enum EXmlCharClass
+    enum XMLCharClass
     {
-        XmlClass_Space = 0,
-        XmlClass_Punct = 1,
-        XmlClass_Letter = 2,
-        XmlClass_Digit = 3,
-        XmlClass_Quote = 4,
-        XmlClass_Underscore = 5,
-        XmlClass_Other = 6,
-        XmlClass_Nul = 7,
+        XML_CLASS_SPACE = 0,
+        XML_CLASS_PUNCT = 1,
+        XML_CLASS_LETTER = 2,
+        XML_CLASS_DIGIT = 3,
+        XML_CLASS_QUOTE = 4,
+        XML_CLASS_UNDERSCORE = 5,
+        XML_CLASS_OTHER = 6,
+        XML_CLASS_NUL = 7,
     };
 
     // The format and length table of the tree writer (.data 0x10050cd0): each entry a format and
     // the characters it adds besides its strings.
-    const wchar_t GXmlTreeOpen[] = L"<%hs ";          // 0x10050c18, 2
-    const wchar_t GXmlTreeAttr[] = L"%hs=\"%ls\" ";   // 0x10050d08, 4
-    const wchar_t GXmlTreeEmpty[] = L"/>";            // 0x100502b0, 2
-    const wchar_t GXmlTreeClose[] = L">";             // 0x100502fc, 1
-    const wchar_t GXmlTreeEnd[] = L"</%hs>";          // 0x10050cf8, 3
-    const int GXmlTreeOpenLength = 2;
-    const int GXmlTreeAttrLength = 4;
-    const int GXmlTreeEmptyLength = 2;
-    const int GXmlTreeCloseLength = 1;
-    const int GXmlTreeEndLength = 3;
+    const wchar_t g_XMLTreeOpen[] = L"<%hs ";          // 0x10050c18, 2
+    const wchar_t g_XMLTreeAttr[] = L"%hs=\"%ls\" ";   // 0x10050d08, 4
+    const wchar_t g_XMLTreeEmpty[] = L"/>";            // 0x100502b0, 2
+    const wchar_t g_XMLTreeClose[] = L">";             // 0x100502fc, 1
+    const wchar_t g_XMLTreeEnd[] = L"</%hs>";          // 0x10050cf8, 3
+    const int XML_TREE_OPEN_LENGTH = 2;
+    const int XML_TREE_ATTR_LENGTH = 4;
+    const int XML_TREE_EMPTY_LENGTH = 2;
+    const int XML_TREE_CLOSE_LENGTH = 1;
+    const int XML_TREE_END_LENGTH = 3;
 
     // One entity of 0x10050c70: the characters after '&' (';' included) and what they stand for.
-    struct FXmlEntity
+    struct FXMLEntity
     {
-        wchar_t Name[8];
-        unsigned long Length;
-        wchar_t Character;
+        wchar_t name[8];
+        unsigned long length;
+        wchar_t character;
     };
 
-    const FXmlEntity GXmlEntities[4] = {
+    const FXMLEntity g_XMLEntities[4] = {
         {L"quot;", 5, L'"'},
         {L"amp;", 4, L'&'},
         {L"lt;", 3, L'<'},
@@ -65,20 +65,20 @@ namespace
     };
 }
 
-int GunStrICmp(const char* Left, const char* Right)
+int GunStrICmp(const char* left, const char* right)
 {
-    int LeftChar;
-    int RightChar;
+    int leftChar;
+    int rightChar;
     do
     {
-        LeftChar = (unsigned char)(*Left++);
-        RightChar = (unsigned char)(*Right++);
-        if (LeftChar >= 'A' && LeftChar <= 'Z')
-            LeftChar += 'a' - 'A';
-        if (RightChar >= 'A' && RightChar <= 'Z')
-            RightChar += 'a' - 'A';
-    } while (LeftChar != 0 && LeftChar == RightChar);
-    return LeftChar - RightChar;
+        leftChar = (unsigned char)(*left++);
+        rightChar = (unsigned char)(*right++);
+        if (leftChar >= 'A' && leftChar <= 'Z')
+            leftChar += 'a' - 'A';
+        if (rightChar >= 'A' && rightChar <= 'Z')
+            rightChar += 'a' - 'A';
+    } while (leftChar != 0 && leftChar == rightChar);
+    return leftChar - rightChar;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -86,261 +86,261 @@ int GunStrICmp(const char* Left, const char* Right)
 // ---------------------------------------------------------------------------------------------
 
 // 0x1001d100
-FXmlNode::FXmlNode(FXmlNode* ParentIn)
+FXMLNode::FXMLNode(FXMLNode* parentIn)
 {
-    Name = nullptr;
-    Text = nullptr;
-    AttrCount = 0;
-    Names = nullptr;
-    Values = nullptr;
-    Next = nullptr;
-    FirstChild = nullptr;
-    Magic = GunXmlNodeMagic;
-    Parent = ParentIn;
+    m_Name = nullptr;
+    m_Text = nullptr;
+    m_AttrCount = 0;
+    m_Names = nullptr;
+    m_Values = nullptr;
+    m_Next = nullptr;
+    m_FirstChild = nullptr;
+    m_Magic = GUN_XML_NODE_MAGIC;
+    m_Parent = parentIn;
 }
 
 // 0x1001d130
-void FXmlNode::Free()
+void FXMLNode::Free()
 {
-    Magic = GunXmlNodeFreed;
-    GunFree(Names);
-    GunFree(Values);
+    m_Magic = GUN_XML_NODE_FREED;
+    GunFree(m_Names);
+    GunFree(m_Values);
 }
 
 // 0x1001d150
 CXmlDocument::CXmlDocument()
 {
-    Root = nullptr;
-    Current = nullptr;
-    TextBuffer = nullptr;
+    m_Root = nullptr;
+    m_Current = nullptr;
+    m_TextBuffer = nullptr;
 }
 
 // 0x1001d170
 CXmlDocument::~CXmlDocument()
 {
-    GunFree(TextBuffer);
-    if (Root == nullptr)
+    GunFree(m_TextBuffer);
+    if (m_Root == nullptr)
         return;
 
-    if (Root->FirstChild != nullptr)
+    if (m_Root->m_FirstChild != nullptr)
     {
-        FreeTree(this, Root->FirstChild);
-        Root->FirstChild = nullptr;
+        FreeTree(this, m_Root->m_FirstChild);
+        m_Root->m_FirstChild = nullptr;
     }
-    FXmlNode* const Node = Root;
-    if (Node != nullptr)
+    FXMLNode* const node = m_Root;
+    if (node != nullptr)
     {
-        Node->Free();
-        GunFree(Node);
+        node->Free();
+        GunFree(node);
     }
-    Root = nullptr;
+    m_Root = nullptr;
 }
 
 // 0x1001cca0
-HRESULT __stdcall GunXmlRelease(CXmlDocument* Document)
+HRESULT __stdcall GunXMLRelease(CXmlDocument* document)
 {
-    if (Document != nullptr)
+    if (document != nullptr)
     {
-        Document->~CXmlDocument();
-        GunFree(Document);
+        document->~CXmlDocument();
+        GunFree(document);
     }
     return S_OK;
 }
 
 // 0x1001d210
-void __stdcall CXmlDocument::FreeTree(CXmlDocument* Document, FXmlNode* Node)
+void __stdcall CXmlDocument::FreeTree(CXmlDocument* document, FXMLNode* node)
 {
-    while (Node != nullptr)
+    while (node != nullptr)
     {
-        if (Node->FirstChild != nullptr)
+        if (node->m_FirstChild != nullptr)
         {
-            FreeTree(Document, Node->FirstChild);
-            Node->FirstChild = nullptr;
+            FreeTree(document, node->m_FirstChild);
+            node->m_FirstChild = nullptr;
         }
-        FXmlNode* const Next = Node->Next;
-        Node->Next = nullptr;
-        Node->Free();
-        GunFree(Node);
-        Node = Next;
+        FXMLNode* const next = node->m_Next;
+        node->m_Next = nullptr;
+        node->Free();
+        GunFree(node);
+        node = next;
     }
 }
 
 // 0x1001d260
-HRESULT __stdcall CXmlDocument::GetName(FXmlNode* Node, char** Name)
+HRESULT __stdcall CXmlDocument::GetName(FXMLNode* node, char** name)
 {
-    if (Node == nullptr)
-        Node = Root;
-    if (Node->Magic != GunXmlNodeMagic)
+    if (node == nullptr)
+        node = m_Root;
+    if (node->m_Magic != GUN_XML_NODE_MAGIC)
         return E_INVALIDARG;
-    *Name = Node->Name;
+    *name = node->m_Name;
     return S_OK;
 }
 
 // 0x1001d590
-HRESULT __stdcall CXmlDocument::GetAttrCount(FXmlNode* Node, unsigned long* Count)
+HRESULT __stdcall CXmlDocument::GetAttrCount(FXMLNode* node, unsigned long* count)
 {
-    if (Node == nullptr)
-        Node = Root;
-    if (Node->Magic != GunXmlNodeMagic)
+    if (node == nullptr)
+        node = m_Root;
+    if (node->m_Magic != GUN_XML_NODE_MAGIC)
         return E_INVALIDARG;
-    *Count = Node->AttrCount;
+    *count = node->m_AttrCount;
     return S_OK;
 }
 
 // 0x1001d5c0
-HRESULT __stdcall CXmlDocument::GetAttrAt(FXmlNode* Node, unsigned long Index, char** Name, wchar_t** Value)
+HRESULT __stdcall CXmlDocument::GetAttrAt(FXMLNode* node, unsigned long index, char** name, wchar_t** value)
 {
-    if (Node == nullptr)
-        Node = Root;
-    if (Node->Magic != GunXmlNodeMagic)
+    if (node == nullptr)
+        node = m_Root;
+    if (node->m_Magic != GUN_XML_NODE_MAGIC)
         return E_INVALIDARG;
-    if (Index >= Node->AttrCount)
+    if (index >= node->m_AttrCount)
         return GUN_E_XML_BADINDEX;
-    *Name = Node->Names[Index];
-    *Value = Node->Values[Index];
+    *name = node->m_Names[index];
+    *value = node->m_Values[index];
     return S_OK;
 }
 
 // 0x1001d290
-HRESULT __stdcall CXmlDocument::GetAttrStr(FXmlNode* Node, const char* Name, wchar_t** Value)
+HRESULT __stdcall CXmlDocument::GetAttrStr(FXMLNode* node, const char* name, wchar_t** value)
 {
-    return GetAttr(Node, Name, Value);
+    return GetAttr(node, name, value);
 }
 
 // 0x1001d2a0
-HRESULT __stdcall CXmlDocument::GetAttr(FXmlNode* Node, const char* Name, wchar_t** Value)
+HRESULT __stdcall CXmlDocument::GetAttr(FXMLNode* node, const char* name, wchar_t** value)
 {
-    if (Node == nullptr)
-        Node = Root;
-    if (Node->Magic != GunXmlNodeMagic)
+    if (node == nullptr)
+        node = m_Root;
+    if (node->m_Magic != GUN_XML_NODE_MAGIC)
         return E_INVALIDARG;
-    if (Node->Names == nullptr)
+    if (node->m_Names == nullptr)
         return GUN_E_ATTRIBUTENOTFOUND;
-    for (unsigned long Index = 0; Index < Node->AttrCount; ++Index)
+    for (unsigned long index = 0; index < node->m_AttrCount; ++index)
     {
-        if (GunStrICmp(Name, Node->Names[Index]) != 0)
+        if (GunStrICmp(name, node->m_Names[index]) != 0)
             continue;
 
-        wchar_t* const Found = Node->Values[Index];
-        if (Found == nullptr)
+        wchar_t* const found = node->m_Values[index];
+        if (found == nullptr)
             return GUN_E_ATTRIBUTENOTFOUND;
-        *Value = Found;
+        *value = found;
         return S_OK;
     }
     return GUN_E_ATTRIBUTENOTFOUND;
 }
 
 // 0x1001d340
-HRESULT __stdcall CXmlDocument::GetAttrInt(FXmlNode* Node, const char* Name, int* Value)
+HRESULT __stdcall CXmlDocument::GetAttrInt(FXMLNode* node, const char* name, int* value)
 {
-    wchar_t* Text;
-    HRESULT Result = GetAttr(Node, Name, &Text);
-    if (Result < 0)
-        return Result;
-    int Number;
-    Result = GunParseDecimalW(Text, &Number);
-    if (Result >= 0)
-        *Value = Number;
-    return Result;
+    wchar_t* text;
+    HRESULT result = GetAttr(node, name, &text);
+    if (result < 0)
+        return result;
+    int number;
+    result = GunParseDecimalW(text, &number);
+    if (result >= 0)
+        *value = number;
+    return result;
 }
 
 // 0x1001d380
-HRESULT __stdcall CXmlDocument::GetAttrGuid(FXmlNode* Node, const char* Name, GUID* Guid)
+HRESULT __stdcall CXmlDocument::GetAttrGUID(FXMLNode* node, const char* name, GUID* guid)
 {
-    (void)Guid;
-    wchar_t* Text;
-    HRESULT Result = GetAttr(Node, Name, &Text);
-    if (Result < 0)
-        return Result;
-    GUID Local;
-    return CLSIDFromString(Text, &Local);
+    (void)guid;
+    wchar_t* text;
+    HRESULT result = GetAttr(node, name, &text);
+    if (result < 0)
+        return result;
+    GUID local;
+    return CLSIDFromString(text, &local);
 }
 
 // 0x1001d3c0
-HRESULT __stdcall CXmlDocument::GetAttrHex(FXmlNode* Node, const char* Name, int* Value)
+HRESULT __stdcall CXmlDocument::GetAttrHex(FXMLNode* node, const char* name, int* value)
 {
-    wchar_t* Text;
-    HRESULT Result = GetAttrStr(Node, Name, &Text);
-    if (Result < 0)
-        return Result;
-    int Number;
-    Result = GunParseHexW(Text, &Number);
-    if (Result >= 0)
-        *Value = Number;
-    return Result;
+    wchar_t* text;
+    HRESULT result = GetAttrStr(node, name, &text);
+    if (result < 0)
+        return result;
+    int number;
+    result = GunParseHexW(text, &number);
+    if (result >= 0)
+        *value = number;
+    return result;
 }
 
 // 0x1001d400
-HRESULT __stdcall CXmlDocument::GetAttrHex2(FXmlNode* Node, const char* Name, int* Value)
+HRESULT __stdcall CXmlDocument::GetAttrHex2(FXMLNode* node, const char* name, int* value)
 {
-    wchar_t* Text;
-    HRESULT Result = GetAttrStr(Node, Name, &Text);
-    if (Result < 0)
-        return Result;
-    int Number;
-    Result = GunParseHexW(Text, &Number);
-    if (Result >= 0)
-        *Value = Number;
-    return Result;
+    wchar_t* text;
+    HRESULT result = GetAttrStr(node, name, &text);
+    if (result < 0)
+        return result;
+    int number;
+    result = GunParseHexW(text, &number);
+    if (result >= 0)
+        *value = number;
+    return result;
 }
 
 // 0x1001d440
-HRESULT __stdcall CXmlDocument::GetText(FXmlNode* Node, wchar_t** Text)
+HRESULT __stdcall CXmlDocument::GetText(FXMLNode* node, wchar_t** text)
 {
-    if (Node == nullptr)
-        Node = Root;
-    if (Node->Magic != GunXmlNodeMagic)
+    if (node == nullptr)
+        node = m_Root;
+    if (node->m_Magic != GUN_XML_NODE_MAGIC)
         return E_INVALIDARG;
-    *Text = Node->Text;
+    *text = node->m_Text;
     return S_OK;
 }
 
 // 0x1001d470
-HRESULT __stdcall CXmlDocument::GetChildCount(FXmlNode* Node, unsigned long* Count)
+HRESULT __stdcall CXmlDocument::GetChildCount(FXMLNode* node, unsigned long* count)
 {
-    if (Node == nullptr)
-        Node = Root;
-    if (Node->Magic != GunXmlNodeMagic)
+    if (node == nullptr)
+        node = m_Root;
+    if (node->m_Magic != GUN_XML_NODE_MAGIC)
         return E_INVALIDARG;
-    unsigned long Number = 0;
-    for (FXmlNode* Child = Node->FirstChild; Child != nullptr; Child = Child->Next)
-        ++Number;
-    *Count = Number;
+    unsigned long number = 0;
+    for (FXMLNode* child = node->m_FirstChild; child != nullptr; child = child->m_Next)
+        ++number;
+    *count = number;
     return S_OK;
 }
 
 // 0x1001d4c0
-HRESULT __stdcall CXmlDocument::GetChild(FXmlNode* Node, unsigned long Index, FXmlNode** Child)
+HRESULT __stdcall CXmlDocument::GetChild(FXMLNode* node, unsigned long index, FXMLNode** child)
 {
-    if (Node == nullptr)
-        Node = Root;
-    if (Node->Magic != GunXmlNodeMagic)
+    if (node == nullptr)
+        node = m_Root;
+    if (node->m_Magic != GUN_XML_NODE_MAGIC)
         return E_INVALIDARG;
-    FXmlNode* Found = Node->FirstChild;
-    for (unsigned long Step = 0; Step < Index; ++Step)
+    FXMLNode* found = node->m_FirstChild;
+    for (unsigned long step = 0; step < index; ++step)
     {
-        Found = Found->Next;
-        if (Found == nullptr)
+        found = found->m_Next;
+        if (found == nullptr)
             return GUN_E_XML_BADINDEX;
     }
-    if (Found == nullptr)
+    if (found == nullptr)
         return GUN_E_XML_BADINDEX;
-    *Child = Found;
+    *child = found;
     return S_OK;
 }
 
 // 0x1001d520
-HRESULT __stdcall CXmlDocument::GetChildByName(FXmlNode* Node, const char* Name, FXmlNode** Child)
+HRESULT __stdcall CXmlDocument::GetChildByName(FXMLNode* node, const char* name, FXMLNode** child)
 {
-    if (Node == nullptr)
-        Node = Root;
-    if (Node->Magic != GunXmlNodeMagic)
+    if (node == nullptr)
+        node = m_Root;
+    if (node->m_Magic != GUN_XML_NODE_MAGIC)
         return E_INVALIDARG;
-    for (FXmlNode* Found = Node->FirstChild; Found != nullptr; Found = Found->Next)
+    for (FXMLNode* found = node->m_FirstChild; found != nullptr; found = found->m_Next)
     {
-        if (GunStrICmp(Name, Found->Name) == 0)
+        if (GunStrICmp(name, found->m_Name) == 0)
         {
-            *Child = Found;
+            *child = found;
             return S_OK;
         }
     }
@@ -348,181 +348,181 @@ HRESULT __stdcall CXmlDocument::GetChildByName(FXmlNode* Node, const char* Name,
 }
 
 // 0x1001d620
-HRESULT __stdcall CXmlDocument::Serialize(wchar_t* Buffer, int MaxChars, int* Length)
+HRESULT __stdcall CXmlDocument::Serialize(wchar_t* buffer, int maxChars, int* length)
 {
-    if (Buffer == nullptr)
+    if (buffer == nullptr)
     {
-        *Length = MeasureNode(this, Root);
+        *length = MeasureNode(this, m_Root);
         return S_OK;
     }
-    int Written = 0;
-    const HRESULT Result = WriteNode(this, Root, Buffer, MaxChars, &Written);
-    if (Result >= 0)
-        *Length = Written;
-    return Result;
+    int written = 0;
+    const HRESULT result = WriteNode(this, m_Root, buffer, maxChars, &written);
+    if (result >= 0)
+        *length = written;
+    return result;
 }
 
 // 0x1001d680
-int __stdcall CXmlDocument::MeasureNode(CXmlDocument* Document, FXmlNode* Node)
+int __stdcall CXmlDocument::MeasureNode(CXmlDocument* document, FXMLNode* node)
 {
-    int Size = (int)strlen(Node->Name) + GXmlTreeOpenLength;
-    for (unsigned long Index = 0; Index < Node->AttrCount; ++Index)
+    int size = (int)strlen(node->m_Name) + XML_TREE_OPEN_LENGTH;
+    for (unsigned long index = 0; index < node->m_AttrCount; ++index)
     {
-        unsigned long ValueLength;
-        GunXmlEscapeTree(Document, Node->Values[Index], nullptr, &ValueLength);
-        Size += (int)strlen(Node->Names[Index]) + GXmlTreeAttrLength + (int)ValueLength;
+        unsigned long valueLength;
+        GunXMLEscapeTree(document, node->m_Values[index], nullptr, &valueLength);
+        size += (int)strlen(node->m_Names[index]) + XML_TREE_ATTR_LENGTH + (int)valueLength;
     }
-    if (Node->FirstChild == nullptr)
+    if (node->m_FirstChild == nullptr)
     {
-        Size += GXmlTreeEmptyLength;
+        size += XML_TREE_EMPTY_LENGTH;
     }
     else
     {
-        Size += GXmlTreeCloseLength;
-        Size += MeasureNode(Document, Node->FirstChild);
-        Size += (int)strlen(Node->Name) + GXmlTreeEndLength;
+        size += XML_TREE_CLOSE_LENGTH;
+        size += MeasureNode(document, node->m_FirstChild);
+        size += (int)strlen(node->m_Name) + XML_TREE_END_LENGTH;
     }
-    if (Node->Next != nullptr)
-        Size += MeasureNode(Document, Node->Next);
-    return Size;
+    if (node->m_Next != nullptr)
+        size += MeasureNode(document, node->m_Next);
+    return size;
 }
 
 // 0x1001d740. The space left for children and siblings is computed from MaxChars and what this
 // call has written, as the original does (0x1001d87a..0x1001d88f).
-HRESULT __stdcall CXmlDocument::WriteNode(CXmlDocument* Document, FXmlNode* Node, wchar_t* Buffer, int MaxChars,
-                                          int* Length)
+HRESULT __stdcall CXmlDocument::WriteNode(CXmlDocument* document, FXMLNode* node, wchar_t* buffer, int maxChars,
+                                          int* length)
 {
-    HRESULT Result = S_OK;
-    wchar_t* Escaped = nullptr;
-    if (MaxChars <= 0)
+    HRESULT result = S_OK;
+    wchar_t* escaped = nullptr;
+    if (maxChars <= 0)
         return GUN_E_BUFFERTOOSMALL;
-    int Written = _snwprintf(Buffer, MaxChars, GXmlTreeOpen, Node->Name);
-    if (Written < 0)
+    int written = _snwprintf(buffer, maxChars, g_XMLTreeOpen, node->m_Name);
+    if (written < 0)
         return GUN_E_BUFFERTOOSMALL;
-    int Left = MaxChars - Written;
-    wchar_t* Out = Buffer + Written;
-    for (unsigned long Index = 0; Index < Node->AttrCount; ++Index)
+    int left = maxChars - written;
+    wchar_t* out = buffer + written;
+    for (unsigned long index = 0; index < node->m_AttrCount; ++index)
     {
-        Result = GunXmlEscapeTree(Document, Node->Values[Index], &Escaped, nullptr);
-        if (Result < 0)
-            return Result;
-        Written = _snwprintf(Out, Left, GXmlTreeAttr, Node->Names[Index], Escaped);
-        if (Node->Values[Index] != Escaped)
-            GunFree(Escaped);
-        Escaped = nullptr;
-        if (Written < 0)
+        result = GunXMLEscapeTree(document, node->m_Values[index], &escaped, nullptr);
+        if (result < 0)
+            return result;
+        written = _snwprintf(out, left, g_XMLTreeAttr, node->m_Names[index], escaped);
+        if (node->m_Values[index] != escaped)
+            GunFree(escaped);
+        escaped = nullptr;
+        if (written < 0)
             return GUN_E_BUFFERTOOSMALL;
-        Left -= Written;
-        Out += Written;
+        left -= written;
+        out += written;
     }
-    if (Node->FirstChild == nullptr)
+    if (node->m_FirstChild == nullptr)
     {
-        Written = _snwprintf(Out, Left, GXmlTreeEmpty);
-        if (Written < 0)
+        written = _snwprintf(out, left, g_XMLTreeEmpty);
+        if (written < 0)
             return GUN_E_BUFFERTOOSMALL;
     }
     else
     {
-        Written = _snwprintf(Out, Left, GXmlTreeClose);
-        if (Written < 0)
+        written = _snwprintf(out, left, g_XMLTreeClose);
+        if (written < 0)
             return GUN_E_BUFFERTOOSMALL;
-        Out += Written;
-        Left -= Written;
-        int ChildLength = 0;
-        Result = WriteNode(Document, Node->FirstChild, Out, MaxChars - (int)(Out - Buffer), &ChildLength);
-        if (Result < 0)
-            return Result;
-        Left -= ChildLength;
-        Out += ChildLength;
-        Written = _snwprintf(Out, Left, GXmlTreeEnd, Node->Name);
-        if (Written < 0)
+        out += written;
+        left -= written;
+        int childLength = 0;
+        result = WriteNode(document, node->m_FirstChild, out, maxChars - (int)(out - buffer), &childLength);
+        if (result < 0)
+            return result;
+        left -= childLength;
+        out += childLength;
+        written = _snwprintf(out, left, g_XMLTreeEnd, node->m_Name);
+        if (written < 0)
             return GUN_E_BUFFERTOOSMALL;
     }
-    Out += Written;
-    if (Node->Next != nullptr)
+    out += written;
+    if (node->m_Next != nullptr)
     {
-        int SiblingLength = 0;
-        Result = WriteNode(Document, Node->Next, Out, MaxChars - (int)(Out - Buffer), &SiblingLength);
-        if (Result < 0)
-            return Result;
-        Out += SiblingLength;
+        int siblingLength = 0;
+        result = WriteNode(document, node->m_Next, out, maxChars - (int)(out - buffer), &siblingLength);
+        if (result < 0)
+            return result;
+        out += siblingLength;
     }
-    *Length = (int)(Out - Buffer);
-    return Result;
+    *length = (int)(out - buffer);
+    return result;
 }
 
 // 0x1001d970
-HRESULT __stdcall CXmlDocument::SetText(CXmlDocument* Document, wchar_t* Text)
+HRESULT __stdcall CXmlDocument::SetText(CXmlDocument* document, wchar_t* text)
 {
-    Document->TextBuffer = Text;
+    document->m_TextBuffer = text;
     return S_OK;
 }
 
 // 0x1001d980
-HRESULT __stdcall CXmlDocument::AddNode(CXmlDocument* Document, FXmlNode** NodeOut, FXmlNode* Parent, char* Name,
-                                        unsigned long AttrCount, char** Names, wchar_t** Values)
+HRESULT __stdcall CXmlDocument::AddNode(CXmlDocument* document, FXMLNode** nodeOut, FXMLNode* parent, char* name,
+                                        unsigned long attrCount, char** names, wchar_t** values)
 {
-    FXmlNode* const Node = new (std::nothrow) FXmlNode(Parent);
-    if (Node == nullptr)
+    FXMLNode* const node = new (std::nothrow) FXMLNode(parent);
+    if (node == nullptr)
         return E_OUTOFMEMORY;
-    Node->Name = Name;
-    Node->AttrCount = AttrCount;
-    Node->Names = Names;
-    Node->Values = Values;
-    if (Document->Root == nullptr)
+    node->m_Name = name;
+    node->m_AttrCount = attrCount;
+    node->m_Names = names;
+    node->m_Values = values;
+    if (document->m_Root == nullptr)
     {
-        if (Parent == nullptr)
+        if (parent == nullptr)
         {
-            Document->Root = Node;
-            *NodeOut = Node;
+            document->m_Root = node;
+            *nodeOut = node;
             return S_OK;
         }
     }
-    else if (Parent != nullptr)
+    else if (parent != nullptr)
     {
-        if (Parent->FirstChild == nullptr)
+        if (parent->m_FirstChild == nullptr)
         {
-            Parent->FirstChild = Node;
+            parent->m_FirstChild = node;
         }
         else
         {
-            FXmlNode* Last = Parent->FirstChild;
-            while (Last->Next != nullptr)
-                Last = Last->Next;
-            Last->Next = Node;
+            FXMLNode* last = parent->m_FirstChild;
+            while (last->m_Next != nullptr)
+                last = last->m_Next;
+            last->m_Next = node;
         }
-        *NodeOut = Node;
+        *nodeOut = node;
         return S_OK;
     }
     // A second root, or a parent without a root. The arrays are freed here and again by
     // StartElement (0x1001ce8b); the lexer reads one element only, so no input reaches this.
-    Node->Free();
-    GunFree(Node);
+    node->Free();
+    GunFree(node);
     return E_INVALIDARG;
 }
 
 // 0x1001da50
-HRESULT __stdcall CXmlDocument::OpenElement(CXmlDocument* Document, char* Name, unsigned long AttrCount,
-                                            char** Names, wchar_t** Values)
+HRESULT __stdcall CXmlDocument::OpenElement(CXmlDocument* document, char* name, unsigned long attrCount,
+                                            char** names, wchar_t** values)
 {
-    FXmlNode* Node = nullptr;
-    const HRESULT Result = AddNode(Document, &Node, Document->Current, Name, AttrCount, Names, Values);
-    if (Result >= 0)
-        Document->Current = Node;
-    return Result;
+    FXMLNode* node = nullptr;
+    const HRESULT result = AddNode(document, &node, document->m_Current, name, attrCount, names, values);
+    if (result >= 0)
+        document->m_Current = node;
+    return result;
 }
 
 // 0x1001daa0
-HRESULT __stdcall CXmlDocument::CloseElement(CXmlDocument* Document)
+HRESULT __stdcall CXmlDocument::CloseElement(CXmlDocument* document)
 {
-    Document->Current = Document->Current->Parent;
+    document->m_Current = document->m_Current->m_Parent;
     return S_OK;
 }
 
 // 0x1001dac0
-HRESULT __stdcall CXmlDocument::SetNodeText(CXmlDocument* Document, wchar_t* Text)
+HRESULT __stdcall CXmlDocument::SetNodeText(CXmlDocument* document, wchar_t* text)
 {
-    Document->Current->Text = Text;
+    document->m_Current->m_Text = text;
     return S_OK;
 }
 
@@ -533,40 +533,40 @@ HRESULT __stdcall CXmlDocument::SetNodeText(CXmlDocument* Document, wchar_t* Tex
 // 0x1001ccc0
 CXmlSaxHandler::CXmlSaxHandler()
 {
-    Document = nullptr;
-    Depth = 0;
+    m_Document = nullptr;
+    m_Depth = 0;
 }
 
 // 0x1001cce0
-HRESULT __stdcall CXmlSaxHandler::SetDocument(CXmlSaxHandler* Handler, CXmlDocument* DocumentIn)
+HRESULT __stdcall CXmlSaxHandler::SetDocument(CXmlSaxHandler* handler, CXmlDocument* documentIn)
 {
-    Handler->Document = DocumentIn;
+    handler->m_Document = documentIn;
     return S_OK;
 }
 
 // 0x1001ccf0
-HRESULT __stdcall CXmlSaxHandler::Finish(CXmlSaxHandler* Handler)
+HRESULT __stdcall CXmlSaxHandler::Finish(CXmlSaxHandler* handler)
 {
-    return Handler->Depth >= 1 ? GUN_E_XML_TAGMISMATCH : S_OK;
+    return handler->m_Depth >= 1 ? GUN_E_XML_TAGMISMATCH : S_OK;
 }
 
 // 0x1001d0a0
-HRESULT CXmlSaxHandler::Push(char* Name)
+HRESULT CXmlSaxHandler::Push(char* name)
 {
-    if (Depth >= 0x80)
+    if (m_Depth >= 0x80)
         return GUN_E_XML_NESTING;
-    Stack[Depth] = Name;
-    ++Depth;
+    m_Stack[m_Depth] = name;
+    ++m_Depth;
     return S_OK;
 }
 
 // 0x1001d0d0
-HRESULT CXmlSaxHandler::Pop(char** Name)
+HRESULT CXmlSaxHandler::Pop(char** name)
 {
-    if (Depth < 1)
+    if (m_Depth < 1)
         return GUN_E_XML_TAGMISMATCH;
-    --Depth;
-    *Name = Stack[Depth];
+    --m_Depth;
+    *name = m_Stack[m_Depth];
     return S_OK;
 }
 
@@ -574,133 +574,133 @@ HRESULT CXmlSaxHandler::Pop(char** Name)
 // already passed. Every attribute name is checked with the element name's length (0x1001cdc9
 // reloads it), so only the element name is held to 0x7e characters; a longer attribute name
 // fails in the ANSI conversion instead (its 0x80-byte buffer).
-HRESULT __stdcall CXmlSaxHandler::StartElement(wchar_t* Name, unsigned long NameLength, unsigned long Count,
-                                               wchar_t** Starts, unsigned long* Lengths)
+HRESULT __stdcall CXmlSaxHandler::StartElement(wchar_t* name, unsigned long nameLength, unsigned long count,
+                                               wchar_t** starts, unsigned long* lengths)
 {
-    unsigned long Narrowed = 0;
-    char** Names = nullptr;
-    wchar_t** Values = nullptr;
-    Name[NameLength] = L'\0';
-    HRESULT Result = GunNarrowInPlace(Name, NameLength, &Narrowed);
-    if (Result < 0)
-        return Result;
-    unsigned long Pairs = Count;
-    if (Count != 0)
+    unsigned long narrowed = 0;
+    char** names = nullptr;
+    wchar_t** values = nullptr;
+    name[nameLength] = L'\0';
+    HRESULT result = GunNarrowInPlace(name, nameLength, &narrowed);
+    if (result < 0)
+        return result;
+    unsigned long pairs = count;
+    if (count != 0)
     {
-        Names = static_cast<char**>(GunAlloc(Count * 4 + 4));
-        if (Names == nullptr)
+        names = static_cast<char**>(GunAlloc(count * 4 + 4));
+        if (names == nullptr)
         {
-            Result = E_OUTOFMEMORY;
+            result = E_OUTOFMEMORY;
             goto Cleanup;
         }
-        Values = static_cast<wchar_t**>(GunAlloc(Count * 4 + 4));
-        if (Values == nullptr)
+        values = static_cast<wchar_t**>(GunAlloc(count * 4 + 4));
+        if (values == nullptr)
         {
-            Result = E_OUTOFMEMORY;
+            result = E_OUTOFMEMORY;
             goto Cleanup;
         }
-        Pairs = Count >> 1;
-        for (unsigned long Index = 0; Index < Pairs; ++Index)
+        pairs = count >> 1;
+        for (unsigned long index = 0; index < pairs; ++index)
         {
-            wchar_t* const AttrName = Starts[Index * 2];
-            AttrName[Lengths[Index * 2]] = L'\0';
-            Result = GunNarrowInPlace(AttrName, NameLength, &Narrowed);
-            if (Result < 0)
+            wchar_t* const attrName = starts[index * 2];
+            attrName[lengths[index * 2]] = L'\0';
+            result = GunNarrowInPlace(attrName, nameLength, &narrowed);
+            if (result < 0)
                 goto Cleanup;
-            Names[Index] = reinterpret_cast<char*>(AttrName);
-            wchar_t* const Value = Starts[Index * 2 + 1];
-            Value[Lengths[Index * 2 + 1]] = L'\0';
-            Result = GunXmlDecodeEntities(Value, Lengths[Index * 2 + 1], &Narrowed);
-            if (Result < 0)
+            names[index] = reinterpret_cast<char*>(attrName);
+            wchar_t* const value = starts[index * 2 + 1];
+            value[lengths[index * 2 + 1]] = L'\0';
+            result = GunXMLDecodeEntities(value, lengths[index * 2 + 1], &narrowed);
+            if (result < 0)
                 goto Cleanup;
-            Values[Index] = Value;
+            values[index] = value;
         }
-        Names[Pairs] = nullptr;
-        Values[Pairs] = nullptr;
+        names[pairs] = nullptr;
+        values[pairs] = nullptr;
     }
-    Result = Push(reinterpret_cast<char*>(Name));
-    if (Result < 0)
+    result = Push(reinterpret_cast<char*>(name));
+    if (result < 0)
         goto Cleanup;
-    Result = CXmlDocument::OpenElement(Document, reinterpret_cast<char*>(Name), Pairs, Names, Values);
-    if (Result >= 0)
-        return Result;
+    result = CXmlDocument::OpenElement(m_Document, reinterpret_cast<char*>(name), pairs, names, values);
+    if (result >= 0)
+        return result;
 Cleanup:
-    if (Names != nullptr)
-        GunFree(Names);
-    if (Values != nullptr)
-        GunFree(Values);
-    return Result;
+    if (names != nullptr)
+        GunFree(names);
+    if (values != nullptr)
+        GunFree(values);
+    return result;
 }
 
 // 0x1001cec0
-HRESULT __stdcall CXmlSaxHandler::EndElement(wchar_t* Name, unsigned long NameLength)
+HRESULT __stdcall CXmlSaxHandler::EndElement(wchar_t* name, unsigned long nameLength)
 {
-    char* Open = nullptr;
-    HRESULT Result;
-    if (NameLength == 0)
+    char* open = nullptr;
+    HRESULT result;
+    if (nameLength == 0)
     {
-        Result = Pop(&Open);
-        if (Result < 0)
-            return Result;
-        return CXmlDocument::CloseElement(Document);
+        result = Pop(&open);
+        if (result < 0)
+            return result;
+        return CXmlDocument::CloseElement(m_Document);
     }
-    Result = Pop(&Open);
-    if (Result < 0)
-        return Result;
-    Name[NameLength] = L'\0';
-    unsigned long Narrowed;
-    Result = GunNarrowInPlace(Name, NameLength, &Narrowed);
-    if (Result < 0)
-        return Result;
-    if (strcmp(reinterpret_cast<char*>(Name), Open) != 0)
+    result = Pop(&open);
+    if (result < 0)
+        return result;
+    name[nameLength] = L'\0';
+    unsigned long narrowed;
+    result = GunNarrowInPlace(name, nameLength, &narrowed);
+    if (result < 0)
+        return result;
+    if (strcmp(reinterpret_cast<char*>(name), open) != 0)
         return GUN_E_XML_TAGMISMATCH;
-    return CXmlDocument::CloseElement(Document);
+    return CXmlDocument::CloseElement(m_Document);
 }
 
 // 0x1001cf70
-HRESULT __stdcall CXmlSaxHandler::Text(wchar_t* Start, unsigned long Length)
+HRESULT __stdcall CXmlSaxHandler::Text(wchar_t* start, unsigned long length)
 {
-    unsigned long Decoded;
-    Start[Length] = L'\0';
-    const HRESULT Result = GunXmlDecodeEntities(Start, Length, &Decoded);
-    if (Result < 0)
-        return Result;
-    return CXmlDocument::SetNodeText(Document, Start);
+    unsigned long decoded;
+    start[length] = L'\0';
+    const HRESULT result = GunXMLDecodeEntities(start, length, &decoded);
+    if (result < 0)
+        return result;
+    return CXmlDocument::SetNodeText(m_Document, start);
 }
 
 // 0x1001cfb0. Text[Length] is NUL (the handler writes it first), so the comparisons never read
 // past it.
-HRESULT __stdcall GunXmlDecodeEntities(wchar_t* Text, unsigned long Length, unsigned long* OutLength)
+HRESULT __stdcall GunXMLDecodeEntities(wchar_t* text, unsigned long length, unsigned long* outLength)
 {
-    if (Length == 0)
+    if (length == 0)
         return S_OK;
-    const wchar_t* const First = wcschr(Text, L'&');
-    if (First == nullptr)
+    const wchar_t* const first = wcschr(text, L'&');
+    if (first == nullptr)
         return S_OK;
-    unsigned long In = (unsigned long)(First - Text);
-    unsigned long Out = In;
-    for (; In < Length; ++In)
+    unsigned long in = (unsigned long)(first - text);
+    unsigned long out = in;
+    for (; in < length; ++in)
     {
-        const wchar_t Character = Text[In];
-        if (Character != L'&')
+        const wchar_t character = text[in];
+        if (character != L'&')
         {
-            Text[Out++] = Character;
+            text[out++] = character;
             continue;
         }
-        unsigned long Entity = 0;
-        for (; Entity < 4; ++Entity)
+        unsigned long entity = 0;
+        for (; entity < 4; ++entity)
         {
-            const FXmlEntity& Candidate = GXmlEntities[Entity];
-            if (Text[In + 1] == Candidate.Name[0] && wcsncmp(&Text[In + 1], Candidate.Name, Candidate.Length) == 0)
+            const FXMLEntity& candidate = g_XMLEntities[entity];
+            if (text[in + 1] == candidate.name[0] && wcsncmp(&text[in + 1], candidate.name, candidate.length) == 0)
                 break;
         }
-        if (Entity >= 4)
+        if (entity >= 4)
             return GUN_E_XML_AMPERSAND;
-        Text[Out++] = GXmlEntities[Entity].Character;
-        In += GXmlEntities[Entity].Length;
+        text[out++] = g_XMLEntities[entity].character;
+        in += g_XMLEntities[entity].length;
     }
-    Text[Out] = L'\0';
-    *OutLength = Out;
+    text[out] = L'\0';
+    *outLength = out;
     return S_OK;
 }
 
@@ -709,475 +709,475 @@ HRESULT __stdcall GunXmlDecodeEntities(wchar_t* Text, unsigned long Length, unsi
 // ---------------------------------------------------------------------------------------------
 
 // 0x1002e870
-void GunXmlInitCharClasses()
+void GunXMLInitCharClasses()
 {
-    for (int Index = 0; Index < 0x101; ++Index)
-        GXmlCharClass[Index] = XmlClass_Other;
-    GXmlCharClass['<'] = XmlClass_Punct;
-    GXmlCharClass['>'] = XmlClass_Punct;
-    GXmlCharClass['='] = XmlClass_Punct;
-    GXmlCharClass['/'] = XmlClass_Punct;
-    GXmlCharClass[' '] = XmlClass_Space;
-    GXmlCharClass['\t'] = XmlClass_Space;
-    GXmlCharClass['\n'] = XmlClass_Space;
-    GXmlCharClass['\r'] = XmlClass_Space;
-    GXmlCharClass['"'] = XmlClass_Quote;
-    GXmlCharClass['_'] = XmlClass_Underscore;
-    for (int Index = 0; Index < 26; ++Index)
+    for (int index = 0; index < 0x101; ++index)
+        g_XMLCharClass[index] = XML_CLASS_OTHER;
+    g_XMLCharClass['<'] = XML_CLASS_PUNCT;
+    g_XMLCharClass['>'] = XML_CLASS_PUNCT;
+    g_XMLCharClass['='] = XML_CLASS_PUNCT;
+    g_XMLCharClass['/'] = XML_CLASS_PUNCT;
+    g_XMLCharClass[' '] = XML_CLASS_SPACE;
+    g_XMLCharClass['\t'] = XML_CLASS_SPACE;
+    g_XMLCharClass['\n'] = XML_CLASS_SPACE;
+    g_XMLCharClass['\r'] = XML_CLASS_SPACE;
+    g_XMLCharClass['"'] = XML_CLASS_QUOTE;
+    g_XMLCharClass['_'] = XML_CLASS_UNDERSCORE;
+    for (int index = 0; index < 26; ++index)
     {
-        GXmlCharClass['a' + Index] = XmlClass_Letter;
-        GXmlCharClass['A' + Index] = XmlClass_Letter;
+        g_XMLCharClass['a' + index] = XML_CLASS_LETTER;
+        g_XMLCharClass['A' + index] = XML_CLASS_LETTER;
     }
-    for (int Index = 0; Index < 10; ++Index)
-        GXmlCharClass['0' + Index] = XmlClass_Digit;
-    GXmlCharClass[0] = XmlClass_Nul;
+    for (int index = 0; index < 10; ++index)
+        g_XMLCharClass['0' + index] = XML_CLASS_DIGIT;
+    g_XMLCharClass[0] = XML_CLASS_NUL;
 }
 
 // 0x1002e2a0
-CXmlLexer::CXmlLexer()
+XMLLexer::XMLLexer()
 {
-    State = 2;
-    Line = 1;
-    LineStart = 0;
-    ErrorLine = 0;
-    ErrorColumn = 0;
-    Cursor = nullptr;
-    Token = 0;
-    TokenStart = nullptr;
-    Base = nullptr;
-    TokenLength = 0;
-    Handler = nullptr;
-    ElementName = nullptr;
-    ElementLength = 0;
-    Count = 0;
+    m_State = 2;
+    m_Line = 1;
+    m_LineStart = 0;
+    m_ErrorLine = 0;
+    m_ErrorColumn = 0;
+    m_Cursor = nullptr;
+    m_Token = 0;
+    m_TokenStart = nullptr;
+    m_Base = nullptr;
+    m_TokenLength = 0;
+    m_Handler = nullptr;
+    m_ElementName = nullptr;
+    m_ElementLength = 0;
+    m_Count = 0;
 }
 
 // 0x1002e2e0
-HRESULT CXmlLexer::Init(CXmlSaxHandler* HandlerIn)
+HRESULT XMLLexer::Init(CXmlSaxHandler* handlerIn)
 {
-    if (HandlerIn == nullptr)
+    if (handlerIn == nullptr)
         return E_INVALIDARG;
-    Handler = HandlerIn;
-    if (!GXmlCharClassReady)
+    m_Handler = handlerIn;
+    if (!g_XMLCharClassReady)
     {
-        GunXmlInitCharClasses();
-        GXmlCharClassReady = true;
+        GunXMLInitCharClasses();
+        g_XMLCharClassReady = true;
     }
     return S_OK;
 }
 
 // 0x1002e320
-HRESULT CXmlLexer::Parse(wchar_t* Text, int LengthIn)
+HRESULT XMLLexer::Parse(wchar_t* text, int lengthIn)
 {
-    State = 2;
-    Line = 1;
-    LineStart = 0;
-    Token = 0;
-    Count = 0;
-    Base = Text;
-    Cursor = Text;
-    Length = LengthIn;
-    TokenStart = Text;
-    Index = -1;
-    if (LengthIn == 0)
+    m_State = 2;
+    m_Line = 1;
+    m_LineStart = 0;
+    m_Token = 0;
+    m_Count = 0;
+    m_Base = text;
+    m_Cursor = text;
+    m_Length = lengthIn;
+    m_TokenStart = text;
+    m_Index = -1;
+    if (lengthIn == 0)
         return S_OK;
     return Document();
 }
 
 // 0x1002e380
-HRESULT CXmlLexer::GetErrorPos(int* LineOut, int* ColumnOut)
+HRESULT XMLLexer::GetErrorPos(int* lineOut, int* columnOut)
 {
-    if (LineOut != nullptr)
-        *LineOut = ErrorLine;
-    if (ColumnOut != nullptr)
-        *ColumnOut = ErrorColumn;
+    if (lineOut != nullptr)
+        *lineOut = m_ErrorLine;
+    if (columnOut != nullptr)
+        *columnOut = m_ErrorColumn;
     return S_OK;
 }
 
 // 0x1002e3a0. For a syntax error the original also copies up to 15 characters from the cursor
 // into a local buffer that nothing reads (0x1002e3ca); that copy is left out.
-HRESULT CXmlLexer::Fail(HRESULT Result)
+HRESULT XMLLexer::Fail(HRESULT result)
 {
-    ErrorLine = Line;
-    ErrorColumn = Index - LineStart;
-    return Result;
+    m_ErrorLine = m_Line;
+    m_ErrorColumn = m_Index - m_LineStart;
+    return result;
 }
 
-void CXmlLexer::Unget()
+void XMLLexer::Unget()
 {
-    if (Index >= 0)
+    if (m_Index >= 0)
     {
-        --Index;
-        Cursor = Base + Index;
+        --m_Index;
+        m_Cursor = m_Base + m_Index;
     }
-    if (Cursor[1] == L'\n')
-        --Line;
+    if (m_Cursor[1] == L'\n')
+        --m_Line;
 }
 
 // 0x1002e3e0
-int CXmlLexer::ScanPunct()
+int XMLLexer::ScanPunct()
 {
-    switch (*Cursor)
+    switch (*m_Cursor)
     {
     case L'/':
-        State = 8;
-        return XmlToken_More;
+        m_State = 8;
+        return XML_TOKEN_MORE;
     case L'<':
-        State = 7;
-        return XmlToken_More;
+        m_State = 7;
+        return XML_TOKEN_MORE;
     case L'=':
-        return XmlToken_Equals;
+        return XML_TOKEN_EQUALS;
     case L'>':
-        State = 2;
-        return XmlToken_Close;
+        m_State = 2;
+        return XML_TOKEN_CLOSE;
     default:
-        return XmlToken_Error;
+        return XML_TOKEN_ERROR;
     }
 }
 
 // 0x1002e450
-int CXmlLexer::ScanAfterOpen()
+int XMLLexer::ScanAfterOpen()
 {
-    State = 4;
-    if (*Cursor == L'/')
-        return XmlToken_EndOpen;
+    m_State = 4;
+    if (*m_Cursor == L'/')
+        return XML_TOKEN_END_OPEN;
     Unget();
-    return XmlToken_Open;
+    return XML_TOKEN_OPEN;
 }
 
 // 0x1002e490
-int CXmlLexer::ScanAfterSlash()
+int XMLLexer::ScanAfterSlash()
 {
-    State = 2;
-    if (*Cursor == L'>')
+    m_State = 2;
+    if (*m_Cursor == L'>')
     {
-        TokenStart = Cursor + 1;
-        return XmlToken_EmptyClose;
+        m_TokenStart = m_Cursor + 1;
+        return XML_TOKEN_EMPTY_CLOSE;
     }
     Unget();
-    return XmlToken_Error;
+    return XML_TOKEN_ERROR;
 }
 
 // 0x1002e4e0
-int CXmlLexer::ScanValue()
+int XMLLexer::ScanValue()
 {
-    const wchar_t Character = *Cursor;
-    if (Character == L'"')
+    const wchar_t character = *m_Cursor;
+    if (character == L'"')
     {
-        TokenLength = (int)(Cursor - TokenStart);
-        State = 6;
+        m_TokenLength = (int)(m_Cursor - m_TokenStart);
+        m_State = 6;
         Unget();
-        return XmlToken_Value;
+        return XML_TOKEN_VALUE;
     }
-    if (Character != L'<')
-        return XmlToken_More;
+    if (character != L'<')
+        return XML_TOKEN_MORE;
     Unget();
-    return XmlToken_Error;
+    return XML_TOKEN_ERROR;
 }
 
 // 0x1002e560
-int CXmlLexer::ScanCloseQuote()
+int XMLLexer::ScanCloseQuote()
 {
-    State = 4;
-    return *Cursor == L'"' ? XmlToken_Quote : XmlToken_Error;
+    m_State = 4;
+    return *m_Cursor == L'"' ? XML_TOKEN_QUOTE : XML_TOKEN_ERROR;
 }
 
 // 0x1002e580
-int CXmlLexer::ScanSpace(unsigned long NextState)
+int XMLLexer::ScanSpace(unsigned long nextState)
 {
-    const wchar_t Character = *Cursor;
-    if (Character <= 0x7f && GXmlCharClass[Character] == XmlClass_Space)
-        return XmlToken_More;
-    if (Character != 0)
+    const wchar_t character = *m_Cursor;
+    if (character <= 0x7f && g_XMLCharClass[character] == XML_CLASS_SPACE)
+        return XML_TOKEN_MORE;
+    if (character != 0)
         Unget();
-    State = NextState;
-    return XmlToken_Space;
+    m_State = nextState;
+    return XML_TOKEN_SPACE;
 }
 
 // 0x1002e5e0
-int CXmlLexer::ScanName()
+int XMLLexer::ScanName()
 {
-    const wchar_t Character = *Cursor;
-    if (Character > 0x7f)
-        return XmlToken_Error;
-    const int Class = GXmlCharClass[Character];
-    if (Class == XmlClass_Letter || Class == XmlClass_Digit || Class == XmlClass_Underscore)
-        return XmlToken_More;
-    TokenLength = (int)(Cursor - TokenStart);
+    const wchar_t character = *m_Cursor;
+    if (character > 0x7f)
+        return XML_TOKEN_ERROR;
+    const int classValue = g_XMLCharClass[character];
+    if (classValue == XML_CLASS_LETTER || classValue == XML_CLASS_DIGIT || classValue == XML_CLASS_UNDERSCORE)
+        return XML_TOKEN_MORE;
+    m_TokenLength = (int)(m_Cursor - m_TokenStart);
     Unget();
-    State = 4;
-    return XmlToken_Name;
+    m_State = 4;
+    return XML_TOKEN_NAME;
 }
 
 // 0x1002e650
-int CXmlLexer::ScanContent()
+int XMLLexer::ScanContent()
 {
-    const wchar_t Character = *Cursor;
-    if (Character <= 0x7f)
+    const wchar_t character = *m_Cursor;
+    if (character <= 0x7f)
     {
-        if (GXmlCharClass[Character] == XmlClass_Space)
+        if (g_XMLCharClass[character] == XML_CLASS_SPACE)
         {
-            State = 0;
-            return XmlToken_More;
+            m_State = 0;
+            return XML_TOKEN_MORE;
         }
-        if (Character == L'<')
+        if (character == L'<')
         {
-            State = 7;
-            return XmlToken_More;
+            m_State = 7;
+            return XML_TOKEN_MORE;
         }
     }
-    TokenStart = Cursor;
-    State = 3;
-    return XmlToken_More;
+    m_TokenStart = m_Cursor;
+    m_State = 3;
+    return XML_TOKEN_MORE;
 }
 
 // 0x1002e6a0
-int CXmlLexer::ScanText()
+int XMLLexer::ScanText()
 {
-    if (*Cursor == L'<')
+    if (*m_Cursor == L'<')
     {
-        TokenLength = (int)(Cursor - TokenStart);
-        State = 7;
-        return XmlToken_Text;
+        m_TokenLength = (int)(m_Cursor - m_TokenStart);
+        m_State = 7;
+        return XML_TOKEN_TEXT;
     }
-    return XmlToken_More;
+    return XML_TOKEN_MORE;
 }
 
 // 0x1002e6d0
-int CXmlLexer::ScanTag()
+int XMLLexer::ScanTag()
 {
-    const wchar_t Character = *Cursor;
-    if (Character > 0x7f)
-        return XmlToken_Error;
-    switch (GXmlCharClass[Character])
+    const wchar_t character = *m_Cursor;
+    if (character > 0x7f)
+        return XML_TOKEN_ERROR;
+    switch (g_XMLCharClass[character])
     {
-    case XmlClass_Space:
-        State = 1;
-        return XmlToken_More;
-    case XmlClass_Punct:
+    case XML_CLASS_SPACE:
+        m_State = 1;
+        return XML_TOKEN_MORE;
+    case XML_CLASS_PUNCT:
         return ScanPunct();
-    case XmlClass_Letter:
-        TokenStart = Cursor;
-        State = 9;
-        return XmlToken_More;
-    case XmlClass_Quote:
-        TokenStart = Cursor + 1;
-        State = 5;
-        return XmlToken_Quote;
-    case XmlClass_Nul:
-        return XmlToken_End;
+    case XML_CLASS_LETTER:
+        m_TokenStart = m_Cursor;
+        m_State = 9;
+        return XML_TOKEN_MORE;
+    case XML_CLASS_QUOTE:
+        m_TokenStart = m_Cursor + 1;
+        m_State = 5;
+        return XML_TOKEN_QUOTE;
+    case XML_CLASS_NUL:
+        return XML_TOKEN_END;
     default:
-        return XmlToken_Error;
+        return XML_TOKEN_ERROR;
     }
 }
 
 // 0x1002e750. Running out of text sets the cursor to the end sentinel, a NUL outside the
 // buffer; a step back from there returns to the last character, which is then read again.
-int CXmlLexer::NextToken()
+int XMLLexer::NextToken()
 {
-    while (Cursor != &GXmlEndOfText)
+    while (m_Cursor != &g_XMLEndOfText)
     {
-        const int Next = Index + 1;
-        if (Next < Length)
+        const int next = m_Index + 1;
+        if (next < m_Length)
         {
-            Index = Next;
-            Cursor = Base + Next;
+            m_Index = next;
+            m_Cursor = m_Base + next;
         }
         else
         {
-            Cursor = &GXmlEndOfText;
+            m_Cursor = &g_XMLEndOfText;
         }
-        if (*Cursor == L'\n')
+        if (*m_Cursor == L'\n')
         {
-            ++Line;
-            LineStart = Index - 1;
+            ++m_Line;
+            m_LineStart = m_Index - 1;
         }
-        int Result;
-        switch (State)
+        int result;
+        switch (m_State)
         {
         case 0:
-            Result = ScanSpace(2);
+            result = ScanSpace(2);
             break;
         case 1:
-            Result = ScanSpace(4);
+            result = ScanSpace(4);
             break;
         case 2:
-            Result = ScanContent();
+            result = ScanContent();
             break;
         case 3:
-            Result = ScanText();
+            result = ScanText();
             break;
         case 4:
-            Result = ScanTag();
+            result = ScanTag();
             break;
         case 5:
-            Result = ScanValue();
+            result = ScanValue();
             break;
         case 6:
-            Result = ScanCloseQuote();
+            result = ScanCloseQuote();
             break;
         case 7:
-            Result = ScanAfterOpen();
+            result = ScanAfterOpen();
             break;
         case 8:
-            Result = ScanAfterSlash();
+            result = ScanAfterSlash();
             break;
         case 9:
-            Result = ScanName();
+            result = ScanName();
             break;
         default:
-            return XmlToken_Error;
+            return XML_TOKEN_ERROR;
         }
-        if (Result != XmlToken_More)
-            return Result;
+        if (result != XML_TOKEN_MORE)
+            return result;
     }
-    if (State == 0)
+    if (m_State == 0)
     {
-        State = 2;
-        return XmlToken_Space;
+        m_State = 2;
+        return XML_TOKEN_SPACE;
     }
-    if (State == 2)
-        return XmlToken_End;
-    State = 2;
-    return XmlToken_Error;
+    if (m_State == 2)
+        return XML_TOKEN_END;
+    m_State = 2;
+    return XML_TOKEN_ERROR;
 }
 
 // 0x1002e900: whitespace, then one element; whatever follows the element is not read.
-HRESULT CXmlLexer::Document()
+HRESULT XMLLexer::Document()
 {
-    Token = NextToken();
-    if (Token == XmlToken_Space)
-        Token = NextToken();
-    if (Token == XmlToken_Open)
-        return Element(Token);
+    m_Token = NextToken();
+    if (m_Token == XML_TOKEN_SPACE)
+        m_Token = NextToken();
+    if (m_Token == XML_TOKEN_OPEN)
+        return Element(m_Token);
     return Fail(GUN_E_XML_SYNTAX);
 }
 
 // 0x1002e940
-HRESULT CXmlLexer::Element(int TokenIn)
+HRESULT XMLLexer::Element(int tokenIn)
 {
-    if (TokenIn != XmlToken_Open)
+    if (tokenIn != XML_TOKEN_OPEN)
         return Fail(GUN_E_XML_SYNTAX);
-    const HRESULT Result = ElementHead(XmlToken_Open);
-    if (Result < 0)
-        return Result;
-    return ElementTail(Token);
+    const HRESULT result = ElementHead(XML_TOKEN_OPEN);
+    if (result < 0)
+        return result;
+    return ElementTail(m_Token);
 }
 
 // 0x1002e980
-HRESULT CXmlLexer::ElementHead(int TokenIn)
+HRESULT XMLLexer::ElementHead(int tokenIn)
 {
-    if (TokenIn != XmlToken_Open)
+    if (tokenIn != XML_TOKEN_OPEN)
         return Fail(GUN_E_XML_SYNTAX);
-    Token = NextToken();
-    if (Token != XmlToken_Name)
+    m_Token = NextToken();
+    if (m_Token != XML_TOKEN_NAME)
         return Fail(GUN_E_XML_SYNTAX);
-    ElementLength = TokenLength;
-    Count = 0;
-    ElementName = TokenStart;
-    Token = NextToken();
-    return AttrList(Token);
+    m_ElementLength = m_TokenLength;
+    m_Count = 0;
+    m_ElementName = m_TokenStart;
+    m_Token = NextToken();
+    return AttrList(m_Token);
 }
 
 // 0x1002e9f0. The token after '>' or "/>" is read before the handler sees the element.
-HRESULT CXmlLexer::ElementTail(int TokenIn)
+HRESULT XMLLexer::ElementTail(int tokenIn)
 {
-    if (TokenIn == XmlToken_Close)
+    if (tokenIn == XML_TOKEN_CLOSE)
     {
-        Token = NextToken();
-        Starts[Count] = nullptr;
-        HRESULT Result = Handler->StartElement(ElementName, ElementLength, Count, Starts, Lengths);
-        Count = 0;
-        if (Result < 0)
-            return Result;
-        Result = Content(Token);
-        if (Result < 0)
-            return Result;
-        return EndTag(Token);
+        m_Token = NextToken();
+        m_Starts[m_Count] = nullptr;
+        HRESULT result = m_Handler->StartElement(m_ElementName, m_ElementLength, m_Count, m_Starts, m_Lengths);
+        m_Count = 0;
+        if (result < 0)
+            return result;
+        result = Content(m_Token);
+        if (result < 0)
+            return result;
+        return EndTag(m_Token);
     }
-    if (TokenIn != XmlToken_EmptyClose)
+    if (tokenIn != XML_TOKEN_EMPTY_CLOSE)
         return Fail(GUN_E_XML_SYNTAX);
-    Token = NextToken();
-    Starts[Count] = nullptr;
-    const HRESULT Result = Handler->StartElement(ElementName, ElementLength, Count, Starts, Lengths);
-    Count = 0;
-    if (Result < 0)
-        return Result;
-    return Handler->EndElement(nullptr, 0);
+    m_Token = NextToken();
+    m_Starts[m_Count] = nullptr;
+    const HRESULT result = m_Handler->StartElement(m_ElementName, m_ElementLength, m_Count, m_Starts, m_Lengths);
+    m_Count = 0;
+    if (result < 0)
+        return result;
+    return m_Handler->EndElement(nullptr, 0);
 }
 
 // 0x1002eae0
-HRESULT CXmlLexer::Content(int TokenIn)
+HRESULT XMLLexer::Content(int tokenIn)
 {
-    switch (TokenIn)
+    switch (tokenIn)
     {
-    case XmlToken_Space:
-        Token = NextToken();
-        if (Token == XmlToken_Open || Token == XmlToken_EndOpen || Token == XmlToken_Text)
-            return TextContent(Token);
+    case XML_TOKEN_SPACE:
+        m_Token = NextToken();
+        if (m_Token == XML_TOKEN_OPEN || m_Token == XML_TOKEN_END_OPEN || m_Token == XML_TOKEN_TEXT)
+            return TextContent(m_Token);
         return Fail(GUN_E_XML_SYNTAX);
-    case XmlToken_Open:
-    case XmlToken_EndOpen:
-    case XmlToken_Text:
-        return TextContent(TokenIn);
+    case XML_TOKEN_OPEN:
+    case XML_TOKEN_END_OPEN:
+    case XML_TOKEN_TEXT:
+        return TextContent(tokenIn);
     default:
         return Fail(GUN_E_XML_SYNTAX);
     }
 }
 
 // 0x1002eb50. The handler's result for text is not used (0x1002eb8f returns 0).
-HRESULT CXmlLexer::TextContent(int TokenIn)
+HRESULT XMLLexer::TextContent(int tokenIn)
 {
-    if (TokenIn == XmlToken_Open)
+    if (tokenIn == XML_TOKEN_OPEN)
     {
-        const HRESULT Result = Element(XmlToken_Open);
-        if (Result < 0)
-            return Result;
-        return Children(Token);
+        const HRESULT result = Element(XML_TOKEN_OPEN);
+        if (result < 0)
+            return result;
+        return Children(m_Token);
     }
-    if (TokenIn == XmlToken_EndOpen)
+    if (tokenIn == XML_TOKEN_END_OPEN)
         return S_OK;
-    if (TokenIn != XmlToken_Text)
+    if (tokenIn != XML_TOKEN_TEXT)
         return Fail(GUN_E_XML_SYNTAX);
-    Token = NextToken();
-    Handler->Text(TokenStart, TokenLength);
+    m_Token = NextToken();
+    m_Handler->Text(m_TokenStart, m_TokenLength);
     return S_OK;
 }
 
 // 0x1002ebc0
-HRESULT CXmlLexer::Children(int TokenIn)
+HRESULT XMLLexer::Children(int tokenIn)
 {
-    if (TokenIn == XmlToken_Space)
+    if (tokenIn == XML_TOKEN_SPACE)
     {
-        Token = NextToken();
-        return ChildElement(Token);
+        m_Token = NextToken();
+        return ChildElement(m_Token);
     }
-    if (TokenIn == XmlToken_Open || TokenIn == XmlToken_EndOpen)
-        return ChildElement(TokenIn);
+    if (tokenIn == XML_TOKEN_OPEN || tokenIn == XML_TOKEN_END_OPEN)
+        return ChildElement(tokenIn);
     return Fail(GUN_E_XML_SYNTAX);
 }
 
 // 0x1002ec10. The original calls Children for the next sibling (0x1002ec44), which calls this
 // function again: two calls deeper per sibling, so some 40,000 siblings from a server exhaust a
 // 1 MB stack. The port takes the siblings in a loop that does what Children does.
-HRESULT CXmlLexer::ChildElement(int TokenIn)
+HRESULT XMLLexer::ChildElement(int tokenIn)
 {
     for (;;)
     {
-        if (TokenIn == XmlToken_EndOpen)
+        if (tokenIn == XML_TOKEN_END_OPEN)
             return S_OK;
-        if (TokenIn != XmlToken_Open)
+        if (tokenIn != XML_TOKEN_OPEN)
             return Fail(GUN_E_XML_SYNTAX);
-        const HRESULT Result = Element(XmlToken_Open);
-        if (Result < 0)
-            return Result;
-        TokenIn = Token;
-        if (TokenIn == XmlToken_Space)
+        const HRESULT result = Element(XML_TOKEN_OPEN);
+        if (result < 0)
+            return result;
+        tokenIn = m_Token;
+        if (tokenIn == XML_TOKEN_SPACE)
         {
-            Token = NextToken();
-            TokenIn = Token;
+            m_Token = NextToken();
+            tokenIn = m_Token;
         }
-        else if (TokenIn != XmlToken_Open && TokenIn != XmlToken_EndOpen)
+        else if (tokenIn != XML_TOKEN_OPEN && tokenIn != XML_TOKEN_END_OPEN)
         {
             return Fail(GUN_E_XML_SYNTAX);
         }
@@ -1185,127 +1185,127 @@ HRESULT CXmlLexer::ChildElement(int TokenIn)
 }
 
 // 0x1002ec50
-HRESULT CXmlLexer::AttrList(int TokenIn)
+HRESULT XMLLexer::AttrList(int tokenIn)
 {
-    if (TokenIn == XmlToken_Space)
+    if (tokenIn == XML_TOKEN_SPACE)
     {
-        Token = NextToken();
-        return AttrNext(Token);
+        m_Token = NextToken();
+        return AttrNext(m_Token);
     }
-    if (TokenIn == XmlToken_Close || TokenIn == XmlToken_EmptyClose)
+    if (tokenIn == XML_TOKEN_CLOSE || tokenIn == XML_TOKEN_EMPTY_CLOSE)
         return S_OK;
     return Fail(GUN_E_XML_SYNTAX);
 }
 
 // 0x1002ec90
-HRESULT CXmlLexer::AttrNext(int TokenIn)
+HRESULT XMLLexer::AttrNext(int tokenIn)
 {
-    if (TokenIn == XmlToken_Close || TokenIn == XmlToken_EmptyClose)
+    if (tokenIn == XML_TOKEN_CLOSE || tokenIn == XML_TOKEN_EMPTY_CLOSE)
         return S_OK;
-    if (TokenIn != XmlToken_Name)
+    if (tokenIn != XML_TOKEN_NAME)
         return Fail(GUN_E_XML_SYNTAX);
-    const HRESULT Result = AttrName(XmlToken_Name);
-    if (Result < 0)
-        return Result;
-    return AttrList(Token);
+    const HRESULT result = AttrName(XML_TOKEN_NAME);
+    if (result < 0)
+        return result;
+    return AttrList(m_Token);
 }
 
 // 0x1002ece0. Name and value take one entry each; 0x7e entries hold 63 attributes.
-HRESULT CXmlLexer::AttrName(int TokenIn)
+HRESULT XMLLexer::AttrName(int tokenIn)
 {
-    if (TokenIn != XmlToken_Name)
+    if (tokenIn != XML_TOKEN_NAME)
         return Fail(GUN_E_XML_SYNTAX);
-    wchar_t* const Start = TokenStart;
-    const int NameLength = TokenLength;
-    if (Count >= 0x7e)
+    wchar_t* const start = m_TokenStart;
+    const int nameLength = m_TokenLength;
+    if (m_Count >= 0x7e)
         return Fail(GUN_E_XML_TOOMANYATTRIBUTES);
-    Starts[Count] = Start;
-    Lengths[Count] = NameLength;
-    ++Count;
-    Token = NextToken();
-    return AttrEquals(Token);
+    m_Starts[m_Count] = start;
+    m_Lengths[m_Count] = nameLength;
+    ++m_Count;
+    m_Token = NextToken();
+    return AttrEquals(m_Token);
 }
 
 // 0x1002ed60
-HRESULT CXmlLexer::AttrEquals(int TokenIn)
+HRESULT XMLLexer::AttrEquals(int tokenIn)
 {
-    if (TokenIn == XmlToken_Space)
+    if (tokenIn == XML_TOKEN_SPACE)
     {
-        TokenIn = NextToken();
-        Token = TokenIn;
+        tokenIn = NextToken();
+        m_Token = tokenIn;
     }
-    if (TokenIn != XmlToken_Equals)
+    if (tokenIn != XML_TOKEN_EQUALS)
         return Fail(GUN_E_XML_SYNTAX);
-    Token = NextToken();
-    return AttrValue(Token);
+    m_Token = NextToken();
+    return AttrValue(m_Token);
 }
 
 // 0x1002eda0
-HRESULT CXmlLexer::AttrValue(int TokenIn)
+HRESULT XMLLexer::AttrValue(int tokenIn)
 {
-    if (TokenIn == XmlToken_Space)
+    if (tokenIn == XML_TOKEN_SPACE)
     {
-        TokenIn = NextToken();
-        Token = TokenIn;
+        tokenIn = NextToken();
+        m_Token = tokenIn;
     }
-    if (TokenIn != XmlToken_Quote)
+    if (tokenIn != XML_TOKEN_QUOTE)
         return Fail(GUN_E_XML_SYNTAX);
-    Token = NextToken();
-    if (Token != XmlToken_Value)
+    m_Token = NextToken();
+    if (m_Token != XML_TOKEN_VALUE)
         return Fail(GUN_E_XML_SYNTAX);
-    const int ValueLength = TokenLength;
-    wchar_t* const Start = TokenStart;
-    if (Count >= 0x7e)
+    const int valueLength = m_TokenLength;
+    wchar_t* const start = m_TokenStart;
+    if (m_Count >= 0x7e)
         return Fail(GUN_E_XML_TOOMANYATTRIBUTES);
-    Starts[Count] = Start;
-    Lengths[Count] = ValueLength;
-    ++Count;
-    Token = NextToken();
-    if (Token != XmlToken_Quote)
+    m_Starts[m_Count] = start;
+    m_Lengths[m_Count] = valueLength;
+    ++m_Count;
+    m_Token = NextToken();
+    if (m_Token != XML_TOKEN_QUOTE)
         return Fail(GUN_E_XML_SYNTAX);
-    Token = NextToken();
+    m_Token = NextToken();
     return S_OK;
 }
 
 // 0x1002ee70. "</" not followed by a name is recorded as an error but returns S_OK without
 // closing the element (0x1002eea7); the open element then fails Finish.
-HRESULT CXmlLexer::EndTag(int TokenIn)
+HRESULT XMLLexer::EndTag(int tokenIn)
 {
-    if (TokenIn != XmlToken_EndOpen)
+    if (tokenIn != XML_TOKEN_END_OPEN)
         return Fail(GUN_E_XML_SYNTAX);
-    Token = NextToken();
-    if (Token != XmlToken_Name)
+    m_Token = NextToken();
+    if (m_Token != XML_TOKEN_NAME)
     {
         Fail(GUN_E_XML_SYNTAX);
         return S_OK;
     }
-    const int After = NextToken();
-    Token = After;
+    const int after = NextToken();
+    m_Token = after;
     // The name is taken after the next token (0x1002eeb4): when that token is '"' or "/>" its
     // start has replaced the name's while the length is still the name's, and the handler
     // writes its NUL (0x1001cf13) at that start plus the length. At index Length or Length + 1
     // the write lands in the 'ZEnd' word that follows the text in the same block, and the
     // original goes on; beyond that it damages the heap. The port refuses an end tag whose
     // write would leave the block with 0xC1121C02.
-    if (TokenStart - Base + TokenLength >= Length + 2)
+    if (m_TokenStart - m_Base + m_TokenLength >= m_Length + 2)
         return GUN_E_XML_TAGMISMATCH;
-    const HRESULT Result = Handler->EndElement(TokenStart, TokenLength);
-    if (Result < 0)
-        return Result;
-    return EndTagClose(After);
+    const HRESULT result = m_Handler->EndElement(m_TokenStart, m_TokenLength);
+    if (result < 0)
+        return result;
+    return EndTagClose(after);
 }
 
 // 0x1002eee0
-HRESULT CXmlLexer::EndTagClose(int TokenIn)
+HRESULT XMLLexer::EndTagClose(int tokenIn)
 {
-    if (TokenIn == XmlToken_Space)
+    if (tokenIn == XML_TOKEN_SPACE)
     {
-        TokenIn = NextToken();
-        Token = TokenIn;
+        tokenIn = NextToken();
+        m_Token = tokenIn;
     }
-    if (TokenIn != XmlToken_Close)
+    if (tokenIn != XML_TOKEN_CLOSE)
         return Fail(GUN_E_XML_SYNTAX);
-    Token = NextToken();
+    m_Token = NextToken();
     return S_OK;
 }
 
@@ -1316,56 +1316,56 @@ HRESULT CXmlLexer::EndTagClose(int TokenIn)
 // 0x1001cb50. Without bTakeText the original frees, after a failed allocation of the document,
 // a pointer from an uninitialised stack slot (0x1001cb91, 0x1001cc78); the library always passes
 // true, and the port starts that pointer at null.
-HRESULT __stdcall GunXmlParse(wchar_t* Text, int Length, bool bTakeText, CXmlDocument** DocumentOut,
-                              int* ErrorLine, int* ErrorColumn)
+HRESULT __stdcall GunXMLParse(wchar_t* text, int length, bool takeText, CXmlDocument** documentOut,
+                              int* errorLine, int* errorColumn)
 {
-    CXmlLexer Lexer;
-    CXmlSaxHandler Handler;
-    wchar_t* Source = nullptr;
-    HRESULT Result;
-    CXmlDocument* const Document = new (std::nothrow) CXmlDocument;
-    if (Document == nullptr)
+    XMLLexer lexer;
+    CXmlSaxHandler handler;
+    wchar_t* source = nullptr;
+    HRESULT result;
+    CXmlDocument* const document = new (std::nothrow) CXmlDocument;
+    if (document == nullptr)
     {
-        Result = E_OUTOFMEMORY;
+        result = E_OUTOFMEMORY;
         goto FreeSource;
     }
-    Result = CXmlSaxHandler::SetDocument(&Handler, Document);
-    if (Result < 0)
+    result = CXmlSaxHandler::SetDocument(&handler, document);
+    if (result < 0)
         goto FreeDocument;
-    Result = Lexer.Init(&Handler);
-    if (Result < 0)
+    result = lexer.Init(&handler);
+    if (result < 0)
         goto FreeDocument;
-    if (bTakeText)
+    if (takeText)
     {
-        Source = Text;
+        source = text;
     }
     else
     {
-        Source = GunStrDupW(Text);
-        if (Source == nullptr)
+        source = GunStrDupW(text);
+        if (source == nullptr)
         {
-            Result = E_OUTOFMEMORY;
+            result = E_OUTOFMEMORY;
             goto FreeDocument;
         }
     }
-    Result = Lexer.Parse(Source, Length);
-    if (Result < 0)
+    result = lexer.Parse(source, length);
+    if (result < 0)
     {
-        Lexer.GetErrorPos(ErrorLine, ErrorColumn);
+        lexer.GetErrorPos(errorLine, errorColumn);
         goto FreeDocument;
     }
-    Result = CXmlSaxHandler::Finish(&Handler);
-    if (Result < 0)
+    result = CXmlSaxHandler::Finish(&handler);
+    if (result < 0)
         goto FreeDocument;
-    CXmlDocument::SetText(Document, Source);
-    *DocumentOut = Document;
-    return Result;
+    CXmlDocument::SetText(document, source);
+    *documentOut = document;
+    return result;
 
 FreeDocument:
-    Document->~CXmlDocument();
-    GunFree(Document);
+    document->~CXmlDocument();
+    GunFree(document);
 FreeSource:
-    if (Source != nullptr && !bTakeText)
-        GunFree(Source);
-    return Result;
+    if (source != nullptr && !takeText)
+        GunFree(source);
+    return result;
 }

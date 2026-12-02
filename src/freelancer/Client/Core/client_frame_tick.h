@@ -5,7 +5,7 @@
 
 #pragma once
 
-void TickClientFrame(double DeltaSeconds); // FUN_005b2890
+void TickClientFrame(double deltaSeconds); // FUN_005b2890
 
 // The render-frame bracket for the modal loops outside TickClientFrame (the NN dialogs'
 // FUN_00473cb0 / FUN_00473e00 / FUN_00473f70 and WaitForServerResponse's multiplayer wait):
@@ -22,4 +22,4 @@ void PresentClientRenderFrame();  // FUN_00425140
 
 // FUN_0041b2e0 (cdecl, dt) -- DALib::g_TextureLib slot 0x20 (0, dt), then DALib::g_MatAnimLibrary
 // slot 0x18 (-1, dt): the streaming-texture and material-animation tick.
-void TickMaterialAnimationPlayback(float DeltaSeconds);
+void TickMaterialAnimationPlayback(float deltaSeconds);

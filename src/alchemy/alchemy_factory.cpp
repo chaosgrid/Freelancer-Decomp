@@ -1,4 +1,4 @@
-// The method bodies of FComponentFactory (which creates each component by kind), the G_Specs[]
+// The method bodies of CComponentFactory (which creates each component by kind), the g_Specs[]
 // table, and the module initialization that registers every factory. Declared in
 // alchemy_factory.h.
 //
@@ -23,381 +23,381 @@
 
 namespace AlchemyImpl
 {
-    static IDAComponent* CreateGenericFxLeaf(const char* PrimaryIid, const char* Name);
+    static IDAComponent* CreateGenericFXLeaf(const char* primaryIID, const char* name);
 
-    IDAComponent* CreateComponent(const FComponentSpec& Spec)
+    IDAComponent* CreateComponent(const ComponentSpec& spec)
     {
-        switch (Spec.Kind)
+        switch (spec.kind)
         {
-        case KindAlchemy:
-            return new (std::nothrow) FAlchemy();
-        case KindFxRuntime:
-            return new (std::nothrow) FFxRuntime();
-        case KindFxEffectLibrary:
-            return new (std::nothrow) FFxEffectLibrary();
-        case KindFxEffect:
-            return new (std::nothrow) FFxEffectObject();
-        case KindFxEffectArchetype:
-            return new (std::nothrow) FFxEffectArchetype();
+        case KIND_ALCHEMY:
+            return new (std::nothrow) CAlchemy();
+        case KIND_FX_RUNTIME:
+            return new (std::nothrow) CFXRuntime();
+        case KIND_FX_EFFECT_LIBRARY:
+            return new (std::nothrow) CFXEffectLibrary();
+        case KIND_FX_EFFECT:
+            return new (std::nothrow) CFXEffectObject();
+        case KIND_FX_EFFECT_ARCHETYPE:
+            return new (std::nothrow) CFXEffectArchetype();
         // The five keyed ramps: 06242c90 (0x2C, vtable 0x0624bbf0), 06242630 (0x2C,
         // 0x0624bc40), 062414e0 (0x20, 0x0624bb18), 062416f0 (0x20, 0x0624bb68),
         // 06241900 (0x20, 0x0624bac8). Each runs its Initialize slot right after
-        // construction (FComponentFactory::CreateInstance below).
-        case KindFxRampSingle:
-            return static_cast<IRampSingle*>(new (std::nothrow) FRampSingle());
-        case KindFxRampColor:
-            return static_cast<IRampColor*>(new (std::nothrow) FRampColor());
-        case KindFxRampSingleRamp:
-            return static_cast<INestedSingleRamp*>(new (std::nothrow) FRampSingleRamp());
-        case KindFxRampColorRamp:
-            return static_cast<IRampColorRamp*>(new (std::nothrow) FRampColorRamp());
-        case KindFxAnimatedSingleRamp:
-            return static_cast<INestedSingleRamp*>(new (std::nothrow) FAnimatedSingleRamp());
-        case KindFxAnimatedSingle:
-            // FFxAnimatedSingle backs exactly one interface (IAnimatedSingle).
-            return new (std::nothrow) FFxAnimatedSingle();
-        case KindFxAnimatedTransform:
-            // FFxAnimatedTransform backs exactly one interface (IAnimatedTransform,
+        // construction (CComponentFactory::CreateInstance below).
+        case KIND_FX_RAMP_SINGLE:
+            return static_cast<IRampSingle*>(new (std::nothrow) CRampSingle());
+        case KIND_FX_RAMP_COLOR:
+            return static_cast<IRampColor*>(new (std::nothrow) CRampColor());
+        case KIND_FX_RAMP_SINGLE_RAMP:
+            return static_cast<INestedSingleRamp*>(new (std::nothrow) CRampSingleRamp());
+        case KIND_FX_RAMP_COLOR_RAMP:
+            return static_cast<IRampColorRamp*>(new (std::nothrow) CRampColorRamp());
+        case KIND_FX_ANIMATED_SINGLE_RAMP:
+            return static_cast<INestedSingleRamp*>(new (std::nothrow) CAnimatedSingleRamp());
+        case KIND_FX_ANIMATED_SINGLE:
+            // CFXAnimatedSingle backs exactly one interface (IAnimatedSingle).
+            return new (std::nothrow) CFXAnimatedSingle();
+        case KIND_FX_ANIMATED_TRANSFORM:
+            // CFXAnimatedTransform backs exactly one interface (IAnimatedTransform,
             // vtable 0x0624bbb8).
-            return new (std::nothrow) FFxAnimatedTransform();
-        case KindFxNodeLibrary:
-            return new (std::nothrow) FFxNodeLibrary();
-        case KindFxNodePropertySet:
+            return new (std::nothrow) CFXAnimatedTransform();
+        case KIND_FX_NODE_LIBRARY:
+            return new (std::nothrow) CFXNodeLibrary();
+        case KIND_FX_NODE_PROPERTY_SET:
             // FUN_06240ad0 0x06240b3a..0x06240b75: operator_new(0x54), FUN_0623f7b0, inner
             // vtable 0x0624f9e0, outer 0x0624f980, count 1.
-            return static_cast<IFxNodePropertySet*>(new (std::nothrow) FFxNodeOwnPropertySet());
-        case KindGeneric:
-            return CreateGenericFxLeaf(Spec.PrimaryIid, Spec.Name);
+            return static_cast<IFxNodePropertySet*>(new (std::nothrow) CFXNodeOwnPropertySet());
+        case KIND_GENERIC:
+            return CreateGenericFXLeaf(spec.primaryIID, spec.name);
         default:
             return nullptr;
         }
     }
 
-    // The KindGeneric names (FxNode, 3 emitters, 7 fields, 8 appearances) each have their
+    // The KIND_GENERIC names (FxNode, 3 emitters, 7 fields, 8 appearances) each have their
     // own leaf class. Matched by name, not PrimaryIid: the emitters, fields and
     // appearances each share one IID string.
-    static IDAComponent* CreateGenericFxLeaf(const char* PrimaryIid, const char* Name)
+    static IDAComponent* CreateGenericFXLeaf(const char* primaryIID, const char* name)
     {
-        if (NameEqual(Name, "FxNode"))
-            return new (std::nothrow) FxNode(PrimaryIid, Name);
+        if (NameEqual(name, "FxNode"))
+            return new (std::nothrow) CFXNode(primaryIID, name);
 
-        if (NameEqual(Name, "FxSphereEmitter"))
-            return new (std::nothrow) FxSphereEmitter(PrimaryIid, Name);
-        if (NameEqual(Name, "FxConeEmitter"))
-            return new (std::nothrow) FxConeEmitter(PrimaryIid, Name);
-        if (NameEqual(Name, "FxCubeEmitter"))
-            return new (std::nothrow) FxCubeEmitter(PrimaryIid, Name);
+        if (NameEqual(name, "FxSphereEmitter"))
+            return new (std::nothrow) CFXSphereEmitter(primaryIID, name);
+        if (NameEqual(name, "FxConeEmitter"))
+            return new (std::nothrow) CFXConeEmitter(primaryIID, name);
+        if (NameEqual(name, "FxCubeEmitter"))
+            return new (std::nothrow) CFXCubeEmitter(primaryIID, name);
 
-        if (NameEqual(Name, "FxAirField"))
-            return new (std::nothrow) FxAirField(PrimaryIid, Name);
-        if (NameEqual(Name, "FxGravityField"))
-            return new (std::nothrow) FxGravityField(PrimaryIid, Name);
-        if (NameEqual(Name, "FxCollideField"))
-            return new (std::nothrow) FxCollideField(PrimaryIid, Name);
-        if (NameEqual(Name, "FxRadialField"))
-            return new (std::nothrow) FxRadialField(PrimaryIid, Name);
-        if (NameEqual(Name, "FxTurbulenceField"))
-            return new (std::nothrow) FxTurbulenceField(PrimaryIid, Name);
-        if (NameEqual(Name, "FLBeamField"))
-            return new (std::nothrow) FLBeamField(PrimaryIid, Name);
-        if (NameEqual(Name, "FLDustField"))
-            return new (std::nothrow) FLDustField(PrimaryIid, Name);
+        if (NameEqual(name, "FxAirField"))
+            return new (std::nothrow) CFXAirField(primaryIID, name);
+        if (NameEqual(name, "FxGravityField"))
+            return new (std::nothrow) CFXGravityField(primaryIID, name);
+        if (NameEqual(name, "FxCollideField"))
+            return new (std::nothrow) CFXCollideField(primaryIID, name);
+        if (NameEqual(name, "FxRadialField"))
+            return new (std::nothrow) CFXRadialField(primaryIID, name);
+        if (NameEqual(name, "FxTurbulenceField"))
+            return new (std::nothrow) CFXTurbulenceField(primaryIID, name);
+        if (NameEqual(name, "FLBeamField"))
+            return new (std::nothrow) CFLBeamField(primaryIID, name);
+        if (NameEqual(name, "FLDustField"))
+            return new (std::nothrow) CFLDustField(primaryIID, name);
 
-        if (NameEqual(Name, "FxBasicAppearance"))
-            return new (std::nothrow) FxBasicAppearance(PrimaryIid, Name);
-        if (NameEqual(Name, "FxParticleAppearance"))
-            return new (std::nothrow) FxParticleAppearance(PrimaryIid, Name);
-        if (NameEqual(Name, "FxRectAppearance"))
-            return new (std::nothrow) FxRectAppearance(PrimaryIid, Name);
-        if (NameEqual(Name, "FxPerpAppearance"))
-            return new (std::nothrow) FxPerpAppearance(PrimaryIid, Name);
-        if (NameEqual(Name, "FxMeshAppearance"))
-            return new (std::nothrow) FxMeshAppearance(PrimaryIid, Name);
-        if (NameEqual(Name, "FxOrientedAppearance"))
-            return new (std::nothrow) FxOrientedAppearance(PrimaryIid, Name);
-        if (NameEqual(Name, "FLDustAppearance"))
-            return new (std::nothrow) FLDustAppearance(PrimaryIid, Name);
-        if (NameEqual(Name, "FLBeamAppearance"))
-            return new (std::nothrow) FLBeamAppearance(PrimaryIid, Name);
+        if (NameEqual(name, "FxBasicAppearance"))
+            return new (std::nothrow) CFXBasicAppearance(primaryIID, name);
+        if (NameEqual(name, "FxParticleAppearance"))
+            return new (std::nothrow) CFXParticleAppearance(primaryIID, name);
+        if (NameEqual(name, "FxRectAppearance"))
+            return new (std::nothrow) CFXRectAppearance(primaryIID, name);
+        if (NameEqual(name, "FxPerpAppearance"))
+            return new (std::nothrow) CFXPerpAppearance(primaryIID, name);
+        if (NameEqual(name, "FxMeshAppearance"))
+            return new (std::nothrow) CFXMeshAppearance(primaryIID, name);
+        if (NameEqual(name, "FxOrientedAppearance"))
+            return new (std::nothrow) CFXOrientedAppearance(primaryIID, name);
+        if (NameEqual(name, "FLDustAppearance"))
+            return new (std::nothrow) CFLDustAppearance(primaryIID, name);
+        if (NameEqual(name, "FLBeamAppearance"))
+            return new (std::nothrow) CFLBeamAppearance(primaryIID, name);
 
         return nullptr;
     }
 
     // Every per-name factory QI (06243310, 06243d50 and their twins): exact 0x17-byte
     // compare with "1.11_IComponentFactory". No null test on Out.
-    GENRESULT DACOM_API FComponentFactory::QueryInterface(const char* Iid, void** Out)
+    Genresult DACOM_API CComponentFactory::QueryInterface(const char* iid, void** out)
     {
-        *Out = nullptr;
-        if (!Iids::EqualNoNullTest(Iid, Iids::ComponentFactory))
+        *out = nullptr;
+        if (!Iids::EqualNoNullTest(iid, Iids::g_ComponentFactory))
             return GR_INTERFACE_UNSUPPORTED;
-        *Out = static_cast<IComponentFactory*>(this);
+        *out = static_cast<IComponentFactory*>(this);
         AddRef();
         return GR_OK;
     }
 
-    unsigned long DACOM_API FComponentFactory::Release()
+    unsigned long DACOM_API CComponentFactory::Release()
     {
         // FUN_06203ea0 / FUN_062040f0 / FUN_06222150 (the same body in all 33 factory
         // Release slots): the decrement saturates at 0, and the count is set back to 1
         // before delete.
-        if (RefCount_ != 0)
-            --RefCount_;
-        if (RefCount_ == 0)
+        if (m_RefCount != 0)
+            --m_RefCount;
+        if (m_RefCount == 0)
         {
-            RefCount_ = 1;
+            m_RefCount = 1;
             delete this;
             return 0;
         }
-        return RefCount_;
+        return m_RefCount;
     }
 
     // The per-name CreateInstance bodies (06243390 and twins): no null test on Desc or
     // Instance; a size or name mismatch stores 0 and returns -3, and every failure path
     // leaves *Instance = 0.
-    GENRESULT DACOM_API FComponentFactory::CreateInstance(AGGDESC* Desc, void** Instance)
+    Genresult DACOM_API CComponentFactory::CreateInstance(Aggdesc* desc, void** instance)
     {
-        const bool bAggregation = Spec_.Kind == KindAlchemy || Spec_.Kind == KindFxRuntime;
-        if (!bAggregation && Spec_.Kind != KindFxNodeLibrary)
-            *Instance = nullptr;
+        const bool aggregation = m_Spec.kind == KIND_ALCHEMY || m_Spec.kind == KIND_FX_RUNTIME;
+        if (!aggregation && m_Spec.kind != KIND_FX_NODE_LIBRARY)
+            *instance = nullptr;
 
-        const char* RequestedName = nullptr;
-        if (Desc->size == Spec_.RequiredSize)
+        const char* requestedName = nullptr;
+        if (desc->size == m_Spec.requiredSize)
         {
-            RequestedName = reinterpret_cast<FAggDesc8*>(Desc)->NameAt4;
+            requestedName = reinterpret_cast<AggDesc8*>(desc)->nameAt4;
         }
         else
         {
-            *Instance = nullptr;
+            *instance = nullptr;
             return GR_INTERFACE_UNSUPPORTED;
         }
 
-        if (!NameEqual(RequestedName, Spec_.Name))
+        if (!NameEqual(requestedName, m_Spec.name))
         {
-            *Instance = nullptr;
+            *instance = nullptr;
             return GR_INTERFACE_UNSUPPORTED;
         }
 
-        IDAComponent* Object = CreateComponent(Spec_);
-        if (Object == nullptr)
+        IDAComponent* object = CreateComponent(m_Spec);
+        if (object == nullptr)
         {
-            *Instance = nullptr;
+            *instance = nullptr;
             return GR_OUT_OF_MEMORY;
         }
 
-        if (Spec_.Kind == KindAlchemy)
+        if (m_Spec.kind == KIND_ALCHEMY)
         {
-            FAlchemy* Alchemy = static_cast<FAlchemy*>(Object);
-            FAGGDESC14* Aggregate = reinterpret_cast<FAGGDESC14*>(Desc);
-            Alchemy->SetController(Aggregate->OuterUnknown);
-            if (Aggregate->OuterUnknown != nullptr)
-                *Aggregate->InnerUnknown = Alchemy->InnerUnknown();
-            const GENRESULT InitResult = Alchemy->Initialize(Desc);
-            if (InitResult != GR_OK)
+            CAlchemy* alchemy = static_cast<CAlchemy*>(object);
+            Faggdesc14* aggregate = reinterpret_cast<Faggdesc14*>(desc);
+            alchemy->SetController(aggregate->outerUnknown);
+            if (aggregate->outerUnknown != nullptr)
+                *aggregate->innerUnknown = alchemy->InnerUnknown();
+            const Genresult initResult = alchemy->Initialize(desc);
+            if (initResult != GR_OK)
             {
-                if (Aggregate->InnerUnknown != nullptr)
-                    *Aggregate->InnerUnknown = nullptr;
-                delete Alchemy;
-                *Instance = nullptr;
-                return InitResult;
+                if (aggregate->innerUnknown != nullptr)
+                    *aggregate->innerUnknown = nullptr;
+                delete alchemy;
+                *instance = nullptr;
+                return initResult;
             }
         }
-        else if (Spec_.Kind == KindFxRuntime)
+        else if (m_Spec.kind == KIND_FX_RUNTIME)
         {
-            FFxRuntime* Runtime = static_cast<FFxRuntime*>(Object);
-            FAGGDESC14* Aggregate = reinterpret_cast<FAGGDESC14*>(Desc);
-            Runtime->SetController(Aggregate->OuterUnknown);
-            if (Aggregate->OuterUnknown != nullptr)
-                *Aggregate->InnerUnknown = Runtime->InnerUnknown();
-            const GENRESULT InitResult = Runtime->InitializeFromFactory(Desc);
-            if (InitResult != GR_OK)
+            CFXRuntime* runtime = static_cast<CFXRuntime*>(object);
+            Faggdesc14* aggregate = reinterpret_cast<Faggdesc14*>(desc);
+            runtime->SetController(aggregate->outerUnknown);
+            if (aggregate->outerUnknown != nullptr)
+                *aggregate->innerUnknown = runtime->InnerUnknown();
+            const Genresult initResult = runtime->InitializeFromFactory(desc);
+            if (initResult != GR_OK)
             {
-                if (Aggregate->InnerUnknown != nullptr)
-                    *Aggregate->InnerUnknown = nullptr;
-                delete Runtime;
-                *Instance = nullptr;
-                return InitResult;
+                if (aggregate->innerUnknown != nullptr)
+                    *aggregate->innerUnknown = nullptr;
+                delete runtime;
+                *instance = nullptr;
+                return initResult;
             }
         }
-        else if (Spec_.Kind == KindFxEffectArchetype || Spec_.Kind == KindFxEffectLibrary)
+        else if (m_Spec.kind == KIND_FX_EFFECT_ARCHETYPE || m_Spec.kind == KIND_FX_EFFECT_LIBRARY)
         {
             // 06222180 / 062224e0: the new archetype's +0x50 or library's +0x38 Initialize
             // with the descriptor; a non-zero result destroys the object.
-            const GENRESULT InitResult = Spec_.Kind == KindFxEffectArchetype
-                ? static_cast<IFxEffectArchetype*>(Object)->Initialize(Desc)
-                : static_cast<IFxEffectLibrary*>(Object)->Initialize(Desc);
-            if (InitResult != GR_OK)
+            const Genresult initResult = m_Spec.kind == KIND_FX_EFFECT_ARCHETYPE
+                ? static_cast<IFxEffectArchetype*>(object)->Initialize(desc)
+                : static_cast<IFxEffectLibrary*>(object)->Initialize(desc);
+            if (initResult != GR_OK)
             {
-                Object->Release();
-                return InitResult;
+                object->Release();
+                return initResult;
             }
         }
-        else if (Spec_.Kind == KindFxEffect)
+        else if (m_Spec.kind == KIND_FX_EFFECT)
         {
-            FFxEffectObject* Effect = static_cast<FFxEffectObject*>(Object);
-            const GENRESULT InitResult = Effect->Initialize(Desc);
-            if (InitResult != GR_OK)
+            CFXEffectObject* effect = static_cast<CFXEffectObject*>(object);
+            const Genresult initResult = effect->Initialize(desc);
+            if (initResult != GR_OK)
             {
-                Effect->Release();
-                return InitResult;
+                effect->Release();
+                return initResult;
             }
         }
-        else if (Spec_.Kind == KindFxRampSingle || Spec_.Kind == KindFxRampColor ||
-                 Spec_.Kind == KindFxRampSingleRamp || Spec_.Kind == KindFxRampColorRamp ||
-                 Spec_.Kind == KindFxAnimatedSingleRamp)
+        else if (m_Spec.kind == KIND_FX_RAMP_SINGLE || m_Spec.kind == KIND_FX_RAMP_COLOR ||
+                 m_Spec.kind == KIND_FX_RAMP_SINGLE_RAMP || m_Spec.kind == KIND_FX_RAMP_COLOR_RAMP ||
+                 m_Spec.kind == KIND_FX_ANIMATED_SINGLE_RAMP)
         {
             // The ramp factories (06242c90, 06242630, 062414e0, 062416f0, 06241900) call
             // the new object's Initialize slot (+0x40 / +0x50 / +0x40 / +0x44 / +0x40)
             // with the descriptor; a failure destroys the object, *Instance = 0 and the
             // code is returned (06242d6e -> 06242dfb).
-            GENRESULT InitResult = GR_OK;
-            if (Spec_.Kind == KindFxRampSingle)
-                InitResult = static_cast<IRampSingle*>(Object)->Initialize(Desc);
-            else if (Spec_.Kind == KindFxRampColor)
-                InitResult = static_cast<IRampColor*>(Object)->Initialize(Desc);
-            else if (Spec_.Kind == KindFxRampColorRamp)
-                InitResult = static_cast<IRampColorRamp*>(Object)->Initialize(Desc);
+            Genresult initResult = GR_OK;
+            if (m_Spec.kind == KIND_FX_RAMP_SINGLE)
+                initResult = static_cast<IRampSingle*>(object)->Initialize(desc);
+            else if (m_Spec.kind == KIND_FX_RAMP_COLOR)
+                initResult = static_cast<IRampColor*>(object)->Initialize(desc);
+            else if (m_Spec.kind == KIND_FX_RAMP_COLOR_RAMP)
+                initResult = static_cast<IRampColorRamp*>(object)->Initialize(desc);
             else
-                InitResult = static_cast<INestedSingleRamp*>(Object)->Initialize(Desc);
-            if (InitResult != GR_OK)
+                initResult = static_cast<INestedSingleRamp*>(object)->Initialize(desc);
+            if (initResult != GR_OK)
             {
-                Object->Release();
-                return InitResult;
+                object->Release();
+                return initResult;
             }
         }
-        else if (Spec_.Kind == KindGeneric)
+        else if (m_Spec.kind == KIND_GENERIC)
         {
             // Every node factory (e.g. the sphere emitter's 0x0623cb8d) calls the new node's
             // slot 1, FUN_0623fde0, with the creation descriptor: the class's property set
             // is created there. A non-zero result destroys the node (0x0623cb96..) and is
             // returned with *Instance = 0.
-            FGenericFxObjectBase* const Node = static_cast<FGenericFxObjectBase*>(Object);
-            const GENRESULT InitResult =
-                Node->InitializeFromFactory(reinterpret_cast<const FAggDesc8*>(Desc));
-            if (InitResult != GR_OK)
+            CGenericFXObjectBase* const node = static_cast<CGenericFXObjectBase*>(object);
+            const Genresult initResult =
+                node->InitializeFromFactory(reinterpret_cast<const AggDesc8*>(desc));
+            if (initResult != GR_OK)
             {
-                Object->Release();
-                return InitResult;
+                object->Release();
+                return initResult;
             }
         }
-        else if (Spec_.Kind == KindFxNodePropertySet)
+        else if (m_Spec.kind == KIND_FX_NODE_PROPERTY_SET)
         {
             // FUN_06240ad0 0x06240b93..0x06240c37: the set's Initialize (inner +0x00,
             // FUN_0623f8d0) with the descriptor; a non-zero result destroys the set (the
             // inlined FUN_0623f7b0 destructor and operator_delete), *Instance = 0 and the
             // result is returned; otherwise *Instance = the set, 0.
-            FFxNodePropertySet* const Set =
-                static_cast<FFxNodePropertySet*>(Object);
-            const GENRESULT InitResult = Set->Initialize(Desc);
-            if (InitResult != GR_OK)
+            CFXNodePropertySet* const set =
+                static_cast<CFXNodePropertySet*>(object);
+            const Genresult initResult = set->Initialize(desc);
+            if (initResult != GR_OK)
             {
-                Object->Release();
-                return InitResult;
+                object->Release();
+                return initResult;
             }
         }
-        else if (Spec_.Kind == KindFxAnimatedSingle)
+        else if (m_Spec.kind == KIND_FX_ANIMATED_SINGLE)
         {
             // 06243390 (0x0624341f): the new
             // FxAnimatedSingle's Initialize (+0x4C, 06242f20 -> Reset); a non-zero result
             // runs the scalar deleting destructor (+0x48 with 1), *Instance = 0 and
             // returns that result.
-            const GENRESULT InitResult = static_cast<IFxAnimatedSingle*>(Object)->Initialize(Desc);
-            if (InitResult != GR_OK)
+            const Genresult initResult = static_cast<IFxAnimatedSingle*>(object)->Initialize(desc);
+            if (initResult != GR_OK)
             {
-                Object->Release();
-                return InitResult;
+                object->Release();
+                return initResult;
             }
         }
 
-        if (Desc->size == 0x14 && !bAggregation)
+        if (desc->size == 0x14 && !aggregation)
         {
             // Non-aggregation private descriptors retain their separate
             // initialization contract; Alchemy/Runtime inner outputs are
             // handled before Initialize above.
-            FAggDesc14* Extended = reinterpret_cast<FAggDesc14*>(Desc);
-            if (Extended->InnerUnknown != nullptr)
-                *Extended->InnerUnknown = Object;
+            AggDesc14* extended = reinterpret_cast<AggDesc14*>(desc);
+            if (extended->innerUnknown != nullptr)
+                *extended->innerUnknown = object;
         }
 
-        *Instance = Object;
+        *instance = object;
         return GR_OK;
     }
 
-    const FComponentSpec G_Specs[] = {
-        {"Alchemy", 0x14, KindAlchemy, Iids::Alchemy},
-        {"FxRuntime", 0x14, KindFxRuntime, Iids::FxRuntime},
-        {"FxNodeLibrary", 8, KindFxNodeLibrary, Iids::FxNodeLibrary},
+    const ComponentSpec g_Specs[] = {
+        {"Alchemy", 0x14, KIND_ALCHEMY, Iids::g_Alchemy},
+        {"FxRuntime", 0x14, KIND_FX_RUNTIME, Iids::g_FXRuntime},
+        {"FxNodeLibrary", 8, KIND_FX_NODE_LIBRARY, Iids::g_FXNodeLibrary},
         // The animated transform and the six ramp-family names: each is registered by
         // its own RegisterComponent thunk with its own factory and object vtable
         // (FxAnimatedTransform 0x0624bbb8, FxAnimatedSingle 0x0624bca0 via FUN_06242e20,
         // FxAnimatedSingleRamp 0x0624bac8 via FUN_062412d0, and the four keyed ramps
         // listed in CreateComponent above).
-        {"FxAnimatedTransform", 8, KindFxAnimatedTransform, Iids::AnimatedTransform},
-        {"FxAnimatedSingle", 8, KindFxAnimatedSingle, Iids::AnimatedSingle},
-        {"FxRampSingle", 8, KindFxRampSingle, Iids::RampSingle},
-        {"FxRampColor", 8, KindFxRampColor, Iids::RampColor},
-        {"FxAnimatedSingleRamp", 8, KindFxAnimatedSingleRamp, Iids::AnimatedSingleRamp},
-        {"FxRampSingleRamp", 8, KindFxRampSingleRamp, Iids::RampSingleRamp},
-        {"FxRampColorRamp", 8, KindFxRampColorRamp, Iids::RampColorRamp},
-        {"FxEffectArchetype", 8, KindFxEffectArchetype, Iids::FxEffectArchetype},
-        {"FxEffect", 8, KindFxEffect, Iids::FxEffect},
-        {"FxEffectLibrary", 8, KindFxEffectLibrary, Iids::FxEffectLibrary},
-        {"FxNodePropertySet", 8, KindFxNodePropertySet, Iids::FxNodePropertySet},
-        {"FxNode", 8, KindGeneric, Iids::FxNode},
-        {"FxSphereEmitter", 8, KindGeneric, Iids::FxEmitter},
-        {"FxConeEmitter", 8, KindGeneric, Iids::FxEmitter},
-        {"FxCubeEmitter", 8, KindGeneric, Iids::FxEmitter},
-        {"FxAirField", 8, KindGeneric, Iids::FxField},
-        {"FxGravityField", 8, KindGeneric, Iids::FxField},
-        {"FxCollideField", 8, KindGeneric, Iids::FxField},
-        {"FxRadialField", 8, KindGeneric, Iids::FxField},
-        {"FxTurbulenceField", 8, KindGeneric, Iids::FxField},
-        {"FLDustField", 8, KindGeneric, Iids::FxField},
-        {"FLBeamField", 8, KindGeneric, Iids::FxField},
-        {"FxBasicAppearance", 8, KindGeneric, Iids::FxAppearance},
-        {"FxParticleAppearance", 8, KindGeneric, Iids::FxAppearance},
-        {"FxRectAppearance", 8, KindGeneric, Iids::FxAppearance},
-        {"FxPerpAppearance", 8, KindGeneric, Iids::FxAppearance},
-        {"FxMeshAppearance", 8, KindGeneric, Iids::FxAppearance},
-        {"FxOrientedAppearance", 8, KindGeneric, Iids::FxAppearance},
-        {"FLDustAppearance", 8, KindGeneric, Iids::FxAppearance},
-        {"FLBeamAppearance", 8, KindGeneric, Iids::FxAppearance},
+        {"FxAnimatedTransform", 8, KIND_FX_ANIMATED_TRANSFORM, Iids::g_AnimatedTransform},
+        {"FxAnimatedSingle", 8, KIND_FX_ANIMATED_SINGLE, Iids::g_AnimatedSingle},
+        {"FxRampSingle", 8, KIND_FX_RAMP_SINGLE, Iids::g_RampSingle},
+        {"FxRampColor", 8, KIND_FX_RAMP_COLOR, Iids::g_RampColor},
+        {"FxAnimatedSingleRamp", 8, KIND_FX_ANIMATED_SINGLE_RAMP, Iids::g_AnimatedSingleRamp},
+        {"FxRampSingleRamp", 8, KIND_FX_RAMP_SINGLE_RAMP, Iids::g_RampSingleRamp},
+        {"FxRampColorRamp", 8, KIND_FX_RAMP_COLOR_RAMP, Iids::g_RampColorRamp},
+        {"FxEffectArchetype", 8, KIND_FX_EFFECT_ARCHETYPE, Iids::g_FXEffectArchetype},
+        {"FxEffect", 8, KIND_FX_EFFECT, Iids::g_FXEffect},
+        {"FxEffectLibrary", 8, KIND_FX_EFFECT_LIBRARY, Iids::g_FXEffectLibrary},
+        {"FxNodePropertySet", 8, KIND_FX_NODE_PROPERTY_SET, Iids::g_FXNodePropertySet},
+        {"FxNode", 8, KIND_GENERIC, Iids::g_FXNode},
+        {"FxSphereEmitter", 8, KIND_GENERIC, Iids::g_FXEmitter},
+        {"FxConeEmitter", 8, KIND_GENERIC, Iids::g_FXEmitter},
+        {"FxCubeEmitter", 8, KIND_GENERIC, Iids::g_FXEmitter},
+        {"FxAirField", 8, KIND_GENERIC, Iids::g_FXField},
+        {"FxGravityField", 8, KIND_GENERIC, Iids::g_FXField},
+        {"FxCollideField", 8, KIND_GENERIC, Iids::g_FXField},
+        {"FxRadialField", 8, KIND_GENERIC, Iids::g_FXField},
+        {"FxTurbulenceField", 8, KIND_GENERIC, Iids::g_FXField},
+        {"FLDustField", 8, KIND_GENERIC, Iids::g_FXField},
+        {"FLBeamField", 8, KIND_GENERIC, Iids::g_FXField},
+        {"FxBasicAppearance", 8, KIND_GENERIC, Iids::g_FXAppearance},
+        {"FxParticleAppearance", 8, KIND_GENERIC, Iids::g_FXAppearance},
+        {"FxRectAppearance", 8, KIND_GENERIC, Iids::g_FXAppearance},
+        {"FxPerpAppearance", 8, KIND_GENERIC, Iids::g_FXAppearance},
+        {"FxMeshAppearance", 8, KIND_GENERIC, Iids::g_FXAppearance},
+        {"FxOrientedAppearance", 8, KIND_GENERIC, Iids::g_FXAppearance},
+        {"FLDustAppearance", 8, KIND_GENERIC, Iids::g_FXAppearance},
+        {"FLBeamAppearance", 8, KIND_GENERIC, Iids::g_FXAppearance},
     };
 
-    static void RegisterComponent(ICOManager* Manager, const FComponentSpec& Spec)
+    static void RegisterComponent(ICOManager* manager, const ComponentSpec& spec)
     {
-        FComponentFactory* Factory = new (std::nothrow) FComponentFactory(Spec);
-        if (Factory == nullptr)
+        CComponentFactory* factory = new (std::nothrow) CComponentFactory(spec);
+        if (factory == nullptr)
             return;
-        Manager->RegisterComponent(Factory, Factory->Name(), const_cast<void*>(kRegisterPriority));
-        Factory->Release();
+        manager->RegisterComponent(factory, factory->Name(), const_cast<void*>(g_RegisterPriority));
+        factory->Release();
     }
 
-    static void RegisterComponent(const FComponentSpec& Spec)
+    static void RegisterComponent(const ComponentSpec& spec)
     {
-        FComponentFactory* Factory = new (std::nothrow) FComponentFactory(Spec);
-        if (Factory == nullptr)
+        CComponentFactory* factory = new (std::nothrow) CComponentFactory(spec);
+        if (factory == nullptr)
             return;
         // The 31 standalone registration functions allocate before acquiring.
-        ICOManager* Manager = DACOM_Acquire();
-        Manager->RegisterComponent(Factory, Factory->Name(), const_cast<void*>(kRegisterPriority));
-        Factory->Release();
+        ICOManager* manager = DACOM_Acquire();
+        manager->RegisterComponent(factory, factory->Name(), const_cast<void*>(g_RegisterPriority));
+        factory->Release();
     }
 
     void InitializeAlchemyModule()
     {
-        ICOManager* Manager = DACOM_Acquire();
-        if (Manager != nullptr)
+        ICOManager* manager = DACOM_Acquire();
+        if (manager != nullptr)
         {
-            RegisterComponent(Manager, G_Specs[0]);
-            RegisterComponent(Manager, G_Specs[1]);
+            RegisterComponent(manager, g_Specs[0]);
+            RegisterComponent(manager, g_Specs[1]);
         }
 
-        ApplyAlchemyIniAndPools(Manager);
+        ApplyAlchemyINIAndPools(manager);
 
-        const int Count = (int)(sizeof(G_Specs) / sizeof(G_Specs[0]));
-        for (int Index = 2; Index < Count; ++Index)
+        const int count = (int)(sizeof(g_Specs) / sizeof(g_Specs[0]));
+        for (int index = 2; index < count; ++index)
         {
-            RegisterComponent(G_Specs[Index]);
+            RegisterComponent(g_Specs[index]);
         }
     }
 

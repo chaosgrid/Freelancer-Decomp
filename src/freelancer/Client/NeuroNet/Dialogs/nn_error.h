@@ -25,35 +25,35 @@
 
 #include <stddef.h>
 
-class NnTextControl;
+class CNNTextControl;
 
-class NnError : public WinControl, public EventHandler
+class CNNError : public CWinControl, public CEventHandler
 {
 public:
     // Inlined into FUN_004748f0: WinControl ctor, FUN_0042d6c0, ++DAT_0067dccc. No field of its
     // own is written before Create.
-    NnError();
+    CNNError();
     // FUN_00472520
-    ~NnError() override;
+    ~CNNError() override;
 
     // slot 9 FUN_004725b0
-    bool Create(Win3D* NewParent, void* Data) override;
+    bool Create(CWin3D* newParent, void* data) override;
     // slot 13 FUN_00488960
     void Draw() override;
     // slot 20 LAB_00472940
-    bool KeyEvent(unsigned Key, unsigned char* Modifiers) override;
+    bool KeyEvent(unsigned key, unsigned char* modifiers) override;
     // slot 42 LAB_00472880
-    intptr_t SetProperty(int Msg, uintptr_t A, uintptr_t B) override;
+    intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
 
     // Event::Handler face, LAB_004727f0
-    bool OnEvent(unsigned MsgId) override;
+    bool OnEvent(unsigned msgID) override;
 
-    unsigned char bCursorDrawFlag; // +0x330
+    unsigned char m_CursorDrawFlag; // +0x330
     unsigned char Pad331[3];       // +0x331
-    NnTextControl* Text;           // +0x334
-    WinControl* OkayButton;        // +0x338
-    WinControl* OkayText;          // +0x33c
-    NnTextControl* Title;          // +0x340
+    CNNTextControl* m_Text;           // +0x334
+    CWinControl* m_OkayButton;        // +0x338
+    CWinControl* m_OkayText;          // +0x33c
+    CNNTextControl* m_Title;          // +0x340
 
 private:
     // The dismiss sequence retail inlines three times: DAT_0066dc04 = 0, the
@@ -62,23 +62,23 @@ private:
     void Dismiss();
 };
 
-static_assert(sizeof(NnError) == 0x344, "retail NN_Error is 0x344 bytes (operator_new 00474908)");
-static_assert(offsetof(NnError, bCursorDrawFlag) == 0x330, "NN_Error +0x330");
-static_assert(offsetof(NnError, Text) == 0x334, "NN_Error +0x334 Text");
-static_assert(offsetof(NnError, OkayButton) == 0x338, "NN_Error +0x338 okay button");
-static_assert(offsetof(NnError, Title) == 0x340, "NN_Error +0x340 title");
+static_assert(sizeof(CNNError) == 0x344, "retail NN_Error is 0x344 bytes (operator_new 00474908)");
+static_assert(offsetof(CNNError, m_CursorDrawFlag) == 0x330, "NN_Error +0x330");
+static_assert(offsetof(CNNError, m_Text) == 0x334, "NN_Error +0x334 Text");
+static_assert(offsetof(CNNError, m_OkayButton) == 0x338, "NN_Error +0x338 okay button");
+static_assert(offsetof(CNNError, m_Title) == 0x340, "NN_Error +0x340 title");
 
 // FUN_00473c00 (cdecl) -- unless one is registered, build an NN_Error under Parent, centre it,
 // hide the title (flags &= 0xfc), set the explanation to Ids and capture the mouse. Returns at
 // once.
-void NnErrorOpen(unsigned Ids, Win3D* Parent);
+void NNErrorOpen(unsigned ids, CWin3D* parent);
 // FUN_00473ca0 (cdecl) -- FUN_0059d9c0("NN_Error").
-Win3D* NnErrorFind();
-// FUN_00473cb0 (cdecl) -- NnErrorOpen's body, then pump frames (Sleep 10, FUN_005b0b60, server
+CWin3D* NNErrorFind();
+// FUN_00473cb0 (cdecl) -- NNErrorOpen's body, then pump frames (Sleep 10, FUN_005b0b60, server
 // step, FUN_0059e080, draw) until the dialog is gone or the message queue sees WM_QUIT.
 // bUpdateServer picks IServer::Update over the client/server run-permission handshake.
-void NnErrorRunModal(unsigned Ids, bool bUpdateServer, Win3D* Parent);
+void NNErrorRunModal(unsigned ids, bool updateServer, CWin3D* parent);
 // FUN_00473e00 (cdecl) -- true at once when an NN_Error is already up; otherwise raise one with
 // the title shown and Message (narrow, converted with mbstowcs) as the explanation, pump frames
 // until it goes away, and return DAT_0066dc04 == 0.
-bool NnErrorRunModalMessage(char const* Message);
+bool NNErrorRunModalMessage(char const* message);

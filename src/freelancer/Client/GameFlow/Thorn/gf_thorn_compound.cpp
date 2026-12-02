@@ -17,433 +17,433 @@
 
 // The motion arrays sit back to back as in retail: the index -1 accesses of StartMotion /
 // StopMotion land on the neighbouring member, as retail's do.
-static_assert(offsetof(FThornCompound, Object) == 0x6c, "Thorn_Compound +0x6c");
-static_assert(offsetof(FThornCompound, Local) == 0xb0, "Thorn_Compound +0xb0");
-static_assert(offsetof(FThornCompound, Playback) == 0xe0, "Thorn_Compound +0xe0");
-static_assert(offsetof(FThornCompound, EventId) == 0x120, "Thorn_Compound +0x120");
-static_assert(offsetof(FThornCompound, bPlaying) == 0x160, "Thorn_Compound +0x160");
-static_assert(offsetof(FThornCompound, Hardpoints) == 0x170, "Thorn_Compound +0x170");
+static_assert(offsetof(CThornCompound, m_Object) == 0x6c, "Thorn_Compound +0x6c");
+static_assert(offsetof(CThornCompound, m_Local) == 0xb0, "Thorn_Compound +0xb0");
+static_assert(offsetof(CThornCompound, m_Playback) == 0xe0, "Thorn_Compound +0xe0");
+static_assert(offsetof(CThornCompound, m_EventID) == 0x120, "Thorn_Compound +0x120");
+static_assert(offsetof(CThornCompound, m_Playing) == 0x160, "Thorn_Compound +0x160");
+static_assert(offsetof(CThornCompound, m_Hardpoints) == 0x170, "Thorn_Compound +0x170");
 
 namespace
 {
-    char const* const GScriptCompoundFile =
+    char const* const g_ScriptCompoundFile =
         "E:\\FL\\Scratch\\Source\\Client\\Gf\\ScriptCompound.cpp";
 
-    void* const kCompoundNoAnimScript = reinterpret_cast<void*>((intptr_t)(-1));
-    unsigned long const kCompoundNoPlayback = 0xFFFFFFFF;
+    void* const g_CompoundNoAnimScript = reinterpret_cast<void*>((intptr_t)(-1));
+    unsigned long const COMPOUND_NO_PLAYBACK = 0xFFFFFFFF;
 
     // DAT_0066d11c -- this file's 3DMathEngine, acquired (FUN_005b73e0) on first use by each of
     // the eight bodies that read it.
-    I3DMathEngine* G_ThornCompoundMath = nullptr;
+    CI3DMathEngine* g_ThornCompoundMath = nullptr;
 
-    I3DMathEngine* ThornCompoundMath()
+    CI3DMathEngine* ThornCompoundMath()
     {
-        if (G_ThornCompoundMath == nullptr)
-            G_ThornCompoundMath = Acquire3DMathEngine();
-        return G_ThornCompoundMath;
+        if (g_ThornCompoundMath == nullptr)
+            g_ThornCompoundMath = Acquire3DMathEngine();
+        return g_ThornCompoundMath;
     }
 
-    Vector const& AsMathVector(Vector const& Value)
+    Vector const& AsMathVector(Vector const& value)
     {
-        return Value;
+        return value;
     }
 
-    Matrix const& AsMathMatrix(Matrix const& Value)
+    Matrix const& AsMathMatrix(Matrix const& value)
     {
-        return Value;
+        return value;
     }
 
-    Matrix const& AsMatrix(Matrix const& Value)
+    Matrix const& AsMatrix(Matrix const& value)
     {
-        return Value;
+        return value;
     }
 
     // The transposed copy LAB_004517b0 / LAB_00451930 / LAB_00451a00 build.
-    Matrix Transposed(Matrix const& Source)
+    Matrix Transposed(Matrix const& source)
     {
-        Matrix Out;
-        int Row = 0;
-        for (; Row < 3; ++Row)
+        Matrix out;
+        int row = 0;
+        for (; row < 3; ++row)
         {
-            int Col = 0;
-            for (; Col < 3; ++Col)
-                Out.E[Row][Col] = Source.E[Col][Row];
+            int col = 0;
+            for (; col < 3; ++col)
+                out.e[row][col] = source.e[col][row];
         }
-        return Out;
+        return out;
     }
 
     // The script-frame view of the instance, shared by LAB_004517b0 / LAB_00451930 /
     // LAB_00451a00: R = to_frame(instance orientation) * Offset.Orient^T, and the position
     // to_frame(instance position) - R * Offset.Pos.
-    void LocalFromInstance(FThornCompound const& Self, Vector& OutPos, Matrix& OutOrient)
+    void LocalFromInstance(CThornCompound const& self, Vector& outPos, Matrix& outOrient)
     {
-        const InstanceIndex Instance = Self.Instance;
-        Vector const LocalPos = Self.Frame.trans_to_frame(
-            *DALib::g_Engine->GetInstancePosition(Instance));
-        Matrix const LocalOrient = Self.Frame.trans_to_frame(
-            *DALib::g_Engine->GetInstanceOrientation(Instance));
-        Matrix const OffsetTransposed = Transposed(Self.Offset.Orient);
+        const InstanceIndex instance = self.m_Instance;
+        Vector const localPos = self.m_Frame.TransToFrame(
+            *DALib::g_Engine->GetInstancePosition(instance));
+        Matrix const localOrient = self.m_Frame.TransToFrame(
+            *DALib::g_Engine->GetInstanceOrientation(instance));
+        Matrix const offsetTransposed = Transposed(self.m_Offset.m_Orient);
 
-        Matrix Product;
-        ThornCompoundMath()->MulMatrix(Product, AsMathMatrix(LocalOrient),
-                                       AsMathMatrix(OffsetTransposed));
-        Vector Rotated;
-        ThornCompoundMath()->TransformMatrix(Rotated, Product, AsMathVector(Self.Offset.Pos));
+        Matrix product;
+        ThornCompoundMath()->MulMatrix(product, AsMathMatrix(localOrient),
+                                       AsMathMatrix(offsetTransposed));
+        Vector rotated;
+        ThornCompoundMath()->TransformMatrix(rotated, product, AsMathVector(self.m_Offset.m_Pos));
 
-        OutPos.x = LocalPos.x - Rotated.x;
-        OutPos.y = LocalPos.y - Rotated.y;
-        OutPos.z = LocalPos.z - Rotated.z;
-        OutOrient = AsMatrix(Product);
+        outPos.x = localPos.x - rotated.x;
+        outPos.y = localPos.y - rotated.y;
+        outPos.z = localPos.z - rotated.z;
+        outOrient = AsMatrix(product);
     }
 
     // Local.Orient * Offset.Pos + Local.Pos (LAB_004514f0 / LAB_00451660).
-    Vector InstancePosFromLocal(FThornCompound const& Self)
+    Vector InstancePosFromLocal(CThornCompound const& self)
     {
-        Vector Rotated;
-        ThornCompoundMath()->TransformMatrix(Rotated, AsMathMatrix(Self.Local.Orient),
-                                             AsMathVector(Self.Offset.Pos));
-        Vector World;
-        World.x = Rotated.x + Self.Local.Pos.x;
-        World.y = Rotated.y + Self.Local.Pos.y;
-        World.z = Rotated.z + Self.Local.Pos.z;
-        return World;
+        Vector rotated;
+        ThornCompoundMath()->TransformMatrix(rotated, AsMathMatrix(self.m_Local.m_Orient),
+                                             AsMathVector(self.m_Offset.m_Pos));
+        Vector world;
+        world.x = rotated.x + self.m_Local.m_Pos.x;
+        world.y = rotated.y + self.m_Local.m_Pos.y;
+        world.z = rotated.z + self.m_Local.m_Pos.z;
+        return world;
     }
 
     // Local.Orient * Offset.Orient (LAB_004515b0 / LAB_00451660).
-    Matrix InstanceOrientFromLocal(FThornCompound const& Self)
+    Matrix InstanceOrientFromLocal(CThornCompound const& self)
     {
-        Matrix Product;
-        ThornCompoundMath()->MulMatrix(Product, AsMathMatrix(Self.Local.Orient),
-                                       AsMathMatrix(Self.Offset.Orient));
-        return AsMatrix(Product);
+        Matrix product;
+        ThornCompoundMath()->MulMatrix(product, AsMathMatrix(self.m_Local.m_Orient),
+                                       AsMathMatrix(self.m_Offset.m_Orient));
+        return AsMatrix(product);
     }
 }
 
-// FUN_004510f0. +0x7c (bUseScene) is not written.
-FThornCompound::FThornCompound(Csys const& ScriptFrame, Csys const& InOffset, FGfScript* InOwner,
-                               FThornEntitySnap const* Desc)
-    : FThornComponent(ScriptFrame, InOwner, Desc),
-      Object(nullptr),
-      Instance(-1),
-      AnimScript(kCompoundNoAnimScript),
-      Category(-1),
-      Offset(InOffset)
+// FUN_004510f0. +0x7c (m_UseScene) is not written.
+CThornCompound::CThornCompound(Csys const& scriptFrame, Csys const& inOffset, GFScript* inOwner,
+                               ThornEntitySnap const* desc)
+    : CThornComponent(scriptFrame, inOwner, desc),
+      m_Object(nullptr),
+      m_Instance(-1),
+      m_AnimScript(g_CompoundNoAnimScript),
+      m_Category(-1),
+      m_Offset(inOffset)
 {
-    Local.Pos = {0.0f, 0.0f, 0.0f};
-    MatrixSetIdentity(Local.Orient);
-    int Slot = 0;
-    for (; Slot < kMotionSlots; ++Slot)
+    m_Local.m_Pos = {0.0f, 0.0f, 0.0f};
+    MatrixSetIdentity(m_Local.m_Orient);
+    int slot = 0;
+    for (; slot < MOTION_SLOTS; ++slot)
     {
-        Playback[Slot] = kCompoundNoPlayback;
-        EventId[Slot] = -1;
-        bPlaying[Slot] = 0;
+        m_Playback[slot] = COMPOUND_NO_PLAYBACK;
+        m_EventID[slot] = -1;
+        m_Playing[slot] = 0;
     }
-    Hardpoints.clear();
+    m_Hardpoints.Clear();
 }
 
 // FUN_00451240: ~HardpointSummary, then FUN_0044fd80.
-FThornCompound::~FThornCompound()
+CThornCompound::~CThornCompound()
 {
 }
 
 // FUN_004513b0. Always 0.
-GENRESULT DACOM_API FThornCompound::StartMotion(void* DescArg)
+Genresult DACOM_API CThornCompound::StartMotion(void* descArg)
 {
-    FThornMotionEventDesc const* Desc = static_cast<FThornMotionEventDesc const*>(DescArg);
-    if (AnimScript == kCompoundNoAnimScript)
+    ThornMotionEventDesc const* desc = static_cast<ThornMotionEventDesc const*>(descArg);
+    if (m_AnimScript == g_CompoundNoAnimScript)
         return GR_OK;
 
-    int Slot = -1;
-    int Index = 0;
-    for (; Index < kMotionSlots; ++Index)
+    int slot = -1;
+    int index = 0;
+    for (; index < MOTION_SLOTS; ++index)
     {
-        if (bPlaying[Index] == 0)
+        if (m_Playing[index] == 0)
         {
-            Slot = Index;
+            slot = index;
             break;
         }
     }
 
     // Retail goes on with the index at -1 when all sixteen slots are busy: EventId[-1] is
-    // Playback[15] (+0x11c), bPlaying[-1] the top byte of EventId[15] (+0x15f), Playback[-1]
+    // Playback[15] (+0x11c), m_Playing[-1] the top byte of EventId[15] (+0x15f), Playback[-1]
     // Local.Orient's last element (+0xdc), and the motion plays but cannot be stopped. The port
     // starts no motion then, as for a compound without an animation script.
-    if (Slot == -1)
+    if (slot == -1)
         return GR_OK;
 
-    EventId[Slot] = Desc->Common.UniqueId;
-    bPlaying[Slot] = 1;
-    unsigned long const PlaybackId = DALib::g_Anim->PlayScript(
-        AnimScript, Instance, Desc->Animation, nullptr, nullptr);
-    Playback[Slot] = PlaybackId;
-    if (PlaybackId == kCompoundNoPlayback)
+    m_EventID[slot] = desc->common.uniqueID;
+    m_Playing[slot] = 1;
+    unsigned long const playbackID = DALib::g_Anim->PlayScript(
+        m_AnimScript, m_Instance, desc->animation, nullptr, nullptr);
+    m_Playback[slot] = playbackID;
+    if (playbackID == COMPOUND_NO_PLAYBACK)
         return GR_OK;
 
-    DALib::g_Anim->EvalPlayback(PlaybackId, (unsigned long)Desc->Common.EventFlags,
-                              Desc->StartTime, Desc->TimeScale,
-                              AsOpaqueDword(Desc->TransTime), AsOpaqueDword(Desc->Weight),
-                              AsOpaqueDword(Desc->TransScale), nullptr);
+    DALib::g_Anim->EvalPlayback(playbackID, (unsigned long)desc->common.eventFlags,
+                              desc->startTime, desc->timeScale,
+                              AsOpaqueDword(desc->transTime), AsOpaqueDword(desc->weight),
+                              AsOpaqueDword(desc->transScale), nullptr);
     return GR_OK;
 }
 
 // FUN_00451450. Always 0.
-GENRESULT DACOM_API FThornCompound::StopMotion(void* DescArg)
+Genresult DACOM_API CThornCompound::StopMotion(void* descArg)
 {
-    FThornMotionEventDesc const* Desc = static_cast<FThornMotionEventDesc const*>(DescArg);
-    if (AnimScript == kCompoundNoAnimScript)
+    ThornMotionEventDesc const* desc = static_cast<ThornMotionEventDesc const*>(descArg);
+    if (m_AnimScript == g_CompoundNoAnimScript)
         return GR_OK;
 
-    int Slot = -1;
-    int Index = 0;
-    for (; Index < kMotionSlots; ++Index)
+    int slot = -1;
+    int index = 0;
+    for (; index < MOTION_SLOTS; ++index)
     {
-        if (bPlaying[Index] != 0 && EventId[Index] == Desc->Common.UniqueId)
+        if (m_Playing[index] != 0 && m_EventID[index] == desc->common.uniqueID)
         {
-            Slot = Index;
+            slot = index;
             break;
         }
     }
-    // Retail tests bPlaying[-1] when no slot matches (the top byte of EventId[15], 0xff while
+    // Retail tests m_Playing[-1] when no slot matches (the top byte of EventId[15], 0xff while
     // slot 15 is free), then stops and destroys the playback whose id is the bit pattern of
     // Local.Orient's last element and writes -1 into it. The port returns, as retail does for a
     // slot that is not playing.
-    if (Slot == -1)
+    if (slot == -1)
         return GR_OK;
-    if (bPlaying[Slot] == 0)
+    if (m_Playing[slot] == 0)
         return GR_OK;
 
-    DALib::g_Anim->StopPlayback(Playback[Slot]);
-    DALib::g_Anim->DestroyScript(reinterpret_cast<void*>((uintptr_t)Playback[Slot]));
-    Playback[Slot] = kCompoundNoPlayback;
-    EventId[Slot] = -1;
-    bPlaying[Slot] = 0;
+    DALib::g_Anim->StopPlayback(m_Playback[slot]);
+    DALib::g_Anim->DestroyScript(reinterpret_cast<void*>((uintptr_t)m_Playback[slot]));
+    m_Playback[slot] = COMPOUND_NO_PLAYBACK;
+    m_EventID[slot] = -1;
+    m_Playing[slot] = 0;
     return GR_OK;
 }
 
 // FUN_00451e50.
-GENRESULT DACOM_API FThornCompound::ConnectHardpoints(void* DescArg)
+Genresult DACOM_API CThornCompound::ConnectHardpoints(void* descArg)
 {
-    FThornConnectEventDesc const* Desc = static_cast<FThornConnectEventDesc const*>(DescArg);
-    ConnectEntityHardpoints(Desc->Common.PrimaryIndex, Desc->Hardpoint,
-                            Desc->Common.SecondaryIndex, Desc->ParentHardpoint);
-    Owner->SetEntityPropDetached(Desc->Common.PrimaryIndex, 1);
+    ThornConnectEventDesc const* desc = static_cast<ThornConnectEventDesc const*>(descArg);
+    ConnectEntityHardpoints(desc->common.primaryIndex, desc->hardpoint,
+                            desc->common.secondaryIndex, desc->parentHardpoint);
+    m_Owner->SetEntityPropDetached(desc->common.primaryIndex, 1);
     return GR_OK;
 }
 
 // FUN_00451e90.
-GENRESULT DACOM_API FThornCompound::DisconnectHardpoints(void* DescArg)
+Genresult DACOM_API CThornCompound::DisconnectHardpoints(void* descArg)
 {
-    FThornConnectEventDesc const* Desc = static_cast<FThornConnectEventDesc const*>(DescArg);
-    DisconnectEntityHardpoints(Desc->Common.PrimaryIndex, Desc->Hardpoint,
-                               Desc->Common.SecondaryIndex, Desc->ParentHardpoint);
-    Owner->SetEntityPropDetached(Desc->Common.PrimaryIndex, 0);
+    ThornConnectEventDesc const* desc = static_cast<ThornConnectEventDesc const*>(descArg);
+    DisconnectEntityHardpoints(desc->common.primaryIndex, desc->hardpoint,
+                               desc->common.secondaryIndex, desc->parentHardpoint);
+    m_Owner->SetEntityPropDetached(desc->common.primaryIndex, 0);
     return GR_OK;
 }
 
 // LAB_00451b90. A world-space answer (no script-frame conversion). The Petal-bug WARNING branch
 // is unreachable: it needs an empty name, which the second stricmp has already taken.
-GENRESULT DACOM_API FThornCompound::GetHardpointXform(int TargetType, char const* Name,
-                                                      Transform* Out)
+Genresult DACOM_API CThornCompound::GetHardpointXform(int targetType, char const* name,
+                                                      Transform* out)
 {
-    if (TargetType != 0)
+    if (targetType != 0)
     {
-        if (TargetType == 2)
+        if (targetType == 2)
         {
-            if (_stricmp(Name, "root") != 0 && _stricmp(Name, "") != 0)
+            if (_stricmp(name, "root") != 0 && _stricmp(name, "") != 0)
             {
-                if (Name == nullptr || Name[0] != '\0')
+                if (name == nullptr || name[0] != '\0')
                 {
-                    FDUMP(kFdumpError, "%s(%d) : *** ERROR: %s", GScriptCompoundFile, 0x17d,
+                    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_ScriptCompoundFile, 0x17d,
                           "Thorn requested a sub_part for which the implementation is not written");
                     return GR_OK;
                 }
-                FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %s", GScriptCompoundFile, 0x179,
+                g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_ScriptCompoundFile, 0x179,
                       "Petal bug:  Script wants target_type = PART with target_name = <null>\n");
                 return GR_OK;
             }
         }
-        else if (TargetType == 1)
+        else if (targetType == 1)
         {
-            int const Index = Hardpoints.find_name(Name);
-            if (Index == -1)
+            int const index = m_Hardpoints.FindName(name);
+            if (index == -1)
                 return GR_GENERIC;
-            long const HpInstance = Hardpoints.get_instance(Index);
-            HardpointInfo const Info = Hardpoints.get_info(Index);
-            Vector const InstPos = *DALib::g_Engine->GetInstancePosition(HpInstance);
-            Matrix const InstOrient = *DALib::g_Engine->GetInstanceOrientation(HpInstance);
+            long const hpInstance = m_Hardpoints.GetInstance(index);
+            HardpointInfo const info = m_Hardpoints.GetInfo(index);
+            Vector const instPos = *DALib::g_Engine->GetInstancePosition(hpInstance);
+            Matrix const instOrient = *DALib::g_Engine->GetInstanceOrientation(hpInstance);
 
-            Vector Rotated;
-            ThornCompoundMath()->TransformMatrix(Rotated, AsMathMatrix(InstOrient),
-                                                 AsMathVector(Info.Position));
-            Vector World;
-            World.x = Rotated.x + InstPos.x;
-            World.y = Rotated.y + InstPos.y;
-            World.z = Rotated.z + InstPos.z;
-            Matrix Product;
-            ThornCompoundMath()->MulMatrix(Product, AsMathMatrix(InstOrient),
-                                           AsMathMatrix(Info.Orient));
-            Out->Translation = World;
-            Out->Rotation = AsMatrix(Product);
+            Vector rotated;
+            ThornCompoundMath()->TransformMatrix(rotated, AsMathMatrix(instOrient),
+                                                 AsMathVector(info.position));
+            Vector world;
+            world.x = rotated.x + instPos.x;
+            world.y = rotated.y + instPos.y;
+            world.z = rotated.z + instPos.z;
+            Matrix product;
+            ThornCompoundMath()->MulMatrix(product, AsMathMatrix(instOrient),
+                                           AsMathMatrix(info.orient));
+            out->translation = world;
+            out->rotation = AsMatrix(product);
             return GR_OK;
         }
         else
         {
-            FDUMP(kFdumpError, "%s(%d) : *** ERROR: %s", GScriptCompoundFile, 0x17d,
+            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_ScriptCompoundFile, 0x17d,
                   "Thorn requested a sub_part for which the implementation is not written");
             return GR_OK;
         }
     }
 
-    if (Instance == -1)
+    if (m_Instance == -1)
         return GR_GENERIC;
-    Out->Translation = *DALib::g_Engine->GetInstancePosition(Instance);
-    Out->Rotation = *DALib::g_Engine->GetInstanceOrientation(Instance);
+    out->translation = *DALib::g_Engine->GetInstancePosition(m_Instance);
+    out->rotation = *DALib::g_Engine->GetInstanceOrientation(m_Instance);
     return GR_OK;
 }
 
 // LAB_00451660. Position first, then orientation, then Engine slot 27.
-GENRESULT DACOM_API FThornCompound::SetTransform(const Transform* Transform12)
+Genresult DACOM_API CThornCompound::SetTransform(const Transform* transform12)
 {
-    Transform const* In = Transform12;
-    Local.Pos = In->Translation;
-    Local.Orient = In->Rotation;
-    Vector const World = InstancePosFromLocal(*this);
-    Matrix const WorldOrient = InstanceOrientFromLocal(*this);
+    Transform const* in = transform12;
+    m_Local.m_Pos = in->translation;
+    m_Local.m_Orient = in->rotation;
+    Vector const world = InstancePosFromLocal(*this);
+    Matrix const worldOrient = InstanceOrientFromLocal(*this);
 
-    const InstanceIndex Inst = Instance;
-    Vector EnginePos = Frame.trans_from_frame(World);
-    DALib::g_Engine->SetInstancePosition(Inst, &EnginePos);
-    Matrix EngineOrient = Frame.trans_from_frame(WorldOrient);
-    DALib::g_Engine->SetInstanceOrientation(Inst, &EngineOrient);
-    DALib::g_Engine->UpdateInstance(Inst, 0, nullptr);
+    const InstanceIndex inst = m_Instance;
+    Vector enginePos = m_Frame.TransFromFrame(world);
+    DALib::g_Engine->SetInstancePosition(inst, &enginePos);
+    Matrix engineOrient = m_Frame.TransFromFrame(worldOrient);
+    DALib::g_Engine->SetInstanceOrientation(inst, &engineOrient);
+    DALib::g_Engine->UpdateInstance(inst, 0, nullptr);
     return GR_OK;
 }
 
 // LAB_00451a00.
-GENRESULT DACOM_API FThornCompound::GetTransform(Transform* OutTransform12)
+Genresult DACOM_API CThornCompound::GetTransform(Transform* outTransform12)
 {
-    Transform* Out = OutTransform12;
-    Vector Pos;
-    Matrix Orient;
-    LocalFromInstance(*this, Pos, Orient);
-    Out->Translation = Pos;
-    Out->Rotation = Orient;
+    Transform* out = outTransform12;
+    Vector pos;
+    Matrix orient;
+    LocalFromInstance(*this, pos, orient);
+    out->translation = pos;
+    out->rotation = orient;
     return GR_OK;
 }
 
 // LAB_004514f0.
-GENRESULT DACOM_API FThornCompound::SetPosition(const Vector* Position)
+Genresult DACOM_API CThornCompound::SetPosition(const Vector* position)
 {
-    Local.Pos = *Position;
-    Vector const World = InstancePosFromLocal(*this);
-    const InstanceIndex Inst = Instance;
-    Vector EnginePos = Frame.trans_from_frame(World);
-    DALib::g_Engine->SetInstancePosition(Inst, &EnginePos);
-    DALib::g_Engine->UpdateInstance(Inst, 0, nullptr);
+    m_Local.m_Pos = *position;
+    Vector const world = InstancePosFromLocal(*this);
+    const InstanceIndex inst = m_Instance;
+    Vector enginePos = m_Frame.TransFromFrame(world);
+    DALib::g_Engine->SetInstancePosition(inst, &enginePos);
+    DALib::g_Engine->UpdateInstance(inst, 0, nullptr);
     return GR_OK;
 }
 
 // LAB_004515b0.
-GENRESULT DACOM_API FThornCompound::SetOrientation(const Matrix* Orient9)
+Genresult DACOM_API CThornCompound::SetOrientation(const Matrix* orient9)
 {
-    Local.Orient = *Orient9;
-    Matrix EngineOrient = Frame.trans_from_frame(InstanceOrientFromLocal(*this));
-    const InstanceIndex Inst = Instance;
-    DALib::g_Engine->SetInstanceOrientation(Inst, &EngineOrient);
-    DALib::g_Engine->UpdateInstance(Inst, 0, nullptr);
+    m_Local.m_Orient = *orient9;
+    Matrix engineOrient = m_Frame.TransFromFrame(InstanceOrientFromLocal(*this));
+    const InstanceIndex inst = m_Instance;
+    DALib::g_Engine->SetInstanceOrientation(inst, &engineOrient);
+    DALib::g_Engine->UpdateInstance(inst, 0, nullptr);
     return GR_OK;
 }
 
 // LAB_004517b0.
-GENRESULT DACOM_API FThornCompound::GetPosition(Vector* OutPosition)
+Genresult DACOM_API CThornCompound::GetPosition(Vector* outPosition)
 {
-    Vector Pos;
-    Matrix Orient;
-    LocalFromInstance(*this, Pos, Orient);
-    *OutPosition = Pos;
+    Vector pos;
+    Matrix orient;
+    LocalFromInstance(*this, pos, orient);
+    *outPosition = pos;
     return GR_OK;
 }
 
 // LAB_00451930. Only the orientation half: no position is read.
-GENRESULT DACOM_API FThornCompound::GetOrientation(Matrix* OutOrient9)
+Genresult DACOM_API CThornCompound::GetOrientation(Matrix* outOrient9)
 {
-    const InstanceIndex Inst = Instance;
-    Matrix const LocalOrient = Frame.trans_to_frame(
-        *DALib::g_Engine->GetInstanceOrientation(Inst));
-    Matrix const OffsetTransposed = Transposed(Offset.Orient);
-    Matrix Product;
-    ThornCompoundMath()->MulMatrix(Product, AsMathMatrix(LocalOrient),
-                                   AsMathMatrix(OffsetTransposed));
-    *OutOrient9 = AsMatrix(Product);
+    const InstanceIndex inst = m_Instance;
+    Matrix const localOrient = m_Frame.TransToFrame(
+        *DALib::g_Engine->GetInstanceOrientation(inst));
+    Matrix const offsetTransposed = Transposed(m_Offset.m_Orient);
+    Matrix product;
+    ThornCompoundMath()->MulMatrix(product, AsMathMatrix(localOrient),
+                                   AsMathMatrix(offsetTransposed));
+    *outOrient9 = AsMatrix(product);
     return GR_OK;
 }
 
 // FUN_00451290 (slot 14).
-void FThornCompound::Stop()
+void CThornCompound::Stop()
 {
-    Hardpoints.destroy();
-    int Slot = 0;
-    for (; Slot < kMotionSlots; ++Slot)
+    m_Hardpoints.Destroy();
+    int slot = 0;
+    for (; slot < MOTION_SLOTS; ++slot)
     {
-        if (bPlaying[Slot] == 0)
+        if (m_Playing[slot] == 0)
             continue;
-        DALib::g_Anim->StopPlayback(Playback[Slot]);
-        DALib::g_Anim->DestroyScript(reinterpret_cast<void*>((uintptr_t)Playback[Slot]));
-        Playback[Slot] = kCompoundNoPlayback;
-        EventId[Slot] = -1;
-        bPlaying[Slot] = 0;
+        DALib::g_Anim->StopPlayback(m_Playback[slot]);
+        DALib::g_Anim->DestroyScript(reinterpret_cast<void*>((uintptr_t)m_Playback[slot]));
+        m_Playback[slot] = COMPOUND_NO_PLAYBACK;
+        m_EventID[slot] = -1;
+        m_Playing[slot] = 0;
     }
     ResetMotionSlots();
-    if (Object == nullptr)
+    if (m_Object == nullptr)
         return;
 
-    Object->LightGroup = 3;
-    Object->Layer = 0;
-    Object->RenderMode = 0;
-    Object->bRunningLights = 0;
+    m_Object->m_LightGroup = 3;
+    m_Object->m_Layer = 0;
+    m_Object->m_RenderMode = 0;
+    m_Object->m_RunningLights = 0;
 }
 
 // LAB_00451360 -- +0x70. (ShipObject's slot 6, 0x005cbe08, is the same folded body.)
-InstanceIndex FThornCompound::GetEngineInstance()
+InstanceIndex CThornCompound::GetEngineInstance()
 {
-    return Instance;
+    return m_Instance;
 }
 
-// LAB_00451ed0 -- only with a room object and bUseScene.
-void FThornCompound::SetScene(void* Scene)
+// LAB_00451ed0 -- only with a room object and m_UseScene.
+void CThornCompound::SetScene(void* scene)
 {
-    if (Object != nullptr && bUseScene != 0)
-        Object->AmbientSource = Scene;
+    if (m_Object != nullptr && m_UseScene != 0)
+        m_Object->m_AmbientSource = scene;
 }
 
 // LAB_00451ef0 -- only with a room object.
-void FThornCompound::SetFlags(unsigned char bVisible, unsigned char bLit, unsigned char bFog,
-                              unsigned char bRunningLights)
+void CThornCompound::SetFlags(unsigned char visible, unsigned char lit, unsigned char fog,
+                              unsigned char runningLights)
 {
-    if (Object == nullptr)
+    if (m_Object == nullptr)
         return;
-    Object->bVisible = bVisible;
-    Object->bLit = bLit;
-    Object->bFog = bFog;
-    Object->bRunningLights = bRunningLights;
+    m_Object->m_Visible = visible;
+    m_Object->m_Lit = lit;
+    m_Object->m_Fog = fog;
+    m_Object->m_RunningLights = runningLights;
 }
 
 // FUN_00451330.
-void FThornCompound::SetInstance(long InInstance)
+void CThornCompound::SetInstance(long inInstance)
 {
-    Instance = InInstance;
-    Hardpoints.destroy();
-    Hardpoints.analyze_instance(InInstance);
+    m_Instance = inInstance;
+    m_Hardpoints.Destroy();
+    m_Hardpoints.AnalyzeInstance(inInstance);
 }
 
 // FUN_00451380.
-void FThornCompound::ResetMotionSlots()
+void CThornCompound::ResetMotionSlots()
 {
-    int Slot = 0;
-    for (; Slot < kMotionSlots; ++Slot)
+    int slot = 0;
+    for (; slot < MOTION_SLOTS; ++slot)
     {
-        Playback[Slot] = kCompoundNoPlayback;
-        EventId[Slot] = -1;
-        bPlaying[Slot] = 0;
+        m_Playback[slot] = COMPOUND_NO_PLAYBACK;
+        m_EventID[slot] = -1;
+        m_Playing[slot] = 0;
     }
 }

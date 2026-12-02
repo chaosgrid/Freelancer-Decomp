@@ -12,17 +12,17 @@
 
 // ---------------------------------------------------------------------------
 // WeaponModDB — unnamed FUN_06341790 / FUN_06341bb0 / FUN_06341c70.
-// [WeaponType] nickname + shield_mod = shield_nick, float.
+// [m_WeaponType] nickname + shield_mod = shield_nick, float.
 // ---------------------------------------------------------------------------
-struct FWeaponType
+struct WeaponType
 {
-    unsigned NicknameId;
-    std::map<unsigned, float> ShieldMods;
+    unsigned nicknameID;
+    std::map<unsigned, float> shieldMods;
 };
 
 // Unexported retail functions (FUN_*): Common.dll-internal, no caller outside Common.dll.
-void __cdecl WeaponModDB_load(char const* Path);
-void __cdecl WeaponModDB_destroy();
+void __cdecl WeaponModDBLoad(char const* path);
+void __cdecl WeaponModDBDestroy();
 // FUN_06341c70: the weapon's shield map lookup; a miss at either level gives 1.0f
 // (.rdata:0639a1d0).
-float __cdecl WeaponModDB_GetShieldMod(unsigned WeaponTypeId, unsigned ShieldTypeId);
+float __cdecl WeaponModDBGetShieldMod(unsigned weaponTypeID, unsigned shieldTypeID);

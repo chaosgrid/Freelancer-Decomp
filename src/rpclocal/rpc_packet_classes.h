@@ -38,7 +38,7 @@ protected:
 public:
     // FUN_06da21d0
     ~CRPCEquipListPacket() override {
-        CRPCEquipWireHandle* handle = m_EquipHandle;
+        RPCEquipWireHandle* handle = m_EquipHandle;
         if (handle != nullptr) {
             handle->Destroy();              // FUN_06d91340
             ::operator delete(handle);
@@ -46,12 +46,12 @@ public:
     }
     // FUN_06d8fa90: allocates the handle when there is none (untested operator new(4)),
     // then deep-copies source into it (rpc_containers.cpp).
-    void AssignEquipHandle(const CRPCEquipWireHandle* source);
+    void AssignEquipHandle(const RPCEquipWireHandle* source);
     // FUN_06d95d20: the inverse, a deep copy into dest; no handle, no copy.
-    void ExtractEquipHandle(CRPCEquipWireHandle* dest) const;
+    void ExtractEquipHandle(RPCEquipWireHandle* dest) const;
 
     // +0x20. A POINTER to the operator new(4) handle the list hangs off.
-    CRPCEquipWireHandle* m_EquipHandle;
+    RPCEquipWireHandle* m_EquipHandle;
 
     // 0x06d916a0 + 0x06da2240 / 0x06d95bf0 + 0x06da2480 -- the equipment/cargo list. Four
     // types: ch2 0x24 SETEQUIPMENT, ch2 0x25 SETCARGO, ch3 0x16 REQEQUIPMENT, ch3 0x17
@@ -103,7 +103,7 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override;   // 06dacd70
     // +0x20. The retail std::list header itself; FUN_06d8f7d0 hands out its address.
-    CRPCCollisionGroupList m_Wire;
+    RPCCollisionGroupList m_Wire;
 };
 
 // The two CHARACTER_ID classes, SELECTCHARACTER (vtable 06db5c94) and DESTROYCHAR
@@ -128,8 +128,8 @@ static_assert(sizeof(CRPCEquipListPacket) == 0x24, "equipment-list packets are 0
 static_assert(offsetof(CRPCEquipListPacket, m_EquipHandle) == 0x20, "the handle pointer is at +0x20");
 static_assert(sizeof(CRPCCollisionGroupPacket) == 0x2c, "collision-group packets are 0x2c bytes");
 static_assert(offsetof(CRPCCollisionGroupPacket, m_Wire) == 0x20, "the list header is at +0x20");
-static_assert(sizeof(CRPCCharacterIDPacket) == 0x220, "CHARACTER_ID packets are 0x220 bytes");
-static_assert(offsetof(CRPCCharacterIDPacket, m_CharacterID) == 0x20, "the CHARACTER_ID is at +0x20");
+static_assert(sizeof(CRPCCharacterIDPacket) == 0x220, "CharacterID packets are 0x220 bytes");
+static_assert(offsetof(CRPCCharacterIDPacket, m_CharacterID) == 0x20, "the CharacterID is at +0x20");
 static_assert(sizeof(CRPCCreateObjectPacket) == 0x20,
               "the create-object header is the payload's first member, at +0x20");
 
@@ -145,18 +145,18 @@ public:
     CCommonFireWeaponPacket() : CDAPacket(FLPACKET_COMMON_FIREWEAPON) {
         m_Wire.objectID = 0;                      // +0x20
         m_Wire.targetPos = {FLT_MAX, FLT_MAX, FLT_MAX}; // +0x24
-        m_Wire.hardpoints.AllocPad = 0; // +0x30; byte copied from an uninitialised stack slot
-        m_Wire.hardpoints.Begin = nullptr;        // +0x34
-        m_Wire.hardpoints.End = nullptr;          // +0x38
-        m_Wire.hardpoints.Cap = nullptr;          // +0x3c
+        m_Wire.hardpoints.m_AllocPad = 0; // +0x30; byte copied from an uninitialised stack slot
+        m_Wire.hardpoints.m_Begin = nullptr;        // +0x34
+        m_Wire.hardpoints.m_End = nullptr;          // +0x38
+        m_Wire.hardpoints.m_Cap = nullptr;          // +0x3c
     }
     // FUN_06d9b020
     ~CCommonFireWeaponPacket() override {
         // No test: free, then the three dwords of the hardpoint vector cleared.
-        ::operator delete(m_Wire.hardpoints.Begin);
-        m_Wire.hardpoints.Begin = nullptr;
-        m_Wire.hardpoints.End = nullptr;
-        m_Wire.hardpoints.Cap = nullptr;
+        ::operator delete(m_Wire.hardpoints.m_Begin);
+        m_Wire.hardpoints.m_Begin = nullptr;
+        m_Wire.hardpoints.m_End = nullptr;
+        m_Wire.hardpoints.m_Cap = nullptr;
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override;   // 06da4f60
@@ -166,9 +166,9 @@ public:
 };
 static_assert(sizeof(CCommonFireWeaponPacket) == 0x40, "FLPACKET_COMMON_FIREWEAPON is operator new(0x40)");
 static_assert(offsetof(CCommonFireWeaponPacket, m_Wire) == 0x20, "COMMON_FIREWEAPON: payload at +0x20");
-static_assert(offsetof(CCommonFireWeaponPacket, m_Wire.hardpoints.Begin) == 0x34, "COMMON_FIREWEAPON: +0x34");
-static_assert(offsetof(CCommonFireWeaponPacket, m_Wire.hardpoints.End) == 0x38, "COMMON_FIREWEAPON: +0x38");
-static_assert(offsetof(CCommonFireWeaponPacket, m_Wire.hardpoints.Cap) == 0x3c, "COMMON_FIREWEAPON: +0x3c");
+static_assert(offsetof(CCommonFireWeaponPacket, m_Wire.hardpoints.m_Begin) == 0x34, "COMMON_FIREWEAPON: +0x34");
+static_assert(offsetof(CCommonFireWeaponPacket, m_Wire.hardpoints.m_End) == 0x38, "COMMON_FIREWEAPON: +0x38");
+static_assert(offsetof(CCommonFireWeaponPacket, m_Wire.hardpoints.m_Cap) == 0x3c, "COMMON_FIREWEAPON: +0x3c");
 
 // FLPACKET_COMMON_UPDATEOBJECT -- id 0x10001, registered at 06d9ad03.
 // Factory FUN_06d9aed0: operator new(0x4c) + ctor FUN_06d9af10. Vtable .rdata:06db4378 =
@@ -688,18 +688,18 @@ public:
     CCommonTractorObjectsPacket() : CDAPacket(FLPACKET_COMMON_TRACTOROBJECTS) {
         m_Wire.objectID = 0;                      // +0x20
         m_Wire.tractorEquipID = 0;                // +0x24
-        m_Wire.targetIDs.AllocPad = 0; // +0x28; byte copied from an uninitialised stack slot
-        m_Wire.targetIDs.Begin = nullptr;         // +0x2c
-        m_Wire.targetIDs.End = nullptr;           // +0x30
-        m_Wire.targetIDs.Cap = nullptr;           // +0x34
+        m_Wire.targetIDs.m_AllocPad = 0; // +0x28; byte copied from an uninitialised stack slot
+        m_Wire.targetIDs.m_Begin = nullptr;         // +0x2c
+        m_Wire.targetIDs.m_End = nullptr;           // +0x30
+        m_Wire.targetIDs.m_Cap = nullptr;           // +0x34
     }
     // FUN_06d9bc20
     ~CCommonTractorObjectsPacket() override {
         // No test: free, then the three vector dwords cleared.
-        ::operator delete(m_Wire.targetIDs.Begin);
-        m_Wire.targetIDs.Begin = nullptr;
-        m_Wire.targetIDs.End = nullptr;
-        m_Wire.targetIDs.Cap = nullptr;
+        ::operator delete(m_Wire.targetIDs.m_Begin);
+        m_Wire.targetIDs.m_Begin = nullptr;
+        m_Wire.targetIDs.m_End = nullptr;
+        m_Wire.targetIDs.m_Cap = nullptr;
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override;   // 06da7a00
@@ -709,9 +709,9 @@ public:
 };
 static_assert(sizeof(CCommonTractorObjectsPacket) == 0x38, "FLPACKET_COMMON_TRACTOROBJECTS is operator new(0x38)");
 static_assert(offsetof(CCommonTractorObjectsPacket, m_Wire) == 0x20, "COMMON_TRACTOROBJECTS: payload at +0x20");
-static_assert(offsetof(CCommonTractorObjectsPacket, m_Wire.targetIDs.Begin) == 0x2c, "COMMON_TRACTOROBJECTS: +0x2c");
-static_assert(offsetof(CCommonTractorObjectsPacket, m_Wire.targetIDs.End) == 0x30, "COMMON_TRACTOROBJECTS: +0x30");
-static_assert(offsetof(CCommonTractorObjectsPacket, m_Wire.targetIDs.Cap) == 0x34, "COMMON_TRACTOROBJECTS: +0x34");
+static_assert(offsetof(CCommonTractorObjectsPacket, m_Wire.targetIDs.m_Begin) == 0x2c, "COMMON_TRACTOROBJECTS: +0x2c");
+static_assert(offsetof(CCommonTractorObjectsPacket, m_Wire.targetIDs.m_End) == 0x30, "COMMON_TRACTOROBJECTS: +0x30");
+static_assert(offsetof(CCommonTractorObjectsPacket, m_Wire.targetIDs.m_Cap) == 0x34, "COMMON_TRACTOROBJECTS: +0x34");
 
 // ===========================================================================
 // Channel 2 -- the classes registered by FUN_06d9bc80, in its registration order.
@@ -1585,7 +1585,7 @@ public:
         m_Wire.vibeHandle = 0;                    // +0x58
         m_Wire.displayNameLength = 0;             // +0x60
         m_Wire.displayName = nullptr;             // +0x64
-        m_Wire.affiliation = kNoAffiliation;         // +0x5c
+        m_Wire.affiliation = NO_AFFILIATION;         // +0x5c
     }
     // FUN_06d91dd0
     ~CServerSetReputationPacket() override {
@@ -2554,7 +2554,7 @@ public:
         m_Wire.m_MissionID = 0;
         m_Wire.m_MissionSetBy = 0;
         m_Wire.Field_0x30 = 0;
-        m_Wire.m_Affiliation = kNoAffiliation;
+        m_Wire.m_Affiliation = NO_AFFILIATION;
         m_Wire.m_Rank = 0;
         m_Wire.m_SystemID = 0;
         m_Wire.m_IDCount = 0;
@@ -2569,9 +2569,9 @@ public:
                         unsigned int* outLength) override;   // 06d98d30
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override;   // 06d990d0
-    CPayloadServerMiscObjUpdate m_Wire;   // +0x20
+    PayloadServerMiscObjUpdate m_Wire;   // +0x20
 };
-static_assert(sizeof(CServerMiscObjUpdatePacket) == 0x20 + sizeof(CPayloadServerMiscObjUpdate),
+static_assert(sizeof(CServerMiscObjUpdatePacket) == 0x20 + sizeof(PayloadServerMiscObjUpdate),
               "FLPACKET_SERVER_MISCOBJUPDATE: the payload member starts at +0x20");
 
 // FLPACKET_SERVER_FORMATION_UPDATE -- id 0x20053, registered at 06d9c2ff.

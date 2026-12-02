@@ -1,9 +1,9 @@
-// The RegExp component: Henry Spencer's regexp (compile and execute) behind the IRegExp interface,
+// The g_RegExp component: Henry Spencer's regexp (compile and execute) behind the IRegExp interface,
 // with its component factory.
 //
 // RegisterRegExpComponent registers the factory with the component manager; DllMain calls it.
 //
-// Retail: dacom.dll, the RegExp component.
+// Retail: dacom.dll, the g_RegExp component.
 
 #include "dacom_internal.h"
 #include "luaprofile.h"
@@ -21,357 +21,357 @@
 namespace
 {
     // ---------------------------------------------------------------------------------------
-    // RegExp component: Henry Spencer's regexp (regcomp / regexec) behind IRegExp
+    // g_RegExp component: Henry Spencer's regexp (regcomp / regexec) behind IRegExp
 
     // Node opcodes (OP(p) = p[0]; NEXT offset in p[1..2], big-endian; operand from p+3).
-    enum ERegexOpcode : char
+    enum RegexOpcode : char
     {
-        RegOpEnd = 0,
-        RegOpBol = 1,
-        RegOpEol = 2,
-        RegOpAny = 3,
-        RegOpAnyOf = 4,
-        RegOpAnyBut = 5,
-        RegOpBranch = 6,
-        RegOpBack = 7,
-        RegOpExactly = 8,
-        RegOpNothing = 9,
-        RegOpStar = 10,
-        RegOpPlus = 11,
-        RegOpWordStart = 12, // "\<"
-        RegOpWordEnd = 13,   // "\>"
-        RegOpOpen = 20,
-        RegOpClose = 30,
+        REG_OP_END = 0,
+        REG_OP_BOL = 1,
+        REG_OP_EOL = 2,
+        REG_OP_ANY = 3,
+        REG_OP_ANY_OF = 4,
+        REG_OP_ANY_BUT = 5,
+        REG_OP_BRANCH = 6,
+        REG_OP_BACK = 7,
+        REG_OP_EXACTLY = 8,
+        REG_OP_NOTHING = 9,
+        REG_OP_STAR = 10,
+        REG_OP_PLUS = 11,
+        REG_OP_WORD_START = 12, // "\<"
+        REG_OP_WORD_END = 13,   // "\>"
+        REG_OP_OPEN = 20,
+        REG_OP_CLOSE = 30,
     };
 
-    const int RegSubExpressions = 10;
-    const unsigned char RegMagic = 0x9c;
+    const int REG_SUB_EXPRESSIONS = 10;
+    const unsigned char REG_MAGIC = 0x9c;
 
     // Parse flags.
-    enum ERegexParseFlag : int
+    enum RegexParseFlag : int
     {
-        RegWorst = 0,
-        RegHasWidth = 1,
-        RegSimple = 2,
-        RegSpStart = 4,
+        REG_WORST = 0,
+        REG_HAS_WIDTH = 1,
+        REG_SIMPLE = 2,
+        REG_SP_START = 4,
     };
 
     // Retail compiled program, malloc'd as 0x60 + code size: startp +0, endp +0x28,
     // regstart +0x50, reganch +0x51, regmust +0x54, regmlen +0x58, program +0x5c.
-    struct FRegexpProgram
+    struct RegexpProgram
     {
-        const char* StartP[RegSubExpressions];
-        const char* EndP[RegSubExpressions];
-        char RegStart;
-        char RegAnch;
-        char* RegMust;
-        int RegMLen;
-        char Program[1];
+        const char* startP[REG_SUB_EXPRESSIONS];
+        const char* endP[REG_SUB_EXPRESSIONS];
+        char regStart;
+        char regAnch;
+        char* regMust;
+        int regMLen;
+        char program[1];
     };
 
     // Compiler / matcher globals (not reentrant, as retail).
-    const char* GRegParse = nullptr; // DAT_065b8b80; borrowed pattern cursor
-    int GRegNpar = 0;             // DAT_065b8b78
-    char GRegDummy = 0;           // DAT_065b8b84
-    char* GRegCode = nullptr;     // DAT_065b8b88
-    long GRegSize = 0;            // DAT_065b8b8c
-    const char* GRegInput = nullptr; // DAT_065b8b7c; borrowed subject cursor
-    const char* GRegBol = nullptr;   // DAT_065b8b98; subject start
-    const char** GRegStartP = nullptr; // DAT_065b8b90; writable capture pointers
-    const char** GRegEndP = nullptr;   // DAT_065b8b94; writable capture pointers
+    const char* g_RegParse = nullptr; // DAT_065b8b80; borrowed pattern cursor
+    int g_RegNpar = 0;             // DAT_065b8b78
+    char g_RegDummy = 0;           // DAT_065b8b84
+    char* g_RegCode = nullptr;     // DAT_065b8b88
+    long g_RegSize = 0;            // DAT_065b8b8c
+    const char* g_RegInput = nullptr; // DAT_065b8b7c; borrowed subject cursor
+    const char* g_RegBol = nullptr;   // DAT_065b8b98; subject start
+    const char** g_RegStartP = nullptr; // DAT_065b8b90; writable capture pointers
+    const char** g_RegEndP = nullptr;   // DAT_065b8b94; writable capture pointers
 
-    char* RegBranch(int* FlagP);
-    char* RegPiece(int* FlagP);
-    char* RegAtom(int* FlagP);
+    char* RegBranch(int* flagP);
+    char* RegPiece(int* flagP);
+    char* RegAtom(int* flagP);
 
-    char* RegOperand(char* Node) { return Node + 3; }
+    char* RegOperand(char* node) { return node + 3; }
 
     // Retail FUN_065b5a00.
-    char* RegNext(char* Node)
+    char* RegNext(char* node)
     {
-        if (Node == &GRegDummy)
+        if (node == &g_RegDummy)
             return nullptr;
-        const int Offset = (((unsigned char)(Node[1])) << 8) + (unsigned char)(Node[2]);
-        if (Offset == 0)
+        const int offset = (((unsigned char)(node[1])) << 8) + (unsigned char)(node[2]);
+        if (offset == 0)
             return nullptr;
-        if (Node[0] == RegOpBack)
-            return Node - Offset;
-        return Node + Offset;
+        if (node[0] == REG_OP_BACK)
+            return node - offset;
+        return node + offset;
     }
 
     // Retail FUN_065b5340: emits a node (or only counts it in the sizing pass).
-    char* RegNode(char Op)
+    char* RegNode(char op)
     {
-        char* Ret = GRegCode;
-        if (Ret == &GRegDummy)
+        char* ret = g_RegCode;
+        if (ret == &g_RegDummy)
         {
-            GRegSize += 3;
-            return Ret;
+            g_RegSize += 3;
+            return ret;
         }
-        char* Ptr = Ret;
-        *Ptr++ = Op;
-        *Ptr++ = '\0';
-        *Ptr++ = '\0';
-        GRegCode = Ptr;
-        return Ret;
+        char* ptr = ret;
+        *ptr++ = op;
+        *ptr++ = '\0';
+        *ptr++ = '\0';
+        g_RegCode = ptr;
+        return ret;
     }
 
     // Retail FUN_065b5380.
-    void RegC(char Byte)
+    void RegC(char byte)
     {
-        if (GRegCode != &GRegDummy)
-            *GRegCode++ = Byte;
+        if (g_RegCode != &g_RegDummy)
+            *g_RegCode++ = byte;
         else
-            ++GRegSize;
+            ++g_RegSize;
     }
 
     // Retail FUN_065b53b0: inserts a node in front of Operand, moving the code up 3 bytes.
-    void RegInsert(char Op, char* Operand)
+    void RegInsert(char op, char* operand)
     {
-        if (GRegCode == &GRegDummy)
+        if (g_RegCode == &g_RegDummy)
         {
-            GRegSize += 3;
+            g_RegSize += 3;
             return;
         }
-        char* Source = GRegCode;
-        GRegCode += 3;
-        char* Destination = GRegCode;
-        while (Source > Operand)
-            *--Destination = *--Source;
-        char* Place = Operand;
-        *Place++ = Op;
-        *Place++ = '\0';
-        *Place++ = '\0';
+        char* source = g_RegCode;
+        g_RegCode += 3;
+        char* destination = g_RegCode;
+        while (source > operand)
+            *--destination = *--source;
+        char* place = operand;
+        *place++ = op;
+        *place++ = '\0';
+        *place++ = '\0';
     }
 
     // Retail FUN_065b5400: points the last node of a chain at Value.
-    void RegTail(char* Node, char* Value)
+    void RegTail(char* node, char* value)
     {
-        if (Node == &GRegDummy)
+        if (node == &g_RegDummy)
             return;
-        char* Scan = Node;
+        char* scan = node;
         for (;;)
         {
-            char* Temp = RegNext(Scan);
-            if (Temp == nullptr)
+            char* temp = RegNext(scan);
+            if (temp == nullptr)
                 break;
-            Scan = Temp;
+            scan = temp;
         }
-        int Offset = 0;
-        if (Scan[0] == RegOpBack)
-            Offset = (int)(Scan - Value);
+        int offset = 0;
+        if (scan[0] == REG_OP_BACK)
+            offset = (int)(scan - value);
         else
-            Offset = (int)(Value - Scan);
-        Scan[1] = (char)((Offset >> 8) & 0xff);
-        Scan[2] = (char)(Offset & 0xff);
+            offset = (int)(value - scan);
+        scan[1] = (char)((offset >> 8) & 0xff);
+        scan[2] = (char)(offset & 0xff);
     }
 
     // Retail FUN_065b5460: RegTail on the operand of a BRANCH.
-    void RegOpTail(char* Node, char* Value)
+    void RegOpTail(char* node, char* value)
     {
-        if (Node == nullptr || Node == &GRegDummy || Node[0] != RegOpBranch)
+        if (node == nullptr || node == &g_RegDummy || node[0] != REG_OP_BRANCH)
             return;
-        RegTail(RegOperand(Node), Value);
+        RegTail(RegOperand(node), value);
     }
 
     // Retail FUN_065b4b60: alternation, optionally parenthesised. Alternatives are separated
     // by '|' or a newline.
-    char* Reg(int bParen, int* FlagP)
+    char* Reg(int paren, int* flagP)
     {
-        int ParenNumber = 0;
-        char* Ret = nullptr;
-        int Flags = 0;
+        int parenNumber = 0;
+        char* ret = nullptr;
+        int flags = 0;
 
-        *FlagP = RegHasWidth;
-        if (bParen != 0)
+        *flagP = REG_HAS_WIDTH;
+        if (paren != 0)
         {
-            if (GRegNpar >= RegSubExpressions)
+            if (g_RegNpar >= REG_SUB_EXPRESSIONS)
                 return nullptr;
-            ParenNumber = GRegNpar;
-            ++GRegNpar;
-            Ret = RegNode((char)(RegOpOpen + ParenNumber));
+            parenNumber = g_RegNpar;
+            ++g_RegNpar;
+            ret = RegNode((char)(REG_OP_OPEN + parenNumber));
         }
 
-        char* Branch = RegBranch(&Flags);
-        if (Branch == nullptr)
+        char* branch = RegBranch(&flags);
+        if (branch == nullptr)
             return nullptr;
-        if (Ret != nullptr)
-            RegTail(Ret, Branch);
+        if (ret != nullptr)
+            RegTail(ret, branch);
         else
-            Ret = Branch;
+            ret = branch;
         for (;;)
         {
-            if ((Flags & RegHasWidth) == 0)
-                *FlagP &= ~RegHasWidth;
-            *FlagP |= Flags & RegSpStart;
-            if (*GRegParse != '|' && *GRegParse != '\n')
+            if ((flags & REG_HAS_WIDTH) == 0)
+                *flagP &= ~REG_HAS_WIDTH;
+            *flagP |= flags & REG_SP_START;
+            if (*g_RegParse != '|' && *g_RegParse != '\n')
                 break;
-            ++GRegParse;
-            Branch = RegBranch(&Flags);
-            if (Branch == nullptr)
+            ++g_RegParse;
+            branch = RegBranch(&flags);
+            if (branch == nullptr)
                 return nullptr;
-            RegTail(Ret, Branch);
+            RegTail(ret, branch);
         }
 
-        char* Ender = RegNode(bParen != 0 ? (char)(RegOpClose + ParenNumber) : RegOpEnd);
-        RegTail(Ret, Ender);
-        for (char* Scan = Ret; Scan != nullptr; Scan = RegNext(Scan))
-            RegOpTail(Scan, Ender);
+        char* ender = RegNode(paren != 0 ? (char)(REG_OP_CLOSE + parenNumber) : REG_OP_END);
+        RegTail(ret, ender);
+        for (char* scan = ret; scan != nullptr; scan = RegNext(scan))
+            RegOpTail(scan, ender);
 
-        if (bParen != 0)
+        if (paren != 0)
         {
-            if (*GRegParse++ != ')')
+            if (*g_RegParse++ != ')')
                 return nullptr;
         }
-        else if (*GRegParse != '\0')
+        else if (*g_RegParse != '\0')
         {
             return nullptr;
         }
-        return Ret;
+        return ret;
     }
 
     // Retail FUN_065b4c80: one alternative - a run of pieces.
-    char* RegBranch(int* FlagP)
+    char* RegBranch(int* flagP)
     {
-        *FlagP = RegWorst;
-        char* Ret = RegNode(RegOpBranch);
-        char* Chain = nullptr;
-        while (*GRegParse != '\0' && *GRegParse != ')' && *GRegParse != '\n' && *GRegParse != '|')
+        *flagP = REG_WORST;
+        char* ret = RegNode(REG_OP_BRANCH);
+        char* chain = nullptr;
+        while (*g_RegParse != '\0' && *g_RegParse != ')' && *g_RegParse != '\n' && *g_RegParse != '|')
         {
-            int Flags = 0;
-            char* Latest = RegPiece(&Flags);
-            if (Latest == nullptr)
+            int flags = 0;
+            char* latest = RegPiece(&flags);
+            if (latest == nullptr)
                 return nullptr;
-            *FlagP |= Flags & RegHasWidth;
-            if (Chain == nullptr)
-                *FlagP |= Flags & RegSpStart;
+            *flagP |= flags & REG_HAS_WIDTH;
+            if (chain == nullptr)
+                *flagP |= flags & REG_SP_START;
             else
-                RegTail(Chain, Latest);
-            Chain = Latest;
+                RegTail(chain, latest);
+            chain = latest;
         }
-        if (Chain == nullptr)
-            RegNode(RegOpNothing);
-        return Ret;
+        if (chain == nullptr)
+            RegNode(REG_OP_NOTHING);
+        return ret;
     }
 
-    bool RegIsMultiplier(char Ch) { return Ch == '*' || Ch == '+' || Ch == '?'; }
+    bool RegIsMultiplier(char ch) { return ch == '*' || ch == '+' || ch == '?'; }
 
     // Retail FUN_065b4d20: an atom with an optional '*', '+' or '?'.
-    char* RegPiece(int* FlagP)
+    char* RegPiece(int* flagP)
     {
-        int Flags = 0;
-        char* Ret = RegAtom(&Flags);
-        if (Ret == nullptr)
+        int flags = 0;
+        char* ret = RegAtom(&flags);
+        if (ret == nullptr)
             return nullptr;
 
-        const char Op = *GRegParse;
-        if (!RegIsMultiplier(Op))
+        const char op = *g_RegParse;
+        if (!RegIsMultiplier(op))
         {
-            *FlagP = Flags;
-            return Ret;
+            *flagP = flags;
+            return ret;
         }
-        if ((Flags & RegHasWidth) == 0 && Op != '?')
+        if ((flags & REG_HAS_WIDTH) == 0 && op != '?')
             return nullptr;
-        *FlagP = Op != '+' ? (RegWorst | RegSpStart) : (RegWorst | RegHasWidth);
+        *flagP = op != '+' ? (REG_WORST | REG_SP_START) : (REG_WORST | REG_HAS_WIDTH);
 
-        if (Op == '*' && (Flags & RegSimple) != 0)
+        if (op == '*' && (flags & REG_SIMPLE) != 0)
         {
-            RegInsert(RegOpStar, Ret);
+            RegInsert(REG_OP_STAR, ret);
         }
-        else if (Op == '*')
+        else if (op == '*')
         {
             // x* as (x&|), where & means "self".
-            RegInsert(RegOpBranch, Ret);
-            RegOpTail(Ret, RegNode(RegOpBack));
-            RegOpTail(Ret, Ret);
-            RegTail(Ret, RegNode(RegOpBranch));
-            RegTail(Ret, RegNode(RegOpNothing));
+            RegInsert(REG_OP_BRANCH, ret);
+            RegOpTail(ret, RegNode(REG_OP_BACK));
+            RegOpTail(ret, ret);
+            RegTail(ret, RegNode(REG_OP_BRANCH));
+            RegTail(ret, RegNode(REG_OP_NOTHING));
         }
-        else if (Op == '+' && (Flags & RegSimple) != 0)
+        else if (op == '+' && (flags & REG_SIMPLE) != 0)
         {
-            RegInsert(RegOpPlus, Ret);
+            RegInsert(REG_OP_PLUS, ret);
         }
-        else if (Op == '+')
+        else if (op == '+')
         {
             // x+ as x(&|).
-            char* Next = RegNode(RegOpBranch);
-            RegTail(Ret, Next);
-            RegTail(RegNode(RegOpBack), Ret);
-            RegTail(Next, RegNode(RegOpBranch));
-            RegTail(Ret, RegNode(RegOpNothing));
+            char* next = RegNode(REG_OP_BRANCH);
+            RegTail(ret, next);
+            RegTail(RegNode(REG_OP_BACK), ret);
+            RegTail(next, RegNode(REG_OP_BRANCH));
+            RegTail(ret, RegNode(REG_OP_NOTHING));
         }
-        else if (Op == '?')
+        else if (op == '?')
         {
             // x? as (x|).
-            RegInsert(RegOpBranch, Ret);
-            RegTail(Ret, RegNode(RegOpBranch));
-            char* Next = RegNode(RegOpNothing);
-            RegTail(Ret, Next);
-            RegOpTail(Ret, Next);
+            RegInsert(REG_OP_BRANCH, ret);
+            RegTail(ret, RegNode(REG_OP_BRANCH));
+            char* next = RegNode(REG_OP_NOTHING);
+            RegTail(ret, next);
+            RegOpTail(ret, next);
         }
-        ++GRegParse;
-        if (RegIsMultiplier(*GRegParse))
+        ++g_RegParse;
+        if (RegIsMultiplier(*g_RegParse))
             return nullptr;
-        return Ret;
+        return ret;
     }
 
     // Retail FUN_065b4e90: the lowest level. Besides Spencer's original this build knows "\<"
     // and "\>" (word start / end), backslash escapes inside literal runs, and the class
     // escapes \- \\ \d \n \r \s \t (any other class escape is dropped).
-    char* RegAtom(int* FlagP)
+    char* RegAtom(int* flagP)
     {
-        char* Ret = nullptr;
-        *FlagP = RegWorst;
+        char* ret = nullptr;
+        *flagP = REG_WORST;
 
-        const char First = *GRegParse++;
-        bool bLiteral = false;
-        switch (First)
+        const char first = *g_RegParse++;
+        bool literal = false;
+        switch (first)
         {
         case '^':
-            return RegNode(RegOpBol);
+            return RegNode(REG_OP_BOL);
         case '$':
-            return RegNode(RegOpEol);
+            return RegNode(REG_OP_EOL);
         case '.':
-            Ret = RegNode(RegOpAny);
-            *FlagP |= RegHasWidth | RegSimple;
-            return Ret;
+            ret = RegNode(REG_OP_ANY);
+            *flagP |= REG_HAS_WIDTH | REG_SIMPLE;
+            return ret;
         case '[':
         {
-            if (*GRegParse == '^')
+            if (*g_RegParse == '^')
             {
-                Ret = RegNode(RegOpAnyBut);
-                ++GRegParse;
+                ret = RegNode(REG_OP_ANY_BUT);
+                ++g_RegParse;
             }
             else
             {
-                Ret = RegNode(RegOpAnyOf);
+                ret = RegNode(REG_OP_ANY_OF);
             }
-            if (*GRegParse == ']' || *GRegParse == '-')
-                RegC(*GRegParse++);
-            while (*GRegParse != '\0' && *GRegParse != ']')
+            if (*g_RegParse == ']' || *g_RegParse == '-')
+                RegC(*g_RegParse++);
+            while (*g_RegParse != '\0' && *g_RegParse != ']')
             {
-                const char Ch = *GRegParse++;
-                if (Ch == '-')
+                const char ch = *g_RegParse++;
+                if (ch == '-')
                 {
-                    if (*GRegParse == ']' || *GRegParse == '\0')
+                    if (*g_RegParse == ']' || *g_RegParse == '\0')
                     {
                         RegC('-');
                     }
                     else
                     {
-                        int Class = (unsigned char)(GRegParse[-2]) + 1;
-                        const int ClassEnd = (unsigned char)(*GRegParse);
-                        if (Class > ClassEnd + 1)
+                        int classValue = (unsigned char)(g_RegParse[-2]) + 1;
+                        const int classEnd = (unsigned char)(*g_RegParse);
+                        if (classValue > classEnd + 1)
                             return nullptr;
-                        for (; Class <= ClassEnd; ++Class)
-                            RegC((char)Class);
-                        ++GRegParse;
+                        for (; classValue <= classEnd; ++classValue)
+                            RegC((char)classValue);
+                        ++g_RegParse;
                     }
                 }
-                else if (Ch == '\\')
+                else if (ch == '\\')
                 {
-                    const char Escaped = *GRegParse++;
-                    switch (Escaped)
+                    const char escaped = *g_RegParse++;
+                    switch (escaped)
                     {
                     case '-':
                         RegC('-');
@@ -380,8 +380,8 @@ namespace
                         RegC('\\');
                         break;
                     case 'd':
-                        for (int Digit = '0'; Digit <= '9'; ++Digit)
-                            RegC((char)Digit);
+                        for (int digit = '0'; digit <= '9'; ++digit)
+                            RegC((char)digit);
                         break;
                     case 'n':
                         RegC('\n');
@@ -404,24 +404,24 @@ namespace
                 }
                 else
                 {
-                    RegC(Ch);
+                    RegC(ch);
                 }
             }
             RegC('\0');
-            if (*GRegParse != ']')
+            if (*g_RegParse != ']')
                 return nullptr;
-            ++GRegParse;
-            *FlagP |= RegHasWidth | RegSimple;
-            return Ret;
+            ++g_RegParse;
+            *flagP |= REG_HAS_WIDTH | REG_SIMPLE;
+            return ret;
         }
         case '(':
         {
-            int Flags = 0;
-            Ret = Reg(1, &Flags);
-            if (Ret == nullptr)
+            int flags = 0;
+            ret = Reg(1, &flags);
+            if (ret == nullptr)
                 return nullptr;
-            *FlagP |= Flags & (RegHasWidth | RegSpStart);
-            return Ret;
+            *flagP |= flags & (REG_HAS_WIDTH | REG_SP_START);
+            return ret;
         }
         case '\0':
         case '\n':
@@ -433,300 +433,300 @@ namespace
             return nullptr;
         case '\\':
         {
-            const char Escaped = *GRegParse++;
-            if (Escaped == '\0')
+            const char escaped = *g_RegParse++;
+            if (escaped == '\0')
                 return nullptr;
-            if (Escaped == '<')
-                return RegNode(RegOpWordStart);
-            if (Escaped == '>')
-                return RegNode(RegOpWordEnd);
-            bLiteral = true; // the escaped char starts a literal run
+            if (escaped == '<')
+                return RegNode(REG_OP_WORD_START);
+            if (escaped == '>')
+                return RegNode(REG_OP_WORD_END);
+            literal = true; // the escaped char starts a literal run
             break;
         }
         default:
-            bLiteral = true;
+            literal = true;
             break;
         }
 
-        if (!bLiteral)
+        if (!literal)
             return nullptr;
 
         // Literal run: back up to the first char, then copy chars while the next
         // one is not special. Before a multiplier the last char is given back (unless it is
         // the only one) so the multiplier applies to it alone.
-        --GRegParse;
-        Ret = RegNode(RegOpExactly);
-        const char* LastStart = nullptr;
+        --g_RegParse;
+        ret = RegNode(REG_OP_EXACTLY);
+        const char* lastStart = nullptr;
         for (;;)
         {
-            const char Ch = *GRegParse;
-            ++GRegParse;
-            const char Next = *GRegParse;
-            if (Next == '*' || Next == '+' || Next == '?')
+            const char ch = *g_RegParse;
+            ++g_RegParse;
+            const char next = *g_RegParse;
+            if (next == '*' || next == '+' || next == '?')
             {
-                if (LastStart == nullptr)
-                    RegC(Ch);
+                if (lastStart == nullptr)
+                    RegC(ch);
                 else
-                    GRegParse = LastStart;
+                    g_RegParse = lastStart;
                 break;
             }
-            if (Next == '\0' || Next == '\n' || Next == '$' || Next == '(' || Next == ')' || Next == '.' ||
-                Next == '[' || Next == '^' || Next == '|')
+            if (next == '\0' || next == '\n' || next == '$' || next == '(' || next == ')' || next == '.' ||
+                next == '[' || next == '^' || next == '|')
             {
-                RegC(Ch);
+                RegC(ch);
                 break;
             }
-            if (Next == '\\')
+            if (next == '\\')
             {
-                RegC(Ch);
-                const char Escaped = GRegParse[1];
-                if (Escaped == '\0' || Escaped == '<' || Escaped == '>')
+                RegC(ch);
+                const char escaped = g_RegParse[1];
+                if (escaped == '\0' || escaped == '<' || escaped == '>')
                     break;
-                LastStart = GRegParse;
-                ++GRegParse;
+                lastStart = g_RegParse;
+                ++g_RegParse;
                 continue;
             }
-            RegC(Ch);
-            LastStart = GRegParse;
+            RegC(ch);
+            lastStart = g_RegParse;
         }
         RegC('\0');
-        *FlagP |= RegHasWidth;
-        if (LastStart == nullptr)
-            *FlagP |= RegSimple;
-        return Ret;
+        *flagP |= REG_HAS_WIDTH;
+        if (lastStart == nullptr)
+            *flagP |= REG_SIMPLE;
+        return ret;
     }
 
     // Retail FUN_065b4a10: two passes (size, then emit). Unlike Spencer's original there is
     // no regerror; every failure just returns null (the second-pass failure leaks the block,
     // as retail).
-    FRegexpProgram* RegComp(const char* Expression)
+    RegexpProgram* RegComp(const char* expression)
     {
-        if (Expression == nullptr)
+        if (expression == nullptr)
             return nullptr;
 
-        int Flags = 0;
-        GRegParse = Expression;
-        GRegNpar = 1;
-        GRegSize = 0;
-        GRegCode = &GRegDummy;
-        RegC((char)RegMagic);
-        if (Reg(0, &Flags) == nullptr)
+        int flags = 0;
+        g_RegParse = expression;
+        g_RegNpar = 1;
+        g_RegSize = 0;
+        g_RegCode = &g_RegDummy;
+        RegC((char)REG_MAGIC);
+        if (Reg(0, &flags) == nullptr)
             return nullptr;
-        if (GRegSize >= 0x7fff)
-            return nullptr;
-
-        FRegexpProgram* Program = static_cast<FRegexpProgram*>(malloc(sizeof(FRegexpProgram) + GRegSize));
-        if (Program == nullptr)
+        if (g_RegSize >= 0x7fff)
             return nullptr;
 
-        GRegParse = Expression;
-        GRegNpar = 1;
-        GRegCode = Program->Program;
-        RegC((char)RegMagic);
-        if (Reg(0, &Flags) == nullptr)
+        RegexpProgram* program = static_cast<RegexpProgram*>(malloc(sizeof(RegexpProgram) + g_RegSize));
+        if (program == nullptr)
             return nullptr;
 
-        Program->RegStart = '\0';
-        Program->RegAnch = 0;
-        Program->RegMust = nullptr;
-        Program->RegMLen = 0;
-        char* Scan = Program->Program + 1;
-        if (RegNext(Scan)[0] != RegOpEnd)
-            return Program;
+        g_RegParse = expression;
+        g_RegNpar = 1;
+        g_RegCode = program->program;
+        RegC((char)REG_MAGIC);
+        if (Reg(0, &flags) == nullptr)
+            return nullptr;
 
-        Scan = RegOperand(Scan);
-        if (Scan[0] == RegOpExactly)
-            Program->RegStart = *RegOperand(Scan);
-        else if (Scan[0] == RegOpBol)
-            ++Program->RegAnch;
+        program->regStart = '\0';
+        program->regAnch = 0;
+        program->regMust = nullptr;
+        program->regMLen = 0;
+        char* scan = program->program + 1;
+        if (RegNext(scan)[0] != REG_OP_END)
+            return program;
 
-        if ((Flags & RegSpStart) == 0)
-            return Program;
+        scan = RegOperand(scan);
+        if (scan[0] == REG_OP_EXACTLY)
+            program->regStart = *RegOperand(scan);
+        else if (scan[0] == REG_OP_BOL)
+            ++program->regAnch;
 
-        char* Longest = nullptr;
-        int Length = 0;
-        for (; Scan != nullptr; Scan = RegNext(Scan))
+        if ((flags & REG_SP_START) == 0)
+            return program;
+
+        char* longest = nullptr;
+        int length = 0;
+        for (; scan != nullptr; scan = RegNext(scan))
         {
-            if (Scan[0] == RegOpExactly && (int)(std::strlen(RegOperand(Scan))) >= Length)
+            if (scan[0] == REG_OP_EXACTLY && (int)(std::strlen(RegOperand(scan))) >= length)
             {
-                Longest = RegOperand(Scan);
-                Length = (int)(std::strlen(RegOperand(Scan)));
+                longest = RegOperand(scan);
+                length = (int)(std::strlen(RegOperand(scan)));
             }
         }
-        Program->RegMust = Longest;
-        Program->RegMLen = Length;
-        return Program;
+        program->regMust = longest;
+        program->regMLen = length;
+        return program;
     }
 
-    int RegMatch(char* Program);
+    int RegMatch(char* program);
 
     // Retail FUN_065b5910: how many times the simple node
-    // at Node matches from GRegInput; GRegInput is left after the run.
-    int RegRepeat(char* Node)
+    // at Node matches from g_RegInput; g_RegInput is left after the run.
+    int RegRepeat(char* node)
     {
-        int Count = 0;
-        const char* Scan = GRegInput;
-        char* Operand = RegOperand(Node);
-        switch (Node[0])
+        int count = 0;
+        const char* scan = g_RegInput;
+        char* operand = RegOperand(node);
+        switch (node[0])
         {
-        case RegOpAny:
-            Count = (int)(std::strlen(Scan));
-            Scan += Count;
+        case REG_OP_ANY:
+            count = (int)(std::strlen(scan));
+            scan += count;
             break;
-        case RegOpExactly:
-            while (*Operand == *Scan)
+        case REG_OP_EXACTLY:
+            while (*operand == *scan)
             {
-                ++Count;
-                ++Scan;
+                ++count;
+                ++scan;
             }
             break;
-        case RegOpAnyOf:
-            while (*Scan != '\0' && std::strchr(Operand, *Scan) != nullptr)
+        case REG_OP_ANY_OF:
+            while (*scan != '\0' && std::strchr(operand, *scan) != nullptr)
             {
-                ++Count;
-                ++Scan;
+                ++count;
+                ++scan;
             }
             break;
-        case RegOpAnyBut:
-            while (*Scan != '\0' && std::strchr(Operand, *Scan) == nullptr)
+        case REG_OP_ANY_BUT:
+            while (*scan != '\0' && std::strchr(operand, *scan) == nullptr)
             {
-                ++Count;
-                ++Scan;
+                ++count;
+                ++scan;
             }
             break;
         default:
-            Count = 0;
+            count = 0;
             break;
         }
-        GRegInput = Scan;
-        return Count;
+        g_RegInput = scan;
+        return count;
     }
 
     // Retail calls isalnum with the sign-extended char (MOVSX); the port passes the byte value
     // so the modern CRT's range assertion cannot fire. Same result for ASCII.
-    bool RegIsWordChar(char Ch) { return isalnum((unsigned char)Ch) != 0 || Ch == '_'; }
+    bool RegIsWordChar(char ch) { return isalnum((unsigned char)ch) != 0 || ch == '_'; }
 
     // Retail FUN_065b55f0: the matcher proper.
-    int RegMatch(char* Program)
+    int RegMatch(char* program)
     {
-        char* Scan = Program;
-        while (Scan != nullptr)
+        char* scan = program;
+        while (scan != nullptr)
         {
-            char* Next = RegNext(Scan);
-            const int Op = (int)(Scan[0]);
-            if (Op == RegOpBol)
+            char* next = RegNext(scan);
+            const int op = (int)(scan[0]);
+            if (op == REG_OP_BOL)
             {
-                if (GRegInput != GRegBol)
+                if (g_RegInput != g_RegBol)
                     return 0;
             }
-            else if (Op == RegOpEol)
+            else if (op == REG_OP_EOL)
             {
-                if (*GRegInput != '\0')
+                if (*g_RegInput != '\0')
                     return 0;
             }
-            else if (Op == RegOpWordStart)
+            else if (op == REG_OP_WORD_START)
             {
-                if (!RegIsWordChar(*GRegInput))
+                if (!RegIsWordChar(*g_RegInput))
                     return 0;
-                if (GRegInput > GRegBol && RegIsWordChar(GRegInput[-1]))
+                if (g_RegInput > g_RegBol && RegIsWordChar(g_RegInput[-1]))
                     return 0;
             }
-            else if (Op == RegOpWordEnd)
+            else if (op == REG_OP_WORD_END)
             {
-                if (RegIsWordChar(*GRegInput))
+                if (RegIsWordChar(*g_RegInput))
                     return 0;
             }
-            else if (Op == RegOpAny)
+            else if (op == REG_OP_ANY)
             {
-                if (*GRegInput == '\0')
+                if (*g_RegInput == '\0')
                     return 0;
-                ++GRegInput;
+                ++g_RegInput;
             }
-            else if (Op == RegOpExactly)
+            else if (op == REG_OP_EXACTLY)
             {
-                char* Operand = RegOperand(Scan);
-                if (*Operand != *GRegInput)
+                char* operand = RegOperand(scan);
+                if (*operand != *g_RegInput)
                     return 0;
-                const int Length = (int)(std::strlen(Operand));
-                if (Length > 1 && std::strncmp(Operand, GRegInput, Length) != 0)
+                const int length = (int)(std::strlen(operand));
+                if (length > 1 && std::strncmp(operand, g_RegInput, length) != 0)
                     return 0;
-                GRegInput += Length;
+                g_RegInput += length;
             }
-            else if (Op == RegOpAnyOf)
+            else if (op == REG_OP_ANY_OF)
             {
-                if (*GRegInput == '\0' || std::strchr(RegOperand(Scan), *GRegInput) == nullptr)
+                if (*g_RegInput == '\0' || std::strchr(RegOperand(scan), *g_RegInput) == nullptr)
                     return 0;
-                ++GRegInput;
+                ++g_RegInput;
             }
-            else if (Op == RegOpAnyBut)
+            else if (op == REG_OP_ANY_BUT)
             {
-                if (*GRegInput == '\0' || std::strchr(RegOperand(Scan), *GRegInput) != nullptr)
+                if (*g_RegInput == '\0' || std::strchr(RegOperand(scan), *g_RegInput) != nullptr)
                     return 0;
-                ++GRegInput;
+                ++g_RegInput;
             }
-            else if (Op == RegOpNothing || Op == RegOpBack)
+            else if (op == REG_OP_NOTHING || op == REG_OP_BACK)
             {
             }
-            else if (Op > RegOpOpen && Op < RegOpOpen + RegSubExpressions)
+            else if (op > REG_OP_OPEN && op < REG_OP_OPEN + REG_SUB_EXPRESSIONS)
             {
-                const int Number = Op - RegOpOpen;
-                const char* Save = GRegInput;
-                if (RegMatch(Next) == 0)
+                const int number = op - REG_OP_OPEN;
+                const char* save = g_RegInput;
+                if (RegMatch(next) == 0)
                     return 0;
-                if (GRegStartP[Number] == nullptr)
-                    GRegStartP[Number] = Save;
+                if (g_RegStartP[number] == nullptr)
+                    g_RegStartP[number] = save;
                 return 1;
             }
-            else if (Op > RegOpClose && Op < RegOpClose + RegSubExpressions)
+            else if (op > REG_OP_CLOSE && op < REG_OP_CLOSE + REG_SUB_EXPRESSIONS)
             {
-                const int Number = Op - RegOpClose;
-                const char* Save = GRegInput;
-                if (RegMatch(Next) == 0)
+                const int number = op - REG_OP_CLOSE;
+                const char* save = g_RegInput;
+                if (RegMatch(next) == 0)
                     return 0;
-                if (GRegEndP[Number] == nullptr)
-                    GRegEndP[Number] = Save;
+                if (g_RegEndP[number] == nullptr)
+                    g_RegEndP[number] = save;
                 return 1;
             }
-            else if (Op == RegOpBranch)
+            else if (op == REG_OP_BRANCH)
             {
-                if (Next[0] != RegOpBranch)
+                if (next[0] != REG_OP_BRANCH)
                 {
-                    Next = RegOperand(Scan); // no choice, avoid recursion
+                    next = RegOperand(scan); // no choice, avoid recursion
                 }
                 else
                 {
                     do
                     {
-                        const char* Save = GRegInput;
-                        if (RegMatch(RegOperand(Scan)) != 0)
+                        const char* save = g_RegInput;
+                        if (RegMatch(RegOperand(scan)) != 0)
                             return 1;
-                        GRegInput = Save;
-                        Scan = RegNext(Scan);
-                    } while (Scan != nullptr && Scan[0] == RegOpBranch);
+                        g_RegInput = save;
+                        scan = RegNext(scan);
+                    } while (scan != nullptr && scan[0] == REG_OP_BRANCH);
                     return 0;
                 }
             }
-            else if (Op == RegOpStar || Op == RegOpPlus)
+            else if (op == REG_OP_STAR || op == REG_OP_PLUS)
             {
-                char NextCh = '\0';
-                if (Next[0] == RegOpExactly)
-                    NextCh = *RegOperand(Next);
-                const int Minimum = Op == RegOpStar ? 0 : 1;
-                const char* Save = GRegInput;
-                int Number = RegRepeat(RegOperand(Scan));
-                while (Number >= Minimum)
+                char nextCh = '\0';
+                if (next[0] == REG_OP_EXACTLY)
+                    nextCh = *RegOperand(next);
+                const int minimum = op == REG_OP_STAR ? 0 : 1;
+                const char* save = g_RegInput;
+                int number = RegRepeat(RegOperand(scan));
+                while (number >= minimum)
                 {
-                    if (NextCh == '\0' || *GRegInput == NextCh)
+                    if (nextCh == '\0' || *g_RegInput == nextCh)
                     {
-                        if (RegMatch(Next) != 0)
+                        if (RegMatch(next) != 0)
                             return 1;
                     }
-                    --Number;
-                    GRegInput = Save + Number;
+                    --number;
+                    g_RegInput = save + number;
                 }
                 return 0;
             }
-            else if (Op == RegOpEnd)
+            else if (op == REG_OP_END)
             {
                 return 1;
             }
@@ -734,285 +734,285 @@ namespace
             {
                 return 0; // OPEN+0, CLOSE+0 and unknown opcodes
             }
-            Scan = Next;
+            scan = next;
         }
         return 0;
     }
 
     // Retail FUN_065b5580: one attempt at Start.
-    int RegTry(FRegexpProgram* Program, const char* Start)
+    int RegTry(RegexpProgram* program, const char* start)
     {
-        GRegInput = Start;
-        GRegStartP = Program->StartP;
-        GRegEndP = Program->EndP;
-        for (int Index = 0; Index < RegSubExpressions; ++Index)
+        g_RegInput = start;
+        g_RegStartP = program->startP;
+        g_RegEndP = program->endP;
+        for (int index = 0; index < REG_SUB_EXPRESSIONS; ++index)
         {
-            Program->StartP[Index] = nullptr;
-            Program->EndP[Index] = nullptr;
+            program->startP[index] = nullptr;
+            program->endP[index] = nullptr;
         }
-        if (RegMatch(Program->Program + 1) != 0)
+        if (RegMatch(program->program + 1) != 0)
         {
-            Program->StartP[0] = Start;
-            Program->EndP[0] = GRegInput;
+            program->startP[0] = start;
+            program->endP[0] = g_RegInput;
             return 1;
         }
         return 0;
     }
 
     // Retail FUN_065b5490.
-    int RegExec(FRegexpProgram* Program, const char* String)
+    int RegExec(RegexpProgram* program, const char* string)
     {
-        if (Program == nullptr || String == nullptr)
+        if (program == nullptr || string == nullptr)
             return 0;
-        if ((unsigned char)(Program->Program[0]) != RegMagic)
+        if ((unsigned char)(program->program[0]) != REG_MAGIC)
             return 0;
 
-        if (Program->RegMust != nullptr)
+        if (program->regMust != nullptr)
         {
-            const char* Scan = std::strchr(String, Program->RegMust[0]);
-            while (Scan != nullptr)
+            const char* scan = std::strchr(string, program->regMust[0]);
+            while (scan != nullptr)
             {
-                if (std::strncmp(Scan, Program->RegMust, Program->RegMLen) == 0)
+                if (std::strncmp(scan, program->regMust, program->regMLen) == 0)
                     break;
-                ++Scan;
-                Scan = std::strchr(Scan, Program->RegMust[0]);
+                ++scan;
+                scan = std::strchr(scan, program->regMust[0]);
             }
-            if (Scan == nullptr)
+            if (scan == nullptr)
                 return 0;
         }
 
-        GRegBol = String;
-        if (Program->RegAnch != 0)
-            return RegTry(Program, String);
+        g_RegBol = string;
+        if (program->regAnch != 0)
+            return RegTry(program, string);
 
-        const char* Scan = String;
-        if (Program->RegStart != '\0')
+        const char* scan = string;
+        if (program->regStart != '\0')
         {
-            Scan = std::strchr(Scan, Program->RegStart);
-            while (Scan != nullptr)
+            scan = std::strchr(scan, program->regStart);
+            while (scan != nullptr)
             {
-                if (RegTry(Program, Scan) != 0)
+                if (RegTry(program, scan) != 0)
                     return 1;
-                ++Scan;
-                Scan = std::strchr(Scan, Program->RegStart);
+                ++scan;
+                scan = std::strchr(scan, program->regStart);
             }
             return 0;
         }
         for (;;)
         {
-            if (RegTry(Program, Scan) != 0)
+            if (RegTry(program, scan) != 0)
                 return 1;
-            if (*Scan++ == '\0')
+            if (*scan++ == '\0')
                 return 0;
         }
     }
 
-    // Retail RegExp object (0x18): +0 vtable 065b71bc, +4 capture buffer (operator new),
+    // Retail g_RegExp object (0x18): +0 vtable 065b71bc, +4 capture buffer (operator new),
     // +8 program (malloc), +0xC last match result, +0x10 subject, +0x14 reference count.
     // Construction FUN_065b5a30 (+4, +8, +0x10 zeroed; +0xC is left as allocated, as retail).
-    class FRegExp final : public IRegExp
+    class CRegExp final : public IRegExp
     {
     public:
-        FRegExp() : CaptureBuffer(nullptr), Program(nullptr), Subject(nullptr), RefCount(1) {}
+        CRegExp() : m_CaptureBuffer(nullptr), m_Program(nullptr), m_Subject(nullptr), m_RefCount(1) {}
 
         // Retail FUN_065b5a50.
-        ~FRegExp()
+        ~CRegExp()
         {
-            if (Program != nullptr)
-                free(Program);
+            if (m_Program != nullptr)
+                free(m_Program);
             FreeBuffer();
         }
 
-        FRegExp(const FRegExp&) = delete;
-        FRegExp& operator=(const FRegExp&) = delete;
+        CRegExp(const CRegExp&) = delete;
+        CRegExp& operator=(const CRegExp&) = delete;
 
         // Retail LAB_065b5d60: QI table 065b71dc {"1.11_IRegExp", "1.11_IDAComponent"}, both
         // at offset 0; *Out is written only on a miss.
-        GENRESULT DACOM_API QueryInterface(const char* Iid, void** Out) override
+        Genresult DACOM_API QueryInterface(const char* iid, void** out) override
         {
-            if (std::strcmp(Iids::RegExp, Iid) == 0 || std::strcmp(Iids::DAComponent, Iid) == 0)
+            if (std::strcmp(Iids::g_RegExp, iid) == 0 || std::strcmp(Iids::g_DAComponent, iid) == 0)
             {
-                IDAComponent* Face = static_cast<IRegExp*>(this);
-                Face->AddRef();
-                *Out = Face;
+                IDAComponent* face = static_cast<IRegExp*>(this);
+                face->AddRef();
+                *out = face;
                 return GR_OK;
             }
-            *Out = nullptr;
+            *out = nullptr;
             return GR_INTERFACE_UNSUPPORTED;
         }
 
         // Retail LAB_065b5e10.
-        unsigned long DACOM_API AddRef() override { return ++RefCount; }
+        unsigned long DACOM_API AddRef() override { return ++m_RefCount; }
 
         // Retail FUN_065b5e20.
         unsigned long DACOM_API Release() override
         {
-            if (RefCount > 0)
-                --RefCount;
-            if (RefCount != 0)
-                return RefCount;
-            RefCount = 1;
+            if (m_RefCount > 0)
+                --m_RefCount;
+            if (m_RefCount != 0)
+                return m_RefCount;
+            m_RefCount = 1;
             delete this;
             return 0;
         }
 
         // Retail FUN_065b5ac0.
-        bool DACOM_API CompilePattern(const char* Pattern) override
+        bool DACOM_API CompilePattern(const char* pattern) override
         {
-            if (Program != nullptr)
+            if (m_Program != nullptr)
             {
-                free(Program);
-                Program = nullptr;
+                free(m_Program);
+                m_Program = nullptr;
             }
-            Program = RegComp(Pattern);
-            return Program != nullptr;
+            m_Program = RegComp(pattern);
+            return m_Program != nullptr;
         }
 
         // Retail LAB_065b5b00.
-        int DACOM_API Search(const char* SubjectIn) override
+        int DACOM_API Search(const char* subjectIn) override
         {
-            Subject = SubjectIn;
-            MatchResult = 0;
-            if (Program != nullptr)
-                MatchResult = RegExec(Program, SubjectIn);
-            return MatchResult;
+            m_Subject = subjectIn;
+            m_MatchResult = 0;
+            if (m_Program != nullptr)
+                m_MatchResult = RegExec(m_Program, subjectIn);
+            return m_MatchResult;
         }
 
         // Retail LAB_065b5b30.
-        char* DACOM_API CopyCapture(int Index, char* Buffer, int Size, int Skip, int bNullOnFail) override
+        char* DACOM_API CopyCapture(int index, char* buffer, int size, int skip, int nullOnFail) override
         {
-            if (Program != nullptr && MatchResult != 0 && Program->StartP[Index] != nullptr &&
-                Program->EndP[Index] != nullptr)
+            if (m_Program != nullptr && m_MatchResult != 0 && m_Program->startP[index] != nullptr &&
+                m_Program->endP[index] != nullptr)
             {
-                int Length = (int)(Program->EndP[Index] - Program->StartP[Index]) - Skip;
-                char* Destination = Buffer;
-                if (Destination != nullptr)
+                int length = (int)(m_Program->endP[index] - m_Program->startP[index]) - skip;
+                char* destination = buffer;
+                if (destination != nullptr)
                 {
-                    if (Length > Size)
-                        Length = Size;
+                    if (length > size)
+                        length = size;
                 }
                 else
                 {
-                    AllocateBuffer((unsigned int)(Length + 1));
-                    Destination = CaptureBuffer;
+                    AllocateBuffer((unsigned int)(length + 1));
+                    destination = m_CaptureBuffer;
                 }
-                std::memcpy(Destination, Program->StartP[Index] + Skip, (size_t)Length);
-                Destination[Length] = '\0';
-                return Destination;
+                std::memcpy(destination, m_Program->startP[index] + skip, (size_t)length);
+                destination[length] = '\0';
+                return destination;
             }
 
-            char* Destination = Buffer;
-            if (Destination == nullptr)
+            char* destination = buffer;
+            if (destination == nullptr)
             {
                 AllocateBuffer(1);
-                Destination = CaptureBuffer;
+                destination = m_CaptureBuffer;
             }
-            Destination[0] = '\0';
-            return bNullOnFail != 0 ? nullptr : Destination;
+            destination[0] = '\0';
+            return nullOnFail != 0 ? nullptr : destination;
         }
 
         // Retail LAB_065b5be0.
-        int DACOM_API GetCaptureOffsetFromMatch(int Index) override
+        int DACOM_API GetCaptureOffsetFromMatch(int index) override
         {
-            if (Program == nullptr || MatchResult == 0 || Program->StartP[Index] == nullptr)
+            if (m_Program == nullptr || m_MatchResult == 0 || m_Program->startP[index] == nullptr)
                 return -1;
-            return (int)(Program->StartP[Index] - Program->StartP[0]);
+            return (int)(m_Program->startP[index] - m_Program->startP[0]);
         }
 
         // Retail LAB_065b5c10.
-        int DACOM_API GetCaptureOffsetFromSubject(int Index) override
+        int DACOM_API GetCaptureOffsetFromSubject(int index) override
         {
-            if (Program == nullptr || MatchResult == 0 || Program->StartP[Index] == nullptr)
+            if (m_Program == nullptr || m_MatchResult == 0 || m_Program->startP[index] == nullptr)
                 return -1;
-            return (int)(Program->StartP[Index] - Subject);
+            return (int)(m_Program->startP[index] - m_Subject);
         }
 
     private:
         // Retail FUN_065b5a80.
-        void AllocateBuffer(unsigned int Bytes)
+        void AllocateBuffer(unsigned int bytes)
         {
             FreeBuffer();
-            CaptureBuffer = new char[Bytes];
+            m_CaptureBuffer = new char[bytes];
         }
 
         // Retail FUN_065b5aa0.
         void FreeBuffer()
         {
-            if (CaptureBuffer != nullptr)
+            if (m_CaptureBuffer != nullptr)
             {
-                delete[] CaptureBuffer;
-                CaptureBuffer = nullptr;
+                delete[] m_CaptureBuffer;
+                m_CaptureBuffer = nullptr;
             }
         }
 
-        char* CaptureBuffer;     // +0x04
-        FRegexpProgram* Program; // +0x08
-        int MatchResult;         // +0x0C, not initialised by retail
-        const char* Subject;     // +0x10
-        unsigned long RefCount;  // +0x14
+        char* m_CaptureBuffer;     // +0x04
+        RegexpProgram* m_Program; // +0x08
+        int m_MatchResult;         // +0x0C, not initialised by retail
+        const char* m_Subject;     // +0x10
+        unsigned long m_RefCount;  // +0x14
     };
 
-    // "RegExp" factory, vtable 065b71ac: 0xC bytes {vtable, RefCount, Name}; QI / AddRef /
+    // "g_RegExp" factory, vtable 065b71ac: 0xC bytes {vtable, RefCount, Name}; QI / AddRef /
     // Release are the code the parser factories use (065b4700 / 4740 / 5c90).
-    class FRegExpFactory final : public IComponentFactory
+    class CRegExpFactory final : public IComponentFactory
     {
     public:
-        explicit FRegExpFactory(const char* NameIn) : RefCount(1), Name(NameIn) {}
+        explicit CRegExpFactory(const char* nameIn) : m_RefCount(1), m_Name(nameIn) {}
 
-        GENRESULT DACOM_API QueryInterface(const char* Iid, void** Out) override
+        Genresult DACOM_API QueryInterface(const char* iid, void** out) override
         {
-            *Out = nullptr;
-            if (std::strcmp(Iid, Iids::ComponentFactory) != 0)
+            *out = nullptr;
+            if (std::strcmp(iid, Iids::g_ComponentFactory) != 0)
                 return GR_INTERFACE_UNSUPPORTED;
-            *Out = static_cast<IComponentFactory*>(this);
+            *out = static_cast<IComponentFactory*>(this);
             AddRef();
             return GR_OK;
         }
 
-        unsigned long DACOM_API AddRef() override { return ++RefCount; }
+        unsigned long DACOM_API AddRef() override { return ++m_RefCount; }
 
         unsigned long DACOM_API Release() override
         {
-            if (RefCount > 0)
-                --RefCount;
-            if (RefCount != 0)
-                return RefCount;
-            RefCount = 1;
+            if (m_RefCount > 0)
+                --m_RefCount;
+            if (m_RefCount != 0)
+                return m_RefCount;
+            m_RefCount = 1;
             delete this;
             return 0;
         }
 
         // Retail LAB_065b5cc0: plain 8-byte AGGDESC whose name matches (strcmp).
-        GENRESULT DACOM_API CreateInstance(AGGDESC* Desc, void** Instance) override
+        Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) override
         {
-            if (Desc->size != sizeof(AGGDESC) || std::strcmp(Desc->interface_name, Name) != 0)
+            if (desc->size != sizeof(Aggdesc) || std::strcmp(desc->interfaceName, m_Name) != 0)
             {
-                *Instance = nullptr;
+                *instance = nullptr;
                 return GR_INTERFACE_UNSUPPORTED;
             }
-            FRegExp* Object = new (std::nothrow) FRegExp();
-            if (Object == nullptr)
+            CRegExp* object = new (std::nothrow) CRegExp();
+            if (object == nullptr)
             {
-                *Instance = nullptr;
+                *instance = nullptr;
                 return GR_OUT_OF_MEMORY;
             }
-            *Instance = static_cast<IRegExp*>(Object);
+            *instance = static_cast<IRegExp*>(object);
             return GR_OK;
         }
 
     private:
-        unsigned long RefCount;
-        const char* Name;
+        unsigned long m_RefCount;
+        const char* m_Name;
     };
 }
 
 // Retail FUN_065b5c40, called from DllMain.
 void RegisterRegExpComponent()
 {
-    FRegExpFactory* Factory = new (std::nothrow) FRegExpFactory("RegExp");
-    if (Factory == nullptr)
+    CRegExpFactory* factory = new (std::nothrow) CRegExpFactory("RegExp");
+    if (factory == nullptr)
         return;
-    DACOM_Acquire()->RegisterComponent(Factory, "RegExp",
+    DACOM_Acquire()->RegisterComponent(factory, "RegExp",
                                        reinterpret_cast<void*>((uintptr_t)0x40000000));
-    Factory->Release();
+    factory->Release();
 }

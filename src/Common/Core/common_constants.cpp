@@ -6,7 +6,7 @@
 // Retail: Common.dll, Common\Constants.cpp.
 
 #include "common_goods.h"
-#include "Archetypes/common_goods_internal.h" // kPathChars
+#include "Archetypes/common_goods_internal.h" // PATH_CHARS
 #include "common_id.h"
 #include "common_ini.h"
 #include "common_misc.h"   // GetFileSysPath
@@ -16,96 +16,96 @@
 
 #include <cstring>
 
-// Static-initialisation order: GTestString and ThrusterEquipConsts::INTERIOR/EXTERIOR_SOUND_NAME
+// Static-initialisation order: g_TestString and ThrusterEquipConsts::INTERIOR/EXTERIOR_SOUND_NAME
 // are dynamically initialised; this TU follows common_equipdesc.cpp and precedes
 // common_loadout.cpp and common_goodinfo.cpp.
 
-using CmnGoods::kPathChars;
+using CmnGoods::PATH_CHARS;
 
 namespace
 {
-    const char kConstantsSource[] = "E:\\FL\\Scratch\\Source\\Common\\Constants.cpp";
+    const char g_ConstantsSource[] = "E:\\FL\\Scratch\\Source\\Common\\Constants.cpp";
 
-    struct FFloatKey
+    struct FloatKey
     {
-        char const* Name;
-        float* Dest;
+        char const* name;
+        float* dest;
     };
 
-    struct FUintKey
+    struct UintKey
     {
-        char const* Name;
-        unsigned* Dest;
+        char const* name;
+        unsigned* dest;
     };
 
-    struct FIntKey
+    struct IntKey
     {
-        char const* Name;
-        int* Dest;
+        char const* name;
+        int* dest;
     };
 
-    struct FDoubleKey
+    struct DoubleKey
     {
-        char const* Name;
-        double* Dest;
+        char const* name;
+        double* dest;
     };
 
-    bool ApplyFloatKey(INI_Reader& Reader, FFloatKey const* Keys, unsigned Count)
+    bool ApplyFloatKey(INIReader& reader, FloatKey const* keys, unsigned count)
     {
-        unsigned Index = 0;
-        for (Index = 0; Index < Count; ++Index)
+        unsigned index = 0;
+        for (index = 0; index < count; ++index)
         {
-            if (Reader.is_value(Keys[Index].Name))
+            if (reader.IsValue(keys[index].name))
             {
-                if (Keys[Index].Dest != nullptr)
-                    *Keys[Index].Dest = Reader.get_value_float(0);
+                if (keys[index].dest != nullptr)
+                    *keys[index].dest = reader.GetValueFloat(0);
                 return true;
             }
         }
         return false;
     }
 
-    bool ApplyUintCreateId(INI_Reader& Reader, FUintKey const* Keys, unsigned Count)
+    bool ApplyUintCreateID(INIReader& reader, UintKey const* keys, unsigned count)
     {
-        unsigned Index = 0;
-        for (Index = 0; Index < Count; ++Index)
+        unsigned index = 0;
+        for (index = 0; index < count; ++index)
         {
-            if (Reader.is_value(Keys[Index].Name))
+            if (reader.IsValue(keys[index].name))
             {
-                if (Keys[Index].Dest != nullptr)
-                    *Keys[Index].Dest = CreateID(Reader.get_value_string());
+                if (keys[index].dest != nullptr)
+                    *keys[index].dest = CreateID(reader.GetValueString());
                 return true;
             }
         }
         return false;
     }
 
-    bool ApplyIntFtol(INI_Reader& Reader, FIntKey const* Keys, unsigned Count)
+    bool ApplyIntFtol(INIReader& reader, IntKey const* keys, unsigned count)
     {
-        unsigned Index = 0;
-        for (Index = 0; Index < Count; ++Index)
+        unsigned index = 0;
+        for (index = 0; index < count; ++index)
         {
-            if (Reader.is_value(Keys[Index].Name))
+            if (reader.IsValue(keys[index].name))
             {
-                if (Keys[Index].Dest != nullptr)
+                if (keys[index].dest != nullptr)
                     // MSVCRT ftol on the unrounded value.
-                    *Keys[Index].Dest = (int)Reader.value_num(0);
+                    *keys[index].dest = (int)reader.ValueNum(0);
                 return true;
             }
         }
         return false;
     }
 
-    bool ApplyDoubleKey(INI_Reader& Reader, FDoubleKey const* Keys, unsigned Count)
+    bool ApplyDoubleKey(INIReader& reader, DoubleKey const* keys, unsigned count)
     {
-        unsigned Index = 0;
-        for (Index = 0; Index < Count; ++Index)
+        unsigned index = 0;
+        for (index = 0; index < count; ++index)
         {
-            if (Reader.is_value(Keys[Index].Name))
+            if (reader.IsValue(keys[index].name))
             {
-                if (Keys[Index].Dest != nullptr)
+                if (keys[index].dest != nullptr)
                     // The unrounded value stored as a double.
-                    *Keys[Index].Dest = Reader.value_num(0);
+                    *keys[index].dest = reader.ValueNum(0);
                 return true;
             }
         }
@@ -115,10 +115,10 @@ namespace
     // ReadConstants' per-block "unknown key" warning: one FDUMP site per block, each with its
     // own source line (Constants 0x86, EngineEquipConsts 0x9f, ShieldEquipConsts 0xa8,
     // ThrusterEquipConsts 0xb8, PhySysConsts 0xe8, CommConsts 0xfa) and the raw line text.
-    void DumpUnknownConstant(INI_Reader& Reader, int Line)
+    void DumpUnknownConstant(INIReader& reader, int line)
     {
-        FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: Unknown Constant definition: %s",
-              kConstantsSource, Line, Reader.get_line_ptr());
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Unknown Constant definition: %s",
+              g_ConstantsSource, line, reader.GetLinePtr());
     }
 }
 
@@ -126,131 +126,131 @@ namespace
 // Constants
 // ---------------------------------------------------------------------------
 
-extern float COLLISION_DAMAGE_FACTOR ;
-extern float LOOT_OWNER_SAFE_TIME ;
-extern float LOOT_UNSEEN_LIFE_TIME ;
-extern float LOOT_UNSEEN_RADIUS ;
-extern float MUSIC_CROSS_FADE_DELAY ;
-extern float JETTISONED_CARGO_VELOCITY ;
-extern ID_String SND_CARGO_JETTISONED ;
-extern float MUZZLE_CONE_ANGLE ;
-extern ID_String FIRE_FAILED_SOUND ;
-extern float FIRE_FAILED_DELAY ;
-extern float PLAYER_COLLISION_GROUP_HIT_PTS_SCALE ;
-extern float PLAYER_ATTACHED_EQUIP_HIT_PTS_SCALE ;
-extern int MAX_PLAYER_AMMO ;
-extern float COMM_PLAYER_FAR_DIST ;
-extern float COMM_PLAYER_FAR_DIST_ATTEN ;
-extern float CHATTER_MAX_DIST ;
-extern float CHATTER_MAX_DIST_ATTEN ;
-extern float CHATTER_START_ATTEN ;
-extern int COMM_CONFLICT_PRIORITY_CUTOFF ;
-extern float WALLA_MAX_DIST ;
-extern float WALLA_MAX_DIST_ATTEN ;
-extern float WALLA_START_ATTEN ;
-extern int WALLA_PRIORITY_CUTOFF;
+extern float g_CollisionDamageFactor ;
+extern float g_LootOwnerSafeTime ;
+extern float g_LootUnseenLifeTime ;
+extern float g_LootUnseenRadius ;
+extern float g_MusicCrossFadeDelay ;
+extern float g_JettisonedCargoVelocity ;
+extern IDString g_SndCargoJettisoned ;
+extern float g_MuzzleConeAngle ;
+extern IDString g_FireFailedSound ;
+extern float g_FireFailedDelay ;
+extern float g_PlayerCollisionGroupHitPtsScale ;
+extern float g_PlayerAttachedEquipHitPtsScale ;
+extern int g_MaxPlayerAmmo ;
+extern float g_CommPlayerFarDist ;
+extern float g_CommPlayerFarDistAtten ;
+extern float g_ChatterMaxDist ;
+extern float g_ChatterMaxDistAtten ;
+extern float g_ChatterStartAtten ;
+extern int g_CommConflictPriorityCutoff ;
+extern float g_WallaMaxDist ;
+extern float g_WallaMaxDistAtten ;
+extern float g_WallaStartAtten ;
+extern int g_WallaPriorityCutoff;
 
 namespace
 {
     // [Constants] TestValue: .data:063ed180. Written by ReadConstants, read by nothing.
-    float GTestValue = 3.1415f;
+    float g_TestValue = 3.1415f;
 
     // [Constants] TestString: a fixed 0x80-byte string -- length at .data:063fce20, text at
     // .data:063fce24 -- seeded with "sample" by the static initializer 063048d0 and refilled
     // by ReadConstants through FUN_06306020 (copy at most size-1 chars, NUL, return the
     // length). Read by nothing else in the module.
-    struct FFixedString80
+    struct FixedString80
     {
-        unsigned Length;
-        char Text[0x80];
+        unsigned length;
+        char text[0x80];
     };
 
     // FUN_06306020(dest, size, src): a null source copies nothing and returns 0 (the
     // destination is left as it was); otherwise min(strlen, size - 1) chars, a NUL, that
     // count returned.
-    unsigned CopyBounded(char* Dest, unsigned Size, char const* Source)
+    unsigned CopyBounded(char* dest, unsigned size, char const* source)
     {
-        if (Source == nullptr)
+        if (source == nullptr)
             return 0;
-        unsigned Length = (unsigned)strlen(Source);
-        if (Length >= Size)
-            Length = Size - 1;
-        memcpy(Dest, Source, Length);
-        Dest[Length] = '\0';
-        return Length;
+        unsigned length = (unsigned)strlen(source);
+        if (length >= size)
+            length = size - 1;
+        memcpy(dest, source, length);
+        dest[length] = '\0';
+        return length;
     }
 
-    FFixedString80 MakeTestString()
+    FixedString80 MakeTestString()
     {
-        FFixedString80 Out;
-        Out.Text[0] = '\0';
-        Out.Length = CopyBounded(Out.Text, 0x80, "sample");
-        return Out;
+        FixedString80 out;
+        out.text[0] = '\0';
+        out.length = CopyBounded(out.text, 0x80, "sample");
+        return out;
     }
 
-    FFixedString80 GTestString = MakeTestString();
+    FixedString80 g_TestString = MakeTestString();
 }
 
 namespace EngineEquipConsts
 {
     // .data 0x063eb5cc-0x063eb5dc: the first five have compiled-in nonzero defaults; the rest
     // are zero-initialized .bss. All are INI-overridable by ReadConstants.
-    float CRUISING_SPEED = 300.0f;
-    float CRUISE_ACCEL_TIME = 5.0f;
-    float CRUISE_DRAG = 3.0f;
-    float CRUISE_DISRUPT_TIME = 0.0f;
-    float MAX_DELTA_FX_THROTTLE = 0.1f;
-    float MAX_ENGINE_FX_THROTTLE = 0.9f;
-    float THROTTLE_STEADY_TIME = 0.0f;
-    float THROTTLE_ATTEN_MOD_RANGE = 0.0f;
-    float DELTA_THROTTLE_ATTEN_MOD_CHANGING = 0.0f;
-    float DELTA_THROTTLE_ATTEN_MOD_STEADY = 0.0f;
-    float CRUISE_STEADY_TIME = 0.0f;
-    float DELTA_CRUISE_ATTEN_MOD_STEADY = 0.0f;
-    float CRUISE_ATTEN_MOD_RANGE = 0.0f;
+    float g_CruisingSpeed = 300.0f;
+    float g_CruiseAccelTime = 5.0f;
+    float g_CruiseDrag = 3.0f;
+    float g_CruiseDisruptTime = 0.0f;
+    float g_MaxDeltaFXThrottle = 0.1f;
+    float g_MaxEngineFXThrottle = 0.9f;
+    float g_ThrottleSteadyTime = 0.0f;
+    float g_ThrottleAttenModRange = 0.0f;
+    float g_DeltaThrottleAttenModChanging = 0.0f;
+    float g_DeltaThrottleAttenModSteady = 0.0f;
+    float g_CruiseSteadyTime = 0.0f;
+    float g_DeltaCruiseAttenModSteady = 0.0f;
+    float g_CruiseAttenModRange = 0.0f;
 }
 
 namespace ShieldEquipConsts
 {
-    float HULL_DAMAGE_FACTOR = 1.0f;
+    float g_HullDamageFactor = 1.0f;
 }
 
 namespace ThrusterEquipConsts
 {
     // Retail's static initializers LAB_0629d3c0 / LAB_0629d3e0 set these before ReadConstants
     // applies any ini override.
-    ID_String INTERIOR_SOUND_NAME = {CreateID("interior_thruster_sound")};
-    ID_String EXTERIOR_SOUND_NAME = {CreateID("exterior_thruster_sound")};
-    float MAX_VOLUME_FORCE = 20000.0f;
-    float MIN_VOLUME_FORCE = 5000.0f;
-    float INSIDE_CONE_ANGLE = 60.0f;
-    float OUTSIDE_CONE_ANGLE = 220.0f;
-    float OUTSIDE_CONE_ATTENUATION = -10.0f;
+    IDString g_InteriorSoundName = {CreateID("interior_thruster_sound")};
+    IDString g_ExteriorSoundName = {CreateID("exterior_thruster_sound")};
+    float g_MaxVolumeForce = 20000.0f;
+    float g_MinVolumeForce = 5000.0f;
+    float g_InsideConeAngle = 60.0f;
+    float g_OutsideConeAngle = 220.0f;
+    float g_OutsideConeAttenuation = -10.0f;
 }
 
 namespace PhySys
 {
     // Compiled-in retail defaults from .data 0x063eb318-0x063eb35c.
-    float PHYSICAL_SIM_RATE = 16.0f;
-    int MAX_SPAWNED_MINDIST_COUNT = 100;
-    float ANOM_LIMITS_MAX_VELOCITY = 1000.0f;
-    float ANOM_LIMITS_MAX_ANGULAR_VELOCITY_PER_PSI = 0.94247788f;
-    double MATERIAL_FRICTION = 0.1;
-    double MATERIAL_ELASTICITY = 0.9;
-    double MIN_TIME_BETWEEN_COLLISIONS = 0.5;
-    float RMGR_LOOK_AHEAD_TIME_WORLD = 1.0f;
-    float RMGR_LOOK_AHEAD_MAX_RADIUS_WORLD = 5.0f;
-    float RMGR_LOOK_AHEAD_MIN_DISTANCE_WORLD = 100.0f;
-    float RMGR_LOOK_AHEAD_MAX_DISTANCE_WORLD = 1000.0f;
+    float g_PhysicalSimRate = 16.0f;
+    int g_MaxSpawnedMindistCount = 100;
+    float g_AnomLimitsMaxVelocity = 1000.0f;
+    float g_AnomLimitsMaxAngularVelocityPerPsi = 0.94247788f;
+    double g_MaterialFriction = 0.1;
+    double g_MaterialElasticity = 0.9;
+    double g_MinTimeBetweenCollisions = 0.5;
+    float g_RmgrLookAheadTimeWorld = 1.0f;
+    float g_RmgrLookAheadMaxRadiusWorld = 5.0f;
+    float g_RmgrLookAheadMinDistanceWorld = 100.0f;
+    float g_RmgrLookAheadMaxDistanceWorld = 1000.0f;
     // CRT initializer LAB_06290890: DAT_0639c418 (2.1f) / PHYSICAL_SIM_RATE into DAT_063fc0f8.
     // The PE's zero-filled storage is not the runtime default.
-    float RMGR_LOOK_AHEAD_MIN_SECONDS_WORLD = (float)((double)2.1f / PHYSICAL_SIM_RATE);
-    float RMGR_LOOK_AHEAD_TIME_INTRA = 0.5f;
-    float RMGR_LOOK_AHEAD_MAX_RADIUS_INTRA = 0.89999998f;
-    float RMGR_LOOK_AHEAD_MIN_DISTANCE_INTRA = 5.0f;
-    float RMGR_LOOK_AHEAD_MAX_DISTANCE_INTRA = 50.0f;
+    float g_RmgrLookAheadMinSecondsWorld = (float)((double)2.1f / g_PhysicalSimRate);
+    float g_RmgrLookAheadTimeIntra = 0.5f;
+    float g_RmgrLookAheadMaxRadiusIntra = 0.89999998f;
+    float g_RmgrLookAheadMinDistanceIntra = 5.0f;
+    float g_RmgrLookAheadMaxDistanceIntra = 50.0f;
     // CRT initializer LAB_062908b0 performs the same division for DAT_063fc0f4.
-    float RMGR_LOOK_AHEAD_MIN_SECONDS_INTRA = (float)((double)2.1f / PHYSICAL_SIM_RATE);
+    float g_RmgrLookAheadMinSecondsIntra = (float)((double)2.1f / g_PhysicalSimRate);
 }
 
 
@@ -259,227 +259,227 @@ namespace PhySys
 // returned (the reader is never closed explicitly, its destructor does it). The retail body is
 // one long is_value chain per block; the port walks key tables per block, which tests the same
 // names against the same destinations -- the order of is_value tests has no side effect.
-bool __cdecl ReadConstants(char const* RelPath)
+bool __cdecl ReadConstants(char const* relPath)
 {
-    char FullPath[kPathChars];
-    GetFileSysPath(FullPath, RelPath, DALib::g_Data);
+    char fullPath[PATH_CHARS];
+    GetFileSysPath(fullPath, relPath, DALib::g_Data);
 
-    INI_Reader Reader;
-    if (!Reader.open(FullPath, false))
+    INIReader reader;
+    if (!reader.Open(fullPath, false))
         return false;
 
-    FFloatKey ConstantsFloats[] = {
-        {"TestValue", &GTestValue},
-        {"COLLISION_DAMAGE_FACTOR", &COLLISION_DAMAGE_FACTOR},
-        {"LOOT_OWNER_SAFE_TIME", &LOOT_OWNER_SAFE_TIME},
-        {"LOOT_UNSEEN_LIFE_TIME", &LOOT_UNSEEN_LIFE_TIME},
-        {"LOOT_UNSEEN_RADIUS", &LOOT_UNSEEN_RADIUS},
-        {"MUSIC_CROSS_FADE_DELAY", &MUSIC_CROSS_FADE_DELAY},
-        {"JETTISONED_CARGO_VELOCITY", &JETTISONED_CARGO_VELOCITY},
-        {"MUZZLE_CONE_ANGLE", &MUZZLE_CONE_ANGLE},
-        {"FIRE_FAILED_DELAY", &FIRE_FAILED_DELAY},
-        {"PLAYER_COLLISION_GROUP_HIT_PTS_SCALE", &PLAYER_COLLISION_GROUP_HIT_PTS_SCALE},
-        {"PLAYER_ATTACHED_EQUIP_HIT_PTS_SCALE", &PLAYER_ATTACHED_EQUIP_HIT_PTS_SCALE},
+    FloatKey constantsFloats[] = {
+        {"TestValue", &g_TestValue},
+        {"COLLISION_DAMAGE_FACTOR", &g_CollisionDamageFactor},
+        {"LOOT_OWNER_SAFE_TIME", &g_LootOwnerSafeTime},
+        {"LOOT_UNSEEN_LIFE_TIME", &g_LootUnseenLifeTime},
+        {"LOOT_UNSEEN_RADIUS", &g_LootUnseenRadius},
+        {"MUSIC_CROSS_FADE_DELAY", &g_MusicCrossFadeDelay},
+        {"JETTISONED_CARGO_VELOCITY", &g_JettisonedCargoVelocity},
+        {"MUZZLE_CONE_ANGLE", &g_MuzzleConeAngle},
+        {"FIRE_FAILED_DELAY", &g_FireFailedDelay},
+        {"PLAYER_COLLISION_GROUP_HIT_PTS_SCALE", &g_PlayerCollisionGroupHitPtsScale},
+        {"PLAYER_ATTACHED_EQUIP_HIT_PTS_SCALE", &g_PlayerAttachedEquipHitPtsScale},
     };
-    FUintKey ConstantsIds[] = {
-        {"SND_CARGO_JETTISONED", &SND_CARGO_JETTISONED.Id},
-        {"FIRE_FAILED_SOUND", &FIRE_FAILED_SOUND.Id},
+    UintKey constantsIDs[] = {
+        {"SND_CARGO_JETTISONED", &g_SndCargoJettisoned.m_ID},
+        {"FIRE_FAILED_SOUND", &g_FireFailedSound.m_ID},
     };
-    FIntKey ConstantsInts[] = {
-        {"MAX_PLAYER_AMMO", &MAX_PLAYER_AMMO},
-    };
-
-    FFloatKey EngineFloats[] = {
-        {"CRUISING_SPEED", &EngineEquipConsts::CRUISING_SPEED},
-        {"CRUISE_ACCEL_TIME", &EngineEquipConsts::CRUISE_ACCEL_TIME},
-        {"CRUISE_DRAG", &EngineEquipConsts::CRUISE_DRAG},
-        {"CRUISE_DISRUPT_TIME", &EngineEquipConsts::CRUISE_DISRUPT_TIME},
-        {"MAX_DELTA_FX_THROTTLE", &EngineEquipConsts::MAX_DELTA_FX_THROTTLE},
-        {"MAX_ENGINE_FX_THROTTLE", &EngineEquipConsts::MAX_ENGINE_FX_THROTTLE},
-        {"THROTTLE_STEADY_TIME", &EngineEquipConsts::THROTTLE_STEADY_TIME},
-        {"THROTTLE_ATTEN_MOD_RANGE", &EngineEquipConsts::THROTTLE_ATTEN_MOD_RANGE},
-        {"DELTA_THROTTLE_ATTEN_MOD_CHANGING", &EngineEquipConsts::DELTA_THROTTLE_ATTEN_MOD_CHANGING},
-        {"DELTA_THROTTLE_ATTEN_MOD_STEADY", &EngineEquipConsts::DELTA_THROTTLE_ATTEN_MOD_STEADY},
-        {"CRUISE_STEADY_TIME", &EngineEquipConsts::CRUISE_STEADY_TIME},
-        {"DELTA_CRUISE_ATTEN_MOD_STEADY", &EngineEquipConsts::DELTA_CRUISE_ATTEN_MOD_STEADY},
-        {"CRUISE_ATTEN_MOD_RANGE", &EngineEquipConsts::CRUISE_ATTEN_MOD_RANGE},
+    IntKey constantsInts[] = {
+        {"MAX_PLAYER_AMMO", &g_MaxPlayerAmmo},
     };
 
-    FFloatKey ShieldFloats[] = {
-        {"HULL_DAMAGE_FACTOR", &ShieldEquipConsts::HULL_DAMAGE_FACTOR},
+    FloatKey engineFloats[] = {
+        {"CRUISING_SPEED", &EngineEquipConsts::g_CruisingSpeed},
+        {"CRUISE_ACCEL_TIME", &EngineEquipConsts::g_CruiseAccelTime},
+        {"CRUISE_DRAG", &EngineEquipConsts::g_CruiseDrag},
+        {"CRUISE_DISRUPT_TIME", &EngineEquipConsts::g_CruiseDisruptTime},
+        {"MAX_DELTA_FX_THROTTLE", &EngineEquipConsts::g_MaxDeltaFXThrottle},
+        {"MAX_ENGINE_FX_THROTTLE", &EngineEquipConsts::g_MaxEngineFXThrottle},
+        {"THROTTLE_STEADY_TIME", &EngineEquipConsts::g_ThrottleSteadyTime},
+        {"THROTTLE_ATTEN_MOD_RANGE", &EngineEquipConsts::g_ThrottleAttenModRange},
+        {"DELTA_THROTTLE_ATTEN_MOD_CHANGING", &EngineEquipConsts::g_DeltaThrottleAttenModChanging},
+        {"DELTA_THROTTLE_ATTEN_MOD_STEADY", &EngineEquipConsts::g_DeltaThrottleAttenModSteady},
+        {"CRUISE_STEADY_TIME", &EngineEquipConsts::g_CruiseSteadyTime},
+        {"DELTA_CRUISE_ATTEN_MOD_STEADY", &EngineEquipConsts::g_DeltaCruiseAttenModSteady},
+        {"CRUISE_ATTEN_MOD_RANGE", &EngineEquipConsts::g_CruiseAttenModRange},
     };
 
-    FFloatKey ThrusterFloats[] = {
-        {"MAX_VOLUME_FORCE", &ThrusterEquipConsts::MAX_VOLUME_FORCE},
-        {"MIN_VOLUME_FORCE", &ThrusterEquipConsts::MIN_VOLUME_FORCE},
-        {"INSIDE_CONE_ANGLE", &ThrusterEquipConsts::INSIDE_CONE_ANGLE},
-        {"OUTSIDE_CONE_ANGLE", &ThrusterEquipConsts::OUTSIDE_CONE_ANGLE},
-        {"OUTSIDE_CONE_ATTENUATION", &ThrusterEquipConsts::OUTSIDE_CONE_ATTENUATION},
+    FloatKey shieldFloats[] = {
+        {"HULL_DAMAGE_FACTOR", &ShieldEquipConsts::g_HullDamageFactor},
+    };
+
+    FloatKey thrusterFloats[] = {
+        {"MAX_VOLUME_FORCE", &ThrusterEquipConsts::g_MaxVolumeForce},
+        {"MIN_VOLUME_FORCE", &ThrusterEquipConsts::g_MinVolumeForce},
+        {"INSIDE_CONE_ANGLE", &ThrusterEquipConsts::g_InsideConeAngle},
+        {"OUTSIDE_CONE_ANGLE", &ThrusterEquipConsts::g_OutsideConeAngle},
+        {"OUTSIDE_CONE_ATTENUATION", &ThrusterEquipConsts::g_OutsideConeAttenuation},
     };
     // The two thruster sound keys are ID_String, so their id field is what the loader fills.
-    FUintKey ThrusterIds[] = {
-        {"INTERIOR_SOUND_NAME", &ThrusterEquipConsts::INTERIOR_SOUND_NAME.Id},
-        {"EXTERIOR_SOUND_NAME", &ThrusterEquipConsts::EXTERIOR_SOUND_NAME.Id},
+    UintKey thrusterIDs[] = {
+        {"INTERIOR_SOUND_NAME", &ThrusterEquipConsts::g_InteriorSoundName.m_ID},
+        {"EXTERIOR_SOUND_NAME", &ThrusterEquipConsts::g_ExteriorSoundName.m_ID},
     };
 
-    FFloatKey PhyFloats[] = {
-        {"PHYSICAL_SIM_RATE", &PhySys::PHYSICAL_SIM_RATE},
-        {"ANOM_LIMITS_MAX_VELOCITY", &PhySys::ANOM_LIMITS_MAX_VELOCITY},
-        {"ANOM_LIMITS_MAX_ANGULAR_VELOCITY_PER_PSI", &PhySys::ANOM_LIMITS_MAX_ANGULAR_VELOCITY_PER_PSI},
-        {"RMGR_LOOK_AHEAD_TIME_WORLD", &PhySys::RMGR_LOOK_AHEAD_TIME_WORLD},
-        {"RMGR_LOOK_AHEAD_MAX_RADIUS_WORLD", &PhySys::RMGR_LOOK_AHEAD_MAX_RADIUS_WORLD},
-        {"RMGR_LOOK_AHEAD_MIN_DISTANCE_WORLD", &PhySys::RMGR_LOOK_AHEAD_MIN_DISTANCE_WORLD},
-        {"RMGR_LOOK_AHEAD_MAX_DISTANCE_WORLD", &PhySys::RMGR_LOOK_AHEAD_MAX_DISTANCE_WORLD},
-        {"RMGR_LOOK_AHEAD_MIN_SECONDS_WORLD", &PhySys::RMGR_LOOK_AHEAD_MIN_SECONDS_WORLD},
-        {"RMGR_LOOK_AHEAD_TIME_INTRA", &PhySys::RMGR_LOOK_AHEAD_TIME_INTRA},
-        {"RMGR_LOOK_AHEAD_MAX_RADIUS_INTRA", &PhySys::RMGR_LOOK_AHEAD_MAX_RADIUS_INTRA},
-        {"RMGR_LOOK_AHEAD_MIN_DISTANCE_INTRA", &PhySys::RMGR_LOOK_AHEAD_MIN_DISTANCE_INTRA},
-        {"RMGR_LOOK_AHEAD_MAX_DISTANCE_INTRA", &PhySys::RMGR_LOOK_AHEAD_MAX_DISTANCE_INTRA},
-        {"RMGR_LOOK_AHEAD_MIN_SECONDS_INTRA", &PhySys::RMGR_LOOK_AHEAD_MIN_SECONDS_INTRA},
-        {"DEFAULT_LINEAR_DAMPING", &PhySys::DEFAULT_LINEAR_DAMPING},
-        {"GOLEM_CHILD_MASS", &PhySys::GOLEM_CHILD_MASS},
-        {"GOLEM_CHILD_LINEAR_DAMP", &PhySys::GOLEM_CHILD_LINEAR_DAMP},
-        {"GOLEM_MAX_DELTA_POSITION", &PhySys::GOLEM_MAX_DELTA_POSITION},
-        {"GOLEM_DELTA_ORIENTATION", &PhySys::GOLEM_DELTA_ORIENTATION},
-        {"GOLEM_MAX_TORQUE", &PhySys::GOLEM_MAX_TORQUE},
-        {"GOLEM_FORCE_FACTOR", &PhySys::GOLEM_FORCE_FACTOR},
-        {"GOLEM_DAMP_FACTOR", &PhySys::GOLEM_DAMP_FACTOR},
-        {"GOLEM_TORQUE_FACTOR", &PhySys::GOLEM_TORQUE_FACTOR},
-        {"GOLEM_ANGULAR_DAMP_FACTOR", &PhySys::GOLEM_ANGULAR_DAMP_FACTOR},
-        {"RC_MAX_DELTA_POSITION", &PhySys::RC_MAX_DELTA_POSITION},
-        {"RC_MAX_DELTA_ORIENTATION", &PhySys::RC_MAX_DELTA_ORIENTATION},
+    FloatKey phyFloats[] = {
+        {"PHYSICAL_SIM_RATE", &PhySys::g_PhysicalSimRate},
+        {"ANOM_LIMITS_MAX_VELOCITY", &PhySys::g_AnomLimitsMaxVelocity},
+        {"ANOM_LIMITS_MAX_ANGULAR_VELOCITY_PER_PSI", &PhySys::g_AnomLimitsMaxAngularVelocityPerPsi},
+        {"RMGR_LOOK_AHEAD_TIME_WORLD", &PhySys::g_RmgrLookAheadTimeWorld},
+        {"RMGR_LOOK_AHEAD_MAX_RADIUS_WORLD", &PhySys::g_RmgrLookAheadMaxRadiusWorld},
+        {"RMGR_LOOK_AHEAD_MIN_DISTANCE_WORLD", &PhySys::g_RmgrLookAheadMinDistanceWorld},
+        {"RMGR_LOOK_AHEAD_MAX_DISTANCE_WORLD", &PhySys::g_RmgrLookAheadMaxDistanceWorld},
+        {"RMGR_LOOK_AHEAD_MIN_SECONDS_WORLD", &PhySys::g_RmgrLookAheadMinSecondsWorld},
+        {"RMGR_LOOK_AHEAD_TIME_INTRA", &PhySys::g_RmgrLookAheadTimeIntra},
+        {"RMGR_LOOK_AHEAD_MAX_RADIUS_INTRA", &PhySys::g_RmgrLookAheadMaxRadiusIntra},
+        {"RMGR_LOOK_AHEAD_MIN_DISTANCE_INTRA", &PhySys::g_RmgrLookAheadMinDistanceIntra},
+        {"RMGR_LOOK_AHEAD_MAX_DISTANCE_INTRA", &PhySys::g_RmgrLookAheadMaxDistanceIntra},
+        {"RMGR_LOOK_AHEAD_MIN_SECONDS_INTRA", &PhySys::g_RmgrLookAheadMinSecondsIntra},
+        {"DEFAULT_LINEAR_DAMPING", &PhySys::g_DefaultLinearDamping},
+        {"GOLEM_CHILD_MASS", &PhySys::g_GolemChildMass},
+        {"GOLEM_CHILD_LINEAR_DAMP", &PhySys::g_GolemChildLinearDamp},
+        {"GOLEM_MAX_DELTA_POSITION", &PhySys::g_GolemMaxDeltaPosition},
+        {"GOLEM_DELTA_ORIENTATION", &PhySys::g_GolemDeltaOrientation},
+        {"GOLEM_MAX_TORQUE", &PhySys::g_GolemMaxTorque},
+        {"GOLEM_FORCE_FACTOR", &PhySys::g_GolemForceFactor},
+        {"GOLEM_DAMP_FACTOR", &PhySys::g_GolemDampFactor},
+        {"GOLEM_TORQUE_FACTOR", &PhySys::g_GolemTorqueFactor},
+        {"GOLEM_ANGULAR_DAMP_FACTOR", &PhySys::g_GolemAngularDampFactor},
+        {"RC_MAX_DELTA_POSITION", &PhySys::g_RcMaxDeltaPosition},
+        {"RC_MAX_DELTA_ORIENTATION", &PhySys::g_RcMaxDeltaOrientation},
     };
-    FDoubleKey PhyDoubles[] = {
-        {"MATERIAL_FRICTION", &PhySys::MATERIAL_FRICTION},
-        {"MATERIAL_ELASTICITY", &PhySys::MATERIAL_ELASTICITY},
-        {"MIN_TIME_BETWEEN_COLLISIONS", &PhySys::MIN_TIME_BETWEEN_COLLISIONS},
+    DoubleKey phyDoubles[] = {
+        {"MATERIAL_FRICTION", &PhySys::g_MaterialFriction},
+        {"MATERIAL_ELASTICITY", &PhySys::g_MaterialElasticity},
+        {"MIN_TIME_BETWEEN_COLLISIONS", &PhySys::g_MinTimeBetweenCollisions},
     };
-    FIntKey PhyInts[] = {
-        {"MAX_SPAWNED_MINDIST_COUNT", &PhySys::MAX_SPAWNED_MINDIST_COUNT},
-    };
-
-    FFloatKey CommFloats[] = {
-        {"COMM_PLAYER_FAR_DIST", &COMM_PLAYER_FAR_DIST},
-        {"COMM_PLAYER_FAR_DIST_ATTEN", &COMM_PLAYER_FAR_DIST_ATTEN},
-        {"CHATTER_MAX_DIST", &CHATTER_MAX_DIST},
-        {"CHATTER_MAX_DIST_ATTEN", &CHATTER_MAX_DIST_ATTEN},
-        {"CHATTER_START_ATTEN", &CHATTER_START_ATTEN},
-        {"WALLA_MAX_DIST", &WALLA_MAX_DIST},
-        {"WALLA_MAX_DIST_ATTEN", &WALLA_MAX_DIST_ATTEN},
-        {"WALLA_START_ATTEN", &WALLA_START_ATTEN},
-    };
-    FIntKey CommInts[] = {
-        {"COMM_CONFLICT_PRIORITY_CUTOFF", &COMM_CONFLICT_PRIORITY_CUTOFF},
-        {"WALLA_PRIORITY_CUTOFF", &WALLA_PRIORITY_CUTOFF},
+    IntKey phyInts[] = {
+        {"MAX_SPAWNED_MINDIST_COUNT", &PhySys::g_MaxSpawnedMindistCount},
     };
 
-    while (Reader.read_header())
+    FloatKey commFloats[] = {
+        {"COMM_PLAYER_FAR_DIST", &g_CommPlayerFarDist},
+        {"COMM_PLAYER_FAR_DIST_ATTEN", &g_CommPlayerFarDistAtten},
+        {"CHATTER_MAX_DIST", &g_ChatterMaxDist},
+        {"CHATTER_MAX_DIST_ATTEN", &g_ChatterMaxDistAtten},
+        {"CHATTER_START_ATTEN", &g_ChatterStartAtten},
+        {"WALLA_MAX_DIST", &g_WallaMaxDist},
+        {"WALLA_MAX_DIST_ATTEN", &g_WallaMaxDistAtten},
+        {"WALLA_START_ATTEN", &g_WallaStartAtten},
+    };
+    IntKey commInts[] = {
+        {"COMM_CONFLICT_PRIORITY_CUTOFF", &g_CommConflictPriorityCutoff},
+        {"WALLA_PRIORITY_CUTOFF", &g_WallaPriorityCutoff},
+    };
+
+    while (reader.ReadHeader())
     {
-        if (Reader.is_header("Constants"))
+        if (reader.IsHeader("Constants"))
         {
-            while (Reader.read_value())
+            while (reader.ReadValue())
             {
-                if (Reader.is_value("TestString"))
+                if (reader.IsValue("TestString"))
                 {
                     // A null value empties the string.
-                    char const* const Text = Reader.get_value_string();
-                    if (Text == nullptr)
+                    char const* const text = reader.GetValueString();
+                    if (text == nullptr)
                     {
-                        GTestString.Length = 0;
-                        GTestString.Text[0] = '\0';
+                        g_TestString.length = 0;
+                        g_TestString.text[0] = '\0';
                     }
                     else
                     {
-                        GTestString.Length = CopyBounded(GTestString.Text, 0x80, Text);
+                        g_TestString.length = CopyBounded(g_TestString.text, 0x80, text);
                     }
                     continue;
                 }
-                if (ApplyFloatKey(Reader, ConstantsFloats, sizeof(ConstantsFloats) / sizeof(ConstantsFloats[0])))
+                if (ApplyFloatKey(reader, constantsFloats, sizeof(constantsFloats) / sizeof(constantsFloats[0])))
                     continue;
-                if (ApplyUintCreateId(Reader, ConstantsIds, sizeof(ConstantsIds) / sizeof(ConstantsIds[0])))
+                if (ApplyUintCreateID(reader, constantsIDs, sizeof(constantsIDs) / sizeof(constantsIDs[0])))
                     continue;
-                if (ApplyIntFtol(Reader, ConstantsInts, sizeof(ConstantsInts) / sizeof(ConstantsInts[0])))
+                if (ApplyIntFtol(reader, constantsInts, sizeof(constantsInts) / sizeof(constantsInts[0])))
                     continue;
-                DumpUnknownConstant(Reader, 0x86);
+                DumpUnknownConstant(reader, 0x86);
             }
         }
-        else if (Reader.is_header("EngineEquipConsts"))
+        else if (reader.IsHeader("EngineEquipConsts"))
         {
-            while (Reader.read_value())
+            while (reader.ReadValue())
             {
-                if (ApplyFloatKey(Reader, EngineFloats, sizeof(EngineFloats) / sizeof(EngineFloats[0])))
+                if (ApplyFloatKey(reader, engineFloats, sizeof(engineFloats) / sizeof(engineFloats[0])))
                     continue;
-                DumpUnknownConstant(Reader, 0x9f);
+                DumpUnknownConstant(reader, 0x9f);
             }
         }
-        else if (Reader.is_header("ShieldEquipConsts"))
+        else if (reader.IsHeader("ShieldEquipConsts"))
         {
-            while (Reader.read_value())
+            while (reader.ReadValue())
             {
-                if (ApplyFloatKey(Reader, ShieldFloats, sizeof(ShieldFloats) / sizeof(ShieldFloats[0])))
+                if (ApplyFloatKey(reader, shieldFloats, sizeof(shieldFloats) / sizeof(shieldFloats[0])))
                     continue;
-                DumpUnknownConstant(Reader, 0xa8);
+                DumpUnknownConstant(reader, 0xa8);
             }
         }
-        else if (Reader.is_header("ThrusterEquipConsts"))
+        else if (reader.IsHeader("ThrusterEquipConsts"))
         {
-            while (Reader.read_value())
+            while (reader.ReadValue())
             {
-                if (ApplyUintCreateId(Reader, ThrusterIds, sizeof(ThrusterIds) / sizeof(ThrusterIds[0])))
+                if (ApplyUintCreateID(reader, thrusterIDs, sizeof(thrusterIDs) / sizeof(thrusterIDs[0])))
                     continue;
-                if (ApplyFloatKey(Reader, ThrusterFloats, sizeof(ThrusterFloats) / sizeof(ThrusterFloats[0])))
+                if (ApplyFloatKey(reader, thrusterFloats, sizeof(thrusterFloats) / sizeof(thrusterFloats[0])))
                     continue;
-                DumpUnknownConstant(Reader, 0xb8);
+                DumpUnknownConstant(reader, 0xb8);
             }
         }
-        else if (Reader.is_header("PhySysConsts"))
+        else if (reader.IsHeader("PhySysConsts"))
         {
-            while (Reader.read_value())
+            while (reader.ReadValue())
             {
-                if (Reader.is_value("DEFAULT_ANGULAR_DAMPING"))
+                if (reader.IsValue("DEFAULT_ANGULAR_DAMPING"))
                 {
-                    PhySys::DEFAULT_ANGULAR_DAMPING.x = Reader.get_value_float(0);
-                    PhySys::DEFAULT_ANGULAR_DAMPING.y = Reader.get_value_float(1);
-                    PhySys::DEFAULT_ANGULAR_DAMPING.z = Reader.get_value_float(2);
+                    PhySys::g_DefaultAngularDamping.x = reader.GetValueFloat(0);
+                    PhySys::g_DefaultAngularDamping.y = reader.GetValueFloat(1);
+                    PhySys::g_DefaultAngularDamping.z = reader.GetValueFloat(2);
                     continue;
                 }
-                if (Reader.is_value("GOLEM_CHILD_ANGULAR_DAMP"))
+                if (reader.IsValue("GOLEM_CHILD_ANGULAR_DAMP"))
                 {
-                    PhySys::GOLEM_CHILD_ANGULAR_DAMP.x = Reader.get_value_float(0);
-                    PhySys::GOLEM_CHILD_ANGULAR_DAMP.y = Reader.get_value_float(1);
-                    PhySys::GOLEM_CHILD_ANGULAR_DAMP.z = Reader.get_value_float(2);
+                    PhySys::g_GolemChildAngularDamp.x = reader.GetValueFloat(0);
+                    PhySys::g_GolemChildAngularDamp.y = reader.GetValueFloat(1);
+                    PhySys::g_GolemChildAngularDamp.z = reader.GetValueFloat(2);
                     continue;
                 }
-                if (Reader.is_value("GOLEM_MAX_TRANSLATION_FORCE"))
+                if (reader.IsValue("GOLEM_MAX_TRANSLATION_FORCE"))
                 {
-                    PhySys::GOLEM_MAX_TRANSLATION_FORCE.x = Reader.get_value_float(0);
-                    PhySys::GOLEM_MAX_TRANSLATION_FORCE.y = Reader.get_value_float(1);
-                    PhySys::GOLEM_MAX_TRANSLATION_FORCE.z = Reader.get_value_float(2);
+                    PhySys::g_GolemMaxTranslationForce.x = reader.GetValueFloat(0);
+                    PhySys::g_GolemMaxTranslationForce.y = reader.GetValueFloat(1);
+                    PhySys::g_GolemMaxTranslationForce.z = reader.GetValueFloat(2);
                     continue;
                 }
-                if (ApplyFloatKey(Reader, PhyFloats, sizeof(PhyFloats) / sizeof(PhyFloats[0])))
+                if (ApplyFloatKey(reader, phyFloats, sizeof(phyFloats) / sizeof(phyFloats[0])))
                     continue;
-                if (ApplyDoubleKey(Reader, PhyDoubles, sizeof(PhyDoubles) / sizeof(PhyDoubles[0])))
+                if (ApplyDoubleKey(reader, phyDoubles, sizeof(phyDoubles) / sizeof(phyDoubles[0])))
                     continue;
-                if (ApplyIntFtol(Reader, PhyInts, sizeof(PhyInts) / sizeof(PhyInts[0])))
+                if (ApplyIntFtol(reader, phyInts, sizeof(phyInts) / sizeof(phyInts[0])))
                     continue;
-                DumpUnknownConstant(Reader, 0xe8);
+                DumpUnknownConstant(reader, 0xe8);
             }
         }
-        else if (Reader.is_header("CommConsts"))
+        else if (reader.IsHeader("CommConsts"))
         {
-            while (Reader.read_value())
+            while (reader.ReadValue())
             {
-                if (ApplyFloatKey(Reader, CommFloats, sizeof(CommFloats) / sizeof(CommFloats[0])))
+                if (ApplyFloatKey(reader, commFloats, sizeof(commFloats) / sizeof(commFloats[0])))
                     continue;
-                if (ApplyIntFtol(Reader, CommInts, sizeof(CommInts) / sizeof(CommInts[0])))
+                if (ApplyIntFtol(reader, commInts, sizeof(commInts) / sizeof(commInts[0])))
                     continue;
-                DumpUnknownConstant(Reader, 0xfa);
+                DumpUnknownConstant(reader, 0xfa);
             }
         }
-        else if (Reader.is_header("CollisionConsts"))
+        else if (reader.IsHeader("CollisionConsts"))
         {
-            Collision::Load(Reader);
+            Collision::Load(reader);
         }
     }
 

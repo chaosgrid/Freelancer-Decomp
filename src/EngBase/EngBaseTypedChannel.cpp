@@ -22,1157 +22,1157 @@
 #include <new>
 
 // Thin wrappers over the 3DMathEngine calls the channel code makes.
-static GENRESULT MathMatrixToQuat(I3DMathEngine* Math, Quaternion* Dst, const Matrix* A)
+static Genresult MathMatrixToQuat(CI3DMathEngine* math, Quaternion* dst, const Matrix* a)
 {
-    return Math->MatrixToQuaternion(*Dst, *A);
+    return math->MatrixToQuaternion(*dst, *a);
 }
 
-static GENRESULT MathQuatSlerp(I3DMathEngine* Math, Quaternion* Dst, const Quaternion* A, const Quaternion* B, float C)
+static Genresult MathQuatSlerp(CI3DMathEngine* math, Quaternion* dst, const Quaternion* a, const Quaternion* b, float c)
 {
-    return Math->QuatSlerp(*Dst, *A, *B, C);
+    return math->QuatSlerp(*dst, *a, *b, c);
 }
 
-bool IsTypedChannelType(unsigned long Type)
+bool IsTypedChannelType(unsigned long type)
 {
-    return Type == G_TypedTypeScalar || Type == G_TypedTypeVector || Type == G_TypedTypeQuat ||
-           Type == G_TypedTypePosQuat || Type == G_TypedTypeBase;
+    return type == TYPED_TYPE_SCALAR || type == TYPED_TYPE_VECTOR || type == TYPED_TYPE_QUAT ||
+           type == TYPED_TYPE_POS_QUAT || type == TYPED_TYPE_BASE;
 }
 
 
 // FUN_0661af30: slot 1 (+0x04) of the base table and of types 1 / 2 / 4; type 6 calls it first.
-unsigned long FTypedChannel::BindHeader(const FPlayHeader* Header)
+unsigned long CTypedChannel::BindHeader(const PlayHeader* header)
 {
-    LoopFlags = Header->LoopFlags;
-    Rate = Header->Rate;
-    Scale = Header->Scale;
-    TranslationScale = Header->TranslationScale;
-    SetTime(Header->StartTime);
-    PlayFlags &= ~(G_ChannelPlayFlag | G_ChannelBlendFlag);
-    return PlayFlags;
+    m_LoopFlags = header->loopFlags;
+    m_Rate = header->rate;
+    m_Scale = header->scale;
+    m_TranslationScale = header->translationScale;
+    SetTime(header->startTime);
+    m_PlayFlags &= ~(CHANNEL_PLAY_FLAG | CHANNEL_BLEND_FLAG);
+    return m_PlayFlags;
 }
 
-static void TypedCopyVec3(float* Dest, const float* Source)
+static void TypedCopyVec3(float* dest, const float* source)
 {
-    Dest[0] = Source[0];
-    Dest[1] = Source[1];
-    Dest[2] = Source[2];
+    dest[0] = source[0];
+    dest[1] = source[1];
+    dest[2] = source[2];
 }
 
-unsigned long FPosQuatTypedChannel::BindHeader(const FPlayHeader* Header)
+unsigned long CPosQuatTypedChannel::BindHeader(const PlayHeader* header)
 {
-    FTypedChannel::BindHeader(Header);
-    if (Kind != G_BindKindObject)
+    CTypedChannel::BindHeader(header);
+    if (m_Kind != BIND_KIND_OBJECT)
     {
-        MatrixSetIdentity(Orientation);
-        Delta = {0.0f, 0.0f, 0.0f};
+        MatrixSetIdentity(m_Orientation);
+        m_Delta = {0.0f, 0.0f, 0.0f};
         return 0;
     }
-    const Transform* Block = Header->Transform;
-    FEngineInstance* Instance = reinterpret_cast<FEngineInstance*>((size_t)(this->Instance));
-    if (Header->StartTime == 0.0f || (Header->LoopFlags & 0x40) != 0)
+    const Transform* block = header->transform;
+    EngineInstance* instance = reinterpret_cast<EngineInstance*>((size_t)(this->m_Instance));
+    if (header->startTime == 0.0f || (header->loopFlags & 0x40) != 0)
     {
-        if (Block != nullptr)
+        if (block != nullptr)
         {
-            Orientation = Block->Rotation;
-            Delta = Block->Translation;
-            return BitCast<unsigned long>(Block->Translation.x);
+            m_Orientation = block->rotation;
+            m_Delta = block->translation;
+            return BitCast<unsigned long>(block->translation.x);
         }
-        const Matrix* Orient = G_AnimEngine->GetInstanceOrientation((InstanceIndex)Instance);
-        Orientation = *Orient;
-        const Vector* Position = G_AnimEngine->GetInstancePosition((InstanceIndex)Instance);
-        Delta = *Position;
-        return (unsigned long)((size_t)Position);
+        const Matrix* orient = g_AnimEngine->GetInstanceOrientation((InstanceIndex)instance);
+        m_Orientation = *orient;
+        const Vector* position = g_AnimEngine->GetInstancePosition((InstanceIndex)instance);
+        m_Delta = *position;
+        return (unsigned long)((size_t)position);
     }
-    const unsigned char* KeyA = nullptr;
-    const unsigned char* KeyB = nullptr;
-    float Alpha = 0.0f;
-    Archetype->Sample(Time, &KeyA, &KeyB, &Alpha);
-    float Pose[7];
-    Interpolate(Pose, (const float*)KeyA,
-                                           (const float*)KeyB,
-                                           (double)Alpha);
-    const FPosQuatSample* const Sample = reinterpret_cast<const FPosQuatSample*>(Pose);
-    const double Factor = (double)(TranslationScale) * (double)(Scale);
-    Vector Pos;
-    Pos.x = (float)((double)(Sample->Pos.x) * Factor);
-    Pos.y = (float)((double)(Sample->Pos.y) * Factor);
-    Pos.z = (float)((double)(Sample->Pos.z) * Factor);
-    I3DMathEngine* Math = Acquire3DMathEngine();
-    Vector Xformed;
-    if (Block != nullptr)
+    const unsigned char* keyA = nullptr;
+    const unsigned char* keyB = nullptr;
+    float alpha = 0.0f;
+    m_Archetype->Sample(m_Time, &keyA, &keyB, &alpha);
+    float pose[7];
+    Interpolate(pose, (const float*)keyA,
+                                           (const float*)keyB,
+                                           (double)alpha);
+    const PosQuatSample* const sample = reinterpret_cast<const PosQuatSample*>(pose);
+    const double factor = (double)(m_TranslationScale) * (double)(m_Scale);
+    Vector pos;
+    pos.x = (float)((double)(sample->pos.x) * factor);
+    pos.y = (float)((double)(sample->pos.y) * factor);
+    pos.z = (float)((double)(sample->pos.z) * factor);
+    CI3DMathEngine* math = Acquire3DMathEngine();
+    Vector xformed;
+    if (block != nullptr)
     {
-        Orientation = Block->Rotation;
-        MathTransformMatrix(Math, &Xformed, &Orientation, &Pos);
-        Delta.x = Block->Translation.x - Xformed.x;
-        Delta.y = Block->Translation.y - Xformed.y;
-        Delta.z = Block->Translation.z - Xformed.z;
+        m_Orientation = block->rotation;
+        MathTransformMatrix(math, &xformed, &m_Orientation, &pos);
+        m_Delta.x = block->translation.x - xformed.x;
+        m_Delta.y = block->translation.y - xformed.y;
+        m_Delta.z = block->translation.z - xformed.z;
     }
     else
     {
-        Matrix QuatMatrix;
-        MathQuatToMatrix(Math, &QuatMatrix, &Sample->Quat);
-        Matrix Transposed;
-        Transposed.E[0][0] = QuatMatrix.E[0][0];
-        Transposed.E[0][1] = QuatMatrix.E[1][0];
-        Transposed.E[0][2] = QuatMatrix.E[2][0];
-        Transposed.E[1][0] = QuatMatrix.E[0][1];
-        Transposed.E[1][1] = QuatMatrix.E[1][1];
-        Transposed.E[1][2] = QuatMatrix.E[2][1];
-        Transposed.E[2][0] = QuatMatrix.E[0][2];
-        Transposed.E[2][1] = QuatMatrix.E[1][2];
-        Transposed.E[2][2] = QuatMatrix.E[2][2];
-        const Matrix* Orient = G_AnimEngine->GetInstanceOrientation((InstanceIndex)Instance);
-        Matrix Composed;
-        MathMulMatrix(Math, &Composed, Orient, &Transposed);
-        Orientation = Composed;
-        MathTransformMatrix(Math, &Xformed, &Orientation, &Pos);
-        const Vector* Position = G_AnimEngine->GetInstancePosition((InstanceIndex)Instance);
-        Delta.x = Position->x - Xformed.x;
-        Delta.y = Position->y - Xformed.y;
-        Delta.z = Position->z - Xformed.z;
+        Matrix quatMatrix;
+        MathQuatToMatrix(math, &quatMatrix, &sample->quat);
+        Matrix transposed;
+        transposed.e[0][0] = quatMatrix.e[0][0];
+        transposed.e[0][1] = quatMatrix.e[1][0];
+        transposed.e[0][2] = quatMatrix.e[2][0];
+        transposed.e[1][0] = quatMatrix.e[0][1];
+        transposed.e[1][1] = quatMatrix.e[1][1];
+        transposed.e[1][2] = quatMatrix.e[2][1];
+        transposed.e[2][0] = quatMatrix.e[0][2];
+        transposed.e[2][1] = quatMatrix.e[1][2];
+        transposed.e[2][2] = quatMatrix.e[2][2];
+        const Matrix* orient = g_AnimEngine->GetInstanceOrientation((InstanceIndex)instance);
+        Matrix composed;
+        MathMulMatrix(math, &composed, orient, &transposed);
+        m_Orientation = composed;
+        MathTransformMatrix(math, &xformed, &m_Orientation, &pos);
+        const Vector* position = g_AnimEngine->GetInstancePosition((InstanceIndex)instance);
+        m_Delta.x = position->x - xformed.x;
+        m_Delta.y = position->y - xformed.y;
+        m_Delta.z = position->z - xformed.z;
     }
-    return BitCast<unsigned long>(Delta.y);
+    return BitCast<unsigned long>(m_Delta.y);
 }
 
-static unsigned long ChannelPayloadBytesFromFlags(unsigned long Flags)
+static unsigned long ChannelPayloadBytesFromFlags(unsigned long flags)
 {
-    unsigned long Bytes = 0;
-    if ((Flags & G_ChannelFlagScalar) != 0)
-        Bytes = 4;
-    if ((Flags & G_ChannelFlagPosition) != 0)
-        Bytes += 0xC;
-    if ((Flags & G_ChannelFlagQuat) != 0)
-        Bytes += 0x10;
-    if ((Flags & G_ChannelFlagScalarOnly) != 0)
-        Bytes = 4;
-    if ((Flags & G_ChannelFlagCompQuat3) != 0)
-        Bytes += 6;
-    if ((Flags & G_ChannelFlagCompAxis) != 0)
-        Bytes += 6;
-    if ((Flags & G_ChannelFlagCompQuat4) != 0)
-        Bytes += 8;
-    return Bytes;
+    unsigned long bytes = 0;
+    if ((flags & CHANNEL_FLAG_SCALAR) != 0)
+        bytes = 4;
+    if ((flags & CHANNEL_FLAG_POSITION) != 0)
+        bytes += 0xC;
+    if ((flags & CHANNEL_FLAG_QUAT) != 0)
+        bytes += 0x10;
+    if ((flags & CHANNEL_FLAG_SCALAR_ONLY) != 0)
+        bytes = 4;
+    if ((flags & CHANNEL_FLAG_COMP_QUAT3) != 0)
+        bytes += 6;
+    if ((flags & CHANNEL_FLAG_COMP_AXIS) != 0)
+        bytes += 6;
+    if ((flags & CHANNEL_FLAG_COMP_QUAT4) != 0)
+        bytes += 8;
+    return bytes;
 }
 
 // FUN_0661adc0: slot 7 (+0x1C) of the base table and of types 2 / 4 / 6; type 1 calls it first.
-unsigned long FTypedChannel::BindMap(unsigned long* Map, void* Bind)
+unsigned long CTypedChannel::BindMap(unsigned long* map, void* bind)
 {
-    Kind = Map[0];
-    Sink = Map[1];
-    SinkContext = Map[2];
-    Instance = Map[3];
-    this->Bind = Bind;
-    if (Owner != nullptr)
+    m_Kind = map[0];
+    m_Sink = map[1];
+    m_SinkContext = map[2];
+    m_Instance = map[3];
+    this->m_Bind = bind;
+    if (m_Owner != nullptr)
         return 1;
-    unsigned long Flags = 0;
-    Archetype->GetFlags(&Flags);
-    const unsigned long Bytes = ChannelPayloadBytesFromFlags(Flags);
-    if (Kind == G_BindKindJoint && G_AnimEngine != nullptr)
+    unsigned long flags = 0;
+    m_Archetype->GetFlags(&flags);
+    const unsigned long bytes = ChannelPayloadBytesFromFlags(flags);
+    if (m_Kind == BIND_KIND_JOINT && g_AnimEngine != nullptr)
     {
-        FEngineJointBlock* Relative = G_AnimEngine->GetInstanceRelative(Instance);
-        unsigned long MixKind = 0;
-        if (Relative != nullptr)
+        EngineJointBlock* relative = g_AnimEngine->GetInstanceRelative(m_Instance);
+        unsigned long mixKind = 0;
+        if (relative != nullptr)
         {
-            const unsigned long Case = Relative->Type - 1;
-            if (Case == 0 || Case == 1)
-                MixKind = G_MixKindScalar;
-            else if (Case == 2)
-                MixKind = 2;
-            else if (Case == 4)
-                MixKind = G_MixKindVec3;
-            else if (Case == 3)
-                MixKind = G_MixKindQuat;
-            else if (Case == 5)
-                MixKind = G_MixKindPosQuat;
+            const unsigned long caseValue = relative->type - 1;
+            if (caseValue == 0 || caseValue == 1)
+                mixKind = MIX_KIND_SCALAR;
+            else if (caseValue == 2)
+                mixKind = 2;
+            else if (caseValue == 4)
+                mixKind = MIX_KIND_VEC3;
+            else if (caseValue == 3)
+                mixKind = MIX_KIND_QUAT;
+            else if (caseValue == 5)
+                mixKind = MIX_KIND_POS_QUAT;
         }
-        if (MixKind * 4 == Bytes)
+        if (mixKind * 4 == bytes)
             return 1;
         return 0;
     }
-    if (Kind == G_BindKindRoot)
-        return Flags == G_ChannelFlagScalarOnly ? 1 : 0;
-    return Bytes == 0x1C ? 1 : 0;
+    if (m_Kind == BIND_KIND_ROOT)
+        return flags == CHANNEL_FLAG_SCALAR_ONLY ? 1 : 0;
+    return bytes == 0x1C ? 1 : 0;
 }
 
-unsigned long FScalarTypedChannel::BindMap(unsigned long* Map, void* Bind)
+unsigned long CScalarTypedChannel::BindMap(unsigned long* map, void* bind)
 {
-    const unsigned long bBound = FTypedChannel::BindMap(Map, Bind);
-    if (bBound != 0)
+    const unsigned long bound = CTypedChannel::BindMap(map, bind);
+    if (bound != 0)
     {
-        FEngineJointBlock* Relative = G_AnimEngine->GetInstanceRelative(Map[3]);
-        if (Relative != nullptr)
-            JointType = Relative->Type;
+        EngineJointBlock* relative = g_AnimEngine->GetInstanceRelative(map[3]);
+        if (relative != nullptr)
+            m_JointType = relative->type;
     }
-    return bBound;
+    return bound;
 }
 
-unsigned long FTypedChannel::GetType()
+unsigned long CTypedChannel::GetType()
 {
     return 8;
 }
 
-unsigned long FScalarTypedChannel::GetType()
+unsigned long CScalarTypedChannel::GetType()
 {
     return 1;
 }
 
-unsigned long FVectorTypedChannel::GetType()
+unsigned long CVectorTypedChannel::GetType()
 {
     return 2;
 }
 
-unsigned long FQuatTypedChannel::GetType()
+unsigned long CQuatTypedChannel::GetType()
 {
     return 4;
 }
 
-unsigned long FScalarTypedChannel::InterpolatePose(float* Out, const float* A, const float* B, double Alpha)
+unsigned long CScalarTypedChannel::InterpolatePose(float* out, const float* a, const float* b, double alpha)
 {
 
-    const double Left = A[0];
-    const double Right = B[0];
-    double Sum = 0.0;
+    const double left = a[0];
+    const double right = b[0];
+    double sum = 0.0;
 
-    if (JointType == kJointTypeRev)
+    if (m_JointType == JOINT_TYPE_REV)
     {
-        const double Delta = Right - Left;
-        const double NegPi = (double)(-3.14159274f);
-        const double Pi = (double)(3.14159274f);
-        const double TwoPi = (double)(6.28318548f);
-        double Target = Right;
-        if (Delta < NegPi)
-            Target = Right + TwoPi;
-        else if (Delta > Pi)
-            Target = Right - TwoPi;
-        Sum = (Target - Left) * Alpha + Left;
+        const double delta = right - left;
+        const double negPi = (double)(-3.14159274f);
+        const double pi = (double)(3.14159274f);
+        const double twoPi = (double)(6.28318548f);
+        double target = right;
+        if (delta < negPi)
+            target = right + twoPi;
+        else if (delta > pi)
+            target = right - twoPi;
+        sum = (target - left) * alpha + left;
     }
     else
-        Sum = (Right - Left) * Alpha + Left;
-    Out[0] = (float)Sum;
-    Out[0] = Scale * Out[0];
+        sum = (right - left) * alpha + left;
+    out[0] = (float)sum;
+    out[0] = m_Scale * out[0];
 
-    return (unsigned long)((size_t)Out);
+    return (unsigned long)((size_t)out);
 }
 
-unsigned long FQuatTypedChannel::InterpolatePose(float* Out, const float* Left, const float* Right, double Alpha)
+unsigned long CQuatTypedChannel::InterpolatePose(float* out, const float* left, const float* right, double alpha)
 {
-    Quaternion RightCopy = {Right[0], Right[1], Right[2], Right[3]};
-    Quaternion LeftCopy = {Left[0], Left[1], Left[2], Left[3]};
-    I3DMathEngine* Math = Acquire3DMathEngine();
-    Quaternion Result;
-    MathQuatSlerp(Math, &Result, &LeftCopy, &RightCopy, (float)Alpha);
-    Out[0] = Result.w;
-    Out[1] = Result.x;
-    Out[2] = Result.y;
-    Out[3] = Result.z;
-    const unsigned long ScaleBits = BitCast<unsigned long>(Scale);
-    if (ScaleBits == 0x3F800000)
-        return (unsigned long)((size_t)Out);
-    Result = {1.0f, 0.0f, 0.0f, 0.0f};
-    MathQuatSlerp(Math, &LeftCopy, &Result, reinterpret_cast<const Quaternion*>(Out), Scale);
-    Out[0] = LeftCopy.w;
-    Out[1] = LeftCopy.x;
-    Out[2] = LeftCopy.y;
-    Out[3] = LeftCopy.z;
-    return (unsigned long)((size_t)Out);
+    Quaternion rightCopy = {right[0], right[1], right[2], right[3]};
+    Quaternion leftCopy = {left[0], left[1], left[2], left[3]};
+    CI3DMathEngine* math = Acquire3DMathEngine();
+    Quaternion result;
+    MathQuatSlerp(math, &result, &leftCopy, &rightCopy, (float)alpha);
+    out[0] = result.w;
+    out[1] = result.x;
+    out[2] = result.y;
+    out[3] = result.z;
+    const unsigned long scaleBits = BitCast<unsigned long>(m_Scale);
+    if (scaleBits == 0x3F800000)
+        return (unsigned long)((size_t)out);
+    result = {1.0f, 0.0f, 0.0f, 0.0f};
+    MathQuatSlerp(math, &leftCopy, &result, reinterpret_cast<const Quaternion*>(out), m_Scale);
+    out[0] = leftCopy.w;
+    out[1] = leftCopy.x;
+    out[2] = leftCopy.y;
+    out[3] = leftCopy.z;
+    return (unsigned long)((size_t)out);
 }
 
-unsigned long FVectorTypedChannel::InterpolatePose(float* Out, const float* A, const float* B, double Alpha)
+unsigned long CVectorTypedChannel::InterpolatePose(float* out, const float* a, const float* b, double alpha)
 {
-    const double D0 = (double)(B[0]) - (double)(A[0]);
-    const double D1 = (double)(B[1]) - (double)(A[1]);
-    const float D2 = (float)((double)(B[2]) - (double)(A[2]));
-    const float Blend = (float)Alpha;
-    const float T0 = (float)(D0 * (double)Blend);
-    const double T1 = D1 * (double)Blend;
-    const double T2 = (double)D2 * (double)Blend;
-    const float Out0 = (float)((double)T0 + (double)(A[0]));
-    const float Out1 = (float)(T1 + (double)(A[1]));
-    const float Out2 = (float)(T2 + (double)(A[2]));
-    Out[0] = Out0;
-    Out[1] = Out1;
-    Out[2] = Out2;
-    const double Factor = (double)(TranslationScale) * (double)(Scale);
-    Out[0] = (float)(Factor * (double)(Out[0]));
-    Out[1] = (float)(Factor * (double)(Out[1]));
-    Out[2] = (float)(Factor * (double)(Out[2]));
-    return (unsigned long)((size_t)Out);
+    const double d0 = (double)(b[0]) - (double)(a[0]);
+    const double d1 = (double)(b[1]) - (double)(a[1]);
+    const float d2 = (float)((double)(b[2]) - (double)(a[2]));
+    const float blend = (float)alpha;
+    const float t0 = (float)(d0 * (double)blend);
+    const double t1 = d1 * (double)blend;
+    const double t2 = (double)d2 * (double)blend;
+    const float out0 = (float)((double)t0 + (double)(a[0]));
+    const float out1 = (float)(t1 + (double)(a[1]));
+    const float out2 = (float)(t2 + (double)(a[2]));
+    out[0] = out0;
+    out[1] = out1;
+    out[2] = out2;
+    const double factor = (double)(m_TranslationScale) * (double)(m_Scale);
+    out[0] = (float)(factor * (double)(out[0]));
+    out[1] = (float)(factor * (double)(out[1]));
+    out[2] = (float)(factor * (double)(out[2]));
+    return (unsigned long)((size_t)out);
 }
 
 // The base table's empty slots (066294ac): LAB_0661b820 / 0661b810 / 06612160 / 0661ad30 are a
 // bare RET n and leave EAX unset (void in the original); the port returns 0 in its place.
-unsigned long FTypedChannel::Apply(const float* Left, const float* Right, double Alpha)
+unsigned long CTypedChannel::Apply(const float* left, const float* right, double alpha)
 {
-    (void)Left;
-    (void)Right;
-    (void)Alpha;
+    (void)left;
+    (void)right;
+    (void)alpha;
     return 0;
 }
 
 // LAB_0661b820: slots 0 and 3 of the base table, one bare RET 14h; InterpolatePose has the same
 // body and is folded with it by the linker.
-unsigned long FTypedChannel::Interpolate(float* Out, const float* Left, const float* Right, double Alpha)
+unsigned long CTypedChannel::Interpolate(float* out, const float* left, const float* right, double alpha)
 {
-    (void)Out;
-    (void)Left;
-    (void)Right;
-    (void)Alpha;
+    (void)out;
+    (void)left;
+    (void)right;
+    (void)alpha;
     return 0;
 }
 
-unsigned long FTypedChannel::InterpolatePose(float* Out, const float* Left, const float* Right, double Alpha)
+unsigned long CTypedChannel::InterpolatePose(float* out, const float* left, const float* right, double alpha)
 {
-    (void)Out;
-    (void)Left;
-    (void)Right;
-    (void)Alpha;
+    (void)out;
+    (void)left;
+    (void)right;
+    (void)alpha;
     return 0;
 }
 
-unsigned long FTypedChannel::CopySampled(float* Out)
+unsigned long CTypedChannel::CopySampled(float* out)
 {
-    void* A = Out;
-    (void)A;
+    void* a = out;
+    (void)a;
     return 0;
 }
 
-unsigned long FTypedChannel::TouchMapped(Vector* A, Vector* B)
+unsigned long CTypedChannel::TouchMapped(Vector* a, Vector* b)
 {
-    (void)A;
-    (void)B;
+    (void)a;
+    (void)b;
     return 0;
 }
 
 // LAB_06612170: slot 0x38 of every table except type-6's. Type-6's LAB_0661bd30 shows the
 // second argument is a float, so the slot uses that one signature.
-unsigned long FTypedChannel::Step(Vector* Out, float Dt)
+unsigned long CTypedChannel::Step(Vector* out, float dt)
 {
-    (void)Dt;
-    if (Out == nullptr)
+    (void)dt;
+    if (out == nullptr)
         return 0;
-    *Out = {0.0f, 0.0f, 0.0f};
+    *out = {0.0f, 0.0f, 0.0f};
     return 0;
 }
 
 // FUN_0661af70: header[0] is the start time.
-unsigned long DACOM_API FTypedChannel::TimePlayable(const float* Time)
+unsigned long DACOM_API CTypedChannel::TimePlayable(const float* time)
 {
-    const unsigned long Bits = BitCast<unsigned long>(*Time);
-    if (Bits == 0xBF800000)
+    const unsigned long bits = BitCast<unsigned long>(*time);
+    if (bits == 0xBF800000)
         return 1;
-    if (*Time == 0.0f)
+    if (*time == 0.0f)
         return 1;
-    if (Bits == 0xC0000000)
+    if (bits == 0xC0000000)
         return 1;
-    float Duration = 0.0f;
-    Archetype->GetDuration(&Duration);
-    if (!(*Time <= Duration))
+    float duration = 0.0f;
+    m_Archetype->GetDuration(&duration);
+    if (!(*time <= duration))
         return 0;
-    if (!(*Time >= 0.0f))
+    if (!(*time >= 0.0f))
         return 0;
     return 1;
 }
 
 // FUN_0661ad90.
-unsigned long DACOM_API FTypedChannel::TryBindIfTimeValid(const FPlayHeader* Header)
+unsigned long DACOM_API CTypedChannel::TryBindIfTimeValid(const PlayHeader* header)
 {
-    const unsigned long Ok = TimePlayable(&Header->StartTime);
-    if (Ok != 0)
-        BindHeader(Header);
-    return Ok;
+    const unsigned long ok = TimePlayable(&header->startTime);
+    if (ok != 0)
+        BindHeader(header);
+    return ok;
 }
 
-// FUN_0661b070: pose the channel at its current time -- or, once it has stopped (PlayFlags
+// FUN_0661b070: pose the channel at its current time -- or, once it has stopped (m_PlayFlags
 // bit 1), at the end it ran into -- without advancing it.
-void FTypedChannel::ApplyFromArchetype()
+void CTypedChannel::ApplyFromArchetype()
 {
-    PlayFlags |= G_ChannelPlayFlag;
-    if (Archetype == nullptr)
+    m_PlayFlags |= CHANNEL_PLAY_FLAG;
+    if (m_Archetype == nullptr)
         return;
-    unsigned long Flags = 0;
-    Archetype->GetFlags(&Flags);
-    if (Flags == G_ChannelFlagScalarOnly)
+    unsigned long flags = 0;
+    m_Archetype->GetFlags(&flags);
+    if (flags == CHANNEL_FLAG_SCALAR_ONLY)
         return;
-    float Time = this->Time;
-    if ((PlayFlags & G_ChannelBlendFlag) != 0)
+    float time = this->m_Time;
+    if ((m_PlayFlags & CHANNEL_BLEND_FLAG) != 0)
     {
         // Greater, equal and unordered Rate all take Duration; only Rate < 0 gives 0.
-        if (Rate < 0.0f)
-            Time = 0.0f;
+        if (m_Rate < 0.0f)
+            time = 0.0f;
         else
         {
-            float Duration = 0.0f;
-            Archetype->GetDuration(&Duration);
-            Time = Duration;
+            float duration = 0.0f;
+            m_Archetype->GetDuration(&duration);
+            time = duration;
         }
     }
-    const unsigned char* Left = nullptr;
-    const unsigned char* Right = nullptr;
-    float Alpha = 0.0f;
-    Archetype->Sample(Time, &Left, &Right, &Alpha);
+    const unsigned char* left = nullptr;
+    const unsigned char* right = nullptr;
+    float alpha = 0.0f;
+    m_Archetype->Sample(time, &left, &right, &alpha);
     // Retail pushes Alpha as a double here.
-    Apply((const float*)Left,
-                                     (const float*)Right, Alpha);
+    Apply((const float*)left,
+                                     (const float*)right, alpha);
 }
 
 // FUN_0661b120: gather the archetype keys between T0 and T1 into Buf, recursing across the
 // end of a looping or ping-pong channel.
-unsigned long FTypedChannel::Collect(float T0, float T1, unsigned long Mode, float* Buf,
-                                     unsigned long Cap, unsigned long* Count)
+unsigned long CTypedChannel::Collect(float t0, float t1, unsigned long mode, float* buf,
+                                     unsigned long cap, unsigned long* count)
 {
-    float Duration = 0.0f;
-    Archetype->GetDuration(&Duration);
-    unsigned long Found = 0;
+    float duration = 0.0f;
+    m_Archetype->GetDuration(&duration);
+    unsigned long found = 0;
 
     // An unordered Rate counts as forward (>= 0).
-    unsigned char bWrap = 0;
-    if (!(Rate < 0.0f))
+    unsigned char wrap = 0;
+    if (!(m_Rate < 0.0f))
     {
-        if (!(T1 < Duration || T1 != T1))
-            bWrap = 1;
+        if (!(t1 < duration || t1 != t1))
+            wrap = 1;
     }
-    else if (T1 <= 0.0f)
-        bWrap = 1;
+    else if (t1 <= 0.0f)
+        wrap = 1;
 
-    if (bWrap == 0)
+    if (wrap == 0)
     {
-        Found = 0;
-        if ((Mode & G_CollectIncludeStart) != 0)
+        found = 0;
+        if ((mode & COLLECT_INCLUDE_START) != 0)
         {
-            Archetype->CollectAt(T0, Buf, Cap, &Found);
-            *Count += Found;
+            m_Archetype->CollectAt(t0, buf, cap, &found);
+            *count += found;
         }
-        if (T0 != T1)
+        if (t0 != t1)
         {
-            Found = 0;
-            Archetype->CollectRange(T0, T1, Buf + *Count * 2, Cap - *Count, &Found);
-            *Count += Found;
-            if ((Mode & G_CollectIncludeEnd) != 0)
+            found = 0;
+            m_Archetype->CollectRange(t0, t1, buf + *count * 2, cap - *count, &found);
+            *count += found;
+            if ((mode & COLLECT_INCLUDE_END) != 0)
             {
-                Found = 0;
-                Archetype->CollectAt(T1, Buf + *Count * 2, Cap - *Count, &Found);
-                *Count += Found;
+                found = 0;
+                m_Archetype->CollectAt(t1, buf + *count * 2, cap - *count, &found);
+                *count += found;
             }
         }
-        Time = T1;
+        m_Time = t1;
         return 0;
     }
 
     // The span up to the end the channel is running towards.
-    float Span = 0.0f;
-    if (Rate < 0.0f)
-        Span = -T0;
+    float span = 0.0f;
+    if (m_Rate < 0.0f)
+        span = -t0;
     else
-        Span = (float)((double)Duration - T0);
-    Found = 0;
-    if ((Mode & G_CollectIncludeStart) != 0)
+        span = (float)((double)duration - t0);
+    found = 0;
+    if ((mode & COLLECT_INCLUDE_START) != 0)
     {
-        Archetype->CollectAt(T0, Buf, Cap, &Found);
-        *Count += Found;
+        m_Archetype->CollectAt(t0, buf, cap, &found);
+        *count += found;
     }
     // Retail does not clear Found before either of the two calls below.
-    if (Span != 0.0f)
+    if (span != 0.0f)
     {
-        const float EndTime = (float)((double)Span + T0);
-        Archetype->CollectRange(T0, EndTime, Buf + *Count * 2, Cap - *Count, &Found);
-        *Count += Found;
-        if ((Mode & G_CollectIncludeEnd) != 0)
+        const float endTime = (float)((double)span + t0);
+        m_Archetype->CollectRange(t0, endTime, buf + *count * 2, cap - *count, &found);
+        *count += found;
+        if ((mode & COLLECT_INCLUDE_END) != 0)
         {
-            Archetype->CollectAt(EndTime, Buf + *Count * 2, Cap - *Count, &Found);
-            *Count += Found;
+            m_Archetype->CollectAt(endTime, buf + *count * 2, cap - *count, &found);
+            *count += found;
         }
     }
 
-    const unsigned long Loop = LoopFlags;
-    const bool bForward = !(Rate < 0.0f);
-    if ((Loop & G_LoopFlagLoop) != 0)
+    const unsigned long loop = m_LoopFlags;
+    const bool forward = !(m_Rate < 0.0f);
+    if ((loop & LOOP_FLAG_LOOP) != 0)
     {
-        Found = 0;
-        if (bForward)
-            Collect(0.0f, (float)((double)T1 - Duration), G_CollectIncludeStart | G_CollectIncludeEnd,
-                    Buf + *Count * 2, Cap - *Count, &Found);
+        found = 0;
+        if (forward)
+            Collect(0.0f, (float)((double)t1 - duration), COLLECT_INCLUDE_START | COLLECT_INCLUDE_END,
+                    buf + *count * 2, cap - *count, &found);
         else
-            Collect(Duration, (float)((double)Duration + T1), G_CollectIncludeStart | G_CollectIncludeEnd,
-                    Buf + *Count * 2, Cap - *Count, &Found);
-        *Count += Found;
+            Collect(duration, (float)((double)duration + t1), COLLECT_INCLUDE_START | COLLECT_INCLUDE_END,
+                    buf + *count * 2, cap - *count, &found);
+        *count += found;
         return 0;
     }
-    if ((Loop & G_LoopFlagPingPong) != 0)
+    if ((loop & LOOP_FLAG_PING_PONG) != 0)
     {
-        const float Turn = bForward ? Duration : 0.0f;
-        Rate = -Rate;
-        Found = 0;
-        Collect(Turn, (float)((double)Turn - T1), G_CollectIncludeEnd,
-                Buf + *Count * 2, Cap - *Count, &Found);
-        *Count += Found;
+        const float turn = forward ? duration : 0.0f;
+        m_Rate = -m_Rate;
+        found = 0;
+        Collect(turn, (float)((double)turn - t1), COLLECT_INCLUDE_END,
+                buf + *count * 2, cap - *count, &found);
+        *count += found;
         return 0;
     }
-    Time = bForward ? Duration : 0.0f;
-    PlayFlags |= G_ChannelBlendFlag;
+    m_Time = forward ? duration : 0.0f;
+    m_PlayFlags |= CHANNEL_BLEND_FLAG;
     return 1;
 }
 
 // FUN_0661b420: advance the channel by Dt * Rate and pose it. Answers 1
 // when a non-looping channel has run off its end this tick and nothing has posed it since
-// (PlayFlags bit 0 clear); an owner-driven channel answers whatever its owner does.
-unsigned long FTypedChannel::Tick(float Dt)
+// (m_PlayFlags bit 0 clear); an owner-driven channel answers whatever its owner does.
+unsigned long CTypedChannel::Tick(float dt)
 {
-    unsigned long Result = 0;
-    PlayFlags |= G_ChannelHoldFlag;
-    if ((PlayFlags & (G_ChannelPlayFlag | G_ChannelBlendFlag)) != 0)
+    unsigned long result = 0;
+    m_PlayFlags |= CHANNEL_HOLD_FLAG;
+    if ((m_PlayFlags & (CHANNEL_PLAY_FLAG | CHANNEL_BLEND_FLAG)) != 0)
         return 0;
 
-    const float OldTime = Time;
-    const float NewTime = (float)((double)Dt * Rate + Time);
-    Time = NewTime;
+    const float oldTime = m_Time;
+    const float newTime = (float)((double)dt * m_Rate + m_Time);
+    m_Time = newTime;
 
-    if (this->Owner != nullptr)
+    if (this->m_Owner != nullptr)
     {
-        float* Sampled = GetSampled();
-        IChannelOwner* Owner = this->Owner;
-        return (unsigned long)(Owner->Apply(
-            Sampled, (unsigned long)((size_t)this),
-            BindDesc(), NewTime));
+        float* sampled = GetSampled();
+        IChannelOwner* owner = this->m_Owner;
+        return (unsigned long)(owner->Apply(
+            sampled, (unsigned long)((size_t)this),
+            BindDesc(), newTime));
     }
 
-    unsigned long Flags = 0;
-    Archetype->GetFlags(&Flags);
-    if (Flags == G_ChannelFlagScalarOnly)
+    unsigned long flags = 0;
+    m_Archetype->GetFlags(&flags);
+    if (flags == CHANNEL_FLAG_SCALAR_ONLY)
     {
-        float Keys[0x40][2];
-        unsigned long KeyCount = 0;
-        Result = Collect(OldTime, Time, G_CollectIncludeStart | G_CollectIncludeEnd, &Keys[0][0], 0x40, &KeyCount);
-        if (KeyCount == 0)
-            return Result;
-        IChannelSink* Sink = reinterpret_cast<IChannelSink*>(this->Sink);
-        if (Sink == nullptr)
-            return Result;
-        FChannelKeyBatch Batch;
-        Batch.Count = KeyCount;
+        float keys[0x40][2];
+        unsigned long keyCount = 0;
+        result = Collect(oldTime, m_Time, COLLECT_INCLUDE_START | COLLECT_INCLUDE_END, &keys[0][0], 0x40, &keyCount);
+        if (keyCount == 0)
+            return result;
+        IChannelSink* sink = reinterpret_cast<IChannelSink*>(this->m_Sink);
+        if (sink == nullptr)
+            return result;
+        ChannelKeyBatch batch;
+        batch.count = keyCount;
         // Retail copies (count & 0x1FFFFFFF) * 2 dwords.
-        std::memcpy(Batch.Keys, Keys, (KeyCount & 0x1FFFFFFF) * 2 * sizeof(float));
-        Sink->OnKeys((unsigned long)((size_t)this),
-                        (void*)((size_t)(SinkContext)),
-                        &Batch);
-        return Result;
+        std::memcpy(batch.keys, keys, (keyCount & 0x1FFFFFFF) * 2 * sizeof(float));
+        sink->OnKeys((unsigned long)((size_t)this),
+                        (void*)((size_t)(m_SinkContext)),
+                        &batch);
+        return result;
     }
 
-    float Duration = 0.0f;
-    Archetype->GetDuration(&Duration);
+    float duration = 0.0f;
+    m_Archetype->GetDuration(&duration);
     // Rate >= 0 and unordered take Duration - Time.
-    const double Remaining = Rate < 0.0f
-                                 ? (double)(Time)
-                                 : (double)Duration - Time;
+    const double remaining = m_Rate < 0.0f
+                                 ? (double)(m_Time)
+                                 : (double)duration - m_Time;
     // "Greater" and unordered go straight to sampling.
-    if (Remaining <= 0.0)
+    if (remaining <= 0.0)
     {
-        unsigned long Wraps = 0;
-        if (Duration != 0.0f)
+        unsigned long wraps = 0;
+        if (duration != 0.0f)
         {
             // _ftol, then the absolute value of the low dword.
-            const long Low = (long)((long long)(Remaining / Duration));
-            Wraps = (unsigned long)((Low ^ (Low >> 31)) - (Low >> 31));
+            const long low = (long)((long long)(remaining / duration));
+            wraps = (unsigned long)((low ^ (low >> 31)) - (low >> 31));
         }
-        const float Frac = (float)(std::fabs(Remaining) -
-                                              (double)Wraps * Duration);
-        const unsigned long Loop = LoopFlags;
-        FPlayHeader Header;
-        if ((Loop & G_LoopFlagLoop) != 0)
+        const float frac = (float)(std::fabs(remaining) -
+                                              (double)wraps * duration);
+        const unsigned long loop = m_LoopFlags;
+        PlayHeader header;
+        if ((loop & LOOP_FLAG_LOOP) != 0)
         {
             // The applied pose (orientation, then position) and the matrix QuaternionToMatrix
             // writes, which is copied over the orientation.
-            Transform Frame;
-            Matrix Rebuilt;
-            if (Kind == G_BindKindObject)
+            Transform frame;
+            Matrix rebuilt;
+            if (m_Kind == BIND_KIND_OBJECT)
             {
-                const unsigned char bLast = Rate < 0.0f ? 0 : 1;
-                const unsigned char* FrameData = nullptr;
-                Archetype->GetFrame(bLast, &FrameData);
+                const unsigned char last = m_Rate < 0.0f ? 0 : 1;
+                const unsigned char* frameData = nullptr;
+                m_Archetype->GetFrame(last, &frameData);
                 Apply(
-                    (const float*)FrameData,
-                    (const float*)FrameData,
-                    (double)Dt);
+                    (const float*)frameData,
+                    (const float*)frameData,
+                    (double)dt);
                 // Retail reads +0x78 / +0x84 straight off the object, whatever its class.
-                FPosQuatTypedChannel* Pose = static_cast<FPosQuatTypedChannel*>(this);
-                Frame.Translation = Pose->AppliedPos;
-                I3DMathEngine* Math = Acquire3DMathEngine();
-                Math->QuaternionToMatrix(Rebuilt, Pose->AppliedQuat);
-                Frame.Rotation = Rebuilt;
-                IChannelSink* Sink = reinterpret_cast<IChannelSink*>(this->Sink);
-                if (Sink != nullptr)
+                CPosQuatTypedChannel* pose = static_cast<CPosQuatTypedChannel*>(this);
+                frame.translation = pose->m_AppliedPos;
+                CI3DMathEngine* math = Acquire3DMathEngine();
+                math->QuaternionToMatrix(rebuilt, pose->m_AppliedQuat);
+                frame.rotation = rebuilt;
+                IChannelSink* sink = reinterpret_cast<IChannelSink*>(this->m_Sink);
+                if (sink != nullptr)
                 {
-                    Sink->OnLoop((unsigned long)((size_t)this),
-                                     &Frame,
-                                     (void*)((size_t)(SinkContext)));
+                    sink->OnLoop((unsigned long)((size_t)this),
+                                     &frame,
+                                     (void*)((size_t)(m_SinkContext)));
                 }
             }
             // Rebind at the start the channel wraps back to.
-            float StartTime = 0.0f;
-            if (Rate < 0.0f)
-                StartTime = Duration;
-            Header.StartTime = StartTime;
-            Header.LoopFlags = Loop;
-            Header.Rate = Rate;
-            Header.BlendDuration = 0.0f;
-            BitCopy(Header.Scale, Scale); // may hold a SetUser dword
-            Header.TranslationScale = TranslationScale;
-            Header.Transform = Kind == G_BindKindObject ? &Frame : nullptr;
-            BindHeader(&Header);
+            float startTime = 0.0f;
+            if (m_Rate < 0.0f)
+                startTime = duration;
+            header.startTime = startTime;
+            header.loopFlags = loop;
+            header.rate = m_Rate;
+            header.blendDuration = 0.0f;
+            BitCopy(header.scale, m_Scale); // may hold a SetUser dword
+            header.translationScale = m_TranslationScale;
+            header.transform = m_Kind == BIND_KIND_OBJECT ? &frame : nullptr;
+            BindHeader(&header);
             // Rate >= 0 or unordered takes Frac.
-            if (Duration != 0.0f)
+            if (duration != 0.0f)
             {
-                if (Rate < 0.0f)
-                    Time = (float)((double)Duration - Frac);
+                if (m_Rate < 0.0f)
+                    m_Time = (float)((double)duration - frac);
                 else
-                    Time = Frac;
+                    m_Time = frac;
             }
         }
-        else if ((Loop & G_LoopFlagPingPong) != 0)
+        else if ((loop & LOOP_FLAG_PING_PONG) != 0)
         {
             // Ping-pong: an odd number of wraps keeps the direction, an even one reverses it.
-            float NewRate = Rate;
-            if ((Wraps & 1) == 0)
-                NewRate = -NewRate;
-            float StartTime = Frac;
-            if (NewRate < 0.0f)
-                StartTime = (float)((double)Duration - Frac);
-            Header.StartTime = StartTime;
-            Header.LoopFlags = Loop;
-            Header.Rate = NewRate;
-            Header.BlendDuration = 0.0f;
-            BitCopy(Header.Scale, Scale); // may hold a SetUser dword
-            Header.TranslationScale = TranslationScale;
-            Header.Transform = nullptr;
-            BindHeader(&Header);
+            float newRate = m_Rate;
+            if ((wraps & 1) == 0)
+                newRate = -newRate;
+            float startTime = frac;
+            if (newRate < 0.0f)
+                startTime = (float)((double)duration - frac);
+            header.startTime = startTime;
+            header.loopFlags = loop;
+            header.rate = newRate;
+            header.blendDuration = 0.0f;
+            BitCopy(header.scale, m_Scale); // may hold a SetUser dword
+            header.translationScale = m_TranslationScale;
+            header.transform = nullptr;
+            BindHeader(&header);
         }
         else
         {
-            Time = Rate < 0.0f ? 0.0f : Duration;
-            PlayFlags |= G_ChannelBlendFlag;
-            if ((PlayFlags & G_ChannelPlayFlag) == 0)
-                Result = 1;
+            m_Time = m_Rate < 0.0f ? 0.0f : duration;
+            m_PlayFlags |= CHANNEL_BLEND_FLAG;
+            if ((m_PlayFlags & CHANNEL_PLAY_FLAG) == 0)
+                result = 1;
         }
     }
 
-    const unsigned char* Left = nullptr;
-    const unsigned char* Right = nullptr;
-    float Alpha = 0.0f;
-    Archetype->Sample(Time, &Left, &Right, &Alpha);
-    Apply((const float*)Left,
-                                     (const float*)Right,
-                                     (double)Alpha);
-    return Result;
+    const unsigned char* left = nullptr;
+    const unsigned char* right = nullptr;
+    float alpha = 0.0f;
+    m_Archetype->Sample(m_Time, &left, &right, &alpha);
+    Apply((const float*)left,
+                                     (const float*)right,
+                                     (double)alpha);
+    return result;
 }
 
 // LAB_0661caf0, the type-6 table's slot 8 (+0x20, .rdata:06629110).
-unsigned long FPosQuatTypedChannel::SetOverlayPos(const Vector* Target)
+unsigned long CPosQuatTypedChannel::SetOverlayPos(const Vector* target)
 {
-    if (Kind != G_BindKindObject)
+    if (m_Kind != BIND_KIND_OBJECT)
         return 0;
-    const float* KeyA = nullptr;
-    const float* KeyB = nullptr;
-    float Alpha = 0.0f;
-    Archetype->Sample(Time, (const unsigned char**)(&KeyA),
-                            (const unsigned char**)(&KeyB), &Alpha);
-    const double D0 = (double)(KeyB[0]) - (double)(KeyA[0]);
-    const double D1 = (double)(KeyB[1]) - (double)(KeyA[1]);
-    const float D2 = KeyB[2] - KeyA[2];
-    const float V0 = (float)(D0 * (double)Alpha);
-    const float P0 = V0 + KeyA[0];
-    const float P1 = (float)(D1 * (double)Alpha + (double)(KeyA[1]));
-    const double P2 = (double)D2 * (double)Alpha + (double)(KeyA[2]);
-    const float P0Scaled = P0 * Scale;
-    const float P1Scaled = P1 * Scale;
-    const double P2Scaled = P2 * (double)(Scale);
-    Vector Pos = {P0Scaled * TranslationScale, P1Scaled * TranslationScale, (float)(P2Scaled * (double)(TranslationScale))};
-    Vector Xformed;
-    MathTransformMatrix(Acquire3DMathEngine(), &Xformed, &Orientation, &Pos);
-    Delta.x = Target->x - Xformed.x;
-    Delta.y = Target->y - Xformed.y;
-    Delta.z = Target->z - Xformed.z;
-    AppliedPos = *Target;
-    return BitCast<unsigned long>(Target->z);
+    const float* keyA = nullptr;
+    const float* keyB = nullptr;
+    float alpha = 0.0f;
+    m_Archetype->Sample(m_Time, (const unsigned char**)(&keyA),
+                            (const unsigned char**)(&keyB), &alpha);
+    const double d0 = (double)(keyB[0]) - (double)(keyA[0]);
+    const double d1 = (double)(keyB[1]) - (double)(keyA[1]);
+    const float d2 = keyB[2] - keyA[2];
+    const float v0 = (float)(d0 * (double)alpha);
+    const float p0 = v0 + keyA[0];
+    const float p1 = (float)(d1 * (double)alpha + (double)(keyA[1]));
+    const double p2 = (double)d2 * (double)alpha + (double)(keyA[2]);
+    const float p0Scaled = p0 * m_Scale;
+    const float p1Scaled = p1 * m_Scale;
+    const double p2Scaled = p2 * (double)(m_Scale);
+    Vector pos = {p0Scaled * m_TranslationScale, p1Scaled * m_TranslationScale, (float)(p2Scaled * (double)(m_TranslationScale))};
+    Vector xformed;
+    MathTransformMatrix(Acquire3DMathEngine(), &xformed, &m_Orientation, &pos);
+    m_Delta.x = target->x - xformed.x;
+    m_Delta.y = target->y - xformed.y;
+    m_Delta.z = target->z - xformed.z;
+    m_AppliedPos = *target;
+    return BitCast<unsigned long>(target->z);
 }
 
 // LAB_0661bc80: lerp position, slerp quaternion (3DMath +0x58). Not IK.
-unsigned long FPosQuatTypedChannel::InterpolatePose(float* Out, const float* Left, const float* Right, double Alpha)
+unsigned long CPosQuatTypedChannel::InterpolatePose(float* out, const float* left, const float* right, double alpha)
 {
-    FPosQuatSample* const OutPose = reinterpret_cast<FPosQuatSample*>(Out);
-    const FPosQuatSample* const LeftPose = reinterpret_cast<const FPosQuatSample*>(Left);
-    const FPosQuatSample* const RightPose = reinterpret_cast<const FPosQuatSample*>(Right);
-    OutPose->Pos.x = (float)(((double)(RightPose->Pos.x) - LeftPose->Pos.x) * Alpha + LeftPose->Pos.x);
-    OutPose->Pos.y = (float)(((double)(RightPose->Pos.y) - LeftPose->Pos.y) * Alpha + LeftPose->Pos.y);
-    OutPose->Pos.z = (float)(((double)(RightPose->Pos.z) - LeftPose->Pos.z) * Alpha + LeftPose->Pos.z);
-    const float Blend = (float)Alpha;
-    I3DMathEngine* Math = Acquire3DMathEngine();
-    Quaternion Quat;
-    MathQuatSlerp(Math, &Quat, &LeftPose->Quat, &RightPose->Quat, Blend);
-    OutPose->Quat = Quat;
-    return BitCast<unsigned long>(Quat.x);
+    PosQuatSample* const outPose = reinterpret_cast<PosQuatSample*>(out);
+    const PosQuatSample* const leftPose = reinterpret_cast<const PosQuatSample*>(left);
+    const PosQuatSample* const rightPose = reinterpret_cast<const PosQuatSample*>(right);
+    outPose->pos.x = (float)(((double)(rightPose->pos.x) - leftPose->pos.x) * alpha + leftPose->pos.x);
+    outPose->pos.y = (float)(((double)(rightPose->pos.y) - leftPose->pos.y) * alpha + leftPose->pos.y);
+    outPose->pos.z = (float)(((double)(rightPose->pos.z) - leftPose->pos.z) * alpha + leftPose->pos.z);
+    const float blend = (float)alpha;
+    CI3DMathEngine* math = Acquire3DMathEngine();
+    Quaternion quat;
+    MathQuatSlerp(math, &quat, &leftPose->quat, &rightPose->quat, blend);
+    outPose->quat = quat;
+    return BitCast<unsigned long>(quat.x);
 }
 
 // LAB_0661ba60, the type-6 table's slot 0 (.rdata:PTR_LAB_066290f0[0]).
-unsigned long FPosQuatTypedChannel::Interpolate(float* Out, const float* Left, const float* Right, double Alpha)
+unsigned long CPosQuatTypedChannel::Interpolate(float* out, const float* left, const float* right, double alpha)
 {
-    InterpolatePose(Out, Left, Right, Alpha);
-    const unsigned long ScaleBits = BitCast<unsigned long>(Scale);
-    if (ScaleBits == 0x3F800000)
-        return ScaleBits;
-    FPosQuatSample* const OutPose = reinterpret_cast<FPosQuatSample*>(Out);
-    I3DMathEngine* Math = Acquire3DMathEngine();
-    const Quaternion Identity = { 1.0f, 0.0f, 0.0f, 0.0f };
-    Quaternion Slerped;
-    MathQuatSlerp(Math, &Slerped, &Identity, &OutPose->Quat, Scale);
-    OutPose->Quat = Slerped;
-    return BitCast<unsigned long>(Slerped.z);
+    InterpolatePose(out, left, right, alpha);
+    const unsigned long scaleBits = BitCast<unsigned long>(m_Scale);
+    if (scaleBits == 0x3F800000)
+        return scaleBits;
+    PosQuatSample* const outPose = reinterpret_cast<PosQuatSample*>(out);
+    CI3DMathEngine* math = Acquire3DMathEngine();
+    const Quaternion identity = { 1.0f, 0.0f, 0.0f, 0.0f };
+    Quaternion slerped;
+    MathQuatSlerp(math, &slerped, &identity, &outPose->quat, m_Scale);
+    outPose->quat = slerped;
+    return BitCast<unsigned long>(slerped.z);
 }
 
 // LAB_0661bb10, the type-6 table's slot 2 (.rdata:066290f8).
-unsigned long FPosQuatTypedChannel::Apply(const float* Left, const float* Right, double Alpha)
+unsigned long CPosQuatTypedChannel::Apply(const float* left, const float* right, double alpha)
 {
-    float Local[7];
-    Interpolate(Local, Left, Right, Alpha);
-    const FPosQuatSample* const Sample = reinterpret_cast<const FPosQuatSample*>(Local);
-    const unsigned long Kind = this->Kind;
-    if (Kind == G_BindKindObject)
+    float local[7];
+    Interpolate(local, left, right, alpha);
+    const PosQuatSample* const sample = reinterpret_cast<const PosQuatSample*>(local);
+    const unsigned long kind = this->m_Kind;
+    if (kind == BIND_KIND_OBJECT)
     {
-        const double Factor = (double)(TranslationScale) * (double)(Scale);
-        Vector Pos;
-        Pos.x = (float)((double)(Sample->Pos.x) * Factor);
-        Pos.y = (float)((double)(Sample->Pos.y) * Factor);
-        Pos.z = (float)((double)(Sample->Pos.z) * Factor);
-        I3DMathEngine* Math = Acquire3DMathEngine();
-        Vector Xformed;
-        MathTransformMatrix(Math, &Xformed, &Orientation, &Pos);
-        AppliedPos.x = Xformed.x + Delta.x;
-        AppliedPos.y = Xformed.y + Delta.y;
-        AppliedPos.z = Xformed.z + Delta.z;
-        Quaternion MatrixQuat;
-        MathMatrixToQuat(Math, &MatrixQuat, &Orientation);
-        Quaternion Composed;
-        Math->MulQuat(Composed,
-                              MatrixQuat,
-                              Sample->Quat);   // +0x18
-        AppliedQuat = Composed;
-        return BitCast<unsigned long>(Composed.z);
+        const double factor = (double)(m_TranslationScale) * (double)(m_Scale);
+        Vector pos;
+        pos.x = (float)((double)(sample->pos.x) * factor);
+        pos.y = (float)((double)(sample->pos.y) * factor);
+        pos.z = (float)((double)(sample->pos.z) * factor);
+        CI3DMathEngine* math = Acquire3DMathEngine();
+        Vector xformed;
+        MathTransformMatrix(math, &xformed, &m_Orientation, &pos);
+        m_AppliedPos.x = xformed.x + m_Delta.x;
+        m_AppliedPos.y = xformed.y + m_Delta.y;
+        m_AppliedPos.z = xformed.z + m_Delta.z;
+        Quaternion matrixQuat;
+        MathMatrixToQuat(math, &matrixQuat, &m_Orientation);
+        Quaternion composed;
+        math->MulQuat(composed,
+                              matrixQuat,
+                              sample->quat);   // +0x18
+        m_AppliedQuat = composed;
+        return BitCast<unsigned long>(composed.z);
     }
-    if (Kind != G_BindKindJoint)
-        return Kind;
+    if (kind != BIND_KIND_JOINT)
+        return kind;
 
-    AppliedPos = Sample->Pos;
-    AppliedQuat = Sample->Quat;
-    return BitCast<unsigned long>(Sample->Quat.z);
+    m_AppliedPos = sample->pos;
+    m_AppliedQuat = sample->quat;
+    return BitCast<unsigned long>(sample->quat.z);
 }
 
 // LAB_0661afe0.
-unsigned long FTypedChannel::SetTime(float Time)
+unsigned long CTypedChannel::SetTime(float time)
 {
-    if (Time == -1.0f)
+    if (time == -1.0f)
     {
-        float Duration = Time;
-        Archetype->GetDuration(&Duration);
-        this->Time = Duration;
+        float duration = time;
+        m_Archetype->GetDuration(&duration);
+        this->m_Time = duration;
         return 1;
     }
-    if (Time == 0.0f)
+    if (time == 0.0f)
     {
-        this->Time = 0.0f;
+        this->m_Time = 0.0f;
         return 1;
     }
-    if (Time == -2.0f)
+    if (time == -2.0f)
         return 1;
-    if (Time < 0.0f)
+    if (time < 0.0f)
         return 0;
-    this->Time = Time;
+    this->m_Time = time;
     return 1;
 }
 
 // LAB_0661cf90.
-unsigned long FPosQuatTypedChannel::GetType()
+unsigned long CPosQuatTypedChannel::GetType()
 {
     return 6;
 }
 
 // LAB_06612190: copies the dword at +0x3C and returns it. No null checks.
-unsigned long FScalarTypedChannel::CopySampled(float* Out)
+unsigned long CScalarTypedChannel::CopySampled(float* out)
 {
-    Out[0] = Sampled[0];
-    return BitCast<unsigned long>(Sampled[0]);
+    out[0] = m_Sampled[0];
+    return BitCast<unsigned long>(m_Sampled[0]);
 }
 
 // LAB_066121b0, type-4 slot 6: 16 bytes from +0x3C. No null checks.
-unsigned long FQuatTypedChannel::CopySampled(float* Out)
+unsigned long CQuatTypedChannel::CopySampled(float* out)
 {
-    Out[0] = Sampled.w;
-    Out[1] = Sampled.x;
-    Out[2] = Sampled.y;
-    Out[3] = Sampled.z;
-    return (unsigned long)((size_t)Out);
+    out[0] = m_Sampled.w;
+    out[1] = m_Sampled.x;
+    out[2] = m_Sampled.y;
+    out[3] = m_Sampled.z;
+    return (unsigned long)((size_t)out);
 }
 
 // LAB_066121d0, type-2 slot 6: 12 bytes from +0x3C. No null checks.
-unsigned long FVectorTypedChannel::CopySampled(float* Out)
+unsigned long CVectorTypedChannel::CopySampled(float* out)
 {
-    TypedCopyVec3(Out, &Sampled.x);
-    return (unsigned long)((size_t)Out);
+    TypedCopyVec3(out, &m_Sampled.x);
+    return (unsigned long)((size_t)out);
 }
 
 // LAB_066121f0: 12 bytes from +0x78 and 16 from +0x84; returns Out+0xC. No null checks.
-unsigned long FPosQuatTypedChannel::CopySampled(float* Out)
+unsigned long CPosQuatTypedChannel::CopySampled(float* out)
 {
-    TypedCopyVec3(Out, &AppliedPos.x);
-    Out[3] = AppliedQuat.w;
-    Out[4] = AppliedQuat.x;
-    Out[5] = AppliedQuat.y;
-    Out[6] = AppliedQuat.z;
-    return (unsigned long)((size_t)(Out + 3));
+    TypedCopyVec3(out, &m_AppliedPos.x);
+    out[3] = m_AppliedQuat.w;
+    out[4] = m_AppliedQuat.x;
+    out[5] = m_AppliedQuat.y;
+    out[6] = m_AppliedQuat.z;
+    return (unsigned long)((size_t)(out + 3));
 }
 
 // LAB_0661c6d0: Delta is at +0x60.
-unsigned long FPosQuatTypedChannel::AddOverlayPos(const Vector* Add)
+unsigned long CPosQuatTypedChannel::AddOverlayPos(const Vector* add)
 {
-    Delta.x += Add->x;
-    Delta.y += Add->y;
-    Delta.z += Add->z;
-    if ((PlayFlags & G_ChannelPlayFlag) != 0)
+    m_Delta.x += add->x;
+    m_Delta.y += add->y;
+    m_Delta.z += add->z;
+    if ((m_PlayFlags & CHANNEL_PLAY_FLAG) != 0)
         ApplyFromArchetype();
-    return (unsigned long)((size_t)Add);
+    return (unsigned long)((size_t)add);
 }
 
 // LAB_06612240: +0x78. No null check.
-float* FPosQuatTypedChannel::GetSampled()
+float* CPosQuatTypedChannel::GetSampled()
 {
-    return &AppliedPos.x;
+    return &m_AppliedPos.x;
 }
 
 // LAB_0661c5c0, the type-6 table's slot 0x30.
-unsigned long FPosQuatTypedChannel::TouchMapped(Vector* OutPos, Vector* OutSampledPos)
+unsigned long CPosQuatTypedChannel::TouchMapped(Vector* outPos, Vector* outSampledPos)
 {
-    const unsigned char* KeyA = nullptr;
-    const unsigned char* KeyB = nullptr;
-    float Alpha = 0.0f;
-    if ((PlayFlags & G_ChannelBlendFlag) != 0)
+    const unsigned char* keyA = nullptr;
+    const unsigned char* keyB = nullptr;
+    float alpha = 0.0f;
+    if ((m_PlayFlags & CHANNEL_BLEND_FLAG) != 0)
     {
-        const unsigned char bLast = (double)(Rate) < 0.0 ? 0 : 1;
-        Archetype->GetFrame(bLast, &KeyA);
-        Alpha = 0.0f;
-        KeyB = KeyA;
+        const unsigned char last = (double)(m_Rate) < 0.0 ? 0 : 1;
+        m_Archetype->GetFrame(last, &keyA);
+        alpha = 0.0f;
+        keyB = keyA;
     }
     else
-        Archetype->Sample(Time, &KeyA, &KeyB, &Alpha);
-    float Pose[7];
-    Interpolate(Pose, (const float*)KeyA,
-                                           (const float*)KeyB,
-                                           (double)Alpha);
-    *OutSampledPos = {Pose[0], Pose[1], Pose[2]};
-    Vector Xformed;
-    MathTransformMatrix(Acquire3DMathEngine(), &Xformed, &Orientation, OutSampledPos);
-    OutPos->x = Xformed.x + Delta.x;
-    OutPos->y = Xformed.y + Delta.y;
-    OutPos->z = Xformed.z + Delta.z;
-    return (unsigned long)((size_t)OutPos);
+        m_Archetype->Sample(m_Time, &keyA, &keyB, &alpha);
+    float pose[7];
+    Interpolate(pose, (const float*)keyA,
+                                           (const float*)keyB,
+                                           (double)alpha);
+    *outSampledPos = {pose[0], pose[1], pose[2]};
+    Vector xformed;
+    MathTransformMatrix(Acquire3DMathEngine(), &xformed, &m_Orientation, outSampledPos);
+    outPos->x = xformed.x + m_Delta.x;
+    outPos->y = xformed.y + m_Delta.y;
+    outPos->z = xformed.z + m_Delta.z;
+    return (unsigned long)((size_t)outPos);
 }
 
 // One pass of LAB_0661c320 (retail inlines it twice).
-void FPosQuatTypedChannel::SampleXform(float Time, const float** KeyA, const float** KeyB, float* Alpha,
-                                       Vector* Xformed)
+void CPosQuatTypedChannel::SampleXform(float time, const float** keyA, const float** keyB, float* alpha,
+                                       Vector* xformed)
 {
-    Archetype->Sample(Time, (const unsigned char**)KeyA, (const unsigned char**)KeyB, Alpha);
-    const float* A = *KeyA;
-    const float* B = *KeyB;
-    Vector V = {(B[0] - A[0]) * *Alpha, (B[1] - A[1]) * *Alpha, (B[2] - A[2]) * *Alpha};
-    V.x = V.x + A[0];
-    V.y = V.y + A[1];
-    V.z = V.z + A[2];
-    const double Factor = (double)(Scale) * (double)(TranslationScale);
-    V.x = (float)((double)(V.x) * Factor);
-    V.y = (float)((double)(V.y) * Factor);
-    V.z = (float)((double)(V.z) * Factor);
-    MathTransformMatrix(Acquire3DMathEngine(), Xformed, &Orientation, &V);
+    m_Archetype->Sample(time, (const unsigned char**)keyA, (const unsigned char**)keyB, alpha);
+    const float* a = *keyA;
+    const float* b = *keyB;
+    Vector v = {(b[0] - a[0]) * *alpha, (b[1] - a[1]) * *alpha, (b[2] - a[2]) * *alpha};
+    v.x = v.x + a[0];
+    v.y = v.y + a[1];
+    v.z = v.z + a[2];
+    const double factor = (double)(m_Scale) * (double)(m_TranslationScale);
+    v.x = (float)((double)(v.x) * factor);
+    v.y = (float)((double)(v.y) * factor);
+    v.z = (float)((double)(v.z) * factor);
+    MathTransformMatrix(Acquire3DMathEngine(), xformed, &m_Orientation, &v);
 }
 
 // LAB_0661c320, the type-6 table's slot 0x34.
-unsigned long FPosQuatTypedChannel::UpdateDeltaRate(float Dt)
+unsigned long CPosQuatTypedChannel::UpdateDeltaRate(float dt)
 {
-    const float Shifted = (double)(Rate) < 0.0
-                              ? (float)((double)(Time) - (double)Dt)
-                              : (float)((double)(Time) + (double)Dt);
-    const float* KeyA = nullptr;
-    const float* KeyB = nullptr;
-    float Alpha = 0.0f;
-    Vector Xformed;
-    SampleXform(Time, &KeyA, &KeyB, &Alpha, &Xformed);
-    Vector Now;
-    Now.x = Xformed.x + Delta.x;
-    Now.y = Xformed.y + Delta.y;
-    Now.z = Xformed.z + Delta.z;
-    SampleXform(Shifted, &KeyA, &KeyB, &Alpha, &Xformed);
-    const double S0 = (double)(Xformed.x) + (double)(Delta.x);
-    const double S1 = (double)(Xformed.y) + (double)(Delta.y);
-    const float S2 = (float)((double)(Xformed.z) + (double)(Delta.z));
-    const float Dx = (float)(S0 - (double)(Now.x));
-    const double Dy = S1 - (double)(Now.y);
-    const double Dz = (double)S2 - (double)(Now.z);
-    const double Inv = 1.0 / (double)Dt;
-    StepDelta = {(float)((double)Dx * Inv), (float)(Dy * Inv), (float)(Dz * Inv)};
-    return BitCast<unsigned long>(StepDelta.y);
+    const float shifted = (double)(m_Rate) < 0.0
+                              ? (float)((double)(m_Time) - (double)dt)
+                              : (float)((double)(m_Time) + (double)dt);
+    const float* keyA = nullptr;
+    const float* keyB = nullptr;
+    float alpha = 0.0f;
+    Vector xformed;
+    SampleXform(m_Time, &keyA, &keyB, &alpha, &xformed);
+    Vector now;
+    now.x = xformed.x + m_Delta.x;
+    now.y = xformed.y + m_Delta.y;
+    now.z = xformed.z + m_Delta.z;
+    SampleXform(shifted, &keyA, &keyB, &alpha, &xformed);
+    const double s0 = (double)(xformed.x) + (double)(m_Delta.x);
+    const double s1 = (double)(xformed.y) + (double)(m_Delta.y);
+    const float s2 = (float)((double)(xformed.z) + (double)(m_Delta.z));
+    const float dx = (float)(s0 - (double)(now.x));
+    const double dy = s1 - (double)(now.y);
+    const double dz = (double)s2 - (double)(now.z);
+    const double inv = 1.0 / (double)dt;
+    m_StepDelta = {(float)((double)dx * inv), (float)(dy * inv), (float)(dz * inv)};
+    return BitCast<unsigned long>(m_StepDelta.y);
 }
 
 // The scaled end frame LAB_0661bd30 inlines twice; each scaling step is rounded to float.
-void FPosQuatTypedChannel::ScaledFrame(unsigned char bLast, Vector* Out)
+void CPosQuatTypedChannel::ScaledFrame(unsigned char last, Vector* out)
 {
-    const float* Frame = nullptr;
-    Archetype->GetFrame(bLast, (const unsigned char**)(&Frame));
-    Vector Scaled = {Scale * Frame[0], Scale * Frame[1], Scale * Frame[2]};
-    Out->x = Scaled.x * TranslationScale;
-    Out->y = Scaled.y * TranslationScale;
-    Out->z = Scaled.z * TranslationScale;
+    const float* frame = nullptr;
+    m_Archetype->GetFrame(last, (const unsigned char**)(&frame));
+    Vector scaled = {m_Scale * frame[0], m_Scale * frame[1], m_Scale * frame[2]};
+    out->x = scaled.x * m_TranslationScale;
+    out->y = scaled.y * m_TranslationScale;
+    out->z = scaled.z * m_TranslationScale;
 }
 
 // LAB_0661bd30, the type-6 table's slot 0x38.
-unsigned long FPosQuatTypedChannel::Step(Vector* Out, float Dt)
+unsigned long CPosQuatTypedChannel::Step(Vector* out, float dt)
 {
-    const float RatedDt = Dt * Rate;
-    float Duration = 0.0f;
-    Archetype->GetDuration(&Duration);
-    Vector Step = {0.0f, 0.0f, 0.0f};
-    const unsigned char bReverse = (double)(Rate) < 0.0 ? 1 : 0;
-    const double SampleTimeWide = bReverse != 0
-                                      ? (double)(Time) - (double)RatedDt
-                                      : (double)(Time) + (double)RatedDt;
-    const float SampleTime = (float)SampleTimeWide;
-    unsigned char bCrossed = 0;
-    if (bReverse != 0)
-        bCrossed = SampleTimeWide < 0.0 ? 1 : 0;
+    const float ratedDt = dt * m_Rate;
+    float duration = 0.0f;
+    m_Archetype->GetDuration(&duration);
+    Vector step = {0.0f, 0.0f, 0.0f};
+    const unsigned char reverse = (double)(m_Rate) < 0.0 ? 1 : 0;
+    const double sampleTimeWide = reverse != 0
+                                      ? (double)(m_Time) - (double)ratedDt
+                                      : (double)(m_Time) + (double)ratedDt;
+    const float sampleTime = (float)sampleTimeWide;
+    unsigned char crossed = 0;
+    if (reverse != 0)
+        crossed = sampleTimeWide < 0.0 ? 1 : 0;
     else
-        bCrossed = SampleTimeWide > (double)Duration ? 1 : 0;
+        crossed = sampleTimeWide > (double)duration ? 1 : 0;
 
-    const float* KeyA = nullptr;
-    const float* KeyB = nullptr;
-    float Alpha = 0.0f;
-    Archetype->Sample(Time, (const unsigned char**)(&KeyA),
-                            (const unsigned char**)(&KeyB), &Alpha);
-    Vector Lerp = {KeyB[0] - KeyA[0], KeyB[1] - KeyA[1], KeyB[2] - KeyA[2]};
-    Lerp.x = Lerp.x * Alpha;
-    Lerp.y = Lerp.y * Alpha;
-    Lerp.z = Lerp.z * Alpha;
-    Lerp.x = KeyA[0] + Lerp.x;
-    Lerp.y = KeyA[1] + Lerp.y;
-    Lerp.z = KeyA[2] + Lerp.z;
-    const double Factor = (double)(Scale) * (double)(TranslationScale);
-    Vector Now;
-    Now.x = (float)((double)(Lerp.x) * Factor);
-    Now.y = (float)((double)(Lerp.y) * Factor);
-    Now.z = (float)((double)(Lerp.z) * Factor);
+    const float* keyA = nullptr;
+    const float* keyB = nullptr;
+    float alpha = 0.0f;
+    m_Archetype->Sample(m_Time, (const unsigned char**)(&keyA),
+                            (const unsigned char**)(&keyB), &alpha);
+    Vector lerp = {keyB[0] - keyA[0], keyB[1] - keyA[1], keyB[2] - keyA[2]};
+    lerp.x = lerp.x * alpha;
+    lerp.y = lerp.y * alpha;
+    lerp.z = lerp.z * alpha;
+    lerp.x = keyA[0] + lerp.x;
+    lerp.y = keyA[1] + lerp.y;
+    lerp.z = keyA[2] + lerp.z;
+    const double factor = (double)(m_Scale) * (double)(m_TranslationScale);
+    Vector now;
+    now.x = (float)((double)(lerp.x) * factor);
+    now.y = (float)((double)(lerp.y) * factor);
+    now.z = (float)((double)(lerp.z) * factor);
 
-    if (bCrossed != 0 && (LoopFlags & G_LoopFlagLoop) != 0)
+    if (crossed != 0 && (m_LoopFlags & LOOP_FLAG_LOOP) != 0)
     {
-        Vector EndA;
-        ScaledFrame(bReverse != 0 ? 0 : 1, &EndA);
-        Step.x = EndA.x - Now.x;
-        Step.y = EndA.y - Now.y;
-        Step.z = EndA.z - Now.z;
-        Vector EndB;
-        ScaledFrame(bReverse, &EndB);
-        const float Leftover = bReverse != 0 ? Duration - SampleTime : SampleTime - Duration;
-        Archetype->Sample(Leftover, (const unsigned char**)(&KeyA),
-                                (const unsigned char**)(&KeyB), &Alpha);
-        Lerp = {KeyB[0] - KeyA[0], KeyB[1] - KeyA[1], KeyB[2] - KeyA[2]};
-        Lerp.x = Lerp.x * Alpha;
-        Lerp.y = Lerp.y * Alpha;
-        Lerp.z = Lerp.z * Alpha;
-        Lerp.x = Lerp.x + KeyA[0];
-        Lerp.y = Lerp.y + KeyA[1];
-        Lerp.z = Lerp.z + KeyA[2];
-        Vector Wrapped;
-        Wrapped.x = (float)((double)(Lerp.x) * Factor - (double)(EndB.x));
-        Wrapped.y = (float)((double)(Lerp.y) * Factor - (double)(EndB.y));
-        Wrapped.z = (float)((double)(Lerp.z) * Factor - (double)(EndB.z));
-        Step.x = Wrapped.x + Step.x;
-        Step.y = Step.y + Wrapped.y;
-        Step.z = Step.z + Wrapped.z;
+        Vector endA;
+        ScaledFrame(reverse != 0 ? 0 : 1, &endA);
+        step.x = endA.x - now.x;
+        step.y = endA.y - now.y;
+        step.z = endA.z - now.z;
+        Vector endB;
+        ScaledFrame(reverse, &endB);
+        const float leftover = reverse != 0 ? duration - sampleTime : sampleTime - duration;
+        m_Archetype->Sample(leftover, (const unsigned char**)(&keyA),
+                                (const unsigned char**)(&keyB), &alpha);
+        lerp = {keyB[0] - keyA[0], keyB[1] - keyA[1], keyB[2] - keyA[2]};
+        lerp.x = lerp.x * alpha;
+        lerp.y = lerp.y * alpha;
+        lerp.z = lerp.z * alpha;
+        lerp.x = lerp.x + keyA[0];
+        lerp.y = lerp.y + keyA[1];
+        lerp.z = lerp.z + keyA[2];
+        Vector wrapped;
+        wrapped.x = (float)((double)(lerp.x) * factor - (double)(endB.x));
+        wrapped.y = (float)((double)(lerp.y) * factor - (double)(endB.y));
+        wrapped.z = (float)((double)(lerp.z) * factor - (double)(endB.z));
+        step.x = wrapped.x + step.x;
+        step.y = step.y + wrapped.y;
+        step.z = step.z + wrapped.z;
     }
-    else if (Archetype->Sample(SampleTime, (const unsigned char**)(&KeyA),
-                                     (const unsigned char**)(&KeyB), &Alpha) == 0)
+    else if (m_Archetype->Sample(sampleTime, (const unsigned char**)(&keyA),
+                                     (const unsigned char**)(&keyB), &alpha) == 0)
     {
-        Vector Diff = {KeyB[0] - KeyA[0], KeyB[1] - KeyA[1], KeyB[2] - KeyA[2]};
-        const float Shifted0 = (float)((double)(Diff.x) * (double)Alpha +
-                                                  (double)(KeyA[0]));
-        const float Shifted1 = (float)((double)(Diff.y) * (double)Alpha +
-                                                  (double)(KeyA[1]));
-        const float Diff2Alpha = Diff.z * Alpha;
-        const float Shifted2 = Diff2Alpha + KeyA[2];
-        const float Scaled1 = (float)((double)Shifted1 * Factor);
-        const float Scaled2 = (float)((double)Shifted2 * Factor);
-        Step.x = (float)((double)Shifted0 * Factor - (double)(Now.x));
-        Step.y = Scaled1 - Now.y;
-        Step.z = Scaled2 - Now.z;
+        Vector diff = {keyB[0] - keyA[0], keyB[1] - keyA[1], keyB[2] - keyA[2]};
+        const float shifted0 = (float)((double)(diff.x) * (double)alpha +
+                                                  (double)(keyA[0]));
+        const float shifted1 = (float)((double)(diff.y) * (double)alpha +
+                                                  (double)(keyA[1]));
+        const float diff2Alpha = diff.z * alpha;
+        const float shifted2 = diff2Alpha + keyA[2];
+        const float scaled1 = (float)((double)shifted1 * factor);
+        const float scaled2 = (float)((double)shifted2 * factor);
+        step.x = (float)((double)shifted0 * factor - (double)(now.x));
+        step.y = scaled1 - now.y;
+        step.z = scaled2 - now.z;
     }
     // A failed Sample leaves Step zero.
 
-    Vector Xformed;
-    MathTransformMatrix(Acquire3DMathEngine(), &Xformed, &Orientation, &Step);
-    *Out = Xformed;
-    return (unsigned long)((size_t)Out);
+    Vector xformed;
+    MathTransformMatrix(Acquire3DMathEngine(), &xformed, &m_Orientation, &step);
+    *out = xformed;
+    return (unsigned long)((size_t)out);
 }
 
 // LAB_0661cc40, the type-6 table's slot 9 (+0x24, .rdata:06629114).
-unsigned long FPosQuatTypedChannel::SetOverlayExtra(const Matrix* Orient)
+unsigned long CPosQuatTypedChannel::SetOverlayExtra(const Matrix* orient)
 {
-    if (Kind != G_BindKindObject)
+    if (m_Kind != BIND_KIND_OBJECT)
         return 0;
-    const unsigned char* KeyA = nullptr;
-    const unsigned char* KeyB = nullptr;
-    float Alpha = 0.0f;
-    Archetype->Sample(Time, &KeyA, &KeyB, &Alpha);
-    float Pose[7];
-    Interpolate(Pose, (const float*)KeyA,
-                                           (const float*)KeyB,
-                                           (double)Alpha);
-    Vector Pos = {Pose[0], Pose[1], Pose[2]};
-    Quaternion Quat = {Pose[3], Pose[4], Pose[5], Pose[6]};
-    FEngineInstance* Instance = reinterpret_cast<FEngineInstance*>((size_t)(this->Instance));
-    const Matrix* InstanceOrient = G_AnimEngine->GetInstanceOrientation((InstanceIndex)Instance);
-    Matrix Transposed;                                         // FUN_0661caa0
-    Transposed.E[0][0] = InstanceOrient->E[0][0];
-    Transposed.E[0][1] = InstanceOrient->E[1][0];
-    Transposed.E[0][2] = InstanceOrient->E[2][0];
-    Transposed.E[1][0] = InstanceOrient->E[0][1];
-    Transposed.E[1][1] = InstanceOrient->E[1][1];
-    Transposed.E[1][2] = InstanceOrient->E[2][1];
-    Transposed.E[2][0] = InstanceOrient->E[0][2];
-    Transposed.E[2][1] = InstanceOrient->E[1][2];
-    Transposed.E[2][2] = InstanceOrient->E[2][2];
-    Matrix R1;
-    MathMulMatrix(Acquire3DMathEngine(), &R1, Orient, &Transposed);
-    Matrix R2;
-    MathMulMatrix(Acquire3DMathEngine(), &R2, &R1, &Orientation);
-    Vector Xformed;
-    MathTransformMatrix(Acquire3DMathEngine(), &Xformed, &Orientation, &Pos);
-    Vector World;
-    World.x = Xformed.x + Delta.x;
-    World.y = Xformed.y + Delta.y;
-    World.z = Xformed.z + Delta.z;
-    MathTransformMatrix(Acquire3DMathEngine(), &Xformed, &R2, &Pos);
-    Delta.x = World.x - Xformed.x;
-    Delta.y = World.y - Xformed.y;
-    Delta.z = World.z - Xformed.z;
-    Orientation = R2;
-    MathTransformMatrix(Acquire3DMathEngine(), &Xformed, &Orientation, &Pos);
-    AppliedPos.x = Xformed.x + Delta.x;
-    AppliedPos.y = Xformed.y + Delta.y;
-    AppliedPos.z = Xformed.z + Delta.z;
-    Matrix QuatMatrix;
-    MathQuatToMatrix(Acquire3DMathEngine(), &QuatMatrix, &Quat);
-    Matrix R3;
-    MathMulMatrix(Acquire3DMathEngine(), &R3, &R2, &QuatMatrix);
-    MathMatrixToQuat(Acquire3DMathEngine(), &AppliedQuat, &R3);
-    return BitCast<unsigned long>(AppliedQuat.z);
+    const unsigned char* keyA = nullptr;
+    const unsigned char* keyB = nullptr;
+    float alpha = 0.0f;
+    m_Archetype->Sample(m_Time, &keyA, &keyB, &alpha);
+    float pose[7];
+    Interpolate(pose, (const float*)keyA,
+                                           (const float*)keyB,
+                                           (double)alpha);
+    Vector pos = {pose[0], pose[1], pose[2]};
+    Quaternion quat = {pose[3], pose[4], pose[5], pose[6]};
+    EngineInstance* instance = reinterpret_cast<EngineInstance*>((size_t)(this->m_Instance));
+    const Matrix* instanceOrient = g_AnimEngine->GetInstanceOrientation((InstanceIndex)instance);
+    Matrix transposed;                                         // FUN_0661caa0
+    transposed.e[0][0] = instanceOrient->e[0][0];
+    transposed.e[0][1] = instanceOrient->e[1][0];
+    transposed.e[0][2] = instanceOrient->e[2][0];
+    transposed.e[1][0] = instanceOrient->e[0][1];
+    transposed.e[1][1] = instanceOrient->e[1][1];
+    transposed.e[1][2] = instanceOrient->e[2][1];
+    transposed.e[2][0] = instanceOrient->e[0][2];
+    transposed.e[2][1] = instanceOrient->e[1][2];
+    transposed.e[2][2] = instanceOrient->e[2][2];
+    Matrix r1;
+    MathMulMatrix(Acquire3DMathEngine(), &r1, orient, &transposed);
+    Matrix r2;
+    MathMulMatrix(Acquire3DMathEngine(), &r2, &r1, &m_Orientation);
+    Vector xformed;
+    MathTransformMatrix(Acquire3DMathEngine(), &xformed, &m_Orientation, &pos);
+    Vector world;
+    world.x = xformed.x + m_Delta.x;
+    world.y = xformed.y + m_Delta.y;
+    world.z = xformed.z + m_Delta.z;
+    MathTransformMatrix(Acquire3DMathEngine(), &xformed, &r2, &pos);
+    m_Delta.x = world.x - xformed.x;
+    m_Delta.y = world.y - xformed.y;
+    m_Delta.z = world.z - xformed.z;
+    m_Orientation = r2;
+    MathTransformMatrix(Acquire3DMathEngine(), &xformed, &m_Orientation, &pos);
+    m_AppliedPos.x = xformed.x + m_Delta.x;
+    m_AppliedPos.y = xformed.y + m_Delta.y;
+    m_AppliedPos.z = xformed.z + m_Delta.z;
+    Matrix quatMatrix;
+    MathQuatToMatrix(Acquire3DMathEngine(), &quatMatrix, &quat);
+    Matrix r3;
+    MathMulMatrix(Acquire3DMathEngine(), &r3, &r2, &quatMatrix);
+    MathMatrixToQuat(Acquire3DMathEngine(), &m_AppliedQuat, &r3);
+    return BitCast<unsigned long>(m_AppliedQuat.z);
 }
 
 // The typed-channel vtable. The 15 slots follow retail's __thiscall table order
 // (PTR_LAB_066294ac, PTR_LAB_0662912c/168/a4 and PTR_LAB_066290f0).
-unsigned long FTypedChannel::SetOverlayPos(const Vector* Pos) { (void)Pos; return 0; }
-unsigned long FTypedChannel::SetOverlayExtra(const Matrix* Extra) { (void)Extra; return 0; }
-unsigned long FTypedChannel::AddOverlayPos(const Vector* Delta) { (void)Delta; return 0; }
-float* FTypedChannel::GetSampled() { return nullptr; }
-unsigned long FTypedChannel::UpdateDeltaRate(float Dt) { (void)Dt; return 0; }
+unsigned long CTypedChannel::SetOverlayPos(const Vector* pos) { (void)pos; return 0; }
+unsigned long CTypedChannel::SetOverlayExtra(const Matrix* extra) { (void)extra; return 0; }
+unsigned long CTypedChannel::AddOverlayPos(const Vector* delta) { (void)delta; return 0; }
+float* CTypedChannel::GetSampled() { return nullptr; }
+unsigned long CTypedChannel::UpdateDeltaRate(float dt) { (void)dt; return 0; }
 // Type 1 (066291a4): slots 0/1/4/8..10/12..14 inherited (the shared bodies), 2 LAB_0661b880,
 // 3 LAB_0661b8a0, 5 LAB_0661b870, 6 LAB_06612190, 7 FUN_0661b830, 11 LAB_066121a0.
 // LAB_0661b880, slot 2 of the type 1 / 2 / 4 tables (.rdata:066291ac, 06629170, 06629134): one
 // function in the three tables. The three Apply bodies below are the same code (the sample sits
 // at +0x3C in each class) and are folded by the linker.
-unsigned long FScalarTypedChannel::Apply(const float* Left, const float* Right, double Alpha) { return InterpolatePose(Sampled, Left, Right, Alpha); }
-float* FScalarTypedChannel::GetSampled() { return Sampled; } // LAB_066121a0 (+0x3C)
+unsigned long CScalarTypedChannel::Apply(const float* left, const float* right, double alpha) { return InterpolatePose(m_Sampled, left, right, alpha); }
+float* CScalarTypedChannel::GetSampled() { return m_Sampled; } // LAB_066121a0 (+0x3C)
 
 // Type 2 (06629168): 2 LAB_0661b880, 3 LAB_0661cfa0, 5 LAB_0661d040, 6 LAB_066121d0,
 // 7 FUN_0661adc0 (the base's), 11 LAB_066121a0; the rest as the base.
-unsigned long FVectorTypedChannel::Apply(const float* Left, const float* Right, double Alpha) { return InterpolatePose(&Sampled.x, Left, Right, Alpha); }
-float* FVectorTypedChannel::GetSampled() { return &Sampled.x; } // LAB_066121a0
+unsigned long CVectorTypedChannel::Apply(const float* left, const float* right, double alpha) { return InterpolatePose(&m_Sampled.x, left, right, alpha); }
+float* CVectorTypedChannel::GetSampled() { return &m_Sampled.x; } // LAB_066121a0
 
 // Type 4 (0662912c): 2 LAB_0661b880, 3 LAB_0661b950, 5 LAB_0661b940, 6 LAB_066121b0,
 // 7 FUN_0661adc0 (the base's), 11 LAB_066121a0; the rest as the base.
-unsigned long FQuatTypedChannel::Apply(const float* Left, const float* Right, double Alpha) { return InterpolatePose(&Sampled.w, Left, Right, Alpha); }
-float* FQuatTypedChannel::GetSampled() { return &Sampled.w; } // LAB_066121a0
+unsigned long CQuatTypedChannel::Apply(const float* left, const float* right, double alpha) { return InterpolatePose(&m_Sampled.w, left, right, alpha); }
+float* CQuatTypedChannel::GetSampled() { return &m_Sampled.w; } // LAB_066121a0
 
 // ---- Typed-channel construction (retail operator new + ctor chain) ----------------------------
 // FUN_0661acd0.
-void FTypedChannel::ResetPlayState()
+void CTypedChannel::ResetPlayState()
 {
-    Time = 0.0f;
-    LoopFlags = 0;
-    Rate = 1.0f;
-    Scale = 1.0f;
-    PlayFlags &= ~(G_ChannelPlayFlag | G_ChannelBlendFlag | G_ChannelHoldFlag);
-    TranslationScale = 1.0f;
+    m_Time = 0.0f;
+    m_LoopFlags = 0;
+    m_Rate = 1.0f;
+    m_Scale = 1.0f;
+    m_PlayFlags &= ~(CHANNEL_PLAY_FLAG | CHANNEL_BLEND_FLAG | CHANNEL_HOLD_FLAG);
+    m_TranslationScale = 1.0f;
 }
 
 // FUN_0661ad50: +4 Owner, +8 Kind 2, +0x14 -1, +0xC / +0x10 = 0, +0x24 Archetype = 0, the
 // type-8 table (PTR_LAB_066294ac), then FUN_0661acd0. Every other member keeps what the
 // allocation held.
-FTypedChannel::FTypedChannel(IChannelOwner* NewOwner)
+CTypedChannel::CTypedChannel(IChannelOwner* newOwner)
 {
-    Owner = NewOwner;
-    Kind = G_BindKindRoot;
-    Instance = 0xFFFFFFFF;
-    Sink = 0;
-    SinkContext = 0;
-    Archetype = nullptr;
+    m_Owner = newOwner;
+    m_Kind = BIND_KIND_ROOT;
+    m_Instance = 0xFFFFFFFF;
+    m_Sink = 0;
+    m_SinkContext = 0;
+    m_Archetype = nullptr;
     ResetPlayState();
 }
 
 // FUN_0661acf0: as FUN_0661ad50 with Owner = 0 and +0x24 = Archetype, AddRef'd when non-null.
-FTypedChannel::FTypedChannel(FChannelArchetypeObject* NewArchetype)
+CTypedChannel::CTypedChannel(CChannelArchetypeObject* newArchetype)
 {
-    Owner = nullptr;
-    Kind = G_BindKindRoot;
-    Instance = 0xFFFFFFFF;
-    Sink = 0;
-    SinkContext = 0;
-    Archetype = NewArchetype;
-    if (NewArchetype != nullptr)
-        NewArchetype->AddRef();
+    m_Owner = nullptr;
+    m_Kind = BIND_KIND_ROOT;
+    m_Instance = 0xFFFFFFFF;
+    m_Sink = 0;
+    m_SinkContext = 0;
+    m_Archetype = newArchetype;
+    if (newArchetype != nullptr)
+        newArchetype->AddRef();
     ResetPlayState();
 }
 
 // The class tails: type 1 stores -1 at +0x40 (CreateTyped 06615998, CreateFromObject 06615b55,
 // FUN_06611f90 06612080) before its table goes in; types 2 / 4 / 6 only install their tables.
-FScalarTypedChannel::FScalarTypedChannel(IChannelOwner* NewOwner) : FTypedChannel(NewOwner) { JointType = 0xFFFFFFFF; }
-FScalarTypedChannel::FScalarTypedChannel(FChannelArchetypeObject* NewArchetype) : FTypedChannel(NewArchetype) { JointType = 0xFFFFFFFF; }
-FVectorTypedChannel::FVectorTypedChannel(IChannelOwner* NewOwner) : FTypedChannel(NewOwner) {}
-FVectorTypedChannel::FVectorTypedChannel(FChannelArchetypeObject* NewArchetype) : FTypedChannel(NewArchetype) {}
-FQuatTypedChannel::FQuatTypedChannel(IChannelOwner* NewOwner) : FTypedChannel(NewOwner) {}
-FQuatTypedChannel::FQuatTypedChannel(FChannelArchetypeObject* NewArchetype) : FTypedChannel(NewArchetype) {}
-FPosQuatTypedChannel::FPosQuatTypedChannel(IChannelOwner* NewOwner) : FTypedChannel(NewOwner) {}
-FPosQuatTypedChannel::FPosQuatTypedChannel(FChannelArchetypeObject* NewArchetype) : FTypedChannel(NewArchetype) {}
+CScalarTypedChannel::CScalarTypedChannel(IChannelOwner* newOwner) : CTypedChannel(newOwner) { m_JointType = 0xFFFFFFFF; }
+CScalarTypedChannel::CScalarTypedChannel(CChannelArchetypeObject* newArchetype) : CTypedChannel(newArchetype) { m_JointType = 0xFFFFFFFF; }
+CVectorTypedChannel::CVectorTypedChannel(IChannelOwner* newOwner) : CTypedChannel(newOwner) {}
+CVectorTypedChannel::CVectorTypedChannel(CChannelArchetypeObject* newArchetype) : CTypedChannel(newArchetype) {}
+CQuatTypedChannel::CQuatTypedChannel(IChannelOwner* newOwner) : CTypedChannel(newOwner) {}
+CQuatTypedChannel::CQuatTypedChannel(CChannelArchetypeObject* newArchetype) : CTypedChannel(newArchetype) {}
+CPosQuatTypedChannel::CPosQuatTypedChannel(IChannelOwner* newOwner) : CTypedChannel(newOwner) {}
+CPosQuatTypedChannel::CPosQuatTypedChannel(CChannelArchetypeObject* newArchetype) : CTypedChannel(newArchetype) {}
 
 // The switch every creation site runs on the type (1 / 2 / 4 / 6 / 8).
-FTypedChannel* NewTypedChannelWithOwner(unsigned long Type, IChannelOwner* Owner)
+CTypedChannel* NewTypedChannelWithOwner(unsigned long type, IChannelOwner* owner)
 {
-    if (Type == G_TypedTypeScalar)
-        return new FScalarTypedChannel(Owner);
-    if (Type == G_TypedTypeVector)
-        return new FVectorTypedChannel(Owner);
-    if (Type == G_TypedTypeQuat)
-        return new FQuatTypedChannel(Owner);
-    if (Type == G_TypedTypePosQuat)
-        return new FPosQuatTypedChannel(Owner);
-    if (Type == G_TypedTypeBase)
-        return new FTypedChannel(Owner);
+    if (type == TYPED_TYPE_SCALAR)
+        return new CScalarTypedChannel(owner);
+    if (type == TYPED_TYPE_VECTOR)
+        return new CVectorTypedChannel(owner);
+    if (type == TYPED_TYPE_QUAT)
+        return new CQuatTypedChannel(owner);
+    if (type == TYPED_TYPE_POS_QUAT)
+        return new CPosQuatTypedChannel(owner);
+    if (type == TYPED_TYPE_BASE)
+        return new CTypedChannel(owner);
     return nullptr;
 }
 
-FTypedChannel* NewTypedChannelWithArchetype(unsigned long Type, FChannelArchetypeObject* Archetype)
+CTypedChannel* NewTypedChannelWithArchetype(unsigned long type, CChannelArchetypeObject* archetype)
 {
-    if (Type == G_TypedTypeScalar)
-        return new FScalarTypedChannel(Archetype);
-    if (Type == G_TypedTypeVector)
-        return new FVectorTypedChannel(Archetype);
-    if (Type == G_TypedTypeQuat)
-        return new FQuatTypedChannel(Archetype);
-    if (Type == G_TypedTypePosQuat)
-        return new FPosQuatTypedChannel(Archetype);
-    if (Type == G_TypedTypeBase)
-        return new FTypedChannel(Archetype);
+    if (type == TYPED_TYPE_SCALAR)
+        return new CScalarTypedChannel(archetype);
+    if (type == TYPED_TYPE_VECTOR)
+        return new CVectorTypedChannel(archetype);
+    if (type == TYPED_TYPE_QUAT)
+        return new CQuatTypedChannel(archetype);
+    if (type == TYPED_TYPE_POS_QUAT)
+        return new CPosQuatTypedChannel(archetype);
+    if (type == TYPED_TYPE_BASE)
+        return new CTypedChannel(archetype);
     return nullptr;
 }

@@ -14,7 +14,7 @@
 //
 // The MetaList half is Common's template (common_metalist.h): FUN_0043c070 / FUN_0043cbd0 are
 // its (scalar deleting) destructor, FUN_0043ce50 free(), FUN_0043ce90 traverse(), FUN_0043cef0
-// free_heap(), FUN_0043cf80 remove(), FUN_0043d010 free_node() -- the MissionVendorProperties
+// FreeHeap(), FUN_0043cf80 remove(), FUN_0043d010 FreeNode() -- the MissionVendorProperties
 // instantiation, ICF-shared across the five types where the bodies match. The
 // NewsBroadcastProperties bucket's own bodies are FUN_0043c310 / FUN_0043c330 / FUN_0043c3f0.
 
@@ -22,18 +22,18 @@
 #include "dacom.h" // FDUMP
 
 template <class T>
-struct TMirrorPropertyBucket
+struct MirrorPropertyBucket
 {
     // FUN_0043c0d0.
-    TMirrorPropertyBucket()
-        : List(false)
-        , bComplete(0)
+    MirrorPropertyBucket()
+        : m_List(false)
+        , m_Complete(0)
     {
     }
 
     // FUN_0043c0f0 (the base runtime's inlined teardown has the same body): Clear, then
-    // MetaList's destructor (free + free_heap).
-    ~TMirrorPropertyBucket()
+    // MetaList's destructor (free + FreeHeap).
+    ~MirrorPropertyBucket()
     {
         Clear();
     }
@@ -41,68 +41,68 @@ struct TMirrorPropertyBucket
     // The body of FUN_0043c0f0 before the MetaList destructor.
     void Clear()
     {
-        MetaNode<T>* Node = nullptr;
-        while (List.traverse(Node, true))
+        MetaNode<T>* node = nullptr;
+        while (m_List.Traverse(node, true))
         {
-            delete Node->Data;
-            Node->Data = nullptr;
+            delete node->data;
+            node->data = nullptr;
         }
-        List.free();
-        bComplete = 0;
+        m_List.Free();
+        m_Complete = 0;
     }
 
     // FUN_0043c1b0: the element with Value's key (dword +0x00) is replaced by a copy appended at
     // the tail.
-    void Upsert(T const& Value)
+    void Upsert(T const& value)
     {
-        unsigned long const Key = Value.get_key();
-        MetaNode<T>* Found = nullptr;
-        MetaNode<T>* Node = nullptr;
-        while (List.traverse(Node, true))
+        unsigned long const key = value.GetKey();
+        MetaNode<T>* found = nullptr;
+        MetaNode<T>* node = nullptr;
+        while (m_List.Traverse(node, true))
         {
-            if (Node->Data->get_key() == Key)
+            if (node->data->GetKey() == key)
             {
-                Found = Node;
+                found = node;
                 break;
             }
         }
-        if (Found != nullptr)
+        if (found != nullptr)
         {
-            delete Found->Data;
-            List.remove(Found);
+            delete found->data;
+            m_List.Remove(found);
         }
-        T* const Copy = new T();
-        *Copy = Value;
-        List.append(Copy);
+        T* const copy = new T();
+        *copy = value;
+        m_List.Append(copy);
     }
 
     // The erase the LocationController inlines (MirrorDatabase.h line 0xf6; in FUN_0043a9f0 for
     // +0x00, FUN_0043a750 for +0x18). No such node: a WARNING FDUMP.
-    void Erase(unsigned long Key)
+    void Erase(unsigned long key)
     {
-        MetaNode<T>* Found = nullptr;
-        MetaNode<T>* Node = nullptr;
-        while (List.traverse(Node, true))
+        MetaNode<T>* found = nullptr;
+        MetaNode<T>* node = nullptr;
+        while (m_List.Traverse(node, true))
         {
-            if (Node->Data->get_key() == Key)
+            if (node->data->GetKey() == key)
             {
-                Found = Node;
+                found = node;
                 break;
             }
         }
-        if (Found == nullptr)
+        if (found == nullptr)
         {
-            FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %s",
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s",
                   "E:\\FL\\Scratch\\Source\\Client\\Gf\\MirrorDatabase.h", 0xf6,
                   "Cannot find record to remove\n");
             return;
         }
-        if (Found->Data != nullptr)
-            delete Found->Data;
-        List.remove(Found);
+        if (found->data != nullptr)
+            delete found->data;
+        m_List.Remove(found);
     }
 
-    MetaList<T> List;          // +0x00 (vptr, Head +0x04, Tail +0x08, bUseHeap +0x0c, FreeList +0x10)
-    unsigned char bComplete;   // +0x14 set by the LocationController (FUN_0043aaf0 for +0x00's)
+    CMetaList<T> m_List;          // +0x00 (vptr, Head +0x04, Tail +0x08, m_UseHeap +0x0c, FreeList +0x10)
+    unsigned char m_Complete;   // +0x14 set by the LocationController (FUN_0043aaf0 for +0x00's)
     unsigned char Pad15[3];
 };

@@ -8,33 +8,33 @@
 #include "Interface/cargo_bar_control.h"      // ToolTipHoverInit / SetCaption
 #include "NeuroNet/Economy/client_base_market.h"     // GetClientLocationBaseMarket (FUN_0043a510), ClientMarketGetPrice
 #include "NeuroNet/Economy/commodity_by_base.h"      // AppendCommodityTradeReport (FUN_004704d0)
-#include "Core/player_state.h" // GetPlayerShipArchetypeIdRetail (FUN_004c3e10),
+#include "Core/player_state.h" // GetPlayerShipArchetypeIDRetail (FUN_004c3e10),
                                     // GetPlayerEquipDescListRetail (FUN_004c4060),
-                                    // GetPlayerBaseIdRetail (DAT_00673358)
+                                    // GetPlayerBaseIDRetail (DAT_00673358)
 #include "NeuroNet/Economy/dealer_equip_stats.h"     // BuildDealerEquipmentStatText (FUN_00484090)
 #include "Core/game_options.h"           // GetGameOption (FUN_005792b0)
-#include "GameFlow/gf_object_ship.h"         // GfObjectShip (FUN_00446be0), SetEquipment / RebuildModel
+#include "GameFlow/gf_object_ship.h"         // GFObjectShip (FUN_00446be0), SetEquipment / RebuildModel
 #include "Core/globals.h"                // GetClientFrameTimeCapped (FUN_0042d680)
-#include "Interface/event_handler.h"   // HudPostCommand (FUN_005763b0)
-#include "Space/HUD/hud_weapon_groups.h"      // G_WeaponGroups (DAT_00674c0c)
-#include "Common/Fonts/ids_rdl.h"                // LoadIdsIntoRdl (FUN_0057da40), AppendTextMaybeXmlRdl
+#include "Interface/event_handler.h"   // HUDPostCommand (FUN_005763b0)
+#include "Space/HUD/hud_weapon_groups.h"      // g_WeaponGroups (DAT_00674c0c)
+#include "Common/Fonts/ids_rdl.h"                // LoadIDsIntoRdl (FUN_0057da40), AppendTextMaybeXMLRdl
                                     // (FUN_0057e2c0), RdlAppendNode
-#include "Common/Fonts/ids_strings.h"            // GetIdsStringWWithRawFallback (FUN_004347e0)
-#include "Network/login_mgr.h"              // G_Server (DAT_0067ecd0)
-#include "Interface/ui_sounds.h"           // PlayOrRewindUiSoundSlot (FUN_005645c0)
+#include "Common/Fonts/ids_strings.h"            // GetIDsStringWWithRawFallback (FUN_004347e0)
+#include "Network/login_mgr.h"              // g_Server (DAT_0067ecd0)
+#include "Interface/ui_sounds.h"           // PlayOrRewindUISoundSlot (FUN_005645c0)
 #include "GameFlow/location_controller.h"     // GetClientLocationCurrentBase (DAT_0066873c)
 #include "Common/misc_util.h"              // FormatGroupedNumber (FUN_004779a0)
 #include "GameFlow/nav_bar.h"                // NavBarRefreshRepairTab (FUN_004427e0), NavBarShowDealerTab (FUN_00442850)
 #include "NeuroNet/Economy/nn_dealer.h"
 #include "NeuroNet/nn_main_button.h"         // NN_MainButton::FreeScaledBackground (FUN_0045dc60)
-#include "NeuroNet/nn_messaging.h"           // NnVoiceEnqueue (FUN_00489e80)
-#include "NeuroNet/nn_modal.h"              // NnMainButtonSetPanelOrigin (FUN_0045a780),
-                                    // NnMainButtonOnModalOpen (FUN_0045a460)
+#include "NeuroNet/nn_messaging.h"           // NNVoiceEnqueue (FUN_00489e80)
+#include "NeuroNet/nn_modal.h"              // NNMainButtonSetPanelOrigin (FUN_0045a780),
+                                    // NNMainButtonOnModalOpen (FUN_0045a460)
 #include "NeuroNet/Controls/nn_text_scratch.h"        // DAT_0066dc60 / DAT_0066fc60 / DAT_006119f8
-#include "NeuroNet/Controls/nn_ui_pulse.h"            // G_HudChromeColorRgba (DAT_00679bb4), DAT_00679bac
+#include "NeuroNet/Controls/nn_ui_pulse.h"            // g_HUDChromeColorRGBA (DAT_00679bb4), DAT_00679bac
 #include "Space/player_behavior.h"        // GetPlayerObjRW (FUN_0054baf0)
-#include "Space/player_spawn.h"           // GetPlayerConnectionId (DAT_00673344)
-#include "Interface/tooltip_hover.h"          // FToolTipHoverInfo, NnToolTipFeedHover (FUN_004be370)
+#include "Space/player_spawn.h"           // GetPlayerConnectionID (DAT_00673344)
+#include "Interface/tooltip_hover.h"          // ToolTipHoverInfo, NNToolTipFeedHover (FUN_004be370)
 #include "Interface/rich_text_win.h"
 #include "Interface/ship_view_control.h"
 #include "Space/Environment/star_sphere.h"            // Win3DBindModelview (FUN_00422690)
@@ -43,7 +43,7 @@
 #include "Interface/win3d_immediate.h"        // Win3DBegin / Win3DVertex3f / Win3DEnd / ... (OpenGL.cpp)
 #include "Interface/win_factory.h"
 #include "Interface/wire_controls.h"          // WireControlsJoinColumn (FUN_005a4b50)
-#include "NeuroNet/Chat/chat_init.h"        // EChatTextStyle
+#include "NeuroNet/Chat/chat_init.h"        // ChatTextStyle
 #include "NeuroNet/Controls/nn_button_control.h"
 #include "NeuroNet/Controls/nn_static_control.h"
 #include "NeuroNet/Controls/nn_text_control.h"
@@ -72,481 +72,481 @@
 
 // Retail WINFACTORY<NN_Inventory> "NN_Inventory" (static init FUN_00485670, vftable 0x005d1d20,
 // Create FUN_004856e0).
-WINFACTORY<NnInventory> G_NnInventoryFactory("NN_Inventory");
+CWinfactory<CNNInventory> g_NNInventoryFactory("NN_Inventory");
 
 // DAT_00671ce4 -- the filter mode the player's own inventory last showed. SetMode (FUN_0047f240)
 // writes it when the window is neither a dealer nor docked next to one; BindControls
 // (0x0047b9f6) reopens the list in it.
-int G_NnInventoryLastMode = 0;
+int g_NNInventoryLastMode = 0;
 
 // ---------------------------------------------------------------------------------------------
-// FInventoryShipModel (+0x330)
+// InventoryShipModel (+0x330)
 // ---------------------------------------------------------------------------------------------
 
-FInventoryShipModel::FInventoryShipModel()
-    : ShipView(nullptr)
-    , NameText(nullptr)
-    , DamageBar(nullptr)
-    , Frame(nullptr)
-    , Toggle(nullptr)
-    , ShipArchId(0)
-    , Loadout()
-    , bDpConnect(0)
+InventoryShipModel::InventoryShipModel()
+    : m_ShipView(nullptr)
+    , m_NameText(nullptr)
+    , m_DamageBar(nullptr)
+    , m_Frame(nullptr)
+    , m_Toggle(nullptr)
+    , m_ShipArchID(0)
+    , m_Loadout()
+    , m_DPConnect(0)
 {
     // FUN_004c6140. Retail leaves +0x10 and +0x14 unwritten; the port zeroes them with the rest.
-    InfoText = nullptr;
+    m_InfoText = nullptr;
 
     // FUN_004c6250 inlined; the list is still empty and the view null.
     Clear();
 }
 
-FInventoryShipModel::~FInventoryShipModel()
+InventoryShipModel::~InventoryShipModel()
 {
     // FUN_004c6200; the EquipDescList member's own destructor frees the list.
 }
 
-void FInventoryShipModel::Clear()
+void InventoryShipModel::Clear()
 {
     // FUN_004c6250.
-    Loadout.Items.clear();
-    bDpConnect = 0;
-    if (ShipView != nullptr)
+    m_Loadout.m_Items.clear();
+    m_DPConnect = 0;
+    if (m_ShipView != nullptr)
     {
-        ShipView->SelectGood(0, false);
-        ShipView->SelectInstance(-1, false, 0);
+        m_ShipView->SelectGood(0, false);
+        m_ShipView->SelectInstance(-1, false, 0);
     }
 }
 
-void FInventoryShipModel::LoadShip(EquipDescList const* Source, unsigned char bNewDpConnect)
+void InventoryShipModel::LoadShip(EquipDescList const* source, unsigned char newDPConnect)
 {
     // FUN_004c62b0 (RET 8).
-    if (ShipView != nullptr)
-        ShipView->Reset(); // FUN_00583b90
-    if (ShipArchId == 0)
+    if (m_ShipView != nullptr)
+        m_ShipView->Reset(); // FUN_00583b90
+    if (m_ShipArchID == 0)
         return;
-    Archetype::Ship* const ShipArch = Archetype::GetShip(ShipArchId);
-    if (ShipArch == nullptr)
+    Archetype::CShipArchetype* const shipArch = Archetype::GetShip(m_ShipArchID);
+    if (shipArch == nullptr)
         return;
 
     // FUN_004c6250's body, inlined in retail.
     Clear();
 
-    bDpConnect = bNewDpConnect;
-    if (ShipView != nullptr)
+    m_DPConnect = newDPConnect;
+    if (m_ShipView != nullptr)
     {
-        ShipView->LoadShip(&ShipArch->Nickname, true, bNewDpConnect != 0); // FUN_00585a90
-        ShipView->LoadEquipment(Source);                          // FUN_005850f0
+        m_ShipView->LoadShip(&shipArch->m_Nickname, true, newDPConnect != 0); // FUN_00585a90
+        m_ShipView->LoadEquipment(source);                          // FUN_005850f0
     }
 
-    SortFrom(Source);
+    SortFrom(source);
 
-    for (std::list<EquipDesc>::iterator It = Loadout.Items.begin(); It != Loadout.Items.end(); ++It)
+    for (std::list<EquipDesc>::iterator it = m_Loadout.m_Items.begin(); it != m_Loadout.m_Items.end(); ++it)
     {
-        EquipDesc& Item = *It;
-        if (GoodList::find_by_archetype(Item.ArchId) != nullptr)
-            Item.set_owner((int)reinterpret_cast<intptr_t>(this));
+        EquipDesc& item = *it;
+        if (GoodList::FindByArchetype(item.m_ArchID) != nullptr)
+            item.SetOwner((int)reinterpret_cast<intptr_t>(this));
     }
 
-    if (NameText != nullptr)
-        NameText->SetProperty(kTextPropSetIds, (uintptr_t)ShipArch->IdsName, 0);
+    if (m_NameText != nullptr)
+        m_NameText->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)shipArch->m_IDsName, 0);
 
     // The x87 product of two floats is exact in double, as it is in extended precision.
-    if (DamageBar == nullptr)
+    if (m_DamageBar == nullptr)
         return;
 
-    int const Health = (int)((double)GetPlayerHealthScaleRetail() *
+    int const health = (int)((double)GetPlayerHealthScaleRetail() *
                                         100.0); // FUN_004c4f70, DAT_005ca230
-    DamageBar->SetProperty(kBarPropFill, 100, (uintptr_t)Health);
-    DamageBar->SetProperty(kWinPropToolTip, 0x408, 0);
+    m_DamageBar->SetProperty(BAR_PROP_FILL, 100, (uintptr_t)health);
+    m_DamageBar->SetProperty(WIN_PROP_TOOL_TIP, 0x408, 0);
 }
 
-void FInventoryShipModel::GetCargoCapacityAndUsed(float* OutCapacity, float* OutUsed) const
+void InventoryShipModel::GetCargoCapacityAndUsed(float* outCapacity, float* outUsed) const
 {
     // FUN_004c63e0 (RET 8). The ship lookup is not null-tested.
-    *OutCapacity = 0.0f;
-    *OutUsed = 0.0f;
-    if (ShipArchId == 0)
+    *outCapacity = 0.0f;
+    *outUsed = 0.0f;
+    if (m_ShipArchID == 0)
         return;
-    *OutCapacity = Archetype::GetShip(ShipArchId)->HoldSize;
-    *OutUsed = Loadout.get_cargo_space_occupied();
+    *outCapacity = Archetype::GetShip(m_ShipArchID)->m_HoldSize;
+    *outUsed = m_Loadout.GetCargoSpaceOccupied();
 }
 
-bool FInventoryShipModel::RemoveItem(EquipDesc const* Desc, int Count)
+bool InventoryShipModel::RemoveItem(EquipDesc const* desc, int count)
 {
     // FUN_004c6430 (RET 8). Count 0 takes Desc's own count (read before the search).
-    unsigned Take = (unsigned)Count;
-    if (Take == 0)
-        Take = (unsigned)Desc->Count;
+    unsigned take = (unsigned)count;
+    if (take == 0)
+        take = (unsigned)desc->m_Count;
 
-    std::list<EquipDesc>::iterator Found = Loadout.Items.begin();
-    for (; Found != Loadout.Items.end(); ++Found)
+    std::list<EquipDesc>::iterator found = m_Loadout.m_Items.begin();
+    for (; found != m_Loadout.m_Items.end(); ++found)
     {
-        if (&*Found == Desc)
+        if (&*found == desc)
             break;
     }
-    if (Found == Loadout.Items.end())
+    if (found == m_Loadout.m_Items.end())
         return false;
 
     // Unsigned compare.
-    EquipDesc& Item = *Found;
-    unsigned const Have = (unsigned)Item.Count;
-    if (Take >= Have)
-        Loadout.Items.erase(Found);
+    EquipDesc& item = *found;
+    unsigned const have = (unsigned)item.m_Count;
+    if (take >= have)
+        m_Loadout.m_Items.erase(found);
     else
-        Item.set_count((int)(Have - Take));
+        item.SetCount((int)(have - take));
 
-    if (ShipView != nullptr)
-        ShipView->LoadEquipment(&Loadout);
+    if (m_ShipView != nullptr)
+        m_ShipView->LoadEquipment(&m_Loadout);
     return true;
 }
 
-bool FInventoryShipModel::AddItem(EquipDesc* Desc, int Count, bool bPlaySound)
+bool InventoryShipModel::AddItem(EquipDesc* desc, int count, bool playSound)
 {
     // FUN_004c64b0 (RET 0xc). Desc's count is swapped for Count while the copy is added.
-    if (Desc == nullptr)
+    if (desc == nullptr)
         return false;
-    int Add = Count;
-    if (Add == 0)
-        Add = Desc->Count;
-    int const Saved = Desc->Count;
-    Desc->set_count(Add);
-    Desc->set_equipped(false);
-    Loadout.add_equipment_item(*Desc, arch_is_combinable(Desc->ArchId));
-    if (bPlaySound)
-        PlayOrRewindUiSoundSlot(kUiSoundLoadCargo); // FUN_005645c0
-    Desc->set_count(Saved);
+    int add = count;
+    if (add == 0)
+        add = desc->m_Count;
+    int const saved = desc->m_Count;
+    desc->SetCount(add);
+    desc->SetEquipped(false);
+    m_Loadout.AddEquipmentItem(*desc, ArchIsCombinable(desc->m_ArchID));
+    if (playSound)
+        PlayOrRewindUISoundSlot(UI_SOUND_LOAD_CARGO); // FUN_005645c0
+    desc->SetCount(saved);
     return true;
 }
 
-bool FInventoryShipModel::MountItem(EquipDesc* Desc, CacheString const* Hardpoint, int Count,
-                                    bool bPlaySound)
+bool InventoryShipModel::MountItem(EquipDesc* desc, CacheString const* hardpoint, int count,
+                                    bool playSound)
 {
     // FUN_004c6530 (RET 0x10).
-    if (Desc == nullptr || ShipView == nullptr)
+    if (desc == nullptr || m_ShipView == nullptr)
         return false;
 
     // Hold check: the volume is taken for at least one unit; both sides are truncated and
     // compared unsigned.
-    bool bNoRoom = false;
-    int Mount = Count;
-    if (Mount == 0)
-        Mount = Desc->Count;
-    float Volume = 0.0f;
-    if (Desc->ArchId != 0)
+    bool noRoom = false;
+    int mount = count;
+    if (mount == 0)
+        mount = desc->m_Count;
+    float volume = 0.0f;
+    if (desc->m_ArchID != 0)
     {
-        Archetype::Equipment* const Arch = Archetype::GetEquipment(Desc->ArchId);
-        if (Arch != nullptr)
-            Volume = Arch->Volume;
+        Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(desc->m_ArchID);
+        if (arch != nullptr)
+            volume = arch->m_Volume;
     }
-    int const Units = Mount < 1 ? 1 : Mount;
-    unsigned const Need =
-        (unsigned)(int)((double)Units * Volume);
-    float Capacity = 0.0f;
-    double Used = 0.0;
-    if (ShipArchId != 0)
+    int const units = mount < 1 ? 1 : mount;
+    unsigned const need =
+        (unsigned)(int)((double)units * volume);
+    float capacity = 0.0f;
+    double used = 0.0;
+    if (m_ShipArchID != 0)
     {
-        Capacity = Archetype::GetShip(ShipArchId)->HoldSize; // not null-tested
-        Used = Loadout.get_cargo_space_occupied();
+        capacity = Archetype::GetShip(m_ShipArchID)->m_HoldSize; // not null-tested
+        used = m_Loadout.GetCargoSpaceOccupied();
     }
-    unsigned const Free = (unsigned)(int)(Capacity - Used);
-    if (Need > Free)
-        bNoRoom = true;
+    unsigned const free = (unsigned)(int)(capacity - used);
+    if (need > free)
+        noRoom = true;
 
-    int const Saved = Desc->Count;
-    Desc->set_count(Mount);
+    int const saved = desc->m_Count;
+    desc->SetCount(mount);
 
-    if (Desc->is_internal() && Hardpoint->Value == EquipDesc::CARGO_BAY_HP_NAME.Value)
+    if (desc->IsInternal() && hardpoint->m_Value == EquipDesc::CARGO_BAY_HP_NAME.m_Value)
     {
         // Cargo into the cargo bay.
-        if (bNoRoom)
+        if (noRoom)
         {
-            Desc->set_count(Saved);
-            if (bPlaySound)
+            desc->SetCount(saved);
+            if (playSound)
             {
                 // "insufficient_cargo_space" voice line (DAT_0067339c).
-                NnVoiceEnqueue(G_NnInsufficientCargoSpaceId, 0);
+                NNVoiceEnqueue(g_NNInsufficientCargoSpaceID, 0);
             }
             return false;
         }
-        Desc->set_equipped(false);
-        Loadout.add_equipment_item(*Desc, arch_is_combinable(Desc->ArchId));
-        if (bPlaySound)
-            PlayOrRewindUiSoundSlot(kUiSoundLoadCargo);
+        desc->SetEquipped(false);
+        m_Loadout.AddEquipmentItem(*desc, ArchIsCombinable(desc->m_ArchID));
+        if (playSound)
+            PlayOrRewindUISoundSlot(UI_SOUND_LOAD_CARGO);
     }
     else
     {
-        HardpointSummary Summary;
-        Summary.analyze_instance(ShipView->Instance);
+        CHardpointSummary summary;
+        summary.AnalyzeInstance(m_ShipView->m_Instance);
 
-        if (Hardpoint->Value == EquipDesc::CARGO_BAY_HP_NAME.Value)
+        if (hardpoint->m_Value == EquipDesc::CARGO_BAY_HP_NAME.m_Value)
         {
             // Equipment into the cargo bay.
-            if (bNoRoom)
+            if (noRoom)
             {
-                Desc->set_count(Saved);
-                if (bPlaySound)
+                desc->SetCount(saved);
+                if (playSound)
                 {
-                    NnVoiceEnqueue(G_NnInsufficientCargoSpaceId, 0);
+                    NNVoiceEnqueue(g_NNInsufficientCargoSpaceID, 0);
                 }
                 return false;
             }
-            Desc->make_internal();
-            Desc->set_equipped(false);
+            desc->MakeInternal();
+            desc->SetEquipped(false);
         }
         else
         {
             // Onto a hardpoint; a missing hardpoint also plays the cargo-space line.
-            if (Summary.find_name(Hardpoint->Value) == -1)
+            if (summary.FindName(hardpoint->m_Value) == -1)
             {
-                Desc->set_count(Saved);
-                if (bPlaySound)
+                desc->SetCount(saved);
+                if (playSound)
                 {
-                    NnVoiceEnqueue(G_NnInsufficientCargoSpaceId, 0);
+                    NNVoiceEnqueue(g_NNInsufficientCargoSpaceID, 0);
                 }
                 return false;
             }
-            Desc->set_hardpoint(*Hardpoint);
-            if (Hardpoint->Value != EquipDesc::CARGO_BAY_HP_NAME.Value)
-                Desc->set_equipped(true);
+            desc->SetHardpoint(*hardpoint);
+            if (hardpoint->m_Value != EquipDesc::CARGO_BAY_HP_NAME.m_Value)
+                desc->SetEquipped(true);
         }
 
-        Loadout.add_equipment_item(*Desc, arch_is_combinable(Desc->ArchId));
-        if (bPlaySound)
+        m_Loadout.AddEquipmentItem(*desc, ArchIsCombinable(desc->m_ArchID));
+        if (playSound)
         {
-            if (Desc->is_internal())
-                PlayOrRewindUiSoundSlot(kUiSoundLoadCargo);
+            if (desc->IsInternal())
+                PlayOrRewindUISoundSlot(UI_SOUND_LOAD_CARGO);
             else
-                PlayMountSound(Desc->ArchId); // the same switch, inlined in retail
+                PlayMountSound(desc->m_ArchID); // the same switch, inlined in retail
         }
     }
 
-    ShipView->LoadEquipment(&Loadout);
-    Desc->set_count(Saved);
+    m_ShipView->LoadEquipment(&m_Loadout);
+    desc->SetCount(saved);
     return true;
 }
 
-void FInventoryShipModel::PlayMountSound(unsigned ArchId)
+void InventoryShipModel::PlayMountSound(unsigned archID)
 {
     // FUN_004c6860; retail switches through the byte table 0x004c68e8.
-    Archetype::Equipment* const Arch = Archetype::GetEquipment(ArchId);
-    if (Arch == nullptr)
+    Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(archID);
+    if (arch == nullptr)
         return;
-    switch (Arch->get_class_type())
+    switch (arch->GetClassType())
     {
-    case Archetype::AClassEquipment:       // 6
-    case Archetype::AClassCommodity:       // 0xa
-    case Archetype::AClassScanner:         // 0x14
-    case Archetype::AClassLight:           // 0x15
-    case Archetype::AClassTractor:         // 0x16
-    case Archetype::AClassRepairDroid:     // 0x19
-    case Archetype::AClassCloakingDevice:  // 0x1c
-        PlayOrRewindUiSoundSlot(kUiSoundEquipMount05);
+    case Archetype::A_CLASS_EQUIPMENT:       // 6
+    case Archetype::A_CLASS_COMMODITY:       // 0xa
+    case Archetype::A_CLASS_SCANNER:         // 0x14
+    case Archetype::A_CLASS_LIGHT:           // 0x15
+    case Archetype::A_CLASS_TRACTOR:         // 0x16
+    case Archetype::A_CLASS_REPAIR_DROID:     // 0x19
+    case Archetype::A_CLASS_CLOAKING_DEVICE:  // 0x1c
+        PlayOrRewindUISoundSlot(UI_SOUND_EQUIP_MOUNT05);
         break;
-    case Archetype::AClassPower:           // 0xb
-    case Archetype::AClassShield:          // 0xd
-    case Archetype::AClassShieldGenerator: // 0xe
-        PlayOrRewindUiSoundSlot(kUiSoundEquipMount04);
+    case Archetype::A_CLASS_POWER:           // 0xb
+    case Archetype::A_CLASS_SHIELD:          // 0xd
+    case Archetype::A_CLASS_SHIELD_GENERATOR: // 0xe
+        PlayOrRewindUISoundSlot(UI_SOUND_EQUIP_MOUNT04);
         break;
-    case Archetype::AClassEngine:          // 0xc
-    case Archetype::AClassThruster:        // 0xf
-        PlayOrRewindUiSoundSlot(kUiSoundEquipMount02);
+    case Archetype::A_CLASS_ENGINE:          // 0xc
+    case Archetype::A_CLASS_THRUSTER:        // 0xf
+        PlayOrRewindUISoundSlot(UI_SOUND_EQUIP_MOUNT02);
         break;
-    case Archetype::AClassGun:                   // 0x11
-    case Archetype::AClassCounterMeasureDropper: // 0x13
-    case Archetype::AClassCounterMeasure:        // 0x21
-        PlayOrRewindUiSoundSlot(kUiSoundEquipMount01);
+    case Archetype::A_CLASS_GUN:                   // 0x11
+    case Archetype::A_CLASS_COUNTER_MEASURE_DROPPER: // 0x13
+    case Archetype::A_CLASS_COUNTER_MEASURE:        // 0x21
+        PlayOrRewindUISoundSlot(UI_SOUND_EQUIP_MOUNT01);
         break;
-    case Archetype::AClassMineDropper:     // 0x12
-    case Archetype::AClassProjectile:      // 0x1e
-    case Archetype::AClassMunition:        // 0x1f
-    case Archetype::AClassMine:            // 0x20
-        PlayOrRewindUiSoundSlot(kUiSoundEquipMount03);
+    case Archetype::A_CLASS_MINE_DROPPER:     // 0x12
+    case Archetype::A_CLASS_PROJECTILE:      // 0x1e
+    case Archetype::A_CLASS_MUNITION:        // 0x1f
+    case Archetype::A_CLASS_MINE:            // 0x20
+        PlayOrRewindUISoundSlot(UI_SOUND_EQUIP_MOUNT03);
         break;
     default:
         break;
     }
 }
 
-void FInventoryShipModel::SetItemHardpoint(EquipDesc* Desc, char const* Hardpoint)
+void InventoryShipModel::SetItemHardpoint(EquipDesc* desc, char const* hardpoint)
 {
     // FUN_004c6910 (RET 8).
-    if (Desc == nullptr || ShipView == nullptr)
+    if (desc == nullptr || m_ShipView == nullptr)
         return;
-    if (_stricmp(Desc->Hardpoint, Hardpoint) == 0) // DACOM stricmp
+    if (_stricmp(desc->m_Hardpoint, hardpoint) == 0) // DACOM stricmp
         return;
-    CacheString NewHardpoint;
-    NewHardpoint.Value = StringAlloc(Hardpoint, false);
-    Desc->set_hardpoint(NewHardpoint);
+    CacheString newHardpoint;
+    newHardpoint.m_Value = StringAlloc(hardpoint, false);
+    desc->SetHardpoint(newHardpoint);
     // Retail compares the caller's pointer, not the allocated one.
-    if (Hardpoint != EquipDesc::CARGO_BAY_HP_NAME.Value)
-        Desc->set_equipped(true);
-    ShipView->LoadEquipment(&Loadout);
-    if (Desc->is_internal())
+    if (hardpoint != EquipDesc::CARGO_BAY_HP_NAME.m_Value)
+        desc->SetEquipped(true);
+    m_ShipView->LoadEquipment(&m_Loadout);
+    if (desc->IsInternal())
     {
-        PlayOrRewindUiSoundSlot(kUiSoundLoadCargo);
+        PlayOrRewindUISoundSlot(UI_SOUND_LOAD_CARGO);
         return;
     }
-    PlayMountSound(Desc->ArchId); // the same switch, inlined in retail
+    PlayMountSound(desc->m_ArchID); // the same switch, inlined in retail
 }
 
-bool FInventoryShipModel::ShowItem(EquipDesc const* Item, bool bFlag, int Mode)
+bool InventoryShipModel::ShowItem(EquipDesc const* item, bool flag, int mode)
 {
     // FUN_004c6a50 (RET 0xc).
-    if (ShipView == nullptr)
+    if (m_ShipView == nullptr)
         return false;
-    if (Item == nullptr)
+    if (item == nullptr)
     {
-        ShipView->SelectGood(0, false);
-        ShipView->SelectInstance(-1, false, 0);
+        m_ShipView->SelectGood(0, false);
+        m_ShipView->SelectInstance(-1, false, 0);
         return true;
     }
 
     // Retail has two identical branches here.
-    if ((Item->is_internal() && Mode == kNnFilterWeapons) || (Item->is_internal() && Mode == kNnFilterEquipment))
+    if ((item->IsInternal() && mode == NN_FILTER_WEAPONS) || (item->IsInternal() && mode == NN_FILTER_EQUIPMENT))
     {
-        Archetype::Equipment const* Weapon = nullptr;
-        Archetype::Equipment const* Shield = nullptr;
-        int const HpClass = ShipViewEquipDescHpClass(Item, &Weapon, &Shield); // FUN_00583690
-        ShipView->SelectHpClass(HpClass, Weapon, Shield, bFlag);             // FUN_00585cd0
-        ShipView->SelectInstance(-1, false, 0);
+        Archetype::CEquipmentArchetype const* weapon = nullptr;
+        Archetype::CEquipmentArchetype const* shield = nullptr;
+        int const hpClass = ShipViewEquipDescHPClass(item, &weapon, &shield); // FUN_00583690
+        m_ShipView->SelectHPClass(hpClass, weapon, shield, flag);             // FUN_00585cd0
+        m_ShipView->SelectInstance(-1, false, 0);
         return true;
     }
 
-    if (Item->is_internal())
+    if (item->IsInternal())
     {
-        ShipView->SelectGood(0, bFlag);
-        ShipView->SelectInstance(-1, false, 0);
+        m_ShipView->SelectGood(0, flag);
+        m_ShipView->SelectInstance(-1, false, 0);
         return true;
     }
 
-    ShipView->SelectEquipDesc(Item, bFlag);
-    ShipView->SelectInstance(ShipView->GetInstanceOnHardpoint(Item->Hardpoint), true, 0);
+    m_ShipView->SelectEquipDesc(item, flag);
+    m_ShipView->SelectInstance(m_ShipView->GetInstanceOnHardpoint(item->m_Hardpoint), true, 0);
     return true;
 }
 
 namespace
 {
     // FUN_004c6b80's 0x90-byte sort record.
-    struct FInventorySortRecord
+    struct InventorySortRecord
     {
-        EquipDesc const* Desc;             // +0x00
-        GoodInfo const* Good;              // +0x04
-        Archetype::Equipment* Arch;        // +0x08
-        unsigned char bUsable;             // +0x0c
-        unsigned char bHasName;            // +0x0d
-        wchar_t Name[0x40];                // +0x0e
+        EquipDesc const* desc;             // +0x00
+        CGoodInfo const* good;              // +0x04
+        Archetype::CEquipmentArchetype* arch;        // +0x08
+        unsigned char usable;             // +0x0c
+        unsigned char hasName;            // +0x0d
+        wchar_t name[0x40];                // +0x0e
     };
-    static_assert(sizeof(FInventorySortRecord) == 0x90, "FUN_004c6b80 record stride 0x90");
+    static_assert(sizeof(InventorySortRecord) == 0x90, "FUN_004c6b80 record stride 0x90");
 }
 
-void FInventoryShipModel::SortFrom(EquipDescList const* Source)
+void InventoryShipModel::SortFrom(EquipDescList const* source)
 {
     // FUN_004c6b80 (RET 4).
-    Loadout.Items.clear();
+    m_Loadout.m_Items.clear();
 
-    int const Count = (int)Source->Items.size();
-    std::vector<FInventorySortRecord> Records((size_t)(Count < 0 ? 0 : Count));
-    std::list<EquipDesc>::const_iterator SourceIt = Source->Items.begin();
-    for (int Index = 0; Index < Count; ++Index, ++SourceIt)
+    int const count = (int)source->m_Items.size();
+    std::vector<InventorySortRecord> records((size_t)(count < 0 ? 0 : count));
+    std::list<EquipDesc>::const_iterator sourceIt = source->m_Items.begin();
+    for (int index = 0; index < count; ++index, ++sourceIt)
     {
-        EquipDesc const& Item = *SourceIt;
-        FInventorySortRecord& Record = Records[(size_t)Index];
-        GoodInfo const* const Good = GoodList::find_by_archetype(Item.ArchId);
-        Record.Desc = &Item;
-        Record.Good = Good;
-        Record.Arch = Archetype::GetEquipment(Item.ArchId);
-        Record.bUsable = 1;
-        Record.bHasName = 0;
-        int const Filter = NnItemFilterMode(Item.ArchId); // FUN_0047e460
+        EquipDesc const& item = *sourceIt;
+        InventorySortRecord& record = records[(size_t)index];
+        CGoodInfo const* const good = GoodList::FindByArchetype(item.m_ArchID);
+        record.desc = &item;
+        record.good = good;
+        record.arch = Archetype::GetEquipment(item.m_ArchID);
+        record.usable = 1;
+        record.hasName = 0;
+        int const filter = NNItemFilterMode(item.m_ArchID); // FUN_0047e460
 
         // Usable: weapons / equipment need a free-able hardpoint, ammo a launcher in Source.
-        if (Good != nullptr && ShipView != nullptr)
+        if (good != nullptr && m_ShipView != nullptr)
         {
-            if (Filter == kNnFilterWeapons || Filter == kNnFilterEquipment)
+            if (filter == NN_FILTER_WEAPONS || filter == NN_FILTER_EQUIPMENT)
             {
-                if (ShipView->FindHardpointForGood(Good->Id, true) == nullptr) // FUN_00585f20
-                    Record.bUsable = 0;
+                if (m_ShipView->FindHardpointForGood(good->m_ID, true) == nullptr) // FUN_00585f20
+                    record.usable = 0;
             }
-            else if (Filter == kNnFilterAmmo)
+            else if (filter == NN_FILTER_AMMO)
             {
-                Record.bUsable = NnListHasLauncherFor(Source, Item.ArchId) ? 1 : 0;
+                record.usable = NNListHasLauncherFor(source, item.m_ArchID) ? 1 : 0;
             }
         }
 
         // Commodities sort by their name.
-        if (ShipView != nullptr && Filter == kNnFilterCommodity && Record.Arch != nullptr && !Item.bMission)
+        if (m_ShipView != nullptr && filter == NN_FILTER_COMMODITY && record.arch != nullptr && !item.m_Mission)
         {
-            Record.bHasName = 1;
-            GetIdsStringWWithRawFallback((unsigned)Record.Arch->IdsName, Record.Name,
+            record.hasName = 1;
+            GetIDsStringWWithRawFallback((unsigned)record.arch->m_IDsName, record.name,
                                          0x40); // FUN_004347e0(DAT_0067eca8, ...)
         }
     }
 
     // Bubble sort, swapping the whole record.
-    bool bSorted = true;
+    bool sorted = true;
     do
     {
-        bSorted = true;
-        if (Count - 1 <= 0)
+        sorted = true;
+        if (count - 1 <= 0)
             break;
-        for (int Index = 0; Index < Count - 1; ++Index)
+        for (int index = 0; index < count - 1; ++index)
         {
-            FInventorySortRecord& A = Records[(size_t)Index];
-            FInventorySortRecord& B = Records[(size_t)Index + 1];
-            bool bSwap = false;
-            if (A.bHasName != 0)
+            InventorySortRecord& a = records[(size_t)index];
+            InventorySortRecord& b = records[(size_t)index + 1];
+            bool swap = false;
+            if (a.hasName != 0)
             {
-                if (B.bHasName == 0)
-                    bSwap = true;
-                else if (_wcsicmp(A.Name, B.Name) > 0)
-                    bSwap = true;
+                if (b.hasName == 0)
+                    swap = true;
+                else if (_wcsicmp(a.name, b.name) > 0)
+                    swap = true;
             }
-            else if (B.bHasName == 0)
+            else if (b.hasName == 0)
             {
                 // Unusable ones last, then mission ones, then by class, then by archetype id
                 // (unsigned).
-                if (A.bUsable == 0 && B.bUsable != 0)
-                    bSwap = true;
-                else if (A.bUsable == B.bUsable)
+                if (a.usable == 0 && b.usable != 0)
+                    swap = true;
+                else if (a.usable == b.usable)
                 {
-                    unsigned char const MissionA = A.Desc->bMission ? 1 : 0;
-                    unsigned char const MissionB = B.Desc->bMission ? 1 : 0;
-                    if (MissionA == 0 && MissionB != 0)
-                        bSwap = true;
-                    else if (MissionA == MissionB)
+                    unsigned char const missionA = a.desc->m_Mission ? 1 : 0;
+                    unsigned char const missionB = b.desc->m_Mission ? 1 : 0;
+                    if (missionA == 0 && missionB != 0)
+                        swap = true;
+                    else if (missionA == missionB)
                     {
-                        int ClassA = 0;
-                        int ClassB = 0;
-                        if (A.Arch != nullptr)
-                            ClassA = (int)A.Arch->get_class_type();
-                        if (B.Arch != nullptr)
-                            ClassB = (int)B.Arch->get_class_type();
-                        if (ClassA > ClassB)
-                            bSwap = true;
-                        else if (ClassA == ClassB && A.Desc->ArchId > B.Desc->ArchId)
-                            bSwap = true;
+                        int classA = 0;
+                        int classB = 0;
+                        if (a.arch != nullptr)
+                            classA = (int)a.arch->GetClassType();
+                        if (b.arch != nullptr)
+                            classB = (int)b.arch->GetClassType();
+                        if (classA > classB)
+                            swap = true;
+                        else if (classA == classB && a.desc->m_ArchID > b.desc->m_ArchID)
+                            swap = true;
                     }
                 }
             }
-            if (!bSwap)
+            if (!swap)
                 continue;
 
-            FInventorySortRecord const Swapped = A;
-            A = B;
-            B = Swapped;
-            bSorted = false;
+            InventorySortRecord const swapped = a;
+            a = b;
+            b = swapped;
+            sorted = false;
         }
-    } while (!bSorted);
+    } while (!sorted);
 
-    for (int Index = 0; Index < Count; ++Index)
-        Loadout.Items.push_back(*Records[(size_t)Index].Desc);
+    for (int index = 0; index < count; ++index)
+        m_Loadout.m_Items.push_back(*records[(size_t)index].desc);
 }
 
-void FInventoryShipModel::RefreshView()
+void InventoryShipModel::RefreshView()
 {
     // FUN_004c6e70
-    if (ShipView != nullptr)
-        ShipView->LoadEquipment(&Loadout);
+    if (m_ShipView != nullptr)
+        m_ShipView->LoadEquipment(&m_Loadout);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -554,21 +554,21 @@ void FInventoryShipModel::RefreshView()
 // ---------------------------------------------------------------------------------------------
 
 // Static initializer LAB_004c6120.
-unsigned G_NnInsufficientCargoSpaceId = CreateID("insufficient_cargo_space");
+unsigned g_NNInsufficientCargoSpaceID = CreateID("insufficient_cargo_space");
 
 // Static initializers LAB_004da100 / LAB_004da120.
-unsigned G_NanobotArchId = CreateID("ge_s_repair_01");
-unsigned G_ShieldBatteryArchId = CreateID("ge_s_battery_01");
+unsigned g_NanobotArchID = CreateID("ge_s_repair_01");
+unsigned g_ShieldBatteryArchID = CreateID("ge_s_battery_01");
 
 // Static initializers LAB_004778c0 / 004778e0 / 00477900 / 00477920 / 00477940 / 00477960 /
 // 00477980: CreateID of each voice line name.
-unsigned G_NnVoiceInsufficientCargoSpaceId = CreateID("insufficient_cargo_space");
-unsigned G_NnVoiceNotEnoughMoneyId = CreateID("not_enough_money");
-unsigned G_NnVoiceMountedId = CreateID("mounted");
-unsigned G_NnVoiceLoadedIntoCargoHoldId = CreateID("loaded_into_cargo_hold");
-unsigned G_NnVoiceNoPlaceToMountId = CreateID("no_place_to_mount");
-unsigned G_NnVoiceCargoJettisonedId = CreateID("cargo_jettisoned");
-unsigned G_NnVoiceShipPurchaseCompleteId = CreateID("ship_purchase_complete");
+unsigned g_NNVoiceInsufficientCargoSpaceID = CreateID("insufficient_cargo_space");
+unsigned g_NNVoiceNotEnoughMoneyID = CreateID("not_enough_money");
+unsigned g_NNVoiceMountedID = CreateID("mounted");
+unsigned g_NNVoiceLoadedIntoCargoHoldID = CreateID("loaded_into_cargo_hold");
+unsigned g_NNVoiceNoPlaceToMountID = CreateID("no_place_to_mount");
+unsigned g_NNVoiceCargoJettisonedID = CreateID("cargo_jettisoned");
+unsigned g_NNVoiceShipPurchaseCompleteID = CreateID("ship_purchase_complete");
 
 // ---------------------------------------------------------------------------------------------
 // The player's loadout requests (0x004c4xxx; FUN_004c43d0 / FUN_004c4f90 are in
@@ -578,583 +578,583 @@ unsigned G_NnVoiceShipPurchaseCompleteId = CreateID("ship_purchase_complete");
 bool IsPlayerDockedRetail()
 {
     // FUN_004c4810.
-    return (GetPlayerBaseIdRetail() & 0x3fffffff) != 0;
+    return (GetPlayerBaseIDRetail() & 0x3fffffff) != 0;
 }
 
-void ReqPlayerEquipmentRetail(EquipDescList const* List)
+void ReqPlayerEquipmentRetail(EquipDescList const* list)
 {
-    // FUN_004c4040 (cdecl): G_Server slot 28 (+0x70); G_Server is not null-tested.
-    G_Server->ReqEquipment(*List, GetPlayerConnectionId());
+    // FUN_004c4040 (cdecl): g_Server slot 28 (+0x70); g_Server is not null-tested.
+    g_Server->ReqEquipment(*list, GetPlayerConnectionID());
 }
 
-bool ReqModifyPlayerEquipRetail(unsigned short Id, CacheString const* Hardpoint, int Count,
-                                float Health, unsigned char bEquipped)
+bool ReqModifyPlayerEquipRetail(unsigned short id, CacheString const* hardpoint, int count,
+                                float health, unsigned char equipped)
 {
-    // FUN_004c4540 (cdecl): G_Server slot 32 (+0x80), then the local copy.
-    G_Server->ReqModifyItem(Id, Hardpoint->Value, Count, Health, bEquipped,
-                            GetPlayerConnectionId());
-    return ModifyPlayerEquipRetail(Id, Hardpoint, Count, Health, bEquipped);
+    // FUN_004c4540 (cdecl): g_Server slot 32 (+0x80), then the local copy.
+    g_Server->ReqModifyItem(id, hardpoint->m_Value, count, health, equipped,
+                            GetPlayerConnectionID());
+    return ModifyPlayerEquipRetail(id, hardpoint, count, health, equipped);
 }
 
-void ReqPlayerShipArchRetail(unsigned ArchId)
+void ReqPlayerShipArchRetail(unsigned archID)
 {
-    // FUN_004c3df0 (cdecl): G_Server slot 25 (+0x64); G_Server is not null-tested.
-    G_Server->ReqShipArch(ArchId, GetPlayerConnectionId());
+    // FUN_004c3df0 (cdecl): g_Server slot 25 (+0x64); g_Server is not null-tested.
+    g_Server->ReqShipArch(archID, GetPlayerConnectionID());
 }
 
-void ReqPlayerHullStatusRetail(float Health)
+void ReqPlayerHullStatusRetail(float health)
 {
-    // FUN_004c4f50 (cdecl): G_Server slot 26 (+0x68); the float goes through as a dword.
-    G_Server->ReqHullStatus(Health, GetPlayerConnectionId());
+    // FUN_004c4f50 (cdecl): g_Server slot 26 (+0x68); the float goes through as a dword.
+    g_Server->ReqHullStatus(health, GetPlayerConnectionID());
 }
 
-void ReqPlayerCollisionGroupsRetail(std::list<CollisionGroupDesc> const* Groups)
+void ReqPlayerCollisionGroupsRetail(std::list<CollisionGroupDesc> const* groups)
 {
-    // FUN_004c3f10 (cdecl): G_Server slot 27 (+0x6c) with the list by reference.
-    G_Server->ReqCollisionGroups(*Groups, GetPlayerConnectionId());
+    // FUN_004c3f10 (cdecl): g_Server slot 27 (+0x6c) with the list by reference.
+    g_Server->ReqCollisionGroups(*groups, GetPlayerConnectionID());
 }
 
-void ReqPlayerCashRetail(int Cash)
+void ReqPlayerCashRetail(int cash)
 {
-    // FUN_004c4cc0 (cdecl): G_Server slot 33 (+0x84).
-    G_Server->ReqSetCash(Cash, GetPlayerConnectionId());
+    // FUN_004c4cc0 (cdecl): g_Server slot 33 (+0x84).
+    g_Server->ReqSetCash(cash, GetPlayerConnectionID());
 }
 
-void ReqPlayerSpendCashRetail(int Amount)
+void ReqPlayerSpendCashRetail(int amount)
 {
-    // FUN_004c4d50 (cdecl): G_Server slot 34 (+0x88) with the amount negated.
-    G_Server->ReqChangeCash(-Amount, GetPlayerConnectionId());
+    // FUN_004c4d50 (cdecl): g_Server slot 34 (+0x88) with the amount negated.
+    g_Server->ReqChangeCash(-amount, GetPlayerConnectionID());
 }
 
-void ReqPlayerGainCashRetail(int Amount)
+void ReqPlayerGainCashRetail(int amount)
 {
-    // FUN_004c4d30 (cdecl): G_Server slot 34 (+0x88) with the amount as given.
-    G_Server->ReqChangeCash(Amount, GetPlayerConnectionId());
+    // FUN_004c4d30 (cdecl): g_Server slot 34 (+0x88) with the amount as given.
+    g_Server->ReqChangeCash(amount, GetPlayerConnectionID());
 }
 
-void ReqAddPlayerItemOnHardpointRetail(unsigned ArchId, CacheString const* Hardpoint, float Health)
+void ReqAddPlayerItemOnHardpointRetail(unsigned archID, CacheString const* hardpoint, float health)
 {
-    // FUN_004c41d0 (cdecl): G_Server slot 30 (+0x78) -- (ArchId, *Hardpoint, 1, Health, 1,
+    // FUN_004c41d0 (cdecl): g_Server slot 30 (+0x78) -- (ArchId, *Hardpoint, 1, Health, 1,
     // DAT_00673344).
-    G_Server->ReqAddItem(ArchId, Hardpoint->Value, 1, Health, true, GetPlayerConnectionId());
+    g_Server->ReqAddItem(archID, hardpoint->m_Value, 1, health, true, GetPlayerConnectionID());
 }
 
-void ReqAddPlayerMountedCargoRetail(unsigned ArchId, float Health)
+void ReqAddPlayerMountedCargoRetail(unsigned archID, float health)
 {
     // FUN_004c4200 (cdecl): slot 30 -- (ArchId, CARGO_BAY_HP_NAME, 1, Health, 1, DAT_00673344).
-    G_Server->ReqAddItem(ArchId, EquipDesc::CARGO_BAY_HP_NAME.Value, 1, Health, true,
-                         GetPlayerConnectionId());
+    g_Server->ReqAddItem(archID, EquipDesc::CARGO_BAY_HP_NAME.m_Value, 1, health, true,
+                         GetPlayerConnectionID());
 }
 
-void ReqAddPlayerCargoRetail(unsigned ArchId, int Count, float Health)
+void ReqAddPlayerCargoRetail(unsigned archID, int count, float health)
 {
     // FUN_004c4230 (cdecl): slot 30 -- (ArchId, CARGO_BAY_HP_NAME, Count, Health, 0,
     // DAT_00673344).
-    G_Server->ReqAddItem(ArchId, EquipDesc::CARGO_BAY_HP_NAME.Value, Count, Health, false,
-                         GetPlayerConnectionId());
+    g_Server->ReqAddItem(archID, EquipDesc::CARGO_BAY_HP_NAME.m_Value, count, health, false,
+                         GetPlayerConnectionID());
 }
 
-bool ReqRemovePlayerEquipRetail(unsigned short Id, int Count)
+bool ReqRemovePlayerEquipRetail(unsigned short id, int count)
 {
-    // FUN_004c4260 (cdecl): G_Server slot 31 (+0x7c).
-    G_Server->ReqRemoveItem(Id, Count, GetPlayerConnectionId());
+    // FUN_004c4260 (cdecl): g_Server slot 31 (+0x7c).
+    g_Server->ReqRemoveItem(id, count, GetPlayerConnectionID());
     // FUN_004c4320's body, inlined in retail.
-    return RemovePlayerEquipRetail(0, Id, Count);
+    return RemovePlayerEquipRetail(0, id, count);
 }
 
-int NnLoadoutResaleValue(EquipDescList const* List, FInventoryShipModel const* Owner,
-                         EquipDescList* Saved)
+int NNLoadoutResaleValue(EquipDescList const* list, InventoryShipModel const* owner,
+                         EquipDescList* saved)
 {
     // FUN_004c6f70 (cdecl).
-    unsigned const BaseId = GetClientLocationCurrentBase();
-    if (BaseId == 0)
+    unsigned const baseID = GetClientLocationCurrentBase();
+    if (baseID == 0)
         return 0;
 
     // The null test never fails (the market is runtime + 0x30).
-    FClientMarket const* const Market = GetClientLocationBaseMarket(BaseId);
-    if (Market == nullptr)
+    ClientMarket const* const market = GetClientLocationBaseMarket(baseID);
+    if (market == nullptr)
         return 0;
 
-    int Total = 0;
-    unsigned const OwnerTag = (unsigned)reinterpret_cast<uintptr_t>(Owner);
-    for (std::list<EquipDesc>::const_iterator It = List->Items.begin(); It != List->Items.end();
-         ++It)
+    int total = 0;
+    unsigned const ownerTag = (unsigned)reinterpret_cast<uintptr_t>(owner);
+    for (std::list<EquipDesc>::const_iterator it = list->m_Items.begin(); it != list->m_Items.end();
+         ++it)
     {
-        EquipDesc const& Item = *It;
-        GoodInfo const* const Good = GoodList::find_by_archetype(Item.ArchId); // node +0xc
-        if (Good == nullptr)
+        EquipDesc const& item = *it;
+        CGoodInfo const* const good = GoodList::FindByArchetype(item.m_ArchID); // node +0xc
+        if (good == nullptr)
             continue;
-        if (Owner != nullptr && Item.Owner != OwnerTag)
+        if (owner != nullptr && item.m_Owner != ownerTag)
             continue;
 
-        bool bHeld = true;
-        if (Saved != nullptr && Saved->find_equipment_item(Item.Id) == nullptr)
-            bHeld = false;
+        bool held = true;
+        if (saved != nullptr && saved->FindEquipmentItem(item.m_ID) == nullptr)
+            held = false;
 
-        if (NnItemFilterMode(Item.ArchId) != kNnFilterCommodity && !Good->bCombinable && bHeld) // +0x70
+        if (NNItemFilterMode(item.m_ArchID) != NN_FILTER_COMMODITY && !good->m_Combinable && held) // +0x70
         {
             // Used goods (DAT_005d6d3c / DAT_005d1914).
-            int const Unit = (int)(
-                (double)ClientMarketGetPrice(Market, Good->Id) * 0.30000001192092896 +
+            int const unit = (int)(
+                (double)ClientMarketGetPrice(market, good->m_ID) * 0.30000001192092896 +
                 0.4999989867210388);
-            Total += (int)((double)Item.Count *
-                                      (double)Item.Health * (double)Unit);
+            total += (int)((double)item.m_Count *
+                                      (double)item.m_Health * (double)unit);
         }
         else
         {
-            Total += (int)ClientMarketGetPrice(Market, Good->Id) * Item.Count;
+            total += (int)ClientMarketGetPrice(market, good->m_ID) * item.m_Count;
         }
     }
-    return Total;
+    return total;
 }
 
-int NnShipResaleValue(unsigned ShipArchId, bool bApplyCondition)
+int NNShipResaleValue(unsigned shipArchID, bool applyCondition)
 {
     // FUN_004c6e90 (cdecl).
-    if (ShipArchId == 0)
+    if (shipArchID == 0)
         return 0;
-    unsigned const BaseId = GetClientLocationCurrentBase(); // DAT_0066873c
-    if (BaseId == 0)
+    unsigned const baseID = GetClientLocationCurrentBase(); // DAT_0066873c
+    if (baseID == 0)
         return 0;
-    FClientMarket const* const Market = GetClientLocationBaseMarket(BaseId);
-    if (Market == nullptr)
+    ClientMarket const* const market = GetClientLocationBaseMarket(baseID);
+    if (market == nullptr)
         return 0;
 
-    GoodInfo const* const Good = GoodList_get()->find_by_ship_arch(ShipArchId);
-    if (Good == nullptr)
+    CGoodInfo const* const good = GoodListGet()->FindByShipArch(shipArchID);
+    if (good == nullptr)
         return 0;
-    int const Price = (int)ClientMarketGetPrice(Market, Good->Id); // +0x48
-    if (!bApplyCondition)
-        return Price;
+    int const price = (int)ClientMarketGetPrice(market, good->m_ID); // +0x48
+    if (!applyCondition)
+        return price;
 
     // Hull scale (FUN_004c4f70) and the mean collision-group health (FUN_004c3f00), 1.0
     // without any.
-    double const HullScale = (double)GetPlayerHealthScaleRetail();
-    std::list<CollisionGroupDesc> const& Groups = GetPlayerCollisionGroupListRetail();
-    double Mean = 0.0;
-    int Count = 0;
-    for (std::list<CollisionGroupDesc>::const_iterator It = Groups.begin(); It != Groups.end();
-         ++It)
+    double const hullScale = (double)GetPlayerHealthScaleRetail();
+    std::list<CollisionGroupDesc> const& groups = GetPlayerCollisionGroupListRetail();
+    double mean = 0.0;
+    int count = 0;
+    for (std::list<CollisionGroupDesc>::const_iterator it = groups.begin(); it != groups.end();
+         ++it)
     {
-        Mean += (double)It->Health;
-        ++Count;
+        mean += (double)it->health;
+        ++count;
     }
-    if (Count > 0)
-        Mean /= (double)Count;
+    if (count > 0)
+        mean /= (double)count;
     else
-        Mean = 1.0;
+        mean = 1.0;
 
     // Two truncations; 0.8 is DAT_005d6d38.
-    int const Conditioned = (int)((double)Price * Mean * HullScale);
-    return (int)((double)Conditioned * 0.800000011920929);
+    int const conditioned = (int)((double)price * mean * hullScale);
+    return (int)((double)conditioned * 0.800000011920929);
 }
 
-int NnItemFilterMode(unsigned ArchId)
+int NNItemFilterMode(unsigned archID)
 {
     // FUN_0047e460 (cdecl).
-    Archetype::Equipment* const Arch = Archetype::GetEquipment(ArchId);
-    if (Arch == nullptr || Arch->IdsName == 0)
-        return kNnFilterNone;
+    Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(archID);
+    if (arch == nullptr || arch->m_IDsName == 0)
+        return NN_FILTER_NONE;
 
     // Docked: a market price of exactly 0.0 returns 5 (an unordered compare goes on).
-    unsigned const BaseId = GetClientLocationCurrentBase();
-    if (BaseId != 0)
+    unsigned const baseID = GetClientLocationCurrentBase();
+    if (baseID != 0)
     {
-        FClientMarket* const Market = GetClientLocationBaseMarket(BaseId);
-        if (Market != nullptr &&
-            (double)ClientMarketGetPrice(Market, Arch2Good(ArchId)) == 0.0)
-            return kNnFilterNone;
+        ClientMarket* const market = GetClientLocationBaseMarket(baseID);
+        if (market != nullptr &&
+            (double)ClientMarketGetPrice(market, Arch2Good(archID)) == 0.0)
+            return NN_FILTER_NONE;
     }
 
-    if (GoodList::find_by_id(Arch2Good(ArchId)) == nullptr)
-        return kNnFilterNone;
+    if (GoodList::FindByID(Arch2Good(archID)) == nullptr)
+        return NN_FILTER_NONE;
 
     // Retail switches through the byte table 0x0047e540.
-    int const HpType = (int)Arch->get_hp_type();
-    if (HpType == HpTypeInternal)
-        return kNnFilterCargoBay;
-    if (HpType == HpTypeMunition)
-        return kNnFilterAmmo;
-    if (HpType >= HpTypeShieldGenerator && HpType <= HpTypeThruster)
-        return kNnFilterEquipment;
-    if (HpType == HpTypeCargoPod)
-        return kNnFilterCommodity;
-    if (HpType >= HpTypeFighterShieldSpecial1 && HpType <= HpTypeFreighterShieldSpecial10)
-        return kNnFilterEquipment;
-    if (HpType == HpTypeGun || (HpType >= HpTypeTorpedo && HpType <= HpTypeTurret) ||
-        (HpType >= HpTypeGunSpecial1 && HpType <= HpTypeTorpedoSpecial1))
-        return kNnFilterWeapons;
-    // Below HpTypeInternal or above 0x42: the default case, 0x0047e516.
-    return kNnFilterCommodity;
+    int const hpType = (int)arch->GetHPType();
+    if (hpType == HP_TYPE_INTERNAL)
+        return NN_FILTER_CARGO_BAY;
+    if (hpType == HP_TYPE_MUNITION)
+        return NN_FILTER_AMMO;
+    if (hpType >= HP_TYPE_SHIELD_GENERATOR && hpType <= HP_TYPE_THRUSTER)
+        return NN_FILTER_EQUIPMENT;
+    if (hpType == HP_TYPE_CARGO_POD)
+        return NN_FILTER_COMMODITY;
+    if (hpType >= HP_TYPE_FIGHTER_SHIELD_SPECIAL1 && hpType <= HP_TYPE_FREIGHTER_SHIELD_SPECIAL10)
+        return NN_FILTER_EQUIPMENT;
+    if (hpType == HP_TYPE_GUN || (hpType >= HP_TYPE_TORPEDO && hpType <= HP_TYPE_TURRET) ||
+        (hpType >= HP_TYPE_GUN_SPECIAL1 && hpType <= HP_TYPE_TORPEDO_SPECIAL1))
+        return NN_FILTER_WEAPONS;
+    // Below HP_TYPE_INTERNAL or above 0x42: the default case, 0x0047e516.
+    return NN_FILTER_COMMODITY;
 }
 
-int NnInventory::GetItemFilterMode(EquipDesc const* Desc)
+int CNNInventory::GetItemFilterMode(EquipDesc const* desc)
 {
     // FUN_0047e440 (RET 4; ECX is not read).
-    if (Desc == nullptr)
-        return kNnFilterNone;
-    return NnItemFilterMode(Desc->ArchId); // FUN_0047e460
+    if (desc == nullptr)
+        return NN_FILTER_NONE;
+    return NNItemFilterMode(desc->m_ArchID); // FUN_0047e460
 }
 
-bool NnListHasLauncherFor(EquipDescList const* List, unsigned AmmoArchId)
+bool NNListHasLauncherFor(EquipDescList const* list, unsigned ammoArchID)
 {
     // FUN_00482d80 (cdecl).
-    for (std::list<EquipDesc>::const_iterator It = List->Items.begin(); It != List->Items.end(); ++It)
+    for (std::list<EquipDesc>::const_iterator it = list->m_Items.begin(); it != list->m_Items.end(); ++it)
     {
-        Archetype::Equipment* const Arch = Archetype::GetEquipment(It->ArchId);
-        if (Arch == nullptr)
+        Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(it->m_ArchID);
+        if (arch == nullptr)
             continue;
-        Archetype::AClassType const Class = Arch->get_class_type();
-        if (Class != Archetype::AClassGun && Class != Archetype::AClassMineDropper &&
-            Class != Archetype::AClassCounterMeasureDropper)
+        Archetype::AClassType const aClassType = arch->GetClassType();
+        if (aClassType != Archetype::A_CLASS_GUN && aClassType != Archetype::A_CLASS_MINE_DROPPER &&
+            aClassType != Archetype::A_CLASS_COUNTER_MEASURE_DROPPER)
             continue;
-        Archetype::Launcher const* const Launcher = static_cast<Archetype::Launcher const*>(Arch);
-        if (Launcher->ProjectileArchetype.IsEmpty())
+        Archetype::CLauncherArchetype const* const launcher = static_cast<Archetype::CLauncherArchetype const*>(arch);
+        if (launcher->m_ProjectileArchetype.IsEmpty())
             continue;
-        Archetype::Equipment* const Ammo = Archetype::GetEquipmentByName(Launcher->ProjectileArchetype);
-        if (Ammo != nullptr && Ammo->Nickname.Id == AmmoArchId)
+        Archetype::CEquipmentArchetype* const ammo = Archetype::GetEquipmentByName(launcher->m_ProjectileArchetype);
+        if (ammo != nullptr && ammo->m_Nickname.m_ID == ammoArchID)
             return true;
     }
     return false;
 }
 
 // ---------------------------------------------------------------------------------------------
-// NnInventory
+// CNNInventory
 // ---------------------------------------------------------------------------------------------
 
-NnInventory::NnInventory()
-    : Mode(kNnFilterWeapons)
+CNNInventory::CNNInventory()
+    : m_Mode(NN_FILTER_WEAPONS)
 {
     // FUN_00477cf0. Retail leaves +0x32c (Mode) to SetMode; the port starts it at 0.
-    PendingMountHardpoint.clear();
+    m_PendingMountHardpoint.Clear();
     ResetFields();
 }
 
-void NnInventory::ResetFields()
+void CNNInventory::ResetFields()
 {
     // FUN_00477ee0, in the order the stores are made.
-    FirstRow = 0;              // +0x3c4
-    LastRowCount = -1;             // +0x3c8
-    SelectedIndex = -1;        // +0x3a4
-    HoverIndex = -1;           // +0x3cc
-    SelectedItem = nullptr;    // +0x4f4
-    InventoryScroll = nullptr; // +0x3d0
-    PlayerCash = nullptr;      // +0x3b4
-    FilterWeapons = nullptr;   // +0x3d4
-    FilterCargoBay = nullptr;  // +0x3d8
-    FilterEquipment = nullptr; // +0x3dc
-    FilterCommodity = nullptr; // +0x3e0
-    FilterAmmo = nullptr;      // +0x3e4
-    JettisonButton = nullptr;     // +0x4b0
-    InfoCardBackground = nullptr; // +0x4b4
-    InfoCardName = nullptr;       // +0x4b8
-    InfoCardInfo = nullptr;       // +0x4bc
-    InfoCardClose = nullptr;      // +0x4c0
-    InfoCardView = nullptr;       // +0x4c4
-    InfoCardScroll = nullptr;     // +0x4c8
-    EmptyCargoBar = nullptr;           // +0x4cc
-    SelectedCargoBar = nullptr;           // +0x4d4
-    FullCargoBar = nullptr;           // +0x4d0
-    CloseButton = nullptr;        // +0x4d8
+    m_FirstRow = 0;              // +0x3c4
+    m_LastRowCount = -1;             // +0x3c8
+    m_SelectedIndex = -1;        // +0x3a4
+    m_HoverIndex = -1;           // +0x3cc
+    m_SelectedItem = nullptr;    // +0x4f4
+    m_InventoryScroll = nullptr; // +0x3d0
+    m_PlayerCash = nullptr;      // +0x3b4
+    m_FilterWeapons = nullptr;   // +0x3d4
+    m_FilterCargoBay = nullptr;  // +0x3d8
+    m_FilterEquipment = nullptr; // +0x3dc
+    m_FilterCommodity = nullptr; // +0x3e0
+    m_FilterAmmo = nullptr;      // +0x3e4
+    m_JettisonButton = nullptr;     // +0x4b0
+    m_InfoCardBackground = nullptr; // +0x4b4
+    m_InfoCardName = nullptr;       // +0x4b8
+    m_InfoCardInfo = nullptr;       // +0x4bc
+    m_InfoCardClose = nullptr;      // +0x4c0
+    m_InfoCardView = nullptr;       // +0x4c4
+    m_InfoCardScroll = nullptr;     // +0x4c8
+    m_EmptyCargoBar = nullptr;           // +0x4cc
+    m_SelectedCargoBar = nullptr;           // +0x4d4
+    m_FullCargoBar = nullptr;           // +0x4d0
+    m_CloseButton = nullptr;        // +0x4d8
 
-    for (int Row = 0; Row < kNnInventoryRows; ++Row)
+    for (int row = 0; row < NN_INVENTORY_ROWS; ++row)
     {
-        ItemName[Row] = nullptr;         // +0x3e8
-        ItemView[Row] = nullptr;         // +0x3fc
-        ItemPrice[Row] = nullptr;        // +0x410
-        ItemQuantity[Row] = nullptr;     // +0x424
-        ItemButton[Row] = nullptr;       // +0x438
-        ItemMesh[Row] = nullptr;         // +0x44c
-        ItemGoodDeal[Row] = nullptr;     // +0x460
-        CargoMissionText[Row] = nullptr; // +0x49c
-        ItemDamage[Row] = nullptr;       // +0x474
-        EquipToggle[Row] = nullptr;      // +0x488
+        m_ItemName[row] = nullptr;         // +0x3e8
+        m_ItemView[row] = nullptr;         // +0x3fc
+        m_ItemPrice[row] = nullptr;        // +0x410
+        m_ItemQuantity[row] = nullptr;     // +0x424
+        m_ItemButton[row] = nullptr;       // +0x438
+        m_ItemMesh[row] = nullptr;         // +0x44c
+        m_ItemGoodDeal[row] = nullptr;     // +0x460
+        m_CargoMissionText[row] = nullptr; // +0x49c
+        m_ItemDamage[row] = nullptr;       // +0x474
+        m_EquipToggle[row] = nullptr;      // +0x488
     }
 
-    LastEquipRevision = -1;
-    LastCollisionRevision = -1;
-    Field4e1 = 0;
-    Field4e2 = 0;
-    bJettisonLocked = 0;
-    Field4e4 = 0;
-    bNoTransaction = 0;
-    bShowShipInfoCard = 0;
-    bSelectedSellable = 0;
-    bNeedBind = 0;
-    bDealerMode = 0;
-    Field4f0 = 0;
-    Dealer = nullptr;
-    Field904 = 0;
-    ResultFn = nullptr;
-    TransferItemButton = nullptr;
-    TransferItemView = nullptr;
-    TransferItemMesh = nullptr;
-    TransferItemName = nullptr;
-    TransferItemDamage = nullptr;
-    TransferItemPrice = nullptr;
-    TransferItemGoodDeal = nullptr;
-    TransferItemUnitPrice = 0;
-    TransferItemMaxCount = 0;
-    HoveredCargoVolume = 0;
-    TransferItemArchId = 0;
-    CargoLabel = nullptr;
-    JettisonCooldown = 0.0f;
-    Field918 = 0;
-    InfoCardFacts = nullptr;
-    InfoCardStats = nullptr;
-    InfoCardValues = nullptr;
-    for (int Index = 0; Index < 8; ++Index)
-        QuantityControl[Index] = nullptr; // +0x91c..+0x938
-    JettisonQuantity = 1;
-    JettisonMaxQuantity = 1;
-    InfoCardTitle = nullptr;
-    FocusEquipId = SUBOBJ_ID_NONE;
-    bCheckHardpointAfterBuy = 0;
-    bTradePending = 0;
-    bCheckStockAfterBuy = 0;
-    bDeselectBoughtGoodIfEmpty = 0;
-    ShownInfoArchId = 0;
-    ShownInfoIds = 0;
-    TradeRouteButton = nullptr;
-    TradeRouteText = nullptr;
+    m_LastEquipRevision = -1;
+    m_LastCollisionRevision = -1;
+    m_Field4e1 = 0;
+    m_Field4e2 = 0;
+    m_JettisonLocked = 0;
+    m_Field4e4 = 0;
+    m_NoTransaction = 0;
+    m_ShowShipInfoCard = 0;
+    m_SelectedSellable = 0;
+    m_NeedBind = 0;
+    m_DealerMode = 0;
+    m_Field4f0 = 0;
+    m_Dealer = nullptr;
+    m_Field904 = 0;
+    m_ResultFn = nullptr;
+    m_TransferItemButton = nullptr;
+    m_TransferItemView = nullptr;
+    m_TransferItemMesh = nullptr;
+    m_TransferItemName = nullptr;
+    m_TransferItemDamage = nullptr;
+    m_TransferItemPrice = nullptr;
+    m_TransferItemGoodDeal = nullptr;
+    m_TransferItemUnitPrice = 0;
+    m_TransferItemMaxCount = 0;
+    m_HoveredCargoVolume = 0;
+    m_TransferItemArchID = 0;
+    m_CargoLabel = nullptr;
+    m_JettisonCooldown = 0.0f;
+    m_Field918 = 0;
+    m_InfoCardFacts = nullptr;
+    m_InfoCardStats = nullptr;
+    m_InfoCardValues = nullptr;
+    for (int index = 0; index < 8; ++index)
+        m_QuantityControl[index] = nullptr; // +0x91c..+0x938
+    m_JettisonQuantity = 1;
+    m_JettisonMaxQuantity = 1;
+    m_InfoCardTitle = nullptr;
+    m_FocusEquipID = SUBOBJ_ID_NONE;
+    m_CheckHardpointAfterBuy = 0;
+    m_TradePending = 0;
+    m_CheckStockAfterBuy = 0;
+    m_DeselectBoughtGoodIfEmpty = 0;
+    m_ShownInfoArchID = 0;
+    m_ShownInfoIDs = 0;
+    m_TradeRouteButton = nullptr;
+    m_TradeRouteText = nullptr;
 }
 
-NnInventory::~NnInventory()
+CNNInventory::~CNNInventory()
 {
     // FUN_00477da0. An attached dealer window is torn down and the NavBar's dealer tab put back.
-    if (Dealer != nullptr)
+    if (m_Dealer != nullptr)
     {
-        Win3DReparent(Dealer, nullptr);
-        NnDealer* const Attached = Dealer;
-        if (Attached != nullptr)
+        Win3DReparent(m_Dealer, nullptr);
+        CNNDealer* const attached = m_Dealer;
+        if (attached != nullptr)
         {
-            Win3D* Child = Attached->ChildHead;
-            while (Child != nullptr)
+            CWin3D* child = attached->childHead;
+            while (child != nullptr)
             {
-                Win3D* const Next = Child->NextSibling;
-                Win3DDeleteTree(Child);
-                Child = Next;
+                CWin3D* const next = child->nextSibling;
+                Win3DDeleteTree(child);
+                child = next;
             }
-            Attached->Destroy();
-            delete Attached;
+            attached->Destroy();
+            delete attached;
         }
-        Dealer = nullptr;
+        m_Dealer = nullptr;
         NavBarShowDealerTab(); // FUN_00442850
     }
 
-    Vector const PanelOrigin = {0.0f, NnFloatBits(0x3d9ba5e3), NnFloatBits(0xbfa4dd2f)};
-    NnMainButtonSetPanelOrigin(USER_INVENTORY, &PanelOrigin);
+    Vector const panelOrigin = {0.0f, NNFloatBits(0x3d9ba5e3), NNFloatBits(0xbfa4dd2f)};
+    NNMainButtonSetPanelOrigin(USER_INVENTORY, &panelOrigin);
 }
 
-void NnInventory::SetPosition(Vector const* NewPosition)
+void CNNInventory::SetPosition(Vector const* newPosition)
 {
     // FUN_0047fbb0.
-    WinControl::SetPosition(NewPosition);
-    if (Dealer != nullptr)
-        Dealer->SetPosition(NewPosition);
+    CWinControl::SetPosition(newPosition);
+    if (m_Dealer != nullptr)
+        m_Dealer->SetPosition(newPosition);
 }
 
-bool NnInventory::Create(Win3D* NewParent, void* Data)
+bool CNNInventory::Create(CWin3D* newParent, void* data)
 {
     // FUN_0047b3e0. Data is not read.
-    (void)Data;
-    Win3DReparent(this, NewParent);
+    (void)data;
+    Win3DReparent(this, newParent);
     Win3DRegister(this);
-    Flags = (unsigned char)(Flags & ~(kWin3DActive | kWin3DVisible | kWin3DUnregistered));
-    bNeedBind = 1;
+    m_Flags = (unsigned char)(m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE | WIN3D_UNREGISTERED));
+    m_NeedBind = 1;
     return true;
 }
 
-void NnInventory::Update()
+void CNNInventory::Update()
 {
     // FUN_0047b310. The next sibling is read before the call.
-    Win3D* Child = ChildHead;
-    while (Child != nullptr)
+    CWin3D* child = childHead;
+    while (child != nullptr)
     {
-        Win3D* const Next = Child->NextSibling;
-        if ((Child->Flags & kWin3DActive) != 0)
-            Child->Update();
+        CWin3D* const next = child->nextSibling;
+        if ((child->m_Flags & WIN3D_ACTIVE) != 0)
+            child->Update();
         else
-            Child->UpdateInactive();
-        Child = Next;
+            child->UpdateInactive();
+        child = next;
     }
 
-    if (bNeedBind != 0)
+    if (m_NeedBind != 0)
     {
         BindControls();
         // DAT_0066d3f0; no null test on the singleton.
-        G_NnMainButton->FreeScaledBackground();
+        g_NNMainButton->FreeScaledBackground();
     }
 
-    RefreshItemList(&Ship.Loadout, 0, 1);
+    RefreshItemList(&m_Ship.m_Loadout, 0, 1);
 
-    if (GetPlayerShipArchetypeIdRetail() == 0 && InventoryScroll != nullptr)
-        InventoryScroll->SetProperty(kScrollPropSetRange, 0, 0);
+    if (GetPlayerShipArchetypeIDRetail() == 0 && m_InventoryScroll != nullptr)
+        m_InventoryScroll->SetProperty(SCROLL_PROP_SET_RANGE, 0, 0);
 
-    if (!(JettisonCooldown > 0.0f))
+    if (!(m_JettisonCooldown > 0.0f))
         return;
 
-    double const Remaining = (double)JettisonCooldown - GetClientFrameTimeCapped();
-    JettisonCooldown = (float)Remaining;
-    if (Remaining < 0.0)
-        JettisonCooldown = 0.0f;
+    double const remaining = (double)m_JettisonCooldown - GetClientFrameTimeCapped();
+    m_JettisonCooldown = (float)remaining;
+    if (remaining < 0.0)
+        m_JettisonCooldown = 0.0f;
 }
 
-void NnInventory::Close()
+void CNNInventory::Close()
 {
     // FUN_0047ad20.
-    if (Dealer != nullptr && (Dealer->Flags & kWin3DVisible) != 0)
+    if (m_Dealer != nullptr && (m_Dealer->m_Flags & WIN3D_VISIBLE) != 0)
     {
-        Dealer->Flags = (unsigned char)(Dealer->Flags & ~(kWin3DActive | kWin3DVisible));
-        if (Dealer->TradeMode != kTradeModeNone)
-            Dealer->TradeMode = kTradeModeNone;
+        m_Dealer->m_Flags = (unsigned char)(m_Dealer->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+        if (m_Dealer->m_TradeMode != TRADE_MODE_NONE)
+            m_Dealer->m_TradeMode = TRADE_MODE_NONE;
     }
 
-    Ship.LoadShip(&GetPlayerEquipDescListRetail(), 1);
+    m_Ship.LoadShip(&GetPlayerEquipDescListRetail(), 1);
 
-    bJettisonLocked = 0;
-    if (ResultFn != nullptr)
+    m_JettisonLocked = 0;
+    if (m_ResultFn != nullptr)
     {
-        ResultFn(bNoTransaction, ResultArg);
-        ResultFn = nullptr;
+        m_ResultFn(m_NoTransaction, m_ResultArg);
+        m_ResultFn = nullptr;
     }
 
     Win3DReparent(this, nullptr);
     Win3DDeleteTree(this); // FUN_0043d2a0, inlined in retail
 }
 
-bool NnInventory::ProcessMessage(unsigned Msg, unsigned A, unsigned B)
+bool CNNInventory::ProcessMessage(unsigned msg, unsigned a, unsigned b)
 {
     // FUN_0047ade0 (RET 0xc).
-    if (Msg == kWinMsgHide)
+    if (msg == WIN_MSG_HIDE)
     {
         // Retail inlines FUN_0047ad20's body.
         Close();
         return true;
     }
 
-    if (Msg == kWinMsgShow)
+    if (msg == WIN_MSG_SHOW)
     {
-        WinControl::ProcessMessage(kWinMsgShow, A, B);
-        if (Dealer != nullptr)
-            Dealer->Flags = (unsigned char)(Dealer->Flags | kWin3DActive | kWin3DVisible);
+        CWinControl::ProcessMessage(WIN_MSG_SHOW, a, b);
+        if (m_Dealer != nullptr)
+            m_Dealer->m_Flags = (unsigned char)(m_Dealer->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
         Update();
-        if (Dealer == nullptr)
+        if (m_Dealer == nullptr)
             return true;
 
-        Dealer->Update();
-        if (Dealer->TradeMode == kTradeModeShip)
+        m_Dealer->Update();
+        if (m_Dealer->m_TradeMode == TRADE_MODE_SHIP)
         {
-            Dealer->RestorePlayerShipView();
+            m_Dealer->RestorePlayerShipView();
             Update();
-            Dealer->Update();
+            m_Dealer->Update();
         }
         return true;
     }
 
-    return WinControl::ProcessMessage(Msg, A, B);
+    return CWinControl::ProcessMessage(msg, a, b);
 }
 
-void NnInventory::ShowQuantityControls(bool bShow)
+void CNNInventory::ShowQuantityControls(bool show)
 {
     // FUN_004795f0 (RET 4). No test on the eight pointers themselves -- only +0x91c is checked.
-    if (QuantityControl[0] == nullptr)
+    if (m_QuantityControl[0] == nullptr)
         return;
-    if (bShow)
+    if (show)
     {
-        for (int Index = 0; Index < 8; ++Index)
-            QuantityControl[Index]->Flags = (unsigned char)(QuantityControl[Index]->Flags | kWin3DActive | kWin3DVisible);
-        if (InfoCardInfo == nullptr || InfoCardTitle == nullptr)
+        for (int index = 0; index < 8; ++index)
+            m_QuantityControl[index]->m_Flags = (unsigned char)(m_QuantityControl[index]->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
+        if (m_InfoCardInfo == nullptr || m_InfoCardTitle == nullptr)
             return;
-        InfoCardInfo->Flags = (unsigned char)(InfoCardInfo->Flags & ~(kWin3DActive | kWin3DVisible));
-        InfoCardTitle->Flags = (unsigned char)(InfoCardTitle->Flags & ~(kWin3DActive | kWin3DVisible));
+        m_InfoCardInfo->m_Flags = (unsigned char)(m_InfoCardInfo->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+        m_InfoCardTitle->m_Flags = (unsigned char)(m_InfoCardTitle->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
         return;
     }
-    for (int Index = 0; Index < 8; ++Index)
-        QuantityControl[Index]->Flags = (unsigned char)(QuantityControl[Index]->Flags & ~(kWin3DActive | kWin3DVisible));
-    if (InfoCardInfo == nullptr || InfoCardTitle == nullptr)
+    for (int index = 0; index < 8; ++index)
+        m_QuantityControl[index]->m_Flags = (unsigned char)(m_QuantityControl[index]->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+    if (m_InfoCardInfo == nullptr || m_InfoCardTitle == nullptr)
         return;
-    InfoCardInfo->Flags = (unsigned char)(InfoCardInfo->Flags | kWin3DActive | kWin3DVisible);
-    InfoCardTitle->Flags = (unsigned char)(InfoCardTitle->Flags | kWin3DActive | kWin3DVisible);
+    m_InfoCardInfo->m_Flags = (unsigned char)(m_InfoCardInfo->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
+    m_InfoCardTitle->m_Flags = (unsigned char)(m_InfoCardTitle->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
 }
 
-bool NnInventory::IsScanner()
+bool CNNInventory::IsScanner()
 {
     // FUN_0044fd00.
     return false;
 }
 
-void NnInventory::ClearSelection()
+void CNNInventory::ClearSelection()
 {
     // Port-only helper: the sequence retail inlines after most list changes (e.g. 0x0047f2a3,
     // 0x0047d432, 0x0047a33f).
-    SelectedIndex = -1;
-    SelectedItem = nullptr;
-    Ship.ShowItem(nullptr, 0, 5);
+    m_SelectedIndex = -1;
+    m_SelectedItem = nullptr;
+    m_Ship.ShowItem(nullptr, 0, 5);
     ShowQuantityControls(false);
-    if (Dealer != nullptr)
+    if (m_Dealer != nullptr)
     {
-        Dealer->ShownInfoArchId = 0;
-        Dealer->ShownInfoIds = 0;
+        m_Dealer->m_ShownInfoArchID = 0;
+        m_Dealer->m_ShownInfoIDs = 0;
     }
 }
 
-void NnInventory::UpdateFilterButtons()
+void CNNInventory::UpdateFilterButtons()
 {
     // FUN_0047e590.
-    if (FilterCargoBay != nullptr)
-        FilterCargoBay->SetProperty(kWinPropLit, Mode == kNnFilterCargoBay ? 1 : 0, 0);
-    if (FilterWeapons != nullptr)
-        FilterWeapons->SetProperty(kWinPropLit, Mode == kNnFilterWeapons ? 1 : 0, 0);
-    if (FilterEquipment != nullptr)
-        FilterEquipment->SetProperty(kWinPropLit, Mode == kNnFilterEquipment ? 1 : 0, 0);
-    if (FilterCommodity != nullptr)
-        FilterCommodity->SetProperty(kWinPropLit, Mode == kNnFilterCommodity ? 1 : 0, 0);
-    if (FilterAmmo != nullptr)
-        FilterAmmo->SetProperty(kWinPropLit, Mode == kNnFilterAmmo ? 1 : 0, 0);
+    if (m_FilterCargoBay != nullptr)
+        m_FilterCargoBay->SetProperty(WIN_PROP_LIT, m_Mode == NN_FILTER_CARGO_BAY ? 1 : 0, 0);
+    if (m_FilterWeapons != nullptr)
+        m_FilterWeapons->SetProperty(WIN_PROP_LIT, m_Mode == NN_FILTER_WEAPONS ? 1 : 0, 0);
+    if (m_FilterEquipment != nullptr)
+        m_FilterEquipment->SetProperty(WIN_PROP_LIT, m_Mode == NN_FILTER_EQUIPMENT ? 1 : 0, 0);
+    if (m_FilterCommodity != nullptr)
+        m_FilterCommodity->SetProperty(WIN_PROP_LIT, m_Mode == NN_FILTER_COMMODITY ? 1 : 0, 0);
+    if (m_FilterAmmo != nullptr)
+        m_FilterAmmo->SetProperty(WIN_PROP_LIT, m_Mode == NN_FILTER_AMMO ? 1 : 0, 0);
 }
 
-void NnInventory::SetMode(int NewMode, bool bPropagate)
+void CNNInventory::SetMode(int newMode, bool propagate)
 {
     // FUN_0047f240 (RET 8).
-    Mode = NewMode;
-    if (Dealer == nullptr && bDealerMode == 0)
-        G_NnInventoryLastMode = NewMode;
+    m_Mode = newMode;
+    if (m_Dealer == nullptr && m_DealerMode == 0)
+        g_NNInventoryLastMode = newMode;
 
-    FirstRow = 0;
-    SelectedIndex = -1;
+    m_FirstRow = 0;
+    m_SelectedIndex = -1;
     UpdateFilterButtons();
     ShowQuantityControls(false);
-    if (InventoryScroll != nullptr)
-        InventoryScroll->SetProperty(kScrollPropSetValue, (uintptr_t)FirstRow, 0);
+    if (m_InventoryScroll != nullptr)
+        m_InventoryScroll->SetProperty(SCROLL_PROP_SET_VALUE, (uintptr_t)m_FirstRow, 0);
 
     ClearSelection();
 
-    if (InventoryScroll != nullptr)
-        InventoryScroll->SetProperty(kScrollPropSetValue, 0, 0);
+    if (m_InventoryScroll != nullptr)
+        m_InventoryScroll->SetProperty(SCROLL_PROP_SET_VALUE, 0, 0);
 
-    if (Dealer != nullptr && bPropagate && Dealer->TradeMode != kTradeModeCommodity)
+    if (m_Dealer != nullptr && propagate && m_Dealer->m_TradeMode != TRADE_MODE_COMMODITY)
     {
-        Dealer->SetMode(Mode, true);
-        Dealer->ClearSelection();
+        m_Dealer->SetMode(m_Mode, true);
+        m_Dealer->ClearSelection();
     }
 
     // Retail switches on the argument, not +0x32c.
-    if (Ship.ShipView == nullptr)
+    if (m_Ship.m_ShipView == nullptr)
         return;
-    switch (NewMode)
+    switch (newMode)
     {
-    case kNnFilterWeapons:
-        Ship.ShipView->SetProperty(kShipViewPropMode, 0, 0);
+    case NN_FILTER_WEAPONS:
+        m_Ship.m_ShipView->SetProperty(SHIP_VIEW_PROP_MODE, 0, 0);
         break;
-    case kNnFilterEquipment:
-        Ship.ShipView->SetProperty(kShipViewPropMode, 1, 0);
+    case NN_FILTER_EQUIPMENT:
+        m_Ship.m_ShipView->SetProperty(SHIP_VIEW_PROP_MODE, 1, 0);
         break;
-    case kNnFilterAmmo:
-    case kNnFilterCargoBay:
-    case kNnFilterCommodity:
-    case kNnFilterNone:
-        Ship.ShipView->SetProperty(kShipViewPropMode, 2, 0);
+    case NN_FILTER_AMMO:
+    case NN_FILTER_CARGO_BAY:
+    case NN_FILTER_COMMODITY:
+    case NN_FILTER_NONE:
+        m_Ship.m_ShipView->SetProperty(SHIP_VIEW_PROP_MODE, 2, 0);
         break;
     default:
         break;
@@ -1164,776 +1164,776 @@ void NnInventory::SetMode(int NewMode, bool bPropagate)
 namespace
 {
     // FUN_0047af30's 8-byte record: the item's EquipDesc id and its sort price.
-    struct FTransferRecord
+    struct TransferRecord
     {
-        unsigned short Id; // +0
-        float Price;       // +4
+        unsigned short id; // +0
+        float price;       // +4
     };
 }
 
-void NnInventory::TransferEquipmentFromDealer()
+void CNNInventory::TransferEquipmentFromDealer()
 {
     // FUN_0047af30.
-    if (Dealer == nullptr)
+    if (m_Dealer == nullptr)
         return;
-    Archetype::Ship* const ShipArch = Archetype::GetShip(Ship.ShipArchId);
-    if (ShipArch == nullptr)
+    Archetype::CShipArchetype* const shipArch = Archetype::GetShip(m_Ship.m_ShipArchID);
+    if (shipArch == nullptr)
         return;
 
-    Dealer->Ship.LoadShip(&GetPlayerEquipDescListRetail(), 0);
+    m_Dealer->m_Ship.LoadShip(&GetPlayerEquipDescListRetail(), 0);
 
-    EquipDescList& Source = Dealer->Ship.Loadout;
-    int const Count = (int)Source.Items.size();
-    std::vector<FTransferRecord> Records((size_t)(Count < 0 ? 0 : Count));
-    FClientMarket* Market = nullptr;
-    unsigned const BaseId = GetClientLocationCurrentBase();
-    if (BaseId != 0)
-        Market = GetClientLocationBaseMarket(BaseId);
+    EquipDescList& source = m_Dealer->m_Ship.m_Loadout;
+    int const count = (int)source.m_Items.size();
+    std::vector<TransferRecord> records((size_t)(count < 0 ? 0 : count));
+    ClientMarket* market = nullptr;
+    unsigned const baseID = GetClientLocationCurrentBase();
+    if (baseID != 0)
+        market = GetClientLocationBaseMarket(baseID);
 
     // Engines, scanners, tractors and power plants are skipped (GetEquipment is not
     // null-tested). A price of exactly 0.0 becomes 1e8; any other, unordered included, is kept.
-    std::list<EquipDesc>::const_iterator SourceIt = Source.Items.begin();
-    for (int Index = 0; Index < Count; ++Index, ++SourceIt)
+    std::list<EquipDesc>::const_iterator sourceIt = source.m_Items.begin();
+    for (int index = 0; index < count; ++index, ++sourceIt)
     {
-        FTransferRecord& Record = Records[(size_t)Index];
-        Record.Id = SourceIt->Id;
-        if (Market == nullptr)
+        TransferRecord& record = records[(size_t)index];
+        record.id = sourceIt->m_ID;
+        if (market == nullptr)
         {
-            Record.Price = 100000000.0f; // DAT_005d15b8
+            record.price = 100000000.0f; // DAT_005d15b8
             continue;
         }
-        unsigned const GoodId = Arch2Good(SourceIt->ArchId);
-        int const Class =
-            (int)Archetype::GetEquipment(SourceIt->ArchId)->get_class_type(); // vt+0x10
-        if (GoodId == 0 || Class == Archetype::AClassEngine || Class == Archetype::AClassScanner ||
-            Class == Archetype::AClassTractor || Class == Archetype::AClassPower)
+        unsigned const goodID = Arch2Good(sourceIt->m_ArchID);
+        int const classValue =
+            (int)Archetype::GetEquipment(sourceIt->m_ArchID)->GetClassType(); // vt+0x10
+        if (goodID == 0 || classValue == Archetype::A_CLASS_ENGINE || classValue == Archetype::A_CLASS_SCANNER ||
+            classValue == Archetype::A_CLASS_TRACTOR || classValue == Archetype::A_CLASS_POWER)
         {
-            Record.Id = 0;
-            Record.Price = 0.0f;
+            record.id = 0;
+            record.price = 0.0f;
             continue;
         }
-        float const Price = ClientMarketGetPrice(Market, GoodId);
-        Record.Price = (double)Price == 0.0 ? 100000000.0f : Price;
+        float const price = ClientMarketGetPrice(market, goodID);
+        record.price = (double)price == 0.0 ? 100000000.0f : price;
     }
 
     // Bubble sort, most expensive first; >= and unordered do not swap.
-    int const Last = Count - 1;
-    bool bSorted = true;
+    int const last = count - 1;
+    bool sorted = true;
     do
     {
-        bSorted = true;
-        if (Last <= 0)
+        sorted = true;
+        if (last <= 0)
             break;
-        for (int Index = 0; Index < Last; ++Index)
+        for (int index = 0; index < last; ++index)
         {
-            FTransferRecord& A = Records[(size_t)Index];
-            FTransferRecord& B = Records[(size_t)Index + 1];
-            if (!(A.Price < B.Price))
+            TransferRecord& a = records[(size_t)index];
+            TransferRecord& b = records[(size_t)index + 1];
+            if (!(a.price < b.price))
                 continue;
 
-            FTransferRecord const Swapped = A;
-            A = B;
-            B = Swapped;
-            bSorted = false;
+            TransferRecord const swapped = a;
+            a = b;
+            b = swapped;
+            sorted = false;
         }
-    } while (!bSorted);
+    } while (!sorted);
 
-    for (int Index = 0; Index < Count; ++Index)
+    for (int index = 0; index < count; ++index)
     {
-        unsigned short const Id = Records[(size_t)Index].Id;
-        if (Id == 0)
+        unsigned short const id = records[(size_t)index].id;
+        if (id == 0)
             continue;
-        EquipDesc* const Desc = Source.find_equipment_item(Id);
-        if (Desc == nullptr)
+        EquipDesc* const desc = source.FindEquipmentItem(id);
+        if (desc == nullptr)
             continue;
 
-        CacheString Hardpoint;
-        Hardpoint.Value = StringAlloc(Ship.ShipView->FindHardpointForEquipDesc(Desc, false), false);
-        if (Hardpoint.Value[0] == '\0')
-            Hardpoint.Value = EquipDesc::CARGO_BAY_HP_NAME.Value;
+        CacheString hardpoint;
+        hardpoint.m_Value = StringAlloc(m_Ship.m_ShipView->FindHardpointForEquipDesc(desc, false), false);
+        if (hardpoint.m_Value[0] == '\0')
+            hardpoint.m_Value = EquipDesc::CARGO_BAY_HP_NAME.m_Value;
 
         // Nanobots and shield batteries are capped at the hull's limit (a negative limit caps
         // nothing).
-        int Mount = Desc->Count;
-        int Limit = 0;
-        bool bLimited = false;
-        if (Desc->ArchId == G_NanobotArchId)
+        int mount = desc->m_Count;
+        int limit = 0;
+        bool limited = false;
+        if (desc->m_ArchID == g_NanobotArchID)
         {
-            Limit = ShipArch->NanobotLimit; // +0x140
-            bLimited = true;
+            limit = shipArch->m_NanobotLimit; // +0x140
+            limited = true;
         }
-        else if (Desc->ArchId == G_ShieldBatteryArchId)
+        else if (desc->m_ArchID == g_ShieldBatteryArchID)
         {
-            Limit = ShipArch->ShieldBatteryLimit; // +0x144
-            bLimited = true;
+            limit = shipArch->m_ShieldBatteryLimit; // +0x144
+            limited = true;
         }
-        if (bLimited && Mount > Limit && Limit >= 0)
-            Mount = Limit;
+        if (limited && mount > limit && limit >= 0)
+            mount = limit;
 
-        if (Ship.MountItem(Desc, &Hardpoint, Mount, false))
+        if (m_Ship.MountItem(desc, &hardpoint, mount, false))
         {
-            Dealer->Ship.RemoveItem(Desc, Mount);
+            m_Dealer->m_Ship.RemoveItem(desc, mount);
             continue;
         }
 
         // A stack that did not fit moves as many units as the hold takes.
-        if (Desc->Count <= 1)
+        if (desc->m_Count <= 1)
             continue;
-        float Capacity = 0.0f;
-        float Used = 0.0f;
-        Ship.GetCargoCapacityAndUsed(&Capacity, &Used);
-        float const Free = Capacity - Used;
-        if (Desc->ArchId == 0)
+        float capacity = 0.0f;
+        float used = 0.0f;
+        m_Ship.GetCargoCapacityAndUsed(&capacity, &used);
+        float const free = capacity - used;
+        if (desc->m_ArchID == 0)
             continue;
-        Archetype::Equipment* const Arch = Archetype::GetEquipment(Desc->ArchId);
-        if (Arch == nullptr)
+        Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(desc->m_ArchID);
+        if (arch == nullptr)
             continue;
-        if (!(Arch->Volume > 0.0f))
+        if (!(arch->m_Volume > 0.0f))
             continue;
-        int Fit = (int)((double)Free / Arch->Volume);
-        if (Fit > Mount)
-            Fit = Mount;
-        if (Fit <= 0)
+        int fit = (int)((double)free / arch->m_Volume);
+        if (fit > mount)
+            fit = mount;
+        if (fit <= 0)
             continue;
-        if (Ship.MountItem(Desc, &Hardpoint, Fit, false))
-            Dealer->Ship.RemoveItem(Desc, Fit);
+        if (m_Ship.MountItem(desc, &hardpoint, fit, false))
+            m_Dealer->m_Ship.RemoveItem(desc, fit);
     }
 
-    NnDealer* const Partner = Dealer;
-    Partner->SelectedItem = nullptr;
+    CNNDealer* const partner = m_Dealer;
+    partner->m_SelectedItem = nullptr;
     ClearSelection();
-    Partner->ClearSelection();
+    partner->ClearSelection();
 }
 
-void NnInventory::TakeDealerSelection()
+void CNNInventory::TakeDealerSelection()
 {
     // FUN_0047e920. Caller: NN_Dealer's SetProperty 0x00482755.
-    if (Dealer == nullptr)
+    if (m_Dealer == nullptr)
         return;
-    EquipDesc* const Item = Dealer->GetSelectedItem(); // FUN_0047e790 on the dealer
-    if (Item == nullptr)
+    EquipDesc* const item = m_Dealer->GetSelectedItem(); // FUN_0047e790 on the dealer
+    if (item == nullptr)
         return;
-    int const Count = Dealer->Quantity;
-    if (Count == 0)
+    int const count = m_Dealer->m_Quantity;
+    if (count == 0)
         return;
 
     // The local CacheString is not released afterwards (retail has no clear on it either).
-    Item->make_internal();
-    Item->set_equipped(false);
-    char const* Hardpoint = Ship.ShipView->FindHardpointForEquipDesc(Item, false);
-    if (Hardpoint == nullptr)
-        Hardpoint = EquipDesc::CARGO_BAY_HP_NAME.Value;
-    CacheString HardpointName;
-    HardpointName.Value = StringAlloc(Hardpoint, false);
+    item->MakeInternal();
+    item->SetEquipped(false);
+    char const* hardpoint = m_Ship.m_ShipView->FindHardpointForEquipDesc(item, false);
+    if (hardpoint == nullptr)
+        hardpoint = EquipDesc::CARGO_BAY_HP_NAME.m_Value;
+    CacheString hardpointName;
+    hardpointName.m_Value = StringAlloc(hardpoint, false);
 
-    if (Ship.MountItem(Item, &HardpointName, Count, true))
-        Dealer->Ship.RemoveItem(Item, Count);
+    if (m_Ship.MountItem(item, &hardpointName, count, true))
+        m_Dealer->m_Ship.RemoveItem(item, count);
 
-    SelectedItem = nullptr;         // +0x4f4
-    Dealer->SelectedItem = nullptr; // dealer +0x4f4
+    m_SelectedItem = nullptr;         // +0x4f4
+    m_Dealer->m_SelectedItem = nullptr; // dealer +0x4f4
 }
 
-void NnInventory::BuyFromDealer(int Count)
+void CNNInventory::BuyFromDealer(int count)
 {
     // FUN_0047eab0 (RET 4). Caller: NN_Dealer's SetProperty 0x00482833.
-    if (Count == 0)
+    if (count == 0)
         return;
-    if (Dealer == nullptr)
+    if (m_Dealer == nullptr)
         return;
-    unsigned const GoodId = Dealer->GetSelectedMarketGood(); // FUN_00483580
-    GoodInfo const* const Good = GoodList::find_by_id(GoodId);
-    if (Good == nullptr)
+    unsigned const goodID = m_Dealer->GetSelectedMarketGood(); // FUN_00483580
+    CGoodInfo const* const good = GoodList::FindByID(goodID);
+    if (good == nullptr)
         return;
 
     // The market is not null-tested.
-    FClientMarket* const Market = GetClientLocationBaseMarket(GetClientLocationCurrentBase());
-    FClientMarketGood* const Entry = ClientMarketFindEntry(Market, GoodId);
-    if (Entry != nullptr && Entry->Stock > 0)
+    ClientMarket* const market = GetClientLocationBaseMarket(GetClientLocationCurrentBase());
+    ClientMarketGood* const entry = ClientMarketFindEntry(market, goodID);
+    if (entry != nullptr && entry->stock > 0)
     {
         // Unsigned min.
-        if ((unsigned)Entry->Stock < (unsigned)Count)
-            Count = Entry->Stock;
-        Entry->Stock -= Count;
-        ClientMarketRequestBuy(Market, GetClientLocationCurrentBase(), GoodId, Count);
+        if ((unsigned)entry->stock < (unsigned)count)
+            count = entry->stock;
+        entry->stock -= count;
+        ClientMarketRequestBuy(market, GetClientLocationCurrentBase(), goodID, count);
 
-        if (Entry->Stock == 0 && InfoCardFacts != nullptr) // +0x398
+        if (entry->stock == 0 && m_InfoCardFacts != nullptr) // +0x398
             ClearInfoCard(); // FUN_0047e9e0
 
-        bool bInHold = true;
-        if (Dealer->TradeMode == kTradeModeEquipment)
+        bool inHold = true;
+        if (m_Dealer->m_TradeMode == TRADE_MODE_EQUIPMENT)
         {
-            if (PendingMountHardpoint.Value[0] != '\0')
+            if (m_PendingMountHardpoint.m_Value[0] != '\0')
             {
                 // Onto the pending hardpoint, one, at full health. A gun whose projectile does not
                 // require ammo joins weapon group 0 (FUN_004f6200).
-                ReqAddPlayerItemOnHardpointRetail(Good->ArchId, &PendingMountHardpoint, 1.0f); // FUN_004c41d0
-                char const* const Hardpoint = PendingMountHardpoint.Value;
-                bInHold = false;
-                Archetype::Equipment const* const Equip = Archetype::GetEquipment(Good->ArchId);
-                if (Equip != nullptr && Equip->get_class_type() == Archetype::AClassGun)
+                ReqAddPlayerItemOnHardpointRetail(good->m_ArchID, &m_PendingMountHardpoint, 1.0f); // FUN_004c41d0
+                char const* const hardpoint = m_PendingMountHardpoint.m_Value;
+                inHold = false;
+                Archetype::CEquipmentArchetype const* const equip = Archetype::GetEquipment(good->m_ArchID);
+                if (equip != nullptr && equip->GetClassType() == Archetype::A_CLASS_GUN)
                 {
-                    ID_String const& ProjectileName =
-                        static_cast<Archetype::Launcher const*>(Equip)->ProjectileArchetype;
-                    if (!ProjectileName.IsEmpty())
+                    IDString const& projectileName =
+                        static_cast<Archetype::CLauncherArchetype const*>(equip)->m_ProjectileArchetype;
+                    if (!projectileName.IsEmpty())
                     {
-                        Archetype::Equipment const* const Projectile =
-                            Archetype::GetEquipmentByName(ProjectileName);
-                        if (Projectile != nullptr &&
-                            !static_cast<Archetype::Projectile const*>(Projectile)->bRequiresAmmo)
-                            G_WeaponGroups.AddHardpoint(0, Hardpoint); // FUN_004f6200
+                        Archetype::CEquipmentArchetype const* const projectile =
+                            Archetype::GetEquipmentByName(projectileName);
+                        if (projectile != nullptr &&
+                            !static_cast<Archetype::CProjectileArchetype const*>(projectile)->m_RequiresAmmo)
+                            g_WeaponGroups.AddHardpoint(0, hardpoint); // FUN_004f6200
                     }
                 }
-                NnVoiceEnqueue(G_NnVoiceMountedId, 0); // FUN_00489e80(DAT_00671c70, 0)
-                FInventoryShipModel::PlayMountSound(Good->ArchId);
+                NNVoiceEnqueue(g_NNVoiceMountedID, 0); // FUN_00489e80(DAT_00671c70, 0)
+                InventoryShipModel::PlayMountSound(good->m_ArchID);
             }
-            else if (NnItemFilterMode(Good->ArchId) == kNnFilterCargoBay && Count == 1 &&
-                     Good->ArchId != G_NanobotArchId && Good->ArchId != G_ShieldBatteryArchId &&
-                     !HasEquippedOfClass(Good->ArchId))
+            else if (NNItemFilterMode(good->m_ArchID) == NN_FILTER_CARGO_BAY && count == 1 &&
+                     good->m_ArchID != g_NanobotArchID && good->m_ArchID != g_ShieldBatteryArchID &&
+                     !HasEquippedOfClass(good->m_ArchID))
             {
                 // A single cargo-bay item with nothing of its class equipped goes in mounted.
-                ReqAddPlayerMountedCargoRetail(Good->ArchId, 1.0f); // FUN_004c4200
-                NnVoiceEnqueue(G_NnVoiceMountedId, 0);
+                ReqAddPlayerMountedCargoRetail(good->m_ArchID, 1.0f); // FUN_004c4200
+                NNVoiceEnqueue(g_NNVoiceMountedID, 0);
             }
             else
             {
-                ReqAddPlayerCargoRetail(Good->ArchId, Count, 1.0f); // FUN_004c4230
-                NnVoiceEnqueue(G_NnVoiceLoadedIntoCargoHoldId, 0); // DAT_00671c6c
+                ReqAddPlayerCargoRetail(good->m_ArchID, count, 1.0f); // FUN_004c4230
+                NNVoiceEnqueue(g_NNVoiceLoadedIntoCargoHoldID, 0); // DAT_00671c6c
             }
         }
         else
         {
             // The other dealers: into the hold, no voice.
-            ReqAddPlayerCargoRetail(Good->ArchId, Count, 1.0f);
+            ReqAddPlayerCargoRetail(good->m_ArchID, count, 1.0f);
         }
 
-        ReqPlayerSpendCashRetail(GetMarketPackagePrice(Entry->Info.GoodId) * Count);
-        bNoTransaction = 0;
-        bTradePending = 1;
+        ReqPlayerSpendCashRetail(GetMarketPackagePrice(entry->info.goodID) * count);
+        m_NoTransaction = 0;
+        m_TradePending = 1;
 
         // A good with an ammo package (GoodInfo +0xb8 / +0xbc).
-        if (Good->FreeAmmoArchId != 0 && Good->FreeAmmoCount > 0)
+        if (good->m_FreeAmmoArchID != 0 && good->m_FreeAmmoCount > 0)
         {
             // The gun's volume counts only when it went into the hold.
-            float GunVolume = 0.0f;
-            Archetype::Equipment const* const Gun = Archetype::GetEquipment(Good->ArchId);
-            if (Gun != nullptr)
-                GunVolume = Gun->Volume;
-            if (!bInHold)
-                GunVolume = 0.0f;
+            float gunVolume = 0.0f;
+            Archetype::CEquipmentArchetype const* const gun = Archetype::GetEquipment(good->m_ArchID);
+            if (gun != nullptr)
+                gunVolume = gun->m_Volume;
+            if (!inHold)
+                gunVolume = 0.0f;
 
             // Without an ammo archetype the package count stands and the market is not asked.
-            float AmmoVolume = 0.0f;
-            int AmmoCount = Good->FreeAmmoCount;
-            Archetype::Equipment const* const Ammo = Archetype::GetEquipment(Good->FreeAmmoArchId);
-            if (Ammo != nullptr)
+            float ammoVolume = 0.0f;
+            int ammoCount = good->m_FreeAmmoCount;
+            Archetype::CEquipmentArchetype const* const ammo = Archetype::GetEquipment(good->m_FreeAmmoArchID);
+            if (ammo != nullptr)
             {
-                AmmoVolume = Ammo->Volume;
-                unsigned const AmmoGood = Arch2Good(Good->FreeAmmoArchId);
-                FClientMarketGood* const AmmoEntry = ClientMarketFindEntry(Market, AmmoGood);
-                if (AmmoEntry != nullptr && AmmoEntry->Stock > 0)
+                ammoVolume = ammo->m_Volume;
+                unsigned const ammoGood = Arch2Good(good->m_FreeAmmoArchID);
+                ClientMarketGood* const ammoEntry = ClientMarketFindEntry(market, ammoGood);
+                if (ammoEntry != nullptr && ammoEntry->stock > 0)
                 {
-                    if (AmmoEntry->Stock < AmmoCount)
-                        AmmoCount = AmmoEntry->Stock;
-                    AmmoEntry->Stock -= AmmoCount;
-                    ClientMarketRequestBuy(Market, GetClientLocationCurrentBase(), AmmoGood,
-                                           AmmoCount);
+                    if (ammoEntry->stock < ammoCount)
+                        ammoCount = ammoEntry->stock;
+                    ammoEntry->stock -= ammoCount;
+                    ClientMarketRequestBuy(market, GetClientLocationCurrentBase(), ammoGood,
+                                           ammoCount);
                 }
                 else
-                    AmmoCount = 0;
+                    ammoCount = 0;
             }
 
             // Count is widened as unsigned; the result is not clamped at 0. An ammo volume of
             // exactly 0.0 leaves the ammo bought.
-            float const HoldSize = GetPlayerShipHoldSizeRetail();                               // FUN_004c4610
-            float const Used = GetPlayerEquipDescListRetail().get_cargo_space_occupied();       // FUN_004c4640
-            double const Free = (double)HoldSize - (double)Used -
-                                (double)(unsigned)Count *
-                                    (double)GunVolume;
-            int Take = AmmoCount;
-            if ((double)AmmoVolume != 0.0)
+            float const holdSize = GetPlayerShipHoldSizeRetail();                               // FUN_004c4610
+            float const used = GetPlayerEquipDescListRetail().GetCargoSpaceOccupied();       // FUN_004c4640
+            double const free = (double)holdSize - (double)used -
+                                (double)(unsigned)count *
+                                    (double)gunVolume;
+            int take = ammoCount;
+            if ((double)ammoVolume != 0.0)
             {
-                Take = (int)(Free / (double)AmmoVolume); // ftol
-                if (Take > AmmoCount)
-                    Take = AmmoCount;
+                take = (int)(free / (double)ammoVolume); // ftol
+                if (take > ammoCount)
+                    take = ammoCount;
             }
 
-            int Room = MAX_PLAYER_AMMO;
-            EquipDesc const* const Carried =
-                Ship.Loadout.find_matching_cargo(Good->FreeAmmoArchId, 0, 1.0f);
-            if (Carried != nullptr)
-                Room -= Carried->Count;
-            if (Take > Room)
-                Take = Room;
-            if (Take > 0)
-                ReqAddPlayerCargoRetail(Good->FreeAmmoArchId, Take, 1.0f);
+            int room = g_MaxPlayerAmmo;
+            EquipDesc const* const carried =
+                m_Ship.m_Loadout.FindMatchingCargo(good->m_FreeAmmoArchID, 0, 1.0f);
+            if (carried != nullptr)
+                room -= carried->m_Count;
+            if (take > room)
+                take = room;
+            if (take > 0)
+                ReqAddPlayerCargoRetail(good->m_FreeAmmoArchID, take, 1.0f);
         }
     }
 
     // Remember the good for the next list refresh (not for ships).
-    if (Dealer->TradeMode == kTradeModeShip)
+    if (m_Dealer->m_TradeMode == TRADE_MODE_SHIP)
         return;
-    PendingBuyGoodId = GoodId; // +0x3bc
-    if (Mode == kNnFilterWeapons || Mode == kNnFilterEquipment)
-        bCheckHardpointAfterBuy = 1;  // +0x3b9
+    m_PendingBuyGoodID = goodID; // +0x3bc
+    if (m_Mode == NN_FILTER_WEAPONS || m_Mode == NN_FILTER_EQUIPMENT)
+        m_CheckHardpointAfterBuy = 1;  // +0x3b9
     else
-        bCheckStockAfterBuy = 1;  // +0x3c0
+        m_CheckStockAfterBuy = 1;  // +0x3c0
 }
 
-void NnInventory::SellSelected(int Count)
+void CNNInventory::SellSelected(int count)
 {
     // FUN_0047eea0 (RET 4). Caller: NN_Dealer's SetProperty 0x00482859.
-    if (Count == 0)
+    if (count == 0)
         return;
-    EquipDesc* const Item = GetSelectedItem(); // FUN_0047e790
-    if (Item == nullptr)
+    EquipDesc* const item = GetSelectedItem(); // FUN_0047e790
+    if (item == nullptr)
         return;
-    if (Mode == kNnFilterWeapons) // +0x32c, weapons
-        G_WeaponGroups.RemoveHardpoint(Item->Hardpoint); // FUN_004f6380
+    if (m_Mode == NN_FILTER_WEAPONS) // +0x32c, weapons
+        g_WeaponGroups.RemoveHardpoint(item->m_Hardpoint); // FUN_004f6380
 
     // The market is not null-tested.
-    FClientMarket* const Market = GetClientLocationBaseMarket(GetClientLocationCurrentBase());
-    unsigned const GoodId = Arch2Good(Item->ArchId);
-    FClientMarketGood* const Entry = ClientMarketFindEntry(Market, GoodId);
-    if (Entry != nullptr)
+    ClientMarket* const market = GetClientLocationBaseMarket(GetClientLocationCurrentBase());
+    unsigned const goodID = Arch2Good(item->m_ArchID);
+    ClientMarketGood* const entry = ClientMarketFindEntry(market, goodID);
+    if (entry != nullptr)
     {
         // Unsigned min.
-        int const ItemCount = Item->Count;
-        if ((unsigned)ItemCount < (unsigned)Count)
-            Count = ItemCount;
-        Entry->Stock += Count;
+        int const itemCount = item->m_Count;
+        if ((unsigned)itemCount < (unsigned)count)
+            count = itemCount;
+        entry->stock += count;
 
         // A used item (not a commodity, not combinable, in the saved loadout +0x3a8) sells at
         // the used price (DAT_005d0e2c / DAT_005d1914), all on the x87 stack.
-        int Cash = 0;
-        if (NnItemFilterMode(Item->ArchId) != kNnFilterCommodity && !arch_is_combinable(Item->ArchId) &&
-            SavedLoadout.find_equipment_item(Item->Id) != nullptr)
+        int cash = 0;
+        if (NNItemFilterMode(item->m_ArchID) != NN_FILTER_COMMODITY && !ArchIsCombinable(item->m_ArchID) &&
+            m_SavedLoadout.FindEquipmentItem(item->m_ID) != nullptr)
         {
-            double const Unit =
-                (double)ClientMarketGetPrice(Market, Entry->Info.GoodId) *
+            double const unit =
+                (double)ClientMarketGetPrice(market, entry->info.goodID) *
                     0.30000001192092896 +
                 0.4999989867210388;
-            Cash = (int)((double)Item->Health *
-                                    (double)Count * Unit);
+            cash = (int)((double)item->m_Health *
+                                    (double)count * unit);
         }
         else
         {
-            Cash = (int)(
-                (double)ClientMarketGetPrice(Market, Entry->Info.GoodId) *
-                (double)Count);
+            cash = (int)(
+                (double)ClientMarketGetPrice(market, entry->info.goodID) *
+                (double)count);
         }
-        ReqPlayerGainCashRetail(Cash); // FUN_004c4d30
+        ReqPlayerGainCashRetail(cash); // FUN_004c4d30
 
-        unsigned short const ItemId = Item->Id;
-        bTradePending = 1;
-        ClientMarketRequestSell(Market, GetClientLocationCurrentBase(), GoodId, Count);
-        ReqRemovePlayerEquipRetail(ItemId, Count);
-        Ship.LoadShip(&GetPlayerEquipDescListRetail(), 1);
-        bNoTransaction = 0;
+        unsigned short const itemID = item->m_ID;
+        m_TradePending = 1;
+        ClientMarketRequestSell(market, GetClientLocationCurrentBase(), goodID, count);
+        ReqRemovePlayerEquipRetail(itemID, count);
+        m_Ship.LoadShip(&GetPlayerEquipDescListRetail(), 1);
+        m_NoTransaction = 0;
 
-        if (Count == ItemCount && InfoCardFacts != nullptr) // +0x398
+        if (count == itemCount && m_InfoCardFacts != nullptr) // +0x398
             ClearInfoCard(); // FUN_0047e9e0
     }
 
     NavBarRefreshRepairTab(false);
 }
 
-int NnInventory::GetMarketPackagePrice(unsigned GoodId)
+int CNNInventory::GetMarketPackagePrice(unsigned goodID)
 {
     // FUN_0047f040 (RET 4). The good's price plus its ammo package (GoodInfo +0xb8 / +0xbc),
     // capped by market stock, free hold space and MAX_PLAYER_AMMO.
-    FClientMarket* const Market = GetClientLocationBaseMarket(GetClientLocationCurrentBase());
-    if (Market == nullptr)
+    ClientMarket* const market = GetClientLocationBaseMarket(GetClientLocationCurrentBase());
+    if (market == nullptr)
         return 0;
 
-    int Price = (int)ClientMarketGetPrice(Market, GoodId); // ftol
-    GoodInfo const* const Good = GoodList::find_by_id(GoodId);
-    if (Good == nullptr || Good->FreeAmmoArchId == 0 || Good->FreeAmmoCount <= 0)
-        return Price;
+    int price = (int)ClientMarketGetPrice(market, goodID); // ftol
+    CGoodInfo const* const good = GoodList::FindByID(goodID);
+    if (good == nullptr || good->m_FreeAmmoArchID == 0 || good->m_FreeAmmoCount <= 0)
+        return price;
 
-    unsigned const AmmoGood = Arch2Good(Good->FreeAmmoArchId);
-    int const AmmoPrice = (int)ClientMarketGetPrice(Market, AmmoGood); // ftol
-    int Count = Good->FreeAmmoCount;
-    FClientMarketGood const* const Entry = ClientMarketFindEntry(Market, AmmoGood); // FUN_00437d90
-    if (Entry == nullptr || Entry->Stock <= 0)
-        Count = 0;
-    else if (Entry->Stock < Count)
-        Count = Entry->Stock;
+    unsigned const ammoGood = Arch2Good(good->m_FreeAmmoArchID);
+    int const ammoPrice = (int)ClientMarketGetPrice(market, ammoGood); // ftol
+    int count = good->m_FreeAmmoCount;
+    ClientMarketGood const* const entry = ClientMarketFindEntry(market, ammoGood); // FUN_00437d90
+    if (entry == nullptr || entry->stock <= 0)
+        count = 0;
+    else if (entry->stock < count)
+        count = entry->stock;
 
-    float GunVolume = 0.0f;
-    unsigned const GunArch = Good2Arch(GoodId);
-    if (GunArch != 0)
+    float gunVolume = 0.0f;
+    unsigned const gunArch = Good2Arch(goodID);
+    if (gunArch != 0)
     {
-        Archetype::Equipment const* const Gun = Archetype::GetEquipment(GunArch);
-        if (Gun != nullptr)
-            GunVolume = Gun->Volume;
+        Archetype::CEquipmentArchetype const* const gun = Archetype::GetEquipment(gunArch);
+        if (gun != nullptr)
+            gunVolume = gun->m_Volume;
     }
-    float AmmoVolume = 0.0f;
-    unsigned const AmmoArch = Good2Arch(AmmoGood);
-    if (AmmoArch != 0)
+    float ammoVolume = 0.0f;
+    unsigned const ammoArch = Good2Arch(ammoGood);
+    if (ammoArch != 0)
     {
-        Archetype::Equipment const* const Ammo = Archetype::GetEquipment(AmmoArch);
-        if (Ammo != nullptr)
-            AmmoVolume = Ammo->Volume;
+        Archetype::CEquipmentArchetype const* const ammo = Archetype::GetEquipment(ammoArch);
+        if (ammo != nullptr)
+            ammoVolume = ammo->m_Volume;
     }
 
     // The ship whose hold and loadout count: the partner's on a dealer (+0x35c), else this one's.
-    NnInventory* const Owner = bDealerMode != 0 ? static_cast<NnDealer*>(this)->Inventory : this;
+    CNNInventory* const owner = m_DealerMode != 0 ? static_cast<CNNDealer*>(this)->m_Inventory : this;
 
     // <= and unordered skip the hold cap.
-    if ((double)GunVolume > 0.0 && (double)AmmoVolume > 0.0)
+    if ((double)gunVolume > 0.0 && (double)ammoVolume > 0.0)
     {
-        float Capacity = 0.0f;
-        float Used = 0.0f;
-        Owner->Ship.GetCargoCapacityAndUsed(&Capacity, &Used); // FUN_004c63e0
-        int Fit = (int)(((double)Capacity - (double)Used -
-                                    (double)GunVolume) /
-                                   (double)AmmoVolume); // ftol
-        if (Fit < 0)
-            Fit = 0;
-        if (Count > Fit)
-            Count = Fit;
+        float capacity = 0.0f;
+        float used = 0.0f;
+        owner->m_Ship.GetCargoCapacityAndUsed(&capacity, &used); // FUN_004c63e0
+        int fit = (int)(((double)capacity - (double)used -
+                                    (double)gunVolume) /
+                                   (double)ammoVolume); // ftol
+        if (fit < 0)
+            fit = 0;
+        if (count > fit)
+            count = fit;
     }
 
-    int Room = MAX_PLAYER_AMMO;
-    EquipDesc const* const Carried =
-        Owner->Ship.Loadout.find_matching_cargo(Good->FreeAmmoArchId, 0, 1.0f);
-    if (Carried != nullptr)
-        Room -= Carried->Count;
-    if (Count > Room)
-        Count = Room;
-    Price += Count * AmmoPrice;
-    return Price;
+    int room = g_MaxPlayerAmmo;
+    EquipDesc const* const carried =
+        owner->m_Ship.m_Loadout.FindMatchingCargo(good->m_FreeAmmoArchID, 0, 1.0f);
+    if (carried != nullptr)
+        room -= carried->m_Count;
+    if (count > room)
+        count = room;
+    price += count * ammoPrice;
+    return price;
 }
 
-void NnInventory::CreateControls()
+void CNNInventory::CreateControls()
 {
     // FUN_00478100. Positions are float[3] in window space built with retail's arithmetic
     // (FUN_00422b80 / FUN_00423b30); where x87 keeps an intermediate at extended precision
     // across two operations, the port carries it in double.
-    unsigned char bShowFilters = 1;
-    unsigned char bShowCommodity = 1;
-    float Base[3] = {0.0f, 0.0f, 0.0f};         // the item list's origin
-    float FilterBase[3] = {0.0f, 0.0f, 0.0f};   // the filter row's origin
-    unsigned char bOwnWindow = 0;      // the player's own inventory
-    float PriceColumn = 0.025f;        // 0x3ccccccd
+    unsigned char showFilters = 1;
+    unsigned char showCommodity = 1;
+    float base[3] = {0.0f, 0.0f, 0.0f};         // the item list's origin
+    float filterBase[3] = {0.0f, 0.0f, 0.0f};   // the filter row's origin
+    unsigned char ownWindow = 0;      // the player's own inventory
+    float priceColumn = 0.025f;        // 0x3ccccccd
 
-    if (Dealer != nullptr)
+    if (m_Dealer != nullptr)
     {
         // The half next to a dealer.
         SetMesh("Interface\\NeuroNet\\Inventory\\INV_biginforcard.cmp", 0); // slot 38
-        HalfExtents.x = 0.66f;  // +0xb4
-        HalfExtents.y = 0.397f;
-        HalfExtents.z = 0.0f;
-        HitOffset.x = 0.64f;    // +0xc0
-        HitOffset.y = -0.398f;
-        HitOffset.z = 0.0f;
-        if (Dealer->TradeMode == kTradeModeCommodity) // +0x978
+        m_HalfExtents.x = 0.66f;  // +0xb4
+        m_HalfExtents.y = 0.397f;
+        m_HalfExtents.z = 0.0f;
+        m_HitOffset.x = 0.64f;    // +0xc0
+        m_HitOffset.y = -0.398f;
+        m_HitOffset.z = 0.0f;
+        if (m_Dealer->m_TradeMode == TRADE_MODE_COMMODITY) // +0x978
         {
-            bShowFilters = 0;
-            bShowCommodity = 0;
-            PriceColumn = 0.0f;
+            showFilters = 0;
+            showCommodity = 0;
+            priceColumn = 0.0f;
         }
-        else if (Dealer->TradeMode == kTradeModeEquipment)
+        else if (m_Dealer->m_TradeMode == TRADE_MODE_EQUIPMENT)
         {
-            bShowCommodity = 0;
+            showCommodity = 0;
         }
     }
-    else if (bDealerMode == 0)
+    else if (m_DealerMode == 0)
     {
         // The player's own inventory window.
         SetMesh("Interface\\NeuroNet\\Inventory\\CHAR_infowindow.cmp", 0); // slot 38
-        Vector const ClosePosition = {0.401f, 0.237f, 0.0f};
-        Vector const CloseHalfExtents = {0.02f, 0.02f, 0.0f};
-        CloseButton = CreateButtonControl("Inventory_Close", // FUN_005a0c90
+        Vector const closePosition = {0.401f, 0.237f, 0.0f};
+        Vector const closeHalfExtents = {0.02f, 0.02f, 0.0f};
+        m_CloseButton = CreateButtonControl("Inventory_Close", // FUN_005a0c90
                                           "Interface\\NeuroNet\\Inventory\\x.3db", nullptr,
-                                          "ui_select_item", nullptr, &ClosePosition, nullptr,
-                                          &CloseHalfExtents, 0, 1, 0, 0, IDS_TIP_CLOSE, 0, 0);
-        WinControlHalfExtentsFromMesh(&HalfExtents, &MeshHolder); // FUN_005a1340
-        Base[0] = -0.43f;
-        Base[1] = 0.258f;
-        Base[2] = 0.0f;
-        FilterBase[0] = -0.43f;
-        FilterBase[1] = 0.244f;
-        FilterBase[2] = 0.0f;
-        bOwnWindow = 1;
+                                          "ui_select_item", nullptr, &closePosition, nullptr,
+                                          &closeHalfExtents, 0, 1, 0, 0, IDS_TIP_CLOSE, 0, 0);
+        WinControlHalfExtentsFromMesh(&m_HalfExtents, &m_MeshHolder); // FUN_005a1340
+        base[0] = -0.43f;
+        base[1] = 0.258f;
+        base[2] = 0.0f;
+        filterBase[0] = -0.43f;
+        filterBase[1] = 0.244f;
+        filterBase[2] = 0.0f;
+        ownWindow = 1;
     }
 
-    if (GetPlayerShipArchetypeIdRetail() == 0 && Dealer == nullptr) // FUN_004c3e10
+    if (GetPlayerShipArchetypeIDRetail() == 0 && m_Dealer == nullptr) // FUN_004c3e10
     {
-        bShowFilters = 0;
-        bShowCommodity = 0;
+        showFilters = 0;
+        showCommodity = 0;
     }
 
     // FUN_005a0e30; the result is not kept here.
-    if (bOwnWindow != 0)
+    if (ownWindow != 0)
     {
-        Vector const TitlePosition = {-0.42f, 0.261f, 0.0f};
-        CreateTextControl("PlayerTitle", "PageHeader", &TitlePosition, nullptr, 0.839f, 0.03f,
+        Vector const titlePosition = {-0.42f, 0.261f, 0.0f};
+        CreateTextControl("PlayerTitle", "PageHeader", &titlePosition, nullptr, 0.839f, 0.03f,
                           1.65f, IDS_INVENTORY, 1, 0, 1);
     }
     else
     {
-        float const Delta[3] = {0.219f, -0.039f, 0.0f};
-        Vector const TitlePosition = {Base[0] + Delta[0], Base[1] + Delta[1],
-                                      Base[2] + Delta[2]}; // FUN_00423b30
-        CreateTextControl("PlayerTitle", "PageHeader", &TitlePosition, nullptr, 0.394f, 0.03f,
+        float const delta[3] = {0.219f, -0.039f, 0.0f};
+        Vector const titlePosition = {base[0] + delta[0], base[1] + delta[1],
+                                      base[2] + delta[2]}; // FUN_00423b30
+        CreateTextControl("PlayerTitle", "PageHeader", &titlePosition, nullptr, 0.394f, 0.03f,
                           1.65f, IDS_INVENTORY, 1, 0, 0);
     }
 
     {
-        float const Delta[3] = {0.219f, -0.072f, 0.0f};
-        Vector const CashPosition = {Base[0] + Delta[0], Base[1] + Delta[1],
-                                     Base[2] + Delta[2]}; // FUN_00423b30
-        CreateTextControl("PlayerCash", "SubHeader", &CashPosition, nullptr, 0.394f, 0.03f, 1.4f,
+        float const delta[3] = {0.219f, -0.072f, 0.0f};
+        Vector const cashPosition = {base[0] + delta[0], base[1] + delta[1],
+                                     base[2] + delta[2]}; // FUN_00423b30
+        CreateTextControl("PlayerCash", "SubHeader", &cashPosition, nullptr, 0.394f, 0.03f, 1.4f,
                           0, 1, 0, 0);
     }
 
-    float const PriceX = PriceColumn + 0.293f; // DAT_005d1554
+    float const priceX = priceColumn + 0.293f; // DAT_005d1554
 
     // The five item rows. Names count from 1, the row offset from 0.
-    char Name[0x100];
-    for (int Row = 0; Row < kNnInventoryRows; ++Row)
+    char name[0x100];
+    for (int row = 0; row < NN_INVENTORY_ROWS; ++row)
     {
-        int const Number = Row + 1;
+        int const number = row + 1;
 
         // The product is exact in double; x87 subtracts the double 0.131 (DAT_005d1538) from it
         // before the float stores.
-        sprintf(Name, "ItemButton%d", Number);
-        double const RowOffset = (double)Row * (double)(-0.068f); // DAT_005d1540
-        float const RowY = (float)RowOffset;
-        float const ButtonY = (float)(RowOffset - 0.131);
+        sprintf(name, "ItemButton%d", number);
+        double const rowOffset = (double)row * (double)(-0.068f); // DAT_005d1540
+        float const rowY = (float)rowOffset;
+        float const buttonY = (float)(rowOffset - 0.131);
         {
-            Vector const ButtonPosition = {Base[0] + 0.067f, Base[1] + ButtonY,
-                                           Base[2] + 0.0f}; // FUN_00423b30
-            Vector const ButtonHalfExtents = {0.035f, 0.0335f, 0.0f};
-            CreateWireButtonControl(Name, "ui_item_select", &ButtonPosition, &ButtonHalfExtents,
+            Vector const buttonPosition = {base[0] + 0.067f, base[1] + buttonY,
+                                           base[2] + 0.0f}; // FUN_00423b30
+            Vector const buttonHalfExtents = {0.035f, 0.0335f, 0.0f};
+            CreateWireButtonControl(name, "ui_item_select", &buttonPosition, &buttonHalfExtents,
                                     0, 0, 0, 0, 0); // FUN_005a0d00
         }
 
-        sprintf(Name, "ItemView0%d", Number);
+        sprintf(name, "ItemView0%d", number);
         {
-            Vector const ViewPosition = {Base[0] + 0.248f, Base[1] + ButtonY,
-                                         Base[2] + 0.0f}; // FUN_00423b30
-            Vector const ViewHalfExtents = {0.138f, 0.034f, 0.0f};
-            CreateWireButtonControl(Name, "ui_item_select", &ViewPosition, &ViewHalfExtents, 0, 0,
+            Vector const viewPosition = {base[0] + 0.248f, base[1] + buttonY,
+                                         base[2] + 0.0f}; // FUN_00423b30
+            Vector const viewHalfExtents = {0.138f, 0.034f, 0.0f};
+            CreateWireButtonControl(name, "ui_item_select", &viewPosition, &viewHalfExtents, 0, 0,
                                     0, 0, 0); // FUN_005a0d00
         }
 
         // A static mesh placeholder.
-        sprintf(Name, "ItemMesh%d", Number);
-        double const MeshOffset = (double)RowY - (double)0.131f; // DAT_005d150c
-        float const MeshRowY = (float)MeshOffset;
+        sprintf(name, "ItemMesh%d", number);
+        double const meshOffset = (double)rowY - (double)0.131f; // DAT_005d150c
+        float const meshRowY = (float)meshOffset;
         {
-            Vector const MeshPosition = {Base[0] + 0.066999994f,                
-                                         (float)((double)Base[1] +
-                                                              MeshOffset),
-                                         Base[2]};
-            Vector const MeshHalfExtents = {0.036f, 0.041f, 0.0f};
-            Vector const MeshVector338 = {0.0f, 0.0f, 0.0f};
-            CreateStaticControl(Name, "equipment\\models\\weapons\\li_rad_launcher.cmp",
-                                &MeshPosition, nullptr, &MeshHalfExtents, 0, 0, 0, 1, 1, 1, 1, 0x50,
-                                0, 0, &MeshVector338); // FUN_005a0db0
+            Vector const meshPosition = {base[0] + 0.066999994f,                
+                                         (float)((double)base[1] +
+                                                              meshOffset),
+                                         base[2]};
+            Vector const meshHalfExtents = {0.036f, 0.041f, 0.0f};
+            Vector const meshVector338 = {0.0f, 0.0f, 0.0f};
+            CreateStaticControl(name, "equipment\\models\\weapons\\li_rad_launcher.cmp",
+                                &meshPosition, nullptr, &meshHalfExtents, 0, 0, 0, 1, 1, 1, 1, 0x50,
+                                0, 0, &meshVector338); // FUN_005a0db0
         }
 
-        sprintf(Name, "ItemName0%d", Number);
+        sprintf(name, "ItemName0%d", number);
         {
-            Vector const NamePosition = {
-                Base[0] + 0.256f,                
-                (float)((double)RowY - (double)0.118f +
-                                   (double)Base[1]),                
-                Base[2]};
-            CreateTextControl(Name, "ItemName", &NamePosition, nullptr, 0.27f, 0.04f, 1.5f, 0, 0,
+            Vector const namePosition = {
+                base[0] + 0.256f,                
+                (float)((double)rowY - (double)0.118f +
+                                   (double)base[1]),                
+                base[2]};
+            CreateTextControl(name, "ItemName", &namePosition, nullptr, 0.27f, 0.04f, 1.5f, 0, 0,
                               0, 0); // FUN_005a0e30
         }
 
         // The row y computed here is reused for the "good deal" marker.
-        sprintf(Name, "ItemQuantity0%d", Number);
-        double const QuantityOffset = (double)RowY - (double)0.148f; // DAT_005d14b0
-        float const QuantityRowY = (float)QuantityOffset;
+        sprintf(name, "ItemQuantity0%d", number);
+        double const quantityOffset = (double)rowY - (double)0.148f; // DAT_005d14b0
+        float const quantityRowY = (float)quantityOffset;
         {
-            Vector const QuantityPosition = {
-                Base[0] + 0.171f,                
-                (float)(QuantityOffset + (double)Base[1]), Base[2]};
-            CreateTextControl(Name, "ItemName", &QuantityPosition, nullptr, 0.1f, 0.04f, 1.5f, 0,
+            Vector const quantityPosition = {
+                base[0] + 0.171f,                
+                (float)(quantityOffset + (double)base[1]), base[2]};
+            CreateTextControl(name, "ItemName", &quantityPosition, nullptr, 0.1f, 0.04f, 1.5f, 0,
                               0, IDS_TIP_QUANTITY, 0); // FUN_005a0e30
         }
 
         // Mount / unmount toggle (FUN_005a0fb0).
-        sprintf(Name, "EquipToggle%d", Number);
+        sprintf(name, "EquipToggle%d", number);
         {
-            Vector const TogglePosition = {
-                Base[0] + 0.047000002f,                
-                (float)((double)RowY - (double)0.11f +
-                                   (double)Base[1]),                
-                Base[2] + 0.001f};                               // DAT_005d1494
-            Vector const ToggleHalfExtents = {0.012f, 0.012f, 0.0f};
-            CreateToggleButtonControl(Name, "Interface\\neuronet\\inventory\\unmount.3db",
+            Vector const togglePosition = {
+                base[0] + 0.047000002f,                
+                (float)((double)rowY - (double)0.11f +
+                                   (double)base[1]),                
+                base[2] + 0.001f};                               // DAT_005d1494
+            Vector const toggleHalfExtents = {0.012f, 0.012f, 0.0f};
+            CreateToggleButtonControl(name, "Interface\\neuronet\\inventory\\unmount.3db",
                                       "Interface\\neuronet\\inventory\\mount.3db", nullptr,
-                                      nullptr, &TogglePosition, nullptr, &ToggleHalfExtents, 0, 0,
+                                      nullptr, &togglePosition, nullptr, &toggleHalfExtents, 0, 0,
                                       0, 0, IDS_TIP_ITEM_IS_UNMOUNTED, IDS_TIP_ITEM_IS_MOUNTED);
         }
 
         // A horizontal cargo bar (FUN_005a1080) with the empty mesh path DAT_005c865c and the
         // colour DAT_00679bac for both states.
-        sprintf(Name, "ItemDamage%d", Number);
+        sprintf(name, "ItemDamage%d", number);
         {
-            Vector const DamagePosition = {
-                Base[0] + 0.066999994f,                
-                (float)((double)RowY - (double)0.158f +
-                                   (double)Base[1]),                
-                Base[2] + 0.001f};                               // DAT_005d1494
-            Vector const DamageHalfExtents = {0.03f, 0.003f, 0.0f};
-            CreateCargoBarControl(Name, "", &DamagePosition, nullptr, &DamageHalfExtents, 1, IDS_TIP_ITEM_HEALTH,
-                                  G_NnPaletteGreen, G_NnPaletteGreen);
+            Vector const damagePosition = {
+                base[0] + 0.066999994f,                
+                (float)((double)rowY - (double)0.158f +
+                                   (double)base[1]),                
+                base[2] + 0.001f};                               // DAT_005d1494
+            Vector const damageHalfExtents = {0.03f, 0.003f, 0.0f};
+            CreateCargoBarControl(name, "", &damagePosition, nullptr, &damageHalfExtents, 1, IDS_TIP_ITEM_HEALTH,
+                                  g_NNPaletteGreen, g_NNPaletteGreen);
         }
 
-        sprintf(Name, "ItemPrice0%d", Number);
+        sprintf(name, "ItemPrice0%d", number);
         {
-            Vector const PricePosition = {
-                PriceX + Base[0],
-                (float)((double)RowY - (double)0.152f +
-                                   (double)Base[1]),                
-                Base[2]};
-            CreateTextControl(Name, "ItemName", &PricePosition, nullptr, 0.12f, 0.04f, 1.5f, IDS_UNIT_SELL_PRICE,
+            Vector const pricePosition = {
+                priceX + base[0],
+                (float)((double)rowY - (double)0.152f +
+                                   (double)base[1]),                
+                base[2]};
+            CreateTextControl(name, "ItemName", &pricePosition, nullptr, 0.12f, 0.04f, 1.5f, IDS_UNIT_SELL_PRICE,
                               2, IDS_UNIT_SELL_PRICE, 0); // FUN_005a0e30
         }
 
-        if (Dealer != nullptr && Dealer->TradeMode == kTradeModeCommodity)
+        if (m_Dealer != nullptr && m_Dealer->m_TradeMode == TRADE_MODE_COMMODITY)
         {
-            sprintf(Name, "ItemGoodDeal0%d", Number);
-            Vector const DealPosition = {Base[0] + 0.365f, QuantityRowY + Base[1],                
-                                         Base[2] + 0.001f};                        // DAT_005d1494
-            Vector const DealHalfExtents = {0.012f, 0.012f, 0.0f};
-            Vector const DealVector338 = {0.0f, 0.0f, 0.0f};
-            CreateStaticControl(Name, "Interface\\NeuroNet\\Inventory\\INV_green_square.3db",
-                                &DealPosition, nullptr, &DealHalfExtents, 0, 0, 0, 1, 0, 0, 1, 0, 0,
-                                0, &DealVector338); // FUN_005a0db0
+            sprintf(name, "ItemGoodDeal0%d", number);
+            Vector const dealPosition = {base[0] + 0.365f, quantityRowY + base[1],                
+                                         base[2] + 0.001f};                        // DAT_005d1494
+            Vector const dealHalfExtents = {0.012f, 0.012f, 0.0f};
+            Vector const dealVector338 = {0.0f, 0.0f, 0.0f};
+            CreateStaticControl(name, "Interface\\NeuroNet\\Inventory\\INV_green_square.3db",
+                                &dealPosition, nullptr, &dealHalfExtents, 0, 0, 0, 1, 0, 0, 1, 0, 0,
+                                0, &dealVector338); // FUN_005a0db0
         }
 
-        sprintf(Name, "CargoMissionText%d", Number);
+        sprintf(name, "CargoMissionText%d", number);
         {
-            Vector const MissionPosition = {Base[0] + 0.183f,                
-                                            MeshRowY + Base[1], Base[2]};
-            CargoMissionText[Row] = CreateTextControl(Name, "ItemName", &MissionPosition, nullptr,
+            Vector const missionPosition = {base[0] + 0.183f,                
+                                            meshRowY + base[1], base[2]};
+            m_CargoMissionText[row] = CreateTextControl(name, "ItemName", &missionPosition, nullptr,
                                                       0.17f, 0.04f, 1.5f, 0, 2, 0, 1);
         }
     }
 
     // FUN_005a10e0.
-    if (bOwnWindow != 0)
+    if (ownWindow != 0)
     {
-        Vector const InfoOffset = {0.027f, 0.151f, 0.0f};
-        CreateRichTextWin("InfoCard_Info", 0.36f, 0.31f, &InfoOffset, true);
+        Vector const infoOffset = {0.027f, 0.151f, 0.0f};
+        CreateRichTextWin("InfoCard_Info", 0.36f, 0.31f, &infoOffset, true);
     }
 
     // FUN_005a17e0.
     {
-        Vector const ScrollPosition = {Base[0] + 0.3989f, Base[1] - 0.099f,                       
-                                       Base[2]};
-        CreateUIScroll("Inventory_Scroll", &ScrollPosition, 0.019f, 0.335f, 0, 5, 5, 0);
+        Vector const scrollPosition = {base[0] + 0.3989f, base[1] - 0.099f,                       
+                                       base[2]};
+        CreateUIScroll("Inventory_Scroll", &scrollPosition, 0.019f, 0.335f, 0, 5, 5, 0);
     }
 
     // FUN_005a0c90.
-    Vector const FilterHalfExtents = {0.017f, 0.017f, 0.0f};
-    if (bShowFilters != 0)
+    Vector const filterHalfExtents = {0.017f, 0.017f, 0.0f};
+    if (showFilters != 0)
     {
-        float const FilterY = FilterBase[1] - 0.463f; // DAT_005d13b8
-        Vector const WeaponsPosition = {FilterBase[0] + 0.226f, FilterY, FilterBase[2]};
+        float const filterY = filterBase[1] - 0.463f; // DAT_005d13b8
+        Vector const weaponsPosition = {filterBase[0] + 0.226f, filterY, filterBase[2]};
         CreateButtonControl("Filter_Weapons", "Interface\\NeuroNet\\Inventory\\weaponsicon.3db",
-                            nullptr, "ui_filter_select", nullptr, &WeaponsPosition, nullptr,
-                            &FilterHalfExtents, 0, 1, 0, 0, IDS_TIP_WEAPONS, 0, 0);
-        Vector const AmmoPosition = {FilterBase[0] + 0.26f, FilterY, FilterBase[2]};
+                            nullptr, "ui_filter_select", nullptr, &weaponsPosition, nullptr,
+                            &filterHalfExtents, 0, 1, 0, 0, IDS_TIP_WEAPONS, 0, 0);
+        Vector const ammoPosition = {filterBase[0] + 0.26f, filterY, filterBase[2]};
         CreateButtonControl("Filter_Ammo", "Interface\\NeuroNet\\Inventory\\ammo.3db", nullptr,
-                            "ui_filter_select", nullptr, &AmmoPosition, nullptr, &FilterHalfExtents,
+                            "ui_filter_select", nullptr, &ammoPosition, nullptr, &filterHalfExtents,
                             0, 1, 0, 0, IDS_TIP_AMMUNITION, 0, 0);
-        Vector const EquipmentPosition = {FilterBase[0] + 0.294f, FilterY, FilterBase[2]};
+        Vector const equipmentPosition = {filterBase[0] + 0.294f, filterY, filterBase[2]};
         CreateButtonControl("Filter_Equipment",
                             "Interface\\NeuroNet\\Inventory\\equipmenticon.3db", nullptr,
-                            "ui_filter_select", nullptr, &EquipmentPosition, nullptr,
-                            &FilterHalfExtents, 0, 1, 0, 0, IDS_TIP_EXTERNAL_EQUIPMENT, 0, 0);
-        Vector const CargoBayPosition = {FilterBase[0] + 0.33f, FilterY, FilterBase[2]};
+                            "ui_filter_select", nullptr, &equipmentPosition, nullptr,
+                            &filterHalfExtents, 0, 1, 0, 0, IDS_TIP_EXTERNAL_EQUIPMENT, 0, 0);
+        Vector const cargoBayPosition = {filterBase[0] + 0.33f, filterY, filterBase[2]};
         CreateButtonControl("Filter_CargoBay", "Interface\\NeuroNet\\Inventory\\cargobay.3db",
-                            nullptr, "ui_filter_select", nullptr, &CargoBayPosition, nullptr,
-                            &FilterHalfExtents, 0, 1, 0, 0, IDS_TIP_INTERNAL_EQUIPMENT, 0, 0);
+                            nullptr, "ui_filter_select", nullptr, &cargoBayPosition, nullptr,
+                            &filterHalfExtents, 0, 1, 0, 0, IDS_TIP_INTERNAL_EQUIPMENT, 0, 0);
     }
 
-    if (bShowCommodity != 0)
+    if (showCommodity != 0)
     {
-        Vector const CommodityPosition = {FilterBase[0] + 0.364f, FilterBase[1] - 0.463f,
-                                          FilterBase[2]};
+        Vector const commodityPosition = {filterBase[0] + 0.364f, filterBase[1] - 0.463f,
+                                          filterBase[2]};
         CreateButtonControl("Filter_Commodity", "Interface\\NeuroNet\\Inventory\\commodities.3db",
-                            nullptr, "ui_filter_select", nullptr, &CommodityPosition, nullptr,
-                            &FilterHalfExtents, 0, 1, 0, 0, IDS_TIP_COMMODITIES, 0, 0);
+                            nullptr, "ui_filter_select", nullptr, &commodityPosition, nullptr,
+                            &filterHalfExtents, 0, 1, 0, 0, IDS_TIP_COMMODITIES, 0, 0);
     }
 
-    if (bOwnWindow != 0)
+    if (ownWindow != 0)
     {
-        Vector const RoutePosition = {Base[0] + 0.641f, Base[1] - 0.455f, Base[2]};
-        Vector const RouteHalfExtents = {0.146f, 0.026f, 0.0f};
-        TradeRouteButton = CreateWireButtonControl("TradeRouteButton", "ui_item_select",
-                                                   &RoutePosition, &RouteHalfExtents, 0, 0, IDS_TIP_DISPLAY_KNOWN_TRADE_ROUTES,
+        Vector const routePosition = {base[0] + 0.641f, base[1] - 0.455f, base[2]};
+        Vector const routeHalfExtents = {0.146f, 0.026f, 0.0f};
+        m_TradeRouteButton = CreateWireButtonControl("TradeRouteButton", "ui_item_select",
+                                                   &routePosition, &routeHalfExtents, 0, 0, IDS_TIP_DISPLAY_KNOWN_TRADE_ROUTES,
                                                    0, 0); // +0x970
-        Vector const RouteTextPosition = {Base[0] + 0.54f, Base[1] - 0.433f, Base[2]};
-        TradeRouteText = CreateTextControl("TradeRouteText", "ButtonText", &RouteTextPosition,
+        Vector const routeTextPosition = {base[0] + 0.54f, base[1] - 0.433f, base[2]};
+        m_TradeRouteText = CreateTextControl("TradeRouteText", "ButtonText", &routeTextPosition,
                                            nullptr, 0.201f, 0.06f, 1.6f, IDS_TRADE_ROUTES, 1, 0,
                                            1); // +0x96c
     }
 
-    if (GetPlayerShipArchetypeIdRetail() != 0) // FUN_004c3e10
+    if (GetPlayerShipArchetypeIDRetail() != 0) // FUN_004c3e10
     {
-        Vector const BarPosition = {FilterBase[0] + 0.0984f, FilterBase[1] - 0.453f,
-                                    FilterBase[2]};
-        Vector const FullHalfExtents = {0.06f, 0.014f, 0.0f};
-        Vector const ZeroVector = {0.0f, 0.0f, 0.0f};
-        FullCargoBar = CreateStaticControl("Full_Cargobar",
+        Vector const barPosition = {filterBase[0] + 0.0984f, filterBase[1] - 0.453f,
+                                    filterBase[2]};
+        Vector const fullHalfExtents = {0.06f, 0.014f, 0.0f};
+        Vector const zeroVector = {0.0f, 0.0f, 0.0f};
+        m_FullCargoBar = CreateStaticControl("Full_Cargobar",
                                            "Interface\\NeuroNet\\Inventory\\cargofull.3db",
-                                           &BarPosition, nullptr, &FullHalfExtents, 0, 0, 0, 1, 0, 0, 1,
-                                           0, 0, 0, &ZeroVector); // +0x4d0
-        FullCargoBar->ToolTipIds = 0x43b;                        // +0xcc, no null test
-        EmptyCargoBar = CreateStaticControl("Empty_Cargobar",
+                                           &barPosition, nullptr, &fullHalfExtents, 0, 0, 0, 1, 0, 0, 1,
+                                           0, 0, 0, &zeroVector); // +0x4d0
+        m_FullCargoBar->m_ToolTipIDs = 0x43b;                        // +0xcc, no null test
+        m_EmptyCargoBar = CreateStaticControl("Empty_Cargobar",
                                             "Interface\\NeuroNet\\Inventory\\cargoempty.3db",
-                                            &BarPosition, nullptr, &ZeroVector, 0, 0, 0, 1, 0, 0, 1, 0, 0,
-                                            0, &ZeroVector); // +0x4cc
-        EmptyCargoBar->Hide();
-        SelectedCargoBar = CreateStaticControl("SelectedCargobar",
+                                            &barPosition, nullptr, &zeroVector, 0, 0, 0, 1, 0, 0, 1, 0, 0,
+                                            0, &zeroVector); // +0x4cc
+        m_EmptyCargoBar->Hide();
+        m_SelectedCargoBar = CreateStaticControl("SelectedCargobar",
                                                "Interface\\NeuroNet\\Inventory\\cargoselected.3db",
-                                               &BarPosition, nullptr, &ZeroVector, 0, 0, 0, 1, 0, 0, 1, 0, 0,
-                                               0, &ZeroVector); // +0x4d4
-        SelectedCargoBar->Hide();
-        Vector const LabelPosition = {FilterBase[0] + 0.166f, FilterBase[1] - 0.489f,
-                                      FilterBase[2]};
-        CargoLabel = CreateTextControl("CargoLabel", "Normal", &LabelPosition, nullptr, 0.26f,
+                                               &barPosition, nullptr, &zeroVector, 0, 0, 0, 1, 0, 0, 1, 0, 0,
+                                               0, &zeroVector); // +0x4d4
+        m_SelectedCargoBar->Hide();
+        Vector const labelPosition = {filterBase[0] + 0.166f, filterBase[1] - 0.489f,
+                                      filterBase[2]};
+        m_CargoLabel = CreateTextControl("CargoLabel", "Normal", &labelPosition, nullptr, 0.26f,
                                        0.06f, 1.5f, IDS_CARGO_SPACE, 0, 0, 0); // +0x4dc
     }
 
     // FUN_005a1020, created hidden.
     {
-        Vector const ViewPosition = {Base[0] + 0.25f, Base[1] - 0.245f, Base[2]}; // DAT_005c94f8
-        Vector const RotSpeed = {0.0f, 0.0f, 0.0f};
-        Vector const Ypr = {0.0f, 0.0f, 0.0f};
-        Vector const ViewSize = {0.13f, -0.147f, 0.0f};
-        unsigned const WireColor = 0xffffffff;
-        WinControl* const View = CreateShipViewControl(
-            "ShipView_Control", &RotSpeed, &ViewPosition, &Ypr, &ViewSize, nullptr, false, false,
-            reinterpret_cast<unsigned const*>(G_HudChromeColorRgba), &WireColor);
-        View->Flags = (unsigned char)(View->Flags & ~(kWin3DActive | kWin3DVisible));
+        Vector const viewPosition = {base[0] + 0.25f, base[1] - 0.245f, base[2]}; // DAT_005c94f8
+        Vector const rotSpeed = {0.0f, 0.0f, 0.0f};
+        Vector const ypr = {0.0f, 0.0f, 0.0f};
+        Vector const viewSize = {0.13f, -0.147f, 0.0f};
+        unsigned const wireColor = 0xffffffff;
+        CWinControl* const view = CreateShipViewControl(
+            "ShipView_Control", &rotSpeed, &viewPosition, &ypr, &viewSize, nullptr, false, false,
+            reinterpret_cast<unsigned const*>(g_HUDChromeColorRGBA), &wireColor);
+        view->m_Flags = (unsigned char)(view->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
     }
 
-    if (GetPlayerShipArchetypeIdRetail() != 0) // FUN_004c3e10
+    if (GetPlayerShipArchetypeIDRetail() != 0) // FUN_004c3e10
     {
-        if (bOwnWindow != 0)
+        if (ownWindow != 0)
         {
-            Vector const TitlePosition = {0.027f, 0.202f, 0.0f};
-            InfoCardTitle = CreateTextControl("Infocard_Title", "SubHeader", &TitlePosition, nullptr,
+            Vector const titlePosition = {0.027f, 0.202f, 0.0f};
+            m_InfoCardTitle = CreateTextControl("Infocard_Title", "SubHeader", &titlePosition, nullptr,
                                               0.364f, 0.016f, 1.4f, IDS_SHIP_INFOCARD, 1, 0, 1); // +0x944
         }
-        else if (Dealer != nullptr && Dealer->TradeMode != kTradeModeCommodity)
+        else if (m_Dealer != nullptr && m_Dealer->m_TradeMode != TRADE_MODE_COMMODITY)
         {
-            Vector const InfoPosition = {0.478f, -0.424f, 0.388f};
-            Vector const InfoHalfExtents = {0.012f, 0.012f, 0.0f};
+            Vector const infoPosition = {0.478f, -0.424f, 0.388f};
+            Vector const infoHalfExtents = {0.012f, 0.012f, 0.0f};
             CreateButtonControl("ShipView_Info", "Interface\\NeuroNet\\Inventory\\question.3db",
-                                nullptr, "ui_open_infocard", nullptr, &InfoPosition, nullptr,
-                                &InfoHalfExtents, 0, 1, 0, 0, IDS_TIP_VIEW_SHIP_INFOCARD, 0, 0);
+                                nullptr, "ui_open_infocard", nullptr, &infoPosition, nullptr,
+                                &infoHalfExtents, 0, 1, 0, 0, IDS_TIP_VIEW_SHIP_INFOCARD, 0, 0);
         }
     }
 
@@ -1943,633 +1943,633 @@ void NnInventory::CreateControls()
 
     // The result is not kept here.
     {
-        Vector const JettisonPosition = {Base[0] + 0.42f, Base[1] - 0.076f, Base[2]};
-        Vector const JettisonHalfExtents = {0.014f, 0.014f, 0.0f};
+        Vector const jettisonPosition = {base[0] + 0.42f, base[1] - 0.076f, base[2]};
+        Vector const jettisonHalfExtents = {0.014f, 0.014f, 0.0f};
         CreateButtonControl("JettisonButton", "Interface\\NeuroNet\\Inventory\\INV_dump.3db",
-                            nullptr, "ui_item_select", nullptr, &JettisonPosition, nullptr,
-                            &JettisonHalfExtents, 0, 1, 0, 0, IDS_TIP_JETTISON_CARGO, 0, 0);
+                            nullptr, "ui_item_select", nullptr, &jettisonPosition, nullptr,
+                            &jettisonHalfExtents, 0, 1, 0, 0, IDS_TIP_JETTISON_CARGO, 0, 0);
     }
 
     // The jettison quantity panel, +0x91c..+0x938.
     {
-        Vector const TitlePosition = {Base[0] + 0.62f, Base[1] - 0.121f, Base[2]};
-        QuantityControl[0] = CreateTextControl("Inv_Jettison_Title", "SubHeader", &TitlePosition,
+        Vector const titlePosition = {base[0] + 0.62f, base[1] - 0.121f, base[2]};
+        m_QuantityControl[0] = CreateTextControl("Inv_Jettison_Title", "SubHeader", &titlePosition,
                                                nullptr, 0.26f, 0.016f, 1.4f, IDS_JETTISON_HOW_MANY, 1, 0,
                                                0); // +0x91c
     }
     {
-        Vector const SliderPosition = {Base[0] + 0.494f, Base[1] - 0.182f, Base[2]};
-        UiScroll* const Slider = CreateUIScroll("JettisonQuantitySlider", &SliderPosition, 0.253f,
+        Vector const sliderPosition = {base[0] + 0.494f, base[1] - 0.182f, base[2]};
+        CUIScroll* const slider = CreateUIScroll("JettisonQuantitySlider", &sliderPosition, 0.253f,
                                                 0.019f, 0, 5, 1, 1);
-        QuantityControl[1] = Slider; // +0x920
-        Slider->SetStepMode(true);   // +0x3b4 = 1, no null test
-        Slider->SetPageField(1.0f);  // +0x3cc = 1.0f
+        m_QuantityControl[1] = slider; // +0x920
+        slider->SetStepMode(true);   // +0x3b4 = 1, no null test
+        slider->SetPageField(1.0f);  // +0x3cc = 1.0f
     }
     {
-        Vector const TextPosition = {Base[0] + 0.706f, Base[1] - 0.258f, Base[2]};
-        QuantityControl[2] = CreateTextControl("JettisonQuantityText", "Normal", &TextPosition,
+        Vector const textPosition = {base[0] + 0.706f, base[1] - 0.258f, base[2]};
+        m_QuantityControl[2] = CreateTextControl("JettisonQuantityText", "Normal", &textPosition,
                                                nullptr, 0.384f, 0.06f, 1.6f, IDS_QUANTITY, 0, 0,
                                                0); // +0x924
     }
     {
-        Vector const EditPosition = {Base[0] + 0.864f, Base[1] - 0.258f, Base[2]};
-        QuantityControl[3] = CreateEditControl("JettisonQuantityEdit", "Normal", &EditPosition,
+        Vector const editPosition = {base[0] + 0.864f, base[1] - 0.258f, base[2]};
+        m_QuantityControl[3] = CreateEditControl("JettisonQuantityEdit", "Normal", &editPosition,
                                                nullptr, 0.384f, 0.06f, 1.6f, 0, 0,
                                                0); // FUN_005a0e90, +0x928
-        QuantityControl[3]->SetProperty(kEditPropEditable, 1, 8);
-        QuantityControl[3]->SetProperty(kEditPropDigitsOnly, 1, 0);
+        m_QuantityControl[3]->SetProperty(EDIT_PROP_EDITABLE, 1, 8);
+        m_QuantityControl[3]->SetProperty(EDIT_PROP_DIGITS_ONLY, 1, 0);
     }
-    Vector const JettisonButtonHalfExtents = {0.104f, 0.026f, 0.0f};
+    Vector const jettisonButtonHalfExtents = {0.104f, 0.026f, 0.0f};
     {
-        Vector const CancelPosition = {Base[0] + 0.621f, Base[1] - 0.319f, Base[2]};
-        QuantityControl[4] = CreateWireButtonControl("JettisonCancelButton", "ui_item_select",
-                                                     &CancelPosition, &JettisonButtonHalfExtents, 0,
+        Vector const cancelPosition = {base[0] + 0.621f, base[1] - 0.319f, base[2]};
+        m_QuantityControl[4] = CreateWireButtonControl("JettisonCancelButton", "ui_item_select",
+                                                     &cancelPosition, &jettisonButtonHalfExtents, 0,
                                                      0, IDS_TIP_DONT_JETTISON_THIS_ITEM, 0, 0); // +0x92c
-        Vector const CancelTextPosition = {Base[0] + 0.52f, Base[1] - 0.297f, Base[2]};
-        QuantityControl[5] = CreateTextControl("JettisonCancelText", "ButtonText",
-                                               &CancelTextPosition, nullptr, 0.201f, 0.06f, 1.6f,
+        Vector const cancelTextPosition = {base[0] + 0.52f, base[1] - 0.297f, base[2]};
+        m_QuantityControl[5] = CreateTextControl("JettisonCancelText", "ButtonText",
+                                               &cancelTextPosition, nullptr, 0.201f, 0.06f, 1.6f,
                                                IDS_DIALOG_CANCEL, 1, 0, 1); // +0x930
     }
     {
-        Vector const AcceptPosition = {Base[0] + 0.621f, Base[1] - 0.391f, Base[2]};
-        QuantityControl[6] = CreateWireButtonControl("JettisonAcceptButton", "ui_item_select",
-                                                     &AcceptPosition, &JettisonButtonHalfExtents, 0,
+        Vector const acceptPosition = {base[0] + 0.621f, base[1] - 0.391f, base[2]};
+        m_QuantityControl[6] = CreateWireButtonControl("JettisonAcceptButton", "ui_item_select",
+                                                     &acceptPosition, &jettisonButtonHalfExtents, 0,
                                                      0, IDS_TIP_JETTISON_THIS_ITEM, 0, 0); // +0x934
-        Vector const AcceptTextPosition = {Base[0] + 0.52f, Base[1] - 0.369f, Base[2]};
-        QuantityControl[7] = CreateTextControl("JettisonAcceptText", "ButtonText",
-                                               &AcceptTextPosition, nullptr, 0.201f, 0.06f, 1.6f,
+        Vector const acceptTextPosition = {base[0] + 0.52f, base[1] - 0.369f, base[2]};
+        m_QuantityControl[7] = CreateTextControl("JettisonAcceptText", "ButtonText",
+                                               &acceptTextPosition, nullptr, 0.201f, 0.06f, 1.6f,
                                                IDS_JETTISON, 1, 0, 1); // +0x938
     }
-    JettisonQuantity = 1;
-    JettisonMaxQuantity = 100;
+    m_JettisonQuantity = 1;
+    m_JettisonMaxQuantity = 100;
     ShowQuantityControls(false); // FUN_004795f0(0)
 }
 
 // The quad block NN_Inventory's Draw inlines twice (0x00479a64 and 0x00479bd5): a shaded quad
 // in Bar's frame (Win3D +0x3c orientation, +0x60 + +0xa8 position) from x = X to x = -HalfX.
-static void NnInventoryDrawBarQuad(WinControl const* Bar, float X, float HalfX, float HalfY)
+static void NNInventoryDrawBarQuad(CWinControl const* bar, float x, float halfX, float halfY)
 {
-    float Frame[12];
-    float const* const BarOrientation = &Bar->Orientation.E[0][0];
-    for (int Index = 0; Index < 9; ++Index)
-        Frame[Index] = BarOrientation[Index];
-    Frame[9] = Bar->Offset.x + Bar->Position.x;
-    Frame[10] = Bar->Offset.y + Bar->Position.y;
-    Frame[11] = Bar->Offset.z + Bar->Position.z;
-    Win3DBindModelview(nullptr, reinterpret_cast<Transform const*>(Frame)); // FUN_00422690(0, &Transform)
-    Win3DDisable(kWin3DTexture2D);          // FUN_00421ed0(0xde1)
-    Win3DEnable(kWin3DBlend);               // FUN_00421dd0(0xbe2)
+    float frame[12];
+    float const* const barOrientation = &bar->orientation.e[0][0];
+    for (int index = 0; index < 9; ++index)
+        frame[index] = barOrientation[index];
+    frame[9] = bar->m_Offset.x + bar->position.x;
+    frame[10] = bar->m_Offset.y + bar->position.y;
+    frame[11] = bar->m_Offset.z + bar->position.z;
+    Win3DBindModelview(nullptr, reinterpret_cast<Transform const*>(frame)); // FUN_00422690(0, &Transform)
+    Win3DDisable(WIN3D_TEXTURE2D);          // FUN_00421ed0(0xde1)
+    Win3DEnable(WIN3D_BLEND);               // FUN_00421dd0(0xbe2)
     Win3DSetBlendFunc(2, 4);                // FUN_004220c0
-    Win3DColor4ub(0, 0, 0, 0x0a);           // FUN_00421b70
-    Win3DBegin(kWin3DQuads);                // FUN_00421670(8)
-    Win3DVertex3f(X, HalfY, 0.001f);        // FUN_00421cc0
-    Win3DVertex3f(X, -HalfY, 0.001f);
-    Win3DVertex3f(-HalfX, -HalfY, 0.001f);
-    Win3DVertex3f(-HalfX, HalfY, 0.001f);
+    Win3DColor4Ub(0, 0, 0, 0x0a);           // FUN_00421b70
+    Win3DBegin(WIN3D_QUADS);                // FUN_00421670(8)
+    Win3DVertex3f(x, halfY, 0.001f);        // FUN_00421cc0
+    Win3DVertex3f(x, -halfY, 0.001f);
+    Win3DVertex3f(-halfX, -halfY, 0.001f);
+    Win3DVertex3f(-halfX, halfY, 0.001f);
     Win3DEnd();                             // FUN_00421690
 }
 
-void NnInventory::Draw()
+void CNNInventory::Draw()
 {
     // FUN_00479700 (slot 13).
-    if (GetGameOption(kGameOptHud) == 0) // FUN_005792b0(10)
+    if (GetGameOption(GAME_OPT_HUD) == 0) // FUN_005792b0(10)
         return;
-    if (bNeedBind != 0)
+    if (m_NeedBind != 0)
         return;
 
-    int HoverRow = -1;
-    if (HoverIndex >= 0)
+    int hoverRow = -1;
+    if (m_HoverIndex >= 0)
     {
-        HoverRow = HoverIndex - FirstRow;
-        if (HoverRow < 0 || HoverRow >= kNnInventoryRows)
-            HoverRow = -1;
+        hoverRow = m_HoverIndex - m_FirstRow;
+        if (hoverRow < 0 || hoverRow >= NN_INVENTORY_ROWS)
+            hoverRow = -1;
     }
-    int SelectedRow = -1;
-    if (SelectedIndex >= 0)
+    int selectedRow = -1;
+    if (m_SelectedIndex >= 0)
     {
-        SelectedRow = SelectedIndex - FirstRow;
-        if (SelectedRow < 0 || SelectedRow >= kNnInventoryRows)
-            SelectedRow = -1;
+        selectedRow = m_SelectedIndex - m_FirstRow;
+        if (selectedRow < 0 || selectedRow >= NN_INVENTORY_ROWS)
+            selectedRow = -1;
     }
 
     // Draw layer (+0x70): 1 for the hovered row's controls, 2 for the selected row's.
-    for (Win3D* Child = ChildHead; Child != nullptr; Child = Child->NextSibling)
+    for (CWin3D* child = childHead; child != nullptr; child = child->nextSibling)
     {
-        Child->DrawLayer = 0;
-        if (HoverRow >= 0)
+        child->m_DrawLayer = 0;
+        if (hoverRow >= 0)
         {
-            WinControl* const AsControl = Child->AsWinControl(); // slot 2
-            if (AsControl == ItemButton[HoverRow] || AsControl == ItemView[HoverRow]
-                || AsControl == ItemDamage[HoverRow] || AsControl == EquipToggle[HoverRow]
-                || AsControl == ItemMesh[HoverRow])
+            CWinControl* const asControl = child->AsWinControl(); // slot 2
+            if (asControl == m_ItemButton[hoverRow] || asControl == m_ItemView[hoverRow]
+                || asControl == m_ItemDamage[hoverRow] || asControl == m_EquipToggle[hoverRow]
+                || asControl == m_ItemMesh[hoverRow])
             {
-                Child->DrawLayer = 1;
+                child->m_DrawLayer = 1;
             }
         }
-        if (SelectedRow < 0)
+        if (selectedRow < 0)
             continue;
 
-        WinControl* const AsControl = Child->AsWinControl(); // slot 2
-        if (AsControl == ItemButton[SelectedRow] || AsControl == ItemView[SelectedRow]
-            || AsControl == ItemDamage[SelectedRow] || AsControl == EquipToggle[SelectedRow]
-            || AsControl == ItemMesh[SelectedRow])
+        CWinControl* const asControl = child->AsWinControl(); // slot 2
+        if (asControl == m_ItemButton[selectedRow] || asControl == m_ItemView[selectedRow]
+            || asControl == m_ItemDamage[selectedRow] || asControl == m_EquipToggle[selectedRow]
+            || asControl == m_ItemMesh[selectedRow])
         {
-            Child->DrawLayer = 2;
+            child->m_DrawLayer = 2;
         }
     }
 
-    WireControlsJoinColumn(ItemButton, kNnInventoryRows); // FUN_005a4b50
-    WireControlsJoinColumn(ItemView, kNnInventoryRows);
-    WinControl::Draw(); // FUN_005a0760
+    WireControlsJoinColumn(m_ItemButton, NN_INVENTORY_ROWS); // FUN_005a4b50
+    WireControlsJoinColumn(m_ItemView, NN_INVENTORY_ROWS);
+    CWinControl::Draw(); // FUN_005a0760
 
-    if (EmptyCargoBar == nullptr || FullCargoBar == nullptr || SelectedCargoBar == nullptr)
+    if (m_EmptyCargoBar == nullptr || m_FullCargoBar == nullptr || m_SelectedCargoBar == nullptr)
         return;
 
     // The volume the dealer's offer (dealer +0x390 times +0x988) frees (+0x910) or, with
     // nothing selected, would take.
-    int OfferVolume = 0;
-    if (HoveredCargoVolume == 0 && Dealer != nullptr && Dealer->TransferItemArchId != 0)
+    int offerVolume = 0;
+    if (m_HoveredCargoVolume == 0 && m_Dealer != nullptr && m_Dealer->m_TransferItemArchID != 0)
     {
-        Archetype::Equipment* const Offer = Archetype::GetEquipment(Dealer->TransferItemArchId);
-        if (Offer != nullptr)
+        Archetype::CEquipmentArchetype* const offer = Archetype::GetEquipment(m_Dealer->m_TransferItemArchID);
+        if (offer != nullptr)
         {
-            if (SelectedIndex != -1)
+            if (m_SelectedIndex != -1)
             {
                 // ftol of the extended product; the port forms it in double.
-                HoveredCargoVolume = (int)((double)Dealer->Quantity *
-                                            (double)Offer->Volume);
-                if (Mode == kNnFilterWeapons || Mode == kNnFilterEquipment)
+                m_HoveredCargoVolume = (int)((double)m_Dealer->m_Quantity *
+                                            (double)offer->m_Volume);
+                if (m_Mode == NN_FILTER_WEAPONS || m_Mode == NN_FILTER_EQUIPMENT)
                 {
-                    EquipDesc* const Item = GetSelectedItem(); // FUN_0047e790
-                    if (bDealerMode != 0 || (Item != nullptr && Item->bEquipped))
-                        HoveredCargoVolume = 0;
+                    EquipDesc* const item = GetSelectedItem(); // FUN_0047e790
+                    if (m_DealerMode != 0 || (item != nullptr && item->m_Equipped))
+                        m_HoveredCargoVolume = 0;
                 }
             }
             else
             {
-                HoveredCargoVolume = 0;
-                if (PendingMountHardpoint.Value[0] == '\0')
+                m_HoveredCargoVolume = 0;
+                if (m_PendingMountHardpoint.m_Value[0] == '\0')
                 {
-                    OfferVolume = (int)((double)Dealer->Quantity *
-                                                   (double)Offer->Volume);
+                    offerVolume = (int)((double)m_Dealer->m_Quantity *
+                                                   (double)offer->m_Volume);
                 }
-                if (Mode == kNnFilterWeapons || Mode == kNnFilterEquipment)
-                    OfferVolume = 0;
+                if (m_Mode == NN_FILTER_WEAPONS || m_Mode == NN_FILTER_EQUIPMENT)
+                    offerVolume = 0;
             }
         }
     }
 
     // The free fraction stays on the x87 stack for the next block, hence double.
-    float Capacity = 0.0f;
-    float Used = 0.0f;
-    Ship.GetCargoCapacityAndUsed(&Capacity, &Used);
-    float Fill = 0.0f;
-    float Offered = 0.0f;
-    double Free = 0.0;
-    if (Capacity > 0.0f) // skipped at <= 0 or unordered
+    float capacity = 0.0f;
+    float used = 0.0f;
+    m_Ship.GetCargoCapacityAndUsed(&capacity, &used);
+    float fill = 0.0f;
+    float offered = 0.0f;
+    double free = 0.0;
+    if (capacity > 0.0f) // skipped at <= 0 or unordered
     {
-        float const Inverse = 1.0f / Capacity;
-        Free = ((double)Capacity - (double)Used) *
-               (double)Inverse;
-        Fill = (float)((double)HoveredCargoVolume * (double)Inverse);
-        Offered = (float)((double)OfferVolume *
-                                     (double)Inverse);
+        float const inverse = 1.0f / capacity;
+        free = ((double)capacity - (double)used) *
+               (double)inverse;
+        fill = (float)((double)m_HoveredCargoVolume * (double)inverse);
+        offered = (float)((double)offerVolume *
+                                     (double)inverse);
     }
 
-    WinControl* Bar = FullCargoBar;
-    float const HalfX = Bar->HalfExtents.x;
-    float const HalfY = Bar->HalfExtents.y;
-    float const Width = HalfX + HalfX;
-    float Right = (float)((double)HalfX -
-                                     (double)Width * Free);
-    float Split = 0.0f;
+    CWinControl* bar = m_FullCargoBar;
+    float const halfX = bar->m_HalfExtents.x;
+    float const halfY = bar->m_HalfExtents.y;
+    float const width = halfX + halfX;
+    float right = (float)((double)halfX -
+                                     (double)width * free);
+    float split = 0.0f;
 
-    bool bDrawFirst = true;
-    if (HoveredCargoVolume > 0)
+    bool drawFirst = true;
+    if (m_HoveredCargoVolume > 0)
     {
-        if (Fill < 0.025f) // DAT_005d15b4; unordered keeps Fill
-            Fill = 0.025f;
-        Split = (float)((double)Right -
-                                   (double)Width * (double)Fill);
+        if (fill < 0.025f) // DAT_005d15b4; unordered keeps Fill
+            fill = 0.025f;
+        split = (float)((double)right -
+                                   (double)width * (double)fill);
     }
-    else if (OfferVolume <= 0)
+    else if (offerVolume <= 0)
     {
-        bDrawFirst = false;
+        drawFirst = false;
     }
     else
     {
-        Split = Right;
-        Right = (float)((double)Width * (double)Offered +
-                                   (double)Right);
+        split = right;
+        right = (float)((double)width * (double)offered +
+                                   (double)right);
     }
 
-    IRenderPipeline* const Pipe = DALib::g_Pipeline;
-    if (bDrawFirst)
+    IRenderPipeline* const pipe = DALib::g_Pipeline;
+    if (drawFirst)
     {
-        Pipe->SetRenderState(D3DRS_ZENABLE, 1);
-        Pipe->SetRenderState(D3DRS_ZFUNC, 8);
-        Pipe->SetRenderState(D3DRS_ZWRITEENABLE, 1);
-        NnInventoryDrawBarQuad(Bar, Split, HalfX, HalfY);
-        Pipe->SetRenderState(D3DRS_ZFUNC, 4);
-        Pipe->SetRenderState(D3DRS_ZWRITEENABLE, 0);
-        Bar = SelectedCargoBar;
-        DALib::g_Renderer->RenderInstance(Win3DGetCamera(), Bar->MeshHolder.EngineInstance, 1.0f, 0, nullptr,
+        pipe->SetRenderState(D3DRS_ZENABLE, 1);
+        pipe->SetRenderState(D3DRS_ZFUNC, 8);
+        pipe->SetRenderState(D3DRS_ZWRITEENABLE, 1);
+        NNInventoryDrawBarQuad(bar, split, halfX, halfY);
+        pipe->SetRenderState(D3DRS_ZFUNC, 4);
+        pipe->SetRenderState(D3DRS_ZWRITEENABLE, 0);
+        bar = m_SelectedCargoBar;
+        DALib::g_Renderer->RenderInstance(Win3DGetCamera(), bar->m_MeshHolder.m_EngineInstance, 1.0f, 0, nullptr,
                                nullptr); // IRenderer2 +0x1c, &DAT_0067dbf8
     }
 
     // The second quad uses the selected bar's frame when the first was drawn, else the full one's.
-    Pipe->SetRenderState(D3DRS_ZENABLE, 1);
-    Pipe->SetRenderState(D3DRS_ZFUNC, 8);
-    Pipe->SetRenderState(D3DRS_ZWRITEENABLE, 1);
-    NnInventoryDrawBarQuad(Bar, Right, HalfX, HalfY);
-    Pipe->SetRenderState(D3DRS_ZFUNC, 4);
-    DALib::g_Renderer->RenderInstance(Win3DGetCamera(), EmptyCargoBar->MeshHolder.EngineInstance, 1.0f, 0,
+    pipe->SetRenderState(D3DRS_ZENABLE, 1);
+    pipe->SetRenderState(D3DRS_ZFUNC, 8);
+    pipe->SetRenderState(D3DRS_ZWRITEENABLE, 1);
+    NNInventoryDrawBarQuad(bar, right, halfX, halfY);
+    pipe->SetRenderState(D3DRS_ZFUNC, 4);
+    DALib::g_Renderer->RenderInstance(Win3DGetCamera(), m_EmptyCargoBar->m_MeshHolder.m_EngineInstance, 1.0f, 0,
                            nullptr, nullptr);
 }
 
 // The byte several NN_Inventory methods compute before FUN_004c6a50 (e.g. 0x0047e112,
 // 0x0047f945): true unless the window sits next to a dealer in trade mode 1.
-static bool NnInventoryShowFlag(NnDealer const* Dealer)
+static bool NNInventoryShowFlag(CNNDealer const* dealer)
 {
-    return Dealer == nullptr || Dealer->TradeMode == kTradeModeShip || Dealer->TradeMode == kTradeModeEquipment;
+    return dealer == nullptr || dealer->m_TradeMode == TRADE_MODE_SHIP || dealer->m_TradeMode == TRADE_MODE_EQUIPMENT;
 }
 
-intptr_t NnInventory::SetProperty(int Msg, uintptr_t A, uintptr_t B)
+intptr_t CNNInventory::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
     // FUN_00479d10 (RET 0xc). A switch over 0x13..0x4f (byte table 0x0047acdc); WinControl's
     // slot 42 is never called. Every case that does not return by itself falls into the
     // dealer block after the switch (caseD_14, 0x0047abce), which returns 0.
-    switch (Msg)
+    switch (msg)
     {
-    case kWinNotifyToolTip:
+    case WIN_NOTIFY_TOOL_TIP:
     {
         // A child asks for its tooltip.
-        WinControl* const Control = reinterpret_cast<WinControl*>(A);
-        if (Control == FullCargoBar)
+        CWinControl* const control = reinterpret_cast<CWinControl*>(a);
+        if (control == m_FullCargoBar)
         {
-            float Capacity = 0.0f;
-            float Used = 0.0f;
-            Ship.GetCargoCapacityAndUsed(&Capacity, &Used); // FUN_004c63e0
-            GetIdsStringWWithRawFallback(IDS_CARGO_SPACE_AVAILABLE_FORMAT, ToolTipFormat, 0xff);
-            int const Free = (int)((double)Capacity - Used); // ftol
-            int const Total = (int)Capacity;                             // ftol
-            swprintf(ToolTipText, 0xff, ToolTipFormat, Free, Total);
+            float capacity = 0.0f;
+            float used = 0.0f;
+            m_Ship.GetCargoCapacityAndUsed(&capacity, &used); // FUN_004c63e0
+            GetIDsStringWWithRawFallback(IDS_CARGO_SPACE_AVAILABLE_FORMAT, m_ToolTipFormat, 0xff);
+            int const free = (int)((double)capacity - used); // ftol
+            int const total = (int)capacity;                             // ftol
+            swprintf(m_ToolTipText, 0xff, m_ToolTipFormat, free, total);
 
-            FToolTipHoverInfo Info;
-            ToolTipHoverInit(&Info);
-            ToolTipHoverSetCaption(&Info, ToolTipText);
-            Info.IdsAlt = 0x43b;
-            Info.Ids = 0x43b;
+            ToolTipHoverInfo info;
+            ToolTipHoverInit(&info);
+            ToolTipHoverSetCaption(&info, m_ToolTipText);
+            info.m_IDsAlt = 0x43b;
+            info.m_IDs = 0x43b;
             // IEngine slot 40 (+0xa0): 3x4 transform, floats 9..11 the position.
-            const Transform* const Transform =
-                DALib::g_Engine->GetInstanceTransform(FullCargoBar->MeshHolder.EngineInstance);
-            Info.WorldPos[0] = Transform->Translation.x;
-            Info.WorldPos[1] = Transform->Translation.y;
-            Info.WorldPos[2] = Transform->Translation.z;
-            Info.HalfExtents[0] = FullCargoBar->HalfExtents.x;
-            Info.HalfExtents[1] = FullCargoBar->HalfExtents.y;
-            Info.HalfExtents[2] = FullCargoBar->HalfExtents.z;
-            Info.bLive = 1;
-            NnToolTipFeedHover(&Info); // FUN_004be370
-            return 1; // ~FToolTipHoverInfo
+            const Transform* const transform =
+                DALib::g_Engine->GetInstanceTransform(m_FullCargoBar->m_MeshHolder.m_EngineInstance);
+            info.m_WorldPos[0] = transform->translation.x;
+            info.m_WorldPos[1] = transform->translation.y;
+            info.m_WorldPos[2] = transform->translation.z;
+            info.m_HalfExtents[0] = m_FullCargoBar->m_HalfExtents.x;
+            info.m_HalfExtents[1] = m_FullCargoBar->m_HalfExtents.y;
+            info.m_HalfExtents[2] = m_FullCargoBar->m_HalfExtents.z;
+            info.m_Live = 1;
+            NNToolTipFeedHover(&info); // FUN_004be370
+            return 1; // ~ToolTipHoverInfo
         }
 
         // An item button; anything else returns 0 without the dealer block.
-        int Row = 0;
-        for (; Row < kNnInventoryRows; ++Row)
+        int row = 0;
+        for (; row < NN_INVENTORY_ROWS; ++row)
         {
-            if (Control == ItemButton[Row])
+            if (control == m_ItemButton[row])
                 break;
         }
-        if (Row == kNnInventoryRows)
+        if (row == NN_INVENTORY_ROWS)
             return 0;
-        WinControl* const Toggle = EquipToggle[Row];
-        if (Toggle == nullptr || (Toggle->Flags & kWin3DVisible) == 0)
+        CWinControl* const toggle = m_EquipToggle[row];
+        if (toggle == nullptr || (toggle->m_Flags & WIN3D_VISIBLE) == 0)
             return 0;
-        if (Control->ToolTipIds == 0)
+        if (control->m_ToolTipIDs == 0)
             return 0;
 
         // Retail does not initialise State before the toggle's slot 42 0x2f writes it.
-        int State = 0;
-        Toggle->SetProperty(kTogglePropGetState, reinterpret_cast<uintptr_t>(&State), 0);
-        GetIdsStringWWithRawFallback((unsigned)Control->ToolTipIds, G_NnTextScratchB,
-                                     G_NnTextScratchCapacity);
-        GetIdsStringWWithRawFallback(State != 0 ? 0x52a : 0x52b, G_NnTextScratchA,
-                                     G_NnTextScratchCapacity);
-        wcscat(G_NnTextScratchB, G_NnTextScratchA);
+        int state = 0;
+        toggle->SetProperty(BUTTON_TOGGLE_PROP_GET_STATE, reinterpret_cast<uintptr_t>(&state), 0);
+        GetIDsStringWWithRawFallback((unsigned)control->m_ToolTipIDs, g_NNTextScratchB,
+                                     g_NNTextScratchCapacity);
+        GetIDsStringWWithRawFallback(state != 0 ? 0x52a : 0x52b, g_NNTextScratchA,
+                                     g_NNTextScratchCapacity);
+        wcscat(g_NNTextScratchB, g_NNTextScratchA);
 
         // Keyed by the button, at its wire centre (+0x350).
-        FToolTipHoverInfo Info;
-        ToolTipHoverInit(&Info);
-        ToolTipHoverSetCaption(&Info, G_NnTextScratchB);
-        Info.IdsAlt = (int)reinterpret_cast<intptr_t>(Control);
-        Info.Ids = 0;
-        WireStaticControl const* const Wire = static_cast<WireStaticControl const*>(ItemButton[Row]);
-        Info.WorldPos[0] = Wire->WireCenter.x;
-        Info.WorldPos[1] = Wire->WireCenter.y;
-        Info.WorldPos[2] = Wire->WireCenter.z;
-        Info.HalfExtents[0] = ItemButton[Row]->HalfExtents.x;
-        Info.HalfExtents[1] = ItemButton[Row]->HalfExtents.y;
-        Info.HalfExtents[2] = ItemButton[Row]->HalfExtents.z;
-        Info.bLive = 1;
-        NnToolTipFeedHover(&Info); // FUN_004be370
-        return 1; // ~FToolTipHoverInfo
+        ToolTipHoverInfo info;
+        ToolTipHoverInit(&info);
+        ToolTipHoverSetCaption(&info, g_NNTextScratchB);
+        info.m_IDsAlt = (int)reinterpret_cast<intptr_t>(control);
+        info.m_IDs = 0;
+        CWireStaticControl const* const wire = static_cast<CWireStaticControl const*>(m_ItemButton[row]);
+        info.m_WorldPos[0] = wire->m_WireCenter.x;
+        info.m_WorldPos[1] = wire->m_WireCenter.y;
+        info.m_WorldPos[2] = wire->m_WireCenter.z;
+        info.m_HalfExtents[0] = m_ItemButton[row]->m_HalfExtents.x;
+        info.m_HalfExtents[1] = m_ItemButton[row]->m_HalfExtents.y;
+        info.m_HalfExtents[2] = m_ItemButton[row]->m_HalfExtents.z;
+        info.m_Live = 1;
+        NNToolTipFeedHover(&info); // FUN_004be370
+        return 1; // ~ToolTipHoverInfo
     }
 
-    case kWinNotifyHighlight:
-    case kWinNotifyUnhighlight:
+    case WIN_NOTIFY_HIGHLIGHT:
+    case WIN_NOTIFY_UNHIGHLIGHT:
     {
         // The mouse enters (0x2c) or leaves (0x2d) a control of a row; the row's button and view
         // (other than the sender) get the same message.
-        WinControl* const Control = reinterpret_cast<WinControl*>(A);
-        int Row = 0;
-        for (; Row < kNnInventoryRows; ++Row)
+        CWinControl* const control = reinterpret_cast<CWinControl*>(a);
+        int row = 0;
+        for (; row < NN_INVENTORY_ROWS; ++row)
         {
-            if (Control == ItemButton[Row] || Control == ItemView[Row] ||
-                Control == ItemGoodDeal[Row] || Control == ItemDamage[Row] ||
-                Control == EquipToggle[Row])
+            if (control == m_ItemButton[row] || control == m_ItemView[row] ||
+                control == m_ItemGoodDeal[row] || control == m_ItemDamage[row] ||
+                control == m_EquipToggle[row])
                 break;
         }
-        if (Row == kNnInventoryRows)
+        if (row == NN_INVENTORY_ROWS)
             break;
-        if (Msg == kWinNotifyUnhighlight)
+        if (msg == WIN_NOTIFY_UNHIGHLIGHT)
         {
-            if (HoverIndex == FirstRow + Row)
-                HoverIndex = -1;
+            if (m_HoverIndex == m_FirstRow + row)
+                m_HoverIndex = -1;
         }
         else
         {
-            HoverIndex = FirstRow + Row;
+            m_HoverIndex = m_FirstRow + row;
         }
-        if (Control != ItemButton[Row])
-            ItemButton[Row]->SetProperty(Msg, 0, 0);
-        if (Control != ItemView[Row])
-            ItemView[Row]->SetProperty(Msg, 0, 0);
+        if (control != m_ItemButton[row])
+            m_ItemButton[row]->SetProperty(msg, 0, 0);
+        if (control != m_ItemView[row])
+            m_ItemView[row]->SetProperty(msg, 0, 0);
         break;
     }
 
-    case kWinNotifyShipViewPick:
+    case WIN_NOTIFY_SHIP_VIEW_PICK:
         // The ship view picked an instance.
-        SelectHardpoint(Ship.ShipView->GetHardpointOfInstance((long)A)); // FUN_00585e20
-        if (Dealer != nullptr)
-            Dealer->ClearSelection();
+        SelectHardpoint(m_Ship.m_ShipView->GetHardpointOfInstance((long)a)); // FUN_00585e20
+        if (m_Dealer != nullptr)
+            m_Dealer->ClearSelection();
         break;
 
-    case kWinNotifyShipViewDrop:
+    case WIN_NOTIFY_SHIP_VIEW_DROP:
     {
         // An item dropped on hardpoint A (docked only).
         if (!IsPlayerDockedRetail()) // FUN_004c4810
             break;
-        CacheString Hardpoint;
-        Hardpoint.Value = StringAlloc(reinterpret_cast<char const*>(A), false);
-        if (Dealer != nullptr && Dealer->GetSelectedItem() != nullptr)
+        CacheString hardpoint;
+        hardpoint.m_Value = StringAlloc(reinterpret_cast<char const*>(a), false);
+        if (m_Dealer != nullptr && m_Dealer->GetSelectedItem() != nullptr)
         {
             // The dealer's selected item, mounted straight from the dealer.
-            EquipDesc* const Item = Dealer->GetSelectedItem();
-            if (Item == nullptr)
+            EquipDesc* const item = m_Dealer->GetSelectedItem();
+            if (item == nullptr)
                 break;
-            Ship.ShipView->CollectHpTypes(Hardpoint.Value); // FUN_00586560
-            int const Filter = NnItemFilterMode(Item->ArchId);
-            int Group = 0;
-            if (Filter == kNnFilterWeapons)
-                Group = 0;
-            else if (Filter == kNnFilterEquipment)
-                Group = 1;
+            m_Ship.m_ShipView->CollectHPTypes(hardpoint.m_Value); // FUN_00586560
+            int const filter = NNItemFilterMode(item->m_ArchID);
+            int group = 0;
+            if (filter == NN_FILTER_WEAPONS)
+                group = 0;
+            else if (filter == NN_FILTER_EQUIPMENT)
+                group = 1;
             else
                 break;
-            if (!Ship.ShipView->HasHpTypeGroup(Group)) // FUN_00586800
+            if (!m_Ship.m_ShipView->HasHPTypeGroup(group)) // FUN_00586800
                 break;
-            if (Ship.MountItem(Item, &Hardpoint, 0, true)) // FUN_004c6530
-                Dealer->Ship.RemoveItem(Item, 0);          // FUN_004c6430
+            if (m_Ship.MountItem(item, &hardpoint, 0, true)) // FUN_004c6530
+                m_Dealer->m_Ship.RemoveItem(item, 0);          // FUN_004c6430
             ClearSelection();
-            Dealer->ClearSelection();
+            m_Dealer->ClearSelection();
             break;
         }
 
         // This window's selected item moves to the hardpoint.
         if (GetSelectedItem() == nullptr)
             break;
-        EquipDesc* const Item = GetSelectedItem();
-        if (Item == nullptr)
+        EquipDesc* const item = GetSelectedItem();
+        if (item == nullptr)
             break;
-        Ship.ShipView->CollectHpTypes(Hardpoint.Value); // FUN_00586560
-        int const Filter = NnItemFilterMode(Item->ArchId);
-        int Group = 0;
-        if (Filter == kNnFilterWeapons)
-            Group = 0;
-        else if (Filter == kNnFilterEquipment)
-            Group = 1;
+        m_Ship.m_ShipView->CollectHPTypes(hardpoint.m_Value); // FUN_00586560
+        int const filter = NNItemFilterMode(item->m_ArchID);
+        int group = 0;
+        if (filter == NN_FILTER_WEAPONS)
+            group = 0;
+        else if (filter == NN_FILTER_EQUIPMENT)
+            group = 1;
         else
             break;
-        if (!Ship.ShipView->HasHpTypeGroup(Group)) // FUN_00586800
+        if (!m_Ship.m_ShipView->HasHPTypeGroup(group)) // FUN_00586800
             break;
-        Ship.SetItemHardpoint(Item, Hardpoint.Value); // FUN_004c6910
-        if ((Dealer == nullptr || Dealer->TradeMode != kTradeModeShip) && IsPlayerDockedRetail())
+        m_Ship.SetItemHardpoint(item, hardpoint.m_Value); // FUN_004c6910
+        if ((m_Dealer == nullptr || m_Dealer->m_TradeMode != TRADE_MODE_SHIP) && IsPlayerDockedRetail())
         {
-            ReqPlayerEquipmentRetail(&Ship.Loadout); // FUN_004c4040
-            FObjectShip* const GfShip = GfObjectShip();
-            if (GfShip != nullptr)
+            ReqPlayerEquipmentRetail(&m_Ship.m_Loadout); // FUN_004c4040
+            CObjectShip* const gfShip = GFObjectShip();
+            if (gfShip != nullptr)
             {
-                GfShip->SetEquipment(&Ship.Loadout);
-                GfShip->RebuildModel();
+                gfShip->SetEquipment(&m_Ship.m_Loadout);
+                gfShip->RebuildModel();
             }
         }
         ClearSelection();
         break;
     }
 
-    case kInvPropShowShipPackage:
-        if (Dealer != nullptr)
-            Dealer->ShowShipPackage((unsigned)A); // FUN_00483d40
+    case INV_PROP_SHOW_SHIP_PACKAGE:
+        if (m_Dealer != nullptr)
+            m_Dealer->ShowShipPackage((unsigned)a); // FUN_00483d40
         break;
 
-    case kInvPropSetTradeMode:
-        if (Dealer != nullptr)
+    case INV_PROP_SET_TRADE_MODE:
+        if (m_Dealer != nullptr)
         {
-            Dealer->TradeMode = (int)A;
-            Dealer->Field980 = 1;
+            m_Dealer->m_TradeMode = (int)a;
+            m_Dealer->m_Field980 = 1;
         }
         break;
 
-    case kInvPropOpen:
+    case INV_PROP_OPEN:
     {
         // Open the window: A / B are the result callback's argument and function.
-        int const TradeMode = (Dealer != nullptr) ? Dealer->TradeMode : kTradeModeNone;
-        if (Dealer != nullptr)
+        int const tradeMode = (m_Dealer != nullptr) ? m_Dealer->m_TradeMode : TRADE_MODE_NONE;
+        if (m_Dealer != nullptr)
         {
-            Field4e4 = 1;
-            Dealer->TradeMode = TradeMode;
-            Dealer->ProcessMessage(kWinMsgShow, 0, 0);
+            m_Field4e4 = 1;
+            m_Dealer->m_TradeMode = tradeMode;
+            m_Dealer->ProcessMessage(WIN_MSG_SHOW, 0, 0);
         }
-        bNoTransaction = 1;
-        ResultArg = reinterpret_cast<void*>(A);
-        ResultFn = reinterpret_cast<FNnInventoryResultFn>(B);
-        if (TradeMode == kTradeModeCommodity)
-            SetMode(kNnFilterCommodity, true);
-        else if (TradeMode == kTradeModeShip || TradeMode == kTradeModeEquipment)
-            SetMode(kNnFilterWeapons, true);
+        m_NoTransaction = 1;
+        m_ResultArg = reinterpret_cast<void*>(a);
+        m_ResultFn = reinterpret_cast<NNInventoryResultFn>(b);
+        if (tradeMode == TRADE_MODE_COMMODITY)
+            SetMode(NN_FILTER_COMMODITY, true);
+        else if (tradeMode == TRADE_MODE_SHIP || tradeMode == TRADE_MODE_EQUIPMENT)
+            SetMode(NN_FILTER_WEAPONS, true);
 
-        SavedLoadout.Items.clear();
-        EquipDescList& PlayerList = GetPlayerEquipDescListRetail(); // FUN_004c4060
-        if (&SavedLoadout != &PlayerList)
-            SavedLoadout = PlayerList;
+        m_SavedLoadout.m_Items.clear();
+        EquipDescList& playerList = GetPlayerEquipDescListRetail(); // FUN_004c4060
+        if (&m_SavedLoadout != &playerList)
+            m_SavedLoadout = playerList;
 
-        Ship.ShipArchId = GetPlayerShipArchetypeIdRetail(); // FUN_004c3e10
-        Ship.LoadShip(&GetPlayerEquipDescListRetail(), 1);   // FUN_004c62b0
+        m_Ship.m_ShipArchID = GetPlayerShipArchetypeIDRetail(); // FUN_004c3e10
+        m_Ship.LoadShip(&GetPlayerEquipDescListRetail(), 1);   // FUN_004c62b0
         // Retail then calls FUN_0053e4a0(+0x4e2) on +0x330, an empty `RET 4`.
 
         // The dealer's +0x364..+0x37c.
-        if (Dealer != nullptr)
+        if (m_Dealer != nullptr)
         {
-            TransferItemButton = Dealer->TransferItemButton;
-            TransferItemView = Dealer->TransferItemView;
-            TransferItemMesh = Dealer->TransferItemMesh;
-            TransferItemName = Dealer->TransferItemName;
-            TransferItemDamage = Dealer->TransferItemDamage;
-            TransferItemPrice = Dealer->TransferItemPrice;
-            TransferItemGoodDeal = Dealer->TransferItemGoodDeal;
+            m_TransferItemButton = m_Dealer->m_TransferItemButton;
+            m_TransferItemView = m_Dealer->m_TransferItemView;
+            m_TransferItemMesh = m_Dealer->m_TransferItemMesh;
+            m_TransferItemName = m_Dealer->m_TransferItemName;
+            m_TransferItemDamage = m_Dealer->m_TransferItemDamage;
+            m_TransferItemPrice = m_Dealer->m_TransferItemPrice;
+            m_TransferItemGoodDeal = m_Dealer->m_TransferItemGoodDeal;
         }
-        RefreshItemList(&Ship.Loadout, 0, 1); // FUN_0047d2f0
+        RefreshItemList(&m_Ship.m_Loadout, 0, 1); // FUN_0047d2f0
         if (GetParent() != nullptr)
-            HudPostCommand(USER_INVENTORY, 0); // FUN_005763b0
+            HUDPostCommand(USER_INVENTORY, 0); // FUN_005763b0
         break;
     }
 
-    case kWinNotifyEditChanged:
+    case WIN_NOTIFY_EDIT_CHANGED:
     {
         // The quantity edit's text changed.
-        wchar_t const* const Text = reinterpret_cast<wchar_t const*>(A);
-        if (Text == nullptr)
+        wchar_t const* const text = reinterpret_cast<wchar_t const*>(a);
+        if (text == nullptr)
         {
-            QuantityControl[1]->SetProperty(kScrollPropSetValue, 1, 0);
+            m_QuantityControl[1]->SetProperty(SCROLL_PROP_SET_VALUE, 1, 0);
             break;
         }
-        int Value = 0;
-        swscanf(Text, L"%d", &Value);
-        if (Value < 1)
-            JettisonQuantity = 1;
-        else if (Value > JettisonMaxQuantity)
-            JettisonQuantity = JettisonMaxQuantity;
+        int value = 0;
+        swscanf(text, L"%d", &value);
+        if (value < 1)
+            m_JettisonQuantity = 1;
+        else if (value > m_JettisonMaxQuantity)
+            m_JettisonQuantity = m_JettisonMaxQuantity;
         else
-            JettisonQuantity = Value;
-        swprintf(ToolTipText, 0xff, L"%d", JettisonQuantity); // PTR_DAT_005d0ec4
-        if (_wcsicmp(Text, ToolTipText) != 0)
-            QuantityControl[3]->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(ToolTipText), 0);
-        QuantityControl[1]->SetProperty(kScrollPropSetValue, (uintptr_t)JettisonQuantity, 0);
+            m_JettisonQuantity = value;
+        swprintf(m_ToolTipText, 0xff, L"%d", m_JettisonQuantity); // PTR_DAT_005d0ec4
+        if (_wcsicmp(text, m_ToolTipText) != 0)
+            m_QuantityControl[3]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_ToolTipText), 0);
+        m_QuantityControl[1]->SetProperty(SCROLL_PROP_SET_VALUE, (uintptr_t)m_JettisonQuantity, 0);
         break;
     }
 
-    case kWinNotifyScrollValue:
+    case WIN_NOTIFY_SCROLL_VALUE:
     {
         // A slider moved: the list scroll or the quantity slider.
-        WinControl* const Slider = reinterpret_cast<WinControl*>(A);
-        if (Slider == InventoryScroll)
+        CWinControl* const slider = reinterpret_cast<CWinControl*>(a);
+        if (slider == m_InventoryScroll)
         {
-            FirstRow = (int)B;
+            m_FirstRow = (int)b;
             break;
         }
-        if (Slider != QuantityControl[1])
+        if (slider != m_QuantityControl[1])
             break;
 
-        JettisonQuantity = (int)B;
-        if (JettisonQuantity < 0)
-            JettisonQuantity = 0;
-        swprintf(ToolTipText, 0xff, L"%d", JettisonQuantity);
-        QuantityControl[3]->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(ToolTipText), 0);
+        m_JettisonQuantity = (int)b;
+        if (m_JettisonQuantity < 0)
+            m_JettisonQuantity = 0;
+        swprintf(m_ToolTipText, 0xff, L"%d", m_JettisonQuantity);
+        m_QuantityControl[3]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_ToolTipText), 0);
         break;
     }
 
     case 0x1a:
-    case kWinNotifyClick:
+    case WIN_NOTIFY_CLICK:
     {
         // A click.
-        WinControl* const Control = reinterpret_cast<WinControl*>(A);
-        if (Control == CloseButton)
+        CWinControl* const control = reinterpret_cast<CWinControl*>(a);
+        if (control == m_CloseButton)
         {
-            NnMainButtonOnModalOpen(); // FUN_0045a460
+            NNMainButtonOnModalOpen(); // FUN_0045a460
             return 1;
         }
-        if (Control == TradeRouteButton)
+        if (control == m_TradeRouteButton)
         {
-            if (Mode != kNnFilterCommodity || SelectedIndex == -1)
+            if (m_Mode != NN_FILTER_COMMODITY || m_SelectedIndex == -1)
                 return 1;
 
-            EquipDesc* const Item = GetSelectedItem();
-            if (Item == nullptr)
+            EquipDesc* const item = GetSelectedItem();
+            if (item == nullptr)
                 return 1;
 
-            unsigned const ArchId = Item->ArchId;
-            NnMainButtonOnModalOpen(); // FUN_0045a460
+            unsigned const archID = item->m_ArchID;
+            NNMainButtonOnModalOpen(); // FUN_0045a460
             WinFactoryCreate("NN_CommodityByBase", "NN_CommodityByBase", nullptr,
-                             reinterpret_cast<void*>((uintptr_t)ArchId));
+                             reinterpret_cast<void*>((uintptr_t)archID));
             return 1;
         }
-        if (Control == QuantityControl[4])
+        if (control == m_QuantityControl[4])
         {
             ShowQuantityControls(false);
             return 1;
         }
-        if (Control == QuantityControl[6])
+        if (control == m_QuantityControl[6])
         {
             // Jettison the chosen quantity. The item is not null-tested.
             ShowQuantityControls(false);
-            if (SelectedIndex == -1 || bJettisonLocked != 0)
+            if (m_SelectedIndex == -1 || m_JettisonLocked != 0)
                 return 1;
 
-            EquipDesc* const Item = GetSelectedItem();
-            if (Item->bEquipped)
+            EquipDesc* const item = GetSelectedItem();
+            if (item->m_Equipped)
                 return 1;
 
-            IObjRW* const Player = GetPlayerObjRW(); // FUN_0054baf0
-            if (Player != nullptr)
+            IObjRW* const player = GetPlayerObjRW(); // FUN_0054baf0
+            if (player != nullptr)
             {
-                static_cast<IObjAffect*>(Player)->jettison_cargo(Item->Id, JettisonQuantity,
-                                                          (int)GetPlayerConnectionId());
-                JettisonCooldown = 1.0f;
-                NnVoiceEnqueue(G_NnVoiceCargoJettisonedId, 0);
+                static_cast<IObjAffect*>(player)->JettisonCargo(item->m_ID, m_JettisonQuantity,
+                                                          (int)GetPlayerConnectionID());
+                m_JettisonCooldown = 1.0f;
+                NNVoiceEnqueue(g_NNVoiceCargoJettisonedID, 0);
             }
             return 1;
         }
 
-        for (int Row = 0; Row < kNnInventoryRows; ++Row)
+        for (int row = 0; row < NN_INVENTORY_ROWS; ++row)
         {
-            if (Control == ItemButton[Row] || Control == ItemView[Row] ||
-                Control == ItemGoodDeal[Row])
+            if (control == m_ItemButton[row] || control == m_ItemView[row] ||
+                control == m_ItemGoodDeal[row])
             {
-                SelectRow(Row, 1);
-                bShowShipInfoCard = 0;
-                if (Dealer != nullptr)
-                    Dealer->ClearSelection();
+                SelectRow(row, 1);
+                m_ShowShipInfoCard = 0;
+                if (m_Dealer != nullptr)
+                    m_Dealer->ClearSelection();
                 break;
             }
-            if (Control != EquipToggle[Row])
+            if (control != m_EquipToggle[row])
                 continue;
 
-            SelectRow(Row, 1);
-            int State = 0; // retail: uninitialised until slot 42 0x2f writes it
-            EquipToggle[Row]->SetProperty(kTogglePropGetState, reinterpret_cast<uintptr_t>(&State), 0);
-            EquipDesc* const Item = GetSelectedItem();
-            if (Item != nullptr)
-                ToggleEquip(Item, State); // FUN_0047f720
+            SelectRow(row, 1);
+            int state = 0; // retail: uninitialised until slot 42 0x2f writes it
+            m_EquipToggle[row]->SetProperty(BUTTON_TOGGLE_PROP_GET_STATE, reinterpret_cast<uintptr_t>(&state), 0);
+            EquipDesc* const item = GetSelectedItem();
+            if (item != nullptr)
+                ToggleEquip(item, state); // FUN_0047f720
             break;
         }
 
-        if (Control == FilterCargoBay)
-            SetMode(kNnFilterCargoBay, true);
-        else if (Control == FilterWeapons)
-            SetMode(kNnFilterWeapons, true);
-        else if (Control == FilterEquipment)
-            SetMode(kNnFilterEquipment, true);
-        else if (Control == FilterCommodity)
-            SetMode(kNnFilterCommodity, true);
-        else if (Control == FilterAmmo)
-            SetMode(kNnFilterAmmo, true);
-        else if (Control == JettisonButton)
+        if (control == m_FilterCargoBay)
+            SetMode(NN_FILTER_CARGO_BAY, true);
+        else if (control == m_FilterWeapons)
+            SetMode(NN_FILTER_WEAPONS, true);
+        else if (control == m_FilterEquipment)
+            SetMode(NN_FILTER_EQUIPMENT, true);
+        else if (control == m_FilterCommodity)
+            SetMode(NN_FILTER_COMMODITY, true);
+        else if (control == m_FilterAmmo)
+            SetMode(NN_FILTER_AMMO, true);
+        else if (control == m_JettisonButton)
             JettisonSelected(); // FUN_0047e650
-        else if (Control == Ship.InfoText)
+        else if (control == m_Ship.m_InfoText)
         {
             SelectRow(-1, 1);
-            bShowShipInfoCard = 1;
+            m_ShowShipInfoCard = 1;
         }
         break;
     }
@@ -2580,307 +2580,307 @@ intptr_t NnInventory::SetProperty(int Msg, uintptr_t A, uintptr_t B)
 
     // The shared tail (0x0047abce): a ship dealer (trade mode 2) with a ship view shows this
     // window's selected item on its own ship too.
-    if (Dealer == nullptr || Dealer->TradeMode != kTradeModeShip || Dealer->Ship.ShipView == nullptr ||
+    if (m_Dealer == nullptr || m_Dealer->m_TradeMode != TRADE_MODE_SHIP || m_Dealer->m_Ship.m_ShipView == nullptr ||
         GetSelectedItem() == nullptr)
         return 0;
 
-    EquipDesc* const Item = GetSelectedItem();
-    Dealer->ClearSelection();
-    Dealer->Ship.ShipView->SelectEquipDesc(Item, true); // FUN_00585d20
-    Dealer->Ship.ShipView->SelectInstance(Ship.ShipView->SelInstance, false,
-                                          (int)Item->ArchId); // FUN_00585bd0
+    EquipDesc* const item = GetSelectedItem();
+    m_Dealer->ClearSelection();
+    m_Dealer->m_Ship.m_ShipView->SelectEquipDesc(item, true); // FUN_00585d20
+    m_Dealer->m_Ship.m_ShipView->SelectInstance(m_Ship.m_ShipView->m_SelInstance, false,
+                                          (int)item->m_ArchID); // FUN_00585bd0
     return 0;
 }
 
-void NnInventory::SelectRow(int Row, int Unused)
+void CNNInventory::SelectRow(int row, int unused)
 {
     // FUN_0047e0e0 (RET 8).
-    (void)Unused;
+    (void)unused;
     ShowQuantityControls(false);
-    if (Row == -1)
+    if (row == -1)
     {
-        FirstRow = 0;
-        if (InventoryScroll != nullptr)
-            InventoryScroll->SetProperty(kScrollPropSetValue, 0, 0);
+        m_FirstRow = 0;
+        if (m_InventoryScroll != nullptr)
+            m_InventoryScroll->SetProperty(SCROLL_PROP_SET_VALUE, 0, 0);
     }
-    bool const bFlag = NnInventoryShowFlag(Dealer);
-    SelectedItem = nullptr;
-    SelectedIndex = FirstRow + Row;
+    bool const flag = NNInventoryShowFlag(m_Dealer);
+    m_SelectedItem = nullptr;
+    m_SelectedIndex = m_FirstRow + row;
 
-    if (Dealer != nullptr)
+    if (m_Dealer != nullptr)
     {
-        int Count = 1;
-        EquipDesc* const Selected = GetSelectedItem();
-        if (Selected != nullptr)
-            Count = Selected->Count;
-        NnDealer* const Partner = Dealer;
-        if (Count > 1)
-            Partner->QuantitySlider->SetProperty(kScrollPropSetRange, 1, (uintptr_t)Count);
-        Partner->Quantity = Count;
-        Partner->QuantitySlider->SetProperty(kScrollPropSetValue, (uintptr_t)Count, 0);
-        swprintf(Partner->ToolTipText, 0xff, L"%d", Partner->Quantity); // PTR_DAT_005d0ec4
-        Partner->QuantityEdit->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(Partner->ToolTipText), 0);
+        int count = 1;
+        EquipDesc* const selected = GetSelectedItem();
+        if (selected != nullptr)
+            count = selected->m_Count;
+        CNNDealer* const partner = m_Dealer;
+        if (count > 1)
+            partner->m_QuantitySlider->SetProperty(SCROLL_PROP_SET_RANGE, 1, (uintptr_t)count);
+        partner->m_Quantity = count;
+        partner->m_QuantitySlider->SetProperty(SCROLL_PROP_SET_VALUE, (uintptr_t)count, 0);
+        swprintf(partner->m_ToolTipText, 0xff, L"%d", partner->m_Quantity); // PTR_DAT_005d0ec4
+        partner->m_QuantityEdit->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(partner->m_ToolTipText), 0);
     }
 
-    EquipDesc* const Item = GetSelectedItem();
-    Ship.ShowItem(Item, bFlag, Item != nullptr ? NnItemFilterMode(Item->ArchId) : kNnFilterNone);
+    EquipDesc* const item = GetSelectedItem();
+    m_Ship.ShowItem(item, flag, item != nullptr ? NNItemFilterMode(item->m_ArchID) : NN_FILTER_NONE);
 
     // Retail clears +0x4e8 / +0x4ec a second time after ClearSelection.
-    if (Dealer != nullptr)
+    if (m_Dealer != nullptr)
     {
-        Dealer->ClearSelection();
-        Dealer->ShownInfoArchId = 0;
-        Dealer->ShownInfoIds = 0;
+        m_Dealer->ClearSelection();
+        m_Dealer->m_ShownInfoArchID = 0;
+        m_Dealer->m_ShownInfoIDs = 0;
     }
 }
 
-void NnInventory::SelectHardpoint(char const* Name)
+void CNNInventory::SelectHardpoint(char const* name)
 {
     // FUN_0047e270 (RET 4).
-    if (Name == nullptr)
+    if (name == nullptr)
         return;
-    if (Dealer != nullptr && Dealer->TradeMode == kTradeModeCommodity)
+    if (m_Dealer != nullptr && m_Dealer->m_TradeMode == TRADE_MODE_COMMODITY)
         return;
 
-    SelectedIndex = 0;
-    SelectedItem = nullptr;
+    m_SelectedIndex = 0;
+    m_SelectedItem = nullptr;
     ShowQuantityControls(false);
-    EquipDesc* const First = GetSelectedItem();
-    if (First != nullptr && _stricmp(First->Hardpoint, Name) == 0) // DACOM stricmp
+    EquipDesc* const first = GetSelectedItem();
+    if (first != nullptr && _stricmp(first->m_Hardpoint, name) == 0) // DACOM stricmp
     {
-        Ship.ShowItem(First, NnInventoryShowFlag(Dealer), NnItemFilterMode(First->ArchId));
+        m_Ship.ShowItem(first, NNInventoryShowFlag(m_Dealer), NNItemFilterMode(first->m_ArchID));
         return;
     }
 
-    int const SavedFirstRow = FirstRow;
-    int const SavedIndex = SelectedIndex;
-    EquipDesc* const SavedItem = First;
-    int const SavedMode = Mode;
-    Ship.ShipView->CollectHpTypes(Name); // FUN_00586560
-    if (Ship.ShipView->HasHpTypeGroup(0)) // FUN_00586800
-        SetMode(kNnFilterWeapons, true);
-    else if (Ship.ShipView->HasHpTypeGroup(1))
-        SetMode(kNnFilterEquipment, true);
-    else if (Ship.ShipView->HasHpType(1)) // FUN_00586510
-        SetMode(kNnFilterCargoBay, true);
+    int const savedFirstRow = m_FirstRow;
+    int const savedIndex = m_SelectedIndex;
+    EquipDesc* const savedItem = first;
+    int const savedMode = m_Mode;
+    m_Ship.m_ShipView->CollectHPTypes(name); // FUN_00586560
+    if (m_Ship.m_ShipView->HasHPTypeGroup(0)) // FUN_00586800
+        SetMode(NN_FILTER_WEAPONS, true);
+    else if (m_Ship.m_ShipView->HasHPTypeGroup(1))
+        SetMode(NN_FILTER_EQUIPMENT, true);
+    else if (m_Ship.m_ShipView->HasHPType(1)) // FUN_00586510
+        SetMode(NN_FILTER_CARGO_BAY, true);
 
     // Walk the list page by page; stop after a page whose last row is empty.
     SelectRow(-1, 1);
-    FirstRow = 0;
-    EquipDesc* Found = nullptr;
+    m_FirstRow = 0;
+    EquipDesc* found = nullptr;
     do
     {
-        for (int Row = 0; Row < kNnInventoryRows; ++Row)
+        for (int row = 0; row < NN_INVENTORY_ROWS; ++row)
         {
-            SelectRow(Row, 1);
-            Found = GetSelectedItem();
-            if (Found != nullptr && _stricmp(Found->Hardpoint, Name) == 0)
+            SelectRow(row, 1);
+            found = GetSelectedItem();
+            if (found != nullptr && _stricmp(found->m_Hardpoint, name) == 0)
             {
-                if (InventoryScroll != nullptr)
-                    InventoryScroll->SetProperty(kScrollPropSetValue, (uintptr_t)FirstRow, 0);
+                if (m_InventoryScroll != nullptr)
+                    m_InventoryScroll->SetProperty(SCROLL_PROP_SET_VALUE, (uintptr_t)m_FirstRow, 0);
                 return;
             }
         }
-        ++FirstRow;
-    } while (Found != nullptr);
+        ++m_FirstRow;
+    } while (found != nullptr);
 
-    FirstRow = SavedFirstRow;
-    SelectedIndex = SavedIndex;
-    SelectedItem = SavedItem;
-    Mode = SavedMode;
+    m_FirstRow = savedFirstRow;
+    m_SelectedIndex = savedIndex;
+    m_SelectedItem = savedItem;
+    m_Mode = savedMode;
 }
 
-void NnInventory::JettisonSelected()
+void CNNInventory::JettisonSelected()
 {
     // FUN_0047e650. The selected item is not null-tested.
-    if (SelectedIndex == -1)
+    if (m_SelectedIndex == -1)
         return;
-    if (bJettisonLocked != 0)
+    if (m_JettisonLocked != 0)
         return;
-    EquipDesc* Item = GetSelectedItem();
-    if (Item->bEquipped)
+    EquipDesc* item = GetSelectedItem();
+    if (item->m_Equipped)
         return;
-    JettisonQuantity = 1;
-    JettisonMaxQuantity = Item->Count;
-    if (JettisonMaxQuantity != 1)
+    m_JettisonQuantity = 1;
+    m_JettisonMaxQuantity = item->m_Count;
+    if (m_JettisonMaxQuantity != 1)
     {
         ShowQuantityControls(true);
-        QuantityControl[1]->SetProperty(kScrollPropSetRange, 1, (uintptr_t)JettisonMaxQuantity);
-        QuantityControl[1]->SetProperty(kScrollPropSetValue, (uintptr_t)JettisonQuantity, 0);
-        swprintf(ToolTipText, 0xff, L"%d", JettisonQuantity); // PTR_DAT_005d0ec4
-        QuantityControl[3]->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(ToolTipText), 0);
+        m_QuantityControl[1]->SetProperty(SCROLL_PROP_SET_RANGE, 1, (uintptr_t)m_JettisonMaxQuantity);
+        m_QuantityControl[1]->SetProperty(SCROLL_PROP_SET_VALUE, (uintptr_t)m_JettisonQuantity, 0);
+        swprintf(m_ToolTipText, 0xff, L"%d", m_JettisonQuantity); // PTR_DAT_005d0ec4
+        m_QuantityControl[3]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_ToolTipText), 0);
         return;
     }
 
     // A single item goes at once (the conditions are tested again).
     ShowQuantityControls(false);
-    if (SelectedIndex == -1)
+    if (m_SelectedIndex == -1)
         return;
-    if (bJettisonLocked != 0)
+    if (m_JettisonLocked != 0)
         return;
-    Item = GetSelectedItem();
-    if (Item->bEquipped)
+    item = GetSelectedItem();
+    if (item->m_Equipped)
         return;
-    IObjRW* const Player = GetPlayerObjRW(); // FUN_0054baf0
-    if (Player == nullptr)
+    IObjRW* const player = GetPlayerObjRW(); // FUN_0054baf0
+    if (player == nullptr)
         return;
-    static_cast<IObjAffect*>(Player)->jettison_cargo(Item->Id, JettisonQuantity,
-                                              (int)GetPlayerConnectionId());
-    JettisonCooldown = 1.0f;
-    NnVoiceEnqueue(G_NnVoiceCargoJettisonedId, 0);
+    static_cast<IObjAffect*>(player)->JettisonCargo(item->m_ID, m_JettisonQuantity,
+                                              (int)GetPlayerConnectionID());
+    m_JettisonCooldown = 1.0f;
+    NNVoiceEnqueue(g_NNVoiceCargoJettisonedID, 0);
 }
 
-void NnInventory::ToggleEquip(EquipDesc* Item, int State)
+void CNNInventory::ToggleEquip(EquipDesc* item, int state)
 {
     // FUN_0047f720 (RET 8).
-    int Filter = kNnFilterWeapons; // only read on the hardpoint path
-    bool bHardpointItem = false;
-    if (Item != nullptr)
+    int filter = NN_FILTER_WEAPONS; // only read on the hardpoint path
+    bool hardpointItem = false;
+    if (item != nullptr)
     {
-        Filter = NnItemFilterMode(Item->ArchId);
-        bHardpointItem = (Filter == kNnFilterWeapons || Filter == kNnFilterEquipment);
+        filter = NNItemFilterMode(item->m_ArchID);
+        hardpointItem = (filter == NN_FILTER_WEAPONS || filter == NN_FILTER_EQUIPMENT);
     }
 
-    if (!bHardpointItem)
+    if (!hardpointItem)
     {
         // An item without a hardpoint (Item is not null-tested here). In a dealer's trade mode 3
         // every change goes through the server (FUN_004c4540).
-        bool const bThroughServer = Dealer != nullptr && Dealer->TradeMode == kTradeModeEquipment;
-        if (State != 0)
+        bool const throughServer = m_Dealer != nullptr && m_Dealer->m_TradeMode == TRADE_MODE_EQUIPMENT;
+        if (state != 0)
         {
-            if (bThroughServer)
+            if (throughServer)
             {
-                ReqModifyPlayerEquipRetail(Item->Id, &Item->get_hardpoint(), Item->Count,
-                                           Item->Health, false);
+                ReqModifyPlayerEquipRetail(item->m_ID, &item->GetHardpoint(), item->m_Count,
+                                           item->m_Health, false);
                 return;
             }
-            Item->set_equipped(false);
+            item->SetEquipped(false);
             return;
         }
 
         // Equip Item alone: every other item of its class comes off.
-        Archetype::Equipment* const Arch = Archetype::GetEquipment(Item->ArchId);
-        if (Arch != nullptr)
+        Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(item->m_ArchID);
+        if (arch != nullptr)
         {
-            Archetype::AClassType const Class = Arch->get_class_type();
-            for (std::list<EquipDesc>::iterator It = Ship.Loadout.Items.begin();
-                 It != Ship.Loadout.Items.end(); ++It)
+            Archetype::AClassType const aClassType = arch->GetClassType();
+            for (std::list<EquipDesc>::iterator it = m_Ship.m_Loadout.m_Items.begin();
+                 it != m_Ship.m_Loadout.m_Items.end(); ++it)
             {
-                EquipDesc* const Other = &*It;
-                if (Other == Item)
+                EquipDesc* const other = &*it;
+                if (other == item)
                     continue;
-                Archetype::Equipment* const OtherArch = Archetype::GetEquipment(Other->ArchId);
-                if (OtherArch == nullptr)
+                Archetype::CEquipmentArchetype* const otherArch = Archetype::GetEquipment(other->m_ArchID);
+                if (otherArch == nullptr)
                     continue;
-                if (OtherArch->get_class_type() != Class)
+                if (otherArch->GetClassType() != aClassType)
                     continue;
-                if (Dealer != nullptr && Dealer->TradeMode == kTradeModeEquipment)
-                    ReqModifyPlayerEquipRetail(Other->Id, &Other->get_hardpoint(), Other->Count,
-                                               Other->Health, false);
+                if (m_Dealer != nullptr && m_Dealer->m_TradeMode == TRADE_MODE_EQUIPMENT)
+                    ReqModifyPlayerEquipRetail(other->m_ID, &other->GetHardpoint(), other->m_Count,
+                                               other->m_Health, false);
                 else
-                    Other->set_equipped(false);
+                    other->SetEquipped(false);
             }
         }
-        if (Dealer != nullptr && Dealer->TradeMode == kTradeModeEquipment)
+        if (m_Dealer != nullptr && m_Dealer->m_TradeMode == TRADE_MODE_EQUIPMENT)
         {
-            ReqModifyPlayerEquipRetail(Item->Id, &Item->get_hardpoint(), Item->Count, Item->Health,
+            ReqModifyPlayerEquipRetail(item->m_ID, &item->GetHardpoint(), item->m_Count, item->m_Health,
                                        true);
             return;
         }
-        Item->set_equipped(true);
+        item->SetEquipped(true);
         return;
     }
 
     // Weapons and equipment.
-    FocusEquipId = Item->Id;
-    if (State != 0)
+    m_FocusEquipID = item->m_ID;
+    if (state != 0)
     {
         // Into the cargo bay, when the hold has room for it.
-        float Volume = 0.0f;
-        if (Item->ArchId != 0)
+        float volume = 0.0f;
+        if (item->m_ArchID != 0)
         {
-            Archetype::Equipment* const Arch = Archetype::GetEquipment(Item->ArchId);
-            if (Arch != nullptr)
-                Volume = Arch->Volume; // +0x5c
+            Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(item->m_ArchID);
+            if (arch != nullptr)
+                volume = arch->m_Volume; // +0x5c
         }
-        int Count = Item->Count;
-        if (Count < 1)
-            Count = 1;
-        float Capacity = 0.0f;
-        float Used = 0.0f;
-        Ship.GetCargoCapacityAndUsed(&Capacity, &Used); // FUN_004c63e0
+        int count = item->m_Count;
+        if (count < 1)
+            count = 1;
+        float capacity = 0.0f;
+        float used = 0.0f;
+        m_Ship.GetCargoCapacityAndUsed(&capacity, &used); // FUN_004c63e0
         // 64-bit ftol on both sides, compared unsigned.
-        unsigned const Need =
-            (unsigned)(long long)((double)Count * Volume);
-        unsigned const Free = (unsigned)(
-            (long long)((double)Capacity - Used));
-        if (Need > Free)
+        unsigned const need =
+            (unsigned)(long long)((double)count * volume);
+        unsigned const free = (unsigned)(
+            (long long)((double)capacity - used));
+        if (need > free)
         {
-            NnVoiceEnqueue(G_NnVoiceInsufficientCargoSpaceId, 0);
+            NNVoiceEnqueue(g_NNVoiceInsufficientCargoSpaceID, 0);
             return;
         }
 
-        PlayOrRewindUiSoundSlot(kUiSoundEquipDetach); // FUN_005645c0
-        if (Filter == kNnFilterWeapons)
-            G_WeaponGroups.RemoveHardpoint(Item->Hardpoint); // FUN_004f6380
-        Item->make_internal();
-        Item->set_equipped(false);
-        Ship.ShowItem(Item, NnInventoryShowFlag(Dealer), NnItemFilterMode(Item->ArchId));
+        PlayOrRewindUISoundSlot(UI_SOUND_EQUIP_DETACH); // FUN_005645c0
+        if (filter == NN_FILTER_WEAPONS)
+            g_WeaponGroups.RemoveHardpoint(item->m_Hardpoint); // FUN_004f6380
+        item->MakeInternal();
+        item->SetEquipped(false);
+        m_Ship.ShowItem(item, NNInventoryShowFlag(m_Dealer), NNItemFilterMode(item->m_ArchID));
 
         // No dealer: a dealer window itself refreshes in trade mode 2, the player's own window
         // syncs the server.
-        if (Dealer == nullptr)
+        if (m_Dealer == nullptr)
         {
-            if (bDealerMode != 0)
+            if (m_DealerMode != 0)
             {
-                if (static_cast<NnDealer*>(this)->TradeMode != kTradeModeShip)
+                if (static_cast<CNNDealer*>(this)->m_TradeMode != TRADE_MODE_SHIP)
                     return;
-                Ship.RefreshView(); // FUN_004c6e70
+                m_Ship.RefreshView(); // FUN_004c6e70
                 return;
             }
         }
-        else if (Dealer->TradeMode != kTradeModeEquipment)
+        else if (m_Dealer->m_TradeMode != TRADE_MODE_EQUIPMENT)
         {
-            Ship.RefreshView(); // FUN_004c6e70
+            m_Ship.RefreshView(); // FUN_004c6e70
             return;
         }
     }
     else
     {
         // Onto the first free hardpoint that takes it.
-        char const* const Hardpoint = Ship.ShipView->FindHardpointForEquipDesc(Item, false); // FUN_00585ef0
-        if (Hardpoint == nullptr)
+        char const* const hardpoint = m_Ship.m_ShipView->FindHardpointForEquipDesc(item, false); // FUN_00585ef0
+        if (hardpoint == nullptr)
         {
-            NnVoiceEnqueue(G_NnVoiceNoPlaceToMountId, 0);
+            NNVoiceEnqueue(g_NNVoiceNoPlaceToMountID, 0);
             return;
         }
-        CacheString NewHardpoint;
-        NewHardpoint.Value = StringAlloc(Hardpoint, false);
-        Item->set_hardpoint(NewHardpoint);
-        Item->set_equipped(true);
-        NnVoiceEnqueue(G_NnVoiceMountedId, 0);
+        CacheString newHardpoint;
+        newHardpoint.m_Value = StringAlloc(hardpoint, false);
+        item->SetHardpoint(newHardpoint);
+        item->SetEquipped(true);
+        NNVoiceEnqueue(g_NNVoiceMountedID, 0);
 
         // Retail quirk: FUN_004c6860 is handed the GOOD id, not the archetype id.
-        FInventoryShipModel::PlayMountSound(Arch2Good(Item->ArchId));
+        InventoryShipModel::PlayMountSound(Arch2Good(item->m_ArchID));
 
         // A gun whose projectile needs no ammo joins weapon group 0.
-        Archetype::Equipment* const Arch = Archetype::GetEquipment(Item->ArchId);
-        if (Arch != nullptr && Arch->get_class_type() == Archetype::AClassGun)
+        Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(item->m_ArchID);
+        if (arch != nullptr && arch->GetClassType() == Archetype::A_CLASS_GUN)
         {
-            ID_String const& ProjectileName = static_cast<Archetype::Launcher*>(Arch)->ProjectileArchetype;
-            if (!ProjectileName.IsEmpty())
+            IDString const& projectileName = static_cast<Archetype::CLauncherArchetype*>(arch)->m_ProjectileArchetype;
+            if (!projectileName.IsEmpty())
             {
-                Archetype::Equipment* const AmmoArch = Archetype::GetEquipmentByName(ProjectileName);
-                if (AmmoArch != nullptr &&
-                    !static_cast<Archetype::Projectile*>(AmmoArch)->bRequiresAmmo) // +0x78
-                    G_WeaponGroups.AddHardpoint(0, Hardpoint); // FUN_004f6200
+                Archetype::CEquipmentArchetype* const ammoArch = Archetype::GetEquipmentByName(projectileName);
+                if (ammoArch != nullptr &&
+                    !static_cast<Archetype::CProjectileArchetype*>(ammoArch)->m_RequiresAmmo) // +0x78
+                    g_WeaponGroups.AddHardpoint(0, hardpoint); // FUN_004f6200
             }
         }
 
-        Ship.ShowItem(Item, NnInventoryShowFlag(Dealer), NnItemFilterMode(Item->ArchId));
-        if (Dealer != nullptr && Dealer->TradeMode != kTradeModeEquipment)
+        m_Ship.ShowItem(item, NNInventoryShowFlag(m_Dealer), NNItemFilterMode(item->m_ArchID));
+        if (m_Dealer != nullptr && m_Dealer->m_TradeMode != TRADE_MODE_EQUIPMENT)
         {
-            Ship.RefreshView(); // FUN_004c6e70
+            m_Ship.RefreshView(); // FUN_004c6e70
             return;
         }
     }
@@ -2888,18 +2888,18 @@ void NnInventory::ToggleEquip(EquipDesc* Item, int State)
     if (!IsPlayerDockedRetail()) // FUN_004c4810
         return;
 
-    ReqPlayerEquipmentRetail(&Ship.Loadout); // FUN_004c4040
-    FObjectShip* const GfShip = GfObjectShip();
-    if (GfShip != nullptr)
+    ReqPlayerEquipmentRetail(&m_Ship.m_Loadout); // FUN_004c4040
+    CObjectShip* const gfShip = GFObjectShip();
+    if (gfShip != nullptr)
     {
-        GfShip->SetEquipment(&Ship.Loadout);
-        GfShip->RebuildModel();
+        gfShip->SetEquipment(&m_Ship.m_Loadout);
+        gfShip->RebuildModel();
     }
 }
 
 // PTR_s_Interface_NeuroNet_Inventory_INV_green_circle_00611a4c: the good-deal icons FUN_0047c740
 // indexes with the market verdict (0..2 selling to the dealer, 3..5 buying from it).
-static char const* const G_NnGoodDealIcons[6] = {
+static char const* const g_NNGoodDealIcons[6] = {
     "Interface\\NeuroNet\\Inventory\\INV_green_circle.3db",   // 005d0c7c
     "Interface\\NeuroNet\\Inventory\\INV_red_circle.3db",     // 005d0c4c
     "Interface\\NeuroNet\\Inventory\\INV_yellow_circle.3db",  // 005d0c18
@@ -2912,687 +2912,687 @@ static char const* const G_NnGoodDealIcons[6] = {
 // hardpoint type carries in the item name -- hp_gun_special_1..10 (0xf..0x18),
 // hp_turret_special_1..10 (0x19..0x22) and the three shield-special runs (0x25..0x42); 0 for
 // every other type.
-static int NnHpTypeClassNumber(int HpType)
+static int NNHPTypeClassNumber(int hpType)
 {
-    unsigned const Index = (unsigned)(HpType - HpTypeGunSpecial1);
-    if (Index > 0x33) // through HpTypeFreighterShieldSpecial10
+    unsigned const index = (unsigned)(hpType - HP_TYPE_GUN_SPECIAL1);
+    if (index > 0x33) // through HP_TYPE_FREIGHTER_SHIELD_SPECIAL10
         return 0;
-    if (HpType == HpTypeTorpedoSpecial2 || HpType == HpTypeTorpedoSpecial1)
+    if (hpType == HP_TYPE_TORPEDO_SPECIAL2 || hpType == HP_TYPE_TORPEDO_SPECIAL1)
         return 0;
-    if (HpType <= HpTypeTurretSpecial10)
-        return (HpType - HpTypeGunSpecial1) % 10 + 1;
-    return (HpType - HpTypeFighterShieldSpecial1) % 10 + 1;
+    if (hpType <= HP_TYPE_TURRET_SPECIAL10)
+        return (hpType - HP_TYPE_GUN_SPECIAL1) % 10 + 1;
+    return (hpType - HP_TYPE_FIGHTER_SHIELD_SPECIAL1) % 10 + 1;
 }
 
-bool NnInventory::FillItemRow(int* Counter, unsigned ArchId, int FilterMode, int Count, int Price,
-                              int Health, unsigned char bShowToggle, unsigned char bEquipped,
-                              unsigned char bMission, unsigned char bUsable, int EmptyIds,
-                              int HpClass, unsigned char bAlwaysShowCount)
+bool CNNInventory::FillItemRow(int* counter, unsigned archID, int filterMode, int count, int price,
+                              int health, unsigned char showToggle, unsigned char equipped,
+                              unsigned char mission, unsigned char usable, int emptyIDs,
+                              int hpClass, unsigned char alwaysShowCount)
 {
     // FUN_0047c740 (RET 0x34).
-    (void)HpClass; // the twelfth argument is never read
-    if (ArchId == 0 && EmptyIds == 0)
+    (void)hpClass; // the twelfth argument is never read
+    if (archID == 0 && emptyIDs == 0)
         return false;
 
     // The dealer's transfer panel mirrors the selected entry when all of it exists.
-    unsigned char bTransfer = 0;
-    if ((bDealerMode != 0 || Dealer != nullptr) && TransferItemMesh != nullptr &&
-        TransferItemName != nullptr && TransferItemDamage != nullptr &&
-        TransferItemPrice != nullptr && TransferItemGoodDeal != nullptr)
-        bTransfer = 1;
+    unsigned char transfer = 0;
+    if ((m_DealerMode != 0 || m_Dealer != nullptr) && m_TransferItemMesh != nullptr &&
+        m_TransferItemName != nullptr && m_TransferItemDamage != nullptr &&
+        m_TransferItemPrice != nullptr && m_TransferItemGoodDeal != nullptr)
+        transfer = 1;
 
-    if (FilterMode != Mode && FilterMode != -1)
+    if (filterMode != m_Mode && filterMode != -1)
         return false;
 
     // The selected entry records itself on the dealer (or on this window).
-    unsigned char const bSelected = (*Counter == SelectedIndex) ? 1 : 0;
-    if (bSelected == 0)
-        bTransfer = 0;
-    if (ArchId == 0)
+    unsigned char const selected = (*counter == m_SelectedIndex) ? 1 : 0;
+    if (selected == 0)
+        transfer = 0;
+    if (archID == 0)
     {
-        bTransfer = 0;
-        if (bSelected != 0)
+        transfer = 0;
+        if (selected != 0)
         {
-            if (Dealer == nullptr)
-                TransferItemArchId = 0;
+            if (m_Dealer == nullptr)
+                m_TransferItemArchID = 0;
             else
-                Dealer->TransferItemArchId = 0;
+                m_Dealer->m_TransferItemArchID = 0;
         }
     }
-    else if (bTransfer != 0)
+    else if (transfer != 0)
     {
-        if (Dealer == nullptr)
+        if (m_Dealer == nullptr)
         {
-            TransferItemMaxCount = Count;
-            TransferItemArchId = ArchId;
-            TransferItemUnitPrice = Price;
+            m_TransferItemMaxCount = count;
+            m_TransferItemArchID = archID;
+            m_TransferItemUnitPrice = price;
         }
         else
         {
-            Dealer->TransferItemArchId = ArchId;
-            Dealer->TransferItemMaxCount = Count;
-            Dealer->TransferItemUnitPrice = Price;
+            m_Dealer->m_TransferItemArchID = archID;
+            m_Dealer->m_TransferItemMaxCount = count;
+            m_Dealer->m_TransferItemUnitPrice = price;
         }
     }
 
-    GoodInfo const* Good = nullptr;
-    if (ArchId != 0)
-        Good = GoodList::find_by_archetype(ArchId);
-    if (Good == nullptr && EmptyIds == 0)
+    CGoodInfo const* good = nullptr;
+    if (archID != 0)
+        good = GoodList::FindByArchetype(archID);
+    if (good == nullptr && emptyIDs == 0)
         return false;
 
     // Entries off the page are only counted.
-    unsigned const Row = (unsigned)(*Counter - FirstRow);
-    if (Row < kNnInventoryRows)
+    unsigned const row = (unsigned)(*counter - m_FirstRow);
+    if (row < NN_INVENTORY_ROWS)
     {
         // In modes 0 / 2 a special hardpoint type adds its class number to the name
         // ("<name> <IDS 0x3df><n><IDS 0x3e0>").
-        WinControl* const NameText = ItemName[Row];
-        if (NameText != nullptr)
+        CWinControl* const nameText = m_ItemName[row];
+        if (nameText != nullptr)
         {
-            if (ArchId == 0)
+            if (archID == 0)
             {
-                if (EmptyIds != 0)
-                    NameText->SetProperty(kTextPropSetIds, 0x38a, 0);
+                if (emptyIDs != 0)
+                    nameText->SetProperty(TEXT_PROP_SET_IDS, 0x38a, 0);
             }
             else
             {
-                Archetype::Equipment* const Arch = Archetype::GetEquipment(ArchId);
-                if (Arch == nullptr)
+                Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(archID);
+                if (arch == nullptr)
                 {
-                    NameText->SetProperty(kTextPropSetIds, 0, 0);
+                    nameText->SetProperty(TEXT_PROP_SET_IDS, 0, 0);
                 }
                 else
                 {
-                    int ClassNumber = 0;
-                    if (Mode == kNnFilterWeapons || Mode == kNnFilterEquipment)
+                    int classNumber = 0;
+                    if (m_Mode == NN_FILTER_WEAPONS || m_Mode == NN_FILTER_EQUIPMENT)
                     {
-                        int HpType = (int)Arch->get_hp_type(); // vt+0x18
-                        if (Arch->get_class_type() == Archetype::AClassGun)
+                        int hpType = (int)arch->GetHPType(); // vt+0x18
+                        if (arch->GetClassType() == Archetype::A_CLASS_GUN)
                         {
-                            Archetype::Gun const* const Gun = static_cast<Archetype::Gun const*>(Arch);
-                            int const TypeCount = Gun->get_number_of_hp_types();
-                            for (int Index = 0; Index < TypeCount; ++Index)
+                            Archetype::CGunArchetype const* const gun = static_cast<Archetype::CGunArchetype const*>(arch);
+                            int const typeCount = gun->GetNumberOfHPTypes();
+                            for (int index = 0; index < typeCount; ++index)
                             {
-                                if ((int)Gun->get_hp_type_by_index(Index) > HpType)
-                                    HpType = (int)Gun->get_hp_type_by_index(Index);
+                                if ((int)gun->GetHPTypeByIndex(index) > hpType)
+                                    hpType = (int)gun->GetHPTypeByIndex(index);
                             }
                         }
-                        ClassNumber = NnHpTypeClassNumber(HpType);
+                        classNumber = NNHPTypeClassNumber(hpType);
                     }
-                    if (ClassNumber != 0)
+                    if (classNumber != 0)
                     {
-                        GetIdsStringWWithRawFallback((unsigned)Arch->IdsName, G_NnTextScratchB,
-                                                     G_NnTextScratchCapacity);
-                        GetIdsStringWWithRawFallback(IDS_CLASS_OPEN, G_NnTextScratchA, G_NnTextScratchCapacity);
-                        wcscat(G_NnTextScratchB, G_NnTextScratchA);
-                        swprintf(G_NnTextScratchA, G_NnTextScratchCapacity, L"%d", ClassNumber); // PTR_DAT_005d0ec4
-                        wcscat(G_NnTextScratchB, G_NnTextScratchA);
-                        GetIdsStringWWithRawFallback(IDS_CLASS_CLOSE, G_NnTextScratchA, G_NnTextScratchCapacity);
-                        wcscat(G_NnTextScratchB, G_NnTextScratchA);
-                        NameText->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(G_NnTextScratchB), 0);
-                        if (bTransfer != 0)
-                            TransferItemName->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(G_NnTextScratchB), 0);
+                        GetIDsStringWWithRawFallback((unsigned)arch->m_IDsName, g_NNTextScratchB,
+                                                     g_NNTextScratchCapacity);
+                        GetIDsStringWWithRawFallback(IDS_CLASS_OPEN, g_NNTextScratchA, g_NNTextScratchCapacity);
+                        wcscat(g_NNTextScratchB, g_NNTextScratchA);
+                        swprintf(g_NNTextScratchA, g_NNTextScratchCapacity, L"%d", classNumber); // PTR_DAT_005d0ec4
+                        wcscat(g_NNTextScratchB, g_NNTextScratchA);
+                        GetIDsStringWWithRawFallback(IDS_CLASS_CLOSE, g_NNTextScratchA, g_NNTextScratchCapacity);
+                        wcscat(g_NNTextScratchB, g_NNTextScratchA);
+                        nameText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
+                        if (transfer != 0)
+                            m_TransferItemName->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
                     }
                     else
                     {
-                        NameText->SetProperty(kTextPropSetIds, (uintptr_t)Arch->IdsName, 0);
-                        if (bTransfer != 0)
-                            TransferItemName->SetProperty(kTextPropSetIds, (uintptr_t)Arch->IdsName, 0);
+                        nameText->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)arch->m_IDsName, 0);
+                        if (transfer != 0)
+                            m_TransferItemName->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)arch->m_IDsName, 0);
                     }
                 }
             }
-            NameText->SetProperty(kWinPropLit, bSelected, 0);
+            nameText->SetProperty(WIN_PROP_LIT, selected, 0);
         }
 
         // A dealer outside trade mode 2, or a ship dealer's non-combinable good, shows no count
         // unless bAlwaysShowCount.
-        WinControl* const QuantityText = ItemQuantity[Row];
-        if (QuantityText != nullptr)
+        CWinControl* const quantityText = m_ItemQuantity[row];
+        if (quantityText != nullptr)
         {
-            int Shown = Count;
-            bool bForceZero = false;
-            if (bDealerMode != 0)
+            int shown = count;
+            bool forceZero = false;
+            if (m_DealerMode != 0)
             {
-                if (static_cast<NnDealer*>(this)->TradeMode != kTradeModeShip)
-                    bForceZero = true;
-                else if (Good != nullptr && !Good->bCombinable) // +0x70
-                    bForceZero = true;
+                if (static_cast<CNNDealer*>(this)->m_TradeMode != TRADE_MODE_SHIP)
+                    forceZero = true;
+                else if (good != nullptr && !good->m_Combinable) // +0x70
+                    forceZero = true;
             }
-            bool bShowCount = false;
-            if (bForceZero)
+            bool showCount = false;
+            if (forceZero)
             {
-                Shown = 0;
-                bShowCount = bAlwaysShowCount != 0;
-            }
-            else
-            {
-                bShowCount = Shown > 0 || bAlwaysShowCount != 0;
-            }
-            if (bShowCount)
-            {
-                swprintf(ToolTipText, 0xff, L"%d", Shown); // PTR_DAT_005d0ec4
-                QuantityText->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(ToolTipText), 0);
-                QuantityText->SetProperty(kWinPropLit, bSelected, 0);
-                QuantityText->Show();
+                shown = 0;
+                showCount = alwaysShowCount != 0;
             }
             else
             {
-                QuantityText->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(L""), 0); // DAT_005c8ce0
+                showCount = shown > 0 || alwaysShowCount != 0;
             }
-            if (Mode == kNnFilterCargoBay)
+            if (showCount)
             {
-                unsigned char bOn = 1;
-                if (ArchId == G_NanobotArchId || ArchId == G_ShieldBatteryArchId || bDealerMode != 0)
-                    bOn = 0;
-                QuantityText->SetProperty(kWinPropHide, bOn, 0);
+                swprintf(m_ToolTipText, 0xff, L"%d", shown); // PTR_DAT_005d0ec4
+                quantityText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_ToolTipText), 0);
+                quantityText->SetProperty(WIN_PROP_LIT, selected, 0);
+                quantityText->Show();
             }
-            if (EmptyIds != 0)
+            else
             {
-                QuantityText->SetProperty(kTextPropSetIds, (uintptr_t)EmptyIds, 0);
-                QuantityText->Show();
-                QuantityText->SetProperty(kWinPropLit, bSelected, 0);
+                quantityText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(L""), 0); // DAT_005c8ce0
             }
-            else if (bDealerMode == 0 && (Mode == kNnFilterWeapons || Mode == kNnFilterEquipment))
+            if (m_Mode == NN_FILTER_CARGO_BAY)
             {
-                QuantityText->Hide();
+                unsigned char on = 1;
+                if (archID == g_NanobotArchID || archID == g_ShieldBatteryArchID || m_DealerMode != 0)
+                    on = 0;
+                quantityText->SetProperty(WIN_PROP_HIDE, on, 0);
+            }
+            if (emptyIDs != 0)
+            {
+                quantityText->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)emptyIDs, 0);
+                quantityText->Show();
+                quantityText->SetProperty(WIN_PROP_LIT, selected, 0);
+            }
+            else if (m_DealerMode == 0 && (m_Mode == NN_FILTER_WEAPONS || m_Mode == NN_FILTER_EQUIPMENT))
+            {
+                quantityText->Hide();
             }
         }
 
-        WinControl* const PriceText = ItemPrice[Row];
-        if (PriceText != nullptr)
+        CWinControl* const priceText = m_ItemPrice[row];
+        if (priceText != nullptr)
         {
-            if (Price > 0 && bMission == 0)
+            if (price > 0 && mission == 0)
             {
-                FormatGroupedNumber(ToolTipText, Price, -1); // FUN_004779a0
-                PriceText->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(ToolTipText), 0);
-                PriceText->SetProperty(kWinPropLit, bSelected, 0);
-                if (bTransfer != 0)
+                FormatGroupedNumber(m_ToolTipText, price, -1); // FUN_004779a0
+                priceText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_ToolTipText), 0);
+                priceText->SetProperty(WIN_PROP_LIT, selected, 0);
+                if (transfer != 0)
                 {
-                    TransferItemPrice->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(ToolTipText), 0);
-                    TransferItemGoodDeal->Flags = (unsigned char)(TransferItemGoodDeal->Flags | kWin3DActive | kWin3DVisible);
-                    bool bShowDeal = true;
-                    if (bDealerMode != 0)
-                        bShowDeal = static_cast<NnDealer*>(this)->TradeMode == kTradeModeCommodity;
-                    else if (Dealer != nullptr)
-                        bShowDeal = Dealer->TradeMode == kTradeModeCommodity;
-                    if (bShowDeal)
-                        TransferItemGoodDeal->Flags = (unsigned char)(TransferItemGoodDeal->Flags | kWin3DActive | kWin3DVisible);
+                    m_TransferItemPrice->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_ToolTipText), 0);
+                    m_TransferItemGoodDeal->m_Flags = (unsigned char)(m_TransferItemGoodDeal->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
+                    bool showDeal = true;
+                    if (m_DealerMode != 0)
+                        showDeal = static_cast<CNNDealer*>(this)->m_TradeMode == TRADE_MODE_COMMODITY;
+                    else if (m_Dealer != nullptr)
+                        showDeal = m_Dealer->m_TradeMode == TRADE_MODE_COMMODITY;
+                    if (showDeal)
+                        m_TransferItemGoodDeal->m_Flags = (unsigned char)(m_TransferItemGoodDeal->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
                     else
-                        TransferItemGoodDeal->Flags = (unsigned char)(TransferItemGoodDeal->Flags & ~(kWin3DActive | kWin3DVisible));
+                        m_TransferItemGoodDeal->m_Flags = (unsigned char)(m_TransferItemGoodDeal->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
                 }
-                if (ItemGoodDeal[Row] != nullptr)
-                    ItemGoodDeal[Row]->Enable();
+                if (m_ItemGoodDeal[row] != nullptr)
+                    m_ItemGoodDeal[row]->Enable();
             }
             else
             {
-                PriceText->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(L""), 0); // DAT_005c8ce0
-                if (ItemGoodDeal[Row] != nullptr)
-                    ItemGoodDeal[Row]->Disable();
-                if (bTransfer != 0)
+                priceText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(L""), 0); // DAT_005c8ce0
+                if (m_ItemGoodDeal[row] != nullptr)
+                    m_ItemGoodDeal[row]->Disable();
+                if (transfer != 0)
                 {
-                    TransferItemPrice->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(L""), 0);
-                    TransferItemGoodDeal->Disable();
+                    m_TransferItemPrice->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(L""), 0);
+                    m_TransferItemGoodDeal->Disable();
                 }
             }
         }
 
-        if (CargoMissionText[Row] != nullptr)
+        if (m_CargoMissionText[row] != nullptr)
         {
-            if (bMission != 0)
-                CargoMissionText[Row]->SetProperty(kTextPropSetIds, 0x576, 0);
+            if (mission != 0)
+                m_CargoMissionText[row]->SetProperty(TEXT_PROP_SET_IDS, 0x576, 0);
             else
-                CargoMissionText[Row]->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(L""), 0);
+                m_CargoMissionText[row]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(L""), 0);
         }
 
-        if (ItemDamage[Row] != nullptr)
+        if (m_ItemDamage[row] != nullptr)
         {
-            ItemDamage[Row]->SetProperty(kBarPropFill, 100, (uintptr_t)Health);
-            unsigned Colour = 0xff2626ff; // bytes ff 26 26 ff
-            if (Health >= 70)
-                Colour = 0xff30c24b;      // bytes 4b c2 30 ff
-            else if (Health >= 30)
-                Colour = 0xff26eaf5;      // bytes f5 ea 26 ff
-            ItemDamage[Row]->SetProperty(kBarPropColour, Colour, 0);
-            if (bTransfer != 0)
+            m_ItemDamage[row]->SetProperty(BAR_PROP_FILL, 100, (uintptr_t)health);
+            unsigned colour = 0xff2626ff; // bytes ff 26 26 ff
+            if (health >= 70)
+                colour = 0xff30c24b;      // bytes 4b c2 30 ff
+            else if (health >= 30)
+                colour = 0xff26eaf5;      // bytes f5 ea 26 ff
+            m_ItemDamage[row]->SetProperty(BAR_PROP_COLOUR, colour, 0);
+            if (transfer != 0)
             {
-                TransferItemDamage->SetProperty(kBarPropFill, 100, (uintptr_t)Health);
-                TransferItemDamage->SetProperty(kBarPropColour, Colour, 0);
+                m_TransferItemDamage->SetProperty(BAR_PROP_FILL, 100, (uintptr_t)health);
+                m_TransferItemDamage->SetProperty(BAR_PROP_COLOUR, colour, 0);
             }
         }
 
         // In modes 0 / 2 an unequipped good needs a hardpoint of the ship that takes it.
-        if (EquipToggle[Row] != nullptr)
+        if (m_EquipToggle[row] != nullptr)
         {
-            unsigned char bToggle = bShowToggle;
-            if (ArchId == G_NanobotArchId || ArchId == G_ShieldBatteryArchId)
+            unsigned char toggle = showToggle;
+            if (archID == g_NanobotArchID || archID == g_ShieldBatteryArchID)
             {
-                bToggle = 0;
+                toggle = 0;
             }
-            else if (bEquipped == 0 && (Mode == kNnFilterWeapons || Mode == kNnFilterEquipment))
+            else if (equipped == 0 && (m_Mode == NN_FILTER_WEAPONS || m_Mode == NN_FILTER_EQUIPMENT))
             {
-                if (Good == nullptr)
-                    bToggle = 0;
-                else if (Ship.ShipView->FindHardpointForGood(Good->Id, false) == nullptr) // FUN_00585f20
-                    bToggle = 0;
+                if (good == nullptr)
+                    toggle = 0;
+                else if (m_Ship.m_ShipView->FindHardpointForGood(good->m_ID, false) == nullptr) // FUN_00585f20
+                    toggle = 0;
             }
-            EquipToggle[Row]->SetProperty(kWinPropHide, bToggle == 0 ? 1 : 0, 0);
-            if (bToggle != 0)
-                EquipToggle[Row]->SetProperty(kTogglePropSetState, bEquipped != 0 ? 0 : 1, 0);
+            m_EquipToggle[row]->SetProperty(WIN_PROP_HIDE, toggle == 0 ? 1 : 0, 0);
+            if (toggle != 0)
+                m_EquipToggle[row]->SetProperty(BUTTON_TOGGLE_PROP_SET_STATE, equipped != 0 ? 0 : 1, 0);
         }
 
         // The good-deal marker; the market is not null-tested.
-        if (ItemGoodDeal[Row] != nullptr && Good != nullptr)
+        if (m_ItemGoodDeal[row] != nullptr && good != nullptr)
         {
-            int IconIndex = 0;
-            unsigned Ids = 0;
-            unsigned const BaseId = GetClientLocationCurrentBase();
-            if (BaseId != 0)
+            int iconIndex = 0;
+            unsigned ids = 0;
+            unsigned const baseID = GetClientLocationCurrentBase();
+            if (baseID != 0)
             {
-                FClientMarket* const Market = GetClientLocationBaseMarket(BaseId);
-                if (Dealer != nullptr)
+                ClientMarket* const market = GetClientLocationBaseMarket(baseID);
+                if (m_Dealer != nullptr)
                 {
                     // Against good_sell_price (+0x64) and bad_sell_price (+0x68); unordered falls
                     // to icon 1.
-                    double const MarketPrice =
-                        (double)ClientMarketGetPrice(Market, Good->Id);
-                    if (MarketPrice >= (double)Good->GoodSellPrice) // unordered: false
+                    double const marketPrice =
+                        (double)ClientMarketGetPrice(market, good->m_ID);
+                    if (marketPrice >= (double)good->m_GoodSellPrice) // unordered: false
                     {
-                        IconIndex = 0;
-                        Ids = 0x41a;
+                        iconIndex = 0;
+                        ids = 0x41a;
                     }
-                    else if (MarketPrice > (double)Good->BadSellPrice)
+                    else if (marketPrice > (double)good->m_BadSellPrice)
                     {
-                        IconIndex = 2;
-                        Ids = 0x41c;
+                        iconIndex = 2;
+                        ids = 0x41c;
                     }
                     else
                     {
-                        IconIndex = 1;
-                        Ids = 0x41b;
+                        iconIndex = 1;
+                        ids = 0x41b;
                     }
                 }
                 else
                 {
                     // Against good_buy_price (+0x5c) and bad_buy_price (+0x60); unordered falls
                     // to icon 4.
-                    double const MarketPrice =
-                        (double)ClientMarketGetPrice(Market, Arch2Good(ArchId));
-                    if (MarketPrice <= (double)Good->GoodBuyPrice)
+                    double const marketPrice =
+                        (double)ClientMarketGetPrice(market, Arch2Good(archID));
+                    if (marketPrice <= (double)good->m_GoodBuyPrice)
                     {
-                        IconIndex = 3;
-                        Ids = 0x417;
+                        iconIndex = 3;
+                        ids = 0x417;
                     }
-                    else if (MarketPrice < (double)Good->BadBuyPrice)
+                    else if (marketPrice < (double)good->m_BadBuyPrice)
                     {
-                        IconIndex = 5;
-                        Ids = 0x419;
+                        iconIndex = 5;
+                        ids = 0x419;
                     }
                     else
                     {
-                        IconIndex = 4;
-                        Ids = 0x418;
+                        iconIndex = 4;
+                        ids = 0x418;
                     }
                 }
             }
-            ItemGoodDeal[Row]->SetProperty(kWinPropMesh, reinterpret_cast<uintptr_t>(G_NnGoodDealIcons[IconIndex]), 0);
-            ItemGoodDeal[Row]->SetProperty(kWinPropToolTip, Ids, 0);
-            if (bTransfer != 0)
+            m_ItemGoodDeal[row]->SetProperty(WIN_PROP_MESH, reinterpret_cast<uintptr_t>(g_NNGoodDealIcons[iconIndex]), 0);
+            m_ItemGoodDeal[row]->SetProperty(WIN_PROP_TOOL_TIP, ids, 0);
+            if (transfer != 0)
             {
-                TransferItemGoodDeal->SetProperty(kWinPropToolTip, Ids, 0);
-                TransferItemGoodDeal->SetProperty(kWinPropMesh, reinterpret_cast<uintptr_t>(G_NnGoodDealIcons[IconIndex]), 0);
+                m_TransferItemGoodDeal->SetProperty(WIN_PROP_TOOL_TIP, ids, 0);
+                m_TransferItemGoodDeal->SetProperty(WIN_PROP_MESH, reinterpret_cast<uintptr_t>(g_NNGoodDealIcons[iconIndex]), 0);
             }
         }
 
-        if (ItemView[Row] != nullptr)
-            ItemView[Row]->SetProperty(kWinPropLit, bSelected, 0);
+        if (m_ItemView[row] != nullptr)
+            m_ItemView[row]->SetProperty(WIN_PROP_LIT, selected, 0);
 
-        WinControl* const Mesh = ItemMesh[Row];
-        if (Mesh != nullptr && ItemButton[Row] != nullptr)
+        CWinControl* const mesh = m_ItemMesh[row];
+        if (mesh != nullptr && m_ItemButton[row] != nullptr)
         {
-            int NameIds = 0;
-            if (Good != nullptr)
+            int nameIDs = 0;
+            if (good != nullptr)
             {
-                Mesh->UserData = (int)Row;
-                char const* const Icon = Good->ItemIcon.Value; // +0x78
-                if (Icon != nullptr)
+                mesh->m_UserData = (int)row;
+                char const* const icon = good->m_ItemIcon.m_Value; // +0x78
+                if (icon != nullptr)
                 {
-                    Mesh->SetProperty(kWinPropMesh, reinterpret_cast<uintptr_t>(Icon), 0);
-                    if (bTransfer != 0)
-                        TransferItemMesh->SetProperty(kWinPropMesh, reinterpret_cast<uintptr_t>(Icon), 0);
+                    mesh->SetProperty(WIN_PROP_MESH, reinterpret_cast<uintptr_t>(icon), 0);
+                    if (transfer != 0)
+                        m_TransferItemMesh->SetProperty(WIN_PROP_MESH, reinterpret_cast<uintptr_t>(icon), 0);
                 }
-                NameIds = Good->IdsName; // +0x88
+                nameIDs = good->m_IDsName; // +0x88
             }
             else
             {
                 // Retail's two EmptyIds branches issue the same call.
-                Mesh->SetProperty(kStaticPropSetInstance, (uintptr_t)(-1), 0);
+                mesh->SetProperty(STATIC_PROP_SET_INSTANCE, (uintptr_t)(-1), 0);
             }
-            Mesh->SetProperty(kWinPropRenderFlags, kRenderArgNoWireRender, kRenderArgNoColoring);
-            if (InfoCardView != nullptr)
-                InfoCardView->SetProperty(kWinPropRenderFlags, 0, 0);
-            Mesh->SetProperty(kWinPropLit, bSelected, 0);
-            ItemButton[Row]->SetProperty(kWinPropLit, bSelected, 0);
-            ItemButton[Row]->SetProperty(kWinPropToolTip, (uintptr_t)NameIds, 0);
+            mesh->SetProperty(WIN_PROP_RENDER_FLAGS, RENDER_ARG_NO_WIRE_RENDER, RENDER_ARG_NO_COLORING);
+            if (m_InfoCardView != nullptr)
+                m_InfoCardView->SetProperty(WIN_PROP_RENDER_FLAGS, 0, 0);
+            mesh->SetProperty(WIN_PROP_LIT, selected, 0);
+            m_ItemButton[row]->SetProperty(WIN_PROP_LIT, selected, 0);
+            m_ItemButton[row]->SetProperty(WIN_PROP_TOOL_TIP, (uintptr_t)nameIDs, 0);
         }
 
         // Grey an unusable, unselected row.
-        if (ItemButton[Row] != nullptr && ItemView[Row] != nullptr && ItemName[Row] != nullptr &&
-            ItemPrice[Row] != nullptr && ItemQuantity[Row] != nullptr)
+        if (m_ItemButton[row] != nullptr && m_ItemView[row] != nullptr && m_ItemName[row] != nullptr &&
+            m_ItemPrice[row] != nullptr && m_ItemQuantity[row] != nullptr)
         {
-            unsigned char bGrey = (bUsable == 0 && bSelected == 0) ? 1 : 0;
-            unsigned char Dark[4] = {0x80, 0x80, 0x80, 0xff};
-            ItemButton[Row]->SetProperty(kWinPropColour, reinterpret_cast<uintptr_t>(Dark), bGrey);
-            ItemView[Row]->SetProperty(kWinPropColour, reinterpret_cast<uintptr_t>(Dark), bGrey);
-            unsigned char Light[4] = {0xc0, 0xc0, 0xc0, 0xff};
-            ItemPrice[Row]->SetProperty(kWinPropColour, reinterpret_cast<uintptr_t>(Light), bGrey);
-            if (ArchId == 0)
-                bGrey = 1;
-            ItemName[Row]->SetProperty(kWinPropColour, reinterpret_cast<uintptr_t>(Light), bGrey);
-            if (EmptyIds != 0)
-                bGrey = 1;
-            ItemQuantity[Row]->SetProperty(kWinPropColour, reinterpret_cast<uintptr_t>(Light), bGrey);
+            unsigned char grey = (usable == 0 && selected == 0) ? 1 : 0;
+            unsigned char dark[4] = {0x80, 0x80, 0x80, 0xff};
+            m_ItemButton[row]->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(dark), grey);
+            m_ItemView[row]->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(dark), grey);
+            unsigned char light[4] = {0xc0, 0xc0, 0xc0, 0xff};
+            m_ItemPrice[row]->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(light), grey);
+            if (archID == 0)
+                grey = 1;
+            m_ItemName[row]->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(light), grey);
+            if (emptyIDs != 0)
+                grey = 1;
+            m_ItemQuantity[row]->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(light), grey);
         }
     }
 
-    ++*Counter;
-    return bSelected != 0;
+    ++*counter;
+    return selected != 0;
 }
 
-void NnInventory::BindControls()
+void CNNInventory::BindControls()
 {
     // FUN_0047b410 -- every lookup below is slot 37 (+0x94, FindChild) on this window.
-    bNeedBind = 0;
+    m_NeedBind = 0;
     CreateControls(); // +0xb4
 
-    InventoryScroll = FindChild("Inventory_Scroll");
-    PlayerCash = FindChild("PlayerCash");
-    ItemName[0] = FindChild("ItemName01");
-    ItemName[1] = FindChild("ItemName02");
-    ItemName[2] = FindChild("ItemName03");
-    ItemName[3] = FindChild("ItemName04");
-    ItemName[4] = FindChild("ItemName05");
-    ItemView[0] = FindChild("ItemView01");
-    ItemView[1] = FindChild("ItemView02");
-    ItemView[2] = FindChild("ItemView03");
-    ItemView[3] = FindChild("ItemView04");
-    ItemView[4] = FindChild("ItemView05");
-    ItemPrice[0] = FindChild("ItemPrice01");
-    ItemPrice[1] = FindChild("ItemPrice02");
-    ItemPrice[2] = FindChild("ItemPrice03");
-    ItemPrice[3] = FindChild("ItemPrice04");
-    ItemPrice[4] = FindChild("ItemPrice05");
-    ItemQuantity[0] = FindChild("ItemQuantity01");
-    ItemQuantity[1] = FindChild("ItemQuantity02");
-    ItemQuantity[2] = FindChild("ItemQuantity03");
-    ItemQuantity[3] = FindChild("ItemQuantity04");
-    ItemQuantity[4] = FindChild("ItemQuantity05");
-    ItemButton[0] = FindChild("ItemButton1");
-    ItemButton[1] = FindChild("ItemButton2");
-    ItemButton[2] = FindChild("ItemButton3");
-    ItemButton[3] = FindChild("ItemButton4");
-    ItemButton[4] = FindChild("ItemButton5");
-    ItemMesh[0] = FindChild("ItemMesh1");
-    ItemMesh[1] = FindChild("ItemMesh2");
-    ItemMesh[2] = FindChild("ItemMesh3");
-    ItemMesh[3] = FindChild("ItemMesh4");
-    ItemMesh[4] = FindChild("ItemMesh5");
-    ItemGoodDeal[0] = FindChild("ItemGoodDeal01");
-    ItemGoodDeal[1] = FindChild("ItemGoodDeal02");
-    ItemGoodDeal[2] = FindChild("ItemGoodDeal03");
-    ItemGoodDeal[3] = FindChild("ItemGoodDeal04");
-    ItemGoodDeal[4] = FindChild("ItemGoodDeal05");
-    ItemDamage[0] = FindChild("ItemDamage1");
-    ItemDamage[1] = FindChild("ItemDamage2");
-    ItemDamage[2] = FindChild("ItemDamage3");
-    ItemDamage[3] = FindChild("ItemDamage4");
-    ItemDamage[4] = FindChild("ItemDamage5");
-    EquipToggle[0] = FindChild("EquipToggle1");
-    EquipToggle[1] = FindChild("EquipToggle2");
-    EquipToggle[2] = FindChild("EquipToggle3");
-    EquipToggle[3] = FindChild("EquipToggle4");
-    EquipToggle[4] = FindChild("EquipToggle5");
+    m_InventoryScroll = FindChild("Inventory_Scroll");
+    m_PlayerCash = FindChild("PlayerCash");
+    m_ItemName[0] = FindChild("ItemName01");
+    m_ItemName[1] = FindChild("ItemName02");
+    m_ItemName[2] = FindChild("ItemName03");
+    m_ItemName[3] = FindChild("ItemName04");
+    m_ItemName[4] = FindChild("ItemName05");
+    m_ItemView[0] = FindChild("ItemView01");
+    m_ItemView[1] = FindChild("ItemView02");
+    m_ItemView[2] = FindChild("ItemView03");
+    m_ItemView[3] = FindChild("ItemView04");
+    m_ItemView[4] = FindChild("ItemView05");
+    m_ItemPrice[0] = FindChild("ItemPrice01");
+    m_ItemPrice[1] = FindChild("ItemPrice02");
+    m_ItemPrice[2] = FindChild("ItemPrice03");
+    m_ItemPrice[3] = FindChild("ItemPrice04");
+    m_ItemPrice[4] = FindChild("ItemPrice05");
+    m_ItemQuantity[0] = FindChild("ItemQuantity01");
+    m_ItemQuantity[1] = FindChild("ItemQuantity02");
+    m_ItemQuantity[2] = FindChild("ItemQuantity03");
+    m_ItemQuantity[3] = FindChild("ItemQuantity04");
+    m_ItemQuantity[4] = FindChild("ItemQuantity05");
+    m_ItemButton[0] = FindChild("ItemButton1");
+    m_ItemButton[1] = FindChild("ItemButton2");
+    m_ItemButton[2] = FindChild("ItemButton3");
+    m_ItemButton[3] = FindChild("ItemButton4");
+    m_ItemButton[4] = FindChild("ItemButton5");
+    m_ItemMesh[0] = FindChild("ItemMesh1");
+    m_ItemMesh[1] = FindChild("ItemMesh2");
+    m_ItemMesh[2] = FindChild("ItemMesh3");
+    m_ItemMesh[3] = FindChild("ItemMesh4");
+    m_ItemMesh[4] = FindChild("ItemMesh5");
+    m_ItemGoodDeal[0] = FindChild("ItemGoodDeal01");
+    m_ItemGoodDeal[1] = FindChild("ItemGoodDeal02");
+    m_ItemGoodDeal[2] = FindChild("ItemGoodDeal03");
+    m_ItemGoodDeal[3] = FindChild("ItemGoodDeal04");
+    m_ItemGoodDeal[4] = FindChild("ItemGoodDeal05");
+    m_ItemDamage[0] = FindChild("ItemDamage1");
+    m_ItemDamage[1] = FindChild("ItemDamage2");
+    m_ItemDamage[2] = FindChild("ItemDamage3");
+    m_ItemDamage[3] = FindChild("ItemDamage4");
+    m_ItemDamage[4] = FindChild("ItemDamage5");
+    m_EquipToggle[0] = FindChild("EquipToggle1");
+    m_EquipToggle[1] = FindChild("EquipToggle2");
+    m_EquipToggle[2] = FindChild("EquipToggle3");
+    m_EquipToggle[3] = FindChild("EquipToggle4");
+    m_EquipToggle[4] = FindChild("EquipToggle5");
 
-    // HitPriority is set through slot 45 in retail.
-    for (int Row = 0; Row < kNnInventoryRows; ++Row)
+    // m_HitPriority is set through slot 45 in retail.
+    for (int row = 0; row < NN_INVENTORY_ROWS; ++row)
     {
-        if (ItemGoodDeal[Row] != nullptr)
-            ItemGoodDeal[Row]->HitPriority = 100;
-        if (CargoMissionText[Row] != nullptr)
-            CargoMissionText[Row]->HitPriority = 100;
-        if (ItemDamage[Row] != nullptr)
-            ItemDamage[Row]->SetProperty(kWinPropRenderFlags, kRenderArgNoWireRender, 0);
-        if (EquipToggle[Row] != nullptr)
+        if (m_ItemGoodDeal[row] != nullptr)
+            m_ItemGoodDeal[row]->m_HitPriority = 100;
+        if (m_CargoMissionText[row] != nullptr)
+            m_CargoMissionText[row]->m_HitPriority = 100;
+        if (m_ItemDamage[row] != nullptr)
+            m_ItemDamage[row]->SetProperty(WIN_PROP_RENDER_FLAGS, RENDER_ARG_NO_WIRE_RENDER, 0);
+        if (m_EquipToggle[row] != nullptr)
         {
-            EquipToggle[Row]->HitPriority = 100;
-            EquipToggle[Row]->SetProperty(kWinPropDrawInactive, 1, 0);
+            m_EquipToggle[row]->m_HitPriority = 100;
+            m_EquipToggle[row]->SetProperty(WIN_PROP_DRAW_INACTIVE, 1, 0);
         }
-        if (ItemButton[Row] != nullptr)
-            ItemButton[Row]->SetProperty(kButtonPropGlow, 1, 0);
+        if (m_ItemButton[row] != nullptr)
+            m_ItemButton[row]->SetProperty(BUTTON_PROP_GLOW, 1, 0);
     }
 
-    InfoCardBackground = FindChild("InfoCard_Background");
-    InfoCardName = FindChild("InfoCard_Name");
-    InfoCardInfo = static_cast<RichTextWin*>(FindChild("InfoCard_Info"));
-    InfoCardClose = FindChild("InfoCard_Close");
-    InfoCardView = FindChild("InfoCard_View");
-    InfoCardScroll = FindChild("InfoCard_Scroll");
-    if (InfoCardClose != nullptr)
-        InfoCardClose->HitPriority = 100;
-    if (InfoCardView != nullptr)
+    m_InfoCardBackground = FindChild("InfoCard_Background");
+    m_InfoCardName = FindChild("InfoCard_Name");
+    m_InfoCardInfo = static_cast<CRichTextWin*>(FindChild("InfoCard_Info"));
+    m_InfoCardClose = FindChild("InfoCard_Close");
+    m_InfoCardView = FindChild("InfoCard_View");
+    m_InfoCardScroll = FindChild("InfoCard_Scroll");
+    if (m_InfoCardClose != nullptr)
+        m_InfoCardClose->m_HitPriority = 100;
+    if (m_InfoCardView != nullptr)
     {
         // +0x518; the view is a ShipViewControl.
-        ShipViewControl* const View = static_cast<ShipViewControl*>(InfoCardView);
-        View->ViewFlags = (unsigned char)(View->ViewFlags & 0x7f);
+        CShipViewControl* const view = static_cast<CShipViewControl*>(m_InfoCardView);
+        view->m_ViewFlags = (unsigned char)(view->m_ViewFlags & 0x7f);
     }
 
-    FilterWeapons = FindChild("Filter_Weapons");
-    FilterCargoBay = FindChild("Filter_CargoBay");
-    FilterEquipment = FindChild("Filter_Equipment");
-    FilterCommodity = FindChild("Filter_Commodity");
-    FilterAmmo = FindChild("Filter_Ammo");
+    m_FilterWeapons = FindChild("Filter_Weapons");
+    m_FilterCargoBay = FindChild("Filter_CargoBay");
+    m_FilterEquipment = FindChild("Filter_Equipment");
+    m_FilterCommodity = FindChild("Filter_Commodity");
+    m_FilterAmmo = FindChild("Filter_Ammo");
 
-    Ship.InfoText = FindChild("ShipView_Info");
-    Ship.Toggle = FindChild("ShipView_Toggle");
-    Ship.DamageBar = FindChild("ShipView_DamageBar");
-    Ship.NameText = FindChild("ShipView_Name");
-    Ship.Frame = FindChild("Shipview_Frame");
-    Ship.ShipView = static_cast<ShipViewControl*>(FindChild("ShipView_Control"));
+    m_Ship.m_InfoText = FindChild("ShipView_Info");
+    m_Ship.m_Toggle = FindChild("ShipView_Toggle");
+    m_Ship.m_DamageBar = FindChild("ShipView_DamageBar");
+    m_Ship.m_NameText = FindChild("ShipView_Name");
+    m_Ship.m_Frame = FindChild("Shipview_Frame");
+    m_Ship.m_ShipView = static_cast<CShipViewControl*>(FindChild("ShipView_Control"));
 
-    SetMode(G_NnInventoryLastMode, true);
+    SetMode(g_NNInventoryLastMode, true);
 
-    JettisonButton = FindChild("JettisonButton");
-    Ship.ShipArchId = GetPlayerShipArchetypeIdRetail(); // FUN_004c3e10
-    Ship.LoadShip(&GetPlayerEquipDescListRetail(), 1);  // FUN_004c4060
-    if (bDealerMode == 0)
-        Ship.ShipView->BuildHardpointList(); // FUN_00586b70
-    RefreshItemList(&Ship.Loadout, 0, 1);
+    m_JettisonButton = FindChild("JettisonButton");
+    m_Ship.m_ShipArchID = GetPlayerShipArchetypeIDRetail(); // FUN_004c3e10
+    m_Ship.LoadShip(&GetPlayerEquipDescListRetail(), 1);  // FUN_004c4060
+    if (m_DealerMode == 0)
+        m_Ship.m_ShipView->BuildHardpointList(); // FUN_00586b70
+    RefreshItemList(&m_Ship.m_Loadout, 0, 1);
 
-    PlayerTitle = FindChild("PlayerTitle");
-    if (bDealerMode == 0 && Dealer == nullptr)
-        bShowShipInfoCard = 1;
+    m_PlayerTitle = FindChild("PlayerTitle");
+    if (m_DealerMode == 0 && m_Dealer == nullptr)
+        m_ShowShipInfoCard = 1;
 }
 
-void NnInventory::ClearInfoCard()
+void CNNInventory::ClearInfoCard()
 {
     // FUN_0047e9e0. This window's own card is cleared only on a dealer.
-    if (InfoCardInfo != nullptr && bDealerMode != 0)
+    if (m_InfoCardInfo != nullptr && m_DealerMode != 0)
     {
-        InfoCardInfo->SetScrollOrigin(0, 0); // FUN_005798b0
-        InfoCardInfo->ClearContent();        // FUN_0057b370
+        m_InfoCardInfo->SetScrollOrigin(0, 0); // FUN_005798b0
+        m_InfoCardInfo->ClearContent();        // FUN_0057b370
     }
 
-    if (Dealer != nullptr && Dealer->InfoCardInfo != nullptr)
+    if (m_Dealer != nullptr && m_Dealer->m_InfoCardInfo != nullptr)
     {
-        Dealer->InfoCardInfo->SetScrollOrigin(0, 0);
-        Dealer->InfoCardInfo->ClearContent();
+        m_Dealer->m_InfoCardInfo->SetScrollOrigin(0, 0);
+        m_Dealer->m_InfoCardInfo->ClearContent();
     }
 
     // Only the first of the three dealer panes is null-tested.
-    if (InfoCardFacts != nullptr)
+    if (m_InfoCardFacts != nullptr)
     {
-        InfoCardFacts->SetScrollOrigin(0, 0);
-        InfoCardFacts->ClearContent();
-        InfoCardStats->SetScrollOrigin(0, 0);
-        InfoCardStats->ClearContent();
-        InfoCardValues->SetScrollOrigin(0, 0);
-        InfoCardValues->ClearContent();
+        m_InfoCardFacts->SetScrollOrigin(0, 0);
+        m_InfoCardFacts->ClearContent();
+        m_InfoCardStats->SetScrollOrigin(0, 0);
+        m_InfoCardStats->ClearContent();
+        m_InfoCardValues->SetScrollOrigin(0, 0);
+        m_InfoCardValues->ClearContent();
     }
 
     // Retail stores the partner dealer's +0x4e8 twice, reloading +0x360 in between.
-    ShownInfoArchId = 0;
-    if (Dealer != nullptr)
+    m_ShownInfoArchID = 0;
+    if (m_Dealer != nullptr)
     {
-        Dealer->ShownInfoArchId = 0;
-        Dealer->ShownInfoArchId = 0;
+        m_Dealer->m_ShownInfoArchID = 0;
+        m_Dealer->m_ShownInfoArchID = 0;
     }
 }
 
-void NnInventory::ShowInfoCard(unsigned ArchId, unsigned Ids)
+void CNNInventory::ShowInfoCard(unsigned archID, unsigned ids)
 {
     // FUN_0047ba90 (RET 8).
-    if (QuantityControl[0] != nullptr && (QuantityControl[0]->Flags & kWin3DVisible) != 0)
+    if (m_QuantityControl[0] != nullptr && (m_QuantityControl[0]->m_Flags & WIN3D_VISIBLE) != 0)
         return;
 
     // Borrow the partner dealer's card when this window has none.
-    if (InfoCardInfo == nullptr && Dealer != nullptr)
-        InfoCardInfo = Dealer->InfoCardInfo;
+    if (m_InfoCardInfo == nullptr && m_Dealer != nullptr)
+        m_InfoCardInfo = m_Dealer->m_InfoCardInfo;
 
-    if (ArchId == 0)
+    if (archID == 0)
     {
-        ShownInfoArchId = 0;
-        Field4e1 = 0;
-        if (Ids == 0)
+        m_ShownInfoArchID = 0;
+        m_Field4e1 = 0;
+        if (ids == 0)
         {
-            ShownInfoIds = 0;
-            if (Dealer != nullptr)
+            m_ShownInfoIDs = 0;
+            if (m_Dealer != nullptr)
             {
-                Dealer->ShownInfoArchId = 0;
-                Dealer->ShownInfoIds = 0;
+                m_Dealer->m_ShownInfoArchID = 0;
+                m_Dealer->m_ShownInfoIDs = 0;
             }
-            if (bDealerMode != 0)
+            if (m_DealerMode != 0)
             {
-                NnInventory* const Partner = static_cast<NnDealer*>(this)->Inventory;
-                Partner->ShownInfoArchId = 0;
-                Partner->ShownInfoIds = 0;
+                CNNInventory* const partner = static_cast<CNNDealer*>(this)->m_Inventory;
+                partner->m_ShownInfoArchID = 0;
+                partner->m_ShownInfoIDs = 0;
             }
             return;
         }
 
-        if (Dealer != nullptr)
+        if (m_Dealer != nullptr)
         {
-            Dealer->ShownInfoArchId = 0;
-            Dealer->ShownInfoIds = 0;
+            m_Dealer->m_ShownInfoArchID = 0;
+            m_Dealer->m_ShownInfoIDs = 0;
         }
-        if (bDealerMode != 0)
+        if (m_DealerMode != 0)
         {
-            NnInventory* const Partner = static_cast<NnDealer*>(this)->Inventory;
-            Partner->ShownInfoArchId = 0;
-            Partner->ShownInfoIds = 0;
+            CNNInventory* const partner = static_cast<CNNDealer*>(this)->m_Inventory;
+            partner->m_ShownInfoArchID = 0;
+            partner->m_ShownInfoIDs = 0;
         }
 
-        if (ShownInfoIds == Ids)
+        if (m_ShownInfoIDs == ids)
             return;
-        ShownInfoIds = Ids;
+        m_ShownInfoIDs = ids;
 
         // FUN_0057da40's result is not read.
-        RenderDisplayList Text;
+        RenderDisplayList text;
         {
-            StyleNode Style(kTextStyleBody);
-            RdlAppendNode(Text, Style.Clone());
+            CStyleNode style(TEXT_STYLE_BODY);
+            RdlAppendNode(text, style.Clone());
         }
-        LoadIdsIntoRdl(ShownInfoIds, Text);
+        LoadIDsIntoRdl(m_ShownInfoIDs, text);
 
         // The dealer panes give way to the single card; a window without them relabels its
         // title (+0x944).
-        if (InfoCardFacts != nullptr)
+        if (m_InfoCardFacts != nullptr)
         {
-            InfoCardFacts->Flags = (unsigned char)(InfoCardFacts->Flags & ~(kWin3DActive | kWin3DVisible));
-            InfoCardStats->Flags = (unsigned char)(InfoCardStats->Flags & ~(kWin3DActive | kWin3DVisible));
-            InfoCardValues->Flags = (unsigned char)(InfoCardValues->Flags & ~(kWin3DActive | kWin3DVisible));
-            InfoCardInfo->Flags = (unsigned char)(InfoCardInfo->Flags | kWin3DActive | kWin3DVisible);
+            m_InfoCardFacts->m_Flags = (unsigned char)(m_InfoCardFacts->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+            m_InfoCardStats->m_Flags = (unsigned char)(m_InfoCardStats->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+            m_InfoCardValues->m_Flags = (unsigned char)(m_InfoCardValues->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+            m_InfoCardInfo->m_Flags = (unsigned char)(m_InfoCardInfo->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
         }
-        else if (InfoCardTitle != nullptr)
+        else if (m_InfoCardTitle != nullptr)
         {
-            InfoCardTitle->SetProperty(kTextPropSetIds, 0x388, 0);
+            m_InfoCardTitle->SetProperty(TEXT_PROP_SET_IDS, 0x388, 0);
         }
 
         // The card is not null-tested here.
-        InfoCardInfo->SetScrollOrigin(0, 0); // FUN_005798b0
-        InfoCardInfo->ClearContent();        // FUN_0057b370
-        InfoCardInfo->AppendContent(Text);   // FUN_0057b3e0
+        m_InfoCardInfo->SetScrollOrigin(0, 0); // FUN_005798b0
+        m_InfoCardInfo->ClearContent();        // FUN_0057b370
+        m_InfoCardInfo->AppendContent(text);   // FUN_0057b3e0
         return;                              // FUN_0046ba90: the list goes with Text
     }
 
-    if (ShownInfoArchId == ArchId)
+    if (m_ShownInfoArchID == archID)
         return;
-    ShownInfoArchId = ArchId;
-    ShownInfoIds = 0;
-    if (Dealer != nullptr)
+    m_ShownInfoArchID = archID;
+    m_ShownInfoIDs = 0;
+    if (m_Dealer != nullptr)
     {
-        Dealer->ShownInfoArchId = 0;
-        Dealer->ShownInfoIds = 0;
+        m_Dealer->m_ShownInfoArchID = 0;
+        m_Dealer->m_ShownInfoIDs = 0;
     }
-    if (bDealerMode != 0)
+    if (m_DealerMode != 0)
     {
-        NnInventory* const Partner = static_cast<NnDealer*>(this)->Inventory;
-        Partner->ShownInfoArchId = 0;
-        Partner->ShownInfoIds = 0;
+        CNNInventory* const partner = static_cast<CNNDealer*>(this)->m_Inventory;
+        partner->m_ShownInfoArchID = 0;
+        partner->m_ShownInfoIDs = 0;
     }
 
-    int IdsName = 0;
-    int IdsFirst = 0;
-    int IdsSecond = 0;
-    bool bTradeText = false; // retail reuses the second argument's byte
+    int idsName = 0;
+    int idsFirst = 0;
+    int idsSecond = 0;
+    bool tradeText = false; // retail reuses the second argument's byte
 
-    if (bShowShipInfoCard != 0)
+    if (m_ShowShipInfoCard != 0)
     {
-        Archetype::Ship const* const ShipArch = Archetype::GetShip(ArchId);
-        if (ShipArch != nullptr)
+        Archetype::CShipArchetype const* const shipArch = Archetype::GetShip(archID);
+        if (shipArch != nullptr)
         {
-            IdsFirst = ShipArch->IdsInfo1;
-            IdsName = ShipArch->IdsName;
-            IdsSecond = ShipArch->IdsInfo;
+            idsFirst = shipArch->m_IDsInfo1;
+            idsName = shipArch->m_IDsName;
+            idsSecond = shipArch->m_IDsInfo;
 
-            if ((bDealerMode != 0 || Dealer != nullptr) && InfoCardFacts != nullptr)
+            if ((m_DealerMode != 0 || m_Dealer != nullptr) && m_InfoCardFacts != nullptr)
             {
-                // Panes 1..3: IdsInfo1..3 (+0xec / +0xf0 / +0xf4).
-                RenderDisplayList Facts;
+                // Panes 1..3: m_IDsInfo1..3 (+0xec / +0xf0 / +0xf4).
+                RenderDisplayList facts;
                 {
-                    StyleNode Style(kTextStyleBody);
-                    RdlAppendNode(Facts, Style.Clone());
+                    CStyleNode style(TEXT_STYLE_BODY);
+                    RdlAppendNode(facts, style.Clone());
                 }
-                LoadIdsIntoRdl((unsigned)ShipArch->IdsInfo1, Facts);
+                LoadIDsIntoRdl((unsigned)shipArch->m_IDsInfo1, facts);
 
                 // The single card is not null-tested.
-                InfoCardFacts->Flags = (unsigned char)(InfoCardFacts->Flags | kWin3DActive | kWin3DVisible);
-                InfoCardStats->Flags = (unsigned char)(InfoCardStats->Flags | kWin3DActive | kWin3DVisible);
-                InfoCardValues->Flags = (unsigned char)(InfoCardValues->Flags | kWin3DActive | kWin3DVisible);
-                InfoCardInfo->Flags = (unsigned char)(InfoCardInfo->Flags & ~(kWin3DActive | kWin3DVisible));
+                m_InfoCardFacts->m_Flags = (unsigned char)(m_InfoCardFacts->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
+                m_InfoCardStats->m_Flags = (unsigned char)(m_InfoCardStats->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
+                m_InfoCardValues->m_Flags = (unsigned char)(m_InfoCardValues->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
+                m_InfoCardInfo->m_Flags = (unsigned char)(m_InfoCardInfo->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
 
-                InfoCardFacts->SetScrollOrigin(0, 0);
-                InfoCardFacts->ClearContent();
-                InfoCardFacts->AppendContent(Facts);
+                m_InfoCardFacts->SetScrollOrigin(0, 0);
+                m_InfoCardFacts->ClearContent();
+                m_InfoCardFacts->AppendContent(facts);
 
-                RenderDisplayList Stats;
+                RenderDisplayList stats;
                 {
-                    StyleNode Style(kTextStyleBody);
-                    RdlAppendNode(Stats, Style.Clone());
+                    CStyleNode style(TEXT_STYLE_BODY);
+                    RdlAppendNode(stats, style.Clone());
                 }
-                LoadIdsIntoRdl((unsigned)ShipArch->IdsInfo2, Stats);
-                InfoCardStats->SetScrollOrigin(0, 0);
-                InfoCardStats->ClearContent();
-                InfoCardStats->AppendContent(Stats);
+                LoadIDsIntoRdl((unsigned)shipArch->m_IDsInfo2, stats);
+                m_InfoCardStats->SetScrollOrigin(0, 0);
+                m_InfoCardStats->ClearContent();
+                m_InfoCardStats->AppendContent(stats);
 
-                RenderDisplayList Values;
+                RenderDisplayList values;
                 {
-                    StyleNode Style(kTextStyleBody);
-                    RdlAppendNode(Values, Style.Clone());
+                    CStyleNode style(TEXT_STYLE_BODY);
+                    RdlAppendNode(values, style.Clone());
                 }
-                LoadIdsIntoRdl((unsigned)ShipArch->IdsInfo3, Values);
-                InfoCardValues->SetScrollOrigin(0, 0);
-                InfoCardValues->ClearContent();
-                InfoCardValues->AppendContent(Values);
+                LoadIDsIntoRdl((unsigned)shipArch->m_IDsInfo3, values);
+                m_InfoCardValues->SetScrollOrigin(0, 0);
+                m_InfoCardValues->ClearContent();
+                m_InfoCardValues->AppendContent(values);
 
                 // The name label is not set on this path.
                 return;
@@ -3602,106 +3602,106 @@ void NnInventory::ShowInfoCard(unsigned ArchId, unsigned Ids)
     else
     {
         // Item mode: the good's texts, else the archetype's.
-        Archetype::Equipment const* const Equip = Archetype::GetEquipment(ArchId);
-        GoodInfo const* const Good = GoodList::find_by_archetype(ArchId);
-        if (Good != nullptr)
+        Archetype::CEquipmentArchetype const* const equip = Archetype::GetEquipment(archID);
+        CGoodInfo const* const good = GoodList::FindByArchetype(archID);
+        if (good != nullptr)
         {
             // FUN_005835f0 == 1 (no hp type) asks for the trade text; retail's two out-values
             // land in stack slots overwritten next.
-            Archetype::Equipment const* OutWeapon = nullptr;
-            Archetype::Equipment const* OutShield = nullptr;
-            bTradeText = ShipViewEquipmentHpClass(ArchId, &OutWeapon, &OutShield) == 1;
-            IdsName = Good->IdsName;
-            IdsFirst = Good->IdsInfo;
+            Archetype::CEquipmentArchetype const* outWeapon = nullptr;
+            Archetype::CEquipmentArchetype const* outShield = nullptr;
+            tradeText = ShipViewEquipmentHPClass(archID, &outWeapon, &outShield) == 1;
+            idsName = good->m_IDsName;
+            idsFirst = good->m_IDsInfo;
         }
-        else if (Equip != nullptr)
+        else if (equip != nullptr)
         {
-            IdsName = Equip->IdsName;
-            IdsFirst = Equip->IdsInfo;
+            idsName = equip->m_IDsName;
+            idsFirst = equip->m_IDsInfo;
         }
     }
 
-    if (InfoCardName != nullptr)
-        InfoCardName->SetProperty(kTextPropSetIds, (uintptr_t)IdsName, 0);
+    if (m_InfoCardName != nullptr)
+        m_InfoCardName->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)idsName, 0);
 
-    if (InfoCardInfo == nullptr)
+    if (m_InfoCardInfo == nullptr)
         return;
 
-    RenderDisplayList Card;
+    RenderDisplayList card;
     {
-        StyleNode Style(kTextStyleBody);
-        RdlAppendNode(Card, Style.Clone());
+        CStyleNode style(TEXT_STYLE_BODY);
+        RdlAppendNode(card, style.Clone());
     }
-    if (IdsFirst != 0)
-        LoadIdsIntoRdl((unsigned)IdsFirst, Card);
-    if (IdsSecond != 0)
-        LoadIdsIntoRdl((unsigned)IdsSecond, Card);
+    if (idsFirst != 0)
+        LoadIDsIntoRdl((unsigned)idsFirst, card);
+    if (idsSecond != 0)
+        LoadIDsIntoRdl((unsigned)idsSecond, card);
 
     // Items with a stat table get the three panes (switch table 0x0047c72c).
-    if (bShowShipInfoCard == 0 && InfoCardFacts != nullptr)
+    if (m_ShowShipInfoCard == 0 && m_InfoCardFacts != nullptr)
     {
-        Archetype::Equipment* const Equip = Archetype::GetEquipment(ArchId);
-        if (Equip != nullptr)
+        Archetype::CEquipmentArchetype* const equip = Archetype::GetEquipment(archID);
+        if (equip != nullptr)
         {
-            int const Class = (int)Equip->get_class_type(); // vt+0x10
-            bool bTwoColumn = false;
-            switch (Class)
+            int const classValue = (int)equip->GetClassType(); // vt+0x10
+            bool twoColumn = false;
+            switch (classValue)
             {
-            case Archetype::AClassShieldGenerator:
-            case Archetype::AClassThruster:
-            case Archetype::AClassGun:
-            case Archetype::AClassMineDropper:
-            case Archetype::AClassCounterMeasureDropper:
-            case Archetype::AClassRepairKit:
-            case Archetype::AClassShieldBattery:
-            case Archetype::AClassMunition:
-            case Archetype::AClassMine:
-            case Archetype::AClassCounterMeasure:
-                bTwoColumn = true;
+            case Archetype::A_CLASS_SHIELD_GENERATOR:
+            case Archetype::A_CLASS_THRUSTER:
+            case Archetype::A_CLASS_GUN:
+            case Archetype::A_CLASS_MINE_DROPPER:
+            case Archetype::A_CLASS_COUNTER_MEASURE_DROPPER:
+            case Archetype::A_CLASS_REPAIR_KIT:
+            case Archetype::A_CLASS_SHIELD_BATTERY:
+            case Archetype::A_CLASS_MUNITION:
+            case Archetype::A_CLASS_MINE:
+            case Archetype::A_CLASS_COUNTER_MEASURE:
+                twoColumn = true;
                 break;
             default:
                 break;
             }
 
-            if (bTwoColumn)
+            if (twoColumn)
             {
                 // The info text goes to pane 1.
-                InfoCardFacts->Flags = (unsigned char)(InfoCardFacts->Flags | kWin3DActive | kWin3DVisible);
-                InfoCardStats->Flags = (unsigned char)(InfoCardStats->Flags | kWin3DActive | kWin3DVisible);
-                InfoCardValues->Flags = (unsigned char)(InfoCardValues->Flags | kWin3DActive | kWin3DVisible);
-                InfoCardInfo->Flags = (unsigned char)(InfoCardInfo->Flags & ~(kWin3DActive | kWin3DVisible));
-                InfoCardFacts->SetScrollOrigin(0, 0);
-                InfoCardFacts->ClearContent();
-                InfoCardFacts->AppendContent(Card);
+                m_InfoCardFacts->m_Flags = (unsigned char)(m_InfoCardFacts->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
+                m_InfoCardStats->m_Flags = (unsigned char)(m_InfoCardStats->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
+                m_InfoCardValues->m_Flags = (unsigned char)(m_InfoCardValues->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
+                m_InfoCardInfo->m_Flags = (unsigned char)(m_InfoCardInfo->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+                m_InfoCardFacts->SetScrollOrigin(0, 0);
+                m_InfoCardFacts->ClearContent();
+                m_InfoCardFacts->AppendContent(card);
 
                 // Pane 2: the stat labels (L"\n" is DAT_005d0254).
-                RenderDisplayList Labels;
+                RenderDisplayList labels;
                 {
-                    StyleNode Style(kTextStyleCardTitle);
-                    RdlAppendNode(Labels, Style.Clone());
+                    CStyleNode style(TEXT_STYLE_CARD_TITLE);
+                    RdlAppendNode(labels, style.Clone());
                 }
-                LoadIdsIntoRdl(IDS_INVENTORY_STATS, Labels);
-                AppendTextMaybeXmlRdl(L"\n", (unsigned)wcslen(L"\n"), Labels, false);
+                LoadIDsIntoRdl(IDS_INVENTORY_STATS, labels);
+                AppendTextMaybeXMLRdl(L"\n", (unsigned)wcslen(L"\n"), labels, false);
                 {
-                    StyleNode Style(kTextStyleBody);
-                    RdlAppendNode(Labels, Style.Clone());
+                    CStyleNode style(TEXT_STYLE_BODY);
+                    RdlAppendNode(labels, style.Clone());
                 }
-                BuildDealerEquipmentStatText(Labels, ArchId, true, false); // FUN_00484090(,,1,0)
-                InfoCardStats->SetScrollOrigin(0, 0);
-                InfoCardStats->ClearContent();
-                InfoCardStats->AppendContent(Labels);
+                BuildDealerEquipmentStatText(labels, archID, true, false); // FUN_00484090(,,1,0)
+                m_InfoCardStats->SetScrollOrigin(0, 0);
+                m_InfoCardStats->ClearContent();
+                m_InfoCardStats->AppendContent(labels);
 
                 // Pane 3: the stat values.
-                RenderDisplayList Values;
+                RenderDisplayList values;
                 {
-                    StyleNode Style(kTextStyleBody);
-                    RdlAppendNode(Values, Style.Clone());
+                    CStyleNode style(TEXT_STYLE_BODY);
+                    RdlAppendNode(values, style.Clone());
                 }
-                AppendTextMaybeXmlRdl(L"\n", (unsigned)wcslen(L"\n"), Values, false);
-                BuildDealerEquipmentStatText(Values, ArchId, false, true); // FUN_00484090(,,0,1)
-                InfoCardValues->SetScrollOrigin(0, 0);
-                InfoCardValues->ClearContent();
-                InfoCardValues->AppendContent(Values);
+                AppendTextMaybeXMLRdl(L"\n", (unsigned)wcslen(L"\n"), values, false);
+                BuildDealerEquipmentStatText(values, archID, false, true); // FUN_00484090(,,0,1)
+                m_InfoCardValues->SetScrollOrigin(0, 0);
+                m_InfoCardValues->ClearContent();
+                m_InfoCardValues->AppendContent(values);
 
                 return;
             }
@@ -3709,774 +3709,774 @@ void NnInventory::ShowInfoCard(unsigned ArchId, unsigned Ids)
     }
 
     // The single card; a window without panes relabels its title (+0x944, not null-tested).
-    if (InfoCardFacts != nullptr)
+    if (m_InfoCardFacts != nullptr)
     {
-        InfoCardFacts->Flags = (unsigned char)(InfoCardFacts->Flags & ~(kWin3DActive | kWin3DVisible));
-        InfoCardStats->Flags = (unsigned char)(InfoCardStats->Flags & ~(kWin3DActive | kWin3DVisible));
-        InfoCardValues->Flags = (unsigned char)(InfoCardValues->Flags & ~(kWin3DActive | kWin3DVisible));
-        InfoCardInfo->Flags = (unsigned char)(InfoCardInfo->Flags | kWin3DActive | kWin3DVisible);
+        m_InfoCardFacts->m_Flags = (unsigned char)(m_InfoCardFacts->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+        m_InfoCardStats->m_Flags = (unsigned char)(m_InfoCardStats->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+        m_InfoCardValues->m_Flags = (unsigned char)(m_InfoCardValues->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+        m_InfoCardInfo->m_Flags = (unsigned char)(m_InfoCardInfo->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
     }
-    else if (bShowShipInfoCard != 0)
+    else if (m_ShowShipInfoCard != 0)
     {
-        InfoCardTitle->SetProperty(kTextPropSetIds, 0x387, 0);
+        m_InfoCardTitle->SetProperty(TEXT_PROP_SET_IDS, 0x387, 0);
     }
     else
     {
-        InfoCardTitle->SetProperty(kTextPropSetIds, 0x388, 0);
+        m_InfoCardTitle->SetProperty(TEXT_PROP_SET_IDS, 0x388, 0);
     }
 
-    if (bTradeText && (bDealerMode != 0 || Dealer != nullptr))
+    if (tradeText && (m_DealerMode != 0 || m_Dealer != nullptr))
     {
         // The commodity's price at every known base.
-        AppendCommodityTradeReport(&Card, ArchId);
+        AppendCommodityTradeReport(&card, archID);
     }
-    else if (bShowShipInfoCard == 0)
+    else if (m_ShowShipInfoCard == 0)
     {
-        BuildDealerEquipmentStatText(Card, ArchId, true, true); // FUN_00484090(,,1,1)
+        BuildDealerEquipmentStatText(card, archID, true, true); // FUN_00484090(,,1,1)
     }
 
-    InfoCardInfo->SetScrollOrigin(0, 0);
-    InfoCardInfo->ClearContent();
-    InfoCardInfo->AppendContent(Card);
+    m_InfoCardInfo->SetScrollOrigin(0, 0);
+    m_InfoCardInfo->ClearContent();
+    m_InfoCardInfo->AppendContent(card);
 }
 
-void NnInventory::UpdateRowVisibility(int Count)
+void CNNInventory::UpdateRowVisibility(int count)
 {
     // FUN_0047f3e0 (RET 4).
-    bool bHideAll = false;
-    if (bDealerMode != 0 && static_cast<NnDealer*>(this)->bPreviewingShip != 0) // +0x98c
-        bHideAll = true;
+    bool hideAll = false;
+    if (m_DealerMode != 0 && static_cast<CNNDealer*>(this)->m_PreviewingShip != 0) // +0x98c
+        hideAll = true;
 
-    for (int Row = 0; Row < kNnInventoryRows; ++Row)
+    for (int row = 0; row < NN_INVENTORY_ROWS; ++row)
     {
         // Unsigned compare.
-        bool const bHide =
-            (unsigned)(FirstRow + Row) >= (unsigned)Count || bHideAll;
+        bool const hide =
+            (unsigned)(m_FirstRow + row) >= (unsigned)count || hideAll;
 
         // The price columns also hide while the partner dealer is hidden.
-        bool bHidePrice = bHide;
-        if (Dealer != nullptr && (Dealer->Flags & kWin3DVisible) == 0)
-            bHidePrice = true;
+        bool hidePrice = hide;
+        if (m_Dealer != nullptr && (m_Dealer->m_Flags & WIN3D_VISIBLE) == 0)
+            hidePrice = true;
 
         // ...and when no price applies: an own inventory next to no dealer, a commodity trader
         // (1) outside the commodity filter, an equipment dealer (3) on the commodity filter.
-        bool bNoPrice = true;
-        if (Dealer != nullptr)
+        bool noPrice = true;
+        if (m_Dealer != nullptr)
         {
-            int const TradeMode = Dealer->TradeMode;
-            if (TradeMode == kTradeModeEquipment)
+            int const tradeMode = m_Dealer->m_TradeMode;
+            if (tradeMode == TRADE_MODE_EQUIPMENT)
             {
-                if (Mode != kNnFilterCommodity)
-                    bNoPrice = false;
+                if (m_Mode != NN_FILTER_COMMODITY)
+                    noPrice = false;
             }
-            else if (TradeMode == kTradeModeCommodity)
+            else if (tradeMode == TRADE_MODE_COMMODITY)
             {
-                if (Mode == kNnFilterCommodity)
-                    bNoPrice = false;
+                if (m_Mode == NN_FILTER_COMMODITY)
+                    noPrice = false;
             }
-            if (TradeMode == kTradeModeShip)
-                bNoPrice = false;
+            if (tradeMode == TRADE_MODE_SHIP)
+                noPrice = false;
         }
-        if (bDealerMode != 0)
-            bNoPrice = false;
+        if (m_DealerMode != 0)
+            noPrice = false;
 
-        uintptr_t const HidePriceValue = (bHidePrice || bNoPrice) ? 1 : 0;
+        uintptr_t const hidePriceValue = (hidePrice || noPrice) ? 1 : 0;
 
-        if (ItemName[Row] != nullptr)
-            ItemName[Row]->SetProperty(kWinPropHide, bHide ? 1 : 0, 0);
-        if (ItemPrice[Row] != nullptr)
-            ItemPrice[Row]->SetProperty(kWinPropHide, HidePriceValue, 0);
-        if (ItemQuantity[Row] != nullptr && bHide)
-            ItemQuantity[Row]->Hide();
-        if (ItemGoodDeal[Row] != nullptr)
-            ItemGoodDeal[Row]->SetProperty(kWinPropHide, HidePriceValue, 0);
-        if (ItemDamage[Row] != nullptr)
-            ItemDamage[Row]->SetProperty(kWinPropHide, bHide ? 1 : 0, 0);
-        if (CargoMissionText[Row] != nullptr)
-            CargoMissionText[Row]->SetProperty(kWinPropHide, bHide ? 1 : 0, 0);
+        if (m_ItemName[row] != nullptr)
+            m_ItemName[row]->SetProperty(WIN_PROP_HIDE, hide ? 1 : 0, 0);
+        if (m_ItemPrice[row] != nullptr)
+            m_ItemPrice[row]->SetProperty(WIN_PROP_HIDE, hidePriceValue, 0);
+        if (m_ItemQuantity[row] != nullptr && hide)
+            m_ItemQuantity[row]->Hide();
+        if (m_ItemGoodDeal[row] != nullptr)
+            m_ItemGoodDeal[row]->SetProperty(WIN_PROP_HIDE, hidePriceValue, 0);
+        if (m_ItemDamage[row] != nullptr)
+            m_ItemDamage[row]->SetProperty(WIN_PROP_HIDE, hide ? 1 : 0, 0);
+        if (m_CargoMissionText[row] != nullptr)
+            m_CargoMissionText[row]->SetProperty(WIN_PROP_HIDE, hide ? 1 : 0, 0);
 
-        if (EquipToggle[Row] != nullptr)
+        if (m_EquipToggle[row] != nullptr)
         {
-            if (bHide || Mode == kNnFilterCommodity || Mode == kNnFilterAmmo)
-                EquipToggle[Row]->Hide();
-            if (bDealerMode != 0)
+            if (hide || m_Mode == NN_FILTER_COMMODITY || m_Mode == NN_FILTER_AMMO)
+                m_EquipToggle[row]->Hide();
+            if (m_DealerMode != 0)
             {
-                if (static_cast<NnDealer*>(this)->TradeMode != kTradeModeShip)
-                    EquipToggle[Row]->Disable();
+                if (static_cast<CNNDealer*>(this)->m_TradeMode != TRADE_MODE_SHIP)
+                    m_EquipToggle[row]->Disable();
             }
             else if (!IsPlayerDockedRetail()) // FUN_004c4810
             {
-                EquipToggle[Row]->Disable();
+                m_EquipToggle[row]->Disable();
             }
         }
 
-        if (ItemView[Row] == nullptr || ItemButton[Row] == nullptr || ItemMesh[Row] == nullptr)
+        if (m_ItemView[row] == nullptr || m_ItemButton[row] == nullptr || m_ItemMesh[row] == nullptr)
             continue;
 
-        uintptr_t const HideValue = bHide ? 1 : 0;
-        ItemButton[Row]->Show();
-        ItemMesh[Row]->SetProperty(kWinPropHide, HideValue, 0);
-        ItemView[Row]->Show();
-        ItemView[Row]->SetProperty(kWinPropDisable, HideValue, 0);
-        ItemButton[Row]->SetProperty(kWinPropDisable, HideValue, 0);
-        if (bHide)
+        uintptr_t const hideValue = hide ? 1 : 0;
+        m_ItemButton[row]->Show();
+        m_ItemMesh[row]->SetProperty(WIN_PROP_HIDE, hideValue, 0);
+        m_ItemView[row]->Show();
+        m_ItemView[row]->SetProperty(WIN_PROP_DISABLE, hideValue, 0);
+        m_ItemButton[row]->SetProperty(WIN_PROP_DISABLE, hideValue, 0);
+        if (hide)
         {
-            ItemView[Row]->SetProperty(kWinPropToolTip, 0, 0);
-            ItemButton[Row]->SetProperty(kWinPropToolTip, 0, 0);
+            m_ItemView[row]->SetProperty(WIN_PROP_TOOL_TIP, 0, 0);
+            m_ItemButton[row]->SetProperty(WIN_PROP_TOOL_TIP, 0, 0);
         }
     }
 
-    if (TradeRouteButton == nullptr || TradeRouteText == nullptr)
+    if (m_TradeRouteButton == nullptr || m_TradeRouteText == nullptr)
         return;
 
-    bool bMission = false;
-    EquipDesc const* const Selected = GetSelectedItem(); // FUN_0047e790
-    if (Selected != nullptr && Selected->bMission)
-        bMission = true;
+    bool mission = false;
+    EquipDesc const* const selected = GetSelectedItem(); // FUN_0047e790
+    if (selected != nullptr && selected->m_Mission)
+        mission = true;
 
     // IsScanner is slot 46 (true for NN_Scanner).
-    if (Mode == kNnFilterCommodity && SelectedIndex != -1 && !bMission && !IsScanner() &&
-        (QuantityControl[0] == nullptr || (QuantityControl[0]->Flags & kWin3DVisible) == 0))
+    if (m_Mode == NN_FILTER_COMMODITY && m_SelectedIndex != -1 && !mission && !IsScanner() &&
+        (m_QuantityControl[0] == nullptr || (m_QuantityControl[0]->m_Flags & WIN3D_VISIBLE) == 0))
     {
-        TradeRouteButton->Flags = (unsigned char)(TradeRouteButton->Flags | kWin3DActive | kWin3DVisible);
-        TradeRouteText->Flags = (unsigned char)(TradeRouteText->Flags | kWin3DActive | kWin3DVisible);
+        m_TradeRouteButton->m_Flags = (unsigned char)(m_TradeRouteButton->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
+        m_TradeRouteText->m_Flags = (unsigned char)(m_TradeRouteText->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
         return;
     }
 
-    TradeRouteButton->Flags = (unsigned char)(TradeRouteButton->Flags & ~(kWin3DActive | kWin3DVisible));
-    TradeRouteText->Flags = (unsigned char)(TradeRouteText->Flags & ~(kWin3DActive | kWin3DVisible));
+    m_TradeRouteButton->m_Flags = (unsigned char)(m_TradeRouteButton->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+    m_TradeRouteText->m_Flags = (unsigned char)(m_TradeRouteText->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
 }
 
-// DAT_00611a24 -- the info-card text of an empty hardpoint row, by FShipViewHpEntry::Class
+// DAT_00611a24 -- the info-card text of an empty hardpoint row, by ShipViewHPEntry::Class
 // (read only at 0x0047e03e).
-static unsigned const G_NnHpClassInfoIds[10] = {
+static unsigned const g_NNHPClassInfoIDs[10] = {
     0x38b, 0x38c, 0x394, 0x38f, 0x38d, 0x38e, 0x390, 0x391, 0x392, 0x393,
 };
 
 // The credits one unit of a used, non-combinable item changes hands for: SellSelected's formula
 // at an equipment dealer (the used unit price, P * 0.3 + 0.499999, kept unrounded and scaled by
-// health, truncated after the scaling: 0047ef6a..0047ef96) and NnLoadoutResaleValue's on a ship
+// health, truncated after the scaling: 0047ef6a..0047ef96) and NNLoadoutResaleValue's on a ship
 // dealer (the used unit price truncated first, then scaled by health: 004c701a..004c703e).
 // Retail's list (FUN_0047d2f0, 0x0047d70e) instead applies the rate and DAT_005d1910's
 // 0.49998999 to the health-scaled, truncated price, so it can show one credit more or less than
 // is paid; the port lists the price that is paid.
-static int UsedItemPrice(float MarketPrice, float Health, bool bShipTrade)
+static int UsedItemPrice(float marketPrice, float health, bool shipTrade)
 {
-    if (bShipTrade)
+    if (shipTrade)
     {
-        int const Unit = (int)((double)MarketPrice * 0.30000001192092896 +
+        int const unit = (int)((double)marketPrice * 0.30000001192092896 +
                                           0.4999989867210388);
-        return (int)((double)Health * (double)Unit);
+        return (int)((double)health * (double)unit);
     }
-    double const Unit =
-        (double)MarketPrice * 0.30000001192092896 + 0.4999989867210388;
-    return (int)((double)Health * Unit);
+    double const unit =
+        (double)marketPrice * 0.30000001192092896 + 0.4999989867210388;
+    return (int)((double)health * unit);
 }
 
-void NnInventory::RefreshItemList(EquipDescList const* List, int Arg2, unsigned char bResync)
+void CNNInventory::RefreshItemList(EquipDescList const* list, int arg2, unsigned char resync)
 {
     // FUN_0047d2f0 (RET 0xc). Arg2 is only handed on to the recursive call.
-    int const DealerTradeMode = (Dealer != nullptr) ? Dealer->TradeMode : kTradeModeNone;
+    int const dealerTradeMode = (m_Dealer != nullptr) ? m_Dealer->m_TradeMode : TRADE_MODE_NONE;
 
     // Resync with the player's loadout.
-    if (bResync != 0 && GetPlayerShipArchetypeIdRetail() != 0) // FUN_004c3e10
+    if (resync != 0 && GetPlayerShipArchetypeIDRetail() != 0) // FUN_004c3e10
     {
-        if (LastEquipRevision != (int)GetPlayerEquipRevisionRetail()) // FUN_004c4f90
+        if (m_LastEquipRevision != (int)GetPlayerEquipRevisionRetail()) // FUN_004c4f90
         {
-            bTradePending = 0;
-            LastEquipRevision = (int)GetPlayerEquipRevisionRetail();
-            if (Ship.ShipView != nullptr)
-                Ship.ShipView->LoadEquipment(&GetPlayerEquipDescListRetail()); // FUN_005850f0
-            Ship.SortFrom(&GetPlayerEquipDescListRetail()); // FUN_004c6b80
-            SelectedItem = nullptr;                          // +0x4f4
+            m_TradePending = 0;
+            m_LastEquipRevision = (int)GetPlayerEquipRevisionRetail();
+            if (m_Ship.m_ShipView != nullptr)
+                m_Ship.m_ShipView->LoadEquipment(&GetPlayerEquipDescListRetail()); // FUN_005850f0
+            m_Ship.SortFrom(&GetPlayerEquipDescListRetail()); // FUN_004c6b80
+            m_SelectedItem = nullptr;                          // +0x4f4
 
             // Next to an equipment dealer, the partner's +0x394 names the hardpoint the dealer's
             // selected good would go on (weapons / equipment filters).
-            NnDealer* const Partner = Dealer;
-            if (Partner != nullptr && Partner->TradeMode == kTradeModeEquipment && Partner->Inventory != nullptr)
+            CNNDealer* const partner = m_Dealer;
+            if (partner != nullptr && partner->m_TradeMode == TRADE_MODE_EQUIPMENT && partner->m_Inventory != nullptr)
             {
-                Partner->Inventory->PendingMountHardpoint.clear();
-                unsigned const GoodId = Partner->GetSelectedMarketGood(); // FUN_00483580
-                if (GoodId != 0 && (Partner->Mode == kNnFilterWeapons || Partner->Mode == kNnFilterEquipment))
+                partner->m_Inventory->m_PendingMountHardpoint.Clear();
+                unsigned const goodID = partner->GetSelectedMarketGood(); // FUN_00483580
+                if (goodID != 0 && (partner->m_Mode == NN_FILTER_WEAPONS || partner->m_Mode == NN_FILTER_EQUIPMENT))
                 {
-                    char const* const Hardpoint =
-                        Partner->Inventory->Ship.ShipView->FindHardpointForGood(GoodId, false); // FUN_00585f20
-                    if (Hardpoint != nullptr)
-                        Partner->Inventory->PendingMountHardpoint.Value = StringAlloc(Hardpoint, false);
+                    char const* const hardpoint =
+                        partner->m_Inventory->m_Ship.m_ShipView->FindHardpointForGood(goodID, false); // FUN_00585f20
+                    if (hardpoint != nullptr)
+                        partner->m_Inventory->m_PendingMountHardpoint.m_Value = StringAlloc(hardpoint, false);
                 }
             }
 
             // A pending good (+0x3bc) that no longer fits drops the partner dealer's selection.
             // The ship view is not null-tested here.
-            if (bCheckHardpointAfterBuy != 0)
+            if (m_CheckHardpointAfterBuy != 0)
             {
-                unsigned const PendingGood = PendingBuyGoodId;
-                bCheckHardpointAfterBuy = 0;
-                if (Ship.ShipView->FindHardpointForGood(PendingGood, false) == nullptr &&
-                    Dealer != nullptr)
-                    Dealer->ClearSelection();
+                unsigned const pendingGood = m_PendingBuyGoodID;
+                m_CheckHardpointAfterBuy = 0;
+                if (m_Ship.m_ShipView->FindHardpointForGood(pendingGood, false) == nullptr &&
+                    m_Dealer != nullptr)
+                    m_Dealer->ClearSelection();
             }
 
-            if (bCheckStockAfterBuy != 0)
+            if (m_CheckStockAfterBuy != 0)
             {
-                bCheckStockAfterBuy = 0;
-                bDeselectBoughtGoodIfEmpty = 1;
+                m_CheckStockAfterBuy = 0;
+                m_DeselectBoughtGoodIfEmpty = 1;
             }
         }
 
         // The collision groups changed: reload the hull.
-        if (LastCollisionRevision != (int)GetPlayerCollisionRevisionRetail()) // FUN_004c4fa0
+        if (m_LastCollisionRevision != (int)GetPlayerCollisionRevisionRetail()) // FUN_004c4fa0
         {
-            LastCollisionRevision = (int)GetPlayerCollisionRevisionRetail();
-            Archetype::Ship* const ShipArch = Archetype::GetShip(Ship.ShipArchId); // +0x348
-            if (ShipArch != nullptr && Ship.ShipView != nullptr)
+            m_LastCollisionRevision = (int)GetPlayerCollisionRevisionRetail();
+            Archetype::CShipArchetype* const shipArch = Archetype::GetShip(m_Ship.m_ShipArchID); // +0x348
+            if (shipArch != nullptr && m_Ship.m_ShipView != nullptr)
             {
-                Ship.ShipView->LoadEquipment(nullptr);                 // FUN_005850f0(0)
-                Ship.ShipView->SetInstance(-1, true);                  // FUN_00585380(-1, 1)
-                Ship.ShipView->LoadShip(&ShipArch->Nickname, true, true); // FUN_00585a90(+8, 1, 1)
+                m_Ship.m_ShipView->LoadEquipment(nullptr);                 // FUN_005850f0(0)
+                m_Ship.m_ShipView->SetInstance(-1, true);                  // FUN_00585380(-1, 1)
+                m_Ship.m_ShipView->LoadShip(&shipArch->m_Nickname, true, true); // FUN_00585a90(+8, 1, 1)
             }
 
-            if (Ship.ShipView != nullptr)
-                Ship.ShipView->LoadEquipment(&GetPlayerEquipDescListRetail());
-            Ship.SortFrom(&GetPlayerEquipDescListRetail());
+            if (m_Ship.m_ShipView != nullptr)
+                m_Ship.m_ShipView->LoadEquipment(&GetPlayerEquipDescListRetail());
+            m_Ship.SortFrom(&GetPlayerEquipDescListRetail());
 
-            if (DealerTradeMode == kTradeModeEquipment)
+            if (dealerTradeMode == TRADE_MODE_EQUIPMENT)
             {
-                FObjectShip* const GfShip = GfObjectShip();
-                if (GfShip != nullptr)
+                CObjectShip* const gfShip = GFObjectShip();
+                if (gfShip != nullptr)
                 {
-                    GfShip->SetEquipment(&Ship.Loadout);
-                    GfShip->RebuildModel();
+                    gfShip->SetEquipment(&m_Ship.m_Loadout);
+                    gfShip->RebuildModel();
                 }
             }
         }
     }
 
-    if (PlayerCash != nullptr)
+    if (m_PlayerCash != nullptr)
     {
-        FormatGroupedNumber(ToolTipText, (int)GetPlayerCreditsRetail(), IDS_CREDITS_DOLLAR); // FUN_004779a0(,FUN_004c4ce0(),)
-        PlayerCash->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(ToolTipText), 0);
+        FormatGroupedNumber(m_ToolTipText, (int)GetPlayerCreditsRetail(), IDS_CREDITS_DOLLAR); // FUN_004779a0(,FUN_004c4ce0(),)
+        m_PlayerCash->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_ToolTipText), 0);
     }
 
     // Every use of the market below tests it for null.
-    FClientMarket* Market = nullptr;
+    ClientMarket* market = nullptr;
     {
-        unsigned const BaseId = GetClientLocationCurrentBase();
-        if (BaseId != 0)
-            Market = GetClientLocationBaseMarket(BaseId);
+        unsigned const baseID = GetClientLocationCurrentBase();
+        if (baseID != 0)
+            market = GetClientLocationBaseMarket(baseID);
     }
-    int Counter = 0;
-    EquipDesc const* FirstSelected = nullptr;
-    GoodInfo const* FirstGood = nullptr;
-    EquipDesc const* Hovered = nullptr;
+    int counter = 0;
+    EquipDesc const* firstSelected = nullptr;
+    CGoodInfo const* firstGood = nullptr;
+    EquipDesc const* hovered = nullptr;
 
     // A ship dealer lists every filter at once.
-    bool bAllModes = false;
-    if (bDealerMode != 0 && static_cast<NnDealer*>(this)->TradeMode == kTradeModeShip)
-        bAllModes = true;
+    bool allModes = false;
+    if (m_DealerMode != 0 && static_cast<CNNDealer*>(this)->m_TradeMode == TRADE_MODE_SHIP)
+        allModes = true;
 
     // On a ship dealer, or the inventory beside one, used items are priced by the trade-in value
-    // (NnLoadoutResaleValue); everywhere else by the sale (SellSelected).
-    bool const bShipTrade = bAllModes || DealerTradeMode == kTradeModeShip;
-    int FocusCounter = -1;
-    int SelectedHpClass = -1;
+    // (NNLoadoutResaleValue); everywhere else by the sale (SellSelected).
+    bool const shipTrade = allModes || dealerTradeMode == TRADE_MODE_SHIP;
+    int focusCounter = -1;
+    int selectedHPClass = -1;
 
     // An own inventory lists the ship's hardpoints first (empty ones too).
-    if (bDealerMode == 0)
+    if (m_DealerMode == 0)
     {
-        int const HardpointCount = Ship.ShipView->GetHardpointListCount(); // FUN_00587050
-        for (int Index = 0; Index < HardpointCount; ++Index)
+        int const hardpointCount = m_Ship.m_ShipView->GetHardpointListCount(); // FUN_00587050
+        for (int index = 0; index < hardpointCount; ++index)
         {
-            FShipViewHpEntry const* const Entry = Ship.ShipView->GetHardpointListEntry(Index); // FUN_00587070
-            if (Entry == nullptr)
+            ShipViewHPEntry const* const entry = m_Ship.m_ShipView->GetHardpointListEntry(index); // FUN_00587070
+            if (entry == nullptr)
                 continue;
 
-            unsigned ArchId = 0;
-            int Price = 0;
-            int Health = 0;
-            unsigned char bShowToggle = 0;
-            unsigned char bEquipped = 0;
-            unsigned char bMission = 0;
-            int const RowMode = (Entry->Group == 1) ? 2 : 0;
+            unsigned archID = 0;
+            int price = 0;
+            int health = 0;
+            unsigned char showToggle = 0;
+            unsigned char equipped = 0;
+            unsigned char mission = 0;
+            int const rowMode = (entry->group == 1) ? 2 : 0;
 
-            CacheString Hardpoint;
-            Hardpoint.Value = StringAlloc(Entry->Name.c_str(), false);
-            EquipDesc const* const Item = List->find_equipment_item(Hardpoint);
-            GoodInfo const* Good = nullptr;
-            if (Item != nullptr)
+            CacheString hardpoint;
+            hardpoint.m_Value = StringAlloc(entry->name.c_str(), false);
+            EquipDesc const* const item = list->FindEquipmentItem(hardpoint);
+            CGoodInfo const* good = nullptr;
+            if (item != nullptr)
             {
-                bMission = Item->bMission ? 1 : 0;
-                ArchId = Item->ArchId;
-                bShowToggle = 1;
-                bEquipped = 1;
-                Health = (int)((double)Item->Health * 100.0); // DAT_005ca230
-                Good = GoodList::find_by_archetype(ArchId);
+                mission = item->m_Mission ? 1 : 0;
+                archID = item->m_ArchID;
+                showToggle = 1;
+                equipped = 1;
+                health = (int)((double)item->m_Health * 100.0); // DAT_005ca230
+                good = GoodList::FindByArchetype(archID);
 
-                if ((RowMode == Mode || bAllModes) && Counter == HoverIndex && Hovered == nullptr)
-                    Hovered = Item;
+                if ((rowMode == m_Mode || allModes) && counter == m_HoverIndex && hovered == nullptr)
+                    hovered = item;
 
                 // Transaction type (FUN_00438100) 0 or 1 prices the item; at type 0 a used,
                 // non-combinable item takes the used rate (DAT_005d0e2c / DAT_005d1910).
-                Price = 0;
-                if (Good != nullptr && Market != nullptr)
+                price = 0;
+                if (good != nullptr && market != nullptr)
                 {
-                    int const Type = ClientMarketGetTransactionType(Market, Good->Id);
-                    if (Type == TransactionBuyAndSell || Type == TransactionDemandOnly)
+                    int const type = ClientMarketGetTransactionType(market, good->m_ID);
+                    if (type == TRANSACTION_BUY_AND_SELL || type == TRANSACTION_DEMAND_ONLY)
                     {
-                        float const MarketPrice = ClientMarketGetPrice(Market, Good->Id);
-                        Price = (int)((double)MarketPrice *
-                                                 (double)Item->Health);
-                        if (Type == TransactionBuyAndSell && !Good->bCombinable &&
-                            SavedLoadout.find_equipment_item(Item->Id) != nullptr)
-                            Price = UsedItemPrice(MarketPrice, Item->Health, bShipTrade);
+                        float const marketPrice = ClientMarketGetPrice(market, good->m_ID);
+                        price = (int)((double)marketPrice *
+                                                 (double)item->m_Health);
+                        if (type == TRANSACTION_BUY_AND_SELL && !good->m_Combinable &&
+                            m_SavedLoadout.FindEquipmentItem(item->m_ID) != nullptr)
+                            price = UsedItemPrice(marketPrice, item->m_Health, shipTrade);
                     }
                 }
 
-                if (FocusEquipId != SUBOBJ_ID_NONE && Item->Id == FocusEquipId)
-                    FocusCounter = Counter;
+                if (m_FocusEquipID != SUBOBJ_ID_NONE && item->m_ID == m_FocusEquipID)
+                    focusCounter = counter;
             }
 
-            bool const bSelected = FillItemRow(&Counter, ArchId, RowMode, 1, Price, Health,
-                                               bShowToggle, bEquipped, bMission, 1, Entry->Ids,
-                                               Entry->Class, 0);
+            bool const selected = FillItemRow(&counter, archID, rowMode, 1, price, health,
+                                               showToggle, equipped, mission, 1, entry->ids,
+                                               entry->classValue, 0);
 
             // An empty hardpoint keeps its class for the info card.
-            if (FirstSelected != nullptr || !bSelected)
+            if (firstSelected != nullptr || !selected)
                 continue;
 
-            FirstSelected = Item;
-            FirstGood = Good;
-            if (ArchId == 0)
-                SelectedHpClass = Entry->Class;
+            firstSelected = item;
+            firstGood = good;
+            if (archID == 0)
+                selectedHPClass = entry->classValue;
         }
     }
 
-    for (std::list<EquipDesc>::const_iterator It = List->Items.begin(); It != List->Items.end(); ++It)
+    for (std::list<EquipDesc>::const_iterator it = list->m_Items.begin(); it != list->m_Items.end(); ++it)
     {
-        EquipDesc const* const Item = &*It;
-        GoodInfo const* const Good = GoodList::find_by_archetype(Item->ArchId);
-        int Filter = NnItemFilterMode(Item->ArchId); // FUN_0047e460
+        EquipDesc const* const item = &*it;
+        CGoodInfo const* const good = GoodList::FindByArchetype(item->m_ArchID);
+        int filter = NNItemFilterMode(item->m_ArchID); // FUN_0047e460
 
         // Commodities are not scaled by health. The used rate applies to a non-combinable item
         // in this window's saved loadout +0x3a8 (type 0 only), or -- any type -- on a ship
         // dealer to one in its partner's +0x3a8. The used price shown is the one paid
         // (UsedItemPrice).
-        int Price = 0;
-        if (Good != nullptr && Market != nullptr)
+        int price = 0;
+        if (good != nullptr && market != nullptr)
         {
-            int const Type = ClientMarketGetTransactionType(Market, Good->Id);
-            if (Type == TransactionBuyAndSell || Type == TransactionDemandOnly)
+            int const type = ClientMarketGetTransactionType(market, good->m_ID);
+            if (type == TRANSACTION_BUY_AND_SELL || type == TRANSACTION_DEMAND_ONLY)
             {
-                float const MarketPrice = ClientMarketGetPrice(Market, Good->Id);
-                if (Filter == kNnFilterCommodity)
-                    Price = (int)MarketPrice;
+                float const marketPrice = ClientMarketGetPrice(market, good->m_ID);
+                if (filter == NN_FILTER_COMMODITY)
+                    price = (int)marketPrice;
                 else
-                    Price = (int)((double)MarketPrice *
-                                             (double)Item->Health);
+                    price = (int)((double)marketPrice *
+                                             (double)item->m_Health);
 
-                bool bUsed = false;
-                if (Type == 0 && Filter != kNnFilterCommodity && !Good->bCombinable &&
-                    SavedLoadout.find_equipment_item(Item->Id) != nullptr)
-                    bUsed = true;
-                else if (bDealerMode != 0 && static_cast<NnDealer*>(this)->TradeMode == kTradeModeShip &&
-                         Filter != kNnFilterCommodity && !Good->bCombinable)
+                bool used = false;
+                if (type == 0 && filter != NN_FILTER_COMMODITY && !good->m_Combinable &&
+                    m_SavedLoadout.FindEquipmentItem(item->m_ID) != nullptr)
+                    used = true;
+                else if (m_DealerMode != 0 && static_cast<CNNDealer*>(this)->m_TradeMode == TRADE_MODE_SHIP &&
+                         filter != NN_FILTER_COMMODITY && !good->m_Combinable)
                 {
-                    NnInventory* const Partner = static_cast<NnDealer*>(this)->Inventory;
-                    if (Partner != nullptr &&
-                        Partner->SavedLoadout.find_equipment_item(Item->Id) != nullptr)
-                        bUsed = true;
+                    CNNInventory* const partner = static_cast<CNNDealer*>(this)->m_Inventory;
+                    if (partner != nullptr &&
+                        partner->m_SavedLoadout.FindEquipmentItem(item->m_ID) != nullptr)
+                        used = true;
                 }
-                if (bUsed)
-                    Price = UsedItemPrice(MarketPrice, Item->Health, bShipTrade);
+                if (used)
+                    price = UsedItemPrice(marketPrice, item->m_Health, shipTrade);
             }
         }
 
-        int const Health = (int)((double)Item->Health * 100.0);
-        unsigned char bShowToggle = 0;
-        unsigned char bEquipped = 0;
-        if (Good != nullptr && Filter != kNnFilterAmmo && Filter != kNnFilterCommodity)
+        int const health = (int)((double)item->m_Health * 100.0);
+        unsigned char showToggle = 0;
+        unsigned char equipped = 0;
+        if (good != nullptr && filter != NN_FILTER_AMMO && filter != NN_FILTER_COMMODITY)
         {
-            bEquipped = Item->bEquipped ? 1 : 0;
-            bShowToggle = 1;
+            equipped = item->m_Equipped ? 1 : 0;
+            showToggle = 1;
         }
 
-        if (bAllModes)
-            Filter = -1;
+        if (allModes)
+            filter = -1;
 
         // Mounted weapons and equipment are already on the hardpoint rows.
-        bool bSelected = false;
-        if ((Filter != kNnFilterWeapons && Filter != kNnFilterEquipment) || bEquipped == 0)
+        bool selected = false;
+        if ((filter != NN_FILTER_WEAPONS && filter != NN_FILTER_EQUIPMENT) || equipped == 0)
         {
-            if (FocusEquipId != SUBOBJ_ID_NONE && Item->Id == FocusEquipId)
-                FocusCounter = Counter;
+            if (m_FocusEquipID != SUBOBJ_ID_NONE && item->m_ID == m_FocusEquipID)
+                focusCounter = counter;
 
             // Usable: a free hardpoint for an unmounted weapon / equipment of an own inventory,
             // a launcher for ammo.
-            bool bUnusable = false;
-            if (bEquipped == 0 && bDealerMode == 0 && Good != nullptr && (Mode == kNnFilterWeapons || Mode == kNnFilterEquipment))
+            bool unusable = false;
+            if (equipped == 0 && m_DealerMode == 0 && good != nullptr && (m_Mode == NN_FILTER_WEAPONS || m_Mode == NN_FILTER_EQUIPMENT))
             {
-                if (Ship.ShipView->FindHardpointForGood(Good->Id, true) == nullptr) // FUN_00585f20
-                    bUnusable = true;
+                if (m_Ship.m_ShipView->FindHardpointForGood(good->m_ID, true) == nullptr) // FUN_00585f20
+                    unusable = true;
             }
-            else if (Mode == kNnFilterAmmo)
+            else if (m_Mode == NN_FILTER_AMMO)
             {
-                bUnusable = !NnListHasLauncherFor(List, Item->ArchId); // FUN_00482d80
+                unusable = !NNListHasLauncherFor(list, item->m_ArchID); // FUN_00482d80
             }
 
-            if ((Filter == Mode || bAllModes) && Counter == HoverIndex && Hovered == nullptr)
-                Hovered = Item;
+            if ((filter == m_Mode || allModes) && counter == m_HoverIndex && hovered == nullptr)
+                hovered = item;
 
-            bSelected = FillItemRow(&Counter, Item->ArchId, Filter, Item->Count, Price, Health,
-                                    bShowToggle, bEquipped, Item->bMission ? 1 : 0,
-                                    bUnusable ? 0 : 1, 0, 0, 0);
+            selected = FillItemRow(&counter, item->m_ArchID, filter, item->m_Count, price, health,
+                                    showToggle, equipped, item->m_Mission ? 1 : 0,
+                                    unusable ? 0 : 1, 0, 0, 0);
         }
 
-        if (FirstSelected == nullptr && bSelected)
+        if (firstSelected == nullptr && selected)
         {
-            FirstSelected = Item;
-            FirstGood = Good;
+            firstSelected = item;
+            firstGood = good;
         }
     }
 
     // Empty rows for ammo the list lacks for its launchers, once per ammo type.
-    std::vector<unsigned> ListedAmmo;
-    for (std::list<EquipDesc>::const_iterator It = List->Items.begin(); It != List->Items.end(); ++It)
+    std::vector<unsigned> listedAmmo;
+    for (std::list<EquipDesc>::const_iterator it = list->m_Items.begin(); it != list->m_Items.end(); ++it)
     {
-        EquipDesc const* const Item = &*It;
+        EquipDesc const* const item = &*it;
 
-        unsigned AmmoId = 0;
-        Archetype::Equipment* const Arch = Archetype::GetEquipment(Item->ArchId);
-        if (Arch != nullptr)
+        unsigned ammoID = 0;
+        Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(item->m_ArchID);
+        if (arch != nullptr)
         {
-            int const Class = (int)Arch->get_class_type(); // vt+0x10
-            if (Class == Archetype::AClassGun || Class == Archetype::AClassMineDropper ||
-                Class == Archetype::AClassCounterMeasureDropper)
+            int const classValue = (int)arch->GetClassType(); // vt+0x10
+            if (classValue == Archetype::A_CLASS_GUN || classValue == Archetype::A_CLASS_MINE_DROPPER ||
+                classValue == Archetype::A_CLASS_COUNTER_MEASURE_DROPPER)
             {
-                ID_String const& Projectile = static_cast<Archetype::Launcher*>(Arch)->ProjectileArchetype; // +0x98
-                if (!Projectile.IsEmpty())
-                    AmmoId = Projectile.Id;
+                IDString const& projectile = static_cast<Archetype::CLauncherArchetype*>(arch)->m_ProjectileArchetype; // +0x98
+                if (!projectile.IsEmpty())
+                    ammoID = projectile.m_ID;
             }
         }
-        if (AmmoId == 0)
+        if (ammoID == 0)
             continue;
 
-        if (List->find_matching_cargo(AmmoId, 0, 1.0f) != nullptr)
+        if (list->FindMatchingCargo(ammoID, 0, 1.0f) != nullptr)
             continue;
 
-        bool bListed = false;
-        for (size_t Seen = 0; Seen < ListedAmmo.size(); ++Seen)
+        bool listed = false;
+        for (size_t seen = 0; seen < listedAmmo.size(); ++seen)
         {
-            if (ListedAmmo[Seen] == AmmoId)
+            if (listedAmmo[seen] == ammoID)
             {
-                bListed = true;
+                listed = true;
                 break;
             }
         }
-        if (bListed)
+        if (listed)
             continue;
 
         // The hovered row is the launcher's.
-        if ((Mode == kNnFilterAmmo || bAllModes) && Counter == HoverIndex && Hovered == nullptr)
-            Hovered = Item;
+        if ((m_Mode == NN_FILTER_AMMO || allModes) && counter == m_HoverIndex && hovered == nullptr)
+            hovered = item;
 
-        bool const bSelected = FillItemRow(&Counter, AmmoId, 1, 0, 0, 100, 0, 0, 0, 0, 0, 0, 1);
+        bool const selected = FillItemRow(&counter, ammoID, 1, 0, 0, 100, 0, 0, 0, 0, 0, 0, 1);
 
-        ListedAmmo.push_back(AmmoId);
+        listedAmmo.push_back(ammoID);
 
         // Selecting it selects a stand-in item of that ammo (+0x94c).
-        if (FirstSelected == nullptr && bSelected)
+        if (firstSelected == nullptr && selected)
         {
-            EmptyAmmoStandIn.set_arch_id(AmmoId);
-            FirstSelected = &EmptyAmmoStandIn;
-            FirstGood = GoodList::find_by_archetype(AmmoId);
+            m_EmptyAmmoStandIn.SetArchID(ammoID);
+            firstSelected = &m_EmptyAmmoStandIn;
+            firstGood = GoodList::FindByArchetype(ammoID);
         }
     }
 
     // FirstGood is not null-tested.
-    bSelectedSellable = 0;
-    if (FirstSelected != nullptr && !FirstSelected->bEquipped && Market != nullptr)
+    m_SelectedSellable = 0;
+    if (firstSelected != nullptr && !firstSelected->m_Equipped && market != nullptr)
     {
-        int const Type = ClientMarketGetTransactionType(Market, FirstGood->Id);
-        if (Type == TransactionBuyAndSell || Type == TransactionDemandOnly)
-            bSelectedSellable = 1;
+        int const type = ClientMarketGetTransactionType(market, firstGood->m_ID);
+        if (type == TRANSACTION_BUY_AND_SELL || type == TRANSACTION_DEMAND_ONLY)
+            m_SelectedSellable = 1;
     }
 
-    HoveredCargoVolume = 0;
-    if (Hovered != nullptr)
+    m_HoveredCargoVolume = 0;
+    if (hovered != nullptr)
     {
-        HoveredCargoVolume = (int)Hovered->get_cargo_space_occupied();
-        if ((Mode == kNnFilterWeapons || Mode == kNnFilterEquipment) && (bDealerMode != 0 || Hovered->bEquipped))
-            HoveredCargoVolume = 0;
+        m_HoveredCargoVolume = (int)hovered->GetCargoSpaceOccupied();
+        if ((m_Mode == NN_FILTER_WEAPONS || m_Mode == NN_FILTER_EQUIPMENT) && (m_DealerMode != 0 || hovered->m_Equipped))
+            m_HoveredCargoVolume = 0;
     }
 
-    UpdateRowVisibility(Counter); // FUN_0047f3e0
+    UpdateRowVisibility(counter); // FUN_0047f3e0
 
     // Retail then calls LAB_0053e4a0 (an empty `RET 4`) on &+0x330.
 
-    if (JettisonButton != nullptr)
+    if (m_JettisonButton != nullptr)
     {
-        unsigned char bMission = 0;
-        unsigned char bLootable = 0;
-        unsigned char bEquipped = 0;
-        if (FirstSelected != nullptr)
+        unsigned char mission = 0;
+        unsigned char lootable = 0;
+        unsigned char equipped = 0;
+        if (firstSelected != nullptr)
         {
-            bMission = FirstSelected->bMission ? 1 : 0;
-            bEquipped = FirstSelected->bEquipped ? 1 : 0;
-            Archetype::Equipment* const Arch = Archetype::GetEquipment(FirstSelected->ArchId);
-            if (Arch != nullptr)
-                bLootable = Arch->bLootable ? 1 : 0; // +0x6c
+            mission = firstSelected->m_Mission ? 1 : 0;
+            equipped = firstSelected->m_Equipped ? 1 : 0;
+            Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(firstSelected->m_ArchID);
+            if (arch != nullptr)
+                lootable = arch->m_Lootable ? 1 : 0; // +0x6c
         }
         // Disabled while the jettison cooldown (+0x914) runs.
-        bool bDisabled = true;
-        if (SelectedIndex != -1 && bEquipped == 0 && !(JettisonCooldown > 0.0f) && bMission == 0 &&
-            bLootable != 0 && FirstSelected != &EmptyAmmoStandIn)
-            bDisabled = false;
-        JettisonButton->SetProperty(kWinPropDisable, bDisabled ? 1 : 0, 0);
+        bool disabled = true;
+        if (m_SelectedIndex != -1 && equipped == 0 && !(m_JettisonCooldown > 0.0f) && mission == 0 &&
+            lootable != 0 && firstSelected != &m_EmptyAmmoStandIn)
+            disabled = false;
+        m_JettisonButton->SetProperty(WIN_PROP_DISABLE, disabled ? 1 : 0, 0);
     }
 
-    if (Ship.DamageBar != nullptr)
+    if (m_Ship.m_DamageBar != nullptr)
     {
-        int const ShipHealth = (int)((double)GetPlayerHealthScaleRetail() *
+        int const shipHealth = (int)((double)GetPlayerHealthScaleRetail() *
                                                 100.0); // FUN_004c4f70, DAT_005ca230
-        Ship.DamageBar->SetProperty(kBarPropFill, 100, (uintptr_t)ShipHealth);
+        m_Ship.m_DamageBar->SetProperty(BAR_PROP_FILL, 100, (uintptr_t)shipHealth);
     }
 
     // The row count changed: select the focused item, rescale the scroll bar, keep the focus
     // on the page, then build the list again.
-    if (Counter != LastRowCount)
+    if (counter != m_LastRowCount)
     {
-        SelectedIndex = -1;
-        if (FocusCounter != -1)
-            SelectedIndex = FocusCounter;
-        if (InventoryScroll != nullptr)
-            InventoryScroll->SetProperty(kScrollPropSetRange, 0, (uintptr_t)(Counter - 1));
+        m_SelectedIndex = -1;
+        if (focusCounter != -1)
+            m_SelectedIndex = focusCounter;
+        if (m_InventoryScroll != nullptr)
+            m_InventoryScroll->SetProperty(SCROLL_PROP_SET_RANGE, 0, (uintptr_t)(counter - 1));
 
         // Unsigned compares.
-        if (FocusCounter != -1)
+        if (focusCounter != -1)
         {
-            if ((unsigned)FocusCounter > (unsigned)(FirstRow + 4))
-                FirstRow = FocusCounter - 4;
-            if ((unsigned)FirstRow > (unsigned)FocusCounter)
-                FirstRow = FocusCounter;
-            if (InventoryScroll != nullptr)
-                InventoryScroll->SetProperty(kScrollPropSetValue, (uintptr_t)FirstRow, 0);
+            if ((unsigned)focusCounter > (unsigned)(m_FirstRow + 4))
+                m_FirstRow = focusCounter - 4;
+            if ((unsigned)m_FirstRow > (unsigned)focusCounter)
+                m_FirstRow = focusCounter;
+            if (m_InventoryScroll != nullptr)
+                m_InventoryScroll->SetProperty(SCROLL_PROP_SET_VALUE, (uintptr_t)m_FirstRow, 0);
         }
 
         // No gap below the last row.
-        if (FirstRow != 0 &&
-            (unsigned)(FirstRow + 5) > (unsigned)Counter)
+        if (m_FirstRow != 0 &&
+            (unsigned)(m_FirstRow + 5) > (unsigned)counter)
         {
-            if ((unsigned)Counter > 5)
-                FirstRow = Counter - 5;
+            if ((unsigned)counter > 5)
+                m_FirstRow = counter - 5;
             else
-                FirstRow = 0;
-            if (InventoryScroll != nullptr)
-                InventoryScroll->SetProperty(kScrollPropSetValue, (uintptr_t)FirstRow, 0);
+                m_FirstRow = 0;
+            if (m_InventoryScroll != nullptr)
+                m_InventoryScroll->SetProperty(SCROLL_PROP_SET_VALUE, (uintptr_t)m_FirstRow, 0);
         }
 
-        LastRowCount = Counter;
-        RefreshItemList(List, Arg2, bResync);
+        m_LastRowCount = counter;
+        RefreshItemList(list, arg2, resync);
     }
 
     // +0x4e0 (the card shows the ship) holds on an own inventory with no dealer and no
     // selection; any selection here or on the partner dealer clears it on all three windows.
-    if (SelectedIndex != -1 || (Dealer != nullptr && Dealer->SelectedIndex != -1))
+    if (m_SelectedIndex != -1 || (m_Dealer != nullptr && m_Dealer->m_SelectedIndex != -1))
     {
-        bShowShipInfoCard = 0;
-        if (Dealer != nullptr)
-            Dealer->bShowShipInfoCard = 0;
-        if (bDealerMode != 0)
-            static_cast<NnDealer*>(this)->Inventory->bShowShipInfoCard = 0;
+        m_ShowShipInfoCard = 0;
+        if (m_Dealer != nullptr)
+            m_Dealer->m_ShowShipInfoCard = 0;
+        if (m_DealerMode != 0)
+            static_cast<CNNDealer*>(this)->m_Inventory->m_ShowShipInfoCard = 0;
     }
-    if (bDealerMode == 0 && Dealer == nullptr && SelectedIndex == -1)
-        bShowShipInfoCard = 1;
+    if (m_DealerMode == 0 && m_Dealer == nullptr && m_SelectedIndex == -1)
+        m_ShowShipInfoCard = 1;
 
-    if (bShowShipInfoCard != 0)
+    if (m_ShowShipInfoCard != 0)
     {
-        ShowInfoCard(Ship.ShipArchId, 0);
+        ShowInfoCard(m_Ship.m_ShipArchID, 0);
     }
-    else if (!bAllModes && SelectedIndex != -1)
+    else if (!allModes && m_SelectedIndex != -1)
     {
-        if (SelectedHpClass != -1)
-            ShowInfoCard(0, G_NnHpClassInfoIds[SelectedHpClass]); // DAT_00611a24
-        else if (FirstSelected != nullptr)
-            ShowInfoCard(FirstSelected->ArchId, 0);
+        if (selectedHPClass != -1)
+            ShowInfoCard(0, g_NNHPClassInfoIDs[selectedHPClass]); // DAT_00611a24
+        else if (firstSelected != nullptr)
+            ShowInfoCard(firstSelected->m_ArchID, 0);
         else
             ShowInfoCard(0, 0);
     }
-    else if (SelectedIndex == -1 && Dealer != nullptr && Dealer->SelectedIndex == -1)
+    else if (m_SelectedIndex == -1 && m_Dealer != nullptr && m_Dealer->m_SelectedIndex == -1)
     {
-        if (Dealer->TradeMode == kTradeModeShip)
+        if (m_Dealer->m_TradeMode == TRADE_MODE_SHIP)
             ShowInfoCard(0, IDS_SHIP_DEALER_TRANSFER_HELP);
         else
             ClearInfoCard(); // FUN_0047e9e0
     }
 
-    FocusEquipId = SUBOBJ_ID_NONE;
+    m_FocusEquipID = SUBOBJ_ID_NONE;
 }
 
-bool NnInventory::HasEquippedOfClass(unsigned ArchId) const
+bool CNNInventory::HasEquippedOfClass(unsigned archID) const
 {
     // FUN_0047fb40 (RET 4).
-    Archetype::Equipment* const Arch = Archetype::GetEquipment(ArchId);
-    if (Arch == nullptr)
+    Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(archID);
+    if (arch == nullptr)
         return false;
-    Archetype::AClassType const Class = Arch->get_class_type();
-    for (std::list<EquipDesc>::const_iterator It = Ship.Loadout.Items.begin();
-         It != Ship.Loadout.Items.end(); ++It)
+    Archetype::AClassType const aClassType = arch->GetClassType();
+    for (std::list<EquipDesc>::const_iterator it = m_Ship.m_Loadout.m_Items.begin();
+         it != m_Ship.m_Loadout.m_Items.end(); ++it)
     {
-        EquipDesc const& Item = *It;
-        Archetype::Equipment* const ItemArch = Archetype::GetEquipment(Item.ArchId);
-        if (ItemArch == nullptr)
+        EquipDesc const& item = *it;
+        Archetype::CEquipmentArchetype* const itemArch = Archetype::GetEquipment(item.m_ArchID);
+        if (itemArch == nullptr)
             continue;
-        if (ItemArch->get_class_type() == Class && Item.bEquipped)
+        if (itemArch->GetClassType() == aClassType && item.m_Equipped)
             return true;
     }
     return false;
 }
 
-EquipDesc* NnInventory::GetSelectedItem()
+EquipDesc* CNNInventory::GetSelectedItem()
 {
     // FUN_0047e790.
-    if (SelectedIndex == -1)
+    if (m_SelectedIndex == -1)
     {
-        SelectedItem = nullptr;
+        m_SelectedItem = nullptr;
         return nullptr;
     }
-    if (SelectedItem != nullptr)
-        return SelectedItem;
+    if (m_SelectedItem != nullptr)
+        return m_SelectedItem;
 
     // A dealer (+0x35c) in trade mode 2 (+0x978) lists every mode.
-    unsigned char bAllModes = 0;
-    if (bDealerMode != 0 && static_cast<NnDealer*>(this)->TradeMode == kTradeModeShip)
-        bAllModes = 1;
+    unsigned char allModes = 0;
+    if (m_DealerMode != 0 && static_cast<CNNDealer*>(this)->m_TradeMode == TRADE_MODE_SHIP)
+        allModes = 1;
 
-    int Counter = 0;
-    if (bDealerMode == 0)
+    int counter = 0;
+    if (m_DealerMode == 0)
     {
         // The ship view's hardpoint rows first: group 1 (+0x18) belongs to mode 2, every other
         // group to mode 0.
-        int const Count = Ship.ShipView->GetHardpointListCount(); // FUN_00587050
-        for (int Index = 0; Index < Count; ++Index)
+        int const count = m_Ship.m_ShipView->GetHardpointListCount(); // FUN_00587050
+        for (int index = 0; index < count; ++index)
         {
-            FShipViewHpEntry const* const Entry = Ship.ShipView->GetHardpointListEntry(Index); // FUN_00587070
-            if (Entry == nullptr)
+            ShipViewHPEntry const* const entry = m_Ship.m_ShipView->GetHardpointListEntry(index); // FUN_00587070
+            if (entry == nullptr)
                 continue;
-            int const RowMode = (Entry->Group == 1) ? 2 : 0;
-            if (bAllModes == 0 && RowMode != Mode)
+            int const rowMode = (entry->group == 1) ? 2 : 0;
+            if (allModes == 0 && rowMode != m_Mode)
                 continue;
-            CacheString Hardpoint;
-            Hardpoint.Value = StringAlloc(Entry->Name.c_str(), false);
-            EquipDesc* const Found = Ship.Loadout.find_equipment_item(Hardpoint);
-            if (bAllModes != 0 || RowMode == Mode)
+            CacheString hardpoint;
+            hardpoint.m_Value = StringAlloc(entry->name.c_str(), false);
+            EquipDesc* const found = m_Ship.m_Loadout.FindEquipmentItem(hardpoint);
+            if (allModes != 0 || rowMode == m_Mode)
             {
-                if (Counter == SelectedIndex)
+                if (counter == m_SelectedIndex)
                 {
-                    SelectedItem = Found;
-                    return Found;
+                    m_SelectedItem = found;
+                    return found;
                 }
             }
-            ++Counter;
+            ++counter;
         }
     }
 
     // Then the loadout's items of the mode; a mounted item counts only outside modes 0 and 2,
     // whose mounted rows came from the hardpoint list above.
-    for (std::list<EquipDesc>::iterator It = Ship.Loadout.Items.begin();
-         It != Ship.Loadout.Items.end(); ++It)
+    for (std::list<EquipDesc>::iterator it = m_Ship.m_Loadout.m_Items.begin();
+         it != m_Ship.m_Loadout.m_Items.end(); ++it)
     {
-        EquipDesc* const Item = &*It;
-        int const Filter = NnItemFilterMode(Item->ArchId); // FUN_0047e460
-        if (Filter == kNnFilterNone)
+        EquipDesc* const item = &*it;
+        int const filter = NNItemFilterMode(item->m_ArchID); // FUN_0047e460
+        if (filter == NN_FILTER_NONE)
             continue;
-        if (bAllModes == 0 && Filter != Mode)
+        if (allModes == 0 && filter != m_Mode)
             continue;
-        if (Item->bEquipped && (Mode == kNnFilterWeapons || Mode == kNnFilterEquipment))
+        if (item->m_Equipped && (m_Mode == NN_FILTER_WEAPONS || m_Mode == NN_FILTER_EQUIPMENT))
             continue;
-        if (Counter == SelectedIndex)
+        if (counter == m_SelectedIndex)
         {
-            SelectedItem = Item;
-            return Item;
+            m_SelectedItem = item;
+            return item;
         }
-        ++Counter;
+        ++counter;
     }
-    return SelectedItem;
+    return m_SelectedItem;
 }
 
-void NnInventoryOpenDealer(int TradeMode, FNnInventoryResultFn ResultFn, void* ResultArg,
-                           unsigned ShipPackage)
+void NNInventoryOpenDealer(int tradeMode, NNInventoryResultFn resultFn, void* resultArg,
+                           unsigned shipPackage)
 {
     // FUN_00477ab0 (cdecl).
     if (Win3DFindByName("NN_Dealer") != nullptr)
         return;
 
     // Made anew when there is none or it carries flag 4.
-    Win3D* Window = Win3DFindByName("NN_Inventory");
-    bool bCreated = false;
-    if (Window == nullptr || (Window->Flags & kWin3DUnregistered) != 0)
+    CWin3D* window = Win3DFindByName("NN_Inventory");
+    bool created = false;
+    if (window == nullptr || (window->m_Flags & WIN3D_UNREGISTERED) != 0)
     {
-        Window = WinFactoryCreate("NN_Inventory", "NN_Inventory", NnMainButtonGetPanelButton(USER_INVENTORY),
+        window = WinFactoryCreate("NN_Inventory", "NN_Inventory", NNMainButtonGetPanelButton(USER_INVENTORY),
                                   nullptr);
-        if (Window == nullptr)
+        if (window == nullptr)
             return;
-        Window->Flags = (unsigned char)(Window->Flags & ~(kWin3DActive | kWin3DVisible));
-        bCreated = true;
+        window->m_Flags = (unsigned char)(window->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+        created = true;
     }
 
     // {-0.64, 0.33, -1.288}.
-    Vector const PanelOrigin = {NnFloatBits(0xbf23d70a), NnFloatBits(0x3ea8f5c3),
-                                NnFloatBits(0xbfa4dd2f)};
-    NnMainButtonSetPanelOrigin(USER_INVENTORY, &PanelOrigin);
+    Vector const panelOrigin = {NNFloatBits(0xbf23d70a), NNFloatBits(0x3ea8f5c3),
+                                NNFloatBits(0xbfa4dd2f)};
+    NNMainButtonSetPanelOrigin(USER_INVENTORY, &panelOrigin);
     // FUN_0045dcb0 on DAT_0066d3f0 (not null-tested).
-    G_NnMainButton->SetInfoCardLayout();
+    g_NNMainButton->SetInfoCardLayout();
 
-    NnInventory* const Inventory = static_cast<NnInventory*>(Window->AsWinControl());
+    CNNInventory* const inventory = static_cast<CNNInventory*>(window->AsWinControl());
 
-    Win3D* const DealerWindow =
-        WinFactoryCreate("NN_Dealer", "NN_Dealer", Inventory->Parent, nullptr);
-    if (DealerWindow != nullptr)
+    CWin3D* const dealerWindow =
+        WinFactoryCreate("NN_Dealer", "NN_Dealer", inventory->parent, nullptr);
+    if (dealerWindow != nullptr)
     {
-        DealerWindow->Flags = (unsigned char)(DealerWindow->Flags & ~(kWin3DActive | kWin3DVisible));
-        Inventory->Dealer = static_cast<NnDealer*>(DealerWindow->AsWinControl());
-        Inventory->SetProperty(kInvPropSetTradeMode, (uintptr_t)TradeMode, 0);
+        dealerWindow->m_Flags = (unsigned char)(dealerWindow->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+        inventory->m_Dealer = static_cast<CNNDealer*>(dealerWindow->AsWinControl());
+        inventory->SetProperty(INV_PROP_SET_TRADE_MODE, (uintptr_t)tradeMode, 0);
         // The dealer is not null-tested here.
-        Inventory->Dealer->BindControls();
-        if (bCreated)
-            Inventory->BindControls();
-        if (Inventory->Dealer != nullptr)
+        inventory->m_Dealer->BindControls();
+        if (created)
+            inventory->BindControls();
+        if (inventory->m_Dealer != nullptr)
         {
-            Inventory->Dealer->Inventory = Inventory; // +0x974
-            Inventory->Dealer->Flags = (unsigned char)(Inventory->Dealer->Flags & ~(kWin3DActive | kWin3DVisible));
+            inventory->m_Dealer->m_Inventory = inventory; // +0x974
+            inventory->m_Dealer->m_Flags = (unsigned char)(inventory->m_Dealer->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
         }
     }
 
-    Inventory->SetProperty(kInvPropOpen, reinterpret_cast<uintptr_t>(ResultArg),
-                           reinterpret_cast<uintptr_t>(ResultFn));
-    Inventory->SetProperty(kInvPropShowShipPackage, (uintptr_t)ShipPackage, 0);
+    inventory->SetProperty(INV_PROP_OPEN, reinterpret_cast<uintptr_t>(resultArg),
+                           reinterpret_cast<uintptr_t>(resultFn));
+    inventory->SetProperty(INV_PROP_SHOW_SHIP_PACKAGE, (uintptr_t)shipPackage, 0);
 }
 
-void NnInventoryOpenShipDealer(int Index, FNnInventoryResultFn ResultFn, void* ResultArg)
+void NNInventoryOpenShipDealer(int index, NNInventoryResultFn resultFn, void* resultArg)
 {
     // FUN_00477bf0 (cdecl). Opens the ship dealer on the Index-th ship (category 3) of the
     // current base's market, else the first.
-    FClientMarket* const Market = GetClientLocationBaseMarket(GetClientLocationCurrentBase());
-    std::list<FClientMarketGood const*> Goods;
-    ClientMarketCollectCategory(Market, &Goods, 3); // FUN_00437f70
+    ClientMarket* const market = GetClientLocationBaseMarket(GetClientLocationCurrentBase());
+    std::list<ClientMarketGood const*> goods;
+    ClientMarketCollectCategory(market, &goods, 3); // FUN_00437f70
 
-    if (Goods.empty())
+    if (goods.empty())
         return;
-    FClientMarketGood const* Good = Goods.front();
-    int Position = 0;
-    for (std::list<FClientMarketGood const*>::const_iterator It = Goods.begin();
-         It != Goods.end(); ++It)
+    ClientMarketGood const* good = goods.front();
+    int position = 0;
+    for (std::list<ClientMarketGood const*>::const_iterator it = goods.begin();
+         it != goods.end(); ++it)
     {
-        if (Position == Index)
+        if (position == index)
         {
-            Good = *It;
+            good = *it;
             break;
         }
-        ++Position;
+        ++position;
     }
 
-    NnInventoryOpenDealer(kTradeModeShip, ResultFn, ResultArg, Good->Info.GoodId);
+    NNInventoryOpenDealer(TRADE_MODE_SHIP, resultFn, resultArg, good->info.goodID);
 }

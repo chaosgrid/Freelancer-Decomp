@@ -2,7 +2,7 @@
 // database that tunes the renderer to an adapter, driver, OS and machine (flconfigdatabase.txt).
 //
 // The adapter identifier and caps keep their D3D8 shape (Rp9D3d8Types.h), so the database sees
-// the same fields as in retail. FMgsdbDatabase is the 0x584-byte match object.
+// the same fields as in retail. MgsdbDatabase is the 0x584-byte match object.
 //
 // Retail: rp8.dll, the MGSDB code.
 
@@ -14,80 +14,80 @@
 #include <string>
 #include <vector>
 
-class FMgsdbDatabase;
+class MgsdbDatabase;
 
 // One 0x20-byte record of a record set: name string +0x00, value string +0x10.
-struct FMgsdbRecord
+struct MgsdbRecord
 {
-    std::string Name;
-    std::string Value;
+    std::string name;
+    std::string value;
 };
 
 // FUN_06d22810 (operator new(0x14)): a vector of records (+0x4..+0xC) and its owner (+0x10).
 // The database's live set sits at object+0x18; every "propertyset" definition gets its own.
-struct FMgsdbRecordSet
+struct MgsdbRecordSet
 {
-    explicit FMgsdbRecordSet(FMgsdbDatabase* InOwner);
+    explicit MgsdbRecordSet(MgsdbDatabase* inOwner);
 
     // FUN_06d22851: overwrite the value of the record whose name _stricmp-matches, else append.
-    void Insert(const char* Name, const char* Value);
+    void Insert(const char* name, const char* value);
     // FUN_06d22bdf: strncpy the value of the record whose name _stricmp-matches into Out.
-    bool Find(const char* Name, char* Out, size_t OutSize) const;
+    bool Find(const char* name, char* out, size_t outSize) const;
 
-    std::vector<FMgsdbRecord> Records;
-    FMgsdbDatabase* Owner;
+    std::vector<MgsdbRecord> m_Records;
+    MgsdbDatabase* m_Owner;
 };
 
 // FUN_06d23e0a ("if <key> <op> <value>"): the kind of the key on the left, the comparison
 // operator and, for the "os" key, the value (its keywords win95 .. winxp).
-enum EMgsdbIfKind
+enum MgsdbIfKind
 {
-    kMgsdbKindNumber = 0, // cpuspeed, ram, videoram, subsysid, revision and the caps keys
-    kMgsdbKindGuid = 1,   // "guid"
-    kMgsdbKindDriver = 2, // "driver" (A.B.C.D)
-    kMgsdbKindOs = 3      // "os"
+    MGSDB_KIND_NUMBER = 0, // cpuspeed, ram, videoram, subsysid, revision and the caps keys
+    MGSDB_KIND_GUID = 1,   // "guid"
+    MGSDB_KIND_DRIVER = 2, // "driver" (A.B.C.D)
+    MGSDB_KIND_OS = 3      // "os"
 };
 
-enum EMgsdbIfOp
+enum MgsdbIfOp
 {
-    kMgsdbOpEq = 0,  // == =
-    kMgsdbOpNe = 1,  // != <>
-    kMgsdbOpGt = 2,  // >
-    kMgsdbOpLt = 3,  // <
-    kMgsdbOpGe = 4,  // >= =>
-    kMgsdbOpLe = 5,  // <= =<
-    kMgsdbOpAnd = 6  // & (bit test)
+    MGSDB_OP_EQ = 0,  // == =
+    MGSDB_OP_NE = 1,  // != <>
+    MGSDB_OP_GT = 2,  // >
+    MGSDB_OP_LT = 3,  // <
+    MGSDB_OP_GE = 4,  // >= =>
+    MGSDB_OP_LE = 5,  // <= =<
+    MGSDB_OP_AND = 6  // & (bit test)
 };
 
-enum EMgsdbOs
+enum MgsdbOs
 {
-    kMgsdbOsWin95 = 0,
-    kMgsdbOsWin98 = 1,
-    kMgsdbOsWin98Se = 2,
-    kMgsdbOsWinMe = 3,
-    kMgsdbOsWin2k = 4,
-    kMgsdbOsWinXp = 5
+    MGSDB_OS_WIN95 = 0,
+    MGSDB_OS_WIN98 = 1,
+    MGSDB_OS_WIN98_SE = 2,
+    MGSDB_OS_WIN_ME = 3,
+    MGSDB_OS_WIN2K = 4,
+    MGSDB_OS_WIN_XP = 5
 };
 
 // The 0x584-byte match object (vtable 06d5eaf4). Field offsets are the retail ones.
-class FMgsdbDatabase
+class MgsdbDatabase
 {
 public:
     // FUN_06d27d63: operator new(0x584) + FUN_06d25e9a.
-    static FMgsdbDatabase* Create();
+    static MgsdbDatabase* Create();
 
-    FMgsdbDatabase();  // FUN_06d25e9a
-    ~FMgsdbDatabase(); // FUN_06d26172
+    MgsdbDatabase();  // FUN_06d25e9a
+    ~MgsdbDatabase(); // FUN_06d26172
 
     // Slot 0, FUN_06d25808.
-    bool Load(const char* Path, const FRp9Identifier8* Ident, const FRp9Caps8* Caps,
-              unsigned long Ram, unsigned long VideoRam, unsigned long CpuSpeed);
+    bool Load(const char* path, const Rp9Identifier8* ident, const Rp9Caps8* caps,
+              unsigned long ram, unsigned long videoRam, unsigned long cpuSpeed);
     // Slot 1, FUN_06d27da0: destroy + operator delete.
     void Destroy();
     // Slot 2, FUN_06d27ff0.
-    FMgsdbRecordSet* GetRecords();
+    MgsdbRecordSet* GetRecords();
     // Slot 3, FUN_06d22c93: the record set of a propertyset definition, or null.
-    FMgsdbRecordSet* FindPropertySet(const char* Name);
+    MgsdbRecordSet* FindPropertySet(const char* name);
     // Slot 7, FUN_06d28010: +0x30 (written by the device match of FUN_06d26b14).
     const char* GetDeviceName() const;
     // Slot 8, FUN_06d28050: +0x40 (written by the vendor match of FUN_06d26b14).
@@ -101,14 +101,14 @@ private:
     // Scanner primitives.
     void SkipLine();                          // FUN_06d22ed0
     void SkipWhite();                         // FUN_06d22f4d
-    void SetError(const char* Message);       // FUN_06d22f85
+    void SetError(const char* message);       // FUN_06d22f85
     int ReadHexDigit();                       // FUN_06d233dd
     unsigned long ReadNumber();               // FUN_06d234a6
     const char* ReadQuoted();                 // FUN_06d23639
-    const char* ReadFlag(FMgsdbRecordSet* Target); // FUN_06d236f4
-    unsigned long ReadGuidWord();             // FUN_06d23cc9
-    unsigned long ReadGuidWordSwapped();      // FUN_06d23d5f
-    bool Match(const char* Keyword) const;    // FUN_06d23d9b
+    const char* ReadFlag(MgsdbRecordSet* target); // FUN_06d236f4
+    unsigned long ReadGUIDWord();             // FUN_06d23cc9
+    unsigned long ReadGUIDWordSwapped();      // FUN_06d23d5f
+    bool Match(const char* keyword) const;    // FUN_06d23d9b
     const char* EvaluateIf();                 // FUN_06d23e0a
 
     // Passes of Load.
@@ -116,28 +116,28 @@ private:
     bool ReadLeadingApplyToAll();             // FUN_06d26627
     bool ReadVendorDevice();                  // FUN_06d26b14
     bool ReadTrailingApplyToAll();            // FUN_06d26699
-    bool ReadBlock(FMgsdbRecordSet* Target);  // FUN_06d27198
+    bool ReadBlock(MgsdbRecordSet* target);  // FUN_06d27198
 
-    char* Buffer_;                  // +0x04
-    const char* Cursor_;            // +0x08
-    const char* End_;               // +0x0C
-    const char* LineStart_;         // +0x10
-    unsigned long Line_;            // +0x14
-    FMgsdbRecordSet* Records_;      // +0x18
-    bool bError_;                   // +0x1C
-    std::string Error_;             // +0x20
-    std::string DeviceName_;        // +0x30
-    std::string VendorName_;        // +0x40
-    unsigned long CpuSpeed_;        // +0x50
-    unsigned long Ram_;             // +0x54
-    unsigned long VideoRam_;        // +0x58
-    FRp9Identifier8 Ident_;         // +0x5C (D3DADAPTER_IDENTIFIER8 shape)
-    FRp9Caps8 Caps_;                // +0x488 (D3DCAPS8 shape)
+    char* m_Buffer;                  // +0x04
+    const char* m_Cursor;            // +0x08
+    const char* m_End;               // +0x0C
+    const char* m_LineStart;         // +0x10
+    unsigned long m_Line;            // +0x14
+    MgsdbRecordSet* m_Records;      // +0x18
+    bool m_ErrorFlag;                   // +0x1C
+    std::string m_Error;             // +0x20
+    std::string m_DeviceName;        // +0x30
+    std::string m_VendorName;        // +0x40
+    unsigned long m_CPUSpeed;        // +0x50
+    unsigned long m_Ram;             // +0x54
+    unsigned long m_VideoRam;        // +0x58
+    Rp9Identifier8 m_Ident;         // +0x5C (D3DADAPTER_IDENTIFIER8 shape)
+    Rp9Caps8 m_Caps;                // +0x488 (D3DCAPS8 shape)
     // +0x55C: propertyset name -> its record set (owned; deleted by the destructor).
-    std::map<std::string, FMgsdbRecordSet*> PropertySets_;
+    std::map<std::string, MgsdbRecordSet*> m_PropertySets;
     // +0x570: OverallGraphicDetail value -> the record set that set it (not owned).
-    std::map<std::string, FMgsdbRecordSet*> DetailSets_;
+    std::map<std::string, MgsdbRecordSet*> m_DetailSets;
 };
 
 // FUN_06d27cd7 (cdecl): every record of Source is inserted into Target (FUN_06d22851).
-void MgsdbReplay(FMgsdbRecordSet* Target, const FMgsdbRecordSet* Source);
+void MgsdbReplay(MgsdbRecordSet* target, const MgsdbRecordSet* source);

@@ -37,16 +37,16 @@ float GetFadeTarget();
 float GetFadeDuration();
 
 // FUN_00412050. Aim at a new level at the given speed, leaving the colour alone.
-void SetFadeTarget(float Target, float Speed);
+void SetFadeTarget(float target, float speed);
 
 // FUN_00412070. Put the level AND the target at Level immediately, stop animating, and reset the
 // colour to the default. This is the hard cut every scene change uses -- and every one of its
 // nine call sites passes 1.0f, i.e. "cut to a covered screen".
-void SetFadeImmediate(float Level);
+void SetFadeImmediate(float level);
 
 // FUN_004120d0. Fade IN (target 0) over one second, resetting the colour. bStartOpaque forces
 // the level to 1.0 first, so the fade starts from a covered screen rather than wherever it was.
-void FadeIn(bool bStartOpaque);
+void FadeIn(bool startOpaque);
 
 // FUN_00412170. Fade OUT (target 1) over one second from a clear screen, resetting the colour.
 void FadeOut();
@@ -54,14 +54,14 @@ void FadeOut();
 // FUN_004121d0 / FUN_004122a0. The same two fades with a colour and a duration. A duration that
 // is not strictly positive is ignored and the previous one kept -- retail's guard is
 // `if (0.0 < Duration)`, so zero and negatives both fall through to the old value.
-void FadeInColoured(const float* Colour3, float Duration, bool bStartOpaque);
-void FadeOutColoured(const float* Colour3, float Duration);
+void FadeInColoured(const float* colour3, float duration, bool startOpaque);
+void FadeOutColoured(const float* colour3, float duration);
 
 // FUN_00412360. Advances the level. Two quirks worth knowing, both reproduced:
 //   * the first tick after any setter advances by ZERO seconds (the bSkipStep flag), so a fade
 //     never eats the frame it was started on;
 //   * every other tick is clamped to 0.1 seconds, so a long stall cannot jump the fade.
-void UpdateFade(float DeltaSeconds);
+void UpdateFade(float deltaSeconds);
 
 // The colour currently being faded to, three floats. Read-only view of 0x006164f0.
 const float* GetFadeColour();
@@ -76,4 +76,4 @@ const float* GetFadeColour();
 // Draws nothing at all when the level is not strictly positive. Callers: the space frame
 // LAB_0054b000 (the active space camera, through AsCamera) and FUN_00558c10 (the room camera).
 struct ICamera;
-void DrawFade(ICamera* Cam);
+void DrawFade(ICamera* cam);

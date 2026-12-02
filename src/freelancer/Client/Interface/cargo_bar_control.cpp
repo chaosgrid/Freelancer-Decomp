@@ -4,11 +4,11 @@
 
 #include "Interface/cargo_bar_control.h"
 
-#include "Common/Fonts/ids_strings.h"      // GetIdsStringWWithRawFallback (FUN_004347e0)
-#include "NeuroNet/Controls/nn_ui_pulse.h"      // G_HudChromeColorRgba (DAT_00679bb4)
+#include "Common/Fonts/ids_strings.h"      // GetIDsStringWWithRawFallback (FUN_004347e0)
+#include "NeuroNet/Controls/nn_ui_pulse.h"      // g_HUDChromeColorRGBA (DAT_00679bb4)
 #include "Space/Environment/star_sphere.h"      // Win3DBindModelview (FUN_00422690)
-#include "Interface/tooltip_hover.h"    // FToolTipHoverInfo, NnToolTipFeedHover (FUN_004be370)
-#include "Interface/win3d_engine_submit.h" // Win3DRayHitsAabbHalfExtents (FUN_005a1130)
+#include "Interface/tooltip_hover.h"    // ToolTipHoverInfo, NNToolTipFeedHover (FUN_004be370)
+#include "Interface/win3d_engine_submit.h" // Win3DRayHitsAABBHalfExtents (FUN_005a1130)
 #include "Interface/win3d_immediate.h"
 #include "Interface/win_factory.h"
 
@@ -21,61 +21,61 @@
 #include <string.h>
 #include <wchar.h>
 
-WINFACTORY<CargoBarControl> G_CargoBarControlFactory("CargoBarControl");
+CWinfactory<CCargoBarControl> g_CargoBarControlFactory("CargoBarControl");
 
 namespace
 {
     // DAT_00679b4c -- SetOrientation's lazily acquired 3DMathEngine.
-    I3DMathEngine* G_CargoBarMath = nullptr;
+    CI3DMathEngine* g_CargoBarMath = nullptr;
 
-    void SetIdentity9(Matrix* M)
+    void SetIdentity9(Matrix* m)
     {
-        MatrixSetIdentity(*M);
+        MatrixSetIdentity(*m);
     }
 } // namespace
 
-// The start values after the FToolTipHoverInfo constructor. Retail leaves +0x48..+0x5f as
+// The start values after the ToolTipHoverInfo constructor. Retail leaves +0x48..+0x5f as
 // stack garbage; the port's constructor zeroes them.
-void ToolTipHoverInit(FToolTipHoverInfo* Info)
+void ToolTipHoverInit(ToolTipHoverInfo* info)
 {
-    Info->Ids = -1;
-    Info->IdsAlt = 0;
-    Info->AuxField = 0;
-    Info->bLive = 0;
+    info->m_IDs = -1;
+    info->m_IDsAlt = 0;
+    info->m_AuxField = 0;
+    info->m_Live = 0;
 }
 
 // FUN_004142a0(Length + 1) then wcsncpy + NUL.
-void ToolTipHoverSetCaption(FToolTipHoverInfo* Info, wchar_t const* Text)
+void ToolTipHoverSetCaption(ToolTipHoverInfo* info, wchar_t const* text)
 {
-    unsigned const Length = (unsigned)wcslen(Text);
-    unsigned const Need = Length + 1;
-    if (Need > Info->CaptionCapacity)
+    unsigned const length = (unsigned)wcslen(text);
+    unsigned const need = length + 1;
+    if (need > info->m_CaptionCapacity)
     {
-        if (Info->CaptionW != nullptr)
+        if (info->m_CaptionW != nullptr)
         {
-            Info->CaptionW = static_cast<wchar_t*>(realloc(Info->CaptionW, Need * sizeof(wchar_t)));
+            info->m_CaptionW = static_cast<wchar_t*>(realloc(info->m_CaptionW, need * sizeof(wchar_t)));
         }
         else
         {
-            Info->CaptionW = static_cast<wchar_t*>(malloc(Need * sizeof(wchar_t)));
-            Info->CaptionW[0] = L'\0';
+            info->m_CaptionW = static_cast<wchar_t*>(malloc(need * sizeof(wchar_t)));
+            info->m_CaptionW[0] = L'\0';
         }
-        Info->CaptionCapacity = Need;
+        info->m_CaptionCapacity = need;
     }
-    wcsncpy(Info->CaptionW, Text, Length);
-    Info->CaptionW[Length] = L'\0';
+    wcsncpy(info->m_CaptionW, text, length);
+    info->m_CaptionW[length] = L'\0';
 }
 
 // FUN_00444ee0, the record's destructor: the Font::String at +0x10, then the caption buffer at
-// +0x08. Runs as ~FToolTipHoverInfo, so the stack records below need no teardown call.
-void FToolTipHoverInfo::Destroy()
+// +0x08. Runs as ~ToolTipHoverInfo, so the stack records below need no teardown call.
+void ToolTipHoverInfo::Destroy()
 {
-    Text.Destroy();
-    if (CaptionW != nullptr)
+    m_Text.Destroy();
+    if (m_CaptionW != nullptr)
     {
-        free(CaptionW);
-        CaptionW = nullptr;
-        CaptionCapacity = 0;
+        free(m_CaptionW);
+        m_CaptionW = nullptr;
+        m_CaptionCapacity = 0;
     }
 }
 
@@ -83,455 +83,455 @@ namespace
 {
 
     // One filled quad in the current colour, z = 0, in the vertex order of every quad in Draw.
-    void DrawBarQuad(float X0, float Y0, float Width, float Height)
+    void DrawBarQuad(float x0, float y0, float width, float height)
     {
-        Win3DBegin(kWin3DQuads);
-        float const X1 = X0 + Width;
-        float const Y1 = Y0 + Height;
-        Win3DVertex3f(X0, Y0, 0.0f);
-        Win3DVertex3f(X1, Y0, 0.0f);
-        Win3DVertex3f(X1, Y1, 0.0f);
-        Win3DVertex3f(X0, Y1, 0.0f);
+        Win3DBegin(WIN3D_QUADS);
+        float const x1 = x0 + width;
+        float const y1 = y0 + height;
+        Win3DVertex3f(x0, y0, 0.0f);
+        Win3DVertex3f(x1, y0, 0.0f);
+        Win3DVertex3f(x1, y1, 0.0f);
+        Win3DVertex3f(x0, y1, 0.0f);
         Win3DEnd();
     }
 }
 
-CargoBarControl::CargoBarControl()
+CCargoBarControl::CCargoBarControl()
 {
     // FUN_0055e930, in store order.
-    Color[3] = 0;
-    Color[2] = 0;
-    Color[1] = 0;
-    Color[0] = 0;
-    HighlightColor[3] = 0;
-    HighlightColor[2] = 0;
-    HighlightColor[1] = 0;
-    HighlightColor[0] = 0;
-    Capacity = 0.0f;
-    Used = 0.0f;
-    TailSegment = 0.0f;
-    HeadSegment = 0.0f;
-    bHorizontal = 0;
-    bHovered = 0;
-    Field34b = 0;
-    bToolTip = 0;
-    ToolTip2Ids = 0;
-    bBorder = 1;
-    bShow = 1;
+    m_Color[3] = 0;
+    m_Color[2] = 0;
+    m_Color[1] = 0;
+    m_Color[0] = 0;
+    m_HighlightColor[3] = 0;
+    m_HighlightColor[2] = 0;
+    m_HighlightColor[1] = 0;
+    m_HighlightColor[0] = 0;
+    m_Capacity = 0.0f;
+    m_Used = 0.0f;
+    m_TailSegment = 0.0f;
+    m_HeadSegment = 0.0f;
+    m_Horizontal = 0;
+    m_Hovered = 0;
+    m_Field34b = 0;
+    m_ToolTip = 0;
+    m_ToolTip2IDs = 0;
+    m_Border = 1;
+    m_Show = 1;
     // After the vptrs the segment colour becomes 0xff,0xff,0,0xff.
-    HighlightColor[2] = 0;
-    HighlightColor[0] = 0xff;
-    HighlightColor[1] = 0xff;
-    HighlightColor[3] = 0xff;
+    m_HighlightColor[2] = 0;
+    m_HighlightColor[0] = 0xff;
+    m_HighlightColor[1] = 0xff;
+    m_HighlightColor[3] = 0xff;
     Pad34e[0] = 0;
     Pad34e[1] = 0;
 }
 
-int CargoBarControl::GetHitPriority()
+int CCargoBarControl::GetHitPriority()
 {
     // LAB_0055e9e0.
     return 0x64;
 }
 
-void CargoBarControl::RefreshAttachment()
+void CCargoBarControl::RefreshAttachment()
 {
     // FUN_00401e90 (empty): the bar does not re-attach to a hardpoint.
 }
 
-void CargoBarControl::GetAttachOrientation(Matrix* OutOrientation)
+void CCargoBarControl::GetAttachOrientation(Matrix* outOrientation)
 {
     // LAB_0055ea20 (RET 4). Retail also returns the out pointer; the port's slot is void.
-    Matrix Identity;
-    SetIdentity9(&Identity);
-    Matrix const* Source = &Identity;
-    if (Parent != nullptr && Parent->AsWinControl() != nullptr)
-        Source = &AttachOrientation;
-    *OutOrientation = *Source;
+    Matrix identity;
+    SetIdentity9(&identity);
+    Matrix const* source = &identity;
+    if (parent != nullptr && parent->AsWinControl() != nullptr)
+        source = &attachOrientation;
+    *outOrientation = *source;
 }
 
-void CargoBarControl::GetAttachPosition(Vector* OutPosition)
+void CCargoBarControl::GetAttachPosition(Vector* outPosition)
 {
     // FUN_0055eaf0 (RET 4).
-    if (Parent != nullptr && Parent->AsWinControl() != nullptr)
+    if (parent != nullptr && parent->AsWinControl() != nullptr)
     {
-        *OutPosition = AttachPosition;
+        *outPosition = attachPosition;
         return;
     }
-    *OutPosition = {0.0f, 0.0f, 0.0f};
+    *outPosition = {0.0f, 0.0f, 0.0f};
 }
 
-bool CargoBarControl::Create(Win3D* NewParent, void* Data)
+bool CCargoBarControl::Create(CWin3D* newParent, void* data)
 {
     // LAB_0055eb40 (RET 8): Win3D's Create, then the INI keys.
-    bool const bResult = Win3D::Create(NewParent, nullptr);
-    INI_Reader* const Ini = static_cast<INI_Reader*>(Data);
-    if (Ini == nullptr || !bResult)
-        return bResult;
+    bool const result = CWin3D::Create(newParent, nullptr);
+    INIReader* const ini = static_cast<INIReader*>(data);
+    if (ini == nullptr || !result)
+        return result;
 
-    while (Ini->read_value())
+    while (ini->ReadValue())
     {
-        if (Ini->is_value("mesh"))
+        if (ini->IsValue("mesh"))
         {
-            SetMesh(Ini->get_value_string(), 0);
+            SetMesh(ini->GetValueString(), 0);
         }
         // "offset" is tested even after "mesh" matched.
-        if (Ini->is_value("offset"))
+        if (ini->IsValue("offset"))
         {
-            float const Y = (float)Ini->get_value_float(1);
-            float const X = (float)Ini->get_value_float(0);
-            float const Z = (float)Ini->get_value_float(2);
-            Offset = {X, Y, Z};
+            float const y = (float)ini->GetValueFloat(1);
+            float const x = (float)ini->GetValueFloat(0);
+            float const z = (float)ini->GetValueFloat(2);
+            m_Offset = {x, y, z};
             continue;
         }
-        if (Ini->is_value("hardpoint"))
+        if (ini->IsValue("hardpoint"))
         {
             // The NEW parent's hardpoint; neither +0x1d0 nor +0x328 is written.
-            SetIdentity9(&AttachOrientation);
-            AttachPosition.z = 0.0f;
-            AttachPosition.y = 0.0f;
-            AttachPosition.x = 0.0f;
-            if (NewParent == nullptr)
+            SetIdentity9(&attachOrientation);
+            attachPosition.z = 0.0f;
+            attachPosition.y = 0.0f;
+            attachPosition.x = 0.0f;
+            if (newParent == nullptr)
                 continue;
-            WinControl* const ParentControl = NewParent->AsWinControl();
-            if (ParentControl == nullptr)
+            CWinControl* const parentControl = newParent->AsWinControl();
+            if (parentControl == nullptr)
                 continue;
-            ParentControl->GetHardpointTransform(Ini->get_value_string(), &AttachXform);
+            parentControl->GetHardpointTransform(ini->GetValueString(), &attachXform);
             continue;
         }
-        if (Ini->is_value("mouse_size"))
+        if (ini->IsValue("mouse_size"))
         {
-            float const Y = (float)Ini->get_value_float(1);
-            float const X = (float)Ini->get_value_float(0);
-            float const Z = (float)Ini->get_value_float(2);
-            HalfExtents = {X, Y, Z};
+            float const y = (float)ini->GetValueFloat(1);
+            float const x = (float)ini->GetValueFloat(0);
+            float const z = (float)ini->GetValueFloat(2);
+            m_HalfExtents = {x, y, z};
             continue;
         }
-        if (Ini->is_value("horizontal"))
+        if (ini->IsValue("horizontal"))
         {
-            bHorizontal = (Ini->get_value_float(0) != 0.0) ? 1 : 0;
+            m_Horizontal = (ini->GetValueFloat(0) != 0.0) ? 1 : 0;
             continue;
         }
-        if (Ini->is_value("tooltip"))
+        if (ini->IsValue("tooltip"))
         {
-            bToolTip = (Ini->get_value_float(0) != 0.0) ? 1 : 0;
+            m_ToolTip = (ini->GetValueFloat(0) != 0.0) ? 1 : 0;
             continue;
         }
-        if (Ini->is_value("tooltip2"))
+        if (ini->IsValue("tooltip2"))
         {
-            ToolTip2Ids = (int)Ini->get_value_float(0);
-            bToolTip = 1;
+            m_ToolTip2IDs = (int)ini->GetValueFloat(0);
+            m_ToolTip = 1;
             continue;
         }
-        if (Ini->is_value("color"))
+        if (ini->IsValue("color"))
         {
             // Components 2, 1, 0 are read first, then 3.
-            double const V2 = Ini->get_value_float(2);
-            double const V1 = Ini->get_value_float(1);
-            double const V0 = Ini->get_value_float(0);
-            unsigned char Rgba[4];
-            Rgba[0] = (unsigned char)(int)V0;
-            Rgba[1] = (unsigned char)(int)V1;
-            Rgba[2] = (unsigned char)(int)V2;
-            Rgba[3] = (unsigned char)(int)Ini->get_value_float(3);
-            memcpy(Color, Rgba, sizeof(Color));
+            double const v2 = ini->GetValueFloat(2);
+            double const v1 = ini->GetValueFloat(1);
+            double const v0 = ini->GetValueFloat(0);
+            unsigned char rgba[4];
+            rgba[0] = (unsigned char)(int)v0;
+            rgba[1] = (unsigned char)(int)v1;
+            rgba[2] = (unsigned char)(int)v2;
+            rgba[3] = (unsigned char)(int)ini->GetValueFloat(3);
+            memcpy(m_Color, rgba, sizeof(m_Color));
             continue;
         }
-        if (!Ini->is_value("color_highlight"))
+        if (!ini->IsValue("color_highlight"))
             continue;
 
-        double const V2 = Ini->get_value_float(2);
-        double const V1 = Ini->get_value_float(1);
-        double const V0 = Ini->get_value_float(0);
-        unsigned char Rgba[4];
-        Rgba[0] = (unsigned char)(int)V0;
-        Rgba[1] = (unsigned char)(int)V1;
-        Rgba[2] = (unsigned char)(int)V2;
-        Rgba[3] = (unsigned char)(int)Ini->get_value_float(3);
-        memcpy(HighlightColor, Rgba, sizeof(HighlightColor));
+        double const v2 = ini->GetValueFloat(2);
+        double const v1 = ini->GetValueFloat(1);
+        double const v0 = ini->GetValueFloat(0);
+        unsigned char rgba[4];
+        rgba[0] = (unsigned char)(int)v0;
+        rgba[1] = (unsigned char)(int)v1;
+        rgba[2] = (unsigned char)(int)v2;
+        rgba[3] = (unsigned char)(int)ini->GetValueFloat(3);
+        memcpy(m_HighlightColor, rgba, sizeof(m_HighlightColor));
     }
-    return bResult;
+    return result;
 }
 
-void CargoBarControl::Init(char const* MeshPath, Vector const* NewOffset, char const* Hardpoint,
-                           Vector const* NewHalfExtents, unsigned char bNewHorizontal,
-                           int NewToolTip2Ids, unsigned NewColor, unsigned NewHighlightColor)
+void CCargoBarControl::Init(char const* meshPath, Vector const* newOffset, char const* hardpoint,
+                           Vector const* newHalfExtents, unsigned char newHorizontal,
+                           int newToolTip2IDs, unsigned newColor, unsigned newHighlightColor)
 {
     // FUN_0055ee80 (RET 0x20).
-    SetMesh(MeshPath, 0);
-    Offset = *NewOffset;
-    if (Hardpoint != nullptr)
+    SetMesh(meshPath, 0);
+    m_Offset = *newOffset;
+    if (hardpoint != nullptr)
     {
-        SetIdentity9(&AttachOrientation);
-        AttachPosition.z = 0.0f;
-        AttachPosition.y = 0.0f;
-        AttachPosition.x = 0.0f;
-        if (Parent != nullptr)
+        SetIdentity9(&attachOrientation);
+        attachPosition.z = 0.0f;
+        attachPosition.y = 0.0f;
+        attachPosition.x = 0.0f;
+        if (parent != nullptr)
         {
-            WinControl* const ParentControl = Parent->AsWinControl();
-            if (ParentControl != nullptr)
-                ParentControl->GetHardpointTransform(Hardpoint, &AttachXform);
+            CWinControl* const parentControl = parent->AsWinControl();
+            if (parentControl != nullptr)
+                parentControl->GetHardpointTransform(hardpoint, &attachXform);
         }
     }
-    HalfExtents = *NewHalfExtents;
-    bHorizontal = bNewHorizontal;
-    ToolTip2Ids = NewToolTip2Ids;
-    bToolTip = (NewToolTip2Ids != 0) ? 1 : 0;
-    memcpy(Color, &NewColor, sizeof(Color));
-    memcpy(HighlightColor, &NewHighlightColor, sizeof(HighlightColor));
+    m_HalfExtents = *newHalfExtents;
+    m_Horizontal = newHorizontal;
+    m_ToolTip2IDs = newToolTip2IDs;
+    m_ToolTip = (newToolTip2IDs != 0) ? 1 : 0;
+    memcpy(m_Color, &newColor, sizeof(m_Color));
+    memcpy(m_HighlightColor, &newHighlightColor, sizeof(m_HighlightColor));
 }
 
-void CargoBarControl::Draw()
+void CCargoBarControl::Draw()
 {
     // LAB_0055ef60.
-    if (bShow == 0)
+    if (m_Show == 0)
         return;
 
-    WinControl::Draw();
+    CWinControl::Draw();
 
-    Transform Matrix;
-    Matrix.Rotation = Orientation;
-    Matrix.Translation.x = Position.x + Offset.x;
-    Matrix.Translation.y = Position.y + Offset.y;
-    Matrix.Translation.z = Position.z + Offset.z;
-    Win3DBindModelview(nullptr, &Matrix);
-    Win3DDisable(kWin3DTexture2D);
-    Win3DDisable(kWin3DDepthTest);
+    Transform matrix;
+    matrix.rotation = orientation;
+    matrix.translation.x = position.x + m_Offset.x;
+    matrix.translation.y = position.y + m_Offset.y;
+    matrix.translation.z = position.z + m_Offset.z;
+    Win3DBindModelview(nullptr, &matrix);
+    Win3DDisable(WIN3D_TEXTURE2D);
+    Win3DDisable(WIN3D_DEPTH_TEST);
 
-    unsigned char Chrome[4];
-    memcpy(Chrome, G_HudChromeColorRgba, sizeof(Chrome));
-    unsigned char Segment[4];
-    memcpy(Segment, HighlightColor, sizeof(Segment));
+    unsigned char chrome[4];
+    memcpy(chrome, g_HUDChromeColorRGBA, sizeof(chrome));
+    unsigned char segment[4];
+    memcpy(segment, m_HighlightColor, sizeof(segment));
 
     // Nothing but the border when Capacity == 0.
-    if (Capacity != 0.0f)
+    if (m_Capacity != 0.0f)
     {
-        float const Width2 = HalfExtents.x + HalfExtents.x;
-        float const Height2 = HalfExtents.y + HalfExtents.y;
+        float const width2 = m_HalfExtents.x + m_HalfExtents.x;
+        float const height2 = m_HalfExtents.y + m_HalfExtents.y;
 
-        if (bHorizontal != 0)
+        if (m_Horizontal != 0)
         {
-            if (Width2 != 0.0f)
+            if (width2 != 0.0f)
             {
                 // The head segment from the left edge.
-                float HeadLength = 0.0f;
-                if (HeadSegment != 0.0f)
+                float headLength = 0.0f;
+                if (m_HeadSegment != 0.0f)
                 {
-                    HeadLength = HeadSegment / Capacity * Width2;
-                    Win3DColor4ub(Segment[0], Segment[1], Segment[2], 0xff);
-                    DrawBarQuad(-HalfExtents.x, -HalfExtents.y, HeadLength, Height2);
+                    headLength = m_HeadSegment / m_Capacity * width2;
+                    Win3DColor4Ub(segment[0], segment[1], segment[2], 0xff);
+                    DrawBarQuad(-m_HalfExtents.x, -m_HalfExtents.y, headLength, height2);
                 }
 
                 // The tail segment ends at Used. Unlike the head, it scales through a double
                 // reciprocal, as retail.
-                double const Inverse = 1.0 / Capacity;
-                float const UsedLength = (float)(Inverse * Used * Width2);
-                float TailLength = 0.0f;
-                if (TailSegment != 0.0f)
+                double const inverse = 1.0 / m_Capacity;
+                float const usedLength = (float)(inverse * m_Used * width2);
+                float tailLength = 0.0f;
+                if (m_TailSegment != 0.0f)
                 {
-                    TailLength = (float)(Inverse * TailSegment * Width2);
-                    Win3DColor4ub(Segment[0], Segment[1], Segment[2], 0xff);
-                    float const TailStart = UsedLength - HalfExtents.x - TailLength;
-                    DrawBarQuad(TailStart, -HalfExtents.y, TailLength, Height2);
+                    tailLength = (float)(inverse * m_TailSegment * width2);
+                    Win3DColor4Ub(segment[0], segment[1], segment[2], 0xff);
+                    float const tailStart = usedLength - m_HalfExtents.x - tailLength;
+                    DrawBarQuad(tailStart, -m_HalfExtents.y, tailLength, height2);
                 }
 
-                float const FillLength = UsedLength - HeadLength - TailLength;
-                Win3DColor4ub(Color[0], Color[1], Color[2], Color[3]);
-                DrawBarQuad(HeadLength - HalfExtents.x, -HalfExtents.y, FillLength, Height2);
+                float const fillLength = usedLength - headLength - tailLength;
+                Win3DColor4Ub(m_Color[0], m_Color[1], m_Color[2], m_Color[3]);
+                DrawBarQuad(headLength - m_HalfExtents.x, -m_HalfExtents.y, fillLength, height2);
             }
         }
-        else if (Height2 != 0.0f)
+        else if (height2 != 0.0f)
         {
             // The same bottom-up along y, full width across.
-            float HeadLength = 0.0f;
-            if (HeadSegment != 0.0f)
+            float headLength = 0.0f;
+            if (m_HeadSegment != 0.0f)
             {
-                HeadLength = HeadSegment / Capacity * Height2;
-                Win3DColor4ub(Segment[0], Segment[1], Segment[2], 0xff);
-                DrawBarQuad(-HalfExtents.x, -HalfExtents.y, Width2, HeadLength);
+                headLength = m_HeadSegment / m_Capacity * height2;
+                Win3DColor4Ub(segment[0], segment[1], segment[2], 0xff);
+                DrawBarQuad(-m_HalfExtents.x, -m_HalfExtents.y, width2, headLength);
             }
 
-            double const Inverse = 1.0 / Capacity;
-            float const UsedLength = (float)(Inverse * Used * Height2);
-            float TailLength = 0.0f;
-            if (TailSegment != 0.0f)
+            double const inverse = 1.0 / m_Capacity;
+            float const usedLength = (float)(inverse * m_Used * height2);
+            float tailLength = 0.0f;
+            if (m_TailSegment != 0.0f)
             {
-                TailLength = (float)(Inverse * TailSegment * Height2);
-                Win3DColor4ub(Segment[0], Segment[1], Segment[2], 0xff);
-                float const TailStart = UsedLength - HalfExtents.y - TailLength;
-                DrawBarQuad(-HalfExtents.x, TailStart, Width2, TailLength);
+                tailLength = (float)(inverse * m_TailSegment * height2);
+                Win3DColor4Ub(segment[0], segment[1], segment[2], 0xff);
+                float const tailStart = usedLength - m_HalfExtents.y - tailLength;
+                DrawBarQuad(-m_HalfExtents.x, tailStart, width2, tailLength);
             }
 
-            float const FillLength = UsedLength - HeadLength - TailLength;
-            Win3DColor4ub(Color[0], Color[1], Color[2], Color[3]);
-            DrawBarQuad(-HalfExtents.x, HeadLength - HalfExtents.y, Width2, FillLength);
+            float const fillLength = usedLength - headLength - tailLength;
+            Win3DColor4Ub(m_Color[0], m_Color[1], m_Color[2], m_Color[3]);
+            DrawBarQuad(-m_HalfExtents.x, headLength - m_HalfExtents.y, width2, fillLength);
         }
     }
 
-    if (bBorder != 0)
+    if (m_Border != 0)
     {
-        Win3DColor4ub(Chrome[0], Chrome[1], Chrome[2], Chrome[3]);
-        Win3DBegin(kWin3DLineLoop);
-        Win3DVertex3f(-HalfExtents.x, -HalfExtents.y, 0.0f);
-        Win3DVertex3f(HalfExtents.x, -HalfExtents.y, 0.0f);
-        Win3DVertex3f(HalfExtents.x, HalfExtents.y, 0.0f);
-        Win3DVertex3f(-HalfExtents.x, HalfExtents.y, 0.0f);
+        Win3DColor4Ub(chrome[0], chrome[1], chrome[2], chrome[3]);
+        Win3DBegin(WIN3D_LINE_LOOP);
+        Win3DVertex3f(-m_HalfExtents.x, -m_HalfExtents.y, 0.0f);
+        Win3DVertex3f(m_HalfExtents.x, -m_HalfExtents.y, 0.0f);
+        Win3DVertex3f(m_HalfExtents.x, m_HalfExtents.y, 0.0f);
+        Win3DVertex3f(-m_HalfExtents.x, m_HalfExtents.y, 0.0f);
         Win3DEnd();
     }
 
     PostDraw();
 }
 
-void CargoBarControl::SetPosition(Vector const* NewPosition)
+void CCargoBarControl::SetPosition(Vector const* newPosition)
 {
     // LAB_0055f5a0 (RET 4): WinControl's with the attach position added.
-    Vector Attach;
-    GetAttachPosition(&Attach);
-    Vector Placed;
-    Placed.x = Attach.x + NewPosition->x;
-    Placed.y = Attach.y + NewPosition->y;
-    Placed.z = Attach.z + NewPosition->z;
-    WinControl::SetPosition(&Placed);
+    Vector attach;
+    GetAttachPosition(&attach);
+    Vector placed;
+    placed.x = attach.x + newPosition->x;
+    placed.y = attach.y + newPosition->y;
+    placed.z = attach.z + newPosition->z;
+    CWinControl::SetPosition(&placed);
 }
 
-void CargoBarControl::SetOrientation(Matrix const* NewOrientation)
+void CCargoBarControl::SetOrientation(Matrix const* newOrientation)
 {
     // LAB_0055f5f0 (RET 4): WinControl's on NewOrientation * the attach orientation.
-    Matrix Attach;
-    GetAttachOrientation(&Attach);
-    if (G_CargoBarMath == nullptr)
-        G_CargoBarMath = Acquire3DMathEngine();
-    Matrix Product;
-    G_CargoBarMath->MulMatrix(Product, *NewOrientation, Attach);
-    Matrix Copy;
-    Copy = Product;
-    WinControl::SetOrientation(&Copy);
+    Matrix attach;
+    GetAttachOrientation(&attach);
+    if (g_CargoBarMath == nullptr)
+        g_CargoBarMath = Acquire3DMathEngine();
+    Matrix product;
+    g_CargoBarMath->MulMatrix(product, *newOrientation, attach);
+    Matrix copy;
+    copy = product;
+    CWinControl::SetOrientation(&copy);
 }
 
-void CargoBarControl::Update()
+void CCargoBarControl::Update()
 {
     // LAB_0055f660.
-    if (bToolTip != 0 && bHovered != 0)
+    if (m_ToolTip != 0 && m_Hovered != 0)
     {
-        if (ToolTip2Ids != 0)
+        if (m_ToolTip2IDs != 0)
         {
             // "<IDS> used/capacity", keyed by this control.
-            int const UsedCount = (int)Used;
-            int const CapacityCount = (int)Capacity;
-            wchar_t Name[0x100];
-            GetIdsStringWWithRawFallback((unsigned)ToolTip2Ids, Name, 0xff);
-            wchar_t Text[0x100];
-            swprintf(Text, 0x100, L"%s %d/%d", Name, UsedCount, CapacityCount);
-            FToolTipHoverInfo Info;
-            ToolTipHoverInit(&Info);
-            ToolTipHoverSetCaption(&Info, Text);
-            Info.Ids = (int)reinterpret_cast<intptr_t>(this);
-            Info.IdsAlt = 0;
-            NnToolTipFeedHover(&Info);
+            int const usedCount = (int)m_Used;
+            int const capacityCount = (int)m_Capacity;
+            wchar_t name[0x100];
+            GetIDsStringWWithRawFallback((unsigned)m_ToolTip2IDs, name, 0xff);
+            wchar_t text[0x100];
+            swprintf(text, 0x100, L"%s %d/%d", name, usedCount, capacityCount);
+            ToolTipHoverInfo info;
+            ToolTipHoverInit(&info);
+            ToolTipHoverSetCaption(&info, text);
+            info.m_IDs = (int)reinterpret_cast<intptr_t>(this);
+            info.m_IDsAlt = 0;
+            NNToolTipFeedHover(&info);
         }
-        else if (ToolTipIds != 0)
+        else if (m_ToolTipIDs != 0)
         {
             // The plain tooltip id, which is also the record's key.
-            FToolTipHoverInfo Info;
-            ToolTipHoverInit(&Info);
-            Info.IdsAlt = ToolTipIds;
-            Info.Ids = ToolTipIds;
-            NnToolTipFeedHover(&Info);
+            ToolTipHoverInfo info;
+            ToolTipHoverInit(&info);
+            info.m_IDsAlt = m_ToolTipIDs;
+            info.m_IDs = m_ToolTipIDs;
+            NNToolTipFeedHover(&info);
         }
         else
         {
             // "used/capacity", keyed by this control.
-            int const UsedCount = (int)Used;
-            int const CapacityCount = (int)Capacity;
-            wchar_t Text[0x100];
-            swprintf(Text, 0x100, L"%d/%d", UsedCount, CapacityCount);
-            FToolTipHoverInfo Info;
-            ToolTipHoverInit(&Info);
-            ToolTipHoverSetCaption(&Info, Text);
-            Info.Ids = (int)reinterpret_cast<intptr_t>(this);
-            Info.IdsAlt = 0;
-            NnToolTipFeedHover(&Info);
+            int const usedCount = (int)m_Used;
+            int const capacityCount = (int)m_Capacity;
+            wchar_t text[0x100];
+            swprintf(text, 0x100, L"%d/%d", usedCount, capacityCount);
+            ToolTipHoverInfo info;
+            ToolTipHoverInit(&info);
+            ToolTipHoverSetCaption(&info, text);
+            info.m_IDs = (int)reinterpret_cast<intptr_t>(this);
+            info.m_IDsAlt = 0;
+            NNToolTipFeedHover(&info);
         }
     }
 
-    Win3D::Update();
+    CWin3D::Update();
 }
 
-void CargoBarControl::MouseEnter(Vector const* Ray)
+void CCargoBarControl::MouseEnter(Vector const* ray)
 {
     // FUN_0055fa00 (RET 4): the parent WinControl hears 0x2c with this.
-    (void)Ray;
-    bHovered = 1;
-    if (Parent == nullptr)
+    (void)ray;
+    m_Hovered = 1;
+    if (parent == nullptr)
         return;
-    WinControl* const ParentControl = Parent->AsWinControl();
-    if (ParentControl == nullptr)
+    CWinControl* const parentControl = parent->AsWinControl();
+    if (parentControl == nullptr)
         return;
-    ParentControl->SetProperty(kWinNotifyHighlight, reinterpret_cast<uintptr_t>(AsWinControl()), 0);
+    parentControl->SetProperty(WIN_NOTIFY_HIGHLIGHT, reinterpret_cast<uintptr_t>(AsWinControl()), 0);
 }
 
-void CargoBarControl::MouseLeave(Vector const* Ray)
+void CCargoBarControl::MouseLeave(Vector const* ray)
 {
     // FUN_0055fa40 (RET 4).
-    (void)Ray;
-    bHovered = 0;
-    if (Parent == nullptr)
+    (void)ray;
+    m_Hovered = 0;
+    if (parent == nullptr)
         return;
-    WinControl* const ParentControl = Parent->AsWinControl();
-    if (ParentControl == nullptr)
+    CWinControl* const parentControl = parent->AsWinControl();
+    if (parentControl == nullptr)
         return;
-    ParentControl->SetProperty(kWinNotifyUnhighlight, reinterpret_cast<uintptr_t>(AsWinControl()), 0);
+    parentControl->SetProperty(WIN_NOTIFY_UNHIGHLIGHT, reinterpret_cast<uintptr_t>(AsWinControl()), 0);
 }
 
-bool CargoBarControl::HitTest(Vector const* Ray)
+bool CCargoBarControl::HitTest(Vector const* ray)
 {
     // LAB_0055fa80 (RET 4). Unlike WinControl's there is no instance transform, no hit offset
     // and no parent notification.
-    Transform Xform;
-    Xform.Rotation = Orientation;
-    Xform.Translation.x = Position.x + Offset.x;
-    Xform.Translation.y = Position.y + Offset.y;
-    Xform.Translation.z = Position.z + Offset.z;
-    return Win3DRayHitsAabbHalfExtents(&HalfExtents, &Xform, Ray);
+    Transform xform;
+    xform.rotation = orientation;
+    xform.translation.x = position.x + m_Offset.x;
+    xform.translation.y = position.y + m_Offset.y;
+    xform.translation.z = position.z + m_Offset.z;
+    return Win3DRayHitsAABBHalfExtents(&m_HalfExtents, &xform, ray);
 }
 
-intptr_t CargoBarControl::SetProperty(int Msg, uintptr_t A, uintptr_t B)
+intptr_t CCargoBarControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
     // LAB_0055fb00 (RET 0xc): every case returns 0; nothing is forwarded to WinControl.
-    switch (Msg)
+    switch (msg)
     {
-    case kWinPropHide:
-        if (A != 0)
-            Flags = (unsigned char)(Flags & ~(kWin3DActive | kWin3DVisible));
+    case WIN_PROP_HIDE:
+        if (a != 0)
+            m_Flags = (unsigned char)(m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
         else
-            Flags = (unsigned char)(Flags | kWin3DActive | kWin3DVisible);
+            m_Flags = (unsigned char)(m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
         break;
-    case kWinPropDisable:
-        bShow = (A == 0) ? 1 : 0;
+    case WIN_PROP_DISABLE:
+        m_Show = (a == 0) ? 1 : 0;
         break;
-    case kWinPropToolTip:
-        ToolTipIds = (int)A;
-        bToolTip = (A != 0) ? 1 : 0;
+    case WIN_PROP_TOOL_TIP:
+        m_ToolTipIDs = (int)a;
+        m_ToolTip = (a != 0) ? 1 : 0;
         break;
-    case kWinPropRenderFlags:
-        bBorder = ((A & 0xffff0000) != 0) ? 0 : 1;
+    case WIN_PROP_RENDER_FLAGS:
+        m_Border = ((a & 0xffff0000) != 0) ? 0 : 1;
         break;
-    case kWinNotifyHighlight:
-        Field34b = 1;
+    case WIN_NOTIFY_HIGHLIGHT:
+        m_Field34b = 1;
         break;
-    case kWinNotifyUnhighlight:
-        Field34b = 0;
+    case WIN_NOTIFY_UNHIGHLIGHT:
+        m_Field34b = 0;
         break;
-    case kBarPropColour:
-        memcpy(Color, &A, sizeof(Color));
+    case BAR_PROP_COLOUR:
+        memcpy(m_Color, &a, sizeof(m_Color));
         break;
-    case kBarPropFill:
+    case BAR_PROP_FILL:
         // The arguments convert as unsigned.
-        Capacity = (float)(unsigned)A;
-        Used = (float)(unsigned)B;
+        m_Capacity = (float)(unsigned)a;
+        m_Used = (float)(unsigned)b;
         break;
-    case kBarPropSegments:
-        TailSegment = (float)(unsigned)A;
-        HeadSegment = (float)(unsigned)B;
+    case BAR_PROP_SEGMENTS:
+        m_TailSegment = (float)(unsigned)a;
+        m_HeadSegment = (float)(unsigned)b;
         break;
     default:
         break;
@@ -539,19 +539,19 @@ intptr_t CargoBarControl::SetProperty(int Msg, uintptr_t A, uintptr_t B)
     return 0;
 }
 
-CargoBarControl* WinControl::CreateCargoBarControl(char const* Name, char const* MeshPath,
-                                                   Vector const* NewOffset, char const* Hardpoint,
-                                                   Vector const* NewHalfExtents,
-                                                   unsigned char bHorizontal, int ToolTip2Ids,
-                                                   unsigned Color, unsigned HighlightColor)
+CCargoBarControl* CWinControl::CreateCargoBarControl(char const* name, char const* meshPath,
+                                                   Vector const* newOffset, char const* hardpoint,
+                                                   Vector const* newHalfExtents,
+                                                   unsigned char horizontal, int toolTip2IDs,
+                                                   unsigned color, unsigned highlightColor)
 {
     // FUN_005a1080 (RET 0x24).
-    Win3D* const Created = WinFactoryCreate(Name, "CargoBarControl", this, nullptr);
-    if (Created != nullptr)
+    CWin3D* const created = WinFactoryCreate(name, "CargoBarControl", this, nullptr);
+    if (created != nullptr)
     {
-        static_cast<CargoBarControl*>(Created)->Init(MeshPath, NewOffset, Hardpoint,
-                                                     NewHalfExtents, bHorizontal, ToolTip2Ids,
-                                                     Color, HighlightColor);
+        static_cast<CCargoBarControl*>(created)->Init(meshPath, newOffset, hardpoint,
+                                                     newHalfExtents, horizontal, toolTip2IDs,
+                                                     color, highlightColor);
     }
-    return static_cast<CargoBarControl*>(Created);
+    return static_cast<CCargoBarControl*>(created);
 }

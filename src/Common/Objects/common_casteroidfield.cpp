@@ -29,766 +29,766 @@ namespace
 {
     // .data 063eb7fc / 063eb7fd: byte flags initialised to 1 and never written in the module;
     // they gate populate_asteroids' grid and look-ahead candidates. 063eb7f0
-    // (GAsteroidObserverScan) is in common_casteroidsystem.cpp.
-    bool GAsteroidGridSearch = true;
-    bool GAsteroidAheadSearch = true;
+    // (g_AsteroidObserverScan) is in common_casteroidsystem.cpp.
+    bool g_AsteroidGridSearch = true;
+    bool g_AsteroidAheadSearch = true;
 }
 
 // ============================================================================
 // CAsteroidField implementation
 // ============================================================================
 
-CAsteroidField::CAsteroidField()
-    : RefCount(0)
-    , Zone(nullptr)
-    , Changes(nullptr)
-    , ExclusionMgr(nullptr)
-    , SystemId(0)
-    , CubeSize(0xfa)
-    , FillDist(1000)
-    , EmptyFreq(0.0f)
+AsteroidField::AsteroidField()
+    : m_RefCount(0)
+    , m_Zone(nullptr)
+    , m_Changes(nullptr)
+    , m_ExclusionMgr(nullptr)
+    , m_SystemID(0)
+    , m_CubeSize(0xfa)
+    , m_FillDist(1000)
+    , m_EmptyFreq(0.0f)
 {
-    // FUN_062a4660. ArchList +0x00, RefCount +0x10, cube map +0x14, Zone / Changes /
-    // ExclusionMgr +0x28 / +0x2c / +0x30, LootZones +0x34. Deviation: retail leaves SystemId
+    // FUN_062a4660. archList +0x00, RefCount +0x10, cube map +0x14, Zone / Changes /
+    // m_ExclusionMgr +0x28 / +0x2c / +0x30, m_LootZones +0x34. Deviation: retail leaves SystemId
     // (+0x40) uninitialised (create_field sets it).
-    for (int Axis = 0; Axis < 3; ++Axis)
+    for (int axis = 0; axis < 3; ++axis)
     {
-        Rotations.Angles[Axis][0] = 0.0f;
-        Rotations.Angles[Axis][1] = 1.5707963f;
-        Rotations.Angles[Axis][2] = 3.14159265f;
-        Rotations.Angles[Axis][3] = 4.71238898f;
+        m_Rotations.angles[axis][0] = 0.0f;
+        m_Rotations.angles[axis][1] = 1.5707963f;
+        m_Rotations.angles[axis][2] = 3.14159265f;
+        m_Rotations.angles[axis][3] = 4.71238898f;
     }
 }
 
-CAsteroidField::~CAsteroidField()
+AsteroidField::~AsteroidField()
 {
     // FUN_062a47a0, in retail order; then the member destructors.
-    Cubes.clear();
-    LootZones.clear();
-    flush_changes();
-    if (ExclusionMgr != nullptr)
-        delete ExclusionMgr;
+    m_Cubes.clear();
+    m_LootZones.clear();
+    FlushChanges();
+    if (m_ExclusionMgr != nullptr)
+        delete m_ExclusionMgr;
 }
 
-void CAsteroidField::load(INI_Reader& Reader, int CubeSizeParm)
+void AsteroidField::Load(INIReader& reader, int cubeSizeParm)
 {
     // FUN_062a4940. The second parameter is the cube size (same stores as set_cube_size).
-    CubeSize = CubeSizeParm;
-    ArchCubeSize = CubeSizeParm;
+    m_CubeSize = cubeSizeParm;
+    archCubeSize = cubeSizeParm;
 
-    static const float kDegToRad = 0.017453292f;
+    static const float DEG_TO_RAD = 0.017453292f;
 
-    if (!Reader.read_header())
+    if (!reader.ReadHeader())
         return;
 
     do
     {
-        if (Reader.is_header("Cube"))
+        if (reader.IsHeader("Cube"))
         {
-            if (Reader.read_value())
+            if (reader.ReadValue())
             {
                 do
                 {
                     // The unrounded value times DAT_0639d210, one rounding to float.
-                    if (Reader.is_value("xaxis_rotation"))
+                    if (reader.IsValue("xaxis_rotation"))
                     {
-                        for (unsigned Index = 0; Index < 4; ++Index)
-                            Rotations.Angles[0][Index] = (float)(Reader.value_num(Index) * kDegToRad);
+                        for (unsigned index = 0; index < 4; ++index)
+                            m_Rotations.angles[0][index] = (float)(reader.ValueNum(index) * DEG_TO_RAD);
                     }
-                    else if (Reader.is_value("yaxis_rotation"))
+                    else if (reader.IsValue("yaxis_rotation"))
                     {
-                        for (unsigned Index = 0; Index < 4; ++Index)
-                            Rotations.Angles[1][Index] = (float)(Reader.value_num(Index) * kDegToRad);
+                        for (unsigned index = 0; index < 4; ++index)
+                            m_Rotations.angles[1][index] = (float)(reader.ValueNum(index) * DEG_TO_RAD);
                     }
-                    else if (Reader.is_value("zaxis_rotation"))
+                    else if (reader.IsValue("zaxis_rotation"))
                     {
-                        for (unsigned Index = 0; Index < 4; ++Index)
-                            Rotations.Angles[2][Index] = (float)(Reader.value_num(Index) * kDegToRad);
+                        for (unsigned index = 0; index < 4; ++index)
+                            m_Rotations.angles[2][index] = (float)(reader.ValueNum(index) * DEG_TO_RAD);
                     }
-                    else if (Reader.is_value("asteroid"))
+                    else if (reader.IsValue("asteroid"))
                     {
                         // The archetype is used without a null test.
-                        ID_String NameId;
-                        NameId.Id = CreateID(Reader.get_value_string(0));
-                        Archetype::Asteroid* const Arch =
-                            Archetype::GetAsteroid(Archetype::GetAsteroidID(NameId));
-                        Arch->load();
-                        if (Arch->Companion != nullptr)
-                            Archetype::CliObjLoad(Arch->Companion, 0);
+                        IDString nameID;
+                        nameID.m_ID = CreateID(reader.GetValueString(0));
+                        Archetype::CAsteroidArchetype* const arch =
+                            Archetype::GetAsteroid(Archetype::GetAsteroidID(nameID));
+                        arch->Load();
+                        if (arch->m_Companion != nullptr)
+                            Archetype::CliObjLoad(arch->m_Companion, 0);
 
                         // See the entry's comment in common_casteroid.h for the release that
                         // balances Root::load.
-                        ArchList.push_back(AsteroidCubeArchEntry());
-                        AsteroidCubeArchEntry& Entry = ArchList.back();
-                        Entry.Arch = Arch;
+                        archList.push_back(AsteroidCubeArchEntry());
+                        AsteroidCubeArchEntry& entry = archList.back();
+                        entry.arch = arch;
 
                         // Values 1 and 2 are rounded to float, value 3 stays unrounded until
                         // after its clamp to [-1, 1] (unordered keeps the value). Times
-                        // CubeSize * 0.5 (double DAT_0639df88), one rounding.
-                        float ExtentX = Reader.get_value_float(1);
-                        float ExtentY = Reader.get_value_float(2);
-                        double ExtentZ = Reader.value_num(3);
-                        if (ExtentX < -1.0f)
-                            ExtentX = -1.0f;
-                        else if (ExtentX > 1.0f)
-                            ExtentX = 1.0f;
-                        if (ExtentY < -1.0f)
-                            ExtentY = -1.0f;
-                        else if (ExtentY > 1.0f)
-                            ExtentY = 1.0f;
-                        if (ExtentZ < -1.0)
-                            ExtentZ = -1.0;
-                        else if (ExtentZ > 1.0)
-                            ExtentZ = 1.0;
-                        double const HalfCube = (double)ArchCubeSize * 0.5;
-                        Entry.Extent.x = (float)(HalfCube * ExtentX);
-                        Entry.Extent.y = (float)(HalfCube * ExtentY);
-                        Entry.Extent.z = (float)(HalfCube * (float)ExtentZ);
+                        // m_CubeSize * 0.5 (double DAT_0639df88), one rounding.
+                        float extentX = reader.GetValueFloat(1);
+                        float extentY = reader.GetValueFloat(2);
+                        double extentZ = reader.ValueNum(3);
+                        if (extentX < -1.0f)
+                            extentX = -1.0f;
+                        else if (extentX > 1.0f)
+                            extentX = 1.0f;
+                        if (extentY < -1.0f)
+                            extentY = -1.0f;
+                        else if (extentY > 1.0f)
+                            extentY = 1.0f;
+                        if (extentZ < -1.0)
+                            extentZ = -1.0;
+                        else if (extentZ > 1.0)
+                            extentZ = 1.0;
+                        double const halfCube = (double)archCubeSize * 0.5;
+                        entry.extent.x = (float)(halfCube * extentX);
+                        entry.extent.y = (float)(halfCube * extentY);
+                        entry.extent.z = (float)(halfCube * (float)extentZ);
 
                         // Retail reads them in the order 5, 4, 6.
-                        float AngleX = 0.0f;
-                        float AngleY = 0.0f;
-                        float AngleZ = 0.0f;
-                        if (Reader.is_value_empty(4) || Reader.is_value_empty(5) ||
-                            Reader.is_value_empty(6))
+                        float angleX = 0.0f;
+                        float angleY = 0.0f;
+                        float angleZ = 0.0f;
+                        if (reader.IsValueEmpty(4) || reader.IsValueEmpty(5) ||
+                            reader.IsValueEmpty(6))
                         {
-                            FDUMP(kFdumpError, "%s(%d) : *** ERROR: %s",
+                            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
                                   "E:\\FL\\Scratch\\Source\\Common\\CAsteroidSystem.cpp", 0x167,
                                   "invalid rotation specified for an asteroid");
                         }
                         else
                         {
-                            AngleY = Reader.get_value_float(5);
-                            AngleX = Reader.get_value_float(4);
-                            AngleZ = Reader.get_value_float(6);
+                            angleY = reader.GetValueFloat(5);
+                            angleX = reader.GetValueFloat(4);
+                            angleZ = reader.GetValueFloat(6);
                         }
 
                         // Identity, then three row rotations. cos is rounded to float, sin
                         // and R stay unrounded.
-                        Matrix& EntryOrient = Entry.Orient;
-                        for (int Row = 0; Row < 3; ++Row)
-                            for (int Col = 0; Col < 3; ++Col)
-                                EntryOrient.E[Row][Col] = (Row == Col) ? 1.0f : 0.0f;
+                        Matrix& entryOrient = entry.orient;
+                        for (int row = 0; row < 3; ++row)
+                            for (int col = 0; col < 3; ++col)
+                                entryOrient.e[row][col] = (row == col) ? 1.0f : 0.0f;
                         {
                             // Rows 1 and 2 by AngleX.
-                            double const R = (double)AngleX * kDegToRad;
-                            double const C = X87CosF(R);
-                            double const S = X87Sin(R);
-                            for (int Col = 0; Col < 3; ++Col)
+                            double const r = (double)angleX * DEG_TO_RAD;
+                            double const c = X87CosF(r);
+                            double const s = X87Sin(r);
+                            for (int col = 0; col < 3; ++col)
                             {
-                                double const A = EntryOrient.E[1][Col];
-                                double const B = EntryOrient.E[2][Col];
-                                EntryOrient.E[1][Col] = (float)(C * A - S * B);
-                                EntryOrient.E[2][Col] = (float)(A * S + C * B);
+                                double const a = entryOrient.e[1][col];
+                                double const b = entryOrient.e[2][col];
+                                entryOrient.e[1][col] = (float)(c * a - s * b);
+                                entryOrient.e[2][col] = (float)(a * s + c * b);
                             }
                         }
                         {
                             // Rows 0 and 2 by AngleY.
-                            double const R = (double)AngleY * kDegToRad;
-                            double const C = X87CosF(R);
-                            double const S = X87Sin(R);
-                            for (int Col = 0; Col < 3; ++Col)
+                            double const r = (double)angleY * DEG_TO_RAD;
+                            double const c = X87CosF(r);
+                            double const s = X87Sin(r);
+                            for (int col = 0; col < 3; ++col)
                             {
-                                double const A = EntryOrient.E[0][Col];
-                                double const B = EntryOrient.E[2][Col];
-                                EntryOrient.E[0][Col] = (float)(C * A + S * B);
-                                EntryOrient.E[2][Col] = (float)(C * B - A * S);
+                                double const a = entryOrient.e[0][col];
+                                double const b = entryOrient.e[2][col];
+                                entryOrient.e[0][col] = (float)(c * a + s * b);
+                                entryOrient.e[2][col] = (float)(c * b - a * s);
                             }
                         }
                         {
                             // Rows 0 and 1 by AngleZ.
-                            double const R = (double)AngleZ * kDegToRad;
-                            double const C = X87CosF(R);
-                            double const S = X87Sin(R);
-                            for (int Col = 0; Col < 3; ++Col)
+                            double const r = (double)angleZ * DEG_TO_RAD;
+                            double const c = X87CosF(r);
+                            double const s = X87Sin(r);
+                            for (int col = 0; col < 3; ++col)
                             {
-                                double const A = EntryOrient.E[0][Col];
-                                double const B = EntryOrient.E[1][Col];
-                                EntryOrient.E[0][Col] = (float)(C * A - S * B);
-                                EntryOrient.E[1][Col] = (float)(A * S + C * B);
+                                double const a = entryOrient.e[0][col];
+                                double const b = entryOrient.e[1][col];
+                                entryOrient.e[0][col] = (float)(c * a - s * b);
+                                entryOrient.e[1][col] = (float)(a * s + c * b);
                             }
                         }
 
-                        Entry.bMine = false;
-                        Entry.bInstantKill = false;
-                        if (!Reader.is_value_empty(7))
+                        entry.mine = false;
+                        entry.instantKill = false;
+                        if (!reader.IsValueEmpty(7))
                         {
-                            char const* Flag = Reader.get_value_string(7);
-                            if (std::strcmp(Flag, "mine") == 0)
-                                Entry.bMine = true;
-                            else if (std::strcmp(Flag, "instant_kill") == 0)
-                                Entry.bInstantKill = true;
+                            char const* flag = reader.GetValueString(7);
+                            if (std::strcmp(flag, "mine") == 0)
+                                entry.mine = true;
+                            else if (std::strcmp(flag, "instant_kill") == 0)
+                                entry.instantKill = true;
                         }
                     }
-                } while (Reader.read_value());
+                } while (reader.ReadValue());
             }
         }
-        else if (Reader.is_header("Exclusion Zones"))
+        else if (reader.IsHeader("Exclusion Zones"))
         {
-            if (ExclusionMgr == nullptr)
-                ExclusionMgr = new Exclusion::AsteroidExclusionZoneMgr();
+            if (m_ExclusionMgr == nullptr)
+                m_ExclusionMgr = new Exclusion::CAsteroidExclusionZoneMgr();
 
-            if (Reader.read_value())
+            if (reader.ReadValue())
             {
                 do
                 {
-                    if (Reader.is_value("exclusion"))
+                    if (reader.IsValue("exclusion"))
                     {
                         // Retail calls the const get_zone overload here (get_non_const_zone is
                         // used for the LootableZone "zone" key below).
-                        char const* Name = Reader.get_value_string(0);
-                        Universe::IZone const* Found = Universe::get_zone(SystemId, Name);
-                        if (Found == nullptr)
+                        char const* name = reader.GetValueString(0);
+                        Universe::IZone const* found = Universe::GetZone(m_SystemID, name);
+                        if (found == nullptr)
                         {
-                            FDUMP(kFdumpError,
+                            g_Fdump(FDUMP_ERROR,
                                   "%s(%d) : *** ERROR: AsteroidField linked to missing Exclusion Zone (%s) in file named (%s)",
-                                  "E:\\FL\\Scratch\\Source\\Common\\CAsteroidSystem.cpp", 0x18c, Name,
-                                  Reader.get_file_name());
+                                  "E:\\FL\\Scratch\\Source\\Common\\CAsteroidSystem.cpp", 0x18c, name,
+                                  reader.GetFileName());
                         }
                         else
                         {
-                            ExclusionMgr->push_back(Found, Zone);
+                            m_ExclusionMgr->push_back(found, m_Zone);
                         }
                     }
-                    else if (Reader.is_value("exclude_billboards"))
+                    else if (reader.IsValue("exclude_billboards"))
                     {
                         // ftol of the unrounded value; back()+0x08.
-                        int const Count = (int)Reader.value_num(0);
-                        if (Count > 0)
-                            ExclusionMgr->back()->bExcludeBillboards = 1;
+                        int const count = (int)reader.ValueNum(0);
+                        if (count > 0)
+                            m_ExclusionMgr->back()->m_ExcludeBillboards = 1;
                     }
-                    else if (Reader.is_value("billboard_count"))
+                    else if (reader.IsValue("billboard_count"))
                     {
                         // back()+0x10
-                        int const Count = (int)Reader.value_num(0);
-                        if (Count > 0)
-                            ExclusionMgr->back()->BillboardCount = (float)Count;
+                        int const count = (int)reader.ValueNum(0);
+                        if (count > 0)
+                            m_ExclusionMgr->back()->m_BillboardCount = (float)count;
                     }
-                    else if (Reader.is_value("exclude_dynamic_asteroids"))
+                    else if (reader.IsValue("exclude_dynamic_asteroids"))
                     {
                         // back()+0x09, only for sphere or ellipsoid zones. No null tests.
-                        int const Count = (int)Reader.value_num(0);
-                        if (Count > 0)
+                        int const count = (int)reader.ValueNum(0);
+                        if (count > 0)
                         {
-                            Exclusion::AsteroidExclusionZone* const Back = ExclusionMgr->back();
-                            unsigned const Shape = Back->ZonePtr->GetShape();
-                            if (Shape == Universe::ZoneShapeSphere || Shape == Universe::ZoneShapeEllipsoid)
-                                Back->bExcludeDynamicAsteroids = 1;
+                            Exclusion::AsteroidExclusionZone* const back = m_ExclusionMgr->back();
+                            unsigned const shape = back->m_ZonePtr->GetShape();
+                            if (shape == Universe::ZONE_SHAPE_SPHERE || shape == Universe::ZONE_SHAPE_ELLIPSOID)
+                                back->m_ExcludeDynamicAsteroids = 1;
                         }
                     }
-                    else if (Reader.is_value("empty_cube_frequency"))
+                    else if (reader.IsValue("empty_cube_frequency"))
                     {
                         // The unrounded value is tested; below 0 or unordered is skipped.
                         // back()+0x0c.
-                        double const Freq = Reader.value_num(0);
-                        if (Freq >= 0.0)
-                            ExclusionMgr->back()->EmptyCubeFrequency = (float)Freq;
+                        double const freq = reader.ValueNum(0);
+                        if (freq >= 0.0)
+                            m_ExclusionMgr->back()->m_EmptyCubeFrequency = (float)freq;
                     }
-                } while (Reader.read_value());
+                } while (reader.ReadValue());
             }
         }
-        else if (Reader.is_header("LootableZone"))
+        else if (reader.IsHeader("LootableZone"))
         {
             // The entry (operator new(0x28)) is allocated before the value loop and handed to
             // the zone below, whose SetLootableInfo frees the previous one with free(), hence
             // malloc. Retail quirks kept: an entry no zone takes leaks, and a failed allocation
             // crashes on the later stores.
-            LootableZoneEntry* const Entry = static_cast<LootableZoneEntry*>(std::malloc(sizeof(LootableZoneEntry)));
-            if (Entry != nullptr)
+            LootableZoneEntry* const entry = static_cast<LootableZoneEntry*>(std::malloc(sizeof(LootableZoneEntry)));
+            if (entry != nullptr)
             {
-                Entry->AsteroidLootContainerId.Id = 0;
-                Entry->DynamicLootContainerId.Id = 0;
-                Entry->AsteroidLootCommodityId.Id = 0;
-                Entry->DynamicLootCommodityId.Id = 0;
-                Entry->AsteroidLootCountMin = 1;
-                Entry->AsteroidLootCountMax = 1;
-                Entry->DynamicLootCountMin = 1;
-                Entry->DynamicLootCountMax = 1;
-                Entry->AsteroidLootDifficulty = 100;
-                Entry->DynamicLootDifficulty = 1;
+                entry->asteroidLootContainerID.m_ID = 0;
+                entry->dynamicLootContainerID.m_ID = 0;
+                entry->asteroidLootCommodityID.m_ID = 0;
+                entry->dynamicLootCommodityID.m_ID = 0;
+                entry->asteroidLootCountMin = 1;
+                entry->asteroidLootCountMax = 1;
+                entry->dynamicLootCountMin = 1;
+                entry->dynamicLootCountMax = 1;
+                entry->asteroidLootDifficulty = 100;
+                entry->dynamicLootDifficulty = 1;
             }
 
-            bool bHasDynamicLoot = false;
-            Universe::IZone* NamedZone = nullptr;
+            bool hasDynamicLoot = false;
+            Universe::IZone* namedZone = nullptr;
 
-            if (Reader.read_value())
+            if (reader.ReadValue())
             {
                 do
                 {
-                    if (Reader.is_value("dynamic_loot_container"))
+                    if (reader.IsValue("dynamic_loot_container"))
                     {
-                        Entry->DynamicLootContainerId.Id = CreateID(Reader.get_value_string(0));
-                        bHasDynamicLoot = true;
+                        entry->dynamicLootContainerID.m_ID = CreateID(reader.GetValueString(0));
+                        hasDynamicLoot = true;
                     }
-                    else if (Reader.is_value("dynamic_loot_commodity"))
+                    else if (reader.IsValue("dynamic_loot_commodity"))
                     {
-                        Entry->DynamicLootCommodityId.Id = CreateID(Reader.get_value_string(0));
-                        bHasDynamicLoot = true;
+                        entry->dynamicLootCommodityID.m_ID = CreateID(reader.GetValueString(0));
+                        hasDynamicLoot = true;
                     }
-                    else if (Reader.is_value("zone"))
+                    else if (reader.IsValue("zone"))
                     {
                         // A later "zone" line overwrites it, null included.
-                        NamedZone = Universe::get_non_const_zone(SystemId, Reader.get_value_string(0));
+                        namedZone = Universe::GetNonConstZone(m_SystemID, reader.GetValueString(0));
                     }
-                    else if (Reader.is_value("dynamic_loot_count"))
+                    else if (reader.IsValue("dynamic_loot_count"))
                     {
                         // +0x18 / +0x1c
-                        int Min = (int)Reader.value_num(0);
-                        int Max = (int)Reader.value_num(1);
-                        if (Min < 1)
-                            Min = 1;
-                        if (Max < 1)
-                            Max = 1;
-                        if (Max < Min)
-                            Min = Max;
-                        Entry->DynamicLootCountMin = Min;
-                        Entry->DynamicLootCountMax = Max;
+                        int minimum = (int)reader.ValueNum(0);
+                        int maximum = (int)reader.ValueNum(1);
+                        if (minimum < 1)
+                            minimum = 1;
+                        if (maximum < 1)
+                            maximum = 1;
+                        if (maximum < minimum)
+                            minimum = maximum;
+                        entry->dynamicLootCountMin = minimum;
+                        entry->dynamicLootCountMax = maximum;
                     }
-                    else if (Reader.is_value("dynamic_loot_difficulty"))
+                    else if (reader.IsValue("dynamic_loot_difficulty"))
                     {
                         // +0x24
-                        int Difficulty = (int)Reader.value_num(0);
-                        if (Difficulty < 1)
-                            Difficulty = 1;
-                        else if (Difficulty > 100)
-                            Difficulty = 100;
-                        Entry->DynamicLootDifficulty = Difficulty;
+                        int difficulty = (int)reader.ValueNum(0);
+                        if (difficulty < 1)
+                            difficulty = 1;
+                        else if (difficulty > 100)
+                            difficulty = 100;
+                        entry->dynamicLootDifficulty = difficulty;
                     }
                     // Retail also tests "asteroid_loot_container" / "_commodity" / "_count" /
                     // "_difficulty" but stores nothing for them (see LootableZoneEntry).
-                } while (Reader.read_value());
+                } while (reader.ReadValue());
 
-                if (!bHasDynamicLoot)
+                if (!hasDynamicLoot)
                     continue;
 
-                if (NamedZone != nullptr)
+                if (namedZone != nullptr)
                 {
-                    NamedZone->SetLootableInfo(Entry);   // slot +0x8c
-                    LootZones.push_back(NamedZone);
+                    namedZone->SetLootableInfo(entry);   // slot +0x8c
+                    m_LootZones.push_back(namedZone);
                 }
-                else if (Zone != nullptr)
+                else if (m_Zone != nullptr)
                 {
-                    // The field's own zone (+0x28) takes it; not added to LootZones.
-                    Zone->SetLootableInfo(Entry);
+                    // The field's own zone (+0x28) takes it; not added to m_LootZones.
+                    m_Zone->SetLootableInfo(entry);
                 }
                 else
                 {
-                    FDUMP(kFdumpError,
+                    g_Fdump(FDUMP_ERROR,
                           "%s(%d) : *** ERROR: loot zone information attached to asteroid field (%s) that has no zone",
                           "E:\\FL\\Scratch\\Source\\Common\\CAsteroidSystem.cpp", 0x246,
-                          Reader.get_file_name());
+                          reader.GetFileName());
                 }
             }
         }
-    } while (Reader.read_header());
+    } while (reader.ReadHeader());
 }
 
 namespace
 {
     // The nudge-then-ftol idiom (see NudgeTruncate in common_casteroidsystem.cpp). Takes double
     // because populate_asteroids nudges one coordinate that is still unrounded on the x87 stack.
-    inline int TruncWithEpsilon(double V)
+    inline int TruncWithEpsilon(double v)
     {
-        double const Nudged = (V > 0.0) ? V + (double)0.1f : V - (double)0.1f;
-        return (int)(long long)Nudged;
+        double const nudged = (v > 0.0) ? v + (double)0.1f : v - (double)0.1f;
+        return (int)(long long)nudged;
     }
 }
 
-unsigned long CAsteroidField::create_cube_id(Vector const& Pos)
+unsigned long AsteroidField::CreateCubeID(Vector const& pos)
 {
     // FUN_062a3270. The +/-0.1 nudge guards exact grid boundaries; it is not a round-to-nearest.
-    int const HalfSize = (int)(long long)(((double)CubeSize + 1.0) * 0.5);
+    int const halfSize = (int)(long long)(((double)m_CubeSize + 1.0) * 0.5);
 
-    Vector Snapped;
-    Snapped.x = (float)closest_cube_coord(TruncWithEpsilon(Pos.x), CubeSize, HalfSize);
-    Snapped.y = (float)closest_cube_coord(TruncWithEpsilon(Pos.y), CubeSize, HalfSize);
-    Snapped.z = (float)closest_cube_coord(TruncWithEpsilon(Pos.z), CubeSize, HalfSize);
-    return compute_cube_id(Snapped);
+    Vector snapped;
+    snapped.x = (float)ClosestCubeCoord(TruncWithEpsilon(pos.x), m_CubeSize, halfSize);
+    snapped.y = (float)ClosestCubeCoord(TruncWithEpsilon(pos.y), m_CubeSize, halfSize);
+    snapped.z = (float)ClosestCubeCoord(TruncWithEpsilon(pos.z), m_CubeSize, halfSize);
+    return ComputeCubeID(snapped);
 }
 
-Vector CAsteroidField::closest_cube_pos(Vector const& Pos)
+Vector AsteroidField::ClosestCubePos(Vector const& pos)
 {
     // FUN_062a5ee0. create_cube_id's snap without the hash.
-    int const HalfSize = (int)(long long)(((double)CubeSize + 1.0) * 0.5);
+    int const halfSize = (int)(long long)(((double)m_CubeSize + 1.0) * 0.5);
 
-    Vector Snapped;
-    Snapped.x = (float)closest_cube_coord(TruncWithEpsilon(Pos.x), CubeSize, HalfSize);
-    Snapped.y = (float)closest_cube_coord(TruncWithEpsilon(Pos.y), CubeSize, HalfSize);
-    Snapped.z = (float)closest_cube_coord(TruncWithEpsilon(Pos.z), CubeSize, HalfSize);
-    return Snapped;
+    Vector snapped;
+    snapped.x = (float)ClosestCubeCoord(TruncWithEpsilon(pos.x), m_CubeSize, halfSize);
+    snapped.y = (float)ClosestCubeCoord(TruncWithEpsilon(pos.y), m_CubeSize, halfSize);
+    snapped.z = (float)ClosestCubeCoord(TruncWithEpsilon(pos.z), m_CubeSize, halfSize);
+    return snapped;
 }
 
-void CAsteroidField::update(float Dt)
+void AsteroidField::Update(float dt)
 {
-    // FUN_062a52a0. Far only when StateTimer is strictly above 3.0f (DAT_0639dfd4); unordered
+    // FUN_062a52a0. Far only when m_StateTimer is strictly above 3.0f (DAT_0639dfd4); unordered
     // is Near.
-    for (std::map<unsigned long, CAsteroidCube>::iterator It = Cubes.begin(); It != Cubes.end(); ++It)
+    for (std::map<unsigned long, AsteroidCube>::iterator it = m_Cubes.begin(); it != m_Cubes.end(); ++it)
     {
-        CAsteroidCube& Cube = It->second;
-        if (Cube.State == CubeStateUnknown)
+        AsteroidCube& cube = it->second;
+        if (cube.m_State == CUBE_STATE_UNKNOWN)
         {
-            Cube.StateTimer += Dt;
-            Cube.State = (Cube.StateTimer > 3.0f) ? CubeStateFar : CubeStateNear;
+            cube.m_StateTimer += dt;
+            cube.m_State = (cube.m_StateTimer > 3.0f) ? CUBE_STATE_FAR : CUBE_STATE_NEAR;
         }
     }
 }
 
-float CAsteroidField::get_immersion(Vector const& Pos)
+float AsteroidField::GetImmersion(Vector const& pos)
 {
     // FUN_062a53a0. Tail jump into IZoneImmersion::GetImmersion (slot 0).
-    if (Zone == nullptr)
+    if (m_Zone == nullptr)
         return 1.0f;
-    return Zone->GetImmersion(Pos);
+    return m_Zone->GetImmersion(pos);
 }
 
-bool CAsteroidField::near_field(Vector const& Pos)
+bool AsteroidField::NearField(Vector const& pos)
 {
     // FUN_062a53c0
-    if (Zone == nullptr)
+    if (m_Zone == nullptr)
         return true;
 
-    float const Margin = (float)((double)(CubeSize + FillDist) * (double)1.74f);   // DAT_0639dfdc
+    float const margin = (float)((double)(m_CubeSize + m_FillDist) * (double)1.74f);   // DAT_0639dfdc
 
-    Vector const& Center = Zone->GetPos();
-    Vector Delta;
-    Delta.x = Pos.x - Center.x;
-    Delta.y = Pos.y - Center.y;
-    Delta.z = Pos.z - Center.z;
+    Vector const& center = m_Zone->GetPos();
+    Vector delta;
+    delta.x = pos.x - center.x;
+    delta.y = pos.y - center.y;
+    delta.z = pos.z - center.z;
 
     // DistSq (sum order x, z, y) is stored to a float but compared unrounded.
-    double const Reach = (double)Zone->GetRadius() + (double)Margin;
-    double const DistSqWide = (double)Delta.x * Delta.x + (double)Delta.z * Delta.z +
-                              (double)Delta.y * Delta.y;
-    float const DistSq = (float)DistSqWide;
-    if (DistSqWide > Reach * Reach)
+    double const reach = (double)m_Zone->GetRadius() + (double)margin;
+    double const distSqWide = (double)delta.x * delta.x + (double)delta.z * delta.z +
+                              (double)delta.y * delta.y;
+    float const distSq = (float)distSqWide;
+    if (distSqWide > reach * reach)
         return false;
 
     // The root is compared unrounded with 1e-4f (DAT_0639dfd8; unordered gives 0 excess), but
     // Dir uses the float Dist. GetRadiusAlong is slot +0x40.
-    double const DistWide = std::sqrt((double)DistSq);
-    float const Dist = (float)DistWide;
-    double Excess;
-    if (DistWide > (double)0.0001f)
+    double const distWide = std::sqrt((double)distSq);
+    float const dist = (float)distWide;
+    double excess;
+    if (distWide > (double)0.0001f)
     {
-        double const InvDist = 1.0 / (double)Dist;
-        Vector Dir;
-        Dir.x = (float)(Delta.x * InvDist);
-        Dir.y = (float)(Delta.y * InvDist);
-        Dir.z = (float)(Delta.z * InvDist);
-        Excess = (double)Dist - (double)Zone->GetRadiusAlong(Dir);
+        double const invDist = 1.0 / (double)dist;
+        Vector dir;
+        dir.x = (float)(delta.x * invDist);
+        dir.y = (float)(delta.y * invDist);
+        dir.z = (float)(delta.z * invDist);
+        excess = (double)dist - (double)m_Zone->GetRadiusAlong(dir);
     }
     else
     {
-        Excess = 0.0;
+        excess = 0.0;
     }
 
     // Unordered is false.
-    return Excess <= (double)Margin;
+    return excess <= (double)margin;
 }
 
-float CAsteroidField::near_field_fraction(Vector const& Pos, float Dist)
+float AsteroidField::NearFieldFraction(Vector const& pos, float dist)
 {
     // FUN_062a54e0
-    if (Zone == nullptr)
+    if (m_Zone == nullptr)
         return 1.0f;
 
     // Non-positive or unordered Dist takes the default (DAT_0639dfe0 = 1.2f).
-    if (!(Dist > 0.0f))
-        Dist = (float)((double)(FillDist + CubeSize) * (double)1.2f);
+    if (!(dist > 0.0f))
+        dist = (float)((double)(m_FillDist + m_CubeSize) * (double)1.2f);
 
-    Vector const& Center = Zone->GetPos();
-    Vector Delta;
-    Delta.x = Pos.x - Center.x;
-    Delta.y = Pos.y - Center.y;
-    Delta.z = Pos.z - Center.z;
+    Vector const& center = m_Zone->GetPos();
+    Vector delta;
+    delta.x = pos.x - center.x;
+    delta.y = pos.y - center.y;
+    delta.z = pos.z - center.z;
 
-    double const Reach = (double)Zone->GetRadius() + (double)Dist;
-    double const DistSqWide = (double)Delta.x * Delta.x + (double)Delta.z * Delta.z +
-                              (double)Delta.y * Delta.y;
-    float const DistSq = (float)DistSqWide;
-    if (DistSqWide > Reach * Reach)
+    double const reach = (double)m_Zone->GetRadius() + (double)dist;
+    double const distSqWide = (double)delta.x * delta.x + (double)delta.z * delta.z +
+                              (double)delta.y * delta.y;
+    float const distSq = (float)distSqWide;
+    if (distSqWide > reach * reach)
         return 0.0f;
 
     // Unlike near_field: no small-length test, and the reciprocal is of the unrounded root.
-    double const LenWide = std::sqrt((double)DistSq);
-    float const Len = (float)LenWide;
-    double const InvLen = 1.0 / LenWide;
-    Vector Dir;
-    Dir.x = (float)(Delta.x * InvLen);
-    Dir.y = (float)(Delta.y * InvLen);
-    Dir.z = (float)(Delta.z * InvLen);
-    double const Excess = (double)Len - (double)Zone->GetRadiusAlong(Dir);
+    double const lenWide = std::sqrt((double)distSq);
+    float const len = (float)lenWide;
+    double const invLen = 1.0 / lenWide;
+    Vector dir;
+    dir.x = (float)(delta.x * invLen);
+    dir.y = (float)(delta.y * invLen);
+    dir.z = (float)(delta.z * invLen);
+    double const excess = (double)len - (double)m_Zone->GetRadiusAlong(dir);
 
     // Unordered gives 0. Retail leaves the result unrounded in ST0; its only consumer
     // (freelancer.exe 0052241f) stores it as a float at once.
-    if (!(Excess <= (double)Dist))
+    if (!(excess <= (double)dist))
         return 0.0f;
-    return (float)(1.0 - Excess / (double)Dist);
+    return (float)(1.0 - excess / (double)dist);
 }
 
-void CAsteroidField::flush_changes()
+void AsteroidField::FlushChanges()
 {
     // FUN_062a5600. Far cubes are erased (FUN_062a6c60), the others reset to Unknown; then the
     // cached marker chain (+0x2c) is freed (recursive dtor FUN_062a56e0).
-    for (std::map<unsigned long, CAsteroidCube>::iterator It = Cubes.begin(); It != Cubes.end();)
+    for (std::map<unsigned long, AsteroidCube>::iterator it = m_Cubes.begin(); it != m_Cubes.end();)
     {
-        if (It->second.State == CubeStateFar)
+        if (it->second.m_State == CUBE_STATE_FAR)
         {
-            It = Cubes.erase(It);
+            it = m_Cubes.erase(it);
         }
         else
         {
-            It->second.State = CubeStateUnknown;
-            ++It;
+            it->second.m_State = CUBE_STATE_UNKNOWN;
+            ++it;
         }
     }
-    if (Changes != nullptr)
-        delete Changes;
-    Changes = nullptr;
+    if (m_Changes != nullptr)
+        delete m_Changes;
+    m_Changes = nullptr;
 }
 
-asteroid_marker* CAsteroidField::get_changes()
+AsteroidMarker* AsteroidField::GetChanges()
 {
     // FUN_062a5300. Builds and caches (+0x2c) the concatenation of every cube's markers in tree
     // order.
-    if (Changes != nullptr)
-        return Changes;
+    if (m_Changes != nullptr)
+        return m_Changes;
 
-    asteroid_marker* Tail = nullptr;
-    for (std::map<unsigned long, CAsteroidCube>::iterator It = Cubes.begin(); It != Cubes.end(); ++It)
+    AsteroidMarker* tail = nullptr;
+    for (std::map<unsigned long, AsteroidCube>::iterator it = m_Cubes.begin(); it != m_Cubes.end(); ++it)
     {
-        asteroid_marker* CubeChanges = It->second.get_changes();
-        if (CubeChanges == nullptr)
+        AsteroidMarker* cubeChanges = it->second.GetChanges();
+        if (cubeChanges == nullptr)
             continue;
-        if (Changes == nullptr)
+        if (m_Changes == nullptr)
         {
-            Changes = CubeChanges;
-            Tail = CubeChanges;
+            m_Changes = cubeChanges;
+            tail = cubeChanges;
         }
         else
         {
-            while (Tail->Next != nullptr)
-                Tail = Tail->Next;
-            Tail->Next = CubeChanges;
+            while (tail->next != nullptr)
+                tail = tail->next;
+            tail->next = cubeChanges;
         }
     }
-    return Changes;
+    return m_Changes;
 }
 
-CAsteroidCube* CAsteroidField::find_cube(unsigned long CubeIdValue)
+AsteroidCube* AsteroidField::FindCube(unsigned long cubeIDValue)
 {
     // FUN_062a6100
-    std::map<unsigned long, CAsteroidCube>::iterator It = Cubes.find(CubeIdValue);
-    if (It == Cubes.end())
+    std::map<unsigned long, AsteroidCube>::iterator it = m_Cubes.find(cubeIDValue);
+    if (it == m_Cubes.end())
         return nullptr;
-    return &It->second;
+    return &it->second;
 }
 
-void CAsteroidField::populate_asteroids_internal(Vector const& Pos, Vector const& Candidate, float DistSqThreshold)
+void AsteroidField::PopulateAsteroidsInternal(Vector const& pos, Vector const& candidate, float distSqThreshold)
 {
     // FUN_062a5ab0 (no Ghidra .c). An exclusion zone's "empty_cube_frequency" (returned through
-    // is_excluded's out value) overrides EmptyFreq when it is >= 0 (NaN does not). An existing
+    // is_excluded's out value) overrides m_EmptyFreq when it is >= 0 (NaN does not). An existing
     // cube that is not Active/Near is marked Near when within the threshold; a new cube is
     // created when within the threshold and the zone immersion is nonzero.
-    float FreqOverride = EmptyFreq;
-    bool bNotExcluded = true;
-    if (ExclusionMgr != nullptr)
+    float freqOverride = m_EmptyFreq;
+    bool notExcluded = true;
+    if (m_ExclusionMgr != nullptr)
     {
-        float OutDist = -1.0f;
-        bNotExcluded = !ExclusionMgr->is_excluded(Candidate, Exclusion::EOT_CmnAsteroid, &OutDist);
-        if (bNotExcluded && OutDist >= 0.0f)
-            FreqOverride = OutDist;
+        float outDist = -1.0f;
+        notExcluded = !m_ExclusionMgr->IsExcluded(candidate, Exclusion::EOT_CMN_ASTEROID, &outDist);
+        if (notExcluded && outDist >= 0.0f)
+            freqOverride = outDist;
     }
 
     // The cube id is computed before either bail-out is tested.
-    unsigned long const CubeIdValue = compute_cube_id(Candidate);
-    if (CubeIdValue == 0)
+    unsigned long const cubeIDValue = ComputeCubeID(candidate);
+    if (cubeIDValue == 0)
         return;
-    if (!bNotExcluded)
+    if (!notExcluded)
         return;
 
-    CAsteroidCube* Existing = find_cube(CubeIdValue);
-    if (Existing != nullptr)
+    AsteroidCube* existing = FindCube(cubeIDValue);
+    if (existing != nullptr)
     {
-        if (Existing->State == CubeStateActive || Existing->State == CubeStateNear)
+        if (existing->m_State == CUBE_STATE_ACTIVE || existing->m_State == CUBE_STATE_NEAR)
             return;
 
         // FUN_06288800 rounds each component to float; the sum (z, y, x order) is not rounded.
-        Vector Delta;
-        Delta.x = Pos.x - Candidate.x;
-        Delta.y = Pos.y - Candidate.y;
-        Delta.z = Pos.z - Candidate.z;
-        double DistSq = (double)Delta.z * Delta.z + (double)Delta.y * Delta.y;
-        DistSq += (double)Delta.x * Delta.x;
+        Vector delta;
+        delta.x = pos.x - candidate.x;
+        delta.y = pos.y - candidate.y;
+        delta.z = pos.z - candidate.z;
+        double distSq = (double)delta.z * delta.z + (double)delta.y * delta.y;
+        distSq += (double)delta.x * delta.x;
         // Strictly below; NaN leaves the cube alone.
-        if (DistSq < (double)DistSqThreshold)
+        if (distSq < (double)distSqThreshold)
         {
-            Existing->State = CubeStateNear;
-            Existing->StateTimer = 0.0f;
+            existing->m_State = CUBE_STATE_NEAR;
+            existing->m_StateTimer = 0.0f;
         }
         return;
     }
 
-    Vector Delta;
-    Delta.x = Pos.x - Candidate.x;
-    Delta.y = Pos.y - Candidate.y;
-    Delta.z = Pos.z - Candidate.z;
-    double DistSq = (double)Delta.z * Delta.z + (double)Delta.y * Delta.y;
-    DistSq += (double)Delta.x * Delta.x;
-    if (!(DistSq < (double)DistSqThreshold))
+    Vector delta;
+    delta.x = pos.x - candidate.x;
+    delta.y = pos.y - candidate.y;
+    delta.z = pos.z - candidate.z;
+    double distSq = (double)delta.z * delta.z + (double)delta.y * delta.y;
+    distSq += (double)delta.x * delta.x;
+    if (!(distSq < (double)distSqThreshold))
         return;
 
     // No null test on Zone. Only an exact 0.0f bails; NaN builds the cube.
-    if (Zone->GetImmersion(Candidate) == 0.0f)
+    if (m_Zone->GetImmersion(candidate) == 0.0f)
         return;
 
     // Retail builds a temporary cube, copies it into a (CubeId, cube) pair (copy ctor
     // FUN_062a3070) and inserts that (FUN_062a6a50); building in place gives the same node.
-    CAsteroidCube& NewCube = Cubes.emplace(std::piecewise_construct,
-        std::forward_as_tuple(CubeIdValue), std::forward_as_tuple(this)).first->second;
-    NewCube.State = CubeStateActive;
-    NewCube.Size = CubeSize;
-    NewCube.SystemId = SystemId;
-    NewCube.init(Candidate, CubeIdValue, this, Rotations, FreqOverride);
+    AsteroidCube& newCube = m_Cubes.emplace(std::piecewise_construct,
+        std::forward_as_tuple(cubeIDValue), std::forward_as_tuple(this)).first->second;
+    newCube.m_State = CUBE_STATE_ACTIVE;
+    newCube.m_Size = m_CubeSize;
+    newCube.m_SystemID = m_SystemID;
+    newCube.Init(candidate, cubeIDValue, this, m_Rotations, freqOverride);
 }
 
-void CAsteroidField::populate_asteroids(Vector const& Pos, Vector const& Dir)
+void AsteroidField::PopulateAsteroids(Vector const& pos, Vector const& dir)
 {
     // FUN_062a5710. Pos and Dir are an observer's position and negated forward axis. Populates
     // the 2x2x2 grid cubes around Pos, then one cube ahead along Dir. The grid threshold uses
     // 0.99 (double DAT_0639dfe8).
-    Vector const Grid = closest_cube_pos(Pos);
-    double const ScaledSize = (double)CubeSize * 0.99;
-    float const DistSqThresholdGrid = (float)(ScaledSize * ScaledSize);
+    Vector const grid = ClosestCubePos(pos);
+    double const scaledSize = (double)m_CubeSize * 0.99;
+    float const distSqThresholdGrid = (float)(scaledSize * scaledSize);
 
-    if (GAsteroidGridSearch)                                     // DAT_063eb7fc
+    if (g_AsteroidGridSearch)                                     // DAT_063eb7fc
     {
-        // Unordered gives -CubeSize.
-        int const OffsetX = (Pos.x > Grid.x) ? CubeSize : -CubeSize;
-        int const OffsetY = (Pos.y > Grid.y) ? CubeSize : -CubeSize;
-        int const OffsetZ = (Pos.z > Grid.z) ? CubeSize : -CubeSize;
+        // Unordered gives -m_CubeSize.
+        int const offsetX = (pos.x > grid.x) ? m_CubeSize : -m_CubeSize;
+        int const offsetY = (pos.y > grid.y) ? m_CubeSize : -m_CubeSize;
+        int const offsetZ = (pos.z > grid.z) ? m_CubeSize : -m_CubeSize;
 
         // z outer, y middle, x inner (retail order).
-        for (int Cz = 0; Cz < 2; ++Cz)
+        for (int cz = 0; cz < 2; ++cz)
         {
-            for (int Cy = 0; Cy < 2; ++Cy)
+            for (int cy = 0; cy < 2; ++cy)
             {
-                for (int Cx = 0; Cx < 2; ++Cx)
+                for (int cx = 0; cx < 2; ++cx)
                 {
-                    Vector Candidate;
-                    Candidate.x = (Cx != 0) ? (float)((double)OffsetX + Grid.x) : Grid.x;
-                    Candidate.y = (Cy != 0) ? (float)((double)OffsetY + Grid.y) : Grid.y;
-                    Candidate.z = (Cz != 0) ? (float)((double)OffsetZ + Grid.z) : Grid.z;
-                    populate_asteroids_internal(Pos, Candidate, DistSqThresholdGrid);
+                    Vector candidate;
+                    candidate.x = (cx != 0) ? (float)((double)offsetX + grid.x) : grid.x;
+                    candidate.y = (cy != 0) ? (float)((double)offsetY + grid.y) : grid.y;
+                    candidate.z = (cz != 0) ? (float)((double)offsetZ + grid.z) : grid.z;
+                    PopulateAsteroidsInternal(pos, candidate, distSqThresholdGrid);
                 }
             }
         }
     }
 
-    if (GAsteroidAheadSearch)                                    // DAT_063eb7fd
+    if (g_AsteroidAheadSearch)                                    // DAT_063eb7fd
     {
         // x87 rounding differs per axis, as in retail: x rounds once, y keeps the final sum
         // unrounded, z rounds every step. 1.25f is DAT_0639dfe4.
-        double const C = (double)CubeSize;
-        float const AheadX = (float)(C * Dir.x * 1.25 + Pos.x);
-        float const ScaledY = (float)(C * Dir.y);
-        double const AheadYWide = (double)ScaledY * 1.25 + Pos.y;
-        float const ScaledZ = (float)(C * Dir.z);
-        float const ScaledZ125 = (float)((double)ScaledZ * 1.25);
-        float const AheadZ = (float)((double)ScaledZ125 + Pos.z);
+        double const c = (double)m_CubeSize;
+        float const aheadX = (float)(c * dir.x * 1.25 + pos.x);
+        float const scaledY = (float)(c * dir.y);
+        double const aheadYWide = (double)scaledY * 1.25 + pos.y;
+        float const scaledZ = (float)(c * dir.z);
+        float const scaledZ125 = (float)((double)scaledZ * 1.25);
+        float const aheadZ = (float)((double)scaledZ125 + pos.z);
 
-        int const SnapX = TruncWithEpsilon(AheadX);
-        int const SnapY = TruncWithEpsilon(AheadYWide);
-        int const SnapZ = TruncWithEpsilon(AheadZ);
-        int const HalfSize = (int)(long long)((C + 1.0) * 0.5);
-        Vector Candidate;
-        Candidate.x = (float)closest_cube_coord(SnapX, CubeSize, HalfSize);
-        Candidate.y = (float)closest_cube_coord(SnapY, CubeSize, HalfSize);
-        Candidate.z = (float)closest_cube_coord(SnapZ, CubeSize, HalfSize);
+        int const snapX = TruncWithEpsilon(aheadX);
+        int const snapY = TruncWithEpsilon(aheadYWide);
+        int const snapZ = TruncWithEpsilon(aheadZ);
+        int const halfSize = (int)(long long)((c + 1.0) * 0.5);
+        Vector candidate;
+        candidate.x = (float)ClosestCubeCoord(snapX, m_CubeSize, halfSize);
+        candidate.y = (float)ClosestCubeCoord(snapY, m_CubeSize, halfSize);
+        candidate.z = (float)ClosestCubeCoord(snapZ, m_CubeSize, halfSize);
 
-        populate_asteroids_internal(Pos, Candidate, 1000000.0f);
+        PopulateAsteroidsInternal(pos, candidate, 1000000.0f);
     }
 }
 
-int CAsteroidField::get_cube_size()
+int AsteroidField::GetCubeSize()
 {
     // FUN_062a33b0
-    return CubeSize;
+    return m_CubeSize;
 }
 
-void CAsteroidField::set_system(unsigned SystemIdValue)
+void AsteroidField::SetSystem(unsigned systemIDValue)
 {
     // FUN_062a33e0 (+0x40)
-    SystemId = SystemIdValue;
+    m_SystemID = systemIDValue;
 }
 
-AxisRotations& CAsteroidField::get_axis_rotations()
+AxisRotations& AsteroidField::GetAxisRotations()
 {
     // FUN_0629d990 (+0x50)
-    return Rotations;
+    return m_Rotations;
 }
 
-Exclusion::AsteroidExclusionZoneMgr* CAsteroidField::get_exclusion_mgr()
+Exclusion::CAsteroidExclusionZoneMgr* AsteroidField::GetExclusionMgr()
 {
     // FUN_063275a0 (+0x30)
-    return ExclusionMgr;
+    return m_ExclusionMgr;
 }
 
-Universe::IZone const* CAsteroidField::get_lootable_zone(Vector const& Pos) const
+Universe::IZone const* AsteroidField::GetLootableZone(Vector const& pos) const
 {
-    // FUN_062a5e80. The first LootZones entry (+0x38) with nonzero immersion at Pos.
-    for (std::list<Universe::IZone*>::const_iterator It = LootZones.begin();
-         It != LootZones.end(); ++It)
+    // FUN_062a5e80. The first m_LootZones entry (+0x38) with nonzero immersion at Pos.
+    for (std::list<Universe::IZone*>::const_iterator it = m_LootZones.begin();
+         it != m_LootZones.end(); ++it)
     {
-        if ((*It)->GetImmersion(Pos) != 0.0f)
-            return *It;
+        if ((*it)->GetImmersion(pos) != 0.0f)
+            return *it;
     }
 
     // Zone slot 0x7c (FUN_06262dd0, +0x84) is the loot entry installed by slot 0x8c. Retail
     // dereferences Zone unconditionally.
-    if (Zone->GetLootableInfo() != nullptr)
-        return Zone;
+    if (m_Zone->GetLootableInfo() != nullptr)
+        return m_Zone;
     return nullptr;
 }
 
-void CAsteroidField::set_cube_size(int Size)
+void AsteroidField::SetCubeSize(int size)
 {
     // FUN_062a33a0 (+0x44 and +0x0c)
-    CubeSize = Size;
-    ArchCubeSize = Size;
+    m_CubeSize = size;
+    archCubeSize = size;
 }
 
-void CAsteroidField::set_fill_dist(int Dist)
+void AsteroidField::SetFillDist(int dist)
 {
     // FUN_062a33c0
-    FillDist = Dist;
+    m_FillDist = dist;
 }
 
-void CAsteroidField::set_empty_freq(float Freq)
+void AsteroidField::SetEmptyFreq(float freq)
 {
     // FUN_062a33d0
-    EmptyFreq = Freq;
+    m_EmptyFreq = freq;
 }
 
-void CAsteroidField::set_zone(Universe::IZone const* InZone)
+void AsteroidField::SetZone(Universe::IZone const* inZone)
 {
     // FUN_0633bae0 (ICF-folded with CECargo::SetCount), +0x28
-    Zone = const_cast<Universe::IZone*>(InZone);
+    m_Zone = const_cast<Universe::IZone*>(inZone);
 }
 
-int CAsteroidField::AddRef()
+int AsteroidField::AddRef()
 {
     // FUN_062a5e40
-    return ++RefCount;
+    return ++m_RefCount;
 }
 
-int CAsteroidField::Release()
+int AsteroidField::Release()
 {
     // FUN_062a5e50
-    int NewCount = --RefCount;
-    if (NewCount == 0)
+    int newCount = --m_RefCount;
+    if (newCount == 0)
         delete this;
-    return NewCount;
+    return newCount;
 }
 
 }

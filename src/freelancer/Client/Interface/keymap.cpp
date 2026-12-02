@@ -25,356 +25,356 @@
 namespace
 {
     // Retail PTR_s_USER_NONE_00614dd8 -- 0xcc entries.
-    unsigned const kKeyCmdNicknameCount = 0xCC;
+    unsigned const KEY_CMD_NICKNAME_COUNT = 0xCC;
 
-    char const* const GKeyCmdNicknames[kKeyCmdNicknameCount] = {
+    char const* const g_KeyCmdNicknames[KEY_CMD_NICKNAME_COUNT] = {
 #include "Interface/keymap_nicknames.inc"
     };
 
     // DAT_0067c254..DAT_0067c25c: every KeyCmd, by value in 0x28-byte list nodes (static init
     // LAB_00576950, atexit LAB_00576990).
-    std::list<FKeyCmd> GKeyCmds;
+    std::list<KeyCmd> g_KeyCmds;
     // DAT_0067c224..DAT_0067c22c: every [KeyMap] group, by value in 0x24-byte nodes (static init
     // LAB_00576a10, atexit LAB_00576a50).
-    std::list<FKeyMapGroup> GKeyMapGroups;
+    std::list<KeyMapGroup> g_KeyMapGroups;
     // DAT_0067c218..DAT_0067c220: the active groups, newest first (static init LAB_005773f0,
     // atexit LAB_00577430). The walkers read a node's next pointer after its body, as a list
     // iterator does.
-    std::list<FKeyMapGroup*> GActiveGroups;
-    bool G_bKeyMapLoaded = false;                     // DAT_0067c3b0
-    char GUserKeyMapPath[0x104] = {};                 // DAT_0067c2a0
+    std::list<KeyMapGroup*> g_ActiveGroups;
+    bool g_KeyMapLoaded = false;                     // DAT_0067c3b0
+    char g_UserKeyMapPath[0x104] = {};                 // DAT_0067c2a0
 
     // DAT_0067c260..DAT_0067c268 -- the keys held down, each with the modifier mask captured at
     // its key-down (0x10-byte nodes; static init LAB_005768b0, atexit LAB_005768f0).
-    struct FKeyMapHeldKey
+    struct KeyMapHeldKey
     {
-        unsigned Key;       // node+0x08
-        unsigned Modifiers; // node+0x0c
+        unsigned key;       // node+0x08
+        unsigned modifiers; // node+0x0c
     };
-    std::list<FKeyMapHeldKey> GHeldKeys;
+    std::list<KeyMapHeldKey> g_HeldKeys;
 
     // The nickname lookup retail inlines in three places: stricmp against the 0xcc names in
     // order, the first match wins, no match gives 0 (USER_NONE).
-    unsigned ResolveNicknameId(char const* Name)
+    unsigned ResolveNicknameID(char const* name)
     {
-        unsigned Index = 0;
-        for (; Index < kKeyCmdNicknameCount; ++Index)
+        unsigned index = 0;
+        for (; index < KEY_CMD_NICKNAME_COUNT; ++index)
         {
-            if (_stricmp(Name, GKeyCmdNicknames[Index]) == 0)
-                return Index;
+            if (_stricmp(name, g_KeyCmdNicknames[index]) == 0)
+                return index;
         }
         return 0;
     }
 
     // The first KeyCmd in list order with this id.
-    FKeyCmd* FindKeyCmdByNicknameId(unsigned NicknameId)
+    KeyCmd* FindKeyCmdByNicknameID(unsigned nicknameID)
     {
-        for (std::list<FKeyCmd>::iterator It = GKeyCmds.begin(); It != GKeyCmds.end(); ++It)
+        for (std::list<KeyCmd>::iterator it = g_KeyCmds.begin(); it != g_KeyCmds.end(); ++it)
         {
-            if (It->NicknameId == NicknameId)
-                return &*It;
+            if (it->nicknameID == nicknameID)
+                return &*it;
         }
         return nullptr;
     }
 
-    // FUN_005765b0 -- parse one "key" value into VirtualKey + Modifiers.
-    bool ParseKeyValue(INI_Reader& Reader, FKeyBinding* OutBinding)
+    // FUN_005765b0 -- parse one "key" value into virtualKey + Modifiers.
+    bool ParseKeyValue(INIReader& reader, KeyBinding* outBinding)
     {
-        OutBinding->VirtualKey = 0;
-        OutBinding->Modifiers = 0;
+        outBinding->virtualKey = 0;
+        outBinding->modifiers = 0;
 
-        char const* Token = Reader.get_value_string(0);
-        if (Token == nullptr || Token[0] == '\0')
+        char const* token = reader.GetValueString(0);
+        if (token == nullptr || token[0] == '\0')
             return false;
 
-        if (Token[0] == '"')
+        if (token[0] == '"')
         {
-            OutBinding->VirtualKey = (unsigned char)Token[1];
+            outBinding->virtualKey = (unsigned char)token[1];
         }
-        else if (Token[0] == '0')
+        else if (token[0] == '0')
         {
-            unsigned Parsed = 0;
-            if (sscanf(Token, "%X", &Parsed) != 1)
+            unsigned parsed = 0;
+            if (sscanf(token, "%X", &parsed) != 1)
             {
-                OutBinding->VirtualKey = 0;
+                outBinding->virtualKey = 0;
                 return false;
             }
-            OutBinding->VirtualKey = (int)Parsed;
+            outBinding->virtualKey = (int)parsed;
         }
         else
         {
-            int Parsed = MsvcrtAtoi(Token);
-            if (Parsed < -8 || Parsed > 0xff)
+            int parsed = MsvcrtAtoi(token);
+            if (parsed < -8 || parsed > 0xff)
             {
-                FDUMP(kFdumpError, "%s(%d) : *** ERROR: invalid KeyMap key value (%s)",
-                      "E:\\FL\\Scratch\\Source\\Client\\Interface\\KeyMap.cpp", 0x1e6, Token);
+                g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: invalid KeyMap key value (%s)",
+                      "E:\\FL\\Scratch\\Source\\Client\\Interface\\KeyMap.cpp", 0x1e6, token);
             }
-            OutBinding->VirtualKey = Parsed;
+            outBinding->virtualKey = parsed;
         }
 
-        unsigned ParamIndex = 1;
-        while (!Reader.is_value_empty(ParamIndex))
+        unsigned paramIndex = 1;
+        while (!reader.IsValueEmpty(paramIndex))
         {
-            char const* Mod = Reader.get_value_string(ParamIndex);
-            if (Mod == nullptr || Mod[0] == '\0')
+            char const* mod = reader.GetValueString(paramIndex);
+            if (mod == nullptr || mod[0] == '\0')
                 break;
-            if (_strnicmp(Mod, "shift", 5) == 0)
-                OutBinding->Modifiers = kKeyModShift;
-            else if (_strnicmp(Mod, "control", 7) == 0)
-                OutBinding->Modifiers = kKeyModControl;
-            else if (_strnicmp(Mod, "alt", 3) == 0)
-                OutBinding->Modifiers = kKeyModAlt;
+            if (_strnicmp(mod, "shift", 5) == 0)
+                outBinding->modifiers = KEY_MOD_SHIFT;
+            else if (_strnicmp(mod, "control", 7) == 0)
+                outBinding->modifiers = KEY_MOD_CONTROL;
+            else if (_strnicmp(mod, "alt", 3) == 0)
+                outBinding->modifiers = KEY_MOD_ALT;
             else
                 return false;
-            ++ParamIndex;
+            ++paramIndex;
         }
         return true;
     }
 
     // FUN_005766e0 (thiscall on the KeyCmd, RET 4). Only the nickname id is reset; the other
     // fields keep whatever the caller's template put there. True when the nickname resolved.
-    bool ParseKeyCmdSection(INI_Reader& Reader, FKeyCmd* Cmd)
+    bool ParseKeyCmdSection(INIReader& reader, KeyCmd* cmd)
     {
-        Cmd->NicknameId = 0;
+        cmd->nicknameID = 0;
 
-        while (Reader.read_value())
+        while (reader.ReadValue())
         {
-            if (Reader.is_value("nickname"))
+            if (reader.IsValue("nickname"))
             {
                 // An unknown nickname stores 0 and fails at once.
-                Cmd->NicknameId = ResolveNicknameId(Reader.get_value_string());
-                if (Cmd->NicknameId == 0)
+                cmd->nicknameID = ResolveNicknameID(reader.GetValueString());
+                if (cmd->nicknameID == 0)
                     return false;
             }
-            else if (Reader.is_value("ids_name"))
+            else if (reader.IsValue("ids_name"))
             {
                 // Read as a float, as retail.
-                Cmd->IdsName = (unsigned)(int)Reader.get_value_float(0);
+                cmd->idsName = (unsigned)(int)reader.GetValueFloat(0);
             }
-            else if (Reader.is_value("ids_info"))
+            else if (reader.IsValue("ids_info"))
             {
-                Cmd->IdsInfo = (unsigned)(int)Reader.get_value_float(0);
+                cmd->idsInfo = (unsigned)(int)reader.GetValueFloat(0);
             }
-            else if (Reader.is_value("state"))
+            else if (reader.IsValue("state"))
             {
                 // An empty first parameter means keydown; otherwise
                 // every parameter up to the first empty one ORs its bit in (unknown words add
                 // nothing), and a zero result becomes keydown.
-                unsigned Mask = 0;
-                unsigned ParamIndex = 0;
-                if (!Reader.is_value_empty(0))
+                unsigned mask = 0;
+                unsigned paramIndex = 0;
+                if (!reader.IsValueEmpty(0))
                 {
                     do
                     {
-                        char const* const StateTok = Reader.get_value_string(ParamIndex);
-                        if (_stricmp(StateTok, "keydown") == 0)
-                            Mask |= kKeyCmdStateKeyDown;
-                        else if (_stricmp(StateTok, "keyup") == 0)
-                            Mask |= kKeyCmdStateKeyUp;
-                        else if (_stricmp(StateTok, "repeat") == 0)
-                            Mask |= kKeyCmdStateRepeat;
-                        else if (_stricmp(StateTok, "shift_ignore") == 0)
-                            Mask |= kKeyCmdStateShiftIgnore;
-                        ++ParamIndex;
-                    } while (!Reader.is_value_empty(ParamIndex));
+                        char const* const stateTok = reader.GetValueString(paramIndex);
+                        if (_stricmp(stateTok, "keydown") == 0)
+                            mask |= KEY_CMD_STATE_KEY_DOWN;
+                        else if (_stricmp(stateTok, "keyup") == 0)
+                            mask |= KEY_CMD_STATE_KEY_UP;
+                        else if (_stricmp(stateTok, "repeat") == 0)
+                            mask |= KEY_CMD_STATE_REPEAT;
+                        else if (_stricmp(stateTok, "shift_ignore") == 0)
+                            mask |= KEY_CMD_STATE_SHIFT_IGNORE;
+                        ++paramIndex;
+                    } while (!reader.IsValueEmpty(paramIndex));
                 }
-                if (Mask == 0)
-                    Mask = kKeyCmdStateKeyDown;
-                Cmd->StateMask = Mask;
+                if (mask == 0)
+                    mask = KEY_CMD_STATE_KEY_DOWN;
+                cmd->stateMask = mask;
             }
-            else if (Reader.is_value("key"))
+            else if (reader.IsValue("key"))
             {
-                FKeyBinding Binding;
-                Binding.VirtualKey = 0;
-                Binding.Modifiers = 0;
-                if (ParseKeyValue(Reader, &Binding))
-                    Cmd->Bindings.push_back(Binding);
+                KeyBinding binding;
+                binding.virtualKey = 0;
+                binding.modifiers = 0;
+                if (ParseKeyValue(reader, &binding))
+                    cmd->bindings.push_back(binding);
             }
         }
 
-        return Cmd->NicknameId != 0;
+        return cmd->nicknameID != 0;
     }
 
     // FUN_00576550 (thiscall on the KeyCmd, RET 8) -- the state / modifier gate for one binding
     // against the event being routed (DAT_0067c278).
-    bool BindingMatchesState(FKeyCmd const* Cmd, FKeyBinding const* Binding,
-                             FHudCmdRecord const* Record)
+    bool BindingMatchesState(KeyCmd const* cmd, KeyBinding const* binding,
+                             HUDCmdRecord const* record)
     {
         // record+0x18 (key down) selects the keydown bit, else keyup.
-        unsigned const NeedBit =
-            Record->bKeyDown != 0 ? kKeyCmdStateKeyDown : kKeyCmdStateKeyUp;
-        if ((Cmd->StateMask & NeedBit) == 0)
+        unsigned const needBit =
+            record->keyDown != 0 ? KEY_CMD_STATE_KEY_DOWN : KEY_CMD_STATE_KEY_UP;
+        if ((cmd->stateMask & needBit) == 0)
             return false;
 
         // An auto-repeat key-down (record+0x19) needs the `repeat` bit.
-        if (Record->bRepeat != 0 && (Cmd->StateMask & kKeyCmdStateRepeat) == 0)
+        if (record->repeat != 0 && (cmd->stateMask & KEY_CMD_STATE_REPEAT) == 0)
             return false;
 
-        if ((Cmd->StateMask & kKeyCmdStateShiftIgnore) != 0)
+        if ((cmd->stateMask & KEY_CMD_STATE_SHIFT_IGNORE) != 0)
             return true;
 
-        return Binding->Modifiers == Record->Modifiers;
+        return binding->modifiers == record->modifiers;
     }
 
     // FUN_00576410 -- the body is in event_handler.cpp (KeyMap handler tree).
-    bool DispatchKeyCommand(unsigned NicknameId, int EventKind)
+    bool DispatchKeyCommand(unsigned nicknameID, int eventKind)
     {
-        return HudDispatchCommand(NicknameId, EventKind) != 0;
+        return HUDDispatchCommand(nicknameID, eventKind) != 0;
     }
 }
 
-int LoadKeyMapIni(char const* RelPath, bool bFatal)
+int LoadKeyMapINI(char const* relPath, bool fatal)
 {
     // FUN_00576bb0 (cdecl: path, bFatal). Appends every [KeyCmd] and [KeyMap] of the file to
     // the two lists (nothing is cleared first) and returns the number of [KeyMap] sections
     // seen; a failed open returns 0.
-    char FullPath[MAX_PATH];
-    GetFileSysPath(FullPath, RelPath, nullptr);
+    char fullPath[MAX_PATH];
+    GetFileSysPath(fullPath, relPath, nullptr);
 
-    INI_Reader Reader;
-    if (!Reader.open(FullPath, bFatal))
+    INIReader reader;
+    if (!reader.Open(fullPath, fatal))
         return 0;
 
     // A missing or wrong first header is reported and loading goes on.
-    if (!Reader.read_header() || !Reader.is_header("KeyMap=1.1"))
+    if (!reader.ReadHeader() || !reader.IsHeader("KeyMap=1.1"))
     {
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: KeyMap file (%s) is not version 1.1",
-              "E:\\FL\\Scratch\\Source\\Client\\Interface\\KeyMap.cpp", 0x2ea, FullPath);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: KeyMap file (%s) is not version 1.1",
+              "E:\\FL\\Scratch\\Source\\Client\\Interface\\KeyMap.cpp", 0x2ea, fullPath);
     }
 
     // DAT_0067c230, the template every new KeyCmd is copied from (built on first use behind the
     // DAT_0067c250 bit).
-    static FKeyCmd const DefaultKeyCmd = {0u, 0u, 0u, kKeyCmdStateKeyDown,
-                                          std::vector<FKeyBinding>()};
+    static KeyCmd const defaultKeyCmd = {0u, 0u, 0u, KEY_CMD_STATE_KEY_DOWN,
+                                          std::vector<KeyBinding>()};
 
-    int GroupCount = 0;
-    while (Reader.read_header())
+    int groupCount = 0;
+    while (reader.ReadHeader())
     {
-        if (Reader.is_header("KeyCmd"))
+        if (reader.IsHeader("KeyCmd"))
         {
             // If the section does not resolve, the appended node is removed again.
-            GKeyCmds.push_back(DefaultKeyCmd);
-            if (!ParseKeyCmdSection(Reader, &GKeyCmds.back()))
-                GKeyCmds.pop_back();
+            g_KeyCmds.push_back(defaultKeyCmd);
+            if (!ParseKeyCmdSection(reader, &g_KeyCmds.back()))
+                g_KeyCmds.pop_back();
         }
-        else if (Reader.is_header("KeyMap"))
+        else if (reader.IsHeader("KeyMap"))
         {
-            ++GroupCount;
-            GKeyMapGroups.push_back(FKeyMapGroup());
-            FKeyMapGroup& Group = GKeyMapGroups.back();
-            while (Reader.read_value())
+            ++groupCount;
+            g_KeyMapGroups.push_back(KeyMapGroup());
+            KeyMapGroup& group = g_KeyMapGroups.back();
+            while (reader.ReadValue())
             {
-                if (Reader.is_value("nickname"))
+                if (reader.IsValue("nickname"))
                 {
-                    Group.Nickname = Reader.get_value_string();
+                    group.nickname = reader.GetValueString();
                 }
-                else if (Reader.is_value("key"))
+                else if (reader.IsValue("key"))
                 {
-                    FKeyCmd* const Cmd = FindKeyCmdByNickname(Reader.get_value_string(0));
-                    if (Cmd != nullptr)
-                        Group.Commands.push_back(Cmd);
+                    KeyCmd* const cmd = FindKeyCmdByNickname(reader.GetValueString(0));
+                    if (cmd != nullptr)
+                        group.commands.push_back(cmd);
                 }
             }
         }
     }
 
-    return GroupCount;
+    return groupCount;
 }
 
-int LoadUserKeyMapIni(char const* Path)
+int LoadUserKeyMapINI(char const* path)
 {
     // FUN_00576f40 (cdecl, 1 arg). The path goes through GetFileSysPath like the base map.
-    char FullPath[MAX_PATH];
-    GetFileSysPath(FullPath, Path, nullptr);
+    char fullPath[MAX_PATH];
+    GetFileSysPath(fullPath, path, nullptr);
 
-    INI_Reader Reader;
-    if (!Reader.open(FullPath, false))
+    INIReader reader;
+    if (!reader.Open(fullPath, false))
         return 0;
 
     // Without a leading [KeyMap=1.1] nothing changes and 0 returns.
-    if (!Reader.read_header() || !Reader.is_header("KeyMap=1.1"))
+    if (!reader.ReadHeader() || !reader.IsHeader("KeyMap=1.1"))
         return 0;
 
-    for (std::list<FKeyCmd>::iterator It = GKeyCmds.begin(); It != GKeyCmds.end(); ++It)
-        It->Bindings.clear();
+    for (std::list<KeyCmd>::iterator it = g_KeyCmds.begin(); it != g_KeyCmds.end(); ++it)
+        it->bindings.clear();
 
     // Per [KeyCmd] section, "nickname" selects the existing KeyCmd
     // (the first with that id, or none) and every later "key" is appended to it while one is
     // selected. Nothing else in the section is read. Every [KeyCmd] section is counted.
-    int SectionCount = 0;
-    while (Reader.read_header())
+    int sectionCount = 0;
+    while (reader.ReadHeader())
     {
-        if (!Reader.is_header("KeyCmd"))
+        if (!reader.IsHeader("KeyCmd"))
             continue;
 
-        FKeyCmd* Cmd = nullptr;
-        while (Reader.read_value())
+        KeyCmd* cmd = nullptr;
+        while (reader.ReadValue())
         {
-            if (Reader.is_value("nickname"))
+            if (reader.IsValue("nickname"))
             {
-                Cmd = FindKeyCmdByNicknameId(ResolveNicknameId(Reader.get_value_string()));
+                cmd = FindKeyCmdByNicknameID(ResolveNicknameID(reader.GetValueString()));
             }
-            else if (Reader.is_value("key") && Cmd != nullptr)
+            else if (reader.IsValue("key") && cmd != nullptr)
             {
-                FKeyBinding Binding;
-                Binding.VirtualKey = 0;
-                Binding.Modifiers = 0;
-                if (ParseKeyValue(Reader, &Binding))
-                    Cmd->Bindings.push_back(Binding);
+                KeyBinding binding;
+                binding.virtualKey = 0;
+                binding.modifiers = 0;
+                if (ParseKeyValue(reader, &binding))
+                    cmd->bindings.push_back(binding);
             }
         }
-        ++SectionCount;
+        ++sectionCount;
     }
 
-    return SectionCount;
+    return sectionCount;
 }
 
-int SaveUserKeyMapIni(char const* FullPath)
+int SaveUserKeyMapINI(char const* fullPath)
 {
     // FUN_005772d0 (Ghidra splits the tail off as LAB_005773ad). Writes only KeyCmds that still
     // have at least one binding; nickname 0 (USER_NONE) is skipped.
-    FILE* File = fopen(FullPath, "w");
-    if (File == nullptr)
+    FILE* file = fopen(fullPath, "w");
+    if (file == nullptr)
         return 0;
 
-    fprintf(File, "; Freelancer - User Key Commands\n");
-    fprintf(File, "\n[KeyMap=1.1]\n");
+    fprintf(file, "; Freelancer - User Key Commands\n");
+    fprintf(file, "\n[KeyMap=1.1]\n");
 
-    for (std::list<FKeyCmd>::iterator It = GKeyCmds.begin(); It != GKeyCmds.end(); ++It)
+    for (std::list<KeyCmd>::iterator it = g_KeyCmds.begin(); it != g_KeyCmds.end(); ++it)
     {
-        FKeyCmd* const Cmd = &*It;
-        if (Cmd->Bindings.empty())
+        KeyCmd* const cmd = &*it;
+        if (cmd->bindings.empty())
             continue;
-        if (Cmd->NicknameId == 0)
+        if (cmd->nicknameID == 0)
             continue;
 
-        char const* Nick = (Cmd->NicknameId < kKeyCmdNicknameCount)
-                               ? GKeyCmdNicknames[Cmd->NicknameId]
+        char const* nick = (cmd->nicknameID < KEY_CMD_NICKNAME_COUNT)
+                               ? g_KeyCmdNicknames[cmd->nicknameID]
                                : "USER_NONE";
-        fprintf(File, "\n[KeyCmd]\n");
-        fprintf(File, "nickname = %s\n", Nick);
+        fprintf(file, "\n[KeyCmd]\n");
+        fprintf(file, "nickname = %s\n", nick);
 
-        unsigned BindIndex = 0;
-        for (; BindIndex < Cmd->Bindings.size(); ++BindIndex)
+        unsigned bindIndex = 0;
+        for (; bindIndex < cmd->bindings.size(); ++bindIndex)
         {
-            FKeyBinding const& Binding = Cmd->Bindings[BindIndex];
-            fprintf(File, "key = %d", Binding.VirtualKey);
-            if (Binding.Modifiers == kKeyModShift)
-                fprintf(File, ",SHIFT\n");
-            else if (Binding.Modifiers == kKeyModControl)
-                fprintf(File, ",CONTROL\n");
-            else if (Binding.Modifiers == kKeyModAlt)
-                fprintf(File, ",ALT\n");
+            KeyBinding const& binding = cmd->bindings[bindIndex];
+            fprintf(file, "key = %d", binding.virtualKey);
+            if (binding.modifiers == KEY_MOD_SHIFT)
+                fprintf(file, ",SHIFT\n");
+            else if (binding.modifiers == KEY_MOD_CONTROL)
+                fprintf(file, ",CONTROL\n");
+            else if (binding.modifiers == KEY_MOD_ALT)
+                fprintf(file, ",ALT\n");
             else
-                fprintf(File, "\n");
+                fprintf(file, "\n");
         }
     }
 
-    fclose(File);
+    fclose(file);
     return 1;
 }
 
-char const* GetKeyMapIniRelPath()
+char const* GetKeyMapINIRelPath()
 {
     // FUN_00575d60.
     return "interface/KeyMap.ini";
@@ -383,120 +383,120 @@ char const* GetKeyMapIniRelPath()
 char const* EnsureUserKeyMapPath()
 {
     // FUN_00575d70 -- built once.
-    if (GUserKeyMapPath[0] == '\0')
+    if (g_UserKeyMapPath[0] == '\0')
     {
-        GetUserDataPath(GUserKeyMapPath);
+        GetUserDataPath(g_UserKeyMapPath);
         // An unconditional strcat (no length check), as retail.
-        size_t Len = strlen(GUserKeyMapPath);
-        memcpy(GUserKeyMapPath + Len, "/UserKeyMap.ini", sizeof("/UserKeyMap.ini"));
+        size_t len = strlen(g_UserKeyMapPath);
+        memcpy(g_UserKeyMapPath + len, "/UserKeyMap.ini", sizeof("/UserKeyMap.ini"));
     }
-    return GUserKeyMapPath;
+    return g_UserKeyMapPath;
 }
 
-FKeyCmd* FindKeyCmdByNickname(char const* Nickname)
+KeyCmd* FindKeyCmdByNickname(char const* nickname)
 {
     // FUN_00577ef0.
-    return FindKeyCmdByNicknameId(ResolveNicknameId(Nickname));
+    return FindKeyCmdByNicknameID(ResolveNicknameID(nickname));
 }
 
-bool KeyMapFindCommandBinding(unsigned NicknameId, FKeyBindingLookup* Out, unsigned BindingIndex)
+bool KeyMapFindCommandBinding(unsigned nicknameID, KeyBindingLookup* out, unsigned bindingIndex)
 {
     // FUN_00577e10: every command with this id writes Out->NicknameId.
-    for (std::list<FKeyCmd>::iterator It = GKeyCmds.begin(); It != GKeyCmds.end(); ++It)
+    for (std::list<KeyCmd>::iterator it = g_KeyCmds.begin(); it != g_KeyCmds.end(); ++it)
     {
-        FKeyCmd* const Cmd = &*It;
-        if (Cmd->NicknameId != NicknameId)
+        KeyCmd* const cmd = &*it;
+        if (cmd->nicknameID != nicknameID)
             continue;
-        Out->NicknameId = NicknameId;
-        if (BindingIndex < Cmd->Bindings.size())
+        out->nicknameID = nicknameID;
+        if (bindingIndex < cmd->bindings.size())
         {
-            Out->VirtualKey = Cmd->Bindings[BindingIndex].VirtualKey;
-            Out->Modifiers = Cmd->Bindings[BindingIndex].Modifiers;
+            out->virtualKey = cmd->bindings[bindingIndex].virtualKey;
+            out->modifiers = cmd->bindings[bindingIndex].modifiers;
             return true;
         }
     }
     return false;
 }
 
-bool KeyMapFindPrimaryBinding(unsigned NicknameId, FKeyBindingLookup* Out)
+bool KeyMapFindPrimaryBinding(unsigned nicknameID, KeyBindingLookup* out)
 {
     // FUN_00577e80
-    return KeyMapFindCommandBinding(NicknameId, Out, 0);
+    return KeyMapFindCommandBinding(nicknameID, out, 0);
 }
 
-bool KeyMapFindAltBinding(unsigned NicknameId, FKeyBindingLookup* Out)
+bool KeyMapFindAltBinding(unsigned nicknameID, KeyBindingLookup* out)
 {
     // FUN_00577ea0
-    return KeyMapFindCommandBinding(NicknameId, Out, 1);
+    return KeyMapFindCommandBinding(nicknameID, out, 1);
 }
 
-FKeyCmd* FindKeyCmdById(unsigned NicknameId)
+KeyCmd* FindKeyCmdByID(unsigned nicknameID)
 {
     // FUN_00577ec0.
-    return FindKeyCmdByNicknameId(NicknameId);
+    return FindKeyCmdByNicknameID(nicknameID);
 }
 
 unsigned KeyMapGetModifierState()
 {
     // FUN_00575dc0.
-    unsigned Mods = 0;
+    unsigned mods = 0;
     if (GetKeyState(VK_SHIFT) < 0)
-        Mods = kKeyModShift;
+        mods = KEY_MOD_SHIFT;
     if (GetKeyState(VK_CONTROL) < 0)
-        Mods |= kKeyModControl;
+        mods |= KEY_MOD_CONTROL;
     if (GetKeyState(VK_MENU) < 0)
-        Mods |= kKeyModAlt;
-    return Mods;
+        mods |= KEY_MOD_ALT;
+    return mods;
 }
 
-bool UpdateKeyCmdBinding(unsigned NicknameId, int NewVirtualKey, unsigned NewModifiers,
-                         int OldVirtualKey, unsigned OldModifiers)
+bool UpdateKeyCmdBinding(unsigned nicknameID, int newVirtualKey, unsigned newModifiers,
+                         int oldVirtualKey, unsigned oldModifiers)
 {
     // FUN_00578220. Retail's inlined vector growth (including a COMDAT-folded
     // IDPMsgHandler::OnReceive call on reallocation) is std::vector here.
-    FKeyCmd* Cmd = FindKeyCmdByNicknameId(NicknameId);
-    if (Cmd == nullptr)
+    KeyCmd* cmd = FindKeyCmdByNicknameID(nicknameID);
+    if (cmd == nullptr)
         return false;
 
-    unsigned BindIndex = 0;
-    for (; BindIndex < Cmd->Bindings.size(); ++BindIndex)
+    unsigned bindIndex = 0;
+    for (; bindIndex < cmd->bindings.size(); ++bindIndex)
     {
-        FKeyBinding& Binding = Cmd->Bindings[BindIndex];
-        if (Binding.VirtualKey != OldVirtualKey || Binding.Modifiers != OldModifiers)
+        KeyBinding& binding = cmd->bindings[bindIndex];
+        if (binding.virtualKey != oldVirtualKey || binding.modifiers != oldModifiers)
             continue;
 
-        if (NewVirtualKey != 0)
+        if (newVirtualKey != 0)
         {
-            Binding.VirtualKey = NewVirtualKey;
-            Binding.Modifiers = NewModifiers;
+            binding.virtualKey = newVirtualKey;
+            binding.modifiers = newModifiers;
             return true;
         }
 
-        Cmd->Bindings.erase(Cmd->Bindings.begin() + (int)BindIndex);
+        cmd->bindings.erase(cmd->bindings.begin() + (int)bindIndex);
         return true;
     }
 
     // Not found: insert only when NewVirtualKey != 0 and fewer than two bindings exist.
-    if (NewVirtualKey == 0)
+    if (newVirtualKey == 0)
         return false;
-    if (Cmd->Bindings.size() >= 2)
+    if (cmd->bindings.size() >= 2)
         return false;
 
-    FKeyBinding Added = {};
-    Added.VirtualKey = NewVirtualKey;
-    Added.Modifiers = NewModifiers;
-    Cmd->Bindings.push_back(Added);
+    KeyBinding added = {};
+    added.virtualKey = newVirtualKey;
+    added.modifiers = newModifiers;
+    cmd->bindings.push_back(added);
     return false; // retail returns false after an insert too
 }
 
-FKeyMapGroup* FindKeyMapGroup(char const* GroupNickname)
+KeyMapGroup* FindKeyMapGroup(char const* groupNickname)
 {
     // FUN_00576b60 (cdecl). An unset nickname reads as "".
-    for (std::list<FKeyMapGroup>::iterator It = GKeyMapGroups.begin(); It != GKeyMapGroups.end();
-         ++It)
+    for (std::list<KeyMapGroup>::iterator it = g_KeyMapGroups.begin(); it != g_KeyMapGroups.end();
+         ++it)
     {
-        if (_stricmp(It->Nickname.c_str(), GroupNickname) == 0)
-            return &*It;
+        if (_stricmp(it->nickname.c_str(), groupNickname) == 0)
+            return &*it;
     }
     return nullptr;
 }
@@ -507,187 +507,187 @@ namespace
     {
         // Inlined at the head of Register / UnregisterAcceleratorGroup. The flag is set only
         // after a successful load, so a failed load is retried on the next call.
-        if (G_bKeyMapLoaded)
+        if (g_KeyMapLoaded)
             return;
-        int Loaded = LoadKeyMapIni("interface/KeyMap.ini", true);
-        if (Loaded == 0)
+        int loaded = LoadKeyMapINI("interface/KeyMap.ini", true);
+        if (loaded == 0)
             return; // retail still resolves the group after a failed load
-        G_bKeyMapLoaded = true;
-        LoadUserKeyMapIni(EnsureUserKeyMapPath());
+        g_KeyMapLoaded = true;
+        LoadUserKeyMapINI(EnsureUserKeyMapPath());
     }
 }
 
-bool RegisterAcceleratorGroup(char const* GroupNickname)
+bool RegisterAcceleratorGroup(char const* groupNickname)
 {
     // FUN_00577490.
     EnsureKeyMapLoaded();
 
-    FKeyMapGroup* const Group = FindKeyMapGroup(GroupNickname);
-    if (Group == nullptr)
+    KeyMapGroup* const group = FindKeyMapGroup(groupNickname);
+    if (group == nullptr)
     {
         MessageBoxA(nullptr, "Invalid accelerator", "Error:", MB_OK);
         return false;
     }
 
-    for (std::list<FKeyMapGroup*>::iterator It = GActiveGroups.begin();
-         It != GActiveGroups.end(); ++It)
+    for (std::list<KeyMapGroup*>::iterator it = g_ActiveGroups.begin();
+         it != g_ActiveGroups.end(); ++it)
     {
-        if (*It == Group)
+        if (*it == group)
             return true;
     }
     // The newest group sits at the front and every walker goes front to back, so the most
     // recently registered group wins.
-    GActiveGroups.push_front(Group);
+    g_ActiveGroups.push_front(group);
     return true;
 }
 
-void UnregisterAcceleratorGroup(char const* GroupNickname)
+void UnregisterAcceleratorGroup(char const* groupNickname)
 {
     // FUN_00577590. An empty active list returns before any load, lookup or error box.
-    if (GActiveGroups.empty())
+    if (g_ActiveGroups.empty())
         return;
     EnsureKeyMapLoaded();
 
-    FKeyMapGroup* const Group = FindKeyMapGroup(GroupNickname);
-    if (Group == nullptr)
+    KeyMapGroup* const group = FindKeyMapGroup(groupNickname);
+    if (group == nullptr)
     {
         MessageBoxA(nullptr, "Invalid accelerator", "Error:", MB_OK);
         return;
     }
 
     // Only the first node holding the group is removed.
-    for (std::list<FKeyMapGroup*>::iterator It = GActiveGroups.begin();
-         It != GActiveGroups.end(); ++It)
+    for (std::list<KeyMapGroup*>::iterator it = g_ActiveGroups.begin();
+         it != g_ActiveGroups.end(); ++it)
     {
-        if (*It != Group)
+        if (*it != group)
             continue;
-        GActiveGroups.erase(It);
+        g_ActiveGroups.erase(it);
         return;
     }
 }
 
-bool KeyMapRouteInputMessage(unsigned Message, unsigned Wparam, unsigned Lparam)
+bool KeyMapRouteInputMessage(unsigned message, unsigned wparam, unsigned lparam)
 {
     // FUN_00577850 (cdecl). Every message the pump reads comes through here.
-    FHudCmdRecord* const Record = HudCommandRecord();
+    HUDCmdRecord* const record = HUDCommandRecord();
 
     // Every message clears the auto-repeat flag (record+0x19), including the ones that fall
     // out below.
-    int Mode = 1;
-    Record->bRepeat = 0;
+    int mode = 1;
+    record->repeat = 0;
 
     // Only 0x100..0x105; WM_DEADCHAR shares the "false" arm.
-    unsigned Kind = USER_NONE;
-    switch (Message)
+    unsigned kind = USER_NONE;
+    switch (message)
     {
     case WM_KEYDOWN:
     case WM_SYSKEYDOWN:
         // Repeat = previous state down, transition 0, no context bit.
-        Record->Key = Wparam;
-        Record->bRepeat = (Lparam & 0xF0000000) == 0x40000000 ? 1 : 0;
-        Kind = USER_KEY;
-        Record->bKeyDown = 1;
+        record->key = wparam;
+        record->repeat = (lparam & 0xF0000000) == 0x40000000 ? 1 : 0;
+        kind = USER_KEY;
+        record->keyDown = 1;
         break;
     case WM_KEYUP:
     case WM_SYSKEYUP:
-        Record->Key = Wparam;
-        Record->bKeyDown = 0;
-        Record->bRepeat = (Lparam & 0xF0000000) == 0x40000000 ? 1 : 0;
-        Kind = USER_KEY;
+        record->key = wparam;
+        record->keyDown = 0;
+        record->repeat = (lparam & 0xF0000000) == 0x40000000 ? 1 : 0;
+        kind = USER_KEY;
         break;
     case WM_CHAR:
-        Record->Key = 0;
-        Kind = USER_CHAR;
-        Record->bKeyDown = 1;
+        record->key = 0;
+        kind = USER_CHAR;
+        record->keyDown = 1;
         break;
     default:
         return false;
     }
 
-    Record->WindowMessage = Message;
-    Record->Arg10 = Wparam;
-    Record->Arg14 = Lparam;
+    record->windowMessage = message;
+    record->arg10 = wparam;
+    record->arg14 = lparam;
 
-    unsigned Modifiers = 0;
+    unsigned modifiers = 0;
     if ((GetKeyState(VK_SHIFT) & 0x8000) != 0)
-        Modifiers = kKeyModShift;
+        modifiers = KEY_MOD_SHIFT;
     if ((GetKeyState(VK_CONTROL) & 0x8000) != 0)
-        Modifiers = Modifiers | kKeyModControl;
+        modifiers = modifiers | KEY_MOD_CONTROL;
     if ((GetKeyState(VK_MENU) & 0x8000) != 0)
-        Modifiers = Modifiers | kKeyModAlt;
-    Record->Modifiers = Modifiers;
+        modifiers = modifiers | KEY_MOD_ALT;
+    record->modifiers = modifiers;
 
     // Kind 0 cannot reach here; kinds 1..2 dispatch in mode 1, anything else in mode 2.
-    if (Kind == USER_NONE)
+    if (kind == USER_NONE)
         return false;
-    if (Kind > USER_CHAR)
-        Mode = 2;
+    if (kind > USER_CHAR)
+        mode = 2;
 
     // The raw kind (1 = key, 2 = char) goes to the handler tree first.
-    if (HudDispatchCommand(Kind, Mode) != 0)
+    if (HUDDispatchCommand(kind, mode) != 0)
         return true;
 
     // No key (WM_CHAR) skips the held-key list and the group walk.
-    if (Record->Key != 0)
+    if (record->key != 0)
     {
         // The live modifiers are restored only when a held key lent its own.
-        bool bRestoreModifiers = false;
-        unsigned const LiveModifiers = Record->Modifiers;
+        bool restoreModifiers = false;
+        unsigned const liveModifiers = record->modifiers;
 
         // Key events that are not Shift/Ctrl/Alt themselves and not an auto-repeat.
-        unsigned const Key = Record->Key;
-        if (Kind == USER_KEY && Key != VK_SHIFT && Key != VK_CONTROL && Key != VK_MENU &&
-            Record->bRepeat == 0)
+        unsigned const key = record->key;
+        if (kind == USER_KEY && key != VK_SHIFT && key != VK_CONTROL && key != VK_MENU &&
+            record->repeat == 0)
         {
-            if (Record->bKeyDown != 0)
+            if (record->keyDown != 0)
             {
-                FKeyMapHeldKey Held;
-                Held.Key = Key;
-                Held.Modifiers = LiveModifiers;
-                GHeldKeys.push_back(Held);
+                KeyMapHeldKey held;
+                held.key = key;
+                held.modifiers = liveModifiers;
+                g_HeldKeys.push_back(held);
             }
             else
             {
                 // Key up: every held node with this key lends its modifiers to the record and
                 // is removed; the walk continues past an erase, so the last match wins.
-                std::list<FKeyMapHeldKey>::iterator It = GHeldKeys.begin();
-                while (It != GHeldKeys.end())
+                std::list<KeyMapHeldKey>::iterator it = g_HeldKeys.begin();
+                while (it != g_HeldKeys.end())
                 {
-                    if (It->Key != 0 && It->Key == Record->Key)
+                    if (it->key != 0 && it->key == record->key)
                     {
-                        Record->Modifiers = It->Modifiers;
-                        It = GHeldKeys.erase(It);
-                        bRestoreModifiers = true;
+                        record->modifiers = it->modifiers;
+                        it = g_HeldKeys.erase(it);
+                        restoreModifiers = true;
                         continue;
                     }
-                    ++It;
+                    ++it;
                 }
             }
         }
 
         // Active groups (newest first) -> their KeyCmds -> each binding. The key is re-read
         // from the record for every binding.
-        if (Record->Key != 0)
+        if (record->key != 0)
         {
-            for (std::list<FKeyMapGroup*>::iterator GroupIt = GActiveGroups.begin();
-                 GroupIt != GActiveGroups.end(); ++GroupIt)
+            for (std::list<KeyMapGroup*>::iterator groupIt = g_ActiveGroups.begin();
+                 groupIt != g_ActiveGroups.end(); ++groupIt)
             {
-                FKeyMapGroup* const Group = *GroupIt;
-                for (std::list<FKeyCmd*>::iterator CmdIt = Group->Commands.begin();
-                     CmdIt != Group->Commands.end(); ++CmdIt)
+                KeyMapGroup* const group = *groupIt;
+                for (std::list<KeyCmd*>::iterator cmdIt = group->commands.begin();
+                     cmdIt != group->commands.end(); ++cmdIt)
                 {
-                    FKeyCmd* const Cmd = *CmdIt;
-                    unsigned BindIndex = 0;
-                    for (; BindIndex < Cmd->Bindings.size(); ++BindIndex)
+                    KeyCmd* const cmd = *cmdIt;
+                    unsigned bindIndex = 0;
+                    for (; bindIndex < cmd->bindings.size(); ++bindIndex)
                     {
-                        FKeyBinding const* Binding = &Cmd->Bindings[BindIndex];
-                        if ((unsigned)Binding->VirtualKey != Record->Key)
+                        KeyBinding const* binding = &cmd->bindings[bindIndex];
+                        if ((unsigned)binding->virtualKey != record->key)
                             continue;
-                        if (!BindingMatchesState(Cmd, Binding, Record))
+                        if (!BindingMatchesState(cmd, binding, record))
                             continue;
                         // Consumed returns at once: the lent modifiers are NOT restored on
                         // this path, as retail.
-                        if (DispatchKeyCommand(Cmd->NicknameId, Mode))
+                        if (DispatchKeyCommand(cmd->nicknameID, mode))
                         {
                             return true;
                         }
@@ -696,95 +696,95 @@ bool KeyMapRouteInputMessage(unsigned Message, unsigned Wparam, unsigned Lparam)
             }
         }
 
-        if (bRestoreModifiers)
-            Record->Modifiers = LiveModifiers;
+        if (restoreModifiers)
+            record->modifiers = liveModifiers;
     }
 
     // A key event for VK_MENU itself is always consumed.
-    if (Kind == USER_KEY && Wparam == VK_MENU)
+    if (kind == USER_KEY && wparam == VK_MENU)
         return true;
     return false;
 }
 
-bool KeyMapRouteMouseEvent(FHudCmdRecord const* Event)
+bool KeyMapRouteMouseEvent(HUDCmdRecord const* event)
 {
     // FUN_00577680 (cdecl). Called only by MouseDispatchEvents (FUN_0041ef20) for button and
     // wheel events.
-    FHudCmdRecord* const Record = HudCommandRecord();
+    HUDCmdRecord* const record = HUDCommandRecord();
 
-    unsigned Kind = USER_NONE;
-    switch ((int)Event->Key)
+    unsigned kind = USER_NONE;
+    switch ((int)event->key)
     {
     case -9:
-        Kind = USER_WHEEL;
+        kind = USER_WHEEL;
         break;
     case -8:
-        Kind = USER_BUTTON7;
+        kind = USER_BUTTON7;
         break;
     case -7:
-        Kind = USER_BUTTON6;
+        kind = USER_BUTTON6;
         break;
     case -6:
-        Kind = USER_BUTTON5;
+        kind = USER_BUTTON5;
         break;
     case -5:
-        Kind = USER_BUTTON4;
+        kind = USER_BUTTON4;
         break;
     case -4:
-        Kind = USER_BUTTON3;
+        kind = USER_BUTTON3;
         break;
     case -3:
-        Kind = USER_BUTTON2;
+        kind = USER_BUTTON2;
         break;
     case -2:
-        Kind = USER_BUTTON1;
+        kind = USER_BUTTON1;
         break;
     case -1:
-        Kind = USER_BUTTON0;
+        kind = USER_BUTTON0;
         break;
     default:
         break;
     }
 
-    *Record = *Event;
-    Record->WindowMessage = 0;
-    Record->Arg10 = 0;
-    Record->Arg14 = 0;
+    *record = *event;
+    record->windowMessage = 0;
+    record->arg10 = 0;
+    record->arg14 = 0;
 
-    unsigned Modifiers = 0;
+    unsigned modifiers = 0;
     if ((GetKeyState(VK_SHIFT) & 0x8000) != 0)
-        Modifiers = kKeyModShift;
+        modifiers = KEY_MOD_SHIFT;
     if ((GetKeyState(VK_CONTROL) & 0x8000) != 0)
-        Modifiers = Modifiers | kKeyModControl;
+        modifiers = modifiers | KEY_MOD_CONTROL;
     if ((GetKeyState(VK_MENU) & 0x8000) != 0)
-        Modifiers = Modifiers | kKeyModAlt;
-    Record->Modifiers = Modifiers;
+        modifiers = modifiers | KEY_MOD_ALT;
+    record->modifiers = modifiers;
 
-    if (DispatchKeyCommand(Kind, 2))
+    if (DispatchKeyCommand(kind, 2))
         return true;
 
     // Every binding on the key in the active groups dispatches its KeyCmd in mode 2. The
     // record's flags are re-read after every dispatch.
-    if (Record->Key == 0)
+    if (record->key == 0)
         return false;
 
-    for (std::list<FKeyMapGroup*>::iterator GroupIt = GActiveGroups.begin();
-         GroupIt != GActiveGroups.end(); ++GroupIt)
+    for (std::list<KeyMapGroup*>::iterator groupIt = g_ActiveGroups.begin();
+         groupIt != g_ActiveGroups.end(); ++groupIt)
     {
-        FKeyMapGroup* const Group = *GroupIt;
-        for (std::list<FKeyCmd*>::iterator CmdIt = Group->Commands.begin();
-             CmdIt != Group->Commands.end(); ++CmdIt)
+        KeyMapGroup* const group = *groupIt;
+        for (std::list<KeyCmd*>::iterator cmdIt = group->commands.begin();
+             cmdIt != group->commands.end(); ++cmdIt)
         {
-            FKeyCmd* const Cmd = *CmdIt;
-            unsigned BindIndex = 0;
-            for (; BindIndex < Cmd->Bindings.size(); ++BindIndex)
+            KeyCmd* const cmd = *cmdIt;
+            unsigned bindIndex = 0;
+            for (; bindIndex < cmd->bindings.size(); ++bindIndex)
             {
-                FKeyBinding const* Binding = &Cmd->Bindings[BindIndex];
-                if ((unsigned)Binding->VirtualKey != Record->Key)
+                KeyBinding const* binding = &cmd->bindings[bindIndex];
+                if ((unsigned)binding->virtualKey != record->key)
                     continue;
-                if (!BindingMatchesState(Cmd, Binding, Record))
+                if (!BindingMatchesState(cmd, binding, record))
                     continue;
-                if (DispatchKeyCommand(Cmd->NicknameId, 2))
+                if (DispatchKeyCommand(cmd->nicknameID, 2))
                     return true;
             }
         }
@@ -792,200 +792,200 @@ bool KeyMapRouteMouseEvent(FHudCmdRecord const* Event)
     return false;
 }
 
-bool KeyMapFindActiveBinding(unsigned NicknameId, FKeyBindingLookup* Out)
+bool KeyMapFindActiveBinding(unsigned nicknameID, KeyBindingLookup* out)
 {
     // FUN_00577dd0 (cdecl), with FUN_00577d60's per-group walk (index 0) inlined. A command with
     // the id writes Out->NicknameId even when it has no binding. Nothing is null-tested.
-    for (std::list<FKeyMapGroup*>::iterator GroupIt = GActiveGroups.begin();
-         GroupIt != GActiveGroups.end(); ++GroupIt)
+    for (std::list<KeyMapGroup*>::iterator groupIt = g_ActiveGroups.begin();
+         groupIt != g_ActiveGroups.end(); ++groupIt)
     {
-        FKeyMapGroup* const Group = *GroupIt;
-        for (std::list<FKeyCmd*>::iterator CmdIt = Group->Commands.begin();
-             CmdIt != Group->Commands.end(); ++CmdIt)
+        KeyMapGroup* const group = *groupIt;
+        for (std::list<KeyCmd*>::iterator cmdIt = group->commands.begin();
+             cmdIt != group->commands.end(); ++cmdIt)
         {
-            FKeyCmd* const Cmd = *CmdIt;
-            if (Cmd->NicknameId != NicknameId)
+            KeyCmd* const cmd = *cmdIt;
+            if (cmd->nicknameID != nicknameID)
                 continue;
-            Out->NicknameId = NicknameId;
-            if (Cmd->Bindings.empty())
+            out->nicknameID = nicknameID;
+            if (cmd->bindings.empty())
                 continue;
 
-            FKeyBinding const& Binding = Cmd->Bindings[0];
-            Out->VirtualKey = Binding.VirtualKey;
-            Out->Modifiers = Binding.Modifiers;
+            KeyBinding const& binding = cmd->bindings[0];
+            out->virtualKey = binding.virtualKey;
+            out->modifiers = binding.modifiers;
             return true;
         }
     }
     return false;
 }
 
-bool KeyMapIsCommandHeld(unsigned NicknameId)
+bool KeyMapIsCommandHeld(unsigned nicknameID)
 {
     // FUN_005784a0. Only the first command with this id is looked at.
-    FKeyCmd* const Cmd = FindKeyCmdByNicknameId(NicknameId);
-    if (Cmd == nullptr)
+    KeyCmd* const cmd = FindKeyCmdByNicknameID(nicknameID);
+    if (cmd == nullptr)
         return false;
 
-    unsigned Index = 0;
-    for (; Index < Cmd->Bindings.size(); ++Index)
+    unsigned index = 0;
+    for (; index < cmd->bindings.size(); ++index)
     {
-        FKeyBinding const& Binding = Cmd->Bindings[Index];
+        KeyBinding const& binding = cmd->bindings[index];
 
         // Re-read for every binding.
-        unsigned Modifiers = 0;
+        unsigned modifiers = 0;
         if ((GetKeyState(VK_SHIFT) & 0x8000) != 0)
-            Modifiers = kKeyModShift;
+            modifiers = KEY_MOD_SHIFT;
         if ((GetKeyState(VK_CONTROL) & 0x8000) != 0)
-            Modifiers = Modifiers | kKeyModControl;
+            modifiers = modifiers | KEY_MOD_CONTROL;
         if ((GetKeyState(VK_MENU) & 0x8000) != 0)
-            Modifiers = Modifiers | kKeyModAlt;
-        if ((Modifiers & Binding.Modifiers) != Binding.Modifiers)
+            modifiers = modifiers | KEY_MOD_ALT;
+        if ((modifiers & binding.modifiers) != binding.modifiers)
             continue;
 
-        if (Binding.VirtualKey >= 0)
+        if (binding.virtualKey >= 0)
         {
-            if ((GetKeyState(Binding.VirtualKey) & 0x8000) != 0)
+            if ((GetKeyState(binding.virtualKey) & 0x8000) != 0)
                 return true;
             continue;
         }
 
         // Mouse buttons -1/-2/-3 -> bits 1/2/4 of DAT_00616850; any other negative key tests
         // mask 0 and never matches.
-        unsigned Mask = 0;
-        if (Binding.VirtualKey == -3)
-            Mask = 4;
-        else if (Binding.VirtualKey == -2)
-            Mask = 2;
-        else if (Binding.VirtualKey == -1)
-            Mask = 1;
-        if ((GetClientMouseButtons() & Mask) != 0)
+        unsigned mask = 0;
+        if (binding.virtualKey == -3)
+            mask = 4;
+        else if (binding.virtualKey == -2)
+            mask = 2;
+        else if (binding.virtualKey == -1)
+            mask = 1;
+        if ((GetClientMouseButtons() & mask) != 0)
             return true;
     }
     return false;
 }
 
-void KeyMapFormatBindingName(FKeyBindingLookup const* Binding, wchar_t* Dest, unsigned DestChars)
+void KeyMapFormatBindingName(KeyBindingLookup const* binding, wchar_t* dest, unsigned destChars)
 {
     // FUN_00577f50 -- GetKeyNameTextW with IDS fallbacks, behind a modifier prefix.
-    if (Binding == nullptr || Dest == nullptr || DestChars == 0)
+    if (binding == nullptr || dest == nullptr || destChars == 0)
         return;
-    Dest[0] = L'\0';
+    dest[0] = L'\0';
 
-    unsigned const Vk = (unsigned)Binding->VirtualKey;
-    wchar_t KeyName[256];
-    KeyName[0] = L'\0';
+    unsigned const vk = (unsigned)binding->virtualKey;
+    wchar_t keyName[256];
+    keyName[0] = L'\0';
 
-    if (Vk < 0x101)
+    if (vk < 0x101)
     {
-        UINT const Scan = MapVirtualKeyA(Vk, MAPVK_VK_TO_VSC);
-        LONG LParam = (LONG)(Scan << 16);
-        bool bExtended = false;
-        if (Vk == VK_UP || Vk == VK_END || Vk == VK_HOME || Vk == VK_LEFT || Vk == VK_RIGHT ||
-            Vk == VK_DOWN || Vk == VK_INSERT || Vk == VK_DELETE || Vk == VK_PRIOR || Vk == VK_NEXT)
-            bExtended = true;
+        UINT const scan = MapVirtualKeyA(vk, MAPVK_VK_TO_VSC);
+        LONG lParam = (LONG)(scan << 16);
+        bool extended = false;
+        if (vk == VK_UP || vk == VK_END || vk == VK_HOME || vk == VK_LEFT || vk == VK_RIGHT ||
+            vk == VK_DOWN || vk == VK_INSERT || vk == VK_DELETE || vk == VK_PRIOR || vk == VK_NEXT)
+            extended = true;
 
-        if (Scan != 0)
+        if (scan != 0)
         {
-            if (bExtended || GetKeyNameTextW(LParam, KeyName, 256) == 0)
+            if (extended || GetKeyNameTextW(lParam, keyName, 256) == 0)
             {
-                LParam |= KF_EXTENDED << 16;
-                if (GetKeyNameTextW(LParam, KeyName, 256) == 0)
-                    KeyName[0] = L'\0';
+                lParam |= KF_EXTENDED << 16;
+                if (GetKeyNameTextW(lParam, keyName, 256) == 0)
+                    keyName[0] = L'\0';
             }
         }
-        if (KeyName[0] == L'\0')
-            GetIdsStringWWithRawFallback(IDS_DASHES, KeyName, 256);
+        if (keyName[0] == L'\0')
+            GetIDsStringWWithRawFallback(IDS_DASHES, keyName, 256);
     }
     else
     {
-        unsigned Ids = 0x3ae;
-        switch ((int)Binding->VirtualKey)
+        unsigned ids = 0x3ae;
+        switch ((int)binding->virtualKey)
         {
         case -9:
-            Ids = 0x4ea;
+            ids = 0x4ea;
             break;
         case -8:
-            Ids = 0x3ad;
+            ids = 0x3ad;
             break;
         case -7:
-            Ids = 0x3ac;
+            ids = 0x3ac;
             break;
         case -6:
-            Ids = 0x3ab;
+            ids = 0x3ab;
             break;
         case -5:
-            Ids = 0x3aa;
+            ids = 0x3aa;
             break;
         case -4:
-            Ids = 0x3a9;
+            ids = 0x3a9;
             break;
         case -3:
-            Ids = 0x3a8;
+            ids = 0x3a8;
             break;
         case -2:
-            Ids = 0x3a7;
+            ids = 0x3a7;
             break;
         case -1:
-            Ids = 0x3a6;
+            ids = 0x3a6;
             break;
         default:
-            Ids = 0x3ae;
+            ids = 0x3ae;
             break;
         }
-        GetIdsStringWWithRawFallback(Ids, KeyName, 256);
+        GetIDsStringWWithRawFallback(ids, keyName, 256);
     }
 
-    if (Binding->Modifiers == 0)
+    if (binding->modifiers == 0)
     {
-        wcsncpy(Dest, KeyName, DestChars - 1);
-        Dest[DestChars - 1] = L'\0';
+        wcsncpy(dest, keyName, destChars - 1);
+        dest[destChars - 1] = L'\0';
         return;
     }
 
     // Modifiers first (Shift/Control/Alt), then the key name.
-    wchar_t Prefix[256];
-    Prefix[0] = L'\0';
-    if ((Binding->Modifiers & kKeyModShift) != 0)
+    wchar_t prefix[256];
+    prefix[0] = L'\0';
+    if ((binding->modifiers & KEY_MOD_SHIFT) != 0)
     {
-        size_t const Len = wcslen(Prefix);
-        UINT const Scan = MapVirtualKeyA(VK_SHIFT, MAPVK_VK_TO_VSC);
-        if (GetKeyNameTextW((LONG)(Scan << 16), Prefix + Len,
-                            (int)(256 - Len))
+        size_t const len = wcslen(prefix);
+        UINT const scan = MapVirtualKeyA(VK_SHIFT, MAPVK_VK_TO_VSC);
+        if (GetKeyNameTextW((LONG)(scan << 16), prefix + len,
+                            (int)(256 - len))
             == 0)
-            GetIdsStringWWithRawFallback(IDS_SHIFT, Prefix + Len, (unsigned)(256 - Len));
+            GetIDsStringWWithRawFallback(IDS_SHIFT, prefix + len, (unsigned)(256 - len));
         else
-            wcscat(Prefix, L" + ");
+            wcscat(prefix, L" + ");
     }
-    if ((Binding->Modifiers & kKeyModControl) != 0)
+    if ((binding->modifiers & KEY_MOD_CONTROL) != 0)
     {
-        size_t const Len = wcslen(Prefix);
-        UINT const Scan = MapVirtualKeyA(VK_CONTROL, MAPVK_VK_TO_VSC);
-        if (GetKeyNameTextW((LONG)(Scan << 16), Prefix + Len,
-                            (int)(256 - Len))
+        size_t const len = wcslen(prefix);
+        UINT const scan = MapVirtualKeyA(VK_CONTROL, MAPVK_VK_TO_VSC);
+        if (GetKeyNameTextW((LONG)(scan << 16), prefix + len,
+                            (int)(256 - len))
             == 0)
-            GetIdsStringWWithRawFallback(IDS_CTRL, Prefix + Len, (unsigned)(256 - Len));
+            GetIDsStringWWithRawFallback(IDS_CTRL, prefix + len, (unsigned)(256 - len));
         else
-            wcscat(Prefix, L" + ");
+            wcscat(prefix, L" + ");
     }
-    if ((Binding->Modifiers & kKeyModAlt) != 0)
+    if ((binding->modifiers & KEY_MOD_ALT) != 0)
     {
-        size_t const Len = wcslen(Prefix);
-        UINT const Scan = MapVirtualKeyA(VK_MENU, MAPVK_VK_TO_VSC);
-        if (GetKeyNameTextW((LONG)(Scan << 16), Prefix + Len,
-                            (int)(256 - Len))
+        size_t const len = wcslen(prefix);
+        UINT const scan = MapVirtualKeyA(VK_MENU, MAPVK_VK_TO_VSC);
+        if (GetKeyNameTextW((LONG)(scan << 16), prefix + len,
+                            (int)(256 - len))
             == 0)
-            GetIdsStringWWithRawFallback(IDS_ALT, Prefix + Len, (unsigned)(256 - Len));
+            GetIDsStringWWithRawFallback(IDS_ALT, prefix + len, (unsigned)(256 - len));
         else
-            wcscat(Prefix, L" + ");
+            wcscat(prefix, L" + ");
     }
 
-    size_t const PrefixLen = wcslen(Prefix);
-    size_t const KeyLen = wcslen(KeyName);
-    if (PrefixLen + KeyLen < DestChars)
+    size_t const prefixLen = wcslen(prefix);
+    size_t const keyLen = wcslen(keyName);
+    if (prefixLen + keyLen < destChars)
     {
-        wcscpy(Dest, Prefix);
-        wcscat(Dest, KeyName);
+        wcscpy(dest, prefix);
+        wcscat(dest, keyName);
     }
     else
-        GetIdsStringWWithRawFallback(IDS_DASHES, Dest, DestChars);
+        GetIDsStringWWithRawFallback(IDS_DASHES, dest, destChars);
 }

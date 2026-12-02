@@ -46,7 +46,7 @@ unsigned int CRPCCharacterIDPacket::Encode(unsigned char** bufferHolder, unsigne
                                            unsigned int* outLength) {
     const char* name = m_CharacterID;
 
-    CRPCMarshalStream stream(*this, *bufferHolder, capacity);
+    RPCMarshalStream stream(*this, *bufferHolder, capacity);
     stream.PutHeaderUnchecked(RPCPacketHeaderWord(m_PacketID));
 
     // Unbounded strlen over the payload, as retail's.
@@ -78,7 +78,7 @@ unsigned int CRPCCharacterIDPacket::Decode(const unsigned char* buffer, unsigned
                                            unsigned int* outLength) {
     char* name = m_CharacterID;
 
-    CRPCMarshalStream stream(*this, const_cast<unsigned char*>(buffer), size);
+    RPCMarshalStream stream(*this, const_cast<unsigned char*>(buffer), size);
     if (stream.Failed()) {
         return stream.GetError();
     }
@@ -104,7 +104,7 @@ unsigned int CRPCCharacterIDPacket::Decode(const unsigned char* buffer, unsigned
 // REQCOLLISIONGROUPS -- LAB_06dacca0 (83 instructions) / LAB_06dacd70 (82).
 //
 // Both are operator new(0x2c): the 0x0c payload is one retail std::list header
-// (CRPCCollisionGroupList, rpc_containers.h), built by the packet constructor.
+// (RPCCollisionGroupList, rpc_containers.h), built by the packet constructor.
 //
 // Each slot is one call, FUN_06d8f530 (encode) / FUN_06d8f5e0 (decode); both receive the
 // slot's three arguments but read none of them (everything goes through the packet).
@@ -119,9 +119,9 @@ unsigned int CRPCCharacterIDPacket::Decode(const unsigned char* buffer, unsigned
 // ===========================================================================
 unsigned int CRPCCollisionGroupPacket::Encode(unsigned char** bufferHolder,
                                               unsigned int capacity, unsigned int* outLength) {
-    const CRPCCollisionGroupList* list = &m_Wire;   // FUN_06d8f7d0
+    const RPCCollisionGroupList* list = &m_Wire;   // FUN_06d8f7d0
 
-    CRPCMarshalStream stream(*this, *bufferHolder, capacity);
+    RPCMarshalStream stream(*this, *bufferHolder, capacity);
     stream.PutHeaderUnchecked(RPCPacketHeaderWord(m_PacketID));
 
     // FUN_06d8f530 begins here.
@@ -164,9 +164,9 @@ unsigned int CRPCCollisionGroupPacket::Encode(unsigned char** bufferHolder,
 // docs/deviations.md "indeterminate stack bytes are written as zeros").
 unsigned int CRPCCollisionGroupPacket::Decode(const unsigned char* buffer, unsigned int size,
                                               unsigned int* outLength) {
-    CRPCCollisionGroupList* list = &m_Wire;   // FUN_06d8f7d0
+    RPCCollisionGroupList* list = &m_Wire;   // FUN_06d8f7d0
 
-    CRPCMarshalStream stream(*this, const_cast<unsigned char*>(buffer), size);
+    RPCMarshalStream stream(*this, const_cast<unsigned char*>(buffer), size);
     if (stream.Failed()) {
         return stream.GetError();
     }
@@ -226,7 +226,7 @@ unsigned int CRPCCollisionGroupPacket::Decode(const unsigned char* buffer, unsig
 unsigned int CServerSetMissionMessagePacket::Encode(unsigned char** bufferHolder,
                                                                  unsigned int capacity,
                                                                  unsigned int* outLength) {
-    CRPCMarshalStream stream(*this, *bufferHolder, capacity);
+    RPCMarshalStream stream(*this, *bufferHolder, capacity);
     stream.PutHeaderUnchecked(RPCPacketHeaderWord(m_PacketID));
     stream.PutDword(m_Wire.type);                                  // / 06dabc21
     if (stream.Failed()) {
@@ -244,7 +244,7 @@ unsigned int CServerSetMissionMessagePacket::Encode(unsigned char** bufferHolder
 unsigned int CServerSetMissionMessagePacket::Decode(const unsigned char* buffer,
                                                                  unsigned int size,
                                                                  unsigned int* outLength) {
-    CRPCMarshalStream stream(*this, const_cast<unsigned char*>(buffer), size);
+    RPCMarshalStream stream(*this, const_cast<unsigned char*>(buffer), size);
     if (stream.Failed()) {
         return stream.GetError();
     }
@@ -280,7 +280,7 @@ unsigned int CServerSetMissionMessagePacket::Decode(const unsigned char* buffer,
 unsigned int CServerRemoteObjectCargoUpdatePacket::Encode(unsigned char** bufferHolder,
                                                                      unsigned int capacity,
                                                                      unsigned int* outLength) {
-    CRPCMarshalStream stream(*this, *bufferHolder, capacity);
+    RPCMarshalStream stream(*this, *bufferHolder, capacity);
     stream.PutHeaderUnchecked(RPCPacketHeaderWord(m_PacketID));
     stream.PutDword(m_ObjectID);                                       // / 06d8f8b8
     if (stream.Failed()) {
@@ -291,7 +291,7 @@ unsigned int CServerRemoteObjectCargoUpdatePacket::Encode(unsigned char** buffer
         return stream.GetError();
     }
     if (!RPCPutEquipList(stream, &m_EquipHandle)) {                      // 06d8f902 FUN_06da2240
-        return CRPCMarshalStream::ENCODE_OVERFLOW;
+        return RPCMarshalStream::ENCODE_OVERFLOW;
     }
     *outLength = stream.Length();
     RPCRecordEncodedPacket(m_PacketID, stream.Length());
@@ -301,7 +301,7 @@ unsigned int CServerRemoteObjectCargoUpdatePacket::Encode(unsigned char** buffer
 unsigned int CServerRemoteObjectCargoUpdatePacket::Decode(const unsigned char* buffer,
                                                                      unsigned int size,
                                                                      unsigned int* outLength) {
-    CRPCMarshalStream stream(*this, const_cast<unsigned char*>(buffer), size);
+    RPCMarshalStream stream(*this, const_cast<unsigned char*>(buffer), size);
     if (stream.Failed()) {
         return stream.GetError();
     }

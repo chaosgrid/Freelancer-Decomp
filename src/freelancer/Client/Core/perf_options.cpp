@@ -19,14 +19,14 @@
 #include "dacom.h"
 #include "DALib.h"
 #include "Core/globals.h" // ApplyGammaRampOption / ApplyDitherControlOption / ApplyMipFilterControlOption
-#include "Space/HUD/hud_target.h"       // HudShipOfObjRw (FUN_00543320 chain)
+#include "Space/HUD/hud_target.h"       // HUDShipOfObjRw (FUN_00543320 chain)
 #include "Space/player_behavior.h"  // GetPlayerObjRW (FUN_0054baf0)
 #include "common_cobject.h"   // CShip / CEqObj::get_behavior_interface
 #include "common_iface.h"     // IBehaviorManager::set_turn_sensitivity
 #include "Common/mouse.h"
 #include "Common/Audio/sound_arch.h"
 #include "render/IRenderPipeline.h"
-#include "render/slots.h"          // Render::EPipelineState
+#include "render/slots.h"          // Render::PipelineState
 #include "render/shading.h"
 #include "Space/Environment/space_solar_world.h"
 #include "Space/Environment/star_sphere.h"
@@ -42,192 +42,192 @@
 namespace
 {
     // Retail source coordinates for the FDUMP below.
-    char const kPerfOptionsCpp[] = "E:\\FL\\Scratch\\Source\\Client\\PerfOptions.cpp";
+    char const g_PerfOptionsCpp[] = "E:\\FL\\Scratch\\Source\\Client\\PerfOptions.cpp";
 
     // DAT_0067ed10..DAT_0067ed28 — seven floats read back through FUN_005b3510(index).
-    int const kPerfSlotCount = 7;
-    float G_Slots[kPerfSlotCount] = {};
+    int const PERF_SLOT_COUNT = 7;
+    float g_Slots[PERF_SLOT_COUNT] = {};
 
-    bool G_bSkipMachineWarnings = false;    // DAT_0067a439
+    bool g_SkipMachineWarnings = false;    // DAT_0067a439
 
-    int   G_MaxSubmittedSounds = 0x20;      // DAT_00615c6c
-    bool  G_bEnableTooltips = true;         // DAT_00615c68 (.data initial 01h)
-    bool  G_bEnableRollover = true;         // DAT_00615c69 (.data initial 01h)
-    bool  G_bCockpit = false;               // DAT_0067ed44
-    bool  G_bAutohideManeuverBar = false;   // DAT_0067ed46
-    bool  G_bAdvancedGraphics = false;      // DAT_0067ed3c
-    int   G_GeneralGraphics = -1;           // DAT_00615c64 (.data initial FFFFFFFFh)
-    int   G_DefaultGraphics = 0;            // DAT_0067ed40
-    float G_SpaceDustDetail = 1.0f;         // DAT_00614080 (.data initial 0x3f800000)
-    float G_GenericEffectPerf = 1.0f;       // DAT_006129c8 (.data initial 0x3f800000)
+    int   g_MaxSubmittedSounds = 0x20;      // DAT_00615c6c
+    bool  g_EnableTooltips = true;         // DAT_00615c68 (.data initial 01h)
+    bool  g_EnableRollover = true;         // DAT_00615c69 (.data initial 01h)
+    bool  g_Cockpit = false;               // DAT_0067ed44
+    bool  g_AutohideManeuverBar = false;   // DAT_0067ed46
+    bool  g_AdvancedGraphics = false;      // DAT_0067ed3c
+    int   g_GeneralGraphics = -1;           // DAT_00615c64 (.data initial FFFFFFFFh)
+    int   g_DefaultGraphics = 0;            // DAT_0067ed40
+    float g_SpaceDustDetail = 1.0f;         // DAT_00614080 (.data initial 0x3f800000)
+    float g_GenericEffectPerf = 1.0f;       // DAT_006129c8 (.data initial 0x3f800000)
 
     // ftol() truncates toward zero; retail relies on that everywhere below.
-    int Ftol(float Value)
+    int Ftol(float value)
     {
-        return (int)Value;
+        return (int)value;
     }
 
     // ------------------------------------------------------------------
     // Apply callbacks. Each is one retail function; its address is on the line.
     // ------------------------------------------------------------------
 
-    void ApplyAudioMusic(float Value) { SetClientAudioMusicVolume(Value); }         // LAB_00428e00
-    void ApplyAudioAmbient(float Value) { SetClientAudioAmbientVolume(Value); }     // LAB_00428e30
-    void ApplyAudioSfx(float Value) { SetClientAudioSfxVolume(Value); }             // LAB_00428e60
-    void ApplyAudioInterface(float Value) { SetClientAudioInterfaceVolume(Value); } // LAB_00428e90
-    void ApplyAudioVoice(float Value) { SetClientAudioVoiceVolume(Value); }         // LAB_00428ec0
+    void ApplyAudioMusic(float value) { SetClientAudioMusicVolume(value); }         // LAB_00428e00
+    void ApplyAudioAmbient(float value) { SetClientAudioAmbientVolume(value); }     // LAB_00428e30
+    void ApplyAudioSfx(float value) { SetClientAudioSfxVolume(value); }             // LAB_00428e60
+    void ApplyAudioInterface(float value) { SetClientAudioInterfaceVolume(value); } // LAB_00428e90
+    void ApplyAudioVoice(float value) { SetClientAudioVoiceVolume(value); }         // LAB_00428ec0
 
-    void ApplySoundMaxDistScale(float Value)  // LAB_005b6230 — DAT_0067ed18
+    void ApplySoundMaxDistScale(float value)  // LAB_005b6230 — DAT_0067ed18
     {
         // Readers go through FUN_005b3510(2).
-        G_Slots[kPerfSlotSoundMaxDistScale] = Value;
+        g_Slots[PERF_SLOT_SOUND_MAX_DIST_SCALE] = value;
     }
 
-    void ApplySoundLevelOfDetail(float Value)  // LAB_005b4bd0 — DAT_0067ed1c + FUN_0042ac30
+    void ApplySoundLevelOfDetail(float value)  // LAB_005b4bd0 — DAT_0067ed1c + FUN_0042ac30
     {
         // floor(2 * (1 - v)) in double, as on the x87 stack.
-        G_Slots[kPerfSlotSoundLevelOfDetail] = Value;
-        SetClientSoundLod((int)floor(2.0 * (1.0 - (double)Value)));
+        g_Slots[PERF_SLOT_SOUND_LEVEL_OF_DETAIL] = value;
+        SetClientSoundLOD((int)floor(2.0 * (1.0 - (double)value)));
     }
 
-    void ApplyUse3dSounds(float Value)  // LAB_005b6240 — DAT_0067ed20
+    void ApplyUse3DSounds(float value)  // LAB_005b6240 — DAT_0067ed20
     {
-        G_Slots[kPerfSlotUse3dSounds] = Value;
+        g_Slots[PERF_SLOT_USE3D_SOUNDS] = value;
     }
 
-    void ApplyDynamicCommHead(float Value)  // LAB_005b6250 — DAT_0067ed24
+    void ApplyDynamicCommHead(float value)  // LAB_005b6250 — DAT_0067ed24
     {
-        G_Slots[kPerfSlotDynamicCommHead] = Value;
+        g_Slots[PERF_SLOT_DYNAMIC_COMM_HEAD] = value;
     }
 
-    void ApplyDifficultyScale(float Value)  // LAB_005b6260 — DAT_0067ed28
+    void ApplyDifficultyScale(float value)  // LAB_005b6260 — DAT_0067ed28
     {
-        G_Slots[kPerfSlotDifficultyScale] = Value;
+        g_Slots[PERF_SLOT_DIFFICULTY_SCALE] = value;
     }
 
-    void ApplyMaxSubmittedSounds(float Value)  // LAB_005b3870 — DAT_00615c6c
+    void ApplyMaxSubmittedSounds(float value)  // LAB_005b3870 — DAT_00615c6c
     {
         // DAT_005ca230 / DAT_005c75e0; the product and sum stay on the x87 stack, so they are not
         // rounded to float.
-        G_MaxSubmittedSounds = (int)((double)Value * 100.0 + 0.5);
+        g_MaxSubmittedSounds = (int)((double)value * 100.0 + 0.5);
     }
 
-    void ApplyEnableTooltips(float Value) { G_bEnableTooltips = Value > 0.5f; }  // LAB_005b37e0
-    void ApplyEnableRollover(float Value) { G_bEnableRollover = Value > 0.5f; }  // LAB_005b3800
-    void ApplyCockpit(float Value) { G_bCockpit = Value > 0.5f; }                // LAB_005b3820
+    void ApplyEnableTooltips(float value) { g_EnableTooltips = value > 0.5f; }  // LAB_005b37e0
+    void ApplyEnableRollover(float value) { g_EnableRollover = value > 0.5f; }  // LAB_005b3800
+    void ApplyCockpit(float value) { g_Cockpit = value > 0.5f; }                // LAB_005b3820
 
-    void ApplyAutohideManeuverBar(float Value)  // LAB_005b3840
+    void ApplyAutohideManeuverBar(float value)  // LAB_005b3840
     {
-        G_bAutohideManeuverBar = Value > 0.5f;
+        g_AutohideManeuverBar = value > 0.5f;
     }
 
-    void ApplyGeneralGraphics(float Value) { G_GeneralGraphics = Ftol(Value); }     // LAB_005b3890
-    void ApplyAdvancedGraphics(float Value) { G_bAdvancedGraphics = Value != 0.f; } // LAB_005b38a0
-    void ApplyDefaultGraphics(float Value) { G_DefaultGraphics = Ftol(Value); }     // LAB_005b38c0
+    void ApplyGeneralGraphics(float value) { g_GeneralGraphics = Ftol(value); }     // LAB_005b3890
+    void ApplyAdvancedGraphics(float value) { g_AdvancedGraphics = value != 0.f; } // LAB_005b38a0
+    void ApplyDefaultGraphics(float value) { g_DefaultGraphics = Ftol(value); }     // LAB_005b38c0
 
-    void ApplySpaceDustDetail(float Value) { G_SpaceDustDetail = Value; }           // LAB_0054c3e0
+    void ApplySpaceDustDetail(float value) { g_SpaceDustDetail = value; }           // LAB_0054c3e0
     // LAB_004f7090 (DAT_005c89b8 is the double 1.0).
-    void ApplyGenericEffectPerf(float Value)
+    void ApplyGenericEffectPerf(float value)
     {
-        G_GenericEffectPerf = (float)(1.0 - (double)Value);
+        g_GenericEffectPerf = (float)(1.0 - (double)value);
     }
-    void ApplySunEffect(float Value) // LAB_00510bf0 — DAT_0067509c
+    void ApplySunEffect(float value) // LAB_00510bf0 — DAT_0067509c
     {
         // 1.33333 is the double DAT_005db640, not 4/3. Retail stores the float and keeps the
         // unrounded Q on the FPU for the loop.
-        double Q = (double)Value * 1.33333;
-        if (Q > 1.0)
-            Q = 1.0;
-        G_SunEffectQuality = (float)Q;
+        double q = (double)value * 1.33333;
+        if (q > 1.0)
+            q = 1.0;
+        g_SunEffectQuality = (float)q;
 
-        // Every star of the list DAT_00675180 (StarSphereList): its sun body (+0x14) gets
-        // LodReduction (+0x2b8) = ftol(MaxLod (+0x2b4) * (1.0f - Q) + 0.5f). No null tests.
-        double const Keep = 1.0 - Q;
-        FStarSphereListNode* const Sentinel = StarSphereList()->Sentinel;
-        for (FStarSphereListNode* Node = Sentinel->Next; Node != Sentinel; Node = Node->Next)
+        // Every star of the list DAT_00675180 (GetStarSphereList): its sun body (+0x14) gets
+        // m_LODReduction (+0x2b8) = ftol(m_MaxLOD (+0x2b4) * (1.0f - Q) + 0.5f). No null tests.
+        double const keep = 1.0 - q;
+        StarSphereListNode* const sentinel = GetStarSphereList()->sentinel;
+        for (StarSphereListNode* node = sentinel->next; node != sentinel; node = node->next)
         {
-            FSunEffectBody* const Body = Node->Sphere->SunBody;
-            Body->LodReduction = (int)((double)Body->MaxLod * Keep + 0.5);
+            SunEffectBody* const body = node->sphere->m_SunBody;
+            body->m_LODReduction = (int)((double)body->m_MaxLOD * keep + 0.5);
         }
     }
 
     // LAB_005b42a0 - apply shared by AtmosphereMaterialConfig (option +0x20 = 1) and
     // HUDAnimConfig (+0x20 = 4); vtable PTR_OnAddHost_005e6f80. 0.999 is DAT_005c8b68.
-    void ApplyMaterialRecordOption(unsigned long RecordIndex, float Value)
+    void ApplyMaterialRecordOption(unsigned long recordIndex, float value)
     {
         if (DALib::g_MaterialLib == nullptr)
             return;
-        unsigned long bEnabled = 1;
-        if (!((double)Value > 0.999))
-            bEnabled = 0;
-        DALib::g_MaterialLib->SetGlobalRecordValue(RecordIndex, &bEnabled);
+        unsigned long enabled = 1;
+        if (!((double)value > 0.999))
+            enabled = 0;
+        DALib::g_MaterialLib->SetGlobalRecordValue(recordIndex, &enabled);
         DALib::g_MaterialLib->ResolveTexturesGroup(0, 0.0f);
     }
 
-    // LAB_004c70b0 (cdecl, the option value) - TurnSensitivity: the player IObjRW
+    // LAB_004c70b0 (cdecl, the option value) - m_TurnSensitivity: the player IObjRW
     // (FUN_0054baf0), its +0xc CBase, the CObject at +4 of class 0x503 (the inlined
     // FUN_00543320 chain, each step null-tested), CEqObj::get_behavior_interface; a manager gets
     // IBehaviorManager::set_turn_sensitivity(Value).
-    void ApplyTurnSensitivity(float Value)
+    void ApplyTurnSensitivity(float value)
     {
-        CShip* const Ship = HudShipOfObjRw(GetPlayerObjRW());
-        if (Ship == nullptr)
+        CShip* const ship = HUDShipOfObjRw(GetPlayerObjRW());
+        if (ship == nullptr)
             return;
-        IBehaviorManager* const Behavior = Ship->get_behavior_interface();
-        if (Behavior == nullptr)
+        IBehaviorManager* const behavior = ship->GetBehaviorInterface();
+        if (behavior == nullptr)
             return;
-        Behavior->set_turn_sensitivity(Value);
+        behavior->SetTurnSensitivity(value);
     }
 
-    void ApplyAtmosphereMaterialConfig(float Value) { ApplyMaterialRecordOption(1, Value); }
-    void ApplyHudAnimConfig(float Value) { ApplyMaterialRecordOption(4, Value); }
+    void ApplyAtmosphereMaterialConfig(float value) { ApplyMaterialRecordOption(1, value); }
+    void ApplyHUDAnimConfig(float value) { ApplyMaterialRecordOption(4, value); }
 
-    void ApplyUseEnvironmentMaps(float Value)  // LAB_005b4700 - DAT_0067ed10
+    void ApplyUseEnvironmentMaps(float value)  // LAB_005b4700 - DAT_0067ed10
     {
         // A non-zero device ability 8 keeps the raw value in slot 0, every other path stores 0.
         // The HRESULT is not examined.
-        unsigned long Ability = 0;
-        IRenderPipeline* Pipe = DALib::g_Pipeline;
-        if (Value > 0.f && Pipe != nullptr)
+        unsigned long ability = 0;
+        IRenderPipeline* pipe = DALib::g_Pipeline;
+        if (value > 0.f && pipe != nullptr)
         {
-            Pipe->QueryDeviceAbility(8, &Ability);
-            if (Ability != 0)
+            pipe->QueryDeviceAbility(8, &ability);
+            if (ability != 0)
             {
-                G_Slots[kPerfSlotUseEnvironmentMaps] = Value;
+                g_Slots[PERF_SLOT_USE_ENVIRONMENT_MAPS] = value;
                 return;
             }
         }
-        G_Slots[kPerfSlotUseEnvironmentMaps] = 0.f;
+        g_Slots[PERF_SLOT_USE_ENVIRONMENT_MAPS] = 0.f;
     }
 
-    void ApplyHighDetailTextures(float Value)  // LAB_005b4870 - DAT_0067ed14
+    void ApplyHighDetailTextures(float value)  // LAB_005b4870 - DAT_0067ed14
     {
         // DALib::g_Pipeline is dereferenced without a null check here.
-        unsigned long VidMem = 0;
-        int bLowVidMem = 0;
-        IRenderPipeline* Pipe = DALib::g_Pipeline;
-        if (Pipe->QueryDeviceAbility(3, &VidMem) >= 0)
-            bLowVidMem = ((VidMem & 0xfff00000) < 0x01100000) ? 1 : 0;
+        unsigned long vidMem = 0;
+        int lowVidMem = 0;
+        IRenderPipeline* pipe = DALib::g_Pipeline;
+        if (pipe->QueryDeviceAbility(3, &vidMem) >= 0)
+            lowVidMem = ((vidMem & 0xfff00000) < 0x01100000) ? 1 : 0;
 
         // Each flag is "v > double constant".
-        double const V = (double)Value;
-        int const bHighDetail = (V > 0.6 && bLowVidMem == 0) ? 1 : 0; // DAT_005d5068
-        int const bPipelineState4 = (V > 0.5) ? 1 : 0;                // DAT_005c75e8
-        unsigned long Record0 = (V > 0.4) ? 1 : 0;                    // DAT_005e7028
-        unsigned long Record2 = (V > 0.3) ? 1 : 0;                    // DAT_005c9858
+        double const v = (double)value;
+        int const highDetail = (v > 0.6 && lowVidMem == 0) ? 1 : 0; // DAT_005d5068
+        int const pipelineState4 = (v > 0.5) ? 1 : 0;                // DAT_005c75e8
+        unsigned long record0 = (v > 0.4) ? 1 : 0;                    // DAT_005e7028
+        unsigned long record2 = (v > 0.3) ? 1 : 0;                    // DAT_005c9858
 
         if (DALib::g_MaterialLib != nullptr)
         {
-            DALib::g_MaterialLib->SetGlobalRecordValue(0, &Record0);
-            DALib::g_MaterialLib->SetGlobalRecordValue(2, &Record2);
+            DALib::g_MaterialLib->SetGlobalRecordValue(0, &record0);
+            DALib::g_MaterialLib->SetGlobalRecordValue(2, &record2);
             DALib::g_MaterialLib->ResolveTexturesGroup(0, 0.0f);
         }
         if (DALib::g_TextureLib != nullptr)
-            DALib::g_TextureLib->SetGenericSlot(4, bHighDetail != 0 ? 0u : 0x80u);
-        G_Slots[kPerfSlotHighDetailTextures] = bHighDetail != 0 ? 1.f : 0.f;
-        Pipe = DALib::g_Pipeline;
-        if (Pipe != nullptr)
-            Pipe->SetPipelineState(Render::PipelineStateTextureAllow32Bit, bPipelineState4);
+            DALib::g_TextureLib->SetGenericSlot(4, highDetail != 0 ? 0u : 0x80u);
+        g_Slots[PERF_SLOT_HIGH_DETAIL_TEXTURES] = highDetail != 0 ? 1.f : 0.f;
+        pipe = DALib::g_Pipeline;
+        if (pipe != nullptr)
+            pipe->SetPipelineState(Render::PIPELINE_STATE_TEXTURE_ALLOW32_BIT, pipelineState4);
     }
 
     // level_of_detail: the retail option object is 0x28 bytes (ctor 005b4430) -- the common
@@ -237,43 +237,43 @@ namespace
     //
     // LAB_005b4540: a record with a companion (Root+0x04) gets FUN_00406c50(companion, 0); every
     // record returns true, so the walk never stops early.
-    struct FLevelOfDetailEnumerator : Archetype::ArchEnumerator
+    struct CFLevelOfDetailEnumerator : Archetype::CArchEnumeratorArchetype
     {
-        bool Enumerate(Archetype::Root* Record) override
+        bool Enumerate(Archetype::CRootArchetype* record) override
         {
-            if (Record->Companion != nullptr)
-                Archetype::CliObjRecomputeLodPick(Record->Companion, nullptr);
+            if (record->m_Companion != nullptr)
+                Archetype::CliObjRecomputeLODPick(record->m_Companion, nullptr);
             return true;
         }
     };
 
-    FLevelOfDetailEnumerator G_LevelOfDetailEnumerator; // option +0x1c
-    bool G_bLevelOfDetailLow = false;                   // option +0x20
-    float G_LevelOfDetailScale = 0.f;                   // option +0x24
+    CFLevelOfDetailEnumerator g_LevelOfDetailEnumerator; // option +0x1c
+    bool g_LevelOfDetailLow = false;                   // option +0x20
+    float g_LevelOfDetailScale = 0.f;                   // option +0x24
 
-    void ApplyLevelOfDetail(float Value)  // LAB_005b4560 (thiscall on the option, RET 4)
+    void ApplyLevelOfDetail(float value)  // LAB_005b4560 (thiscall on the option, RET 4)
     {
         // 0.75 is DAT_005debf8; a NaN v is not low.
-        bool const bLow = (double)Value < 0.75;
-        G_bLevelOfDetailLow = bLow;
+        bool const low = (double)value < 0.75;
+        g_LevelOfDetailLow = low;
 
         // All on the x87 stack, then rounded once to float. Constants: 4/3 DAT_005e6fd8,
         // 0.5 DAT_005c75e8, 4.0 DAT_005db628, 1.0 DAT_005c89b8.
-        double Scale = 0.0;
-        if (bLow)
-            Scale = (double)Value * (4.0 / 3.0) * 0.5 + 0.5;
+        double scale = 0.0;
+        if (low)
+            scale = (double)value * (4.0 / 3.0) * 0.5 + 0.5;
         else
-            Scale = ((double)Value - 0.75) * 4.0 + 1.0;
-        G_LevelOfDetailScale = (float)Scale;
+            scale = ((double)value - 0.75) * 4.0 + 1.0;
+        g_LevelOfDetailScale = (float)scale;
 
-        Archetype::CliObjSetArchLodGlobals(bLow ? 1 : 0, G_LevelOfDetailScale); // FUN_004022b0
+        Archetype::CliObjSetArchLODGlobals(low ? 1 : 0, g_LevelOfDetailScale); // FUN_004022b0
 
-        Archetype::EnumSimples(&G_LevelOfDetailEnumerator);
-        Archetype::EnumShips(&G_LevelOfDetailEnumerator);
-        Archetype::EnumEquipment(&G_LevelOfDetailEnumerator);
-        Archetype::EnumSolars(&G_LevelOfDetailEnumerator);
+        Archetype::EnumSimples(&g_LevelOfDetailEnumerator);
+        Archetype::EnumShips(&g_LevelOfDetailEnumerator);
+        Archetype::EnumEquipment(&g_LevelOfDetailEnumerator);
+        Archetype::EnumSolars(&g_LevelOfDetailEnumerator);
 
-        SolarSpheresApplyDetail(G_LevelOfDetailScale); // FUN_005488a0
+        SolarSpheresApplyDetail(g_LevelOfDetailScale); // FUN_005488a0
     }
 
     // ------------------------------------------------------------------
@@ -284,12 +284,12 @@ namespace
     // order drives FUN_005b40f0 (apply) and FUN_005b3ec0 (save). The [PerfCount] check compares
     // against the full retail count of 36.
     // ------------------------------------------------------------------
-    FPerfOption G_Options[] = {
+    PerfOption g_Options[] = {
         { "mouse_speed",              0x5dd, 0, 0.f, -1.f, ApplyMouseSpeedOption },  // LAB_0041d970
         { "gamma_ramp",               0x534, 0, 0.f, -1.f, ApplyGammaRampOption },  // LAB_004244e0
         { "DitherControl",            0x67f, 0, 0.f, -1.f, ApplyDitherControlOption },  // LAB_00424630
         { "MipFilterControlCallback", 0,     0, 0.f, -1.f, ApplyMipFilterControlOption },  // LAB_004246d0
-        // TurnSensitivity / Nebula / SunEffect / Asteroids / star_sphere: the ctor leaves +0x08 at
+        // m_TurnSensitivity / Nebula / SunEffect / Asteroids / star_sphere: the ctor leaves +0x08 at
         // 0 and passes the IDS as FUN_005b3520's second argument, which stores it at +0x08 when
         // non-zero.
         { "TurnSensitivity",          0x614, 0, 0.f, -1.f, ApplyTurnSensitivity },  // LAB_004c70b0
@@ -300,13 +300,13 @@ namespace
         { "space_dust_detail",        0x57a, 0, 0.f, -1.f, ApplySpaceDustDetail },
         { "star_sphere",              0x57b, 0, 0.f, -1.f, StarSphereApplyDetail },  // LAB_00552cd0
         { "AtmosphereMaterialConfig", 0x5c9, 0, 0.f, -1.f, ApplyAtmosphereMaterialConfig },  // LAB_005b42a0
-        { "HUDAnimConfig",            0x65e, 0, 0.f, -1.f, ApplyHudAnimConfig },  // LAB_005b42a0
+        { "HUDAnimConfig",            0x65e, 0, 0.f, -1.f, ApplyHUDAnimConfig },  // LAB_005b42a0
         { "level_of_detail",          0x5d5, 0, 0.f, -1.f, ApplyLevelOfDetail },  // LAB_005b4560
         { "use_environment_maps",     0x657, 0, 0.f, -1.f, ApplyUseEnvironmentMaps },  // LAB_005b4700
         { "high_detail_textures",     0x658, 0, 0.f, -1.f, ApplyHighDetailTextures },  // LAB_005b4870
         { "sound_max_dist_scale",     0x77a, 0, 0.f, -1.f, ApplySoundMaxDistScale },
         { "sound_level_of_detail",    0x77b, 0, 0.f, -1.f, ApplySoundLevelOfDetail },
-        { "USE_3D_SOUNDS",            0x77e, 0, 0.f, -1.f, ApplyUse3dSounds },
+        { "USE_3D_SOUNDS",            0x77e, 0, 0.f, -1.f, ApplyUse3DSounds },
         { "audio_music",              0x539, 0, 0.f, -1.f, ApplyAudioMusic },
         { "audio_ambient",            0x584, 0, 0.f, -1.f, ApplyAudioAmbient },
         { "audio_sfx",                0x538, 0, 0.f, -1.f, ApplyAudioSfx },
@@ -314,14 +314,14 @@ namespace
         { "audio_voice",              0x581, 0, 0.f, -1.f, ApplyAudioVoice },
         // FUN_005b5380: +0x18 = [PTR_set_slider_005c6ce8] (COMMON.DLL RtcSlider::set_slider) on the
         // base option vtable 005d6d50, whose apply 004c7160 calls it cdecl with the value.
-        { "rtc_performance",          0x656, 0, 0.f, -1.f, RtcSlider::set_slider },
+        { "rtc_performance",          0x656, 0, 0.f, -1.f, RtcSlider::SetSlider },
         { "general_graphics",         0,     0, 0.f, -1.f, ApplyGeneralGraphics },
         { "advanced_graphics",        0,     0, 0.f, -1.f, ApplyAdvancedGraphics },
         { "default_graphics",         0,     0, 0.f, -1.f, ApplyDefaultGraphics },
         // 1.0 = transition scripts enabled (the skip latch is set below 0.5), 1.0 on a first run;
         // cockpit (1.0) and DIFFICULTY_SCALE (step * 0.5, 1.0) get their first-run values from
-        // NnPreferences::ApplyPercent, which overwrites the Default * 0.01 seed of ParseOptLine.
-        { "skip_transition_scripts",  0x5d7, 0, 0.f, -1.f, GfScriptSequenceSetSkipOption },
+        // CNNPreferences::ApplyPercent, which overwrites the Default * 0.01 seed of ParseOptLine.
+        { "skip_transition_scripts",  0x5d7, 0, 0.f, -1.f, GFScriptSequenceSetSkipOption },
         { "enable_tooltips",          0x578, 0, 0.f, -1.f, ApplyEnableTooltips },
         { "enable_rollover",          0x579, 0, 0.f, -1.f, ApplyEnableRollover },
         { "cockpit",                  0x5da, 0, 0.f, -1.f, ApplyCockpit },
@@ -331,7 +331,7 @@ namespace
         { "max_submitted_sounds",     0x687, 0, 0.f, -1.f, ApplyMaxSubmittedSounds },
     };
 
-    unsigned const kOptionCount = sizeof(G_Options) / sizeof(G_Options[0]);
+    unsigned const OPTION_COUNT = sizeof(g_Options) / sizeof(g_Options[0]);
 }
 
     // FUN_004a92a0 — hardware graphics score in [0.25, 1.0], through
@@ -342,263 +342,263 @@ namespace
     // Timing::GetMachineSpeed thresholds are 1000 / 800 / 700 (retail units).
     float ProbeMachineGraphicsLevel()
     {
-        float GfxScore = 1.f;
-        unsigned long AbilityHwTnL = 0; // out of QueryDeviceAbility(4)
-        unsigned long AbilityVidMem = 0;
+        float gfxScore = 1.f;
+        unsigned long abilityHwTnL = 0; // out of QueryDeviceAbility(4)
+        unsigned long abilityVidMem = 0;
 
-        IRenderPipeline* Pipe = DALib::g_Pipeline;
-        if (Pipe != nullptr)
+        IRenderPipeline* pipe = DALib::g_Pipeline;
+        if (pipe != nullptr)
         {
             // Retail always reaches the first Query with GfxScore already 1.0. Failure or a
             // non-zero HW-T&L flag jumps to the CPU-speed half with that 1.0 intact.
-            AbilityHwTnL = 0;
-            GENRESULT const Hr4 = Pipe->QueryDeviceAbility(4, &AbilityHwTnL);
-            if (Hr4 >= 0 && AbilityHwTnL == 0)
+            abilityHwTnL = 0;
+            Genresult const hr4 = pipe->QueryDeviceAbility(4, &abilityHwTnL);
+            if (hr4 >= 0 && abilityHwTnL == 0)
             {
                 // No HW T&L: drop to 0.75, then maybe 0.5 from VRAM.
-                GfxScore = 0.75f; // 0x3f400000
-                AbilityVidMem = 0;
-                GENRESULT const Hr3 = Pipe->QueryDeviceAbility(3, &AbilityVidMem);
-                if (Hr3 >= 0)
+                gfxScore = 0.75f; // 0x3f400000
+                abilityVidMem = 0;
+                Genresult const hr3 = pipe->QueryDeviceAbility(3, &abilityVidMem);
+                if (hr3 >= 0)
                 {
                     // (VidMem & 0xfff00000) < 0x01100000 → under ~17 MiB → 0.5
-                    if ((AbilityVidMem & 0xfff00000) < 0x01100000)
-                        GfxScore = 0.5f; // 0x3f000000
+                    if ((abilityVidMem & 0xfff00000) < 0x01100000)
+                        gfxScore = 0.5f; // 0x3f000000
                 }
             }
         }
 
-        float CpuScore;
-        int const MachineSpeed = Timing::GetMachineSpeed();
-        if (MachineSpeed > 0x3e8) // > 1000
+        float cpuScore;
+        int const machineSpeed = Timing::GetMachineSpeed();
+        if (machineSpeed > 0x3e8) // > 1000
         {
-            CpuScore = 1.f;
+            cpuScore = 1.f;
         }
         else
         {
             // Ability_[4]==0 → 0.6 (DAT_005d2c9c); else 0.75 (DAT_005c8930).
-            if (AbilityHwTnL == 0)
-                CpuScore = 0.6f;
+            if (abilityHwTnL == 0)
+                cpuScore = 0.6f;
             else
-                CpuScore = 0.75f;
+                cpuScore = 0.75f;
 
-            if (MachineSpeed < 0x320) // < 800
+            if (machineSpeed < 0x320) // < 800
             {
-                if (MachineSpeed < 0x2bc) // < 700
-                    CpuScore = 0.25f;    // DAT_005c94f8
+                if (machineSpeed < 0x2bc) // < 700
+                    cpuScore = 0.25f;    // DAT_005c94f8
                 else
-                    CpuScore = 0.6f;     // DAT_005d2c9c
+                    cpuScore = 0.6f;     // DAT_005d2c9c
             }
         }
 
-        if (GfxScore < CpuScore)
-            return GfxScore;
-        return CpuScore;
+        if (gfxScore < cpuScore)
+            return gfxScore;
+        return cpuScore;
     }
 
-FPerfOption* FindPerfOption(char const* Name)
+PerfOption* FindPerfOption(char const* name)
 {
     // FUN_005b36b0 — the first option whose name (+0x04) matches; Name is not null-tested.
-    for (unsigned Index = 0; Index < kOptionCount; ++Index)
+    for (unsigned index = 0; index < OPTION_COUNT; ++index)
     {
-        if (strcmp(G_Options[Index].Name, Name) == 0)
-            return &G_Options[Index];
+        if (strcmp(g_Options[index].name, name) == 0)
+            return &g_Options[index];
     }
     return nullptr;
 }
 
-FPerfOption* FindPerfOptionByIds(int IdsName)
+PerfOption* FindPerfOptionByIDs(int idsName)
 {
     // FUN_005b3770 — the first option whose IDS name (+0x08) equals IdsName. Zero is not
     // special-cased: it finds the first option registered without an IDS name.
-    for (unsigned Index = 0; Index < kOptionCount; ++Index)
+    for (unsigned index = 0; index < OPTION_COUNT; ++index)
     {
-        if (G_Options[Index].IdsName == IdsName)
-            return &G_Options[Index];
+        if (g_Options[index].idsName == idsName)
+            return &g_Options[index];
     }
     return nullptr;
 }
 
-float GetPerfOptionSlot(int Index)
+float GetPerfOptionSlot(int index)
 {
     // FUN_005b3510: no bounds check.
-    return G_Slots[Index];
+    return g_Slots[index];
 }
 
 void ApplyChangedPerfOptions()
 {
     // FUN_005b40f0.
-    for (unsigned Index = 0; Index < kOptionCount; ++Index)
+    for (unsigned index = 0; index < OPTION_COUNT; ++index)
     {
-        FPerfOption& Option = G_Options[Index];
-        if (Option.Applied == Option.Value)
+        PerfOption& option = g_Options[index];
+        if (option.applied == option.value)
             continue;
-        Option.Applied = Option.Value;
-        if (Option.Apply != nullptr)
-            Option.Apply(Option.Value);
+        option.applied = option.value;
+        if (option.apply != nullptr)
+            option.apply(option.value);
     }
 }
 
 bool GetSkipMachineWarnings()
 {
-    return G_bSkipMachineWarnings;
+    return g_SkipMachineWarnings;
 }
 
-void SetSkipMachineWarnings(bool bSkip)
+void SetSkipMachineWarnings(bool skip)
 {
-    G_bSkipMachineWarnings = bSkip;
+    g_SkipMachineWarnings = skip;
 }
 
 int GetMaxSubmittedSounds()
 {
     // FUN_005b3860.
-    return G_MaxSubmittedSounds;
+    return g_MaxSubmittedSounds;
 }
 
-float GetPerfSpaceDustDetail() { return G_SpaceDustDetail; }
-float GetPerfGenericEffectPerf() { return G_GenericEffectPerf; }
+float GetPerfSpaceDustDetail() { return g_SpaceDustDetail; }
+float GetPerfGenericEffectPerf() { return g_GenericEffectPerf; }
 
-bool LoadPerfOptions(char const* FileName, FPerfDisplaySettings* Display)
+bool LoadPerfOptions(char const* fileName, PerfDisplaySettings* display)
 {
     // FUN_005b38d0. GetUserDataPath's result is not tested.
-    char UserPath[MAX_PATH];
-    GetUserDataPath(UserPath);
+    char userPath[MAX_PATH];
+    GetUserDataPath(userPath);
 
-    char IniPath[MAX_PATH];
-    _makepath(IniPath, nullptr, UserPath, FileName, nullptr);
+    char iniPath[MAX_PATH];
+    _makepath(iniPath, nullptr, userPath, fileName, nullptr);
 
-    for (int Slot = 0; Slot < kPerfSlotCount; ++Slot)
-        G_Slots[Slot] = 0.f;
+    for (int slot = 0; slot < PERF_SLOT_COUNT; ++slot)
+        g_Slots[slot] = 0.f;
 
-    bool bOk = false;
-    bool bVersionOk = false;
-    int Expected = 0;
-    int Parsed = 0;
+    bool ok = false;
+    bool versionOk = false;
+    int expected = 0;
+    int parsed = 0;
 
-    INI_Reader Ini;
-    if (!Ini.open(IniPath, false))
+    INIReader ini;
+    if (!ini.Open(iniPath, false))
         return false;
 
-    if (Ini.read_header())
+    if (ini.ReadHeader())
     {
         do
         {
-            if (Ini.is_header("PerfVersion"))
+            if (ini.IsHeader("PerfVersion"))
             {
-                if (!Ini.read_value())
+                if (!ini.ReadValue())
                     continue;
                 do
                 {
-                    if (Ini.is_value("version"))
-                        bOk = Ini.get_value_float(0) >= 5.f;
-                    else if (Ini.is_value("SkipMachineWarnings"))
-                        G_bSkipMachineWarnings = Ini.get_value_bool(0);
-                } while (Ini.read_value());
+                    if (ini.IsValue("version"))
+                        ok = ini.GetValueFloat(0) >= 5.f;
+                    else if (ini.IsValue("SkipMachineWarnings"))
+                        g_SkipMachineWarnings = ini.GetValueBool(0);
+                } while (ini.ReadValue());
                 // Retail stashes the version verdict here and restores it after every accepted
                 // [PerfOptions] entry, so the last entry cannot decide the whole file.
-                bVersionOk = bOk;
+                versionOk = ok;
             }
-            else if (Ini.is_header("PerfCount"))
+            else if (ini.IsHeader("PerfCount"))
             {
-                if (!Ini.read_value())
+                if (!ini.ReadValue())
                     continue;
                 do
                 {
-                    if (Ini.is_value("count"))
-                        Expected = Ftol(Ini.get_value_float(0));
-                } while (Ini.read_value());
+                    if (ini.IsValue("count"))
+                        expected = Ftol(ini.GetValueFloat(0));
+                } while (ini.ReadValue());
             }
-            else if (Ini.is_header("PerfOptions"))
+            else if (ini.IsHeader("PerfOptions"))
             {
-                if (!bOk)
+                if (!ok)
                 {
-                    FDUMP(kFdumpTrace1, "%s(%d) : TRACE_1:General:%s", kPerfOptionsCpp, 0x127,
+                    g_Fdump(FDUMP_TRACE1, "%s(%d) : TRACE_1:General:%s", g_PerfOptionsCpp, 0x127,
                           "perfoptions out of date -- reverting to defaults");
                     break;
                 }
-                if (!Ini.read_value())
+                if (!ini.ReadValue())
                     continue;
                 do
                 {
-                    if (!bOk)
+                    if (!ok)
                         break;
-                    FPerfOption* Option = FindPerfOption(Ini.get_name_ptr());
-                    if (Option == nullptr)
+                    PerfOption* option = FindPerfOption(ini.GetNamePtr());
+                    if (option == nullptr)
                         continue;
-                    float const Value = Ini.get_value_float(0);
-                    Parsed += 1;
+                    float const value = ini.GetValueFloat(0);
+                    parsed += 1;
                     // A value below zero or NaN is rejected.
-                    if (!(Value >= 0.f))
+                    if (!(value >= 0.f))
                     {
-                        bOk = false;
-                        bVersionOk = false;
+                        ok = false;
+                        versionOk = false;
                         continue;
                     }
-                    Option->Value = Value;
-                    bOk = bVersionOk;
-                } while (Ini.read_value());
+                    option->value = value;
+                    ok = versionOk;
+                } while (ini.ReadValue());
             }
-            else if (Ini.is_header("Display") && Display != nullptr)
+            else if (ini.IsHeader("Display") && display != nullptr)
             {
-                if (!Ini.read_value())
+                if (!ini.ReadValue())
                     continue;
                 do
                 {
-                    if (Ini.is_value("size"))
+                    if (ini.IsValue("size"))
                     {
-                        Display->Width = Ini.get_value_int(0);
-                        Display->Height = Ini.get_value_int(1);
+                        display->width = ini.GetValueInt(0);
+                        display->height = ini.GetValueInt(1);
                     }
-                    else if (Ini.is_value("color_bpp"))
-                        Display->ColorBpp = Ini.get_value_int(0);
-                    else if (Ini.is_value("depth_bpp"))
-                        Display->DepthBpp = Ini.get_value_int(0);
-                } while (Ini.read_value());
+                    else if (ini.IsValue("color_bpp"))
+                        display->colorBpp = ini.GetValueInt(0);
+                    else if (ini.IsValue("depth_bpp"))
+                        display->depthBpp = ini.GetValueInt(0);
+                } while (ini.ReadValue());
             }
-        } while (Ini.read_header());
+        } while (ini.ReadHeader());
 
         // The file is trusted only when it lists exactly as many known options as it claims.
-        if (Parsed != Expected)
-            bOk = false;
+        if (parsed != expected)
+            ok = false;
     }
 
-    Ini.close();
+    ini.Close();
 
-    if (bOk)
+    if (ok)
         ApplyChangedPerfOptions();
 
-    return bOk;
+    return ok;
 }
 
-void SavePerfOptions(char const* FileName)
+void SavePerfOptions(char const* fileName)
 {
     // FUN_005b3ec0. GetUserDataPath's result is not tested.
-    char UserPath[MAX_PATH];
-    GetUserDataPath(UserPath);
+    char userPath[MAX_PATH];
+    GetUserDataPath(userPath);
 
-    char IniPath[MAX_PATH];
-    _makepath(IniPath, nullptr, UserPath, FileName, nullptr);
+    char iniPath[MAX_PATH];
+    _makepath(iniPath, nullptr, userPath, fileName, nullptr);
 
-    FILE* File = fopen(IniPath, "w");
-    if (File == nullptr)
+    FILE* file = fopen(iniPath, "w");
+    if (file == nullptr)
         return;
 
     // DAT_005e6dfc = 5.0f, pushed as a double.
-    fprintf(File, "[PerfVersion]\nversion=%g\n", 5.0);
-    fprintf(File, "SkipMachineWarnings=%s\n\n", G_bSkipMachineWarnings ? "TRUE" : "FALSE");
-    fprintf(File, "[PerfCount]\ncount=%g\n\n", (double)kOptionCount);
-    fprintf(File, "[PerfOptions]\n");
-    for (unsigned Index = 0; Index < kOptionCount; ++Index)
+    fprintf(file, "[PerfVersion]\nversion=%g\n", 5.0);
+    fprintf(file, "SkipMachineWarnings=%s\n\n", g_SkipMachineWarnings ? "TRUE" : "FALSE");
+    fprintf(file, "[PerfCount]\ncount=%g\n\n", (double)OPTION_COUNT);
+    fprintf(file, "[PerfOptions]\n");
+    for (unsigned index = 0; index < OPTION_COUNT; ++index)
     {
         // Retail writes only options it has applied at least once (+0x14 >= 0).
-        if (G_Options[Index].Applied >= 0.f)
-            fprintf(File, "%s = %.2f\n", G_Options[Index].Name,
-                    (double)G_Options[Index].Applied);
+        if (g_Options[index].applied >= 0.f)
+            fprintf(file, "%s = %.2f\n", g_Options[index].name,
+                    (double)g_Options[index].applied);
     }
     // Always written, straight from the options object.
-    fprintf(File, "\n[Display]\n");
-    fprintf(File, "size= %d, %d\n", g_display.width, g_display.height);
-    fprintf(File, "color_bpp= %d\n", g_display.color_bpp);
-    fprintf(File, "depth_bpp= %d\n", g_display.depth_bpp);
-    fclose(File);
+    fprintf(file, "\n[Display]\n");
+    fprintf(file, "size= %d, %d\n", g_Display.m_Width, g_Display.m_Height);
+    fprintf(file, "color_bpp= %d\n", g_Display.m_ColorBpp);
+    fprintf(file, "depth_bpp= %d\n", g_Display.m_DepthBpp);
+    fclose(file);
 }

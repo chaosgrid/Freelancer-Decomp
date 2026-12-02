@@ -1,7 +1,7 @@
-// Declarations of the material animation service: animation data (FImaData), playing
-// instances (FImaInstance) and the IMatAnimLibrary component that owns them.
+// Declarations of the material animation service: animation data (CImaData), playing
+// instances (CImaInstance) and the IMatAnimLibrary component that owns them.
 //
-// Retail: Shading.dll, MaterialAnimation.
+// Retail: Shading.dll, g_MaterialAnimation.
 
 #pragma once
 
@@ -9,113 +9,113 @@
 
 // Implementations of the animation interfaces declared in render/shading.h.
 
-class FImaData final : public IImaData
+class CImaData final : public IImaData
 {
 public:
-    FImaData();
+    CImaData();
 
-    GENRESULT DACOM_API QueryInterface(const char* Iid, void** Out) override;
+    Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
     unsigned long DACOM_API AddRef() override;
     unsigned long DACOM_API Release() override;
 
-    FMaKeyBlock* DACOM_API KeyBlock() override;
-    void DACOM_API CrcOut(unsigned long* Out) override;
+    MaKeyBlock* DACOM_API KeyBlock() override;
+    void DACOM_API CRCOut(unsigned long* out) override;
 
-    unsigned long NameCrc; // +4
-    FMaKeyBlock Keys;      // +8
-    unsigned long RefCount; // +18
+    unsigned long m_NameCRC; // +4
+    MaKeyBlock m_Keys;      // +8
+    unsigned long m_RefCount; // +18
 };
 
-static_assert(offsetof(FImaData, NameCrc) == 0x04, "IMAData CRC +4");
-static_assert(offsetof(FImaData, Keys) == 0x08, "IMAData keys +8");
-static_assert(offsetof(FImaData, RefCount) == 0x18, "IMAData ref +18");
+static_assert(offsetof(CImaData, m_NameCRC) == 0x04, "IMAData CRC +4");
+static_assert(offsetof(CImaData, m_Keys) == 0x08, "IMAData keys +8");
+static_assert(offsetof(CImaData, m_RefCount) == 0x18, "IMAData ref +18");
 
-class FImaInstance final : public IImaInstance
+class CImaInstance final : public IImaInstance
 {
 public:
-    FImaInstance();
-    ~FImaInstance();
+    CImaInstance();
+    ~CImaInstance();
 
-    GENRESULT DACOM_API QueryInterface(const char* Iid, void** Out) override;
+    Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
     unsigned long DACOM_API AddRef() override;
     unsigned long DACOM_API Release() override;
 
-    void AttachData(FImaData* NewData);
-    FMaKeyBlock* DACOM_API GetKeyBlock() override;
+    void AttachData(CImaData* newData);
+    MaKeyBlock* DACOM_API GetKeyBlock() override;
     void DACOM_API ResetTime() override;
-    void DACOM_API Tick(float Dt) override;
-    unsigned char DACOM_API FillUvMatrix(float* Out) override;
+    void DACOM_API Tick(float dt) override;
+    unsigned char DACOM_API FillUVMatrix(float* out) override;
 
-    FImaData* Data;        // +4
-    float Time;            // +8
-    unsigned long Frame;   // +C
-    FImaInstance* Next;    // +10 DAT_06ed57e4 walk
-    FImaInstance* Prev;    // +14
-    unsigned long RefCount; // +18
+    CImaData* m_Data;        // +4
+    float m_Time;            // +8
+    unsigned long m_Frame;   // +C
+    CImaInstance* m_Next;    // +10 DAT_06ed57e4 walk
+    CImaInstance* m_Prev;    // +14
+    unsigned long m_RefCount; // +18
 };
 
-static_assert(offsetof(FImaInstance, Data) == 0x04, "IMAInstance data +4");
-static_assert(offsetof(FImaInstance, Time) == 0x08, "IMAInstance time +8");
-static_assert(offsetof(FImaInstance, Frame) == 0x0C, "IMAInstance frame +C");
-static_assert(offsetof(FImaInstance, Next) == 0x10, "IMAInstance next +10");
-static_assert(offsetof(FImaInstance, Prev) == 0x14, "IMAInstance prev +14");
-static_assert(offsetof(FImaInstance, RefCount) == 0x18, "IMAInstance ref +18");
+static_assert(offsetof(CImaInstance, m_Data) == 0x04, "IMAInstance data +4");
+static_assert(offsetof(CImaInstance, m_Time) == 0x08, "IMAInstance time +8");
+static_assert(offsetof(CImaInstance, m_Frame) == 0x0C, "IMAInstance frame +C");
+static_assert(offsetof(CImaInstance, m_Next) == 0x10, "IMAInstance next +10");
+static_assert(offsetof(CImaInstance, m_Prev) == 0x14, "IMAInstance prev +14");
+static_assert(offsetof(CImaInstance, m_RefCount) == 0x18, "IMAInstance ref +18");
 
-class FMaterialAnimation;
+class CMaterialAnimation;
 
-// Retail non-delegating IUnknown at MaterialAnimation+0x20 (LAB_06ec8020 / PTR_LAB_06ed2b68).
-// Factory writes this to AGGDESC InnerOut when Outer is set — not the Aggregate face at +4.
-class FMaterialAnimationController final : public IDAComponent
+// Retail non-delegating IUnknown at g_MaterialAnimation+0x20 (LAB_06ec8020 / PTR_LAB_06ed2b68).
+// Factory writes this to AGGDESC innerOut when Outer is set — not the Aggregate face at +4.
+class CMaterialAnimationController final : public IDAComponent
 {
 public:
-    explicit FMaterialAnimationController(FMaterialAnimation* InOwner);
+    explicit CMaterialAnimationController(CMaterialAnimation* inOwner);
 
-    GENRESULT DACOM_API QueryInterface(const char* Iid, void** Out) override;
+    Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
     unsigned long DACOM_API AddRef() override;
     unsigned long DACOM_API Release() override;
 
-    FMaterialAnimation* Owner;
+    CMaterialAnimation* m_Owner;
 };
 
-class FMatAnimAggregate final : public IAggregateComponent
+class CMatAnimAggregate final : public IAggregateComponent
 {
 public:
-    FMatAnimAggregate();
+    CMatAnimAggregate();
 
-    GENRESULT DACOM_API QueryInterface(const char* Iid, void** Out) override;
+    Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
     unsigned long DACOM_API AddRef() override;
     unsigned long DACOM_API Release() override;
-    GENRESULT DACOM_API Initialize() override;
+    Genresult DACOM_API Initialize() override;
 
-    FMaterialAnimation* Owner;
+    CMaterialAnimation* m_Owner;
 };
 
-struct FCrcAnimSlot
+struct CRCAnimSlot
 {
-    unsigned long Crc;
-    FImaData* Data;
+    unsigned long crc;
+    CImaData* data;
 };
 
-class FMaterialAnimation final : public IMatAnimLibrary
+class CMaterialAnimation final : public IMatAnimLibrary
 {
 public:
-    FMaterialAnimation();
-    ~FMaterialAnimation();
+    CMaterialAnimation();
+    ~CMaterialAnimation();
 
-    GENRESULT DACOM_API QueryInterface(const char* Iid, void** Out) override;
+    Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
     unsigned long DACOM_API AddRef() override;
     unsigned long DACOM_API Release() override;
-    void* DACOM_API LoadAnimationGroup(IFileSystem* FileSystem) override;
-    GENRESULT DACOM_API UnloadAnimationGroup(void* Arg) override;
-    GENRESULT DACOM_API CreateAnimationInstance(int Unused, void* Query, IImaInstance** OutInstance) override;
-    GENRESULT DACOM_API TickAnimationInstances(int Filter, float Dt) override;
+    void* DACOM_API LoadAnimationGroup(IFileSystem* fileSystem) override;
+    Genresult DACOM_API UnloadAnimationGroup(void* arg) override;
+    Genresult DACOM_API CreateAnimationInstance(int unused, void* query, IImaInstance** outInstance) override;
+    Genresult DACOM_API TickAnimationInstances(int filter, float dt) override;
 
-    FMatAnimAggregate Aggregate; // +4
-    unsigned long RefCount;
-    IDAComponent* Outer; // retail controlling unknown at +0x1C
-    FMaterialAnimationController Controller; // retail non-delegating unknown @ +0x20
-    std::vector<FCrcAnimSlot> CrcMap;
+    CMatAnimAggregate m_Aggregate; // +4
+    unsigned long m_RefCount;
+    IDAComponent* m_Outer; // retail controlling unknown at +0x1C
+    CMaterialAnimationController m_Controller; // retail non-delegating unknown @ +0x20
+    std::vector<CRCAnimSlot> m_CRCMap;
 
-    FImaData* FindData(unsigned long Crc) const;
-    void StoreData(unsigned long Crc, FImaData* Data);
+    CImaData* FindData(unsigned long crc) const;
+    void StoreData(unsigned long crc, CImaData* data);
 };

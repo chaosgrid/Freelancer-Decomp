@@ -16,117 +16,117 @@
 // the caller copy-constructs the arguments and the callee destroys them (seen in the TU58
 // FZonePathLabel instance, _Median FUN_06f7fea0). Returning a parameter moves it where retail
 // copy-constructs the return slot; the returned value is the same.
-template <typename TElement, typename TLess>
-TElement ContentSortMedian(TElement A, TElement B, TElement C, TLess Less)
+template <typename ElementType, typename LessType>
+ElementType ContentSortMedian(ElementType a, ElementType b, ElementType c, LessType less)
 {
-    if (Less(A, B))
+    if (less(a, b))
     {
-        if (Less(B, C))
-            return B;
-        if (Less(A, C))
-            return C;
-        return A;
+        if (less(b, c))
+            return b;
+        if (less(a, c))
+            return c;
+        return a;
     }
-    if (Less(A, C))
-        return A;
-    if (Less(B, C))
-        return C;
-    return B;
+    if (less(a, c))
+        return a;
+    if (less(b, c))
+        return c;
+    return b;
 }
 
-template <typename TElement, typename TLess>
-TElement* ContentSortPartition(TElement* First, TElement* Last, TElement const& Pivot, TLess Less)
+template <typename ElementType, typename LessType>
+ElementType* ContentSortPartition(ElementType* first, ElementType* last, ElementType const& pivot, LessType less)
 {
     for (;;)
     {
-        while (Less(*First, Pivot))
-            ++First;
+        while (less(*first, pivot))
+            ++first;
         do
         {
-            --Last;
-        } while (Less(Pivot, *Last));
-        if (Last <= First)
-            return First;
-        TElement const Swap = *First;
-        *First = *Last;
-        *Last = Swap;
-        ++First;
+            --last;
+        } while (less(pivot, *last));
+        if (last <= first)
+            return first;
+        ElementType const swap = *first;
+        *first = *last;
+        *last = swap;
+        ++first;
     }
 }
 
 // _Sort: partition while more than 16 elements remain; recurse into one side (the right
 // side when it is not larger than the left), loop on the other.
-template <typename TElement, typename TLess>
-void ContentSortRange(TElement* First, TElement* Last, TLess Less)
+template <typename ElementType, typename LessType>
+void ContentSortRange(ElementType* first, ElementType* last, LessType less)
 {
-    while (Last - First > 16)
+    while (last - first > 16)
     {
-        TElement const Pivot =
-            ContentSortMedian(*First, First[(Last - First) / 2], *(Last - 1), Less);
-        TElement* Cut = ContentSortPartition(First, Last, Pivot, Less);
-        if (Last - Cut <= Cut - First)
+        ElementType const pivot =
+            ContentSortMedian(*first, first[(last - first) / 2], *(last - 1), less);
+        ElementType* cut = ContentSortPartition(first, last, pivot, less);
+        if (last - cut <= cut - first)
         {
-            ContentSortRange(Cut, Last, Less);
-            Last = Cut;
+            ContentSortRange(cut, last, less);
+            last = cut;
         }
         else
         {
-            ContentSortRange(First, Cut, Less);
-            First = Cut;
+            ContentSortRange(first, cut, less);
+            first = cut;
         }
     }
 }
 
 // _Unguarded_insert: move the element at Position down while it is less than its
 // predecessor (a smaller element is known to sit in front).
-template <typename TElement, typename TLess>
-void ContentSortInsertUnguarded(TElement* Position, TLess Less)
+template <typename ElementType, typename LessType>
+void ContentSortInsertUnguarded(ElementType* position, LessType less)
 {
-    TElement const Value = *Position;
-    TElement* Previous = Position - 1;
-    while (Less(Value, *Previous))
+    ElementType const value = *position;
+    ElementType* previous = position - 1;
+    while (less(value, *previous))
     {
-        *Position = *Previous;
-        Position = Previous;
-        --Previous;
+        *position = *previous;
+        position = previous;
+        --previous;
     }
-    *Position = Value;
+    *position = value;
 }
 
 // _Insertion_sort.
-template <typename TElement, typename TLess>
-void ContentSortInsertion(TElement* First, TElement* Last, TLess Less)
+template <typename ElementType, typename LessType>
+void ContentSortInsertion(ElementType* first, ElementType* last, LessType less)
 {
-    if (First == Last)
+    if (first == last)
         return;
-    for (TElement* It = First + 1; It != Last; ++It)
+    for (ElementType* it = first + 1; it != last; ++it)
     {
-        TElement const Value = *It;
-        if (Less(Value, *First))
+        ElementType const value = *it;
+        if (less(value, *first))
         {
-            for (TElement* Move = It; Move != First; --Move)
-                *Move = *(Move - 1);
-            *First = Value;
+            for (ElementType* move = it; move != first; --move)
+                *move = *(move - 1);
+            *first = value;
         }
         else
         {
-            ContentSortInsertUnguarded(It, Less);
+            ContentSortInsertUnguarded(it, less);
         }
     }
 }
 
 // std::sort(First, Last, Less) as VC6 _Sort_0: up to 16 elements -> insertion sort; else
 // _Sort, then an insertion sort of the first 16 and unguarded inserts for the rest.
-template <typename TElement, typename TLess>
-void ContentSort(TElement* First, TElement* Last, TLess Less)
+template <typename ElementType, typename LessType>
+void ContentSort(ElementType* first, ElementType* last, LessType less)
 {
-    if (Last - First <= 16)
+    if (last - first <= 16)
     {
-        ContentSortInsertion(First, Last, Less);
+        ContentSortInsertion(first, last, less);
         return;
     }
-    ContentSortRange(First, Last, Less);
-    ContentSortInsertion(First, First + 16, Less);
-    for (TElement* It = First + 16; It != Last; ++It)
-        ContentSortInsertUnguarded(It, Less);
+    ContentSortRange(first, last, less);
+    ContentSortInsertion(first, first + 16, less);
+    for (ElementType* it = first + 16; it != last; ++it)
+        ContentSortInsertUnguarded(it, less);
 }

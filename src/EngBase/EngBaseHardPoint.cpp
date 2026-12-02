@@ -1,4 +1,4 @@
-// The Hardpoint component (FHardpointObject, IHardpoint and IEngineComponent): reads the
+// The Hardpoint component (CHardpointObject, IHardpoint and IEngineComponent): reads the
 // hardpoints of an archetype and answers lookups by name CRC.
 //
 // Retail: EngBase.dll, Src\EngBase\Hardpoint\HardPoint.cpp.
@@ -18,222 +18,222 @@
 #include <map>
 #include <new>
 
-static long ParseHardpointJointType(const char* Name);
-static GENRESULT ReadHardpointOrientation(IFileSystem* Fs, const char* Name, float* Out);
+static long ParseHardpointJointType(const char* name);
+static Genresult ReadHardpointOrientation(IFileSystem* fs, const char* name, float* out);
 
-static_assert(sizeof(FHardpointRecord) == 0x50, "hardpoint list value 0x50 (node 0x58)");
+static_assert(sizeof(HardpointRecord) == 0x50, "hardpoint list value 0x50 (node 0x58)");
 
 // FUN_06625c70 (ctor): the map is set up empty, +0x20 / +0x24 / +0x08 / +0x0C zeroed and the
 // cache byte cleared. Called on calloc'd memory through placement new.
-void FHardpointObject::Construct()
+void CHardpointObject::Construct()
 {
-    new (this) FHardpointObject();
-    LookupCount = 0;
-    CacheHits = 0;
+    new (this) CHardpointObject();
+    m_LookupCount = 0;
+    m_CacheHits = 0;
     Field_0x24 = 0;
-    bCacheValid = 0;
+    m_CacheValid = 0;
 }
 
 // .data:0662aac0 (from the PE bytes): the __FILE__ of every FDUMP site in HardPoint.cpp
 // (06625d4d..06626dd8).
-static const char* const G_FdumpFileHardPoint =
+static const char* const g_FdumpFileHardPoint =
     "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\EngBase\\Hardpoint\\HardPoint.cpp";
 
 // FUN_06625d00 (dtor, thiscall). Reports each archetype still in the map, in ascending key order.
-void FHardpointObject::Destroy()
+void CHardpointObject::Destroy()
 {
-    for (FHardpointMap::iterator It = Archetypes.begin(); It != Archetypes.end();
-         ++It)
+    for (HardpointMap::iterator it = m_Archetypes.begin(); it != m_Archetypes.end();
+         ++it)
     {
-        char Message[0x2000];
-        EngBaseFdump(kFdumpNotice, G_FdumpFileHardPoint, 0xC8, "NOTICE",
-                     FormatFdumpMessage(Message,
+        char message[0x2000];
+        EngBaseFdump(FDUMP_NOTICE, g_FdumpFileHardPoint, 0xC8, "NOTICE",
+                     FormatFdumpMessage(message,
                                         "Hardpoint: dtor: Archetype %d has dangling hardpoints\n",
-                                        It->first));
+                                        it->first));
     }
-    Engine = nullptr;
-    this->~FHardpointObject();
+    m_Engine = nullptr;
+    this->~CHardpointObject();
 }
 
 // LAB_06625e00 (IEC+0xC, this = obj+4). QI through the object's QueryInterface slot to the
 // controlling unknown; retail calls the IEC facet's slot 0, after a null test of the facet
 // pointer it converts to.
-int DACOM_API FHardpointObject::Initialize()
+int DACOM_API CHardpointObject::Initialize()
 {
-    if (QueryInterface(Iids::Engine, (void**)(&Engine)) < 0)
+    if (QueryInterface(Iids::g_Engine, (void**)(&m_Engine)) < 0)
     {
-        EngBaseFdump(kFdumpError, G_FdumpFileHardPoint, 0xDC, "ERROR",
+        EngBaseFdump(FDUMP_ERROR, g_FdumpFileHardPoint, 0xDC, "ERROR",
                      "HardPoint: Initialize: unable to acquire IID_IEngine, cannot continue");
         return GR_GENERIC;
     }
-    Engine->Release();
+    m_Engine->Release();
     return GR_OK;
 }
 
 // The fixed-size field read LAB_06625e60 inlines four times. Dest is written only on a full read.
-static void ReadHardpointField(IFileSystem* Fs, const char* Name, void* Dest, unsigned long Size)
+static void ReadHardpointField(IFileSystem* fs, const char* name, void* dest, unsigned long size)
 {
-    FEngBaseFileSystemDesc Desc;
-    FillFileSystemDesc(&Desc, Name, nullptr);
-    const int FileHandle = Fs->OpenByDesc(reinterpret_cast<FFileSystemDesc*>(&Desc)); // +0x7C
-    if (FileHandle == -1)
+    EngBaseFileSystemDesc desc;
+    FillFileSystemDesc(&desc, name, nullptr);
+    const int fileHandle = fs->OpenByDesc(reinterpret_cast<FileSystemDesc*>(&desc)); // +0x7C
+    if (fileHandle == -1)
         return;
-    unsigned char Temp[0xC];
-    unsigned long BytesRead = 0;
-    if (Fs->Read((unsigned long)FileHandle, Temp, Size, &BytesRead, 0) != 0 && // +0x14
-        BytesRead == Size)
-        std::memcpy(Dest, Temp, Size);
-    Fs->CloseFile((unsigned long)FileHandle); // +0x10
+    unsigned char temp[0xC];
+    unsigned long bytesRead = 0;
+    if (fs->Read((unsigned long)fileHandle, temp, size, &bytesRead, 0) != 0 && // +0x14
+        bytesRead == size)
+        std::memcpy(dest, temp, size);
+    fs->CloseFile((unsigned long)fileHandle); // +0x10
 }
 
 // The map key: retail stores the archetype handle as a signed int (FUN_06612e70).
-static long HardpointKeyOf(FArchetypeHandle* Handle)
+static long HardpointKeyOf(ArchetypeHandle* handle)
 {
-    return (long)((intptr_t)Handle);
+    return (long)((intptr_t)handle);
 }
 
 // LAB_06625e60 (IEC+0x10, this = obj+4). No argument checks.
-int DACOM_API FHardpointObject::CreateArchetype(ArchetypeIndex Archetype, IFileSystem* FileSystem)
+int DACOM_API CHardpointObject::CreateArchetype(ArchetypeIndex archetype, IFileSystem* fileSystem)
 {
-    FArchetypeHandle* Handle = reinterpret_cast<FArchetypeHandle*>(Archetype);
-    FHardpointMap::iterator Entry = Archetypes.end();
+    ArchetypeHandle* handle = reinterpret_cast<ArchetypeHandle*>(archetype);
+    HardpointMap::iterator entry = m_Archetypes.end();
 
-    if (FileSystem->OpenNode(G_NameHardpointsFolder) == 0) // +0x60
+    if (fileSystem->OpenNode(g_NameHardpointsFolder) == 0) // +0x60
         return 0;
 
-    WIN32_FIND_DATAA Outer;
-    const int OuterFind = FileSystem->FindFirst(G_NameStar, // +0x48
-                                     &Outer);
-    if (OuterFind == -1)
+    WIN32_FIND_DATAA outer;
+    const int outerFind = fileSystem->FindFirst(g_NameStar, // +0x48
+                                     &outer);
+    if (outerFind == -1)
         return 0;
 
     do
     {
-        if (FileSystem->OpenNode(Outer.cFileName) == 0)
+        if (fileSystem->OpenNode(outer.cFileName) == 0)
         {
-            char Message[0x2000];
-            EngBaseFdump(kFdumpWarning, G_FdumpFileHardPoint, 0xFF, "WARNING",
-                         FormatFdumpMessage(Message,
+            char message[0x2000];
+            EngBaseFdump(FDUMP_WARNING, g_FdumpFileHardPoint, 0xFF, "WARNING",
+                         FormatFdumpMessage(message,
                                             "Hardpoint: create_archetype: '%s' has old hardpoint "
                                             "layout. If you see this message, mail pbleisch\n",
-                                            Outer.cFileName));
+                                            outer.cFileName));
             continue;
         }
 
-        WIN32_FIND_DATAA Inner;
-        const int InnerFind = FileSystem->FindFirst("*.*", // +0x48
-                                         &Inner);
-        if (InnerFind != -1)
+        WIN32_FIND_DATAA inner;
+        const int innerFind = fileSystem->FindFirst("*.*", // +0x48
+                                         &inner);
+        if (innerFind != -1)
         {
             do
             {
-                if (FileSystem->OpenNode(Inner.cFileName) == 0)
+                if (fileSystem->OpenNode(inner.cFileName) == 0)
                     continue;
-                if (Entry == Archetypes.end())
+                if (entry == m_Archetypes.end())
                 {
-                    Entry = Archetypes
-                                .insert(FHardpointMap::value_type(HardpointKeyOf(Handle),
-                                                                  FHardpointList()))
+                    entry = m_Archetypes
+                                .insert(HardpointMap::value_type(HardpointKeyOf(handle),
+                                                                  HardpointList()))
                                 .first;
-                    if (Entry != Archetypes.end())
+                    if (entry != m_Archetypes.end())
                     {
-                        CachedNode = Entry;
-                        bCacheValid = 1;
+                        m_CachedNode = entry;
+                        m_CacheValid = 1;
                     }
                 }
                 {
-                    FHardpointRecord Temp(DACOM_CRC::GetCRC32(Inner.cFileName), Inner.cFileName);
-                    Entry->second.push_back(Temp);
+                    HardpointRecord temp(DACOM_CRC::GetCRC32(inner.cFileName), inner.cFileName);
+                    entry->second.push_back(temp);
                 }
-                FHardpointData* Data = &Entry->second.back().Data;
-                const long Type = ParseHardpointJointType(Outer.cFileName);
-                Data->Type = (unsigned long)Type;
+                HardpointData* data = &entry->second.back().data;
+                const long type = ParseHardpointJointType(outer.cFileName);
+                data->type = (unsigned long)type;
                 // Signed compares against 0 and 2.
-                if (Type < 0 || Type > 2)
+                if (type < 0 || type > 2)
                 {
-                    EngBaseFdump(kFdumpWarning, G_FdumpFileHardPoint, 0x120, "WARNING",
+                    EngBaseFdump(FDUMP_WARNING, g_FdumpFileHardPoint, 0x120, "WARNING",
                                  "Hardpoint: unknown hardpoint type, probably random garbage");
                 }
                 else
                 {
-                    if (Type != 0)
+                    if (type != 0)
                     {
-                        ReadHardpointField(FileSystem, G_NameAxis, &Data->Axis, 0xC);
-                        ReadHardpointField(FileSystem, G_NameMin, &Data->Min, 4);
-                        ReadHardpointField(FileSystem, G_NameMax, &Data->Max, 4);
+                        ReadHardpointField(fileSystem, g_NameAxis, &data->axis, 0xC);
+                        ReadHardpointField(fileSystem, g_NameMin, &data->minimum, 4);
+                        ReadHardpointField(fileSystem, g_NameMax, &data->maximum, 4);
                     }
-                    ReadHardpointField(FileSystem, G_NamePosition, &Data->Position, 0xC);
-                    ReadHardpointOrientation(FileSystem, G_NameOrientation,
-                                             &Data->Orient.E[0][0]);
+                    ReadHardpointField(fileSystem, g_NamePosition, &data->position, 0xC);
+                    ReadHardpointOrientation(fileSystem, g_NameOrientation,
+                                             &data->orient.e[0][0]);
                 }
-                FileSystem->OpenNode(G_NameParentDot); // +0x60
-            } while (FileSystem->FindNext((unsigned long)InnerFind, // +0x4C
-                                &Inner) != 0);
-            FileSystem->FindClose((unsigned long)InnerFind); // +0x50
+                fileSystem->OpenNode(g_NameParentDot); // +0x60
+            } while (fileSystem->FindNext((unsigned long)innerFind, // +0x4C
+                                &inner) != 0);
+            fileSystem->FindClose((unsigned long)innerFind); // +0x50
         }
-        FileSystem->OpenNode(G_NameParentDot); // +0x60
-    } while (FileSystem->FindNext((unsigned long)OuterFind, // +0x4C
-                        &Outer) != 0);
-    FileSystem->FindClose((unsigned long)OuterFind); // +0x50
-    FileSystem->OpenNode(G_NameParentDot);                     // +0x60
-    return Entry != Archetypes.end() ? 1 : 0;
+        fileSystem->OpenNode(g_NameParentDot); // +0x60
+    } while (fileSystem->FindNext((unsigned long)outerFind, // +0x4C
+                        &outer) != 0);
+    fileSystem->FindClose((unsigned long)outerFind); // +0x50
+    fileSystem->OpenNode(g_NameParentDot);                     // +0x60
+    return entry != m_Archetypes.end() ? 1 : 0;
 }
 
-unsigned long DACOM_API FHardpointInner::AddRef()
+unsigned long DACOM_API CHardpointInner::AddRef()
 {
-    RefCount += 1;
-    return RefCount;
+    m_RefCount += 1;
+    return m_RefCount;
 }
 
 // _strdup + _strlwr, the pair every hardpoint-record builder calls through the MSVCRT imports.
-static char* DuplicateLoweredName(char const* Name)
+static char* DuplicateLoweredName(char const* name)
 {
-    char* Copy = _strdup(Name);
-    _strlwr(Copy);
-    return Copy;
+    char* copy = _strdup(name);
+    _strlwr(copy);
+    return copy;
 }
 
 // FUN_06626310 (create_archetype, 0662604b) / FUN_066265e0 behind DAT_0662ace4 (add_hardpoint).
-FHardpointRecord::FHardpointRecord(unsigned long InCrc, char const* InName)
-    : Crc(InCrc)
-    , Name(DuplicateLoweredName(TextOrEmpty(InName)))
+HardpointRecord::HardpointRecord(unsigned long inCRC, char const* inName)
+    : crc(inCRC)
+    , name(DuplicateLoweredName(TextOrEmpty(inName)))
 {
-    std::memset(&Data, 0, sizeof(Data));
+    std::memset(&data, 0, sizeof(data));
 }
 
 // The cached lookup every IHardpoint / IEngineComponent method of this object inlines.
-FHardpointMap::iterator FHardpointObject::Lookup(FArchetypeHandle* Handle)
+HardpointMap::iterator CHardpointObject::Lookup(ArchetypeHandle* handle)
 {
-    const long Key = HardpointKeyOf(Handle);
-    LookupCount += 1;
-    if (bCacheValid != 0 && CachedNode->first == Key)
+    const long key = HardpointKeyOf(handle);
+    m_LookupCount += 1;
+    if (m_CacheValid != 0 && m_CachedNode->first == key)
     {
-        CacheHits += 1;
-        return CachedNode;
+        m_CacheHits += 1;
+        return m_CachedNode;
     }
-    FHardpointMap::iterator Found = Archetypes.find(Key);
-    if (Found != Archetypes.end())
+    HardpointMap::iterator found = m_Archetypes.find(key);
+    if (found != m_Archetypes.end())
     {
-        CachedNode = Found;
-        bCacheValid = 1;
+        m_CachedNode = found;
+        m_CacheValid = 1;
     }
-    return Found;
+    return found;
 }
 
 // FUN_06626350 (IHardpoint+0x0C). No argument checks.
-unsigned long DACOM_API FHardpointObject::GetHardpoint(ArchetypeIndex InHandle, FHardpointKey const* Key,
-                                                       void* Out)
+unsigned long DACOM_API CHardpointObject::GetHardpoint(ArchetypeIndex inHandle, HardpointKey const* key,
+                                                       void* out)
 {
-    FArchetypeHandle* Handle = reinterpret_cast<FArchetypeHandle*>(InHandle);
-    FHardpointMap::iterator Entry = Lookup(Handle);
-    if (Entry == Archetypes.end())
+    ArchetypeHandle* handle = reinterpret_cast<ArchetypeHandle*>(inHandle);
+    HardpointMap::iterator entry = Lookup(handle);
+    if (entry == m_Archetypes.end())
         return 0;
-    FHardpointList& List = Entry->second;
-    for (FHardpointList::iterator It = List.begin(); It != List.end(); ++It)
+    HardpointList& list = entry->second;
+    for (HardpointList::iterator it = list.begin(); it != list.end(); ++it)
     {
-        if (It->Crc == Key->Crc)
+        if (it->crc == key->crc)
         {
-            std::memcpy(Out, &It->Data, sizeof(It->Data));
+            std::memcpy(out, &it->data, sizeof(it->data));
             return 1;
         }
     }
@@ -241,370 +241,370 @@ unsigned long DACOM_API FHardpointObject::GetHardpoint(ArchetypeIndex InHandle, 
 }
 
 // LAB_066263e0 (IHardpoint+0x10). No argument checks.
-unsigned long DACOM_API FHardpointObject::AddHardpoint(ArchetypeIndex InHandle, FHardpointKey const* Key,
-                                                       const void* Data)
+unsigned long DACOM_API CHardpointObject::AddHardpoint(ArchetypeIndex inHandle, HardpointKey const* key,
+                                                       const void* data)
 {
-    FArchetypeHandle* Handle = reinterpret_cast<FArchetypeHandle*>(InHandle);
-    FHardpointMap::iterator Entry = Lookup(Handle);
-    if (Entry == Archetypes.end())
+    ArchetypeHandle* handle = reinterpret_cast<ArchetypeHandle*>(inHandle);
+    HardpointMap::iterator entry = Lookup(handle);
+    if (entry == m_Archetypes.end())
     {
-        Entry = Archetypes
-                    .insert(FHardpointMap::value_type(HardpointKeyOf(Handle), FHardpointList()))
+        entry = m_Archetypes
+                    .insert(HardpointMap::value_type(HardpointKeyOf(handle), HardpointList()))
                     .first;
-        if (Entry != Archetypes.end())
+        if (entry != m_Archetypes.end())
         {
-            CachedNode = Entry;
-            bCacheValid = 1;
+            m_CachedNode = entry;
+            m_CacheValid = 1;
         }
-        if (Entry == Archetypes.end())
+        if (entry == m_Archetypes.end())
             return 0;
     }
-    FHardpointList& List = Entry->second;
-    for (FHardpointList::iterator It = List.begin(); It != List.end(); ++It)
+    HardpointList& list = entry->second;
+    for (HardpointList::iterator it = list.begin(); it != list.end(); ++it)
     {
-        if (It->Crc == Key->Crc)
+        if (it->crc == key->crc)
         {
-            std::memcpy(&It->Data, Data, sizeof(It->Data));
+            std::memcpy(&it->data, data, sizeof(it->data));
             return 1;
         }
     }
-    FHardpointRecord Temp(Key->Crc, Key->Name);
-    std::memcpy(&Temp.Data, Data, sizeof(Temp.Data));
-    List.push_back(Temp);
+    HardpointRecord temp(key->crc, key->name);
+    std::memcpy(&temp.data, data, sizeof(temp.data));
+    list.push_back(temp);
     return 1;
 }
 
 // FUN_06626610 (IHardpoint+0x14). No argument checks.
-GENRESULT DACOM_API FHardpointObject::EnumerateHardpoints(FHardpointEnumProc Callback,
-                                                          ArchetypeIndex InHandle, void* Context)
+Genresult DACOM_API CHardpointObject::EnumerateHardpoints(HardpointEnumProc callback,
+                                                          ArchetypeIndex inHandle, void* context)
 {
-    FArchetypeHandle* Handle = reinterpret_cast<FArchetypeHandle*>(InHandle);
-    FHardpointMap::iterator Entry = Lookup(Handle);
-    if (Entry == Archetypes.end())
+    ArchetypeHandle* handle = reinterpret_cast<ArchetypeHandle*>(inHandle);
+    HardpointMap::iterator entry = Lookup(handle);
+    if (entry == m_Archetypes.end())
         return GR_OK;
-    FHardpointList& List = Entry->second;
-    for (FHardpointList::iterator It = List.begin(); It != List.end(); ++It)
-        Callback(It->Name, Context);
+    HardpointList& list = entry->second;
+    for (HardpointList::iterator it = list.begin(); it != list.end(); ++it)
+        callback(it->name, context);
     return GR_OK;
 }
 
 // LAB_06626690 (IHardpoint+0x18): connect InstA's hardpoint NameA to InstB's NameB with a joint.
 // Status 1/2/3 says which step failed; 0 is success.
-unsigned long DACOM_API FHardpointObject::ConnectHardpoints(InstanceIndex InInstA, FHardpointKey const* NameA,
-                                                            InstanceIndex InInstB, FHardpointKey const* NameB)
+unsigned long DACOM_API CHardpointObject::ConnectHardpoints(InstanceIndex inInstA, HardpointKey const* nameA,
+                                                            InstanceIndex inInstB, HardpointKey const* nameB)
 {
-    FEngineInstance* InstA = reinterpret_cast<FEngineInstance*>(InInstA);
-    FEngineInstance* InstB = reinterpret_cast<FEngineInstance*>(InInstB);
-    IEngine* Engine = this->Engine;
-    ArchetypeIndex HandleB = (ArchetypeIndex)G_InvalidArchetype;
-    unsigned long Status = 1;
-    unsigned char DataA[0x48];
-    unsigned char DataB[0x48];
+    EngineInstance* instA = reinterpret_cast<EngineInstance*>(inInstA);
+    EngineInstance* instB = reinterpret_cast<EngineInstance*>(inInstB);
+    IEngine* engine = this->m_Engine;
+    ArchetypeIndex handleB = (ArchetypeIndex)g_InvalidArchetype;
+    unsigned long status = 1;
+    unsigned char dataA[0x48];
+    unsigned char dataB[0x48];
 
-    ArchetypeIndex HandleA = Engine->GetInstanceArchetype((InstanceIndex)InstA);
-    if (HandleA != (ArchetypeIndex)G_InvalidArchetype && GetHardpoint(HandleA, NameA, DataA) != 0)
+    ArchetypeIndex handleA = engine->GetInstanceArchetype((InstanceIndex)instA);
+    if (handleA != (ArchetypeIndex)g_InvalidArchetype && GetHardpoint(handleA, nameA, dataA) != 0)
     {
-        Status = 2;
-        HandleB = Engine->GetInstanceArchetype((InstanceIndex)InstB);
-        if (HandleB != (ArchetypeIndex)G_InvalidArchetype && GetHardpoint(HandleB, NameB, DataB) != 0)
+        status = 2;
+        handleB = engine->GetInstanceArchetype((InstanceIndex)instB);
+        if (handleB != (ArchetypeIndex)g_InvalidArchetype && GetHardpoint(handleB, nameB, dataB) != 0)
         {
-            unsigned long Payload[G_EngineJointPayloadDwords];
-            std::memset(Payload, 0, sizeof(Payload));
-            Status = 3;
-            const FHardpointData* const HardpointA = reinterpret_cast<const FHardpointData*>(DataA);
-            const FHardpointData* const HardpointB = reinterpret_cast<const FHardpointData*>(DataB);
-            const unsigned long TypeB = HardpointB->Type;
-            FEngineJointBlock* const Block = reinterpret_cast<FEngineJointBlock*>(Payload);
-            Block->Type = TypeB;
-            const Vector* PosA = &HardpointA->Position;
-            const Vector* PosB = &HardpointB->Position;
-            const Matrix* OrientA = &HardpointA->Orient;
-            const Matrix* OrientB = &HardpointB->Orient;
-            const Vector* AxisB = &HardpointB->Axis;
+            unsigned long payload[ENGINE_JOINT_PAYLOAD_DWORDS];
+            std::memset(payload, 0, sizeof(payload));
+            status = 3;
+            const HardpointData* const hardpointA = reinterpret_cast<const HardpointData*>(dataA);
+            const HardpointData* const hardpointB = reinterpret_cast<const HardpointData*>(dataB);
+            const unsigned long typeB = hardpointB->type;
+            EngineJointBlock* const block = reinterpret_cast<EngineJointBlock*>(payload);
+            block->type = typeB;
+            const Vector* posA = &hardpointA->position;
+            const Vector* posB = &hardpointB->position;
+            const Matrix* orientA = &hardpointA->orient;
+            const Matrix* orientB = &hardpointB->orient;
+            const Vector* axisB = &hardpointB->axis;
 
-            if (TypeB == kJointTypeFix)
+            if (typeB == JOINT_TYPE_FIX)
             {
-                const Matrix Transposed(OrientB->E[0][0], OrientB->E[1][0], OrientB->E[2][0],
-                                        OrientB->E[0][1], OrientB->E[1][1], OrientB->E[2][1],
-                                        OrientB->E[0][2], OrientB->E[1][2], OrientB->E[2][2]);
-                Matrix OutMat;
-                Vector OutVec;
-                MathMulMatrix3(Acquire3DMathEngine(), &OutMat, OrientA, &Transposed);
-                MathTransformVec(Acquire3DMathEngine(), &OutVec, &OutMat, PosB);
-                Block->ChildPos.x = PosA->x - OutVec.x;
-                Block->ChildPos.y = PosA->y - OutVec.y;
-                Block->ChildPos.z = PosA->z - OutVec.z;
-                Block->Orient = OutMat;
+                const Matrix transposed(orientB->e[0][0], orientB->e[1][0], orientB->e[2][0],
+                                        orientB->e[0][1], orientB->e[1][1], orientB->e[2][1],
+                                        orientB->e[0][2], orientB->e[1][2], orientB->e[2][2]);
+                Matrix outMat;
+                Vector outVec;
+                MathMulMatrix3(Acquire3DMathEngine(), &outMat, orientA, &transposed);
+                MathTransformVec(Acquire3DMathEngine(), &outVec, &outMat, posB);
+                block->childPos.x = posA->x - outVec.x;
+                block->childPos.y = posA->y - outVec.y;
+                block->childPos.z = posA->z - outVec.z;
+                block->orient = outMat;
             }
-            else if (TypeB == kJointTypePris || TypeB == kJointTypeRev)
+            else if (typeB == JOINT_TYPE_PRIS || typeB == JOINT_TYPE_REV)
             {
-                Block->ParentPos = *PosA;
-                Block->ChildPos = *PosB;
-                Matrix OutMat;
-                Vector AxisXformed;
-                MathMulMatrix3(Acquire3DMathEngine(), &OutMat, OrientA, OrientB);
-                MathTransformVec(Acquire3DMathEngine(), &AxisXformed, &OutMat, AxisB);
-                Block->Orient = OutMat;
-                Block->Axis = AxisXformed;
+                block->parentPos = *posA;
+                block->childPos = *posB;
+                Matrix outMat;
+                Vector axisXformed;
+                MathMulMatrix3(Acquire3DMathEngine(), &outMat, orientA, orientB);
+                MathTransformVec(Acquire3DMathEngine(), &axisXformed, &outMat, axisB);
+                block->orient = outMat;
+                block->axis = axisXformed;
                 // File values passed on to CreateJoint: copied as stored.
-                BitCopy(Block->Min, HardpointB->Min);
-                BitCopy(Block->Max, HardpointB->Max);
+                BitCopy(block->minimum, hardpointB->minimum);
+                BitCopy(block->maximum, hardpointB->maximum);
             }
 
-            if (Engine->CreateJoint((InstanceIndex)InstA, (InstanceIndex)InstB, Payload) != 0)
-                Status = 0;
+            if (engine->CreateJoint((InstanceIndex)instA, (InstanceIndex)instB, payload) != 0)
+                status = 0;
         }
     }
 
-    Engine->ReleaseHandle(HandleB);
-    Engine->ReleaseHandle(HandleA);
-    return Status;
+    engine->ReleaseHandle(handleB);
+    engine->ReleaseHandle(handleA);
+    return status;
 }
 
 // FUN_066269b0 (IHardpoint+0x1C). No argument checks.
-char const* DACOM_API FHardpointObject::FindHardpoint(ArchetypeIndex InHandle, unsigned long const* Crc)
+char const* DACOM_API CHardpointObject::FindHardpoint(ArchetypeIndex inHandle, unsigned long const* crc)
 {
-    FArchetypeHandle* Handle = reinterpret_cast<FArchetypeHandle*>(InHandle);
-    FHardpointMap::iterator Entry = Lookup(Handle);
-    if (Entry == Archetypes.end())
+    ArchetypeHandle* handle = reinterpret_cast<ArchetypeHandle*>(inHandle);
+    HardpointMap::iterator entry = Lookup(handle);
+    if (entry == m_Archetypes.end())
         return nullptr;
-    FHardpointList& List = Entry->second;
-    for (FHardpointList::iterator It = List.begin(); It != List.end(); ++It)
+    HardpointList& list = entry->second;
+    for (HardpointList::iterator it = list.begin(); it != list.end(); ++it)
     {
-        if (It->Crc == *Crc)
-            return It->Name;
+        if (it->crc == *crc)
+            return it->name;
     }
     return nullptr;
 }
 
 // LAB_06626a30 (IEC+0x18, this = obj+4). No argument checks.
-int DACOM_API FHardpointObject::DestroyArchetype(ArchetypeIndex Archetype)
+int DACOM_API CHardpointObject::DestroyArchetype(ArchetypeIndex archetype)
 {
-    FArchetypeHandle* Handle = reinterpret_cast<FArchetypeHandle*>(Archetype);
-    if (Lookup(Handle) == Archetypes.end())
+    ArchetypeHandle* handle = reinterpret_cast<ArchetypeHandle*>(archetype);
+    if (Lookup(handle) == m_Archetypes.end())
         return GR_OK;
-    const long Key = HardpointKeyOf(Handle);
-    if (bCacheValid != 0 && CachedNode->first == Key)
-        bCacheValid = 0;
-    Archetypes.erase(Key);
+    const long key = HardpointKeyOf(handle);
+    if (m_CacheValid != 0 && m_CachedNode->first == key)
+        m_CacheValid = 0;
+    m_Archetypes.erase(key);
     return GR_OK;
 }
 
 // LAB_06626b90 (IEC+0x14, this = obj+4).
-int DACOM_API FHardpointObject::DuplicateArchetype(ArchetypeIndex NewArchetype, ArchetypeIndex OldArchetype)
+int DACOM_API CHardpointObject::DuplicateArchetype(ArchetypeIndex newArchetype, ArchetypeIndex oldArchetype)
 {
-    FArchetypeHandle* NewHandle = reinterpret_cast<FArchetypeHandle*>(NewArchetype);
-    FArchetypeHandle* OldHandle = reinterpret_cast<FArchetypeHandle*>(OldArchetype);
-    FHardpointMap::iterator Source = Lookup(OldHandle);
-    if (Source == Archetypes.end())
+    ArchetypeHandle* newHandle = reinterpret_cast<ArchetypeHandle*>(newArchetype);
+    ArchetypeHandle* oldHandle = reinterpret_cast<ArchetypeHandle*>(oldArchetype);
+    HardpointMap::iterator source = Lookup(oldHandle);
+    if (source == m_Archetypes.end())
         return GR_OK;
-    FHardpointList Copy;
-    for (FHardpointList::iterator It = Source->second.begin(); It != Source->second.end(); ++It)
-        Copy.push_back(*It);
-    FHardpointMap::iterator Inserted =
-        Archetypes.insert(FHardpointMap::value_type(HardpointKeyOf(NewHandle), Copy)).first;
-    if (Inserted != Archetypes.end())
+    HardpointList copy;
+    for (HardpointList::iterator it = source->second.begin(); it != source->second.end(); ++it)
+        copy.push_back(*it);
+    HardpointMap::iterator inserted =
+        m_Archetypes.insert(HardpointMap::value_type(HardpointKeyOf(newHandle), copy)).first;
+    if (inserted != m_Archetypes.end())
     {
-        CachedNode = Inserted;
-        bCacheValid = 1;
+        m_CachedNode = inserted;
+        m_CacheValid = 1;
     }
     return GR_OK;
 }
 
 // LAB_06626cd0 (IEC+0x20): returns 0.
-int DACOM_API FHardpointObject::CreateInstance(InstanceIndex Instance, ArchetypeIndex Archetype)
+int DACOM_API CHardpointObject::CreateInstance(InstanceIndex instance, ArchetypeIndex archetype)
 {
-    (void)Instance;
-    (void)Archetype;
+    (void)instance;
+    (void)archetype;
     return GR_OK;
 }
 
 // LAB_06626cf0 (IEC+0x1C and +0x2C, one function in both slots): returns -1. QueryInstance has
 // the same body and is folded with it by the linker.
-int DACOM_API FHardpointObject::QueryArchetype(ArchetypeIndex Archetype, const char* Iid, void** Out)
+int DACOM_API CHardpointObject::QueryArchetype(ArchetypeIndex archetype, const char* iid, void** out)
 {
-    (void)Archetype;
-    (void)Iid;
-    (void)Out;
+    (void)archetype;
+    (void)iid;
+    (void)out;
     return -1;
 }
 
-int DACOM_API FHardpointObject::QueryInstance(InstanceIndex Instance, const char* Iid, void** Out)
+int DACOM_API CHardpointObject::QueryInstance(InstanceIndex instance, const char* iid, void** out)
 {
-    (void)Instance;
-    (void)Iid;
-    (void)Out;
+    (void)instance;
+    (void)iid;
+    (void)out;
     return -1;
 }
 
 // 06612160 (IEC+0x24 DestroyInstance and +0x30 Notify) and 06626ce0 (IEC+0x28 UpdateInstance):
 // a bare RET 8 / RET 0Ch shared by many tables, leaving EAX unset; the port returns GR_GENERIC.
 // The linker folds the identical empty methods as in retail.
-int DACOM_API FHardpointObject::DestroyInstance(InstanceIndex Instance)
+int DACOM_API CHardpointObject::DestroyInstance(InstanceIndex instance)
 {
-    (void)Instance;
+    (void)instance;
     return GR_GENERIC;
 }
 
-int DACOM_API FHardpointObject::UpdateInstance(InstanceIndex Instance, void* Arg)
+int DACOM_API CHardpointObject::UpdateInstance(InstanceIndex instance, void* arg)
 {
-    (void)Instance;
-    (void)Arg;
+    (void)instance;
+    (void)arg;
     return GR_GENERIC;
 }
 
-int DACOM_API FHardpointObject::Notify(void* Arg)
+int DACOM_API CHardpointObject::Notify(void* arg)
 {
-    (void)Arg;
+    (void)arg;
     return GR_GENERIC;
 }
 
 // FUN_06626d00 (thiscall, ECX unused). Case-sensitive compares, in this order. No null check.
-static long ParseHardpointJointType(const char* Name)
+static long ParseHardpointJointType(const char* name)
 {
-    if (std::strcmp(Name, G_NameFixed) == 0)
+    if (std::strcmp(name, g_NameFixed) == 0)
         return 0;
-    if (std::strcmp(Name, G_NameRevolute) == 0)
+    if (std::strcmp(name, g_NameRevolute) == 0)
         return 2;
-    if (std::strcmp(Name, G_NamePrismatic) == 0)
+    if (std::strcmp(name, g_NamePrismatic) == 0)
         return 1;
-    EngBaseFdump(kFdumpWarning, G_FdumpFileHardPoint, 0x25F, "WARNING",
+    EngBaseFdump(FDUMP_WARNING, g_FdumpFileHardPoint, 0x25F, "WARNING",
                  "HardPoint: unknown joint type, returning JT_FIXED");
     return 0;
 }
 
 // FUN_06627b30: the same open as ReadHardpointField, a 0x24-byte read.
-static GENRESULT ReadHardpointOrientation(IFileSystem* Fs, const char* Name, float* Out)
+static Genresult ReadHardpointOrientation(IFileSystem* fs, const char* name, float* out)
 {
-    FEngBaseFileSystemDesc Desc;
-    FillFileSystemDesc(&Desc, Name, nullptr);
-    const int FileHandle = Fs->OpenByDesc(reinterpret_cast<FFileSystemDesc*>(&Desc)); // +0x7C
-    bool bRead = false;
-    if (FileHandle != -1)
+    EngBaseFileSystemDesc desc;
+    FillFileSystemDesc(&desc, name, nullptr);
+    const int fileHandle = fs->OpenByDesc(reinterpret_cast<FileSystemDesc*>(&desc)); // +0x7C
+    bool read = false;
+    if (fileHandle != -1)
     {
-        float Temp[9];
-        unsigned long BytesRead = 0;
-        if (Fs->Read((unsigned long)FileHandle, Temp, sizeof(Temp), &BytesRead, 0) !=
+        float temp[9];
+        unsigned long bytesRead = 0;
+        if (fs->Read((unsigned long)fileHandle, temp, sizeof(temp), &bytesRead, 0) !=
                 0 &&
-            BytesRead == sizeof(Temp))
+            bytesRead == sizeof(temp))
         {
-            bRead = true;
-            std::memcpy(Out, Temp, sizeof(Temp));
+            read = true;
+            std::memcpy(out, temp, sizeof(temp));
         }
-        Fs->CloseFile((unsigned long)FileHandle); // +0x10
+        fs->CloseFile((unsigned long)fileHandle); // +0x10
     }
-    return bRead ? GR_OK : GR_E_FAIL;
+    return read ? GR_OK : GR_E_FAIL;
 }
 
 // FUN_06627c40. No checks of Desc / Out.
-GENRESULT DACOM_API FHardpointFactory::CreateInstance(AGGDESC* Desc, void** Out)
+Genresult DACOM_API CHardpointFactory::CreateInstance(Aggdesc* desc, void** out)
 {
-    if (Desc->size != G_AggDescSizeHardpoint || std::strcmp(Desc->interface_name, Name) != 0)
+    if (desc->size != AGG_DESC_SIZE_HARDPOINT || std::strcmp(desc->interfaceName, m_Name) != 0)
     {
-        *Out = nullptr;
+        *out = nullptr;
         return GR_INTERFACE_UNSUPPORTED;
     }
 
-    FHardpointObject* Object =
-        static_cast<FHardpointObject*>(std::calloc(1, sizeof(FHardpointObject)));
-    if (Object == nullptr)
+    CHardpointObject* object =
+        static_cast<CHardpointObject*>(std::calloc(1, sizeof(CHardpointObject)));
+    if (object == nullptr)
     {
-        *Out = nullptr;
+        *out = nullptr;
         return GR_OUT_OF_MEMORY;
     }
 
-    Object->Construct();
-    // Inner unknown {table 06629838 (installed by FHardpointObject::Construct's placement new), 1, object}.
-    Object->Inner.RefCount = 1;
-    Object->Inner.Object = Object;
+    object->Construct();
+    // Inner unknown {table 06629838 (installed by CHardpointObject::Construct's placement new), 1, object}.
+    object->m_Inner.m_RefCount = 1;
+    object->m_Inner.m_Object = object;
 
-    FAggDesc18* Agg = reinterpret_cast<FAggDesc18*>(Desc);
-    IDAComponent* const InnerUnknown = &Object->Inner;
-    Object->Controller = Agg->Inner;
-    if (Agg->Inner == nullptr)
-        Object->Controller = InnerUnknown;
+    AggDesc18* agg = reinterpret_cast<AggDesc18*>(desc);
+    IDAComponent* const innerUnknown = &object->m_Inner;
+    object->m_Controller = agg->inner;
+    if (agg->inner == nullptr)
+        object->m_Controller = innerUnknown;
     else
-        *Agg->Outer = InnerUnknown;
+        *agg->outer = innerUnknown;
 
-    const int HookResult = EngBaseAggregationHook(Desc);
-    if (HookResult != 0)
+    const int hookResult = EngBaseAggregationHook(desc);
+    if (hookResult != 0)
     {
-        if (Agg->Outer != nullptr)
-            *Agg->Outer = nullptr;
-        Object->Destroy();
-        std::free(Object);
-        *Out = nullptr;
-        return (GENRESULT)HookResult;
+        if (agg->outer != nullptr)
+            *agg->outer = nullptr;
+        object->Destroy();
+        std::free(object);
+        *out = nullptr;
+        return (Genresult)hookResult;
     }
 
-    *Out = Object;
-    return (GENRESULT)HookResult;
+    *out = object;
+    return (Genresult)hookResult;
 }
 
 // Inner QI table @ 06629844 (PE bytes): {IHardpoint, 0}, {IEngineComponent, 4},
 // {IAggregateComponent, 4}, then a null iid. IAggregateComponent answers with the IEC facet.
-static const FInnerIidEntry G_HardpointInnerIids[] = {
-    {Iids::Hardpoint, 0},
-    {Iids::EngineComponent, 0x04},
-    {Iids::AggregateComponent, 0x04},
+static const InnerIIDEntry g_HardpointInnerIids[] = {
+    {Iids::g_Hardpoint, 0},
+    {Iids::g_EngineComponent, 0x04},
+    {Iids::g_AggregateComponent, 0x04},
     {nullptr, 0},
 };
 
 // LAB_06627e30 (inner QI, RET 0xC) over 06629844.
-GENRESULT DACOM_API FHardpointInner::QueryInterface(const char* Iid, void** Out)
+Genresult DACOM_API CHardpointInner::QueryInterface(const char* iid, void** out)
 {
-    return InnerQueryTable(Object, Iid, Out, G_HardpointInnerIids);
+    return InnerQueryTable(m_Object, iid, out, g_HardpointInnerIids);
 }
 
 // LAB_06627f00. Unsigned decrement guarded at zero; at zero the count is reset to 1 and the
 // object (dtor FUN_06625d00) is freed.
-unsigned long DACOM_API FHardpointInner::Release()
+unsigned long DACOM_API CHardpointInner::Release()
 {
-    if (RefCount > 0)
-        RefCount -= 1;
-    if (RefCount != 0)
-        return RefCount;
-    RefCount = 1;
-    FHardpointObject* Owner = Object;
-    if (Owner != nullptr)
+    if (m_RefCount > 0)
+        m_RefCount -= 1;
+    if (m_RefCount != 0)
+        return m_RefCount;
+    m_RefCount = 1;
+    CHardpointObject* owner = m_Object;
+    if (owner != nullptr)
     {
-        Owner->Destroy();
-        std::free(Owner);
+        owner->Destroy();
+        std::free(owner);
     }
     return 0;
 }
 
 // FUN_06627f40 / 06627f50 / 06627f60: forward to the controlling unknown at +0x34. No checks.
 // The IEngineComponent facet reaches them through the compiler's adjustor thunks.
-GENRESULT DACOM_API FHardpointObject::QueryInterface(const char* Iid, void** Out)
+Genresult DACOM_API CHardpointObject::QueryInterface(const char* iid, void** out)
 {
-    return Controller->QueryInterface(Iid, Out);
+    return m_Controller->QueryInterface(iid, out);
 }
 
-unsigned long DACOM_API FHardpointObject::AddRef()
+unsigned long DACOM_API CHardpointObject::AddRef()
 {
-    return Controller->AddRef();
+    return m_Controller->AddRef();
 }
 
-unsigned long DACOM_API FHardpointObject::Release()
+unsigned long DACOM_API CHardpointObject::Release()
 {
-    return Controller->Release();
+    return m_Controller->Release();
 }
 
 // FUN_06627f70 / the element loops of FUN_06627d60 and FUN_06627fe0: Crc and blob copied, the
 // name duplicated + lowercased only when the source has one.
-FHardpointRecord::FHardpointRecord(FHardpointRecord const& Other)
-    : Crc(Other.Crc)
-    , Name(nullptr)
+HardpointRecord::HardpointRecord(HardpointRecord const& other)
+    : crc(other.crc)
+    , name(nullptr)
 {
-    Data = Other.Data;
-    if (Other.Name != nullptr)
-        Name = DuplicateLoweredName(Other.Name);
+    data = other.data;
+    if (other.name != nullptr)
+        name = DuplicateLoweredName(other.name);
 }
 
 // FUN_066280b0's per-node step: free the name when there is one.
-FHardpointRecord::~FHardpointRecord()
+HardpointRecord::~HardpointRecord()
 {
-    if (Name != nullptr)
-        std::free(Name);
+    if (name != nullptr)
+        std::free(name);
 }

@@ -12,121 +12,121 @@
 
 namespace
 {
-    char const kHotspotCpp[] = "E:\\FL\\Scratch\\Source\\Client\\supt\\Hotspot.cpp";
+    char const g_HotspotCpp[] = "E:\\FL\\Scratch\\Source\\Client\\supt\\Hotspot.cpp";
 
     // DAT_006799a4 -- LAB_00555d00 (static initializer) stores .rdata DAT_005e1210 (0.6f) here;
     // nothing in the PE reads it.
-    float G_Hotspot6799a4 = 0.6f;
+    float g_Hotspot6799A4 = 0.6f;
 
     // DAT_00679998 / DAT_0067999c / DAT_006799a0 -- LAB_00555d10 builds the empty list and
     // registers LAB_00555d50 with atexit, which frees every node (not the hotspots) and the
     // head. The std::list's own construction and destruction are that pair.
-    std::list<FHotspot*> G_Hotspots;
+    std::list<CHotspot*> g_Hotspots;
 }
 
-FHotspot::FHotspot()
-    : Owner(nullptr)
-    , Cookie(0xffffffff)
-    , bEnabled(0)
-    , bHovered(0)
+CHotspot::CHotspot()
+    : m_Owner(nullptr)
+    , m_Cookie(0xffffffff)
+    , m_Enabled(0)
+    , m_Hovered(0)
 {
     // FUN_00555db0. Retail zeroes the rectangle twice.
     Pad0E[0] = 0;
     Pad0E[1] = 0;
-    ScreenRect.Left = 0;
-    ScreenRect.Top = 0;
-    ScreenRect.Width = 0;
-    ScreenRect.Height = 0;
-    G_Hotspots.push_back(this);
+    m_ScreenRect.m_Left = 0;
+    m_ScreenRect.m_Top = 0;
+    m_ScreenRect.m_Width = 0;
+    m_ScreenRect.m_Height = 0;
+    g_Hotspots.push_back(this);
 }
 
-FHotspot::~FHotspot()
+CHotspot::~CHotspot()
 {
     // FUN_00555ea0: the tracker lets go of this hotspot first (FUN_00558de0).
     ClearHoveredHotspotIf(this);
 
     // The first node holding this leaves the list.
-    for (std::list<FHotspot*>::iterator It = G_Hotspots.begin(); It != G_Hotspots.end(); ++It)
+    for (std::list<CHotspot*>::iterator it = g_Hotspots.begin(); it != g_Hotspots.end(); ++it)
     {
-        if (*It == this)
+        if (*it == this)
         {
-            G_Hotspots.erase(It);
+            g_Hotspots.erase(it);
             break;
         }
     }
 }
 
-void FHotspot::SendEvent(int Event, int const* Point)
+void CHotspot::SendEvent(int event, int const* point)
 {
     // FUN_00555f00.
-    if (Owner == nullptr)
+    if (m_Owner == nullptr)
         return;
-    if (Event == kHotspotEventEnter)
-        Owner->OnHotspotEnter(Cookie, Point);
-    else if (Event == kHotspotEventLeave)
-        Owner->OnHotspotLeave(Cookie, Point);
-    else if (Event == kHotspotEventClick)
-        Owner->OnHotspotClick(Cookie, Point);
+    if (event == HOTSPOT_EVENT_ENTER)
+        m_Owner->OnHotspotEnter(m_Cookie, point);
+    else if (event == HOTSPOT_EVENT_LEAVE)
+        m_Owner->OnHotspotLeave(m_Cookie, point);
+    else if (event == HOTSPOT_EVENT_CLICK)
+        m_Owner->OnHotspotClick(m_Cookie, point);
 }
 
-bool FindHotspotAt(int const* Point, FHotspot** OutHotspot)
+bool FindHotspotAt(int const* point, CHotspot** outHotspot)
 {
     // FUN_00556090.
-    FHotspot* Best = nullptr;
-    float BestScore = 0.0f;
+    CHotspot* best = nullptr;
+    float bestScore = 0.0f;
 
-    for (std::list<FHotspot*>::iterator It = G_Hotspots.begin(); It != G_Hotspots.end(); ++It)
+    for (std::list<CHotspot*>::iterator it = g_Hotspots.begin(); it != g_Hotspots.end(); ++it)
     {
-        FHotspot* const Hotspot = *It;
-        if (!Hotspot->bEnabled)
+        CHotspot* const hotspot = *it;
+        if (!hotspot->m_Enabled)
             continue;
-        if (!Hotspot->ScreenRect.point_is_inside(Point[0], Point[1]))
+        if (!hotspot->m_ScreenRect.PointIsInside(point[0], point[1]))
             continue;
 
         // Rect::get_center on a copy of the rectangle.
-        Rect const Copy = Hotspot->ScreenRect;
-        int CenterX = 0;
-        int CenterY = 0;
-        Copy.get_center(&CenterX, &CenterY);
+        Rect const copy = hotspot->m_ScreenRect;
+        int centerX = 0;
+        int centerY = 0;
+        copy.GetCenter(&centerX, &centerY);
 
         // 1.0f is DAT_005c75dc. The division is by the integer width / height on the x87 stack
         // (FIDIV), unrounded.
-        double Score = 1.0;
-        if (Copy.Width > 0 && Copy.Height > 0)
+        double score = 1.0;
+        if (copy.m_Width > 0 && copy.m_Height > 0)
         {
-            double const Dx = (double)(Point[0] - CenterX) /
-                              (double)Copy.Width;
-            double const Dy = (double)(Point[1] - CenterY) /
-                              (double)Copy.Height;
-            Score = Dy * Dy + Dx * Dx;
+            double const dx = (double)(point[0] - centerX) /
+                              (double)copy.m_Width;
+            double const dy = (double)(point[1] - centerY) /
+                              (double)copy.m_Height;
+            score = dy * dy + dx * dx;
         }
 
         // The unrounded score against the stored float: taken only when strictly less (not on
         // equal, not on a NaN).
-        if (Best == nullptr || Score < (double)BestScore)
+        if (best == nullptr || score < (double)bestScore)
         {
-            BestScore = (float)Score;
-            Best = Hotspot;
+            bestScore = (float)score;
+            best = hotspot;
         }
     }
 
-    if (Best != nullptr)
+    if (best != nullptr)
     {
-        *OutHotspot = Best;
+        *outHotspot = best;
         return true;
     }
-    *OutHotspot = nullptr;
+    *outHotspot = nullptr;
     return false;
 }
 
 bool ReportLeakedHotspots()
 {
     // FUN_00556200.
-    for (std::list<FHotspot*>::iterator It = G_Hotspots.begin(); It != G_Hotspots.end(); ++It)
+    for (std::list<CHotspot*>::iterator it = g_Hotspots.begin(); it != g_Hotspots.end(); ++it)
     {
-        FHotspot* const Hotspot = *It;
-        FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: hotspot = %p id = %d not freed\n", kHotspotCpp,
-              0x161, Hotspot, Hotspot->Cookie);
+        CHotspot* const hotspot = *it;
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: hotspot = %p id = %d not freed\n", g_HotspotCpp,
+              0x161, hotspot, hotspot->m_Cookie);
     }
-    return G_Hotspots.size() == 0;
+    return g_Hotspots.size() == 0;
 }

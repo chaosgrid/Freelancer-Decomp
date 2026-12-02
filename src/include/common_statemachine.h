@@ -20,13 +20,13 @@
 // Enter goes to the new state after a change (and from start / add_state_machine), Exit to
 // the old state before it; Message is SMMessage's type, Controller SMControllerEvent's.
 // is_user_event() is type >= 4.
-enum STATE_MACHINE_EVENT_TYPE
+enum StateMachineEventType
 {
-    SMET_None           = 0,
-    SMET_Enter          = 1,
-    SMET_Exit           = 2,
-    SMET_Message        = 3,
-    SMET_Controller     = 4,
+    SMET_NONE           = 0,
+    SMET_ENTER          = 1,
+    SMET_EXIT           = 2,
+    SMET_MESSAGE        = 3,
+    SMET_CONTROLLER     = 4,
 };
 
 // ---------------------------------------------------------------------------
@@ -37,134 +37,134 @@ enum STATE_MACHINE_EVENT_TYPE
 
 // ---------------------------------------------------------------------------
 // SMEventData — base event passed to state machine process()
-// Layout: vtable+0, EventType+4 → sizeof == 8. The vtable (.rdata:063a4998) has one slot,
+// Layout: vtable+0, m_EventType+4 → sizeof == 8. The vtable (.rdata:063a4998) has one slot,
 // get_event_type -- no virtual destructor. SMMessage (063a49f8) and SMControllerEvent
 // (063a4a00) have their own one-slot tables holding the same body.
 // ---------------------------------------------------------------------------
 
-struct SMEventData
+struct CSMEventData
 {
-    COMMON_API SMEventData(STATE_MACHINE_EVENT_TYPE Type);             // 0x06333040
+    COMMON_API CSMEventData(StateMachineEventType type);             // 0x06333040
 
     // Slot 0. 0x062d1ad0 (ICF-shared): MOV EAX,[this+4].
-    COMMON_API virtual STATE_MACHINE_EVENT_TYPE get_event_type() const;
+    COMMON_API virtual StateMachineEventType GetEventType() const;
 
-    COMMON_API bool is_sm_event() const;                               // 0x06333060
-    COMMON_API bool is_user_event() const;                             // 0x06333070
+    COMMON_API bool IsSmEvent() const;                               // 0x06333060
+    COMMON_API bool IsUserEvent() const;                             // 0x06333070
 
-    STATE_MACHINE_EVENT_TYPE EventType;  // +0x04
+    StateMachineEventType m_EventType;  // +0x04
 };
 
-static_assert(sizeof(SMEventData) == 0x08, "SMEventData size");
+static_assert(sizeof(CSMEventData) == 0x08, "CSMEventData size");
 
 // ---------------------------------------------------------------------------
 // SMControllerEvent — controller-type event (type==4)
 // Layout: vtable+0, type(4)+4, ControllerId+8, DataPtr+0xC → sizeof == 0x10
 // ---------------------------------------------------------------------------
 
-struct SMControllerEvent : SMEventData
+struct CSMControllerEvent : CSMEventData
 {
-    int         ControllerId;   // +0x08
-    const void* DataPtr;        // +0x0C
+    int         m_ControllerID;   // +0x08
+    const void* m_DataPtr;        // +0x0C
 
-    COMMON_API SMControllerEvent(int Id, const void* Data);           // 0x06333180
+    COMMON_API CSMControllerEvent(int id, const void* data);           // 0x06333180
 };
 
-static_assert(sizeof(SMControllerEvent) == 0x10, "SMControllerEvent size");
+static_assert(sizeof(CSMControllerEvent) == 0x10, "CSMControllerEvent size");
 
 // ---------------------------------------------------------------------------
 // SMMessage — wraps a StateMachineMessage* as an event (type==3)
 // Layout: vtable+0, type(3)+4, MessagePtr+8 → sizeof == 0x0C
 // ---------------------------------------------------------------------------
 
-class StateMachineMessage; // forward
+class CStateMachineMessage; // forward
 
-struct SMMessage : SMEventData
+struct CSMMessage : CSMEventData
 {
-    StateMachineMessage* Message;  // +0x08
+    CStateMachineMessage* m_Message;  // +0x08
 
-    COMMON_API SMMessage(StateMachineMessage* Msg);                    // 0x06333160
+    COMMON_API CSMMessage(CStateMachineMessage* msg);                    // 0x06333160
 };
 
-static_assert(sizeof(SMMessage) == 0x0C, "SMMessage size");
+static_assert(sizeof(CSMMessage) == 0x0C, "CSMMessage size");
 
 // ---------------------------------------------------------------------------
 // SM_MESSAGE_SCOPE enum
 // ---------------------------------------------------------------------------
 
-enum SM_MESSAGE_SCOPE
+enum SmMessageScope
 {
-    SMMS_Broadcast  = 0,
-    SMMS_Self       = 1,
-    SMMS_Target     = 2,
+    SMMS_BROADCAST  = 0,
+    SMMS_SELF       = 1,
+    SMMS_TARGET     = 2,
 };
 
 // ---------------------------------------------------------------------------
 // StateMachineMessage — network/delayed message base class
 // Layout from clone() which allocates 0x1c and copies offsets 4..0x18:
 //   +0x00  vtable  (.rdata:063a4980: [0] scalar deleting dtor, [1] clone)
-//   +0x04  MessageType      (unsigned int)
+//   +0x04  m_MessageType      (unsigned int)
 //   +0x08  Sender           (unsigned int)
 //   +0x0C  Receiver         (unsigned int)
-//   +0x10  DeliveryState    (int, default -1)
+//   +0x10  m_DeliveryState    (int, default -1)
 //   +0x14  DeliveryTime     (float)
-//   +0x18  bDelivered       (bool/byte)
+//   +0x18  m_Delivered       (bool/byte)
 // sizeof == 0x1C
 // ---------------------------------------------------------------------------
 
-class StateMachineMessage
+class CStateMachineMessage
 {
 public:
-    COMMON_API StateMachineMessage();                                   // 0x06333290
-    COMMON_API StateMachineMessage(unsigned int Type);                  // 0x063332c0
+    COMMON_API CStateMachineMessage();                                   // 0x06333290
+    COMMON_API CStateMachineMessage(unsigned int type);                  // 0x063332c0
     // 0x063332f0 (??0StateMachineMessage@@QAE@MIIIH@Z -- float,uint,uint,uint,int).
     // +0x04 = Type, +0x08 = Sender, +0x0C = Receiver, +0x10 = State, +0x14 = Time, and
-    // bDelivered = 0 unconditionally.
-    COMMON_API StateMachineMessage(float DeliveryTime, unsigned int Type, unsigned int Sender,
-                                   unsigned int Receiver, int State);    // 0x063332f0
-    COMMON_API StateMachineMessage(const StateMachineMessage& Other);   // 0x06333330
-    COMMON_API virtual ~StateMachineMessage();                          // 0x06332ee0
-    COMMON_API virtual StateMachineMessage* clone() const;              // 0x06332ef0
+    // m_Delivered = 0 unconditionally.
+    COMMON_API CStateMachineMessage(float deliveryTime, unsigned int type, unsigned int sender,
+                                   unsigned int receiver, int state);    // 0x063332f0
+    COMMON_API CStateMachineMessage(const CStateMachineMessage& other);   // 0x06333330
+    COMMON_API virtual ~CStateMachineMessage();                          // 0x06332ee0
+    COMMON_API virtual CStateMachineMessage* Clone() const;              // 0x06332ef0
 
     // ??2/??3StateMachineMessage: a bare jump to msvcrt malloc / free (0x062fd560 /
     // 0x062fd570, ICF-shared with Async::Action, GoodDesc, IAction, FmtStr::Val).
     // noexcept: a VC6 new-expression tests the result for null before constructing
     // (clone 06332f00 / 06332fe0 return null on a failed malloc); a non-throwing allocation
     // function gives the same test.
-    COMMON_API static void* operator new(size_t Size) noexcept;
-    COMMON_API static void operator delete(void* Ptr);
+    COMMON_API static void* operator new(size_t size) noexcept;
+    COMMON_API static void operator delete(void* ptr);
 
     // Field accessors. Most bodies are ICF-shared one-liners elsewhere in the image.
-    COMMON_API unsigned int get_message_type() const;                   // 0x062d1ad0  [+0x04]
-    COMMON_API void set_message_type(unsigned int Type);                // 0x06309b30
-    COMMON_API unsigned int get_sender() const;                         // 0x062a66a0  [+0x08]
-    COMMON_API void set_sender(unsigned int InSender);                  // 0x0631d940
-    COMMON_API unsigned int get_receiver() const;                       // 0x0629fb90  [+0x0C]
-    COMMON_API void set_receiver(unsigned int InReceiver);              // 0x06332f40
-    COMMON_API int get_delivery_state() const;                          // 0x06263a70  [+0x10]
-    COMMON_API void set_delivery_state(int State);                      // 0x06332f50
-    COMMON_API float get_delivery_time() const;                         // 0x06332f60  [+0x14]
-    COMMON_API void set_delivery_time(float Time);                      // 0x0633bad0
-    COMMON_API bool is_delivered() const;                               // 0x06263bc0  [+0x18]
-    COMMON_API void set_delivered(bool bInDelivered);                   // 0x06263bd0
-    COMMON_API void set_delivery_options(float Time, unsigned int InSender,
-                                         unsigned int InReceiver, int State); // 0x06333370
+    COMMON_API unsigned int GetMessageType() const;                   // 0x062d1ad0  [+0x04]
+    COMMON_API void SetMessageType(unsigned int type);                // 0x06309b30
+    COMMON_API unsigned int GetSender() const;                         // 0x062a66a0  [+0x08]
+    COMMON_API void SetSender(unsigned int inSender);                  // 0x0631d940
+    COMMON_API unsigned int GetReceiver() const;                       // 0x0629fb90  [+0x0C]
+    COMMON_API void SetReceiver(unsigned int inReceiver);              // 0x06332f40
+    COMMON_API int GetDeliveryState() const;                          // 0x06263a70  [+0x10]
+    COMMON_API void SetDeliveryState(int state);                      // 0x06332f50
+    COMMON_API float GetDeliveryTime() const;                         // 0x06332f60  [+0x14]
+    COMMON_API void SetDeliveryTime(float time);                      // 0x0633bad0
+    COMMON_API bool IsDelivered() const;                               // 0x06263bc0  [+0x18]
+    COMMON_API void SetDelivered(bool inDelivered);                   // 0x06263bd0
+    COMMON_API void SetDeliveryOptions(float time, unsigned int inSender,
+                                         unsigned int inReceiver, int state); // 0x06333370
 
     COMMON_API static unsigned int GenerateUniqueMessageType();         // 0x06332f70
 
-    unsigned int  MessageType;      // +0x04
-    unsigned int  Sender;           // +0x08
-    unsigned int  Receiver;         // +0x0C
-    int           DeliveryState;    // +0x10
-    float         DeliveryTime;     // +0x14
-    unsigned char bDelivered;       // +0x18
+    unsigned int  m_MessageType;      // +0x04
+    unsigned int  m_Sender;           // +0x08
+    unsigned int  m_Receiver;         // +0x0C
+    int           m_DeliveryState;    // +0x10
+    float         m_DeliveryTime;     // +0x14
+    unsigned char m_Delivered;       // +0x18
 
 private:
     // Retail: ?s_unique_message_type_generator@StateMachineMessage@@0IA (0 = private static).
-    COMMON_API static unsigned int s_unique_message_type_generator;
+    COMMON_API static unsigned int s_UniqueMessageTypeGenerator;
 };
 
-static_assert(sizeof(StateMachineMessage) == 0x1C, "StateMachineMessage size");
+static_assert(sizeof(CStateMachineMessage) == 0x1C, "CStateMachineMessage size");
 
 // ---------------------------------------------------------------------------
 // SMMChangeState — change-state message (extends StateMachineMessage)
@@ -172,16 +172,16 @@ static_assert(sizeof(StateMachineMessage) == 0x1C, "StateMachineMessage size");
 // (implicit, not exported), [1] clone.
 // ---------------------------------------------------------------------------
 
-class SMMChangeState : public StateMachineMessage
+class CSMMChangeState : public CStateMachineMessage
 {
 public:
-    COMMON_API SMMChangeState(int NewStateVal);                         // 0x06332fa0
-    COMMON_API virtual StateMachineMessage* clone() const override;     // 0x06332fd0
+    COMMON_API CSMMChangeState(int newStateVal);                         // 0x06332fa0
+    COMMON_API virtual CStateMachineMessage* Clone() const override;     // 0x06332fd0
 
-    int NewState;   // +0x1C
+    int m_NewState;   // +0x1C
 };
 
-static_assert(sizeof(SMMChangeState) == 0x20, "SMMChangeState size");
+static_assert(sizeof(CSMMChangeState) == 0x20, "CSMMChangeState size");
 
 // ---------------------------------------------------------------------------
 // IMessageRouter — abstract message routing interface. Nothing of it is exported and nothing
@@ -196,60 +196,60 @@ static_assert(sizeof(SMMChangeState) == 0x20, "SMMChangeState size");
 // that registered itself. Method names are this port's own.
 // ---------------------------------------------------------------------------
 
-class MessageHandler;
+class CMessageHandler;
 
 class IMessageRouter
 {
 public:
-    virtual void RouteMessage(StateMachineMessage* Msg, float Delay,
-                              unsigned int Target, unsigned int Sender,
-                              int Scope) = 0;                       // +0x00
-    virtual unsigned int RegisterHandler(MessageHandler* Handler) = 0; // +0x04
-    virtual void UnregisterHandler(MessageHandler* Handler) = 0;       // +0x08
-    virtual MessageHandler* LookupHandlerById(unsigned int Id) = 0;    // +0x0C
+    virtual void RouteMessage(CStateMachineMessage* msg, float delay,
+                              unsigned int target, unsigned int sender,
+                              int scope) = 0;                       // +0x00
+    virtual unsigned int RegisterHandler(CMessageHandler* handler) = 0; // +0x04
+    virtual void UnregisterHandler(CMessageHandler* handler) = 0;       // +0x08
+    virtual CMessageHandler* LookupHandlerByID(unsigned int id) = 0;    // +0x0C
 };
 
 // ---------------------------------------------------------------------------
 // MessageHandler — sends messages via IMessageRouter
-// Layout: vtable+0, Router+4, HandlerId+8 → sizeof == 0x0C
+// Layout: vtable+0, Router+4, m_HandlerID+8 → sizeof == 0x0C
 // Vtable .rdata:063a49cc: [0] scalar deleting dtor, [1] receive_message = MSVCRT purecall
 // (retail MessageHandler is abstract), [2] send_immediate_message, [3] send_delayed_message,
 // [4] send_delayed_message_to_me.
 // ---------------------------------------------------------------------------
 
-class MessageHandler
+class CMessageHandler
 {
 public:
-    COMMON_API virtual ~MessageHandler();                               // 0x063333f0
-    virtual void receive_message(StateMachineMessage* Msg) = 0;         // slot 1, pure
+    COMMON_API virtual ~CMessageHandler();                               // 0x063333f0
+    virtual void ReceiveMessage(CStateMachineMessage* msg) = 0;         // slot 1, pure
 
-    COMMON_API MessageHandler(IMessageRouter* Router);                  // 0x063333a0
+    COMMON_API CMessageHandler(IMessageRouter* router);                  // 0x063333a0
 
     // 0x062a66a0 (ICF-shared): MOV EAX,[this+8].
-    COMMON_API unsigned int get_id() const;
+    COMMON_API unsigned int GetID() const;
 
 protected:
-    COMMON_API virtual void send_immediate_message(StateMachineMessage* Msg, unsigned int Target);          // 0x06333410
-    COMMON_API virtual void send_delayed_message(StateMachineMessage* Msg, float Delay, unsigned int Target); // 0x06333430
-    COMMON_API virtual void send_delayed_message_to_me(StateMachineMessage* Msg, float Delay, int Scope);  // 0x06333460
+    COMMON_API virtual void SendImmediateMessage(CStateMachineMessage* msg, unsigned int target);          // 0x06333410
+    COMMON_API virtual void SendDelayedMessage(CStateMachineMessage* msg, float delay, unsigned int target); // 0x06333430
+    COMMON_API virtual void SendDelayedMessageToMe(CStateMachineMessage* msg, float delay, int scope);  // 0x06333460
 
-    IMessageRouter* Router;         // +0x04
-    unsigned int    HandlerId;      // +0x08
+    IMessageRouter* m_Router;         // +0x04
+    unsigned int    m_HandlerID;      // +0x08
 };
 
-static_assert(sizeof(MessageHandler) == 0x0C, "MessageHandler size");
+static_assert(sizeof(CMessageHandler) == 0x0C, "MessageHandler size");
 
 // ---------------------------------------------------------------------------
 // StateMachine — simple two-state FSM
-// Layout: vtable+0, CurrentState+4, PendingState+8, bPendingChange+0xC, bProcessing+0xD
+// Layout: vtable+0, m_CurrentState+4, m_PendingState+8, m_PendingChange+0xC, m_Processing+0xD
 // sizeof == 0x10 (with alignment padding)
 // ---------------------------------------------------------------------------
 
-class StateMachine
+class CStateMachine
 {
 public:
-    COMMON_API virtual ~StateMachine();                                 // slot 0, 0x06333220
-    COMMON_API virtual void process(const SMEventData* Event);          // slot 1, 0x063339c0
+    COMMON_API virtual ~CStateMachine();                                 // slot 0, 0x06333220
+    COMMON_API virtual void Process(const CSMEventData* event);          // slot 1, 0x063339c0
 
     // Retail vtable slot 2, read out of StateMachine's own vtable at .rdata:0x063a49e4:
     //     063a49e4  LAB_06333200                      <- slot 0, scalar deleting dtor
@@ -261,27 +261,27 @@ public:
     // abstract in retail; concrete machines in other modules supply it. Common.dll never
     // implements it, so there is nothing to name it from. Its shape comes from the calls in
     // process (0x063339d5 / 063339e6) and handle_state_change (06333a2d / 06333a4f):
-    // (event, pointer to a state -- &CurrentState, or the .rdata -1 "any state"), returning
+    // (event, pointer to a state -- &m_CurrentState, or the .rdata -1 "any state"), returning
     // a bool that process tests. The second argument is taken as a const reference.
-    virtual bool OnStateEvent(const SMEventData* Event, int const& State) = 0;
+    virtual bool OnStateEvent(const CSMEventData* event, int const& state) = 0;
 
-    COMMON_API StateMachine();                                          // 0x063331e0
+    COMMON_API CStateMachine();                                          // 0x063331e0
 
-    COMMON_API int get_state() const;                                   // 0x062d1ad0 [+0x04]
-    COMMON_API void start();                                            // 0x06333230
-    COMMON_API void reset();                                            // 0x06333260
+    COMMON_API int GetState() const;                                   // 0x062d1ad0 [+0x04]
+    COMMON_API void Start();                                            // 0x06333230
+    COMMON_API void Reset();                                            // 0x06333260
 
 protected:
-    COMMON_API virtual void handle_state_change();                      // slot 3, 0x06333a00
-    COMMON_API void set_state(int NewState);                            // 0x06333270
+    COMMON_API virtual void HandleStateChange();                      // slot 3, 0x06333a00
+    COMMON_API void SetState(int newState);                            // 0x06333270
 
-    int           CurrentState;     // +0x04
-    int           PendingState;     // +0x08
-    unsigned char bPendingChange;   // +0x0C
-    unsigned char bProcessing;      // +0x0D
+    int           m_CurrentState;     // +0x04
+    int           m_PendingState;     // +0x08
+    unsigned char m_PendingChange;   // +0x0C
+    unsigned char m_Processing;      // +0x0D
 };
 
-static_assert(sizeof(StateMachine) == 0x10, "StateMachine size");
+static_assert(sizeof(CStateMachine) == 0x10, "CStateMachine size");
 
 // ---------------------------------------------------------------------------
 // StateMachineMessageHandler — receives messages, extends MessageHandler
@@ -298,20 +298,20 @@ static_assert(sizeof(StateMachine) == 0x10, "StateMachine size");
 // StateMachineMessageHandler* converts to StateMachine* with no adjustment.
 // ---------------------------------------------------------------------------
 
-class StateMachineMessageHandler : public StateMachine, public MessageHandler
+class CStateMachineMessageHandler : public CStateMachine, public CMessageHandler
 {
 public:
-    COMMON_API StateMachineMessageHandler(IMessageRouter* Router);     // 0x06333080
+    COMMON_API CStateMachineMessageHandler(IMessageRouter* router);     // 0x06333080
 
-    COMMON_API virtual void receive_message(StateMachineMessage* Msg) override; // 0x06333480
+    COMMON_API virtual void ReceiveMessage(CStateMachineMessage* msg) override; // 0x06333480
 
 protected:
     // Not virtual: ?send_delayed_message_to_me@StateMachineMessageHandler@@IAEX... (IAE).
-    COMMON_API void send_delayed_message_to_me(StateMachineMessage* Msg, float Delay,
-                                               SM_MESSAGE_SCOPE Scope, int TargetId); // 0x063334b0
+    COMMON_API void SendDelayedMessageToMe(CStateMachineMessage* msg, float delay,
+                                               SmMessageScope scope, int targetID); // 0x063334b0
 };
 
-static_assert(sizeof(StateMachineMessageHandler) == 0x1C, "StateMachineMessageHandler size");
+static_assert(sizeof(CStateMachineMessageHandler) == 0x1C, "CStateMachineMessageHandler size");
 
 // ---------------------------------------------------------------------------
 // StateMachineGroup — manages multiple StateMachineMessageHandlers
@@ -331,23 +331,23 @@ static_assert(sizeof(StateMachineMessageHandler) == 0x1C, "StateMachineMessageHa
 // is smaller here and nothing reaches its fields by offset.
 // ---------------------------------------------------------------------------
 
-class StateMachineGroup : public StateMachineMessageHandler
+class CStateMachineGroup : public CStateMachineMessageHandler
 {
 public:
-    COMMON_API virtual ~StateMachineGroup();                            // 0x06333610
+    COMMON_API virtual ~CStateMachineGroup();                            // 0x06333610
 
-    COMMON_API StateMachineGroup(IMessageRouter* Router);              // 0x06333530
+    COMMON_API CStateMachineGroup(IMessageRouter* router);              // 0x06333530
 
-    COMMON_API virtual void add_state_machine(StateMachineMessageHandler* Handler);          // 0x06333730
-    COMMON_API virtual void remove_state_machine(const StateMachineMessageHandler* Handler); // 0x063337a0
-    COMMON_API virtual void remove_state_machine(unsigned int Id);                          // 0x06333800
+    COMMON_API virtual void AddStateMachine(CStateMachineMessageHandler* handler);          // 0x06333730
+    COMMON_API virtual void RemoveStateMachine(const CStateMachineMessageHandler* handler); // 0x063337a0
+    COMMON_API virtual void RemoveStateMachine(unsigned int id);                          // 0x06333800
 
 protected:
-    COMMON_API virtual void process(const SMEventData* Event) override; // 0x06333840
-    COMMON_API void remove_dying_machines();                            // 0x06333950
+    COMMON_API virtual void Process(const CSMEventData* event) override; // 0x06333840
+    COMMON_API void RemoveDyingMachines();                            // 0x06333950
 
-    typedef std::list<StateMachineMessageHandler*> FMachineList;
+    typedef std::list<CStateMachineMessageHandler*> MachineList;
 
-    FMachineList                     Machines;      // +0x1C (retail)
-    std::list<FMachineList::iterator> DyingMachines; // +0x28 (retail)
+    MachineList                     m_Machines;      // +0x1C (retail)
+    std::list<MachineList::iterator> m_DyingMachines; // +0x28 (retail)
 };

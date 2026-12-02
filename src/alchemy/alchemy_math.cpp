@@ -17,52 +17,52 @@
 
 namespace AlchemyImpl
 {
-    __declspec(noinline) double ComputeAlchemyFpuSine(const double& Angle)
+    __declspec(noinline) double ComputeAlchemyFpuSine(const double& angle)
     {
-        return std::sin(Angle);
+        return std::sin(angle);
     }
 
-    __declspec(noinline) double ComputeAlchemyFpuCosine(const double& Angle)
+    __declspec(noinline) double ComputeAlchemyFpuCosine(const double& angle)
     {
-        return std::cos(Angle);
+        return std::cos(angle);
     }
 
     // 06243c80..06243c88: publish the raw zero after FCOS, before a waiting
     // store of its result can deliver a pending x87 exception.
-    __declspec(noinline) double ComputeAlchemyFpuCosineAndClear(const double& Angle, float& ZeroOut)
+    __declspec(noinline) double ComputeAlchemyFpuCosineAndClear(const double& angle, float& zeroOut)
     {
-        const double Result = std::cos(Angle);
-        volatile unsigned long* const ZeroBits = reinterpret_cast<volatile unsigned long*>(&ZeroOut);
-        *ZeroBits = 0;
-        return Result;
+        const double result = std::cos(angle);
+        volatile unsigned long* const zeroBits = reinterpret_cast<volatile unsigned long*>(&zeroOut);
+        *zeroBits = 0;
+        return result;
     }
 
-    __declspec(noinline) double ComputeAlchemyFpuSquareRoot(const double& Value)
+    __declspec(noinline) double ComputeAlchemyFpuSquareRoot(const double& value)
     {
-        return std::sqrt(Value);
+        return std::sqrt(value);
     }
 
-    __declspec(noinline) double ComputeAlchemyFpuWideInteger(const std::int64_t& Value)
+    __declspec(noinline) double ComputeAlchemyFpuWideInteger(const std::int64_t& value)
     {
-        return (double)Value;
+        return (double)value;
     }
 
-    __declspec(noinline) void StoreAlchemyFpuFloat(float& Out, const double& Value)
+    __declspec(noinline) void StoreAlchemyFpuFloat(float& out, const double& value)
     {
-        Out = Value;
+        out = value;
     }
 
     // Retail _ftol converts to int64 with x87 RC_CHOP and restores RC only after
     // successful conversion. A null SSE output leaves MXCSR untouched. Native
     // __ftol2 alone inherits the old RC on its unmasked exception path.
-    __declspec(noinline) std::int64_t ConvertAlchemyFpuInteger(const double& Value)
+    __declspec(noinline) std::int64_t ConvertAlchemyFpuInteger(const double& value)
     {
-        unsigned int SavedControl;
-        unsigned int CurrentControl;
-        __control87_2(0, 0, &SavedControl, nullptr);
-        __control87_2(_RC_CHOP, _MCW_RC, &CurrentControl, nullptr);
-        const std::int64_t Converted = (std::int64_t)Value;
-        __control87_2(SavedControl, _MCW_RC, &CurrentControl, nullptr);
-        return Converted;
+        unsigned int savedControl;
+        unsigned int currentControl;
+        __control87_2(0, 0, &savedControl, nullptr);
+        __control87_2(_RC_CHOP, _MCW_RC, &currentControl, nullptr);
+        const std::int64_t converted = (std::int64_t)value;
+        __control87_2(savedControl, _MCW_RC, &currentControl, nullptr);
+        return converted;
     }
 }

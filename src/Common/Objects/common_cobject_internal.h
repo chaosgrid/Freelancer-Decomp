@@ -15,13 +15,13 @@ namespace CmnCobject
     // World-space vector -> object space through the transposed orientation and the cached
     // 3DMathEngine's TransformMatrix (slot +0x2c); used by the init_physics of CGuided, CMine,
     // CCounterMeasure, CLoot and CShip.
-    Vector RotateWorldToObjectSpace(Matrix const& Orient, Vector const& World);
+    Vector RotateWorldToObjectSpace(Matrix const& orient, Vector const& world);
 
-    // IObjDB slot 2 (GetZoneDb) -> Universe::ISystem slot 0: the system id the init_physics
+    // IObjDB slot 2 (GetZoneDB) -> Universe::ISystem slot 0: the system id the init_physics
     // family puts in PhySys::CreateParms::SystemId.
 
-    unsigned GetObjectDbSystemId(IObjDB* Db);
+    unsigned GetObjectDBSystemID(IObjDB* db);
 
     // Element-wise copy of the 3x3 rotation.
-    void CopyMatrix9(Matrix& Dst, Matrix const& Src);
+    void CopyMatrix9(Matrix& dst, Matrix const& src);
 }

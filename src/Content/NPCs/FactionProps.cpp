@@ -5,11 +5,11 @@
 
 #include "NPCs/FactionProps.h"
 
-#include "Core/ContentInternal.h"    // OpenContentDataIni, GContentNextUniqueId
+#include "Core/ContentInternal.h"    // OpenContentDataINI, g_ContentNextUniqueID
 #include "Core/ContentSort.h"        // ContentSort (VC6 std::sort)
 #include "Core/ContentStaticIds.h"
 #include "NPCs/NpcArchetypes.h"           // ParseSpaceCostume
-#include "RandomMissions/RandomMissionGen.h"   // FindVoiceProperties, FVoiceProperties
+#include "RandomMissions/RandomMissionGen.h"   // FindVoiceProperties, VoiceProperties
 #include "common_ini.h"
 #include "server_pub.h"
 #include "server_controller.h"   // pub::SetTimer, pub::Controller::TimerExpired
@@ -19,151 +19,151 @@
 #include <cstring>
 #include <utility>
 
-std::vector<unsigned int> GFactionGroups;
-FFactionPropsMap GFactionProps;
-FFactionNamesMap GFactionNames;
-FFactionEmpathyMap GFactionEmpathy;
+std::vector<unsigned int> g_FactionGroups;
+FactionPropsMap g_FactionProps;
+FactionNamesMap g_FactionNames;
+FactionEmpathyMap g_FactionEmpathy;
 
 namespace
 {
     // Three timer message ids drawn in this order (_initterm) from the module id generator
     // DAT_06fce76c: DAT_06fd0cd4 (pilot names), DAT_06fd0cd0 (large ship names), DAT_06fd0ccc
     // (formation designations).
-    unsigned int const GFactionNameMsgPilot = GContentNextUniqueId++;
-    unsigned int const GFactionNameMsgLargeShip = GContentNextUniqueId++;
-    unsigned int const GFactionNameMsgFormation = GContentNextUniqueId++;
+    unsigned int const FACTION_NAME_MSG_PILOT = g_ContentNextUniqueID++;
+    unsigned int const FACTION_NAME_MSG_LARGE_SHIP = g_ContentNextUniqueID++;
+    unsigned int const FACTION_NAME_MSG_FORMATION = g_ContentNextUniqueID++;
 
     // The random draw of TU48 (signed division by 32768).
-    int FactionRandIndex(int Count)
+    int FactionRandIndex(int count)
     {
-        return (rand() * Count) / 32768;
+        return (rand() * count) / 32768;
     }
 
     // FUN_06f53ab0 / the inlined FUN_06f55310 loops: find by the pair only.
-    std::vector<FFactionNamePairUse>::iterator FindPairUse(std::vector<FFactionNamePairUse>* Uses,
-                                                           int First, int Second)
+    std::vector<FactionNamePairUse>::iterator FindPairUse(std::vector<FactionNamePairUse>* uses,
+                                                           int first, int second)
     {
-        std::vector<FFactionNamePairUse>::iterator It = Uses->begin();
-        while (It != Uses->end() && !(It->First == First && It->Second == Second))
-            ++It;
-        return It;
+        std::vector<FactionNamePairUse>::iterator it = uses->begin();
+        while (it != uses->end() && !(it->first == first && it->second == second))
+            ++it;
+        return it;
     }
 
     // FUN_06f52f40 / the inlined name loops: find by the name.
-    std::vector<FFactionNameUse>::iterator FindNameUse(std::vector<FFactionNameUse>* Uses, int Name)
+    std::vector<FactionNameUse>::iterator FindNameUse(std::vector<FactionNameUse>* uses, int name)
     {
-        std::vector<FFactionNameUse>::iterator It = Uses->begin();
-        while (It != Uses->end() && It->Name != Name)
-            ++It;
-        return It;
+        std::vector<FactionNameUse>::iterator it = uses->begin();
+        while (it != uses->end() && it->name != name)
+            ++it;
+        return it;
     }
 
     // FUN_06f52720 / FUN_06f52ff0 / FUN_06f51db0 bodies.
-    void AddPairUse(std::vector<FFactionNamePairUse>* Uses, int First, int Second)
+    void AddPairUse(std::vector<FactionNamePairUse>* uses, int first, int second)
     {
-        std::vector<FFactionNamePairUse>::iterator It = FindPairUse(Uses, First, Second);
-        if (It != Uses->end())
+        std::vector<FactionNamePairUse>::iterator it = FindPairUse(uses, first, second);
+        if (it != uses->end())
         {
-            ++It->UseCount;
+            ++it->useCount;
             return;
         }
-        FFactionNamePairUse Use;
-        Use.First = First;
-        Use.Second = Second;
-        Use.UseCount = 1;
-        Uses->insert(Uses->end(), 1, Use);
+        FactionNamePairUse use;
+        use.first = first;
+        use.second = second;
+        use.useCount = 1;
+        uses->insert(uses->end(), 1, use);
     }
 
     // FUN_06f52ec0 / FUN_06ef6bb0 paths of FUN_06f51b80.
-    void AddNameUse(std::vector<FFactionNameUse>* Uses, int Name)
+    void AddNameUse(std::vector<FactionNameUse>* uses, int name)
     {
-        std::vector<FFactionNameUse>::iterator It = FindNameUse(Uses, Name);
-        if (It != Uses->end())
+        std::vector<FactionNameUse>::iterator it = FindNameUse(uses, name);
+        if (it != uses->end())
         {
-            ++It->UseCount;
+            ++it->useCount;
             return;
         }
-        FFactionNameUse Use;
-        Use.Name = Name;
-        Use.UseCount = 1;
-        Uses->insert(Uses->end(), 1, Use);
+        FactionNameUse use;
+        use.name = name;
+        use.useCount = 1;
+        uses->insert(uses->end(), 1, use);
     }
 
     // FUN_06f52810 and the immediate paths of FUN_06f51ee0 / FUN_06f520d0.
-    bool ReleasePairUse(std::vector<FFactionNamePairUse>* Uses, int First, int Second,
-                        int* OutCount)
+    bool ReleasePairUse(std::vector<FactionNamePairUse>* uses, int first, int second,
+                        int* outCount)
     {
-        std::vector<FFactionNamePairUse>::iterator It = FindPairUse(Uses, First, Second);
-        if (It == Uses->end())
+        std::vector<FactionNamePairUse>::iterator it = FindPairUse(uses, first, second);
+        if (it == uses->end())
         {
-            if (OutCount != nullptr)
-                *OutCount = 0;
+            if (outCount != nullptr)
+                *outCount = 0;
             return false;
         }
-        --It->UseCount;
-        if (OutCount != nullptr)
-            *OutCount = It->UseCount;
-        if (It->UseCount == 0)
-            Uses->erase(It);
+        --it->useCount;
+        if (outCount != nullptr)
+            *outCount = it->useCount;
+        if (it->useCount == 0)
+            uses->erase(it);
         return true;
     }
 
     // FUN_06f526a0 and the immediate path of FUN_06f51fe0.
-    bool ReleaseNameUse(std::vector<FFactionNameUse>* Uses, int Name, int* OutCount)
+    bool ReleaseNameUse(std::vector<FactionNameUse>* uses, int name, int* outCount)
     {
-        std::vector<FFactionNameUse>::iterator It = FindNameUse(Uses, Name);
-        if (It == Uses->end())
+        std::vector<FactionNameUse>::iterator it = FindNameUse(uses, name);
+        if (it == uses->end())
         {
-            if (OutCount != nullptr)
-                *OutCount = 0;
+            if (outCount != nullptr)
+                *outCount = 0;
             return false;
         }
-        --It->UseCount;
-        if (OutCount != nullptr)
-            *OutCount = It->UseCount;
-        if (It->UseCount == 0)
-            Uses->erase(It);
+        --it->useCount;
+        if (outCount != nullptr)
+            *outCount = it->useCount;
+        if (it->useCount == 0)
+            uses->erase(it);
         return true;
     }
 
     // The predicate of the empathy-rate sort FUN_06f55a00 / FUN_06f55cd0.
-    bool EmpathyRateLess(FFactionEmpathyRate const& A, FFactionEmpathyRate const& B)
+    bool EmpathyRateLess(FactionEmpathyRate const& a, FactionEmpathyRate const& b)
     {
-        return A.Rate < B.Rate;
+        return a.rate < b.rate;
     }
 
     // The three release timers (30.0f = DAT_06fbb78c / DAT_06fbb790 / DAT_06fbb794).
-    void SetFactionNameTimer(unsigned int MessageId, unsigned int Group)
+    void SetFactionNameTimer(unsigned int messageID, unsigned int group)
     {
-        pub::Controller::TimerExpired Timer;
-        Timer.Param1 = MessageId;
-        Timer.Param2 = Group;
-        pub::SetTimer(GSpaceSupportControllerId, Timer, 30.0f);
+        pub::Controller::TimerExpired timer;
+        timer.param1 = messageID;
+        timer.param2 = group;
+        pub::SetTimer(g_SpaceSupportControllerID, timer, 30.0f);
     }
 
     // LAB_06f50160 (vtable 06fbb7a4); retail's second linear find has no effect.
-    struct FFactionGroupCollector : public pub::Reputation::Enumerator
+    struct CFactionGroupCollector : public pub::Reputation::CEnumerator
     {
-        char Execute(unsigned int GroupId) override
+        char Execute(unsigned int groupID) override
         {
-            if (std::find(GFactionGroups.begin(), GFactionGroups.end(), GroupId) ==
-                GFactionGroups.end())
+            if (std::find(g_FactionGroups.begin(), g_FactionGroups.end(), groupID) ==
+                g_FactionGroups.end())
             {
-                GFactionGroups.insert(GFactionGroups.end(), 1, GroupId);
+                g_FactionGroups.insert(g_FactionGroups.end(), 1, groupID);
             }
             return 1;
         }
     };
 
     // LAB_06f50c40 (vtable 06fbb928).
-    struct FFactionGroupCounter : public pub::Reputation::Enumerator
+    struct CFactionGroupCounter : public pub::Reputation::CEnumerator
     {
-        int Count = 0;              // +0x04
+        int m_Count = 0;              // +0x04
 
-        char Execute(unsigned int GroupId) override
+        char Execute(unsigned int groupID) override
         {
-            (void)GroupId;
-            ++Count;
+            (void)groupID;
+            ++m_Count;
             return 1;
         }
     };
@@ -171,519 +171,519 @@ namespace
     // The reputation clamp of FUN_06f50c50 (x87; DAT_06fbb788 / DAT_06fbb784 are float,
     // DAT_06fbb930 is double 0.1). Retail tests the upper bound twice, once on the unrounded
     // sum and once on the stored float.
-    float ClampFactionReputation(double Sum)
+    float ClampFactionReputation(double sum)
     {
-        double const Upper = (double)1.0f - 0.1;
-        double const Lower = (double)(-1.0f) + 0.1;
-        float const SumF = (float)Sum;
+        double const upper = (double)1.0f - 0.1;
+        double const lower = (double)(-1.0f) + 0.1;
+        float const sumF = (float)sum;
 
-        double const Candidate = (Upper < Sum) ? Upper : (double)SumF;
-        if (Candidate <= Lower)
-            return (float)Lower;
-        if (Upper < (double)SumF)
-            return (float)Upper;
-        return SumF;
+        double const candidate = (upper < sum) ? upper : (double)sumF;
+        if (candidate <= lower)
+            return (float)lower;
+        if (upper < (double)sumF)
+            return (float)upper;
+        return sumF;
     }
 }
 
 // ---------------------------------------------------------------------------------------
-// FFactionProps
+// CFactionProps
 // ---------------------------------------------------------------------------------------
 
 // FUN_06f4f060.
-FFactionProps::FFactionProps()
-    : CommReferrable()
-    , JumpPreference(FactionJumpAny)
-    , ScanChance(1.0f)
-    , bScanAnnounce(true)
-    , Legality(FactionLegalityUnset)
-    , bSingularNickname(true)
-    , McCostume(0)
+CFactionProps::CFactionProps()
+    : CCommReferrable()
+    , m_JumpPreference(FACTION_JUMP_ANY)
+    , m_ScanChance(1.0f)
+    , m_ScanAnnounce(true)
+    , m_Legality(FACTION_LEGALITY_UNSET)
+    , m_SingularNickname(true)
+    , m_McCostume(0)
 {
 }
 
 // FUN_06f4f3d0.
-bool FFactionProps::GetFormation(unsigned int const* Key, unsigned int* Out) const
+bool CFactionProps::GetFormation(unsigned int const* key, unsigned int* out) const
 {
-    std::map<unsigned int, unsigned int>::const_iterator It = Formations.find(*Key);
-    if (It == Formations.end())
+    std::map<unsigned int, unsigned int>::const_iterator it = m_Formations.find(*key);
+    if (it == m_Formations.end())
         return false;
-    *Out = It->second;
+    *out = it->second;
     return true;
 }
 
 // FUN_06f4f430.
-bool FFactionProps::PickSpaceCostume(int Gender, Costume* Out) const
+bool CFactionProps::PickSpaceCostume(int gender, Costume* out) const
 {
-    std::vector<unsigned int> Matches;
-    if (!SpaceCostumes.empty())
-        Matches.reserve(SpaceCostumes.size());
+    std::vector<unsigned int> matches;
+    if (!m_SpaceCostumes.empty())
+        matches.reserve(m_SpaceCostumes.size());
 
     // The out-gender slot is the argument's own stack slot in retail.
-    for (unsigned int Index = 0; Index < SpaceCostumes.size(); ++Index)
+    for (unsigned int index = 0; index < m_SpaceCostumes.size(); ++index)
     {
-        int SkeletonGender = Gender;
-        pub::GF::GetCostumeSkeletonGender(SpaceCostumes[Index], SkeletonGender);
-        if (Gender == SkeletonGender)
-            Matches.insert(Matches.end(), 1, Index);
+        int skeletonGender = gender;
+        pub::GF::GetCostumeSkeletonGender(m_SpaceCostumes[index], skeletonGender);
+        if (gender == skeletonGender)
+            matches.insert(matches.end(), 1, index);
     }
 
-    if (Matches.empty())
+    if (matches.empty())
         return false;
 
-    int const MatchCount = (int)Matches.size();
-    int const Pick = (rand() * MatchCount) / 32768;
-    Costume const& Source = SpaceCostumes[Matches[Pick]];
-    Out->PartIds[0] = Source.PartIds[0];
-    Out->PartIds[1] = Source.PartIds[1];
-    Out->PartIds[2] = Source.PartIds[2];
-    Out->PartIds[3] = Source.PartIds[3];
-    Out->AccessoryCount = Source.AccessoryCount;
-    for (int Accessory = 0; Accessory < (int)Out->AccessoryCount; ++Accessory)
-        Out->AccessoryIds[Accessory] = Source.AccessoryIds[Accessory];
+    int const matchCount = (int)matches.size();
+    int const pick = (rand() * matchCount) / 32768;
+    Costume const& source = m_SpaceCostumes[matches[pick]];
+    out->m_PartIDs[0] = source.m_PartIDs[0];
+    out->m_PartIDs[1] = source.m_PartIDs[1];
+    out->m_PartIDs[2] = source.m_PartIDs[2];
+    out->m_PartIDs[3] = source.m_PartIDs[3];
+    out->m_AccessoryCount = source.m_AccessoryCount;
+    for (int accessory = 0; accessory < (int)out->m_AccessoryCount; ++accessory)
+        out->m_AccessoryIDs[accessory] = source.m_AccessoryIDs[accessory];
     return true;
 }
 
 // FUN_06f4f620.
-bool FFactionProps::PickVoice(unsigned int Roles, unsigned int* Out) const
+bool CFactionProps::PickVoice(unsigned int roles, unsigned int* out) const
 {
-    std::vector<unsigned int> Candidates(Voices.begin(), Voices.end());
+    std::vector<unsigned int> candidates(m_Voices.begin(), m_Voices.end());
 
-    while (!Candidates.empty())
+    while (!candidates.empty())
     {
         // One candidate draws index 0 without calling rand().
-        int const Count = (int)Candidates.size();
-        int Pick = 0;
-        if (Count != 1)
-            Pick = (rand() * Count) / 32768;
+        int const count = (int)candidates.size();
+        int pick = 0;
+        if (count != 1)
+            pick = (rand() * count) / 32768;
 
-        FVoiceProperties* Props = FindVoiceProperties(&Candidates[Pick]);   // FUN_06fa6e50
-        if (Props != nullptr && Props->SupportsRoles(Roles))                // FUN_06fa6e30
+        VoiceProperties* props = FindVoiceProperties(&candidates[pick]);   // FUN_06fa6e50
+        if (props != nullptr && props->SupportsRoles(roles))                // FUN_06fa6e30
         {
-            *Out = Candidates[Pick];
+            *out = candidates[pick];
             return true;
         }
-        Candidates.erase(Candidates.begin() + Pick);
+        candidates.erase(candidates.begin() + pick);
     }
     return false;
 }
 
 // FUN_06f4f7c0.
-bool FFactionProps::PickGender(int* Out) const
+bool CFactionProps::PickGender(int* out) const
 {
-    unsigned int MaleCount = 0;
-    for (std::vector<unsigned int>::const_iterator It = Voices.begin(); It != Voices.end(); ++It)
+    unsigned int maleCount = 0;
+    for (std::vector<unsigned int>::const_iterator it = m_Voices.begin(); it != m_Voices.end(); ++it)
     {
-        FVoiceProperties* Props = FindVoiceProperties(&*It);
-        if (Props != nullptr && Props->SupportsRoles(1))
-            ++MaleCount;
+        VoiceProperties* props = FindVoiceProperties(&*it);
+        if (props != nullptr && props->SupportsRoles(1))
+            ++maleCount;
     }
 
-    if (Voices.empty())
+    if (m_Voices.empty())
         return false;
 
     // Unsigned compare.
-    int const Count = (int)Voices.size();
-    unsigned int const Draw = (unsigned int)((rand() * Count) / 32768);
-    *Out = (Draw < MaleCount) ? 1 : 2;
+    int const count = (int)m_Voices.size();
+    unsigned int const draw = (unsigned int)((rand() * count) / 32768);
+    *out = (draw < maleCount) ? 1 : 2;
     return true;
 }
 
 // ---------------------------------------------------------------------------------------
-// FFactionNames
+// FactionNames
 // ---------------------------------------------------------------------------------------
 
-FFactionNameList::FFactionNameList()
-    : Count(0)
+FactionNameList::FactionNameList()
+    : m_Count(0)
 {
 }
 
-void FFactionNameList::AddRange(INI_Reader* Reader)
+void FactionNameList::AddRange(INIReader* reader)
 {
-    FFactionNameRange Range;
-    Range.First = Reader->get_value_int(0);
-    if (Reader->is_value_empty(1))
-        Range.Last = Range.First;
+    FactionNameRange range;
+    range.first = reader->GetValueInt(0);
+    if (reader->IsValueEmpty(1))
+        range.last = range.first;
     else
-        Range.Last = Reader->get_value_int(1);
-    Ranges.insert(Ranges.end(), 1, Range);
-    Count += Range.Last - Range.First + 1;
+        range.last = reader->GetValueInt(1);
+    m_Ranges.insert(m_Ranges.end(), 1, range);
+    m_Count += range.last - range.first + 1;
 }
 
 // FUN_06f4f020 (unsigned compares).
-int FFactionNameList::GetName(unsigned int Index) const
+int FactionNameList::GetName(unsigned int index) const
 {
-    std::vector<FFactionNameRange>::const_iterator Range = Ranges.begin();
-    unsigned int Size = (unsigned int)(Range->Last - Range->First + 1);
-    while (Size <= Index)
+    std::vector<FactionNameRange>::const_iterator range = m_Ranges.begin();
+    unsigned int size = (unsigned int)(range->last - range->first + 1);
+    while (size <= index)
     {
-        Index -= Size;
-        ++Range;
-        Size = (unsigned int)(Range->Last - Range->First + 1);
+        index -= size;
+        ++range;
+        size = (unsigned int)(range->last - range->first + 1);
     }
-    return Range->First + (int)Index;
+    return range->first + (int)index;
 }
 
 // FUN_06f4f050.
-bool FFactionNameList::IsEmpty() const
+bool FactionNameList::IsEmpty() const
 {
-    return Count == 0;
+    return m_Count == 0;
 }
 
 // FUN_06f50ff0. Group (+0x00) is not written.
-FFactionNames::FFactionNames()
-    : LargeShipDesig(0)
-    , ShortGroupName(0)
+FactionNames::FactionNames()
+    : m_LargeShipDesig(0)
+    , m_ShortGroupName(0)
 {
-    RankDesig[0] = 0;
-    RankDesig[1] = 0;
-    RankDesig[2] = 0;
-    for (int Index = 0; Index < 8; ++Index)
-        NameIds[Index] = 0;
-    RankThreshold[0] = 0;
-    RankThreshold[1] = 0;
+    m_RankDesig[0] = 0;
+    m_RankDesig[1] = 0;
+    m_RankDesig[2] = 0;
+    for (int index = 0; index < 8; ++index)
+        m_NameIDs[index] = 0;
+    m_RankThreshold[0] = 0;
+    m_RankThreshold[1] = 0;
 }
 
 // FUN_06f52230.
-bool FFactionNames::ReadIniValue(INI_Reader* Reader)
+bool FactionNames::ReadINIValue(INIReader* reader)
 {
-    if (Reader->is_value("affiliation"))
+    if (reader->IsValue("affiliation"))
     {
-        pub::Reputation::GetReputationGroup(Group, Reader->get_value_string());
-        pub::Reputation::GetShortGroupName(Group, ShortGroupName);
+        pub::Reputation::GetReputationGroup(m_Group, reader->GetValueString());
+        pub::Reputation::GetShortGroupName(m_Group, m_ShortGroupName);
         return false;
     }
-    if (Reader->is_value("firstname"))
+    if (reader->IsValue("firstname"))
         return false;
-    if (Reader->is_value("firstname_male"))
+    if (reader->IsValue("firstname_male"))
     {
-        MaleFirstNames.AddRange(Reader);
+        m_MaleFirstNames.AddRange(reader);
         return true;
     }
-    if (Reader->is_value("firstname_female"))
+    if (reader->IsValue("firstname_female"))
     {
-        FemaleFirstNames.AddRange(Reader);
+        m_FemaleFirstNames.AddRange(reader);
         return true;
     }
-    if (Reader->is_value("lastname"))
+    if (reader->IsValue("lastname"))
     {
-        LastNames.AddRange(Reader);
+        m_LastNames.AddRange(reader);
         return true;
     }
-    if (Reader->is_value("formation_desig"))
+    if (reader->IsValue("formation_desig"))
     {
-        FormationDesigs.AddRange(Reader);
+        m_FormationDesigs.AddRange(reader);
         return true;
     }
-    if (Reader->is_value("large_ship_names"))
+    if (reader->IsValue("large_ship_names"))
     {
-        LargeShipNames.AddRange(Reader);
+        m_LargeShipNames.AddRange(reader);
         return true;
     }
-    if (Reader->is_value("large_ship_desig"))
+    if (reader->IsValue("large_ship_desig"))
     {
-        LargeShipDesig = Reader->get_value_int(0);
+        m_LargeShipDesig = reader->GetValueInt(0);
         return false;
     }
-    if (!Reader->is_value("rank_desig"))
+    if (!reader->IsValue("rank_desig"))
         return false;
 
-    for (int Index = 0; Index < 3; ++Index)
-        RankDesig[Index] = (unsigned int)Reader->get_value_int(Index);
-    RankThreshold[0] = Reader->get_value_int(3);
-    RankThreshold[1] = Reader->get_value_int(4);
+    for (int index = 0; index < 3; ++index)
+        m_RankDesig[index] = (unsigned int)reader->GetValueInt(index);
+    m_RankThreshold[0] = reader->GetValueInt(3);
+    m_RankThreshold[1] = reader->GetValueInt(4);
     return false;
 }
 
 // FUN_06f521d0.
-int FFactionNames::GetLargeShipDesig() const
+int FactionNames::GetLargeShipDesig() const
 {
-    return LargeShipDesig;
+    return m_LargeShipDesig;
 }
 
 // FUN_06f521e0.
-unsigned int FFactionNames::GetShortGroupName() const
+unsigned int FactionNames::GetShortGroupName() const
 {
-    return ShortGroupName;
+    return m_ShortGroupName;
 }
 
 // FUN_06f521f0.
-unsigned int FFactionNames::GetNameId(int Index) const
+unsigned int FactionNames::GetNameID(int index) const
 {
-    return NameIds[Index];
+    return m_NameIDs[index];
 }
 
 // FUN_06f52200 (signed compares).
-unsigned int FFactionNames::GetRankDesig(int const* Level) const
+unsigned int FactionNames::GetRankDesig(int const* level) const
 {
-    if (*Level < RankThreshold[0])
-        return RankDesig[0];
-    if (*Level < RankThreshold[1])
-        return RankDesig[1];
-    return RankDesig[2];
+    if (*level < m_RankThreshold[0])
+        return m_RankDesig[0];
+    if (*level < m_RankThreshold[1])
+        return m_RankDesig[1];
+    return m_RankDesig[2];
 }
 
 // FUN_06f51520.
-bool FFactionNames::PickPilotName(int* OutFirst, int* OutLast, int Gender, bool bReserve)
+bool FactionNames::PickPilotName(int* outFirst, int* outLast, int gender, bool reserve)
 {
-    FFactionNameList const* FirstNames = (Gender == kGenderMale) ? &MaleFirstNames : &FemaleFirstNames;
-    int const FirstCount = FirstNames->Count;
-    int const LastCount = LastNames.Count;
-    int First = 0;
-    int Last = 0;
-    bool bResult;
+    FactionNameList const* firstNames = (gender == GENDER_MALE) ? &m_MaleFirstNames : &m_FemaleFirstNames;
+    int const firstCount = firstNames->m_Count;
+    int const lastCount = m_LastNames.m_Count;
+    int first = 0;
+    int last = 0;
+    bool result;
 
     // Unsigned compare of the use count with the pair count.
-    if ((unsigned int)PilotNameUses.size() <
-        (unsigned int)(LastCount * FirstCount))
+    if ((unsigned int)m_PilotNameUses.size() <
+        (unsigned int)(lastCount * firstCount))
     {
-        if (OutFirst != nullptr && OutLast != nullptr)
+        if (outFirst != nullptr && outLast != nullptr)
         {
             // Retail quirk: the inner walk compares the counter before its increment, so a
             // first name whose last names are all taken ends with the counter at
             // LastCount + 1 and is accepted like a free pair.
-            int Outer = 0;
-            int const FirstStart = FactionRandIndex(FirstCount);
-            if (FirstCount > 0)
+            int outer = 0;
+            int const firstStart = FactionRandIndex(firstCount);
+            if (firstCount > 0)
             {
                 for (;;)
                 {
-                    First = FirstNames->GetName(
-                        (unsigned int)((FirstStart + Outer) % FirstCount));
-                    int Inner = 0;
-                    int const LastStart = FactionRandIndex(LastCount);
+                    first = firstNames->GetName(
+                        (unsigned int)((firstStart + outer) % firstCount));
+                    int inner = 0;
+                    int const lastStart = FactionRandIndex(lastCount);
                     for (;;)
                     {
-                        Last = LastNames.GetName(
-                            (unsigned int)((LastStart + Inner) % LastCount));
-                        if (FindPairUse(&PilotNameUses, First, Last) == PilotNameUses.end())
+                        last = m_LastNames.GetName(
+                            (unsigned int)((lastStart + inner) % lastCount));
+                        if (FindPairUse(&m_PilotNameUses, first, last) == m_PilotNameUses.end())
                             break;
-                        int const Previous = Inner;
-                        ++Inner;
-                        if (!(Previous < LastCount))
+                        int const previous = inner;
+                        ++inner;
+                        if (!(previous < lastCount))
                             break;
                     }
-                    if (Inner != LastCount)
+                    if (inner != lastCount)
                         break;
-                    ++Outer;
-                    if (!(Outer < FirstCount))
+                    ++outer;
+                    if (!(outer < firstCount))
                         break;
                 }
             }
-            bResult = Outer < FirstCount;
+            result = outer < firstCount;
         }
-        else if (OutFirst == nullptr && OutLast != nullptr)
+        else if (outFirst == nullptr && outLast != nullptr)
         {
             // Last name only, key {1, last}.
-            First = 1;
-            int Inner = 0;
-            int const Start = FactionRandIndex(LastCount);
+            first = 1;
+            int inner = 0;
+            int const start = FactionRandIndex(lastCount);
             for (;;)
             {
-                Last = LastNames.GetName((unsigned int)((Start + Inner) % LastCount));
-                if (FindPairUse(&PilotNameUses, 1, Last) == PilotNameUses.end())
+                last = m_LastNames.GetName((unsigned int)((start + inner) % lastCount));
+                if (FindPairUse(&m_PilotNameUses, 1, last) == m_PilotNameUses.end())
                     break;
-                int const Previous = Inner;
-                ++Inner;
-                if (!(Previous < LastCount))
+                int const previous = inner;
+                ++inner;
+                if (!(previous < lastCount))
                     break;
             }
-            bResult = Inner != LastCount;
+            result = inner != lastCount;
         }
         else
         {
             // First name only, key {first, 1}; the draw and the modulus use the last-name
             // count.
-            Last = 1;
-            int Inner = 0;
-            int const Start = FactionRandIndex(LastCount);
+            last = 1;
+            int inner = 0;
+            int const start = FactionRandIndex(lastCount);
             for (;;)
             {
-                First = FirstNames->GetName(
-                    (unsigned int)((Start + Inner) % LastCount));
-                if (FindPairUse(&PilotNameUses, First, 1) == PilotNameUses.end())
+                first = firstNames->GetName(
+                    (unsigned int)((start + inner) % lastCount));
+                if (FindPairUse(&m_PilotNameUses, first, 1) == m_PilotNameUses.end())
                     break;
-                int const Previous = Inner;
-                ++Inner;
-                if (!(Previous < LastCount))
+                int const previous = inner;
+                ++inner;
+                if (!(previous < lastCount))
                     break;
             }
-            bResult = Inner != LastCount;
+            result = inner != lastCount;
         }
     }
     else
     {
         // Every pair is in use.
-        if (OutFirst != nullptr)
-            First = FirstNames->GetName((unsigned int)FactionRandIndex(FirstCount));
+        if (outFirst != nullptr)
+            first = firstNames->GetName((unsigned int)FactionRandIndex(firstCount));
         else
-            First = 1;
-        if (OutLast != nullptr)
-            Last = LastNames.GetName((unsigned int)FactionRandIndex(LastCount));
+            first = 1;
+        if (outLast != nullptr)
+            last = m_LastNames.GetName((unsigned int)FactionRandIndex(lastCount));
         else
-            First = 1;                                      // retail writes First, not Last
-        bResult = false;
+            first = 1;                                      // retail writes First, not Last
+        result = false;
     }
 
-    if (bReserve)
-        AddPairUse(&PilotNameUses, First, Last);
-    if (OutFirst != nullptr)
-        *OutFirst = First;
-    if (OutLast != nullptr)
-        *OutLast = Last;
-    return bResult;
+    if (reserve)
+        AddPairUse(&m_PilotNameUses, first, last);
+    if (outFirst != nullptr)
+        *outFirst = first;
+    if (outLast != nullptr)
+        *outLast = last;
+    return result;
 }
 
 // FUN_06f51920.
-bool FFactionNames::PickFormationDesig(int* OutDesig, int* OutNumber, bool bReserve)
+bool FactionNames::PickFormationDesig(int* outDesig, int* outNumber, bool reserve)
 {
-    int const Count = FormationDesigs.Count;
+    int const count = m_FormationDesigs.m_Count;
 
-    if ((unsigned int)FormationDesigUses.size() < (unsigned int)(Count * 20))
+    if ((unsigned int)m_FormationDesigUses.size() < (unsigned int)(count * 20))
     {
         // Same walk (and quirk) as the pilot names, 20 numbers per designation.
-        int Outer = 0;
-        int const Start = FactionRandIndex(Count);
-        if (Count > 0)
+        int outer = 0;
+        int const start = FactionRandIndex(count);
+        if (count > 0)
         {
             for (;;)
             {
-                *OutDesig = FormationDesigs.GetName((unsigned int)((Start + Outer) % Count));
-                int Inner = 0;
-                int const NumberStart = (rand() * 20) / 32768;
+                *outDesig = m_FormationDesigs.GetName((unsigned int)((start + outer) % count));
+                int inner = 0;
+                int const numberStart = (rand() * 20) / 32768;
                 for (;;)
                 {
-                    int const Number = (NumberStart + Inner) % 20;
-                    *OutNumber = Number;
-                    if (FindPairUse(&FormationDesigUses, *OutDesig, Number) == FormationDesigUses.end())
+                    int const number = (numberStart + inner) % 20;
+                    *outNumber = number;
+                    if (FindPairUse(&m_FormationDesigUses, *outDesig, number) == m_FormationDesigUses.end())
                         break;
-                    int const Previous = Inner;
-                    ++Inner;
-                    if (!(Previous < 20))
+                    int const previous = inner;
+                    ++inner;
+                    if (!(previous < 20))
                         break;
                 }
-                if (Inner != 20)
+                if (inner != 20)
                     break;
-                ++Outer;
-                if (!(Outer < Count))
+                ++outer;
+                if (!(outer < count))
                     break;
             }
         }
-        if (bReserve)
-            AddPairUse(&FormationDesigUses, *OutDesig, *OutNumber);
+        if (reserve)
+            AddPairUse(&m_FormationDesigUses, *outDesig, *outNumber);
         return true;
     }
 
-    *OutDesig = FormationDesigs.GetName((unsigned int)FactionRandIndex(Count));
-    int const Number = (rand() * 20) / 32768;
-    *OutNumber = Number;
-    if (bReserve)
-        AddPairUse(&FormationDesigUses, *OutDesig, Number);
+    *outDesig = m_FormationDesigs.GetName((unsigned int)FactionRandIndex(count));
+    int const number = (rand() * 20) / 32768;
+    *outNumber = number;
+    if (reserve)
+        AddPairUse(&m_FormationDesigUses, *outDesig, number);
     return false;
 }
 
 // FUN_06f51b80.
-bool FFactionNames::PickLargeShipName(int* OutName, bool bReserve)
+bool FactionNames::PickLargeShipName(int* outName, bool reserve)
 {
-    int const Count = LargeShipNames.Count;
-    int Name;
+    int const count = m_LargeShipNames.m_Count;
+    int name;
 
-    if ((unsigned int)LargeShipNameUses.size() < (unsigned int)Count)
+    if ((unsigned int)m_LargeShipNameUses.size() < (unsigned int)count)
     {
         // The first free name from a random start.
-        int Draw = FactionRandIndex(Count);
+        int draw = FactionRandIndex(count);
         for (;;)
         {
-            Name = LargeShipNames.GetName((unsigned int)(Draw % Count));
-            ++Draw;
-            if (FindNameUse(&LargeShipNameUses, Name) == LargeShipNameUses.end())
+            name = m_LargeShipNames.GetName((unsigned int)(draw % count));
+            ++draw;
+            if (FindNameUse(&m_LargeShipNameUses, name) == m_LargeShipNameUses.end())
                 break;
         }
-        if (bReserve)
-            AddNameUse(&LargeShipNameUses, Name);
-        *OutName = Name;
+        if (reserve)
+            AddNameUse(&m_LargeShipNameUses, name);
+        *outName = name;
         return true;
     }
 
-    Name = LargeShipNames.GetName((unsigned int)FactionRandIndex(Count));
-    if (bReserve)
-        AddNameUse(&LargeShipNameUses, Name);
-    *OutName = Name;
+    name = m_LargeShipNames.GetName((unsigned int)FactionRandIndex(count));
+    if (reserve)
+        AddNameUse(&m_LargeShipNameUses, name);
+    *outName = name;
     return false;
 }
 
 // FUN_06f51db0.
-void FFactionNames::AddFormationDesigUse(int Desig, int Number)
+void FactionNames::AddFormationDesigUse(int desig, int number)
 {
-    AddPairUse(&FormationDesigUses, Desig, Number);
+    AddPairUse(&m_FormationDesigUses, desig, number);
 }
 
 // FUN_06f51ee0.
-void FFactionNames::ReleasePilotName(int First, int Last, bool bImmediate)
+void FactionNames::ReleasePilotName(int first, int last, bool immediate)
 {
-    if (bImmediate)
+    if (immediate)
     {
-        ReleasePairUse(&PilotNameUses, First, Last, nullptr);
+        ReleasePairUse(&m_PilotNameUses, first, last, nullptr);
         return;
     }
-    FFactionNamePair Pending;
-    Pending.First = First;
-    Pending.Second = Last;
-    PendingPilotNames.push_back(Pending);
-    SetFactionNameTimer(GFactionNameMsgPilot, Group);
+    FactionNamePair pending;
+    pending.first = first;
+    pending.second = last;
+    m_PendingPilotNames.push_back(pending);
+    SetFactionNameTimer(FACTION_NAME_MSG_PILOT, m_Group);
 }
 
 // FUN_06f51fe0.
-void FFactionNames::ReleaseLargeShipName(int Name, bool bImmediate)
+void FactionNames::ReleaseLargeShipName(int name, bool immediate)
 {
-    if (bImmediate)
+    if (immediate)
     {
-        ReleaseNameUse(&LargeShipNameUses, Name, nullptr);
+        ReleaseNameUse(&m_LargeShipNameUses, name, nullptr);
         return;
     }
-    PendingLargeShipNames.push_back(Name);
-    SetFactionNameTimer(GFactionNameMsgLargeShip, Group);
+    m_PendingLargeShipNames.push_back(name);
+    SetFactionNameTimer(FACTION_NAME_MSG_LARGE_SHIP, m_Group);
 }
 
 // FUN_06f520d0.
-void FFactionNames::ReleaseFormationDesig(int Desig, int Number, bool bImmediate)
+void FactionNames::ReleaseFormationDesig(int desig, int number, bool immediate)
 {
-    if (bImmediate)
+    if (immediate)
     {
-        ReleasePairUse(&FormationDesigUses, Desig, Number, nullptr);
+        ReleasePairUse(&m_FormationDesigUses, desig, number, nullptr);
         return;
     }
-    FFactionNamePair Pending;
-    Pending.First = Desig;
-    Pending.Second = Number;
-    PendingFormationDesigs.push_back(Pending);
-    SetFactionNameTimer(GFactionNameMsgFormation, Group);
+    FactionNamePair pending;
+    pending.first = desig;
+    pending.second = number;
+    m_PendingFormationDesigs.push_back(pending);
+    SetFactionNameTimer(FACTION_NAME_MSG_FORMATION, m_Group);
 }
 
 // FUN_06f513c0.
-void __cdecl HandleFactionNameTimer(pub::Controller::TimerExpired const* Timer)
+void __cdecl HandleFactionNameTimer(pub::Controller::TimerExpired const* timer)
 {
-    unsigned int const Group = Timer->Param2;
-    if (Timer->Param1 == GFactionNameMsgPilot)
+    unsigned int const group = timer->param2;
+    if (timer->param1 == FACTION_NAME_MSG_PILOT)
     {
-        FFactionNames* Names = GetFactionNames(&Group);
-        FFactionNamePair const Front = Names->PendingPilotNames.front();
-        Names->ReleasePilotName(Front.First, Front.Second, true);
-        Names->PendingPilotNames.pop_front();
+        FactionNames* names = GetFactionNames(&group);
+        FactionNamePair const front = names->m_PendingPilotNames.front();
+        names->ReleasePilotName(front.first, front.second, true);
+        names->m_PendingPilotNames.pop_front();
     }
-    else if (Timer->Param1 == GFactionNameMsgLargeShip)
+    else if (timer->param1 == FACTION_NAME_MSG_LARGE_SHIP)
     {
-        FFactionNames* Names = GetFactionNames(&Group);
-        int const Front = Names->PendingLargeShipNames.front();
-        ReleaseNameUse(&Names->LargeShipNameUses, Front, nullptr);
-        Names->PendingLargeShipNames.pop_front();
+        FactionNames* names = GetFactionNames(&group);
+        int const front = names->m_PendingLargeShipNames.front();
+        ReleaseNameUse(&names->m_LargeShipNameUses, front, nullptr);
+        names->m_PendingLargeShipNames.pop_front();
     }
-    else if (Timer->Param1 == GFactionNameMsgFormation)
+    else if (timer->param1 == FACTION_NAME_MSG_FORMATION)
     {
-        FFactionNames* Names = GetFactionNames(&Group);
-        FFactionNamePair const Front = Names->PendingFormationDesigs.front();
-        ReleasePairUse(&Names->FormationDesigUses, Front.First, Front.Second, nullptr);
-        Names->PendingFormationDesigs.pop_front();
+        FactionNames* names = GetFactionNames(&group);
+        FactionNamePair const front = names->m_PendingFormationDesigs.front();
+        ReleasePairUse(&names->m_FormationDesigUses, front.first, front.second, nullptr);
+        names->m_PendingFormationDesigs.pop_front();
     }
 }
 
@@ -692,270 +692,270 @@ void __cdecl HandleFactionNameTimer(pub::Controller::TimerExpired const* Timer)
 // ---------------------------------------------------------------------------------------
 
 // FUN_06f4f870.
-void __cdecl LoadFactionProps(INI_Reader* Reader)
+void __cdecl LoadFactionProps(INIReader* reader)
 {
     // Frame locals that outlive a section. Retail never initialises them; the port starts
     // them at 0.
-    unsigned int Group = 0;
-    unsigned int Good = 0;
-    unsigned int Voice = 0;
+    unsigned int group = 0;
+    unsigned int good = 0;
+    unsigned int voice = 0;
 
-    while (Reader->read_header())
+    while (reader->ReadHeader())
     {
-        if (!Reader->is_header("FactionProps"))
+        if (!reader->IsHeader("FactionProps"))
             continue;
 
-        FFactionProps Props;
-        FFactionNames Names;
+        CFactionProps props;
+        FactionNames names;
 
-        while (Reader->read_value())
+        while (reader->ReadValue())
         {
-            if (Reader->is_value("affiliation"))
+            if (reader->IsValue("affiliation"))
             {
-                pub::Reputation::GetReputationGroup(Group, Reader->get_value_string());
-                Names.ReadIniValue(Reader);                              // result ignored
+                pub::Reputation::GetReputationGroup(group, reader->GetValueString());
+                names.ReadINIValue(reader);                              // result ignored
             }
-            else if (Reader->is_value("scan_announce"))
+            else if (reader->IsValue("scan_announce"))
             {
-                Props.bScanAnnounce = Reader->get_value_bool(0);
+                props.m_ScanAnnounce = reader->GetValueBool(0);
             }
-            else if (Reader->is_value("formation"))
+            else if (reader->IsValue("formation"))
             {
-                unsigned int const Key = CreateID(Reader->get_value_string(0));
-                unsigned int const Value = CreateID(Reader->get_value_string(1));
-                if (Props.Formations.find(Key) == Props.Formations.end())
-                    Props.Formations.insert(std::make_pair(Key, Value));
+                unsigned int const key = CreateID(reader->GetValueString(0));
+                unsigned int const value = CreateID(reader->GetValueString(1));
+                if (props.m_Formations.find(key) == props.m_Formations.end())
+                    props.m_Formations.insert(std::make_pair(key, value));
             }
-            else if (Reader->is_value("scan_chance"))
+            else if (reader->IsValue("scan_chance"))
             {
-                Props.ScanChance = Reader->get_value_float(0);
+                props.m_ScanChance = reader->GetValueFloat(0);
             }
-            else if (Reader->is_value("npc_ship"))
+            else if (reader->IsValue("npc_ship"))
             {
-                unsigned int const Arch = CreateID(Reader->get_value_string());
-                Props.NpcShips.insert(Props.NpcShips.end(), 1, Arch);
+                unsigned int const arch = CreateID(reader->GetValueString());
+                props.m_NpcShips.insert(props.m_NpcShips.end(), 1, arch);
             }
-            else if (Reader->is_value("scan_for_cargo"))
+            else if (reader->IsValue("scan_for_cargo"))
             {
                 // Appended when not present.
-                FFactionScanCargo Cargo;
-                Cargo.Archetype = 0;
-                Cargo.Level = 0;
-                pub::GetGoodID(Good, Reader->get_value_string(0));
-                pub::SpaceObj::GetArchetypeID(Good, Cargo.Archetype);
-                int const Level = Reader->get_value_int(1);
-                if (Level == 0)
-                    Cargo.Level = 0;
-                else if (Level == 1)
-                    Cargo.Level = 1;
-                else if (Level == 2)
-                    Cargo.Level = 2;
+                FactionScanCargo cargo;
+                cargo.archetype = 0;
+                cargo.level = 0;
+                pub::GetGoodID(good, reader->GetValueString(0));
+                pub::SpaceObj::GetArchetypeID(good, cargo.archetype);
+                int const level = reader->GetValueInt(1);
+                if (level == 0)
+                    cargo.level = 0;
+                else if (level == 1)
+                    cargo.level = 1;
+                else if (level == 2)
+                    cargo.level = 2;
 
-                std::vector<FFactionScanCargo>::iterator It = Props.ScanForCargo.begin();
-                while (It != Props.ScanForCargo.end() &&
-                       !(It->Archetype == Cargo.Archetype && It->Level == Cargo.Level))
+                std::vector<FactionScanCargo>::iterator it = props.m_ScanForCargo.begin();
+                while (it != props.m_ScanForCargo.end() &&
+                       !(it->archetype == cargo.archetype && it->level == cargo.level))
                 {
-                    ++It;
+                    ++it;
                 }
-                if (It == Props.ScanForCargo.end())
-                    Props.ScanForCargo.insert(Props.ScanForCargo.end(), Cargo);
+                if (it == props.m_ScanForCargo.end())
+                    props.m_ScanForCargo.insert(props.m_ScanForCargo.end(), cargo);
             }
-            else if (Props.CommReferrable::read_comm_ini_data(*Reader))
+            else if (props.CCommReferrable::ReadCommINIData(*reader))
             {
                 // msg_id_prefix, a direct (non-virtual) import call.
             }
-            else if (Reader->is_value("mc_costume"))
+            else if (reader->IsValue("mc_costume"))
             {
-                pub::GetCostumeID(Props.McCostume, Reader->get_value_string(0));
+                pub::GetCostumeID(props.m_McCostume, reader->GetValueString(0));
             }
-            else if (Reader->is_value("space_costume"))
+            else if (reader->IsValue("space_costume"))
             {
                 // The accessory slots are not cleared.
-                Costume Appearance;
-                Appearance.PartIds[0] = 0;
-                Appearance.PartIds[1] = 0;
-                Appearance.PartIds[2] = 0;
-                Appearance.PartIds[3] = 0;
-                Appearance.AccessoryCount = 0;
-                ParseSpaceCostume(&Appearance, Reader);
-                Props.SpaceCostumes.insert(Props.SpaceCostumes.end(), 1, Appearance);
+                Costume appearance;
+                appearance.m_PartIDs[0] = 0;
+                appearance.m_PartIDs[1] = 0;
+                appearance.m_PartIDs[2] = 0;
+                appearance.m_PartIDs[3] = 0;
+                appearance.m_AccessoryCount = 0;
+                ParseSpaceCostume(&appearance, reader);
+                props.m_SpaceCostumes.insert(props.m_SpaceCostumes.end(), 1, appearance);
             }
-            else if (Reader->is_value("voice"))
+            else if (reader->IsValue("voice"))
             {
-                pub::GetVoiceID(Voice, Reader->get_value_string());
-                Props.Voices.insert(Props.Voices.end(), 1, Voice);
+                pub::GetVoiceID(voice, reader->GetValueString());
+                props.m_Voices.insert(props.m_Voices.end(), 1, voice);
             }
-            else if (Names.ReadIniValue(Reader))
+            else if (names.ReadINIValue(reader))
             {
             }
-            else if (Reader->is_value("jump_preference"))
+            else if (reader->IsValue("jump_preference"))
             {
                 // Retail compares a TString<0x20> copy case-sensitively; a truncated copy can
                 // never equal either word, so comparing the value itself is the same test.
-                char const* Value = Reader->get_value_string(0);
-                if (Value != nullptr && strcmp(Value, "jumpgate") == 0)
-                    Props.JumpPreference = FactionJumpGate;
-                else if (Value != nullptr && strcmp(Value, "jumphole") == 0)
-                    Props.JumpPreference = FactionJumpHole;
+                char const* value = reader->GetValueString(0);
+                if (value != nullptr && strcmp(value, "jumpgate") == 0)
+                    props.m_JumpPreference = FACTION_JUMP_GATE;
+                else if (value != nullptr && strcmp(value, "jumphole") == 0)
+                    props.m_JumpPreference = FACTION_JUMP_HOLE;
                 else
-                    Props.JumpPreference = FactionJumpAny;
+                    props.m_JumpPreference = FACTION_JUMP_ANY;
             }
-            else if (Reader->is_value("assassinate_target"))
+            else if (reader->IsValue("assassinate_target"))
             {
-                unsigned int const Target = CreateID(Reader->get_value_string(0));
-                Props.AssassinateTargets.insert(Props.AssassinateTargets.end(), 1, Target);
+                unsigned int const target = CreateID(reader->GetValueString(0));
+                props.m_AssassinateTargets.insert(props.m_AssassinateTargets.end(), 1, target);
             }
-            else if (Reader->is_value("Legality"))
+            else if (reader->IsValue("Legality"))
             {
-                if (_stricmp(Reader->get_value_string(0), "lawful") == 0)
-                    Props.Legality = FactionLegalityLawful;
-                else if (_stricmp(Reader->get_value_string(0), "unlawful") == 0)
-                    Props.Legality = FactionLegalityUnlawful;
+                if (_stricmp(reader->GetValueString(0), "lawful") == 0)
+                    props.m_Legality = FACTION_LEGALITY_LAWFUL;
+                else if (_stricmp(reader->GetValueString(0), "unlawful") == 0)
+                    props.m_Legality = FACTION_LEGALITY_UNLAWFUL;
             }
-            else if (Reader->is_value("nickname_plurality"))
+            else if (reader->IsValue("nickname_plurality"))
             {
-                if (_stricmp(Reader->get_value_string(0), "singular") == 0)
-                    Props.bSingularNickname = true;
-                else if (_stricmp(Reader->get_value_string(0), "plural") == 0)
-                    Props.bSingularNickname = false;
+                if (_stricmp(reader->GetValueString(0), "singular") == 0)
+                    props.m_SingularNickname = true;
+                else if (_stricmp(reader->GetValueString(0), "plural") == 0)
+                    props.m_SingularNickname = false;
             }
         }
 
         // Legality name ids.
-        if (Props.Legality == FactionLegalityLawful || Props.Legality == FactionLegalityUnlawful)
+        if (props.m_Legality == FACTION_LEGALITY_LAWFUL || props.m_Legality == FACTION_LEGALITY_UNLAWFUL)
         {
-            unsigned int const LegalityId =
-                (Props.Legality == FactionLegalityLawful) ? 0x4074u : 0x4075u;
-            Names.NameIds[7] = LegalityId;
-            Names.NameIds[3] = LegalityId;
-            Names.NameIds[2] = 0x4076;
-            Names.NameIds[4] = LegalityId;
+            unsigned int const legalityID =
+                (props.m_Legality == FACTION_LEGALITY_LAWFUL) ? 0x4074u : 0x4075u;
+            names.m_NameIDs[7] = legalityID;
+            names.m_NameIDs[3] = legalityID;
+            names.m_NameIDs[2] = 0x4076;
+            names.m_NameIDs[4] = legalityID;
         }
 
         // An existing key keeps its entry.
-        GFactionNames.insert(std::make_pair(Group, Names));
-        GFactionProps.insert(std::make_pair(Group, Props));
+        g_FactionNames.insert(std::make_pair(group, names));
+        g_FactionProps.insert(std::make_pair(group, props));
     }
 
-    FFactionGroupCollector Collector;
-    pub::Reputation::EnumerateGroups(Collector);
+    CFactionGroupCollector collector;
+    pub::Reputation::EnumerateGroups(collector);
 }
 
 // FUN_06f503d0.
-void __cdecl LoadFactionGoods(INI_Reader* Reader)
+void __cdecl LoadFactionGoods(INIReader* reader)
 {
     // The good id outlives the section; retail never initialises it.
-    unsigned int Good = 0;
+    unsigned int good = 0;
 
-    while (Reader->read_header())
+    while (reader->ReadHeader())
     {
-        if (!Reader->is_header("FactionGood"))
+        if (!reader->IsHeader("FactionGood"))
             continue;
 
-        FFactionProps* Props = nullptr;
-        unsigned int Group = 0xFFFFFFFF;
-        while (Reader->read_value())
+        CFactionProps* props = nullptr;
+        unsigned int group = 0xFFFFFFFF;
+        while (reader->ReadValue())
         {
-            if (Reader->is_value("faction"))
+            if (reader->IsValue("faction"))
             {
-                pub::Reputation::GetReputationGroup(Group, Reader->get_value_string(0));
-                FFactionPropsMap::iterator It = GFactionProps.find(Group);
-                if (It != GFactionProps.end())
-                    Props = &It->second;
+                pub::Reputation::GetReputationGroup(group, reader->GetValueString(0));
+                FactionPropsMap::iterator it = g_FactionProps.find(group);
+                if (it != g_FactionProps.end())
+                    props = &it->second;
                 else
-                    Props = nullptr;
+                    props = nullptr;
             }
-            else if (Reader->is_value("MarketGood"))
+            else if (reader->IsValue("MarketGood"))
             {
                 // No null check on the props (retail faults without a faction line).
-                pub::GetGoodID(Good, Reader->get_value_string(0));
-                Props->MarketGoods.insert(Props->MarketGoods.end(), 1, Good);
+                pub::GetGoodID(good, reader->GetValueString(0));
+                props->m_MarketGoods.insert(props->m_MarketGoods.end(), 1, good);
             }
         }
     }
 }
 
 // FUN_06f50880.
-void __cdecl LoadFactionEmpathy(char const* RelativePath)
+void __cdecl LoadFactionEmpathy(char const* relativePath)
 {
-    INI_Reader Reader;
-    if (!OpenContentDataIni(RelativePath, &Reader))
+    INIReader reader;
+    if (!OpenContentDataINI(relativePath, &reader))
         return;
 
     // The group count reserves every section's rate list.
-    FFactionGroupCounter Counter;
-    pub::Reputation::EnumerateGroups(Counter);
+    CFactionGroupCounter counter;
+    pub::Reputation::EnumerateGroups(counter);
 
     // Frame locals of the empathy_rate line; retail never initialises them.
-    FFactionEmpathyRate Rate;
-    Rate.Group = 0;
-    Rate.Rate = 0.0f;
+    FactionEmpathyRate rate;
+    rate.group = 0;
+    rate.rate = 0.0f;
 
-    while (Reader.read_header())
+    while (reader.ReadHeader())
     {
-        if (!Reader.is_header("RepChangeEffects"))
+        if (!reader.IsHeader("RepChangeEffects"))
             continue;
 
-        FFactionEmpathy Empathy;
-        Empathy.EventRates[0] = 0.0f;
-        Empathy.EventRates[1] = 0.0f;
-        Empathy.EventRates[2] = 0.0f;
-        Empathy.EventRates[3] = 0.0f;
-        Empathy.EmpathyRates.reserve((unsigned int)Counter.Count);
-        unsigned int Group = 0xFFFFFFFF;
+        FactionEmpathy empathy;
+        empathy.eventRates[0] = 0.0f;
+        empathy.eventRates[1] = 0.0f;
+        empathy.eventRates[2] = 0.0f;
+        empathy.eventRates[3] = 0.0f;
+        empathy.empathyRates.reserve((unsigned int)counter.m_Count);
+        unsigned int group = 0xFFFFFFFF;
 
-        while (Reader.read_value())
+        while (reader.ReadValue())
         {
-            if (Reader.is_value("empathy_rate"))
+            if (reader.IsValue("empathy_rate"))
             {
-                pub::Reputation::GetReputationGroup(Rate.Group, Reader.get_value_string(0));
-                Rate.Rate = Reader.get_value_float(1);
-                Empathy.EmpathyRates.insert(Empathy.EmpathyRates.end(), 1, Rate);
+                pub::Reputation::GetReputationGroup(rate.group, reader.GetValueString(0));
+                rate.rate = reader.GetValueFloat(1);
+                empathy.empathyRates.insert(empathy.empathyRates.end(), 1, rate);
             }
-            else if (Reader.is_value("group"))
+            else if (reader.IsValue("group"))
             {
-                pub::Reputation::GetReputationGroup(Group, Reader.get_value_string());
+                pub::Reputation::GetReputationGroup(group, reader.GetValueString());
             }
-            else if (Reader.is_value("event"))
+            else if (reader.IsValue("event"))
             {
-                char const* Event = Reader.get_value_string(0);
-                int Index;
-                if (_stricmp(Event, "object_destruction") == 0)
-                    Index = FactionEventObjectDestruction;
-                else if (_stricmp(Event, "random_mission_success") == 0)
-                    Index = FactionEventRandomMissionSuccess;
-                else if (_stricmp(Event, "random_mission_failure") == 0)
-                    Index = FactionEventRandomMissionFailure;
-                else if (_stricmp(Event, "random_mission_abortion") == 0)
-                    Index = FactionEventRandomMissionAbortion;
+                char const* event = reader.GetValueString(0);
+                int index;
+                if (_stricmp(event, "object_destruction") == 0)
+                    index = FACTION_EVENT_OBJECT_DESTRUCTION;
+                else if (_stricmp(event, "random_mission_success") == 0)
+                    index = FACTION_EVENT_RANDOM_MISSION_SUCCESS;
+                else if (_stricmp(event, "random_mission_failure") == 0)
+                    index = FACTION_EVENT_RANDOM_MISSION_FAILURE;
+                else if (_stricmp(event, "random_mission_abortion") == 0)
+                    index = FACTION_EVENT_RANDOM_MISSION_ABORTION;
                 else
                     continue;
-                Empathy.EventRates[Index] = Reader.get_value_float(1);
+                empathy.eventRates[index] = reader.GetValueFloat(1);
             }
         }
 
         // FUN_06f55a00. Retail's sort algorithm is kept because it fixes the order of equal
         // rates, which GetFactionHostileGroups exposes.
-        if (!Empathy.EmpathyRates.empty())
+        if (!empathy.empathyRates.empty())
         {
-            FFactionEmpathyRate* First = &Empathy.EmpathyRates[0];
-            ContentSort(First, First + Empathy.EmpathyRates.size(), &EmpathyRateLess);
+            FactionEmpathyRate* first = &empathy.empathyRates[0];
+            ContentSort(first, first + empathy.empathyRates.size(), &EmpathyRateLess);
         }
 
-        GFactionEmpathy.insert(std::make_pair(Group, Empathy));
+        g_FactionEmpathy.insert(std::make_pair(group, empathy));
     }
 }
 
 // FUN_06f506a0.
 void __cdecl UnloadFactionProps()
 {
-    GFactionProps.clear();
+    g_FactionProps.clear();
 }
 
 // FUN_06f50ed0.
 void __cdecl UnloadFactionEmpathy()
 {
-    GFactionEmpathy.clear();
+    g_FactionEmpathy.clear();
 }
 
 // ---------------------------------------------------------------------------------------
@@ -963,27 +963,27 @@ void __cdecl UnloadFactionEmpathy()
 // ---------------------------------------------------------------------------------------
 
 // FUN_06f50650.
-FFactionProps* __cdecl GetFactionProps(unsigned int const* Group)
+CFactionProps* __cdecl GetFactionProps(unsigned int const* group)
 {
-    FFactionPropsMap::iterator It = GFactionProps.find(*Group);
-    if (It == GFactionProps.end())
+    FactionPropsMap::iterator it = g_FactionProps.find(*group);
+    if (it == g_FactionProps.end())
         return nullptr;
-    return &It->second;
+    return &it->second;
 }
 
 // FUN_06f51370.
-FFactionNames* __cdecl GetFactionNames(unsigned int const* Group)
+FactionNames* __cdecl GetFactionNames(unsigned int const* group)
 {
-    FFactionNamesMap::iterator It = GFactionNames.find(*Group);
-    if (It == GFactionNames.end())
+    FactionNamesMap::iterator it = g_FactionNames.find(*group);
+    if (it == g_FactionNames.end())
         return nullptr;
-    return &It->second;
+    return &it->second;
 }
 
 // FUN_06f50760.
 std::vector<unsigned int>* __cdecl GetFactionGroups()
 {
-    return &GFactionGroups;
+    return &g_FactionGroups;
 }
 
 // ---------------------------------------------------------------------------------------
@@ -991,68 +991,68 @@ std::vector<unsigned int>* __cdecl GetFactionGroups()
 // ---------------------------------------------------------------------------------------
 
 // FUN_06f50c50.
-void __cdecl ApplyFactionReputationChange(int VibeHandle, float Delta, unsigned int Group,
-                                          bool bEmpathy)
+void __cdecl ApplyFactionReputationChange(int vibeHandle, float delta, unsigned int group,
+                                          bool empathy)
 {
     // x87: unordered does not return.
-    if (Delta == 0.0f)
+    if (delta == 0.0f)
         return;
-    if (Group == 0xFFFFFFFF)
+    if (group == 0xFFFFFFFF)
         return;
 
     // The out value is zeroed once; later reads reuse it.
-    float Reputation = 0.0f;
-    pub::Reputation::GetReputation(VibeHandle, Group, Reputation);
-    float Clamped = ClampFactionReputation((double)Reputation +
-                                           (double)Delta);
-    pub::Reputation::SetReputation(VibeHandle, Group, Clamped);
+    float reputation = 0.0f;
+    pub::Reputation::GetReputation(vibeHandle, group, reputation);
+    float clamped = ClampFactionReputation((double)reputation +
+                                           (double)delta);
+    pub::Reputation::SetReputation(vibeHandle, group, clamped);
 
-    if (!bEmpathy)
+    if (!empathy)
         return;
 
-    FFactionEmpathyMap::iterator Entry = GFactionEmpathy.find(Group);
-    if (Entry == GFactionEmpathy.end())
+    FactionEmpathyMap::iterator entry = g_FactionEmpathy.find(group);
+    if (entry == g_FactionEmpathy.end())
         return;
-    for (std::vector<FFactionEmpathyRate>::iterator It = Entry->second.EmpathyRates.begin();
-         It != Entry->second.EmpathyRates.end(); ++It)
+    for (std::vector<FactionEmpathyRate>::iterator it = entry->second.empathyRates.begin();
+         it != entry->second.empathyRates.end(); ++it)
     {
-        pub::Reputation::GetReputation(VibeHandle, It->Group, Reputation);
-        double const Sum = (double)Delta * (double)It->Rate +
-                           (double)Reputation;
-        Clamped = ClampFactionReputation(Sum);
-        pub::Reputation::SetReputation(VibeHandle, It->Group, Clamped);
+        pub::Reputation::GetReputation(vibeHandle, it->group, reputation);
+        double const sum = (double)delta * (double)it->rate +
+                           (double)reputation;
+        clamped = ClampFactionReputation(sum);
+        pub::Reputation::SetReputation(vibeHandle, it->group, clamped);
     }
 }
 
 // FUN_06f50e10.
-void __cdecl GetFactionHostileGroups(unsigned int Group, unsigned int* Out, unsigned int Count)
+void __cdecl GetFactionHostileGroups(unsigned int group, unsigned int* out, unsigned int count)
 {
-    FFactionEmpathyMap::iterator Entry = GFactionEmpathy.find(Group);
-    if (Entry == GFactionEmpathy.end())
+    FactionEmpathyMap::iterator entry = g_FactionEmpathy.find(group);
+    if (entry == g_FactionEmpathy.end())
         return;
 
     // The list position only moves past a negative rate, so the first rate at or above zero
     // ends the run.
-    std::vector<FFactionEmpathyRate>::iterator It = Entry->second.EmpathyRates.begin();
-    for (unsigned int Index = 0; Index < Count; ++Index)
+    std::vector<FactionEmpathyRate>::iterator it = entry->second.empathyRates.begin();
+    for (unsigned int index = 0; index < count; ++index)
     {
-        if (It != Entry->second.EmpathyRates.end() && It->Rate < 0.0f)
+        if (it != entry->second.empathyRates.end() && it->rate < 0.0f)
         {
-            Out[Index] = It->Group;
-            ++It;
+            out[index] = it->group;
+            ++it;
         }
         else
         {
-            Out[Index] = 0xFFFFFFFF;
+            out[index] = 0xFFFFFFFF;
         }
     }
 }
 
 // FUN_06f50f90.
-float __cdecl GetFactionEventRate(unsigned int Group, int Event)
+float __cdecl GetFactionEventRate(unsigned int group, int event)
 {
-    FFactionEmpathyMap::iterator Entry = GFactionEmpathy.find(Group);
-    if (Entry == GFactionEmpathy.end())
+    FactionEmpathyMap::iterator entry = g_FactionEmpathy.find(group);
+    if (entry == g_FactionEmpathy.end())
         return 0.0f;
-    return Entry->second.EventRates[Event];
+    return entry->second.eventRates[event];
 }

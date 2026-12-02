@@ -10,7 +10,7 @@
 // FUN_0056d340 scalar deleting dtor), IUIPage face (+0x7c) 0x00575ce0, Event::Handler face
 // (+0x80) 0x0056d310.
 //
-// CharSelDesc / CharSelTime are UIListBox (WINFACTORY<UIListBox> FUN_0059c810 builds ListBox
+// m_CharSelDesc / m_CharSelTime are UIListBox (WINFACTORY<UIListBox> FUN_0059c810 builds ListBox
 // FUN_005a2100, vftable 0x005e5cb4), so the page's raw +0x88c..+0x8ac writes are ListBox fields
 // (list_box.h).
 //
@@ -23,105 +23,105 @@
 // byte layout (see page_options.h), so the members keep only the order.
 
 #include "common_text.h"         // RenderDisplayList
-#include "server_characterset.h" // CHARACTER_ID, CCharacterSet::CharacterInfo
+#include "server_characterset.h" // CHARACTER_ID, CharacterSet::CharacterInfo
 #include "Interface/UIPage/ui_page.h"
 #include "Interface/UIPage/ui_page_desc.h"
 
 #include <string>
 #include <vector>
 
-class UiListBox;
-class UiRichTextWin;
-class UiScroll;
-class UiTextMsgButton;
+class CUIListBox;
+class CUIRichTextWin;
+class CUIScroll;
+class CUITextMsgButton;
 
 // One row of the page's list (0x24 bytes in retail; constructor FUN_0056d4b0, destructor
 // FUN_00487c30, folded for every {dword, wstring, wstring} record).
-struct FCharSelectSingleEntry
+struct CharSelectSingleEntry
 {
-    CCharacterSet::CharacterInfo* Info; // +0x00 -- the G_LoginMgr record (FUN_005aaca0)
-    std::wstring Name;                  // +0x04 -- NnLoadSaveEntryText(Info) (FUN_00488b70)
-    std::wstring Time;                  // +0x14 -- filetime_to_wstring(Info +0x228)
+    CharacterSet::CharacterInfo* info; // +0x00 -- the g_LoginMgr record (FUN_005aaca0)
+    std::wstring name;                  // +0x04 -- NNLoadSaveEntryText(Info) (FUN_00488b70)
+    std::wstring time;                  // +0x14 -- filetime_to_wstring(Info +0x228)
 };
 
-// The button commands PageCharacterSelectSingle::ProcessMessage receives with kWinMsgCommand.
-enum ECharSelectSingleCommand
+// The button commands PageCharacterSelectSingle::ProcessMessage receives with WIN_MSG_COMMAND.
+enum CharSelectSingleCommand
 {
-    kCharSelectSingleCmdDelete = 0x3002,
-    kCharSelectSingleCmdLoad = 0x3003,
-    kCharSelectSingleCmdMainMenu = 0x300c
+    CHAR_SELECT_SINGLE_CMD_DELETE = 0x3002,
+    CHAR_SELECT_SINGLE_CMD_LOAD = 0x3003,
+    CHAR_SELECT_SINGLE_CMD_MAIN_MENU = 0x300c
 };
 
-class PageCharacterSelectSingle : public UIPage::MasterWin
+class CPageCharacterSelectSingle : public UIPage::CMasterWin
 {
 public:
     // FUN_0056b050.
-    PageCharacterSelectSingle();
+    CPageCharacterSelectSingle();
     // FUN_0056d360.
-    ~PageCharacterSelectSingle() override;
+    ~CPageCharacterSelectSingle() override;
 
     // slot 9 LAB_0056b330 (RET 8).
-    bool Create(Win3D* NewParent, void* Payload) override;
+    bool Create(CWin3D* newParent, void* payload) override;
     // slot 10 LAB_0056b240.
     void Destroy() override;
     // slot 11 FUN_0056ce30.
     void Update() override;
     // slot 23 LAB_0056c360 (RET 0xc).
-    bool ProcessMessage(unsigned Msg, unsigned A, unsigned B) override;
+    bool ProcessMessage(unsigned msg, unsigned a, unsigned b) override;
     // Event::Handler face (+0x80) slot 0 LAB_0056d310 (RET 4).
-    bool OnEvent(unsigned MsgId) override;
+    bool OnEvent(unsigned msgID) override;
 
-    FUiPageDesc Desc;                     // +0x8c  -- DAT_0067ae9c, EnterState case 18 loads it
-    int Result;                           // +0xb4  -- DAT_0067aec4: the next IntroFocus state
-    UiRichTextWin* CharacterMoney;        // +0xb8  -- "CharacterMoney"
-    UiRichTextWin* CharacterRank;         // +0xbc  -- "CharacterRank"
-    UiRichTextWin* CharacterLocation;     // +0xc0  -- "CharacterLocation"
-    UiRichTextWin* CharacterShip;         // +0xc4  -- "CharacterShip"
-    UiTextMsgButton* LoadCharacter;       // +0xc8  -- "LoadCharacter" (command 0x3003)
-    UiTextMsgButton* DeleteCharacter;     // +0xcc  -- "DeleteCharacter" (command 0x3002)
-    UiTextMsgButton* MainMenu;            // +0xd0  -- "MainMenu" (command 0x300c)
-    UiScroll* CharScroll;                 // +0xd4  -- "CharScroll"
-    UiListBox* CharSelDesc;               // +0xd8  -- "CharSelDesc"
-    UiListBox* CharSelTime;               // +0xdc  -- "CharSelTime"
-    UiRichTextWin* MoneyLabel;            // +0xe0  -- "MoneyLabel"
-    UiRichTextWin* RankLabel;             // +0xe4  -- "RankLabel"
-    UiRichTextWin* LocationLabel;         // +0xe8  -- "LocationLabel"
-    UiRichTextWin* ShipLabel;             // +0xec  -- "ShipLabel"
-    UiRichTextWin* ScreenTitle;           // +0xf0  -- "ScreenTitle"
+    UIPageDesc m_Desc;                     // +0x8c  -- DAT_0067ae9c, EnterState case 18 loads it
+    int m_Result;                           // +0xb4  -- DAT_0067aec4: the next IntroFocus state
+    CUIRichTextWin* m_CharacterMoney;        // +0xb8  -- "m_CharacterMoney"
+    CUIRichTextWin* m_CharacterRank;         // +0xbc  -- "m_CharacterRank"
+    CUIRichTextWin* m_CharacterLocation;     // +0xc0  -- "m_CharacterLocation"
+    CUIRichTextWin* m_CharacterShip;         // +0xc4  -- "m_CharacterShip"
+    CUITextMsgButton* m_LoadCharacter;       // +0xc8  -- "m_LoadCharacter" (command 0x3003)
+    CUITextMsgButton* m_DeleteCharacter;     // +0xcc  -- "DeleteCharacter" (command 0x3002)
+    CUITextMsgButton* m_MainMenu;            // +0xd0  -- "m_MainMenu" (command 0x300c)
+    CUIScroll* m_CharScroll;                 // +0xd4  -- "m_CharScroll"
+    CUIListBox* m_CharSelDesc;               // +0xd8  -- "m_CharSelDesc"
+    CUIListBox* m_CharSelTime;               // +0xdc  -- "m_CharSelTime"
+    CUIRichTextWin* m_MoneyLabel;            // +0xe0  -- "m_MoneyLabel"
+    CUIRichTextWin* m_RankLabel;             // +0xe4  -- "m_RankLabel"
+    CUIRichTextWin* m_LocationLabel;         // +0xe8  -- "m_LocationLabel"
+    CUIRichTextWin* m_ShipLabel;             // +0xec  -- "m_ShipLabel"
+    CUIRichTextWin* m_ScreenTitle;           // +0xf0  -- "m_ScreenTitle"
     // +0xf4..+0x104 -- the five StaticControls EnterState case 18 builds under the page
     // (DAT_0067af04..DAT_0067af14): three "bImg" FRONT_button.cmp, "bigBox" and "smallBox".
     // The constructor does not write them (the static object starts zeroed).
-    Win3D* ButtonImages[3];               // +0xf4
-    Win3D* BigBox;                        // +0x100
-    Win3D* SmallBox;                      // +0x104
-    double SlideT;                        // +0x108 -- ctor 1.0, Create -2.0; 0..2 in, 0..-0.5 out
-    unsigned char bLeaving;               // +0x110
-    int LeaveDirection;                   // +0x114 -- ctor -1; 1 load, 0 main menu
-    CHARACTER_ID SelectedCharacter;       // +0x118 -- DAT_0067af28: poll 8 hands it on
-    unsigned char bDeletePending;         // +0x318 -- the delete confirm box is open
-    unsigned char bCharacterChosen;       // +0x319 -- the load sequence picked one
-    RenderDisplayList MoneyLabelText;     // +0x31c -- IDS 0x594
-    RenderDisplayList RankLabelText;      // +0x328 -- IDS 0x5ec
-    RenderDisplayList LocationLabelText;  // +0x334 -- IDS 0x593
-    RenderDisplayList ShipLabelText;      // +0x340 -- IDS 0x591
-    RenderDisplayList TitleText;          // +0x34c -- IDS 0x4f5
-    std::vector<FCharSelectSingleEntry> Entries; // +0x358
-    unsigned char bLoadRequested;         // +0x368 -- DAT_0067b178: IntroFocus poll 8 reads it
-    unsigned char bIntroBaseLeft;         // +0x369 -- DAT_0067b179: IntroFocus poll 8 sets it
+    CWin3D* m_ButtonImages[3];               // +0xf4
+    CWin3D* m_BigBox;                        // +0x100
+    CWin3D* m_SmallBox;                      // +0x104
+    double m_SlideT;                        // +0x108 -- ctor 1.0, Create -2.0; 0..2 in, 0..-0.5 out
+    unsigned char m_Leaving;               // +0x110
+    int m_LeaveDirection;                   // +0x114 -- ctor -1; 1 load, 0 main menu
+    CharacterID m_SelectedCharacter;       // +0x118 -- DAT_0067af28: poll 8 hands it on
+    unsigned char m_DeletePending;         // +0x318 -- the delete confirm box is open
+    unsigned char m_CharacterChosen;       // +0x319 -- the load sequence picked one
+    RenderDisplayList m_MoneyLabelText;     // +0x31c -- IDS 0x594
+    RenderDisplayList m_RankLabelText;      // +0x328 -- IDS 0x5ec
+    RenderDisplayList m_LocationLabelText;  // +0x334 -- IDS 0x593
+    RenderDisplayList m_ShipLabelText;      // +0x340 -- IDS 0x591
+    RenderDisplayList m_TitleText;          // +0x34c -- IDS 0x4f5
+    std::vector<CharSelectSingleEntry> m_Entries; // +0x358
+    unsigned char m_LoadRequested;         // +0x368 -- DAT_0067b178: IntroFocus poll 8 reads it
+    unsigned char m_IntroBaseLeft;         // +0x369 -- DAT_0067b179: IntroFocus poll 8 sets it
 
 private:
-    // FUN_0056bd10 -- the scroll bar only when CharSelDesc holds more than 20 rows.
+    // FUN_0056bd10 -- the scroll bar only when m_CharSelDesc holds more than 20 rows.
     void UpdateScrollVisibility();
     // FUN_0056bd40 (RET 4) -- the four value windows from Info, or "-" with Load / Delete off.
-    void ShowDetails(CCharacterSet::CharacterInfo const* Info);
+    void ShowDetails(CharacterSet::CharacterInfo const* info);
     // FUN_0056cb40 -- the roster (all but the restart save) into Entries and both lists.
     void RefillLists();
     // The leave sequence retail inlines three times in ProcessMessage.
-    void BeginLeave(int Direction);
+    void BeginLeave(int direction);
 
-    PageCharacterSelectSingle(PageCharacterSelectSingle const&) = delete;
-    PageCharacterSelectSingle& operator=(PageCharacterSelectSingle const&) = delete;
+    CPageCharacterSelectSingle(CPageCharacterSelectSingle const&) = delete;
+    CPageCharacterSelectSingle& operator=(CPageCharacterSelectSingle const&) = delete;
 };
 
 // DAT_0067ae10.
-PageCharacterSelectSingle& GetPageCharacterSelectSingle();
+CPageCharacterSelectSingle& GetPageCharacterSelectSingle();

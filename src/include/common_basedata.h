@@ -13,7 +13,7 @@
 #include <list>
 #include <map>
 
-class INI_Reader;
+class INIReader;
 
 // ---------------------------------------------------------------------------
 // Market / bases
@@ -41,9 +41,9 @@ class INI_Reader;
 // ---------------------------------------------------------------------------
 enum TransactionType
 {
-    TransactionBuyAndSell = 0,      // base both sells it and buys it
-    TransactionDemandOnly = 1,      // base buys it only
-    TransactionSaleOnly = 2,        // base sells it only
+    TRANSACTION_BUY_AND_SELL = 0,      // base both sells it and buys it
+    TRANSACTION_DEMAND_ONLY = 1,      // base buys it only
+    TRANSACTION_SALE_ONLY = 2,        // base sells it only
 };
 
 // ---------------------------------------------------------------------------
@@ -88,16 +88,16 @@ struct COMMON_API MarketGoodInfo
 
     MarketGoodInfo();
 
-    unsigned GoodId;                // +0x00
-    float Price;                    // +0x04  nominal * INI index 6, ftol'd
-    int MinInventory;               // +0x08  INI index 3, default 0
+    unsigned goodID;                // +0x00
+    float price;                    // +0x04  nominal * INI index 6, ftol'd
+    int minInventory;               // +0x08  INI index 3, default 0
     // +0x0c: the MarketGood value after the minimum
     // stock (index 3 -> +0x08), and freelancer.exe stocks a market entry only when the
     // minimum is nonzero and this is positive (0x00437ebd..0x00437ecb).
-    int MaxInventory;               // +0x0c  INI index 4, default 0
-    TransactionType Type;           // +0x10  INI index 5, default 0
-    float MinLevel;                 // +0x14  INI index 1, default 0.0
-    float MinRep;                   // +0x18  INI index 2, default -1.0
+    int maxInventory;               // +0x0c  INI index 4, default 0
+    TransactionType type;           // +0x10  INI index 5, default 0
+    float minLevel;                 // +0x14  INI index 1, default 0.0
+    float minRep;                   // +0x18  INI index 2, default -1.0
 };
 
 // Retail sizeof 0x30: +0x00 BaseId, +0x04 start room, +0x08 price_variance, +0x0c
@@ -109,43 +109,43 @@ class COMMON_API BaseData
 {
 public:
     BaseData();
-    BaseData(BaseData const& Other) = default;
+    BaseData(BaseData const& other) = default;
     ~BaseData();
-    BaseData& operator=(BaseData const& Other) = default;
+    BaseData& operator=(BaseData const& other) = default;
 
-    unsigned get_base_id() const;
-    float get_price_variance() const;
-    float get_ship_repair_cost() const;
-    unsigned get_start_location() const;
+    unsigned GetBaseID() const;
+    float GetPriceVariance() const;
+    float GetShipRepairCost() const;
+    unsigned GetStartLocation() const;
     // .text:06261dc0: LEA EAX,[this+0x10] -- the market map.
-    std::map<unsigned, MarketGoodInfo> const* get_market() const;
+    std::map<unsigned, MarketGoodInfo> const* GetMarket() const;
     // .text:06261dd0 (both names, ICF): LEA EAX,[this+0x24] -- the room list.
-    std::list<RoomData*>* get_room_data_list();
-    std::list<RoomData*> const* get_const_room_data_list() const;
-    void read_from_ini(char const* RelPath, unsigned BaseId);
+    std::list<RoomData*>* GetRoomDataList();
+    std::list<RoomData*> const* GetConstRoomDataList() const;
+    void ReadFromINI(char const* relPath, unsigned baseID);
     // 0x06264b60 ?set_market_good@BaseData@@QAEXIHHW4TransactionType@@MMM@Z.
     // Parameter order read off the record writes: param 5 is the price multiplier
     // (.text:06264bdb FMUL [ESP+param_5]), param 6 lands at record+0x14 (.text:06264c71)
     // and param 7 at record+0x18 (.text:06264c35).
-    void set_market_good(unsigned GoodId, int MinInventory, int MaxInventory,
-                         TransactionType Type, float PriceMult, float MinLevel,
-                         float MinRep);
+    void SetMarketGood(unsigned goodID, int minInventory, int maxInventory,
+                         TransactionType type, float priceMult, float minLevel,
+                         float minRep);
 
 private:
     // 0x06264d80 -- [Base]/[BaseInfo] block: start_room, price_variance, ship_repair_cost.
-    void read_Base_block(INI_Reader* Reader);
+    void ReadBaseBlock(INIReader* reader);
     // 0x06264ea0 -- [Room] block: allocates and appends one RoomData from nickname/file.
-    void read_Room_block(INI_Reader* Reader);
+    void ReadRoomBlock(INIReader* reader);
 
 public:
 
-    unsigned BaseId;                // +0x00
-    unsigned StartRoomId;           // +0x04
-    float PriceVariance;            // +0x08
-    float ShipRepairCost;           // +0x0c default 0.33
-    std::map<unsigned, MarketGoodInfo> Market; // +0x10
+    unsigned m_BaseID;                // +0x00
+    unsigned m_StartRoomID;           // +0x04
+    float m_PriceVariance;            // +0x08
+    float m_ShipRepairCost;           // +0x0c default 0.33
+    std::map<unsigned, MarketGoodInfo> m_Market; // +0x10
     // Retail +0x24: std::list<RoomData*> (the mangled return type of get_room_data_list).
-    std::list<RoomData*> Rooms;
+    std::list<RoomData*> m_Rooms;
 };
 
 // Retail sizeof 0x34: +0x00 list<BaseData*>, +0x0c map base id -> BaseData*, +0x20 map room
@@ -155,27 +155,27 @@ class COMMON_API BaseDataList
 {
 public:
     BaseDataList();
-    BaseDataList(BaseDataList const& Other) = default;
+    BaseDataList(BaseDataList const& other) = default;
     ~BaseDataList();
-    BaseDataList& operator=(BaseDataList const& Other) = default;
+    BaseDataList& operator=(BaseDataList const& other) = default;
 
-    void load();
-    void load_market_data(char const* RelPath);
-    BaseData* get_base_data(unsigned BaseId) const;
-    RoomData* get_room_data(unsigned RoomId) const;
-    RoomData* get_unloaded_room_data(unsigned RoomId) const;
+    void Load();
+    void LoadMarketData(char const* relPath);
+    BaseData* GetBaseData(unsigned baseID) const;
+    RoomData* GetRoomData(unsigned roomID) const;
+    RoomData* GetUnloadedRoomData(unsigned roomID) const;
     // .text:06261260 (both names, ICF): MOV EAX,this -- the base list sits at +0x00.
-    std::list<BaseData*>* get_base_data_list();
-    std::list<BaseData*> const* get_const_base_data_list() const;
+    std::list<BaseData*>* GetBaseDataList();
+    std::list<BaseData*> const* GetConstBaseDataList() const;
 
 private:
     // Retail +0x00: std::list<BaseData*> (the mangled return type of get_base_data_list).
-    std::list<BaseData*> Bases;
-    std::map<unsigned, BaseData*> ById;      // +0x0c
-    std::map<unsigned, RoomData*> RoomById;  // +0x20
+    std::list<BaseData*> m_Bases;
+    std::map<unsigned, BaseData*> m_ByID;      // +0x0c
+    std::map<unsigned, RoomData*> m_RoomByID;  // +0x20
 };
 
-COMMON_API void __cdecl BaseDataList_load();
-COMMON_API void __cdecl BaseDataList_load_market_data(char const* RelPath);
-COMMON_API void __cdecl BaseDataList_destroy();
-COMMON_API BaseDataList* __cdecl BaseDataList_get();
+COMMON_API void __cdecl BaseDataListLoad();
+COMMON_API void __cdecl BaseDataListLoadMarketData(char const* relPath);
+COMMON_API void __cdecl BaseDataListDestroy();
+COMMON_API BaseDataList* __cdecl BaseDataListGet();

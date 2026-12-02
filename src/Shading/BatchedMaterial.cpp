@@ -1,10 +1,10 @@
-// BatchedMaterial: the material wrapper that forwards to a queued inner material and records its
-// batch bin. FBatchedFace is the IBatchedMaterial face, FBatchedController the controlling
-// unknown and FBatchedMaterial the material itself.
+// g_BatchedMaterial: the material wrapper that forwards to a queued inner material and records its
+// batch bin. CBatchedFace is the IBatchedMaterial face, CBatchedController the controlling
+// unknown and CBatchedMaterial the material itself.
 //
 // The classes are declared in Material.h; the other material classes are in Material.cpp.
 //
-// Retail: Shading.dll, Src\Shading\Materials\BatchedMaterial.cpp.
+// Retail: Shading.dll, Src\Shading\Materials\g_BatchedMaterial.cpp.
 
 #include "Material.h"
 #include "bit_cast.h"
@@ -19,411 +19,411 @@
 #include <cstring>
 #include <string>
 
-FBatchedFace::FBatchedFace() {}
+CBatchedFace::CBatchedFace() {}
 
-FBatchedMaterial* FBatchedFace::OwnerFromThis()
+CBatchedMaterial* CBatchedFace::OwnerFromThis()
 {
-    return reinterpret_cast<FBatchedMaterial*>(((unsigned char*)this -
-                                               offsetof(FBatchedMaterial, Batched)));
+    return reinterpret_cast<CBatchedMaterial*>(((unsigned char*)this -
+                                               offsetof(CBatchedMaterial, m_Batched)));
 }
 
-GENRESULT DACOM_API FBatchedFace::QueryInterface(const char* Iid, void** Out)
+Genresult DACOM_API CBatchedFace::QueryInterface(const char* iid, void** out)
 {
-    FBatchedMaterial* Owner = OwnerFromThis();
-    if (Owner == nullptr)
+    CBatchedMaterial* owner = OwnerFromThis();
+    if (owner == nullptr)
         return GR_INTERFACE_UNSUPPORTED;
-    return Owner->QueryInterface(Iid, Out);
+    return owner->QueryInterface(iid, out);
 }
 
-unsigned long DACOM_API FBatchedFace::AddRef()
+unsigned long DACOM_API CBatchedFace::AddRef()
 {
-    FBatchedMaterial* Owner = OwnerFromThis();
-    return Owner->AddRef();
+    CBatchedMaterial* owner = OwnerFromThis();
+    return owner->AddRef();
 }
 
-unsigned long DACOM_API FBatchedFace::Release()
+unsigned long DACOM_API CBatchedFace::Release()
 {
-    FBatchedMaterial* Owner = OwnerFromThis();
-    return Owner->Release();
+    CBatchedMaterial* owner = OwnerFromThis();
+    return owner->Release();
 }
 
-GENRESULT DACOM_API FBatchedFace::CreateInnerMaterial(void* Name)
+Genresult DACOM_API CBatchedFace::CreateInnerMaterial(void* name)
 {
     // LAB_06eb4380: retained controller and borrowed public material are distinct.
-    FBatchedMaterial* Owner = OwnerFromThis();
-    if (Owner->InnerController != nullptr)
+    CBatchedMaterial* owner = OwnerFromThis();
+    if (owner->m_InnerController != nullptr)
     {
-        Owner->InnerController->Release();
-        Owner->InnerController = nullptr;
+        owner->m_InnerController->Release();
+        owner->m_InnerController = nullptr;
     }
-    FMaterialAggregateDesc Desc = {};
-    Desc.Size = sizeof(Desc);
-    Desc.NameAt4 = (const char*)Name;
-    Desc.OuterAt8 = this;
-    Desc.InnerOutAtC = (void**)(&Owner->InnerController);
-    Desc.ExtraAt10 = nullptr;
-    void* Created = nullptr;
-    const GENRESULT Result = DACOM_Acquire()->CreateInstance(reinterpret_cast<AGGDESC*>(&Desc), &Created);
-    if (Result >= 0)
+    MaterialAggregateDesc desc = {};
+    desc.size = sizeof(desc);
+    desc.nameAt4 = (const char*)name;
+    desc.outerAt8 = this;
+    desc.innerOutAtC = (void**)(&owner->m_InnerController);
+    desc.extraAt10 = nullptr;
+    void* created = nullptr;
+    const Genresult result = DACOM_Acquire()->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), &created);
+    if (result >= 0)
     {
-        if (Owner->InnerController->QueryInterface(Iids::Material,
-                                                   (void**)(&Owner->Inner)) >= 0)
+        if (owner->m_InnerController->QueryInterface(Iids::g_Material,
+                                                   (void**)(&owner->m_Inner)) >= 0)
         {
             // Public QI added a reference to this wrapper; retain only inner controller.
-            Owner->Inner->Release();
+            owner->m_Inner->Release();
         }
-        else if (Created != nullptr)
+        else if (created != nullptr)
         {
-            (static_cast<IDAComponent*>(Created))->Release();
+            (static_cast<IDAComponent*>(created))->Release();
         }
     }
     else
     {
-        char Message[8192];
-        std::sprintf(Message, "Batched material references invalid super type (%s)\n",
-                     (const char*)Name);
-        FDUMP(kFdumpNotice, "%s(%d) : NOTICE:General:%s",
+        char message[8192];
+        std::sprintf(message, "Batched material references invalid super type (%s)\n",
+                     (const char*)name);
+        g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s",
               "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Shading\\Materials\\BatchedMaterial.cpp", 0x159,
-              Message);
+              message);
     }
     return GR_OK;
 }
 
-GENRESULT DACOM_API FBatchedFace::SetBatchBin(void* Value)
+Genresult DACOM_API CBatchedFace::SetBatchBin(void* value)
 {
-    FBatchedMaterial* Owner = OwnerFromThis();
-    Owner->BatchBin = (unsigned long)Value;
+    CBatchedMaterial* owner = OwnerFromThis();
+    owner->m_BatchBin = (unsigned long)value;
     return GR_OK;
 }
 
-GENRESULT DACOM_API FBatchedFace::GetBatchBin(void** Out)
+Genresult DACOM_API CBatchedFace::GetBatchBin(void** out)
 {
-    FBatchedMaterial* Owner = OwnerFromThis();
-    *Out = (void*)(Owner->BatchBin);
+    CBatchedMaterial* owner = OwnerFromThis();
+    *out = (void*)(owner->m_BatchBin);
     return GR_OK;
 }
 
-GENRESULT DACOM_API FBatchedFace::Bind(FMaterialSubmitContext* Context)
+Genresult DACOM_API CBatchedFace::Bind(MaterialSubmitContext* context)
 {
-    IMaterial* Inner = OwnerFromThis() != nullptr ? OwnerFromThis()->InnerMaterial() : nullptr;
-    if (Inner == nullptr)
+    IMaterial* inner = OwnerFromThis() != nullptr ? OwnerFromThis()->InnerMaterial() : nullptr;
+    if (inner == nullptr)
         return GR_GENERIC;
-    return Inner->Bind(Context);
+    return inner->Bind(context);
 }
 
-GENRESULT DACOM_API FBatchedFace::Teardown(FMaterialSubmitContext* Context)
+Genresult DACOM_API CBatchedFace::Teardown(MaterialSubmitContext* context)
 {
-    IMaterial* Inner = OwnerFromThis() != nullptr ? OwnerFromThis()->InnerMaterial() : nullptr;
-    if (Inner == nullptr)
+    IMaterial* inner = OwnerFromThis() != nullptr ? OwnerFromThis()->InnerMaterial() : nullptr;
+    if (inner == nullptr)
         return GR_GENERIC;
-    return Inner->Teardown(Context);
+    return inner->Teardown(context);
 }
 
-GENRESULT DACOM_API FBatchedFace::Submit(FMaterialSubmitContext* Context, unsigned long PrimType, unsigned long Start,
-                                        unsigned long Count, unsigned long IbStart, unsigned long IndexSpan,
-                                        unsigned long Flags)
+Genresult DACOM_API CBatchedFace::Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
+                                        unsigned long count, unsigned long ibStart, unsigned long indexSpan,
+                                        unsigned long flags)
 {
-    IMaterial* Inner = OwnerFromThis()->InnerMaterial();
-    if (Inner == nullptr)
+    IMaterial* inner = OwnerFromThis()->InnerMaterial();
+    if (inner == nullptr)
         return GR_GENERIC;
-    return Inner->Submit(Context, PrimType, Start, Count, IbStart, IndexSpan, Flags);
+    return inner->Submit(context, primType, start, count, ibStart, indexSpan, flags);
 }
 
-FBatchedMaterial::FBatchedMaterial()
-    : BatchBin(0xFFFFFFFF), InnerController(nullptr), Inner(nullptr), Batcher(nullptr), RefCount(1), Outer(nullptr)
+CBatchedMaterial::CBatchedMaterial()
+    : m_BatchBin(0xFFFFFFFF), m_InnerController(nullptr), m_Inner(nullptr), m_Batcher(nullptr), m_RefCount(1), m_Outer(nullptr)
 {
 }
 
-FBatchedMaterial::~FBatchedMaterial() noexcept(false)
+CBatchedMaterial::~CBatchedMaterial() noexcept(false)
 {
     // FUN_06eb3e50: release the factory controller, then clear the borrowed face.
-    if (InnerController != nullptr)
+    if (m_InnerController != nullptr)
     {
-        InnerController->Release();
-        InnerController = nullptr;
+        m_InnerController->Release();
+        m_InnerController = nullptr;
     }
-    Inner = nullptr;
+    m_Inner = nullptr;
 }
 
-IMaterial* FBatchedMaterial::InnerMaterial() const
+IMaterial* CBatchedMaterial::InnerMaterial() const
 {
-    return Inner;
+    return m_Inner;
 }
 
-static_assert(offsetof(FBatchedMaterial, Batched) == 0x04, "IBatchedMaterial +4");
-static_assert(offsetof(FBatchedMaterial, BatchBin) == 0x08, "BatchBin +8");
-static_assert(offsetof(FBatchedMaterial, InnerController) == 0x0C, "retained controller +C");
-static_assert(offsetof(FBatchedMaterial, Inner) == 0x10, "inner IMaterial +10");
-static_assert(offsetof(FBatchedMaterial, Batcher) == 0x14, "batcher +14");
+static_assert(offsetof(CBatchedMaterial, m_Batched) == 0x04, "IBatchedMaterial +4");
+static_assert(offsetof(CBatchedMaterial, m_BatchBin) == 0x08, "BatchBin +8");
+static_assert(offsetof(CBatchedMaterial, m_InnerController) == 0x0C, "retained controller +C");
+static_assert(offsetof(CBatchedMaterial, m_Inner) == 0x10, "inner IMaterial +10");
+static_assert(offsetof(CBatchedMaterial, m_Batcher) == 0x14, "batcher +14");
 
-FBatchedMaterial* FBatchedController::OwnerFromThis()
+CBatchedMaterial* CBatchedController::OwnerFromThis()
 {
-    return reinterpret_cast<FBatchedMaterial*>(((unsigned char*)this -
-                                               offsetof(FBatchedMaterial, Controller)));
+    return reinterpret_cast<CBatchedMaterial*>(((unsigned char*)this -
+                                               offsetof(CBatchedMaterial, m_Controller)));
 }
 
-GENRESULT DACOM_API FBatchedController::QueryInterface(const char* Iid, void** Out)
+Genresult DACOM_API CBatchedController::QueryInterface(const char* iid, void** out)
 {
     // LAB_06eb4640: interface table DAT_06ed1320 (IMaterial +0, IBatchedMaterial +4).
-    FBatchedMaterial* Owner = OwnerFromThis();
-    IDAComponent* Face;
-    if (std::strcmp(Iid, Iids::Material) == 0)
-        Face = static_cast<IMaterial*>(Owner);
-    else if (std::strcmp(Iid, Iids::BatchedMaterial) == 0)
-        Face = static_cast<IBatchedMaterial*>(&Owner->Batched);
+    CBatchedMaterial* owner = OwnerFromThis();
+    IDAComponent* face;
+    if (std::strcmp(iid, Iids::g_Material) == 0)
+        face = static_cast<IMaterial*>(owner);
+    else if (std::strcmp(iid, Iids::g_BatchedMaterial) == 0)
+        face = static_cast<IBatchedMaterial*>(&owner->m_Batched);
     else
     {
-        *Out = nullptr;
+        *out = nullptr;
         return GR_INTERFACE_UNSUPPORTED;
     }
-    Face->AddRef();
-    *Out = Face;
+    face->AddRef();
+    *out = face;
     return GR_OK;
 }
 
-unsigned long DACOM_API FBatchedController::AddRef()
+unsigned long DACOM_API CBatchedController::AddRef()
 {
-    return ++OwnerFromThis()->RefCount;
+    return ++OwnerFromThis()->m_RefCount;
 }
 
-unsigned long DACOM_API FBatchedController::Release()
+unsigned long DACOM_API CBatchedController::Release()
 {
-    FBatchedMaterial* Owner = OwnerFromThis();
-    if (Owner->RefCount != 0)
-        --Owner->RefCount;
-    const unsigned long Remaining = Owner->RefCount;
-    if (Remaining != 0)
-        return Remaining;
+    CBatchedMaterial* owner = OwnerFromThis();
+    if (owner->m_RefCount != 0)
+        --owner->m_RefCount;
+    const unsigned long remaining = owner->m_RefCount;
+    if (remaining != 0)
+        return remaining;
 
-    Owner->RefCount = 1;
-    void* Storage = Owner;
-    Owner->~FBatchedMaterial();
+    owner->m_RefCount = 1;
+    void* storage = owner;
+    owner->~CBatchedMaterial();
     // The destructor has already run; release only its storage.
-    ::operator delete(Storage);
-    return Remaining;
+    ::operator delete(storage);
+    return remaining;
 }
 
-GENRESULT FBatchedMaterial::InitializeFromDescriptor(FMaterialAggregateDesc* Desc)
+Genresult CBatchedMaterial::InitializeFromDescriptor(MaterialAggregateDesc* desc)
 {
     // FUN_06eb3e80; the factory (06eb4530) calls it after publishing the controller.
-    InnerController = nullptr;
-    Inner = nullptr;
-    BatchBin = 0xFFFFFFFF;
+    m_InnerController = nullptr;
+    m_Inner = nullptr;
+    m_BatchBin = 0xFFFFFFFF;
     return GR_OK;
 }
 
-void FBatchedMaterial::ConfigureAggregation(FMaterialAggregateDesc* Desc)
+void CBatchedMaterial::ConfigureAggregation(MaterialAggregateDesc* desc)
 {
-    Outer = Desc->OuterAt8;
-    if (Outer != nullptr)
-        *Desc->InnerOutAtC = static_cast<IDAComponent*>(&Controller);
+    m_Outer = desc->outerAt8;
+    if (m_Outer != nullptr)
+        *desc->innerOutAtC = static_cast<IDAComponent*>(&m_Controller);
 }
 
-GENRESULT DACOM_API FBatchedMaterial::QueryInterface(const char* Iid, void** Out)
+Genresult DACOM_API CBatchedMaterial::QueryInterface(const char* iid, void** out)
 {
-    return Outer != nullptr ? Outer->QueryInterface(Iid, Out) : Controller.QueryInterface(Iid, Out);
+    return m_Outer != nullptr ? m_Outer->QueryInterface(iid, out) : m_Controller.QueryInterface(iid, out);
 }
 
-unsigned long DACOM_API FBatchedMaterial::AddRef()
+unsigned long DACOM_API CBatchedMaterial::AddRef()
 {
-    return Outer != nullptr ? Outer->AddRef() : Controller.AddRef();
+    return m_Outer != nullptr ? m_Outer->AddRef() : m_Controller.AddRef();
 }
 
-unsigned long DACOM_API FBatchedMaterial::Release()
+unsigned long DACOM_API CBatchedMaterial::Release()
 {
-    return Outer != nullptr ? Outer->Release() : Controller.Release();
+    return m_Outer != nullptr ? m_Outer->Release() : m_Controller.Release();
 }
 
-GENRESULT DACOM_API FBatchedMaterial::InnerQueryInterface(const char* Iid, void** Out)
+Genresult DACOM_API CBatchedMaterial::InnerQueryInterface(const char* iid, void** out)
 {
-    return Controller.QueryInterface(Iid, Out);
+    return m_Controller.QueryInterface(iid, out);
 }
-unsigned long DACOM_API FBatchedMaterial::InnerAddRef()
+unsigned long DACOM_API CBatchedMaterial::InnerAddRef()
 {
-    return Controller.AddRef();
+    return m_Controller.AddRef();
 }
-unsigned long DACOM_API FBatchedMaterial::InnerRelease()
+unsigned long DACOM_API CBatchedMaterial::InnerRelease()
 {
-    return Controller.Release();
+    return m_Controller.Release();
 }
 
-GENRESULT DACOM_API FBatchedMaterial::Initialize(IDAComponent* Component)
+Genresult DACOM_API CBatchedMaterial::Initialize(IDAComponent* component)
 {
     // FUN_06eb3ea0: direct out-parameter writes persist even on failed QI.
-    if (Component->QueryInterface(Iids::MaterialBatcher, (void**)&Batcher) < 0)
+    if (component->QueryInterface(Iids::g_MaterialBatcher, (void**)&m_Batcher) < 0)
     {
-        FDUMP(kFdumpError, "%s(%d) : ERROR:General:%s",
+        g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s",
               "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Shading\\Materials\\BatchedMaterial.cpp", 0x77,
               "BatchedMaterial: initialize: unable to acquire IID_IMaterialBatcher");
         return GR_GENERIC;
     }
-    Batcher->Release();
-    if (Inner == nullptr)
+    m_Batcher->Release();
+    if (m_Inner == nullptr)
         return GR_GENERIC;
-    return Inner->Initialize(Component);
+    return m_Inner->Initialize(component);
 }
 
-GENRESULT DACOM_API FBatchedMaterial::LoadFromFileSystem(IFileSystem* FileSystem)
+Genresult DACOM_API CBatchedMaterial::LoadFromFileSystem(IFileSystem* fileSystem)
 {
-    if (Inner == nullptr)
+    if (m_Inner == nullptr)
         return GR_GENERIC;
-    if (!ReadNamedBytes(FileSystem, "Bin", &BatchBin, sizeof(BatchBin)))
-        BatchBin = 0xFFFFFFFF;
-    return Inner->LoadFromFileSystem(FileSystem);
+    if (!ReadNamedBytes(fileSystem, "Bin", &m_BatchBin, sizeof(m_BatchBin)))
+        m_BatchBin = 0xFFFFFFFF;
+    return m_Inner->LoadFromFileSystem(fileSystem);
 }
 
-GENRESULT DACOM_API FBatchedMaterial::SaveProperties(IFileSystem* FileSystem)
+Genresult DACOM_API CBatchedMaterial::SaveProperties(IFileSystem* fileSystem)
 {
-    if (Inner == nullptr)
+    if (m_Inner == nullptr)
         return GR_GENERIC;
-    if (!WriteNamedBytes(FileSystem, "Bin", &BatchBin, sizeof(BatchBin)))
-        BatchBin = 0xFFFFFFFF;
-    return Inner->SaveProperties(FileSystem);
+    if (!WriteNamedBytes(fileSystem, "Bin", &m_BatchBin, sizeof(m_BatchBin)))
+        m_BatchBin = 0xFFFFFFFF;
+    return m_Inner->SaveProperties(fileSystem);
 }
 
-GENRESULT DACOM_API FBatchedMaterial::ApplyVerify(void* Context, void* Extra)
+Genresult DACOM_API CBatchedMaterial::ApplyVerify(void* context, void* extra)
 {
-    if (Inner == nullptr)
+    if (m_Inner == nullptr)
         return GR_GENERIC;
-    const GENRESULT Result = Inner->ApplyVerify(Context, Extra);
+    const Genresult result = m_Inner->ApplyVerify(context, extra);
     // FUN_06eb40f0 caches bit 1 of the low render-flags byte after the first
-    // successful verification; BatchBin == -1 means not yet cached.
-    if (BatchBin == 0xFFFFFFFF && Result >= 0)
+    // successful verification; m_BatchBin == -1 means not yet cached.
+    if (m_BatchBin == 0xFFFFFFFF && result >= 0)
     {
-        unsigned long Flags = 0;
-        Inner->GetRenderFlags(&Flags);
-        BatchBin = ((unsigned char)Flags >> 1) & 1;
+        unsigned long flags = 0;
+        m_Inner->GetRenderFlags(&flags);
+        m_BatchBin = ((unsigned char)flags >> 1) & 1;
     }
-    return Result;
+    return result;
 }
 
-GENRESULT DACOM_API FBatchedMaterial::ResolveTextures(float Delta)
+Genresult DACOM_API CBatchedMaterial::ResolveTextures(float delta)
 {
-    if (Inner == nullptr)
+    if (m_Inner == nullptr)
         return GR_GENERIC;
-    return Inner->ResolveTextures(Delta);
+    return m_Inner->ResolveTextures(delta);
 }
 
-GENRESULT DACOM_API FBatchedMaterial::Bind(FMaterialSubmitContext* Context)
+Genresult DACOM_API CBatchedMaterial::Bind(MaterialSubmitContext* context)
 {
-    if (Inner == nullptr)
+    if (m_Inner == nullptr)
         return GR_GENERIC;
-    return Inner->Bind(Context);
+    return m_Inner->Bind(context);
 }
 
-GENRESULT DACOM_API FBatchedMaterial::Teardown(FMaterialSubmitContext* Context)
+Genresult DACOM_API CBatchedMaterial::Teardown(MaterialSubmitContext* context)
 {
-    if (Inner == nullptr)
+    if (m_Inner == nullptr)
         return GR_GENERIC;
-    return Inner->Teardown(Context);
+    return m_Inner->Teardown(context);
 }
 
-GENRESULT DACOM_API FBatchedMaterial::Submit(FMaterialSubmitContext* Context, unsigned long PrimType, unsigned long Start, unsigned long Count, unsigned long IbStart, unsigned long IndexSpan, unsigned long Flags)
+Genresult DACOM_API CBatchedMaterial::Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start, unsigned long count, unsigned long ibStart, unsigned long indexSpan, unsigned long flags)
 {
     // LAB_06eb4180: only the inner material is optional; the batcher is initialized.
-    if (Inner == nullptr)
+    if (m_Inner == nullptr)
         return GR_GENERIC;
 
-    Batcher->SelectBin(BatchBin);
+    m_Batcher->SelectBin(m_BatchBin);
 
-    unsigned long DepthBits = 0;
-    if ((Flags & kMaterialSubmitComputeDepth) != 0)
+    unsigned long depthBits = 0;
+    if ((flags & MATERIAL_SUBMIT_COMPUTE_DEPTH) != 0)
     {
         // Retail captures both pointers before the lazy math-engine creation.
-        const FMaterialSubmitContext* SubmitContext = Context;
-        const Transform* View = SubmitContext->View;
-        const Vector* Translation = &SubmitContext->World->Translation;
-        static I3DMathEngine* GBatchedMathEngine = nullptr; // retail DAT_06ed56c8
-        Flags |= kMaterialSubmitSortDepth;
-        if (GBatchedMathEngine == nullptr)
-            GBatchedMathEngine = AcquireMathEngine();
-        Vector Transformed;
-        GBatchedMathEngine->TransformXform(Transformed, *View, *Translation);
-        const float Depth = -Transformed.z;
-        DepthBits = BitCast<unsigned long>(Depth);
+        const MaterialSubmitContext* submitContext = context;
+        const Transform* view = submitContext->view;
+        const Vector* translation = &submitContext->world->translation;
+        static CI3DMathEngine* gBatchedMathEngine = nullptr; // retail DAT_06ed56c8
+        flags |= MATERIAL_SUBMIT_SORT_DEPTH;
+        if (gBatchedMathEngine == nullptr)
+            gBatchedMathEngine = AcquireMathEngine();
+        Vector transformed;
+        gBatchedMathEngine->TransformXform(transformed, *view, *translation);
+        const float depth = -transformed.z;
+        depthBits = BitCast<unsigned long>(depth);
     }
     // Retail re-reads Batcher and Inner after the math call.
-    return Batcher->Submit(Inner, Context, PrimType, Start, Count, IbStart, IndexSpan,
-                                                         (void*)DepthBits, Flags);
+    return m_Batcher->Submit(m_Inner, context, primType, start, count, ibStart, indexSpan,
+                                                         (void*)depthBits, flags);
 }
 
-GENRESULT DACOM_API FBatchedMaterial::SetName(const char* Name)
+Genresult DACOM_API CBatchedMaterial::SetName(const char* name)
 {
-    if (Inner == nullptr)
+    if (m_Inner == nullptr)
         return GR_GENERIC;
-    return Inner->SetName(Name);
+    return m_Inner->SetName(name);
 }
 
-GENRESULT DACOM_API FBatchedMaterial::GetName(char* Out, unsigned long Size)
+Genresult DACOM_API CBatchedMaterial::GetName(char* out, unsigned long size)
 {
-    if (Inner == nullptr)
+    if (m_Inner == nullptr)
         return GR_GENERIC;
-    return Inner->GetName(Out, Size);
+    return m_Inner->GetName(out, size);
 }
 
-GENRESULT DACOM_API FBatchedMaterial::CopyClassName(char* Out, unsigned long Size)
+Genresult DACOM_API CBatchedMaterial::CopyClassName(char* out, unsigned long size)
 {
-    if (Inner == nullptr)
+    if (m_Inner == nullptr)
         return GR_GENERIC;
-    return Inner->CopyClassName(Out, Size);
+    return m_Inner->CopyClassName(out, size);
 }
 
-GENRESULT DACOM_API FBatchedMaterial::GetPassCount(int* Out)
+Genresult DACOM_API CBatchedMaterial::GetPassCount(int* out)
 {
-    if (Inner == nullptr)
+    if (m_Inner == nullptr)
         return GR_GENERIC;
-    return Inner->GetPassCount(Out);
+    return m_Inner->GetPassCount(out);
 }
 
-GENRESULT DACOM_API FBatchedMaterial::GetRenderFlags(unsigned long* Out)
+Genresult DACOM_API CBatchedMaterial::GetRenderFlags(unsigned long* out)
 {
-    if (Inner == nullptr)
+    if (m_Inner == nullptr)
         return GR_GENERIC;
-    unsigned long Value = 0;
-    if (Inner->GetRenderFlags(&Value) < GR_OK)
+    unsigned long value = 0;
+    if (m_Inner->GetRenderFlags(&value) < GR_OK)
         return GR_GENERIC;
-    *Out = Value | kMaterialRenderBatched;
+    *out = value | MATERIAL_RENDER_BATCHED;
     return GR_OK;
 }
 
-GENRESULT DACOM_API FBatchedMaterial::GetParameterCount(unsigned long* OutCount)
+Genresult DACOM_API CBatchedMaterial::GetParameterCount(unsigned long* outCount)
 {
-    if (Inner == nullptr)
+    if (m_Inner == nullptr)
         return GR_GENERIC;
-    return Inner->GetParameterCount(OutCount);
+    return m_Inner->GetParameterCount(outCount);
 }
 
-GENRESULT DACOM_API FBatchedMaterial::GetParameterDescriptor(unsigned long Index, void* OutDesc)
+Genresult DACOM_API CBatchedMaterial::GetParameterDescriptor(unsigned long index, void* outDesc)
 {
-    if (Inner == nullptr)
+    if (m_Inner == nullptr)
         return GR_GENERIC;
-    return Inner->GetParameterDescriptor(Index, OutDesc);
+    return m_Inner->GetParameterDescriptor(index, outDesc);
 }
 
-GENRESULT DACOM_API FBatchedMaterial::GetParameterValue(unsigned long Index, void* InOutDesc)
+Genresult DACOM_API CBatchedMaterial::GetParameterValue(unsigned long index, void* inOutDesc)
 {
-    if (Inner == nullptr)
+    if (m_Inner == nullptr)
         return GR_GENERIC;
-    return Inner->GetParameterValue(Index, InOutDesc);
+    return m_Inner->GetParameterValue(index, inOutDesc);
 }
 
-GENRESULT DACOM_API FBatchedMaterial::SetParameterValue(unsigned long Index, void* Value)
+Genresult DACOM_API CBatchedMaterial::SetParameterValue(unsigned long index, void* value)
 {
-    if (Inner == nullptr)
+    if (m_Inner == nullptr)
         return GR_GENERIC;
-    return Inner->SetParameterValue(Index, Value);
+    return m_Inner->SetParameterValue(index, value);
 }
 
-const char* __thiscall FBatchedMaterial::ClassName()
+const char* __thiscall CBatchedMaterial::ClassName()
 {
-    if (Inner != nullptr)
-        return Inner->ClassName();
+    if (m_Inner != nullptr)
+        return m_Inner->ClassName();
     return "BatchedMaterial";
 }
 
-void* __thiscall FBatchedMaterial::ScalarDeletingDestructor(unsigned char bDelete)
+void* __thiscall CBatchedMaterial::ScalarDeletingDestructor(unsigned char deleteFlag)
 {
-    if ((bDelete & 1) != 0)
+    if ((deleteFlag & 1) != 0)
     {
         delete this;
         return nullptr;
@@ -431,45 +431,45 @@ void* __thiscall FBatchedMaterial::ScalarDeletingDestructor(unsigned char bDelet
     return this;
 }
 
-GENRESULT __thiscall FBatchedMaterial::InitializeFromDescriptor(void* Arg)
+Genresult __thiscall CBatchedMaterial::InitializeFromDescriptor(void* arg)
 {
     return GR_OK;
 }
 
-GENRESULT __thiscall FBatchedMaterial::ApplyInitialRenderStates(void* Arg)
+Genresult __thiscall CBatchedMaterial::ApplyInitialRenderStates(void* arg)
 {
     return GR_OK;
 }
 
-GENRESULT __thiscall FBatchedMaterial::Setup()
+Genresult __thiscall CBatchedMaterial::Setup()
 {
-    if (Inner == nullptr)
+    if (m_Inner == nullptr)
         return GR_GENERIC;
-    return Inner->Setup();
+    return m_Inner->Setup();
 }
 
-bool __thiscall FBatchedMaterial::ValueWithinDeclaredRange(unsigned long Index, void* Entry, void* Value)
+bool __thiscall CBatchedMaterial::ValueWithinDeclaredRange(unsigned long index, void* entry, void* value)
 {
-    if (Inner == nullptr)
+    if (m_Inner == nullptr)
         return false;
-    return Inner->ValueWithinDeclaredRange(Index, Entry, Value);
+    return m_Inner->ValueWithinDeclaredRange(index, entry, value);
 }
 
-GENRESULT __thiscall FBatchedMaterial::StoreParameterValue(unsigned long Index, void* Entry, void* Value)
+Genresult __thiscall CBatchedMaterial::StoreParameterValue(unsigned long index, void* entry, void* value)
 {
-    if (Inner == nullptr)
+    if (m_Inner == nullptr)
         return GR_GENERIC;
-    return Inner->StoreParameterValue(Index, Entry, Value);
+    return m_Inner->StoreParameterValue(index, entry, value);
 }
 
-unsigned long __thiscall FBatchedMaterial::GetParameterTable(void** OutBase)
+unsigned long __thiscall CBatchedMaterial::GetParameterTable(void** outBase)
 {
-    if (OutBase != nullptr)
-        *OutBase = nullptr;
+    if (outBase != nullptr)
+        *outBase = nullptr;
     return 0;
 }
 
-void* __thiscall FBatchedMaterial::GetParameterAddress(unsigned long Index)
+void* __thiscall CBatchedMaterial::GetParameterAddress(unsigned long index)
 {
     return nullptr;
 }

@@ -14,1107 +14,1107 @@
 #include <cstring>
 #include <new>
 
-FMaterialLibraryController::FMaterialLibraryController(FMaterialLibrary* InOwner)
-    : Owner(InOwner)
+CMaterialLibraryController::CMaterialLibraryController(CMaterialLibrary* inOwner)
+    : m_Owner(inOwner)
 {
 }
 
-GENRESULT DACOM_API FMaterialLibraryController::QueryInterface(const char* Iid, void** Out)
+Genresult DACOM_API CMaterialLibraryController::QueryInterface(const char* iid, void** out)
 {
     // LAB_06ecf100: interface table DAT_06ed2fe0 (IMaterialLibrary +0, IAggregateComponent +4).
-    IDAComponent* Face;
-    if (std::strcmp(Iid, Iids::MaterialLibrary) == 0)
-        Face = Owner;
-    else if (std::strcmp(Iid, Iids::AggregateComponent) == 0)
-        Face = &Owner->Aggregate;
+    IDAComponent* face;
+    if (std::strcmp(iid, Iids::g_MaterialLibrary) == 0)
+        face = m_Owner;
+    else if (std::strcmp(iid, Iids::g_AggregateComponent) == 0)
+        face = &m_Owner->m_Aggregate;
     else
     {
-        *Out = nullptr;
+        *out = nullptr;
         return GR_INTERFACE_UNSUPPORTED;
     }
-    Face->AddRef();
-    *Out = Face;
+    face->AddRef();
+    *out = face;
     return GR_OK;
 }
 
-unsigned long DACOM_API FMaterialLibraryController::AddRef()
+unsigned long DACOM_API CMaterialLibraryController::AddRef()
 {
     // FUN_06ecb930 (identical-code-folded, shared).
-    return ++Owner->RefCount;
+    return ++m_Owner->m_RefCount;
 }
 
-unsigned long DACOM_API FMaterialLibraryController::Release()
+unsigned long DACOM_API CMaterialLibraryController::Release()
 {
     // LAB_06ecf1c0: the count saturates at 0; the destructor sees 1.
-    if (Owner->RefCount > 0)
-        --Owner->RefCount;
-    const unsigned long Result = Owner->RefCount;
-    if (Result == 0)
+    if (m_Owner->m_RefCount > 0)
+        --m_Owner->m_RefCount;
+    const unsigned long result = m_Owner->m_RefCount;
+    if (result == 0)
     {
-        Owner->RefCount = 1;
-        delete Owner;
+        m_Owner->m_RefCount = 1;
+        delete m_Owner;
         return 0;
     }
-    return Result;
+    return result;
 }
 
-FLibraryAggregate::FLibraryAggregate() : Owner(nullptr) {}
+CFLibraryAggregate::CFLibraryAggregate() : m_Owner(nullptr) {}
 
-GENRESULT DACOM_API FLibraryAggregate::QueryInterface(const char* Iid, void** Out)
+Genresult DACOM_API CFLibraryAggregate::QueryInterface(const char* iid, void** out)
 {
-    return Owner->QueryInterface(Iid, Out);
+    return m_Owner->QueryInterface(iid, out);
 }
 
-unsigned long DACOM_API FLibraryAggregate::AddRef()
+unsigned long DACOM_API CFLibraryAggregate::AddRef()
 {
-    return Owner->AddRef();
+    return m_Owner->AddRef();
 }
 
-unsigned long DACOM_API FLibraryAggregate::Release()
+unsigned long DACOM_API CFLibraryAggregate::Release()
 {
-    return Owner->Release();
+    return m_Owner->Release();
 }
 
-GENRESULT DACOM_API FLibraryAggregate::Initialize()
+Genresult DACOM_API CFLibraryAggregate::Initialize()
 {
-    if (Owner->OwnerBatcher != nullptr)
-        return Owner->OwnerBatcher->StartupFromOuter();
-    return Owner->InitializeBase(Owner->Outer);
+    if (m_Owner->m_OwnerBatcher != nullptr)
+        return m_Owner->m_OwnerBatcher->StartupFromOuter();
+    return m_Owner->InitializeBase(m_Owner->m_Outer);
 }
 
-GENRESULT FMaterialLibrary::InitializeFromDescriptor(const FMaterialAggregateDesc* Desc)
+Genresult CMaterialLibrary::InitializeFromDescriptor(const MaterialAggregateDesc* desc)
 {
     // FUN_06ecbfb0: mandatory descriptor, copy +8 outer into library +40.
-    Outer = Desc->OuterAt8;
+    m_Outer = desc->outerAt8;
     return GR_OK;
 }
 
-GENRESULT FMaterialLibrary::InitializeBase(IDAComponent* InOuter)
+Genresult CMaterialLibrary::InitializeBase(IDAComponent* inOuter)
 {
     // FUN_06ecc1f0: the base initialization path is distinct from batcher startup.
-    Outer = InOuter;
-    IProfileParser* Parser = nullptr;
-    const GENRESULT Result = DACOM_Acquire()->QueryInterface(
-        Iids::ProfileParser, (void**)&Parser);
-    if (Result < 0)
+    m_Outer = inOuter;
+    IProfileParser* parser = nullptr;
+    const Genresult result = DACOM_Acquire()->QueryInterface(
+        Iids::g_ProfileParser, (void**)&parser);
+    if (result < 0)
     {
-        if (Parser != nullptr)
-            Parser->Release();
-        return (GENRESULT)-1;
+        if (parser != nullptr)
+            parser->Release();
+        return (Genresult)-1;
     }
     ParseMaterialMap();
-    if (Parser != nullptr)
-        Parser->Release();
+    if (parser != nullptr)
+        parser->Release();
     return GR_OK;
 }
 
-FMaterialLibrary::FMaterialLibrary()
-    : RefCount(1), Outer(nullptr), OwnerBatcher(nullptr), NextGroupId(1), Controller(this), ControllingUnknown(&Controller)
+CMaterialLibrary::CMaterialLibrary()
+    : m_RefCount(1), m_Outer(nullptr), m_OwnerBatcher(nullptr), m_NextGroupID(1), m_Controller(this), m_ControllingUnknown(&m_Controller)
 {
-    Aggregate.Owner = this;
-    RemapScratch[0] = '\0';
+    m_Aggregate.m_Owner = this;
+    m_RemapScratch[0] = '\0';
 }
 
-GENRESULT FMaterialLibrary::ClearRuntime()
+Genresult CMaterialLibrary::ClearRuntime()
 {
     // 06ecc270: clear map rules and group payloads; retain the master map.
-    MapRules.clear();
-    Groups.clear();
-    return (GENRESULT)-1;
+    m_MapRules.clear();
+    m_Groups.clear();
+    return (Genresult)-1;
 }
 
-FMaterialLibrary::~FMaterialLibrary()
+CMaterialLibrary::~CMaterialLibrary()
 {
     // 06ecbe70: container cleanup only; material payloads have no Release here.
-    MapRules.clear();
-    Groups.clear();
-    CrcMap.clear();
+    m_MapRules.clear();
+    m_Groups.clear();
+    m_CRCMap.clear();
 }
 
-static_assert(offsetof(FMaterialLibrary, Aggregate) == 0x04, "IAggregateComponent at library+4");
+static_assert(offsetof(CMaterialLibrary, m_Aggregate) == 0x04, "IAggregateComponent at library+4");
 
-GENRESULT DACOM_API FMaterialLibrary::QueryInterface(const char* Iid, void** Out)
+Genresult DACOM_API CMaterialLibrary::QueryInterface(const char* iid, void** out)
 {
-    // ControllingUnknown (+0x44) is the own controller, or the batcher when embedded in one.
-    return ControllingUnknown->QueryInterface(Iid, Out);
+    // m_ControllingUnknown (+0x44) is the own controller, or the batcher when embedded in one.
+    return m_ControllingUnknown->QueryInterface(iid, out);
 }
 
-unsigned long DACOM_API FMaterialLibrary::AddRef()
+unsigned long DACOM_API CMaterialLibrary::AddRef()
 {
-    return ControllingUnknown->AddRef();
+    return m_ControllingUnknown->AddRef();
 }
 
-unsigned long DACOM_API FMaterialLibrary::Release()
+unsigned long DACOM_API CMaterialLibrary::Release()
 {
-    return ControllingUnknown->Release();
+    return m_ControllingUnknown->Release();
 }
 
-GENRESULT DACOM_API FMaterialLibrary::AddMapRule(int Key, const char* Pattern, const char* TypeName)
+Genresult DACOM_API CMaterialLibrary::AddMapRule(int key, const char* pattern, const char* typeName)
 {
     // LAB_06ecd1d0 and LAB_06ecd3e0: 0 is a name rule; 1 is a type rule.
-    char Message[0x2000];
-    _snprintf(Message, sizeof(Message), "Adding material map: %s:%s:%s",
-              Key == kMapRuleType ? "Type" : "Name", Pattern, TypeName);
-    FDUMP(kFdumpNotice, "%s(%d) : NOTICE:General:%s",
+    char message[0x2000];
+    _snprintf(message, sizeof(message), "Adding material map: %s:%s:%s",
+              key == MAP_RULE_TYPE ? "Type" : "Name", pattern, typeName);
+    g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s",
           "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Shading\\Materials\\MaterialLibrary.cpp",
-          0x362, Message);
-    FMaterialMapRule Rule;
-    char TypeCopy[64];
-    std::strncpy(TypeCopy, TypeName, sizeof(TypeCopy));
-    TypeCopy[sizeof(TypeCopy) - 1] = '\0';
-    Rule.Key = Key;
-    Rule.bNamePattern = (Key == kMapRuleName);
-    Rule.Expression = FMaterialRegex::Compile(Pattern);
-    Rule.Pattern.assign(Pattern);
-    Rule.Type.assign(TypeCopy);
-    MapRules.insert(MapRules.begin(), std::move(Rule));
+          0x362, message);
+    MaterialMapRule rule;
+    char typeCopy[64];
+    std::strncpy(typeCopy, typeName, sizeof(typeCopy));
+    typeCopy[sizeof(typeCopy) - 1] = '\0';
+    rule.key = key;
+    rule.namePattern = (key == MAP_RULE_NAME);
+    rule.expression = MaterialRegex::Compile(pattern);
+    rule.pattern.assign(pattern);
+    rule.type.assign(typeCopy);
+    m_MapRules.insert(m_MapRules.begin(), std::move(rule));
     return GR_OK;
 }
 
-GENRESULT DACOM_API FMaterialLibrary::FindMapRule(int Key, const char* Pattern, void* /*Unused*/,
-                                                  char* OutType)
+Genresult DACOM_API CMaterialLibrary::FindMapRule(int key, const char* pattern, void* /*Unused*/,
+                                                  char* outType)
 {
-    for (size_t Index = 0; Index < MapRules.size(); ++Index)
+    for (size_t index = 0; index < m_MapRules.size(); ++index)
     {
-        const FMaterialMapRule& Rule = MapRules[Index];
-        if (Rule.Key == Key && std::strcmp(Rule.Pattern.c_str(), Pattern) == 0)
+        const MaterialMapRule& rule = m_MapRules[index];
+        if (rule.key == key && std::strcmp(rule.pattern.c_str(), pattern) == 0)
         {
-            std::strcpy(OutType, Rule.Type.c_str());
+            std::strcpy(outType, rule.type.c_str());
             return GR_OK;
         }
     }
     return GR_GENERIC;
 }
 
-GENRESULT DACOM_API FMaterialLibrary::RemapType(const char* Name, const char* Type,
-                                                void* /*Unused*/, char* OutType)
+Genresult DACOM_API CMaterialLibrary::RemapType(const char* name, const char* type,
+                                                void* /*Unused*/, char* outType)
 {
-    for (size_t Index = 0; Index < MapRules.size(); ++Index)
+    for (size_t index = 0; index < m_MapRules.size(); ++index)
     {
-        const FMaterialMapRule& Rule = MapRules[Index];
-        if (Rule.Key != kMapRuleName && Rule.Key != kMapRuleType)
+        const MaterialMapRule& rule = m_MapRules[index];
+        if (rule.key != MAP_RULE_NAME && rule.key != MAP_RULE_TYPE)
             continue;
-        const char* Candidate = Rule.bNamePattern ? Name : Type;
-        if (!FMaterialRegex::Search(Rule.Expression.get(), Candidate))
+        const char* candidate = rule.namePattern ? name : type;
+        if (!MaterialRegex::Search(rule.expression.get(), candidate))
             continue;
-        std::strcpy(OutType, Rule.Type.c_str());
+        std::strcpy(outType, rule.type.c_str());
         return GR_OK;
     }
-    return (GENRESULT)-1;
+    return (Genresult)-1;
 }
 
-GENRESULT DACOM_API FMaterialLibrary::RemoveMapRule(int Key, const char* Pattern)
+Genresult DACOM_API CMaterialLibrary::RemoveMapRule(int key, const char* pattern)
 {
-    for (size_t Index = 0; Index < MapRules.size(); ++Index)
+    for (size_t index = 0; index < m_MapRules.size(); ++index)
     {
-        const FMaterialMapRule& Rule = MapRules[Index];
-        if (Rule.Key != Key || std::strcmp(Rule.Pattern.c_str(), Pattern) != 0)
+        const MaterialMapRule& rule = m_MapRules[index];
+        if (rule.key != key || std::strcmp(rule.pattern.c_str(), pattern) != 0)
             continue;
-        MapRules.erase(MapRules.begin() + (long)Index);
+        m_MapRules.erase(m_MapRules.begin() + (long)index);
         return GR_OK;
     }
     return GR_GENERIC;
 }
 
-GENRESULT DACOM_API FMaterialLibrary::AllocateGroup(unsigned long* OutId)
+Genresult DACOM_API CMaterialLibrary::AllocateGroup(unsigned long* outID)
 {
-    FMaterialGroup& Group = Groups[NextGroupId];
-    Group.Id = NextGroupId;
-    Group.Name.clear();
-    Group.bHasName = false;
-    Group.Members.clear();
-    *OutId = NextGroupId;
-    ++NextGroupId;
+    MaterialGroup& group = m_Groups[m_NextGroupID];
+    group.id = m_NextGroupID;
+    group.name.clear();
+    group.hasName = false;
+    group.members.clear();
+    *outID = m_NextGroupID;
+    ++m_NextGroupID;
     return GR_OK;
 }
 
-GENRESULT DACOM_API FMaterialLibrary::LoadFromFileSystem(IFileSystem* FileSystem, void* Extra)
+Genresult DACOM_API CMaterialLibrary::LoadFromFileSystem(IFileSystem* fileSystem, void* extra)
 {
-    unsigned long* OutGroupId = (unsigned long*)Extra;
-    IFileSystem* Files = FileSystem;
-    const char* SourceFile = "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Shading\\Materials\\MaterialLibrary.cpp";
-    if (FileSystem == nullptr)
+    unsigned long* outGroupID = (unsigned long*)extra;
+    IFileSystem* files = fileSystem;
+    const char* sourceFile = "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Shading\\Materials\\MaterialLibrary.cpp";
+    if (fileSystem == nullptr)
     {
-        FDUMP(kFdumpWarning, "%s(%d) : WARNING:General:%s", SourceFile, 0x195,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", sourceFile, 0x195,
               "IFileSystem argument is NULL in MaterialLibrary::load_library");
-        return (GENRESULT)-1;
+        return (Genresult)-1;
     }
-    if (FileSystemOpenNode(Files, "Material library") == 0)
+    if (FileSystemOpenNode(files, "Material library") == 0)
     {
-        if (OutGroupId != nullptr)
-            *OutGroupId = (unsigned long)-1;
-        return (GENRESULT)-1;
+        if (outGroupID != nullptr)
+            *outGroupID = (unsigned long)-1;
+        return (Genresult)-1;
     }
 
-    FFileSystemDesc Desc = {};
-    Desc.Size = offsetof(FFileSystemDesc, MemBuffer);
-    Desc.ComponentName = "FileSystem";
-    Desc.Path = "Material count";
-    Desc.Access = GENERIC_READ;
-    Desc.ShareMode = FILE_SHARE_READ;
-    Desc.Creation = OPEN_EXISTING;
-    Desc.Flags = FILE_FLAG_SEQUENTIAL_SCAN | FILE_ATTRIBUTE_NORMAL;
-    Desc.FindHandle = 0xFFFFFFFF;
-    const int CountHandle = FileSystemOpenByDesc(Files, &Desc);
-    if (CountHandle != -1)
+    FileSystemDesc desc = {};
+    desc.m_Size = offsetof(FileSystemDesc, m_MemBuffer);
+    desc.m_ComponentName = "FileSystem";
+    desc.m_Path = "Material count";
+    desc.m_Access = GENERIC_READ;
+    desc.m_ShareMode = FILE_SHARE_READ;
+    desc.m_Creation = OPEN_EXISTING;
+    desc.m_Flags = FILE_FLAG_SEQUENTIAL_SCAN | FILE_ATTRIBUTE_NORMAL;
+    desc.m_FindHandle = 0xFFFFFFFF;
+    const int countHandle = FileSystemOpenByDesc(files, &desc);
+    if (countHandle != -1)
     {
-        unsigned long MaterialCount;
-        unsigned long BytesRead;
-        FileSystemRead(Files, (unsigned long)CountHandle,
-                       &MaterialCount, 4, &BytesRead);
-        FileSystemClose(Files, (unsigned long)CountHandle);
+        unsigned long materialCount;
+        unsigned long bytesRead;
+        FileSystemRead(files, (unsigned long)countHandle,
+                       &materialCount, 4, &bytesRead);
+        FileSystemClose(files, (unsigned long)countHandle);
     }
 
-    std::vector<unsigned long> LoadedMembers;
-    WIN32_FIND_DATAA FindData;
-    const int FindHandle = FileSystemFindFirst(Files, "*.*", &FindData);
-    if (FindHandle != -1)
+    std::vector<unsigned long> loadedMembers;
+    WIN32_FIND_DATAA findData;
+    const int findHandle = FileSystemFindFirst(files, "*.*", &findData);
+    if (findHandle != -1)
     {
         do
         {
-            const char* ChildName = FindData.cFileName;
-            if (ChildName[0] == '.' ||
-                (FindData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0)
+            const char* childName = findData.cFileName;
+            if (childName[0] == '.' ||
+                (findData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0)
                 continue;
-            const unsigned long Crc = DACOM_CRC::GetCRC32(ChildName);
-            FMaterialLibraryRecord* Slot = FindByCrc(Crc);
-            if (Slot != nullptr)
+            const unsigned long crc = DACOM_CRC::GetCRC32(childName);
+            MaterialLibraryRecord* slot = FindByCRC(crc);
+            if (slot != nullptr)
             {
-                if (OutGroupId != nullptr)
+                if (outGroupID != nullptr)
                 {
-                    ++Slot->RefCount;
-                    Slot->Material->AddRef();
-                    LoadedMembers.push_back(Crc);
+                    ++slot->refCount;
+                    slot->material->AddRef();
+                    loadedMembers.push_back(crc);
                 }
                 continue;
             }
-            if (FileSystemOpenNode(Files, ChildName) == 0)
+            if (FileSystemOpenNode(files, childName) == 0)
                 continue;
 
-            Desc.Path = "Type";
-            const int TypeHandle = FileSystemOpenByDesc(Files, &Desc);
-            char Type[0x104];
-            bool bTypeRead = false;
-            if (TypeHandle != -1)
+            desc.m_Path = "Type";
+            const int typeHandle = FileSystemOpenByDesc(files, &desc);
+            char type[0x104];
+            bool typeRead = false;
+            if (typeHandle != -1)
             {
-                unsigned long Size = FileSystemGetSize(Files,
-                    (unsigned long)TypeHandle);
-                if (Size >= 0x103)
-                    Size = 0x103;
-                unsigned long BytesRead;
-                const int ReadResult = FileSystemRead(Files,
-                    (unsigned long)TypeHandle, Type, Size, &BytesRead);
-                if (ReadResult != 0 && BytesRead == Size)
+                unsigned long size = FileSystemGetSize(files,
+                    (unsigned long)typeHandle);
+                if (size >= 0x103)
+                    size = 0x103;
+                unsigned long bytesRead;
+                const int readResult = FileSystemRead(files,
+                    (unsigned long)typeHandle, type, size, &bytesRead);
+                if (readResult != 0 && bytesRead == size)
                 {
-                    Type[BytesRead] = '\0';
-                    bTypeRead = true;
+                    type[bytesRead] = '\0';
+                    typeRead = true;
                 }
-                FileSystemClose(Files, (unsigned long)TypeHandle);
+                FileSystemClose(files, (unsigned long)typeHandle);
             }
-            if (bTypeRead)
+            if (typeRead)
             {
-                Slot = CreateAfterMap(ChildName, Type, 1, nullptr);
-                if (Slot != nullptr)
+                slot = CreateAfterMap(childName, type, 1, nullptr);
+                if (slot != nullptr)
                 {
-                    if (Slot->Material->LoadFromFileSystem(FileSystem) >= 0)
+                    if (slot->material->LoadFromFileSystem(fileSystem) >= 0)
                     {
-                        Slot->Material->SetName(ChildName);
-                        if (OutGroupId != nullptr)
+                        slot->material->SetName(childName);
+                        if (outGroupID != nullptr)
                         {
-                            ++Slot->RefCount;
-                            Slot->Material->AddRef();
-                            LoadedMembers.push_back(Crc);
+                            ++slot->refCount;
+                            slot->material->AddRef();
+                            loadedMembers.push_back(crc);
                         }
                     }
                     else
                     {
-                        char Message[0x2000];
-                        std::snprintf(Message, sizeof(Message),
-                            "Unable to load material '%s' as type '%s'\n", ChildName, Type);
-                        FDUMP(kFdumpNotice, "%s(%d) : NOTICE:General:%s",
-                              SourceFile, 0x1C1, Message);
-                        unsigned long Record[2] = {
-                            (unsigned long)ChildName, Crc};
-                        RemoveMaterial(0, Record);
+                        char message[0x2000];
+                        std::snprintf(message, sizeof(message),
+                            "Unable to load material '%s' as type '%s'\n", childName, type);
+                        g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s",
+                              sourceFile, 0x1C1, message);
+                        unsigned long record[2] = {
+                            (unsigned long)childName, crc};
+                        RemoveMaterial(0, record);
                     }
                 }
             }
-            FileSystemOpenNode(Files, "..");
+            FileSystemOpenNode(files, "..");
         }
-        while (FileSystemFindNext(Files, FindHandle, &FindData) != 0);
-        FileSystemFindClose(Files, FindHandle);
+        while (FileSystemFindNext(files, findHandle, &findData) != 0);
+        FileSystemFindClose(files, findHandle);
     }
-    FileSystemOpenNode(Files, "..");
-    if (OutGroupId == nullptr)
+    FileSystemOpenNode(files, "..");
+    if (outGroupID == nullptr)
         return GR_OK;
 
-    FMaterialGroup* Group = &Groups[NextGroupId];
-    Group->Id = NextGroupId;
-    Group->Name.clear();
-    Group->bHasName = false;
-    Group->Members = LoadedMembers;
-    *OutGroupId = NextGroupId;
-    ++NextGroupId;
+    MaterialGroup* group = &m_Groups[m_NextGroupID];
+    group->id = m_NextGroupID;
+    group->name.clear();
+    group->hasName = false;
+    group->members = loadedMembers;
+    *outGroupID = m_NextGroupID;
+    ++m_NextGroupID;
     return GR_OK;
 }
 
-GENRESULT DACOM_API FMaterialLibrary::UnsupportedOperation(void* /*Arg1*/, void* /*Arg2*/)
+Genresult DACOM_API CMaterialLibrary::UnsupportedOperation(void* /*Arg1*/, void* /*Arg2*/)
 {
-    return (GENRESULT)0xFFFFFFF9;
+    return (Genresult)0xFFFFFFF9;
 }
 
-GENRESULT DACOM_API FMaterialLibrary::DeleteGroup(int GroupId)
+Genresult DACOM_API CMaterialLibrary::DeleteGroup(int groupID)
 {
-    if (GroupId == -1)
-        return (GENRESULT)-1;
-    if (GroupId == 0)
+    if (groupID == -1)
+        return (Genresult)-1;
+    if (groupID == 0)
     {
-        std::map<unsigned long, FCrcSlot>::iterator It = CrcMap.begin();
-        while (It != CrcMap.end())
+        std::map<unsigned long, CRCSlot>::iterator it = m_CRCMap.begin();
+        while (it != m_CRCMap.end())
         {
-            FCrcSlot& Slot = It->second;
-            if ((int)Slot.RefCount <= 1)
+            CRCSlot& slot = it->second;
+            if ((int)slot.refCount <= 1)
             {
-                --Slot.RefCount;
-                Slot.Material->Release();
-                Slot.Material = nullptr;
-                It = CrcMap.erase(It);
+                --slot.refCount;
+                slot.material->Release();
+                slot.material = nullptr;
+                it = m_CRCMap.erase(it);
             }
             else
             {
-                ++It;
+                ++it;
             }
         }
         return GR_OK;
     }
-    FMaterialGroup* Group = FindGroup((unsigned long)GroupId);
-    if (Group == nullptr)
-        return (GENRESULT)-1;
-    for (size_t Index = 0; Index < Group->Members.size(); ++Index)
+    MaterialGroup* group = FindGroup((unsigned long)groupID);
+    if (group == nullptr)
+        return (Genresult)-1;
+    for (size_t index = 0; index < group->members.size(); ++index)
     {
-        FCrcSlot* Slot = FindByCrc(Group->Members[Index]);
-        if (Slot == nullptr)
+        CRCSlot* slot = FindByCRC(group->members[index]);
+        if (slot == nullptr)
             continue;
-        if ((int)Slot->RefCount > 1)
+        if ((int)slot->refCount > 1)
         {
-            --Slot->RefCount;
-            Slot->Material->Release();
+            --slot->refCount;
+            slot->material->Release();
         }
-        if ((int)Slot->RefCount > 1)
+        if ((int)slot->refCount > 1)
             continue;
 
-        --Slot->RefCount;
-        Slot->Material->Release();
-        Slot->Material = nullptr;
-        CrcMap.erase(Group->Members[Index]);
+        --slot->refCount;
+        slot->material->Release();
+        slot->material = nullptr;
+        m_CRCMap.erase(group->members[index]);
     }
-    Groups.erase((unsigned long)GroupId);
+    m_Groups.erase((unsigned long)groupID);
     return GR_OK;
 }
 
-GENRESULT DACOM_API FMaterialLibrary::ApplyVerifyGroup(int GroupId, void* Context, void* Extra)
+Genresult DACOM_API CMaterialLibrary::ApplyVerifyGroup(int groupID, void* context, void* extra)
 {
-    if (GroupId == -1)
-        return (GENRESULT)-1;
-    if (GroupId != 0)
+    if (groupID == -1)
+        return (Genresult)-1;
+    if (groupID != 0)
     {
-        FMaterialGroup* Group = FindGroup((unsigned long)GroupId);
-        if (Group == nullptr)
+        MaterialGroup* group = FindGroup((unsigned long)groupID);
+        if (group == nullptr)
             return GR_OK;
-        for (size_t Index = 0; Index < Group->Members.size(); ++Index)
+        for (size_t index = 0; index < group->members.size(); ++index)
         {
-            FCrcSlot* Slot = FindByCrc(Group->Members[Index]);
-            if (Slot != nullptr)
-                Slot->Material->ApplyVerify(Context, Extra);
+            CRCSlot* slot = FindByCRC(group->members[index]);
+            if (slot != nullptr)
+                slot->material->ApplyVerify(context, extra);
         }
         return GR_OK;
     }
-    for (std::map<unsigned long, FCrcSlot>::iterator It = CrcMap.begin();
-         It != CrcMap.end(); ++It)
+    for (std::map<unsigned long, CRCSlot>::iterator it = m_CRCMap.begin();
+         it != m_CRCMap.end(); ++it)
     {
-        It->second.Material->ApplyVerify(Context, Extra);
+        it->second.material->ApplyVerify(context, extra);
     }
     return GR_OK;
 }
 
-GENRESULT DACOM_API FMaterialLibrary::ResolveTexturesGroup(int GroupId, float Delta)
+Genresult DACOM_API CMaterialLibrary::ResolveTexturesGroup(int groupID, float delta)
 {
-    if (GroupId == -1)
-        return (GENRESULT)-1;
-    if (GroupId != 0)
+    if (groupID == -1)
+        return (Genresult)-1;
+    if (groupID != 0)
     {
-        FMaterialGroup* Group = FindGroup((unsigned long)GroupId);
-        if (Group == nullptr)
+        MaterialGroup* group = FindGroup((unsigned long)groupID);
+        if (group == nullptr)
             return GR_OK;
-        for (size_t Index = 0; Index < Group->Members.size(); ++Index)
+        for (size_t index = 0; index < group->members.size(); ++index)
         {
-            FCrcSlot* Slot = FindByCrc(Group->Members[Index]);
-            if (Slot != nullptr)
-                Slot->Material->ResolveTextures(Delta);
+            CRCSlot* slot = FindByCRC(group->members[index]);
+            if (slot != nullptr)
+                slot->material->ResolveTextures(delta);
         }
         return GR_OK;
     }
-    for (std::map<unsigned long, FCrcSlot>::iterator It = CrcMap.begin();
-         It != CrcMap.end(); ++It)
+    for (std::map<unsigned long, CRCSlot>::iterator it = m_CRCMap.begin();
+         it != m_CRCMap.end(); ++it)
     {
-        It->second.Material->ResolveTextures(Delta);
+        it->second.material->ResolveTextures(delta);
     }
     return GR_OK;
 }
 
-GENRESULT DACOM_API FMaterialLibrary::SetGroupName(int GroupId, const char* Name)
+Genresult DACOM_API CMaterialLibrary::SetGroupName(int groupID, const char* name)
 {
-    if (GroupId == -1 || GroupId == 0)
-        return (GENRESULT)-1;
-    FMaterialGroup* Group = FindGroup((unsigned long)GroupId);
-    if (Group == nullptr)
-        return (GENRESULT)-1;
-    Group->Name.clear();
-    Group->bHasName = false;
-    if (Name != nullptr)
+    if (groupID == -1 || groupID == 0)
+        return (Genresult)-1;
+    MaterialGroup* group = FindGroup((unsigned long)groupID);
+    if (group == nullptr)
+        return (Genresult)-1;
+    group->name.clear();
+    group->hasName = false;
+    if (name != nullptr)
     {
-        Group->Name = Name;
-        Group->bHasName = true;
+        group->name = name;
+        group->hasName = true;
     }
     return GR_OK;
 }
 
-GENRESULT DACOM_API FMaterialLibrary::GetGroupName(int GroupId, char* Buffer, unsigned long Size)
+Genresult DACOM_API CMaterialLibrary::GetGroupName(int groupID, char* buffer, unsigned long size)
 {
-    if (GroupId == -1 || GroupId == 0)
-        return (GENRESULT)-1;
-    FMaterialGroup* Group = FindGroup((unsigned long)GroupId);
-    if (Group == nullptr)
-        return (GENRESULT)-1;
-    if (Group->bHasName)
+    if (groupID == -1 || groupID == 0)
+        return (Genresult)-1;
+    MaterialGroup* group = FindGroup((unsigned long)groupID);
+    if (group == nullptr)
+        return (Genresult)-1;
+    if (group->hasName)
     {
-        std::strncpy(Buffer, Group->Name.c_str(), Size);
-        Buffer[Size - 1] = '\0';
+        std::strncpy(buffer, group->name.c_str(), size);
+        buffer[size - 1] = '\0';
     }
     else
     {
-        Buffer[0] = '\0';
+        buffer[0] = '\0';
     }
     return GR_OK;
 }
 
-FCrcSlot* FMaterialLibrary::FindByCrc(unsigned long Crc)
+CRCSlot* CMaterialLibrary::FindByCRC(unsigned long crc)
 {
-    const std::map<unsigned long, FCrcSlot>::iterator Found = CrcMap.find(Crc);
-    return Found == CrcMap.end() ? nullptr : &Found->second;
+    const std::map<unsigned long, CRCSlot>::iterator found = m_CRCMap.find(crc);
+    return found == m_CRCMap.end() ? nullptr : &found->second;
 }
 
-void FMaterialLibrary::StoreCrc(unsigned long Crc, IMaterial* Material)
+void CMaterialLibrary::StoreCRC(unsigned long crc, IMaterial* material)
 {
-    FCrcSlot& Slot = CrcMap[Crc];
-    Slot.Crc = Crc;
-    Slot.Material = Material;
-    if (Material != nullptr)
-        Material->AddRef();
-    Slot.RefCount = 1;
+    CRCSlot& slot = m_CRCMap[crc];
+    slot.crc = crc;
+    slot.material = material;
+    if (material != nullptr)
+        material->AddRef();
+    slot.refCount = 1;
 }
 
-FMaterialGroup* FMaterialLibrary::FindGroup(unsigned long Id)
+MaterialGroup* CMaterialLibrary::FindGroup(unsigned long id)
 {
-    const std::map<unsigned long, FMaterialGroup>::iterator It = Groups.find(Id);
-    return It == Groups.end() ? nullptr : &It->second;
+    const std::map<unsigned long, MaterialGroup>::iterator it = m_Groups.find(id);
+    return it == m_Groups.end() ? nullptr : &it->second;
 }
 
-GENRESULT DACOM_API FMaterialLibrary::FindOrCreate(const char* Name, const char* Type,
-                                                  IDAComponent* AggregateOuter, IMaterial** Out)
+Genresult DACOM_API CMaterialLibrary::FindOrCreate(const char* name, const char* type,
+                                                  IDAComponent* aggregateOuter, IMaterial** out)
 {
-    const unsigned long Crc = DACOM_CRC::GetCRC32(Name);
-    FMaterialLibraryRecord* Record = FindByCrc(Crc);
-    if (Record == nullptr)
+    const unsigned long crc = DACOM_CRC::GetCRC32(name);
+    MaterialLibraryRecord* record = FindByCRC(crc);
+    if (record == nullptr)
     {
-        Record = CreateAfterMap(Name, Type, 1, AggregateOuter);
-        if (Record == nullptr)
-            return (GENRESULT)-1;
+        record = CreateAfterMap(name, type, 1, aggregateOuter);
+        if (record == nullptr)
+            return (Genresult)-1;
     }
-    *Out = Record->Material;
-    if (Record->Material != nullptr)
-        Record->Material->AddRef();
+    *out = record->material;
+    if (record->material != nullptr)
+        record->material->AddRef();
     return GR_OK;
 }
 
-GENRESULT DACOM_API FMaterialLibrary::FindMaterialByCrc(void* Query, IMaterial** Out)
+Genresult DACOM_API CMaterialLibrary::FindMaterialByCRC(void* query, IMaterial** out)
 {
     // LAB_06ecd5c0: a miss leaves the caller's output untouched.
-    const unsigned long Crc = ((unsigned long*)Query)[1];
-    FCrcSlot* Slot = FindByCrc(Crc);
-    if (Slot == nullptr)
-        return (GENRESULT)-1;
-    *Out = Slot->Material;
-    Slot->Material->AddRef();
+    const unsigned long crc = ((unsigned long*)query)[1];
+    CRCSlot* slot = FindByCRC(crc);
+    if (slot == nullptr)
+        return (Genresult)-1;
+    *out = slot->material;
+    slot->material->AddRef();
     return GR_OK;
 }
 
-GENRESULT DACOM_API FMaterialLibrary::AddMaterial(int GroupId, void* Record, IMaterial* Material)
+Genresult DACOM_API CMaterialLibrary::AddMaterial(int groupID, void* record, IMaterial* material)
 {
-    const unsigned long Crc = ((unsigned long*)Record)[1];
-    FMaterialGroup* Group = nullptr;
-    if (GroupId != 0)
+    const unsigned long crc = ((unsigned long*)record)[1];
+    MaterialGroup* group = nullptr;
+    if (groupID != 0)
     {
-        Group = FindGroup((unsigned long)GroupId);
-        if (Group == nullptr)
-            return (GENRESULT)-1;
+        group = FindGroup((unsigned long)groupID);
+        if (group == nullptr)
+            return (Genresult)-1;
         // The retail group append precedes the master lookup and its error path.
-        Group->Members.push_back(Crc);
+        group->members.push_back(crc);
     }
-    FCrcSlot* Slot = FindByCrc(Crc);
-    if (Slot != nullptr)
+    CRCSlot* slot = FindByCRC(crc);
+    if (slot != nullptr)
     {
-        if (Group == nullptr)
-            return (GENRESULT)-1;
-        ++Slot->RefCount;
-        Slot->Material->AddRef();
+        if (group == nullptr)
+            return (Genresult)-1;
+        ++slot->refCount;
+        slot->material->AddRef();
         return GR_OK;
     }
-    StoreCrc(Crc, Material);
-    if (Group != nullptr)
+    StoreCRC(crc, material);
+    if (group != nullptr)
     {
-        Slot = FindByCrc(Crc);
-        Slot->RefCount = 2;
-        Slot->Material->AddRef();
+        slot = FindByCRC(crc);
+        slot->refCount = 2;
+        slot->material->AddRef();
     }
     return GR_OK;
 }
 
-GENRESULT DACOM_API FMaterialLibrary::RemoveMaterial(unsigned long GroupId, void* Record)
+Genresult DACOM_API CMaterialLibrary::RemoveMaterial(unsigned long groupID, void* record)
 {
-    const unsigned long Crc = ((unsigned long*)Record)[1];
-    FCrcSlot* Slot = FindByCrc(Crc);
-    GENRESULT Result = GR_OK;
-    if (GroupId != 0)
+    const unsigned long crc = ((unsigned long*)record)[1];
+    CRCSlot* slot = FindByCRC(crc);
+    Genresult result = GR_OK;
+    if (groupID != 0)
     {
-        FMaterialGroup* Group = FindGroup(GroupId);
-        if (Group == nullptr)
+        MaterialGroup* group = FindGroup(groupID);
+        if (group == nullptr)
         {
-            Result = (GENRESULT)-1;
+            result = (Genresult)-1;
         }
         else
         {
-            for (size_t Index = 0; Index < Group->Members.size(); ++Index)
+            for (size_t index = 0; index < group->members.size(); ++index)
             {
-                if (Group->Members[Index] != Crc)
+                if (group->members[index] != crc)
                     continue;
-                Group->Members.erase(Group->Members.begin() + Index);
-                if (Slot == nullptr)
+                group->members.erase(group->members.begin() + index);
+                if (slot == nullptr)
                     break;
 
-                if ((int)Slot->RefCount <= 1)
+                if ((int)slot->refCount <= 1)
                 {
-                    CrcMap.erase(Crc);
-                    return Result;
+                    m_CRCMap.erase(crc);
+                    return result;
                 }
-                --Slot->RefCount;
-                Slot->Material->Release();
+                --slot->refCount;
+                slot->material->Release();
                 break;
             }
         }
     }
-    else if (Slot != nullptr)
+    else if (slot != nullptr)
     {
-        --Slot->RefCount;
-        Slot->Material->Release();
-        Slot->Material = nullptr;
+        --slot->refCount;
+        slot->material->Release();
+        slot->material = nullptr;
     }
     // Retail (06ecd7c7) reads the slot's count also when the CRC is not registered; the port
     // tests the slot first (erasing an absent key would change nothing).
-    if (Slot != nullptr && (int)Slot->RefCount <= 1)
-        CrcMap.erase(Crc);
-    return Result;
+    if (slot != nullptr && (int)slot->refCount <= 1)
+        m_CRCMap.erase(crc);
+    return result;
 }
 
-GENRESULT DACOM_API FMaterialLibrary::GetGroupCount(unsigned long* OutCount)
+Genresult DACOM_API CMaterialLibrary::GetGroupCount(unsigned long* outCount)
 {
     // LAB_06ecd830 reads the RB-tree node count at this+0x38 and includes the
     // reserved all-materials group at ordinal zero.
-    *OutCount = (unsigned long)Groups.size() + 1;
+    *outCount = (unsigned long)m_Groups.size() + 1;
     return GR_OK;
 }
 
-GENRESULT DACOM_API FMaterialLibrary::EnumGroup(unsigned long Index, unsigned long* OutId)
+Genresult DACOM_API CMaterialLibrary::EnumGroup(unsigned long index, unsigned long* outID)
 {
-    const unsigned long Count = (unsigned long)Groups.size() + 1;
-    if (Index >= Count)
-        return (GENRESULT)-1;
-    if (Index == 0)
+    const unsigned long count = (unsigned long)m_Groups.size() + 1;
+    if (index >= count)
+        return (Genresult)-1;
+    if (index == 0)
     {
-        *OutId = 0;
+        *outID = 0;
         return GR_OK;
     }
-    std::map<unsigned long, FMaterialGroup>::iterator It = Groups.begin();
-    for (unsigned long Ordinal = 1; Ordinal < Index; ++Ordinal)
-        ++It;
-    *OutId = It->second.Id;
+    std::map<unsigned long, MaterialGroup>::iterator it = m_Groups.begin();
+    for (unsigned long ordinal = 1; ordinal < index; ++ordinal)
+        ++it;
+    *outID = it->second.id;
     return GR_OK;
 }
 
-GENRESULT DACOM_API FMaterialLibrary::GetGroupMaterialCount(unsigned long GroupId, int* OutCount)
+Genresult DACOM_API CMaterialLibrary::GetGroupMaterialCount(unsigned long groupID, int* outCount)
 {
-    if (GroupId == (unsigned long)-1)
-        return (GENRESULT)-1;
-    if (GroupId == 0)
+    if (groupID == (unsigned long)-1)
+        return (Genresult)-1;
+    if (groupID == 0)
     {
-        *OutCount = (int)CrcMap.size();
+        *outCount = (int)m_CRCMap.size();
         return GR_OK;
     }
-    FMaterialGroup* Group = FindGroup(GroupId);
-    if (Group == nullptr)
-        return (GENRESULT)-1;
-    *OutCount = (int)Group->Members.size();
+    MaterialGroup* group = FindGroup(groupID);
+    if (group == nullptr)
+        return (Genresult)-1;
+    *outCount = (int)group->members.size();
     return GR_OK;
 }
 
-GENRESULT DACOM_API FMaterialLibrary::EnumGroupMaterial(unsigned long GroupId, unsigned long Index,
-                                                         IMaterial** Out)
+Genresult DACOM_API CMaterialLibrary::EnumGroupMaterial(unsigned long groupID, unsigned long index,
+                                                         IMaterial** out)
 {
-    if (GroupId == (unsigned long)-1)
-        return (GENRESULT)-1;
-    if (GroupId == 0)
+    if (groupID == (unsigned long)-1)
+        return (Genresult)-1;
+    if (groupID == 0)
     {
-        if (Index >= CrcMap.size())
-            return (GENRESULT)-1;
-        std::map<unsigned long, FCrcSlot>::iterator It = CrcMap.begin();
-        for (unsigned long Ordinal = 0; Ordinal < Index; ++Ordinal)
-            ++It;
-        *Out = It->second.Material;
-        It->second.Material->AddRef();
+        if (index >= m_CRCMap.size())
+            return (Genresult)-1;
+        std::map<unsigned long, CRCSlot>::iterator it = m_CRCMap.begin();
+        for (unsigned long ordinal = 0; ordinal < index; ++ordinal)
+            ++it;
+        *out = it->second.material;
+        it->second.material->AddRef();
         return GR_OK;
     }
-    FMaterialGroup* Group = FindGroup(GroupId);
-    if (Group == nullptr || Index >= Group->Members.size())
-        return (GENRESULT)-1;
-    FCrcSlot* Slot = FindByCrc(Group->Members[Index]);
-    if (Slot == nullptr)
-        return (GENRESULT)-1;
-    *Out = Slot->Material;
-    if (Slot->Material != nullptr)
-        Slot->Material->AddRef();
+    MaterialGroup* group = FindGroup(groupID);
+    if (group == nullptr || index >= group->members.size())
+        return (Genresult)-1;
+    CRCSlot* slot = FindByCRC(group->members[index]);
+    if (slot == nullptr)
+        return (Genresult)-1;
+    *out = slot->material;
+    if (slot->material != nullptr)
+        slot->material->AddRef();
     return GR_OK;
 }
 
-struct FGlobalMaterialRecord
+struct GlobalMaterialRecord
 {
-    unsigned char bActive;
-    unsigned char Padding[3];
-    unsigned long Value;
+    unsigned char active;
+    unsigned char padding[3];
+    unsigned long value;
 };
 
-static_assert(sizeof(FGlobalMaterialRecord) == 8, "global material record stride");
+static_assert(sizeof(GlobalMaterialRecord) == 8, "global material record stride");
 
 // Private game record storage, independent of the compiler's vector layout.
 // Byte counts preserve 32-bit shifts/wrap; each record includes uninitialized padding.
-struct FGlobalMaterialRecordBuffer
+struct GlobalMaterialRecordBuffer
 {
-    unsigned char* Data;
-    unsigned long SizeBytes;
-    unsigned long CapacityBytes;
+    unsigned char* m_Data;
+    unsigned long m_SizeBytes;
+    unsigned long m_CapacityBytes;
 
     unsigned long Size() const
     {
-        return Data != nullptr ? (unsigned long)((long)SizeBytes >> 3) : 0;
+        return m_Data != nullptr ? (unsigned long)((long)m_SizeBytes >> 3) : 0;
     }
 
     unsigned long Capacity() const
     {
-        return Data != nullptr ? (unsigned long)((long)CapacityBytes >> 3) : 0;
+        return m_Data != nullptr ? (unsigned long)((long)m_CapacityBytes >> 3) : 0;
     }
 
-    FGlobalMaterialRecord* Record(unsigned long Index) const
+    GlobalMaterialRecord* Record(unsigned long index) const
     {
-        return reinterpret_cast<FGlobalMaterialRecord*>(((uintptr_t)Data + Index * 8UL));
+        return reinterpret_cast<GlobalMaterialRecord*>(((uintptr_t)m_Data + index * 8UL));
     }
 };
 
-static FGlobalMaterialRecordBuffer GGlobalMaterialRecords = {};
-static unsigned char GGlobalMaterialRecordsInitialized = 0;
+static GlobalMaterialRecordBuffer g_GlobalMaterialRecords = {};
+static unsigned char g_GlobalMaterialRecordsInitialized = 0;
 
 static void DestroyGlobalMaterialRecords()
 {
     // FUN_06ecf780: release storage and clear it; the lazy guard stays set.
-    delete[] GGlobalMaterialRecords.Data;
-    GGlobalMaterialRecords.Data = nullptr;
-    GGlobalMaterialRecords.SizeBytes = 0;
-    GGlobalMaterialRecords.CapacityBytes = 0;
+    delete[] g_GlobalMaterialRecords.m_Data;
+    g_GlobalMaterialRecords.m_Data = nullptr;
+    g_GlobalMaterialRecords.m_SizeBytes = 0;
+    g_GlobalMaterialRecords.m_CapacityBytes = 0;
 }
 
-static FGlobalMaterialRecordBuffer& GlobalMaterialRecords()
+static GlobalMaterialRecordBuffer& GlobalMaterialRecords()
 {
     // FUN_06ecf670: set the guard BEFORE allocation, also on failure/reentry.
     // Register teardown only after the five records have been published.
-    if ((GGlobalMaterialRecordsInitialized & 1) == 0)
+    if ((g_GlobalMaterialRecordsInitialized & 1) == 0)
     {
-        GGlobalMaterialRecordsInitialized |= 1;
-        GGlobalMaterialRecords.Data = nullptr;
-        GGlobalMaterialRecords.SizeBytes = 0;
-        GGlobalMaterialRecords.CapacityBytes = 0;
-        FGlobalMaterialRecord Empty;
-        Empty.bActive = 0;
-        Empty.Value = (unsigned long)-1;
-        unsigned char* Data = new unsigned char[5 * sizeof(FGlobalMaterialRecord)];
-        for (unsigned long Index = 0; Index < 5; ++Index)
+        g_GlobalMaterialRecordsInitialized |= 1;
+        g_GlobalMaterialRecords.m_Data = nullptr;
+        g_GlobalMaterialRecords.m_SizeBytes = 0;
+        g_GlobalMaterialRecords.m_CapacityBytes = 0;
+        GlobalMaterialRecord empty;
+        empty.active = 0;
+        empty.value = (unsigned long)-1;
+        unsigned char* data = new unsigned char[5 * sizeof(GlobalMaterialRecord)];
+        for (unsigned long index = 0; index < 5; ++index)
         {
-            unsigned char* Destination = (unsigned char*)((uintptr_t)Data + Index * 8UL);
-            if (Destination != nullptr)
-                std::memcpy(Destination, &Empty, sizeof(Empty));
+            unsigned char* destination = (unsigned char*)((uintptr_t)data + index * 8UL);
+            if (destination != nullptr)
+                std::memcpy(destination, &empty, sizeof(empty));
         }
-        delete[] GGlobalMaterialRecords.Data;
-        GGlobalMaterialRecords.CapacityBytes = 5 * 8;
-        GGlobalMaterialRecords.SizeBytes = 5 * 8;
-        GGlobalMaterialRecords.Data = Data;
+        delete[] g_GlobalMaterialRecords.m_Data;
+        g_GlobalMaterialRecords.m_CapacityBytes = 5 * 8;
+        g_GlobalMaterialRecords.m_SizeBytes = 5 * 8;
+        g_GlobalMaterialRecords.m_Data = data;
         std::atexit(DestroyGlobalMaterialRecords);
     }
-    return GGlobalMaterialRecords;
+    return g_GlobalMaterialRecords;
 }
 
-static unsigned char* GlobalRecordAddress(unsigned char* Data, unsigned long Offset)
+static unsigned char* GlobalRecordAddress(unsigned char* data, unsigned long offset)
 {
-    return (unsigned char*)((uintptr_t)Data + Offset);
+    return (unsigned char*)((uintptr_t)data + offset);
 }
 
-static void CopyGlobalRecordBytes(unsigned char* Destination, const unsigned char* Source,
-                                 unsigned long SizeBytes)
+static void CopyGlobalRecordBytes(unsigned char* destination, const unsigned char* source,
+                                 unsigned long sizeBytes)
 {
     // Whole 8-byte records, padding included.
-    for (unsigned long Offset = 0; Offset != SizeBytes; Offset += 8)
+    for (unsigned long offset = 0; offset != sizeBytes; offset += 8)
     {
-        unsigned char* Target = GlobalRecordAddress(Destination, Offset);
-        if (Target != nullptr)
-            std::memcpy(Target, (const unsigned char*)((uintptr_t)Source + Offset), sizeof(FGlobalMaterialRecord));
+        unsigned char* target = GlobalRecordAddress(destination, offset);
+        if (target != nullptr)
+            std::memcpy(target, (const unsigned char*)((uintptr_t)source + offset), sizeof(GlobalMaterialRecord));
     }
 }
 
-static void FillGlobalRecords(unsigned char* Destination, unsigned long Count,
-                              const FGlobalMaterialRecord& Value)
+static void FillGlobalRecords(unsigned char* destination, unsigned long count,
+                              const GlobalMaterialRecord& value)
 {
-    for (unsigned long Index = 0; Index < Count; ++Index)
+    for (unsigned long index = 0; index < count; ++index)
     {
-        unsigned char* Target = GlobalRecordAddress(Destination, Index * 8UL);
-        if (Target != nullptr)
-            std::memcpy(Target, &Value, sizeof(Value));
+        unsigned char* target = GlobalRecordAddress(destination, index * 8UL);
+        if (target != nullptr)
+            std::memcpy(target, &value, sizeof(value));
     }
 }
 
-static void ReserveGlobalRecords(FGlobalMaterialRecordBuffer& Records, unsigned long Capacity)
+static void ReserveGlobalRecords(GlobalMaterialRecordBuffer& records, unsigned long capacity)
 {
     // Signed allocation count, wrapping 32-bit byte size.
-    const unsigned long AllocationCount = (long)Capacity < 0 ? 0 : Capacity;
-    unsigned char* Data = new unsigned char[AllocationCount * 8UL];
-    CopyGlobalRecordBytes(Data, Records.Data, Records.SizeBytes);
-    delete[] Records.Data;
-    Records.CapacityBytes = Capacity * 8UL;
-    Records.SizeBytes = Records.Size() * 8UL;
-    Records.Data = Data;
+    const unsigned long allocationCount = (long)capacity < 0 ? 0 : capacity;
+    unsigned char* data = new unsigned char[allocationCount * 8UL];
+    CopyGlobalRecordBytes(data, records.m_Data, records.m_SizeBytes);
+    delete[] records.m_Data;
+    records.m_CapacityBytes = capacity * 8UL;
+    records.m_SizeBytes = records.Size() * 8UL;
+    records.m_Data = data;
 }
 
-static void AppendGlobalRecords(FGlobalMaterialRecordBuffer& Records, unsigned long Count,
-                                const FGlobalMaterialRecord& Value)
+static void AppendGlobalRecords(GlobalMaterialRecordBuffer& records, unsigned long count,
+                                const GlobalMaterialRecord& value)
 {
     // Retail's insert (06ecdf00) is only ever called at the end.
-    const unsigned long Available = (unsigned long)((long)(Records.CapacityBytes - Records.SizeBytes) >> 3);
-    if (Available >= Count)
+    const unsigned long available = (unsigned long)((long)(records.m_CapacityBytes - records.m_SizeBytes) >> 3);
+    if (available >= count)
     {
-        FillGlobalRecords(GlobalRecordAddress(Records.Data, Records.SizeBytes), Count, Value);
-        Records.SizeBytes += Count * 8UL;
+        FillGlobalRecords(GlobalRecordAddress(records.m_Data, records.m_SizeBytes), count, value);
+        records.m_SizeBytes += count * 8UL;
         return;
     }
-    const unsigned long Size = Records.Size();
-    const unsigned long Growth = Size > Count ? Size : Count;
-    const unsigned long Capacity = Size + Growth;
-    const unsigned long AllocationCount = (long)Capacity < 0 ? 0 : Capacity;
-    unsigned char* Data = new unsigned char[AllocationCount * 8UL];
-    CopyGlobalRecordBytes(Data, Records.Data, Records.SizeBytes);
-    FillGlobalRecords(GlobalRecordAddress(Data, Records.SizeBytes), Count, Value);
-    delete[] Records.Data;
-    Records.CapacityBytes = Capacity * 8UL;
-    Records.SizeBytes = (Size + Count) * 8UL;
-    Records.Data = Data;
+    const unsigned long size = records.Size();
+    const unsigned long growth = size > count ? size : count;
+    const unsigned long capacity = size + growth;
+    const unsigned long allocationCount = (long)capacity < 0 ? 0 : capacity;
+    unsigned char* data = new unsigned char[allocationCount * 8UL];
+    CopyGlobalRecordBytes(data, records.m_Data, records.m_SizeBytes);
+    FillGlobalRecords(GlobalRecordAddress(data, records.m_SizeBytes), count, value);
+    delete[] records.m_Data;
+    records.m_CapacityBytes = capacity * 8UL;
+    records.m_SizeBytes = (size + count) * 8UL;
+    records.m_Data = data;
 }
 
-static void ResizeGlobalRecords(FGlobalMaterialRecordBuffer& Records, unsigned long Size)
+static void ResizeGlobalRecords(GlobalMaterialRecordBuffer& records, unsigned long size)
 {
-    const unsigned long OldSize = Records.Size();
-    if (OldSize < Size)
+    const unsigned long oldSize = records.Size();
+    if (oldSize < size)
     {
-        FGlobalMaterialRecord Empty;
-        Empty.bActive = 0;
-        Empty.Value = (unsigned long)-1;
-        AppendGlobalRecords(Records, Size - OldSize, Empty);
+        GlobalMaterialRecord empty;
+        empty.active = 0;
+        empty.value = (unsigned long)-1;
+        AppendGlobalRecords(records, size - oldSize, empty);
     }
-    else if (Records.Data != nullptr && Size < OldSize)
+    else if (records.m_Data != nullptr && size < oldSize)
     {
         // Retail's erase (06ece150) always runs to the end, so only the size changes.
-        Records.SizeBytes = Size * 8UL;
+        records.m_SizeBytes = size * 8UL;
     }
 }
 
-void ActivateMaterialGlobalRecord(unsigned long Index)
+void ActivateMaterialGlobalRecord(unsigned long index)
 {
     // FUN_06ecf440; the buffer is reacquired on every call.
-    FGlobalMaterialRecordBuffer& Records = GlobalMaterialRecords();
-    if (Records.Size() <= Index)
+    GlobalMaterialRecordBuffer& records = GlobalMaterialRecords();
+    if (records.Size() <= index)
     {
-        if (Records.Capacity() <= Index && Records.Capacity() < Index + 6)
-            ReserveGlobalRecords(Records, Index + 6);
-        ResizeGlobalRecords(Records, Index + 1);
+        if (records.Capacity() <= index && records.Capacity() < index + 6)
+            ReserveGlobalRecords(records, index + 6);
+        ResizeGlobalRecords(records, index + 1);
     }
-    FGlobalMaterialRecord* Record = Records.Record(Index);
-    Record->Value = 1;
-    Record->bActive = 1;
+    GlobalMaterialRecord* record = records.Record(index);
+    record->value = 1;
+    record->active = 1;
 }
 
-unsigned long GetMaterialGlobalRecordValue(unsigned long Index)
+unsigned long GetMaterialGlobalRecordValue(unsigned long index)
 {
-    return GlobalMaterialRecords().Record(Index)->Value;
+    return GlobalMaterialRecords().Record(index)->value;
 }
 
-GENRESULT DACOM_API FMaterialLibrary::SetGlobalRecord(unsigned long Index,
-                                                       const unsigned long* Value)
+Genresult DACOM_API CMaterialLibrary::SetGlobalRecord(unsigned long index,
+                                                       const unsigned long* value)
 {
     // No range or input check.
-    FGlobalMaterialRecordBuffer& Records = GlobalMaterialRecords();
-    if (Records.Size() <= Index)
+    GlobalMaterialRecordBuffer& records = GlobalMaterialRecords();
+    if (records.Size() <= index)
     {
-        if (Records.Capacity() <= Index && Records.Capacity() < Index + 6)
-            ReserveGlobalRecords(Records, Index + 6);
-        ResizeGlobalRecords(Records, Index + 1);
+        if (records.Capacity() <= index && records.Capacity() < index + 6)
+            ReserveGlobalRecords(records, index + 6);
+        ResizeGlobalRecords(records, index + 1);
     }
-    FGlobalMaterialRecord* Record = Records.Record(Index);
-    Record->Value = *Value;
-    Record->bActive = 1;
+    GlobalMaterialRecord* record = records.Record(index);
+    record->value = *value;
+    record->active = 1;
     return GR_OK;
 }
 
-GENRESULT DACOM_API FMaterialLibrary::SetGlobalRecordValue(unsigned long Index,
-                                                            const unsigned long* Value)
+Genresult DACOM_API CMaterialLibrary::SetGlobalRecordValue(unsigned long index,
+                                                            const unsigned long* value)
 {
-    FGlobalMaterialRecordBuffer& Records = GlobalMaterialRecords();
-    unsigned long* RecordValue = (unsigned long*)((uintptr_t)Records.Data +
-        Index * sizeof(FGlobalMaterialRecord) + offsetof(FGlobalMaterialRecord, Value));
+    GlobalMaterialRecordBuffer& records = GlobalMaterialRecords();
+    unsigned long* recordValue = (unsigned long*)((uintptr_t)records.m_Data +
+        index * sizeof(GlobalMaterialRecord) + offsetof(GlobalMaterialRecord, value));
     // Retail tests only the computed address; Index is not range-checked.
-    if (RecordValue == nullptr)
-        return (GENRESULT)-1;
-    *RecordValue = *Value;
+    if (recordValue == nullptr)
+        return (Genresult)-1;
+    *recordValue = *value;
     return GR_OK;
 }
 
-GENRESULT DACOM_API FMaterialLibrary::GetGlobalRecordValue(unsigned long Index,
-                                                            unsigned long* OutValue)
+Genresult DACOM_API CMaterialLibrary::GetGlobalRecordValue(unsigned long index,
+                                                            unsigned long* outValue)
 {
-    FGlobalMaterialRecordBuffer& Records = GlobalMaterialRecords();
-    const unsigned long* RecordValue = (const unsigned long*)((uintptr_t)Records.Data +
-        Index * sizeof(FGlobalMaterialRecord) + offsetof(FGlobalMaterialRecord, Value));
+    GlobalMaterialRecordBuffer& records = GlobalMaterialRecords();
+    const unsigned long* recordValue = (const unsigned long*)((uintptr_t)records.m_Data +
+        index * sizeof(GlobalMaterialRecord) + offsetof(GlobalMaterialRecord, value));
     // As above; OutValue is not null-checked.
-    if (RecordValue == nullptr)
-        return (GENRESULT)-1;
-    *OutValue = *RecordValue;
+    if (recordValue == nullptr)
+        return (Genresult)-1;
+    *outValue = *recordValue;
     return GR_OK;
 }
 
-FMaterialLibraryRecord* FMaterialLibrary::CreateGenericRecord(const char* Name, const char* Type,
-                                                               unsigned char bRemap,
-                                                               IDAComponent* AggregateOuter)
+MaterialLibraryRecord* CMaterialLibrary::CreateGenericRecord(const char* name, const char* type,
+                                                               unsigned char remap,
+                                                               IDAComponent* aggregateOuter)
 {
     // 06ecc2d0: CRC is computed before truncating/lowercasing the name.
-    const unsigned long Crc = DACOM_CRC::GetCRC32(Name);
-    char NameCopy[0x40];
-    std::strncpy(NameCopy, Name, sizeof(NameCopy));
-    NameCopy[sizeof(NameCopy) - 1] = '\0';
-    _strlwr(NameCopy);
-    char TypeCopy[0x40];
-    std::strncpy(TypeCopy, Type, sizeof(TypeCopy));
-    TypeCopy[sizeof(TypeCopy) - 1] = '\0';
-    char SelectedType[0x104];
-    if (bRemap == 0 ||
-        RemapType(NameCopy, TypeCopy, (void*)0x104, SelectedType) < 0)
-        std::strcpy(SelectedType, TypeCopy);
+    const unsigned long crc = DACOM_CRC::GetCRC32(name);
+    char nameCopy[0x40];
+    std::strncpy(nameCopy, name, sizeof(nameCopy));
+    nameCopy[sizeof(nameCopy) - 1] = '\0';
+    _strlwr(nameCopy);
+    char typeCopy[0x40];
+    std::strncpy(typeCopy, type, sizeof(typeCopy));
+    typeCopy[sizeof(typeCopy) - 1] = '\0';
+    char selectedType[0x104];
+    if (remap == 0 ||
+        RemapType(nameCopy, typeCopy, (void*)0x104, selectedType) < 0)
+        std::strcpy(selectedType, typeCopy);
 
-    FMaterialAggregateDesc Desc = {};
-    IDAComponent* Inner;
-    Desc.Size = sizeof(Desc);
-    Desc.NameAt4 = SelectedType;
-    Desc.OuterAt8 = AggregateOuter;
-    Desc.InnerOutAtC = (void**)&Inner;
-    IDAComponent* Created = nullptr;
-    IMaterial* Material = nullptr;
-    FMaterialLibraryRecord* Record = nullptr;
-    const GENRESULT Result = DACOM_Acquire()->CreateInstance(
-        reinterpret_cast<AGGDESC*>(&Desc), (void**)&Created);
-    if (Result < 0)
+    MaterialAggregateDesc desc = {};
+    IDAComponent* inner;
+    desc.size = sizeof(desc);
+    desc.nameAt4 = selectedType;
+    desc.outerAt8 = aggregateOuter;
+    desc.innerOutAtC = (void**)&inner;
+    IDAComponent* created = nullptr;
+    IMaterial* material = nullptr;
+    MaterialLibraryRecord* record = nullptr;
+    const Genresult result = DACOM_Acquire()->CreateInstance(
+        reinterpret_cast<Aggdesc*>(&desc), (void**)&created);
+    if (result < 0)
     {
-        char Message[0x2000];
-        std::snprintf(Message, sizeof(Message),
-            "Unable to create material '%s' ('%s', '%s')\n", NameCopy, TypeCopy, SelectedType);
-        FDUMP(kFdumpWarning, "%s(%d) : WARNING:General:%s",
+        char message[0x2000];
+        std::snprintf(message, sizeof(message),
+            "Unable to create material '%s' ('%s', '%s')\n", nameCopy, typeCopy, selectedType);
+        g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
             "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Shading\\Materials\\MaterialLibrary.cpp",
-            0x14F, Message);
+            0x14F, message);
         return nullptr;
     }
-    if (Created->QueryInterface(Iids::Material, (void**)&Material) >= 0)
+    if (created->QueryInterface(Iids::g_Material, (void**)&material) >= 0)
     {
-        if (Material->Initialize(Outer) >= 0)
+        if (material->Initialize(m_Outer) >= 0)
         {
-            Material->SetName(NameCopy);
-            StoreCrc(Crc, Material);
-            Record = FindByCrc(Crc);
+            material->SetName(nameCopy);
+            StoreCRC(crc, material);
+            record = FindByCRC(crc);
         }
-        if (Material != nullptr)
-            Material->Release();
+        if (material != nullptr)
+            material->Release();
     }
-    if (Created != nullptr)
-        Created->Release();
-    return Record;
+    if (created != nullptr)
+        created->Release();
+    return record;
 }
 
-FMaterialLibraryRecord* DACOM_API FMaterialLibrary::CreateAfterMap(const char* Name, const char* Type,
-                                                                unsigned char bRemap,
-                                                                IDAComponent* AggregateOuter)
+MaterialLibraryRecord* DACOM_API CMaterialLibrary::CreateAfterMap(const char* name, const char* type,
+                                                                unsigned char remap,
+                                                                IDAComponent* aggregateOuter)
 {
-    if (OwnerBatcher == nullptr)
-        return CreateGenericRecord(Name, Type, bRemap, AggregateOuter);
+    if (m_OwnerBatcher == nullptr)
+        return CreateGenericRecord(name, type, remap, aggregateOuter);
 
     // 06ec9aa0: override selects a wrapper after ordinary material remapping.
-    const unsigned long Crc = DACOM_CRC::GetCRC32(Name);
-    char NameCopy[0x40];
-    std::strncpy(NameCopy, Name, sizeof(NameCopy));
-    NameCopy[sizeof(NameCopy) - 1] = '\0';
-    _strlwr(NameCopy);
-    char TypeCopy[0x40];
-    std::strncpy(TypeCopy, Type, sizeof(TypeCopy));
-    TypeCopy[sizeof(TypeCopy) - 1] = '\0';
-    char SelectedType[0x104];
-    if (bRemap == 0 ||
-        RemapType(NameCopy, TypeCopy, (void*)0x104, SelectedType) < 0)
-        std::strcpy(SelectedType, TypeCopy);
+    const unsigned long crc = DACOM_CRC::GetCRC32(name);
+    char nameCopy[0x40];
+    std::strncpy(nameCopy, name, sizeof(nameCopy));
+    nameCopy[sizeof(nameCopy) - 1] = '\0';
+    _strlwr(nameCopy);
+    char typeCopy[0x40];
+    std::strncpy(typeCopy, type, sizeof(typeCopy));
+    typeCopy[sizeof(typeCopy) - 1] = '\0';
+    char selectedType[0x104];
+    if (remap == 0 ||
+        RemapType(nameCopy, typeCopy, (void*)0x104, selectedType) < 0)
+        std::strcpy(selectedType, typeCopy);
 
-    bool bWrap = false;
-    for (size_t Index = 0; Index < OwnerBatcher->RuleList.size(); ++Index)
+    bool wrap = false;
+    for (size_t index = 0; index < m_OwnerBatcher->m_RuleList.size(); ++index)
     {
-        const FBatchRule& Rule = OwnerBatcher->RuleList[Index];
-        const char* Candidate = nullptr;
-        if (Rule.Kind == kBatchRuleType)
-            Candidate = SelectedType;
-        else if (Rule.Kind == kBatchRuleName)
-            Candidate = NameCopy;
-        if (FMaterialRegex::Search(Rule.Expression.get(), Candidate))
+        const BatchRule& rule = m_OwnerBatcher->m_RuleList[index];
+        const char* candidate = nullptr;
+        if (rule.kind == BATCH_RULE_TYPE)
+            candidate = selectedType;
+        else if (rule.kind == BATCH_RULE_NAME)
+            candidate = nameCopy;
+        if (MaterialRegex::Search(rule.expression.get(), candidate))
         {
-            bWrap = true;
+            wrap = true;
             break;
         }
     }
-    if (!bWrap)
-        return CreateGenericRecord(NameCopy, SelectedType, 0, AggregateOuter);
+    if (!wrap)
+        return CreateGenericRecord(nameCopy, selectedType, 0, aggregateOuter);
 
-    FMaterialAggregateDesc Desc = {};
-    IDAComponent* Inner;
-    Desc.Size = sizeof(Desc);
-    Desc.NameAt4 = "BatchedMaterial";
-    Desc.OuterAt8 = AggregateOuter;
-    Desc.InnerOutAtC = (void**)&Inner;
-    IDAComponent* Created = nullptr;
-    IMaterial* Material = nullptr;
-    IBatchedMaterial* Batched = nullptr;
-    FMaterialLibraryRecord* Record = nullptr;
-    if (DACOM_Acquire()->CreateInstance(reinterpret_cast<AGGDESC*>(&Desc),
-                                      (void**)&Created) < 0)
-        return Record;
+    MaterialAggregateDesc desc = {};
+    IDAComponent* inner;
+    desc.size = sizeof(desc);
+    desc.nameAt4 = "BatchedMaterial";
+    desc.outerAt8 = aggregateOuter;
+    desc.innerOutAtC = (void**)&inner;
+    IDAComponent* created = nullptr;
+    IMaterial* material = nullptr;
+    IBatchedMaterial* batched = nullptr;
+    MaterialLibraryRecord* record = nullptr;
+    if (DACOM_Acquire()->CreateInstance(reinterpret_cast<Aggdesc*>(&desc),
+                                      (void**)&created) < 0)
+        return record;
 
-    if (Created->QueryInterface(Iids::Material, (void**)&Material) >= 0)
+    if (created->QueryInterface(Iids::g_Material, (void**)&material) >= 0)
     {
-        if (Created->QueryInterface(Iids::BatchedMaterial,
-                                    (void**)&Batched) >= 0)
+        if (created->QueryInterface(Iids::g_BatchedMaterial,
+                                    (void**)&batched) >= 0)
         {
-            if (Batched->CreateInnerMaterial(SelectedType) >= 0)
+            if (batched->CreateInnerMaterial(selectedType) >= 0)
             {
-                if (Material->Initialize(Outer) >= 0)
+                if (material->Initialize(m_Outer) >= 0)
                 {
-                    Material->SetName(NameCopy);
-                    StoreCrc(Crc, Material);
-                    Record = FindByCrc(Crc);
+                    material->SetName(nameCopy);
+                    StoreCRC(crc, material);
+                    record = FindByCRC(crc);
                 }
             }
             else
             {
-                char Message[0x2000];
-                std::snprintf(Message, sizeof(Message),
+                char message[0x2000];
+                std::snprintf(message, sizeof(message),
                     "Unable to set super type for '%s' (%s) [%s]\n",
-                    NameCopy, TypeCopy, SelectedType);
-                FDUMP(kFdumpNotice, "%s(%d) : NOTICE:General:%s",
+                    nameCopy, typeCopy, selectedType);
+                g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s",
                     "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Shading\\Materials\\MaterialBatcher.cpp",
-                    0x441, Message);
+                    0x441, message);
             }
-            if (Batched != nullptr)
-                Batched->Release();
+            if (batched != nullptr)
+                batched->Release();
         }
-        if (Material != nullptr)
-            Material->Release();
+        if (material != nullptr)
+            material->Release();
     }
-    if (Created != nullptr)
-        Created->Release();
-    return Record;
+    if (created != nullptr)
+        created->Release();
+    return record;
 }
 
-GENRESULT FMaterialLibrary::ParseMaterialMap()
+Genresult CMaterialLibrary::ParseMaterialMap()
 {
     // FUN_06ecbfe0: acquires its own ProfileParser.
-    IProfileParser* Parser = nullptr;
-    const GENRESULT Result = DACOM_Acquire()->QueryInterface(
-        Iids::ProfileParser, (void**)&Parser);
-    if (Result >= 0)
+    IProfileParser* parser = nullptr;
+    const Genresult result = DACOM_Acquire()->QueryInterface(
+        Iids::g_ProfileParser, (void**)&parser);
+    if (result >= 0)
     {
-        void* Section = Parser->OpenSection("MaterialMap", 3);
-        if (Section != nullptr)
+        void* section = parser->OpenSection("MaterialMap", 3);
+        if (section != nullptr)
         {
-            char Line[0x400];
-            int LineIndex = 0;
-            while (Parser->ReadLine(Section, LineIndex, Line, sizeof(Line)) != 0)
+            char line[0x400];
+            int lineIndex = 0;
+            while (parser->ReadLine(section, lineIndex, line, sizeof(line)) != 0)
             {
-                char* LastEq = std::strrchr(Line, '=');
-                if (LastEq != nullptr)
+                char* lastEq = std::strrchr(line, '=');
+                if (lastEq != nullptr)
                 {
-                    char* FirstEq = std::strchr(Line, '=');
-                    int Mode = kMapRuleType;
-                    char* Pattern = Line;
-                    if (FirstEq != nullptr && FirstEq != LastEq)
+                    char* firstEq = std::strchr(line, '=');
+                    int mode = MAP_RULE_TYPE;
+                    char* pattern = line;
+                    if (firstEq != nullptr && firstEq != lastEq)
                     {
-                        char* Selector = Line;
-                        while (*Selector == ' ' || *Selector == '\t')
-                            ++Selector;
-                        char* SelectorEnd = FirstEq;
-                        while (*SelectorEnd != '\0' &&
-                               (*SelectorEnd == '=' || *SelectorEnd == ';' ||
-                                *SelectorEnd == ' ' || *SelectorEnd == '\t'))
-                            --SelectorEnd;
-                        SelectorEnd[1] = '\0';
-                        Mode = _stricmp(Selector, "name") != 0 ? kMapRuleType : kMapRuleName;
-                        Pattern = FirstEq + 1;
+                        char* selector = line;
+                        while (*selector == ' ' || *selector == '\t')
+                            ++selector;
+                        char* selectorEnd = firstEq;
+                        while (*selectorEnd != '\0' &&
+                               (*selectorEnd == '=' || *selectorEnd == ';' ||
+                                *selectorEnd == ' ' || *selectorEnd == '\t'))
+                            --selectorEnd;
+                        selectorEnd[1] = '\0';
+                        mode = _stricmp(selector, "name") != 0 ? MAP_RULE_TYPE : MAP_RULE_NAME;
+                        pattern = firstEq + 1;
                     }
-                    while (*Pattern == ' ' || *Pattern == '\t')
-                        ++Pattern;
-                    char* PatternEnd = LastEq;
-                    while (*PatternEnd != '\0' &&
-                           (*PatternEnd == '=' || *PatternEnd == ';' ||
-                            *PatternEnd == ' ' || *PatternEnd == '\t'))
-                        --PatternEnd;
-                    PatternEnd[1] = '\0';
-                    char* Type = LastEq + 1;
-                    while (*Type == ' ' || *Type == '\t')
-                        ++Type;
-                    char* TypeEnd = Type + std::strlen(Type) - 1;
-                    while (*TypeEnd != '\0' &&
-                           (*TypeEnd == ';' || *TypeEnd == ' ' || *TypeEnd == '\t'))
-                        --TypeEnd;
-                    TypeEnd[1] = '\0';
-                    AddMapRule(Mode, Pattern, Type);
+                    while (*pattern == ' ' || *pattern == '\t')
+                        ++pattern;
+                    char* patternEnd = lastEq;
+                    while (*patternEnd != '\0' &&
+                           (*patternEnd == '=' || *patternEnd == ';' ||
+                            *patternEnd == ' ' || *patternEnd == '\t'))
+                        --patternEnd;
+                    patternEnd[1] = '\0';
+                    char* type = lastEq + 1;
+                    while (*type == ' ' || *type == '\t')
+                        ++type;
+                    char* typeEnd = type + std::strlen(type) - 1;
+                    while (*typeEnd != '\0' &&
+                           (*typeEnd == ';' || *typeEnd == ' ' || *typeEnd == '\t'))
+                        --typeEnd;
+                    typeEnd[1] = '\0';
+                    AddMapRule(mode, pattern, type);
                 }
-                ++LineIndex;
+                ++lineIndex;
             }
-            Parser->CloseSection(Section);
+            parser->CloseSection(section);
         }
     }
-    if (Parser != nullptr)
-        Parser->Release();
+    if (parser != nullptr)
+        parser->Release();
     return GR_OK;
 }

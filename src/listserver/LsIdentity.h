@@ -26,7 +26,7 @@ struct HostProperty
 };
 
 // What the client's de-duplication compares: the text between the fifth and the sixth ':' of
-// GameOpts, and the number after the sixth as atoi reads it.
+// gameOpts, and the number after the sixth as atoi reads it.
 struct ServerIdentity
 {
     std::string signature;
@@ -44,19 +44,19 @@ struct HostEntry
     unsigned long long serial;  // registration order; the first column of its row
     std::string address;        // the registering connection's IPv4 address as DirectPlay reports it
     std::vector<HostProperty> properties;   // of item 0, the session
-    bool hasIdentity;           // GameOpts carries an identity the client reads
+    bool hasIdentity;           // gameOpts carries an identity the client reads
     ServerIdentity identity;
     bool listed;                // put into pages; false while another address holds the identity
 };
 
-// The identity a row with this GameOpts gives the client; false when the client drops such a row
+// The identity a row with this gameOpts gives the client; false when the client drops such a row
 // (fewer than six ':' or an id of -1), which is no identity.
 bool ServerIdentityOf(const std::string& gameOpts, ServerIdentity* identity);
 
-class CIdentityTable
+class IdentityTable
 {
 public:
-    CIdentityTable(const ServerSettings& settings, std::map<unsigned long long, HostEntry>* entries);
+    IdentityTable(const ServerSettings& settings, std::map<unsigned long long, HostEntry>* entries);
 
     // Takes up an entry that registers or changes its identity: sets entry.listed.
     void Attach(HostEntry& entry, unsigned long connectionNumber);

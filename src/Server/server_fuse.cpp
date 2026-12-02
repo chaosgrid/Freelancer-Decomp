@@ -12,9 +12,9 @@
 #include "../include/common_cequip.h"      // CEquipTraverser, CExternalEquip (DestroyHardpoint)
 #include "../include/common_goods.h"       // FindHardpoint_PS / HardpointToWorld (ImpulseAction)
 #include "../include/server_gameobject.h"  // EqObj / GameObject slots every Trigger calls
-#include "../include/server_sysdb.h"       // StarSystem::find_object (FUN_06d0c8d0)
+#include "../include/server_sysdb.h"       // StarSystem::FindObject (FUN_06d0c8d0)
 #include "../include/server_createinfo.h"  // Server_Acquire3DMathEngine (FUN_06d5ff70)
-#include "../include/x86math.h"            // I3DMathEngine::Rotate (TumbleAction)
+#include "../include/x86math.h"            // CI3DMathEngine::Rotate (TumbleAction)
 
 #include <cstdlib> // rand (retail: MSVCRT.DLL::rand)
 #include <cstring> // _stricmp (retail: DACOM.DLL::stricmp)
@@ -27,27 +27,27 @@ namespace
 // 0x15, the source as inflictor, and its owner player when the source is a ship in the
 // owner's system. The CSimple read has no null test (a non-CSimple source faults, in retail
 // and here).
-void InitFuseDamageList(DamageList& Damage, EqObj* Owner, unsigned SourceId)
+void InitFuseDamageList(DamageList& damage, CSrvEqObj* owner, unsigned sourceID)
 {
-    unsigned int InflictorOwner = 0;
-    Damage.Cause = DamageCause::Fuse;
-    Damage.InflictorId = SourceId;
-    if (Owner != nullptr && Owner->OwnerSystem != nullptr)
+    unsigned int inflictorOwner = 0;
+    damage.m_Cause = DamageCause::FUSE;
+    damage.m_InflictorID = sourceID;
+    if (owner != nullptr && owner->m_OwnerSystem != nullptr)
     {
-        GameObject* Source = Owner->OwnerSystem->find_object(SourceId, OBJ_SHIP_MASK);
-        if (Source != nullptr)
-            InflictorOwner = Source->csimple()->OwnerPlayer;
+        CSrvGameObject* source = owner->m_OwnerSystem->FindObject(sourceID, OBJ_SHIP_MASK);
+        if (source != nullptr)
+            inflictorOwner = source->Csimple()->m_OwnerPlayer;
     }
-    Damage.InflictorOwner = InflictorOwner;
+    damage.m_InflictorOwner = inflictorOwner;
 }
 
 // TumbleAction's random interpolation, inlined four times: Low + rand() * 2^-15 * (High -
 // Low). x87: evaluated in double, stored as a float.
-float RandomBetween(int Roll, float Low, float High)
+float RandomBetween(int roll, float low, float high)
 {
-    double const Scaled = (double)Roll * (1.0 / 32768.0);
-    return (float)(Scaled * ((double)High - (double)Low) +
-                              (double)Low);
+    double const scaled = (double)roll * (1.0 / 32768.0);
+    return (float)(scaled * ((double)high - (double)low) +
+                              (double)low);
 }
 } // namespace
 
@@ -55,126 +55,126 @@ float RandomBetween(int Roll, float Low, float High)
 // ServerFuse
 // ---------------------------------------------------------------------------
 
-ServerFuse::ServerFuse(ID_String const& Nickname, float Lifetime)
-    : Fuse(Nickname, Lifetime)
-    , Owner(nullptr)
-    , bHasDestroyRoot(false)
+CServerFuse::CServerFuse(IDString const& nickname, float lifetime)
+    : CFuse(nickname, lifetime)
+    , m_Owner(nullptr)
+    , m_HasDestroyRoot(false)
 {
 }
 
-ServerFuse::ServerFuse(ServerFuse const& Other)
-    : Fuse(Other)
-    , Owner(Other.Owner)
-    , bHasDestroyRoot(Other.bHasDestroyRoot)
+CServerFuse::CServerFuse(CServerFuse const& other)
+    : CFuse(other)
+    , m_Owner(other.m_Owner)
+    , m_HasDestroyRoot(other.m_HasDestroyRoot)
 {
 }
 
 // .text:06cec7c0.
-ServerFuse::~ServerFuse()
+CServerFuse::~CServerFuse()
 {
 }
 
 // FUN_06cfc650.
-bool ServerFuse::Read(INI_Reader& Reader)
+bool CServerFuse::Read(INIReader& reader)
 {
-    if (!ReadFuseValues(Reader))
+    if (!ReadFuseValues(reader))
         return false;
-    if (!Reader.read_header())
+    if (!reader.ReadHeader())
         return true;
 
     for (;;)
     {
         // The headers are tested in retail's order.
-        ServerFuseAction* Action = nullptr;
-        if (Reader.is_header("ignite_fuse"))
+        CServerFuseAction* action = nullptr;
+        if (reader.IsHeader("ignite_fuse"))
         {
-            Action = new IgniteFuseAction();
+            action = new CIgniteFuseAction();
         }
-        else if (Reader.is_header("destroy_root"))
+        else if (reader.IsHeader("destroy_root"))
         {
             // Set before the allocation.
-            bHasDestroyRoot = true;
-            Action = new DestroyRootAction();
+            m_HasDestroyRoot = true;
+            action = new CDestroyRootAction();
         }
-        else if (Reader.is_header("damage_root"))
+        else if (reader.IsHeader("damage_root"))
         {
-            Action = new DamageRootAction();
+            action = new CDamageRootAction();
         }
-        else if (Reader.is_header("destroy_group"))
+        else if (reader.IsHeader("destroy_group"))
         {
-            Action = new DestroyGroupAction();
+            action = new CDestroyGroupAction();
         }
-        else if (Reader.is_header("damage_group"))
+        else if (reader.IsHeader("damage_group"))
         {
-            Action = new DamageGroupAction();
+            action = new CDamageGroupAction();
         }
-        else if (Reader.is_header("destroy_hp_attachment"))
+        else if (reader.IsHeader("destroy_hp_attachment"))
         {
-            Action = new DestroyHardpointAttachmentAction();
+            action = new CDestroyHardpointAttachmentAction();
         }
-        else if (Reader.is_header("damage_hp_attachment"))
+        else if (reader.IsHeader("damage_hp_attachment"))
         {
-            Action = new DamageHardpointAttachmentAction();
+            action = new CDamageHardpointAttachmentAction();
         }
-        else if (Reader.is_header("impulse"))
+        else if (reader.IsHeader("impulse"))
         {
-            Action = new ImpulseAction();
+            action = new CImpulseAction();
         }
-        else if (Reader.is_header("tumble"))
+        else if (reader.IsHeader("tumble"))
         {
-            Action = new TumbleAction();
+            action = new CTumbleAction();
         }
-        else if (Reader.is_header("make_invincible"))
+        else if (reader.IsHeader("make_invincible"))
         {
-            Action = new MakeInvincibleAction();
+            action = new CMakeInvincibleAction();
         }
-        else if (Reader.is_header("dump_cargo"))
+        else if (reader.IsHeader("dump_cargo"))
         {
-            Action = new DumpCargoAction();
+            action = new CDumpCargoAction();
         }
-        else if (Reader.is_header("fuse"))
+        else if (reader.IsHeader("fuse"))
         {
             // The next fuse starts here; the caller reads it.
             return true;
         }
 
-        if (Action != nullptr)
+        if (action != nullptr)
         {
             // Unlike the exe reader (FUN_00529e10), a failed read does NOT end the fuse: the
             // insert is skipped and the action leaks (retail).
-            if (Action->Read(Reader))
+            if (action->Read(reader))
             {
-                Actions.insert(std::multimap<float, FuseAction*>::value_type(
-                    Action->GetTriggerTime(), Action));
-                if (Action->ShouldRandomize())
-                    bNeedsRandomize = true;
+                m_Actions.insert(std::multimap<float, CFuseAction*>::value_type(
+                    action->GetTriggerTime(), action));
+                if (action->ShouldRandomize())
+                    m_NeedsRandomize = true;
             }
         }
 
-        if (!Reader.read_header())
+        if (!reader.ReadHeader())
             return true;
     }
 }
 
 // FUN_06cfd1e0: the fuse and every action get the owner.
-void ServerFuse::SetOwner(EqObj* NewOwner)
+void CServerFuse::SetOwner(CSrvEqObj* newOwner)
 {
-    Owner = NewOwner;
-    for (std::multimap<float, FuseAction*>::iterator It = Actions.begin(); It != Actions.end(); ++It)
-        static_cast<ServerFuseAction*>(It->second)->Owner = NewOwner;
+    m_Owner = newOwner;
+    for (std::multimap<float, CFuseAction*>::iterator it = m_Actions.begin(); it != m_Actions.end(); ++it)
+        static_cast<CServerFuseAction*>(it->second)->m_Owner = newOwner;
 }
 
 // ---------------------------------------------------------------------------
 // ServerFuseAction
 // ---------------------------------------------------------------------------
 
-ServerFuseAction::ServerFuseAction()
-    : Owner(nullptr)
+CServerFuseAction::CServerFuseAction()
+    : m_Owner(nullptr)
 {
 }
 
 // FUN_06cfd1b0 is ~FuseAction inlined; the base destructor does the same here.
-ServerFuseAction::~ServerFuseAction()
+CServerFuseAction::~CServerFuseAction()
 {
 }
 
@@ -182,58 +182,58 @@ ServerFuseAction::~ServerFuseAction()
 // IgniteFuseAction
 // ---------------------------------------------------------------------------
 
-IgniteFuseAction::IgniteFuseAction()
-    : FuseT(0.0f)
+CIgniteFuseAction::CIgniteFuseAction()
+    : m_FuseT(0.0f)
 {
-    FuseId.clear();
+    m_FuseID.Clear();
 }
 
 // FUN_06cfcea0.
-FuseAction* IgniteFuseAction::Clone() const
+CFuseAction* CIgniteFuseAction::Clone() const
 {
-    IgniteFuseAction* Copy = new IgniteFuseAction();
-    Copy->CopyArchProperties(*this);
-    return Copy;
+    CIgniteFuseAction* copy = new CIgniteFuseAction();
+    copy->CopyArchProperties(*this);
+    return copy;
 }
 
 // FUN_06cfefd0.
-bool IgniteFuseAction::Read(INI_Reader& Reader)
+bool CIgniteFuseAction::Read(INIReader& reader)
 {
-    while (Reader.read_value())
+    while (reader.ReadValue())
     {
-        if (ReadFuseActionValue(Reader))
+        if (ReadFuseActionValue(reader))
             continue;
-        if (Reader.is_value("fuse"))
-            FuseId.Id = CreateID(Reader.get_value_string());
-        else if (Reader.is_value("fuse_t"))
-            FuseT = (float)Reader.get_value_float(0);
+        if (reader.IsValue("fuse"))
+            m_FuseID.m_ID = CreateID(reader.GetValueString());
+        else if (reader.IsValue("fuse_t"))
+            m_FuseT = (float)reader.GetValueFloat(0);
     }
     return true;
 }
 
 // FUN_06cff150, shared with DestroyGroupAction and DestroyHardpointAttachmentAction.
-void IgniteFuseAction::CopyArchProperties(IgniteFuseAction const& Other)
+void CIgniteFuseAction::CopyArchProperties(CIgniteFuseAction const& other)
 {
-    FuseAction::CopyArchProperties(Other);
-    FuseId = Other.FuseId;
-    FuseT = Other.FuseT;
+    CFuseAction::CopyArchProperties(other);
+    m_FuseID = other.m_FuseID;
+    m_FuseT = other.m_FuseT;
 }
 
-// FUN_06cff050. The light_fuse result is unused; FuseAction::Trigger is inlined in retail.
-void IgniteFuseAction::Trigger(unsigned SourceId, unsigned short SubObjId)
+// FUN_06cff050. The LightFuse result is unused; FuseAction::Trigger is inlined in retail.
+void CIgniteFuseAction::Trigger(unsigned sourceID, unsigned short subObjID)
 {
     if (!IsTriggered())
-        Owner->light_fuse(SourceId, FuseId, SubObjId, FuseT, -1.0f);
-    FuseAction::Trigger(SourceId, SubObjId);
+        m_Owner->LightFuse(sourceID, m_FuseID, subObjID, m_FuseT, -1.0f);
+    CFuseAction::Trigger(sourceID, subObjID);
 }
 
-// LAB_06cff0e0. Unlike the base body, this clears bTriggered; unlight_fuse runs whether or
+// LAB_06cff0e0. Unlike the base body, this clears m_Triggered; UnlightFuse runs whether or
 // not the sub-object was present.
-void IgniteFuseAction::UnTrigger(unsigned short SubObjId)
+void CIgniteFuseAction::UnTrigger(unsigned short subObjID)
 {
-    FuseAction::UnTrigger(SubObjId);
-    bTriggered = false;
-    Owner->unlight_fuse(FuseId, SubObjId, FuseT);
+    CFuseAction::UnTrigger(subObjID);
+    m_Triggered = false;
+    m_Owner->UnlightFuse(m_FuseID, subObjID, m_FuseT);
 }
 
 // ---------------------------------------------------------------------------
@@ -241,638 +241,638 @@ void IgniteFuseAction::UnTrigger(unsigned short SubObjId)
 // ---------------------------------------------------------------------------
 
 // No fields of its own.
-DestroyRootAction::DestroyRootAction()
+CDestroyRootAction::CDestroyRootAction()
 {
 }
 
 // LAB_06cfcb30.
-FuseAction* DestroyRootAction::Clone() const
+CFuseAction* CDestroyRootAction::Clone() const
 {
-    DestroyRootAction* Copy = new DestroyRootAction();
-    Copy->CopyArchProperties(*this);
-    return Copy;
+    CDestroyRootAction* copy = new CDestroyRootAction();
+    copy->CopyArchProperties(*this);
+    return copy;
 }
 
 // FUN_06cfe040: ReadFuseActionValue's result is not tested.
-bool DestroyRootAction::Read(INI_Reader& Reader)
+bool CDestroyRootAction::Read(INIReader& reader)
 {
-    while (Reader.read_value())
-        ReadFuseActionValue(Reader);
+    while (reader.ReadValue())
+        ReadFuseActionValue(reader);
     return true;
 }
 
 // FUN_06cfe070. FuseAction::Trigger is inlined in retail.
-void DestroyRootAction::Trigger(unsigned SourceId, unsigned short SubObjId)
+void CDestroyRootAction::Trigger(unsigned sourceID, unsigned short subObjID)
 {
     if (!IsTriggered())
-        Owner->destroy(DESTROY_FUSE, SourceId);
-    FuseAction::Trigger(SourceId, SubObjId);
+        m_Owner->Destroy(DESTROY_FUSE, sourceID);
+    CFuseAction::Trigger(sourceID, subObjID);
 }
 
 // ---------------------------------------------------------------------------
 // DamageRootAction
 // ---------------------------------------------------------------------------
 
-DamageRootAction::DamageRootAction()
-    : Hitpoints(0)
-    , bCanKill(true)
+CDamageRootAction::CDamageRootAction()
+    : m_Hitpoints(0)
+    , m_CanKill(true)
 {
 }
 
 // LAB_06cfcb90.
-FuseAction* DamageRootAction::Clone() const
+CFuseAction* CDamageRootAction::Clone() const
 {
-    DamageRootAction* Copy = new DamageRootAction();
-    Copy->CopyArchProperties(*this);
-    return Copy;
+    CDamageRootAction* copy = new CDamageRootAction();
+    copy->CopyArchProperties(*this);
+    return copy;
 }
 
 // FUN_06cfe0f0.
-bool DamageRootAction::Read(INI_Reader& Reader)
+bool CDamageRootAction::Read(INIReader& reader)
 {
-    while (Reader.read_value())
+    while (reader.ReadValue())
     {
-        if (ReadFuseActionValue(Reader))
+        if (ReadFuseActionValue(reader))
             continue;
-        if (Reader.is_value("damage_type"))
+        if (reader.IsValue("damage_type"))
         {
             // DACOM's stricmp (case-insensitive, unlike DamageGroupAction's compare).
-            if (_stricmp(Reader.get_value_string(), "absolute") == 0)
-                bCanKill = false;
+            if (_stricmp(reader.GetValueString(), "absolute") == 0)
+                m_CanKill = false;
             else
-                bCanKill = true;
+                m_CanKill = true;
         }
-        else if (Reader.is_value("hitpoints"))
+        else if (reader.IsValue("hitpoints"))
         {
-            Hitpoints = Reader.get_value_int(0);
+            m_Hitpoints = reader.GetValueInt(0);
         }
     }
     return true;
 }
 
 // FUN_06cfe330.
-void DamageRootAction::CopyArchProperties(DamageRootAction const& Other)
+void CDamageRootAction::CopyArchProperties(CDamageRootAction const& other)
 {
-    FuseAction::CopyArchProperties(Other);
-    Hitpoints = Other.Hitpoints;
-    bCanKill = Other.bCanKill;
+    CFuseAction::CopyArchProperties(other);
+    m_Hitpoints = other.m_Hitpoints;
+    m_CanKill = other.m_CanKill;
 }
 
 // LAB_06cfe180. FuseAction::Trigger is inlined in retail.
-void DamageRootAction::Trigger(unsigned SourceId, unsigned short SubObjId)
+void CDamageRootAction::Trigger(unsigned sourceID, unsigned short subObjID)
 {
     if (!IsTriggered())
     {
-        DamageList Damage;
-        InitFuseDamageList(Damage, Owner, SourceId);
-        Owner->inflict_hull_damage((float)Hitpoints, bCanKill, Damage);
-        Owner->apply_damage_list(Damage);
+        DamageList damage;
+        InitFuseDamageList(damage, m_Owner, sourceID);
+        m_Owner->InflictHullDamage((float)m_Hitpoints, m_CanKill, damage);
+        m_Owner->ApplyDamageList(damage);
     }
-    FuseAction::Trigger(SourceId, SubObjId);
+    CFuseAction::Trigger(sourceID, subObjID);
 }
 
 // ---------------------------------------------------------------------------
 // DestroyGroupAction
 // ---------------------------------------------------------------------------
 
-DestroyGroupAction::DestroyGroupAction()
-    : Fate(0)
+CDestroyGroupAction::CDestroyGroupAction()
+    : m_Fate(0)
 {
-    GroupName.clear();
+    m_GroupName.Clear();
 }
 
 // FUN_06cfcc00.
-FuseAction* DestroyGroupAction::Clone() const
+CFuseAction* CDestroyGroupAction::Clone() const
 {
-    DestroyGroupAction* Copy = new DestroyGroupAction();
-    Copy->CopyArchProperties(*this);
-    return Copy;
+    CDestroyGroupAction* copy = new CDestroyGroupAction();
+    copy->CopyArchProperties(*this);
+    return copy;
 }
 
 // FUN_06cfe370.
-bool DestroyGroupAction::Read(INI_Reader& Reader)
+bool CDestroyGroupAction::Read(INIReader& reader)
 {
-    while (Reader.read_value())
+    while (reader.ReadValue())
     {
-        if (ReadFuseActionValue(Reader))
+        if (ReadFuseActionValue(reader))
             continue;
-        if (Reader.is_value("group_name"))
+        if (reader.IsValue("group_name"))
         {
-            GroupName.Value = StringAlloc(Reader.get_value_string(), false);
+            m_GroupName.m_Value = StringAlloc(reader.GetValueString(), false);
         }
-        else if (Reader.is_value("fate"))
+        else if (reader.IsValue("fate"))
         {
             // A stack TString<32> (clamped to 31 characters), compared byte-exactly. Any
             // other string leaves Fate unchanged.
-            TString<32> FateName;
-            FateName = Reader.get_value_string();
-            if (FateName == "debris")
-                Fate = 2;
-            else if (FateName == "disappear")
-                Fate = 3;
+            FixedString<32> fateName;
+            fateName = reader.GetValueString();
+            if (fateName == "debris")
+                m_Fate = 2;
+            else if (fateName == "disappear")
+                m_Fate = 3;
         }
     }
     return true;
 }
 
 // FUN_06cff150 (ICF with IgniteFuseAction's).
-void DestroyGroupAction::CopyArchProperties(DestroyGroupAction const& Other)
+void CDestroyGroupAction::CopyArchProperties(CDestroyGroupAction const& other)
 {
-    FuseAction::CopyArchProperties(Other);
-    GroupName = Other.GroupName;
-    Fate = Other.Fate;
+    CFuseAction::CopyArchProperties(other);
+    m_GroupName = other.m_GroupName;
+    m_Fate = other.m_Fate;
 }
 
 // LAB_06cfe490. FuseAction::Trigger is inlined in retail.
-void DestroyGroupAction::Trigger(unsigned SourceId, unsigned short SubObjId)
+void CDestroyGroupAction::Trigger(unsigned sourceID, unsigned short subObjID)
 {
     if (!IsTriggered())
     {
         // "random" (DAT_06d8d8ac) picks a living group and overwrites the name for good.
-        if (_stricmp(GroupName.Value, GRandomGroupName) == 0)
+        if (_stricmp(m_GroupName.m_Value, g_RandomGroupName) == 0)
         {
             // ceqobj() is not null-tested.
-            CArchGroupManager& Groups = Owner->ceqobj()->ArchGroups;
-            int const Living = Groups.NumLiving();
-            if (Living > 0)
+            ArchGroupManager& groups = m_Owner->Ceqobj()->m_ArchGroups;
+            int const living = groups.NumLiving();
+            if (living > 0)
             {
-                int const Target = (rand() * Living) / 0x8000;
-                int Counter = 0;
-                CArchGrpTraverser Walk;
-                CArchGroup* Group = Groups.Traverse(Walk);
-                while (Group != nullptr)
+                int const target = (rand() * living) / 0x8000;
+                int counter = 0;
+                ArchGrpTraverser walk;
+                ArchGroup* group = groups.Traverse(walk);
+                while (group != nullptr)
                 {
                     // The counter is bumped BEFORE the compare, so the first living group is
                     // number 1 and a Target of 0 never matches: the name then stays "random"
                     // (retail quirk).
-                    if (!Group->IsDead())
+                    if (!group->IsDead())
                     {
-                        ++Counter;
-                        if (Counter == Target)
+                        ++counter;
+                        if (counter == target)
                         {
                             // A raw pointer copy in retail.
-                            GroupName = Group->Name();
+                            m_GroupName = group->Name();
                             break;
                         }
                     }
-                    Group = Groups.Traverse(Walk);
+                    group = groups.Traverse(walk);
                 }
             }
             else
             {
-                GroupName.clear();
+                m_GroupName.Clear();
             }
         }
 
         // An empty name skips the damage.
-        if (GroupName.Value[0] != '\0')
+        if (m_GroupName.m_Value[0] != '\0')
         {
-            DamageList Damage;
-            InitFuseDamageList(Damage, Owner, SourceId);
-            Owner->destroy_group_by_name(GroupName.Value,
-                                         (DamageEntry::SubObjFate)Fate, Damage);
-            Owner->apply_damage_list(Damage);
+            DamageList damage;
+            InitFuseDamageList(damage, m_Owner, sourceID);
+            m_Owner->DestroyGroupByName(m_GroupName.m_Value,
+                                         (DamageEntry::SubObjFate)m_Fate, damage);
+            m_Owner->ApplyDamageList(damage);
         }
     }
-    FuseAction::Trigger(SourceId, SubObjId);
+    CFuseAction::Trigger(sourceID, subObjID);
 }
 
 // ---------------------------------------------------------------------------
 // DamageGroupAction
 // ---------------------------------------------------------------------------
 
-DamageGroupAction::DamageGroupAction()
-    : Hitpoints(0)
-    , bCanKill(true)
+CDamageGroupAction::CDamageGroupAction()
+    : m_Hitpoints(0)
+    , m_CanKill(true)
 {
-    GroupName.clear();
+    m_GroupName.Clear();
 }
 
 // FUN_06cfcca0.
-FuseAction* DamageGroupAction::Clone() const
+CFuseAction* CDamageGroupAction::Clone() const
 {
-    DamageGroupAction* Copy = new DamageGroupAction();
-    Copy->CopyArchProperties(*this);
-    return Copy;
+    CDamageGroupAction* copy = new CDamageGroupAction();
+    copy->CopyArchProperties(*this);
+    return copy;
 }
 
 // FUN_06cfe6c0.
-bool DamageGroupAction::Read(INI_Reader& Reader)
+bool CDamageGroupAction::Read(INIReader& reader)
 {
-    while (Reader.read_value())
+    while (reader.ReadValue())
     {
-        if (ReadFuseActionValue(Reader))
+        if (ReadFuseActionValue(reader))
             continue;
-        if (Reader.is_value("group_name"))
+        if (reader.IsValue("group_name"))
         {
-            GroupName.Value = StringAlloc(Reader.get_value_string(), false);
+            m_GroupName.m_Value = StringAlloc(reader.GetValueString(), false);
         }
-        else if (Reader.is_value("damage_type"))
+        else if (reader.IsValue("damage_type"))
         {
             // A byte-exact compare, NOT the stricmp DamageRootAction uses.
-            TString<32> DamageType;
-            DamageType = Reader.get_value_string();
-            if (DamageType == "absolute")
-                bCanKill = false;
+            FixedString<32> damageType;
+            damageType = reader.GetValueString();
+            if (damageType == "absolute")
+                m_CanKill = false;
             else
-                bCanKill = true;
+                m_CanKill = true;
         }
-        else if (Reader.is_value("hitpoints"))
+        else if (reader.IsValue("hitpoints"))
         {
-            Hitpoints = Reader.get_value_int(0);
+            m_Hitpoints = reader.GetValueInt(0);
         }
     }
     return true;
 }
 
 // FUN_06cfe950.
-void DamageGroupAction::CopyArchProperties(DamageGroupAction const& Other)
+void CDamageGroupAction::CopyArchProperties(CDamageGroupAction const& other)
 {
-    FuseAction::CopyArchProperties(Other);
-    GroupName = Other.GroupName;
-    Hitpoints = Other.Hitpoints;
-    bCanKill = Other.bCanKill;
+    CFuseAction::CopyArchProperties(other);
+    m_GroupName = other.m_GroupName;
+    m_Hitpoints = other.m_Hitpoints;
+    m_CanKill = other.m_CanKill;
 }
 
 // LAB_06cfe7d0. No "random" pick here -- the name goes out as read.
-void DamageGroupAction::Trigger(unsigned SourceId, unsigned short SubObjId)
+void CDamageGroupAction::Trigger(unsigned sourceID, unsigned short subObjID)
 {
     if (!IsTriggered())
     {
-        DamageList Damage;
-        InitFuseDamageList(Damage, Owner, SourceId);
-        Owner->inflict_group_damage(GroupName.Value, (float)Hitpoints, bCanKill,
-                                    Damage);
-        Owner->apply_damage_list(Damage);
+        DamageList damage;
+        InitFuseDamageList(damage, m_Owner, sourceID);
+        m_Owner->InflictGroupDamage(m_GroupName.m_Value, (float)m_Hitpoints, m_CanKill,
+                                    damage);
+        m_Owner->ApplyDamageList(damage);
     }
-    FuseAction::Trigger(SourceId, SubObjId);
+    CFuseAction::Trigger(sourceID, subObjID);
 }
 
 // ---------------------------------------------------------------------------
 // DestroyHardpointAttachmentAction
 // ---------------------------------------------------------------------------
 
-DestroyHardpointAttachmentAction::DestroyHardpointAttachmentAction()
-    : Fate(0)
+CDestroyHardpointAttachmentAction::CDestroyHardpointAttachmentAction()
+    : m_Fate(0)
 {
-    Hardpoint.clear();
+    m_Hardpoint.Clear();
 }
 
 // FUN_06cfcd50.
-FuseAction* DestroyHardpointAttachmentAction::Clone() const
+CFuseAction* CDestroyHardpointAttachmentAction::Clone() const
 {
-    DestroyHardpointAttachmentAction* Copy = new DestroyHardpointAttachmentAction();
-    Copy->CopyArchProperties(*this);
-    return Copy;
+    CDestroyHardpointAttachmentAction* copy = new CDestroyHardpointAttachmentAction();
+    copy->CopyArchProperties(*this);
+    return copy;
 }
 
 // FUN_06cfe9a0.
-bool DestroyHardpointAttachmentAction::Read(INI_Reader& Reader)
+bool CDestroyHardpointAttachmentAction::Read(INIReader& reader)
 {
-    while (Reader.read_value())
+    while (reader.ReadValue())
     {
-        if (ReadFuseActionValue(Reader))
+        if (ReadFuseActionValue(reader))
             continue;
-        if (Reader.is_value("hardpoint"))
+        if (reader.IsValue("hardpoint"))
         {
-            Hardpoint.Value = StringAlloc(Reader.get_value_string(), false);
+            m_Hardpoint.m_Value = StringAlloc(reader.GetValueString(), false);
         }
-        else if (Reader.is_value("fate"))
+        else if (reader.IsValue("fate"))
         {
             // Byte-exact compares, as in DestroyGroupAction, plus "loot".
-            TString<32> FateName;
-            FateName = Reader.get_value_string();
-            if (FateName == "debris")
-                Fate = 2;
-            else if (FateName == "disappear")
-                Fate = 3;
-            else if (FateName == "loot")
-                Fate = 5;
+            FixedString<32> fateName;
+            fateName = reader.GetValueString();
+            if (fateName == "debris")
+                m_Fate = 2;
+            else if (fateName == "disappear")
+                m_Fate = 3;
+            else if (fateName == "loot")
+                m_Fate = 5;
         }
     }
     return true;
 }
 
 // FUN_06cff150 (ICF).
-void DestroyHardpointAttachmentAction::CopyArchProperties(DestroyHardpointAttachmentAction const& Other)
+void CDestroyHardpointAttachmentAction::CopyArchProperties(CDestroyHardpointAttachmentAction const& other)
 {
-    FuseAction::CopyArchProperties(Other);
-    Hardpoint = Other.Hardpoint;
-    Fate = Other.Fate;
+    CFuseAction::CopyArchProperties(other);
+    m_Hardpoint = other.m_Hardpoint;
+    m_Fate = other.m_Fate;
 }
 
 // LAB_06cfeae0. FuseAction::Trigger is inlined in retail.
-void DestroyHardpointAttachmentAction::Trigger(unsigned SourceId, unsigned short SubObjId)
+void CDestroyHardpointAttachmentAction::Trigger(unsigned sourceID, unsigned short subObjID)
 {
     if (!IsTriggered())
     {
         // "random" (DAT_06d8d8a8) picks an attached equip's hardpoint.
-        if (_stricmp(Hardpoint.Value, GRandomHardpointName) == 0)
+        if (_stricmp(m_Hardpoint.m_Value, g_RandomHardpointName) == 0)
         {
             // ceqobj() is not null-tested. CEquipTraverser(0x1fe0): attached equips.
-            CEquipManager& Equips = Owner->ceqobj()->EquipManager;
-            int Count = 0;
-            CEquipTraverser Walk(kEquipMaskAttached);
+            EquipManager& equips = m_Owner->Ceqobj()->m_EquipManager;
+            int count = 0;
+            EquipTraverser walk(EQUIP_MASK_ATTACHED);
             // First pass: count the live equips.
-            CEquip* Equip = Equips.Traverse(Walk);
-            while (Equip != nullptr)
+            CEquip* equip = equips.Traverse(walk);
+            while (equip != nullptr)
             {
-                if (!Equip->IsDestroyed())
-                    ++Count;
-                Equip = Equips.Traverse(Walk);
+                if (!equip->IsDestroyed())
+                    ++count;
+                equip = equips.Traverse(walk);
             }
 
-            if (Count != 0)
+            if (count != 0)
             {
-                int const Target = (rand() * Count) / 0x8000;
-                Count = 0;
-                Walk.Restart();
+                int const target = (rand() * count) / 0x8000;
+                count = 0;
+                walk.Restart();
                 // Second pass: EVERY equip bumps the counter, destroyed ones included, before
                 // the compare -- so a destroyed hardpoint can be picked and a Target of 0
                 // never matches (the name then stays "random"). Retail quirk.
-                Equip = Equips.Traverse(Walk);
-                while (Equip != nullptr)
+                equip = equips.Traverse(walk);
+                while (equip != nullptr)
                 {
-                    ++Count;
-                    if (Count == Target)
+                    ++count;
+                    if (count == target)
                     {
                         // A raw pointer copy in retail; the 0x1fe0 traverser yields only
                         // attached (external) equips.
-                        Hardpoint = static_cast<CExternalEquip*>(Equip)->GetParentHPName();
+                        m_Hardpoint = static_cast<CExternalEquip*>(equip)->GetParentHPName();
                         break;
                     }
-                    Equip = Equips.Traverse(Walk);
+                    equip = equips.Traverse(walk);
                 }
             }
             else
             {
-                Hardpoint.clear();
+                m_Hardpoint.Clear();
             }
         }
 
         // An empty name skips the damage.
-        if (Hardpoint.Value[0] != '\0')
+        if (m_Hardpoint.m_Value[0] != '\0')
         {
-            DamageList Damage;
-            InitFuseDamageList(Damage, Owner, SourceId);
-            Owner->destroy_equip_by_hardpoint(Hardpoint.Value,
-                                              (DamageEntry::SubObjFate)Fate, Damage);
-            Owner->apply_damage_list(Damage);
+            DamageList damage;
+            InitFuseDamageList(damage, m_Owner, sourceID);
+            m_Owner->DestroyEquipByHardpoint(m_Hardpoint.m_Value,
+                                              (DamageEntry::SubObjFate)m_Fate, damage);
+            m_Owner->ApplyDamageList(damage);
         }
     }
-    FuseAction::Trigger(SourceId, SubObjId);
+    CFuseAction::Trigger(sourceID, subObjID);
 }
 
 // ---------------------------------------------------------------------------
 // DamageHardpointAttachmentAction
 // ---------------------------------------------------------------------------
 
-DamageHardpointAttachmentAction::DamageHardpointAttachmentAction()
-    : Hitpoints(0)
-    , bCanKill(true)
+CDamageHardpointAttachmentAction::CDamageHardpointAttachmentAction()
+    : m_Hitpoints(0)
+    , m_CanKill(true)
 {
-    Hardpoint.clear();
+    m_Hardpoint.Clear();
 }
 
 // FUN_06cfcdf0.
-FuseAction* DamageHardpointAttachmentAction::Clone() const
+CFuseAction* CDamageHardpointAttachmentAction::Clone() const
 {
-    DamageHardpointAttachmentAction* Copy = new DamageHardpointAttachmentAction();
-    Copy->CopyArchProperties(*this);
-    return Copy;
+    CDamageHardpointAttachmentAction* copy = new CDamageHardpointAttachmentAction();
+    copy->CopyArchProperties(*this);
+    return copy;
 }
 
 // FUN_06cfed40.
-bool DamageHardpointAttachmentAction::Read(INI_Reader& Reader)
+bool CDamageHardpointAttachmentAction::Read(INIReader& reader)
 {
-    while (Reader.read_value())
+    while (reader.ReadValue())
     {
-        if (ReadFuseActionValue(Reader))
+        if (ReadFuseActionValue(reader))
             continue;
-        if (Reader.is_value("hardpoint"))
+        if (reader.IsValue("hardpoint"))
         {
-            Hardpoint.Value = StringAlloc(Reader.get_value_string(), false);
+            m_Hardpoint.m_Value = StringAlloc(reader.GetValueString(), false);
         }
-        else if (Reader.is_value("damage_type"))
+        else if (reader.IsValue("damage_type"))
         {
             // Byte-exact compare.
-            TString<32> DamageType;
-            DamageType = Reader.get_value_string();
-            if (DamageType == "absolute")
-                bCanKill = false;
+            FixedString<32> damageType;
+            damageType = reader.GetValueString();
+            if (damageType == "absolute")
+                m_CanKill = false;
             else
-                bCanKill = true;
+                m_CanKill = true;
         }
-        else if (Reader.is_value("hitpoints"))
+        else if (reader.IsValue("hitpoints"))
         {
-            Hitpoints = Reader.get_value_int(0);
+            m_Hitpoints = reader.GetValueInt(0);
         }
     }
     return true;
 }
 
 // FUN_06cfe950 (ICF with DamageGroupAction's).
-void DamageHardpointAttachmentAction::CopyArchProperties(DamageHardpointAttachmentAction const& Other)
+void CDamageHardpointAttachmentAction::CopyArchProperties(CDamageHardpointAttachmentAction const& other)
 {
-    FuseAction::CopyArchProperties(Other);
-    Hardpoint = Other.Hardpoint;
-    Hitpoints = Other.Hitpoints;
-    bCanKill = Other.bCanKill;
+    CFuseAction::CopyArchProperties(other);
+    m_Hardpoint = other.m_Hardpoint;
+    m_Hitpoints = other.m_Hitpoints;
+    m_CanKill = other.m_CanKill;
 }
 
-// LAB_06cfee50 -- DamageGroupAction's body with inflict_equip_damage (+0x1cc). No "random"
+// LAB_06cfee50 -- DamageGroupAction's body with InflictEquipDamage (+0x1cc). No "random"
 // pick.
-void DamageHardpointAttachmentAction::Trigger(unsigned SourceId, unsigned short SubObjId)
+void CDamageHardpointAttachmentAction::Trigger(unsigned sourceID, unsigned short subObjID)
 {
     if (!IsTriggered())
     {
-        DamageList Damage;
-        InitFuseDamageList(Damage, Owner, SourceId);
-        Owner->inflict_equip_damage(Hardpoint.Value, (float)Hitpoints, bCanKill,
-                                    Damage);
-        Owner->apply_damage_list(Damage);
+        DamageList damage;
+        InitFuseDamageList(damage, m_Owner, sourceID);
+        m_Owner->InflictEquipDamage(m_Hardpoint.m_Value, (float)m_Hitpoints, m_CanKill,
+                                    damage);
+        m_Owner->ApplyDamageList(damage);
     }
-    FuseAction::Trigger(SourceId, SubObjId);
+    CFuseAction::Trigger(sourceID, subObjID);
 }
 
 // ---------------------------------------------------------------------------
 // ImpulseAction
 // ---------------------------------------------------------------------------
 
-ImpulseAction::ImpulseAction()
-    : Force(0.0f)
-    , Radius(0.0f)
-    , Damage(0.0f)
+CImpulseAction::CImpulseAction()
+    : m_Force(0.0f)
+    , m_Radius(0.0f)
+    , m_Damage(0.0f)
 {
-    Hardpoint.clear();
-    PosOffset = {0.0f, 0.0f, 0.0f};
+    m_Hardpoint.Clear();
+    m_PosOffset = {0.0f, 0.0f, 0.0f};
 }
 
 // FUN_06cfcf60.
-FuseAction* ImpulseAction::Clone() const
+CFuseAction* CImpulseAction::Clone() const
 {
-    ImpulseAction* Copy = new ImpulseAction();
-    Copy->CopyArchProperties(*this);
-    return Copy;
+    CImpulseAction* copy = new CImpulseAction();
+    copy->CopyArchProperties(*this);
+    return copy;
 }
 
 // FUN_06cff170.
-bool ImpulseAction::Read(INI_Reader& Reader)
+bool CImpulseAction::Read(INIReader& reader)
 {
-    while (Reader.read_value())
+    while (reader.ReadValue())
     {
-        if (ReadFuseActionValue(Reader))
+        if (ReadFuseActionValue(reader))
             continue;
-        if (Reader.is_value("hardpoint"))
+        if (reader.IsValue("hardpoint"))
         {
-            Hardpoint.Value = StringAlloc(Reader.get_value_string(), false);
+            m_Hardpoint.m_Value = StringAlloc(reader.GetValueString(), false);
         }
-        else if (Reader.is_value("force"))
+        else if (reader.IsValue("force"))
         {
-            Force = (float)Reader.get_value_float(0);
+            m_Force = (float)reader.GetValueFloat(0);
         }
-        else if (Reader.is_value("radius"))
+        else if (reader.IsValue("radius"))
         {
-            Radius = (float)Reader.get_value_float(0);
+            m_Radius = (float)reader.GetValueFloat(0);
         }
-        else if (Reader.is_value("damage"))
+        else if (reader.IsValue("damage"))
         {
-            Damage = (float)Reader.get_value_float(0);
+            m_Damage = (float)reader.GetValueFloat(0);
         }
-        else if (Reader.is_value("pos_offset"))
+        else if (reader.IsValue("pos_offset"))
         {
             // All three read before any is stored.
-            float const X = (float)Reader.get_value_float(0);
-            float const Y = (float)Reader.get_value_float(1);
-            float const Z = (float)Reader.get_value_float(2);
-            PosOffset = {X, Y, Z};
+            float const x = (float)reader.GetValueFloat(0);
+            float const y = (float)reader.GetValueFloat(1);
+            float const z = (float)reader.GetValueFloat(2);
+            m_PosOffset = {x, y, z};
         }
     }
     return true;
 }
 
 // FUN_06cff550. The hardpoint IS copied here, unlike in the exe-side impulse action.
-void ImpulseAction::CopyArchProperties(ImpulseAction const& Other)
+void CImpulseAction::CopyArchProperties(CImpulseAction const& other)
 {
-    FuseAction::CopyArchProperties(Other);
-    Hardpoint = Other.Hardpoint;
-    Force = Other.Force;
-    Radius = Other.Radius;
-    Damage = Other.Damage;
-    PosOffset = Other.PosOffset;
+    CFuseAction::CopyArchProperties(other);
+    m_Hardpoint = other.m_Hardpoint;
+    m_Force = other.m_Force;
+    m_Radius = other.m_Radius;
+    m_Damage = other.m_Damage;
+    m_PosOffset = other.m_PosOffset;
 }
 
 // LAB_06cff290 (vftable .rdata:06d66c78 +0x1c). SourceId is not read by the body -- the
 // blast is the owner's own.
-void ImpulseAction::Trigger(unsigned SourceId, unsigned short SubObjId)
+void CImpulseAction::Trigger(unsigned sourceID, unsigned short subObjID)
 {
     if (!IsTriggered())
     {
         // Bails when the lookup fails or yields no system; the object out-param is never read.
-        unsigned int OwnerId = Owner->get_id();
-        GameObject* Found = nullptr;
-        StarSystem* System = nullptr;
-        if (Server_FindObject(OwnerId, Found, System) && System != nullptr)
+        unsigned int ownerID = m_Owner->GetID();
+        CSrvGameObject* found = nullptr;
+        CStarSystem* system = nullptr;
+        if (Server_FindObject(ownerID, found, system) && system != nullptr)
         {
-            long HpHandle = -1;
-            HardpointInfo HpInfo;
-            if (FindHardpoint_PS(Owner->get_index(), Hardpoint.Value, HpHandle, HpInfo))
+            long hpHandle = -1;
+            HardpointInfo hpInfo;
+            if (FindHardpointPS(m_Owner->GetIndex(), m_Hardpoint.m_Value, hpHandle, hpInfo))
             {
-                HardpointToWorld(Owner->get_index(), HpInfo);
+                HardpointToWorld(m_Owner->GetIndex(), hpInfo);
 
-                Vector Offset;
-                Server_MathEngine()->TransposeTransform(Offset, HpInfo.Orient, PosOffset);
+                Vector offset;
+                Server_MathEngine()->TransposeTransform(offset, hpInfo.orient, m_PosOffset);
 
                 // x87: a float sum rounded from the 53-bit register equals the plain float sum.
-                Vector BlastPos;
-                BlastPos.x = (float)((double)Offset.x + HpInfo.Position.x);
-                BlastPos.y = (float)((double)Offset.y + HpInfo.Position.y);
-                BlastPos.z = (float)((double)Offset.z + HpInfo.Position.z);
+                Vector blastPos;
+                blastPos.x = (float)((double)offset.x + hpInfo.position.x);
+                blastPos.y = (float)((double)offset.y + hpInfo.position.y);
+                blastPos.z = (float)((double)offset.z + hpInfo.position.z);
 
                 // A stack explosion archetype named "FuseImpulse".
-                Archetype::Explosion Blast(ID_String{CreateID("FuseImpulse")});
-                Blast.Radius = Radius;
-                Blast.Impulse = Force;
-                Blast.HullDamage = Damage;
+                Archetype::Explosion blast(IDString{CreateID("FuseImpulse")});
+                blast.m_Radius = m_Radius;
+                blast.m_Impulse = m_Force;
+                blast.m_HullDamage = m_Damage;
 
                 // The inlined ctor's defaults (cause 4), then get_id once more and cause 0x15
                 // over the 4.
-                ExplosionDamageEvent Event;
-                Event.ExplodingObjId = 0;
-                Event.InflictorId = 0;
-                Event.Cause = DamageCause::Explosion;
-                Event.Explosion = nullptr;
-                Event.SkipCollisionGroup = nullptr;
-                unsigned int const BlastOwnerId = Owner->get_id();
-                Event.ExplodingObjId = BlastOwnerId;
-                Event.InflictorId = BlastOwnerId;
-                Event.Position = BlastPos;
-                Event.Cause = DamageCause::Fuse;
-                Event.Explosion = &Blast;
+                ExplosionDamageEvent event;
+                event.explodingObjID = 0;
+                event.inflictorID = 0;
+                event.cause = DamageCause::EXPLOSION;
+                event.explosion = nullptr;
+                event.skipCollisionGroup = nullptr;
+                unsigned int const blastOwnerID = m_Owner->GetID();
+                event.explodingObjID = blastOwnerID;
+                event.inflictorID = blastOwnerID;
+                event.position = blastPos;
+                event.cause = DamageCause::FUSE;
+                event.explosion = &blast;
 
-                System->explode(Event);
+                system->Explode(event);
             }
         }
     }
-    FuseAction::Trigger(SourceId, SubObjId);
+    CFuseAction::Trigger(sourceID, subObjID);
 }
 
 // ---------------------------------------------------------------------------
 // TumbleAction
 // ---------------------------------------------------------------------------
 
-TumbleAction::TumbleAction()
-    : AngDragScale(1.0f)
-    , ThrottleLow(0.0f)
-    , ThrottleHigh(0.0f)
-    , bEngineKill(false)
+CTumbleAction::CTumbleAction()
+    : m_AngDragScale(1.0f)
+    , m_ThrottleLow(0.0f)
+    , m_ThrottleHigh(0.0f)
+    , m_EngineKill(false)
 {
-    TurnThrottleLow = {0.0f, 0.0f, 0.0f};
-    TurnThrottleHigh = {1.0f, 1.0f, 1.0f};
+    m_TurnThrottleLow = {0.0f, 0.0f, 0.0f};
+    m_TurnThrottleHigh = {1.0f, 1.0f, 1.0f};
 }
 
 // LAB_06cfd010.
-FuseAction* TumbleAction::Clone() const
+CFuseAction* CTumbleAction::Clone() const
 {
-    TumbleAction* Copy = new TumbleAction();
-    Copy->CopyArchProperties(*this);
-    return Copy;
+    CTumbleAction* copy = new CTumbleAction();
+    copy->CopyArchProperties(*this);
+    return copy;
 }
 
 // FUN_06cff5a0.
-bool TumbleAction::Read(INI_Reader& Reader)
+bool CTumbleAction::Read(INIReader& reader)
 {
-    while (Reader.read_value())
+    while (reader.ReadValue())
     {
-        if (ReadFuseActionValue(Reader))
+        if (ReadFuseActionValue(reader))
             continue;
-        if (Reader.is_value("ang_drag_scale"))
+        if (reader.IsValue("ang_drag_scale"))
         {
-            AngDragScale = (float)Reader.get_value_float(0);
+            m_AngDragScale = (float)reader.GetValueFloat(0);
         }
-        else if (Reader.is_value("turn_throttle_x"))
+        else if (reader.IsValue("turn_throttle_x"))
         {
-            TurnThrottleLow.x = (float)Reader.get_value_float(0);
-            TurnThrottleHigh.x = (float)Reader.get_value_float(1);
+            m_TurnThrottleLow.x = (float)reader.GetValueFloat(0);
+            m_TurnThrottleHigh.x = (float)reader.GetValueFloat(1);
         }
-        else if (Reader.is_value("turn_throttle_y"))
+        else if (reader.IsValue("turn_throttle_y"))
         {
-            TurnThrottleLow.y = (float)Reader.get_value_float(0);
-            TurnThrottleHigh.y = (float)Reader.get_value_float(1);
+            m_TurnThrottleLow.y = (float)reader.GetValueFloat(0);
+            m_TurnThrottleHigh.y = (float)reader.GetValueFloat(1);
         }
-        else if (Reader.is_value("turn_throttle_z"))
+        else if (reader.IsValue("turn_throttle_z"))
         {
-            TurnThrottleLow.z = (float)Reader.get_value_float(0);
-            TurnThrottleHigh.z = (float)Reader.get_value_float(1);
+            m_TurnThrottleLow.z = (float)reader.GetValueFloat(0);
+            m_TurnThrottleHigh.z = (float)reader.GetValueFloat(1);
         }
-        else if (Reader.is_value("throttle"))
+        else if (reader.IsValue("throttle"))
         {
-            ThrottleLow = (float)Reader.get_value_float(0);
-            ThrottleHigh = (float)Reader.get_value_float(1);
+            m_ThrottleLow = (float)reader.GetValueFloat(0);
+            m_ThrottleHigh = (float)reader.GetValueFloat(1);
         }
-        else if (Reader.is_value("engine_kill"))
+        else if (reader.IsValue("engine_kill"))
         {
-            bEngineKill = Reader.get_value_bool(0);
+            m_EngineKill = reader.GetValueBool(0);
         }
     }
     return true;
@@ -880,180 +880,180 @@ bool TumbleAction::Read(INI_Reader& Reader)
 
 // FUN_06cff940. The two turn-throttle vectors are NOT copied, so a clone keeps the
 // constructor's (0,0,0) / (1,1,1) -- retail.
-void TumbleAction::CopyArchProperties(TumbleAction const& Other)
+void CTumbleAction::CopyArchProperties(CTumbleAction const& other)
 {
-    FuseAction::CopyArchProperties(Other);
-    AngDragScale = Other.AngDragScale;
-    ThrottleLow = Other.ThrottleLow;
-    ThrottleHigh = Other.ThrottleHigh;
-    bEngineKill = Other.bEngineKill;
+    CFuseAction::CopyArchProperties(other);
+    m_AngDragScale = other.m_AngDragScale;
+    m_ThrottleLow = other.m_ThrottleLow;
+    m_ThrottleHigh = other.m_ThrottleHigh;
+    m_EngineKill = other.m_EngineKill;
 }
 
 // LAB_06cff6c0. Retail's null tests on the Owner -> CBase conversion come after Owner is
 // already dereferenced, so they are not guards and have no counterpart here.
-void TumbleAction::Trigger(unsigned SourceId, unsigned short SubObjId)
+void CTumbleAction::Trigger(unsigned sourceID, unsigned short subObjID)
 {
     if (!IsTriggered())
     {
         // Players never tumble (the CSimple narrowing is not null-tested).
-        if (Owner->csimple()->OwnerPlayer == 0)
+        if (m_Owner->Csimple()->m_OwnerPlayer == 0)
         {
             // Ships only.
-            CObject* Object = Owner->cobj();
-            if (Object != nullptr && IsObjectClass(Object, CObject::ClassShip))
+            CObject* object = m_Owner->Cobj();
+            if (object != nullptr && IsObjectClass(object, CObject::CLASS_SHIP))
             {
                 // A ship driven by a behaviour manager is left alone.
-                CEqObj* Cq = Owner->ceqobj();
-                if (Cq->get_behavior_interface() == nullptr)
+                CEqObj* cq = m_Owner->Ceqobj();
+                if (cq->GetBehaviorInterface() == nullptr)
                 {
-                    CShip* Ship = static_cast<CShip*>(Owner->cobj());
-                    Ship->AngularDragFactor = AngDragScale;
+                    CShip* ship = static_cast<CShip*>(m_Owner->Cobj());
+                    ship->m_AngularDragFactor = m_AngDragScale;
 
                     // Three random turn throttles, in x, y, z order.
-                    Vector Axis;
-                    Axis.x = RandomBetween(rand(), TurnThrottleLow.x, TurnThrottleHigh.x);
-                    Axis.y = RandomBetween(rand(), TurnThrottleLow.y, TurnThrottleHigh.y);
-                    Axis.z = RandomBetween(rand(), TurnThrottleLow.z, TurnThrottleHigh.z);
+                    Vector axis;
+                    axis.x = RandomBetween(rand(), m_TurnThrottleLow.x, m_TurnThrottleHigh.x);
+                    axis.y = RandomBetween(rand(), m_TurnThrottleLow.y, m_TurnThrottleHigh.y);
+                    axis.z = RandomBetween(rand(), m_TurnThrottleLow.z, m_TurnThrottleHigh.z);
 
-                    // Rotated into the ship's frame (I3DMathEngine +0x30).
-                    Matrix const& Orientation = Owner->get_orientation();
-                    Vector Rotated;
-                    Server_MathEngine()->Rotate(Rotated,
-                                            reinterpret_cast<Transform const&>(Orientation),
-                                            Axis);
+                    // Rotated into the ship's frame (CI3DMathEngine +0x30).
+                    Matrix const& orientation = m_Owner->GetOrientation();
+                    Vector rotated;
+                    Server_MathEngine()->Rotate(rotated,
+                                            reinterpret_cast<Transform const&>(orientation),
+                                            axis);
 
                     // Results unused.
-                    Vector AxisThrottle;
-                    AxisThrottle = Rotated;
-                    static_cast<IObjAffect*>(Owner)->set_axis_throttle(AxisThrottle);
+                    Vector axisThrottle;
+                    axisThrottle = rotated;
+                    static_cast<IObjAffect*>(m_Owner)->SetAxisThrottle(axisThrottle);
 
-                    float const Throttle = RandomBetween(rand(), ThrottleLow, ThrottleHigh);
-                    static_cast<IObjAffect*>(Owner)->set_throttle(Throttle);
+                    float const throttle = RandomBetween(rand(), m_ThrottleLow, m_ThrottleHigh);
+                    static_cast<IObjAffect*>(m_Owner)->SetThrottle(throttle);
 
                     // Deactivate the first engine (no null test); its id goes by address from
                     // a zero-extended dword local.
-                    if (bEngineKill)
+                    if (m_EngineKill)
                     {
-                        unsigned int EngineId = Cq->EquipManager.FindFirst(EquipTypeEngine)->Id;
-                        unsigned short const* EngineIdPtr =
-                            reinterpret_cast<unsigned short const*>(&EngineId);
-                        static_cast<IObjAffect*>(Owner)->toggle_item(EngineIdPtr, false, 0);
+                        unsigned int engineID = cq->m_EquipManager.FindFirst(EQUIP_TYPE_ENGINE)->m_ID;
+                        unsigned short const* engineIDPtr =
+                            reinterpret_cast<unsigned short const*>(&engineID);
+                        static_cast<IObjAffect*>(m_Owner)->ToggleItem(engineIDPtr, false, 0);
                     }
                 }
             }
         }
     }
-    FuseAction::Trigger(SourceId, SubObjId);
+    CFuseAction::Trigger(sourceID, subObjID);
 }
 
 // ---------------------------------------------------------------------------
 // MakeInvincibleAction
 // ---------------------------------------------------------------------------
 
-MakeInvincibleAction::MakeInvincibleAction()
-    : bTurnOn(true)
+CMakeInvincibleAction::CMakeInvincibleAction()
+    : m_TurnOn(true)
 {
 }
 
 // LAB_06cfd0a0.
-FuseAction* MakeInvincibleAction::Clone() const
+CFuseAction* CMakeInvincibleAction::Clone() const
 {
-    MakeInvincibleAction* Copy = new MakeInvincibleAction();
-    Copy->CopyArchProperties(*this);
-    return Copy;
+    CMakeInvincibleAction* copy = new CMakeInvincibleAction();
+    copy->CopyArchProperties(*this);
+    return copy;
 }
 
 // FUN_06cff970.
-bool MakeInvincibleAction::Read(INI_Reader& Reader)
+bool CMakeInvincibleAction::Read(INIReader& reader)
 {
-    while (Reader.read_value())
+    while (reader.ReadValue())
     {
-        if (ReadFuseActionValue(Reader))
+        if (ReadFuseActionValue(reader))
             continue;
-        if (Reader.is_value("turn_on"))
-            bTurnOn = Reader.get_value_bool(0);
+        if (reader.IsValue("turn_on"))
+            m_TurnOn = reader.GetValueBool(0);
     }
     return true;
 }
 
 // FUN_06cffa80.
-void MakeInvincibleAction::CopyArchProperties(MakeInvincibleAction const& Other)
+void CMakeInvincibleAction::CopyArchProperties(CMakeInvincibleAction const& other)
 {
-    FuseAction::CopyArchProperties(Other);
-    bTurnOn = Other.bTurnOn;
+    CFuseAction::CopyArchProperties(other);
+    m_TurnOn = other.m_TurnOn;
 }
 
 // LAB_06cff9d0. Type 4 is the invincibility list key; turning off sets MaxHpLoss to 1.0f.
 // Bytes +0x0a/+0x0b are stack residue in retail, zeroed here.
-void MakeInvincibleAction::Trigger(unsigned SourceId, unsigned short SubObjId)
+void CMakeInvincibleAction::Trigger(unsigned sourceID, unsigned short subObjID)
 {
     if (!IsTriggered())
     {
-        FInvincibility Command;
-        Command.Type = 4;
-        Command.bProtect = bTurnOn;
-        Command.bFromPlayers = bTurnOn;
-        Command.Pad06[0] = 0;
-        Command.Pad06[1] = 0;
-        Command.MaxHpLoss = bTurnOn ? 0.0f : 1.0f;
-        Owner->set_invincible(Command);
+        Invincibility command;
+        command.type = 4;
+        command.protect = m_TurnOn;
+        command.fromPlayers = m_TurnOn;
+        command.Pad06[0] = 0;
+        command.Pad06[1] = 0;
+        command.maxHPLoss = m_TurnOn ? 0.0f : 1.0f;
+        m_Owner->SetInvincible(command);
     }
-    FuseAction::Trigger(SourceId, SubObjId);
+    CFuseAction::Trigger(sourceID, subObjID);
 }
 
 // ---------------------------------------------------------------------------
 // DumpCargoAction
 // ---------------------------------------------------------------------------
 
-DumpCargoAction::DumpCargoAction()
+CDumpCargoAction::CDumpCargoAction()
 {
-    OriginHardpoint.clear();
+    m_OriginHardpoint.Clear();
 }
 
 // FUN_06cfd110.
-FuseAction* DumpCargoAction::Clone() const
+CFuseAction* CDumpCargoAction::Clone() const
 {
-    DumpCargoAction* Copy = new DumpCargoAction();
-    Copy->CopyArchProperties(*this);
-    return Copy;
+    CDumpCargoAction* copy = new CDumpCargoAction();
+    copy->CopyArchProperties(*this);
+    return copy;
 }
 
 // FUN_06cffaa0.
-bool DumpCargoAction::Read(INI_Reader& Reader)
+bool CDumpCargoAction::Read(INIReader& reader)
 {
-    while (Reader.read_value())
+    while (reader.ReadValue())
     {
-        if (ReadFuseActionValue(Reader))
+        if (ReadFuseActionValue(reader))
             continue;
-        if (Reader.is_value("origin_hardpoint"))
-            OriginHardpoint.Value = StringAlloc(Reader.get_value_string(0), false);
+        if (reader.IsValue("origin_hardpoint"))
+            m_OriginHardpoint.m_Value = StringAlloc(reader.GetValueString(0), false);
     }
     return true;
 }
 
 // FUN_06cffc80.
-void DumpCargoAction::CopyArchProperties(DumpCargoAction const& Other)
+void CDumpCargoAction::CopyArchProperties(CDumpCargoAction const& other)
 {
-    FuseAction::CopyArchProperties(Other);
-    OriginHardpoint = Other.OriginHardpoint;
+    CFuseAction::CopyArchProperties(other);
+    m_OriginHardpoint = other.m_OriginHardpoint;
 }
 
 // LAB_06cffb10. FuseAction::Trigger is inlined in retail.
-void DumpCargoAction::Trigger(unsigned SourceId, unsigned short SubObjId)
+void CDumpCargoAction::Trigger(unsigned sourceID, unsigned short subObjID)
 {
     if (!IsTriggered())
     {
-        DamageList Damage;
-        InitFuseDamageList(Damage, Owner, SourceId);
-        Owner->dump_cargo(OriginHardpoint.Value, Damage);
-        Owner->apply_damage_list(Damage);
+        DamageList damage;
+        InitFuseDamageList(damage, m_Owner, sourceID);
+        m_Owner->DumpCargo(m_OriginHardpoint.m_Value, damage);
+        m_Owner->ApplyDamageList(damage);
     }
-    FuseAction::Trigger(SourceId, SubObjId);
+    CFuseAction::Trigger(sourceID, subObjID);
 }
 
 // "random" -- the CRT dynamic initializers LAB_06cfe350 / LAB_06cfe980.
-char const* GRandomGroupName = StringAlloc("random", false);     // DAT_06d8d8ac
-char const* GRandomHardpointName = StringAlloc("random", false); // DAT_06d8d8a8
+char const* g_RandomGroupName = StringAlloc("random", false);     // DAT_06d8d8ac
+char const* g_RandomHardpointName = StringAlloc("random", false); // DAT_06d8d8a8
 
 // ---------------------------------------------------------------------------
 // ServerFuseDB
@@ -1061,51 +1061,51 @@ char const* GRandomHardpointName = StringAlloc("random", false); // DAT_06d8d8a8
 
 // DAT_06d8d870. Its CRT init / atexit pair is the std::map's own construction and
 // destruction; neither deletes the ServerFuse values.
-std::map<unsigned, ServerFuse*> ServerFuseDB::Fuses;
+std::map<unsigned, CServerFuse*> ServerFuseDB::s_Fuses;
 
 // FUN_06cfd390.
-std::map<unsigned, ServerFuse*>& ServerFuseDB::Get()
+std::map<unsigned, CServerFuse*>& ServerFuseDB::Get()
 {
-    return Fuses;
+    return s_Fuses;
 }
 
 // FUN_06cfd3a0: every non-null prototype deleted in key order, then the map cleared.
 void ServerFuseDB::Clear()
 {
-    for (std::map<unsigned, ServerFuse*>::iterator It = Fuses.begin(); It != Fuses.end(); ++It)
+    for (std::map<unsigned, CServerFuse*>::iterator it = s_Fuses.begin(); it != s_Fuses.end(); ++it)
     {
-        if (It->second != nullptr)
-            delete It->second;
+        if (it->second != nullptr)
+            delete it->second;
     }
-    Fuses.clear();
+    s_Fuses.clear();
 }
 
 // FUN_06cfd4b0: one LoadFile per path in FuseDB::m_FuseINIFiles.
 void ServerFuseDB::LoadAll()
 {
-    for (std::list<TString<260>>::iterator It = m_FuseINIFiles.begin(); It != m_FuseINIFiles.end(); ++It)
-        LoadFile(It->Data);
+    for (std::list<FixedString<260>>::iterator it = s_FuseINIFiles.begin(); it != s_FuseINIFiles.end(); ++it)
+        LoadFile(it->data);
 }
 
 // FUN_06cfd4e0.
-void ServerFuseDB::LoadFile(char const* Path)
+void ServerFuseDB::LoadFile(char const* path)
 {
-    INI_Reader Reader;
-    if (!Reader.open(Path, false))
+    INIReader reader;
+    if (!reader.Open(path, false))
         return;
-    Reader.read_header(); // result unused
-    while (!Reader.is_end())
+    reader.ReadHeader(); // result unused
+    while (!reader.IsEnd())
     {
-        if (Reader.is_header("fuse"))
+        if (reader.IsHeader("fuse"))
         {
-            ServerFuse* NewFuse = new ServerFuse(ID_String{CreateID("")}, -1.0f);
+            CServerFuse* newFuse = new CServerFuse(IDString{CreateID("")}, -1.0f);
             // A failed Read, or a nickname already in the map, leaks NewFuse (retail).
-            if (NewFuse->Read(Reader))
-                Fuses.insert(std::map<unsigned, ServerFuse*>::value_type(NewFuse->Name().Id, NewFuse));
+            if (newFuse->Read(reader))
+                s_Fuses.insert(std::map<unsigned, CServerFuse*>::value_type(newFuse->Name().m_ID, newFuse));
         }
         else
         {
-            Reader.read_header();
+            reader.ReadHeader();
         }
     }
 }

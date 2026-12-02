@@ -21,36 +21,36 @@
 #define MAX_CANDLIST 10
 #define MAX_COMPSTRING_SIZE 256
 
-typedef void (*PFN_DRAWRECT)(int x1, int y1, int x2, int y2, DWORD color);
-typedef void (*PFN_DRAWFAN)(void* Layout, unsigned Count);
-typedef void (*PFN_SENDCHAR)(unsigned Character);
-typedef void (*PFN_SENDKEY)(unsigned Key);
+typedef void (*PfnDrawrectFn)(int x1, int y1, int x2, int y2, DWORD color);
+typedef void (*PfnDrawfanFn)(void* layout, unsigned count);
+typedef void (*PfnSendcharFn)(unsigned character);
+typedef void (*PfnSendkeyFn)(unsigned key);
 
 // Global IME UI engine functions
-bool ImeUi_Initialize(HWND Window, bool bDisabled = false);
-void ImeUi_SetState(bool bState);
-DWORD ImeUi_GetState();
-void ImeUi_SetSupportLevel(DWORD Level);
-void ImeUi_SetAppearance(const _IMEUI_APPEARANCE* Appearance);
-void ImeUi_SetInsertMode(bool bInsert);
-bool ImeUi_IgnoreHotKey(const MSG* Message);
-void ImeUi_SetCaretPosition(int X, int Y);
-void ImeUi_SetFontAppearance(CImeUiFont_Base* Font, unsigned Color, const RECT* Rect);
-bool ImeUi_IsCompositionEmpty();
-void ImeUi_SetMessageWindow(HWND Window);
-void ImeUi_SetActive(bool bInactive);
-void ImeUi_SetScreenSize(int Width, int Height);
-void ImeUi_FinalizeString(bool bSendMsg);
-void ImeUi_Render(bool bDrawComposition, bool bShowToolbar);
-int ImeUi_ProcessMessage(HWND Window, UINT MessageId, WPARAM MessageParam, LPARAM MessageData, BOOL* Handled);
-void ImeUi_CheckLanguage();
-void ImeUi_UpdateCandidateList(HWND Window);
-void ImeUi_GetReadingString(HWND Window);
-DWORD ImeUi_GetCodePage();
+bool IMEUI_Initialize(HWND window, bool disabled = false);
+void IMEUI_SetState(bool state);
+DWORD IMEUI_GetState();
+void IMEUI_SetSupportLevel(DWORD level);
+void IMEUI_SetAppearance(const IMEUIAPPEARANCE* appearance);
+void IMEUI_SetInsertMode(bool insert);
+bool IMEUI_IgnoreHotKey(const MSG* message);
+void IMEUI_SetCaretPosition(int x, int y);
+void IMEUI_SetFontAppearance(CImeUiFont_Base* font, unsigned color, const RECT* rect);
+bool IMEUI_IsCompositionEmpty();
+void IMEUI_SetMessageWindow(HWND window);
+void IMEUI_SetActive(bool inactive);
+void IMEUI_SetScreenSize(int width, int height);
+void IMEUI_FinalizeString(bool sendMsg);
+void IMEUI_Render(bool drawComposition, bool showToolbar);
+int IMEUI_ProcessMessage(HWND window, UINT messageID, WPARAM messageParam, LPARAM messageData, BOOL* handled);
+void IMEUI_CheckLanguage();
+void IMEUI_UpdateCandidateList(HWND window);
+void IMEUI_GetReadingString(HWND window);
+DWORD IMEUI_GetCodePage();
 
 // Global callbacks registered by IMEFocus
-extern PFN_DRAWRECT GDrawRect;
-extern PFN_DRAWFAN GDrawFan;
-extern PFN_SENDCHAR GSendChar;
-extern PFN_SENDKEY GSendKey;
-void ImeUi_RenderToolbar(const _IMEUI_APPEARANCE& Appearance, const RECT& Bounding, int ScreenWidth, int ScreenHeight, const DWORD& State, const DWORD& Language, const wchar_t* const& Symbol);
+extern PfnDrawrectFn g_DrawRect;
+extern PfnDrawfanFn g_DrawFan;
+extern PfnSendcharFn g_SendChar;
+extern PfnSendkeyFn g_SendKey;
+void IMEUI_RenderToolbar(const IMEUIAPPEARANCE& appearance, const RECT& bounding, int screenWidth, int screenHeight, const DWORD& state, const DWORD& language, const wchar_t* const& symbol);

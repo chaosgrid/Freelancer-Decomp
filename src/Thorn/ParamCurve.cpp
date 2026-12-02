@@ -22,166 +22,166 @@
 
 namespace
 {
-    enum ECurveEval
+    enum CurveEval
     {
-        EvalCatmullRom,
-        EvalLerp,
-        EvalHermite,
+        EVAL_CATMULL_ROM,
+        EVAL_LERP,
+        EVAL_HERMITE,
     };
 
-    struct FParamKey
+    struct ParamKey
     {
-        float T;
-        float Value;
-        float Extra0;
-        float Extra1;
-        int Id;
+        float t;
+        float value;
+        float extra0;
+        float extra1;
+        int id;
     };
 
-    typedef std::map<int, FParamKey*> FParamKeyMap;
+    typedef std::map<int, ParamKey*> ParamKeyMap;
 
-    struct FParamKeyStorage
+    struct ParamKeyStorage
     {
-        FParamKeyMap Items;
-        bool bBaseConstructed = false;
+        ParamKeyMap items;
+        bool baseConstructed = false;
 
-        ~FParamKeyStorage()
+        ~ParamKeyStorage()
         {
             // Base EH destroys nodes only until both endpoint adoptions finish.
             // A completed base owns payloads, including during derived unwind.
-            if (bBaseConstructed)
+            if (baseConstructed)
             {
-                for (FParamKeyMap::iterator Key = Items.begin(); Key != Items.end(); ++Key)
-                    delete Key->second;
+                for (ParamKeyMap::iterator key = items.begin(); key != items.end(); ++key)
+                    delete key->second;
             }
         }
     };
 
-    void StoreParamFloat(FThornExtendedProgress* Output, const float* Value)
+    void StoreParamFloat(ThornExtendedProgress* output, const float* value)
     {
         __asm
         {
-            mov ecx, Value
+            mov ecx, value
             fld dword ptr [ecx]
-            mov ecx, Output
+            mov ecx, output
             fstp tbyte ptr [ecx]
         }
     }
 
-    typedef std::list<FParamKey> FParamEvaluationList;
+    typedef std::list<ParamKey> ParamEvaluationList;
 
-    bool ParamStrictLess(const float* Left, const float* Right)
+    bool ParamStrictLess(const float* left, const float* right)
     {
         // Ordered less-than: equal, greater and unordered are false (retail FCOMP; TEST AH,05).
-        return *Left < *Right;
+        return *left < *right;
     }
 
-    void MergeEvaluationLists(FParamEvaluationList& Destination, FParamEvaluationList& Source)
+    void MergeEvaluationLists(ParamEvaluationList& destination, ParamEvaluationList& source)
     {
         // 310d0 and both inlined merges in 30d20: only a strictly lesser
         // source moves before the current destination. Never std::list::sort:
         // NaNs make the order dependent on the exact merge schedule.
-        if (&Destination == &Source)
+        if (&destination == &source)
             return;
-        FParamEvaluationList::iterator Into = Destination.begin();
-        FParamEvaluationList::iterator From = Source.begin();
-        while (Into != Destination.end())
+        ParamEvaluationList::iterator into = destination.begin();
+        ParamEvaluationList::iterator from = source.begin();
+        while (into != destination.end())
         {
-            if (From == Source.end())
+            if (from == source.end())
                 return;
-            if (ParamStrictLess(&From->T, &Into->T))
+            if (ParamStrictLess(&from->t, &into->t))
             {
-                FParamEvaluationList::iterator Next = From;
-                ++Next;
-                Destination.splice(Into, Source, From);
-                From = Next;
+                ParamEvaluationList::iterator next = from;
+                ++next;
+                destination.splice(into, source, from);
+                from = next;
             }
             else
             {
-                ++Into;
+                ++into;
             }
         }
-        Destination.splice(Destination.end(), Source, From, Source.end());
+        destination.splice(destination.end(), source, from, source.end());
     }
 
-    void SortEvaluationList(FParamEvaluationList& Values)
+    void SortEvaluationList(ParamEvaluationList& values)
     {
         // 30d20: carry is constructed before all sixteen buckets. The
         // saturation branch merges into bucket15 without extending Fill;
         // the final descending loop visits Fill-1..0 exactly as retail.
-        if (Values.size() < 2)
+        if (values.size() < 2)
             return;
-        FParamEvaluationList Carry;
-        FParamEvaluationList Buckets[16];
-        unsigned int Fill = 0;
-        while (!Values.empty())
+        ParamEvaluationList carry;
+        ParamEvaluationList buckets[16];
+        unsigned int fill = 0;
+        while (!values.empty())
         {
-            Carry.splice(Carry.begin(), Values, Values.begin());
-            unsigned int Bucket = 0;
-            while (Bucket < Fill && !Buckets[Bucket].empty())
+            carry.splice(carry.begin(), values, values.begin());
+            unsigned int bucket = 0;
+            while (bucket < fill && !buckets[bucket].empty())
             {
-                MergeEvaluationLists(Buckets[Bucket], Carry);
-                Buckets[Bucket].swap(Carry);
-                ++Bucket;
+                MergeEvaluationLists(buckets[bucket], carry);
+                buckets[bucket].swap(carry);
+                ++bucket;
             }
-            if (Bucket == 15)
+            if (bucket == 15)
             {
-                MergeEvaluationLists(Buckets[15], Carry);
+                MergeEvaluationLists(buckets[15], carry);
             }
             else
             {
-                Buckets[Bucket].swap(Carry);
-                if (Bucket == Fill)
-                    ++Fill;
+                buckets[bucket].swap(carry);
+                if (bucket == fill)
+                    ++fill;
             }
         }
-        while (Fill != 0)
+        while (fill != 0)
         {
-            --Fill;
-            MergeEvaluationLists(Values, Buckets[Fill]);
+            --fill;
+            MergeEvaluationLists(values, buckets[fill]);
         }
     }
 
-    struct FHermiteKnot
+    struct HermiteKnot
     {
-        float Value;
-        float T;
-        float MIn;
-        float MOut;
+        float value;
+        float t;
+        float mIn;
+        float mOut;
     };
 
-    struct FCurveSpec
+    struct CurveSpec
     {
-        const char* FactoryName;
-        const char* DisplayName;
-        ECurveEval Eval;
-        int HermiteType;
-        bool bClampNonNegative;
+        const char* factoryName;
+        const char* displayName;
+        CurveEval eval;
+        int hermiteType;
+        bool clampNonNegative;
     };
 
-    const float G_MinDeltaT = 1.0e-4f;
+    const float MIN_DELTA_T = 1.0e-4f;
 
     // Tangent bits of a step key (all ones), tested by Hermite1D.
     const unsigned int STEP_TANGENT_BITS = 0xFFFFFFFF;
 
-    union FIntFloat
+    union IntFloat
     {
-        int AsInt;
-        float AsFloat;
+        int asInt;
+        float asFloat;
     };
 
-    const float G_ScalarOne = 1.0f;
-    const float G_ScalarHalfFloat = 0.5f;
-    const float G_ScalarThree = 3.0f;
-    const float G_ScalarFour = 4.0f;
-    const float G_ScalarFive = 5.0f;
-    const double G_ScalarHalf = 0.5;
+    const float SCALAR_ONE = 1.0f;
+    const float SCALAR_HALF_FLOAT = 0.5f;
+    const float SCALAR_THREE = 3.0f;
+    const float SCALAR_FOUR = 4.0f;
+    const float SCALAR_FIVE = 5.0f;
+    const double SCALAR_HALF = 0.5;
 
     // 2f2f0: preserve the complete extended x87 value in typed output, including
     // the caller-supplied nullable outside values. A C++ float polynomial
     // would round U²/U³ and the intermediate sums before the retail stores.
-    __declspec(naked) void __cdecl CatmullRom1D(const float* P0, const float* P1,
-                                               const float* P2, const float* P3, float U, FThornExtendedProgress* Output)
+    __declspec(naked) void __cdecl CatmullRom1D(const float* p0, const float* p1,
+                                               const float* p2, const float* p3, float u, ThornExtendedProgress* output)
     {
         __asm
         {
@@ -205,18 +205,18 @@ namespace
             fld dword ptr [eax]
             fadd st(0), st(0)
             fld dword ptr [esi]
-            fmul G_ScalarFive
+            fmul SCALAR_FIVE
             fsubp st(1), st(0)
             fld dword ptr [ecx]
-            fmul G_ScalarFour
+            fmul SCALAR_FOUR
             faddp st(1), st(0)
             fsub dword ptr [edx]
             fmulp st(2), st(0)
             fld dword ptr [esi]
-            fmul G_ScalarThree
+            fmul SCALAR_THREE
             fsub dword ptr [eax]
             fld dword ptr [ecx]
-            fmul G_ScalarThree
+            fmul SCALAR_THREE
             fsubp st(1), st(0)
             fadd dword ptr [edx]
             fmul st(0), st(1)
@@ -230,7 +230,7 @@ namespace
             fadd st(0), st(0)
             faddp st(2), st(0)
             fxch st(1)
-            fmul G_ScalarHalf
+            fmul SCALAR_HALF
             fstp st(1)
             mov eax, dword ptr [esp + 18h]
             fstp tbyte ptr [eax]
@@ -238,7 +238,7 @@ namespace
         }
     }
 
-    __declspec(naked) void __cdecl ParamLerp(const FParamKey* Left, const FParamKey* Right, const float* T, FThornExtendedProgress* Output)
+    __declspec(naked) void __cdecl ParamLerp(const ParamKey* left, const ParamKey* right, const float* t, ThornExtendedProgress* output)
     {
         // 2f948..2f961: extended subtraction/divide/product/add to 80-bit output.
         __asm
@@ -266,42 +266,42 @@ namespace
     }
 
     // FUN_06f21000: shared exact x87 arithmetic including helper float stores.
-    GENRESULT ThornEvalCatmullRom3D(const float* P0, const float* P1, const float* P2,
-                                    const float* P3, float U, float* Out)
+    Genresult ThornEvalCatmullRom3D(const float* p0, const float* p1, const float* p2,
+                                    const float* p3, float u, float* out)
     {
-        ThornSplineMath::CatmullRom3D(P0, P1, P2, P3, U, Out);
+        ThornSplineMath::CatmullRom3D(p0, p1, p2, p3, u, out);
         return GR_OK;
     }
 
-    struct FParamHermiteDeleter
+    struct ParamHermiteDeleter
     {
-        void operator()(FHermiteKnot* Buffer) const
+        void operator()(HermiteKnot* buffer) const
         {
-            ::operator delete(Buffer);
+            ::operator delete(buffer);
         }
     };
 
     // FUN_06f33df0: Value and T are copied raw; retail moves the tangents
     // through FLD/FSTP (docs/deviations.md, "Float copies through the x87
     // stack are plain assignments"). Assignment is a different path.
-    void ConstructHermiteRecord(FHermiteKnot* Destination, const FHermiteKnot* Source)
+    void ConstructHermiteRecord(HermiteKnot* destination, const HermiteKnot* source)
     {
-        if (Destination == nullptr)
+        if (destination == nullptr)
             return;
-        BitCopy(Destination->Value, Source->Value);
-        BitCopy(Destination->T, Source->T);
-        Destination->MIn = Source->MIn;
-        Destination->MOut = Source->MOut;
+        BitCopy(destination->value, source->value);
+        BitCopy(destination->t, source->t);
+        destination->mIn = source->mIn;
+        destination->mOut = source->mOut;
     }
 
     // 33160/331b0 assign four DWORDs, without loading tangent floats.
-    void AssignHermiteRecord(FHermiteKnot* Destination, const FHermiteKnot* Source)
+    void AssignHermiteRecord(HermiteKnot* destination, const HermiteKnot* source)
     {
-        *Destination = *Source;
+        *destination = *source;
     }
 
     // FUN_06f30480: all 60 instructions; only normalized S is stored as float.
-    __declspec(naked) void __cdecl Hermite1D(const FHermiteKnot& A, const FHermiteKnot& B, const float* T, FThornExtendedProgress* Output)
+    __declspec(naked) void __cdecl Hermite1D(const HermiteKnot& a, const HermiteKnot& b, const float* t, ThornExtendedProgress* output)
     {
         __asm
         {
@@ -347,7 +347,7 @@ namespace
             fld st(0)
             fadd st(0), st(1)
             fld st(2)
-            fmul G_ScalarThree
+            fmul SCALAR_THREE
             fld st(3)
             fadd st(0), st(0)
             fsubr st(0), st(3)
@@ -361,7 +361,7 @@ namespace
             faddp st(3), st(0)
             fld st(1)
             fsub st(0), st(1)
-            fadd G_ScalarOne
+            fadd SCALAR_ONE
             fmul dword ptr [ecx]
             faddp st(3), st(0)
             fsub st(0), st(1)
@@ -380,93 +380,93 @@ namespace
 
     // FUN_06f30520: endpoints, a seed index from the time's share of the whole range, then a walk
     // to the pair that brackets T.
-    void HermiteEvaluate(const FHermiteKnot* Begin, int Count, const float* T, FThornExtendedProgress* Output)
+    void HermiteEvaluate(const HermiteKnot* begin, int count, const float* t, ThornExtendedProgress* output)
     {
-        const int knotCount = Begin != nullptr ? Count : 0;
+        const int knotCount = begin != nullptr ? count : 0;
         if (knotCount == 1)
         {
-            StoreParamFloat(Output, &Begin->Value);
+            StoreParamFloat(output, &begin->value);
             return;
         }
         const int lastIndex = knotCount - 1;
-        const FHermiteKnot* last = Begin + lastIndex;
-        if (*T < Begin->T)
+        const HermiteKnot* last = begin + lastIndex;
+        if (*t < begin->t)
         {
-            StoreParamFloat(Output, &Begin->Value);
+            StoreParamFloat(output, &begin->value);
             return;
         }
-        if (*T > last->T)
+        if (*t > last->t)
         {
-            StoreParamFloat(Output, &last->Value);
+            StoreParamFloat(output, &last->value);
             return;
         }
         // Truncated to a 64-bit integer from the unrounded quotient; the low half is the index.
-        const long long seed = (long long)((*T - Begin->T) / (last->T - Begin->T) *
+        const long long seed = (long long)((*t - begin->t) / (last->t - begin->t) *
                                                       (double)lastIndex);
-        const FHermiteKnot* knot = Begin + (int)seed;
-        const FHermiteKnot* Left;
-        const FHermiteKnot* Right;
-        if (knot->T > *T)
+        const HermiteKnot* knot = begin + (int)seed;
+        const HermiteKnot* left;
+        const HermiteKnot* right;
+        if (knot->t > *t)
         {
-            while (knot > Begin && !(knot->T < *T))
+            while (knot > begin && !(knot->t < *t))
                 --knot;
-            Left = knot;
-            Right = knot + 1;
+            left = knot;
+            right = knot + 1;
         }
         else
         {
-            while (knot <= last && !(knot->T > *T))
+            while (knot <= last && !(knot->t > *t))
                 ++knot;
-            Left = knot - 1;
-            Right = knot;
+            left = knot - 1;
+            right = knot;
         }
-        Hermite1D(*Left, *Right, T, Output);
+        Hermite1D(*left, *right, t, output);
     }
 
-    void ApplyHermiteTangents(FHermiteKnot* Knots, int Count, int TangentMode)
+    void ApplyHermiteTangents(HermiteKnot* knots, int count, int tangentMode)
     {
-        if (Count == 0 || Count == 1)
+        if (count == 0 || count == 1)
             return;
 
-        for (int Index = 0; Index < Count - 1; ++Index)
+        for (int index = 0; index < count - 1; ++index)
         {
-            FHermiteKnot* Current = &Knots[Index];
-            FHermiteKnot* Next = &Knots[Index + 1];
+            HermiteKnot* current = &knots[index];
+            HermiteKnot* next = &knots[index + 1];
             // 300e5..30110: both differences are calculated before the clamp, even for a mode
             // that does not use them.
-            float DeltaT = Next->T - Current->T;
-            const float DeltaV = Next->Value - Current->Value;
-            if (DeltaT < G_MinDeltaT)
-                DeltaT = G_MinDeltaT;
-            switch (TangentMode)
+            float deltaT = next->t - current->t;
+            const float deltaV = next->value - current->value;
+            if (deltaT < MIN_DELTA_T)
+                deltaT = MIN_DELTA_T;
+            switch (tangentMode)
             {
             case 0:
-                BitCopy(Current->MOut, STEP_TANGENT_BITS); // a marker, tested as an integer
+                BitCopy(current->mOut, STEP_TANGENT_BITS); // a marker, tested as an integer
                 break;
             case 1:
             {
-                const float slope = DeltaV / DeltaT;
-                Next->MIn = slope;
-                Current->MOut = slope;
+                const float slope = deltaV / deltaT;
+                next->mIn = slope;
+                current->mOut = slope;
                 break;
             }
             case 4:
-                Current->MOut = 0.0f;
-                Next->MIn = 0.0f;
+                current->mOut = 0.0f;
+                next->mIn = 0.0f;
                 break;
             case 5:
             {
                 // Bump out: the outgoing tangent unless the value strictly falls.
-                const float tangent = DeltaV / (DeltaT * G_ScalarHalfFloat);
-                if (Current->Value > Next->Value)
+                const float tangent = deltaV / (deltaT * SCALAR_HALF_FLOAT);
+                if (current->value > next->value)
                 {
-                    Current->MOut = 0.0f;
-                    Next->MIn = tangent;
+                    current->mOut = 0.0f;
+                    next->mIn = tangent;
                 }
                 else
                 {
-                    Current->MOut = tangent;
-                    Next->MIn = 0.0f;
+                    current->mOut = tangent;
+                    next->mIn = 0.0f;
                 }
                 break;
             }
@@ -475,17 +475,17 @@ namespace
             case 6:
             {
                 // Mode 6 uses the incoming tangent only where the value strictly rises.
-                const float tangent = DeltaV / (DeltaT * G_ScalarHalfFloat);
-                const bool incoming = TangentMode == 2 || (TangentMode == 6 && Current->Value < Next->Value);
+                const float tangent = deltaV / (deltaT * SCALAR_HALF_FLOAT);
+                const bool incoming = tangentMode == 2 || (tangentMode == 6 && current->value < next->value);
                 if (incoming)
                 {
-                    Current->MOut = 0.0f;
-                    Next->MIn = tangent;
+                    current->mOut = 0.0f;
+                    next->mIn = tangent;
                 }
                 else
                 {
-                    Current->MOut = tangent;
-                    Next->MIn = 0.0f;
+                    current->mOut = tangent;
+                    next->mIn = 0.0f;
                 }
                 break;
             }
@@ -495,248 +495,248 @@ namespace
         }
     }
 
-    const FCurveSpec* SpecFor(const char* FactoryName, bool bDeadSecondLinear)
+    const CurveSpec* SpecFor(const char* factoryName, bool deadSecondLinear)
     {
-        static const FCurveSpec Specs[] = {
-            {"CatmullRomPCurve", "CatmullRom", EvalCatmullRom, -1, false},
-            {"ThornParamCurve", "CatmullRom(non-negative)", EvalCatmullRom, -1, true},
-            {"LinearPCurve", "Linear", EvalLerp, -1, false},
-            {"ThornLPCurve", "Linear(non-negative)", EvalLerp, -1, true},
-            {"SmoothPCurve", "Smooth", EvalHermite, 4, false},
-            {"StepPCurve", "Step", EvalHermite, 0, false},
-            {"LinearPCurve", "Linear", EvalHermite, 1, false},
-            {"RampUpPCurve", "Ramp Up", EvalHermite, 2, false},
-            {"RampDownPCurve", "Ramp Down", EvalHermite, 3, false},
-            {"BumpOutPCurve", "Bump Out", EvalHermite, 5, false},
-            {"BumpInPCurve", "Bump In", EvalHermite, 6, false},
-            {"FreeFormPCurve", "Free Form", EvalHermite, 7, false},
+        static const CurveSpec specs[] = {
+            {"CatmullRomPCurve", "CatmullRom", EVAL_CATMULL_ROM, -1, false},
+            {"ThornParamCurve", "CatmullRom(non-negative)", EVAL_CATMULL_ROM, -1, true},
+            {"LinearPCurve", "Linear", EVAL_LERP, -1, false},
+            {"ThornLPCurve", "Linear(non-negative)", EVAL_LERP, -1, true},
+            {"SmoothPCurve", "Smooth", EVAL_HERMITE, 4, false},
+            {"StepPCurve", "Step", EVAL_HERMITE, 0, false},
+            {"LinearPCurve", "Linear", EVAL_HERMITE, 1, false},
+            {"RampUpPCurve", "Ramp Up", EVAL_HERMITE, 2, false},
+            {"RampDownPCurve", "Ramp Down", EVAL_HERMITE, 3, false},
+            {"BumpOutPCurve", "Bump Out", EVAL_HERMITE, 5, false},
+            {"BumpInPCurve", "Bump In", EVAL_HERMITE, 6, false},
+            {"FreeFormPCurve", "Free Form", EVAL_HERMITE, 7, false},
         };
 
-        if (FactoryName == nullptr)
+        if (factoryName == nullptr)
             return nullptr;
 
-        if (ThornNameEqual(FactoryName, "LinearPCurve"))
-            return bDeadSecondLinear ? &Specs[6] : &Specs[2];
+        if (ThornNameEqual(factoryName, "LinearPCurve"))
+            return deadSecondLinear ? &specs[6] : &specs[2];
 
-        const int Count = (int)(sizeof(Specs) / sizeof(Specs[0]));
-        for (int Index = 0; Index < Count; ++Index)
+        const int count = (int)(sizeof(specs) / sizeof(specs[0]));
+        for (int index = 0; index < count; ++index)
         {
-            if (ThornNameEqual(FactoryName, Specs[Index].FactoryName))
-                return &Specs[Index];
+            if (ThornNameEqual(factoryName, specs[index].factoryName))
+                return &specs[index];
         }
         return nullptr;
     }
 
-    class FParamCurve final : public IParamCurve
+    class CParamCurve final : public IParamCurve
     {
     public:
-        FParamCurve(const FCurveSpec* Spec)
-            : RefCount_(1), Spec_(Spec),
-              Knots_(nullptr), KnotCount_(0), KnotCapacity_(0), NextId_(2)
+        CParamCurve(const CurveSpec* spec)
+            : m_RefCount(1), m_Spec(spec),
+              m_Knots(nullptr), m_KnotCount(0), m_KnotCapacity(0), m_NextID(2)
         {
-            const FCurveSpec* RequestedSpec = Spec_;
-            const bool bDerivedHermiteConstruction = Spec_->Eval == EvalHermite && Spec_->HermiteType != 4;
+            const CurveSpec* requestedSpec = m_Spec;
+            const bool derivedHermiteConstruction = m_Spec->eval == EVAL_HERMITE && m_Spec->hermiteType != 4;
             // Each derived Hermite ctor first calls Smooth2fa40/mode4/rebuild:
             // Step2fbf0, Linear2fc90, RampUp2fd30, RampDown2fdd0,
             // BumpOut2fe70, BumpIn2ff10 and FreeForm2ffb0. Then its own
             // mode is installed and the same buffers are rebuilt again.
-            if (bDerivedHermiteConstruction)
-                Spec_ = SpecFor("SmoothPCurve", false);
+            if (derivedHermiteConstruction)
+                m_Spec = SpecFor("SmoothPCurve", false);
             InsertDefaultKeys();
-            KeysOwner_.bBaseConstructed = true;
+            m_KeysOwner.baseConstructed = true;
             Rebuild();
-            if (bDerivedHermiteConstruction)
+            if (derivedHermiteConstruction)
             {
-                Spec_ = RequestedSpec;
+                m_Spec = requestedSpec;
                 Rebuild();
             }
         }
 
         // Owner members also unwind if construction/rebuild throws:
         // derived knots, ID payload storage, then evaluation list.
-        ~FParamCurve()
+        ~CParamCurve()
         {
-            if (Spec_->Eval != EvalHermite)
+            if (m_Spec->eval != EVAL_HERMITE)
                 return;
 
-            Spec_ = SpecFor("SmoothPCurve", false);
-            KnotsOwner_.reset();
-            Knots_ = nullptr;
-            KnotCount_ = 0;
-            KnotCapacity_ = 0;
+            m_Spec = SpecFor("SmoothPCurve", false);
+            m_KnotsOwner.reset();
+            m_Knots = nullptr;
+            m_KnotCount = 0;
+            m_KnotCapacity = 0;
         }
 
         // Retail has one identical QueryInterface clone per curve vtable (LAB_06f33650,
         // LAB_06f33a10, LAB_06f33b00, LAB_06f33bf0, LAB_06f33ce0, ...), each walking a 1-entry
         // IID table; this one method stands for all of them.
-        GENRESULT DACOM_API QueryInterface(const char* Iid, void** Out) override
+        Genresult DACOM_API QueryInterface(const char* iid, void** out) override
         {
             // The retail table compares bytes exactly, including case.
-            if (std::strcmp(Iid, Iids::ParamCurve) != 0)
+            if (std::strcmp(iid, Iids::g_ParamCurve) != 0)
             {
-                *Out = nullptr;
+                *out = nullptr;
                 return GR_INTERFACE_UNSUPPORTED;
             }
             AddRef();
-            *Out = static_cast<IParamCurve*>(this);
+            *out = static_cast<IParamCurve*>(this);
             return GR_OK;
         }
 
-        unsigned long DACOM_API AddRef() override { return ++RefCount_; }
+        unsigned long DACOM_API AddRef() override { return ++m_RefCount; }
 
         // Release is cloned the same way (LAB_06f33710, LAB_06f33800, LAB_06f338f0,
         // LAB_06f339e0, LAB_06f33ad0, ...): count at +0x3c, teardown through vtable+0x38.
         unsigned long DACOM_API Release() override
         {
             // Only a positive count is decremented; zero still tears down.
-            if (RefCount_ != 0)
-                --RefCount_;
-            if (RefCount_ == 0)
+            if (m_RefCount != 0)
+                --m_RefCount;
+            if (m_RefCount == 0)
             {
-                RefCount_ = 1;
+                m_RefCount = 1;
                 Slot14Dtor(1);
                 return 0;
             }
-            return RefCount_;
+            return m_RefCount;
         }
 
 #pragma warning(push)
 #pragma warning(disable: 4716) // Return value is explicitly left in ST(0).
-        float DACOM_API Evaluate(float T) override
+        float DACOM_API Evaluate(float t) override
         {
-            FThornExtendedProgress Result;
+            ThornExtendedProgress result;
             // The typed worker preserves its result in 80-bit output storage.
             // Pass the original argument address: no FP load before worker comparisons.
-            EvaluateExtended(&T, &Result);
-            __asm { fld tbyte ptr Result }
+            EvaluateExtended(&t, &result);
+            __asm { fld tbyte ptr result }
         }
 #pragma warning(pop)
 
         // Modern typed transport for callers that retain the original ST(0).
         // The only concrete IParamCurve producer is this final class.
-        void DACOM_API EvaluateToExtended(const float* T, FThornExtendedProgress* Output) override
+        void DACOM_API EvaluateToExtended(const float* t, ThornExtendedProgress* output) override
         {
-            EvaluateExtended(T, Output);
+            EvaluateExtended(t, output);
         }
 
-        void DACOM_API WrapEvaluateToExtended(int A, int B, FThornExtendedProgress* Output) override
+        void DACOM_API WrapEvaluateToExtended(int a, int b, ThornExtendedProgress* output) override
         {
             // 2f810: signed remainder, then one float store of remainder / B.
-            const int Remainder = A % B;
-            const float Normalized = (float)(Remainder / (double)B);
-            EvaluateToExtended(&Normalized, Output);
+            const int remainder = a % b;
+            const float normalized = (float)(remainder / (double)b);
+            EvaluateToExtended(&normalized, output);
         }
 
-        unsigned char DACOM_API ReplaceKey(int Id, float F0, float F1, float F2,
-                                           float F3) override
+        unsigned char DACOM_API ReplaceKey(int id, float f0, float f1, float f2,
+                                           float f3) override
         {
             // 2f3e7..2f41d: the tree is keyed by signed ID, not by time.
-            FParamKey* Key = FindKeyById(Id);
-            if (Key == nullptr)
+            ParamKey* key = FindKeyByID(id);
+            if (key == nullptr)
                 return 0;
-            const float Zero = 0.0f;
-            const float One = 1.0f;
-            float TargetT;
-            if (Id == 0)
-                TargetT = Zero;
-            else if (Id == 1)
-                TargetT = One;
+            const float zero = 0.0f;
+            const float one = 1.0f;
+            float targetT;
+            if (id == 0)
+                targetT = zero;
+            else if (id == 1)
+                targetT = one;
             else
             {
                 // A NaN time is accepted; a time at or beyond either end is refused.
-                if (F0 <= Zero || F0 >= One)
+                if (f0 <= zero || f0 >= one)
                     return 0;
-                TargetT = F0;
+                targetT = f0;
             }
-            Key->T = TargetT;
-            Key->Value = F1;
-            Key->Extra1 = F3;
-            Key->Extra0 = F2;
+            key->t = targetT;
+            key->value = f1;
+            key->extra1 = f3;
+            key->extra0 = f2;
             Rebuild();
             return 1;
         }
 
-        unsigned char DACOM_API ReadKey(int Id, float* Out0, float* Out1, float* Out2,
-                                        float* Out3) override
+        unsigned char DACOM_API ReadKey(int id, float* out0, float* out1, float* out2,
+                                        float* out3) override
         {
-            FParamKey* Key = FindKeyById(Id);
-            if (Key == nullptr)
+            ParamKey* key = FindKeyByID(id);
+            if (key == nullptr)
                 return 0;
             // Sequential raw reads, one field at a time, so an output that aliases a later
             // field reads as in retail.
-            BitCopy(*Out0, Key->T);
-            BitCopy(*Out1, Key->Value);
-            BitCopy(*Out2, Key->Extra0);
-            BitCopy(*Out3, Key->Extra1);
+            BitCopy(*out0, key->t);
+            BitCopy(*out1, key->value);
+            BitCopy(*out2, key->extra0);
+            BitCopy(*out3, key->extra1);
             return 1;
         }
 
-        int DACOM_API AddKey(float F0, float F1, float F2, float F3) override
+        int DACOM_API AddKey(float f0, float f1, float f2, float f3) override
         {
-            const float Zero = 0.0f;
-            const float One = 1.0f;
+            const float zero = 0.0f;
+            const float one = 1.0f;
             // 2f560..2f5f0: reject strictly outside, select only ordered
             // endpoint equality; unordered reaches new-key construction.
-            int TimeClass = 3;
-            if (F0 < Zero || F0 > One)
-                TimeClass = -1;
-            else if (F0 == Zero)
-                TimeClass = 0;
-            else if (F0 == One)
-                TimeClass = 1;
-            if (TimeClass < 0)
+            int timeClass = 3;
+            if (f0 < zero || f0 > one)
+                timeClass = -1;
+            else if (f0 == zero)
+                timeClass = 0;
+            else if (f0 == one)
+                timeClass = 1;
+            if (timeClass < 0)
                 return -1;
 
-            if (TimeClass == 0)
+            if (timeClass == 0)
             {
                 // 2f5c3 overwrites the saved return ID before callbacks.
-                ReplaceKey(0, F0, F1, F2, F3);
+                ReplaceKey(0, f0, f1, f2, f3);
                 Rebuild();
                 return 0;
             }
-            if (TimeClass == 1)
+            if (timeClass == 1)
             {
-                // 2f60c returns reserved endpoint ID 1, not NextId_.
-                ReplaceKey(1, F0, F1, F2, F3);
+                // 2f60c returns reserved endpoint ID 1, not m_NextID.
+                ReplaceKey(1, f0, f1, f2, f3);
                 Rebuild();
                 return 1;
             }
 
-            const int ReturnedId = NextId_;
-            FParamKey* Record = new FParamKey;
+            const int returnedID = m_NextID;
+            ParamKey* record = new ParamKey;
             // Raw DWORD copies, as retail (2edc0).
-            BitCopy(Record->T, F0);
-            BitCopy(Record->Value, F1);
-            BitCopy(Record->Extra0, F2);
-            BitCopy(Record->Extra1, F3);
-            Record->Id = ReturnedId;
+            BitCopy(record->t, f0);
+            BitCopy(record->value, f1);
+            BitCopy(record->extra0, f2);
+            BitCopy(record->extra1, f3);
+            record->id = returnedID;
             // No local payload cleanup in retail if list/map allocation throws.
-            EvaluationKeys_.push_back(*Record);
+            m_EvaluationKeys.push_back(*record);
             // A wrapped collision overwrites the pointer without freeing it.
-            KeysOwner_.Items[ReturnedId] = Record;
+            m_KeysOwner.items[returnedID] = record;
             // 2f6c2 rereads the counter only after map publication.
             do
             {
-                const unsigned int NextBits = (unsigned int)NextId_ + 1;
-                NextId_ = (int)NextBits;
+                const unsigned int nextBits = (unsigned int)m_NextID + 1;
+                m_NextID = (int)nextBits;
             }
-            while (NextId_ == -1 || NextId_ == 0 || NextId_ == 1);
+            while (m_NextID == -1 || m_NextID == 0 || m_NextID == 1);
             Rebuild();
-            return ReturnedId;
+            return returnedID;
         }
 
-        unsigned char DACOM_API DeleteKey(int Id) override
+        unsigned char DACOM_API DeleteKey(int id) override
         {
-            if (Id == 0 || Id == 1)
+            if (id == 0 || id == 1)
                 return 0;
-            FParamKeyMap::iterator Key = KeysOwner_.Items.find(Id);
-            if (Key == KeysOwner_.Items.end())
+            ParamKeyMap::iterator key = m_KeysOwner.items.find(id);
+            if (key == m_KeysOwner.items.end())
                 return 0;
-            FParamKey* Payload = Key->second;
-            KeysOwner_.Items.erase(Key);
-            delete Payload;
+            ParamKey* payload = key->second;
+            m_KeysOwner.items.erase(key);
+            delete payload;
             // 2f76b..2f78d removes the evaluation tail, not the ID node.
-            EvaluationKeys_.pop_back();
+            m_EvaluationKeys.pop_back();
             Rebuild();
             return 1;
         }
@@ -744,39 +744,39 @@ namespace
         // LAB_06f2f7b0 returns the key-map count VALUE, not a field address.
         unsigned int DACOM_API GetKeyCount() override
         {
-            return (unsigned int)KeysOwner_.Items.size();
+            return (unsigned int)m_KeysOwner.items.size();
         }
 
-        int DACOM_API GetKeyId(int Index) override
+        int DACOM_API GetKeyID(int index) override
         {
-            FParamEvaluationList::const_iterator Key = EvaluationKeys_.begin();
-            unsigned int Remaining = (unsigned int)Index;
-            while (Remaining != 0 && Key != EvaluationKeys_.end())
+            ParamEvaluationList::const_iterator key = m_EvaluationKeys.begin();
+            unsigned int remaining = (unsigned int)index;
+            while (remaining != 0 && key != m_EvaluationKeys.end())
             {
-                --Remaining;
-                ++Key;
+                --remaining;
+                ++key;
             }
-            return Key == EvaluationKeys_.end() ? -1 : Key->Id;
+            return key == m_EvaluationKeys.end() ? -1 : key->id;
         }
 
-        const char* DACOM_API GetClassId() override
+        const char* DACOM_API GetClassID() override
         {
-            return Spec_ != nullptr ? Spec_->FactoryName : "";
+            return m_Spec != nullptr ? m_Spec->factoryName : "";
         }
 
         const char* DACOM_API GetDisplayName() override
         {
-            return Spec_ != nullptr ? Spec_->DisplayName : "";
+            return m_Spec != nullptr ? m_Spec->displayName : "";
         }
 
 #pragma warning(push)
 #pragma warning(disable: 4716) // Virtual evaluator returns extended ST(0).
-        float DACOM_API WrapEvaluate(int A, int B) override
+        float DACOM_API WrapEvaluate(int a, int b) override
         {
             // 2f810: signed remainder, then one float store of remainder / B.
-            const int Remainder = A % B;
-            const float Normalized = (float)(Remainder / (double)B);
-            return Evaluate(Normalized);
+            const int remainder = a % b;
+            const float normalized = (float)(remainder / (double)b);
+            return Evaluate(normalized);
         }
 #pragma warning(pop)
 
@@ -786,45 +786,45 @@ namespace
         // EACH insertion (2fb56..2fb96), not once after the entire map.
         void DACOM_API Rebuild() override
         {
-            FParamEvaluationList::iterator Key = EvaluationKeys_.begin();
-            for (FParamKeyMap::const_iterator Mapped = KeysOwner_.Items.begin();
-                 Mapped != KeysOwner_.Items.end(); ++Mapped)
+            ParamEvaluationList::iterator key = m_EvaluationKeys.begin();
+            for (ParamKeyMap::const_iterator mapped = m_KeysOwner.items.begin();
+                 mapped != m_KeysOwner.items.end(); ++mapped)
             {
-                *Key = *Mapped->second;
-                ++Key;
+                *key = *mapped->second;
+                ++key;
             }
-            SortEvaluationList(EvaluationKeys_);
-            if (Spec_ != nullptr && Spec_->bClampNonNegative)
+            SortEvaluationList(m_EvaluationKeys);
+            if (m_Spec != nullptr && m_Spec->clampNonNegative)
                 ClampNonNegative();
-            if (Spec_ == nullptr || Spec_->Eval != EvalHermite)
+            if (m_Spec == nullptr || m_Spec->eval != EVAL_HERMITE)
                 return;
 
             // 2fb0a..2fb42 erases the vector range, retaining its capacity.
-            KnotCount_ = 0;
-            for (FParamKeyMap::const_iterator Mapped = KeysOwner_.Items.begin();
-                 Mapped != KeysOwner_.Items.end(); ++Mapped)
+            m_KnotCount = 0;
+            for (ParamKeyMap::const_iterator mapped = m_KeysOwner.items.begin();
+                 mapped != m_KeysOwner.items.end(); ++mapped)
             {
-                const FParamKey* Key = Mapped->second;
-                FHermiteKnot Record;
+                const ParamKey* key = mapped->second;
+                HermiteKnot record;
                 // Packed as raw DWORDs, as retail (2fb62..2fb87); tangent construction's x87
                 // loads belong to 33df0, not this temporary-record assembly.
-                BitCopy(Record.Value, Key->Value);
-                BitCopy(Record.T, Key->T);
-                BitCopy(Record.MIn, Key->Extra0);
-                BitCopy(Record.MOut, Key->Extra1);
-                InsertDerivedRecord(Record);
-                ApplyHermiteTangents(Knots_, KnotCount_, Spec_->HermiteType);
+                BitCopy(record.value, key->value);
+                BitCopy(record.t, key->t);
+                BitCopy(record.mIn, key->extra0);
+                BitCopy(record.mOut, key->extra1);
+                InsertDerivedRecord(record);
+                ApplyHermiteTangents(m_Knots, m_KnotCount, m_Spec->hermiteType);
             }
         }
 
-        void* DACOM_API Slot14Dtor(unsigned char DeleteFlag) override
+        void* DACOM_API Slot14Dtor(unsigned char deleteFlag) override
         {
             // 330e0 always runs the destructor; only bit0 releases storage.
-            void* Result = this;
-            this->~FParamCurve();
-            if ((DeleteFlag & 1) != 0)
-                ::operator delete(Result);
-            return Result;
+            void* result = this;
+            this->~CParamCurve();
+            if ((deleteFlag & 1) != 0)
+                ::operator delete(result);
+            return result;
         }
 
         int DACOM_API Slot15PersistStub(void* /*Unused*/) override { return 0; }
@@ -834,230 +834,230 @@ namespace
         // FUN_06f302b0: insert one 16-byte derived Hermite record into the
         // sorted contiguous array. Retail inserts before equal T values,
         // grows 0→1, 1→2, then doubles, and shifts the suffix in place.
-        int InsertDerivedRecord(const FHermiteKnot& Record)
+        int InsertDerivedRecord(const HermiteKnot& record)
         {
-            int InsertAt = 0;
-            while (InsertAt < KnotCount_)
+            int insertAt = 0;
+            while (insertAt < m_KnotCount)
             {
                 // Less or equal breaks; greater and unordered advance.
-                if (Record.T <= Knots_[InsertAt].T)
+                if (record.t <= m_Knots[insertAt].t)
                     break;
-                InsertAt = InsertAt + 1;
+                insertAt = insertAt + 1;
             }
 
-            const unsigned int Available = (unsigned int)KnotCapacity_ -
-                                           (unsigned int)KnotCount_;
-            if (Available < 1)
+            const unsigned int available = (unsigned int)m_KnotCapacity -
+                                           (unsigned int)m_KnotCount;
+            if (available < 1)
             {
-                const unsigned int CountBits = Knots_ == nullptr ? 0 : (unsigned int)KnotCount_;
-                const unsigned int Growth = CountBits <= 1 ? 1 : CountBits;
-                const unsigned int NewCapacityBits = CountBits + Growth;
-                int NewCapacity;
-                NewCapacity = (int)NewCapacityBits;
+                const unsigned int countBits = m_Knots == nullptr ? 0 : (unsigned int)m_KnotCount;
+                const unsigned int growth = countBits <= 1 ? 1 : countBits;
+                const unsigned int newCapacityBits = countBits + growth;
+                int newCapacity;
+                newCapacity = (int)newCapacityBits;
                 // 3033f..3034e: signed-negative -> zero, then wrapping SHL4.
-                const unsigned int AllocationBytes = (NewCapacity < 0 ? 0 : NewCapacityBits) << 4;
-                std::unique_ptr<FHermiteKnot, FParamHermiteDeleter> Grown(
-                    static_cast<FHermiteKnot*>(::operator new(AllocationBytes)));
-                FHermiteKnot* NewKnots = Grown.get();
-                for (int Index = 0; Index < InsertAt; ++Index)
-                    ConstructHermiteRecord(&NewKnots[Index], &Knots_[Index]);
-                ConstructHermiteRecord(&NewKnots[InsertAt], &Record);
-                for (int Index = InsertAt; Index < KnotCount_; ++Index)
-                    ConstructHermiteRecord(&NewKnots[Index + 1], &Knots_[Index]);
+                const unsigned int allocationBytes = (newCapacity < 0 ? 0 : newCapacityBits) << 4;
+                std::unique_ptr<HermiteKnot, ParamHermiteDeleter> grown(
+                    static_cast<HermiteKnot*>(::operator new(allocationBytes)));
+                HermiteKnot* newKnots = grown.get();
+                for (int index = 0; index < insertAt; ++index)
+                    ConstructHermiteRecord(&newKnots[index], &m_Knots[index]);
+                ConstructHermiteRecord(&newKnots[insertAt], &record);
+                for (int index = insertAt; index < m_KnotCount; ++index)
+                    ConstructHermiteRecord(&newKnots[index + 1], &m_Knots[index]);
 
                 // Old records have no dtor (31600); delete old storage before
                 // publishing capacity/begin/end, as in 303be..303e7.
-                KnotsOwner_ = std::move(Grown);
-                KnotCapacity_ = NewCapacity;
-                Knots_ = NewKnots;
+                m_KnotsOwner = std::move(grown);
+                m_KnotCapacity = newCapacity;
+                m_Knots = newKnots;
             }
-            else if (InsertAt == KnotCount_)
+            else if (insertAt == m_KnotCount)
             {
                 // Empty suffix: 31a60 does nothing; 31aa0 constructs one.
-                ConstructHermiteRecord(&Knots_[KnotCount_], &Record);
+                ConstructHermiteRecord(&m_Knots[m_KnotCount], &record);
             }
             else
             {
                 // Nonempty suffix: construct last, raw-assign backward, then
                 // raw-assign the insertion slot. Constructors can quiet SNaNs.
-                ConstructHermiteRecord(&Knots_[KnotCount_], &Knots_[KnotCount_ - 1]);
-                for (int Index = KnotCount_ - 1; Index > InsertAt; --Index)
-                    AssignHermiteRecord(&Knots_[Index], &Knots_[Index - 1]);
-                AssignHermiteRecord(&Knots_[InsertAt], &Record);
+                ConstructHermiteRecord(&m_Knots[m_KnotCount], &m_Knots[m_KnotCount - 1]);
+                for (int index = m_KnotCount - 1; index > insertAt; --index)
+                    AssignHermiteRecord(&m_Knots[index], &m_Knots[index - 1]);
+                AssignHermiteRecord(&m_Knots[insertAt], &record);
             }
 
-            const unsigned int CountAfterBits = (unsigned int)KnotCount_ + 1;
-            KnotCount_ = (int)CountAfterBits;
-            return InsertAt + 1;
+            const unsigned int countAfterBits = (unsigned int)m_KnotCount + 1;
+            m_KnotCount = (int)countAfterBits;
+            return insertAt + 1;
         }
 
         void InsertDefaultKeys()
         {
-            FParamKey* First = new FParamKey;
-            First->T = 0.0f;
-            First->Value = 0.0f;
-            First->Extra0 = 0.0f;
-            First->Extra1 = 0.0f;
-            FParamKey* Second = new FParamKey;
-            Second->T = 1.0f;
-            Second->Value = 1.0f;
-            Second->Extra0 = 0.0f;
-            Second->Extra1 = 0.0f;
-            First->Id = 0;
-            Second->Id = 1;
-            EvaluationKeys_.push_back(*First);
-            EvaluationKeys_.push_back(*Second);
-            KeysOwner_.Items[0] = First;
-            KeysOwner_.Items[1] = Second;
+            ParamKey* first = new ParamKey;
+            first->t = 0.0f;
+            first->value = 0.0f;
+            first->extra0 = 0.0f;
+            first->extra1 = 0.0f;
+            ParamKey* second = new ParamKey;
+            second->t = 1.0f;
+            second->value = 1.0f;
+            second->extra0 = 0.0f;
+            second->extra1 = 0.0f;
+            first->id = 0;
+            second->id = 1;
+            m_EvaluationKeys.push_back(*first);
+            m_EvaluationKeys.push_back(*second);
+            m_KeysOwner.items[0] = first;
+            m_KeysOwner.items[1] = second;
         }
 
-        FParamKey* FindKeyById(int Id) const
+        ParamKey* FindKeyByID(int id) const
         {
-            FParamKeyMap::const_iterator Key = KeysOwner_.Items.find(Id);
-            return Key == KeysOwner_.Items.end() ? nullptr : Key->second;
+            ParamKeyMap::const_iterator key = m_KeysOwner.items.find(id);
+            return key == m_KeysOwner.items.end() ? nullptr : key->second;
         }
 
         void ClampNonNegative()
         {
             // 2f8a0..2f901 / 2f9d0..2fa31: list time order; a strict
             // decrease writes BOTH evaluation value and the ID-map payload.
-            float Tracker = 0.0f;
-            FParamEvaluationList::iterator Key = EvaluationKeys_.begin();
-            while (Key != EvaluationKeys_.end())
+            float tracker = 0.0f;
+            ParamEvaluationList::iterator key = m_EvaluationKeys.begin();
+            while (key != m_EvaluationKeys.end())
             {
-                if (ParamStrictLess(&Key->Value, &Tracker))
+                if (ParamStrictLess(&key->value, &tracker))
                 {
-                    Key->Value = Tracker;
-                    FParamKey* Payload = FindKeyById(Key->Id);
-                    if (Payload != nullptr)
-                        Payload->Value = Tracker;
+                    key->value = tracker;
+                    ParamKey* payload = FindKeyByID(key->id);
+                    if (payload != nullptr)
+                        payload->value = tracker;
                 }
-                Tracker = Key->Value;
-                ++Key;
+                tracker = key->value;
+                ++key;
             }
         }
 
-        void __thiscall EvaluateExtended(const float* T, FThornExtendedProgress* Output) const
+        void __thiscall EvaluateExtended(const float* t, ThornExtendedProgress* output) const
         {
-            if (Spec_ != nullptr && Spec_->Eval == EvalHermite)
+            if (m_Spec != nullptr && m_Spec->eval == EVAL_HERMITE)
             {
-                EvaluateHermite(T, Output);
+                EvaluateHermite(t, output);
                 return;
             }
-            if (Spec_ != nullptr && Spec_->Eval == EvalLerp)
+            if (m_Spec != nullptr && m_Spec->eval == EVAL_LERP)
             {
-                EvaluateLerp(T, Output);
+                EvaluateLerp(t, output);
                 return;
             }
 
             // 2f220: TEST AH,41/JZ breaks only for keyT > T. If that
             // branch is not taken, TEST AH,44/JNP returns this node's value
             // for ordered equality. Unordered continues the live list walk.
-            FParamEvaluationList::const_iterator Key = EvaluationKeys_.begin();
-            FParamEvaluationList::const_iterator Previous = EvaluationKeys_.end();
-            while (Key != EvaluationKeys_.end())
+            ParamEvaluationList::const_iterator key = m_EvaluationKeys.begin();
+            ParamEvaluationList::const_iterator previous = m_EvaluationKeys.end();
+            while (key != m_EvaluationKeys.end())
             {
-                if (Key->T > *T)
+                if (key->t > *t)
                 {
-                    if (Previous == EvaluationKeys_.end())
+                    if (previous == m_EvaluationKeys.end())
                         break;
-                    EvaluateCatmull(Previous, Key, T, Output);
+                    EvaluateCatmull(previous, key, t, output);
                     return;
                 }
-                if (Key->T == *T)
+                if (key->t == *t)
                 {
-                    StoreParamFloat(Output, &Key->Value);
+                    StoreParamFloat(output, &key->value);
                     return;
                 }
-                Previous = Key;
-                ++Key;
+                previous = key;
+                ++key;
             }
-            const float Zero = 0.0f;
-            StoreParamFloat(Output, &Zero);
+            const float zero = 0.0f;
+            StoreParamFloat(output, &zero);
         }
 
-        void EvaluateLerp(const float* T, FThornExtendedProgress* Output) const
+        void EvaluateLerp(const float* t, ThornExtendedProgress* output) const
         {
             // 2f920 TEST AH,41/JZ finds FIRST STRICTGREATER key. Equal and
             // unordered continue; therefore even T==last returns zero.
-            FParamEvaluationList::const_iterator Key = EvaluationKeys_.begin();
-            FParamEvaluationList::const_iterator Previous = EvaluationKeys_.end();
-            while (Key != EvaluationKeys_.end())
+            ParamEvaluationList::const_iterator key = m_EvaluationKeys.begin();
+            ParamEvaluationList::const_iterator previous = m_EvaluationKeys.end();
+            while (key != m_EvaluationKeys.end())
             {
-                if (Key->T > *T)
+                if (key->t > *t)
                 {
-                    if (Previous == EvaluationKeys_.end())
+                    if (previous == m_EvaluationKeys.end())
                         break;
-                    const FParamKey* Left = &*Previous;
-                    const FParamKey* Right = &*Key;
-                    ParamLerp(Left, Right, T, Output);
+                    const ParamKey* left = &*previous;
+                    const ParamKey* right = &*key;
+                    ParamLerp(left, right, t, output);
                     return;
                 }
-                Previous = Key;
-                ++Key;
+                previous = key;
+                ++key;
             }
-            const float Zero = 0.0f;
-            StoreParamFloat(Output, &Zero);
+            const float zero = 0.0f;
+            StoreParamFloat(output, &zero);
         }
 
-        void EvaluateCatmull(FParamEvaluationList::const_iterator Left,
-                             FParamEvaluationList::const_iterator Right, const float* T,
-                             FThornExtendedProgress* Output) const
+        void EvaluateCatmull(ParamEvaluationList::const_iterator left,
+                             ParamEvaluationList::const_iterator right, const float* t,
+                             ThornExtendedProgress* output) const
         {
-            const float* T0 = &Left->T;
-            const float* T1 = &Right->T;
+            const float* t0 = &left->t;
+            const float* t1 = &right->t;
             // 2f266..2f285: unrounded differences and quotient, one float store.
-            const float U = (*T - *T0) / (*T1 - *T0);
-            const float* P0 = nullptr;
-            const float* P3 = nullptr;
-            FParamEvaluationList::const_iterator Outside = Left;
-            if (Outside != EvaluationKeys_.begin())
+            const float u = (*t - *t0) / (*t1 - *t0);
+            const float* p0 = nullptr;
+            const float* p3 = nullptr;
+            ParamEvaluationList::const_iterator outside = left;
+            if (outside != m_EvaluationKeys.begin())
             {
-                --Outside;
-                P0 = &Outside->Value;
+                --outside;
+                p0 = &outside->value;
             }
-            Outside = Right;
-            ++Outside;
-            if (Outside != EvaluationKeys_.end())
-                P3 = &Outside->Value;
-            const float* P1 = &Left->Value;
-            const float* P2 = &Right->Value;
-            CatmullRom1D(P0, P1, P2, P3, U, Output);
+            outside = right;
+            ++outside;
+            if (outside != m_EvaluationKeys.end())
+                p3 = &outside->value;
+            const float* p1 = &left->value;
+            const float* p2 = &right->value;
+            CatmullRom1D(p0, p1, p2, p3, u, output);
         }
 
-        void EvaluateHermite(const float* T, FThornExtendedProgress* Output) const
+        void EvaluateHermite(const float* t, ThornExtendedProgress* output) const
         {
-            const FHermiteKnot* Begin = Knots_;
-            const int Count = KnotCount_;
-            HermiteEvaluate(Begin, Count, T, Output);
+            const HermiteKnot* begin = m_Knots;
+            const int count = m_KnotCount;
+            HermiteEvaluate(begin, count, t, output);
         }
 
-        unsigned long RefCount_;
-        const FCurveSpec* Spec_;
+        unsigned long m_RefCount;
+        const CurveSpec* m_Spec;
         // Base2f090 destroys ID payloads/map before its evaluation list.
         // Declaration order also constructs the list before ID storage.
-        FParamEvaluationList EvaluationKeys_;
-        FParamKeyStorage KeysOwner_;
-        FHermiteKnot* Knots_;
-        std::unique_ptr<FHermiteKnot, FParamHermiteDeleter> KnotsOwner_;
-        int KnotCount_;
-        int KnotCapacity_;
-        int NextId_;
+        ParamEvaluationList m_EvaluationKeys;
+        ParamKeyStorage m_KeysOwner;
+        HermiteKnot* m_Knots;
+        std::unique_ptr<HermiteKnot, ParamHermiteDeleter> m_KnotsOwner;
+        int m_KnotCount;
+        int m_KnotCapacity;
+        int m_NextID;
     };
 
-    IDAComponent* CreateParamCurveObject(const char* FactoryName, bool bDeadSecondLinear)
+    IDAComponent* CreateParamCurveObject(const char* factoryName, bool deadSecondLinear)
     {
-        const FCurveSpec* Spec = SpecFor(FactoryName, bDeadSecondLinear);
-        if (Spec == nullptr)
+        const CurveSpec* spec = SpecFor(factoryName, deadSecondLinear);
+        if (spec == nullptr)
             return nullptr;
-        FParamCurve* Object = new (std::nothrow) FParamCurve(Spec);
-        if (Object == nullptr)
+        CParamCurve* object = new (std::nothrow) CParamCurve(spec);
+        if (object == nullptr)
             return nullptr;
-        return static_cast<IParamCurve*>(Object);
+        return static_cast<IParamCurve*>(object);
     }
 }
 
-IDAComponent* ThornCreateParamCurve(const char* FactoryName, bool bDeadSecondLinear)
+IDAComponent* ThornCreateParamCurve(const char* factoryName, bool deadSecondLinear)
 {
-    return CreateParamCurveObject(FactoryName, bDeadSecondLinear);
+    return CreateParamCurveObject(factoryName, deadSecondLinear);
 }

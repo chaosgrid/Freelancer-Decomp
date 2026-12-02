@@ -21,48 +21,48 @@
 
 // The {flag, min, max} block at GraphData +0x20. Callers build one on the stack and pass it to
 // Evaluate / EvaluateColor to map their own parameter range onto the curve's X range.
-struct FGraphRange
+struct GraphRange
 {
-    unsigned char bClamp; // +0x00 non-zero: clamp to [Min, Max - 0.001]; zero: wrap
+    unsigned char m_Clamp; // +0x00 non-zero: clamp to [Min, Max - 0.001]; zero: wrap
     unsigned char Pad01[3];
-    float Min;            // +0x04
-    float Max;            // +0x08
+    float m_Min;            // +0x04
+    float m_Max;            // +0x08
 
-    // FUN_00419460 -- __thiscall on an FGraphRange: clamp T into [Min, Max - 0.001] or wrap it
+    // FUN_00419460 -- __thiscall on an GraphRange: clamp T into [Min, Max - 0.001] or wrap it
     // into [0, Max - Min).
-    double Wrap(float T) const;
+    double Wrap(float t) const;
 
-    // FUN_004194e0 -- __thiscall on an FGraphRange: (T - Min) / (Max - Min).
-    double Normalize(float T) const;
+    // FUN_004194e0 -- __thiscall on an GraphRange: (T - Min) / (Max - Min).
+    double Normalize(float t) const;
 };
 
 // One key: X, then either a float (ElemType FLOAT) or a dword (INTEGER, or COLOR packed
 // 0xAARRGGBB). 8 bytes, which is the stride every GraphData loop uses.
-struct FGraphPoint
+struct GraphPoint
 {
-    float X;
+    float x;
     union
     {
-        float Value;
-        unsigned Bits;
+        float value;
+        unsigned bits;
     };
 };
 
 // The {ElemType, Count, Data} triple GetDesc copies out and SetData takes in (GraphData
 // +0x14..+0x1C).
-struct FGraphDesc
+struct GraphDesc
 {
-    int ElemType;
-    unsigned Count;
-    FGraphPoint* Data;
+    int elemType;
+    unsigned count;
+    GraphPoint* data;
 };
 
 // FUN_004197e0 "type" values.
-enum EGraphElemType
+enum GraphElemType
 {
-    GraphElem_Integer = 1,
-    GraphElem_Float = 2,
-    GraphElem_Color = 3,
+    GRAPH_ELEM_INTEGER = 1,
+    GRAPH_ELEM_FLOAT = 2,
+    GRAPH_ELEM_COLOR = 3,
 };
 
 class IGraph
@@ -71,60 +71,60 @@ public:
     virtual char const* GetName() = 0;                                        // 0  LAB_004191d0
     virtual int GetElemType() = 0;                                            // 1  FUN_00415070 (ICF)
     virtual unsigned GetCount() = 0;                                          // 2  LAB_004191e0
-    virtual FGraphRange* GetRange() = 0;                                      // 3  LAB_00431680 (ICF)
-    virtual FGraphDesc* GetDesc(FGraphDesc* Out) = 0;                         // 4  LAB_004191f0
-    virtual void SetData(FGraphDesc const* Desc) = 0;                         // 5  FUN_00419210
+    virtual GraphRange* GetRange() = 0;                                      // 3  LAB_00431680 (ICF)
+    virtual GraphDesc* GetDesc(GraphDesc* out) = 0;                         // 4  LAB_004191f0
+    virtual void SetData(GraphDesc const* desc) = 0;                         // 5  FUN_00419210
     // Returned in ST0 unrounded: some callers multiply with it before rounding, so the port
     // keeps the double.
-    virtual double Evaluate(float T, FGraphRange const* Range) = 0;           // 6  LAB_004192f0
-    virtual unsigned EvaluateColor(float T, FGraphRange const* Range) = 0;    // 7  LAB_00419500
+    virtual double Evaluate(float t, GraphRange const* range) = 0;           // 6  LAB_004192f0
+    virtual unsigned EvaluateColor(float t, GraphRange const* range) = 0;    // 7  LAB_00419500
     virtual int AddRef() = 0;                                                 // 8  LAB_00419160
     virtual int Release() = 0;                                                // 9  LAB_00419170
 };
 
 // GraphData, 0x30 bytes in retail. Lives by value inside the library's list node (node + 8).
-class FGraphData : public IGraph
+class CGraphData : public IGraph
 {
 public:
     // FUN_00419d20. ElemType is deliberately left unset, as in retail: SetData writes it before
     // anything reads it.
-    FGraphData();
+    CGraphData();
     // FUN_00419f50 (reached from FUN_00419ec0's node construct): memberwise copy -- the name,
     // then +0x14..+0x2C verbatim, so the key buffer is shared, not duplicated.
-    FGraphData(FGraphData const& Other);
+    CGraphData(CGraphData const& other);
     // FUN_00419100: free the key buffer, then the name.
-    ~FGraphData();
+    ~CGraphData();
 
     char const* GetName() override;
     int GetElemType() override;
     unsigned GetCount() override;
-    FGraphRange* GetRange() override;
-    FGraphDesc* GetDesc(FGraphDesc* Out) override;
-    void SetData(FGraphDesc const* Desc) override;
-    double Evaluate(float T, FGraphRange const* Caller) override;
-    unsigned EvaluateColor(float T, FGraphRange const* Caller) override;
+    GraphRange* GetRange() override;
+    GraphDesc* GetDesc(GraphDesc* out) override;
+    void SetData(GraphDesc const* desc) override;
+    double Evaluate(float t, GraphRange const* caller) override;
+    unsigned EvaluateColor(float t, GraphRange const* caller) override;
     int AddRef() override;
     int Release() override;
 
     // FUN_00419d50: name a fresh graph and take the library's reference. Refused once the
     // graph has references or keys.
-    bool SetName(char const* NewName);
+    bool SetName(char const* newName);
 
 private:
-    FGraphData& operator=(FGraphData const&) = delete;
+    CGraphData& operator=(CGraphData const&) = delete;
 
-    std::string Name;     // +0x04
-    int ElemType;         // +0x14
-    unsigned Count;       // +0x18
-    FGraphPoint* Data;    // +0x1C malloc/realloc'd, Count keys
-    FGraphRange Range;    // +0x20 bClamp is always 0 here (wrap); Min/Max = key X extent
-    int RefCount;         // +0x2C
+    std::string m_Name;     // +0x04
+    int m_ElemType;         // +0x14
+    unsigned m_Count;       // +0x18
+    GraphPoint* m_Data;    // +0x1C malloc/realloc'd, Count keys
+    GraphRange m_Range;    // +0x20 m_Clamp is always 0 here (wrap); Min/Max = key X extent
+    int m_RefCount;         // +0x2C
 };
 
 // FUN_00419760 -- find by nickname (case-insensitive), AddRef and return; null plus an FDUMP
 // warning when absent.
-IGraph* GraphLibraryFind(char const* Name);
+IGraph* GraphLibraryFind(char const* name);
 // FUN_004197e0 -- load every [IGraph] section of Path; returns the number of graphs created.
-int GraphLibraryLoad(char const* Path);
+int GraphLibraryLoad(char const* path);
 // FUN_00419e50 -- release every graph until the library is empty.
 void GraphLibraryShutdown();

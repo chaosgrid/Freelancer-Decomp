@@ -6,8 +6,8 @@
 #include <windows.h>
 
 // Retail FUN_06716c80. The old CRT TLS flag is zero: imeui owns no TLS.
-BOOL WINAPI DllMain(HINSTANCE Instance, DWORD Reason, LPVOID Reserved)
+BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID Reserved)
 {
-    if (Reason == DLL_PROCESS_ATTACH) DisableThreadLibraryCalls(Instance);
+    if (reason == DLL_PROCESS_ATTACH) DisableThreadLibraryCalls(instance);
     return TRUE;
 }

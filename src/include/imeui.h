@@ -48,26 +48,26 @@ class CImeUiFont;
 // context; slot 12 by the IME font's draw (FUN_06712410, 0x0671242e) on its owner box with
 // (x, y, colour, text). freelancer.exe's box overrides both (0x0053e4a0, 0x005643f0).
 
-class IMEUI_API CCaret
+class IMEUI_API Caret
 {
 public:
-    CCaret(HWND hWnd = NULL);
-    ~CCaret();
+    Caret(HWND wnd = NULL);
+    ~Caret();
 
-    CCaret& operator=(const CCaret& other);
+    Caret& operator=(const Caret& other);
 
-    void Show(bool bShow);
+    void Show(bool show);
     bool SetPos(int x, int y);
     bool UpdateCaret();
-    void SetBlink(bool bBlink);
+    void SetBlink(bool blink);
 
 public:
-    bool m_bShow;               // +0x00
-    DWORD BlinkTimestamp;       // +0x04
-    bool m_bCaretState;         // +0x08
-    int m_nX;                   // +0x0C
-    int m_nY;                   // +0x10
-    bool m_bBlink;              // +0x14
+    bool m_Show;               // +0x00
+    DWORD m_BlinkTimestamp;       // +0x04
+    bool m_CaretState;         // +0x08
+    int m_NX;                   // +0x0C
+    int m_NY;                   // +0x10
+    bool m_Blink;              // +0x14
 };
 
 class IMEUI_API CInputBox
@@ -81,56 +81,56 @@ public:
 
     virtual void OnSetFocus();                                              // Slot 1
     virtual void OnKillFocus();                                             // Slot 2
-    virtual void Resize(const RECT* pRect);                                 // Slot 3
+    virtual void Resize(const RECT* rect);                                 // Slot 3
     virtual bool HandleKey(UINT uKey);                                      // Slot 4
     virtual bool CharFilter(unsigned short ch) const;                       // Slot 5
-    virtual void UpdatedText(const unsigned short* pText);                  // Slot 6
+    virtual void UpdatedText(const unsigned short* text);                  // Slot 6
 
-    CCaret* GetCaret();
+    Caret* GetCaret();
     const RECT* GetRect();
     DWORD GetMarginX() const;
     DWORD GetMarginY() const;
     unsigned short* GetTitle();
-    void SetTitle(unsigned short* pTitle);
-    void SetMargins(DWORD dwMarginX, DWORD dwMarginY);
-    void SetInputBufferSize(DWORD dwSize);
+    void SetTitle(unsigned short* title);
+    void SetMargins(DWORD marginX, DWORD marginY);
+    void SetInputBufferSize(DWORD size);
     bool HandleWideChar(unsigned short ch);
     bool HandleMultiByteChar(char ch);
 
 protected:
     virtual void ToggleInsertMode();                                        // Slot 7
-    virtual bool MoveCaret(bool bRight, bool bHeadTail);                    // Slot 8
-    virtual bool CalcCaretPos(POINT* pPoint) = 0;                               // Slot 9
+    virtual bool MoveCaret(bool right, bool headTail);                    // Slot 8
+    virtual bool CalcCaretPos(POINT* point) = 0;                               // Slot 9
     virtual void RecalcCaretPos();                                          // Slot 10
 
     void AddChar(unsigned short ch);
     bool DeleteChar();
     void ResetCaret();
-    bool MoveCaretLeft(bool bHeadTail);
-    bool MoveCaretRight(bool bHeadTail);
+    bool MoveCaretLeft(bool headTail);
+    bool MoveCaretRight(bool headTail);
     bool MoveCaretHead();
     bool MoveCaretTail();
     int GetFreeInputBufferSize() const;
 
 public:
-    CCaret m_Caret;             // +0x04 (0x18 bytes: +0x04 .. +0x1C)
-    RECT m_rcBounding;          // +0x1C (16 bytes: +0x1C .. +0x2C)
-    int m_nCaretPosX;           // +0x2C
-    int m_nCaretPosY;           // +0x30
+    Caret m_Caret;             // +0x04 (0x18 bytes: +0x04 .. +0x1C)
+    RECT m_RcBounding;          // +0x1C (16 bytes: +0x1C .. +0x2C)
+    int m_NCaretPosX;           // +0x2C
+    int m_NCaretPosY;           // +0x30
     unsigned short m_Title[32]; // +0x34 .. +0x74
-    DWORD m_dwMarginX;          // +0x74
-    DWORD m_dwMarginY;          // +0x78
-    bool m_bHasFocus;           // +0x7C
-    DWORD m_dwBufferSize;       // +0x80
-    unsigned short* m_pBuffer;  // +0x84
-    DWORD m_dwCaretPos;         // +0x88
-    bool m_bInsertMode;         // +0x8C
+    DWORD m_MarginX;          // +0x74
+    DWORD m_MarginY;          // +0x78
+    bool m_HasFocus;           // +0x7C
+    DWORD m_BufferSize;       // +0x80
+    unsigned short* m_Buffer;  // +0x84
+    DWORD m_CaretPos;         // +0x88
+    bool m_InsertMode;         // +0x8C
 };
 
 struct IMEUI_API IMEInputBox : public CInputBox
 {
 public:
-    IMEInputBox(const LOGFONTA* pLogFont = NULL);
+    IMEInputBox(const LOGFONTA* logFont = NULL);
     IMEInputBox(const IMEInputBox& other);
     virtual ~IMEInputBox();
 
@@ -138,88 +138,88 @@ public:
 
     virtual void OnSetFocus() override;                                     // Slot 1
     virtual void OnKillFocus() override;                                    // Slot 2
-    virtual void Resize(const RECT* pRect) override;                        // Slot 3
+    virtual void Resize(const RECT* rect) override;                        // Slot 3
 
     // Slot 11 (+0x2c) -- _purecall here; IMEFocus::Draw hands every box its draw context.
-    virtual void Draw(void* pContext) = 0;
+    virtual void Draw(void* context) = 0;
     // Slot 12 (+0x30) -- _purecall here; the IME font draws its text through its owner box.
     // (Not called DrawText: windows.h makes that a macro.)
-    virtual void DrawString(int X, int Y, unsigned Color, const wchar_t* Text) = 0;
+    virtual void DrawString(int x, int y, unsigned color, const wchar_t* text) = 0;
 
     HFONT GetHFont();
     const LOGFONTA* GetFont();
-    bool IsImeOn() const;
-    void SetFont(LOGFONTA* pLogFont);
+    bool IsIMEOn() const;
+    void SetFont(LOGFONTA* logFont);
 
 protected:
-    virtual void ImeShowToolbar(bool bShow);                                // Slot 13
+    virtual void IMEShowToolbar(bool show);                                // Slot 13
     virtual void ToggleInsertMode() override;                               // Slot 7
-    virtual bool CalcCaretPos(POINT* pPoint) override;                      // Slot 9
+    virtual bool CalcCaretPos(POINT* point) override;                      // Slot 9
     void UpdateAppearance();
 
 public:
-    CImeUiFont* m_pFont;        // +0x90
+    CImeUiFont* m_Font;        // +0x90
 };
 
 // Retail font contract, tables 06717140 and 067171ec: five methods, no destructor slot.
 class CImeUiFont_Base
 {
 public:
-    virtual void SetHeight(int Height) = 0;
-    virtual void SetColor(unsigned Color) = 0;
-    virtual void SetPosition(int X, int Y) = 0;
-    virtual void GetTextExtent(const wchar_t* Text, int* Width, int* Height) = 0;
-    virtual void Draw(const wchar_t* Text) = 0;
+    virtual void SetHeight(int height) = 0;
+    virtual void SetColor(unsigned color) = 0;
+    virtual void SetPosition(int x, int y) = 0;
+    virtual void GetTextExtent(const wchar_t* text, int* width, int* height) = 0;
+    virtual void Draw(const wchar_t* text) = 0;
 };
 
-// _IMEUI_APPEARANCE::SymbolPosition: where the IME on/off symbol is drawn (ImeUiToolbar's layout switch).
-enum EImeSymbolPosition
+// _IMEUI_APPEARANCE::symbolPosition: where the IME on/off symbol is drawn (ImeUiToolbar's layout switch).
+enum IMESymbolPosition
 {
-    kImeSymbolBesideInput = 0, // right of the input box, or left of it when the screen edge is too close
-    kImeSymbolTopLeft = 1,
-    kImeSymbolTopRight = 2,
-    kImeSymbolBottomRight = 3,
-    kImeSymbolBottomLeft = 4,
+    IME_SYMBOL_BESIDE_INPUT = 0, // right of the input box, or left of it when the screen edge is too close
+    IME_SYMBOL_TOP_LEFT = 1,
+    IME_SYMBOL_TOP_RIGHT = 2,
+    IME_SYMBOL_BOTTOM_RIGHT = 3,
+    IME_SYMBOL_BOTTOM_LEFT = 4,
 };
 
-struct _IMEUI_APPEARANCE
+struct IMEUIAPPEARANCE
 {
-    unsigned SymbolOnColor;                 // +0x00, resource 1
-    unsigned SymbolOffColor;                // +0x04, resource 2
-    unsigned SymbolBackgroundColor;         // +0x08, resource 3
-    BYTE SymbolHeight;                     // +0x0c, resource 4
-    BYTE SymbolAlpha;                      // +0x0d, resource 6
-    BYTE SymbolPosition;                   // +0x0e, resource 5
+    unsigned symbolOnColor;                 // +0x00, resource 1
+    unsigned symbolOffColor;                // +0x04, resource 2
+    unsigned symbolBackgroundColor;         // +0x08, resource 3
+    BYTE symbolHeight;                     // +0x0c, resource 4
+    BYTE symbolAlpha;                      // +0x0d, resource 6
+    BYTE symbolPosition;                   // +0x0e, resource 5
     BYTE Reserved0F;
-    CImeUiFont_Base* SymbolFont;             // +0x10
-    unsigned CandidateTextColor;            // +0x14, resource 7
-    unsigned CandidateSelectedTextColor;    // +0x18, resource 8
-    unsigned CandidateColor;               // +0x1c, resource 9 (candidate font color)
-    unsigned CompositionInputColor;         // +0x20, resource 10
-    unsigned CompositionTargetColor;        // +0x24, resource 11
-    unsigned CompositionConvertedColor;     // +0x28, resource 12
-    unsigned CompositionTargetConvertedColor; // +0x2c, resource 13
-    unsigned CompositionErrorColor;         // +0x30, resource 14
-    BYTE CompositionAlpha;                 // +0x34, resource 15
+    CImeUiFont_Base* symbolFont;             // +0x10
+    unsigned candidateTextColor;            // +0x14, resource 7
+    unsigned candidateSelectedTextColor;    // +0x18, resource 8
+    unsigned candidateColor;               // +0x1c, resource 9 (candidate font color)
+    unsigned compositionInputColor;         // +0x20, resource 10
+    unsigned compositionTargetColor;        // +0x24, resource 11
+    unsigned compositionConvertedColor;     // +0x28, resource 12
+    unsigned compositionTargetConvertedColor; // +0x2c, resource 13
+    unsigned compositionErrorColor;         // +0x30, resource 14
+    BYTE compositionAlpha;                 // +0x34, resource 15
     BYTE Reserved35[3];
-    unsigned CompositionColor;              // +0x38, resource 16 (composition font color)
+    unsigned compositionColor;              // +0x38, resource 16 (composition font color)
 };
-static_assert(sizeof(_IMEUI_APPEARANCE) == 0x3c, "IME appearance field contract");
-typedef struct _IMEUI_APPEARANCE IMEUI_APPEARANCE;
+static_assert(sizeof(IMEUIAPPEARANCE) == 0x3c, "IME appearance field contract");
+typedef struct IMEUIAPPEARANCE ImeuiAppearance;
 
 // Intrusive list node -- retail operator_new(0xc) in IMEFocus ctor.
-struct FIMEBoxNode
+struct IMEBoxNode
 {
-    FIMEBoxNode* Next; // +0x00
-    FIMEBoxNode* Prev; // +0x04
-    IMEInputBox* Box;  // +0x08
+    IMEBoxNode* next; // +0x00
+    IMEBoxNode* prev; // +0x04
+    IMEInputBox* box;  // +0x08
 };
 
 #pragma pack(push, 4)
 struct IMEUI_API IMEFocus
 {
 public:
-    IMEFocus(HWND hWnd = NULL);
+    IMEFocus(HWND wnd = NULL);
     IMEFocus(const IMEFocus& other);
     virtual ~IMEFocus() noexcept(false);
 
@@ -227,49 +227,49 @@ public:
 
     // Client overwrites vtable PTR_FUN_005e2210:
     // +0x00 FUN_00564150 dtor, +0x04 LAB_00563e70 DrawRect, +0x08 LAB_00563cf0 DrawTextW.
-    virtual void DrawRect(int X1, int Y1, int X2, int Y2, DWORD Color) = 0;
+    virtual void DrawRect(int x1, int y1, int x2, int y2, DWORD color) = 0;
     // LAB_06711150 push order -> (TextW, Color, LayoutBuf, EntryCount).
     // Layout entries are 0x20 bytes (float X/Y + RGB at +0x10); Count>1 draws underlines.
-    virtual void DrawTextW(const wchar_t* Text, unsigned Color, void* Layout, unsigned Count) = 0;
+    virtual void DrawTextW(const wchar_t* text, unsigned color, void* layout, unsigned count) = 0;
 
-    virtual void OnSize(HWND hWnd, UINT uMsg, LPARAM lParam);
+    virtual void OnSize(HWND wnd, UINT uMsg, LPARAM lParam);
     virtual void OnSetFocus();
     virtual void OnKillFocus();
-    virtual bool OnLButtonDown(HWND hWnd, UINT uMsg, LPARAM lParam);
-    virtual bool OnLButtonUp(HWND hWnd, UINT uMsg, LPARAM lParam);
-    virtual bool OnMouseMove(HWND hWnd, UINT uMsg, LPARAM lParam);
+    virtual bool OnLButtonDown(HWND wnd, UINT uMsg, LPARAM lParam);
+    virtual bool OnLButtonUp(HWND wnd, UINT uMsg, LPARAM lParam);
+    virtual bool OnMouseMove(HWND wnd, UINT uMsg, LPARAM lParam);
     virtual bool OnChar(UINT uChar);
     virtual bool OnKeyDown(UINT uKey);
-    virtual void SetFocus(IMEInputBox* pInputBox, bool bForce = false);
+    virtual void SetFocus(IMEInputBox* inputBox, bool force = false);
 
-    void Draw(void* pContext);
-    const _IMEUI_APPEARANCE* GetDefaultAppearance();
+    void Draw(void* context);
+    const IMEUIAPPEARANCE* GetDefaultAppearance();
     IMEInputBox* GetFocus() const;
     IMEInputBox* GetInputBox(int index) const;
     CImeUiFont_Base* GetSymbolFont();
     bool HasRevertedLevel3Drawing() const;
-    bool IgnoreHotKey(const MSG* pMsg) const;
-    bool IsImeAvailable() const;
+    bool IgnoreHotKey(const MSG* msg) const;
+    bool IsIMEAvailable() const;
     int NumInputBoxes() const;
-    IMEInputBox* RegisterInputBox(IMEInputBox* pInputBox);
+    IMEInputBox* RegisterInputBox(IMEInputBox* inputBox);
     IMEInputBox* RemoveInputBox(int index);
-    IMEInputBox* RemoveInputBox(IMEInputBox* pInputBox);
-    void RevertLevel3Drawing(bool bRevert);
+    IMEInputBox* RemoveInputBox(IMEInputBox* inputBox);
+    void RevertLevel3Drawing(bool revert);
     void SetSupportLevel(int nLevel);
-    bool WndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, int* pHandled);
+    bool WndProc(HWND wnd, UINT uMsg, WPARAM wParam, LPARAM lParam, int* handled);
 
     static IMEFocus* GetSingleton();
 
 public:
     BYTE m_ListAllocator;            // +0x04: allocator byte of the box list (VC6 std::list); ctor stores a stack byte,
                                      // copy ctor copies it
-    FIMEBoxNode* m_ListHead;         // +0x08
+    IMEBoxNode* m_ListHead;         // +0x08
     int m_NumBoxes;                  // +0x0c
-    IMEInputBox* m_pActiveInputBox;  // +0x10
-    bool m_bFlag14;                  // +0x14
-    bool m_bRevertLevel3Drawing;     // +0x15
-    bool m_bUiInitOk;                // +0x16
-    bool m_bImeAvailable;            // +0x17
+    IMEInputBox* m_ActiveInputBox;  // +0x10
+    bool m_Flag14;                  // +0x14
+    bool m_RevertLevel3Drawing;     // +0x15
+    bool m_UIInitOk;                // +0x16
+    bool m_IMEAvailable;            // +0x17
 };
 #pragma pack(pop)
 

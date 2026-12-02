@@ -3,7 +3,7 @@
 // Retail: Common.dll.
 
 #include "common_cobject.h"
-#include "Objects/common_cobject_internal.h" // CmnCobject::RotateWorldToObjectSpace, GetObjectDbSystemId
+#include "Objects/common_cobject_internal.h" // CmnCobject::RotateWorldToObjectSpace, GetObjectDBSystemID
 
 #include "common_physys.h"
 
@@ -11,15 +11,15 @@
 #include <stdlib.h>
 #include <string.h>
 
-using CmnCobject::GetObjectDbSystemId;
+using CmnCobject::GetObjectDBSystemID;
 using CmnCobject::RotateWorldToObjectSpace;
 
 // ============================================================================
 // CMine implementation
 // ============================================================================
 
-CMine::CMine(Class ObjectClass)
-    : CProjectile(ObjectClass)
+CMine::CMine(Class objectClass)
+    : CProjectile(objectClass)
 {
 }
 
@@ -27,53 +27,53 @@ CMine::~CMine()
 {
 }
 
-void CMine::init_physics(Vector const& Velocity, Vector const& AngularVelocity)
+void CMine::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
 {
     // FUN_062aca30. Name is _itoa(OwnerId, radix 24). No null test on the archetype and no
     // zero test on the mass.
-    PhySys::CreateParms Phy;
-    memset(&Phy, 0, sizeof(Phy));
-    Phy.AngularDamping.x = PhySys::DEFAULT_ANGULAR_DAMPING.x;
-    Phy.AngularDamping.y = PhySys::DEFAULT_ANGULAR_DAMPING.y;
-    Phy.AngularDamping.z = PhySys::DEFAULT_ANGULAR_DAMPING.z;
-    Phy.Type = PhySys::ANIM_TECHNIQUE_MERGED;
-    Phy.bEnableCollisions = 1;
-    _itoa((int)OwnerId, Phy.Name, 0x18);
+    PhySys::CreateParms phy;
+    memset(&phy, 0, sizeof(phy));
+    phy.angularDamping.x = PhySys::g_DefaultAngularDamping.x;
+    phy.angularDamping.y = PhySys::g_DefaultAngularDamping.y;
+    phy.angularDamping.z = PhySys::g_DefaultAngularDamping.z;
+    phy.type = PhySys::ANIM_TECHNIQUE_MERGED;
+    phy.enableCollisions = 1;
+    _itoa((int)m_OwnerID, phy.name, 0x18);
 
-    Archetype::Mine const* const Arch = minearch();
-    Phy.Mass = Arch->Mass;
-    Phy.LinearDamping = Arch->LinearDrag / Arch->Mass;
-    Phy.SystemId = GetObjectDbSystemId(ObjectDb);
-    PhySys::BuildIVP_Real(this, Phy);
-    PhySys::AddToVelocity(this, Velocity);
+    Archetype::CMineArchetype const* const arch = Minearch();
+    phy.mass = arch->m_Mass;
+    phy.linearDamping = arch->m_LinearDrag / arch->m_Mass;
+    phy.systemID = GetObjectDBSystemID(m_ObjectDB);
+    PhySys::BuildIVPReal(this, phy);
+    PhySys::AddToVelocity(this, velocity);
     // World-space AngularVelocity rotated into object space.
-    PhySys::AddToAngularVelocityOS(this, RotateWorldToObjectSpace(Orientation, AngularVelocity));
+    PhySys::AddToAngularVelocityOS(this, RotateWorldToObjectSpace(m_Orientation, angularVelocity));
 }
 
-int CMine::update(float Dt, unsigned Flags)
+int CMine::Update(float dt, unsigned flags)
 {
     // FUN_062aca00
-    return CProjectile::update(Dt, Flags);
+    return CProjectile::Update(dt, flags);
 }
 
-void CMine::expire_safe_time()
+void CMine::ExpireSafeTime()
 {
     // FUN_062aca10
     PhySys::SetCollisionGroup(this, "");
 }
 
-Archetype::Mine const* CMine::minearch()
+Archetype::CMineArchetype const* CMine::Minearch()
 {
     // FUN_06262d50 (ICF fold)
-    return static_cast<Archetype::Mine const*>(Archetype);
+    return static_cast<Archetype::CMineArchetype const*>(m_Archetype);
 }
 
 // ============================================================================
 // CCounterMeasure implementation
 // ============================================================================
 
-CCounterMeasure::CCounterMeasure(Class ObjectClass)
-    : CProjectile(ObjectClass)
+CCounterMeasure::CCounterMeasure(Class objectClass)
+    : CProjectile(objectClass)
 {
 }
 
@@ -81,40 +81,40 @@ CCounterMeasure::~CCounterMeasure()
 {
 }
 
-void CCounterMeasure::init_physics(Vector const& Velocity, Vector const& AngularVelocity)
+void CCounterMeasure::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
 {
     // FUN_062a85a0. The same body as CMine::init_physics.
-    PhySys::CreateParms Phy;
-    memset(&Phy, 0, sizeof(Phy));
-    Phy.AngularDamping.x = PhySys::DEFAULT_ANGULAR_DAMPING.x;
-    Phy.AngularDamping.y = PhySys::DEFAULT_ANGULAR_DAMPING.y;
-    Phy.AngularDamping.z = PhySys::DEFAULT_ANGULAR_DAMPING.z;
-    Phy.Type = PhySys::ANIM_TECHNIQUE_MERGED;
-    Phy.bEnableCollisions = 1;
-    _itoa((int)OwnerId, Phy.Name, 0x18);
+    PhySys::CreateParms phy;
+    memset(&phy, 0, sizeof(phy));
+    phy.angularDamping.x = PhySys::g_DefaultAngularDamping.x;
+    phy.angularDamping.y = PhySys::g_DefaultAngularDamping.y;
+    phy.angularDamping.z = PhySys::g_DefaultAngularDamping.z;
+    phy.type = PhySys::ANIM_TECHNIQUE_MERGED;
+    phy.enableCollisions = 1;
+    _itoa((int)m_OwnerID, phy.name, 0x18);
 
-    Archetype::CounterMeasure const* const Arch = countermeasure_arch();
-    Phy.Mass = Arch->Mass;
-    Phy.LinearDamping = Arch->LinearDrag / Arch->Mass;
-    Phy.SystemId = GetObjectDbSystemId(ObjectDb);
-    PhySys::BuildIVP_Real(this, Phy);
-    PhySys::AddToVelocity(this, Velocity);
-    PhySys::AddToAngularVelocityOS(this, RotateWorldToObjectSpace(Orientation, AngularVelocity));
+    Archetype::CCounterMeasureArchetype const* const arch = CountermeasureArch();
+    phy.mass = arch->m_Mass;
+    phy.linearDamping = arch->m_LinearDrag / arch->m_Mass;
+    phy.systemID = GetObjectDBSystemID(m_ObjectDB);
+    PhySys::BuildIVPReal(this, phy);
+    PhySys::AddToVelocity(this, velocity);
+    PhySys::AddToAngularVelocityOS(this, RotateWorldToObjectSpace(m_Orientation, angularVelocity));
 }
 
-int CCounterMeasure::update(float Dt, unsigned Flags)
+int CCounterMeasure::Update(float dt, unsigned flags)
 {
-    return CProjectile::update(Dt, Flags);
+    return CProjectile::Update(dt, flags);
 }
 
-void CCounterMeasure::expire_safe_time()
+void CCounterMeasure::ExpireSafeTime()
 {
     // FUN_062aca10 (ICF-folded with CMine)
     PhySys::SetCollisionGroup(this, "");
 }
 
-Archetype::CounterMeasure const* CCounterMeasure::countermeasure_arch()
+Archetype::CCounterMeasureArchetype const* CCounterMeasure::CountermeasureArch()
 {
     // FUN_06262d50 (ICF fold)
-    return static_cast<Archetype::CounterMeasure const*>(Archetype);
+    return static_cast<Archetype::CCounterMeasureArchetype const*>(m_Archetype);
 }

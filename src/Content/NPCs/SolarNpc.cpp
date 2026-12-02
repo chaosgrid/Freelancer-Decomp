@@ -6,126 +6,126 @@
 #include "NPCs/SolarNpc.h"
 #include "Bases/BaseDB.h"               // FindContentBaseInfo (TU17 FUN_06eac0c0)
 #include "NPCs/PilotPersonalities.h"   // GetPilotPersonality (TU45 FUN_06f3e020)
-#include "Universe/SystemInfo.h"           // FSystemInfo::SystemId
+#include "Universe/SystemInfo.h"           // CSystemInfo::SystemId
 #include "Core/ContentStaticIds.h"     // TU24's 16 static-init thunks 06ed5390-06ed5570
-#include "Core/ContentInternal.h"     // GIdValueMask
+#include "Core/ContentInternal.h"     // ID_VALUE_MASK
 #include "common_id.h"
 #include "common_ini.h"
-#include "common_newchar.h"       // pub::StateGraph::get_state_graph
+#include "common_newchar.h"       // pub::m_StateGraph::get_state_graph
 #include "server_pub.h"
 
 // FUN_06ed5590. "base" only takes the first one; read_comm_ini_data runs before "pilot" and
 // "behavior".
-bool __cdecl ParseSolarNpcKey(INI_Reader* Reader, FSolarNpcDesc* Desc)
+bool __cdecl ParseSolarNpcKey(INIReader* reader, CSolarNpcDesc* desc)
 {
-    bool bResult = true;
-    if (Reader->is_value("nickname"))
+    bool result = true;
+    if (reader->IsValue("nickname"))
     {
-        Desc->Nickname = Reader->get_value_string();
-        return bResult;
+        desc->m_Nickname = reader->GetValueString();
+        return result;
     }
-    if (Reader->is_value("base"))
+    if (reader->IsValue("base"))
     {
-        if (Desc->Base != nullptr)
-            return bResult;
-        unsigned int BaseId;
-        pub::GetBaseID(BaseId, Reader->get_value_string());
-        Desc->Base = FindContentBaseInfo(&BaseId);
-        return bResult;
+        if (desc->m_Base != nullptr)
+            return result;
+        unsigned int baseID;
+        pub::GetBaseID(baseID, reader->GetValueString());
+        desc->m_Base = FindContentBaseInfo(&baseID);
+        return result;
     }
-    if (Reader->is_value("reputation"))
+    if (reader->IsValue("reputation"))
     {
-        pub::Reputation::GetReputationGroup(Desc->ReputationGroup, Reader->get_value_string());
-        return bResult;
+        pub::Reputation::GetReputationGroup(desc->m_ReputationGroup, reader->GetValueString());
+        return result;
     }
-    if (Desc->read_comm_ini_data(*Reader))
-        return bResult;
-    if (Reader->is_value("pilot"))
+    if (desc->ReadCommINIData(*reader))
+        return result;
+    if (reader->IsValue("pilot"))
     {
-        unsigned int PilotId = CreateID(Reader->get_value_string());
-        if (GetPilotPersonality(&PilotId, &Desc->Personality))
-            Desc->bHasPersonality = true;
-        return bResult;
+        unsigned int pilotID = CreateID(reader->GetValueString());
+        if (GetPilotPersonality(&pilotID, &desc->m_Personality))
+            desc->m_HasPersonality = true;
+        return result;
     }
-    if (Reader->is_value("behavior"))
+    if (reader->IsValue("behavior"))
     {
-        Desc->StateGraph = pub::StateGraph::get_state_graph(Reader->get_value_string(),
+        desc->m_StateGraph = pub::StateGraph::GetStateGraph(reader->GetValueString(),
                                                             pub::StateGraph::LEADER);
-        return bResult;
+        return result;
     }
-    bResult = false;
-    return bResult;
+    result = false;
+    return result;
 }
 
 // Inlined in FUN_06ed5720 (the base ctor's unused argument is the Group local).
-FSolarNpcReputation::FSolarNpcReputation(char const* Nickname, unsigned int const& Group)
+CSolarNpcReputation::CSolarNpcReputation(char const* nickname, unsigned int const& group)
 {
-    pub::Reputation::GetReputation(Reputation, Nickname);
-    pub::Reputation::SetAffiliation(Reputation, Group);
+    pub::Reputation::GetReputation(m_Reputation, nickname);
+    pub::Reputation::SetAffiliation(m_Reputation, group);
 }
 
 // FUN_06ed5720. The handle copied raw from the parameters is overwritten, never released;
 // without a reputation group it is cleared even when the parameters carried one.
-FSolarNpc::FSolarNpc(FSolarNpcDesc const* Desc)
-    : FContentSpaceObj(Desc)
-    , StateGraph(Desc->StateGraph)
-    , bHasPersonality(Desc->bHasPersonality)
+CSolarNpc::CSolarNpc(CSolarNpcDesc const* desc)
+    : CContentSpaceObj(desc)
+    , m_StateGraph(desc->m_StateGraph)
+    , m_HasPersonality(desc->m_HasPersonality)
 {
-    if (bHasPersonality)
-        Personality = Desc->Personality;
+    if (m_HasPersonality)
+        m_Personality = desc->m_Personality;
 
-    SpaceObjId = pub::GetNicknameId(Nickname.Data);
-    MsgIdPrefix = Desc->MsgIdPrefix.Data;
+    m_SpaceObjID = pub::GetNicknameID(m_Nickname.data);
+    m_MsgIDPrefix = desc->m_MsgIDPrefix.data;
 
-    if ((SpaceObjId & GIdValueMask) != 0 && Desc->ReputationGroup != 0xffffffff)
+    if ((m_SpaceObjID & ID_VALUE_MASK) != 0 && desc->m_ReputationGroup != 0xffffffff)
     {
-        unsigned int Group = Desc->ReputationGroup;
-        ReputationHandle = new FSolarNpcReputation(Nickname.Data, Group);
+        unsigned int group = desc->m_ReputationGroup;
+        m_ReputationHandle = new CSolarNpcReputation(m_Nickname.data, group);
     }
     else
     {
-        ReputationHandle = nullptr;
+        m_ReputationHandle = nullptr;
     }
 }
 
 // 06ed59f0.
-bool FSolarNpc::IsInCombat()
+bool CSolarNpc::IsInCombat()
 {
-    return bInCombat;
+    return m_InCombat;
 }
 
 // LAB_06ed5a00. The system is not null-tested.
-void FSolarNpc::combat_state_notification(CSNType Type, uint Param1, uint Param2)
+void CSolarNpc::CombatStateNotification(CSNType type, Uint param1, Uint param2)
 {
-    FSpaceObjCombatStateMsg Msg;
-    Msg.Type = (unsigned int)Type;
-    Msg.Param1 = Param1;
-    Msg.Param2 = Param2;
-    Msg.SystemId = GetSystem()->SystemId;
-    bInCombat = (Type == CSNEngage);
-    unsigned int Controller = 0;
-    pub::Controller::_SendMessage(Controller, pub::Controller::EMessage::CombatState, &Msg);
+    SpaceObjCombatStateMsg msg;
+    msg.type = (unsigned int)type;
+    msg.param1 = param1;
+    msg.param2 = param2;
+    msg.systemID = GetSystem()->m_SystemID;
+    m_InCombat = (type == CSN_ENGAGE);
+    unsigned int controller = 0;
+    pub::Controller::_SendMessage(controller, pub::Controller::Message::COMBAT_STATE, &msg);
 }
 
 // FUN_06ed5940.
-void FSolarNpc::DeleteReputationHandle()
+void CSolarNpc::DeleteReputationHandle()
 {
-    if (ReputationHandle != nullptr)
-        delete ReputationHandle;
-    ReputationHandle = nullptr;
+    if (m_ReputationHandle != nullptr)
+        delete m_ReputationHandle;
+    m_ReputationHandle = nullptr;
 }
 
 // FUN_06ed5960 (result dropped).
-void FSolarNpc::SubmitPersonalityState(bool bSubmit)
+void CSolarNpc::SubmitPersonalityState(bool submit)
 {
-    if (ReputationHandle == nullptr || !bSubmit || StateGraph == -1)
+    if (m_ReputationHandle == nullptr || !submit || m_StateGraph == -1)
         return;
-    pub::AI::SetPersonalityParams Params;
-    Params.StateGraphId = StateGraph;
-    Params.ContentCallbackObject = static_cast<pub::AI::ContentCallback*>(this);
-    Params.DirectiveCallbackObject = nullptr;
-    Params.bSetPersonality = bHasPersonality ? 1 : 0;
-    if (bHasPersonality)
-        Params.Value = Personality;
-    pub::AI::SubmitState(SpaceObjId, &Params);
+    pub::AI::CSetPersonalityParams params;
+    params.m_StateGraphID = m_StateGraph;
+    params.m_ContentCallbackObject = static_cast<pub::AI::CContentCallback*>(this);
+    params.m_DirectiveCallbackObject = nullptr;
+    params.m_SetPersonality = m_HasPersonality ? 1 : 0;
+    if (m_HasPersonality)
+        params.m_Value = m_Personality;
+    pub::AI::SubmitState(m_SpaceObjID, &params);
 }

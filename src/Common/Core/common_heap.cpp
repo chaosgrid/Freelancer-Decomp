@@ -13,8 +13,8 @@
 // Heap
 // ============================================================================
 
-Heap::Heap(unsigned int ElementSize, int MaxFreeCount)
-    : ElementSize(ElementSize), FreeList(nullptr), MaxFreeCount(MaxFreeCount), CurrentFreeCount(0)
+Heap::Heap(unsigned int elementSize, int maxFreeCount)
+    : m_ElementSize(elementSize), m_FreeList(nullptr), m_MaxFreeCount(maxFreeCount), m_CurrentFreeCount(0)
 {
     // RVA 0x4d450.
 }
@@ -22,44 +22,44 @@ Heap::Heap(unsigned int ElementSize, int MaxFreeCount)
 void* Heap::Malloc()
 {
     // RVA 0xae580.
-    if (FreeList != nullptr)
+    if (m_FreeList != nullptr)
     {
-        FFreeBlock* Block = FreeList;
-        FreeList = Block->Next;
-        --CurrentFreeCount;
-        return Block;
+        FreeBlock* block = m_FreeList;
+        m_FreeList = block->next;
+        --m_CurrentFreeCount;
+        return block;
     }
-    return malloc(ElementSize);
+    return malloc(m_ElementSize);
 }
 
-void Heap::Free(void* Ptr)
+void Heap::Free(void* ptr)
 {
     // RVA 0xae5a0. A negative MaxFreeCount means no cap. Pooled blocks get the 0xCD debug
     // fill.
-    if (MaxFreeCount <= CurrentFreeCount && MaxFreeCount >= 0)
+    if (m_MaxFreeCount <= m_CurrentFreeCount && m_MaxFreeCount >= 0)
     {
-        free(Ptr);
+        free(ptr);
         return;
     }
 
-    memset(Ptr, 0xCD, ElementSize);
+    memset(ptr, 0xCD, m_ElementSize);
 
-    ++CurrentFreeCount;
-    FFreeBlock* const Block = static_cast<FFreeBlock*>(Ptr);
-    Block->Next = FreeList;
-    FreeList = Block;
+    ++m_CurrentFreeCount;
+    FreeBlock* const block = static_cast<FreeBlock*>(ptr);
+    block->next = m_FreeList;
+    m_FreeList = block;
 }
 
 void Heap::Shrink()
 {
     // RVA 0xae600.
-    FFreeBlock* Node = FreeList;
-    while (Node != nullptr)
+    FreeBlock* node = m_FreeList;
+    while (node != nullptr)
     {
-        FFreeBlock* const Next = Node->Next;
-        free(Node);
-        Node = Next;
+        FreeBlock* const next = node->next;
+        free(node);
+        node = next;
     }
-    CurrentFreeCount = 0;
-    FreeList = nullptr;
+    m_CurrentFreeCount = 0;
+    m_FreeList = nullptr;
 }

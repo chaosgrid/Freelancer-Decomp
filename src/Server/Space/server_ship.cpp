@@ -6,17 +6,17 @@
 // Retail: Server.dll, class Ship.
 
 #include "../../include/server_gameobject.h"
-#include "../../include/server_sysdb.h"   // StarSystem::on_object_destroyed (GameObject::destroy)
-#include "../../include/common_misc.h"    // SUBOBJ_ID_NONE (Ship::allocate_equip_id)
-#include "../../include/dacom.h"          // FDUMP (Ship::allocate_equip_id)
-#include "../../include/common_goods.h"   // FindHardpoint / JETTISONED_CARGO_VELOCITY / EquipDesc (Ship::tick_jettison)
-#include "../../include/common_id.h"      // CFLIDMaker (Ship::tick_jettison)
-#include "../../include/common_universe.h" // Universe::IZone (CSimple::CurrentZone)
+#include "../../include/server_sysdb.h"   // StarSystem::OnObjectDestroyed (GameObject::destroy)
+#include "../../include/common_misc.h"    // SUBOBJ_ID_NONE (Ship::AllocateEquipID)
+#include "../../include/dacom.h"          // FDUMP (Ship::AllocateEquipID)
+#include "../../include/common_goods.h"   // FindHardpoint / JETTISONED_CARGO_VELOCITY / EquipDesc (Ship::TickJettison)
+#include "../../include/common_id.h"      // CFLIDMaker (Ship::TickJettison)
+#include "../../include/common_universe.h" // Universe::IZone (CSimple::m_CurrentZone)
 #include <cmath>
 #include <windows.h>
-#include <cstdlib>   // rand (Ship::tick_jettison / compute_jettison_launch)
-#include "../../include/rpc_iclient.h"   // IClient (Ship::request_returned / set_formation_*)
-#include "../../include/common_ini.h"              // StringAlloc (EqObj::*_by_name / dump_cargo)
+#include <cstdlib>   // rand (Ship::TickJettison / ComputeJettisonLaunch)
+#include "../../include/rpc_iclient.h"   // IClient (Ship::RequestReturned / set_formation_*)
+#include "../../include/common_ini.h"              // StringAlloc (EqObj::*_by_name / DumpCargo)
 #include "../../include/server_pub.h"           // Players, Server_BroadcastGroupControl (EqObj::destroy)
 #include "../server_internal.h"
 
@@ -27,414 +27,414 @@
 // .text:06d00e80. The Jettison EquipDescList (+0xA0..+0xA8) is built before
 // this body and the EquipIdMaker at +0xC4 last. See server_gameobject.h for the
 // layout.
-Ship::Ship()
+CSrvShip::CSrvShip()
 {
-    DockedObjId = 0;
-    DockExitTimer = 0.0f;
-    bDockInUse = 0;
-    PendingRequest = nullptr;
-    JettisonTimer = 0.0f;
-    PendingBayCloses = 0;
+    m_DockedObjID = 0;
+    m_DockExitTimer = 0.0f;
+    m_DockInUse = 0;
+    m_PendingRequest = nullptr;
+    m_JettisonTimer = 0.0f;
+    m_PendingBayCloses = 0;
     // Deviation: retail's constructor never writes +0xB4; zeroed here anyway.
-    EquipStateData = nullptr;
-    bLaunchInvincible = 0;
-    AccumulatedDamage = 0.0f;
-    AccumulatedDamageTime = 0.0f;
+    m_EquipStateData = nullptr;
+    m_LaunchInvincible = 0;
+    m_AccumulatedDamage = 0.0f;
+    m_AccumulatedDamageTime = 0.0f;
 }
 
 // .text:06d00f70. When reading that listing: it is reached through the CBase
 // vtable at Ship+0x0C, so its ECX is `object + 0x0C` and every offset in it is
 // 0x0C LOW ([ESI+0x98] / [ESI+0x9c] are Ship+0xA4 / +0xA8, the jettison list's
-// sentinel and size -- not bDockInUse and PendingRequest).
-Ship::~Ship()
+// sentinel and size -- not m_DockInUse and m_PendingRequest).
+CSrvShip::~CSrvShip()
 {
     // FUN_06d00180: drop this ship from the dock-exited ship list.
-    Ship_ForgetDockExited(this);
+    ShipForgetDockExited(this);
 
     // Through the just re-stamped Ship vtable, i.e. this class's own.
-    destroy_notify();
+    DestroyNotify();
 
     // The Jettison member's destructor (the inlined EquipDescList one) runs
     // after this body and before ~EqObj.
 }
 
 // .text:06d01040.
-bool Ship::create(Archetype::Root* Arch)
+bool CSrvShip::Create(Archetype::CRootArchetype* arch)
 {
-    return CreateOfClass(CObject::ClassShip, Arch);
+    return CreateOfClass(CObject::CLASS_SHIP, arch);
 }
 
 // .text:06d010a0.
-bool Ship::find(unsigned int const& Id)
+bool CSrvShip::Find(unsigned int const& id)
 {
-    return FindOfClass(CObject::ClassShip, Id);
+    return FindOfClass(CObject::CLASS_SHIP, id);
 }
 
-CShip* Ship::cship() const
+CShip* CSrvShip::Cship() const
 {
-    CObject* Obj = cobj();
-    if (Obj == nullptr)
+    CObject* obj = Cobj();
+    if (obj == nullptr)
         return nullptr;
-    if (!IsObjectClass(Obj, CObject::ClassShip))
+    if (!IsObjectClass(obj, CObject::CLASS_SHIP))
         return nullptr;
-    return static_cast<CShip*>(Obj);
+    return static_cast<CShip*>(obj);
 }
 
-// FUN_06d010e0. check_fuses is the EqObj body FUN_06ce7d00, called directly.
-void Ship::set_equip_state(FEquipState const& State)
+// FUN_06d010e0. CheckFuses is the EqObj body FUN_06ce7d00, called directly.
+void CSrvShip::SetEquipState(EquipState const& state)
 {
-    EqObj::check_fuses();
-    EquipIds = State.EquipIds;
-    EquipStateData = State.Data;
+    CSrvEqObj::CheckFuses();
+    m_EquipIDs = state.equipIDs;
+    m_EquipStateData = state.data;
 }
 
 // FUN_06d01110. Latched once by +0xb8.
-void Ship::apply_launch_invincibility()
+void CSrvShip::ApplyLaunchInvincibility()
 {
-    if (bLaunchInvincible != 0)
+    if (m_LaunchInvincible != 0)
         return;
-    bLaunchInvincible = 1;
-    FInvincibility Cmd = {};
-    Cmd.Type = 1;
-    Cmd.bProtect = true;
-    Cmd.bFromPlayers = true;
-    Cmd.MaxHpLoss = 0.0f;
-    set_invincible(Cmd);
+    m_LaunchInvincible = 1;
+    Invincibility cmd = {};
+    cmd.type = 1;
+    cmd.protect = true;
+    cmd.fromPlayers = true;
+    cmd.maxHPLoss = 0.0f;
+    SetInvincible(cmd);
 }
 
 // FUN_06d01150. Uses the raw CBase::Object with no class or null test.
-void Ship::tick_zone_damage(float Dt)
+void CSrvShip::TickZoneDamage(float dt)
 {
-    CObject* const Raw = Object;
-    CSimple* const Simple = static_cast<CSimple*>(Raw);
+    CObject* const raw = m_Object;
+    CSimple* const simple = static_cast<CSimple*>(raw);
 
-    if (is_invincible())
+    if (IsInvincible())
         return;
 
     // The zone CSimple::update_zones cached (+0xa4); GetDamage is Common
     // .text:0633ad80, the zone's damage rate (+0x60).
-    Universe::IZone* const Zone = Simple->CurrentZone;
-    if (Zone != nullptr)
+    Universe::IZone* const zone = simple->m_CurrentZone;
+    if (zone != nullptr)
     {
-        float const Rate = Zone->GetDamage();
-        if (Rate > 0.0f)
+        float const rate = zone->GetDamage();
+        if (rate > 0.0f)
         {
-            AccumulatedDamage = Rate * Simple->ZoneImmersion * Dt + AccumulatedDamage;
+            m_AccumulatedDamage = rate * simple->m_ZoneImmersion * dt + m_AccumulatedDamage;
         }
     }
 
-    AccumulatedDamageTime = Dt + AccumulatedDamageTime;
+    m_AccumulatedDamageTime = dt + m_AccumulatedDamageTime;
 
-    if (AccumulatedDamage == 0.0f)
+    if (m_AccumulatedDamage == 0.0f)
         return;
-    if (AccumulatedDamageTime <= 1.0f)                 // .rdata:06d67088
+    if (m_AccumulatedDamageTime <= 1.0f)                 // .rdata:06d67088
         return;
 
     // CEqObj::get_total_max_hit_pts (Common CShip vt +0xd4) on the raw object.
-    float const Ratio = AccumulatedDamage / static_cast<CEqObj*>(Raw)->get_total_max_hit_pts();
-    if (Ratio <= 0.01f)                                // .rdata:06d6708c
+    float const ratio = m_AccumulatedDamage / static_cast<CEqObj*>(raw)->GetTotalMaxHitPts();
+    if (ratio <= 0.01f)                                // .rdata:06d6708c
         return;
 
     // Retail builds the list inline and stores the cause directly. Cause 8 has
     // no name in DamageCause (common_misc.h names 0..5 only).
-    DamageList Damage;
-    Damage.Cause = DamageCause::ZoneDamage;
+    DamageList damage;
+    damage.m_Cause = DamageCause::ZONE_DAMAGE;
 
-    apply_damage_ratio(Ratio, Damage);             // FUN_06d012e0
-    apply_damage_list(Damage);                     // vt +0x188
-    AccumulatedDamage = 0.0f;
+    ApplyDamageRatio(ratio, damage);             // FUN_06d012e0
+    ApplyDamageList(damage);                     // vt +0x188
+    m_AccumulatedDamage = 0.0f;
 }
 
 // FUN_06d012e0. Mostly through the raw CBase::Object.
-bool Ship::apply_damage_ratio(float Ratio, DamageList& Damage)
+bool CSrvShip::ApplyDamageRatio(float ratio, DamageList& damage)
 {
-    CObject* const Raw = Object;
+    CObject* const raw = m_Object;
 
-    if (Ratio > 1.0f)                              // .rdata:06d65520
+    if (ratio > 1.0f)                              // .rdata:06d65520
     {
-        // Through ceqobj() (FUN_06ce6870); damage_hull's result is ignored.
-        damage_hull(ceqobj()->get_hit_pts(), Damage);
-        Damage.bDestroyed = true;
+        // Through ceqobj() (FUN_06ce6870); DamageHull's result is ignored.
+        DamageHull(Ceqobj()->GetHitPts(), damage);
+        damage.m_Destroyed = true;
         return true;
     }
 
-    bool bAnyDestroyed = false;
+    bool anyDestroyed = false;
 
-    if (damage_hull(static_cast<CSimple*>(Raw)->get_max_hit_pts() * Ratio, Damage))
-        bAnyDestroyed = true;
+    if (DamageHull(static_cast<CSimple*>(raw)->GetMaxHitPts() * ratio, damage))
+        anyDestroyed = true;
 
     // Equipment pass only while the list does not say destroyed.
-    if (!Damage.bDestroyed)
+    if (!damage.m_Destroyed)
     {
-        CEquipTraverser Walk(kEquipMaskAttachedNoShield);
-        CEquipManager& Equipment = static_cast<CEqObj*>(Raw)->EquipManager;
-        for (CEquip* Equip = Equipment.Traverse(Walk); Equip != nullptr;
-             Equip = Equipment.Traverse(Walk))
+        EquipTraverser walk(EQUIP_MASK_ATTACHED_NO_SHIELD);
+        EquipManager& equipment = static_cast<CEqObj*>(raw)->m_EquipManager;
+        for (CEquip* equip = equipment.Traverse(walk); equip != nullptr;
+             equip = equipment.Traverse(walk))
         {
-            if (damage_equip(Equip, Equip->GetMaxHitPoints() * Ratio, Damage))
-                bAnyDestroyed = true;
+            if (DamageEquip(equip, equip->GetMaxHitPoints() * ratio, damage))
+                anyDestroyed = true;
         }
     }
 
     // Re-read.
-    if (!Damage.bDestroyed)
+    if (!damage.m_Destroyed)
     {
-        CArchGrpTraverser Walk;
-        CArchGroupManager& Groups = static_cast<CEqObj*>(Raw)->ArchGroups;
-        for (CArchGroup* Group = Groups.Traverse(Walk); Group != nullptr;
-             Group = Groups.Traverse(Walk))
+        ArchGrpTraverser walk;
+        ArchGroupManager& groups = static_cast<CEqObj*>(raw)->m_ArchGroups;
+        for (ArchGroup* group = groups.Traverse(walk); group != nullptr;
+             group = groups.Traverse(walk))
         {
             // The product is formed on the unrounded max and rounded once.
-            if (damage_group(Group, (float)(Group->GetMaxHitPoints() * Ratio), Damage))
-                bAnyDestroyed = true;
+            if (DamageGroup(group, (float)(group->GetMaxHitPoints() * ratio), damage))
+                anyDestroyed = true;
         }
     }
 
-    return bAnyDestroyed;
+    return anyDestroyed;
 }
 
 // LAB_06d01450 -- Ship vtable +0x16c.
-bool Ship::update(float Dt)
+bool CSrvShip::Update(float dt)
 {
-    if (!EqObj::update(Dt))                                     // FUN_06ce7e20
+    if (!CSrvEqObj::Update(dt))                                     // FUN_06ce7e20
         return false;
 
-    if (DockedObjId == 0)
+    if (m_DockedObjID == 0)
     {
         // OwnerPlayer is read through the (& 3) narrowing with NO null test;
         // CObject::update itself goes through the raw Object.
-        CObject* const Raw = Object;
-        CSimple* Simple = ObjectCast<CSimple>(Raw, CObject::ClassSimple);
+        CObject* const raw = m_Object;
+        CSimple* simple = ObjectCast<CSimple>(raw, CObject::CLASS_SIMPLE);
 
-        if (Simple->OwnerPlayer == 0)
+        if (simple->m_OwnerPlayer == 0)
         {
-            Raw->update(Dt, CObject::NO_SCANNER);
+            raw->Update(dt, CObject::NO_SCANNER);
         }
         else if (SinglePlayer() == 0)
         {
-            Object->update(Dt, CObject::UPDATE_DUMB);
+            m_Object->Update(dt, CObject::UPDATE_DUMB);
         }
         // else: owned + single player skips CObject::update.
 
-        tick_jettison(Dt);
-        tick_zone_damage(Dt);
+        TickJettison(dt);
+        TickZoneDamage(dt);
         return true;
     }
 
     // Dock-exit arm: the raw CBase::Object, no class or null test.
-    CObject* const DockedObj = Object;
+    CObject* const dockedObj = m_Object;
     if (SinglePlayer() != 0)
     {
-        // CShip::bJumpedOut (+0x214).
-        if (static_cast<CShip*>(DockedObj)->bJumpedOut == 0)
+        // CShip::m_JumpedOut (+0x214).
+        if (static_cast<CShip*>(dockedObj)->m_JumpedOut == 0)
             return true;
-        Ship_QueueDockExited(this);                                 // FUN_06d00130
-        DockedObjId = 0;
+        ShipQueueDockExited(this);                                 // FUN_06d00130
+        m_DockedObjID = 0;
         return true;
     }
 
-    // MP: bail while CShip+0x2bd (bIsPlayer) is set.
-    if (static_cast<CShip*>(DockedObj)->bIsPlayer != 0)
+    // MP: bail while CShip+0x2bd (m_IsPlayer) is set.
+    if (static_cast<CShip*>(dockedObj)->m_IsPlayer != 0)
         return true;
 
     // Leave unless <= 0.
-    DockExitTimer -= Dt;
-    if (!(DockExitTimer <= 0.0f))
+    m_DockExitTimer -= dt;
+    if (!(m_DockExitTimer <= 0.0f))
         return true;
 
-    DockedObj->enable_collisions_r(true);
-    Ship_QueueDockExited(this);
-    DockExitTimer = 0.0f;
-    DockedObjId = 0;
+    dockedObj->EnableCollisionsR(true);
+    ShipQueueDockExited(this);
+    m_DockExitTimer = 0.0f;
+    m_DockedObjID = 0;
     return true;
 }
 
 // FUN_06d01550.
-void Ship::tick_jettison(float Dt)
+void CSrvShip::TickJettison(float dt)
 {
-    if (Jettison.Items.size() == 0)
+    if (m_Jettison.m_Items.size() == 0)
     {
-        if (JettisonTimer == 0.0f)
+        if (m_JettisonTimer == 0.0f)
             return;
         // Return while it is still > 0 (or unordered).
-        JettisonTimer = JettisonTimer - Dt;
-        if (!(JettisonTimer <= 0.0f))
+        m_JettisonTimer = m_JettisonTimer - dt;
+        if (!(m_JettisonTimer <= 0.0f))
             return;
         // The owed bay closes on the raw CShip (close_bay's float result is
         // dropped).
-        while (PendingBayCloses > 0)
+        while (m_PendingBayCloses > 0)
         {
-            static_cast<CShip*>(Object)->close_bay();
-            --PendingBayCloses;
+            static_cast<CShip*>(m_Object)->CloseBay();
+            --m_PendingBayCloses;
         }
-        JettisonTimer = 0.0f;
+        m_JettisonTimer = 0.0f;
         return;
     }
 
     // Only a running timer counts down; clamped to 0 once it is <= 0.
-    if (JettisonTimer != 0.0f)
+    if (m_JettisonTimer != 0.0f)
     {
-        JettisonTimer = JettisonTimer - Dt;
-        if (JettisonTimer <= 0.0f)
-            JettisonTimer = 0.0f;
+        m_JettisonTimer = m_JettisonTimer - dt;
+        if (m_JettisonTimer <= 0.0f)
+            m_JettisonTimer = 0.0f;
     }
-    if (JettisonTimer != 0.0f)
+    if (m_JettisonTimer != 0.0f)
         return;
     // The raw CShip's BayState (+0x2ac) must be 2.
-    if (static_cast<CShip*>(Object)->BayState != BayOpen)
+    if (static_cast<CShip*>(m_Object)->m_BayState != BAY_OPEN)
         return;
 
-    EquipDesc& Desc = Jettison.Items.front();
+    EquipDesc& desc = m_Jettison.m_Items.front();
 
-    FLootRecord Record;
-    Record.Id = 0;
-    Record.Arch = nullptr;
-    Record.HitPts = 0.0f;
-    Record.ContentsArch = nullptr;
-    Record.ContentsHitPts = 0.0f;
-    Record.Count = 0;
-    Record.MarkForPlayer = 0;
-    Record.NameId = 0;
-    Record.bCanAiTractor = 1;
-    Record.bMission = 0;
+    FLootRecord record;
+    record.id = 0;
+    record.arch = nullptr;
+    record.hitPts = 0.0f;
+    record.contentsArch = nullptr;
+    record.contentsHitPts = 0.0f;
+    record.count = 0;
+    record.markForPlayer = 0;
+    record.nameID = 0;
+    record.canAITractor = 1;
+    record.mission = 0;
 
     // AllocateObjectID is inlined in retail.
-    Record.Id = CFLIDMaker::GetInstance()->AllocateObjectID();
+    record.id = FLIDMaker::GetInstance()->AllocateObjectID();
 
-    Archetype::Equipment* const Contents = Archetype::GetEquipment(Desc.ArchId);
-    Record.ContentsArch = Contents;
-    Record.ContentsHitPts = Desc.Health * Contents->HitPts;
-    Archetype::Equipment* const LootArch = Contents->get_loot_appearance();
-    Record.Arch = LootArch;
+    Archetype::CEquipmentArchetype* const contents = Archetype::GetEquipment(desc.m_ArchID);
+    record.contentsArch = contents;
+    record.contentsHitPts = desc.m_Health * contents->m_HitPts;
+    Archetype::CEquipmentArchetype* const lootArch = contents->GetLootAppearance();
+    record.arch = lootArch;
     // Same nickname -> the contents' hit points, else the loot archetype's own.
-    if (LootArch->Nickname.Id == Contents->Nickname.Id)
-        Record.HitPts = Record.ContentsHitPts;
+    if (lootArch->m_Nickname.m_ID == contents->m_Nickname.m_ID)
+        record.hitPts = record.contentsHitPts;
     else
-        Record.HitPts = LootArch->HitPts;
+        record.hitPts = lootArch->m_HitPts;
 
-    int const Count = Desc.Count;
-    Record.Count = Count;
+    int const count = desc.m_Count;
+    record.count = count;
 
-    compute_jettison_launch(&Record.Position, &Record.Orientation, &Record.Velocity);   // FUN_06d01860
+    ComputeJettisonLaunch(&record.position, &record.orientation, &record.velocity);   // FUN_06d01860
 
     // The spin: two rand() draws, each rand() * 2^-15 (.rdata:06d656b8) *
     // (double)0.8f (.rdata:06d656b0) - (double)0.4f (.rdata:06d656a8), stored
     // as a float; the first scales the orientation's column 0, the second its
     // column 2.
-    Matrix const& M = Record.Orientation;
-    float const A = (float)(
+    Matrix const& m = record.orientation;
+    float const a = (float)(
         (double)((float)rand() * 3.0517578125e-05f) *
         (double)0.8f - (double)0.4f);
-    float const Ax = M.E[0][0] * A;
-    float const Ay = M.E[1][0] * A;
-    float const Az = M.E[2][0] * A;
-    float const B = (float)(
+    float const ax = m.e[0][0] * a;
+    float const ay = m.e[1][0] * a;
+    float const az = m.e[2][0] * a;
+    float const b = (float)(
         (double)((float)rand() * 3.0517578125e-05f) *
         (double)0.8f - (double)0.4f);
-    Record.AngularVelocity = {M.E[0][2] * B + Ax, M.E[1][2] * B + Ay, M.E[2][2] * B + Az};
+    record.angularVelocity = {m.e[0][2] * b + ax, m.e[1][2] * b + ay, m.e[2][2] * b + az};
 
-    OwnerSystem->create_loot(get_id(), 1, &Record, 1);   // FUN_06d08a40
+    m_OwnerSystem->CreateLoot(GetID(), 1, &record, 1);   // FUN_06d08a40
 
-    Desc.set_count(Count - Record.Count);
+    desc.SetCount(count - record.count);
 
     // An emptied stack is dropped, and one more bay close is owed.
-    if (Desc.Count == 0)
+    if (desc.m_Count == 0)
     {
-        ++PendingBayCloses;
-        Jettison.Items.erase(Jettison.Items.begin());
+        ++m_PendingBayCloses;
+        m_Jettison.m_Items.erase(m_Jettison.m_Items.begin());
     }
 
-    JettisonTimer = CShip::JETTISON_CLEARANCE_TIME;
+    m_JettisonTimer = CShip::JETTISON_CLEARANCE_TIME;
 }
 
 // FUN_06d01860. The raw CBase::Object's archetype (+0x88) is read as
 // Archetype::Ship with no test.
-void Ship::compute_jettison_launch(Vector* OutPos, Matrix* OutOrient, Vector* OutVel)
+void CSrvShip::ComputeJettisonLaunch(Vector* outPos, Matrix* outOrient, Vector* outVel)
 {
-    Archetype::Ship const* const Arch =
-        static_cast<Archetype::Ship const*>(Object->Archetype);
+    Archetype::CShipArchetype const* const arch =
+        static_cast<Archetype::CShipArchetype const*>(m_Object->m_Archetype);
 
-    // Both bay hardpoints (HpBaySurface +0xe0, HpBayExternal +0xe4) must exist
+    // Both bay hardpoints (m_HPBaySurface +0xe0, m_HPBayExternal +0xe4) must exist
     // on the engine instance.
-    long Surface = 0;
-    long External = 0;
-    Vector Dir;
-    if (FindHardpoint(get_index(), Arch->HpBaySurface.Value, Surface) &&
-        FindHardpoint(get_index(), Arch->HpBayExternal.Value, External))
+    long surface = 0;
+    long external = 0;
+    Vector dir;
+    if (FindHardpoint(GetIndex(), arch->m_HPBaySurface.m_Value, surface) &&
+        FindHardpoint(GetIndex(), arch->m_HPBayExternal.m_Value, external))
     {
-        HardpointPosition(Surface, Arch->HpBaySurface.Value, OutPos, OutOrient);
-        Vector ExternalPos;
-        HardpointPosition(External, Arch->HpBayExternal.Value, &ExternalPos, nullptr);
+        HardpointPosition(surface, arch->m_HPBaySurface.m_Value, outPos, outOrient);
+        Vector externalPos;
+        HardpointPosition(external, arch->m_HPBayExternal.m_Value, &externalPos, nullptr);
         // Exterior minus surface.
-        Dir.x = ExternalPos.x - OutPos->x;
-        Dir.y = ExternalPos.y - OutPos->y;
-        Dir.z = ExternalPos.z - OutPos->z;
+        dir.x = externalPos.x - outPos->x;
+        dir.y = externalPos.y - outPos->y;
+        dir.z = externalPos.z - outPos->z;
     }
     else
     {
         // The raw object's position and orientation; minus column 1.
-        *OutPos = Object->WorldPosition;
-        *OutOrient = Object->Orientation;
-        Dir = {-OutOrient->E[0][1], -OutOrient->E[1][1], -OutOrient->E[2][1]};
+        *outPos = m_Object->m_WorldPosition;
+        *outOrient = m_Object->m_Orientation;
+        dir = {-outOrient->e[0][1], -outOrient->e[1][1], -outOrient->e[2][1]};
     }
 
-    *OutVel = Dir;
+    *outVel = dir;
 
     // Doubles .rdata:06d656d8 / .rdata:06d656d0.
-    double const Speed =
+    double const speed =
         ((double)((float)rand() * 3.0517578125e-05f) * 0.5 + 0.75) *
-        (double)JETTISONED_CARGO_VELOCITY;
+        (double)g_JettisonedCargoVelocity;
     // The scale Speed / |OutVel| is stored as a float.
-    double const Length = sqrt(
-        ((double)OutVel->x * OutVel->x + (double)OutVel->y * OutVel->y) +
-        (double)OutVel->z * OutVel->z);
-    float const Scale = (float)(Speed / Length);
-    OutVel->x = Scale * OutVel->x;
-    OutVel->y = Scale * OutVel->y;
-    OutVel->z = Scale * OutVel->z;
+    double const length = sqrt(
+        ((double)outVel->x * outVel->x + (double)outVel->y * outVel->y) +
+        (double)outVel->z * outVel->z);
+    float const scale = (float)(speed / length);
+    outVel->x = scale * outVel->x;
+    outVel->y = scale * outVel->y;
+    outVel->z = scale * outVel->z;
 
-    Vector const Velocity = get_velocity();
-    OutVel->x = Velocity.x + OutVel->x;
-    OutVel->y = Velocity.y + OutVel->y;
-    OutVel->z = Velocity.z + OutVel->z;
+    Vector const velocity = GetVelocity();
+    outVel->x = velocity.x + outVel->x;
+    outVel->y = velocity.y + outVel->y;
+    outVel->z = velocity.z + outVel->z;
 }
 
 // .text:06d01c30.
-unsigned short Ship::allocate_equip_id()
+unsigned short CSrvShip::AllocateEquipID()
 {
     // No null test on the guarded CSimple in retail.
-    if (csimple()->OwnerPlayer != 0)
+    if (Csimple()->m_OwnerPlayer != 0)
     {
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: %s",
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
               "E:\\FL\\Scratch\\Source\\Server\\space\\ship.cpp", 0x1e5,
               "Ship::allocate_equip_id (): Player tried to allocate id!");
         return SUBOBJ_ID_NONE;
     }
     // A tail jump into EquipIdMaker::CreateEquipID on this + 0xc4.
-    return EquipIds.CreateEquipID();
+    return m_EquipIDs.CreateEquipID();
 }
 
 // ---------------------------------------------------------------------------
 // Ship's GameObject / EqObj overrides and its IObjAffect table. In every
 // IObjAffect body retail runs with ECX = the IObjAffect sub-object (this + 4),
-// so `[ECX+0xc]` is the raw CBase::Object (+0x10), `[ECX+0x24]` is OwnerSystem
+// so `[ECX+0xc]` is the raw CBase::Object (+0x10), `[ECX+0x24]` is m_OwnerSystem
 // (+0x28) and `ECX - 4` is the wrapper; the port's `this` is the wrapper itself.
 // ---------------------------------------------------------------------------
 
 // .text:06d01a60. GameObject's body (FUN_06cee6e0) is called directly.
-void Ship::enter_system(StarSystem* Sys, PhySys::CreateParms const* Parms)
+void CSrvShip::EnterSystem(CStarSystem* sys, PhySys::CreateParms const* parms)
 {
-    GameObject::enter_system(Sys, Parms);
-    DockedObjId = 0;
+    CSrvGameObject::EnterSystem(sys, parms);
+    m_DockedObjID = 0;
 }
 
 // .text:06d01a10. OwnerPlayer is read unguarded; the EqObj body (FUN_06ceb330)
 // is called directly.
-void Ship::apply_damage_list(DamageList& Damage)
+void CSrvShip::ApplyDamageList(DamageList& damage)
 {
-    if (Damage.Cause == DamageCause::CruiseDisrupter && csimple()->OwnerPlayer == 0)
-        toggle_cruise(false, true, 0);
-    EqObj::apply_damage_list(Damage);
+    if (damage.m_Cause == DamageCause::CRUISE_DISRUPTER && Csimple()->m_OwnerPlayer == 0)
+        ToggleCruise(false, true, 0);
+    CSrvEqObj::ApplyDamageList(damage);
 }
 
 // .text:06d01a90. The EqObj body (FUN_06cec4d0) is called directly and its
@@ -443,160 +443,160 @@ void Ship::apply_damage_list(DamageList& Damage)
 // gets behavior event 7 with this ship's id: "my leader's death fuse is lit".
 // The (& 0x503) narrowing of the follower is NOT tested before
 // get_behavior_interface.
-bool Ship::light_fuse(unsigned int SourceId, ID_String const& FuseId,
-                      unsigned short SubObjId, float AtT, float Lifetime)
+bool CSrvShip::LightFuse(unsigned int sourceID, IDString const& fuseID,
+                      unsigned short subObjID, float atT, float lifetime)
 {
-    bool const bLit = EqObj::light_fuse(SourceId, FuseId, SubObjId, AtT, Lifetime);
-    if (!bLit)
-        return bLit;
-    if (FuseId.Id != DEATH_COMM_FUSE.Id)
-        return bLit;
+    bool const lit = CSrvEqObj::LightFuse(sourceID, fuseID, subObjID, atT, lifetime);
+    if (!lit)
+        return lit;
+    if (fuseID.m_ID != g_DeathCommFuse.m_ID)
+        return lit;
 
     // Raw CBase::Object as CShip, no test.
-    CShip* const Raw = static_cast<CShip*>(Object);
+    CShip* const raw = static_cast<CShip*>(m_Object);
 
     // Retail repeats this body for both loops. *Entry is read again for the
     // cobject() call, and the ship's own id is fetched per follower.
-    auto NotifyFollower = [this](FObjRWWatcher const& Entry)
+    auto notifyFollower = [this](ObjRWWatcher const& entry)
     {
         // W != 0 -> W - 8, tested for 0 (CShip's typed watcher, common_cobject.h).
-        IObjRW* const Follower = Entry.get();
-        if (Follower == nullptr)
+        IObjRW* const follower = entry.Get();
+        if (follower == nullptr)
             return;
-        if (Follower->is_player())
+        if (follower->IsPlayer())
             return;
-        IObjRW* const FollowerAgain = Entry.get();
-        CObject* const FollowerObj = const_cast<CObject*>(FollowerAgain->cobject());
-        CEqObj* const FollowerEqObj = ObjectCast<CEqObj>(FollowerObj, CObject::ClassShip);
-        IBehaviorManager* const Behavior = FollowerEqObj->get_behavior_interface();
-        if (Behavior == nullptr)
+        IObjRW* const followerAgain = entry.Get();
+        CObject* const followerObj = const_cast<CObject*>(followerAgain->Cobject());
+        CEqObj* const followerEqObj = ObjectCast<CEqObj>(followerObj, CObject::CLASS_SHIP);
+        IBehaviorManager* const behavior = followerEqObj->GetBehaviorInterface();
+        if (behavior == nullptr)
             return;
         // IBehaviorManager slot 0 (Common LAB_062d3f90).
-        unsigned int LeaderId = get_id();
-        FBehaviorManagerEvent FuseEvent;
-        FuseEvent.Type = FBehaviorManagerEvent::kEventObjectDying;
-        FuseEvent.Data = &LeaderId;
-        Behavior->OnEvent(&FuseEvent);
+        unsigned int leaderID = GetID();
+        BehaviorManagerEvent fuseEvent;
+        fuseEvent.type = BehaviorManagerEvent::EVENT_OBJECT_DYING;
+        fuseEvent.data = &leaderID;
+        behavior->OnEvent(&fuseEvent);
     };
 
     // The end of each vector is re-read after every entry.
-    for (std::vector<FObjRWWatcher>::const_iterator Entry = Raw->FormationFollowers.begin();
-         Entry != Raw->FormationFollowers.end(); ++Entry)
-        NotifyFollower(*Entry);
-    for (std::vector<FObjRWWatcher>::const_iterator Entry = Raw->FollowFollowers.begin();
-         Entry != Raw->FollowFollowers.end(); ++Entry)
-        NotifyFollower(*Entry);
-    return bLit;
+    for (std::vector<ObjRWWatcher>::const_iterator entry = raw->m_FormationFollowers.begin();
+         entry != raw->m_FormationFollowers.end(); ++entry)
+        notifyFollower(*entry);
+    for (std::vector<ObjRWWatcher>::const_iterator entry = raw->m_FollowFollowers.begin();
+         entry != raw->m_FollowFollowers.end(); ++entry)
+        notifyFollower(*entry);
+    return lit;
 }
 
 // .text:06d01c90: the EqObj body (FUN_06ce8510) directly, then every queued
 // jettison item appended.
-void Ship::collect_droppable_equip(std::vector<EquipDesc>& Out)
+void CSrvShip::CollectDroppableEquip(std::vector<EquipDesc>& out)
 {
-    EqObj::collect_droppable_equip(Out);
-    for (std::list<EquipDesc>::const_iterator It = Jettison.Items.begin();
-         It != Jettison.Items.end(); ++It)
-        Out.push_back(*It);
+    CSrvEqObj::CollectDroppableEquip(out);
+    for (std::list<EquipDesc>::const_iterator it = m_Jettison.m_Items.begin();
+         it != m_Jettison.m_Items.end(); ++it)
+        out.push_back(*it);
 }
 
-// FUN_06d01e80. A PendingRequest (+0x9c) hears the result first (vtable slot
+// FUN_06d01e80. A m_PendingRequest (+0x9c) hears the result first (vtable slot
 // 0) and is dropped when it answers false; with none, the client is told
-// (IClient +0x14c, OwnerPlayer read unguarded) and bDockInUse (+0x98) becomes
+// (IClient +0x14c, OwnerPlayer read unguarded) and m_DockInUse (+0x98) becomes
 // (RequestType == 0 && Response == 3).
-void Ship::request_returned(int RequestType, int Response, int Arg3)
+void CSrvShip::RequestReturned(int requestType, int response, int arg3)
 {
-    if (PendingRequest != nullptr)
+    if (m_PendingRequest != nullptr)
     {
-        if (!PendingRequest->OnResult(RequestType, Response, Arg3))
+        if (!m_PendingRequest->OnResult(requestType, response, arg3))
         {
-            PendingRequest = nullptr;
-            bDockInUse = 0;
+            m_PendingRequest = nullptr;
+            m_DockInUse = 0;
         }
         return;
     }
-    unsigned int OwnerPlayer = csimple()->OwnerPlayer;
-    unsigned int const Id = get_id();
-    g_pClientInterface->SendServerRequestReturned(OwnerPlayer, Id, RequestType, Response, Arg3);
-    bDockInUse = 0;
-    if (RequestType == kRequestEventDock && Response == DOCK_HOST_RESPONSE_BUSY)
-        bDockInUse = 1;
+    unsigned int ownerPlayer = Csimple()->m_OwnerPlayer;
+    unsigned int const id = GetID();
+    g_ClientInterface->SendServerRequestReturned(ownerPlayer, id, requestType, response, arg3);
+    m_DockInUse = 0;
+    if (requestType == REQUEST_EVENT_DOCK && response == DOCK_HOST_RESPONSE_BUSY)
+        m_DockInUse = 1;
 }
 
 // .text:06d01f30.
-int Ship::set_throttle(float Throttle)
+int CSrvShip::SetThrottle(float throttle)
 {
-    static_cast<CShip*>(Object)->set_throttle(Throttle);
+    static_cast<CShip*>(m_Object)->SetThrottle(throttle);
     return 0;
 }
 
 // .text:06d01f50: CShip+0x230 is the CSteering.
-int Ship::set_axis_throttle(Vector const& AxisThrottle)
+int CSrvShip::SetAxisThrottle(Vector const& axisThrottle)
 {
-    static_cast<CShip*>(Object)->Steering.SetAxisThrottle(AxisThrottle);
+    static_cast<CShip*>(m_Object)->m_Steering.SetAxisThrottle(axisThrottle);
     return 0;
 }
 
 // .text:06d01f70.
-int Ship::set_nudge_vec(Vector const& NudgeVec)
+int CSrvShip::SetNudgeVec(Vector const& nudgeVec)
 {
-    static_cast<CShip*>(Object)->set_nudge_vec(NudgeVec);
+    static_cast<CShip*>(m_Object)->SetNudgeVec(nudgeVec);
     return 0;
 }
 
 // FUN_06d01f90. Strafing switches an inactive engine (type 0x20000, used
 // untested in retail) on first. Always returns 0.
-int Ship::set_strafe_dir(StrafeDir Dir)
+int CSrvShip::SetStrafeDir(StrafeDir dir)
 {
-    CShip* const Raw = static_cast<CShip*>(Object);
-    if (Raw->get_strafe_dir() == Dir)
+    CShip* const raw = static_cast<CShip*>(m_Object);
+    if (raw->GetStrafeDir() == dir)
         return 0;
-    CEquip* const Engine = Raw->EquipManager.FindFirst(EquipTypeEngine);
+    CEquip* const engine = raw->m_EquipManager.FindFirst(EQUIP_TYPE_ENGINE);
     // Retail switches the engine on without testing it (06d01f90); the port has nothing to
     // switch on for a ship without one.
-    if (Engine != nullptr && !Engine->IsActive())
+    if (engine != nullptr && !engine->IsActive())
     {
-        unsigned short const EngineId = Engine->GetID();
-        toggle_item(&EngineId, true, 0);
+        unsigned short const engineID = engine->GetID();
+        ToggleItem(&engineID, true, 0);
     }
-    static_cast<CShip*>(Object)->set_strafe_dir(Dir);
+    static_cast<CShip*>(m_Object)->SetStrafeDir(dir);
     return 0;
 }
 
-// .text:06d02000. Lifts the launch grant apply_launch_invincibility made and
+// .text:06d02000. Lifts the launch grant ApplyLaunchInvincibility made and
 // sends controller event 0x28 (LaunchComplete).
-int Ship::launch_complete(unsigned BaseObjId)
+int CSrvShip::LaunchComplete(unsigned baseObjID)
 {
-    if (bLaunchInvincible == 0)
+    if (m_LaunchInvincible == 0)
         return 0;
 
-    bLaunchInvincible = 0;
-    FInvincibility Cmd = {};
-    Cmd.Type = 1;
-    Cmd.bProtect = false;
-    Cmd.bFromPlayers = false;
-    Cmd.MaxHpLoss = 1.0f;
-    set_invincible(Cmd);
-    unsigned int Msg[2];
-    Msg[0] = BaseObjId;
-    Msg[1] = get_id();
-    Server_ControllerDispatch(0, pub::Controller::EMessage::LaunchComplete, Msg);
+    m_LaunchInvincible = 0;
+    Invincibility cmd = {};
+    cmd.type = 1;
+    cmd.protect = false;
+    cmd.fromPlayers = false;
+    cmd.maxHPLoss = 1.0f;
+    SetInvincible(cmd);
+    unsigned int msg[2];
+    msg[0] = baseObjID;
+    msg[1] = GetID();
+    Server_ControllerDispatch(0, pub::Controller::Message::LAUNCH_COMPLETE, msg);
     return 0;
 }
 
 // .text:06d02070. Controller event 0x26 (JumpInComplete), then lifts the type-2
 // invincibility.
-int Ship::jump_in_complete(unsigned SystemId)
+int CSrvShip::JumpInComplete(unsigned systemID)
 {
-    unsigned int Msg[2];
-    Msg[0] = SystemId;
-    Msg[1] = get_id();
-    Server_ControllerDispatch(0, pub::Controller::EMessage::JumpInComplete, Msg);
-    FInvincibility Cmd = {};
-    Cmd.Type = 2;
-    Cmd.bProtect = false;
-    Cmd.bFromPlayers = false;
-    Cmd.MaxHpLoss = 1.0f;
-    set_invincible(Cmd);
+    unsigned int msg[2];
+    msg[0] = systemID;
+    msg[1] = GetID();
+    Server_ControllerDispatch(0, pub::Controller::Message::JUMP_IN_COMPLETE, msg);
+    Invincibility cmd = {};
+    cmd.type = 2;
+    cmd.protect = false;
+    cmd.fromPlayers = false;
+    cmd.maxHPLoss = 1.0f;
+    SetInvincible(cmd);
     return 0;
 }
 
@@ -604,385 +604,385 @@ int Ship::jump_in_complete(unsigned SystemId)
 // in a pod (+0x20) is dropped by destroying the pod (fate 4, cause 0x16);
 // otherwise the desc is queued for the bay (+0xa4), the bay opened (its float
 // result dropped), and the system told (FUN_06d0f0c0).
-int Ship::jettison_cargo(unsigned short EquipId, int Count, int SourceClient)
+int CSrvShip::JettisonCargo(unsigned short equipID, int count, int sourceClient)
 {
-    (void)SourceClient;   // retail never reads the third argument
-    if (OwnerSystem == nullptr)
+    (void)sourceClient;   // retail never reads the third argument
+    if (m_OwnerSystem == nullptr)
         return -5;
-    if (is_destroyed())
+    if (IsDestroyed())
         return -5;
 
-    CECargo* const Cargo =
-        CECargo::cast(static_cast<CEqObj*>(Object)->EquipManager.FindByID(EquipId));
-    if (Cargo == nullptr)
+    CECargo* const cargo =
+        CECargo::Cast(static_cast<CEqObj*>(m_Object)->m_EquipManager.FindByID(equipID));
+    if (cargo == nullptr)
         return -2;
 
     // Unsigned min.
-    unsigned int Amount = (unsigned int)Count;
-    if (!(Amount < Cargo->Count))
-        Amount = Cargo->Count;
+    unsigned int amount = (unsigned int)count;
+    if (!(amount < cargo->m_Count))
+        amount = cargo->m_Count;
 
-    struct FControllerMsg23
+    struct ControllerMsg23
     {
-        unsigned int ObjId;
-        unsigned short EquipId;
-        unsigned short Pad;       // not written by retail
-        unsigned int GoodId;
-        unsigned int Count;
-    } Msg;
-    Msg.ObjId = get_id();
-    Msg.EquipId = EquipId;
-    Msg.Pad = 0;
-    Msg.GoodId = Arch2Good(Cargo->EquipArch()->get_id());
-    Msg.Count = Amount;
-    Server_ControllerDispatch(0, pub::Controller::EMessage::CargoJettisoned, &Msg);
+        unsigned int objID;
+        unsigned short equipID;
+        unsigned short pad;       // not written by retail
+        unsigned int goodID;
+        unsigned int count;
+    } msg;
+    msg.objID = GetID();
+    msg.equipID = equipID;
+    msg.pad = 0;
+    msg.goodID = Arch2Good(cargo->EquipArch()->GetID());
+    msg.count = amount;
+    Server_ControllerDispatch(0, pub::Controller::Message::CARGO_JETTISONED, &msg);
 
-    CEquip* const Pod = Cargo->CargoPod;
-    if (Pod != nullptr)
+    CEquip* const pod = cargo->m_CargoPod;
+    if (pod != nullptr)
     {
-        // InflictorOwner read through the unguarded (& 3) narrowing.
-        DamageList Damage;
-        Damage.bDestroyed = false;
-        Damage.Cause = DamageCause::CargoPodJettison;
-        Damage.InflictorId = get_id();
-        Damage.InflictorOwner = csimple()->OwnerPlayer;
-        destroy_equip(Pod, DamageEntry::SubObjFate::Loot, Damage);
-        apply_damage_list(Damage);
+        // m_InflictorOwner read through the unguarded (& 3) narrowing.
+        DamageList damage;
+        damage.m_Destroyed = false;
+        damage.m_Cause = DamageCause::CARGO_POD_JETTISON;
+        damage.m_InflictorID = GetID();
+        damage.m_InflictorOwner = Csimple()->m_OwnerPlayer;
+        DestroyEquip(pod, DamageEntry::SubObjFate::LOOT, damage);
+        ApplyDamageList(damage);
         return 0;
     }
 
-    EquipDesc Desc;
-    if (!Cargo->GetEquipDesc(Desc))
+    EquipDesc desc;
+    if (!cargo->GetEquipDesc(desc))
         return -5;
-    Desc.set_count((int)Amount);
+    desc.SetCount((int)amount);
 
     // Node copy is FUN_06ced210.
-    Jettison.Items.push_back(Desc);
+    m_Jettison.m_Items.push_back(desc);
 
-    static_cast<CShip*>(Object)->open_bay();
+    static_cast<CShip*>(m_Object)->OpenBay();
     if (!SinglePlayer())
-        Cargo->RemoveFromStack(Amount);
-    OwnerSystem->notify_jettison(this, EquipId, (int)Amount);
+        cargo->RemoveFromStack(amount);
+    m_OwnerSystem->NotifyJettison(this, equipID, (int)amount);
     return 0;
 }
 
 // .text:06d02340. Single player with a SourceClient goes straight to the
 // notification (FUN_06d0e670 with SUBOBJ_ID_NONE as the equip); the server's
 // own unchanged request is not announced.
-int Ship::set_target(IObjRW* Target, unsigned short SubTarget, int SourceClient)
+int CSrvShip::SetTarget(IObjRW* target, unsigned short subTarget, int sourceClient)
 {
-    if (OwnerSystem == nullptr)
+    if (m_OwnerSystem == nullptr)
         return -5;
-    if (is_destroyed())
+    if (IsDestroyed())
         return -5;
-    if (SourceClient == -1)
-        SourceClient = 0;
+    if (sourceClient == -1)
+        sourceClient = 0;
 
-    if (!(SinglePlayer() && SourceClient != 0))
+    if (!(SinglePlayer() && sourceClient != 0))
     {
-        bool bChanged = false;
-        CShip* const Raw = static_cast<CShip*>(Object);
-        if (Raw->get_target() != Target || Raw->get_sub_target() != SubTarget)
+        bool changed = false;
+        CShip* const raw = static_cast<CShip*>(m_Object);
+        if (raw->GetTarget() != target || raw->GetSubTarget() != subTarget)
         {
-            bChanged = true;
-            Raw->set_target(Target);
-            Raw->set_sub_target(SubTarget);
+            changed = true;
+            raw->SetTarget(target);
+            raw->SetSubTarget(subTarget);
         }
-        if (SourceClient == 0 && !bChanged)
+        if (sourceClient == 0 && !changed)
             return 0;
     }
 
-    unsigned int const Id = get_id();
-    OwnerSystem->notify_set_target(Id, SUBOBJ_ID_NONE, Target, SubTarget, SourceClient);
+    unsigned int const id = GetID();
+    m_OwnerSystem->NotifySetTarget(id, SUBOBJ_ID_NONE, target, subTarget, sourceClient);
     return 0;
 }
 
-// .text:06d02410. The engine (CEEngine::cast of FindFirst(EquipTypeEngine)) is used
+// .text:06d02410. The engine (CEEngine::cast of FindFirst(EQUIP_TYPE_ENGINE)) is used
 // untested in retail; engaging cruise from the server switches the thrusters off first.
 // Announced through FUN_06d0e580.
-int Ship::toggle_cruise(bool bEngage, bool bInstant, int SourceClient)
+int CSrvShip::ToggleCruise(bool engage, bool instant, int sourceClient)
 {
-    if (OwnerSystem == nullptr)
+    if (m_OwnerSystem == nullptr)
         return -5;
-    if (is_destroyed())
+    if (IsDestroyed())
         return -5;
-    if (SourceClient == -1)
-        SourceClient = 0;
+    if (sourceClient == -1)
+        sourceClient = 0;
 
-    if (!(SinglePlayer() && SourceClient != 0))
+    if (!(SinglePlayer() && sourceClient != 0))
     {
-        bool bChanged = false;
-        CEEngine* const Engine =
-            CEEngine::cast(static_cast<CEqObj*>(Object)->EquipManager.FindFirst(EquipTypeEngine));
+        bool changed = false;
+        CEEngine* const engine =
+            CEEngine::Cast(static_cast<CEqObj*>(m_Object)->m_EquipManager.FindFirst(EQUIP_TYPE_ENGINE));
         // Retail uses the engine without a test (06d0247f); the port refuses for a ship
         // without one.
-        if (Engine == nullptr)
+        if (engine == nullptr)
             return -5;
-        if (Engine->bCruiseActive != (unsigned char)bEngage)
+        if (engine->m_CruiseActive != (unsigned char)engage)
         {
-            bChanged = true;
-            if (bEngage && SourceClient == 0)
-                toggle_thrusters(false, 0);
-            Engine->EngageCruise(bEngage, bInstant);
+            changed = true;
+            if (engage && sourceClient == 0)
+                ToggleThrusters(false, 0);
+            engine->EngageCruise(engage, instant);
         }
-        if (SourceClient == 0 && !bChanged)
+        if (sourceClient == 0 && !changed)
             return 0;
     }
 
-    unsigned int const Id = get_id();
-    OwnerSystem->notify_cruise(Id, bEngage, bInstant, SourceClient);
+    unsigned int const id = GetID();
+    m_OwnerSystem->NotifyCruise(id, engage, instant, sourceClient);
     return 0;
 }
 
-// .text:06d02500. The engine (FindFirst(EquipTypeEngine)) is used untested in retail; the
+// .text:06d02500. The engine (FindFirst(EQUIP_TYPE_ENGINE)) is used untested in retail; the
 // server's own request to activate is refused (-5) under cruise and switches
 // an inactive engine on. Announced through FUN_06d0e600.
-int Ship::toggle_thrusters(bool bActivate, int SourceClient)
+int CSrvShip::ToggleThrusters(bool activate, int sourceClient)
 {
-    if (OwnerSystem == nullptr)
+    if (m_OwnerSystem == nullptr)
         return -5;
-    if (is_destroyed())
+    if (IsDestroyed())
         return -5;
-    int const Result = 0;
-    if (SourceClient == -1)
-        SourceClient = 0;
+    int const result = 0;
+    if (sourceClient == -1)
+        sourceClient = 0;
 
-    if (!(SinglePlayer() && SourceClient != 0))
+    if (!(SinglePlayer() && sourceClient != 0))
     {
-        bool bChanged = false;
-        CEqObj* const Raw = static_cast<CEqObj*>(Object);
-        CEquip* const Engine = Raw->EquipManager.FindFirst(EquipTypeEngine);
+        bool changed = false;
+        CEqObj* const raw = static_cast<CEqObj*>(m_Object);
+        CEquip* const engine = raw->m_EquipManager.FindFirst(EQUIP_TYPE_ENGINE);
         // Retail uses the engine without a test (06d02500); the port refuses for a ship without
         // one.
-        if (Engine == nullptr)
+        if (engine == nullptr)
             return -5;
-        unsigned char const bCruiseActive = static_cast<CEEngine*>(Engine)->bCruiseActive;
-        bool const bEngineActive = Engine->IsActive();
-        if (SourceClient == 0 && bActivate)
+        unsigned char const cruiseActive = static_cast<CEEngine*>(engine)->m_CruiseActive;
+        bool const engineActive = engine->IsActive();
+        if (sourceClient == 0 && activate)
         {
-            if (bCruiseActive != 0)
+            if (cruiseActive != 0)
                 return -5;
-            if (!bEngineActive)
+            if (!engineActive)
             {
-                unsigned short const EngineId = Engine->GetID();
-                toggle_item(&EngineId, true, 0);
+                unsigned short const engineID = engine->GetID();
+                ToggleItem(&engineID, true, 0);
             }
         }
 
-        CEquipTraverser Walk(EquipTypeThruster);
-        for (CEquip* Thruster = Raw->EquipManager.Traverse(Walk); Thruster != nullptr;
-             Thruster = Raw->EquipManager.Traverse(Walk))
+        EquipTraverser walk(EQUIP_TYPE_THRUSTER);
+        for (CEquip* thruster = raw->m_EquipManager.Traverse(walk); thruster != nullptr;
+             thruster = raw->m_EquipManager.Traverse(walk))
         {
-            if (Thruster->IsActive() != bActivate)
+            if (thruster->IsActive() != activate)
             {
-                bChanged = true;
-                Thruster->Activate(bActivate);
+                changed = true;
+                thruster->Activate(activate);
             }
         }
-        if (SourceClient == 0 && !bChanged)
-            return Result;
+        if (sourceClient == 0 && !changed)
+            return result;
     }
 
-    unsigned int const Id = get_id();
-    OwnerSystem->notify_thrusters(Id, bActivate, SourceClient);
-    return Result;
+    unsigned int const id = GetID();
+    m_OwnerSystem->NotifyThrusters(id, activate, sourceClient);
+    return result;
 }
 
-// .text:06d02670. PendingRequest and bDockInUse are set BEFORE the type is
-// looked at; an unknown type clears bDockInUse but PendingRequest keeps the
+// .text:06d02670. m_PendingRequest and m_DockInUse are set BEFORE the type is
+// looked at; an unknown type clears m_DockInUse but m_PendingRequest keeps the
 // callback. Deviation: for type 0 retail never writes bytes +0xd..+0xf of the
 // message (stack garbage); the port zeroes them. The system id is
 // FUN_06d06cd0. Every path returns 0.
-int Ship::request_event(int RequestType, unsigned const* TargetId, unsigned const* SecondId,
-                  int bFlag, RequestCB* Callback)
+int CSrvShip::RequestEvent(int requestType, unsigned const* targetID, unsigned const* secondID,
+                  int flag, CRequestCB* callback)
 {
-    if (bDockInUse != 0)
+    if (m_DockInUse != 0)
         return 0;
-    PendingRequest = Callback;
-    bDockInUse = 1;
+    m_PendingRequest = callback;
+    m_DockInUse = 1;
 
-    if (RequestType == kRequestEventDock)
+    if (requestType == REQUEST_EVENT_DOCK)
     {
-        unsigned int Msg[4] = { 0u, 0u, 0u, 0u };
-        Msg[0] = get_id();
-        Msg[1] = *TargetId;
-        Msg[2] = OwnerSystem->SystemInfo->NicknameId;
-        reinterpret_cast<unsigned char*>(&Msg[3])[0] = (bFlag == 1) ? 1u : 0u;
-        Server_ControllerDispatch(0, pub::Controller::EMessage::DockRequest, Msg);
+        unsigned int msg[4] = { 0u, 0u, 0u, 0u };
+        msg[0] = GetID();
+        msg[1] = *targetID;
+        msg[2] = m_OwnerSystem->m_SystemInfo->m_NicknameID;
+        reinterpret_cast<unsigned char*>(&msg[3])[0] = (flag == 1) ? 1u : 0u;
+        Server_ControllerDispatch(0, pub::Controller::Message::DOCK_REQUEST, msg);
         return 0;
     }
-    if (RequestType == kRequestEventFormation)
+    if (requestType == REQUEST_EVENT_FORMATION)
     {
-        unsigned int Msg[3];
-        Msg[2] = OwnerSystem->SystemInfo->NicknameId;
-        Msg[0] = get_id();
-        Msg[1] = *TargetId;
-        Server_ControllerDispatch(0, pub::Controller::EMessage::FormationRequest, Msg);
+        unsigned int msg[3];
+        msg[2] = m_OwnerSystem->m_SystemInfo->m_NicknameID;
+        msg[0] = GetID();
+        msg[1] = *targetID;
+        Server_ControllerDispatch(0, pub::Controller::Message::FORMATION_REQUEST, msg);
         return 0;
     }
-    if (RequestType == kRequestEventTradelane)
+    if (requestType == REQUEST_EVENT_TRADELANE)
     {
-        unsigned int Msg[4];
-        Msg[0] = get_id();
-        Msg[1] = *TargetId;
-        Msg[2] = *SecondId;
-        Msg[3] = OwnerSystem->SystemInfo->NicknameId;
-        Server_ControllerDispatch(0, pub::Controller::EMessage::TradelaneRequest, Msg);
+        unsigned int msg[4];
+        msg[0] = GetID();
+        msg[1] = *targetID;
+        msg[2] = *secondID;
+        msg[3] = m_OwnerSystem->m_SystemInfo->m_NicknameID;
+        Server_ControllerDispatch(0, pub::Controller::Message::TRADELANE_REQUEST, msg);
         return 0;
     }
-    bDockInUse = 0;
+    m_DockInUse = 0;
     return 0;
 }
 
 // .text:06d027a0 (FUN_06d027ac is the same body). Every path ends in
-// set_invincible({2, 0, 0, 1.0f}).
-int Ship::request_cancel(int RequestType, unsigned const* TargetId, int Arg3)
+// SetInvincible({2, 0, 0, 1.0f}).
+int CSrvShip::RequestCancel(int requestType, unsigned const* targetID, int arg3)
 {
-    PendingRequest = nullptr;
-    bDockInUse = 0;
+    m_PendingRequest = nullptr;
+    m_DockInUse = 0;
 
-    if (RequestType == kRequestEventDock)
+    if (requestType == REQUEST_EVENT_DOCK)
     {
-        unsigned int Msg[3];
-        Msg[0] = get_id();
-        Msg[1] = *TargetId;
-        Msg[2] = (unsigned int)Arg3;
-        Server_ControllerDispatch(0, pub::Controller::EMessage::DockCancel, Msg);
+        unsigned int msg[3];
+        msg[0] = GetID();
+        msg[1] = *targetID;
+        msg[2] = (unsigned int)arg3;
+        Server_ControllerDispatch(0, pub::Controller::Message::DOCK_CANCEL, msg);
     }
-    else if (RequestType == kRequestEventFormation)
+    else if (requestType == REQUEST_EVENT_FORMATION)
     {
-        unsigned int Msg[3];
-        Msg[0] = get_id();
-        Msg[1] = *TargetId;
-        Msg[2] = OwnerSystem->SystemInfo->NicknameId;
-        Server_ControllerDispatch(0, pub::Controller::EMessage::FormationLeave, Msg);
+        unsigned int msg[3];
+        msg[0] = GetID();
+        msg[1] = *targetID;
+        msg[2] = m_OwnerSystem->m_SystemInfo->m_NicknameID;
+        Server_ControllerDispatch(0, pub::Controller::Message::FORMATION_LEAVE, msg);
     }
-    else if (RequestType == kRequestEventTradelane)
+    else if (requestType == REQUEST_EVENT_TRADELANE)
     {
-        unsigned int Msg[3];
-        Msg[0] = get_id();
-        Msg[1] = *TargetId;
-        Msg[2] = OwnerSystem->SystemInfo->NicknameId;
-        Server_ControllerDispatch(0, pub::Controller::EMessage::TradelaneRelease, Msg);
+        unsigned int msg[3];
+        msg[0] = GetID();
+        msg[1] = *targetID;
+        msg[2] = m_OwnerSystem->m_SystemInfo->m_NicknameID;
+        Server_ControllerDispatch(0, pub::Controller::Message::TRADELANE_RELEASE, msg);
     }
 
-    FInvincibility Cmd = {};
-    Cmd.Type = 2;
-    Cmd.bProtect = false;
-    Cmd.bFromPlayers = false;
-    Cmd.MaxHpLoss = 1.0f;
-    set_invincible(Cmd);
+    Invincibility cmd = {};
+    cmd.type = 2;
+    cmd.protect = false;
+    cmd.fromPlayers = false;
+    cmd.maxHPLoss = 1.0f;
+    SetInvincible(cmd);
     return 0;
 }
 
 // .text:06d028c0. EntranceRing is untested; announced through FUN_06d0df40.
-int Ship::go_tradelane(IObjInspect const* EntranceRing, IObjInspect const* ExitRing,
-                       bool bFastExit, float Speed)
+int CSrvShip::GoTradelane(IObjInspect const* entranceRing, IObjInspect const* exitRing,
+                       bool fastExit, float speed)
 {
-    if (static_cast<CShip*>(Object)->go_tradelane(EntranceRing, ExitRing, this, bFastExit, Speed) != 0)
+    if (static_cast<CShip*>(m_Object)->GoTradelane(entranceRing, exitRing, this, fastExit, speed) != 0)
         return -5;
-    unsigned int const ExitId = (ExitRing != nullptr) ? ExitRing->get_id() : 0;
-    unsigned int const EntranceId = EntranceRing->get_id();
-    unsigned int const ShipId = get_id();
-    OwnerSystem->notify_go_tradelane(ShipId, EntranceId, ExitId, bFastExit, Speed);
+    unsigned int const exitID = (exitRing != nullptr) ? exitRing->GetID() : 0;
+    unsigned int const entranceID = entranceRing->GetID();
+    unsigned int const shipID = GetID();
+    m_OwnerSystem->NotifyGoTradelane(shipID, entranceID, exitID, fastExit, speed);
     return 0;
 }
 
 // FUN_06d02880. The exit ring is read before the entrance ring; announced
 // through FUN_06d0e120.
-int Ship::stop_tradelane()
+int CSrvShip::StopTradelane()
 {
-    CShip* const Raw = static_cast<CShip*>(Object);
-    Raw->stop_tradelane();
-    unsigned int const ExitId = Raw->get_tradelane_exit_ring();
-    unsigned int const EntranceId = static_cast<CShip*>(Object)->get_tradelane_entrance_ring();
-    unsigned int const ShipId = get_id();
-    OwnerSystem->notify_stop_tradelane(ShipId, EntranceId, ExitId);
+    CShip* const raw = static_cast<CShip*>(m_Object);
+    raw->StopTradelane();
+    unsigned int const exitID = raw->GetTradelaneExitRing();
+    unsigned int const entranceID = static_cast<CShip*>(m_Object)->GetTradelaneEntranceRing();
+    unsigned int const shipID = GetID();
+    m_OwnerSystem->NotifyStopTradelane(shipID, entranceID, exitID);
     return 0;
 }
 
 // .text:06d02940. CShip+0x1c0 on the raw object, untested; then the same
-// client update as set_formation_leader.
-int Ship::set_formation_offset(Vector const& Offset)
+// client update as SetFormationLeader.
+int CSrvShip::SetFormationOffset(Vector const& offset)
 {
-    static_cast<CShip*>(Object)->FormationOffset = Offset;
-    unsigned int const Owner = csimple()->OwnerPlayer;
-    if (Owner == 0)
+    static_cast<CShip*>(m_Object)->m_FormationOffset = offset;
+    unsigned int const owner = Csimple()->m_OwnerPlayer;
+    if (owner == 0)
         return 0;
 
-    IObjRW* Leader = nullptr;
-    get_formation_leader(Leader);
-    unsigned int const LeaderId = (Leader != nullptr) ? Leader->get_id() : 0;
-    g_pClientInterface->SendServerFormationUpdate(Owner, LeaderId, Offset);
+    IObjRW* leader = nullptr;
+    GetFormationLeader(leader);
+    unsigned int const leaderID = (leader != nullptr) ? leader->GetID() : 0;
+    g_ClientInterface->SendServerFormationUpdate(owner, leaderID, offset);
     return 0;
 }
 
-// FUN_06d029c0. CShip::FormationLeader (+0x1b8) is a BaseWatcher (Leader + 8);
+// FUN_06d029c0. CShip::m_FormationLeader (+0x1b8) is a BaseWatcher (Leader + 8);
 // BaseWatcher::set is the compare + set_pointer retail inlines. A player's ship
 // (OwnerPlayer read unguarded) then tells its client (IClient +0x1e4,
 // FORMATION_UPDATE).
-int Ship::set_formation_leader(IObjRW* Leader)
+int CSrvShip::SetFormationLeader(IObjRW* leader)
 {
-    CShip* const Raw = static_cast<CShip*>(Object);
-    Watchable const* const Watched = (Leader != nullptr) ? static_cast<Watchable const*>(Leader)
+    CShip* const raw = static_cast<CShip*>(m_Object);
+    CWatchable const* const watched = (leader != nullptr) ? static_cast<CWatchable const*>(leader)
                                                          : nullptr;
-    Raw->FormationLeader.set(Watched);
+    raw->m_FormationLeader.Set(watched);
 
-    unsigned int const Owner = csimple()->OwnerPlayer;
-    if (Owner == 0)
+    unsigned int const owner = Csimple()->m_OwnerPlayer;
+    if (owner == 0)
         return 0;
 
-    Vector Offset;
-    get_formation_offset(Offset);
-    unsigned int const LeaderId = (Leader != nullptr) ? Leader->get_id() : 0;
-    g_pClientInterface->SendServerFormationUpdate(Owner, LeaderId, Offset);
+    Vector offset;
+    GetFormationOffset(offset);
+    unsigned int const leaderID = (leader != nullptr) ? leader->GetID() : 0;
+    g_ClientInterface->SendServerFormationUpdate(owner, leaderID, offset);
     return 0;
 }
 
 // .text:06d02a50 / 06d02a60 / 06d02a70 / 06d02ac0 / 06d02ad0 -- each a tail
 // jump into the CShip export, whose FORMATION_RTYPE (or count) is the result.
-int Ship::add_formation_follower(IObjRW* Follower)
+int CSrvShip::AddFormationFollower(IObjRW* follower)
 {
-    return (int)static_cast<CShip*>(Object)->add_formation_follower(Follower);
+    return (int)static_cast<CShip*>(m_Object)->AddFormationFollower(follower);
 }
 
 // .text:06d02a80.
-int Ship::set_follow_offset(Vector const& Offset)
+int CSrvShip::SetFollowOffset(Vector const& offset)
 {
-    static_cast<CShip*>(Object)->set_follow_offset(Offset);
+    static_cast<CShip*>(m_Object)->SetFollowOffset(offset);
     return 0;
 }
 
-int Ship::remove_formation_follower(IObjRW* Follower)
+int CSrvShip::RemoveFormationFollower(IObjRW* follower)
 {
-    return (int)static_cast<CShip*>(Object)->remove_formation_follower(Follower);
+    return (int)static_cast<CShip*>(m_Object)->RemoveFormationFollower(follower);
 }
 
-int Ship::get_formation_follower_count()
+int CSrvShip::GetFormationFollowerCount()
 {
-    return static_cast<CShip*>(Object)->get_formation_follower_count();
+    return static_cast<CShip*>(m_Object)->GetFormationFollowerCount();
 }
 
-int Ship::add_follow_follower(IObjRW* Follower)
+int CSrvShip::AddFollowFollower(IObjRW* follower)
 {
-    return (int)static_cast<CShip*>(Object)->add_follow_follower(Follower);
+    return (int)static_cast<CShip*>(m_Object)->AddFollowFollower(follower);
 }
 
-int Ship::remove_follow_follower(IObjRW* Follower)
+int CSrvShip::RemoveFollowFollower(IObjRW* follower)
 {
-    return (int)static_cast<CShip*>(Object)->remove_follow_follower(Follower);
+    return (int)static_cast<CShip*>(m_Object)->RemoveFollowFollower(follower);
 }
 
 // .text:06d02aa0.
-int Ship::set_follow_leader(IObjRW* Leader)
+int CSrvShip::SetFollowLeader(IObjRW* leader)
 {
-    static_cast<CShip*>(Object)->set_follow_leader(Leader);
+    static_cast<CShip*>(m_Object)->SetFollowLeader(leader);
     return 0;
 }
 
 // .text:06d02ae0.
-int Ship::get_data(void const*& OutData) const
+int CSrvShip::GetData(void const*& outData) const
 {
-    OutData = EquipStateData;
+    outData = m_EquipStateData;
     return 0;
 }

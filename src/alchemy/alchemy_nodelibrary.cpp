@@ -1,7 +1,7 @@
 // The node library registry: insert, remove, look up, enumerate and clear prototypes, unique
 // names, and loading and saving the library. Declared in alchemy_nodelibrary.h.
 //
-// Retail: alchemy.dll, Src\Alchemy\FxNodeLibrary.cpp.
+// Retail: alchemy.dll, Src\Alchemy\g_FXNodeLibrary.cpp.
 
 #include "alchemy_nodelibrary.h"
 #include "msvcrt_compat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
@@ -19,432 +19,432 @@ namespace AlchemyImpl
 {
     namespace
     {
-        template <typename TInterface>
+        template <typename InterfaceType>
         struct FLoadedInterfaceReference
         {
-            FLoadedInterfaceReference() : Value(nullptr) {}
+            FLoadedInterfaceReference() : value(nullptr) {}
             ~FLoadedInterfaceReference()
             {
-                if (Value != nullptr)
-                    Value->Release();
+                if (value != nullptr)
+                    value->Release();
             }
             FLoadedInterfaceReference(const FLoadedInterfaceReference&) = delete;
             FLoadedInterfaceReference& operator=(const FLoadedInterfaceReference&) = delete;
 
-            TInterface* Value;
+            InterfaceType* value;
         };
     }
 
-    IDAComponent* FNodePrototypeRegistry::Find(unsigned long Hash)
+    IDAComponent* NodePrototypeRegistry::Find(unsigned long hash)
     {
-        FPrototypeMap::iterator Entry = Entries_->find(Hash);
-        return Entry == Entries_->end() ? nullptr : Entry->second.Component;
+        PrototypeMap::iterator entry = m_Entries->find(hash);
+        return entry == m_Entries->end() ? nullptr : entry->second.m_Component;
     }
 
-    GENRESULT FNodePrototypeRegistry::FindWithRef(unsigned long Hash, IDAComponent** Out)
+    Genresult NodePrototypeRegistry::FindWithRef(unsigned long hash, IDAComponent** out)
     {
-        FPrototypeMap::iterator Entry = Entries_->find(Hash);
-        if (Entry == Entries_->end())
+        PrototypeMap::iterator entry = m_Entries->find(hash);
+        if (entry == m_Entries->end())
             return GR_ALE_CREATE_FAIL;
-        *Out = Entry->second.Component;
-        Entry->second.Component->AddRef();
+        *out = entry->second.m_Component;
+        entry->second.m_Component->AddRef();
         return GR_OK;
     }
 
-    GENRESULT FNodePrototypeRegistry::Insert(IFxNodeLibrary* Library, const char* Name,
-                                             IDAComponent* Node, unsigned long* OutHash)
+    Genresult NodePrototypeRegistry::Insert(IFxNodeLibrary* library, const char* name,
+                                             IDAComponent* node, unsigned long* outHash)
     {
-        const unsigned long Hash = Library->HashNodeName(Name);
-        FAlchemyComponentReference Existing;
-        Library->FindNodeByHash(Hash, &Existing.Component);
-        if (Existing.Component != nullptr)
+        const unsigned long hash = library->HashNodeName(name);
+        AlchemyComponentReference existing;
+        library->FindNodeByHash(hash, &existing.m_Component);
+        if (existing.m_Component != nullptr)
         {
-            const char* ExistingName;
-            AsFxNode(Existing.Component)->GetInstanceName(&ExistingName);
-            if (std::strcmp(ExistingName, Name) != 0)
+            const char* existingName;
+            AsFXNode(existing.m_Component)->GetInstanceName(&existingName);
+            if (std::strcmp(existingName, name) != 0)
             {
-                FDUMP(kFdumpError, "%s(%d) : ERROR:General:%s",
+                g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s",
                       "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Alchemy\\FxNodeLibrary.cpp",
                       0x43, "Different name generates same Hash");
             }
             return GR_OK;
         }
 
-        AsFxNode(Node)->SetInstanceName(Name);
-        if (OutHash != nullptr)
-            *OutHash = Hash;
-        bool bInserted = false;
+        AsFXNode(node)->SetInstanceName(name);
+        if (outHash != nullptr)
+            *outHash = hash;
+        bool inserted = false;
         {
-            FAlchemyComponentReference Owner(Node);
+            AlchemyComponentReference owner(node);
             {
-                FAlchemyComponentReference Pair(Owner);
-                FPrototypeMap::iterator Position = Entries_->lower_bound(Hash);
-                if (Position == Entries_->end() || Position->first != Hash)
+                AlchemyComponentReference pair(owner);
+                PrototypeMap::iterator position = m_Entries->lower_bound(hash);
+                if (position == m_Entries->end() || position->first != hash)
                 {
-                    Entries_->emplace_hint(Position, Hash, Pair);
-                    bInserted = true;
+                    m_Entries->emplace_hint(position, hash, pair);
+                    inserted = true;
                 }
             }
         }
-        if (!bInserted)
+        if (!inserted)
             return GR_GENERIC;
 
-        AsFxNode(Node)->SetNextSibling(nullptr);
-        if (Tail_ != nullptr)
+        AsFXNode(node)->SetNextSibling(nullptr);
+        if (m_Tail != nullptr)
         {
-            AsFxNode(Tail_)->SetNextSibling(Node);
-            AsFxNode(Node)->SetPrevSibling(Tail_);
+            AsFXNode(m_Tail)->SetNextSibling(node);
+            AsFXNode(node)->SetPrevSibling(m_Tail);
         }
         else
         {
-            AsFxNode(Node)->SetPrevSibling(nullptr);
-            Head_ = Node;
+            AsFXNode(node)->SetPrevSibling(nullptr);
+            m_Head = node;
         }
-        Tail_ = Node;
-        ++Count_;
+        m_Tail = node;
+        ++m_Count;
         return GR_OK;
     }
 
-    IDAComponent* FNodePrototypeRegistry::UnlinkPrototype(IDAComponent* Node)
+    IDAComponent* NodePrototypeRegistry::UnlinkPrototype(IDAComponent* node)
     {
-        IDAComponent* Prev = AsFxNode(Node)->GetPrevSibling();
-        IDAComponent* Next = AsFxNode(Node)->GetNextSibling();
-        if (Prev != nullptr)
-            AsFxNode(Prev)->SetNextSibling(Next);
+        IDAComponent* prev = AsFXNode(node)->GetPrevSibling();
+        IDAComponent* next = AsFXNode(node)->GetNextSibling();
+        if (prev != nullptr)
+            AsFXNode(prev)->SetNextSibling(next);
         else
-            Head_ = Next;
-        if (Next != nullptr)
-            AsFxNode(Next)->SetPrevSibling(Prev);
+            m_Head = next;
+        if (next != nullptr)
+            AsFXNode(next)->SetPrevSibling(prev);
         else
-            Tail_ = Prev;
-        AsFxNode(Node)->SetPrevSibling(nullptr);
-        AsFxNode(Node)->SetNextSibling(nullptr);
-        return Next;
+            m_Tail = prev;
+        AsFXNode(node)->SetPrevSibling(nullptr);
+        AsFXNode(node)->SetNextSibling(nullptr);
+        return next;
     }
 
-    GENRESULT FNodePrototypeRegistry::Remove(unsigned long Hash)
+    Genresult NodePrototypeRegistry::Remove(unsigned long hash)
     {
-        FPrototypeMap::iterator Entry = Entries_->find(Hash);
-        if (Entry == Entries_->end() || Entry->first == 0)
+        PrototypeMap::iterator entry = m_Entries->find(hash);
+        if (entry == m_Entries->end() || entry->first == 0)
             return GR_GENERIC;
-        UnlinkPrototype(Entry->second.Component);
+        UnlinkPrototype(entry->second.m_Component);
         {
-            FPrototypeMap::node_type Removed = Entries_->extract(Entry);
-            Removed.mapped().Reset();
+            PrototypeMap::node_type removed = m_Entries->extract(entry);
+            removed.mapped().Reset();
         }
-        --Count_;
+        --m_Count;
         return GR_OK;
     }
 
-    GENRESULT FNodePrototypeRegistry::Enumerate(FNodeLibraryEnumCallback Callback, void* Context)
+    Genresult NodePrototypeRegistry::Enumerate(NodeLibraryEnumCallback callback, void* context)
     {
-        IDAComponent* Node = Head_;
-        while (Node != nullptr)
+        IDAComponent* node = m_Head;
+        while (node != nullptr)
         {
-            if (Callback(Node, Context) != 0)
+            if (callback(node, context) != 0)
                 break;
-            Node = AsFxNode(Node)->GetNextSibling();
+            node = AsFXNode(node)->GetNextSibling();
         }
         return GR_OK;
     }
 
-    FNodePrototypeRegistry::FMapStorageOwner::~FMapStorageOwner() noexcept(false)
+    NodePrototypeRegistry::MapStorageOwner::~MapStorageOwner() noexcept(false)
     {
-        if (Storage != nullptr)
+        if (storage != nullptr)
         {
-            FPrototypeMap* Current = Storage;
-            Storage = nullptr;
-            Owner->DestroyMapStorage(Current);
+            PrototypeMap* current = storage;
+            storage = nullptr;
+            owner->DestroyMapStorage(current);
         }
     }
 
-    FNodePrototypeRegistry::~FNodePrototypeRegistry() noexcept(false)
+    NodePrototypeRegistry::~NodePrototypeRegistry() noexcept(false)
     {
-        if (MapOwner_.Storage != nullptr)
+        if (m_MapOwner.storage != nullptr)
             Destroy();
     }
 
-    void FNodePrototypeRegistry::Destroy()
+    void NodePrototypeRegistry::Destroy()
     {
         // Map-only ownership is consumed before the detachment callbacks.
         // Entries_ remains published until all releases and deletion succeed.
-        FMapStorageOwner Storage(this, MapOwner_.Storage);
-        MapOwner_.Storage = nullptr;
+        MapStorageOwner storage(this, m_MapOwner.storage);
+        m_MapOwner.storage = nullptr;
         DetachPrototypes();
     }
 
-    void FNodePrototypeRegistry::DetachPrototypes()
+    void NodePrototypeRegistry::DetachPrototypes()
     {
-        while (Head_ != nullptr)
+        while (m_Head != nullptr)
         {
-            IDAComponent* Node = Head_;
-            Head_ = AsFxNode(Node)->GetNextSibling();
-            AsFxNode(Node)->SetNextSibling(nullptr);
-            AsFxNode(Node)->SetPrevSibling(nullptr);
+            IDAComponent* node = m_Head;
+            m_Head = AsFXNode(node)->GetNextSibling();
+            AsFXNode(node)->SetNextSibling(nullptr);
+            AsFXNode(node)->SetPrevSibling(nullptr);
         }
-        Head_ = nullptr;
-        Tail_ = nullptr;
+        m_Head = nullptr;
+        m_Tail = nullptr;
     }
 
-    void FNodePrototypeRegistry::ClearMapEntries(FPrototypeMap* Storage)
+    void NodePrototypeRegistry::ClearMapEntries(PrototypeMap* storage)
     {
-        for (FPrototypeMap::reverse_iterator Entry = Storage->rbegin();
-             Entry != Storage->rend(); ++Entry)
+        for (PrototypeMap::reverse_iterator entry = storage->rbegin();
+             entry != storage->rend(); ++entry)
         {
-            Entry->second.Reset();
+            entry->second.Reset();
         }
-        Storage->clear();
+        storage->clear();
     }
 
-    void FNodePrototypeRegistry::DestroyMapStorage(FPrototypeMap* Storage)
+    void NodePrototypeRegistry::DestroyMapStorage(PrototypeMap* storage)
     {
-        ClearMapEntries(Storage);
-        delete Storage;
-        Entries_ = nullptr;
+        ClearMapEntries(storage);
+        delete storage;
+        m_Entries = nullptr;
     }
 
-    void FNodePrototypeRegistry::Clear()
+    void NodePrototypeRegistry::Clear()
     {
         DetachPrototypes();
-        ClearMapEntries(Entries_);
-        Count_ = 0;
+        ClearMapEntries(m_Entries);
+        m_Count = 0;
     }
 
     // 06228b90: the shared embedded/standalone loader retains one IFxNode and
     // its property set until insertion. Header failures close without leaving;
     // record failures leave then close. EH only closes, after releasing owners.
-    GENRESULT FNodePrototypeRegistry::Load(IFxNodeLibrary* Library, IFileSystem* Filesys)
+    Genresult NodePrototypeRegistry::Load(IFxNodeLibrary* library, IFileSystem* filesys)
     {
-        if (Filesys->OpenNode(kNodeLibName) == 0)
+        if (filesys->OpenNode(g_NodeLibName) == 0)
             return GR_ALE_LOAD_FAIL;
 
-        FAleChunk Chunk;
-        Chunk.OpenChunk(Filesys, kNodeLibName, 0);
-        unsigned long VersionBits = 0;
-        int Count = 0;
-        if (Chunk.ReadBytes(&VersionBits, 4) < 0)
+        ALEChunk chunk;
+        chunk.OpenChunk(filesys, g_NodeLibName, 0);
+        unsigned long versionBits = 0;
+        int count = 0;
+        if (chunk.ReadBytes(&versionBits, 4) < 0)
         {
-            Chunk.CloseChunk();
+            chunk.CloseChunk();
             return GR_ALE_LOAD_FAIL;
         }
-        GENRESULT Result = Chunk.ReadBytes(&Count, 4);
-        if (Result < 0)
+        Genresult result = chunk.ReadBytes(&count, 4);
+        if (result < 0)
         {
-            Chunk.CloseChunk();
+            chunk.CloseChunk();
             return GR_ALE_LOAD_FAIL;
         }
 
-        for (int Index = 0; Index < Count; ++Index)
+        for (int index = 0; index < count; ++index)
         {
-            char Name[256];
-            Result = Chunk.ReadString(Name, kAleNameMax);
-            if (Result < 0)
+            char name[256];
+            result = chunk.ReadString(name, ALE_NAME_MAX);
+            if (result < 0)
                 break;
-            FixColideFieldAlias(Name);
+            FixColideFieldAlias(name);
 
-            FLoadedInterfaceReference<IDAComponent> Created;
-            FLoadedInterfaceReference<IGenericFx> Fx;
-            AGGDESC Desc;
-            Desc.size = sizeof(Desc);
-            Desc.interface_name = Name;
-            Result = DACOM_Acquire()->CreateInstance(
-                &Desc, reinterpret_cast<void**>(&Created.Value));
-            if (Result < 0)
+            FLoadedInterfaceReference<IDAComponent> created;
+            FLoadedInterfaceReference<IGenericFx> fx;
+            Aggdesc desc;
+            desc.size = sizeof(desc);
+            desc.interfaceName = name;
+            result = DACOM_Acquire()->CreateInstance(
+                &desc, reinterpret_cast<void**>(&created.value));
+            if (result < 0)
             {
-                const std::string Message = std::string("Unable to create instance of node \"") +
-                    Name + "\". Aborting node library load.\n";
-                FDUMP(kFdumpError, "%s(%d) : ERROR:General:%s",
+                const std::string message = std::string("Unable to create instance of node \"") +
+                    name + "\". Aborting node library load.\n";
+                g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s",
                       "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Alchemy\\FxNodeLibrary.cpp",
-                      0x3bb, Message.c_str());
+                      0x3bb, message.c_str());
                 break;
             }
 
-            Result = Created.Value->QueryInterface(
-                Iids::FxNode, reinterpret_cast<void**>(&Fx.Value));
-            if (Result < 0)
+            result = created.value->QueryInterface(
+                Iids::g_FXNode, reinterpret_cast<void**>(&fx.value));
+            if (result < 0)
             {
-                const std::string Message = std::string("DACOM class \"") + Name +
+                const std::string message = std::string("DACOM class \"") + name +
                     "\" does not implement IFxNode. Aborting node library load.\n";
-                FDUMP(kFdumpError, "%s(%d) : ERROR:General:%s",
+                g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s",
                       "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Alchemy\\FxNodeLibrary.cpp",
-                      0x3c8, Message.c_str());
+                      0x3c8, message.c_str());
                 break;
             }
 
-            FLoadedInterfaceReference<IFxNodePropertySet> Set;
-            Fx.Value->GetPropertySet(&Set.Value);
-            ReadNodeLibProperties(&Chunk, Set.Value, VersionBits);
-            const char* CurrentName = nullptr;
-            Set.Value->GetPropName(0xefa8ce01, &CurrentName);
-            if (CurrentName == nullptr || CurrentName[0] == '\0')
+            FLoadedInterfaceReference<IFxNodePropertySet> set;
+            fx.value->GetPropertySet(&set.value);
+            ReadNodeLibProperties(&chunk, set.value, versionBits);
+            const char* currentName = nullptr;
+            set.value->GetPropName(0xefa8ce01, &currentName);
+            if (currentName == nullptr || currentName[0] == '\0')
             {
-                FDUMP(kFdumpWarning, "%s(%d) : WARNING:General:%s",
+                g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
                       "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Alchemy\\FxNodeLibrary.cpp",
                       0x3d8, "This node has empty name. Alchemy give new name for this node.");
-                CurrentName = "unnamed";
-                unsigned long Suffix = 0;
-                while (Entries_->find(Library->HashNodeName(CurrentName)) != Entries_->end())
+                currentName = "unnamed";
+                unsigned long suffix = 0;
+                while (m_Entries->find(library->HashNodeName(currentName)) != m_Entries->end())
                 {
                     // The inline loader starts from the fixed literal "unnamed":
                     // every collision retains this base and an empty extension.
                     // Unsigned increment preserves the retail 32-bit counter wrap.
-                    ++Suffix;
-                    std::sprintf(G_ResolvedName, "unnamed#%d", (int)Suffix);
-                    CurrentName = G_ResolvedName;
+                    ++suffix;
+                    std::sprintf(g_ResolvedName, "unnamed#%d", (int)suffix);
+                    currentName = g_ResolvedName;
                 }
-                Set.Value->SetPropName(0xefa8ce01, CurrentName);
-                Set.Value->GetPropName(0xefa8ce01, &CurrentName);
+                set.value->SetPropName(0xefa8ce01, currentName);
+                set.value->GetPropName(0xefa8ce01, &currentName);
             }
-            Result = Library->InsertNode(CurrentName, Fx.Value, nullptr);
+            result = library->InsertNode(currentName, fx.value, nullptr);
         }
-        Filesys->OpenNode(kAleLeaveNode);
-        Chunk.CloseChunk();
-        return Result;
+        filesys->OpenNode(g_ALELeaveNode);
+        chunk.CloseChunk();
+        return result;
     }
 
-    FFxNodeLibrary::~FFxNodeLibrary() noexcept(false) {}
+    CFXNodeLibrary::~CFXNodeLibrary() noexcept(false) {}
 
-    GENRESULT DACOM_API FFxNodeLibrary::QueryInterface(const char* Iid, void** Out)
+    Genresult DACOM_API CFXNodeLibrary::QueryInterface(const char* iid, void** out)
     {
         // LAB_0622afe0: a 2-entry IID table (0624e114) of "1.11_IFxNodeLibrary" and
         // "1.11_IDAComponent", both at offset 0.
-        if (Iids::EqualNoNullTest(Iid, Iids::FxNodeLibrary) || Iids::EqualNoNullTest(Iid, Iids::DAComponent))
+        if (Iids::EqualNoNullTest(iid, Iids::g_FXNodeLibrary) || Iids::EqualNoNullTest(iid, Iids::g_DAComponent))
         {
             AddRef();
-            *Out = static_cast<IFxNodeLibrary*>(this);
+            *out = static_cast<IFxNodeLibrary*>(this);
             return GR_OK;
         }
-        *Out = nullptr;
+        *out = nullptr;
         return GR_INTERFACE_UNSUPPORTED;
     }
 
-    unsigned long DACOM_API FFxNodeLibrary::Release()
+    unsigned long DACOM_API CFXNodeLibrary::Release()
     {
         // FUN_0622b0a0 (vtable PTR_LAB_0624e0a4 slot 2): the decrement is guarded against
         // underflow, and the count (+0x28) is re-armed to 1 before the teardown
         // (FUN_0622b140 / FUN_062460e0).
-        if (RefCount_ != 0)
-            --RefCount_;
-        if (RefCount_ != 0)
-            return RefCount_;
+        if (m_RefCount != 0)
+            --m_RefCount;
+        if (m_RefCount != 0)
+            return m_RefCount;
 
-        RefCount_ = 1;
-        this->~FFxNodeLibrary();
+        m_RefCount = 1;
+        this->~CFXNodeLibrary();
         ::operator delete(this);
         return 0;
     }
 
-    GENRESULT DACOM_API FFxNodeLibrary::LoadNodeLibrary(IFileSystem* Filesys)
+    Genresult DACOM_API CFXNodeLibrary::LoadNodeLibrary(IFileSystem* filesys)
     {
-        return NodeRegistry_.Load(this, Filesys);
+        return m_NodeRegistry.Load(this, filesys);
     }
 
-    GENRESULT DACOM_API FFxNodeLibrary::SaveNodeLibrary(IFileSystem* Filesys)
+    Genresult DACOM_API CFXNodeLibrary::SaveNodeLibrary(IFileSystem* filesys)
     {
-        FAleChunk Chunk;
-        Chunk.Filesys = Filesys;
-        Chunk.CreateNode(kNodeLibName);
-        Chunk.OpenNode(kNodeLibName);
-        Chunk.OpenChunk(Filesys, kNodeLibName, 1);
-        const unsigned long VersionBits = kAleVersion11Bits;
-        Chunk.WriteBytes(&VersionBits, 4);
-        Chunk.WriteBytes(NodeRegistry_.CountAddress(), 4);
-        IDAComponent* Node = NodeRegistry_.First();
-        while (Node != nullptr)
+        ALEChunk chunk;
+        chunk.m_Filesys = filesys;
+        chunk.CreateNode(g_NodeLibName);
+        chunk.OpenNode(g_NodeLibName);
+        chunk.OpenChunk(filesys, g_NodeLibName, 1);
+        const unsigned long versionBits = ALE_VERSION11_BITS;
+        chunk.WriteBytes(&versionBits, 4);
+        chunk.WriteBytes(m_NodeRegistry.CountAddress(), 4);
+        IDAComponent* node = m_NodeRegistry.First();
+        while (node != nullptr)
         {
-            WriteNodeLibProperties(&Chunk, Node);
-            Node = AsFxNode(Node)->GetNextSibling();
+            WriteNodeLibProperties(&chunk, node);
+            node = AsFXNode(node)->GetNextSibling();
         }
-        Chunk.OpenNode(kAleLeaveNode);
-        Chunk.CloseChunk();
+        chunk.OpenNode(g_ALELeaveNode);
+        chunk.CloseChunk();
         return GR_OK;
     }
 
-    GENRESULT DACOM_API FFxNodeLibrary::InsertNode(const char* Name, IDAComponent* Node,
-                                                       unsigned long* OutHash)
+    Genresult DACOM_API CFXNodeLibrary::InsertNode(const char* name, IDAComponent* node,
+                                                       unsigned long* outHash)
     {
-        return InsertNodeByName(Name, Node, OutHash);
+        return InsertNodeByName(name, node, outHash);
     }
 
-    GENRESULT DACOM_API FFxNodeLibrary::RemoveNodeByHash(unsigned long Hash)
+    Genresult DACOM_API CFXNodeLibrary::RemoveNodeByHash(unsigned long hash)
     {
-        return NodeRegistry_.Remove(Hash);
+        return m_NodeRegistry.Remove(hash);
     }
 
-    GENRESULT DACOM_API FFxNodeLibrary::EnumerateNodes(FNodeLibraryEnumCallback Callback, void* Context)
+    Genresult DACOM_API CFXNodeLibrary::EnumerateNodes(NodeLibraryEnumCallback callback, void* context)
     {
-        return NodeRegistry_.Enumerate(Callback, Context);
+        return m_NodeRegistry.Enumerate(callback, context);
     }
 
-    GENRESULT DACOM_API FFxNodeLibrary::ClearNodeLibrary()
+    Genresult DACOM_API CFXNodeLibrary::ClearNodeLibrary()
     {
         ClearNodeList();
         return GR_OK;
     }
 
-    GENRESULT DACOM_API FFxNodeLibrary::MakeUniqueName(const char* NameRaw, const char** OutRaw)
+    Genresult DACOM_API CFXNodeLibrary::MakeUniqueName(const char* nameRaw, const char** outRaw)
     {
         // 062277e0: borrowed original name or the independent DAT_06257d80 buffer.
-        const char* CurrentName = NameRaw;
-        const char** Out = OutRaw;
-        char Base[256];
-        char Ext[32];
-        int Suffix = 0;
-        while (FindNodeEntry(HashNodeName(CurrentName)) != nullptr)
+        const char* currentName = nameRaw;
+        const char** out = outRaw;
+        char base[256];
+        char ext[32];
+        int suffix = 0;
+        while (FindNodeEntry(HashNodeName(currentName)) != nullptr)
         {
-            if (Suffix == 0)
+            if (suffix == 0)
             {
-                std::strcpy(Base, CurrentName);
-                char* HashMark = std::strrchr(Base, '#');
-                if (HashMark != nullptr)
+                std::strcpy(base, currentName);
+                char* hashMark = std::strrchr(base, '#');
+                if (hashMark != nullptr)
                 {
-                    *HashMark = '\0';
-                    Suffix = MsvcrtAtoi(HashMark + 1);
+                    *hashMark = '\0';
+                    suffix = MsvcrtAtoi(hashMark + 1);
                 }
-                const char* Dot = std::strrchr(CurrentName, '.');
-                if (Dot != nullptr)
-                    std::strcpy(Ext, Dot);
+                const char* dot = std::strrchr(currentName, '.');
+                if (dot != nullptr)
+                    std::strcpy(ext, dot);
                 else
-                    Ext[0] = '\0';
+                    ext[0] = '\0';
             }
-            unsigned int SuffixBits;
-            SuffixBits = (unsigned int)Suffix;
-            ++SuffixBits;
-            Suffix = (int)SuffixBits;
-            std::sprintf(G_NodeLibraryResolvedName, "%s#%d%s", Base, Suffix, Ext);
-            CurrentName = G_NodeLibraryResolvedName;
+            unsigned int suffixBits;
+            suffixBits = (unsigned int)suffix;
+            ++suffixBits;
+            suffix = (int)suffixBits;
+            std::sprintf(g_NodeLibraryResolvedName, "%s#%d%s", base, suffix, ext);
+            currentName = g_NodeLibraryResolvedName;
         }
-        *Out = CurrentName;
+        *out = currentName;
         return GR_OK;
     }
 
-    GENRESULT DACOM_API FFxNodeLibrary::CreateNodeByHash(unsigned long Hash, IDAComponent** Out)
+    Genresult DACOM_API CFXNodeLibrary::CreateNodeByHash(unsigned long hash, IDAComponent** out)
     {
-        IDAComponent* Prototype = FindNodeEntry(Hash);
-        if (Prototype == nullptr)
+        IDAComponent* prototype = FindNodeEntry(hash);
+        if (prototype == nullptr)
             return GR_ALE_CREATE_FAIL;
-        return InstantiateFromNodeLibPrototype(Prototype, Out);
+        return InstantiateFromNodeLibPrototype(prototype, out);
     }
 
-    GENRESULT DACOM_API FFxNodeLibrary::FindNodeByHash(unsigned long Hash, IDAComponent** Out)
+    Genresult DACOM_API CFXNodeLibrary::FindNodeByHash(unsigned long hash, IDAComponent** out)
     {
-        return NodeRegistry_.FindWithRef(Hash, Out);
+        return m_NodeRegistry.FindWithRef(hash, out);
     }
 
-    IDAComponent* FFxNodeLibrary::FindNodeEntry(unsigned long Hash)
+    IDAComponent* CFXNodeLibrary::FindNodeEntry(unsigned long hash)
     {
-        return NodeRegistry_.Find(Hash);
+        return m_NodeRegistry.Find(hash);
     }
 
-    GENRESULT FFxNodeLibrary::InsertNodeByName(const char* Name, IDAComponent* Node,
-                                             unsigned long* OutHash)
+    Genresult CFXNodeLibrary::InsertNodeByName(const char* name, IDAComponent* node,
+                                             unsigned long* outHash)
     {
-        return NodeRegistry_.Insert(this, Name, Node, OutHash);
+        return m_NodeRegistry.Insert(this, name, node, outHash);
     }
 
-    void FFxNodeLibrary::ClearNodeList()
+    void CFXNodeLibrary::ClearNodeList()
     {
-        NodeRegistry_.Clear();
+        m_NodeRegistry.Clear();
     }
 
 } // namespace AlchemyImpl

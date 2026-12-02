@@ -14,9 +14,9 @@
 #include "Missions/MissionAct.h"
 #include "Missions/MissionCnd.h"
 #include "Missions/MissionDialogs.h"
-#include "Missions/MissionObjList.h"     // CreateObjListDirective, FObjListAvoidance (FUN_06eb8d10)
-#include "Core/ContentRef.h"          // TRefHandle
-#include "NPCs/ShipBase.h"       // FContentShipBase::SetDirectives
+#include "Missions/MissionObjList.h"     // CreateObjListDirective, CObjListAvoidance (FUN_06eb8d10)
+#include "Core/ContentRef.h"          // RefHandle
+#include "NPCs/ShipBase.h"       // CContentShipBase::SetDirectives
 #include "SpaceSupport/DockQueues.h"
 #include "NPCs/NpcArchetypes.h"
 #include "NPCs/PilotPersonalities.h" // GetPilotPersonality (FUN_06f3e020)
@@ -43,16 +43,16 @@
 #include <windows.h>
 
 // DAT_06fd1c79 (see MissionScript.h).
-unsigned char GMissionScanClamp = 0;
+unsigned char g_MissionScanClamp = 0;
 
 // DAT_06fcf018: stored 0 by the TU21 ctor; retail never reads it.
-unsigned int GMissionScriptDat06fcf018 = 0;
+unsigned int g_MissionScriptDat06Fcf018 = 0;
 
 namespace
 {
-    int const MissionStateFail = G_MissionStateFail;
-    int const MissionStateSucceed = G_MissionStateSucceed;
-    int const MissionStateNoState = G_MissionStateNoState;
+    int const MISSION_STATE_FAIL_ALIAS = MISSION_STATE_FAIL;
+    int const MISSION_STATE_SUCCEED_ALIAS = MISSION_STATE_SUCCEED;
+    int const MISSION_STATE_NO_STATE_ALIAS = MISSION_STATE_NO_STATE;
 }
 
 // =======================================================================================
@@ -62,858 +62,858 @@ namespace
 namespace
 {
     template <class T>
-    Cnd* NewTriggerCondition(FMissionScript* Mission)
+    CCnd* NewTriggerCondition(CMissionScript* mission)
     {
-        return new T(Mission);
+        return new T(mission);
     }
 
     template <class T>
-    Act* NewTriggerAction(FMissionScript* Mission)
+    CAct* NewTriggerAction(CMissionScript* mission)
     {
-        return new T(Mission);
+        return new T(mission);
     }
 
     // One Cnd_* key of FUN_06ebb850: the class and the message ids pushed into trigger +0x18
     // after Parse.
-    using pub::Controller::EMessage;
+    using pub::Controller::Message;
 
-    struct FCndFactoryEntry
+    struct CndFactoryEntry
     {
-        char const* Name;
-        Cnd* (*Create)(FMissionScript* Mission);
-        int EventCount;
-        EMessage EventIds[3];   // past EventCount: unused (value-initialized)
+        char const* name;
+        CCnd* (*create)(CMissionScript* mission);
+        int eventCount;
+        Message eventIDs[3];   // past EventCount: unused (value-initialized)
     };
 
     // In the order of the is_value chain.
-    FCndFactoryEntry const GCndFactory[] = {
-        {"Cnd_BaseEnter", &NewTriggerCondition<CndBaseEnter>, 1, {EMessage::BaseEnter}},
-        {"Cnd_BaseExit", &NewTriggerCondition<CndBaseExit>, 1, {EMessage::BaseExit}},
-        {"Cnd_CargoScanned", &NewTriggerCondition<CndCargoScanned>, 1, {EMessage::CargoScanned}},
-        {"Cnd_CharSelect", &NewTriggerCondition<CndCharSelect>, 1, {EMessage::GFObjSelect}},
-        {"Cnd_CommComplete", &NewTriggerCondition<CndCommComplete>, 1, {EMessage::CommComplete}},
-        {"Cnd_CmpToPlane", &NewTriggerCondition<CndCmpToPlane>, 1, {EMessage::Heartbeat}},
-        {"Cnd_Destroyed", &NewTriggerCondition<CndDestroyed>, 1, {EMessage::ObjectDestroyed}},
-        {"Cnd_DistCircle", &NewTriggerCondition<CndDistCircle>, 1, {EMessage::Heartbeat}},
-        {"Cnd_DistShip", &NewTriggerCondition<CndDistShip>, 1, {EMessage::Heartbeat}},
-        {"Cnd_DistVec", &NewTriggerCondition<CndDistVec>, 1, {EMessage::Heartbeat}},
-        {"Cnd_DistVecLbl", &NewTriggerCondition<CndDistVecLbl>, 1, {EMessage::Heartbeat}},
-        {"Cnd_EncLaunched", &NewTriggerCondition<CndEncLaunched>, 1, {EMessage::EncounterLaunched}},
-        {"Cnd_HasMsn", &NewTriggerCondition<CndHasMsn>, 1, {EMessage::Heartbeat}},
-        {"Cnd_HealthDec", &NewTriggerCondition<CndHealthDec>, 1, {EMessage::ObjectDamaged}},
-        {"Cnd_InSpace", &NewTriggerCondition<CndInSpace>, 1, {EMessage::Heartbeat}},
-        {"Cnd_InTradelane", &NewTriggerCondition<CndInTradelane>, 1, {EMessage::Heartbeat}},
-        {"Cnd_InZone", &NewTriggerCondition<CndInZone>, 1, {EMessage::Heartbeat}},
-        {"Cnd_JumpgateAct", &NewTriggerCondition<CndJumpgateAct>, 1, {EMessage::JumpgateAct}},
-        {"Cnd_JumpInComplete", &NewTriggerCondition<CndJumpInComplete>, 1, {EMessage::JumpInComplete}},
-        {"Cnd_LaunchComplete", &NewTriggerCondition<CndLaunchComplete>, 1, {EMessage::LaunchComplete}},
-        {"Cnd_LocEnter", &NewTriggerCondition<CndLocEnter>, 1, {EMessage::LocationEnter}},
-        {"Cnd_LocExit", &NewTriggerCondition<CndLocExit>, 1, {EMessage::LocationExit}},
-        {"Cnd_LootAcquired", &NewTriggerCondition<CndLootAcquired>, 1, {EMessage::LootAcquired}},
-        {"Cnd_MsnResponse", &NewTriggerCondition<CndMsnResponse>, 1, {EMessage::MissionResponse}},
-        {"Cnd_NPCSystemEnter", &NewTriggerCondition<CndNpcSystemEnter>, 3,
-         {EMessage::NpcSystemEnter, EMessage::Heartbeat, EMessage::NpcShipCreated}},
-        {"Cnd_NPCSystemExit", &NewTriggerCondition<CndNpcSystemExit>, 1, {EMessage::NpcSystemExit}},
-        {"Cnd_PlayerLaunch", &NewTriggerCondition<CndPlayerLaunch>, 1, {EMessage::PlayerLaunch}},
-        {"Cnd_PlayerManeuver", &NewTriggerCondition<CndPlayerManeuver>, 1, {EMessage::PlayerManeuver}},
-        {"Cnd_PopUpDialog", &NewTriggerCondition<CndPopUpDialog>, 1, {EMessage::PopUpDialog}},
-        {"Cnd_ProjHit", &NewTriggerCondition<CndProjHit>, 1, {EMessage::ObjectDamaged}},
-        {"Cnd_ProjHitShipToLbl", &NewTriggerCondition<CndProjHitShipToLbl>, 1, {EMessage::ObjectDamaged}},
-        {"Cnd_RTCDone", &NewTriggerCondition<CndRtcDone>, 1, {EMessage::RtcDone}},
-        {"Cnd_RumorHeard", &NewTriggerCondition<CndRumorHeard>, 1, {EMessage::RumorHeard}},
-        {"Cnd_SpaceEnter", &NewTriggerCondition<CndSpaceEnter>, 1, {EMessage::SpaceEnter}},
-        {"Cnd_SpaceExit", &NewTriggerCondition<CndSpaceExit>, 1, {EMessage::SpaceExit}},
-        {"Cnd_SystemEnter", &NewTriggerCondition<CndSystemEnter>, 1, {EMessage::SystemEnter}},
-        {"Cnd_SystemExit", &NewTriggerCondition<CndSystemExit>, 1, {EMessage::SystemExit}},
-        {"Cnd_TetherBroke", &NewTriggerCondition<CndTetherBroke>, 1, {EMessage::TetherObject}},
-        {"Cnd_Timer", &NewTriggerCondition<CndTimer>, 1, {EMessage::Heartbeat}},
-        {"Cnd_TLEntered", &NewTriggerCondition<CndTlEntered>, 1, {EMessage::TradelaneEnter}},
-        {"Cnd_TLExited", &NewTriggerCondition<CndTlExited>, 1, {EMessage::TradelaneExit}},
-        {"Cnd_True", &NewTriggerCondition<CndTrue>, 1, {EMessage::Heartbeat}},
-        {"Cnd_WatchTrigger", &NewTriggerCondition<CndWatchTrigger>, 1, {EMessage::Heartbeat}},
-        {"Cnd_WatchVibe", &NewTriggerCondition<CndWatchVibe>, 1, {EMessage::Heartbeat}},
+    CndFactoryEntry const g_CndFactory[] = {
+        {"Cnd_BaseEnter", &NewTriggerCondition<CCndBaseEnter>, 1, {Message::BASE_ENTER}},
+        {"Cnd_BaseExit", &NewTriggerCondition<CCndBaseExit>, 1, {Message::BASE_EXIT}},
+        {"Cnd_CargoScanned", &NewTriggerCondition<CCndCargoScanned>, 1, {Message::CARGO_SCANNED}},
+        {"Cnd_CharSelect", &NewTriggerCondition<CCndCharSelect>, 1, {Message::GF_OBJ_SELECT}},
+        {"Cnd_CommComplete", &NewTriggerCondition<CCndCommComplete>, 1, {Message::COMM_COMPLETE}},
+        {"Cnd_CmpToPlane", &NewTriggerCondition<CCndCmpToPlane>, 1, {Message::HEARTBEAT}},
+        {"Cnd_Destroyed", &NewTriggerCondition<CCndDestroyed>, 1, {Message::OBJECT_DESTROYED}},
+        {"Cnd_DistCircle", &NewTriggerCondition<CCndDistCircle>, 1, {Message::HEARTBEAT}},
+        {"Cnd_DistShip", &NewTriggerCondition<CCndDistShip>, 1, {Message::HEARTBEAT}},
+        {"Cnd_DistVec", &NewTriggerCondition<CCndDistVec>, 1, {Message::HEARTBEAT}},
+        {"Cnd_DistVecLbl", &NewTriggerCondition<CCndDistVecLbl>, 1, {Message::HEARTBEAT}},
+        {"Cnd_EncLaunched", &NewTriggerCondition<CCndEncLaunched>, 1, {Message::ENCOUNTER_LAUNCHED}},
+        {"Cnd_HasMsn", &NewTriggerCondition<CCndHasMsn>, 1, {Message::HEARTBEAT}},
+        {"Cnd_HealthDec", &NewTriggerCondition<CCndHealthDec>, 1, {Message::OBJECT_DAMAGED}},
+        {"Cnd_InSpace", &NewTriggerCondition<CCndInSpace>, 1, {Message::HEARTBEAT}},
+        {"Cnd_InTradelane", &NewTriggerCondition<CCndInTradelane>, 1, {Message::HEARTBEAT}},
+        {"Cnd_InZone", &NewTriggerCondition<CCndInZone>, 1, {Message::HEARTBEAT}},
+        {"Cnd_JumpgateAct", &NewTriggerCondition<CCndJumpgateAct>, 1, {Message::JUMPGATE_ACT}},
+        {"Cnd_JumpInComplete", &NewTriggerCondition<CCndJumpInComplete>, 1, {Message::JUMP_IN_COMPLETE}},
+        {"Cnd_LaunchComplete", &NewTriggerCondition<CCndLaunchComplete>, 1, {Message::LAUNCH_COMPLETE}},
+        {"Cnd_LocEnter", &NewTriggerCondition<CCndLocEnter>, 1, {Message::LOCATION_ENTER}},
+        {"Cnd_LocExit", &NewTriggerCondition<CCndLocExit>, 1, {Message::LOCATION_EXIT}},
+        {"Cnd_LootAcquired", &NewTriggerCondition<CCndLootAcquired>, 1, {Message::LOOT_ACQUIRED}},
+        {"Cnd_MsnResponse", &NewTriggerCondition<CCndMsnResponse>, 1, {Message::MISSION_RESPONSE}},
+        {"Cnd_NPCSystemEnter", &NewTriggerCondition<CCndNpcSystemEnter>, 3,
+         {Message::NPC_SYSTEM_ENTER, Message::HEARTBEAT, Message::NPC_SHIP_CREATED}},
+        {"Cnd_NPCSystemExit", &NewTriggerCondition<CCndNpcSystemExit>, 1, {Message::NPC_SYSTEM_EXIT}},
+        {"Cnd_PlayerLaunch", &NewTriggerCondition<CCndPlayerLaunch>, 1, {Message::PLAYER_LAUNCH}},
+        {"Cnd_PlayerManeuver", &NewTriggerCondition<CCndPlayerManeuver>, 1, {Message::PLAYER_MANEUVER}},
+        {"Cnd_PopUpDialog", &NewTriggerCondition<CCndPopUpDialog>, 1, {Message::POP_UP_DIALOG}},
+        {"Cnd_ProjHit", &NewTriggerCondition<CCndProjHit>, 1, {Message::OBJECT_DAMAGED}},
+        {"Cnd_ProjHitShipToLbl", &NewTriggerCondition<CCndProjHitShipToLbl>, 1, {Message::OBJECT_DAMAGED}},
+        {"Cnd_RTCDone", &NewTriggerCondition<CCndRTCDone>, 1, {Message::RTC_DONE}},
+        {"Cnd_RumorHeard", &NewTriggerCondition<CCndRumorHeard>, 1, {Message::RUMOR_HEARD}},
+        {"Cnd_SpaceEnter", &NewTriggerCondition<CCndSpaceEnter>, 1, {Message::SPACE_ENTER}},
+        {"Cnd_SpaceExit", &NewTriggerCondition<CCndSpaceExit>, 1, {Message::SPACE_EXIT}},
+        {"Cnd_SystemEnter", &NewTriggerCondition<CCndSystemEnter>, 1, {Message::SYSTEM_ENTER}},
+        {"Cnd_SystemExit", &NewTriggerCondition<CCndSystemExit>, 1, {Message::SYSTEM_EXIT}},
+        {"Cnd_TetherBroke", &NewTriggerCondition<CCndTetherBroke>, 1, {Message::TETHER_OBJECT}},
+        {"Cnd_Timer", &NewTriggerCondition<CCndTimer>, 1, {Message::HEARTBEAT}},
+        {"Cnd_TLEntered", &NewTriggerCondition<CCndTlEntered>, 1, {Message::TRADELANE_ENTER}},
+        {"Cnd_TLExited", &NewTriggerCondition<CCndTlExited>, 1, {Message::TRADELANE_EXIT}},
+        {"Cnd_True", &NewTriggerCondition<CCndTrue>, 1, {Message::HEARTBEAT}},
+        {"Cnd_WatchTrigger", &NewTriggerCondition<CCndWatchTrigger>, 1, {Message::HEARTBEAT}},
+        {"Cnd_WatchVibe", &NewTriggerCondition<CCndWatchVibe>, 1, {Message::HEARTBEAT}},
     };
 
     // One Act_* key of FUN_06ebb850 (new, ctor, Parse, push_back into trigger +0x08 with
     // FUN_06ecfc30, FUN_06ebf700 with trigger +0x2c).
-    struct FActFactoryEntry
+    struct ActFactoryEntry
     {
-        char const* Name;
-        Act* (*Create)(FMissionScript* Mission);
+        char const* name;
+        CAct* (*create)(CMissionScript* mission);
     };
 
     // In the order of the is_value chain.
-    FActFactoryEntry const GActFactory[] = {
-        {"Act_ActTrig", &NewTriggerAction<ActActTrig>},
-        {"Act_AddAmbient", &NewTriggerAction<ActAddAmbient>},
-        {"Act_AddRTC", &NewTriggerAction<ActAddRtc>},
-        {"Act_AdjAcct", &NewTriggerAction<ActAdjAcct>},
-        {"Act_AdjHealth", &NewTriggerAction<ActAdjHealth>},
-        {"Act_CallThorn", &NewTriggerAction<ActCallThorn>},
-        {"Act_ChangeState", &NewTriggerAction<ActChangeState>},
-        {"Act_Cloak", &NewTriggerAction<ActCloak>},
-        {"Act_DeactTrig", &NewTriggerAction<ActDeactTrig>},
-        {"Act_DebugMsg", &NewTriggerAction<ActDebugMsg>},
-        {"Act_Destroy", &NewTriggerAction<ActDestroy>},
-        {"Act_DisableEnc", &NewTriggerAction<ActDisableEnc>},
-        {"Act_DisableFriendlyFire", &NewTriggerAction<ActDisableFriendlyFire>},
-        {"Act_DisableTradelane", &NewTriggerAction<ActDisableTradelane>},
-        {"Act_DockRequest", &NewTriggerAction<ActDockRequest>},
-        {"Act_EnableEnc", &NewTriggerAction<ActEnableEnc>},
-        {"Act_EnableManeuver", &NewTriggerAction<ActEnableManeuver>},
-        {"Act_EtherComm", &NewTriggerAction<ActEtherComm>},
-        {"Act_ForceLand", &NewTriggerAction<ActForceLand>},
-        {"Act_GCSClamp", &NewTriggerAction<ActGcsClamp>},
-        {"Act_GiveMB", &NewTriggerAction<ActGiveMb>},
-        {"Act_GiveNNObjs", &NewTriggerAction<ActGiveNnObjs>},
-        {"Act_GiveObjList", &NewTriggerAction<ActGiveObjList>},
-        {"Act_HostileClamp", &NewTriggerAction<ActHostileClamp>},
-        {"Act_Invulnerable", &NewTriggerAction<ActInvulnerable>},
-        {"Act_Jumper", &NewTriggerAction<ActJumper>},
-        {"Act_LightFuse", &NewTriggerAction<ActLightFuse>},
-        {"Act_LockDock", &NewTriggerAction<ActLockDock>},
-        {"Act_LockManeuvers", &NewTriggerAction<ActLockManeuvers>},
-        {"Act_MarkObj", &NewTriggerAction<ActMarkObj>},
-        {"Act_MovePlayer", &NewTriggerAction<ActMovePlayer>},
-        {"Act_NagClamp", &NewTriggerAction<ActNagClamp>},
-        {"Act_NagDistLeaving", &NewTriggerAction<ActNagDistLeaving>},
-        {"Act_NagDistTowards", &NewTriggerAction<ActNagDistTowards>},
-        {"Act_NagGreet", &NewTriggerAction<ActNagGreet>},
-        {"Act_NagOff", &NewTriggerAction<ActNagOff>},
-        {"Act_NNPath", &NewTriggerAction<ActNnPath>},
-        {"Act_NNIds", &NewTriggerAction<ActNnIds>},
-        {"Act_PlayerCanDock", &NewTriggerAction<ActPlayerCanDock>},
-        {"Act_PlayerCanTradelane", &NewTriggerAction<ActPlayerCanTradelane>},
-        {"Act_PlayerEnemyClamp", &NewTriggerAction<ActPlayerEnemyClamp>},
-        {"Act_PlayerForm", &NewTriggerAction<ActPlayerForm>},
-        {"Act_PlayMusic", &NewTriggerAction<ActPlayMusic>},
-        {"Act_PlayNN", &NewTriggerAction<ActPlayNn>},
-        {"Act_PlaySoundEffect", &NewTriggerAction<ActPlaySoundEffect>},
-        {"Act_PilotParams", &NewTriggerAction<ActPilotParams>},
-        {"Act_PobjIdle", &NewTriggerAction<ActPobjIdle>},
-        {"Act_PopUpDialog", &NewTriggerAction<ActPopUpDialog>},
-        {"Act_SetPriority", &NewTriggerAction<ActSetPriority>},
-        {"Act_RandomPop", &NewTriggerAction<ActRandomPop>},
-        {"Act_RandomPopSphere", &NewTriggerAction<ActRandomPopSphere>},
-        {"Act_RelocateForm", &NewTriggerAction<ActRelocateForm>},
-        {"Act_RelocateShip", &NewTriggerAction<ActRelocateShip>},
-        {"Act_RemoveAmbient", &NewTriggerAction<ActRemoveAmbient>},
-        {"Act_RemoveCargo", &NewTriggerAction<ActRemoveCargo>},
-        {"Act_RemoveRTC", &NewTriggerAction<ActRemoveRtc>},
-        {"Act_RepChangeRequest", &NewTriggerAction<ActRepChangeRequest>},
-        {"Act_RevertCam", &NewTriggerAction<ActRevertCam>},
-        {"Act_RpopAttClamp", &NewTriggerAction<ActRpopAttClamp>},
-        {"Act_RpopTLAttacksEnabled", &NewTriggerAction<ActRpopTlAttacksEnabled>},
-        {"Act_Save", &NewTriggerAction<ActSave>},
-        {"Act_SendComm", &NewTriggerAction<ActSendComm>},
-        {"Act_SetFlee", &NewTriggerAction<ActSetFlee>},
-        {"Act_SetInitialPlayerPos", &NewTriggerAction<ActSetInitialPlayerPos>},
-        {"Act_SetLifeTime", &NewTriggerAction<ActSetLifeTime>},
-        {"Act_SetNNHidden", &NewTriggerAction<ActSetNnHidden>},
-        {"Act_SetNNObj", &NewTriggerAction<ActSetNnObj>},
-        {"Act_SetNNState", &NewTriggerAction<ActSetNnState>},
-        {"Act_SetOffer", &NewTriggerAction<ActSetOffer>},
-        {"Act_SetOrient", &NewTriggerAction<ActSetOrient>},
-        {"Act_SetRep", &NewTriggerAction<ActSetRep>},
-        {"Act_SetShipAndLoadout", &NewTriggerAction<ActSetShipAndLoadout>},
-        {"Act_SetTitle", &NewTriggerAction<ActSetTitle>},
-        {"Act_SetVibe", &NewTriggerAction<ActSetVibe>},
-        {"Act_SetVibeLbl", &NewTriggerAction<ActSetVibeLbl>},
-        {"Act_SetVibeLblToShip", &NewTriggerAction<ActSetVibeLblToShip>},
-        {"Act_SetVibeShipToLbl", &NewTriggerAction<ActSetVibeShipToLbl>},
-        {"Act_SetVibeOfferBaseHack", &NewTriggerAction<ActSetVibeOfferBaseHack>},
-        {"Act_SpawnFormation", &NewTriggerAction<ActSpawnFormation>},
-        {"Act_SpawnLoot", &NewTriggerAction<ActSpawnLoot>},
-        {"Act_SpawnShip", &NewTriggerAction<ActSpawnShip>},
-        {"Act_SpawnShipRel", &NewTriggerAction<ActSpawnShipRel>},
-        {"Act_SpawnSolar", &NewTriggerAction<ActSpawnSolar>},
-        {"Act_StartDialog", &NewTriggerAction<ActStartDialog>},
-        {"Act_StaticCam", &NewTriggerAction<ActStaticCam>},
+    ActFactoryEntry const g_ActFactory[] = {
+        {"Act_ActTrig", &NewTriggerAction<CActActTrig>},
+        {"Act_AddAmbient", &NewTriggerAction<CActAddAmbient>},
+        {"Act_AddRTC", &NewTriggerAction<CActAddRTC>},
+        {"Act_AdjAcct", &NewTriggerAction<CActAdjAcct>},
+        {"Act_AdjHealth", &NewTriggerAction<CActAdjHealth>},
+        {"Act_CallThorn", &NewTriggerAction<CActCallThorn>},
+        {"Act_ChangeState", &NewTriggerAction<CActChangeState>},
+        {"Act_Cloak", &NewTriggerAction<CActCloak>},
+        {"Act_DeactTrig", &NewTriggerAction<CActDeactTrig>},
+        {"Act_DebugMsg", &NewTriggerAction<CActDebugMsg>},
+        {"Act_Destroy", &NewTriggerAction<CActDestroy>},
+        {"Act_DisableEnc", &NewTriggerAction<CActDisableEnc>},
+        {"Act_DisableFriendlyFire", &NewTriggerAction<CActDisableFriendlyFire>},
+        {"Act_DisableTradelane", &NewTriggerAction<CActDisableTradelane>},
+        {"Act_DockRequest", &NewTriggerAction<CActDockRequest>},
+        {"Act_EnableEnc", &NewTriggerAction<CActEnableEnc>},
+        {"Act_EnableManeuver", &NewTriggerAction<CActEnableManeuver>},
+        {"Act_EtherComm", &NewTriggerAction<CActEtherComm>},
+        {"Act_ForceLand", &NewTriggerAction<CActForceLand>},
+        {"Act_GCSClamp", &NewTriggerAction<CActGcsClamp>},
+        {"Act_GiveMB", &NewTriggerAction<CActGiveMb>},
+        {"Act_GiveNNObjs", &NewTriggerAction<CActGiveNNObjs>},
+        {"Act_GiveObjList", &NewTriggerAction<CActGiveObjList>},
+        {"Act_HostileClamp", &NewTriggerAction<CActHostileClamp>},
+        {"Act_Invulnerable", &NewTriggerAction<CActInvulnerable>},
+        {"Act_Jumper", &NewTriggerAction<CActJumper>},
+        {"Act_LightFuse", &NewTriggerAction<CActLightFuse>},
+        {"Act_LockDock", &NewTriggerAction<CActLockDock>},
+        {"Act_LockManeuvers", &NewTriggerAction<CActLockManeuvers>},
+        {"Act_MarkObj", &NewTriggerAction<CActMarkObj>},
+        {"Act_MovePlayer", &NewTriggerAction<CActMovePlayer>},
+        {"Act_NagClamp", &NewTriggerAction<CActNagClamp>},
+        {"Act_NagDistLeaving", &NewTriggerAction<CActNagDistLeaving>},
+        {"Act_NagDistTowards", &NewTriggerAction<CActNagDistTowards>},
+        {"Act_NagGreet", &NewTriggerAction<CActNagGreet>},
+        {"Act_NagOff", &NewTriggerAction<CActNagOff>},
+        {"Act_NNPath", &NewTriggerAction<CActNNPath>},
+        {"Act_NNIds", &NewTriggerAction<CActNNIDs>},
+        {"Act_PlayerCanDock", &NewTriggerAction<CActPlayerCanDock>},
+        {"Act_PlayerCanTradelane", &NewTriggerAction<CActPlayerCanTradelane>},
+        {"Act_PlayerEnemyClamp", &NewTriggerAction<CActPlayerEnemyClamp>},
+        {"Act_PlayerForm", &NewTriggerAction<CActPlayerForm>},
+        {"Act_PlayMusic", &NewTriggerAction<CActPlayMusic>},
+        {"Act_PlayNN", &NewTriggerAction<CActPlayNN>},
+        {"Act_PlaySoundEffect", &NewTriggerAction<CActPlaySoundEffect>},
+        {"Act_PilotParams", &NewTriggerAction<CActPilotParams>},
+        {"Act_PobjIdle", &NewTriggerAction<CActPobjIdle>},
+        {"Act_PopUpDialog", &NewTriggerAction<CActPopUpDialog>},
+        {"Act_SetPriority", &NewTriggerAction<CActSetPriority>},
+        {"Act_RandomPop", &NewTriggerAction<CActRandomPop>},
+        {"Act_RandomPopSphere", &NewTriggerAction<CActRandomPopSphere>},
+        {"Act_RelocateForm", &NewTriggerAction<CActRelocateForm>},
+        {"Act_RelocateShip", &NewTriggerAction<CActRelocateShip>},
+        {"Act_RemoveAmbient", &NewTriggerAction<CActRemoveAmbient>},
+        {"Act_RemoveCargo", &NewTriggerAction<CActRemoveCargo>},
+        {"Act_RemoveRTC", &NewTriggerAction<CActRemoveRTC>},
+        {"Act_RepChangeRequest", &NewTriggerAction<CActRepChangeRequest>},
+        {"Act_RevertCam", &NewTriggerAction<CActRevertCam>},
+        {"Act_RpopAttClamp", &NewTriggerAction<CActRpopAttClamp>},
+        {"Act_RpopTLAttacksEnabled", &NewTriggerAction<CActRpopTlAttacksEnabled>},
+        {"Act_Save", &NewTriggerAction<CActSave>},
+        {"Act_SendComm", &NewTriggerAction<CActSendComm>},
+        {"Act_SetFlee", &NewTriggerAction<CActSetFlee>},
+        {"Act_SetInitialPlayerPos", &NewTriggerAction<CActSetInitialPlayerPos>},
+        {"Act_SetLifeTime", &NewTriggerAction<CActSetLifeTime>},
+        {"Act_SetNNHidden", &NewTriggerAction<CActSetNNHidden>},
+        {"Act_SetNNObj", &NewTriggerAction<CActSetNNObj>},
+        {"Act_SetNNState", &NewTriggerAction<CActSetNNState>},
+        {"Act_SetOffer", &NewTriggerAction<CActSetOffer>},
+        {"Act_SetOrient", &NewTriggerAction<CActSetOrient>},
+        {"Act_SetRep", &NewTriggerAction<CActSetRep>},
+        {"Act_SetShipAndLoadout", &NewTriggerAction<CActSetShipAndLoadout>},
+        {"Act_SetTitle", &NewTriggerAction<CActSetTitle>},
+        {"Act_SetVibe", &NewTriggerAction<CActSetVibe>},
+        {"Act_SetVibeLbl", &NewTriggerAction<CActSetVibeLbl>},
+        {"Act_SetVibeLblToShip", &NewTriggerAction<CActSetVibeLblToShip>},
+        {"Act_SetVibeShipToLbl", &NewTriggerAction<CActSetVibeShipToLbl>},
+        {"Act_SetVibeOfferBaseHack", &NewTriggerAction<CActSetVibeOfferBaseHack>},
+        {"Act_SpawnFormation", &NewTriggerAction<CActSpawnFormation>},
+        {"Act_SpawnLoot", &NewTriggerAction<CActSpawnLoot>},
+        {"Act_SpawnShip", &NewTriggerAction<CActSpawnShip>},
+        {"Act_SpawnShipRel", &NewTriggerAction<CActSpawnShipRel>},
+        {"Act_SpawnSolar", &NewTriggerAction<CActSpawnSolar>},
+        {"Act_StartDialog", &NewTriggerAction<CActStartDialog>},
+        {"Act_StaticCam", &NewTriggerAction<CActStaticCam>},
     };
 }
 
 // FUN_06ebb850. A second Cnd_* key replaces the condition without deleting the first (a leak,
 // as retail). An unknown InitState and "repeatable = false" leave the field.
-void FTrigger::Load(INI_Reader* Reader)
+void Trigger::Load(INIReader* reader)
 {
-    while (Reader->read_value())
+    while (reader->ReadValue())
     {
-        bool bMatched = false;
-        for (int Index = 0; Index < (int)(sizeof(GCndFactory) / sizeof(GCndFactory[0]));
-             ++Index)
+        bool matched = false;
+        for (int index = 0; index < (int)(sizeof(g_CndFactory) / sizeof(g_CndFactory[0]));
+             ++index)
         {
-            FCndFactoryEntry const& Entry = GCndFactory[Index];
-            if (!Reader->is_value(Entry.Name))
+            CndFactoryEntry const& entry = g_CndFactory[index];
+            if (!reader->IsValue(entry.name))
                 continue;
-            Cnd* const Condition = Entry.Create(Mission);
-            this->Condition = Condition;
-            Condition->Parse(*Reader);
-            for (int EventIndex = 0; EventIndex < Entry.EventCount; ++EventIndex)
-                EventIds.push_back(Entry.EventIds[EventIndex]);
-            this->Condition->SetTriggerId(Id);
-            bMatched = true;
+            CCnd* const condition = entry.create(m_Mission);
+            this->m_Condition = condition;
+            condition->Parse(*reader);
+            for (int eventIndex = 0; eventIndex < entry.eventCount; ++eventIndex)
+                m_EventIDs.push_back(entry.eventIDs[eventIndex]);
+            this->m_Condition->SetTriggerID(m_ID);
+            matched = true;
             break;
         }
-        if (bMatched)
+        if (matched)
             continue;
-        for (int Index = 0; Index < (int)(sizeof(GActFactory) / sizeof(GActFactory[0]));
-             ++Index)
+        for (int index = 0; index < (int)(sizeof(g_ActFactory) / sizeof(g_ActFactory[0]));
+             ++index)
         {
-            FActFactoryEntry const& Entry = GActFactory[Index];
-            if (!Reader->is_value(Entry.Name))
+            ActFactoryEntry const& entry = g_ActFactory[index];
+            if (!reader->IsValue(entry.name))
                 continue;
-            Act* const Action = Entry.Create(Mission);
-            Action->Parse(*Reader);
-            Actions.push_back(Action);
-            Action->SetTriggerId(Id);
-            bMatched = true;
+            CAct* const action = entry.create(m_Mission);
+            action->Parse(*reader);
+            m_Actions.push_back(action);
+            action->SetTriggerID(m_ID);
+            matched = true;
             break;
         }
-        if (bMatched)
+        if (matched)
             continue;
-        if (Reader->is_value("InitState"))
+        if (reader->IsValue("InitState"))
         {
-            char const* const StateName = Reader->get_value_string(0);
-            if (_stricmp("ACTIVE", StateName) == 0)
-                State = G_TriggerStateActive;
-            else if (_stricmp("INACTIVE", StateName) == 0)
-                State = G_TriggerStateInactive;
-            else if (_stricmp("COMPLETE", StateName) == 0)
-                State = G_TriggerStateComplete;
+            char const* const stateName = reader->GetValueString(0);
+            if (_stricmp("ACTIVE", stateName) == 0)
+                m_State = TRIGGER_STATE_ACTIVE;
+            else if (_stricmp("INACTIVE", stateName) == 0)
+                m_State = TRIGGER_STATE_INACTIVE;
+            else if (_stricmp("COMPLETE", stateName) == 0)
+                m_State = TRIGGER_STATE_COMPLETE;
             continue;
         }
-        if (Reader->is_value("repeatable"))
+        if (reader->IsValue("repeatable"))
         {
-            if (Reader->get_value_bool(0))
-                bRepeatable = 1;
+            if (reader->GetValueBool(0))
+                m_Repeatable = 1;
             continue;
         }
         // Retail tests "system" and ignores the result.
-        Reader->is_value("system");
+        reader->IsValue("system");
     }
 }
 
 // FUN_06eb84c0 [Trigger] branch, after is_header("Trigger").
-void FMissionScript::LoadTriggerSection(INI_Reader* Reader)
+void CMissionScript::LoadTriggerSection(INIReader* reader)
 {
-    unsigned int TriggerId = 0;
-    while (Reader->read_value())
+    unsigned int triggerID = 0;
+    while (reader->ReadValue())
     {
-        if (Reader->is_value("nickname"))
+        if (reader->IsValue("nickname"))
         {
-            TriggerId = CreateID(Reader->get_value_string(0));
+            triggerID = CreateID(reader->GetValueString(0));
             // A known nickname is skipped.
-            if (TriggerMap.find(TriggerId) != TriggerMap.end())
+            if (m_TriggerMap.find(triggerID) != m_TriggerMap.end())
                 continue;
-            FTrigger Trigger;
-            Trigger.State = G_TriggerStateInactive;
-            Trigger.Condition = nullptr;
-            Trigger.Mission = this;
-            Trigger.bRepeatable = 0;
-            Trigger.Id = TriggerId;
-            Trigger.Load(Reader);
+            Trigger trigger;
+            trigger.m_State = TRIGGER_STATE_INACTIVE;
+            trigger.m_Condition = nullptr;
+            trigger.m_Mission = this;
+            trigger.m_Repeatable = 0;
+            trigger.m_ID = triggerID;
+            trigger.Load(reader);
             // The copies share the condition and action pointers.
-            TriggerMap.insert(FTriggerMap::value_type(TriggerId, Trigger));
+            m_TriggerMap.insert(TriggerMap::value_type(triggerID, trigger));
             // An InitState ACTIVE trigger also goes into +0x1e4 as {id, id}.
-            if (Trigger.State == G_TriggerStateActive)
-                InitiallyActive.insert(
-                    std::map<unsigned int, unsigned int>::value_type(TriggerId, TriggerId));
+            if (trigger.m_State == TRIGGER_STATE_ACTIVE)
+                m_InitiallyActive.insert(
+                    std::map<unsigned int, unsigned int>::value_type(triggerID, triggerID));
             continue;
         }
         // "State" goes through vtbl +0x68 and the result is dropped.
-        if (Reader->is_value("State"))
-            (void)MissionStateFromName(Reader->get_value_string(0));
+        if (reader->IsValue("State"))
+            (void)MissionStateFromName(reader->GetValueString(0));
     }
 }
 
 // FUN_06ebb830.
-void FTrigger::Rearm()
+void Trigger::Rearm()
 {
-    State = G_TriggerStateActive;
-    if (Condition != nullptr)
-        Condition->OnActivate();
+    m_State = TRIGGER_STATE_ACTIVE;
+    if (m_Condition != nullptr)
+        m_Condition->OnActivate();
 }
 
 // FUN_06ebb7f0.
-void FTrigger::DeleteContents()
+void Trigger::DeleteContents()
 {
-    if (Condition != nullptr)
-        delete Condition;
-    std::list<Act*>::iterator It = Actions.begin();
-    for (; It != Actions.end(); ++It)
+    if (m_Condition != nullptr)
+        delete m_Condition;
+    std::list<CAct*>::iterator it = m_Actions.begin();
+    for (; it != m_Actions.end(); ++it)
     {
-        if (*It != nullptr)
-            delete *It;
+        if (*it != nullptr)
+            delete *it;
     }
 }
 
 // FUN_06eb82c0.
-void FMissionScript::ActivateTrigger(unsigned int const* TriggerId)
+void CMissionScript::ActivateTrigger(unsigned int const* triggerID)
 {
-    FTriggerMap::iterator Found = TriggerMap.find(*TriggerId);
-    if (Found == TriggerMap.end())
+    TriggerMap::iterator found = m_TriggerMap.find(*triggerID);
+    if (found == m_TriggerMap.end())
         return;
 
     // The whole active list is walked (no early exit).
-    bool bAlreadyActive = false;
-    std::list<FTriggerMap::iterator>::iterator ActiveIt = ActiveTriggers.begin();
-    for (; ActiveIt != ActiveTriggers.end(); ++ActiveIt)
+    bool alreadyActive = false;
+    std::list<TriggerMap::iterator>::iterator activeIt = m_ActiveTriggers.begin();
+    for (; activeIt != m_ActiveTriggers.end(); ++activeIt)
     {
-        if ((*ActiveIt)->first == *TriggerId)
-            bAlreadyActive = true;
+        if ((*activeIt)->first == *triggerID)
+            alreadyActive = true;
     }
-    if (bAlreadyActive)
+    if (alreadyActive)
         return;
 
-    FTrigger& Trigger = Found->second;
-    Trigger.State = G_TriggerStateActive;
-    if (Trigger.Condition != nullptr)
-        Trigger.Condition->OnActivate();
+    Trigger& trigger = found->second;
+    trigger.m_State = TRIGGER_STATE_ACTIVE;
+    if (trigger.m_Condition != nullptr)
+        trigger.m_Condition->OnActivate();
 
     // State is re-read; the condition is called without a null check. -1 is no message id:
     // the activation probe.
-    if (Trigger.State == G_TriggerStateActive &&
-        Trigger.Condition->Matches((EMessage)(-1), nullptr))
+    if (trigger.m_State == TRIGGER_STATE_ACTIVE &&
+        trigger.m_Condition->Matches((Message)(-1), nullptr))
     {
-        Trigger.State = G_TriggerStateComplete;
-        std::list<Act*>::iterator ActIt = Trigger.Actions.begin();
-        for (; ActIt != Trigger.Actions.end(); ++ActIt)
-            (*ActIt)->Execute();
-        // FTrigger::Rearm inlined.
-        if (Trigger.bRepeatable != 0)
+        trigger.m_State = TRIGGER_STATE_COMPLETE;
+        std::list<CAct*>::iterator actIt = trigger.m_Actions.begin();
+        for (; actIt != trigger.m_Actions.end(); ++actIt)
+            (*actIt)->Execute();
+        // Trigger::Rearm inlined.
+        if (trigger.m_Repeatable != 0)
         {
-            Trigger.State = G_TriggerStateActive;
-            if (Trigger.Condition != nullptr)
-                Trigger.Condition->OnActivate();
+            trigger.m_State = TRIGGER_STATE_ACTIVE;
+            if (trigger.m_Condition != nullptr)
+                trigger.m_Condition->OnActivate();
         }
     }
 
-    if (Trigger.State != G_TriggerStateComplete)
-        ActiveTriggers.push_back(Found);
+    if (trigger.m_State != TRIGGER_STATE_COMPLETE)
+        m_ActiveTriggers.push_back(found);
 }
 
 // FUN_06eb83e0.
-void FMissionScript::DeactivateTrigger(unsigned int const* TriggerId)
+void CMissionScript::DeactivateTrigger(unsigned int const* triggerID)
 {
     // Only the first active node with this key whose trigger is not COMPLETE.
-    std::list<FTriggerMap::iterator>::iterator ActiveIt = ActiveTriggers.begin();
-    for (; ActiveIt != ActiveTriggers.end(); ++ActiveIt)
+    std::list<TriggerMap::iterator>::iterator activeIt = m_ActiveTriggers.begin();
+    for (; activeIt != m_ActiveTriggers.end(); ++activeIt)
     {
-        FTrigger& Trigger = (*ActiveIt)->second;
-        if ((*ActiveIt)->first == *TriggerId && Trigger.State != G_TriggerStateComplete)
+        Trigger& trigger = (*activeIt)->second;
+        if ((*activeIt)->first == *triggerID && trigger.m_State != TRIGGER_STATE_COMPLETE)
         {
-            Trigger.State = G_TriggerStateInactive;
-            ActiveTriggers.erase(ActiveIt);
+            trigger.m_State = TRIGGER_STATE_INACTIVE;
+            m_ActiveTriggers.erase(activeIt);
             break;
         }
     }
 
-    std::map<unsigned int, unsigned int>::iterator PendingIt = PendingActivations.begin();
-    while (PendingIt != PendingActivations.end())
+    std::map<unsigned int, unsigned int>::iterator pendingIt = m_PendingActivations.begin();
+    while (pendingIt != m_PendingActivations.end())
     {
-        if (PendingIt->first == *TriggerId)
-            PendingIt = PendingActivations.erase(PendingIt);
+        if (pendingIt->first == *triggerID)
+            pendingIt = m_PendingActivations.erase(pendingIt);
         else
-            ++PendingIt;
+            ++pendingIt;
     }
 }
 
 // FUN_06eb9af0. *EventId is the message id the caller (FUN_06eb8f50) stored in its local.
-void FMissionScript::DispatchTriggerEvent(EMessage const* EventId, void const* EventParms)
+void CMissionScript::DispatchTriggerEvent(Message const* eventID, void const* eventParms)
 {
-    std::list<FTriggerMap::iterator>::iterator ActiveIt = ActiveTriggers.begin();
-    while (ActiveIt != ActiveTriggers.end())
+    std::list<TriggerMap::iterator>::iterator activeIt = m_ActiveTriggers.begin();
+    while (activeIt != m_ActiveTriggers.end())
     {
-        FTrigger& Trigger = (*ActiveIt)->second;
+        Trigger& trigger = (*activeIt)->second;
 
-        bool bListens = false;
-        std::vector<EMessage>::iterator EventIt = Trigger.EventIds.begin();
-        for (; EventIt != Trigger.EventIds.end(); ++EventIt)
+        bool listens = false;
+        std::vector<Message>::iterator eventIt = trigger.m_EventIDs.begin();
+        for (; eventIt != trigger.m_EventIDs.end(); ++eventIt)
         {
-            if (*EventIt == *EventId)
+            if (*eventIt == *eventID)
             {
-                bListens = true;
+                listens = true;
                 break;
             }
         }
 
         // Only ACTIVE triggers are evaluated; others are skipped, never erased.
-        if (bListens && Trigger.State == G_TriggerStateActive)
+        if (listens && trigger.m_State == TRIGGER_STATE_ACTIVE)
         {
-            if (Trigger.Condition->Matches(*EventId, EventParms))
+            if (trigger.m_Condition->Matches(*eventID, eventParms))
             {
-                Trigger.State = G_TriggerStateComplete;
-                std::list<Act*>::iterator ActIt = Trigger.Actions.begin();
-                for (; ActIt != Trigger.Actions.end(); ++ActIt)
-                    (*ActIt)->Execute();
-                if (Trigger.bRepeatable != 0)
-                    Trigger.Rearm();
+                trigger.m_State = TRIGGER_STATE_COMPLETE;
+                std::list<CAct*>::iterator actIt = trigger.m_Actions.begin();
+                for (; actIt != trigger.m_Actions.end(); ++actIt)
+                    (*actIt)->Execute();
+                if (trigger.m_Repeatable != 0)
+                    trigger.Rearm();
             }
-            if (Trigger.State == G_TriggerStateComplete)
+            if (trigger.m_State == TRIGGER_STATE_COMPLETE)
             {
-                ActiveIt = ActiveTriggers.erase(ActiveIt);
+                activeIt = m_ActiveTriggers.erase(activeIt);
                 continue;
             }
         }
-        ++ActiveIt;
+        ++activeIt;
     }
 
     // Drain the pending map front to back. Retail also looks the source id up in the trigger
     // map and discards the result; that lookup has no side effect and is not reproduced.
-    while (!PendingActivations.empty())
+    while (!m_PendingActivations.empty())
     {
-        std::map<unsigned int, unsigned int>::iterator First = PendingActivations.begin();
-        unsigned int TargetId = First->first;
-        PendingActivations.erase(First);
-        ActivateTrigger(&TargetId);
+        std::map<unsigned int, unsigned int>::iterator first = m_PendingActivations.begin();
+        unsigned int targetID = first->first;
+        m_PendingActivations.erase(first);
+        ActivateTrigger(&targetID);
     }
-    PendingActivations.clear();
+    m_PendingActivations.clear();
 }
 
 // FUN_06eb9c60.
-void FMissionScript::TickTimers(float DeltaSeconds)
+void CMissionScript::TickTimers(float deltaSeconds)
 {
-    std::list<FMissionTimer>::iterator It = Timers.begin();
-    while (It != Timers.end())
+    std::list<MissionTimer>::iterator it = m_Timers.begin();
+    while (it != m_Timers.end())
     {
-        It->Remaining = It->Remaining - DeltaSeconds;
+        it->remaining = it->remaining - deltaSeconds;
         // DAT_06fb444c; unordered does not run.
-        if (It->Remaining <= 0.0f)
+        if (it->remaining <= 0.0f)
         {
-            if (It->Action != nullptr)
-                It->Action->Execute();
-            It = Timers.erase(It);
+            if (it->action != nullptr)
+                it->action->Execute();
+            it = m_Timers.erase(it);
             continue;
         }
-        ++It;
+        ++it;
     }
 }
 
 // LAB_06eb8260 (names at DAT_06fb47c0).
-int FMissionScript::MissionStateFromName(char const* Name)
+int CMissionScript::MissionStateFromName(char const* name)
 {
-    if (_stricmp(Name, "FAIL") == 0)
-        return MissionStateFail;
-    if (_stricmp(Name, "SUCCEED") == 0)
-        return MissionStateSucceed;
-    if (_stricmp(Name, "NO_STATE") == 0)
-        return MissionStateNoState;
+    if (_stricmp(name, "FAIL") == 0)
+        return MISSION_STATE_FAIL_ALIAS;
+    if (_stricmp(name, "SUCCEED") == 0)
+        return MISSION_STATE_SUCCEED_ALIAS;
+    if (_stricmp(name, "NO_STATE") == 0)
+        return MISSION_STATE_NO_STATE_ALIAS;
     return -1;
 }
 
 // LAB_06eb9730.
-void FMissionScript::SetDesiredMissionState(int State, unsigned int MadLibId)
+void CMissionScript::SetDesiredMissionState(int state, unsigned int madLibID)
 {
-    if (bIgnoreFail == 1 && State == MissionStateFail)
+    if (m_IgnoreFail == 1 && state == MISSION_STATE_FAIL_ALIAS)
         return;
-    MissionState = State;
-    StateMessageId = MadLibId;
+    m_MissionState = state;
+    m_StateMessageID = madLibID;
 }
 
 // FUN_06eb8f50 case 0x1000.
-void ActivateInitialMissionTriggers(FMissionScript* Script)
+void ActivateInitialMissionTriggers(CMissionScript* script)
 {
-    std::map<unsigned int, unsigned int>::iterator It = Script->InitiallyActive.begin();
-    for (; It != Script->InitiallyActive.end(); ++It)
-        Script->ActivateTrigger(&It->first);
+    std::map<unsigned int, unsigned int>::iterator it = script->m_InitiallyActive.begin();
+    for (; it != script->m_InitiallyActive.end(); ++it)
+        script->ActivateTrigger(&it->first);
 }
 
 namespace
 {
     // The script's +0x10 (Roles._First) passed as FindCharacter's role: the first role's
     // TString at +0x00; retail passes the raw pointer, null for an empty vector.
-    TString<32> const* GetFirstRtcRole(FCharacterEncounter const* Script)
+    FixedString<32> const* GetFirstRTCRole(CharacterEncounter const* script)
     {
-        if (Script->Roles.empty())
+        if (script->m_Roles.empty())
             return nullptr;
-        return &Script->Roles.front().Role;
+        return &script->m_Roles.front().role;
     }
 }
 
 // FUN_06eba430.
-void FMissionScript::RemoveRtc(TString<0x80> const* Path)
+void CMissionScript::RemoveRTC(FixedString<0x80> const* path)
 {
-    std::list<FMissionRtc>::iterator It = RtcScripts.begin();
-    for (; It != RtcScripts.end(); ++It)
+    std::list<MissionRTC>::iterator it = m_RTCScripts.begin();
+    for (; it != m_RTCScripts.end(); ++it)
     {
-        if (strcmp(It->Path, Path->Data) != 0)
+        if (strcmp(it->path, path->data) != 0)
             continue;
-        if (FindContentPlayerState(PlayerId) == nullptr)
+        if (FindContentPlayerState(m_PlayerID) == nullptr)
             continue;
         // Any miss below still marks the script finished.
-        FContentBase* const Base = PlayerState->GetBaseRecord();
-        if (Base != nullptr)
+        CContentBase* const base = m_PlayerState->GetBaseRecord();
+        if (base != nullptr)
         {
-            FBaseRoomState* const Room = Base->FindRoomState(&CurrentLocationId);
-            if (Room != nullptr && It->Encounter != nullptr &&
-                FindContentPlayerState(PlayerId) != nullptr)
+            BaseRoomState* const room = base->FindRoomState(&m_CurrentLocationID);
+            if (room != nullptr && it->encounter != nullptr &&
+                FindContentPlayerState(m_PlayerID) != nullptr)
             {
-                FBarCharacterList::iterator Character;
-                if (Room->FindCharacter(GetFirstRtcRole(It->Encounter), PlayerId,
-                                        &Character))
+                BarCharacterList::iterator character;
+                if (room->FindCharacter(GetFirstRTCRole(it->encounter), m_PlayerID,
+                                        &character))
                 {
-                    Character->SetBehavior((unsigned long)(-1));
+                    character->SetBehavior((unsigned long)(-1));
                 }
             }
         }
-        It->bFinished = 1;
+        it->finished = 1;
     }
 }
 
 // FUN_06ebb540.
-void FMissionScript::MovePlayer(Vector const* Position, float RadiusSq)
+void CMissionScript::MovePlayer(Vector const* position, float radiusSq)
 {
-    if (FindContentPlayerState(PlayerId) == nullptr)
+    if (FindContentPlayerState(m_PlayerID) == nullptr)
         return;
-    FContentPlayerShip* const Ship = PlayerState->ShipObject;
-    if (Ship == nullptr)
+    CContentPlayerShip* const ship = m_PlayerState->m_ShipObject;
+    if (ship == nullptr)
         return;
     // Each delta is stored as a float.
-    Vector ShipPosition;
-    Ship->GetPosition(&ShipPosition);
-    float const DeltaX = ShipPosition.x - Position->x;
-    float const DeltaY = ShipPosition.y - Position->y;
-    float const DeltaZ = ShipPosition.z - Position->z;
+    Vector shipPosition;
+    ship->GetPosition(&shipPosition);
+    float const deltaX = shipPosition.x - position->x;
+    float const deltaY = shipPosition.y - position->y;
+    float const deltaZ = shipPosition.z - position->z;
     // (y*y + z*z) + x*x on the x87 stack; only a distance strictly beyond the radius (and not
     // unordered) moves the ship.
-    double const DistanceSq = (double)DeltaY * DeltaY
-                              + (double)DeltaZ * DeltaZ
-                              + (double)DeltaX * DeltaX;
-    if (!(DistanceSq > (double)RadiusSq))
+    double const distanceSq = (double)deltaY * deltaY
+                              + (double)deltaZ * deltaZ
+                              + (double)deltaX * deltaX;
+    if (!(distanceSq > (double)radiusSq))
         return;
     // The player's system record is not null-checked.
-    Vector CurrentPosition;
-    Matrix CurrentOrientation;
-    pub::SpaceObj::GetLocation(Ship->SpaceObjId, CurrentPosition, CurrentOrientation);
-    unsigned int const SystemId = PlayerState->GetSystemRecord()->SystemId;
-    unsigned int const ShipId = PlayerState->ShipObject->SpaceObjId;
-    RelocateShip(&ShipId, &SystemId, Position, &CurrentOrientation);
+    Vector currentPosition;
+    Matrix currentOrientation;
+    pub::SpaceObj::GetLocation(ship->m_SpaceObjID, currentPosition, currentOrientation);
+    unsigned int const systemID = m_PlayerState->GetSystemRecord()->m_SystemID;
+    unsigned int const shipID = m_PlayerState->m_ShipObject->m_SpaceObjID;
+    RelocateShip(&shipID, &systemID, position, &currentOrientation);
 }
 
 // =======================================================================================
-// FMissionScript (TU21 script mission, vtable 06fb4710)
+// CMissionScript (TU21 script mission, vtable 06fb4710)
 // =======================================================================================
 
 // FUN_06eb75a0. Slots 18 and 2 are called directly, not through the vtable.
 // +0x2b4/+0x2b8/+0x2c0/+0x2c4 and +0x308 are left to the mission ctors.
-FMissionScript::FMissionScript(unsigned int const* InControllerId,
-                               FStoryMissionCreateParms const* Parms)
-    : FMissionObject(InControllerId, Parms)
-    , StoryEvents(nullptr)
-    , PreviousMissionState(G_MissionStateNoState)
-    , MissionState(G_MissionStateNoState)
+CMissionScript::CMissionScript(unsigned int const* inControllerID,
+                               CStoryMissionCreateParms const* parms)
+    : CMissionObject(inControllerID, parms)
+    , m_StoryEvents(nullptr)
+    , m_PreviousMissionState(MISSION_STATE_NO_STATE)
+    , m_MissionState(MISSION_STATE_NO_STATE)
     // Retail stores 0 (06eb7793); the port stores freelancer.ini [Developer]
     // missions_cannot_fail (0 when absent).
-    , bIgnoreFail(ContentMissionsCannotFail())
-    , CampaignSlotCurrent(0)
-    , CampaignSlotSucceed(0)
-    , StoryCue(0)
-    , TitleStringId(0)
-    , AcceptedObjectiveIds(0)
-    , bCutsceneActive(0)
-    , bRepPopUpShown(0)
-    , bRepPopUpArmed(0)
-    , RepPopUpSystemId(0)
-    , StateMessageId(1)
-    , bNeedsObjectiveRenumber(0)
+    , m_IgnoreFail(ContentMissionsCannotFail())
+    , m_CampaignSlotCurrent(0)
+    , m_CampaignSlotSucceed(0)
+    , m_StoryCue(0)
+    , m_TitleStringID(0)
+    , m_AcceptedObjectiveIDs(0)
+    , m_CutsceneActive(0)
+    , m_RepPopUpShown(0)
+    , m_RepPopUpArmed(0)
+    , m_RepPopUpSystemID(0)
+    , m_StateMessageID(1)
+    , m_NeedsObjectiveRenumber(0)
 {
-    GMissionScriptDat06fcf018 = 0;
-    FMissionObject::SetPlayer(Parms->PlayerId);
-    StoryEvents = Parms->StoryEvents;
-    FMissionObject::GetOrCreatePlayer(PlayerId);
-    ElapsedTime = 0.0f;
+    g_MissionScriptDat06Fcf018 = 0;
+    CMissionObject::SetPlayer(parms->m_PlayerID);
+    m_StoryEvents = parms->m_StoryEvents;
+    CMissionObject::GetOrCreatePlayer(m_PlayerID);
+    m_ElapsedTime = 0.0f;
 }
 
 // FUN_06eb7d30; the remaining members, then the TU38 base (FUN_06f0ed00), die afterwards.
-FMissionScript::~FMissionScript()
+CMissionScript::~CMissionScript()
 {
-    ActiveTriggers.clear();
-    FTriggerMap::iterator TriggerIt = TriggerMap.begin();
-    while (TriggerIt != TriggerMap.end())
+    m_ActiveTriggers.clear();
+    TriggerMap::iterator triggerIt = m_TriggerMap.begin();
+    while (triggerIt != m_TriggerMap.end())
     {
-        TriggerIt->second.DeleteContents();
-        TriggerIt = TriggerMap.erase(TriggerIt);
+        triggerIt->second.DeleteContents();
+        triggerIt = m_TriggerMap.erase(triggerIt);
     }
-    TriggerMap.clear();
-    ReleaseRtcScripts();
-    std::map<unsigned int, FMissionNag*>::iterator NagIt = Nags.begin();
-    while (NagIt != Nags.end())
+    m_TriggerMap.clear();
+    ReleaseRTCScripts();
+    std::map<unsigned int, CMissionNag*>::iterator nagIt = m_Nags.begin();
+    while (nagIt != m_Nags.end())
     {
-        if (NagIt->second != nullptr)
-            delete NagIt->second;
-        NagIt = Nags.erase(NagIt);
+        if (nagIt->second != nullptr)
+            delete nagIt->second;
+        nagIt = m_Nags.erase(nagIt);
     }
-    FriendlyFireOffLabels.clear();
-    std::list<FMissionAmbientScene>::iterator SceneIt = AmbientScenes.begin();
-    for (; SceneIt != AmbientScenes.end(); ++SceneIt)
+    m_FriendlyFireOffLabels.clear();
+    std::list<MissionAmbientScene>::iterator sceneIt = m_AmbientScenes.begin();
+    for (; sceneIt != m_AmbientScenes.end(); ++sceneIt)
     {
-        if (SceneIt->Handle != -1)
+        if (sceneIt->handle != -1)
         {
-            unsigned long Handle = (unsigned long)SceneIt->Handle;
-            pub::GF::AmbientScriptDestroy(&Handle);
-            SceneIt->Handle = -1;
+            unsigned long handle = (unsigned long)sceneIt->handle;
+            pub::GF::AmbientScriptDestroy(&handle);
+            sceneIt->handle = -1;
         }
     }
-    AmbientScenes.clear();
+    m_AmbientScenes.clear();
 }
 
 // FUN_06eb8b70.
-void FMissionScript::ReleaseRtcScripts()
+void CMissionScript::ReleaseRTCScripts()
 {
-    FContentBase* Base = nullptr;
-    if (FindContentPlayerState(PlayerId) != nullptr)
-        Base = PlayerState->GetBaseRecord();
-    std::list<FMissionRtc>::iterator It = RtcScripts.begin();
-    for (; It != RtcScripts.end(); ++It)
+    CContentBase* base = nullptr;
+    if (FindContentPlayerState(m_PlayerID) != nullptr)
+        base = m_PlayerState->GetBaseRecord();
+    std::list<MissionRTC>::iterator it = m_RTCScripts.begin();
+    for (; it != m_RTCScripts.end(); ++it)
     {
-        if (It->Encounter == nullptr)
+        if (it->encounter == nullptr)
             continue;
-        if (Base != nullptr && It->BarSceneHandle != -1)
+        if (base != nullptr && it->barSceneHandle != -1)
         {
             // RemoveBarScene = FUN_06ea9fc0.
-            Base->RemoveBarScene(It->BarSceneHandle, nullptr);
-            It->BarSceneHandle = -1;
+            base->RemoveBarScene(it->barSceneHandle, nullptr);
+            it->barSceneHandle = -1;
         }
         // FUN_06eb8c40 is the script's member-wise teardown.
-        delete It->Encounter;
-        It->Encounter = nullptr;
+        delete it->encounter;
+        it->encounter = nullptr;
     }
-    RtcScripts.clear();
+    m_RTCScripts.clear();
 }
 
 // FUN_06eb8a20.
-void FMissionScript::StartRtcScript(FMissionRtc* Rtc)
+void CMissionScript::StartRTCScript(MissionRTC* rtc)
 {
     // operator new(0x54) + FUN_06ed4420.
-    FCharacterEncounter* Script = new FCharacterEncounter();
-    if (FindContentPlayerState(PlayerId) != nullptr)
+    CharacterEncounter* script = new CharacterEncounter();
+    if (FindContentPlayerState(m_PlayerID) != nullptr)
     {
-        FContentBase* Base = PlayerState->GetBaseRecord();
+        CContentBase* base = m_PlayerState->GetBaseRecord();
         // Load = FUN_06ed44a0; the script's base must be the player's.
-        if (Base != nullptr && Script->Load(Rtc->Path) && Base->BaseId == Script->BaseId)
+        if (base != nullptr && script->Load(rtc->path) && base->m_BaseID == script->m_BaseID)
         {
             // A mission text without a live mission takes the loaded text id.
-            if (Script->MissionTextId != 0 && (PlayerState->GetLiveMission() & GIdValueMask) == 0)
-                Script->MissionTextId = Script->LoadedMissionTextId;
-            // AllocateFormationId = FUN_06efeb00, CreateBarScene = FUN_06ea9640.
-            Script->SequenceId = AllocateFormationId();
-            Rtc->BarSceneHandle = Base->CreateBarScene(Script, PlayerId, ControllerId);
-            Rtc->Encounter = Script;
+            if (script->m_MissionTextID != 0 && (m_PlayerState->GetLiveMission() & ID_VALUE_MASK) == 0)
+                script->m_MissionTextID = script->m_LoadedMissionTextID;
+            // AllocateFormationID = FUN_06efeb00, CreateBarScene = FUN_06ea9640.
+            script->m_SequenceID = AllocateFormationID();
+            rtc->barSceneHandle = base->CreateBarScene(script, m_PlayerID, m_ControllerID);
+            rtc->encounter = script;
             return;
         }
     }
-    delete Script;
+    delete script;
 }
 
 // FUN_06eb8d10.
-void FMissionScript::RevertStaticCam()
+void CMissionScript::RevertStaticCam()
 {
-    if (FindContentPlayerState(PlayerId) == nullptr)
+    if (FindContentPlayerState(m_PlayerID) == nullptr)
         return;
     // The ship id is not masked here.
-    bCutsceneActive = 0;
-    pub::SpaceObj::SetInvincible(PlayerState->GetShipId(), false, true, 0.0f);
-    NagClamp = 0;
-    std::map<unsigned int, FContentNpcShip*>::iterator NpcIt = NpcObjects.begin();
-    for (; NpcIt != NpcObjects.end(); ++NpcIt)
-        NpcIt->second->SetCommMuted(false);
+    m_CutsceneActive = 0;
+    pub::SpaceObj::SetInvincible(m_PlayerState->GetShipID(), false, true, 0.0f);
+    m_NagClamp = 0;
+    std::map<unsigned int, CContentNpcShip*>::iterator npcIt = m_NpcObjects.begin();
+    for (; npcIt != m_NpcObjects.end(); ++npcIt)
+        npcIt->second->SetCommMuted(false);
     // The player ship gets one new Avoidance(true) directive.
-    FContentPlayerShip* const Ship = PlayerState->ShipObject;
-    if (Ship != nullptr)
+    CContentPlayerShip* const ship = m_PlayerState->m_ShipObject;
+    if (ship != nullptr)
     {
-        FMissionDirectiveList Directives;
-        TRefHandle<FObjListDirective> Directive;
-        CreateObjListDirective(OBJLIST_AVOIDANCE, &Directive.Pointer);
-        static_cast<FObjListAvoidance*>(Directive.Pointer)->SetAvoidance(true);
-        Directives.Items.push_back(Directive.Pointer);
-        Directive.Pointer->AddRef();
-        Ship->SetDirectives(&Directives.Items, 0);
+        MissionDirectiveList directives;
+        RefHandle<CObjListDirective> directive;
+        CreateObjListDirective(OBJLIST_AVOIDANCE, &directive.pointer);
+        static_cast<CObjListAvoidance*>(directive.pointer)->SetAvoidance(true);
+        directives.m_Items.push_back(directive.pointer);
+        directive.pointer->AddRef();
+        ship->SetDirectives(&directives.m_Items, 0);
     }
     SpacePopSetGcsClampEnabled(0);
 }
 
-void FMissionScript::SetChapter(int SlotCurrent, int SlotSucceed, unsigned int InTitleStringId,
-                                unsigned int Value2c4)
+void CMissionScript::SetChapter(int slotCurrent, int slotSucceed, unsigned int inTitleStringID,
+                                unsigned int value2c4)
 {
-    CampaignSlotCurrent = SlotCurrent;
-    CampaignSlotSucceed = SlotSucceed;
-    TitleStringId = InTitleStringId;
-    AcceptedObjectiveIds = Value2c4;
+    m_CampaignSlotCurrent = slotCurrent;
+    m_CampaignSlotSucceed = slotSucceed;
+    m_TitleStringID = inTitleStringID;
+    m_AcceptedObjectiveIDs = value2c4;
 }
 
-void FMissionScript::LoadMissionIni(char const* IniPath)
+void CMissionScript::LoadMissionINI(char const* iniPath)
 {
-    INI_Reader Reader;
-    OpenContentDataIni(IniPath, &Reader);
-    LoadMission(&Reader);
-    Reader.close();
+    INIReader reader;
+    OpenContentDataINI(iniPath, &reader);
+    LoadMission(&reader);
+    reader.Close();
 }
 
-// LAB_06eba010 (NnPath.bActive is +0x290).
-void FMissionScript::UpdateObjectiveTimer(EMessage MessageId, void const* MessageParms)
+// LAB_06eba010 (m_NNPath.bActive is +0x290).
+void CMissionScript::UpdateObjectiveTimer(Message messageID, void const* messageParms)
 {
-    if (NnPath.bActive != 0)
+    if (m_NNPath.m_Active != 0)
         return;
-    FMissionObject::UpdateObjectiveTimer(MessageId, MessageParms);
+    CMissionObject::UpdateObjectiveTimer(messageID, messageParms);
 }
 
 // FUN_06ebab90.
-void FMissionScript::OnNpcSystemEnter(void const* Parms)
+void CMissionScript::OnNpcSystemEnter(void const* parms)
 {
-    EMessage EventId = EMessage::NpcSystemEnter;
-    DispatchTriggerEvent(&EventId, Parms);
+    Message eventID = Message::NPC_SYSTEM_ENTER;
+    DispatchTriggerEvent(&eventID, parms);
 }
 
 // FUN_06eb9aa0. OnMissionFail / OnMissionSucceed are vtbl +0x60 / +0x5c; OnMissionEvent is
-// StoryEvents vtbl 0.
-void FMissionScript::ApplyDesiredMissionState()
+// m_StoryEvents vtbl 0.
+void CMissionScript::ApplyDesiredMissionState()
 {
-    int Desired = MissionState;
-    if (Desired == PreviousMissionState)
+    int desired = m_MissionState;
+    if (desired == m_PreviousMissionState)
         return;
-    PreviousMissionState = Desired;
-    if (Desired == G_MissionStateFail)
+    m_PreviousMissionState = desired;
+    if (desired == MISSION_STATE_FAIL)
     {
         OnMissionFail();
         return;
     }
-    if (Desired != G_MissionStateSucceed)
+    if (desired != MISSION_STATE_SUCCEED)
         return;
     OnMissionSucceed();
-    if (StoryEvents != nullptr)
-        StoryEvents->OnMissionEvent(STORY_MISSION_EVENT_SUCCEEDED, (unsigned int)CampaignSlotSucceed, ControllerId);
+    if (m_StoryEvents != nullptr)
+        m_StoryEvents->OnMissionEvent(STORY_MISSION_EVENT_SUCCEEDED, (unsigned int)m_CampaignSlotSucceed, m_ControllerID);
 }
 
 // FUN_06eb9760: the default mad lib 1 becomes 0x4cf.
-void FMissionScript::OnMissionSucceed()
+void CMissionScript::OnMissionSucceed()
 {
-    if (StateMessageId != 0 && FindContentPlayerState(PlayerId) != nullptr)
+    if (m_StateMessageID != 0 && FindContentPlayerState(m_PlayerID) != nullptr)
     {
-        if (StateMessageId == 1)
-            StateMessageId = 0x4cf;
-        FmtStr MissionMsg;
-        MissionMsg.begin_mad_lib(StateMessageId);
-        MissionMsg.end_mad_lib();
-        pub::Player::DisplayMissionMessage(PlayerId, MissionMsg, MISSION_MSG_SUCCESS, true);
+        if (m_StateMessageID == 1)
+            m_StateMessageID = 0x4cf;
+        FmtStr missionMsg;
+        missionMsg.BeginMadLib(m_StateMessageID);
+        missionMsg.EndMadLib();
+        pub::Player::DisplayMissionMessage(m_PlayerID, missionMsg, MISSION_MSG_SUCCESS, true);
         // FUN_06f49090.
-        PlayerState->CountRandomMissionCompleted(7);
+        m_PlayerState->CountRandomMissionCompleted(7);
         DestroyMissionObjects();
     }
-    FMissionObject::OnMissionSucceed();
+    CMissionObject::OnMissionSucceed();
 }
 
 // LAB_06eb9870: the default mad lib 1 becomes 0x412.
-void FMissionScript::OnMissionFail()
+void CMissionScript::OnMissionFail()
 {
-    if (StateMessageId == 1)
-        StateMessageId = 0x412;
-    FmtStr MissionMsg;
-    MissionMsg.begin_mad_lib(StateMessageId);
-    MissionMsg.end_mad_lib();
-    pub::Player::DisplayMissionMessage(PlayerId, MissionMsg, MISSION_MSG_FAILURE, true);
-    std::map<unsigned int, FContentNpcShip*>::iterator It = NpcObjects.begin();
-    for (; It != NpcObjects.end(); ++It)
-        It->second->SetCommMuted(true);
+    if (m_StateMessageID == 1)
+        m_StateMessageID = 0x412;
+    FmtStr missionMsg;
+    missionMsg.BeginMadLib(m_StateMessageID);
+    missionMsg.EndMadLib();
+    pub::Player::DisplayMissionMessage(m_PlayerID, missionMsg, MISSION_MSG_FAILURE, true);
+    std::map<unsigned int, CContentNpcShip*>::iterator it = m_NpcObjects.begin();
+    for (; it != m_NpcObjects.end(); ++it)
+        it->second->SetCommMuted(true);
     DestroyMissionObjects();
-    FMissionObject::OnMissionFail();
+    CMissionObject::OnMissionFail();
 }
 
 // LAB_06eb8070.
-void FMissionScript::EndMission()
+void CMissionScript::EndMission()
 {
-    std::map<unsigned int, FMissionNag*>::iterator NagIt = Nags.begin();
-    while (NagIt != Nags.end())
+    std::map<unsigned int, CMissionNag*>::iterator nagIt = m_Nags.begin();
+    while (nagIt != m_Nags.end())
     {
-        if (NagIt->second != nullptr)
-            delete NagIt->second;
-        NagIt = Nags.erase(NagIt);
+        if (nagIt->second != nullptr)
+            delete nagIt->second;
+        nagIt = m_Nags.erase(nagIt);
     }
     // The timer actions stay owned by their triggers.
-    Timers.clear();
+    m_Timers.clear();
     // Retail quirk: only a player without a ship gets lock_maneuvers(false), with that (unset)
     // ship id. The player state is not null-tested.
-    if ((PlayerState->GetShipId() & GIdValueMask) == 0)
-        pub::AI::lock_maneuvers(PlayerState->GetShipId(), false);
-    std::list<FTriggerMap::iterator>::iterator ActiveIt = ActiveTriggers.begin();
-    for (; ActiveIt != ActiveTriggers.end(); ++ActiveIt)
-        (*ActiveIt)->second.Condition->OnMissionEnd();
-    ReleaseRtcScripts();
-    FriendlyFireOffLabels.clear();
-    RandEncs.clear();
+    if ((m_PlayerState->GetShipID() & ID_VALUE_MASK) == 0)
+        pub::AI::LockManeuvers(m_PlayerState->GetShipID(), false);
+    std::list<TriggerMap::iterator>::iterator activeIt = m_ActiveTriggers.begin();
+    for (; activeIt != m_ActiveTriggers.end(); ++activeIt)
+        (*activeIt)->second.m_Condition->OnMissionEnd();
+    ReleaseRTCScripts();
+    m_FriendlyFireOffLabels.clear();
+    m_RandEncs.clear();
     // The global dialog map DAT_06fcf260 (TU28).
-    GMissionDialogs.erase(GMissionDialogs.begin(), GMissionDialogs.end());
+    g_MissionDialogs.erase(g_MissionDialogs.begin(), g_MissionDialogs.end());
     // The SpacePop clamps back to their defaults.
     SpacePopSetAttackClamp(0);
-    GMissionScanClamp = 0;
+    g_MissionScanClamp = 0;
     SpacePopSetEncounterEnabled(1);
     SpacePopSetPopulationEnabled(1);
     SpacePopClearExclusionSpheres();
     SpacePopSetHostileClamp(1);
-    if (FindContentPlayerState(PlayerId) != nullptr)
+    if (FindContentPlayerState(m_PlayerID) != nullptr)
     {
-        PlayerState->SetDockAccess(1, nullptr);
-        PlayerState->SetTradelaneAccess(1, nullptr);
-        pub::Audio::CancelMusic(PlayerId);
+        m_PlayerState->SetDockAccess(1, nullptr);
+        m_PlayerState->SetTradelaneAccess(1, nullptr);
+        pub::Audio::CancelMusic(m_PlayerID);
     }
-    Invulnerables.clear();
-    DecloakedNames.clear();
-    MarkObjNames.clear();
-    FMissionObject::EndMission();
+    m_Invulnerables.clear();
+    m_DecloakedNames.clear();
+    m_MarkObjNames.clear();
+    CMissionObject::EndMission();
 }
 
 // Inlined by FUN_06eb84c0 and the Act_* comm senders (insert FUN_06ed1d30).
-void FMissionScript::AddDialogCostume(Costume const* SpeakerCostume)
+void CMissionScript::AddDialogCostume(Costume const* speakerCostume)
 {
-    std::vector<Costume>::iterator It = DialogCostumes.begin();
-    for (; It != DialogCostumes.end(); ++It)
+    std::vector<Costume>::iterator it = m_DialogCostumes.begin();
+    for (; it != m_DialogCostumes.end(); ++it)
     {
-        if (*It == *SpeakerCostume) // Costume::operator==, FUN_06eb8ef0
+        if (*it == *speakerCostume) // Costume::operator==, FUN_06eb8ef0
             return;
     }
-    DialogCostumes.push_back(*SpeakerCostume);
+    m_DialogCostumes.push_back(*speakerCostume);
 }
 
 // FUN_06eb84c0.
-void FMissionScript::LoadMission(INI_Reader* Reader)
+void CMissionScript::LoadMission(INIReader* reader)
 {
-    FMissionObject::LoadMission(Reader);
-    Reader->reset();
-    while (Reader->read_header())
+    CMissionObject::LoadMission(reader);
+    reader->Reset();
+    while (reader->ReadHeader())
     {
-        if (Reader->is_header("Trigger"))
+        if (reader->IsHeader("Trigger"))
         {
-            LoadTriggerSection(Reader);
+            LoadTriggerSection(reader);
             continue;
         }
         // DAT_06fb43a0 = "NPC".
-        if (Reader->is_header("NPC"))
+        if (reader->IsHeader("NPC"))
         {
             // LoadMsnNpc = FUN_06f31470; a duplicate id keeps the first block.
-            FMsnNpc Npc;
-            ID_String Nickname;
-            Nickname.clear();
-            LoadMsnNpc(&Nickname, &Npc, Reader);
-            MissionNpcs.insert(std::map<unsigned int, FMsnNpc>::value_type(Nickname.Id, Npc));
+            MsnNpc npc;
+            IDString nickname;
+            nickname.Clear();
+            LoadMsnNpc(&nickname, &npc, reader);
+            m_MissionNpcs.insert(std::map<unsigned int, MsnNpc>::value_type(nickname.m_ID, npc));
             continue;
         }
-        if (!Reader->is_header("Dialog"))
+        if (!reader->IsHeader("Dialog"))
             continue;
 
         // Every "line" spoken to "Player": the speaker's costume goes into +0x31c.
-        while (Reader->read_value())
+        while (reader->ReadValue())
         {
-            if (!Reader->is_value("line"))
+            if (!reader->IsValue("line"))
                 continue;
-            if (_stricmp(Reader->get_value_string(1), "Player") != 0)
+            if (_stricmp(reader->GetValueString(1), "Player") != 0)
                 continue;
-            TString<0x30> Speaker;
-            Speaker.Length = 0;
-            Speaker.Data[0] = '\0';
-            Speaker = Reader->get_value_string(0);
-            Costume* const SpeakerCostume = GetMissionCostume(&Speaker);
-            if (SpeakerCostume == nullptr)
+            FixedString<0x30> speaker;
+            speaker.length = 0;
+            speaker.data[0] = '\0';
+            speaker = reader->GetValueString(0);
+            Costume* const speakerCostume = GetMissionCostume(&speaker);
+            if (speakerCostume == nullptr)
                 continue;
-            AddDialogCostume(SpeakerCostume);
+            AddDialogCostume(speakerCostume);
         }
     }
 }
@@ -921,233 +921,233 @@ void FMissionScript::LoadMission(INI_Reader* Reader)
 // FUN_06eb8f50. Every case ends either with the TU38 body (FUN_06f0f150) and the tail, or the
 // tail only; the tail runs the NN path and the nag objects unless the mission is ending, then
 // always vtbl +0x78.
-void FMissionScript::HandleMissionMessage(EMessage MessageId, void const* MessageParms)
+void CMissionScript::HandleMissionMessage(Message messageID, void const* messageParms)
 {
     // Nothing at all without a live player state.
-    if (FindContentPlayerState(PlayerId) == nullptr)
+    if (FindContentPlayerState(m_PlayerID) == nullptr)
         return;
 
-    unsigned int const* Parms = static_cast<unsigned int const*>(MessageParms);
-    EMessage EventId = MessageId;
-    bool bBaseBody = true;
+    unsigned int const* parms = static_cast<unsigned int const*>(messageParms);
+    Message eventID = messageID;
+    bool baseBody = true;
 
-    switch (MessageId)
+    switch (messageID)
     {
-    case EMessage::BaseEnter:
+    case Message::BASE_ENTER:
         // Parms {base, player}.
-        if (Parms[1] == PlayerId)
-            OnBaseEnter(Parms);
+        if (parms[1] == m_PlayerID)
+            OnBaseEnter(parms);
         break;
-    case EMessage::BaseExit:
-        if (Parms[1] == PlayerId)
-            OnBaseExit(Parms);
+    case Message::BASE_EXIT:
+        if (parms[1] == m_PlayerID)
+            OnBaseExit(parms);
         break;
-    case EMessage::CargoScanned:
-    case EMessage::CommComplete:
-    case EMessage::ObjectDamaged:
-    case EMessage::TradelaneEnter:
-    case EMessage::TradelaneExit:
-    case EMessage::RtcDone:
-    case EMessage::JumpInComplete:
-    case EMessage::LaunchComplete:
-    case EMessage::PlayerManeuver:
-    case EMessage::JumpgateAct:
-    case EMessage::NpcSystemExit:
-    case EMessage::EncounterLaunched:
-    case EMessage::RumorHeard:
-    case EMessage::TetherObject:
-        DispatchTriggerEvent(&EventId, MessageParms);
+    case Message::CARGO_SCANNED:
+    case Message::COMM_COMPLETE:
+    case Message::OBJECT_DAMAGED:
+    case Message::TRADELANE_ENTER:
+    case Message::TRADELANE_EXIT:
+    case Message::RTC_DONE:
+    case Message::JUMP_IN_COMPLETE:
+    case Message::LAUNCH_COMPLETE:
+    case Message::PLAYER_MANEUVER:
+    case Message::JUMPGATE_ACT:
+    case Message::NPC_SYSTEM_EXIT:
+    case Message::ENCOUNTER_LAUNCHED:
+    case Message::RUMOR_HEARD:
+    case Message::TETHER_OBJECT:
+        DispatchTriggerEvent(&eventID, messageParms);
         break;
-    case EMessage::PlayerSave:
+    case Message::PLAYER_SAVE:
     {
         // Parms {player, FILE*}; the TU38 body runs inside, only when the gate passes.
-        bBaseBody = false;
-        if (Parms[0] != PlayerId || !pub::SinglePlayer())
+        baseBody = false;
+        if (parms[0] != m_PlayerID || !pub::SinglePlayer())
             break;
-        FILE* File = reinterpret_cast<FILE*>((uintptr_t)Parms[1]);
-        fprintf(File, "\n[MissionState]\n");
-        SaveMissionState(File);
-        FMissionObject::HandleMissionMessage(MessageId, MessageParms);
-        fprintf(File, "\n[BStoryMissionDone]\n");
-        bTriggerSavePending = 0;
+        FILE* file = reinterpret_cast<FILE*>((uintptr_t)parms[1]);
+        fprintf(file, "\n[MissionState]\n");
+        SaveMissionState(file);
+        CMissionObject::HandleMissionMessage(messageID, messageParms);
+        fprintf(file, "\n[BStoryMissionDone]\n");
+        m_TriggerSavePending = 0;
         break;
     }
-    case EMessage::PlayerLoad:
+    case Message::PLAYER_LOAD:
     {
         // Parms {player, INI_Reader*}.
-        PlayerState = FindContentPlayerState(PlayerId);
-        if (PlayerState == nullptr)
+        m_PlayerState = FindContentPlayerState(m_PlayerID);
+        if (m_PlayerState == nullptr)
         {
-            bPendingDestroy = 1;
+            m_PendingDestroy = 1;
             SetPlayer(0);
         }
-        else if (Parms[0] == PlayerId)
+        else if (parms[0] == m_PlayerID)
         {
-            INI_Reader* Reader = reinterpret_cast<INI_Reader*>((uintptr_t)Parms[1]);
-            INI_Reader::State SavedState;
-            Reader->get_state(SavedState);
-            Reader->reset();
-            LoadMissionState(Reader);
-            Reader->set_state(SavedState);
+            INIReader* reader = reinterpret_cast<INIReader*>((uintptr_t)parms[1]);
+            INIReader::State savedState;
+            reader->GetState(savedState);
+            reader->Reset();
+            LoadMissionState(reader);
+            reader->SetState(savedState);
         }
         // The TU38 body only while a player state is live.
-        if (FindContentPlayerState(PlayerId) == nullptr)
-            bBaseBody = false;
+        if (FindContentPlayerState(m_PlayerID) == nullptr)
+            baseBody = false;
         break;
     }
-    case EMessage::PlayerLaunch:
-        if (Parms[0] == PlayerId)
-            DispatchTriggerEvent(&EventId, MessageParms);
+    case Message::PLAYER_LAUNCH:
+        if (parms[0] == m_PlayerID)
+            DispatchTriggerEvent(&eventID, messageParms);
         break;
-    case EMessage::PlayerLogin:
-    case EMessage::SystemLoaded:
-    case EMessage::LoadGame:
-        bBaseBody = false;
+    case Message::PLAYER_LOGIN:
+    case Message::SYSTEM_LOADED:
+    case Message::LOAD_GAME:
+        baseBody = false;
         break;
-    case EMessage::PlayerLogout:
+    case Message::PLAYER_LOGOUT:
     {
         // Drop every trigger.
-        ActiveTriggers.clear();
-        FTriggerMap::iterator TriggerIt = TriggerMap.begin();
-        for (; TriggerIt != TriggerMap.end(); ++TriggerIt)
-            TriggerIt->second.DeleteContents();
-        TriggerMap.clear();
-        PlayerState = FindContentPlayerState(PlayerId);
-        if (PlayerState == nullptr)
+        m_ActiveTriggers.clear();
+        TriggerMap::iterator triggerIt = m_TriggerMap.begin();
+        for (; triggerIt != m_TriggerMap.end(); ++triggerIt)
+            triggerIt->second.DeleteContents();
+        m_TriggerMap.clear();
+        m_PlayerState = FindContentPlayerState(m_PlayerID);
+        if (m_PlayerState == nullptr)
         {
-            bPendingDestroy = 1;
+            m_PendingDestroy = 1;
             SetPlayer(0);
-            bBaseBody = false;
+            baseBody = false;
         }
         break;
     }
-    case EMessage::LootAcquired:
+    case Message::LOOT_ACQUIRED:
     {
         // The trigger event, then word parms+8 into the loot record's +0xf8.
-        DispatchTriggerEvent(&EventId, MessageParms);
-        FMissionLoot* Found = FindLootById(Parms);
-        if (Found != nullptr)
-            Found->SubObjId = static_cast<FLootAcquiredEvent const*>(MessageParms)->SubObjId;
+        DispatchTriggerEvent(&eventID, messageParms);
+        MissionLoot* found = FindLootByID(parms);
+        if (found != nullptr)
+            found->m_SubObjID = static_cast<FLootAcquiredEvent const*>(messageParms)->subObjID;
         break;
     }
-    case EMessage::GFObjSelect:
-        if (PlayerId == Parms[1])
-            OnCharacterSelect(Parms);
+    case Message::GF_OBJ_SELECT:
+        if (m_PlayerID == parms[1])
+            OnCharacterSelect(parms);
         break;
-    case EMessage::Heartbeat:
+    case Message::HEARTBEAT:
     {
         // Event 0x20 gets a local copy of dt, event 0x1011 no parms, the TU38 body the real
         // parms.
-        float DeltaSeconds = *static_cast<float const*>(MessageParms);
-        ElapsedTime = DeltaSeconds + ElapsedTime;
-        TickTimers(DeltaSeconds);
-        DispatchTriggerEvent(&EventId, &DeltaSeconds);
-        EventId = EMessage::TetherObject;
-        DispatchTriggerEvent(&EventId, nullptr);
+        float deltaSeconds = *static_cast<float const*>(messageParms);
+        m_ElapsedTime = deltaSeconds + m_ElapsedTime;
+        TickTimers(deltaSeconds);
+        DispatchTriggerEvent(&eventID, &deltaSeconds);
+        eventID = Message::TETHER_OBJECT;
+        DispatchTriggerEvent(&eventID, nullptr);
         break;
     }
-    case EMessage::AbortMission:
+    case Message::ABORT_MISSION:
         // The TU38 body first.
-        FMissionObject::HandleMissionMessage(MessageId, MessageParms);
-        OnAbortMission(Parms);
-        bBaseBody = false;
+        CMissionObject::HandleMissionMessage(messageID, messageParms);
+        OnAbortMission(parms);
+        baseBody = false;
         break;
-    case EMessage::LocationEnter:
+    case Message::LOCATION_ENTER:
         // The location enter on the player's base is remembered.
-        if (PlayerId == Parms[1] && FindContentPlayerState(PlayerId) != nullptr)
+        if (m_PlayerID == parms[1] && FindContentPlayerState(m_PlayerID) != nullptr)
         {
-            if (PlayerState->GetBaseRecord() != nullptr)
-                CurrentLocationId = Parms[0];
-            DispatchTriggerEvent(&EventId, MessageParms);
+            if (m_PlayerState->GetBaseRecord() != nullptr)
+                m_CurrentLocationID = parms[0];
+            DispatchTriggerEvent(&eventID, messageParms);
         }
         break;
-    case EMessage::LocationExit:
-        if (PlayerId == Parms[1])
-            OnLocationExit(Parms);
+    case Message::LOCATION_EXIT:
+        if (m_PlayerID == parms[1])
+            OnLocationExit(parms);
         break;
-    case EMessage::MissionResponse:
-        if (Parms[3] == PlayerId && Parms[0] == ControllerId)
-            OnOfferResponse(MessageParms);
+    case Message::MISSION_RESPONSE:
+        if (parms[3] == m_PlayerID && parms[0] == m_ControllerID)
+            OnOfferResponse(messageParms);
         break;
-    case EMessage::PopUpDialog:
+    case Message::POP_UP_DIALOG:
         // The answer to the reputation pop-up.
-        if (Parms[0] == PlayerId)
+        if (parms[0] == m_PlayerID)
         {
-            if (bRepPopUpShown != 0)
+            if (m_RepPopUpShown != 0)
             {
-                if ((Parms[1] & 1) != 0)
+                if ((parms[1] & 1) != 0)
                 {
-                    int PlayerRep = -1;
-                    pub::Player::GetRep(PlayerId, PlayerRep);
-                    std::vector<unsigned int>::iterator GroupIt = RepPopUpGroups.begin();
-                    for (; GroupIt != RepPopUpGroups.end(); ++GroupIt)
-                        pub::Reputation::SetReputation(PlayerRep, *GroupIt, 0.6f);
-                    bRepPopUpArmed = 0;
+                    int playerRep = -1;
+                    pub::Player::GetRep(m_PlayerID, playerRep);
+                    std::vector<unsigned int>::iterator groupIt = m_RepPopUpGroups.begin();
+                    for (; groupIt != m_RepPopUpGroups.end(); ++groupIt)
+                        pub::Reputation::SetReputation(playerRep, *groupIt, 0.6f);
+                    m_RepPopUpArmed = 0;
                 }
-                bRepPopUpShown = 0;
+                m_RepPopUpShown = 0;
             }
-            DispatchTriggerEvent(&EventId, MessageParms);
+            DispatchTriggerEvent(&eventID, messageParms);
         }
         break;
-    case EMessage::SpaceEnter:
+    case Message::SPACE_ENTER:
         // The TU38 body first.
-        FMissionObject::HandleMissionMessage(MessageId, MessageParms);
-        if (Parms[1] == PlayerId)
-            OnSpaceEnter(Parms);
-        bBaseBody = false;
+        CMissionObject::HandleMissionMessage(messageID, messageParms);
+        if (parms[1] == m_PlayerID)
+            OnSpaceEnter(parms);
+        baseBody = false;
         break;
-    case EMessage::SpaceExit:
+    case Message::SPACE_EXIT:
         // The TU38 body first.
-        FMissionObject::HandleMissionMessage(MessageId, MessageParms);
-        if (Parms[1] == PlayerId)
-            DispatchTriggerEvent(&EventId, MessageParms);
-        bBaseBody = false;
+        CMissionObject::HandleMissionMessage(messageID, messageParms);
+        if (parms[1] == m_PlayerID)
+            DispatchTriggerEvent(&eventID, messageParms);
+        baseBody = false;
         break;
-    case EMessage::ObjectDestroyed:
-        OnObjectDestroyed(Parms);
+    case Message::OBJECT_DESTROYED:
+        OnObjectDestroyed(parms);
         break;
-    case EMessage::SystemExit:
-        if (Parms[2] == PlayerId)
-            DispatchTriggerEvent(&EventId, MessageParms);
+    case Message::SYSTEM_EXIT:
+        if (parms[2] == m_PlayerID)
+            DispatchTriggerEvent(&eventID, messageParms);
         break;
-    case EMessage::SystemEnter:
+    case Message::SYSTEM_ENTER:
         // The TU38 body first.
-        FMissionObject::HandleMissionMessage(MessageId, MessageParms);
-        OnSystemEnter(Parms);
-        OnSystemEnterPopUp(Parms);
-        bBaseBody = false;
+        CMissionObject::HandleMissionMessage(messageID, messageParms);
+        OnSystemEnter(parms);
+        OnSystemEnterPopUp(parms);
+        baseBody = false;
         break;
-    case EMessage::MissionStart:
+    case Message::MISSION_START:
         ActivateInitialMissionTriggers(this);
-        bBaseBody = false;
+        baseBody = false;
         break;
-    case EMessage::DamageReputation:
-        if (FindContentPlayerState(PlayerId) != nullptr
-            && PlayerState->GetLiveMission() == ControllerId)
-            CheckFriendlyFire(Parms);
-        bBaseBody = false;
+    case Message::DAMAGE_REPUTATION:
+        if (FindContentPlayerState(m_PlayerID) != nullptr
+            && m_PlayerState->GetLiveMission() == m_ControllerID)
+            CheckFriendlyFire(parms);
+        baseBody = false;
         break;
-    case EMessage::Msg0x1006:
-        if (Parms[1] == 0)
+    case Message::Msg0x1006:
+        if (parms[1] == 0)
         {
-            if (Parms[2] == 1)
-                StateMessageId = 0x5462;
+            if (parms[2] == 1)
+                m_StateMessageID = 0x5462;
             else
-                StateMessageId = Parms[2];
+                m_StateMessageID = parms[2];
         }
         break;
-    case EMessage::PlayerMissionChanged:
-        OnPlayerMissionChanged(Parms);
+    case Message::PLAYER_MISSION_CHANGED:
+        OnPlayerMissionChanged(parms);
         break;
-    case EMessage::NpcShipCreated:
+    case Message::NPC_SHIP_CREATED:
     {
-        FContentNpcShip* const* NpcParms = static_cast<FContentNpcShip* const*>(MessageParms);
-        FContentNpcShip* Npc = *NpcParms;
-        if (Npc->ControllerId == ControllerId)
+        CContentNpcShip* const* npcParms = static_cast<CContentNpcShip* const*>(messageParms);
+        CContentNpcShip* npc = *npcParms;
+        if (npc->m_ControllerID == m_ControllerID)
         {
-            RegisterNpc(NpcParms);
-            SubmitNpcPersonality(Npc, 0);
-            DispatchTriggerEvent(&EventId, MessageParms);
+            RegisterNpc(npcParms);
+            SubmitNpcPersonality(npc, 0);
+            DispatchTriggerEvent(&eventID, messageParms);
         }
         break;
     }
@@ -1156,684 +1156,684 @@ void FMissionScript::HandleMissionMessage(EMessage MessageId, void const* Messag
         break;
     }
 
-    if (bBaseBody)
-        FMissionObject::HandleMissionMessage(MessageId, MessageParms);
+    if (baseBody)
+        CMissionObject::HandleMissionMessage(messageID, messageParms);
 
     // The tail.
-    if (bPendingDestroy == 0)
+    if (m_PendingDestroy == 0)
     {
-        if (bNeedsObjectiveRenumber == 0 && NnPath.bActive != 0
-            && (PlayerState->GetLiveMission() == ControllerId
-                || (PlayerState->GetLiveMission() & GIdValueMask) == 0))
-            NnPath.HandleMessage(MessageId, MessageParms);
-        DispatchNagMessage(MessageId, MessageParms);
+        if (m_NeedsObjectiveRenumber == 0 && m_NNPath.m_Active != 0
+            && (m_PlayerState->GetLiveMission() == m_ControllerID
+                || (m_PlayerState->GetLiveMission() & ID_VALUE_MASK) == 0))
+            m_NNPath.HandleMessage(messageID, messageParms);
+        DispatchNagMessage(messageID, messageParms);
     }
     ApplyDesiredMissionState();
 }
 
 // FUN_06eb9dc0.
-void FMissionScript::OnBaseEnter(unsigned int const* Parms)
+void CMissionScript::OnBaseEnter(unsigned int const* parms)
 {
     // Every RTC script not yet started is started.
-    std::list<FMissionRtc>::iterator ScriptIt = RtcScripts.begin();
-    for (; ScriptIt != RtcScripts.end(); ++ScriptIt)
+    std::list<MissionRTC>::iterator scriptIt = m_RTCScripts.begin();
+    for (; scriptIt != m_RTCScripts.end(); ++scriptIt)
     {
-        if (ScriptIt->BarSceneHandle == -1)
-            StartRtcScript(&*ScriptIt);
+        if (scriptIt->barSceneHandle == -1)
+            StartRTCScript(&*scriptIt);
     }
     // Every ambient scene of this base is created.
-    std::list<FMissionAmbientScene>::iterator SceneIt = AmbientScenes.begin();
-    for (; SceneIt != AmbientScenes.end(); ++SceneIt)
+    std::list<MissionAmbientScene>::iterator sceneIt = m_AmbientScenes.begin();
+    for (; sceneIt != m_AmbientScenes.end(); ++sceneIt)
     {
-        if (SceneIt->BaseId != Parms[0])
+        if (sceneIt->baseID != parms[0])
             continue;
-        AmbientScriptDescription Desc;
-        Desc.RoomId = SceneIt->RoomId;
-        Desc.ScriptId = 1;
-        Desc.Flags = 0;
-        Desc.Name = SceneIt->Path.Data;
-        Desc.Filter = PlayerId;
-        SceneIt->Handle = (int)pub::GF::AmbientScriptCreate(Desc);
+        AmbientScriptDescription desc;
+        desc.roomID = sceneIt->roomID;
+        desc.scriptID = 1;
+        desc.flags = 0;
+        desc.name = sceneIt->path.data;
+        desc.filter = m_PlayerID;
+        sceneIt->handle = (int)pub::GF::AmbientScriptCreate(desc);
     }
-    if (bNeedsObjectiveRenumber != 0)
+    if (m_NeedsObjectiveRenumber != 0)
     {
         RenumberAllObjectives();
-        bNeedsObjectiveRenumber = 0;
+        m_NeedsObjectiveRenumber = 0;
     }
-    else if (NnPath.bActive != 0)
+    else if (m_NNPath.m_Active != 0)
     {
-        NnPath.Rebuild();
-        NnPath.SendObjectives(false, false);
+        m_NNPath.Rebuild();
+        m_NNPath.SendObjectives(false, false);
     }
-    EMessage EventId = EMessage::BaseEnter;
-    DispatchTriggerEvent(&EventId, Parms);
+    Message eventID = Message::BASE_ENTER;
+    DispatchTriggerEvent(&eventID, parms);
 }
 
 // FUN_06eb9ef0.
-void FMissionScript::OnBaseExit(unsigned int const* Parms)
+void CMissionScript::OnBaseExit(unsigned int const* parms)
 {
     // The scripts are only walked with a base record (FUN_06eac0c0).
-    FContentBase* Base = FindContentBaseInfo(Parms);
-    if (Base != nullptr)
+    CContentBase* base = FindContentBaseInfo(parms);
+    if (base != nullptr)
     {
-        std::list<FMissionRtc>::iterator It = RtcScripts.begin();
-        while (It != RtcScripts.end())
+        std::list<MissionRTC>::iterator it = m_RTCScripts.begin();
+        while (it != m_RTCScripts.end())
         {
-            if (It->Encounter != nullptr)
+            if (it->encounter != nullptr)
             {
                 // The handle is not tested for -1 here.
-                Base->RemoveBarScene(It->BarSceneHandle, nullptr);
-                It->BarSceneHandle = -1;
-                delete It->Encounter;
-                It->Encounter = nullptr;
+                base->RemoveBarScene(it->barSceneHandle, nullptr);
+                it->barSceneHandle = -1;
+                delete it->encounter;
+                it->encounter = nullptr;
             }
-            if (It->bFinished != 0)
-                It = RtcScripts.erase(It);
+            if (it->finished != 0)
+                it = m_RTCScripts.erase(it);
             else
-                ++It;
+                ++it;
         }
     }
-    std::list<FMissionAmbientScene>::iterator SceneIt = AmbientScenes.begin();
-    for (; SceneIt != AmbientScenes.end(); ++SceneIt)
+    std::list<MissionAmbientScene>::iterator sceneIt = m_AmbientScenes.begin();
+    for (; sceneIt != m_AmbientScenes.end(); ++sceneIt)
     {
-        if (SceneIt->Handle != -1)
+        if (sceneIt->handle != -1)
         {
-            unsigned long Handle = (unsigned long)SceneIt->Handle;
-            pub::GF::AmbientScriptDestroy(&Handle);
-            SceneIt->Handle = -1;
+            unsigned long handle = (unsigned long)sceneIt->handle;
+            pub::GF::AmbientScriptDestroy(&handle);
+            sceneIt->handle = -1;
         }
     }
-    EMessage EventId = EMessage::BaseExit;
-    DispatchTriggerEvent(&EventId, Parms);
+    Message eventID = Message::BASE_EXIT;
+    DispatchTriggerEvent(&eventID, parms);
 }
 
 // FUN_06eba350.
-void FMissionScript::OnCharacterSelect(unsigned int const* Parms)
+void CMissionScript::OnCharacterSelect(unsigned int const* parms)
 {
-    std::list<FMissionRtc>::iterator It = RtcScripts.begin();
-    for (; It != RtcScripts.end(); ++It)
+    std::list<MissionRTC>::iterator it = m_RTCScripts.begin();
+    for (; it != m_RTCScripts.end(); ++it)
     {
-        if (It->bFinished != 0 || It->bRepeatable != 0)
+        if (it->finished != 0 || it->repeatable != 0)
             continue;
-        if (FindContentPlayerState(PlayerId) == nullptr)
+        if (FindContentPlayerState(m_PlayerID) == nullptr)
             continue;
-        if (It->Encounter == nullptr)
+        if (it->encounter == nullptr)
             continue;
         // The selected character (*parms) of the script's role finishes the script.
-        FContentBase* const Base = PlayerState->GetBaseRecord();
-        if (Base == nullptr)
+        CContentBase* const base = m_PlayerState->GetBaseRecord();
+        if (base == nullptr)
             continue;
-        FBaseRoomState* const Room = Base->FindRoomState(&CurrentLocationId);
-        if (Room == nullptr)
+        BaseRoomState* const room = base->FindRoomState(&m_CurrentLocationID);
+        if (room == nullptr)
             continue;
-        FBarCharacterList::iterator Character;
-        if (!Room->FindCharacter(GetFirstRtcRole(It->Encounter), PlayerId, &Character))
+        BarCharacterList::iterator character;
+        if (!room->FindCharacter(GetFirstRTCRole(it->encounter), m_PlayerID, &character))
             continue;
-        if (Character->CharacterId != *Parms)
+        if (character->m_CharacterID != *parms)
             continue;
-        Character->SetBehavior((unsigned long)(-1));
-        It->bFinished = 1;
+        character->SetBehavior((unsigned long)(-1));
+        it->finished = 1;
     }
-    EMessage EventId = EMessage::GFObjSelect;
-    DispatchTriggerEvent(&EventId, Parms);
+    Message eventID = Message::GF_OBJ_SELECT;
+    DispatchTriggerEvent(&eventID, parms);
 }
 
 // FUN_06eba530.
-void FMissionScript::OnLocationExit(unsigned int const* Parms)
+void CMissionScript::OnLocationExit(unsigned int const* parms)
 {
-    if (FindContentPlayerState(PlayerId) == nullptr)
+    if (FindContentPlayerState(m_PlayerID) == nullptr)
         return;
-    FContentBase* Base = PlayerState->GetBaseRecord();
-    if (Base != nullptr)
+    CContentBase* base = m_PlayerState->GetBaseRecord();
+    if (base != nullptr)
     {
         // The roles of the unfinished scripts of this location are kept.
-        unsigned int const LocationId = *Parms;
-        std::vector<FRtcScriptRole> KeepRoles;
-        std::list<FMissionRtc>::iterator It = RtcScripts.begin();
-        for (; It != RtcScripts.end(); ++It)
+        unsigned int const locationID = *parms;
+        std::vector<RTCScriptRole> keepRoles;
+        std::list<MissionRTC>::iterator it = m_RTCScripts.begin();
+        for (; it != m_RTCScripts.end(); ++it)
         {
-            if (It->bFinished != 0 || It->Encounter == nullptr)
+            if (it->finished != 0 || it->encounter == nullptr)
                 continue;
-            if (It->Encounter->LocationId != LocationId)
+            if (it->encounter->m_LocationID != locationID)
                 continue;
-            std::vector<FRtcScriptRole>::const_iterator Role = It->Encounter->Roles.begin();
-            for (; Role != It->Encounter->Roles.end(); ++Role)
-                KeepRoles.push_back(*Role);
+            std::vector<RTCScriptRole>::const_iterator role = it->encounter->m_Roles.begin();
+            for (; role != it->encounter->m_Roles.end(); ++role)
+                keepRoles.push_back(*role);
         }
         // Every finished script with an object is released, sparing the kept roles.
-        It = RtcScripts.begin();
-        while (It != RtcScripts.end())
+        it = m_RTCScripts.begin();
+        while (it != m_RTCScripts.end())
         {
-            if (It->bFinished != 1 || It->Encounter == nullptr)
+            if (it->finished != 1 || it->encounter == nullptr)
             {
-                ++It;
+                ++it;
                 continue;
             }
-            Base->RemoveBarScene(It->BarSceneHandle, &KeepRoles);
-            It->BarSceneHandle = -1;
-            delete It->Encounter;
-            It->Encounter = nullptr;
-            It = RtcScripts.erase(It);
+            base->RemoveBarScene(it->barSceneHandle, &keepRoles);
+            it->barSceneHandle = -1;
+            delete it->encounter;
+            it->encounter = nullptr;
+            it = m_RTCScripts.erase(it);
         }
     }
-    EMessage EventId = EMessage::LocationExit;
-    DispatchTriggerEvent(&EventId, Parms);
+    Message eventID = Message::LOCATION_EXIT;
+    DispatchTriggerEvent(&eventID, parms);
 }
 
 // FUN_06eba030.
-void FMissionScript::OnOfferResponse(void const* MessageParms)
+void CMissionScript::OnOfferResponse(void const* messageParms)
 {
-    EMessage EventId = EMessage::MissionResponse;
-    unsigned char const* ParmsBytes = static_cast<unsigned char const*>(MessageParms);
-    if (ParmsBytes[8] == 0 || FindContentPlayerState(PlayerId) == nullptr)
+    Message eventID = Message::MISSION_RESPONSE;
+    unsigned char const* parmsBytes = static_cast<unsigned char const*>(messageParms);
+    if (parmsBytes[8] == 0 || FindContentPlayerState(m_PlayerID) == nullptr)
     {
-        DispatchTriggerEvent(&EventId, MessageParms);
+        DispatchTriggerEvent(&eventID, messageParms);
         return;
     }
     // An empty FmtStr shown with type 10, broadcast.
     {
-        FmtStr EmptyMsg;
-        pub::Player::DisplayMissionMessage(PlayerId, EmptyMsg,
+        FmtStr emptyMsg;
+        pub::Player::DisplayMissionMessage(m_PlayerID, emptyMsg,
                                            MISSION_MSG_PRUNE_HISTORY, true);
     }
-    DispatchTriggerEvent(&EventId, MessageParms);
-    if (StoryEvents != nullptr)
-        StoryEvents->OnMissionEvent(STORY_MISSION_EVENT_JOINED, (unsigned int)CampaignSlotSucceed, ControllerId);
+    DispatchTriggerEvent(&eventID, messageParms);
+    if (m_StoryEvents != nullptr)
+        m_StoryEvents->OnMissionEvent(STORY_MISSION_EVENT_JOINED, (unsigned int)m_CampaignSlotSucceed, m_ControllerID);
     // Another live mission of the player is destroyed and left.
-    unsigned int const LiveMission = PlayerState->GetLiveMission();
-    if ((LiveMission & GIdValueMask) != 0 && LiveMission != ControllerId)
+    unsigned int const liveMission = m_PlayerState->GetLiveMission();
+    if ((liveMission & ID_VALUE_MASK) != 0 && liveMission != m_ControllerID)
     {
-        pub::Controller::Destroy(LiveMission);
-        PlayerState->EndLiveMission(LiveMission, VNPC_MISSION_ABORTED, true);
+        pub::Controller::Destroy(liveMission);
+        m_PlayerState->EndLiveMission(liveMission, VNPC_MISSION_ABORTED, true);
     }
-    bRepPopUpShown = 0;
-    bRepPopUpArmed = 0;
-    RepPopUpSystemId = 0;
-    RepPopUpGroups.clear();
+    m_RepPopUpShown = 0;
+    m_RepPopUpArmed = 0;
+    m_RepPopUpSystemID = 0;
+    m_RepPopUpGroups.clear();
     SpacePopSetAttackClamp(1);
     SpacePopSetEncounterEnabled(0);
-    GMissionScanClamp = 1;
+    g_MissionScanClamp = 1;
     // The group joins this mission (FUN_06f488b0).
-    ID_String NoVnpc;
-    NoVnpc.clear();
-    PlayerState->JoinMissionAsGroup(ControllerId, 0, &NoVnpc, true, AcceptedObjectiveIds);
+    IDString noVnpc;
+    noVnpc.Clear();
+    m_PlayerState->JoinMissionAsGroup(m_ControllerID, 0, &noVnpc, true, m_AcceptedObjectiveIDs);
 }
 
 // FUN_06eba720.
-void FMissionScript::OnSpaceEnter(unsigned int const* Parms)
+void CMissionScript::OnSpaceEnter(unsigned int const* parms)
 {
-    if (Parms[1] != PlayerId)
+    if (parms[1] != m_PlayerID)
         return;
     // A CostumeHint per dialog costume (Costume's inline operator= copies `count` accessories).
-    std::vector<Costume>::iterator It = DialogCostumes.begin();
-    for (; It != DialogCostumes.end(); ++It)
+    std::vector<Costume>::iterator it = m_DialogCostumes.begin();
+    for (; it != m_DialogCostumes.end(); ++it)
     {
-        CostumeHint Hint;
-        Hint.Cost.PartIds[0] = It->PartIds[0];
-        Hint.Cost.PartIds[1] = It->PartIds[1];
-        Hint.Cost.PartIds[2] = It->PartIds[2];
-        Hint.Cost.PartIds[3] = It->PartIds[3];
-        Hint.Cost.AccessoryCount = It->AccessoryCount;
-        for (int Index = 0; Index < (int)It->AccessoryCount; ++Index)
-            Hint.Cost.AccessoryIds[Index] = It->AccessoryIds[Index];
-        pub::Player::LoadHint(PlayerId, &Hint);
+        CCostumeHint hint;
+        hint.m_Cost.m_PartIDs[0] = it->m_PartIDs[0];
+        hint.m_Cost.m_PartIDs[1] = it->m_PartIDs[1];
+        hint.m_Cost.m_PartIDs[2] = it->m_PartIDs[2];
+        hint.m_Cost.m_PartIDs[3] = it->m_PartIDs[3];
+        hint.m_Cost.m_AccessoryCount = it->m_AccessoryCount;
+        for (int index = 0; index < (int)it->m_AccessoryCount; ++index)
+            hint.m_Cost.m_AccessoryIDs[index] = it->m_AccessoryIDs[index];
+        pub::Player::LoadHint(m_PlayerID, &hint);
     }
-    EMessage EventId = EMessage::SpaceEnter;
-    DispatchTriggerEvent(&EventId, Parms);
-    if (NnPath.bActive == 0)
+    Message eventID = Message::SPACE_ENTER;
+    DispatchTriggerEvent(&eventID, parms);
+    if (m_NNPath.m_Active == 0)
     {
         RenumberAllObjectives();
     }
     else
     {
-        NnPath.Rebuild();
+        m_NNPath.Rebuild();
         HideAllObjectives();
-        NnPath.SendObjectives(false, false);
+        m_NNPath.SendObjectives(false, false);
     }
-    bNeedsObjectiveRenumber = 0;
+    m_NeedsObjectiveRenumber = 0;
 }
 
 // FUN_06ebaae0.
-void FMissionScript::OnObjectDestroyed(unsigned int const* Parms)
+void CMissionScript::OnObjectDestroyed(unsigned int const* parms)
 {
-    EMessage EventId = EMessage::ObjectDestroyed;
-    DispatchTriggerEvent(&EventId, Parms);
+    Message eventID = Message::OBJECT_DESTROYED;
+    DispatchTriggerEvent(&eventID, parms);
     // The first friendly-fire label naming the destroyed object is dropped.
-    std::list<TString<0x30>>::iterator It = FriendlyFireOffLabels.begin();
-    for (; It != FriendlyFireOffLabels.end(); ++It)
+    std::list<FixedString<0x30>>::iterator it = m_FriendlyFireOffLabels.begin();
+    for (; it != m_FriendlyFireOffLabels.end(); ++it)
     {
-        if (GetLabelObjectId(&*It) == Parms[0])
+        if (GetLabelObjectID(&*it) == parms[0])
         {
-            FriendlyFireOffLabels.erase(It);
+            m_FriendlyFireOffLabels.erase(it);
             break;
         }
     }
-    if (!IsPlayerDead(PlayerId) && FindContentPlayerState(PlayerId) != nullptr
-        && PlayerState->ShipObject == nullptr)
-        bPendingDestroy = 1;
+    if (!IsPlayerDead(m_PlayerID) && FindContentPlayerState(m_PlayerID) != nullptr
+        && m_PlayerState->m_ShipObject == nullptr)
+        m_PendingDestroy = 1;
 }
 
 // FUN_06eba860.
-void FMissionScript::OnSystemEnter(unsigned int const* Parms)
+void CMissionScript::OnSystemEnter(unsigned int const* parms)
 {
-    if (Parms[2] != PlayerId || FindContentPlayerState(PlayerId) == nullptr)
+    if (parms[2] != m_PlayerID || FindContentPlayerState(m_PlayerID) == nullptr)
         return;
-    EMessage EventId = EMessage::SystemEnter;
-    DispatchTriggerEvent(&EventId, Parms);
-    FContentPlayerShip* const Ship = PlayerState->ShipObject;
-    if (Ship == nullptr)
+    Message eventID = Message::SYSTEM_ENTER;
+    DispatchTriggerEvent(&eventID, parms);
+    CContentPlayerShip* const ship = m_PlayerState->m_ShipObject;
+    if (ship == nullptr)
         return;
     // Event 0x100f with {ship id, parms[0], parms[3] or 0}.
-    unsigned int NpcEnterParms[3];
-    NpcEnterParms[0] = Ship->SpaceObjId;
-    NpcEnterParms[1] = Parms[0];
-    NpcEnterParms[2] = (Parms[1] & GIdValueMask) != 0 ? Parms[3] : 0;
-    EventId = EMessage::NpcSystemEnter;
-    DispatchTriggerEvent(&EventId, NpcEnterParms);
+    unsigned int npcEnterParms[3];
+    npcEnterParms[0] = ship->m_SpaceObjID;
+    npcEnterParms[1] = parms[0];
+    npcEnterParms[2] = (parms[1] & ID_VALUE_MASK) != 0 ? parms[3] : 0;
+    eventID = Message::NPC_SYSTEM_ENTER;
+    DispatchTriggerEvent(&eventID, npcEnterParms);
 }
 
 // FUN_06eba1f0.
-void FMissionScript::OnSystemEnterPopUp(unsigned int const* Parms)
+void CMissionScript::OnSystemEnterPopUp(unsigned int const* parms)
 {
-    if (bRepPopUpArmed == 0 || Parms[0] != RepPopUpSystemId || Parms[2] != PlayerId)
+    if (m_RepPopUpArmed == 0 || parms[0] != m_RepPopUpSystemID || parms[2] != m_PlayerID)
         return;
-    FmtStr Title;
-    Title.begin_mad_lib(0x54c4);
-    Title.end_mad_lib();
-    FmtStr Text;
-    Text.begin_mad_lib(0x54c5);
-    Text.end_mad_lib();
-    pub::Player::PopUpDialog(PlayerId, Title, Text, 5);
-    bRepPopUpShown = 1;
+    FmtStr title;
+    title.BeginMadLib(0x54c4);
+    title.EndMadLib();
+    FmtStr text;
+    text.BeginMadLib(0x54c5);
+    text.EndMadLib();
+    pub::Player::PopUpDialog(m_PlayerID, title, text, 5);
+    m_RepPopUpShown = 1;
 }
 
 // FUN_06eb9cd0.
-void FMissionScript::OnAbortMission(unsigned int const* Parms)
+void CMissionScript::OnAbortMission(unsigned int const* parms)
 {
-    if (FindContentPlayerState(PlayerId) == nullptr)
+    if (FindContentPlayerState(m_PlayerID) == nullptr)
         return;
-    if (Parms[0] != PlayerId)
+    if (parms[0] != m_PlayerID)
         return;
-    if (PlayerState->GetLiveMission() != ControllerId)
+    if (m_PlayerState->GetLiveMission() != m_ControllerID)
         return;
-    FmtStr MissionMsg;
-    MissionMsg.begin_mad_lib(StateMessageId);
-    MissionMsg.end_mad_lib();
-    pub::Player::DisplayMissionMessage(PlayerId, MissionMsg, MISSION_MSG_FAILURE, true);
-    bPendingDestroy = 1;
+    FmtStr missionMsg;
+    missionMsg.BeginMadLib(m_StateMessageID);
+    missionMsg.EndMadLib();
+    pub::Player::DisplayMissionMessage(m_PlayerID, missionMsg, MISSION_MSG_FAILURE, true);
+    m_PendingDestroy = 1;
 }
 
 // FUN_06eb99a0: parms {kind, ship, victim}.
-void FMissionScript::CheckFriendlyFire(unsigned int const* Parms)
+void CMissionScript::CheckFriendlyFire(unsigned int const* parms)
 {
-    if (FindContentPlayerState(PlayerId) == nullptr)
+    if (FindContentPlayerState(m_PlayerID) == nullptr)
         return;
-    FContentPlayerShip* const Ship = PlayerState->ShipObject;
-    if (Ship == nullptr)
+    CContentPlayerShip* const ship = m_PlayerState->m_ShipObject;
+    if (ship == nullptr)
         return;
-    if (Parms[1] != Ship->SpaceObjId || Parms[0] != 1)
+    if (parms[1] != ship->m_SpaceObjID || parms[0] != 1)
         return;
     // A victim named by a friendly-fire label is excused.
-    std::list<TString<0x30>>::iterator It = FriendlyFireOffLabels.begin();
-    for (; It != FriendlyFireOffLabels.end(); ++It)
+    std::list<FixedString<0x30>>::iterator it = m_FriendlyFireOffLabels.begin();
+    for (; it != m_FriendlyFireOffLabels.end(); ++it)
     {
-        if (GetLabelObjectId(&*It) == Parms[2])
+        if (GetLabelObjectID(&*it) == parms[2])
             return;
     }
-    int VictimRep = 0;
-    int ShipRep;
-    float Attitude = 0.0f;
-    pub::SpaceObj::GetRep(Parms[2], VictimRep);
-    pub::SpaceObj::GetRep(Parms[1], ShipRep);
-    pub::Reputation::GetAttitude(VictimRep, ShipRep, Attitude);
+    int victimRep = 0;
+    int shipRep;
+    float attitude = 0.0f;
+    pub::SpaceObj::GetRep(parms[2], victimRep);
+    pub::SpaceObj::GetRep(parms[1], shipRep);
+    pub::Reputation::GetAttitude(victimRep, shipRep, attitude);
     // DAT_06fb4668 (0.2f).
-    if (Attitude > 0.2f)
+    if (attitude > 0.2f)
     {
-        SetDesiredMissionState(G_MissionStateFail, 0x5460);
+        SetDesiredMissionState(MISSION_STATE_FAIL, 0x5460);
         return;
     }
     // DAT_06fb4660 (-0.2f); unordered does not fail.
-    if (Attitude >= -0.2f)
-        SetDesiredMissionState(G_MissionStateFail, 0x5463);
+    if (attitude >= -0.2f)
+        SetDesiredMissionState(MISSION_STATE_FAIL, 0x5463);
 }
 
 // FUN_06eba8f0.
-void FMissionScript::OnPlayerMissionChanged(unsigned int const* Parms)
+void CMissionScript::OnPlayerMissionChanged(unsigned int const* parms)
 {
-    if (FindContentPlayerState(PlayerId) != nullptr && PlayerState->ShipObject != nullptr
-        && Parms[0] != ControllerId)
+    if (FindContentPlayerState(m_PlayerID) != nullptr && m_PlayerState->m_ShipObject != nullptr
+        && parms[0] != m_ControllerID)
     {
-        FMissionRtc Restart;
+        MissionRTC restart;
         // The first unfinished script with a mission text (+0x2c) is restarted, while the
         // player has a base.
-        std::list<FMissionRtc>::iterator It = RtcScripts.begin();
-        for (; It != RtcScripts.end(); ++It)
+        std::list<MissionRTC>::iterator it = m_RTCScripts.begin();
+        for (; it != m_RTCScripts.end(); ++it)
         {
-            if (It->Encounter == nullptr || It->Encounter->MissionTextId == 0 ||
-                It->bFinished != 0)
+            if (it->encounter == nullptr || it->encounter->m_MissionTextID == 0 ||
+                it->finished != 0)
             {
                 continue;
             }
-            FContentBase* const Base = PlayerState->GetBaseRecord();
-            if (Base == nullptr)
+            CContentBase* const base = m_PlayerState->GetBaseRecord();
+            if (base == nullptr)
                 continue;
-            size_t PathLength = strlen(It->Path);
-            if (PathLength >= 0x80)
-                PathLength = 0x7f;
-            memcpy(Restart.Path, It->Path, PathLength);
-            Restart.Path[PathLength] = '\0';
-            Restart.PathLength = (unsigned int)PathLength;
-            Restart.bRepeatable = It->bRepeatable;
-            Base->RemoveBarScene(It->BarSceneHandle, nullptr);
-            It->BarSceneHandle = -1;
-            delete It->Encounter;
-            It->Encounter = nullptr;
-            RtcScripts.erase(It);
+            size_t pathLength = strlen(it->path);
+            if (pathLength >= 0x80)
+                pathLength = 0x7f;
+            memcpy(restart.path, it->path, pathLength);
+            restart.path[pathLength] = '\0';
+            restart.pathLength = (unsigned int)pathLength;
+            restart.repeatable = it->repeatable;
+            base->RemoveBarScene(it->barSceneHandle, nullptr);
+            it->barSceneHandle = -1;
+            delete it->encounter;
+            it->encounter = nullptr;
+            m_RTCScripts.erase(it);
             break;
         }
-        if (Restart.PathLength != 0)
+        if (restart.pathLength != 0)
         {
-            StartRtcScript(&Restart);
-            RtcScripts.push_back(Restart);
+            StartRTCScript(&restart);
+            m_RTCScripts.push_back(restart);
         }
     }
     // With *parms == 0 the player's first objective is resent with its type or-ed with 0x30.
     // The first objective is not null-tested.
-    if (Parms[0] != 0)
+    if (parms[0] != 0)
         return;
-    FMissionPlayer* Player = FindPlayer(PlayerId);
-    if (Player == nullptr)
+    CMissionPlayer* player = FindPlayer(m_PlayerID);
+    if (player == nullptr)
         return;
-    FMissionObjective* First = Player->Objectives.GetFront();
-    unsigned int const SavedType = First->Objective.Type;
-    First->Objective.Type = SavedType | 0x30;
-    Player->SetForceResendObjectives(true);
-    Player->SendObjectives();
-    Player->SetForceResendObjectives(false);
-    First->Objective.Type = SavedType;
+    CMissionObjective* first = player->m_Objectives.GetFront();
+    unsigned int const savedType = first->m_Objective.type;
+    first->m_Objective.type = savedType | 0x30;
+    player->SetForceResendObjectives(true);
+    player->SendObjectives();
+    player->SetForceResendObjectives(false);
+    first->m_Objective.type = savedType;
 }
 
 // FUN_06ebabb0. The player state is not null-tested.
-void FMissionScript::SaveMissionState(FILE* File)
+void CMissionScript::SaveMissionState(FILE* file)
 {
-    fprintf(File, "mission_accepted = %d\n", PlayerState->GetLiveMission() == ControllerId ? 1 : 0);
+    fprintf(file, "mission_accepted = %d\n", m_PlayerState->GetLiveMission() == m_ControllerID ? 1 : 0);
     // DAT_06fd1c78.
-    fprintf(File, GSpacePopAttackClamp == 1 ? "att_clamp = true\n" : "att_clamp = false\n");
-    fprintf(File, SpacePopGetEncounterEnabled() == 1 ? "tradelane_attacks = true\n"
+    fprintf(file, g_SpacePopAttackClamp == 1 ? "att_clamp = true\n" : "att_clamp = false\n");
+    fprintf(file, SpacePopGetEncounterEnabled() == 1 ? "tradelane_attacks = true\n"
                                                       : "tradelane_attacks = false\n");
-    fprintf(File, GMissionScanClamp == 1 ? "scan_clamp = true\n" : "scan_clamp = false\n");
-    fprintf(File, ContentIsGcsClampEnabled() ? "gcs_clamp = true\n" : "gcs_clamp = false\n");
-    fprintf(File, SpacePopGetHostileClamp() == 1 ? "hostile_clamp = true\n"
+    fprintf(file, g_MissionScanClamp == 1 ? "scan_clamp = true\n" : "scan_clamp = false\n");
+    fprintf(file, ContentIsGcsClampEnabled() ? "gcs_clamp = true\n" : "gcs_clamp = false\n");
+    fprintf(file, SpacePopGetHostileClamp() == 1 ? "hostile_clamp = true\n"
                                                   : "hostile_clamp = false \n");
-    fprintf(File, SpacePopGetPopulationEnabled() != 0 ? "random_pop = true\n"
+    fprintf(file, SpacePopGetPopulationEnabled() != 0 ? "random_pop = true\n"
                                                        : "random_pop = false\n");
-    fprintf(File, "msn_offer = %d\n", MissionOffer.MadLibId);
-    fprintf(File, "msn_title = %d\n", MissionTitle.MadLibId);
-    if (NnPath.bActive != 0)
-        NnPath.Save(File);
-    if (bTriggerSavePending != 0)
+    fprintf(file, "msn_offer = %d\n", m_MissionOffer.m_MadLibID);
+    fprintf(file, "msn_title = %d\n", m_MissionTitle.m_MadLibID);
+    if (m_NNPath.m_Active != 0)
+        m_NNPath.Save(file);
+    if (m_TriggerSavePending != 0)
     {
-        fprintf(File, "\n[TriggerSave]\n");
-        fprintf(File, "trigger = %u\n", SaveTriggerId);
+        fprintf(file, "\n[TriggerSave]\n");
+        fprintf(file, "trigger = %u\n", m_SaveTriggerID);
         return;
     }
-    std::list<FMissionRtc>::iterator ScriptIt = RtcScripts.begin();
-    for (; ScriptIt != RtcScripts.end(); ++ScriptIt)
+    std::list<MissionRTC>::iterator scriptIt = m_RTCScripts.begin();
+    for (; scriptIt != m_RTCScripts.end(); ++scriptIt)
     {
-        if (ScriptIt->bFinished != 0)
+        if (scriptIt->finished != 0)
             continue;
-        fprintf(File, "rtc = %s, %s\n", ScriptIt->Path, ScriptIt->bRepeatable != 0 ? "true" : "false");
+        fprintf(file, "rtc = %s, %s\n", scriptIt->path, scriptIt->repeatable != 0 ? "true" : "false");
     }
-    std::list<FMissionAmbientScene>::iterator SceneIt = AmbientScenes.begin();
-    for (; SceneIt != AmbientScenes.end(); ++SceneIt)
-        fprintf(File, "ambi_scene = %s, %u, %u\n", SceneIt->Path.Data, SceneIt->RoomId,
-                SceneIt->BaseId);
-    std::list<TString<0x30>>::iterator LabelIt = FriendlyFireOffLabels.begin();
-    for (; LabelIt != FriendlyFireOffLabels.end(); ++LabelIt)
-        fprintf(File, "friendly_fire_excused = %s\n", LabelIt->Data);
-    fprintf(File, "story_cue = %d\n", StoryCue);
+    std::list<MissionAmbientScene>::iterator sceneIt = m_AmbientScenes.begin();
+    for (; sceneIt != m_AmbientScenes.end(); ++sceneIt)
+        fprintf(file, "ambi_scene = %s, %u, %u\n", sceneIt->path.data, sceneIt->roomID,
+                sceneIt->baseID);
+    std::list<FixedString<0x30>>::iterator labelIt = m_FriendlyFireOffLabels.begin();
+    for (; labelIt != m_FriendlyFireOffLabels.end(); ++labelIt)
+        fprintf(file, "friendly_fire_excused = %s\n", labelIt->data);
+    fprintf(file, "story_cue = %d\n", m_StoryCue);
     // A [TriggerSave] per active trigger with its condition's Save (slot 5, +0x14).
-    std::list<FTriggerMap::iterator>::iterator ActiveIt = ActiveTriggers.begin();
-    for (; ActiveIt != ActiveTriggers.end(); ++ActiveIt)
+    std::list<TriggerMap::iterator>::iterator activeIt = m_ActiveTriggers.begin();
+    for (; activeIt != m_ActiveTriggers.end(); ++activeIt)
     {
-        fprintf(File, "\n[TriggerSave]\n");
-        fprintf(File, "trigger = %u\n", (*ActiveIt)->first);
-        (*ActiveIt)->second.Condition->Save(File);
+        fprintf(file, "\n[TriggerSave]\n");
+        fprintf(file, "trigger = %u\n", (*activeIt)->first);
+        (*activeIt)->second.m_Condition->Save(file);
     }
 }
 
 // FUN_06ebae10. Four local flags: [MissionState] seen (the [NNObjective]
 // gate), the RTC list released, the active triggers dropped, the objectives cleared. The
 // header loop ends at [BStoryMissionDone]; any other header is skipped.
-void FMissionScript::LoadMissionState(INI_Reader* Reader)
+void CMissionScript::LoadMissionState(INIReader* reader)
 {
-    bool bMissionStateSeen = false;
-    bool bRtcReleased = false;
-    bool bTriggersDropped = false;
-    bool bObjectivesCleared = false;
-    while (Reader->read_header())
+    bool missionStateSeen = false;
+    bool rtcReleased = false;
+    bool triggersDropped = false;
+    bool objectivesCleared = false;
+    while (reader->ReadHeader())
     {
-        if (Reader->is_header("MissionState"))
+        if (reader->IsHeader("MissionState"))
         {
-            bNeedsObjectiveRenumber = 1;
-            bMissionStateSeen = true;
-            while (Reader->read_value())
+            m_NeedsObjectiveRenumber = 1;
+            missionStateSeen = true;
+            while (reader->ReadValue())
             {
-                if (Reader->is_value("rtc"))
+                if (reader->IsValue("rtc"))
                 {
                     // The first "rtc" releases the started scripts.
-                    if (!bRtcReleased)
-                        ReleaseRtcScripts();
-                    FMissionRtc Script;
-                    TString<0x80> Path;
-                    Path = Reader->get_value_string(0);
-                    Script.PathLength = Path.Length;
-                    memcpy(Script.Path, Path.Data, Path.Length + 1);
-                    Script.bRepeatable = Reader->get_value_bool(1) ? 1 : 0;
-                    RtcScripts.push_back(Script);
-                    bRtcReleased = true;
+                    if (!rtcReleased)
+                        ReleaseRTCScripts();
+                    MissionRTC script;
+                    FixedString<0x80> path;
+                    path = reader->GetValueString(0);
+                    script.pathLength = path.length;
+                    memcpy(script.path, path.data, path.length + 1);
+                    script.repeatable = reader->GetValueBool(1) ? 1 : 0;
+                    m_RTCScripts.push_back(script);
+                    rtcReleased = true;
                     continue;
                 }
-                if (Reader->is_value("ambi_scene"))
+                if (reader->IsValue("ambi_scene"))
                 {
                     // Retail also fills an AmbientScriptDescription on the stack that is never
                     // passed anywhere.
-                    FMissionAmbientScene Scene;
-                    Scene.Path.Length = 0;
-                    Scene.Path.Data[0] = '\0';
-                    Scene.Handle = -1;
-                    Scene.RoomId = 0;
-                    Scene.BaseId = 0;
-                    Scene.Path = Reader->get_value_string(0);
-                    Scene.RoomId = (unsigned int)Reader->get_value_int(1);
-                    Scene.BaseId = (unsigned int)Reader->get_value_int(2);
-                    AmbientScenes.push_back(Scene);
+                    MissionAmbientScene scene;
+                    scene.path.length = 0;
+                    scene.path.data[0] = '\0';
+                    scene.handle = -1;
+                    scene.roomID = 0;
+                    scene.baseID = 0;
+                    scene.path = reader->GetValueString(0);
+                    scene.roomID = (unsigned int)reader->GetValueInt(1);
+                    scene.baseID = (unsigned int)reader->GetValueInt(2);
+                    m_AmbientScenes.push_back(scene);
                     continue;
                 }
-                if (Reader->is_value("friendly_fire_excused"))
+                if (reader->IsValue("friendly_fire_excused"))
                 {
-                    TString<0x30> Label;
-                    Label = Reader->get_value_string(0);
-                    FriendlyFireOffLabels.push_back(Label);
+                    FixedString<0x30> label;
+                    label = reader->GetValueString(0);
+                    m_FriendlyFireOffLabels.push_back(label);
                     continue;
                 }
-                if (Reader->is_value("mission_accepted"))
+                if (reader->IsValue("mission_accepted"))
                 {
-                    if (Reader->get_value_bool(0) != true)
+                    if (reader->GetValueBool(0) != true)
                         continue;
-                    if (FindContentPlayerState(PlayerId) == nullptr)
+                    if (FindContentPlayerState(m_PlayerID) == nullptr)
                         continue;
-                    ID_String ObjectiveIds;
-                    ObjectiveIds.clear();
-                    PlayerState->JoinMissionAsGroup(ControllerId, 0, &ObjectiveIds, false, 0);
-                    if (StoryEvents != nullptr)
-                        StoryEvents->OnMissionEvent(STORY_MISSION_EVENT_JOINED, (unsigned int)CampaignSlotSucceed,
-                                                    ControllerId);
+                    IDString objectiveIDs;
+                    objectiveIDs.Clear();
+                    m_PlayerState->JoinMissionAsGroup(m_ControllerID, 0, &objectiveIDs, false, 0);
+                    if (m_StoryEvents != nullptr)
+                        m_StoryEvents->OnMissionEvent(STORY_MISSION_EVENT_JOINED, (unsigned int)m_CampaignSlotSucceed,
+                                                    m_ControllerID);
                     continue;
                 }
-                if (Reader->is_value("att_clamp"))
+                if (reader->IsValue("att_clamp"))
                 {
                     // DAT_06fd1c78 in place.
-                    GSpacePopAttackClamp = Reader->get_value_bool(0) ? 1 : 0;
+                    g_SpacePopAttackClamp = reader->GetValueBool(0) ? 1 : 0;
                     continue;
                 }
-                if (Reader->is_value("tradelane_attacks"))
+                if (reader->IsValue("tradelane_attacks"))
                 {
-                    SpacePopSetEncounterEnabled(Reader->get_value_bool(0) ? 1 : 0); // FUN_06f5a820
+                    SpacePopSetEncounterEnabled(reader->GetValueBool(0) ? 1 : 0); // FUN_06f5a820
                     continue;
                 }
-                if (Reader->is_value("scan_clamp"))
+                if (reader->IsValue("scan_clamp"))
                 {
-                    GMissionScanClamp = Reader->get_value_bool(0) ? 1 : 0;
+                    g_MissionScanClamp = reader->GetValueBool(0) ? 1 : 0;
                     continue;
                 }
-                if (Reader->is_value("gcs_clamp"))
+                if (reader->IsValue("gcs_clamp"))
                 {
-                    SpacePopSetGcsClampEnabled(Reader->get_value_bool(0) ? 1 : 0); // FUN_06f5cf60
+                    SpacePopSetGcsClampEnabled(reader->GetValueBool(0) ? 1 : 0); // FUN_06f5cf60
                     continue;
                 }
-                if (Reader->is_value("random_pop"))
+                if (reader->IsValue("random_pop"))
                 {
-                    SpacePopSetPopulationEnabled(Reader->get_value_bool(0) ? 1 : 0); // FUN_06f5a800
+                    SpacePopSetPopulationEnabled(reader->GetValueBool(0) ? 1 : 0); // FUN_06f5a800
                     continue;
                 }
-                if (Reader->is_value("hostile_clamp"))
+                if (reader->IsValue("hostile_clamp"))
                 {
-                    SpacePopSetHostileClamp(Reader->get_value_bool(0) ? 1 : 0); // FUN_06f5a7b0
+                    SpacePopSetHostileClamp(reader->GetValueBool(0) ? 1 : 0); // FUN_06f5a7b0
                     continue;
                 }
                 // A non-zero id rebuilds the offer / title mad lib (i0 is read again).
-                FmtStr* MadLib = nullptr;
-                if (Reader->is_value("msn_offer"))
+                FmtStr* madLib = nullptr;
+                if (reader->IsValue("msn_offer"))
                 {
-                    if (Reader->get_value_int(0) != 0)
-                        MadLib = &MissionOffer;
+                    if (reader->GetValueInt(0) != 0)
+                        madLib = &m_MissionOffer;
                 }
-                else if (Reader->is_value("msn_title"))
+                else if (reader->IsValue("msn_title"))
                 {
-                    if (Reader->get_value_int(0) != 0)
-                        MadLib = &MissionTitle;
+                    if (reader->GetValueInt(0) != 0)
+                        madLib = &m_MissionTitle;
                 }
-                else if (Reader->is_value("nnpath"))
+                else if (reader->IsValue("nnpath"))
                 {
                     HideAllObjectives();
-                    NnPath.Load(Reader, this);
+                    m_NNPath.Load(reader, this);
                     continue;
                 }
-                if (MadLib == nullptr)
+                if (madLib == nullptr)
                     continue;
 
-                MadLib->destroy();
-                MadLib->Head = nullptr;
-                MadLib->MadLibId = 0;
-                for (int Index = 0; Index < FmtStr::KindCount; ++Index)
-                    MadLib->ValueIndex[Index] = 0;
-                MadLib->begin_mad_lib((unsigned int)Reader->get_value_int(0));
-                MadLib->end_mad_lib();
+                madLib->Destroy();
+                madLib->m_Head = nullptr;
+                madLib->m_MadLibID = 0;
+                for (int index = 0; index < FmtStr::KIND_COUNT; ++index)
+                    madLib->m_ValueIndex[index] = 0;
+                madLib->BeginMadLib((unsigned int)reader->GetValueInt(0));
+                madLib->EndMadLib();
             }
             continue;
         }
-        if (Reader->is_header("TriggerSave"))
+        if (reader->IsHeader("TriggerSave"))
         {
-            while (Reader->read_value())
+            while (reader->ReadValue())
             {
-                if (!Reader->is_value("trigger"))
+                if (!reader->IsValue("trigger"))
                     continue;
                 // The first "trigger" drops the active list (the triggers' states untouched),
                 // +0x1e4 and +0x1d0.
-                if (!bTriggersDropped)
+                if (!triggersDropped)
                 {
-                    ActiveTriggers.clear();
-                    InitiallyActive.clear();
-                    PendingActivations.clear();
+                    m_ActiveTriggers.clear();
+                    m_InitiallyActive.clear();
+                    m_PendingActivations.clear();
                 }
                 // {i0, i0} unique into +0x1e4 (activated by message 0x1000). The key is the
                 // second read, the value the first.
-                unsigned int const FirstRead = (unsigned int)Reader->get_value_int(0);
-                unsigned int const SecondRead = (unsigned int)Reader->get_value_int(0);
-                InitiallyActive.insert(
-                    std::map<unsigned int, unsigned int>::value_type(SecondRead, FirstRead));
+                unsigned int const firstRead = (unsigned int)reader->GetValueInt(0);
+                unsigned int const secondRead = (unsigned int)reader->GetValueInt(0);
+                m_InitiallyActive.insert(
+                    std::map<unsigned int, unsigned int>::value_type(secondRead, firstRead));
                 // Every trigger with id i0 (read a third time) loads its condition (slot 6).
-                unsigned int const TriggerId = (unsigned int)Reader->get_value_int(0);
-                FTriggerMap::iterator It = TriggerMap.begin();
-                for (; It != TriggerMap.end(); ++It)
+                unsigned int const triggerID = (unsigned int)reader->GetValueInt(0);
+                TriggerMap::iterator it = m_TriggerMap.begin();
+                for (; it != m_TriggerMap.end(); ++it)
                 {
-                    if (It->first == TriggerId)
-                        It->second.Condition->Load(Reader);
+                    if (it->first == triggerID)
+                        it->second.m_Condition->Load(reader);
                 }
-                bTriggersDropped = true;
+                triggersDropped = true;
             }
             continue;
         }
-        if (Reader->is_header("NNObjective") && bMissionStateSeen)
+        if (reader->IsHeader("NNObjective") && missionStateSeen)
         {
             // The first one clears every objective. GetFirstPlayer() is not null-tested.
-            if (!bObjectivesCleared)
+            if (!objectivesCleared)
             {
                 ClearObjectives();
-                bObjectivesCleared = true;
+                objectivesCleared = true;
             }
-            LoadNNObjective(Reader, this, &GetFirstPlayer()->Objectives);
+            LoadNNObjective(reader, this, &GetFirstPlayer()->m_Objectives);
             continue;
         }
-        if (Reader->is_header("BStoryMissionDone"))
+        if (reader->IsHeader("BStoryMissionDone"))
             return;
     }
 }
 
 // FUN_06ebb620 (stdcall, no this); case 0x1010 passes (*parms, 0).
-void FMissionScript::SubmitNpcPersonality(FContentNpcShip* Npc, int Mode)
+void CMissionScript::SubmitNpcPersonality(CContentNpcShip* npc, int mode)
 {
-    if (Npc == nullptr)
+    if (npc == nullptr)
         return;
-    unsigned int const Flid = Npc->SpaceObjId;
-    pub::AI::Personality LocalPersonality;
-    if (!pub::AI::get_personality(Flid, LocalPersonality))
+    unsigned int const flid = npc->m_SpaceObjID;
+    pub::AI::Personality localPersonality;
+    if (!pub::AI::GetPersonality(flid, localPersonality))
         return;
-    if (Mode == 0)
+    if (mode == 0)
     {
-        LocalPersonality.JobParams.RangeThreshold = 0;
-        LocalPersonality.JobParams.SceneToughnessThreshold = 4;
-        LocalPersonality.JobParams.LootPreference = 0;
-        LocalPersonality.JobParams.FleeSceneThreatStyle = 4;
-        LocalPersonality.JobParams.FleeWhenHullDamagedPercent = 0;
-        LocalPersonality.JobParams.bFleeWhenLeaderFleesStyle = 0;
-        LocalPersonality.JobParams.bFleeNoWeaponsStyle = 0;
+        localPersonality.m_JobParams.rangeThreshold = 0;
+        localPersonality.m_JobParams.sceneToughnessThreshold = 4;
+        localPersonality.m_JobParams.lootPreference = 0;
+        localPersonality.m_JobParams.fleeSceneThreatStyle = 4;
+        localPersonality.m_JobParams.fleeWhenHullDamagedPercent = 0;
+        localPersonality.m_JobParams.fleeWhenLeaderFleesStyle = 0;
+        localPersonality.m_JobParams.fleeNoWeaponsStyle = 0;
     }
-    else if (Mode == 1)
+    else if (mode == 1)
     {
         // The job fields come from the ship's own pilot or, when that is empty, from the
         // pilot of its npcships entry (FUN_06f324d0).
-        pub::AI::Personality PilotPersonality;
-        ID_String PilotId = Npc->PilotId;
-        bool bLoaded = false;
-        if (PilotId.IsEmpty())
+        pub::AI::Personality pilotPersonality;
+        IDString pilotID = npc->m_PilotID;
+        bool loaded = false;
+        if (pilotID.IsEmpty())
         {
-            FNpcShipArch* const Arch = FindNpcShipArchByShip(Npc->ShipArchId, &GNpcShipArchs);
-            if (Arch != nullptr)
-                bLoaded = GetPilotPersonality(&Arch->Pilot.Id, &PilotPersonality);
+            NpcShipArch* const arch = FindNpcShipArchByShip(npc->m_ShipArchID, &g_NpcShipArchs);
+            if (arch != nullptr)
+                loaded = GetPilotPersonality(&arch->m_Pilot.m_ID, &pilotPersonality);
         }
         else
         {
-            bLoaded = GetPilotPersonality(&PilotId.Id, &PilotPersonality);
+            loaded = GetPilotPersonality(&pilotID.m_ID, &pilotPersonality);
         }
-        if (bLoaded)
+        if (loaded)
         {
-            LocalPersonality.JobParams.FleeSceneThreatStyle = PilotPersonality.JobParams.FleeSceneThreatStyle;
-            LocalPersonality.JobParams.FleeWhenHullDamagedPercent = PilotPersonality.JobParams.FleeWhenHullDamagedPercent;
-            LocalPersonality.JobParams.bFleeWhenLeaderFleesStyle = PilotPersonality.JobParams.bFleeWhenLeaderFleesStyle;
-            LocalPersonality.JobParams.bFleeNoWeaponsStyle = PilotPersonality.JobParams.bFleeNoWeaponsStyle;
-            LocalPersonality.JobParams.SceneToughnessThreshold = PilotPersonality.JobParams.SceneToughnessThreshold;
-            LocalPersonality.JobParams.RangeThreshold = PilotPersonality.JobParams.RangeThreshold;
-            LocalPersonality.JobParams.LootPreference = PilotPersonality.JobParams.LootPreference;
+            localPersonality.m_JobParams.fleeSceneThreatStyle = pilotPersonality.m_JobParams.fleeSceneThreatStyle;
+            localPersonality.m_JobParams.fleeWhenHullDamagedPercent = pilotPersonality.m_JobParams.fleeWhenHullDamagedPercent;
+            localPersonality.m_JobParams.fleeWhenLeaderFleesStyle = pilotPersonality.m_JobParams.fleeWhenLeaderFleesStyle;
+            localPersonality.m_JobParams.fleeNoWeaponsStyle = pilotPersonality.m_JobParams.fleeNoWeaponsStyle;
+            localPersonality.m_JobParams.sceneToughnessThreshold = pilotPersonality.m_JobParams.sceneToughnessThreshold;
+            localPersonality.m_JobParams.rangeThreshold = pilotPersonality.m_JobParams.rangeThreshold;
+            localPersonality.m_JobParams.lootPreference = pilotPersonality.m_JobParams.lootPreference;
         }
     }
-    pub::AI::SetPersonalityParams Params;
-    Params.bSetPersonality = 1;
-    Params.Value = LocalPersonality;
-    Params.StateGraphId = pub::AI::get_state_graph_id(Flid);
+    pub::AI::CSetPersonalityParams params;
+    params.m_SetPersonality = 1;
+    params.m_Value = localPersonality;
+    params.m_StateGraphID = pub::AI::GetStateGraphID(flid);
     // npc +0x174 (ContentCallback) and +0x118 (DirectiveCallback).
-    Params.ContentCallbackObject = static_cast<pub::AI::ContentCallback*>(Npc);
-    Params.DirectiveCallbackObject = static_cast<pub::AI::DirectiveCallback*>(Npc);
-    pub::AI::SubmitState(Flid, &Params);
+    params.m_ContentCallbackObject = static_cast<pub::AI::CContentCallback*>(npc);
+    params.m_DirectiveCallbackObject = static_cast<pub::AI::CDirectiveCallback*>(npc);
+    pub::AI::SubmitState(flid, &params);
 }

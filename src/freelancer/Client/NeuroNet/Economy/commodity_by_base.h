@@ -35,54 +35,54 @@
 #include <string>
 #include <vector>
 
-class UiScroll;
+class CUIScroll;
 
 // One row of DAT_0066dabc (0xc bytes).
-struct FCommodityByBaseRow
+struct CommodityByBaseRow
 {
-    unsigned SpaceObjectId; // +0x00 the base's space object (IBase vt+0x5c)
-    int Price;              // +0x04 ftol of the market price, or of GoodInfo::Price
-    bool bBaseSells;        // +0x08 ids 0x3e5 " - Base Sells this Item"
+    unsigned spaceObjectID; // +0x00 the base's space object (IBase vt+0x5c)
+    int price;              // +0x04 ftol of the market price, or of GoodInfo::Price
+    bool baseSells;        // +0x08 ids 0x3e5 " - Base Sells this Item"
 };
 
-extern std::vector<FCommodityByBaseRow> G_CommodityByBaseRows;         // DAT_0066dabc
-extern std::map<unsigned, std::wstring> G_CommodityByBaseBaseNames;    // DAT_0066daa4
-extern std::map<unsigned, std::wstring> G_CommodityByBaseSystemNames;  // DAT_0066da90
+extern std::vector<CommodityByBaseRow> g_CommodityByBaseRows;         // DAT_0066dabc
+extern std::map<unsigned, std::wstring> g_CommodityByBaseBaseNames;    // DAT_0066daa4
+extern std::map<unsigned, std::wstring> g_CommodityByBaseSystemNames;  // DAT_0066da90
 
 // FUN_004a2310 (cdecl) -- false for ids 0 and for the ten base-name ids 0x3fc27, 0x3fc2e,
 // 0x3fc28, 0xeb41, 0xeb3f, 0x300ea, 0x30052, 0x3009c, 0x3009d, 0x300bf; true otherwise.
-bool IsCommodityByBaseListedName(int Ids);
+bool IsCommodityByBaseListedName(int ids);
 
 // FUN_0046f6d0 (cdecl) -- empty the three tables, then one row for every base whose space
 // object the player knows (visit flag 4), with the price of ArchId's good there.
-void BuildCommodityByBaseRows(unsigned ArchId);
+void BuildCommodityByBaseRows(unsigned archID);
 
-// The sort columns of the commodity-by-base list (NnCommodityByBase::SortColumn, the column
-// title buttons PriceTitle / BaseTitle / SystemTitle / BuySellTitle).
-enum ECommodityByBaseColumn
+// The sort columns of the commodity-by-base list (CNNCommodityByBase::m_SortColumn, the column
+// title buttons m_PriceTitle / m_BaseTitle / m_SystemTitle / m_BuySellTitle).
+enum CommodityByBaseColumn
 {
-    kCommodityColumnPrice = 1,
-    kCommodityColumnBase = 2,
-    kCommodityColumnSystem = 3,
-    kCommodityColumnBuySell = 4
+    COMMODITY_COLUMN_PRICE = 1,
+    COMMODITY_COLUMN_BASE = 2,
+    COMMODITY_COLUMN_SYSTEM = 3,
+    COMMODITY_COLUMN_BUY_SELL = 4
 };
 
 // FUN_00470040 (cdecl) -- bubble-sort the rows by Column: 1 price (high first) then base
 // name, 2 base name, 3 system name then price then base name, 4 base-sells first then price;
 // any other value leaves the rows as they are.
-void SortCommodityByBaseRows(int Column);
+void SortCommodityByBaseRows(int column);
 
 // FUN_004704d0 (cdecl) -- the info card's trade report for ArchId: rebuild the rows, sort
 // them by price, and append one "\n<price> <base>, <system>[ sells][ best]" line per row.
-void AppendCommodityTradeReport(RenderDisplayList* Card, unsigned ArchId);
+void AppendCommodityTradeReport(RenderDisplayList* card, unsigned archID);
 
-// One visible line of the window: four TextControls ("ItemName" style), 0x10 bytes.
-struct FCommodityByBaseRowControls
+// One visible line of the window: four TextControls ("m_ItemName" style), 0x10 bytes.
+struct CommodityByBaseRowControls
 {
-    WinControl* Price;   // +0x0 "CommodityByBasePrice%d"
-    WinControl* BuySell; // +0x4 "CommodityByBuySellPrice%d"
-    WinControl* Base;    // +0x8 "CommodityByBaseBase%d"
-    WinControl* System;  // +0xc "CommodityByBaseSystem%d"
+    CWinControl* price;   // +0x0 "CommodityByBasePrice%d"
+    CWinControl* buySell; // +0x4 "CommodityByBuySellPrice%d"
+    CWinControl* base;    // +0x8 "CommodityByBaseBase%d"
+    CWinControl* system;  // +0xc "CommodityByBaseSystem%d"
 };
 
 // Retail NN_CommodityByBase (RTTI .?AVNN_CommodityByBase@@ : WinControl, Event::Handler).
@@ -92,50 +92,50 @@ struct FCommodityByBaseRowControls
 //
 // vftable 0x005d027c (45 slots), scalar deleting dtor FUN_00470850. IDataViewOwner face +0x7c
 // vftable 0x005d026c; Event::Handler face +0x32c vftable 0x005d0264.
-class NnCommodityByBase : public WinControl, public EventHandler
+class CNNCommodityByBase : public CWinControl, public CEventHandler
 {
 public:
     // Inlined into FUN_00470790; no member is written before Create.
-    NnCommodityByBase();
+    CNNCommodityByBase();
     // FUN_00470870 -- only the base destructors.
-    ~NnCommodityByBase() override;
+    ~CNNCommodityByBase() override;
 
     // slot 9 FUN_0046ef80 (RET 8) -- build the table for the archetype in Data.
-    bool Create(Win3D* NewParent, void* Data) override;
+    bool Create(CWin3D* newParent, void* data) override;
     // slot 11 LAB_0046fd20 -- close when the window may not stand, else update the children
     // and colour the column titles and the rows under the mouse.
     void Update() override;
     // slot 42 LAB_0046f550 (RET 0xc) -- the scroll bar (0x3e) and the clicks (0x26 / 0x3e).
-    intptr_t SetProperty(int Msg, uintptr_t A, uintptr_t B) override;
+    intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
 
     // Event::Handler face FUN_0046ffe0 (RET 4) -- event 0xf closes the window.
-    bool OnEvent(unsigned MsgId) override;
+    bool OnEvent(unsigned msgID) override;
 
-    // FUN_0046fa80 -- fill the 13 visible lines from FirstRow and set up the scroll bar.
+    // FUN_0046fa80 -- fill the 13 visible lines from m_FirstRow and set up the scroll bar.
     void RefreshRows();
 
-    unsigned ArchId;                      // +0x330 Create's Data
-    WinControl* CloseButton;              // +0x334 "CommodityByBaseCloseButton"
-    WinControl* PriceTitle;               // +0x338 "CommodityByBasePriceTitle"   (column 1)
-    WinControl* BaseTitle;                // +0x33c "CommodityByBaseBaseTitle"    (column 2)
-    WinControl* SystemTitle;              // +0x340 "CommodityByBaseSystemTitle"  (column 3)
-    WinControl* BuySellTitle;             // +0x344 "CommodityByBaseBuySellTitle" (column 4)
-    UiScroll* Scroll;                     // +0x348 "CommodityByBaseScroll"
-    int SortColumn;                       // +0x34c
-    int FirstRow;                         // +0x350
-    FCommodityByBaseRowControls Rows[13]; // +0x354
+    unsigned m_ArchID;                      // +0x330 Create's Data
+    CWinControl* m_CloseButton;              // +0x334 "CommodityByBaseCloseButton"
+    CWinControl* m_PriceTitle;               // +0x338 "CommodityByBasePriceTitle"   (column 1)
+    CWinControl* m_BaseTitle;                // +0x33c "CommodityByBaseBaseTitle"    (column 2)
+    CWinControl* m_SystemTitle;              // +0x340 "CommodityByBaseSystemTitle"  (column 3)
+    CWinControl* m_BuySellTitle;             // +0x344 "CommodityByBaseBuySellTitle" (column 4)
+    CUIScroll* m_Scroll;                     // +0x348 "CommodityByBaseScroll"
+    int m_SortColumn;                       // +0x34c
+    int m_FirstRow;                         // +0x350
+    CommodityByBaseRowControls m_Rows[13]; // +0x354
 
 private:
     // The close sequence of the close button, a row click, Update and OnEvent: every child tree
     // (FUN_0043d2a0), slot 10 Destroy, then the scalar deleting destructor.
     void Close();
 
-    NnCommodityByBase(NnCommodityByBase const&) = delete;
-    NnCommodityByBase& operator=(NnCommodityByBase const&) = delete;
+    CNNCommodityByBase(CNNCommodityByBase const&) = delete;
+    CNNCommodityByBase& operator=(CNNCommodityByBase const&) = delete;
 };
 
-static_assert(sizeof(NnCommodityByBase) == 0x424,
+static_assert(sizeof(CNNCommodityByBase) == 0x424,
               "retail NN_CommodityByBase is 0x424 bytes (operator_new 0x004707a8)");
-static_assert(offsetof(NnCommodityByBase, ArchId) == 0x330, "NN_CommodityByBase +0x330");
-static_assert(offsetof(NnCommodityByBase, Scroll) == 0x348, "NN_CommodityByBase +0x348");
-static_assert(offsetof(NnCommodityByBase, Rows) == 0x354, "NN_CommodityByBase +0x354");
+static_assert(offsetof(CNNCommodityByBase, m_ArchID) == 0x330, "NN_CommodityByBase +0x330");
+static_assert(offsetof(CNNCommodityByBase, m_Scroll) == 0x348, "NN_CommodityByBase +0x348");
+static_assert(offsetof(CNNCommodityByBase, m_Rows) == 0x354, "NN_CommodityByBase +0x354");

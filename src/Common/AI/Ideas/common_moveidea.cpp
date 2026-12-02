@@ -16,7 +16,7 @@
 #include "common_iface.h"     // IObjInspect / IObjRW / IBehaviorManager / ObjRwFromWatchable
 #include "common_pathfind.h"  // PathfindManager (IBehaviorManager::Pathfind)
 #include "common_systemmanager.h" // SystemManager / ThrustManager (BaseIdea::Handle)
-#include "x86math.h"          // I3DMathEngine::TransformMatrix
+#include "x86math.h"          // CI3DMathEngine::TransformMatrix
 
 #include <cmath>
 #include <cstring>
@@ -28,22 +28,22 @@ namespace
     // Retail's normalize-in-place tail, shared by FUN_062d5890 and FUN_062d58f0:
     // reciprocal of the length (1.0f is DAT_0639a1d0) kept in double, each component
     // rounded once. No zero-length guard in retail, and none added here.
-    void NormalizeInPlace(Vector& V)
+    void NormalizeInPlace(Vector& v)
     {
-        double const Len = std::sqrt(((double)V.x * V.x + (double)V.y * V.y) +
-                                     (double)V.z * V.z);
-        double const InvLen = 1.0 / Len;
-        V.x = (float)(InvLen * V.x);
-        V.y = (float)(InvLen * V.y);
-        V.z = (float)(InvLen * V.z);
+        double const len = std::sqrt(((double)v.x * v.x + (double)v.y * v.y) +
+                                     (double)v.z * v.z);
+        double const invLen = 1.0 / len;
+        v.x = (float)(invLen * v.x);
+        v.y = (float)(invLen * v.y);
+        v.z = (float)(invLen * v.z);
     }
 
     // MoveIdea::Update's inline speed of a get_velocity() result: sum order x, z, y,
     // unrounded.
-    double VelocityMagnitude(Vector const& V)
+    double VelocityMagnitude(Vector const& v)
     {
-        return std::sqrt(((double)V.x * V.x + (double)V.z * V.z)
-                         + (double)V.y * V.y);
+        return std::sqrt(((double)v.x * v.x + (double)v.z * v.z)
+                         + (double)v.y * v.y);
     }
 }
 
@@ -52,50 +52,50 @@ namespace
 // ----------------------------------------------------------------------------
 
 // FUN_062d4e60 (no Ghidra decompile). Field citations are in common_idea.h.
-MoveIdea::MoveIdea()
-    : BaseIdea()
-    , Watcher()
-    , Position{}
-    , Direction{}
-    , Mode(0)
-    , MaxThrustBearing(3.14159274f)      // 0x40490fdb
-    , ArrivalRange(200.0f)
-    , Throttle(1.0f)
-    , StopStyle(kMoveStopThrottleCut)
-    , TargetKind48(kMoveTargetNone)
-    , Offset4c{}
-    , Field58(0)
-    , bKillEngineOffBearing(1)
+CMoveIdea::CMoveIdea()
+    : CBaseIdea()
+    , m_Watcher()
+    , m_Position{}
+    , m_Direction{}
+    , m_Mode(0)
+    , m_MaxThrustBearing(3.14159274f)      // 0x40490fdb
+    , m_ArrivalRange(200.0f)
+    , m_Throttle(1.0f)
+    , m_StopStyle(MOVE_STOP_THROTTLE_CUT)
+    , m_TargetKind48(MOVE_TARGET_NONE)
+    , m_Offset4c{}
+    , m_Field58(0)
+    , m_KillEngineOffBearing(1)
     , Pad5a{}
-    , MaxSpeed5c(0.0f)
-    , MaxAngularSpeedXY60(0.0f)
-    , EmbeddedStop()
+    , m_MaxSpeed5c(0.0f)
+    , m_MaxAngularSpeedXY60(0.0f)
+    , m_EmbeddedStop()
 {
 }
 
 // Own vtable slot 0 override -- LAB_062d4f20 (RET 0xc, no Ghidra decompile).
-bool MoveIdea::SetContext(IObjRW* InObject, SystemManager* InHandle, IBehaviorManager* InContext)
+bool CMoveIdea::SetContext(IObjRW* inObject, SystemManager* inHandle, IBehaviorManager* inContext)
 {
-    if (InObject == nullptr || InHandle == nullptr)
+    if (inObject == nullptr || inHandle == nullptr)
     {
         return false;
     }
 
-    Handle = InHandle;
-    Object = InObject;
-    Context = InContext;
-    Attached = 1;
+    m_Handle = inHandle;
+    m_Object = inObject;
+    m_Context = inContext;
+    m_Attached = 1;
 
-    // Slot 0xf0, get_angular_speed_XY(Speed = 0, MaxSpeed = 1.0f): the opposite push
+    // Slot 0xf0, get_angular_speed_XY(Speed = 0, m_MaxSpeed = 1.0f): the opposite push
     // order from the slot-0xd8 call below.
-    IObjInspect const* const Inspect = InObject;
-    MaxAngularSpeedXY60 = Inspect->get_angular_speed_XY(0.0f, 1.0f);
+    IObjInspect const* const inspect = inObject;
+    m_MaxAngularSpeedXY60 = inspect->GetAngularSpeedXY(0.0f, 1.0f);
 
-    // Slot 0xd8, get_speed(1.0f, ThrustEquipEngine).
-    MaxSpeed5c = Inspect->get_speed(1.0f, ThrustEquipEngine);
+    // Slot 0xd8, get_speed(1.0f, THRUST_EQUIP_ENGINE).
+    m_MaxSpeed5c = inspect->GetSpeed(1.0f, THRUST_EQUIP_ENGINE);
 
     // Retail reloads the three pointers from this object's fields, not the args.
-    EmbeddedStop.SetContext(Object, Handle, Context);
+    m_EmbeddedStop.SetContext(m_Object, m_Handle, m_Context);
 
     return true;
 }
@@ -104,59 +104,59 @@ bool MoveIdea::SetContext(IObjRW* InObject, SystemManager* InHandle, IBehaviorMa
 // Returns 3 (no Object), 1 (arrived, after Commit()), 2 (the cruise gate refused)
 // or 0. Retail pins EBP to the literal 2 at .text:062d51dc and uses it both as an
 // immediate argument and as that return value.
-int MoveIdea::Update(float DeltaTime)
+int CMoveIdea::Update(float deltaTime)
 {
-    if (Object == nullptr)
+    if (m_Object == nullptr)
     {
         return 3;
     }
 
     // Retail's result slot only ever holds 0 (the store at 062d5676 is dead).
-    int const Result = 0;
+    int const result = 0;
 
-    float BestDistSq = BitCast<float>(0x7effffffu);
+    float bestDistSq = BitCast<float>(0x7effffffu);
 
-    // FAiTarget::RefreshPos, inlined by retail. Neither Handle nor the +0x84 owner
+    // AITarget::RefreshPos, inlined by retail. Neither Handle nor the +0x84 owner
     // interface is tested.
-    FAiTarget* const Nav = &Handle->SelfTarget;
-    Nav->RefreshPos();
+    AITarget* const nav = &m_Handle->m_SelfTarget;
+    nav->RefreshPos();
 
-    // Rotate Offset4c out of the owner's frame with the 3DMathEngine singleton
+    // Rotate m_Offset4c out of the owner's frame with the 3DMathEngine singleton
     // (DAT_063fc974, never tested; slot 0x2c TransformMatrix), then add the cached
     // nav centre.
-    Transform const& Xform = Handle->SelfTarget.Iface->get_transform();
-    Vector Rotated;
-    Acquire3DMathEngine()->TransformMatrix(Rotated, Xform.Rotation, Offset4c);
+    Transform const& xform = m_Handle->m_SelfTarget.m_Iface->GetTransform();
+    Vector rotated;
+    Acquire3DMathEngine()->TransformMatrix(rotated, xform.rotation, m_Offset4c);
 
-    Vector const& NavCentre = Nav->CachedPos;
-    Vector Lead;
-    Lead.x = Rotated.x + NavCentre.x;
-    Lead.y = Rotated.y + NavCentre.y;
-    Lead.z = Rotated.z + NavCentre.z;
+    Vector const& navCentre = nav->m_CachedPos;
+    Vector lead;
+    lead.x = rotated.x + navCentre.x;
+    lead.y = rotated.y + navCentre.y;
+    lead.z = rotated.z + navCentre.z;
 
     // Only target kinds 1 and 2 produce a distance; kinds 0 and 3 leave the
     // 0x7effffff sentinel. Retail spells the watcher downcast out twice; hoisted.
-    Watchable const* const RawBlock = Watcher.target();
-    IObjRW const* const WatchedOuter = ObjRwFromWatchable(RawBlock);
+    CWatchable const* const rawBlock = m_Watcher.Target();
+    IObjRW const* const watchedOuter = ObjRwFromWatchable(rawBlock);
 
-    if (TargetKind48 == kMoveTargetObject)
+    if (m_TargetKind48 == MOVE_TARGET_OBJECT)
     {
         // FUN_062e4bb0; the unrounded clearance squared, rounded once.
-        double const Clearance = NavInterceptClearanceOfIface(Nav, WatchedOuter);
-        BestDistSq = (float)(Clearance * Clearance);
+        double const clearance = NavInterceptClearanceOfIface(nav, watchedOuter);
+        bestDistSq = (float)(clearance * clearance);
     }
-    else if (TargetKind48 == kMoveTargetPoint)
+    else if (m_TargetKind48 == MOVE_TARGET_POINT)
     {
         // (dz*dz + dy*dy) + dx*dx in double; rounded once.
-        double const Dx = (double)Lead.x - Position.x;
-        double const Dy = (double)Lead.y - Position.y;
-        double const Dz = (double)Lead.z - Position.z;
-        BestDistSq = (float)((Dz * Dz + Dy * Dy) + Dx * Dx);
+        double const dx = (double)lead.x - m_Position.x;
+        double const dy = (double)lead.y - m_Position.y;
+        double const dz = (double)lead.z - m_Position.z;
+        bestDistSq = (float)((dz * dz + dy * dy) + dx * dx);
     }
 
     // Commit only on strictly-less (unordered continues); Range*Range is unrounded.
-    float const Range = ArrivalRange;
-    if (BestDistSq < (double)Range * Range)
+    float const range = m_ArrivalRange;
+    if (bestDistSq < (double)range * range)
     {
         Commit();
         return 1;
@@ -164,233 +164,233 @@ int MoveIdea::Update(float DeltaTime)
 
     // The steering body. Context->Pathfind is never tested. Retail addresses the avoidance
     // record (PathfindManager +0x214..+0x243) through a pointer to its start.
-    unsigned char* const SlotBlock = reinterpret_cast<unsigned char*>(&Context->Pathfind->AvoidRecordKind);
+    unsigned char* const slotBlock = reinterpret_cast<unsigned char*>(&m_Context->m_Pathfind->m_AvoidRecordKind);
 
-    bool const bSlotOverride = ((*reinterpret_cast<unsigned int const*>(SlotBlock) >> 1) & 1) != 0;
+    bool const slotOverride = ((*reinterpret_cast<unsigned int const*>(slotBlock) >> 1) & 1) != 0;
 
-    Vector Goal{ 0.0f, 0.0f, 0.0f };
-    if (bSlotOverride)
+    Vector goal{ 0.0f, 0.0f, 0.0f };
+    if (slotOverride)
     {
-        Goal = *reinterpret_cast<Vector const*>(SlotBlock + 0x18);
+        goal = *reinterpret_cast<Vector const*>(slotBlock + 0x18);
     }
-    else if (TargetKind48 == kMoveTargetObject)
+    else if (m_TargetKind48 == MOVE_TARGET_OBJECT)
     {
-        GetIfacePositionOrZero(&Goal, WatchedOuter);
+        GetIfacePositionOrZero(&goal, watchedOuter);
     }
-    else if (TargetKind48 == kMoveTargetPoint)
+    else if (m_TargetKind48 == MOVE_TARGET_POINT)
     {
-        Goal = Position;
+        goal = m_Position;
     }
-    else if (TargetKind48 == kMoveTargetDirection)
+    else if (m_TargetKind48 == MOVE_TARGET_DIRECTION)
     {
         // A point 10 km (DAT_0639f7a4 == 10000.0f) down the requested direction.
         // z's product is rounded to float first; x's and y's stay unrounded until
         // the Lead add.
-        double const Far = 10000.0;
-        float const FarZ = (float)((double)Direction.z * Far);
-        Goal.x = (float)((double)Direction.x * Far + Lead.x);
-        Goal.y = (float)((double)Direction.y * Far + Lead.y);
-        Goal.z = (float)((double)FarZ + Lead.z);
+        double const farValue = 10000.0;
+        float const farZ = (float)((double)m_Direction.z * farValue);
+        goal.x = (float)((double)m_Direction.x * farValue + lead.x);
+        goal.y = (float)((double)m_Direction.y * farValue + lead.y);
+        goal.z = (float)((double)farZ + lead.z);
     }
 
     // Leaving cruise: threshold 3.0f (DAT_063a0408) * 300.0 (DAT_063a0470), squared,
     // against BestDistSq.
-    if (Mode == kMoveModeCruise && StopStyle != kMoveStopFlyThrough)
+    if (m_Mode == MOVE_MODE_CRUISE && m_StopStyle != MOVE_STOP_FLY_THROUGH)
     {
-        double const Threshold = 3.0 * 300.0;
-        if (Threshold * Threshold > (double)BestDistSq)
+        double const threshold = 3.0 * 300.0;
+        if (threshold * threshold > (double)bestDistSq)
         {
-            Mode = kMoveModeEngine;
+            m_Mode = MOVE_MODE_ENGINE;
         }
     }
 
-    // StopStyle selects the stopping-speed query; StopStyle >= 2 leaves 0.0f
+    // m_StopStyle selects the stopping-speed query; m_StopStyle >= 2 leaves 0.0f
     // (DAT_06399408).
-    float Speed = 0.0f;
-    if (StopStyle == kMoveStopThrottleCut || StopStyle == kMoveStopIdea)
+    float speed = 0.0f;
+    if (m_StopStyle == MOVE_STOP_THROTTLE_CUT || m_StopStyle == MOVE_STOP_IDEA)
     {
-        Vector const Velocity = Handle->SelfTarget.Iface->get_velocity();
-        float const Magnitude = (float)VelocityMagnitude(Velocity);
+        Vector const velocity = m_Handle->m_SelfTarget.m_Iface->GetVelocity();
+        float const magnitude = (float)VelocityMagnitude(velocity);
 
-        if (StopStyle == kMoveStopThrottleCut)
+        if (m_StopStyle == MOVE_STOP_THROTTLE_CUT)
         {
-            Speed = Behavior_GetCoastDistance(Object, Magnitude);   // FUN_062e5ab0
+            speed = Behavior_GetCoastDistance(m_Object, magnitude);   // FUN_062e5ab0
         }
         else
         {
             // FUN_062e58f0(Object, -1.0f, Magnitude, 0.0f, Type).
-            ThrustEquipType const Type = (Mode == kMoveModeTradelane) ? ThrustEquipTradelane : ThrustEquipEngine;
-            Speed = Behavior_GetDistanceTravelled(Object, -1.0f, Magnitude, 0.0f, Type);
+            ThrustEquipType const type = (m_Mode == MOVE_MODE_TRADELANE) ? THRUST_EQUIP_TRADELANE : THRUST_EQUIP_ENGINE;
+            speed = Behavior_GetDistanceTravelled(m_Object, -1.0f, magnitude, 0.0f, type);
         }
     }
 
     // DAT_063a0468 == 0.8f; the product is never stored.
-    double const ScaledSpeed = (double)Speed * 0.8f;
+    double const scaledSpeed = (double)speed * 0.8f;
 
     // Read after the possible `Mode = 0` above; the slot override can force 0.
-    int ModeEff = Mode;
-    if (bSlotOverride)
+    int modeEff = m_Mode;
+    if (slotOverride)
     {
-        if (*reinterpret_cast<int const*>(SlotBlock + 0x2c) == 1)
+        if (*reinterpret_cast<int const*>(slotBlock + 0x2c) == 1)
         {
-            ModeEff = 0;
+            modeEff = 0;
         }
-        else if (*reinterpret_cast<float const*>(SlotBlock + 0x28) < 1.0f)
+        else if (*reinterpret_cast<float const*>(slotBlock + 0x28) < 1.0f)
         {
-            ModeEff = 0;
+            modeEff = 0;
         }
     }
 
     // Gate and its square unrounded; unordered counts as not-close.
-    double const Gate = ScaledSpeed + ArrivalRange;
-    bool const bClose = ((double)BestDistSq < Gate * Gate);
+    double const gate = scaledSpeed + m_ArrivalRange;
+    bool const close = ((double)bestDistSq < gate * gate);
 
     // Each ModeEff arm makes its own get_velocity() call, as retail does. Every
     // Thrust receiver is `[this+8] + 0x18`, recomputed per call and never tested.
-    if (ModeEff == 2)
+    if (modeEff == 2)
     {
-        if (bClose)
+        if (close)
         {
-            Vector const Velocity = Handle->SelfTarget.Iface->get_velocity();
+            Vector const velocity = m_Handle->m_SelfTarget.m_Iface->GetVelocity();
             // Against the double 0.1 (DAT_063a0460); unordered skips.
-            if (VelocityMagnitude(Velocity) > 0.1)
+            if (VelocityMagnitude(velocity) > 0.1)
             {
-                Handle->Thrust.engage_cruise(false);
+                m_Handle->m_Thrust.EngageCruise(false);
 
-                if (StopStyle == kMoveStopThrottleCut)
+                if (m_StopStyle == MOVE_STOP_THROTTLE_CUT)
                 {
-                    Handle->Thrust.SetThrottle(0.0f, kThrottleModeCruise);
+                    m_Handle->m_Thrust.SetThrottle(0.0f, THROTTLE_MODE_CRUISE);
                 }
-                else if (StopStyle == kMoveStopIdea)
+                else if (m_StopStyle == MOVE_STOP_IDEA)
                 {
-                    EmbeddedStop.Update(DeltaTime);
+                    m_EmbeddedStop.Update(deltaTime);
                 }
-                return Result;
+                return result;
             }
         }
 
         // Unordered counts as outside the bearing.
-        double const Bearing = BearingAngleToPoint(Object, Goal);
-        if (Bearing < MaxThrustBearing)
+        double const bearing = BearingAngleToPoint(m_Object, goal);
+        if (bearing < m_MaxThrustBearing)
         {
-            Handle->Thrust.SetThrottle(Throttle, kThrottleModeCruise);
+            m_Handle->m_Thrust.SetThrottle(m_Throttle, THROTTLE_MODE_CRUISE);
         }
         else
         {
-            Handle->Thrust.engage_cruise(false);
+            m_Handle->m_Thrust.EngageCruise(false);
         }
-        return Result;
+        return result;
     }
 
-    if (ModeEff == 1)
+    if (modeEff == 1)
     {
-        if (bClose)
+        if (close)
         {
-            Vector const Velocity = Handle->SelfTarget.Iface->get_velocity();
-            if (VelocityMagnitude(Velocity) > 0.1)                   // double 0.1
+            Vector const velocity = m_Handle->m_SelfTarget.m_Iface->GetVelocity();
+            if (VelocityMagnitude(velocity) > 0.1)                   // double 0.1
             {
-                Vector const ZeroVector{ 0.0f, 0.0f, 0.0f };
-                Handle->Thrust.SetNudgeDirection(ZeroVector);
-                return Result;
+                Vector const zeroVector{ 0.0f, 0.0f, 0.0f };
+                m_Handle->m_Thrust.SetNudgeDirection(zeroVector);
+                return result;
             }
         }
 
         // Nudge along (Goal - Lead), normalized and scaled; each step rounds.
-        Vector const Diff{ Goal.x - Lead.x, Goal.y - Lead.y, Goal.z - Lead.z };
-        Vector Dir;
-        VecNormalize3(&Diff, &Dir);
-        Vector const ScaledDir{ Dir.x * Throttle,
-                                Dir.y * Throttle,
-                                Dir.z * Throttle };
-        Handle->Thrust.SetNudgeDirection(ScaledDir);
-        return Result;
+        Vector const diff{ goal.x - lead.x, goal.y - lead.y, goal.z - lead.z };
+        Vector dir;
+        VecNormalize3(&diff, &dir);
+        Vector const scaledDir{ dir.x * m_Throttle,
+                                dir.y * m_Throttle,
+                                dir.z * m_Throttle };
+        m_Handle->m_Thrust.SetNudgeDirection(scaledDir);
+        return result;
     }
 
-    if (ModeEff != 0)
+    if (modeEff != 0)
     {
-        return Result;
+        return result;
     }
 
-    if (bClose)
+    if (close)
     {
-        Vector const Velocity = Handle->SelfTarget.Iface->get_velocity();
+        Vector const velocity = m_Handle->m_SelfTarget.m_Iface->GetVelocity();
         // This arm compares against the float 0.1f (DAT_0639d20c), not the double
         // the other two arms use.
-        if (VelocityMagnitude(Velocity) > (double)0.1f)
+        if (VelocityMagnitude(velocity) > (double)0.1f)
         {
-            if (StopStyle == kMoveStopThrottleCut)
+            if (m_StopStyle == MOVE_STOP_THROTTLE_CUT)
             {
-                Handle->Thrust.SetThrottle(0.0f, kThrottleModeEngine);
-                Handle->Thrust.SetEngineActive(true);
+                m_Handle->m_Thrust.SetThrottle(0.0f, THROTTLE_MODE_ENGINE);
+                m_Handle->m_Thrust.SetEngineActive(true);
             }
-            else if (StopStyle == kMoveStopIdea)
+            else if (m_StopStyle == MOVE_STOP_IDEA)
             {
-                EmbeddedStop.Update(DeltaTime);
+                m_EmbeddedStop.Update(deltaTime);
             }
-            return Result;
+            return result;
         }
     }
 
     // Only strictly-less proceeds to the speed path; unordered counts as off-bearing.
-    double const Bearing = BearingAngleToPoint(Object, Goal);
-    if (!(Bearing < MaxThrustBearing))
+    double const bearing = BearingAngleToPoint(m_Object, goal);
+    if (!(bearing < m_MaxThrustBearing))
     {
-        Handle->Thrust.SetThrottle(0.0f, kThrottleModeEngine);
-        Handle->Thrust.SetEngineActive(bKillEngineOffBearing == 0);
-        return Result;
+        m_Handle->m_Thrust.SetThrottle(0.0f, THROTTLE_MODE_ENGINE);
+        m_Handle->m_Thrust.SetEngineActive(m_KillEngineOffBearing == 0);
+        return result;
     }
 
     // The smaller of Throttle and one candidate, chosen by the slot block's whole
     // first dword (not the bit-1 test above).
-    float Speed2 = Throttle;
-    if (*reinterpret_cast<int const*>(SlotBlock) != 0)
+    float speed2 = m_Throttle;
+    if (*reinterpret_cast<int const*>(slotBlock) != 0)
     {
-        float const SlotValue = *reinterpret_cast<float const*>(SlotBlock + 0x28);
-        if (SlotValue < Speed2)
+        float const slotValue = *reinterpret_cast<float const*>(slotBlock + 0x28);
+        if (slotValue < speed2)
         {
-            Speed2 = SlotValue;
+            speed2 = slotValue;
         }
     }
     else
     {
         // FUN_062e5c00; the unrounded result is compared before it is stored.
-        double const Cost = EstimateTurnCircleApproachCost(
-            Object, Goal,
-            MaxAngularSpeedXY60, MaxSpeed5c);
-        if (Cost < (double)Speed2)
+        double const cost = EstimateTurnCircleApproachCost(
+            m_Object, goal,
+            m_MaxAngularSpeedXY60, m_MaxSpeed5c);
+        if (cost < (double)speed2)
         {
-            Speed2 = (float)Cost;
+            speed2 = (float)cost;
         }
     }
 
     // The one call whose result retail tests: false (the gate refused) returns 2.
-    if (Handle->Thrust.SetThrottle(Speed2, kThrottleModeEngine))
+    if (m_Handle->m_Thrust.SetThrottle(speed2, THROTTLE_MODE_ENGINE))
     {
-        return Result;
+        return result;
     }
     return 2;
 }
 
 // Own vtable slot 4 override -- LAB_062d56b0. No null test on Handle or Context.
-void MoveIdea::Commit()
+void CMoveIdea::Commit()
 {
-    Vector const ZeroVector{ 0.0f, 0.0f, 0.0f };
-    Handle->Thrust.SetNudgeDirection(ZeroVector);
+    Vector const zeroVector{ 0.0f, 0.0f, 0.0f };
+    m_Handle->m_Thrust.SetNudgeDirection(zeroVector);
 
-    // Signed range test on StopStyle.
-    if (Mode != kMoveModeTradelane && StopStyle >= kMoveStopThrottleCut && StopStyle <= kMoveStopIdea)
+    // Signed range test on m_StopStyle.
+    if (m_Mode != MOVE_MODE_TRADELANE && m_StopStyle >= MOVE_STOP_THROTTLE_CUT && m_StopStyle <= MOVE_STOP_IDEA)
     {
-        Handle->Thrust.SetThrottle(0.0f, kThrottleModeEngine);
-        Handle->Thrust.SetThrottle(0.0f, kThrottleModeCruise);
+        m_Handle->m_Thrust.SetThrottle(0.0f, THROTTLE_MODE_ENGINE);
+        m_Handle->m_Thrust.SetThrottle(0.0f, THROTTLE_MODE_CRUISE);
     }
 
     // Unconditional: zero Pathfind's +0x64 dword and +0x200..+0x208 Vector,
     // re-reading Context->+0xc each time.
-    Context->Pathfind->AvoidExcludeId = 0;
-    Vector* const Dest = &Context->Pathfind->CachedTargetPosition;
-    Dest->x = 0.0f;
-    Dest->y = 0.0f;
-    Dest->z = 0.0f;
+    m_Context->m_Pathfind->m_AvoidExcludeID = 0;
+    Vector* const dest = &m_Context->m_Pathfind->m_CachedTargetPosition;
+    dest->x = 0.0f;
+    dest->y = 0.0f;
+    dest->z = 0.0f;
 }
 
 // ---------------------------------------------------------------------------
@@ -400,176 +400,176 @@ void MoveIdea::Commit()
 // ---------------------------------------------------------------------------
 
 // FUN_062d5840, RET 4.
-void MoveIdea::SetPosition(Vector const& Pos)
+void CMoveIdea::SetPosition(Vector const& pos)
 {
-    TargetKind48 = kMoveTargetPoint;
-    Position = Pos;
+    m_TargetKind48 = MOVE_TARGET_POINT;
+    m_Position = pos;
 
     // Mirror into Pathfind+0x200, re-read from Position (not Pos).
-    PathfindManager* const Pathfind = Context->Pathfind;
-    Vector* const Dest = &Pathfind->CachedTargetPosition;
-    Dest->x = Position.x;
-    Dest->y = Position.y;
-    Dest->z = Position.z;
+    PathfindManager* const pathfind = m_Context->m_Pathfind;
+    Vector* const dest = &pathfind->m_CachedTargetPosition;
+    dest->x = m_Position.x;
+    dest->y = m_Position.y;
+    dest->z = m_Position.z;
 }
 
 // FUN_062d5890, RET 4.
-void MoveIdea::SetDirection(Vector const& Dir)
+void CMoveIdea::SetDirection(Vector const& dir)
 {
-    TargetKind48 = kMoveTargetDirection;
-    Direction = Dir;
-    NormalizeInPlace(Direction);
+    m_TargetKind48 = MOVE_TARGET_DIRECTION;
+    m_Direction = dir;
+    NormalizeInPlace(m_Direction);
 }
 
 // FUN_062d58f0, RET 4. Direction = -(Src's +0x08/+0x14/+0x20), i.e. minus column 2
 // of a 3x3 basis.
-void MoveIdea::SetDirectionFrom(Matrix const* Src)
+void CMoveIdea::SetDirectionFrom(Matrix const* src)
 {
 
-    TargetKind48 = kMoveTargetDirection;
+    m_TargetKind48 = MOVE_TARGET_DIRECTION;
 
     // All three loads happen before any store (matters only if Src aliased
     // Direction).
-    float const SrcX = Src->E[0][2];
-    float const SrcY = Src->E[1][2];
-    float const SrcZ = Src->E[2][2];
-    Direction.x = -SrcX;
-    Direction.y = -SrcY;
-    Direction.z = -SrcZ;
+    float const srcX = src->e[0][2];
+    float const srcY = src->e[1][2];
+    float const srcZ = src->e[2][2];
+    m_Direction.x = -srcX;
+    m_Direction.y = -srcY;
+    m_Direction.z = -srcZ;
 
-    NormalizeInPlace(Direction);
+    NormalizeInPlace(m_Direction);
 }
 
 // FUN_062d5760, RET 4 (Ghidra's decompile is corrupt; ported from the listing).
-void MoveIdea::SetWatchObject(void const* Object2)
+void CMoveIdea::SetWatchObject(void const* object2)
 {
     // Retail captures the PathfindManager pointer before the null test.
-    PathfindManager* const Pathfind = Context->Pathfind;
+    PathfindManager* const pathfind = m_Context->m_Pathfind;
 
-    if (Object2 == nullptr)
+    if (object2 == nullptr)
     {
-        TargetKind48 = kMoveTargetNone;
-        Watcher.set(nullptr);
-        Context->Pathfind->AvoidExcludeId = 0;
-        Vector* const Dest = &Pathfind->CachedTargetPosition;
-        Dest->x = 0.0f;
-        Dest->y = 0.0f;
-        Dest->z = 0.0f;
+        m_TargetKind48 = MOVE_TARGET_NONE;
+        m_Watcher.Set(nullptr);
+        m_Context->m_Pathfind->m_AvoidExcludeID = 0;
+        Vector* const dest = &pathfind->m_CachedTargetPosition;
+        dest->x = 0.0f;
+        dest->y = 0.0f;
+        dest->z = 0.0f;
         return;
     }
 
     // IObjRW -> Watchable adjustment.
-    TargetKind48 = kMoveTargetObject;
-    Watcher.set(reinterpret_cast<Watchable const*>(
-        static_cast<unsigned char const*>(Object2) + 8));
+    m_TargetKind48 = MOVE_TARGET_OBJECT;
+    m_Watcher.Set(reinterpret_cast<CWatchable const*>(
+        static_cast<unsigned char const*>(object2) + 8));
 
     // Both mirrors re-read the watcher (not Object2), untested. The id goes through
     // a fresh Context->+0xc, the position through the captured one.
-    IObjRW* const Outer = WatchedObject(Watcher);
-    Context->Pathfind->AvoidExcludeId = (int)Outer->get_id();
-    IObjRW* const OuterAgain = WatchedObject(Watcher);
-    Vector const& Pos = OuterAgain->get_position();
-    Vector* const PosDest = &Pathfind->CachedTargetPosition;
-    PosDest->x = Pos.x;
-    PosDest->y = Pos.y;
-    PosDest->z = Pos.z;
+    IObjRW* const outer = WatchedObject(m_Watcher);
+    m_Context->m_Pathfind->m_AvoidExcludeID = (int)outer->GetID();
+    IObjRW* const outerAgain = WatchedObject(m_Watcher);
+    Vector const& pos = outerAgain->GetPosition();
+    Vector* const posDest = &pathfind->m_CachedTargetPosition;
+    posDest->x = pos.x;
+    posDest->y = pos.y;
+    posDest->z = pos.z;
 }
 
 // FUN_062d5980, RET 4. Handle + 0x18 is never tested.
-void MoveIdea::SetMode(int NewMode)
+void CMoveIdea::SetMode(int newMode)
 {
-    int const Old = Mode;
-    if (Old != NewMode)
+    int const old = m_Mode;
+    if (old != newMode)
     {
-        ThrustManager* const Thrust = &Handle->Thrust;
+        ThrustManager* const thrust = &m_Handle->m_Thrust;
 
-        if (Old == kMoveModeCruise)
+        if (old == MOVE_MODE_CRUISE)
         {
-            Thrust->SetThrottle(0.0f, kThrottleModeCruise);
-            Mode = NewMode;
+            thrust->SetThrottle(0.0f, THROTTLE_MODE_CRUISE);
+            m_Mode = newMode;
             return;
         }
 
-        if (Old == kMoveModeEngine && NewMode != kMoveModeCruise)
+        if (old == MOVE_MODE_ENGINE && newMode != MOVE_MODE_CRUISE)
         {
-            Thrust->SetThrottle(0.0f, kThrottleModeEngine);
-            Mode = NewMode;
+            thrust->SetThrottle(0.0f, THROTTLE_MODE_ENGINE);
+            m_Mode = newMode;
             return;
         }
 
         // Only Old == 1 reaches the zero nudge, then falls through to the tail.
-        if (Old == kMoveModeTradelane)
+        if (old == MOVE_MODE_TRADELANE)
         {
-            Vector const ZeroVector{ 0.0f, 0.0f, 0.0f };
-            Thrust->SetNudgeDirection(ZeroVector);
+            Vector const zeroVector{ 0.0f, 0.0f, 0.0f };
+            thrust->SetNudgeDirection(zeroVector);
         }
     }
 
-    Mode = NewMode;
+    m_Mode = newMode;
 }
 
 // Folded at .text:063275f0, whose other (real, correctly-named) owner is
 // TextRenderContext::set_origin_h -- `MOV EAX,[ESP+4]; MOV [ECX+0x38],EAX;
 // RET 4`.
-void MoveIdea::SetAngle38(float Value)
+void CMoveIdea::SetAngle38(float value)
 {
-    MaxThrustBearing = Value;
+    m_MaxThrustBearing = value;
 }
 
 // Folded at .text:062a66b0, shared with DeviceTRC::bind_to_dc AND
 // CAsteroidField::set_system -- `MOV [ECX+0x3c],EAX; RET 4`.
-void MoveIdea::SetRange3c(float Value)
+void CMoveIdea::SetRange3c(float value)
 {
-    ArrivalRange = Value;
+    m_ArrivalRange = value;
 }
 
 // Folded at .text:062a33e0, shared with CmnAsteroid::CAsteroidCube::set_state
 // -- `MOV [ECX+0x40],EAX; RET 4`.
-void MoveIdea::SetScale40(float Value)
+void CMoveIdea::SetScale40(float value)
 {
-    Throttle = Value;
+    m_Throttle = value;
 }
 
 // FUN_062d5a20: Throttle = FUN_062e5b70(Object, Value, Type), Type chosen by Mode.
 // Retail quirk: the default arm forwards Value's raw float bit pattern as the
 // ThrustEquipType. Kept, since Mode is not provably limited to 0..2 (LaunchBehavior
 // passes SetMode a variable).
-void MoveIdea::SetThrottleScale(float Value)
+void CMoveIdea::SetThrottleScale(float value)
 {
-    ThrustEquipType Type;
-    switch (Mode)
+    ThrustEquipType type;
+    switch (m_Mode)
     {
-    case kMoveModeEngine:     Type = ThrustEquipEngine;    break;
-    case kMoveModeTradelane:  Type = ThrustEquipTradelane; break;
-    case kMoveModeCruise:     Type = ThrustEquipCruise;    break;
+    case MOVE_MODE_ENGINE:     type = THRUST_EQUIP_ENGINE;    break;
+    case MOVE_MODE_TRADELANE:  type = THRUST_EQUIP_TRADELANE; break;
+    case MOVE_MODE_CRUISE:     type = THRUST_EQUIP_CRUISE;    break;
     default:
     {
-        int const ValueBits = BitCast<int>(Value);
-        Type = (ThrustEquipType)ValueBits;
+        int const valueBits = BitCast<int>(value);
+        type = (ThrustEquipType)valueBits;
         break;
     }
     }
 
-    Throttle = Behavior_GetProjectedThrottle(Object, Value, Type);
+    m_Throttle = Behavior_GetProjectedThrottle(m_Object, value, type);
 }
 
 // Folded at .text:062d88b0 -- `MOV [ECX+0x44],EAX; RET 4`. Takes an int: every
 // observed argument is 0 or 2 and Commit() reads the field back as a signed int.
-void MoveIdea::SetField44(int Value)
+void CMoveIdea::SetField44(int value)
 {
-    StopStyle = Value;
+    m_StopStyle = value;
 }
 
-// Folded at .text:062d5a10 (shared with FormationMoveFx::SetEnabled; nothing reads Field58) --
+// Folded at .text:062d5a10 (shared with FormationMoveFx::SetEnabled; nothing reads m_Field58) --
 // `MOV byte [ECX+0x58],AL; RET 4`.
-void MoveIdea::SetField58(unsigned char Value)
+void CMoveIdea::SetField58(unsigned char value)
 {
-    Field58 = Value;
+    m_Field58 = value;
 }
 
 // .text:062d5a70 -- `MOV byte [ECX+0x59],AL; RET 4`. Single call site
 // .text:062c43f4, receiver DockBehavior+0x30.
-void MoveIdea::SetField59(unsigned char Value)
+void CMoveIdea::SetField59(unsigned char value)
 {
-    bKillEngineOffBearing = Value;
+    m_KillEngineOffBearing = value;
 }

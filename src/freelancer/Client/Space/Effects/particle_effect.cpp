@@ -14,7 +14,7 @@
 #include "Space/Effects/effect_base.h"
 #include "Space/Effects/effect_type_info.h"
 #include "Space/Effects/effect_type_list.h"
-#include "Space/Effects/effect_vertex_batch.h" // G_EffectMathEngine (DAT_00674f50)
+#include "Space/Effects/effect_vertex_batch.h" // g_EffectMathEngine (DAT_00674f50)
 #include "Common/Graphics/engine_light.h"
 #include "Common/Graphics/fade_to_black.h"       // FadeOutColoured / FadeInColoured / IsFadeOpaque (CameraParticles)
 #include "Core/game_options.h"
@@ -22,7 +22,7 @@
 #include "Common/Audio/sound_arch.h"
 #include "Core/perf_options.h"
 #include "Space/Cameras/space_camera.h"
-#include "Space/Cameras/space_camera_game.h" // FGameCamera: the first/third/turret cameras
+#include "Space/Cameras/space_camera_game.h" // CGameCamera: the first/third/turret cameras
 #include "Space/space_scene_obj_draw.h" // the field controller DAT_00675244 / 0067524c / 00675248
 
 #include "DALib.h"
@@ -40,176 +40,176 @@
 namespace
 {
     // DAT_00674f50, filled by FUN_005b73e0 on first use at each site.
-    I3DMathEngine* ParticleMath()
+    CI3DMathEngine* ParticleMath()
     {
-        if (G_EffectMathEngine == nullptr)
-            G_EffectMathEngine = Acquire3DMathEngine();
-        return G_EffectMathEngine;
+        if (g_EffectMathEngine == nullptr)
+            g_EffectMathEngine = Acquire3DMathEngine();
+        return g_EffectMathEngine;
     }
 
     // These setters retain the original DWORD after their ordered comparisons.
-    constexpr float GEffectFloatZero = 0.0f;
-    constexpr float GEffectFloatOne = 1.0f;
+    constexpr float EFFECT_FLOAT_ZERO = 0.0f;
+    constexpr float EFFECT_FLOAT_ONE = 1.0f;
 
-    const char kEffectCpp[] = "E:\\FL\\Scratch\\Source\\Client\\space\\Effect.cpp";
+    const char g_EffectCpp[] = "E:\\FL\\Scratch\\Source\\Client\\space\\Effect.cpp";
 } // namespace
 
-unsigned char FJumpParticleEffect::UpdateVisibility(float /*Dt*/, FSpaceCamera* /*Cam*/)
+unsigned char CJumpParticleEffect::UpdateVisibility(float /*Dt*/, CSpaceCamera* /*Cam*/)
 {
     // LAB_005033e0: +0x7c |= 1, and that bit is the result. Neither argument is read.
-    ParticleFlags = (unsigned char)(ParticleFlags | kParticleFlagVisible);
-    return (unsigned char)(ParticleFlags & kParticleFlagVisible);
+    m_ParticleFlags = (unsigned char)(m_ParticleFlags | PARTICLE_FLAG_VISIBLE);
+    return (unsigned char)(m_ParticleFlags & PARTICLE_FLAG_VISIBLE);
 }
 
-unsigned char FParticleTunnel::UpdateVisibility(float /*Dt*/, FSpaceCamera* Cam)
+unsigned char CParticleTunnel::UpdateVisibility(float /*Dt*/, CSpaceCamera* cam)
 {
     // FUN_005134c0: bit 0 of +0x7c = Cam is the first-person, third-person or turret camera
     // (tested in that order); that bit is the result. Dt is not read.
-    unsigned char bCockpitView = 0;
-    if (Cam == GetFirstPersonSpaceCamera() || Cam == GetThirdPersonSpaceCamera() ||
-        Cam == GetTurretSpaceCamera())
+    unsigned char cockpitView = 0;
+    if (cam == GetFirstPersonSpaceCamera() || cam == GetThirdPersonSpaceCamera() ||
+        cam == GetTurretSpaceCamera())
     {
-        bCockpitView = 1;
+        cockpitView = 1;
     }
-    ParticleFlags = (unsigned char)(((ParticleFlags ^ bCockpitView) & 1u) ^
-                                               ParticleFlags);
-    return (unsigned char)(ParticleFlags & kParticleFlagVisible);
+    m_ParticleFlags = (unsigned char)(((m_ParticleFlags ^ cockpitView) & 1u) ^
+                                               m_ParticleFlags);
+    return (unsigned char)(m_ParticleFlags & PARTICLE_FLAG_VISIBLE);
 }
 
-unsigned char FParticleTunnel::TickDraw(float Dt, FSpaceCamera* Cam)
+unsigned char CParticleTunnel::TickDraw(float dt, CSpaceCamera* cam)
 {
     // LAB_00513510: the world orientation with the camera's position becomes the local
     // transform; then the particle's own tick, whose answer is returned.
-    Transform World;
-    GetWorldTransform(&World);
-    const Vector* const CamPos = AsCamera(Cam)->GetPosition();
-    Transform Local;
-    Local.Rotation = World.Rotation;
-    Local.Translation = *CamPos;
-    LocalXform = Local;
+    Transform world;
+    GetWorldTransform(&world);
+    const Vector* const camPos = AsCamera(cam)->GetPosition();
+    Transform local;
+    local.rotation = world.rotation;
+    local.translation = *camPos;
+    m_LocalXform = local;
 // FUN_004f8a20 — vtable[+0x18]: run-time countdown / ale-finished test (dead on either), then
-// FUN_004f8360 and, with an IFxEffect, SetLod(+0x80), transform, update and tick by Dt.
-    return FParticleEffect::TickDraw(Dt, Cam);
+// FUN_004f8360 and, with an IFxEffect, SetLOD(+0x80), transform, update and tick by Dt.
+    return CParticleEffect::TickDraw(dt, cam);
 }
 
-FParticleEffect::FParticleEffect(unsigned TypeId) : FEffectBase(TypeId)
+CParticleEffect::CParticleEffect(unsigned typeID) : CEffectBase(typeID)
 {
-    FxEffect = nullptr;
-    FxNode = nullptr;
-    ParticleFlags = 0;
+    m_FXEffect = nullptr;
+    m_FXNode = nullptr;
+    m_ParticleFlags = 0;
     std::memset(Pad7D, 0, sizeof(Pad7D));
-    RunTime78 = -1.0f;
-    Lod = 1.0f;
+    m_RunTime78 = -1.0f;
+    m_LOD = 1.0f;
 }
 
-FParticleEffectCruise::FParticleEffectCruise() : FParticleEffect(0)
+CParticleEffectCruise::CParticleEffectCruise() : CParticleEffect(0)
 {
-    CruiseScale = 1.0f;
+    m_CruiseScale = 1.0f;
 }
 
-float FParticleEffect::GetWorldPos(Vector* Out)
+float CParticleEffect::GetWorldPos(Vector* out)
 {
-    Transform World;
-    GetWorldTransform(&World);
-    *Out = World.Translation;
-    return Radius74;
+    Transform world;
+    GetWorldTransform(&world);
+    *out = world.translation;
+    return m_Radius74;
 }
 
 
-void FParticleEffect::CleanupAlchemy()
+void CParticleEffect::CleanupAlchemy()
 {
     // FUN_004f8110. No test of DALib::g_Alchemy.
-    if (FxEffect != nullptr)
+    if (m_FXEffect != nullptr)
     {
-        FxEffect->DestroyNodes(reinterpret_cast<void*>(7));
-        static_cast<IDAComponent*>(FxEffect)->Release();
-        FxEffect = nullptr;
+        m_FXEffect->DestroyNodes(reinterpret_cast<void*>(7));
+        static_cast<IDAComponent*>(m_FXEffect)->Release();
+        m_FXEffect = nullptr;
     }
-    if (FxNode != nullptr)
+    if (m_FXNode != nullptr)
     {
-        DALib::g_Alchemy->DetachNode(FxNode);
-        FxNode->Release();
-        FxNode = nullptr;
+        DALib::g_Alchemy->DetachNode(m_FXNode);
+        m_FXNode->Release();
+        m_FXNode = nullptr;
     }
 }
 
-unsigned char FParticleEffect::CreateAlchemyNodes()
+unsigned char CParticleEffect::CreateAlchemyNodes()
 {
-    // FUN_004f8360. No null tests on `this`, the DALib globals or the VisEffect.
+    // FUN_004f8360. No null tests on `this`, the DALib globals or the m_VisEffect.
     // Already created -> 1; not started (bit 4 clear) -> 0.
-    if ((ParticleFlags & kParticleFlagFxCreated) != 0)
+    if ((m_ParticleFlags & PARTICLE_FLAG_FX_CREATED) != 0)
         return 1;
-    if ((ParticleFlags & kParticleFlagStarted) == 0)
+    if ((m_ParticleFlags & PARTICLE_FLAG_STARTED) == 0)
         return 0;
 
-    AGGDESC Desc = {8, "FxNode"};
-    GENRESULT const NodeHr = DALib::g_Dacom->CreateInstance(
-        &Desc, reinterpret_cast<void**>(&FxNode));
-    if (NodeHr != GR_OK)
+    Aggdesc desc = {8, "FxNode"};
+    Genresult const nodeHr = DALib::g_Dacom->CreateInstance(
+        &desc, reinterpret_cast<void**>(&m_FXNode));
+    if (nodeHr != GR_OK)
     {
-        FDUMP(kFdumpWarning,
+        g_Fdump(FDUMP_WARNING,
               "%s(%d) : *** WARNING: ParticleEffect::start_effect: couldnt create ale.tree "
               "for %s",
-              "E:\\FL\\Scratch\\Source\\Client\\space\\Effect.cpp", 0x3dc, Vis->Nickname);
-        ParticleFlags = (unsigned char)(ParticleFlags & ~kParticleFlagStarted);
+              "E:\\FL\\Scratch\\Source\\Client\\space\\Effect.cpp", 0x3dc, vis->m_Nickname);
+        m_ParticleFlags = (unsigned char)(m_ParticleFlags & ~PARTICLE_FLAG_STARTED);
         return 0;
     }
 
     // FUN_0042e080's answer is not read. Bit 3 records that this effect holds a reference
     // (released by the destructor).
-    Vis->AddRef();
-    ParticleFlags = (unsigned char)(ParticleFlags | kParticleFlagArchRef);
+    vis->AddRef();
+    m_ParticleFlags = (unsigned char)(m_ParticleFlags | PARTICLE_FLAG_ARCH_REF);
 
     // The out pointer is the member itself.
-    unsigned long const Key = Vis->EffectCrc;
-    GENRESULT const Hr = DALib::g_FxEffectLibrary->CreateEffect(
-        FxNode, reinterpret_cast<void*>(Key), &FxEffect);
-    if (Hr != GR_OK)
+    unsigned long const key = vis->m_EffectCRC;
+    Genresult const hr = DALib::g_FxEffectLibrary->CreateEffect(
+        m_FXNode, reinterpret_cast<void*>(key), &m_FXEffect);
+    if (hr != GR_OK)
     {
-        if (Hr == (GENRESULT)(-8))
+        if (hr == (Genresult)(-8))
         {
             // No flag change.
-            FDUMP(kFdumpError, "%s(%d) : *** ERROR: could not find alchemy effect (%s) in file (%s)",
-                  "E:\\FL\\Scratch\\Source\\Client\\space\\Effect.cpp", 0x3eb, Vis->Nickname,
-                  Vis->AlchemyPath);
+            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: could not find alchemy effect (%s) in file (%s)",
+                  "E:\\FL\\Scratch\\Source\\Client\\space\\Effect.cpp", 0x3eb, vis->m_Nickname,
+                  vis->m_AlchemyPath);
             return 0;
         }
-        FDUMP(kFdumpError,
+        g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: ParticleEffect::start_effect: couldnt create ale.eff "
               "(%s) in file (%s) ... Effect is most likely corrupted",
               "E:\\FL\\Scratch\\Source\\Client\\space\\Effect.cpp", 0x3f0,
-              Vis->Nickname, Vis->AlchemyPath);
-        ParticleFlags = (unsigned char)(ParticleFlags & ~kParticleFlagStarted);
+              vis->m_Nickname, vis->m_AlchemyPath);
+        m_ParticleFlags = (unsigned char)(m_ParticleFlags & ~PARTICLE_FLAG_STARTED);
         return 0;
     }
 
     // No null test on the root.
-    IDAComponent* RootRaw = nullptr;
-    DALib::g_Alchemy->GetRootNode(&RootRaw);
-    DALib::g_Alchemy->AttachNode(RootRaw, FxNode);
-    RootRaw->Release();
+    IDAComponent* rootRaw = nullptr;
+    DALib::g_Alchemy->GetRootNode(&rootRaw);
+    DALib::g_Alchemy->AttachNode(rootRaw, m_FXNode);
+    rootRaw->Release();
 
-    ParticleFlags = (unsigned char)(ParticleFlags | kParticleFlagFxCreated);
-    return (unsigned char)((ParticleFlags >> 2) & 1);
+    m_ParticleFlags = (unsigned char)(m_ParticleFlags | PARTICLE_FLAG_FX_CREATED);
+    return (unsigned char)((m_ParticleFlags >> 2) & 1);
 }
 
-unsigned char FParticleEffect::Start(FEffectArch* EffectArch)
+unsigned char CParticleEffect::Start(EffectArch* effectArch)
 {
     // FUN_004f8160. No null test on `this`. Every failure calls the object's own slot +4
     // (dispatched).
-    EffectFlags = (unsigned char)(EffectFlags | kEffectFlagDeactivated);
-    ParticleFlags = (unsigned char)(ParticleFlags & ~kParticleFlagStarted);
+    m_EffectFlags = (unsigned char)(m_EffectFlags | EFFECT_FLAG_DEACTIVATED);
+    m_ParticleFlags = (unsigned char)(m_ParticleFlags & ~PARTICLE_FLAG_STARTED);
 
-    if (EffectArch == nullptr)
+    if (effectArch == nullptr)
     {
-        FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %s", kEffectCpp, 0x37c,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_EffectCpp, 0x37c,
               "ParticleEffect::start_effect: archetype invalid (null archetype passed "
               "specified)");
         Kill();
         return 0;
     }
 
-    if (GetGameOption(kGameOptParticles) == 0)
+    if (GetGameOption(GAME_OPT_PARTICLES) == 0)
     {
         Kill();
         return 0;
@@ -221,22 +221,22 @@ unsigned char FParticleEffect::Start(FEffectArch* EffectArch)
     }
 
     // Signed: a positive id is kept, zero or negative takes the arch's.
-    if ((int)EffectTypeId <= 0)
-        EffectTypeId = (unsigned)EffectArch->EffectType;
+    if ((int)m_EffectTypeID <= 0)
+        m_EffectTypeID = (unsigned)effectArch->m_EffectType;
 
     // FUN_004fd560 is called twice; the first result only seeds the priority.
-    FEffectTypeInfo const* const FirstInfo =
-        EffectTypeInfoByIndex((int)EffectTypeId);
-    if (FirstInfo != nullptr)
-        Priority = FirstInfo->Priority;
+    EffectTypeInfo const* const firstInfo =
+        EffectTypeInfoByIndex((int)m_EffectTypeID);
+    if (firstInfo != nullptr)
+        m_Priority = firstInfo->priority;
 
-    FEffectTypeInfo const* const TypeInfo =
-        EffectTypeInfoByIndex((int)EffectTypeId);
-    if (TypeInfo == nullptr)
+    EffectTypeInfo const* const typeInfo =
+        EffectTypeInfoByIndex((int)m_EffectTypeID);
+    if (typeInfo == nullptr)
     {
-        // The name comes from the VisEffect already at +0x04, not from the arch.
-        FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: no type info specified for %s", kEffectCpp,
-              0x395, Vis->Nickname);
+        // The name comes from the m_VisEffect already at +0x04, not from the arch.
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: no type info specified for %s", g_EffectCpp,
+              0x395, vis->m_Nickname);
         Kill();
         return 0;
     }
@@ -244,53 +244,53 @@ unsigned char FParticleEffect::Start(FEffectArch* EffectArch)
     // The full effect unless the priority is strictly (ordered) below the perf level
     // (DAT_006129c8) and the generic priority reaches it (ordered); the generic one only if the
     // arch has one.
-    float const Perf = GetPerfGenericEffectPerf();
-    if (!(TypeInfo->Priority < Perf) || !(TypeInfo->GenericPriority >= Perf) ||
-        EffectArch->VisGeneric == nullptr)
+    float const perf = GetPerfGenericEffectPerf();
+    if (!(typeInfo->priority < perf) || !(typeInfo->genericPriority >= perf) ||
+        effectArch->m_VisGeneric == nullptr)
     {
-        Vis = EffectArch->VisEffect;                 // +0x08
-        Priority = TypeInfo->Priority;
+        vis = effectArch->m_VisEffect;                 // +0x08
+        m_Priority = typeInfo->priority;
     }
     else
     {
-        Vis = EffectArch->VisGeneric;                // +0x10
-        Priority = TypeInfo->GenericPriority;
+        vis = effectArch->m_VisGeneric;                // +0x10
+        m_Priority = typeInfo->genericPriority;
     }
 
-    if (Vis == nullptr)
+    if (vis == nullptr)
     {
-        FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %s", kEffectCpp, 0x3b0,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_EffectCpp, 0x3b0,
               "ParticleEffect::start_effect: archetype invalid (no visarch specified)");
         Kill();
         return 0;
     }
 
-    ParticleFlags = (unsigned char)(ParticleFlags | kParticleFlagStarted);
-    EffectFlags = (unsigned char)(EffectFlags & ~kEffectFlagDeactivated);
-    RunTime78 = TypeInfo->RunTime;                   // +0x18
-    Radius74 = TypeInfo->Radius;                     // +0x10
+    m_ParticleFlags = (unsigned char)(m_ParticleFlags | PARTICLE_FLAG_STARTED);
+    m_EffectFlags = (unsigned char)(m_EffectFlags & ~EFFECT_FLAG_DEACTIVATED);
+    m_RunTime78 = typeInfo->runTime;                   // +0x18
+    m_Radius74 = typeInfo->radius;                     // +0x10
 
     // FUN_004f7af0 inlined (where the one RefCount increment happens).
     if (IsAlive() != 0)
         LinkToTypeList();
 
-    return (unsigned char)((ParticleFlags >> 4) & 1);
+    return (unsigned char)((m_ParticleFlags >> 4) & 1);
 }
 
-void FParticleEffect::Kill()
+void CParticleEffect::Kill()
 {
     // LAB_004f84d0 -- slot +4 of both particle tables (.rdata 0x005d9ad8, 0x005dd148).
-    if (FxEffect == nullptr)
+    if (m_FXEffect == nullptr)
     {
         LinkToTypeList();
         FreezeToWorld();
-        EffectFlags = (unsigned char)(EffectFlags | kEffectFlagDeactivated);
+        m_EffectFlags = (unsigned char)(m_EffectFlags | EFFECT_FLAG_DEACTIVATED);
         return;
     }
 
     LinkToTypeList();
 
-    if (EngineIndex != -1)
+    if (m_EngineIndex != -1)
     {
         if (WatchedObject() == nullptr)
         {
@@ -298,7 +298,7 @@ void FParticleEffect::Kill()
             // no-op by now.)
             LinkToTypeList();
             FreezeToWorld();
-            EffectFlags = (unsigned char)(EffectFlags | kEffectFlagDeactivated);
+            m_EffectFlags = (unsigned char)(m_EffectFlags | EFFECT_FLAG_DEACTIVATED);
         }
         else
         {
@@ -308,186 +308,186 @@ void FParticleEffect::Kill()
     }
 
     // The remaining run time outside [0, 1] is pinned to 1.0; a NaN is left alone.
-    if (RunTime78 < 0.0f || RunTime78 > 1.0f)
-        RunTime78 = 1.0f;
+    if (m_RunTime78 < 0.0f || m_RunTime78 > 1.0f)
+        m_RunTime78 = 1.0f;
 
     // Stop emitting, let the live particles finish.
-    FxEffect->DestroyNodes(reinterpret_cast<void*>(1));
+    m_FXEffect->DestroyNodes(reinterpret_cast<void*>(1));
 }
 
-void FParticleEffect::SetIntensity(float Intensity)
+void CParticleEffect::SetIntensity(float intensity)
 {
     // LAB_004f8c20. Nothing without the IFxEffect; otherwise the value is clamped to [0, 1]
     // (NaN passes through) and handed on as the raw float dword.
-    IFxEffect* const Fx = FxEffect;
-    if (Fx == nullptr)
+    IFxEffect* const fx = m_FXEffect;
+    if (fx == nullptr)
         return;
-    float Value;
-    Value = Intensity;
-    if (Value < 0.0f)
-        Value = GEffectFloatZero;
-    else if (Value > 1.0f)
-        Value = GEffectFloatOne;
-    ForwardAlchemyEffectFloat(Fx, &IFxEffect::SetOuterTime, Value);
+    float value;
+    value = intensity;
+    if (value < 0.0f)
+        value = EFFECT_FLOAT_ZERO;
+    else if (value > 1.0f)
+        value = EFFECT_FLOAT_ONE;
+    ForwardAlchemyEffectFloat(fx, &IFxEffect::SetOuterTime, value);
 }
 
-unsigned char FParticleEffect::UpdateVisibility(float Dt, FSpaceCamera* Cam)
+unsigned char CParticleEffect::UpdateVisibility(float dt, CSpaceCamera* cam)
 {
     // FUN_004f86c0. Dt is not read.
-    if (GetGameOption(kGameOptParticles) == 0)
+    if (GetGameOption(GAME_OPT_PARTICLES) == 0)
         return 0;
 
-    ICamera* const CamIface = AsCamera(Cam);
+    ICamera* const camIface = AsCamera(cam);
 
-    // A watched gameobj of ManagerKind 1 or 2.
-    FClientGameobj* const Watched = static_cast<FClientGameobj*>(WatchedObject());
-    if (Watched != nullptr && (Watched->ManagerKind == EClientGameobjKind::Ship || Watched->ManagerKind == EClientGameobjKind::Solar))
+    // A watched gameobj of m_ManagerKind 1 or 2.
+    CClientGameobj* const watched = static_cast<CClientGameobj*>(WatchedObject());
+    if (watched != nullptr && (watched->m_ManagerKind == ClientGameobjKind::SHIP || watched->m_ManagerKind == ClientGameobjKind::SOLAR))
     {
         // A fully cloaked equipped object hides the effect (NaN does not).
-        CObject const* const Obj = Watched->cobject();
-        if (Obj != nullptr && IsObjectClass(Obj, CObject::ClassEqObj) &&
-            static_cast<CEqObj const*>(Obj)->CloakPercent >= 1.0f)
+        CObject const* const obj = watched->Cobject();
+        if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_EQ_OBJ) &&
+            static_cast<CEqObj const*>(obj)->m_CloakPercent >= 1.0f)
             return 0;
 
         // Only with a field controller (DAT_00675244).
-        FNebulaEffect* const Field = GetSpaceFieldController();
-        if (Field != nullptr)
+        CNebulaEffect* const field = GetSpaceFieldController();
+        if (field != nullptr)
         {
-            float DrawStateB = 0.0f;
-            unsigned const DrawStateA = Watched->GetNebula(&DrawStateB);
-            if (DrawStateA == 0)
+            float drawStateB = 0.0f;
+            unsigned const drawStateA = watched->GetNebula(&drawStateB);
+            if (drawStateA == 0)
             {
                 // Outside every field while the camera is fully inside one.
-                if (GetSpaceFieldEnclosure() == kFieldEnclosureInside)
+                if (GetSpaceFieldEnclosure() == FIELD_ENCLOSURE_INSIDE)
                     return 0;
             }
             else
             {
                 // Inside another field than the camera's.
-                if (DrawStateA != (unsigned)reinterpret_cast<uintptr_t>(Field))
+                if (drawStateA != (unsigned)reinterpret_cast<uintptr_t>(field))
                     return 0;
 
-                Transform World;
-                GetWorldTransform(&World);
-                const Vector* const CamPos = CamIface->GetPosition();
+                Transform world;
+                GetWorldTransform(&world);
+                const Vector* const camPos = camIface->GetPosition();
 
                 // Each difference is rounded to a float, the sum is unrounded; only strictly
                 // beyond the radius (DAT_00675248) hides the effect.
-                float const Dx = World.Translation.x - CamPos->x;
-                float const Dy = World.Translation.y - CamPos->y;
-                float const Dz = World.Translation.z - CamPos->z;
-                double const DistSq = ((double)Dz * Dz + (double)Dy * Dy) +
-                                      (double)Dx * Dx;
-                if (DistSq > (double)GetSpaceFieldRadiusSq())
+                float const dx = world.translation.x - camPos->x;
+                float const dy = world.translation.y - camPos->y;
+                float const dz = world.translation.z - camPos->z;
+                double const distSq = ((double)dz * dz + (double)dy * dy) +
+                                      (double)dx * dx;
+                if (distSq > (double)GetSpaceFieldRadiusSq())
                     return 0;
             }
         }
     }
 
     // Below the perf level (or unordered) returns the visibility bit untouched.
-    if (!(Priority >= GetPerfGenericEffectPerf()))
-        return (unsigned char)(ParticleFlags & kParticleFlagVisible);
+    if (!(m_Priority >= GetPerfGenericEffectPerf()))
+        return (unsigned char)(m_ParticleFlags & PARTICLE_FLAG_VISIBLE);
 
-    Vector WorldPos;
-    float const Radius = GetWorldPos(&WorldPos);
+    Vector worldPos;
+    float const radius = GetWorldPos(&worldPos);
 
-    Transform const* const ViewXform =
-        CamIface->GetViewTransform();
-    Vector ViewPos;
-    ParticleMath()->TransformXform(ViewPos, *ViewXform, WorldPos);
+    Transform const* const viewXform =
+        camIface->GetViewTransform();
+    Vector viewPos;
+    ParticleMath()->TransformXform(viewPos, *viewXform, worldPos);
 
     // On only when ZNear is strictly (ordered) below the far edge.
-    float const NegZ = -ViewPos.z;
-    float const FarEdge = NegZ + Radius;
-    if (!(CamIface->GetZNear() < FarEdge))
-        return (unsigned char)(ParticleFlags & kParticleFlagVisible);
+    float const negZ = -viewPos.z;
+    float const farEdge = negZ + radius;
+    if (!(camIface->GetZNear() < farEdge))
+        return (unsigned char)(m_ParticleFlags & PARTICLE_FLAG_VISIBLE);
 
     // No null test on the type info here. The pbubble threshold, unrounded, must be strictly
     // greater than the near distance.
-    FEffectTypeInfo const* const TypeInfo =
-        EffectTypeInfoByIndex((int)EffectTypeId);
-    double const NearDistance = (double)NegZ - Radius;
-    double const Threshold =
-        ((double)TypeInfo->PbubbleFar - TypeInfo->PbubbleNear) *
+    EffectTypeInfo const* const typeInfo =
+        EffectTypeInfoByIndex((int)m_EffectTypeID);
+    double const nearDistance = (double)negZ - radius;
+    double const threshold =
+        ((double)typeInfo->pbubbleFar - typeInfo->pbubbleNear) *
             (1.0 - (double)GetPerfGenericEffectPerf()) +
-        TypeInfo->PbubbleNear;
-    if (!(Threshold > NearDistance))
-        return (unsigned char)(ParticleFlags & kParticleFlagVisible);
+        typeInfo->pbubbleNear;
+    if (!(threshold > nearDistance))
+        return (unsigned char)(m_ParticleFlags & PARTICLE_FLAG_VISIBLE);
 
     // ALCHEMY_LOD: a false LOD blend zeroes +0x80 and leaves the visibility bit as it is.
-    if (GetGameOption(kGameOptAlchemyLod) != 0)
+    if (GetGameOption(GAME_OPT_ALCHEMY_LOD) != 0)
     {
-        if (!EffectTypeLodBlend((int)EffectTypeId, CamIface, NegZ,
-                                &Lod))
+        if (!EffectTypeLODBlend((int)m_EffectTypeID, camIface, negZ,
+                                &m_LOD))
         {
-            Lod = 0.0f;
-            return (unsigned char)(ParticleFlags & kParticleFlagVisible);
+            m_LOD = 0.0f;
+            return (unsigned char)(m_ParticleFlags & PARTICLE_FLAG_VISIBLE);
         }
     }
 
     // The two side planes against the radius; inside only when the distance is below or equal.
-    double const DistX = std::fabs((double)ViewPos.x) * Cam->PlaneX.x +
-                         (double)ViewPos.z * Cam->PlaneX.z;
-    unsigned char Inside = 0;
-    if (DistX <= Radius)
+    double const distX = std::fabs((double)viewPos.x) * cam->m_PlaneX.x +
+                         (double)viewPos.z * cam->m_PlaneX.z;
+    unsigned char inside = 0;
+    if (distX <= radius)
     {
-        double const DistY = std::fabs((double)ViewPos.y) * Cam->PlaneY.y +
-                             (double)ViewPos.z * Cam->PlaneY.z;
-        if (DistY <= Radius)
-            Inside = 1;
+        double const distY = std::fabs((double)viewPos.y) * cam->m_PlaneY.y +
+                             (double)viewPos.z * cam->m_PlaneY.z;
+        if (distY <= radius)
+            inside = 1;
     }
-    ParticleFlags = (unsigned char)((ParticleFlags & ~kParticleFlagVisible) | Inside);
-    return (unsigned char)(ParticleFlags & kParticleFlagVisible);
+    m_ParticleFlags = (unsigned char)((m_ParticleFlags & ~PARTICLE_FLAG_VISIBLE) | inside);
+    return (unsigned char)(m_ParticleFlags & PARTICLE_FLAG_VISIBLE);
 }
 
-unsigned char FParticleEffect::TickDraw(float Dt, FSpaceCamera* Cam)
+unsigned char CParticleEffect::TickDraw(float dt, CSpaceCamera* cam)
 {
     // FUN_004f8a20. Cam is not read.
-    if (GetGameOption(kGameOptParticles) == 0)
+    if (GetGameOption(GAME_OPT_PARTICLES) == 0)
         return 0;
 
     if (ShouldSkipLocalServerTick())
         return 1;
 
     // +0x7c is read once. Without the start bit (0x10) the effect is finished.
-    unsigned char const Flags = ParticleFlags;
-    bool bFinished = true;
-    if ((Flags & kParticleFlagStarted) != 0)
+    unsigned char const flags = m_ParticleFlags;
+    bool finished = true;
+    if ((flags & PARTICLE_FLAG_STARTED) != 0)
     {
-        bFinished = false;
+        finished = false;
         // A run time above zero counts down by Dt; the unrounded result at or below zero
         // finishes the effect.
-        if (RunTime78 > 0.0f)
+        if (m_RunTime78 > 0.0f)
         {
-            double const Left = (double)RunTime78 - Dt;
-            RunTime78 = (float)Left;
-            if (Left <= 0.0)
-                bFinished = true;
+            double const left = (double)m_RunTime78 - dt;
+            m_RunTime78 = (float)left;
+            if (left <= 0.0)
+                finished = true;
         }
         // With the ale bit (4), a finished IFxEffect also finishes it.
-        if (!bFinished && (Flags & kParticleFlagFxCreated) != 0 &&
-            (unsigned char)FxEffect->IsFinished(reinterpret_cast<void*>(4)) != 0)
-            bFinished = true;
+        if (!finished && (flags & PARTICLE_FLAG_FX_CREATED) != 0 &&
+            (unsigned char)m_FXEffect->IsFinished(reinterpret_cast<void*>(4)) != 0)
+            finished = true;
     }
-    if (bFinished)
+    if (finished)
     {
         LinkToTypeList();
         FreezeToWorld();
-        EffectFlags = (unsigned char)(EffectFlags | kEffectFlagDeactivated);
+        m_EffectFlags = (unsigned char)(m_EffectFlags | EFFECT_FLAG_DEACTIVATED);
         return 0;
     }
 
-    FEffectTypeInfo const* const TypeInfo =
-        EffectTypeInfoByIndex((int)EffectTypeId);
-    if (TypeInfo == nullptr)
+    EffectTypeInfo const* const typeInfo =
+        EffectTypeInfoByIndex((int)m_EffectTypeID);
+    if (typeInfo == nullptr)
     {
-        FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %s", kEffectCpp, 0x4c8,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_EffectCpp, 0x4c8,
               "effect shouldnt have gotten created w/o type info");
         return 0;
     }
 
     // Neither UPDATE_OFFSCREEN nor visible (+0x7c re-read) -> 0.
-    if (TypeInfo->UpdateOffscreen == 0 && (ParticleFlags & kParticleFlagVisible) == 0)
+    if (typeInfo->updateOffscreen == 0 && (m_ParticleFlags & PARTICLE_FLAG_VISIBLE) == 0)
         return 0;
 
     if (CreateAlchemyNodes() == 0)
@@ -496,568 +496,568 @@ unsigned char FParticleEffect::TickDraw(float Dt, FSpaceCamera* Cam)
         return 0;
     }
 
-    if (FxEffect == nullptr)
+    if (m_FXEffect == nullptr)
         return 1;
 
-    Transform World;
-    GetWorldTransform(&World);
-    SetLod(Lod);
-    IFxEffect* const Fx = FxEffect;
-    Fx->SetTransform(0, &World);
-    Fx->ComposeTransforms(nullptr);
+    Transform world;
+    GetWorldTransform(&world);
+    SetLOD(m_LOD);
+    IFxEffect* const fx = m_FXEffect;
+    fx->SetTransform(0, &world);
+    fx->ComposeTransforms(nullptr);
     // IFxEffect slots take their float argument as the raw dword.
-    Fx->Update(BitCast<void*>(Dt));
+    fx->Update(BitCast<void*>(dt));
     return 1;
 }
 
-unsigned char FParticleEffect::BuildGeometry(FSpaceCamera* Cam)
+unsigned char CParticleEffect::BuildGeometry(CSpaceCamera* cam)
 {
     // FUN_004f8be0: the visibility bit is cleared first, before the option test.
-    ParticleFlags = (unsigned char)(ParticleFlags & ~kParticleFlagVisible);
-    if (GetGameOption(kGameOptParticles) == 0)
+    m_ParticleFlags = (unsigned char)(m_ParticleFlags & ~PARTICLE_FLAG_VISIBLE);
+    if (GetGameOption(GAME_OPT_PARTICLES) == 0)
         return 0;
-    if (FxEffect != nullptr)
-        FxEffect->Draw(Cam);
+    if (m_FXEffect != nullptr)
+        m_FXEffect->Draw(cam);
     return 1;
 }
 
-void FParticleEffect::SetLod(float Lod)
+void CParticleEffect::SetLOD(float lod)
 {
     // LAB_004f8c80: the same [0, 1] clamp as SetIntensity (NaN passes through).
-    IFxEffect* const Fx = FxEffect;
-    if (Fx == nullptr)
+    IFxEffect* const fx = m_FXEffect;
+    if (fx == nullptr)
     {
-        FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %s", kEffectCpp, 0x511,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_EffectCpp, 0x511,
               "Trying to set LOD on effect that does not exist - ADO");
         return;
     }
-    float Value;
-    Value = Lod;
-    if (Value < 0.0f)
-        Value = GEffectFloatZero;
-    else if (Value > 1.0f)
-        Value = GEffectFloatOne;
-    ForwardAlchemyEffectFloat(Fx, &IFxEffect::SetLodInput, Value);
+    float value;
+    value = lod;
+    if (value < 0.0f)
+        value = EFFECT_FLOAT_ZERO;
+    else if (value > 1.0f)
+        value = EFFECT_FLOAT_ONE;
+    ForwardAlchemyEffectFloat(fx, &IFxEffect::SetLODInput, value);
 }
 
-float FParticleEffectCruise::GetWorldPos(Vector* Out)
+float CParticleEffectCruise::GetWorldPos(Vector* out)
 {
     // FUN_004f91c0. The unrounded product strictly below 10.0 becomes 10.0f.
-    double const Product = (double)CruiseScale * Radius74;
-    float Radius = (float)Product;
-    if (Product < 10.0)
-        Radius = 10.0f;
+    double const product = (double)m_CruiseScale * m_Radius74;
+    float radius = (float)product;
+    if (product < 10.0)
+        radius = 10.0f;
 
-    Transform World;
-    GetWorldTransform(&World);
-    *Out = World.Translation;
-    return Radius;
+    Transform world;
+    GetWorldTransform(&world);
+    *out = world.translation;
+    return radius;
 }
 
-void FParticleEffectCruise::SetIntensity(float Scale)
+void CParticleEffectCruise::SetIntensity(float scale)
 {
     // FUN_004f92f0: the scale is stored unclamped; the effect gets SetIntensity's clamp.
-    CruiseScale = Scale;
-    IFxEffect* const Fx = FxEffect;
-    if (Fx == nullptr)
+    m_CruiseScale = scale;
+    IFxEffect* const fx = m_FXEffect;
+    if (fx == nullptr)
         return;
-    float Value;
-    Value = Scale;
-    if (Value < 0.0f)
-        Value = GEffectFloatZero;
-    else if (Value > 1.0f)
-        Value = GEffectFloatOne;
-    ForwardAlchemyEffectFloat(Fx, &IFxEffect::SetOuterTime, Value);
+    float value;
+    value = scale;
+    if (value < 0.0f)
+        value = EFFECT_FLOAT_ZERO;
+    else if (value > 1.0f)
+        value = EFFECT_FLOAT_ONE;
+    ForwardAlchemyEffectFloat(fx, &IFxEffect::SetOuterTime, value);
 }
 
-unsigned char FParticleEffectCruise::UpdateVisibility(float Dt, FSpaceCamera* Cam)
+unsigned char CParticleEffectCruise::UpdateVisibility(float dt, CSpaceCamera* cam)
 {
     // FUN_004f9270: +0x80 saved first, then the base visibility (a direct call). A hidden
     // effect whose saved +0x80 was above zero stays visible while +0x80 fades out, clamped at 0.
-    float const SavedLod = Lod;
-    unsigned char const Visible = FParticleEffect::UpdateVisibility(Dt, Cam);
-    ParticleFlags = (unsigned char)((ParticleFlags & ~kParticleFlagVisible) | (Visible & 1u));
-    if (!((ParticleFlags & kParticleFlagVisible) == 0 && SavedLod > 0.0f))
-        return (unsigned char)(ParticleFlags & kParticleFlagVisible);
+    float const savedLOD = m_LOD;
+    unsigned char const visible = CParticleEffect::UpdateVisibility(dt, cam);
+    m_ParticleFlags = (unsigned char)((m_ParticleFlags & ~PARTICLE_FLAG_VISIBLE) | (visible & 1u));
+    if (!((m_ParticleFlags & PARTICLE_FLAG_VISIBLE) == 0 && savedLOD > 0.0f))
+        return (unsigned char)(m_ParticleFlags & PARTICLE_FLAG_VISIBLE);
 
-    double Faded = (double)SavedLod - (double)Dt * 0.5;
-    if (Faded < 0.0)
-        Faded = 0.0;
-    Lod = (float)Faded;
-    ParticleFlags = (unsigned char)(ParticleFlags | kParticleFlagVisible);
-    return (unsigned char)(ParticleFlags & kParticleFlagVisible);
+    double faded = (double)savedLOD - (double)dt * 0.5;
+    if (faded < 0.0)
+        faded = 0.0;
+    m_LOD = (float)faded;
+    m_ParticleFlags = (unsigned char)(m_ParticleFlags | PARTICLE_FLAG_VISIBLE);
+    return (unsigned char)(m_ParticleFlags & PARTICLE_FLAG_VISIBLE);
 }
 
-FParticleEffect::~FParticleEffect()
+CParticleEffect::~CParticleEffect()
 {
-    if ((ParticleFlags & kParticleFlagFxCreated) != 0)
+    if ((m_ParticleFlags & PARTICLE_FLAG_FX_CREATED) != 0)
         CleanupAlchemy();
-    if ((ParticleFlags & kParticleFlagArchRef) != 0 && Vis != nullptr)
-        Vis->Release();
+    if ((m_ParticleFlags & PARTICLE_FLAG_ARCH_REF) != 0 && vis != nullptr)
+        vis->Release();
 }
 
-FParticleEffect* ParticleEffectCreate()
+CParticleEffect* ParticleEffectCreate()
 {
     // LAB_004f6e70: FUN_004f79a0(0x84) (the Heap pool), then FUN_004f8060(0).
-    void* const Mem = EffectAlloc(0x84);
-    if (Mem == nullptr)
+    void* const mem = EffectAlloc(0x84);
+    if (mem == nullptr)
         return nullptr;
-    return ::new (Mem) FParticleEffect(0);
+    return ::new (mem) CParticleEffect(0);
 }
 
-FParticleEffect* ParticleEffectCreateCruise()
+CParticleEffect* ParticleEffectCreateCruise()
 {
     // Inlined in FUN_00528980: FUN_004f79a0(0x90), vptr PTR_FUN_005dd144.
-    void* const Mem = EffectAlloc(0x90);
-    if (Mem == nullptr)
+    void* const mem = EffectAlloc(0x90);
+    if (mem == nullptr)
         return nullptr;
-    FParticleEffectCruise* Effect = static_cast<FParticleEffectCruise*>(Mem);
-    ::new (Effect) FParticleEffectCruise();
-    return Effect;
+    CParticleEffectCruise* effect = static_cast<CParticleEffectCruise*>(mem);
+    ::new (effect) CParticleEffectCruise();
+    return effect;
 }
 
-FParticleEffect* ParticleEffectCreateJump()
+CParticleEffect* ParticleEffectCreateJump()
 {
     // LAB_005033a0: FUN_004f79a0(0x84), FUN_004f8060(0x25), vptr PTR_FUN_005daac4.
-    void* const Mem = EffectAlloc(0x84);
-    if (Mem == nullptr)
+    void* const mem = EffectAlloc(0x84);
+    if (mem == nullptr)
         return nullptr;
-    FParticleEffect* const Effect = static_cast<FParticleEffect*>(Mem);
-    ::new (Effect) FJumpParticleEffect();
-    return Effect;
+    CParticleEffect* const effect = static_cast<CParticleEffect*>(mem);
+    ::new (effect) CJumpParticleEffect();
+    return effect;
 }
 
-FParticleEffect* ParticleTunnelCreate()
+CParticleEffect* ParticleTunnelCreate()
 {
     // LAB_00513440 / LAB_005134a0: FUN_004f79a0(0x84), FUN_004f8060(0), vptr PTR_FUN_005db770.
-    void* const Mem = EffectAlloc(0x84);
-    if (Mem == nullptr)
+    void* const mem = EffectAlloc(0x84);
+    if (mem == nullptr)
         return nullptr;
-    FParticleEffect* const Effect = static_cast<FParticleEffect*>(Mem);
-    ::new (Effect) FParticleTunnel();
-    return Effect;
+    CParticleEffect* const effect = static_cast<CParticleEffect*>(mem);
+    ::new (effect) CParticleTunnel();
+    return effect;
 }
 
 namespace
 {
     // .rdata 0x005d9a74 (0.4f): the fade duration both halves pass, and the timer's seed twice.
-    constexpr float kCameraParticlesFadeTime = 0.4f;
+    constexpr float CAMERA_PARTICLES_FADE_TIME = 0.4f;
     // .rdata 0x005d9a7c / 0x005d9a78: the near and far distances of Start's fade factor.
-    constexpr float kCameraParticlesNearDistance = 2000.0f;
-    constexpr float kCameraParticlesFarDistance = 3000.0f;
+    constexpr float CAMERA_PARTICLES_NEAR_DISTANCE = 2000.0f;
+    constexpr float CAMERA_PARTICLES_FAR_DISTANCE = 3000.0f;
     // The colour both fades are given.
-    float const kCameraParticlesWhite[3] = {1.0f, 1.0f, 1.0f};
+    float const g_CameraParticlesWhite[3] = {1.0f, 1.0f, 1.0f};
 
 
 } // namespace
 
-unsigned char FCameraParticles::Start(FEffectArch* Arch)
+unsigned char CCameraParticles::Start(EffectArch* arch)
 {
     // LAB_004f8e10.
-    Transform World;
-    GetWorldTransform(&World);
+    Transform world;
+    GetWorldTransform(&world);
 
     // Stored before the test.
-    FSpaceCamera* const Camera = static_cast<FSpaceCamera*>(GetClientSoundListenerObject());
-    this->Camera = Camera;
-    if (Camera != nullptr)
+    CSpaceCamera* const camera = static_cast<CSpaceCamera*>(GetClientSoundListenerObject());
+    this->m_Camera = camera;
+    if (camera != nullptr)
     {
-        const Vector* const CamPos =
-            AsCamera(Camera)->GetPosition();
-        float const Dx = CamPos->x - World.Translation.x;
-        float const Dy = CamPos->y - World.Translation.y;
-        float const Dz = CamPos->z - World.Translation.z;
-        float const Distance = std::sqrt(Dz * Dz + Dx * Dx + Dy * Dy);
-        float const Factor = (Distance - kCameraParticlesNearDistance) /
-                             (kCameraParticlesFarDistance - kCameraParticlesNearDistance);
+        const Vector* const camPos =
+            AsCamera(camera)->GetPosition();
+        float const dx = camPos->x - world.translation.x;
+        float const dy = camPos->y - world.translation.y;
+        float const dz = camPos->z - world.translation.z;
+        float const distance = std::sqrt(dz * dz + dx * dx + dy * dy);
+        float const factor = (distance - CAMERA_PARTICLES_NEAR_DISTANCE) /
+                             (CAMERA_PARTICLES_FAR_DISTANCE - CAMERA_PARTICLES_NEAR_DISTANCE);
 
         // A NaN factor gives 0.
-        bStartOpaque = (unsigned char)((Factor <= 0.0f) ? 1 : 0);
-        if (bStartOpaque == 0)
+        m_StartOpaque = (unsigned char)((factor <= 0.0f) ? 1 : 0);
+        if (m_StartOpaque == 0)
         {
             // Strictly greater returns 0 before anything is linked or faded.
-            if (Factor > 1.0f)
+            if (factor > 1.0f)
                 return 0;
-            Timer = Factor * Timer;
+            m_Timer = factor * m_Timer;
         }
     }
 
     LinkToTypeList();
 
-    FadeOutColoured(kCameraParticlesWhite, kCameraParticlesFadeTime);
+    FadeOutColoured(g_CameraParticlesWhite, CAMERA_PARTICLES_FADE_TIME);
 
     // LAB_004f7ab0's body inlined; returns 1.
-    return FEffectBase::Start(Arch);
+    return CEffectBase::Start(arch);
 }
 
-float FCameraParticles::GetWorldPos(Vector* Out)
+float CCameraParticles::GetWorldPos(Vector* out)
 {
     // LAB_004f8df0.
-    *Out = {0.0f, 0.0f, 0.0f};
+    *out = {0.0f, 0.0f, 0.0f};
     return 100.0f;
 }
 
-unsigned char FCameraParticles::TickDraw(float Dt, FSpaceCamera* Cam)
+unsigned char CCameraParticles::TickDraw(float dt, CSpaceCamera* cam)
 {
     // LAB_004f8fd0. A Start camera that is not the one drawing re-seeds the timer.
-    if (Camera != nullptr && Camera != Cam)
-        Timer = kCameraParticlesFadeTime + kCameraParticlesFadeTime;
+    if (m_Camera != nullptr && m_Camera != cam)
+        m_Timer = CAMERA_PARTICLES_FADE_TIME + CAMERA_PARTICLES_FADE_TIME;
 
     // Every return is the negation of the opaque test. An opaque fade goes straight to the
     // fade-in and the kill.
     if (!IsFadeOpaque())
     {
         // A timer that is not above zero (or NaN) keeps the effect alive and does nothing.
-        if (!(Timer > 0.0f))
+        if (!(m_Timer > 0.0f))
             return 1;
         // NaN also returns 1.
-        Timer = Timer - Dt;
-        if (!(Timer <= 0.0f))
+        m_Timer = m_Timer - dt;
+        if (!(m_Timer <= 0.0f))
             return 1;
     }
 
-    FadeInColoured(kCameraParticlesWhite, kCameraParticlesFadeTime, bStartOpaque != 0);
+    FadeInColoured(g_CameraParticlesWhite, CAMERA_PARTICLES_FADE_TIME, m_StartOpaque != 0);
 
     // FUN_004f7bd0's body inlined.
-    FEffectBase::Kill();
+    CEffectBase::Kill();
     return 0;
 }
 
-FCameraParticles::FCameraParticles() : FEffectBase(EFT_CODE_PROJ_EFFECT)
+CCameraParticles::CCameraParticles() : CEffectBase(EFT_CODE_PROJ_EFFECT)
 {
-    Camera = nullptr;
-    bStartOpaque = 1;
-    Timer = kCameraParticlesFadeTime + kCameraParticlesFadeTime;
+    m_Camera = nullptr;
+    m_StartOpaque = 1;
+    m_Timer = CAMERA_PARTICLES_FADE_TIME + CAMERA_PARTICLES_FADE_TIME;
 }
 
 
-FEffectBase* CameraParticlesCreate()
+CEffectBase* CameraParticlesCreate()
 {
     // LAB_004f6e40: FUN_004f79a0(0x78), then FUN_004f8d00.
-    void* const Mem = EffectAlloc(sizeof(FCameraParticles));
-    if (Mem == nullptr)
+    void* const mem = EffectAlloc(sizeof(CCameraParticles));
+    if (mem == nullptr)
         return nullptr;
-    return ::new (Mem) FCameraParticles();
+    return ::new (mem) CCameraParticles();
 }
 
 namespace
 {
-    FGameLight* CreateEffectGameLight()
+    CGameLight* CreateEffectGameLight()
     {
         // LAB_00513480 (slot 2 of every factory).
-        void* const Mem = GameLightHeapAlloc(0x12c);
-        if (Mem == nullptr)
+        void* const mem = GameLightHeapAlloc(0x12c);
+        if (mem == nullptr)
             return nullptr;
-        return GameLightConstruct(static_cast<FGameLight*>(Mem));
+        return GameLightConstruct(static_cast<CGameLight*>(mem));
     }
 }
 
-FEffectBase* FStandardCliEffectFactory::CreateParticle() const { return ParticleEffectCreate(); }
-ISoundSource* FStandardCliEffectFactory::CreateSound() const { return CreateClientSoundSource3D(); }
-FGameLight* FStandardCliEffectFactory::CreateLight() const { return CreateEffectGameLight(); }
-FEffectBase* FJumpCliEffectFactory::CreateParticle() const { return ParticleEffectCreateJump(); }
-FEffectBase* FCameraCliEffectFactory::CreateParticle() const { return CameraParticlesCreate(); }
-ISoundSource* FCameraCliEffectFactory::CreateSound() const { return CreateClientSoundSource(); }
-FEffectBase* FTunnelCliEffectFactory::CreateParticle() const { return ParticleTunnelCreate(); }
+CEffectBase* CStandardCliEffectFactory::CreateParticle() const { return ParticleEffectCreate(); }
+ISoundSource* CStandardCliEffectFactory::CreateSound() const { return CreateClientSoundSource3D(); }
+CGameLight* CStandardCliEffectFactory::CreateLight() const { return CreateEffectGameLight(); }
+CEffectBase* CJumpCliEffectFactory::CreateParticle() const { return ParticleEffectCreateJump(); }
+CEffectBase* CCameraCliEffectFactory::CreateParticle() const { return CameraParticlesCreate(); }
+ISoundSource* CCameraCliEffectFactory::CreateSound() const { return CreateClientSoundSource(); }
+CEffectBase* CTunnelCliEffectFactory::CreateParticle() const { return ParticleTunnelCreate(); }
 
-ISoundSource* FJumpCliEffectFactory::CreateSound() const { return CreateClientSoundSource3D(); }
-FGameLight* FJumpCliEffectFactory::CreateLight() const { return CreateEffectGameLight(); }
-FGameLight* FCameraCliEffectFactory::CreateLight() const { return CreateEffectGameLight(); }
-ISoundSource* FTunnelCliEffectFactory::CreateSound() const { return CreateClientSoundSource(); }
-FGameLight* FTunnelCliEffectFactory::CreateLight() const { return CreateEffectGameLight(); }
+ISoundSource* CJumpCliEffectFactory::CreateSound() const { return CreateClientSoundSource3D(); }
+CGameLight* CJumpCliEffectFactory::CreateLight() const { return CreateEffectGameLight(); }
+CGameLight* CCameraCliEffectFactory::CreateLight() const { return CreateEffectGameLight(); }
+ISoundSource* CTunnelCliEffectFactory::CreateSound() const { return CreateClientSoundSource(); }
+CGameLight* CTunnelCliEffectFactory::CreateLight() const { return CreateEffectGameLight(); }
 
-FStandardCliEffectFactory const G_CliEffectFactoryC60;
-FJumpCliEffectFactory const G_CliEffectFactoryJump;
-FCameraCliEffectFactory const G_CliEffectFactoryCameraParticles;
-FTunnelCliEffectFactory const G_CliEffectFactoryTunnel;
+CStandardCliEffectFactory const CLI_EFFECT_FACTORY_C60;
+CJumpCliEffectFactory const CLI_EFFECT_FACTORY_JUMP;
+CCameraCliEffectFactory const CLI_EFFECT_FACTORY_CAMERA_PARTICLES;
+CTunnelCliEffectFactory const CLI_EFFECT_FACTORY_TUNNEL;
 
-unsigned char CreateEffectCompanionAlive(void* CompanionLocal)
+unsigned char CreateEffectCompanionAlive(void* companionLocal)
 {
     // FUN_00503330 — this = &{arch, sound, particle, light}. No test of `this`; every caller
     // passes an embedded companion's address.
-    FEffectCompanion const* const Companion = static_cast<FEffectCompanion const*>(CompanionLocal);
-    FEffectBase* Particle = Companion->Effect;
-    if (Particle != nullptr && (Particle->EffectFlags & kEffectFlagDeactivated) == 0)
+    EffectCompanion const* const companion = static_cast<EffectCompanion const*>(companionLocal);
+    CEffectBase* particle = companion->effect;
+    if (particle != nullptr && (particle->m_EffectFlags & EFFECT_FLAG_DEACTIVATED) == 0)
         return 1;
-    ISoundSource* Sound = Companion->Sound;
-    if (Sound != nullptr && Sound->IsActive() != 0)
+    ISoundSource* sound = companion->sound;
+    if (sound != nullptr && sound->IsActive() != 0)
         return 1;
-    FGameLight* Light = Companion->Light;
-    if (Light != nullptr)
+    CGameLight* light = companion->light;
+    if (light != nullptr)
     {
         // No animation keys → alive.
-        if (Light->Anim.Keys == nullptr)
+        if (light->m_Anim.m_Keys == nullptr)
             return 1;
     }
     return 0;
 }
 
-unsigned char CliCreateEffectOneShot(FEffectArch* EffectArch, FClientGameobj* ListOwner,
-                                     int EngineIndex, Transform const* LocalXform,
-                                     FEffectCompanion* CompanionOut)
+unsigned char CliCreateEffectOneShot(EffectArch* effectArch, CClientGameobj* listOwner,
+                                     int engineIndex, Transform const* localXform,
+                                     EffectCompanion* companionOut)
 {
-    return G_CliEffectFactoryC60.CreateEffectOneShotOn(EffectArch, ListOwner, EngineIndex,
-                                                       LocalXform, CompanionOut);
+    return CLI_EFFECT_FACTORY_C60.CreateEffectOneShotOn(effectArch, listOwner, engineIndex,
+                                                       localXform, companionOut);
 }
 
-unsigned char FCliEffectFactory::CreateEffectOneShotOn(FEffectArch* EffectArch, FClientGameobj* ListOwner,
-                                                       int EngineIndex, Transform const* LocalXform,
-                                                       FEffectCompanion* CompanionOut) const
+unsigned char CCliEffectFactory::CreateEffectOneShotOn(EffectArch* effectArch, CClientGameobj* listOwner,
+                                                       int engineIndex, Transform const* localXform,
+                                                       EffectCompanion* companionOut) const
 {
     // FUN_00503070 (on the factory).
-    if (GetGameOption(kGameOptEffectsGroup) == 0 || EffectArch == nullptr)
+    if (GetGameOption(GAME_OPT_EFFECTS_GROUP) == 0 || effectArch == nullptr)
         return 0;
 
-    FEffectBase* Particle = nullptr;
-    ISoundSource* Sound = nullptr;
-    FGameLight* Light = nullptr;
+    CEffectBase* particle = nullptr;
+    ISoundSource* sound = nullptr;
+    CGameLight* light = nullptr;
 
-    if (GetGameOption(kGameOptParticles) != 0 && EffectArch->VisEffect != nullptr &&
-        EffectArch->VisEffect->Nickname[0] != '\0')
+    if (GetGameOption(GAME_OPT_PARTICLES) != 0 && effectArch->m_VisEffect != nullptr &&
+        effectArch->m_VisEffect->m_Nickname[0] != '\0')
     {
-        Particle = CreateParticle();
+        particle = CreateParticle();
     }
-    if (EffectArch->SndEffect != nullptr)
-        Sound = CreateSound();
-    if (EffectArch->LgtRadius > 0.0f)
-        Light = CreateLight();
+    if (effectArch->m_SndEffect != nullptr)
+        sound = CreateSound();
+    if (effectArch->m_LgtRadius > 0.0f)
+        light = CreateLight();
 
     // ListOwner is a CliProjectile or a Gameobj.
-    if (Particle != nullptr)
-        Particle->Attach(ListOwner, EngineIndex, LocalXform);
-    if (Sound != nullptr && LocalXform != nullptr)
-        Sound->SetPose(EngineIndex, LocalXform);
-    if (Light != nullptr && LocalXform != nullptr)
-        CliExplosionAttachLocalXform(Light, EngineIndex, LocalXform);
+    if (particle != nullptr)
+        particle->Attach(listOwner, engineIndex, localXform);
+    if (sound != nullptr && localXform != nullptr)
+        sound->SetPose(engineIndex, localXform);
+    if (light != nullptr && localXform != nullptr)
+        CliExplosionAttachLocalXform(light, engineIndex, localXform);
 
-    if (Particle != nullptr)
+    if (particle != nullptr)
     {
-        if (Particle->Start(EffectArch) == 0)
+        if (particle->Start(effectArch) == 0)
         {
-            Particle->Release();
-            Particle = nullptr;
+            particle->Release();
+            particle = nullptr;
         }
     }
-    if (Sound != nullptr)
+    if (sound != nullptr)
     {
-        Sound->SetLooping((unsigned char)(EffectArch->Flags & 1));
-        if (EffectArch->SndEffect == nullptr ||
-            Sound->Start(EffectArch->SndEffect, 0) == 0)
+        sound->SetLooping((unsigned char)(effectArch->m_Flags & 1));
+        if (effectArch->m_SndEffect == nullptr ||
+            sound->Start(effectArch->m_SndEffect, 0) == 0)
         {
-            Sound->Release();
-            Sound = nullptr;
+            sound->Release();
+            sound = nullptr;
         }
     }
-    if (Light != nullptr)
+    if (light != nullptr)
     {
-        Light->SetType(kLightPoint, true);
-        unsigned char const Rgb[3] = {EffectArch->LgtColorR, EffectArch->LgtColorG,
-                                      EffectArch->LgtColorB};
-        Light->SetColorBytesAlt(Rgb);
-        Light->SetRadius(EffectArch->LgtRadius);
-        if (!Light->FGameLight::Enable())
+        light->SetType(LIGHT_POINT, true);
+        unsigned char const rgb[3] = {effectArch->m_LgtColorR, effectArch->m_LgtColorG,
+                                      effectArch->m_LgtColorB};
+        light->SetColorBytesAlt(rgb);
+        light->SetRadius(effectArch->m_LgtRadius);
+        if (!light->CGameLight::Enable())
         {
-            Light->Release();
-            Light = nullptr;
+            light->Release();
+            light = nullptr;
         }
-        else if (EffectArch->LgtEffectLen != 0)
+        else if (effectArch->m_LgtEffectLen != 0)
         {
-            Light::AnimationArch* Anim = GameLightFindAnimByName(EffectArch->LgtEffect);
-            if (Anim != nullptr)
-                Light->AttachAnim(Anim, EffectArch->LgtRangeScale,
-                                  EffectArch->LgtTimeScale, 0.0f);
+            Light::CAnimationArch* anim = GameLightFindAnimByName(effectArch->m_LgtEffect);
+            if (anim != nullptr)
+                light->AttachAnim(anim, effectArch->m_LgtRangeScale,
+                                  effectArch->m_LgtTimeScale, 0.0f);
         }
     }
 
-    unsigned char LocalCompanionBytes[0x10];
-    FEffectCompanion* const LocalCompanion = reinterpret_cast<FEffectCompanion*>(LocalCompanionBytes);
-    std::memset(LocalCompanionBytes, 0, sizeof(LocalCompanionBytes));
-    LocalCompanion->EffectArch = EffectArch;
-    LocalCompanion->Sound = Sound;
-    LocalCompanion->Effect = Particle;
-    LocalCompanion->Light = Light;
+    unsigned char localCompanionBytes[0x10];
+    EffectCompanion* const localCompanion = reinterpret_cast<EffectCompanion*>(localCompanionBytes);
+    std::memset(localCompanionBytes, 0, sizeof(localCompanionBytes));
+    localCompanion->effectArch = effectArch;
+    localCompanion->sound = sound;
+    localCompanion->effect = particle;
+    localCompanion->light = light;
 
-    if (CreateEffectCompanionAlive(LocalCompanion) == 0)
+    if (CreateEffectCompanionAlive(localCompanion) == 0)
     {
-        if (Particle != nullptr)
-            Particle->Release();
-        if (Sound != nullptr)
-            Sound->Release();
-        if (Light != nullptr)
-            Light->Release();
+        if (particle != nullptr)
+            particle->Release();
+        if (sound != nullptr)
+            sound->Release();
+        if (light != nullptr)
+            light->Release();
         return 0;
     }
 
-    if (CompanionOut != nullptr)
+    if (companionOut != nullptr)
     {
         // FUN_00502d90.
-        std::memset(CompanionOut, 0, sizeof(*CompanionOut));
-        CompanionOut->EffectArch = EffectArch;
-        CompanionOut->Sound = Sound;
-        CompanionOut->Effect = Particle;
-        CompanionOut->Light = Light;
-        if (Particle != nullptr)
-            Particle->AddRef();
-        if (Sound != nullptr)
-            Sound->AddRef();
-        if (Light != nullptr)
-            Light->AddRef();
+        std::memset(companionOut, 0, sizeof(*companionOut));
+        companionOut->effectArch = effectArch;
+        companionOut->sound = sound;
+        companionOut->effect = particle;
+        companionOut->light = light;
+        if (particle != nullptr)
+            particle->AddRef();
+        if (sound != nullptr)
+            sound->AddRef();
+        if (light != nullptr)
+            light->AddRef();
     }
 
-    if (ListOwner != nullptr)
-        CliEffectListInsert(&ListOwner->EffectList, LocalCompanion);
+    if (listOwner != nullptr)
+        CliEffectListInsert(&listOwner->m_EffectList, localCompanion);
 
-    if (Particle != nullptr)
-        Particle->Release();
-    if (Sound != nullptr)
-        Sound->Release();
-    if (Light != nullptr)
-        Light->Release();
+    if (particle != nullptr)
+        particle->Release();
+    if (sound != nullptr)
+        sound->Release();
+    if (light != nullptr)
+        light->Release();
     return 1;
 }
 
-unsigned char CliCreateEffectWorldOneShot(FEffectArch* EffectArch, Transform const* LocalXform,
-                                          float const* Pos3, FEffectCompanion* CompanionOut)
+unsigned char CliCreateEffectWorldOneShot(EffectArch* effectArch, Transform const* localXform,
+                                          float const* pos3, EffectCompanion* companionOut)
 {
-    return G_CliEffectFactoryC60.CreateEffectWorldOneShotOn(EffectArch, LocalXform, Pos3,
-                                                            CompanionOut);
+    return CLI_EFFECT_FACTORY_C60.CreateEffectWorldOneShotOn(effectArch, localXform, pos3,
+                                                            companionOut);
 }
 
-unsigned char FCliEffectFactory::CreateEffectWorldOneShotOn(FEffectArch* EffectArch,
-                                                            Transform const* LocalXform,
-                                                            float const* Pos3,
-                                                            FEffectCompanion* CompanionOut) const
+unsigned char CCliEffectFactory::CreateEffectWorldOneShotOn(EffectArch* effectArch,
+                                                            Transform const* localXform,
+                                                            float const* pos3,
+                                                            EffectCompanion* companionOut) const
 {
     // FUN_00503f40. The effects option off and a null EffectArch return 0; neither pointer
     // argument is tested.
-    if (GetGameOption(kGameOptEffectsGroup) == 0 || EffectArch == nullptr)
+    if (GetGameOption(GAME_OPT_EFFECTS_GROUP) == 0 || effectArch == nullptr)
         return 0;
 
-    FEffectBase* Particle = nullptr;
-    ISoundSource* Sound = nullptr;
-    FGameLight* Light = nullptr;
+    CEffectBase* particle = nullptr;
+    ISoundSource* sound = nullptr;
+    CGameLight* light = nullptr;
 
-    if (GetGameOption(kGameOptParticles) != 0 && EffectArch->VisEffect != nullptr &&
-        EffectArch->VisEffect->Nickname[0] != '\0')
+    if (GetGameOption(GAME_OPT_PARTICLES) != 0 && effectArch->m_VisEffect != nullptr &&
+        effectArch->m_VisEffect->m_Nickname[0] != '\0')
     {
-        Particle = CreateParticle();
+        particle = CreateParticle();
     }
-    if (EffectArch->SndEffect != nullptr)
-        Sound = CreateSound();
-    if (EffectArch->LgtRadius > 0.0f)
-        Light = CreateLight();
+    if (effectArch->m_SndEffect != nullptr)
+        sound = CreateSound();
+    if (effectArch->m_LgtRadius > 0.0f)
+        light = CreateLight();
 
-    if (Particle != nullptr)
-        Particle->LocalXform = *LocalXform;
+    if (particle != nullptr)
+        particle->m_LocalXform = *localXform;
 
     // A plain (non-3D) Source from DAT_00674c5c's factory ignores the position.
-    if (Sound != nullptr)
+    if (sound != nullptr)
     {
-        Sound->SetPosition(const_cast<float*>(&LocalXform->Translation.x));
-        Sound->SetVelocity(reinterpret_cast<const Vector*>(Pos3));
+        sound->SetPosition(const_cast<float*>(&localXform->translation.x));
+        sound->SetVelocity(reinterpret_cast<const Vector*>(pos3));
     }
 
-    if (Light != nullptr)
+    if (light != nullptr)
     {
-        if ((int)Light->EngineIndex == -1)
+        if ((int)light->m_EngineIndex == -1)
         {
-            EngineLightSetTransform(Light, &LocalXform->Rotation.E[0][0],
-                                    &LocalXform->Translation);
+            EngineLightSetTransform(light, &localXform->rotation.e[0][0],
+                                    &localXform->translation);
         }
         else
         {
-            Light->LocalXform = *LocalXform;
+            light->m_LocalXform = *localXform;
         }
-        Light->SetFreeMotionOffset(Pos3);
+        light->SetFreeMotionOffset(pos3);
     }
 
     // Pos3 is the particle's frozen velocity.
-    if (Particle != nullptr)
+    if (particle != nullptr)
     {
-        Vector* const Velocity = &Particle->FrozenVelocity;
-        *Velocity = {Pos3[0], Pos3[1], Pos3[2]};
+        Vector* const velocity = &particle->m_FrozenVelocity;
+        *velocity = {pos3[0], pos3[1], pos3[2]};
     }
 
     // The factory's class decides (CameraParticles for DAT_00674c5c).
-    if (Particle != nullptr)
+    if (particle != nullptr)
     {
-        if (Particle->Start(EffectArch) == 0)
+        if (particle->Start(effectArch) == 0)
         {
-            Particle->Release();
-            Particle = nullptr;
+            particle->Release();
+            particle = nullptr;
         }
     }
-    if (Sound != nullptr)
+    if (sound != nullptr)
     {
-        Sound->SetLooping((unsigned char)(EffectArch->Flags & 1));
-        if (EffectArch->SndEffect == nullptr ||
-            Sound->Start(EffectArch->SndEffect, 0) == 0)
+        sound->SetLooping((unsigned char)(effectArch->m_Flags & 1));
+        if (effectArch->m_SndEffect == nullptr ||
+            sound->Start(effectArch->m_SndEffect, 0) == 0)
         {
-            Sound->Release();
-            Sound = nullptr;
+            sound->Release();
+            sound = nullptr;
         }
     }
-    if (Light != nullptr)
+    if (light != nullptr)
     {
-        Light->SetType(kLightPoint, true);
-        unsigned char const Rgb[3] = {EffectArch->LgtColorR, EffectArch->LgtColorG,
-                                      EffectArch->LgtColorB};
-        Light->SetColorBytesAlt(Rgb);
-        Light->SetRadius(EffectArch->LgtRadius);
-        if (!Light->FGameLight::Enable())
+        light->SetType(LIGHT_POINT, true);
+        unsigned char const rgb[3] = {effectArch->m_LgtColorR, effectArch->m_LgtColorG,
+                                      effectArch->m_LgtColorB};
+        light->SetColorBytesAlt(rgb);
+        light->SetRadius(effectArch->m_LgtRadius);
+        if (!light->CGameLight::Enable())
         {
-            Light->Release();
-            Light = nullptr;
+            light->Release();
+            light = nullptr;
         }
-        else if (EffectArch->LgtEffectLen != 0)
+        else if (effectArch->m_LgtEffectLen != 0)
         {
-            Light::AnimationArch* Anim = GameLightFindAnimByName(EffectArch->LgtEffect);
-            if (Anim != nullptr)
-                Light->AttachAnim(Anim, EffectArch->LgtRangeScale,
-                                  EffectArch->LgtTimeScale, 0.0f);
+            Light::CAnimationArch* anim = GameLightFindAnimByName(effectArch->m_LgtEffect);
+            if (anim != nullptr)
+                light->AttachAnim(anim, effectArch->m_LgtRangeScale,
+                                  effectArch->m_LgtTimeScale, 0.0f);
         }
     }
 
-    unsigned char LocalCompanionBytes[0x10];
-    FEffectCompanion* const LocalCompanion = reinterpret_cast<FEffectCompanion*>(LocalCompanionBytes);
-    std::memset(LocalCompanionBytes, 0, sizeof(LocalCompanionBytes));
-    LocalCompanion->EffectArch = EffectArch;
-    LocalCompanion->Sound = Sound;
-    LocalCompanion->Effect = Particle;
-    LocalCompanion->Light = Light;
+    unsigned char localCompanionBytes[0x10];
+    EffectCompanion* const localCompanion = reinterpret_cast<EffectCompanion*>(localCompanionBytes);
+    std::memset(localCompanionBytes, 0, sizeof(localCompanionBytes));
+    localCompanion->effectArch = effectArch;
+    localCompanion->sound = sound;
+    localCompanion->effect = particle;
+    localCompanion->light = light;
 
-    if (CreateEffectCompanionAlive(LocalCompanion) == 0)
+    if (CreateEffectCompanionAlive(localCompanion) == 0)
     {
-        if (Particle != nullptr)
-            Particle->Release();
-        if (Sound != nullptr)
-            Sound->Release();
-        if (Light != nullptr)
-            Light->Release();
+        if (particle != nullptr)
+            particle->Release();
+        if (sound != nullptr)
+            sound->Release();
+        if (light != nullptr)
+            light->Release();
         return 0;
     }
 
-    if (CompanionOut != nullptr)
+    if (companionOut != nullptr)
     {
-        std::memset(CompanionOut, 0, sizeof(*CompanionOut));
-        CompanionOut->EffectArch = EffectArch;
-        CompanionOut->Sound = Sound;
-        CompanionOut->Effect = Particle;
-        CompanionOut->Light = Light;
-        if (Particle != nullptr)
-            Particle->AddRef();
-        if (Sound != nullptr)
-            Sound->AddRef();
-        if (Light != nullptr)
-            Light->AddRef();
+        std::memset(companionOut, 0, sizeof(*companionOut));
+        companionOut->effectArch = effectArch;
+        companionOut->sound = sound;
+        companionOut->effect = particle;
+        companionOut->light = light;
+        if (particle != nullptr)
+            particle->AddRef();
+        if (sound != nullptr)
+            sound->AddRef();
+        if (light != nullptr)
+            light->AddRef();
     }
 
     // No list insert (unlike FUN_00503070).
-    if (Particle != nullptr)
-        Particle->Release();
-    if (Sound != nullptr)
-        Sound->Release();
-    if (Light != nullptr)
-        Light->Release();
+    if (particle != nullptr)
+        particle->Release();
+    if (sound != nullptr)
+        sound->Release();
+    if (light != nullptr)
+        light->Release();
     return 1;
 }

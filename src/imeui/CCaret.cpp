@@ -8,56 +8,56 @@
 #include "ImeUiCore.h"
 #include <cstring>
 
-CCaret::CCaret(HWND HWnd)
+Caret::Caret(HWND hWnd)
 {
-    m_bShow = false;
-    BlinkTimestamp = 0; // Retail +4 stores blink timestamp, ignores HWnd.
-    m_bCaretState = false;
-    m_nX = 0;
-    m_nY = 0;
+    m_Show = false;
+    m_BlinkTimestamp = 0; // Retail +4 stores blink timestamp, ignores HWnd.
+    m_CaretState = false;
+    m_NX = 0;
+    m_NY = 0;
 }
 
-CCaret::~CCaret()
+Caret::~Caret()
 {
 }
 
-CCaret& CCaret::operator=(const CCaret& Other)
+Caret& Caret::operator=(const Caret& other)
 {
-    memcpy(this, &Other, sizeof(CCaret));
+    memcpy(this, &other, sizeof(Caret));
     return *this;
 }
 
-void CCaret::Show(bool bShow)
+void Caret::Show(bool show)
 {
-    m_bShow = bShow;
+    m_Show = show;
 }
 
-bool CCaret::SetPos(int X, int Y)
+bool Caret::SetPos(int x, int y)
 {
-    m_nX = X;
-    m_nY = Y;
-    ImeUi_SetCaretPosition(X, Y);
+    m_NX = x;
+    m_NY = y;
+    IMEUI_SetCaretPosition(x, y);
     return true;
 }
 
-bool CCaret::UpdateCaret()
+bool Caret::UpdateCaret()
 {
-    if (!ImeUi_IsCompositionEmpty() || !m_bShow) return false;
-    if (!m_bBlink)
-        return m_bCaretState;
+    if (!IMEUI_IsCompositionEmpty() || !m_Show) return false;
+    if (!m_Blink)
+        return m_CaretState;
 
-    DWORD CurrentTime = GetTickCount();
-    if (CurrentTime < BlinkTimestamp) BlinkTimestamp = 0;
-    if (GetCaretBlinkTime() < CurrentTime - BlinkTimestamp)
+    DWORD currentTime = GetTickCount();
+    if (currentTime < m_BlinkTimestamp) m_BlinkTimestamp = 0;
+    if (GetCaretBlinkTime() < currentTime - m_BlinkTimestamp)
     {
-        BlinkTimestamp = CurrentTime;
-        m_bCaretState = !m_bCaretState;
+        m_BlinkTimestamp = currentTime;
+        m_CaretState = !m_CaretState;
     }
-    return m_bCaretState;
+    return m_CaretState;
 }
 
-void CCaret::SetBlink(bool bBlink)
+void Caret::SetBlink(bool blink)
 {
-    m_bCaretState = true;
-    m_bBlink = bBlink;
+    m_CaretState = true;
+    m_Blink = blink;
 }

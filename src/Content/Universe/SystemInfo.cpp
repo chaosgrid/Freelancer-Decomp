@@ -1,4 +1,4 @@
-// Implementation of the per-system information declared in SystemInfo.h: loading a system's
+// Implementation of the per-system information declared in m_SystemInfo.h: loading a system's
 // ini, its zones and trade lanes, and the lookups and updates of the players and space objects
 // in it.
 //
@@ -14,11 +14,11 @@
 #include "SpaceSupport/DockQueues.h"         // CollectFormationMembers (TU53 FUN_06f66220)
 #include "Encounters/Formations.h"
 #include "NPCs/FactionProps.h"       // GetFactionProps (TU48 FUN_06f50650), GetFormation (FUN_06f4f3d0)
-#include "Missions/MissionObject.h"      // IsSpaceObjTypeSet (TU53 FUN_06f683b0), FindObjectIdByName
-#include "NPCs/NpcShip.h"            // FContentNpcShip, FContentNpcShipParams (TU43)
+#include "Missions/MissionObject.h"      // IsSpaceObjTypeSet (TU53 FUN_06f683b0), FindObjectIDByName
+#include "NPCs/NpcShip.h"            // CContentNpcShip, CContentNpcShipParams (TU43)
 #include "SpaceSupport/SpacePop.h"
-#include "Encounters/RandomEncounters.h"   // FRandEncTLParams, CreateRandEncParamsByType (TU31 FUN_06efb8e0)
-#include "Core/ContentRef.h"          // TRefHandle (FUN_06f28e10)
+#include "Encounters/RandomEncounters.h"   // CRandEncTLParams, CreateRandEncParamsByType (TU31 FUN_06efb8e0)
+#include "Core/ContentRef.h"          // RefHandle (FUN_06f28e10)
 #include "common_ini.h"
 #include "server_pub.h"
 #include "server_cobject.h"     // pub::SpaceObj::Destroy, DESTROY_VANISH
@@ -31,343 +31,343 @@
 #include <utility>
 
 // LAB_06f75ee0 constructs the map, FUN_06f75f10 (atexit) destroys it (FUN_06f2be60).
-std::map<unsigned int, FSystemInfo> GSystemInfos;
+std::map<unsigned int, CSystemInfo> g_SystemInfos;
 
 // FUN_06f721c0; the CommReferrable base ctor is inlined in retail.
-FSystemInfo::FSystemInfo(unsigned int const* InSystemId)
-    : SystemId(*InSystemId)
+CSystemInfo::CSystemInfo(unsigned int const* inSystemID)
+    : m_SystemID(*inSystemID)
 {
 }
 
 // FUN_06f75830.
-void FSystemInfo::Load(bool bLoadEncounters)
+void CSystemInfo::Load(bool loadEncounters)
 {
-    LoadFromReader(nullptr, bLoadEncounters);
+    LoadFromReader(nullptr, loadEncounters);
 }
 
 // FUN_06f74ae0.
-void FSystemInfo::LoadFromReader(INI_Reader* Reader, bool bLoadEncounters)
+void CSystemInfo::LoadFromReader(INIReader* reader, bool loadEncounters)
 {
     // Count first, then read only on the 0 -> 1 transition.
-    int const PreviousCount = LoadCount;
-    LoadCount = PreviousCount + 1;
-    if (PreviousCount != 0)
+    int const previousCount = m_LoadCount;
+    m_LoadCount = previousCount + 1;
+    if (previousCount != 0)
         return;
 
-    INI_Reader SystemReader;
-    if (Reader == nullptr)
+    INIReader systemReader;
+    if (reader == nullptr)
     {
-        pub::BuildSystemReader(SystemReader, SystemId);
-        Reader = &SystemReader;
+        pub::BuildSystemReader(systemReader, m_SystemID);
+        reader = &systemReader;
     }
 
-    LocalFaction = 0;
+    m_LocalFaction = 0;
     // The Trade_Lane_Ring objects of the system, keyed by nickname.
-    std::map<unsigned int, FTradeLaneRingInfo> Rings;
+    std::map<unsigned int, TradeLaneRingInfo> rings;
 
-    if (bLoadEncounters)
+    if (loadEncounters)
     {
-        EncounterParameters = new std::map<unsigned int, FEncounterParameters*>();
+        m_EncounterParameters = new std::map<unsigned int, EncounterParameters*>();
     }
 
-    while (Reader->read_header())
+    while (reader->ReadHeader())
     {
-        if (Reader->is_header("System") || Reader->is_header("SystemInfo"))
+        if (reader->IsHeader("System") || reader->IsHeader("SystemInfo"))
         {
-            while (Reader->read_value())
+            while (reader->ReadValue())
             {
-                if (Reader->is_value("local_faction"))
-                    pub::Reputation::GetReputationGroup(LocalFaction, Reader->get_value_string());
+                if (reader->IsValue("local_faction"))
+                    pub::Reputation::GetReputationGroup(m_LocalFaction, reader->GetValueString());
             }
         }
-        else if (bLoadEncounters && Reader->is_header("EncounterParameters"))
+        else if (loadEncounters && reader->IsHeader("EncounterParameters"))
         {
             // "nickname = ...", "filename = ...", by position.
-            Reader->read_value();
-            unsigned int EncounterId = CreateID(Reader->get_value_string());
-            Reader->read_value();
-            char FileName[0x104];
-            char const* FileNameValue = Reader->get_value_string();
-            if (FileNameValue == nullptr)
+            reader->ReadValue();
+            unsigned int encounterID = CreateID(reader->GetValueString());
+            reader->ReadValue();
+            char fileName[0x104];
+            char const* fileNameValue = reader->GetValueString();
+            if (fileNameValue == nullptr)
             {
-                FileName[0] = '\0';
+                fileName[0] = '\0';
             }
             else
             {
                 // FUN_06ea9f40: bounded copy into the 0x104 buffer.
-                strncpy_s(FileName, sizeof(FileName), FileNameValue, _TRUNCATE);
+                strncpy_s(fileName, sizeof(fileName), fileNameValue, _TRUNCATE);
             }
 
-            INI_Reader EncounterReader;
-            if (OpenContentDataIni(FileName, &EncounterReader))
+            INIReader encounterReader;
+            if (OpenContentDataINI(fileName, &encounterReader))
             {
                 // operator new(0x4c) + FUN_06ef3830. A repeated id keeps its node; the old
                 // object leaks, as retail.
-                FEncounterParameters* Parameters =
-                    new FEncounterParameters(&EncounterReader, &EncounterId, &SystemId);
-                std::pair<std::map<unsigned int, FEncounterParameters*>::iterator, bool> const
-                    Inserted = EncounterParameters->insert(
-                        std::pair<unsigned int const, FEncounterParameters*>(EncounterId, nullptr));
-                Inserted.first->second = Parameters;
+                EncounterParameters* parameters =
+                    new EncounterParameters(&encounterReader, &encounterID, &m_SystemID);
+                std::pair<std::map<unsigned int, EncounterParameters*>::iterator, bool> const
+                    inserted = m_EncounterParameters->insert(
+                        std::pair<unsigned int const, EncounterParameters*>(encounterID, nullptr));
+                inserted.first->second = parameters;
             }
         }
-        else if (Reader->is_header("Object"))
+        else if (reader->IsHeader("Object"))
         {
-            unsigned int ObjectId = 0;
-            Vector Position;
-            Position = {0.0f, 0.0f, 0.0f};
+            unsigned int objectID = 0;
+            Vector position;
+            position = {0.0f, 0.0f, 0.0f};
             // The 0x30 block is copied whole below.
-            Transform Placement;
-            SetMatrixIdentity(&Placement.Rotation);
-            Placement.Translation = {0.0f, 0.0f, 0.0f};
-            unsigned int PrevRing = 0;
-            unsigned int NextRing = 0;
-            unsigned int Reputation = 0;   // retail leaves it uninitialised
-            bool bRing = false;
-            bool bJumpGate = false;
-            bool bJumpHole = false;
-            unsigned int GotoSystem = 0;
-            unsigned int GotoObject = 0;
+            Transform placement;
+            SetMatrixIdentity(&placement.rotation);
+            placement.translation = {0.0f, 0.0f, 0.0f};
+            unsigned int prevRing = 0;
+            unsigned int nextRing = 0;
+            unsigned int reputation = 0;   // retail leaves it uninitialised
+            bool ringFlag = false;
+            bool jumpGate = false;
+            bool jumpHole = false;
+            unsigned int gotoSystem = 0;
+            unsigned int gotoObject = 0;
 
-            if (!Reader->read_value())
+            if (!reader->ReadValue())
                 continue;
 
             do
             {
-                if (Reader->is_value("nickname"))
+                if (reader->IsValue("nickname"))
                 {
                     // Retail also copies value 0 into a 0x40-byte local string that nothing
                     // reads afterwards.
-                    ObjectId = pub::GetNicknameId(Reader->get_value_string(0));
+                    objectID = pub::GetNicknameID(reader->GetValueString(0));
                 }
-                else if (Reader->is_value("pos"))
+                else if (reader->IsValue("pos"))
                 {
                     // Read z, y, x.
-                    float Z = Reader->get_value_float(2);
-                    float Y = Reader->get_value_float(1);
-                    float X = Reader->get_value_float(0);
-                    Position = {X, Y, Z};
+                    float z = reader->GetValueFloat(2);
+                    float y = reader->GetValueFloat(1);
+                    float x = reader->GetValueFloat(0);
+                    position = {x, y, z};
                 }
-                else if (Reader->is_value("rotate"))
+                else if (reader->IsValue("rotate"))
                 {
                     // Degrees -> radians (DAT_06fb6060), then the rotation matrix on the x87
                     // stack; the float casts are retail's stores.
-                    float RotZ = Reader->get_value_float(2);
-                    float RotY = Reader->get_value_float(1);
-                    float RotX = Reader->get_value_float(0);
-                    float const DegToRad = 0.0174532924f;
-                    float AngleX = static_cast<float>(static_cast<double>(RotX) * DegToRad);
-                    float AngleY = static_cast<float>(static_cast<double>(RotY) * DegToRad);
-                    float AngleZ = static_cast<float>(static_cast<double>(RotZ) * DegToRad);
+                    float rotZ = reader->GetValueFloat(2);
+                    float rotY = reader->GetValueFloat(1);
+                    float rotX = reader->GetValueFloat(0);
+                    float const degToRad = 0.0174532924f;
+                    float angleX = static_cast<float>(static_cast<double>(rotX) * degToRad);
+                    float angleY = static_cast<float>(static_cast<double>(rotY) * degToRad);
+                    float angleZ = static_cast<float>(static_cast<double>(rotZ) * degToRad);
 
-                    double SinX = std::sin(static_cast<double>(AngleX));
-                    double CosX = std::cos(static_cast<double>(AngleX));
-                    double SinY = std::sin(static_cast<double>(AngleY));
-                    double CosY = std::cos(static_cast<double>(AngleY));  // stored as double
-                    double SinZ = std::sin(static_cast<double>(AngleZ));
-                    double CosZ = std::cos(static_cast<double>(AngleZ));
+                    double sinX = std::sin(static_cast<double>(angleX));
+                    double cosX = std::cos(static_cast<double>(angleX));
+                    double sinY = std::sin(static_cast<double>(angleY));
+                    double cosY = std::cos(static_cast<double>(angleY));  // stored as double
+                    double sinZ = std::sin(static_cast<double>(angleZ));
+                    double cosZ = std::cos(static_cast<double>(angleZ));
 
-                    double SinYSinX = SinY * SinX;                        // kept on the stack
-                    float SinZCosX = static_cast<float>(SinZ * CosX);
-                    float CosZCosX = static_cast<float>(CosZ * CosX);
+                    double sinYSinX = sinY * sinX;                        // kept on the stack
+                    float sinZCosX = static_cast<float>(sinZ * cosX);
+                    float cosZCosX = static_cast<float>(cosZ * cosX);
 
-                    Matrix Rotated;
-                    Rotated.E[0][0] = static_cast<float>(CosZ * CosY);
-                    Rotated.E[0][1] = static_cast<float>(SinYSinX * CosZ - SinZCosX);
-                    Rotated.E[0][2] = static_cast<float>(CosZCosX * SinY + SinZ * SinX);
-                    Rotated.E[1][0] = static_cast<float>(SinZ * CosY);
-                    Rotated.E[1][1] = static_cast<float>(SinYSinX * SinZ + CosZCosX);
-                    Rotated.E[1][2] = static_cast<float>(SinZCosX * SinY - CosZ * SinX);
-                    Rotated.E[2][0] = static_cast<float>(-SinY);
-                    Rotated.E[2][1] = static_cast<float>(CosY * SinX);
-                    Rotated.E[2][2] = static_cast<float>(CosY * CosX);
-                    Placement.Rotation = Rotated;
+                    Matrix rotated;
+                    rotated.e[0][0] = static_cast<float>(cosZ * cosY);
+                    rotated.e[0][1] = static_cast<float>(sinYSinX * cosZ - sinZCosX);
+                    rotated.e[0][2] = static_cast<float>(cosZCosX * sinY + sinZ * sinX);
+                    rotated.e[1][0] = static_cast<float>(sinZ * cosY);
+                    rotated.e[1][1] = static_cast<float>(sinYSinX * sinZ + cosZCosX);
+                    rotated.e[1][2] = static_cast<float>(sinZCosX * sinY - cosZ * sinX);
+                    rotated.e[2][0] = static_cast<float>(-sinY);
+                    rotated.e[2][1] = static_cast<float>(cosY * sinX);
+                    rotated.e[2][2] = static_cast<float>(cosY * cosX);
+                    placement.rotation = rotated;
                 }
-                else if (Reader->is_value("archetype"))
+                else if (reader->IsValue("archetype"))
                 {
                     // Any other archetype ends the section's value loop.
-                    if (_stricmp("Trade_Lane_Ring", Reader->get_value_string(0)) == 0)
-                        bRing = true;
-                    else if (_stricmp("jumpgate", Reader->get_value_string(0)) == 0)
-                        bJumpGate = true;
-                    else if (_stricmp("jumphole", Reader->get_value_string(0)) == 0)
-                        bJumpHole = true;
+                    if (_stricmp("Trade_Lane_Ring", reader->GetValueString(0)) == 0)
+                        ringFlag = true;
+                    else if (_stricmp("jumpgate", reader->GetValueString(0)) == 0)
+                        jumpGate = true;
+                    else if (_stricmp("jumphole", reader->GetValueString(0)) == 0)
+                        jumpHole = true;
                     else
                         break;
                 }
-                else if (Reader->is_value("prev_ring"))
+                else if (reader->IsValue("prev_ring"))
                 {
-                    PrevRing = pub::GetNicknameId(Reader->get_value_string(0));
+                    prevRing = pub::GetNicknameID(reader->GetValueString(0));
                 }
-                else if (Reader->is_value("next_ring"))
+                else if (reader->IsValue("next_ring"))
                 {
-                    NextRing = pub::GetNicknameId(Reader->get_value_string(0));
+                    nextRing = pub::GetNicknameID(reader->GetValueString(0));
                 }
-                else if (Reader->is_value("goto"))
+                else if (reader->IsValue("goto"))
                 {
-                    pub::GetSystemID(GotoSystem, Reader->get_value_string(0));
-                    GotoObject = pub::GetNicknameId(Reader->get_value_string(1));
+                    pub::GetSystemID(gotoSystem, reader->GetValueString(0));
+                    gotoObject = pub::GetNicknameID(reader->GetValueString(1));
                 }
-                else if (Reader->is_value("reputation"))
+                else if (reader->IsValue("reputation"))
                 {
-                    pub::Reputation::GetReputationGroup(Reputation, Reader->get_value_string(0));
+                    pub::Reputation::GetReputationGroup(reputation, reader->GetValueString(0));
                 }
-            } while (Reader->read_value());
+            } while (reader->ReadValue());
 
-            if (bRing)
+            if (ringFlag)
             {
-                FTradeLaneRingInfo Ring;
-                Ring.ObjectId = ObjectId;
-                Ring.Position = Position;
-                Ring.Placement = Placement;
-                Ring.PrevRing = PrevRing;
-                Ring.NextRing = NextRing;
-                Ring.Reputation = Reputation;
-                Rings.insert(std::pair<unsigned int const, FTradeLaneRingInfo>(ObjectId, Ring));
+                TradeLaneRingInfo ring;
+                ring.objectID = objectID;
+                ring.position = position;
+                ring.placement = placement;
+                ring.prevRing = prevRing;
+                ring.nextRing = nextRing;
+                ring.reputation = reputation;
+                rings.insert(std::pair<unsigned int const, TradeLaneRingInfo>(objectID, ring));
             }
 
-            if (bJumpGate || bJumpHole)
+            if (jumpGate || jumpHole)
             {
-                FSystemJump Jump;
-                Jump.ObjectId = ObjectId;
-                Jump.Type = bJumpGate ? 1 : (bJumpHole ? 2 : -1);
-                Jump.Position = Position;
-                Jump.GotoSystem = GotoSystem;
-                Jump.GotoObject = GotoObject;
-                Jumps.insert(Jumps.end(), 1, Jump);
+                SystemJump jump;
+                jump.objectID = objectID;
+                jump.type = jumpGate ? 1 : (jumpHole ? 2 : -1);
+                jump.position = position;
+                jump.gotoSystem = gotoSystem;
+                jump.gotoObject = gotoObject;
+                m_Jumps.insert(m_Jumps.end(), 1, jump);
             }
         }
     }
 
     // Collect the zones.
-    std::vector<FZonePathLabel> PathLabels;
-    FSystemZoneEnumerator Enumerator;
-    Enumerator.System = this;
-    Enumerator.bLoadEncounters = bLoadEncounters;
-    Enumerator.Zones = &Zones;
-    Enumerator.PathLabels = &PathLabels;
-    pub::System::EnumerateZones(SystemId, Enumerator);
+    std::vector<ZonePathLabel> pathLabels;
+    CSystemZoneEnumerator enumerator;
+    enumerator.m_System = this;
+    enumerator.m_LoadEncounters = loadEncounters;
+    enumerator.m_Zones = &m_Zones;
+    enumerator.m_PathLabels = &pathLabels;
+    pub::System::EnumerateZones(m_SystemID, enumerator);
 
-    if (bLoadEncounters)
+    if (loadEncounters)
     {
-        // The EncounterParameters objects only live for the enumeration.
-        if (EncounterParameters != nullptr)
+        // The m_EncounterParameters objects only live for the enumeration.
+        if (m_EncounterParameters != nullptr)
         {
-            for (std::map<unsigned int, FEncounterParameters*>::iterator It =
-                     EncounterParameters->begin();
-                 It != EncounterParameters->end(); ++It)
+            for (std::map<unsigned int, EncounterParameters*>::iterator it =
+                     m_EncounterParameters->begin();
+                 it != m_EncounterParameters->end(); ++it)
             {
-                if (It->second != nullptr)
-                    delete It->second;
+                if (it->second != nullptr)
+                    delete it->second;
             }
-            delete EncounterParameters;
+            delete m_EncounterParameters;
         }
-        EncounterParameters = nullptr;
+        m_EncounterParameters = nullptr;
     }
 
-    ZoneById.clear();
-    for (std::vector<FSystemZone>::iterator It = Zones.begin(); It != Zones.end(); ++It)
-        ZoneById[It->ZoneId] = &*It;
+    m_ZoneByID.clear();
+    for (std::vector<SystemZone>::iterator it = m_Zones.begin(); it != m_Zones.end(); ++it)
+        m_ZoneByID[it->m_ZoneID] = &*it;
 
-    BuildPatrolPaths(&PathLabels);
-    BuildTradeLanes(&Rings);
+    BuildPatrolPaths(&pathLabels);
+    BuildTradeLanes(&rings);
 
-    if (bLoadEncounters)
+    if (loadEncounters)
     {
-        for (std::vector<FSystemZone>::iterator It = Zones.begin(); It != Zones.end(); ++It)
+        for (std::vector<SystemZone>::iterator it = m_Zones.begin(); it != m_Zones.end(); ++it)
         {
-            if (It->Population.bHasPopulationKeys)
-                It->Population.Validate();
+            if (it->m_Population.m_HasPopulationKeys)
+                it->m_Population.Validate();
         }
     }
 }
 
 // FUN_06f75840.
-void FSystemInfo::Unload()
+void CSystemInfo::Unload()
 {
-    if (--LoadCount != 0)
+    if (--m_LoadCount != 0)
         return;
-    Jumps.clear();
-    ZoneById.clear();
-    Zones.clear();
+    m_Jumps.clear();
+    m_ZoneByID.clear();
+    m_Zones.clear();
 }
 
 // FUN_06f748a0.
-void FSystemInfo::LoadSolarNpcs(INI_Reader* Reader)
+void CSystemInfo::LoadSolarNpcs(INIReader* reader)
 {
-    while (Reader->read_header())
+    while (reader->ReadHeader())
     {
-        if (Reader->is_header("Object"))
+        if (reader->IsHeader("Object"))
         {
             // The 0x470 block.
-            FSolarNpcDesc Desc;
-            Desc.System = this;
-            while (Reader->read_value())
-                ParseSolarNpcKey(Reader, &Desc);                          // FUN_06ed5590
+            CSolarNpcDesc desc;
+            desc.m_System = this;
+            while (reader->ReadValue())
+                ParseSolarNpcKey(reader, &desc);                          // FUN_06ed5590
 
             // Docked = a base was given, or the named object has a docking target.
-            bool bDocked;
-            if (Desc.Nickname.Length != 0 && Desc.Base == nullptr)
+            bool docked;
+            if (desc.m_Nickname.length != 0 && desc.m_Base == nullptr)
             {
-                unsigned int const ObjectId = pub::GetNicknameId(Desc.Nickname.Data);
-                unsigned int DockTarget;
-                pub::SpaceObj::GetDockingTarget(ObjectId, DockTarget);
-                bDocked = DockTarget != 0;
+                unsigned int const objectID = pub::GetNicknameID(desc.m_Nickname.data);
+                unsigned int dockTarget;
+                pub::SpaceObj::GetDockingTarget(objectID, dockTarget);
+                docked = dockTarget != 0;
             }
             else
             {
-                bDocked = Desc.Base != nullptr;
+                docked = desc.m_Base != nullptr;
             }
 
             // A named object with a behavior, a base, a docking target, a reputation or a
             // msg_id_prefix becomes a solar NPC.
-            if (Desc.Nickname.Length != 0 &&
-                (Desc.StateGraph != -1 || Desc.Base != nullptr || bDocked ||
-                 Desc.ReputationGroup != 0xffffffff || Desc.MsgIdPrefix.Length != 0))
+            if (desc.m_Nickname.length != 0 &&
+                (desc.m_StateGraph != -1 || desc.m_Base != nullptr || docked ||
+                 desc.m_ReputationGroup != 0xffffffff || desc.m_MsgIDPrefix.length != 0))
             {
-                FSolarNpc Npc(&Desc);                                     // FUN_06ed5720
-                SolarNpcs.insert(SolarNpcs.end(), 1, Npc);
+                CSolarNpc npc(&desc);                                     // FUN_06ed5720
+                m_SolarNpcs.insert(m_SolarNpcs.end(), 1, npc);
             }
         }
-        else if (Reader->is_header("SystemInfo"))
+        else if (reader->IsHeader("SystemInfo"))
         {
-            while (Reader->read_value())
+            while (reader->ReadValue())
             {
-                if (Reader->is_value("rpop_solar_detection"))
-                    bRpopSolarDetection = Reader->get_value_bool(0);
+                if (reader->IsValue("rpop_solar_detection"))
+                    m_RpopSolarDetection = reader->GetValueBool(0);
             }
         }
     }
-    Reader->reset();
+    reader->Reset();
 }
 
 // FUN_06f75940.
-void FSystemInfo::LoadFull()
+void CSystemInfo::LoadFull()
 {
-    INI_Reader Reader;
-    pub::BuildSystemReader(Reader, SystemId);
-    LoadSolarNpcs(&Reader);
+    INIReader reader;
+    pub::BuildSystemReader(reader, m_SystemID);
+    LoadSolarNpcs(&reader);
     if (pub::SinglePlayer())
-        SpacePopSetSolarDetection(bRpopSolarDetection);                   // FUN_06f5a7c0
-    Reader.reset();
-    LoadFromReader(&Reader, true);
+        SpacePopSetSolarDetection(m_RpopSolarDetection);                   // FUN_06f5a7c0
+    reader.Reset();
+    LoadFromReader(&reader, true);
     RebuildTradeLanes();
-    for (std::vector<FSolarNpc>::iterator Npc = SolarNpcs.begin(); Npc != SolarNpcs.end(); ++Npc)
-        Npc->SubmitPersonalityState(true);                                // FUN_06ed5960
+    for (std::vector<CSolarNpc>::iterator npc = m_SolarNpcs.begin(); npc != m_SolarNpcs.end(); ++npc)
+        npc->SubmitPersonalityState(true);                                // FUN_06ed5960
 }
 
 // FUN_06f75bc0.
-void FSystemInfo::UnloadFull()
+void CSystemInfo::UnloadFull()
 {
     DestroyObjectsIfUnoccupied();
-    for (std::vector<FSolarNpc>::iterator Npc = SolarNpcs.begin(); Npc != SolarNpcs.end(); ++Npc)
+    for (std::vector<CSolarNpc>::iterator npc = m_SolarNpcs.begin(); npc != m_SolarNpcs.end(); ++npc)
     {
-        Npc->SubmitPersonalityState(false);                               // FUN_06ed5960
-        Npc->DeleteReputationHandle();                                    // FUN_06ed5940
+        npc->SubmitPersonalityState(false);                               // FUN_06ed5960
+        npc->DeleteReputationHandle();                                    // FUN_06ed5940
     }
-    SolarNpcs.clear();
-    MissionObjects.clear();
-    DeferredDestroyObjects.clear();
+    m_SolarNpcs.clear();
+    m_MissionObjects.clear();
+    m_DeferredDestroyObjects.clear();
     if (pub::SinglePlayer())
         SpacePopSetSolarDetection(1);
     // The body of FUN_06f75840, inlined.
@@ -375,24 +375,24 @@ void FSystemInfo::UnloadFull()
 }
 
 // FUN_06f72a20: the re-find after the insert is discarded.
-void FSystemInfo::AddPlayer(FContentPlayerState* Player)
+void CSystemInfo::AddPlayer(CContentPlayerState* player)
 {
-    for (std::vector<FContentPlayerState*>::iterator It = Players.begin(); It != Players.end(); ++It)
+    for (std::vector<CContentPlayerState*>::iterator it = m_Players.begin(); it != m_Players.end(); ++it)
     {
-        if (*It == Player)
+        if (*it == player)
             return;
     }
-    Players.insert(Players.end(), 1, Player);
+    m_Players.insert(m_Players.end(), 1, player);
 }
 
 // FUN_06f72c30.
-void FSystemInfo::RemovePlayer(FContentPlayerState* Player)
+void CSystemInfo::RemovePlayer(CContentPlayerState* player)
 {
-    for (std::vector<FContentPlayerState*>::iterator It = Players.begin(); It != Players.end(); ++It)
+    for (std::vector<CContentPlayerState*>::iterator it = m_Players.begin(); it != m_Players.end(); ++it)
     {
-        if (*It == Player)
+        if (*it == player)
         {
-            Players.erase(It);
+            m_Players.erase(it);
             break;
         }
     }
@@ -401,261 +401,261 @@ void FSystemInfo::RemovePlayer(FContentPlayerState* Player)
 }
 
 // FUN_06f72c90: the argument is never read.
-void FSystemInfo::OnPlayerChanged(FContentPlayerState* Unused)
+void CSystemInfo::OnPlayerChanged(CContentPlayerState* unused)
 {
-    (void)Unused;
+    (void)unused;
     if (pub::SinglePlayer())
         DestroyObjectsIfUnoccupied();
 }
 
 // FUN_06f72a80.
-void FSystemInfo::DestroyObjectsIfUnoccupied()
+void CSystemInfo::DestroyObjectsIfUnoccupied()
 {
-    for (std::vector<FContentPlayerState*>::iterator It = Players.begin(); It != Players.end(); ++It)
+    for (std::vector<CContentPlayerState*>::iterator it = m_Players.begin(); it != m_Players.end(); ++it)
     {
-        if ((*It)->ShipObject != nullptr)
+        if ((*it)->m_ShipObject != nullptr)
             return;
     }
 
     // Over copies of both lists; DestroySpaceObj is FUN_06f34670.
-    std::list<FContentSpaceObj*> const SpaceObjsCopy(SpaceObjs.begin(), SpaceObjs.end());
-    for (std::list<FContentSpaceObj*>::const_iterator It = SpaceObjsCopy.begin();
-         It != SpaceObjsCopy.end(); ++It)
-        (*It)->DestroySpaceObj();
+    std::list<CContentSpaceObj*> const spaceObjsCopy(m_SpaceObjs.begin(), m_SpaceObjs.end());
+    for (std::list<CContentSpaceObj*>::const_iterator it = spaceObjsCopy.begin();
+         it != spaceObjsCopy.end(); ++it)
+        (*it)->DestroySpaceObj();
 
-    std::vector<unsigned int> const MissionObjectsCopy(MissionObjects);
-    for (std::vector<unsigned int>::const_iterator It = MissionObjectsCopy.begin();
-         It != MissionObjectsCopy.end(); ++It)
+    std::vector<unsigned int> const missionObjectsCopy(m_MissionObjects);
+    for (std::vector<unsigned int>::const_iterator it = missionObjectsCopy.begin();
+         it != missionObjectsCopy.end(); ++it)
     {
-        pub::SpaceObj::Destroy(*It, DESTROY_VANISH);
-        RemoveMissionObject(*It);
+        pub::SpaceObj::Destroy(*it, DESTROY_VANISH);
+        RemoveMissionObject(*it);
     }
 }
 
 // FUN_06f743e0.
-void FSystemInfo::AddMissionObject(unsigned int SpaceObjId)
+void CSystemInfo::AddMissionObject(unsigned int spaceObjID)
 {
-    MissionObjects.push_back(SpaceObjId);
+    m_MissionObjects.push_back(spaceObjID);
 }
 
 // FUN_06f74620.
-void FSystemInfo::RemoveMissionObject(unsigned int SpaceObjId)
+void CSystemInfo::RemoveMissionObject(unsigned int spaceObjID)
 {
     // The reputation out-param reuses the argument's stack slot in retail.
-    for (std::vector<unsigned int>::iterator It = MissionObjects.begin();
-         It != MissionObjects.end(); ++It)
+    for (std::vector<unsigned int>::iterator it = m_MissionObjects.begin();
+         it != m_MissionObjects.end(); ++it)
     {
-        if (*It != SpaceObjId)
+        if (*it != spaceObjID)
             continue;
-        MissionObjects.erase(It);
-        int Reputation;
-        if (pub::SpaceObj::GetRep(SpaceObjId, Reputation) == 0)
-            pub::Reputation::Free(Reputation);
+        m_MissionObjects.erase(it);
+        int reputation;
+        if (pub::SpaceObj::GetRep(spaceObjID, reputation) == 0)
+            pub::Reputation::Free(reputation);
         break;
     }
-    for (std::vector<unsigned int>::iterator It = DeferredDestroyObjects.begin(); It != DeferredDestroyObjects.end(); ++It)
+    for (std::vector<unsigned int>::iterator it = m_DeferredDestroyObjects.begin(); it != m_DeferredDestroyObjects.end(); ++it)
     {
-        if (*It == SpaceObjId)
+        if (*it == spaceObjID)
         {
-            DeferredDestroyObjects.erase(It);
+            m_DeferredDestroyObjects.erase(it);
             break;
         }
     }
 }
 
 // FUN_06f745a0.
-void FSystemInfo::SetObjectFlag(unsigned int SpaceObjId, bool bFlag)
+void CSystemInfo::SetObjectFlag(unsigned int spaceObjID, bool flag)
 {
-    std::vector<unsigned int>::iterator It = DeferredDestroyObjects.begin();
-    while (It != DeferredDestroyObjects.end() && *It != SpaceObjId)
-        ++It;
-    if (bFlag)
+    std::vector<unsigned int>::iterator it = m_DeferredDestroyObjects.begin();
+    while (it != m_DeferredDestroyObjects.end() && *it != spaceObjID)
+        ++it;
+    if (flag)
     {
-        if (It == DeferredDestroyObjects.end())
-            DeferredDestroyObjects.insert(DeferredDestroyObjects.end(), 1, SpaceObjId);
+        if (it == m_DeferredDestroyObjects.end())
+            m_DeferredDestroyObjects.insert(m_DeferredDestroyObjects.end(), 1, spaceObjID);
     }
-    else if (It != DeferredDestroyObjects.end())
+    else if (it != m_DeferredDestroyObjects.end())
     {
-        DeferredDestroyObjects.erase(It);
+        m_DeferredDestroyObjects.erase(it);
     }
 }
 
 // FUN_06f746e0.
-std::vector<unsigned int>* FSystemInfo::GetMissionObjects()
+std::vector<unsigned int>* CSystemInfo::GetMissionObjects()
 {
-    return &MissionObjects;
+    return &m_MissionObjects;
 }
 
 // FUN_06f746f0. The loop body is RemoveMissionObject inlined.
-void FSystemInfo::DestroyMissionObjects()
+void CSystemInfo::DestroyMissionObjects()
 {
-    std::vector<unsigned int> const MissionObjectsCopy(MissionObjects);
-    for (std::vector<unsigned int>::const_iterator It = MissionObjectsCopy.begin();
-         It != MissionObjectsCopy.end(); ++It)
+    std::vector<unsigned int> const missionObjectsCopy(m_MissionObjects);
+    for (std::vector<unsigned int>::const_iterator it = missionObjectsCopy.begin();
+         it != missionObjectsCopy.end(); ++it)
     {
-        pub::SpaceObj::Destroy(*It, DESTROY_VANISH);
-        RemoveMissionObject(*It);
+        pub::SpaceObj::Destroy(*it, DESTROY_VANISH);
+        RemoveMissionObject(*it);
     }
 }
 
 // FUN_06f74380.
-void FSystemInfo::AddSpaceObj(FContentSpaceObj* Object)
+void CSystemInfo::AddSpaceObj(CContentSpaceObj* object)
 {
-    SpaceObjs.push_back(Object);
-    Object->SetSystem(this);                                              // FUN_06eb7090
+    m_SpaceObjs.push_back(object);
+    object->SetSystem(this);                                              // FUN_06eb7090
 }
 
 // FUN_06f74310.
-void FSystemInfo::RemoveSpaceObj(unsigned int SpaceObjId, bool bDelete)
+void CSystemInfo::RemoveSpaceObj(unsigned int spaceObjID, bool deleteFlag)
 {
-    for (std::list<FContentSpaceObj*>::iterator It = SpaceObjs.begin(); It != SpaceObjs.end(); ++It)
+    for (std::list<CContentSpaceObj*>::iterator it = m_SpaceObjs.begin(); it != m_SpaceObjs.end(); ++it)
     {
-        if ((*It)->SpaceObjId != SpaceObjId)
+        if ((*it)->m_SpaceObjID != spaceObjID)
             continue;
-        if (bDelete)
-            delete *It;
-        SpaceObjs.erase(It);
+        if (deleteFlag)
+            delete *it;
+        m_SpaceObjs.erase(it);
         return;
     }
 }
 
 // FUN_06f73930.
-FContentSpaceObj* FSystemInfo::FindShip(unsigned int SpaceObjId)
+CContentSpaceObj* CSystemInfo::FindShip(unsigned int spaceObjID)
 {
-    for (std::vector<FContentPlayerState*>::iterator It = Players.begin(); It != Players.end(); ++It)
+    for (std::vector<CContentPlayerState*>::iterator it = m_Players.begin(); it != m_Players.end(); ++it)
     {
-        FContentPlayerShip* Ship = (*It)->ShipObject;
-        if (Ship != nullptr && Ship->SpaceObjId == SpaceObjId)
-            return Ship;
+        CContentPlayerShip* ship = (*it)->m_ShipObject;
+        if (ship != nullptr && ship->m_SpaceObjID == spaceObjID)
+            return ship;
     }
-    for (std::list<FContentSpaceObj*>::iterator It = SpaceObjs.begin(); It != SpaceObjs.end(); ++It)
+    for (std::list<CContentSpaceObj*>::iterator it = m_SpaceObjs.begin(); it != m_SpaceObjs.end(); ++it)
     {
-        if ((*It)->SpaceObjId == SpaceObjId)
-            return *It;
+        if ((*it)->m_SpaceObjID == spaceObjID)
+            return *it;
     }
     return nullptr;
 }
 
 // FUN_06f73a40.
-FContentSpaceObj* FSystemInfo::FindShipOrSolar(unsigned int SpaceObjId)
+CContentSpaceObj* CSystemInfo::FindShipOrSolar(unsigned int spaceObjID)
 {
-    FContentSpaceObj* Found = FindShip(SpaceObjId);                        // inlined
-    if (Found != nullptr)
-        return Found;
+    CContentSpaceObj* found = FindShip(spaceObjID);                        // inlined
+    if (found != nullptr)
+        return found;
     // No break: the last match wins.
-    for (std::vector<FSolarNpc>::iterator Npc = SolarNpcs.begin(); Npc != SolarNpcs.end(); ++Npc)
+    for (std::vector<CSolarNpc>::iterator npc = m_SolarNpcs.begin(); npc != m_SolarNpcs.end(); ++npc)
     {
-        if (Npc->SpaceObjId == SpaceObjId)
-            Found = &*Npc;
+        if (npc->m_SpaceObjID == spaceObjID)
+            found = &*npc;
     }
-    return Found;
+    return found;
 }
 
 // FUN_06f73990.
-FContentSpaceObj* FSystemInfo::FindSpaceObj(unsigned int SpaceObjId)
+CContentSpaceObj* CSystemInfo::FindSpaceObj(unsigned int spaceObjID)
 {
-    for (std::list<FContentSpaceObj*>::iterator It = SpaceObjs.begin(); It != SpaceObjs.end(); ++It)
+    for (std::list<CContentSpaceObj*>::iterator it = m_SpaceObjs.begin(); it != m_SpaceObjs.end(); ++it)
     {
-        if ((*It)->SpaceObjId == SpaceObjId)
-            return *It;
+        if ((*it)->m_SpaceObjID == spaceObjID)
+            return *it;
     }
     return nullptr;
 }
 
 // FUN_06f739c0 (strcmp inlined).
-FContentSpaceObj* FSystemInfo::FindSpaceObjByNickname(char const* Nickname)
+CContentSpaceObj* CSystemInfo::FindSpaceObjByNickname(char const* nickname)
 {
-    for (std::list<FContentSpaceObj*>::iterator It = SpaceObjs.begin(); It != SpaceObjs.end(); ++It)
+    for (std::list<CContentSpaceObj*>::iterator it = m_SpaceObjs.begin(); it != m_SpaceObjs.end(); ++it)
     {
-        if (strcmp(Nickname, (*It)->Nickname.Data) == 0)
-            return *It;
+        if (strcmp(nickname, (*it)->m_Nickname.data) == 0)
+            return *it;
     }
     return nullptr;
 }
 
 // FUN_06f72980.
-void FSystemInfo::SendPendingComms(unsigned int Arg1, unsigned int Unused2, unsigned int Key)
+void CSystemInfo::SendPendingComms(unsigned int arg1, unsigned int unused2, unsigned int key)
 {
-    (void)Unused2;
-    for (std::list<FContentSpaceObj*>::iterator It = SpaceObjs.begin(); It != SpaceObjs.end(); ++It)
-        (*It)->SendPendingComm(Arg1, Key, 1);                              // FUN_06eb6e00
-    for (std::vector<FSolarNpc>::iterator Npc = SolarNpcs.begin(); Npc != SolarNpcs.end(); ++Npc)
-        Npc->SendPendingComm(Arg1, Key, 1);
-    for (std::vector<FContentPlayerState*>::iterator It = Players.begin(); It != Players.end(); ++It)
+    (void)unused2;
+    for (std::list<CContentSpaceObj*>::iterator it = m_SpaceObjs.begin(); it != m_SpaceObjs.end(); ++it)
+        (*it)->SendPendingComm(arg1, key, 1);                              // FUN_06eb6e00
+    for (std::vector<CSolarNpc>::iterator npc = m_SolarNpcs.begin(); npc != m_SolarNpcs.end(); ++npc)
+        npc->SendPendingComm(arg1, key, 1);
+    for (std::vector<CContentPlayerState*>::iterator it = m_Players.begin(); it != m_Players.end(); ++it)
     {
-        FContentPlayerShip* Ship = (*It)->ShipObject;
-        if (Ship != nullptr)
-            Ship->SendPendingComm(Arg1, Key, 1);
+        CContentPlayerShip* ship = (*it)->m_ShipObject;
+        if (ship != nullptr)
+            ship->SendPendingComm(arg1, key, 1);
     }
 }
 
 // Squared distance from Point to Position as TU58's proximity loops compute it: the three
 // differences stay on the x87 stack, summed as (z*z + x*x) + y*y (FUN_06f72dd0's
 // (x*x + z*z) + y*y is the same sum).
-static double DistanceSquaredBetween(Vector const* Point, Vector const* Position)
+static double DistanceSquaredBetween(Vector const* point, Vector const* position)
 {
-    double const DeltaX = (double)Point->x - Position->x;
-    double const DeltaY = (double)Point->y - Position->y;
-    double const DeltaZ = (double)Point->z - Position->z;
-    return DeltaZ * DeltaZ + DeltaX * DeltaX + DeltaY * DeltaY;
+    double const deltaX = (double)point->x - position->x;
+    double const deltaY = (double)point->y - position->y;
+    double const deltaZ = (double)point->z - position->z;
+    return deltaZ * deltaZ + deltaX * deltaX + deltaY * deltaY;
 }
 
 // FUN_06f72dd0.
-bool FSystemInfo::IsPlayerShipNear(Vector const* Point, float const* Radius, float* OutDistanceSq)
+bool CSystemInfo::IsPlayerShipNear(Vector const* point, float const* radius, float* outDistanceSq)
 {
     // The square is stored as a float.
-    float const RadiusSq = (float)((double)(*Radius) * *Radius);
-    *OutDistanceSq = -1.0f;
-    for (std::vector<FContentPlayerState*>::iterator It = Players.begin(); It != Players.end(); ++It)
+    float const radiusSq = (float)((double)(*radius) * *radius);
+    *outDistanceSq = -1.0f;
+    for (std::vector<CContentPlayerState*>::iterator it = m_Players.begin(); it != m_Players.end(); ++it)
     {
-        FContentPlayerShip* Ship = (*It)->ShipObject;
-        if (Ship == nullptr)
+        CContentPlayerShip* ship = (*it)->m_ShipObject;
+        if (ship == nullptr)
             continue;
-        Vector Position;
-        Ship->GetPosition(&Position);                                     // FUN_06eb70f0
-        double const DistanceSq = DistanceSquaredBetween(Point, &Position);
-        if (DistanceSq <= RadiusSq)
+        Vector position;
+        ship->GetPosition(&position);                                     // FUN_06eb70f0
+        double const distanceSq = DistanceSquaredBetween(point, &position);
+        if (distanceSq <= radiusSq)
         {
-            *OutDistanceSq = -1.0f;
+            *outDistanceSq = -1.0f;
             return true;
         }
         // The first distance (-1.0f still stored) or a smaller one is kept; unordered is not.
-        if (*OutDistanceSq == -1.0f || DistanceSq < *OutDistanceSq)
-            *OutDistanceSq = (float)DistanceSq;
+        if (*outDistanceSq == -1.0f || distanceSq < *outDistanceSq)
+            *outDistanceSq = (float)distanceSq;
     }
     return false;
 }
 
 // FUN_06f72ea0.
-void FSystemInfo::FindPlayersNear(Vector const* Point, float const* Radius,
-                                  std::vector<FContentPlayerState*>* Out)
+void CSystemInfo::FindPlayersNear(Vector const* point, float const* radius,
+                                  std::vector<CContentPlayerState*>* out)
 {
-    Out->clear();
-    float const RadiusSq = static_cast<float>(static_cast<double>(*Radius) * *Radius);
-    for (std::vector<FContentPlayerState*>::iterator It = Players.begin(); It != Players.end(); ++It)
+    out->clear();
+    float const radiusSq = static_cast<float>(static_cast<double>(*radius) * *radius);
+    for (std::vector<CContentPlayerState*>::iterator it = m_Players.begin(); it != m_Players.end(); ++it)
     {
-        FContentPlayerShip* Ship = (*It)->ShipObject;
-        if (Ship == nullptr)
+        CContentPlayerShip* ship = (*it)->m_ShipObject;
+        if (ship == nullptr)
             continue;
-        Vector Position;
-        Ship->GetPosition(&Position);                                     // FUN_06eb70f0
-        if (DistanceSquaredBetween(Point, &Position) <= RadiusSq)
-            Out->push_back(*It);
+        Vector position;
+        ship->GetPosition(&position);                                     // FUN_06eb70f0
+        if (DistanceSquaredBetween(point, &position) <= radiusSq)
+            out->push_back(*it);
     }
 }
 
 // FUN_06f730c0.
-bool FSystemInfo::IsSeenByPlayerShip(Vector const* Point, float const* MaxDistance,
-                                     float const* ConeAngle)
+bool CSystemInfo::IsSeenByPlayerShip(Vector const* point, float const* maxDistance,
+                                     float const* coneAngle)
 {
-    for (std::vector<FContentPlayerState*>::iterator It = Players.begin(); It != Players.end(); ++It)
+    for (std::vector<CContentPlayerState*>::iterator it = m_Players.begin(); it != m_Players.end(); ++it)
     {
-        FContentPlayerShip* Ship = (*It)->ShipObject;
-        if (Ship == nullptr)
+        CContentPlayerShip* ship = (*it)->m_ShipObject;
+        if (ship == nullptr)
             continue;
-        FSpaceObjPlacement Placement;
-        Ship->GetPlacement(&Placement);                                   // FUN_06eb70a0
-        if (IsPointInViewCone(Point, &Placement, MaxDistance, ConeAngle))  // FUN_06f672d0
+        SpaceObjPlacement placement;
+        ship->GetPlacement(&placement);                                   // FUN_06eb70a0
+        if (IsPointInViewCone(point, &placement, maxDistance, coneAngle))  // FUN_06f672d0
             return true;
     }
     return false;
@@ -663,200 +663,200 @@ bool FSystemInfo::IsSeenByPlayerShip(Vector const* Point, float const* MaxDistan
 
 // FUN_06f73130. Both ring outputs reuse the argument slots in retail; only the end ring is
 // read.
-bool FSystemInfo::IsNearPlayerTradeLaneEndRing(Vector const* Point, float const* Radius)
+bool CSystemInfo::IsNearPlayerTradeLaneEndRing(Vector const* point, float const* radius)
 {
-    float const RadiusSq = (float)((double)(*Radius) * *Radius);
-    for (std::vector<FContentPlayerState*>::iterator It = Players.begin(); It != Players.end(); ++It)
+    float const radiusSq = (float)((double)(*radius) * *radius);
+    for (std::vector<CContentPlayerState*>::iterator it = m_Players.begin(); it != m_Players.end(); ++it)
     {
-        FContentPlayerShip* Ship = (*It)->ShipObject;
-        if (Ship == nullptr || !Ship->IsInTradeLane())                      // FUN_06f57710
+        CContentPlayerShip* ship = (*it)->m_ShipObject;
+        if (ship == nullptr || !ship->IsInTradeLane())                      // FUN_06f57710
             continue;
-        unsigned int EntryRing;
-        unsigned int EndRing;
-        Ship->GetTradeLaneRings(&EntryRing, &EndRing);                                // FUN_06f57720
-        Vector Position;
-        Matrix Orientation;
-        pub::SpaceObj::GetLocation(EndRing, Position, Orientation);         // result ignored
-        if (DistanceSquaredBetween(Point, &Position) <= RadiusSq)
+        unsigned int entryRing;
+        unsigned int endRing;
+        ship->GetTradeLaneRings(&entryRing, &endRing);                                // FUN_06f57720
+        Vector position;
+        Matrix orientation;
+        pub::SpaceObj::GetLocation(endRing, position, orientation);         // result ignored
+        if (DistanceSquaredBetween(point, &position) <= radiusSq)
             return true;
     }
     return false;
 }
 
 // FUN_06f73210.
-bool FSystemInfo::IsNearPlayerTradeLaneSegment(Vector const* Point, float const* Radius)
+bool CSystemInfo::IsNearPlayerTradeLaneSegment(Vector const* point, float const* radius)
 {
-    float const RadiusSq = static_cast<float>(static_cast<double>(*Radius) * *Radius);
-    for (std::vector<FContentPlayerState*>::iterator It = Players.begin(); It != Players.end(); ++It)
+    float const radiusSq = static_cast<float>(static_cast<double>(*radius) * *radius);
+    for (std::vector<CContentPlayerState*>::iterator it = m_Players.begin(); it != m_Players.end(); ++it)
     {
-        FContentPlayerShip* Ship = (*It)->ShipObject;
-        if (Ship == nullptr || !Ship->IsInTradeLane())                      // FUN_06f57710
+        CContentPlayerShip* ship = (*it)->m_ShipObject;
+        if (ship == nullptr || !ship->IsInTradeLane())                      // FUN_06f57710
             continue;
-        unsigned int EntryRing;
-        unsigned int EndRing;
-        Ship->GetTradeLaneRings(&EntryRing, &EndRing);                                // FUN_06f57720
-        Vector Start;
-        Vector End;
-        Matrix Orientation;
-        pub::SpaceObj::GetLocation(EntryRing, Start, Orientation);
-        pub::SpaceObj::GetLocation(EndRing, End, Orientation);
-        Vector Closest;
-        if (DistanceSquaredToSegment(Point, &Start, &End, &Closest) <= RadiusSq)
+        unsigned int entryRing;
+        unsigned int endRing;
+        ship->GetTradeLaneRings(&entryRing, &endRing);                                // FUN_06f57720
+        Vector start;
+        Vector end;
+        Matrix orientation;
+        pub::SpaceObj::GetLocation(entryRing, start, orientation);
+        pub::SpaceObj::GetLocation(endRing, end, orientation);
+        Vector closest;
+        if (DistanceSquaredToSegment(point, &start, &end, &closest) <= radiusSq)
             return true;
     }
     return false;
 }
 
 // FUN_06f732e0.
-int FSystemInfo::CreateNpcShip(FContentNpcShipParams const* Params, unsigned int DockTarget,
-                               FContentNpcShip** OutShip)
+int CSystemInfo::CreateNpcShip(CContentNpcShipParams const* params, unsigned int dockTarget,
+                               CContentNpcShip** outShip)
 {
-    FContentNpcShipParams Copy(*Params);
-    Copy.System = this;
+    CContentNpcShipParams copy(*params);
+    copy.m_System = this;
 
-    if ((DockTarget & GIdValueMask) != 0)
+    if ((dockTarget & ID_VALUE_MASK) != 0)
     {
         // TU53 FUN_06f60340: its bool is returned as the result.
-        return QueueDockLaunch(&Copy, DockTarget, OutShip) ? 1 : 0;
+        return QueueDockLaunch(&copy, dockTarget, outShip) ? 1 : 0;
     }
 
     // operator new(0x5b0); the ship takes System from the block.
-    FContentNpcShip* Ship = new FContentNpcShip(&Copy);
-    if (OutShip != nullptr)
-        *OutShip = Ship;
-    SpaceObjs.push_back(Ship);
-    unsigned int const Controller = 0;
-    FContentNpcShip* MsgShip = Ship;
-    pub::Controller::_SendMessage(Controller, pub::Controller::EMessage::NpcShipCreated, &MsgShip);
+    CContentNpcShip* ship = new CContentNpcShip(&copy);
+    if (outShip != nullptr)
+        *outShip = ship;
+    m_SpaceObjs.push_back(ship);
+    unsigned int const controller = 0;
+    CContentNpcShip* msgShip = ship;
+    pub::Controller::_SendMessage(controller, pub::Controller::Message::NPC_SHIP_CREATED, &msgShip);
     return 0;
 }
 
 // FUN_06f73810. Retail writes the created ship into the OutShips argument slot;
 // CreateNpcShip writes it on every path, so a local suffices.
-int FSystemInfo::CreateNpcShips(std::list<FContentNpcShipParams> const* ParamsList,
-                                unsigned int DockTarget, std::list<FContentNpcShip*>* OutShips)
+int CSystemInfo::CreateNpcShips(std::list<CContentNpcShipParams> const* paramsList,
+                                unsigned int dockTarget, std::list<CContentNpcShip*>* outShips)
 {
-    FContentNpcShip* Ship = nullptr;
-    for (std::list<FContentNpcShipParams>::const_iterator It = ParamsList->begin();
-         It != ParamsList->end(); ++It)
+    CContentNpcShip* ship = nullptr;
+    for (std::list<CContentNpcShipParams>::const_iterator it = paramsList->begin();
+         it != paramsList->end(); ++it)
     {
-        int const Result = CreateNpcShip(&*It, DockTarget, &Ship);
+        int const result = CreateNpcShip(&*it, dockTarget, &ship);
         // A failed SpacePop ship stops the loop.
-        if (Result != 0 && It->ControllerId == GSpacePopControllerId)
-            return Result;
-        if (OutShips != nullptr && Ship != nullptr)
-            OutShips->push_back(Ship);
+        if (result != 0 && it->m_ControllerID == g_SpacePopControllerID)
+            return result;
+        if (outShips != nullptr && ship != nullptr)
+            outShips->push_back(ship);
     }
     return 0;
 }
 
 // FUN_06f738c0.
-void FSystemInfo::AddJumpingInSpaceObj(FContentSpaceObj* Object, unsigned int GateId)
+void CSystemInfo::AddJumpingInSpaceObj(CContentSpaceObj* object, unsigned int gateID)
 {
     // The AddSpaceObj body (FUN_06f74380) inlined.
-    SpaceObjs.push_back(Object);
-    Object->SetSystem(this);                                              // FUN_06eb7090
-    unsigned int const ShipId = Object->SpaceObjId;
-    pub::SpaceObj::JumpIn(ShipId, GateId);
+    m_SpaceObjs.push_back(object);
+    object->SetSystem(this);                                              // FUN_06eb7090
+    unsigned int const shipID = object->m_SpaceObjID;
+    pub::SpaceObj::JumpIn(shipID, gateID);
 }
 
-// FUN_06f73bb0: every object of SpaceObjs is taken as an NPC ship (no type check).
-void FSystemInfo::SetNpcShipsCommEnabled(bool bEnabled)
+// FUN_06f73bb0: every object of m_SpaceObjs is taken as an NPC ship (no type check).
+void CSystemInfo::SetNpcShipsCommEnabled(bool enabled)
 {
-    bool const bValue = !bEnabled;
-    for (std::list<FContentSpaceObj*>::iterator It = SpaceObjs.begin(); It != SpaceObjs.end(); ++It)
-        static_cast<FContentNpcShip*>(*It)->SetCommMuted(bValue);
+    bool const value = !enabled;
+    for (std::list<CContentSpaceObj*>::iterator it = m_SpaceObjs.begin(); it != m_SpaceObjs.end(); ++it)
+        static_cast<CContentNpcShip*>(*it)->SetCommMuted(value);
 }
 
 // FUN_06f73bf0. The radii are one stack float rewritten before each call.
-double FSystemInfo::GetNpcShipLifeRate(FContentNpcShip* Ship)
+double CSystemInfo::GetNpcShipLifeRate(CContentNpcShip* ship)
 {
-    float const PlayerNear = -1.0f;
-    if (Ship->IsInTradeLane())                                              // FUN_06f57710
-        return PlayerNear;
+    float const playerNear = -1.0f;
+    if (ship->IsInTradeLane())                                              // FUN_06f57710
+        return playerNear;
 
-    float DistanceSq;
-    float Radius;
-    Vector Position;
+    float distanceSq;
+    float radius;
+    Vector position;
     if (pub::SinglePlayer())
     {
-        Radius = 2500.0f;
-        Ship->GetPosition(&Position);
-        if (IsPlayerShipNear(&Position, &Radius, &DistanceSq))
-            return PlayerNear;
+        radius = 2500.0f;
+        ship->GetPosition(&position);
+        if (IsPlayerShipNear(&position, &radius, &distanceSq))
+            return playerNear;
 
         // IsSeenByPlayerShip inlined.
-        float const ConeAngle = 70.0f;
-        float const MaxDistance = 4000.0f;
-        Ship->GetPosition(&Position);
-        for (std::vector<FContentPlayerState*>::iterator It = Players.begin(); It != Players.end(); ++It)
+        float const coneAngle = 70.0f;
+        float const maxDistance = 4000.0f;
+        ship->GetPosition(&position);
+        for (std::vector<CContentPlayerState*>::iterator it = m_Players.begin(); it != m_Players.end(); ++it)
         {
-            FContentPlayerShip* PlayerShip = (*It)->ShipObject;
-            if (PlayerShip == nullptr)
+            CContentPlayerShip* playerShip = (*it)->m_ShipObject;
+            if (playerShip == nullptr)
                 continue;
-            FSpaceObjPlacement Placement;
-            PlayerShip->GetPlacement(&Placement);                         // FUN_06eb70a0
-            if (IsPointInViewCone(&Position, &Placement, &MaxDistance, &ConeAngle))
-                return PlayerNear;
+            SpaceObjPlacement placement;
+            playerShip->GetPlacement(&placement);                         // FUN_06eb70a0
+            if (IsPointInViewCone(&position, &placement, &maxDistance, &coneAngle))
+                return playerNear;
         }
 
-        Radius = 4000.0f;
-        Ship->GetPosition(&Position);
-        if (IsNearPlayerTradeLaneEndRing(&Position, &Radius))
-            return PlayerNear;
+        radius = 4000.0f;
+        ship->GetPosition(&position);
+        if (IsNearPlayerTradeLaneEndRing(&position, &radius))
+            return playerNear;
     }
     else
     {
-        Radius = 2500.0f;
-        Ship->GetPosition(&Position);
-        if (IsPlayerShipNear(&Position, &Radius, &DistanceSq))
-            return PlayerNear;
-        Radius = 4000.0f;
-        Ship->GetPosition(&Position);
-        if (IsNearPlayerTradeLaneEndRing(&Position, &Radius))
-            return PlayerNear;
+        radius = 2500.0f;
+        ship->GetPosition(&position);
+        if (IsPlayerShipNear(&position, &radius, &distanceSq))
+            return playerNear;
+        radius = 4000.0f;
+        ship->GetPosition(&position);
+        if (IsNearPlayerTradeLaneEndRing(&position, &radius))
+            return playerNear;
     }
 
-    Radius = 2500.0f;
-    Ship->GetPosition(&Position);
-    if (IsNearPlayerTradeLaneSegment(&Position, &Radius))
-        return PlayerNear;
+    radius = 2500.0f;
+    ship->GetPosition(&position);
+    if (IsNearPlayerTradeLaneSegment(&position, &radius))
+        return playerNear;
 
     // 6250000.0f is DAT_06fb6054, 15.0f DAT_06fbbf08; unordered gives 15.
-    if (!(DistanceSq > 6250000.0f))
+    if (!(distanceSq > 6250000.0f))
         return 15.0f;
     // Doubles DAT_06fbbc68 / DAT_06fb7a88 / DAT_06fb70c0.
-    double const Rate = (std::sqrt(static_cast<double>(DistanceSq)) - 2500.0) * 0.01 + 1.0;
-    if (!(Rate > 15.0f))
-        return Rate;
+    double const rate = (std::sqrt(static_cast<double>(distanceSq)) - 2500.0) * 0.01 + 1.0;
+    if (!(rate > 15.0f))
+        return rate;
     return 15.0f;
 }
 
 // FUN_06f73dd0.
-void FSystemInfo::DestroyFlaggedObjectsAwayFromPlayers(float Unused)
+void CSystemInfo::DestroyFlaggedObjectsAwayFromPlayers(float unused)
 {
-    (void)Unused;
-    if (DeferredDestroyObjects.empty())
+    (void)unused;
+    if (m_DeferredDestroyObjects.empty())
         return;
 
     // The ids whose object has no player ship within 10000 (DAT_06fbbee4).
-    std::vector<unsigned int> AwayIds;
-    float const Radius = 10000.0f;
-    for (std::vector<unsigned int>::iterator It = DeferredDestroyObjects.begin(); It != DeferredDestroyObjects.end(); ++It)
+    std::vector<unsigned int> awayIDs;
+    float const radius = 10000.0f;
+    for (std::vector<unsigned int>::iterator it = m_DeferredDestroyObjects.begin(); it != m_DeferredDestroyObjects.end(); ++it)
     {
-        Vector Position;
-        Matrix Orientation;
-        pub::SpaceObj::GetLocation(*It, Position, Orientation);          // result ignored
-        float DistanceSq;
-        if (!IsPlayerShipNear(&Position, &Radius, &DistanceSq))
-            AwayIds.insert(AwayIds.end(), 1, *It);
+        Vector position;
+        Matrix orientation;
+        pub::SpaceObj::GetLocation(*it, position, orientation);          // result ignored
+        float distanceSq;
+        if (!IsPlayerShipNear(&position, &radius, &distanceSq))
+            awayIDs.insert(awayIDs.end(), 1, *it);
     }
 
     // The RemoveMissionObject body is inlined in retail.
-    for (std::vector<unsigned int>::const_iterator It = AwayIds.begin(); It != AwayIds.end(); ++It)
+    for (std::vector<unsigned int>::const_iterator it = awayIDs.begin(); it != awayIDs.end(); ++it)
     {
-        pub::SpaceObj::Destroy(*It, DESTROY_VANISH);
-        RemoveMissionObject(*It);
+        pub::SpaceObj::Destroy(*it, DESTROY_VANISH);
+        RemoveMissionObject(*it);
     }
 }
 
@@ -864,507 +864,507 @@ void FSystemInfo::DestroyFlaggedObjectsAwayFromPlayers(float Unused)
 // true when the ship of some player of Players targets ShipId (pub::SpaceObj::GetTarget).
 // Retail compares the out value whatever GetTarget returned; GetTarget writes 0 to it first
 // (06cf912a).
-static bool IsTargetedByPlayerShip(std::vector<FContentPlayerState*> const& Players,
-                                   unsigned int ShipId)
+static bool IsTargetedByPlayerShip(std::vector<CContentPlayerState*> const& players,
+                                   unsigned int shipID)
 {
-    for (std::vector<FContentPlayerState*>::const_iterator It = Players.begin(); It != Players.end(); ++It)
+    for (std::vector<CContentPlayerState*>::const_iterator it = players.begin(); it != players.end(); ++it)
     {
-        FContentPlayerShip* PlayerShip = (*It)->ShipObject;
-        if (PlayerShip == nullptr)
+        CContentPlayerShip* playerShip = (*it)->m_ShipObject;
+        if (playerShip == nullptr)
             continue;
-        unsigned int const PlayerShipId = PlayerShip->SpaceObjId;
-        unsigned int TargetId = 0;
-        pub::SpaceObj::GetTarget(PlayerShipId, TargetId);
-        if (TargetId == ShipId)
+        unsigned int const playerShipID = playerShip->m_SpaceObjID;
+        unsigned int targetID = 0;
+        pub::SpaceObj::GetTarget(playerShipID, targetID);
+        if (targetID == shipID)
             return true;
     }
     return false;
 }
 
 // FUN_06f73fa0.
-void FSystemInfo::UpdateNpcShipLives(float DeltaTime)
+void CSystemInfo::UpdateNpcShipLives(float deltaTime)
 {
-    if (SpaceObjs.empty())
+    if (m_SpaceObjs.empty())
         return;
 
-    std::list<FContentSpaceObj*> Expired;
-    for (std::list<FContentSpaceObj*>::iterator It = SpaceObjs.begin(); It != SpaceObjs.end(); ++It)
+    std::list<CContentSpaceObj*> expired;
+    for (std::list<CContentSpaceObj*>::iterator it = m_SpaceObjs.begin(); it != m_SpaceObjs.end(); ++it)
     {
-        FContentNpcShip* Ship = static_cast<FContentNpcShip*>(*It);
+        CContentNpcShip* ship = static_cast<CContentNpcShip*>(*it);
 
         // A formation member only has its life refilled.
-        if (Ship->FormationSlot != 0 && Ship->FormationId != GNoFormationId)
+        if (ship->m_FormationSlot != 0 && ship->m_FormationID != NO_FORMATION_ID)
         {
-            if (Ship->LifeTime < Ship->Longevity)
-                Ship->LifeTime = Ship->Longevity;
+            if (ship->m_LifeTime < ship->m_Longevity)
+                ship->m_LifeTime = ship->m_Longevity;
             continue;
         }
         // -1.0f (DAT_06fbbee0) is immortal.
-        if (Ship->Longevity == -1.0f)
+        if (ship->m_Longevity == -1.0f)
             continue;
 
         // The product stays on the x87 stack for the compare and is stored as a float for the
         // subtraction.
-        double const Product = GetNpcShipLifeRate(Ship) * DeltaTime;
-        float const Step = (float)Product;
-        if (Product < 0.0)
+        double const product = GetNpcShipLifeRate(ship) * deltaTime;
+        float const step = (float)product;
+        if (product < 0.0)
         {
             // A player is near: refill as above.
-            if (Ship->LifeTime < Ship->Longevity)
-                Ship->LifeTime = Ship->Longevity;
+            if (ship->m_LifeTime < ship->m_Longevity)
+                ship->m_LifeTime = ship->m_Longevity;
             continue;
         }
         // Less or unordered: skip.
-        if (!(Ship->LifeTime >= 0.0f))
+        if (!(ship->m_LifeTime >= 0.0f))
             continue;
-        Ship->LifeTime = (float)((double)Ship->LifeTime - Step);
+        ship->m_LifeTime = (float)((double)ship->m_LifeTime - step);
         // Only a negative life expires.
-        if (!(Ship->LifeTime < 0.0f))
+        if (!(ship->m_LifeTime < 0.0f))
             continue;
-        Ship->LifeTime = 0.0f;
+        ship->m_LifeTime = 0.0f;
 
-        if (pub::SinglePlayer() && IsTargetedByPlayerShip(Players, Ship->SpaceObjId))
+        if (pub::SinglePlayer() && IsTargetedByPlayerShip(m_Players, ship->m_SpaceObjID))
             continue;
 
-        if (Ship->FormationId == GNoFormationId)
+        if (ship->m_FormationID == NO_FORMATION_ID)
         {
-            Expired.push_back(Ship);
+            expired.push_back(ship);
             continue;
         }
 
         // The whole formation expires together unless one of its ships is a player's
         // (FUN_06f49bc0) or, in single player, targeted by a player.
-        std::vector<FContentShipBase*> Members;
-        CollectFormationMembers(&Members, Ship->FormationId);             // FUN_06f66220
-        bool bKeep = false;
-        for (std::vector<FContentShipBase*>::iterator Member = Members.begin();
-             Member != Members.end(); ++Member)
+        std::vector<CContentShipBase*> members;
+        CollectFormationMembers(&members, ship->m_FormationID);             // FUN_06f66220
+        bool keep = false;
+        for (std::vector<CContentShipBase*>::iterator member = members.begin();
+             member != members.end(); ++member)
         {
-            unsigned int const MemberId = (*Member)->SpaceObjId;
-            if (FindContentPlayerStateByShip(&MemberId) != nullptr)
+            unsigned int const memberID = (*member)->m_SpaceObjID;
+            if (FindContentPlayerStateByShip(&memberID) != nullptr)
             {
-                bKeep = true;
+                keep = true;
                 break;
             }
-            if (pub::SinglePlayer() && IsTargetedByPlayerShip(Players, MemberId))
+            if (pub::SinglePlayer() && IsTargetedByPlayerShip(m_Players, memberID))
             {
-                bKeep = true;
+                keep = true;
                 break;
             }
         }
-        if (!bKeep)
+        if (!keep)
         {
-            for (std::vector<FContentShipBase*>::iterator Member = Members.begin();
-                 Member != Members.end(); ++Member)
-                Expired.push_back(*Member);
+            for (std::vector<CContentShipBase*>::iterator member = members.begin();
+                 member != members.end(); ++member)
+                expired.push_back(*member);
         }
     }
 
-    for (std::list<FContentSpaceObj*>::iterator It = Expired.begin(); It != Expired.end(); ++It)
-        (*It)->DestroySpaceObj();                                         // FUN_06f34670
+    for (std::list<CContentSpaceObj*>::iterator it = expired.begin(); it != expired.end(); ++it)
+        (*it)->DestroySpaceObj();                                         // FUN_06f34670
 }
 
 // FUN_06f72cb0.
-FSystemZone* FSystemInfo::FindZone(unsigned int ZoneId)
+SystemZone* CSystemInfo::FindZone(unsigned int zoneID)
 {
-    std::map<unsigned int, FSystemZone*>::iterator It = ZoneById.find(ZoneId);
-    if (It == ZoneById.end())
+    std::map<unsigned int, SystemZone*>::iterator it = m_ZoneByID.find(zoneID);
+    if (it == m_ZoneByID.end())
         return nullptr;
-    return It->second;
+    return it->second;
 }
 
 // FUN_06f72d10.
-FSystemZone* FSystemInfo::FindSmallestZoneAt(Vector const* Position)
+SystemZone* CSystemInfo::FindSmallestZoneAt(Vector const* position)
 {
-    unsigned int ZoneIds[8];
-    unsigned int Count;
-    FSystemZone* Best = nullptr;
-    float BestRadius = 3.40282347e+38f;                  // 0x7f7fffff
-    pub::System::InZones(SystemId, *Position, 0.0f, ZoneIds, 8, Count);
-    for (unsigned int Index = 0; Index < Count; ++Index)
+    unsigned int zoneIDs[8];
+    unsigned int count;
+    SystemZone* best = nullptr;
+    float bestRadius = 3.40282347e+38f;                  // 0x7f7fffff
+    pub::System::InZones(m_SystemID, *position, 0.0f, zoneIDs, 8, count);
+    for (unsigned int index = 0; index < count; ++index)
     {
         // FUN_06f7b0f0 is map::find.
-        std::map<unsigned int, FSystemZone*>::iterator It = ZoneById.find(ZoneIds[Index]);
-        if (It == ZoneById.end())
+        std::map<unsigned int, SystemZone*>::iterator it = m_ZoneByID.find(zoneIDs[index]);
+        if (it == m_ZoneByID.end())
             continue;
-        FSystemZone* Zone = It->second;
-        if (Zone == nullptr)
+        SystemZone* zone = it->second;
+        if (zone == nullptr)
             continue;
-        float Radius = pub::Zone::GetRadius(Zone->ZoneId);
-        if (Radius < BestRadius)
+        float radius = pub::Zone::GetRadius(zone->m_ZoneID);
+        if (radius < bestRadius)
         {
-            BestRadius = Radius;
-            Best = Zone;
+            bestRadius = radius;
+            best = zone;
         }
     }
-    return Best;
+    return best;
 }
 
 // FUN_06f78ef0. For an unknown id FUN_06f79100 copies the head node's value (retail reads
 // whatever the head holds; the port's find() == end() dereference faults instead). The copy
 // is then assigned field by field.
-void FSystemInfo::GetEncounterParameters(unsigned int Id, FEncounterParameters* Out)
+void CSystemInfo::GetEncounterParameters(unsigned int id, EncounterParameters* out)
 {
-    FEncounterParameters const Found = *EncounterParameters->find(Id)->second;
-    Out->Nickname = Found.Nickname;
-    Out->SystemId = Found.SystemId;
-    Out->ZoneId = Found.ZoneId;
-    Out->RerollInterval = Found.RerollInterval;
-    Out->LastRerollTime = Found.LastRerollTime;
-    Out->Difficulty = Found.Difficulty;
-    Out->Permutations.clear();
-    Out->Permutations.reserve(Found.Permutations.size());
-    for (std::vector<FEncounterPermutation>::const_iterator It = Found.Permutations.begin();
-         It != Found.Permutations.end(); ++It)
+    EncounterParameters const found = *m_EncounterParameters->find(id)->second;
+    out->m_Nickname = found.m_Nickname;
+    out->m_SystemID = found.m_SystemID;
+    out->m_ZoneID = found.m_ZoneID;
+    out->m_RerollInterval = found.m_RerollInterval;
+    out->m_LastRerollTime = found.m_LastRerollTime;
+    out->m_Difficulty = found.m_Difficulty;
+    out->m_Permutations.clear();
+    out->m_Permutations.reserve(found.m_Permutations.size());
+    for (std::vector<EncounterPermutation>::const_iterator it = found.m_Permutations.begin();
+         it != found.m_Permutations.end(); ++it)
     {
         // Each permutation goes through a stack copy (FUN_06efa740).
-        FEncounterPermutation const Copy(*It);
-        Out->Permutations.insert(Out->Permutations.end(), Copy);
+        EncounterPermutation const copy(*it);
+        out->m_Permutations.insert(out->m_Permutations.end(), copy);
     }
-    Out->CurrentPermutation = Found.CurrentPermutation;
-    Out->Formations = Found.Formations;                                     // FUN_06f79980
-    Out->Factions.Items.clear();
-    Out->Factions.Items.reserve(Found.Factions.Items.size());
-    for (std::vector<std::pair<unsigned int, float>>::const_iterator It =
-             Found.Factions.Items.begin();
-         It != Found.Factions.Items.end(); ++It)
-        Out->Factions.Items.insert(Out->Factions.Items.end(), *It);
+    out->m_CurrentPermutation = found.m_CurrentPermutation;
+    out->m_Formations = found.m_Formations;                                     // FUN_06f79980
+    out->m_Factions.m_Items.clear();
+    out->m_Factions.m_Items.reserve(found.m_Factions.m_Items.size());
+    for (std::vector<std::pair<unsigned int, float>>::const_iterator it =
+             found.m_Factions.m_Items.begin();
+         it != found.m_Factions.m_Items.end(); ++it)
+        out->m_Factions.m_Items.insert(out->m_Factions.m_Items.end(), *it);
 }
 
 namespace
 {
     // The comparator of the sort FUN_06f7f370: path labels by id, unsigned.
-    bool PathLabelLess(FZonePathLabel const& A, FZonePathLabel const& B)
+    bool PathLabelLess(ZonePathLabel const& a, ZonePathLabel const& b)
     {
-        return A.Label.Id < B.Label.Id;
+        return a.label.m_ID < b.label.m_ID;
     }
 }
 
 // FUN_06f76380.
-int FSystemInfo::BuildPatrolPaths(std::vector<FZonePathLabel>* Labels)
+int CSystemInfo::BuildPatrolPaths(std::vector<ZonePathLabel>* labels)
 {
     // FUN_06f7f370, retail's std::sort instance (_Sort FUN_06f7f990, _Median FUN_06f7fea0,
     // _Unguarded_insert FUN_06f7fba0, _Insertion_sort FUN_06f7fc80). ContentSort keeps its
-    // order of labels with equal ids -- the zones of one path_label reach the FPatrolPath ctor
+    // order of labels with equal ids -- the zones of one path_label reach the PatrolPath ctor
     // in it.
-    ContentSort(Labels->data(), Labels->data() + Labels->size(), PathLabelLess);
+    ContentSort(labels->data(), labels->data() + labels->size(), PathLabelLess);
 
-    Paths.clear();
+    m_Paths.clear();
 
     // One path per run of equal labels; the run is then erased.
-    while (!Labels->empty())
+    while (!labels->empty())
     {
-        FZonePathLabel* const Begin = Labels->data();
-        FZonePathLabel* const End = Begin + Labels->size();
-        FZonePathLabel* First = Begin;
-        FZonePathLabel* Last = Begin;
-        while (Last != End && Last->Label.Id == First->Label.Id)
-            ++Last;
+        ZonePathLabel* const begin = labels->data();
+        ZonePathLabel* const end = begin + labels->size();
+        ZonePathLabel* first = begin;
+        ZonePathLabel* last = begin;
+        while (last != end && last->label.m_ID == first->label.m_ID)
+            ++last;
 
         {
             // The local path is inserted and destroyed before the run is erased.
-            FPatrolPath Path(&First, &Last, this);                        // FUN_06f37110
-            Paths.insert(Paths.end(), Path);
+            PatrolPath path(&first, &last, this);                        // FUN_06f37110
+            m_Paths.insert(m_Paths.end(), path);
         }
-        Labels->erase(Labels->begin() + (First - Begin), Labels->begin() + (Last - Begin));
+        labels->erase(labels->begin() + (first - begin), labels->begin() + (last - begin));
     }
 
     // Every zone of a path points at it. Retail dereferences the zone without a test (the
     // path's zones all came from this system's zone list).
-    for (std::vector<FPatrolPath>::iterator Path = Paths.begin(); Path != Paths.end(); ++Path)
+    for (std::vector<PatrolPath>::iterator path = m_Paths.begin(); path != m_Paths.end(); ++path)
     {
-        std::vector<unsigned int> PathZoneIds;
-        Path->GetZoneIds(&PathZoneIds);                                   // FUN_06f37ff0
-        for (std::vector<unsigned int>::iterator ZoneId = PathZoneIds.begin();
-             ZoneId != PathZoneIds.end(); ++ZoneId)
+        std::vector<unsigned int> pathZoneIDs;
+        path->GetZoneIDs(&pathZoneIDs);                                   // FUN_06f37ff0
+        for (std::vector<unsigned int>::iterator zoneID = pathZoneIDs.begin();
+             zoneID != pathZoneIDs.end(); ++zoneID)
         {
-            std::map<unsigned int, FSystemZone*>::iterator Found = ZoneById.find(*ZoneId);
-            FSystemZone* Zone = (Found != ZoneById.end()) ? Found->second : nullptr;
-            Zone->SetPath(&*Path);                                        // FUN_06fa8120
+            std::map<unsigned int, SystemZone*>::iterator found = m_ZoneByID.find(*zoneID);
+            SystemZone* zone = (found != m_ZoneByID.end()) ? found->second : nullptr;
+            zone->SetPath(&*path);                                        // FUN_06fa8120
         }
     }
 
     // Up to 32 objects of the system, any distance.
-    unsigned int ObjectIds[0x20];
-    Vector Origin;
-    Origin = {0.0f, 0.0f, 0.0f};
-    unsigned int ObjectCount;
-    pub::System::ScanObjects(SystemId, ObjectIds, 0x20, Origin, -1.0f,
+    unsigned int objectIDs[0x20];
+    Vector origin;
+    origin = {0.0f, 0.0f, 0.0f};
+    unsigned int objectCount;
+    pub::System::ScanObjects(m_SystemID, objectIDs, 0x20, origin, -1.0f,
                              OBJ_DOCKING_RING | OBJ_JUMP_GATE | OBJ_STATION | OBJ_AIRLOCK_GATE |
-                             OBJ_JUMP_HOLE | OBJ_CAPITAL | OBJ_MINING, ObjectCount);   // 0x600d60
+                             OBJ_JUMP_HOLE | OBJ_CAPITAL | OBJ_MINING, objectCount);   // 0x600d60
 
     // sqrt of DAT_06fbbee8, stored as float.
-    float const Radius = (float)std::sqrt((double)25000000.0f);
+    float const radius = (float)std::sqrt((double)25000000.0f);
 
-    for (unsigned int ObjectIndex = 0; ObjectIndex < ObjectCount; ++ObjectIndex)
+    for (unsigned int objectIndex = 0; objectIndex < objectCount; ++objectIndex)
     {
-        Vector Position;
-        Matrix Orientation;
-        pub::SpaceObj::GetLocation(ObjectIds[ObjectIndex], Position, Orientation);
-        unsigned int ZoneIds[0x4b];
-        unsigned int ZoneCount;
-        pub::System::InZones(SystemId, Position, Radius, ZoneIds, 0x4b, ZoneCount);
+        Vector position;
+        Matrix orientation;
+        pub::SpaceObj::GetLocation(objectIDs[objectIndex], position, orientation);
+        unsigned int zoneIDs[0x4b];
+        unsigned int zoneCount;
+        pub::System::InZones(m_SystemID, position, radius, zoneIDs, 0x4b, zoneCount);
 
         // The paths of those zones, each once.
-        std::vector<FPatrolPath*> NearPaths;
-        for (unsigned int ZoneIndex = 0; ZoneIndex < ZoneCount; ++ZoneIndex)
+        std::vector<PatrolPath*> nearPaths;
+        for (unsigned int zoneIndex = 0; zoneIndex < zoneCount; ++zoneIndex)
         {
-            std::map<unsigned int, FSystemZone*>::iterator Found = ZoneById.find(ZoneIds[ZoneIndex]);
-            if (Found == ZoneById.end())
+            std::map<unsigned int, SystemZone*>::iterator found = m_ZoneByID.find(zoneIDs[zoneIndex]);
+            if (found == m_ZoneByID.end())
                 continue;
-            FSystemZone* Zone = Found->second;
-            if (Zone == nullptr || Zone->Path == nullptr)
+            SystemZone* zone = found->second;
+            if (zone == nullptr || zone->m_Path == nullptr)
                 continue;
-            FPatrolPath* Path = Zone->GetPath();                          // FUN_06fa8130
-            bool bKnown = false;
-            for (std::vector<FPatrolPath*>::iterator It = NearPaths.begin(); It != NearPaths.end(); ++It)
+            PatrolPath* path = zone->GetPath();                          // FUN_06fa8130
+            bool known = false;
+            for (std::vector<PatrolPath*>::iterator it = nearPaths.begin(); it != nearPaths.end(); ++it)
             {
-                if (*It == Path)
+                if (*it == path)
                 {
-                    bKnown = true;
+                    known = true;
                     break;
                 }
             }
-            if (!bKnown)
-                NearPaths.insert(NearPaths.end(), Path);                  // FUN_06eb5770
+            if (!known)
+                nearPaths.insert(nearPaths.end(), path);                  // FUN_06eb5770
         }
 
-        for (std::vector<FPatrolPath*>::iterator It = NearPaths.begin(); It != NearPaths.end(); ++It)
-            (*It)->RegisterObject(ObjectIds[ObjectIndex], &Position);     // FUN_06f378c0
+        for (std::vector<PatrolPath*>::iterator it = nearPaths.begin(); it != nearPaths.end(); ++it)
+            (*it)->RegisterObject(objectIDs[objectIndex], &position);     // FUN_06f378c0
     }
 
-    return (int)Paths.size();
+    return (int)m_Paths.size();
 }
 
 // The ring-record half of FUN_06f76b10 (inlined three times).
-static FTradeLaneRing MakeTradeLaneRing(FTradeLaneRingInfo const& Info)
+static TradeLaneRing MakeTradeLaneRing(TradeLaneRingInfo const& info)
 {
-    FTradeLaneRing Ring;
-    Ring.ObjectId = Info.ObjectId;
-    Ring.Position = Info.Position;
-    Ring.Placement = Info.Placement;
-    Ring.Reputation = Info.Reputation;
-    return Ring;
+    TradeLaneRing ring;
+    ring.objectID = info.objectID;
+    ring.position = info.position;
+    ring.placement = info.placement;
+    ring.reputation = info.reputation;
+    return ring;
 }
 
 // Inlined in FUN_06f76b10 / FUN_06f77090 (transform FUN_06f143d0). Start/End stay unset.
-FTradeLane::FTradeLane()
+TradeLane::TradeLane()
 {
-    SetMatrixIdentity(&Placement.Rotation);
-    Placement.Translation = {0.0f, 0.0f, 0.0f};
+    SetMatrixIdentity(&placement.rotation);
+    placement.translation = {0.0f, 0.0f, 0.0f};
 }
 
 // FUN_06f77e00.
-bool FSystemInfo::FindTradeLaneByRing(unsigned int const* RingId, FTradeLane** OutLane)
+bool CSystemInfo::FindTradeLaneByRing(unsigned int const* ringID, TradeLane** outLane)
 {
-    std::map<unsigned int, FTradeLane*>::iterator It = TradeLaneByRing.find(*RingId);
-    if (It == TradeLaneByRing.end())
+    std::map<unsigned int, TradeLane*>::iterator it = m_TradeLaneByRing.find(*ringID);
+    if (it == m_TradeLaneByRing.end())
     {
-        *OutLane = nullptr;
+        *outLane = nullptr;
         return false;
     }
-    *OutLane = It->second;
+    *outLane = it->second;
     return true;
 }
 
 // FUN_06f77bd0; the vector operator= is inlined.
-bool FSystemInfo::GetTradeLaneRingsByRing(unsigned int const* RingId,
-                                          std::vector<FTradeLaneRing>* OutRings)
+bool CSystemInfo::GetTradeLaneRingsByRing(unsigned int const* ringID,
+                                          std::vector<TradeLaneRing>* outRings)
 {
-    std::map<unsigned int, FTradeLane*>::iterator It = TradeLaneByRing.find(*RingId);
-    if (It == TradeLaneByRing.end())
+    std::map<unsigned int, TradeLane*>::iterator it = m_TradeLaneByRing.find(*ringID);
+    if (it == m_TradeLaneByRing.end())
         return false;
-    *OutRings = It->second->Rings;
+    *outRings = it->second->rings;
     return true;
 }
 
 namespace
 {
     // FUN_06f778b0 (thiscall on the transform).
-    void SetRingPlacement(Transform* Out, Matrix const* Orientation)
+    void SetRingPlacement(Transform* out, Matrix const* orientation)
     {
-        for (int Row = 0; Row < 3; ++Row)
+        for (int row = 0; row < 3; ++row)
         {
-            for (int Column = 0; Column < 3; ++Column)
-                Out->Rotation.E[Row][Column] = Orientation->E[Row][Column];
+            for (int column = 0; column < 3; ++column)
+                out->rotation.e[row][column] = orientation->e[row][column];
         }
-        Out->Translation = {0.0f, 0.0f, 0.0f};
+        out->translation = {0.0f, 0.0f, 0.0f};
     }
 
     // One live ring of FUN_06f77090 (inlined three times), reputation -1.
-    FTradeLaneRing MakeLiveRing(unsigned int RingId)
+    TradeLaneRing MakeLiveRing(unsigned int ringID)
     {
-        Vector Position;
-        Matrix Orientation;
-        pub::SpaceObj::GetLocation(RingId, Position, Orientation);
-        FTradeLaneRing Ring;
-        SetRingPlacement(&Ring.Placement, &Orientation);                    // FUN_06f778b0
-        Ring.ObjectId = RingId;
-        Ring.Position = Position;
-        Ring.Reputation = 0xffffffff;
-        return Ring;
+        Vector position;
+        Matrix orientation;
+        pub::SpaceObj::GetLocation(ringID, position, orientation);
+        TradeLaneRing ring;
+        SetRingPlacement(&ring.placement, &orientation);                    // FUN_06f778b0
+        ring.objectID = ringID;
+        ring.position = position;
+        ring.reputation = 0xffffffff;
+        return ring;
     }
 }
 
 // FUN_06f77090.
-int FSystemInfo::RebuildTradeLanes()
+int CSystemInfo::RebuildTradeLanes()
 {
-    TradeLanes.clear();
+    m_TradeLanes.clear();
 
     // Every trade lane ring of the system (type 0x80, radius -1).
-    unsigned int Rings[0x80];
-    unsigned int RingCount = 0;
-    Vector Origin;
-    Origin = {0.0f, 0.0f, 0.0f};
-    pub::System::ScanObjects(SystemId, Rings, 0x80, Origin, -1.0f, OBJ_TRADELANE_RING, RingCount);
+    unsigned int rings[0x80];
+    unsigned int ringCount = 0;
+    Vector origin;
+    origin = {0.0f, 0.0f, 0.0f};
+    pub::System::ScanObjects(m_SystemID, rings, 0x80, origin, -1.0f, OBJ_TRADELANE_RING, ringCount);
 
-    for (unsigned int Index = 0; Index < RingCount; ++Index)
+    for (unsigned int index = 0; index < ringCount; ++index)
     {
-        if (Rings[Index] == 0)
+        if (rings[index] == 0)
             continue;
-        std::vector<FTradeLaneRing> Chain;
-        Chain.insert(Chain.end(), MakeLiveRing(Rings[Index]));
-        unsigned int Next;
-        unsigned int Prev;
-        pub::SpaceObj::GetTradelaneNextAndPrev(Rings[Index], Next, Prev);
+        std::vector<TradeLaneRing> chain;
+        chain.insert(chain.end(), MakeLiveRing(rings[index]));
+        unsigned int next;
+        unsigned int prev;
+        pub::SpaceObj::GetTradelaneNextAndPrev(rings[index], next, prev);
 
         // The next rings go to the back; each one is taken off the scan list -- the first
         // match from Index on, else every match below Index.
-        while (Next != 0)
+        while (next != 0)
         {
-            Chain.insert(Chain.end(), 1, MakeLiveRing(Next));
-            unsigned int Slot = Index;
-            for (; Slot < RingCount; ++Slot)
+            chain.insert(chain.end(), 1, MakeLiveRing(next));
+            unsigned int slot = index;
+            for (; slot < ringCount; ++slot)
             {
-                if (Rings[Slot] == Next)
+                if (rings[slot] == next)
                 {
-                    Rings[Slot] = 0;
+                    rings[slot] = 0;
                     break;
                 }
             }
-            if (Slot == RingCount)
+            if (slot == ringCount)
             {
-                for (int Below = (int)Index - 1; Below >= 0; --Below)
+                for (int below = (int)index - 1; below >= 0; --below)
                 {
-                    if (Rings[Below] == Next)
-                        Rings[Below] = 0;
+                    if (rings[below] == next)
+                        rings[below] = 0;
                 }
             }
-            unsigned int const Current = Next;
-            pub::SpaceObj::GetTradelaneNextAndPrev(Current, Next, Prev);
+            unsigned int const current = next;
+            pub::SpaceObj::GetTradelaneNextAndPrev(current, next, prev);
         }
 
         // The previous rings go to the front; every match below Index and the first from
         // Index on leave the scan list.
-        pub::SpaceObj::GetTradelaneNextAndPrev(Rings[Index], Next, Prev);
-        while (Prev != 0)
+        pub::SpaceObj::GetTradelaneNextAndPrev(rings[index], next, prev);
+        while (prev != 0)
         {
-            Chain.insert(Chain.begin(), 1, MakeLiveRing(Prev));
-            for (int Below = (int)Index - 1; Below >= 0; --Below)
+            chain.insert(chain.begin(), 1, MakeLiveRing(prev));
+            for (int below = (int)index - 1; below >= 0; --below)
             {
-                if (Rings[Below] == Prev)
-                    Rings[Below] = 0;
+                if (rings[below] == prev)
+                    rings[below] = 0;
             }
-            for (unsigned int Slot = Index; Slot < RingCount; ++Slot)
+            for (unsigned int slot = index; slot < ringCount; ++slot)
             {
-                if (Rings[Slot] == Prev)
+                if (rings[slot] == prev)
                 {
-                    Rings[Slot] = 0;
+                    rings[slot] = 0;
                     break;
                 }
             }
-            unsigned int const Current = Prev;
-            pub::SpaceObj::GetTradelaneNextAndPrev(Current, Next, Prev);
+            unsigned int const current = prev;
+            pub::SpaceObj::GetTradelaneNextAndPrev(current, next, prev);
         }
 
-        FTradeLane Lane;
-        Lane.Rings = Chain;
-        Lane.StartPosition = Chain.front().Position;
-        Lane.Placement = Chain.front().Placement;
-        Lane.EndPosition = Chain.back().Position;
-        TradeLanes.insert(TradeLanes.end(), 1, Lane);
+        TradeLane lane;
+        lane.rings = chain;
+        lane.startPosition = chain.front().position;
+        lane.placement = chain.front().placement;
+        lane.endPosition = chain.back().position;
+        m_TradeLanes.insert(m_TradeLanes.end(), 1, lane);
     }
 
-    // The rings of every lane enter TradeLaneByRing and get their attack candidates; the
+    // The rings of every lane enter m_TradeLaneByRing and get their attack candidates; the
     // affiliation carries over from ring to ring when a lookup fails.
-    for (std::vector<FTradeLane>::iterator Lane = TradeLanes.begin(); Lane != TradeLanes.end(); ++Lane)
+    for (std::vector<TradeLane>::iterator lane = m_TradeLanes.begin(); lane != m_TradeLanes.end(); ++lane)
     {
-        unsigned int Affiliation = kNoAffiliation;
-        float LaneMax = 0.0f;
-        for (std::vector<FTradeLaneRing>::size_type RingIndex = 0; RingIndex < Lane->Rings.size(); ++RingIndex)
+        unsigned int affiliation = NO_AFFILIATION;
+        float laneMax = 0.0f;
+        for (std::vector<TradeLaneRing>::size_type ringIndex = 0; ringIndex < lane->rings.size(); ++ringIndex)
         {
-            FTradeLaneRing const Ring = Lane->Rings[RingIndex];
-            TradeLaneByRing[Ring.ObjectId] = &*Lane;
-            int Rep = -1;
-            pub::SpaceObj::GetSolarRep(Ring.ObjectId, Rep);
-            pub::Reputation::GetAffiliation(Rep, Affiliation);
+            TradeLaneRing const ring = lane->rings[ringIndex];
+            m_TradeLaneByRing[ring.objectID] = &*lane;
+            int rep = -1;
+            pub::SpaceObj::GetSolarRep(ring.objectID, rep);
+            pub::Reputation::GetAffiliation(rep, affiliation);
 
-            FTradeLaneRingCandidates Found;
-            Found.RingIndex = (int)RingIndex;
-            CollectRingCandidates(&Ring, &Ring.Position, &Affiliation, &Found);   // FUN_06f778e0
+            TradeLaneRingCandidates found;
+            found.ringIndex = (int)ringIndex;
+            CollectRingCandidates(&ring, &ring.position, &affiliation, &found);   // FUN_06f778e0
 
             // The ring's largest weight, then the lane's; NaN never replaces.
-            float RingMax = 0.0f;
-            for (std::vector<std::pair<FSystemZone*, float>>::const_iterator It = Found.Candidates.begin();
-                 It != Found.Candidates.end(); ++It)
+            float ringMax = 0.0f;
+            for (std::vector<std::pair<SystemZone*, float>>::const_iterator it = found.candidates.begin();
+                 it != found.candidates.end(); ++it)
             {
-                if (RingMax < It->second)
-                    RingMax = It->second;
+                if (ringMax < it->second)
+                    ringMax = it->second;
             }
-            if (RingMax > LaneMax)
-                LaneMax = RingMax;
-            if (Found.Candidates.empty())
+            if (ringMax > laneMax)
+                laneMax = ringMax;
+            if (found.candidates.empty())
                 continue;
 
-            FTradeLaneRingCandidates Entry;
-            Entry.RingIndex = Found.RingIndex;
-            Entry.Candidates = Found.Candidates;
-            Entry.MaxWeight = RingMax;
-            Lane->RingCandidates.insert(Lane->RingCandidates.end(), 1, Entry);
+            TradeLaneRingCandidates entry;
+            entry.ringIndex = found.ringIndex;
+            entry.candidates = found.candidates;
+            entry.maxWeight = ringMax;
+            lane->ringCandidates.insert(lane->ringCandidates.end(), 1, entry);
         }
-        Lane->MaxWeight = LaneMax;
+        lane->maxWeight = laneMax;
     }
-    return (int)TradeLanes.size();
+    return (int)m_TradeLanes.size();
 }
 
 // FUN_06f778e0.
-void FSystemInfo::CollectRingCandidates(FTradeLaneRing const* /*Ring*/, Vector const* Position,
-                                        unsigned int const* Affiliation,
-                                        FTradeLaneRingCandidates* Out)
+void CSystemInfo::CollectRingCandidates(TradeLaneRing const* /*Ring*/, Vector const* position,
+                                        unsigned int const* affiliation,
+                                        TradeLaneRingCandidates* out)
 {
-    std::vector<FSystemZone*> AtShip;
-    std::vector<FSystemZone*> Near;
-    std::vector<FSystemZone*> Ahead;
-    FSpaceObjPlacement Placement;
-    for (int Row = 0; Row < 3; ++Row)
+    std::vector<SystemZone*> atShip;
+    std::vector<SystemZone*> nearObject;
+    std::vector<SystemZone*> ahead;
+    SpaceObjPlacement placement;
+    for (int row = 0; row < 3; ++row)
     {
-        for (int Column = 0; Column < 3; ++Column)
-            Placement.Orientation.E[Row][Column] = Row == Column ? 1.0f : 0.0f;   // FUN_06efc7a0
+        for (int column = 0; column < 3; ++column)
+            placement.orientation.e[row][column] = row == column ? 1.0f : 0.0f;   // FUN_06efc7a0
     }
-    Placement.Position = *Position;
-    bool bBlocked;
-    CollectSpacePopZones(this, &Placement, &AtShip, &Near, &Ahead, &bBlocked);  // FUN_06f5b000
+    placement.position = *position;
+    bool blocked;
+    CollectSpacePopZones(this, &placement, &atShip, &nearObject, &ahead, &blocked);  // FUN_06f5b000
 
     // The zones at the ring, then the near ones. Retail keeps a running maximum that is
     // never read.
-    for (int Pass = 0; Pass < 2; ++Pass)
+    for (int pass = 0; pass < 2; ++pass)
     {
-        std::vector<FSystemZone*> const& Zones = Pass == 0 ? AtShip : Near;
-        for (std::vector<FSystemZone*>::const_iterator It = Zones.begin(); It != Zones.end(); ++It)
+        std::vector<SystemZone*> const& zones = pass == 0 ? atShip : nearObject;
+        for (std::vector<SystemZone*>::const_iterator it = zones.begin(); it != zones.end(); ++it)
         {
-            FSystemZone* Zone = *It;
-            if (Zone->Path == nullptr)
+            SystemZone* zone = *it;
+            if (zone->m_Path == nullptr)
                 continue;
-            float HostileFrom;
-            float HostileTo;
-            GetHostileFactionShares(Zone->GetPopulationFactions(), Affiliation, &HostileFrom,
-                                    &HostileTo);                           // FUN_06fa7fb0 / FUN_06f35190
-            if (!(HostileTo > 0.0f))
+            float hostileFrom;
+            float hostileTo;
+            GetHostileFactionShares(zone->GetPopulationFactions(), affiliation, &hostileFrom,
+                                    &hostileTo);                           // FUN_06fa7fb0 / FUN_06f35190
+            if (!(hostileTo > 0.0f))
                 continue;
-            float const Weight = Zone->GetTradelaneAttack();                // FUN_06fa7fd0
-            if (Weight > 0.0f)
-                Out->Candidates.insert(Out->Candidates.end(), 1,
-                                       std::pair<FSystemZone*, float>(Zone, Weight));
+            float const weight = zone->GetTradelaneAttack();                // FUN_06fa7fd0
+            if (weight > 0.0f)
+                out->candidates.insert(out->candidates.end(), 1,
+                                       std::pair<SystemZone*, float>(zone, weight));
         }
     }
 }
@@ -1373,588 +1373,588 @@ namespace
 {
     // Inlined twice in FUN_06f782e0. Source arrives as a by-value copy (Common weighted_vector
     // copy ctor), so Out may be the object Source was copied from (the encounter loop).
-    void CollectHostileFactions(weighted_vector<unsigned int> Source, unsigned int Affiliation,
-                                weighted_vector<unsigned int>* Out)
+    void CollectHostileFactions(WeightedVector<unsigned int> source, unsigned int affiliation,
+                                WeightedVector<unsigned int>* out)
     {
-        Out->Items.clear();
-        for (std::vector<std::pair<unsigned int, float>>::const_iterator It =
-                 Source.Items.begin();
-             It != Source.Items.end(); ++It)
+        out->m_Items.clear();
+        for (std::vector<std::pair<unsigned int, float>>::const_iterator it =
+                 source.m_Items.begin();
+             it != source.m_Items.end(); ++it)
         {
-            if ((GetFactionFeelingMask(It->first, Affiliation) & kFeelingHostile) != 0)   // FUN_06f350f0
-                Out->Items.push_back(*It);
+            if ((GetFactionFeelingMask(it->first, affiliation) & FEELING_HOSTILE) != 0)   // FUN_06f350f0
+                out->m_Items.push_back(*it);
         }
     }
 }
 
 // FUN_06f782e0.
-void FSystemInfo::SpawnTradeLaneAttack(FContentPlayerShip* PlayerShip, int const* Direction,
-                                       int EntryIndex, FTradeLane** Lane)
+void CSystemInfo::SpawnTradeLaneAttack(CContentPlayerShip* playerShip, int const* direction,
+                                       int entryIndex, TradeLane** lane)
 {
     // The player state is not null-tested.
-    unsigned int ShipId = PlayerShip->SpaceObjId;
-    if ((FindContentPlayerStateByShip(&ShipId)->GetFlags() & PLAYER_FLAG_MISSION_DEST_SYSTEM) != 0)
+    unsigned int shipID = playerShip->m_SpaceObjID;
+    if ((FindContentPlayerStateByShip(&shipID)->GetFlags() & PLAYER_FLAG_MISSION_DEST_SYSTEM) != 0)
         return;
 
-    // 180.0 is DAT_06fbbf90; otherwise only a LastAttackTime equal to 0 goes on (NaN returns).
-    FTradeLane* const TheLane = *Lane;
-    if (!(GetContentGameTime() - (double)TheLane->LastAttackTime > 180.0)
-        && TheLane->LastAttackTime != 0.0f)
+    // 180.0 is DAT_06fbbf90; otherwise only a lastAttackTime equal to 0 goes on (NaN returns).
+    TradeLane* const theLane = *lane;
+    if (!(GetContentGameTime() - (double)theLane->lastAttackTime > 180.0)
+        && theLane->lastAttackTime != 0.0f)
         return;
-    TheLane->LastAttackTime = (float)GetContentGameTime();
+    theLane->lastAttackTime = (float)GetContentGameTime();
 
     // 2^-15 is DAT_06fb4448; unordered returns.
-    if (!((double)rand() * (1.0 / 32768.0) < (double)TheLane->MaxWeight))
+    if (!((double)rand() * (1.0 / 32768.0) < (double)theLane->maxWeight))
         return;
 
     // A destroyed ring (relative health equal to 0) stops it. A failed call leaves retail's
     // slot holding the ship id -- non-zero, so it goes on.
-    for (std::vector<FTradeLaneRing>::iterator Ring = TheLane->Rings.begin();
-         Ring != TheLane->Rings.end(); ++Ring)
+    for (std::vector<TradeLaneRing>::iterator ring = theLane->rings.begin();
+         ring != theLane->rings.end(); ++ring)
     {
-        float Health = 1.0f;
-        pub::SpaceObj::GetRelativeHealth(Ring->ObjectId, Health);
-        if (Health == 0.0f)
+        float health = 1.0f;
+        pub::SpaceObj::GetRelativeHealth(ring->objectID, health);
+        if (health == 0.0f)
             return;
     }
 
     // Over a copy of the ring entries: draw one by weight until a ring ahead of the ship --
     // beyond the next ring in the travel direction -- has no player ship within 5000
     // (DAT_06fbbf04); every other draw is erased.
-    std::vector<FTradeLaneRingCandidates> Candidates = TheLane->RingCandidates;
-    FTradeLaneRingCandidates* Selected = nullptr;
-    float DistanceSq = 0.0f;
-    while (!Candidates.empty() && Selected == nullptr)
+    std::vector<TradeLaneRingCandidates> candidates = theLane->ringCandidates;
+    TradeLaneRingCandidates* selected = nullptr;
+    float distanceSq = 0.0f;
+    while (!candidates.empty() && selected == nullptr)
     {
-        FTradeLaneRingCandidates* Pick = PickByWeight(
-            Candidates.data(), Candidates.data() + Candidates.size(),
-            [](FTradeLaneRingCandidates const& Entry) { return Entry.MaxWeight; });
-        int const Travel = *Direction;
-        if ((Travel == 1 && Pick->RingIndex > EntryIndex + 1)
-            || (Travel == -1 && Pick->RingIndex < EntryIndex - 1))
+        TradeLaneRingCandidates* pick = PickByWeight(
+            candidates.data(), candidates.data() + candidates.size(),
+            [](TradeLaneRingCandidates const& entry) { return entry.maxWeight; });
+        int const travel = *direction;
+        if ((travel == 1 && pick->ringIndex > entryIndex + 1)
+            || (travel == -1 && pick->ringIndex < entryIndex - 1))
         {
-            FTradeLaneRing const Ring = TheLane->Rings[Pick->RingIndex];
-            float const Radius = 5000.0f;
-            if (!IsPlayerShipNear(&Ring.Position, &Radius, &DistanceSq))
+            TradeLaneRing const ring = theLane->rings[pick->ringIndex];
+            float const radius = 5000.0f;
+            if (!IsPlayerShipNear(&ring.position, &radius, &distanceSq))
             {
-                Selected = Pick;
+                selected = pick;
                 continue;
             }
         }
-        Candidates.erase(Candidates.begin() + (Pick - Candidates.data()));
+        candidates.erase(candidates.begin() + (pick - candidates.data()));
     }
-    if (Selected == nullptr)
+    if (selected == nullptr)
         return;
 
     // One of the ring's attack zones by weight.
-    FSystemZone* Zone = PickByWeight(
-        Selected->Candidates.data(), Selected->Candidates.data() + Selected->Candidates.size(),
-        [](std::pair<FSystemZone*, float> const& Entry) { return Entry.second; })->first;
+    SystemZone* zone = PickByWeight(
+        selected->candidates.data(), selected->candidates.data() + selected->candidates.size(),
+        [](std::pair<SystemZone*, float> const& entry) { return entry.second; })->first;
 
-    std::vector<int> Indices;
-    Indices.reserve(Zone->Population.Encounters.size());
+    std::vector<int> indices;
+    indices.reserve(zone->m_Population.m_Encounters.size());
 
     // The ring's owner (return codes ignored; GetAffiliation stores -1 on failure). The
     // original leaves Rep unset when GetSolarRep fails; here it starts at -1.
-    FTradeLaneRing const Ring = TheLane->Rings[Selected->RingIndex];
-    int Rep = -1;
-    unsigned int Affiliation = 0;
-    pub::SpaceObj::GetSolarRep(Ring.ObjectId, Rep);
-    pub::Reputation::GetAffiliation(Rep, Affiliation);
+    TradeLaneRing const ring = theLane->rings[selected->ringIndex];
+    int rep = -1;
+    unsigned int affiliation = 0;
+    pub::SpaceObj::GetSolarRep(ring.objectID, rep);
+    pub::Reputation::GetAffiliation(rep, affiliation);
 
     // The encounters whose factions hold one hostile to the owner.
-    for (int Index = 0; (unsigned int)Index < Zone->Population.Encounters.size(); ++Index)
+    for (int index = 0; (unsigned int)index < zone->m_Population.m_Encounters.size(); ++index)
     {
         // Hostile starts as a copy of the encounter's factions and is then filtered in place
         // from a second copy.
-        weighted_vector<unsigned int> Hostile(Zone->Population.Encounters[Index].Factions);
-        CollectHostileFactions(Hostile, Affiliation, &Hostile);
-        if (!Hostile.Items.empty())
-            Indices.push_back(Index);
+        WeightedVector<unsigned int> hostile(zone->m_Population.m_Encounters[index].m_Factions);
+        CollectHostileFactions(hostile, affiliation, &hostile);
+        if (!hostile.m_Items.empty())
+            indices.push_back(index);
     }
 
     // One of them uniformly (signed, truncating) and its first formation; neither the index
     // list nor the formation vector is tested for empty, as retail.
-    int const Count = (int)Indices.size();
-    int const Picked = Indices.data()[(rand() * Count) / 32768];
-    FEncounterFormation* Formation = Zone->Population.Encounters[Picked].Formations.data();
+    int const count = (int)indices.size();
+    int const picked = indices.data()[(rand() * count) / 32768];
+    EncounterFormation* formation = zone->m_Population.m_Encounters[picked].m_Formations.data();
 
-    weighted_vector<unsigned int> HostileFactions;
-    CollectHostileFactions(Formation->Factions, Affiliation, &HostileFactions);
+    WeightedVector<unsigned int> hostileFactions;
+    CollectHostileFactions(formation->m_Factions, affiliation, &hostileFactions);
 
     // A "TLParams" object (type 3); the result is not tested. The ref holder releases through
     // FUN_06f28e10.
-    TRefHandle<FRandEncParams> Params;
-    CreateRandEncParamsByType(kRandEncParamsTL, &Params.Pointer);                          // FUN_06efb8e0
-    FRandEncTLParams* Attack = static_cast<FRandEncTLParams*>(Params.Pointer);
+    RefHandle<CRandEncParams> params;
+    CreateRandEncParamsByType(RAND_ENC_PARAMS_TL, &params.pointer);                          // FUN_06efb8e0
+    CRandEncTLParams* attack = static_cast<CRandEncTLParams*>(params.pointer);
 
-    Attack->TargetTradelane = Ring.ObjectId;
-    Attack->TargetObjectId = Ring.ObjectId;
-    Attack->GotoTargetId = Ring.ObjectId;
-    Attack->Direction = *Direction;
-    Attack->TargetZone = Zone;
+    attack->m_TargetTradelane = ring.objectID;
+    attack->m_TargetObjectID = ring.objectID;
+    attack->m_GotoTargetID = ring.objectID;
+    attack->m_Direction = *direction;
+    attack->m_TargetZone = zone;
 
     // The attackers' faction by weight (End dereferenced when none, as retail).
-    Attack->AttackerRep = (int)PickByWeight(
-        HostileFactions.Items.data(), HostileFactions.Items.data() + HostileFactions.Items.size(),
-        [](std::pair<unsigned int, float> const& Entry) { return Entry.second; })->first;
+    attack->m_AttackerRep = (int)PickByWeight(
+        hostileFactions.m_Items.data(), hostileFactions.m_Items.data() + hostileFactions.m_Items.size(),
+        [](std::pair<unsigned int, float> const& entry) { return entry.second; })->first;
 
-    Attack->System = this;
-    Attack->FormationsToSpawn = 1;
-    FRandEncPosition Position;
-    Position.Position = {0.0f, 0.0f, (float)(*Direction * 1400)};
-    Position.Weight = 80.0f;
-    Attack->Positions.push_back(Position);
-    Attack->FormationsToSpawn = 1;
-    Attack->ControllerId = GSpacePopControllerId;                           // DAT_06fd0e64
+    attack->m_System = this;
+    attack->m_FormationsToSpawn = 1;
+    RandEncPosition position;
+    position.position = {0.0f, 0.0f, (float)(*direction * 1400)};
+    position.weight = 80.0f;
+    attack->m_Positions.push_back(position);
+    attack->m_FormationsToSpawn = 1;
+    attack->m_ControllerID = g_SpacePopControllerID;                           // DAT_06fd0e64
 
     // Per formation to spawn, the encounter formation as a formation line: formation_by_class
     // through the faction's formations (GetFormation FUN_06f4f3d0, result ignored), else
     // formation.
-    for (int Formed = 0; Formed < Attack->FormationsToSpawn; ++Formed)
+    for (int formed = 0; formed < attack->m_FormationsToSpawn; ++formed)
     {
-        FRandEncFormation Entry;
-        Entry.Nickname.clear();
-        if (!Formation->FormationByClass.IsEmpty())
-            GetFactionProps(&Formation->Faction)->GetFormation(&Formation->FormationByClass.Id,
-                                                               &Entry.Nickname.Id);
+        RandEncFormation entry;
+        entry.nickname.Clear();
+        if (!formation->m_FormationByClass.IsEmpty())
+            GetFactionProps(&formation->m_Faction)->GetFormation(&formation->m_FormationByClass.m_ID,
+                                                               &entry.nickname.m_ID);
         else
-            Entry.Nickname.Id = Formation->Formation.Id;
-        Entry.Formation = FindFormation(&Entry.Nickname.Id);                // FUN_06efd1a0
-        Entry.MinCount = 0;
-        Entry.MaxCount = 0;
-        for (std::vector<FEncounterShip>::const_iterator Line = Formation->Ships.begin();
-             Line != Formation->Ships.end(); ++Line)
+            entry.nickname.m_ID = formation->m_Formation.m_ID;
+        entry.formation = FindFormation(&entry.nickname.m_ID);                // FUN_06efd1a0
+        entry.minCount = 0;
+        entry.maxCount = 0;
+        for (std::vector<EncounterShip>::const_iterator line = formation->m_Ships.begin();
+             line != formation->m_Ships.end(); ++line)
         {
-            Entry.MinCount += Line->MinCount;
-            Entry.MaxCount += Line->MaxCount;
-            FRandEncShipChoice Choice;
-            Choice.ShipClasses = Line->ShipClasses;
-            Choice.Weight = 1.0f;
-            Entry.ShipChoices.push_back(Choice);
+            entry.minCount += line->minCount;
+            entry.maxCount += line->maxCount;
+            RandEncShipChoice choice;
+            choice.shipClasses = line->shipClasses;
+            choice.weight = 1.0f;
+            entry.shipChoices.push_back(choice);
         }
         // A copy of Entry gets weight 1.0 and is appended; the copy, then Entry, die.
         {
-            FRandEncFormation Weighted(Entry);
-            Weighted.Weight = 1.0f;
-            Attack->Formations.push_back(Weighted);
+            RandEncFormation weighted(entry);
+            weighted.weight = 1.0f;
+            attack->m_Formations.push_back(weighted);
         }
     }
 
     // Slot 4: the TL override FUN_06f83af0.
-    Attack->Spawn(false);
+    attack->Spawn(false);
 }
 
 // FUN_06f78110. Retail reads the head node's value for an unknown ring.
-void FSystemInfo::AddTradeLaneShip(unsigned int const* RingId, int const* Direction,
-                                   unsigned int const* ShipId)
+void CSystemInfo::AddTradeLaneShip(unsigned int const* ringID, int const* direction,
+                                   unsigned int const* shipID)
 {
-    FTradeLane* TheLane = TradeLaneByRing.find(*RingId)->second;
-    if (*Direction == 1)
-        TheLane->ForwardShips.push_back(*ShipId);
+    TradeLane* theLane = m_TradeLaneByRing.find(*ringID)->second;
+    if (*direction == 1)
+        theLane->forwardShips.push_back(*shipID);
     else
-        TheLane->BackwardShips.push_back(*ShipId);
+        theLane->backwardShips.push_back(*shipID);
 }
 
 // FUN_06f78dd0.
-void FSystemInfo::RemoveTradeLaneShip(unsigned int const* ShipId, unsigned int const* RingId)
+void CSystemInfo::RemoveTradeLaneShip(unsigned int const* shipID, unsigned int const* ringID)
 {
     // The ring's lane, else the first. Retail reads the find result without testing it; the
     // ring comes from the client (IServerImpl::StopTradelane), so the port returns for a ring
     // that has no lane.
-    FTradeLane* TheLane = TradeLanes.data();
-    if (*RingId != 0)
+    TradeLane* theLane = m_TradeLanes.data();
+    if (*ringID != 0)
     {
-        std::map<unsigned int, FTradeLane*>::iterator const Found = TradeLaneByRing.find(*RingId);
-        if (Found == TradeLaneByRing.end())
+        std::map<unsigned int, TradeLane*>::iterator const found = m_TradeLaneByRing.find(*ringID);
+        if (found == m_TradeLaneByRing.end())
             return;
-        TheLane = Found->second;
+        theLane = found->second;
     }
-    // Set by the first removal and never reset, so later lanes skip BackwardShips.
-    bool bRemoved = false;
-    while (TheLane != TradeLanes.data() + TradeLanes.size())
+    // Set by the first removal and never reset, so later lanes skip backwardShips.
+    bool removed = false;
+    while (theLane != m_TradeLanes.data() + m_TradeLanes.size())
     {
-        std::vector<unsigned int>::iterator Found =
-            std::find(TheLane->ForwardShips.begin(), TheLane->ForwardShips.end(), *ShipId);
-        if (Found != TheLane->ForwardShips.end())
+        std::vector<unsigned int>::iterator found =
+            std::find(theLane->forwardShips.begin(), theLane->forwardShips.end(), *shipID);
+        if (found != theLane->forwardShips.end())
         {
-            TheLane->ForwardShips.erase(Found);
-            TheLane->LastForwardLeaveTime = (float)GetContentGameTime();
-            bRemoved = true;
+            theLane->forwardShips.erase(found);
+            theLane->lastForwardLeaveTime = (float)GetContentGameTime();
+            removed = true;
         }
-        if (!bRemoved)
+        if (!removed)
         {
-            Found = std::find(TheLane->BackwardShips.begin(), TheLane->BackwardShips.end(), *ShipId);
-            if (Found != TheLane->BackwardShips.end())
+            found = std::find(theLane->backwardShips.begin(), theLane->backwardShips.end(), *shipID);
+            if (found != theLane->backwardShips.end())
             {
-                TheLane->BackwardShips.erase(Found);
-                TheLane->LastBackwardLeaveTime = (float)GetContentGameTime();
-                bRemoved = true;
+                theLane->backwardShips.erase(found);
+                theLane->lastBackwardLeaveTime = (float)GetContentGameTime();
+                removed = true;
             }
         }
-        if (*RingId != 0)
+        if (*ringID != 0)
             break;
-        ++TheLane;
+        ++theLane;
     }
 }
 
 // FUN_06f78ee0.
-std::vector<FContentPlayerState*>* FSystemInfo::GetPlayers()
+std::vector<CContentPlayerState*>* CSystemInfo::GetPlayers()
 {
-    return &Players;
+    return &m_Players;
 }
 
 // FUN_06f767c0.
-std::vector<FTradeLane>* FSystemInfo::GetTradeLanes()
+std::vector<TradeLane>* CSystemInfo::GetTradeLanes()
 {
-    return &TradeLanes;
+    return &m_TradeLanes;
 }
 
 // FUN_06f767d0.
-void FSystemInfo::FindTradeLanesNear(Vector const* Position, float Radius,
-                                     std::vector<FTradeLane*>* Out)
+void CSystemInfo::FindTradeLanesNear(Vector const* position, float radius,
+                                     std::vector<TradeLane*>* out)
 {
-    Out->clear();
+    out->clear();
 
     // -1.0f is DAT_06fb5e84.
-    if (Radius == -1.0f)
+    if (radius == -1.0f)
     {
-        for (std::vector<FTradeLane>::iterator Lane = TradeLanes.begin();
-             Lane != TradeLanes.end(); ++Lane)
+        for (std::vector<TradeLane>::iterator lane = m_TradeLanes.begin();
+             lane != m_TradeLanes.end(); ++lane)
         {
-            FTradeLane* LanePtr = &*Lane;
-            std::vector<FTradeLane*>::iterator Found = Out->begin();
-            while (Found != Out->end() && *Found != LanePtr)
-                ++Found;
-            if (Found == Out->end())
-                Out->push_back(LanePtr);
+            TradeLane* lanePtr = &*lane;
+            std::vector<TradeLane*>::iterator found = out->begin();
+            while (found != out->end() && *found != lanePtr)
+                ++found;
+            if (found == out->end())
+                out->push_back(lanePtr);
         }
         return;
     }
 
     // The squared radius is stored as a float.
-    float const RadiusSquared = Radius * Radius;
-    for (std::vector<FTradeLane>::iterator Lane = TradeLanes.begin();
-         Lane != TradeLanes.end(); ++Lane)
+    float const radiusSquared = radius * radius;
+    for (std::vector<TradeLane>::iterator lane = m_TradeLanes.begin();
+         lane != m_TradeLanes.end(); ++lane)
     {
-        Vector Closest;
-        double const Distance = DistanceSquaredToSegment(Position, &Lane->StartPosition,
-                                                         &Lane->EndPosition, &Closest);
+        Vector closest;
+        double const distance = DistanceSquaredToSegment(position, &lane->startPosition,
+                                                         &lane->endPosition, &closest);
         // Unordered skips.
-        if (!(Distance < (double)RadiusSquared))
+        if (!(distance < (double)radiusSquared))
             continue;
-        FTradeLane* LanePtr = &*Lane;
-        std::vector<FTradeLane*>::iterator Found = Out->begin();
-        while (Found != Out->end() && *Found != LanePtr)
-            ++Found;
-        if (Found == Out->end())
-            Out->insert(Out->end(), 1, LanePtr);  // retail's re-find is discarded
+        TradeLane* lanePtr = &*lane;
+        std::vector<TradeLane*>::iterator found = out->begin();
+        while (found != out->end() && *found != lanePtr)
+            ++found;
+        if (found == out->end())
+            out->insert(out->end(), 1, lanePtr);  // retail's re-find is discarded
     }
 }
 
 // FUN_06f792c0: both ring lists non-empty and their first rings have the same id.
-static bool SameFirstRing(std::vector<FTradeLaneRing> const& List, FTradeLane const& Lane)
+static bool SameFirstRing(std::vector<TradeLaneRing> const& list, TradeLane const& lane)
 {
-    if (List.empty() || Lane.Rings.empty())
+    if (list.empty() || lane.rings.empty())
         return false;
-    return List.front().ObjectId == Lane.Rings.front().ObjectId;
+    return list.front().objectID == lane.rings.front().objectID;
 }
 
 // FUN_06f76970.
-void FSystemInfo::FindTradeLaneRingListsNear(Vector const* Position, float Radius,
-                                             std::vector<std::vector<FTradeLaneRing>>* Out)
+void CSystemInfo::FindTradeLaneRingListsNear(Vector const* position, float radius,
+                                             std::vector<std::vector<TradeLaneRing>>* out)
 {
-    Out->clear();
+    out->clear();
 
-    if (Radius == -1.0f)                          // as in FUN_06f767d0
+    if (radius == -1.0f)                          // as in FUN_06f767d0
     {
-        for (std::vector<FTradeLane>::iterator Lane = TradeLanes.begin();
-             Lane != TradeLanes.end(); ++Lane)
+        for (std::vector<TradeLane>::iterator lane = m_TradeLanes.begin();
+             lane != m_TradeLanes.end(); ++lane)
         {
-            std::vector<std::vector<FTradeLaneRing>>::iterator Found = Out->begin();
-            while (Found != Out->end() && !SameFirstRing(*Found, *Lane))
-                ++Found;
-            if (Found == Out->end())
-                Out->push_back(Lane->Rings);
+            std::vector<std::vector<TradeLaneRing>>::iterator found = out->begin();
+            while (found != out->end() && !SameFirstRing(*found, *lane))
+                ++found;
+            if (found == out->end())
+                out->push_back(lane->rings);
         }
         return;
     }
 
-    float const RadiusSquared = Radius * Radius;
-    for (std::vector<FTradeLane>::iterator Lane = TradeLanes.begin();
-         Lane != TradeLanes.end(); ++Lane)
+    float const radiusSquared = radius * radius;
+    for (std::vector<TradeLane>::iterator lane = m_TradeLanes.begin();
+         lane != m_TradeLanes.end(); ++lane)
     {
-        Vector Closest;
-        double const Distance = DistanceSquaredToSegment(Position, &Lane->StartPosition,
-                                                         &Lane->EndPosition, &Closest);
-        if (!(Distance < (double)RadiusSquared))
+        Vector closest;
+        double const distance = DistanceSquaredToSegment(position, &lane->startPosition,
+                                                         &lane->endPosition, &closest);
+        if (!(distance < (double)radiusSquared))
             continue;
-        std::vector<std::vector<FTradeLaneRing>>::iterator Found = Out->begin();
-        while (Found != Out->end() && !SameFirstRing(*Found, *Lane))
-            ++Found;
-        if (Found == Out->end())
-            Out->insert(Out->end(), 1, Lane->Rings);
+        std::vector<std::vector<TradeLaneRing>>::iterator found = out->begin();
+        while (found != out->end() && !SameFirstRing(*found, *lane))
+            ++found;
+        if (found == out->end())
+            out->insert(out->end(), 1, lane->rings);
     }
 }
 
 // FUN_06f76b10.
-int FSystemInfo::BuildTradeLanes(std::map<unsigned int, FTradeLaneRingInfo>* Rings)
+int CSystemInfo::BuildTradeLanes(std::map<unsigned int, TradeLaneRingInfo>* rings)
 {
-    TradeLanes.clear();
+    m_TradeLanes.clear();
 
     // Each lane restarts from begin().
-    while (!Rings->empty())
+    while (!rings->empty())
     {
-        std::map<unsigned int, FTradeLaneRingInfo>::iterator It = Rings->begin();
-        FTradeLane Lane;
+        std::map<unsigned int, TradeLaneRingInfo>::iterator it = rings->begin();
+        TradeLane lane;
 
-        Lane.Rings.insert(Lane.Rings.end(), MakeTradeLaneRing(It->second));
-        Lane.Placement.Rotation = It->second.Placement.Rotation;
-        if ((It->second.PrevRing & GIdValueMask) == 0)
-            Lane.StartPosition = It->second.Position;
-        if ((It->second.NextRing & GIdValueMask) == 0)
-            Lane.EndPosition = It->second.Position;
+        lane.rings.insert(lane.rings.end(), MakeTradeLaneRing(it->second));
+        lane.placement.rotation = it->second.placement.rotation;
+        if ((it->second.prevRing & ID_VALUE_MASK) == 0)
+            lane.startPosition = it->second.position;
+        if ((it->second.nextRing & ID_VALUE_MASK) == 0)
+            lane.endPosition = it->second.position;
 
-        unsigned int const FirstId = It->second.ObjectId;
-        unsigned int PrevKey = It->second.PrevRing;
-        unsigned int NextKey = It->second.NextRing;
-        Rings->erase(It);
+        unsigned int const firstID = it->second.objectID;
+        unsigned int prevKey = it->second.prevRing;
+        unsigned int nextKey = it->second.nextRing;
+        rings->erase(it);
 
         // Walk prev_ring; each ring goes in front of the one reached before it (the end when
         // that one is not in the list).
-        unsigned int LastId = FirstId;
-        It = Rings->find(PrevKey);
-        while (It != Rings->end())
+        unsigned int lastID = firstID;
+        it = rings->find(prevKey);
+        while (it != rings->end())
         {
-            std::vector<FTradeLaneRing>::iterator Before = Lane.Rings.begin();
-            while (Before != Lane.Rings.end() && Before->ObjectId != LastId)
-                ++Before;
-            Lane.Rings.insert(Before, 1, MakeTradeLaneRing(It->second));
-            if ((It->second.PrevRing & GIdValueMask) == 0)
-                Lane.StartPosition = It->second.Position;
-            LastId = PrevKey;
-            PrevKey = It->second.PrevRing;
-            Rings->erase(It);
-            It = Rings->find(PrevKey);
+            std::vector<TradeLaneRing>::iterator before = lane.rings.begin();
+            while (before != lane.rings.end() && before->objectID != lastID)
+                ++before;
+            lane.rings.insert(before, 1, MakeTradeLaneRing(it->second));
+            if ((it->second.prevRing & ID_VALUE_MASK) == 0)
+                lane.startPosition = it->second.position;
+            lastID = prevKey;
+            prevKey = it->second.prevRing;
+            rings->erase(it);
+            it = rings->find(prevKey);
         }
 
         // Walk next_ring from the first ring; each ring goes right after the one reached
         // before it. That one is always in the list (it was inserted in this pass), so
         // retail's "end + 0x44" for a miss is never taken.
-        LastId = FirstId;
-        It = Rings->find(NextKey);
-        while (It != Rings->end())
+        lastID = firstID;
+        it = rings->find(nextKey);
+        while (it != rings->end())
         {
-            std::vector<FTradeLaneRing>::iterator After = Lane.Rings.begin();
-            while (After != Lane.Rings.end() && After->ObjectId != LastId)
-                ++After;
-            Lane.Rings.insert(After + 1, 1, MakeTradeLaneRing(It->second));
-            if ((It->second.NextRing & GIdValueMask) == 0)
-                Lane.EndPosition = It->second.Position;
-            LastId = NextKey;
-            NextKey = It->second.NextRing;
-            Rings->erase(It);
-            It = Rings->find(NextKey);
+            std::vector<TradeLaneRing>::iterator after = lane.rings.begin();
+            while (after != lane.rings.end() && after->objectID != lastID)
+                ++after;
+            lane.rings.insert(after + 1, 1, MakeTradeLaneRing(it->second));
+            if ((it->second.nextRing & ID_VALUE_MASK) == 0)
+                lane.endPosition = it->second.position;
+            lastID = nextKey;
+            nextKey = it->second.nextRing;
+            rings->erase(it);
+            it = rings->find(nextKey);
         }
 
-        TradeLanes.insert(TradeLanes.end(), 1, Lane);
+        m_TradeLanes.insert(m_TradeLanes.end(), 1, lane);
     }
 
-    return (int)TradeLanes.size();
+    return (int)m_TradeLanes.size();
 }
 
 // TU53 FUN_06f611a0.
-double __cdecl DistanceSquaredToSegment(Vector const* Point, Vector const* Start,
-                                        Vector const* End, Vector* OutClosest)
+double __cdecl DistanceSquaredToSegment(Vector const* point, Vector const* start,
+                                        Vector const* end, Vector* outClosest)
 {
     // Both differences go through FUN_06eb7810 (float stores).
-    float const ToPointX = Point->x - Start->x;
-    float const ToPointY = Point->y - Start->y;
-    float const ToPointZ = Point->z - Start->z;
-    float const AlongX = End->x - Start->x;
-    float const AlongY = End->y - Start->y;
-    float const AlongZ = End->z - Start->z;
+    float const toPointX = point->x - start->x;
+    float const toPointY = point->y - start->y;
+    float const toPointZ = point->z - start->z;
+    float const alongX = end->x - start->x;
+    float const alongY = end->y - start->y;
+    float const alongZ = end->z - start->z;
 
     // z, y, x order; the quotient stays on the x87 stack for the first compare and is stored
     // as a float for the rest.
-    double const Dot = (double)AlongZ * ToPointZ
-                     + (double)AlongY * ToPointY
-                     + (double)AlongX * ToPointX;
-    double const LengthSquared = (double)AlongZ * AlongZ
-                               + (double)AlongY * AlongY
-                               + (double)AlongX * AlongX;
-    double const Fraction = Dot / LengthSquared;
-    float const StoredFraction = (float)Fraction;
+    double const dot = (double)alongZ * toPointZ
+                     + (double)alongY * toPointY
+                     + (double)alongX * toPointX;
+    double const lengthSquared = (double)alongZ * alongZ
+                               + (double)alongY * alongY
+                               + (double)alongX * alongX;
+    double const fraction = dot / lengthSquared;
+    float const storedFraction = (float)fraction;
 
     // Unordered interpolates.
-    bool bInterpolated = false;
-    if (Fraction > 1.0)
+    bool interpolated = false;
+    if (fraction > 1.0)
     {
-        *OutClosest = *End;
+        *outClosest = *end;
     }
-    else if (StoredFraction < 0.0f)
+    else if (storedFraction < 0.0f)
     {
-        *OutClosest = *Start;
+        *outClosest = *start;
     }
     else
     {
         // The z product is rounded to a float before the add.
-        float const ScaledZ = (float)((double)AlongZ * StoredFraction);
-        OutClosest->x = (float)((double)AlongX * StoredFraction + Start->x);
-        OutClosest->y = (float)((double)AlongY * StoredFraction + Start->y);
-        OutClosest->z = ScaledZ + Start->z;
-        bInterpolated = true;
+        float const scaledZ = (float)((double)alongZ * storedFraction);
+        outClosest->x = (float)((double)alongX * storedFraction + start->x);
+        outClosest->y = (float)((double)alongY * storedFraction + start->y);
+        outClosest->z = scaledZ + start->z;
+        interpolated = true;
     }
 
-    if (!bInterpolated)
+    if (!interpolated)
     {
         // The offset goes through FUN_06eb7810 (float stores).
-        float const OffsetX = Point->x - OutClosest->x;
-        float const OffsetY = Point->y - OutClosest->y;
-        float const OffsetZ = Point->z - OutClosest->z;
-        return (double)OffsetZ * OffsetZ + (double)OffsetY * OffsetY
-             + (double)OffsetX * OffsetX;
+        float const offsetX = point->x - outClosest->x;
+        float const offsetY = point->y - outClosest->y;
+        float const offsetZ = point->z - outClosest->z;
+        return (double)offsetZ * offsetZ + (double)offsetY * offsetY
+             + (double)offsetX * offsetX;
     }
 
     // Here the offset stays on the x87 stack.
-    double const OffsetX = (double)Point->x - OutClosest->x;
-    double const OffsetY = (double)Point->y - OutClosest->y;
-    double const OffsetZ = (double)Point->z - OutClosest->z;
-    return OffsetZ * OffsetZ + OffsetY * OffsetY + OffsetX * OffsetX;
+    double const offsetX = (double)point->x - outClosest->x;
+    double const offsetY = (double)point->y - outClosest->y;
+    double const offsetZ = (double)point->z - outClosest->z;
+    return offsetZ * offsetZ + offsetY * offsetY + offsetX * offsetX;
 }
 
 // The integer guess of the reciprocal square root TU53 FUN_06f672d0 inlines twice:
 // 0x5f3759df - (bits >> 1), an arithmetic shift of the float's bits.
-static float ReciprocalSqrtGuess(float Value)
+static float ReciprocalSqrtGuess(float value)
 {
-    int const GuessBits = 0x5f3759df - (BitCast<int>(Value) >> 1);
-    return BitCast<float>(GuessBits);
+    int const guessBits = 0x5f3759df - (BitCast<int>(value) >> 1);
+    return BitCast<float>(guessBits);
 }
 
 // TU53 FUN_06f672d0. Constants: DAT_06fb605c = 0.5f, DAT_06fb6058 = 1.5f, DAT_06fb6060 =
 // 0.0174532924f (degrees to radians).
-bool __cdecl IsPointInViewCone(Vector const* Point, FSpaceObjPlacement const* Viewer,
-                               float const* MaxDistance, float const* ConeAngle)
+bool __cdecl IsPointInViewCone(Vector const* point, SpaceObjPlacement const* viewer,
+                               float const* maxDistance, float const* coneAngle)
 {
     // dy and dz are stored as floats, dx stays on the x87 stack; the sum is also kept as a
     // float.
-    double const DeltaX = (double)Point->x - Viewer->Position.x;
-    float const DeltaY = (float)((double)Point->y - Viewer->Position.y);
-    double const DeltaZWide = (double)Point->z - Viewer->Position.z;
-    float const DeltaZ = (float)DeltaZWide;
-    double const LengthSq = DeltaZWide * DeltaZ + (double)DeltaY * DeltaY
-                          + DeltaX * DeltaX;
-    float const StoredLengthSq = (float)LengthSq;
+    double const deltaX = (double)point->x - viewer->position.x;
+    float const deltaY = (float)((double)point->y - viewer->position.y);
+    double const deltaZWide = (double)point->z - viewer->position.z;
+    float const deltaZ = (float)deltaZWide;
+    double const lengthSq = deltaZWide * deltaZ + (double)deltaY * deltaY
+                          + deltaX * deltaX;
+    float const storedLengthSq = (float)lengthSq;
 
     // |d| = y * (1.5 - y*y*L*0.5) * L; greater or unordered: false.
-    float const LengthGuess = ReciprocalSqrtGuess(StoredLengthSq);
-    double const Length = (1.5 - (double)LengthGuess * LengthGuess * LengthSq * 0.5)
-                        * LengthGuess * LengthSq;
-    if (!(Length <= *MaxDistance))
+    float const lengthGuess = ReciprocalSqrtGuess(storedLengthSq);
+    double const length = (1.5 - (double)lengthGuess * lengthGuess * lengthSq * 0.5)
+                        * lengthGuess * lengthSq;
+    if (!(length <= *maxDistance))
         return false;
 
     // The third orientation column, negated; its square as (z*z + y*y) + x*x.
-    double const ForwardX = -Viewer->Orientation.E[0][2];
-    double const ForwardY = -Viewer->Orientation.E[1][2];
-    double const ForwardZ = -Viewer->Orientation.E[2][2];
-    double const ForwardSq = ForwardZ * ForwardZ + ForwardY * ForwardY + ForwardX * ForwardX;
-    float const ForwardGuess = ReciprocalSqrtGuess((float)ForwardSq);
+    double const forwardX = -viewer->orientation.e[0][2];
+    double const forwardY = -viewer->orientation.e[1][2];
+    double const forwardZ = -viewer->orientation.e[2][2];
+    double const forwardSq = forwardZ * forwardZ + forwardY * forwardY + forwardX * forwardX;
+    float const forwardGuess = ReciprocalSqrtGuess((float)forwardSq);
     // From here the length square is the float copy.
-    double const LengthSqRounded = StoredLengthSq;
-    float const LengthGuess2 = ReciprocalSqrtGuess(StoredLengthSq);
+    double const lengthSqRounded = storedLengthSq;
+    float const lengthGuess2 = ReciprocalSqrtGuess(storedLengthSq);
 
-    double const Dot = ForwardZ * DeltaZ + ForwardY * DeltaY + ForwardX * DeltaX;
+    double const dot = forwardZ * deltaZ + forwardY * deltaY + forwardX * deltaX;
     // Both Newton steps, then |F| * |d| in retail's multiplication order.
-    double const ForwardStep = 1.5 - (double)ForwardGuess * ForwardGuess * ForwardSq * 0.5;
-    double const LengthStep = 1.5 - (double)LengthGuess2 * LengthGuess2
-                                    * LengthSqRounded * 0.5;
-    double const Norms = ForwardStep * LengthStep * LengthGuess2 * LengthSqRounded
-                       * ForwardGuess * ForwardSq;
-    double const CosToPoint = Dot / Norms;
+    double const forwardStep = 1.5 - (double)forwardGuess * forwardGuess * forwardSq * 0.5;
+    double const lengthStep = 1.5 - (double)lengthGuess2 * lengthGuess2
+                                    * lengthSqRounded * 0.5;
+    double const norms = forwardStep * lengthStep * lengthGuess2 * lengthSqRounded
+                       * forwardGuess * forwardSq;
+    double const cosToPoint = dot / norms;
 
     // The half-angle cosine greater than the point's, or unordered: false.
-    double const CosHalfAngle = std::cos((double)(*ConeAngle) * 0.5
+    double const cosHalfAngle = std::cos((double)(*coneAngle) * 0.5
                                          * (double)0.0174532924f);
-    return CosHalfAngle <= CosToPoint;
+    return cosHalfAngle <= cosToPoint;
 }
 
 // FUN_06f72930.
-int FSystemInfo::SendComm(unsigned int SenderId, unsigned int TargetId, unsigned int TextId,
-                          unsigned int VoiceId, unsigned int CaptionIds,
-                          Costume const* CommCostume, float Duration)
+int CSystemInfo::SendComm(unsigned int senderID, unsigned int targetID, unsigned int textID,
+                          unsigned int voiceID, unsigned int captionIDs,
+                          Costume const* commCostume, float duration)
 {
-    int TextCount = 1;
-    return SendSpaceComm(this, SenderId, TargetId, &TextId, &TextCount, VoiceId, CaptionIds,
-                         CommCostume, 0, Duration, true);
+    int textCount = 1;
+    return SendSpaceComm(this, senderID, targetID, &textID, &textCount, voiceID, captionIDs,
+                         commCostume, 0, duration, true);
 }
 
 // TU53 FUN_06f60dd0: argument 1 is never read.
-int __cdecl SendSpaceComm(void const* Unused, unsigned int SenderId, unsigned int TargetId,
-                          unsigned int* TextIds, int const* TextCount, unsigned int VoiceId,
-                          unsigned int CaptionIds, Costume const* CommCostume, unsigned int PermutationIds,
-                          float Duration, bool bInterrupt)
+int __cdecl SendSpaceComm(void const* unused, unsigned int senderID, unsigned int targetID,
+                          unsigned int* textIDs, int const* textCount, unsigned int voiceID,
+                          unsigned int captionIDs, Costume const* commCostume, unsigned int permutationIDs,
+                          float duration, bool interrupt)
 {
-    (void)Unused;
-    return pub::SpaceObj::SendComm(SenderId, TargetId, VoiceId, CommCostume, CaptionIds,
-                                   TextIds, *TextCount, PermutationIds, Duration, bInterrupt);
+    (void)unused;
+    return pub::SpaceObj::SendComm(senderID, targetID, voiceID, commCostume, captionIDs,
+                                   textIDs, *textCount, permutationIDs, duration, interrupt);
 }
 
 // FUN_06f75f20.
-std::map<unsigned int, FSystemInfo>* __cdecl GetSystemInfos()
+std::map<unsigned int, CSystemInfo>* __cdecl GetSystemInfos()
 {
-    return &GSystemInfos;
+    return &g_SystemInfos;
 }
 
 // FUN_06f75f30.
-FSystemInfo* __cdecl FindSystemInfo(unsigned int const* SystemId)
+CSystemInfo* __cdecl FindSystemInfo(unsigned int const* systemID)
 {
-    std::map<unsigned int, FSystemInfo>::iterator It = GSystemInfos.find(*SystemId);
-    if (It == GSystemInfos.end())
+    std::map<unsigned int, CSystemInfo>::iterator it = g_SystemInfos.find(*systemID);
+    if (it == g_SystemInfos.end())
         return nullptr;
-    return &It->second;
+    return &it->second;
 }
 
-// FUN_06f75f80: one SystemInfo per universe system; an id already in the table keeps its
+// FUN_06f75f80: one m_SystemInfo per universe system; an id already in the table keeps its
 // entry (unique insert).
 void __cdecl BuildSystemInfos()
 {
-    unsigned int SystemId = 0;
-    if (!pub::NextSystemID(SystemId))
+    unsigned int systemID = 0;
+    if (!pub::NextSystemID(systemID))
         return;
     do
     {
-        FSystemInfo Info(&SystemId);
-        std::pair<unsigned int const, FSystemInfo> Entry(SystemId, Info); // FUN_06f79d30
-        GSystemInfos.insert(Entry);
-    } while (pub::NextSystemID(SystemId));
+        CSystemInfo info(&systemID);
+        std::pair<unsigned int const, CSystemInfo> entry(systemID, info); // FUN_06f79d30
+        g_SystemInfos.insert(entry);
+    } while (pub::NextSystemID(systemID));
 }
 
 // FUN_06f76140.
 void __cdecl ClearSystemInfos()
 {
-    GSystemInfos.clear();
+    g_SystemInfos.clear();
 }
 
 // FUN_06f76200.
-void __cdecl LoadDynSysInfo(INI_Reader* Reader)
+void __cdecl LoadDynSysInfo(INIReader* reader)
 {
-    GSystemInfos.clear();
+    g_SystemInfos.clear();
     BuildSystemInfos();
-    while (Reader->read_header())
+    while (reader->ReadHeader())
     {
-        if (!Reader->is_header("DynSysInfo"))
+        if (!reader->IsHeader("DynSysInfo"))
             continue;
-        while (Reader->read_value())
+        while (reader->ReadValue())
         {
-            if (!Reader->is_value("nickname"))
+            if (!reader->IsValue("nickname"))
                 continue;
 
             // The find result is discarded, as retail.
-            unsigned int SystemId;
-            pub::GetSystemID(SystemId, Reader->get_value_string());
-            std::map<unsigned int, FSystemInfo>::iterator Found =
-                GSystemInfos.find(SystemId);
-            (void)Found;
+            unsigned int systemID;
+            pub::GetSystemID(systemID, reader->GetValueString());
+            std::map<unsigned int, CSystemInfo>::iterator found =
+                g_SystemInfos.find(systemID);
+            (void)found;
             break;
         }
     }
@@ -1963,8 +1963,8 @@ void __cdecl LoadDynSysInfo(INI_Reader* Reader)
 // FUN_06f76350: walks the table and does nothing with it.
 void __cdecl VisitSystemInfos()
 {
-    for (std::map<unsigned int, FSystemInfo>::iterator It = GSystemInfos.begin();
-         It != GSystemInfos.end(); ++It)
+    for (std::map<unsigned int, CSystemInfo>::iterator it = g_SystemInfos.begin();
+         it != g_SystemInfos.end(); ++it)
     {
     }
 }
@@ -1972,38 +1972,38 @@ void __cdecl VisitSystemInfos()
 // FUN_06f73ac0. "Player" uses FUN_06f49b50, else in single player the first state of the
 // player map (DAT_06fd0bcc). The name compare is FUN_06ed01c0; the object is tested for null
 // only after the compare, as retail. The fallback id is kept when FUN_06f683b0 accepts it.
-unsigned int FSystemInfo::FindObjectIdByName(TString<0x30> const* Name, unsigned int ControllerId)
+unsigned int CSystemInfo::FindObjectIDByName(FixedString<0x30> const* name, unsigned int controllerID)
 {
-    if (Name->Length == 0)
+    if (name->length == 0)
         return 0;
 
-    if (strcmp(Name->Data, "Player") == 0)
+    if (strcmp(name->data, "Player") == 0)
     {
-        FContentPlayerState* State = FindContentPlayerStateByLiveMission(&ControllerId);
-        if (State == nullptr)
+        CContentPlayerState* state = FindContentPlayerStateByLiveMission(&controllerID);
+        if (state == nullptr)
         {
             if (!pub::SinglePlayer())
                 return 0;
-            State = GetFirstContentPlayerState();
-            if (State == nullptr)
+            state = GetFirstContentPlayerState();
+            if (state == nullptr)
                 return 0;
         }
-        FContentPlayerShip* Ship = State->ShipObject;
-        if (Ship == nullptr)
+        CContentPlayerShip* ship = state->m_ShipObject;
+        if (ship == nullptr)
             return 0;
-        return Ship->SpaceObjId;
+        return ship->m_SpaceObjID;
     }
 
-    for (std::list<FContentSpaceObj*>::iterator It = SpaceObjs.begin(); It != SpaceObjs.end(); ++It)
+    for (std::list<CContentSpaceObj*>::iterator it = m_SpaceObjs.begin(); it != m_SpaceObjs.end(); ++it)
     {
-        if (*Name == (*It)->Nickname.Data && *It != nullptr)
-            return (*It)->SpaceObjId;
+        if (*name == (*it)->m_Nickname.data && *it != nullptr)
+            return (*it)->m_SpaceObjID;
     }
 
-    unsigned int Id = pub::GetNicknameId(Name->Data);
-    if (!IsSpaceObjTypeSet(Id, this))
-        Id = 0;
-    return Id;
+    unsigned int id = pub::GetNicknameID(name->data);
+    if (!IsSpaceObjTypeSet(id, this))
+        id = 0;
+    return id;
 }
 
 // ---------------------------------------------------------------------------------------
@@ -2013,202 +2013,202 @@ unsigned int FSystemInfo::FindObjectIdByName(TString<0x30> const* Name, unsigned
 namespace
 {
     // .rdata 06fbbedc: the ship id CanUseDockTarget gets for a ship not created yet (0).
-    unsigned int const GNoDockingShipId = 0;
+    unsigned int const NO_DOCKING_SHIP_ID = 0;
 }
 
 // FUN_06f72380.
-int FSystemInfo::CollectDockTargets(std::vector<unsigned int> const* ClassIds, int const* ShipRep,
-                                    unsigned int const* Group, unsigned int const* ExcludeId,
-                                    Vector const* Position, float Range,
-                                    unsigned int const* TypeMask, std::vector<unsigned int>* Out)
+int CSystemInfo::CollectDockTargets(std::vector<unsigned int> const* classIDs, int const* shipRep,
+                                    unsigned int const* group, unsigned int const* excludeID,
+                                    Vector const* position, float range,
+                                    unsigned int const* typeMask, std::vector<unsigned int>* out)
 {
-    unsigned int Ids[0x20];
-    unsigned int Count;
-    pub::System::ScanObjects(SystemId, Ids, 0x20, *Position, Range, *TypeMask, Count);
-    for (unsigned int Index = 0; Index < Count; ++Index)
+    unsigned int ids[0x20];
+    unsigned int count;
+    pub::System::ScanObjects(m_SystemID, ids, 0x20, *position, range, *typeMask, count);
+    for (unsigned int index = 0; index < count; ++index)
     {
-        unsigned int const* Id = &Ids[Index];
-        if (*Id == *ExcludeId)
+        unsigned int const* id = &ids[index];
+        if (*id == *excludeID)
             continue;
-        if (IsContentNpcGateLocked(Id))                                             // FUN_06f6d280
+        if (IsContentNpcGateLocked(id))                                             // FUN_06f6d280
             continue;
-        unsigned int Type;
-        pub::SpaceObj::GetType(*Id, Type);
-        if (!CanUseDockTarget(ClassIds, ShipRep, Group, &GNoDockingShipId, Id))     // FUN_06f6cb90
+        unsigned int type;
+        pub::SpaceObj::GetType(*id, type);
+        if (!CanUseDockTarget(classIDs, shipRep, group, &NO_DOCKING_SHIP_ID, id))     // FUN_06f6cb90
             continue;
-        if ((Type & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) == 0)
+        if ((type & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) == 0)
         {
             // The ship's reputation, or the group when it has none.
-            unsigned int const OwnerGroup = *ShipRep != -1 ? (unsigned int)(*ShipRep)
-                                                           : *Group;
-            if (!IsGroupAtDockBase(&OwnerGroup, Id))                                // FUN_06f6cb20
+            unsigned int const ownerGroup = *shipRep != -1 ? (unsigned int)(*shipRep)
+                                                           : *group;
+            if (!IsGroupAtDockBase(&ownerGroup, id))                                // FUN_06f6cb20
                 continue;
             // Retail tests the type again (always clear here).
-            if ((Type & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) == 0)
+            if ((type & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) == 0)
             {
-                unsigned int DockingTarget;
-                pub::SpaceObj::GetDockingTarget(*Id, DockingTarget);
-                if (DockingTarget == 0)
+                unsigned int dockingTarget;
+                pub::SpaceObj::GetDockingTarget(*id, dockingTarget);
+                if (dockingTarget == 0)
                     continue;
             }
         }
-        Out->push_back(*Id);
+        out->push_back(*id);
     }
-    return (int)Out->size();
+    return (int)out->size();
 }
 
 // FUN_06f724f0.
-unsigned int FSystemInfo::PickDockTarget(std::vector<unsigned int> const* ClassIds,
-                                         int const* ShipRep, unsigned int const* Group,
-                                         unsigned int const* ExcludeId, Vector const* Position,
-                                         float Range, unsigned int const* TypeMask)
+unsigned int CSystemInfo::PickDockTarget(std::vector<unsigned int> const* classIDs,
+                                         int const* shipRep, unsigned int const* group,
+                                         unsigned int const* excludeID, Vector const* position,
+                                         float range, unsigned int const* typeMask)
 {
-    std::vector<unsigned int> Targets;
-    CollectDockTargets(ClassIds, ShipRep, Group, ExcludeId, Position, Range, TypeMask, &Targets);
-    if (Targets.empty())
+    std::vector<unsigned int> targets;
+    CollectDockTargets(classIDs, shipRep, group, excludeID, position, range, typeMask, &targets);
+    if (targets.empty())
         return 0;
-    return Targets[(rand() * (int)Targets.size()) / 32768];
+    return targets[(rand() * (int)targets.size()) / 32768];
 }
 
 // FUN_06f725c0.
-unsigned int FSystemInfo::PickPathDockTarget(std::vector<unsigned int> const* ClassIds,
-                                             int const* ShipRep, unsigned int const* Group,
-                                             unsigned int const* ExcludeId, FPatrolPath* Path,
-                                             int First, int Last, float MinDistance,
-                                             unsigned int const* TypeMask)
+unsigned int CSystemInfo::PickPathDockTarget(std::vector<unsigned int> const* classIDs,
+                                             int const* shipRep, unsigned int const* group,
+                                             unsigned int const* excludeID, PatrolPath* path,
+                                             int first, int last, float minDistance,
+                                             unsigned int const* typeMask)
 {
-    std::vector<FPatrolPathObject> Objects;
-    Path->FindObjectsInRange(&Objects, First, Last, *TypeMask);                    // FUN_06f37aa0
-    std::vector<unsigned int> Candidates;
-    Candidates.reserve(Objects.size());
-    for (std::vector<FPatrolPathObject>::const_iterator Object = Objects.begin();
-         Object != Objects.end(); ++Object)
+    std::vector<PatrolPathObject> objects;
+    path->FindObjectsInRange(&objects, first, last, *typeMask);                    // FUN_06f37aa0
+    std::vector<unsigned int> candidates;
+    candidates.reserve(objects.size());
+    for (std::vector<PatrolPathObject>::const_iterator object = objects.begin();
+         object != objects.end(); ++object)
     {
-        unsigned int const Id = Object->ObjectId;
-        if (Id == *ExcludeId)
+        unsigned int const id = object->objectID;
+        if (id == *excludeID)
             continue;
         // The squared distance from *ExcludeId (0.0 without one); both locations are fetched
         // for every object.
-        double DistanceSq = 0.0;                                                    // DAT_06fb444c
-        if (*ExcludeId != 0)
+        double distanceSq = 0.0;                                                    // DAT_06fb444c
+        if (*excludeID != 0)
         {
-            Vector ExcludePosition;
-            Vector ObjectPosition;
-            Matrix Orientation;
-            pub::SpaceObj::GetLocation(*ExcludeId, ExcludePosition, Orientation);
-            pub::SpaceObj::GetLocation(Id, ObjectPosition, Orientation);
-            Vector const Delta = SubtractVectors(ObjectPosition, ExcludePosition);
-            DistanceSq = ((double)Delta.z * Delta.z +
-                          (double)Delta.y * Delta.y) +
-                         (double)Delta.x * Delta.x;
+            Vector excludePosition;
+            Vector objectPosition;
+            Matrix orientation;
+            pub::SpaceObj::GetLocation(*excludeID, excludePosition, orientation);
+            pub::SpaceObj::GetLocation(id, objectPosition, orientation);
+            Vector const delta = SubtractVectors(objectPosition, excludePosition);
+            distanceSq = ((double)delta.z * delta.z +
+                          (double)delta.y * delta.y) +
+                         (double)delta.x * delta.x;
         }
         // Less or unordered skips.
-        if (!(DistanceSq >= (double)MinDistance))
+        if (!(distanceSq >= (double)minDistance))
             continue;
-        if (IsContentNpcGateLocked(&Id))                                            // FUN_06f6d280
+        if (IsContentNpcGateLocked(&id))                                            // FUN_06f6d280
             continue;
-        unsigned int Type;
-        pub::SpaceObj::GetType(Id, Type);
-        if (!CanUseDockTarget(ClassIds, ShipRep, Group, &GNoDockingShipId, &Id))    // FUN_06f6cb90
+        unsigned int type;
+        pub::SpaceObj::GetType(id, type);
+        if (!CanUseDockTarget(classIDs, shipRep, group, &NO_DOCKING_SHIP_ID, &id))    // FUN_06f6cb90
             continue;
-        if ((Type & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) == 0)
+        if ((type & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) == 0)
         {
-            unsigned int const OwnerGroup = *ShipRep != -1 ? (unsigned int)(*ShipRep)
-                                                           : *Group;
-            if (!IsGroupAtDockBase(&OwnerGroup, &Id))                               // FUN_06f6cb20
+            unsigned int const ownerGroup = *shipRep != -1 ? (unsigned int)(*shipRep)
+                                                           : *group;
+            if (!IsGroupAtDockBase(&ownerGroup, &id))                               // FUN_06f6cb20
                 continue;
         }
-        Candidates.push_back(Id);
+        candidates.push_back(id);
     }
-    if (Candidates.empty())
+    if (candidates.empty())
         return 0;
-    return Candidates[(rand() * (int)Candidates.size()) / 32768];
+    return candidates[(rand() * (int)candidates.size()) / 32768];
 }
 
 // FUN_06f77b40.
-int FSystemInfo::GetTradeLaneRingOrder(unsigned int const* FirstRing,
-                                       unsigned int const* SecondRing)
+int CSystemInfo::GetTradeLaneRingOrder(unsigned int const* firstRing,
+                                       unsigned int const* secondRing)
 {
-    if (*FirstRing == 0 || *SecondRing == 0)
+    if (*firstRing == 0 || *secondRing == 0)
         return 0;
     // End gives a null lane, not tested, as retail.
-    std::map<unsigned int, FTradeLane*>::iterator Found = TradeLaneByRing.find(*FirstRing);
-    FTradeLane* TheLane = Found != TradeLaneByRing.end() ? Found->second : nullptr;
-    std::vector<FTradeLaneRing> const& Rings = TheLane->Rings;
-    size_t FirstIndex = 0;
-    while (FirstIndex < Rings.size() && Rings[FirstIndex].ObjectId != *FirstRing)
-        ++FirstIndex;
-    size_t SecondIndex = 0;
-    while (SecondIndex < Rings.size() && Rings[SecondIndex].ObjectId != *SecondRing)
-        ++SecondIndex;
-    return SecondIndex == FirstIndex + 1 ? 1 : -1;
+    std::map<unsigned int, TradeLane*>::iterator found = m_TradeLaneByRing.find(*firstRing);
+    TradeLane* theLane = found != m_TradeLaneByRing.end() ? found->second : nullptr;
+    std::vector<TradeLaneRing> const& rings = theLane->rings;
+    size_t firstIndex = 0;
+    while (firstIndex < rings.size() && rings[firstIndex].objectID != *firstRing)
+        ++firstIndex;
+    size_t secondIndex = 0;
+    while (secondIndex < rings.size() && rings[secondIndex].objectID != *secondRing)
+        ++secondIndex;
+    return secondIndex == firstIndex + 1 ? 1 : -1;
 }
 
 // FUN_06f77e70.
-bool FSystemInfo::GetLaneShipDistance(int const* Direction, unsigned int const* RingId,
-                                      Vector const* Position, float* OutDistance)
+bool CSystemInfo::GetLaneShipDistance(int const* direction, unsigned int const* ringID,
+                                      Vector const* position, float* outDistance)
 {
     // The find is not tested, as retail.
-    FTradeLane* TheLane = TradeLaneByRing.find(*RingId)->second;
-    std::vector<unsigned int> const& Ships =
-        *Direction == 1 ? TheLane->ForwardShips : TheLane->BackwardShips;
-    if (Ships.empty())
+    TradeLane* theLane = m_TradeLaneByRing.find(*ringID)->second;
+    std::vector<unsigned int> const& ships =
+        *direction == 1 ? theLane->forwardShips : theLane->backwardShips;
+    if (ships.empty())
         return false;
 
-    float Nearest = -1.0f;                                                          // an arg slot in retail
-    Vector NearestPosition;
-    for (std::vector<unsigned int>::const_iterator Ship = Ships.begin(); Ship != Ships.end(); ++Ship)
+    float nearest = -1.0f;                                                          // an arg slot in retail
+    Vector nearestPosition;
+    for (std::vector<unsigned int>::const_iterator ship = ships.begin(); ship != ships.end(); ++ship)
     {
-        Vector ShipPosition;
-        Matrix Orientation;
-        pub::SpaceObj::GetLocation(*Ship, ShipPosition, Orientation);
-        float const Dx = Position->x - ShipPosition.x;                              // FUN_06eb7810
-        float const Dy = Position->y - ShipPosition.y;
-        float const Dz = Position->z - ShipPosition.z;
-        double const DistanceSq = ((double)Dz * Dz + (double)Dy * Dy) +
-                                  (double)Dx * Dx;
+        Vector shipPosition;
+        Matrix orientation;
+        pub::SpaceObj::GetLocation(*ship, shipPosition, orientation);
+        float const dx = position->x - shipPosition.x;                              // FUN_06eb7810
+        float const dy = position->y - shipPosition.y;
+        float const dz = position->z - shipPosition.z;
+        double const distanceSq = ((double)dz * dz + (double)dy * dy) +
+                                  (double)dx * dx;
         // The first ship (Nearest == -1), or a strictly nearer one.
-        if (Nearest == -1.0f || DistanceSq < (double)Nearest)
+        if (nearest == -1.0f || distanceSq < (double)nearest)
         {
-            Nearest = (float)DistanceSq;
-            NearestPosition = ShipPosition;
+            nearest = (float)distanceSq;
+            nearestPosition = shipPosition;
         }
     }
 
-    float const Distance = (float)std::sqrt((double)Nearest);
-    *OutDistance = Distance;
-    float const Ax = Position->x - NearestPosition.x;                               // FUN_06eb7810
-    float const Ay = Position->y - NearestPosition.y;
-    float const Az = Position->z - NearestPosition.z;
+    float const distance = (float)std::sqrt((double)nearest);
+    *outDistance = distance;
+    float const ax = position->x - nearestPosition.x;                               // FUN_06eb7810
+    float const ay = position->y - nearestPosition.y;
+    float const az = position->z - nearestPosition.z;
     // The lane's z axis: the third column of its placement.
-    double const Zx = TheLane->Placement.Rotation.E[0][2];
-    double const Zy = TheLane->Placement.Rotation.E[1][2];
-    double const Zz = TheLane->Placement.Rotation.E[2][2];
-    if (*Direction == 1)
+    double const zx = theLane->placement.rotation.e[0][2];
+    double const zy = theLane->placement.rotation.e[1][2];
+    double const zz = theLane->placement.rotation.e[2][2];
+    if (*direction == 1)
     {
         // Negative only when the dot product is below 0 (ordered).
-        double const Dot = (Az * Zz + Ay * Zy) + Ax * Zx;
-        if (Dot < 0.0)
-            *OutDistance = -Distance;
+        double const dot = (az * zz + ay * zy) + ax * zx;
+        if (dot < 0.0)
+            *outDistance = -distance;
     }
     else
     {
         // Negative only when it is above 0 (ordered); retail's operand order differs here.
-        double const Dot = (Az * Zz + Zy * Ay) + Zx * Ax;
-        if (Dot > 0.0)
-            *OutDistance = -Distance;
+        double const dot = (az * zz + zy * ay) + zx * ax;
+        if (dot > 0.0)
+            *outDistance = -distance;
     }
     return true;
 }
 
 // FUN_06f78070.
-double FSystemInfo::GetTimeSinceLaneLeave(int const* Direction, unsigned int const* RingId)
+double CSystemInfo::GetTimeSinceLaneLeave(int const* direction, unsigned int const* ringID)
 {
     // The find is not tested, as retail.
-    FTradeLane* TheLane = TradeLaneByRing.find(*RingId)->second;
-    float const LeaveTime =
-        *Direction == 1 ? TheLane->LastForwardLeaveTime : TheLane->LastBackwardLeaveTime;
-    if (LeaveTime == -1.0f)
+    TradeLane* theLane = m_TradeLaneByRing.find(*ringID)->second;
+    float const leaveTime =
+        *direction == 1 ? theLane->lastForwardLeaveTime : theLane->lastBackwardLeaveTime;
+    if (leaveTime == -1.0f)
         return -1.0f;                                                               // DAT_06fb5e84
-    return GetContentGameTime() - LeaveTime;                                        // FUN_06efec10
+    return GetContentGameTime() - leaveTime;                                        // FUN_06efec10
 }

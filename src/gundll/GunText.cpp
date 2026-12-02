@@ -11,296 +11,296 @@
 #include <wchar.h>
 
 // 0x10001d90
-char* GunStrDupA(const char* Text)
+char* GunStrDupA(const char* text)
 {
-    if (Text == nullptr)
+    if (text == nullptr)
         return nullptr;
-    char* const Copy = static_cast<char*>(GunAlloc(strlen(Text) + 1));
-    if (Copy == nullptr)
+    char* const copy = static_cast<char*>(GunAlloc(strlen(text) + 1));
+    if (copy == nullptr)
         return nullptr;
-    char* Out = Copy;
-    char Character;
+    char* out = copy;
+    char character;
     do
     {
-        Character = *Text++;
-        *Out++ = Character;
-    } while (Character != '\0');
-    return Copy;
+        character = *text++;
+        *out++ = character;
+    } while (character != '\0');
+    return copy;
 }
 
 // 0x10001dd0
-wchar_t* GunStrDupW(const wchar_t* Text)
+wchar_t* GunStrDupW(const wchar_t* text)
 {
-    if (Text == nullptr)
+    if (text == nullptr)
         return nullptr;
-    wchar_t* const Copy = static_cast<wchar_t*>(GunAlloc(wcslen(Text) * 2 + 2));
-    if (Copy == nullptr)
+    wchar_t* const copy = static_cast<wchar_t*>(GunAlloc(wcslen(text) * 2 + 2));
+    if (copy == nullptr)
         return nullptr;
-    wcscpy(Copy, Text);
-    return Copy;
+    wcscpy(copy, text);
+    return copy;
 }
 
 // 0x10001e10. Characters without an ANSI form are replaced by 'X' and reported.
-HRESULT GunWideToAnsi(const wchar_t* Text, char* Buffer, int Size, int* Length)
+HRESULT GunWideToAnsi(const wchar_t* text, char* buffer, int size, int* length)
 {
-    char Default = 'X';
-    BOOL bUsedDefault = FALSE;
-    const int Written = WideCharToMultiByte(CP_ACP, 0, Text, -1, Buffer, Size, &Default, &bUsedDefault);
-    if (Written == 0)
+    char defaultValue = 'X';
+    BOOL usedDefault = FALSE;
+    const int written = WideCharToMultiByte(CP_ACP, 0, text, -1, buffer, size, &defaultValue, &usedDefault);
+    if (written == 0)
         return HRESULT_FROM_WIN32(GetLastError());
-    if (bUsedDefault != FALSE)
+    if (usedDefault != FALSE)
         return GUN_E_UNCONVERTIBLE;
-    if (Length != nullptr)
-        *Length = Written;
+    if (length != nullptr)
+        *length = written;
     return S_OK;
 }
 
 // 0x10001f90. The XML reader uses it to compare element names as ANSI (0x1001cd10, 0x1001cec0).
-HRESULT GunNarrowInPlace(wchar_t* Text, unsigned long Length, unsigned long* NarrowLength)
+HRESULT GunNarrowInPlace(wchar_t* text, unsigned long length, unsigned long* narrowLength)
 {
-    unsigned long Written = 0;
-    char Narrow[0x80];
-    if (Text == nullptr)
+    unsigned long written = 0;
+    char narrow[0x80];
+    if (text == nullptr)
         return S_OK;
-    if (Length + 1 >= 0x80)
+    if (length + 1 >= 0x80)
         return GUN_E_STRINGTOOLONG;
-    const HRESULT Result = GunWideToAnsi(Text, Narrow, sizeof(Narrow), reinterpret_cast<int*>(&Written));
-    if (Result >= 0)
+    const HRESULT result = GunWideToAnsi(text, narrow, sizeof(narrow), reinterpret_cast<int*>(&written));
+    if (result >= 0)
     {
-        memcpy(Text, Narrow, Written);
-        *NarrowLength = Written;
+        memcpy(text, narrow, written);
+        *narrowLength = written;
     }
-    return Result;
+    return result;
 }
 
 // 0x10002020. The last error is read twice, as the original does (0x1000204c, 0x1000205c).
-HRESULT GunWideToUtf8(const wchar_t* Text, char* Buffer, int Size, int* Length)
+HRESULT GunWideToUTF8(const wchar_t* text, char* buffer, int size, int* length)
 {
-    const int Written = WideCharToMultiByte(CP_UTF8, 0, Text, -1, Buffer, Size, nullptr, nullptr);
-    if (Written == 0)
+    const int written = WideCharToMultiByte(CP_UTF8, 0, text, -1, buffer, size, nullptr, nullptr);
+    if (written == 0)
     {
         if (GetLastError() == ERROR_INSUFFICIENT_BUFFER)
             return GUN_E_BUFFERTOOSMALL;
         return HRESULT_FROM_WIN32(GetLastError());
     }
-    *Length = Written;
+    *length = written;
     return S_OK;
 }
 
 // 0x10002080
-HRESULT GunWideToUtf8Alloc(const wchar_t* Text, char** Utf8, int* Length)
+HRESULT GunWideToUTF8Alloc(const wchar_t* text, char** utf8, int* length)
 {
-    int Written = 0;
-    if (Text == nullptr)
+    int written = 0;
+    if (text == nullptr)
         return S_OK;
-    const int Size = WideCharToMultiByte(CP_UTF8, 0, Text, -1, nullptr, 0, nullptr, nullptr);
-    char* const Buffer = static_cast<char*>(GunAlloc(Size));
-    if (Buffer == nullptr)
+    const int size = WideCharToMultiByte(CP_UTF8, 0, text, -1, nullptr, 0, nullptr, nullptr);
+    char* const buffer = static_cast<char*>(GunAlloc(size));
+    if (buffer == nullptr)
         return E_OUTOFMEMORY;
-    const HRESULT Result = GunWideToUtf8(Text, Buffer, Size, &Written);
-    if (Result < 0)
+    const HRESULT result = GunWideToUTF8(text, buffer, size, &written);
+    if (result < 0)
     {
-        GunFree(Buffer);
-        return Result;
+        GunFree(buffer);
+        return result;
     }
-    *Utf8 = Buffer;
-    if (Length != nullptr)
-        *Length = Written;
-    return Result;
+    *utf8 = buffer;
+    if (length != nullptr)
+        *length = written;
+    return result;
 }
 
 // 0x100021d0. The receive path passes the byte count of the text as Capacity (0x10008e60).
-HRESULT GunUtf8ToWide(const char* Text, int Capacity, wchar_t** Wide)
+HRESULT GunUTF8ToWide(const char* text, int capacity, wchar_t** wide)
 {
-    if (Text == nullptr)
+    if (text == nullptr)
         return S_OK;
-    wchar_t* const Buffer = static_cast<wchar_t*>(GunAlloc(Capacity * 2));
-    if (Buffer == nullptr)
+    wchar_t* const buffer = static_cast<wchar_t*>(GunAlloc(capacity * 2));
+    if (buffer == nullptr)
         return E_OUTOFMEMORY;
-    if (MultiByteToWideChar(CP_UTF8, 0, Text, -1, Buffer, Capacity) != 0)
+    if (MultiByteToWideChar(CP_UTF8, 0, text, -1, buffer, capacity) != 0)
     {
-        *Wide = Buffer;
+        *wide = buffer;
         return S_OK;
     }
-    const HRESULT Result = HRESULT_FROM_WIN32(GetLastError());
-    GunFree(Buffer);
-    return Result;
+    const HRESULT result = HRESULT_FROM_WIN32(GetLastError());
+    GunFree(buffer);
+    return result;
 }
 
 // 0x10002260. Used only by DllUnregisterServer (0x10001030).
-HRESULT GunGuidToAnsiAlloc(const GUID* Guid, char** Text)
+HRESULT GunGUIDToAnsiAlloc(const GUID* guid, char** text)
 {
-    char Ansi[40];
-    wchar_t Wide[40];
-    if (StringFromGUID2(*Guid, Wide, 40) == 0)
+    char ansi[40];
+    wchar_t wide[40];
+    if (StringFromGUID2(*guid, wide, 40) == 0)
         return HRESULT_FROM_WIN32(GetLastError());
-    if (WideCharToMultiByte(CP_ACP, 0, Wide, -1, Ansi, 40, nullptr, nullptr) == 0)
+    if (WideCharToMultiByte(CP_ACP, 0, wide, -1, ansi, 40, nullptr, nullptr) == 0)
         return HRESULT_FROM_WIN32(GetLastError());
-    char* const Copy = GunStrDupA(Ansi);
-    *Text = Copy;
-    return Copy != nullptr ? S_OK : E_OUTOFMEMORY;
+    char* const copy = GunStrDupA(ansi);
+    *text = copy;
+    return copy != nullptr ? S_OK : E_OUTOFMEMORY;
 }
 
 // 0x10002300
-HRESULT GunGuidToWideAlloc(const GUID* Guid, wchar_t** Text)
+HRESULT GunGUIDToWideAlloc(const GUID* guid, wchar_t** text)
 {
-    wchar_t Wide[40];
-    if (StringFromGUID2(*Guid, Wide, 40) == 0)
+    wchar_t wide[40];
+    if (StringFromGUID2(*guid, wide, 40) == 0)
         return HRESULT_FROM_WIN32(GetLastError());
-    wchar_t* const Copy = GunStrDupW(Wide);
-    *Text = Copy;
-    return Copy != nullptr ? S_OK : E_OUTOFMEMORY;
+    wchar_t* const copy = GunStrDupW(wide);
+    *text = copy;
+    return copy != nullptr ? S_OK : E_OUTOFMEMORY;
 }
 
 // 0x10002480. A '-' may stand anywhere, once; it makes the result negative and, like every
 // character, multiplies the value by ten and adds the last digit again ("1-2" is -112). The value
 // wraps around on overflow.
-HRESULT GunParseDecimalW(const wchar_t* Text, int* Value)
+HRESULT GunParseDecimalW(const wchar_t* text, int* value)
 {
-    wchar_t Character = *Text;
-    unsigned long Accumulated = 0;
-    unsigned long Digit = 0;
-    bool bNegative = false;
-    if (Character != 0)
+    wchar_t character = *text;
+    unsigned long accumulated = 0;
+    unsigned long digit = 0;
+    bool negative = false;
+    if (character != 0)
     {
         do
         {
-            ++Text;
-            if (Character == L'-')
+            ++text;
+            if (character == L'-')
             {
-                if (bNegative)
+                if (negative)
                     return GUN_E_UNCONVERTIBLE;
-                bNegative = true;
+                negative = true;
             }
             else
             {
-                if (Character < L'0' || Character > L'9')
+                if (character < L'0' || character > L'9')
                     return GUN_E_UNCONVERTIBLE;
-                Digit = Character - L'0';
+                digit = character - L'0';
             }
-            Accumulated = Digit + Accumulated * 10;
-            Character = *Text;
-        } while (Character != 0);
-        if (bNegative)
+            accumulated = digit + accumulated * 10;
+            character = *text;
+        } while (character != 0);
+        if (negative)
         {
-            *Value = -(int)Accumulated;
+            *value = -(int)accumulated;
             return S_OK;
         }
     }
-    *Value = (int)Accumulated;
+    *value = (int)accumulated;
     return S_OK;
 }
 
 // 0x100025a0. A-F and a-f both count as c - 0x57, which is right for a-f only (A is -22); 'x'
 // multiplies by sixteen and adds the last digit again ("0x1f" is 0x1f, "1x" is 0x11). The value
 // wraps around on overflow. Writers of the protocol use lower case "0x%x" (0x1001c7a0).
-HRESULT GunParseHexW(const wchar_t* Text, int* Value)
+HRESULT GunParseHexW(const wchar_t* text, int* value)
 {
-    unsigned long Accumulated = 0;
-    unsigned long Digit = 0;
-    wchar_t Character = *Text;
-    while (Character != 0)
+    unsigned long accumulated = 0;
+    unsigned long digit = 0;
+    wchar_t character = *text;
+    while (character != 0)
     {
-        ++Text;
-        if (Character >= L'0' && Character <= L'9')
-            Digit = Character - L'0';
-        else if ((Character >= L'A' && Character <= L'F') || (Character >= L'a' && Character <= L'f'))
-            Digit = Character - 0x57;
-        else if (Character != L'x')
+        ++text;
+        if (character >= L'0' && character <= L'9')
+            digit = character - L'0';
+        else if ((character >= L'A' && character <= L'F') || (character >= L'a' && character <= L'f'))
+            digit = character - 0x57;
+        else if (character != L'x')
             return GUN_E_UNCONVERTIBLE;
-        Accumulated = Accumulated * 16 + Digit;
-        Character = *Text;
+        accumulated = accumulated * 16 + digit;
+        character = *text;
     }
-    *Value = (int)Accumulated;
+    *value = (int)accumulated;
     return S_OK;
 }
 
 // 0x10002660. The six bits of each character are appended above the bits not yet written; every
 // full byte is written, lowest first.
-HRESULT GunDecodeText(const wchar_t* Text, unsigned char* Buffer, int Size, int* Length)
+HRESULT GunDecodeText(const wchar_t* text, unsigned char* buffer, int size, int* length)
 {
-    wchar_t Character = *Text;
-    unsigned long Bits = 0;
-    unsigned char* Out = Buffer;
-    if (Character != 0)
+    wchar_t character = *text;
+    unsigned long bits = 0;
+    unsigned char* out = buffer;
+    if (character != 0)
     {
-        int Written = 0;
-        unsigned long BitCount = 0;
+        int written = 0;
+        unsigned long bitCount = 0;
         do
         {
-            ++Text;
-            unsigned long Value;
-            if (Character >= L'a' && Character <= L'z')
-                Value = Character - 0x61;
-            else if (Character >= L'A' && Character <= L'Z')
-                Value = Character - 0x27;
-            else if (Character >= L'0' && Character <= L'9')
-                Value = Character + 4;
-            else if (Character == L'!')
-                Value = 0x3e;
-            else if (Character == L'.')
-                Value = 0x3f;
+            ++text;
+            unsigned long value;
+            if (character >= L'a' && character <= L'z')
+                value = character - 0x61;
+            else if (character >= L'A' && character <= L'Z')
+                value = character - 0x27;
+            else if (character >= L'0' && character <= L'9')
+                value = character + 4;
+            else if (character == L'!')
+                value = 0x3e;
+            else if (character == L'.')
+                value = 0x3f;
             else
                 return GUN_E_UNCONVERTIBLE;
-            Bits |= Value << BitCount;
-            BitCount += 6;
-            if (BitCount >= 8)
+            bits |= value << bitCount;
+            bitCount += 6;
+            if (bitCount >= 8)
             {
-                if (Written >= Size)
+                if (written >= size)
                     return GUN_E_BUFFERTOOSMALL;
-                *Out++ = (unsigned char)Bits;
-                ++Written;
-                Bits >>= 8;
-                BitCount -= 8;
+                *out++ = (unsigned char)bits;
+                ++written;
+                bits >>= 8;
+                bitCount -= 8;
             }
-            Character = *Text;
-        } while (Character != 0);
-        if (BitCount != 0 && Bits != 0)
+            character = *text;
+        } while (character != 0);
+        if (bitCount != 0 && bits != 0)
             return GUN_E_UNCONVERTIBLE;
     }
-    *Length = (int)(Out - Buffer);
+    *length = (int)(out - buffer);
     return S_OK;
 }
 
 // 0x10002790. Three bytes give four characters, a last group of one or two bytes two or three;
 // each group must leave room for the NUL. The NUL is written also for Length 0, whatever Size is.
-HRESULT GunEncodeText(char* Buffer, int Size, const unsigned char* Data, unsigned long Length)
+HRESULT GunEncodeText(char* buffer, int size, const unsigned char* data, unsigned long length)
 {
-    char* Out = Buffer;
-    for (unsigned long Index = 0; Index < Length; Index += 3)
+    char* out = buffer;
+    for (unsigned long index = 0; index < length; index += 3)
     {
-        unsigned long Count = Length - Index;
-        unsigned long Bits;
-        if (Count >= 3)
+        unsigned long count = length - index;
+        unsigned long bits;
+        if (count >= 3)
         {
-            Count = 3;
-            Bits = Data[Index] | (Data[Index + 1] << 8) | (Data[Index + 2] << 16);
+            count = 3;
+            bits = data[index] | (data[index + 1] << 8) | (data[index + 2] << 16);
         }
-        else if (Count == 2)
+        else if (count == 2)
         {
-            Bits = Data[Index] | (Data[Index + 1] << 8);
+            bits = data[index] | (data[index + 1] << 8);
         }
         else
         {
-            Bits = Data[Index];
+            bits = data[index];
         }
-        const unsigned char Digits[4] = {
-            (unsigned char)(Bits & 0x3f),
-            (unsigned char)((Bits >> 6) & 0x3f),
-            (unsigned char)((Bits >> 12) & 0x3f),
-            (unsigned char)((Bits >> 18) & 0x3f),
+        const unsigned char digits[4] = {
+            (unsigned char)(bits & 0x3f),
+            (unsigned char)((bits >> 6) & 0x3f),
+            (unsigned char)((bits >> 12) & 0x3f),
+            (unsigned char)((bits >> 18) & 0x3f),
         };
-        if ((int)((Out - Buffer) + Count + 1) >= Size)
+        if ((int)((out - buffer) + count + 1) >= size)
             return GUN_E_BUFFERTOOSMALL;
-        for (unsigned long Digit = 0; Digit < Count + 1; ++Digit)
+        for (unsigned long digit = 0; digit < count + 1; ++digit)
         {
             // The original checks each digit against the alphabet's size (0x10002835); a six-bit
             // digit always passes.
-            if (Digits[Digit] >= 0x40)
+            if (digits[digit] >= 0x40)
                 return E_INVALIDARG;
-            *Out++ = GGunTextAlphabet[Digits[Digit]];
+            *out++ = g_GunTextAlphabet[digits[digit]];
         }
     }
-    *Out = '\0';
+    *out = '\0';
     return S_OK;
 }

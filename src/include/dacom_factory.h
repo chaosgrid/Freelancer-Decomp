@@ -26,39 +26,39 @@
 //   Release         RefCount saturates at zero; on zero it is reset to 1 and the block freed
 //                   with operator delete (a factory has no destructor). Returns the new count.
 // Derived factories add only CreateInstance (and, in some modules, members after +0xC).
-class FDacomComponentFactory : public IComponentFactory
+class CDacomComponentFactory : public IComponentFactory
 {
 public:
-    explicit FDacomComponentFactory(const char* InName) : RefCount(1), Name(InName) {}
+    explicit CDacomComponentFactory(const char* inName) : m_RefCount(1), m_Name(inName) {}
 
-    GENRESULT DACOM_API QueryInterface(const char* Iid, void** Out) override
+    Genresult DACOM_API QueryInterface(const char* iid, void** out) override
     {
-        *Out = nullptr;
-        if (std::strncmp(Iid, Iids::ComponentFactory, sizeof(Iids::ComponentFactory)) != 0)
+        *out = nullptr;
+        if (std::strncmp(iid, Iids::g_ComponentFactory, sizeof(Iids::g_ComponentFactory)) != 0)
             return GR_INTERFACE_UNSUPPORTED;
-        *Out = static_cast<IComponentFactory*>(this);
+        *out = static_cast<IComponentFactory*>(this);
         AddRef();
         return GR_OK;
     }
 
-    unsigned long DACOM_API AddRef() override { return ++RefCount; }
+    unsigned long DACOM_API AddRef() override { return ++m_RefCount; }
 
     unsigned long DACOM_API Release() override
     {
-        if (RefCount > 0)
-            --RefCount;
-        const unsigned long Remaining = RefCount;
-        if (Remaining == 0)
+        if (m_RefCount > 0)
+            --m_RefCount;
+        const unsigned long remaining = m_RefCount;
+        if (remaining == 0)
         {
-            RefCount = 1;
+            m_RefCount = 1;
             ::operator delete(this);
         }
-        return Remaining;
+        return remaining;
     }
 
-    unsigned long RefCount; // +0x04
-    const char* Name;       // +0x08  the registered component name
+    unsigned long m_RefCount; // +0x04
+    const char* m_Name;       // +0x08  the registered component name
 };
 
-static_assert(sizeof(FDacomComponentFactory) == 0xC, "a retail factory is 0xC bytes");
-static_assert(sizeof(Iids::ComponentFactory) == 0x17, "the IID compare covers 0x17 bytes");
+static_assert(sizeof(CDacomComponentFactory) == 0xC, "a retail factory is 0xC bytes");
+static_assert(sizeof(Iids::g_ComponentFactory) == 0x17, "the IID compare covers 0x17 bytes");

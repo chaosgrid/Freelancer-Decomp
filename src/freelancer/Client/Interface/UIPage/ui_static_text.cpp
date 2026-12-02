@@ -9,64 +9,64 @@
 #include "Interface/UIPage/ui_page_desc.h"
 #include "Interface/win_factory.h"
 
-UiStaticText::UiStaticText()
-    : LocalWidth(0.0f)
-    , LocalHeight(0.0f)
+CUIStaticText::CUIStaticText()
+    : m_LocalWidth(0.0f)
+    , m_LocalHeight(0.0f)
 {
     // Inlined into FUN_0059c3d0. Retail leaves +0xec / +0xf0 to Create.
 }
 
-UiStaticText::~UiStaticText()
+CUIStaticText::~CUIStaticText()
 {
     // FUN_0059cda0.
 }
 
-bool UiStaticText::Create(Win3D* NewParent, void* Payload)
+bool CUIStaticText::Create(CWin3D* newParent, void* payload)
 {
     // FUN_00599ac0 (RET 8).
-    Win3DReparent(this, NewParent);
+    Win3DReparent(this, newParent);
     Win3DRegister(this);
-    Flags = (unsigned char)((Flags & ~kWin3DUnregistered) | kWin3DActive | kWin3DVisible);
+    m_Flags = (unsigned char)((m_Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
 
     InitTextDefaults();
 
-    Flags = (unsigned char)(Flags & ~kWin3DActive);
-    Width = 0.1f;
-    Height = 0.1f;
-    bDrawBackground = 0;
+    m_Flags = (unsigned char)(m_Flags & ~WIN3D_ACTIVE);
+    m_Width = 0.1f;
+    m_Height = 0.1f;
+    m_DrawBackground = 0;
     SetText(L"StaticText");
 
-    if (Payload == nullptr)
+    if (payload == nullptr)
         return true;
 
-    FUiPayloadText const* TextPayload = static_cast<FUiPayloadText const*>(Payload);
-    LocalWidth = TextPayload->Right;
-    Width = TextPayload->Right;
-    LocalHeight = TextPayload->Bottom;
-    Height = TextPayload->Bottom;
-    SetText(TextPayload->CaptionUtf16);
-    BackgroundColor = 0xff000000;
+    UIPayloadText const* textPayload = static_cast<UIPayloadText const*>(payload);
+    m_LocalWidth = textPayload->right;
+    m_Width = textPayload->right;
+    m_LocalHeight = textPayload->bottom;
+    m_Height = textPayload->bottom;
+    SetText(textPayload->captionUTF16);
+    m_BackgroundColor = 0xff000000;
     return true;
 }
 
-void UiStaticText::SetTransform(Transform const* NewXform)
+void CUIStaticText::SetTransform(Transform const* newXform)
 {
     // LAB_00599b70 (RET 4). Unlike the other UI* widgets, the projection's matrix is the
     // argument block itself, not this+0x3c.
-    SetOrientation(&NewXform->Rotation);
-    SetPosition(&NewXform->Translation);
-    UiWidgetProjectExtent(&NewXform->Rotation, NewXform->Translation.z, LocalWidth, LocalHeight,
-                          &Width, &Height);
+    SetOrientation(&newXform->rotation);
+    SetPosition(&newXform->translation);
+    UIWidgetProjectExtent(&newXform->rotation, newXform->translation.z, m_LocalWidth, m_LocalHeight,
+                          &m_Width, &m_Height);
 }
 
-void UiStaticText::Draw()
+void CUIStaticText::Draw()
 {
-    // 0x00599ce0: the layout frame (0, 0)..(LocalWidth, -LocalHeight) at the placement while
+    // 0x00599ce0: the layout frame (0, 0)..(m_LocalWidth, -m_LocalHeight) at the placement while
     // DAT_0067dbc4 is set, then TextWin's Draw (a tail jump to 0x005a1d40).
-    if (G_bUiPageLayoutFrames != 0)
-        UiPageDrawLayoutFrame(&Placement, 0.0f, 0.0f, LocalWidth, -LocalHeight);
-    TextWin::Draw();
+    if (g_UIPageLayoutFrames != 0)
+        UIPageDrawLayoutFrame(&placement, 0.0f, 0.0f, m_LocalWidth, -m_LocalHeight);
+    CTextWin::Draw();
 }
 
 // DAT_0067db70.
-WINFACTORY<UiStaticText> G_UIStaticTextFactory("UIStaticText");
+CWinfactory<CUIStaticText> g_UIStaticTextFactory("UIStaticText");

@@ -26,45 +26,45 @@
 // below exports exactly retail's members: three ctors, the dtor, both operator= (returning
 // `const&`), GetSumOfWeights and both Pick overloads (one ICF body in retail).
 template <typename T>
-class weighted_vector
+class WeightedVector
 {
 public:
     // 0x06266310: empty vector.
-    weighted_vector() {}
+    WeightedVector() {}
 
     // 0x06261100: a buffer of exactly Other's size, every pair copied.
-    weighted_vector(weighted_vector const& Other) : Items(Other.Items) {}
+    WeightedVector(WeightedVector const& other) : m_Items(other.m_Items) {}
 
     // 0x06266330: reserve(Ids.size()), then every id appended in order with weight 1.0.
-    explicit weighted_vector(std::vector<T> const& Ids)
+    explicit WeightedVector(std::vector<T> const& ids)
     {
-        Items.reserve(Ids.size());
-        for (unsigned Index = 0; Index < Ids.size(); ++Index)
-            Items.push_back(std::pair<T, float>(Ids[Index], 1.0f));
+        m_Items.reserve(ids.size());
+        for (unsigned index = 0; index < ids.size(); ++index)
+            m_Items.push_back(std::pair<T, float>(ids[index], 1.0f));
     }
 
     // 0x06269110 (ICF-shared with the other VC6 vector dtors).
-    ~weighted_vector() {}
+    ~WeightedVector() {}
 
     // 0x062665c0. Not std::vector's operator=: erase everything, reserve(Other.size()), then
     // append every pair of Other. Retail quirk kept: no self-assignment test, so `v = v`
     // empties v.
-    weighted_vector const& operator=(weighted_vector const& Other)
+    WeightedVector const& operator=(WeightedVector const& other)
     {
-        Items.clear();
-        Items.reserve(Other.Items.size());
-        for (unsigned Index = 0; Index < Other.Items.size(); ++Index)
-            Items.push_back(Other.Items[Index]);
+        m_Items.clear();
+        m_Items.reserve(other.m_Items.size());
+        for (unsigned index = 0; index < other.m_Items.size(); ++index)
+            m_Items.push_back(other.m_Items[index]);
         return *this;
     }
 
     // 0x06266490: erase everything, reserve(Ids.size()), append every id with weight 1.0.
-    weighted_vector const& operator=(std::vector<T> const& Ids)
+    WeightedVector const& operator=(std::vector<T> const& ids)
     {
-        Items.clear();
-        Items.reserve(Ids.size());
-        for (unsigned Index = 0; Index < Ids.size(); ++Index)
-            Items.push_back(std::pair<T, float>(Ids[Index], 1.0f));
+        m_Items.clear();
+        m_Items.reserve(ids.size());
+        for (unsigned index = 0; index < ids.size(); ++index)
+            m_Items.push_back(std::pair<T, float>(ids[index], 1.0f));
         return *this;
     }
 
@@ -72,10 +72,10 @@ public:
     // (no caller in any module).
     double GetSumOfWeights() const
     {
-        double Sum = 0.0;
-        for (unsigned Index = 0; Index < Items.size(); ++Index)
-            Sum += Items[Index].second;
-        return Sum;
+        double sum = 0.0;
+        for (unsigned index = 0; index < m_Items.size(); ++index)
+            sum += m_Items[index].second;
+        return sum;
     }
 
     // 0x06266700 (and the non-const overload, same body). Weighted random choice:
@@ -92,37 +92,37 @@ public:
     // unrounded sum.
     std::pair<T, float> const* Pick() const
     {
-        std::pair<T, float> const* End = Items.data() + Items.size();
-        if (Items.empty())
-            return End;
-        double Sum = 0.0;
-        for (unsigned Index = 0; Index < Items.size(); ++Index)
-            Sum += Items[Index].second;
-        float const Total = (float)Sum;
-        if (Sum == 0.0)
-            return End;
-        float const Target = (float)((double)rand() * (1.0f / 32768.0f) * Total);
-        double Acc = 0.0;
-        for (unsigned Index = 0; Index < Items.size(); ++Index)
+        std::pair<T, float> const* end = m_Items.data() + m_Items.size();
+        if (m_Items.empty())
+            return end;
+        double sum = 0.0;
+        for (unsigned index = 0; index < m_Items.size(); ++index)
+            sum += m_Items[index].second;
+        float const total = (float)sum;
+        if (sum == 0.0)
+            return end;
+        float const target = (float)((double)rand() * (1.0f / 32768.0f) * total);
+        double acc = 0.0;
+        for (unsigned index = 0; index < m_Items.size(); ++index)
         {
-            Acc += Items[Index].second;
-            if (Target <= Acc)
-                return &Items[Index];
+            acc += m_Items[index].second;
+            if (target <= acc)
+                return &m_Items[index];
         }
-        return End;
+        return end;
     }
 
     std::pair<T, float>* Pick()
     {
-        weighted_vector const& ConstThis = *this;
-        return const_cast<std::pair<T, float>*>(ConstThis.Pick());
+        WeightedVector const& constThis = *this;
+        return const_cast<std::pair<T, float>*>(constThis.Pick());
     }
 
-    std::vector<std::pair<T, float>> Items;
+    std::vector<std::pair<T, float>> m_Items;
 };
 
 // Retail Common.dll exports the unsigned int instantiation. The explicit instantiation
 // definition is in common_equipdesc.cpp; importing modules take it from Common.dll.
 #ifndef COMMON_EXPORTS
-extern template class COMMON_API weighted_vector<unsigned int>;
+extern template class COMMON_API WeightedVector<unsigned int>;
 #endif

@@ -23,91 +23,91 @@
 #include <stdint.h>
 #include <wchar.h>
 
-static_assert(sizeof(HUD_CruiseProgress) == 0x42c, "retail HUD_CruiseProgress is 0x42c bytes");
+static_assert(sizeof(CHUD_CruiseProgress) == 0x42c, "retail CHUD_CruiseProgress is 0x42c bytes");
 
-HUD_CruiseProgress::HUD_CruiseProgress(INI_Reader& /*Reader*/)
-    : CruiseProgressText(nullptr)
-    , bCharging(0)
+CHUD_CruiseProgress::CHUD_CruiseProgress(INIReader& /*Reader*/)
+    : m_CruiseProgressText(nullptr)
+    , m_Charging(0)
 {
-    // FUN_004d5bd0. Create(0, 0) is a direct (non-virtual) call; bCharging is written twice,
+    // FUN_004d5bd0. Create(0, 0) is a direct (non-virtual) call; m_Charging is written twice,
     // as in retail.
-    ChargingCaption[0] = 0;
-    CountdownCaption[0] = 0;
-    HUDItem::Name = "HUD_CruiseProgress";
-    HUD_CruiseProgress::Create(nullptr, nullptr);
-    Win3D::SetName("HUD_CruiseProgress");
-    Flags = (unsigned char)(Flags & ~kWin3DActive);
-    ClassName = "HUD_CruiseProgress";
-    bCharging = 0;
+    m_ChargingCaption[0] = 0;
+    m_CountdownCaption[0] = 0;
+    CHUDItem::m_Name = "HUD_CruiseProgress";
+    CHUD_CruiseProgress::Create(nullptr, nullptr);
+    CWin3D::SetName("HUD_CruiseProgress");
+    m_Flags = (unsigned char)(m_Flags & ~WIN3D_ACTIVE);
+    m_ClassName = "HUD_CruiseProgress";
+    m_Charging = 0;
 }
 
-HUD_CruiseProgress::~HUD_CruiseProgress()
+CHUD_CruiseProgress::~CHUD_CruiseProgress()
 {
     // FUN_004d5d40: only the base destructors.
 }
 
-bool HUD_CruiseProgress::Create(Win3D* NewParent, void* Data)
+bool CHUD_CruiseProgress::Create(CWin3D* newParent, void* data)
 {
     // FUN_004d5db0 (this = the WinControl face).
-    Vector const TextPos = {-0.243f, -0.263f, 0.0f}; // 0xbe78d4fe, 0xbe86a7f0, 0
-    CruiseProgressText = CreateTextControl("CruiseProgressText", "SubHeader", &TextPos, nullptr,
+    Vector const textPos = {-0.243f, -0.263f, 0.0f}; // 0xbe78d4fe, 0xbe86a7f0, 0
+    m_CruiseProgressText = CreateTextControl("CruiseProgressText", "SubHeader", &textPos, nullptr,
                                            0.485f, 0.04f, 0.9f, 0, 1, 0, 1);
 
     // The label's Font::String goes multi-line (and its layout is dropped) unless it already
     // is. The factory's result is not tested, as in retail.
-    FFontString* const Text = CruiseProgressText->GetFontString();
-    if (Text->bMultiLine != 1)
+    FontString* const text = m_CruiseProgressText->GetFontString();
+    if (text->m_MultiLine != 1)
     {
-        Text->bMultiLine = 1;   // +0x30
-        Text->LayoutGen = 0;    // +0x28
+        text->m_MultiLine = 1;   // +0x30
+        text->m_LayoutGen = 0;    // +0x28
     }
 
     SetOffset(0.0f, 0.0f, -1.0f);
 
-    GetIdsStringWWithRawFallback(IDS_CRUISE_ENGINE_CHARGING_WEAPONS_OFF, ChargingCaption, 0x30);
-    GetIdsStringWWithRawFallback(IDS_CRUISE_DISRUPTED, CountdownCaption, 0x30);
+    GetIDsStringWWithRawFallback(IDS_CRUISE_ENGINE_CHARGING_WEAPONS_OFF, m_ChargingCaption, 0x30);
+    GetIDsStringWWithRawFallback(IDS_CRUISE_DISRUPTED, m_CountdownCaption, 0x30);
 
-    return Win3D::Create(NewParent, Data);
+    return CWin3D::Create(newParent, data);
 }
 
-void HUD_CruiseProgress::Update()
+void CHUD_CruiseProgress::Update()
 {
     // FUN_004d6100 (this = the WinControl face).
     if (GetClientMouseCursorDrawFlag() != 0 && GetPlayerObjRW() != nullptr)
     {
         SetHiddenWithChildren(false);
-        Flags = (unsigned char)(Flags | kWin3DActive);
+        m_Flags = (unsigned char)(m_Flags | WIN3D_ACTIVE);
     }
     else
     {
         SetHiddenWithChildren(true);
     }
-    Win3D::Update();
+    CWin3D::Update();
 }
 
-void HUD_CruiseProgress::UpdateInactive()
+void CHUD_CruiseProgress::UpdateInactive()
 {
     // FUN_004d6140 (this = the WinControl face).
     if (GetClientMouseCursorDrawFlag() != 0 && GetPlayerObjRW() != nullptr)
     {
         SetHiddenWithChildren(false);
     }
-    Win3D::UpdateInactive();
+    CWin3D::UpdateInactive();
 }
 
-void HUD_CruiseProgress::Draw()
+void CHUD_CruiseProgress::Draw()
 {
     // LAB_004d5eb0 (this = the WinControl face).
-    if (GetGameOption(kGameOptInterfaceGroup) == 0)     // FUN_005792b0(6)
+    if (GetGameOption(GAME_OPT_INTERFACE_GROUP) == 0)     // FUN_005792b0(6)
     {
         return;
     }
-    if (GetGameOption(kGameOptHud) == 0)                // FUN_005792b0(0xa)
+    if (GetGameOption(GAME_OPT_HUD) == 0)                // FUN_005792b0(0xa)
     {
         return;
     }
-    IObjRW* const Player = GetPlayerObjRW(); // FUN_0054baf0
-    if (Player == nullptr)
+    IObjRW* const player = GetPlayerObjRW(); // FUN_0054baf0
+    if (player == nullptr)
     {
         return;
     }
@@ -119,77 +119,77 @@ void HUD_CruiseProgress::Draw()
     {
         return;
     }
-    CObject* const Object = const_cast<CObject*>(Player->cobject()); // slot +0x150
-    if (Object == nullptr)
+    CObject* const object = const_cast<CObject*>(player->Cobject()); // slot +0x150
+    if (object == nullptr)
     {
         return;
     }
-    if (!IsObjectClass(Object, CObject::ClassShip))
+    if (!IsObjectClass(object, CObject::CLASS_SHIP))
     {
         return;
     }
-    CEqObj* const Ship = static_cast<CEqObj*>(Object);
-    CEEngine* const Engine = CEEngine::cast(Ship->EquipManager.FindFirst(EquipTypeEngine)); // +0xe4
-    if (Engine == nullptr)
+    CEqObj* const ship = static_cast<CEqObj*>(object);
+    CEEngine* const engine = CEEngine::Cast(ship->m_EquipManager.FindFirst(EQUIP_TYPE_ENGINE)); // +0xe4
+    if (engine == nullptr)
     {
         return;
     }
 
     // No cruise -- the latch drops, nothing is drawn.
-    if (Engine->bCruiseActive == 0)
+    if (engine->m_CruiseActive == 0)
     {
-        bCharging = 0;
+        m_Charging = 0;
         return;
     }
 
     // Leaves only on an exactly-zero charge time (a NaN one goes on).
-    float const ChargeTime = Engine->EngineArch()->CruiseChargeTime;   // Engine +0x80
-    if (ChargeTime == 0.0f)
+    float const chargeTime = engine->EngineArch()->m_CruiseChargeTime;   // Engine +0x80
+    if (chargeTime == 0.0f)
     {
         return;
     }
-    float const Elapsed = Engine->CruiseChargeTimeElapsed;              // CEEngine +0x50
+    float const elapsed = engine->m_CruiseChargeTimeElapsed;              // CEEngine +0x50
     // x87-precision divide, stored as a float.
-    float const Ratio =
-        (float)((double)Elapsed / (double)ChargeTime);
+    float const ratio =
+        (float)((double)elapsed / (double)chargeTime);
 
-    NnTextControl* const Text = CruiseProgressText;
-    wchar_t Line[0x3c];
+    CNNTextControl* const text = m_CruiseProgressText;
+    wchar_t line[0x3c];
 
-    if (Ratio < 0.0f)
+    if (ratio < 0.0f)
     {
         // The countdown before the charge starts.
-        bCharging = 0;
-        Text->SetCachedDraw(0, 0);                                      // FUN_0058ad70
-        Text->SetProperty(kWinPropColour, reinterpret_cast<uintptr_t>(&G_NnPaletteRed), 1);
-        int const Seconds = (int)ceil(-(double)Elapsed); // ftol
+        m_Charging = 0;
+        text->SetCachedDraw(0, 0);                                      // FUN_0058ad70
+        text->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&g_NNPaletteRed), 1);
+        int const seconds = (int)ceil(-(double)elapsed); // ftol
         // Retail's format is u"%s - %d%" (0x005d7fdc). VC6 msvcrt's _woutput leaves its format
         // loop at the terminator right after the lone trailing '%' and prints nothing for it;
         // the current CRT rejects an unterminated conversion through the invalid-parameter
         // handler instead, so the same output is produced here without that '%'.
-        swprintf(Line, 0x3c, L"%s - %d", CountdownCaption, Seconds);
-        Text->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(Line), 0);
-        Text->Draw();
+        swprintf(line, 0x3c, L"%s - %d", m_CountdownCaption, seconds);
+        text->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(line), 0);
+        text->Draw();
         return;
     }
 
     // 1.0 or more (or NaN) draws nothing.
-    if (!(Ratio < 1.0f))
+    if (!(ratio < 1.0f))
         return;
 
     // The charge percentage.
-    Text->SetCachedDraw(1, (unsigned char)(bCharging == 0));
-    bCharging = 1;
-    Text->SetProperty(kWinPropColour, reinterpret_cast<uintptr_t>(&G_NnPaletteCyan), 1);
+    text->SetCachedDraw(1, (unsigned char)(m_Charging == 0));
+    m_Charging = 1;
+    text->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&g_NNPaletteCyan), 1);
     // 100.0f (0x005ca230), 0.5 (double 0x005c75e8), ftol.
-    int const Percent = (int)((double)Ratio * 100.0 + 0.5);
-    swprintf(Line, 0x3c, L"%s - %d%%", ChargingCaption, Percent);   // u"%s - %d%%" 0x005d7fc8
-    Text->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(Line), 0);
-    Text->Draw();
+    int const percent = (int)((double)ratio * 100.0 + 0.5);
+    swprintf(line, 0x3c, L"%s - %d%%", m_ChargingCaption, percent);   // u"%s - %d%%" 0x005d7fc8
+    text->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(line), 0);
+    text->Draw();
 }
 
 namespace
 {
     // DAT_00674998; see the header for the factory's retail functions.
-    HUDFACTORY<HUD_CruiseProgress> G_HudCruiseProgressFactory("CruiseProgress");
+    CHudfactory<CHUD_CruiseProgress> g_HUDCruiseProgressFactory("CruiseProgress");
 }

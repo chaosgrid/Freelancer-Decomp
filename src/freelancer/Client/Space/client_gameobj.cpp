@@ -1,5 +1,5 @@
-// The client game object base: FClientGameobj (the object every ship, solar, loot and
-// projectile wraps), its effect list, FClientSimpleGameobj, and the explosion archetype
+// The client game object base: CClientGameobj (the object every ship, solar, loot and
+// projectile wraps), its effect list, CClientSimpleGameobj, and the explosion archetype
 // reference counting.
 //
 // The classes are declared in client_gameobj.h. EquippedObj and Solar are in
@@ -16,17 +16,17 @@
 #include "Space/client_gameobj_internal.h"
 
 #include "DALib.h"
-#include "Space/Effects/cli_launcher.h"   // CliEffectListClear / FCliEquipFirePacket / fire-host ports
+#include "Space/Effects/cli_launcher.h"   // CliEffectListClear / CliEquipFirePacket / fire-host ports
 #include "Common/client_cliobj.h"       // Archetype::CliShipBayDoorSound (CliShip +0x58 / +0x5c)
 #include "Space/client_debris.h"       // FindDebrisArch / CreateDebrisGameobjForObject (FUN_00533d10)
-#include "Space/Effects/client_equip_fx.h"     // FClientGameobj::RebuildEquipFx / FClientGameobj::ClearEquipFx
+#include "Space/Effects/client_equip_fx.h"     // CClientGameobj::RebuildEquipFX / CClientGameobj::ClearEquipFX
 #include "Space/Effects/client_explosion.h"    // Action_Explode (FUN_005361e0)
-#include "Space/Effects/client_fuse.h"         // FFuseBurnNode
-#include "Space/client_objdb.h"        // GetClientObjDb (DAT_00678a2c)
+#include "Space/Effects/client_fuse.h"         // FuseBurnNode
+#include "Space/client_objdb.h"        // GetClientObjDB (DAT_00678a2c)
 #include "common_csys.h"         // Transform (the launch camera's Csys)
 #include "common_id.h"           // CreateID
-#include "common_ini.h"          // INI_Reader (Solar ReadIni, FUN_005485c0)
-#include "common_newchar.h"      // pub::StateGraph::get_state_graph
+#include "common_ini.h"          // INI_Reader (Solar ReadINI, FUN_005485c0)
+#include "common_newchar.h"      // pub::m_StateGraph::get_state_graph
 #include "server_pub.h"       // IServer (DAT_0067ecd0)
 #include "server_cobject.h"      // DestroyType
 #include "common_misc.h"         // SinglePlayer, GetFileSysPath (Common exports)
@@ -36,38 +36,38 @@
 #include "Space/Effects/effect_type_info.h"    // EffectTypeWithinPerf (FUN_004fd570)
 #include "engine/engbase.h"
 #include "Common/Graphics/fade_to_black.h"       // SetFadeImmediate (FUN_00412070)
-#include "Common/Graphics/engine_light.h"        // FGameLight, EngineLight setters (FUN_00544230)
+#include "Common/Graphics/engine_light.h"        // CGameLight, m_EngineLight setters (FUN_00544230)
 #include "Core/game_options.h"        // GetGameOption (FUN_005792b0)
-#include "Core/globals.h"             // G_RenderSurfaceWidth (DAT_00610850)
+#include "Core/globals.h"             // g_RenderSurfaceWidth (DAT_00610850)
 #include "Common/Audio/sound_arch.h"     // LookupClientSoundArch (FUN_0042ae40), Source3D factory
-#include "NeuroNet/nn_messaging.h"        // NnVoiceEnqueue (FUN_00489e80)
-#include "NeuroNet/nn_modal.h"            // G_bNnScreenUp (DAT_0067dcc8), NnArrivalTextShow (FUN_0045b310)
-#include "Interface/event_handler.h" // HudPostCommand (FUN_005763b0)
-#include "Space/HUD/hud_damage_indicator.h" // GetHudDamageIndicator (DAT_00674a10), FUN_004d6d40 / 004d6cd0
-#include "Space/HUD/hud_status_core.h"     // GetHudStatus (DAT_00674aa0)
-#include "Space/Effects/jump_effect.h"         // FJumpShipEffect (Ship +0x188, dtor FUN_00503a80)
-#include "Space/Effects/gate_tunnel.h"         // FGateTunnel::Light (+0x2a8, Ship slot 97 LAB_00546480)
+#include "NeuroNet/nn_messaging.h"        // NNVoiceEnqueue (FUN_00489e80)
+#include "NeuroNet/nn_modal.h"            // g_NNScreenUp (DAT_0067dcc8), NNArrivalTextShow (FUN_0045b310)
+#include "Interface/event_handler.h" // HUDPostCommand (FUN_005763b0)
+#include "Space/HUD/hud_damage_indicator.h" // GetHUDDamageIndicator (DAT_00674a10), FUN_004d6d40 / 004d6cd0
+#include "Space/HUD/hud_status_core.h"     // GetHUDStatus (DAT_00674aa0)
+#include "Space/Effects/jump_effect.h"         // JumpShipEffect (Ship +0x188, dtor FUN_00503a80)
+#include "Space/Effects/gate_tunnel.h"         // CGateTunnel::Light (+0x2a8, Ship slot 97 LAB_00546480)
 #include "Common/Graphics/part_cache.h"          // CopyTransform12 (FUN_00406880)
 #include "render/IFLAppearance.h" // FUN_005462d0 / 00546380 / 00546400
-#include "Space/HUD/hud_waypoint.h"        // GetHudWaypoint (DAT_00674bc8), FUN_004f4d20 / 004f4ca0
+#include "Space/HUD/hud_waypoint.h"        // GetHUDWaypoint (DAT_00674bc8), FUN_004f4d20 / 004f4ca0
 #include "Common/mouse.h"       // GetClientMouseCursorDrawFlag (FUN_0041dd90)
-#include "NeuroNet/Controls/nn_ui_pulse.h"         // G_NnPaletteViolet (DAT_00679b80)
+#include "NeuroNet/Controls/nn_ui_pulse.h"         // g_NNPaletteViolet (DAT_00679b80)
 #include "Interface/win3d_engine_submit.h" // FUN_00433f40 / FUN_00434630 (Solar waypoint marker)
 #include "Space/client_land_action.h"  // Action_Land (FUN_00542b70)
-#include "Space/Effects/particle_effect.h"     // FParticleEffect, FParticleEffect::Kill / Release
+#include "Space/Effects/particle_effect.h"     // CParticleEffect, CParticleEffect::Kill / Release
 #include "Space/player_behavior.h"     // GetPlayerObjRW (FUN_0054baf0)
-#include "Space/player_spawn.h"        // GetPlayerCharacterId (DAT_00673378), GetPlayerConnectionId
+#include "Space/player_spawn.h"        // GetPlayerCharacterID (DAT_00673378), GetPlayerConnectionID
 #include "render/rendcomp.h"     // IRenderer2 (Guided slot 112's extents / centre)
 #include "Network/server_connect.h"      // GetLocalServerInterface (DAT_0067ecd0)
 #include "soundmanager.h"        // ISoundSource
 #include "Space/Cameras/space_camera.h"        // SetDockingCameraTransform / RequestSpaceCameraMode
-#include "Space/space_scene_obj_draw.h" // FClientGameobj::PickLod (FUN_00539820)
+#include "Space/space_scene_obj_draw.h" // CClientGameobj::PickLOD (FUN_00539820)
 #include "Space/space_app.h"         // SetPendingLandBase (FUN_00548ef0)
-#include "Space/Environment/star_sphere.h"         // FStarSphere (Solar +0xe4)
+#include "Space/Environment/star_sphere.h"         // CStarSphere (Solar +0xe4)
 #include "Space/Environment/star_sys.h"            // StarSysSuppressPlayerCollisions, GetAttitudeClass
 #include "Space/Environment/texture_panels.h"      // TexturePanelsCreate / Load (Solar "ring", FUN_005485c0)
 #include "Space/Effects/tradelane_fx.h"        // TradeLaneShipGoHandler (the LAB_00546e90 tail)
-#include "Common/Graphics/vis_effect_arch.h"     // FindEffectArch / FEffectArch::AddRef / FEffectArch::Release
+#include "Common/Graphics/vis_effect_arch.h"     // FindEffectArch / EffectArch::AddRef / EffectArch::Release
 
 #include <cmath>
 #include <cstdio>
@@ -80,120 +80,120 @@
 
 namespace
 {
-    char const kGameobjSourceFile[] = "E:\\FL\\Scratch\\Source\\Client\\space\\Gameobj.cpp";
+    char const g_GameobjSourceFile[] = "E:\\FL\\Scratch\\Source\\Client\\space\\Gameobj.cpp";
 }
 
 // ===========================================================================
 // GameObject effect list (+0x28)
 // ===========================================================================
 
-FGameobjEffectListStorage::FGameobjEffectListStorage(unsigned char InAllocatorByte)
+GameobjEffectListStorage::GameobjEffectListStorage(unsigned char inAllocatorByte)
 {
     // Inlined in FUN_005392d0.
-    AllocatorByte = InAllocatorByte;
-    FEffectListNode* const NewHead =
-        static_cast<FEffectListNode*>(::operator new(sizeof(FEffectListNode)));
-    NewHead->Next = NewHead;
-    NewHead->Prev = NewHead;
-    Head = NewHead;
-    Count = 0;
+    m_AllocatorByte = inAllocatorByte;
+    EffectListNode* const newHead =
+        static_cast<EffectListNode*>(::operator new(sizeof(EffectListNode)));
+    newHead->next = newHead;
+    newHead->prev = newHead;
+    m_Head = newHead;
+    m_Count = 0;
 }
 
-FEffectListNode* FGameobjEffectListStorage::Erase(FEffectListNode* Where)
+EffectListNode* GameobjEffectListStorage::Erase(EffectListNode* where)
 {
     // FUN_0053aab0. Next is read before the unlink; the companion teardown is FUN_00502d90's
     // sequence inlined.
-    FEffectListNode* const Node = Where;
-    FEffectListNode* const Next = Node->Next;
-    Node->Prev->Next = Node->Next;
-    Node->Next->Prev = Node->Prev;
-    CliEffectCompanionClear(&Node->Companion);
-    ::operator delete(Node);
-    Count = Count - 1;
-    return Next;
+    EffectListNode* const node = where;
+    EffectListNode* const next = node->next;
+    node->prev->next = node->next;
+    node->next->prev = node->prev;
+    CliEffectCompanionClear(&node->companion);
+    ::operator delete(node);
+    m_Count = m_Count - 1;
+    return next;
 }
 
-FGameobjEffectListStorage::~FGameobjEffectListStorage()
+GameobjEffectListStorage::~GameobjEffectListStorage()
 {
     // FUN_0053aa40 (also inlined in FUN_005393e0 and FUN_005394b0).
-    FEffectListNode* const ListHead = Head;
-    FEffectListNode* Node = ListHead->Next;
-    while (Node != ListHead)
-        Node = Erase(Node);
-    ::operator delete(Head);
-    Head = nullptr;
-    Count = 0;
+    EffectListNode* const listHead = m_Head;
+    EffectListNode* node = listHead->next;
+    while (node != listHead)
+        node = Erase(node);
+    ::operator delete(m_Head);
+    m_Head = nullptr;
+    m_Count = 0;
 }
 
-FGameobjEffectList::~FGameobjEffectList()
+GameobjEffectList::~GameobjEffectList()
 {
     // FUN_005393e0: FUN_004fd0d0(0) under EH state 0 (its unwind action is FUN_0053aa40, the
     // storage destructor), then the storage destructor (the base) on the normal path.
     CliEffectListClear(this, 0);
 }
 
-void FClientGameobj::CreateOfClass(CObject::Class ObjectClass, Archetype::Root* Arch)
+void CClientGameobj::CreateOfClass(CObject::Class objectClass, Archetype::CRootArchetype* arch)
 {
     // FUN_00539bc0. create_instance's return value is dropped (the engine stores the id at
     // CObject+4 through IEngineInstance::initialize_instance). No null tests. open is NOT part
     // of it -- the caller does that afterwards.
-    Object = CObject::Alloc(ObjectClass);
-    Arch->create_instance(static_cast<IEngineInstance*>(Object));
-    DALib::g_Engine->UpdateInstance(Object->EngineInstanceId, 0,
+    m_Object = CObject::Alloc(objectClass);
+    arch->CreateInstance(static_cast<IEngineInstance*>(m_Object));
+    DALib::g_Engine->UpdateInstance(m_Object->m_EngineInstanceID, 0,
                                   nullptr);
-    advise(true);
+    Advise(true);
 }
 
 // The create tail FUN_005477d0 (solar, 0x303) and LAB_00546550 (ship, 0x503) share. No
 // null test on the narrowed object.
-void CreateOpenConnect(FClientEquippedObj* Self, CObject::Class ObjectClass,
-                       Archetype::Root* Arch)
+void CreateOpenConnect(CClientEquippedObj* self, CObject::Class objectClass,
+                       Archetype::CRootArchetype* arch)
 {
-    Self->CreateOfClass(ObjectClass, Arch);
-    ObjectCast<CObject>(Self->Object, ObjectClass)->open(Arch);
-    ObjectCast<CEqObj>(Self->Object, ObjectClass)->connect(static_cast<INotify*>(Self));
+    self->CreateOfClass(objectClass, arch);
+    ObjectCast<CObject>(self->m_Object, objectClass)->Open(arch);
+    ObjectCast<CEqObj>(self->m_Object, objectClass)->Connect(static_cast<INotify*>(self));
 }
 
 namespace
 {
-    // DAT_00613e60 (.data, 3; read only by FUN_00539f90): how many HitEffects slots it scans.
-    constexpr int kHitEffectSlotCount = 3;
+    // DAT_00613e60 (.data, 3; read only by FUN_00539f90): how many m_HitEffects slots it scans.
+    constexpr int HIT_EFFECT_SLOT_COUNT = 3;
     // The replace-by-lowest ceiling (an immediate in FUN_00539f90).
-    constexpr float kHitEffectReplaceCeiling = 100.0f;
-    static_assert(sizeof(FClientGameobj::HitEffects) / sizeof(FClientGameobj::HitEffects[0]) ==
-                      kHitEffectSlotCount,
+    constexpr float HIT_EFFECT_REPLACE_CEILING = 100.0f;
+    static_assert(sizeof(CClientGameobj::m_HitEffects) / sizeof(CClientGameobj::m_HitEffects[0]) ==
+                      HIT_EFFECT_SLOT_COUNT,
                   "HitEffects holds DAT_00613e60 slots");
 
     // The companion of the object's archetype, or null -- CObject::get_archetype called twice
     // with a null test on the object and on the archetype, as slots 104 / 105 do.
-    Archetype::ICliObj* CompanionOfObjectArchetype(CObject* Obj)
+    Archetype::ICliObj* CompanionOfObjectArchetype(CObject* obj)
     {
-        if (Obj == nullptr || Obj->get_archetype() == nullptr)
+        if (obj == nullptr || obj->GetArchetype() == nullptr)
             return nullptr;
-        return Obj->get_archetype()->Companion;
+        return obj->GetArchetype()->m_Companion;
     }
 
     // The hit-effect placement shared by FUN_00539f90 and FUN_0053a230: GetDirectionMatrix on
     // {the object's orientation, zero translation} and the object-space direction; the result's
     // columns taken in the order 0, -2, 1; the object-space point as the translation. No null
     // test on the object.
-    void BuildHitEffectTransform(Transform* Out, CObject* Obj, Vector const& Direction,
-                                 Vector const& LocalPos)
+    void BuildHitEffectTransform(Transform* out, CObject* obj, Vector const& direction,
+                                 Vector const& localPos)
     {
-        Transform Basis;
-        Basis.Rotation = Obj->Orientation;
-        Basis.Translation = {0.0f, 0.0f, 0.0f};
-        Vector Target;
-        Target = Direction;
-        Matrix const Facing = GetDirectionMatrix(Basis, Target);
-        int Row = 0;
-        for (Row = 0; Row < 3; ++Row)
+        Transform basis;
+        basis.rotation = obj->m_Orientation;
+        basis.translation = {0.0f, 0.0f, 0.0f};
+        Vector target;
+        target = direction;
+        Matrix const facing = GetDirectionMatrix(basis, target);
+        int row = 0;
+        for (row = 0; row < 3; ++row)
         {
-            Out->Rotation.E[Row][0] = Facing.E[Row][0];
-            Out->Rotation.E[Row][1] = -Facing.E[Row][2];
-            Out->Rotation.E[Row][2] = Facing.E[Row][1];
+            out->rotation.e[row][0] = facing.e[row][0];
+            out->rotation.e[row][1] = -facing.e[row][2];
+            out->rotation.e[row][2] = facing.e[row][1];
         }
-        Out->Translation = LocalPos;
+        out->translation = localPos;
     }
 }
 
@@ -201,367 +201,367 @@ namespace
 // GameObject
 // ===========================================================================
 
-FClientGameobj::FClientGameobj(EClientGameobjKind Kind)
+CClientGameobj::CClientGameobj(ClientGameobjKind kind)
     // The effect list is a member (EH state 1 -> 2); from here on an exception destroys it
     // through FUN_005393e0.
-    : EffectList((unsigned char)(int)Kind)
+    : m_EffectList((unsigned char)(int)kind)
 {
-    // FUN_005392d0. ListNext / ListPrev (+0x14 / +0x18), CachedAttitude (+0x9c) and
+    // FUN_005392d0. ListNext / ListPrev (+0x14 / +0x18), m_CachedAttitude (+0x9c) and
     // bWatchListed (+0xa8) are not written: the ObjDB link, FUN_0053a960 and the derived
     // constructors set them.
-    unsigned char const KindByte = (unsigned char)(int)Kind;
-    ManagerKind = Kind;
+    unsigned char const kindByte = (unsigned char)(int)kind;
+    m_ManagerKind = kind;
 
     // Only the low nibble of the flag byte is cleared; the rest keeps whatever the allocation
     // held.
-    Flags = (unsigned char)(Flags & 0xf0);
-    NebulaUpdateTimer = 0.0f;
-    CurrentNebula = nullptr;
-    NebulaFogFactor = 0.0f;
-    ExplosionArch = nullptr;
-    // HudLabel: FUN_004144b0 -- FFontString's own constructor, run as a member.
-    HudLabelSurfaceWidth = 0;
-    SoundAllocatorByte = KindByte;
-    SoundsBegin = nullptr;
-    SoundsEnd = nullptr;
-    SoundsCap = nullptr;
-    bFactionDiscovered = 0;
-    AttitudeCountdown = -1;
-    HitEffects[0] = nullptr;
-    HitEffects[1] = nullptr;
-    HitEffects[2] = nullptr;
+    m_Flags = (unsigned char)(m_Flags & 0xf0);
+    m_NebulaUpdateTimer = 0.0f;
+    m_CurrentNebula = nullptr;
+    m_NebulaFogFactor = 0.0f;
+    m_ExplosionArch = nullptr;
+    // m_HUDLabel: FUN_004144b0 -- FontString's own constructor, run as a member.
+    m_HUDLabelSurfaceWidth = 0;
+    m_SoundAllocatorByte = kindByte;
+    m_SoundsBegin = nullptr;
+    m_SoundsEnd = nullptr;
+    m_SoundsCap = nullptr;
+    m_FactionDiscovered = 0;
+    m_AttitudeCountdown = -1;
+    m_HitEffects[0] = nullptr;
+    m_HitEffects[1] = nullptr;
+    m_HitEffects[2] = nullptr;
 }
 
-FClientGameobj::~FClientGameobj()
+CClientGameobj::~CClientGameobj()
 {
     // FUN_005394b0 (this = the CBase sub-object).
-    HudLabel.ClearContents(); // FUN_004144f0
+    m_HUDLabel.ClearContents(); // FUN_004144f0
 
     // The count is taken once; a null begin counts as empty.
-    int const SoundCount = (SoundsBegin == nullptr) ? 0 : (int)(SoundsEnd - SoundsBegin);
-    for (int Index = 0; Index < SoundCount; ++Index)
+    int const soundCount = (m_SoundsBegin == nullptr) ? 0 : (int)(m_SoundsEnd - m_SoundsBegin);
+    for (int index = 0; index < soundCount; ++index)
     {
-        ISoundSource* const Source = SoundsBegin[Index].Source;
-        if (Source == nullptr)
+        ISoundSource* const source = m_SoundsBegin[index].source;
+        if (source == nullptr)
             continue;
-        Source->Stop();
-        SoundsBegin[Index].Source->Release();
+        source->Stop();
+        m_SoundsBegin[index].source->Release();
     }
 
-    for (int Index = 0; Index < 3; ++Index)
+    for (int index = 0; index < 3; ++index)
     {
-        FParticleEffect* const Effect = HitEffects[Index];
-        if (Effect == nullptr)
+        CParticleEffect* const effect = m_HitEffects[index];
+        if (effect == nullptr)
             continue;
-        Effect->FParticleEffect::Kill(); // vt+4 (LAB_004f84d0, shared by both particle vtables)
-        HitEffects[Index]->Release();
-        HitEffects[Index] = nullptr;
+        effect->CParticleEffect::Kill(); // vt+4 (LAB_004f84d0, shared by both particle vtables)
+        m_HitEffects[index]->Release();
+        m_HitEffects[index] = nullptr;
     }
 
-    CliEffectListClear(&EffectList, 0);
-    Actions.free();
-    if (ExplosionArch != nullptr)
-        ExplosionArchRelease(ExplosionArch);
-    advise(false);
-    if (Object != nullptr)
-        Object->Release();
+    CliEffectListClear(&m_EffectList, 0);
+    m_Actions.Free();
+    if (m_ExplosionArch != nullptr)
+        ExplosionArchRelease(m_ExplosionArch);
+    Advise(false);
+    if (m_Object != nullptr)
+        m_Object->Release();
 
-    ::operator delete(SoundsBegin);
-    SoundsBegin = nullptr;
-    SoundsEnd = nullptr;
-    SoundsCap = nullptr;
+    ::operator delete(m_SoundsBegin);
+    m_SoundsBegin = nullptr;
+    m_SoundsEnd = nullptr;
+    m_SoundsCap = nullptr;
 
     // The font string's own destructor, inlined in retail at this point. Called explicitly to
-    // keep retail's order against the hand-written teardowns around it; ~FFontString then runs
+    // keep retail's order against the hand-written teardowns around it; ~FontString then runs
     // on an empty string.
-    HudLabel.Destroy();
+    m_HUDLabel.Destroy();
 
     // Retail then inlines the effect list's destructor (FUN_005393e0) -- here
-    // ~FGameobjEffectList, run as a member after ~FFontString (+0x48) and before ~ActionDB
+    // ~GameobjEffectList, run as a member after ~FontString (+0x48) and before ~ActionDB
     // (+0x20), the order retail's EH states give.
 }
 
-unsigned int const FClientGameobj::get_id() const
+unsigned int const CClientGameobj::GetID() const
 {
     // LAB_00524e70
-    CObject* const Obj = ObjectCast<CObject>(Object, CObject::ClassSimple);
-    if (Obj == nullptr)
+    CObject* const obj = ObjectCast<CObject>(m_Object, CObject::CLASS_SIMPLE);
+    if (obj == nullptr)
         return 0;
-    return static_cast<CSimple const*>(Obj)->Id;
+    return static_cast<CSimple const*>(obj)->m_ID;
 }
 
-bool FClientGameobj::IsExploding() const
+bool CClientGameobj::IsExploding() const
 {
     // LAB_00524e20
-    return ((Flags >> 2) & 1) != 0;
+    return ((m_Flags >> 2) & 1) != 0;
 }
 
-bool FClientGameobj::IsDead() const
+bool CClientGameobj::IsDead() const
 {
     // LAB_00524e30
-    return (Flags & 1) != 0;
+    return (m_Flags & 1) != 0;
 }
 
-void FClientGameobj::MarkForRemoval(bool bValue)
+void CClientGameobj::MarkForRemoval(bool value)
 {
     // FUN_00539c10: the object's collisions go off whatever the argument was.
-    Flags = (unsigned char)((Flags & ~1u) | ((unsigned)bValue & 1));
-    if (Object != nullptr)
-        Object->enable_collisions_r(false);
+    m_Flags = (unsigned char)((m_Flags & ~1u) | ((unsigned)value & 1));
+    if (m_Object != nullptr)
+        m_Object->EnableCollisionsR(false);
 }
 
-bool FClientGameobj::Slot160() const
+bool CClientGameobj::Slot160() const
 {
     // LAB_00524e40
-    return ((Flags >> 1) & 1) != 0;
+    return ((m_Flags >> 1) & 1) != 0;
 }
 
-void FClientGameobj::Slot164(bool bValue)
+void CClientGameobj::Slot164(bool value)
 {
     // LAB_00539c40
-    Flags = (unsigned char)((Flags & ~2u) | (((unsigned)bValue << 1) & 2));
+    m_Flags = (unsigned char)((m_Flags & ~2u) | (((unsigned)value << 1) & 2));
 }
 
-void FClientGameobj::create(Archetype::Root* Arch)
+void CClientGameobj::Create(Archetype::CRootArchetype* arch)
 {
     // LAB_005396f0: FUN_00539bc0's body inlined with class 1.
-    CreateOfClass(CObject::ClassObject, Arch);
+    CreateOfClass(CObject::CLASS_OBJECT, arch);
 }
 
-void FClientGameobj::PostCreateInit()
+void CClientGameobj::PostCreateInit()
 {
     // FUN_00539740 -- no null tests on the object or its archetype.
-    Archetype::Root* const Arch = Object->get_archetype();
-    ID_String const* const ExplosionId = &Arch->ExplosionArch; // Arch+0x24
+    Archetype::CRootArchetype* const arch = m_Object->GetArchetype();
+    IDString const* const explosionID = &arch->m_ExplosionArch; // Arch+0x24
 
-    if (!ExplosionId->IsEmpty())
+    if (!explosionID->IsEmpty())
     {
-        ExplosionArch = Archetype::GetExplosion(*ExplosionId);
-        if (ExplosionArch != nullptr)
+        m_ExplosionArch = Archetype::GetExplosion(*explosionID);
+        if (m_ExplosionArch != nullptr)
         {
-            ExplosionArchAddRef(ExplosionArch);
+            ExplosionArchAddRef(m_ExplosionArch);
         }
         else
         {
             // The id's string is fetched first.
-            char const* const ExplName = ExplosionId->get_string();
-            char const* const ArchName = Object->get_archetype()->Nickname.get_string();
-            FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: Archtype(%s) explosion_arch(%s) not found.",
-                  kGameobjSourceFile, 0x85, ArchName, ExplName);
+            char const* const explName = explosionID->GetString();
+            char const* const archName = m_Object->GetArchetype()->m_Nickname.GetString();
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Archtype(%s) explosion_arch(%s) not found.",
+                  g_GameobjSourceFile, 0x85, archName, explName);
         }
     }
 
     // get_type's result is not tested.
-    uint Type = 0;
-    get_type(Type);
-    if ((Type & (OBJ_LOOT | OBJ_SHIP_MASK | OBJ_SOLAR_NO_WAYPOINT_MASK)) != 0 && bWatchListed != 0)
+    Uint type = 0;
+    GetType(type);
+    if ((type & (OBJ_LOOT | OBJ_SHIP_MASK | OBJ_SOLAR_NO_WAYPOINT_MASK)) != 0 && m_WatchListed != 0)
         GameobjWatchListAdd(this);
 }
 
-void FClientGameobj::update(float Dt)
+void CClientGameobj::Update(float dt)
 {
     // FUN_00539c60
-    Actions.update(Dt);
-    UpdateNebula(Dt);
+    m_Actions.Update(dt);
+    UpdateNebula(dt);
 }
 
-float FClientGameobj::GetPhysicalRadius(Vector& Center)
+float CClientGameobj::GetPhysicalRadiusAndCenter(Vector& center)
 {
     // FUN_00539810: no null test.
-    return Object->get_physical_radius_r(Center);
+    return m_Object->GetPhysicalRadiusR(center);
 }
 
-void FClientGameobj::PreSubmitDraw()
+void CClientGameobj::PreSubmitDraw()
 {
     // LAB_00401e90: empty.
 }
 
-unsigned FClientGameobj::GetNebula(float* OutB)
+unsigned CClientGameobj::GetNebula(float* outB)
 {
     // LAB_00524e50
-    *OutB = NebulaFogFactor;
-    return (unsigned)reinterpret_cast<uintptr_t>(CurrentNebula);
+    *outB = m_NebulaFogFactor;
+    return (unsigned)reinterpret_cast<uintptr_t>(m_CurrentNebula);
 }
 
-void FClientGameobj::ResetNebula()
+void CClientGameobj::ResetNebula()
 {
     // LAB_00524e60
-    CurrentNebula = nullptr;
-    NebulaFogFactor = 0.0f;
-    NebulaUpdateTimer = 10.0f;
+    m_CurrentNebula = nullptr;
+    m_NebulaFogFactor = 0.0f;
+    m_NebulaUpdateTimer = 10.0f;
 }
 
-void FClientGameobj::OnCollision(FClientCollisionRecord const* A, void const* B, FClientGameobj* Other, void const* D)
+void CClientGameobj::OnCollision(ClientCollisionRecord const* a, void const* b, CClientGameobj* other, void const* d)
 {
     // FUN_00539c90. No null test on Other.
-    Other->OnSurfaceCollisionHit(A, D, this, B);
-    ReportCollisionToServer(A, B, Other, D);
+    other->OnSurfaceCollisionHit(a, d, this, b);
+    ReportCollisionToServer(a, b, other, d);
 }
 
-void FClientGameobj::ApplyDamageList(DamageList const& Damage)
+void CClientGameobj::ApplyDamageList(DamageList const& damage)
 {
     // LAB_0053e4a0: empty.
-    (void)Damage;
+    (void)damage;
 }
 
-void FClientGameobj::Destroy(int DestroyType)
+void CClientGameobj::Destroy(int destroyType)
 {
     // FUN_0053a820
-    if (DestroyType == DESTROY_VANISH)
+    if (destroyType == DESTROY_VANISH)
     {
         MarkForRemoval(true);
         return;
     }
-    if (DestroyType == DESTROY_FUSE)
+    if (destroyType == DESTROY_FUSE)
     {
-        Flags = (unsigned char)(Flags | 4u);
+        m_Flags = (unsigned char)(m_Flags | 4u);
         Explode(nullptr);
         return;
     }
-    FDUMP(kFdumpError, "%s(%d) : *** ERROR: %s", kGameobjSourceFile, 0x2a4, "Invalid DestroyType!");
+    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_GameobjSourceFile, 0x2a4, "Invalid DestroyType!");
 }
 
-void FClientGameobj::OnSurfaceCollisionHit(FClientCollisionRecord const* Contact, void const* B, FClientGameobj* Other,
-                             void const* D)
+void CClientGameobj::OnSurfaceCollisionHit(ClientCollisionRecord const* contact, void const* b, CClientGameobj* other,
+                             void const* d)
 {
     // FUN_00539cd0. B and D are not read.
-    (void)B;
-    (void)D;
-    Vector const* const Hit = &Contact->Point;
-    float const Speed = sqrtf(Hit->x * Hit->x + Hit->y * Hit->y + Hit->z * Hit->z);
+    (void)b;
+    (void)d;
+    Vector const* const hit = &contact->point;
+    float const speed = sqrtf(hit->x * hit->x + hit->y * hit->y + hit->z * hit->z);
     // Other's mass is read first.
-    float const OtherMass = Other->get_mass();
-    float const MyMass = get_mass();
-    float const Damage = Collision::CalcCollisionDamage(Speed, MyMass, OtherMass);
+    float const otherMass = other->GetMass();
+    float const myMass = GetMass();
+    float const damage = Collision::CalcCollisionDamage(speed, myMass, otherMass);
     // FUN_00407450 picks the distance record for the damage.
-    FEffectArch* const Effect =
-        Archetype::CliObjPickDistanceRecord(CompanionOfObjectArchetype(Object), Damage);
-    SpawnSurfaceHitEffect(Other->get_id(), Effect, Hit, &Contact->SurfaceNormal, nullptr);
+    EffectArch* const effect =
+        Archetype::CliObjPickDistanceRecord(CompanionOfObjectArchetype(m_Object), damage);
+    SpawnSurfaceHitEffect(other->GetID(), effect, hit, &contact->surfaceNormal, nullptr);
 }
 
-void FClientGameobj::OnMunitionHit(FClientCollisionRecord const* A, void const* B, FClientGameobj* Munition)
+void CClientGameobj::OnMunitionHit(ClientCollisionRecord const* a, void const* b, CClientGameobj* munition)
 {
     // FUN_00539d80. A points at the hit point and the surface normal (+0x0c); B is not read.
     // None of the narrowed munition objects below is tested for null.
-    (void)B;
-    Vector const* const Hit = &A->Point;
-    Archetype::Munition const* const MunArch =
-        static_cast<Archetype::Munition const*>(ObjectCast<CObject>(Munition->Object, CObject::ClassProjectile)->Archetype);
+    (void)b;
+    Vector const* const hit = &a->point;
+    Archetype::CMunitionArchetype const* const munArch =
+        static_cast<Archetype::CMunitionArchetype const*>(ObjectCast<CObject>(munition->m_Object, CObject::CLASS_PROJECTILE)->m_Archetype);
     // FUN_00407450: the distance record for the munition's hull_damage.
-    FEffectArch* const HullEffect =
-        Archetype::CliObjPickDistanceRecord(CompanionOfObjectArchetype(Object), MunArch->HullDamage);
+    EffectArch* const hullEffect =
+        Archetype::CliObjPickDistanceRecord(CompanionOfObjectArchetype(m_Object), munArch->m_HullDamage);
     // Keyed by the shot's owner.
-    CProjectile const* const Shot = ObjectCast<CProjectile>(Munition->Object, CObject::CLASS_MUNITION);
-    SpawnSurfaceHitEffect(Shot->OwnerId, HullEffect, Hit, &A->SurfaceNormal, nullptr);
+    CProjectile const* const shot = ObjectCast<CProjectile>(munition->m_Object, CObject::CLASS_MUNITION);
+    SpawnSurfaceHitEffect(shot->m_OwnerID, hullEffect, hit, &a->surfaceNormal, nullptr);
     // FUN_00408a70: a random live effect of the munition's companion.
-    FEffectArch* const LiveEffect = Archetype::CliMunitionPickLiveEffect(
-        ObjectCast<CObject>(Munition->Object, CObject::ClassProjectile)->Archetype->Companion);
-    Vector const Velocity = ObjectCast<CObject>(Munition->Object, CObject::ClassObject)->get_velocity();
-    SpawnSplashHitEffect(LiveEffect, Hit, &A->SurfaceNormal, &Velocity, nullptr);
+    EffectArch* const liveEffect = Archetype::CliMunitionPickLiveEffect(
+        ObjectCast<CObject>(munition->m_Object, CObject::CLASS_PROJECTILE)->m_Archetype->m_Companion);
+    Vector const velocity = ObjectCast<CObject>(munition->m_Object, CObject::CLASS_OBJECT)->GetVelocity();
+    SpawnSplashHitEffect(liveEffect, hit, &a->surfaceNormal, &velocity, nullptr);
 }
 
-void FClientGameobj::SetSubTarget(unsigned short SubObj, unsigned TargetId, unsigned short TargetSubObj)
+void CClientGameobj::SetSubTarget(unsigned short subObj, unsigned targetID, unsigned short targetSubObj)
 {
     // LAB_0053f780: empty.
-    (void)SubObj;
-    (void)TargetId;
-    (void)TargetSubObj;
+    (void)subObj;
+    (void)targetID;
+    (void)targetSubObj;
 }
 
-void FClientGameobj::ReportCollisionToServer(FClientCollisionRecord const* A, void const* B, FClientGameobj* Other, void const* D)
+void CClientGameobj::ReportCollisionToServer(ClientCollisionRecord const* a, void const* b, CClientGameobj* other, void const* d)
 {
     // FUN_00539e70. A is not read; B and D are sub-object ids (low words).
-    (void)A;
-    if (Other->get_id() == 0)
+    (void)a;
+    if (other->GetID() == 0)
         return;
     // In multiplayer only collisions of objects the local player owns report; a failed narrow
     // compares the player's own connection id (DAT_00673344) and so passes.
     if (!SinglePlayer())
     {
-        CObject* const OtherObj = ObjectCast<CObject>(Other->Object, CObject::ClassSimple);
-        unsigned const Owner = (OtherObj != nullptr)
-                                   ? static_cast<CSimple const*>(OtherObj)->OwnerPlayer
-                                   : GetPlayerConnectionId();
-        if (Owner != GetPlayerConnectionId())
+        CObject* const otherObj = ObjectCast<CObject>(other->m_Object, CObject::CLASS_SIMPLE);
+        unsigned const owner = (otherObj != nullptr)
+                                   ? static_cast<CSimple const*>(otherObj)->m_OwnerPlayer
+                                   : GetPlayerConnectionID();
+        if (owner != GetPlayerConnectionID())
             return;
     }
     // Other's velocity is read first.
-    Vector const OtherVelocity = Other->get_velocity();
-    Vector const MyVelocity = get_velocity();
-    Vector Relative;
-    Relative.x = MyVelocity.x - OtherVelocity.x;
-    Relative.y = MyVelocity.y - OtherVelocity.y;
-    Relative.z = MyVelocity.z - OtherVelocity.z;
+    Vector const otherVelocity = other->GetVelocity();
+    Vector const myVelocity = GetVelocity();
+    Vector relative;
+    relative.x = myVelocity.x - otherVelocity.x;
+    relative.y = myVelocity.y - otherVelocity.y;
+    relative.z = myVelocity.z - otherVelocity.z;
     // Note the mass order: the opposite of OnSurfaceCollisionHit's.
-    float const MyMass = get_mass();
-    float const OtherMass = Other->get_mass();
-    float const Speed =
-        sqrtf(Relative.x * Relative.x + Relative.z * Relative.z + Relative.y * Relative.y);
-    float const Damage = Collision::CalcCollisionDamage(Speed, OtherMass, MyMass);
+    float const myMass = GetMass();
+    float const otherMass = other->GetMass();
+    float const speed =
+        sqrtf(relative.x * relative.x + relative.z * relative.z + relative.y * relative.y);
+    float const damage = Collision::CalcCollisionDamage(speed, otherMass, myMass);
     // Retail never writes +0x0e; zero here.
-    SSPObjCollisionInfo Info;
-    Info.TargetObjectId = get_id();
-    Info.TargetSubObjId = (unsigned short)reinterpret_cast<uintptr_t>(B);
-    Info.Pad_0x06 = 0;
-    Info.ObjectId = Other->get_id();
-    Info.SubObjId = (unsigned short)reinterpret_cast<uintptr_t>(D);
-    Info.Pad_0x0e = 0;
-    Info.DamageBits = BitCast<unsigned>(Damage);
+    SPObjCollisionInfo info;
+    info.targetObjectID = GetID();
+    info.targetSubObjID = (unsigned short)reinterpret_cast<uintptr_t>(b);
+    info.Pad_0x06 = 0;
+    info.objectID = other->GetID();
+    info.subObjID = (unsigned short)reinterpret_cast<uintptr_t>(d);
+    info.Pad_0x0e = 0;
+    info.damageBits = BitCast<unsigned>(damage);
     // IServer slot 55 (+0xdc), no null test.
-    LocalServer()->SPObjCollision(Info, GetPlayerConnectionId());
+    LocalServer()->SPObjCollision(info, GetPlayerConnectionID());
 }
 
-void FClientGameobj::Explode(Vector const* Pos)
+void CClientGameobj::Explode(Vector const* pos)
 {
     // FUN_0053a880
-    if (ExplosionArch == nullptr)
+    if (m_ExplosionArch == nullptr)
     {
         MarkForRemoval(true);
         return;
     }
-    CliEffectListClear(&EffectList, 0);
-    Vector const* const Where = (Pos != nullptr) ? Pos : &get_position();
-    Vector const Copy = *Where;
-    Actions.add(Action_Explode::Create(ExplosionArch, this, &Copy));
+    CliEffectListClear(&m_EffectList, 0);
+    Vector const* const where = (pos != nullptr) ? pos : &GetPosition();
+    Vector const copy = *where;
+    m_Actions.Add(CAction_Explode::Create(m_ExplosionArch, this, &copy));
 }
 
-void FClientGameobj::PlayHitSound(unsigned SourceId, Archetype::ISound* SoundArch, Vector const* Pos)
+void CClientGameobj::PlayHitSound(unsigned sourceID, Archetype::ISound* soundArch, Vector const* pos)
 {
     // FUN_0053a4c0. SoundArch is a client sound archetype (SoundArch.cpp); one whose slot 12
     // (+0x30, the lod link) is null plays nothing.
-    if (SoundArch == nullptr || GetClientSoundArchLinked(SoundArch) == nullptr)
+    if (soundArch == nullptr || GetClientSoundArchLinked(soundArch) == nullptr)
         return;
 
-    int const Count = (SoundsBegin == nullptr) ? 0 : (int)(SoundsEnd - SoundsBegin);
-    ISoundSource* Voice = nullptr;
+    int const count = (m_SoundsBegin == nullptr) ? 0 : (int)(m_SoundsEnd - m_SoundsBegin);
+    ISoundSource* voice = nullptr;
 
     // The first entry keyed to SourceId whose voice's archetype has the id of this
     // archetype's link.
-    int Index = 0;
-    for (Index = 0; Index < Count; ++Index)
+    int index = 0;
+    for (index = 0; index < count; ++index)
     {
-        FGameobjSound* const Entry = &SoundsBegin[Index];
-        if (Entry->SourceId != SourceId)
+        GameobjSound* const entry = &m_SoundsBegin[index];
+        if (entry->sourceID != sourceID)
             continue;
-        Archetype::ISound* const VoiceArch = GetClientSoundSourceArch(Entry->Source);
-        Archetype::ISound* const Linked = GetClientSoundArchLinked(SoundArch);
-        if (GetClientSoundArchId(VoiceArch) == GetClientSoundArchId(Linked))
+        Archetype::ISound* const voiceArch = GetClientSoundSourceArch(entry->source);
+        Archetype::ISound* const linked = GetClientSoundArchLinked(soundArch);
+        if (GetClientSoundArchID(voiceArch) == GetClientSoundArchID(linked))
         {
-            Voice = Entry->Source;
+            voice = entry->source;
             break;
         }
     }
 
     // Otherwise the first idle voice is taken over for SourceId.
-    if (Voice == nullptr)
+    if (voice == nullptr)
     {
-        for (Index = 0; Index < Count; ++Index)
+        for (index = 0; index < count; ++index)
         {
-            FGameobjSound* const Entry = &SoundsBegin[Index];
-            if (!Entry->Source->IsActive())
+            GameobjSound* const entry = &m_SoundsBegin[index];
+            if (!entry->source->IsActive())
             {
-                Voice = Entry->Source;
-                Entry->SourceId = SourceId;
+                voice = entry->source;
+                entry->sourceID = sourceID;
                 break;
             }
         }
@@ -569,339 +569,339 @@ void FClientGameobj::PlayHitSound(unsigned SourceId, Archetype::ISound* SoundArc
 
     // Otherwise a new Source3D posed on this object's engine instance, appended to the pool --
     // the VC6 vector insert at end, growing by max(size, 1).
-    if (Voice == nullptr)
+    if (voice == nullptr)
     {
-        Voice = CreateClientSoundSource3D();
-        Transform Pose;
-        Pose.Rotation = Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
-        Pose.Translation = {0.0f, 0.0f, 0.0f};
-        int const Attach = (int)get_index();
-        Voice->SetPose(Attach, &Pose);
+        voice = CreateClientSoundSource3D();
+        Transform pose;
+        pose.rotation = Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
+        pose.translation = {0.0f, 0.0f, 0.0f};
+        int const attach = (int)GetIndex();
+        voice->SetPose(attach, &pose);
 
-        FGameobjSound Added;
-        Added.SourceId = SourceId;
-        Added.Source = Voice;
-        if (SoundsCap - SoundsEnd < 1)
+        GameobjSound added;
+        added.sourceID = sourceID;
+        added.source = voice;
+        if (m_SoundsCap - m_SoundsEnd < 1)
         {
-            int const Size = (SoundsBegin == nullptr) ? 0 : (int)(SoundsEnd - SoundsBegin);
-            int const Grow = (SoundsBegin == nullptr || Size <= 1) ? 1 : Size;
-            int NewCapacity = Size + Grow;
-            if (NewCapacity < 0)
-                NewCapacity = 0;
-            FGameobjSound* const Block = static_cast<FGameobjSound*>(
-                ::operator new((size_t)NewCapacity * sizeof(FGameobjSound)));
-            int Copy = 0;
-            for (Copy = 0; Copy < Size; ++Copy)
-                Block[Copy] = SoundsBegin[Copy];
-            Block[Size] = Added;
-            ::operator delete(SoundsBegin);
-            SoundsCap = Block + NewCapacity;
-            SoundsEnd = Block + Size + 1;
-            SoundsBegin = Block;
+            int const size = (m_SoundsBegin == nullptr) ? 0 : (int)(m_SoundsEnd - m_SoundsBegin);
+            int const grow = (m_SoundsBegin == nullptr || size <= 1) ? 1 : size;
+            int newCapacity = size + grow;
+            if (newCapacity < 0)
+                newCapacity = 0;
+            GameobjSound* const block = static_cast<GameobjSound*>(
+                ::operator new((size_t)newCapacity * sizeof(GameobjSound)));
+            int copy = 0;
+            for (copy = 0; copy < size; ++copy)
+                block[copy] = m_SoundsBegin[copy];
+            block[size] = added;
+            ::operator delete(m_SoundsBegin);
+            m_SoundsCap = block + newCapacity;
+            m_SoundsEnd = block + size + 1;
+            m_SoundsBegin = block;
         }
         else
         {
-            *SoundsEnd = Added;
-            ++SoundsEnd;
+            *m_SoundsEnd = added;
+            ++m_SoundsEnd;
         }
     }
 
     // A voice already playing is rewound; an idle one starts on the archetype.
-    Voice->SetPosition(const_cast<Vector*>(Pos));
-    Voice->SetPitch(GetClientSoundArchRandomPitch(SoundArch));
-    if (Voice->IsActive())
-        Voice->SetStartOffset(0);
+    voice->SetPosition(const_cast<Vector*>(pos));
+    voice->SetPitch(GetClientSoundArchRandomPitch(soundArch));
+    if (voice->IsActive())
+        voice->SetStartOffset(0);
     else
-        Voice->Start(SoundArch, 0);
+        voice->Start(soundArch, 0);
 }
 
-void FClientGameobj::SpawnSurfaceHitEffect(unsigned SourceId, FEffectArch* EffectArch,
-                                           Vector const* Pos, Vector const* Normal,
-                                           FEffectCompanion* CompanionOut)
+void CClientGameobj::SpawnSurfaceHitEffect(unsigned sourceID, EffectArch* effectArch,
+                                           Vector const* pos, Vector const* normal,
+                                           EffectCompanion* companionOut)
 {
     // FUN_00539f90. CompanionOut is never read.
-    (void)CompanionOut;
+    (void)companionOut;
     if (static_cast<IObjRW*>(this) == GetPlayerObjRW() &&
-        GetGameOption(kGameOptSurfaceHitEffects) == 0)
+        GetGameOption(GAME_OPT_SURFACE_HIT_EFFECTS) == 0)
         return;
-    if (EffectArch == nullptr)
+    if (effectArch == nullptr)
         return;
 
-    // No VisEffect -> straight to the sound.
-    if (EffectArch->VisEffect != nullptr)
+    // No m_VisEffect -> straight to the sound.
+    if (effectArch->m_VisEffect != nullptr)
     {
         // No null test on the allocation.
-        FParticleEffect* const Effect = ParticleEffectCreate();
+        CParticleEffect* const effect = ParticleEffectCreate();
 // FUN_004f8160 — vtable[0] start(EffectArch*).
-        if (Effect->FParticleEffect::Start(EffectArch) == 0)
+        if (effect->CParticleEffect::Start(effectArch) == 0)
         {
-            Effect->Release();
+            effect->Release();
         }
         else
         {
-            // The slot: the first empty or dying (EffectFlags bit 1) one, else the one whose +0x78
+            // The slot: the first empty or dying (m_EffectFlags bit 1) one, else the one whose +0x78
             // is lowest strictly below 100.0f, else slot 0.
-            int Chosen = 0;
-            float Best = kHitEffectReplaceCeiling;
-            int Index = 0;
-            for (Index = 0; Index < kHitEffectSlotCount; ++Index)
+            int chosen = 0;
+            float best = HIT_EFFECT_REPLACE_CEILING;
+            int index = 0;
+            for (index = 0; index < HIT_EFFECT_SLOT_COUNT; ++index)
             {
-                FParticleEffect* const Slot = HitEffects[Index];
-                if (Slot == nullptr || (Slot->EffectFlags & kEffectFlagDeactivated) != 0)
+                CParticleEffect* const slot = m_HitEffects[index];
+                if (slot == nullptr || (slot->m_EffectFlags & EFFECT_FLAG_DEACTIVATED) != 0)
                 {
-                    Chosen = Index;
+                    chosen = index;
                     break;
                 }
-                if (Slot->RunTime78 < Best)
+                if (slot->m_RunTime78 < best)
                 {
-                    Best = Slot->RunTime78;
-                    Chosen = Index;
+                    best = slot->m_RunTime78;
+                    chosen = index;
                 }
             }
-            // Every HitEffects entry is a base ParticleEffect made right here, so its vt+4 is
+            // Every m_HitEffects entry is a base ParticleEffect made right here, so its vt+4 is
             // LAB_004f84d0.
-            if (HitEffects[Chosen] != nullptr)
+            if (m_HitEffects[chosen] != nullptr)
             {
-                HitEffects[Chosen]->CleanupAlchemy();
-                HitEffects[Chosen]->FParticleEffect::Kill();
-                HitEffects[Chosen]->Release();
-                HitEffects[Chosen] = nullptr;
+                m_HitEffects[chosen]->CleanupAlchemy();
+                m_HitEffects[chosen]->CParticleEffect::Kill();
+                m_HitEffects[chosen]->Release();
+                m_HitEffects[chosen] = nullptr;
             }
-            HitEffects[Chosen] = Effect;
+            m_HitEffects[chosen] = effect;
 
             // Into object space (DAT_006789d0's math engine); no null test on the object.
-            Transform const& ObjXform = Object->get_transform();
-            Vector LocalPos;
-            GameobjMathEngine()->InverseTransform(LocalPos, ObjXform,
-                                                  *Pos);
-            Vector LocalNormal;
-            GameobjMathEngine()->InverseRotate(LocalNormal, ObjXform,
-                                               *Normal);
-            Transform AttachXform;
-            BuildHitEffectTransform(&AttachXform, Object, LocalNormal, LocalPos);
-            Effect->Attach(this, (int)get_index(), &AttachXform);
+            Transform const& objXform = m_Object->GetTransform();
+            Vector localPos;
+            GameobjMathEngine()->InverseTransform(localPos, objXform,
+                                                  *pos);
+            Vector localNormal;
+            GameobjMathEngine()->InverseRotate(localNormal, objXform,
+                                               *normal);
+            Transform attachXform;
+            BuildHitEffectTransform(&attachXform, m_Object, localNormal, localPos);
+            effect->Attach(this, (int)GetIndex(), &attachXform);
         }
     }
 
-    if (EffectArch->SndEffect != nullptr)
-        PlayHitSound(SourceId, EffectArch->SndEffect, Pos);
+    if (effectArch->m_SndEffect != nullptr)
+        PlayHitSound(sourceID, effectArch->m_SndEffect, pos);
 }
 
-void FClientGameobj::SpawnSplashHitEffect(FEffectArch* EffectArch, Vector const* Pos,
-                                          Vector const* Normal, Vector const* Velocity,
-                                          FEffectCompanion* CompanionOut)
+void CClientGameobj::SpawnSplashHitEffect(EffectArch* effectArch, Vector const* pos,
+                                          Vector const* normal, Vector const* velocity,
+                                          EffectCompanion* companionOut)
 {
     // FUN_0053a230
     if (static_cast<IObjRW*>(this) == GetPlayerObjRW() &&
-        GetGameOption(kGameOptSplashHitEffects) == 0)
+        GetGameOption(GAME_OPT_SPLASH_HIT_EFFECTS) == 0)
         return;
-    if (EffectArch == nullptr)
+    if (effectArch == nullptr)
         return;
-    if (!EffectTypeWithinPerf(EffectArch->EffectType))
+    if (!EffectTypeWithinPerf(effectArch->m_EffectType))
         return;
 
     // Into object space. The object-space velocity is computed and never read again (retail
     // overwrites its buffer).
-    Transform const& ObjXform = Object->get_transform();
-    Vector LocalPos;
-    GameobjMathEngine()->InverseTransform(LocalPos, ObjXform,
-                                          *Pos);
-    Vector LocalNormal;
-    GameobjMathEngine()->InverseRotate(LocalNormal, ObjXform,
-                                       *Normal);
-    Vector LocalVelocity;
-    GameobjMathEngine()->InverseRotate(LocalVelocity, ObjXform,
-                                       *Velocity);
+    Transform const& objXform = m_Object->GetTransform();
+    Vector localPos;
+    GameobjMathEngine()->InverseTransform(localPos, objXform,
+                                          *pos);
+    Vector localNormal;
+    GameobjMathEngine()->InverseRotate(localNormal, objXform,
+                                       *normal);
+    Vector localVelocity;
+    GameobjMathEngine()->InverseRotate(localVelocity, objXform,
+                                       *velocity);
 
     // The negated WORLD velocity is reflected off the object-space normal (retail mixes the
     // two spaces).
-    Vector Incoming;
-    Incoming.x = -Velocity->x;
-    Incoming.y = -Velocity->y;
-    Incoming.z = -Velocity->z;
-    float const Scale = (LocalNormal.z * Incoming.z + LocalNormal.y * Incoming.y +
-                         LocalNormal.x * Incoming.x) * 2.0f;
-    Vector Direction;
-    Direction.x = LocalNormal.x * Scale - Incoming.x;
-    Direction.y = LocalNormal.y * Scale - Incoming.y;
-    Direction.z = LocalNormal.z * Scale - Incoming.z;
+    Vector incoming;
+    incoming.x = -velocity->x;
+    incoming.y = -velocity->y;
+    incoming.z = -velocity->z;
+    float const scale = (localNormal.z * incoming.z + localNormal.y * incoming.y +
+                         localNormal.x * incoming.x) * 2.0f;
+    Vector direction;
+    direction.x = localNormal.x * scale - incoming.x;
+    direction.y = localNormal.y * scale - incoming.y;
+    direction.z = localNormal.z * scale - incoming.z;
 
-    Transform EffectXform;
-    BuildHitEffectTransform(&EffectXform, Object, Direction, LocalPos);
-    CliCreateEffectOneShot(EffectArch, this, (int)get_index(), &EffectXform,
-                           CompanionOut);
+    Transform effectXform;
+    BuildHitEffectTransform(&effectXform, m_Object, direction, localPos);
+    CliCreateEffectOneShot(effectArch, this, (int)GetIndex(), &effectXform,
+                           companionOut);
 }
 
-void FClientGameobj::UpdateNebula(float Dt)
+void CClientGameobj::UpdateNebula(float dt)
 {
     // LAB_0053e4a0: empty.
-    (void)Dt;
+    (void)dt;
 }
 
-int FClientGameobj::GetCachedAttitude()
+int CClientGameobj::GetCachedAttitude()
 {
     // FUN_0053a960
-    int const Countdown = AttitudeCountdown;
-    if (Countdown > 0)
+    int const countdown = m_AttitudeCountdown;
+    if (countdown > 0)
     {
-        AttitudeCountdown = Countdown - 1;
-        return CachedAttitude;
+        m_AttitudeCountdown = countdown - 1;
+        return m_CachedAttitude;
     }
     // 8 when the countdown was exactly 0, 1 when it was negative (the ctor's -1: the first
     // call refreshes again soon).
-    AttitudeCountdown = (Countdown >= 0) ? 8 : 1;
-    IObjRW* const Player = GetPlayerObjRW();
-    if (Player == nullptr)
+    m_AttitudeCountdown = (countdown >= 0) ? 8 : 1;
+    IObjRW* const player = GetPlayerObjRW();
+    if (player == nullptr)
     {
-        CachedAttitude = 0;
-        return CachedAttitude;
+        m_CachedAttitude = 0;
+        return m_CachedAttitude;
     }
-    CachedAttitude = GetAttitudeClass(Player, this); // FUN_0045a490
-    return CachedAttitude;
+    m_CachedAttitude = GetAttitudeClass(player, this); // FUN_0045a490
+    return m_CachedAttitude;
 }
 
-bool FClientGameobj::GetFlag3IfSurfaceWidthUnchanged() const
+bool CClientGameobj::GetFlag3IfSurfaceWidthUnchanged() const
 {
     // FUN_0053a9f0
-    if ((unsigned)HudLabelSurfaceWidth != G_RenderSurfaceWidth)
+    if ((unsigned)m_HUDLabelSurfaceWidth != g_RenderSurfaceWidth)
         return false;
-    return ((Flags >> 3) & 1) != 0;
+    return ((m_Flags >> 3) & 1) != 0;
 }
 
-void FClientGameobj::SetFlag3(bool bValue)
+void CClientGameobj::SetFlag3(bool value)
 {
     // FUN_0053aa10
-    Flags = (unsigned char)((Flags & ~8u) | (((unsigned)bValue << 3) & 8));
-    if ((Flags & 8) != 0)
-        HudLabelSurfaceWidth = (int)G_RenderSurfaceWidth;
+    m_Flags = (unsigned char)((m_Flags & ~8u) | (((unsigned)value << 3) & 8));
+    if ((m_Flags & 8) != 0)
+        m_HUDLabelSurfaceWidth = (int)g_RenderSurfaceWidth;
 }
 
-// IObjAffect -- FClientGameobj's own table, .rdata:005de76c. Each entry is a retail
+// IObjAffect -- CClientGameobj's own table, .rdata:005de76c. Each entry is a retail
 // one-instruction error stub (-3, -8 or 0; the stub's address is on each line) -- the same
 // pattern as Server.dll GameObject's .rdata:06d6576c. Simple (005e0024) and Solar (005e0284)
 // keep every entry; EquippedObj and Ship override some.
-int FClientGameobj::set_throttle(float) { return -3; }                                   // 0053a950
-int FClientGameobj::set_axis_throttle(Vector const&) { return -3; }                      // 0053a950
-int FClientGameobj::set_nudge_vec(Vector const&) { return -3; }                          // 0053a950
-int FClientGameobj::set_strafe_dir(StrafeDir) { return -3; }                             // 0053a950
-int FClientGameobj::set_formation_leader(IObjRW*) { return -8; }                         // 0053a900
-int FClientGameobj::set_formation_offset(Vector const&) { return -8; }                   // 0053a900
-int FClientGameobj::add_formation_follower(IObjRW*) { return -8; }                       // 0053a900
-int FClientGameobj::remove_formation_follower(IObjRW*) { return -8; }                    // 0053a900
-int FClientGameobj::get_formation_follower_count() { return 0; }                         // 004b5010
-int FClientGameobj::set_follow_leader(IObjRW*) { return -8; }                            // 0053a900
-int FClientGameobj::set_follow_offset(Vector const&) { return -8; }                      // 0053a900
-int FClientGameobj::add_follow_follower(IObjRW*) { return -8; }                          // 0053a900
-int FClientGameobj::remove_follow_follower(IObjRW*) { return -8; }                       // 0053a900
-int FClientGameobj::fire_weapons(unsigned short const*, unsigned, Vector const*, int) { return -3; }  // 0053a920
-int FClientGameobj::jettison_cargo(unsigned short, int, int) { return -3; }                     // 0053a910
-int FClientGameobj::tractor_all(unsigned short const*, std::vector<IObjRW*> const&, int) { return -3; }  // 0053a910
-int FClientGameobj::tractor_single(unsigned short const*, IObjRW*, int) { return -3; }          // 0053a910
-int FClientGameobj::set_gun_target(unsigned short const*, IObjRW*, unsigned short, int) { return -3; }  // 0053a920
-int FClientGameobj::set_target(IObjRW*, unsigned short, int) { return -3; }              // 0053a910
-int FClientGameobj::toggle_item(unsigned short const*, bool, int) { return -3; }             // 0053a910
-int FClientGameobj::toggle_cruise(bool, bool, int) { return -3; }                              // 0053a910
-int FClientGameobj::toggle_thrusters(bool, int) { return -3; }                                    // 0053a940
-int FClientGameobj::use_item(unsigned short, unsigned, int) { return -3; }                // 0053a910
-int FClientGameobj::request_event(int, unsigned const*, unsigned const*, int, RequestCB*) { return -3; }  // 0053a8f0
-int FClientGameobj::request_cancel(int, unsigned const*, int) { return -3; }                    // 0053a910
-int FClientGameobj::go_tradelane(IObjInspect const*, IObjInspect const*, bool, float) { return -3; }  // 0053a920
-int FClientGameobj::stop_tradelane() { return -3; }                                      // 0053a930
-int FClientGameobj::slot_6c(int, int) { return -3; }                                     // 0053a940
-int FClientGameobj::launch_complete(unsigned) { return -3; }                             // 0053a950
-int FClientGameobj::jump_in_complete(unsigned) { return -3; }                            // 0053a950
+int CClientGameobj::SetThrottle(float) { return -3; }                                   // 0053a950
+int CClientGameobj::SetAxisThrottle(Vector const&) { return -3; }                      // 0053a950
+int CClientGameobj::SetNudgeVec(Vector const&) { return -3; }                          // 0053a950
+int CClientGameobj::SetStrafeDir(StrafeDir) { return -3; }                             // 0053a950
+int CClientGameobj::SetFormationLeader(IObjRW*) { return -8; }                         // 0053a900
+int CClientGameobj::SetFormationOffset(Vector const&) { return -8; }                   // 0053a900
+int CClientGameobj::AddFormationFollower(IObjRW*) { return -8; }                       // 0053a900
+int CClientGameobj::RemoveFormationFollower(IObjRW*) { return -8; }                    // 0053a900
+int CClientGameobj::GetFormationFollowerCount() { return 0; }                         // 004b5010
+int CClientGameobj::SetFollowLeader(IObjRW*) { return -8; }                            // 0053a900
+int CClientGameobj::SetFollowOffset(Vector const&) { return -8; }                      // 0053a900
+int CClientGameobj::AddFollowFollower(IObjRW*) { return -8; }                          // 0053a900
+int CClientGameobj::RemoveFollowFollower(IObjRW*) { return -8; }                       // 0053a900
+int CClientGameobj::FireWeapons(unsigned short const*, unsigned, Vector const*, int) { return -3; }  // 0053a920
+int CClientGameobj::JettisonCargo(unsigned short, int, int) { return -3; }                     // 0053a910
+int CClientGameobj::TractorAll(unsigned short const*, std::vector<IObjRW*> const&, int) { return -3; }  // 0053a910
+int CClientGameobj::TractorSingle(unsigned short const*, IObjRW*, int) { return -3; }          // 0053a910
+int CClientGameobj::SetGunTarget(unsigned short const*, IObjRW*, unsigned short, int) { return -3; }  // 0053a920
+int CClientGameobj::SetTarget(IObjRW*, unsigned short, int) { return -3; }              // 0053a910
+int CClientGameobj::ToggleItem(unsigned short const*, bool, int) { return -3; }             // 0053a910
+int CClientGameobj::ToggleCruise(bool, bool, int) { return -3; }                              // 0053a910
+int CClientGameobj::ToggleThrusters(bool, int) { return -3; }                                    // 0053a940
+int CClientGameobj::UseItem(unsigned short, unsigned, int) { return -3; }                // 0053a910
+int CClientGameobj::RequestEvent(int, unsigned const*, unsigned const*, int, CRequestCB*) { return -3; }  // 0053a8f0
+int CClientGameobj::RequestCancel(int, unsigned const*, int) { return -3; }                    // 0053a910
+int CClientGameobj::GoTradelane(IObjInspect const*, IObjInspect const*, bool, float) { return -3; }  // 0053a920
+int CClientGameobj::StopTradelane() { return -3; }                                      // 0053a930
+int CClientGameobj::Slot6C(int, int) { return -3; }                                     // 0053a940
+int CClientGameobj::LaunchComplete(unsigned) { return -3; }                             // 0053a950
+int CClientGameobj::JumpInComplete(unsigned) { return -3; }                            // 0053a950
 
 // ===========================================================================
 // Simple
 // ===========================================================================
 
-FClientSimpleGameobj::FClientSimpleGameobj(EClientGameobjKind Kind)
-    : FClientGameobj(Kind)
+CClientSimpleGameobj::CClientSimpleGameobj(ClientGameobjKind kind)
+    : CClientGameobj(kind)
 {
     // FUN_00547440
-    bWatchListed = 0;
+    m_WatchListed = 0;
 }
 
-FClientSimpleGameobj::~FClientSimpleGameobj()
+CClientSimpleGameobj::~CClientSimpleGameobj()
 {
     // FUN_00547470 -> thunk_FUN_005394b0: nothing of Simple's own.
 }
 
-void FClientSimpleGameobj::ApplyDamageList(DamageList const& Damage)
+void CClientSimpleGameobj::ApplyDamageList(DamageList const& damage)
 {
     // FUN_005474a0: multiplayer only. Every entry of the list whose sub-object is the root
     // sets the CSimple's hit points; no null test on the narrowed object.
     if (SinglePlayer())
         return;
-    for (std::list<DamageEntry>::const_iterator It = Damage.Entries.begin();
-         It != Damage.Entries.end(); ++It)
+    for (std::list<DamageEntry>::const_iterator it = damage.m_Entries.begin();
+         it != damage.m_Entries.end(); ++it)
     {
-        if (It->SubObjId != SUBOBJ_ID_ROOT)
+        if (it->m_SubObjID != SUBOBJ_ID_ROOT)
             continue;
-        ObjectCast<CSimple>(Object, CObject::ClassSimple)->set_hit_pts(It->HitPts);
+        ObjectCast<CSimple>(m_Object, CObject::CLASS_SIMPLE)->SetHitPts(it->m_HitPts);
     }
 }
 
-void FClientSimpleGameobj::Destroy(int DestroyType)
+void CClientSimpleGameobj::Destroy(int destroyType)
 {
     // FUN_00547500: no null test on the narrowed object.
-    ObjectCast<CSimple>(Object, CObject::ClassSimple)->set_hit_pts(0.0f);
-    FClientGameobj::Destroy(DestroyType);
+    ObjectCast<CSimple>(m_Object, CObject::CLASS_SIMPLE)->SetHitPts(0.0f);
+    CClientGameobj::Destroy(destroyType);
 }
 
-unsigned FClientSimpleGameobj::GetTypeBits() const
+unsigned CClientSimpleGameobj::GetTypeBits() const
 {
     // LAB_00547530: the CSimple's +0xe0, no null test.
-    return ObjectCast<CSimple>(Object, CObject::ClassSimple)->TypeBits;
+    return ObjectCast<CSimple>(m_Object, CObject::CLASS_SIMPLE)->m_TypeBits;
 }
 
-void FClientSimpleGameobj::SetWatchListed(int Unused, int bWatch)
+void CClientSimpleGameobj::SetWatchListed(int unused, int watch)
 {
     // FUN_00547550: the first argument is never read.
-    (void)Unused;
-    bool const bOn = (bWatch == 1);
-    bWatchListed = bOn ? 1 : 0;
-    if (bOn)
+    (void)unused;
+    bool const on = (watch == 1);
+    m_WatchListed = on ? 1 : 0;
+    if (on)
         GameobjWatchListAdd(this);
     else
         GameobjWatchListRemove(this);
 }
 
-void ExplosionArchAddRef(Archetype::Explosion const* Expl)
+void ExplosionArchAddRef(Archetype::Explosion const* expl)
 {
     // FUN_00536100. The effect entries are a std::list at +0x24 in retail; the port keeps a
     // vector. Innards debris ids are the vector at +0x44.
-    if (Expl == nullptr)
+    if (expl == nullptr)
         return;
-    for (size_t Index = 0; Index < Expl->Effects.size(); ++Index)
+    for (size_t index = 0; index < expl->m_Effects.size(); ++index)
     {
-        FEffectArch* const Fx = FindEffectArch(&Expl->Effects[Index].Fx.Id);
-        if (Fx != nullptr)
-            Fx->AddRef(1);
+        EffectArch* const fx = FindEffectArch(&expl->m_Effects[index].fx.m_ID);
+        if (fx != nullptr)
+            fx->AddRef(1);
     }
-    for (size_t Index = 0; Index < Expl->InnardsDebrisObjects.size(); ++Index)
+    for (size_t index = 0; index < expl->m_InnardsDebrisObjects.size(); ++index)
     {
-        Archetype::Root* const Simple = Archetype::GetSimple(Expl->InnardsDebrisObjects[Index]);
-        if (Simple != nullptr)
-            Simple->load();
+        Archetype::CRootArchetype* const simple = Archetype::GetSimple(expl->m_InnardsDebrisObjects[index]);
+        if (simple != nullptr)
+            simple->Load();
     }
 }
 
-void ExplosionArchRelease(Archetype::Explosion const* Expl)
+void ExplosionArchRelease(Archetype::Explosion const* expl)
 {
     // FUN_00536170. Archetype::Root::Release is the Common import, not a virtual call.
-    if (Expl == nullptr)
+    if (expl == nullptr)
         return;
-    for (size_t Index = 0; Index < Expl->Effects.size(); ++Index)
+    for (size_t index = 0; index < expl->m_Effects.size(); ++index)
     {
-        FEffectArch* const Fx = FindEffectArch(&Expl->Effects[Index].Fx.Id);
-        if (Fx != nullptr)
-            Fx->Release();
+        EffectArch* const fx = FindEffectArch(&expl->m_Effects[index].fx.m_ID);
+        if (fx != nullptr)
+            fx->Release();
     }
-    for (size_t Index = 0; Index < Expl->InnardsDebrisObjects.size(); ++Index)
+    for (size_t index = 0; index < expl->m_InnardsDebrisObjects.size(); ++index)
     {
-        Archetype::Root* const Simple = Archetype::GetSimple(Expl->InnardsDebrisObjects[Index]);
-        if (Simple != nullptr)
-            Simple->Release();
+        Archetype::CRootArchetype* const simple = Archetype::GetSimple(expl->m_InnardsDebrisObjects[index]);
+        if (simple != nullptr)
+            simple->Release();
     }
 }

@@ -12,7 +12,7 @@
 #include "Core/globals.h"
 #include "Common/Graphics/screen_quad_state.h"
 #include "Interface/win3d_immediate.h"
-#include "Interface/win3d_renderables.h"   // ImeFocusDrawPass
+#include "Interface/win3d_renderables.h"   // IMEFocusDrawPass
 
 #include "DALib.h"
 #include "dacom.h"
@@ -23,224 +23,224 @@
 
 namespace
 {
-    IFont* G_ConfirmPlayerFont = nullptr; // DAT_0067a4a0
+    IFont* g_ConfirmPlayerFont = nullptr; // DAT_0067a4a0
     // DAT_0067a4a4.
-    ClientIMEFocus* G_ClientImeFocus = nullptr;
+    CClientIMEFocus* g_ClientIMEFocus = nullptr;
     // DAT_0067a480 / DAT_0067a484 -- set by static initializers LAB_00563ad0 / LAB_00563ab0.
-    unsigned long G_ImeBackgroundKey = DACOM_CRC::GetCRC32("IMEbkground");
-    unsigned long G_ImeTextKey = DACOM_CRC::GetCRC32("IMEtext");
+    unsigned long g_IMEBackgroundKey = DACOM_CRC::GetCRC32("IMEbkground");
+    unsigned long g_IMETextKey = DACOM_CRC::GetCRC32("IMEtext");
 
     // FUN_00417790 (cdecl) -- swaps DAT_00616670; no null test on OutPrev.
-    void SwapFontAtlasMaterialKey(unsigned* OutPrev, unsigned NewKey)
+    void SwapFontAtlasMaterialKey(unsigned* outPrev, unsigned newKey)
     {
-        unsigned const Prev = FontAtlasMaterialKey();
-        FontAtlasSetMaterialKey(NewKey);
-        *OutPrev = Prev;
+        unsigned const prev = FontAtlasMaterialKey();
+        FontAtlasSetMaterialKey(newKey);
+        *outPrev = prev;
     }
 
     // DrawTextW's AARRGGBB -> the byte order FontAtlasSetDrawColor takes.
-    unsigned PackDrawColorBytes(unsigned Color)
+    unsigned PackDrawColorBytes(unsigned color)
     {
-        unsigned char Bytes[4];
-        Bytes[0] = (unsigned char)((Color >> 16) & 0xff);
-        Bytes[1] = (unsigned char)((Color >> 8) & 0xff);
-        Bytes[2] = (unsigned char)(Color & 0xff);
-        Bytes[3] = (unsigned char)((Color >> 24) & 0xff);
-        unsigned Packed = 0;
-        Packed |= (unsigned)Bytes[0];
-        Packed |= (unsigned)Bytes[1] << 8;
-        Packed |= (unsigned)Bytes[2] << 16;
-        Packed |= (unsigned)Bytes[3] << 24;
-        return Packed;
+        unsigned char bytes[4];
+        bytes[0] = (unsigned char)((color >> 16) & 0xff);
+        bytes[1] = (unsigned char)((color >> 8) & 0xff);
+        bytes[2] = (unsigned char)(color & 0xff);
+        bytes[3] = (unsigned char)((color >> 24) & 0xff);
+        unsigned packed = 0;
+        packed |= (unsigned)bytes[0];
+        packed |= (unsigned)bytes[1] << 8;
+        packed |= (unsigned)bytes[2] << 16;
+        packed |= (unsigned)bytes[3] << 24;
+        return packed;
     }
 }
 
 IFont* ClientConfirmPlayerFont()
 {
-    if (G_ConfirmPlayerFont == nullptr)
-        G_ConfirmPlayerFont = FindMenuFontImp("ConfirmPlayerText");
-    return G_ConfirmPlayerFont;
+    if (g_ConfirmPlayerFont == nullptr)
+        g_ConfirmPlayerFont = FindMenuFontImp("ConfirmPlayerText");
+    return g_ConfirmPlayerFont;
 }
 
-unsigned long ClientImeBackgroundKey()
+unsigned long ClientIMEBackgroundKey()
 {
-    return G_ImeBackgroundKey;
+    return g_IMEBackgroundKey;
 }
 
-unsigned long ClientImeTextKey()
+unsigned long ClientIMETextKey()
 {
-    return G_ImeTextKey;
+    return g_IMETextKey;
 }
 
-void ClientImeSwapFontMaterialKey(unsigned* OutPrev, unsigned NewKey)
+void ClientIMESwapFontMaterialKey(unsigned* outPrev, unsigned newKey)
 {
-    SwapFontAtlasMaterialKey(OutPrev, NewKey);
+    SwapFontAtlasMaterialKey(outPrev, newKey);
 }
 
-void ImeFocusDrawPass()
+void IMEFocusDrawPass()
 {
     // FUN_00563af0 (cdecl). Sole caller: the tail of Win3D's draw-all.
-    IMEFocus* const Focus = IMEFocus::GetSingleton();
-    if (Focus == nullptr)
+    IMEFocus* const focus = IMEFocus::GetSingleton();
+    if (focus == nullptr)
         return;
-    if (Focus->NumInputBoxes() == 0)
+    if (focus->NumInputBoxes() == 0)
         return;
 
     // Retail's glMatrixMode(0x1701) here is an empty stub.
     Win3DPushProjection();
     Win3DSetOrtho2D();
 
-    int SavedStage0Type10 = 0;
-    int SavedStage0Type11 = 0;
-    DALib::g_Pipeline->GetTextureStageState(0, D3DTSS_MAGFILTER, &SavedStage0Type10);
-    DALib::g_Pipeline->GetTextureStageState(0, D3DTSS_MINFILTER, &SavedStage0Type11);
+    int savedStage0Type10 = 0;
+    int savedStage0Type11 = 0;
+    DALib::g_Pipeline->GetTextureStageState(0, D3DTSS_MAGFILTER, &savedStage0Type10);
+    DALib::g_Pipeline->GetTextureStageState(0, D3DTSS_MINFILTER, &savedStage0Type11);
     DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_MAGFILTER, D3DTEXF_POINT);
     DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_MINFILTER, D3DTEXF_POINT);
 
-    FScreenQuadRenderStateSaver const SaverA(DALib::g_Pipeline, 0x17, 8);
-    FScreenQuadRenderStateSaver const SaverB(DALib::g_Pipeline, 0xe, 0);
+    ScreenQuadRenderStateSaver const saverA(DALib::g_Pipeline, 0x17, 8);
+    ScreenQuadRenderStateSaver const saverB(DALib::g_Pipeline, 0xe, 0);
 
-    Win3DDisable(kWin3DCullFace);
+    Win3DDisable(WIN3D_CULL_FACE);
 
-    Focus->Draw(nullptr);
+    focus->Draw(nullptr);
 
-    ScreenQuadFlush(DALib::g_Pipeline, G_ImeBackgroundKey);
-    ScreenQuadFlush(DALib::g_Pipeline, G_ImeTextKey);
+    ScreenQuadFlush(DALib::g_Pipeline, g_IMEBackgroundKey);
+    ScreenQuadFlush(DALib::g_Pipeline, g_IMETextKey);
 
-    DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_MAGFILTER, SavedStage0Type10);
-    DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_MINFILTER, SavedStage0Type11);
+    DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_MAGFILTER, savedStage0Type10);
+    DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_MINFILTER, savedStage0Type11);
 
-    Win3DEnable(kWin3DCullFace);
+    Win3DEnable(WIN3D_CULL_FACE);
 
     // The savers restore 0xe, then 0x17, after the projection pop.
     Win3DPopProjection();
 }
 
-ClientIMEFocus::ClientIMEFocus(HWND Hwnd)
-    : IMEFocus(Hwnd)
-    , ConfirmText(nullptr)
+CClientIMEFocus::CClientIMEFocus(HWND hwnd)
+    : IMEFocus(hwnd)
+    , m_ConfirmText(nullptr)
 {
     // Inlined into FUN_00564060. Retail tests neither the new object nor the font.
-    ConfirmText = new FontStringChild();
-    ConfirmText->BindFont(ClientConfirmPlayerFont());
-    ConfirmText->SetShadow(0);
+    m_ConfirmText = new CFontStringChild();
+    m_ConfirmText->BindFont(ClientConfirmPlayerFont());
+    m_ConfirmText->SetShadow(0);
 }
 
-ClientIMEFocus::~ClientIMEFocus()
+CClientIMEFocus::~CClientIMEFocus()
 {
     // FUN_00564170.
-    if (ConfirmText != nullptr)
+    if (m_ConfirmText != nullptr)
     {
-        ConfirmText->Release();
-        ConfirmText = nullptr;
+        m_ConfirmText->Release();
+        m_ConfirmText = nullptr;
     }
 }
 
-void ClientIMEFocus::DrawRect(int X1, int Y1, int X2, int Y2, DWORD Color)
+void CClientIMEFocus::DrawRect(int x1, int y1, int x2, int y2, DWORD color)
 {
     // LAB_00563e70 (RET 0x14; `this` is not read). The focused box is an FLImeInputBox; the x
     // extents move left by the width of its composition string (+0x9c).
-    IMEInputBox* Box = GetFocus();
-    FontStringChild* SizeProbe = static_cast<FLImeInputBox*>(Box)->CompositionString;
-    int SizeWH[2];
-    SizeProbe->GetSize(SizeWH);
-    int const Left = X1 - SizeWH[0];
-    int const Right = X2 - SizeWH[0];
+    IMEInputBox* box = GetFocus();
+    CFontStringChild* sizeProbe = static_cast<CFLIMEInputBox*>(box)->m_CompositionString;
+    int sizeWH[2];
+    sizeProbe->GetSize(sizeWH);
+    int const left = x1 - sizeWH[0];
+    int const right = x2 - sizeWH[0];
 
-    ScreenQuadSetMaterialKey(G_ImeBackgroundKey);
+    ScreenQuadSetMaterialKey(g_IMEBackgroundKey);
 
-    float Fx0 = (float)Left;
-    float Fy0 = (float)Y1;
-    float Fx1 = (float)Right;
-    float Fy1 = (float)Y2;
-    float U0 = 0.0f;
-    float V0 = 0.0f;
-    float U1 = 1.0f;
-    float V1 = 1.0f;
+    float fx0 = (float)left;
+    float fy0 = (float)y1;
+    float fx1 = (float)right;
+    float fy1 = (float)y2;
+    float u0 = 0.0f;
+    float v0 = 0.0f;
+    float u1 = 1.0f;
+    float v1 = 1.0f;
 
     // Both spans are computed before the x clip.
-    float const SpanX = (float)((double)Fx1 - Fx0 + 1.0);
-    float const SpanY = (float)((double)Fy1 - Fy0 + 1.0);
-    if (ScreenQuadClip1D(&Fx0, &Fx1, &U0, &U1, 0.0f,
-                         (float)((int)G_RenderSurfaceWidth - 1),
-                         SpanX) == 0)
+    float const spanX = (float)((double)fx1 - fx0 + 1.0);
+    float const spanY = (float)((double)fy1 - fy0 + 1.0);
+    if (ScreenQuadClip1D(&fx0, &fx1, &u0, &u1, 0.0f,
+                         (float)((int)g_RenderSurfaceWidth - 1),
+                         spanX) == 0)
         return;
-    if (ScreenQuadClip1D(&Fy0, &Fy1, &V0, &V1, 0.0f,
-                         (float)((int)G_RenderSurfaceHeight - 1),
-                         SpanY) == 0)
+    if (ScreenQuadClip1D(&fy0, &fy1, &v0, &v1, 0.0f,
+                         (float)((int)g_RenderSurfaceHeight - 1),
+                         spanY) == 0)
         return;
 
-    ScreenQuadBeginBatchFrame(G_ScreenQuadDefaultFrame, 0, true);
-    FScreenQuadRecord Record;
-    Record.X0 = Fx0;
-    Record.Y0 = Fy0;
-    Record.X1 = Fx1;
-    Record.Y1 = Fy1;
-    Record.DepthA = 1.0f;
-    Record.DepthB = 1.0f;
-    Record.U0 = U0;
-    Record.V0 = V0;
-    Record.U1 = U1;
-    Record.V1 = V1;
-    Record.ColorBits = Color;
-    ScreenQuadAppendRecord(Record);
+    ScreenQuadBeginBatchFrame(g_ScreenQuadDefaultFrame, 0, true);
+    ScreenQuadRecord record;
+    record.x0 = fx0;
+    record.y0 = fy0;
+    record.x1 = fx1;
+    record.y1 = fy1;
+    record.depthA = 1.0f;
+    record.depthB = 1.0f;
+    record.u0 = u0;
+    record.v0 = v0;
+    record.u1 = u1;
+    record.v1 = v1;
+    record.colorBits = color;
+    ScreenQuadAppendRecord(record);
 }
 
-void ClientIMEFocus::DrawTextW(const wchar_t* Text, unsigned Color, void* Layout,
-                               unsigned Count)
+void CClientIMEFocus::DrawTextW(const wchar_t* text, unsigned color, void* layout,
+                               unsigned count)
 {
     // LAB_00563cf0 -- a triangle fan over the 0x20-byte layout entries, then the text centred on
     // the first entry.
-    float* const Entries = static_cast<float*>(Layout);
+    float* const entries = static_cast<float*>(layout);
 
-    Win3DBegin(kWin3DTriangleFan);
-    Win3DVertex3f(Entries[0], Entries[1], 0.0f);
+    Win3DBegin(WIN3D_TRIANGLE_FAN);
+    Win3DVertex3f(entries[0], entries[1], 0.0f);
 
-    if (Count > 1)
+    if (count > 1)
     {
-        unsigned char* const Base = static_cast<unsigned char*>(Layout);
-        for (unsigned Index = 1; Index < Count; ++Index)
+        unsigned char* const base = static_cast<unsigned char*>(layout);
+        for (unsigned index = 1; index < count; ++index)
         {
-            unsigned char* const Entry = Base + (Index << 5);
+            unsigned char* const entry = base + (index << 5);
             // The entry's AARRGGBB dword at +0x10: R (+0x12), G (+0x11), B (+0x10).
-            Win3DColor3ub(Entry[0x12], Entry[0x11], Entry[0x10]);
+            Win3DColor3Ub(entry[0x12], entry[0x11], entry[0x10]);
 
-            float* const Cur = reinterpret_cast<float*>(Entry);
-            Win3DVertex3f(Cur[0], Cur[1], 0.0f);
+            float* const cur = reinterpret_cast<float*>(entry);
+            Win3DVertex3f(cur[0], cur[1], 0.0f);
 
-            unsigned NextIdx = (Index == Count - 1) ? 1u : (Index + 1);
-            float* const Next = reinterpret_cast<float*>(Base + (NextIdx << 5));
-            Win3DVertex3f(Next[0], Next[1], 0.0f);
+            unsigned nextIdx = (index == count - 1) ? 1u : (index + 1);
+            float* const next = reinterpret_cast<float*>(base + (nextIdx << 5));
+            Win3DVertex3f(next[0], next[1], 0.0f);
         }
     }
 
     Win3DEnd();
 
-    unsigned PrevMat = 0;
-    SwapFontAtlasMaterialKey(&PrevMat, (unsigned)G_ImeTextKey);
+    unsigned prevMat = 0;
+    SwapFontAtlasMaterialKey(&prevMat, (unsigned)g_IMETextKey);
 
-    int PosX = (int)Entries[0];
-    int PosY = (int)Entries[1];
-    FontAtlasSetDrawColor(PackDrawColorBytes(Color));
+    int posX = (int)entries[0];
+    int posY = (int)entries[1];
+    FontAtlasSetDrawColor(PackDrawColorBytes(color));
 
-    ConfirmText->SetText(Text);
-    int SizeWH[2];
-    ConfirmText->GetSize(SizeWH);
+    m_ConfirmText->SetText(text);
+    int sizeWH[2];
+    m_ConfirmText->GetSize(sizeWH);
 
     // Retail converts the origin as unsigned, so a negative result becomes a large positive
     // float. Paint reads only x and y.
-    unsigned const OriginXBits =
-        (unsigned)PosX - ((unsigned)SizeWH[0] >> 1);
-    unsigned const OriginYBits =
-        (unsigned)PosY - ((unsigned)SizeWH[1] >> 1);
-    FFontStringDrawOrigin Origin;
-    Origin.X = (float)(double)OriginXBits;
-    Origin.Y = (float)(double)OriginYBits;
-    Origin.Scale = 0.0f;
-    ConfirmText->Paint(&Origin, 0.0f, 0.0f);
+    unsigned const originXBits =
+        (unsigned)posX - ((unsigned)sizeWH[0] >> 1);
+    unsigned const originYBits =
+        (unsigned)posY - ((unsigned)sizeWH[1] >> 1);
+    FontStringDrawOrigin origin;
+    origin.m_X = (float)(double)originXBits;
+    origin.m_Y = (float)(double)originYBits;
+    origin.m_Scale = 0.0f;
+    m_ConfirmText->Paint(&origin, 0.0f, 0.0f);
 
-    unsigned Discard = 0;
-    SwapFontAtlasMaterialKey(&Discard, PrevMat);
+    unsigned discard = 0;
+    SwapFontAtlasMaterialKey(&discard, prevMat);
 }
 
 IMEFocus* EnsureClientIMEFocus()
@@ -248,26 +248,26 @@ IMEFocus* EnsureClientIMEFocus()
     // On a failed load the current singleton is returned. The handle is never freed (the exe
     // also imports the DLL).
     if (LoadLibraryA("ImeUi.dll") == nullptr)
-        return G_ClientImeFocus;
+        return g_ClientIMEFocus;
 
-    ClientIMEFocus* Focus = new ClientIMEFocus(g_client.window);
+    CClientIMEFocus* focus = new CClientIMEFocus(g_Client.window);
     // Stored before the check.
-    G_ClientImeFocus = Focus;
+    g_ClientIMEFocus = focus;
 
     // IMEFocus byte +0x17.
-    if (!Focus->IsImeAvailable())
+    if (!focus->IsIMEAvailable())
     {
-        delete Focus;
-        G_ClientImeFocus = nullptr;
+        delete focus;
+        g_ClientIMEFocus = nullptr;
         return nullptr;
     }
-    return Focus;
+    return focus;
 }
 
 void ReleaseClientIMEFocus()
 {
     // FUN_005641d0.
-    if (G_ClientImeFocus != nullptr)
-        delete G_ClientImeFocus;
-    G_ClientImeFocus = nullptr;
+    if (g_ClientIMEFocus != nullptr)
+        delete g_ClientIMEFocus;
+    g_ClientIMEFocus = nullptr;
 }

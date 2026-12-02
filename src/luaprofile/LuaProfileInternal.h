@@ -10,37 +10,37 @@
 
 #include "luaprofile.h"
 
-static const unsigned long kLuaObjectSize = 0x28;
-static const unsigned long kAggDescSize = 0x14;
-static const unsigned long kFactorySize = 0xC;
-static const unsigned int kRegisterPriority = 0x40000000;
+static const unsigned long LUA_OBJECT_SIZE = 0x28;
+static const unsigned long AGG_DESC_SIZE = 0x14;
+static const unsigned long FACTORY_SIZE = 0xC;
+static const unsigned int REGISTER_PRIORITY = 0x40000000;
 
-static const char kComponentName[] = "ILua";
-static const unsigned int kIidComponentFactoryBytes = 23;
+static const char g_ComponentName[] = "ILua";
+static const unsigned int IID_COMPONENT_FACTORY_BYTES = 23;
 
-static const char kInnerILua[] = "ILua";
-static const char kInnerProfileParser[] = "IProfileParser";
-static const char kInnerAggregate[] = "IAggregateComponent";
+static const char g_InnerILua[] = "ILua";
+static const char g_InnerProfileParser[] = "IProfileParser";
+static const char g_InnerAggregate[] = "IAggregateComponent";
 
-// AGGDESC size 0x14 overlay. Same offsets as dacom.h FAGGDESC14; +8 is outer
+// AGGDESC size 0x14 overlay. Same offsets as dacom.h Faggdesc14; +8 is outer
 // IUnknown* (not an IID string). +0x10 Extra is not read.
 struct FLuaAggDesc
 {
-    unsigned long Size;
-    const char* Name;
-    IDAComponent* Outer;
-    IDAComponent** InnerOut;
-    void* Extra;
+    unsigned long size;
+    const char* name;
+    IDAComponent* outer;
+    IDAComponent** innerOut;
+    void* extra;
 };
 
-static_assert(sizeof(FLuaAggDesc) == kAggDescSize, "retail AGGDESC size 0x14");
-static_assert(sizeof(Iids::ComponentFactory) == kIidComponentFactoryBytes, "cmpsb ECX=0x17");
-static_assert(sizeof(kComponentName) == 5, "ILua + NUL");
+static_assert(sizeof(FLuaAggDesc) == AGG_DESC_SIZE, "retail AGGDESC size 0x14");
+static_assert(sizeof(Iids::g_ComponentFactory) == IID_COMPONENT_FACTORY_BYTES, "cmpsb ECX=0x17");
+static_assert(sizeof(g_ComponentName) == 5, "ILua + NUL");
 
-struct FSectionHandle
+struct SectionHandle
 {
-    FSectionHandle* Next;
-    int LuaRef;
+    SectionHandle* next;
+    int luaRef;
 };
 
-static_assert(sizeof(FSectionHandle) == 8, "section handle extent");
+static_assert(sizeof(SectionHandle) == 8, "section handle extent");

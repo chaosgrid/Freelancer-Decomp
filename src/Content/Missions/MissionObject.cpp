@@ -12,25 +12,25 @@
 #include "Core/ContentStaticIds.h"
 #include "Core/ContentDefaultId.h"
 
-#include "Core/ContentInternal.h"    // GContentNextUniqueId (DAT_06fce76c)
+#include "Core/ContentInternal.h"    // g_ContentNextUniqueID (DAT_06fce76c)
 #include "Core/ContentPlayerState.h"
-#include "Guides/Guides.h"             // FContentGuide (mission ship slot +0x68)
-#include "Missions/MissionDialogs.h"     // TU28 GMissionDialogs / FMissionDialog ([Dialog])
-#include "Missions/MissionObjList.h"     // LoadObjList (TU40 FUN_06f25260), FObjListDirective
+#include "Guides/Guides.h"             // CContentGuide (mission ship slot +0x68)
+#include "Missions/MissionDialogs.h"     // TU28 g_MissionDialogs / MissionDialog ([Dialog])
+#include "Missions/MissionObjList.h"     // LoadObjList (TU40 FUN_06f25260), CObjListDirective
 #include "NPCs/PilotPersonalities.h" // GetPilotPersonality (FUN_06f3e020)
-#include "SpaceSupport/SpacePaths.h"         // BuildNnPath (TU53 FUN_06f5ea40)
+#include "SpaceSupport/SpacePaths.h"         // BuildNNPath (TU53 FUN_06f5ea40)
 #include "SpaceSupport/DockQueues.h"         // PlaceFormationBlocks (TU53 FUN_06f66c80)
 #include "Encounters/Formations.h"         // FindFormation (TU31 FUN_06efd1a0)
 #include "NPCs/FactionProps.h"       // GetFactionProps (TU48 FUN_06f50650)
 #include "NPCs/NpcNames.h"           // TU42 NPC names (FUN_06f319b0 / 06f319d0 / 06f31910 / 06f31d40)
 #include "RandomMissions/RandomMissionGen.h"   // FindVoiceProperties (FUN_06fa6e50)
-#include "Encounters/RandomEncounters.h"   // TU31 FRandEncParams / FRandEncPopulator and their factories
+#include "Encounters/RandomEncounters.h"   // TU31 CRandEncParams / CRandEncPopulator and their factories
 #include "Universe/SystemConnections.h"  // TU41 FUN_06f2a240 / FUN_06f2a190 / FUN_06f29c10
-#include "Universe/SystemInfo.h"         // FSystemInfo::SystemId (+0x48)
+#include "Universe/SystemInfo.h"         // CSystemInfo::SystemId (+0x48)
 #include "common_id.h"
 #include "common_ini.h"
 #include "common_misc.h"        // SUBOBJ_ID_NONE
-#include "common_newchar.h"     // pub::StateGraph::get_state_graph
+#include "common_newchar.h"     // pub::m_StateGraph::get_state_graph
 #include "server_pub.h"
 #include "server_controller.h"
 #include "msvcrt_compat.h"
@@ -50,120 +50,120 @@
 namespace
 {
     // LAB_06f0e240.
-    TString<0x30> MakePlayerLabel()
+    FixedString<0x30> MakePlayerLabel()
     {
-        TString<0x30> Label;
-        Label.Data[0] = '\0';
-        Label = "Player";
-        return Label;
+        FixedString<0x30> label;
+        label.data[0] = '\0';
+        label = "Player";
+        return label;
     }
 }
 
 // LAB_06f0e220: DAT_06fd06c4.
-extern unsigned int const GIdLocalObjective = CreateID("LOCAL_OBJECTIVE");
+extern unsigned int const ID_LOCAL_OBJECTIVE = CreateID("LOCAL_OBJECTIVE");
 // LAB_06f0e240: DAT_06fd0690.
-extern TString<0x30> const GPlayerLabel = MakePlayerLabel();
+extern FixedString<0x30> const PLAYER_LABEL = MakePlayerLabel();
 // LAB_06f0e290: DAT_06fd068c.
-extern unsigned int const GIdMissionRandomEncounter = CreateID("Mission_Random_Encounter");
+extern unsigned int const ID_MISSION_RANDOM_ENCOUNTER = CreateID("Mission_Random_Encounter");
 
 // FUN_06f683b0: GetType writes into the first argument's stack slot, hence the seeded Type.
-bool __cdecl IsSpaceObjTypeSet(unsigned int ObjId, FSystemInfo* Unused)
+bool __cdecl IsSpaceObjTypeSet(unsigned int objID, CSystemInfo* unused)
 {
-    (void)Unused;
-    unsigned int Type = ObjId;
-    if (pub::SpaceObj::GetType(ObjId, Type) != 0)
+    (void)unused;
+    unsigned int type = objID;
+    if (pub::SpaceObj::GetType(objID, type) != 0)
         return false;
-    return (Type & OBJ_SOLAR_NO_WAYPOINT_MASK) != 0;
+    return (type & OBJ_SOLAR_NO_WAYPOINT_MASK) != 0;
 }
 
 // FUN_06f0e3e0. The heartbeat interval is 0x3d088889 (1/30 s).
-FMissionObject::FMissionObject(unsigned int const* InControllerId, void const* Parms)
-    : ControllerId(*InControllerId)
-    , PlayerState(nullptr)
-    , PlayerId(0)
-    , Reward(0)
-    , HeartbeatInterval(0.0333333351f)
-    , bTriggerSavePending(0)
-    , bPendingDestroy(0)
-    , bJumpPending(0)
-    , JumpTimer(-1.0f)
-    , MissionType(7)
-    , bDestroyed(0)
-    , ObjectiveResendTimer(0.0f)
+CMissionObject::CMissionObject(unsigned int const* inControllerID, void const* parms)
+    : m_ControllerID(*inControllerID)
+    , m_PlayerState(nullptr)
+    , m_PlayerID(0)
+    , m_Reward(0)
+    , m_HeartbeatInterval(0.0333333351f)
+    , m_TriggerSavePending(0)
+    , m_PendingDestroy(0)
+    , m_JumpPending(0)
+    , m_JumpTimer(-1.0f)
+    , m_MissionType(7)
+    , m_Destroyed(0)
+    , m_ObjectiveResendTimer(0.0f)
     , Field_0x88(0)
-    , JumpDelay(3)
+    , m_JumpDelay(3)
 {
-    (void)Parms;
-    Field_0x38.clear();
-    pub::Controller::SetHeartbeatInterval(ControllerId, HeartbeatInterval);
+    (void)parms;
+    Field_0x38.Clear();
+    pub::Controller::SetHeartbeatInterval(m_ControllerID, m_HeartbeatInterval);
 }
 
 // FUN_06f0e770 -> FUN_06f0ed00. The vtable is reset to 06fb85d8 first, so the slot calls below
 // are this class's bodies; the members' destructors do the rest of the teardown.
-FMissionObject::~FMissionObject()
+CMissionObject::~CMissionObject()
 {
-    RandEncs.clear();
-    while (!Players.empty() && Players.begin()->second != nullptr)
-        FMissionObject::RemovePlayer(FMissionObject::FindPlayer(Players.begin()->second->PlayerId));
+    m_RandEncs.clear();
+    while (!m_Players.empty() && m_Players.begin()->second != nullptr)
+        CMissionObject::RemovePlayer(CMissionObject::FindPlayer(m_Players.begin()->second->m_PlayerID));
     // A jumper out of every system (state not 0) is owned by nobody else.
-    std::list<FMissionJumper>::iterator It = Jumpers.begin();
-    for (; It != Jumpers.end(); ++It)
+    std::list<MissionJumper>::iterator it = m_Jumpers.begin();
+    for (; it != m_Jumpers.end(); ++it)
     {
-        if (It->Npc == nullptr || It->State == JumperInSystem)
+        if (it->npc == nullptr || it->state == JUMPER_IN_SYSTEM)
             continue;
-        delete It->Npc;
-        It->Npc = nullptr;
-        It->State = JumperInSystem;
+        delete it->npc;
+        it->npc = nullptr;
+        it->state = JUMPER_IN_SYSTEM;
     }
 }
 
 // FUN_06f0f100. Slot 21 is vtbl +0x54.
-void FMissionObject::HandleMessage(pub::Controller::EMessage MessageId, void const* MessageParms)
+void CMissionObject::HandleMessage(pub::Controller::Message messageID, void const* messageParms)
 {
-    if (bDestroyed != 0)
+    if (m_Destroyed != 0)
         return;
-    if (bPendingDestroy == 0)
+    if (m_PendingDestroy == 0)
     {
-        HandleMissionMessage(MessageId, MessageParms);
-        if (bPendingDestroy == 0)
+        HandleMissionMessage(messageID, messageParms);
+        if (m_PendingDestroy == 0)
             return;
     }
-    pub::Controller::Destroy(ControllerId);
-    bDestroyed = 1;
+    pub::Controller::Destroy(m_ControllerID);
+    m_Destroyed = 1;
 }
 
 // LAB_06ea1450.
-int FMissionObject::Slot07() { return 0; }
-int FMissionObject::GetTargetSystemId() { return 0; }
-int FMissionObject::GetJumpPreference() { return 0; }
-int FMissionObject::Slot10() { return 0; }
+int CMissionObject::Slot07() { return 0; }
+int CMissionObject::GetTargetSystemID() { return 0; }
+int CMissionObject::GetJumpPreference() { return 0; }
+int CMissionObject::Slot10() { return 0; }
 
 namespace
 {
     // The position triple of a NavMarker (+8..+0x13 of FmtStr::NavMarker).
-    Vector GetMarkerPosition(FmtStr::NavMarker const& Marker)
+    Vector GetMarkerPosition(FmtStr::NavMarker const& marker)
     {
-        return Marker.Position;
+        return marker.position;
     }
 
     // The type 5 objective fields slot 11 writes: +0x38 reputation, +0x3c the connection's
     // system, marker +0x40 the current system, +0x44 = 1, +0x48 the point.
-    void FillPathObjective(FNNObjectiveType5* Objective, int RepInstance, unsigned int GotoSystemId,
-                           unsigned int CurrentSystemId, Vector const& Point)
+    void FillPathObjective(CNNObjectiveType5* objective, int repInstance, unsigned int gotoSystemID,
+                           unsigned int currentSystemID, Vector const& point)
     {
-        Objective->RepInstance = RepInstance;
-        Objective->SystemId = GotoSystemId;
-        Objective->Marker.Position = Point;
-        Objective->Marker.Field04 = 1;
-        Objective->Marker.SystemId = CurrentSystemId;
+        objective->m_RepInstance = repInstance;
+        objective->m_SystemID = gotoSystemID;
+        objective->m_Marker.position = point;
+        objective->m_Marker.field04 = 1;
+        objective->m_Marker.systemID = currentSystemID;
     }
 
     // One axis of the slot 11 "leg unchanged" test against 1.0f (DAT_06fb5810) in x87
     // precision; only "<=" counts as close (unordered does not).
-    bool IsAxisClose(float Point, float Marker)
+    bool IsAxisClose(float point, float marker)
     {
-        double const Delta = (double)Point - (double)Marker;
-        return Delta * Delta <= 1.0;
+        double const delta = (double)point - (double)marker;
+        return delta * delta <= 1.0;
     }
 }
 
@@ -171,777 +171,777 @@ namespace
 // connection (FUN_06f2a240) when Target is set and that succeeds. A kind 0 leg's first
 // objective takes FirstType/FirstIds on the first leg, LegType/LegIds after; a leg of any
 // other kind keeps the default objective.
-bool FMissionObject::BuildPathObjectives(FSystemInfo* System, std::list<FNnPathLeg>* Legs,
-                                         FMissionObjectiveList* List, int FirstIds, int LegIds,
-                                         int TargetIds, unsigned int TargetObjectId, int FirstType,
-                                         int LegType, int TargetType,
-                                         std::list<FMissionObjective*>::iterator const* Where)
+bool CMissionObject::BuildPathObjectives(CSystemInfo* system, std::list<NNPathLeg>* legs,
+                                         MissionObjectiveList* list, int firstIDs, int legIDs,
+                                         int targetIDs, unsigned int targetObjectID, int firstType,
+                                         int legType, int targetType,
+                                         std::list<CMissionObjective*>::iterator const* where)
 {
-    std::list<FMissionObjective*>& Nodes = List->Objectives;
-    std::list<FMissionObjective*>::iterator First = Nodes.begin();
-    for (; First != Nodes.end(); ++First)
+    std::list<CMissionObjective*>& nodes = list->m_Objectives;
+    std::list<CMissionObjective*>::iterator first = nodes.begin();
+    for (; first != nodes.end(); ++first)
     {
-        if ((*First)->GetType() == NNOBJ_TYPE5)
+        if ((*first)->GetType() == NNOBJ_TYPE5)
             break;
     }
 
-    if (Legs->size() == 0)
+    if (legs->size() == 0)
     {
-        if (First == Nodes.end())
+        if (first == nodes.end())
             return false;
-        std::list<FMissionObjective*>::iterator RunEnd = First;
-        while (RunEnd != Nodes.end() && (*RunEnd)->GetType() == NNOBJ_TYPE5)
-            ++RunEnd;
-        List->EraseRange(First, RunEnd);
+        std::list<CMissionObjective*>::iterator runEnd = first;
+        while (runEnd != nodes.end() && (*runEnd)->GetType() == NNOBJ_TYPE5)
+            ++runEnd;
+        list->EraseRange(first, runEnd);
         return true;
     }
 
-    if (First != Nodes.end() && (*First)->GetType() == NNOBJ_TYPE5)
+    if (first != nodes.end() && (*first)->GetType() == NNOBJ_TYPE5)
     {
-        FNnPathLeg const& FirstLeg = Legs->front();
-        Vector const& Point = FirstLeg.Kind == kNnPathLegFlight ? FirstLeg.PointB : FirstLeg.PointA;
-        Vector const MarkerPosition =
-            GetMarkerPosition(static_cast<FNNObjectiveType5*>(*First)->Marker);
-        if (IsAxisClose(Point.x, MarkerPosition.x) && IsAxisClose(Point.y, MarkerPosition.y) &&
-            IsAxisClose(Point.z, MarkerPosition.z))
+        NNPathLeg const& firstLeg = legs->front();
+        Vector const& point = firstLeg.kind == NN_PATH_LEG_FLIGHT ? firstLeg.pointB : firstLeg.pointA;
+        Vector const markerPosition =
+            GetMarkerPosition(static_cast<CNNObjectiveType5*>(*first)->m_Marker);
+        if (IsAxisClose(point.x, markerPosition.x) && IsAxisClose(point.y, markerPosition.y) &&
+            IsAxisClose(point.z, markerPosition.z))
         {
             return false;
         }
-        std::list<FMissionObjective*>::iterator RunEnd = First;
-        while (RunEnd != Nodes.end() && (*RunEnd)->GetType() == NNOBJ_TYPE5)
-            ++RunEnd;
-        List->EraseRange(First, RunEnd);
+        std::list<CMissionObjective*>::iterator runEnd = first;
+        while (runEnd != nodes.end() && (*runEnd)->GetType() == NNOBJ_TYPE5)
+            ++runEnd;
+        list->EraseRange(first, runEnd);
     }
 
-    std::list<FMissionObjective*>::iterator Ins = Where != nullptr ? *Where : Nodes.begin();
+    std::list<CMissionObjective*>::iterator ins = where != nullptr ? *where : nodes.begin();
 
-    unsigned int GotoSystemId = System->SystemId;
-    if (TargetObjectId != 0)
+    unsigned int gotoSystemID = system->m_SystemID;
+    if (targetObjectID != 0)
     {
-        if (GetConnectionGotoSystem(System->SystemId, TargetObjectId, &GotoSystemId) != 0)
-            GotoSystemId = System->SystemId;
+        if (GetConnectionGotoSystem(system->m_SystemID, targetObjectID, &gotoSystemID) != 0)
+            gotoSystemID = system->m_SystemID;
     }
 
-    std::list<FNnPathLeg>::iterator LegIt = Legs->begin();
-    for (; LegIt != Legs->end(); ++LegIt)
+    std::list<NNPathLeg>::iterator legIt = legs->begin();
+    for (; legIt != legs->end(); ++legIt)
     {
-        FMissionObjective* Created = nullptr;
-        if (CreateMissionObjective(NNOBJ_TYPE5, this, &Created))
-            Nodes.insert(Ins, Created);
-        FNNObjectiveType5* Objective = static_cast<FNNObjectiveType5*>(Created);
+        CMissionObjective* created = nullptr;
+        if (CreateMissionObjective(NNOBJ_TYPE5, this, &created))
+            nodes.insert(ins, created);
+        CNNObjectiveType5* objective = static_cast<CNNObjectiveType5*>(created);
 
-        if (LegIt->Kind == kNnPathLegTradeLane)
+        if (legIt->kind == NN_PATH_LEG_TRADE_LANE)
         {
-            if (LegIt == Legs->begin())
+            if (legIt == legs->begin())
             {
-                Objective->Objective.Type = (unsigned int)FirstType;
-                Objective->Ids = FirstIds;
+                objective->m_Objective.type = (unsigned int)firstType;
+                objective->m_IDs = firstIDs;
             }
             else
             {
-                Objective->Objective.Type = (unsigned int)LegType;
-                Objective->Ids = LegIds;
+                objective->m_Objective.type = (unsigned int)legType;
+                objective->m_IDs = legIDs;
             }
-            int RepA = -1;
-            pub::SpaceObj::GetRep(LegIt->ObjectA, RepA);
-            FillPathObjective(Objective, RepA, GotoSystemId, System->SystemId, LegIt->PointA);
+            int repA = -1;
+            pub::SpaceObj::GetRep(legIt->objectA, repA);
+            FillPathObjective(objective, repA, gotoSystemID, system->m_SystemID, legIt->pointA);
 
-            int RepB = -1;
-            pub::SpaceObj::GetRep(LegIt->ObjectB, RepB);
-            FMissionObjective* CreatedB = nullptr;
-            if (CreateMissionObjective(NNOBJ_TYPE5, this, &CreatedB))
-                Nodes.insert(Ins, CreatedB);
-            FNNObjectiveType5* ObjectiveB = static_cast<FNNObjectiveType5*>(CreatedB);
-            ObjectiveB->Objective.Type = (unsigned int)LegType;
-            ObjectiveB->Ids = LegIds;
-            FillPathObjective(ObjectiveB, RepB, GotoSystemId, System->SystemId, LegIt->PointB);
+            int repB = -1;
+            pub::SpaceObj::GetRep(legIt->objectB, repB);
+            CMissionObjective* createdB = nullptr;
+            if (CreateMissionObjective(NNOBJ_TYPE5, this, &createdB))
+                nodes.insert(ins, createdB);
+            CNNObjectiveType5* objectiveB = static_cast<CNNObjectiveType5*>(createdB);
+            objectiveB->m_Objective.type = (unsigned int)legType;
+            objectiveB->m_IDs = legIDs;
+            FillPathObjective(objectiveB, repB, gotoSystemID, system->m_SystemID, legIt->pointB);
         }
-        else if (LegIt->Kind == kNnPathLegFlight)
+        else if (legIt->kind == NN_PATH_LEG_FLIGHT)
         {
-            int Rep = -1;
-            if (TargetObjectId != 0)
-                pub::SpaceObj::GetRep(TargetObjectId, Rep);
-            Objective->Ids = TargetIds;
-            Objective->Objective.Type = (unsigned int)TargetType;
-            FillPathObjective(Objective, Rep, GotoSystemId, System->SystemId, LegIt->PointB);
+            int rep = -1;
+            if (targetObjectID != 0)
+                pub::SpaceObj::GetRep(targetObjectID, rep);
+            objective->m_IDs = targetIDs;
+            objective->m_Objective.type = (unsigned int)targetType;
+            FillPathObjective(objective, rep, gotoSystemID, system->m_SystemID, legIt->pointB);
         }
     }
     return true;
 }
 
 // LAB_06ea1460.
-bool FMissionObject::FailOnPlayerDeath() { return true; }
+bool CMissionObject::FailOnPlayerDeath() { return true; }
 // LAB_06ea1470.
-bool FMissionObject::FailOnGroupMemberDeath(unsigned int Arg) { (void)Arg; return false; }
-bool FMissionObject::FailOnSoloPlayerDeath() { return true; }
+bool CMissionObject::FailOnGroupMemberDeath(unsigned int arg) { (void)arg; return false; }
+bool CMissionObject::FailOnSoloPlayerDeath() { return true; }
 // LAB_06ea1480.
-bool FMissionObject::FailOnPlayerLeave() { return false; }
-bool FMissionObject::FailOnGroupMemberLeave(unsigned int Arg) { (void)Arg; return false; }
-bool FMissionObject::Slot17() { return true; }
+bool CMissionObject::FailOnPlayerLeave() { return false; }
+bool CMissionObject::FailOnGroupMemberLeave(unsigned int arg) { (void)arg; return false; }
+bool CMissionObject::Slot17() { return true; }
 
 // ---------------------------------------------------------------------------------------
-// FMissionPlayer (vtable 06fb85b8)
+// CMissionPlayer (vtable 06fb85b8)
 // ---------------------------------------------------------------------------------------
 
 // Inlined in FUN_06f1b6d0.
-FMissionPlayer::FMissionPlayer(unsigned int InPlayerId, FMissionObject* InMission)
-    : PlayerId(InPlayerId)
-    , Mission(InMission)
-    , PlayerState(FindContentPlayerState(InPlayerId))
-    , bTradelanePathChecked(0)
-    , bForceResendObjectives(0)
+CMissionPlayer::CMissionPlayer(unsigned int inPlayerID, CMissionObject* inMission)
+    : m_PlayerID(inPlayerID)
+    , m_Mission(inMission)
+    , m_PlayerState(FindContentPlayerState(inPlayerID))
+    , m_TradelanePathChecked(0)
+    , m_ForceResendObjectives(0)
 {
     // After the vtable store.
-    Objectives.Owner = this;
+    m_Objectives.owner = this;
 }
 
 // 06f0e2b0 -> FUN_06f1cd40.
-FMissionPlayer::~FMissionPlayer()
+CMissionPlayer::~CMissionPlayer()
 {
-    SentObjectives.Clear();
+    m_SentObjectives.Clear();
 }
 
 // FUN_06f1d3d0.
-void FMissionPlayer::SetForceResendObjectives(bool bValue)
+void CMissionPlayer::SetForceResendObjectives(bool value)
 {
-    bForceResendObjectives = bValue ? 1 : 0;
-    if (bValue)
+    m_ForceResendObjectives = value ? 1 : 0;
+    if (value)
         return;
-    SentObjectives.Clear();
+    m_SentObjectives.Clear();
 }
 
 // LAB_06f1d420.
-bool FMissionPlayer::GetForceResendObjectives()
+bool CMissionPlayer::GetForceResendObjectives()
 {
-    return bForceResendObjectives != 0;
+    return m_ForceResendObjectives != 0;
 }
 
 // FUN_06f1d110.
-void FMissionPlayer::SendObjectives()
+void CMissionPlayer::SendObjectives()
 {
     // The player's live mission must be this one or none.
-    if (Mission == nullptr)
+    if (m_Mission == nullptr)
         return;
-    if (FindContentPlayerState(Mission->PlayerId) == nullptr)
+    if (FindContentPlayerState(m_Mission->m_PlayerID) == nullptr)
         return;
-    unsigned int LiveMission = PlayerState->LiveMissionId;
-    if (LiveMission != Mission->ControllerId && LiveMission != 0)
+    unsigned int liveMission = m_PlayerState->m_LiveMissionID;
+    if (liveMission != m_Mission->m_ControllerID && liveMission != 0)
         return;
 
-    Mission->ObjectiveResendTimer = 0.0f;
+    m_Mission->m_ObjectiveResendTimer = 0.0f;
 
     // Visible objectives whose BuildDescription succeeds.
-    unsigned int Count = 0;
-    std::list<FMissionObjective*>::iterator It = Objectives.Objectives.begin();
-    for (; It != Objectives.Objectives.end(); ++It)
+    unsigned int count = 0;
+    std::list<CMissionObjective*>::iterator it = m_Objectives.m_Objectives.begin();
+    for (; it != m_Objectives.m_Objectives.end(); ++it)
     {
-        if ((*It)->bHidden != 0)
+        if ((*it)->m_Hidden != 0)
             continue;
-        if ((*It)->BuildDescription())
-            ++Count;
+        if ((*it)->BuildDescription())
+            ++count;
     }
 
-    if (Count == 0)
+    if (count == 0)
     {
-        pub::Player::SetMissionObjectives(PlayerId, Mission->ControllerId, nullptr, 0,
-                                          Mission->MissionTitle, Mission->MissionType,
-                                          Mission->MissionOffer);
+        pub::Player::SetMissionObjectives(m_PlayerID, m_Mission->m_ControllerID, nullptr, 0,
+                                          m_Mission->m_MissionTitle, m_Mission->m_MissionType,
+                                          m_Mission->m_MissionOffer);
         return;
     }
 
     // Element ctor FUN_06f1a5d0 (Type 1). Retail quirk: the fill loop below writes one entry
     // per visible objective without the BuildDescription test, so it would write past the
     // array if a BuildDescription failed above (every override returns true).
-    pub::Player::MissionObjective* Sent = new pub::Player::MissionObjective[Count];
-    for (unsigned int Slot = 0; Slot < Count; ++Slot)
-        Sent[Slot].Type = 1;
-    unsigned int Index = 0;
-    It = Objectives.Objectives.begin();
-    for (; It != Objectives.Objectives.end(); ++It)
+    pub::Player::MissionObjective* sent = new pub::Player::MissionObjective[count];
+    for (unsigned int slot = 0; slot < count; ++slot)
+        sent[slot].type = 1;
+    unsigned int index = 0;
+    it = m_Objectives.m_Objectives.begin();
+    for (; it != m_Objectives.m_Objectives.end(); ++it)
     {
-        FMissionObjective* Objective = *It;
-        if (Objective->bHidden != 0)
+        CMissionObjective* objective = *it;
+        if (objective->m_Hidden != 0)
         {
-            Objective->Index = -1;
+            objective->m_Index = -1;
             continue;
         }
-        if (bForceResendObjectives == 0 && (Objective->Objective.Type & 0x10) != 0)
+        if (m_ForceResendObjectives == 0 && (objective->m_Objective.type & 0x10) != 0)
         {
             // Already sent (IsSame on a kept clone)?
-            bool bKnown = false;
-            std::list<FMissionObjective*>::iterator KeptIt = SentObjectives.Objectives.begin();
-            for (; KeptIt != SentObjectives.Objectives.end(); ++KeptIt)
+            bool known = false;
+            std::list<CMissionObjective*>::iterator keptIt = m_SentObjectives.m_Objectives.begin();
+            for (; keptIt != m_SentObjectives.m_Objectives.end(); ++keptIt)
             {
-                if ((*KeptIt)->IsSame(Objective))
+                if ((*keptIt)->IsSame(objective))
                 {
-                    bKnown = true;
+                    known = true;
                     break;
                 }
             }
-            if (bKnown)
+            if (known)
             {
                 // Clear 0x100 if set; else 0x20, and then 0x40 if set, otherwise 0x10.
-                unsigned int Type = Objective->Objective.Type;
-                if ((Type & 0x100) != 0)
+                unsigned int type = objective->m_Objective.type;
+                if ((type & 0x100) != 0)
                 {
-                    Objective->Objective.Type = Type & ~0x100u;
+                    objective->m_Objective.type = type & ~0x100u;
                 }
                 else
                 {
-                    if ((Type & 0x20) != 0)
-                        Objective->Objective.Type = Type & ~0x20u;
-                    Type = Objective->Objective.Type;
-                    if ((Type & 0x40) != 0)
-                        Objective->Objective.Type = Type & ~0x40u;
+                    if ((type & 0x20) != 0)
+                        objective->m_Objective.type = type & ~0x20u;
+                    type = objective->m_Objective.type;
+                    if ((type & 0x40) != 0)
+                        objective->m_Objective.type = type & ~0x40u;
                     else
-                        Objective->Objective.Type = Type & ~0x10u;
+                        objective->m_Objective.type = type & ~0x10u;
                 }
             }
             else
             {
                 // Keep a clone in +0x28.
-                if ((Objective->Objective.Type & 0x40) != 0)
-                    Objective->Objective.Type = Objective->Objective.Type & ~0x40u;
-                FMissionObjective* Kept = Objective->Clone();
-                SentObjectives.Objectives.push_back(Kept);
+                if ((objective->m_Objective.type & 0x40) != 0)
+                    objective->m_Objective.type = objective->m_Objective.type & ~0x40u;
+                CMissionObjective* kept = objective->Clone();
+                m_SentObjectives.m_Objectives.push_back(kept);
             }
         }
-        if (Objective->Ids == 1)
-            Objective->Objective.Type = (Objective->Objective.Type & 0x80) | 9;
-        Objective->Index = (int)Index;
-        Sent[Index].Type = Objective->Objective.Type;
-        Sent[Index].Description = Objective->Objective.Description;
-        ++Index;
+        if (objective->m_IDs == 1)
+            objective->m_Objective.type = (objective->m_Objective.type & 0x80) | 9;
+        objective->m_Index = (int)index;
+        sent[index].type = objective->m_Objective.type;
+        sent[index].description = objective->m_Objective.description;
+        ++index;
     }
 
-    pub::Player::SetMissionObjectives(PlayerId, Mission->ControllerId, Sent, Count,
-                                      Mission->MissionTitle, Mission->MissionType,
-                                      Mission->MissionOffer);
-    delete[] Sent;
+    pub::Player::SetMissionObjectives(m_PlayerID, m_Mission->m_ControllerID, sent, count,
+                                      m_Mission->m_MissionTitle, m_Mission->m_MissionType,
+                                      m_Mission->m_MissionOffer);
+    delete[] sent;
 }
 
 // FUN_06f1cea0.
-void FMissionPlayer::ClearObjectives()
+void CMissionPlayer::ClearObjectives()
 {
-    Objectives.Clear();
+    m_Objectives.Clear();
 }
 
 // FUN_06f1cee0. The placeholder gets Type 0x89 with no null test. Temp is destroyed before
 // Backup; both delete their elements.
-void FMissionPlayer::SendPlaceholderObjective()
+void CMissionPlayer::SendPlaceholderObjective()
 {
-    FMissionOwnedObjectiveList Backup(Objectives);
-    FMissionOwnedObjectiveList Temp;
+    MissionOwnedObjectiveList backup(m_Objectives);
+    MissionOwnedObjectiveList temp;
 
-    FMissionObjective* Placeholder = nullptr;
-    CreateMissionObjective(NNOBJ_TYPE7, Mission, &Placeholder);
-    if (Placeholder != nullptr)
-        Temp.Objectives.push_back(Placeholder);
-    Placeholder->Objective.Type = 0x89;
+    CMissionObjective* placeholder = nullptr;
+    CreateMissionObjective(NNOBJ_TYPE7, m_Mission, &placeholder);
+    if (placeholder != nullptr)
+        temp.m_Objectives.push_back(placeholder);
+    placeholder->m_Objective.type = 0x89;
 
-    Objectives = Temp;
+    m_Objectives = temp;
     SendObjectives();
-    Objectives = Backup;
+    m_Objectives = backup;
 }
 
 // ---------------------------------------------------------------------------------------
-// FMissionObject player slots
+// CMissionObject player slots
 // ---------------------------------------------------------------------------------------
 
 // FUN_06f1b6d0.
-FMissionPlayer* FMissionObject::GetOrCreatePlayer(unsigned int InPlayerId)
+CMissionPlayer* CMissionObject::GetOrCreatePlayer(unsigned int inPlayerID)
 {
-    std::map<unsigned int, FMissionPlayer*>::iterator It = Players.find(InPlayerId);
-    if (It != Players.end())
-        return It->second;
-    FContentPlayerState* State = FindContentPlayerState(InPlayerId);
-    if (State == nullptr)
+    std::map<unsigned int, CMissionPlayer*>::iterator it = m_Players.find(inPlayerID);
+    if (it != m_Players.end())
+        return it->second;
+    CContentPlayerState* state = FindContentPlayerState(inPlayerID);
+    if (state == nullptr)
         return nullptr;
     // In multiplayer the player must be in a system.
-    if (!pub::SinglePlayer() && State->GetSystemRecord() == nullptr)
+    if (!pub::SinglePlayer() && state->GetSystemRecord() == nullptr)
         return nullptr;
     // new(0x3c).
-    FMissionPlayer* Player = new FMissionPlayer(InPlayerId, this);
-    Players.insert(std::make_pair(InPlayerId, Player));
-    return Player;
+    CMissionPlayer* player = new CMissionPlayer(inPlayerID, this);
+    m_Players.insert(std::make_pair(inPlayerID, player));
+    return player;
 }
 
 // FUN_06f1b830.
-FMissionPlayer* FMissionObject::FindPlayer(unsigned int InPlayerId)
+CMissionPlayer* CMissionObject::FindPlayer(unsigned int inPlayerID)
 {
-    std::map<unsigned int, FMissionPlayer*>::iterator It = Players.find(InPlayerId);
-    if (It == Players.end())
+    std::map<unsigned int, CMissionPlayer*>::iterator it = m_Players.find(inPlayerID);
+    if (it == m_Players.end())
         return nullptr;
-    return It->second;
+    return it->second;
 }
 
 // FUN_06f1b8c0: the now empty list is resent before the record goes.
-void FMissionObject::RemovePlayer(FMissionPlayer* Player)
+void CMissionObject::RemovePlayer(CMissionPlayer* player)
 {
-    if (Player == nullptr)
+    if (player == nullptr)
         return;
-    Player->Objectives.Clear();
-    Player->SendObjectives();
-    Players.erase(Player->PlayerId);
-    delete Player;
+    player->m_Objectives.Clear();
+    player->SendObjectives();
+    m_Players.erase(player->m_PlayerID);
+    delete player;
 }
 
 // FUN_06f1b8a0.
-void FMissionObject::RemovePlayerById(unsigned int InPlayerId)
+void CMissionObject::RemovePlayerByID(unsigned int inPlayerID)
 {
-    RemovePlayer(FindPlayer(InPlayerId));
+    RemovePlayer(FindPlayer(inPlayerID));
 }
 
 // LAB_06f1b890.
-FMissionPlayer* FMissionObject::GetFirstPlayer()
+CMissionPlayer* CMissionObject::GetFirstPlayer()
 {
-    if (Players.empty())
+    if (m_Players.empty())
         return nullptr;
-    return Players.begin()->second;
+    return m_Players.begin()->second;
 }
 
 // FUN_06f0fc40. The +0xd0 loot records are not touched.
-void FMissionObject::EndMission()
+void CMissionObject::EndMission()
 {
-    FMissionPlayer* Player = GetFirstPlayer();
-    while (Player != nullptr)
+    CMissionPlayer* player = GetFirstPlayer();
+    while (player != nullptr)
     {
-        RemovePlayerById(Player->PlayerId);
-        Player = GetFirstPlayer();
+        RemovePlayerByID(player->m_PlayerID);
+        player = GetFirstPlayer();
     }
-    MissionTitle.destroy();
-    std::memset(&MissionTitle, 0, sizeof(MissionTitle));
-    MissionOffer.destroy();
-    std::memset(&MissionOffer, 0, sizeof(MissionOffer));
-    MissionNpcs.clear();
-    NpcObjects.clear();
-    MissionShips.clear();
-    ObjLists.clear();
-    MetaBehaviors.clear();
-    MissionSolars.clear();
-    RandEncs.clear();
-    bPendingDestroy = 1;
+    m_MissionTitle.Destroy();
+    std::memset(&m_MissionTitle, 0, sizeof(m_MissionTitle));
+    m_MissionOffer.Destroy();
+    std::memset(&m_MissionOffer, 0, sizeof(m_MissionOffer));
+    m_MissionNpcs.clear();
+    m_NpcObjects.clear();
+    m_MissionShips.clear();
+    m_ObjLists.clear();
+    m_MetaBehaviors.clear();
+    m_MissionSolars.clear();
+    m_RandEncs.clear();
+    m_PendingDestroy = 1;
 }
 
 // FUN_06f1ca50.
-void FMissionObject::SetPlayer(unsigned int InPlayerId)
+void CMissionObject::SetPlayer(unsigned int inPlayerID)
 {
-    PlayerId = InPlayerId;
-    PlayerState = FindContentPlayerState(InPlayerId);
+    m_PlayerID = inPlayerID;
+    m_PlayerState = FindContentPlayerState(inPlayerID);
 }
 
 // DAT_06fce594 (.data, initial 1): the objective resend timer runs (msg 2 clears, 0x36 sets).
-static bool GObjectiveTimerRunning = true;
+static bool g_ObjectiveTimerRunning = true;
 
 // FUN_06f1b4f0. Messages 2 / 0x36 for this mission's player stop / restart the timer. Every
 // 180 s (DAT_06fb8df8; unordered skips) the objectives are force-resent; SendObjectives
 // zeroes the timer.
-void FMissionObject::UpdateObjectiveTimer(pub::Controller::EMessage MessageId,
-                                          void const* MessageParms)
+void CMissionObject::UpdateObjectiveTimer(pub::Controller::Message messageID,
+                                          void const* messageParms)
 {
-    if (MessageId == pub::Controller::EMessage::BaseExit)
+    if (messageID == pub::Controller::Message::BASE_EXIT)
     {
-        unsigned int const* Parms = static_cast<unsigned int const*>(MessageParms);
-        if (Parms[1] == PlayerId && (PlayerId & GIdValueMask) != 0)
-            GObjectiveTimerRunning = false;
+        unsigned int const* parms = static_cast<unsigned int const*>(messageParms);
+        if (parms[1] == m_PlayerID && (m_PlayerID & ID_VALUE_MASK) != 0)
+            g_ObjectiveTimerRunning = false;
         return;
     }
-    if (MessageId == pub::Controller::EMessage::SpaceEnter)
+    if (messageID == pub::Controller::Message::SPACE_ENTER)
     {
-        unsigned int const* Parms = static_cast<unsigned int const*>(MessageParms);
-        if (Parms[1] == PlayerId && (PlayerId & GIdValueMask) != 0)
-            GObjectiveTimerRunning = true;
+        unsigned int const* parms = static_cast<unsigned int const*>(messageParms);
+        if (parms[1] == m_PlayerID && (m_PlayerID & ID_VALUE_MASK) != 0)
+            g_ObjectiveTimerRunning = true;
         return;
     }
-    if (MessageId != pub::Controller::EMessage::Heartbeat)
+    if (messageID != pub::Controller::Message::HEARTBEAT)
         return;
-    if (!GObjectiveTimerRunning)
+    if (!g_ObjectiveTimerRunning)
         return;
     // The compare uses the unrounded x87 sum (FST keeps ST0); a double sum of two floats is
     // exact here.
-    double const Sum = (double)(*static_cast<float const*>(MessageParms)) +
-                       (double)ObjectiveResendTimer;
-    ObjectiveResendTimer = (float)Sum;
-    if (!(Sum >= 180.0))
+    double const sum = (double)(*static_cast<float const*>(messageParms)) +
+                       (double)m_ObjectiveResendTimer;
+    m_ObjectiveResendTimer = (float)sum;
+    if (!(sum >= 180.0))
         return;
-    std::map<unsigned int, FMissionPlayer*>::iterator It = Players.begin();
-    for (; It != Players.end(); ++It)
+    std::map<unsigned int, CMissionPlayer*>::iterator it = m_Players.begin();
+    for (; it != m_Players.end(); ++it)
     {
-        FMissionPlayer* Player = FindPlayer(It->first);
-        if (Player == nullptr)
+        CMissionPlayer* player = FindPlayer(it->first);
+        if (player == nullptr)
             continue;
-        Player->SetForceResendObjectives(true);
-        Player->SendObjectives();
-        Player->SetForceResendObjectives(false);
+        player->SetForceResendObjectives(true);
+        player->SendObjectives();
+        player->SetForceResendObjectives(false);
     }
 }
 
 // FUN_06f1b260.
-bool FMissionObject::SetObjectiveVisible(unsigned int const* NicknameId, bool bVisible)
+bool CMissionObject::SetObjectiveVisible(unsigned int const* nicknameID, bool visible)
 {
-    bool bFound = false;
-    std::map<unsigned int, FMissionPlayer*>::iterator It = Players.begin();
-    for (; It != Players.end(); ++It)
+    bool found = false;
+    std::map<unsigned int, CMissionPlayer*>::iterator it = m_Players.begin();
+    for (; it != m_Players.end(); ++it)
     {
-        FMissionPlayer* Player = It->second;
-        if (Player == nullptr)
+        CMissionPlayer* player = it->second;
+        if (player == nullptr)
             continue;
-        std::list<FMissionObjective*>::iterator ObjIt = Player->Objectives.Objectives.begin();
-        for (; ObjIt != Player->Objectives.Objectives.end(); ++ObjIt)
+        std::list<CMissionObjective*>::iterator objIt = player->m_Objectives.m_Objectives.begin();
+        for (; objIt != player->m_Objectives.m_Objectives.end(); ++objIt)
         {
-            if (*NicknameId != (*ObjIt)->Nickname.Id)
+            if (*nicknameID != (*objIt)->m_Nickname.m_ID)
                 continue;
-            (*ObjIt)->bHidden = bVisible ? 0 : 1;
-            bFound = true;
+            (*objIt)->m_Hidden = visible ? 0 : 1;
+            found = true;
             break;
         }
     }
-    return bFound;
+    return found;
 }
 
 // FUN_06f1b310: no early exit, every match of every player.
-void FMissionObject::SetObjectiveState(unsigned int const* NicknameId, int State)
+void CMissionObject::SetObjectiveState(unsigned int const* nicknameID, int state)
 {
-    std::map<unsigned int, FMissionPlayer*>::iterator It = Players.begin();
-    for (; It != Players.end(); ++It)
+    std::map<unsigned int, CMissionPlayer*>::iterator it = m_Players.begin();
+    for (; it != m_Players.end(); ++it)
     {
-        FMissionPlayer* Player = It->second;
-        if (Player == nullptr)
+        CMissionPlayer* player = it->second;
+        if (player == nullptr)
             continue;
-        std::list<FMissionObjective*>::iterator ObjIt = Player->Objectives.Objectives.begin();
-        for (; ObjIt != Player->Objectives.Objectives.end(); ++ObjIt)
+        std::list<CMissionObjective*>::iterator objIt = player->m_Objectives.m_Objectives.begin();
+        for (; objIt != player->m_Objectives.m_Objectives.end(); ++objIt)
         {
-            FMissionObjective* Objective = *ObjIt;
-            if (*NicknameId != Objective->Nickname.Id)
+            CMissionObjective* objective = *objIt;
+            if (*nicknameID != objective->m_Nickname.m_ID)
                 continue;
-            Objective->Objective.Type = (unsigned int)State;
-            if (Objective->Index > -1)
-                pub::Player::SetMissionObjectiveState(Player->PlayerId, ControllerId,
-                                                      Objective->Index,
-                                                      (unsigned int)State);
+            objective->m_Objective.type = (unsigned int)state;
+            if (objective->m_Index > -1)
+                pub::Player::SetMissionObjectiveState(player->m_PlayerID, m_ControllerID,
+                                                      objective->m_Index,
+                                                      (unsigned int)state);
         }
     }
 }
 
 // FUN_06f1b3d0: no null test on the records.
-void FMissionObject::ClearObjectives()
+void CMissionObject::ClearObjectives()
 {
-    std::map<unsigned int, FMissionPlayer*>::iterator It = Players.begin();
-    for (; It != Players.end(); ++It)
+    std::map<unsigned int, CMissionPlayer*>::iterator it = m_Players.begin();
+    for (; it != m_Players.end(); ++it)
     {
-        FMissionPlayer* Player = It->second;
-        Player->Objectives.Clear();
-        Player->SendObjectives();
+        CMissionPlayer* player = it->second;
+        player->m_Objectives.Clear();
+        player->SendObjectives();
     }
 }
 
 // FUN_06f1b480: null records skipped.
-void FMissionObject::HideAllObjectives()
+void CMissionObject::HideAllObjectives()
 {
-    std::map<unsigned int, FMissionPlayer*>::iterator It = Players.begin();
-    for (; It != Players.end(); ++It)
+    std::map<unsigned int, CMissionPlayer*>::iterator it = m_Players.begin();
+    for (; it != m_Players.end(); ++it)
     {
-        FMissionPlayer* Player = It->second;
-        if (Player == nullptr)
+        CMissionPlayer* player = it->second;
+        if (player == nullptr)
             continue;
-        std::list<FMissionObjective*>::iterator ObjIt = Player->Objectives.Objectives.begin();
-        for (; ObjIt != Player->Objectives.Objectives.end(); ++ObjIt)
-            (*ObjIt)->bHidden = 1;
+        std::list<CMissionObjective*>::iterator objIt = player->m_Objectives.m_Objectives.begin();
+        for (; objIt != player->m_Objectives.m_Objectives.end(); ++objIt)
+            (*objIt)->m_Hidden = 1;
     }
 }
 
 // FUN_06f1b610.
-void FMissionObject::RenumberAllObjectives()
+void CMissionObject::RenumberAllObjectives()
 {
-    std::map<unsigned int, FMissionPlayer*>::iterator It = Players.begin();
-    for (; It != Players.end(); ++It)
-        RenumberObjectives(It->first);
+    std::map<unsigned int, CMissionPlayer*>::iterator it = m_Players.begin();
+    for (; it != m_Players.end(); ++it)
+        RenumberObjectives(it->first);
 }
 
 // FUN_06f1b670: the record is not null-tested.
-void FMissionObject::RenumberObjectives(unsigned int InPlayerId)
+void CMissionObject::RenumberObjectives(unsigned int inPlayerID)
 {
-    FMissionPlayer* Player = FindPlayer(InPlayerId);
-    int NextIndex = 0;
-    std::list<FMissionObjective*>::iterator ObjIt = Player->Objectives.Objectives.begin();
-    for (; ObjIt != Player->Objectives.Objectives.end(); ++ObjIt)
+    CMissionPlayer* player = FindPlayer(inPlayerID);
+    int nextIndex = 0;
+    std::list<CMissionObjective*>::iterator objIt = player->m_Objectives.m_Objectives.begin();
+    for (; objIt != player->m_Objectives.m_Objectives.end(); ++objIt)
     {
-        FMissionObjective* Objective = *ObjIt;
-        if (Objective->bHidden != 0)
+        CMissionObjective* objective = *objIt;
+        if (objective->m_Hidden != 0)
         {
-            Objective->Index = -1;
+            objective->m_Index = -1;
             continue;
         }
-        if (NextIndex != 0)
-            Objective->Objective.Type = 10;
-        Objective->Index = NextIndex;
-        ++NextIndex;
+        if (nextIndex != 0)
+            objective->m_Objective.type = 10;
+        objective->m_Index = nextIndex;
+        ++nextIndex;
     }
-    Player->SendObjectives();
+    player->SendObjectives();
 }
 
 // FUN_06ea1490.
-void FMissionObject::Slot20(unsigned int Arg0, unsigned int Arg1)
+void CMissionObject::Slot20(unsigned int arg0, unsigned int arg1)
 {
-    (void)Arg0;
-    (void)Arg1;
+    (void)arg0;
+    (void)arg1;
 }
 
 // FUN_06f0f150. Every case ends at the common tail, which forwards the message to slot 19
 // while this is the player's live mission.
-void FMissionObject::HandleMissionMessage(pub::Controller::EMessage MessageId,
-                                          void const* MessageParms)
+void CMissionObject::HandleMissionMessage(pub::Controller::Message messageID,
+                                          void const* messageParms)
 {
-    using pub::Controller::EMessage;
+    using pub::Controller::Message;
     // No player state: return without the tail.
-    if (FindContentPlayerState(PlayerId) == nullptr)
+    if (FindContentPlayerState(m_PlayerID) == nullptr)
         return;
-    if (MessageId != EMessage::PlayerLogout && MessageId != EMessage::GroupMemberLeft)
-        NotifyRandEncs(MessageId, MessageParms);
+    if (messageID != Message::PLAYER_LOGOUT && messageID != Message::GROUP_MEMBER_LEFT)
+        NotifyRandEncs(messageID, messageParms);
 
-    unsigned int const* Parms = static_cast<unsigned int const*>(MessageParms);
-    switch (MessageId)
+    unsigned int const* parms = static_cast<unsigned int const*>(messageParms);
+    switch (messageID)
     {
-    case EMessage::PlayerSave:
+    case Message::PLAYER_SAVE:
         // Parms = {player id, FILE*}; single player only, skipped while a trigger save is
         // pending.
-        if (FindContentPlayerState(PlayerId) == nullptr)
+        if (FindContentPlayerState(m_PlayerID) == nullptr)
             break;
-        if (Parms[0] != PlayerId)
+        if (parms[0] != m_PlayerID)
             break;
         if (!pub::SinglePlayer())
             break;
-        if (bTriggerSavePending != 0)
+        if (m_TriggerSavePending != 0)
             break;
-        if (PlayerState->ShipObject != nullptr)
+        if (m_PlayerState->m_ShipObject != nullptr)
             SnapshotMissionObjects();
         {
-            FILE* File = static_cast<FILE* const*>(MessageParms)[1];
-            SaveMission(File);
-            SaveRandEncs(File);
+            FILE* file = static_cast<FILE* const*>(messageParms)[1];
+            SaveMission(file);
+            SaveRandEncs(file);
         }
         break;
 
-    case EMessage::PlayerLoad:
+    case Message::PLAYER_LOAD:
     {
         // Parms = {player id, INI_Reader*}; the reader's state is kept around the load.
-        if (FindContentPlayerState(PlayerId) == nullptr)
+        if (FindContentPlayerState(m_PlayerID) == nullptr)
             break;
-        if (Parms[0] != PlayerId)
+        if (parms[0] != m_PlayerID)
             break;
-        INI_Reader* Reader = static_cast<INI_Reader* const*>(MessageParms)[1];
-        INI_Reader::State Saved;
-        Reader->get_state(Saved);
-        Reader->reset();
-        LoadMissionSave(Reader);
-        Reader->set_state(Saved);
+        INIReader* reader = static_cast<INIReader* const*>(messageParms)[1];
+        INIReader::State saved;
+        reader->GetState(saved);
+        reader->Reset();
+        LoadMissionSave(reader);
+        reader->SetState(saved);
         break;
     }
 
-    case EMessage::PlayerLaunch:
+    case Message::PLAYER_LAUNCH:
         // Single player only: every +0x134 name is spawned again, then the list is emptied.
         if (!pub::SinglePlayer())
             break;
-        if (Parms[0] != PlayerId)
+        if (parms[0] != m_PlayerID)
             break;
         {
-            std::list<TString<0x30>>::iterator It = RespawnSolars.begin();
-            for (; It != RespawnSolars.end(); ++It)
-                SpawnMissionSolar(&*It, nullptr);
+            std::list<FixedString<0x30>>::iterator it = m_RespawnSolars.begin();
+            for (; it != m_RespawnSolars.end(); ++it)
+                SpawnMissionSolar(&*it, nullptr);
         }
-        RespawnSolars.clear();
+        m_RespawnSolars.clear();
         break;
 
-    case EMessage::PlayerLogout:
-    case EMessage::GroupMemberLeft:
+    case Message::PLAYER_LOGOUT:
+    case Message::GROUP_MEMBER_LEFT:
     {
-        RemovePlayerById(Parms[0]);
-        std::vector<unsigned int>::iterator Dead =
-            std::find(DeadPlayerIds.begin(), DeadPlayerIds.end(), Parms[0]);
-        if (Dead != DeadPlayerIds.end())
-            DeadPlayerIds.erase(Dead);
-        bool bFail = false;
-        if (PlayerId == Parms[0])
+        RemovePlayerByID(parms[0]);
+        std::vector<unsigned int>::iterator dead =
+            std::find(m_DeadPlayerIDs.begin(), m_DeadPlayerIDs.end(), parms[0]);
+        if (dead != m_DeadPlayerIDs.end())
+            m_DeadPlayerIDs.erase(dead);
+        bool fail = false;
+        if (m_PlayerID == parms[0])
         {
             // The mission's own player: fail, or hand the mission to the first remaining
             // record's player.
             if (FailOnPlayerLeave())
             {
-                bFail = true;
+                fail = true;
             }
             else
             {
-                FMissionPlayer* First = GetFirstPlayer();
-                if (First != nullptr)
-                    SetPlayer(First->PlayerId);
+                CMissionPlayer* first = GetFirstPlayer();
+                if (first != nullptr)
+                    SetPlayer(first->m_PlayerID);
                 else
                     SetPlayer(0);
             }
         }
-        else if (FindContentPlayerState(PlayerId) != nullptr && PlayerState->IsGroupMember(Parms[0]) &&
-                 FailOnGroupMemberLeave(Parms[0]))
+        else if (FindContentPlayerState(m_PlayerID) != nullptr && m_PlayerState->IsGroupMember(parms[0]) &&
+                 FailOnGroupMemberLeave(parms[0]))
         {
-            bFail = true;
+            fail = true;
         }
-        if (bFail)
+        if (fail)
         {
             OnMissionFail();
             SetPlayer(0);
         }
-        if (PlayerState == nullptr)
-            bPendingDestroy = 1;
+        if (m_PlayerState == nullptr)
+            m_PendingDestroy = 1;
         break;
     }
 
-    case EMessage::GroupMemberJoined:
+    case Message::GROUP_MEMBER_JOINED:
         // A group member of the player joins the mission (FUN_06f48ba0); retail does not
         // null-test the member's state.
-        if (FindContentPlayerState(PlayerId) == nullptr)
+        if (FindContentPlayerState(m_PlayerID) == nullptr)
             break;
-        if (!PlayerState->IsGroupMember(Parms[0]))
+        if (!m_PlayerState->IsGroupMember(parms[0]))
             break;
-        FindContentPlayerState(Parms[0])->JoinMission(&ControllerId, PlayerId, false, 0);
+        FindContentPlayerState(parms[0])->JoinMission(&m_ControllerID, m_PlayerID, false, 0);
         break;
 
-    case EMessage::Heartbeat:
-        UpdateJumpers(*static_cast<float const*>(MessageParms));
+    case Message::HEARTBEAT:
+        UpdateJumpers(*static_cast<float const*>(messageParms));
         break;
 
-    case EMessage::AbortMission:
+    case Message::ABORT_MISSION:
     {
-        if (Parms[0] != PlayerId)
+        if (parms[0] != m_PlayerID)
             break;
-        if (FindContentPlayerState(PlayerId) == nullptr)
+        if (FindContentPlayerState(m_PlayerID) == nullptr)
             break;
         // GetLiveMission = FUN_06f487c0 (cached state +0xd8).
-        if (PlayerState->GetLiveMission() != ControllerId)
+        if (m_PlayerState->GetLiveMission() != m_ControllerID)
             break;
         OnMissionFail();
         break;
     }
 
-    case EMessage::ShipLeftSystem:
-        OnShipJump(Parms);
+    case Message::SHIP_LEFT_SYSTEM:
+        OnShipJump(parms);
         break;
 
-    case EMessage::JumpInComplete:
+    case Message::JUMP_IN_COMPLETE:
         // A pending jump starts its timer.
-        if (bJumpPending != 0)
-            JumpTimer = 0.0f;
+        if (m_JumpPending != 0)
+            m_JumpTimer = 0.0f;
         break;
 
-    case EMessage::Msg0x27:
+    case Message::Msg0x27:
     {
         // The player whose ship is *parms (FUN_06f49bc0) is appended to +0xdc.
-        FContentPlayerState* Dead = FindContentPlayerStateByShip(Parms);
-        if (Dead == nullptr)
+        CContentPlayerState* dead = FindContentPlayerStateByShip(parms);
+        if (dead == nullptr)
             break;
-        unsigned int DeadId = Dead->PlayerId;
-        DeadPlayerIds.push_back(DeadId);
+        unsigned int deadID = dead->m_PlayerID;
+        m_DeadPlayerIDs.push_back(deadID);
         break;
     }
 
-    case EMessage::SpaceEnter:
+    case Message::SPACE_ENTER:
     {
         // Single player: the respawn keeps the hit points unless the player launched from a
         // base (type 0x20 or 0x100).
-        std::vector<unsigned int>::iterator Dead =
-            std::find(DeadPlayerIds.begin(), DeadPlayerIds.end(), Parms[1]);
-        if (Dead != DeadPlayerIds.end())
-            DeadPlayerIds.erase(Dead);
-        if (Parms[1] != PlayerId)
+        std::vector<unsigned int>::iterator dead =
+            std::find(m_DeadPlayerIDs.begin(), m_DeadPlayerIDs.end(), parms[1]);
+        if (dead != m_DeadPlayerIDs.end())
+            m_DeadPlayerIDs.erase(dead);
+        if (parms[1] != m_PlayerID)
             break;
         if (!pub::SinglePlayer())
             break;
-        bool bKeepHitPoints = true;
-        if ((Parms[2] & GIdValueMask) != 0)
+        bool keepHitPoints = true;
+        if ((parms[2] & ID_VALUE_MASK) != 0)
         {
-            unsigned int Type;
-            pub::SpaceObj::GetType(Parms[2], Type);
-            if ((Type & OBJ_DOCKING_RING) != 0 || (Type & OBJ_STATION) != 0)
-                bKeepHitPoints = false;
+            unsigned int type;
+            pub::SpaceObj::GetType(parms[2], type);
+            if ((type & OBJ_DOCKING_RING) != 0 || (type & OBJ_STATION) != 0)
+                keepHitPoints = false;
         }
-        RespawnMissionObjects(bKeepHitPoints);
+        RespawnMissionObjects(keepHitPoints);
         ApplyVibeInfos();
         break;
     }
 
-    case EMessage::SpaceExit:
+    case Message::SPACE_EXIT:
         if (!pub::SinglePlayer())
             break;
-        if (Parms[1] != PlayerId)
+        if (parms[1] != m_PlayerID)
             break;
         SnapshotMissionObjects();
         break;
 
-    case EMessage::ObjectDestroyed:
+    case Message::OBJECT_DESTROYED:
     {
         // A SpaceObj left space; parms[0] its id, parms[2] the other object of the event,
         // parms[3] a player id.
         // A live mission NPC's ship slot gets its jumper flag back.
-        std::map<unsigned int, FContentNpcShip*>::iterator NpcIt = NpcObjects.find(Parms[0]);
-        if (NpcIt != NpcObjects.end() && NpcIt->second != nullptr)
+        std::map<unsigned int, CContentNpcShip*>::iterator npcIt = m_NpcObjects.find(parms[0]);
+        if (npcIt != m_NpcObjects.end() && npcIt->second != nullptr)
         {
-            FMissionShip* Ship = FindMissionShip(&NpcIt->second->Nickname);
-            if (Ship != nullptr)
-                Ship->bJumper = Ship->bOriginalJumpFlag;
+            CMissionShip* ship = FindMissionShip(&npcIt->second->m_Nickname);
+            if (ship != nullptr)
+                ship->m_Jumper = ship->m_OriginalJumpFlag;
         }
         // The first jumper entry of that SpaceObj is unlinked (its NPC is not null-tested).
         {
-            std::list<FMissionJumper>::iterator It = Jumpers.begin();
-            for (; It != Jumpers.end(); ++It)
+            std::list<MissionJumper>::iterator it = m_Jumpers.begin();
+            for (; it != m_Jumpers.end(); ++it)
             {
-                if (It->Npc->SpaceObjId == Parms[0])
+                if (it->npc->m_SpaceObjID == parms[0])
                 {
-                    Jumpers.erase(It);
+                    m_Jumpers.erase(it);
                     break;
                 }
             }
         }
-        RemoveRandEncMember(Parms);
+        RemoveRandEncMember(parms);
         // RemoveMissionObject = FUN_06f74620, single player only.
         {
-            FContentPlayerState* State = FindContentPlayerState(PlayerId);
-            if (pub::SinglePlayer() && State != nullptr)
+            CContentPlayerState* state = FindContentPlayerState(m_PlayerID);
+            if (pub::SinglePlayer() && state != nullptr)
             {
-                FSystemInfo* System = PlayerState->GetSystemRecord();
-                if (System != nullptr)
-                    System->RemoveMissionObject(Parms[0]);
+                CSystemInfo* system = m_PlayerState->GetSystemRecord();
+                if (system != nullptr)
+                    system->RemoveMissionObject(parms[0]);
             }
         }
         // An NPC leaves +0xa4 (deleted when there is no other object); otherwise a [MsnSolar] /
         // [MsnLoot] record with that id is marked 2 (the loot walk only when no solar matched).
-        bool const bNoOther = (Parms[2] & GIdValueMask) == 0;
-        NpcIt = NpcObjects.find(Parms[0]);
-        if (NpcIt != NpcObjects.end())
+        bool const noOther = (parms[2] & ID_VALUE_MASK) == 0;
+        npcIt = m_NpcObjects.find(parms[0]);
+        if (npcIt != m_NpcObjects.end())
         {
-            if (bNoOther && NpcIt->second != nullptr)
-                delete NpcIt->second;
-            NpcObjects.erase(NpcIt);
+            if (noOther && npcIt->second != nullptr)
+                delete npcIt->second;
+            m_NpcObjects.erase(npcIt);
         }
         else
         {
-            bool bSolar = false;
-            std::list<FMissionSolar>::iterator SolarIt = MissionSolars.begin();
-            for (; SolarIt != MissionSolars.end(); ++SolarIt)
+            bool solar = false;
+            std::list<MissionSolar>::iterator solarIt = m_MissionSolars.begin();
+            for (; solarIt != m_MissionSolars.end(); ++solarIt)
             {
-                if (SolarIt->SpaceObjId != Parms[0])
+                if (solarIt->m_SpaceObjID != parms[0])
                     continue;
 
-                SolarIt->bSpawned = 2;
-                SolarIt->SpaceObjId = 0;
-                bSolar = true;
+                solarIt->m_Spawned = 2;
+                solarIt->m_SpaceObjID = 0;
+                solar = true;
                 break;
             }
-            if (!bSolar)
+            if (!solar)
             {
-                std::list<FMissionLoot>::iterator LootIt = MissionLoots.begin();
-                for (; LootIt != MissionLoots.end(); ++LootIt)
+                std::list<MissionLoot>::iterator lootIt = m_MissionLoots.begin();
+                for (; lootIt != m_MissionLoots.end(); ++lootIt)
                 {
-                    if (LootIt->SpaceObjId == Parms[0])
+                    if (lootIt->m_SpaceObjID == parms[0])
                     {
-                        LootIt->bSpawned = 2;
-                        LootIt->SpaceObjId = 0;
+                        lootIt->m_Spawned = 2;
+                        lootIt->m_SpaceObjID = 0;
                         break;
                     }
                 }
@@ -949,133 +949,133 @@ void FMissionObject::HandleMissionMessage(pub::Controller::EMessage MessageId,
         }
         // Every label entry of that SpaceObj leaves +0xec.
         {
-            std::multimap<unsigned int, unsigned int>::iterator It = LabelObjects.begin();
-            while (It != LabelObjects.end())
+            std::multimap<unsigned int, unsigned int>::iterator it = m_LabelObjects.begin();
+            while (it != m_LabelObjects.end())
             {
-                if (It->second == Parms[0])
-                    It = LabelObjects.erase(It);
+                if (it->second == parms[0])
+                    it = m_LabelObjects.erase(it);
                 else
-                    ++It;
+                    ++it;
             }
         }
         // Nothing more for a player in +0xdc.
-        if (std::find(DeadPlayerIds.begin(), DeadPlayerIds.end(), Parms[3]) != DeadPlayerIds.end())
+        if (std::find(m_DeadPlayerIDs.begin(), m_DeadPlayerIDs.end(), parms[3]) != m_DeadPlayerIDs.end())
             break;
-        if (FindContentPlayerState(PlayerId) == nullptr)
+        if (FindContentPlayerState(m_PlayerID) == nullptr)
             break;
         // IsGroupMember = FUN_06f48190, GetGroupSize = FUN_06f480c0.
-        unsigned int ShipId = 0;
-        if (PlayerState->ShipObject != nullptr)
-            ShipId = PlayerState->ShipObject->SpaceObjId;
-        if (PlayerId == Parms[3] && ShipId == Parms[0] && FailOnPlayerDeath())
+        unsigned int shipID = 0;
+        if (m_PlayerState->m_ShipObject != nullptr)
+            shipID = m_PlayerState->m_ShipObject->m_SpaceObjID;
+        if (m_PlayerID == parms[3] && shipID == parms[0] && FailOnPlayerDeath())
         {
             OnMissionFail();
             break;
         }
-        if (PlayerState->IsGroupMember(Parms[3]) && FailOnGroupMemberDeath(Parms[3]))
+        if (m_PlayerState->IsGroupMember(parms[3]) && FailOnGroupMemberDeath(parms[3]))
         {
             OnMissionFail();
             break;
         }
-        if (PlayerId == Parms[3] && ShipId == Parms[0] && PlayerState->GetGroupSize() == 1 && FailOnSoloPlayerDeath())
+        if (m_PlayerID == parms[3] && shipID == parms[0] && m_PlayerState->GetGroupSize() == 1 && FailOnSoloPlayerDeath())
             OnMissionFail();
         break;
     }
 
-    case EMessage::SystemEnter:
-        PlaceJumpersAtLaunch(Parms);
+    case Message::SYSTEM_ENTER:
+        PlaceJumpersAtLaunch(parms);
         break;
 
-    case EMessage::Msg0x1006:
-        if (Parms[1] == 0)
+    case Message::Msg0x1006:
+        if (parms[1] == 0)
             OnMissionFail();
         break;
 
-    case EMessage::FormationLeaderChanged:
+    case Message::FORMATION_LEADER_CHANGED:
     {
         // Parms[1] is an NPC of this mission (+0x170). A player record with a visible rep_inst
         // objective whose label resolves (only with a player ship) to parms[0]'s SpaceObj id
         // renumbers every player, then the walk goes on with the next record.
-        FContentSpaceObj const* Object = *static_cast<FContentSpaceObj* const*>(MessageParms);
-        FContentNpcShip const* Npc = static_cast<FContentNpcShip* const*>(MessageParms)[1];
-        if (Npc->ControllerId != ControllerId)
+        CContentSpaceObj const* object = *static_cast<CContentSpaceObj* const*>(messageParms);
+        CContentNpcShip const* npc = static_cast<CContentNpcShip* const*>(messageParms)[1];
+        if (npc->m_ControllerID != m_ControllerID)
             break;
-        std::map<unsigned int, FMissionPlayer*>::iterator RecordIt = Players.begin();
-        for (; RecordIt != Players.end(); ++RecordIt)
+        std::map<unsigned int, CMissionPlayer*>::iterator recordIt = m_Players.begin();
+        for (; recordIt != m_Players.end(); ++recordIt)
         {
-            FMissionPlayer* Record = RecordIt->second;
-            if (Record == nullptr)
+            CMissionPlayer* record = recordIt->second;
+            if (record == nullptr)
                 continue;
-            std::list<FMissionObjective*>::iterator ObjIt = Record->Objectives.Objectives.begin();
-            for (; ObjIt != Record->Objectives.Objectives.end(); ++ObjIt)
+            std::list<CMissionObjective*>::iterator objIt = record->m_Objectives.m_Objectives.begin();
+            for (; objIt != record->m_Objectives.m_Objectives.end(); ++objIt)
             {
-                FMissionObjective* Objective = *ObjIt;
-                if (Objective->bHidden != 0)
+                CMissionObjective* objective = *objIt;
+                if (objective->m_Hidden != 0)
                     continue;
-                if (Objective->GetType() != NNOBJ_REP_INST)
+                if (objective->GetType() != NNOBJ_REP_INST)
                     continue;
-                TString<0x30> const* Label = &static_cast<FNNObjectiveRepInst*>(Objective)->Label;
-                unsigned int TargetId = 0;
-                if (FindContentPlayerState(PlayerId) != nullptr && PlayerState->ShipObject != nullptr)
+                FixedString<0x30> const* label = &static_cast<CNNObjectiveRepInst*>(objective)->m_Label;
+                unsigned int targetID = 0;
+                if (FindContentPlayerState(m_PlayerID) != nullptr && m_PlayerState->m_ShipObject != nullptr)
                 {
-                    TargetId = GetLabelShipId(Label);
-                    if ((TargetId & GIdValueMask) == 0)
+                    targetID = GetLabelShipID(label);
+                    if ((targetID & ID_VALUE_MASK) == 0)
                     {
-                        TargetId = GetLootId(Label);
-                        if ((TargetId & GIdValueMask) == 0)
-                            TargetId = GetSolarId(Label);
+                        targetID = GetLootID(label);
+                        if ((targetID & ID_VALUE_MASK) == 0)
+                            targetID = GetSolarID(label);
                     }
                 }
-                if ((TargetId & GIdValueMask) == 0)
+                if ((targetID & ID_VALUE_MASK) == 0)
                     continue;
-                if (TargetId != Object->SpaceObjId)
+                if (targetID != object->m_SpaceObjID)
                     continue;
-                std::map<unsigned int, FMissionPlayer*>::iterator PlayerIt = Players.begin();
-                for (; PlayerIt != Players.end(); ++PlayerIt)
-                    RenumberObjectives(PlayerIt->first);
+                std::map<unsigned int, CMissionPlayer*>::iterator playerIt = m_Players.begin();
+                for (; playerIt != m_Players.end(); ++playerIt)
+                    RenumberObjectives(playerIt->first);
                 break;
             }
         }
         break;
     }
 
-    case EMessage::NpcShipCreated:
+    case Message::NPC_SHIP_CREATED:
     {
-        FContentNpcShip* const* NpcParms = static_cast<FContentNpcShip* const*>(MessageParms);
-        FContentNpcShip* Npc = *NpcParms;
+        CContentNpcShip* const* npcParms = static_cast<CContentNpcShip* const*>(messageParms);
+        CContentNpcShip* npc = *npcParms;
         // NPC +0x170 is its controller.
-        if (Npc->ControllerId != ControllerId)
+        if (npc->m_ControllerID != m_ControllerID)
             break;
-        if (FindContentPlayerState(PlayerId) == nullptr)
+        if (FindContentPlayerState(m_PlayerID) == nullptr)
             break;
         // A [MarkObj] name (strcmp) marks the new NPC.
-        bool bMarkObjHit = false;
-        std::list<TString<0x30>>::iterator It = MarkObjNames.begin();
-        for (; It != MarkObjNames.end(); ++It)
+        bool markObjHit = false;
+        std::list<FixedString<0x30>>::iterator it = m_MarkObjNames.begin();
+        for (; it != m_MarkObjNames.end(); ++it)
         {
-            if (std::strcmp(Npc->Nickname.Data, It->Data) == 0)
+            if (std::strcmp(npc->m_Nickname.data, it->data) == 0)
             {
-                bMarkObjHit = true;
+                markObjHit = true;
                 break;
             }
         }
-        if (bMarkObjHit)
-            pub::Player::MarkObj(PlayerId, Npc->SpaceObjId, 1);
-        FMissionShip* Ship = FindMissionShip(&Npc->Nickname);
-        if (Ship != nullptr && Ship->bJumper != 0)
+        if (markObjHit)
+            pub::Player::MarkObj(m_PlayerID, npc->m_SpaceObjID, 1);
+        CMissionShip* ship = FindMissionShip(&npc->m_Nickname);
+        if (ship != nullptr && ship->m_Jumper != 0)
         {
             // FUN_06f1e440 appends {0, 0}, then the new node's npc is set.
-            FMissionJumper Jumper;
-            Jumper.Npc = nullptr;
-            Jumper.State = JumperInSystem;
-            Jumpers.push_back(Jumper);
-            Jumpers.back().Npc = Npc;
+            MissionJumper jumper;
+            jumper.npc = nullptr;
+            jumper.state = JUMPER_IN_SYSTEM;
+            m_Jumpers.push_back(jumper);
+            m_Jumpers.back().npc = npc;
         }
-        AttachRandEncNpc(NpcParms);
+        AttachRandEncNpc(npcParms);
         // Every label id on the NPC (+0x17c) goes into the +0xec multimap.
-        std::list<unsigned int>::iterator FormIt = Npc->LabelIds.begin();
-        for (; FormIt != Npc->LabelIds.end(); ++FormIt)
-            LabelObjects.insert(std::make_pair(*FormIt, Npc->SpaceObjId));
+        std::list<unsigned int>::iterator formIt = npc->m_LabelIDs.begin();
+        for (; formIt != npc->m_LabelIDs.end(); ++formIt)
+            m_LabelObjects.insert(std::make_pair(*formIt, npc->m_SpaceObjID));
         break;
     }
 
@@ -1084,651 +1084,651 @@ void FMissionObject::HandleMissionMessage(pub::Controller::EMessage MessageId,
     }
 
     // The common tail: slot 19 (vtbl +0x4c) while this is the player's live mission.
-    if (FindContentPlayerState(PlayerId) == nullptr)
+    if (FindContentPlayerState(m_PlayerID) == nullptr)
         return;
-    if (PlayerState->GetLiveMission() != ControllerId)
+    if (m_PlayerState->GetLiveMission() != m_ControllerID)
         return;
-    UpdateObjectiveTimer(MessageId, MessageParms);
+    UpdateObjectiveTimer(messageID, messageParms);
 }
 
 // FUN_06f0fda0. The reward is split by the group size (unsigned division) and paid through
 // FUN_06f48050; FUN_06f48a20 ends the mission for the whole group.
-void FMissionObject::OnMissionSucceed()
+void CMissionObject::OnMissionSucceed()
 {
-    FContentPlayerState* State = FindContentPlayerState(PlayerId);
-    if (State == nullptr)
+    CContentPlayerState* state = FindContentPlayerState(m_PlayerID);
+    if (state == nullptr)
     {
         EndMission();
         return;
     }
-    unsigned int const GroupSize = State->GetGroupSize();
-    State->RewardGroup((int)(Reward / GroupSize));
+    unsigned int const groupSize = state->GetGroupSize();
+    state->RewardGroup((int)(m_Reward / groupSize));
     ClearObjectives();
     EndMission();
-    State->EndLiveMission(ControllerId, VNPC_MISSION_SUCCEEDED, true);
+    state->EndLiveMission(m_ControllerID, VNPC_MISSION_SUCCEEDED, true);
 }
 
 // FUN_06f0fea0 (ClearObjectives inlined).
-void FMissionObject::OnMissionFail()
+void CMissionObject::OnMissionFail()
 {
     ClearObjectives();
-    FContentPlayerState* State = FindContentPlayerState(PlayerId);
-    if (State != nullptr && State->GetLiveMission() == ControllerId)
+    CContentPlayerState* state = FindContentPlayerState(m_PlayerID);
+    if (state != nullptr && state->GetLiveMission() == m_ControllerID)
     {
         EndMission();
-        State->EndLiveMission(ControllerId, VNPC_MISSION_FAILED, true);
+        state->EndLiveMission(m_ControllerID, VNPC_MISSION_FAILED, true);
         return;
     }
     EndMission();
 }
 
 // FUN_06eef520.
-int FMissionObject::MissionStateFromName(char const* Name)
+int CMissionObject::MissionStateFromName(char const* name)
 {
-    (void)Name;
+    (void)name;
     return -1;
 }
 
 // LAB_06ea14a0 (.rdata:06fb384c).
-char const* FMissionObject::MissionStateToName(int State)
+char const* CMissionObject::MissionStateToName(int state)
 {
-    (void)State;
+    (void)state;
     return "NOT_IMPLEMENTED";
 }
 
 // FUN_06ebf6f0.
-void FMissionObject::OnNpcSystemEnter(void const* Parms)
+void CMissionObject::OnNpcSystemEnter(void const* parms)
 {
-    (void)Parms;
+    (void)parms;
 }
 
 // FUN_06f15940.
-unsigned int FMissionObject::GetLabelShipId(TString<0x30> const* Label)
+unsigned int CMissionObject::GetLabelShipID(FixedString<0x30> const* label)
 {
-    if (FindContentPlayerState(PlayerId) == nullptr)
+    if (FindContentPlayerState(m_PlayerID) == nullptr)
         return 0;
-    if (PlayerState->ShipObject == nullptr)
+    if (m_PlayerState->m_ShipObject == nullptr)
         return 0;
     // "Player" is .rdata:06fb4708.
-    if (_stricmp(Label->Data, "Player") == 0)
+    if (_stricmp(label->data, "Player") == 0)
     {
-        if (FindContentPlayerState(PlayerId) == nullptr)
+        if (FindContentPlayerState(m_PlayerID) == nullptr)
             return 0;
-        if (PlayerState->ShipObject == nullptr)
+        if (m_PlayerState->m_ShipObject == nullptr)
             return 0;
-        return PlayerState->ShipObject->SpaceObjId;
+        return m_PlayerState->m_ShipObject->m_SpaceObjID;
     }
-    FContentNpcShip* Npc = FindNpcByName(Label);
-    if (Npc == nullptr)
+    CContentNpcShip* npc = FindNpcByName(label);
+    if (npc == nullptr)
         return 0;
-    return Npc->SpaceObjId;
+    return npc->m_SpaceObjID;
 }
 
 // FUN_06f15710: with a live player ship, the first +0xa4 entry (in key order) whose nickname
 // matches (stricmp); a null value or no match falls back to FUN_06f15840.
-FContentNpcShip* FMissionObject::FindNpcByName(TString<0x30> const* Label)
+CContentNpcShip* CMissionObject::FindNpcByName(FixedString<0x30> const* label)
 {
-    if (FindContentPlayerState(PlayerId) != nullptr && PlayerState->ShipObject != nullptr)
+    if (FindContentPlayerState(m_PlayerID) != nullptr && m_PlayerState->m_ShipObject != nullptr)
     {
-        std::map<unsigned int, FContentNpcShip*>::iterator It = NpcObjects.begin();
-        for (; It != NpcObjects.end(); ++It)
+        std::map<unsigned int, CContentNpcShip*>::iterator it = m_NpcObjects.begin();
+        for (; it != m_NpcObjects.end(); ++it)
         {
             // Retail reads the nickname before any null test (06f1574d / 06f158a3); the port
             // skips a null entry first.
-            if (It->second == nullptr)
+            if (it->second == nullptr)
                 continue;
-            if (_stricmp(It->second->Nickname.Data, Label->Data) != 0)
+            if (_stricmp(it->second->m_Nickname.data, label->data) != 0)
                 continue;
-            if (It->second != nullptr)
-                return It->second;
+            if (it->second != nullptr)
+                return it->second;
             break;
         }
     }
-    return FindFormationNpc(Label);
+    return FindFormationNpc(label);
 }
 
 // FUN_06f15840: in the +0xb8 records named Label, the first slot's NPC that is a formation
 // leader (slot 0) or alone (formation -1); else FUN_06f15490.
-FContentNpcShip* FMissionObject::FindFormationNpc(TString<0x30> const* Label)
+CContentNpcShip* CMissionObject::FindFormationNpc(FixedString<0x30> const* label)
 {
-    std::list<FMissionShipGroup>::iterator GroupIt = MissionShips.begin();
-    for (; GroupIt != MissionShips.end(); ++GroupIt)
+    std::list<MissionShipGroup>::iterator groupIt = m_MissionShips.begin();
+    for (; groupIt != m_MissionShips.end(); ++groupIt)
     {
-        if (_stricmp(GroupIt->Nickname.Data, Label->Data) != 0)
+        if (_stricmp(groupIt->nickname.data, label->data) != 0)
             continue;
-        std::vector<FMissionShip>::iterator SlotIt = GroupIt->Ships.begin();
-        for (; SlotIt != GroupIt->Ships.end(); ++SlotIt)
+        std::vector<CMissionShip>::iterator slotIt = groupIt->ships.begin();
+        for (; slotIt != groupIt->ships.end(); ++slotIt)
         {
-            std::map<unsigned int, FContentNpcShip*>::iterator It = NpcObjects.begin();
-            for (; It != NpcObjects.end(); ++It)
+            std::map<unsigned int, CContentNpcShip*>::iterator it = m_NpcObjects.begin();
+            for (; it != m_NpcObjects.end(); ++it)
             {
                 // Retail reads the nickname before any null test (06f1574d / 06f158a3); the port
                 // skips a null entry first.
-                if (It->second == nullptr)
+                if (it->second == nullptr)
                     continue;
-                if (_stricmp(It->second->Nickname.Data, SlotIt->Nickname.Data) == 0)
+                if (_stricmp(it->second->m_Nickname.data, slotIt->m_Nickname.data) == 0)
                     break;
             }
-            if (It == NpcObjects.end())
+            if (it == m_NpcObjects.end())
                 continue;
-            FContentNpcShip* Npc = It->second;
-            if (Npc == nullptr)
+            CContentNpcShip* npc = it->second;
+            if (npc == nullptr)
                 continue;
-            if (Npc->FormationSlot == 0 || Npc->FormationId == GNoFormationId)
-                return Npc;
+            if (npc->m_FormationSlot == 0 || npc->m_FormationID == NO_FORMATION_ID)
+                return npc;
         }
     }
-    return FindRandEncFormationNpc(Label);
+    return FindRandEncFormationNpc(label);
 }
 
 // FUN_06f15490: the same leader test over the random-encounter formation arms named Label.
-FContentNpcShip* FMissionObject::FindRandEncFormationNpc(TString<0x30> const* Label)
+CContentNpcShip* CMissionObject::FindRandEncFormationNpc(FixedString<0x30> const* label)
 {
-    std::list<FMissionRandEnc>::iterator EncIt = RandEncs.begin();
-    for (; EncIt != RandEncs.end(); ++EncIt)
+    std::list<MissionRandEnc>::iterator encIt = m_RandEncs.begin();
+    for (; encIt != m_RandEncs.end(); ++encIt)
     {
-        std::list<FMissionRandEncArm>::iterator ArmIt = EncIt->Arms.begin();
-        for (; ArmIt != EncIt->Arms.end(); ++ArmIt)
+        std::list<MissionRandEncArm>::iterator armIt = encIt->arms.begin();
+        for (; armIt != encIt->arms.end(); ++armIt)
         {
-            if (_stricmp(ArmIt->Name.get_string(), Label->Data) != 0)
+            if (_stricmp(armIt->name.GetString(), label->data) != 0)
                 continue;
-            std::list<unsigned int>::iterator IdIt = ArmIt->MemberIds.begin();
-            for (; IdIt != ArmIt->MemberIds.end(); ++IdIt)
+            std::list<unsigned int>::iterator idIt = armIt->memberIDs.begin();
+            for (; idIt != armIt->memberIDs.end(); ++idIt)
             {
-                std::map<unsigned int, FContentNpcShip*>::iterator It = NpcObjects.begin();
-                for (; It != NpcObjects.end(); ++It)
+                std::map<unsigned int, CContentNpcShip*>::iterator it = m_NpcObjects.begin();
+                for (; it != m_NpcObjects.end(); ++it)
                 {
-                    if (It->second->SpaceObjId == *IdIt)
+                    if (it->second->m_SpaceObjID == *idIt)
                         break;
                 }
-                if (It == NpcObjects.end())
+                if (it == m_NpcObjects.end())
                     continue;
-                FContentNpcShip* Npc = It->second;
-                if (Npc == nullptr)
+                CContentNpcShip* npc = it->second;
+                if (npc == nullptr)
                     continue;
-                if (Npc->FormationSlot == 0 || Npc->FormationId == GNoFormationId)
-                    return Npc;
+                if (npc->m_FormationSlot == 0 || npc->m_FormationID == NO_FORMATION_ID)
+                    return npc;
             }
         }
     }
     return nullptr;
 }
 
-// FUN_06f15b90 (GetLootId inlined).
-unsigned int FMissionObject::GetLabelObjectId(TString<0x30> const* Label)
+// FUN_06f15b90 (GetLootID inlined).
+unsigned int CMissionObject::GetLabelObjectID(FixedString<0x30> const* label)
 {
-    if (FindContentPlayerState(PlayerId) == nullptr)
+    if (FindContentPlayerState(m_PlayerID) == nullptr)
         return 0;
-    if (PlayerState->ShipObject == nullptr)
+    if (m_PlayerState->m_ShipObject == nullptr)
         return 0;
-    unsigned int ShipId = GetLabelShipId(Label);
-    if ((ShipId & GIdValueMask) != 0)
-        return ShipId;
-    unsigned int LootId = GetLootId(Label);
-    if ((LootId & GIdValueMask) != 0)
-        return LootId;
-    return GetSolarId(Label);
+    unsigned int shipID = GetLabelShipID(label);
+    if ((shipID & ID_VALUE_MASK) != 0)
+        return shipID;
+    unsigned int lootID = GetLootID(label);
+    if ((lootID & ID_VALUE_MASK) != 0)
+        return lootID;
+    return GetSolarID(label);
 }
 
 // FUN_06f15b10 (case-sensitive).
-unsigned int FMissionObject::GetLootId(TString<0x30> const* Label)
+unsigned int CMissionObject::GetLootID(FixedString<0x30> const* label)
 {
-    std::list<FMissionLoot>::iterator It = MissionLoots.begin();
-    for (; It != MissionLoots.end(); ++It)
+    std::list<MissionLoot>::iterator it = m_MissionLoots.begin();
+    for (; it != m_MissionLoots.end(); ++it)
     {
-        if (std::strcmp(It->Nickname.Data, Label->Data) == 0)
-            return It->SpaceObjId;
+        if (std::strcmp(it->m_Nickname.data, label->data) == 0)
+            return it->m_SpaceObjID;
     }
     return 0;
 }
 
 // FUN_06f159f0.
-unsigned int FMissionObject::GetSolarId(TString<0x30> const* Label)
+unsigned int CMissionObject::GetSolarID(FixedString<0x30> const* label)
 {
-    if (FindContentPlayerState(PlayerId) == nullptr)
+    if (FindContentPlayerState(m_PlayerID) == nullptr)
         return 0;
-    if (PlayerState->ShipObject == nullptr)
+    if (m_PlayerState->m_ShipObject == nullptr)
         return 0;
-    unsigned int SolarId = 0;
-    std::list<FMissionSolar>::iterator It = MissionSolars.begin();
-    for (; It != MissionSolars.end(); ++It)
+    unsigned int solarID = 0;
+    std::list<MissionSolar>::iterator it = m_MissionSolars.begin();
+    for (; it != m_MissionSolars.end(); ++it)
     {
-        if (std::strcmp(It->Nickname.Data, Label->Data) == 0)
+        if (std::strcmp(it->m_Nickname.data, label->data) == 0)
         {
-            SolarId = It->SpaceObjId;
+            solarID = it->m_SpaceObjID;
             break;
         }
     }
-    if ((SolarId & GIdValueMask) != 0)
-        return SolarId;
+    if ((solarID & ID_VALUE_MASK) != 0)
+        return solarID;
     // Else a universe object of that nickname.
-    unsigned int NicknameId = pub::GetNicknameId(Label->Data);
-    if (IsSpaceObjTypeSet(NicknameId, PlayerState->GetSystemRecord()))
-        return NicknameId;
+    unsigned int nicknameID = pub::GetNicknameID(label->data);
+    if (IsSpaceObjTypeSet(nicknameID, m_PlayerState->GetSystemRecord()))
+        return nicknameID;
     return 0;
 }
 
 // FUN_06f156b0.
-FContentNpcShip* FMissionObject::FindNpcById(unsigned int const* Id)
+CContentNpcShip* CMissionObject::FindNpcByID(unsigned int const* id)
 {
-    std::map<unsigned int, FContentNpcShip*>::iterator It = NpcObjects.lower_bound(*Id);
-    if (It == NpcObjects.end() || *Id < It->first)
+    std::map<unsigned int, CContentNpcShip*>::iterator it = m_NpcObjects.lower_bound(*id);
+    if (it == m_NpcObjects.end() || *id < it->first)
         return nullptr;
-    return It->second;
+    return it->second;
 }
 
 // FUN_06f15ae0.
-FMissionLoot* FMissionObject::FindLootById(unsigned int const* SpaceObjId)
+MissionLoot* CMissionObject::FindLootByID(unsigned int const* spaceObjID)
 {
-    unsigned int const Id = *SpaceObjId;
-    std::list<FMissionLoot>::iterator It = MissionLoots.begin();
-    for (; It != MissionLoots.end(); ++It)
+    unsigned int const id = *spaceObjID;
+    std::list<MissionLoot>::iterator it = m_MissionLoots.begin();
+    for (; it != m_MissionLoots.end(); ++it)
     {
-        if (It->SpaceObjId == Id)
-            return &*It;
+        if (it->m_SpaceObjID == id)
+            return &*it;
     }
     return nullptr;
 }
 
 // FUN_06f15560.
-FMissionShip* FMissionObject::FindMissionShip(TString<0x30> const* Nickname)
+CMissionShip* CMissionObject::FindMissionShip(FixedString<0x30> const* nickname)
 {
-    std::list<FMissionShipGroup>::iterator GroupIt = MissionShips.begin();
-    for (; GroupIt != MissionShips.end(); ++GroupIt)
+    std::list<MissionShipGroup>::iterator groupIt = m_MissionShips.begin();
+    for (; groupIt != m_MissionShips.end(); ++groupIt)
     {
-        std::vector<FMissionShip>::iterator ShipIt = GroupIt->Ships.begin();
-        for (; ShipIt != GroupIt->Ships.end(); ++ShipIt)
+        std::vector<CMissionShip>::iterator shipIt = groupIt->ships.begin();
+        for (; shipIt != groupIt->ships.end(); ++shipIt)
         {
-            if (_stricmp(ShipIt->Nickname.Data, Nickname->Data) == 0)
-                return &*ShipIt;
+            if (_stricmp(shipIt->m_Nickname.data, nickname->data) == 0)
+                return &*shipIt;
         }
     }
     return nullptr;
 }
 
 // FUN_06f155f0: a ship slot's [NPC] space_costume, else a [MsnSolar]'s costume (+0x478).
-Costume* FMissionObject::GetMissionCostume(TString<0x30> const* Nickname)
+Costume* CMissionObject::GetMissionCostume(FixedString<0x30> const* nickname)
 {
-    FMissionShip* Ship = FindMissionShip(Nickname);
-    if (Ship != nullptr)
+    CMissionShip* ship = FindMissionShip(nickname);
+    if (ship != nullptr)
     {
-        std::map<unsigned int, FMsnNpc>::iterator NpcIt = MissionNpcs.lower_bound(Ship->NpcId.Id);
-        if (NpcIt == MissionNpcs.end() || Ship->NpcId.Id < NpcIt->first)
+        std::map<unsigned int, MsnNpc>::iterator npcIt = m_MissionNpcs.lower_bound(ship->m_NpcID.m_ID);
+        if (npcIt == m_MissionNpcs.end() || ship->m_NpcID.m_ID < npcIt->first)
             return nullptr;
-        return &NpcIt->second.Appearance;
+        return &npcIt->second.appearance;
     }
-    std::list<FMissionSolar>::iterator SolarIt = MissionSolars.begin();
-    for (; SolarIt != MissionSolars.end(); ++SolarIt)
+    std::list<MissionSolar>::iterator solarIt = m_MissionSolars.begin();
+    for (; solarIt != m_MissionSolars.end(); ++solarIt)
     {
-        if (_stricmp(SolarIt->Nickname.Data, Nickname->Data) == 0)
-            return &SolarIt->SpaceCostume;
+        if (_stricmp(solarIt->m_Nickname.data, nickname->data) == 0)
+            return &solarIt->m_SpaceCostume;
     }
     return nullptr;
 }
 
 // FUN_06f159c0.
-FMissionSolar* FMissionObject::FindSolarById(unsigned int const* ObjId)
+MissionSolar* CMissionObject::FindSolarByID(unsigned int const* objID)
 {
-    unsigned int const Id = *ObjId;
-    std::list<FMissionSolar>::iterator It = MissionSolars.begin();
-    for (; It != MissionSolars.end(); ++It)
+    unsigned int const id = *objID;
+    std::list<MissionSolar>::iterator it = m_MissionSolars.begin();
+    for (; it != m_MissionSolars.end(); ++it)
     {
-        if (It->SpaceObjId == Id)
-            return &*It;
+        if (it->m_SpaceObjID == id)
+            return &*it;
     }
     return nullptr;
 }
 
 // FUN_06f15c70: NPC, solar, "Player", then loot.
-TString<0x30> FMissionObject::GetMissionObjectName(unsigned int const* ObjId)
+FixedString<0x30> CMissionObject::GetMissionObjectName(unsigned int const* objID)
 {
-    TString<0x30> Name;
-    Name.Length = 0;
-    Name.Data[0] = '\0';
-    std::map<unsigned int, FContentNpcShip*>::iterator NpcIt = NpcObjects.find(*ObjId);
-    if (NpcIt != NpcObjects.end() && NpcIt->second != nullptr)
+    FixedString<0x30> name;
+    name.length = 0;
+    name.data[0] = '\0';
+    std::map<unsigned int, CContentNpcShip*>::iterator npcIt = m_NpcObjects.find(*objID);
+    if (npcIt != m_NpcObjects.end() && npcIt->second != nullptr)
     {
-        Name = NpcIt->second->Nickname.Data;
-        return Name;
+        name = npcIt->second->m_Nickname.data;
+        return name;
     }
-    std::list<FMissionSolar>::iterator SolarIt = MissionSolars.begin();
-    for (; SolarIt != MissionSolars.end(); ++SolarIt)
+    std::list<MissionSolar>::iterator solarIt = m_MissionSolars.begin();
+    for (; solarIt != m_MissionSolars.end(); ++solarIt)
     {
-        if (SolarIt->SpaceObjId == *ObjId)
+        if (solarIt->m_SpaceObjID == *objID)
         {
-            Name = SolarIt->Nickname.Data;
-            return Name;
+            name = solarIt->m_Nickname.data;
+            return name;
         }
     }
     // No player state: empty, even for a loot.
-    if (FindContentPlayerState(PlayerId) == nullptr)
-        return Name;
-    if (PlayerState->ShipObject != nullptr && *ObjId == PlayerState->ShipObject->SpaceObjId)
+    if (FindContentPlayerState(m_PlayerID) == nullptr)
+        return name;
+    if (m_PlayerState->m_ShipObject != nullptr && *objID == m_PlayerState->m_ShipObject->m_SpaceObjID)
     {
-        Name = "Player";
-        return Name;
+        name = "Player";
+        return name;
     }
-    std::list<FMissionLoot>::iterator LootIt = MissionLoots.begin();
-    for (; LootIt != MissionLoots.end(); ++LootIt)
+    std::list<MissionLoot>::iterator lootIt = m_MissionLoots.begin();
+    for (; lootIt != m_MissionLoots.end(); ++lootIt)
     {
-        if (LootIt->SpaceObjId == *ObjId)
+        if (lootIt->m_SpaceObjID == *objID)
         {
-            Name = LootIt->Nickname.Data;
-            return Name;
+            name = lootIt->m_Nickname.data;
+            return name;
         }
     }
-    return Name;
+    return name;
 }
 
 // FUN_06f199f0.
-bool FMissionObject::MarkMissionObject(unsigned int ObjId, int Mode, TString<0x30> Name)
+bool CMissionObject::MarkMissionObject(unsigned int objID, int mode, FixedString<0x30> name)
 {
-    bool bResult = true;
-    if (FindContentPlayerState(PlayerId) == nullptr)
-        return bResult;
-    if (pub::Player::MarkObj(PlayerState->PlayerId, ObjId, Mode) != 0)
-        bResult = false;
-    if (Mode == 0)
+    bool result = true;
+    if (FindContentPlayerState(m_PlayerID) == nullptr)
+        return result;
+    if (pub::Player::MarkObj(m_PlayerState->m_PlayerID, objID, mode) != 0)
+        result = false;
+    if (mode == 0)
     {
-        std::list<TString<0x30>>::iterator It = MarkObjNames.begin();
-        for (; It != MarkObjNames.end(); ++It)
+        std::list<FixedString<0x30>>::iterator it = m_MarkObjNames.begin();
+        for (; it != m_MarkObjNames.end(); ++it)
         {
-            if (std::strcmp(It->Data, Name.Data) == 0)
+            if (std::strcmp(it->data, name.data) == 0)
                 break;
         }
-        if (It != MarkObjNames.end())
-            MarkObjNames.erase(It);
-        return bResult;
+        if (it != m_MarkObjNames.end())
+            m_MarkObjNames.erase(it);
+        return result;
     }
-    if (Mode != 1)
+    if (mode != 1)
         return false;
 
-    std::list<TString<0x30>>::iterator It = MarkObjNames.begin();
-    for (; It != MarkObjNames.end(); ++It)
+    std::list<FixedString<0x30>>::iterator it = m_MarkObjNames.begin();
+    for (; it != m_MarkObjNames.end(); ++it)
     {
-        if (std::strcmp(It->Data, Name.Data) == 0)
+        if (std::strcmp(it->data, name.data) == 0)
             break;
     }
-    if (It == MarkObjNames.end())
-        MarkObjNames.push_back(Name);
-    return bResult;
+    if (it == m_MarkObjNames.end())
+        m_MarkObjNames.push_back(name);
+    return result;
 }
 
 // FUN_06f14980.
-FMissionJumper* FMissionObject::FindJumperNpc(TString<0x30> const* Nickname)
+MissionJumper* CMissionObject::FindJumperNpc(FixedString<0x30> const* nickname)
 {
-    std::list<FMissionJumper>::iterator It = Jumpers.begin();
-    for (; It != Jumpers.end(); ++It)
+    std::list<MissionJumper>::iterator it = m_Jumpers.begin();
+    for (; it != m_Jumpers.end(); ++it)
     {
-        if (std::strcmp(Nickname->Data, It->Npc->Nickname.Data) == 0)
-            return &*It;
+        if (std::strcmp(nickname->data, it->npc->m_Nickname.data) == 0)
+            return &*it;
     }
     return nullptr;
 }
 
 // FUN_06f14e30.
-void FMissionObject::RemoveJumperNpc(unsigned int const* ObjId)
+void CMissionObject::RemoveJumperNpc(unsigned int const* objID)
 {
-    std::list<FMissionJumper>::iterator It = Jumpers.begin();
-    for (; It != Jumpers.end(); ++It)
+    std::list<MissionJumper>::iterator it = m_Jumpers.begin();
+    for (; it != m_Jumpers.end(); ++it)
     {
-        if (It->Npc->SpaceObjId == *ObjId)
+        if (it->npc->m_SpaceObjID == *objID)
         {
-            Jumpers.erase(It);
+            m_Jumpers.erase(it);
             return;
         }
     }
 }
 
 // FUN_06f149f0.
-void FMissionObject::OnShipJump(unsigned int const* ShipId)
+void CMissionObject::OnShipJump(unsigned int const* shipID)
 {
-    if (FindContentPlayerState(PlayerId) == nullptr)
+    if (FindContentPlayerState(m_PlayerID) == nullptr)
         return;
-    FContentPlayerShip* PlayerShip = PlayerState->ShipObject;
-    if (PlayerShip == nullptr)
+    CContentPlayerShip* playerShip = m_PlayerState->m_ShipObject;
+    if (playerShip == nullptr)
         return;
-    if (*ShipId == PlayerShip->SpaceObjId)
+    if (*shipID == playerShip->m_SpaceObjID)
     {
         // The player's target gate (+0x174) gives the destination. Relocate = FUN_06f34800.
-        if (pub::SpaceObj::GetJumpTarget(PlayerShip->TargetId, JumpSystemId, JumpGateId) != 0)
+        if (pub::SpaceObj::GetJumpTarget(playerShip->m_TargetID, m_JumpSystemID, m_JumpGateID) != 0)
             return;
-        std::list<FMissionJumper>::iterator It = Jumpers.begin();
-        for (; It != Jumpers.end(); ++It)
+        std::list<MissionJumper>::iterator it = m_Jumpers.begin();
+        for (; it != m_Jumpers.end(); ++it)
         {
-            if (It->State != JumperInSystem)
+            if (it->state != JUMPER_IN_SYSTEM)
                 continue;
-            It->State = JumperWaitingForTimer;
-            It->Npc->Relocate(nullptr, nullptr, nullptr);
+            it->state = JUMPER_WAITING_FOR_TIMER;
+            it->npc->Relocate(nullptr, nullptr, nullptr);
         }
         return;
     }
     // A live mission NPC: the first jumper with its nickname (strcmp) leaves its system.
-    std::map<unsigned int, FContentNpcShip*>::iterator Found = NpcObjects.find(*ShipId);
-    if (Found == NpcObjects.end() || Found->second == nullptr)
+    std::map<unsigned int, CContentNpcShip*>::iterator found = m_NpcObjects.find(*shipID);
+    if (found == m_NpcObjects.end() || found->second == nullptr)
         return;
-    std::list<FMissionJumper>::iterator It = Jumpers.begin();
-    for (; It != Jumpers.end(); ++It)
+    std::list<MissionJumper>::iterator it = m_Jumpers.begin();
+    for (; it != m_Jumpers.end(); ++it)
     {
-        if (std::strcmp(Found->second->Nickname.Data, It->Npc->Nickname.Data) != 0)
+        if (std::strcmp(found->second->m_Nickname.data, it->npc->m_Nickname.data) != 0)
             continue;
-        It->State = JumperJumpedAlone;
-        It->Npc->Relocate(nullptr, nullptr, nullptr);
+        it->state = JUMPER_JUMPED_ALONE;
+        it->npc->Relocate(nullptr, nullptr, nullptr);
         return;
     }
 }
 
-// FUN_06f14b40. JumpDelay is an int loaded onto the x87 stack.
-void FMissionObject::UpdateJumpers(float DeltaTime)
+// FUN_06f14b40. m_JumpDelay is an int loaded onto the x87 stack.
+void CMissionObject::UpdateJumpers(float deltaTime)
 {
-    if (bJumpPending == 0)
+    if (m_JumpPending == 0)
         return;
-    if (JumpTimer == -1.0f)
+    if (m_JumpTimer == -1.0f)
         return;
-    if ((float)JumpDelay > JumpTimer)
+    if ((float)m_JumpDelay > m_JumpTimer)
     {
-        JumpTimer = JumpTimer + DeltaTime;
+        m_JumpTimer = m_JumpTimer + deltaTime;
         return;
     }
     // AddJumpingInSpaceObj = FUN_06f738c0. The system record is not null-tested.
-    std::list<FMissionJumper>::iterator It = Jumpers.begin();
-    for (; It != Jumpers.end(); ++It)
+    std::list<MissionJumper>::iterator it = m_Jumpers.begin();
+    for (; it != m_Jumpers.end(); ++it)
     {
-        if (It->State != JumperWaitingForTimer)
+        if (it->state != JUMPER_WAITING_FOR_TIMER)
             continue;
-        FSystemInfo* JumpSystem = FindSystemInfo(&JumpSystemId);
-        JumpSystem->AddJumpingInSpaceObj(It->Npc, JumpGateId);
-        It->Npc->CancelDirectives();
-        It->Npc->SetGuide(nullptr, false, false);
-        unsigned int Arrival[2];
-        Arrival[0] = It->Npc->SpaceObjId;
-        Arrival[1] = JumpSystem->SystemId;
-        OnNpcSystemEnter(Arrival);
-        It->State = JumperInSystem;
+        CSystemInfo* jumpSystem = FindSystemInfo(&m_JumpSystemID);
+        jumpSystem->AddJumpingInSpaceObj(it->npc, m_JumpGateID);
+        it->npc->CancelDirectives();
+        it->npc->SetGuide(nullptr, false, false);
+        unsigned int arrival[2];
+        arrival[0] = it->npc->m_SpaceObjID;
+        arrival[1] = jumpSystem->m_SystemID;
+        OnNpcSystemEnter(arrival);
+        it->state = JUMPER_IN_SYSTEM;
     }
-    bJumpPending = 0;
-    JumpTimer = -1.0f;
+    m_JumpPending = 0;
+    m_JumpTimer = -1.0f;
 }
 
 // FUN_06f14c10. Without a player state retail leaves the selection kind and the orientation
 // unset (stack garbage); the port starts them at 0 / identity.
-void FMissionObject::PlaceJumpersAtLaunch(unsigned int const* Parms)
+void CMissionObject::PlaceJumpersAtLaunch(unsigned int const* parms)
 {
-    std::list<FMissionJumper>::iterator It = Jumpers.begin();
-    for (; It != Jumpers.end(); ++It)
+    std::list<MissionJumper>::iterator it = m_Jumpers.begin();
+    for (; it != m_Jumpers.end(); ++it)
     {
-        if (It->State != JumperJumpedAlone)
+        if (it->state != JUMPER_JUMPED_ALONE)
         {
-            if (It->State == JumperWaitingForTimer)
-                bJumpPending = 1;
+            if (it->state == JUMPER_WAITING_FOR_TIMER)
+                m_JumpPending = 1;
             continue;
         }
         // The anchor by the launching object's type (0x40 jump gate / hole: 700 (DAT_06fb8ac8)
         // above it; 0x800: at it) or the player's ship (selection 3).
-        unsigned int Type = 0;
-        pub::SpaceObj::GetType(Parms[3], Type);
-        Transform Placement;
-        Placement.Rotation = Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
-        Placement.Translation = {0.0f, 0.0f, 0.0f};
-        Vector Position;
-        Position = {0.0f, 0.0f, 0.0f};
-        Matrix Orientation(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
-        int Kind = 0;
-        bool bAnchor = true;
-        if ((Type & OBJ_JUMP_GATE) != 0)
+        unsigned int type = 0;
+        pub::SpaceObj::GetType(parms[3], type);
+        Transform placement;
+        placement.rotation = Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
+        placement.translation = {0.0f, 0.0f, 0.0f};
+        Vector position;
+        position = {0.0f, 0.0f, 0.0f};
+        Matrix orientation(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
+        int kind = 0;
+        bool anchor = true;
+        if ((type & OBJ_JUMP_GATE) != 0)
         {
-            pub::SpaceObj::GetLocation(Parms[3], Position, Orientation);
-            Position.z = Position.z + 700.0f;
-            Kind = 0;
+            pub::SpaceObj::GetLocation(parms[3], position, orientation);
+            position.z = position.z + 700.0f;
+            kind = 0;
         }
-        else if ((Type & OBJ_JUMP_HOLE) != 0)
+        else if ((type & OBJ_JUMP_HOLE) != 0)
         {
-            pub::SpaceObj::GetLocation(Parms[3], Position, Orientation);
-            Kind = 0;
+            pub::SpaceObj::GetLocation(parms[3], position, orientation);
+            kind = 0;
         }
-        else if (FindContentPlayerState(PlayerId) != nullptr)
+        else if (FindContentPlayerState(m_PlayerID) != nullptr)
         {
-            pub::SpaceObj::GetLocation(PlayerState->GetShipId(), Position, Orientation);
-            Kind = 3;
+            pub::SpaceObj::GetLocation(m_PlayerState->GetShipID(), position, orientation);
+            kind = 3;
         }
         else
         {
-            bAnchor = false;
+            anchor = false;
         }
-        if (bAnchor)
+        if (anchor)
         {
-            Placement.Translation = Position;
-            Placement.Rotation = Orientation;
+            placement.translation = position;
+            placement.rotation = orientation;
         }
         // GetEmptyPos with the object's radius x1.25 (DAT_06fb8ac4) as the start and the NPC's
         // radius as the clearance; GetRadius overwrites the position with the centre. A failure
         // leaves the jumper in state 1.
-        float LaunchRadius = 0.0f;
-        pub::SpaceObj::GetRadius(Parms[3], LaunchRadius, Position);
-        float NpcRadius = 0.0f;
-        unsigned int NpcId = It->Npc->SpaceObjId;
-        Vector NpcCentre;
-        pub::SpaceObj::GetRadius(NpcId, NpcRadius, NpcCentre);
-        float const StartRadius = LaunchRadius * 1.25f;
-        pub::SpaceObj::PosSelectionType const Selection =
-            (pub::SpaceObj::PosSelectionType)Kind;
-        if (pub::SpaceObj::GetEmptyPos(Parms[0], Placement, StartRadius, NpcRadius, Selection,
-                                       Position) != 0)
+        float launchRadius = 0.0f;
+        pub::SpaceObj::GetRadius(parms[3], launchRadius, position);
+        float npcRadius = 0.0f;
+        unsigned int npcID = it->npc->m_SpaceObjID;
+        Vector npcCentre;
+        pub::SpaceObj::GetRadius(npcID, npcRadius, npcCentre);
+        float const startRadius = launchRadius * 1.25f;
+        pub::SpaceObj::PosSelectionType const selection =
+            (pub::SpaceObj::PosSelectionType)kind;
+        if (pub::SpaceObj::GetEmptyPos(parms[0], placement, startRadius, npcRadius, selection,
+                                       position) != 0)
             continue;
-        It->Npc->Relocate(FindSystemInfo(&Parms[0]), &Position, &Orientation);
-        It->Npc->CancelDirectives();
-        unsigned int Arrival[3];
-        Arrival[0] = It->Npc->SpaceObjId;
-        Arrival[1] = Parms[0];
-        Arrival[2] = Parms[3];
-        OnNpcSystemEnter(Arrival);
-        It->State = JumperInSystem;
+        it->npc->Relocate(FindSystemInfo(&parms[0]), &position, &orientation);
+        it->npc->CancelDirectives();
+        unsigned int arrival[3];
+        arrival[0] = it->npc->m_SpaceObjID;
+        arrival[1] = parms[0];
+        arrival[2] = parms[3];
+        OnNpcSystemEnter(arrival);
+        it->state = JUMPER_IN_SYSTEM;
     }
 }
 
 // FUN_06f145d0.
-void FMissionObject::RespawnMissionObjects(bool bKeepHitPoints)
+void CMissionObject::RespawnMissionObjects(bool keepHitPoints)
 {
-    std::list<FMissionShipGroup>::iterator GroupIt = RespawnShips.begin();
-    for (; GroupIt != RespawnShips.end(); ++GroupIt)
+    std::list<MissionShipGroup>::iterator groupIt = m_RespawnShips.begin();
+    for (; groupIt != m_RespawnShips.end(); ++groupIt)
     {
-        if (!bKeepHitPoints)
+        if (!keepHitPoints)
         {
-            std::vector<FMissionShip>::iterator SlotIt = GroupIt->Ships.begin();
-            for (; SlotIt != GroupIt->Ships.end(); ++SlotIt)
-                SlotIt->HitPoints = -1;
+            std::vector<CMissionShip>::iterator slotIt = groupIt->ships.begin();
+            for (; slotIt != groupIt->ships.end(); ++slotIt)
+                slotIt->m_HitPoints = -1;
         }
-        SpawnMissionShipGroup(&*GroupIt);
+        SpawnMissionShipGroup(&*groupIt);
     }
     // Through the first matching [MsnRandEnc]: SpawnFormation (FUN_06efba30, dock target 0).
-    std::list<FMissionRandEncRespawn>::iterator RespawnIt = RandEncRespawns.begin();
-    for (; RespawnIt != RandEncRespawns.end(); ++RespawnIt)
+    std::list<MissionRandEncRespawn>::iterator respawnIt = m_RandEncRespawns.begin();
+    for (; respawnIt != m_RandEncRespawns.end(); ++respawnIt)
     {
-        std::list<FMissionRandEnc>::iterator EncIt = RandEncs.begin();
-        for (; EncIt != RandEncs.end(); ++EncIt)
+        std::list<MissionRandEnc>::iterator encIt = m_RandEncs.begin();
+        for (; encIt != m_RandEncs.end(); ++encIt)
         {
-            if (RespawnIt->EncounterId.Id != EncIt->NicknameId.Id)
+            if (respawnIt->encounterID.m_ID != encIt->nicknameID.m_ID)
                 continue;
-            EncIt->Params->SpawnFormation(&RespawnIt->Placement, RespawnIt->Count,
-                                          &RespawnIt->Directives.Items, &RespawnIt->Choices,
-                                          &RespawnIt->Names, RespawnIt->Priority, 0);
+            encIt->params->SpawnFormation(&respawnIt->placement, respawnIt->count,
+                                          &respawnIt->directives.m_Items, &respawnIt->choices,
+                                          &respawnIt->names, respawnIt->priority, 0);
             break;
         }
     }
     // The first slot's NPC gets its guide, or else its directives at the NPC's priority.
-    for (GroupIt = RespawnShips.begin(); GroupIt != RespawnShips.end(); ++GroupIt)
+    for (groupIt = m_RespawnShips.begin(); groupIt != m_RespawnShips.end(); ++groupIt)
     {
-        if (GroupIt->Ships.empty())
+        if (groupIt->ships.empty())
             continue;
-        FMissionShip& First = GroupIt->Ships.front();
-        FContentNpcShip* Npc = FindNpcByName(&First.Nickname);
-        if (Npc == nullptr)
+        CMissionShip& first = groupIt->ships.front();
+        CContentNpcShip* npc = FindNpcByName(&first.m_Nickname);
+        if (npc == nullptr)
             continue;
-        if (First.Guide.Pointer != nullptr)
-            Npc->SetGuide(First.Guide.Pointer, true, true);
+        if (first.m_Guide.pointer != nullptr)
+            npc->SetGuide(first.m_Guide.pointer, true, true);
         else
-            Npc->SetDirectives(&First.Directives.Items, Npc->GetPriority());
+            npc->SetDirectives(&first.m_Directives.m_Items, npc->GetPriority());
     }
-    RespawnShips.clear();
-    RandEncRespawns.clear();
+    m_RespawnShips.clear();
+    m_RandEncRespawns.clear();
 }
 
 // FUN_06f148f0 (Accept = populator vtbl +0xc, Spawn = params vtbl +0x10).
-void FMissionObject::NotifyRandEncs(pub::Controller::EMessage MessageId, void const* MessageParms)
+void CMissionObject::NotifyRandEncs(pub::Controller::Message messageID, void const* messageParms)
 {
-    if (FindContentPlayerState(PlayerId) == nullptr)
+    if (FindContentPlayerState(m_PlayerID) == nullptr)
         return;
-    if (PlayerState->ShipObject == nullptr)
+    if (m_PlayerState->m_ShipObject == nullptr)
         return;
-    std::list<FMissionRandEnc>::iterator It = RandEncs.begin();
-    for (; It != RandEncs.end(); ++It)
+    std::list<MissionRandEnc>::iterator it = m_RandEncs.begin();
+    for (; it != m_RandEncs.end(); ++it)
     {
-        if (It->bEnabled == 0)
+        if (it->enabled == 0)
             continue;
-        if (!It->Populator->Accept(It->Params, MessageId, MessageParms))
+        if (!it->populator->Accept(it->params, messageID, messageParms))
             continue;
-        It->NpcCount = 0;
-        It->Params->Spawn(true);
-        It->bEnabled = 0;
+        it->npcCount = 0;
+        it->params->Spawn(true);
+        it->enabled = 0;
     }
 }
 
 // FUN_06f153a0. A record whose arm list is empty is cleared again (FUN_06f1dcd0) and its
 // "%s_frm%d" counter reset.
-void FMissionObject::RemoveRandEncMember(unsigned int const* ObjId)
+void CMissionObject::RemoveRandEncMember(unsigned int const* objID)
 {
-    std::list<FMissionRandEnc>::iterator EncIt = RandEncs.begin();
-    for (; EncIt != RandEncs.end(); ++EncIt)
+    std::list<MissionRandEnc>::iterator encIt = m_RandEncs.begin();
+    for (; encIt != m_RandEncs.end(); ++encIt)
     {
-        std::list<FMissionRandEncArm>::iterator ArmIt = EncIt->Arms.begin();
-        for (; ArmIt != EncIt->Arms.end(); ++ArmIt)
+        std::list<MissionRandEncArm>::iterator armIt = encIt->arms.begin();
+        for (; armIt != encIt->arms.end(); ++armIt)
         {
-            std::list<unsigned int>::iterator MemberIt =
-                std::find(ArmIt->MemberIds.begin(), ArmIt->MemberIds.end(), *ObjId);
-            if (MemberIt == ArmIt->MemberIds.end())
+            std::list<unsigned int>::iterator memberIt =
+                std::find(armIt->memberIDs.begin(), armIt->memberIDs.end(), *objID);
+            if (memberIt == armIt->memberIDs.end())
                 continue;
-            ArmIt->MemberIds.erase(MemberIt);
-            if (ArmIt->MemberIds.empty())
-                EncIt->Arms.erase(ArmIt);
+            armIt->memberIDs.erase(memberIt);
+            if (armIt->memberIDs.empty())
+                encIt->arms.erase(armIt);
             break;
         }
-        if (EncIt->Arms.empty())
+        if (encIt->arms.empty())
         {
-            EncIt->Arms.clear();
-            EncIt->FormationIndex = 0;
+            encIt->arms.clear();
+            encIt->formationIndex = 0;
         }
     }
 }
 
 // The stack template in FUN_06f172f0. The handles start null.
-FMissionRandEnc::FMissionRandEnc()
-    : bEnabled(0)
-    , FormationIndex(0)
-    , NpcCount(0)
+MissionRandEnc::MissionRandEnc()
+    : enabled(0)
+    , formationIndex(0)
+    , npcCount(0)
 {
-    Nickname.Length = 0;
-    Nickname.Data[0] = '\0';
-    NicknameId.clear();
+    nickname.length = 0;
+    nickname.data[0] = '\0';
+    nicknameID.Clear();
 }
 
 // FUN_06f21c50 and FUN_06ed3710 are the implicit copy constructor and destructor
@@ -1738,143 +1738,143 @@ FMissionRandEnc::FMissionRandEnc()
 // (NPC +0x1bc = 24.0f, DAT_06fb8588). Once all of the encounter's ships exist, an encounter
 // with an arrival object (Params +0x8c) regroups them into a formation picked by weight, then
 // message 0x100c (Cnd_EncLaunched) goes out.
-void FMissionObject::AttachRandEncNpc(FContentNpcShip* const* NpcParms)
+void CMissionObject::AttachRandEncNpc(CContentNpcShip* const* npcParms)
 {
-    FContentNpcShip* Npc = *NpcParms;
-    std::list<FMissionRandEnc>::iterator EncIt = RandEncs.begin();
-    for (; EncIt != RandEncs.end(); ++EncIt)
+    CContentNpcShip* npc = *npcParms;
+    std::list<MissionRandEnc>::iterator encIt = m_RandEncs.begin();
+    for (; encIt != m_RandEncs.end(); ++encIt)
     {
-        bool bMember = false;
-        std::list<unsigned int>::iterator IdIt = Npc->LabelIds.begin();
-        for (; IdIt != Npc->LabelIds.end(); ++IdIt)
+        bool member = false;
+        std::list<unsigned int>::iterator idIt = npc->m_LabelIDs.begin();
+        for (; idIt != npc->m_LabelIDs.end(); ++idIt)
         {
-            if (*IdIt == EncIt->NicknameId.Id)
+            if (*idIt == encIt->nicknameID.m_ID)
             {
-                bMember = true;
+                member = true;
                 break;
             }
         }
-        if (bMember)
+        if (member)
             break;
     }
-    if (EncIt == RandEncs.end())
+    if (encIt == m_RandEncs.end())
         return;
 
-    Npc->Longevity = 24.0f;
-    std::list<FMissionRandEncArm>::iterator ArmIt = EncIt->Arms.begin();
-    for (; ArmIt != EncIt->Arms.end(); ++ArmIt)
+    npc->m_Longevity = 24.0f;
+    std::list<MissionRandEncArm>::iterator armIt = encIt->arms.begin();
+    for (; armIt != encIt->arms.end(); ++armIt)
     {
-        if (ArmIt->FormationRef == Npc->FormationId)
+        if (armIt->formationRef == npc->m_FormationID)
             break;
     }
-    if (ArmIt != EncIt->Arms.end())
+    if (armIt != encIt->arms.end())
     {
-        Npc->LabelIds.push_back(ArmIt->Id);
-        ArmIt->MemberIds.push_back(Npc->SpaceObjId);
+        npc->m_LabelIDs.push_back(armIt->id);
+        armIt->memberIDs.push_back(npc->m_SpaceObjID);
     }
     else
     {
-        char FormationName[0x40];
-        sprintf(FormationName, "%s_frm%d", EncIt->Nickname.Data, EncIt->FormationIndex);
-        ID_String NameA;
-        ID_String NameB;
-        NameA.clear();
-        NameB.clear();
-        FMissionRandEncArm Arm;
-        NameA.Id = CreateID(FormationName);
-        NameB.Id = CreateID(FormationName);
-        Arm.Name = NameA;
-        Arm.FormationRef = Npc->FormationId;
-        Arm.Id = NameB.Id;
-        Arm.MemberIds.push_back(Npc->SpaceObjId);
-        Npc->LabelIds.push_back(NameB.Id);
-        EncIt->Arms.push_back(Arm);
-        EncIt->FormationIndex = EncIt->FormationIndex + 1;
+        char formationName[0x40];
+        sprintf(formationName, "%s_frm%d", encIt->nickname.data, encIt->formationIndex);
+        IDString nameA;
+        IDString nameB;
+        nameA.Clear();
+        nameB.Clear();
+        MissionRandEncArm arm;
+        nameA.m_ID = CreateID(formationName);
+        nameB.m_ID = CreateID(formationName);
+        arm.name = nameA;
+        arm.formationRef = npc->m_FormationID;
+        arm.id = nameB.m_ID;
+        arm.memberIDs.push_back(npc->m_SpaceObjID);
+        npc->m_LabelIDs.push_back(nameB.m_ID);
+        encIt->arms.push_back(arm);
+        encIt->formationIndex = encIt->formationIndex + 1;
     }
-    EncIt->NpcCount = EncIt->NpcCount + 1;
-    if ((unsigned int)EncIt->Params->ShipsSpawned != EncIt->NpcCount)
+    encIt->npcCount = encIt->npcCount + 1;
+    if ((unsigned int)encIt->params->m_ShipsSpawned != encIt->npcCount)
         return;
 
-    if ((EncIt->Params->DockTarget & GIdValueMask) != 0)
+    if ((encIt->params->m_DockTarget & ID_VALUE_MASK) != 0)
     {
         // Every arm's ships; a ship missing from +0xa4 is appended as null.
-        std::list<FContentShipBase*> Members;
-        std::list<FMissionRandEncArm>::iterator Arm = EncIt->Arms.begin();
-        for (; Arm != EncIt->Arms.end(); ++Arm)
+        std::list<CContentShipBase*> members;
+        std::list<MissionRandEncArm>::iterator arm = encIt->arms.begin();
+        for (; arm != encIt->arms.end(); ++arm)
         {
-            std::multimap<unsigned int, unsigned int>::iterator Member =
-                LabelObjects.lower_bound(Arm->Id);
-            for (; Member != LabelObjects.upper_bound(Arm->Id); ++Member)
+            std::multimap<unsigned int, unsigned int>::iterator member =
+                m_LabelObjects.lower_bound(arm->id);
+            for (; member != m_LabelObjects.upper_bound(arm->id); ++member)
             {
-                std::map<unsigned int, FContentNpcShip*>::iterator Object =
-                    NpcObjects.find(Member->second);
-                FContentNpcShip* Ship = Object == NpcObjects.end() ? nullptr : Object->second;
-                Members.push_back(Ship);
+                std::map<unsigned int, CContentNpcShip*>::iterator object =
+                    m_NpcObjects.find(member->second);
+                CContentNpcShip* ship = object == m_NpcObjects.end() ? nullptr : object->second;
+                members.push_back(ship);
             }
         }
 
-        if (Members.empty())
+        if (members.empty())
         {
-            RemoveFromFormation(Npc);
+            RemoveFromFormation(npc);
         }
         else
         {
             // The weights (value +0x24) summed as floats.
-            std::list<FRandEncFormation>& Formations = EncIt->Params->Formations;
-            float Total = 0.0f;
-            std::list<FRandEncFormation>::iterator Pack = Formations.begin();
-            for (; Pack != Formations.end(); ++Pack)
-                Total = (float)((double)Total + Pack->Weight);
+            std::list<RandEncFormation>& formations = encIt->params->m_Formations;
+            float total = 0.0f;
+            std::list<RandEncFormation>::iterator pack = formations.begin();
+            for (; pack != formations.end(); ++pack)
+                total = (float)((double)total + pack->weight);
             // A zero total picks nothing. Otherwise the first pack whose running float sum
             // reaches the roll (rand() * 2^-15, DAT_06fb4448, times the total).
-            FRandEncFormation* Picked = nullptr;
-            if (Total != 0.0f)
+            RandEncFormation* picked = nullptr;
+            if (total != 0.0f)
             {
-                float const Roll = (float)((double)rand() *
-                                                      (1.0f / 32768.0f) * Total);
-                float Sum = 0.0f;
-                for (Pack = Formations.begin(); Pack != Formations.end(); ++Pack)
+                float const roll = (float)((double)rand() *
+                                                      (1.0f / 32768.0f) * total);
+                float sum = 0.0f;
+                for (pack = formations.begin(); pack != formations.end(); ++pack)
                 {
-                    Sum = (float)((double)Sum + Pack->Weight);
-                    if (Roll <= Sum)
+                    sum = (float)((double)sum + pack->weight);
+                    if (roll <= sum)
                     {
-                        Picked = &*Pack;
+                        picked = &*pack;
                         break;
                     }
                 }
             }
             // Deviation: with nothing picked retail passes the list sentinel's value slot (an
-            // indeterminate FFormation*); the port passes null.
-            FormFormation(&Members, Picked != nullptr ? Picked->Formation : nullptr, false);
+            // indeterminate Formation*); the port passes null.
+            FormFormation(&members, picked != nullptr ? picked->formation : nullptr, false);
         }
     }
 
     // Message 0x100c (Cnd_EncLaunched) to this controller; the ship count starts again.
-    std::list<unsigned int> Launched;
-    Launched.push_back(EncIt->NicknameId.Id);
-    pub::Controller::_SendMessage(ControllerId, pub::Controller::EMessage::EncounterLaunched, &Launched);
-    EncIt->NpcCount = 0;
+    std::list<unsigned int> launched;
+    launched.push_back(encIt->nicknameID.m_ID);
+    pub::Controller::_SendMessage(m_ControllerID, pub::Controller::Message::ENCOUNTER_LAUNCHED, &launched);
+    encIt->npcCount = 0;
 }
 
 // FUN_06f19c70.
-bool FMissionSolar::HasLabel(unsigned int const* LabelId) const
+bool MissionSolar::HasLabel(unsigned int const* labelID) const
 {
-    std::list<unsigned int>::const_iterator It = LabelIds.begin();
-    for (; It != LabelIds.end(); ++It)
+    std::list<unsigned int>::const_iterator it = m_LabelIDs.begin();
+    for (; it != m_LabelIDs.end(); ++it)
     {
-        if (*It == *LabelId)
+        if (*it == *labelID)
             return true;
     }
     return false;
 }
 
 // FUN_06f19ca0.
-bool FMissionLoot::HasLabel(unsigned int const* LabelId) const
+bool MissionLoot::HasLabel(unsigned int const* labelID) const
 {
-    std::list<unsigned int>::const_iterator It = LabelIds.begin();
-    for (; It != LabelIds.end(); ++It)
+    std::list<unsigned int>::const_iterator it = m_LabelIDs.begin();
+    for (; it != m_LabelIDs.end(); ++it)
     {
-        if (*It == *LabelId)
+        if (*it == *labelID)
             return true;
     }
     return false;
@@ -1882,628 +1882,628 @@ bool FMissionLoot::HasLabel(unsigned int const* LabelId) const
 
 // FUN_06f19b80. All three lookups run first; then the NPC's, the solar's and the loot's label
 // lists are tested in that order.
-bool FMissionObject::HasObjectLabel(unsigned int ObjId, unsigned int const* LabelId)
+bool CMissionObject::HasObjectLabel(unsigned int objID, unsigned int const* labelID)
 {
-    std::map<unsigned int, FContentNpcShip*>::iterator NpcIt = NpcObjects.find(ObjId);
-    FContentNpcShip* Npc = NpcIt == NpcObjects.end() ? nullptr : NpcIt->second;
+    std::map<unsigned int, CContentNpcShip*>::iterator npcIt = m_NpcObjects.find(objID);
+    CContentNpcShip* npc = npcIt == m_NpcObjects.end() ? nullptr : npcIt->second;
 
-    FMissionSolar* Solar = nullptr;
-    std::list<FMissionSolar>::iterator SolarIt = MissionSolars.begin();
-    for (; SolarIt != MissionSolars.end(); ++SolarIt)
+    MissionSolar* solar = nullptr;
+    std::list<MissionSolar>::iterator solarIt = m_MissionSolars.begin();
+    for (; solarIt != m_MissionSolars.end(); ++solarIt)
     {
-        if (SolarIt->SpaceObjId == ObjId)
+        if (solarIt->m_SpaceObjID == objID)
         {
-            Solar = &*SolarIt;
+            solar = &*solarIt;
             break;
         }
     }
 
-    FMissionLoot* Loot = nullptr;
-    std::list<FMissionLoot>::iterator LootIt = MissionLoots.begin();
-    for (; LootIt != MissionLoots.end(); ++LootIt)
+    MissionLoot* loot = nullptr;
+    std::list<MissionLoot>::iterator lootIt = m_MissionLoots.begin();
+    for (; lootIt != m_MissionLoots.end(); ++lootIt)
     {
-        if (LootIt->SpaceObjId == ObjId)
+        if (lootIt->m_SpaceObjID == objID)
         {
-            Loot = &*LootIt;
+            loot = &*lootIt;
             break;
         }
     }
 
-    if (Npc != nullptr)
+    if (npc != nullptr)
     {
-        std::list<unsigned int>::iterator IdIt = Npc->LabelIds.begin();
-        for (; IdIt != Npc->LabelIds.end(); ++IdIt)
+        std::list<unsigned int>::iterator idIt = npc->m_LabelIDs.begin();
+        for (; idIt != npc->m_LabelIDs.end(); ++idIt)
         {
-            if (*IdIt == *LabelId)
+            if (*idIt == *labelID)
                 return true;
         }
     }
-    if (Solar != nullptr && Solar->HasLabel(LabelId))
+    if (solar != nullptr && solar->HasLabel(labelID))
         return true;
-    if (Loot != nullptr && Loot->HasLabel(LabelId))
+    if (loot != nullptr && loot->HasLabel(labelID))
         return true;
     return false;
 }
 
 // FUN_06f15df0.
-bool FMissionObject::IsPlayerDead(unsigned int InPlayerId)
+bool CMissionObject::IsPlayerDead(unsigned int inPlayerID)
 {
-    std::vector<unsigned int>::iterator It = DeadPlayerIds.begin();
-    for (; It != DeadPlayerIds.end(); ++It)
+    std::vector<unsigned int>::iterator it = m_DeadPlayerIDs.begin();
+    for (; it != m_DeadPlayerIDs.end(); ++it)
     {
-        if (*It == InPlayerId)
+        if (*it == inPlayerID)
             break;
     }
-    return It != DeadPlayerIds.end();
+    return it != m_DeadPlayerIDs.end();
 }
 
 namespace
 {
     // The 9 dwords of a rotation copied as one block.
-    void CopyRotation(Matrix* Dest, Matrix const* Source)
+    void CopyRotation(Matrix* dest, Matrix const* source)
     {
-        *Dest = *Source;
+        *dest = *source;
     }
 }
 
 // FUN_06f15e20.
-void FMissionObject::SpawnMissionShipGroup(FMissionShipGroup* Group)
+void CMissionObject::SpawnMissionShipGroup(MissionShipGroup* group)
 {
-    Transform Placement;
-    Placement.Rotation = Group->Orientation;
-    Placement.Translation = Group->Position;
+    Transform placement;
+    placement.rotation = group->orientation;
+    placement.translation = group->position;
     // Set when the record's formation is unknown; nothing is created then.
-    bool bNoFormation = false;
-    std::list<FContentNpcShipParams> Blocks;
+    bool noFormation = false;
+    std::list<CContentNpcShipParams> blocks;
 
-    std::vector<FMissionShip>::iterator Ship = Group->Ships.begin();
-    for (; Ship != Group->Ships.end(); ++Ship)
+    std::vector<CMissionShip>::iterator ship = group->ships.begin();
+    for (; ship != group->ships.end(); ++ship)
     {
         // A default block (FUN_06f33500).
-        Blocks.push_back(FContentNpcShipParams());
-        FContentNpcShipParams* Params = &Blocks.back();
+        blocks.push_back(CContentNpcShipParams());
+        CContentNpcShipParams* params = &blocks.back();
 
-        FNpcNameParams Name;
+        NpcNameParams name;
 
-        std::map<unsigned int, FMsnNpc>::iterator NpcIt = MissionNpcs.find(Ship->NpcId.Id);
-        if (NpcIt == MissionNpcs.end())
+        std::map<unsigned int, MsnNpc>::iterator npcIt = m_MissionNpcs.find(ship->m_NpcID.m_ID);
+        if (npcIt == m_MissionNpcs.end())
         {
             // No such [NPC]: the new block is dropped again (the size test is retail's).
-            if (!Blocks.empty())
-                Blocks.pop_back();
+            if (!blocks.empty())
+                blocks.pop_back();
             continue;
         }
-        FMsnNpc* Npc = &NpcIt->second;
+        MsnNpc* npc = &npcIt->second;
 
         // The reputation handle of the block.
-        if (Ship->bRandomName != 0)
+        if (ship->m_RandomName != 0)
         {
             // The gender from the [NPC] voice's roles (1, then 2), else from the faction
             // (FUN_06f319b0).
-            if (Npc->Voice == 0)
+            if (npc->voice == 0)
             {
-                PickNpcNameGender(Npc->Affiliation, &Name);
+                PickNpcNameGender(npc->affiliation, &name);
             }
             else
             {
-                FVoiceProperties* Voice = FindVoiceProperties(&Npc->Voice);  // FUN_06fa6e50
-                if (Voice == nullptr)
-                    PickNpcNameGender(Npc->Affiliation, &Name);
-                else if (Voice->SupportsRoles(1))                             // FUN_06fa6e30
-                    Name.Gender = 1;
-                else if (Voice->SupportsRoles(2))
-                    Name.Gender = 2;
+                VoiceProperties* voice = FindVoiceProperties(&npc->voice);  // FUN_06fa6e50
+                if (voice == nullptr)
+                    PickNpcNameGender(npc->affiliation, &name);
+                else if (voice->SupportsRoles(1))                             // FUN_06fa6e30
+                    name.gender = 1;
+                else if (voice->SupportsRoles(2))
+                    name.gender = 2;
                 else
-                    PickNpcNameGender(Npc->Affiliation, &Name);
+                    PickNpcNameGender(npc->affiliation, &name);
             }
             // BuildNpcName = FUN_06f319d0, CreateNpcNameReputation = FUN_06f31910.
-            FNpcNameRequest Request;
-            BuildNpcName(Npc->Affiliation, &Request, &Name, false);
-            if (Params->ReputationHandle != nullptr)
+            NpcNameRequest request;
+            BuildNpcName(npc->affiliation, &request, &name, false);
+            if (params->m_ReputationHandle != nullptr)
             {
-                Params->ReputationHandle->Release();
-                Params->ReputationHandle = nullptr;
+                params->m_ReputationHandle->Release();
+                params->m_ReputationHandle = nullptr;
             }
-            CreateNpcNameReputation(&Name, &Params->ReputationHandle);
+            CreateNpcNameReputation(&name, &params->m_ReputationHandle);
         }
         else
         {
             // From the [NPC] block (FUN_06f31d40).
-            if (Params->ReputationHandle != nullptr)
+            if (params->m_ReputationHandle != nullptr)
             {
-                Params->ReputationHandle->Release();
-                Params->ReputationHandle = nullptr;
+                params->m_ReputationHandle->Release();
+                params->m_ReputationHandle = nullptr;
             }
-            CreateMsnNpcReputation(Npc, &Params->ReputationHandle);
+            CreateMsnNpcReputation(npc, &params->m_ReputationHandle);
         }
 
-        Params->Nickname = Ship->Nickname.Data;
+        params->m_Nickname = ship->m_Nickname.data;
 
         // The npc_ship_arch from the mission's own table (+0x198, FUN_06f32480 +
         // FUN_06f348f0), else from npcships.ini (FUN_06f34a40).
-        FNpcShipArch* Arch = FindNpcShipArch(&Npc->NpcShipArch.Id, &NpcShipArchs);
-        if (Arch != nullptr)
+        NpcShipArch* arch = FindNpcShipArch(&npc->npcShipArch.m_ID, &m_NpcShipArchs);
+        if (arch != nullptr)
         {
-            ApplyNpcShipArch(Params, Arch, nullptr, nullptr);
+            ApplyNpcShipArch(params, arch, nullptr, nullptr);
         }
-        else if (!ApplyNpcShipArchById(Params, &Npc->NpcShipArch.Id, nullptr, nullptr))
+        else if (!ApplyNpcShipArchByID(params, &npc->npcShipArch.m_ID, nullptr, nullptr))
         {
             // Unknown arch: the block is erased and the ship skipped.
-            Blocks.pop_back();
+            blocks.pop_back();
             continue;
         }
 
-        Params->Voice = Npc->Voice;
-        Params->CommCostume.PartIds[0] = Npc->Appearance.PartIds[0];
-        Params->CommCostume.PartIds[1] = Npc->Appearance.PartIds[1];
-        Params->CommCostume.PartIds[2] = Npc->Appearance.PartIds[2];
-        Params->CommCostume.PartIds[3] = Npc->Appearance.PartIds[3];
-        Params->CommCostume.AccessoryCount = Npc->Appearance.AccessoryCount;
-        for (int Index = 0; Index < (int)Params->CommCostume.AccessoryCount; ++Index)
-            Params->CommCostume.AccessoryIds[Index] = Npc->Appearance.AccessoryIds[Index];
+        params->m_Voice = npc->voice;
+        params->m_CommCostume.m_PartIDs[0] = npc->appearance.m_PartIDs[0];
+        params->m_CommCostume.m_PartIDs[1] = npc->appearance.m_PartIDs[1];
+        params->m_CommCostume.m_PartIDs[2] = npc->appearance.m_PartIDs[2];
+        params->m_CommCostume.m_PartIDs[3] = npc->appearance.m_PartIDs[3];
+        params->m_CommCostume.m_AccessoryCount = npc->appearance.m_AccessoryCount;
+        for (int index = 0; index < (int)params->m_CommCostume.m_AccessoryCount; ++index)
+            params->m_CommCostume.m_AccessoryIDs[index] = npc->appearance.m_AccessoryIDs[index];
 
         // No head or no voice: the faction's picks (costume FUN_06f4f430, voice FUN_06f4f620)
         // with the name's gender.
-        if ((Npc->Appearance.PartIds[0] & GIdValueMask) == 0 || (Npc->Voice & GIdValueMask) == 0)
+        if ((npc->appearance.m_PartIDs[0] & ID_VALUE_MASK) == 0 || (npc->voice & ID_VALUE_MASK) == 0)
         {
-            FFactionProps* Faction = GetFactionProps(&Npc->Affiliation);
-            if (Faction != nullptr)
+            CFactionProps* faction = GetFactionProps(&npc->affiliation);
+            if (faction != nullptr)
             {
-                if ((Npc->Appearance.PartIds[0] & GIdValueMask) == 0)
-                    Faction->PickSpaceCostume(Name.Gender, &Params->CommCostume);
-                if ((Npc->Voice & GIdValueMask) == 0)
-                    Faction->PickVoice((unsigned int)Name.Gender, &Params->Voice);
+                if ((npc->appearance.m_PartIDs[0] & ID_VALUE_MASK) == 0)
+                    faction->PickSpaceCostume(name.gender, &params->m_CommCostume);
+                if ((npc->voice & ID_VALUE_MASK) == 0)
+                    faction->PickVoice((unsigned int)name.gender, &params->m_Voice);
             }
         }
 
-        Transform Local;
-        TransformSetIdentity(Local);
-        if (Group->bRelPos == 0)
+        Transform local;
+        TransformSetIdentity(local);
+        if (group->relPos == 0)
         {
-            Local.Rotation = Group->Orientation;
-            Local.Translation = Group->Position;
+            local.rotation = group->orientation;
+            local.translation = group->position;
         }
         else
         {
             // The anchor: the player's ship or the NPC named by rel_pos; identity and zero when
             // there is none.
-            Transform Anchor;
-            TransformSetIdentity(Anchor);
-            FContentSpaceObj* AnchorObject = nullptr;
-            if (_stricmp(Group->RelPosObj.Data, "Player") == 0)
+            Transform anchor;
+            TransformSetIdentity(anchor);
+            CContentSpaceObj* anchorObject = nullptr;
+            if (_stricmp(group->relPosObj.data, "Player") == 0)
             {
-                if (FindContentPlayerState(PlayerId) != nullptr)
-                    AnchorObject = PlayerState->ShipObject;
+                if (FindContentPlayerState(m_PlayerID) != nullptr)
+                    anchorObject = m_PlayerState->m_ShipObject;
             }
             else
             {
-                AnchorObject = FindNpcByName(&Group->RelPosObj);
+                anchorObject = FindNpcByName(&group->relPosObj);
             }
-            if (AnchorObject != nullptr)
+            if (anchorObject != nullptr)
             {
                 // FUN_06eb70f0 / FUN_06eb7130.
-                Vector AnchorPosition;
-                AnchorObject->GetPosition(&AnchorPosition);
-                Anchor.Translation = AnchorPosition;
-                Matrix AnchorOrientation;
-                AnchorObject->GetOrientation(&AnchorOrientation);
-                CopyRotation(&Anchor.Rotation, &AnchorOrientation);
+                Vector anchorPosition;
+                anchorObject->GetPosition(&anchorPosition);
+                anchor.translation = anchorPosition;
+                Matrix anchorOrientation;
+                anchorObject->GetOrientation(&anchorOrientation);
+                CopyRotation(&anchor.rotation, &anchorOrientation);
             }
 
-            if (Group->bOrientation == 0)
+            if (group->orientationFlag == 0)
             {
                 // FUN_06f243d0: placed at the heading / range, facing away from the anchor.
-                PlaceFacingAnchor(&Anchor, &Group->RelPosHeading, &Group->RelPosRange, &Local);
+                PlaceFacingAnchor(&anchor, &group->relPosHeading, &group->relPosRange, &local);
             }
             else
             {
                 // The position only (TransformXform is slot +0x28); the rotation stays
                 // identity.
-                Vector Offset;
-                Offset.x = (float)(std::cos((double)Group->RelPosHeading) *
-                                              Group->RelPosRange);
-                Offset.y = 0.0f;
-                Offset.z = (float)(-(std::sin((double)Group->RelPosHeading) *
-                                                Group->RelPosRange));
-                Vector Position;
-                ContentMathEngine()->TransformXform(Position, Anchor, Offset);
-                Local.Translation = Position;
+                Vector offset;
+                offset.x = (float)(std::cos((double)group->relPosHeading) *
+                                              group->relPosRange);
+                offset.y = 0.0f;
+                offset.z = (float)(-(std::sin((double)group->relPosHeading) *
+                                                group->relPosRange));
+                Vector position;
+                ContentMathEngine()->TransformXform(position, anchor, offset);
+                local.translation = position;
             }
         }
 
         // A ship with a positive radius (DAT_06fb444c) is moved to an empty spot when its
         // position is taken.
-        if (FindContentPlayerState(PlayerId) != nullptr)
+        if (FindContentPlayerState(m_PlayerID) != nullptr)
         {
-            FSystemInfo* PlayerSystem = PlayerState->GetSystemRecord();
-            if (PlayerSystem != nullptr && Ship->Radius > 0.0f)
+            CSystemInfo* playerSystem = m_PlayerState->GetSystemRecord();
+            if (playerSystem != nullptr && ship->m_Radius > 0.0f)
             {
-                unsigned int SystemId = PlayerSystem->SystemId;
-                Vector Position;
-                Position = Local.Translation;
-                bool bEmpty = true;
-                pub::SpaceObj::IsPosEmpty(SystemId, Position, Ship->Radius, bEmpty);
-                if (!bEmpty)
+                unsigned int systemID = playerSystem->m_SystemID;
+                Vector position;
+                position = local.translation;
+                bool empty = true;
+                pub::SpaceObj::IsPosEmpty(systemID, position, ship->m_Radius, empty);
+                if (!empty)
                 {
-                    Transform Base;
-                    Base.Rotation = Local.Rotation;
-                    Base.Translation = Position;
-                    pub::SpaceObj::PosSelectionType const Selection = pub::SpaceObj::POS_SEL_3D_VOLUME;
-                    pub::SpaceObj::GetEmptyPos(SystemId, Base, Ship->Radius, Ship->Radius, Selection,
-                                               Position);
-                    Local.Translation = Position;
+                    Transform base;
+                    base.rotation = local.rotation;
+                    base.translation = position;
+                    pub::SpaceObj::PosSelectionType const selection = pub::SpaceObj::POS_SEL_3D_VOLUME;
+                    pub::SpaceObj::GetEmptyPos(systemID, base, ship->m_Radius, ship->m_Radius, selection,
+                                               position);
+                    local.translation = position;
                 }
             }
         }
 
         // The first ship's placement becomes the formation's.
-        if (Ship == Group->Ships.begin())
-            Placement = Local;
+        if (ship == group->ships.begin())
+            placement = local;
 
-        Params->Position = Local.Translation;
-        Params->Orientation = Local.Rotation;
-        Params->CreationType = kNpcCreationMission;
-        Params->ControllerId = ControllerId;
-        Params->LabelIds = Ship->LabelIds;
-        Params->DockIndex = Group->ArrivalDockIndex;
+        params->m_Position = local.translation;
+        params->m_Orientation = local.rotation;
+        params->m_CreationType = NPC_CREATION_MISSION;
+        params->m_ControllerID = m_ControllerID;
+        params->m_LabelIDs = ship->m_LabelIDs;
+        params->m_DockIndex = group->arrivalDockIndex;
         // Retail assigns the vector inline (same 8-byte pairs).
-        Params->Cargo.clear();
-        std::vector<FMissionShipCargo>::iterator Cargo = Ship->Cargo.begin();
-        for (; Cargo != Ship->Cargo.end(); ++Cargo)
+        params->m_Cargo.clear();
+        std::vector<MissionShipCargo>::iterator cargo = ship->m_Cargo.begin();
+        for (; cargo != ship->m_Cargo.end(); ++cargo)
         {
-            pub::SpaceObj::CargoDesc Desc;
-            Desc.GoodId = Cargo->GoodId;
-            Desc.Count = (unsigned int)Cargo->Count;
-            Params->Cargo.push_back(Desc);
+            pub::SpaceObj::CargoDesc desc;
+            desc.goodID = cargo->goodID;
+            desc.count = (unsigned int)cargo->count;
+            params->m_Cargo.push_back(desc);
         }
-        Params->Priority = Ship->Priority;
-        Params->HitPoints = Ship->HitPoints;
+        params->m_Priority = ship->m_Priority;
+        params->m_HitPoints = ship->m_HitPoints;
 
         // The first mission ship slot of that nickname takes this slot's jumper flag.
-        FMissionShip* Named = FindMissionShip(&Params->Nickname);
-        if (Named != nullptr)
-            Named->bJumper = Ship->bJumper;
+        CMissionShip* named = FindMissionShip(&params->m_Nickname);
+        if (named != nullptr)
+            named->m_Jumper = ship->m_Jumper;
 
         // "init_objectives": the [ObjList]'s directives (+0x100; FUN_06f20230 inlined).
-        std::map<unsigned int, FMissionDirectiveList>::iterator ObjList =
-            ObjLists.find(Ship->InitObjectives.Id);
-        if (ObjList != ObjLists.end())
-            Params->Directives = ObjList->second;
+        std::map<unsigned int, MissionDirectiveList>::iterator objList =
+            m_ObjLists.find(ship->m_InitObjectives.m_ID);
+        if (objList != m_ObjLists.end())
+            params->m_Directives = objList->second;
 
         // "init_metabehavior": the directives are dropped and the [MetaBehavior]'s first
         // object becomes the block's guide description. Retail reads the first node's value
         // without an empty test.
-        std::map<unsigned int, FMissionMetaBehaviorList>::iterator Meta =
-            MetaBehaviors.find(Ship->InitMetaBehavior.Id);
-        if (!(Meta != MetaBehaviors.end()))
+        std::map<unsigned int, MissionMetaBehaviorList>::iterator meta =
+            m_MetaBehaviors.find(ship->m_InitMetaBehavior.m_ID);
+        if (!(meta != m_MetaBehaviors.end()))
             continue;
 
-        Params->Directives.Clear();                                         // FUN_06ed2a00
-        FGuideDescBase* Desc = Meta->second.Items.front();
-        if (Params->GuideDesc == Desc)
+        params->m_Directives.Clear();                                         // FUN_06ed2a00
+        CGuideDescBase* desc = meta->second.items.front();
+        if (params->m_GuideDesc == desc)
             continue;
 
-        if (Params->GuideDesc != nullptr)
+        if (params->m_GuideDesc != nullptr)
         {
-            Params->GuideDesc->Release();
-            Params->GuideDesc = nullptr;
+            params->m_GuideDesc->Release();
+            params->m_GuideDesc = nullptr;
         }
-        Params->GuideDesc = Desc;
-        if (Desc != nullptr)
-            Desc->AddRef();
+        params->m_GuideDesc = desc;
+        if (desc != nullptr)
+            desc->AddRef();
     }
 
     // A named formation lays the blocks out around the placement (FUN_06f66c80; retail looks
     // the formation up twice); an unknown one stops the creation.
-    if (!Group->Formation.IsEmpty())
+    if (!group->formation.IsEmpty())
     {
-        if (FindFormation(&Group->Formation.Id) != nullptr)
-            PlaceFormationBlocks(&Blocks, FindFormation(&Group->Formation.Id), &Placement);
+        if (FindFormation(&group->formation.m_ID) != nullptr)
+            PlaceFormationBlocks(&blocks, FindFormation(&group->formation.m_ID), &placement);
         else
-            bNoFormation = true;
+            noFormation = true;
     }
 
     // The dock target: the record's +0xdc, or the "arrival_obj" solar.
-    unsigned int DockTarget = Group->ArrivalObjId;
-    if (Group->ArrivalObj.Length != 0)
-        DockTarget = GetSolarId(&Group->ArrivalObj);
+    unsigned int dockTarget = group->arrivalObjID;
+    if (group->arrivalObj.length != 0)
+        dockTarget = GetSolarID(&group->arrivalObj);
 
     // CreateNpcShips (TU58 FUN_06f73810) in the record's system, else in the player's.
-    if (Group->System != nullptr)
+    if (group->system != nullptr)
     {
-        if (!bNoFormation)
-            Group->System->CreateNpcShips(&Blocks, DockTarget, nullptr);
+        if (!noFormation)
+            group->system->CreateNpcShips(&blocks, dockTarget, nullptr);
     }
-    else if (FindContentPlayerState(PlayerId) != nullptr)
+    else if (FindContentPlayerState(m_PlayerID) != nullptr)
     {
-        FSystemInfo* PlayerSystem = PlayerState->GetSystemRecord();
-        if (PlayerSystem != nullptr && !bNoFormation)
-            PlayerSystem->CreateNpcShips(&Blocks, DockTarget, nullptr);
+        CSystemInfo* playerSystem = m_PlayerState->GetSystemRecord();
+        if (playerSystem != nullptr && !noFormation)
+            playerSystem->CreateNpcShips(&blocks, dockTarget, nullptr);
     }
 }
 
 // FUN_06f169a0.
-bool FMissionObject::SpawnMissionSolarRecord(FMissionSolar* Solar)
+bool CMissionObject::SpawnMissionSolarRecord(MissionSolar* solar)
 {
-    if (FindContentPlayerState(PlayerId) == nullptr)
+    if (FindContentPlayerState(m_PlayerID) == nullptr)
         return false;
-    FSystemInfo* System = PlayerState->GetSystemRecord();
-    if (System == nullptr)
+    CSystemInfo* system = m_PlayerState->GetSystemRecord();
+    if (system == nullptr)
         return false;
 
     // The SolarInfo template.
-    pub::SpaceObj::SolarInfo Info;
-    std::memset(&Info, 0, sizeof(Info));
-    Info.Orientation.E[0][0] = 1.0f;
-    Info.Orientation.E[1][1] = 1.0f;
-    Info.Orientation.E[2][2] = 1.0f;
-    Info.VibeGroupId = -1;
-    Info.VisitValue = 1;
-    Info.HitPts = -1;
+    pub::SpaceObj::SolarInfo info;
+    std::memset(&info, 0, sizeof(info));
+    info.orientation.e[0][0] = 1.0f;
+    info.orientation.e[1][1] = 1.0f;
+    info.orientation.e[2][2] = 1.0f;
+    info.vibeGroupID = -1;
+    info.visitValue = 1;
+    info.hitPts = -1;
 
     // The record's id is its nickname id.
-    FSystemInfo* PlayerSystem = PlayerState->GetSystemRecord();
-    std::strcpy(Info.Nickname, Solar->Nickname.Data);
-    Solar->SpaceObjId = pub::GetNicknameId(Info.Nickname);
-    Info.ControllerId = ControllerId;
-    Info.SolarArchID = Solar->ArchetypeId;
-    Info.SystemID = PlayerSystem != nullptr ? PlayerSystem->SystemId : 0;
+    CSystemInfo* playerSystem = m_PlayerState->GetSystemRecord();
+    std::strcpy(info.nickname, solar->m_Nickname.data);
+    solar->m_SpaceObjID = pub::GetNicknameID(info.nickname);
+    info.controllerID = m_ControllerID;
+    info.solarArchID = solar->m_ArchetypeID;
+    info.systemID = playerSystem != nullptr ? playerSystem->m_SystemID : 0;
 
     // A solar with a positive radius whose record position is taken moves to an empty spot.
     // Retail quirk: the gender slot below shares its stack dword with System, and the
     // GetEmptyPos branch stores its PosSelectionType 3 there. PickGender (FUN_06f4f7c0)
     // overwrites it only when the faction has voices, so otherwise PickSpaceCostume compares
     // this leftover (a heap pointer or 3) with the costume genders (0/1/2) and never matches.
-    int GenderSlot = (int)reinterpret_cast<uintptr_t>(System);
-    Vector Position = Solar->Position;
-    if (PlayerSystem != nullptr && Solar->Radius > 0.0f)
+    int genderSlot = (int)reinterpret_cast<uintptr_t>(system);
+    Vector position = solar->m_Position;
+    if (playerSystem != nullptr && solar->m_Radius > 0.0f)
     {
-        unsigned int const SystemId = System->SystemId;
-        bool bEmpty = true;
-        pub::SpaceObj::IsPosEmpty(SystemId, Solar->Position, Solar->Radius, bEmpty);
-        if (!bEmpty)
+        unsigned int const systemID = system->m_SystemID;
+        bool empty = true;
+        pub::SpaceObj::IsPosEmpty(systemID, solar->m_Position, solar->m_Radius, empty);
+        if (!empty)
         {
-            Transform Base;
-            Base.Rotation = Solar->Orientation;
-            Base.Translation = Solar->Position;
-            pub::SpaceObj::PosSelectionType const Selection = pub::SpaceObj::POS_SEL_3D_VOLUME;
-            GenderSlot = (int)Selection;
-            pub::SpaceObj::GetEmptyPos(SystemId, Base, Solar->Radius, Solar->Radius, Selection,
-                                       Position);
+            Transform base;
+            base.rotation = solar->m_Orientation;
+            base.translation = solar->m_Position;
+            pub::SpaceObj::PosSelectionType const selection = pub::SpaceObj::POS_SEL_3D_VOLUME;
+            genderSlot = (int)selection;
+            pub::SpaceObj::GetEmptyPos(systemID, base, solar->m_Radius, solar->m_Radius, selection,
+                                       position);
         }
     }
 
-    Info.Position = Position;
-    Info.LoadoutID = Solar->LoadoutId;
-    Info.VibeGroupId = (int)Solar->VibeGroupId;
-    Info.Orientation = Solar->Orientation;
-    Info.DockingBaseId = Solar->BaseId;
-    Info.VisitValue = Solar->Visit;
-    Info.CostumeHead = Solar->SpaceCostume.PartIds[0];
-    Info.CostumeBody = Solar->SpaceCostume.PartIds[1];
-    Info.CostumeLeftHand = Solar->SpaceCostume.PartIds[2];
-    Info.CostumeRightHand = Solar->SpaceCostume.PartIds[3];
-    Info.CostumeAccessoryCount = (int)Solar->SpaceCostume.AccessoryCount;
-    for (int Index = 0; Index < Info.CostumeAccessoryCount; ++Index)
-        Info.CostumeAccessory[Index] = Solar->SpaceCostume.AccessoryIds[Index];
-    Info.VoiceId = Solar->VoiceId;
+    info.position = position;
+    info.loadoutID = solar->m_LoadoutID;
+    info.vibeGroupID = (int)solar->m_VibeGroupID;
+    info.orientation = solar->m_Orientation;
+    info.dockingBaseID = solar->m_BaseID;
+    info.visitValue = solar->m_Visit;
+    info.costumeHead = solar->m_SpaceCostume.m_PartIDs[0];
+    info.costumeBody = solar->m_SpaceCostume.m_PartIDs[1];
+    info.costumeLeftHand = solar->m_SpaceCostume.m_PartIDs[2];
+    info.costumeRightHand = solar->m_SpaceCostume.m_PartIDs[3];
+    info.costumeAccessoryCount = (int)solar->m_SpaceCostume.m_AccessoryCount;
+    for (int index = 0; index < info.costumeAccessoryCount; ++index)
+        info.costumeAccessory[index] = solar->m_SpaceCostume.m_AccessoryIDs[index];
+    info.voiceID = solar->m_VoiceID;
 
     {
-        FmtStr Empty;
-        pub::Reputation::Alloc(Info.VibeGroupId, Solar->Name, Empty);
+        FmtStr empty;
+        pub::Reputation::Alloc(info.vibeGroupID, solar->m_Name, empty);
     }
-    pub::Reputation::SetAffiliation(Info.VibeGroupId, Solar->Faction);
+    pub::Reputation::SetAffiliation(info.vibeGroupID, solar->m_Faction);
 
     // No head or no voice: the faction's picks, starting from GenderSlot (see above).
-    if ((Solar->SpaceCostume.PartIds[0] & GIdValueMask) == 0 || (Solar->VoiceId & GIdValueMask) == 0)
+    if ((solar->m_SpaceCostume.m_PartIDs[0] & ID_VALUE_MASK) == 0 || (solar->m_VoiceID & ID_VALUE_MASK) == 0)
     {
-        FFactionProps* Faction = GetFactionProps(&Solar->Faction);
-        if (Faction != nullptr)
+        CFactionProps* faction = GetFactionProps(&solar->m_Faction);
+        if (faction != nullptr)
         {
-            int Gender = GenderSlot;
-            Faction->PickGender(&Gender);
-            if ((Solar->SpaceCostume.PartIds[0] & GIdValueMask) == 0)
+            int gender = genderSlot;
+            faction->PickGender(&gender);
+            if ((solar->m_SpaceCostume.m_PartIDs[0] & ID_VALUE_MASK) == 0)
             {
                 // Retail passes &Info+0x40, which is laid out as a Costume; the pick writes it
                 // only on success, so the copy round trip leaves Info as it was otherwise.
-                Costume InfoCostume;
-                InfoCostume.PartIds[0] = Info.CostumeHead;
-                InfoCostume.PartIds[1] = Info.CostumeBody;
-                InfoCostume.PartIds[2] = Info.CostumeLeftHand;
-                InfoCostume.PartIds[3] = Info.CostumeRightHand;
-                for (int Index = 0; Index < 8; ++Index)
-                    InfoCostume.AccessoryIds[Index] = Info.CostumeAccessory[Index];
-                InfoCostume.AccessoryCount = (unsigned int)Info.CostumeAccessoryCount;
-                Faction->PickSpaceCostume(Gender, &InfoCostume);
-                Info.CostumeHead = InfoCostume.PartIds[0];
-                Info.CostumeBody = InfoCostume.PartIds[1];
-                Info.CostumeLeftHand = InfoCostume.PartIds[2];
-                Info.CostumeRightHand = InfoCostume.PartIds[3];
-                Info.CostumeAccessoryCount = (int)InfoCostume.AccessoryCount;
-                for (int Index = 0; Index < 8; ++Index)
-                    Info.CostumeAccessory[Index] = InfoCostume.AccessoryIds[Index];
+                Costume infoCostume;
+                infoCostume.m_PartIDs[0] = info.costumeHead;
+                infoCostume.m_PartIDs[1] = info.costumeBody;
+                infoCostume.m_PartIDs[2] = info.costumeLeftHand;
+                infoCostume.m_PartIDs[3] = info.costumeRightHand;
+                for (int index = 0; index < 8; ++index)
+                    infoCostume.m_AccessoryIDs[index] = info.costumeAccessory[index];
+                infoCostume.m_AccessoryCount = (unsigned int)info.costumeAccessoryCount;
+                faction->PickSpaceCostume(gender, &infoCostume);
+                info.costumeHead = infoCostume.m_PartIDs[0];
+                info.costumeBody = infoCostume.m_PartIDs[1];
+                info.costumeLeftHand = infoCostume.m_PartIDs[2];
+                info.costumeRightHand = infoCostume.m_PartIDs[3];
+                info.costumeAccessoryCount = (int)infoCostume.m_AccessoryCount;
+                for (int index = 0; index < 8; ++index)
+                    info.costumeAccessory[index] = infoCostume.m_AccessoryIDs[index];
             }
-            if ((Solar->VoiceId & GIdValueMask) == 0)
-                Faction->PickVoice((unsigned int)Gender, &Info.VoiceId);
+            if ((solar->m_VoiceID & ID_VALUE_MASK) == 0)
+                faction->PickVoice((unsigned int)gender, &info.voiceID);
         }
     }
 
-    if (pub::SpaceObj::CreateSolar(Solar->SpaceObjId, Info) != 0)
+    if (pub::SpaceObj::CreateSolar(solar->m_SpaceObjID, info) != 0)
         return false;
 
-    pub::AI::SetPersonalityParams Op;
-    Op.StateGraphId = pub::StateGraph::get_state_graph("NOTHING", pub::StateGraph::LEADER);
-    Op.DirectiveCallbackObject = nullptr;
-    Op.ContentCallbackObject = nullptr;
-    if (Solar->bPilot != 0)
+    pub::AI::CSetPersonalityParams op;
+    op.m_StateGraphID = pub::StateGraph::GetStateGraph("NOTHING", pub::StateGraph::LEADER);
+    op.m_DirectiveCallbackObject = nullptr;
+    op.m_ContentCallbackObject = nullptr;
+    if (solar->m_Pilot != 0)
     {
-        Op.bSetPersonality = 1;
-        Op.Value = Solar->Personality;
+        op.m_SetPersonality = 1;
+        op.m_Value = solar->m_Personality;
     }
-    pub::AI::SubmitState(Solar->SpaceObjId, &Op);
-    Solar->bSpawned = 1;
+    pub::AI::SubmitState(solar->m_SpaceObjID, &op);
+    solar->m_Spawned = 1;
 
-    std::list<unsigned int>::iterator Label = Solar->LabelIds.begin();
-    for (; Label != Solar->LabelIds.end(); ++Label)
-        LabelObjects.insert(std::make_pair(*Label, Solar->SpaceObjId));
+    std::list<unsigned int>::iterator label = solar->m_LabelIDs.begin();
+    for (; label != solar->m_LabelIDs.end(); ++label)
+        m_LabelObjects.insert(std::make_pair(*label, solar->m_SpaceObjID));
 
     // [Invulnerables] rows of this nickname (strcmp).
-    std::list<FMissionInvulnerable>::iterator InvIt = Invulnerables.begin();
-    for (; InvIt != Invulnerables.end(); ++InvIt)
+    std::list<MissionInvulnerable>::iterator invIt = m_Invulnerables.begin();
+    for (; invIt != m_Invulnerables.end(); ++invIt)
     {
-        if (std::strcmp(Solar->Nickname.Data, InvIt->Nickname.Data) != 0)
+        if (std::strcmp(solar->m_Nickname.data, invIt->nickname.data) != 0)
             continue;
-        pub::SpaceObj::SetInvincible(Solar->SpaceObjId, true, InvIt->bPlayerCanDamage != 0, InvIt->MaxHpLoss);
+        pub::SpaceObj::SetInvincible(solar->m_SpaceObjID, true, invIt->playerCanDamage != 0, invIt->maxHPLoss);
     }
 
     // [Decloaked] rows of this nickname.
-    std::list<TString<0x30>>::iterator DecIt = DecloakedNames.begin();
-    for (; DecIt != DecloakedNames.end(); ++DecIt)
+    std::list<FixedString<0x30>>::iterator decIt = m_DecloakedNames.begin();
+    for (; decIt != m_DecloakedNames.end(); ++decIt)
     {
-        if (std::strcmp(Solar->Nickname.Data, DecIt->Data) != 0)
+        if (std::strcmp(solar->m_Nickname.data, decIt->data) != 0)
             continue;
-        pub::SpaceObj::EQInfo EquipInfo;
-        std::memset(&EquipInfo, 0, sizeof(EquipInfo));
-        EquipInfo.Type = pub::SpaceObj::EQINFO_TYPE_CLOAK;
-        EquipInfo.EquipId = 0;
-        pub::SpaceObj::ActivateEquipment(Solar->SpaceObjId, &EquipInfo);
+        pub::SpaceObj::EQInfo equipInfo;
+        std::memset(&equipInfo, 0, sizeof(equipInfo));
+        equipInfo.type = pub::SpaceObj::EQINFO_TYPE_CLOAK;
+        equipInfo.equipID = 0;
+        pub::SpaceObj::ActivateEquipment(solar->m_SpaceObjID, &equipInfo);
     }
 
     // A [MarkObj] name equal to the nickname.
-    std::list<TString<0x30>>::iterator MarkIt = MarkObjNames.begin();
-    for (; MarkIt != MarkObjNames.end(); ++MarkIt)
+    std::list<FixedString<0x30>>::iterator markIt = m_MarkObjNames.begin();
+    for (; markIt != m_MarkObjNames.end(); ++markIt)
     {
-        if (std::strcmp(MarkIt->Data, Solar->Nickname.Data) == 0)
+        if (std::strcmp(markIt->data, solar->m_Nickname.data) == 0)
             break;
     }
-    if (MarkIt != MarkObjNames.end())
-        pub::Player::MarkObj(PlayerId, Solar->SpaceObjId, 1);
+    if (markIt != m_MarkObjNames.end())
+        pub::Player::MarkObj(m_PlayerID, solar->m_SpaceObjID, 1);
 
     // AddMissionObject = FUN_06f743e0.
-    PlayerSystem->AddMissionObject(Solar->SpaceObjId);
+    playerSystem->AddMissionObject(solar->m_SpaceObjID);
     return true;
 }
 
 // FUN_06f16fa0.
-void FMissionObject::SpawnMissionLoot(FMissionLoot* Loot)
+void CMissionObject::SpawnMissionLoot(MissionLoot* loot)
 {
-    if (FindContentPlayerState(PlayerId) == nullptr)
+    if (FindContentPlayerState(m_PlayerID) == nullptr)
         return;
-    if (PlayerState->GetSystemRecord() == nullptr)
+    if (m_PlayerState->GetSystemRecord() == nullptr)
         return;
 
-    Loot->Info.SystemID = PlayerState->GetSystemRecord()->SystemId;
-    Loot->Info.bCanAiTractor = 0;
-    Loot->Info.bMission = Loot->bCannotJettison;
+    loot->m_Info.systemID = m_PlayerState->GetSystemRecord()->m_SystemID;
+    loot->m_Info.canAITractor = 0;
+    loot->m_Info.mission = loot->m_CannotJettison;
 
-    int Result;
-    if (Loot->bRelPos != 0)
+    int result;
+    if (loot->m_RelPos != 0)
     {
-        // The anchor (GetLabelObjectId inlined); none: nothing is created.
-        unsigned int Anchor = 0;
-        if (FindContentPlayerState(PlayerId) != nullptr && PlayerState->ShipObject != nullptr)
+        // The anchor (GetLabelObjectID inlined); none: nothing is created.
+        unsigned int anchor = 0;
+        if (FindContentPlayerState(m_PlayerID) != nullptr && m_PlayerState->m_ShipObject != nullptr)
         {
-            Anchor = GetLabelShipId(&Loot->RelPosObj);
-            if ((Anchor & GIdValueMask) == 0)
+            anchor = GetLabelShipID(&loot->m_RelPosObj);
+            if ((anchor & ID_VALUE_MASK) == 0)
             {
-                Anchor = GetLootId(&Loot->RelPosObj);
-                if ((Anchor & GIdValueMask) == 0)
-                    Anchor = GetSolarId(&Loot->RelPosObj);
+                anchor = GetLootID(&loot->m_RelPosObj);
+                if ((anchor & ID_VALUE_MASK) == 0)
+                    anchor = GetSolarID(&loot->m_RelPosObj);
             }
         }
-        if ((Anchor & GIdValueMask) == 0)
+        if ((anchor & ID_VALUE_MASK) == 0)
             return;
-        Vector AnchorPosition;
-        Matrix AnchorOrientation;
-        if (pub::SpaceObj::GetLocation(Anchor, AnchorPosition, AnchorOrientation) != 0)
+        Vector anchorPosition;
+        Matrix anchorOrientation;
+        if (pub::SpaceObj::GetLocation(anchor, anchorPosition, anchorOrientation) != 0)
             return;
-        Loot->Info.Position.x = AnchorPosition.x + Loot->RelPosOffset.x;
-        Loot->Info.Position.y = AnchorPosition.y + Loot->RelPosOffset.y;
-        Loot->Info.Position.z = AnchorPosition.z + Loot->RelPosOffset.z;
-        Result = pub::SpaceObj::CreateLoot(Loot->SpaceObjId, Loot->Info);
+        loot->m_Info.position.x = anchorPosition.x + loot->m_RelPosOffset.x;
+        loot->m_Info.position.y = anchorPosition.y + loot->m_RelPosOffset.y;
+        loot->m_Info.position.z = anchorPosition.z + loot->m_RelPosOffset.z;
+        result = pub::SpaceObj::CreateLoot(loot->m_SpaceObjID, loot->m_Info);
     }
     else
     {
-        Result = pub::SpaceObj::CreateLoot(Loot->SpaceObjId, Loot->Info);
+        result = pub::SpaceObj::CreateLoot(loot->m_SpaceObjID, loot->m_Info);
     }
-    if (Result != 0)
+    if (result != 0)
         return;
 
-    Loot->bSpawned = 1;
-    std::list<unsigned int>::iterator Label = Loot->LabelIds.begin();
-    for (; Label != Loot->LabelIds.end(); ++Label)
-        LabelObjects.insert(std::make_pair(*Label, Loot->SpaceObjId));
+    loot->m_Spawned = 1;
+    std::list<unsigned int>::iterator label = loot->m_LabelIDs.begin();
+    for (; label != loot->m_LabelIDs.end(); ++label)
+        m_LabelObjects.insert(std::make_pair(*label, loot->m_SpaceObjID));
 
-    std::list<FMissionInvulnerable>::iterator InvIt = Invulnerables.begin();
-    for (; InvIt != Invulnerables.end(); ++InvIt)
+    std::list<MissionInvulnerable>::iterator invIt = m_Invulnerables.begin();
+    for (; invIt != m_Invulnerables.end(); ++invIt)
     {
-        if (std::strcmp(Loot->Nickname.Data, InvIt->Nickname.Data) != 0)
+        if (std::strcmp(loot->m_Nickname.data, invIt->nickname.data) != 0)
             continue;
-        pub::SpaceObj::SetInvincible(Loot->SpaceObjId, true, InvIt->bPlayerCanDamage != 0, InvIt->MaxHpLoss);
+        pub::SpaceObj::SetInvincible(loot->m_SpaceObjID, true, invIt->playerCanDamage != 0, invIt->maxHPLoss);
     }
 }
 
 // FUN_06f171e0.
-bool FMissionObject::SpawnMissionSolar(TString<0x30> const* Name, Transform const* Placement)
+bool CMissionObject::SpawnMissionSolar(FixedString<0x30> const* name, Transform const* placement)
 {
-    bool bResult = false;
-    std::list<FMissionSolar>::iterator Solar = MissionSolars.begin();
-    for (; Solar != MissionSolars.end(); ++Solar)
+    bool result = false;
+    std::list<MissionSolar>::iterator solar = m_MissionSolars.begin();
+    for (; solar != m_MissionSolars.end(); ++solar)
     {
         // Every record of that nickname, not only the first.
-        if (_stricmp(Solar->Nickname.Data, Name->Data) != 0)
+        if (_stricmp(solar->m_Nickname.data, name->data) != 0)
             continue;
         // A given placement replaces the record's transform for the spawn only.
-        Vector const SavedPosition = Solar->Position;
-        Matrix const SavedOrientation = Solar->Orientation;
-        if (Placement != nullptr)
+        Vector const savedPosition = solar->m_Position;
+        Matrix const savedOrientation = solar->m_Orientation;
+        if (placement != nullptr)
         {
-            Solar->Position = Placement->Translation;
-            Solar->Orientation = Placement->Rotation;
+            solar->m_Position = placement->translation;
+            solar->m_Orientation = placement->rotation;
         }
-        bResult = SpawnMissionSolarRecord(&*Solar);
-        Solar->Position = SavedPosition;
-        Solar->Orientation = SavedOrientation;
+        result = SpawnMissionSolarRecord(&*solar);
+        solar->m_Position = savedPosition;
+        solar->m_Orientation = savedOrientation;
     }
-    return bResult;
+    return result;
 }
 
 // FUN_06f171a0 (TU58 FUN_06f746f0). The cached player state is not null-tested.
-void FMissionObject::DestroyMissionObjects()
+void CMissionObject::DestroyMissionObjects()
 {
-    std::list<FMissionSolar>::iterator It = MissionSolars.begin();
-    for (; It != MissionSolars.end(); ++It)
-        It->bSpawned = 0;
-    FSystemInfo* System = PlayerState->GetSystemRecord();
-    if (System != nullptr)
-        System->DestroyMissionObjects();
+    std::list<MissionSolar>::iterator it = m_MissionSolars.begin();
+    for (; it != m_MissionSolars.end(); ++it)
+        it->m_Spawned = 0;
+    CSystemInfo* system = m_PlayerState->GetSystemRecord();
+    if (system != nullptr)
+        system->DestroyMissionObjects();
 }
 
 // The prefix of FUN_06f14780.
-void FMissionObject::RegisterNpc(FContentNpcShip* const* NpcParms)
+void CMissionObject::RegisterNpc(CContentNpcShip* const* npcParms)
 {
-    FContentNpcShip* Npc = *NpcParms;
-    unsigned int NpcId = Npc->SpaceObjId;
-    NpcObjects.emplace(NpcId, Npc);
+    CContentNpcShip* npc = *npcParms;
+    unsigned int npcID = npc->m_SpaceObjID;
+    m_NpcObjects.emplace(npcID, npc);
 
-    std::list<FMissionInvulnerable>::iterator InvIt = Invulnerables.begin();
-    for (; InvIt != Invulnerables.end(); ++InvIt)
+    std::list<MissionInvulnerable>::iterator invIt = m_Invulnerables.begin();
+    for (; invIt != m_Invulnerables.end(); ++invIt)
     {
-        if (std::strcmp(Npc->Nickname.Data, InvIt->Nickname.Data) != 0)
+        if (std::strcmp(npc->m_Nickname.data, invIt->nickname.data) != 0)
             continue;
-        pub::SpaceObj::SetInvincible(NpcId, true, InvIt->bPlayerCanDamage != 0, InvIt->MaxHpLoss);
+        pub::SpaceObj::SetInvincible(npcID, true, invIt->playerCanDamage != 0, invIt->maxHPLoss);
     }
 
-    std::list<TString<0x30>>::iterator DecIt = DecloakedNames.begin();
-    for (; DecIt != DecloakedNames.end(); ++DecIt)
+    std::list<FixedString<0x30>>::iterator decIt = m_DecloakedNames.begin();
+    for (; decIt != m_DecloakedNames.end(); ++decIt)
     {
-        if (std::strcmp(Npc->Nickname.Data, DecIt->Data) != 0)
+        if (std::strcmp(npc->m_Nickname.data, decIt->data) != 0)
             continue;
-        pub::SpaceObj::EQInfo EquipInfo;
-        std::memset(&EquipInfo, 0, sizeof(EquipInfo));
-        EquipInfo.Type = pub::SpaceObj::EQINFO_TYPE_CLOAK;
-        EquipInfo.EquipId = 0;
-        pub::SpaceObj::ActivateEquipment(NpcId, &EquipInfo);
+        pub::SpaceObj::EQInfo equipInfo;
+        std::memset(&equipInfo, 0, sizeof(equipInfo));
+        equipInfo.type = pub::SpaceObj::EQINFO_TYPE_CLOAK;
+        equipInfo.equipID = 0;
+        pub::SpaceObj::ActivateEquipment(npcID, &equipInfo);
     }
 }
 
@@ -2516,105 +2516,105 @@ void FMissionObject::RegisterNpc(FContentNpcShip* const* NpcParms)
 namespace
 {
     // FmtStr::destroy, then its six dwords zeroed.
-    void ResetMissionFmtStr(FmtStr& Text)
+    void ResetMissionFmtStr(FmtStr& text)
     {
-        Text.destroy();
-        Text.Head = nullptr;
-        Text.MadLibId = 0;
-        for (int Index = 0; Index < FmtStr::KindCount; ++Index)
-            Text.ValueIndex[Index] = 0;
+        text.Destroy();
+        text.m_Head = nullptr;
+        text.m_MadLibID = 0;
+        for (int index = 0; index < FmtStr::KIND_COUNT; ++index)
+            text.m_ValueIndex[index] = 0;
     }
 
     // The orientation keys of FUN_06f172f0 and FUN_06f18eb0: values read in the order 2, 1,
     // 0, 3 (W v0, X v1, Y v2, Z v3), scaled by 1 / FUN_06f18be0 (x87 sum W^2 + X^2 + Y^2 + Z^2)
     // with each product stored as float.
-    void ReadMissionOrientation(INI_Reader* Reader, Matrix* OutMatrix)
+    void ReadMissionOrientation(INIReader* reader, Matrix* outMatrix)
     {
-        float const Y = Reader->get_value_float(2);
-        float const X = Reader->get_value_float(1);
-        float const W = Reader->get_value_float(0);
-        float const Z = Reader->get_value_float(3);
-        double const Length = std::sqrt((double)W * W + (double)X * X +
-                                        (double)Y * Y + (double)Z * Z);
-        double const Inverse = 1.0 / Length;
-        Quaternion Quat;
-        Quat.w = (float)(W * Inverse);
-        Quat.x = (float)(X * Inverse);
-        Quat.y = (float)(Y * Inverse);
-        Quat.z = (float)(Z * Inverse);
-        ContentMathEngine()->QuaternionToMatrix(*OutMatrix, Quat);
+        float const y = reader->GetValueFloat(2);
+        float const x = reader->GetValueFloat(1);
+        float const w = reader->GetValueFloat(0);
+        float const z = reader->GetValueFloat(3);
+        double const length = std::sqrt((double)w * w + (double)x * x +
+                                        (double)y * y + (double)z * z);
+        double const inverse = 1.0 / length;
+        Quaternion quat;
+        quat.w = (float)(w * inverse);
+        quat.x = (float)(x * inverse);
+        quat.y = (float)(y * inverse);
+        quat.z = (float)(z * inverse);
+        ContentMathEngine()->QuaternionToMatrix(*outMatrix, quat);
     }
 
     // [MsnLoot] values, written into the list's new last record.
-    void LoadMissionLootValues(INI_Reader* Reader, FMissionLoot* Loot)
+    void LoadMissionLootValues(INIReader* reader, MissionLoot* loot)
     {
-        while (Reader->read_value())
+        while (reader->ReadValue())
         {
-            if (Reader->is_value("nickname"))
+            if (reader->IsValue("nickname"))
             {
-                Loot->Nickname = Reader->get_value_string(0);
-                Loot->LabelIds.push_back(CreateID(Loot->Nickname.Data));
+                loot->m_Nickname = reader->GetValueString(0);
+                loot->m_LabelIDs.push_back(CreateID(loot->m_Nickname.data));
             }
-            else if (Reader->is_value("archetype"))
+            else if (reader->IsValue("archetype"))
             {
-                TString<0x40> Name;
-                Name = Reader->get_value_string(0);
-                pub::GetEquipmentID(Loot->Info.EquipArchID, Name.Data);
+                FixedString<0x40> name;
+                name = reader->GetValueString(0);
+                pub::GetEquipmentID(loot->m_Info.equipArchID, name.data);
             }
-            else if (Reader->is_value("string_id"))
+            else if (reader->IsValue("string_id"))
             {
-                Loot->Info.NameId = (unsigned int)Reader->get_value_int(0);
+                loot->m_Info.nameID = (unsigned int)reader->GetValueInt(0);
             }
-            else if (Reader->is_value("position"))
+            else if (reader->IsValue("position"))
             {
-                Loot->Info.Position.x = Reader->get_value_float(0);
-                Loot->Info.Position.y = Reader->get_value_float(1);
-                Loot->Info.Position.z = Reader->get_value_float(2);
+                loot->m_Info.position.x = reader->GetValueFloat(0);
+                loot->m_Info.position.y = reader->GetValueFloat(1);
+                loot->m_Info.position.z = reader->GetValueFloat(2);
             }
-            else if (Reader->is_value("rel_pos_obj"))
+            else if (reader->IsValue("rel_pos_obj"))
             {
-                Loot->RelPosObj = Reader->get_value_string(0);
-                Loot->bRelPos = 1;
+                loot->m_RelPosObj = reader->GetValueString(0);
+                loot->m_RelPos = 1;
             }
-            else if (Reader->is_value("rel_pos_offset"))
+            else if (reader->IsValue("rel_pos_offset"))
             {
-                Loot->RelPosOffset.x = Reader->get_value_float(0);
-                Loot->RelPosOffset.y = Reader->get_value_float(1);
-                Loot->RelPosOffset.z = Reader->get_value_float(2);
+                loot->m_RelPosOffset.x = reader->GetValueFloat(0);
+                loot->m_RelPosOffset.y = reader->GetValueFloat(1);
+                loot->m_RelPosOffset.z = reader->GetValueFloat(2);
             }
-            else if (Reader->is_value("orientation"))
+            else if (reader->IsValue("orientation"))
             {
-                Matrix Rotation;
-                ReadMissionOrientation(Reader, &Rotation);
-                Loot->Info.Orientation = Rotation;
+                Matrix rotation;
+                ReadMissionOrientation(reader, &rotation);
+                loot->m_Info.orientation = rotation;
             }
-            else if (Reader->is_value("velocity"))
+            else if (reader->IsValue("velocity"))
             {
-                Loot->Info.Velocity.x = Reader->get_value_float(0);
-                Loot->Info.Velocity.y = Reader->get_value_float(1);
-                Loot->Info.Velocity.z = Reader->get_value_float(2);
+                loot->m_Info.velocity.x = reader->GetValueFloat(0);
+                loot->m_Info.velocity.y = reader->GetValueFloat(1);
+                loot->m_Info.velocity.z = reader->GetValueFloat(2);
             }
-            else if (Reader->is_value("angular_velocity"))
+            else if (reader->IsValue("angular_velocity"))
             {
-                Loot->Info.AngularVelocity.x = Reader->get_value_float(0);
-                Loot->Info.AngularVelocity.y = Reader->get_value_float(1);
-                Loot->Info.AngularVelocity.z = Reader->get_value_float(2);
+                loot->m_Info.angularVelocity.x = reader->GetValueFloat(0);
+                loot->m_Info.angularVelocity.y = reader->GetValueFloat(1);
+                loot->m_Info.angularVelocity.z = reader->GetValueFloat(2);
             }
-            else if (Reader->is_value("equip_amount"))
+            else if (reader->IsValue("equip_amount"))
             {
-                Loot->Info.Units = (unsigned int)Reader->get_value_int(0);
+                loot->m_Info.units = (unsigned int)reader->GetValueInt(0);
             }
-            else if (Reader->is_value("health"))
+            else if (reader->IsValue("health"))
             {
-                Loot->Info.HitPtsScale = Reader->get_value_float(0);
+                loot->m_Info.hitPtsScale = reader->GetValueFloat(0);
             }
-            else if (Reader->is_value("label"))
+            else if (reader->IsValue("label"))
             {
-                Loot->LabelIds.push_back(CreateID(Reader->get_value_string(0)));
+                loot->m_LabelIDs.push_back(CreateID(reader->GetValueString(0)));
             }
-            else if (Reader->is_value("can_jettison"))
+            else if (reader->IsValue("can_jettison"))
             {
-                Loot->bCannotJettison = Reader->get_value_bool(0) ? 0 : 1;
+                loot->m_CannotJettison = reader->GetValueBool(0) ? 0 : 1;
             }
         }
     }
@@ -2622,129 +2622,129 @@ namespace
     // The [MsnSolar] orientation key inlines its own normalisation, which differs in x87
     // order: the sum runs W^2 + Z^2 + Y^2 + X^2 and 1 / length is stored as float before the
     // products.
-    void ReadMissionSolarOrientation(INI_Reader* Reader, Matrix* OutMatrix)
+    void ReadMissionSolarOrientation(INIReader* reader, Matrix* outMatrix)
     {
-        float const Y = Reader->get_value_float(2);
-        float const X = Reader->get_value_float(1);
-        float const W = Reader->get_value_float(0);
-        float const Z = Reader->get_value_float(3);
-        double const Sum = (double)W * W + (double)Z * Z +
-                           (double)Y * Y + (double)X * X;
-        float const Inverse = (float)(1.0 / std::sqrt(Sum));
-        Quaternion Quat;
-        Quat.w = (float)((double)W * Inverse);
-        Quat.x = (float)((double)Inverse * X);
-        Quat.y = (float)((double)Inverse * Y);
-        Quat.z = (float)((double)Inverse * Z);
-        ContentMathEngine()->QuaternionToMatrix(*OutMatrix, Quat);
+        float const y = reader->GetValueFloat(2);
+        float const x = reader->GetValueFloat(1);
+        float const w = reader->GetValueFloat(0);
+        float const z = reader->GetValueFloat(3);
+        double const sum = (double)w * w + (double)z * z +
+                           (double)y * y + (double)x * x;
+        float const inverse = (float)(1.0 / std::sqrt(sum));
+        Quaternion quat;
+        quat.w = (float)((double)w * inverse);
+        quat.x = (float)((double)inverse * x);
+        quat.y = (float)((double)inverse * y);
+        quat.z = (float)((double)inverse * z);
+        ContentMathEngine()->QuaternionToMatrix(*outMatrix, quat);
     }
 
     // [MsnSolar] values. The nickname, faction, archetype, loadout, base and label keys read the
     // value with the no-index get_value_string (IAT 06fb3054).
-    void LoadMissionSolarValues(INI_Reader* Reader, FMissionSolar* Solar)
+    void LoadMissionSolarValues(INIReader* reader, MissionSolar* solar)
     {
-        while (Reader->read_value())
+        while (reader->ReadValue())
         {
-            if (Reader->is_value("nickname"))
+            if (reader->IsValue("nickname"))
             {
-                Solar->Nickname = Reader->get_value_string();
-                Solar->LabelIds.push_back(CreateID(Solar->Nickname.Data));
+                solar->m_Nickname = reader->GetValueString();
+                solar->m_LabelIDs.push_back(CreateID(solar->m_Nickname.data));
             }
-            else if (Reader->is_value("position"))
+            else if (reader->IsValue("position"))
             {
                 // Read in the order 1, 0, 2.
-                float const Y = Reader->get_value_float(1);
-                float const X = Reader->get_value_float(0);
-                float const Z = Reader->get_value_float(2);
-                Solar->Position = {X, Y, Z};
+                float const y = reader->GetValueFloat(1);
+                float const x = reader->GetValueFloat(0);
+                float const z = reader->GetValueFloat(2);
+                solar->m_Position = {x, y, z};
             }
-            else if (Reader->is_value("orientation"))
+            else if (reader->IsValue("orientation"))
             {
-                ReadMissionSolarOrientation(Reader, &Solar->Orientation);
+                ReadMissionSolarOrientation(reader, &solar->m_Orientation);
             }
-            else if (Reader->is_value("faction"))
+            else if (reader->IsValue("faction"))
             {
-                pub::Reputation::GetReputationGroup(Solar->Faction, Reader->get_value_string());
+                pub::Reputation::GetReputationGroup(solar->m_Faction, reader->GetValueString());
             }
-            else if (Reader->is_value("string_id"))
+            else if (reader->IsValue("string_id"))
             {
-                Solar->Name.begin_mad_lib((unsigned int)Reader->get_value_int(0));
-                Solar->Name.end_mad_lib();
+                solar->m_Name.BeginMadLib((unsigned int)reader->GetValueInt(0));
+                solar->m_Name.EndMadLib();
             }
-            else if (Reader->is_value("pilot"))
+            else if (reader->IsValue("pilot"))
             {
                 // Only when FUN_06f3e020 returns exactly 1.
-                unsigned int PilotId = CreateID(Reader->get_value_string(0));
-                if (GetPilotPersonality(&PilotId, &Solar->Personality))
-                    Solar->bPilot = 1;
+                unsigned int pilotID = CreateID(reader->GetValueString(0));
+                if (GetPilotPersonality(&pilotID, &solar->m_Personality))
+                    solar->m_Pilot = 1;
             }
-            else if (Reader->is_value("archetype"))
+            else if (reader->IsValue("archetype"))
             {
-                Solar->ArchetypeId = pub::GetNicknameId(Reader->get_value_string());
+                solar->m_ArchetypeID = pub::GetNicknameID(reader->GetValueString());
             }
-            else if (Reader->is_value("loadout"))
+            else if (reader->IsValue("loadout"))
             {
-                pub::GetLoadoutID(Solar->LoadoutId, Reader->get_value_string());
+                pub::GetLoadoutID(solar->m_LoadoutID, reader->GetValueString());
             }
-            else if (Reader->is_value("system"))
+            else if (reader->IsValue("system"))
             {
-                pub::GetSystemID(Solar->SystemId, Reader->get_value_string(0));
+                pub::GetSystemID(solar->m_SystemID, reader->GetValueString(0));
             }
-            else if (Reader->is_value("base"))
+            else if (reader->IsValue("base"))
             {
-                pub::GetBaseID(Solar->BaseId, Reader->get_value_string());
+                pub::GetBaseID(solar->m_BaseID, reader->GetValueString());
             }
-            else if (Reader->is_value("voice"))
+            else if (reader->IsValue("voice"))
             {
-                pub::GetVoiceID(Solar->VoiceId, Reader->get_value_string(0));
+                pub::GetVoiceID(solar->m_VoiceID, reader->GetValueString(0));
             }
-            else if (Reader->is_value("radius"))
+            else if (reader->IsValue("radius"))
             {
-                Solar->Radius = Reader->get_value_float(0);
+                solar->m_Radius = reader->GetValueFloat(0);
             }
-            else if (Reader->is_value("label"))
+            else if (reader->IsValue("label"))
             {
-                Solar->LabelIds.push_back(CreateID(Reader->get_value_string()));
+                solar->m_LabelIDs.push_back(CreateID(reader->GetValueString()));
             }
-            else if (Reader->is_value("costume"))
+            else if (reader->IsValue("costume"))
             {
-                ParseSpaceCostume(&Solar->SpaceCostume, Reader);
+                ParseSpaceCostume(&solar->m_SpaceCostume, reader);
             }
-            else if (Reader->is_value("visit"))
+            else if (reader->IsValue("visit"))
             {
-                if (_stricmp(Reader->get_value_string(0), "unknowable") == 0)
-                    Solar->Visit = 0x80;
+                if (_stricmp(reader->GetValueString(0), "unknowable") == 0)
+                    solar->m_Visit = 0x80;
             }
         }
     }
 
     // [Mission] values.
-    void LoadMissionHeaderValues(INI_Reader* Reader, FMissionObject* Mission)
+    void LoadMissionHeaderValues(INIReader* reader, CMissionObject* mission)
     {
-        while (Reader->read_value())
+        while (reader->ReadValue())
         {
-            if (Reader->is_value("mission_title"))
+            if (reader->IsValue("mission_title"))
             {
-                Mission->MissionTitle.begin_mad_lib((unsigned int)Reader->get_value_int(0));
-                Mission->MissionTitle.end_mad_lib();
+                mission->m_MissionTitle.BeginMadLib((unsigned int)reader->GetValueInt(0));
+                mission->m_MissionTitle.EndMadLib();
             }
-            else if (Reader->is_value("mission_offer"))
+            else if (reader->IsValue("mission_offer"))
             {
-                Mission->MissionOffer.begin_mad_lib((unsigned int)Reader->get_value_int(0));
-                Mission->MissionOffer.end_mad_lib();
+                mission->m_MissionOffer.BeginMadLib((unsigned int)reader->GetValueInt(0));
+                mission->m_MissionOffer.EndMadLib();
             }
-            else if (Reader->is_value("reward"))
+            else if (reader->IsValue("reward"))
             {
-                Mission->Reward = (unsigned int)Reader->get_value_int(0);
+                mission->m_Reward = (unsigned int)reader->GetValueInt(0);
             }
-            else if (Reader->is_value("npc_ship_file"))
+            else if (reader->IsValue("npc_ship_file"))
             {
-                // OpenContentDataIni (FUN_06f24280) is not tested; LoadNpcShipArchs =
+                // OpenContentDataINI (FUN_06f24280) is not tested; LoadNpcShipArchs =
                 // FUN_06f32510.
-                INI_Reader NpcShipReader;
-                OpenContentDataIni(Reader->get_value_string(0), &NpcShipReader);
-                LoadNpcShipArchs(&NpcShipReader, &Mission->NpcShipArchs);
-                NpcShipReader.close();
+                INIReader npcShipReader;
+                OpenContentDataINI(reader->GetValueString(0), &npcShipReader);
+                LoadNpcShipArchs(&npcShipReader, &mission->m_NpcShipArchs);
+                npcShipReader.Close();
             }
         }
     }
@@ -2753,736 +2753,736 @@ namespace
     // record of Groups (+0xb8). The template ship slot is appended first and Current is that
     // slot; "formation" and "ship" drop it (Current = null). The keys that write through Current
     // have no null test (retail neither).
-    void LoadMissionShipValues(INI_Reader* Reader, FMissionShipGroup* Group,
-                               std::list<FMissionShipGroup>* Groups)
+    void LoadMissionShipValues(INIReader* reader, MissionShipGroup* group,
+                               std::list<MissionShipGroup>* groups)
     {
-        Group->Ships.push_back(FMissionShip());
-        FMissionShip* Current = &Group->Ships.back();
-        while (Reader->read_value())
+        group->ships.push_back(CMissionShip());
+        CMissionShip* current = &group->ships.back();
+        while (reader->ReadValue())
         {
-            if (Reader->is_value("nickname"))
+            if (reader->IsValue("nickname"))
             {
-                Group->Nickname = Reader->get_value_string();
-                Current->Nickname = Group->Nickname.Data;
-                unsigned int const NicknameId = CreateID(Reader->get_value_string());
-                Current->LabelIds.push_back(NicknameId);
+                group->nickname = reader->GetValueString();
+                current->m_Nickname = group->nickname.data;
+                unsigned int const nicknameID = CreateID(reader->GetValueString());
+                current->m_LabelIDs.push_back(nicknameID);
             }
-            else if (Reader->is_value("npc"))
+            else if (reader->IsValue("npc"))
             {
-                Current->NpcId.Id = CreateID(Reader->get_value_string());
+                current->m_NpcID.m_ID = CreateID(reader->GetValueString());
             }
-            else if (Reader->is_value("random_name"))
+            else if (reader->IsValue("random_name"))
             {
-                Current->bRandomName = Reader->get_value_bool(0) ? 1 : 0;
+                current->m_RandomName = reader->GetValueBool(0) ? 1 : 0;
             }
-            else if (Reader->is_value("label"))
+            else if (reader->IsValue("label"))
             {
-                Current->LabelIds.push_back(CreateID(Reader->get_value_string()));
+                current->m_LabelIDs.push_back(CreateID(reader->GetValueString()));
             }
-            else if (Reader->is_value("init_objectives"))
+            else if (reader->IsValue("init_objectives"))
             {
                 // Only while +0x64 is empty.
-                if (Current->InitMetaBehavior.IsEmpty())
-                    Current->InitObjectives.Id = CreateID(Reader->get_value_string(0));
+                if (current->m_InitMetaBehavior.IsEmpty())
+                    current->m_InitObjectives.m_ID = CreateID(reader->GetValueString(0));
             }
-            else if (Reader->is_value("init_metabehavior"))
+            else if (reader->IsValue("init_metabehavior"))
             {
                 // Only while +0x54 is empty.
-                if (Current->InitObjectives.IsEmpty())
-                    Current->InitMetaBehavior.Id = CreateID(Reader->get_value_string(0));
+                if (current->m_InitObjectives.IsEmpty())
+                    current->m_InitMetaBehavior.m_ID = CreateID(reader->GetValueString(0));
             }
-            else if (Reader->is_value("jumper"))
+            else if (reader->IsValue("jumper"))
             {
-                unsigned char const bJumper = Reader->get_value_bool(0) ? 1 : 0;
-                Current->bJumper = bJumper;
-                Current->bOriginalJumpFlag = bJumper;
+                unsigned char const jumper = reader->GetValueBool(0) ? 1 : 0;
+                current->m_Jumper = jumper;
+                current->m_OriginalJumpFlag = jumper;
             }
-            else if (Reader->is_value("cargo"))
+            else if (reader->IsValue("cargo"))
             {
                 // A failed GetGoodID skips the key; the count is read as a float.
-                unsigned int GoodId;
-                if (pub::GetGoodID(GoodId, Reader->get_value_string(0)) == 0)
+                unsigned int goodID;
+                if (pub::GetGoodID(goodID, reader->GetValueString(0)) == 0)
                 {
-                    FMissionShipCargo Entry;
-                    Entry.GoodId = GoodId;
-                    Entry.Count = (int)Reader->get_value_float(1);
-                    Current->Cargo.insert(Current->Cargo.end(), 1, Entry);
+                    MissionShipCargo entry;
+                    entry.goodID = goodID;
+                    entry.count = (int)reader->GetValueFloat(1);
+                    current->m_Cargo.insert(current->m_Cargo.end(), 1, entry);
                 }
             }
-            else if (Reader->is_value("hit_points"))
+            else if (reader->IsValue("hit_points"))
             {
-                int const HitPoints = Reader->get_value_int(0);
-                Current->HitPoints = HitPoints;
-                Current->OriginalHitPoints = HitPoints;
+                int const hitPoints = reader->GetValueInt(0);
+                current->m_HitPoints = hitPoints;
+                current->m_OriginalHitPoints = hitPoints;
             }
-            else if (Reader->is_value("radius"))
+            else if (reader->IsValue("radius"))
             {
-                Current->Radius = Reader->get_value_float(0);
+                current->m_Radius = reader->GetValueFloat(0);
             }
-            else if (Reader->is_value("system"))
+            else if (reader->IsValue("system"))
             {
                 // Only a found record is stored.
-                unsigned int SystemId;
-                if (pub::GetSystemID(SystemId, Reader->get_value_string(0)) == 0)
+                unsigned int systemID;
+                if (pub::GetSystemID(systemID, reader->GetValueString(0)) == 0)
                 {
-                    FSystemInfo* System = FindSystemInfo(&SystemId);
-                    if (System != nullptr)
-                        Group->System = System;
+                    CSystemInfo* system = FindSystemInfo(&systemID);
+                    if (system != nullptr)
+                        group->system = system;
                 }
             }
-            else if (Reader->is_value("position"))
+            else if (reader->IsValue("position"))
             {
                 // Read in the order 1, 0, 2.
-                float const Y = Reader->get_value_float(1);
-                float const X = Reader->get_value_float(0);
-                float const Z = Reader->get_value_float(2);
-                Group->Position = {X, Y, Z};
+                float const y = reader->GetValueFloat(1);
+                float const x = reader->GetValueFloat(0);
+                float const z = reader->GetValueFloat(2);
+                group->position = {x, y, z};
             }
-            else if (Reader->is_value("rel_pos"))
+            else if (reader->IsValue("rel_pos"))
             {
                 // The heading is in degrees (DAT_06fb6060 = pi/180).
-                Group->bRelPos = 1;
-                Group->RelPosHeading = Reader->get_value_float(0) * 0.0174532925f;
-                Group->RelPosObj = Reader->get_value_string(1);
-                if (!Reader->is_value_empty(2))
-                    Group->RelPosRange = Reader->get_value_float(2);
+                group->relPos = 1;
+                group->relPosHeading = reader->GetValueFloat(0) * 0.0174532925f;
+                group->relPosObj = reader->GetValueString(1);
+                if (!reader->IsValueEmpty(2))
+                    group->relPosRange = reader->GetValueFloat(2);
             }
-            else if (Reader->is_value("orientation"))
+            else if (reader->IsValue("orientation"))
             {
                 // The [MsnSolar] normalisation, not the [MsnLoot] one.
-                Group->bOrientation = 1;
-                Matrix Rotation;
-                ReadMissionSolarOrientation(Reader, &Rotation);
-                Group->Orientation = Rotation;
+                group->orientationFlag = 1;
+                Matrix rotation;
+                ReadMissionSolarOrientation(reader, &rotation);
+                group->orientation = rotation;
             }
-            else if (Reader->is_value("arrival_obj"))
+            else if (reader->IsValue("arrival_obj"))
             {
                 // Every slot's radius is zeroed.
-                std::vector<FMissionShip>::iterator ShipIt = Group->Ships.begin();
-                for (; ShipIt != Group->Ships.end(); ++ShipIt)
-                    ShipIt->Radius = 0.0f;
-                Group->ArrivalObj = Reader->get_value_string(0);
-                if (!Reader->is_value_empty(1))
-                    Group->ArrivalDockIndex = Reader->get_value_int(1);
+                std::vector<CMissionShip>::iterator shipIt = group->ships.begin();
+                for (; shipIt != group->ships.end(); ++shipIt)
+                    shipIt->m_Radius = 0.0f;
+                group->arrivalObj = reader->GetValueString(0);
+                if (!reader->IsValueEmpty(1))
+                    group->arrivalDockIndex = reader->GetValueInt(1);
             }
-            else if (Reader->is_value("formation"))
+            else if (reader->IsValue("formation"))
             {
-                if (Current != nullptr)
+                if (current != nullptr)
                 {
-                    Group->Ships.pop_back();
-                    Current = nullptr;
+                    group->ships.pop_back();
+                    current = nullptr;
                 }
-                Group->Formation.Id = CreateID(Reader->get_value_string(0));
+                group->formation.m_ID = CreateID(reader->GetValueString(0));
             }
-            else if (Reader->is_value("ship"))
+            else if (reader->IsValue("ship"))
             {
-                if (Current != nullptr)
+                if (current != nullptr)
                 {
-                    Group->Ships.pop_back();
-                    Current = nullptr;
+                    group->ships.pop_back();
+                    current = nullptr;
                 }
-                TString<0x30> ShipName;
-                ShipName = Reader->get_value_string(0);
+                FixedString<0x30> shipName;
+                shipName = reader->GetValueString(0);
                 // The first record of Groups with that name (strcmp) gives a copy of its first
                 // slot, then leaves the list.
-                std::list<FMissionShipGroup>::iterator It = Groups->begin();
-                for (; It != Groups->end(); ++It)
+                std::list<MissionShipGroup>::iterator it = groups->begin();
+                for (; it != groups->end(); ++it)
                 {
-                    if (std::strcmp(ShipName.Data, It->Nickname.Data) == 0)
+                    if (std::strcmp(shipName.data, it->nickname.data) == 0)
                         break;
                 }
-                if (It == Groups->end())
+                if (it == groups->end())
                     continue;
                 {
-                    FMissionShip const Copy(It->Ships.front());
-                    Group->Ships.insert(Group->Ships.end(), 1, Copy);
+                    CMissionShip const copy(it->ships.front());
+                    group->ships.insert(group->ships.end(), 1, copy);
                 }
-                Groups->erase(It);
+                groups->erase(it);
             }
         }
     }
 }
 
 // The stack template in FUN_06f172f0.
-FMissionLoot::FMissionLoot()
-    : SpaceObjId(0)
-    , bSpawned(0)
-    , bRelPos(0)
+MissionLoot::MissionLoot()
+    : m_SpaceObjID(0)
+    , m_Spawned(0)
+    , m_RelPos(0)
     , Field_0xe8(0)
-    , SubObjId(SUBOBJ_ID_NONE)
-    , bCannotJettison(0)
+    , m_SubObjID(SUBOBJ_ID_NONE)
+    , m_CannotJettison(0)
 {
-    Nickname.Length = 0;
-    Nickname.Data[0] = '\0';
+    m_Nickname.length = 0;
+    m_Nickname.data[0] = '\0';
     // FUN_06f18c10. Retail does not write LootInfo +0x62/+0x63.
-    std::memset(&Info, 0, sizeof(Info));
-    Info.Orientation.E[0][0] = 1.0f;
-    Info.Orientation.E[1][1] = 1.0f;
-    Info.Orientation.E[2][2] = 1.0f;
-    Info.bCanAiTractor = 1;
-    Info.bMission = 0;
-    RelPosObj.Length = 0;
-    RelPosObj.Data[0] = '\0';
-    RelPosOffset = {0.0f, 0.0f, 0.0f};
+    std::memset(&m_Info, 0, sizeof(m_Info));
+    m_Info.orientation.e[0][0] = 1.0f;
+    m_Info.orientation.e[1][1] = 1.0f;
+    m_Info.orientation.e[2][2] = 1.0f;
+    m_Info.canAITractor = 1;
+    m_Info.mission = 0;
+    m_RelPosObj.length = 0;
+    m_RelPosObj.data[0] = '\0';
+    m_RelPosOffset = {0.0f, 0.0f, 0.0f};
 }
 
 // The stack template in FUN_06f172f0.
-FMissionSolar::FMissionSolar()
-    : SpaceObjId(0)
-    , bSpawned(0)
-    , bPilot(0)
-    , Radius(150.0f)
-    , ArchetypeId(0)
-    , SystemId(0)
-    , LoadoutId(0)
-    , VibeGroupId(-1)
-    , Faction(0xffffffff)
-    , BaseId(0)
-    , VoiceId(0)
-    , CostumeId(0)
-    , Visit(0)
+MissionSolar::MissionSolar()
+    : m_SpaceObjID(0)
+    , m_Spawned(0)
+    , m_Pilot(0)
+    , m_Radius(150.0f)
+    , m_ArchetypeID(0)
+    , m_SystemID(0)
+    , m_LoadoutID(0)
+    , m_VibeGroupID(-1)
+    , m_Faction(0xffffffff)
+    , m_BaseID(0)
+    , m_VoiceID(0)
+    , m_CostumeID(0)
+    , m_Visit(0)
 {
-    Nickname.Length = 0;
-    Nickname.Data[0] = '\0';
-    std::memset(&Orientation, 0, sizeof(Orientation));
-    Orientation.E[0][0] = 1.0f;
-    Orientation.E[1][1] = 1.0f;
-    Orientation.E[2][2] = 1.0f;
-    Position = {0.0f, 0.0f, 0.0f};
+    m_Nickname.length = 0;
+    m_Nickname.data[0] = '\0';
+    std::memset(&m_Orientation, 0, sizeof(m_Orientation));
+    m_Orientation.e[0][0] = 1.0f;
+    m_Orientation.e[1][1] = 1.0f;
+    m_Orientation.e[2][2] = 1.0f;
+    m_Position = {0.0f, 0.0f, 0.0f};
     // FUN_06eac5b0 leaves the accessories as they are.
-    SpaceCostume.PartIds[0] = 0;
-    SpaceCostume.PartIds[1] = 0;
-    SpaceCostume.PartIds[2] = 0;
-    SpaceCostume.PartIds[3] = 0;
-    SpaceCostume.AccessoryCount = 0;
+    m_SpaceCostume.m_PartIDs[0] = 0;
+    m_SpaceCostume.m_PartIDs[1] = 0;
+    m_SpaceCostume.m_PartIDs[2] = 0;
+    m_SpaceCostume.m_PartIDs[3] = 0;
+    m_SpaceCostume.m_AccessoryCount = 0;
 }
 
-// FMissionDirectiveList's bodies (FUN_06f20230 copy, FUN_06ed2a00 Clear) are in
+// MissionDirectiveList's bodies (FUN_06f20230 copy, FUN_06ed2a00 Clear) are in
 // ObjListDirective.h.
 
 // FUN_06f20230 (the same body as the directive list copy).
-FMissionMetaBehaviorList::FMissionMetaBehaviorList(FMissionMetaBehaviorList const& Other)
-    : Items(Other.Items)
+MissionMetaBehaviorList::MissionMetaBehaviorList(MissionMetaBehaviorList const& other)
+    : items(other.items)
 {
-    std::list<FMetaBehavior*>::iterator It = Items.begin();
-    for (; It != Items.end(); ++It)
-        (*It)->AddRef();
+    std::list<CMetaBehavior*>::iterator it = items.begin();
+    for (; it != items.end(); ++it)
+        (*it)->AddRef();
 }
 
 // Inlined in FUN_06f172f0 and the +0x114 node value dtor (FUN_06f1e120).
-FMissionMetaBehaviorList::~FMissionMetaBehaviorList()
+MissionMetaBehaviorList::~MissionMetaBehaviorList()
 {
-    std::list<FMetaBehavior*>::iterator It = Items.begin();
-    for (; It != Items.end(); ++It)
-        (*It)->Release();
-    Items.clear();
+    std::list<CMetaBehavior*>::iterator it = items.begin();
+    for (; it != items.end(); ++it)
+        (*it)->Release();
+    items.clear();
 }
 
 // The template in FUN_06f18eb0.
-FMissionShip::FMissionShip()
-    : bJumper(0)
-    , bOriginalJumpFlag(0)
-    , Priority(0)
-    , bRandomName(0)
-    , HitPoints(-1)
-    , OriginalHitPoints(-1)
-    , Radius(7.0f)
+CMissionShip::CMissionShip()
+    : m_Jumper(0)
+    , m_OriginalJumpFlag(0)
+    , m_Priority(0)
+    , m_RandomName(0)
+    , m_HitPoints(-1)
+    , m_OriginalHitPoints(-1)
+    , m_Radius(7.0f)
 {
-    Nickname.Length = 0;
-    Nickname.Data[0] = '\0';
-    NpcId.clear();
-    InitObjectives.clear();
-    InitMetaBehavior.clear();
+    m_Nickname.length = 0;
+    m_Nickname.data[0] = '\0';
+    m_NpcID.Clear();
+    m_InitObjectives.Clear();
+    m_InitMetaBehavior.Clear();
 }
 
 // FUN_06ed2a60. The unwind states follow the member order.
-FMissionShip::FMissionShip(FMissionShip const& Other)
-    : Nickname(Other.Nickname)
-    , NpcId(Other.NpcId)
-    , LabelIds(Other.LabelIds)
-    , bJumper(Other.bJumper)
-    , bOriginalJumpFlag(Other.bOriginalJumpFlag)
-    , Priority(Other.Priority)
-    , bRandomName(Other.bRandomName)
-    , InitObjectives(Other.InitObjectives)
-    , Directives(Other.Directives)
-    , InitMetaBehavior(Other.InitMetaBehavior)
-    , Guide(Other.Guide)
-    , Cargo(Other.Cargo)
-    , HitPoints(Other.HitPoints)
-    , OriginalHitPoints(Other.OriginalHitPoints)
-    , Radius(Other.Radius)
+CMissionShip::CMissionShip(CMissionShip const& other)
+    : m_Nickname(other.m_Nickname)
+    , m_NpcID(other.m_NpcID)
+    , m_LabelIDs(other.m_LabelIDs)
+    , m_Jumper(other.m_Jumper)
+    , m_OriginalJumpFlag(other.m_OriginalJumpFlag)
+    , m_Priority(other.m_Priority)
+    , m_RandomName(other.m_RandomName)
+    , m_InitObjectives(other.m_InitObjectives)
+    , m_Directives(other.m_Directives)
+    , m_InitMetaBehavior(other.m_InitMetaBehavior)
+    , m_Guide(other.m_Guide)
+    , m_Cargo(other.m_Cargo)
+    , m_HitPoints(other.m_HitPoints)
+    , m_OriginalHitPoints(other.m_OriginalHitPoints)
+    , m_Radius(other.m_Radius)
 {
 }
 
 // FUN_06ed34e0.
-FMissionShip& FMissionShip::operator=(FMissionShip const& Other)
+CMissionShip& CMissionShip::operator=(CMissionShip const& other)
 {
-    Nickname = Other.Nickname.Data;
-    NpcId = Other.NpcId;
-    if (&LabelIds != &Other.LabelIds)
-        LabelIds = Other.LabelIds;
-    bJumper = Other.bJumper;
-    bOriginalJumpFlag = Other.bOriginalJumpFlag;
-    Priority = Other.Priority;
-    bRandomName = Other.bRandomName;
-    InitObjectives = Other.InitObjectives;
-    Directives = Other.Directives;
-    InitMetaBehavior = Other.InitMetaBehavior;
+    m_Nickname = other.m_Nickname.data;
+    m_NpcID = other.m_NpcID;
+    if (&m_LabelIDs != &other.m_LabelIDs)
+        m_LabelIDs = other.m_LabelIDs;
+    m_Jumper = other.m_Jumper;
+    m_OriginalJumpFlag = other.m_OriginalJumpFlag;
+    m_Priority = other.m_Priority;
+    m_RandomName = other.m_RandomName;
+    m_InitObjectives = other.m_InitObjectives;
+    m_Directives = other.m_Directives;
+    m_InitMetaBehavior = other.m_InitMetaBehavior;
     // No same-pointer test. The handle's raw stores do not touch the count.
-    if (Guide.Pointer != nullptr)
+    if (m_Guide.pointer != nullptr)
     {
-        Guide.Pointer->Release();
-        Guide = nullptr;
+        m_Guide.pointer->Release();
+        m_Guide = nullptr;
     }
-    Guide = Other.Guide.Pointer;
-    if (Guide.Pointer != nullptr)
-        Guide.Pointer->AddRef();
-    Cargo = Other.Cargo;
-    HitPoints = Other.HitPoints;
-    OriginalHitPoints = Other.OriginalHitPoints;
-    Radius = Other.Radius;
+    m_Guide = other.m_Guide.pointer;
+    if (m_Guide.pointer != nullptr)
+        m_Guide.pointer->AddRef();
+    m_Cargo = other.m_Cargo;
+    m_HitPoints = other.m_HitPoints;
+    m_OriginalHitPoints = other.m_OriginalHitPoints;
+    m_Radius = other.m_Radius;
     return *this;
 }
 
 // FUN_06ed2c20: the body releases and clears the guide; the member handle is null by the time
 // it is destroyed.
-FMissionShip::~FMissionShip()
+CMissionShip::~CMissionShip()
 {
-    if (Guide.Pointer != nullptr)
+    if (m_Guide.pointer != nullptr)
     {
-        Guide.Pointer->Release();
-        Guide = nullptr;
+        m_Guide.pointer->Release();
+        m_Guide = nullptr;
     }
 }
 
 // FUN_06f0e2d0. Retail writes the matrix and the position twice, with the same values.
-FMissionShipGroup::FMissionShipGroup()
-    : System(nullptr)
-    , RelPosHeading(0.0f)
-    , RelPosRange(2500.0f)
-    , bRelPos(0)
-    , bOrientation(0)
-    , ArrivalObjId(0)
-    , ArrivalDockIndex(-1)
+MissionShipGroup::MissionShipGroup()
+    : system(nullptr)
+    , relPosHeading(0.0f)
+    , relPosRange(2500.0f)
+    , relPos(0)
+    , orientationFlag(0)
+    , arrivalObjID(0)
+    , arrivalDockIndex(-1)
 {
-    Nickname.Length = 0;
-    Nickname.Data[0] = '\0';
-    std::memset(&Orientation, 0, sizeof(Orientation));
-    Orientation.E[0][0] = 1.0f;
-    Orientation.E[1][1] = 1.0f;
-    Orientation.E[2][2] = 1.0f;
-    Position = {0.0f, 0.0f, 0.0f};
-    RelPosObj.Length = 0;
-    RelPosObj.Data[0] = '\0';
-    ArrivalObj.Length = 0;
-    ArrivalObj.Data[0] = '\0';
-    Formation.clear();
-    Formation.Id = CreateID("transport_liberty");
+    nickname.length = 0;
+    nickname.data[0] = '\0';
+    std::memset(&orientation, 0, sizeof(orientation));
+    orientation.e[0][0] = 1.0f;
+    orientation.e[1][1] = 1.0f;
+    orientation.e[2][2] = 1.0f;
+    position = {0.0f, 0.0f, 0.0f};
+    relPosObj.length = 0;
+    relPosObj.data[0] = '\0';
+    arrivalObj.length = 0;
+    arrivalObj.data[0] = '\0';
+    formation.Clear();
+    formation.m_ID = CreateID("transport_liberty");
 }
 
 // FUN_06f172f0. Any other header is skipped.
-void FMissionObject::LoadMission(INI_Reader* Reader)
+void CMissionObject::LoadMission(INIReader* reader)
 {
-    Reader->reset();
-    ResetMissionFmtStr(MissionTitle);
-    ResetMissionFmtStr(MissionOffer);
+    reader->Reset();
+    ResetMissionFmtStr(m_MissionTitle);
+    ResetMissionFmtStr(m_MissionOffer);
 
-    while (Reader->read_header())
+    while (reader->ReadHeader())
     {
-        if (Reader->is_header("MsnLoot"))
+        if (reader->IsHeader("MsnLoot"))
         {
             // The keys write the new last record.
-            MissionLoots.push_back(FMissionLoot());
-            LoadMissionLootValues(Reader, &MissionLoots.back());
+            m_MissionLoots.push_back(MissionLoot());
+            LoadMissionLootValues(reader, &m_MissionLoots.back());
         }
-        else if (Reader->is_header("MsnSolar"))
+        else if (reader->IsHeader("MsnSolar"))
         {
-            MissionSolars.push_back(FMissionSolar());
-            LoadMissionSolarValues(Reader, &MissionSolars.back());
+            m_MissionSolars.push_back(MissionSolar());
+            LoadMissionSolarValues(reader, &m_MissionSolars.back());
         }
-        else if (Reader->is_header("MsnShip") || Reader->is_header("MsnFormation"))
+        else if (reader->IsHeader("MsnShip") || reader->IsHeader("MsnFormation"))
         {
-            MissionShips.push_back(FMissionShipGroup());
-            LoadMissionShipValues(Reader, &MissionShips.back(), &MissionShips);
+            m_MissionShips.push_back(MissionShipGroup());
+            LoadMissionShipValues(reader, &m_MissionShips.back(), &m_MissionShips);
         }
-        else if (Reader->is_header("MsnRandEnc"))
+        else if (reader->IsHeader("MsnRandEnc"))
         {
             // A stack record, copied to the end of +0x98 when the section is done.
-            FMissionRandEnc Record;
-            while (Reader->read_value())
+            MissionRandEnc record;
+            while (reader->ReadValue())
             {
-                if (Reader->is_value("nickname"))
+                if (reader->IsValue("nickname"))
                 {
-                    Record.Nickname = Reader->get_value_string(0);
-                    Record.NicknameId.Id = CreateID(Reader->get_value_string(0));
+                    record.nickname = reader->GetValueString(0);
+                    record.nicknameID.m_ID = CreateID(reader->GetValueString(0));
                 }
-                else if (Reader->is_value("encounter_type"))
+                else if (reader->IsValue("encounter_type"))
                 {
                     // "TL_Attack" / "SP_Attack" replace both objects and the populator reads the
                     // rest of the section into the parameters (slot 4 +0x10). Any other type
                     // keeps the objects.
-                    char const* Type = Reader->get_value_string(0);
-                    char const* ParamsName = nullptr;
-                    char const* PopulatorName = nullptr;
-                    if (_stricmp(Type, "TL_Attack") == 0)
+                    char const* type = reader->GetValueString(0);
+                    char const* paramsName = nullptr;
+                    char const* populatorName = nullptr;
+                    if (_stricmp(type, "TL_Attack") == 0)
                     {
-                        ParamsName = "TLParams";
-                        PopulatorName = "TLPzr";
+                        paramsName = "TLParams";
+                        populatorName = "TLPzr";
                     }
-                    else if (_stricmp(Type, "SP_Attack") == 0)
+                    else if (_stricmp(type, "SP_Attack") == 0)
                     {
-                        ParamsName = "SPParams";
-                        PopulatorName = "SPPzr";
+                        paramsName = "SPParams";
+                        populatorName = "SPPzr";
                     }
-                    if (ParamsName != nullptr)
+                    if (paramsName != nullptr)
                     {
-                        if (Record.Params != nullptr)
+                        if (record.params != nullptr)
                         {
-                            Record.Params->Release();
-                            Record.Params = nullptr;
+                            record.params->Release();
+                            record.params = nullptr;
                         }
-                        CreateRandEncParams(ParamsName, &Record.Params.Pointer);   // FUN_06efb830
-                        if (Record.Populator != nullptr)
+                        CreateRandEncParams(paramsName, &record.params.pointer);   // FUN_06efb830
+                        if (record.populator != nullptr)
                         {
-                            Record.Populator->Release();
-                            Record.Populator = nullptr;
+                            record.populator->Release();
+                            record.populator = nullptr;
                         }
-                        CreateRandEncPopulator(PopulatorName, &Record.Populator.Pointer);  // FUN_06efb980
-                        Record.Populator->Parse(Reader, Record.Params);
+                        CreateRandEncPopulator(populatorName, &record.populator.pointer);  // FUN_06efb980
+                        record.populator->Parse(reader, record.params);
                     }
                     // Retail does this for every type and does not test the object.
-                    Record.Params->Labels.push_back(Record.NicknameId.Id);
-                    Record.Params->Labels.push_back(GIdMissionRandomEncounter);
-                    Record.Params->ControllerId = ControllerId;
-                    Record.Params->Player = PlayerState;
+                    record.params->m_Labels.push_back(record.nicknameID.m_ID);
+                    record.params->m_Labels.push_back(ID_MISSION_RANDOM_ENCOUNTER);
+                    record.params->m_ControllerID = m_ControllerID;
+                    record.params->m_Player = m_PlayerState;
                 }
             }
-            RandEncs.push_back(Record);
+            m_RandEncs.push_back(record);
         }
-        else if (Reader->is_header("ObjList"))
+        else if (reader->IsHeader("ObjList"))
         {
             // A duplicate id keeps the first list.
-            FMissionDirectiveList Directives;
-            ID_String Nickname;
-            Nickname.clear();
-            LoadObjList(Reader, &Directives.Items, &Nickname.Id);
-            ObjLists.insert(std::map<unsigned int, FMissionDirectiveList>::value_type(Nickname.Id,
-                                                                                    Directives));
+            MissionDirectiveList directives;
+            IDString nickname;
+            nickname.Clear();
+            LoadObjList(reader, &directives.m_Items, &nickname.m_ID);
+            m_ObjLists.insert(std::map<unsigned int, MissionDirectiveList>::value_type(nickname.m_ID,
+                                                                                    directives));
         }
-        else if (Reader->is_header("MetaBehavior"))
+        else if (reader->IsHeader("MetaBehavior"))
         {
             // LoadMetaBehavior = FUN_06f065e0. A duplicate id keeps the first list.
-            FMissionMetaBehaviorList Objects;
-            ID_String Nickname;
-            Nickname.clear();
-            LoadMetaBehavior(Reader, &Objects.Items, &Nickname.Id);
-            MetaBehaviors.insert(
-                std::map<unsigned int, FMissionMetaBehaviorList>::value_type(Nickname.Id, Objects));
+            MissionMetaBehaviorList objects;
+            IDString nickname;
+            nickname.Clear();
+            LoadMetaBehavior(reader, &objects.items, &nickname.m_ID);
+            m_MetaBehaviors.insert(
+                std::map<unsigned int, MissionMetaBehaviorList>::value_type(nickname.m_ID, objects));
         }
-        else if (Reader->is_header("Dialog"))
+        else if (reader->IsHeader("Dialog"))
         {
             // The first value is read without a test and must be "nickname", else the section
             // is skipped. A duplicate id keeps the first dialog.
-            Reader->read_value();
-            if (Reader->is_value("nickname"))
+            reader->ReadValue();
+            if (reader->IsValue("nickname"))
             {
-                unsigned int DialogId = CreateID(Reader->get_value_string(0));
-                FMissionDialog Dialog;
-                Dialog.ControllerId = ControllerId;
-                Dialog.System = nullptr;
-                Dialog.Load(Reader);
-                GMissionDialogs.insert(
-                    std::map<unsigned int, FMissionDialog>::value_type(DialogId, Dialog));
+                unsigned int dialogID = CreateID(reader->GetValueString(0));
+                MissionDialog dialog;
+                dialog.m_ControllerID = m_ControllerID;
+                dialog.m_System = nullptr;
+                dialog.Load(reader);
+                g_MissionDialogs.insert(
+                    std::map<unsigned int, MissionDialog>::value_type(dialogID, dialog));
             }
         }
-        else if (Reader->is_header("Mission"))
+        else if (reader->IsHeader("Mission"))
         {
-            LoadMissionHeaderValues(Reader, this);
+            LoadMissionHeaderValues(reader, this);
         }
-        else if (Reader->is_header("NNObjective"))
+        else if (reader->IsHeader("NNObjective"))
         {
             // The first player record is not null-tested.
-            LoadNNObjective(Reader, this, &GetFirstPlayer()->Objectives);
+            LoadNNObjective(reader, this, &GetFirstPlayer()->m_Objectives);
         }
     }
 }
 
 // ---------------------------------------------------------------------------------------
-// FMissionNnPath (mission +0x21c)
+// MissionNNPath (mission +0x21c)
 // ---------------------------------------------------------------------------------------
 
 namespace
 {
     // The timer block FUN_06f1be20 inlines five times (ids from DAT_06fce76c).
-    void StartNnPathTimer(FMissionNnPath* Path)
+    void StartNNPathTimer(MissionNNPath* path)
     {
-        unsigned int const Id = GContentNextUniqueId;
-        GContentNextUniqueId = Id + 1;
-        Path->TimerId = Id;
-        pub::Controller::TimerExpired Timer;
-        Timer.Param1 = Id;
-        Timer.Param2 = 0;
-        pub::SetTimer(Path->Mission->ControllerId, Timer, 1.0f);
+        unsigned int const id = g_ContentNextUniqueID;
+        g_ContentNextUniqueID = id + 1;
+        path->m_TimerID = id;
+        pub::Controller::TimerExpired timer;
+        timer.param1 = id;
+        timer.param2 = 0;
+        pub::SetTimer(path->m_Mission->m_ControllerID, timer, 1.0f);
     }
 }
 
-// FUN_06f1be20 (GetLabelObjectId inlined twice). The cases that fall through rebuild, resend
+// FUN_06f1be20 (GetLabelObjectID inlined twice). The cases that fall through rebuild, resend
 // and restart the timer.
-int FMissionNnPath::HandleMessage(pub::Controller::EMessage MessageId, void const* MessageParms)
+int MissionNNPath::HandleMessage(pub::Controller::Message messageID, void const* messageParms)
 {
-    using pub::Controller::EMessage;
-    if (bActive == 0)
-        return State;
+    using pub::Controller::Message;
+    if (m_Active == 0)
+        return m_State;
 
-    unsigned int const* Parms = static_cast<unsigned int const*>(MessageParms);
-    FMissionObject* Owner = Mission;
-    bool bLaunched = false;
-    switch (MessageId)
+    unsigned int const* parms = static_cast<unsigned int const*>(messageParms);
+    CMissionObject* owner = m_Mission;
+    bool launched = false;
+    switch (messageID)
     {
-    case EMessage::BaseExit:
-        if (State == kNnPathTimerRunning && Owner->PlayerId == Parms[1] && (Owner->PlayerId & GIdValueMask) != 0)
-            State = kNnPathSuspended;
-        return State;
+    case Message::BASE_EXIT:
+        if (m_State == NN_PATH_TIMER_RUNNING && owner->m_PlayerID == parms[1] && (owner->m_PlayerID & ID_VALUE_MASK) != 0)
+            m_State = NN_PATH_SUSPENDED;
+        return m_State;
 
-    case EMessage::TradelaneEnter:
-        if (State != kNnPathTimerRunning || FindContentPlayerState(Owner->PlayerId) == nullptr)
-            return State;
-        if (Parms[0] != Owner->PlayerState->GetShipId() || (Parms[0] & GIdValueMask) == 0)
-            return State;
-        State = kNnPathSuspended;
+    case Message::TRADELANE_ENTER:
+        if (m_State != NN_PATH_TIMER_RUNNING || FindContentPlayerState(owner->m_PlayerID) == nullptr)
+            return m_State;
+        if (parms[0] != owner->m_PlayerState->GetShipID() || (parms[0] & ID_VALUE_MASK) == 0)
+            return m_State;
+        m_State = NN_PATH_SUSPENDED;
         SendObjectives(true, false);
-        return State;
+        return m_State;
 
-    case EMessage::TradelaneExit:
-        if (State != kNnPathSuspended || FindContentPlayerState(Owner->PlayerId) == nullptr)
-            return State;
-        if (Parms[0] != Owner->PlayerState->GetShipId() || (Parms[0] & GIdValueMask) == 0)
-            return State;
-        StartNnPathTimer(this);
-        State = kNnPathTimerRunning;
-        return State;
+    case Message::TRADELANE_EXIT:
+        if (m_State != NN_PATH_SUSPENDED || FindContentPlayerState(owner->m_PlayerID) == nullptr)
+            return m_State;
+        if (parms[0] != owner->m_PlayerState->GetShipID() || (parms[0] & ID_VALUE_MASK) == 0)
+            return m_State;
+        StartNNPathTimer(this);
+        m_State = NN_PATH_TIMER_RUNNING;
+        return m_State;
 
-    case EMessage::Heartbeat:
-        if (State != kNnPathStarted)
-            return State;
-        StartNnPathTimer(this);
-        State = kNnPathHeartbeatSeen;
-        return State;
+    case Message::HEARTBEAT:
+        if (m_State != NN_PATH_STARTED)
+            return m_State;
+        StartNNPathTimer(this);
+        m_State = NN_PATH_HEARTBEAT_SEEN;
+        return m_State;
 
-    case EMessage::SpaceEnter:
-        if (Owner->PlayerId != Parms[1] || (Owner->PlayerId & GIdValueMask) == 0)
-            return State;
-        if (State == kNnPathSuspended)
+    case Message::SPACE_ENTER:
+        if (owner->m_PlayerID != parms[1] || (owner->m_PlayerID & ID_VALUE_MASK) == 0)
+            return m_State;
+        if (m_State == NN_PATH_SUSPENDED)
         {
-            StartNnPathTimer(this);
-            State = kNnPathTimerRunning;
+            StartNNPathTimer(this);
+            m_State = NN_PATH_TIMER_RUNNING;
         }
-        if (Owner->PlayerState->GetSystemId() == SystemId)
-            TargetObjectId = Owner->GetLabelObjectId(&Label);
-        bLaunched = true;
+        if (owner->m_PlayerState->GetSystemID() == m_SystemID)
+            m_TargetObjectID = owner->GetLabelObjectID(&m_Label);
+        launched = true;
         break;
 
-    case EMessage::SpaceExit:
-        if (Owner->PlayerId == Parms[1] && (Owner->PlayerId & GIdValueMask) != 0)
-            TargetObjectId = 0;
-        return State;
+    case Message::SPACE_EXIT:
+        if (owner->m_PlayerID == parms[1] && (owner->m_PlayerID & ID_VALUE_MASK) != 0)
+            m_TargetObjectID = 0;
+        return m_State;
 
-    case EMessage::SystemExit:
-        Objectives.Clear();
-        Legs.clear();
+    case Message::SYSTEM_EXIT:
+        m_Objectives.Clear();
+        m_Legs.clear();
         SendObjectives(false, false);
-        return State;
+        return m_State;
 
-    case EMessage::SystemEnter:
-        if (Parms[2] != Owner->PlayerId || FindContentPlayerState(Owner->PlayerId) == nullptr)
-            return State;
-        if (Parms[0] != SystemId)
+    case Message::SYSTEM_ENTER:
+        if (parms[2] != owner->m_PlayerID || FindContentPlayerState(owner->m_PlayerID) == nullptr)
+            return m_State;
+        if (parms[0] != m_SystemID)
         {
-            TargetObjectId = 0;
-            return State;
+            m_TargetObjectID = 0;
+            return m_State;
         }
-        if (Label.Length != 0)
-            TargetObjectId = Owner->GetLabelObjectId(&Label);
-        bLaunched = true;
+        if (m_Label.length != 0)
+            m_TargetObjectID = owner->GetLabelObjectID(&m_Label);
+        launched = true;
         break;
 
-    case EMessage::TimerExpired:
+    case Message::TIMER_EXPIRED:
         // This path's timer, not while docked.
-        if (Parms[0] != TimerId || State == kNnPathSuspended)
-            return State;
+        if (parms[0] != m_TimerID || m_State == NN_PATH_SUSPENDED)
+            return m_State;
         break;
 
-    case EMessage::PlayerMissionChanged:
-        if (Parms[1] != Owner->PlayerId)
-            return State;
-        if (Parms[0] != Owner->ControllerId && (Parms[0] & GIdValueMask) != 0)
-            return State;
+    case Message::PLAYER_MISSION_CHANGED:
+        if (parms[1] != owner->m_PlayerID)
+            return m_State;
+        if (parms[0] != owner->m_ControllerID && (parms[0] & ID_VALUE_MASK) != 0)
+            return m_State;
         break;
 
     default:
-        return State;
+        return m_State;
     }
 
     Rebuild();
-    SendObjectives(false, bLaunched);
-    StartNnPathTimer(this);
-    return State;
+    SendObjectives(false, launched);
+    StartNNPathTimer(this);
+    return m_State;
 }
 
 // FUN_06f1c3f0.
-void FMissionNnPath::Save(FILE* File)
+void MissionNNPath::Save(FILE* file)
 {
-    fprintf(File, "nnpath = %u, %u, %f, %f, %f, %s, %u\n", TravelIds, TargetIds,
-            (double)Position.x, (double)Position.y,
-            (double)Position.z, Label.Data, SystemId);
+    fprintf(file, "nnpath = %u, %u, %f, %f, %f, %s, %u\n", m_TravelIDs, m_TargetIDs,
+            (double)m_Position.x, (double)m_Position.y,
+            (double)m_Position.z, m_Label.data, m_SystemID);
 }
 
 // FUN_06f1c430. The position is read in the order 4, 3, 2.
-void FMissionNnPath::Load(INI_Reader* Reader, FMissionObject* InMission)
+void MissionNNPath::Load(INIReader* reader, CMissionObject* inMission)
 {
-    TravelIds = Reader->get_value_int(0);
-    TargetIds = Reader->get_value_int(1);
-    float const Z = Reader->get_value_float(4);
-    float const Y = Reader->get_value_float(3);
-    float const X = Reader->get_value_float(2);
-    Position = {X, Y, Z};
-    if (!Reader->is_value_empty(5))
-        Label = Reader->get_value_string(5);
-    SystemId = (unsigned int)Reader->get_value_int(6);
-    State = kNnPathStarted;
-    bActive = 1;
-    Mission = InMission;
+    m_TravelIDs = reader->GetValueInt(0);
+    m_TargetIDs = reader->GetValueInt(1);
+    float const z = reader->GetValueFloat(4);
+    float const y = reader->GetValueFloat(3);
+    float const x = reader->GetValueFloat(2);
+    m_Position = {x, y, z};
+    if (!reader->IsValueEmpty(5))
+        m_Label = reader->GetValueString(5);
+    m_SystemID = (unsigned int)reader->GetValueInt(6);
+    m_State = NN_PATH_STARTED;
+    m_Active = 1;
+    m_Mission = inMission;
 }
 
 // FUN_06f1c530. In the path's system with a ship, the target is the label's object (resolved
 // once; GetLocation runs even for 0); elsewhere it is the next gate (FUN_06f29c10) and the
-// destination its far side (FUN_06f2a190). BuildNnPath (TU53 FUN_06f5ea40) gets the radius
+// destination its far side (FUN_06f2a190). BuildNNPath (TU53 FUN_06f5ea40) gets the radius
 // plus 200. One leg or none left in the path's system switches to TargetIds and, the first
 // time, State 5. Mission slot 11 builds the objectives (types 8, 9, 8).
-void FMissionNnPath::Rebuild()
+void MissionNNPath::Rebuild()
 {
-    FMissionObject* Owner = Mission;
-    if (FindContentPlayerState(Owner->PlayerId) == nullptr)
+    CMissionObject* owner = m_Mission;
+    if (FindContentPlayerState(owner->m_PlayerID) == nullptr)
         return;
-    FSystemInfo* System = Owner->PlayerState->GetSystemRecord();
-    if (System == nullptr)
+    CSystemInfo* system = owner->m_PlayerState->GetSystemRecord();
+    if (system == nullptr)
         return;
 
-    unsigned int Target = 0;
+    unsigned int target = 0;
     // Retail's stack slot is left as it was when FUN_06f2a190 finds no connection.
-    Vector Destination = {0.0f, 0.0f, 0.0f};
-    bool const bHasShip = Owner->PlayerState->ShipObject != nullptr;
-    if (System->SystemId == SystemId)
+    Vector destination = {0.0f, 0.0f, 0.0f};
+    bool const hasShip = owner->m_PlayerState->m_ShipObject != nullptr;
+    if (system->m_SystemID == m_SystemID)
     {
-        if (bHasShip && Label.Length != 0)
+        if (hasShip && m_Label.length != 0)
         {
-            if ((TargetObjectId & GIdValueMask) == 0)
+            if ((m_TargetObjectID & ID_VALUE_MASK) == 0)
             {
-                TargetObjectId = Owner->GetLabelObjectId(&Label);
-                if ((TargetObjectId & GIdValueMask) != 0)
+                m_TargetObjectID = owner->GetLabelObjectID(&m_Label);
+                if ((m_TargetObjectID & ID_VALUE_MASK) != 0)
                 {
-                    Vector Center;
-                    pub::SpaceObj::GetRadius(TargetObjectId, TargetRadius, Center);
+                    Vector center;
+                    pub::SpaceObj::GetRadius(m_TargetObjectID, m_TargetRadius, center);
                 }
             }
-            Target = TargetObjectId;
-            Matrix Orientation;
-            pub::SpaceObj::GetLocation(Target, Position, Orientation);
+            target = m_TargetObjectID;
+            Matrix orientation;
+            pub::SpaceObj::GetLocation(target, m_Position, orientation);
         }
-        Destination = Position;
+        destination = m_Position;
     }
     else
     {
-        Target = GetNextHopConnectionObject(System->SystemId, SystemId, CONN_TYPE_JUMP_GATE);
-        if ((Target & GIdValueMask) == 0)
-            Target = GetNextHopConnectionObject(System->SystemId, SystemId, CONN_TYPE_ALL);
-        GetConnectionPosition(System->SystemId, Target, &Destination);
+        target = GetNextHopConnectionObject(system->m_SystemID, m_SystemID, CONN_TYPE_JUMP_GATE);
+        if ((target & ID_VALUE_MASK) == 0)
+            target = GetNextHopConnectionObject(system->m_SystemID, m_SystemID, CONN_TYPE_ALL);
+        GetConnectionPosition(system->m_SystemID, target, &destination);
     }
 
-    Objectives.Clear();
-    Legs.clear();
-    float const Radius = TargetRadius + 200.0f;
-    // GetPosition = FUN_06f47af0; the BuildNnPath result is not read.
-    Vector PlayerPosition;
-    BuildNnPath(System, Owner->PlayerState->GetPosition(&PlayerPosition), &Destination, &Legs,
-                0x19, &Radius, 0);
+    m_Objectives.Clear();
+    m_Legs.clear();
+    float const radius = m_TargetRadius + 200.0f;
+    // GetPosition = FUN_06f47af0; the BuildNNPath result is not read.
+    Vector playerPosition;
+    BuildNNPath(system, owner->m_PlayerState->GetPosition(&playerPosition), &destination, &m_Legs,
+                0x19, &radius, 0);
 
-    int Ids = TravelIds;
-    if (Legs.size() <= 1 && System->SystemId == SystemId)
+    int ids = m_TravelIDs;
+    if (m_Legs.size() <= 1 && system->m_SystemID == m_SystemID)
     {
-        Ids = TargetIds;
-        if (bArrived == 0)
+        ids = m_TargetIDs;
+        if (m_Arrived == 0)
         {
-            bArrived = 1;
-            State = kNnPathArrived;
+            m_Arrived = 1;
+            m_State = NN_PATH_ARRIVED;
         }
     }
-    Owner->BuildPathObjectives(System, &Legs, &Objectives, TravelIds, Ids, Ids, Target, 8, 9, 8,
+    owner->BuildPathObjectives(system, &m_Legs, &m_Objectives, m_TravelIDs, ids, ids, target, 8, 9, 8,
                                nullptr);
 }
 
 // FUN_06f1c7c0. The array is sent with Count, not the number filled (unfilled entries stay
 // Type 1 with an empty text).
-void FMissionNnPath::SendObjectives(bool bSkipFirst, bool bLaunched)
+void MissionNNPath::SendObjectives(bool skipFirst, bool launched)
 {
-    int const Count = (int)Objectives.Objectives.size() - (bSkipFirst ? 1 : 0);
-    if (Count <= 0)
+    int const count = (int)m_Objectives.m_Objectives.size() - (skipFirst ? 1 : 0);
+    if (count <= 0)
         return;
 
-    std::vector<pub::Player::MissionObjective> Sent((size_t)Count);
-    for (int Slot = 0; Slot < Count; ++Slot)
-        Sent[(size_t)Slot].Type = 1;
+    std::vector<pub::Player::MissionObjective> sent((size_t)count);
+    for (int slot = 0; slot < count; ++slot)
+        sent[(size_t)slot].type = 1;
 
-    int Index = 0;
-    std::list<FMissionObjective*>::iterator It = Objectives.Objectives.begin();
-    for (; It != Objectives.Objectives.end(); ++It)
+    int index = 0;
+    std::list<CMissionObjective*>::iterator it = m_Objectives.m_Objectives.begin();
+    for (; it != m_Objectives.m_Objectives.end(); ++it)
     {
-        if (bSkipFirst && It == Objectives.Objectives.begin())
+        if (skipFirst && it == m_Objectives.m_Objectives.begin())
             continue;
-        FMissionObjective* Objective = *It;
-        if (!Objective->BuildDescription())
+        CMissionObjective* objective = *it;
+        if (!objective->BuildDescription())
             continue;
-        if (State == kNnPathHeartbeatSeen || State == kNnPathArrived)
+        if (m_State == NN_PATH_HEARTBEAT_SEEN || m_State == NN_PATH_ARRIVED)
         {
-            Objective->Objective.Type = Index != 0 ? 9u : 0x3au;
-            State = kNnPathTimerRunning;
+            objective->m_Objective.type = index != 0 ? 9u : 0x3au;
+            m_State = NN_PATH_TIMER_RUNNING;
         }
-        else if (bLaunched)
+        else if (launched)
         {
-            Objective->Objective.Type = Index != 0 ? 9u : 0x1au;
-            State = kNnPathTimerRunning;
+            objective->m_Objective.type = index != 0 ? 9u : 0x1au;
+            m_State = NN_PATH_TIMER_RUNNING;
         }
         else
         {
-            Objective->Objective.Type = Index != 0 ? 9u : 0xau;
+            objective->m_Objective.type = index != 0 ? 9u : 0xau;
         }
-        Sent[(size_t)Index].Type = Objective->Objective.Type;
-        Sent[(size_t)Index].Description = Objective->Objective.Description;
-        ++Index;
+        sent[(size_t)index].type = objective->m_Objective.type;
+        sent[(size_t)index].description = objective->m_Objective.description;
+        ++index;
     }
 
-    pub::Player::SetMissionObjectives(Mission->PlayerId, Mission->ControllerId, Sent.data(),
-                                      (unsigned int)Count, Mission->MissionTitle,
-                                      Mission->MissionType, Mission->MissionOffer);
+    pub::Player::SetMissionObjectives(m_Mission->m_PlayerID, m_Mission->m_ControllerID, sent.data(),
+                                      (unsigned int)count, m_Mission->m_MissionTitle,
+                                      m_Mission->m_MissionType, m_Mission->m_MissionOffer);
 }
 
 // FUN_06f1c990. Retail clears the label twice and does not touch the list's +0x10 Owner.
-void FMissionNnPath::Reset()
+void MissionNNPath::Reset()
 {
-    bActive = 0;
-    Objectives.Clear();
-    Legs.clear();
-    TargetObjectId = 0;
-    Label = static_cast<char const*>(nullptr);
-    TargetRadius = 0.0f;
-    Label = static_cast<char const*>(nullptr);
-    TravelIds = 1;
-    TargetIds = 1;
-    Position = {0.0f, 0.0f, 0.0f};
-    SystemId = 0;
-    State = kNnPathIdle;
-    bArrived = 0;
-    TimerId = 0;
-    Mission = nullptr;
+    m_Active = 0;
+    m_Objectives.Clear();
+    m_Legs.clear();
+    m_TargetObjectID = 0;
+    m_Label = static_cast<char const*>(nullptr);
+    m_TargetRadius = 0.0f;
+    m_Label = static_cast<char const*>(nullptr);
+    m_TravelIDs = 1;
+    m_TargetIDs = 1;
+    m_Position = {0.0f, 0.0f, 0.0f};
+    m_SystemID = 0;
+    m_State = NN_PATH_IDLE;
+    m_Arrived = 0;
+    m_TimerID = 0;
+    m_Mission = nullptr;
 }

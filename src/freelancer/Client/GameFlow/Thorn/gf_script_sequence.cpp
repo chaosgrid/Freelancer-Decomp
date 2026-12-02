@@ -1,7 +1,7 @@
-// FGfScriptSequence (scripts played one after another in a room) and FGfScriptManager (every
+// GFScriptSequence (scripts played one after another in a room) and CGFScriptManager (every
 // live sequence), with the skip-transition latch.
 //
-// The classes are declared in gf_script_sequence.h; FGfScript is in gf_script.cpp.
+// The classes are declared in gf_script_sequence.h; GFScript is in gf_script.cpp.
 //
 // Retail: freelancer.exe, Client\Gf\ScriptSequence.cpp.
 
@@ -18,7 +18,7 @@
 #include "dacom.h"
 #include "Common/Graphics/fade_to_black.h"
 #include "GameFlow/gameflow.h"
-#include "GameFlow/gf_character_object.h" // FCharacterObject (slot 3, deleting dtor)
+#include "GameFlow/gf_character_object.h" // CCharacterObject (slot 3, deleting dtor)
 #include "GameFlow/Thorn/gf_thorn_camera.h"
 #include "GameFlow/Thorn/gf_thorn_light.h"
 #include "GameFlow/Thorn/gf_thorn_scene.h"
@@ -26,7 +26,7 @@
 #include "GameFlow/Thorn/gf_thorn_sound.h"
 #include "Common/mouse.h"
 #include "NeuroNet/Missions/knowledge_map.h"  // KnowledgeMapLookupFmtStr (FUN_00459ad0)
-#include "Network/login_mgr.h"      // G_Server (DAT_0067ecd0)
+#include "Network/login_mgr.h"      // g_Server (DAT_0067ecd0)
 #include "NeuroNet/NavMap/nn_navmap.h"      // NavMapRequestFocus (FUN_004a2aa0)
 #include "NeuroNet/Dialogs/nn_offer_dialog.h"
 #include "Interface/win_factory.h"    // WinFactoryCreate (FUN_0059db20)
@@ -34,7 +34,7 @@
 #include "GameFlow/location_controller.h"
 #include "NeuroNet/nn_arrival_text.h"
 #include "GameFlow/object_prop.h"
-#include "Space/player_spawn.h"   // GetPlayerConnectionId (DAT_00673344)
+#include "Space/player_spawn.h"   // GetPlayerConnectionID (DAT_00673344)
 #include "GameFlow/room_camera.h"
 #include "GameFlow/room_control.h"
 #include "Common/Audio/sound_archetype.h"
@@ -47,159 +47,159 @@
 #include <math.h>
 #include <string.h>
 
-FGfScriptManager G_GfScriptManager;
+CGFScriptManager g_GFScriptManager;
 
 namespace
 {
     // DAT_0066d304.
-    bool G_bGfScriptSequenceSkipLatch = false;
+    bool g_GFScriptSequenceSkipLatch = false;
 }
 
 // LAB_004548f0 (the skip_transition_scripts option callback). Set when Value < 0.5
 // (DAT_005c75e8); the x87 compare treats a NaN as less, so a NaN sets it too.
-void GfScriptSequenceSetSkipOption(float Value)
+void GFScriptSequenceSetSkipOption(float value)
 {
-    G_bGfScriptSequenceSkipLatch = false;
-    if (!((double)Value >= 0.5))
-        G_bGfScriptSequenceSkipLatch = true;
+    g_GFScriptSequenceSkipLatch = false;
+    if (!((double)value >= 0.5))
+        g_GFScriptSequenceSkipLatch = true;
 }
 
 // FUN_00454910.
-bool GfScriptSequenceSkipLatch()
+bool GFScriptSequenceSkipLatch()
 {
-    return G_bGfScriptSequenceSkipLatch;
+    return g_GFScriptSequenceSkipLatch;
 }
 
 namespace
 {
-    char const* const GScriptSequenceFile = "E:\\FL\\Scratch\\Source\\Client\\Gf\\ScriptSequence.cpp";
+    char const* const g_ScriptSequenceFile = "E:\\FL\\Scratch\\Source\\Client\\Gf\\ScriptSequence.cpp";
 
     // The fixed-rate ducking of FUN_00455290 / FUN_004554c0: DAT_005ce05c (-20 dB) and
     // DAT_005ce060 (2.5 dB per second); 0x501502f9 (1e10) is "the ducking config".
-    float const kSequenceDuckDb = -20.0f;
-    float const kSequenceDuckRate = 2.5f;
-    float const kUseDuckingConfig = 1.0e10f;
+    float const SEQUENCE_DUCK_DB = -20.0f;
+    float const SEQUENCE_DUCK_RATE = 2.5f;
+    float const USE_DUCKING_CONFIG = 1.0e10f;
 }
 
 // =========================================================================================
-// FGfScriptEntry
+// GFScriptEntry
 // =========================================================================================
 
 // LAB_00454e20.
-FGfScriptEntry::FGfScriptEntry()
-    : Script(nullptr),
-      Engine(nullptr),
-      ScriptFile(nullptr),
-      Kind(0)
+GFScriptEntry::GFScriptEntry()
+    : m_Script(nullptr),
+      m_Engine(nullptr),
+      m_ScriptFile(nullptr),
+      m_Kind(0)
 {
-    SetIdentityCsys(Frame);
+    SetIdentityCsys(m_Frame);
 }
 
 // LAB_00454d70. Everything goes back to the ctor's values.
-FGfScriptEntry::~FGfScriptEntry()
+GFScriptEntry::~GFScriptEntry()
 {
-    if (Script != nullptr)
-        Script->Teardown();
-    malloc_strfree(&ScriptFile);
-    ThornScriptDestroy(&Engine);
-    if (Script != nullptr)
-        delete Script;
-    Script = nullptr;
-    Engine = nullptr;
-    ScriptFile = nullptr;
-    SetIdentityCsys(Frame);
-    Kind = 0;
+    if (m_Script != nullptr)
+        m_Script->Teardown();
+    MallocStrfree(&m_ScriptFile);
+    ThornScriptDestroy(&m_Engine);
+    if (m_Script != nullptr)
+        delete m_Script;
+    m_Script = nullptr;
+    m_Engine = nullptr;
+    m_ScriptFile = nullptr;
+    SetIdentityCsys(m_Frame);
+    m_Kind = 0;
 }
 
 // FUN_00454820. A second run reloads the engine from the file before the new script
 // (operator new(0xb4)).
-FGfScript* FGfScriptEntry::Create(FRoomRuntime* InRoom, FGfScriptSequence* InSeq)
+GFScript* GFScriptEntry::Create(CRoomRuntime* inRoom, GFScriptSequence* inSeq)
 {
-    if (Script != nullptr)
+    if (m_Script != nullptr)
     {
-        ThornScriptDestroy(&Engine);
-        delete Script;
-        Script = nullptr;
+        ThornScriptDestroy(&m_Engine);
+        delete m_Script;
+        m_Script = nullptr;
         // ThornScriptLoad in retail (FUN_00454820); the port refuses a path outside the data
         // folder.
-        Engine = GfLoadScriptEngine(ScriptFile);
+        m_Engine = GFLoadScriptEngine(m_ScriptFile);
     }
-    Script = new FGfScript();
-    Script->Init();
-    Script->SetRoom(InRoom, InSeq);
-    Script->Frame = Frame;
-    return Script;
+    m_Script = new GFScript();
+    m_Script->Init();
+    m_Script->SetRoom(inRoom, inSeq);
+    m_Script->m_Frame = m_Frame;
+    return m_Script;
 }
 
 // =========================================================================================
-// FGfScriptSequence
+// GFScriptSequence
 // =========================================================================================
 
-// FUN_00454920. Retail does not write +0x68 (PlayerDeformInstance) here; the port zeroes it.
-FGfScriptSequence::FGfScriptSequence()
-    : BindMode(0),
-      bLoop(0),
-      bOwnScript(0),
-      bLetterbox(1),
-      bFade(0),
-      bApplySpatial(1),
-      bRestoreCamera(1),
-      bDuckAmbient(0),
-      bDuckMusic(0),
-      bDuckSlow(0),
-      bSoundsUseFade(0),
-      bRestorePlayer(1),
-      bHoldTime(1),
-      Priority(0),
-      bPropsToRoom(0),
-      bSkippable(1),
-      bTransition(0),
-      Callback(nullptr),
-      CallbackA(nullptr),
-      CallbackB(nullptr),
-      RtcId(0),
-      Location(0),
-      bStopped(1),
-      bPlaying(0),
-      bSkip(0),
-      bFindable(0),
-      bPlayerSaved(0),
-      PlayerFloorHeight(0.0f),
-      PlayerDeformInstance(nullptr),
-      PlayerCharacter(nullptr),
-      CameraHalfFovX(0.0f),
-      CameraZNear(0.0f),
-      CameraZFar(0.0f),
-      bHasAmbient(0),
-      bHasMusic(0),
-      Room(nullptr),
-      Entries(nullptr),
-      Capacity(0),
-      Count(0),
-      Current(-1),
-      bActive(0),
-      OfferType(0),
-      OfferId(0),
-      OfferKind(0),
-      bOfferShown(0),
-      bOfferAnswered(0),
-      bOfferAccepted(0),
-      OfferDialog(nullptr),
-      bInfoShown(0),
-      bInfoClosed(0),
-      InfoDialog(nullptr),
-      Name(nullptr)
+// FUN_00454920. Retail does not write +0x68 (m_PlayerDeformInstance) here; the port zeroes it.
+GFScriptSequence::GFScriptSequence()
+    : m_BindMode(0),
+      m_Loop(0),
+      m_OwnScript(0),
+      m_Letterbox(1),
+      m_Fade(0),
+      m_ApplySpatial(1),
+      m_RestoreCamera(1),
+      m_DuckAmbient(0),
+      m_DuckMusic(0),
+      m_DuckSlow(0),
+      m_SoundsUseFade(0),
+      m_RestorePlayer(1),
+      m_HoldTime(1),
+      m_Priority(0),
+      m_PropsToRoom(0),
+      m_Skippable(1),
+      m_Transition(0),
+      m_Callback(nullptr),
+      m_CallbackA(nullptr),
+      m_CallbackB(nullptr),
+      m_RTCID(0),
+      m_Location(0),
+      m_Stopped(1),
+      m_Playing(0),
+      m_Skip(0),
+      m_Findable(0),
+      m_PlayerSaved(0),
+      m_PlayerFloorHeight(0.0f),
+      m_PlayerDeformInstance(nullptr),
+      m_PlayerCharacter(nullptr),
+      m_CameraHalfFovX(0.0f),
+      m_CameraZNear(0.0f),
+      m_CameraZFar(0.0f),
+      m_HasAmbient(0),
+      m_HasMusic(0),
+      m_Room(nullptr),
+      m_Entries(nullptr),
+      m_Capacity(0),
+      m_Count(0),
+      m_Current(-1),
+      m_Active(0),
+      m_OfferType(0),
+      m_OfferID(0),
+      m_OfferKind(0),
+      m_OfferShown(0),
+      m_OfferAnswered(0),
+      m_OfferAccepted(0),
+      m_OfferDialog(nullptr),
+      m_InfoShown(0),
+      m_InfoClosed(0),
+      m_InfoDialog(nullptr),
+      m_Name(nullptr)
 {
-    SetIdentityCsys(PlayerCsys);
-    int Index = 0;
-    for (Index = 0; Index < 3; ++Index)
-        CameraPos[Index] = 0.0f;
-    for (Index = 0; Index < 9; ++Index)
-        CameraOrient[Index] = 0.0f;
+    SetIdentityCsys(m_PlayerCsys);
+    int index = 0;
+    for (index = 0; index < 3; ++index)
+        m_CameraPos[index] = 0.0f;
+    for (index = 0; index < 9; ++index)
+        m_CameraOrient[index] = 0.0f;
 }
 
 // FUN_00454bb0. Only the offer dialog is deleted here; the info dialog is not.
-FGfScriptSequence::~FGfScriptSequence()
+GFScriptSequence::~GFScriptSequence()
 {
     // Retail leaves DAT_00673350 pointing at a sequence that is deleted while it waits for the
     // server's answer to a group offer (a room change, the end of the sequence); the answer
@@ -207,454 +207,454 @@ FGfScriptSequence::~FGfScriptSequence()
     // clears the pointer here when it names this sequence.
     if (GetMissionOfferSequenceRetail() == this)
         SetMissionOfferSequenceRetail(nullptr);
-    if (bStopped == 0)
+    if (m_Stopped == 0)
         StopPlayback(1);
-    delete[] Entries;
-    Entries = nullptr;
-    DialogTextA.destroy();
-    DialogTextB.destroy();
-    if (OfferDialog != nullptr)
-        delete OfferDialog;
-    OfferDialog = nullptr;
-    malloc_strfree(&Name);
-    std::list<FProp>::iterator PropIt = Props.begin();
-    for (; PropIt != Props.end(); ++PropIt)
+    delete[] m_Entries;
+    m_Entries = nullptr;
+    m_DialogTextA.Destroy();
+    m_DialogTextB.Destroy();
+    if (m_OfferDialog != nullptr)
+        delete m_OfferDialog;
+    m_OfferDialog = nullptr;
+    MallocStrfree(&m_Name);
+    std::list<Prop>::iterator propIt = m_Props.begin();
+    for (; propIt != m_Props.end(); ++propIt)
     {
-        if (PropIt->Prop != nullptr)
-            delete PropIt->Prop;
-        PropIt->Prop = nullptr;
+        if (propIt->prop != nullptr)
+            delete propIt->prop;
+        propIt->prop = nullptr;
     }
-    Props.clear();
-    std::list<FCharacter>::iterator CharIt = Characters.begin();
-    for (; CharIt != Characters.end(); ++CharIt)
+    m_Props.clear();
+    std::list<Character>::iterator charIt = m_Characters.begin();
+    for (; charIt != m_Characters.end(); ++charIt)
     {
-        if (CharIt->Character != nullptr)
-            delete CharIt->Character;
-        CharIt->Character = nullptr;
+        if (charIt->character != nullptr)
+            delete charIt->character;
+        charIt->character = nullptr;
     }
-    Characters.clear();
+    m_Characters.clear();
 }
 
 // FUN_00454e80.
-void FGfScriptSequence::SetName(char const* InName)
+void GFScriptSequence::SetName(char const* inName)
 {
-    malloc_strfree(&Name);
-    malloc_strcpy(&Name, InName);
+    MallocStrfree(&m_Name);
+    MallocStrcpy(&m_Name, inName);
 }
 
 // FUN_00454eb0. The old file string is not freed. DAT_006799e4 (the Gameflow arrival caption's
 // delay) takes the script's duration. No check against +0xb8 (retail: a 0x21st script writes
 // past the 0x20 entries -- no caller adds that many).
-void FGfScriptSequence::AddScript(char const* File, int InKind, Csys const* InFrame,
-                                  IScriptEngine* InEngine)
+void GFScriptSequence::AddScript(char const* file, int inKind, Csys const* inFrame,
+                                  IScriptEngine* inEngine)
 {
-    FGfScriptEntry& Entry = Entries[Count];
-    malloc_strcpy(&Entry.ScriptFile, File);
-    Entry.Kind = InKind;
-    Entry.Frame = *InFrame;
-    IScriptEngine* Engine = InEngine;
+    GFScriptEntry& entry = m_Entries[m_Count];
+    MallocStrcpy(&entry.m_ScriptFile, file);
+    entry.m_Kind = inKind;
+    entry.m_Frame = *inFrame;
+    IScriptEngine* engine = inEngine;
     // ThornScriptLoad in retail (00454efa); the port refuses a path outside the data folder.
-    if (Engine == nullptr)
-        Engine = GfLoadScriptEngine(Entry.ScriptFile);
-    Entry.Engine = Engine;
+    if (engine == nullptr)
+        engine = GFLoadScriptEngine(entry.m_ScriptFile);
+    entry.m_Engine = engine;
     // Retail reads the duration through the engine with no test (00454f08..00454f0b), so a
     // script file that did not load faults here. The port leaves the arrival delay alone then;
-    // the entry keeps the null engine, which FGfScript treats as a script that has ended.
-    if (Engine != nullptr)
-        SetGameflowArrivalDelayMs((unsigned)Engine->GetScriptDuration());
-    ++Count;
+    // the entry keeps the null engine, which GFScript treats as a script that has ended.
+    if (engine != nullptr)
+        SetGameflowArrivalDelayMs((unsigned)engine->GetScriptDuration());
+    ++m_Count;
 }
 
 // FUN_00454f30.
-void FGfScriptSequence::SetDialog(int InOfferType, int InOfferId, int InOfferKind, FmtStr const& TextA,
-                                  FmtStr const& TextB)
+void GFScriptSequence::SetDialog(int inOfferType, int inOfferID, int inOfferKind, FmtStr const& textA,
+                                  FmtStr const& textB)
 {
-    OfferType = InOfferType;
-    OfferId = InOfferId;
-    OfferKind = InOfferKind;
-    DialogTextA = TextA;
-    DialogTextB = TextB;
+    m_OfferType = inOfferType;
+    m_OfferID = inOfferID;
+    m_OfferKind = inOfferKind;
+    m_DialogTextA = textA;
+    m_DialogTextB = textB;
 }
 
 // FUN_00454f80.
-void FGfScriptSequence::Play()
+void GFScriptSequence::Play()
 {
     RefreshLoadingProgress();
-    bPlaying = 1;
+    m_Playing = 1;
     Setup();
     StartEntry(0);
-    bActive = 1;
+    m_Active = 1;
 }
 
 // FUN_00454fb0. The fade is forced on when a location to move to is set and this is the last
 // entry. Kind 1 opens the offer dialog (FUN_00455850), kind 4 the info box.
-void FGfScriptSequence::StartEntry(int Index)
+void GFScriptSequence::StartEntry(int index)
 {
     RefreshLoadingProgress();
-    Current = Index;
-    FGfScriptEntry& Entry = Entries[Index];
-    Entry.Create(Room, this);
-    Entries[Current].Script->Mirror = &Mirror;
+    m_Current = index;
+    GFScriptEntry& entry = m_Entries[index];
+    entry.Create(m_Room, this);
+    m_Entries[m_Current].m_Script->m_Mirror = &m_Mirror;
 
-    unsigned char bScriptFade = bFade;
-    if (Location != 0 && NextEntryIndex() >= Count)
-        bScriptFade = 1;
+    unsigned char scriptFade = m_Fade;
+    if (m_Location != 0 && NextEntryIndex() >= m_Count)
+        scriptFade = 1;
 
-    FGfScriptEntry& Started = Entries[Current];
-    Started.Script->Start(Started.Engine, Started.ScriptFile, BindMode, bLoop, bOwnScript,
-                          bApplySpatial, Priority, bScriptFade, Name, bPropsToRoom,
-                          bSoundsUseFade);
+    GFScriptEntry& started = m_Entries[m_Current];
+    started.m_Script->Start(started.m_Engine, started.m_ScriptFile, m_BindMode, m_Loop, m_OwnScript,
+                          m_ApplySpatial, m_Priority, scriptFade, m_Name, m_PropsToRoom,
+                          m_SoundsUseFade);
 
-    if (bTransition != 0 && GfScriptSequenceSkipLatch() && bPlaying != 0 && bSkippable != 0)
-        bSkip = 1;
-    if (bHoldTime != 0)
+    if (m_Transition != 0 && GFScriptSequenceSkipLatch() && m_Playing != 0 && m_Skippable != 0)
+        m_Skip = 1;
+    if (m_HoldTime != 0)
         HoldGameflowTime();
 
-    FGfScript* const Script = Entries[Current].Script;
-    if (bPlayerSaved == 0 && Script->bPlayerActor != 0)
+    GFScript* const script = m_Entries[m_Current].m_Script;
+    if (m_PlayerSaved == 0 && script->m_PlayerActor != 0)
     {
-        bPlayerSaved = 1;
-        PlayerCsys = Script->PlayerCsys;
-        PlayerFloorHeight = Script->PlayerFloorHeight;
-        PlayerDeformInstance = Script->PlayerDeformInstance;
-        PlayerCharacter = Script->PlayerCharacter;
+        m_PlayerSaved = 1;
+        m_PlayerCsys = script->m_PlayerCsys;
+        m_PlayerFloorHeight = script->m_PlayerFloorHeight;
+        m_PlayerDeformInstance = script->m_PlayerDeformInstance;
+        m_PlayerCharacter = script->m_PlayerCharacter;
     }
 
     // A kind-1 entry (an offer). The entries after it are scanned while their kinds are 2, 3, 4
     // or 6 -- 2 and 4 mark an Accept branch, 3 a Decline branch, 6 neither. No branch found (or
     // no entry after it) counts as both.
-    if (Entries[Current].Kind == 1)
+    if (m_Entries[m_Current].m_Kind == 1)
     {
-        unsigned char bAcceptBranch = 0;
-        unsigned char bDeclineBranch = 0;
-        int Next = Current + 1;
-        if (Next < Count)
+        unsigned char acceptBranch = 0;
+        unsigned char declineBranch = 0;
+        int next = m_Current + 1;
+        if (next < m_Count)
         {
-            for (; Next < Count; ++Next)
+            for (; next < m_Count; ++next)
             {
-                int const NextKind = Entries[Next].Kind;
-                if (NextKind == 2 || NextKind == 4)
-                    bAcceptBranch = 1;
-                else if (NextKind == 3)
-                    bDeclineBranch = 1;
-                else if (NextKind != 6)
+                int const nextKind = m_Entries[next].m_Kind;
+                if (nextKind == 2 || nextKind == 4)
+                    acceptBranch = 1;
+                else if (nextKind == 3)
+                    declineBranch = 1;
+                else if (nextKind != 6)
                     break;
             }
-            if (bAcceptBranch == 0 && bDeclineBranch == 0)
+            if (acceptBranch == 0 && declineBranch == 0)
             {
-                bAcceptBranch = 1;
-                bDeclineBranch = 1;
+                acceptBranch = 1;
+                declineBranch = 1;
             }
         }
         else
         {
-            bAcceptBranch = 1;
-            bDeclineBranch = 1;
+            acceptBranch = 1;
+            declineBranch = 1;
         }
-        if (bOfferShown == 0)
+        if (m_OfferShown == 0)
         {
-            ShowOfferDialog(bAcceptBranch, bDeclineBranch);
-            if (bLetterbox != 0)
+            ShowOfferDialog(acceptBranch, declineBranch);
+            if (m_Letterbox != 0)
             {
                 SetLetterboxTarget(0.0f, 3.0f);
                 SetClientMouseCursorDrawFlag(1);
             }
-            bOfferShown = 1;
-            bOfferAnswered = 0;
-            bOfferAccepted = 0;
+            m_OfferShown = 1;
+            m_OfferAnswered = 0;
+            m_OfferAccepted = 0;
         }
     }
 
     // A kind-4 entry (an info box): the nav map is focused on the place the info text names
     // (FUN_00459ad0; FUN_004a2aa0 with bZone = flag bit 0x20).
-    if (Entries[Current].Kind != 4 || bInfoShown != 0)
+    if (m_Entries[m_Current].m_Kind != 4 || m_InfoShown != 0)
         return;
 
-    unsigned Id = 0;
-    unsigned char Flags = 0;
-    if (KnowledgeMapLookupFmtStr(&DialogTextB, &Id, &Flags))
-        NavMapRequestFocus(Id, (Flags & 0x20) != 0 ? 1 : 0);
-    InfoDialog = static_cast<NnOfferDialog*>(
+    unsigned id = 0;
+    unsigned char flags = 0;
+    if (KnowledgeMapLookupFmtStr(&m_DialogTextB, &id, &flags))
+        NavMapRequestFocus(id, (flags & 0x20) != 0 ? 1 : 0);
+    m_InfoDialog = static_cast<CNNOfferDialog*>(
         WinFactoryCreate("ScriptSequence_InfoDialog", "NN_OfferDialog", nullptr, nullptr));
-    InfoDialog->Open(4, &DialogTextB, true, &FGfScriptSequence::OnInfoDialogClosed, this);
-    if (bLetterbox != 0)
+    m_InfoDialog->Open(4, &m_DialogTextB, true, &GFScriptSequence::OnInfoDialogClosed, this);
+    if (m_Letterbox != 0)
     {
         SetLetterboxTarget(0.0f, 3.0f);
         SetClientMouseCursorDrawFlag(1);
     }
-    bInfoShown = 1;
-    bInfoClosed = 0;
+    m_InfoShown = 1;
+    m_InfoClosed = 0;
 }
 
 // FUN_00455290. The room ambience / music duck unless a script plays its own: at the fixed rate
-// with bDuckSlow, else by the ducking config (FUN_00428d00 / FUN_00428c50).
-void FGfScriptSequence::Setup()
+// with m_DuckSlow, else by the ducking config (FUN_00428d00 / FUN_00428c50).
+void GFScriptSequence::Setup()
 {
     RefreshLoadingProgress();
-    ICamera* const Camera = GetRoomRuntimeCamera(Room);
-    const float* const Transform = reinterpret_cast<const float*>(Camera->GetOrientation());
-    int Index = 0;
-    for (Index = 0; Index < 3; ++Index)
-        CameraPos[Index] = Transform[9 + Index];
-    for (Index = 0; Index < 9; ++Index)
-        CameraOrient[Index] = Transform[Index];
-    CameraHalfFovX = Camera->GetHalfFovXDeg();
-    CameraZNear = Camera->GetZNear();
-    CameraZFar = Camera->GetZFar();
+    ICamera* const camera = GetRoomRuntimeCamera(m_Room);
+    const float* const transform = reinterpret_cast<const float*>(camera->GetOrientation());
+    int index = 0;
+    for (index = 0; index < 3; ++index)
+        m_CameraPos[index] = transform[9 + index];
+    for (index = 0; index < 9; ++index)
+        m_CameraOrient[index] = transform[index];
+    m_CameraHalfFovX = camera->GetHalfFovXDeg();
+    m_CameraZNear = camera->GetZNear();
+    m_CameraZFar = camera->GetZFar();
 
-    bHasAmbient = 0;
-    bHasMusic = 0;
-    for (Index = 0; Index < Count; ++Index)
+    m_HasAmbient = 0;
+    m_HasMusic = 0;
+    for (index = 0; index < m_Count; ++index)
     {
-        IScriptEngine* const Engine = Entries[Index].Engine;
-        unsigned char bAmbient = 0;
-        unsigned char bMusic = 0;
-        GfScriptCharacterAnimations(Engine, true);
-        GfScriptFindBackgroundAudio(Engine, &bAmbient, &bMusic);
-        GfScriptTouchEntities(Engine, true);
-        if (bAmbient != 0)
-            bHasAmbient = 1;
-        if (bMusic != 0)
-            bHasMusic = 1;
+        IScriptEngine* const engine = m_Entries[index].m_Engine;
+        unsigned char ambient = 0;
+        unsigned char music = 0;
+        GFScriptCharacterAnimations(engine, true);
+        GFScriptFindBackgroundAudio(engine, &ambient, &music);
+        GFScriptTouchEntities(engine, true);
+        if (ambient != 0)
+            m_HasAmbient = 1;
+        if (music != 0)
+            m_HasMusic = 1;
     }
 
     RefreshLoadingProgress();
-    GetCharacterInfoDb()->FlushQueuedScripts();
+    GetCharacterInfoDB()->FlushQueuedScripts();
 
-    if (bDuckAmbient != 0 && bHasAmbient == 0)
+    if (m_DuckAmbient != 0 && m_HasAmbient == 0)
     {
-        if (bDuckSlow != 0)
+        if (m_DuckSlow != 0)
         {
-            FadeClientBackgroundAmbient(3, kSequenceDuckDb, kSequenceDuckRate);
-            SetClientAudioFadeTargetRate(kSequenceDuckDb, kSequenceDuckRate);
+            FadeClientBackgroundAmbient(3, SEQUENCE_DUCK_DB, SEQUENCE_DUCK_RATE);
+            SetClientAudioFadeTargetRate(SEQUENCE_DUCK_DB, SEQUENCE_DUCK_RATE);
         }
         else
         {
-            FadeClientBackgroundAmbient(3, kUseDuckingConfig, kUseDuckingConfig);
-            float DownBy = 0.0f;
-            float DownTime = 0.0f;
-            GetClientDuckingConfig(&DownBy, nullptr, nullptr);
-            GetClientDuckingConfig(nullptr, &DownTime, nullptr);
+            FadeClientBackgroundAmbient(3, USE_DUCKING_CONFIG, USE_DUCKING_CONFIG);
+            float downBy = 0.0f;
+            float downTime = 0.0f;
+            GetClientDuckingConfig(&downBy, nullptr, nullptr);
+            GetClientDuckingConfig(nullptr, &downTime, nullptr);
             // Target down_by; rate |down_by - current| / down_time, or 1e6 when down_time is not
             // above 0 -- FUN_004569d0's body.
-            SetClientAudioFade(DownBy, DownTime > 0.0f ? DownTime : 0.0f);
+            SetClientAudioFade(downBy, downTime > 0.0f ? downTime : 0.0f);
         }
     }
-    if (bDuckMusic != 0 && bHasMusic == 0)
+    if (m_DuckMusic != 0 && m_HasMusic == 0)
     {
-        if (bDuckSlow != 0)
-            FadeClientBackgroundMusic(3, kSequenceDuckDb, kSequenceDuckRate);
+        if (m_DuckSlow != 0)
+            FadeClientBackgroundMusic(3, SEQUENCE_DUCK_DB, SEQUENCE_DUCK_RATE);
         else
-            FadeClientBackgroundMusic(3, kUseDuckingConfig, kUseDuckingConfig);
+            FadeClientBackgroundMusic(3, USE_DUCKING_CONFIG, USE_DUCKING_CONFIG);
     }
-    if (bLetterbox != 0)
+    if (m_Letterbox != 0)
     {
         SetLetterboxTarget(1.0f, 3.0f);
         LockHotspotInput();
         SetClientMouseCursorDrawFlag(0);
     }
-    bStopped = 0;
+    m_Stopped = 0;
 }
 
 // FUN_004554c0. Once. Moving to a location (FUN_00558a30 for spaceflight, else FUN_0043ba90
 // with audio unless the room is already loaded) skips every restore below it.
-void FGfScriptSequence::StopPlayback(unsigned char bArg)
+void GFScriptSequence::StopPlayback(unsigned char arg)
 {
-    if (bStopped != 0)
+    if (m_Stopped != 0)
         return;
     RefreshLoadingProgress();
 
-    bool bMoved = false;
-    if (Location != 0)
+    bool moved = false;
+    if (m_Location != 0)
     {
-        if (Location == SpaceflightLocationID.Id)
+        if (m_Location == g_SpaceflightLocationID.m_ID)
         {
             RequestGameflowMissionBriefing();
         }
-        else if (IsClientLocationRoomLoaded(Location))
+        else if (IsClientLocationRoomLoaded(m_Location))
         {
-            ApplyClientLocationAudio(Location);
-            QueueClientLocationChange(Location, 0.0f, false);
+            ApplyClientLocationAudio(m_Location);
+            QueueClientLocationChange(m_Location, 0.0f, false);
         }
         else
         {
-            QueueClientLocationChange(Location, 0.0f, true);
+            QueueClientLocationChange(m_Location, 0.0f, true);
         }
         SetFadeImmediate(1.0f);
         HoldGameflowTime();
-        bMoved = true;
+        moved = true;
     }
 
-    if (bRestorePlayer != 0 && !bMoved && bPlayerSaved != 0)
+    if (m_RestorePlayer != 0 && !moved && m_PlayerSaved != 0)
     {
         // Results unused; the character is not null-tested.
-        DALib::g_Deform->SetPosePos(PlayerDeformInstance, &PlayerCsys.Pos);
-        DALib::g_Deform->SetPoseOri(PlayerDeformInstance, &PlayerCsys.Orient);
-        PlayerCharacter->SetFloorHeight(PlayerFloorHeight);
+        DALib::g_Deform->SetPosePos(m_PlayerDeformInstance, &m_PlayerCsys.m_Pos);
+        DALib::g_Deform->SetPoseOri(m_PlayerDeformInstance, &m_PlayerCsys.m_Orient);
+        m_PlayerCharacter->SetFloorHeight(m_PlayerFloorHeight);
     }
 
-    if (bLetterbox != 0 && !bMoved)
+    if (m_Letterbox != 0 && !moved)
     {
         SetLetterboxTarget(0.0f, 3.0f);
         UnlockHotspotInput();
         SetClientMouseCursorDrawFlag(1);
-        Room->RequestCharacterScripts();
+        m_Room->RequestCharacterScripts();
     }
 
-    bool const bRestoreAmbient = bDuckAmbient != 0 && !bMoved;
-    bool const bRestoreMusic = bDuckMusic != 0 && !bMoved;
-    if (bRestoreAmbient)
+    bool const restoreAmbient = m_DuckAmbient != 0 && !moved;
+    bool const restoreMusic = m_DuckMusic != 0 && !moved;
+    if (restoreAmbient)
     {
-        if (bDuckSlow != 0)
+        if (m_DuckSlow != 0)
         {
-            FadeClientBackgroundAmbient(3, 0.0f, kSequenceDuckRate);
-            SetClientAudioFadeTargetRate(0.0f, kSequenceDuckRate);
+            FadeClientBackgroundAmbient(3, 0.0f, SEQUENCE_DUCK_RATE);
+            SetClientAudioFadeTargetRate(0.0f, SEQUENCE_DUCK_RATE);
         }
         else
         {
-            FadeClientBackgroundAmbient(3, 0.0f, kUseDuckingConfig);
-            float DownTime = 0.0f;
-            GetClientDuckingConfig(nullptr, &DownTime, nullptr);
-            SetClientAudioFade(0.0f, DownTime > 0.0f ? DownTime : 0.0f);
+            FadeClientBackgroundAmbient(3, 0.0f, USE_DUCKING_CONFIG);
+            float downTime = 0.0f;
+            GetClientDuckingConfig(nullptr, &downTime, nullptr);
+            SetClientAudioFade(0.0f, downTime > 0.0f ? downTime : 0.0f);
         }
     }
-    if (bRestoreMusic)
+    if (restoreMusic)
     {
-        if (bDuckSlow != 0)
-            FadeClientBackgroundMusic(3, 0.0f, kSequenceDuckRate);
+        if (m_DuckSlow != 0)
+            FadeClientBackgroundMusic(3, 0.0f, SEQUENCE_DUCK_RATE);
         else
-            FadeClientBackgroundMusic(3, 0.0f, kUseDuckingConfig);
+            FadeClientBackgroundMusic(3, 0.0f, USE_DUCKING_CONFIG);
     }
 
-    if (bRestoreCamera != 0 && !bMoved)
+    if (m_RestoreCamera != 0 && !moved)
     {
-        FRoomCamera* const Camera = GetRoomRuntimeRoomCamera(Room);
-        float Transform[12];
-        int Index = 0;
-        for (Index = 0; Index < 9; ++Index)
-            Transform[Index] = CameraOrient[Index];
-        for (Index = 0; Index < 3; ++Index)
-            Transform[9 + Index] = CameraPos[Index];
-        RoomCameraSetTransform(Camera, Transform);
-        RoomCameraSetHalfFovX(Camera, CameraHalfFovX);
-        RoomCameraSetZNear(Camera, CameraZNear);
-        RoomCameraSetZFar(Camera, CameraZFar);
+        CRoomCamera* const camera = GetRoomRuntimeRoomCamera(m_Room);
+        float transform[12];
+        int index = 0;
+        for (index = 0; index < 9; ++index)
+            transform[index] = m_CameraOrient[index];
+        for (index = 0; index < 3; ++index)
+            transform[9 + index] = m_CameraPos[index];
+        RoomCameraSetTransform(camera, transform);
+        RoomCameraSetHalfFovX(camera, m_CameraHalfFovX);
+        RoomCameraSetZNear(camera, m_CameraZNear);
+        RoomCameraSetZFar(camera, m_CameraZFar);
     }
 
-    int Index = 0;
-    for (Index = 0; Index < Count; ++Index)
+    int index = 0;
+    for (index = 0; index < m_Count; ++index)
     {
-        IScriptEngine* const Engine = Entries[Index].Engine;
-        GfScriptTouchEntities(Engine, false);
-        GfScriptCharacterAnimations(Engine, false);
+        IScriptEngine* const engine = m_Entries[index].m_Engine;
+        GFScriptTouchEntities(engine, false);
+        GFScriptCharacterAnimations(engine, false);
     }
 
-    bStopped = 1;
-    // IServer slot 69; G_Server is not null-tested.
-    if (RtcId != 0)
-        G_Server->RTCDone(GetPlayerConnectionId(), RtcId);
-    if (Callback != nullptr)
-        Callback(CallbackA, CallbackB, bArg);
+    m_Stopped = 1;
+    // IServer slot 69; g_Server is not null-tested.
+    if (m_RTCID != 0)
+        g_Server->RTCDone(GetPlayerConnectionID(), m_RTCID);
+    if (m_Callback != nullptr)
+        m_Callback(m_CallbackA, m_CallbackB, arg);
 }
 
 // FUN_004557d0. Caller: IClient slot 114 (LAB_0053e370) on DAT_00673350.
-void FGfScriptSequence::OnMissionOfferAnswered()
+void GFScriptSequence::OnMissionOfferAnswered()
 {
     SetMissionOfferSequenceRetail(nullptr); // DAT_00673350
-    if (bOfferShown == 0)
+    if (m_OfferShown == 0)
         return;
-    if (OfferDialog != nullptr)
-        delete OfferDialog;
-    OfferDialog = nullptr;
-    if (bLetterbox != 0)
+    if (m_OfferDialog != nullptr)
+        delete m_OfferDialog;
+    m_OfferDialog = nullptr;
+    if (m_Letterbox != 0)
     {
         SetLetterboxTarget(1.0f, 3.0f);
         SetClientMouseCursorDrawFlag(0);
     }
-    Entries[Current].Script->Pause();
-    bOfferShown = 0;
+    m_Entries[m_Current].m_Script->Pause();
+    m_OfferShown = 0;
 }
 
 // FUN_00455850 (thiscall, RET 8).
-void FGfScriptSequence::ShowOfferDialog(unsigned char bHasAcceptBranch,
-                                        unsigned char bHasDeclineBranch)
+void GFScriptSequence::ShowOfferDialog(unsigned char hasAcceptBranch,
+                                        unsigned char hasDeclineBranch)
 {
-    (void)bHasAcceptBranch;
+    (void)hasAcceptBranch;
     // FUN_0059db20; the result is not null-tested.
-    OfferDialog = static_cast<NnOfferDialog*>(
+    m_OfferDialog = static_cast<CNNOfferDialog*>(
         WinFactoryCreate("ScriptSequence_OfferDialog", "NN_OfferDialog", nullptr, nullptr));
 
-    FmtStr Text;
-    int Type = 0;
-    if (OfferType == 1)
+    FmtStr text;
+    int type = 0;
+    if (m_OfferType == 1)
     {
-        Type = 1;
-        Text = DialogTextA;
+        type = 1;
+        text = m_DialogTextA;
     }
-    else if (OfferType == 2)
+    else if (m_OfferType == 2)
     {
-        Type = 2;
-        Text = DialogTextB;
+        type = 2;
+        text = m_DialogTextB;
     }
-    else if (OfferType == 3)
+    else if (m_OfferType == 3)
     {
-        Type = 0;
-        Text = DialogTextA;
+        type = 0;
+        text = m_DialogTextA;
     }
-    else if (OfferType == 4)
+    else if (m_OfferType == 4)
     {
-        Type = 3;
-        Text = DialogTextA;
+        type = 3;
+        text = m_DialogTextA;
     }
     else
     {
-        Text = DialogTextA;
-        FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: Invalid offer type %d\n", GScriptSequenceFile,
-              0x38b, OfferType);
+        text = m_DialogTextA;
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Invalid offer type %d\n", g_ScriptSequenceFile,
+              0x38b, m_OfferType);
     }
 
     // FUN_004a6630.
-    OfferDialog->Open(Type, &Text, bHasDeclineBranch == 0, &FGfScriptSequence::OnOfferAnswer,
+    m_OfferDialog->Open(type, &text, hasDeclineBranch == 0, &GFScriptSequence::OnOfferAnswer,
                       this);
 }
 
 // LAB_004559b0 (cdecl).
-void __cdecl FGfScriptSequence::OnOfferAnswer(void* Context, int Answer)
+void __cdecl GFScriptSequence::OnOfferAnswer(void* context, int answer)
 {
-    FGfScriptSequence* const Seq = static_cast<FGfScriptSequence*>(Context);
-    if (Answer == 0)
+    GFScriptSequence* const seq = static_cast<GFScriptSequence*>(context);
+    if (answer == 0)
     {
         // Accept, first answer. A multiplayer group offer (type 3) the server already answered
-        // sends nothing; otherwise IServer slot 43 MissionResponse (G_Server not null-tested),
+        // sends nothing; otherwise IServer slot 43 MissionResponse (g_Server not null-tested),
         // and a multiplayer type 3 registers itself in DAT_00673350 first.
-        if (Seq->bOfferAnswered == 0)
+        if (seq->m_OfferAnswered == 0)
         {
-            Seq->bOfferAnswered = 1;
-            Seq->bOfferAccepted = 1;
-            if (SinglePlayer() || Seq->OfferType != 3 || GetMissionOfferAnsweredRetail() == 0)
+            seq->m_OfferAnswered = 1;
+            seq->m_OfferAccepted = 1;
+            if (SinglePlayer() || seq->m_OfferType != 3 || GetMissionOfferAnsweredRetail() == 0)
             {
-                if (!SinglePlayer() && Seq->OfferType == 3)
-                    SetMissionOfferSequenceRetail(Seq);
-                G_Server->MissionResponse((unsigned)Seq->OfferId,
-                                          (unsigned long)Seq->OfferKind,
-                                          Seq->bOfferAccepted != 0, GetPlayerConnectionId());
+                if (!SinglePlayer() && seq->m_OfferType == 3)
+                    SetMissionOfferSequenceRetail(seq);
+                g_Server->MissionResponse((unsigned)seq->m_OfferID,
+                                          (unsigned long)seq->m_OfferKind,
+                                          seq->m_OfferAccepted != 0, GetPlayerConnectionID());
             }
         }
         // A multiplayer group offer the server has not answered yet stays open (FUN_004557d0
         // closes it later).
-        if (!SinglePlayer() && Seq->OfferType == 3 && GetMissionOfferAnsweredRetail() == 0)
+        if (!SinglePlayer() && seq->m_OfferType == 3 && GetMissionOfferAnsweredRetail() == 0)
             return;
     }
-    else if (Answer == 1)
+    else if (answer == 1)
     {
         // Decline / Close, first answer.
-        if (Seq->bOfferAnswered == 0)
+        if (seq->m_OfferAnswered == 0)
         {
-            Seq->bOfferAnswered = 1;
-            Seq->bOfferAccepted = 0;
-            G_Server->MissionResponse((unsigned)Seq->OfferId,
-                                      (unsigned long)Seq->OfferKind, false,
-                                      GetPlayerConnectionId());
+            seq->m_OfferAnswered = 1;
+            seq->m_OfferAccepted = 0;
+            g_Server->MissionResponse((unsigned)seq->m_OfferID,
+                                      (unsigned long)seq->m_OfferKind, false,
+                                      GetPlayerConnectionID());
         }
     }
     else
@@ -662,447 +662,447 @@ void __cdecl FGfScriptSequence::OnOfferAnswer(void* Context, int Answer)
         return;
     }
 
-    if (Seq->bOfferShown == 0)
+    if (seq->m_OfferShown == 0)
         return;
-    if (Seq->OfferDialog != nullptr)
-        delete Seq->OfferDialog;
-    Seq->OfferDialog = nullptr;
-    if (Seq->bLetterbox != 0)
+    if (seq->m_OfferDialog != nullptr)
+        delete seq->m_OfferDialog;
+    seq->m_OfferDialog = nullptr;
+    if (seq->m_Letterbox != 0)
     {
         SetLetterboxTarget(1.0f, 3.0f);
         SetClientMouseCursorDrawFlag(0);
     }
-    Seq->Entries[Seq->Current].Script->Pause();
-    Seq->bOfferShown = 0;
+    seq->m_Entries[seq->m_Current].m_Script->Pause();
+    seq->m_OfferShown = 0;
 }
 
 // LAB_00455b10 (cdecl). Answer is not read.
-void __cdecl FGfScriptSequence::OnInfoDialogClosed(void* Context, int Answer)
+void __cdecl GFScriptSequence::OnInfoDialogClosed(void* context, int answer)
 {
-    (void)Answer;
-    FGfScriptSequence* const Seq = static_cast<FGfScriptSequence*>(Context);
-    Seq->bInfoClosed = 1;
-    if (Seq->bInfoShown == 0)
+    (void)answer;
+    GFScriptSequence* const seq = static_cast<GFScriptSequence*>(context);
+    seq->m_InfoClosed = 1;
+    if (seq->m_InfoShown == 0)
         return;
-    if (Seq->InfoDialog != nullptr)
-        delete Seq->InfoDialog;
-    Seq->InfoDialog = nullptr;
-    if (Seq->bLetterbox != 0)
+    if (seq->m_InfoDialog != nullptr)
+        delete seq->m_InfoDialog;
+    seq->m_InfoDialog = nullptr;
+    if (seq->m_Letterbox != 0)
     {
         SetLetterboxTarget(1.0f, 3.0f);
         SetClientMouseCursorDrawFlag(0);
     }
-    Seq->Entries[Seq->Current].Script->Pause();
-    Seq->bInfoShown = 0;
+    seq->m_Entries[seq->m_Current].m_Script->Pause();
+    seq->m_InfoShown = 0;
 }
 
 // FUN_00455b80. A null name is "".
-void FGfScriptSequence::AddProp(FObjectProp* Prop, char const* PropName)
+void GFScriptSequence::AddProp(CObjectProp* prop, char const* propName)
 {
-    FProp Entry;
-    Entry.Prop = Prop;
-    Entry.Name = TextOrEmpty(PropName);
-    Props.push_back(Entry);
+    Prop entry;
+    entry.prop = prop;
+    entry.name = TextOrEmpty(propName);
+    m_Props.push_back(entry);
 }
 
 // FUN_00455ca0.
-void FGfScriptSequence::ClearProps()
+void GFScriptSequence::ClearProps()
 {
-    std::list<FProp>::iterator It = Props.begin();
-    for (; It != Props.end(); ++It)
+    std::list<Prop>::iterator it = m_Props.begin();
+    for (; it != m_Props.end(); ++it)
     {
-        if (It->Prop != nullptr)
-            delete It->Prop;
-        It->Prop = nullptr;
+        if (it->prop != nullptr)
+            delete it->prop;
+        it->prop = nullptr;
     }
-    Props.clear();
+    m_Props.clear();
 }
 
 // FUN_00455d20. The props are not null-tested.
-void FGfScriptSequence::SetPropDetached(InstanceIndex Instance, unsigned char bDetached)
+void GFScriptSequence::SetPropDetached(InstanceIndex instance, unsigned char detached)
 {
-    std::list<FProp>::iterator It = Props.begin();
-    for (; It != Props.end(); ++It)
+    std::list<Prop>::iterator it = m_Props.begin();
+    for (; it != m_Props.end(); ++it)
     {
-        if (It->Prop->GetEngineInstance() == Instance)
+        if (it->prop->GetEngineInstance() == instance)
         {
-            It->Prop->bDetached = bDetached;
+            it->prop->m_Detached = detached;
             return;
         }
     }
 }
 
 // FUN_00455d70. FUN_00455b80's body on the +0x124 list.
-void FGfScriptSequence::AddCharacter(FCharacterObject* Character, char const* CharName)
+void GFScriptSequence::AddCharacter(CCharacterObject* character, char const* charName)
 {
-    FCharacter Entry;
-    Entry.Character = Character;
-    Entry.Name = TextOrEmpty(CharName);
-    Characters.push_back(Entry);
+    Character entry;
+    entry.character = character;
+    entry.name = TextOrEmpty(charName);
+    m_Characters.push_back(entry);
 }
 
 // FUN_00455ed0. A node with null string storage reads as "".
-FCharacterObject* FGfScriptSequence::FindCharacter(char const* CharName) const
+CCharacterObject* GFScriptSequence::FindCharacter(char const* charName) const
 {
-    if (CharName == nullptr)
+    if (charName == nullptr)
         return nullptr;
-    std::list<FCharacter>::const_iterator It = Characters.begin();
-    for (; It != Characters.end(); ++It)
+    std::list<Character>::const_iterator it = m_Characters.begin();
+    for (; it != m_Characters.end(); ++it)
     {
-        if (_stricmp(It->Name.c_str(), CharName) == 0)
-            return It->Character;
+        if (_stricmp(it->name.c_str(), charName) == 0)
+            return it->character;
     }
     return nullptr;
 }
 
 // FUN_00455f50.
-int FGfScriptSequence::FindNextOfKinds(int const* Kinds, int KindCount) const
+int GFScriptSequence::FindNextOfKinds(int const* kinds, int kindCount) const
 {
-    int const Span = Count - Current - 1;
-    int Offset = 1;
-    if (Span < 1)
-        return Span + 1;
-    for (Offset = 1; Offset <= Span; ++Offset)
+    int const span = m_Count - m_Current - 1;
+    int offset = 1;
+    if (span < 1)
+        return span + 1;
+    for (offset = 1; offset <= span; ++offset)
     {
-        int const Kind = Entries[Current + Offset].Kind;
-        int KindIndex = 0;
-        for (KindIndex = 0; KindIndex < KindCount; ++KindIndex)
+        int const kind = m_Entries[m_Current + offset].m_Kind;
+        int kindIndex = 0;
+        for (kindIndex = 0; kindIndex < kindCount; ++kindIndex)
         {
-            if (Kind == Kinds[KindIndex])
-                return Offset;
+            if (kind == kinds[kindIndex])
+                return offset;
         }
     }
-    return Span + 1;
+    return span + 1;
 }
 
 // FUN_00455fc0. Kind 5 (the traffic script) and every unlisted kind repeat the current entry.
-int FGfScriptSequence::NextEntryIndex() const
+int GFScriptSequence::NextEntryIndex() const
 {
-    int const Kind = Entries[Current].Kind;
-    int Step = 0;
-    if (Kind == 0)
-        return Current + 1;
-    if (Kind == 1)
+    int const kind = m_Entries[m_Current].m_Kind;
+    int step = 0;
+    if (kind == 0)
+        return m_Current + 1;
+    if (kind == 1)
     {
-        if (bOfferAnswered != 0)
+        if (m_OfferAnswered != 0)
         {
-            if (bOfferAccepted != 0)
+            if (m_OfferAccepted != 0)
             {
                 // A multiplayer group offer (type 3) waits for the server's answer
                 // (DAT_00673348), then follows the Accept branch when this player is the acceptor
                 // (DAT_0067334c) and the kind-6 branch otherwise.
-                if (!SinglePlayer() && OfferType == 3)
+                if (!SinglePlayer() && m_OfferType == 3)
                 {
                     if (GetMissionOfferAnsweredRetail() != 0)
                     {
-                        if (GetMissionOfferAcceptorIdRetail() == GetPlayerConnectionId())
+                        if (GetMissionOfferAcceptorIDRetail() == GetPlayerConnectionID())
                         {
-                            int const Kinds[3] = {0, 2, 4};
-                            Step = FindNextOfKinds(Kinds, 3);
+                            int const kinds[3] = {0, 2, 4};
+                            step = FindNextOfKinds(kinds, 3);
                         }
                         else
                         {
-                            int const Kinds[2] = {0, 6};
-                            Step = FindNextOfKinds(Kinds, 2);
+                            int const kinds[2] = {0, 6};
+                            step = FindNextOfKinds(kinds, 2);
                         }
                     }
                 }
                 else
                 {
-                    int const Kinds[3] = {0, 2, 4};
-                    Step = FindNextOfKinds(Kinds, 3);
+                    int const kinds[3] = {0, 2, 4};
+                    step = FindNextOfKinds(kinds, 3);
                 }
             }
             else
             {
-                int const Kinds[2] = {0, 3};
-                Step = FindNextOfKinds(Kinds, 2);
+                int const kinds[2] = {0, 3};
+                step = FindNextOfKinds(kinds, 2);
             }
         }
     }
-    else if (Kind == 2)
+    else if (kind == 2)
     {
-        int const Kinds[3] = {0, 2, 4};
-        Step = FindNextOfKinds(Kinds, 3);
+        int const kinds[3] = {0, 2, 4};
+        step = FindNextOfKinds(kinds, 3);
     }
-    else if (Kind == 3)
+    else if (kind == 3)
     {
-        int const Kinds[2] = {0, 3};
-        Step = FindNextOfKinds(Kinds, 2);
+        int const kinds[2] = {0, 3};
+        step = FindNextOfKinds(kinds, 2);
     }
-    else if (Kind == 4)
+    else if (kind == 4)
     {
-        if (bInfoClosed != 0)
+        if (m_InfoClosed != 0)
         {
-            int const Kinds[3] = {0, 2, 4};
-            Step = FindNextOfKinds(Kinds, 3);
+            int const kinds[3] = {0, 2, 4};
+            step = FindNextOfKinds(kinds, 3);
         }
     }
-    else if (Kind == 6)
+    else if (kind == 6)
     {
-        int const Kinds[2] = {0, 6};
-        Step = FindNextOfKinds(Kinds, 2);
+        int const kinds[2] = {0, 6};
+        step = FindNextOfKinds(kinds, 2);
     }
-    return Current + Step;
+    return m_Current + step;
 }
 
 // FUN_00456150. While skipping, each script is run out and the next started; an offer or info
 // entry (kinds 1 / 4) ends the skip.
-bool FGfScriptSequence::Update(int Ms)
+bool GFScriptSequence::Update(int ms)
 {
-    if (bPlaying == 0)
+    if (m_Playing == 0)
         return false;
-    if (bActive == 0)
+    if (m_Active == 0)
         return true;
 
-    bool bDone = false;
-    if (bSkip != 0)
+    bool done = false;
+    if (m_Skip != 0)
     {
-        while (bSkip != 0)
+        while (m_Skip != 0)
         {
-            if (bDone)
+            if (done)
                 break;
-            Entries[Current].Script->Pause();
-            Entries[Current].Script->Update(0);
-            if (Entries[Current].Script != nullptr)
-                Entries[Current].Script->Teardown();
-            bDone = false;
-            Current = NextEntryIndex();
-            if (Current >= Count)
+            m_Entries[m_Current].m_Script->Pause();
+            m_Entries[m_Current].m_Script->Update(0);
+            if (m_Entries[m_Current].m_Script != nullptr)
+                m_Entries[m_Current].m_Script->Teardown();
+            done = false;
+            m_Current = NextEntryIndex();
+            if (m_Current >= m_Count)
             {
-                Current = -1;
-                bDone = true;
+                m_Current = -1;
+                done = true;
             }
-            if (bDone)
+            if (done)
                 continue;
 
-            int const Kind = Entries[Current].Kind;
-            if (Kind == 1 || Kind == 4)
-                bSkip = 0;
-            StartEntry(Current);
+            int const kind = m_Entries[m_Current].m_Kind;
+            if (kind == 1 || kind == 4)
+                m_Skip = 0;
+            StartEntry(m_Current);
         }
     }
 
-    if (!bDone)
+    if (!done)
     {
-        if (!Entries[Current].Script->Update(Ms))
-            return bActive == 0;
-        if (Entries[Current].Script != nullptr)
-            Entries[Current].Script->Teardown();
-        int const Next = NextEntryIndex();
-        Current = Next;
-        if (Next < Count)
+        if (!m_Entries[m_Current].m_Script->Update(ms))
+            return m_Active == 0;
+        if (m_Entries[m_Current].m_Script != nullptr)
+            m_Entries[m_Current].m_Script->Teardown();
+        int const next = NextEntryIndex();
+        m_Current = next;
+        if (next < m_Count)
         {
-            StartEntry(Next);
-            return bActive == 0;
+            StartEntry(next);
+            return m_Active == 0;
         }
-        Current = -1;
+        m_Current = -1;
     }
 
     StopPlayback(0);
-    Current = -1;
-    bActive = 0;
-    return bActive == 0;
+    m_Current = -1;
+    m_Active = 0;
+    return m_Active == 0;
 }
 
 // FUN_004562e0.
-void FGfScriptSequence::RestartCurrent()
+void GFScriptSequence::RestartCurrent()
 {
-    Entries[Current].Script->Restart();
-    bPlaying = 1;
+    m_Entries[m_Current].m_Script->Restart();
+    m_Playing = 1;
 }
 
 // FUN_00456300.
-void FGfScriptSequence::AdvanceCurrent(float Scale)
+void GFScriptSequence::AdvanceCurrent(float scale)
 {
-    if (bPlaying == 0)
+    if (m_Playing == 0)
         return;
-    Entries[Current].Script->Advance(Scale);
+    m_Entries[m_Current].m_Script->Advance(scale);
 }
 
 // =========================================================================================
-// FGfScriptManager
+// CGFScriptManager
 // =========================================================================================
 
 // FUN_00456540. operator new(0x13c); the entries are one operator new(0x804) array.
-FGfScriptSequence* FGfScriptManager::CreateSequence(FRoomRuntime* Room, unsigned char bFindable)
+GFScriptSequence* CGFScriptManager::CreateSequence(CRoomRuntime* room, unsigned char findable)
 {
-    FGfScriptSequence* const Sequence = new FGfScriptSequence();
-    Sequence->Entries = new FGfScriptEntry[0x20];
-    Sequence->Capacity = 0x20;
-    Sequence->Count = 0;
-    Sequence->Room = Room;
-    Sequence->bFindable = bFindable;
-    Sequences.push_back(Sequence);
-    return Sequence;
+    GFScriptSequence* const sequence = new GFScriptSequence();
+    sequence->m_Entries = new GFScriptEntry[0x20];
+    sequence->m_Capacity = 0x20;
+    sequence->m_Count = 0;
+    sequence->m_Room = room;
+    sequence->m_Findable = findable;
+    m_Sequences.push_back(sequence);
+    return sequence;
 }
 
 // FUN_00456650. TickClientAudioFade is FUN_00456a40 (the Gf fade); RefreshSound is identity
 // slot 21.
-void FGfScriptManager::Update(int Ms)
+void CGFScriptManager::Update(int ms)
 {
-    std::list<FGfScriptSequence*>::iterator It = Sequences.begin();
-    while (It != Sequences.end())
+    std::list<GFScriptSequence*>::iterator it = m_Sequences.begin();
+    while (it != m_Sequences.end())
     {
-        FGfScriptSequence* const Sequence = *It;
-        if (Sequence->Update(Ms))
+        GFScriptSequence* const sequence = *it;
+        if (sequence->Update(ms))
         {
-            delete Sequence;
-            It = Sequences.erase(It);
+            delete sequence;
+            it = m_Sequences.erase(it);
         }
         else
         {
-            ++It;
+            ++it;
         }
     }
 
-    float const Seconds = (float)((double)Ms * 0.001);
-    if (!TickClientAudioFade(Seconds))
+    float const seconds = (float)((double)ms * 0.001);
+    if (!TickClientAudioFade(seconds))
         return;
-    for (It = Sequences.begin(); It != Sequences.end(); ++It)
+    for (it = m_Sequences.begin(); it != m_Sequences.end(); ++it)
     {
-        FGfScriptSequence* const Sequence = *It;
-        if (Sequence->bSoundsUseFade == 0)
+        GFScriptSequence* const sequence = *it;
+        if (sequence->m_SoundsUseFade == 0)
             continue;
-        if (Sequence->Current == -1)
+        if (sequence->m_Current == -1)
             continue;
-        FGfScript* const Script = Sequence->Entries[Sequence->Current].Script;
-        if (Script == nullptr)
+        GFScript* const script = sequence->m_Entries[sequence->m_Current].m_Script;
+        if (script == nullptr)
             continue;
-        int Index = 0;
-        for (Index = 0; Index < Script->SpawnedCount; ++Index)
+        int index = 0;
+        for (index = 0; index < script->m_SpawnedCount; ++index)
         {
-            if (Script->Spawned[Index] != nullptr)
-                Script->Spawned[Index]->RefreshSound();
+            if (script->m_Spawned[index] != nullptr)
+                script->m_Spawned[index]->RefreshSound();
         }
     }
 }
 
 // FUN_00456740. No -1 test on Current: a playing sequence has one.
-void FGfScriptManager::DrawEffects(FRoomRuntime* Room, ICamera* Camera)
+void CGFScriptManager::DrawEffects(CRoomRuntime* room, ICamera* camera)
 {
-    std::list<FGfScriptSequence*>::iterator It = Sequences.begin();
-    for (; It != Sequences.end(); ++It)
+    std::list<GFScriptSequence*>::iterator it = m_Sequences.begin();
+    for (; it != m_Sequences.end(); ++it)
     {
-        FGfScriptSequence* const Sequence = *It;
-        if (Sequence->Room != Room)
+        GFScriptSequence* const sequence = *it;
+        if (sequence->m_Room != room)
             continue;
-        if (Sequence->bPlaying == 0)
+        if (sequence->m_Playing == 0)
             continue;
-        Sequence->Entries[Sequence->Current].Script->DrawEffects(Camera);
+        sequence->m_Entries[sequence->m_Current].m_Script->DrawEffects(camera);
     }
 }
 
 // FUN_00456790. MatchesEntity is FUN_00450070.
-FThornComponent* FGfScriptManager::FindCreatedEntity(int Type, char const* EntityName)
+CThornComponent* CGFScriptManager::FindCreatedEntity(int type, char const* entityName)
 {
-    std::list<FGfScriptSequence*>::iterator It = Sequences.begin();
-    for (; It != Sequences.end(); ++It)
+    std::list<GFScriptSequence*>::iterator it = m_Sequences.begin();
+    for (; it != m_Sequences.end(); ++it)
     {
-        FGfScriptSequence* const Sequence = *It;
-        if (Sequence->bFindable == 0)
+        GFScriptSequence* const sequence = *it;
+        if (sequence->m_Findable == 0)
             continue;
-        if (Sequence->Current == -1)
+        if (sequence->m_Current == -1)
             continue;
-        FGfScript* const Script = Sequence->Entries[Sequence->Current].Script;
-        if (Script == nullptr)
+        GFScript* const script = sequence->m_Entries[sequence->m_Current].m_Script;
+        if (script == nullptr)
             continue;
-        int Index = 0;
-        for (Index = 0; Index < Script->SpawnedCount; ++Index)
+        int index = 0;
+        for (index = 0; index < script->m_SpawnedCount; ++index)
         {
-            FThornComponent* const Object = Script->Spawned[Index];
-            if (Object == nullptr)
+            CThornComponent* const object = script->m_Spawned[index];
+            if (object == nullptr)
                 continue;
-            if (Object->MatchesEntity(Type, EntityName))
-                return Object;
+            if (object->MatchesEntity(type, entityName))
+                return object;
         }
     }
     return nullptr;
 }
 
-// LAB_00456840. NnArrivalTextHurry is FUN_0045b3c0.
-bool FGfScriptManager::OnEvent(unsigned MsgId)
+// LAB_00456840. NNArrivalTextHurry is FUN_0045b3c0.
+bool CGFScriptManager::OnEvent(unsigned msgID)
 {
-    if (MsgId != USER_CANCEL)
+    if (msgID != USER_CANCEL)
         return false;
-    bool bAny = false;
-    std::list<FGfScriptSequence*>::iterator It = Sequences.begin();
-    for (; It != Sequences.end(); ++It)
+    bool any = false;
+    std::list<GFScriptSequence*>::iterator it = m_Sequences.begin();
+    for (; it != m_Sequences.end(); ++it)
     {
-        FGfScriptSequence* const Sequence = *It;
-        if (Sequence->bLetterbox == 0)
+        GFScriptSequence* const sequence = *it;
+        if (sequence->m_Letterbox == 0)
             continue;
-        if (Sequence->bPlaying != 0 && Sequence->bSkippable != 0)
-            Sequence->bSkip = 1;
-        bAny = true;
+        if (sequence->m_Playing != 0 && sequence->m_Skippable != 0)
+            sequence->m_Skip = 1;
+        any = true;
     }
-    if (!bAny)
+    if (!any)
         return false;
-    NnArrivalTextHurry();
+    NNArrivalTextHurry();
     return true;
 }
 
 // FUN_004568a0.
-bool FGfScriptManager::CanSkipAll() const
+bool CGFScriptManager::CanSkipAll() const
 {
-    std::list<FGfScriptSequence*>::const_iterator It = Sequences.begin();
-    for (; It != Sequences.end(); ++It)
+    std::list<GFScriptSequence*>::const_iterator it = m_Sequences.begin();
+    for (; it != m_Sequences.end(); ++it)
     {
-        if ((*It)->bLetterbox != 0 && (*It)->bSkippable == 0)
+        if ((*it)->m_Letterbox != 0 && (*it)->m_Skippable == 0)
             return false;
     }
     return true;
 }
 
 // FUN_004568d0.
-void FGfScriptManager::DestroySequence(FGfScriptSequence* Sequence)
+void CGFScriptManager::DestroySequence(GFScriptSequence* sequence)
 {
-    std::list<FGfScriptSequence*>::iterator It = Sequences.begin();
-    for (; It != Sequences.end(); ++It)
+    std::list<GFScriptSequence*>::iterator it = m_Sequences.begin();
+    for (; it != m_Sequences.end(); ++it)
     {
-        if (*It != Sequence)
+        if (*it != sequence)
             continue;
 
-        if (Sequence != nullptr)
-            delete Sequence;
-        Sequences.erase(It);
+        if (sequence != nullptr)
+            delete sequence;
+        m_Sequences.erase(it);
         return;
     }
 }
 
 // FUN_004563d0. Retail's second erase pass and the head free are the std::list destructor;
-// FUN_00576010 is ~EventHandler.
-FGfScriptManager::~FGfScriptManager()
+// FUN_00576010 is ~CEventHandler.
+CGFScriptManager::~CGFScriptManager()
 {
-    std::list<FGfScriptSequence*>::iterator It = Sequences.begin();
-    while (It != Sequences.end())
+    std::list<GFScriptSequence*>::iterator it = m_Sequences.begin();
+    while (it != m_Sequences.end())
     {
-        if (*It != nullptr)
-            delete *It;
-        It = Sequences.erase(It);
+        if (*it != nullptr)
+            delete *it;
+        it = m_Sequences.erase(it);
     }
 }
 
 // FUN_00456930.
-void FGfScriptManager::DestroyAll()
+void CGFScriptManager::DestroyAll()
 {
-    std::list<FGfScriptSequence*>::iterator It = Sequences.begin();
-    while (It != Sequences.end())
+    std::list<GFScriptSequence*>::iterator it = m_Sequences.begin();
+    while (it != m_Sequences.end())
     {
-        if (*It != nullptr)
-            delete *It;
-        It = Sequences.erase(It);
+        if (*it != nullptr)
+            delete *it;
+        it = m_Sequences.erase(it);
     }
 }
 
 // FUN_004564d0 -- FUN_005760d0(0xf) on the handler face.
-void FGfScriptManager::RegisterEvents()
+void CGFScriptManager::RegisterEvents()
 {
     RegisterEvent(USER_CANCEL);
 }
 
 // FUN_004564e0 -- FUN_00456930's body, then FUN_005760f0(0xf).
-void FGfScriptManager::Shutdown()
+void CGFScriptManager::Shutdown()
 {
     DestroyAll();
     UnregisterEvent(USER_CANCEL);

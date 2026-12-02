@@ -5,9 +5,9 @@
 
 #include "Bases/RtcScripts.h"
 
-#include "Core/ContentInternal.h"    // OpenContentDataIni (FUN_06f24280)
+#include "Core/ContentInternal.h"    // OpenContentDataINI (FUN_06f24280)
 #include "Core/ContentStaticIds.h"   // TU23's 16 static-init thunks 06ed4220-06ed4400
-#include "NPCs/NpcArchetypes.h"           // GSpecificNpcs (DAT_06fd081c)
+#include "NPCs/NpcArchetypes.h"           // g_SpecificNpcs (DAT_06fd081c)
 #include "common_id.h"          // CreateID
 #include "common_ini.h"         // INI_Reader
 #include "server_pub.h"      // pub::GetBaseID, pub::GF::*
@@ -16,184 +16,184 @@
 #include <stdlib.h>
 
 // FUN_06ed4420 (06ed4420-06ed446b). +0x00 / +0x04 are left unset, as in retail.
-FCharacterEncounter::FCharacterEncounter()
-    : bAutoplay(false)
-    , MissionTextId(0)
-    , NoOfferTextId(0)
-    , LoadedMissionTextId(0)
-    , RelocateLocationId(0)
-    , StartRoomLocationId(0)
-    , SequenceId(0)
+CharacterEncounter::CharacterEncounter()
+    : m_Autoplay(false)
+    , m_MissionTextID(0)
+    , m_NoOfferTextID(0)
+    , m_LoadedMissionTextID(0)
+    , m_RelocateLocationID(0)
+    , m_StartRoomLocationID(0)
+    , m_SequenceID(0)
 {
 }
 
 // FUN_06ed4470 (06ed4470-06ed4494).
-char const* FCharacterEncounter::FindActionText(int Type) const
+char const* CharacterEncounter::FindActionText(int type) const
 {
-    for (std::vector<FCharacterEncounterAction>::const_iterator It = Actions.begin();
-         It != Actions.end(); ++It)
+    for (std::vector<CharacterEncounterAction>::const_iterator it = m_Actions.begin();
+         it != m_Actions.end(); ++it)
     {
-        if (It->Type == Type)
-            return It->Text.Data;
+        if (it->type == type)
+            return it->text.data;
     }
     return nullptr;
 }
 
 // FUN_06ed44a0 (06ed44a0-06ed5075, thiscall, RET 4).
-bool FCharacterEncounter::Load(char const* Path)
+bool CharacterEncounter::Load(char const* path)
 {
-    INI_Reader Reader;
-    bool const bOpened = OpenContentDataIni(Path, &Reader);
-    if (!bOpened || !Reader.read_header())
-        return bOpened;
+    INIReader reader;
+    bool const opened = OpenContentDataINI(path, &reader);
+    if (!opened || !reader.ReadHeader())
+        return opened;
     do
     {
-        if (Reader.is_header("CharacterEncounter"))
+        if (reader.IsHeader("CharacterEncounter"))
         {
-            if (!Reader.read_value())
+            if (!reader.ReadValue())
                 continue;
             do
             {
                 // The action record's text is emptied on every line; its type is written
                 // only by the action keys below.
-                FCharacterEncounterAction Action;
-                Action.Text.Length = 0;
-                Action.Text.Data[0] = '\0';
-                bool bAction = true;
-                if (Reader.is_value("Location"))
+                CharacterEncounterAction action;
+                action.text.length = 0;
+                action.text.data[0] = '\0';
+                bool actionFlag = true;
+                if (reader.IsValue("Location"))
                 {
-                    TString<0x20> BaseName;
-                    BaseName = Reader.get_value_string(0);
-                    TString<0x40> RoomName;
-                    RoomName = Reader.get_value_string(1);
-                    pub::GetBaseID(BaseId, BaseName.Data);
-                    LocationId = pub::GF::FindLocation(BaseId, RoomName.Data);
-                    bAction = false;
+                    FixedString<0x20> baseName;
+                    baseName = reader.GetValueString(0);
+                    FixedString<0x40> roomName;
+                    roomName = reader.GetValueString(1);
+                    pub::GetBaseID(m_BaseID, baseName.data);
+                    m_LocationID = pub::GF::FindLocation(m_BaseID, roomName.data);
+                    actionFlag = false;
                 }
-                else if (Reader.is_value("action"))
-                    Action.Type = kEncounterActionAction;
-                else if (Reader.is_value("walkup"))
-                    Action.Type = kEncounterActionWalkup;
-                else if (Reader.is_value("greet"))
-                    Action.Type = kEncounterActionGreet;
-                else if (Reader.is_value("offer"))
-                    Action.Type = kEncounterActionOffer;
-                else if (Reader.is_value("decision"))
-                    Action.Type = kEncounterActionDecision;
-                else if (Reader.is_value("accept"))
-                    Action.Type = kEncounterActionAccept;
-                else if (Reader.is_value("decline") || Reader.is_value("reject"))
-                    Action.Type = kEncounterActionDecline;
+                else if (reader.IsValue("action"))
+                    action.type = ENCOUNTER_ACTION_ACTION;
+                else if (reader.IsValue("walkup"))
+                    action.type = ENCOUNTER_ACTION_WALKUP;
+                else if (reader.IsValue("greet"))
+                    action.type = ENCOUNTER_ACTION_GREET;
+                else if (reader.IsValue("offer"))
+                    action.type = ENCOUNTER_ACTION_OFFER;
+                else if (reader.IsValue("decision"))
+                    action.type = ENCOUNTER_ACTION_DECISION;
+                else if (reader.IsValue("accept"))
+                    action.type = ENCOUNTER_ACTION_ACCEPT;
+                else if (reader.IsValue("decline") || reader.IsValue("reject"))
+                    action.type = ENCOUNTER_ACTION_DECLINE;
                 else
                 {
-                    bAction = false;
-                    if (Reader.is_value("autoplay"))
+                    actionFlag = false;
+                    if (reader.IsValue("autoplay"))
                     {
-                        bAutoplay = true;
+                        m_Autoplay = true;
                     }
-                    else if (Reader.is_value("mission_text_id"))
+                    else if (reader.IsValue("mission_text_id"))
                     {
                         // Retail reads value 0 twice.
-                        LoadedMissionTextId = Reader.get_value_int(0);
-                        MissionTextId = Reader.get_value_int(0);
+                        m_LoadedMissionTextID = reader.GetValueInt(0);
+                        m_MissionTextID = reader.GetValueInt(0);
                     }
-                    else if (Reader.is_value("nooffer_text_id"))
+                    else if (reader.IsValue("nooffer_text_id"))
                     {
-                        NoOfferTextId = Reader.get_value_int(0);
+                        m_NoOfferTextID = reader.GetValueInt(0);
                     }
-                    else if (Reader.is_value("relocate_player"))
+                    else if (reader.IsValue("relocate_player"))
                     {
-                        TString<0x40> RoomName;
-                        RoomName = Reader.get_value_string(0);
-                        if (_stricmp(RoomName.Data, "Spaceflight") == 0)
+                        FixedString<0x40> roomName;
+                        roomName = reader.GetValueString(0);
+                        if (_stricmp(roomName.data, "Spaceflight") == 0)
                         {
-                            RelocateLocationId = pub::GF::GetSpaceflightLocation();
+                            m_RelocateLocationID = pub::GF::GetSpaceflightLocation();
                         }
                         else
                         {
-                            unsigned int RoomBaseId = BaseId;
-                            if (!Reader.is_value_empty(1))
-                                pub::GetBaseID(RoomBaseId, Reader.get_value_string(1));
-                            RelocateLocationId = pub::GF::FindLocation(RoomBaseId, RoomName.Data);
+                            unsigned int roomBaseID = m_BaseID;
+                            if (!reader.IsValueEmpty(1))
+                                pub::GetBaseID(roomBaseID, reader.GetValueString(1));
+                            m_RelocateLocationID = pub::GF::FindLocation(roomBaseID, roomName.data);
                         }
                     }
-                    else if (Reader.is_value("start_room"))
+                    else if (reader.IsValue("start_room"))
                     {
-                        TString<0x40> RoomName;
-                        RoomName = Reader.get_value_string(0);
-                        unsigned int RoomBaseId = BaseId;
-                        if (!Reader.is_value_empty(1))
-                            pub::GetBaseID(RoomBaseId, Reader.get_value_string(1));
-                        StartRoomLocationId = pub::GF::FindLocation(RoomBaseId, RoomName.Data);
+                        FixedString<0x40> roomName;
+                        roomName = reader.GetValueString(0);
+                        unsigned int roomBaseID = m_BaseID;
+                        if (!reader.IsValueEmpty(1))
+                            pub::GetBaseID(roomBaseID, reader.GetValueString(1));
+                        m_StartRoomLocationID = pub::GF::FindLocation(roomBaseID, roomName.data);
                     }
                 }
-                if (bAction)
+                if (actionFlag)
                 {
-                    Action.Text = Reader.get_value_string();
-                    Actions.push_back(Action);
+                    action.text = reader.GetValueString();
+                    m_Actions.push_back(action);
                 }
-            } while (Reader.read_value());
+            } while (reader.ReadValue());
         }
-        else if (Reader.is_header("Reserve"))
+        else if (reader.IsHeader("Reserve"))
         {
-            if (!Reader.read_value())
+            if (!reader.ReadValue())
                 continue;
-            int Spot;
+            int spot;
             do
             {
-                if (Reader.is_value("spot") &&
-                    pub::GF::GetCharacterPlacementByName(LocationId, Reader.get_value_string(),
-                                                         Spot) == 0)
+                if (reader.IsValue("spot") &&
+                    pub::GF::GetCharacterPlacementByName(m_LocationID, reader.GetValueString(),
+                                                         spot) == 0)
                 {
-                    ReservedSpots.push_back(Spot);
+                    ReservedSpots.push_back(spot);
                 }
-            } while (Reader.read_value());
+            } while (reader.ReadValue());
         }
-        else if (Reader.is_header("Char"))
+        else if (reader.IsHeader("Char"))
         {
-            FRtcScriptRole Role;
-            Role.Role.Length = 0;
-            Role.Role.Data[0] = '\0';
-            Role.Character = nullptr;
-            Role.Spot = -1;
-            if (Reader.read_value())
+            RTCScriptRole role;
+            role.role.length = 0;
+            role.role.data[0] = '\0';
+            role.character = nullptr;
+            role.spot = -1;
+            if (reader.ReadValue())
             {
                 do
                 {
-                    if (Reader.is_value("actor"))
+                    if (reader.IsValue("actor"))
                     {
                         // Unless a character is already set, the specific NPC of the same name.
-                        Role.Role = Reader.get_value_string();
-                        if (Role.Character == nullptr)
+                        role.role = reader.GetValueString();
+                        if (role.character == nullptr)
                         {
-                            unsigned int const Key = CreateID(Reader.get_value_string());
-                            FNpcCharacterDescMap::const_iterator It = GSpecificNpcs.find(Key);
-                            if (It != GSpecificNpcs.end())
-                                Role.Character = &It->second;
+                            unsigned int const key = CreateID(reader.GetValueString());
+                            NpcCharacterDescMap::const_iterator it = g_SpecificNpcs.find(key);
+                            if (it != g_SpecificNpcs.end())
+                                role.character = &it->second;
                         }
                     }
-                    else if (Reader.is_value("spot"))
+                    else if (reader.IsValue("spot"))
                     {
                         // The result is not tested.
-                        pub::GF::GetCharacterPlacementByName(LocationId, Reader.get_value_string(),
-                                                             Role.Spot);
+                        pub::GF::GetCharacterPlacementByName(m_LocationID, reader.GetValueString(),
+                                                             role.spot);
                     }
-                    else if (Reader.is_value("npc"))
+                    else if (reader.IsValue("npc"))
                     {
                         // Replaces any earlier character.
-                        unsigned int const Key = CreateID(Reader.get_value_string());
-                        FNpcCharacterDescMap::const_iterator It = GSpecificNpcs.find(Key);
-                        if (It != GSpecificNpcs.end())
-                            Role.Character = &It->second;
+                        unsigned int const key = CreateID(reader.GetValueString());
+                        NpcCharacterDescMap::const_iterator it = g_SpecificNpcs.find(key);
+                        if (it != g_SpecificNpcs.end())
+                            role.character = &it->second;
                     }
-                    else if (Reader.is_value("fidget"))
+                    else if (reader.IsValue("fidget"))
                     {
-                        Role.Fidget = Reader.get_value_string();
+                        role.fidget = reader.GetValueString();
                     }
-                } while (Reader.read_value());
+                } while (reader.ReadValue());
             }
-            Roles.push_back(Role);
+            m_Roles.push_back(role);
         }
-    } while (Reader.read_header());
-    return bOpened;
+    } while (reader.ReadHeader());
+    return opened;
 }

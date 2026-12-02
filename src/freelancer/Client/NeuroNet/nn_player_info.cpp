@@ -10,18 +10,18 @@
                                     // (FUN_004c4da0), SetPlayerVisitFlagsRetail (FUN_004c4e00)
 #include "Core/game_options.h"           // GetGameOption (FUN_005792b0)
 #include "Core/globals.h"                // GetClientFrameTimeCapped (FUN_0042d680)
-#include "Space/HUD/hud_target.h"             // HudReputationBand (FUN_0045a6e0)
-#include "Common/Fonts/ids_rdl.h"                // LoadIdsIntoRdl (FUN_0057da40), RdlAppendNode
-#include "Common/Fonts/ids_strings.h"            // GetIdsStringWWithRawFallback (FUN_004347e0)
-#include "Network/login_mgr.h"              // G_Server (DAT_0067ecd0)
+#include "Space/HUD/hud_target.h"             // HUDReputationBand (FUN_0045a6e0)
+#include "Common/Fonts/ids_rdl.h"                // LoadIDsIntoRdl (FUN_0057da40), RdlAppendNode
+#include "Common/Fonts/ids_strings.h"            // GetIDsStringWWithRawFallback (FUN_004347e0)
+#include "Network/login_mgr.h"              // g_Server (DAT_0067ecd0)
 #include "Common/misc_util.h"              // FormatGroupedNumber (FUN_004779a0)
-#include "NeuroNet/Economy/nn_dealer.h"              // NnDealer::ApplyPlayerStatsFeeling (FUN_00483f30)
-#include "NeuroNet/nn_modal.h"               // NnMainButtonOnModalOpen (FUN_0045a460)
-#include "NeuroNet/Controls/nn_text_scratch.h"        // G_NnTextScratchB (DAT_0066fc60), G_NnTextScratchCapacity
-#include "NeuroNet/Controls/nn_ui_pulse.h"            // G_HudChromeColorRgba (DAT_00679bb4),
-                                    // NnReputationColorArgb (FUN_0045a650),
-                                    // NnUiPulseBlendFromArgb (FUN_00561f20)
-#include "Space/player_spawn.h"           // GetPlayerConnectionId (DAT_00673344)
+#include "NeuroNet/Economy/nn_dealer.h"              // CNNDealer::ApplyPlayerStatsFeeling (FUN_00483f30)
+#include "NeuroNet/nn_modal.h"               // NNMainButtonOnModalOpen (FUN_0045a460)
+#include "NeuroNet/Controls/nn_text_scratch.h"        // g_NNTextScratchB (DAT_0066fc60), g_NNTextScratchCapacity
+#include "NeuroNet/Controls/nn_ui_pulse.h"            // g_HUDChromeColorRGBA (DAT_00679bb4),
+                                    // NNReputationColorARGB (FUN_0045a650),
+                                    // NNUIPulseBlendFromARGB (FUN_00561f20)
+#include "Space/player_spawn.h"           // GetPlayerConnectionID (DAT_00673344)
 #include "Interface/rich_text_win.h"
 #include "Space/Environment/star_sphere.h"            // Win3DBindModelview (FUN_00422690)
 #include "Interface/UIPage/ui_scroll.h"
@@ -29,7 +29,7 @@
                                     // (FUN_0043d2a0), Win3DGetCamera (DAT_0067dbf8)
 #include "Interface/win3d_immediate.h"        // Win3DBegin / Win3DVertex3f / Win3DEnd / ...
 #include "Interface/wire_controls.h"          // WireControlsJoinColumn (FUN_005a4b50)
-#include "NeuroNet/Chat/chat_init.h"        // EChatTextStyle
+#include "NeuroNet/Chat/chat_init.h"        // ChatTextStyle
 #include "NeuroNet/Controls/nn_button_control.h"
 #include "NeuroNet/Controls/nn_static_control.h"
 #include "NeuroNet/Controls/nn_text_control.h"
@@ -53,41 +53,41 @@
 
 // Retail DAT_00672180 -- WINFACTORY<NN_PlayerInfo> static (LAB_004a7820 -> FUN_004a9090; Create
 // FUN_004a9100; atexit LAB_004a7840 -> FUN_00579380).
-NnPlayerInfoFactory G_NnPlayerInfoFactory("NN_PlayerInfo");
+CNNPlayerInfoFactory g_NNPlayerInfoFactory("NN_PlayerInfo");
 
 // DAT_006721bc
-NnPlayerInfo* G_NnPlayerInfo = nullptr;
+CNNPlayerInfo* g_NNPlayerInfo = nullptr;
 
 // DAT_006721b0 / DAT_006721ac (-0.6f / 0.6f, static inits LAB_004a7800 / LAB_004a7810) are this
 // TU's copies of a header float constant that nothing reads; the port has no counterpart.
 
 namespace
 {
-    char const kInfoWindowMesh[] = "Interface\\NeuroNet\\Inventory\\CHAR_infowindow.cmp"; // 0x005ce994
-    char const kCloseButtonMesh[] = "Interface\\NeuroNet\\Inventory\\x.3db";            // 0x005d01d0
-    char const kUnfriendlyBarMesh[] =
+    char const g_InfoWindowMesh[] = "Interface\\NeuroNet\\Inventory\\CHAR_infowindow.cmp"; // 0x005ce994
+    char const g_CloseButtonMesh[] = "Interface\\NeuroNet\\Inventory\\x.3db";            // 0x005d01d0
+    char const g_UnfriendlyBarMesh[] =
         "Interface\\NeuroNet\\Inventory\\PSTAT_grandienthate.3db"; // 0x005d48e0
-    char const kFriendlyBarMesh[] =
+    char const g_FriendlyBarMesh[] =
         "Interface\\NeuroNet\\Inventory\\PSTAT_grandientlove.3db"; // 0x005d4890
 
-    wchar_t const kIntFormat[] = L"%d";                  // PTR_DAT_005d0ec4
-    wchar_t const kTimeFormat[] = L"%.02d:%.02d:%.02d"; // 0x005d49b4
+    wchar_t const g_IntFormat[] = L"%d";                  // PTR_DAT_005d0ec4
+    wchar_t const g_TimeFormat[] = L"%.02d:%.02d:%.02d"; // 0x005d49b4
 
     // Create's heading table (a stack array at 0x004a7e5a): the ids of each statistic, 1 for a
     // gap of 0.015, 0 ends it.
-    unsigned const kHeadingIds[16] = {0x61d, 0x61e, 0x61f, 1,     0x64b, 0x641, 0x646, 0x647,
+    unsigned const g_HeadingIDs[16] = {0x61d, 0x61e, 0x61f, 1,     0x64b, 0x641, 0x646, 0x647,
                                       0x648, 0x649, 1,     0x64a, 0x64c, 0x64d, 0x64e, 0};
 
     // Port-only helpers for the "%d" line every statistic of FUN_004a8820 spells out.
-    void SetScratchText(WinControl* Control)
+    void SetScratchText(CWinControl* control)
     {
-        Control->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(G_NnTextScratchB), 0);
+        control->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
     }
 
-    void SetIntText(WinControl* Control, int Value)
+    void SetIntText(CWinControl* control, int value)
     {
-        _swprintf(G_NnTextScratchB, kIntFormat, Value);
-        SetScratchText(Control);
+        _swprintf(g_NNTextScratchB, g_IntFormat, value);
+        SetScratchText(control);
     }
 
     // The player's affiliation as FUN_004a8750 (0x004a8758) and the Draw (0x004a821f) read it:
@@ -95,316 +95,316 @@ namespace
     // tested; Out stays -1 when it writes nothing).
     unsigned PlayerAffiliation()
     {
-        unsigned Affiliation = kNoAffiliation;
+        unsigned affiliation = NO_AFFILIATION;
         if (!SinglePlayer())
         {
-            int const PlayerVibe = GetPlayerRepVibeRetail(); // FUN_004c4670
-            Reputation::Vibe::GetAffiliation(PlayerVibe, Affiliation, false);
+            int const playerVibe = GetPlayerRepVibeRetail(); // FUN_004c4670
+            Reputation::Vibe::GetAffiliation(playerVibe, affiliation, false);
         }
-        return Affiliation;
+        return affiliation;
     }
 
     // The head of the quad block Draw inlines twice (0x004a83cc and 0x004a852d): Bar's frame
     // (Win3D +0x3c orientation, +0xa8 + +0x60 position); the caller then gives the four corners.
-    void BindBarFrame(WinControl const* Bar)
+    void BindBarFrame(CWinControl const* bar)
     {
-        float Frame[12];
-        float const* const BarOrientation = &Bar->Orientation.E[0][0];
-        for (int Index = 0; Index < 9; ++Index)
-            Frame[Index] = BarOrientation[Index];
-        Frame[9] = Bar->Offset.x + Bar->Position.x;
-        Frame[10] = Bar->Offset.y + Bar->Position.y;
-        Frame[11] = Bar->Offset.z + Bar->Position.z;
-        Win3DBindModelview(nullptr, reinterpret_cast<Transform const*>(Frame)); // FUN_00422690(0, &Transform)
-        Win3DDisable(kWin3DTexture2D);          // FUN_00421ed0(0xde1)
-        Win3DEnable(kWin3DBlend);               // FUN_00421dd0(0xbe2)
+        float frame[12];
+        float const* const barOrientation = &bar->orientation.e[0][0];
+        for (int index = 0; index < 9; ++index)
+            frame[index] = barOrientation[index];
+        frame[9] = bar->m_Offset.x + bar->position.x;
+        frame[10] = bar->m_Offset.y + bar->position.y;
+        frame[11] = bar->m_Offset.z + bar->position.z;
+        Win3DBindModelview(nullptr, reinterpret_cast<Transform const*>(frame)); // FUN_00422690(0, &Transform)
+        Win3DDisable(WIN3D_TEXTURE2D);          // FUN_00421ed0(0xde1)
+        Win3DEnable(WIN3D_BLEND);               // FUN_00421dd0(0xbe2)
         Win3DSetBlendFunc(2, 4);                // FUN_004220c0
-        Win3DColor4ub(0, 0, 0, 0x0a);           // FUN_00421b70
-        Win3DBegin(kWin3DQuads);                // FUN_00421670(8)
+        Win3DColor4Ub(0, 0, 0, 0x0a);           // FUN_00421b70
+        Win3DBegin(WIN3D_QUADS);                // FUN_00421670(8)
     }
 }
 
-Win3D* NnPlayerInfoFactory::Create(Win3D* Parent, void* Payload)
+CWin3D* CNNPlayerInfoFactory::Create(CWin3D* parent, void* payload)
 {
     // FUN_004a9100: operator_new(0x428), the ctor inlined.
-    NnPlayerInfo* const Window =
-        new NnPlayerInfo((unsigned char)reinterpret_cast<uintptr_t>(Payload));
-    Window->ClassName = ClassName;
-    if (!Window->Create(Parent, Payload))
+    CNNPlayerInfo* const window =
+        new CNNPlayerInfo((unsigned char)reinterpret_cast<uintptr_t>(payload));
+    window->m_ClassName = m_ClassName;
+    if (!window->Create(parent, payload))
     {
-        delete Window;
+        delete window;
         return nullptr;
     }
-    return Window;
+    return window;
 }
 
-NnPlayerInfo::NnPlayerInfo(unsigned char PayloadByte)
-    : CloseButton(nullptr)
-    , PlayerStatsTitle(nullptr)
-    , Scroll(nullptr)
-    , FactionInfoCard(nullptr)
-    , CloseInfocardButton(nullptr)
-    , CloseInfocardText(nullptr)
-    , FactionsAllocator(PayloadByte)
-    , FactionCount(0)
-    , FirstRow(0)
-    , StatsRequestTimer(0.0f)
+CNNPlayerInfo::CNNPlayerInfo(unsigned char payloadByte)
+    : m_CloseButton(nullptr)
+    , m_PlayerStatsTitle(nullptr)
+    , m_Scroll(nullptr)
+    , m_FactionInfoCard(nullptr)
+    , m_CloseInfocardButton(nullptr)
+    , m_CloseInfocardText(nullptr)
+    , m_FactionsAllocator(payloadByte)
+    , m_FactionCount(0)
+    , m_FirstRow(0)
+    , m_StatsRequestTimer(0.0f)
 {
     // Inlined into FUN_004a9100 (0x004a9143). Retail leaves the control pointers, +0x41c and
     // +0x424 unwritten until Create; the port zeroes them.
-    for (int Row = 0; Row < 6; ++Row)
+    for (int row = 0; row < 6; ++row)
     {
-        FactionFrames[Row] = nullptr;
-        FactionNames[Row] = nullptr;
-        UnfriendlyBars[Row] = nullptr;
-        FriendlyBars[Row] = nullptr;
+        m_FactionFrames[row] = nullptr;
+        m_FactionNames[row] = nullptr;
+        m_UnfriendlyBars[row] = nullptr;
+        m_FriendlyBars[row] = nullptr;
     }
-    for (int Stat = 0; Stat < 13; ++Stat)
+    for (int stat = 0; stat < 13; ++stat)
     {
-        StatValues[Stat] = nullptr;
-        StatHeadings[Stat] = nullptr;
+        m_StatValues[stat] = nullptr;
+        m_StatHeadings[stat] = nullptr;
     }
 
     // The "li_p_grp" group gets visit flags 0x41, told to the server.
-    TString<16> GroupName;
-    GroupName = "li_p_grp"; // 0x005d4848
-    SetPlayerVisitFlagsRetail(Reputation::get_id(GroupName), 0x41, true); // FUN_004c4e00
+    FixedString<16> groupName;
+    groupName = "li_p_grp"; // 0x005d4848
+    SetPlayerVisitFlagsRetail(Reputation::GetID(groupName), 0x41, true); // FUN_004c4e00
 
-    G_NnPlayerInfo = this;
+    g_NNPlayerInfo = this;
 }
 
-NnPlayerInfo::~NnPlayerInfo()
+CNNPlayerInfo::~CNNPlayerInfo()
 {
     // FUN_004a7870.
-    G_NnPlayerInfo = nullptr;
+    g_NNPlayerInfo = nullptr;
 }
 
-bool NnPlayerInfo::Create(Win3D* NewParent, void* Data)
+bool CNNPlayerInfo::Create(CWin3D* newParent, void* data)
 {
     // FUN_004a78c0 (RET 8).
-    SetMesh(kInfoWindowMesh, 0);
-    WinControlHalfExtentsFromMesh(&HalfExtents, &MeshHolder); // FUN_005a1340
+    SetMesh(g_InfoWindowMesh, 0);
+    WinControlHalfExtentsFromMesh(&m_HalfExtents, &m_MeshHolder); // FUN_005a1340
 
     {
-        Vector const Position = {0.405f, 0.239f, 0.0f}; // 0x3ecf5c29, 0x3e74bc6a
-        Vector const Half = {0.018f, 0.018f, 0.0f};     // 0x3c9374bc
-        CloseButton = CreateButtonControl("PlayerInfoCloseButton", kCloseButtonMesh, nullptr,
-                                          "ui_select_item", nullptr, &Position, nullptr, &Half, 0, 0,
+        Vector const position = {0.405f, 0.239f, 0.0f}; // 0x3ecf5c29, 0x3e74bc6a
+        Vector const half = {0.018f, 0.018f, 0.0f};     // 0x3c9374bc
+        m_CloseButton = CreateButtonControl("PlayerInfoCloseButton", g_CloseButtonMesh, nullptr,
+                                          "ui_select_item", nullptr, &position, nullptr, &half, 0, 0,
                                           0, 0, IDS_TIP_CLOSE, 0, 0);
     }
     // ids 0x3a3 "PLAYER STATUS"
     {
-        Vector const Position = {-0.418f, 0.257f, 0.0f}; // 0xbed60419, 0x3e839581
-        CreateTextControl("PlayerInfoMainTitle", "PageHeader", &Position, nullptr, 0.839f, 0.03f,
+        Vector const position = {-0.418f, 0.257f, 0.0f}; // 0xbed60419, 0x3e839581
+        CreateTextControl("PlayerInfoMainTitle", "PageHeader", &position, nullptr, 0.839f, 0.03f,
                           1.65f, IDS_PLAYER_STATUS, 1, 0, 1);
     }
     // ids 0x632 "REPUTATION"
     {
-        Vector const Position = {-0.405f, 0.21f, 0.0f}; // 0xbecf5c29, 0x3e570a3d
-        CreateTextControl("PlayerInfoTitle", "SubHeader", &Position, nullptr, 0.35f, 0.03f, 1.65f,
+        Vector const position = {-0.405f, 0.21f, 0.0f}; // 0xbecf5c29, 0x3e570a3d
+        CreateTextControl("PlayerInfoTitle", "SubHeader", &position, nullptr, 0.35f, 0.03f, 1.65f,
                           IDS_REPUTATION, 1, 0, 1);
     }
     // ids 0x640 "STATS"
     {
-        Vector const Position = {0.009f, 0.21f, 0.0f}; // 0x3c1374bc
-        PlayerStatsTitle = CreateTextControl("PlayerStatsTitle", "SubHeader", &Position, nullptr,
+        Vector const position = {0.009f, 0.21f, 0.0f}; // 0x3c1374bc
+        m_PlayerStatsTitle = CreateTextControl("PlayerStatsTitle", "SubHeader", &position, nullptr,
                                              0.355f, 0.03f, 1.65f, IDS_STATS, 1, 0, 1);
     }
     // The infocard, created invisible.
     {
-        Vector const Position = {0.01f, 0.172f, 0.0f}; // 0x3c23d70a, 0x3e3020c5
-        FactionInfoCard = CreateRichTextWin("FactionInfoCard", 0.384f, 0.34f, &Position, true);
-        FactionInfoCard->Flags = (unsigned char)(FactionInfoCard->Flags & ~kWin3DVisible);
+        Vector const position = {0.01f, 0.172f, 0.0f}; // 0x3c23d70a, 0x3e3020c5
+        m_FactionInfoCard = CreateRichTextWin("FactionInfoCard", 0.384f, 0.34f, &position, true);
+        m_FactionInfoCard->m_Flags = (unsigned char)(m_FactionInfoCard->m_Flags & ~WIN3D_VISIBLE);
     }
     // ids 0x32b "Close the Infocard."
     {
-        Vector const Position = {0.2f, -0.21f, 0.0f};   // 0x3e4ccccd, 0xbe570a3d
-        Vector const Half = {0.133f, 0.026f, 0.0f};     // 0x3e083127, 0x3cd4fdf4
-        CloseInfocardButton = CreateWireButtonControl("NavMapCloseInfocardButton",
-                                                      "ui_select_item", &Position, &Half, 0, 0,
+        Vector const position = {0.2f, -0.21f, 0.0f};   // 0x3e4ccccd, 0xbe570a3d
+        Vector const half = {0.133f, 0.026f, 0.0f};     // 0x3e083127, 0x3cd4fdf4
+        m_CloseInfocardButton = CreateWireButtonControl("NavMapCloseInfocardButton",
+                                                      "ui_select_item", &position, &half, 0, 0,
                                                       IDS_TIP_CLOSE_THE_INFOCARD, 0, 0);
     }
     // ids 0x3a1 "CLOSE"; both hidden.
     {
-        Vector const Position = {0.07f, -0.19f, 0.0f}; // 0x3d8f5c29, 0xbe428f5c
-        CloseInfocardText = CreateTextControl("NavMapCloseInfocardText", "ButtonText", &Position,
+        Vector const position = {0.07f, -0.19f, 0.0f}; // 0x3d8f5c29, 0xbe428f5c
+        m_CloseInfocardText = CreateTextControl("NavMapCloseInfocardText", "ButtonText", &position,
                                               nullptr, 0.262f, 0.03f, 1.9f, IDS_CLOSE, 1, 0, 1);
     }
-    CloseInfocardButton->Flags = (unsigned char)(CloseInfocardButton->Flags & ~(kWin3DActive | kWin3DVisible));
-    CloseInfocardText->Flags = (unsigned char)(CloseInfocardText->Flags & ~(kWin3DActive | kWin3DVisible));
+    m_CloseInfocardButton->m_Flags = (unsigned char)(m_CloseInfocardButton->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+    m_CloseInfocardText->m_Flags = (unsigned char)(m_CloseInfocardText->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
 
     // Six faction rows.
-    char ControlName[0x80];
-    for (int Row = 0; Row < 6; ++Row)
+    char controlName[0x80];
+    for (int row = 0; row < 6; ++row)
     {
         // The row's base Y (DAT_005d4958 / DAT_005d4954), kept extended for the frame and stored
         // as a float for the rest.
-        double const RowY = (double)(-0.01f) -
-                            (double)Row * (double)0.068f;
-        float const RowYf = (float)RowY;
+        double const rowY = (double)(-0.01f) -
+                            (double)row * (double)0.068f;
+        float const rowYf = (float)rowY;
 
-        sprintf(ControlName,"PlayerInfoFactionFrame%d", Row);
+        sprintf(controlName,"PlayerInfoFactionFrame%d", row);
         {
-            Vector const Position = {-0.231f,               
-                                     (float)(RowY + (double)0.149f),
+            Vector const position = {-0.231f,               
+                                     (float)(rowY + (double)0.149f),
                                      0.0f}; // DAT_005d2c10
-            Vector const Half = {0.173f, 0.034f, 0.0f}; // 0x3e3126e9, 0x3d0b4396
-            FactionFrames[Row] = CreateWireButtonControl(ControlName,"ui_item_select", &Position, &Half,
+            Vector const half = {0.173f, 0.034f, 0.0f}; // 0x3e3126e9, 0x3d0b4396
+            m_FactionFrames[row] = CreateWireButtonControl(controlName,"ui_item_select", &position, &half,
                                                          0, 0, 0, 0, 0);
         }
 
-        sprintf(ControlName,"PlayerInfoFactionName%d", Row);
+        sprintf(controlName,"PlayerInfoFactionName%d", row);
         {
-            Vector const Position = {
-                NnFloatBits(0xbe666667),                        
-                (float)((double)RowYf + (double)0.16f),
+            Vector const position = {
+                NNFloatBits(0xbe666667),                        
+                (float)((double)rowYf + (double)0.16f),
                 0.0f}; // DAT_005d4938
-            FactionNames[Row] = CreateTextControl(ControlName,"ItemName", &Position, nullptr, 0.358f,
+            m_FactionNames[row] = CreateTextControl(controlName,"ItemName", &position, nullptr, 0.358f,
                                                   0.04f, 1.5f, 0, 1, 0, 0);
         }
 
         // Shared by both bars (0.134f is 0x005d4918).
-        float const BarY =
-            (float)((double)RowYf + (double)0.134f);
-        Vector const Half = {0.061f, 0.014f, 0.0f}; // 0x3d79db23, 0x3c656042
-        Vector const Zero = {0.0f, 0.0f, 0.0f};
+        float const barY =
+            (float)((double)rowYf + (double)0.134f);
+        Vector const half = {0.061f, 0.014f, 0.0f}; // 0x3d79db23, 0x3c656042
+        Vector const zero = {0.0f, 0.0f, 0.0f};
 
-        sprintf(ControlName,"PlayerInfoUnfriendlyBar%d", Row);
+        sprintf(controlName,"PlayerInfoUnfriendlyBar%d", row);
         {
-            Vector const Position = {-0.292f, BarY, 0.0f}; // 0xbe958106
-            UnfriendlyBars[Row] = CreateStaticControl(ControlName,kUnfriendlyBarMesh, &Position, nullptr,
-                                                      &Half, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, &Zero);
+            Vector const position = {-0.292f, barY, 0.0f}; // 0xbe958106
+            m_UnfriendlyBars[row] = CreateStaticControl(controlName,g_UnfriendlyBarMesh, &position, nullptr,
+                                                      &half, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, &zero);
         }
         // The HUD chrome colour with a third of its alpha, as both of property 0x18's arguments.
-        unsigned char Colour[4];
-        memcpy(Colour, G_HudChromeColorRgba, sizeof(Colour)); // DAT_00679bb4
-        Colour[3] = (unsigned char)(Colour[3] / 3);
-        UnfriendlyBars[Row]->SetProperty(kStaticPropColours, reinterpret_cast<uintptr_t>(Colour),
-                                         reinterpret_cast<uintptr_t>(Colour));
+        unsigned char colour[4];
+        memcpy(colour, g_HUDChromeColorRGBA, sizeof(colour)); // DAT_00679bb4
+        colour[3] = (unsigned char)(colour[3] / 3);
+        m_UnfriendlyBars[row]->SetProperty(STATIC_PROP_COLOURS, reinterpret_cast<uintptr_t>(colour),
+                                         reinterpret_cast<uintptr_t>(colour));
 
-        sprintf(ControlName,"PlayerInfofriendlyBar%d", Row);
+        sprintf(controlName,"PlayerInfofriendlyBar%d", row);
         {
-            Vector const Position = {NnFloatBits(0xbe2e7d57), BarY, 0.0f}; // -0.1704 + 1 ulp
-            FriendlyBars[Row] = CreateStaticControl(ControlName,kFriendlyBarMesh, &Position, nullptr,
-                                                    &Half, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, &Zero);
+            Vector const position = {NNFloatBits(0xbe2e7d57), barY, 0.0f}; // -0.1704 + 1 ulp
+            m_FriendlyBars[row] = CreateStaticControl(controlName,g_FriendlyBarMesh, &position, nullptr,
+                                                    &half, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, &zero);
         }
-        FriendlyBars[Row]->SetProperty(kStaticPropColours, reinterpret_cast<uintptr_t>(Colour),
-                                       reinterpret_cast<uintptr_t>(Colour));
+        m_FriendlyBars[row]->SetProperty(STATIC_PROP_COLOURS, reinterpret_cast<uintptr_t>(colour),
+                                       reinterpret_cast<uintptr_t>(colour));
     }
 
     {
-        Vector const Position = {-0.045f, 0.176f, 0.0f}; // 0xbd3851ec, 0x3e343958
-        Scroll = CreateUIScroll("PlayerInfoScroll", &Position, 0.019f, 0.412f, 0, 5, 6, 0);
+        Vector const position = {-0.045f, 0.176f, 0.0f}; // 0xbd3851ec, 0x3e343958
+        m_Scroll = CreateUIScroll("PlayerInfoScroll", &position, 0.019f, 0.412f, 0, 5, 6, 0);
     }
 
     // The heading / value pairs, top down from 0.19. Outside single player the worth and
     // next-level pairs (table entries 1 and 2) are hidden and take no room.
-    float Y = 0.0f;
-    int Pair = 0;
-    unsigned TableIndex = 0;
-    unsigned Ids = kHeadingIds[0];
-    while (Ids != 0)
+    float y = 0.0f;
+    int pair = 0;
+    unsigned tableIndex = 0;
+    unsigned ids = g_HeadingIDs[0];
+    while (ids != 0)
     {
-        if (Ids == 1)
+        if (ids == 1)
         {
-            Y = (float)((double)Y + (double)0.015f);
+            y = (float)((double)y + (double)0.015f);
         }
         else
         {
             // DAT_005d4248 / DAT_005d011c, stored once as a float.
-            float const PairY = (float)(
-                (double)0.19f - (double)Y - (double)0.03f);
+            float const pairY = (float)(
+                (double)0.19f - (double)y - (double)0.03f);
 
-            sprintf(ControlName,"PlayerInfoHeading%d", Pair);
-            Vector const HeadingPosition = {0.19f, PairY, 0.0f}; // 0x3e428f5c
-            WinControl* const Heading = CreateTextControl(ControlName,"ItemName", &HeadingPosition,
-                                                          nullptr, 0.358f, 0.04f, 1.5f, Ids, 0,
+            sprintf(controlName,"PlayerInfoHeading%d", pair);
+            Vector const headingPosition = {0.19f, pairY, 0.0f}; // 0x3e428f5c
+            CWinControl* const heading = CreateTextControl(controlName,"ItemName", &headingPosition,
+                                                          nullptr, 0.358f, 0.04f, 1.5f, ids, 0,
                                                           0, 0);
-            StatHeadings[Pair] = Heading;
+            m_StatHeadings[pair] = heading;
 
-            sprintf(ControlName,"PlayerInfoStat%d", Pair);
-            Vector const StatPosition = {0.38f, PairY, 0.0f}; // 0x3ec28f5c
-            StatValues[Pair] = CreateTextControl(ControlName,"ItemName", &StatPosition, nullptr, 0.188f,
+            sprintf(controlName,"PlayerInfoStat%d", pair);
+            Vector const statPosition = {0.38f, pairY, 0.0f}; // 0x3ec28f5c
+            m_StatValues[pair] = CreateTextControl(controlName,"ItemName", &statPosition, nullptr, 0.188f,
                                                  0.04f, 1.5f, 0, 0, 0, 0);
 
-            if (!SinglePlayer() && (TableIndex == 1 || TableIndex == 2))
+            if (!SinglePlayer() && (tableIndex == 1 || tableIndex == 2))
             {
-                Heading->Flags = (unsigned char)(Heading->Flags & ~(kWin3DActive | kWin3DVisible));
-                StatValues[Pair]->Flags = (unsigned char)(StatValues[Pair]->Flags & ~(kWin3DActive | kWin3DVisible));
+                heading->m_Flags = (unsigned char)(heading->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+                m_StatValues[pair]->m_Flags = (unsigned char)(m_StatValues[pair]->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
             }
             else
             {
-                Y = (float)((double)Y + (double)0.03f);
+                y = (float)((double)y + (double)0.03f);
             }
-            ++Pair;
+            ++pair;
         }
-        ++TableIndex;
-        Ids = kHeadingIds[TableIndex];
+        ++tableIndex;
+        ids = g_HeadingIDs[tableIndex];
     }
 
-    Scroll->SetProperty(kScrollPropSetRange, 0, (uintptr_t)(-1));
-    FactionCount = 0;
+    m_Scroll->SetProperty(SCROLL_PROP_SET_RANGE, 0, (uintptr_t)(-1));
+    m_FactionCount = 0;
     SetOffset(0.0f, 0.0f, 0.0f); // slot 31
-    SetPosition(&Position);       // slot 5
-    StatsRequestTimer = 1.0f;
-    return Win3D::Create(NewParent, Data); // FUN_004b5060
+    SetPosition(&position);       // slot 5
+    m_StatsRequestTimer = 1.0f;
+    return CWin3D::Create(newParent, data); // FUN_004b5060
 }
 
-intptr_t NnPlayerInfo::SetProperty(int Msg, uintptr_t A, uintptr_t B)
+intptr_t CNNPlayerInfo::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
     // LAB_004a80e0 (RET 0xc).
-    if (Msg == kWinNotifyScrollValue)
+    if (msg == WIN_NOTIFY_SCROLL_VALUE)
     {
-        if (A != reinterpret_cast<uintptr_t>(Scroll))
+        if (a != reinterpret_cast<uintptr_t>(m_Scroll))
             return 0;
-        FirstRow = (int)B;
+        m_FirstRow = (int)b;
         return 1;
     }
-    if (Msg != kWinNotifyClick)
+    if (msg != WIN_NOTIFY_CLICK)
         return 0;
 
-    if (A == reinterpret_cast<uintptr_t>(CloseButton))
+    if (a == reinterpret_cast<uintptr_t>(m_CloseButton))
     {
-        NnMainButtonOnModalOpen(); // FUN_0045a460
+        NNMainButtonOnModalOpen(); // FUN_0045a460
         return 1;
     }
 
-    if (A == reinterpret_cast<uintptr_t>(CloseInfocardButton))
+    if (a == reinterpret_cast<uintptr_t>(m_CloseInfocardButton))
     {
         // Every statistic shown again (outside single player not the worth and next-level
         // pairs).
-        FactionInfoCard->Flags = (unsigned char)(FactionInfoCard->Flags & ~kWin3DVisible);
-        CloseInfocardButton->Flags = (unsigned char)(CloseInfocardButton->Flags & ~(kWin3DActive | kWin3DVisible));
-        CloseInfocardText->Flags = (unsigned char)(CloseInfocardText->Flags & ~(kWin3DActive | kWin3DVisible));
-        for (int Stat = 0; Stat < 13; ++Stat)
+        m_FactionInfoCard->m_Flags = (unsigned char)(m_FactionInfoCard->m_Flags & ~WIN3D_VISIBLE);
+        m_CloseInfocardButton->m_Flags = (unsigned char)(m_CloseInfocardButton->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+        m_CloseInfocardText->m_Flags = (unsigned char)(m_CloseInfocardText->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+        for (int stat = 0; stat < 13; ++stat)
         {
-            if (SinglePlayer() || (Stat != 1 && Stat != 2))
+            if (SinglePlayer() || (stat != 1 && stat != 2))
             {
-                StatValues[Stat]->Flags = (unsigned char)(StatValues[Stat]->Flags | kWin3DActive | kWin3DVisible);
-                StatHeadings[Stat]->Flags =
-                    (unsigned char)(StatHeadings[Stat]->Flags | kWin3DActive | kWin3DVisible);
+                m_StatValues[stat]->m_Flags = (unsigned char)(m_StatValues[stat]->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
+                m_StatHeadings[stat]->m_Flags =
+                    (unsigned char)(m_StatHeadings[stat]->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
             }
         }
-        PlayerStatsTitle->SetProperty(kTextPropSetIds, 0x640, 0);
+        m_PlayerStatsTitle->SetProperty(TEXT_PROP_SET_IDS, 0x640, 0);
         return 1;
     }
 
-    for (int Row = 0; Row < 6; ++Row)
+    for (int row = 0; row < 6; ++row)
     {
-        if (A == reinterpret_cast<uintptr_t>(FactionFrames[Row]))
+        if (a == reinterpret_cast<uintptr_t>(m_FactionFrames[row]))
         {
-            ShowFactionInfocard(FirstRow + Row);
+            ShowFactionInfocard(m_FirstRow + row);
             return 1;
         }
     }
     return 0;
 }
 
-bool NnPlayerInfo::ProcessMessage(unsigned Msg, unsigned A, unsigned B)
+bool CNNPlayerInfo::ProcessMessage(unsigned msg, unsigned a, unsigned b)
 {
     // LAB_00475430 (RET 0xc) -- the body NN_Help's slot 23 (nn_help.cpp) is folded with.
-    if (Msg != kWinMsgHide)
-        return WinControl::ProcessMessage(Msg, A, B); // FUN_005a0840
+    if (msg != WIN_MSG_HIDE)
+        return CWinControl::ProcessMessage(msg, a, b); // FUN_005a0840
 
     // No parent test.
     Win3DReparent(this, nullptr); // FUN_0059dd00
@@ -412,297 +412,297 @@ bool NnPlayerInfo::ProcessMessage(unsigned Msg, unsigned A, unsigned B)
     return true;
 }
 
-void NnPlayerInfo::Draw()
+void CNNPlayerInfo::Draw()
 {
     // LAB_004a8200 (slot 13).
-    if (GetGameOption(kGameOptHud) == 0) // FUN_005792b0(10)
+    if (GetGameOption(GAME_OPT_HUD) == 0) // FUN_005792b0(10)
         return;
 
-    unsigned const Affiliation = PlayerAffiliation();
+    unsigned const affiliation = PlayerAffiliation();
 
-    for (int Row = 0; Row < 6; ++Row)
+    for (int row = 0; row < 6; ++row)
     {
-        int const Index = FirstRow + Row;
-        if (Index >= FactionCount)
+        int const index = m_FirstRow + row;
+        if (index >= m_FactionCount)
         {
-            FactionNames[Row]->Flags = (unsigned char)(FactionNames[Row]->Flags & ~(kWin3DActive | kWin3DVisible));
-            FactionFrames[Row]->Flags =
-                (unsigned char)(FactionFrames[Row]->Flags & ~(kWin3DActive | kWin3DVisible));
-            UnfriendlyBars[Row]->Flags =
-                (unsigned char)(UnfriendlyBars[Row]->Flags & ~(kWin3DActive | kWin3DVisible));
-            FriendlyBars[Row]->Flags = (unsigned char)(FriendlyBars[Row]->Flags & ~(kWin3DActive | kWin3DVisible));
+            m_FactionNames[row]->m_Flags = (unsigned char)(m_FactionNames[row]->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+            m_FactionFrames[row]->m_Flags =
+                (unsigned char)(m_FactionFrames[row]->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+            m_UnfriendlyBars[row]->m_Flags =
+                (unsigned char)(m_UnfriendlyBars[row]->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+            m_FriendlyBars[row]->m_Flags = (unsigned char)(m_FriendlyBars[row]->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
             continue;
         }
-        FactionNames[Row]->Flags = (unsigned char)(FactionNames[Row]->Flags | kWin3DActive | kWin3DVisible);
-        FactionFrames[Row]->Flags = (unsigned char)(FactionFrames[Row]->Flags | kWin3DActive | kWin3DVisible);
-        UnfriendlyBars[Row]->Flags = (unsigned char)(UnfriendlyBars[Row]->Flags | kWin3DActive | kWin3DVisible);
-        FriendlyBars[Row]->Flags = (unsigned char)(FriendlyBars[Row]->Flags | kWin3DActive | kWin3DVisible);
+        m_FactionNames[row]->m_Flags = (unsigned char)(m_FactionNames[row]->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
+        m_FactionFrames[row]->m_Flags = (unsigned char)(m_FactionFrames[row]->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
+        m_UnfriendlyBars[row]->m_Flags = (unsigned char)(m_UnfriendlyBars[row]->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
+        m_FriendlyBars[row]->m_Flags = (unsigned char)(m_FriendlyBars[row]->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
 
-        FNnPlayerInfoFaction const& Faction = Factions.data()[Index];
+        NNPlayerInfoFaction const& faction = m_Factions.data()[index];
 
-        FactionNames[Row]->SetProperty(kTextPropSetIds, Reputation::get_name(Faction.GroupId), 0);
+        m_FactionNames[row]->SetProperty(TEXT_PROP_SET_IDS, Reputation::GetName(faction.groupID), 0);
 
         // The colour by attitude, pulsed for the player's own group.
-        unsigned long Colour = 0;
-        NnReputationColorArgb(&Colour, Faction.Attitude); // FUN_0045a650
-        if (Affiliation == Faction.GroupId)
+        unsigned long colour = 0;
+        NNReputationColorARGB(&colour, faction.attitude); // FUN_0045a650
+        if (affiliation == faction.groupID)
         {
-            unsigned long Pulsed = 0;
-            NnUiPulseBlendFromArgb(&Pulsed, Colour); // FUN_00561f20
-            Colour = Pulsed;
+            unsigned long pulsed = 0;
+            NNUIPulseBlendFromARGB(&pulsed, colour); // FUN_00561f20
+            colour = pulsed;
         }
-        FactionNames[Row]->SetProperty(kWinPropColour, reinterpret_cast<uintptr_t>(&Colour), 1);
+        m_FactionNames[row]->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&colour), 1);
 
         // The frame's caption: 0x634 "FRIENDLY", 0x636 "HOSTILE", 0x635 "NEUTRAL".
-        int const Band = HudReputationBand(Faction.Attitude); // FUN_0045a6e0
-        unsigned CaptionIds = 0x635;
-        if (Band == 4)
-            CaptionIds = 0x634;
-        else if (Band == 0)
-            CaptionIds = 0x636;
-        FactionFrames[Row]->SetProperty(kWinPropToolTip, CaptionIds, 0);
+        int const band = HUDReputationBand(faction.attitude); // FUN_0045a6e0
+        unsigned captionIDs = 0x635;
+        if (band == 4)
+            captionIDs = 0x634;
+        else if (band == 0)
+            captionIDs = 0x636;
+        m_FactionFrames[row]->SetProperty(WIN_PROP_TOOL_TIP, captionIDs, 0);
     }
 
-    WireControlsJoinColumn(FactionFrames, 6); // FUN_005a4b50
-    WinControl::Draw();                       // FUN_005a0760
+    WireControlsJoinColumn(m_FactionFrames, 6); // FUN_005a4b50
+    CWinControl::Draw();                       // FUN_005a0760
 
     // Each visible row's bar is darkened past its attitude.
-    IRenderPipeline* const Pipe = DALib::g_Pipeline;
-    for (int Row = 0; Row < 6; ++Row)
+    IRenderPipeline* const pipe = DALib::g_Pipeline;
+    for (int row = 0; row < 6; ++row)
     {
-        int const Index = FirstRow + Row;
-        if (Index >= FactionCount)
+        int const index = m_FirstRow + row;
+        if (index >= m_FactionCount)
             continue;
-        FNnPlayerInfoFaction const& Faction = Factions.data()[Index];
+        NNPlayerInfoFaction const& faction = m_Factions.data()[index];
 
         // The unfriendly bar only when the attitude is below 0.0f (DAT_005c7474); unordered
         // takes the friendly one.
-        WinControl* Bar = nullptr;
-        if (Faction.Attitude < 0.0f)
+        CWinControl* bar = nullptr;
+        if (faction.attitude < 0.0f)
         {
             // The quad from X to the left end.
-            Bar = UnfriendlyBars[Row];
-            float const HalfX = Bar->HalfExtents.x;
-            float const HalfY = Bar->HalfExtents.y;
-            float const X = (float)(
-                (double)HalfX +
-                (double)(HalfX + HalfX) * (double)Faction.Attitude);
-            Pipe->SetRenderState(D3DRS_ZENABLE, 1);
-            Pipe->SetRenderState(D3DRS_ZFUNC, 8);
-            Pipe->SetRenderState(D3DRS_ZWRITEENABLE, 1);
-            BindBarFrame(Bar);
-            Win3DVertex3f(X, HalfY, 0.001f); // FUN_00421cc0
-            Win3DVertex3f(X, -HalfY, 0.001f);
-            Win3DVertex3f(-HalfX, -HalfY, 0.001f);
-            Win3DVertex3f(-HalfX, HalfY, 0.001f);
+            bar = m_UnfriendlyBars[row];
+            float const halfX = bar->m_HalfExtents.x;
+            float const halfY = bar->m_HalfExtents.y;
+            float const x = (float)(
+                (double)halfX +
+                (double)(halfX + halfX) * (double)faction.attitude);
+            pipe->SetRenderState(D3DRS_ZENABLE, 1);
+            pipe->SetRenderState(D3DRS_ZFUNC, 8);
+            pipe->SetRenderState(D3DRS_ZWRITEENABLE, 1);
+            BindBarFrame(bar);
+            Win3DVertex3f(x, halfY, 0.001f); // FUN_00421cc0
+            Win3DVertex3f(x, -halfY, 0.001f);
+            Win3DVertex3f(-halfX, -halfY, 0.001f);
+            Win3DVertex3f(-halfX, halfY, 0.001f);
             Win3DEnd(); // FUN_00421690
         }
         else
         {
             // The quad from -X to the right end.
-            Bar = FriendlyBars[Row];
-            float const HalfX = Bar->HalfExtents.x;
-            float const HalfY = Bar->HalfExtents.y;
-            float const X = (float)(
-                (double)HalfX -
-                (double)(HalfX + HalfX) * (double)Faction.Attitude);
-            Pipe->SetRenderState(D3DRS_ZENABLE, 1);
-            Pipe->SetRenderState(D3DRS_ZFUNC, 8);
-            Pipe->SetRenderState(D3DRS_ZWRITEENABLE, 1);
-            BindBarFrame(Bar);
-            Win3DVertex3f(-X, HalfY, 0.001f);
-            Win3DVertex3f(-X, -HalfY, 0.001f);
-            Win3DVertex3f(HalfX, -HalfY, 0.001f);
-            Win3DVertex3f(HalfX, HalfY, 0.001f);
+            bar = m_FriendlyBars[row];
+            float const halfX = bar->m_HalfExtents.x;
+            float const halfY = bar->m_HalfExtents.y;
+            float const x = (float)(
+                (double)halfX -
+                (double)(halfX + halfX) * (double)faction.attitude);
+            pipe->SetRenderState(D3DRS_ZENABLE, 1);
+            pipe->SetRenderState(D3DRS_ZFUNC, 8);
+            pipe->SetRenderState(D3DRS_ZWRITEENABLE, 1);
+            BindBarFrame(bar);
+            Win3DVertex3f(-x, halfY, 0.001f);
+            Win3DVertex3f(-x, -halfY, 0.001f);
+            Win3DVertex3f(halfX, -halfY, 0.001f);
+            Win3DVertex3f(halfX, halfY, 0.001f);
             Win3DEnd();
         }
 
-        Pipe->SetRenderState(D3DRS_ZFUNC, 4);
-        DALib::g_Renderer->RenderInstance(Win3DGetCamera(), Bar->MeshHolder.EngineInstance, 1.0f, 0,
+        pipe->SetRenderState(D3DRS_ZFUNC, 4);
+        DALib::g_Renderer->RenderInstance(Win3DGetCamera(), bar->m_MeshHolder.m_EngineInstance, 1.0f, 0,
                                nullptr, nullptr); // IRenderer2 +0x1c, &DAT_0067dbf8
     }
 
     // The sum is stored as a float but the compare uses the extended sum; once a second the
     // server is asked for the stats (IServer slot 73 with a zero dword).
-    double const Timer =
-        GetClientFrameTimeCapped() + (double)StatsRequestTimer; // FUN_0042d680
-    StatsRequestTimer = (float)Timer;
-    if (!(Timer > 1.0))
+    double const timer =
+        GetClientFrameTimeCapped() + (double)m_StatsRequestTimer; // FUN_0042d680
+    m_StatsRequestTimer = (float)timer;
+    if (!(timer > 1.0))
         return;
 
-    StatsRequestTimer = (float)(Timer - 1.0);
-    unsigned Request = 0;
-    G_Server->RequestPlayerStats(GetPlayerConnectionId(),
-                                 reinterpret_cast<unsigned char*>(&Request), 4);
+    m_StatsRequestTimer = (float)(timer - 1.0);
+    unsigned request = 0;
+    g_Server->RequestPlayerStats(GetPlayerConnectionID(),
+                                 reinterpret_cast<unsigned char*>(&request), 4);
 }
 
-void NnPlayerInfo::SortFactions()
+void CNNPlayerInfo::SortFactions()
 {
     // FUN_004a8750 (thiscall).
-    unsigned const Affiliation = PlayerAffiliation();
+    unsigned const affiliation = PlayerAffiliation();
 
     // Bubble sort; the affiliation's key is 10.0f (DAT_005d49b0) higher, compared on the x87
     // stack. A pair swaps only when the first is greater (not when equal or unordered).
-    bool bSorted = false;
-    while (!bSorted)
+    bool sorted = false;
+    while (!sorted)
     {
-        bSorted = true;
-        for (int Pair = 0; Pair < FactionCount - 1; ++Pair)
+        sorted = true;
+        for (int pair = 0; pair < m_FactionCount - 1; ++pair)
         {
-            FNnPlayerInfoFaction* const First = &Factions.data()[Pair];
-            FNnPlayerInfoFaction* const Second = &Factions.data()[Pair + 1];
-            double FirstKey = (double)First->Attitude;
-            double SecondKey = (double)Second->Attitude;
-            if (First->GroupId == Affiliation)
-                FirstKey += (double)10.0f;
-            if (Second->GroupId == Affiliation)
-                SecondKey += (double)10.0f;
-            if (!(FirstKey > SecondKey))
+            NNPlayerInfoFaction* const first = &m_Factions.data()[pair];
+            NNPlayerInfoFaction* const second = &m_Factions.data()[pair + 1];
+            double firstKey = (double)first->attitude;
+            double secondKey = (double)second->attitude;
+            if (first->groupID == affiliation)
+                firstKey += (double)10.0f;
+            if (second->groupID == affiliation)
+                secondKey += (double)10.0f;
+            if (!(firstKey > secondKey))
                 continue;
 
-            FNnPlayerInfoFaction const Saved = *First;
-            *First = *Second;
-            *Second = Saved;
-            bSorted = false;
+            NNPlayerInfoFaction const saved = *first;
+            *first = *second;
+            *second = saved;
+            sorted = false;
         }
     }
 }
 
-void NnPlayerInfo::OnPlayerStats(FNnPlayerStatsBlock const* Stats,
-                                 FNnPlayerStatsShipKills const* ShipKills,
-                                 FPlayerStatsRepEntry const* Reputations)
+void CNNPlayerInfo::OnPlayerStats(NNPlayerStatsBlock const* stats,
+                                 NNPlayerStatsShipKills const* shipKills,
+                                 PlayerStatsRepEntry const* reputations)
 {
     // FUN_004a8820 (thiscall, RET 0xc).
-    SetIntText(StatValues[6], Stats->SystemsVisited);  // +0x3b0
-    SetIntText(StatValues[7], Stats->BasesVisited);    // +0x3b4
-    SetIntText(StatValues[8], Stats->JumpHolesFound);  // +0x3b8
+    SetIntText(m_StatValues[6], stats->systemsVisited);  // +0x3b0
+    SetIntText(m_StatValues[7], stats->basesVisited);    // +0x3b4
+    SetIntText(m_StatValues[8], stats->jumpHolesFound);  // +0x3b8
 
     {
-        int const TotalSeconds = (int)Stats->TotalTimeSeconds;
-        int const Seconds = TotalSeconds % 60;
-        int const TotalMinutes = TotalSeconds / 60;
-        int const Minutes = TotalMinutes % 60;
-        int const Hours = TotalMinutes / 60;
-        _swprintf(G_NnTextScratchB, kTimeFormat, Hours, Minutes, Seconds);
-        SetScratchText(StatValues[5]); // +0x3ac
+        int const totalSeconds = (int)stats->totalTimeSeconds;
+        int const seconds = totalSeconds % 60;
+        int const totalMinutes = totalSeconds / 60;
+        int const minutes = totalMinutes % 60;
+        int const hours = totalMinutes / 60;
+        _swprintf(g_NNTextScratchB, g_TimeFormat, hours, minutes, seconds);
+        SetScratchText(m_StatValues[5]); // +0x3ac
     }
 
     // Kills by the ship's type bits (Archetype +0x10); a ship archetype that does not resolve
     // counts nowhere.
-    int Freighters = 0;
-    int Transports = 0;
-    int Battleships = 0;
-    int Fighters = 0;
-    for (int Entry = 0; Entry < Stats->ShipKillCount; ++Entry)
+    int freighters = 0;
+    int transports = 0;
+    int battleships = 0;
+    int fighters = 0;
+    for (int entry = 0; entry < stats->shipKillCount; ++entry)
     {
-        FNnPlayerStatsShipKills const& Kills = ShipKills[Entry];
-        Archetype::Ship const* const ShipArch = Archetype::GetShip(Kills.ShipArchId);
-        if (ShipArch == nullptr)
+        NNPlayerStatsShipKills const& kills = shipKills[entry];
+        Archetype::CShipArchetype const* const shipArch = Archetype::GetShip(kills.shipArchID);
+        if (shipArch == nullptr)
             continue;
-        unsigned const Type = ShipArch->ObjectType;
-        if ((Type & OBJ_FREIGHTER) != 0)
-            Freighters += Kills.Count;
-        else if ((Type & OBJ_TRANSPORT) != 0)
-            Transports += Kills.Count;
-        else if ((Type & (OBJ_CRUISER | OBJ_CAPITAL)) != 0)
-            Battleships += Kills.Count;
+        unsigned const type = shipArch->m_ObjectType;
+        if ((type & OBJ_FREIGHTER) != 0)
+            freighters += kills.count;
+        else if ((type & OBJ_TRANSPORT) != 0)
+            transports += kills.count;
+        else if ((type & (OBJ_CRUISER | OBJ_CAPITAL)) != 0)
+            battleships += kills.count;
         else
-            Fighters += Kills.Count;
+            fighters += kills.count;
     }
 
-    SetIntText(StatValues[9], Fighters);     // +0x3bc
-    SetIntText(StatValues[10], Freighters);  // +0x3c0
-    SetIntText(StatValues[11], Transports);  // +0x3c4
-    SetIntText(StatValues[12], Battleships); // +0x3c8
-    SetIntText(StatValues[4], Battleships + Transports + Freighters + Fighters); // +0x3a8
+    SetIntText(m_StatValues[9], fighters);     // +0x3bc
+    SetIntText(m_StatValues[10], freighters);  // +0x3c0
+    SetIntText(m_StatValues[11], transports);  // +0x3c4
+    SetIntText(m_StatValues[12], battleships); // +0x3c8
+    SetIntText(m_StatValues[4], battleships + transports + freighters + fighters); // +0x3a8
 
-    SetIntText(StatValues[3], Stats->TotalMissions); // +0x3a4
-    SetIntText(StatValues[0], Stats->Level);         // +0x398
-    FormatGroupedNumber(G_NnTextScratchB, Stats->Worth, -1); // FUN_004779a0
-    SetScratchText(StatValues[1]);                   // +0x39c
+    SetIntText(m_StatValues[3], stats->totalMissions); // +0x3a4
+    SetIntText(m_StatValues[0], stats->level);         // +0x398
+    FormatGroupedNumber(g_NNTextScratchB, stats->worth, -1); // FUN_004779a0
+    SetScratchText(m_StatValues[1]);                   // +0x39c
 
     // ids 0x3e4 "Max Level" / 0x620 "Mission".
-    int const Requirement = Stats->NextLevelRequirement;
-    if (Requirement == 0x7fffffff)
-        GetIdsStringWWithRawFallback(IDS_MAX_LEVEL, G_NnTextScratchB, G_NnTextScratchCapacity);
-    else if (Requirement > 0)
-        FormatGroupedNumber(G_NnTextScratchB, Requirement, -1);
+    int const requirement = stats->nextLevelRequirement;
+    if (requirement == 0x7fffffff)
+        GetIDsStringWWithRawFallback(IDS_MAX_LEVEL, g_NNTextScratchB, g_NNTextScratchCapacity);
+    else if (requirement > 0)
+        FormatGroupedNumber(g_NNTextScratchB, requirement, -1);
     else
-        GetIdsStringWWithRawFallback(IDS_PLAYER_INFO_MISSION, G_NnTextScratchB, G_NnTextScratchCapacity);
-    SetScratchText(StatValues[2]); // +0x3a0
+        GetIDsStringWWithRawFallback(IDS_PLAYER_INFO_MISSION, g_NNTextScratchB, g_NNTextScratchCapacity);
+    SetScratchText(m_StatValues[2]); // +0x3a0
 
     // The faction list: each visited group (visit flags bit 0) that is no story faction.
-    Factions.clear();
-    FactionCount = 0;
-    for (int Entry = 0; Entry < Stats->ReputationCount; ++Entry)
+    m_Factions.clear();
+    m_FactionCount = 0;
+    for (int entry = 0; entry < stats->reputationCount; ++entry)
     {
-        FPlayerStatsRepEntry const& Rep = Reputations[Entry];
-        unsigned char VisitFlags = 0;
-        if (!GetPlayerVisitFlagsRetail(Rep.GroupId, &VisitFlags, 0, 1))
+        PlayerStatsRepEntry const& rep = reputations[entry];
+        unsigned char visitFlags = 0;
+        if (!GetPlayerVisitFlagsRetail(rep.groupID, &visitFlags, 0, 1))
             continue;
-        if ((VisitFlags & 1) == 0)
+        if ((visitFlags & 1) == 0)
             continue;
-        if (Reputation::IsStoryFaction(Rep.GroupId))
+        if (Reputation::IsStoryFaction(rep.groupID))
             continue;
-        FNnPlayerInfoFaction Faction;
-        Faction.GroupId = Rep.GroupId;
-        Faction.Attitude = Rep.Feeling;
-        Factions.push_back(Faction); // FUN_004e5fc0
-        ++FactionCount;
+        NNPlayerInfoFaction faction;
+        faction.groupID = rep.groupID;
+        faction.attitude = rep.feeling;
+        m_Factions.push_back(faction); // FUN_004e5fc0
+        ++m_FactionCount;
     }
 
     SortFactions();
-    Scroll->SetProperty(kScrollPropSetRange, 0, (uintptr_t)(FactionCount - 1));
+    m_Scroll->SetProperty(SCROLL_PROP_SET_RANGE, 0, (uintptr_t)(m_FactionCount - 1));
 }
 
-void NnPlayerInfo::ShowFactionInfocard(int Row)
+void CNNPlayerInfo::ShowFactionInfocard(int row)
 {
     // FUN_004a8e80 (thiscall, RET 4).
-    if (Factions.empty())
+    if (m_Factions.empty())
         return;
     // Row is not tested against the count (0x004a8ec1).
-    unsigned const GroupId = Factions.data()[Row].GroupId;
-    unsigned const InfoCard = Reputation::get_info_card(GroupId);
-    if (InfoCard == 0)
+    unsigned const groupID = m_Factions.data()[row].groupID;
+    unsigned const infoCard = Reputation::GetInfoCard(groupID);
+    if (infoCard == 0)
         return;
 
-    PlayerStatsTitle->SetProperty(kTextPropSetIds, Reputation::get_name(GroupId), 0);
+    m_PlayerStatsTitle->SetProperty(TEXT_PROP_SET_IDS, Reputation::GetName(groupID), 0);
 
-    for (int Stat = 0; Stat < 13; ++Stat)
+    for (int stat = 0; stat < 13; ++stat)
     {
-        StatValues[Stat]->Flags = (unsigned char)(StatValues[Stat]->Flags & ~(kWin3DActive | kWin3DVisible));
-        StatHeadings[Stat]->Flags = (unsigned char)(StatHeadings[Stat]->Flags & ~(kWin3DActive | kWin3DVisible));
+        m_StatValues[stat]->m_Flags = (unsigned char)(m_StatValues[stat]->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+        m_StatHeadings[stat]->m_Flags = (unsigned char)(m_StatHeadings[stat]->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
     }
-    FactionInfoCard->Flags = (unsigned char)(FactionInfoCard->Flags | kWin3DVisible);
-    CloseInfocardButton->Flags = (unsigned char)(CloseInfocardButton->Flags | kWin3DActive | kWin3DVisible);
-    CloseInfocardText->Flags = (unsigned char)(CloseInfocardText->Flags | kWin3DActive | kWin3DVisible);
+    m_FactionInfoCard->m_Flags = (unsigned char)(m_FactionInfoCard->m_Flags | WIN3D_VISIBLE);
+    m_CloseInfocardButton->m_Flags = (unsigned char)(m_CloseInfocardButton->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
+    m_CloseInfocardText->m_Flags = (unsigned char)(m_CloseInfocardText->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
 
-    RenderDisplayList Card;
+    RenderDisplayList card;
     {
-        StyleNode Style(kTextStyleBody);
-        RdlAppendNode(Card, Style.Clone()); // vt+0x1c, FUN_0046ea00
+        CStyleNode style(TEXT_STYLE_BODY);
+        RdlAppendNode(card, style.Clone()); // vt+0x1c, FUN_0046ea00
     }
-    LoadIdsIntoRdl(InfoCard, Card);        // FUN_0057da40
-    FactionInfoCard->ClearContent();       // FUN_0057b370
-    FactionInfoCard->AppendContent(Card);  // FUN_0057b3e0
-    FactionInfoCard->SetScrollOrigin(0, 0); // FUN_005798b0
+    LoadIDsIntoRdl(infoCard, card);        // FUN_0057da40
+    m_FactionInfoCard->ClearContent();       // FUN_0057b370
+    m_FactionInfoCard->AppendContent(card);  // FUN_0057b3e0
+    m_FactionInfoCard->SetScrollOrigin(0, 0); // FUN_005798b0
 }
 
-void NnPlayerInfoOnPlayerStats(unsigned char const* Stats, void const* ShipKills,
-                               void const* Reputations)
+void NNPlayerInfoOnPlayerStats(unsigned char const* stats, void const* shipKills,
+                               void const* reputations)
 {
     // FUN_004a8e40.
-    FNnPlayerStatsBlock const* const Block = reinterpret_cast<FNnPlayerStatsBlock const*>(Stats);
-    FPlayerStatsRepEntry const* const RepTable =
-        static_cast<FPlayerStatsRepEntry const*>(Reputations);
+    NNPlayerStatsBlock const* const block = reinterpret_cast<NNPlayerStatsBlock const*>(stats);
+    PlayerStatsRepEntry const* const repTable =
+        static_cast<PlayerStatsRepEntry const*>(reputations);
 
-    if (G_NnPlayerInfo != nullptr)
+    if (g_NNPlayerInfo != nullptr)
     {
-        G_NnPlayerInfo->OnPlayerStats(Block,
-                                      static_cast<FNnPlayerStatsShipKills const*>(ShipKills),
-                                      RepTable);
+        g_NNPlayerInfo->OnPlayerStats(block,
+                                      static_cast<NNPlayerStatsShipKills const*>(shipKills),
+                                      repTable);
         return;
     }
     // FUN_00483f30 with [Stats+0x30] and the reputation table.
-    NnDealer::ApplyPlayerStatsFeeling(Block->ReputationCount, RepTable);
+    CNNDealer::ApplyPlayerStatsFeeling(block->reputationCount, repTable);
 }

@@ -37,38 +37,38 @@ using namespace CmnCequip;
 
 namespace
 {
-    const char kCECargoSource[] = "E:\\FL\\Scratch\\Source\\Common\\CECargo.cpp";
+    const char g_CECargoSource[] = "E:\\FL\\Scratch\\Source\\Common\\CECargo.cpp";
 }
 
-CECargo::CECargo(CEqObj* OwnerObj, unsigned short EquipId, Archetype::Equipment const* ArchObj,
-                 bool bMissionFlag)
-    : CInternalEquip(EquipTypeCargo, OwnerObj, EquipId, ArchObj, bMissionFlag)
+CECargo::CECargo(CEqObj* ownerObj, unsigned short equipID, Archetype::CEquipmentArchetype const* archObj,
+                 bool missionFlag)
+    : CInternalEquip(EQUIP_TYPE_CARGO, ownerObj, equipID, archObj, missionFlag)
 {
-    CargoPod = nullptr;
-    HitPts = 0.0f;
-    Count = 0;
+    m_CargoPod = nullptr;
+    m_HitPts = 0.0f;
+    m_Count = 0;
     CEquip::Activate(false);   // non-virtual
 }
 
-CECargo::CECargo(CECargo const& Other)
-    : CInternalEquip(Other)
-    , CargoPod(Other.CargoPod)
-    , HitPts(Other.HitPts)
-    , Count(Other.Count)
+CECargo::CECargo(CECargo const& other)
+    : CInternalEquip(other)
+    , m_CargoPod(other.m_CargoPod)
+    , m_HitPts(other.m_HitPts)
+    , m_Count(other.m_Count)
 {
 }
 
 CECargo::~CECargo()
 {
     // RVA 0x354b0: the same pod unlink as Destroy(), then the non-virtual CEquip::Destroy().
-    if (CargoPod != nullptr)
-        CargoPod->EmptyPod();
+    if (m_CargoPod != nullptr)
+        m_CargoPod->EmptyPod();
     CEquip::Destroy();
 }
 
 bool CECargo::IsDestroyed() const
 {
-    if (Count != 0)
+    if (m_Count != 0)
         return CEquip::IsDestroyed();
     return true;
 }
@@ -76,158 +76,158 @@ bool CECargo::IsDestroyed() const
 void CECargo::Destroy()
 {
     // RVA 0x357f0: EmptyPod() clears both sides of the link.
-    if (CargoPod != nullptr)
-        CargoPod->EmptyPod();
+    if (m_CargoPod != nullptr)
+        m_CargoPod->EmptyPod();
     CEquip::Destroy();
 }
 
-void CECargo::Init(float HealthFrac, unsigned StackCount, CacheString const& Hardpoint)
+void CECargo::Init(float healthFrac, unsigned stackCount, CacheString const& hardpoint)
 {
     // FUN_06295510
-    HitPts = GetMaxHitPoints() * HealthFrac;
-    Count = StackCount;
+    m_HitPts = GetMaxHitPoints() * healthFrac;
+    m_Count = stackCount;
 
-    char const* Hp = Hardpoint.Value;
-    if (Hp[0] == '\0')
+    char const* hp = hardpoint.m_Value;
+    if (hp[0] == '\0')
         return;
-    if (CallDacomStricmp(Hp, EquipDesc::CARGO_BAY_HP_NAME.Value) == 0)
+    if (CallDacomStricmp(hp, EquipDesc::CARGO_BAY_HP_NAME.m_Value) == 0)
         return;
 
     // The first connected cargo pod on Hp; the walk ends at the first equip the cast rejects.
-    CEquipTraverser Walk(EquipTypeCargoPod);
-    CECargoPod* Pod = CECargoPod::cast(Owner->EquipManager.Traverse(Walk));
-    while (Pod != nullptr)
+    EquipTraverser walk(EQUIP_TYPE_CARGO_POD);
+    CECargoPod* pod = CECargoPod::Cast(m_Owner->m_EquipManager.Traverse(walk));
+    while (pod != nullptr)
     {
-        if (Pod->IsConnected() && CallDacomStricmp(Pod->GetParentHPName().Value, Hp) == 0)
+        if (pod->IsConnected() && CallDacomStricmp(pod->GetParentHPName().m_Value, hp) == 0)
         {
-            CargoPod = Pod;
-            Pod->FillPod(this);
+            m_CargoPod = pod;
+            pod->FillPod(this);
             break;
         }
-        Pod = CECargoPod::cast(Owner->EquipManager.Traverse(Walk));
+        pod = CECargoPod::Cast(m_Owner->m_EquipManager.Traverse(walk));
     }
 
-    if (CargoPod != nullptr)
+    if (m_CargoPod != nullptr)
         return;
 
-    FDUMP(kFdumpError,
+    g_Fdump(FDUMP_ERROR,
           "%s(%d) : *** ERROR: %s cannot find a cargo pod attached to hardpoint %s for %s.",
-          kCECargoSource, 0x39, IdentifyEquipment(), Hp,
-          Owner->Archetype->Nickname.get_string());
+          g_CECargoSource, 0x39, IdentifyEquipment(), hp,
+          m_Owner->m_Archetype->m_Nickname.GetString());
 }
 
-void CECargo::AddToStack(unsigned Amount, float HealthFrac)
+void CECargo::AddToStack(unsigned amount, float healthFrac)
 {
     // FUN_06295630. GetRelativeHealth is left unrounded (x87). NaN takes the `!(x < 1)` branch.
     if (!(GetRelativeHealth() < 1.0))
     {
-        Count += Amount;
+        m_Count += amount;
     }
     else
     {
-        if (!(HealthFrac < 1.0f))
+        if (!(healthFrac < 1.0f))
         {
-            Count += Amount;                            // no SetHitPoints
+            m_Count += amount;                            // no SetHitPoints
             return;
         }
-        HealthFrac = (float)(GetRelativeHealth() + HealthFrac);
-        if (!(HealthFrac < 1.0f))
+        healthFrac = (float)(GetRelativeHealth() + healthFrac);
+        if (!(healthFrac < 1.0f))
         {
-            Count += Amount;
-            HealthFrac -= 1.0f;
+            m_Count += amount;
+            healthFrac -= 1.0f;
         }
         else
         {
-            Count += Amount - 1;
+            m_Count += amount - 1;
         }
     }
-    SetHitPoints(GetMaxHitPoints() * HealthFrac);
+    SetHitPoints(GetMaxHitPoints() * healthFrac);
 }
 
-void CECargo::RemoveFromStack(unsigned Amount)
+void CECargo::RemoveFromStack(unsigned amount)
 {
-    if (Count < Amount)
-        Count = 0;
+    if (m_Count < amount)
+        m_Count = 0;
     else
-        Count -= Amount;
+        m_Count -= amount;
     SetHitPoints(GetMaxHitPoints());
 }
 
 float CECargo::GetHitPoints() const
 {
     // RVA 0x35810
-    return HitPts;
+    return m_HitPts;
 }
 
-void CECargo::SetHitPoints(float Hit)
+void CECargo::SetHitPoints(float hit)
 {
     // RVA 0x35820; overrides the base CEquip no-op.
-    HitPts = Hit;
+    m_HitPts = hit;
 }
 
-bool CECargo::GetEquipDesc(EquipDesc& Desc) const
+bool CECargo::GetEquipDesc(EquipDesc& desc) const
 {
     // FUN_06295750. Unlike CEquip::GetEquipDesc: fails on Count == 0, not equipped, the
     // hardpoint from the linked pod (else internal). No Arch null test; the health is the
     // inline HitPts / Arch->HitPts, not the virtual GetRelativeHealth.
-    if (Count == 0)
+    if (m_Count == 0)
         return false;
-    Desc.set_arch_id(Arch->get_id());
-    Desc.set_id(Id);
-    Desc.set_status(HitPts / Arch->HitPts);
-    Desc.Count = (int)Count;
-    Desc.set_equipped(false);
-    Desc.bMission = bMission;
-    if (CargoPod != nullptr)
+    desc.SetArchID(m_Arch->GetID());
+    desc.SetID(m_ID);
+    desc.SetStatus(m_HitPts / m_Arch->m_HitPts);
+    desc.m_Count = (int)m_Count;
+    desc.SetEquipped(false);
+    desc.m_Mission = m_Mission;
+    if (m_CargoPod != nullptr)
     {
-        Desc.set_hardpoint(CargoPod->GetParentHPName());
+        desc.SetHardpoint(m_CargoPod->GetParentHPName());
         return true;
     }
-    Desc.make_internal();
+    desc.MakeInternal();
     return true;
 }
 
 unsigned CECargo::GetCount() const
 {
     // RVA 0xdbaf0
-    return Count;
+    return m_Count;
 }
 
-void CECargo::SetCount(unsigned NewCount)
+void CECargo::SetCount(unsigned newCount)
 {
     // RVA 0xdbae0
-    Count = NewCount;
+    m_Count = newCount;
 }
 
 float CECargo::GetDecayDamagePerSecond() const
 {
     // FUN_06295710; no Arch null test.
-    if (Arch->get_class_type() != Archetype::AClassCommodity)
+    if (m_Arch->GetClassType() != Archetype::A_CLASS_COMMODITY)
         return 0.0f;
-    return static_cast<Archetype::Commodity*>(Arch)->get_decay_per_second();
+    return static_cast<Archetype::CCommodityArchetype*>(m_Arch)->GetDecayPerSecond();
 }
 
-CECargo* __cdecl CECargo::cast(CEquip* Equip)
+CECargo* __cdecl CECargo::Cast(CEquip* equip)
 {
-    if (Equip == nullptr || Equip->GetType() != EquipTypeCargo)
+    if (equip == nullptr || equip->GetType() != EQUIP_TYPE_CARGO)
         return nullptr;
-    return static_cast<CECargo*>(Equip);
+    return static_cast<CECargo*>(equip);
 }
 
-CECargo const* __cdecl CECargo::cast(CEquip const* Equip)
+CECargo const* __cdecl CECargo::Cast(CEquip const* equip)
 {
     // Retail folds the const overload onto the same body as the non-const one.
-    return cast((CEquip*)Equip);
+    return Cast((CEquip*)equip);
 }
 
 unsigned CECargo::GetType() const
 {
     // RVA 0x35740
-    return EquipTypeCargo;
+    return EQUIP_TYPE_CARGO;
 }
 
 CECargoPod const* CECargo::GetContainer() const
 {
     // RVA 0x3d880 (ICF-shared).
-    return CargoPod;
+    return m_CargoPod;
 }

@@ -1,4 +1,4 @@
-// SYSTEM: the Universe::ISystem implementation, one star system.
+// CSystem: the Universe::ISystem implementation, one star system.
 //
 // Accessors for its identity, position, zones, connections and objects, the zone tree and the
 // zone queries by point or sphere (smallest zone, zone properties), plus its visit state, nav
@@ -15,7 +15,7 @@
 #include "common_id.h"
 #include "common_ini.h"
 #include "common_misc.h" // Geometry::Sphere / Frustum, SphereCull
-#include "common_net.h"  // CommReferrable (SYSTEM's second base)
+#include "common_net.h"  // CommReferrable (CSystem's second base)
 #include "common_reputation.h" // Reputation::Vibe static store (FreeStatic / Begin / EndStaticLoad)
 #include "Universe/common_zone.h"   // ZONE, the concrete IZone
 
@@ -32,108 +32,108 @@
 #include <vector>
 
 // ============================================================================
-// SYSTEM -- Universe::ISystem's implementation (vftable .rdata:063a5144)
+// CSystem -- Universe::ISystem's implementation (vftable .rdata:063a5144)
 // ============================================================================
 
 namespace CmnUniverse
 {
-    // The zone slots SYSTEM calls go through Universe::IZone's vtable (common_universe.h):
+    // The zone slots CSystem calls go through Universe::IZone's vtable (common_universe.h):
     //   zone vt+0x10 GetPos, vt+0x1c GetProperties, vt+0x30 GetRadius,
-    //   vt+0x34 InZone (SYSTEM slots 10-12 always pass Margin 0), vt+0x54 HasPhysicalEffect.
+    //   vt+0x34 InZone (CSystem slots 10-12 always pass Margin 0), vt+0x54 HasPhysicalEffect.
 
     // 0x60ad78ec, the starting "best radius" of slots 10-12.
-    float const kNoZoneRadius = 1.0e20f;
+    float const NO_ZONE_RADIUS = 1.0e20f;
 
-    // Inlined in FUN_06337250 (the stack SYSTEM, .text:06337376).
-    SYSTEM::SYSTEM()
-        : Spatial(nullptr)
-        , SpaceMusicId(0)
+    // Inlined in FUN_06337250 (the stack CSystem, .text:06337376).
+    CSystem::CSystem()
+        : m_Spatial(nullptr)
+        , m_SpaceMusicID(0)
     {
-        NicknameId = 0;         // +0x4c
-        reinterpret_cast<CacheString*>(&Nickname)->clear(); // +0x50
-        reinterpret_cast<CacheString*>(&File)->clear();     // +0x70
-        StridName = 0;          // +0x68
-        IdsInfo = 0;            // +0x6c
-        Visit = 0;              // +0x64
-        NavMapScale = 1.0f;     // +0x90
-        // +0x74 (pos) is not written by retail's construction; LoadUniverseIni gives the stack
-        // SYSTEM the previous block's position (FUniverseLoadCarry).
+        m_NicknameID = 0;         // +0x4c
+        reinterpret_cast<CacheString*>(&m_Nickname)->Clear(); // +0x50
+        reinterpret_cast<CacheString*>(&m_File)->Clear();     // +0x70
+        m_StridName = 0;          // +0x68
+        m_IDsInfo = 0;            // +0x6c
+        m_Visit = 0;              // +0x64
+        m_NavMapScale = 1.0f;     // +0x90
+        // +0x74 (pos) is not written by retail's construction; LoadUniverseINI gives the stack
+        // CSystem the previous block's position (UniverseLoadCarry).
     }
 
     // FUN_0633aee0
-    SYSTEM::~SYSTEM()
+    CSystem::~CSystem()
     {
-        if (Spatial != nullptr)
+        if (m_Spatial != nullptr)
         {
-            FreeSpatial(Spatial);
-            Spatial = nullptr;
+            FreeSpatial(m_Spatial);
+            m_Spatial = nullptr;
         }
     }
 
     // Slot 0, 062969c0 (ICF-folded getter).
-    unsigned SYSTEM::GetId() const
+    unsigned CSystem::GetID() const
     {
-        return NicknameId;
+        return m_NicknameID;
     }
 
     // Slot 1, 0633afa0: a this-adjusting thunk.
-    TString<64> const& SYSTEM::GetMsgIdPrefix() const
+    FixedString<64> const& CSystem::GetMsgIDPrefix() const
     {
-        return CommReferrable::GetMsgIdPrefix();
+        return CCommReferrable::GetMsgIDPrefix();
     }
 
     // Slot 2, 063390f0 (ICF-folded getter).
-    char const* SYSTEM::GetNickname() const
+    char const* CSystem::GetNickname() const
     {
-        return Nickname;
+        return m_Nickname;
     }
 
     // Slot 3, 0633aff0
-    int SYSTEM::GetStridName() const
+    int CSystem::GetStridName() const
     {
-        return StridName;
+        return m_StridName;
     }
 
     // Slot 4, 0633b000
-    int SYSTEM::GetIdsInfo() const
+    int CSystem::GetIDsInfo() const
     {
-        return IdsInfo;
+        return m_IDsInfo;
     }
 
     // Slot 5, 0629ba60 (ICF-folded getter).
-    char const* SYSTEM::GetFile() const
+    char const* CSystem::GetFile() const
     {
-        return File;
+        return m_File;
     }
 
     // Slot 6, 0633b020
-    std::list<Universe::FSystemZone> const* SYSTEM::GetZones() const
+    std::list<Universe::SystemZone> const* CSystem::GetZones() const
     {
-        return &Zones;
+        return &m_Zones;
     }
 
-    ISpatialPartition* SYSTEM::BuildZoneTree() const
+    ISpatialPartition* CSystem::BuildZoneTree() const
     {
-        if (Spatial == nullptr)
+        if (m_Spatial == nullptr)
         {
-            Spatial = NewSpatial("BSP");
-            std::list<Universe::FSystemZone>::const_iterator It = Zones.begin();
-            std::list<Universe::FSystemZone>::const_iterator End = Zones.end();
-            for (; It != End; ++It)
+            m_Spatial = NewSpatial("BSP");
+            std::list<Universe::SystemZone>::const_iterator it = m_Zones.begin();
+            std::list<Universe::SystemZone>::const_iterator end = m_Zones.end();
+            for (; it != end; ++it)
             {
-                Universe::IZone const* Zone = It->Zone;
-                FSpatialEntry Entry;
-                Entry.Radius = Zone->GetRadius();               // radius first, as retail
-                Entry.Position = Zone->GetPos();
-                Entry.Object = const_cast<Universe::IZone*>(Zone);
-                SpatialAddObject(Spatial, &Entry);
+                Universe::IZone const* zone = it->zone;
+                SpatialEntry entry;
+                entry.radius = zone->GetRadius();               // radius first, as retail
+                entry.position = zone->GetPos();
+                entry.object = const_cast<Universe::IZone*>(zone);
+                SpatialAddObject(m_Spatial, &entry);
             }
         }
-        return Spatial;
+        return m_Spatial;
     }
 
     // Slot 7, 0633b030: build the zone tree on first use and return it.
-    ISpatialPartition* SYSTEM::GetZoneTree() const
+    ISpatialPartition* CSystem::GetZoneTree() const
     {
         return BuildZoneTree();
     }
@@ -141,251 +141,251 @@ namespace CmnUniverse
     // Slot 8, 0633b0c0: property flags at a sphere. Zones whose flags carry any of 0x7fc0 are
     // exclusive -- only the smallest-radius one of them counts (ties keep the first); all other
     // zones' flags are OR-ed together.
-    unsigned SYSTEM::GetSphereProperties(Geometry::Sphere const* Query) const
+    unsigned CSystem::GetSphereProperties(Geometry::Sphere const* query) const
     {
-        ISpatialPartition* Tree = BuildZoneTree();
-        FSpatialQueryResult Result;
-        Result.Capacity = 0x800;
-        Result.Count = 0;
-        SpatialFill(Tree, Query, &Result);
+        ISpatialPartition* tree = BuildZoneTree();
+        SpatialQueryResult result;
+        result.capacity = 0x800;
+        result.count = 0;
+        SpatialFill(tree, query, &result);
 
-        unsigned Combined = 0;
-        unsigned ExclusiveFlags = 0;
-        float ExclusiveRadius = 0.0f;              // only read once ExclusiveFlags != 0
-        unsigned Index = 0;
-        for (; Index < Result.Count; ++Index)
+        unsigned combined = 0;
+        unsigned exclusiveFlags = 0;
+        float exclusiveRadius = 0.0f;              // only read once ExclusiveFlags != 0
+        unsigned index = 0;
+        for (; index < result.count; ++index)
         {
-            Universe::IZone const* Zone = static_cast<Universe::IZone const*>(Result.Items[Index]);
-            if (SphereCull(*Query, Zone))
+            Universe::IZone const* zone = static_cast<Universe::IZone const*>(result.items[index]);
+            if (SphereCull(*query, zone))
                 continue;
-            unsigned Flags = Zone->GetProperties();
-            if ((Flags & Universe::kZonePropObjectZone) == 0)
+            unsigned flags = zone->GetProperties();
+            if ((flags & Universe::ZONE_PROP_OBJECT_ZONE) == 0)
             {
-                Combined |= Flags;
+                combined |= flags;
                 continue;
             }
-            if (ExclusiveFlags == 0)
+            if (exclusiveFlags == 0)
             {
-                ExclusiveFlags = Flags;
-                ExclusiveRadius = Zone->GetRadius();
+                exclusiveFlags = flags;
+                exclusiveRadius = zone->GetRadius();
             }
-            else if (Zone->GetRadius() < ExclusiveRadius)
+            else if (zone->GetRadius() < exclusiveRadius)
             {
-                ExclusiveFlags = Flags;
-                ExclusiveRadius = Zone->GetRadius();
+                exclusiveFlags = flags;
+                exclusiveRadius = zone->GetRadius();
             }
         }
-        return Combined | ExclusiveFlags;
+        return combined | exclusiveFlags;
     }
 
     // Slot 9, 0633b230
-    unsigned SYSTEM::GetNestedProperties(Geometry::Sphere const* Query) const
+    unsigned CSystem::GetNestedProperties(Geometry::Sphere const* query) const
     {
-        ISpatialPartition* Tree = BuildZoneTree();
-        FSpatialQueryResult Result;
-        Result.Capacity = 0x800;
-        Result.Count = 0;
-        SpatialFill(Tree, Query, &Result);
+        ISpatialPartition* tree = BuildZoneTree();
+        SpatialQueryResult result;
+        result.capacity = 0x800;
+        result.count = 0;
+        SpatialFill(tree, query, &result);
 
-        unsigned Combined = 0;
-        unsigned Index = 0;
-        for (; Index < Result.Count; ++Index)
+        unsigned combined = 0;
+        unsigned index = 0;
+        for (; index < result.count; ++index)
         {
-            Universe::IZone const* Zone = static_cast<Universe::IZone const*>(Result.Items[Index]);
-            if (!SphereCull(*Query, Zone))
-                Combined |= Zone->GetProperties();
+            Universe::IZone const* zone = static_cast<Universe::IZone const*>(result.items[index]);
+            if (!SphereCull(*query, zone))
+                combined |= zone->GetProperties();
         }
-        return Combined;
+        return combined;
     }
 
     // Slot 10, 0633b350: the smallest-radius zone containing Point.
-    Universe::IZone const* SYSTEM::GetSmallestZoneAt(Vector const* Point) const
+    Universe::IZone const* CSystem::GetSmallestZoneAt(Vector const* point) const
     {
         BuildZoneTree();
-        if (Spatial == nullptr)
+        if (m_Spatial == nullptr)
             return nullptr;
 
-        Geometry::Sphere Query;
-        Query.Center = *Point;
-        Query.Radius = 0.1f;
-        FSpatialQueryResult Result;
-        Result.Capacity = 0x800;
-        Result.Count = 0;
-        if (SpatialFill(Spatial, &Query, &Result) == 0)
+        Geometry::Sphere query;
+        query.center = *point;
+        query.radius = 0.1f;
+        SpatialQueryResult result;
+        result.capacity = 0x800;
+        result.count = 0;
+        if (SpatialFill(m_Spatial, &query, &result) == 0)
             return nullptr;
 
-        Universe::IZone const* Best = nullptr;
-        float BestRadius = kNoZoneRadius;
-        unsigned Index = 0;
-        for (; Index < Result.Count; ++Index)
+        Universe::IZone const* best = nullptr;
+        float bestRadius = NO_ZONE_RADIUS;
+        unsigned index = 0;
+        for (; index < result.count; ++index)
         {
-            Universe::IZone const* Zone = static_cast<Universe::IZone const*>(Result.Items[Index]);
-            if (!Zone->InZone(*Point, 0.0f))
+            Universe::IZone const* zone = static_cast<Universe::IZone const*>(result.items[index]);
+            if (!zone->InZone(*point, 0.0f))
                 continue;
-            float Radius = Zone->GetRadius();
-            if (Radius < BestRadius)
+            float radius = zone->GetRadius();
+            if (radius < bestRadius)
             {
-                BestRadius = Radius;
-                Best = Zone;
+                bestRadius = radius;
+                best = zone;
             }
         }
-        return Best;
+        return best;
     }
 
     // Slot 11, 0633b4b0: as slot 10 for physical zones; the radius test comes before the
     // containment test.
-    Universe::IZone const* SYSTEM::GetSmallestPhysicalZoneAt(Vector const* Point) const
+    Universe::IZone const* CSystem::GetSmallestPhysicalZoneAt(Vector const* point) const
     {
-        Universe::IZone const* Best = nullptr;
-        float BestRadius = kNoZoneRadius;
+        Universe::IZone const* best = nullptr;
+        float bestRadius = NO_ZONE_RADIUS;
         BuildZoneTree();
-        if (Spatial == nullptr)
-            return Best;
+        if (m_Spatial == nullptr)
+            return best;
 
-        Geometry::Sphere Query;
-        Query.Center = *Point;
-        Query.Radius = 0.1f;
-        FSpatialQueryResult Result;
-        Result.Capacity = 0x800;
-        Result.Count = 0;
-        if (SpatialFill(Spatial, &Query, &Result) == 0)
-            return Best;
+        Geometry::Sphere query;
+        query.center = *point;
+        query.radius = 0.1f;
+        SpatialQueryResult result;
+        result.capacity = 0x800;
+        result.count = 0;
+        if (SpatialFill(m_Spatial, &query, &result) == 0)
+            return best;
 
-        unsigned Index = 0;
-        for (; Index < Result.Count; ++Index)
+        unsigned index = 0;
+        for (; index < result.count; ++index)
         {
-            Universe::IZone const* Zone = static_cast<Universe::IZone const*>(Result.Items[Index]);
-            if (!Zone->HasPhysicalEffect())
+            Universe::IZone const* zone = static_cast<Universe::IZone const*>(result.items[index]);
+            if (!zone->HasPhysicalEffect())
                 continue;
-            float Radius = Zone->GetRadius();
-            if (!(Radius < BestRadius))
+            float radius = zone->GetRadius();
+            if (!(radius < bestRadius))
                 continue;
-            if (Zone->InZone(*Point, 0.0f))
+            if (zone->InZone(*point, 0.0f))
             {
-                Best = Zone;
-                BestRadius = Radius;
+                best = zone;
+                bestRadius = radius;
             }
         }
-        return Best;
+        return best;
     }
 
     // Slot 12, 0633b620: as slot 11 with a property filter and a query radius of 1.0f.
-    Universe::IZone const* SYSTEM::GetSmallestZoneWithPropertiesAt(Vector const* Point, unsigned Mask) const
+    Universe::IZone const* CSystem::GetSmallestZoneWithPropertiesAt(Vector const* point, unsigned mask) const
     {
-        Universe::IZone const* Best = nullptr;
-        float BestRadius = kNoZoneRadius;
+        Universe::IZone const* best = nullptr;
+        float bestRadius = NO_ZONE_RADIUS;
         BuildZoneTree();
-        if (Spatial == nullptr)
-            return Best;
+        if (m_Spatial == nullptr)
+            return best;
 
-        Geometry::Sphere Query;
-        Query.Center = *Point;
-        Query.Radius = 1.0f;
-        FSpatialQueryResult Result;
-        Result.Capacity = 0x800;
-        Result.Count = 0;
-        if (SpatialFill(Spatial, &Query, &Result) == 0)
-            return Best;
+        Geometry::Sphere query;
+        query.center = *point;
+        query.radius = 1.0f;
+        SpatialQueryResult result;
+        result.capacity = 0x800;
+        result.count = 0;
+        if (SpatialFill(m_Spatial, &query, &result) == 0)
+            return best;
 
-        unsigned Index = 0;
-        for (; Index < Result.Count; ++Index)
+        unsigned index = 0;
+        for (; index < result.count; ++index)
         {
-            Universe::IZone const* Zone = static_cast<Universe::IZone const*>(Result.Items[Index]);
-            if ((Mask & Zone->GetProperties()) == 0)
+            Universe::IZone const* zone = static_cast<Universe::IZone const*>(result.items[index]);
+            if ((mask & zone->GetProperties()) == 0)
                 continue;
-            float Radius = Zone->GetRadius();
-            if (!(Radius < BestRadius))
+            float radius = zone->GetRadius();
+            if (!(radius < bestRadius))
                 continue;
-            if (Zone->InZone(*Point, 0.0f))
+            if (zone->InZone(*point, 0.0f))
             {
-                Best = Zone;
-                BestRadius = Radius;
+                best = zone;
+                bestRadius = radius;
             }
         }
-        return Best;
+        return best;
     }
 
     // Slot 13, 0633b790
-    int SYSTEM::GetConnectionCount() const
+    int CSystem::GetConnectionCount() const
     {
-        return (int)Connections.size();
+        return (int)m_Connections.size();
     }
 
     // Slot 14, 0633b7b0. Retail returns false on every path, even after the copy (XOR AL,AL);
     // the port returns true when it copied, as GetSystemObject does. No caller in the game
     // reads the result.
-    bool SYSTEM::GetConnection(unsigned Index, Universe::FSystemConnection* Out) const
+    bool CSystem::GetConnection(unsigned index, Universe::SystemConnection* out) const
     {
-        if (Index >= Connections.size())
+        if (index >= m_Connections.size())
             return false;
-        *Out = Connections[Index];
+        *out = m_Connections[index];
         return true;
     }
 
     // Slot 15, 0633b7f0: reloads the shared object pool unless it already holds this system.
-    int SYSTEM::GetObjectCount() const
+    int CSystem::GetObjectCount() const
     {
-        if (this != GSystemObjectPoolOwner)
+        if (this != g_SystemObjectPoolOwner)
         {
-            LoadSystemObjectPool(File);
-            GSystemObjectPoolOwner = this;
+            LoadSystemObjectPool(m_File);
+            g_SystemObjectPoolOwner = this;
         }
-        return (int)GSystemObjectPool.size();
+        return (int)g_SystemObjectPool.size();
     }
 
     // Slot 16, 0633b840. Slot 15 is called through the vtable, so it reloads the pool when
     // needed.
-    bool SYSTEM::GetSystemObject(unsigned Index, Universe::FSystemObject* Out) const
+    bool CSystem::GetSystemObject(unsigned index, Universe::SystemObject* out) const
     {
-        if (Index >= (unsigned)GetObjectCount())
+        if (index >= (unsigned)GetObjectCount())
             return false;
-        if (Index >= GSystemObjectPool.size())
+        if (index >= g_SystemObjectPool.size())
             return false;
 
-        Universe::FSystemObject const& Src = GSystemObjectPool[Index];
-        Out->Nickname = Src.Nickname.Data;
-        Out->Pos = Src.Pos;
-        Out->ArchetypeId = Src.ArchetypeId;
-        Out->IdsName = Src.IdsName;
-        Out->IdsInfo = Src.IdsInfo;
-        Out->Reputation = Src.Reputation.Data;
-        Out->DockWith = Src.DockWith;
-        Out->Goto = Src.Goto;
-        Out->BaseId = Src.BaseId;
-        Out->NextRing = Src.NextRing.Data;
-        Out->PrevRing = Src.PrevRing.Data;
-        Out->Visit = Src.Visit;
+        Universe::SystemObject const& src = g_SystemObjectPool[index];
+        out->nickname = src.nickname.data;
+        out->pos = src.pos;
+        out->archetypeID = src.archetypeID;
+        out->idsName = src.idsName;
+        out->idsInfo = src.idsInfo;
+        out->reputation = src.reputation.data;
+        out->dockWith = src.dockWith;
+        out->gotoValue = src.gotoValue;
+        out->baseID = src.baseID;
+        out->nextRing = src.nextRing.data;
+        out->prevRing = src.prevRing.data;
+        out->visit = src.visit;
         return true;
     }
 
     // Slot 17, 0633b010
-    Vector const* SYSTEM::GetPos() const
+    Vector const* CSystem::GetPos() const
     {
-        return &Pos;
+        return &m_Pos;
     }
 
     // Slot 18, 0633afb0
-    unsigned char SYSTEM::GetVisit() const
+    unsigned char CSystem::GetVisit() const
     {
-        return Visit;
+        return m_Visit;
     }
 
     // Slot 19, 0633afe0
-    void SYSTEM::SetVisit(unsigned char NewVisit)
+    void CSystem::SetVisit(unsigned char newVisit)
     {
-        Visit = NewVisit;
+        m_Visit = newVisit;
     }
 
     // Slot 20, 0633afc0
-    float SYSTEM::GetNavMapScale() const
+    float CSystem::GetNavMapScale() const
     {
-        return NavMapScale;
+        return m_NavMapScale;
     }
 
     // Slot 21, 0633afd0
-    unsigned SYSTEM::GetSpaceMusic() const
+    unsigned CSystem::GetSpaceMusic() const
     {
-        return SpaceMusicId;
+        return m_SpaceMusicID;
     }
 }
 

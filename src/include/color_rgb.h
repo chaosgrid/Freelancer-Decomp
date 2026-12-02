@@ -1,4 +1,4 @@
-// FColorRGB: a colour as three floats, red, green and blue.
+// ColorRGB: a colour as three floats, red, green and blue.
 //
 // The retail code keeps colours as three consecutive floats and has left no name for a type; this
 // one is laid out the same way (12 bytes), so that the code can say Color.r instead of Color[0].
@@ -9,7 +9,7 @@
 
 #pragma once
 
-struct FColorRGB
+struct ColorRGB
 {
     float r;
     float g;

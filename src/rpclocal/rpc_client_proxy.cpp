@@ -21,7 +21,7 @@
 #include <intrin.h>     // _ReturnAddress, the SENDCOMM frame image
 
 // The outgoing half of the server -> client direction. Retail Server.dll does
-// LoadLibraryA(SStartupInfo.ModulePath) + GetProcAddress("GetClientInterface") and gets THIS
+// LoadLibraryA(SStartupInfo.modulePath) + GetProcAddress("GetClientInterface") and gets THIS
 // object, because IServerImpl::Startup (0x06d8f1e0) overwrote the first 0x104 bytes of the
 // SStartupInfo copy it forwards with rpclocal's own module path. The caller's original path
 // (freelancer.exe) is kept in g_CallerModulePath, and Startup (slot 10) loads that one to reach
@@ -89,7 +89,7 @@ static HMODULE g_RealClientModule = nullptr;
 // only by Update (FUN_06d88280's answer once connected), read by Update and PushToClient.
 // Never cleared: after IServerImpl::Shutdown freed the object it dangles, as in retail (see
 // g_RPCConnection in rpc_transport.h).
-static CRPCConnection* g_ClientConnection = nullptr;
+static RPCConnection* g_ClientConnection = nullptr;
 
 // ===========================================================================
 // CLocalClientProxy -- retail .data:Client, one object with two vtables (IClient at +0x00,
@@ -161,43 +161,43 @@ public:
     }
 
     // +0x000  0x06d8b310  ch1 op 0x02  FLPACKET_COMMON_FIREWEAPON
-    void SendCommonFireWeapon(unsigned int clientID, const XFireWeaponInfo& info) override {
+    void SendCommonFireWeapon(unsigned int clientID, const FireWeaponInfo& info) override {
         const unsigned int args[2] = { clientID, RPCArgAddress(info) };
         SendPacket(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_FIREWEAPON), args, 2);
     }
 
     // +0x004  0x06d8bbb0  ch1 op 0x08  FLPACKET_COMMON_ACTIVATEEQUIP
-    void SendCommonActivateEquip(unsigned int clientID, const XActivateEquip& info) override {
+    void SendCommonActivateEquip(unsigned int clientID, const ActivateEquipInfo& info) override {
         const unsigned int args[2] = { clientID, RPCArgAddress(info) };
         SendPacket(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_ACTIVATEEQUIP), args, 2);
     }
 
     // +0x008  0x06d8bc10  ch1 op 0x0e  FLPACKET_COMMON_ACTIVATECRUISE
-    void SendCommonActivateCruise(unsigned int clientID, const XActivateCruise& info) override {
+    void SendCommonActivateCruise(unsigned int clientID, const ActivateCruiseInfo& info) override {
         const unsigned int args[2] = { clientID, RPCArgAddress(info) };
         SendPacket(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_ACTIVATECRUISE), args, 2);
     }
 
     // +0x00c  0x06d8bc60  ch1 op 0x15  FLPACKET_COMMON_ACTIVATETHRUSTERS
-    void SendCommonActivateThrusters(unsigned int clientID, const XActivateThrusters& info) override {
+    void SendCommonActivateThrusters(unsigned int clientID, const ActivateThrustersInfo& info) override {
         const unsigned int args[2] = { clientID, RPCArgAddress(info) };
         SendPacket(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_ACTIVATETHRUSTERS), args, 2);
     }
 
     // +0x010  0x06d8bd50  ch1 op 0x04  FLPACKET_COMMON_SETTARGET
-    void SendCommonSetTarget(unsigned int clientID, const XSetTarget& info) override {
+    void SendCommonSetTarget(unsigned int clientID, const SetTargetInfo& info) override {
         const unsigned int args[2] = { clientID, RPCArgAddress(info) };
         SendPacket(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_SETTARGET), args, 2);
     }
 
     // +0x014  0x06d8be10  ch1 op 0x1d  FLPACKET_COMMON_TRACTOROBJECTS
-    void SendCommonTractorObjects(unsigned int clientID, const XTractorObjects& info) override {
+    void SendCommonTractorObjects(unsigned int clientID, const TractorObjectsInfo& info) override {
         const unsigned int args[2] = { clientID, RPCArgAddress(info) };
         SendPacket(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_TRACTOROBJECTS), args, 2);
     }
 
     // +0x018  0x06d8bcb0  ch1 op 0x0f  FLPACKET_COMMON_GOTRADELANE
-    void SendCommonGoTradeLane(unsigned int clientID, const XGoTradelane& info) override {
+    void SendCommonGoTradeLane(unsigned int clientID, const GoTradelaneInfo& info) override {
         const unsigned int args[2] = { clientID, RPCArgAddress(info) };
         SendPacket(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_GOTRADELANE), args, 2);
     }
@@ -210,7 +210,7 @@ public:
     }
 
     // +0x020  0x06d8bdb0  ch1 op 0x14  FLPACKET_COMMON_JETTISONCARGO
-    void SendCommonJettisonCargo(unsigned int clientID, const XJettisonCargo& info) override {
+    void SendCommonJettisonCargo(unsigned int clientID, const JettisonCargoInfo& info) override {
         const unsigned int args[2] = { clientID, RPCArgAddress(info) };
         SendPacket(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_JETTISONCARGO), args, 2);
     }
@@ -280,7 +280,7 @@ public:
     }
 
     // +0x034  0x06d89890  ch2 op 0x03  FLPACKET_SERVER_CHARACTERINFO
-    void SendServerCharacterInfo(unsigned int clientID, const CCharacterSet& characters) override {
+    void SendServerCharacterInfo(unsigned int clientID, const CharacterSet& characters) override {
         const unsigned int args[2] = { clientID, RPCArgAddress(characters) };
         SendPacket(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_CHARACTERINFO), args, 2);
     }
@@ -537,19 +537,19 @@ public:
     }
 
     // +0x0c0  0x06d8aae0  ch2 op 0x28  FLPACKET_SERVER_CREATELOOT
-    void SendServerCreateLoot(unsigned int clientID, const FServerCreateLootRequest& info) override {
+    void SendServerCreateLoot(unsigned int clientID, const ServerCreateLootRequest& info) override {
         const unsigned int args[2] = { clientID, RPCArgAddress(info) };
         SendPacket(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_CREATELOOT), args, 2);
     }
 
     // +0x0c4  0x06d8a180  ch2 op 0x2c  FLPACKET_SERVER_CREATEMINE
-    void SendServerCreateMine(unsigned int clientID, const FServerCreateProjectileInfo& info) override {
+    void SendServerCreateMine(unsigned int clientID, const ServerCreateProjectileInfo& info) override {
         const unsigned int args[2] = { clientID, RPCArgAddress(info) };
         SendPacket(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_CREATEMINE), args, 2);
     }
 
     // +0x0c8  0x06d8a730  ch2 op 0x37  FLPACKET_SERVER_CREATEGUIDED
-    void SendServerCreateGuided(const unsigned int& clientID, const FServerCreateGuidedInfo& info) override {
+    void SendServerCreateGuided(const unsigned int& clientID, const ServerCreateGuidedInfo& info) override {
         const unsigned int args[2] = { RPCArgAddress(clientID), RPCArgAddress(info) };
         SendPacketClientRef(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_CREATEGUIDED), args, 2);
     }
@@ -557,13 +557,13 @@ public:
     // +0x0cc  0x06d8a270  ch2 op 0x2d  FLPACKET_SERVER_CREATECOUNTER
     // clientID by reference (06d8a34a).
     void SendServerCreateCounter(const unsigned int& clientID,
-                                 const FServerCreateProjectileInfo& info) override {
+                                 const ServerCreateProjectileInfo& info) override {
         const unsigned int args[2] = { RPCArgAddress(clientID), RPCArgAddress(info) };
         SendPacketClientRef(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_CREATECOUNTER), args, 2);
     }
 
     // +0x0d0  0x06d8a360  ch2 op 0x31  FLPACKET_SERVER_EXPLODEASTEROIDMINE
-    void SendServerExplodeAsteroidMine(unsigned int clientID, const FMineExplosion& info) override {
+    void SendServerExplodeAsteroidMine(unsigned int clientID, const MineExplosion& info) override {
         const unsigned int args[2] = { clientID, RPCArgAddress(info) };
         SendPacket(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_EXPLODEASTEROIDMINE), args, 2);
     }
@@ -767,7 +767,7 @@ public:
     }
 
     // +0x144  0x06d8a3c0  ch2 op 0x4d  FLPACKET_SERVER_LOADHINT
-    void SendServerLoadHint(const unsigned int& clientID, BaseHint* hint) override {
+    void SendServerLoadHint(const unsigned int& clientID, CBaseHint* hint) override {
         const unsigned int args[2] = { RPCArgAddress(clientID), RPCArgPointer(hint) };
         SendPacketClientRef(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_LOADHINT), args, 2);
     }
@@ -1069,11 +1069,11 @@ public:
     // targetID and senderID go to the payload whole; PushToClient gets targetID's low word --
     // the client id inside the CHAT_ID (06d8c4ed). rpclocal's PushToClient never reads it.
     // -----------------------------------------------------------------------
-    void SendCommonChatMsg(CHAT_ID targetID, CHAT_ID senderID, unsigned long size,
+    void SendCommonChatMsg(ChatID targetID, ChatID senderID, unsigned long size,
                            const void* data) override {
-        const unsigned int args[4] = { targetID.Id, senderID.Id, (unsigned int)size,
+        const unsigned int args[4] = { targetID.m_ID, senderID.m_ID, (unsigned int)size,
                                        RPCArgPointer(data) };
-        SendPacketEx(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_CHATMSG), (unsigned int)targetID.GetPlayerId(), args, 4);
+        SendPacketEx(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_CHATMSG), (unsigned int)targetID.GetPlayerID(), args, 4);
     }
 
 private:

@@ -27,181 +27,181 @@ namespace AlchemyImpl
         // Release /O2 reverses constant/field operands and x87 condition flags without this scope.
 #pragma optimize("", off)
 #pragma float_control(except, on, push)
-        __declspec(noinline) bool IsNonzeroParticleField(const float& Value)
+        __declspec(noinline) bool IsNonzeroParticleField(const float& value)
         {
-            return Value <= 0.0f ? Value < 0.0f : true;
+            return value <= 0.0f ? value < 0.0f : true;
         }
 
-        __declspec(noinline) bool IsNonunitParticleField(const float& Value)
+        __declspec(noinline) bool IsNonunitParticleField(const float& value)
         {
-            return Value <= 1.0f ? Value < 1.0f : true;
+            return value <= 1.0f ? value < 1.0f : true;
         }
 
         // Basic's unrounded scale uses signalling FCOMP before the zero-only return.
-        __declspec(noinline) bool IsZeroBasicScale(const double& Value)
+        __declspec(noinline) bool IsZeroBasicScale(const double& value)
         {
-            return Value <= 0.0 ? Value >= 0.0 : false;
+            return value <= 0.0 ? value >= 0.0 : false;
         }
 
         // Perp/Rect frame flips convert only one side through x87; UV words may be sNaN/subnormal.
-        __declspec(noinline) double LoadAppearanceScalar(const float& Value)
+        __declspec(noinline) double LoadAppearanceScalar(const float& value)
         {
-            return Value;
+            return value;
         }
 
-        // Preserve the cleared DeathEffect at the reciprocal's FP exception point.
-        __declspec(noinline) void InitializeParticleReciprocal(FParticleAppRecord& Record)
+        // Preserve the cleared deathEffect at the reciprocal's FP exception point.
+        __declspec(noinline) void InitializeParticleReciprocal(ParticleAppRecord& record)
         {
-            Record.DeathEffect = nullptr;
-            Record.Base.InvDuration = 1.0f / Record.Base.Duration;
+            record.deathEffect = nullptr;
+            record.base.invDuration = 1.0f / record.base.duration;
         }
 
-        __declspec(noinline) bool IsMeshParticleExpired(const FPooledParticle& Particle)
+        __declspec(noinline) bool IsMeshParticleExpired(const PooledParticle& particle)
         {
-            return Particle.Age > Particle.Duration;
+            return particle.age > particle.duration;
         }
 
         // FUN_06206c40 rounds all three velocity products before position additions.
-        __declspec(noinline) void MeshParticleStep(const FPooledParticle& Particle, float Dt, float* Out)
+        __declspec(noinline) void MeshParticleStep(const PooledParticle& particle, float dt, float* out)
         {
-            const double Z = (double)Dt * Particle.Vel.z;
-            const double Y = (double)Dt * Particle.Vel.y;
-            const double X = (double)Dt * Particle.Vel.x;
-            Out[0] = (float)X;
-            Out[1] = (float)Y;
-            Out[2] = (float)Z;
+            const double z = (double)dt * particle.vel.z;
+            const double y = (double)dt * particle.vel.y;
+            const double x = (double)dt * particle.vel.x;
+            out[0] = (float)x;
+            out[1] = (float)y;
+            out[2] = (float)z;
         }
 
         // FUN_06225000 merges zero-radius mesh points; retain each x87 float store.
-        __declspec(noinline) void MergeMeshBoundsPoint(float* Sphere, const float* Center)
+        __declspec(noinline) void MergeMeshBoundsPoint(float* sphere, const float* center)
         {
-            const double DifferenceZ = (double)Center[2] - Sphere[2];
-            const double DifferenceY = (double)Center[1] - Sphere[1];
-            const double DifferenceX = (double)Center[0] - Sphere[0];
-            float Difference[3];
-            Difference[0] = (float)DifferenceX;
-            Difference[1] = (float)DifferenceY;
-            Difference[2] = (float)DifferenceZ;
-            const double SquareY = (double)Difference[1] * Difference[1];
-            const double SquareZ = (double)Difference[2] * Difference[2];
-            const double SumYz = SquareY + SquareZ;
-            const double SquareX = (double)Difference[0] * Difference[0];
-            const float LengthSquared = (float)(SumYz + SquareX);
-            const std::int32_t LengthBits = BitCast<std::int32_t>(LengthSquared);
-            const std::uint32_t GuessBits = 0x5f3759df -
-                (std::uint32_t)(LengthBits >> 1);
-            const float Guess = BitCast<float>(GuessBits);
-            const double GuessSquared = (double)Guess * Guess;
-            const double InverseLength = (1.5 - ((GuessSquared * LengthSquared) * 0.5)) * Guess;
-            const double Distance = InverseLength * LengthSquared;
-            const float RoundedDistance = (float)Distance;
+            const double differenceZ = (double)center[2] - sphere[2];
+            const double differenceY = (double)center[1] - sphere[1];
+            const double differenceX = (double)center[0] - sphere[0];
+            float difference[3];
+            difference[0] = (float)differenceX;
+            difference[1] = (float)differenceY;
+            difference[2] = (float)differenceZ;
+            const double squareY = (double)difference[1] * difference[1];
+            const double squareZ = (double)difference[2] * difference[2];
+            const double sumYz = squareY + squareZ;
+            const double squareX = (double)difference[0] * difference[0];
+            const float lengthSquared = (float)(sumYz + squareX);
+            const std::int32_t lengthBits = BitCast<std::int32_t>(lengthSquared);
+            const std::uint32_t guessBits = 0x5f3759df -
+                (std::uint32_t)(lengthBits >> 1);
+            const float guess = BitCast<float>(guessBits);
+            const double guessSquared = (double)guess * guess;
+            const double inverseLength = (1.5 - ((guessSquared * lengthSquared) * 0.5)) * guess;
+            const double distance = inverseLength * lengthSquared;
+            const float roundedDistance = (float)distance;
             // Each test below takes its branch only for an ordered result.
-            if (Distance + Sphere[3] < 0.0)
+            if (distance + sphere[3] < 0.0)
             {
-                std::memcpy(Sphere, Center, sizeof(float) * 3);
-                Sphere[3] = 0.0f;
+                std::memcpy(sphere, center, sizeof(float) * 3);
+                sphere[3] = 0.0f;
                 return;
             }
-            if ((double)RoundedDistance + 0.0 < Sphere[3])
+            if ((double)roundedDistance + 0.0 < sphere[3])
                 return;
-            const float NewRadius = (float)(
-                ((0.0 + (double)Sphere[3]) + RoundedDistance) * 0.5);
-            if (!((double)RoundedDistance <= 1e-6))
+            const float newRadius = (float)(
+                ((0.0 + (double)sphere[3]) + roundedDistance) * 0.5);
+            if (!((double)roundedDistance <= 1e-6))
             {
-                const double InverseDistance = 1.0 / RoundedDistance;
-                Difference[0] = (float)(InverseDistance * Difference[0]);
-                Difference[1] = (float)(InverseDistance * Difference[1]);
-                Difference[2] = (float)(InverseDistance * Difference[2]);
-                const float Step = (float)((double)NewRadius - Sphere[3]);
-                const double StepZ = (double)Step * Difference[2];
-                const double StepY = (double)Step * Difference[1];
-                const double StepX = (double)Step * Difference[0];
-                float Offset[3];
-                Offset[0] = (float)StepX;
-                Offset[1] = (float)StepY;
-                Offset[2] = (float)StepZ;
-                Sphere[0] = (float)((double)Offset[0] + Sphere[0]);
-                Sphere[1] = (float)((double)Offset[1] + Sphere[1]);
-                Sphere[2] = (float)((double)Offset[2] + Sphere[2]);
+                const double inverseDistance = 1.0 / roundedDistance;
+                difference[0] = (float)(inverseDistance * difference[0]);
+                difference[1] = (float)(inverseDistance * difference[1]);
+                difference[2] = (float)(inverseDistance * difference[2]);
+                const float step = (float)((double)newRadius - sphere[3]);
+                const double stepZ = (double)step * difference[2];
+                const double stepY = (double)step * difference[1];
+                const double stepX = (double)step * difference[0];
+                float offset[3];
+                offset[0] = (float)stepX;
+                offset[1] = (float)stepY;
+                offset[2] = (float)stepZ;
+                sphere[0] = (float)((double)offset[0] + sphere[0]);
+                sphere[1] = (float)((double)offset[1] + sphere[1]);
+                sphere[2] = (float)((double)offset[2] + sphere[2]);
             }
-            Sphere[3] = NewRadius;
+            sphere[3] = newRadius;
         }
-        enum class EPerpRectBoundsDistance
+        enum class PerpRectBoundsDistance
         {
-            PerpUnroundedXyz,
-            RectRoundedYzx
+            PERP_UNROUNDED_XYZ,
+            RECT_ROUNDED_YZX
         };
 
         // Perp's distance (FUN_06206ad0) keeps the XYZ sum in double; Rect's inline
         // YZX sum is rounded to float.
-        __declspec(noinline) void MergePerpRectBoundsSphere(float* Sphere, const float* Center,
-            const float& Radius, EPerpRectBoundsDistance DistanceKind)
+        __declspec(noinline) void MergePerpRectBoundsSphere(float* sphere, const float* center,
+            const float& radius, PerpRectBoundsDistance distanceKind)
         {
-            const double DifferenceZ = (double)Center[2] - Sphere[2];
-            const double DifferenceY = (double)Center[1] - Sphere[1];
-            const double DifferenceX = (double)Center[0] - Sphere[0];
-            float Difference[3];
-            Difference[0] = (float)DifferenceX;
-            Difference[1] = (float)DifferenceY;
-            Difference[2] = (float)DifferenceZ;
-            double LengthSquared;
-            float RoundedLengthSquared;
-            if (DistanceKind == EPerpRectBoundsDistance::PerpUnroundedXyz)
+            const double differenceZ = (double)center[2] - sphere[2];
+            const double differenceY = (double)center[1] - sphere[1];
+            const double differenceX = (double)center[0] - sphere[0];
+            float difference[3];
+            difference[0] = (float)differenceX;
+            difference[1] = (float)differenceY;
+            difference[2] = (float)differenceZ;
+            double lengthSquared;
+            float roundedLengthSquared;
+            if (distanceKind == PerpRectBoundsDistance::PERP_UNROUNDED_XYZ)
             {
-                const double SquareX = (double)Difference[0] * Difference[0];
-                const double SquareY = (double)Difference[1] * Difference[1];
-                const double SumXy = SquareX + SquareY;
-                const double SquareZ = (double)Difference[2] * Difference[2];
-                LengthSquared = SumXy + SquareZ;
-                RoundedLengthSquared = (float)LengthSquared;
+                const double squareX = (double)difference[0] * difference[0];
+                const double squareY = (double)difference[1] * difference[1];
+                const double sumXy = squareX + squareY;
+                const double squareZ = (double)difference[2] * difference[2];
+                lengthSquared = sumXy + squareZ;
+                roundedLengthSquared = (float)lengthSquared;
             }
             else
             {
-                const double SquareY = (double)Difference[1] * Difference[1];
-                const double SquareZ = (double)Difference[2] * Difference[2];
-                const double SumYz = SquareY + SquareZ;
-                const double SquareX = (double)Difference[0] * Difference[0];
-                RoundedLengthSquared = (float)(SumYz + SquareX);
-                LengthSquared = RoundedLengthSquared;
+                const double squareY = (double)difference[1] * difference[1];
+                const double squareZ = (double)difference[2] * difference[2];
+                const double sumYz = squareY + squareZ;
+                const double squareX = (double)difference[0] * difference[0];
+                roundedLengthSquared = (float)(sumYz + squareX);
+                lengthSquared = roundedLengthSquared;
             }
-            const std::int32_t LengthBits = BitCast<std::int32_t>(RoundedLengthSquared);
-            const std::uint32_t GuessBits = 0x5f3759df -
-                (std::uint32_t)(LengthBits >> 1);
-            const float Guess = BitCast<float>(GuessBits);
-            const double GuessSquared = (double)Guess * Guess;
-            const double InverseLength = (1.5 - ((GuessSquared * LengthSquared) * 0.5)) * Guess;
-            const double Distance = InverseLength * LengthSquared;
-            const float RoundedDistance = (float)Distance;
+            const std::int32_t lengthBits = BitCast<std::int32_t>(roundedLengthSquared);
+            const std::uint32_t guessBits = 0x5f3759df -
+                (std::uint32_t)(lengthBits >> 1);
+            const float guess = BitCast<float>(guessBits);
+            const double guessSquared = (double)guess * guess;
+            const double inverseLength = (1.5 - ((guessSquared * lengthSquared) * 0.5)) * guess;
+            const double distance = inverseLength * lengthSquared;
+            const float roundedDistance = (float)distance;
             // Each test below takes its branch only for an ordered result.
-            if (Distance + Sphere[3] < Radius)
+            if (distance + sphere[3] < radius)
             {
-                std::memcpy(Sphere, Center, sizeof(float) * 3);
-                Sphere[3] = Radius;
+                std::memcpy(sphere, center, sizeof(float) * 3);
+                sphere[3] = radius;
                 return;
             }
-            if ((double)Radius + RoundedDistance < Sphere[3])
+            if ((double)radius + roundedDistance < sphere[3])
                 return;
-            const float NewRadius = (float)(
-                (((double)Radius + Sphere[3]) + RoundedDistance) * 0.5);
-            if (!((double)RoundedDistance <= 1e-6))
+            const float newRadius = (float)(
+                (((double)radius + sphere[3]) + roundedDistance) * 0.5);
+            if (!((double)roundedDistance <= 1e-6))
             {
-                const double InverseDistance = 1.0 / RoundedDistance;
-                Difference[0] = (float)(InverseDistance * Difference[0]);
-                Difference[1] = (float)(InverseDistance * Difference[1]);
-                Difference[2] = (float)(InverseDistance * Difference[2]);
-                const float Step = (float)((double)NewRadius - Sphere[3]);
-                const double StepZ = (double)Step * Difference[2];
-                const double StepY = (double)Step * Difference[1];
-                const double StepX = (double)Step * Difference[0];
-                float Offset[3];
-                Offset[0] = (float)StepX;
-                Offset[1] = (float)StepY;
-                Offset[2] = (float)StepZ;
-                Sphere[0] = (float)((double)Offset[0] + Sphere[0]);
-                Sphere[1] = (float)((double)Offset[1] + Sphere[1]);
-                Sphere[2] = (float)((double)Offset[2] + Sphere[2]);
+                const double inverseDistance = 1.0 / roundedDistance;
+                difference[0] = (float)(inverseDistance * difference[0]);
+                difference[1] = (float)(inverseDistance * difference[1]);
+                difference[2] = (float)(inverseDistance * difference[2]);
+                const float step = (float)((double)newRadius - sphere[3]);
+                const double stepZ = (double)step * difference[2];
+                const double stepY = (double)step * difference[1];
+                const double stepX = (double)step * difference[0];
+                float offset[3];
+                offset[0] = (float)stepX;
+                offset[1] = (float)stepY;
+                offset[2] = (float)stepZ;
+                sphere[0] = (float)((double)offset[0] + sphere[0]);
+                sphere[1] = (float)((double)offset[1] + sphere[1]);
+                sphere[2] = (float)((double)offset[2] + sphere[2]);
             }
-            Sphere[3] = NewRadius;
+            sphere[3] = newRadius;
         }
 #pragma float_control(pop)
 #pragma optimize("", on)
@@ -215,48 +215,48 @@ namespace AlchemyImpl
             return BitCast<float>(0x358637BEu);
         }
 
-        // Pipeline calls FxPerpAppearance::DrawOrEnqueue makes (FUN_06233170): SetTexture at
+        // Pipeline calls CFXPerpAppearance::DrawOrEnqueue makes (FUN_06233170): SetTexture at
         // vtable+0x108 and SetTransform at vtable+0x7c.
-        void CallRenderPipelineSetTexture(IRenderPipeline* Pipeline, int Stage, int Handle)
+        void CallRenderPipelineSetTexture(IRenderPipeline* pipeline, int stage, int handle)
         {
-            if (Pipeline == nullptr)
+            if (pipeline == nullptr)
                 return;
-            Pipeline->SetTextureStageTexture(
-                Stage, reinterpret_cast<void*>((ptrdiff_t)Handle));
+            pipeline->SetTextureStageTexture(
+                stage, reinterpret_cast<void*>((ptrdiff_t)handle));
         }
 
-        void CallRenderPipelineSetTransform(IRenderPipeline* Pipeline, const Transform* Xform)
+        void CallRenderPipelineSetTransform(IRenderPipeline* pipeline, const Transform* xform)
         {
-            if (Pipeline == nullptr || Xform == nullptr)
+            if (pipeline == nullptr || xform == nullptr)
                 return;
-            Pipeline->SetModelview(Xform);
+            pipeline->SetModelview(xform);
         }
 
         // {Pipeline, State, Saved} render-state saver of FUN_06206850 (stack +0x8/+0xc/+0x10):
         // the constructor is inlined there; the destructor is FUN_06208a20, reached both from
         // the normal exit and from the EH unwind.
-        struct FScopedRenderState
+        struct ScopedRenderState
         {
-            IRenderPipeline* Pipeline;
-            int State;
-            int Saved;
+            IRenderPipeline* pipeline;
+            int state;
+            int saved;
 
-            FScopedRenderState(IRenderPipeline* InPipeline, int InState)
-                : Pipeline(InPipeline), State(InState), Saved(0)
+            ScopedRenderState(IRenderPipeline* inPipeline, int inState)
+                : pipeline(inPipeline), state(inState), saved(0)
             {
-                CallGetRenderState(Pipeline, State, &Saved);
+                CallGetRenderState(pipeline, state, &saved);
             }
 
-            ~FScopedRenderState()
+            ~ScopedRenderState()
             {
-                CallSetRenderState(Pipeline, State, Saved);
+                CallSetRenderState(pipeline, state, saved);
             }
 
-            FScopedRenderState(const FScopedRenderState&) = delete;
-            FScopedRenderState& operator=(const FScopedRenderState&) = delete;
+            ScopedRenderState(const ScopedRenderState&) = delete;
+            ScopedRenderState& operator=(const ScopedRenderState&) = delete;
         };
 
-        // ---- FxBasicAppearance fill helpers (FUN_06216550 / FUN_06216f20) ----
+        // ---- CFXBasicAppearance fill helpers (FUN_06216550 / FUN_06216f20) ----
 
         // 0x3d088880 (DAT_0624cdd8, ~1/30): the streak's backward shift per unit of
         // camera-space speed along the screen axis.
@@ -273,75 +273,75 @@ namespace AlchemyImpl
 
         // Math engine vt+0x28 TransformXform, the call both fills make for a point through the
         // lazily cached engine DAT_06257a28.
-        void CameraSpacePoint(const Transform* ViewWorld, const float* Point, float* Out)
+        void CameraSpacePoint(const Transform* viewWorld, const float* point, float* out)
         {
-            Acquire3DMath()->TransformXform(*reinterpret_cast<Vector*>(Out),
-                                            *ViewWorld,
-                                            *reinterpret_cast<const Vector*>(Point));
+            Acquire3DMath()->TransformXform(*reinterpret_cast<Vector*>(out),
+                                            *viewWorld,
+                                            *reinterpret_cast<const Vector*>(point));
         }
 
         // Frame block {texture, U0, V0, U1, V1}: descriptor flag 0x1000 swaps U0/U1, 0x2000
         // swaps V0/V1 (in both the quad and the triangle fill).
-        void FlipBasicAppearanceFrame(unsigned long Flags, float* FrameBlock)
+        void FlipBasicAppearanceFrame(unsigned long flags, float* frameBlock)
         {
-            if ((Flags & kAppFlagFlipTexU) != 0)
+            if ((flags & APP_FLAG_FLIP_TEX_U) != 0)
             {
-                std::uint32_t Previous;
-                std::memcpy(&Previous, &FrameBlock[3], sizeof(Previous));
-                FrameBlock[3] = static_cast<float>(LoadAppearanceScalar(FrameBlock[1]));
-                std::memcpy(&FrameBlock[1], &Previous, sizeof(Previous));
+                std::uint32_t previous;
+                std::memcpy(&previous, &frameBlock[3], sizeof(previous));
+                frameBlock[3] = static_cast<float>(LoadAppearanceScalar(frameBlock[1]));
+                std::memcpy(&frameBlock[1], &previous, sizeof(previous));
             }
-            if ((Flags & kAppFlagFlipTexV) == 0)
+            if ((flags & APP_FLAG_FLIP_TEX_V) == 0)
                 return;
 
-            std::uint32_t Previous;
-            std::memcpy(&Previous, &FrameBlock[4], sizeof(Previous));
-            FrameBlock[4] = static_cast<float>(LoadAppearanceScalar(FrameBlock[2]));
-            std::memcpy(&FrameBlock[2], &Previous, sizeof(Previous));
+            std::uint32_t previous;
+            std::memcpy(&previous, &frameBlock[4], sizeof(previous));
+            frameBlock[4] = static_cast<float>(LoadAppearanceScalar(frameBlock[2]));
+            std::memcpy(&frameBlock[2], &previous, sizeof(previous));
         }
 
         // FUN_06216f20's per-corner UV table: flag 1 selects
         // DAT_06255cc4.. (U 0,0,1  V 1,0,1), otherwise DAT_06255cdc.. (U 0.5,0,1  V 0,1,1).
-        void LoadTriangleUvTable(unsigned long Flags, float* TriU, float* TriV)
+        void LoadTriangleUVTable(unsigned long flags, float* triU, float* triV)
         {
-            if ((Flags & 1) != 0)
+            if ((flags & 1) != 0)
             {
-                TriU[0] = 0.0f;
-                TriU[1] = 0.0f;
-                TriU[2] = 1.0f;
-                TriV[0] = 1.0f;
-                TriV[1] = 0.0f;
-                TriV[2] = 1.0f;
+                triU[0] = 0.0f;
+                triU[1] = 0.0f;
+                triU[2] = 1.0f;
+                triV[0] = 1.0f;
+                triV[1] = 0.0f;
+                triV[2] = 1.0f;
             }
             else
             {
-                TriU[0] = 0.5f;
-                TriU[1] = 0.0f;
-                TriU[2] = 1.0f;
-                TriV[0] = 0.0f;
-                TriV[1] = 1.0f;
-                TriV[2] = 1.0f;
+                triU[0] = 0.5f;
+                triU[1] = 0.0f;
+                triU[2] = 1.0f;
+                triV[0] = 0.0f;
+                triV[1] = 1.0f;
+                triV[2] = 1.0f;
             }
         }
 
         // Table into the frame rect.
-        void MapTriangleUvTable(const float* FrameBlock, float* TriU, float* TriV,
-                                bool bInitial, bool bMap = true)
+        void MapTriangleUVTable(const float* frameBlock, float* triU, float* triV,
+                                bool initial, bool map = true)
         {
-            const volatile double SpanU = (double)FrameBlock[3] - FrameBlock[1];
-            const double SpanVUnrounded = (double)FrameBlock[4] - FrameBlock[2];
+            const volatile double spanU = (double)frameBlock[3] - frameBlock[1];
+            const double spanVUnrounded = (double)frameBlock[4] - frameBlock[2];
             // The initial pass stores the V span as float; the per-frame pass keeps it wide.
-            const volatile float InitialSpanV = bInitial ? (float)SpanVUnrounded : 0.0f;
-            const double SpanV = bInitial ?
-                (double)InitialSpanV : SpanVUnrounded;
-            if (!bMap)
+            const volatile float initialSpanV = initial ? (float)spanVUnrounded : 0.0f;
+            const double spanV = initial ?
+                (double)initialSpanV : spanVUnrounded;
+            if (!map)
                 return;
-            for (int Corner = 0; Corner < 3; ++Corner)
-                TriU[Corner] = (float)(TriU[Corner] * SpanU + FrameBlock[1]);
-            for (int Corner = 0; Corner < 3; ++Corner)
+            for (int corner = 0; corner < 3; ++corner)
+                triU[corner] = (float)(triU[corner] * spanU + frameBlock[1]);
+            for (int corner = 0; corner < 3; ++corner)
             {
-                TriV[Corner] = (float)(
-                    (double)TriV[Corner] * SpanV + FrameBlock[2]);
+                triV[corner] = (float)(
+                    (double)triV[corner] * spanV + frameBlock[2]);
             }
         }
 
@@ -354,74 +354,74 @@ namespace AlchemyImpl
         // Quad indices as the list classes inline them: (I3,I2,I1) (I1,I2,I0), skipped when
         // IndexCount + 5 > requested; the primitive counter (+0xc) += 2 -- FUN_06208b50 with
         // the order reversed.
-        void StoreQuadIndices(FAlDrawContext& Context, unsigned short I0, unsigned short I1,
-                              unsigned short I2, unsigned short I3)
+        void StoreQuadIndices(AlDrawContext& context, unsigned short i0, unsigned short i1,
+                              unsigned short i2, unsigned short i3)
         {
-            AlSubmitQuadIndices(Context, I3, I2, I1, I0);
+            AlSubmitQuadIndices(context, i3, i2, i1, i0);
         }
 
         // Triangle indices: (I2,I1,I0), skipped when IndexCount + 2 > requested; +0xc += 1 --
         // FUN_06208b00 with the order reversed.
-        void StoreTriangleIndices(FAlDrawContext& Context, unsigned short I0, unsigned short I1,
-                                  unsigned short I2)
+        void StoreTriangleIndices(AlDrawContext& context, unsigned short i0, unsigned short i1,
+                                  unsigned short i2)
         {
-            AlSubmitTriangleIndices(Context, I2, I1, I0);
+            AlSubmitTriangleIndices(context, i2, i1, i0);
         }
 
         // FUN_06208b00 / the beam's inline triangle stores: indices (A, B, C) in that order.
-        void StoreBeamTriangle(unsigned short A, unsigned short B, unsigned short C)
+        void StoreBeamTriangle(unsigned short a, unsigned short b, unsigned short c)
         {
-            AlSubmitTriangleIndices(G_BeamDrawContext, A, B, C);
+            AlSubmitTriangleIndices(g_BeamDrawContext, a, b, c);
         }
 
         // FUN_06208b50 on the beam context: indices (A, B, C, C, B, D).
-        void StoreBeamQuad(unsigned short A, unsigned short B, unsigned short C, unsigned short D)
+        void StoreBeamQuad(unsigned short a, unsigned short b, unsigned short c, unsigned short d)
         {
-            AlSubmitQuadIndices(G_BeamDrawContext, A, B, C, D);
+            AlSubmitQuadIndices(g_BeamDrawContext, a, b, c, d);
         }
     } // namespace
 
     // ---- The property sets' tables ----
     namespace
     {
-        typedef FAppearanceRampDescriptor FSet;
+        typedef CAppearanceRampDescriptor CSet;
 
         // Bool tables (+0x04 / +0x08, the getter and the setter test the same hashes in the
         // same order): basic FUN_06215930 / FUN_06215a00, rect FUN_06237c00 / FUN_06237cd0,
         // perp FUN_06235320 / FUN_06232730, oriented FUN_0622e680 / FUN_0622b8a0, dust
         // FUN_06211e10 / FUN_06211e70, beam FUN_06204af0 / FUN_06204ba0.
-        const FDescriptorFlagBit kBasicFlags[] = {
-            {0xF863872E, kAppFlagTriTexture},         {0xF87B5FD5, kAppFlagQuadTexture},
-            {0xE91467F1, kAppFlagMotionBlur},         {0xE2F60EEB, kAppFlagUseCommonTexFrame},
-            {0xF3D52EE4, kAppFlagFlipTexU},           {0xE8DC7F5E, kAppFlagFlipTexV},
+        const DescriptorFlagBit g_BasicFlags[] = {
+            {0xF863872E, APP_FLAG_TRI_TEXTURE},         {0xF87B5FD5, APP_FLAG_QUAD_TEXTURE},
+            {0xE91467F1, APP_FLAG_MOTION_BLUR},         {0xE2F60EEB, APP_FLAG_USE_COMMON_TEX_FRAME},
+            {0xF3D52EE4, APP_FLAG_FLIP_TEX_U},           {0xE8DC7F5E, APP_FLAG_FLIP_TEX_V},
         };
-        const FDescriptorFlagBit kRectFlags[] = {
-            {0xFB7958C1, kAppFlagCenterOnPos},        {0xE91467F1, kAppFlagMotionBlur},
-            {0xF9FEBF0D, kAppFlagViewingAngleFade},   {0xE2F60EEB, kAppFlagUseCommonTexFrame},
-            {0xF3D52EE4, kAppFlagFlipTexU},           {0xE8DC7F5E, kAppFlagFlipTexV},
+        const DescriptorFlagBit g_RectFlags[] = {
+            {0xFB7958C1, APP_FLAG_CENTER_ON_POS},        {0xE91467F1, APP_FLAG_MOTION_BLUR},
+            {0xF9FEBF0D, APP_FLAG_VIEWING_ANGLE_FADE},   {0xE2F60EEB, APP_FLAG_USE_COMMON_TEX_FRAME},
+            {0xF3D52EE4, APP_FLAG_FLIP_TEX_U},           {0xE8DC7F5E, APP_FLAG_FLIP_TEX_V},
         };
-        const FDescriptorFlagBit kPerpFlags[] = {
-            {0xF9FEBF0D, kAppFlagViewingAngleFade},
-            {0xE2F60EEB, kAppFlagUseCommonTexFrame},
-            {0xF3D52EE4, kAppFlagFlipTexU},
-            {0xE8DC7F5E, kAppFlagFlipTexV},
+        const DescriptorFlagBit g_PerpFlags[] = {
+            {0xF9FEBF0D, APP_FLAG_VIEWING_ANGLE_FADE},
+            {0xE2F60EEB, APP_FLAG_USE_COMMON_TEX_FRAME},
+            {0xF3D52EE4, APP_FLAG_FLIP_TEX_U},
+            {0xE8DC7F5E, APP_FLAG_FLIP_TEX_V},
         };
-        const FDescriptorFlagBit kOrientedFlags[] = {
-            {0xF9FEBF0D, kAppFlagOrientedViewingAngleFade},
-            {0xE2F60EEB, kAppFlagUseCommonTexFrame},
-            {0xF3D52EE4, kAppFlagFlipTexU},
-            {0xE8DC7F5E, kAppFlagFlipTexV},
+        const DescriptorFlagBit g_OrientedFlags[] = {
+            {0xF9FEBF0D, APP_FLAG_ORIENTED_VIEWING_ANGLE_FADE},
+            {0xE2F60EEB, APP_FLAG_USE_COMMON_TEX_FRAME},
+            {0xF3D52EE4, APP_FLAG_FLIP_TEX_U},
+            {0xE8DC7F5E, APP_FLAG_FLIP_TEX_V},
         };
-        const FDescriptorFlagBit kDustFlags[] = {
-            {0xE2F60EEB, kAppFlagUseCommonTexFrame},
-            {0xF3D52EE4, kAppFlagFlipTexU},
-            {0xE8DC7F5E, kAppFlagFlipTexV},
+        const DescriptorFlagBit g_DustFlags[] = {
+            {0xE2F60EEB, APP_FLAG_USE_COMMON_TEX_FRAME},
+            {0xF3D52EE4, APP_FLAG_FLIP_TEX_U},
+            {0xE8DC7F5E, APP_FLAG_FLIP_TEX_V},
         };
         // 0x03503B61 / 0xE2F60EEB / 0x0ABE0402 share the tail that reads 0 or leaves Flags
         // alone and returns 0.
-        const FDescriptorFlagBit kBeamFlags[] = {
-            {0x08508C35u, kAppFlagBeamDisablePlaceHolder}, {0xE8B8CDE7, kAppFlagBeamDupeFirstParticle},
-            {0x1C65B7B9u, kAppFlagBeamLineAppearance},     {0xF87B5FD5, kAppFlagQuadTexture},
+        const DescriptorFlagBit g_BeamFlags[] = {
+            {0x08508C35u, APP_FLAG_BEAM_DISABLE_PLACE_HOLDER}, {0xE8B8CDE7, APP_FLAG_BEAM_DUPE_FIRST_PARTICLE},
+            {0x1C65B7B9u, APP_FLAG_BEAM_LINE_APPEARANCE},     {0xF87B5FD5, APP_FLAG_QUAD_TEXTURE},
             {0x03503B61u, 0x0},   {0xE2F60EEB, 0x0},
             {0x0ABE0402u, 0x0},
         };
@@ -429,219 +429,219 @@ namespace AlchemyImpl
         // Kind 0x200 getters (+0x3c; outer offsets of the fields in the comments): basic
         // FUN_06215b50, rect FUN_06237e20, perp FUN_062354d0, oriented FUN_0622b990, dust
         // FUN_06212010, beam FUN_06204cb0.
-        const FBillboardRampSlot kBasicSingleRamps[] = {
-            {0x04FC9016u, &FSet::SizeRamp},           // +0x70
-            {0xF7C2EBA9, &FSet::PrimarySizeRamp},    // +0x78
-            {0x05DB630Eu, &FSet::TexFrameRamp},       // +0x7c
-            {0x015A6F47u, &FSet::AxisOverrideRamp},   // +0x80
-            {0xE0E97650, &FSet::CommonTexFrameRamp}, // +0x88
+        const BillboardRampSlot g_BasicSingleRamps[] = {
+            {0x04FC9016u, &CSet::m_SizeRamp},           // +0x70
+            {0xF7C2EBA9, &CSet::m_PrimarySizeRamp},    // +0x78
+            {0x05DB630Eu, &CSet::m_TexFrameRamp},       // +0x7c
+            {0x015A6F47u, &CSet::m_AxisOverrideRamp},   // +0x80
+            {0xE0E97650, &CSet::m_CommonTexFrameRamp}, // +0x88
         };
-        const FBillboardRampSlot kRectSingleRamps[] = {
-            {0x04FC9016u, &FSet::SizeRamp},         // +0x70
-            {0xFBA203B8, &FSet::PrimarySizeRamp},  // +0x78
-            {0xE48DDAE2, &FSet::TexFrameRamp},     // +0x7c
-            {0x1266735Fu, &FSet::AxisOverrideRamp}, // +0x80
-            {0x015A6F47u, &FSet::FrameRamp},        // +0x84
+        const BillboardRampSlot g_RectSingleRamps[] = {
+            {0x04FC9016u, &CSet::m_SizeRamp},         // +0x70
+            {0xFBA203B8, &CSet::m_PrimarySizeRamp},  // +0x78
+            {0xE48DDAE2, &CSet::m_TexFrameRamp},     // +0x7c
+            {0x1266735Fu, &CSet::m_AxisOverrideRamp}, // +0x80
+            {0x015A6F47u, &CSet::m_FrameRamp},        // +0x84
         };
-        const FBillboardRampSlot kPerpSingleRamps[] = {
-            {0x04FC9016u, &FSet::SizeRamp},        // +0x70
-            {0xF7C2EBA9, &FSet::PrimarySizeRamp}, // +0x78
-            {0x015A6F47u, &FSet::TexFrameRamp},    // +0x7c
+        const BillboardRampSlot g_PerpSingleRamps[] = {
+            {0x04FC9016u, &CSet::m_SizeRamp},        // +0x70
+            {0xF7C2EBA9, &CSet::m_PrimarySizeRamp}, // +0x78
+            {0x015A6F47u, &CSet::m_TexFrameRamp},    // +0x7c
         };
-        const FBillboardRampSlot kOrientedSingleRamps[] = {
-            {0x04FC9016u, &FSet::SizeRamp},         // +0x70
-            {0xFBA203B8, &FSet::PrimarySizeRamp},  // +0x78
-            {0xF267B8E1, &FSet::TexFrameRamp},     // +0x7c
-            {0xFA03992F, &FSet::AxisOverrideRamp}, // +0x80
-            {0x015A6F47u, &FSet::FrameRamp},        // +0x84
+        const BillboardRampSlot g_OrientedSingleRamps[] = {
+            {0x04FC9016u, &CSet::m_SizeRamp},         // +0x70
+            {0xFBA203B8, &CSet::m_PrimarySizeRamp},  // +0x78
+            {0xF267B8E1, &CSet::m_TexFrameRamp},     // +0x7c
+            {0xFA03992F, &CSet::m_AxisOverrideRamp}, // +0x80
+            {0x015A6F47u, &CSet::m_FrameRamp},        // +0x84
         };
-        const FBillboardRampSlot kBeamSingleRamps[] = {
-            {0x04FC9016u, &FSet::SizeRamp},           // +0x70
-            {0xFBA203B8, &FSet::PrimarySizeRamp},    // +0x78
-            {0xE48DDAE2, &FSet::CommonTexFrameRamp}, // +0x88
-            {0x1266735Fu, &FSet::TexFrameRamp},       // +0x7c
-            {0x015A6F47u, &FSet::FrameRamp},          // +0x84
+        const BillboardRampSlot g_BeamSingleRamps[] = {
+            {0x04FC9016u, &CSet::m_SizeRamp},           // +0x70
+            {0xFBA203B8, &CSet::m_PrimarySizeRamp},    // +0x78
+            {0xE48DDAE2, &CSet::m_CommonTexFrameRamp}, // +0x88
+            {0x1266735Fu, &CSet::m_TexFrameRamp},       // +0x7c
+            {0x015A6F47u, &CSet::m_FrameRamp},          // +0x84
         };
 
         // Kind 0x202 getters (+0x40), BasicApp_CommonTexFrame 0xF52B8DD5 in all six: basic
         // FUN_06215900 (+0x84), rect / oriented (+0x88), perp / dust / beam (+0x80).
-        const FBillboardRampSlot kBasicAnimatedRamps[] = {{0xF52B8DD5, &FSet::FrameRamp}};
-        const FBillboardRampSlot kCommonTexFrameAnimatedRamps[] = {
-            {0xF52B8DD5, &FSet::CommonTexFrameRamp}};
-        const FBillboardRampSlot kAxisOverrideAnimatedRamps[] = {
-            {0xF52B8DD5, &FSet::AxisOverrideRamp}};
+        const BillboardRampSlot g_BasicAnimatedRamps[] = {{0xF52B8DD5, &CSet::m_FrameRamp}};
+        const BillboardRampSlot g_CommonTexFrameAnimatedRamps[] = {
+            {0xF52B8DD5, &CSet::m_CommonTexFrameRamp}};
+        const BillboardRampSlot g_AxisOverrideAnimatedRamps[] = {
+            {0xF52B8DD5, &CSet::m_AxisOverrideRamp}};
 
         // The class tables (+0x54, after the base table): basic 0x06255b70, rect
         // 0x06256aa0, perp 0x06256890, oriented 0x062565b8, dust 0x06255918, beam
         // 0x062555c0, particle 0x06256780, mesh 0x06256298.
-        const FNodePropertyRow kBasicPropertyRows[] = {
-            {"Appearance_LODCurve", 0x0C53B008U, kFxPropSingleRampRamp, 0.0f, 100.0f},
-            {"BasicApp_TriTexture", 0xF863872E, kFxPropBool, 0.0f, 0.0f},
-            {"BasicApp_QuadTexture", 0xF87B5FD5, kFxPropBool, 0.0f, 0.0f},
-            {"BasicApp_MotionBlur", 0xE91467F1, kFxPropBool, 0.0f, 0.0f},
-            {"BasicApp_Color", 0x048767E8U, kFxPropColorRampRamp, 0.0f, 1.0f},
-            {"BasicApp_Alpha", 0x04FC9016U, kFxPropSingleRampRamp, 0.0f, 1.0f},
-            {"BasicApp_Size", 0xF7C2EBA9, kFxPropSingleRampRamp, 0.0f, kNodePropertyRowMax},
-            {"BasicApp_HToVAspect", 0xE0E97650, kFxPropSingleRampRamp, 0.0f, kNodePropertyRowMax},
-            {"BasicApp_Rotate", 0x05DB630EU, kFxPropSingleRampRamp, -kNodePropertyRowMax, kNodePropertyRowMax},
-            {"BasicApp_TexName", 0x1BA23359U, kFxPropName, 0.0f, 0.0f},
-            {"BasicApp_BlendInfo", 0x1506EB6CU, kFxPropPair, 0.0f, 0.0f},
-            {"BasicApp_UseCommonTexFrame", 0xE2F60EEB, kFxPropBool, 0.0f, 0.0f},
-            {"BasicApp_TexFrame", 0x015A6F47U, kFxPropSingleRampRamp, 0.0f, 1.0f},
-            {"BasicApp_CommonTexFrame", 0xF52B8DD5, kFxPropAnimatedSingleRamp, 0.0f, 1.0f},
-            {"BasicApp_FlipTexU", 0xF3D52EE4, kFxPropBool, 0.0f, 0.0f},
-            {"BasicApp_FlipTexV", 0xE8DC7F5E, kFxPropBool, 0.0f, 0.0f},
+        const NodePropertyRow g_BasicPropertyRows[] = {
+            {"Appearance_LODCurve", 0x0C53B008U, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, 100.0f},
+            {"BasicApp_TriTexture", 0xF863872E, FX_PROP_BOOL, 0.0f, 0.0f},
+            {"BasicApp_QuadTexture", 0xF87B5FD5, FX_PROP_BOOL, 0.0f, 0.0f},
+            {"BasicApp_MotionBlur", 0xE91467F1, FX_PROP_BOOL, 0.0f, 0.0f},
+            {"BasicApp_Color", 0x048767E8U, FX_PROP_COLOR_RAMP_RAMP, 0.0f, 1.0f},
+            {"BasicApp_Alpha", 0x04FC9016U, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, 1.0f},
+            {"BasicApp_Size", 0xF7C2EBA9, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, NODE_PROPERTY_ROW_MAX},
+            {"BasicApp_HToVAspect", 0xE0E97650, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, NODE_PROPERTY_ROW_MAX},
+            {"BasicApp_Rotate", 0x05DB630EU, FX_PROP_SINGLE_RAMP_RAMP, -NODE_PROPERTY_ROW_MAX, NODE_PROPERTY_ROW_MAX},
+            {"BasicApp_TexName", 0x1BA23359U, FX_PROP_NAME, 0.0f, 0.0f},
+            {"BasicApp_BlendInfo", 0x1506EB6CU, FX_PROP_PAIR, 0.0f, 0.0f},
+            {"BasicApp_UseCommonTexFrame", 0xE2F60EEB, FX_PROP_BOOL, 0.0f, 0.0f},
+            {"BasicApp_TexFrame", 0x015A6F47U, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, 1.0f},
+            {"BasicApp_CommonTexFrame", 0xF52B8DD5, FX_PROP_ANIMATED_SINGLE_RAMP, 0.0f, 1.0f},
+            {"BasicApp_FlipTexU", 0xF3D52EE4, FX_PROP_BOOL, 0.0f, 0.0f},
+            {"BasicApp_FlipTexV", 0xE8DC7F5E, FX_PROP_BOOL, 0.0f, 0.0f},
             {nullptr, 0, 0, 0.0f, 0.0f},
         };
-        const FNodePropertyRow kRectPropertyRows[] = {
-            {"Appearance_LODCurve", 0x0C53B008U, kFxPropSingleRampRamp, 0.0f, 100.0f},
-            {"BasicApp_MotionBlur", 0xE91467F1, kFxPropBool, 0.0f, 0.0f},
-            {"RectApp_CenterOnPos", 0xFB7958C1, kFxPropBool, 0.0f, 0.0f},
-            {"RectApp_ViewingAngleFade", 0xF9FEBF0D, kFxPropBool, 0.0f, 0.0f},
-            {"BasicApp_Color", 0x048767E8U, kFxPropColorRampRamp, 0.0f, 1.0f},
-            {"BasicApp_Alpha", 0x04FC9016U, kFxPropSingleRampRamp, 0.0f, 1.0f},
-            {"RectApp_Scale", 0xFBA203B8, kFxPropSingleRampRamp, 0.0f, kNodePropertyRowMax},
-            {"RectApp_Length", 0xE48DDAE2, kFxPropSingleRampRamp, 0.0f, kNodePropertyRowMax},
-            {"RectApp_Width", 0x1266735FU, kFxPropSingleRampRamp, 0.0f, kNodePropertyRowMax},
-            {"BasicApp_TexName", 0x1BA23359U, kFxPropName, 0.0f, 0.0f},
-            {"BasicApp_BlendInfo", 0x1506EB6CU, kFxPropPair, 0.0f, 0.0f},
-            {"BasicApp_UseCommonTexFrame", 0xE2F60EEB, kFxPropBool, 0.0f, 0.0f},
-            {"BasicApp_TexFrame", 0x015A6F47U, kFxPropSingleRampRamp, 0.0f, 1.0f},
-            {"BasicApp_CommonTexFrame", 0xF52B8DD5, kFxPropAnimatedSingleRamp, 0.0f, 1.0f},
-            {"BasicApp_FlipTexU", 0xF3D52EE4, kFxPropBool, 0.0f, 0.0f},
-            {"BasicApp_FlipTexV", 0xE8DC7F5E, kFxPropBool, 0.0f, 0.0f},
+        const NodePropertyRow g_RectPropertyRows[] = {
+            {"Appearance_LODCurve", 0x0C53B008U, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, 100.0f},
+            {"BasicApp_MotionBlur", 0xE91467F1, FX_PROP_BOOL, 0.0f, 0.0f},
+            {"RectApp_CenterOnPos", 0xFB7958C1, FX_PROP_BOOL, 0.0f, 0.0f},
+            {"RectApp_ViewingAngleFade", 0xF9FEBF0D, FX_PROP_BOOL, 0.0f, 0.0f},
+            {"BasicApp_Color", 0x048767E8U, FX_PROP_COLOR_RAMP_RAMP, 0.0f, 1.0f},
+            {"BasicApp_Alpha", 0x04FC9016U, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, 1.0f},
+            {"RectApp_Scale", 0xFBA203B8, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, NODE_PROPERTY_ROW_MAX},
+            {"RectApp_Length", 0xE48DDAE2, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, NODE_PROPERTY_ROW_MAX},
+            {"RectApp_Width", 0x1266735FU, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, NODE_PROPERTY_ROW_MAX},
+            {"BasicApp_TexName", 0x1BA23359U, FX_PROP_NAME, 0.0f, 0.0f},
+            {"BasicApp_BlendInfo", 0x1506EB6CU, FX_PROP_PAIR, 0.0f, 0.0f},
+            {"BasicApp_UseCommonTexFrame", 0xE2F60EEB, FX_PROP_BOOL, 0.0f, 0.0f},
+            {"BasicApp_TexFrame", 0x015A6F47U, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, 1.0f},
+            {"BasicApp_CommonTexFrame", 0xF52B8DD5, FX_PROP_ANIMATED_SINGLE_RAMP, 0.0f, 1.0f},
+            {"BasicApp_FlipTexU", 0xF3D52EE4, FX_PROP_BOOL, 0.0f, 0.0f},
+            {"BasicApp_FlipTexV", 0xE8DC7F5E, FX_PROP_BOOL, 0.0f, 0.0f},
             {nullptr, 0, 0, 0.0f, 0.0f},
         };
-        const FNodePropertyRow kPerpPropertyRows[] = {
-            {"Appearance_LODCurve", 0x0C53B008U, kFxPropSingleRampRamp, 0.0f, 100.0f},
-            {"RectApp_ViewingAngleFade", 0xF9FEBF0D, kFxPropBool, 0.0f, 0.0f},
-            {"BasicApp_Color", 0x048767E8U, kFxPropColorRampRamp, 0.0f, 1.0f},
-            {"BasicApp_Alpha", 0x04FC9016U, kFxPropSingleRampRamp, 0.0f, 1.0f},
-            {"BasicApp_Size", 0xF7C2EBA9, kFxPropSingleRampRamp, 0.0f, kNodePropertyRowMax},
-            {"BasicApp_TexName", 0x1BA23359U, kFxPropName, 0.0f, 0.0f},
-            {"BasicApp_BlendInfo", 0x1506EB6CU, kFxPropPair, 0.0f, 0.0f},
-            {"BasicApp_UseCommonTexFrame", 0xE2F60EEB, kFxPropBool, 0.0f, 0.0f},
-            {"BasicApp_TexFrame", 0x015A6F47U, kFxPropSingleRampRamp, 0.0f, 1.0f},
-            {"BasicApp_CommonTexFrame", 0xF52B8DD5, kFxPropAnimatedSingleRamp, 0.0f, 1.0f},
-            {"BasicApp_FlipTexU", 0xF3D52EE4, kFxPropBool, 0.0f, 0.0f},
-            {"BasicApp_FlipTexV", 0xE8DC7F5E, kFxPropBool, 0.0f, 0.0f},
+        const NodePropertyRow g_PerpPropertyRows[] = {
+            {"Appearance_LODCurve", 0x0C53B008U, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, 100.0f},
+            {"RectApp_ViewingAngleFade", 0xF9FEBF0D, FX_PROP_BOOL, 0.0f, 0.0f},
+            {"BasicApp_Color", 0x048767E8U, FX_PROP_COLOR_RAMP_RAMP, 0.0f, 1.0f},
+            {"BasicApp_Alpha", 0x04FC9016U, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, 1.0f},
+            {"BasicApp_Size", 0xF7C2EBA9, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, NODE_PROPERTY_ROW_MAX},
+            {"BasicApp_TexName", 0x1BA23359U, FX_PROP_NAME, 0.0f, 0.0f},
+            {"BasicApp_BlendInfo", 0x1506EB6CU, FX_PROP_PAIR, 0.0f, 0.0f},
+            {"BasicApp_UseCommonTexFrame", 0xE2F60EEB, FX_PROP_BOOL, 0.0f, 0.0f},
+            {"BasicApp_TexFrame", 0x015A6F47U, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, 1.0f},
+            {"BasicApp_CommonTexFrame", 0xF52B8DD5, FX_PROP_ANIMATED_SINGLE_RAMP, 0.0f, 1.0f},
+            {"BasicApp_FlipTexU", 0xF3D52EE4, FX_PROP_BOOL, 0.0f, 0.0f},
+            {"BasicApp_FlipTexV", 0xE8DC7F5E, FX_PROP_BOOL, 0.0f, 0.0f},
             {nullptr, 0, 0, 0.0f, 0.0f},
         };
-        const FNodePropertyRow kOrientedPropertyRows[] = {
-            {"Appearance_LODCurve", 0x0C53B008U, kFxPropSingleRampRamp, 0.0f, 100.0f},
-            {"RectApp_ViewingAngleFade", 0xF9FEBF0D, kFxPropBool, 0.0f, 0.0f},
-            {"MeshApp_ParticleTransform", 0xF0004D58, kFxPropTransform, 0.0f, 0.0f},
-            {"BasicApp_Color", 0x048767E8U, kFxPropColorRampRamp, 0.0f, 1.0f},
-            {"BasicApp_Alpha", 0x04FC9016U, kFxPropSingleRampRamp, 0.0f, 1.0f},
-            {"RectApp_Scale", 0xFBA203B8, kFxPropSingleRampRamp, 0.0f, kNodePropertyRowMax},
-            {"OrientedApp_Height", 0xF267B8E1, kFxPropSingleRampRamp, 0.0f, kNodePropertyRowMax},
-            {"OrientedApp_Width", 0xFA03992F, kFxPropSingleRampRamp, 0.0f, kNodePropertyRowMax},
-            {"BasicApp_TexName", 0x1BA23359U, kFxPropName, 0.0f, 0.0f},
-            {"BasicApp_BlendInfo", 0x1506EB6CU, kFxPropPair, 0.0f, 0.0f},
-            {"BasicApp_UseCommonTexFrame", 0xE2F60EEB, kFxPropBool, 0.0f, 0.0f},
-            {"BasicApp_TexFrame", 0x015A6F47U, kFxPropSingleRampRamp, 0.0f, 1.0f},
-            {"BasicApp_CommonTexFrame", 0xF52B8DD5, kFxPropAnimatedSingleRamp, 0.0f, 1.0f},
-            {"BasicApp_FlipTexU", 0xF3D52EE4, kFxPropBool, 0.0f, 0.0f},
-            {"BasicApp_FlipTexV", 0xE8DC7F5E, kFxPropBool, 0.0f, 0.0f},
+        const NodePropertyRow g_OrientedPropertyRows[] = {
+            {"Appearance_LODCurve", 0x0C53B008U, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, 100.0f},
+            {"RectApp_ViewingAngleFade", 0xF9FEBF0D, FX_PROP_BOOL, 0.0f, 0.0f},
+            {"MeshApp_ParticleTransform", 0xF0004D58, FX_PROP_TRANSFORM, 0.0f, 0.0f},
+            {"BasicApp_Color", 0x048767E8U, FX_PROP_COLOR_RAMP_RAMP, 0.0f, 1.0f},
+            {"BasicApp_Alpha", 0x04FC9016U, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, 1.0f},
+            {"RectApp_Scale", 0xFBA203B8, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, NODE_PROPERTY_ROW_MAX},
+            {"OrientedApp_Height", 0xF267B8E1, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, NODE_PROPERTY_ROW_MAX},
+            {"OrientedApp_Width", 0xFA03992F, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, NODE_PROPERTY_ROW_MAX},
+            {"BasicApp_TexName", 0x1BA23359U, FX_PROP_NAME, 0.0f, 0.0f},
+            {"BasicApp_BlendInfo", 0x1506EB6CU, FX_PROP_PAIR, 0.0f, 0.0f},
+            {"BasicApp_UseCommonTexFrame", 0xE2F60EEB, FX_PROP_BOOL, 0.0f, 0.0f},
+            {"BasicApp_TexFrame", 0x015A6F47U, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, 1.0f},
+            {"BasicApp_CommonTexFrame", 0xF52B8DD5, FX_PROP_ANIMATED_SINGLE_RAMP, 0.0f, 1.0f},
+            {"BasicApp_FlipTexU", 0xF3D52EE4, FX_PROP_BOOL, 0.0f, 0.0f},
+            {"BasicApp_FlipTexV", 0xE8DC7F5E, FX_PROP_BOOL, 0.0f, 0.0f},
             {nullptr, 0, 0, 0.0f, 0.0f},
         };
-        const FNodePropertyRow kDustPropertyRows[] = {
-            {"BasicApp_Color", 0x048767E8U, kFxPropColorRampRamp, 0.0f, 1.0f},
-            {"BasicApp_Alpha", 0x04FC9016U, kFxPropSingleRampRamp, 0.0f, 1.0f},
-            {"BasicApp_Size", 0xF7C2EBA9, kFxPropSingleRampRamp, 0.0f, kNodePropertyRowMax},
-            {"BasicApp_TexName", 0x1BA23359U, kFxPropName, 0.0f, 0.0f},
-            {"BasicApp_BlendInfo", 0x1506EB6CU, kFxPropPair, 0.0f, 0.0f},
-            {"BasicApp_UseCommonTexFrame", 0xE2F60EEB, kFxPropBool, 0.0f, 0.0f},
-            {"BasicApp_TexFrame", 0x015A6F47U, kFxPropSingleRampRamp, 0.0f, 1.0f},
-            {"BasicApp_CommonTexFrame", 0xF52B8DD5, kFxPropAnimatedSingleRamp, 0.0f, 1.0f},
-            {"BasicApp_FlipTexU", 0xF3D52EE4, kFxPropBool, 0.0f, 0.0f},
-            {"BasicApp_FlipTexV", 0xE8DC7F5E, kFxPropBool, 0.0f, 0.0f},
+        const NodePropertyRow g_DustPropertyRows[] = {
+            {"BasicApp_Color", 0x048767E8U, FX_PROP_COLOR_RAMP_RAMP, 0.0f, 1.0f},
+            {"BasicApp_Alpha", 0x04FC9016U, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, 1.0f},
+            {"BasicApp_Size", 0xF7C2EBA9, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, NODE_PROPERTY_ROW_MAX},
+            {"BasicApp_TexName", 0x1BA23359U, FX_PROP_NAME, 0.0f, 0.0f},
+            {"BasicApp_BlendInfo", 0x1506EB6CU, FX_PROP_PAIR, 0.0f, 0.0f},
+            {"BasicApp_UseCommonTexFrame", 0xE2F60EEB, FX_PROP_BOOL, 0.0f, 0.0f},
+            {"BasicApp_TexFrame", 0x015A6F47U, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, 1.0f},
+            {"BasicApp_CommonTexFrame", 0xF52B8DD5, FX_PROP_ANIMATED_SINGLE_RAMP, 0.0f, 1.0f},
+            {"BasicApp_FlipTexU", 0xF3D52EE4, FX_PROP_BOOL, 0.0f, 0.0f},
+            {"BasicApp_FlipTexV", 0xE8DC7F5E, FX_PROP_BOOL, 0.0f, 0.0f},
             {nullptr, 0, 0, 0.0f, 0.0f},
         };
-        const FNodePropertyRow kBeamPropertyRows[] = {
-            {"Appearance_LODCurve", 0x0C53B008U, kFxPropSingleRampRamp, 0.0f, 100.0f},
-            {"BasicApp_Color", 0x048767E8U, kFxPropColorRampRamp, 0.0f, 1.0f},
-            {"BasicApp_Alpha", 0x04FC9016U, kFxPropSingleRampRamp, 0.0f, 1.0f},
-            {"RectApp_Scale", 0xFBA203B8, kFxPropSingleRampRamp, 0.0f, 1000.0f},
-            {"RectApp_Width", 0x1266735FU, kFxPropSingleRampRamp, 0.0f, 1001.0f},
-            {"BasicApp_TexName", 0x1BA23359U, kFxPropName, 0.0f, 0.0f},
-            {"BasicApp_BlendInfo", 0x1506EB6CU, kFxPropPair, 0.0f, 0.0f},
-            {"BasicApp_TexFrame", 0x015A6F47U, kFxPropSingleRampRamp, 0.0f, 1.0f},
-            {"BasicApp_QuadTexture", 0xF87B5FD5, kFxPropBool, 0.0f, 0.0f},
-            {"BeamApp_DisablePlaceHolder", 0x08508C35U, kFxPropBool, 0.0f, 0.0f},
-            {"BeamApp_DupeFirstParticle", 0xE8B8CDE7, kFxPropBool, 0.0f, 0.0f},
-            {"BeamApp_LineAppearance", 0x1C65B7B9U, kFxPropBool, 0.0f, 0.0f},
+        const NodePropertyRow g_BeamPropertyRows[] = {
+            {"Appearance_LODCurve", 0x0C53B008U, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, 100.0f},
+            {"BasicApp_Color", 0x048767E8U, FX_PROP_COLOR_RAMP_RAMP, 0.0f, 1.0f},
+            {"BasicApp_Alpha", 0x04FC9016U, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, 1.0f},
+            {"RectApp_Scale", 0xFBA203B8, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, 1000.0f},
+            {"RectApp_Width", 0x1266735FU, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, 1001.0f},
+            {"BasicApp_TexName", 0x1BA23359U, FX_PROP_NAME, 0.0f, 0.0f},
+            {"BasicApp_BlendInfo", 0x1506EB6CU, FX_PROP_PAIR, 0.0f, 0.0f},
+            {"BasicApp_TexFrame", 0x015A6F47U, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, 1.0f},
+            {"BasicApp_QuadTexture", 0xF87B5FD5, FX_PROP_BOOL, 0.0f, 0.0f},
+            {"BeamApp_DisablePlaceHolder", 0x08508C35U, FX_PROP_BOOL, 0.0f, 0.0f},
+            {"BeamApp_DupeFirstParticle", 0xE8B8CDE7, FX_PROP_BOOL, 0.0f, 0.0f},
+            {"BeamApp_LineAppearance", 0x1C65B7B9U, FX_PROP_BOOL, 0.0f, 0.0f},
             {nullptr, 0, 0, 0.0f, 0.0f},
         };
-        const FNodePropertyRow kParticlePropertyRows[] = {
-            {"ParticleApp_LifeName", 0x0EC7A290U, kFxPropName, 0.0f, 0.0f},
-            {"ParticleApp_DeathName", 0x03B76E6CU, kFxPropName, 0.0f, 0.0f},
-            {"ParticleApp_UseDynamicRotation", 0xE34C3C55, kFxPropBool, 0.0f, 0.0f},
-            {"ParticleApp_SmoothRotation", 0x049A6DBEU, kFxPropBool, 0.0f, 0.0f},
+        const NodePropertyRow g_ParticlePropertyRows[] = {
+            {"ParticleApp_LifeName", 0x0EC7A290U, FX_PROP_NAME, 0.0f, 0.0f},
+            {"ParticleApp_DeathName", 0x03B76E6CU, FX_PROP_NAME, 0.0f, 0.0f},
+            {"ParticleApp_UseDynamicRotation", 0xE34C3C55, FX_PROP_BOOL, 0.0f, 0.0f},
+            {"ParticleApp_SmoothRotation", 0x049A6DBEU, FX_PROP_BOOL, 0.0f, 0.0f},
             {nullptr, 0, 0, 0.0f, 1.0f},
         };
-        const FNodePropertyRow kMeshPropertyRows[] = {
-            {"MeshApp_MeshId", 0x0B7EE41CU, kFxPropInt, 0.0f, 0.0f},
-            {"MeshApp_MeshName", 0x18DADCA8U, kFxPropName, 0.0f, 0.0f},
-            {"MeshApp_UseParticleTransform", 0x001FC112U, kFxPropBool, 0.0f, 0.0f},
-            {"MeshApp_ParticleTransform", 0xF0004D58, kFxPropTransform, 0.0f, 0.0f},
+        const NodePropertyRow g_MeshPropertyRows[] = {
+            {"MeshApp_MeshId", 0x0B7EE41CU, FX_PROP_INT, 0.0f, 0.0f},
+            {"MeshApp_MeshName", 0x18DADCA8U, FX_PROP_NAME, 0.0f, 0.0f},
+            {"MeshApp_UseParticleTransform", 0x001FC112U, FX_PROP_BOOL, 0.0f, 0.0f},
+            {"MeshApp_ParticleTransform", 0xF0004D58, FX_PROP_TRANSFORM, 0.0f, 0.0f},
             {nullptr, 0, 0, 0.0f, 0.0f},
         };
 
-        template <typename T, unsigned long N>
-        constexpr unsigned long CountOf(const T (&)[N])
+        template <typename T, unsigned long n>
+        constexpr unsigned long CountOf(const T (&)[n])
         {
-            return N;
+            return n;
         }
 
         // +0x50: basic / rect / perp / dust are FUN_0623fb50 itself; oriented FUN_0622e640
-        // (0xF0004D58) and beam FUN_0620db40 (0x0BA0B3BB) hand out LocalTransform first.
-        const FBillboardPropertyClass kBasicClass = {
-            kBasicFlags, CountOf(kBasicFlags), kBasicSingleRamps, CountOf(kBasicSingleRamps),
-            kBasicAnimatedRamps, CountOf(kBasicAnimatedRamps), 0, kBasicPropertyRows};
-        const FBillboardPropertyClass kRectClass = {
-            kRectFlags, CountOf(kRectFlags), kRectSingleRamps, CountOf(kRectSingleRamps),
-            kCommonTexFrameAnimatedRamps, CountOf(kCommonTexFrameAnimatedRamps), 0,
-            kRectPropertyRows};
-        const FBillboardPropertyClass kPerpClass = {
-            kPerpFlags, CountOf(kPerpFlags), kPerpSingleRamps, CountOf(kPerpSingleRamps),
-            kAxisOverrideAnimatedRamps, CountOf(kAxisOverrideAnimatedRamps), 0,
-            kPerpPropertyRows};
-        const FBillboardPropertyClass kOrientedClass = {
-            kOrientedFlags, CountOf(kOrientedFlags), kOrientedSingleRamps,
-            CountOf(kOrientedSingleRamps), kCommonTexFrameAnimatedRamps,
-            CountOf(kCommonTexFrameAnimatedRamps), 0xF0004D58, kOrientedPropertyRows};
-        const FBillboardPropertyClass kDustClass = {
-            kDustFlags, CountOf(kDustFlags), kPerpSingleRamps, CountOf(kPerpSingleRamps),
-            kAxisOverrideAnimatedRamps, CountOf(kAxisOverrideAnimatedRamps), 0,
-            kDustPropertyRows};
-        const FBillboardPropertyClass kBeamClass = {
-            kBeamFlags, CountOf(kBeamFlags), kBeamSingleRamps, CountOf(kBeamSingleRamps),
-            kAxisOverrideAnimatedRamps, CountOf(kAxisOverrideAnimatedRamps), 0x0BA0B3BBu,
-            kBeamPropertyRows};
+        // (0xF0004D58) and beam FUN_0620db40 (0x0BA0B3BB) hand out m_LocalTransform first.
+        const BillboardPropertyClass BASIC_CLASS = {
+            g_BasicFlags, CountOf(g_BasicFlags), g_BasicSingleRamps, CountOf(g_BasicSingleRamps),
+            g_BasicAnimatedRamps, CountOf(g_BasicAnimatedRamps), 0, g_BasicPropertyRows};
+        const BillboardPropertyClass RECT_CLASS = {
+            g_RectFlags, CountOf(g_RectFlags), g_RectSingleRamps, CountOf(g_RectSingleRamps),
+            g_CommonTexFrameAnimatedRamps, CountOf(g_CommonTexFrameAnimatedRamps), 0,
+            g_RectPropertyRows};
+        const BillboardPropertyClass PERP_CLASS = {
+            g_PerpFlags, CountOf(g_PerpFlags), g_PerpSingleRamps, CountOf(g_PerpSingleRamps),
+            g_AxisOverrideAnimatedRamps, CountOf(g_AxisOverrideAnimatedRamps), 0,
+            g_PerpPropertyRows};
+        const BillboardPropertyClass ORIENTED_CLASS = {
+            g_OrientedFlags, CountOf(g_OrientedFlags), g_OrientedSingleRamps,
+            CountOf(g_OrientedSingleRamps), g_CommonTexFrameAnimatedRamps,
+            CountOf(g_CommonTexFrameAnimatedRamps), 0xF0004D58, g_OrientedPropertyRows};
+        const BillboardPropertyClass DUST_CLASS = {
+            g_DustFlags, CountOf(g_DustFlags), g_PerpSingleRamps, CountOf(g_PerpSingleRamps),
+            g_AxisOverrideAnimatedRamps, CountOf(g_AxisOverrideAnimatedRamps), 0,
+            g_DustPropertyRows};
+        const BillboardPropertyClass BEAM_CLASS = {
+            g_BeamFlags, CountOf(g_BeamFlags), g_BeamSingleRamps, CountOf(g_BeamSingleRamps),
+            g_AxisOverrideAnimatedRamps, CountOf(g_AxisOverrideAnimatedRamps), 0x0BA0B3BBu,
+            g_BeamPropertyRows};
 
         // Particle FUN_06231930 / FUN_06231980 and the names FUN_06231ad0 / FUN_06231b20.
-        const unsigned long kParticleUseDynamicRotationHash = 0xE34C3C55;
-        const unsigned long kParticleSmoothRotationHash = 0x049A6DBE;
-        const unsigned long kParticleLifeNameHash = 0x0EC7A290;
-        const unsigned long kParticleDeathNameHash = 0x03B76E6C;
+        const unsigned long PARTICLE_USE_DYNAMIC_ROTATION_HASH = 0xE34C3C55;
+        const unsigned long PARTICLE_SMOOTH_ROTATION_HASH = 0x049A6DBE;
+        const unsigned long PARTICLE_LIFE_NAME_HASH = 0x0EC7A290;
+        const unsigned long PARTICLE_DEATH_NAME_HASH = 0x03B76E6C;
         // The billboard sets' shared hashes.
-        const unsigned long kBillboardTexNameHash = 0x1BA23359;
-        const unsigned long kBillboardBlendInfoHash = 0x1506EB6C;
-        const unsigned long kBillboardColorHash = 0x048767E8;
+        const unsigned long BILLBOARD_TEX_NAME_HASH = 0x1BA23359;
+        const unsigned long BILLBOARD_BLEND_INFO_HASH = 0x1506EB6C;
+        const unsigned long BILLBOARD_COLOR_HASH = 0x048767E8;
         // DAT_06255804: the name every texture key and the TexName getter hand out.
-        const char kTexNameUnknown[] = "???";
+        const char g_TexNameUnknown[] = "???";
         // Mesh FUN_06226b80.. (set 0x0624dff0).
-        const unsigned long kMeshUseParticleTransformHash = 0x001FC112;
-        const unsigned long kMeshIdHash = 0x0B7EE41C;
-        const unsigned long kMeshNameHash = 0x18DADCA8;
-        const unsigned long kMeshParticleTransformHash = 0xF0004D58;
+        const unsigned long MESH_USE_PARTICLE_TRANSFORM_HASH = 0x001FC112;
+        const unsigned long MESH_ID_HASH = 0x0B7EE41C;
+        const unsigned long MESH_NAME_HASH = 0x18DADCA8;
+        const unsigned long MESH_PARTICLE_TRANSFORM_HASH = 0xF0004D58;
     } // namespace
 
-    // ---- FFxBillboardPropertySet ----
+    // ---- CFXBillboardPropertySet ----
 
-    FFxBillboardPropertySet::FFxBillboardPropertySet(const FBillboardPropertyClass* PropertyClass)
-        : PropertyClass_(PropertyClass)
+    CFXBillboardPropertySet::CFXBillboardPropertySet(const BillboardPropertyClass* propertyClass)
+        : m_PropertyClass(propertyClass)
     {
     }
 
@@ -649,30 +649,30 @@ namespace AlchemyImpl
     // dust 06211e10 / 06211e70, oriented 0622e680 / 0622b8a0, perp 06235320 / 06232730,
     // rect 06237c00 / 06237cd0): the first row with the hash wins; the setter tests the
     // value's low byte. A row with mask 0 reads 0 and ignores a set.
-    GENRESULT DACOM_API FFxBillboardPropertySet::GetPropBool(unsigned long Hash, unsigned char* Out)
+    Genresult DACOM_API CFXBillboardPropertySet::GetPropBool(unsigned long hash, unsigned char* out)
     {
-        for (unsigned long Index = 0; Index < PropertyClass_->FlagCount; ++Index)
+        for (unsigned long index = 0; index < m_PropertyClass->flagCount; ++index)
         {
-            const FDescriptorFlagBit& Row = PropertyClass_->Flags[Index];
-            if (Row.Hash != Hash)
+            const DescriptorFlagBit& row = m_PropertyClass->flags[index];
+            if (row.hash != hash)
                 continue;
-            *Out = (Flags & Row.Mask) != 0 ? 1 : 0;
+            *out = (m_Flags & row.mask) != 0 ? 1 : 0;
             return GR_OK;
         }
         return GR_ALE_CREATE_FAIL;
     }
 
-    GENRESULT DACOM_API FFxBillboardPropertySet::SetPropBool(unsigned long Hash, unsigned char Value)
+    Genresult DACOM_API CFXBillboardPropertySet::SetPropBool(unsigned long hash, unsigned char value)
     {
-        for (unsigned long Index = 0; Index < PropertyClass_->FlagCount; ++Index)
+        for (unsigned long index = 0; index < m_PropertyClass->flagCount; ++index)
         {
-            const FDescriptorFlagBit& Row = PropertyClass_->Flags[Index];
-            if (Row.Hash != Hash)
+            const DescriptorFlagBit& row = m_PropertyClass->flags[index];
+            if (row.hash != hash)
                 continue;
-            if (Value != 0)
-                Flags |= Row.Mask;
+            if (value != 0)
+                m_Flags |= row.mask;
             else
-                Flags &= ~Row.Mask;
+                m_Flags &= ~row.mask;
             return GR_OK;
         }
         return GR_ALE_CREATE_FAIL;
@@ -681,280 +681,280 @@ namespace AlchemyImpl
     // Basic FUN_06218b60 / FUN_06218b90 (beam 0620dc00 / 0620dc30, dust 06211f50 /
     // 06211f80, oriented 0622e770 / 0622e7a0, perp 06235410 / 06235440, rect 0623a9d0 /
     // 0623aa00).
-    GENRESULT DACOM_API FFxBillboardPropertySet::GetPropPair(unsigned long Hash, unsigned long* Out2)
+    Genresult DACOM_API CFXBillboardPropertySet::GetPropPair(unsigned long hash, unsigned long* out2)
     {
-        if (Hash != kBillboardBlendInfoHash)
+        if (hash != BILLBOARD_BLEND_INFO_HASH)
             return GR_ALE_CREATE_FAIL;
-        Out2[0] = BlendInfo[0];
-        Out2[1] = BlendInfo[1];
+        out2[0] = m_BlendInfo[0];
+        out2[1] = m_BlendInfo[1];
         return GR_OK;
     }
 
-    GENRESULT DACOM_API FFxBillboardPropertySet::SetPropPair(unsigned long Hash,
-                                                             const unsigned long* In2)
+    Genresult DACOM_API CFXBillboardPropertySet::SetPropPair(unsigned long hash,
+                                                             const unsigned long* in2)
     {
-        if (Hash != kBillboardBlendInfoHash)
+        if (hash != BILLBOARD_BLEND_INFO_HASH)
             return GR_ALE_CREATE_FAIL;
-        BlendInfo[0] = In2[0];
-        BlendInfo[1] = In2[1];
+        m_BlendInfo[0] = in2[0];
+        m_BlendInfo[1] = in2[1];
         return GR_OK;
     }
 
     // Basic FUN_06218c60 (beam 0620dd00, dust 062120c0, oriented 0622e870, perp 06235580,
     // rect 0623aad0): only the CRC is kept, so TexName reads back as "???".
-    GENRESULT DACOM_API FFxBillboardPropertySet::GetPropName(unsigned long Hash, const char** Out)
+    Genresult DACOM_API CFXBillboardPropertySet::GetPropName(unsigned long hash, const char** out)
     {
-        if (Hash == kBillboardTexNameHash)
+        if (hash == BILLBOARD_TEX_NAME_HASH)
         {
-            *Out = kTexNameUnknown;
+            *out = g_TexNameUnknown;
             return GR_OK;
         }
-        return FFxNodePropertySet::GetPropName(Hash, Out);
+        return CFXNodePropertySet::GetPropName(hash, out);
     }
 
     // Basic FUN_06218c90 and its five twins.
-    GENRESULT DACOM_API FFxBillboardPropertySet::SetPropName(unsigned long Hash, const char* Text)
+    Genresult DACOM_API CFXBillboardPropertySet::SetPropName(unsigned long hash, const char* text)
     {
-        if (Hash == kBillboardTexNameHash)
+        if (hash == BILLBOARD_TEX_NAME_HASH)
         {
-            TextureCrc = DACOM_CRC::GetCRC32(Text);
+            m_TextureCRC = DACOM_CRC::GetCRC32(text);
             return GR_OK;
         }
-        return FFxNodePropertySet::SetPropName(Hash, Text);
+        return CFXNodePropertySet::SetPropName(hash, text);
     }
 
     // Basic FUN_06218bf0 (beam 0620dc90, dust 06211fe0, oriented 0622e800, perp 062354a0,
     // rect 0623aa60).
-    GENRESULT DACOM_API FFxBillboardPropertySet::GetPropColorRampRamp(unsigned long Hash,
-                                                                      IRampColorRamp** Out)
+    Genresult DACOM_API CFXBillboardPropertySet::GetPropColorRampRamp(unsigned long hash,
+                                                                      IRampColorRamp** out)
     {
-        if (Hash != kBillboardColorHash)
+        if (hash != BILLBOARD_COLOR_HASH)
             return GR_ALE_CREATE_FAIL;
-        *Out = ColorRamp;
-        (*Out)->AddRef();
+        *out = m_ColorRamp;
+        (*out)->AddRef();
         return GR_OK;
     }
 
     // The class's 0x200 getter; past the last case it jumps to FUN_06244330.
-    GENRESULT DACOM_API FFxBillboardPropertySet::GetPropSingleRampRamp(unsigned long Hash,
-                                                                       INestedSingleRamp** Out)
+    Genresult DACOM_API CFXBillboardPropertySet::GetPropSingleRampRamp(unsigned long hash,
+                                                                       INestedSingleRamp** out)
     {
-        for (unsigned long Index = 0; Index < PropertyClass_->SingleRampCount; ++Index)
+        for (unsigned long index = 0; index < m_PropertyClass->singleRampCount; ++index)
         {
-            const FBillboardRampSlot& Slot = PropertyClass_->SingleRamps[Index];
-            if (Slot.Hash != Hash)
+            const BillboardRampSlot& slot = m_PropertyClass->singleRamps[index];
+            if (slot.hash != hash)
                 continue;
-            *Out = this->*Slot.Field;
-            (*Out)->AddRef();
+            *out = this->*slot.field;
+            (*out)->AddRef();
             return GR_OK;
         }
-        return FFxAppearancePropertySet::GetPropSingleRampRamp(Hash, Out);
+        return CFXAppearancePropertySet::GetPropSingleRampRamp(hash, out);
     }
 
     // The class's 0x202 getter (basic FUN_06215900).
-    GENRESULT DACOM_API FFxBillboardPropertySet::GetPropAnimatedSingleRamp(unsigned long Hash,
-                                                                           INestedSingleRamp** Out)
+    Genresult DACOM_API CFXBillboardPropertySet::GetPropAnimatedSingleRamp(unsigned long hash,
+                                                                           INestedSingleRamp** out)
     {
-        for (unsigned long Index = 0; Index < PropertyClass_->AnimatedRampCount; ++Index)
+        for (unsigned long index = 0; index < m_PropertyClass->animatedRampCount; ++index)
         {
-            const FBillboardRampSlot& Slot = PropertyClass_->AnimatedRamps[Index];
-            if (Slot.Hash != Hash)
+            const BillboardRampSlot& slot = m_PropertyClass->animatedRamps[index];
+            if (slot.hash != hash)
                 continue;
-            *Out = this->*Slot.Field;
-            (*Out)->AddRef();
+            *out = this->*slot.field;
+            (*out)->AddRef();
             return GR_OK;
         }
         return GR_ALE_CREATE_FAIL;
     }
 
-    // Beam FUN_0620db40 (oriented FUN_0622e640): LocalTransform (inner +0x88) first, then
+    // Beam FUN_0620db40 (oriented FUN_0622e640): m_LocalTransform (inner +0x88) first, then
     // FUN_0623fb50.
-    GENRESULT DACOM_API FFxBillboardPropertySet::GetPropTransform(unsigned long Hash,
-                                                                  IAnimatedTransform** Out)
+    Genresult DACOM_API CFXBillboardPropertySet::GetPropTransform(unsigned long hash,
+                                                                  IAnimatedTransform** out)
     {
-        if (PropertyClass_->LocalTransformHash != 0 && Hash == PropertyClass_->LocalTransformHash)
+        if (m_PropertyClass->localTransformHash != 0 && hash == m_PropertyClass->localTransformHash)
         {
-            *Out = LocalTransform;
-            (*Out)->AddRef();
+            *out = m_LocalTransform;
+            (*out)->AddRef();
             return GR_OK;
         }
-        return FFxNodePropertySet::GetPropTransform(Hash, Out);
+        return CFXNodePropertySet::GetPropTransform(hash, out);
     }
 
     // Basic FUN_062158d0 / FUN_06218cd0 (beam FUN_0620dd70, dust FUN_06212130, oriented
     // FUN_0622e8e0, perp FUN_062355f0, rect FUN_0623ab40): FUN_06244320 (the base table);
     // a non-zero result is returned, else the class table (FUN_0623f920).
-    int DACOM_API FFxBillboardPropertySet::EnumerateProps(FNodePropertyRowCallback Callback,
-                                                          void* Context)
+    int DACOM_API CFXBillboardPropertySet::EnumerateProps(NodePropertyRowCallback callback,
+                                                          void* context)
     {
-        const int Result = FFxNodePropertySet::EnumerateProps(Callback, Context);
-        if (Result != 0)
-            return Result;
-        return WalkPropertyRows(PropertyClass_->Rows, Callback, Context);
+        const int result = CFXNodePropertySet::EnumerateProps(callback, context);
+        if (result != 0)
+            return result;
+        return WalkPropertyRows(m_PropertyClass->rows, callback, context);
     }
 
-    // ---- FFxBillboardAppearance ----
+    // ---- CFXBillboardAppearance ----
 
-    FFxBillboardAppearance::FFxBillboardAppearance(const char* PrimaryIid, const char* FactoryName,
-                                                   const FBillboardPropertyClass* PropertyClass)
-        : FGenericFxObjectBase(PrimaryIid, FactoryName), PropertyClass_(PropertyClass)
+    CFXBillboardAppearance::CFXBillboardAppearance(const char* primaryIID, const char* factoryName,
+                                                   const BillboardPropertyClass* propertyClass)
+        : CGenericFXObjectBase(primaryIID, factoryName), m_PropertyClass(propertyClass)
     {
     }
 
     // Retail's draws read the set through node+0xf0 (dust +0xe8), the creators' cache of
     // the set pointer.
-    void FFxBillboardAppearance::OnPropertySetChanged()
+    void CFXBillboardAppearance::OnPropertySetChanged()
     {
-        Descriptor_ = static_cast<FAppearanceRampDescriptor*>(PropertySet_);
+        m_Descriptor = static_cast<CAppearanceRampDescriptor*>(m_PropertySet);
     }
 
     // Defined with the other descriptor builders further down.
-    static void BuildBasicDescriptorRamps(FAppearanceRampDescriptor& Descriptor);
-    static void BuildRectDescriptorRamps(FAppearanceRampDescriptor& Descriptor);
-    static void BuildPerpDescriptorRamps(FAppearanceRampDescriptor& Descriptor);
-    static void BuildOrientedDescriptorRamps(FAppearanceRampDescriptor& Descriptor);
-    static void BuildBeamDescriptorRamps(FAppearanceRampDescriptor& Descriptor);
+    static void BuildBasicDescriptorRamps(CAppearanceRampDescriptor& descriptor);
+    static void BuildRectDescriptorRamps(CAppearanceRampDescriptor& descriptor);
+    static void BuildPerpDescriptorRamps(CAppearanceRampDescriptor& descriptor);
+    static void BuildOrientedDescriptorRamps(CAppearanceRampDescriptor& descriptor);
+    static void BuildBeamDescriptorRamps(CAppearanceRampDescriptor& descriptor);
 
     // The six billboard creators (basic FUN_06215e80, rect FUN_06238150, perp FUN_06232b00,
     // oriented FUN_0622bcc0, dust FUN_0620f6b0, beam FUN_06205000): operator_new, the
     // class's builder, the outer vtable and count 1, then the shared adoption tail (Release
     // the old +0x7c, store and AddRef, Release the creation reference; basic caches the set
     // at +0xf0 and its inner at +0xa8 and +0x80).
-    void FFxBillboardAppearance::AdoptBillboardSet(void (*Build)(FAppearanceRampDescriptor&))
+    void CFXBillboardAppearance::AdoptBillboardSet(void (*build)(CAppearanceRampDescriptor&))
     {
-        FFxBillboardPropertySet* const Set = new FFxBillboardPropertySet(PropertyClass_);
-        Build(*Set);
-        AdoptPropertySet(Set);
+        CFXBillboardPropertySet* const set = new CFXBillboardPropertySet(m_PropertyClass);
+        build(*set);
+        AdoptPropertySet(set);
     }
 
-    FxBasicAppearance::FxBasicAppearance(const char* PrimaryIid, const char* FactoryName)
-        : FFxBillboardAppearance(PrimaryIid, FactoryName, &kBasicClass)
+    CFXBasicAppearance::CFXBasicAppearance(const char* primaryIID, const char* factoryName)
+        : CFXBillboardAppearance(primaryIID, factoryName, &BASIC_CLASS)
     {
     }
 
-    void FxBasicAppearance::CreatePropertySet()
+    void CFXBasicAppearance::CreatePropertySet()
     {
         AdoptBillboardSet(&BuildBasicDescriptorRamps);
     }
 
     // LAB_06219520: outer +0xf0 is the node's own live-instance count; four vertices each.
-    GENRESULT DACOM_API FxBasicAppearance::GetQueuedVertCount(unsigned long* Out)
+    Genresult DACOM_API CFXBasicAppearance::GetQueuedVertCount(unsigned long* out)
     {
-        *Out = LiveInstanceCount_ << 2;
+        *out = m_LiveInstanceCount << 2;
         return GR_OK;
     }
 
     // LAB_06219540: six indices per particle.
-    GENRESULT DACOM_API FxBasicAppearance::GetQueuedIndexCount(unsigned long* Out)
+    Genresult DACOM_API CFXBasicAppearance::GetQueuedIndexCount(unsigned long* out)
     {
-        *Out = LiveInstanceCount_ * 6;
+        *out = m_LiveInstanceCount * 6;
         return GR_OK;
     }
 
     // FUN_06215d80: the basic constructor inline, FUN_06244120, then the +0xf0 set cache
     // (Descriptor_ here).
-    GENRESULT DACOM_API FxBasicAppearance::CloneNode(IDAComponent** Out)
+    Genresult DACOM_API CFXBasicAppearance::CloneNode(IDAComponent** out)
     {
-        FxBasicAppearance* const Node = new (std::nothrow) FxBasicAppearance(PrimaryIid_, FactoryName_);
-        Node->InitAppearanceFromArchetype(this);
+        CFXBasicAppearance* const node = new (std::nothrow) CFXBasicAppearance(m_PrimaryIID, m_FactoryName);
+        node->InitAppearanceFromArchetype(this);
         // Retail reloads the prototype cache after initialization callbacks.
-        Node->Descriptor_ = Descriptor_;
-        *Out = Node;
+        node->m_Descriptor = m_Descriptor;
+        *out = node;
         return GR_OK;
     }
 
-    FxBasicAppearance::~FxBasicAppearance()
+    CFXBasicAppearance::~CFXBasicAppearance()
     {
     }
 
     // Outer +0x14 -> FUN_06216420. Rect, perp, oriented and dust repeat this body with
     // their own draw counters, frame ramp and pool.
-    GENRESULT DACOM_API FxBasicAppearance::UpdateNode(float Dt)
+    Genresult DACOM_API CFXBasicAppearance::UpdateNode(float dt)
     {
-        G_BasicDrawContext.Field_0xA = 0;
-        G_BasicDrawContext.PrimCount = 0;
-        Age_ = (float)((double)Dt + Age_);
-        if (EmitterRefCount_ == 0 && InstanceListHead_ == nullptr)
-            NodeFlags_ |= kNodeFlagLifetimeOver;
-        const FFxTextureKey Key = {"???", Descriptor_->TextureCrc};
-        Texture_.SetTexture(&Key);
-        if (Texture_.Handle == -1)
-            Texture_.Resolve();
-        if ((Descriptor_->Flags & kAppFlagUseCommonTexFrame) != 0)
+        g_BasicDrawContext.Field_0xA = 0;
+        g_BasicDrawContext.primCount = 0;
+        m_Age = (float)((double)dt + m_Age);
+        if (m_EmitterRefCount == 0 && m_InstanceListHead == nullptr)
+            m_NodeFlags |= NODE_FLAG_LIFETIME_OVER;
+        const FXTextureKey key = {"???", m_Descriptor->m_TextureCRC};
+        m_Texture.SetTexture(&key);
+        if (m_Texture.m_Handle == -1)
+            m_Texture.Resolve();
+        if ((m_Descriptor->m_Flags & APP_FLAG_USE_COMMON_TEX_FRAME) != 0)
         {
-            const float Position = (float)ForwardAppearanceSingleEval(
-                Descriptor_->FrameRamp, AppearanceOuterTime_, Age_);
-            if (Texture_.FrameCount != 1 && Texture_.Handle != -1)
+            const float position = (float)ForwardAppearanceSingleEval(
+                m_Descriptor->m_FrameRamp, m_AppearanceOuterTime, m_Age);
+            if (m_Texture.m_FrameCount != 1 && m_Texture.m_Handle != -1)
             {
-                const std::uint32_t Span = Texture_.FrameCount - 1u;
-                const std::int64_t Frame = (std::int64_t)((double)Span * Position);
-                G_TextureLibrary->GetFrame(Texture_.Handle,
-                    (int)Frame, reinterpret_cast<unsigned long*>(Texture_.Frame));
+                const std::uint32_t span = m_Texture.m_FrameCount - 1u;
+                const std::int64_t frame = (std::int64_t)((double)span * position);
+                g_TextureLibrary->GetFrame(m_Texture.m_Handle,
+                    (int)frame, reinterpret_cast<unsigned long*>(m_Texture.m_Frame));
             }
         }
-        else if (Texture_.FrameCount != 1)
-            Texture_.Advance(Dt);
+        else if (m_Texture.m_FrameCount != 1)
+            m_Texture.Advance(dt);
         ApplyFieldsToPool(this, false);
-        IntegratePool(this, &G_PoolBasic, Dt);
+        IntegratePool(this, &g_PoolBasic, dt);
         return GR_OK;
     }
 
     // FUN_06216090 (outer +0x8C via the FUN_06219320 thunk). The list tail (with its own
     // t) is merged right after the first particle, then the rest in order; the merge uses
     // FUN_06206ad0's rsqrt length. The centre is finally transformed by node+0x4c.
-    GENRESULT DACOM_API FxBasicAppearance::GetBoundingSphere(float* OutSphere)
+    Genresult DACOM_API CFXBasicAppearance::GetBoundingSphere(float* outSphere)
     {
-        const FPooledParticle* const Head = InstanceListHead_;
-        if (Head == nullptr)
+        const PooledParticle* const head = m_InstanceListHead;
+        if (head == nullptr)
             return GR_GENERIC;
-        const float Scale = (float)ForwardAppearanceSingleEval(
-            Descriptor_->EffectScaleRamp, AppearanceOuterTime_, LodInput_);
-        const float FirstInnerTime = (float)((double)Head->InvDuration * Head->Age);
-        const double FirstRadius = ForwardAppearanceSingleEval(
-            Descriptor_->PrimarySizeRamp, AppearanceOuterTime_, FirstInnerTime) * Scale;
-        std::memcpy(OutSphere, &Head->Pos.x, sizeof(float) * 2);
-        OutSphere[3] = (float)FirstRadius;
-        OutSphere[2] = Head->Pos.z;
-        const FPooledParticle* const Tail = InstanceListTail_;
-        if (Head != Tail)
+        const float scale = (float)ForwardAppearanceSingleEval(
+            m_Descriptor->m_EffectScaleRamp, m_AppearanceOuterTime, m_LODInput);
+        const float firstInnerTime = (float)((double)head->invDuration * head->age);
+        const double firstRadius = ForwardAppearanceSingleEval(
+            m_Descriptor->m_PrimarySizeRamp, m_AppearanceOuterTime, firstInnerTime) * scale;
+        std::memcpy(outSphere, &head->pos.x, sizeof(float) * 2);
+        outSphere[3] = (float)firstRadius;
+        outSphere[2] = head->pos.z;
+        const PooledParticle* const tail = m_InstanceListTail;
+        if (head != tail)
         {
-            const float TailInnerTime = (float)((double)Tail->InvDuration * Tail->Age);
-            const double TailRadius = ForwardAppearanceSingleEval(
-                Descriptor_->PrimarySizeRamp, AppearanceOuterTime_, TailInnerTime) * Scale;
-            float TailSphere[4];
-            std::memcpy(TailSphere, &Tail->Pos.x, sizeof(float) * 2);
-            TailSphere[3] = (float)TailRadius;
-            TailSphere[2] = Tail->Pos.z;
-            MergePerpRectBoundsSphere(OutSphere, TailSphere, TailSphere[3],
-                EPerpRectBoundsDistance::PerpUnroundedXyz);
-            const FPooledParticle* Particle = Head->Next;
-            for (; Particle != Tail; Particle = Particle->Next)
+            const float tailInnerTime = (float)((double)tail->invDuration * tail->age);
+            const double tailRadius = ForwardAppearanceSingleEval(
+                m_Descriptor->m_PrimarySizeRamp, m_AppearanceOuterTime, tailInnerTime) * scale;
+            float tailSphere[4];
+            std::memcpy(tailSphere, &tail->pos.x, sizeof(float) * 2);
+            tailSphere[3] = (float)tailRadius;
+            tailSphere[2] = tail->pos.z;
+            MergePerpRectBoundsSphere(outSphere, tailSphere, tailSphere[3],
+                PerpRectBoundsDistance::PERP_UNROUNDED_XYZ);
+            const PooledParticle* particle = head->next;
+            for (; particle != tail; particle = particle->next)
             {
-                const float InnerTime = (float)((double)Particle->InvDuration * Particle->Age);
-                const double Radius = ForwardAppearanceSingleEval(
-                    Descriptor_->PrimarySizeRamp, AppearanceOuterTime_, InnerTime) * Scale;
-                float Sphere[4];
-                std::memcpy(Sphere, &Particle->Pos.x, sizeof(float) * 2);
-                Sphere[3] = (float)Radius;
-                Sphere[2] = Particle->Pos.z;
-                MergePerpRectBoundsSphere(OutSphere, Sphere, Sphere[3],
-                    EPerpRectBoundsDistance::PerpUnroundedXyz);
+                const float innerTime = (float)((double)particle->invDuration * particle->age);
+                const double radius = ForwardAppearanceSingleEval(
+                    m_Descriptor->m_PrimarySizeRamp, m_AppearanceOuterTime, innerTime) * scale;
+                float sphere[4];
+                std::memcpy(sphere, &particle->pos.x, sizeof(float) * 2);
+                sphere[3] = (float)radius;
+                sphere[2] = particle->pos.z;
+                MergePerpRectBoundsSphere(outSphere, sphere, sphere[3],
+                    PerpRectBoundsDistance::PERP_UNROUNDED_XYZ);
             }
         }
-        Vector WorldCenter;
-        TransformPerpBoundsCenter(NodeWorldXform_,
-            WorldCenter, *reinterpret_cast<const Vector*>(OutSphere));
-        float WorldSphere[4];
-        std::memcpy(WorldSphere, &WorldCenter, sizeof(WorldCenter));
-        WorldSphere[3] = OutSphere[3];
-        std::memcpy(OutSphere, WorldSphere, sizeof(WorldSphere));
+        Vector worldCenter;
+        TransformPerpBoundsCenter(m_NodeWorldXform,
+            worldCenter, *reinterpret_cast<const Vector*>(outSphere));
+        float worldSphere[4];
+        std::memcpy(worldSphere, &worldCenter, sizeof(worldCenter));
+        worldSphere[3] = outSphere[3];
+        std::memcpy(outSphere, worldSphere, sizeof(worldSphere));
         return GR_OK;
     }
 
     // Outer +0xBC -> FUN_06215f40 (thunk LAB_06219640): SpawnListParticle unchanged.
-    GENRESULT DACOM_API FxBasicAppearance::SpawnParticle(const float* Six, float Age, float Duration)
+    Genresult DACOM_API CFXBasicAppearance::SpawnParticle(const float* six, float age, float duration)
     {
-        SpawnListParticle(&G_PoolBasic, Six, Age, Duration);
+        SpawnListParticle(&g_PoolBasic, six, age, duration);
         return GR_OK;
     }
 
@@ -963,26 +963,26 @@ namespace AlchemyImpl
     // Counts come from vt+0xd0/+0xd4, the context is DAT_062579dc (FUN_06240f50), and
     // descriptor flag 2 selects FUN_06216550 over FUN_06216f20. The fills produce
     // camera-space vertices, so the modelview is identity.
-    GENRESULT DACOM_API FxBasicAppearance::DrawOrEnqueue()
+    Genresult DACOM_API CFXBasicAppearance::DrawOrEnqueue()
     {
-        if (InstanceListHead_ == nullptr)
+        if (m_InstanceListHead == nullptr)
             return GR_OK;
 
-        if (G_Defaults.bUseMaterialBatcher != 0)
+        if (g_Defaults.useMaterialBatcher != 0)
         {
             EnqueueAppearanceToList(0, this);
             return GR_OK;
         }
 
-        unsigned long VertCount = 0;
-        unsigned long IndexCount = 0;
-        GetQueuedVertCount(&VertCount);
-        GetQueuedIndexCount(&IndexCount);
-        if (!AlDrawContextBegin(G_BasicDrawContext, 4, VertCount, IndexCount))
+        unsigned long vertCount = 0;
+        unsigned long indexCount = 0;
+        GetQueuedVertCount(&vertCount);
+        GetQueuedIndexCount(&indexCount);
+        if (!AlDrawContextBegin(g_BasicDrawContext, 4, vertCount, indexCount))
             return GR_OK;
 
-        ++G_DrawCounters[3];
-        if ((Descriptor_->Flags & kAppFlagQuadTexture) != 0)
+        ++g_DrawCounters[3];
+        if ((m_Descriptor->m_Flags & APP_FLAG_QUAD_TEXTURE) != 0)
             FillQuadGeometry();
         else
             FillTriangleGeometry();
@@ -993,46 +993,46 @@ namespace AlchemyImpl
     }
 
     // LAB_06217940 (inner) / FUN_06219390 (outer +0x9C).
-    GENRESULT DACOM_API FxBasicAppearance::BeginBatchedDraw(unsigned long Verts,
-                                                           unsigned long Indices)
+    Genresult DACOM_API CFXBasicAppearance::BeginBatchedDraw(unsigned long verts,
+                                                           unsigned long indices)
     {
-        return AlDrawContextBegin(G_BasicDrawContext, 4, Verts, Indices) ? GR_OK : GR_GENERIC;
+        return AlDrawContextBegin(g_BasicDrawContext, 4, verts, indices) ? GR_OK : GR_GENERIC;
     }
 
-    // FUN_062193b0 (outer +0xA0): blend from the set's BlendInfo (desc+0x68/+0x6c),
+    // FUN_062193b0 (outer +0xA0): blend from the set's m_BlendInfo (desc+0x68/+0x6c),
     // texture from node+0xbc, identity modelview, FUN_06241180 draw.
-    GENRESULT DACOM_API FxBasicAppearance::EndBatchedDraw()
+    Genresult DACOM_API CFXBasicAppearance::EndBatchedDraw()
     {
-        if (AlDrawContextEnd(G_BasicDrawContext) == 0)
+        if (AlDrawContextEnd(g_BasicDrawContext) == 0)
             return GR_OK;
-        ++G_DrawCounters[1];
+        ++g_DrawCounters[1];
 
-        G_RenderPipeline->SetRenderState(D3DRS_SRCBLEND, (int)Descriptor_->BlendInfo[0]);
-        G_RenderPipeline->SetRenderState(D3DRS_DESTBLEND, (int)Descriptor_->BlendInfo[1]);
+        g_RenderPipeline->SetRenderState(D3DRS_SRCBLEND, (int)m_Descriptor->m_BlendInfo[0]);
+        g_RenderPipeline->SetRenderState(D3DRS_DESTBLEND, (int)m_Descriptor->m_BlendInfo[1]);
 
         // node+0xbc: the first dword of the frame block FUN_06244f30 fills (Texture_.Frame[0]).
-        void* const FrameTexture = BitCast<void*>(Texture_.Frame[0]);
-        G_RenderPipeline->SetTextureStageTexture(0, FrameTexture);
+        void* const frameTexture = BitCast<void*>(m_Texture.m_Frame[0]);
+        g_RenderPipeline->SetTextureStageTexture(0, frameTexture);
 
-        const Transform IdentityXform = {
+        const Transform identityXform = {
             Matrix(1.0f, 0.0f, 0.0f,
                    0.0f, 1.0f, 0.0f,
                    0.0f, 0.0f, 1.0f),
             {0.0f, 0.0f, 0.0f},
         };
-        G_RenderPipeline->SetModelview(&IdentityXform);
+        g_RenderPipeline->SetModelview(&identityXform);
 
-        AlDrawContextDraw(G_BasicDrawContext);
+        AlDrawContextDraw(g_BasicDrawContext);
         return GR_OK;
     }
 
     // Outer +0xA4 = LAB_062194b0, node body LAB_06217a60: ++DAT_062578f0, then the same
     // flag-2 dispatch as the immediate draw.
     // The batch flush FUN_06201cc0 calls it between its +0x9C begin and +0xA0 draw.
-    GENRESULT DACOM_API FxBasicAppearance::FillBatchedGeometry()
+    Genresult DACOM_API CFXBasicAppearance::FillBatchedGeometry()
     {
-        ++G_DrawCounters[3];
-        if ((Descriptor_->Flags & kAppFlagQuadTexture) != 0)
+        ++g_DrawCounters[3];
+        if ((m_Descriptor->m_Flags & APP_FLAG_QUAD_TEXTURE) != 0)
             FillQuadGeometry();
         else
             FillTriangleGeometry();
@@ -1046,169 +1046,169 @@ namespace AlchemyImpl
     //     corners (B-U-P, C+U-P, B-U+P, C+U+P), UVs (U1,V0) (U1,V1) (U0,V0) (U0,V1).
     //   Plain: corners C+W+H, C+W-H, C-W+H, C-W-H, UVs (U1,V0) (U0,V0) (U1,V1) (U0,V1).
     // The ramps are not null-checked, as in retail: FUN_06215570 builds them all.
-    void FxBasicAppearance::FillQuadGeometry()
+    void CFXBasicAppearance::FillQuadGeometry()
     {
-        const FPooledParticle* Particle = InstanceListHead_;
-        const double ScaleValue = ForwardAppearanceSingleEval(
-            Descriptor_->EffectScaleRamp, AppearanceOuterTime_, LodInput_);
-        const float Scale = static_cast<float>(ScaleValue);
-        if (IsZeroBasicScale(ScaleValue))
+        const PooledParticle* particle = m_InstanceListHead;
+        const double scaleValue = ForwardAppearanceSingleEval(
+            m_Descriptor->m_EffectScaleRamp, m_AppearanceOuterTime, m_LODInput);
+        const float scale = static_cast<float>(scaleValue);
+        if (IsZeroBasicScale(scaleValue))
             return;
-        const bool bFrameLookup = Texture_.FrameCount != 1 && (Descriptor_->Flags & kAppFlagUseCommonTexFrame) == 0;
-        const bool bStreak = (Descriptor_->Flags & kAppFlagMotionBlur) != 0;
-        ICamera* const Camera = reinterpret_cast<ICamera*>((std::uintptr_t)G_DrawCookie);
-        Transform ViewWorld;
-        ComposeTransform(&ViewWorld, Camera->GetViewTransform(), NodeWorldXform_);
-        float FrameBlock[5];
-        std::memcpy(FrameBlock, Texture_.Frame, sizeof(FrameBlock));
-        FlipBasicAppearanceFrame(Descriptor_->Flags, FrameBlock);
-        std::int32_t LastFrame = -1;
-        for (; Particle != nullptr; Particle = Particle->Next)
+        const bool frameLookup = m_Texture.m_FrameCount != 1 && (m_Descriptor->m_Flags & APP_FLAG_USE_COMMON_TEX_FRAME) == 0;
+        const bool streak = (m_Descriptor->m_Flags & APP_FLAG_MOTION_BLUR) != 0;
+        ICamera* const camera = reinterpret_cast<ICamera*>((std::uintptr_t)g_DrawCookie);
+        Transform viewWorld;
+        ComposeTransform(&viewWorld, camera->GetViewTransform(), m_NodeWorldXform);
+        float frameBlock[5];
+        std::memcpy(frameBlock, m_Texture.m_Frame, sizeof(frameBlock));
+        FlipBasicAppearanceFrame(m_Descriptor->m_Flags, frameBlock);
+        std::int32_t lastFrame = -1;
+        for (; particle != nullptr; particle = particle->next)
         {
-            Vector C;
-            Shared3DMath()->TransformXform(C,
-                ViewWorld,
-                Particle->Pos);
-            if (C.z > 0.0f)
+            Vector c;
+            Shared3DMath()->TransformXform(c,
+                viewWorld,
+                particle->pos);
+            if (c.z > 0.0f)
                 continue;
-            float OuterTime;
-            OuterTime = AppearanceOuterTime_;
-            const float InnerTime = static_cast<float>(static_cast<double>(Particle->InvDuration) * Particle->Age);
-            const float Alpha = static_cast<float>(ForwardAppearanceSingleEval(
-                Descriptor_->SizeRamp, OuterTime, InnerTime));
-            const float Size = static_cast<float>(ForwardAppearanceSingleEval(
-                Descriptor_->PrimarySizeRamp, AppearanceOuterTime_, InnerTime) * Scale);
-            if (Alpha < BitCast<float>(0x3c23d70au))
+            float outerTime;
+            outerTime = m_AppearanceOuterTime;
+            const float innerTime = static_cast<float>(static_cast<double>(particle->invDuration) * particle->age);
+            const float alpha = static_cast<float>(ForwardAppearanceSingleEval(
+                m_Descriptor->m_SizeRamp, outerTime, innerTime));
+            const float size = static_cast<float>(ForwardAppearanceSingleEval(
+                m_Descriptor->m_PrimarySizeRamp, m_AppearanceOuterTime, innerTime) * scale);
+            if (alpha < BitCast<float>(0x3c23d70au))
                 continue;
-            const unsigned long Color = ForwardAppearanceColorEval(
-                Descriptor_->ColorRamp, AppearanceOuterTime_, InnerTime);
-            const std::int64_t AlphaInteger = static_cast<std::int64_t>(static_cast<double>(Alpha) * 255.0);
-            const unsigned long Diffuse = Color | ((std::uint32_t)AlphaInteger << 24);
-            const float Angle = static_cast<float>(ForwardAppearanceSingleEval(
-                Descriptor_->TexFrameRamp, AppearanceOuterTime_, InnerTime));
-            const float Aspect = static_cast<float>(ForwardAppearanceSingleEval(
-                Descriptor_->CommonTexFrameRamp, AppearanceOuterTime_, InnerTime));
-            float Trig[2];
-            ForwardAppearanceSinCos(Angle, Trig);
-            if (bFrameLookup)
+            const unsigned long color = ForwardAppearanceColorEval(
+                m_Descriptor->m_ColorRamp, m_AppearanceOuterTime, innerTime);
+            const std::int64_t alphaInteger = static_cast<std::int64_t>(static_cast<double>(alpha) * 255.0);
+            const unsigned long diffuse = color | ((std::uint32_t)alphaInteger << 24);
+            const float angle = static_cast<float>(ForwardAppearanceSingleEval(
+                m_Descriptor->m_TexFrameRamp, m_AppearanceOuterTime, innerTime));
+            const float aspect = static_cast<float>(ForwardAppearanceSingleEval(
+                m_Descriptor->m_CommonTexFrameRamp, m_AppearanceOuterTime, innerTime));
+            float trig[2];
+            ForwardAppearanceSinCos(angle, trig);
+            if (frameLookup)
             {
-                const double FramePosition = ForwardAppearanceSingleEval(
-                    Descriptor_->AxisOverrideRamp, AppearanceOuterTime_, InnerTime);
-                const std::uint32_t CountBits = Texture_.FrameCount - 1u;
-                std::int32_t SignedCount;
-                SignedCount = (int)CountBits;
-                const std::int64_t FrameInteger = static_cast<std::int64_t>(FramePosition * SignedCount);
-                const std::int32_t Frame = (std::int32_t)FrameInteger;
-                if (Frame != LastFrame)
+                const double framePosition = ForwardAppearanceSingleEval(
+                    m_Descriptor->m_AxisOverrideRamp, m_AppearanceOuterTime, innerTime);
+                const std::uint32_t countBits = m_Texture.m_FrameCount - 1u;
+                std::int32_t signedCount;
+                signedCount = (int)countBits;
+                const std::int64_t frameInteger = static_cast<std::int64_t>(framePosition * signedCount);
+                const std::int32_t frame = (std::int32_t)frameInteger;
+                if (frame != lastFrame)
                 {
-                    LastFrame = Frame;
-                    Texture_.LookupFrame(Frame, FrameBlock);
-                    FlipBasicAppearanceFrame(Descriptor_->Flags, FrameBlock);
+                    lastFrame = frame;
+                    m_Texture.LookupFrame(frame, frameBlock);
+                    FlipBasicAppearanceFrame(m_Descriptor->m_Flags, frameBlock);
                 }
             }
-            float Bx = 0.0f;
-            float By = 0.0f;
-            float Ux;
-            float Uy;
-            float Px;
-            float Py;
-            if (bStreak)
+            float bx = 0.0f;
+            float by = 0.0f;
+            float ux;
+            float uy;
+            float px;
+            float py;
+            if (streak)
             {
-                Vector V;
-                Shared3DMath()->TransformMatrix(V,
-                    ViewWorld.Rotation,
-                    Particle->Vel);
-                const double N0 = static_cast<double>(C.y) * V.z - static_cast<double>(V.y) * C.z;
-                const double N1 = static_cast<double>(V.x) * C.z - static_cast<double>(C.x) * V.z;
-                const double N2 = static_cast<double>(C.x) * V.y - static_cast<double>(V.x) * C.y;
-                const float Ua = static_cast<float>(static_cast<double>(C.z) * N1 - static_cast<double>(C.y) * N2);
-                const float Ub = static_cast<float>(static_cast<double>(C.x) * N2 - static_cast<double>(C.z) * N0);
-                const double Uc = N0 * C.y - static_cast<double>(C.x) * N1;
-                const double SquareB = static_cast<double>(Ub) * Ub;
-                const double SquareA = static_cast<double>(Ua) * Ua;
-                const double SumBa = SquareB + SquareA;
-                const float LengthSquared = static_cast<float>(SumBa + Uc * Uc);
-                const std::int32_t LengthBits = BitCast<std::int32_t>(LengthSquared);
-                const std::uint32_t GuessBits = 0x5f3759df - (std::uint32_t)(LengthBits >> 1);
-                const float Guess = BitCast<float>(GuessBits);
-                const double InverseLength = (1.5 - (((static_cast<double>(Guess) * Guess) * LengthSquared) * 0.5)) * Guess;
-                const float NormalX = static_cast<float>(static_cast<double>(Ua) * InverseLength);
-                const float NormalY = static_cast<float>(static_cast<double>(Ub) * InverseLength);
-                const double NormalZ = Uc * InverseLength;
-                const double DotY = static_cast<double>(V.y) * NormalY;
-                const double DotX = static_cast<double>(V.x) * NormalX;
-                const double SumYx = DotY + DotX;
-                const double Shift = (SumYx + static_cast<double>(V.z) * NormalZ) * StreakShiftScale();
-                const double ShiftX = static_cast<double>(NormalX) * Shift;
-                const float ShiftY = static_cast<float>(Shift * NormalY);
-                Bx = static_cast<float>(static_cast<double>(C.x) - ShiftX);
-                By = static_cast<float>(static_cast<double>(C.y) - ShiftY);
-                Ux = static_cast<float>(static_cast<double>(NormalX) * Size);
-                const double UnroundedUy = static_cast<double>(NormalY) * Size;
-                Uy = static_cast<float>(UnroundedUy);
-                Px = static_cast<float>(-UnroundedUy * Aspect);
-                Py = static_cast<float>(static_cast<double>(Ux) * Aspect);
+                Vector v;
+                Shared3DMath()->TransformMatrix(v,
+                    viewWorld.rotation,
+                    particle->vel);
+                const double n0 = static_cast<double>(c.y) * v.z - static_cast<double>(v.y) * c.z;
+                const double n1 = static_cast<double>(v.x) * c.z - static_cast<double>(c.x) * v.z;
+                const double n2 = static_cast<double>(c.x) * v.y - static_cast<double>(v.x) * c.y;
+                const float ua = static_cast<float>(static_cast<double>(c.z) * n1 - static_cast<double>(c.y) * n2);
+                const float ub = static_cast<float>(static_cast<double>(c.x) * n2 - static_cast<double>(c.z) * n0);
+                const double uc = n0 * c.y - static_cast<double>(c.x) * n1;
+                const double squareB = static_cast<double>(ub) * ub;
+                const double squareA = static_cast<double>(ua) * ua;
+                const double sumBa = squareB + squareA;
+                const float lengthSquared = static_cast<float>(sumBa + uc * uc);
+                const std::int32_t lengthBits = BitCast<std::int32_t>(lengthSquared);
+                const std::uint32_t guessBits = 0x5f3759df - (std::uint32_t)(lengthBits >> 1);
+                const float guess = BitCast<float>(guessBits);
+                const double inverseLength = (1.5 - (((static_cast<double>(guess) * guess) * lengthSquared) * 0.5)) * guess;
+                const float normalX = static_cast<float>(static_cast<double>(ua) * inverseLength);
+                const float normalY = static_cast<float>(static_cast<double>(ub) * inverseLength);
+                const double normalZ = uc * inverseLength;
+                const double dotY = static_cast<double>(v.y) * normalY;
+                const double dotX = static_cast<double>(v.x) * normalX;
+                const double sumYx = dotY + dotX;
+                const double shift = (sumYx + static_cast<double>(v.z) * normalZ) * StreakShiftScale();
+                const double shiftX = static_cast<double>(normalX) * shift;
+                const float shiftY = static_cast<float>(shift * normalY);
+                bx = static_cast<float>(static_cast<double>(c.x) - shiftX);
+                by = static_cast<float>(static_cast<double>(c.y) - shiftY);
+                ux = static_cast<float>(static_cast<double>(normalX) * size);
+                const double unroundedUy = static_cast<double>(normalY) * size;
+                uy = static_cast<float>(unroundedUy);
+                px = static_cast<float>(-unroundedUy * aspect);
+                py = static_cast<float>(static_cast<double>(ux) * aspect);
             }
             else
             {
-                const double AspectSize = static_cast<double>(Aspect) * Size;
-                Px = static_cast<float>(static_cast<double>(Trig[0]) * AspectSize);
-                Py = static_cast<float>(static_cast<double>(Trig[1]) * AspectSize);
-                Ux = static_cast<float>(static_cast<double>(Trig[0]) * Size);
-                Uy = static_cast<float>(static_cast<double>(Trig[1]) * Size);
+                const double aspectSize = static_cast<double>(aspect) * size;
+                px = static_cast<float>(static_cast<double>(trig[0]) * aspectSize);
+                py = static_cast<float>(static_cast<double>(trig[1]) * aspectSize);
+                ux = static_cast<float>(static_cast<double>(trig[0]) * size);
+                uy = static_cast<float>(static_cast<double>(trig[1]) * size);
             }
-            unsigned short Indices[4];
-            for (unsigned long Corner = 0; Corner < 4; ++Corner)
+            unsigned short indices[4];
+            for (unsigned long corner = 0; corner < 4; ++corner)
             {
-                const unsigned long UIndex = bStreak ? (Corner < 2 ? 3 : 1) :
-                    ((Corner == 0 || Corner == 2) ? 3 : 1);
-                const unsigned long VIndex = bStreak ? ((Corner == 0 || Corner == 2) ? 2 : 4) :
-                    (Corner < 2 ? 2 : 4);
-                double V = 0.0;
-                if (Corner == 0)
-                    V = LoadAppearanceScalar(FrameBlock[VIndex]);
-                const double U = LoadAppearanceScalar(FrameBlock[UIndex]);
-                const long Count = G_BasicDrawContext.VertCount;
-                Indices[Corner] = (unsigned short)G_BasicDrawContext.RequestedVerts;
-                if (Count > (long)G_BasicDrawContext.RequestedVerts)
+                const unsigned long uIndex = streak ? (corner < 2 ? 3 : 1) :
+                    ((corner == 0 || corner == 2) ? 3 : 1);
+                const unsigned long vIndex = streak ? ((corner == 0 || corner == 2) ? 2 : 4) :
+                    (corner < 2 ? 2 : 4);
+                double v = 0.0;
+                if (corner == 0)
+                    v = LoadAppearanceScalar(frameBlock[vIndex]);
+                const double u = LoadAppearanceScalar(frameBlock[uIndex]);
+                const long count = g_BasicDrawContext.vertCount;
+                indices[corner] = (unsigned short)g_BasicDrawContext.requestedVerts;
+                if (count > (long)g_BasicDrawContext.requestedVerts)
                     continue;
-                FAlchemyVertex* const Vertex = G_BasicDrawContext.LockedVerts;
-                double X;
-                if (bStreak)
-                    X = Corner == 0 ? (static_cast<double>(Bx) - Ux) - Px :
-                        Corner == 1 ? (static_cast<double>(C.x) + Ux) - Px :
-                        Corner == 2 ? (static_cast<double>(Bx) - Ux) + Px :
-                                      (static_cast<double>(C.x) + Px) + Ux;
+                AlchemyVertex* const vertex = g_BasicDrawContext.lockedVerts;
+                double x;
+                if (streak)
+                    x = corner == 0 ? (static_cast<double>(bx) - ux) - px :
+                        corner == 1 ? (static_cast<double>(c.x) + ux) - px :
+                        corner == 2 ? (static_cast<double>(bx) - ux) + px :
+                                      (static_cast<double>(c.x) + px) + ux;
                 else
-                    X = Corner == 0 ? (static_cast<double>(C.x) + Uy) + Px :
-                        Corner == 1 ? (static_cast<double>(C.x) - Px) + Uy :
-                        Corner == 2 ? (static_cast<double>(C.x) + Px) - Uy :
-                                      (static_cast<double>(C.x) - Px) - Uy;
-                Vertex->Diffuse = Diffuse;
-                if (Corner != 0)
-                    BitCopy(Vertex->V, FrameBlock[VIndex]);
-                Vertex->X = static_cast<float>(X);
-                double Y;
-                if (bStreak)
-                    Y = Corner == 0 ? (static_cast<double>(By) - Uy) - Py :
-                        Corner == 1 ? (static_cast<double>(C.y) + Uy) - Py :
-                        Corner == 2 ? (static_cast<double>(By) - Uy) + Py :
-                                      (static_cast<double>(C.y) + Py) + Uy;
+                    x = corner == 0 ? (static_cast<double>(c.x) + uy) + px :
+                        corner == 1 ? (static_cast<double>(c.x) - px) + uy :
+                        corner == 2 ? (static_cast<double>(c.x) + px) - uy :
+                                      (static_cast<double>(c.x) - px) - uy;
+                vertex->diffuse = diffuse;
+                if (corner != 0)
+                    BitCopy(vertex->v, frameBlock[vIndex]);
+                vertex->x = static_cast<float>(x);
+                double y;
+                if (streak)
+                    y = corner == 0 ? (static_cast<double>(by) - uy) - py :
+                        corner == 1 ? (static_cast<double>(c.y) + uy) - py :
+                        corner == 2 ? (static_cast<double>(by) - uy) + py :
+                                      (static_cast<double>(c.y) + py) + uy;
                 else
-                    Y = Corner == 0 ? (static_cast<double>(C.y) - Py) + Ux :
-                        Corner == 1 ? (static_cast<double>(C.y) + Ux) + Py :
-                        Corner == 2 ? (static_cast<double>(C.y) - Py) - Ux :
-                                      (static_cast<double>(C.y) + Py) - Ux;
-                Vertex->Y = static_cast<float>(Y);
-                Vertex->Z = static_cast<float>(LoadAppearanceScalar(C.z));
-                Vertex->U = static_cast<float>(U);
-                if (Corner == 0)
-                    Vertex->V = static_cast<float>(V);
-                Indices[Corner] = (unsigned short)Count;
-                G_BasicDrawContext.LockedVerts = Vertex + 1;
-                ++G_BasicDrawContext.VertCount;
+                    y = corner == 0 ? (static_cast<double>(c.y) - py) + ux :
+                        corner == 1 ? (static_cast<double>(c.y) + ux) + py :
+                        corner == 2 ? (static_cast<double>(c.y) - py) - ux :
+                                      (static_cast<double>(c.y) + py) - ux;
+                vertex->y = static_cast<float>(y);
+                vertex->z = static_cast<float>(LoadAppearanceScalar(c.z));
+                vertex->u = static_cast<float>(u);
+                if (corner == 0)
+                    vertex->v = static_cast<float>(v);
+                indices[corner] = (unsigned short)count;
+                g_BasicDrawContext.lockedVerts = vertex + 1;
+                ++g_BasicDrawContext.vertCount;
             }
-            StoreQuadIndices(G_BasicDrawContext, Indices[0], Indices[1], Indices[2], Indices[3]);
+            StoreQuadIndices(g_BasicDrawContext, indices[0], indices[1], indices[2], indices[3]);
         }
     }
     // FUN_06216f20, __thiscall on the node. Unlike the quad: no Scale zero test and no
@@ -1216,362 +1216,362 @@ namespace AlchemyImpl
     // bytes of "BasicApp_Rotate"). Retail quirk kept: the third corner is offset by
     // (sin, cos) * Alpha, not by the size, and the stored Size2 * sqrt(3)/2 is overwritten
     // by the trig output before it is used.
-    void FxBasicAppearance::FillTriangleGeometry()
+    void CFXBasicAppearance::FillTriangleGeometry()
     {
-        const FPooledParticle* Particle = InstanceListHead_;
-        const bool bFrameLookup = Texture_.FrameCount != 1 && (Descriptor_->Flags & kAppFlagUseCommonTexFrame) == 0;
-        ICamera* const Camera = reinterpret_cast<ICamera*>((std::uintptr_t)G_DrawCookie);
-        const Transform* const View = Camera->GetViewTransform();
-        Transform ViewTemporary;
-        Shared3DMath()->MulTransform(ViewTemporary,
-            *View,
-            NodeWorldXform_);
-        Transform ViewWorld;
-        ViewWorld = ViewTemporary;
-        float FrameBlock[5];
-        std::memcpy(FrameBlock, Texture_.Frame, sizeof(FrameBlock));
-        const FAppearanceRampDescriptor* const InitialDescriptor = Descriptor_;
-        FlipBasicAppearanceFrame(InitialDescriptor->Flags, FrameBlock);
-        float TriU[3];
-        float TriV[3];
-        LoadTriangleUvTable(InitialDescriptor->Flags, TriU, TriV);
-        MapTriangleUvTable(FrameBlock, TriU, TriV, true, !bFrameLookup);
-        const float Scale = (float)ForwardAppearanceSingleEval(
-            InitialDescriptor->EffectScaleRamp, AppearanceOuterTime_, LodInput_);
-        std::int32_t LastFrame = -1;
-        for (; Particle != nullptr; Particle = Particle->Next)
+        const PooledParticle* particle = m_InstanceListHead;
+        const bool frameLookup = m_Texture.m_FrameCount != 1 && (m_Descriptor->m_Flags & APP_FLAG_USE_COMMON_TEX_FRAME) == 0;
+        ICamera* const camera = reinterpret_cast<ICamera*>((std::uintptr_t)g_DrawCookie);
+        const Transform* const view = camera->GetViewTransform();
+        Transform viewTemporary;
+        Shared3DMath()->MulTransform(viewTemporary,
+            *view,
+            m_NodeWorldXform);
+        Transform viewWorld;
+        viewWorld = viewTemporary;
+        float frameBlock[5];
+        std::memcpy(frameBlock, m_Texture.m_Frame, sizeof(frameBlock));
+        const CAppearanceRampDescriptor* const initialDescriptor = m_Descriptor;
+        FlipBasicAppearanceFrame(initialDescriptor->m_Flags, frameBlock);
+        float triU[3];
+        float triV[3];
+        LoadTriangleUVTable(initialDescriptor->m_Flags, triU, triV);
+        MapTriangleUVTable(frameBlock, triU, triV, true, !frameLookup);
+        const float scale = (float)ForwardAppearanceSingleEval(
+            initialDescriptor->m_EffectScaleRamp, m_AppearanceOuterTime, m_LODInput);
+        std::int32_t lastFrame = -1;
+        for (; particle != nullptr; particle = particle->next)
         {
-            const float InnerTime = (float)((double)Particle->InvDuration * Particle->Age);
-            const float Alpha = (float)ForwardAppearanceSingleEval(
-                Descriptor_->SizeRamp, AppearanceOuterTime_, InnerTime);
-            const float Size = (float)(ForwardAppearanceSingleEval(
-                Descriptor_->PrimarySizeRamp, AppearanceOuterTime_, InnerTime) * Scale);
-            if (Alpha < BitCast<float>(0x3c23d70au))
+            const float innerTime = (float)((double)particle->invDuration * particle->age);
+            const float alpha = (float)ForwardAppearanceSingleEval(
+                m_Descriptor->m_SizeRamp, m_AppearanceOuterTime, innerTime);
+            const float size = (float)(ForwardAppearanceSingleEval(
+                m_Descriptor->m_PrimarySizeRamp, m_AppearanceOuterTime, innerTime) * scale);
+            if (alpha < BitCast<float>(0x3c23d70au))
                 continue;
-            Vector C;
-            Shared3DMath()->TransformXform(C,
-                ViewWorld,
-                Particle->Pos);
-            const unsigned long Color = ForwardAppearanceColorEval(
-                Descriptor_->ColorRamp, AppearanceOuterTime_, InnerTime);
-            const std::int64_t AlphaInteger = (std::int64_t)((double)Alpha * 255.0);
-            const unsigned long Diffuse = Color | ((std::uint32_t)AlphaInteger << 24);
-            const double DoubledSize = (double)Size + Size;
-            const volatile float Size2 = (float)DoubledSize;
+            Vector c;
+            Shared3DMath()->TransformXform(c,
+                viewWorld,
+                particle->pos);
+            const unsigned long color = ForwardAppearanceColorEval(
+                m_Descriptor->m_ColorRamp, m_AppearanceOuterTime, innerTime);
+            const std::int64_t alphaInteger = (std::int64_t)((double)alpha * 255.0);
+            const unsigned long diffuse = color | ((std::uint32_t)alphaInteger << 24);
+            const double doubledSize = (double)size + size;
+            const volatile float size2 = (float)doubledSize;
             // The next trig output overwrites this stored product in retail.
-            const volatile float RoundedCornerProduct = (float)(DoubledSize * TriangleCornerScale());
-            const float Angle = (float)ForwardAppearanceSingleEval(
-                Descriptor_->TexFrameRamp, AppearanceOuterTime_, InnerTime);
-            float Trig[2];
-            ForwardAppearanceSinCos(Angle, Trig);
-            const float Xa = (float)((double)Trig[0] * Size2);
-            const float Ya = (float)((double)Trig[1] * Size2);
-            const float Xb = (float)((double)Trig[0] * Size);
-            const float Yb = (float)((double)Trig[1] * Size);
-            if (bFrameLookup)
+            const volatile float roundedCornerProduct = (float)(doubledSize * TriangleCornerScale());
+            const float angle = (float)ForwardAppearanceSingleEval(
+                m_Descriptor->m_TexFrameRamp, m_AppearanceOuterTime, innerTime);
+            float trig[2];
+            ForwardAppearanceSinCos(angle, trig);
+            const float xa = (float)((double)trig[0] * size2);
+            const float ya = (float)((double)trig[1] * size2);
+            const float xb = (float)((double)trig[0] * size);
+            const float yb = (float)((double)trig[1] * size);
+            if (frameLookup)
             {
-                const double FramePosition = ForwardAppearanceSingleEval(
-                    Descriptor_->AxisOverrideRamp, AppearanceOuterTime_, InnerTime);
-                const std::uint32_t CountBits = Texture_.FrameCount - 1u;
-                std::int32_t SignedCount;
-                SignedCount = (int)CountBits;
-                const std::int64_t FrameInteger = (std::int64_t)(FramePosition * SignedCount);
-                const std::int32_t Frame = (std::int32_t)FrameInteger;
-                if (Frame != LastFrame)
+                const double framePosition = ForwardAppearanceSingleEval(
+                    m_Descriptor->m_AxisOverrideRamp, m_AppearanceOuterTime, innerTime);
+                const std::uint32_t countBits = m_Texture.m_FrameCount - 1u;
+                std::int32_t signedCount;
+                signedCount = (int)countBits;
+                const std::int64_t frameInteger = (std::int64_t)(framePosition * signedCount);
+                const std::int32_t frame = (std::int32_t)frameInteger;
+                if (frame != lastFrame)
                 {
-                    LastFrame = Frame;
-                    Texture_.LookupFrame(Frame, FrameBlock);
-                    const FAppearanceRampDescriptor* const FrameDescriptor = Descriptor_;
-                    FlipBasicAppearanceFrame(FrameDescriptor->Flags, FrameBlock);
-                    LoadTriangleUvTable(FrameDescriptor->Flags, TriU, TriV);
-                    MapTriangleUvTable(FrameBlock, TriU, TriV, false);
+                    lastFrame = frame;
+                    m_Texture.LookupFrame(frame, frameBlock);
+                    const CAppearanceRampDescriptor* const frameDescriptor = m_Descriptor;
+                    FlipBasicAppearanceFrame(frameDescriptor->m_Flags, frameBlock);
+                    LoadTriangleUVTable(frameDescriptor->m_Flags, triU, triV);
+                    MapTriangleUVTable(frameBlock, triU, triV, false);
                 }
             }
-            unsigned short Indices[3];
-            for (unsigned long Corner = 0; Corner < 3; ++Corner)
+            unsigned short indices[3];
+            for (unsigned long corner = 0; corner < 3; ++corner)
             {
-                double ThirdY = 0.0;
-                if (Corner == 2)
-                    ThirdY = (double)Trig[0] * Alpha + C.y;
-                const long Count = G_BasicDrawContext.VertCount;
-                Indices[Corner] = (unsigned short)G_BasicDrawContext.RequestedVerts;
-                if (Count > (long)G_BasicDrawContext.RequestedVerts)
+                double thirdY = 0.0;
+                if (corner == 2)
+                    thirdY = (double)trig[0] * alpha + c.y;
+                const long count = g_BasicDrawContext.vertCount;
+                indices[corner] = (unsigned short)g_BasicDrawContext.requestedVerts;
+                if (count > (long)g_BasicDrawContext.requestedVerts)
                     continue;
-                FAlchemyVertex* const Vertex = G_BasicDrawContext.LockedVerts;
-                const double X = Corner == 0 ? ((double)C.x + Xa) - Yb :
-                    Corner == 1 ? ((double)C.x - Xa) - Yb :
-                                  (double)Trig[1] * Alpha + C.x;
-                const unsigned long UvIndex = 2 - Corner;
-                Vertex->Diffuse = Diffuse;
-                Vertex->U = TriU[UvIndex];
-                Vertex->V = TriV[UvIndex];
-                Vertex->X = (float)X;
-                if (Corner == 2)
-                    Vertex->Y = (float)ThirdY;
+                AlchemyVertex* const vertex = g_BasicDrawContext.lockedVerts;
+                const double x = corner == 0 ? ((double)c.x + xa) - yb :
+                    corner == 1 ? ((double)c.x - xa) - yb :
+                                  (double)trig[1] * alpha + c.x;
+                const unsigned long uvIndex = 2 - corner;
+                vertex->diffuse = diffuse;
+                vertex->u = triU[uvIndex];
+                vertex->v = triV[uvIndex];
+                vertex->x = (float)x;
+                if (corner == 2)
+                    vertex->y = (float)thirdY;
                 else
-                    Vertex->Y = (float)(Corner == 0 ?
-                        ((double)C.y - Ya) - Xb :
-                        ((double)C.y + Ya) - Xb);
-                Vertex->Z = (float)LoadAppearanceScalar(C.z);
-                Indices[Corner] = (unsigned short)Count;
-                G_BasicDrawContext.LockedVerts = Vertex + 1;
-                ++G_BasicDrawContext.VertCount;
+                    vertex->y = (float)(corner == 0 ?
+                        ((double)c.y - ya) - xb :
+                        ((double)c.y + ya) - xb);
+                vertex->z = (float)LoadAppearanceScalar(c.z);
+                indices[corner] = (unsigned short)count;
+                g_BasicDrawContext.lockedVerts = vertex + 1;
+                ++g_BasicDrawContext.vertCount;
             }
-            StoreTriangleIndices(G_BasicDrawContext, Indices[0], Indices[1], Indices[2]);
+            StoreTriangleIndices(g_BasicDrawContext, indices[0], indices[1], indices[2]);
         }
     }
     // ---- The six billboard set builders ----
-    // Each runs FUN_06243ff0 first (FFxAppearancePropertySet's constructor: the
-    // Appearance_LODCurve ramp at +0x58), zeroes Flags, TextureCrc and its ramp slots,
-    // seeds BlendInfo {5, 2} (FAppearanceRampDescriptor's constructor), then builds the
-    // ColorRamp (FxRampColorRamp{FUN_06209240({0.8, 0.8, 0.8})}) and its own list; each
+    // Each runs FUN_06243ff0 first (CFXAppearancePropertySet's constructor: the
+    // Appearance_LODCurve ramp at +0x58), zeroes Flags, m_TextureCRC and its ramp slots,
+    // seeds m_BlendInfo {5, 2} (CAppearanceRampDescriptor's constructor), then builds the
+    // m_ColorRamp (FxRampColorRamp{FUN_06209240({0.8, 0.8, 0.8})}) and its own list; each
     // step first releases what its slot holds (the set is new: nothing). Nested scalar
     // ramps are one-key FxRampSingleRamps unless noted. The colour ramp comes first in all
     // six.
-    static void BuildDescriptorHead(FAppearanceRampDescriptor& Descriptor)
+    static void BuildDescriptorHead(CAppearanceRampDescriptor& descriptor)
     {
-        const float Grey[3] = {0.8f, 0.8f, 0.8f};
-        MakeRampColorRamp(Grey, &Descriptor.ColorRamp);
+        const float grey[3] = {0.8f, 0.8f, 0.8f};
+        MakeRampColorRamp(grey, &descriptor.m_ColorRamp);
     }
 
     // FUN_06215570.
-    static void BuildBasicDescriptorRamps(FAppearanceRampDescriptor& Descriptor)
+    static void BuildBasicDescriptorRamps(CAppearanceRampDescriptor& descriptor)
     {
-        BuildDescriptorHead(Descriptor);
-        MakeRampSingleRamp(1.0f, &Descriptor.SizeRamp);
-        MakeRampSingleRamp(1.0f, &Descriptor.PrimarySizeRamp);
-        MakeRampSingleRamp(0.0f, &Descriptor.TexFrameRamp);
-        MakeRampSingleRamp(0.0f, &Descriptor.AxisOverrideRamp);
-        MakeAnimatedSingleRamp(0.0f, &Descriptor.FrameRamp);
-        MakeRampSingleRamp(1.0f, &Descriptor.CommonTexFrameRamp);
-        Descriptor.Flags = 0;
+        BuildDescriptorHead(descriptor);
+        MakeRampSingleRamp(1.0f, &descriptor.m_SizeRamp);
+        MakeRampSingleRamp(1.0f, &descriptor.m_PrimarySizeRamp);
+        MakeRampSingleRamp(0.0f, &descriptor.m_TexFrameRamp);
+        MakeRampSingleRamp(0.0f, &descriptor.m_AxisOverrideRamp);
+        MakeAnimatedSingleRamp(0.0f, &descriptor.m_FrameRamp);
+        MakeRampSingleRamp(1.0f, &descriptor.m_CommonTexFrameRamp);
+        descriptor.m_Flags = 0;
     }
 
     // FUN_06237840, and the ramp part of FUN_0622b3e0.
-    static void BuildRectDescriptorRamps(FAppearanceRampDescriptor& Descriptor)
+    static void BuildRectDescriptorRamps(CAppearanceRampDescriptor& descriptor)
     {
-        BuildDescriptorHead(Descriptor);
-        MakeRampSingleRamp(1.0f, &Descriptor.SizeRamp);
-        MakeRampSingleRamp(1.0f, &Descriptor.PrimarySizeRamp);
-        MakeRampSingleRamp(1.0f, &Descriptor.TexFrameRamp);
-        MakeRampSingleRamp(1.0f, &Descriptor.AxisOverrideRamp);
-        MakeRampSingleRamp(0.0f, &Descriptor.FrameRamp);
-        MakeAnimatedSingleRamp(0.0f, &Descriptor.CommonTexFrameRamp);
-        Descriptor.Flags = 0;
+        BuildDescriptorHead(descriptor);
+        MakeRampSingleRamp(1.0f, &descriptor.m_SizeRamp);
+        MakeRampSingleRamp(1.0f, &descriptor.m_PrimarySizeRamp);
+        MakeRampSingleRamp(1.0f, &descriptor.m_TexFrameRamp);
+        MakeRampSingleRamp(1.0f, &descriptor.m_AxisOverrideRamp);
+        MakeRampSingleRamp(0.0f, &descriptor.m_FrameRamp);
+        MakeAnimatedSingleRamp(0.0f, &descriptor.m_CommonTexFrameRamp);
+        descriptor.m_Flags = 0;
     }
 
     // FUN_062323a0 (perp) and FUN_0620ef80 (dust), which build the same set.
-    static void BuildPerpDescriptorRamps(FAppearanceRampDescriptor& Descriptor)
+    static void BuildPerpDescriptorRamps(CAppearanceRampDescriptor& descriptor)
     {
-        BuildDescriptorHead(Descriptor);
-        MakeRampSingleRamp(1.0f, &Descriptor.SizeRamp);
-        MakeRampSingleRamp(1.0f, &Descriptor.PrimarySizeRamp);
-        MakeRampSingleRamp(0.0f, &Descriptor.TexFrameRamp);
-        MakeAnimatedSingleRamp(0.0f, &Descriptor.AxisOverrideRamp);
-        Descriptor.Flags = 0;
+        BuildDescriptorHead(descriptor);
+        MakeRampSingleRamp(1.0f, &descriptor.m_SizeRamp);
+        MakeRampSingleRamp(1.0f, &descriptor.m_PrimarySizeRamp);
+        MakeRampSingleRamp(0.0f, &descriptor.m_TexFrameRamp);
+        MakeAnimatedSingleRamp(0.0f, &descriptor.m_AxisOverrideRamp);
+        descriptor.m_Flags = 0;
     }
 
     // FUN_0622b3e0: the rect list, then a fresh FxAnimatedTransform stored through
     // FUN_062084f0 (AddRef). Retail keeps the construction reference (0622b75f, no Release), so
     // the count ends at 2 and one is never released; the port releases it once after the store,
     // as the beam builder does (FUN_06204670, 06204a40).
-    static void BuildOrientedDescriptorRamps(FAppearanceRampDescriptor& Descriptor)
+    static void BuildOrientedDescriptorRamps(CAppearanceRampDescriptor& descriptor)
     {
-        BuildRectDescriptorRamps(Descriptor);
-        FFxAnimatedTransform* Transform = new FFxAnimatedTransform();
-        ReleaseDescriptorSlot(Descriptor.LocalTransform);
-        Descriptor.LocalTransform = Transform;
-        Transform->AddRef();
-        Transform->Release();
+        BuildRectDescriptorRamps(descriptor);
+        CFXAnimatedTransform* transform = new CFXAnimatedTransform();
+        ReleaseDescriptorSlot(descriptor.m_LocalTransform);
+        descriptor.m_LocalTransform = transform;
+        transform->AddRef();
+        transform->Release();
     }
 
     // FUN_06204670. Unlike oriented, the transform (FUN_06208620) is released once after
     // the store, so the descriptor holds the only reference.
-    static void BuildBeamDescriptorRamps(FAppearanceRampDescriptor& Descriptor)
+    static void BuildBeamDescriptorRamps(CAppearanceRampDescriptor& descriptor)
     {
-        BuildDescriptorHead(Descriptor);
-        MakeRampSingleRamp(1.0f, &Descriptor.SizeRamp);
-        MakeRampSingleRamp(1.0f, &Descriptor.PrimarySizeRamp);
-        MakeRampSingleRamp(1.0f, &Descriptor.CommonTexFrameRamp);
-        MakeRampSingleRamp(1.0f, &Descriptor.TexFrameRamp);
-        MakeRampSingleRamp(0.0f, &Descriptor.FrameRamp);
-        MakeAnimatedSingleRamp(0.0f, &Descriptor.AxisOverrideRamp);
-        FFxAnimatedTransform* Transform = new FFxAnimatedTransform();
-        ReleaseDescriptorSlot(Descriptor.LocalTransform);
-        Descriptor.LocalTransform = Transform;
-        Transform->AddRef();
-        Transform->Release();
-        Descriptor.Flags = 2;
+        BuildDescriptorHead(descriptor);
+        MakeRampSingleRamp(1.0f, &descriptor.m_SizeRamp);
+        MakeRampSingleRamp(1.0f, &descriptor.m_PrimarySizeRamp);
+        MakeRampSingleRamp(1.0f, &descriptor.m_CommonTexFrameRamp);
+        MakeRampSingleRamp(1.0f, &descriptor.m_TexFrameRamp);
+        MakeRampSingleRamp(0.0f, &descriptor.m_FrameRamp);
+        MakeAnimatedSingleRamp(0.0f, &descriptor.m_AxisOverrideRamp);
+        CFXAnimatedTransform* transform = new CFXAnimatedTransform();
+        ReleaseDescriptorSlot(descriptor.m_LocalTransform);
+        descriptor.m_LocalTransform = transform;
+        transform->AddRef();
+        transform->Release();
+        descriptor.m_Flags = 2;
     }
 
-    FxRectAppearance::FxRectAppearance(const char* PrimaryIid, const char* FactoryName)
-        : FFxBillboardAppearance(PrimaryIid, FactoryName, &kRectClass)
+    CFXRectAppearance::CFXRectAppearance(const char* primaryIID, const char* factoryName)
+        : CFXBillboardAppearance(primaryIID, factoryName, &RECT_CLASS)
     {
     }
 
-    void FxRectAppearance::CreatePropertySet()
+    void CFXRectAppearance::CreatePropertySet()
     {
         AdoptBillboardSet(&BuildRectDescriptorRamps);
     }
 
     // LAB_0623b2f0: as basic's (LAB_06219520), four vertices per particle.
-    GENRESULT DACOM_API FxRectAppearance::GetQueuedVertCount(unsigned long* Out)
+    Genresult DACOM_API CFXRectAppearance::GetQueuedVertCount(unsigned long* out)
     {
-        *Out = LiveInstanceCount_ << 2;
+        *out = m_LiveInstanceCount << 2;
         return GR_OK;
     }
 
     // LAB_0623b310: six indices per particle.
-    GENRESULT DACOM_API FxRectAppearance::GetQueuedIndexCount(unsigned long* Out)
+    Genresult DACOM_API CFXRectAppearance::GetQueuedIndexCount(unsigned long* out)
     {
-        *Out = LiveInstanceCount_ * 6;
+        *out = m_LiveInstanceCount * 6;
         return GR_OK;
     }
 
     // FUN_06238050: as basic's clone.
-    GENRESULT DACOM_API FxRectAppearance::CloneNode(IDAComponent** Out)
+    Genresult DACOM_API CFXRectAppearance::CloneNode(IDAComponent** out)
     {
-        FxRectAppearance* const Node = new (std::nothrow) FxRectAppearance(PrimaryIid_, FactoryName_);
-        Node->InitAppearanceFromArchetype(this);
-        Node->Descriptor_ = Descriptor_;
-        *Out = Node;
+        CFXRectAppearance* const node = new (std::nothrow) CFXRectAppearance(m_PrimaryIID, m_FactoryName);
+        node->InitAppearanceFromArchetype(this);
+        node->m_Descriptor = m_Descriptor;
+        *out = node;
         return GR_OK;
     }
 
-    FxRectAppearance::~FxRectAppearance() noexcept(false)
+    CFXRectAppearance::~CFXRectAppearance() noexcept(false)
     {
     }
 
-    // Outer +0x14 -> FUN_06238780: the basic update body (FxBasicAppearance::UpdateNode).
-    GENRESULT DACOM_API FxRectAppearance::UpdateNode(float Dt)
+    // Outer +0x14 -> FUN_06238780: the basic update body (CFXBasicAppearance::UpdateNode).
+    Genresult DACOM_API CFXRectAppearance::UpdateNode(float dt)
     {
-        G_RectDrawContext.Field_0xA = 0;
-        G_RectDrawContext.PrimCount = 0;
-        Age_ = (float)((double)Dt + Age_);
-        if (EmitterRefCount_ == 0 && InstanceListHead_ == nullptr)
-            NodeFlags_ |= kNodeFlagLifetimeOver;
-        const FFxTextureKey Key = {"???", Descriptor_->TextureCrc};
-        Texture_.SetTexture(&Key);
-        if (Texture_.Handle == -1)
-            Texture_.Resolve();
-        if ((Descriptor_->Flags & kAppFlagUseCommonTexFrame) != 0)
+        g_RectDrawContext.Field_0xA = 0;
+        g_RectDrawContext.primCount = 0;
+        m_Age = (float)((double)dt + m_Age);
+        if (m_EmitterRefCount == 0 && m_InstanceListHead == nullptr)
+            m_NodeFlags |= NODE_FLAG_LIFETIME_OVER;
+        const FXTextureKey key = {"???", m_Descriptor->m_TextureCRC};
+        m_Texture.SetTexture(&key);
+        if (m_Texture.m_Handle == -1)
+            m_Texture.Resolve();
+        if ((m_Descriptor->m_Flags & APP_FLAG_USE_COMMON_TEX_FRAME) != 0)
         {
-            const float Position = (float)ForwardAppearanceSingleEval(
-                Descriptor_->CommonTexFrameRamp, AppearanceOuterTime_, Age_);
-            if (Texture_.FrameCount != 1 && Texture_.Handle != -1)
+            const float position = (float)ForwardAppearanceSingleEval(
+                m_Descriptor->m_CommonTexFrameRamp, m_AppearanceOuterTime, m_Age);
+            if (m_Texture.m_FrameCount != 1 && m_Texture.m_Handle != -1)
             {
-                const int Handle = Texture_.Handle;
-                const std::uint32_t Span = Texture_.FrameCount - 1u;
-                ITextureLibrary2* const Library = G_TextureLibrary;
-                const std::int64_t Frame = (std::int64_t)((double)Span * Position);
-                Library->GetFrame(Handle, (int)Frame,
-                    reinterpret_cast<unsigned long*>(Texture_.Frame));
+                const int handle = m_Texture.m_Handle;
+                const std::uint32_t span = m_Texture.m_FrameCount - 1u;
+                ITextureLibrary2* const library = g_TextureLibrary;
+                const std::int64_t frame = (std::int64_t)((double)span * position);
+                library->GetFrame(handle, (int)frame,
+                    reinterpret_cast<unsigned long*>(m_Texture.m_Frame));
             }
         }
-        else if (Texture_.FrameCount != 1)
-            Texture_.Advance(Dt);
+        else if (m_Texture.m_FrameCount != 1)
+            m_Texture.Advance(dt);
         ApplyFieldsToPool(this, false);
-        IntegratePool(this, &G_PoolRect, Dt);
+        IntegratePool(this, &g_PoolRect, dt);
         return GR_OK;
     }
 
     // FUN_06238280: round Primary and B before the next callbacks, but retain C
     // as double for the ordered max and radius. Distance uses a float-stored YZX sum.
-    GENRESULT DACOM_API FxRectAppearance::GetBoundingSphere(float* OutSphere)
+    Genresult DACOM_API CFXRectAppearance::GetBoundingSphere(float* outSphere)
     {
-        const FPooledParticle* Head = InstanceListHead_;
-        if (Head == nullptr)
+        const PooledParticle* head = m_InstanceListHead;
+        if (head == nullptr)
             return GR_GENERIC;
-        const float Scale = (float)ForwardAppearanceSingleEval(
-            Descriptor_->EffectScaleRamp, AppearanceOuterTime_, LodInput_);
-        const float FirstInnerTime = (float)((double)Head->InvDuration * Head->Age);
-        const float FirstPrimary = (float)(ForwardAppearanceSingleEval(
-            Descriptor_->PrimarySizeRamp, AppearanceOuterTime_, FirstInnerTime) * Scale);
-        const float FirstB = (float)ForwardAppearanceSingleEval(
-            Descriptor_->TexFrameRamp, AppearanceOuterTime_, FirstInnerTime);
-        const double FirstC = ForwardAppearanceSingleEval(
-            Descriptor_->AxisOverrideRamp, AppearanceOuterTime_, FirstInnerTime);
-        const double FirstSide = (double)FirstB > FirstC ? FirstB : FirstC;
-        const double FirstRadius = FirstSide * FirstPrimary;
-        std::memcpy(OutSphere, &Head->Pos.x, sizeof(float) * 2);
-        OutSphere[3] = (float)FirstRadius;
-        OutSphere[2] = Head->Pos.z;
-        const FPooledParticle* Tail = InstanceListTail_;
-        if (Head != Tail)
+        const float scale = (float)ForwardAppearanceSingleEval(
+            m_Descriptor->m_EffectScaleRamp, m_AppearanceOuterTime, m_LODInput);
+        const float firstInnerTime = (float)((double)head->invDuration * head->age);
+        const float firstPrimary = (float)(ForwardAppearanceSingleEval(
+            m_Descriptor->m_PrimarySizeRamp, m_AppearanceOuterTime, firstInnerTime) * scale);
+        const float firstB = (float)ForwardAppearanceSingleEval(
+            m_Descriptor->m_TexFrameRamp, m_AppearanceOuterTime, firstInnerTime);
+        const double firstC = ForwardAppearanceSingleEval(
+            m_Descriptor->m_AxisOverrideRamp, m_AppearanceOuterTime, firstInnerTime);
+        const double firstSide = (double)firstB > firstC ? firstB : firstC;
+        const double firstRadius = firstSide * firstPrimary;
+        std::memcpy(outSphere, &head->pos.x, sizeof(float) * 2);
+        outSphere[3] = (float)firstRadius;
+        outSphere[2] = head->pos.z;
+        const PooledParticle* tail = m_InstanceListTail;
+        if (head != tail)
         {
-            const float TailInnerTime = (float)((double)Head->InvDuration * Head->Age);
-            const float TailPrimary = (float)(ForwardAppearanceSingleEval(
-                Descriptor_->PrimarySizeRamp, AppearanceOuterTime_, TailInnerTime) * Scale);
-            const float TailB = (float)ForwardAppearanceSingleEval(
-                Descriptor_->TexFrameRamp, AppearanceOuterTime_, TailInnerTime);
-            const double TailC = ForwardAppearanceSingleEval(
-                Descriptor_->AxisOverrideRamp, AppearanceOuterTime_, TailInnerTime);
-            const double TailSide = (double)TailB > TailC ? TailB : TailC;
-            const double TailRadius = TailSide * TailPrimary;
-            float TailSphere[4];
-            std::memcpy(TailSphere, &Tail->Pos.x, sizeof(float) * 2);
-            TailSphere[3] = (float)TailRadius;
-            TailSphere[2] = Tail->Pos.z;
-            MergePerpRectBoundsSphere(OutSphere, TailSphere, TailSphere[3],
-                EPerpRectBoundsDistance::RectRoundedYzx);
-            const FPooledParticle* Particle = Head->Next;
-            for (; Particle != Tail; Particle = Particle->Next)
+            const float tailInnerTime = (float)((double)head->invDuration * head->age);
+            const float tailPrimary = (float)(ForwardAppearanceSingleEval(
+                m_Descriptor->m_PrimarySizeRamp, m_AppearanceOuterTime, tailInnerTime) * scale);
+            const float tailB = (float)ForwardAppearanceSingleEval(
+                m_Descriptor->m_TexFrameRamp, m_AppearanceOuterTime, tailInnerTime);
+            const double tailC = ForwardAppearanceSingleEval(
+                m_Descriptor->m_AxisOverrideRamp, m_AppearanceOuterTime, tailInnerTime);
+            const double tailSide = (double)tailB > tailC ? tailB : tailC;
+            const double tailRadius = tailSide * tailPrimary;
+            float tailSphere[4];
+            std::memcpy(tailSphere, &tail->pos.x, sizeof(float) * 2);
+            tailSphere[3] = (float)tailRadius;
+            tailSphere[2] = tail->pos.z;
+            MergePerpRectBoundsSphere(outSphere, tailSphere, tailSphere[3],
+                PerpRectBoundsDistance::RECT_ROUNDED_YZX);
+            const PooledParticle* particle = head->next;
+            for (; particle != tail; particle = particle->next)
             {
-                const float InnerTime = (float)((double)Particle->InvDuration * Particle->Age);
-                const float Primary = (float)(ForwardAppearanceSingleEval(
-                    Descriptor_->PrimarySizeRamp, AppearanceOuterTime_, InnerTime) * Scale);
-                const float B = (float)ForwardAppearanceSingleEval(
-                    Descriptor_->TexFrameRamp, AppearanceOuterTime_, InnerTime);
-                const double C = ForwardAppearanceSingleEval(
-                    Descriptor_->AxisOverrideRamp, AppearanceOuterTime_, InnerTime);
-                const double Side = (double)B > C ? B : C;
-                const double Radius = Side * Primary;
-                float Sphere[4];
-                std::memcpy(Sphere, &Particle->Pos.x, sizeof(float) * 2);
-                Sphere[3] = (float)Radius;
-                Sphere[2] = Particle->Pos.z;
-                MergePerpRectBoundsSphere(OutSphere, Sphere, Sphere[3],
-                    EPerpRectBoundsDistance::RectRoundedYzx);
+                const float innerTime = (float)((double)particle->invDuration * particle->age);
+                const float primary = (float)(ForwardAppearanceSingleEval(
+                    m_Descriptor->m_PrimarySizeRamp, m_AppearanceOuterTime, innerTime) * scale);
+                const float b = (float)ForwardAppearanceSingleEval(
+                    m_Descriptor->m_TexFrameRamp, m_AppearanceOuterTime, innerTime);
+                const double c = ForwardAppearanceSingleEval(
+                    m_Descriptor->m_AxisOverrideRamp, m_AppearanceOuterTime, innerTime);
+                const double side = (double)b > c ? b : c;
+                const double radius = side * primary;
+                float sphere[4];
+                std::memcpy(sphere, &particle->pos.x, sizeof(float) * 2);
+                sphere[3] = (float)radius;
+                sphere[2] = particle->pos.z;
+                MergePerpRectBoundsSphere(outSphere, sphere, sphere[3],
+                    PerpRectBoundsDistance::RECT_ROUNDED_YZX);
             }
         }
-        Vector WorldCenter;
-        Shared3DMath()->TransformXform(WorldCenter,
-            NodeWorldXform_,
-            *reinterpret_cast<const Vector*>(OutSphere));
-        float WorldSphere[4];
-        std::memcpy(WorldSphere, &WorldCenter, sizeof(WorldCenter));
-        WorldSphere[3] = OutSphere[3];
-        std::memcpy(OutSphere, WorldSphere, sizeof(WorldSphere));
+        Vector worldCenter;
+        Shared3DMath()->TransformXform(worldCenter,
+            m_NodeWorldXform,
+            *reinterpret_cast<const Vector*>(outSphere));
+        float worldSphere[4];
+        std::memcpy(worldSphere, &worldCenter, sizeof(worldCenter));
+        worldSphere[3] = outSphere[3];
+        std::memcpy(outSphere, worldSphere, sizeof(worldSphere));
         return GR_OK;
     }
 
     // Outer +0xBC -> FUN_0623b410 -> FUN_0623a2e0. See
-    // FGenericFxObjectBase::SpawnListParticle.
-    GENRESULT DACOM_API FxRectAppearance::SpawnParticle(const float* Six, float Age, float Duration)
+    // CGenericFXObjectBase::SpawnListParticle.
+    Genresult DACOM_API CFXRectAppearance::SpawnParticle(const float* six, float age, float duration)
     {
-        SpawnListParticle(&G_PoolRect, Six, Age, Duration);
+        SpawnListParticle(&g_PoolRect, six, age, duration);
         return GR_OK;
     }
 
     // FUN_062388b0 (node vtable 0x0624eee8 +0x10; outer +0x18 thunk LAB_0623ac50): the
     // same shape as the basic and perp draws; with the batcher on (DAT_06257919) the node
     // goes on batch list 1. Returns 0 on every path.
-    GENRESULT DACOM_API FxRectAppearance::DrawOrEnqueue()
+    Genresult DACOM_API CFXRectAppearance::DrawOrEnqueue()
     {
-        if (InstanceListHead_ == nullptr)
+        if (m_InstanceListHead == nullptr)
             return GR_OK;
 
-        if (G_Defaults.bUseMaterialBatcher != 0)
+        if (g_Defaults.useMaterialBatcher != 0)
         {
             EnqueueAppearanceToList(1, this);
             return GR_OK;
         }
 
-        unsigned long VertCount = 0;
-        unsigned long IndexCount = 0;
-        GetQueuedVertCount(&VertCount);
-        GetQueuedIndexCount(&IndexCount);
-        if (!AlDrawContextBegin(G_RectDrawContext, 4, VertCount, IndexCount))
+        unsigned long vertCount = 0;
+        unsigned long indexCount = 0;
+        GetQueuedVertCount(&vertCount);
+        GetQueuedIndexCount(&indexCount);
+        if (!AlDrawContextBegin(g_RectDrawContext, 4, vertCount, indexCount))
             return GR_OK;
 
         FillGeometry();
@@ -1580,38 +1580,38 @@ namespace AlchemyImpl
     }
 
     // LAB_0623b140 (outer +0x9C): FUN_06240f50 on context DAT_06257b40 (see
-    // FxPerpAppearance::BeginBatchedDraw on the single context).
-    GENRESULT DACOM_API FxRectAppearance::BeginBatchedDraw(unsigned long Verts,
-                                                          unsigned long Indices)
+    // CFXPerpAppearance::BeginBatchedDraw on the single context).
+    Genresult DACOM_API CFXRectAppearance::BeginBatchedDraw(unsigned long verts,
+                                                          unsigned long indices)
     {
-        return AlDrawContextBegin(G_RectDrawContext, 4, Verts, Indices) ? GR_OK : GR_GENERIC;
+        return AlDrawContextBegin(g_RectDrawContext, 4, verts, indices) ? GR_OK : GR_GENERIC;
     }
 
     // FUN_0623b1a0 (outer +0xA0): the perp body FUN_06235a60 on context DAT_06257b40 (math
     // engine cache DAT_06257b8c).
-    GENRESULT DACOM_API FxRectAppearance::EndBatchedDraw()
+    Genresult DACOM_API CFXRectAppearance::EndBatchedDraw()
     {
-        if (AlDrawContextEnd(G_RectDrawContext) == 0)
+        if (AlDrawContextEnd(g_RectDrawContext) == 0)
             return GR_OK;
-        ++G_DrawCounters[1];
+        ++g_DrawCounters[1];
 
-        const unsigned long* const Blend = Descriptor_->BlendInfo;
-        CallSetRenderState(G_RenderPipeline, D3DRS_SRCBLEND, (int)Blend[0]);
-        CallSetRenderState(G_RenderPipeline, D3DRS_DESTBLEND, (int)Blend[1]);
+        const unsigned long* const blend = m_Descriptor->m_BlendInfo;
+        CallSetRenderState(g_RenderPipeline, D3DRS_SRCBLEND, (int)blend[0]);
+        CallSetRenderState(g_RenderPipeline, D3DRS_DESTBLEND, (int)blend[1]);
 
-        const unsigned long FrameTexture = BitCast<unsigned long>(Texture_.Frame[0]);
-        CallRenderPipelineSetTexture(G_RenderPipeline, 0, (int)FrameTexture);
+        const unsigned long frameTexture = BitCast<unsigned long>(m_Texture.m_Frame[0]);
+        CallRenderPipelineSetTexture(g_RenderPipeline, 0, (int)frameTexture);
 
-        Transform ViewWorld;
-        ComposeTransform(&ViewWorld, GetDrawCameraTransform(), NodeWorldXform_);
-        CallRenderPipelineSetTransform(G_RenderPipeline, &ViewWorld);
+        Transform viewWorld;
+        ComposeTransform(&viewWorld, GetDrawCameraTransform(), m_NodeWorldXform);
+        CallRenderPipelineSetTransform(g_RenderPipeline, &viewWorld);
 
-        AlDrawContextDraw(G_RectDrawContext);
+        AlDrawContextDraw(g_RectDrawContext);
         return GR_OK;
     }
 
     // FUN_0623b2a0 (outer +0xA4).
-    GENRESULT DACOM_API FxRectAppearance::FillBatchedGeometry()
+    Genresult DACOM_API CFXRectAppearance::FillBatchedGeometry()
     {
         FillGeometry();
         return GR_OK;
@@ -1619,441 +1619,441 @@ namespace AlchemyImpl
 
     // FUN_06238a70: Rect's independent camera transform and full list/quad walk.
 #pragma float_control(except, on, push)
-    void FxRectAppearance::FillGeometry()
+    void CFXRectAppearance::FillGeometry()
     {
-        const float TinyLength = BitCast<float>(0x358637bdu);
-        const float TinyAlpha = BitCast<float>(0x38d1b717u);
-        const float SpeedStretch = BitCast<float>(0x3d08850au);
-        const float FacingCull = BitCast<float>(0x3f7c1c5cu);
-        const float FacingFade = BitCast<float>(0x3f5db3d7u);
-        const float FacingFadeScale = BitCast<float>(0x4106b33du);
-        ++G_DrawCounters[4];
-        const FPooledParticle* Particle = InstanceListHead_;
-        const bool bFrameLookup = Texture_.FrameCount != 1 && (Descriptor_->Flags & kAppFlagUseCommonTexFrame) == 0;
-        const bool bStretch = (Descriptor_->Flags & kAppFlagMotionBlur) != 0;
-        const bool bCentered = (Descriptor_->Flags & 1) != 0;
-        const bool bViewFade = (Descriptor_->Flags & kAppFlagViewingAngleFade) != 0;
-        Transform InvNode;
-        float InverseW;
-        ComputeGeneralInverseTransform(NodeWorldXform_,
-            InvNode, InverseW);
-        float FrameBlock[5];
-        std::memcpy(FrameBlock, Texture_.Frame, sizeof(FrameBlock));
-        if ((Descriptor_->Flags & kAppFlagFlipTexU) != 0)
+        const float tinyLength = BitCast<float>(0x358637bdu);
+        const float tinyAlpha = BitCast<float>(0x38d1b717u);
+        const float speedStretch = BitCast<float>(0x3d08850au);
+        const float facingCull = BitCast<float>(0x3f7c1c5cu);
+        const float facingFade = BitCast<float>(0x3f5db3d7u);
+        const float facingFadeScale = BitCast<float>(0x4106b33du);
+        ++g_DrawCounters[4];
+        const PooledParticle* particle = m_InstanceListHead;
+        const bool frameLookup = m_Texture.m_FrameCount != 1 && (m_Descriptor->m_Flags & APP_FLAG_USE_COMMON_TEX_FRAME) == 0;
+        const bool stretch = (m_Descriptor->m_Flags & APP_FLAG_MOTION_BLUR) != 0;
+        const bool centered = (m_Descriptor->m_Flags & 1) != 0;
+        const bool viewFade = (m_Descriptor->m_Flags & APP_FLAG_VIEWING_ANGLE_FADE) != 0;
+        Transform invNode;
+        float inverseW;
+        ComputeGeneralInverseTransform(m_NodeWorldXform,
+            invNode, inverseW);
+        float frameBlock[5];
+        std::memcpy(frameBlock, m_Texture.m_Frame, sizeof(frameBlock));
+        if ((m_Descriptor->m_Flags & APP_FLAG_FLIP_TEX_U) != 0)
         {
-            std::uint32_t Previous;
-            std::memcpy(&Previous, &FrameBlock[3], sizeof(Previous));
-            FrameBlock[3] = static_cast<float>(LoadAppearanceScalar(FrameBlock[1]));
-            std::memcpy(&FrameBlock[1], &Previous, sizeof(Previous));
+            std::uint32_t previous;
+            std::memcpy(&previous, &frameBlock[3], sizeof(previous));
+            frameBlock[3] = static_cast<float>(LoadAppearanceScalar(frameBlock[1]));
+            std::memcpy(&frameBlock[1], &previous, sizeof(previous));
         }
-        if ((Descriptor_->Flags & kAppFlagFlipTexV) != 0)
+        if ((m_Descriptor->m_Flags & APP_FLAG_FLIP_TEX_V) != 0)
         {
-            std::uint32_t Previous;
-            std::memcpy(&Previous, &FrameBlock[4], sizeof(Previous));
-            FrameBlock[4] = static_cast<float>(LoadAppearanceScalar(FrameBlock[2]));
-            std::memcpy(&FrameBlock[2], &Previous, sizeof(Previous));
+            std::uint32_t previous;
+            std::memcpy(&previous, &frameBlock[4], sizeof(previous));
+            frameBlock[4] = static_cast<float>(LoadAppearanceScalar(frameBlock[2]));
+            std::memcpy(&frameBlock[2], &previous, sizeof(previous));
         }
-        std::int32_t LastFrame = -1;
-        ICamera* const Camera = reinterpret_cast<ICamera*>((std::uintptr_t)G_DrawCookie);
-        const float* const CameraPosition = (const float*)Camera->GetPosition();
-        Vector LocalCamera;
-        Shared3DMath()->TransformXform(LocalCamera, InvNode,
-            *reinterpret_cast<const Vector*>(CameraPosition));
-        const float Scale = static_cast<float>(ForwardAppearanceSingleEval(
-            Descriptor_->EffectScaleRamp, AppearanceOuterTime_, LodInput_));
-        for (; Particle != nullptr; Particle = Particle->Next)
+        std::int32_t lastFrame = -1;
+        ICamera* const camera = reinterpret_cast<ICamera*>((std::uintptr_t)g_DrawCookie);
+        const float* const cameraPosition = (const float*)camera->GetPosition();
+        Vector localCamera;
+        Shared3DMath()->TransformXform(localCamera, invNode,
+            *reinterpret_cast<const Vector*>(cameraPosition));
+        const float scale = static_cast<float>(ForwardAppearanceSingleEval(
+            m_Descriptor->m_EffectScaleRamp, m_AppearanceOuterTime, m_LODInput));
+        for (; particle != nullptr; particle = particle->next)
         {
-            const float InnerTime = static_cast<float>(static_cast<double>(Particle->InvDuration) * Particle->Age);
-            float Alpha = static_cast<float>(ForwardAppearanceSingleEval(
-                Descriptor_->SizeRamp, AppearanceOuterTime_, InnerTime));
-            const float SizeScale = static_cast<float>(ForwardAppearanceSingleEval(
-                Descriptor_->PrimarySizeRamp, AppearanceOuterTime_, InnerTime) * Scale);
-            const float Length = static_cast<float>(ForwardAppearanceSingleEval(
-                Descriptor_->TexFrameRamp, AppearanceOuterTime_, InnerTime) * SizeScale);
-            const float HalfWidth = static_cast<float>((ForwardAppearanceSingleEval(
-                Descriptor_->AxisOverrideRamp, AppearanceOuterTime_, InnerTime) * SizeScale) * 0.5);
+            const float innerTime = static_cast<float>(static_cast<double>(particle->invDuration) * particle->age);
+            float alpha = static_cast<float>(ForwardAppearanceSingleEval(
+                m_Descriptor->m_SizeRamp, m_AppearanceOuterTime, innerTime));
+            const float sizeScale = static_cast<float>(ForwardAppearanceSingleEval(
+                m_Descriptor->m_PrimarySizeRamp, m_AppearanceOuterTime, innerTime) * scale);
+            const float length = static_cast<float>(ForwardAppearanceSingleEval(
+                m_Descriptor->m_TexFrameRamp, m_AppearanceOuterTime, innerTime) * sizeScale);
+            const float halfWidth = static_cast<float>((ForwardAppearanceSingleEval(
+                m_Descriptor->m_AxisOverrideRamp, m_AppearanceOuterTime, innerTime) * sizeScale) * 0.5);
             // Only an ordered less-or-equal skips; unordered continues.
-            if (Length <= TinyLength || HalfWidth <= TinyLength || Alpha <= TinyAlpha)
+            if (length <= tinyLength || halfWidth <= tinyLength || alpha <= tinyAlpha)
                 continue;
-            Vector Position;
-            Vector Velocity;
-            Position = Particle->Pos;
-            Velocity = Particle->Vel;
-            const double VelocitySquared = ((static_cast<double>(Velocity.z) * Velocity.z) +
-                (static_cast<double>(Velocity.y) * Velocity.y)) + (static_cast<double>(Velocity.x) * Velocity.x);
-            const float VelocitySeed = static_cast<float>(VelocitySquared);
-            const std::int32_t VelocityBits = BitCast<std::int32_t>(VelocitySeed);
-            const std::uint32_t VelocityGuessBits = 0x5f3759df - (std::uint32_t)(VelocityBits >> 1);
-            const float VelocityGuess = BitCast<float>(VelocityGuessBits);
-            const double VelocityInverse = (1.5 - (((static_cast<double>(VelocityGuess) * VelocityGuess) *
-                VelocitySquared) * 0.5)) * VelocityGuess;
-            const float Speed = static_cast<float>(VelocityInverse * VelocitySquared);
+            Vector position;
+            Vector velocity;
+            position = particle->pos;
+            velocity = particle->vel;
+            const double velocitySquared = ((static_cast<double>(velocity.z) * velocity.z) +
+                (static_cast<double>(velocity.y) * velocity.y)) + (static_cast<double>(velocity.x) * velocity.x);
+            const float velocitySeed = static_cast<float>(velocitySquared);
+            const std::int32_t velocityBits = BitCast<std::int32_t>(velocitySeed);
+            const std::uint32_t velocityGuessBits = 0x5f3759df - (std::uint32_t)(velocityBits >> 1);
+            const float velocityGuess = BitCast<float>(velocityGuessBits);
+            const double velocityInverse = (1.5 - (((static_cast<double>(velocityGuess) * velocityGuess) *
+                velocitySquared) * 0.5)) * velocityGuess;
+            const float speed = static_cast<float>(velocityInverse * velocitySquared);
             // Greater and unordered both normalize.
-            if (!(Speed <= TinyLength))
+            if (!(speed <= tinyLength))
             {
-                const double InverseSpeed = 1.0 / Speed;
-                Velocity.x = static_cast<float>(static_cast<double>(Velocity.x) * InverseSpeed);
-                Velocity.y = static_cast<float>(static_cast<double>(Velocity.y) * InverseSpeed);
-                Velocity.z = static_cast<float>(InverseSpeed * Velocity.z);
+                const double inverseSpeed = 1.0 / speed;
+                velocity.x = static_cast<float>(static_cast<double>(velocity.x) * inverseSpeed);
+                velocity.y = static_cast<float>(static_cast<double>(velocity.y) * inverseSpeed);
+                velocity.z = static_cast<float>(inverseSpeed * velocity.z);
             }
             else
             {
-                Velocity = {0.0f, 1.0f, 0.0f};
+                velocity = {0.0f, 1.0f, 0.0f};
             }
-            Vector Direction;
-            Direction.z = static_cast<float>(static_cast<double>(Position.z) - LocalCamera.z);
-            Direction.y = static_cast<float>(static_cast<double>(Position.y) - LocalCamera.y);
-            Direction.x = static_cast<float>(static_cast<double>(Position.x) - LocalCamera.x);
-            if (bViewFade)
+            Vector direction;
+            direction.z = static_cast<float>(static_cast<double>(position.z) - localCamera.z);
+            direction.y = static_cast<float>(static_cast<double>(position.y) - localCamera.y);
+            direction.x = static_cast<float>(static_cast<double>(position.x) - localCamera.x);
+            if (viewFade)
             {
-                const double DirectionSquared = ((static_cast<double>(Direction.z) * Direction.z) +
-                    (static_cast<double>(Direction.x) * Direction.x)) + (static_cast<double>(Direction.y) * Direction.y);
-                const float DirectionSeed = static_cast<float>(DirectionSquared);
-                const std::int32_t DirectionBits = BitCast<std::int32_t>(DirectionSeed);
-                const std::uint32_t DirectionGuessBits = 0x5f3759df - (std::uint32_t)(DirectionBits >> 1);
-                const float DirectionGuess = BitCast<float>(DirectionGuessBits);
-                const double DirectionInverse = (1.5 - (((static_cast<double>(DirectionGuess) * DirectionGuess) *
-                    DirectionSquared) * 0.5)) * DirectionGuess;
-                const double DirectionLength = DirectionInverse * DirectionSquared;
-                if (!(DirectionLength <= TinyLength))
+                const double directionSquared = ((static_cast<double>(direction.z) * direction.z) +
+                    (static_cast<double>(direction.x) * direction.x)) + (static_cast<double>(direction.y) * direction.y);
+                const float directionSeed = static_cast<float>(directionSquared);
+                const std::int32_t directionBits = BitCast<std::int32_t>(directionSeed);
+                const std::uint32_t directionGuessBits = 0x5f3759df - (std::uint32_t)(directionBits >> 1);
+                const float directionGuess = BitCast<float>(directionGuessBits);
+                const double directionInverse = (1.5 - (((static_cast<double>(directionGuess) * directionGuess) *
+                    directionSquared) * 0.5)) * directionGuess;
+                const double directionLength = directionInverse * directionSquared;
+                if (!(directionLength <= tinyLength))
                 {
-                    const double InverseDirection = 1.0 / DirectionLength;
-                    Direction.x = static_cast<float>(static_cast<double>(Direction.x) * InverseDirection);
-                    Direction.y = static_cast<float>(static_cast<double>(Direction.y) * InverseDirection);
-                    Direction.z = static_cast<float>(InverseDirection * Direction.z);
+                    const double inverseDirection = 1.0 / directionLength;
+                    direction.x = static_cast<float>(static_cast<double>(direction.x) * inverseDirection);
+                    direction.y = static_cast<float>(static_cast<double>(direction.y) * inverseDirection);
+                    direction.z = static_cast<float>(inverseDirection * direction.z);
                 }
                 else
                 {
-                    Direction = {0.0f, 1.0f, 0.0f};
+                    direction = {0.0f, 1.0f, 0.0f};
                 }
-                const double UnroundedFacing = std::fabs(((static_cast<double>(Direction.z) * Velocity.z) +
-                    (static_cast<double>(Velocity.y) * Direction.y)) + (static_cast<double>(Direction.x) * Velocity.x));
-                const float Facing = static_cast<float>(UnroundedFacing);
+                const double unroundedFacing = std::fabs(((static_cast<double>(direction.z) * velocity.z) +
+                    (static_cast<double>(velocity.y) * direction.y)) + (static_cast<double>(direction.x) * velocity.x));
+                const float facing = static_cast<float>(unroundedFacing);
                 // Only an ordered greater skips, tested on the unrounded value.
-                if (UnroundedFacing > FacingCull)
+                if (unroundedFacing > facingCull)
                     continue;
-                if (Facing > FacingFade)
+                if (facing > facingFade)
                 {
-                    const double Fade = (static_cast<double>(FacingCull) - Facing) * FacingFadeScale;
-                    Alpha = static_cast<float>((static_cast<double>(Alpha) * Fade) * Fade);
+                    const double fade = (static_cast<double>(facingCull) - facing) * facingFadeScale;
+                    alpha = static_cast<float>((static_cast<double>(alpha) * fade) * fade);
                 }
-                if (Alpha <= TinyAlpha)
+                if (alpha <= tinyAlpha)
                     continue;
             }
-            const unsigned long Color = ForwardAppearanceColorEval(
-                Descriptor_->ColorRamp, AppearanceOuterTime_, InnerTime);
-            const std::int64_t AlphaInteger = static_cast<std::int64_t>(static_cast<double>(Alpha) * 255.0f);
-            const unsigned long Diffuse = Color | ((std::uint32_t)AlphaInteger << 24);
-            if (bFrameLookup)
+            const unsigned long color = ForwardAppearanceColorEval(
+                m_Descriptor->m_ColorRamp, m_AppearanceOuterTime, innerTime);
+            const std::int64_t alphaInteger = static_cast<std::int64_t>(static_cast<double>(alpha) * 255.0f);
+            const unsigned long diffuse = color | ((std::uint32_t)alphaInteger << 24);
+            if (frameLookup)
             {
-                const double FramePosition = ForwardAppearanceSingleEval(
-                    Descriptor_->FrameRamp, AppearanceOuterTime_, InnerTime);
-                const std::int32_t Span = (std::int32_t)(Texture_.FrameCount - 1u);
-                const std::int64_t FrameInteger = static_cast<std::int64_t>(FramePosition * Span);
-                const std::int32_t Frame = (std::int32_t)FrameInteger;
-                if (Frame != LastFrame)
+                const double framePosition = ForwardAppearanceSingleEval(
+                    m_Descriptor->m_FrameRamp, m_AppearanceOuterTime, innerTime);
+                const std::int32_t span = (std::int32_t)(m_Texture.m_FrameCount - 1u);
+                const std::int64_t frameInteger = static_cast<std::int64_t>(framePosition * span);
+                const std::int32_t frame = (std::int32_t)frameInteger;
+                if (frame != lastFrame)
                 {
-                    LastFrame = Frame;
-                    Texture_.LookupFrame(Frame, FrameBlock);
-                    if ((Descriptor_->Flags & kAppFlagFlipTexU) != 0)
+                    lastFrame = frame;
+                    m_Texture.LookupFrame(frame, frameBlock);
+                    if ((m_Descriptor->m_Flags & APP_FLAG_FLIP_TEX_U) != 0)
                     {
-                        std::uint32_t Previous;
-                        std::memcpy(&Previous, &FrameBlock[3], sizeof(Previous));
-                        FrameBlock[3] = static_cast<float>(LoadAppearanceScalar(FrameBlock[1]));
-                        std::memcpy(&FrameBlock[1], &Previous, sizeof(Previous));
+                        std::uint32_t previous;
+                        std::memcpy(&previous, &frameBlock[3], sizeof(previous));
+                        frameBlock[3] = static_cast<float>(LoadAppearanceScalar(frameBlock[1]));
+                        std::memcpy(&frameBlock[1], &previous, sizeof(previous));
                     }
-                    if ((Descriptor_->Flags & kAppFlagFlipTexV) != 0)
+                    if ((m_Descriptor->m_Flags & APP_FLAG_FLIP_TEX_V) != 0)
                     {
-                        std::uint32_t Previous;
-                        std::memcpy(&Previous, &FrameBlock[4], sizeof(Previous));
-                        FrameBlock[4] = static_cast<float>(LoadAppearanceScalar(FrameBlock[2]));
-                        std::memcpy(&FrameBlock[2], &Previous, sizeof(Previous));
+                        std::uint32_t previous;
+                        std::memcpy(&previous, &frameBlock[4], sizeof(previous));
+                        frameBlock[4] = static_cast<float>(LoadAppearanceScalar(frameBlock[2]));
+                        std::memcpy(&frameBlock[2], &previous, sizeof(previous));
                     }
                 }
             }
-            Vector P0;
-            Vector P1;
-            if (bCentered)
+            Vector p0;
+            Vector p1;
+            if (centered)
             {
-                const double Half = bStretch ? ((static_cast<double>(Speed) * SpeedStretch) + Length) * 0.5 :
-                    static_cast<double>(Length) * 0.5;
-                const float ExtentX = static_cast<float>(static_cast<double>(Velocity.x) * Half);
-                const float ExtentY = static_cast<float>(static_cast<double>(Velocity.y) * Half);
-                const float ExtentZ = static_cast<float>(Half * Velocity.z);
-                P0.z = static_cast<float>(static_cast<double>(Position.z) - ExtentZ);
-                P0.y = static_cast<float>(static_cast<double>(Position.y) - ExtentY);
-                P0.x = static_cast<float>(static_cast<double>(Position.x) - ExtentX);
-                P1.x = static_cast<float>(static_cast<double>(ExtentX) + Position.x);
-                P1.y = static_cast<float>(static_cast<double>(ExtentY) + Position.y);
-                P1.z = static_cast<float>(static_cast<double>(ExtentZ) + Position.z);
+                const double half = stretch ? ((static_cast<double>(speed) * speedStretch) + length) * 0.5 :
+                    static_cast<double>(length) * 0.5;
+                const float extentX = static_cast<float>(static_cast<double>(velocity.x) * half);
+                const float extentY = static_cast<float>(static_cast<double>(velocity.y) * half);
+                const float extentZ = static_cast<float>(half * velocity.z);
+                p0.z = static_cast<float>(static_cast<double>(position.z) - extentZ);
+                p0.y = static_cast<float>(static_cast<double>(position.y) - extentY);
+                p0.x = static_cast<float>(static_cast<double>(position.x) - extentX);
+                p1.x = static_cast<float>(static_cast<double>(extentX) + position.x);
+                p1.y = static_cast<float>(static_cast<double>(extentY) + position.y);
+                p1.z = static_cast<float>(static_cast<double>(extentZ) + position.z);
             }
             else
             {
-                P0 = Position;
-                if (bStretch)
+                p0 = position;
+                if (stretch)
                 {
-                    const double Extent = (static_cast<double>(Speed) * SpeedStretch) + Length;
-                    const double ExtentX = static_cast<double>(Velocity.x) * Extent;
-                    const float ExtentY = static_cast<float>(Extent * Velocity.y);
-                    const float ExtentZ = static_cast<float>(Extent * Velocity.z);
-                    P1.x = static_cast<float>(ExtentX + Position.x);
-                    P1.y = static_cast<float>(static_cast<double>(ExtentY) + Position.y);
-                    P1.z = static_cast<float>(static_cast<double>(ExtentZ) + Position.z);
+                    const double extent = (static_cast<double>(speed) * speedStretch) + length;
+                    const double extentX = static_cast<double>(velocity.x) * extent;
+                    const float extentY = static_cast<float>(extent * velocity.y);
+                    const float extentZ = static_cast<float>(extent * velocity.z);
+                    p1.x = static_cast<float>(extentX + position.x);
+                    p1.y = static_cast<float>(static_cast<double>(extentY) + position.y);
+                    p1.z = static_cast<float>(static_cast<double>(extentZ) + position.z);
                 }
                 else
                 {
-                    const double ExtentX = static_cast<double>(Velocity.x) * Length;
-                    const double ExtentY = static_cast<double>(Velocity.y) * Length;
-                    const float ExtentZ = static_cast<float>(static_cast<double>(Velocity.z) * Length);
-                    P1.x = static_cast<float>(ExtentX + Position.x);
-                    P1.y = static_cast<float>(ExtentY + Position.y);
-                    P1.z = static_cast<float>(static_cast<double>(ExtentZ) + Position.z);
+                    const double extentX = static_cast<double>(velocity.x) * length;
+                    const double extentY = static_cast<double>(velocity.y) * length;
+                    const float extentZ = static_cast<float>(static_cast<double>(velocity.z) * length);
+                    p1.x = static_cast<float>(extentX + position.x);
+                    p1.y = static_cast<float>(extentY + position.y);
+                    p1.z = static_cast<float>(static_cast<double>(extentZ) + position.z);
                 }
             }
-            const double NormalX = (static_cast<double>(Direction.z) * Velocity.y) -
-                (static_cast<double>(Velocity.z) * Direction.y);
-            const float NormalY = static_cast<float>((static_cast<double>(Velocity.z) * Direction.x) -
-                (static_cast<double>(Direction.z) * Velocity.x));
-            const double NormalZ = (static_cast<double>(Direction.y) * Velocity.x) -
-                (static_cast<double>(Direction.x) * Velocity.y);
-            const double NormalSquared = ((NormalX * NormalX) + (static_cast<double>(NormalY) * NormalY)) +
-                (NormalZ * NormalZ);
-            const float NormalSeed = static_cast<float>(NormalSquared);
-            const std::int32_t NormalBits = BitCast<std::int32_t>(NormalSeed);
-            const std::uint32_t NormalGuessBits = 0x5f3759df - (std::uint32_t)(NormalBits >> 1);
-            const float NormalGuess = BitCast<float>(NormalGuessBits);
-            const double NormalInverse = (1.5 - (((static_cast<double>(NormalGuess) * NormalGuess) *
-                NormalSquared) * 0.5)) * NormalGuess;
-            const double NormalLength = NormalInverse * NormalSquared;
-            if (NormalLength <= TinyLength)
+            const double normalX = (static_cast<double>(direction.z) * velocity.y) -
+                (static_cast<double>(velocity.z) * direction.y);
+            const float normalY = static_cast<float>((static_cast<double>(velocity.z) * direction.x) -
+                (static_cast<double>(direction.z) * velocity.x));
+            const double normalZ = (static_cast<double>(direction.y) * velocity.x) -
+                (static_cast<double>(direction.x) * velocity.y);
+            const double normalSquared = ((normalX * normalX) + (static_cast<double>(normalY) * normalY)) +
+                (normalZ * normalZ);
+            const float normalSeed = static_cast<float>(normalSquared);
+            const std::int32_t normalBits = BitCast<std::int32_t>(normalSeed);
+            const std::uint32_t normalGuessBits = 0x5f3759df - (std::uint32_t)(normalBits >> 1);
+            const float normalGuess = BitCast<float>(normalGuessBits);
+            const double normalInverse = (1.5 - (((static_cast<double>(normalGuess) * normalGuess) *
+                normalSquared) * 0.5)) * normalGuess;
+            const double normalLength = normalInverse * normalSquared;
+            if (normalLength <= tinyLength)
                 continue;
-            const double WidthScale = static_cast<double>(HalfWidth) / NormalLength;
-            const float Qx = static_cast<float>(WidthScale * NormalX);
-            const float Qy = static_cast<float>(static_cast<double>(NormalY) * WidthScale);
-            const float Qz = static_cast<float>(NormalZ * WidthScale);
-            FAlDrawContext& Context = G_RectDrawContext;
+            const double widthScale = static_cast<double>(halfWidth) / normalLength;
+            const float qx = static_cast<float>(widthScale * normalX);
+            const float qy = static_cast<float>(static_cast<double>(normalY) * widthScale);
+            const float qz = static_cast<float>(normalZ * widthScale);
+            AlDrawContext& context = g_RectDrawContext;
             // Vertex stores are inlined below: skipped capacity paths do no coordinate arithmetic.
-            unsigned short IndexA;
-            const double VA = FrameBlock[2];
-            const double UA = FrameBlock[3];
-            if ((long)Context.VertCount > (long)Context.RequestedVerts)
-                IndexA = (unsigned short)Context.RequestedVerts;
+            unsigned short indexA;
+            const double VA = frameBlock[2];
+            const double UA = frameBlock[3];
+            if ((long)context.vertCount > (long)context.requestedVerts)
+                indexA = (unsigned short)context.requestedVerts;
             else
             {
-                FAlchemyVertex* const Vertex = Context.LockedVerts;
-                Vertex->X = static_cast<float>(static_cast<double>(P1.x) - Qx);
-                Vertex->Diffuse = Diffuse;
-                Vertex->Y = static_cast<float>(static_cast<double>(P1.y) - Qy);
-                Vertex->Z = static_cast<float>(static_cast<double>(P1.z) - Qz);
-                Vertex->U = static_cast<float>(UA);
-                Vertex->V = static_cast<float>(VA);
-                Context.LockedVerts = Vertex + 1;
-                IndexA = Context.VertCount;
-                Context.VertCount = (unsigned short)(Context.VertCount + 1);
+                AlchemyVertex* const vertex = context.lockedVerts;
+                vertex->x = static_cast<float>(static_cast<double>(p1.x) - qx);
+                vertex->diffuse = diffuse;
+                vertex->y = static_cast<float>(static_cast<double>(p1.y) - qy);
+                vertex->z = static_cast<float>(static_cast<double>(p1.z) - qz);
+                vertex->u = static_cast<float>(UA);
+                vertex->v = static_cast<float>(VA);
+                context.lockedVerts = vertex + 1;
+                indexA = context.vertCount;
+                context.vertCount = (unsigned short)(context.vertCount + 1);
             }
-            unsigned short IndexB;
-            const double VB = FrameBlock[2];
-            const double UB = FrameBlock[1];
-            if ((long)Context.VertCount > (long)Context.RequestedVerts)
-                IndexB = (unsigned short)Context.RequestedVerts;
+            unsigned short indexB;
+            const double VB = frameBlock[2];
+            const double UB = frameBlock[1];
+            if ((long)context.vertCount > (long)context.requestedVerts)
+                indexB = (unsigned short)context.requestedVerts;
             else
             {
-                FAlchemyVertex* const Vertex = Context.LockedVerts;
-                Vertex->X = static_cast<float>(static_cast<double>(Qx) + P1.x);
-                Vertex->Diffuse = Diffuse;
-                Vertex->Y = static_cast<float>(static_cast<double>(Qy) + P1.y);
-                Vertex->Z = static_cast<float>(static_cast<double>(Qz) + P1.z);
-                Vertex->U = static_cast<float>(UB);
-                Vertex->V = static_cast<float>(VB);
-                Context.LockedVerts = Vertex + 1;
-                IndexB = Context.VertCount;
-                Context.VertCount = (unsigned short)(Context.VertCount + 1);
+                AlchemyVertex* const vertex = context.lockedVerts;
+                vertex->x = static_cast<float>(static_cast<double>(qx) + p1.x);
+                vertex->diffuse = diffuse;
+                vertex->y = static_cast<float>(static_cast<double>(qy) + p1.y);
+                vertex->z = static_cast<float>(static_cast<double>(qz) + p1.z);
+                vertex->u = static_cast<float>(UB);
+                vertex->v = static_cast<float>(VB);
+                context.lockedVerts = vertex + 1;
+                indexB = context.vertCount;
+                context.vertCount = (unsigned short)(context.vertCount + 1);
             }
-            unsigned short IndexC;
-            const double VC = FrameBlock[4];
-            const double UC = FrameBlock[3];
-            if ((long)Context.VertCount > (long)Context.RequestedVerts)
-                IndexC = (unsigned short)Context.RequestedVerts;
+            unsigned short indexC;
+            const double VC = frameBlock[4];
+            const double UC = frameBlock[3];
+            if ((long)context.vertCount > (long)context.requestedVerts)
+                indexC = (unsigned short)context.requestedVerts;
             else
             {
-                FAlchemyVertex* const Vertex = Context.LockedVerts;
-                Vertex->X = static_cast<float>(static_cast<double>(P0.x) - Qx);
-                Vertex->Diffuse = Diffuse;
-                Vertex->Y = static_cast<float>(static_cast<double>(P0.y) - Qy);
-                Vertex->Z = static_cast<float>(static_cast<double>(P0.z) - Qz);
-                Vertex->U = static_cast<float>(UC);
-                Vertex->V = static_cast<float>(VC);
-                Context.LockedVerts = Vertex + 1;
-                IndexC = Context.VertCount;
-                Context.VertCount = (unsigned short)(Context.VertCount + 1);
+                AlchemyVertex* const vertex = context.lockedVerts;
+                vertex->x = static_cast<float>(static_cast<double>(p0.x) - qx);
+                vertex->diffuse = diffuse;
+                vertex->y = static_cast<float>(static_cast<double>(p0.y) - qy);
+                vertex->z = static_cast<float>(static_cast<double>(p0.z) - qz);
+                vertex->u = static_cast<float>(UC);
+                vertex->v = static_cast<float>(VC);
+                context.lockedVerts = vertex + 1;
+                indexC = context.vertCount;
+                context.vertCount = (unsigned short)(context.vertCount + 1);
             }
-            unsigned short IndexD;
-            const double VD = FrameBlock[4];
-            const double UD = FrameBlock[1];
-            if ((long)Context.VertCount > (long)Context.RequestedVerts)
-                IndexD = (unsigned short)Context.RequestedVerts;
+            unsigned short indexD;
+            const double VD = frameBlock[4];
+            const double UD = frameBlock[1];
+            if ((long)context.vertCount > (long)context.requestedVerts)
+                indexD = (unsigned short)context.requestedVerts;
             else
             {
-                FAlchemyVertex* const Vertex = Context.LockedVerts;
-                Vertex->X = static_cast<float>(static_cast<double>(P0.x) + Qx);
-                Vertex->Diffuse = Diffuse;
-                Vertex->Y = static_cast<float>(static_cast<double>(P0.y) + Qy);
-                Vertex->Z = static_cast<float>(static_cast<double>(P0.z) + Qz);
-                Vertex->U = static_cast<float>(UD);
-                Vertex->V = static_cast<float>(VD);
-                Context.LockedVerts = Vertex + 1;
-                IndexD = Context.VertCount;
-                Context.VertCount = (unsigned short)(Context.VertCount + 1);
+                AlchemyVertex* const vertex = context.lockedVerts;
+                vertex->x = static_cast<float>(static_cast<double>(p0.x) + qx);
+                vertex->diffuse = diffuse;
+                vertex->y = static_cast<float>(static_cast<double>(p0.y) + qy);
+                vertex->z = static_cast<float>(static_cast<double>(p0.z) + qz);
+                vertex->u = static_cast<float>(UD);
+                vertex->v = static_cast<float>(VD);
+                context.lockedVerts = vertex + 1;
+                indexD = context.vertCount;
+                context.vertCount = (unsigned short)(context.vertCount + 1);
             }
-            StoreQuadIndices(Context, IndexA, IndexB, IndexC, IndexD);
+            StoreQuadIndices(context, indexA, indexB, indexC, indexD);
         }
     }
 
 
 #pragma float_control(pop)
 
-    FxPerpAppearance::FxPerpAppearance(const char* PrimaryIid, const char* FactoryName)
-        : FFxBillboardAppearance(PrimaryIid, FactoryName, &kPerpClass)
+    CFXPerpAppearance::CFXPerpAppearance(const char* primaryIID, const char* factoryName)
+        : CFXBillboardAppearance(primaryIID, factoryName, &PERP_CLASS)
     {
     }
 
-    void FxPerpAppearance::CreatePropertySet()
+    void CFXPerpAppearance::CreatePropertySet()
     {
         AdoptBillboardSet(&BuildPerpDescriptorRamps);
     }
 
     // LAB_06235b90: as basic's (LAB_06219520), four vertices per particle.
-    GENRESULT DACOM_API FxPerpAppearance::GetQueuedVertCount(unsigned long* Out)
+    Genresult DACOM_API CFXPerpAppearance::GetQueuedVertCount(unsigned long* out)
     {
-        *Out = LiveInstanceCount_ << 2;
+        *out = m_LiveInstanceCount << 2;
         return GR_OK;
     }
 
     // LAB_06235bb0: six indices per particle.
-    GENRESULT DACOM_API FxPerpAppearance::GetQueuedIndexCount(unsigned long* Out)
+    Genresult DACOM_API CFXPerpAppearance::GetQueuedIndexCount(unsigned long* out)
     {
-        *Out = LiveInstanceCount_ * 6;
+        *out = m_LiveInstanceCount * 6;
         return GR_OK;
     }
 
     // FUN_06232a00: as basic's clone.
-    GENRESULT DACOM_API FxPerpAppearance::CloneNode(IDAComponent** Out)
+    Genresult DACOM_API CFXPerpAppearance::CloneNode(IDAComponent** out)
     {
-        FxPerpAppearance* const Node = new (std::nothrow) FxPerpAppearance(PrimaryIid_, FactoryName_);
-        Node->InitAppearanceFromArchetype(this);
-        Node->Descriptor_ = Descriptor_;
-        *Out = Node;
+        CFXPerpAppearance* const node = new (std::nothrow) CFXPerpAppearance(m_PrimaryIID, m_FactoryName);
+        node->InitAppearanceFromArchetype(this);
+        node->m_Descriptor = m_Descriptor;
+        *out = node;
         return GR_OK;
     }
 
-    FxPerpAppearance::~FxPerpAppearance()
+    CFXPerpAppearance::~CFXPerpAppearance()
     {
     }
 
-    // Outer +0x14 -> FUN_06233040: the basic update body (FxBasicAppearance::UpdateNode).
-    GENRESULT DACOM_API FxPerpAppearance::UpdateNode(float Dt)
+    // Outer +0x14 -> FUN_06233040: the basic update body (CFXBasicAppearance::UpdateNode).
+    Genresult DACOM_API CFXPerpAppearance::UpdateNode(float dt)
     {
-        G_PerpDrawContext.Field_0xA = 0;
-        G_PerpDrawContext.PrimCount = 0;
-        Age_ = (float)((double)Dt + Age_);
-        if (EmitterRefCount_ == 0 && InstanceListHead_ == nullptr)
-            NodeFlags_ |= kNodeFlagLifetimeOver;
-        const FFxTextureKey Key = {"???", Descriptor_->TextureCrc};
-        Texture_.SetTexture(&Key);
-        if (Texture_.Handle == -1)
-            Texture_.Resolve();
-        if ((Descriptor_->Flags & kAppFlagUseCommonTexFrame) != 0)
+        g_PerpDrawContext.Field_0xA = 0;
+        g_PerpDrawContext.primCount = 0;
+        m_Age = (float)((double)dt + m_Age);
+        if (m_EmitterRefCount == 0 && m_InstanceListHead == nullptr)
+            m_NodeFlags |= NODE_FLAG_LIFETIME_OVER;
+        const FXTextureKey key = {"???", m_Descriptor->m_TextureCRC};
+        m_Texture.SetTexture(&key);
+        if (m_Texture.m_Handle == -1)
+            m_Texture.Resolve();
+        if ((m_Descriptor->m_Flags & APP_FLAG_USE_COMMON_TEX_FRAME) != 0)
         {
-            const float Position = (float)ForwardAppearanceSingleEval(
-                Descriptor_->AxisOverrideRamp, AppearanceOuterTime_, Age_);
-            if (Texture_.FrameCount != 1 && Texture_.Handle != -1)
+            const float position = (float)ForwardAppearanceSingleEval(
+                m_Descriptor->m_AxisOverrideRamp, m_AppearanceOuterTime, m_Age);
+            if (m_Texture.m_FrameCount != 1 && m_Texture.m_Handle != -1)
             {
-                const int Handle = Texture_.Handle;
-                const std::uint32_t Span = Texture_.FrameCount - 1u;
-                ITextureLibrary2* const Library = G_TextureLibrary;
-                const std::int64_t Frame = (std::int64_t)((double)Span * Position);
-                Library->GetFrame(Handle, (int)Frame,
-                    reinterpret_cast<unsigned long*>(Texture_.Frame));
+                const int handle = m_Texture.m_Handle;
+                const std::uint32_t span = m_Texture.m_FrameCount - 1u;
+                ITextureLibrary2* const library = g_TextureLibrary;
+                const std::int64_t frame = (std::int64_t)((double)span * position);
+                library->GetFrame(handle, (int)frame,
+                    reinterpret_cast<unsigned long*>(m_Texture.m_Frame));
             }
         }
-        else if (Texture_.FrameCount != 1)
-            Texture_.Advance(Dt);
+        else if (m_Texture.m_FrameCount != 1)
+            m_Texture.Advance(dt);
         ApplyFieldsToPool(this, false);
-        IntegratePool(this, &G_PoolPerp, Dt);
+        IntegratePool(this, &g_PoolPerp, dt);
         return GR_OK;
     }
 
     // FUN_06232cc0: XYZ distance retains its unrounded squared length; the peeled
     // tail merge re-evaluates the head's age. Tail is captured after the first callback.
-    GENRESULT DACOM_API FxPerpAppearance::GetBoundingSphere(float* OutSphere)
+    Genresult DACOM_API CFXPerpAppearance::GetBoundingSphere(float* outSphere)
     {
-        const FPooledParticle* Head = InstanceListHead_;
-        if (Head == nullptr)
+        const PooledParticle* head = m_InstanceListHead;
+        if (head == nullptr)
             return GR_GENERIC;
-        const float Scale = (float)ForwardAppearanceSingleEval(
-            Descriptor_->EffectScaleRamp, AppearanceOuterTime_, LodInput_);
-        const float FirstInnerTime = (float)((double)Head->InvDuration * Head->Age);
-        const double FirstRadius = ForwardAppearanceSingleEval(
-            Descriptor_->PrimarySizeRamp, AppearanceOuterTime_, FirstInnerTime) * Scale;
-        std::memcpy(OutSphere, &Head->Pos.x, sizeof(float) * 2);
-        OutSphere[3] = (float)FirstRadius;
-        OutSphere[2] = Head->Pos.z;
-        const FPooledParticle* Tail = InstanceListTail_;
-        if (Head != Tail)
+        const float scale = (float)ForwardAppearanceSingleEval(
+            m_Descriptor->m_EffectScaleRamp, m_AppearanceOuterTime, m_LODInput);
+        const float firstInnerTime = (float)((double)head->invDuration * head->age);
+        const double firstRadius = ForwardAppearanceSingleEval(
+            m_Descriptor->m_PrimarySizeRamp, m_AppearanceOuterTime, firstInnerTime) * scale;
+        std::memcpy(outSphere, &head->pos.x, sizeof(float) * 2);
+        outSphere[3] = (float)firstRadius;
+        outSphere[2] = head->pos.z;
+        const PooledParticle* tail = m_InstanceListTail;
+        if (head != tail)
         {
-            const float TailInnerTime = (float)((double)Head->InvDuration * Head->Age);
-            const double TailRadius = ForwardAppearanceSingleEval(
-                Descriptor_->PrimarySizeRamp, AppearanceOuterTime_, TailInnerTime) * Scale;
-            float TailSphere[4];
-            std::memcpy(TailSphere, &Tail->Pos.x, sizeof(float) * 2);
-            TailSphere[3] = (float)TailRadius;
-            TailSphere[2] = Tail->Pos.z;
-            MergePerpRectBoundsSphere(OutSphere, TailSphere, TailSphere[3],
-                EPerpRectBoundsDistance::PerpUnroundedXyz);
-            const FPooledParticle* Particle = Head->Next;
-            for (; Particle != Tail; Particle = Particle->Next)
+            const float tailInnerTime = (float)((double)head->invDuration * head->age);
+            const double tailRadius = ForwardAppearanceSingleEval(
+                m_Descriptor->m_PrimarySizeRamp, m_AppearanceOuterTime, tailInnerTime) * scale;
+            float tailSphere[4];
+            std::memcpy(tailSphere, &tail->pos.x, sizeof(float) * 2);
+            tailSphere[3] = (float)tailRadius;
+            tailSphere[2] = tail->pos.z;
+            MergePerpRectBoundsSphere(outSphere, tailSphere, tailSphere[3],
+                PerpRectBoundsDistance::PERP_UNROUNDED_XYZ);
+            const PooledParticle* particle = head->next;
+            for (; particle != tail; particle = particle->next)
             {
-                const float InnerTime = (float)((double)Particle->InvDuration * Particle->Age);
-                const double Radius = ForwardAppearanceSingleEval(
-                    Descriptor_->PrimarySizeRamp, AppearanceOuterTime_, InnerTime) * Scale;
-                float Sphere[4];
-                std::memcpy(Sphere, &Particle->Pos.x, sizeof(float) * 2);
-                Sphere[3] = (float)Radius;
-                Sphere[2] = Particle->Pos.z;
-                MergePerpRectBoundsSphere(OutSphere, Sphere, Sphere[3],
-                    EPerpRectBoundsDistance::PerpUnroundedXyz);
+                const float innerTime = (float)((double)particle->invDuration * particle->age);
+                const double radius = ForwardAppearanceSingleEval(
+                    m_Descriptor->m_PrimarySizeRamp, m_AppearanceOuterTime, innerTime) * scale;
+                float sphere[4];
+                std::memcpy(sphere, &particle->pos.x, sizeof(float) * 2);
+                sphere[3] = (float)radius;
+                sphere[2] = particle->pos.z;
+                MergePerpRectBoundsSphere(outSphere, sphere, sphere[3],
+                    PerpRectBoundsDistance::PERP_UNROUNDED_XYZ);
             }
         }
-        Vector WorldCenter;
-        TransformPerpBoundsCenter(NodeWorldXform_,
-            WorldCenter, *reinterpret_cast<const Vector*>(OutSphere));
-        float WorldSphere[4];
-        std::memcpy(WorldSphere, &WorldCenter, sizeof(WorldCenter));
-        WorldSphere[3] = OutSphere[3];
-        std::memcpy(OutSphere, WorldSphere, sizeof(WorldSphere));
+        Vector worldCenter;
+        TransformPerpBoundsCenter(m_NodeWorldXform,
+            worldCenter, *reinterpret_cast<const Vector*>(outSphere));
+        float worldSphere[4];
+        std::memcpy(worldSphere, &worldCenter, sizeof(worldCenter));
+        worldSphere[3] = outSphere[3];
+        std::memcpy(outSphere, worldSphere, sizeof(worldSphere));
         return GR_OK;
     }
 
-    // Outer +0xBC -> FUN_06235db0: FUN_06234ab0 (FGenericFxObjectBase::
+    // Outer +0xBC -> FUN_06235db0: FUN_06234ab0 (CGenericFXObjectBase::
     // SpawnListParticle), then seed the new tail's axis at +0x30.
     // A velocity within DAT_0624eb68 (~1.0e-6, per squared component) of +X gets axis
     // (0, 0, 1); any other gets (1, 0, 0).
-    GENRESULT DACOM_API FxPerpAppearance::SpawnParticle(const float* Six, float Age, float Duration)
+    Genresult DACOM_API CFXPerpAppearance::SpawnParticle(const float* six, float age, float duration)
     {
-        SpawnListParticle(&G_PoolPerp, Six, Age, Duration);
-        const float Epsilon = PerpAxisParallelEpsilon();
-        const double DeltaX = (double)Six[3] - 1.0f;
-        const bool bParallel = DeltaX * DeltaX <= Epsilon &&
-            (double)Six[4] * Six[4] <= Epsilon &&
-            (double)Six[5] * Six[5] <= Epsilon;
-        Vector* const Axis = &reinterpret_cast<FPooledPerpParticle*>(InstanceListTail_)->Axis;
-        if (bParallel)
+        SpawnListParticle(&g_PoolPerp, six, age, duration);
+        const float epsilon = PerpAxisParallelEpsilon();
+        const double deltaX = (double)six[3] - 1.0f;
+        const bool parallel = deltaX * deltaX <= epsilon &&
+            (double)six[4] * six[4] <= epsilon &&
+            (double)six[5] * six[5] <= epsilon;
+        Vector* const axis = &reinterpret_cast<PooledPerpParticle*>(m_InstanceListTail)->axis;
+        if (parallel)
         {
-            *Axis = {0.0f, 0.0f, 1.0f};
+            *axis = {0.0f, 0.0f, 1.0f};
         }
         else
         {
-            *Axis = {1.0f, 0.0f, 0.0f};
+            *axis = {1.0f, 0.0f, 0.0f};
         }
         return GR_OK;
     }
@@ -2061,22 +2061,22 @@ namespace AlchemyImpl
     // FUN_06233170 (node vtable 0x0624e8b0 +0x10; outer +0x18 thunk FUN_06235700): the
     // basic draw's shape, batch list 2, context DAT_06257aec, fill FUN_06233330. Returns 0
     // on every path.
-    GENRESULT DACOM_API FxPerpAppearance::DrawOrEnqueue()
+    Genresult DACOM_API CFXPerpAppearance::DrawOrEnqueue()
     {
-        if (InstanceListHead_ == nullptr)
+        if (m_InstanceListHead == nullptr)
             return GR_OK;
 
-        if (G_Defaults.bUseMaterialBatcher != 0)
+        if (g_Defaults.useMaterialBatcher != 0)
         {
             EnqueueAppearanceToList(2, this);
             return GR_OK;
         }
 
-        unsigned long VertCount = 0;
-        unsigned long IndexCount = 0;
-        GetQueuedVertCount(&VertCount);
-        GetQueuedIndexCount(&IndexCount);
-        if (!AlDrawContextBegin(G_PerpDrawContext, 4, VertCount, IndexCount))
+        unsigned long vertCount = 0;
+        unsigned long indexCount = 0;
+        GetQueuedVertCount(&vertCount);
+        GetQueuedIndexCount(&indexCount);
+        if (!AlDrawContextBegin(g_PerpDrawContext, 4, vertCount, indexCount))
             return GR_OK;
 
         FillGeometry();
@@ -2087,41 +2087,41 @@ namespace AlchemyImpl
     }
 
     // FUN_06235a40 (outer +0x9C): FUN_06240f50 on DAT_06257aec.
-    GENRESULT DACOM_API FxPerpAppearance::BeginBatchedDraw(unsigned long Verts,
-                                                          unsigned long Indices)
+    Genresult DACOM_API CFXPerpAppearance::BeginBatchedDraw(unsigned long verts,
+                                                          unsigned long indices)
     {
-        return AlDrawContextBegin(G_PerpDrawContext, 4, Verts, Indices) ? GR_OK : GR_GENERIC;
+        return AlDrawContextBegin(g_PerpDrawContext, 4, verts, indices) ? GR_OK : GR_GENERIC;
     }
 
     // FUN_06235a60 (outer +0xA0): the fill wrote node-local vertices, so the modelview is
     // camera * node. The immediate draw FUN_06233170 runs the same sequence inline.
-    GENRESULT DACOM_API FxPerpAppearance::EndBatchedDraw()
+    Genresult DACOM_API CFXPerpAppearance::EndBatchedDraw()
     {
-        if (AlDrawContextEnd(G_PerpDrawContext) == 0)
+        if (AlDrawContextEnd(g_PerpDrawContext) == 0)
             return GR_OK;
-        ++G_DrawCounters[1];
+        ++g_DrawCounters[1];
 
-        G_RenderPipeline->SetRenderState(D3DRS_SRCBLEND, (int)Descriptor_->BlendInfo[0]);
-        G_RenderPipeline->SetRenderState(D3DRS_DESTBLEND, (int)Descriptor_->BlendInfo[1]);
+        g_RenderPipeline->SetRenderState(D3DRS_SRCBLEND, (int)m_Descriptor->m_BlendInfo[0]);
+        g_RenderPipeline->SetRenderState(D3DRS_DESTBLEND, (int)m_Descriptor->m_BlendInfo[1]);
 
-        void* const FrameTexture = BitCast<void*>(Texture_.Frame[0]);
-        G_RenderPipeline->SetTextureStageTexture(0, FrameTexture);
+        void* const frameTexture = BitCast<void*>(m_Texture.m_Frame[0]);
+        g_RenderPipeline->SetTextureStageTexture(0, frameTexture);
 
-        ICamera* const Camera = reinterpret_cast<ICamera*>((std::uintptr_t)G_DrawCookie);
-        const float* const View = (const float*)Camera->GetViewTransform();
-        Transform ViewWorld;
-        Shared3DMath()->MulTransform(ViewWorld, *reinterpret_cast<const Transform*>(View),
-                                   NodeWorldXform_);
-        Transform Modelview;
-        Modelview = ViewWorld;
-        G_RenderPipeline->SetModelview(&Modelview);
+        ICamera* const camera = reinterpret_cast<ICamera*>((std::uintptr_t)g_DrawCookie);
+        const float* const view = (const float*)camera->GetViewTransform();
+        Transform viewWorld;
+        Shared3DMath()->MulTransform(viewWorld, *reinterpret_cast<const Transform*>(view),
+                                   m_NodeWorldXform);
+        Transform modelview;
+        modelview = viewWorld;
+        g_RenderPipeline->SetModelview(&modelview);
 
-        AlDrawContextDraw(G_PerpDrawContext);
+        AlDrawContextDraw(g_PerpDrawContext);
         return GR_OK;
     }
 
     // FUN_06235b40 (outer +0xA4).
-    GENRESULT DACOM_API FxPerpAppearance::FillBatchedGeometry()
+    Genresult DACOM_API CFXPerpAppearance::FillBatchedGeometry()
     {
         FillGeometry();
         return GR_OK;
@@ -2129,743 +2129,743 @@ namespace AlchemyImpl
 
     // FUN_06233330: Perp basis, camera fade, atlas and four-vertex list walk.
 #pragma float_control(except, on, push)
-    void FxPerpAppearance::FillGeometry()
+    void CFXPerpAppearance::FillGeometry()
     {
-        const float TinyLength = BitCast<float>(0x358637bdu);
-        const float TinyAxisSquared = BitCast<float>(0x322bcc76u);
-        const float FacingCull = BitCast<float>(0x3f7c1c5cu);
-        const float FacingFade = BitCast<float>(0x3f5db3d7u);
-        const float FacingFadeScale = BitCast<float>(0x4106b33du);
+        const float tinyLength = BitCast<float>(0x358637bdu);
+        const float tinyAxisSquared = BitCast<float>(0x322bcc76u);
+        const float facingCull = BitCast<float>(0x3f7c1c5cu);
+        const float facingFade = BitCast<float>(0x3f5db3d7u);
+        const float facingFadeScale = BitCast<float>(0x4106b33du);
 
-        ++G_DrawCounters[5];
-        FPooledParticle* Particle = InstanceListHead_;
-        const bool bFrameLookup = Texture_.FrameCount != 1 && (Descriptor_->Flags & kAppFlagUseCommonTexFrame) == 0;
-        const bool bCameraFade = (Descriptor_->Flags & kAppFlagViewingAngleFade) != 0;
-        Transform InvNode;
-        float InverseW;
-        ComputeGeneralInverseTransform(NodeWorldXform_,
-                                       InvNode, InverseW);
-        float FrameBlock[5];
-        std::memcpy(FrameBlock, Texture_.Frame, sizeof(FrameBlock));
-        if ((Descriptor_->Flags & kAppFlagFlipTexU) != 0)
+        ++g_DrawCounters[5];
+        PooledParticle* particle = m_InstanceListHead;
+        const bool frameLookup = m_Texture.m_FrameCount != 1 && (m_Descriptor->m_Flags & APP_FLAG_USE_COMMON_TEX_FRAME) == 0;
+        const bool cameraFade = (m_Descriptor->m_Flags & APP_FLAG_VIEWING_ANGLE_FADE) != 0;
+        Transform invNode;
+        float inverseW;
+        ComputeGeneralInverseTransform(m_NodeWorldXform,
+                                       invNode, inverseW);
+        float frameBlock[5];
+        std::memcpy(frameBlock, m_Texture.m_Frame, sizeof(frameBlock));
+        if ((m_Descriptor->m_Flags & APP_FLAG_FLIP_TEX_U) != 0)
         {
-            std::uint32_t Previous;
-            std::memcpy(&Previous, &FrameBlock[3], sizeof(Previous));
-            FrameBlock[3] = (float)LoadAppearanceScalar(FrameBlock[1]);
-            std::memcpy(&FrameBlock[1], &Previous, sizeof(Previous));
+            std::uint32_t previous;
+            std::memcpy(&previous, &frameBlock[3], sizeof(previous));
+            frameBlock[3] = (float)LoadAppearanceScalar(frameBlock[1]);
+            std::memcpy(&frameBlock[1], &previous, sizeof(previous));
         }
-        if ((Descriptor_->Flags & kAppFlagFlipTexV) != 0)
+        if ((m_Descriptor->m_Flags & APP_FLAG_FLIP_TEX_V) != 0)
         {
-            std::uint32_t Previous;
-            std::memcpy(&Previous, &FrameBlock[4], sizeof(Previous));
-            FrameBlock[4] = (float)LoadAppearanceScalar(FrameBlock[2]);
-            std::memcpy(&FrameBlock[2], &Previous, sizeof(Previous));
+            std::uint32_t previous;
+            std::memcpy(&previous, &frameBlock[4], sizeof(previous));
+            frameBlock[4] = (float)LoadAppearanceScalar(frameBlock[2]);
+            std::memcpy(&frameBlock[2], &previous, sizeof(previous));
         }
-        std::int32_t LastFrame = -1;
-        ICamera* const Camera = reinterpret_cast<ICamera*>((std::uintptr_t)G_DrawCookie);
-        Vector CameraPosition;
-        CameraPosition = *Camera->GetPosition();
-        const float Scale = (float)ForwardAppearanceSingleEval(
-            Descriptor_->EffectScaleRamp, AppearanceOuterTime_, LodInput_);
+        std::int32_t lastFrame = -1;
+        ICamera* const camera = reinterpret_cast<ICamera*>((std::uintptr_t)g_DrawCookie);
+        Vector cameraPosition;
+        cameraPosition = *camera->GetPosition();
+        const float scale = (float)ForwardAppearanceSingleEval(
+            m_Descriptor->m_EffectScaleRamp, m_AppearanceOuterTime, m_LODInput);
 
-        for (; Particle != nullptr; Particle = Particle->Next)
+        for (; particle != nullptr; particle = particle->next)
         {
-            const float InnerTime = (float)((double)Particle->Age * Particle->InvDuration);
-            float Alpha = (float)ForwardAppearanceSingleEval(
-                Descriptor_->SizeRamp, AppearanceOuterTime_, InnerTime);
-            const double UnroundedHalfSize = (ForwardAppearanceSingleEval(
-                Descriptor_->PrimarySizeRamp, AppearanceOuterTime_, InnerTime) * Scale) * 0.5;
-            const float HalfSize = (float)UnroundedHalfSize;
+            const float innerTime = (float)((double)particle->age * particle->invDuration);
+            float alpha = (float)ForwardAppearanceSingleEval(
+                m_Descriptor->m_SizeRamp, m_AppearanceOuterTime, innerTime);
+            const double unroundedHalfSize = (ForwardAppearanceSingleEval(
+                m_Descriptor->m_PrimarySizeRamp, m_AppearanceOuterTime, innerTime) * scale) * 0.5;
+            const float halfSize = (float)unroundedHalfSize;
             // Only an ordered less-or-equal skips; unordered continues.
-            if (UnroundedHalfSize <= TinyLength || Alpha <= TinyLength)
+            if (unroundedHalfSize <= tinyLength || alpha <= tinyLength)
                 continue;
 
-            Vector* const Axis = &reinterpret_cast<FPooledPerpParticle*>(Particle)->Axis;
-            Vector Velocity;
-            Velocity = Particle->Vel;
-            Vector PreviousAxis;
-            PreviousAxis = *Axis;
-            const double VelocitySquared = (((double)Velocity.x * Velocity.x) +
-                ((double)Velocity.z * Velocity.z)) + ((double)Velocity.y * Velocity.y);
-            const float RoundedVelocitySquared = (float)VelocitySquared;
-            const std::int32_t VelocityBits = BitCast<std::int32_t>(RoundedVelocitySquared);
-            const std::uint32_t VelocityGuessBits = 0x5f3759df - (std::uint32_t)(VelocityBits >> 1);
-            const float VelocityGuess = BitCast<float>(VelocityGuessBits);
-            const double VelocityInverse = (1.5 - ((((double)VelocityGuess * VelocityGuess) *
-                VelocitySquared) * 0.5)) * VelocityGuess;
-            const double VelocityLength = VelocitySquared * VelocityInverse;
-            if (!(VelocityLength <= TinyLength))
+            Vector* const axis = &reinterpret_cast<PooledPerpParticle*>(particle)->axis;
+            Vector velocity;
+            velocity = particle->vel;
+            Vector previousAxis;
+            previousAxis = *axis;
+            const double velocitySquared = (((double)velocity.x * velocity.x) +
+                ((double)velocity.z * velocity.z)) + ((double)velocity.y * velocity.y);
+            const float roundedVelocitySquared = (float)velocitySquared;
+            const std::int32_t velocityBits = BitCast<std::int32_t>(roundedVelocitySquared);
+            const std::uint32_t velocityGuessBits = 0x5f3759df - (std::uint32_t)(velocityBits >> 1);
+            const float velocityGuess = BitCast<float>(velocityGuessBits);
+            const double velocityInverse = (1.5 - ((((double)velocityGuess * velocityGuess) *
+                velocitySquared) * 0.5)) * velocityGuess;
+            const double velocityLength = velocitySquared * velocityInverse;
+            if (!(velocityLength <= tinyLength))
             {
-                const double InverseLength = 1.0 / VelocityLength;
-                Velocity.x = (float)((double)Velocity.x * InverseLength);
-                Velocity.y = (float)((double)Velocity.y * InverseLength);
-                Velocity.z = (float)((double)Velocity.z * InverseLength);
+                const double inverseLength = 1.0 / velocityLength;
+                velocity.x = (float)((double)velocity.x * inverseLength);
+                velocity.y = (float)((double)velocity.y * inverseLength);
+                velocity.z = (float)((double)velocity.z * inverseLength);
             }
             else
             {
-                Velocity = {0.0f, 1.0f, 0.0f};
-                const double DifferenceX = -(double)PreviousAxis.x;
-                const double DifferenceY = 1.0 - PreviousAxis.y;
-                const double DifferenceZ = -(double)PreviousAxis.z;
-                if (DifferenceX * DifferenceX <= TinyAxisSquared &&
-                    DifferenceY * DifferenceY <= TinyAxisSquared &&
-                    DifferenceZ * DifferenceZ <= TinyAxisSquared)
+                velocity = {0.0f, 1.0f, 0.0f};
+                const double differenceX = -(double)previousAxis.x;
+                const double differenceY = 1.0 - previousAxis.y;
+                const double differenceZ = -(double)previousAxis.z;
+                if (differenceX * differenceX <= tinyAxisSquared &&
+                    differenceY * differenceY <= tinyAxisSquared &&
+                    differenceZ * differenceZ <= tinyAxisSquared)
                 {
-                    Velocity.x = 1.0f;
-                    Velocity.y = 0.0f;
+                    velocity.x = 1.0f;
+                    velocity.y = 0.0f;
                 }
             }
-            Vector Position;
-            Position = Particle->Pos;
-            if (bCameraFade)
+            Vector position;
+            position = particle->pos;
+            if (cameraFade)
             {
-                Vector LocalCamera;
-                Shared3DMath()->TransformXform(LocalCamera, InvNode, CameraPosition);
-                Vector ToCamera;
-                ToCamera.x = (float)((double)LocalCamera.x - Position.x);
-                ToCamera.y = (float)((double)LocalCamera.y - Position.y);
-                ToCamera.z = (float)((double)LocalCamera.z - Position.z);
-                const double CameraSquared = (((double)ToCamera.x * ToCamera.x) +
-                    ((double)ToCamera.z * ToCamera.z)) + ((double)ToCamera.y * ToCamera.y);
-                const float RoundedCameraSquared = (float)CameraSquared;
-                const std::int32_t CameraBits = BitCast<std::int32_t>(RoundedCameraSquared);
-                const std::uint32_t CameraGuessBits = 0x5f3759df - (std::uint32_t)(CameraBits >> 1);
-                const float CameraGuess = BitCast<float>(CameraGuessBits);
-                const double CameraInverse = (1.5 - ((((double)CameraGuess * CameraGuess) *
-                    CameraSquared) * 0.5)) * CameraGuess;
-                const double CameraLength = CameraSquared * CameraInverse;
-                if (!(CameraLength <= TinyLength))
+                Vector localCamera;
+                Shared3DMath()->TransformXform(localCamera, invNode, cameraPosition);
+                Vector toCamera;
+                toCamera.x = (float)((double)localCamera.x - position.x);
+                toCamera.y = (float)((double)localCamera.y - position.y);
+                toCamera.z = (float)((double)localCamera.z - position.z);
+                const double cameraSquared = (((double)toCamera.x * toCamera.x) +
+                    ((double)toCamera.z * toCamera.z)) + ((double)toCamera.y * toCamera.y);
+                const float roundedCameraSquared = (float)cameraSquared;
+                const std::int32_t cameraBits = BitCast<std::int32_t>(roundedCameraSquared);
+                const std::uint32_t cameraGuessBits = 0x5f3759df - (std::uint32_t)(cameraBits >> 1);
+                const float cameraGuess = BitCast<float>(cameraGuessBits);
+                const double cameraInverse = (1.5 - ((((double)cameraGuess * cameraGuess) *
+                    cameraSquared) * 0.5)) * cameraGuess;
+                const double cameraLength = cameraSquared * cameraInverse;
+                if (!(cameraLength <= tinyLength))
                 {
-                    const double InverseLength = 1.0 / CameraLength;
-                    ToCamera.x = (float)((double)ToCamera.x * InverseLength);
-                    ToCamera.y = (float)((double)ToCamera.y * InverseLength);
-                    ToCamera.z = (float)((double)ToCamera.z * InverseLength);
+                    const double inverseLength = 1.0 / cameraLength;
+                    toCamera.x = (float)((double)toCamera.x * inverseLength);
+                    toCamera.y = (float)((double)toCamera.y * inverseLength);
+                    toCamera.z = (float)((double)toCamera.z * inverseLength);
                 }
                 else
                 {
-                    ToCamera = {0.0f, 1.0f, 0.0f};
+                    toCamera = {0.0f, 1.0f, 0.0f};
                 }
-                const double Dot = (((double)ToCamera.x * Velocity.x) +
-                    ((double)ToCamera.z * Velocity.z)) + ((double)ToCamera.y * Velocity.y);
-                const double UnroundedFacing = 1.0 - std::fabs(Dot);
-                const float Facing = (float)UnroundedFacing;
+                const double dot = (((double)toCamera.x * velocity.x) +
+                    ((double)toCamera.z * velocity.z)) + ((double)toCamera.y * velocity.y);
+                const double unroundedFacing = 1.0 - std::fabs(dot);
+                const float facing = (float)unroundedFacing;
                 // Only an ordered greater skips, tested on the unrounded value.
-                if (UnroundedFacing > FacingCull)
+                if (unroundedFacing > facingCull)
                     continue;
-                if (Facing > FacingFade)
+                if (facing > facingFade)
                 {
-                    const double Fade = ((double)FacingCull - Facing) * FacingFadeScale;
-                    Alpha = (float)(((double)Alpha * Fade) * Fade);
+                    const double fade = ((double)facingCull - facing) * facingFadeScale;
+                    alpha = (float)(((double)alpha * fade) * fade);
                 }
-                if (Alpha <= TinyLength)
+                if (alpha <= tinyLength)
                     continue;
             }
-            const unsigned long PackedColor = ForwardAppearanceColorEval(
-                Descriptor_->ColorRamp, AppearanceOuterTime_, InnerTime);
-            const std::int64_t AlphaInteger = (std::int64_t)((double)Alpha * 255.0f);
-            const unsigned long Diffuse = PackedColor | ((unsigned long)AlphaInteger << 24);
-            if (bFrameLookup)
+            const unsigned long packedColor = ForwardAppearanceColorEval(
+                m_Descriptor->m_ColorRamp, m_AppearanceOuterTime, innerTime);
+            const std::int64_t alphaInteger = (std::int64_t)((double)alpha * 255.0f);
+            const unsigned long diffuse = packedColor | ((unsigned long)alphaInteger << 24);
+            if (frameLookup)
             {
-                const double FramePosition = ForwardAppearanceSingleEval(
-                    Descriptor_->TexFrameRamp, AppearanceOuterTime_, InnerTime);
-                const std::int32_t FrameCountMinusOne = (std::int32_t)(Texture_.FrameCount - 1u);
-                const std::int64_t FrameInteger = (std::int64_t)(FramePosition * FrameCountMinusOne);
-                const std::int32_t Frame = (std::int32_t)FrameInteger;
-                if (Frame != LastFrame)
+                const double framePosition = ForwardAppearanceSingleEval(
+                    m_Descriptor->m_TexFrameRamp, m_AppearanceOuterTime, innerTime);
+                const std::int32_t frameCountMinusOne = (std::int32_t)(m_Texture.m_FrameCount - 1u);
+                const std::int64_t frameInteger = (std::int64_t)(framePosition * frameCountMinusOne);
+                const std::int32_t frame = (std::int32_t)frameInteger;
+                if (frame != lastFrame)
                 {
-                    LastFrame = Frame;
-                    Texture_.LookupFrame(Frame, FrameBlock);
-                    if ((Descriptor_->Flags & kAppFlagFlipTexU) != 0)
+                    lastFrame = frame;
+                    m_Texture.LookupFrame(frame, frameBlock);
+                    if ((m_Descriptor->m_Flags & APP_FLAG_FLIP_TEX_U) != 0)
                     {
-                        std::uint32_t Previous;
-                        std::memcpy(&Previous, &FrameBlock[1], sizeof(Previous));
-                        FrameBlock[1] = (float)LoadAppearanceScalar(FrameBlock[3]);
-                        std::memcpy(&FrameBlock[3], &Previous, sizeof(Previous));
+                        std::uint32_t previous;
+                        std::memcpy(&previous, &frameBlock[1], sizeof(previous));
+                        frameBlock[1] = (float)LoadAppearanceScalar(frameBlock[3]);
+                        std::memcpy(&frameBlock[3], &previous, sizeof(previous));
                     }
-                    if ((Descriptor_->Flags & kAppFlagFlipTexV) != 0)
+                    if ((m_Descriptor->m_Flags & APP_FLAG_FLIP_TEX_V) != 0)
                     {
-                        std::uint32_t Previous;
-                        std::memcpy(&Previous, &FrameBlock[2], sizeof(Previous));
-                        FrameBlock[2] = (float)LoadAppearanceScalar(FrameBlock[4]);
-                        std::memcpy(&FrameBlock[4], &Previous, sizeof(Previous));
+                        std::uint32_t previous;
+                        std::memcpy(&previous, &frameBlock[2], sizeof(previous));
+                        frameBlock[2] = (float)LoadAppearanceScalar(frameBlock[4]);
+                        std::memcpy(&frameBlock[4], &previous, sizeof(previous));
                     }
                 }
             }
-            const float NormalX = (float)(((double)Velocity.z * PreviousAxis.y) -
-                ((double)Velocity.y * PreviousAxis.z));
-            const float NormalY = (float)(((double)PreviousAxis.z * Velocity.x) -
-                ((double)Velocity.z * PreviousAxis.x));
-            const float NormalZ = (float)(((double)Velocity.y * PreviousAxis.x) -
-                ((double)PreviousAxis.y * Velocity.x));
-            const float NormalSquared = (float)((((double)NormalX * NormalX) +
-                ((double)NormalZ * NormalZ)) + ((double)NormalY * NormalY));
-            const std::int32_t NormalBits = BitCast<std::int32_t>(NormalSquared);
-            const std::uint32_t NormalGuessBits = 0x5f3759df - (std::uint32_t)(NormalBits >> 1);
-            const float NormalGuess = BitCast<float>(NormalGuessBits);
-            const double NormalInverse = (1.5 - ((((double)NormalGuess * NormalGuess) *
-                NormalSquared) * 0.5)) * NormalGuess;
-            const double NormalizedX = (double)NormalX * NormalInverse;
-            const float NormalizedY = (float)((double)NormalY * NormalInverse);
-            const double UnroundedNormalizedZ = (double)NormalZ * NormalInverse;
-            const float NormalizedZ = (float)UnroundedNormalizedZ;
-            Vector NewAxis;
-            NewAxis.x = (float)((UnroundedNormalizedZ * Velocity.y) -
-                ((double)NormalizedY * Velocity.z));
-            NewAxis.y = (float)(((double)Velocity.z * NormalizedX) -
-                ((double)NormalizedZ * Velocity.x));
-            NewAxis.z = (float)(((double)NormalizedY * Velocity.x) -
-                ((double)Velocity.y * NormalizedX));
-            *Axis = NewAxis;
-            const float ScaledNormalX = (float)(NormalizedX * HalfSize);
-            const float ScaledNormalY = (float)((double)NormalizedY * HalfSize);
-            const float ScaledNormalZ = (float)((double)NormalizedZ * HalfSize);
-            const float ScaledAxisX = (float)((double)NewAxis.x * HalfSize);
-            const float ScaledAxisY = (float)((double)NewAxis.y * HalfSize);
-            const double UnroundedScaledAxisZ = (double)NewAxis.z * HalfSize;
-            const float ScaledAxisZ = (float)UnroundedScaledAxisZ;
-            const float SumX = (float)((double)ScaledAxisX + ScaledNormalX);
-            const float SumY = (float)((double)ScaledAxisY + ScaledNormalY);
-            const float SumZ = (float)(UnroundedScaledAxisZ + ScaledNormalZ);
-            const double DifferenceX = (double)ScaledAxisX - ScaledNormalX;
-            const double DifferenceY = (double)ScaledAxisY - ScaledNormalY;
-            const double DifferenceZ = (double)ScaledAxisZ - ScaledNormalZ;
-            FAlDrawContext& Context = G_PerpDrawContext;
-            const double V0 = FrameBlock[2];
-            const double U1 = FrameBlock[3];
-            unsigned short IndexA;
-            if ((long)Context.VertCount > (long)Context.RequestedVerts)
-                IndexA = (unsigned short)Context.RequestedVerts;
+            const float normalX = (float)(((double)velocity.z * previousAxis.y) -
+                ((double)velocity.y * previousAxis.z));
+            const float normalY = (float)(((double)previousAxis.z * velocity.x) -
+                ((double)velocity.z * previousAxis.x));
+            const float normalZ = (float)(((double)velocity.y * previousAxis.x) -
+                ((double)previousAxis.y * velocity.x));
+            const float normalSquared = (float)((((double)normalX * normalX) +
+                ((double)normalZ * normalZ)) + ((double)normalY * normalY));
+            const std::int32_t normalBits = BitCast<std::int32_t>(normalSquared);
+            const std::uint32_t normalGuessBits = 0x5f3759df - (std::uint32_t)(normalBits >> 1);
+            const float normalGuess = BitCast<float>(normalGuessBits);
+            const double normalInverse = (1.5 - ((((double)normalGuess * normalGuess) *
+                normalSquared) * 0.5)) * normalGuess;
+            const double normalizedX = (double)normalX * normalInverse;
+            const float normalizedY = (float)((double)normalY * normalInverse);
+            const double unroundedNormalizedZ = (double)normalZ * normalInverse;
+            const float normalizedZ = (float)unroundedNormalizedZ;
+            Vector newAxis;
+            newAxis.x = (float)((unroundedNormalizedZ * velocity.y) -
+                ((double)normalizedY * velocity.z));
+            newAxis.y = (float)(((double)velocity.z * normalizedX) -
+                ((double)normalizedZ * velocity.x));
+            newAxis.z = (float)(((double)normalizedY * velocity.x) -
+                ((double)velocity.y * normalizedX));
+            *axis = newAxis;
+            const float scaledNormalX = (float)(normalizedX * halfSize);
+            const float scaledNormalY = (float)((double)normalizedY * halfSize);
+            const float scaledNormalZ = (float)((double)normalizedZ * halfSize);
+            const float scaledAxisX = (float)((double)newAxis.x * halfSize);
+            const float scaledAxisY = (float)((double)newAxis.y * halfSize);
+            const double unroundedScaledAxisZ = (double)newAxis.z * halfSize;
+            const float scaledAxisZ = (float)unroundedScaledAxisZ;
+            const float sumX = (float)((double)scaledAxisX + scaledNormalX);
+            const float sumY = (float)((double)scaledAxisY + scaledNormalY);
+            const float sumZ = (float)(unroundedScaledAxisZ + scaledNormalZ);
+            const double differenceX = (double)scaledAxisX - scaledNormalX;
+            const double differenceY = (double)scaledAxisY - scaledNormalY;
+            const double differenceZ = (double)scaledAxisZ - scaledNormalZ;
+            AlDrawContext& context = g_PerpDrawContext;
+            const double v0 = frameBlock[2];
+            const double u1 = frameBlock[3];
+            unsigned short indexA;
+            if ((long)context.vertCount > (long)context.requestedVerts)
+                indexA = (unsigned short)context.requestedVerts;
             else
             {
-                FAlchemyVertex* const Vertex = Context.LockedVerts;
-                Vertex->Diffuse = Diffuse;
-                Vertex->X = (float)(DifferenceX + Position.x);
-                Vertex->Y = (float)(DifferenceY + Position.y);
-                Vertex->Z = (float)(DifferenceZ + Position.z);
-                Vertex->U = (float)U1;
-                Vertex->V = (float)V0;
-                Context.LockedVerts = Vertex + 1;
-                IndexA = Context.VertCount;
-                Context.VertCount = (unsigned short)(Context.VertCount + 1);
+                AlchemyVertex* const vertex = context.lockedVerts;
+                vertex->diffuse = diffuse;
+                vertex->x = (float)(differenceX + position.x);
+                vertex->y = (float)(differenceY + position.y);
+                vertex->z = (float)(differenceZ + position.z);
+                vertex->u = (float)u1;
+                vertex->v = (float)v0;
+                context.lockedVerts = vertex + 1;
+                indexA = context.vertCount;
+                context.vertCount = (unsigned short)(context.vertCount + 1);
             }
-            const double VertexBY = (double)Position.y - SumY;
-            const float VertexBZ = (float)((double)Position.z - SumZ);
-            unsigned short IndexB;
-            if ((long)Context.VertCount > (long)Context.RequestedVerts)
-                IndexB = (unsigned short)Context.RequestedVerts;
+            const double vertexBY = (double)position.y - sumY;
+            const float vertexBZ = (float)((double)position.z - sumZ);
+            unsigned short indexB;
+            if ((long)context.vertCount > (long)context.requestedVerts)
+                indexB = (unsigned short)context.requestedVerts;
             else
             {
-                FAlchemyVertex* const Vertex = Context.LockedVerts;
-                Vertex->Z = VertexBZ;
-                BitCopy(Vertex->U, FrameBlock[1]);
-                Vertex->X = (float)((double)Position.x - SumX);
-                Vertex->Diffuse = Diffuse;
-                BitCopy(Vertex->V, FrameBlock[2]);
-                Vertex->Y = (float)VertexBY;
-                Context.LockedVerts = Vertex + 1;
-                IndexB = Context.VertCount;
-                Context.VertCount = (unsigned short)(Context.VertCount + 1);
+                AlchemyVertex* const vertex = context.lockedVerts;
+                vertex->z = vertexBZ;
+                BitCopy(vertex->u, frameBlock[1]);
+                vertex->x = (float)((double)position.x - sumX);
+                vertex->diffuse = diffuse;
+                BitCopy(vertex->v, frameBlock[2]);
+                vertex->y = (float)vertexBY;
+                context.lockedVerts = vertex + 1;
+                indexB = context.vertCount;
+                context.vertCount = (unsigned short)(context.vertCount + 1);
             }
-            const double VertexCY = (double)SumY + Position.y;
-            const float VertexCZ = (float)((double)SumZ + Position.z);
-            unsigned short IndexC;
-            if ((long)Context.VertCount > (long)Context.RequestedVerts)
-                IndexC = (unsigned short)Context.RequestedVerts;
+            const double vertexCY = (double)sumY + position.y;
+            const float vertexCZ = (float)((double)sumZ + position.z);
+            unsigned short indexC;
+            if ((long)context.vertCount > (long)context.requestedVerts)
+                indexC = (unsigned short)context.requestedVerts;
             else
             {
-                FAlchemyVertex* const Vertex = Context.LockedVerts;
-                Vertex->Z = VertexCZ;
-                BitCopy(Vertex->U, FrameBlock[3]);
-                Vertex->X = (float)((double)SumX + Position.x);
-                Vertex->Diffuse = Diffuse;
-                BitCopy(Vertex->V, FrameBlock[4]);
-                Vertex->Y = (float)VertexCY;
-                Context.LockedVerts = Vertex + 1;
-                IndexC = Context.VertCount;
-                Context.VertCount = (unsigned short)(Context.VertCount + 1);
+                AlchemyVertex* const vertex = context.lockedVerts;
+                vertex->z = vertexCZ;
+                BitCopy(vertex->u, frameBlock[3]);
+                vertex->x = (float)((double)sumX + position.x);
+                vertex->diffuse = diffuse;
+                BitCopy(vertex->v, frameBlock[4]);
+                vertex->y = (float)vertexCY;
+                context.lockedVerts = vertex + 1;
+                indexC = context.vertCount;
+                context.vertCount = (unsigned short)(context.vertCount + 1);
             }
-            unsigned short IndexD;
-            if ((long)Context.VertCount > (long)Context.RequestedVerts)
-                IndexD = (unsigned short)Context.RequestedVerts;
+            unsigned short indexD;
+            if ((long)context.vertCount > (long)context.requestedVerts)
+                indexD = (unsigned short)context.requestedVerts;
             else
             {
-                FAlchemyVertex Vertex;
-                Vertex.V = FrameBlock[4];
-                Vertex.U = FrameBlock[1];
-                Vertex.Diffuse = Diffuse;
-                Vertex.Z = (float)((double)Position.z - DifferenceZ);
-                Vertex.Y = (float)((double)Position.y - DifferenceY);
-                Vertex.X = (float)((double)Position.x - DifferenceX);
-                FAlchemyVertex* const Out = Context.LockedVerts;
-                *Out = Vertex;
-                Context.LockedVerts = Out + 1;
-                IndexD = Context.VertCount;
-                Context.VertCount = (unsigned short)(Context.VertCount + 1);
+                AlchemyVertex vertex;
+                vertex.v = frameBlock[4];
+                vertex.u = frameBlock[1];
+                vertex.diffuse = diffuse;
+                vertex.z = (float)((double)position.z - differenceZ);
+                vertex.y = (float)((double)position.y - differenceY);
+                vertex.x = (float)((double)position.x - differenceX);
+                AlchemyVertex* const out = context.lockedVerts;
+                *out = vertex;
+                context.lockedVerts = out + 1;
+                indexD = context.vertCount;
+                context.vertCount = (unsigned short)(context.vertCount + 1);
             }
-            StoreQuadIndices(Context, IndexA, IndexB, IndexC, IndexD);
+            StoreQuadIndices(context, indexA, indexB, indexC, indexD);
 
         }
     }
 #pragma float_control(pop)
 
-    FxOrientedAppearance::FxOrientedAppearance(const char* PrimaryIid, const char* FactoryName)
-        : FFxBillboardAppearance(PrimaryIid, FactoryName, &kOrientedClass)
+    CFXOrientedAppearance::CFXOrientedAppearance(const char* primaryIID, const char* factoryName)
+        : CFXBillboardAppearance(primaryIID, factoryName, &ORIENTED_CLASS)
     {
     }
 
-    void FxOrientedAppearance::CreatePropertySet()
+    void CFXOrientedAppearance::CreatePropertySet()
     {
         AdoptBillboardSet(&BuildOrientedDescriptorRamps);
     }
 
     // LAB_0622e950: four vertices per node-local particle.
-    GENRESULT DACOM_API FxOrientedAppearance::GetQueuedVertCount(unsigned long* Out)
+    Genresult DACOM_API CFXOrientedAppearance::GetQueuedVertCount(unsigned long* out)
     {
-        *Out = LiveInstanceCount_ << 2;
+        *out = m_LiveInstanceCount << 2;
         return GR_OK;
     }
 
     // LAB_0622e970: six indices per node-local particle.
-    GENRESULT DACOM_API FxOrientedAppearance::GetQueuedIndexCount(unsigned long* Out)
+    Genresult DACOM_API CFXOrientedAppearance::GetQueuedIndexCount(unsigned long* out)
     {
-        *Out = LiveInstanceCount_ * 6;
+        *out = m_LiveInstanceCount * 6;
         return GR_OK;
     }
 
     // FUN_0622bbc0: as basic's clone.
-    GENRESULT DACOM_API FxOrientedAppearance::CloneNode(IDAComponent** Out)
+    Genresult DACOM_API CFXOrientedAppearance::CloneNode(IDAComponent** out)
     {
-        FxOrientedAppearance* const Node = new (std::nothrow) FxOrientedAppearance(PrimaryIid_, FactoryName_);
-        Node->InitAppearanceFromArchetype(this);
+        CFXOrientedAppearance* const node = new (std::nothrow) CFXOrientedAppearance(m_PrimaryIID, m_FactoryName);
+        node->InitAppearanceFromArchetype(this);
         // Retail reloads the prototype cache after initialization callbacks.
-        Node->Descriptor_ = Descriptor_;
-        *Out = Node;
+        node->m_Descriptor = m_Descriptor;
+        *out = node;
         return GR_OK;
     }
 
-    FxOrientedAppearance::~FxOrientedAppearance()
+    CFXOrientedAppearance::~CFXOrientedAppearance()
     {
     }
 
-    // Outer +0x14 -> FUN_0622c3d0: the basic update body (FxBasicAppearance::UpdateNode).
-    GENRESULT DACOM_API FxOrientedAppearance::UpdateNode(float Dt)
+    // Outer +0x14 -> FUN_0622c3d0: the basic update body (CFXBasicAppearance::UpdateNode).
+    Genresult DACOM_API CFXOrientedAppearance::UpdateNode(float dt)
     {
-        G_OrientedDrawContext.Field_0xA = 0;
-        G_OrientedDrawContext.PrimCount = 0;
-        Age_ = (float)((double)Dt + Age_);
-        if (EmitterRefCount_ == 0 && InstanceListHead_ == nullptr)
-            NodeFlags_ |= kNodeFlagLifetimeOver;
-        const FFxTextureKey Key = {"???", Descriptor_->TextureCrc};
-        Texture_.SetTexture(&Key);
-        if (Texture_.Handle == -1)
-            Texture_.Resolve();
-        if ((Descriptor_->Flags & kAppFlagUseCommonTexFrame) != 0)
+        g_OrientedDrawContext.Field_0xA = 0;
+        g_OrientedDrawContext.primCount = 0;
+        m_Age = (float)((double)dt + m_Age);
+        if (m_EmitterRefCount == 0 && m_InstanceListHead == nullptr)
+            m_NodeFlags |= NODE_FLAG_LIFETIME_OVER;
+        const FXTextureKey key = {"???", m_Descriptor->m_TextureCRC};
+        m_Texture.SetTexture(&key);
+        if (m_Texture.m_Handle == -1)
+            m_Texture.Resolve();
+        if ((m_Descriptor->m_Flags & APP_FLAG_USE_COMMON_TEX_FRAME) != 0)
         {
-            const float Position = (float)ForwardAppearanceSingleEval(
-                Descriptor_->CommonTexFrameRamp, AppearanceOuterTime_, Age_);
-            if (Texture_.FrameCount != 1 && Texture_.Handle != -1)
+            const float position = (float)ForwardAppearanceSingleEval(
+                m_Descriptor->m_CommonTexFrameRamp, m_AppearanceOuterTime, m_Age);
+            if (m_Texture.m_FrameCount != 1 && m_Texture.m_Handle != -1)
             {
-                const std::uint32_t Span = Texture_.FrameCount - 1u;
-                const std::int64_t Frame = (std::int64_t)((double)Span * Position);
-                G_TextureLibrary->GetFrame(Texture_.Handle,
-                    (int)Frame, reinterpret_cast<unsigned long*>(Texture_.Frame));
+                const std::uint32_t span = m_Texture.m_FrameCount - 1u;
+                const std::int64_t frame = (std::int64_t)((double)span * position);
+                g_TextureLibrary->GetFrame(m_Texture.m_Handle,
+                    (int)frame, reinterpret_cast<unsigned long*>(m_Texture.m_Frame));
             }
         }
-        else if (Texture_.FrameCount != 1)
-            Texture_.Advance(Dt);
+        else if (m_Texture.m_FrameCount != 1)
+            m_Texture.Advance(dt);
         ApplyFieldsToPool(this, false);
-        IntegratePool(this, &G_PoolOriented, Dt);
+        IntegratePool(this, &g_PoolOriented, dt);
         return GR_OK;
     }
 
     // Outer +0x8C -> FUN_0622eca0 -> FUN_0622bed0: rect's FUN_06238280 with the oriented
     // max (C > B ? C : B; differs from rect only for NaN), the peeled tail pass at t0 and
     // math engine DAT_06257ac0.
-    GENRESULT DACOM_API FxOrientedAppearance::GetBoundingSphere(float* OutSphere)
+    Genresult DACOM_API CFXOrientedAppearance::GetBoundingSphere(float* outSphere)
     {
-        const FPooledParticle* const Head = InstanceListHead_;
-        if (Head == nullptr)
+        const PooledParticle* const head = m_InstanceListHead;
+        if (head == nullptr)
             return GR_GENERIC;
-        const float Scale = (float)ForwardAppearanceSingleEval(
-            Descriptor_->EffectScaleRamp, AppearanceOuterTime_, LodInput_);
-        float FirstOuterTime;
-        FirstOuterTime = AppearanceOuterTime_;
-        const float FirstInnerTime = (float)((double)Head->InvDuration * Head->Age);
-        const float FirstPrimary = (float)(ForwardAppearanceSingleEval(
-            Descriptor_->PrimarySizeRamp, FirstOuterTime, FirstInnerTime) * Scale);
-        const float FirstB = (float)ForwardAppearanceSingleEval(
-            Descriptor_->TexFrameRamp, AppearanceOuterTime_, FirstInnerTime);
-        const double FirstC = ForwardAppearanceSingleEval(
-            Descriptor_->AxisOverrideRamp, AppearanceOuterTime_, FirstInnerTime);
-        const double FirstSide = FirstC > (double)FirstB ? FirstC : FirstB;
-        const double FirstRadius = FirstSide * FirstPrimary;
-        std::memcpy(OutSphere, &Head->Pos.x, sizeof(float) * 2);
-        OutSphere[3] = (float)FirstRadius;
-        OutSphere[2] = Head->Pos.z;
-        const FPooledParticle* const Tail = InstanceListTail_;
-        if (Head != Tail)
+        const float scale = (float)ForwardAppearanceSingleEval(
+            m_Descriptor->m_EffectScaleRamp, m_AppearanceOuterTime, m_LODInput);
+        float firstOuterTime;
+        firstOuterTime = m_AppearanceOuterTime;
+        const float firstInnerTime = (float)((double)head->invDuration * head->age);
+        const float firstPrimary = (float)(ForwardAppearanceSingleEval(
+            m_Descriptor->m_PrimarySizeRamp, firstOuterTime, firstInnerTime) * scale);
+        const float firstB = (float)ForwardAppearanceSingleEval(
+            m_Descriptor->m_TexFrameRamp, m_AppearanceOuterTime, firstInnerTime);
+        const double firstC = ForwardAppearanceSingleEval(
+            m_Descriptor->m_AxisOverrideRamp, m_AppearanceOuterTime, firstInnerTime);
+        const double firstSide = firstC > (double)firstB ? firstC : firstB;
+        const double firstRadius = firstSide * firstPrimary;
+        std::memcpy(outSphere, &head->pos.x, sizeof(float) * 2);
+        outSphere[3] = (float)firstRadius;
+        outSphere[2] = head->pos.z;
+        const PooledParticle* const tail = m_InstanceListTail;
+        if (head != tail)
         {
-            const float TailInnerTime = (float)((double)Head->InvDuration * Head->Age);
-            const float TailPrimary = (float)(ForwardAppearanceSingleEval(
-                Descriptor_->PrimarySizeRamp, AppearanceOuterTime_, TailInnerTime) * Scale);
-            const float TailB = (float)ForwardAppearanceSingleEval(
-                Descriptor_->TexFrameRamp, AppearanceOuterTime_, TailInnerTime);
-            const double TailC = ForwardAppearanceSingleEval(
-                Descriptor_->AxisOverrideRamp, AppearanceOuterTime_, TailInnerTime);
-            const double TailSide = TailC > (double)TailB ? TailC : TailB;
-            const double TailRadius = TailSide * TailPrimary;
-            float TailSphere[4];
-            std::memcpy(TailSphere, &Tail->Pos.x, sizeof(float) * 2);
-            TailSphere[3] = (float)TailRadius;
-            TailSphere[2] = Tail->Pos.z;
-            MergePerpRectBoundsSphere(OutSphere, TailSphere, TailSphere[3],
-                EPerpRectBoundsDistance::RectRoundedYzx);
-            const FPooledParticle* Particle = Head->Next;
-            for (; Particle != Tail; Particle = Particle->Next)
+            const float tailInnerTime = (float)((double)head->invDuration * head->age);
+            const float tailPrimary = (float)(ForwardAppearanceSingleEval(
+                m_Descriptor->m_PrimarySizeRamp, m_AppearanceOuterTime, tailInnerTime) * scale);
+            const float tailB = (float)ForwardAppearanceSingleEval(
+                m_Descriptor->m_TexFrameRamp, m_AppearanceOuterTime, tailInnerTime);
+            const double tailC = ForwardAppearanceSingleEval(
+                m_Descriptor->m_AxisOverrideRamp, m_AppearanceOuterTime, tailInnerTime);
+            const double tailSide = tailC > (double)tailB ? tailC : tailB;
+            const double tailRadius = tailSide * tailPrimary;
+            float tailSphere[4];
+            std::memcpy(tailSphere, &tail->pos.x, sizeof(float) * 2);
+            tailSphere[3] = (float)tailRadius;
+            tailSphere[2] = tail->pos.z;
+            MergePerpRectBoundsSphere(outSphere, tailSphere, tailSphere[3],
+                PerpRectBoundsDistance::RECT_ROUNDED_YZX);
+            const PooledParticle* particle = head->next;
+            for (; particle != tail; particle = particle->next)
             {
-                const float InnerTime = (float)((double)Particle->InvDuration * Particle->Age);
-                const float Primary = (float)(ForwardAppearanceSingleEval(
-                    Descriptor_->PrimarySizeRamp, AppearanceOuterTime_, InnerTime) * Scale);
-                const float B = (float)ForwardAppearanceSingleEval(
-                    Descriptor_->TexFrameRamp, AppearanceOuterTime_, InnerTime);
-                const double C = ForwardAppearanceSingleEval(
-                    Descriptor_->AxisOverrideRamp, AppearanceOuterTime_, InnerTime);
-                const double Side = C > (double)B ? C : B;
-                const double Radius = Side * Primary;
-                float Sphere[4];
-                std::memcpy(Sphere, &Particle->Pos.x, sizeof(float) * 2);
-                Sphere[3] = (float)Radius;
-                Sphere[2] = Particle->Pos.z;
-                MergePerpRectBoundsSphere(OutSphere, Sphere, Sphere[3],
-                    EPerpRectBoundsDistance::RectRoundedYzx);
+                const float innerTime = (float)((double)particle->invDuration * particle->age);
+                const float primary = (float)(ForwardAppearanceSingleEval(
+                    m_Descriptor->m_PrimarySizeRamp, m_AppearanceOuterTime, innerTime) * scale);
+                const float b = (float)ForwardAppearanceSingleEval(
+                    m_Descriptor->m_TexFrameRamp, m_AppearanceOuterTime, innerTime);
+                const double c = ForwardAppearanceSingleEval(
+                    m_Descriptor->m_AxisOverrideRamp, m_AppearanceOuterTime, innerTime);
+                const double side = c > (double)b ? c : b;
+                const double radius = side * primary;
+                float sphere[4];
+                std::memcpy(sphere, &particle->pos.x, sizeof(float) * 2);
+                sphere[3] = (float)radius;
+                sphere[2] = particle->pos.z;
+                MergePerpRectBoundsSphere(outSphere, sphere, sphere[3],
+                    PerpRectBoundsDistance::RECT_ROUNDED_YZX);
             }
         }
-        Vector WorldCenter;
-        TransformOrientedBoundsCenter(NodeWorldXform_,
-            WorldCenter, *reinterpret_cast<const Vector*>(OutSphere));
-        float WorldSphere[4];
-        std::memcpy(WorldSphere, &WorldCenter, sizeof(WorldCenter));
-        WorldSphere[3] = OutSphere[3];
-        std::memcpy(OutSphere, WorldSphere, sizeof(WorldSphere));
+        Vector worldCenter;
+        TransformOrientedBoundsCenter(m_NodeWorldXform,
+            worldCenter, *reinterpret_cast<const Vector*>(outSphere));
+        float worldSphere[4];
+        std::memcpy(worldSphere, &worldCenter, sizeof(worldCenter));
+        worldSphere[3] = outSphere[3];
+        std::memcpy(outSphere, worldSphere, sizeof(worldSphere));
         return GR_OK;
     }
 
     // Outer +0xBC -> FUN_0622ee90 -> FUN_0622bd80. See
-    // FGenericFxObjectBase::SpawnListParticle.
-    GENRESULT DACOM_API FxOrientedAppearance::SpawnParticle(const float* Six, float Age, float Duration)
+    // CGenericFXObjectBase::SpawnListParticle.
+    Genresult DACOM_API CFXOrientedAppearance::SpawnParticle(const float* six, float age, float duration)
     {
-        SpawnListParticle(&G_PoolOriented, Six, Age, Duration);
+        SpawnListParticle(&g_PoolOriented, six, age, duration);
         return GR_OK;
     }
 
     // FUN_0622c500, __stdcall on the node: the draw and fill in one, with no batcher
-    // branch; G_DrawCounters[6] is bumped before the empty test. Particles with Alpha == 0
+    // branch; g_DrawCounters[6] is bumped before the empty test. Particles with Alpha == 0
     // or an ordered size < 1e-11 (0x2d2febff) are skipped. The per-particle frame comes
-    // from LocalTransform (+0x8c, unchecked as in retail). Camera fade (flag 0x40):
+    // from m_LocalTransform (+0x8c, unchecked as in retail). Camera fade (flag 0x40):
     // F = 1 - |N . D| with N = col0 x col1 of the frame and D the unit vector to the
     // camera (length summed x, z, y; |D| <= 1e-6 gives (0,1,0)); F > 0.98481 skips,
     // F > 0.866025 scales Alpha by ((0.98481 - F) * 8.41883)^2. The last vertex goes
     // through FUN_06208a40.
     #pragma float_control(except, on, push)
-    GENRESULT DACOM_API FxOrientedAppearance::DrawOrEnqueue()
+    Genresult DACOM_API CFXOrientedAppearance::DrawOrEnqueue()
     {
-        const float TinyScale = BitCast<float>(0x2d2febffu);
-        const float TinyLength = BitCast<float>(0x358637bdu);
-        const float FacingCull = BitCast<float>(0x3f7c1c5cu);
-        const float FacingFade = BitCast<float>(0x3f5db3d7u);
-        const float FacingFadeScale = BitCast<float>(0x4106b33du);
-        ++G_DrawCounters[6];
-        const FPooledParticle* Particle = InstanceListHead_;
-        if (Particle == nullptr)
+        const float tinyScale = BitCast<float>(0x2d2febffu);
+        const float tinyLength = BitCast<float>(0x358637bdu);
+        const float facingCull = BitCast<float>(0x3f7c1c5cu);
+        const float facingFade = BitCast<float>(0x3f5db3d7u);
+        const float facingFadeScale = BitCast<float>(0x4106b33du);
+        ++g_DrawCounters[6];
+        const PooledParticle* particle = m_InstanceListHead;
+        if (particle == nullptr)
             return GR_OK;
-        const bool bFrameLookup = Texture_.FrameCount != 1 && (Descriptor_->Flags & kAppFlagUseCommonTexFrame) == 0;
-        unsigned long VertCount = 0;
-        unsigned long IndexCount = 0;
-        GetQueuedVertCount(&VertCount);
-        GetQueuedIndexCount(&IndexCount);
-        if (!AlDrawContextBegin(G_OrientedDrawContext, 4, VertCount, IndexCount))
+        const bool frameLookup = m_Texture.m_FrameCount != 1 && (m_Descriptor->m_Flags & APP_FLAG_USE_COMMON_TEX_FRAME) == 0;
+        unsigned long vertCount = 0;
+        unsigned long indexCount = 0;
+        GetQueuedVertCount(&vertCount);
+        GetQueuedIndexCount(&indexCount);
+        if (!AlDrawContextBegin(g_OrientedDrawContext, 4, vertCount, indexCount))
             return GR_OK;
-        const bool bCameraFade = (Descriptor_->Flags & kAppFlagOrientedViewingAngleFade) != 0;
-        Transform InverseNode;
-        Vector CameraPosition;
-        if (bCameraFade)
+        const bool cameraFade = (m_Descriptor->m_Flags & APP_FLAG_ORIENTED_VIEWING_ANGLE_FADE) != 0;
+        Transform inverseNode;
+        Vector cameraPosition;
+        if (cameraFade)
         {
-            Transform InverseTemporary;
-            float InverseW;
-            ComputeGeneralInverseTransform(NodeWorldXform_,
-                InverseTemporary, InverseW);
-            InverseNode = InverseTemporary;
-            ICamera* const Camera = reinterpret_cast<ICamera*>((std::uintptr_t)G_DrawCookie);
-            CameraPosition = *Camera->GetPosition();
+            Transform inverseTemporary;
+            float inverseW;
+            ComputeGeneralInverseTransform(m_NodeWorldXform,
+                inverseTemporary, inverseW);
+            inverseNode = inverseTemporary;
+            ICamera* const camera = reinterpret_cast<ICamera*>((std::uintptr_t)g_DrawCookie);
+            cameraPosition = *camera->GetPosition();
         }
-        float FrameBlock[5];
-        std::memcpy(FrameBlock, Texture_.Frame, sizeof(FrameBlock));
-        const FAppearanceRampDescriptor* const InitialDescriptor = Descriptor_;
-        FlipBasicAppearanceFrame(InitialDescriptor->Flags, FrameBlock);
-        const float Scale = (float)ForwardAppearanceSingleEval(
-            InitialDescriptor->EffectScaleRamp, AppearanceOuterTime_, LodInput_);
-        std::int32_t LastFrame = -1;
-        for (; Particle != nullptr; Particle = Particle->Next)
+        float frameBlock[5];
+        std::memcpy(frameBlock, m_Texture.m_Frame, sizeof(frameBlock));
+        const CAppearanceRampDescriptor* const initialDescriptor = m_Descriptor;
+        FlipBasicAppearanceFrame(initialDescriptor->m_Flags, frameBlock);
+        const float scale = (float)ForwardAppearanceSingleEval(
+            initialDescriptor->m_EffectScaleRamp, m_AppearanceOuterTime, m_LODInput);
+        std::int32_t lastFrame = -1;
+        for (; particle != nullptr; particle = particle->next)
         {
-            const float InnerTime = (float)((double)Particle->InvDuration * Particle->Age);
-            float Alpha = (float)ForwardAppearanceSingleEval(
-                Descriptor_->SizeRamp, AppearanceOuterTime_, InnerTime);
-            const float SizeScale = (float)(ForwardAppearanceSingleEval(
-                Descriptor_->PrimarySizeRamp, AppearanceOuterTime_, InnerTime) * Scale);
-            const float Height = (float)(ForwardAppearanceSingleEval(
-                Descriptor_->TexFrameRamp, AppearanceOuterTime_, InnerTime) * SizeScale);
-            const float Width = (float)(ForwardAppearanceSingleEval(
-                Descriptor_->AxisOverrideRamp, AppearanceOuterTime_, InnerTime) * SizeScale);
-            if (!IsNonzeroParticleField(Alpha))
+            const float innerTime = (float)((double)particle->invDuration * particle->age);
+            float alpha = (float)ForwardAppearanceSingleEval(
+                m_Descriptor->m_SizeRamp, m_AppearanceOuterTime, innerTime);
+            const float sizeScale = (float)(ForwardAppearanceSingleEval(
+                m_Descriptor->m_PrimarySizeRamp, m_AppearanceOuterTime, innerTime) * scale);
+            const float height = (float)(ForwardAppearanceSingleEval(
+                m_Descriptor->m_TexFrameRamp, m_AppearanceOuterTime, innerTime) * sizeScale);
+            const float width = (float)(ForwardAppearanceSingleEval(
+                m_Descriptor->m_AxisOverrideRamp, m_AppearanceOuterTime, innerTime) * sizeScale);
+            if (!IsNonzeroParticleField(alpha))
                 continue;
-            if (SizeScale < TinyScale)
+            if (sizeScale < tinyScale)
                 continue;
-            float Position[3];
-            std::memcpy(Position, &Particle->Pos.x, sizeof(Position));
-            Transform M;
-            if ((unsigned char)Descriptor_->LocalTransform->IsIdentity() == 0)
+            float position[3];
+            std::memcpy(position, &particle->pos.x, sizeof(position));
+            Transform m;
+            if ((unsigned char)m_Descriptor->m_LocalTransform->IsIdentity() == 0)
             {
-                Descriptor_->LocalTransform->Evaluate(AppearanceOuterTime_, InnerTime, &M);
-                Position[0] = (float)((double)M.Translation.x + Position[0]);
-                Position[1] = (float)((double)Position[1] + M.Translation.y);
-                Position[2] = (float)((double)Position[2] + M.Translation.z);
+                m_Descriptor->m_LocalTransform->Evaluate(m_AppearanceOuterTime, innerTime, &m);
+                position[0] = (float)((double)m.translation.x + position[0]);
+                position[1] = (float)((double)position[1] + m.translation.y);
+                position[2] = (float)((double)position[2] + m.translation.z);
             }
             else
             {
-                FillIdentity3x3(&M.Rotation);
-                M.Translation = {0.0f, 0.0f, 0.0f};
+                FillIdentity3X3(&m.rotation);
+                m.translation = {0.0f, 0.0f, 0.0f};
             }
-            if (bCameraFade)
+            if (cameraFade)
             {
-                const double B1 = LoadAppearanceScalar(M.Rotation.E[0][1]);
-                const double B4 = LoadAppearanceScalar(M.Rotation.E[1][1]);
-                const double B7 = LoadAppearanceScalar(M.Rotation.E[2][1]);
-                const float A0 = (float)LoadAppearanceScalar(M.Rotation.E[0][0]);
-                const float A3 = (float)LoadAppearanceScalar(M.Rotation.E[1][0]);
-                const double A6 = LoadAppearanceScalar(M.Rotation.E[2][0]);
-                const float NormalX = (float)((double)A3 * B7 - A6 * B4);
-                const float NormalY = (float)(A6 * B1 - B7 * A0);
-                const float NormalZ = (float)(B4 * A0 - (double)A3 * B1);
-                Vector LocalCamera;
-                TransformOrientedBoundsCenter(InverseNode, LocalCamera, CameraPosition);
-                float Direction[3];
-                Direction[2] = (float)((double)LocalCamera.z - Position[2]);
-                Direction[1] = (float)((double)LocalCamera.y - Position[1]);
-                Direction[0] = (float)((double)LocalCamera.x - Position[0]);
-                const double SquareX = (double)Direction[0] * Direction[0];
-                const double SquareZ = (double)Direction[2] * Direction[2];
-                const double SumXz = SquareX + SquareZ;
-                const double SquareY = (double)Direction[1] * Direction[1];
-                const double LengthSquared = SumXz + SquareY;
-                const float SeedInput = (float)LengthSquared;
-                const std::int32_t LengthBits = BitCast<std::int32_t>(SeedInput);
-                const std::uint32_t GuessBits = 0x5f3759df - (std::uint32_t)(LengthBits >> 1);
-                const float Guess = BitCast<float>(GuessBits);
-                const double InverseLength = (1.5 - ((((double)Guess * Guess) * LengthSquared) * 0.5)) * Guess;
-                const double Length = InverseLength * LengthSquared;
-                if (!(Length <= TinyLength))
+                const double b1 = LoadAppearanceScalar(m.rotation.e[0][1]);
+                const double b4 = LoadAppearanceScalar(m.rotation.e[1][1]);
+                const double b7 = LoadAppearanceScalar(m.rotation.e[2][1]);
+                const float a0 = (float)LoadAppearanceScalar(m.rotation.e[0][0]);
+                const float a3 = (float)LoadAppearanceScalar(m.rotation.e[1][0]);
+                const double a6 = LoadAppearanceScalar(m.rotation.e[2][0]);
+                const float normalX = (float)((double)a3 * b7 - a6 * b4);
+                const float normalY = (float)(a6 * b1 - b7 * a0);
+                const float normalZ = (float)(b4 * a0 - (double)a3 * b1);
+                Vector localCamera;
+                TransformOrientedBoundsCenter(inverseNode, localCamera, cameraPosition);
+                float direction[3];
+                direction[2] = (float)((double)localCamera.z - position[2]);
+                direction[1] = (float)((double)localCamera.y - position[1]);
+                direction[0] = (float)((double)localCamera.x - position[0]);
+                const double squareX = (double)direction[0] * direction[0];
+                const double squareZ = (double)direction[2] * direction[2];
+                const double sumXz = squareX + squareZ;
+                const double squareY = (double)direction[1] * direction[1];
+                const double lengthSquared = sumXz + squareY;
+                const float seedInput = (float)lengthSquared;
+                const std::int32_t lengthBits = BitCast<std::int32_t>(seedInput);
+                const std::uint32_t guessBits = 0x5f3759df - (std::uint32_t)(lengthBits >> 1);
+                const float guess = BitCast<float>(guessBits);
+                const double inverseLength = (1.5 - ((((double)guess * guess) * lengthSquared) * 0.5)) * guess;
+                const double length = inverseLength * lengthSquared;
+                if (!(length <= tinyLength))
                 {
-                    const double InverseDistance = 1.0 / Length;
-                    Direction[0] = (float)((double)Direction[0] * InverseDistance);
-                    Direction[1] = (float)((double)Direction[1] * InverseDistance);
-                    Direction[2] = (float)((double)Direction[2] * InverseDistance);
+                    const double inverseDistance = 1.0 / length;
+                    direction[0] = (float)((double)direction[0] * inverseDistance);
+                    direction[1] = (float)((double)direction[1] * inverseDistance);
+                    direction[2] = (float)((double)direction[2] * inverseDistance);
                 }
                 else
                 {
-                    Direction[0] = 0.0f;
-                    Direction[1] = 1.0f;
-                    Direction[2] = 0.0f;
+                    direction[0] = 0.0f;
+                    direction[1] = 1.0f;
+                    direction[2] = 0.0f;
                 }
-                const double DotX = (double)NormalX * Direction[0];
-                const double DotZ = (double)Direction[2] * NormalZ;
-                const double SumXzDot = DotX + DotZ;
-                const double DotY = (double)Direction[1] * NormalY;
-                const double FacingValue = 1.0 - std::fabs(SumXzDot + DotY);
-                const float Facing = (float)FacingValue;
-                if (FacingValue > FacingCull)
+                const double dotX = (double)normalX * direction[0];
+                const double dotZ = (double)direction[2] * normalZ;
+                const double sumXzDot = dotX + dotZ;
+                const double dotY = (double)direction[1] * normalY;
+                const double facingValue = 1.0 - std::fabs(sumXzDot + dotY);
+                const float facing = (float)facingValue;
+                if (facingValue > facingCull)
                     continue;
-                if (Facing > FacingFade)
+                if (facing > facingFade)
                 {
-                    const double Fade = ((double)FacingCull - Facing) * FacingFadeScale;
-                    Alpha = (float)(((double)Alpha * Fade) * Fade);
+                    const double fade = ((double)facingCull - facing) * facingFadeScale;
+                    alpha = (float)(((double)alpha * fade) * fade);
                 }
-                if (!IsNonzeroParticleField(Alpha))
+                if (!IsNonzeroParticleField(alpha))
                     continue;
             }
-            const unsigned long Color = ForwardAppearanceColorEval(
-                Descriptor_->ColorRamp, AppearanceOuterTime_, InnerTime);
-            const std::int64_t AlphaInteger = (std::int64_t)((double)Alpha * 255.0);
-            const unsigned long Diffuse = Color | ((std::uint32_t)AlphaInteger << 24);
-            if (bFrameLookup)
+            const unsigned long color = ForwardAppearanceColorEval(
+                m_Descriptor->m_ColorRamp, m_AppearanceOuterTime, innerTime);
+            const std::int64_t alphaInteger = (std::int64_t)((double)alpha * 255.0);
+            const unsigned long diffuse = color | ((std::uint32_t)alphaInteger << 24);
+            if (frameLookup)
             {
-                const double FramePosition = ForwardAppearanceSingleEval(
-                    Descriptor_->FrameRamp, AppearanceOuterTime_, InnerTime);
-                const std::uint32_t CountBits = Texture_.FrameCount - 1u;
-                std::int32_t SignedCount;
-                SignedCount = (int)CountBits;
-                const std::int64_t FrameInteger = (std::int64_t)(FramePosition * SignedCount);
-                const std::int32_t Frame = (std::int32_t)FrameInteger;
-                if (Frame != LastFrame)
+                const double framePosition = ForwardAppearanceSingleEval(
+                    m_Descriptor->m_FrameRamp, m_AppearanceOuterTime, innerTime);
+                const std::uint32_t countBits = m_Texture.m_FrameCount - 1u;
+                std::int32_t signedCount;
+                signedCount = (int)countBits;
+                const std::int64_t frameInteger = (std::int64_t)(framePosition * signedCount);
+                const std::int32_t frame = (std::int32_t)frameInteger;
+                if (frame != lastFrame)
                 {
-                    LastFrame = Frame;
-                    Texture_.LookupFrame(Frame, FrameBlock);
-                    const FAppearanceRampDescriptor* const FrameDescriptor = Descriptor_;
-                    if ((FrameDescriptor->Flags & kAppFlagFlipTexU) != 0)
+                    lastFrame = frame;
+                    m_Texture.LookupFrame(frame, frameBlock);
+                    const CAppearanceRampDescriptor* const frameDescriptor = m_Descriptor;
+                    if ((frameDescriptor->m_Flags & APP_FLAG_FLIP_TEX_U) != 0)
                     {
-                        std::uint32_t Previous;
-                        std::memcpy(&Previous, &FrameBlock[1], sizeof(Previous));
-                        FrameBlock[1] = (float)LoadAppearanceScalar(FrameBlock[3]);
-                        std::memcpy(&FrameBlock[3], &Previous, sizeof(Previous));
+                        std::uint32_t previous;
+                        std::memcpy(&previous, &frameBlock[1], sizeof(previous));
+                        frameBlock[1] = (float)LoadAppearanceScalar(frameBlock[3]);
+                        std::memcpy(&frameBlock[3], &previous, sizeof(previous));
                     }
-                    if ((FrameDescriptor->Flags & kAppFlagFlipTexV) != 0)
+                    if ((frameDescriptor->m_Flags & APP_FLAG_FLIP_TEX_V) != 0)
                     {
-                        std::uint32_t Previous;
-                        std::memcpy(&Previous, &FrameBlock[2], sizeof(Previous));
-                        FrameBlock[2] = (float)LoadAppearanceScalar(FrameBlock[4]);
-                        std::memcpy(&FrameBlock[4], &Previous, sizeof(Previous));
+                        std::uint32_t previous;
+                        std::memcpy(&previous, &frameBlock[2], sizeof(previous));
+                        frameBlock[2] = (float)LoadAppearanceScalar(frameBlock[4]);
+                        std::memcpy(&frameBlock[4], &previous, sizeof(previous));
                     }
                 }
             }
-            float A[3];
-            float B[3];
-            A[2] = (float)((double)M.Rotation.E[2][0] * Width);
-            A[1] = (float)((double)M.Rotation.E[1][0] * Width);
-            A[0] = (float)((double)M.Rotation.E[0][0] * Width);
-            B[2] = (float)((double)M.Rotation.E[2][1] * Height);
-            B[1] = (float)((double)M.Rotation.E[1][1] * Height);
-            B[0] = (float)((double)M.Rotation.E[0][1] * Height);
-            float MinusA[3];
-            float PlusA[3];
-            float Corners[4][3];
-            for (int Axis = 2; Axis >= 0; --Axis)
-                MinusA[Axis] = (float)((double)Position[Axis] - A[Axis]);
-            for (int Axis = 2; Axis >= 0; --Axis)
-                Corners[3][Axis] = (float)((double)MinusA[Axis] - B[Axis]);
-            for (int Axis = 2; Axis >= 0; --Axis)
-                PlusA[Axis] = (float)((double)A[Axis] + Position[Axis]);
-            for (int Axis = 2; Axis >= 0; --Axis)
-                Corners[2][Axis] = (float)((double)PlusA[Axis] - B[Axis]);
-            for (int Axis = 2; Axis >= 0; --Axis)
-                MinusA[Axis] = (float)((double)Position[Axis] - A[Axis]);
-            for (int Axis = 2; Axis >= 0; --Axis)
-                Corners[1][Axis] = (float)((double)MinusA[Axis] + B[Axis]);
-            for (int Axis = 2; Axis >= 0; --Axis)
-                PlusA[Axis] = (float)((double)A[Axis] + Position[Axis]);
-            for (int Axis = 2; Axis >= 0; --Axis)
-                Corners[0][Axis] = (float)((double)PlusA[Axis] + B[Axis]);
-            unsigned short Indices[4];
-            for (unsigned long Corner = 0; Corner < 4; ++Corner)
+            float a[3];
+            float b[3];
+            a[2] = (float)((double)m.rotation.e[2][0] * width);
+            a[1] = (float)((double)m.rotation.e[1][0] * width);
+            a[0] = (float)((double)m.rotation.e[0][0] * width);
+            b[2] = (float)((double)m.rotation.e[2][1] * height);
+            b[1] = (float)((double)m.rotation.e[1][1] * height);
+            b[0] = (float)((double)m.rotation.e[0][1] * height);
+            float minusA[3];
+            float plusA[3];
+            float corners[4][3];
+            for (int axis = 2; axis >= 0; --axis)
+                minusA[axis] = (float)((double)position[axis] - a[axis]);
+            for (int axis = 2; axis >= 0; --axis)
+                corners[3][axis] = (float)((double)minusA[axis] - b[axis]);
+            for (int axis = 2; axis >= 0; --axis)
+                plusA[axis] = (float)((double)a[axis] + position[axis]);
+            for (int axis = 2; axis >= 0; --axis)
+                corners[2][axis] = (float)((double)plusA[axis] - b[axis]);
+            for (int axis = 2; axis >= 0; --axis)
+                minusA[axis] = (float)((double)position[axis] - a[axis]);
+            for (int axis = 2; axis >= 0; --axis)
+                corners[1][axis] = (float)((double)minusA[axis] + b[axis]);
+            for (int axis = 2; axis >= 0; --axis)
+                plusA[axis] = (float)((double)a[axis] + position[axis]);
+            for (int axis = 2; axis >= 0; --axis)
+                corners[0][axis] = (float)((double)plusA[axis] + b[axis]);
+            unsigned short indices[4];
+            for (unsigned long corner = 0; corner < 4; ++corner)
             {
-                double Y = 0.0;
-                double Z = 0.0;
-                double U = 0.0;
-                double V = 0.0;
-                if (Corner == 0)
+                double y = 0.0;
+                double z = 0.0;
+                double u = 0.0;
+                double v = 0.0;
+                if (corner == 0)
                 {
-                    V = LoadAppearanceScalar(FrameBlock[2]);
-                    U = LoadAppearanceScalar(FrameBlock[3]);
-                    Z = LoadAppearanceScalar(Corners[0][2]);
-                    Y = LoadAppearanceScalar(Corners[0][1]);
+                    v = LoadAppearanceScalar(frameBlock[2]);
+                    u = LoadAppearanceScalar(frameBlock[3]);
+                    z = LoadAppearanceScalar(corners[0][2]);
+                    y = LoadAppearanceScalar(corners[0][1]);
                 }
-                else if (Corner != 3)
-                    Y = LoadAppearanceScalar(Corners[Corner][1]);
-                const long Count = G_OrientedDrawContext.VertCount;
-                Indices[Corner] = (unsigned short)G_OrientedDrawContext.RequestedVerts;
-                if (Count > (long)G_OrientedDrawContext.RequestedVerts)
+                else if (corner != 3)
+                    y = LoadAppearanceScalar(corners[corner][1]);
+                const long count = g_OrientedDrawContext.vertCount;
+                indices[corner] = (unsigned short)g_OrientedDrawContext.requestedVerts;
+                if (count > (long)g_OrientedDrawContext.requestedVerts)
                     continue;
-                FAlchemyVertex* const Vertex = G_OrientedDrawContext.LockedVerts;
-                if (Corner == 0)
+                AlchemyVertex* const vertex = g_OrientedDrawContext.lockedVerts;
+                if (corner == 0)
                 {
-                    Vertex->X = (float)LoadAppearanceScalar(Corners[0][0]);
-                    Vertex->Diffuse = Diffuse;
-                    Vertex->Y = (float)Y;
-                    Vertex->Z = (float)Z;
-                    Vertex->U = (float)U;
-                    Vertex->V = (float)V;
+                    vertex->x = (float)LoadAppearanceScalar(corners[0][0]);
+                    vertex->diffuse = diffuse;
+                    vertex->y = (float)y;
+                    vertex->z = (float)z;
+                    vertex->u = (float)u;
+                    vertex->v = (float)v;
                 }
-                else if (Corner != 3)
+                else if (corner != 3)
                 {
-                    Vertex->Z = Corners[Corner][2];
-                    Vertex->X = (float)LoadAppearanceScalar(Corners[Corner][0]);
-                    BitCopy(Vertex->U, FrameBlock[Corner == 1 ? 1 : 3]);
-                    Vertex->Y = (float)Y;
-                    Vertex->Diffuse = Diffuse;
-                    BitCopy(Vertex->V, FrameBlock[Corner == 1 ? 2 : 4]);
+                    vertex->z = corners[corner][2];
+                    vertex->x = (float)LoadAppearanceScalar(corners[corner][0]);
+                    BitCopy(vertex->u, frameBlock[corner == 1 ? 1 : 3]);
+                    vertex->y = (float)y;
+                    vertex->diffuse = diffuse;
+                    BitCopy(vertex->v, frameBlock[corner == 1 ? 2 : 4]);
                 }
                 else
                 {
-                    float Values[5];
-                    Values[4] = (float)LoadAppearanceScalar(FrameBlock[4]);
-                    Values[3] = (float)LoadAppearanceScalar(FrameBlock[1]);
-                    Values[2] = (float)LoadAppearanceScalar(Corners[3][2]);
-                    Values[1] = (float)LoadAppearanceScalar(Corners[3][1]);
-                    Values[0] = (float)LoadAppearanceScalar(Corners[3][0]);
-                    Vertex->X = Values[0];
-                    Vertex->Y = Values[1];
-                    Vertex->Z = Values[2];
-                    Vertex->Diffuse = Diffuse;
-                    Vertex->U = Values[3];
-                    Vertex->V = Values[4];
+                    float values[5];
+                    values[4] = (float)LoadAppearanceScalar(frameBlock[4]);
+                    values[3] = (float)LoadAppearanceScalar(frameBlock[1]);
+                    values[2] = (float)LoadAppearanceScalar(corners[3][2]);
+                    values[1] = (float)LoadAppearanceScalar(corners[3][1]);
+                    values[0] = (float)LoadAppearanceScalar(corners[3][0]);
+                    vertex->x = values[0];
+                    vertex->y = values[1];
+                    vertex->z = values[2];
+                    vertex->diffuse = diffuse;
+                    vertex->u = values[3];
+                    vertex->v = values[4];
                 }
-                Indices[Corner] = (unsigned short)Count;
-                G_OrientedDrawContext.LockedVerts = Vertex + 1;
-                ++G_OrientedDrawContext.VertCount;
+                indices[corner] = (unsigned short)count;
+                g_OrientedDrawContext.lockedVerts = vertex + 1;
+                ++g_OrientedDrawContext.vertCount;
             }
-            StoreQuadIndices(G_OrientedDrawContext, Indices[0], Indices[1], Indices[2], Indices[3]);
+            StoreQuadIndices(g_OrientedDrawContext, indices[0], indices[1], indices[2], indices[3]);
         }
-        if (AlDrawContextEnd(G_OrientedDrawContext) == 0)
+        if (AlDrawContextEnd(g_OrientedDrawContext) == 0)
             return GR_OK;
-        ++G_DrawCounters[1];
-        G_RenderPipeline->SetRenderState(D3DRS_SRCBLEND, (int)Descriptor_->BlendInfo[0]);
-        G_RenderPipeline->SetRenderState(D3DRS_DESTBLEND, (int)Descriptor_->BlendInfo[1]);
-        void* const FrameTexture = BitCast<void*>(Texture_.Frame[0]);
-        G_RenderPipeline->SetTextureStageTexture(0, FrameTexture);
-        ICamera* const Camera = reinterpret_cast<ICamera*>((std::uintptr_t)G_DrawCookie);
-        Transform ViewWorld;
-        ComposeTransform(&ViewWorld, Camera->GetViewTransform(), NodeWorldXform_);
-        G_RenderPipeline->SetModelview(&ViewWorld);
-        AlDrawContextDraw(G_OrientedDrawContext);
+        ++g_DrawCounters[1];
+        g_RenderPipeline->SetRenderState(D3DRS_SRCBLEND, (int)m_Descriptor->m_BlendInfo[0]);
+        g_RenderPipeline->SetRenderState(D3DRS_DESTBLEND, (int)m_Descriptor->m_BlendInfo[1]);
+        void* const frameTexture = BitCast<void*>(m_Texture.m_Frame[0]);
+        g_RenderPipeline->SetTextureStageTexture(0, frameTexture);
+        ICamera* const camera = reinterpret_cast<ICamera*>((std::uintptr_t)g_DrawCookie);
+        Transform viewWorld;
+        ComposeTransform(&viewWorld, camera->GetViewTransform(), m_NodeWorldXform);
+        g_RenderPipeline->SetModelview(&viewWorld);
+        AlDrawContextDraw(g_OrientedDrawContext);
         return GR_OK;
     }
     #pragma float_control(pop)
     // Node ctor FUN_0620f4e0: +0xec identity (1.0 at +0xec / +0xfc / +0x10c, the rest 0),
     // +0x11c = 0.05 (0x3d4ccccd), +0x120..+0x12c = 0.
-    FLDustAppearance::FLDustAppearance(const char* PrimaryIid, const char* FactoryName)
-        : FFxBillboardAppearance(PrimaryIid, FactoryName, &kDustClass),
-          LastDt_(BitCast<float>(0x3d4ccccdu)), LastCameraStep_(0.0f)
+    CFLDustAppearance::CFLDustAppearance(const char* primaryIID, const char* factoryName)
+        : CFXBillboardAppearance(primaryIID, factoryName, &DUST_CLASS),
+          m_LastDt(BitCast<float>(0x3d4ccccdu)), m_LastCameraStep(0.0f)
     {
-        FillIdentity3x3(&ViewXform_.Rotation);
-        ViewXform_.Translation = {0.0f, 0.0f, 0.0f};
-        LastCameraPos_ = {0.0f, 0.0f, 0.0f};
+        FillIdentity3X3(&m_ViewXform.rotation);
+        m_ViewXform.translation = {0.0f, 0.0f, 0.0f};
+        m_LastCameraPos = {0.0f, 0.0f, 0.0f};
     }
 
     // FUN_0620f6b0: the set FUN_0620ef80 (perp's builder, cached at node+0xe8).
-    void FLDustAppearance::CreatePropertySet()
+    void CFLDustAppearance::CreatePropertySet()
     {
         AdoptBillboardSet(&BuildPerpDescriptorRamps);
     }
 
     // FUN_062125e0: outer +0xf0 is the node's own live-instance count.
-    GENRESULT DACOM_API FLDustAppearance::GetQueuedVertCount(unsigned long* Out)
+    Genresult DACOM_API CFLDustAppearance::GetQueuedVertCount(unsigned long* out)
     {
-        *Out = LiveInstanceCount_ << 2;
+        *out = m_LiveInstanceCount << 2;
         return GR_OK;
     }
 
     // FUN_06212600: the same count contributes six indices per dust particle.
-    GENRESULT DACOM_API FLDustAppearance::GetQueuedIndexCount(unsigned long* Out)
+    Genresult DACOM_API CFLDustAppearance::GetQueuedIndexCount(unsigned long* out)
     {
-        *Out = LiveInstanceCount_ * 6;
+        *out = m_LiveInstanceCount * 6;
         return GR_OK;
     }
 
     // FUN_0620f600: as basic's clone, with the set cache at +0xe8.
-    GENRESULT DACOM_API FLDustAppearance::CloneNode(IDAComponent** Out)
+    Genresult DACOM_API CFLDustAppearance::CloneNode(IDAComponent** out)
     {
-        FLDustAppearance* const Node = new (std::nothrow) FLDustAppearance(PrimaryIid_, FactoryName_);
-        Node->InitAppearanceFromArchetype(this);
-        Node->Descriptor_ = Descriptor_;
-        *Out = Node;
+        CFLDustAppearance* const node = new (std::nothrow) CFLDustAppearance(m_PrimaryIID, m_FactoryName);
+        node->InitAppearanceFromArchetype(this);
+        node->m_Descriptor = m_Descriptor;
+        *out = node;
         return GR_OK;
     }
 
@@ -2873,109 +2873,109 @@ namespace AlchemyImpl
     // stored at node+0x11c; field walk FUN_062114c0, integrate FUN_06211600 (Age <= Duration
     // or NaN keeps a particle).
 #pragma float_control(except, on, push)
-    GENRESULT DACOM_API FLDustAppearance::UpdateNode(float Dt)
+    Genresult DACOM_API CFLDustAppearance::UpdateNode(float dt)
     {
         // The initial retail FLD precedes both counter stores. A float is exact
         // in double; this native spill keeps the load and later float store apart.
-        volatile double PendingDt = (double)Dt;
-        volatile unsigned short& VertCounter = G_DustDrawContext.Field_0xA;
-        volatile unsigned short& IndexCounter = G_DustDrawContext.PrimCount;
-        VertCounter = 0;
-        IndexCounter = 0;
-        const double StoredDt = PendingDt;
-        StoreAlchemyFpuFloat(LastDt_, StoredDt);
-        const double NextAge = (double)Dt + Age_;
-        StoreAlchemyFpuFloat(Age_, NextAge);
-        if (EmitterRefCount_ == 0 && InstanceListHead_ == nullptr)
-            NodeFlags_ |= kNodeFlagLifetimeOver;
+        volatile double pendingDt = (double)dt;
+        volatile unsigned short& vertCounter = g_DustDrawContext.Field_0xA;
+        volatile unsigned short& indexCounter = g_DustDrawContext.primCount;
+        vertCounter = 0;
+        indexCounter = 0;
+        const double storedDt = pendingDt;
+        StoreAlchemyFpuFloat(m_LastDt, storedDt);
+        const double nextAge = (double)dt + m_Age;
+        StoreAlchemyFpuFloat(m_Age, nextAge);
+        if (m_EmitterRefCount == 0 && m_InstanceListHead == nullptr)
+            m_NodeFlags |= NODE_FLAG_LIFETIME_OVER;
 
-        FFxTextureKey Key;
-        Key.Name = kTexNameUnknown;
-        Key.Crc = Descriptor_->TextureCrc;
-        Texture_.SetTexture(&Key);
-        if (Texture_.Handle == -1)
-            Texture_.Resolve();
-        if ((Descriptor_->Flags & kAppFlagUseCommonTexFrame) == kAppFlagUseCommonTexFrame)
+        FXTextureKey key;
+        key.name = g_TexNameUnknown;
+        key.crc = m_Descriptor->m_TextureCRC;
+        m_Texture.SetTexture(&key);
+        if (m_Texture.m_Handle == -1)
+            m_Texture.Resolve();
+        if ((m_Descriptor->m_Flags & APP_FLAG_USE_COMMON_TEX_FRAME) == APP_FLAG_USE_COMMON_TEX_FRAME)
         {
             // Texture callbacks can publish a different live descriptor.
-            const double PositionValue = ForwardAppearanceSingleEval(
-                Descriptor_->AxisOverrideRamp, AppearanceOuterTime_, Age_);
-            float Position;
-            StoreAlchemyFpuFloat(Position, PositionValue);
-            const int FrameCount = Texture_.FrameCount;
-            if (FrameCount != 1)
+            const double positionValue = ForwardAppearanceSingleEval(
+                m_Descriptor->m_AxisOverrideRamp, m_AppearanceOuterTime, m_Age);
+            float position;
+            StoreAlchemyFpuFloat(position, positionValue);
+            const int frameCount = m_Texture.m_FrameCount;
+            if (frameCount != 1)
             {
-                const int Handle = Texture_.Handle;
-                if (Handle != -1)
+                const int handle = m_Texture.m_Handle;
+                if (handle != -1)
                 {
-                    const unsigned long Span = (unsigned long)FrameCount - 1;
-                    const std::int64_t SpanWide = (std::int64_t)Span;
-                    const double WideSpan = ComputeAlchemyFpuWideInteger(SpanWide);
-                    ITextureLibrary2* const volatile& LibrarySlot = G_TextureLibrary;
-                    ITextureLibrary2* const Library = LibrarySlot;
-                    const std::int64_t Frame = ConvertAlchemyFpuInteger(WideSpan * Position);
-                    Library->GetFrame(Handle, (int)Frame,
-                                      reinterpret_cast<unsigned long*>(Texture_.Frame));
+                    const unsigned long span = (unsigned long)frameCount - 1;
+                    const std::int64_t spanWide = (std::int64_t)span;
+                    const double wideSpan = ComputeAlchemyFpuWideInteger(spanWide);
+                    ITextureLibrary2* const volatile& librarySlot = g_TextureLibrary;
+                    ITextureLibrary2* const library = librarySlot;
+                    const std::int64_t frame = ConvertAlchemyFpuInteger(wideSpan * position);
+                    library->GetFrame(handle, (int)frame,
+                                      reinterpret_cast<unsigned long*>(m_Texture.m_Frame));
                 }
             }
         }
-        else if (Texture_.FrameCount != 1)
+        else if (m_Texture.m_FrameCount != 1)
         {
-            Texture_.Advance(Dt);
+            m_Texture.Advance(dt);
         }
         ApplyFieldsToPool(this, false);
-        IntegratePool(this, &G_PoolDust, Dt);
+        IntegratePool(this, &g_PoolDust, dt);
         return GR_OK;
     }
 #pragma float_control(pop)
 
-    // FUN_0620f830: the basic bounds body (FxBasicAppearance::GetBoundingSphere) with no
+    // FUN_0620f830: the basic bounds body (CFXBasicAppearance::GetBoundingSphere) with no
     // Appearance_LODCurve scale, the radius being the +0x78 ramp alone. As in perp, the
     // peeled tail merge evaluates the head's t (retail).
-    GENRESULT DACOM_API FLDustAppearance::GetBoundingSphere(float* OutSphere)
+    Genresult DACOM_API CFLDustAppearance::GetBoundingSphere(float* outSphere)
     {
-        const FPooledParticle* const Head = InstanceListHead_;
-        if (Head == nullptr)
+        const PooledParticle* const head = m_InstanceListHead;
+        if (head == nullptr)
             return GR_GENERIC;
-        const float FirstInnerTime = (float)((double)Head->InvDuration * Head->Age);
-        const double FirstRadius = ForwardAppearanceSingleEval(
-            Descriptor_->PrimarySizeRamp, AppearanceOuterTime_, FirstInnerTime);
-        std::memcpy(OutSphere, &Head->Pos.x, sizeof(float) * 2);
-        OutSphere[3] = (float)FirstRadius;
-        OutSphere[2] = Head->Pos.z;
-        const FPooledParticle* const Tail = InstanceListTail_;
-        if (Head != Tail)
+        const float firstInnerTime = (float)((double)head->invDuration * head->age);
+        const double firstRadius = ForwardAppearanceSingleEval(
+            m_Descriptor->m_PrimarySizeRamp, m_AppearanceOuterTime, firstInnerTime);
+        std::memcpy(outSphere, &head->pos.x, sizeof(float) * 2);
+        outSphere[3] = (float)firstRadius;
+        outSphere[2] = head->pos.z;
+        const PooledParticle* const tail = m_InstanceListTail;
+        if (head != tail)
         {
-            const float TailInnerTime = (float)((double)Head->InvDuration * Head->Age);
-            const double TailRadius = ForwardAppearanceSingleEval(
-                Descriptor_->PrimarySizeRamp, AppearanceOuterTime_, TailInnerTime);
-            float TailSphere[4];
-            std::memcpy(TailSphere, &Tail->Pos.x, sizeof(float) * 2);
-            TailSphere[3] = (float)TailRadius;
-            TailSphere[2] = Tail->Pos.z;
-            MergePerpRectBoundsSphere(OutSphere, TailSphere, TailSphere[3],
-                EPerpRectBoundsDistance::PerpUnroundedXyz);
-            const FPooledParticle* Particle = Head->Next;
-            for (; Particle != Tail; Particle = Particle->Next)
+            const float tailInnerTime = (float)((double)head->invDuration * head->age);
+            const double tailRadius = ForwardAppearanceSingleEval(
+                m_Descriptor->m_PrimarySizeRamp, m_AppearanceOuterTime, tailInnerTime);
+            float tailSphere[4];
+            std::memcpy(tailSphere, &tail->pos.x, sizeof(float) * 2);
+            tailSphere[3] = (float)tailRadius;
+            tailSphere[2] = tail->pos.z;
+            MergePerpRectBoundsSphere(outSphere, tailSphere, tailSphere[3],
+                PerpRectBoundsDistance::PERP_UNROUNDED_XYZ);
+            const PooledParticle* particle = head->next;
+            for (; particle != tail; particle = particle->next)
             {
-                const float InnerTime = (float)((double)Particle->InvDuration * Particle->Age);
-                const double Radius = ForwardAppearanceSingleEval(
-                    Descriptor_->PrimarySizeRamp, AppearanceOuterTime_, InnerTime);
-                float Sphere[4];
-                std::memcpy(Sphere, &Particle->Pos.x, sizeof(float) * 2);
-                Sphere[3] = (float)Radius;
-                Sphere[2] = Particle->Pos.z;
-                MergePerpRectBoundsSphere(OutSphere, Sphere, Sphere[3],
-                    EPerpRectBoundsDistance::PerpUnroundedXyz);
+                const float innerTime = (float)((double)particle->invDuration * particle->age);
+                const double radius = ForwardAppearanceSingleEval(
+                    m_Descriptor->m_PrimarySizeRamp, m_AppearanceOuterTime, innerTime);
+                float sphere[4];
+                std::memcpy(sphere, &particle->pos.x, sizeof(float) * 2);
+                sphere[3] = (float)radius;
+                sphere[2] = particle->pos.z;
+                MergePerpRectBoundsSphere(outSphere, sphere, sphere[3],
+                    PerpRectBoundsDistance::PERP_UNROUNDED_XYZ);
             }
         }
-        Vector WorldCenter;
-        TransformPerpBoundsCenter(NodeWorldXform_,
-            WorldCenter, *reinterpret_cast<const Vector*>(OutSphere));
-        float WorldSphere[4];
-        std::memcpy(WorldSphere, &WorldCenter, sizeof(WorldCenter));
-        WorldSphere[3] = OutSphere[3];
-        std::memcpy(OutSphere, WorldSphere, sizeof(WorldSphere));
+        Vector worldCenter;
+        TransformPerpBoundsCenter(m_NodeWorldXform,
+            worldCenter, *reinterpret_cast<const Vector*>(outSphere));
+        float worldSphere[4];
+        std::memcpy(worldSphere, &worldCenter, sizeof(worldCenter));
+        worldSphere[3] = outSphere[3];
+        std::memcpy(outSphere, worldSphere, sizeof(worldSphere));
         return GR_OK;
     }
 
@@ -2983,26 +2983,26 @@ namespace AlchemyImpl
     // (FUN_062121d0); then FUN_06211440 spawns, and the tail's +0x30 gets the spawn point
     // in camera space (node+0xec). A failed allocation stores through null in retail and
     // does here too.
-    GENRESULT DACOM_API FLDustAppearance::SpawnParticle(const float* Six, float Age, float Duration)
+    Genresult DACOM_API CFLDustAppearance::SpawnParticle(const float* six, float age, float duration)
     {
-        if (G_PoolDust.FreeCount == 0)
-            EvictOldestListParticle(&G_PoolDust);
+        if (g_PoolDust.freeCount == 0)
+            EvictOldestListParticle(&g_PoolDust);
 
-        FPooledParticle* Particle = static_cast<FPooledParticle*>(AllocPoolItem(&G_PoolDust));
-        if (Particle != nullptr)
+        PooledParticle* particle = static_cast<PooledParticle*>(AllocPoolItem(&g_PoolDust));
+        if (particle != nullptr)
         {
-            Particle->Pos = {Six[0], Six[1], Six[2]};
-            Particle->Vel = {Six[3], Six[4], Six[5]};
-            Particle->Appearance = this;
-            Particle->Age = Age;
-            Particle->Duration = Duration;
-            Particle->InvDuration = 1.0f / Duration;
-            ++LiveInstanceCount_;
+            particle->pos = {six[0], six[1], six[2]};
+            particle->vel = {six[3], six[4], six[5]};
+            particle->appearance = this;
+            particle->age = age;
+            particle->duration = duration;
+            particle->invDuration = 1.0f / duration;
+            ++m_LiveInstanceCount;
         }
-        AppendParticleNode(&InstanceListHead_, &InstanceListTail_, Particle);
+        AppendParticleNode(&m_InstanceListHead, &m_InstanceListTail, particle);
 
-        float* LastViewPos = &reinterpret_cast<FPooledDustParticle*>(InstanceListTail_)->LastViewPos.x;
-        CameraSpacePoint(&ViewXform_, Six, LastViewPos);
+        float* lastViewPos = &reinterpret_cast<PooledDustParticle*>(m_InstanceListTail)->lastViewPos.x;
+        CameraSpacePoint(&m_ViewXform, six, lastViewPos);
         return GR_OK;
     }
 
@@ -3022,343 +3022,343 @@ namespace AlchemyImpl
 #pragma optimize("", off)
 #pragma float_control(except, on, push)
 #pragma intrinsic(sqrt)
-    GENRESULT DACOM_API FLDustAppearance::DrawOrEnqueue()
+    Genresult DACOM_API CFLDustAppearance::DrawOrEnqueue()
     {
-        const float kFadeNear = BitCast<float>(0x42c80000u);    // 100
-        const float kFadeFar = BitCast<float>(0x44960000u);     // 1200
-        const float kJerkLow = BitCast<float>(0x41a00000u);     // 20
-        const float kJerkHigh = BitCast<float>(0x420c0000u);    // 35
-        const float kStreakScale = BitCast<float>(0x3d0f5c29u); // 0.035
-        const float kStreakMax = BitCast<float>(0x42c80000u);   // 100
-        const float kTailScale = BitCast<float>(0x3f266666u);   // 0.65
-        const float kHeadScale = BitCast<float>(0x3fc4ec4fu);   // 1.53846
-        const float kMinAlpha = BitCast<float>(0x3c23d70au);    // 0.01
+        const float FADE_NEAR = BitCast<float>(0x42c80000u);    // 100
+        const float FADE_FAR = BitCast<float>(0x44960000u);     // 1200
+        const float JERK_LOW = BitCast<float>(0x41a00000u);     // 20
+        const float JERK_HIGH = BitCast<float>(0x420c0000u);    // 35
+        const float STREAK_SCALE = BitCast<float>(0x3d0f5c29u); // 0.035
+        const float STREAK_MAX = BitCast<float>(0x42c80000u);   // 100
+        const float TAIL_SCALE = BitCast<float>(0x3f266666u);   // 0.65
+        const float HEAD_SCALE = BitCast<float>(0x3fc4ec4fu);   // 1.53846
+        const float MIN_ALPHA = BitCast<float>(0x3c23d70au);    // 0.01
 
-        ++G_DrawCounters[8];
-        FPooledParticle* Particle = InstanceListHead_;
-        if (Particle == nullptr)
+        ++g_DrawCounters[8];
+        PooledParticle* particle = m_InstanceListHead;
+        if (particle == nullptr)
             return GR_OK;
 
-        ICamera* const Camera = reinterpret_cast<ICamera*>((std::uintptr_t)G_DrawCookie);
-        const Transform* CameraView = Camera->GetViewTransform();
-        ComposeTransform(&ViewXform_, CameraView, NodeWorldXform_);
+        ICamera* const camera = reinterpret_cast<ICamera*>((std::uintptr_t)g_DrawCookie);
+        const Transform* cameraView = camera->GetViewTransform();
+        ComposeTransform(&m_ViewXform, cameraView, m_NodeWorldXform);
 
-        unsigned long VertCount = 0;
-        unsigned long IndexCount = 0;
-        GetQueuedVertCount(&VertCount);
-        GetQueuedIndexCount(&IndexCount);
+        unsigned long vertCount = 0;
+        unsigned long indexCount = 0;
+        GetQueuedVertCount(&vertCount);
+        GetQueuedIndexCount(&indexCount);
 
-        Vector CameraPos;
-        ICamera* const PositionCamera = reinterpret_cast<ICamera*>((std::uintptr_t)G_DrawCookie);
-        CameraPos = *PositionCamera->GetPosition();
-        Vector CameraDelta;
-        StoreAlchemyFpuFloat(CameraDelta.x, (double)CameraPos.x - LastCameraPos_.x);
-        StoreAlchemyFpuFloat(CameraDelta.y, (double)CameraPos.y - LastCameraPos_.y);
-        StoreAlchemyFpuFloat(CameraDelta.z, (double)CameraPos.z - LastCameraPos_.z);
-        Vector Step;
-        Shared3DMath()->TransformMatrix(Step,
-            CameraView->Rotation,
-            CameraDelta);
-        const double SquareX = (double)Step.x * Step.x;
-        const double SquareY = (double)Step.y * Step.y;
-        const double SumXy = SquareX + SquareY;
-        const double SquareZ = (double)Step.z * Step.z;
-        const double LengthSquared = SumXy + SquareZ;
-        const double Length = ComputeAlchemyFpuSquareRoot(LengthSquared);
-        float StepLen;
-        StoreAlchemyFpuFloat(StepLen, (Length));
+        Vector cameraPos;
+        ICamera* const positionCamera = reinterpret_cast<ICamera*>((std::uintptr_t)g_DrawCookie);
+        cameraPos = *positionCamera->GetPosition();
+        Vector cameraDelta;
+        StoreAlchemyFpuFloat(cameraDelta.x, (double)cameraPos.x - m_LastCameraPos.x);
+        StoreAlchemyFpuFloat(cameraDelta.y, (double)cameraPos.y - m_LastCameraPos.y);
+        StoreAlchemyFpuFloat(cameraDelta.z, (double)cameraPos.z - m_LastCameraPos.z);
+        Vector step;
+        Shared3DMath()->TransformMatrix(step,
+            cameraView->rotation,
+            cameraDelta);
+        const double squareX = (double)step.x * step.x;
+        const double squareY = (double)step.y * step.y;
+        const double sumXy = squareX + squareY;
+        const double squareZ = (double)step.z * step.z;
+        const double lengthSquared = sumXy + squareZ;
+        const double length = ComputeAlchemyFpuSquareRoot(lengthSquared);
+        float stepLen;
+        StoreAlchemyFpuFloat(stepLen, (length));
         // Kept on the FPU stack in retail (the length is stored, the quotient never
         // spilled), hence double here.
-        const double Speed = Length / LastDt_;
-        float Fade = 0.0f;
-        if (Speed < kFadeNear)
+        const double speed = length / m_LastDt;
+        float fade = 0.0f;
+        if (speed < FADE_NEAR)
         {
-            const double Rise = 1.0 - Speed / kFadeNear;
-            StoreAlchemyFpuFloat(Fade, (1.0 - Rise * Rise));
+            const double rise = 1.0 - speed / FADE_NEAR;
+            StoreAlchemyFpuFloat(fade, (1.0 - rise * rise));
         }
-        else if (Speed < kFadeFar)
+        else if (speed < FADE_FAR)
         {
-            const double Fall = (Speed - kFadeNear) / (kFadeFar - kFadeNear);
-            StoreAlchemyFpuFloat(Fade, (1.0f - Fall * Fall));
+            const double fall = (speed - FADE_NEAR) / (FADE_FAR - FADE_NEAR);
+            StoreAlchemyFpuFloat(fade, (1.0f - fall * fall));
         }
         else
         {
-            Fade = 0.0f;
+            fade = 0.0f;
         }
-        const double JerkValue = std::fabs((double)LastCameraStep_ - StepLen);
-        float Jerk;
-        StoreAlchemyFpuFloat(Jerk, (JerkValue));
-        if (JerkValue > kJerkLow)
+        const double jerkValue = std::fabs((double)m_LastCameraStep - stepLen);
+        float jerk;
+        StoreAlchemyFpuFloat(jerk, (jerkValue));
+        if (jerkValue > JERK_LOW)
         {
-            if (!(Jerk < kJerkHigh))
-                Fade = 0.0f;
+            if (!(jerk < JERK_HIGH))
+                fade = 0.0f;
             else
-                StoreAlchemyFpuFloat(Fade, ((1.0 - ((double)Jerk - kJerkLow) /
-                    ((double)kJerkHigh - kJerkLow)) * Fade));
+                StoreAlchemyFpuFloat(fade, ((1.0 - ((double)jerk - JERK_LOW) /
+                    ((double)JERK_HIGH - JERK_LOW)) * fade));
         }
 
-        if (AlDrawContextBegin(G_DustDrawContext, 4, VertCount, IndexCount))
+        if (AlDrawContextBegin(g_DustDrawContext, 4, vertCount, indexCount))
         {
-            float FrameBlock[5];
-            std::memcpy(FrameBlock, Texture_.Frame, sizeof(FrameBlock));
-            const unsigned long Flags = Descriptor_->Flags;
-            if ((Flags & kAppFlagFlipTexU) != 0)
+            float frameBlock[5];
+            std::memcpy(frameBlock, m_Texture.m_Frame, sizeof(frameBlock));
+            const unsigned long flags = m_Descriptor->m_Flags;
+            if ((flags & APP_FLAG_FLIP_TEX_U) != 0)
             {
-                const double Swap = LoadAppearanceScalar(FrameBlock[1]);
-                BitCopy(FrameBlock[1], FrameBlock[3]);
-                StoreAlchemyFpuFloat(FrameBlock[3], (Swap));
+                const double swap = LoadAppearanceScalar(frameBlock[1]);
+                BitCopy(frameBlock[1], frameBlock[3]);
+                StoreAlchemyFpuFloat(frameBlock[3], (swap));
             }
-            if ((Flags & kAppFlagFlipTexV) != 0)
+            if ((flags & APP_FLAG_FLIP_TEX_V) != 0)
             {
-                const double Swap = LoadAppearanceScalar(FrameBlock[2]);
-                BitCopy(FrameBlock[2], FrameBlock[4]);
-                StoreAlchemyFpuFloat(FrameBlock[4], (Swap));
+                const double swap = LoadAppearanceScalar(frameBlock[2]);
+                BitCopy(frameBlock[2], frameBlock[4]);
+                StoreAlchemyFpuFloat(frameBlock[4], (swap));
             }
-            const float& U0 = FrameBlock[1];
-            const float& V0 = FrameBlock[2];
-            const float& U1 = FrameBlock[3];
-            const float& V1 = FrameBlock[4];
-            for (; Particle != nullptr; Particle = Particle->Next)
+            const float& u0 = frameBlock[1];
+            const float& v0 = frameBlock[2];
+            const float& u1 = frameBlock[3];
+            const float& v1 = frameBlock[4];
+            for (; particle != nullptr; particle = particle->next)
             {
-                float* LastView = &reinterpret_cast<FPooledDustParticle*>(Particle)->LastViewPos.x;
-                float C[3];
-                Shared3DMath()->TransformXform(*reinterpret_cast<Vector*>(C),
-                    ViewXform_,
-                    Particle->Pos);
+                float* lastView = &reinterpret_cast<PooledDustParticle*>(particle)->lastViewPos.x;
+                float c[3];
+                Shared3DMath()->TransformXform(*reinterpret_cast<Vector*>(c),
+                    m_ViewXform,
+                    particle->pos);
 
-                if (!(C[2] > -1.0f) && !(LastView[2] > -1.0f))
+                if (!(c[2] > -1.0f) && !(lastView[2] > -1.0f))
                 {
-                    float InnerTime;
-                    StoreAlchemyFpuFloat(InnerTime, (
-                        (double)Particle->InvDuration * Particle->Age));
-                    float Alpha;
-                    StoreAlchemyFpuFloat(Alpha, (ForwardAppearanceSingleEval(
-                            Descriptor_->SizeRamp, AppearanceOuterTime_, InnerTime) * Fade));
-                    float HalfSize;
-                    StoreAlchemyFpuFloat(HalfSize, (
+                    float innerTime;
+                    StoreAlchemyFpuFloat(innerTime, (
+                        (double)particle->invDuration * particle->age));
+                    float alpha;
+                    StoreAlchemyFpuFloat(alpha, (ForwardAppearanceSingleEval(
+                            m_Descriptor->m_SizeRamp, m_AppearanceOuterTime, innerTime) * fade));
+                    float halfSize;
+                    StoreAlchemyFpuFloat(halfSize, (
                         ForwardAppearanceSingleEval(
-                            Descriptor_->PrimarySizeRamp, AppearanceOuterTime_, InnerTime) * 0.5));
+                            m_Descriptor->m_PrimarySizeRamp, m_AppearanceOuterTime, innerTime) * 0.5));
 
-                    float Mz;
-                    StoreAlchemyFpuFloat(Mz, ((double)C[2] - LastView[2]));
-                    float My;
-                    StoreAlchemyFpuFloat(My, ((double)C[1] - LastView[1]));
-                    float Mx;
-                    StoreAlchemyFpuFloat(Mx, ((double)C[0] - LastView[0]));
-                    const double Nx = (double)C[1] * Mz - (double)C[2] * My;
-                    const double Ny = (double)C[2] * Mx - (double)C[0] * Mz;
-                    const double Nz = (double)C[0] * My - (double)C[1] * Mx;
-                    float Ux;
-                    StoreAlchemyFpuFloat(Ux, ((double)C[2] * Ny - (double)C[1] * Nz));
-                    float Uy;
-                    StoreAlchemyFpuFloat(Uy, ((double)C[0] * Nz - (double)C[2] * Nx));
-                    const double UnroundedUz = Nx * C[1] - (double)C[0] * Ny;
-                    float LenSq;
-                    StoreAlchemyFpuFloat(LenSq, (((double)Uy * Uy +
-                        (double)Ux * Ux) + UnroundedUz * UnroundedUz));
-                    const std::int32_t LengthBits = BitCast<std::int32_t>(LenSq);
-                    const std::uint32_t GuessBits = 0x5f3759df - (std::uint32_t)(LengthBits >> 1);
-                    const float Guess = BitCast<float>(GuessBits);
-                    const double GuessSquared = (double)Guess * Guess;
-                    const double InvLen = (1.5 - ((GuessSquared * LenSq) * 0.5)) * Guess;
-                    StoreAlchemyFpuFloat(Ux, ((double)Ux * InvLen));
-                    StoreAlchemyFpuFloat(Uy, ((double)Uy * InvLen));
-                    float Uz;
-                    StoreAlchemyFpuFloat(Uz, (UnroundedUz * InvLen));
+                    float mz;
+                    StoreAlchemyFpuFloat(mz, ((double)c[2] - lastView[2]));
+                    float my;
+                    StoreAlchemyFpuFloat(my, ((double)c[1] - lastView[1]));
+                    float mx;
+                    StoreAlchemyFpuFloat(mx, ((double)c[0] - lastView[0]));
+                    const double nx = (double)c[1] * mz - (double)c[2] * my;
+                    const double ny = (double)c[2] * mx - (double)c[0] * mz;
+                    const double nz = (double)c[0] * my - (double)c[1] * mx;
+                    float ux;
+                    StoreAlchemyFpuFloat(ux, ((double)c[2] * ny - (double)c[1] * nz));
+                    float uy;
+                    StoreAlchemyFpuFloat(uy, ((double)c[0] * nz - (double)c[2] * nx));
+                    const double unroundedUz = nx * c[1] - (double)c[0] * ny;
+                    float lenSq;
+                    StoreAlchemyFpuFloat(lenSq, (((double)uy * uy +
+                        (double)ux * ux) + unroundedUz * unroundedUz));
+                    const std::int32_t lengthBits = BitCast<std::int32_t>(lenSq);
+                    const std::uint32_t guessBits = 0x5f3759df - (std::uint32_t)(lengthBits >> 1);
+                    const float guess = BitCast<float>(guessBits);
+                    const double guessSquared = (double)guess * guess;
+                    const double invLen = (1.5 - ((guessSquared * lenSq) * 0.5)) * guess;
+                    StoreAlchemyFpuFloat(ux, ((double)ux * invLen));
+                    StoreAlchemyFpuFloat(uy, ((double)uy * invLen));
+                    float uz;
+                    StoreAlchemyFpuFloat(uz, (unroundedUz * invLen));
 
-                    float ScaledMz;
-                    StoreAlchemyFpuFloat(ScaledMz, ((double)Mz * kStreakScale));
-                    float ScaledMy;
-                    StoreAlchemyFpuFloat(ScaledMy, ((double)My * kStreakScale));
-                    float ScaledMx;
-                    StoreAlchemyFpuFloat(ScaledMx, ((double)Mx * kStreakScale));
-                    const double InvDt = 1.0 / LastDt_;
-                    float Wz;
-                    StoreAlchemyFpuFloat(Wz, (ScaledMz * InvDt));
-                    float Wy;
-                    StoreAlchemyFpuFloat(Wy, (ScaledMy * InvDt));
-                    float Wx;
-                    StoreAlchemyFpuFloat(Wx, (ScaledMx * InvDt));
-                    double Proj = (((double)Wy * Uy + (double)Wx * Ux) +
-                        (double)Wz * Uz) * 0.5;
-                    if (Proj < 0.025)
+                    float scaledMz;
+                    StoreAlchemyFpuFloat(scaledMz, ((double)mz * STREAK_SCALE));
+                    float scaledMy;
+                    StoreAlchemyFpuFloat(scaledMy, ((double)my * STREAK_SCALE));
+                    float scaledMx;
+                    StoreAlchemyFpuFloat(scaledMx, ((double)mx * STREAK_SCALE));
+                    const double invDt = 1.0 / m_LastDt;
+                    float wz;
+                    StoreAlchemyFpuFloat(wz, (scaledMz * invDt));
+                    float wy;
+                    StoreAlchemyFpuFloat(wy, (scaledMy * invDt));
+                    float wx;
+                    StoreAlchemyFpuFloat(wx, (scaledMx * invDt));
+                    double proj = (((double)wy * uy + (double)wx * ux) +
+                        (double)wz * uz) * 0.5;
+                    if (proj < 0.025)
                     {
-                        Ux = 0.0f;
-                        Uy = 1.0f;
-                        Uz = 0.0f;
+                        ux = 0.0f;
+                        uy = 1.0f;
+                        uz = 0.0f;
                     }
-                    if (Proj > kStreakMax)
-                        Proj = kStreakMax;
-                    const double Reach = Proj + HalfSize;
-                    float Az;
-                    StoreAlchemyFpuFloat(Az, (Uz * Reach));
-                    float Ay;
-                    StoreAlchemyFpuFloat(Ay, (Uy * Reach));
-                    float Ax;
-                    StoreAlchemyFpuFloat(Ax, (Reach * Ux));
-                    float Bz;
-                    StoreAlchemyFpuFloat(Bz, ((double)Az * kTailScale));
-                    float By;
-                    StoreAlchemyFpuFloat(By, ((double)Ay * kTailScale));
-                    float Bx;
-                    StoreAlchemyFpuFloat(Bx, ((double)Ax * kTailScale));
-                    float Dz;
-                    StoreAlchemyFpuFloat(Dz, ((double)Az * kHeadScale));
-                    float Dy;
-                    StoreAlchemyFpuFloat(Dy, ((double)Ay * kHeadScale));
-                    float Dx;
-                    StoreAlchemyFpuFloat(Dx, ((double)Ax * kHeadScale));
-                    float SideX;
-                    StoreAlchemyFpuFloat(SideX, (-(double)Uy * HalfSize));
-                    float SideY;
-                    StoreAlchemyFpuFloat(SideY, ((double)Ux * HalfSize));
+                    if (proj > STREAK_MAX)
+                        proj = STREAK_MAX;
+                    const double reach = proj + halfSize;
+                    float az;
+                    StoreAlchemyFpuFloat(az, (uz * reach));
+                    float ay;
+                    StoreAlchemyFpuFloat(ay, (uy * reach));
+                    float ax;
+                    StoreAlchemyFpuFloat(ax, (reach * ux));
+                    float bz;
+                    StoreAlchemyFpuFloat(bz, ((double)az * TAIL_SCALE));
+                    float by;
+                    StoreAlchemyFpuFloat(by, ((double)ay * TAIL_SCALE));
+                    float bx;
+                    StoreAlchemyFpuFloat(bx, ((double)ax * TAIL_SCALE));
+                    float dz;
+                    StoreAlchemyFpuFloat(dz, ((double)az * HEAD_SCALE));
+                    float dy;
+                    StoreAlchemyFpuFloat(dy, ((double)ay * HEAD_SCALE));
+                    float dx;
+                    StoreAlchemyFpuFloat(dx, ((double)ax * HEAD_SCALE));
+                    float sideX;
+                    StoreAlchemyFpuFloat(sideX, (-(double)uy * halfSize));
+                    float sideY;
+                    StoreAlchemyFpuFloat(sideY, ((double)ux * halfSize));
 
-                    if (Alpha > kMinAlpha)
+                    if (alpha > MIN_ALPHA)
                     {
-                        const unsigned long Color = ForwardAppearanceColorEval(
-                            Descriptor_->ColorRamp, AppearanceOuterTime_, InnerTime);
-                        const std::int64_t AlphaInteger = ConvertAlchemyFpuInteger((double)Alpha * 255.0f);
-                        const unsigned long Diffuse = Color | ((unsigned long)AlphaInteger << 24);
-                        const double FirstZ = (double)C[2] - Dz;
-                        const double FirstY = (double)C[1] - Dy;
-                        unsigned short I0 = (unsigned short)G_DustDrawContext.RequestedVerts;
-                        if ((long)G_DustDrawContext.VertCount <= (long)G_DustDrawContext.RequestedVerts)
+                        const unsigned long color = ForwardAppearanceColorEval(
+                            m_Descriptor->m_ColorRamp, m_AppearanceOuterTime, innerTime);
+                        const std::int64_t alphaInteger = ConvertAlchemyFpuInteger((double)alpha * 255.0f);
+                        const unsigned long diffuse = color | ((unsigned long)alphaInteger << 24);
+                        const double firstZ = (double)c[2] - dz;
+                        const double firstY = (double)c[1] - dy;
+                        unsigned short i0 = (unsigned short)g_DustDrawContext.requestedVerts;
+                        if ((long)g_DustDrawContext.vertCount <= (long)g_DustDrawContext.requestedVerts)
                         {
-                            FAlchemyVertex* const Vert = G_DustDrawContext.LockedVerts;
-                            StoreAlchemyFpuFloat(Vert->X, (double)C[0] - Dx);
-                            Vert->Diffuse = Diffuse;
-                            StoreAlchemyFpuFloat(Vert->Y, FirstY);
-                            StoreAlchemyFpuFloat(Vert->Z, FirstZ);
-                            StoreAlchemyFpuFloat(Vert->U, LoadAppearanceScalar(U1));
-                            StoreAlchemyFpuFloat(Vert->V, LoadAppearanceScalar(V0));
-                            I0 = G_DustDrawContext.VertCount;
-                            ++G_DustDrawContext.VertCount;
-                            G_DustDrawContext.LockedVerts = Vert + 1;
+                            AlchemyVertex* const vert = g_DustDrawContext.lockedVerts;
+                            StoreAlchemyFpuFloat(vert->x, (double)c[0] - dx);
+                            vert->diffuse = diffuse;
+                            StoreAlchemyFpuFloat(vert->y, firstY);
+                            StoreAlchemyFpuFloat(vert->z, firstZ);
+                            StoreAlchemyFpuFloat(vert->u, LoadAppearanceScalar(u1));
+                            StoreAlchemyFpuFloat(vert->v, LoadAppearanceScalar(v0));
+                            i0 = g_DustDrawContext.vertCount;
+                            ++g_DustDrawContext.vertCount;
+                            g_DustDrawContext.lockedVerts = vert + 1;
                         }
-                        unsigned short I1 = (unsigned short)G_DustDrawContext.RequestedVerts;
-                        if ((long)G_DustDrawContext.VertCount <= (long)G_DustDrawContext.RequestedVerts)
+                        unsigned short i1 = (unsigned short)g_DustDrawContext.requestedVerts;
+                        if ((long)g_DustDrawContext.vertCount <= (long)g_DustDrawContext.requestedVerts)
                         {
-                            FAlchemyVertex* const Vert = G_DustDrawContext.LockedVerts;
-                            StoreAlchemyFpuFloat(Vert->X, (double)C[0] + SideX);
-                            const double SecondY = (double)C[1] + SideY;
-                            Vert->Diffuse = Diffuse;
-                            StoreAlchemyFpuFloat(Vert->Y, SecondY);
-                            StoreAlchemyFpuFloat(Vert->Z, LoadAppearanceScalar(C[2]));
-                            StoreAlchemyFpuFloat(Vert->U, LoadAppearanceScalar(U1));
-                            StoreAlchemyFpuFloat(Vert->V, LoadAppearanceScalar(V1));
-                            I1 = G_DustDrawContext.VertCount;
-                            ++G_DustDrawContext.VertCount;
-                            G_DustDrawContext.LockedVerts = Vert + 1;
+                            AlchemyVertex* const vert = g_DustDrawContext.lockedVerts;
+                            StoreAlchemyFpuFloat(vert->x, (double)c[0] + sideX);
+                            const double secondY = (double)c[1] + sideY;
+                            vert->diffuse = diffuse;
+                            StoreAlchemyFpuFloat(vert->y, secondY);
+                            StoreAlchemyFpuFloat(vert->z, LoadAppearanceScalar(c[2]));
+                            StoreAlchemyFpuFloat(vert->u, LoadAppearanceScalar(u1));
+                            StoreAlchemyFpuFloat(vert->v, LoadAppearanceScalar(v1));
+                            i1 = g_DustDrawContext.vertCount;
+                            ++g_DustDrawContext.vertCount;
+                            g_DustDrawContext.lockedVerts = vert + 1;
                         }
-                        unsigned short I2 = (unsigned short)G_DustDrawContext.RequestedVerts;
-                        if ((long)G_DustDrawContext.VertCount <= (long)G_DustDrawContext.RequestedVerts)
+                        unsigned short i2 = (unsigned short)g_DustDrawContext.requestedVerts;
+                        if ((long)g_DustDrawContext.vertCount <= (long)g_DustDrawContext.requestedVerts)
                         {
-                            FAlchemyVertex* const Vert = G_DustDrawContext.LockedVerts;
-                            StoreAlchemyFpuFloat(Vert->X, (double)C[0] - SideX);
-                            const double ThirdY = (double)C[1] - SideY;
-                            Vert->Diffuse = Diffuse;
-                            StoreAlchemyFpuFloat(Vert->Y, ThirdY);
-                            StoreAlchemyFpuFloat(Vert->Z, LoadAppearanceScalar(C[2]));
-                            StoreAlchemyFpuFloat(Vert->U, LoadAppearanceScalar(U0));
-                            StoreAlchemyFpuFloat(Vert->V, LoadAppearanceScalar(V0));
-                            I2 = G_DustDrawContext.VertCount;
-                            G_DustDrawContext.LockedVerts = Vert + 1;
-                            ++G_DustDrawContext.VertCount;
+                            AlchemyVertex* const vert = g_DustDrawContext.lockedVerts;
+                            StoreAlchemyFpuFloat(vert->x, (double)c[0] - sideX);
+                            const double thirdY = (double)c[1] - sideY;
+                            vert->diffuse = diffuse;
+                            StoreAlchemyFpuFloat(vert->y, thirdY);
+                            StoreAlchemyFpuFloat(vert->z, LoadAppearanceScalar(c[2]));
+                            StoreAlchemyFpuFloat(vert->u, LoadAppearanceScalar(u0));
+                            StoreAlchemyFpuFloat(vert->v, LoadAppearanceScalar(v0));
+                            i2 = g_DustDrawContext.vertCount;
+                            g_DustDrawContext.lockedVerts = vert + 1;
+                            ++g_DustDrawContext.vertCount;
                         }
-                        const double LastY = (double)C[1] + By;
-                        float LastZ;
-                        StoreAlchemyFpuFloat(LastZ, (double)C[2] + Bz);
-                        unsigned short I3 = (unsigned short)G_DustDrawContext.RequestedVerts;
-                        if ((long)G_DustDrawContext.VertCount <= (long)G_DustDrawContext.RequestedVerts)
+                        const double lastY = (double)c[1] + by;
+                        float lastZ;
+                        StoreAlchemyFpuFloat(lastZ, (double)c[2] + bz);
+                        unsigned short i3 = (unsigned short)g_DustDrawContext.requestedVerts;
+                        if ((long)g_DustDrawContext.vertCount <= (long)g_DustDrawContext.requestedVerts)
                         {
-                            FAlchemyVertex* const Vert = G_DustDrawContext.LockedVerts;
-                            StoreAlchemyFpuFloat(Vert->X, (double)C[0] + Bx);
-                            Vert->Z = LastZ;
-                            Vert->Diffuse = Diffuse;
-                            StoreAlchemyFpuFloat(Vert->Y, LastY);
-                            StoreAlchemyFpuFloat(Vert->U, LoadAppearanceScalar(U0));
-                            StoreAlchemyFpuFloat(Vert->V, LoadAppearanceScalar(V1));
-                            I3 = G_DustDrawContext.VertCount;
-                            ++G_DustDrawContext.VertCount;
-                            G_DustDrawContext.LockedVerts = Vert + 1;
+                            AlchemyVertex* const vert = g_DustDrawContext.lockedVerts;
+                            StoreAlchemyFpuFloat(vert->x, (double)c[0] + bx);
+                            vert->z = lastZ;
+                            vert->diffuse = diffuse;
+                            StoreAlchemyFpuFloat(vert->y, lastY);
+                            StoreAlchemyFpuFloat(vert->u, LoadAppearanceScalar(u0));
+                            StoreAlchemyFpuFloat(vert->v, LoadAppearanceScalar(v1));
+                            i3 = g_DustDrawContext.vertCount;
+                            ++g_DustDrawContext.vertCount;
+                            g_DustDrawContext.lockedVerts = vert + 1;
                         }
-                        StoreQuadIndices(G_DustDrawContext, I0, I1, I2, I3);
+                        StoreQuadIndices(g_DustDrawContext, i0, i1, i2, i3);
                     }
                 }
 
-                std::memcpy(LastView, C, sizeof(C));
+                std::memcpy(lastView, c, sizeof(c));
             }
 
-            if (AlDrawContextEnd(G_DustDrawContext) != 0)
+            if (AlDrawContextEnd(g_DustDrawContext) != 0)
             {
-                ++G_DrawCounters[1];
-                CallSetRenderState(G_RenderPipeline, D3DRS_SRCBLEND, (int)Descriptor_->BlendInfo[0]);
-                CallSetRenderState(G_RenderPipeline, D3DRS_DESTBLEND, (int)Descriptor_->BlendInfo[1]);
-                const unsigned long FrameTexture = BitCast<unsigned long>(Texture_.Frame[0]);
-                CallRenderPipelineSetTexture(G_RenderPipeline, 0, (int)FrameTexture);
-                Transform Identity;
-                FillIdentity3x3(&Identity.Rotation);
-                Identity.Translation = {0.0f, 0.0f, 0.0f};
-                CallRenderPipelineSetTransform(G_RenderPipeline, &Identity);
-                AlDrawContextDraw(G_DustDrawContext);
+                ++g_DrawCounters[1];
+                CallSetRenderState(g_RenderPipeline, D3DRS_SRCBLEND, (int)m_Descriptor->m_BlendInfo[0]);
+                CallSetRenderState(g_RenderPipeline, D3DRS_DESTBLEND, (int)m_Descriptor->m_BlendInfo[1]);
+                const unsigned long frameTexture = BitCast<unsigned long>(m_Texture.m_Frame[0]);
+                CallRenderPipelineSetTexture(g_RenderPipeline, 0, (int)frameTexture);
+                Transform identity;
+                FillIdentity3X3(&identity.rotation);
+                identity.translation = {0.0f, 0.0f, 0.0f};
+                CallRenderPipelineSetTransform(g_RenderPipeline, &identity);
+                AlDrawContextDraw(g_DustDrawContext);
             }
         }
 
-        LastCameraPos_ = CameraPos;
-        LastCameraStep_ = StepLen;
+        m_LastCameraPos = cameraPos;
+        m_LastCameraStep = stepLen;
         return GR_OK;
     }
 #pragma function(sqrt)
 #pragma float_control(pop)
 #pragma optimize("", on)
 
-    FLBeamAppearance::FLBeamAppearance(const char* PrimaryIid, const char* FactoryName)
-        : FFxBillboardAppearance(PrimaryIid, FactoryName, &kBeamClass), bRibbonParity_(false)
+    CFLBeamAppearance::CFLBeamAppearance(const char* primaryIID, const char* factoryName)
+        : CFXBillboardAppearance(primaryIID, factoryName, &BEAM_CLASS), m_RibbonParity(false)
     {
     }
 
-    void FLBeamAppearance::CreatePropertySet()
+    void CFLBeamAppearance::CreatePropertySet()
     {
         AdoptBillboardSet(&BuildBeamDescriptorRamps);
     }
 
     // FUN_06204ef0: as basic's clone.
-    GENRESULT DACOM_API FLBeamAppearance::CloneNode(IDAComponent** Out)
+    Genresult DACOM_API CFLBeamAppearance::CloneNode(IDAComponent** out)
     {
-        FLBeamAppearance* const Node = new (std::nothrow) FLBeamAppearance(PrimaryIid_, FactoryName_);
-        Node->InitAppearanceFromArchetype(this);
-        Node->Descriptor_ = Descriptor_;
-        *Out = Node;
+        CFLBeamAppearance* const node = new (std::nothrow) CFLBeamAppearance(m_PrimaryIID, m_FactoryName);
+        node->InitAppearanceFromArchetype(this);
+        node->m_Descriptor = m_Descriptor;
+        *out = node;
         return GR_OK;
     }
 
-    // LAB_0620e080 (outer +0x64) is the shared FGenericFxObjectBase::SetNodeAge.
+    // LAB_0620e080 (outer +0x64) is the shared CGenericFXObjectBase::SetNodeAge.
 
     // FUN_0620e430 (outer +0xBC; node-vtable twin LAB_062055a0): a full pool
     // (DAT_06257964 == 0) evicts its oldest item (FUN_0620dde0); FUN_0620be90 then PREPENDS
     // the new item (unlike the billboards) with +0x30 = node+0xdc (zero from the node
     // ctors), and node+0xe1 toggles. The prepend is unconditional in retail even when the
     // allocation failed.
-    GENRESULT DACOM_API FLBeamAppearance::SpawnParticle(const float* Six, float Age, float Duration)
+    Genresult DACOM_API CFLBeamAppearance::SpawnParticle(const float* six, float age, float duration)
     {
-        if (G_PoolBeam.FreeCount == 0)
-            EvictOldestListParticle(&G_PoolBeam);
+        if (g_PoolBeam.freeCount == 0)
+            EvictOldestListParticle(&g_PoolBeam);
 
-        FPooledParticle* const Particle =
-            static_cast<FPooledParticle*>(AllocPoolItem(&G_PoolBeam));
-        if (Particle != nullptr)
+        PooledParticle* const particle =
+            static_cast<PooledParticle*>(AllocPoolItem(&g_PoolBeam));
+        if (particle != nullptr)
         {
-            Particle->Pos = {Six[0], Six[1], Six[2]};
-            Particle->Vel = {Six[3], Six[4], Six[5]};
-            Particle->Appearance = this;
-            Particle->Age = Age;
-            Particle->Duration = Duration;
-            Particle->InvDuration = 1.0f / Duration;
-            reinterpret_cast<FPooledBeamParticle*>(Particle)->Field_0x30 = nullptr;
-            ++LiveInstanceCount_;
+            particle->pos = {six[0], six[1], six[2]};
+            particle->vel = {six[3], six[4], six[5]};
+            particle->appearance = this;
+            particle->age = age;
+            particle->duration = duration;
+            particle->invDuration = 1.0f / duration;
+            reinterpret_cast<PooledBeamParticle*>(particle)->Field_0x30 = nullptr;
+            ++m_LiveInstanceCount;
         }
-        PrependParticleNode(&InstanceListHead_, &InstanceListTail_, Particle);
-        bRibbonParity_ = !bRibbonParity_;
+        PrependParticleNode(&m_InstanceListHead, &m_InstanceListTail, particle);
+        m_RibbonParity = !m_RibbonParity;
         return GR_OK;
     }
 
@@ -3367,22 +3367,22 @@ namespace AlchemyImpl
     // node's: the basic update without a frame step; fields FUN_0620bc30, integrate
     // FUN_0620bda0. Dt is not clamped here.
     #pragma float_control(except, on, push)
-    GENRESULT DACOM_API FLBeamAppearance::UpdateNode(float Dt)
+    Genresult DACOM_API CFLBeamAppearance::UpdateNode(float dt)
     {
-        const double Delta = LoadAppearanceScalar(Dt);
-        G_BeamDrawContext.Field_0xA = 0;
-        G_BeamDrawContext.PrimCount = 0;
-        Age_ = (float)(Delta + Age_);
-        if (EmitterRefCount_ == 0 && InstanceListHead_ == nullptr)
-            NodeFlags_ |= kNodeFlagLifetimeOver;
-        FFxTextureKey Key;
-        Key.Name = "???"; // DAT_06255804
-        Key.Crc = Descriptor_->TextureCrc;
-        Texture_.SetTexture(&Key);
-        if (Texture_.Handle == -1)
-            Texture_.Resolve();
+        const double delta = LoadAppearanceScalar(dt);
+        g_BeamDrawContext.Field_0xA = 0;
+        g_BeamDrawContext.primCount = 0;
+        m_Age = (float)(delta + m_Age);
+        if (m_EmitterRefCount == 0 && m_InstanceListHead == nullptr)
+            m_NodeFlags |= NODE_FLAG_LIFETIME_OVER;
+        FXTextureKey key;
+        key.name = "???"; // DAT_06255804
+        key.crc = m_Descriptor->m_TextureCRC;
+        m_Texture.SetTexture(&key);
+        if (m_Texture.m_Handle == -1)
+            m_Texture.Resolve();
         ApplyFieldsToPool(this, false);
-        IntegratePool(this, &G_PoolBeam, Dt);
+        IntegratePool(this, &g_PoolBeam, dt);
         return GR_OK;
     }
     #pragma float_control(pop)
@@ -3393,199 +3393,199 @@ namespace AlchemyImpl
         // the inline YZ + X squared distance before FUN_06206b30.
         #pragma optimize("", off)
         #pragma float_control(except, on, push)
-        __declspec(noinline) void StoreBeamBoundsSphere(float* Sphere,
-            const FPooledParticle* Particle, const double& Frame, const float& Primary)
+        __declspec(noinline) void StoreBeamBoundsSphere(float* sphere,
+            const PooledParticle* particle, const double& frame, const float& primary)
         {
-            const double Product = Frame * Primary;
-            Sphere[0] = Particle->Pos.x;
-            Sphere[1] = Particle->Pos.y;
-            const double Radius = Product * 0.5;
-            Sphere[2] = Particle->Pos.z;
-            StoreAlchemyFpuFloat(Sphere[3], Radius);
+            const double product = frame * primary;
+            sphere[0] = particle->pos.x;
+            sphere[1] = particle->pos.y;
+            const double radius = product * 0.5;
+            sphere[2] = particle->pos.z;
+            StoreAlchemyFpuFloat(sphere[3], radius);
         }
 
-        __declspec(noinline) void MergeBeamBoundsSphere(float* Sphere, const float* Center,
-            const float& Radius, EPerpRectBoundsDistance DistanceKind)
+        __declspec(noinline) void MergeBeamBoundsSphere(float* sphere, const float* center,
+            const float& radius, PerpRectBoundsDistance distanceKind)
         {
-            const double DifferenceZ = (double)Center[2] - Sphere[2];
-            const double DifferenceY = (double)Center[1] - Sphere[1];
-            const double DifferenceX = (double)Center[0] - Sphere[0];
-            float Difference[3];
-            StoreAlchemyFpuFloat(Difference[0], DifferenceX);
-            StoreAlchemyFpuFloat(Difference[1], DifferenceY);
-            StoreAlchemyFpuFloat(Difference[2], DifferenceZ);
-            double LengthSquared;
-            float RoundedLengthSquared;
-            if (DistanceKind == EPerpRectBoundsDistance::PerpUnroundedXyz)
+            const double differenceZ = (double)center[2] - sphere[2];
+            const double differenceY = (double)center[1] - sphere[1];
+            const double differenceX = (double)center[0] - sphere[0];
+            float difference[3];
+            StoreAlchemyFpuFloat(difference[0], differenceX);
+            StoreAlchemyFpuFloat(difference[1], differenceY);
+            StoreAlchemyFpuFloat(difference[2], differenceZ);
+            double lengthSquared;
+            float roundedLengthSquared;
+            if (distanceKind == PerpRectBoundsDistance::PERP_UNROUNDED_XYZ)
             {
-                const double Z = LoadAppearanceScalar(Difference[2]);
-                const double Y = LoadAppearanceScalar(Difference[1]);
-                const double X = LoadAppearanceScalar(Difference[0]);
-                const double SquareX = X * X;
-                const double SquareY = Y * Y;
-                const double SumXy = SquareX + SquareY;
-                const double SquareZ = Z * Z;
-                LengthSquared = SumXy + SquareZ;
-                StoreAlchemyFpuFloat(RoundedLengthSquared, LengthSquared);
+                const double z = LoadAppearanceScalar(difference[2]);
+                const double y = LoadAppearanceScalar(difference[1]);
+                const double x = LoadAppearanceScalar(difference[0]);
+                const double squareX = x * x;
+                const double squareY = y * y;
+                const double sumXy = squareX + squareY;
+                const double squareZ = z * z;
+                lengthSquared = sumXy + squareZ;
+                StoreAlchemyFpuFloat(roundedLengthSquared, lengthSquared);
             }
             else
             {
-                const double SquareY = (double)Difference[1] * Difference[1];
-                const double SquareZ = (double)Difference[2] * Difference[2];
-                const double SumYz = SquareY + SquareZ;
-                const double SquareX = (double)Difference[0] * Difference[0];
-                StoreAlchemyFpuFloat(RoundedLengthSquared, SumYz + SquareX);
-                LengthSquared = RoundedLengthSquared;
+                const double squareY = (double)difference[1] * difference[1];
+                const double squareZ = (double)difference[2] * difference[2];
+                const double sumYz = squareY + squareZ;
+                const double squareX = (double)difference[0] * difference[0];
+                StoreAlchemyFpuFloat(roundedLengthSquared, sumYz + squareX);
+                lengthSquared = roundedLengthSquared;
             }
-            const std::int32_t LengthBits = BitCast<std::int32_t>(RoundedLengthSquared);
-            const std::uint32_t GuessBits = 0x5f3759df -
-                (std::uint32_t)(LengthBits >> 1);
-            const float Guess = BitCast<float>(GuessBits);
-            const double GuessSquared = (double)Guess * Guess;
-            const double InverseLength = (1.5 - ((GuessSquared * LengthSquared) * 0.5)) * Guess;
-            const double Distance = InverseLength * LengthSquared;
-            float RoundedDistance;
-            StoreAlchemyFpuFloat(RoundedDistance, Distance);
+            const std::int32_t lengthBits = BitCast<std::int32_t>(roundedLengthSquared);
+            const std::uint32_t guessBits = 0x5f3759df -
+                (std::uint32_t)(lengthBits >> 1);
+            const float guess = BitCast<float>(guessBits);
+            const double guessSquared = (double)guess * guess;
+            const double inverseLength = (1.5 - ((guessSquared * lengthSquared) * 0.5)) * guess;
+            const double distance = inverseLength * lengthSquared;
+            float roundedDistance;
+            StoreAlchemyFpuFloat(roundedDistance, distance);
             // Each test below takes its branch only for an ordered result.
-            if (Distance + Sphere[3] < Radius)
+            if (distance + sphere[3] < radius)
             {
-                std::memcpy(Sphere, Center, sizeof(float) * 3);
-                Sphere[3] = Radius;
+                std::memcpy(sphere, center, sizeof(float) * 3);
+                sphere[3] = radius;
                 return;
             }
-            if ((double)Radius + RoundedDistance < Sphere[3])
+            if ((double)radius + roundedDistance < sphere[3])
                 return;
-            const float NewRadius = (float)(
-                (((double)Radius + Sphere[3]) + RoundedDistance) * 0.5);
-            if (!((double)RoundedDistance <= 1e-6))
+            const float newRadius = (float)(
+                (((double)radius + sphere[3]) + roundedDistance) * 0.5);
+            if (!((double)roundedDistance <= 1e-6))
             {
-                const double InverseDistance = 1.0 / RoundedDistance;
-                StoreAlchemyFpuFloat(Difference[0], InverseDistance * Difference[0]);
-                StoreAlchemyFpuFloat(Difference[1], InverseDistance * Difference[1]);
-                StoreAlchemyFpuFloat(Difference[2], InverseDistance * Difference[2]);
-                const float Step = (float)((double)NewRadius - Sphere[3]);
-                const double StepZ = (double)Step * Difference[2];
-                const double StepY = (double)Step * Difference[1];
-                const double StepX = (double)Step * Difference[0];
-                float Offset[3];
-                StoreAlchemyFpuFloat(Offset[0], StepX);
-                StoreAlchemyFpuFloat(Offset[1], StepY);
-                StoreAlchemyFpuFloat(Offset[2], StepZ);
-                StoreAlchemyFpuFloat(Sphere[0], (double)Offset[0] + Sphere[0]);
-                StoreAlchemyFpuFloat(Sphere[1], (double)Offset[1] + Sphere[1]);
-                StoreAlchemyFpuFloat(Sphere[2], (double)Offset[2] + Sphere[2]);
+                const double inverseDistance = 1.0 / roundedDistance;
+                StoreAlchemyFpuFloat(difference[0], inverseDistance * difference[0]);
+                StoreAlchemyFpuFloat(difference[1], inverseDistance * difference[1]);
+                StoreAlchemyFpuFloat(difference[2], inverseDistance * difference[2]);
+                const float step = (float)((double)newRadius - sphere[3]);
+                const double stepZ = (double)step * difference[2];
+                const double stepY = (double)step * difference[1];
+                const double stepX = (double)step * difference[0];
+                float offset[3];
+                StoreAlchemyFpuFloat(offset[0], stepX);
+                StoreAlchemyFpuFloat(offset[1], stepY);
+                StoreAlchemyFpuFloat(offset[2], stepZ);
+                StoreAlchemyFpuFloat(sphere[0], (double)offset[0] + sphere[0]);
+                StoreAlchemyFpuFloat(sphere[1], (double)offset[1] + sphere[1]);
+                StoreAlchemyFpuFloat(sphere[2], (double)offset[2] + sphere[2]);
             }
-            Sphere[3] = NewRadius;
+            sphere[3] = newRadius;
         }
         #pragma float_control(pop)
         #pragma optimize("", on)
     }
 
     // FUN_062050c0 (outer +0x8C through FUN_0620e1b0): the billboard bounds walk (see
-    // FxBasicAppearance::GetBoundingSphere) over node+0xe4 with the beam radius, the peeled tail pass at the
+    // CFXBasicAppearance::GetBoundingSphere) over node+0xe4 with the beam radius, the peeled tail pass at the
     // first particle's t, and math engine DAT_06257978.
     #pragma float_control(except, on, push)
-    GENRESULT DACOM_API FLBeamAppearance::GetBoundingSphere(float* OutSphere)
+    Genresult DACOM_API CFLBeamAppearance::GetBoundingSphere(float* outSphere)
     {
-        const FPooledParticle* const Head = InstanceListHead_;
-        if (Head == nullptr)
+        const PooledParticle* const head = m_InstanceListHead;
+        if (head == nullptr)
             return GR_GENERIC;
-        const double FirstAge = LoadAppearanceScalar(Head->Age);
-        const float FirstTime = static_cast<float>(FirstAge * Head->InvDuration);
-        const float Primary = static_cast<float>(ForwardAppearanceSingleEval(
-            Descriptor_->PrimarySizeRamp, AppearanceOuterTime_, FirstTime));
-        const double Frame = ForwardAppearanceSingleEval(
-            Descriptor_->TexFrameRamp, AppearanceOuterTime_, FirstTime);
-        StoreBeamBoundsSphere(OutSphere, Head, Frame, Primary);
-        const FPooledParticle* const Tail = InstanceListTail_;
-        if (Head != Tail)
+        const double firstAge = LoadAppearanceScalar(head->age);
+        const float firstTime = static_cast<float>(firstAge * head->invDuration);
+        const float primary = static_cast<float>(ForwardAppearanceSingleEval(
+            m_Descriptor->m_PrimarySizeRamp, m_AppearanceOuterTime, firstTime));
+        const double frame = ForwardAppearanceSingleEval(
+            m_Descriptor->m_TexFrameRamp, m_AppearanceOuterTime, firstTime);
+        StoreBeamBoundsSphere(outSphere, head, frame, primary);
+        const PooledParticle* const tail = m_InstanceListTail;
+        if (head != tail)
         {
             // The peeled tail deliberately uses the head's current time again.
-            const double TailAge = LoadAppearanceScalar(Head->Age);
-            const float TailTime = static_cast<float>(TailAge * Head->InvDuration);
-            const float TailPrimary = static_cast<float>(ForwardAppearanceSingleEval(
-                Descriptor_->PrimarySizeRamp, AppearanceOuterTime_, TailTime));
-            const double TailFrame = ForwardAppearanceSingleEval(
-                Descriptor_->TexFrameRamp, AppearanceOuterTime_, TailTime);
-            float TailSphere[4];
-            StoreBeamBoundsSphere(TailSphere, Tail, TailFrame, TailPrimary);
-            MergeBeamBoundsSphere(OutSphere, TailSphere, TailSphere[3],
-                EPerpRectBoundsDistance::PerpUnroundedXyz);
-            const FPooledParticle* Particle = Head->Next;
-            for (; Particle != Tail; Particle = Particle->Next)
+            const double tailAge = LoadAppearanceScalar(head->age);
+            const float tailTime = static_cast<float>(tailAge * head->invDuration);
+            const float tailPrimary = static_cast<float>(ForwardAppearanceSingleEval(
+                m_Descriptor->m_PrimarySizeRamp, m_AppearanceOuterTime, tailTime));
+            const double tailFrame = ForwardAppearanceSingleEval(
+                m_Descriptor->m_TexFrameRamp, m_AppearanceOuterTime, tailTime);
+            float tailSphere[4];
+            StoreBeamBoundsSphere(tailSphere, tail, tailFrame, tailPrimary);
+            MergeBeamBoundsSphere(outSphere, tailSphere, tailSphere[3],
+                PerpRectBoundsDistance::PERP_UNROUNDED_XYZ);
+            const PooledParticle* particle = head->next;
+            for (; particle != tail; particle = particle->next)
             {
-                const float Time = static_cast<float>(static_cast<double>(Particle->InvDuration) * Particle->Age);
-                const float ParticlePrimary = static_cast<float>(ForwardAppearanceSingleEval(
-                    Descriptor_->PrimarySizeRamp, AppearanceOuterTime_, Time));
-                const double ParticleFrame = ForwardAppearanceSingleEval(
-                    Descriptor_->TexFrameRamp, AppearanceOuterTime_, Time);
-                float Sphere[4];
-                StoreBeamBoundsSphere(Sphere, Particle, ParticleFrame, ParticlePrimary);
-                MergeBeamBoundsSphere(OutSphere, Sphere, Sphere[3],
-                    EPerpRectBoundsDistance::RectRoundedYzx);
+                const float time = static_cast<float>(static_cast<double>(particle->invDuration) * particle->age);
+                const float particlePrimary = static_cast<float>(ForwardAppearanceSingleEval(
+                    m_Descriptor->m_PrimarySizeRamp, m_AppearanceOuterTime, time));
+                const double particleFrame = ForwardAppearanceSingleEval(
+                    m_Descriptor->m_TexFrameRamp, m_AppearanceOuterTime, time);
+                float sphere[4];
+                StoreBeamBoundsSphere(sphere, particle, particleFrame, particlePrimary);
+                MergeBeamBoundsSphere(outSphere, sphere, sphere[3],
+                    PerpRectBoundsDistance::RECT_ROUNDED_YZX);
             }
         }
-        Vector WorldCenter;
-        TransformPerpBoundsCenter(NodeWorldXform_,
-            WorldCenter, *reinterpret_cast<const Vector*>(OutSphere));
-        float WorldSphere[4];
-        std::memcpy(WorldSphere, &WorldCenter, sizeof(WorldCenter));
-        WorldSphere[3] = OutSphere[3];
-        std::memcpy(OutSphere, WorldSphere, sizeof(WorldSphere));
+        Vector worldCenter;
+        TransformPerpBoundsCenter(m_NodeWorldXform,
+            worldCenter, *reinterpret_cast<const Vector*>(outSphere));
+        float worldSphere[4];
+        std::memcpy(worldSphere, &worldCenter, sizeof(worldCenter));
+        worldSphere[3] = outSphere[3];
+        std::memcpy(outSphere, worldSphere, sizeof(worldSphere));
         return GR_OK;
     }
     #pragma float_control(pop)
 
     // FUN_06205620, __stdcall on the node: the basic draw's shape, batch list 3, context
     // DAT_0625792c, fill FUN_06205720; the tail is the same sequence as LAB_062069e0.
-    GENRESULT DACOM_API FLBeamAppearance::DrawOrEnqueue()
+    Genresult DACOM_API CFLBeamAppearance::DrawOrEnqueue()
     {
         if (GetFirstInstanceParticle() == nullptr)
             return GR_OK;
 
-        if (G_Defaults.bUseMaterialBatcher != 0)
+        if (g_Defaults.useMaterialBatcher != 0)
         {
             EnqueueAppearanceToList(3, this);
             return GR_OK;
         }
 
-        unsigned long VertCount = 0;
-        unsigned long IndexCount = 0;
-        GetQueuedVertCount(&VertCount);
-        GetQueuedIndexCount(&IndexCount);
-        if (!AlDrawContextBegin(G_BeamDrawContext, 4, VertCount, IndexCount))
+        unsigned long vertCount = 0;
+        unsigned long indexCount = 0;
+        GetQueuedVertCount(&vertCount);
+        GetQueuedIndexCount(&indexCount);
+        if (!AlDrawContextBegin(g_BeamDrawContext, 4, vertCount, indexCount))
             return GR_OK;
 
         FillRibbon();
 
-        if (AlDrawContextEnd(G_BeamDrawContext) == 0)
+        if (AlDrawContextEnd(g_BeamDrawContext) == 0)
             return GR_OK;
-        ++G_DrawCounters[1];
+        ++g_DrawCounters[1];
         ApplyDrawState();
-        AlDrawContextDraw(G_BeamDrawContext);
+        AlDrawContextDraw(g_BeamDrawContext);
         return GR_OK;
     }
 
     // LAB_062069c0 (node vtable +0x4c, outer +0x9C): FUN_06240f50 on DAT_0625792c.
-    GENRESULT DACOM_API FLBeamAppearance::BeginBatchedDraw(unsigned long Verts,
-                                                           unsigned long Indices)
+    Genresult DACOM_API CFLBeamAppearance::BeginBatchedDraw(unsigned long verts,
+                                                           unsigned long indices)
     {
-        return AlDrawContextBegin(G_BeamDrawContext, 4, Verts, Indices) ? GR_OK : GR_GENERIC;
+        return AlDrawContextBegin(g_BeamDrawContext, 4, verts, indices) ? GR_OK : GR_GENERIC;
     }
 
     // LAB_062069e0 (node vtable +0x50, outer +0xA0).
-    GENRESULT DACOM_API FLBeamAppearance::EndBatchedDraw()
+    Genresult DACOM_API CFLBeamAppearance::EndBatchedDraw()
     {
-        if (AlDrawContextEnd(G_BeamDrawContext) == 0)
+        if (AlDrawContextEnd(g_BeamDrawContext) == 0)
             return GR_OK;
-        ++G_DrawCounters[1];
+        ++g_DrawCounters[1];
         ApplyDrawState();
-        AlDrawContextDraw(G_BeamDrawContext);
+        AlDrawContextDraw(g_BeamDrawContext);
         return GR_OK;
     }
 
     // LAB_06206a20 (node vtable +0x54, outer +0xA4).
-    GENRESULT DACOM_API FLBeamAppearance::FillBatchedGeometry()
+    Genresult DACOM_API CFLBeamAppearance::FillBatchedGeometry()
     {
         FillRibbon();
         return GR_OK;
@@ -3593,23 +3593,23 @@ namespace AlchemyImpl
 
     // LAB_06206a30 (node vtable +0x7c, outer +0xD0): 5 per particle plus 5 for the cap
     // (flag 0x100). No null check on Out.
-    GENRESULT DACOM_API FLBeamAppearance::GetQueuedVertCount(unsigned long* Out)
+    Genresult DACOM_API CFLBeamAppearance::GetQueuedVertCount(unsigned long* out)
     {
-        unsigned long Count = ResolveLiveInstanceCount() * 5;
-        *Out = Count;
-        if ((GetAppearanceRampDescriptor()->Flags & kAppFlagBeamDupeFirstParticle) == kAppFlagBeamDupeFirstParticle)
-            *Out = Count + 5;
+        unsigned long count = ResolveLiveInstanceCount() * 5;
+        *out = count;
+        if ((GetAppearanceRampDescriptor()->m_Flags & APP_FLAG_BEAM_DUPE_FIRST_PARTICLE) == APP_FLAG_BEAM_DUPE_FIRST_PARTICLE)
+            *out = count + 5;
         return GR_OK;
     }
 
     // LAB_06206a70 (node vtable +0x80, outer +0xD4): 0x18 per particle plus 0x18 for the
     // cap.
-    GENRESULT DACOM_API FLBeamAppearance::GetQueuedIndexCount(unsigned long* Out)
+    Genresult DACOM_API CFLBeamAppearance::GetQueuedIndexCount(unsigned long* out)
     {
-        unsigned long Count = ResolveLiveInstanceCount() * 0x18;
-        *Out = Count;
-        if ((GetAppearanceRampDescriptor()->Flags & kAppFlagBeamDupeFirstParticle) == kAppFlagBeamDupeFirstParticle)
-            *Out = Count + 0x18;
+        unsigned long count = ResolveLiveInstanceCount() * 0x18;
+        *out = count;
+        if ((GetAppearanceRampDescriptor()->m_Flags & APP_FLAG_BEAM_DUPE_FIRST_PARTICLE) == APP_FLAG_BEAM_DUPE_FIRST_PARTICLE)
+            *out = count + 0x18;
         return GR_OK;
     }
 
@@ -3618,50 +3618,50 @@ namespace AlchemyImpl
     // saver is destroyed at the end of this function, so the fill mode is restored before
     // the caller's Draw. The beam's frame block sits 4 bytes later (node+0xc0) than on the
     // other kinds.
-    void FLBeamAppearance::ApplyDrawState()
+    void CFLBeamAppearance::ApplyDrawState()
     {
-        G_RenderPipeline->SetRenderState(D3DRS_SRCBLEND, (int)Descriptor_->BlendInfo[0]);
-        G_RenderPipeline->SetRenderState(D3DRS_DESTBLEND, (int)Descriptor_->BlendInfo[1]);
+        g_RenderPipeline->SetRenderState(D3DRS_SRCBLEND, (int)m_Descriptor->m_BlendInfo[0]);
+        g_RenderPipeline->SetRenderState(D3DRS_DESTBLEND, (int)m_Descriptor->m_BlendInfo[1]);
 
-        int FillMode = 0;
-        unsigned long Texture = 0;
-        if ((GetAppearanceRampDescriptor()->Flags & kAppFlagBeamLineAppearance) == kAppFlagBeamLineAppearance)
+        int fillMode = 0;
+        unsigned long texture = 0;
+        if ((GetAppearanceRampDescriptor()->m_Flags & APP_FLAG_BEAM_LINE_APPEARANCE) == APP_FLAG_BEAM_LINE_APPEARANCE)
         {
-            FillMode = 2;
-            Texture = 0;
+            fillMode = 2;
+            texture = 0;
         }
         else
         {
-            Texture = BitCast<unsigned long>(Texture_.Frame[0]);
-            FillMode = 3;
+            texture = BitCast<unsigned long>(m_Texture.m_Frame[0]);
+            fillMode = 3;
         }
-        G_RenderPipeline->SetTextureStageTexture(0, reinterpret_cast<void*>(Texture));
+        g_RenderPipeline->SetTextureStageTexture(0, reinterpret_cast<void*>(texture));
 
         // Retail arms the unwind only after both GetRenderState and SetRenderState.
-        struct FBeamFillModeState
+        struct BeamFillModeState
         {
-            IRenderPipeline* Pipeline;
-            int Saved;
-            FBeamFillModeState(IRenderPipeline* InPipeline, int InFillMode)
-                : Pipeline(InPipeline)
+            IRenderPipeline* pipeline;
+            int saved;
+            BeamFillModeState(IRenderPipeline* inPipeline, int inFillMode)
+                : pipeline(inPipeline)
             {
-                Pipeline->GetRenderState(D3DRS_FILLMODE, &Saved);
-                Pipeline->SetRenderState(D3DRS_FILLMODE, InFillMode);
+                pipeline->GetRenderState(D3DRS_FILLMODE, &saved);
+                pipeline->SetRenderState(D3DRS_FILLMODE, inFillMode);
             }
-            ~FBeamFillModeState() noexcept(false)
+            ~BeamFillModeState() noexcept(false)
             {
-                Pipeline->SetRenderState(D3DRS_FILLMODE, Saved);
+                pipeline->SetRenderState(D3DRS_FILLMODE, saved);
             }
-        } SavedFillMode(G_RenderPipeline, FillMode);
+        } savedFillMode(g_RenderPipeline, fillMode);
 
-        Transform ViewWorld;
-        ICamera* const Camera = reinterpret_cast<ICamera*>((std::uintptr_t)G_DrawCookie);
-        ComposeTransform(&ViewWorld, Camera->GetViewTransform(), NodeWorldXform_);
-        G_RenderPipeline->SetModelview(&ViewWorld);
+        Transform viewWorld;
+        ICamera* const camera = reinterpret_cast<ICamera*>((std::uintptr_t)g_DrawCookie);
+        ComposeTransform(&viewWorld, camera->GetViewTransform(), m_NodeWorldXform);
+        g_RenderPipeline->SetModelview(&viewWorld);
     }
 
     // FUN_06205720, __thiscall on the node: the beam ribbon.
-    //   Tip: the first associated field whose factory name is "FLBeamField" pins the tip
+    //   Tip: the first associated field whose factory name is "CFLBeamField" pins the tip
     //     (its transform applied to minus node+0x4c's translation) when it is more than
     //     0.1 (ordered, squared 0.01) from the head; otherwise, with two or more particles
     //     and flag 0x200 clear, the tip is extrapolated back from the first segment by
@@ -3673,265 +3673,265 @@ namespace AlchemyImpl
     //     one particle apart after an uncapped tip.
     // DAT_0625580c / DAT_06255808 (rail A / rail B switches) are .data bytes = 1 with no
     // writer, so both rails are always built. The UVs are Texture_.Frame[1..4], read
-    // without the 0x1000 / 0x2000 flips. Retail leaves three ring indices and PrevPos
+    // without the 0x1000 / 0x2000 flips. Retail leaves three ring indices and prevPos
     // uninitialised; the port zeroes them.
     namespace
     {
         // Beam's vector helpers keep Z/Y/X calculations before X/Y/Z float stores.
         #pragma optimize("", off)
         #pragma float_control(except, on, push)
-        __declspec(noinline) void BeamSubtract(float* Out, const float* A, const float* B)
+        __declspec(noinline) void BeamSubtract(float* out, const float* a, const float* b)
         {
-            const double Z = (double)A[2] - B[2];
-            const double Y = (double)A[1] - B[1];
-            const double X = (double)A[0] - B[0];
-            StoreAlchemyFpuFloat(Out[0], X);
-            StoreAlchemyFpuFloat(Out[1], Y);
-            StoreAlchemyFpuFloat(Out[2], Z);
+            const double z = (double)a[2] - b[2];
+            const double y = (double)a[1] - b[1];
+            const double x = (double)a[0] - b[0];
+            StoreAlchemyFpuFloat(out[0], x);
+            StoreAlchemyFpuFloat(out[1], y);
+            StoreAlchemyFpuFloat(out[2], z);
         }
-        __declspec(noinline) void BeamAdd(float* Out, const float* A, const float* B)
+        __declspec(noinline) void BeamAdd(float* out, const float* a, const float* b)
         {
-            const double Z = (double)A[2] + B[2];
-            const double Y = (double)A[1] + B[1];
-            const double X = (double)A[0] + B[0];
-            StoreAlchemyFpuFloat(Out[0], X);
-            StoreAlchemyFpuFloat(Out[1], Y);
-            StoreAlchemyFpuFloat(Out[2], Z);
+            const double z = (double)a[2] + b[2];
+            const double y = (double)a[1] + b[1];
+            const double x = (double)a[0] + b[0];
+            StoreAlchemyFpuFloat(out[0], x);
+            StoreAlchemyFpuFloat(out[1], y);
+            StoreAlchemyFpuFloat(out[2], z);
         }
-        __declspec(noinline) void BeamScale(float* Out, const float* Value, const float& Scale)
+        __declspec(noinline) void BeamScale(float* out, const float* value, const float& scale)
         {
-            const double Z = (double)Scale * Value[2];
-            const double Y = (double)Scale * Value[1];
-            const double X = (double)Scale * Value[0];
-            StoreAlchemyFpuFloat(Out[0], X);
-            StoreAlchemyFpuFloat(Out[1], Y);
-            StoreAlchemyFpuFloat(Out[2], Z);
+            const double z = (double)scale * value[2];
+            const double y = (double)scale * value[1];
+            const double x = (double)scale * value[0];
+            StoreAlchemyFpuFloat(out[0], x);
+            StoreAlchemyFpuFloat(out[1], y);
+            StoreAlchemyFpuFloat(out[2], z);
         }
-        __declspec(noinline) void BeamBasis(float* Out, const float* Matrix, int Column)
+        __declspec(noinline) void BeamBasis(float* out, const float* matrix, int column)
         {
-            const double Z = LoadAppearanceScalar(Matrix[Column + 6]);
-            const double Y = LoadAppearanceScalar(Matrix[Column + 3]);
-            const double X = LoadAppearanceScalar(Matrix[Column]);
-            StoreAlchemyFpuFloat(Out[0], X);
-            StoreAlchemyFpuFloat(Out[1], Y);
-            StoreAlchemyFpuFloat(Out[2], Z);
+            const double z = LoadAppearanceScalar(matrix[column + 6]);
+            const double y = LoadAppearanceScalar(matrix[column + 3]);
+            const double x = LoadAppearanceScalar(matrix[column]);
+            StoreAlchemyFpuFloat(out[0], x);
+            StoreAlchemyFpuFloat(out[1], y);
+            StoreAlchemyFpuFloat(out[2], z);
         }
-        __declspec(noinline) bool BeamLongSegmentXyz(const float* Value)
+        __declspec(noinline) bool BeamLongSegmentXyz(const float* value)
         {
-            const double X = (double)Value[0] * Value[0];
-            const double Y = (double)Value[1] * Value[1];
-            const double Xy = X + Y;
-            const double Z = (double)Value[2] * Value[2];
-            return Xy + Z > 0.01f;
+            const double x = (double)value[0] * value[0];
+            const double y = (double)value[1] * value[1];
+            const double xy = x + y;
+            const double z = (double)value[2] * value[2];
+            return xy + z > 0.01f;
         }
-        __declspec(noinline) void BeamNegate(float* Out, const float* Value)
+        __declspec(noinline) void BeamNegate(float* out, const float* value)
         {
-            const double Z = -(double)Value[2];
-            const double Y = -(double)Value[1];
-            const double X = -(double)Value[0];
-            StoreAlchemyFpuFloat(Out[0], X);
-            StoreAlchemyFpuFloat(Out[1], Y);
-            StoreAlchemyFpuFloat(Out[2], Z);
+            const double z = -(double)value[2];
+            const double y = -(double)value[1];
+            const double x = -(double)value[0];
+            StoreAlchemyFpuFloat(out[0], x);
+            StoreAlchemyFpuFloat(out[1], y);
+            StoreAlchemyFpuFloat(out[2], z);
         }
-        __declspec(noinline) double BeamExtrapolation(const float& NextAge, const float& HeadAge)
+        __declspec(noinline) double BeamExtrapolation(const float& nextAge, const float& headAge)
         {
-            const double Denominator = (double)NextAge - HeadAge;
-            return (double)HeadAge / Denominator;
+            const double denominator = (double)nextAge - headAge;
+            return (double)headAge / denominator;
         }
-        __declspec(noinline) bool BeamLongSegmentXzy(const float* Value)
+        __declspec(noinline) bool BeamLongSegmentXzy(const float* value)
         {
-            const double X = (double)Value[0] * Value[0];
-            const double Z = (double)Value[2] * Value[2];
-            const double Xz = X + Z;
-            const double Y = (double)Value[1] * Value[1];
-            return Xz + Y > 0.01f;
+            const double x = (double)value[0] * value[0];
+            const double z = (double)value[2] * value[2];
+            const double xz = x + z;
+            const double y = (double)value[1] * value[1];
+            return xz + y > 0.01f;
         }
         // FUN_06208aa0's cap arguments are raw words. FUN_06206020's inline writer converts
         // them through x87 only after its capacity gate (V, U, Z, Y, X, in that order).
-        __declspec(noinline) unsigned short StoreBeamRawVertex(const float* Pos,
-            unsigned long Diffuse, const float& U, const float& V)
+        __declspec(noinline) unsigned short StoreBeamRawVertex(const float* pos,
+            unsigned long diffuse, const float& u, const float& v)
         {
-            const long Count = G_BeamDrawContext.VertCount;
-            if (Count > (long)G_BeamDrawContext.RequestedVerts)
-                return (unsigned short)G_BeamDrawContext.RequestedVerts;
-            FAlchemyVertex* const Vertex = G_BeamDrawContext.LockedVerts;
-            std::memcpy(&Vertex->X, Pos, 3 * sizeof(float));
-            Vertex->Diffuse = Diffuse;
-            BitCopy(Vertex->U, U);
-            BitCopy(Vertex->V, V);
-            G_BeamDrawContext.LockedVerts = Vertex + 1;
-            G_BeamDrawContext.VertCount = (unsigned short)(Count + 1);
-            return (unsigned short)Count;
+            const long count = g_BeamDrawContext.vertCount;
+            if (count > (long)g_BeamDrawContext.requestedVerts)
+                return (unsigned short)g_BeamDrawContext.requestedVerts;
+            AlchemyVertex* const vertex = g_BeamDrawContext.lockedVerts;
+            std::memcpy(&vertex->x, pos, 3 * sizeof(float));
+            vertex->diffuse = diffuse;
+            BitCopy(vertex->u, u);
+            BitCopy(vertex->v, v);
+            g_BeamDrawContext.lockedVerts = vertex + 1;
+            g_BeamDrawContext.vertCount = (unsigned short)(count + 1);
+            return (unsigned short)count;
         }
-        __declspec(noinline) unsigned short StoreBeamConvertedVertex(const float* Pos,
-            unsigned long Diffuse, const float& U, const float& V)
+        __declspec(noinline) unsigned short StoreBeamConvertedVertex(const float* pos,
+            unsigned long diffuse, const float& u, const float& v)
         {
-            const long Count = G_BeamDrawContext.VertCount;
-            if (Count > (long)G_BeamDrawContext.RequestedVerts)
-                return (unsigned short)G_BeamDrawContext.RequestedVerts;
-            FAlchemyVertex Words;
-            Words.V = (float)LoadAppearanceScalar(V);
-            Words.U = (float)LoadAppearanceScalar(U);
-            const double Z = LoadAppearanceScalar(Pos[2]);
-            FAlchemyVertex* const Vertex = G_BeamDrawContext.LockedVerts;
-            Words.Z = (float)Z;
-            Words.Y = (float)LoadAppearanceScalar(Pos[1]);
-            Words.X = (float)LoadAppearanceScalar(Pos[0]);
-            Words.Diffuse = Diffuse;
-            *Vertex = Words;
-            G_BeamDrawContext.LockedVerts = Vertex + 1;
-            G_BeamDrawContext.VertCount = (unsigned short)(Count + 1);
-            return (unsigned short)Count;
+            const long count = g_BeamDrawContext.vertCount;
+            if (count > (long)g_BeamDrawContext.requestedVerts)
+                return (unsigned short)g_BeamDrawContext.requestedVerts;
+            AlchemyVertex words;
+            words.v = (float)LoadAppearanceScalar(v);
+            words.u = (float)LoadAppearanceScalar(u);
+            const double z = LoadAppearanceScalar(pos[2]);
+            AlchemyVertex* const vertex = g_BeamDrawContext.lockedVerts;
+            words.z = (float)z;
+            words.y = (float)LoadAppearanceScalar(pos[1]);
+            words.x = (float)LoadAppearanceScalar(pos[0]);
+            words.diffuse = diffuse;
+            *vertex = words;
+            g_BeamDrawContext.lockedVerts = vertex + 1;
+            g_BeamDrawContext.vertCount = (unsigned short)(count + 1);
+            return (unsigned short)count;
         }
         #pragma float_control(pop)
         #pragma optimize("", on)
     }
 
     #pragma float_control(except, on, push)
-    void FLBeamAppearance::FillRibbon()
+    void CFLBeamAppearance::FillRibbon()
     {
-        static const char kBeamFieldName[12] = "FLBeamField";
-        FPooledParticle* Head = InstanceListHead_;
-        ++G_DrawCounters[7];
+        static const char BEAM_FIELD_NAME[12] = "FLBeamField";
+        PooledParticle* head = m_InstanceListHead;
+        ++g_DrawCounters[7];
 
-        float Tip[3] = {0.0f, 0.0f, 0.0f};
-        bool bHaveTip = false;
-        bool bFieldTip = false;
-        const long FieldTotal = (long)FieldCount_;
-        for (long FieldIndex = 0; FieldIndex < FieldTotal; ++FieldIndex)
+        float tip[3] = {0.0f, 0.0f, 0.0f};
+        bool haveTip = false;
+        bool fieldTip = false;
+        const long fieldTotal = (long)m_FieldCount;
+        for (long fieldIndex = 0; fieldIndex < fieldTotal; ++fieldIndex)
         {
-            IGenericFx* Field = AsFxNode(AssociatedFields_[FieldIndex]);
-            const char* Name = Field->GetFxFactoryName();
-            bool bMatch = true;
-            for (int Byte = 0; Byte < 12; ++Byte)
+            IGenericFx* field = AsFXNode(m_AssociatedFields[fieldIndex]);
+            const char* name = field->GetFXFactoryName();
+            bool match = true;
+            for (int byte = 0; byte < 12; ++byte)
             {
-                if (Name[Byte] != kBeamFieldName[Byte])
+                if (name[byte] != BEAM_FIELD_NAME[byte])
                 {
-                    bMatch = false;
+                    match = false;
                     break;
                 }
             }
-            if (!bMatch)
+            if (!match)
             {
                 continue;
             }
 
-            Transform* FieldWorld = nullptr;
-            Field->GetNodeTransform(0, &FieldWorld);
-            float NegNodePos[3];
-            BeamNegate(NegNodePos, &NodeWorldXform_.Translation.x);
-            TransformPerpBoundsCenter(*FieldWorld,
-                *reinterpret_cast<Vector*>(Tip),
-                *reinterpret_cast<const Vector*>(NegNodePos));
-            float Difference[3];
-            BeamSubtract(Difference, &Head->Pos.x, Tip);
-            if (BeamLongSegmentXyz(Difference))
+            Transform* fieldWorld = nullptr;
+            field->GetNodeTransform(0, &fieldWorld);
+            float negNodePos[3];
+            BeamNegate(negNodePos, &m_NodeWorldXform.translation.x);
+            TransformPerpBoundsCenter(*fieldWorld,
+                *reinterpret_cast<Vector*>(tip),
+                *reinterpret_cast<const Vector*>(negNodePos));
+            float difference[3];
+            BeamSubtract(difference, &head->pos.x, tip);
+            if (BeamLongSegmentXyz(difference))
             {
-                bHaveTip = true;
-                bFieldTip = true;
+                haveTip = true;
+                fieldTip = true;
             }
             break;
         }
 
-        if (!bFieldTip)
+        if (!fieldTip)
         {
-            if ((long)LiveInstanceCount_ < 2)
+            if ((long)m_LiveInstanceCount < 2)
                 return;
-            const FPooledParticle* Next = Head->Next;
-            if ((Descriptor_->Flags & kAppFlagBeamDisablePlaceHolder) != kAppFlagBeamDisablePlaceHolder)
+            const PooledParticle* next = head->next;
+            if ((m_Descriptor->m_Flags & APP_FLAG_BEAM_DISABLE_PLACE_HOLDER) != APP_FLAG_BEAM_DISABLE_PLACE_HOLDER)
             {
-                float Difference[3];
-                BeamSubtract(Difference, &Next->Pos.x, &Head->Pos.x);
-                if (BeamLongSegmentXyz(Difference))
+                float difference[3];
+                BeamSubtract(difference, &next->pos.x, &head->pos.x);
+                if (BeamLongSegmentXyz(difference))
                 {
-                    const float K = (float)BeamExtrapolation(Next->Age, Head->Age);
-                    BeamScale(Difference, Difference, K);
-                    BeamSubtract(Tip, &Head->Pos.x, Difference);
-                    bHaveTip = true;
+                    const float k = (float)BeamExtrapolation(next->age, head->age);
+                    BeamScale(difference, difference, k);
+                    BeamSubtract(tip, &head->pos.x, difference);
+                    haveTip = true;
                 }
             }
         }
 
-        FBeamRingState State;
-        State.Idx[0] = 0xffff;
-        State.Idx[1] = 0;
-        State.Idx[2] = 0;
-        State.Idx[3] = 0;
-        State.Counter = 0;
-        State.Node = this;
-        FillIdentity3x3(&State.Xform.Rotation);
-        State.Xform.Translation = {0.0f, 0.0f, 0.0f};
-        State.PrevPos[0] = 0.0f;
-        State.PrevPos[1] = 0.0f;
-        State.PrevPos[2] = 0.0f;
-        Transform Basis;
-        ICamera* const Camera = reinterpret_cast<ICamera*>((std::uintptr_t)G_DrawCookie);
-        ComposeTransform(&Basis, reinterpret_cast<const Transform*>(Camera->GetOrientation()), NodeWorldXform_);
-        State.Xform = Basis;
+        BeamRingState state;
+        state.idx[0] = 0xffff;
+        state.idx[1] = 0;
+        state.idx[2] = 0;
+        state.idx[3] = 0;
+        state.counter = 0;
+        state.node = this;
+        FillIdentity3X3(&state.xform.rotation);
+        state.xform.translation = {0.0f, 0.0f, 0.0f};
+        state.prevPos[0] = 0.0f;
+        state.prevPos[1] = 0.0f;
+        state.prevPos[2] = 0.0f;
+        Transform basis;
+        ICamera* const camera = reinterpret_cast<ICamera*>((std::uintptr_t)g_DrawCookie);
+        ComposeTransform(&basis, reinterpret_cast<const Transform*>(camera->GetOrientation()), m_NodeWorldXform);
+        state.xform = basis;
 
-        const float* LeadPos = &Head->Pos.x;
-        bool bTipNoCap = false;
-        if (bHaveTip)
+        const float* leadPos = &head->pos.x;
+        bool tipNoCap = false;
+        if (haveTip)
         {
-            if ((Descriptor_->Flags & kAppFlagBeamDupeFirstParticle) == kAppFlagBeamDupeFirstParticle)
+            if ((m_Descriptor->m_Flags & APP_FLAG_BEAM_DUPE_FIRST_PARTICLE) == APP_FLAG_BEAM_DUPE_FIRST_PARTICLE)
             {
-                float HalfWidth = 0.0f;
-                float Rgba[4] = {0.0f, 0.0f, 0.0f, 0.0f};
-                float V = 0.0f;
-                EvalRingParams(State, Head, &HalfWidth, Rgba, &V);
-                const unsigned long Diffuse = PackRingColor(Rgba);
-                unsigned short NewIdx[4];
-                float BasisColumn[3];
-                float Side[3];
-                float VertexPos[3];
-                BeamBasis(BasisColumn, &State.Xform.Rotation.E[0][0], 0);
-                const float WidthA = (float)LoadAppearanceScalar(HalfWidth);
-                BeamScale(Side, BasisColumn, WidthA);
-                BeamSubtract(VertexPos, Tip, Side);
-                NewIdx[0] = StoreBeamRawVertex(VertexPos, Diffuse, State.Node->Texture_.Frame[1], V);
-                BeamAdd(VertexPos, Tip, Side);
-                NewIdx[1] = StoreBeamRawVertex(VertexPos, Diffuse, State.Node->Texture_.Frame[3], V);
-                BeamBasis(BasisColumn, &State.Xform.Rotation.E[0][0], 1);
-                const float WidthB = (float)LoadAppearanceScalar(HalfWidth);
-                BeamScale(Side, BasisColumn, WidthB);
-                BeamSubtract(VertexPos, Tip, Side);
-                NewIdx[2] = StoreBeamRawVertex(VertexPos, Diffuse, State.Node->Texture_.Frame[1], V);
-                BeamAdd(VertexPos, Tip, Side);
-                NewIdx[3] = StoreBeamRawVertex(VertexPos, Diffuse, State.Node->Texture_.Frame[3], V);
+                float halfWidth = 0.0f;
+                float rgba[4] = {0.0f, 0.0f, 0.0f, 0.0f};
+                float v = 0.0f;
+                EvalRingParams(state, head, &halfWidth, rgba, &v);
+                const unsigned long diffuse = PackRingColor(rgba);
+                unsigned short newIdx[4];
+                float basisColumn[3];
+                float side[3];
+                float vertexPos[3];
+                BeamBasis(basisColumn, &state.xform.rotation.e[0][0], 0);
+                const float widthA = (float)LoadAppearanceScalar(halfWidth);
+                BeamScale(side, basisColumn, widthA);
+                BeamSubtract(vertexPos, tip, side);
+                newIdx[0] = StoreBeamRawVertex(vertexPos, diffuse, state.node->m_Texture.m_Frame[1], v);
+                BeamAdd(vertexPos, tip, side);
+                newIdx[1] = StoreBeamRawVertex(vertexPos, diffuse, state.node->m_Texture.m_Frame[3], v);
+                BeamBasis(basisColumn, &state.xform.rotation.e[0][0], 1);
+                const float widthB = (float)LoadAppearanceScalar(halfWidth);
+                BeamScale(side, basisColumn, widthB);
+                BeamSubtract(vertexPos, tip, side);
+                newIdx[2] = StoreBeamRawVertex(vertexPos, diffuse, state.node->m_Texture.m_Frame[1], v);
+                BeamAdd(vertexPos, tip, side);
+                newIdx[3] = StoreBeamRawVertex(vertexPos, diffuse, state.node->m_Texture.m_Frame[3], v);
 
-                if (State.Idx[0] != 0xffff)
-                    JoinRing(State, Tip, Diffuse, NewIdx);
+                if (state.idx[0] != 0xffff)
+                    JoinRing(state, tip, diffuse, newIdx);
 
-                std::memcpy(State.PrevPos, Tip, sizeof(State.PrevPos));
-                State.Idx[0] = NewIdx[0];
-                State.Idx[1] = NewIdx[1];
-                State.Idx[2] = NewIdx[2];
-                State.Idx[3] = NewIdx[3];
-                ++State.Counter;
+                std::memcpy(state.prevPos, tip, sizeof(state.prevPos));
+                state.idx[0] = newIdx[0];
+                state.idx[1] = newIdx[1];
+                state.idx[2] = newIdx[2];
+                state.idx[3] = newIdx[3];
+                ++state.counter;
             }
             else
             {
-                bTipNoCap = true;
-                LeadPos = Tip;
+                tipNoCap = true;
+                leadPos = tip;
             }
         }
 
-        EmitRing(State, Head, LeadPos);
+        EmitRing(state, head, leadPos);
 
-        const FPooledParticle* Lead = Head->Next;
-        const FPooledParticle* Lag = bTipNoCap ? InstanceListHead_ : Lead;
-        const float* Last = LeadPos;
-        while (Lead != nullptr)
+        const PooledParticle* lead = head->next;
+        const PooledParticle* lag = tipNoCap ? m_InstanceListHead : lead;
+        const float* last = leadPos;
+        while (lead != nullptr)
         {
-            float Difference[3];
-            BeamSubtract(Difference, &Lag->Pos.x, Last);
-            if (BeamLongSegmentXzy(Difference))
+            float difference[3];
+            BeamSubtract(difference, &lag->pos.x, last);
+            if (BeamLongSegmentXzy(difference))
             {
-                EmitRing(State, Lead, &Lag->Pos.x);
-                Last = &Lag->Pos.x;
+                EmitRing(state, lead, &lag->pos.x);
+                last = &lag->pos.x;
             }
-            Lead = Lead->Next;
-            Lag = Lag->Next;
+            lead = lead->next;
+            lag = lag->next;
         }
     }
     #pragma float_control(pop)
@@ -3940,34 +3940,34 @@ namespace AlchemyImpl
     // (V alternates by ring parity against node+0xe1). FUN_06206020 opens with the same
     // sequence inline.
     #pragma float_control(except, on, push)
-    void FLBeamAppearance::EvalRingParams(const FBeamRingState& State, const FPooledParticle* P,
-                                          float* OutHalfWidth, float* OutRgba, float* OutV)
+    void CFLBeamAppearance::EvalRingParams(const BeamRingState& state, const PooledParticle* p,
+                                          float* outHalfWidth, float* outRGBA, float* outV)
     {
-        const float T = P->InvDuration * P->Age;
-        const float Scale = (float)ForwardAppearanceSingleEval(
-            State.Node->Descriptor_->EffectScaleRamp, State.Node->AppearanceOuterTime_,
-            State.Node->LodInput_);
-        const float SizeScale = (float)(ForwardAppearanceSingleEval(
-            State.Node->Descriptor_->PrimarySizeRamp, State.Node->AppearanceOuterTime_, T) * Scale);
-        *OutHalfWidth = (float)((ForwardAppearanceSingleEval(
-            State.Node->Descriptor_->TexFrameRamp, State.Node->AppearanceOuterTime_, T) * SizeScale) * 0.5);
-        const float Alpha = (float)ForwardAppearanceSingleEval(
-            State.Node->Descriptor_->SizeRamp, State.Node->AppearanceOuterTime_, T);
-        float Rgb[3];
-        ForwardAppearanceRgbEval(State.Node->Descriptor_->ColorRamp, Rgb,
-            State.Node->AppearanceOuterTime_, T);
+        const float t = p->invDuration * p->age;
+        const float scale = (float)ForwardAppearanceSingleEval(
+            state.node->m_Descriptor->m_EffectScaleRamp, state.node->m_AppearanceOuterTime,
+            state.node->m_LODInput);
+        const float sizeScale = (float)(ForwardAppearanceSingleEval(
+            state.node->m_Descriptor->m_PrimarySizeRamp, state.node->m_AppearanceOuterTime, t) * scale);
+        *outHalfWidth = (float)((ForwardAppearanceSingleEval(
+            state.node->m_Descriptor->m_TexFrameRamp, state.node->m_AppearanceOuterTime, t) * sizeScale) * 0.5);
+        const float alpha = (float)ForwardAppearanceSingleEval(
+            state.node->m_Descriptor->m_SizeRamp, state.node->m_AppearanceOuterTime, t);
+        float rgb[3];
+        ForwardAppearanceRGBEval(state.node->m_Descriptor->m_ColorRamp, rgb,
+            state.node->m_AppearanceOuterTime, t);
         // Only red goes through LoadAppearanceScalar; green and blue are raw word copies, as
         // retail; alpha is the computed float.
-        const double Red = LoadAppearanceScalar(Rgb[0]);
-        BitCopy(OutRgba[1], Rgb[1]);
-        BitCopy(OutRgba[2], Rgb[2]);
-        OutRgba[0] = (float)Red;
-        OutRgba[3] = Alpha;
-        const FLBeamAppearance* const Node = State.Node;
-        const long Parity = Node->bRibbonParity_ ? 1 : 0;
-        const float* const V = ((State.Counter & 1) == Parity)
-            ? &Node->Texture_.Frame[2] : &Node->Texture_.Frame[4];
-        BitCopy(*OutV, *V);
+        const double red = LoadAppearanceScalar(rgb[0]);
+        BitCopy(outRGBA[1], rgb[1]);
+        BitCopy(outRGBA[2], rgb[2]);
+        outRGBA[0] = (float)red;
+        outRGBA[3] = alpha;
+        const CFLBeamAppearance* const node = state.node;
+        const long parity = node->m_RibbonParity ? 1 : 0;
+        const float* const v = ((state.counter & 1) == parity)
+            ? &node->m_Texture.m_Frame[2] : &node->m_Texture.m_Frame[4];
+        BitCopy(*outV, *v);
     }
     #pragma float_control(pop)
 
@@ -3975,16 +3975,16 @@ namespace AlchemyImpl
     // Alpha is not masked; its high bits shift out.
     #pragma optimize("", off)
     #pragma float_control(except, on, push)
-    __declspec(noinline) unsigned long FLBeamAppearance::PackRingColor(const float* Rgba)
+    __declspec(noinline) unsigned long CFLBeamAppearance::PackRingColor(const float* rgba)
     {
-        unsigned long Packed = (unsigned long)ConvertAlchemyFpuInteger((double)Rgba[3] * 255.0f);
-        Packed = (Packed << 8) |
-                 ((unsigned long)ConvertAlchemyFpuInteger((double)Rgba[0] * 255.0f) & 0xff);
-        Packed = (Packed << 8) |
-                 ((unsigned long)ConvertAlchemyFpuInteger((double)Rgba[1] * 255.0f) & 0xff);
-        Packed = (Packed << 8) |
-                 ((unsigned long)ConvertAlchemyFpuInteger((double)Rgba[2] * 255.0f) & 0xff);
-        return Packed;
+        unsigned long packed = (unsigned long)ConvertAlchemyFpuInteger((double)rgba[3] * 255.0f);
+        packed = (packed << 8) |
+                 ((unsigned long)ConvertAlchemyFpuInteger((double)rgba[0] * 255.0f) & 0xff);
+        packed = (packed << 8) |
+                 ((unsigned long)ConvertAlchemyFpuInteger((double)rgba[1] * 255.0f) & 0xff);
+        packed = (packed << 8) |
+                 ((unsigned long)ConvertAlchemyFpuInteger((double)rgba[2] * 255.0f) & 0xff);
+        return packed;
     }
     #pragma float_control(pop)
     #pragma optimize("", on)
@@ -3993,313 +3993,313 @@ namespace AlchemyImpl
     // view's first column, rail B along its second), joined to the previous ring by two
     // quads, or with flag 2 by eight triangles around a centre vertex.
     #pragma float_control(except, on, push)
-    void FLBeamAppearance::EmitRing(FBeamRingState& State, const FPooledParticle* P,
-                                    const float* Pos)
+    void CFLBeamAppearance::EmitRing(BeamRingState& state, const PooledParticle* p,
+                                    const float* pos)
     {
-        const float T = P->InvDuration * P->Age;
-        const float Scale = (float)ForwardAppearanceSingleEval(
-            State.Node->Descriptor_->EffectScaleRamp, State.Node->AppearanceOuterTime_,
-            State.Node->LodInput_);
-        const float SizeScale = (float)(ForwardAppearanceSingleEval(
-            State.Node->Descriptor_->PrimarySizeRamp, State.Node->AppearanceOuterTime_, T) * Scale);
-        const float HalfWidth = (float)((ForwardAppearanceSingleEval(
-            State.Node->Descriptor_->TexFrameRamp, State.Node->AppearanceOuterTime_, T) * SizeScale) * 0.5f);
-        const float Alpha = (float)ForwardAppearanceSingleEval(
-            State.Node->Descriptor_->SizeRamp, State.Node->AppearanceOuterTime_, T);
-        float Rgba[4];
-        ForwardAppearanceRgbEval(State.Node->Descriptor_->ColorRamp, Rgba,
-            State.Node->AppearanceOuterTime_, T);
-        Rgba[3] = Alpha;
-        float V;
-        const FLBeamAppearance* const Node = State.Node;
-        const float* const VWord = ((State.Counter & 1) == (Node->bRibbonParity_ ? 1 : 0))
-            ? &Node->Texture_.Frame[2] : &Node->Texture_.Frame[4];
-        BitCopy(V, *VWord);
-        const unsigned long Diffuse = PackRingColor(Rgba);
+        const float t = p->invDuration * p->age;
+        const float scale = (float)ForwardAppearanceSingleEval(
+            state.node->m_Descriptor->m_EffectScaleRamp, state.node->m_AppearanceOuterTime,
+            state.node->m_LODInput);
+        const float sizeScale = (float)(ForwardAppearanceSingleEval(
+            state.node->m_Descriptor->m_PrimarySizeRamp, state.node->m_AppearanceOuterTime, t) * scale);
+        const float halfWidth = (float)((ForwardAppearanceSingleEval(
+            state.node->m_Descriptor->m_TexFrameRamp, state.node->m_AppearanceOuterTime, t) * sizeScale) * 0.5f);
+        const float alpha = (float)ForwardAppearanceSingleEval(
+            state.node->m_Descriptor->m_SizeRamp, state.node->m_AppearanceOuterTime, t);
+        float rgba[4];
+        ForwardAppearanceRGBEval(state.node->m_Descriptor->m_ColorRamp, rgba,
+            state.node->m_AppearanceOuterTime, t);
+        rgba[3] = alpha;
+        float v;
+        const CFLBeamAppearance* const node = state.node;
+        const float* const vWord = ((state.counter & 1) == (node->m_RibbonParity ? 1 : 0))
+            ? &node->m_Texture.m_Frame[2] : &node->m_Texture.m_Frame[4];
+        BitCopy(v, *vWord);
+        const unsigned long diffuse = PackRingColor(rgba);
 
-        unsigned short NewIdx[4];
-        float BasisColumn[3];
-        float Side[3];
-        float VertexPos[3];
+        unsigned short newIdx[4];
+        float basisColumn[3];
+        float side[3];
+        float vertexPos[3];
         // The inline rail-A extraction loads/stores X, Y, Z successively.
-        BasisColumn[0] = (float)LoadAppearanceScalar(State.Xform.Rotation.E[0][0]);
-        BasisColumn[1] = (float)LoadAppearanceScalar(State.Xform.Rotation.E[1][0]);
-        BasisColumn[2] = (float)LoadAppearanceScalar(State.Xform.Rotation.E[2][0]);
-        const float WidthA = (float)LoadAppearanceScalar(HalfWidth);
-        BeamScale(Side, BasisColumn, WidthA);
-        BeamSubtract(VertexPos, Pos, Side);
-        NewIdx[0] = StoreBeamConvertedVertex(VertexPos, Diffuse, State.Node->Texture_.Frame[1], V);
-        BeamAdd(VertexPos, Pos, Side);
-        NewIdx[1] = StoreBeamConvertedVertex(VertexPos, Diffuse, State.Node->Texture_.Frame[3], V);
+        basisColumn[0] = (float)LoadAppearanceScalar(state.xform.rotation.e[0][0]);
+        basisColumn[1] = (float)LoadAppearanceScalar(state.xform.rotation.e[1][0]);
+        basisColumn[2] = (float)LoadAppearanceScalar(state.xform.rotation.e[2][0]);
+        const float widthA = (float)LoadAppearanceScalar(halfWidth);
+        BeamScale(side, basisColumn, widthA);
+        BeamSubtract(vertexPos, pos, side);
+        newIdx[0] = StoreBeamConvertedVertex(vertexPos, diffuse, state.node->m_Texture.m_Frame[1], v);
+        BeamAdd(vertexPos, pos, side);
+        newIdx[1] = StoreBeamConvertedVertex(vertexPos, diffuse, state.node->m_Texture.m_Frame[3], v);
         // Unlike rail A, rail B multiplies the loaded X/Y/Z values before storing.
-        const double Bx = LoadAppearanceScalar(State.Xform.Rotation.E[0][1]);
-        const double By = LoadAppearanceScalar(State.Xform.Rotation.E[1][1]);
-        const double Bz = LoadAppearanceScalar(State.Xform.Rotation.E[2][1]);
-        StoreAlchemyFpuFloat(Side[2], Bz * HalfWidth);
-        StoreAlchemyFpuFloat(Side[1], By * HalfWidth);
-        StoreAlchemyFpuFloat(Side[0], Bx * HalfWidth);
-        BeamSubtract(VertexPos, Pos, Side);
-        NewIdx[2] = StoreBeamConvertedVertex(VertexPos, Diffuse, State.Node->Texture_.Frame[1], V);
-        BeamAdd(VertexPos, Pos, Side);
-        NewIdx[3] = StoreBeamConvertedVertex(VertexPos, Diffuse, State.Node->Texture_.Frame[3], V);
+        const double bx = LoadAppearanceScalar(state.xform.rotation.e[0][1]);
+        const double by = LoadAppearanceScalar(state.xform.rotation.e[1][1]);
+        const double bz = LoadAppearanceScalar(state.xform.rotation.e[2][1]);
+        StoreAlchemyFpuFloat(side[2], bz * halfWidth);
+        StoreAlchemyFpuFloat(side[1], by * halfWidth);
+        StoreAlchemyFpuFloat(side[0], bx * halfWidth);
+        BeamSubtract(vertexPos, pos, side);
+        newIdx[2] = StoreBeamConvertedVertex(vertexPos, diffuse, state.node->m_Texture.m_Frame[1], v);
+        BeamAdd(vertexPos, pos, side);
+        newIdx[3] = StoreBeamConvertedVertex(vertexPos, diffuse, state.node->m_Texture.m_Frame[3], v);
 
-        if (State.Idx[0] != 0xffff)
-            JoinRing(State, Pos, Diffuse, NewIdx);
+        if (state.idx[0] != 0xffff)
+            JoinRing(state, pos, diffuse, newIdx);
 
-        State.Idx[0] = NewIdx[0];
-        State.Idx[1] = NewIdx[1];
-        State.Idx[2] = NewIdx[2];
-        State.Idx[3] = NewIdx[3];
-        std::memcpy(State.PrevPos, Pos, sizeof(State.PrevPos));
-        ++State.Counter;
+        state.idx[0] = newIdx[0];
+        state.idx[1] = newIdx[1];
+        state.idx[2] = newIdx[2];
+        state.idx[3] = newIdx[3];
+        std::memcpy(state.prevPos, pos, sizeof(state.prevPos));
+        ++state.counter;
     }
     #pragma float_control(pop)
 
     // Inline in FUN_06205720 and FUN_06206020, identical in both: flag 2 -> centre vertex
-    // ((Pos + PrevPos) * 0.5, colour, U = V = 0.5) and eight triangles; else two quads.
+    // ((Pos + prevPos) * 0.5, colour, U = V = 0.5) and eight triangles; else two quads.
     #pragma float_control(except, on, push)
-    void FLBeamAppearance::JoinRing(const FBeamRingState& State, const float* Pos,
-                                    unsigned long Diffuse, const unsigned short* NewIdx)
+    void CFLBeamAppearance::JoinRing(const BeamRingState& state, const float* pos,
+                                    unsigned long diffuse, const unsigned short* newIdx)
     {
-        if ((State.Node->Descriptor_->Flags & kAppFlagQuadTexture) == kAppFlagQuadTexture)
+        if ((state.node->m_Descriptor->m_Flags & APP_FLAG_QUAD_TEXTURE) == APP_FLAG_QUAD_TEXTURE)
         {
-            float Middle[3];
-            BeamAdd(Middle, Pos, State.PrevPos);
-            const float Half = 0.5f;
-            const double Z = (double)Middle[2] * Half;
-            StoreAlchemyFpuFloat(Middle[2], Z);
-            const double Y = (double)Middle[1] * Half;
-            StoreAlchemyFpuFloat(Middle[1], Y);
-            const double X = (double)Middle[0] * Half;
-            StoreAlchemyFpuFloat(Middle[0], X);
-            const unsigned short Mid = StoreBeamConvertedVertex(Middle, Diffuse, Half, Half);
-            StoreBeamTriangle(State.Idx[0], State.Idx[1], Mid);
-            StoreBeamTriangle(State.Idx[1], NewIdx[1], Mid);
-            StoreBeamTriangle(NewIdx[1], NewIdx[0], Mid);
-            StoreBeamTriangle(NewIdx[0], State.Idx[0], Mid);
-            StoreBeamTriangle(State.Idx[2], State.Idx[3], Mid);
-            StoreBeamTriangle(State.Idx[3], NewIdx[3], Mid);
-            StoreBeamTriangle(NewIdx[3], NewIdx[2], Mid);
-            StoreBeamTriangle(NewIdx[2], State.Idx[2], Mid);
+            float middle[3];
+            BeamAdd(middle, pos, state.prevPos);
+            const float half = 0.5f;
+            const double z = (double)middle[2] * half;
+            StoreAlchemyFpuFloat(middle[2], z);
+            const double y = (double)middle[1] * half;
+            StoreAlchemyFpuFloat(middle[1], y);
+            const double x = (double)middle[0] * half;
+            StoreAlchemyFpuFloat(middle[0], x);
+            const unsigned short mid = StoreBeamConvertedVertex(middle, diffuse, half, half);
+            StoreBeamTriangle(state.idx[0], state.idx[1], mid);
+            StoreBeamTriangle(state.idx[1], newIdx[1], mid);
+            StoreBeamTriangle(newIdx[1], newIdx[0], mid);
+            StoreBeamTriangle(newIdx[0], state.idx[0], mid);
+            StoreBeamTriangle(state.idx[2], state.idx[3], mid);
+            StoreBeamTriangle(state.idx[3], newIdx[3], mid);
+            StoreBeamTriangle(newIdx[3], newIdx[2], mid);
+            StoreBeamTriangle(newIdx[2], state.idx[2], mid);
         }
         else
         {
-            StoreBeamQuad(State.Idx[0], State.Idx[1], NewIdx[0], NewIdx[1]);
-            StoreBeamQuad(State.Idx[2], State.Idx[3], NewIdx[2], NewIdx[3]);
+            StoreBeamQuad(state.idx[0], state.idx[1], newIdx[0], newIdx[1]);
+            StoreBeamQuad(state.idx[2], state.idx[3], newIdx[2], newIdx[3]);
         }
     }
     #pragma float_control(pop)
 
-    FxMeshAppearance::FxMeshAppearance(const char* PrimaryIid, const char* FactoryName)
-        : FGenericFxObjectBase(PrimaryIid, FactoryName), MeshPropertySet_(nullptr)
+    CFXMeshAppearance::CFXMeshAppearance(const char* primaryIID, const char* factoryName)
+        : CGenericFXObjectBase(primaryIID, factoryName), m_MeshPropertySet(nullptr)
     {
     }
 
-    FxMeshAppearance::~FxMeshAppearance()
+    CFXMeshAppearance::~CFXMeshAppearance()
     {
     }
 
     // FUN_06224b60: operator_new(0x90), outer vtable 0x0624df90 (cached at node+0xc0 in
-    // retail; the port reads it through MeshPropertySet_).
-    void FxMeshAppearance::CreatePropertySet()
+    // retail; the port reads it through m_MeshPropertySet).
+    void CFXMeshAppearance::CreatePropertySet()
     {
-        FFxMeshAppearancePropertySet* const Set = new FFxMeshAppearancePropertySet();
-        AdoptPropertySet(Set);
-        MeshPropertySet_ = Set;
+        CFXMeshAppearancePropertySet* const set = new CFXMeshAppearancePropertySet();
+        AdoptPropertySet(set);
+        m_MeshPropertySet = set;
     }
 
     // LAB_06227230: the meshes draw themselves; nothing goes into a batched buffer.
-    GENRESULT DACOM_API FxMeshAppearance::GetQueuedVertCount(unsigned long* Out)
+    Genresult DACOM_API CFXMeshAppearance::GetQueuedVertCount(unsigned long* out)
     {
-        *Out = 0;
+        *out = 0;
         return GR_OK;
     }
 
     // LAB_06227240: 0, as the vertex count.
-    GENRESULT DACOM_API FxMeshAppearance::GetQueuedIndexCount(unsigned long* Out)
+    Genresult DACOM_API CFXMeshAppearance::GetQueuedIndexCount(unsigned long* out)
     {
-        *Out = 0;
+        *out = 0;
         return GR_OK;
     }
 
     // FUN_06224a90: as basic's clone, with the set cache at +0xc0.
-    GENRESULT DACOM_API FxMeshAppearance::CloneNode(IDAComponent** Out)
+    Genresult DACOM_API CFXMeshAppearance::CloneNode(IDAComponent** out)
     {
-        FxMeshAppearance* const Node = new FxMeshAppearance(PrimaryIid_, FactoryName_);
-        Node->InitAppearanceFromArchetype(this);
-        Node->MeshPropertySet_ = MeshPropertySet_;
-        *Out = Node;
+        CFXMeshAppearance* const node = new CFXMeshAppearance(m_PrimaryIID, m_FactoryName);
+        node->InitAppearanceFromArchetype(this);
+        node->m_MeshPropertySet = m_MeshPropertySet;
+        *out = node;
         return GR_OK;
     }
 
     // FUN_06225000: list order, point spheres, then the node transform even if empty.
-    GENRESULT DACOM_API FxMeshAppearance::GetBoundingSphere(float* OutSphere)
+    Genresult DACOM_API CFXMeshAppearance::GetBoundingSphere(float* outSphere)
     {
-        unsigned long Count = 0;
-        FPooledParticle* Particle = InstanceListHead_;
-        while (Particle != nullptr)
+        unsigned long count = 0;
+        PooledParticle* particle = m_InstanceListHead;
+        while (particle != nullptr)
         {
-            if (Count == 0)
+            if (count == 0)
             {
                 // The radius is written before the Z word is read.
-                OutSphere[0] = Particle->Pos.x;
-                OutSphere[1] = Particle->Pos.y;
-                OutSphere[3] = 0.0f;
-                OutSphere[2] = Particle->Pos.z;
+                outSphere[0] = particle->pos.x;
+                outSphere[1] = particle->pos.y;
+                outSphere[3] = 0.0f;
+                outSphere[2] = particle->pos.z;
             }
             else
             {
-                float Center[3];
-                std::memcpy(Center, &Particle->Pos.x, sizeof(Center));
-                MergeMeshBoundsPoint(OutSphere, Center);
+                float center[3];
+                std::memcpy(center, &particle->pos.x, sizeof(center));
+                MergeMeshBoundsPoint(outSphere, center);
             }
-            Particle = Particle->Next;
-            ++Count;
+            particle = particle->next;
+            ++count;
         }
-        if (G_3DMath == nullptr)
-            G_3DMath = Create3DMath();
-        Vector WorldCenter;
-        G_3DMath->TransformXform(WorldCenter, NodeWorldXform_,
-                                *reinterpret_cast<const Vector*>(OutSphere));
-        std::memcpy(OutSphere, &WorldCenter, sizeof(WorldCenter));
-        return Count == 0 ? GR_GENERIC : GR_OK;
+        if (g_G3DMath == nullptr)
+            g_G3DMath = Create3DMath();
+        Vector worldCenter;
+        g_G3DMath->TransformXform(worldCenter, m_NodeWorldXform,
+                                *reinterpret_cast<const Vector*>(outSphere));
+        std::memcpy(outSphere, &worldCenter, sizeof(worldCenter));
+        return count == 0 ? GR_GENERIC : GR_OK;
     }
 
-    // ---- FFxMeshAppearancePropertySet's slots (inner 0x0624dff0; +0x3c is FUN_06244330
-    // itself, inherited from FFxAppearancePropertySet) ----
+    // ---- CFXMeshAppearancePropertySet's slots (inner 0x0624dff0; +0x3c is FUN_06244330
+    // itself, inherited from CFXAppearancePropertySet) ----
 
     // FUN_06226b80: the byte as stored.
-    GENRESULT DACOM_API FFxMeshAppearancePropertySet::GetPropBool(unsigned long Hash,
-                                                                  unsigned char* Out)
+    Genresult DACOM_API CFXMeshAppearancePropertySet::GetPropBool(unsigned long hash,
+                                                                  unsigned char* out)
     {
-        if (Hash != kMeshUseParticleTransformHash)
+        if (hash != MESH_USE_PARTICLE_TRANSFORM_HASH)
             return GR_ALE_CREATE_FAIL;
-        *Out = bUseParticleTransform;
+        *out = m_UseParticleTransform;
         return GR_OK;
     }
 
     // FUN_06226bb0: stored as passed (not normalised to 0/1).
-    GENRESULT DACOM_API FFxMeshAppearancePropertySet::SetPropBool(unsigned long Hash,
-                                                                  unsigned char Value)
+    Genresult DACOM_API CFXMeshAppearancePropertySet::SetPropBool(unsigned long hash,
+                                                                  unsigned char value)
     {
-        if (Hash != kMeshUseParticleTransformHash)
+        if (hash != MESH_USE_PARTICLE_TRANSFORM_HASH)
             return GR_ALE_CREATE_FAIL;
-        bUseParticleTransform = Value;
+        m_UseParticleTransform = value;
         return GR_OK;
     }
 
-    // FUN_06226be0 / FUN_06226c10: MeshId.
-    GENRESULT DACOM_API FFxMeshAppearancePropertySet::GetPropInt(unsigned long Hash,
-                                                                 unsigned long* Out)
+    // FUN_06226be0 / FUN_06226c10: m_MeshID.
+    Genresult DACOM_API CFXMeshAppearancePropertySet::GetPropInt(unsigned long hash,
+                                                                 unsigned long* out)
     {
-        if (Hash != kMeshIdHash)
+        if (hash != MESH_ID_HASH)
             return GR_ALE_CREATE_FAIL;
-        *Out = MeshId;
+        *out = m_MeshID;
         return GR_OK;
     }
 
-    GENRESULT DACOM_API FFxMeshAppearancePropertySet::SetPropInt(unsigned long Hash,
-                                                                 unsigned long Value)
+    Genresult DACOM_API CFXMeshAppearancePropertySet::SetPropInt(unsigned long hash,
+                                                                 unsigned long value)
     {
-        if (Hash != kMeshIdHash)
+        if (hash != MESH_ID_HASH)
             return GR_ALE_CREATE_FAIL;
-        MeshId = Value;
+        m_MeshID = value;
         return GR_OK;
     }
 
     // FUN_06226cf0; else FUN_0623f9a0.
-    GENRESULT DACOM_API FFxMeshAppearancePropertySet::GetPropName(unsigned long Hash,
-                                                                  const char** Out)
+    Genresult DACOM_API CFXMeshAppearancePropertySet::GetPropName(unsigned long hash,
+                                                                  const char** out)
     {
-        if (Hash != kMeshNameHash)
-            return FFxNodePropertySet::GetPropName(Hash, Out);
-        *Out = MeshName.Buffer;
+        if (hash != MESH_NAME_HASH)
+            return CFXNodePropertySet::GetPropName(hash, out);
+        *out = m_MeshName.m_Buffer;
         return GR_OK;
     }
 
     // FUN_06226d20; else FUN_0623f9e0.
-    GENRESULT DACOM_API FFxMeshAppearancePropertySet::SetPropName(unsigned long Hash,
-                                                                  const char* Text)
+    Genresult DACOM_API CFXMeshAppearancePropertySet::SetPropName(unsigned long hash,
+                                                                  const char* text)
     {
-        if (Hash != kMeshNameHash)
-            return FFxNodePropertySet::SetPropName(Hash, Text);
-        MeshName.Assign(Text);
+        if (hash != MESH_NAME_HASH)
+            return CFXNodePropertySet::SetPropName(hash, text);
+        m_MeshName.Assign(text);
         return GR_OK;
     }
 
     // FUN_06226b40; else FUN_0623fb50.
-    GENRESULT DACOM_API FFxMeshAppearancePropertySet::GetPropTransform(unsigned long Hash,
-                                                                       IAnimatedTransform** Out)
+    Genresult DACOM_API CFXMeshAppearancePropertySet::GetPropTransform(unsigned long hash,
+                                                                       IAnimatedTransform** out)
     {
-        if (Hash != kMeshParticleTransformHash)
-            return FFxNodePropertySet::GetPropTransform(Hash, Out);
-        *Out = ParticleTransform;
-        (*Out)->AddRef();
+        if (hash != MESH_PARTICLE_TRANSFORM_HASH)
+            return CFXNodePropertySet::GetPropTransform(hash, out);
+        *out = m_ParticleTransform;
+        (*out)->AddRef();
         return GR_OK;
     }
 
     // FUN_06226e10: FUN_06244320, then the table 0x06256298 unless it returned non-zero.
-    int DACOM_API FFxMeshAppearancePropertySet::EnumerateProps(FNodePropertyRowCallback Callback,
-                                                               void* Context)
+    int DACOM_API CFXMeshAppearancePropertySet::EnumerateProps(NodePropertyRowCallback callback,
+                                                               void* context)
     {
-        const int Result = FFxNodePropertySet::EnumerateProps(Callback, Context);
-        if (Result != 0)
-            return Result;
-        return WalkPropertyRows(kMeshPropertyRows, Callback, Context);
+        const int result = CFXNodePropertySet::EnumerateProps(callback, context);
+        if (result != 0)
+            return result;
+        return WalkPropertyRows(g_MeshPropertyRows, callback, context);
     }
 
     // FUN_06224c20: (this, Six, Age, Duration),
     // always returns 0. Reached through vtable 0x0624dd90 +0x68 and the this+0xc adjustor
     // thunk FUN_06227330.
-    GENRESULT DACOM_API FxMeshAppearance::EmitOne(const float* Six, float Age,
-                                                  float Duration)
+    Genresult DACOM_API CFXMeshAppearance::EmitOne(const float* six, float age,
+                                                  float duration)
     {
         // A full mesh pool (DAT_06257a58 == 0) first gives up its oldest particle through
         // its owner (FUN_06224fd0 -> FUN_062257f0; the mesh cleanup is FreePoolItem's mesh
         // branch).
-        if (G_PoolMesh.FreeCount == 0)
+        if (g_PoolMesh.freeCount == 0)
         {
-            FPooledParticle* const Oldest = ParticleFromUsedLink(&G_PoolMesh, G_PoolMesh.UsedHead);
-            FxMeshAppearance* const Owner = static_cast<FxMeshAppearance*>(
-                Oldest->Appearance);
-            UnlinkParticleNode(&Owner->InstanceListHead_, &Owner->InstanceListTail_, Oldest);
-            if (Owner->LiveInstanceCount_ != 0)
-                --Owner->LiveInstanceCount_;
-            ReleaseAppearancePoolItem(&G_PoolMesh, Oldest);
+            PooledParticle* const oldest = ParticleFromUsedLink(&g_PoolMesh, g_PoolMesh.usedHead);
+            CFXMeshAppearance* const owner = static_cast<CFXMeshAppearance*>(
+                oldest->appearance);
+            UnlinkParticleNode(&owner->m_InstanceListHead, &owner->m_InstanceListTail, oldest);
+            if (owner->m_LiveInstanceCount != 0)
+                --owner->m_LiveInstanceCount;
+            ReleaseAppearancePoolItem(&g_PoolMesh, oldest);
         }
 
         // The factory's out-param, released on every exit.
-        IFxMesh* Mesh = nullptr;
+        IFxMesh* mesh = nullptr;
 
         // No bound factory (DAT_06257b9c): nothing emitted.
-        if (G_FxMeshFactory == nullptr)
+        if (g_FXMeshFactory == nullptr)
             return GR_OK;
 
-        Transform* World12 = nullptr;
-        GetNodeTransform(0, &World12);
+        Transform* world12 = nullptr;
+        GetNodeTransform(0, &world12);
 
         // Both halves of Six are transformed as points (math engine DAT_06257a6c) -- the
         // velocity picks up the translation too, as in retail.
-        I3DMathEngine* const Math = Acquire3DMath();
-        float WorldSix[6];
-        Math->TransformXform(*reinterpret_cast<Vector*>(&WorldSix[0]),
-                             *World12,
-                             *reinterpret_cast<const Vector*>(&Six[0])); // +0x28
-        Math->TransformXform(*reinterpret_cast<Vector*>(&WorldSix[3]),
-                             *World12,
-                             *reinterpret_cast<const Vector*>(&Six[3])); // +0x28
+        CI3DMathEngine* const math = Acquire3DMath();
+        float worldSix[6];
+        math->TransformXform(*reinterpret_cast<Vector*>(&worldSix[0]),
+                             *world12,
+                             *reinterpret_cast<const Vector*>(&six[0])); // +0x28
+        math->TransformXform(*reinterpret_cast<Vector*>(&worldSix[3]),
+                             *world12,
+                             *reinterpret_cast<const Vector*>(&six[3])); // +0x28
 
-        // IFxMeshFactory slot 3 with the set's MeshId (+0x60) and MeshName buffer (+0x74,
+        // IFxMeshFactory slot 3 with the set's m_MeshID (+0x60) and m_MeshName buffer (+0x74,
         // never null: assigned "" at construction). The only callee, freelancer.exe
         // FUN_004f6810, reads neither argument.
-        FFxMeshAppearancePropertySet* const Set = MeshProps();
-        void* const MeshIdArg = reinterpret_cast<void*>((std::uintptr_t)Set->MeshId);
-        void* const MeshNameArg = Set->MeshName.Buffer;
-        IFxMeshFactory* const Factory = G_FxMeshFactory;
-        if (Factory->CreateMesh(MeshIdArg, MeshNameArg, WorldSix, &Mesh) != 0)
+        CFXMeshAppearancePropertySet* const set = MeshProps();
+        void* const meshIDArg = reinterpret_cast<void*>((std::uintptr_t)set->m_MeshID);
+        void* const meshNameArg = set->m_MeshName.m_Buffer;
+        IFxMeshFactory* const factory = g_FXMeshFactory;
+        if (factory->CreateMesh(meshIDArg, meshNameArg, worldSix, &mesh) != 0)
         {
-            if (Mesh != nullptr)
-                Mesh->Release();
+            if (mesh != nullptr)
+                mesh->Release();
             return GR_OK;
         }
 
@@ -4307,118 +4307,118 @@ namespace AlchemyImpl
         // animated transform at Age / Duration, into IFxMesh slot 3. The transform is always
         // present (built by FUN_06224710, filled in place by the .ale reader), so retail
         // tests only the byte.
-        if (Set->bUseParticleTransform != 0)
+        if (set->m_UseParticleTransform != 0)
         {
-            Transform Anim = { Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
+            Transform anim = { Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
                                { 0.0f, 0.0f, 0.0f } };
             {
-                const float Phase = Age / Duration;
-                Set->ParticleTransform->Evaluate(AppearanceOuterTime_, Phase, &Anim);
+                const float phase = age / duration;
+                set->m_ParticleTransform->Evaluate(m_AppearanceOuterTime, phase, &anim);
             }
-            const Transform T = { Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
-                                  { Six[0], Six[1], Six[2] } };
-            Transform A;
-            Math->MulTransform(A,
-                               *World12,
-                               T); // +0x1C
-            Transform B;
-            Math->MulTransform(B,
-                               A,
-                               Anim); // +0x1C
-            Mesh->SetTransform(&B);
+            const Transform t = { Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
+                                  { six[0], six[1], six[2] } };
+            Transform a;
+            math->MulTransform(a,
+                               *world12,
+                               t); // +0x1C
+            Transform b;
+            math->MulTransform(b,
+                               a,
+                               anim); // +0x1C
+            mesh->SetTransform(&b);
         }
 
         // A counted local copy, released by FUN_06225940.
-        IFxMesh* const LocalMesh = Mesh;
-        if (LocalMesh != nullptr)
-            LocalMesh->AddRef();
+        IFxMesh* const localMesh = mesh;
+        if (localMesh != nullptr)
+            localMesh->AddRef();
 
-        FPooledParticle* const Particle = static_cast<FPooledParticle*>(AllocPoolItem(&G_PoolMesh));
-        if (Particle != nullptr)
+        PooledParticle* const particle = static_cast<PooledParticle*>(AllocPoolItem(&g_PoolMesh));
+        if (particle != nullptr)
         {
             // The caller's Six (not the transformed copy); the mesh through FUN_062257b0
             // (AddRef, no Release of the old).
-            Particle->Pos = {Six[0], Six[1], Six[2]};
-            Particle->Vel = {Six[3], Six[4], Six[5]};
-            Particle->Appearance = this;
-            Particle->Duration = Duration;
-            Particle->Age = Age;
-            FPooledMeshParticle* const MeshParticle = reinterpret_cast<FPooledMeshParticle*>(Particle);
-            AssignComPtr(reinterpret_cast<IDAComponent**>(&MeshParticle->Mesh), LocalMesh);
-            Particle->InvDuration = 1.0f / Particle->Duration;
+            particle->pos = {six[0], six[1], six[2]};
+            particle->vel = {six[3], six[4], six[5]};
+            particle->appearance = this;
+            particle->duration = duration;
+            particle->age = age;
+            PooledMeshParticle* const meshParticle = reinterpret_cast<PooledMeshParticle*>(particle);
+            AssignComPtr(reinterpret_cast<IDAComponent**>(&meshParticle->mesh), localMesh);
+            particle->invDuration = 1.0f / particle->duration;
         }
 
         // FUN_06226690 appends the item to this+0xb4 -- a null item included, which faults
-        // on its first store as retail does. LiveInstanceCount_ is the port's count.
-        AppendParticleNode(&InstanceListHead_, &InstanceListTail_, Particle);
-        ++LiveInstanceCount_;
+        // on its first store as retail does. m_LiveInstanceCount is the port's count.
+        AppendParticleNode(&m_InstanceListHead, &m_InstanceListTail, particle);
+        ++m_LiveInstanceCount;
 
-        if (LocalMesh != nullptr)
-            LocalMesh->Release();
+        if (localMesh != nullptr)
+            localMesh->Release();
 
-        if (Mesh != nullptr)
-            Mesh->Release();
+        if (mesh != nullptr)
+            mesh->Release();
         return GR_OK;
     }
 
     // FUN_06225470 (mesh node vtable 0x0624dd90 +0xC; outer +0x14). Dead fields are erased
     // from the array (FUN_06226600). Live particles (Age <= Life or unordered) move and
     // tick their IFxMesh (slot 5, Dt); dead ones go through FUN_062257f0. Retail keeps no
-    // count on this list; LiveInstanceCount_ is the port's. Last, the bounds (FUN_06225000)
+    // count on this list; m_LiveInstanceCount is the port's. Last, the bounds (FUN_06225000)
     // are computed into an unused local, kept for their math-engine side effects.
-    GENRESULT DACOM_API FxMeshAppearance::UpdateNode(float Dt)
+    Genresult DACOM_API CFXMeshAppearance::UpdateNode(float dt)
     {
-        Age_ += Dt;
-        if (EmitterRefCount_ == 0 && InstanceListHead_ == nullptr)
-            NodeFlags_ |= kNodeFlagLifetimeOver;
-        IDAComponent** Field = AssociatedFields_;
-        IDAComponent** FieldEnd = AssociatedFields_ + FieldCount_;
-        while (Field != FieldEnd)
+        m_Age += dt;
+        if (m_EmitterRefCount == 0 && m_InstanceListHead == nullptr)
+            m_NodeFlags |= NODE_FLAG_LIFETIME_OVER;
+        IDAComponent** field = m_AssociatedFields;
+        IDAComponent** fieldEnd = m_AssociatedFields + m_FieldCount;
+        while (field != fieldEnd)
         {
-            if ((unsigned char)AsFxNode(*Field)->IsNodeDead() != 0)
+            if ((unsigned char)AsFXNode(*field)->IsNodeDead() != 0)
             {
-                Field = EraseAssociatedField(Field);
-                FieldEnd = AssociatedFields_ + FieldCount_;
+                field = EraseAssociatedField(field);
+                fieldEnd = m_AssociatedFields + m_FieldCount;
                 continue;
             }
-            AsFxNode(*Field)->BeginField(static_cast<IGenericFx*>(this));
-            FPooledParticle* FieldParticle = InstanceListHead_;
-            while (FieldParticle != nullptr)
+            AsFXNode(*field)->BeginField(static_cast<IGenericFx*>(this));
+            PooledParticle* fieldParticle = m_InstanceListHead;
+            while (fieldParticle != nullptr)
             {
-                AsFxNode(*Field)->ApplyFieldToVel(&FieldParticle->Pos.x, &FieldParticle->Age);
-                FieldParticle = FieldParticle->Next;
+                AsFXNode(*field)->ApplyFieldToVel(&fieldParticle->pos.x, &fieldParticle->age);
+                fieldParticle = fieldParticle->next;
             }
-            AsFxNode(*Field)->EndField();
-            ++Field;
+            AsFXNode(*field)->EndField();
+            ++field;
         }
 
-        const unsigned long DtBits = BitCast<unsigned long>(Dt);
-        FPooledParticle* Particle = InstanceListHead_;
-        while (Particle != nullptr)
+        const unsigned long dtBits = BitCast<unsigned long>(dt);
+        PooledParticle* particle = m_InstanceListHead;
+        while (particle != nullptr)
         {
-            Particle->Age += Dt;
-            if (!IsMeshParticleExpired(*Particle))
+            particle->age += dt;
+            if (!IsMeshParticleExpired(*particle))
             {
-                float Step[3];
-                MeshParticleStep(*Particle, Dt, Step);
-                Particle->Pos.x += Step[0];
-                Particle->Pos.y += Step[1];
-                Particle->Pos.z += Step[2];
-                IFxMesh* const ParticleMesh = reinterpret_cast<FPooledMeshParticle*>(Particle)->Mesh;
-                ParticleMesh->Update(reinterpret_cast<void*>((std::uintptr_t)DtBits));
-                Particle = Particle->Next;
+                float step[3];
+                MeshParticleStep(*particle, dt, step);
+                particle->pos.x += step[0];
+                particle->pos.y += step[1];
+                particle->pos.z += step[2];
+                IFxMesh* const particleMesh = reinterpret_cast<PooledMeshParticle*>(particle)->mesh;
+                particleMesh->Update(reinterpret_cast<void*>((std::uintptr_t)dtBits));
+                particle = particle->next;
             }
             else
             {
-                FPooledParticle* const Next = Particle->Next;
-                UnlinkParticleNode(&InstanceListHead_, &InstanceListTail_, Particle);
-                --LiveInstanceCount_;
-                ReleaseAppearancePoolItem(&G_PoolMesh, Particle);
-                Particle = Next;
+                PooledParticle* const next = particle->next;
+                UnlinkParticleNode(&m_InstanceListHead, &m_InstanceListTail, particle);
+                --m_LiveInstanceCount;
+                ReleaseAppearancePoolItem(&g_PoolMesh, particle);
+                particle = next;
             }
         }
-        float Bounds[4];
-        GetBoundingSphere(Bounds);
+        float bounds[4];
+        GetBoundingSphere(bounds);
         return GR_OK;
     }
 
@@ -4428,203 +4428,203 @@ namespace AlchemyImpl
     //   MeshApp_UseParticleTransform the spawn's World * T * Anim, else the mesh's own
     //   transform (slot 4) with the translation replaced by the world position; both into
     //   mesh slot 3.
-    GENRESULT DACOM_API FxMeshAppearance::ComposeNodeTransform(void* Unused, const Transform* Parent)
+    Genresult DACOM_API CFXMeshAppearance::ComposeNodeTransform(void* unused, const Transform* parent)
     {
-        const GENRESULT Result = FGenericFxObjectBase::ComposeNodeTransform(Unused, Parent);
-        if (Result != GR_OK)
-            return Result;
+        const Genresult result = CGenericFXObjectBase::ComposeNodeTransform(unused, parent);
+        if (result != GR_OK)
+            return result;
 
-        Transform* World = nullptr;
-        GetNodeTransform(0, &World);
+        Transform* world = nullptr;
+        GetNodeTransform(0, &world);
 
-        FPooledParticle* Item = InstanceListHead_;
-        while (Item != nullptr)
+        PooledParticle* item = m_InstanceListHead;
+        while (item != nullptr)
         {
-            IFxMesh* const Mesh = reinterpret_cast<FPooledMeshParticle*>(Item)->Mesh;
-            if (Mesh != nullptr)
+            IFxMesh* const mesh = reinterpret_cast<PooledMeshParticle*>(item)->mesh;
+            if (mesh != nullptr)
             {
-                I3DMathEngine* const Math = Acquire3DMath();
-                FFxMeshAppearancePropertySet* const Set = MeshProps();
-                if (Set->bUseParticleTransform != 0)
+                CI3DMathEngine* const math = Acquire3DMath();
+                CFXMeshAppearancePropertySet* const set = MeshProps();
+                if (set->m_UseParticleTransform != 0)
                 {
-                    Transform Anim = { Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
+                    Transform anim = { Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
                                        { 0.0f, 0.0f, 0.0f } };
                     {
-                        const float Phase = Item->Age / Item->Duration;
-                        Set->ParticleTransform->Evaluate(AppearanceOuterTime_, Phase, &Anim);
+                        const float phase = item->age / item->duration;
+                        set->m_ParticleTransform->Evaluate(m_AppearanceOuterTime, phase, &anim);
                     }
-                    const Transform T = { Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
-                                          { Item->Pos.x, Item->Pos.y, Item->Pos.z } };
-                    Transform X;
-                    Math->MulTransform(X,
-                                       *World,
-                                       T); // +0x1C
-                    Transform Y;
-                    Math->MulTransform(Y,
-                                       X,
-                                       Anim); // +0x1C
-                    Mesh->SetTransform(&Y);
+                    const Transform t = { Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
+                                          { item->pos.x, item->pos.y, item->pos.z } };
+                    Transform x;
+                    math->MulTransform(x,
+                                       *world,
+                                       t); // +0x1C
+                    Transform y;
+                    math->MulTransform(y,
+                                       x,
+                                       anim); // +0x1C
+                    mesh->SetTransform(&y);
                 }
                 else
                 {
-                    Transform M;
-                    M = *Mesh->GetTransform();
-                    Vector WorldPos;
-                    Math->TransformXform(WorldPos,
-                                         *World,
-                                         Item->Pos); // +0x28
-                    M.Translation = WorldPos;
-                    Mesh->SetTransform(&M);
+                    Transform m;
+                    m = *mesh->GetTransform();
+                    Vector worldPos;
+                    math->TransformXform(worldPos,
+                                         *world,
+                                         item->pos); // +0x28
+                    m.translation = worldPos;
+                    mesh->SetTransform(&m);
                 }
             }
-            Item = Item->Next;
+            item = item->next;
         }
-        return Result;
+        return result;
     }
 
     // FUN_062256a0, reached through the outer +0x18
     // thunk FUN_06226ea0: IFxMesh slot 6 per instance with DAT_06257908, the draw walk's
     // camera cookie; no null check on the mesh (an item is linked only after the factory
     // handed one out).
-    GENRESULT DACOM_API FxMeshAppearance::DrawOrEnqueue()
+    Genresult DACOM_API CFXMeshAppearance::DrawOrEnqueue()
     {
-        FPooledParticle* Item = InstanceListHead_;
-        while (Item != nullptr)
+        PooledParticle* item = m_InstanceListHead;
+        while (item != nullptr)
         {
-            IFxMesh* const Mesh = reinterpret_cast<FPooledMeshParticle*>(Item)->Mesh;
-            Mesh->Render(reinterpret_cast<void*>((std::uintptr_t)G_DrawCookie));
-            Item = Item->Next;
+            IFxMesh* const mesh = reinterpret_cast<PooledMeshParticle*>(item)->mesh;
+            mesh->Render(reinterpret_cast<void*>((std::uintptr_t)g_DrawCookie));
+            item = item->next;
         }
         return GR_OK;
     }
 
-    FxParticleAppearance::FxParticleAppearance(const char* PrimaryIid, const char* FactoryName)
-        : FGenericFxObjectBase(PrimaryIid, FactoryName), ParticlePropertySet_(nullptr)
+    CFXParticleAppearance::CFXParticleAppearance(const char* primaryIID, const char* factoryName)
+        : CGenericFXObjectBase(primaryIID, factoryName), m_ParticlePropertySet(nullptr)
     {
     }
 
-    FxParticleAppearance::~FxParticleAppearance()
+    CFXParticleAppearance::~CFXParticleAppearance()
     {
     }
 
     // FUN_0622f550: operator_new(0xa8) (cached at node+0xc0).
-    void FxParticleAppearance::CreatePropertySet()
+    void CFXParticleAppearance::CreatePropertySet()
     {
-        AdoptPropertySet(new FFxParticleAppearancePropertySet());
+        AdoptPropertySet(new CFXParticleAppearancePropertySet());
     }
 
-    void FxParticleAppearance::OnPropertySetChanged()
+    void CFXParticleAppearance::OnPropertySetChanged()
     {
-        ParticlePropertySet_ = static_cast<FFxParticleAppearancePropertySet*>(PropertySet_);
+        m_ParticlePropertySet = static_cast<CFXParticleAppearancePropertySet*>(m_PropertySet);
     }
 
     // LAB_06232170: the records draw through their child effects; nothing goes into a
     // batched buffer.
-    GENRESULT DACOM_API FxParticleAppearance::GetQueuedVertCount(unsigned long* Out)
+    Genresult DACOM_API CFXParticleAppearance::GetQueuedVertCount(unsigned long* out)
     {
-        *Out = 0;
+        *out = 0;
         return GR_OK;
     }
 
     // LAB_06232180: 0, as the vertex count.
-    GENRESULT DACOM_API FxParticleAppearance::GetQueuedIndexCount(unsigned long* Out)
+    Genresult DACOM_API CFXParticleAppearance::GetQueuedIndexCount(unsigned long* out)
     {
-        *Out = 0;
+        *out = 0;
         return GR_OK;
     }
 
     // FUN_0622f480: as basic's clone, with the set cache at +0xc0.
-    GENRESULT DACOM_API FxParticleAppearance::CloneNode(IDAComponent** Out)
+    Genresult DACOM_API CFXParticleAppearance::CloneNode(IDAComponent** out)
     {
-        FxParticleAppearance* const Node = new (std::nothrow) FxParticleAppearance(PrimaryIid_, FactoryName_);
-        Node->InitAppearanceFromArchetype(this);
-        Node->ParticlePropertySet_ = ParticlePropertySet_;
-        *Out = Node;
+        CFXParticleAppearance* const node = new (std::nothrow) CFXParticleAppearance(m_PrimaryIID, m_FactoryName);
+        node->InitAppearanceFromArchetype(this);
+        node->m_ParticlePropertySet = m_ParticlePropertySet;
+        *out = node;
         return GR_OK;
     }
 
     // FUN_06231930: UseDynamicRotation bit 0, SmoothRotation bit 1 of +0xa0.
-    GENRESULT DACOM_API FFxParticleAppearancePropertySet::GetPropBool(unsigned long Hash,
-                                                                      unsigned char* Out)
+    Genresult DACOM_API CFXParticleAppearancePropertySet::GetPropBool(unsigned long hash,
+                                                                      unsigned char* out)
     {
-        if (Hash == kParticleUseDynamicRotationHash)
+        if (hash == PARTICLE_USE_DYNAMIC_ROTATION_HASH)
         {
-            *Out = (unsigned char)(Flags & kParticleFlagUseDynamicRotation);
+            *out = (unsigned char)(m_Flags & PARTICLE_FLAG_USE_DYNAMIC_ROTATION);
             return GR_OK;
         }
-        if (Hash == kParticleSmoothRotationHash)
+        if (hash == PARTICLE_SMOOTH_ROTATION_HASH)
         {
-            *Out = (unsigned char)((Flags >> 1) & 1);
+            *out = (unsigned char)((m_Flags >> 1) & 1);
             return GR_OK;
         }
         return GR_ALE_CREATE_FAIL;
     }
 
     // FUN_06231980.
-    GENRESULT DACOM_API FFxParticleAppearancePropertySet::SetPropBool(unsigned long Hash,
-                                                                      unsigned char Value)
+    Genresult DACOM_API CFXParticleAppearancePropertySet::SetPropBool(unsigned long hash,
+                                                                      unsigned char value)
     {
-        unsigned long Mask = 0;
-        if (Hash == kParticleUseDynamicRotationHash)
-            Mask = kParticleFlagUseDynamicRotation;
-        else if (Hash == kParticleSmoothRotationHash)
-            Mask = kParticleFlagSmoothRotation;
+        unsigned long mask = 0;
+        if (hash == PARTICLE_USE_DYNAMIC_ROTATION_HASH)
+            mask = PARTICLE_FLAG_USE_DYNAMIC_ROTATION;
+        else if (hash == PARTICLE_SMOOTH_ROTATION_HASH)
+            mask = PARTICLE_FLAG_SMOOTH_ROTATION;
         else
             return GR_ALE_CREATE_FAIL;
-        if (Value != 0)
-            Flags |= Mask;
+        if (value != 0)
+            m_Flags |= mask;
         else
-            Flags &= ~Mask;
+            m_Flags &= ~mask;
         return GR_OK;
     }
 
     // FUN_06231ad0; else FUN_0623f9a0.
-    GENRESULT DACOM_API FFxParticleAppearancePropertySet::GetPropName(unsigned long Hash,
-                                                                      const char** Out)
+    Genresult DACOM_API CFXParticleAppearancePropertySet::GetPropName(unsigned long hash,
+                                                                      const char** out)
     {
-        if (Hash == kParticleLifeNameHash)
+        if (hash == PARTICLE_LIFE_NAME_HASH)
         {
-            *Out = LifeName.Buffer;
+            *out = m_LifeName.m_Buffer;
             return GR_OK;
         }
-        if (Hash == kParticleDeathNameHash)
+        if (hash == PARTICLE_DEATH_NAME_HASH)
         {
-            *Out = DeathName.Buffer;
+            *out = m_DeathName.m_Buffer;
             return GR_OK;
         }
-        return FFxNodePropertySet::GetPropName(Hash, Out);
+        return CFXNodePropertySet::GetPropName(hash, out);
     }
 
     // FUN_06231b20; else FUN_0623f9e0.
-    GENRESULT DACOM_API FFxParticleAppearancePropertySet::SetPropName(unsigned long Hash,
-                                                                      const char* Text)
+    Genresult DACOM_API CFXParticleAppearancePropertySet::SetPropName(unsigned long hash,
+                                                                      const char* text)
     {
-        if (Hash == kParticleLifeNameHash)
+        if (hash == PARTICLE_LIFE_NAME_HASH)
         {
-            LifeName.Assign(Text);
+            m_LifeName.Assign(text);
             return GR_OK;
         }
-        if (Hash == kParticleDeathNameHash)
+        if (hash == PARTICLE_DEATH_NAME_HASH)
         {
-            DeathName.Assign(Text);
+            m_DeathName.Assign(text);
             return GR_OK;
         }
-        return FFxNodePropertySet::SetPropName(Hash, Text);
+        return CFXNodePropertySet::SetPropName(hash, text);
     }
 
-    // +0x3c is FUN_06244330 itself (FFxAppearancePropertySet's).
+    // +0x3c is FUN_06244330 itself (CFXAppearancePropertySet's).
 
     // FUN_06231cf0: FUN_06244320, then the table 0x06256780 unless it returned non-zero.
-    int DACOM_API FFxParticleAppearancePropertySet::EnumerateProps(
-        FNodePropertyRowCallback Callback, void* Context)
+    int DACOM_API CFXParticleAppearancePropertySet::EnumerateProps(
+        NodePropertyRowCallback callback, void* context)
     {
-        const int Result = FFxNodePropertySet::EnumerateProps(Callback, Context);
-        if (Result != 0)
-            return Result;
-        return WalkPropertyRows(kParticlePropertyRows, Callback, Context);
+        const int result = CFXNodePropertySet::EnumerateProps(callback, context);
+        if (result != 0)
+            return result;
+        return WalkPropertyRows(g_ParticlePropertyRows, callback, context);
     }
 
-    // ---- FxParticleAppearance ----
+    // ---- CFXParticleAppearance ----
     //
     // [node+0xc0] is the class's own property set (the 0xa8 object FUN_0622f550 builds and
     // FUN_0622f480 copies into every clone): +0x70/+0x74 the ParticleApp_LifeName
@@ -4635,97 +4635,97 @@ namespace AlchemyImpl
     // IFxEffectLibrary::CreateEffect([node+0x18], hash, &child).
     namespace
     {
-        FParticleAppRecord* AsParticleRecord(FPooledParticle* Record)
+        ParticleAppRecord* AsParticleRecord(PooledParticle* record)
         {
-            return reinterpret_cast<FParticleAppRecord*>(Record);
+            return reinterpret_cast<ParticleAppRecord*>(record);
         }
 
         // FUN_062306c0, used by SpawnParticle's Child and Held unwind scopes.
-        struct FParticleEffectReference
+        struct ParticleEffectReference
         {
-            FParticleEffectReference() : Value(nullptr), bReleaseOnDestruction(true) {}
-            explicit FParticleEffectReference(IFxEffect* Effect)
-                : Value(Effect), bReleaseOnDestruction(true)
+            ParticleEffectReference() : m_Value(nullptr), m_ReleaseOnDestruction(true) {}
+            explicit ParticleEffectReference(IFxEffect* effect)
+                : m_Value(effect), m_ReleaseOnDestruction(true)
             {
-                if (Value != nullptr)
-                    Value->AddRef();
+                if (m_Value != nullptr)
+                    m_Value->AddRef();
             }
-            ~FParticleEffectReference() noexcept(false)
+            ~ParticleEffectReference() noexcept(false)
             {
-                if (bReleaseOnDestruction)
+                if (m_ReleaseOnDestruction)
                     Reset();
             }
-            FParticleEffectReference(const FParticleEffectReference&) = delete;
-            FParticleEffectReference& operator=(const FParticleEffectReference&) = delete;
+            ParticleEffectReference(const ParticleEffectReference&) = delete;
+            ParticleEffectReference& operator=(const ParticleEffectReference&) = delete;
 
             void Reset()
             {
                 // SpawnParticle disarms its unwind state before the normal Release call.
-                bReleaseOnDestruction = false;
-                if (Value != nullptr)
+                m_ReleaseOnDestruction = false;
+                if (m_Value != nullptr)
                 {
-                    Value->Release();
-                    Value = nullptr;
+                    m_Value->Release();
+                    m_Value = nullptr;
                 }
             }
 
-            IFxEffect* Value;
-            bool bReleaseOnDestruction;
+            IFxEffect* m_Value;
+            bool m_ReleaseOnDestruction;
         };
 
-        I3DMathEngine* ParticleMath()
+        CI3DMathEngine* ParticleMath()
         {
-            I3DMathEngine* Math = Shared3DMath();
-            return Math;
+            CI3DMathEngine* math = Shared3DMath();
+            return math;
         }
 
         // FUN_062307f0: preserve aliased inputs until the service returns.
-        void MultiplyParticleQuaternions(Quaternion& Out, const Quaternion& A,
-            const Quaternion& B)
+        void MultiplyParticleQuaternions(Quaternion& out, const Quaternion& a,
+            const Quaternion& b)
         {
-            Quaternion Product;
-            ParticleMath()->MulQuat(Product, A, B);
-            Out = Product;
+            Quaternion product;
+            ParticleMath()->MulQuat(product, a, b);
+            out = product;
         }
 
 #pragma optimize("", off)
 #pragma float_control(except, on, push)
         // The Newton terms retain LengthSquared; only the integer seed sees its float store.
-        __declspec(noinline) double ParticleInverseSqrt(const double& LengthSquared)
+        __declspec(noinline) double ParticleInverseSqrt(const double& lengthSquared)
         {
-            const float RoundedLengthSquared = (float)LengthSquared;
-            const std::int32_t LengthBits = BitCast<std::int32_t>(RoundedLengthSquared);
-            const std::uint32_t GuessBits = 0x5f3759df -
-                (std::uint32_t)(LengthBits >> 1);
-            const float Guess = BitCast<float>(GuessBits);
-            const double GuessSquared = (double)Guess * Guess;
-            return (1.5 - ((GuessSquared * LengthSquared) * 0.5)) * Guess;
+            const float roundedLengthSquared = (float)lengthSquared;
+            const std::int32_t lengthBits = BitCast<std::int32_t>(roundedLengthSquared);
+            const std::uint32_t guessBits = 0x5f3759df -
+                (std::uint32_t)(lengthBits >> 1);
+            const float guess = BitCast<float>(guessBits);
+            const double guessSquared = (double)guess * guess;
+            return (1.5 - ((guessSquared * lengthSquared) * 0.5)) * guess;
         }
 
         // FUN_06230690 retains the complete XYZ sum through its square root.
-        __declspec(noinline) double ParticleAxisLength(const float* Axis)
+        __declspec(noinline) double ParticleAxisLength(const float* axis)
         {
-            const double Z = Axis[2];
-            const double Y = Axis[1];
-            const double X = Axis[0];
-            const double SquareX = X * X;
-            const double SquareY = Y * Y;
-            const double SumXy = SquareX + SquareY;
-            const double SquareZ = Z * Z;
-            const double LengthSquared = SumXy + SquareZ;
-            return ComputeAlchemyFpuSquareRoot(LengthSquared);
+            const double z = axis[2];
+            const double y = axis[1];
+            const double x = axis[0];
+            const double squareX = x * x;
+            const double squareY = y * y;
+            const double sumXy = squareX + squareY;
+            const double squareZ = z * z;
+            const double lengthSquared = sumXy + squareZ;
+            return ComputeAlchemyFpuSquareRoot(lengthSquared);
         }
 
         // FUN_06206c40 calculates all three Z/Y/X products before X/Y/Z stores.
-        __declspec(noinline) void ScaleParticleQuaternionVector(Quaternion& Out,
-            const float* Axis, const float& Scale)
+        __declspec(noinline) void ScaleParticleQuaternionVector(Quaternion& out,
+            const float* axis, const float& scale)
         {
-            const double Z = (double)Scale * Axis[2];
-            const double Y = (double)Scale * Axis[1];
-            const double X = (double)Scale * Axis[0];
-            StoreAlchemyFpuFloat(Out.x, X);
-            StoreAlchemyFpuFloat(Out.y, Y);
-            StoreAlchemyFpuFloat(Out.z, Z);
+            const double z = (double)scale * axis[2];
+            const double y = (double)scale * axis[1];
+            const double x = (double)scale * axis[0];
+            StoreAlchemyFpuFloat(out.x, x);
+            StoreAlchemyFpuFloat(out.y, y);
+            StoreAlchemyFpuFloat(out.z, z);
         }
 #pragma float_control(pop)
 #pragma optimize("", on)
@@ -4743,71 +4743,71 @@ namespace AlchemyImpl
         // component adds); the arithmetic is otherwise the same.
 #pragma optimize("", off)
 #pragma float_control(except, on, push)
-        __declspec(noinline) void MergeParticleSphere(float* Out, const float* Child,
-                                                       bool bInlineLength)
+        __declspec(noinline) void MergeParticleSphere(float* out, const float* child,
+                                                       bool inlineLength)
         {
             // FUN_06206c10 calculates Z/Y/X before the three X/Y/Z float stores.
-            const double DifferenceZ = (double)Child[2] - Out[2];
-            const double DifferenceY = (double)Child[1] - Out[1];
-            const double DifferenceX = (double)Child[0] - Out[0];
-            float D[3];
-            StoreAlchemyFpuFloat(D[0], DifferenceX);
-            StoreAlchemyFpuFloat(D[1], DifferenceY);
-            StoreAlchemyFpuFloat(D[2], DifferenceZ);
-            double LenSq;
-            if (bInlineLength)
+            const double differenceZ = (double)child[2] - out[2];
+            const double differenceY = (double)child[1] - out[1];
+            const double differenceX = (double)child[0] - out[0];
+            float d[3];
+            StoreAlchemyFpuFloat(d[0], differenceX);
+            StoreAlchemyFpuFloat(d[1], differenceY);
+            StoreAlchemyFpuFloat(d[2], differenceZ);
+            double lenSq;
+            if (inlineLength)
             {
-                const double SquareY = (double)D[1] * D[1];
-                const double SquareZ = (double)D[2] * D[2];
-                const double SumYz = SquareY + SquareZ;
-                const double SquareX = (double)D[0] * D[0];
-                const float RoundedLength = (float)(SumYz + SquareX);
-                LenSq = RoundedLength;
+                const double squareY = (double)d[1] * d[1];
+                const double squareZ = (double)d[2] * d[2];
+                const double sumYz = squareY + squareZ;
+                const double squareX = (double)d[0] * d[0];
+                const float roundedLength = (float)(sumYz + squareX);
+                lenSq = roundedLength;
             }
             else
             {
-                const double Z = D[2];
-                const double Y = D[1];
-                const double X = D[0];
-                const double SquareX = X * X;
-                const double SquareY = Y * Y;
-                const double SumXy = SquareX + SquareY;
-                const double SquareZ = Z * Z;
-                LenSq = SumXy + SquareZ;
+                const double z = d[2];
+                const double y = d[1];
+                const double x = d[0];
+                const double squareX = x * x;
+                const double squareY = y * y;
+                const double sumXy = squareX + squareY;
+                const double squareZ = z * z;
+                lenSq = sumXy + squareZ;
             }
-            const double Dist = ParticleInverseSqrt(LenSq) * LenSq;
-            const volatile float RoundedDist = (float)Dist;
+            const double dist = ParticleInverseSqrt(lenSq) * lenSq;
+            const volatile float roundedDist = (float)dist;
             // Containment only for an ordered less on the unrounded sum.
-            if (Dist + Out[3] < Child[3])
+            if (dist + out[3] < child[3])
             {
-                std::memcpy(Out, Child, 4 * sizeof(float));
+                std::memcpy(out, child, 4 * sizeof(float));
                 return;
             }
             // Returns only for an ordered less, using the stored distance.
-            if ((double)Child[3] + RoundedDist < Out[3])
+            if ((double)child[3] + roundedDist < out[3])
                 return;
-            const float NewRadius = (float)(
-                (((double)Child[3] + RoundedDist) + Out[3]) * 0.5);
+            const float newRadius = (float)(
+                (((double)child[3] + roundedDist) + out[3]) * 0.5);
             // An ordered less-or-equal skips the shift; unordered shifts.
-            if (!((double)RoundedDist <= 1e-06))
+            if (!((double)roundedDist <= 1e-06))
             {
-                const double Inv = 1.0 / RoundedDist;
-                StoreAlchemyFpuFloat(D[0], Inv * D[0]);
-                StoreAlchemyFpuFloat(D[1], Inv * D[1]);
-                StoreAlchemyFpuFloat(D[2], Inv * D[2]);
-                const float Step = (float)((double)NewRadius - Out[3]);
-                const double ProductZ = (double)Step * D[2];
-                const double ProductY = (double)Step * D[1];
-                const double ProductX = (double)Step * D[0];
-                float Offset[3];
-                StoreAlchemyFpuFloat(Offset[0], ProductX);
-                StoreAlchemyFpuFloat(Offset[1], ProductY);
-                StoreAlchemyFpuFloat(Offset[2], ProductZ);
-                StoreAlchemyFpuFloat(Out[0], (double)Offset[0] + Out[0]);
-                StoreAlchemyFpuFloat(Out[1], (double)Offset[1] + Out[1]);
-                StoreAlchemyFpuFloat(Out[2], (double)Offset[2] + Out[2]);
+                const double inv = 1.0 / roundedDist;
+                StoreAlchemyFpuFloat(d[0], inv * d[0]);
+                StoreAlchemyFpuFloat(d[1], inv * d[1]);
+                StoreAlchemyFpuFloat(d[2], inv * d[2]);
+                const float step = (float)((double)newRadius - out[3]);
+                const double productZ = (double)step * d[2];
+                const double productY = (double)step * d[1];
+                const double productX = (double)step * d[0];
+                float offset[3];
+                StoreAlchemyFpuFloat(offset[0], productX);
+                StoreAlchemyFpuFloat(offset[1], productY);
+                StoreAlchemyFpuFloat(offset[2], productZ);
+                StoreAlchemyFpuFloat(out[0], (double)offset[0] + out[0]);
+                StoreAlchemyFpuFloat(out[1], (double)offset[1] + out[1]);
+                StoreAlchemyFpuFloat(out[2], (double)offset[2] + out[2]);
             }
-            Out[3] = NewRadius;
+            out[3] = newRadius;
         }
 #pragma float_control(pop)
 #pragma optimize("", on)
@@ -4820,137 +4820,137 @@ namespace AlchemyImpl
     //   SmoothRotation: Speed < 0.5f slerps towards identity by (Dt + [+0x68]) + 0.01f,
     //     else by Speed * Dt, clamped to 1; +0x68 is zeroed first.
 #pragma float_control(except, on, push)
-    __declspec(noinline) void FxParticleAppearance::IntegrateRecord(FPooledParticle* Record,
-                                                                 const float& Dt)
+    __declspec(noinline) void CFXParticleAppearance::IntegrateRecord(PooledParticle* record,
+                                                                 const float& dt)
     {
-        FParticleAppRecord* const R = AsParticleRecord(Record);
-        const volatile float StepZ = (float)((double)Dt * Record->Vel.z);
-        const volatile float StepY = (float)((double)Dt * Record->Vel.y);
-        const volatile float StepX = (float)((double)Dt * Record->Vel.x);
-        Record->Pos.x = (float)((double)StepX + Record->Pos.x);
-        Record->Pos.y = (float)((double)StepY + Record->Pos.y);
-        Record->Pos.z = (float)((double)StepZ + Record->Pos.z);
+        ParticleAppRecord* const r = AsParticleRecord(record);
+        const volatile float stepZ = (float)((double)dt * record->vel.z);
+        const volatile float stepY = (float)((double)dt * record->vel.y);
+        const volatile float stepX = (float)((double)dt * record->vel.x);
+        record->pos.x = (float)((double)stepX + record->pos.x);
+        record->pos.y = (float)((double)stepY + record->pos.y);
+        record->pos.z = (float)((double)stepZ + record->pos.z);
 
-        Transform M;
-        FillIdentity3x3(&M.Rotation);
-        M.Translation = Record->Pos;
+        Transform m;
+        FillIdentity3X3(&m.rotation);
+        m.translation = record->pos;
 
-        const unsigned long Flags = ParticleProps()->Flags; // [[node+0xc0]+0xa0]
-        if ((Flags & kParticleFlagUseDynamicRotation) != 0)
+        const unsigned long flags = ParticleProps()->m_Flags; // [[node+0xc0]+0xa0]
+        if ((flags & PARTICLE_FLAG_USE_DYNAMIC_ROTATION) != 0)
         {
-            float N[3];
-            std::memcpy(N, &Record->Vel.x, sizeof(N));
-            const float LenSqA = (float)(
-                ((double)N[2] * N[2] + (double)N[0] * N[0]) +
-                (double)N[1] * N[1]);
-            const double RoundedNormalLength = LenSqA;
-            const double InvLen = ParticleInverseSqrt(RoundedNormalLength);
-            StoreAlchemyFpuFloat(N[0], (double)N[0] * InvLen);
-            StoreAlchemyFpuFloat(N[1], (double)N[1] * InvLen);
-            const double Nz = InvLen * N[2];
-            const volatile double SpeedZ = Record->Vel.z;
-            const volatile double SpeedY = Record->Vel.y;
-            const volatile double SpeedX = Record->Vel.x;
-            const double SquareX = SpeedX * SpeedX;
-            const double SquareY = SpeedY * SpeedY;
-            const double SumXy = SquareX + SquareY;
-            const double SquareZ = SpeedZ * SpeedZ;
-            const double LenSqB = SumXy + SquareZ;
-            const float Speed = (float)(ParticleInverseSqrt(LenSqB) * LenSqB);
+            float n[3];
+            std::memcpy(n, &record->vel.x, sizeof(n));
+            const float lenSqA = (float)(
+                ((double)n[2] * n[2] + (double)n[0] * n[0]) +
+                (double)n[1] * n[1]);
+            const double roundedNormalLength = lenSqA;
+            const double invLen = ParticleInverseSqrt(roundedNormalLength);
+            StoreAlchemyFpuFloat(n[0], (double)n[0] * invLen);
+            StoreAlchemyFpuFloat(n[1], (double)n[1] * invLen);
+            const double nz = invLen * n[2];
+            const volatile double speedZ = record->vel.z;
+            const volatile double speedY = record->vel.y;
+            const volatile double speedX = record->vel.x;
+            const double squareX = speedX * speedX;
+            const double squareY = speedY * speedY;
+            const double sumXy = squareX + squareY;
+            const double squareZ = speedZ * speedZ;
+            const double lenSqB = sumXy + squareZ;
+            const float speed = (float)(ParticleInverseSqrt(lenSqB) * lenSqB);
 
-            Quaternion Q;
+            Quaternion q;
             // >= 0.99 or unordered takes the other axis.
-            if (std::fabs((double)N[1]) < 0.9900000095367432)
+            if (std::fabs((double)n[1]) < 0.9900000095367432)
             {
-                const float Axis[3] = {(float)Nz, 0.0f, -N[0]};
-                const double Half = std::acos((double)N[1]) * 0.5;
-                const volatile float StoredHalf = (float)Half;
-                const float Sine = (float)ComputeAlchemyFpuSine(Half);
-                const float Scale = (float)((double)Sine / ParticleAxisLength(Axis));
-                const double RoundedHalf = StoredHalf;
-                const float Cosine = (float)ComputeAlchemyFpuCosine(RoundedHalf);
-                Q.w = Cosine;
-                ScaleParticleQuaternionVector(Q, Axis, Scale);
+                const float axis[3] = {(float)nz, 0.0f, -n[0]};
+                const double half = std::acos((double)n[1]) * 0.5;
+                const volatile float storedHalf = (float)half;
+                const float sine = (float)ComputeAlchemyFpuSine(half);
+                const float scale = (float)((double)sine / ParticleAxisLength(axis));
+                const double roundedHalf = storedHalf;
+                const float cosine = (float)ComputeAlchemyFpuCosine(roundedHalf);
+                q.w = cosine;
+                ScaleParticleQuaternionVector(q, axis, scale);
             }
             else
             {
-                const float Axis[3] = {0.0f, (float)(-Nz), N[1]};
-                const double Half = std::acos((double)N[0]) * 0.5;
-                const volatile float StoredHalf = (float)Half;
-                const float Sine = (float)ComputeAlchemyFpuSine(Half);
-                const float Scale = (float)((double)Sine / ParticleAxisLength(Axis));
-                Quaternion Q1;
-                const double RoundedHalf = StoredHalf;
-                const float Cosine = (float)ComputeAlchemyFpuCosine(RoundedHalf);
-                Q1.w = Cosine;
-                ScaleParticleQuaternionVector(Q1, Axis, Scale);
-                const float TwistAxis[3] = {0.0f, 0.0f, 1.0f};
-                const double Twist = ParticleTwistAngle();
-                const float TwistSine = (float)ComputeAlchemyFpuSine(Twist);
-                const float TwistScale = (float)(
-                    (double)TwistSine / ParticleAxisLength(TwistAxis));
-                Quaternion Q2;
-                const float TwistCosine = (float)ComputeAlchemyFpuCosine(Twist);
-                Q2.w = TwistCosine;
-                ScaleParticleQuaternionVector(Q2, TwistAxis, TwistScale);
-                MultiplyParticleQuaternions(Q, Q1, Q2);
+                const float axis[3] = {0.0f, (float)(-nz), n[1]};
+                const double half = std::acos((double)n[0]) * 0.5;
+                const volatile float storedHalf = (float)half;
+                const float sine = (float)ComputeAlchemyFpuSine(half);
+                const float scale = (float)((double)sine / ParticleAxisLength(axis));
+                Quaternion q1;
+                const double roundedHalf = storedHalf;
+                const float cosine = (float)ComputeAlchemyFpuCosine(roundedHalf);
+                q1.w = cosine;
+                ScaleParticleQuaternionVector(q1, axis, scale);
+                const float twistAxis[3] = {0.0f, 0.0f, 1.0f};
+                const double twist = ParticleTwistAngle();
+                const float twistSine = (float)ComputeAlchemyFpuSine(twist);
+                const float twistScale = (float)(
+                    (double)twistSine / ParticleAxisLength(twistAxis));
+                Quaternion q2;
+                const float twistCosine = (float)ComputeAlchemyFpuCosine(twist);
+                q2.w = twistCosine;
+                ScaleParticleQuaternionVector(q2, twistAxis, twistScale);
+                MultiplyParticleQuaternions(q, q1, q2);
             }
-            R->VelQuat = Q;
-            R->Blend = 0.0f;
+            r->velQuat = q;
+            r->blend = 0.0f;
 
-            Matrix Rotation;
+            Matrix rotation;
             // Retail reloads the class cache after the MulQuat callback.
-            if ((ParticleProps()->Flags & kParticleFlagSmoothRotation) != 0)
+            if ((ParticleProps()->m_Flags & PARTICLE_FLAG_SMOOTH_ROTATION) != 0)
             {
                 // Speed >= 0.5 (or unordered) takes Speed * Dt.
-                if (Speed < 0.5f)
+                if (speed < 0.5f)
                 {
-                    R->VelQuat.w = 1.0f;
-                    R->VelQuat.x = 0.0f;
-                    R->VelQuat.y = 0.0f;
-                    R->VelQuat.z = 0.0f;
-                    R->Blend = ((double)Dt + R->Blend) +
+                    r->velQuat.w = 1.0f;
+                    r->velQuat.x = 0.0f;
+                    r->velQuat.y = 0.0f;
+                    r->velQuat.z = 0.0f;
+                    r->blend = ((double)dt + r->blend) +
                         (double)BitCast<float>(0x3c23d70au); // DAT_0624c350
                 }
                 else
                 {
-                    R->Blend = (double)Speed * Dt;
+                    r->blend = (double)speed * dt;
                 }
-                if (R->Blend > 1.0f)
-                    R->Blend = 1.0f;
+                if (r->blend > 1.0f)
+                    r->blend = 1.0f;
                 // Capture the raw interpolation word before lazy creation.
-                float SlerpWeight;
-                BitCopy(SlerpWeight, R->Blend);
-                Quaternion Slerped;
+                float slerpWeight;
+                BitCopy(slerpWeight, r->blend);
+                Quaternion slerped;
                 // QuatSlerp (+0x58) with the weight pushed as a raw dword.
-                I3DMathEngineQuatSlerpRaw(ParticleMath(), Slerped,
-                    R->BlendQuat,
-                    R->VelQuat, &SlerpWeight);
-                R->BlendQuat = Slerped;
-                ParticleMath()->QuaternionToMatrix(Rotation,
-                    R->BlendQuat); // +0x54
+                I3DMathEngineQuatSlerpRaw(ParticleMath(), slerped,
+                    r->blendQuat,
+                    r->velQuat, &slerpWeight);
+                r->blendQuat = slerped;
+                ParticleMath()->QuaternionToMatrix(rotation,
+                    r->blendQuat); // +0x54
             }
             else
             {
-                ParticleMath()->QuaternionToMatrix(Rotation,
-                    R->VelQuat); // +0x54
+                ParticleMath()->QuaternionToMatrix(rotation,
+                    r->velQuat); // +0x54
             }
-            M.Rotation = Rotation;
+            m.rotation = rotation;
         }
 
-        R->LifeEffect->SetTransform(1, &M);
+        r->lifeEffect->SetTransform(1, &m);
     }
 #pragma float_control(pop)
 
     // FUN_062306e0 (the list, &next, record): FUN_062308c0 unlinks and yields the next
     // record, FUN_06230600's teardown runs on +0x6c/+0x70 (FreePoolItem's particle branch)
-    // and FUN_0623ecf0 returns the record to [list+8] = G_PoolParticle.
-    FPooledParticle* FxParticleAppearance::EraseRecord(FPooledParticle* Record)
+    // and FUN_0623ecf0 returns the record to [list+8] = g_PoolParticle.
+    PooledParticle* CFXParticleAppearance::EraseRecord(PooledParticle* record)
     {
-        FPooledParticle* const Next = Record->Next;
-        UnlinkParticleNode(&InstanceListHead_, &InstanceListTail_, Record);
-        ReleaseAppearancePoolItem(&G_PoolParticle, Record);
-        return Next;
+        PooledParticle* const next = record->next;
+        UnlinkParticleNode(&m_InstanceListHead, &m_InstanceListTail, record);
+        ReleaseAppearancePoolItem(&g_PoolParticle, record);
+        return next;
     }
 
     // FUN_0622f6a0, always returns 0. A full pool (DAT_06257ad4 == 0) evicts the oldest
@@ -4958,77 +4958,77 @@ namespace AlchemyImpl
     // IAlchemy (DAT_06257b98) spawns nothing; DAT_06257b90 (the effect library) is not
     // tested. FUN_06231470 appends the record even when the allocation failed. The child
     // gets slot 6 / slot 14 only when node+0x8c != 0 / node+0x90 != 1.
-    GENRESULT DACOM_API FxParticleAppearance::SpawnParticle(const float* Six, float Age, float Duration)
+    Genresult DACOM_API CFXParticleAppearance::SpawnParticle(const float* six, float age, float duration)
     {
-        if (G_PoolParticle.FreeCount == 0)
+        if (g_PoolParticle.freeCount == 0)
         {
-            FPooledParticle* const Oldest =
-                ParticleFromUsedLink(&G_PoolParticle, G_PoolParticle.UsedHead);
-            FxParticleAppearance* const Owner = static_cast<FxParticleAppearance*>(
-                Oldest->Appearance);
-            Owner->EraseRecord(Oldest);
+            PooledParticle* const oldest =
+                ParticleFromUsedLink(&g_PoolParticle, g_PoolParticle.usedHead);
+            CFXParticleAppearance* const owner = static_cast<CFXParticleAppearance*>(
+                oldest->appearance);
+            owner->EraseRecord(oldest);
         }
 
-        const FFxHashedName& LifeNameString = ParticleProps()->LifeName;
-        if (LifeNameString.Length == 0)
+        const FXHashedName& lifeNameString = ParticleProps()->m_LifeName;
+        if (lifeNameString.m_Length == 0)
             return GR_OK;
-        const char* const LifeName = LifeNameString.Buffer;
+        const char* const lifeName = lifeNameString.m_Buffer;
 
-        FParticleEffectReference Child;
-        if (G_RuntimeAlchemy == nullptr)
+        ParticleEffectReference child;
+        if (g_RuntimeAlchemy == nullptr)
             return GR_OK;
 
-        IAlchemy* const Alchemy = G_RuntimeAlchemy;
-        IFxEffectLibrary* const Library = G_RuntimeEffectLibrary;
-        const unsigned long Key = Alchemy->HashNodeName(LifeName);
-        if (Library->CreateEffect(static_cast<IGenericFx*>(this),
-                                  reinterpret_cast<void*>((std::uintptr_t)Key),
-                                  &Child.Value) == GR_OK)
+        IAlchemy* const alchemy = g_RuntimeAlchemy;
+        IFxEffectLibrary* const library = g_RuntimeEffectLibrary;
+        const unsigned long key = alchemy->HashNodeName(lifeName);
+        if (library->CreateEffect(static_cast<IGenericFx*>(this),
+                                  reinterpret_cast<void*>((std::uintptr_t)key),
+                                  &child.m_Value) == GR_OK)
         {
-            FParticleEffectReference Held(Child.Value);
-            float CapturedSix[6];
-            std::memcpy(CapturedSix, Six, sizeof(CapturedSix));
+            ParticleEffectReference held(child.m_Value);
+            float capturedSix[6];
+            std::memcpy(capturedSix, six, sizeof(capturedSix));
 
-            FParticleAppRecord* const Record =
-                static_cast<FParticleAppRecord*>(AllocPoolItem(&G_PoolParticle));
-            if (Record != nullptr)
+            ParticleAppRecord* const record =
+                static_cast<ParticleAppRecord*>(AllocPoolItem(&g_PoolParticle));
+            if (record != nullptr)
             {
                 // FUN_06231d30.
-                Record->Base.Appearance = this;
-                std::memcpy(&Record->Base.Pos.x, CapturedSix, sizeof(CapturedSix));
-                Record->Base.Duration = Duration;
-                Record->Base.Age = Age;
-                Record->LifeEffect = Held.Value;
-                if (Held.Value != nullptr)
-                    Held.Value->AddRef();
-                InitializeParticleReciprocal(*Record);
+                record->base.appearance = this;
+                std::memcpy(&record->base.pos.x, capturedSix, sizeof(capturedSix));
+                record->base.duration = duration;
+                record->base.age = age;
+                record->lifeEffect = held.m_Value;
+                if (held.m_Value != nullptr)
+                    held.m_Value->AddRef();
+                InitializeParticleReciprocal(*record);
             }
-            AppendParticleNode(&InstanceListHead_, &InstanceListTail_,
-                               Record != nullptr ? &Record->Base : nullptr);
-            Held.Reset();
+            AppendParticleNode(&m_InstanceListHead, &m_InstanceListTail,
+                               record != nullptr ? &record->base : nullptr);
+            held.Reset();
 
-            FParticleAppRecord* const Tail = AsParticleRecord(InstanceListTail_);
-            Tail->UnusedSpawnWords_0x30[0] = 0;
-            Tail->UnusedSpawnWords_0x30[1] = 0x3f800000;
-            Tail->UnusedSpawnWords_0x30[2] = 0;
-            Tail->UnusedSpawnWords_0x4c[0] = 0x3f800000;
-            Tail->UnusedSpawnWords_0x4c[1] = 0;
-            Tail->UnusedSpawnWords_0x4c[2] = 0;
-            Tail->BlendQuat.w = 1.0f;
-            Tail->BlendQuat.z = 0.0f;
-            Tail->BlendQuat.y = 0.0f;
-            Tail->BlendQuat.x = 0.0f;
-            Tail->VelQuat.w = 1.0f;
-            Tail->VelQuat.z = 0.0f;
-            Tail->VelQuat.y = 0.0f;
-            Tail->VelQuat.x = 0.0f;
-            Tail->Blend = 0.0f;
-            IntegrateRecord(InstanceListTail_, 0.0f);
+            ParticleAppRecord* const tail = AsParticleRecord(m_InstanceListTail);
+            tail->UnusedSpawnWords_0x30[0] = 0;
+            tail->UnusedSpawnWords_0x30[1] = 0x3f800000;
+            tail->UnusedSpawnWords_0x30[2] = 0;
+            tail->UnusedSpawnWords_0x4c[0] = 0x3f800000;
+            tail->UnusedSpawnWords_0x4c[1] = 0;
+            tail->UnusedSpawnWords_0x4c[2] = 0;
+            tail->blendQuat.w = 1.0f;
+            tail->blendQuat.z = 0.0f;
+            tail->blendQuat.y = 0.0f;
+            tail->blendQuat.x = 0.0f;
+            tail->velQuat.w = 1.0f;
+            tail->velQuat.z = 0.0f;
+            tail->velQuat.y = 0.0f;
+            tail->velQuat.x = 0.0f;
+            tail->blend = 0.0f;
+            IntegrateRecord(m_InstanceListTail, 0.0f);
 
-            if (IsNonzeroParticleField(AppearanceOuterTime_))
-                ForwardEffectFloat(Child.Value, &IFxEffect::SetOuterTime, AppearanceOuterTime_);
-            if (IsNonunitParticleField(LodInput_))
-                ForwardEffectFloat(Child.Value, &IFxEffect::SetLodInput, LodInput_);
+            if (IsNonzeroParticleField(m_AppearanceOuterTime))
+                ForwardEffectFloat(child.m_Value, &IFxEffect::SetOuterTime, m_AppearanceOuterTime);
+            if (IsNonunitParticleField(m_LODInput))
+                ForwardEffectFloat(child.m_Value, &IFxEffect::SetLODInput, m_LODInput);
         }
         return GR_OK;
     }
@@ -5036,139 +5036,139 @@ namespace AlchemyImpl
     // A record that just ran out stops its life effect (slot 13(1)) unless slot 11(7)
     // reports it finished; an expired record is erased (FUN_062306e0) only once both its
     // life and death effects report finished.
-    GENRESULT DACOM_API FxParticleAppearance::UpdateNode(float Dt)
+    Genresult DACOM_API CFXParticleAppearance::UpdateNode(float dt)
     {
-        Age_ = (float)((double)Dt + Age_);
-        if (EmitterRefCount_ == 0 && InstanceListHead_ == nullptr)
-            NodeFlags_ |= kNodeFlagLifetimeOver;
+        m_Age = (float)((double)dt + m_Age);
+        if (m_EmitterRefCount == 0 && m_InstanceListHead == nullptr)
+            m_NodeFlags |= NODE_FLAG_LIFETIME_OVER;
         ApplyFieldsToPool(this, true);
 
-        FPooledParticle* Record = InstanceListHead_;
-        while (Record != nullptr)
+        PooledParticle* record = m_InstanceListHead;
+        while (record != nullptr)
         {
-            FParticleAppRecord* const R = AsParticleRecord(Record);
-            if (Record->Age <= Record->Duration)
+            ParticleAppRecord* const r = AsParticleRecord(record);
+            if (record->age <= record->duration)
             {
-                Record->Age = Dt + Record->Age;
-                if (!(Record->Age > Record->Duration))
-                    IntegrateRecord(Record, Dt);
+                record->age = dt + record->age;
+                if (!(record->age > record->duration))
+                    IntegrateRecord(record, dt);
                 else if ((unsigned char)(
-                             R->LifeEffect->IsFinished(reinterpret_cast<void*>(7))) == 0)
-                    R->LifeEffect->DestroyNodes(reinterpret_cast<void*>(1));
-                Record = Record->Next;
+                             r->lifeEffect->IsFinished(reinterpret_cast<void*>(7))) == 0)
+                    r->lifeEffect->DestroyNodes(reinterpret_cast<void*>(1));
+                record = record->next;
                 continue;
             }
-            if ((unsigned char)R->LifeEffect->IsFinished(reinterpret_cast<void*>(7)) == 0)
+            if ((unsigned char)r->lifeEffect->IsFinished(reinterpret_cast<void*>(7)) == 0)
             {
-                Record = Record->Next;
+                record = record->next;
                 continue;
             }
-            if (R->DeathEffect != nullptr &&
-                (unsigned char)R->DeathEffect->IsFinished(reinterpret_cast<void*>(7)) == 0)
+            if (r->deathEffect != nullptr &&
+                (unsigned char)r->deathEffect->IsFinished(reinterpret_cast<void*>(7)) == 0)
             {
-                Record = Record->Next;
+                record = record->next;
                 continue;
             }
-            Record = EraseRecord(Record);
+            record = EraseRecord(record);
         }
         return GR_OK;
     }
 
     // FUN_0622fcf0: spawns the death effect (+0x70) of each record strictly past its
-    // Duration (ordered) that has none yet, when DeathName is set and both DAT_06257b90 and
+    // Duration (ordered) that has none yet, when m_DeathName is set and both DAT_06257b90 and
     // DAT_06257b98 are bound; then the shared compose FUN_062401a0.
-    GENRESULT DACOM_API FxParticleAppearance::ComposeNodeTransform(void* Unused,
-                                                                   const Transform* Parent)
+    Genresult DACOM_API CFXParticleAppearance::ComposeNodeTransform(void* unused,
+                                                                   const Transform* parent)
     {
-        if (ParticleProps()->DeathName.Length != 0)
+        if (ParticleProps()->m_DeathName.m_Length != 0)
         {
-            FPooledParticle* Record = InstanceListHead_;
-            while (Record != nullptr)
+            PooledParticle* record = m_InstanceListHead;
+            while (record != nullptr)
             {
-                FParticleAppRecord* const R = AsParticleRecord(Record);
-                if (R->DeathEffect == nullptr && Record->Age > Record->Duration &&
-                    G_RuntimeEffectLibrary != nullptr && G_RuntimeAlchemy != nullptr)
+                ParticleAppRecord* const r = AsParticleRecord(record);
+                if (r->deathEffect == nullptr && record->age > record->duration &&
+                    g_RuntimeEffectLibrary != nullptr && g_RuntimeAlchemy != nullptr)
                 {
-                    IAlchemy* const Alchemy = G_RuntimeAlchemy;
-                    IFxEffectLibrary* const Library =
-                        G_RuntimeEffectLibrary;
-                    const unsigned long Key = Alchemy->HashNodeName(ParticleProps()->DeathName.Buffer);
-                    if (Library->CreateEffect(
+                    IAlchemy* const alchemy = g_RuntimeAlchemy;
+                    IFxEffectLibrary* const library =
+                        g_RuntimeEffectLibrary;
+                    const unsigned long key = alchemy->HashNodeName(ParticleProps()->m_DeathName.m_Buffer);
+                    if (library->CreateEffect(
                             static_cast<IGenericFx*>(this),
-                            reinterpret_cast<void*>((std::uintptr_t)Key),
-                            &R->DeathEffect) == GR_OK)
+                            reinterpret_cast<void*>((std::uintptr_t)key),
+                            &r->deathEffect) == GR_OK)
                     {
-                        Transform M = {Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
+                        Transform m = {Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
                                        {0.0f, 0.0f, 0.0f}};
                         // Position dwords copied without conversion.
-                        M.Translation = Record->Pos;
-                        R->DeathEffect->SetTransform(1, &M);
-                        if (IsNonzeroParticleField(AppearanceOuterTime_))
-                            ForwardEffectFloat(R->DeathEffect, &IFxEffect::SetOuterTime,
-                                               AppearanceOuterTime_);
-                        if (IsNonunitParticleField(LodInput_))
-                            ForwardEffectFloat(R->DeathEffect, &IFxEffect::SetLodInput, LodInput_);
+                        m.translation = record->pos;
+                        r->deathEffect->SetTransform(1, &m);
+                        if (IsNonzeroParticleField(m_AppearanceOuterTime))
+                            ForwardEffectFloat(r->deathEffect, &IFxEffect::SetOuterTime,
+                                               m_AppearanceOuterTime);
+                        if (IsNonunitParticleField(m_LODInput))
+                            ForwardEffectFloat(r->deathEffect, &IFxEffect::SetLODInput, m_LODInput);
                     }
                 }
-                Record = Record->Next;
+                record = record->next;
             }
         }
-        return FGenericFxObjectBase::ComposeNodeTransform(Unused, Parent);
+        return CGenericFXObjectBase::ComposeNodeTransform(unused, parent);
     }
     // FUN_0622f8b0: node+0x8c, then the original argument to each life/death effect
     // (IFxEffect slot 6).
-    GENRESULT DACOM_API FxParticleAppearance::SetNodeOuterTime(float OuterTime)
+    Genresult DACOM_API CFXParticleAppearance::SetNodeOuterTime(float outerTime)
     {
-        AppearanceOuterTime_ = OuterTime;
-        ForwardChildFloat(&IFxEffect::SetOuterTime, OuterTime);
+        m_AppearanceOuterTime = outerTime;
+        ForwardChildFloat(&IFxEffect::SetOuterTime, outerTime);
         return GR_OK;
     }
 
     // FUN_0622f960: node+0x90, then slot 14 on each child with the original argument.
-    GENRESULT DACOM_API FxParticleAppearance::SetNodeLodInput(float LodInput)
+    Genresult DACOM_API CFXParticleAppearance::SetNodeLODInput(float lodInput)
     {
-        LodInput_ = LodInput;
-        ForwardChildFloat(&IFxEffect::SetLodInput, LodInput);
+        m_LODInput = lodInput;
+        ForwardChildFloat(&IFxEffect::SetLODInput, lodInput);
         return GR_OK;
     }
 
     // FUN_0622fa10: every child effect's sphere (IFxEffect slot 15) that answers 0 is
     // merged (MergeParticleSphere); none at all -> -1.
-    GENRESULT DACOM_API FxParticleAppearance::GetBoundingSphere(float* OutSphere)
+    Genresult DACOM_API CFXParticleAppearance::GetBoundingSphere(float* outSphere)
     {
-        unsigned long Merged = 0;
-        FPooledParticle* Record = InstanceListHead_;
-        while (Record != nullptr)
+        unsigned long merged = 0;
+        PooledParticle* record = m_InstanceListHead;
+        while (record != nullptr)
         {
-            FParticleAppRecord* const R = AsParticleRecord(Record);
-            float Child[4];
-            if (R->LifeEffect != nullptr && R->LifeEffect->GetBoundingSphere(Child) == GR_OK)
+            ParticleAppRecord* const r = AsParticleRecord(record);
+            float child[4];
+            if (r->lifeEffect != nullptr && r->lifeEffect->GetBoundingSphere(child) == GR_OK)
             {
-                if (Merged == 0)
+                if (merged == 0)
                 {
-                    std::memcpy(OutSphere, Child, sizeof(Child));
+                    std::memcpy(outSphere, child, sizeof(child));
                 }
                 else
                 {
-                    MergeParticleSphere(OutSphere, Child, false);
+                    MergeParticleSphere(outSphere, child, false);
                 }
-                ++Merged;
+                ++merged;
             }
-            if (R->DeathEffect != nullptr && R->DeathEffect->GetBoundingSphere(Child) == GR_OK)
+            if (r->deathEffect != nullptr && r->deathEffect->GetBoundingSphere(child) == GR_OK)
             {
-                if (Merged == 0)
+                if (merged == 0)
                 {
-                    std::memcpy(OutSphere, Child, sizeof(Child));
+                    std::memcpy(outSphere, child, sizeof(child));
                 }
                 else
                 {
-                    MergeParticleSphere(OutSphere, Child, true);
+                    MergeParticleSphere(outSphere, child, true);
                 }
-                ++Merged;
+                ++merged;
             }
-            Record = Record->Next;
+            record = record->next;
         }
-        return Merged == 0 ? GR_GENERIC : GR_OK;
+        return merged == 0 ? GR_GENERIC : GR_OK;
     }
 
 } // namespace AlchemyImpl

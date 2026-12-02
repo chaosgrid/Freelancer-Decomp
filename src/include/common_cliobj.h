@@ -27,6 +27,6 @@ namespace Archetype
     // Retail: thiscall vtable[0](TypeId, ICliObj** Out). Server passes null.
     struct ICliObjFactory
     {
-        virtual void Create(int TypeId, ICliObj** Out) = 0;
+        virtual void Create(int typeID, ICliObj** out) = 0;
     };
 }

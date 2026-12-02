@@ -8,8 +8,8 @@
 
 #include "Core/game_options.h"
 #include "Core/globals.h"
-#include "Network/login_mgr.h"    // G_Server (DAT_0067ecd0)
-#include "Space/player_spawn.h" // GetPlayerConnectionId (DAT_00673344)
+#include "Network/login_mgr.h"    // g_Server (DAT_0067ecd0)
+#include "Space/player_spawn.h" // GetPlayerConnectionID (DAT_00673344)
 
 #include "server_pub.h" // IServer::SetInterfaceState (slot 77)
 
@@ -23,7 +23,7 @@
 
 // The descriptor table at .data 0x006143b8, row for row. Rows are in menu order, not index
 // order; the quirks noted below are retail's and are reproduced deliberately.
-const FGameOptionDesc GGameOptionDescs[] =
+const GameOptionDesc g_GameOptionDescs[] =
 {
     {0x00, "[OUTLINES]",                        0, 0},
     {0x01, "PHYS WIRES",                        0, 1},
@@ -117,53 +117,53 @@ const FGameOptionDesc GGameOptionDescs[] =
     {0x45, "COPY_TO_DYN_VB",                    1, 1},
 };
 
-const int GGameOptionDescCount = (int)(sizeof(GGameOptionDescs) / sizeof(GGameOptionDescs[0]));
+const int GAME_OPTION_DESC_COUNT = (int)(sizeof(g_GameOptionDescs) / sizeof(g_GameOptionDescs[0]));
 
 // Retail's loop bound is a byte count: 0x470 over 0x10-byte records, so exactly 71 rows.
-static_assert(sizeof(GGameOptionDescs) / sizeof(GGameOptionDescs[0]) == 0x470 / 0x10,
+static_assert(sizeof(g_GameOptionDescs) / sizeof(g_GameOptionDescs[0]) == 0x470 / 0x10,
               "the option descriptor table must have 71 rows, as retail's 0x470 byte span does");
 
 // FUN_005792b0 (signed compare, see the header).
-int GetGameOption(int Index)
+int GetGameOption(int index)
 {
-    if (Index >= kGameOptCount)
+    if (index >= GAME_OPT_COUNT)
         return 0;
 
-    const int* const Values = reinterpret_cast<const int*>(&g_display) + 10;
-    return Values[Index];
+    const int* const values = reinterpret_cast<const int*>(&g_Display) + 10;
+    return values[index];
 }
 
 namespace
 {
     // .data:00612274. Initialised to 3 in the PE; the writers are FUN_004c8120 / FUN_004c8190
     // only.
-    unsigned GSessionFlags = kSessionTargetPanelExpanded | kSessionStatusPanelExpanded;
+    unsigned g_SessionFlags = SESSION_TARGET_PANEL_EXPANDED | SESSION_STATUS_PANEL_EXPANDED;
 }
 
-void SetGameSessionFlags(unsigned Mask, bool bSet)
+void SetGameSessionFlags(unsigned mask, bool set)
 {
     // FUN_004c8120.
-    if (!bSet)
-        GSessionFlags &= ~Mask;
+    if (!set)
+        g_SessionFlags &= ~mask;
     else
-        GSessionFlags |= Mask;
+        g_SessionFlags |= mask;
 
     // The new word in the first dword of a 0x80-byte local, sent with IServer slot 77
     // (+0x134). The rest of the local is never written.
-    unsigned char Buffer[0x80];
-    memcpy(Buffer, &GSessionFlags, sizeof(GSessionFlags));
-    if (G_Server != nullptr)
-        G_Server->SetInterfaceState(GetPlayerConnectionId(), Buffer, 4);
+    unsigned char buffer[0x80];
+    memcpy(buffer, &g_SessionFlags, sizeof(g_SessionFlags));
+    if (g_Server != nullptr)
+        g_Server->SetInterfaceState(GetPlayerConnectionID(), buffer, 4);
 }
 
-void AssignGameSessionFlags(unsigned Value)
+void AssignGameSessionFlags(unsigned value)
 {
     // FUN_004c8190.
-    GSessionFlags = Value;
+    g_SessionFlags = value;
 }
 
-bool TestGameSessionFlags(unsigned Mask)
+bool TestGameSessionFlags(unsigned mask)
 {
     // FUN_004c8110.
-    return (GSessionFlags & Mask) != 0;
+    return (g_SessionFlags & mask) != 0;
 }

@@ -10,7 +10,7 @@
 #include "bit_cast.h"  // BitCast
 #include "common_csys.h"          // Matrix, Transform, MatrixColumn0/1/2, Acquire3DMathEngine
 #include "common_misc.h"          // FastInvSqrt
-#include "x86math.h"              // I3DMathEngine::TransformXform
+#include "x86math.h"              // CI3DMathEngine::TransformXform
 
 #include <cmath>
 #include <cstring>
@@ -24,93 +24,93 @@ namespace
     // the |Rij| and Ta_i = dot(T, A.Axis_i) are float locals in the sum orders written below;
     // every radius and |projection| stays on the x87 stack, and a test separates only on
     // radius < |projection| (NaN goes on).
-    bool OBBIntersect(OrientedBox const* A, OrientedBox const* B)
+    bool OBBIntersect(OrientedBox const* a, OrientedBox const* b)
     {
-        Vector const& AX = A->AxisX;
-        Vector const& AY = A->AxisY;
-        Vector const& AZ = A->AxisZ;
-        Vector const& BX = B->AxisX;
-        Vector const& BY = B->AxisY;
-        Vector const& BZ = B->AxisZ;
-        Vector const& AH = A->HalfExtent;
-        Vector const& BH = B->HalfExtent;
+        Vector const& AX = a->axisX;
+        Vector const& AY = a->axisY;
+        Vector const& AZ = a->axisZ;
+        Vector const& BX = b->axisX;
+        Vector const& BY = b->axisY;
+        Vector const& BZ = b->axisZ;
+        Vector const& AH = a->halfExtent;
+        Vector const& BH = b->halfExtent;
 
-        float const Tx = B->Center.x - A->Center.x;
-        float const Ty = B->Center.y - A->Center.y;
-        float const Tz = B->Center.z - A->Center.z;
+        float const tx = b->center.x - a->center.x;
+        float const ty = b->center.y - a->center.y;
+        float const tz = b->center.z - a->center.z;
 
         // Row 0 and Ta0.
-        float const R00 = (float)(((double)AX.z * BX.z + (double)BX.x * AX.x) + (double)AX.y * BX.y);
-        float const R01 = (float)(((double)BY.z * AX.z + (double)BY.y * AX.y) + (double)BY.x * AX.x);
-        float const R02 = (float)(((double)BZ.z * AX.z + (double)BZ.y * AX.y) + (double)BZ.x * AX.x);
-        float const Ta0 = (float)(((double)Ty * AX.y + (double)Tx * AX.x) + (double)Tz * AX.z);
-        float const AbsR00 = std::fabs(R00);
-        float const AbsR01 = std::fabs(R01);
-        float const AbsR02 = std::fabs(R02);
-        // Axis A.AxisX.
-        if ((((double)AbsR00 * BH.x + (double)AbsR02 * BH.z) + (double)AbsR01 * BH.y) + AH.x < std::fabs(Ta0))
+        float const r00 = (float)(((double)AX.z * BX.z + (double)BX.x * AX.x) + (double)AX.y * BX.y);
+        float const r01 = (float)(((double)BY.z * AX.z + (double)BY.y * AX.y) + (double)BY.x * AX.x);
+        float const r02 = (float)(((double)BZ.z * AX.z + (double)BZ.y * AX.y) + (double)BZ.x * AX.x);
+        float const ta0 = (float)(((double)ty * AX.y + (double)tx * AX.x) + (double)tz * AX.z);
+        float const absR00 = std::fabs(r00);
+        float const absR01 = std::fabs(r01);
+        float const absR02 = std::fabs(r02);
+        // Axis A.axisX.
+        if ((((double)absR00 * BH.x + (double)absR02 * BH.z) + (double)absR01 * BH.y) + AH.x < std::fabs(ta0))
             return false;
 
-        // Row 1, Ta1, axis A.AxisY.
-        float const R10 = (float)(((double)AY.y * BX.y + (double)AY.z * BX.z) + (double)AY.x * BX.x);
-        float const R11 = (float)(((double)AY.z * BY.z + (double)AY.y * BY.y) + (double)BY.x * AY.x);
-        float const R12 = (float)(((double)AY.z * BZ.z + (double)AY.y * BZ.y) + (double)AY.x * BZ.x);
-        float const Ta1 = (float)(((double)Tz * AY.z + (double)Ty * AY.y) + (double)Tx * AY.x);
-        float const AbsR10 = std::fabs(R10);
-        float const AbsR11 = std::fabs(R11);
-        float const AbsR12 = std::fabs(R12);
-        if ((((double)AbsR10 * BH.x + (double)AbsR12 * BH.z) + (double)AbsR11 * BH.y) + AH.y < std::fabs(Ta1))
+        // Row 1, Ta1, axis A.axisY.
+        float const r10 = (float)(((double)AY.y * BX.y + (double)AY.z * BX.z) + (double)AY.x * BX.x);
+        float const r11 = (float)(((double)AY.z * BY.z + (double)AY.y * BY.y) + (double)BY.x * AY.x);
+        float const r12 = (float)(((double)AY.z * BZ.z + (double)AY.y * BZ.y) + (double)AY.x * BZ.x);
+        float const ta1 = (float)(((double)tz * AY.z + (double)ty * AY.y) + (double)tx * AY.x);
+        float const absR10 = std::fabs(r10);
+        float const absR11 = std::fabs(r11);
+        float const absR12 = std::fabs(r12);
+        if ((((double)absR10 * BH.x + (double)absR12 * BH.z) + (double)absR11 * BH.y) + AH.y < std::fabs(ta1))
             return false;
 
-        // Row 2, Ta2, axis A.AxisZ.
-        float const R20 = (float)(((double)AZ.y * BX.y + (double)AZ.z * BX.z) + (double)BX.x * AZ.x);
-        float const R21 = (float)(((double)AZ.z * BY.z + (double)AZ.y * BY.y) + (double)BY.x * AZ.x);
-        float const R22 = (float)(((double)AZ.z * BZ.z + (double)AZ.y * BZ.y) + (double)AZ.x * BZ.x);
-        float const Ta2 = (float)(((double)Tz * AZ.z + (double)Ty * AZ.y) + (double)Tx * AZ.x);
-        float const AbsR20 = std::fabs(R20);
-        float const AbsR21 = std::fabs(R21);
-        float const AbsR22 = std::fabs(R22);
-        if ((((double)AbsR22 * BH.z + (double)AbsR21 * BH.y) + (double)AbsR20 * BH.x) + AH.z < std::fabs(Ta2))
+        // Row 2, Ta2, axis A.axisZ.
+        float const r20 = (float)(((double)AZ.y * BX.y + (double)AZ.z * BX.z) + (double)BX.x * AZ.x);
+        float const r21 = (float)(((double)AZ.z * BY.z + (double)AZ.y * BY.y) + (double)BY.x * AZ.x);
+        float const r22 = (float)(((double)AZ.z * BZ.z + (double)AZ.y * BZ.y) + (double)AZ.x * BZ.x);
+        float const ta2 = (float)(((double)tz * AZ.z + (double)ty * AZ.y) + (double)tx * AZ.x);
+        float const absR20 = std::fabs(r20);
+        float const absR21 = std::fabs(r21);
+        float const absR22 = std::fabs(r22);
+        if ((((double)absR22 * BH.z + (double)absR21 * BH.y) + (double)absR20 * BH.x) + AH.z < std::fabs(ta2))
             return false;
 
-        // Axes B.AxisX / B.AxisY / B.AxisZ; the projections are not stored.
-        if ((((double)AbsR20 * AH.z + (double)AbsR00 * AH.x) + (double)AbsR10 * AH.y) + BH.x <
-            std::fabs(((double)Tz * BX.z + (double)Tx * BX.x) + (double)Ty * BX.y))
+        // Axes B.axisX / B.axisY / B.axisZ; the projections are not stored.
+        if ((((double)absR20 * AH.z + (double)absR00 * AH.x) + (double)absR10 * AH.y) + BH.x <
+            std::fabs(((double)tz * BX.z + (double)tx * BX.x) + (double)ty * BX.y))
             return false;
-        if ((((double)AbsR21 * AH.z + (double)AbsR01 * AH.x) + (double)AbsR11 * AH.y) + BH.y <
-            std::fabs(((double)Tz * BY.z + (double)Ty * BY.y) + (double)Tx * BY.x))
+        if ((((double)absR21 * AH.z + (double)absR01 * AH.x) + (double)absR11 * AH.y) + BH.y <
+            std::fabs(((double)tz * BY.z + (double)ty * BY.y) + (double)tx * BY.x))
             return false;
-        if ((((double)AbsR22 * AH.z + (double)AbsR02 * AH.x) + (double)AbsR12 * AH.y) + BH.z <
-            std::fabs(((double)Tz * BZ.z + (double)Ty * BZ.y) + (double)Tx * BZ.x))
+        if ((((double)absR22 * AH.z + (double)absR02 * AH.x) + (double)absR12 * AH.y) + BH.z <
+            std::fabs(((double)tz * BZ.z + (double)ty * BZ.y) + (double)tx * BZ.x))
             return false;
 
         // The nine cross axes, each radius summed as (p1 + p2) + (p3 + p4).
-        if (((double)AbsR02 * BH.y + (double)AbsR01 * BH.z) + ((double)AbsR10 * AH.z + (double)AbsR20 * AH.y) <
-            std::fabs((double)Ta2 * R10 - (double)R20 * Ta1))
+        if (((double)absR02 * BH.y + (double)absR01 * BH.z) + ((double)absR10 * AH.z + (double)absR20 * AH.y) <
+            std::fabs((double)ta2 * r10 - (double)r20 * ta1))
             return false;
-        if (((double)AbsR11 * AH.z + (double)AbsR21 * AH.y) + ((double)AbsR02 * BH.x + (double)AbsR00 * BH.z) <
-            std::fabs((double)Ta2 * R11 - (double)R21 * Ta1))
+        if (((double)absR11 * AH.z + (double)absR21 * AH.y) + ((double)absR02 * BH.x + (double)absR00 * BH.z) <
+            std::fabs((double)ta2 * r11 - (double)r21 * ta1))
             return false;
-        if (((double)AbsR12 * AH.z + (double)AbsR22 * AH.y) + ((double)AbsR01 * BH.x + (double)AbsR00 * BH.y) <
-            std::fabs((double)Ta2 * R12 - (double)R22 * Ta1))
+        if (((double)absR12 * AH.z + (double)absR22 * AH.y) + ((double)absR01 * BH.x + (double)absR00 * BH.y) <
+            std::fabs((double)ta2 * r12 - (double)r22 * ta1))
             return false;
-        if (((double)AbsR20 * AH.x + (double)AbsR00 * AH.z) + ((double)AbsR12 * BH.y + (double)AbsR11 * BH.z) <
-            std::fabs((double)R20 * Ta0 - (double)Ta2 * R00))
+        if (((double)absR20 * AH.x + (double)absR00 * AH.z) + ((double)absR12 * BH.y + (double)absR11 * BH.z) <
+            std::fabs((double)r20 * ta0 - (double)ta2 * r00))
             return false;
-        if (((double)AbsR21 * AH.x + (double)AbsR01 * AH.z) + ((double)AbsR12 * BH.x + (double)AbsR10 * BH.z) <
-            std::fabs((double)R21 * Ta0 - (double)Ta2 * R01))
+        if (((double)absR21 * AH.x + (double)absR01 * AH.z) + ((double)absR12 * BH.x + (double)absR10 * BH.z) <
+            std::fabs((double)r21 * ta0 - (double)ta2 * r01))
             return false;
-        if (((double)AbsR22 * AH.x + (double)AbsR02 * AH.z) + ((double)AbsR11 * BH.x + (double)AbsR10 * BH.y) <
-            std::fabs((double)R22 * Ta0 - (double)Ta2 * R02))
+        if (((double)absR22 * AH.x + (double)absR02 * AH.z) + ((double)absR11 * BH.x + (double)absR10 * BH.y) <
+            std::fabs((double)r22 * ta0 - (double)ta2 * r02))
             return false;
-        if (((double)AbsR10 * AH.x + (double)AbsR00 * AH.y) + ((double)AbsR22 * BH.y + (double)AbsR21 * BH.z) <
-            std::fabs((double)Ta1 * R00 - (double)R10 * Ta0))
+        if (((double)absR10 * AH.x + (double)absR00 * AH.y) + ((double)absR22 * BH.y + (double)absR21 * BH.z) <
+            std::fabs((double)ta1 * r00 - (double)r10 * ta0))
             return false;
-        if (((double)AbsR11 * AH.x + (double)AbsR01 * AH.y) + ((double)AbsR20 * BH.z + (double)AbsR22 * BH.x) <
-            std::fabs((double)Ta1 * R01 - (double)R11 * Ta0))
+        if (((double)absR11 * AH.x + (double)absR01 * AH.y) + ((double)absR20 * BH.z + (double)absR22 * BH.x) <
+            std::fabs((double)ta1 * r01 - (double)r11 * ta0))
             return false;
-        if (((double)AbsR12 * AH.x + (double)AbsR02 * AH.y) + ((double)AbsR20 * BH.y + (double)AbsR21 * BH.x) <
-            std::fabs((double)Ta1 * R02 - (double)R12 * Ta0))
+        if (((double)absR12 * AH.x + (double)absR02 * AH.y) + ((double)absR20 * BH.y + (double)absR21 * BH.x) <
+            std::fabs((double)ta1 * r02 - (double)r12 * ta0))
             return false;
 
         return true;
@@ -123,27 +123,27 @@ namespace
     //   HalfExtent = |max - min| * 0.5, with the double 0.5 at DAT_0639df88, one float round;
     //   Center     = FUN_06299880(Xform, LocalMin + HalfExtent): float add (FUN_062887d0),
     //                then 3DMathEngine slot 0x28 (TransformXform).
-    OrientedBox BuildOBBFromTransformAndAABB(Transform const& Xform, float const* AabbMinMax)
+    OrientedBox BuildOBBFromTransformAndAABB(Transform const& xform, float const* aabbMinMax)
     {
-        OrientedBox Box;
-        Box.AxisX = MatrixColumn0(Xform.Rotation);
-        Box.AxisY = MatrixColumn1(Xform.Rotation);
-        Box.AxisZ = MatrixColumn2(Xform.Rotation);
-        Box.HalfExtent.x = (float)(std::fabs((double)AabbMinMax[1] - AabbMinMax[0]) * 0.5);
-        Box.HalfExtent.y = (float)(std::fabs((double)AabbMinMax[3] - AabbMinMax[2]) * 0.5);
-        Box.HalfExtent.z = (float)(std::fabs((double)AabbMinMax[5] - AabbMinMax[4]) * 0.5);
-        Vector const LocalMin{ AabbMinMax[0], AabbMinMax[2], AabbMinMax[4] };
-        Vector const LocalCenter = Add(LocalMin, Box.HalfExtent);
-        Acquire3DMathEngine()->TransformXform(Box.Center, Xform, LocalCenter);
-        return Box;
+        OrientedBox box;
+        box.axisX = MatrixColumn0(xform.rotation);
+        box.axisY = MatrixColumn1(xform.rotation);
+        box.axisZ = MatrixColumn2(xform.rotation);
+        box.halfExtent.x = (float)(std::fabs((double)aabbMinMax[1] - aabbMinMax[0]) * 0.5);
+        box.halfExtent.y = (float)(std::fabs((double)aabbMinMax[3] - aabbMinMax[2]) * 0.5);
+        box.halfExtent.z = (float)(std::fabs((double)aabbMinMax[5] - aabbMinMax[4]) * 0.5);
+        Vector const localMin{ aabbMinMax[0], aabbMinMax[2], aabbMinMax[4] };
+        Vector const localCenter = Add(localMin, box.halfExtent);
+        Acquire3DMathEngine()->TransformXform(box.center, xform, localCenter);
+        return box;
     }
 }
 
-bool TransformedBoxesIntersect(Transform const& XformA, float const* AabbA, Transform const& XformB, float const* AabbB)
+bool TransformedBoxesIntersect(Transform const& xformA, float const* aabbA, Transform const& xformB, float const* aabbB)
 {
-    OrientedBox const BoxA = BuildOBBFromTransformAndAABB(XformA, AabbA);
-    OrientedBox const BoxB = BuildOBBFromTransformAndAABB(XformB, AabbB);
-    return OBBIntersect(&BoxA, &BoxB);
+    OrientedBox const boxA = BuildOBBFromTransformAndAABB(xformA, aabbA);
+    OrientedBox const boxB = BuildOBBFromTransformAndAABB(xformB, aabbB);
+    return OBBIntersect(&boxA, &boxB);
 }
 
 // ----------------------------------------------------------------------------
@@ -158,28 +158,28 @@ namespace
     // away; otherwise tightens whichever of TMin/TMax this plane bounds.
     // Precision: Denom and Numer are floats, the Denom*TMin / Denom*TMax products stay on the
     // x87 stack for their compare (NaN skips the store), and the quotient is rounded to float.
-    bool ClipHalfSpace(float Denom, float Numer, float& TMin, float& TMax)
+    bool ClipHalfSpace(float denom, float numer, float& tMin, float& tMax)
     {
         // Not-greater (and NaN) goes to the second test.
-        if (Denom > 0.0f)
+        if (denom > 0.0f)
         {
-            if ((double)Denom * TMax < Numer)
+            if ((double)denom * tMax < numer)
                 return false;
-            if ((double)Denom * TMin < Numer)
-                TMin = (float)((double)Numer / Denom);
+            if ((double)denom * tMin < numer)
+                tMin = (float)((double)numer / denom);
         }
         // Not-less (zero and NaN) goes to the parallel-face test.
-        else if (Denom < 0.0f)
+        else if (denom < 0.0f)
         {
-            if ((double)Denom * TMin < Numer)
+            if ((double)denom * tMin < numer)
                 return false;
-            if ((double)Denom * TMax < Numer)
-                TMax = (float)((double)Numer / Denom);
+            if ((double)denom * tMax < numer)
+                tMax = (float)((double)numer / denom);
         }
         else // Denom == 0 (or NaN): ray parallel to this face's plane.
         {
             // Greater and unordered both reject.
-            if (!(Numer <= 0.0f))
+            if (!(numer <= 0.0f))
                 return false;
         }
         return true;
@@ -187,139 +187,139 @@ namespace
 }
 
 // FUN_062df830.
-bool RaySphereIntersect(Vector const& RayOrigin, Vector const& RayDir, Vector const& SphereCenter, float const& Radius, float* OutT)
+bool RaySphereIntersect(Vector const& rayOrigin, Vector const& rayDir, Vector const& sphereCenter, float const& radius, float* outT)
 {
     // L = Center - Origin stays on the x87 stack; B is rounded to float, Disc is not.
-    double const Lx = (double)SphereCenter.x - RayOrigin.x;
-    double const Ly = (double)SphereCenter.y - RayOrigin.y;
-    double const Lz = (double)SphereCenter.z - RayOrigin.z;
-    float const B = (float)((Lz * RayDir.z + Ly * RayDir.y) + Lx * RayDir.x);
-    double const Disc = ((double)B * B - ((Lx * Lx + Lz * Lz) + Ly * Ly)) + (double)Radius * Radius;
+    double const lx = (double)sphereCenter.x - rayOrigin.x;
+    double const ly = (double)sphereCenter.y - rayOrigin.y;
+    double const lz = (double)sphereCenter.z - rayOrigin.z;
+    float const b = (float)((lz * rayDir.z + ly * rayDir.y) + lx * rayDir.x);
+    double const disc = ((double)b * b - ((lx * lx + lz * lz) + ly * ly)) + (double)radius * radius;
     // Leaves on less and on unordered.
-    if (!(Disc >= 0.0))
+    if (!(disc >= 0.0))
         return false;
 
-    double const Sq = std::sqrt(Disc);
-    float const T0 = (float)(B - Sq);
-    float const T1 = (float)(Sq + B);
+    double const sq = std::sqrt(disc);
+    float const t0 = (float)(b - sq);
+    float const t1 = (float)(sq + b);
 
-    if (T0 < 0.0f)
+    if (t0 < 0.0f)
     {
         // Less or NaN fails.
-        if (!(T1 >= 0.0f))
+        if (!(t1 >= 0.0f))
             return false;
-        if (OutT)
-            *OutT = T1;
+        if (outT)
+            *outT = t1;
         return true;
     }
-    if (T1 < 0.0f)
+    if (t1 < 0.0f)
     {
-        if (OutT)
-            *OutT = T0;
+        if (outT)
+            *outT = t0;
         return true;
     }
     // Not-less or NaN writes T1.
-    if (OutT)
-        *OutT = (T0 < T1) ? T0 : T1;
+    if (outT)
+        *outT = (t0 < t1) ? t0 : t1;
     return true;
 }
 
 // FUN_062df940.
-bool RayAABBIntersect(Vector const& LocalOrigin, Vector const& LocalDir, Vector const& HalfExtent, float& TMin, float& TMax)
+bool RayAABBIntersect(Vector const& localOrigin, Vector const& localDir, Vector const& halfExtent, float& tMin, float& tMax)
 {
-    float const InTMin = TMin;
-    float const InTMax = TMax;
+    float const inTMin = tMin;
+    float const inTMax = tMax;
 
-    if (!ClipHalfSpace(LocalDir.x, -(LocalOrigin.x + HalfExtent.x), TMin, TMax))
+    if (!ClipHalfSpace(localDir.x, -(localOrigin.x + halfExtent.x), tMin, tMax))
         return false;
-    if (!ClipHalfSpace(-LocalDir.x, LocalOrigin.x - HalfExtent.x, TMin, TMax))
+    if (!ClipHalfSpace(-localDir.x, localOrigin.x - halfExtent.x, tMin, tMax))
         return false;
-    if (!ClipHalfSpace(LocalDir.y, -(LocalOrigin.y + HalfExtent.y), TMin, TMax))
+    if (!ClipHalfSpace(localDir.y, -(localOrigin.y + halfExtent.y), tMin, tMax))
         return false;
-    if (!ClipHalfSpace(-LocalDir.y, LocalOrigin.y - HalfExtent.y, TMin, TMax))
+    if (!ClipHalfSpace(-localDir.y, localOrigin.y - halfExtent.y, tMin, tMax))
         return false;
-    if (!ClipHalfSpace(LocalDir.z, -(LocalOrigin.z + HalfExtent.z), TMin, TMax))
+    if (!ClipHalfSpace(localDir.z, -(localOrigin.z + halfExtent.z), tMin, tMax))
         return false;
-    if (!ClipHalfSpace(-LocalDir.z, LocalOrigin.z - HalfExtent.z, TMin, TMax))
+    if (!ClipHalfSpace(-localDir.z, localOrigin.z - halfExtent.z, tMin, tMax))
         return false;
 
     // Retail's final guard: an interval unchanged from its input means no face test
     // tightened it.
-    return TMin != InTMin || TMax != InTMax;
+    return tMin != inTMin || tMax != inTMax;
 }
 
 // FUN_062dfd80.
-bool RayOrientedBoxIntersect(Vector const& RayOrigin, Vector const& RayDir, OrientedBox const& Box, int* OutHitType, Vector* OutPoints)
+bool RayOrientedBoxIntersect(Vector const& rayOrigin, Vector const& rayDir, OrientedBox const& box, int* outHitType, Vector* outPoints)
 {
     // FUN_06288800, float per component.
-    Vector const O = Sub(RayOrigin, Box.Center);
+    Vector const o = Sub(rayOrigin, box.center);
 
     // Each sum (z-term + y-term) + x-term on the x87 stack, rounded to float.
-    Vector const LocalOrigin{
-        (float)(((double)O.z * Box.AxisX.z + (double)O.y * Box.AxisX.y) + (double)O.x * Box.AxisX.x),
-        (float)(((double)O.z * Box.AxisY.z + (double)O.y * Box.AxisY.y) + (double)O.x * Box.AxisY.x),
-        (float)(((double)O.z * Box.AxisZ.z + (double)O.y * Box.AxisZ.y) + (double)O.x * Box.AxisZ.x),
+    Vector const localOrigin{
+        (float)(((double)o.z * box.axisX.z + (double)o.y * box.axisX.y) + (double)o.x * box.axisX.x),
+        (float)(((double)o.z * box.axisY.z + (double)o.y * box.axisY.y) + (double)o.x * box.axisY.x),
+        (float)(((double)o.z * box.axisZ.z + (double)o.y * box.axisZ.y) + (double)o.x * box.axisZ.x),
     };
     // The direction, summed (y-term + z-term) + x-term.
-    Vector const LocalDir{
-        (float)(((double)Box.AxisX.y * RayDir.y + (double)Box.AxisX.z * RayDir.z) + (double)Box.AxisX.x * RayDir.x),
-        (float)(((double)Box.AxisY.y * RayDir.y + (double)Box.AxisY.z * RayDir.z) + (double)Box.AxisY.x * RayDir.x),
-        (float)(((double)Box.AxisZ.y * RayDir.y + (double)Box.AxisZ.z * RayDir.z) + (double)RayDir.x * Box.AxisZ.x),
+    Vector const localDir{
+        (float)(((double)box.axisX.y * rayDir.y + (double)box.axisX.z * rayDir.z) + (double)box.axisX.x * rayDir.x),
+        (float)(((double)box.axisY.y * rayDir.y + (double)box.axisY.z * rayDir.z) + (double)box.axisY.x * rayDir.x),
+        (float)(((double)box.axisZ.y * rayDir.y + (double)box.axisZ.z * rayDir.z) + (double)rayDir.x * box.axisZ.x),
     };
 
-    float TMin = 0.0f;
-    float TMax = 3.4028235e+38f; // 0x7f7fffff (FLT_MAX)
+    float tMin = 0.0f;
+    float tMax = 3.4028235e+38f; // 0x7f7fffff (FLT_MAX)
     // Retail has no null test on OutHitType or OutPoints; its one caller passes both.
-    if (!RayAABBIntersect(LocalOrigin, LocalDir, Box.HalfExtent, TMin, TMax))
+    if (!RayAABBIntersect(localOrigin, localDir, box.halfExtent, tMin, tMax))
     {
-        *OutHitType = kRayBoxMiss;
+        *outHitType = RAY_BOX_MISS;
         return false;
     }
 
     // The exit point both arms write: TMax*D.z is rounded before its add, x and y add the
     // origin to the unrounded product.
-    float const ExitZProduct = TMax * RayDir.z;
-    Vector const Exit{
-        (float)((double)TMax * RayDir.x + RayOrigin.x),
-        (float)((double)TMax * RayDir.y + RayOrigin.y),
-        ExitZProduct + RayOrigin.z };
+    float const exitZProduct = tMax * rayDir.z;
+    Vector const exit{
+        (float)((double)tMax * rayDir.x + rayOrigin.x),
+        (float)((double)tMax * rayDir.y + rayOrigin.y),
+        exitZProduct + rayOrigin.z };
 
     // Not-greater (and NaN) is the inside arm.
-    if (TMin > 0.0f)
+    if (tMin > 0.0f)
     {
         // Entered from outside: hit type 2, entry point (TMin*D rounded into a Vector,
         // then + origin, two roundings) in [0], exit point in [1].
-        *OutHitType = kRayBoxEnter;
-        Vector const Scaled{ TMin * RayDir.x, TMin * RayDir.y, TMin * RayDir.z };
-        OutPoints[0] = Vector{ Scaled.x + RayOrigin.x, Scaled.y + RayOrigin.y, Scaled.z + RayOrigin.z };
-        OutPoints[1] = Exit;
+        *outHitType = RAY_BOX_ENTER;
+        Vector const scaled{ tMin * rayDir.x, tMin * rayDir.y, tMin * rayDir.z };
+        outPoints[0] = Vector{ scaled.x + rayOrigin.x, scaled.y + rayOrigin.y, scaled.z + rayOrigin.z };
+        outPoints[1] = exit;
         return true;
     }
 
     // Ray origin already inside the box: hit type 1, ONLY the exit point, into
     // OutPoints[0]; OutPoints[1] is left untouched.
-    *OutHitType = kRayBoxInside;
-    OutPoints[0] = Exit;
+    *outHitType = RAY_BOX_INSIDE;
+    outPoints[0] = exit;
     return true;
 }
 
 // FUN_062dffd0 (no Ghidra decompile; reconstructed from the listing). See common_aisteer.h.
-bool RayTransformedBoxNearestHit(Vector const& RayOrigin, Vector const& RayDir,
-                                            Transform const& Xform, float const* AabbMinMax,
-                                            Vector* OutPoint, bool* OutStartsInside)
+bool RayTransformedBoxNearestHit(Vector const& rayOrigin, Vector const& rayDir,
+                                            Transform const& xform, float const* aabbMinMax,
+                                            Vector* outPoint, bool* outStartsInside)
 {
     // The same inlined box setup as TransformedBoxesIntersect; the 15 contiguous float locals
     // are the OrientedBox FUN_062dfd80 indexes.
-    OrientedBox const Box = BuildOBBFromTransformAndAABB(Xform, AabbMinMax);
+    OrientedBox const box = BuildOBBFromTransformAndAABB(xform, aabbMinMax);
 
     // Cleared before any test, so it is written even on the "no intersection" exits.
     // Retail null-guards this one pointer and no other.
-    if (OutStartsInside != 0)
-        *OutStartsInside = false;
+    if (outStartsInside != 0)
+        *outStartsInside = false;
 
-    Vector const Diff{ RayOrigin.x - Box.Center.x,
-                       RayOrigin.y - Box.Center.y,
-                       RayOrigin.z - Box.Center.z };
+    Vector const diff{ rayOrigin.x - box.center.x,
+                       rayOrigin.y - box.center.y,
+                       rayOrigin.z - box.center.z };
 
     // The rest is Eberly's ray-vs-OBB separating-axis test (Wild Magic Ray3Box3
     // "TestIntersection"), unrolled over the three box axes and then the three RayDir x Diff
@@ -329,82 +329,82 @@ bool RayTransformedBoxNearestHit(Vector const& RayOrigin, Vector const& RayDir,
     // Precision (all six tests): the dots and products stay on the x87 stack; only |W.U_i| is
     // rounded to a float local for reuse. Unordered compares continue (do not reject).
 
-    // --- Box.AxisX ---
-    double const WdU0 = ((double)Box.AxisX.z * RayDir.z + (double)Box.AxisX.y * RayDir.y) + (double)Box.AxisX.x * RayDir.x;
-    float const AWdU0 = (float)std::fabs(WdU0);
-    double const DdU0 = ((double)Diff.z * Box.AxisX.z + (double)Diff.y * Box.AxisX.y) + (double)Diff.x * Box.AxisX.x;
-    if (std::fabs(DdU0) > Box.HalfExtent.x && DdU0 * WdU0 >= 0.0)
+    // --- Box.axisX ---
+    double const wdU0 = ((double)box.axisX.z * rayDir.z + (double)box.axisX.y * rayDir.y) + (double)box.axisX.x * rayDir.x;
+    float const aWdU0 = (float)std::fabs(wdU0);
+    double const ddU0 = ((double)diff.z * box.axisX.z + (double)diff.y * box.axisX.y) + (double)diff.x * box.axisX.x;
+    if (std::fabs(ddU0) > box.halfExtent.x && ddU0 * wdU0 >= 0.0)
         return false;
 
-    // --- Box.AxisY ---
-    double const WdU1 = ((double)Box.AxisY.x * RayDir.x + (double)Box.AxisY.y * RayDir.y) + (double)Box.AxisY.z * RayDir.z;
-    float const AWdU1 = (float)std::fabs(WdU1);
-    double const DdU1 = ((double)Box.AxisY.z * Diff.z + (double)Box.AxisY.y * Diff.y) + (double)Box.AxisY.x * Diff.x;
-    if (std::fabs(DdU1) > Box.HalfExtent.y && DdU1 * WdU1 >= 0.0)
+    // --- Box.axisY ---
+    double const wdU1 = ((double)box.axisY.x * rayDir.x + (double)box.axisY.y * rayDir.y) + (double)box.axisY.z * rayDir.z;
+    float const aWdU1 = (float)std::fabs(wdU1);
+    double const ddU1 = ((double)box.axisY.z * diff.z + (double)box.axisY.y * diff.y) + (double)box.axisY.x * diff.x;
+    if (std::fabs(ddU1) > box.halfExtent.y && ddU1 * wdU1 >= 0.0)
         return false;
 
-    // --- Box.AxisZ ---
-    double const WdU2 = ((double)Box.AxisZ.x * RayDir.x + (double)Box.AxisZ.y * RayDir.y) + (double)Box.AxisZ.z * RayDir.z;
-    float const AWdU2 = (float)std::fabs(WdU2);
-    double const DdU2 = ((double)Box.AxisZ.z * Diff.z + (double)Box.AxisZ.y * Diff.y) + (double)Box.AxisZ.x * Diff.x;
-    if (std::fabs(DdU2) > Box.HalfExtent.z && DdU2 * WdU2 >= 0.0)
+    // --- Box.axisZ ---
+    double const wdU2 = ((double)box.axisZ.x * rayDir.x + (double)box.axisZ.y * rayDir.y) + (double)box.axisZ.z * rayDir.z;
+    float const aWdU2 = (float)std::fabs(wdU2);
+    double const ddU2 = ((double)box.axisZ.z * diff.z + (double)box.axisZ.y * diff.y) + (double)box.axisZ.x * diff.x;
+    if (std::fabs(ddU2) > box.halfExtent.z && ddU2 * wdU2 >= 0.0)
         return false;
 
     // WxD = RayDir x Diff. x and y are rounded; z is stored rounded but the first cross test
     // uses the unrounded z still in ST0.
-    float const WxDx = (float)((double)Diff.z * RayDir.y - (double)Diff.y * RayDir.z);
-    float const WxDy = (float)((double)Diff.x * RayDir.z - (double)Diff.z * RayDir.x);
-    double const WxDzExact = (double)Diff.y * RayDir.x - (double)Diff.x * RayDir.y;
-    float const WxDz = (float)WxDzExact;
+    float const wxDx = (float)((double)diff.z * rayDir.y - (double)diff.y * rayDir.z);
+    float const wxDy = (float)((double)diff.x * rayDir.z - (double)diff.z * rayDir.x);
+    double const wxDzExact = (double)diff.y * rayDir.x - (double)diff.x * rayDir.y;
+    float const wxDz = (float)wxDzExact;
 
-    // --- RayDir x Box.AxisX --- returns 0 only on |dot| > radius.
-    double const AWxDdU0 = std::fabs((WxDzExact * Box.AxisX.z + (double)WxDy * Box.AxisX.y) + (double)WxDx * Box.AxisX.x);
-    if (AWxDdU0 > (double)AWdU2 * Box.HalfExtent.y + (double)Box.HalfExtent.z * AWdU1)
+    // --- RayDir x Box.axisX --- returns 0 only on |dot| > radius.
+    double const aWxDdU0 = std::fabs((wxDzExact * box.axisX.z + (double)wxDy * box.axisX.y) + (double)wxDx * box.axisX.x);
+    if (aWxDdU0 > (double)aWdU2 * box.halfExtent.y + (double)box.halfExtent.z * aWdU1)
         return false;
 
-    // --- RayDir x Box.AxisY ---
-    double const AWxDdU1 = std::fabs(((double)Box.AxisY.z * WxDz + (double)Box.AxisY.y * WxDy) + (double)Box.AxisY.x * WxDx);
-    if (AWxDdU1 > (double)AWdU2 * Box.HalfExtent.x + (double)Box.HalfExtent.z * AWdU0)
+    // --- RayDir x Box.axisY ---
+    double const aWxDdU1 = std::fabs(((double)box.axisY.z * wxDz + (double)box.axisY.y * wxDy) + (double)box.axisY.x * wxDx);
+    if (aWxDdU1 > (double)aWdU2 * box.halfExtent.x + (double)box.halfExtent.z * aWdU0)
         return false;
 
-    // --- RayDir x Box.AxisZ --- compiled the other way up (continues on radius >= |dot| and
+    // --- RayDir x Box.axisZ --- compiled the other way up (continues on radius >= |dot| and
     // NaN); same sense as the two above.
-    double const AWxDdU2 = std::fabs(((double)Box.AxisZ.z * WxDz + (double)Box.AxisZ.y * WxDy) + (double)Box.AxisZ.x * WxDx);
-    if ((double)Box.HalfExtent.y * AWdU0 + (double)AWdU1 * Box.HalfExtent.x < AWxDdU2)
+    double const aWxDdU2 = std::fabs(((double)box.axisZ.z * wxDz + (double)box.axisZ.y * wxDy) + (double)box.axisZ.x * wxDx);
+    if ((double)box.halfExtent.y * aWdU0 + (double)aWdU1 * box.halfExtent.x < aWxDdU2)
         return false;
 
     // The slab clipper for the actual points. Retail seeds the hit-type slot with 0 and
     // ignores FUN_062dfd80's bool, switching on the slot.
-    int HitType = kRayBoxMiss;
+    int hitType = RAY_BOX_MISS;
     // RETAIL UB: this two-Vector scratch is uninitialised in retail. When FUN_062dfd80 reports type 0 after the SAT passed (reachable, e.g.
     // a NaN RayDir from a zero-length normalise in the caller, or a zero RayDir with
     // the origin inside the box), retail reads stack garbage in the two-point branch
     // below; the port zero-fills it instead.
-    Vector HitPoints[2] = { Vector{ 0.0f, 0.0f, 0.0f }, Vector{ 0.0f, 0.0f, 0.0f } };
-    RayOrientedBoxIntersect(RayOrigin, RayDir, Box, &HitType, HitPoints);
+    Vector hitPoints[2] = { Vector{ 0.0f, 0.0f, 0.0f }, Vector{ 0.0f, 0.0f, 0.0f } };
+    RayOrientedBoxIntersect(rayOrigin, rayDir, box, &hitType, hitPoints);
 
-    if (HitType == kRayBoxInside)
+    if (hitType == RAY_BOX_INSIDE)
     {
         // The ray origin was already inside the box.
-        if (OutStartsInside != 0)
-            *OutStartsInside = true;
-        *OutPoint = HitPoints[0];
+        if (outStartsInside != 0)
+            *outStartsInside = true;
+        *outPoint = hitPoints[0];
         return true;
     }
 
     // Return whichever point is nearer the ray origin, compared as squared distances. The six
     // differences stay on the x87 stack except D1.z, which is rounded before it is squared.
-    double const D0x = (double)HitPoints[0].x - RayOrigin.x;
-    double const D0y = (double)HitPoints[0].y - RayOrigin.y;
-    double const D0z = (double)HitPoints[0].z - RayOrigin.z;
-    double const D1x = (double)HitPoints[1].x - RayOrigin.x;
-    double const D1y = (double)HitPoints[1].y - RayOrigin.y;
-    float const D1z = (float)((double)HitPoints[1].z - RayOrigin.z);
-    double const Dist0Sq = (D0z * D0z + D0y * D0y) + D0x * D0x;
-    double const Dist1Sq = ((double)D1z * D1z + D1y * D1y) + D1x * D1x;
+    double const d0X = (double)hitPoints[0].x - rayOrigin.x;
+    double const d0Y = (double)hitPoints[0].y - rayOrigin.y;
+    double const d0Z = (double)hitPoints[0].z - rayOrigin.z;
+    double const d1X = (double)hitPoints[1].x - rayOrigin.x;
+    double const d1Y = (double)hitPoints[1].y - rayOrigin.y;
+    float const d1Z = (float)((double)hitPoints[1].z - rayOrigin.z);
+    double const dist0Sq = (d0Z * d0Z + d0Y * d0Y) + d0X * d0X;
+    double const dist1Sq = ((double)d1Z * d1Z + d1Y * d1Y) + d1X * d1X;
 
     // !(a > b) rather than (a <= b) so that the unordered case picks point 1, as retail does.
-    *OutPoint = !(Dist1Sq > Dist0Sq) ? HitPoints[1] : HitPoints[0];
+    *outPoint = !(dist1Sq > dist0Sq) ? hitPoints[1] : hitPoints[0];
     return true;
 }
 
@@ -414,374 +414,374 @@ namespace
     // FUN_062df7f0, cdecl, one float, result left unrounded in ST0; only called from
     // BuildPerpendicularBasis. 0.5f at DAT_063a073c, 1.5f at DAT_063a0740; the shift is
     // logical (SHR).
-    double FastInvSqrtX87(float X)
+    double FastInvSqrtX87(float x)
     {
-        double const Half = (double)X * 0.5f;
-        unsigned Bits = BitCast<unsigned>(X);
-        Bits = 0x5f3759df - (Bits >> 1);
-        float const Y = BitCast<float>(Bits);
-        return 1.5f * (double)Y - (Half * Y) * ((double)Y * Y);
+        double const half = (double)x * 0.5f;
+        unsigned bits = BitCast<unsigned>(x);
+        bits = 0x5f3759df - (bits >> 1);
+        float const y = BitCast<float>(bits);
+        return 1.5f * (double)y - (half * y) * ((double)y * y);
     }
 }
 
-void BuildPerpendicularBasis(Vector* Out1, Vector* Out2, Vector* Dir, bool AlreadyNormalized)
+void BuildPerpendicularBasis(Vector* out1, Vector* out2, Vector* dir, bool alreadyNormalized)
 {
     // A real normalise: each component times the unrounded reciprocal.
-    if (!AlreadyNormalized)
+    if (!alreadyNormalized)
     {
-        double const InvLen = 1.0 / std::sqrt(((double)Dir->x * Dir->x + (double)Dir->y * Dir->y) +
-                                              (double)Dir->z * Dir->z);
-        Dir->x = (float)(InvLen * Dir->x);
-        Dir->y = (float)(InvLen * Dir->y);
-        Dir->z = (float)(InvLen * Dir->z);
+        double const invLen = 1.0 / std::sqrt(((double)dir->x * dir->x + (double)dir->y * dir->y) +
+                                              (double)dir->z * dir->z);
+        dir->x = (float)(invLen * dir->x);
+        dir->y = (float)(invLen * dir->y);
+        dir->z = (float)(invLen * dir->z);
     }
 
     // Greater and unordered take the y-dominant arm. Each arm passes the float-rounded sum of
     // squares to FUN_062df7f0 and multiplies by its unrounded result.
-    if (!(std::fabs(Dir->y) <= std::fabs(Dir->x)))
+    if (!(std::fabs(dir->y) <= std::fabs(dir->x)))
     {
-        double const Scale = FastInvSqrtX87((float)((double)Dir->y * Dir->y + (double)Dir->z * Dir->z));
-        Out1->x = 0.0f;
-        Out1->y = (float)(Scale * Dir->z);
-        Out1->z = (float)(-(Scale * Dir->y));
+        double const scale = FastInvSqrtX87((float)((double)dir->y * dir->y + (double)dir->z * dir->z));
+        out1->x = 0.0f;
+        out1->y = (float)(scale * dir->z);
+        out1->z = (float)(-(scale * dir->y));
     }
     else
     {
-        double const Scale = FastInvSqrtX87((float)((double)Dir->x * Dir->x + (double)Dir->z * Dir->z));
-        Out1->y = 0.0f;
-        Out1->x = (float)(-(Scale * Dir->z));
-        Out1->z = (float)(Scale * Dir->x);
+        double const scale = FastInvSqrtX87((float)((double)dir->x * dir->x + (double)dir->z * dir->z));
+        out1->y = 0.0f;
+        out1->x = (float)(-(scale * dir->z));
+        out1->z = (float)(scale * dir->x);
     }
 
     // Out2 = Out1 x Dir, one rounding per component.
-    float const X = (float)((double)Out1->z * Dir->y - (double)Out1->y * Dir->z);
-    float const Y = (float)((double)Out1->x * Dir->z - (double)Out1->z * Dir->x);
-    float const Z = (float)((double)Out1->y * Dir->x - (double)Out1->x * Dir->y);
-    Out2->x = X;
-    Out2->y = Y;
-    Out2->z = Z;
+    float const x = (float)((double)out1->z * dir->y - (double)out1->y * dir->z);
+    float const y = (float)((double)out1->x * dir->z - (double)out1->z * dir->x);
+    float const z = (float)((double)out1->y * dir->x - (double)out1->x * dir->y);
+    out2->x = x;
+    out2->y = y;
+    out2->z = z;
 }
 
 // FUN_062e0e10, ray vs capsule. See common_aisteer.h.
-int RaySegmentCapsuleIntersect(Vector const& RayOrigin, Vector const& RayDir, float Radius,
-                                           Vector const& SegStart, Vector const& SegDir, float* OutT)
+int RaySegmentCapsuleIntersect(Vector const& rayOrigin, Vector const& rayDir, float radius,
+                                           Vector const& segStart, Vector const& segDir, float* outT)
 {
     // Retail passes SegStart and SegDir by value; the const references read the same floats.
     // Precision: a name ending in Exact stays on the x87 stack, every float is a rounded image.
 
     // Height = the inlined fast length (magic from L's float image, Newton step and multiply
     // on the unrounded L).
-    double const AxisLenSqExact = ((double)SegDir.x * SegDir.x + (double)SegDir.y * SegDir.y) +
-                                  (double)SegDir.z * SegDir.z;
-    float const Height = (float)InlineFastLength(AxisLenSqExact);
+    double const axisLenSqExact = ((double)segDir.x * segDir.x + (double)segDir.y * segDir.y) +
+                                  (double)segDir.z * segDir.z;
+    float const height = (float)InlineFastLength(axisLenSqExact);
     // A real sqrt here; each axis component times the unrounded reciprocal.
-    double const InvAxisLen = 1.0 / std::sqrt(AxisLenSqExact);
-    Vector UnitAxis{ (float)(SegDir.x * InvAxisLen), (float)(SegDir.y * InvAxisLen), (float)(SegDir.z * InvAxisLen) };
+    double const invAxisLen = 1.0 / std::sqrt(axisLenSqExact);
+    Vector unitAxis{ (float)(segDir.x * invAxisLen), (float)(segDir.y * invAxisLen), (float)(segDir.z * invAxisLen) };
 
     // Already normalised, so UnitAxis is not modified.
-    Vector Basis1, Basis2;
-    BuildPerpendicularBasis(&Basis1, &Basis2, &UnitAxis, true);
+    Vector basis1, basis2;
+    BuildPerpendicularBasis(&basis1, &basis2, &unitAxis, true);
 
     // The three direction projections, each summed (x-term + z-term) + y-term.
-    float const d1 = (float)(((double)Basis1.x * RayDir.x + (double)Basis1.z * RayDir.z) + (double)Basis1.y * RayDir.y);
-    float const d2 = (float)(((double)Basis2.x * RayDir.x + (double)Basis2.z * RayDir.z) + (double)Basis2.y * RayDir.y);
-    float const d3 = (float)(((double)UnitAxis.x * RayDir.x + (double)UnitAxis.z * RayDir.z) + (double)UnitAxis.y * RayDir.y);
+    float const d1 = (float)(((double)basis1.x * rayDir.x + (double)basis1.z * rayDir.z) + (double)basis1.y * rayDir.y);
+    float const d2 = (float)(((double)basis2.x * rayDir.x + (double)basis2.z * rayDir.z) + (double)basis2.y * rayDir.y);
+    float const d3 = (float)(((double)unitAxis.x * rayDir.x + (double)unitAxis.z * rayDir.z) + (double)unitAxis.y * rayDir.y);
 
     // d2*d2 and d1*d1 are rounded; the length (d3*d3 + d2d2) + d1d1 stays unrounded, and its
     // inlined fast length is inverted.
-    float const D2Sq = d2 * d2;
-    float const D1Sq = d1 * d1;
-    double const DirLenSqExact = ((double)d3 * d3 + D2Sq) + D1Sq;
-    float const InvDirLen = (float)(1.0 / InlineFastLength(DirLenSqExact));
+    float const d2Sq = d2 * d2;
+    float const d1Sq = d1 * d1;
+    double const dirLenSqExact = ((double)d3 * d3 + d2Sq) + d1Sq;
+    float const invDirLen = (float)(1.0 / InlineFastLength(dirLenSqExact));
 
     // r = RayOrigin - SegStart on the x87 stack; o1 / o2 / o3 against b1 / b2 / the axis.
-    double const Rx = (double)RayOrigin.x - SegStart.x;
-    double const Ry = (double)RayOrigin.y - SegStart.y;
-    double const Rz = (double)RayOrigin.z - SegStart.z;
-    float const o1 = (float)(((double)Basis1.z * Rz + Ry * Basis1.y) + Rx * Basis1.x);
-    float const o2 = (float)(((double)Basis2.z * Rz + Ry * Basis2.y) + Rx * Basis2.x);
-    float const o3 = (float)((Rz * UnitAxis.z + Ry * UnitAxis.y) + Rx * UnitAxis.x);
+    double const rx = (double)rayOrigin.x - segStart.x;
+    double const ry = (double)rayOrigin.y - segStart.y;
+    double const rz = (double)rayOrigin.z - segStart.z;
+    float const o1 = (float)(((double)basis1.z * rz + ry * basis1.y) + rx * basis1.x);
+    float const o2 = (float)(((double)basis2.z * rz + ry * basis2.y) + rx * basis2.x);
+    float const o3 = (float)((rz * unitAxis.z + ry * unitAxis.y) + rx * unitAxis.x);
 
-    double const RadiusSqExact = (double)Radius * Radius;
+    double const radiusSqExact = (double)radius * radius;
 
     // Double 0.999999999999 at DAT_063a0750; less and unordered take the general path.
     if (std::fabs(d3) >= 0.999999999999)
     {
         // Ray parallel to the axis. Returns 0 on less and unordered.
-        double const Disc = (RadiusSqExact - (double)o1 * o1) - (double)o2 * o2;
-        if (!(Disc >= 0.0))
+        double const disc = (radiusSqExact - (double)o1 * o1) - (double)o2 * o2;
+        if (!(disc >= 0.0))
             return 0;
-        double const SqrtDisc = std::sqrt(Disc);
-        OutT[0] = (float)(-((o3 + SqrtDisc) * InvDirLen));
-        OutT[1] = (float)((((double)Height - o3) + SqrtDisc) * InvDirLen);
+        double const sqrtDisc = std::sqrt(disc);
+        outT[0] = (float)(-((o3 + sqrtDisc) * invDirLen));
+        outT[1] = (float)((((double)height - o3) + sqrtDisc) * invDirLen);
         return 2;
     }
 
     // The lateral cylinder quadratic.
-    float const A = D2Sq + D1Sq;
-    float B = (float)((double)d2 * o2 + (double)d1 * o1);
-    float C = (float)(((double)o2 * o2 + (double)o1 * o1) - RadiusSqExact);
+    float const a = d2Sq + d1Sq;
+    float b = (float)((double)d2 * o2 + (double)d1 * o1);
+    float c = (float)(((double)o2 * o2 + (double)o1 * o1) - radiusSqExact);
     // The unrounded value is compared (NaN continues); the rounded image is used afterwards.
-    double const CylDiscExact = (double)B * B - (double)C * A;
-    if (CylDiscExact < 0.0)
+    double const cylDiscExact = (double)b * b - (double)c * a;
+    if (cylDiscExact < 0.0)
         return 0;
-    float const CylDisc = (float)CylDiscExact;
+    float const cylDisc = (float)cylDiscExact;
 
-    int Count = 0;
+    int count = 0;
     // Not-greater (zero, NaN) is the tangent arm.
-    if (CylDisc > 0.0f)
+    if (cylDisc > 0.0f)
     {
         // The axis test uses the unrounded T0 (unordered rejects); the stored root is the
         // rounded T0 times Inv.
-        double const SqrtCylDisc = std::sqrt((double)CylDisc);
-        double const InvA = 1.0f / (double)A;
-        double const T0Exact = (-(double)B - SqrtCylDisc) * InvA;
-        float const T0 = (float)T0Exact;
-        double const AxisCoord0 = T0Exact * d3 + o3;
-        if (AxisCoord0 >= 0.0 && AxisCoord0 <= Height)
-            OutT[Count++] = T0 * InvDirLen;
+        double const sqrtCylDisc = std::sqrt((double)cylDisc);
+        double const invA = 1.0f / (double)a;
+        double const t0Exact = (-(double)b - sqrtCylDisc) * invA;
+        float const t0 = (float)t0Exact;
+        double const axisCoord0 = t0Exact * d3 + o3;
+        if (axisCoord0 >= 0.0 && axisCoord0 <= height)
+            outT[count++] = t0 * invDirLen;
 
         // T1 is rounded first and the rounded T1 is used for the axis test.
-        float const T1 = (float)((SqrtCylDisc - B) * InvA);
-        double const AxisCoord1 = (double)T1 * d3 + o3;
-        if (AxisCoord1 >= 0.0 && AxisCoord1 <= Height)
-            OutT[Count++] = T1 * InvDirLen;
+        float const t1 = (float)((sqrtCylDisc - b) * invA);
+        double const axisCoord1 = (double)t1 * d3 + o3;
+        if (axisCoord1 >= 0.0 && axisCoord1 <= height)
+            outT[count++] = t1 * invDirLen;
 
-        if (Count == 2)
+        if (count == 2)
             return 2;
     }
     else
     {
         // The tangent root: the unrounded T goes through the axis tests, the rounded T is
         // stored.
-        double const TExact = -((double)B / A);
-        float const T = (float)TExact;
-        double const AxisCoord = TExact * d3 + o3;
-        if (AxisCoord >= 0.0 && AxisCoord <= Height)
+        double const tExact = -((double)b / a);
+        float const t = (float)tExact;
+        double const axisCoord = tExact * d3 + o3;
+        if (axisCoord >= 0.0 && axisCoord <= height)
         {
-            OutT[0] = T * InvDirLen;
+            outT[0] = t * invDirLen;
             return 1;
         }
     }
 
     // The cap at SegStart. B' and C' overwrite B / C rounded; the discriminant stays unrounded.
-    B = (float)((double)o3 * d3 + B);
-    C = (float)((double)o3 * o3 + C);
-    double const DiscApex = (double)B * B - C;
+    b = (float)((double)o3 * d3 + b);
+    c = (float)((double)o3 * o3 + c);
+    double const discApex = (double)b * b - c;
     // Not-greater falls to a test that keeps only the equal case.
-    bool bApexRoots = false;
-    double TApexNear = 0.0;
-    double TApexFar = 0.0;
-    if (DiscApex > 0.0)
+    bool apexRoots = false;
+    double tApexNear = 0.0;
+    double tApexFar = 0.0;
+    if (discApex > 0.0)
     {
-        double const SqrtDiscApex = std::sqrt(DiscApex);
-        TApexNear = -(double)B - SqrtDiscApex;
-        TApexFar = SqrtDiscApex - B;
-        bApexRoots = true;
+        double const sqrtDiscApex = std::sqrt(discApex);
+        tApexNear = -(double)b - sqrtDiscApex;
+        tApexFar = sqrtDiscApex - b;
+        apexRoots = true;
         // A root counts when d3*T + o3 <= 0 (unordered rejects); the stored value is the
         // unrounded T times Inv.
-        if ((double)d3 * TApexNear + o3 <= 0.0)
+        if ((double)d3 * tApexNear + o3 <= 0.0)
         {
-            OutT[Count++] = (float)(TApexNear * InvDirLen);
-            if (Count == 2)
+            outT[count++] = (float)(tApexNear * invDirLen);
+            if (count == 2)
                 return 2;
         }
     }
-    else if (DiscApex == 0.0)
+    else if (discApex == 0.0)
     {
         // The single root -B'.
-        TApexFar = -(double)B;
-        bApexRoots = true;
+        tApexFar = -(double)b;
+        apexRoots = true;
     }
-    if (bApexRoots)
+    if (apexRoots)
     {
         // Sq - B' (or -B'), same test and store.
-        if ((double)d3 * TApexFar + o3 <= 0.0)
+        if ((double)d3 * tApexFar + o3 <= 0.0)
         {
-            OutT[Count++] = (float)(TApexFar * InvDirLen);
-            if (Count == 2)
+            outT[count++] = (float)(tApexFar * invDirLen);
+            if (count == 2)
                 return 2;
         }
     }
 
     // The cap at SegStart + SegDir. B'' is stored rounded, and its square is the unrounded
     // B'' times the rounded image; C'' stays unrounded.
-    double const BTopExact = (double)B - (double)d3 * Height;
-    B = (float)BTopExact;
-    double const CTop = ((double)Height - ((double)o3 + o3)) * Height + C;
-    double const DiscTop = BTopExact * B - CTop;
-    bool bTopRoots = false;
-    double TTopFar = 0.0;
-    if (DiscTop > 0.0)
+    double const bTopExact = (double)b - (double)d3 * height;
+    b = (float)bTopExact;
+    double const cTop = ((double)height - ((double)o3 + o3)) * height + c;
+    double const discTop = bTopExact * b - cTop;
+    bool topRoots = false;
+    double tTopFar = 0.0;
+    if (discTop > 0.0)
     {
-        double const SqrtDiscTop = std::sqrt(DiscTop);
-        double const TTopNear = -(double)B - SqrtDiscTop;
-        TTopFar = SqrtDiscTop - B;
-        bTopRoots = true;
+        double const sqrtDiscTop = std::sqrt(discTop);
+        double const tTopNear = -(double)b - sqrtDiscTop;
+        tTopFar = sqrtDiscTop - b;
+        topRoots = true;
         // A root counts when d3*T + o3 >= H (unordered rejects).
-        if ((double)d3 * TTopNear + o3 >= Height)
+        if ((double)d3 * tTopNear + o3 >= height)
         {
-            OutT[Count++] = (float)(TTopNear * InvDirLen);
-            if (Count == 2)
+            outT[count++] = (float)(tTopNear * invDirLen);
+            if (count == 2)
                 return 2;
         }
     }
-    else if (DiscTop == 0.0)
+    else if (discTop == 0.0)
     {
         // The single root -B''.
-        TTopFar = -(double)B;
-        bTopRoots = true;
+        tTopFar = -(double)b;
+        topRoots = true;
     }
-    if (!bTopRoots)
-        return Count;
+    if (!topRoots)
+        return count;
 
-    if ((double)d3 * TTopFar + o3 >= Height)
+    if ((double)d3 * tTopFar + o3 >= height)
     {
-        OutT[Count++] = (float)(TTopFar * InvDirLen);
-        if (Count == 2)
+        outT[count++] = (float)(tTopFar * invDirLen);
+        if (count == 2)
             return 2;
     }
 
-    return Count;
+    return count;
 }
 
 // FUN_062e1330. Returns the first hit, not the last; see common_aisteer.h.
-bool RaySegmentCapsuleFirstHit(Vector const& RayOrigin, Vector const& RayDir, float Radius,
-                                           Vector const& SegStart, Vector const& SegDir, Vector* OutPoint)
+bool RaySegmentCapsuleFirstHit(Vector const& rayOrigin, Vector const& rayDir, float radius,
+                                           Vector const& segStart, Vector const& segDir, Vector* outPoint)
 {
     // Retail takes a pointer to one 7-dword record {Radius, SegStart, SegDir} and copies it
     // onto the stack as FUN_062e0e10's by-value arguments; the port passes the three pieces.
-    float Ts[2];
-    int const HitCount = RaySegmentCapsuleIntersect(RayOrigin, RayDir, Radius, SegStart, SegDir, Ts);
+    float ts[2];
+    int const hitCount = RaySegmentCapsuleIntersect(rayOrigin, rayDir, radius, segStart, segDir, ts);
 
     // RETAIL UB: Points[0] is copied to *OutPoint unconditionally; with no valid t retail
     // copies uninitialised stack. The port zero-fills instead.
-    Vector Points[2] = { Vector{ 0.0f, 0.0f, 0.0f }, Vector{ 0.0f, 0.0f, 0.0f } };
-    int ValidCount = 0;
-    for (int i = 0; i < HitCount; ++i)
+    Vector points[2] = { Vector{ 0.0f, 0.0f, 0.0f }, Vector{ 0.0f, 0.0f, 0.0f } };
+    int validCount = 0;
+    for (int i = 0; i < hitCount; ++i)
     {
         // Skips less and unordered.
-        if (!(Ts[i] >= 0.0f))
+        if (!(ts[i] >= 0.0f))
             continue;
 
         // y and z products are rounded before the origin is added; x adds the origin
         // to the unrounded t*dx.
-        float const T = Ts[i];
-        float const Ty = T * RayDir.y;
-        float const Tz = T * RayDir.z;
-        Points[ValidCount] = Vector{ (float)((double)T * RayDir.x + RayOrigin.x),
-                                     Ty + RayOrigin.y,
-                                     Tz + RayOrigin.z };
-        ++ValidCount;
+        float const t = ts[i];
+        float const ty = t * rayDir.y;
+        float const tz = t * rayDir.z;
+        points[validCount] = Vector{ (float)((double)t * rayDir.x + rayOrigin.x),
+                                     ty + rayOrigin.y,
+                                     tz + rayOrigin.z };
+        ++validCount;
     }
-    *OutPoint = Points[0];
-    return ValidCount > 0;
+    *outPoint = points[0];
+    return validCount > 0;
 }
 
 // FUN_062e1410, point vs capsule. See common_aisteer.h.
-bool PointInCapsule(Vector const& Point, float Radius, Vector const& SegStart, Vector const& SegDir)
+bool PointInCapsule(Vector const& point, float radius, Vector const& segStart, Vector const& segDir)
 {
     // Retail takes the same 7-dword capsule record as RaySegmentCapsuleFirstHit; the port
     // passes the pieces. The offset stays on the x87 stack.
-    double Ox = (double)Point.x - SegStart.x;
-    double Oy = (double)Point.y - SegStart.y;
-    double Oz = (double)Point.z - SegStart.z;
+    double ox = (double)point.x - segStart.x;
+    double oy = (double)point.y - segStart.y;
+    double oz = (double)point.z - segStart.z;
 
     // Skips the projection on less and equal (greater and NaN project). The compare tests the
     // unrounded sum; the rounded image is what is reused below.
-    double const DotExact = (Oz * SegDir.z + Oy * SegDir.y) + Ox * SegDir.x;
-    float const Dot = (float)DotExact;
-    if (!(DotExact <= 0.0))
+    double const dotExact = (oz * segDir.z + oy * segDir.y) + ox * segDir.x;
+    float const dot = (float)dotExact;
+    if (!(dotExact <= 0.0))
     {
         // Less and NaN take the interior projection.
-        float const SegLenSq = (float)(((double)SegDir.x * SegDir.x + (double)SegDir.y * SegDir.y) +
-                                       (double)SegDir.z * SegDir.z);
-        if (!(Dot >= SegLenSq))
+        float const segLenSq = (float)(((double)segDir.x * segDir.x + (double)segDir.y * segDir.y) +
+                                       (double)segDir.z * segDir.z);
+        if (!(dot >= segLenSq))
         {
             // T unrounded; T*Dx and T*Dy are rounded before the subtraction, T*Dz is not.
-            double const T = (double)Dot / SegLenSq;
-            Ox -= (float)(T * SegDir.x);
-            Oy -= (float)(T * SegDir.y);
-            Oz -= T * SegDir.z;
+            double const t = (double)dot / segLenSq;
+            ox -= (float)(t * segDir.x);
+            oy -= (float)(t * segDir.y);
+            oz -= t * segDir.z;
         }
         else
         {
             // Past the far end, offset from SegStart + SegDir.
-            Ox -= SegDir.x;
-            Oy -= SegDir.y;
-            Oz -= SegDir.z;
+            ox -= segDir.x;
+            oy -= segDir.y;
+            oz -= segDir.z;
         }
     }
 
     // All unrounded; returns 0 on R*R less (and NaN).
-    double const DistSq = (Oz * Oz + Ox * Ox) + Oy * Oy;
-    return (double)Radius * Radius >= DistSq;
+    double const distSq = (oz * oz + ox * ox) + oy * oy;
+    return (double)radius * radius >= distSq;
 }
 
 // FUN_062e1630, cdecl. Clamps the dot to [-1, 1]; NaN passes unchanged. The result is
 // returned in ST0 without a float store, so it is a double here: a caller that rounds it to
 // float rounds where retail does, and one that keeps it on the stack keeps the full value.
-double ClampedDot3(Vector const& A, Vector const& B)
+double ClampedDot3(Vector const& a, Vector const& b)
 {
-    double const Dot = (static_cast<double>(A.z) * B.z + static_cast<double>(A.y) * B.y) +
-                       static_cast<double>(A.x) * B.x;
-    if (Dot > 1.0)
+    double const dot = (static_cast<double>(a.z) * b.z + static_cast<double>(a.y) * b.y) +
+                       static_cast<double>(a.x) * b.x;
+    if (dot > 1.0)
         return 1.0;
-    if (Dot < -1.0)
+    if (dot < -1.0)
         return -1.0;
-    return Dot;
+    return dot;
 }
 
 // FUN_062e18f0, swept sphere vs swept sphere. See common_aisteer.h.
-bool SweptSphereCollisionTime(float RadiusA, Vector const& A0, Vector const& A1,
-                                          float RadiusB, Vector const& B0, Vector const& B1, float* OutT)
+bool SweptSphereCollisionTime(float radiusA, Vector const& a0, Vector const& a1,
+                                          float radiusB, Vector const& b0, Vector const& b1, float* outT)
 {
     // The float / double split of each term follows which values retail rounds to locals.
-    double const DAx = (double)A1.x - A0.x;
-    double const DAy = (double)A1.y - A0.y;
-    float const DAz = A1.z - A0.z;
-    double const DBx = (double)B1.x - B0.x;
-    float const DBy = B1.y - B0.y;
-    float const DBz = B1.z - B0.z;
-    float const Px = B0.x - A0.x;
-    float const Py = B0.y - A0.y;
-    float const Pz = B0.z - A0.z;
-    float const Vx = (float)(DBx - DAx);
-    double const Vy = DBy - DAy;
-    double const Vz = (double)DBz - DAz;
-    float const RadiusSum = RadiusA + RadiusB;
+    double const dAx = (double)a1.x - a0.x;
+    double const dAy = (double)a1.y - a0.y;
+    float const dAz = a1.z - a0.z;
+    double const dBx = (double)b1.x - b0.x;
+    float const dBy = b1.y - b0.y;
+    float const dBz = b1.z - b0.z;
+    float const px = b0.x - a0.x;
+    float const py = b0.y - a0.y;
+    float const pz = b0.z - a0.z;
+    float const vx = (float)(dBx - dAx);
+    double const vy = dBy - dAy;
+    double const vz = (double)dBz - dAz;
+    float const radiusSum = radiusA + radiusB;
 
-    float const A = (float)((Vz * Vz + Vy * Vy) + (double)Vx * Vx);
-    double const BHalf = (Vz * Pz + Vy * Py) + (double)Vx * Px;
-    float const B = (float)(BHalf + BHalf);
-    double const C0 = ((double)Pz * Pz + (double)Py * Py) + (double)Px * Px;
-    double const CombinedRadiusSq = (double)RadiusSum * RadiusSum;
+    float const a = (float)((vz * vz + vy * vy) + (double)vx * vx);
+    double const bHalf = (vz * pz + vy * py) + (double)vx * px;
+    float const b = (float)(bHalf + bHalf);
+    double const c0 = ((double)pz * pz + (double)py * py) + (double)px * px;
+    double const combinedRadiusSq = (double)radiusSum * radiusSum;
 
     // Already touching writes 0 and returns 1; greater and unordered go on.
-    if (C0 <= CombinedRadiusSq)
+    if (c0 <= combinedRadiusSq)
     {
-        *OutT = 0.0f;
+        *outT = 0.0f;
         return true;
     }
 
     // 4.0f at DAT_063a05c0.
-    float const Disc = (float)((double)B * B - ((C0 - CombinedRadiusSq) * A) * 4.0f);
+    float const disc = (float)((double)b * b - ((c0 - combinedRadiusSq) * a) * 4.0f);
     // Less and unordered both fail to *OutT = -1.
-    if (Disc >= 0.0f && (double)A * A >= 0.01f)
+    if (disc >= 0.0f && (double)a * a >= 0.01f)
     {
         // Root2 is rounded, Root1 stays unrounded.
-        double const SqrtDisc = std::sqrt((double)Disc);
-        double const InvTwoA = 1.0f / ((double)A + A);
-        float const Root2 = (float)((SqrtDisc - B) * InvTwoA);
-        double const Root1 = (-(double)B - SqrtDisc) * InvTwoA;
+        double const sqrtDisc = std::sqrt((double)disc);
+        double const invTwoA = 1.0f / ((double)a + a);
+        float const root2 = (float)((sqrtDisc - b) * invTwoA);
+        double const root1 = (-(double)b - sqrtDisc) * invTwoA;
         // Root1 only when Root2 is strictly greater; equal and unordered keep Root2.
-        float const T = (Root2 > Root1) ? (float)Root1 : Root2;
-        *OutT = T;
+        float const t = (root2 > root1) ? (float)root1 : root2;
+        *outT = t;
         // Only a negative T returns 0 (OutT keeps it); zero, positive and NaN return 1.
-        return !(T < 0.0f);
+        return !(t < 0.0f);
     }
 
-    *OutT = -1.0f;
+    *outT = -1.0f;
     return false;
 }
 
@@ -790,112 +790,112 @@ namespace
     // The clamp + _CIacos + FABS tail both bearing helpers inline. The dot arrives rounded to
     // float; the clamps are strict (NaN passes). The result stays unrounded in ST0 for the
     // caller, hence double.
-    double BearingClampedAcos(float Dot)
+    double BearingClampedAcos(float dot)
     {
-        if (Dot > 1.0f)
+        if (dot > 1.0f)
         {
-            Dot = 1.0f;
+            dot = 1.0f;
         }
-        else if (Dot < -1.0f)
+        else if (dot < -1.0f)
         {
-            Dot = -1.0f;
+            dot = -1.0f;
         }
-        return std::fabs(std::acos((double)Dot));
+        return std::fabs(std::acos((double)dot));
     }
 }
 
 // FUN_062e1aa0, cdecl. Two-interface bearing: the angle between (Self's centre - Target's
 // centre) and column 2 of Self's own transform.
-double BearingAngleToIface(IObjInspect const* Self, IObjInspect const* Target)
+double BearingAngleToIface(IObjInspect const* self, IObjInspect const* target)
 {
-    if (Self == nullptr || Target == nullptr)
+    if (self == nullptr || target == nullptr)
     {
         return 0.0;   // DAT_06399408
     }
 
     // Retail queries Target first, then Self, each with the inlined GetIfacePositionOrZero.
-    Vector PosTarget;
-    GetIfacePositionOrZero(&PosTarget, Target);
-    Vector PosSelf;
-    GetIfacePositionOrZero(&PosSelf, Self);
+    Vector posTarget;
+    GetIfacePositionOrZero(&posTarget, target);
+    Vector posSelf;
+    GetIfacePositionOrZero(&posSelf, self);
 
     // The matrix is read at +8/+0x14/+0x20 (column 2).
-    Matrix const& M = Self->get_transform().Rotation;
+    Matrix const& m = self->GetTransform().rotation;
 
-    float const Dx = PosSelf.x - PosTarget.x;
-    float const Dy = PosSelf.y - PosTarget.y;
-    float const Dz = PosSelf.z - PosTarget.z;
+    float const dx = posSelf.x - posTarget.x;
+    float const dy = posSelf.y - posTarget.y;
+    float const dz = posSelf.z - posTarget.z;
 
-    double const Len = std::sqrt(((double)Dz * Dz + (double)Dy * Dy)
-                                 + (double)Dx * Dx);
+    double const len = std::sqrt(((double)dz * dz + (double)dy * dy)
+                                 + (double)dx * dx);
 
-    float Nx;
-    float Ny;
-    double Nz;
+    float nx;
+    float ny;
+    double nz;
     // Not-greater (or unordered) takes the zero path.
-    if (Len > (double)0.01f)
+    if (len > (double)0.01f)
     {
         // The inverse stays unrounded; x and y are rounded to float, z stays on the stack.
-        double const Inv = 1.0 / Len;
-        Nx = (float)(Dx * Inv);
-        Ny = (float)(Dy * Inv);
-        Nz = Dz * Inv;
+        double const inv = 1.0 / len;
+        nx = (float)(dx * inv);
+        ny = (float)(dy * inv);
+        nz = dz * inv;
     }
     else
     {
         // FUN_0636cf40(0, 0, 0).
-        Nx = 0.0f;
-        Ny = 0.0f;
-        Nz = 0.0;
+        nx = 0.0f;
+        ny = 0.0f;
+        nz = 0.0;
     }
 
-    float const Dot = (float)((Nz * M.E[2][2] + (double)Ny * M.E[1][2])
-                                         + (double)M.E[0][2] * Nx);
-    return BearingClampedAcos(Dot);
+    float const dot = (float)((nz * m.e[2][2] + (double)ny * m.e[1][2])
+                                         + (double)m.e[0][2] * nx);
+    return BearingClampedAcos(dot);
 }
 
 // FUN_062e1c90, cdecl(Self, Vector const* Point). Ghidra counts one parameter; all three
 // callers push two dwords. Same bearing as BearingAngleToIface against a caller-supplied
 // point, but its normalisation rounds differently (see below).
-double BearingAngleToPoint(IObjInspect const* Self, Vector const& ComparisonPoint)
+double BearingAngleToPoint(IObjInspect const* self, Vector const& comparisonPoint)
 {
-    if (Self == nullptr)
+    if (self == nullptr)
     {
         return 0.0;   // DAT_06399408
     }
 
-    Vector PosSelf;
-    GetIfacePositionOrZero(&PosSelf, Self);
+    Vector posSelf;
+    GetIfacePositionOrZero(&posSelf, self);
 
-    Matrix const& M = Self->get_transform().Rotation;
+    Matrix const& m = self->GetTransform().rotation;
 
-    float const Dx = PosSelf.x - ComparisonPoint.x;
-    float const Dy = PosSelf.y - ComparisonPoint.y;
-    float const Dz = PosSelf.z - ComparisonPoint.z;
+    float const dx = posSelf.x - comparisonPoint.x;
+    float const dy = posSelf.y - comparisonPoint.y;
+    float const dz = posSelf.z - comparisonPoint.z;
 
-    double const Len = std::sqrt(((double)Dz * Dz + (double)Dy * Dy)
-                                 + (double)Dx * Dx);
+    double const len = std::sqrt(((double)dz * dz + (double)dy * dy)
+                                 + (double)dx * dx);
 
-    double Nx;
-    double Ny;
-    double Nz;
+    double nx;
+    double ny;
+    double nz;
     // Not-greater (or unordered) takes the zero path.
-    if (Len > (double)0.01f)
+    if (len > (double)0.01f)
     {
         // Unlike the sibling above, the inverse is rounded to float here, and the three
         // products stay unrounded on the stack.
-        float const Inv = (float)(1.0 / Len);
-        Nx = (double)Inv * Dx;
-        Ny = (double)Dy * Inv;
-        Nz = (double)Dz * Inv;
+        float const inv = (float)(1.0 / len);
+        nx = (double)inv * dx;
+        ny = (double)dy * inv;
+        nz = (double)dz * inv;
     }
     else
     {
-        Nx = 0.0;
-        Ny = 0.0;
-        Nz = 0.0;
+        nx = 0.0;
+        ny = 0.0;
+        nz = 0.0;
     }
 
-    float const Dot = (float)((Nz * M.E[2][2] + Ny * M.E[1][2]) + Nx * M.E[0][2]);
-    return BearingClampedAcos(Dot);
+    float const dot = (float)((nz * m.e[2][2] + ny * m.e[1][2]) + nx * m.e[0][2]);
+    return BearingClampedAcos(dot);
 }

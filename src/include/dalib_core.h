@@ -46,7 +46,7 @@ DALIB_API extern CriticalWarningFnType g_CriticalWarningFn;  // retail: Critical
 namespace DALib
 {
     // Startup phases (retail DALib.dll.c @ 0x1160): DACOM INI → SystemContainer QIs →
-    // g_Sound +0xA4(hwnd,0x113) / +0xAC / g_Streamer +0x0C desc 0x18 → Engine → FxEffectLibrary.
+    // g_Sound +0xA4(hwnd,0x113) / +0xAC / g_Streamer +0x0C desc 0x18 → Engine → g_FXEffectLibrary.
     DALIB_API bool __cdecl Startup(HWND hwnd, const char* iniPath);
     DALIB_API void __cdecl OpenData(const char* dataPath);
     DALIB_API void __cdecl CloseData();

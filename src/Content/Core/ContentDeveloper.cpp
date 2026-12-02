@@ -15,61 +15,61 @@
 
 namespace
 {
-    bool G_bContentDeveloperRead = false;
-    unsigned char G_bContentMissionsCannotFail = 0;
+    bool g_ContentDeveloperRead = false;
+    unsigned char g_ContentMissionsCannotFail = 0;
 
     // Freelancer.exe opens "Freelancer.ini" in its exe folder (WinMain makes it the current
     // directory); FLServer.exe builds the path from its module path (FServerControl::SetIniPath).
     void ReadContentDeveloperSection()
     {
-        char ModulePath[MAX_PATH];
-        if (GetModuleFileNameA(nullptr, ModulePath, MAX_PATH) == 0)
+        char modulePath[MAX_PATH];
+        if (GetModuleFileNameA(nullptr, modulePath, MAX_PATH) == 0)
             return;
-        char Drive[_MAX_DRIVE];
-        char Dir[_MAX_DIR];
-        _splitpath(ModulePath, Drive, Dir, nullptr, nullptr);
-        char IniPath[MAX_PATH];
-        _makepath(IniPath, Drive, Dir, "freelancer.ini", nullptr);
+        char drive[_MAX_DRIVE];
+        char dir[_MAX_DIR];
+        _splitpath(modulePath, drive, dir, nullptr, nullptr);
+        char iniPath[MAX_PATH];
+        _makepath(iniPath, drive, dir, "freelancer.ini", nullptr);
 
         // The file is read into memory and parsed with INI_Reader::open_memory (0630fc50).
         // INI_Reader::open (0630f9b0) calls RefreshLoadingProgress, which can draw a loading
         // screen frame; the original's FMissionScript constructor (06eb75a0) opens no file.
-        HANDLE const File = CreateFileA(IniPath, GENERIC_READ, FILE_SHARE_READ, nullptr,
+        HANDLE const file = CreateFileA(iniPath, GENERIC_READ, FILE_SHARE_READ, nullptr,
                                         OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
-        if (File == INVALID_HANDLE_VALUE)
+        if (file == INVALID_HANDLE_VALUE)
             return;
-        DWORD const Bytes = GetFileSize(File, nullptr);
-        char* const Buffer = (Bytes != INVALID_FILE_SIZE && Bytes != 0)
-                                 ? static_cast<char*>(malloc(Bytes))
+        DWORD const bytes = GetFileSize(file, nullptr);
+        char* const buffer = (bytes != INVALID_FILE_SIZE && bytes != 0)
+                                 ? static_cast<char*>(malloc(bytes))
                                  : nullptr;
-        DWORD BytesRead = 0;
-        bool const bRead = Buffer != nullptr &&
-                           ReadFile(File, Buffer, Bytes, &BytesRead, nullptr) != FALSE &&
-                           BytesRead == Bytes;
-        CloseHandle(File);
+        DWORD bytesRead = 0;
+        bool const read = buffer != nullptr &&
+                           ReadFile(file, buffer, bytes, &bytesRead, nullptr) != FALSE &&
+                           bytesRead == bytes;
+        CloseHandle(file);
 
         // open_memory keeps its own copy of the text.
-        INI_Reader Reader;
-        bool const bOpen = bRead && Reader.open_memory(Buffer, Bytes);
-        free(Buffer);
-        if (!bOpen)
+        INIReader reader;
+        bool const open = read && reader.OpenMemory(buffer, bytes);
+        free(buffer);
+        if (!open)
             return;
-        if (!Reader.read_header())
+        if (!reader.ReadHeader())
             return;
         do
         {
-            if (!Reader.is_header("Developer"))
+            if (!reader.IsHeader("Developer"))
                 continue;
-            while (Reader.read_value())
+            while (reader.ReadValue())
             {
-                if (Reader.is_value("missions_cannot_fail"))
-                    G_bContentMissionsCannotFail = Reader.get_value_bool(0) ? 1 : 0;
+                if (reader.IsValue("missions_cannot_fail"))
+                    g_ContentMissionsCannotFail = reader.GetValueBool(0) ? 1 : 0;
             }
-        } while (Reader.read_header());
+        } while (reader.ReadHeader());
 
-        if (G_bContentMissionsCannotFail != 0)
+        if (g_ContentMissionsCannotFail != 0)
         {
-            FDUMP(kFdumpNotice, "%s(%d) : NOTICE:General:Developer: missions_cannot_fail is on\n",
+            g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:Developer: missions_cannot_fail is on\n",
                   "ContentDeveloper.cpp", __LINE__);
         }
     }
@@ -78,10 +78,10 @@ namespace
 unsigned char ContentMissionsCannotFail()
 {
     // The file is read at the first call: the first mission script constructed.
-    if (!G_bContentDeveloperRead)
+    if (!g_ContentDeveloperRead)
     {
-        G_bContentDeveloperRead = true;
+        g_ContentDeveloperRead = true;
         ReadContentDeveloperSection();
     }
-    return G_bContentMissionsCannotFail;
+    return g_ContentMissionsCannotFail;
 }

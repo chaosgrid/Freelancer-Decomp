@@ -17,16 +17,16 @@
 
 namespace
 {
-    const char kLoadoutSource[] = "E:\\FL\\Scratch\\Source\\Common\\Loadouts.cpp";
+    const char g_LoadoutSource[] = "E:\\FL\\Scratch\\Source\\Common\\Loadouts.cpp";
 
     // ReadEquipLine / ReadCargoLine: MSVCRT atoi of the token; when that is 0, CreateID of it
     // (through the identity Archetype::GetAsteroidID). No null or empty test.
-    unsigned ParseArchToken(char const* Text)
+    unsigned ParseArchToken(char const* text)
     {
-        unsigned const AsInt = MsvcrtAtoi(Text);
-        if (AsInt != 0)
-            return AsInt;
-        return CreateID(Text);
+        unsigned const asInt = MsvcrtAtoi(text);
+        if (asInt != 0)
+            return asInt;
+        return CreateID(text);
     }
 
     // EquipDescVector::add_equipment_item (0630a0b0) over the vector Loadout::Map keeps where
@@ -36,50 +36,50 @@ namespace
     // element again and never ends; the port moves on to the next element with the same arch
     // and appends when none matches all fields. On a full match the health-aware fold
     // (unordered counts as not below 1.0). Otherwise the item is appended and 0 returned.
-    int AddEquipmentItem(std::vector<EquipDesc>& Items, EquipDesc const& Desc, bool bCombinable)
+    int AddEquipmentItem(std::vector<EquipDesc>& items, EquipDesc const& desc, bool combinable)
     {
-        if (bCombinable)
+        if (combinable)
         {
-            for (size_t Index = 0; Index < Items.size(); ++Index)
+            for (size_t index = 0; index < items.size(); ++index)
             {
-                EquipDesc* const Match = &Items[Index];
-                if (Match->ArchId != Desc.ArchId)
+                EquipDesc* const match = &items[index];
+                if (match->m_ArchID != desc.m_ArchID)
                     continue;
 
-                if (Match->bMission != Desc.bMission || Match->Owner != Desc.Owner ||
-                    CallDacomStricmp(Match->Hardpoint, Desc.Hardpoint) != 0)
+                if (match->m_Mission != desc.m_Mission || match->m_Owner != desc.m_Owner ||
+                    CallDacomStricmp(match->m_Hardpoint, desc.m_Hardpoint) != 0)
                     continue;
 
-                if (!(Match->Health < 1.0f))
+                if (!(match->m_Health < 1.0f))
                 {
-                    Match->Count += Desc.Count;
-                    Match->Health = Desc.Health;
+                    match->m_Count += desc.m_Count;
+                    match->m_Health = desc.m_Health;
                 }
-                else if (!(Desc.Health < 1.0f))
+                else if (!(desc.m_Health < 1.0f))
                 {
-                    Match->Count += Desc.Count;
+                    match->m_Count += desc.m_Count;
                 }
                 else
                 {
                     // The sum stays on the x87 stack; a sum of two floats is exact in a double.
-                    double const Sum = (double)Match->Health + Desc.Health;
-                    int const Total = Desc.Count + Match->Count;
-                    if (!(Sum < 1.0))
+                    double const sum = (double)match->m_Health + desc.m_Health;
+                    int const total = desc.m_Count + match->m_Count;
+                    if (!(sum < 1.0))
                     {
-                        Match->Count = Total;
-                        Match->Health = (float)(Sum - 1.0);
+                        match->m_Count = total;
+                        match->m_Health = (float)(sum - 1.0);
                     }
                     else
                     {
-                        Match->Health = (float)Sum;
-                        Match->Count = Total - 1;
+                        match->m_Health = (float)sum;
+                        match->m_Count = total - 1;
                     }
                 }
                 return 1;
             }
         }
 
-        Items.push_back(Desc);
+        items.push_back(desc);
         return 0;
     }
 }
@@ -91,61 +91,61 @@ namespace
 namespace
 {
     // DAT_063fd2a8: the loadout table, each Loadout::Map held by value.
-    std::map<unsigned, Loadout::Map> GLoadouts;
+    std::map<unsigned, Loadout::Map> g_Loadouts;
 }
 
 // 06311b70: equipped, count 1, arch, hardpoint (internal when empty), health.
-bool __cdecl Loadout::ReadEquipLine(INI_Reader& Reader, EquipDesc& Desc)
+bool __cdecl Loadout::ReadEquipLine(INIReader& reader, EquipDesc& desc)
 {
-    Desc.set_equipped(true);
-    Desc.set_count(1);
-    Desc.set_arch_id(ParseArchToken(Reader.get_value_string(0)));
+    desc.SetEquipped(true);
+    desc.SetCount(1);
+    desc.SetArchID(ParseArchToken(reader.GetValueString(0)));
 
-    if (Reader.is_value_empty(1))
+    if (reader.IsValueEmpty(1))
     {
-        Desc.make_internal();
+        desc.MakeInternal();
     }
     else
     {
-        CacheString Hp;
-        Hp.Value = StringAlloc(Reader.get_value_string(1), false);
-        Desc.set_hardpoint(Hp);
+        CacheString hp;
+        hp.m_Value = StringAlloc(reader.GetValueString(1), false);
+        desc.SetHardpoint(hp);
     }
 
-    if (!Reader.is_value_empty(2))
-        Desc.set_status(Reader.get_value_float(2));
+    if (!reader.IsValueEmpty(2))
+        desc.SetStatus(reader.GetValueFloat(2));
 
     return true;
 }
 
 // 06311c30. Not equipped; value 1 the count; value 2 the hardpoint -- except that a value 2
 // whose atof is not 0.0 (.rdata:0639c430) ends the line there, before health and mission.
-bool __cdecl Loadout::ReadCargoLine(INI_Reader& Reader, EquipDesc& Desc)
+bool __cdecl Loadout::ReadCargoLine(INIReader& reader, EquipDesc& desc)
 {
-    Desc.set_equipped(false);
-    Desc.set_arch_id(ParseArchToken(Reader.get_value_string(0)));
+    desc.SetEquipped(false);
+    desc.SetArchID(ParseArchToken(reader.GetValueString(0)));
 
-    if (!Reader.is_value_empty(1))
-        Desc.set_count(Reader.get_value_int(1));
+    if (!reader.IsValueEmpty(1))
+        desc.SetCount(reader.GetValueInt(1));
 
-    if (Reader.is_value_empty(2))
+    if (reader.IsValueEmpty(2))
     {
-        Desc.make_internal();
+        desc.MakeInternal();
     }
     else
     {
-        if (MsvcrtAtof(Reader.get_value_string(2)) != 0.0)
+        if (MsvcrtAtof(reader.GetValueString(2)) != 0.0)
             return true;
-        CacheString Hp;
-        Hp.Value = StringAlloc(Reader.get_value_string(2), false);
-        Desc.set_hardpoint(Hp);
+        CacheString hp;
+        hp.m_Value = StringAlloc(reader.GetValueString(2), false);
+        desc.SetHardpoint(hp);
     }
 
-    if (!Reader.is_value_empty(3))
-        Desc.set_status(Reader.get_value_float(3));
+    if (!reader.IsValueEmpty(3))
+        desc.SetStatus(reader.GetValueFloat(3));
 
-    if (!Reader.is_value_empty(4))
-        Desc.bMission = Reader.get_value_bool(4);
+    if (!reader.IsValueEmpty(4))
+        desc.m_Mission = reader.GetValueBool(4);
 
     return true;
 }
@@ -156,86 +156,86 @@ bool __cdecl Loadout::ReadCargoLine(INI_Reader& Reader, EquipDesc& Desc)
 // and "cargo" use the current loadout without a null test (before any nickname that is a null
 // dereference, as in retail). "archetype" is tested and ignored. The reader is not closed
 // explicitly.
-int __cdecl Loadout::Load(char const* Path, bool bReload)
+int __cdecl Loadout::Load(char const* path, bool reload)
 {
-    (void)bReload;
-    size_t const Saved = GLoadouts.size();
+    (void)reload;
+    size_t const saved = g_Loadouts.size();
 
-    INI_Reader Reader;
-    if (Reader.open(Path, false))
+    INIReader reader;
+    if (reader.Open(path, false))
     {
-        while (Reader.read_header())
+        while (reader.ReadHeader())
         {
-            if (!Reader.is_header("Loadout"))
+            if (!reader.IsHeader("Loadout"))
                 continue;
 
-            Loadout::Map* Current = nullptr;
-            while (Reader.read_value())
+            Loadout::Map* current = nullptr;
+            while (reader.ReadValue())
             {
-                if (Reader.is_value("nickname"))
+                if (reader.IsValue("nickname"))
                 {
-                    if (Current != nullptr)
+                    if (current != nullptr)
                         continue;
 
-                    unsigned const NicknameId = CreateID(Reader.get_value_string());
-                    Loadout::Map Fresh;
-                    Fresh.NicknameId = 0;
-                    std::pair<std::map<unsigned, Loadout::Map>::iterator, bool> const Inserted =
-                        GLoadouts.insert(std::pair<unsigned const, Loadout::Map>(NicknameId, Fresh));
-                    Current = &Inserted.first->second;
-                    Current->NicknameId = NicknameId;
-                    if (!Inserted.second)
+                    unsigned const nicknameID = CreateID(reader.GetValueString());
+                    Loadout::Map fresh;
+                    fresh.nicknameID = 0;
+                    std::pair<std::map<unsigned, Loadout::Map>::iterator, bool> const inserted =
+                        g_Loadouts.insert(std::pair<unsigned const, Loadout::Map>(nicknameID, fresh));
+                    current = &inserted.first->second;
+                    current->nicknameID = nicknameID;
+                    if (!inserted.second)
                     {
-                        Current->Items.clear();
-                        Current->IdMaker.Reset();
+                        current->items.clear();
+                        current->idMaker.Reset();
                     }
                 }
-                else if (Reader.is_value("equip"))
+                else if (reader.IsValue("equip"))
                 {
-                    Current->Items.push_back(EquipDesc());
-                    ReadEquipLine(Reader, Current->Items.back());
-                    Current->Items.back().set_id(Current->IdMaker.CreateEquipID());
+                    current->items.push_back(EquipDesc());
+                    ReadEquipLine(reader, current->items.back());
+                    current->items.back().SetID(current->idMaker.CreateEquipID());
                 }
-                else if (Reader.is_value("cargo"))
+                else if (reader.IsValue("cargo"))
                 {
                     // A fresh id only when the item was appended.
-                    EquipDesc Desc;
-                    ReadCargoLine(Reader, Desc);
-                    bool const bCombinable = arch_is_combinable(Desc.ArchId) && Desc.is_internal();
-                    if (AddEquipmentItem(Current->Items, Desc, bCombinable) == 0)
-                        Current->Items.back().set_id(Current->IdMaker.CreateEquipID());
+                    EquipDesc desc;
+                    ReadCargoLine(reader, desc);
+                    bool const combinable = ArchIsCombinable(desc.m_ArchID) && desc.IsInternal();
+                    if (AddEquipmentItem(current->items, desc, combinable) == 0)
+                        current->items.back().SetID(current->idMaker.CreateEquipID());
                 }
                 else
                 {
-                    Reader.is_value("archetype");
+                    reader.IsValue("archetype");
                 }
             }
         }
     }
     else
     {
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: unable to open Loadout file %s", kLoadoutSource,
-              0xb3, Path);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: unable to open Loadout file %s", g_LoadoutSource,
+              0xb3, path);
     }
 
-    return (int)(GLoadouts.size() - Saved);
+    return (int)(g_Loadouts.size() - saved);
 }
 
 // .text:06311ab0 (FUN_06311a90 destroys each Map in place).
 void __cdecl Loadout::Free()
 {
-    GLoadouts.clear();
+    g_Loadouts.clear();
 }
 
-Loadout::Map const* __cdecl Loadout::Get(unsigned int Id)
+Loadout::Map const* __cdecl Loadout::Get(unsigned int id)
 {
-    std::map<unsigned, Loadout::Map>::iterator Found = GLoadouts.find(Id);
-    if (Found == GLoadouts.end())
+    std::map<unsigned, Loadout::Map>::iterator found = g_Loadouts.find(id);
+    if (found == g_Loadouts.end())
         return nullptr;
-    return &Found->second;
+    return &found->second;
 }
 
-unsigned int __cdecl Loadout::GetID(char const* Name)
+unsigned int __cdecl Loadout::GetID(char const* name)
 {
-    return CreateID(Name);
+    return CreateID(name);
 }

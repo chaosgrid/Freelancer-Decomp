@@ -21,36 +21,36 @@
 // .data:00427900 — guards the console view pointer, the FDUMP swap and the log buffer.
 // Retail creates it from the document TU's static initializer .text:0040ddc0; it is defined
 // here next to its only users.
-HANDLE GLogMutex = CreateMutexA(NULL, FALSE, NULL);
+HANDLE g_LogMutex = CreateMutexA(NULL, FALSE, NULL);
 
 // .data:00427d2c — the view ServerLogf writes to (set by the view ctor, cleared by its dtor).
-static CFLServerView* GLogView = NULL;
+static CFLServerView* g_LogView = NULL;
 // .data:00427d28 — DACOM's FDUMP before the view replaced it.
-static void(__cdecl* GPrevFdump)(int, const char*, ...) = NULL;
+static void(__cdecl* g_PrevFdump)(int, const char*, ...) = NULL;
 // .data:00427920 — the formatted line. Retail's buffer is 0x400 bytes and the '\n' append can
 // store its terminator one byte past it (into .data:00427d20); the extra byte keeps that
 // store inside this object.
-static char GLogBuffer[0x400 + 1];
+static char g_LogBuffer[0x400 + 1];
 // .data:004258d4 — running line number of c:\fl-server-errors.log (starts at 1).
-static int GErrorLogLine = 1;
+static int g_ErrorLogLine = 1;
 
 // Text colours (COLORREF 0x00bbggrr).
-static const COLORREF GColorError = 0x000000ff;     // .data:004258b8 levels 0 and 1
-static const COLORREF GColorDefault = 0x0000ff00;   // .data:004258bc
-static const COLORREF GColorWarning = 0x0000ffff;   // .data:004258c0 level 2
-static const COLORREF GColorPrompt = 0x00ffff00;    // .data:004258cc lines with '>' at [5]
-static const COLORREF GColorText = 0x00ffffff;      // .data:004258d0 OnInitialUpdate
+static const COLORREF COLOR_ERROR = 0x000000ff;     // .data:004258b8 levels 0 and 1
+static const COLORREF COLOR_DEFAULT = 0x0000ff00;   // .data:004258bc
+static const COLORREF COLOR_WARNING = 0x0000ffff;   // .data:004258c0 level 2
+static const COLORREF COLOR_PROMPT = 0x00ffff00;    // .data:004258cc lines with '>' at [5]
+static const COLORREF COLOR_TEXT = 0x00ffffff;      // .data:004258d0 OnInitialUpdate
 
 // The CHARFORMAT every call site builds on the stack: zeroed, cbSize = sizeof(CHARFORMATA)
 // (0x3c), dwMask = CFM_COLOR, crTextColor = Color.
-static void SetViewTextColor(CRichEditView* View, COLORREF Color)
+static void SetViewTextColor(CRichEditView* view, COLORREF color)
 {
-	CHARFORMAT2 Format;
-	memset(&Format, 0, sizeof(Format));
-	Format.cbSize = sizeof(CHARFORMATA);
-	Format.dwMask = CFM_COLOR;
-	Format.crTextColor = Color;
-	View->SetCharFormat(Format);
+	CHARFORMAT2 format;
+	memset(&format, 0, sizeof(format));
+	format.cbSize = sizeof(CHARFORMATA);
+	format.dwMask = CFM_COLOR;
+	format.crTextColor = color;
+	view->SetCharFormat(format);
 }
 
 // IMPLEMENT_DYNCREATE(CFLServerView, CRichEditView): CRuntimeClass .rdata:0041d49c
@@ -71,49 +71,49 @@ END_MESSAGE_MAP()
 // .text:0040ded0
 CFLServerView::CFLServerView()
 {
-	LineCount = 0;
-	WaitForSingleObject(GLogMutex, INFINITE);
-	GLogView = this;
-	GPrevFdump = FDUMP;
-	FDUMP = (void(__cdecl*)(int, const char*, ...))ServerLogf;
-	ReleaseMutex(GLogMutex);
+	m_LineCount = 0;
+	WaitForSingleObject(g_LogMutex, INFINITE);
+	g_LogView = this;
+	g_PrevFdump = g_Fdump;
+	g_Fdump = (void(__cdecl*)(int, const char*, ...))ServerLogf;
+	ReleaseMutex(g_LogMutex);
 }
 
 // .text:0040df40
 CFLServerView::~CFLServerView()
 {
-	WaitForSingleObject(GLogMutex, INFINITE);
-	FDUMP = GPrevFdump;
-	GLogView = NULL;
-	ReleaseMutex(GLogMutex);
+	WaitForSingleObject(g_LogMutex, INFINITE);
+	g_Fdump = g_PrevFdump;
+	g_LogView = NULL;
+	ReleaseMutex(g_LogMutex);
 }
 
 // .text:0040e040
-BOOL CFLServerView::PreCreateWindow(CREATESTRUCT& Cs)
+BOOL CFLServerView::PreCreateWindow(CREATESTRUCT& cs)
 {
-	return CRichEditView::PreCreateWindow(Cs);
+	return CRichEditView::PreCreateWindow(cs);
 }
 
 // .text:0040e050
 void CFLServerView::OnInitialUpdate()
 {
 	CRichEditView::OnInitialUpdate();
-	SetViewTextColor(this, GColorText);
+	SetViewTextColor(this, COLOR_TEXT);
 	::SendMessageA(m_hWnd, EM_SETREADONLY, TRUE, 0);
 	::SendMessageA(m_hWnd, EM_SETBKGNDCOLOR, 0, 0);
 	m_rectMargin.SetRect(720, 720, 720, 720);
-	if (GApp != NULL)
+	if (g_App != NULL)
 	{
-		CString Title;
-		LoadStringChecked(Title, 0xf00d);
-		GApp->GetMainWnd()->SetWindowText(Title);
+		CString title;
+		LoadStringChecked(title, 0xf00d);
+		g_App->GetMainWnd()->SetWindowText(title);
 	}
 }
 
 // .text:0040e160
-BOOL CFLServerView::OnPreparePrinting(CPrintInfo* Info)
+BOOL CFLServerView::OnPreparePrinting(CPrintInfo* info)
 {
-	return DoPreparePrinting(Info);
+	return DoPreparePrinting(info);
 }
 
 // .text:0040e170 — deactivate an in-place item that belongs to this view.
@@ -124,133 +124,133 @@ BOOL CFLServerView::OnPreparePrinting(CPrintInfo* Info)
 // "FLServer: IRichEditOle reference across OnDestroy").
 void CFLServerView::OnDestroy()
 {
-	IRichEditOle* const RichEditOle = m_lpRichEditOle;
-	if (RichEditOle != NULL)
+	IRichEditOle* const richEditOle = m_lpRichEditOle;
+	if (richEditOle != NULL)
 	{
-		RichEditOle->AddRef();
+		richEditOle->AddRef();
 	}
 	CRichEditView::OnDestroy();
-	COleClientItem* ActiveItem = GetDocument()->GetInPlaceActiveItem(this);
-	if (ActiveItem != NULL && ActiveItem->GetActiveView() == this)
+	COleClientItem* activeItem = GetDocument()->GetInPlaceActiveItem(this);
+	if (activeItem != NULL && activeItem->GetActiveView() == this)
 	{
-		ActiveItem->Deactivate();
+		activeItem->Deactivate();
 	}
-	if (RichEditOle != NULL)
+	if (richEditOle != NULL)
 	{
-		RichEditOle->Release();
+		richEditOle->Release();
 	}
 }
 
 // .text:0040e680
-void CFLServerView::OnKeyDown(UINT Char, UINT RepCnt, UINT Flags)
+void CFLServerView::OnKeyDown(UINT charValue, UINT repCnt, UINT flags)
 {
-	CRichEditView::OnKeyDown(Char, RepCnt, Flags);
+	CRichEditView::OnKeyDown(charValue, repCnt, flags);
 }
 
 // .text:0040e280
 bool CFLServerView::TrimLines()
 {
-	CRichEditCtrl& Ctrl = GetRichEditCtrl();
-	int Chars = 0;
-	for (unsigned int Line = 0; Line < GApp->ServerControl.ConsoleTrimLines; ++Line)
+	CRichEditCtrl& ctrl = GetRichEditCtrl();
+	int chars = 0;
+	for (unsigned int line = 0; line < g_App->m_ServerControl.m_ConsoleTrimLines; ++line)
 	{
-		Chars += Ctrl.LineLength(Chars + 1) + 1;
+		chars += ctrl.LineLength(chars + 1) + 1;
 	}
-	if (Chars <= 0)
+	if (chars <= 0)
 		return true;
 
-	Ctrl.SetSel(0, Chars);
+	ctrl.SetSel(0, chars);
 	::SendMessageA(m_hWnd, EM_SETREADONLY, FALSE, 0);
 	::SendMessageA(m_hWnd, WM_CLEAR, 0, 0);
 	::SendMessageA(m_hWnd, EM_SETREADONLY, TRUE, 0);
-	Ctrl.SetSel(-1, -1);
-	int Lines = (int)::SendMessageA(m_hWnd, EM_GETLINECOUNT, 0, 0);
-	Ctrl.LineScroll(Lines, 0);
+	ctrl.SetSel(-1, -1);
+	int lines = (int)::SendMessageA(m_hWnd, EM_GETLINECOUNT, 0, 0);
+	ctrl.LineScroll(lines, 0);
 	return true;
 }
 
 // .text:0040e330
-int __cdecl ServerLogf(ErrorCode Code, const char* Format, ...)
+int __cdecl ServerLogf(ErrorCode code, const char* format, ...)
 {
-	WaitForSingleObject(GLogMutex, INFINITE);
+	WaitForSingleObject(g_LogMutex, INFINITE);
 
-	FServerControl& Control = GApp->ServerControl;
-	int Level = ((int)(Code.value << 28)) >> 28;
-	if (Level > Control.LogLevel)
+	ServerControl& control = g_App->m_ServerControl;
+	int level = ((int)(code.value << 28)) >> 28;
+	if (level > control.m_LogLevel)
 	{
-		ReleaseMutex(GLogMutex);
+		ReleaseMutex(g_LogMutex);
 		return 0;
 	}
-	if (Level != 0)
+	if (level != 0)
 	{
-		int Category = (int)Code.value >> 4;
-		if (std::find(Control.LogCategories.begin(), Control.LogCategories.end(), Category) == Control.LogCategories.end())
+		int category = (int)code.value >> 4;
+		if (std::find(control.m_LogCategories.begin(), control.m_LogCategories.end(), category) == control.m_LogCategories.end())
 		{
-			ReleaseMutex(GLogMutex);
+			ReleaseMutex(g_LogMutex);
 			return 0;
 		}
 	}
 
-	va_list Args;
-	va_start(Args, Format);
-	_vsnprintf(GLogBuffer, 0x400, Format, Args);
-	va_end(Args);
-	size_t Length = strlen(GLogBuffer);
-	// Retail reads GLogBuffer[-1] (a zero padding byte) for an empty line.
-	if ((Length == 0 || GLogBuffer[Length - 1] != '\n') && Length < 0x400)
+	va_list args;
+	va_start(args, format);
+	_vsnprintf(g_LogBuffer, 0x400, format, args);
+	va_end(args);
+	size_t length = strlen(g_LogBuffer);
+	// Retail reads g_LogBuffer[-1] (a zero padding byte) for an empty line.
+	if ((length == 0 || g_LogBuffer[length - 1] != '\n') && length < 0x400)
 	{
-		GLogBuffer[Length] = '\n';
-		++Length;
-		GLogBuffer[Length] = '\0';
+		g_LogBuffer[length] = '\n';
+		++length;
+		g_LogBuffer[length] = '\0';
 	}
-	OutputDebugStringA(GLogBuffer);
+	OutputDebugStringA(g_LogBuffer);
 
-	if (GLogView == NULL)
+	if (g_LogView == NULL)
 	{
-		ReleaseMutex(GLogMutex);
+		ReleaseMutex(g_LogMutex);
 		return 0;
 	}
-	SetViewTextColor(GLogView, GColorDefault);
-	if (Level == 2)
+	SetViewTextColor(g_LogView, COLOR_DEFAULT);
+	if (level == 2)
 	{
-		SetViewTextColor(GLogView, GColorWarning);
+		SetViewTextColor(g_LogView, COLOR_WARNING);
 	}
-	if (Level == 1 || Level == 0)
+	if (level == 1 || level == 0)
 	{
-		SetViewTextColor(GLogView, GColorError);
+		SetViewTextColor(g_LogView, COLOR_ERROR);
 	}
-	if (GLogBuffer[5] == '>')
+	if (g_LogBuffer[5] == '>')
 	{
-		SetViewTextColor(GLogView, GColorPrompt);
+		SetViewTextColor(g_LogView, COLOR_PROMPT);
 	}
-	GLogView->GetRichEditCtrl().SetSel(-1, -1);
-	SendMessageA(GLogView->m_hWnd, EM_REPLACESEL, 0, (LPARAM)GLogBuffer);
+	g_LogView->GetRichEditCtrl().SetSel(-1, -1);
+	SendMessageA(g_LogView->m_hWnd, EM_REPLACESEL, 0, (LPARAM)g_LogBuffer);
 
-	++GLogView->LineCount;
-	if (GLogView->LineCount > Control.MaxConsoleLines && GLogView->TrimLines())
+	++g_LogView->m_LineCount;
+	if (g_LogView->m_LineCount > control.m_MaxConsoleLines && g_LogView->TrimLines())
 	{
-		GLogView->LineCount -= Control.ConsoleTrimLines;
+		g_LogView->m_LineCount -= control.m_ConsoleTrimLines;
 	}
-	if (Control.bLogOpen)
+	if (control.m_LogOpen)
 	{
-		Control.WriteLog(GLogBuffer, (int)Length);
+		control.WriteLog(g_LogBuffer, (int)length);
 	}
-	ReleaseMutex(GLogMutex);
+	ReleaseMutex(g_LogMutex);
 
-	if (Level != 0 && Level != 1)
+	if (level != 0 && level != 1)
 		return 0;
 
-	FILE* File = fopen("c:\\fl-server-errors.log", "a+");
-	if (File == NULL)
+	FILE* file = fopen("c:\\fl-server-errors.log", "a+");
+	if (file == NULL)
 		return 0;
 
-	if (GErrorLogLine == 1)
+	if (g_ErrorLogLine == 1)
 	{
-		unsigned int VersionHigh = GServerVersion >> 16;
-		fprintf(File, "****** New Log (Version %d.%d Build %d) ******\n",
-			(VersionHigh >> 8) & 0xff, VersionHigh & 0xff, GServerVersion & 0xffff);
+		unsigned int versionHigh = g_ServerVersion >> 16;
+		fprintf(file, "****** New Log (Version %d.%d Build %d) ******\n",
+			(versionHigh >> 8) & 0xff, versionHigh & 0xff, g_ServerVersion & 0xffff);
 	}
-	fprintf(File, "%6x: %s\n", GErrorLogLine++, GLogBuffer);
-	fclose(File);
+	fprintf(file, "%6x: %s\n", g_ErrorLogLine++, g_LogBuffer);
+	fclose(file);
 	return 0;
 }

@@ -35,16 +35,16 @@
 
 using namespace CmnCequip;
 
-CEPower::CEPower(CEqObj* OwnerObj, unsigned short EquipId, Archetype::Power const* ArchObj,
-                 bool bMissionFlag)
-    : CInternalEquip(EquipTypePower, OwnerObj, EquipId, ArchObj, bMissionFlag)
+CEPower::CEPower(CEqObj* ownerObj, unsigned short equipID, Archetype::CPowerArchetype const* archObj,
+                 bool missionFlag)
+    : CInternalEquip(EQUIP_TYPE_POWER, ownerObj, equipID, archObj, missionFlag)
 {
     // The non-virtual CEquip::Activate (.text:0629f378).
     CEquip::Activate(true);
 }
 
-CEPower::CEPower(CEPower const& Other)
-    : CInternalEquip(Other)
+CEPower::CEPower(CEPower const& other)
+    : CInternalEquip(other)
 {
 }
 
@@ -55,27 +55,27 @@ CEPower::~CEPower()
     CEquip::Destroy();
 }
 
-bool CEPower::Update(float Dt, unsigned Flags)
+bool CEPower::Update(float dt, unsigned flags)
 {
     // RVA 0x3f410: GetChargeRate inlined (IsDestroyed re-tested). The sums are compared
     // unrounded; equal, above or NaN store the cap.
     if (IsFunctioning())
     {
-        float const ChargeRate = IsDestroyed() ? 0.0f : PowerArch()->ChargeRate;
-        double const NewPower = (double)(ChargeRate) * Dt + Owner->Power;
-        Owner->Power = (NewPower < Owner->MaxPower) ? (float)(NewPower) : Owner->MaxPower;
+        float const chargeRate = IsDestroyed() ? 0.0f : PowerArch()->m_ChargeRate;
+        double const newPower = (double)(chargeRate) * dt + m_Owner->m_Power;
+        m_Owner->m_Power = (newPower < m_Owner->m_MaxPower) ? (float)(newPower) : m_Owner->m_MaxPower;
 
         // The thrust capacitor exists only on ships (Owner is null-tested only here).
-        if (Owner != nullptr && IsObjectClass(Owner, CObject::ClassShip))
+        if (m_Owner != nullptr && IsObjectClass(m_Owner, CObject::CLASS_SHIP))
         {
-            float const ThrustChargeRate =
-                IsDestroyed() ? 0.0f : PowerArch()->ThrustChargeRate;
-            CShip* Ship = static_cast<CShip*>(Owner);
-            double const NewThrust = (double)ThrustChargeRate * Dt + Ship->ThrustPower;
-            Ship->ThrustPower = (NewThrust < Ship->MaxThrustPower) ? (float)NewThrust : Ship->MaxThrustPower;
+            float const thrustChargeRate =
+                IsDestroyed() ? 0.0f : PowerArch()->m_ThrustChargeRate;
+            CShip* ship = static_cast<CShip*>(m_Owner);
+            double const newThrust = (double)thrustChargeRate * dt + ship->m_ThrustPower;
+            ship->m_ThrustPower = (newThrust < ship->m_MaxThrustPower) ? (float)newThrust : ship->m_MaxThrustPower;
         }
     }
-    return CEquip::Update(Dt, Flags);
+    return CEquip::Update(dt, flags);
 }
 
 float CEPower::GetChargeRate() const
@@ -83,7 +83,7 @@ float CEPower::GetChargeRate() const
     // FUN_06294b40; no Arch null or class test (likewise below).
     if (IsDestroyed())
         return 0.0f;
-    return PowerArch()->ChargeRate;
+    return PowerArch()->m_ChargeRate;
 }
 
 float CEPower::GetCapacity() const
@@ -91,7 +91,7 @@ float CEPower::GetCapacity() const
     // FUN_06294b60
     if (IsDestroyed())
         return 0.0f;
-    return PowerArch()->Capacity;
+    return PowerArch()->m_Capacity;
 }
 
 float CEPower::GetThrustCapacity() const
@@ -99,7 +99,7 @@ float CEPower::GetThrustCapacity() const
     // FUN_06294ba0
     if (IsDestroyed())
         return 0.0f;
-    return PowerArch()->ThrustCapacity;
+    return PowerArch()->m_ThrustCapacity;
 }
 
 float CEPower::GetThrustChargeRate() const
@@ -107,23 +107,23 @@ float CEPower::GetThrustChargeRate() const
     // FUN_06294b80
     if (IsDestroyed())
         return 0.0f;
-    return PowerArch()->ThrustChargeRate;
+    return PowerArch()->m_ThrustChargeRate;
 }
 
-CEPower* __cdecl CEPower::cast(CEquip* Equip)
+CEPower* __cdecl CEPower::Cast(CEquip* equip)
 {
-    if (Equip == nullptr || Equip->GetType() != EquipTypePower)
+    if (equip == nullptr || equip->GetType() != EQUIP_TYPE_POWER)
         return nullptr;
-    return static_cast<CEPower*>(Equip);
+    return static_cast<CEPower*>(equip);
 }
 
-CEPower const* __cdecl CEPower::cast(CEquip const* Equip)
+CEPower const* __cdecl CEPower::Cast(CEquip const* equip)
 {
     // Retail folds the const overload onto the same body as the non-const one.
-    return cast(const_cast<CEquip*>(Equip));
+    return Cast(const_cast<CEquip*>(equip));
 }
 
-Archetype::Power const* CEPower::PowerArch() const
+Archetype::CPowerArchetype const* CEPower::PowerArch() const
 {
-    return static_cast<Archetype::Power const*>(Arch);
+    return static_cast<Archetype::CPowerArchetype const*>(m_Arch);
 }

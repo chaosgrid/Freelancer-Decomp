@@ -29,127 +29,127 @@
 // The anim-name list CSolar::ReadObj fills ("anim" keys) is CSolar::CreateParms::ContinualAnims,
 // a std::list member: Parms' destructor frees it, as retail's inlined ~CreateParms does on both
 // exits.
-bool SpawnWorldSolarFromObjectSection(INI_Reader& Reader)
+bool SpawnWorldSolarFromObjectSection(INIReader& reader)
 {
     // FUN_00548a20. Vibe::Verify in ReadObj is seeded by
-    // SolarReps::LoadObjectVibesFromSystemIni during Universe::LoadSystemFile.
+    // SolarReps::LoadObjectVibesFromSystemINI during Universe::LoadSystemFile.
 
     // The reader's position at the section start, restored before the client half re-reads
     // the section.
-    INI_Reader::State SectionStart;
-    Reader.get_state(SectionStart);
+    INIReader::State sectionStart;
+    reader.GetState(sectionStart);
 
     // Built in retail's order (FUN_0052e0a0 on the CSimple head, FUN_004cdc10 on the costume).
     // Value-initialisation zeroes what retail leaves unwritten (+0x74..+0x90); ReadObj fills
     // the rest.
-    CSolar::CreateParms Parms{};
-    InitCreateParmsScratchRetail(&Parms);
-    Parms.DockingBaseId = 0;
-    Parms.VibeId = 0xffffffff;
-    Parms.SpaceCostume.PartIds[0] = 0;
-    Parms.SpaceCostume.PartIds[1] = 0;
-    Parms.SpaceCostume.PartIds[2] = 0;
-    Parms.SpaceCostume.PartIds[3] = 0;
-    Parms.SpaceCostume.AccessoryCount = 0;
-    Parms.VoiceId = 0;
-    Parms.NicknameSrc.clear();
-    Parms.VisitValue = 0;
-    reinterpret_cast<ID_String&>(Parms.ParentNicknameId).clear();
-    Parms.bDestructible = 0;
-    Parms.bDynamic = 0;
-    Parms.DestSystem = 0;
-    reinterpret_cast<ID_String&>(Parms.DestGateId).clear();
-    Parms.PrevRing = 0;
-    Parms.NextRing = 0;
-    Parms.TradelaneSpaceNameId = 0;
-    Parms.AtmosphereRange = 0.0f;
-    Parms.DockWithBaseId = 0;
+    CSolar::CreateParms parms{};
+    InitCreateParmsScratchRetail(&parms);
+    parms.dockingBaseID = 0;
+    parms.vibeID = 0xffffffff;
+    parms.spaceCostume.m_PartIDs[0] = 0;
+    parms.spaceCostume.m_PartIDs[1] = 0;
+    parms.spaceCostume.m_PartIDs[2] = 0;
+    parms.spaceCostume.m_PartIDs[3] = 0;
+    parms.spaceCostume.m_AccessoryCount = 0;
+    parms.voiceID = 0;
+    parms.nicknameSrc.Clear();
+    parms.visitValue = 0;
+    reinterpret_cast<IDString&>(parms.parentNicknameID).Clear();
+    parms.destructible = 0;
+    parms.dynamic = 0;
+    parms.destSystem = 0;
+    reinterpret_cast<IDString&>(parms.destGateID).Clear();
+    parms.prevRing = 0;
+    parms.nextRing = 0;
+    parms.tradelaneSpaceNameID = 0;
+    parms.atmosphereRange = 0.0f;
+    parms.dockWithBaseID = 0;
 
-    // ReadObj's bool is not looked at -- the archetype it returned is. Parms.ObjDb is set
+    // ReadObj's bool is not looked at -- the archetype it returned is. Parms.objDB is set
     // before that test.
-    Archetype::Solar* OutArch = nullptr;
-    CSolar::ReadObj(Reader, OutArch, Parms);
-    Parms.ObjDb = GetClientObjDb();
-    if (OutArch == nullptr)
+    Archetype::CSolarArchetype* outArch = nullptr;
+    CSolar::ReadObj(reader, outArch, parms);
+    parms.objDB = GetClientObjDB();
+    if (outArch == nullptr)
     {
         return false;
     }
 
-    OutArch->load();
+    outArch->Load();
 
     // Retail has no failure path after the allocation.
-    FClientGameobj* const Go = ClientGameobj_CreateSolar();
+    CClientGameobj* const go = ClientGameobjCreateSolar();
 
     // Slot 90 returns nothing; retail goes on without a check.
-    Go->create(OutArch);
+    go->Create(outArch);
 
     // Narrowed to a CSolar, then CSolar::init with no null test.
-    CObject* const Obj = Go->Object;
-    CSolar* const Solar = ObjectCast<CSolar>(Obj, CObject::ClassSolar);
-    Solar->init(Parms);
+    CObject* const obj = go->m_Object;
+    CSolar* const solar = ObjectCast<CSolar>(obj, CObject::CLASS_SOLAR);
+    solar->Init(parms);
 
     // No null test on the companion.
-    OutArch->Companion->Load(1);
+    outArch->m_Companion->Load(1);
 
-    Archetype::LoadMountedEquipmentCompanions(&Parms.Equipment, 1);
-    Archetype::HookUpInstanceTreeMaterials(Go->get_index());
+    Archetype::LoadMountedEquipmentCompanions(&parms.equipment, 1);
+    Archetype::HookUpInstanceTreeMaterials(go->GetIndex());
 
-    // The client half FUN_005485c0 (ring / burn_color / dock_script / voice / jump_effect /
+    // The client half FUN_005485c0 (ring / burn_color / dock_script / voice / m_JumpEffect /
     // star, then the nebula).
-    Reader.set_state(SectionStart);
-    static_cast<FClientSolarGameobj*>(Go)->ReadIni(Reader);
+    reader.SetState(sectionStart);
+    static_cast<CClientSolarGameobj*>(go)->ReadINI(reader);
 
-    ClientObjDb_RegisterGameobj(Go); // FUN_00540c30(Go, 0)
+    ClientObjDB_RegisterGameobj(go); // FUN_00540c30(Go, 0)
 
-    OutArch->Release();
+    outArch->Release();
     return true;
 }
 
-void SolarSpheresApplyDetail(float Detail)
+void SolarSpheresApplyDetail(float detail)
 {
     // FUN_005488a0. The whole computation stays on the x87 stack (extended precision), so it
     // is done in double here. An unordered T passes both clamps.
-    double T = (double)Detail + (double)Detail - 1.0;
-    if (T > 1.0)
-        T = 1.0;
-    else if (T < 0.0)
-        T = 0.0;
+    double t = (double)detail + (double)detail - 1.0;
+    if (t > 1.0)
+        t = 1.0;
+    else if (t < 0.0)
+        t = 0.0;
 
-    int const Tessellation = (int)(3.0 * T + 7.0);
-    int const Level = (int)(3.5 - (T + T));
+    int const tessellation = (int)(3.0 * t + 7.0);
+    int const level = (int)(3.5 - (t + t));
 
     // FUN_00540fc0 on bucket 2 (solars).
-    int const SolarKind = 2;
-    for (FClientGameobj* Go = ClientObjDb_GetKindHead(&SolarKind); Go != nullptr;
-         Go = Go->ListNext)
+    int const solarKind = 2;
+    for (CClientGameobj* go = ClientObjDB_GetKindHead(&solarKind); go != nullptr;
+         go = go->m_ListNext)
     {
         // Solar buckets only hold solars, so the null is never read.
-        CObject* const Obj = Go->Object;
-        CSolar* Solar = nullptr;
-        if (Obj != nullptr && IsObjectClass(Obj, CObject::ClassSolar))
-            Solar = static_cast<CSolar*>(Obj);
-        if (((unsigned char)Solar->TypeBits & 7) == 0)
+        CObject* const obj = go->m_Object;
+        CSolar* solar = nullptr;
+        if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_SOLAR))
+            solar = static_cast<CSolar*>(obj);
+        if (((unsigned char)solar->m_TypeBits & 7) == 0)
             continue;
 
         // The engine instance queried for "1.11_ISphereMesh" through IEngine +0x78.
-        CObject* Simple = nullptr;
-        if (Obj != nullptr && IsObjectClass(Obj, CObject::ClassSimple))
-            Simple = Obj;
-        ISphereMesh* Sphere = nullptr;
-        GENRESULT const Result = DALib::g_Engine->QueryInstance(
-            Simple->EngineInstanceId,
-            Iids::SphereMesh, reinterpret_cast<void**>(&Sphere));
-        if (Result < 0)
+        CObject* simple = nullptr;
+        if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_SIMPLE))
+            simple = obj;
+        ISphereMesh* sphere = nullptr;
+        Genresult const result = DALib::g_Engine->QueryInstance(
+            simple->m_EngineInstanceID,
+            Iids::g_SphereMesh, reinterpret_cast<void**>(&sphere));
+        if (result < 0)
         {
             // A failed query still releases whatever came back.
-            if (Sphere != nullptr)
-                Sphere->Release();
+            if (sphere != nullptr)
+                sphere->Release();
             continue;
         }
 
-        Sphere->SetMaxTessellationLevel(Tessellation);
-        Sphere->SetLodDistanceScale((float)Level);
-        if (Sphere != nullptr)
-            Sphere->Release();
+        sphere->SetMaxTessellationLevel(tessellation);
+        sphere->SetLODDistanceScale((float)level);
+        if (sphere != nullptr)
+            sphere->Release();
     }
 }

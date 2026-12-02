@@ -60,30 +60,30 @@ struct RPCLOCAL_API IServerImpl : public IServer, public IChatServer {
     IServerImpl& operator=(const IServerImpl& other);
 
     // --- IServer, slot order (server_pub.h) ---
-    void FireWeapon(unsigned int playerID, const XFireWeaponInfo& info) override;
-    void ActivateEquip(unsigned int playerID, const XActivateEquip& info) override;
-    void ActivateCruise(unsigned int playerID, const XActivateCruise& info) override;
-    void ActivateThrusters(unsigned int playerID, const XActivateThrusters& info) override;
-    void SetTarget(unsigned int playerID, const XSetTarget& info) override;
-    void TractorObjects(unsigned int playerID, const XTractorObjects& info) override;
-    void GoTradelane(unsigned int playerID, const XGoTradelane& info) override;
+    void FireWeapon(unsigned int playerID, const FireWeaponInfo& info) override;
+    void ActivateEquip(unsigned int playerID, const ActivateEquipInfo& info) override;
+    void ActivateCruise(unsigned int playerID, const ActivateCruiseInfo& info) override;
+    void ActivateThrusters(unsigned int playerID, const ActivateThrustersInfo& info) override;
+    void SetTarget(unsigned int playerID, const SetTargetInfo& info) override;
+    void TractorObjects(unsigned int playerID, const TractorObjectsInfo& info) override;
+    void GoTradelane(unsigned int playerID, const GoTradelaneInfo& info) override;
     void StopTradelane(unsigned int sessionID, unsigned int shipID, unsigned int tradelaneRing1, unsigned int tradelaneRing2) override;
-    void JettisonCargo(unsigned int playerID, const XJettisonCargo& info) override;
-    bool Startup(const SStartupInfo& info) override;
+    void JettisonCargo(unsigned int playerID, const JettisonCargoInfo& info) override;
+    bool Startup(const StartupInfo& info) override;
     void Shutdown() override;
     int Update() override;
     void ElapseTime(float dt) override;
-    void SetActiveConnection(EFLConnection conn) override;
-    bool SwapConnections(EFLConnection connA, EFLConnection connB) override;
+    void SetActiveConnection(FLConnection conn) override;
+    bool SwapConnections(FLConnection connA, FLConnection connB) override;
     void Connect(const char* serverName, unsigned short* password) override;
-    void DisConnect(unsigned int sessionID, EFLConnection type) override;
+    void DisConnect(unsigned int sessionID, FLConnection type) override;
     void OnConnect(unsigned int sessionID) override;
-    void Login(const SLoginInfo& info, unsigned int sessionID) override;
+    void Login(const LoginInfo& info, unsigned int sessionID) override;
     void CharacterInfoReq(unsigned int sessionID, bool sendEmpty) override;
-    void CharacterSelect(const CHARACTER_ID& charID, unsigned int sessionID) override;
+    void CharacterSelect(const CharacterID& charID, unsigned int sessionID) override;
     void NewCharacterInfoReq(unsigned int sessionID) override;
-    void CreateNewCharacter(const SCreateCharacterInfo& info, unsigned int sessionID) override;
-    void DestroyCharacter(const CHARACTER_ID& charID, unsigned int sessionID) override;
+    void CreateNewCharacter(const CreateCharacterInfo& info, unsigned int sessionID) override;
+    void DestroyCharacter(const CharacterID& charID, unsigned int sessionID) override;
     void CharacterSkipAutosave(unsigned int sessionID) override;
     void ReqShipArch(unsigned int archID, unsigned int sessionID) override;
     void ReqHullStatus(float hullStatus, unsigned int sessionID) override;
@@ -102,23 +102,23 @@ struct RPCLOCAL_API IServerImpl : public IServer, public IChatServer {
     void BaseInfoRequest(unsigned int baseID, unsigned int sessionID, bool full) override;
     void LocationInfoRequest(unsigned int locationID, unsigned int sessionID, bool full) override;
     void GFObjSelect(unsigned int objectID, unsigned int sessionID) override;
-    void GFGoodVaporized(const SGFGoodVaporizedInfo& info, unsigned int sessionID) override;
+    void GFGoodVaporized(const GFGoodVaporizedInfo& info, unsigned int sessionID) override;
     void MissionResponse(unsigned int offerID, unsigned long offerKind, unsigned char accepted, unsigned int sessionID) override;
     void TradeResponse(const unsigned char* data, int size, unsigned int sessionID) override;
-    void GFGoodBuy(const SGFGoodBuyInfo& info, unsigned int sessionID) override;
-    void GFGoodSell(const SGFGoodSellInfo& info, unsigned int sessionID) override;
+    void GFGoodBuy(const GFGoodBuyInfo& info, unsigned int sessionID) override;
+    void GFGoodSell(const GFGoodSellInfo& info, unsigned int sessionID) override;
     void SystemSwitchOutComplete(unsigned int shipObjectID, unsigned int sessionID) override;
     void PlayerLaunch(unsigned int shipID, unsigned int sessionID) override;
     void LaunchComplete(unsigned int baseObjID, unsigned int objectID) override;
     void JumpInComplete(unsigned int systemID, unsigned int objectID) override;
     void Hail(unsigned int objectID, unsigned int targetID, unsigned int systemID) override;
-    void SPObjUpdate(const SSPObjUpdateInfo& info, unsigned int sessionID) override;
-    void SPMunitionCollision(const SSPMunitionCollisionInfo& info, unsigned int sessionID) override;
-    void SPBadLandsObjCollision(const SSPBadLandsObjCollisionInfo& info, unsigned int sessionID) override;
-    void SPObjCollision(const SSPObjCollisionInfo& info, unsigned int sessionID) override;
-    void SPRequestUseItem(const SSPUseItem& info, unsigned int sessionID) override;
+    void SPObjUpdate(const SPObjUpdateInfo& info, unsigned int sessionID) override;
+    void SPMunitionCollision(const SPMunitionCollisionInfo& info, unsigned int sessionID) override;
+    void SPBadLandsObjCollision(const SPBadLandsObjCollisionInfo& info, unsigned int sessionID) override;
+    void SPObjCollision(const SPObjCollisionInfo& info, unsigned int sessionID) override;
+    void SPRequestUseItem(const SPUseItem& info, unsigned int sessionID) override;
     void SPRequestInvincibility(unsigned int shipID, unsigned char invincible, InvincibilityReason reason, unsigned int sessionID) override;
-    void SaveGame(const CHARACTER_ID& charID, const wchar_t* description, unsigned int sessionID) override;
+    void SaveGame(const CharacterID& charID, const wchar_t* description, unsigned int sessionID) override;
     void MissionSaveB(unsigned int sessionID, unsigned long missionID) override;
     void RequestEvent(int eventType, unsigned int objectID, unsigned int targetID, unsigned int secondID, unsigned long flag, unsigned int sessionID) override;
     void RequestCancel(int eventType, unsigned int objectID, unsigned int targetID, unsigned long arg3, unsigned int sessionID) override;
@@ -126,7 +126,7 @@ struct RPCLOCAL_API IServerImpl : public IServer, public IChatServer {
     void CommComplete(unsigned int senderID, unsigned int receiverID, unsigned int msgID, CommResult result) override;
     void RequestCreateShip(unsigned int sessionID) override;
     void SPScanCargo(const unsigned int& scannerID, const unsigned int& targetID, unsigned int sessionID) override;
-    void SetManeuver(unsigned int sessionID, const XSetManeuver& info) override;
+    void SetManeuver(unsigned int sessionID, const SetManeuverInfo& info) override;
     void InterfaceItemUsed(unsigned int sessionID, unsigned int itemID) override;
     void AbortMission(unsigned int sessionID, unsigned int missionID) override;
     void RTCDone(unsigned int sessionID, unsigned int rtcID) override;
@@ -159,7 +159,7 @@ struct RPCLOCAL_API IServerImpl : public IServer, public IChatServer {
     virtual void PushToServer(CDAPacket* packet);
 
     // --- IChatServer ---
-    void SubmitChat(CHAT_ID senderID, unsigned long size, const void* msgData, CHAT_ID targetID, int systemID) override;
+    void SubmitChat(ChatID senderID, unsigned long size, const void* msgData, ChatID targetID, int systemID) override;
 
     // --- non-virtual ("QAE") exports ---
     // ordinal 38, 0x06d8eae0: a bare RET 4 shared with OnConnect / SetActiveConnection.

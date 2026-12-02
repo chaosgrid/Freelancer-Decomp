@@ -1,4 +1,4 @@
-// The method bodies of FFxEffectArchetype. Declared in alchemy_effectarchetype.h.
+// The method bodies of CFXEffectArchetype. Declared in alchemy_effectarchetype.h.
 //
 // Retail: alchemy.dll.
 
@@ -11,294 +11,294 @@
 
 namespace AlchemyImpl
 {
-    GENRESULT DACOM_API FFxEffectArchetype::QueryInterface(const char* Iid, void** Out)
+    Genresult DACOM_API CFXEffectArchetype::QueryInterface(const char* iid, void** out)
     {
-        if (Iids::EqualNoNullTest(Iid, Iids::FxEffectArchetype) || Iids::EqualNoNullTest(Iid, Iids::DAComponent))
+        if (Iids::EqualNoNullTest(iid, Iids::g_FXEffectArchetype) || Iids::EqualNoNullTest(iid, Iids::g_DAComponent))
         {
             AddRef();
-            *Out = static_cast<IFxEffectArchetype*>(this);
+            *out = static_cast<IFxEffectArchetype*>(this);
             return GR_OK;
         }
-        *Out = nullptr;
+        *out = nullptr;
         return GR_INTERFACE_UNSUPPORTED;
     }
 
-    unsigned long DACOM_API FFxEffectArchetype::Release()
+    unsigned long DACOM_API CFXEffectArchetype::Release()
     {
         // FUN_06222900: the decrement saturates at 0, and the count (+0x48) is set back to
         // 1 before teardown (FUN_06222c50) and operator delete, so a reentrant
         // AddRef/Release during teardown does not see 0.
-        if (RefCount_ != 0)
-            --RefCount_;
-        if (RefCount_ == 0)
+        if (m_RefCount != 0)
+            --m_RefCount;
+        if (m_RefCount == 0)
         {
-            RefCount_ = 1;
+            m_RefCount = 1;
             delete this;
             return 0;
         }
-        return RefCount_;
+        return m_RefCount;
     }
 
-    GENRESULT DACOM_API FFxEffectArchetype::ResetRecords()
+    Genresult DACOM_API CFXEffectArchetype::ResetRecords()
     {
-        NextId_ = 0;
-        Rec16Count_ = 0;
-        Rec8Count_ = 0;
-        std::memset(Header16_, 0, sizeof(Header16_));
+        m_NextID = 0;
+        m_Rec16Count = 0;
+        m_Rec8Count = 0;
+        std::memset(m_Header16, 0, sizeof(m_Header16));
         return GR_OK;
     }
 
-    GENRESULT DACOM_API FFxEffectArchetype::SetName(const char* Name)
+    Genresult DACOM_API CFXEffectArchetype::SetName(const char* name)
     {
-        Name_ = Name;
+        m_Name = name;
         return GR_OK;
     }
 
-    GENRESULT DACOM_API FFxEffectArchetype::AddRec16(const FAleRec16* Rec, unsigned long* OutId,
-                                                      unsigned long Flag)
+    Genresult DACOM_API CFXEffectArchetype::AddRec16(const ALERec16* rec, unsigned long* outID,
+                                                      unsigned long flag)
     {
-        unsigned long Assigned = Flag;
-        if (Flag != 0)
+        unsigned long assigned = flag;
+        if (flag != 0)
         {
-            for (unsigned long Index = 0; Index < Rec16Count_; ++Index)
+            for (unsigned long index = 0; index < m_Rec16Count; ++index)
             {
-                const FAleRec16* Stored = &Rec16_[Index];
-                if (Rec->D == Stored->B && Rec->B == Stored->D && Rec->C == Stored->A &&
-                    Rec->A == Stored->C)
+                const ALERec16* stored = &m_Rec16[index];
+                if (rec->d == stored->b && rec->b == stored->d && rec->c == stored->a &&
+                    rec->a == stored->c)
                     return GR_GENERIC;
             }
         }
 
-        FAleRec16 Stored;
-        Stored.A = Rec->C;
-        Stored.B = Rec->D;
-        Stored.C = Rec->A;
-        Stored.D = Rec->B;
-        AppendRec16(Stored);
-        if (Flag == 0)
+        ALERec16 stored;
+        stored.a = rec->c;
+        stored.b = rec->d;
+        stored.c = rec->a;
+        stored.d = rec->b;
+        AppendRec16(stored);
+        if (flag == 0)
         {
-            ++NextId_;
-            Assigned = NextId_;
+            ++m_NextID;
+            assigned = m_NextID;
         }
-        Rec16_[Rec16Count_ - 1].B = Assigned;
+        m_Rec16[m_Rec16Count - 1].b = assigned;
 
-        if ((long)NextId_ <= (long)Assigned)
-            NextId_ = Assigned;
-        if (OutId != nullptr)
-            *OutId = Assigned;
+        if ((long)m_NextID <= (long)assigned)
+            m_NextID = assigned;
+        if (outID != nullptr)
+            *outID = assigned;
         return GR_OK;
     }
 
-    GENRESULT DACOM_API FFxEffectArchetype::RemoveRec16(unsigned long Id)
+    Genresult DACOM_API CFXEffectArchetype::RemoveRec16(unsigned long id)
     {
-        unsigned long Found = Rec16Count_;
-        for (unsigned long Index = 0; Index < Rec16Count_; ++Index)
+        unsigned long found = m_Rec16Count;
+        for (unsigned long index = 0; index < m_Rec16Count; ++index)
         {
-            if (Rec16_[Index].B == Id)
+            if (m_Rec16[index].b == id)
             {
-                Found = Index;
+                found = index;
                 break;
             }
         }
-        if (Found == Rec16Count_)
+        if (found == m_Rec16Count)
             return GR_GENERIC;
 
-        for (unsigned long Index = Found + 1; Index < Rec16Count_; ++Index)
-            Rec16_[Index - 1] = Rec16_[Index];
-        Rec16Count_ -= 1;
+        for (unsigned long index = found + 1; index < m_Rec16Count; ++index)
+            m_Rec16[index - 1] = m_Rec16[index];
+        m_Rec16Count -= 1;
 
-        for (unsigned long Index = 0; Index < Rec8Count_;)
+        for (unsigned long index = 0; index < m_Rec8Count;)
         {
-            if (Rec8_[Index].A != Id && Rec8_[Index].B != Id)
+            if (m_Rec8[index].a != id && m_Rec8[index].b != id)
             {
-                ++Index;
+                ++index;
             }
             else
             {
-                for (unsigned long ShiftIndex = Index + 1; ShiftIndex < Rec8Count_; ++ShiftIndex)
-                    Rec8_[ShiftIndex - 1] = Rec8_[ShiftIndex];
-                --Rec8Count_;
+                for (unsigned long shiftIndex = index + 1; shiftIndex < m_Rec8Count; ++shiftIndex)
+                    m_Rec8[shiftIndex - 1] = m_Rec8[shiftIndex];
+                --m_Rec8Count;
             }
         }
         return GR_OK;
     }
 
-    GENRESULT DACOM_API FFxEffectArchetype::SetRec16Parent(unsigned long Id, unsigned long Value)
+    Genresult DACOM_API CFXEffectArchetype::SetRec16Parent(unsigned long id, unsigned long value)
     {
-        for (unsigned long Index = 0; Index < Rec16Count_; ++Index)
+        for (unsigned long index = 0; index < m_Rec16Count; ++index)
         {
-            if (Rec16_[Index].B == Id)
+            if (m_Rec16[index].b == id)
             {
-                Rec16_[Index].A = Value;
+                m_Rec16[index].a = value;
                 return GR_OK;
             }
         }
         return GR_GENERIC;
     }
 
-    GENRESULT DACOM_API FFxEffectArchetype::AddRec8(const FAleRec8* Rec)
+    Genresult DACOM_API CFXEffectArchetype::AddRec8(const ALERec8* rec)
     {
-        for (unsigned long Index = 0; Index < Rec8Count_; ++Index)
+        for (unsigned long index = 0; index < m_Rec8Count; ++index)
         {
-            if (Rec8_[Index].A == Rec->A && Rec8_[Index].B == Rec->B)
+            if (m_Rec8[index].a == rec->a && m_Rec8[index].b == rec->b)
                 return GR_GENERIC;
         }
-        FAleRec8 Stored;
-        Stored.A = Rec->A;
-        Stored.B = Rec->B;
-        AppendRec8(Stored);
+        ALERec8 stored;
+        stored.a = rec->a;
+        stored.b = rec->b;
+        AppendRec8(stored);
         return GR_OK;
     }
 
-    GENRESULT DACOM_API FFxEffectArchetype::RemoveRec8(const FAleRec8* Rec)
+    Genresult DACOM_API CFXEffectArchetype::RemoveRec8(const ALERec8* rec)
     {
-        unsigned long Found = Rec8Count_;
-        for (unsigned long Index = 0; Index < Rec8Count_; ++Index)
+        unsigned long found = m_Rec8Count;
+        for (unsigned long index = 0; index < m_Rec8Count; ++index)
         {
-            if (Rec8_[Index].A == Rec->A && Rec8_[Index].B == Rec->B)
+            if (m_Rec8[index].a == rec->a && m_Rec8[index].b == rec->b)
             {
-                Found = Index;
+                found = index;
                 break;
             }
         }
-        if (Found == Rec8Count_)
+        if (found == m_Rec8Count)
             return GR_GENERIC;
-        for (unsigned long Index = Found + 1; Index < Rec8Count_; ++Index)
-            Rec8_[Index - 1] = Rec8_[Index];
-        Rec8Count_ -= 1;
+        for (unsigned long index = found + 1; index < m_Rec8Count; ++index)
+            m_Rec8[index - 1] = m_Rec8[index];
+        m_Rec8Count -= 1;
         return GR_OK;
     }
 
-    GENRESULT DACOM_API FFxEffectArchetype::GetRec16(unsigned long Index, FAleRec16* Out)
+    Genresult DACOM_API CFXEffectArchetype::GetRec16(unsigned long index, ALERec16* out)
     {
-        const FAleRec16* Stored = &Rec16_[Index];
-        Out->D = Stored->B;
-        Out->B = Stored->D;
-        Out->C = Stored->A;
-        Out->A = Stored->C;
+        const ALERec16* stored = &m_Rec16[index];
+        out->d = stored->b;
+        out->b = stored->d;
+        out->c = stored->a;
+        out->a = stored->c;
         return GR_OK;
     }
 
-    GENRESULT DACOM_API FFxEffectArchetype::GetRec8(unsigned long Index, FAleRec8* Out)
+    Genresult DACOM_API CFXEffectArchetype::GetRec8(unsigned long index, ALERec8* out)
     {
-        Out->A = Rec8_[Index].A;
-        Out->B = Rec8_[Index].B;
+        out->a = m_Rec8[index].a;
+        out->b = m_Rec8[index].b;
         return GR_OK;
     }
 
-    GENRESULT DACOM_API FFxEffectArchetype::GetRec16ById(unsigned long Id, FAleRec16* Out)
+    Genresult DACOM_API CFXEffectArchetype::GetRec16ByID(unsigned long id, ALERec16* out)
     {
-        const FAleRec16* Stored = Rec16_;
-        const FAleRec16* const End = Rec16Count_ == 0 ? Stored : Stored + Rec16Count_;
-        while (Stored != End)
+        const ALERec16* stored = m_Rec16;
+        const ALERec16* const end = m_Rec16Count == 0 ? stored : stored + m_Rec16Count;
+        while (stored != end)
         {
-            if (Stored->B == Id)
+            if (stored->b == id)
                 break;
-            ++Stored;
+            ++stored;
         }
         // The record loads are unconditional, including an unchecked end cursor.
-        Out->D = Stored->B;
-        Out->B = Stored->D;
-        Out->C = Stored->A;
-        Out->A = Stored->C;
+        out->d = stored->b;
+        out->b = stored->d;
+        out->c = stored->a;
+        out->a = stored->c;
         return GR_OK;
     }
 
-    GENRESULT DACOM_API FFxEffectArchetype::FindRec8Index(const FAleRec8* Rec,
-                                                           unsigned long* OutIndex)
+    Genresult DACOM_API CFXEffectArchetype::FindRec8Index(const ALERec8* rec,
+                                                           unsigned long* outIndex)
     {
-        for (unsigned long Index = 0; Index < Rec8Count_; ++Index)
+        for (unsigned long index = 0; index < m_Rec8Count; ++index)
         {
-            if (Rec8_[Index].A != Rec->A || Rec8_[Index].B != Rec->B)
+            if (m_Rec8[index].a != rec->a || m_Rec8[index].b != rec->b)
                 continue;
-            if (OutIndex != nullptr)
-                *OutIndex = Index;
+            if (outIndex != nullptr)
+                *outIndex = index;
             return GR_OK;
         }
         return GR_GENERIC;
     }
 
-    GENRESULT DACOM_API FFxEffectArchetype::RemapRec16FieldD(unsigned long OldId,
-                                                              unsigned long NewId)
+    Genresult DACOM_API CFXEffectArchetype::RemapRec16FieldD(unsigned long oldID,
+                                                              unsigned long newID)
     {
-        for (unsigned long Index = 0; Index < Rec16Count_; ++Index)
+        for (unsigned long index = 0; index < m_Rec16Count; ++index)
         {
-            if (Rec16_[Index].D == OldId)
-                Rec16_[Index].D = NewId;
+            if (m_Rec16[index].d == oldID)
+                m_Rec16[index].d = newID;
         }
         return GR_OK;
     }
 
-    GENRESULT DACOM_API FFxEffectArchetype::GetHeader16(unsigned char* Out16)
+    Genresult DACOM_API CFXEffectArchetype::GetHeader16(unsigned char* out16)
     {
-        for (unsigned long Index = 0; Index < 16; Index += 4)
+        for (unsigned long index = 0; index < 16; index += 4)
         {
-            unsigned long Word;
-            std::memcpy(&Word, Header16_ + Index, sizeof(Word));
-            std::memcpy(Out16 + Index, &Word, sizeof(Word));
+            unsigned long word;
+            std::memcpy(&word, m_Header16 + index, sizeof(word));
+            std::memcpy(out16 + index, &word, sizeof(word));
         }
         return GR_OK;
     }
 
-    GENRESULT DACOM_API FFxEffectArchetype::SetHeader16(const unsigned char* Header16)
+    Genresult DACOM_API CFXEffectArchetype::SetHeader16(const unsigned char* header16)
     {
-        for (unsigned long Index = 0; Index < 16; Index += 4)
+        for (unsigned long index = 0; index < 16; index += 4)
         {
-            unsigned long Word;
-            std::memcpy(&Word, Header16 + Index, sizeof(Word));
-            std::memcpy(Header16_ + Index, &Word, sizeof(Word));
+            unsigned long word;
+            std::memcpy(&word, header16 + index, sizeof(word));
+            std::memcpy(m_Header16 + index, &word, sizeof(word));
         }
         return GR_OK;
     }
 
-    void FFxEffectArchetype::AppendRec16(const FAleRec16& Record)
+    void CFXEffectArchetype::AppendRec16(const ALERec16& record)
     {
-        const unsigned long Position = Rec16Count_;
-        if (Rec16Capacity_ - Rec16Count_ < 1)
+        const unsigned long position = m_Rec16Count;
+        if (m_Rec16Capacity - m_Rec16Count < 1)
         {
-            const unsigned long Growth = Rec16Count_ > 1 ? Rec16Count_ : 1;
-            const unsigned long Capacity = Rec16Count_ + Growth;
-            const unsigned long AllocationCount = (long)Capacity < 0 ? 0 : Capacity;
-            FAleRec16* Next = new FAleRec16[AllocationCount];
-            for (unsigned long Index = 0; Index < Position; ++Index)
-                Next[Index] = Rec16_[Index];
-            Next[Position] = Record;
-            for (unsigned long Index = Position; Index < Rec16Count_; ++Index)
-                Next[Index + 1] = Rec16_[Index];
-            delete[] Rec16_;
-            Rec16Capacity_ = Capacity;
-            const unsigned long CurrentCount = Rec16_ != nullptr ? Rec16Count_ : 0;
-            Rec16_ = Next;
-            Rec16Count_ = CurrentCount + 1;
+            const unsigned long growth = m_Rec16Count > 1 ? m_Rec16Count : 1;
+            const unsigned long capacity = m_Rec16Count + growth;
+            const unsigned long allocationCount = (long)capacity < 0 ? 0 : capacity;
+            ALERec16* next = new ALERec16[allocationCount];
+            for (unsigned long index = 0; index < position; ++index)
+                next[index] = m_Rec16[index];
+            next[position] = record;
+            for (unsigned long index = position; index < m_Rec16Count; ++index)
+                next[index + 1] = m_Rec16[index];
+            delete[] m_Rec16;
+            m_Rec16Capacity = capacity;
+            const unsigned long currentCount = m_Rec16 != nullptr ? m_Rec16Count : 0;
+            m_Rec16 = next;
+            m_Rec16Count = currentCount + 1;
             return;
         }
-        Rec16_[Position] = Record;
-        ++Rec16Count_;
+        m_Rec16[position] = record;
+        ++m_Rec16Count;
     }
 
-    void FFxEffectArchetype::AppendRec8(const FAleRec8& Record)
+    void CFXEffectArchetype::AppendRec8(const ALERec8& record)
     {
-        const unsigned long Position = Rec8Count_;
-        if (Rec8Capacity_ - Rec8Count_ < 1)
+        const unsigned long position = m_Rec8Count;
+        if (m_Rec8Capacity - m_Rec8Count < 1)
         {
-            const unsigned long Growth = Rec8Count_ > 1 ? Rec8Count_ : 1;
-            const unsigned long Capacity = Rec8Count_ + Growth;
-            const unsigned long AllocationCount = (long)Capacity < 0 ? 0 : Capacity;
-            FAleRec8* Next = new FAleRec8[AllocationCount];
-            for (unsigned long Index = 0; Index < Position; ++Index)
-                Next[Index] = Rec8_[Index];
-            Next[Position] = Record;
-            for (unsigned long Index = Position; Index < Rec8Count_; ++Index)
-                Next[Index + 1] = Rec8_[Index];
-            delete[] Rec8_;
-            Rec8Capacity_ = Capacity;
-            const unsigned long CurrentCount = Rec8_ != nullptr ? Rec8Count_ : 0;
-            Rec8_ = Next;
-            Rec8Count_ = CurrentCount + 1;
+            const unsigned long growth = m_Rec8Count > 1 ? m_Rec8Count : 1;
+            const unsigned long capacity = m_Rec8Count + growth;
+            const unsigned long allocationCount = (long)capacity < 0 ? 0 : capacity;
+            ALERec8* next = new ALERec8[allocationCount];
+            for (unsigned long index = 0; index < position; ++index)
+                next[index] = m_Rec8[index];
+            next[position] = record;
+            for (unsigned long index = position; index < m_Rec8Count; ++index)
+                next[index + 1] = m_Rec8[index];
+            delete[] m_Rec8;
+            m_Rec8Capacity = capacity;
+            const unsigned long currentCount = m_Rec8 != nullptr ? m_Rec8Count : 0;
+            m_Rec8 = next;
+            m_Rec8Count = currentCount + 1;
             return;
         }
-        Rec8_[Position] = Record;
-        ++Rec8Count_;
+        m_Rec8[position] = record;
+        ++m_Rec8Count;
     }
 
 } // namespace AlchemyImpl

@@ -55,7 +55,7 @@ namespace
     // The IPv4 adapter GUIDs of DirectPlay's TCP/IP provider carry the adapter's address in bytes
     // 4 to 7, each XORed with these bytes; the other bytes are the same for every IPv4 adapter.
     // The GUID of an address that is not listed (the loopback address) is made the same way.
-    const unsigned char ADDRESS_MASK[4] = {0x00, 0x7b, 0x97, 0x43};
+    const unsigned char g_AddressMask[4] = {0x00, 0x7b, 0x97, 0x43};
     // The common bytes as DirectPlay 9's provider has them, for a machine that lists no IPv4
     // adapter.
     const GUID IPV4_ADAPTER_BASE = {0x4ce725f6, 0x0000, 0x0000, {0xba, 0x6f, 0x11, 0xf9, 0x65, 0xbc, 0x42, 0x99}};
@@ -65,7 +65,7 @@ namespace
         GUID guid = base;
         unsigned char* const bytes = reinterpret_cast<unsigned char*>(&guid);
         for (int index = 0; index < 4; ++index)
-            bytes[4 + index] = address[index] ^ ADDRESS_MASK[index];
+            bytes[4 + index] = address[index] ^ g_AddressMask[index];
         return guid;
     }
 
@@ -73,8 +73,8 @@ namespace
     {
         const unsigned char* const bytes = reinterpret_cast<const unsigned char*>(&guid);
         char text[32];
-        _snprintf_s(text, _TRUNCATE, "%u.%u.%u.%u", bytes[4] ^ ADDRESS_MASK[0], bytes[5] ^ ADDRESS_MASK[1], bytes[6] ^ ADDRESS_MASK[2],
-                    bytes[7] ^ ADDRESS_MASK[3]);
+        _snprintf_s(text, _TRUNCATE, "%u.%u.%u.%u", bytes[4] ^ g_AddressMask[0], bytes[5] ^ g_AddressMask[1], bytes[6] ^ g_AddressMask[2],
+                    bytes[7] ^ g_AddressMask[3]);
         return text;
     }
 
@@ -110,12 +110,12 @@ namespace
     }
 }
 
-CTransport::CTransport()
+Transport::Transport()
 {
     InitializeCriticalSection(&m_Lock);
 }
 
-CTransport::~CTransport()
+Transport::~Transport()
 {
     Stop();
     if (m_Wake != nullptr)
@@ -123,14 +123,14 @@ CTransport::~CTransport()
     DeleteCriticalSection(&m_Lock);
 }
 
-void CTransport::Push(TransportEvent&& event, size_t bytes)
+void Transport::Push(TransportEvent&& event, size_t bytes)
 {
     m_Events.push_back(std::move(event));
     m_QueuedBytes += bytes + EVENT_OVERHEAD;
     SetEvent(m_Wake);
 }
 
-void CTransport::Forget(const Peer* peer)
+void Transport::Forget(const Peer* peer)
 {
     const auto found = m_AddressConnections.find(peer->address);
     if (found != m_AddressConnections.end() && --found->second == 0)
@@ -139,7 +139,7 @@ void CTransport::Forget(const Peer* peer)
 }
 
 // One line per second at most; the refusals in between are counted and logged by Tick.
-void CTransport::NoteRefusal(const std::string& address, const char* limit)
+void Transport::NoteRefusal(const std::string& address, const char* limit)
 {
     const DWORD now = GetTickCount();
     bool log = false;
@@ -164,7 +164,7 @@ void CTransport::NoteRefusal(const std::string& address, const char* limit)
         LogEvent("connect from %s refused: limit %s", address.c_str(), limit);
 }
 
-HRESULT CTransport::HandleIndicateConnect(DPNMSG_INDICATE_CONNECT* indicate)
+HRESULT Transport::HandleIndicateConnect(DPNMSG_INDICATE_CONNECT* indicate)
 {
     std::string address;
     if (!AddressText(indicate->pAddressPlayer, &address))
@@ -204,7 +204,7 @@ HRESULT CTransport::HandleIndicateConnect(DPNMSG_INDICATE_CONNECT* indicate)
 }
 
 // The size is checked before anything is copied.
-void CTransport::HandleReceive(const DPNMSG_RECEIVE* receive)
+void Transport::HandleReceive(const DPNMSG_RECEIVE* receive)
 {
     if (receive->pvPlayerContext == nullptr)
         return;
@@ -241,9 +241,9 @@ void CTransport::HandleReceive(const DPNMSG_RECEIVE* receive)
     LeaveCriticalSection(&m_Lock);
 }
 
-HRESULT WINAPI CTransport::HandleMessage(void* context, DWORD id, void* message)
+HRESULT WINAPI Transport::HandleMessage(void* context, DWORD id, void* message)
 {
-    CTransport* const self = static_cast<CTransport*>(context);
+    Transport* const self = static_cast<Transport*>(context);
     switch (id)
     {
     case DPN_MSGID_INDICATE_CONNECT:
@@ -300,7 +300,7 @@ HRESULT WINAPI CTransport::HandleMessage(void* context, DWORD id, void* message)
 }
 
 // The IPv4 adapters DirectPlay lists, and the GUID base for addresses it does not list.
-void CTransport::ListIPv4Adapters(std::vector<GUID>* adapters, GUID* base)
+void Transport::ListIPv4Adapters(std::vector<GUID>* adapters, GUID* base)
 {
     *base = IPV4_ADAPTER_BASE;
     DWORD size = 0;
@@ -323,7 +323,7 @@ void CTransport::ListIPv4Adapters(std::vector<GUID>* adapters, GUID* base)
     }
 }
 
-void CTransport::LogListening()
+void Transport::LogListening()
 {
     DWORD count = 0;
     m_Server->GetLocalHostAddresses(nullptr, &count, 0);
@@ -344,7 +344,7 @@ void CTransport::LogListening()
     }
 }
 
-bool CTransport::Start(const ServerSettings& settings, std::string* error)
+bool Transport::Start(const ServerSettings& settings, std::string* error)
 {
     m_Settings = &settings;
     m_Wake = CreateEventA(nullptr, FALSE, FALSE, nullptr);
@@ -358,7 +358,7 @@ bool CTransport::Start(const ServerSettings& settings, std::string* error)
         *error = text;
         return false;
     }
-    result = m_Server->Initialize(this, &CTransport::HandleMessage, 0);
+    result = m_Server->Initialize(this, &Transport::HandleMessage, 0);
     if (result < 0)
     {
         _snprintf_s(text, _TRUNCATE, "IDirectPlay8Server::Initialize failed (0x%08lx)", result);
@@ -448,7 +448,7 @@ bool CTransport::Start(const ServerSettings& settings, std::string* error)
     return true;
 }
 
-void CTransport::Stop()
+void Transport::Stop()
 {
     if (m_Server == nullptr)
         return;
@@ -466,7 +466,7 @@ void CTransport::Stop()
     m_Server = nullptr;
 }
 
-void CTransport::TakeEvents(std::vector<TransportEvent>* events)
+void Transport::TakeEvents(std::vector<TransportEvent>* events)
 {
     events->clear();
     EnterCriticalSection(&m_Lock);
@@ -475,7 +475,7 @@ void CTransport::TakeEvents(std::vector<TransportEvent>* events)
     LeaveCriticalSection(&m_Lock);
 }
 
-void CTransport::Send(DPNID player, const std::string& text)
+void Transport::Send(DPNID player, const std::string& text)
 {
     // The client reads the size of a message as 16 bits.
     if (text.size() + 1 > 0xffff)
@@ -488,12 +488,12 @@ void CTransport::Send(DPNID player, const std::string& text)
     m_Server->SendTo(player, &buffer, 1, 0, nullptr, &handle, SEND_GUARANTEED);
 }
 
-void CTransport::RemoveClient(DPNID player)
+void Transport::RemoveClient(DPNID player)
 {
     m_Server->DestroyClient(player, nullptr, 0, 0);
 }
 
-unsigned long CTransport::GetSendQueueBytes(DPNID player)
+unsigned long Transport::GetSendQueueBytes(DPNID player)
 {
     DWORD messages = 0;
     DWORD bytes = 0;
@@ -502,7 +502,7 @@ unsigned long CTransport::GetSendQueueBytes(DPNID player)
     return bytes;
 }
 
-void CTransport::Tick()
+void Transport::Tick()
 {
     const DWORD now = GetTickCount();
     unsigned long notLogged = 0;
@@ -518,7 +518,7 @@ void CTransport::Tick()
         LogLine("%lu more connects refused", notLogged);
 }
 
-TransportCounts CTransport::GetCounts()
+TransportCounts Transport::GetCounts()
 {
     EnterCriticalSection(&m_Lock);
     const TransportCounts counts = m_Counts;

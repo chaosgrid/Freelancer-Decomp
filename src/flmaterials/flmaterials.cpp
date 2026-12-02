@@ -1,5 +1,5 @@
 // DllMain and component registration of the flmaterials module (the material factories and the
-// FLAppearance component), the visible geometry counters, and the FDUMP wrapper the materials
+// g_FLAppearance component), the visible geometry counters, and the FDUMP wrapper the materials
 // use.
 //
 // Retail: flmaterials.dll.
@@ -13,35 +13,35 @@
 
 #pragma comment(lib, "dacom.lib")
 
-unsigned long G_VisibleCounterA = 0;
-unsigned long G_VisibleCounterB = 0;
-unsigned long G_VisibleCounterC = 0;
+unsigned long g_VisibleCounterA = 0;
+unsigned long g_VisibleCounterB = 0;
+unsigned long g_VisibleCounterC = 0;
 
 void FlmVisibleCounterReset()
 {
-    G_VisibleCounterA = 0;
-    G_VisibleCounterB = 0;
-    G_VisibleCounterC = 0;
+    g_VisibleCounterA = 0;
+    g_VisibleCounterB = 0;
+    g_VisibleCounterC = 0;
 }
 
-void FlmVisibleCounterCopy(unsigned long* Out3)
+void FlmVisibleCounterCopy(unsigned long* out3)
 {
-    Out3[0] = G_VisibleCounterA;
-    Out3[1] = G_VisibleCounterB;
-    Out3[2] = G_VisibleCounterC;
+    out3[0] = g_VisibleCounterA;
+    out3[1] = g_VisibleCounterB;
+    out3[2] = g_VisibleCounterC;
 }
 
-void FlmFdump(int Flags, const char* File, int Line, const char* Kind, const char* Message)
+void FlmFdump(int flags, const char* file, int line, const char* kind, const char* message)
 {
-    const char* Format = "%s(%d) : ERROR:General:%s";
-    if (Flags == kFdumpTrace1)
-        Format = "%s(%d) : TRACE_1:General:%s";
-    else if (Flags == kFdumpNotice)
-        Format = "%s(%d) : NOTICE:General:%s";
-    (void)Kind;
-    if (FDUMP != nullptr)
-        FDUMP(Flags, Format, File != nullptr ? File : "flmaterials.cpp", Line,
-              TextOrEmpty(Message));
+    const char* format = "%s(%d) : ERROR:General:%s";
+    if (flags == FDUMP_TRACE1)
+        format = "%s(%d) : TRACE_1:General:%s";
+    else if (flags == FDUMP_NOTICE)
+        format = "%s(%d) : NOTICE:General:%s";
+    (void)kind;
+    if (g_Fdump != nullptr)
+        g_Fdump(flags, format, file != nullptr ? file : "flmaterials.cpp", line,
+              TextOrEmpty(message));
 }
 
 namespace
@@ -49,18 +49,18 @@ namespace
     // The part every flmaterials component factory shares: retail's 0xC-byte object {vtable,
     // reference count, registered name}. QueryInterface, AddRef and Release are one body for all
     // 16 factory classes; each class adds only its CreateInstance.
-    class FComponentFactory : public IComponentFactory
+    class CComponentFactory : public IComponentFactory
     {
     public:
-        explicit FComponentFactory(const char* Name) : RefCount_(1), Name_(Name) {}
+        explicit CComponentFactory(const char* name) : m_RefCount(1), m_Name(name) {}
 
-        GENRESULT DACOM_API QueryInterface(const char* Iid, void** Out) override
+        Genresult DACOM_API QueryInterface(const char* iid, void** out) override
         {
             // 066f44c0: the output pointer is mandatory.
-            *Out = nullptr;
-            if (!Iids::Equal(Iid, Iids::ComponentFactory))
+            *out = nullptr;
+            if (!Iids::Equal(iid, Iids::g_ComponentFactory))
                 return GR_INTERFACE_UNSUPPORTED;
-            *Out = static_cast<IComponentFactory*>(this);
+            *out = static_cast<IComponentFactory*>(this);
             AddRef();
             return GR_OK;
         }
@@ -68,162 +68,162 @@ namespace
         unsigned long DACOM_API AddRef() override
         {
             // 066f63f0.
-            RefCount_ += 1;
-            return RefCount_;
+            m_RefCount += 1;
+            return m_RefCount;
         }
 
         unsigned long DACOM_API Release() override
         {
             // FUN_066f4500: saturates at zero. A factory has no destructor; the block is freed
             // directly.
-            if (RefCount_ != 0)
-                --RefCount_;
-            const unsigned long Remaining = RefCount_;
-            if (Remaining == 0)
+            if (m_RefCount != 0)
+                --m_RefCount;
+            const unsigned long remaining = m_RefCount;
+            if (remaining == 0)
             {
-                RefCount_ = 1;
+                m_RefCount = 1;
                 ::operator delete(this);
             }
-            return Remaining;
+            return remaining;
         }
 
-        const char* Name() const { return Name_; }
+        const char* Name() const { return m_Name; }
 
     protected:
-        unsigned long RefCount_; // +4
-        const char* Name_;       // +8  the registered component name
+        unsigned long m_RefCount; // +4
+        const char* m_Name;       // +8  the registered component name
     };
-    static_assert(sizeof(FComponentFactory) == 0xC, "a retail factory is 0xC bytes");
+    static_assert(sizeof(CComponentFactory) == 0xC, "a retail factory is 0xC bytes");
 
     // The fifteen material factory classes, one per material class. Each retail CreateInstance is
     // this body with the class's constructor inlined: Backdrop 066f10c0, Cloak 066f3680,
     // Colorize 066f4530, EngineGlow 066f5220, EnvMap 066f5980, ExclusionZone 066f6590,
     // Glass 066f7040, HUDIcon 066f7ac0, Nomad 066f8340, PlanetWater 066f9740, Shadow 066fa280,
     // VisibleCounter 066fac40, Wire 066faf30, Wire2 066fbbc0, HUDAnim 066ffa10.
-    template <class TMaterial>
-    class TMaterialFactory final : public FComponentFactory
+    template <class MaterialType>
+    class CMaterialFactory final : public CComponentFactory
     {
     public:
-        using FComponentFactory::FComponentFactory;
+        using CComponentFactory::CComponentFactory;
 
-        GENRESULT DACOM_API CreateInstance(AGGDESC* Desc, void** Instance) override
+        Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) override
         {
             // Validate size and name, construct the object and its controller, then Slot22.
-            if (Desc->size != sizeof(FMaterialAggregateDesc))
+            if (desc->size != sizeof(MaterialAggregateDesc))
             {
-                *Instance = nullptr;
+                *instance = nullptr;
                 return GR_INTERFACE_UNSUPPORTED;
             }
-            FMaterialAggregateDesc* Agg = reinterpret_cast<FMaterialAggregateDesc*>(Desc);
-            if (std::strcmp(Agg->NameAt4, Name_) != 0)
+            MaterialAggregateDesc* agg = reinterpret_cast<MaterialAggregateDesc*>(desc);
+            if (std::strcmp(agg->nameAt4, m_Name) != 0)
             {
-                *Instance = nullptr;
+                *instance = nullptr;
                 return GR_INTERFACE_UNSUPPORTED;
             }
 
-            TFlmMaterialObject<TMaterial>* Object = new (std::nothrow) TFlmMaterialObject<TMaterial>();
-            if (Object == nullptr)
+            CFlmMaterialObject<MaterialType>* object = new (std::nothrow) CFlmMaterialObject<MaterialType>();
+            if (object == nullptr)
             {
-                *Instance = nullptr;
+                *instance = nullptr;
                 return GR_OUT_OF_MEMORY;
             }
-            Object->ConfigureAggregation(Agg);
-            const GENRESULT Result = Object->InitializeFromDescriptor(Agg);
-            if (Result != GR_OK)
+            object->ConfigureAggregation(agg);
+            const Genresult result = object->InitializeFromDescriptor(agg);
+            if (result != GR_OK)
             {
-                if (Agg->InnerOutAtC != nullptr)
-                    *Agg->InnerOutAtC = nullptr;
-                Object->ScalarDeletingDestructor(1);
-                *Instance = nullptr;
-                return Result;
+                if (agg->innerOutAtC != nullptr)
+                    *agg->innerOutAtC = nullptr;
+                object->ScalarDeletingDestructor(1);
+                *instance = nullptr;
+                return result;
             }
-            *Instance = static_cast<IMaterial*>(Object);
-            return Result;
+            *instance = static_cast<IMaterial*>(object);
+            return result;
         }
     };
 
-    // "FLAppearance" (factory vtable 06702b94).
-    class FAppearanceFactory final : public FComponentFactory
+    // "g_FLAppearance" (factory vtable 06702b94).
+    class CAppearanceFactory final : public CComponentFactory
     {
     public:
-        using FComponentFactory::FComponentFactory;
+        using CComponentFactory::CComponentFactory;
 
-        GENRESULT DACOM_API CreateInstance(AGGDESC* Desc, void** Instance) override
+        Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) override
         {
             // LAB_066fd830: descriptor and result pointer are mandatory.
-            if (Desc->size != sizeof(FAggDesc18))
+            if (desc->size != sizeof(AggDesc18))
             {
-                *Instance = nullptr;
+                *instance = nullptr;
                 return GR_INTERFACE_UNSUPPORTED;
             }
-            FAggDesc18* Agg = reinterpret_cast<FAggDesc18*>(Desc);
-            if (std::strcmp(Agg->NameAt4, Name_) != 0)
+            AggDesc18* agg = reinterpret_cast<AggDesc18*>(desc);
+            if (std::strcmp(agg->nameAt4, m_Name) != 0)
             {
-                *Instance = nullptr;
+                *instance = nullptr;
                 return GR_INTERFACE_UNSUPPORTED;
             }
-            return FlmCreateAppearanceInstance(Agg, Instance);
+            return FlmCreateAppearanceInstance(agg, instance);
         }
     };
 
     // Each of retail's nineteen material registration functions is this body with its own
     // factory class and name.
-    template <class TMaterial>
-    bool RegisterMaterial(const char* Name)
+    template <class MaterialType>
+    bool RegisterMaterial(const char* name)
     {
-        TMaterialFactory<TMaterial>* Factory = new (std::nothrow) TMaterialFactory<TMaterial>(Name);
-        if (Factory == nullptr)
+        CMaterialFactory<MaterialType>* factory = new (std::nothrow) CMaterialFactory<MaterialType>(name);
+        if (factory == nullptr)
             return false;
-        ICOManager* Manager = DACOM_Acquire();
+        ICOManager* manager = DACOM_Acquire();
         // Opaque priority token: keep const removal explicit.
-        Manager->RegisterComponent(Factory, Factory->Name(), const_cast<void*>(kRegisterPriority));
-        Factory->Release();
+        manager->RegisterComponent(factory, factory->Name(), const_cast<void*>(g_RegisterPriority));
+        factory->Release();
         return true;
     }
 
     void RegisterAll()
     {
         // FUN_066fcf30 captures this manager before the individual material wrappers.
-        ICOManager* AppearanceManager = DACOM_Acquire();
-        RegisterMaterial<FNomadMaterial>(G_NameNomadMaterial);               // 066f8280
-        RegisterMaterial<FNomadMaterial>(G_NameNomadNoBendy);                // 066f82e0
-        RegisterMaterial<FHudIconMaterial>(G_NameHudIconMaterial);           // 066f7a70
-        RegisterMaterial<FHudAnimMaterial>(G_NameHudAnimMaterial);           // 066ff9c0
-        RegisterMaterial<FColorizeMaterial>(G_NameColorizeMaterial);         // 066f4460
-        RegisterMaterial<FCloakMaterial>(G_NameCloakMaterial);               // 066f3620
-        RegisterMaterial<FWireMaterial>(G_NameWireMaterial);                 // 066faee0
-        RegisterMaterial<FWire2Material>(G_NameWireMaterial2);               // 066fbb70
-        RegisterMaterial<FExclusionZoneMaterial>(G_NameExclusionZoneMaterial); // 066f6530
-        RegisterMaterial<FGlassMaterial>(G_NameGlassMaterial);               // 066f6f50
-        RegisterMaterial<FGlassMaterial>(G_NameHighGlassMaterial);           // 066f6fa0
-        RegisterMaterial<FGlassMaterial>(G_NameGfGlassMaterial);             // 066f6ff0
-        RegisterMaterial<FEnvMapMaterial>(G_NameEnvMapMaterial);             // 066f5930
-        RegisterMaterial<FBackdropMaterial>(G_NameBackdropMaterial);         // 066f1020
-        RegisterMaterial<FBackdropMaterial>(G_NameStarsphereMaterial);       // 066f1070
-        RegisterMaterial<FShadowMaterial>(G_NameShadowMaterial);             // 066fa230
-        RegisterMaterial<FEngineGlowMaterial>(G_NameEngineGlowMaterial);     // 066f51d0
-        RegisterMaterial<FVisibleCounterMaterial>(G_NameVisibleCounterMaterial); // 066fabf0
-        RegisterMaterial<FPlanetWaterMaterial>(G_NamePlanetWaterMaterial);   // 066f96f0
+        ICOManager* appearanceManager = DACOM_Acquire();
+        RegisterMaterial<CNomadMaterial>(g_NameNomadMaterial);               // 066f8280
+        RegisterMaterial<CNomadMaterial>(g_NameNomadNoBendy);                // 066f82e0
+        RegisterMaterial<CHUDIconMaterial>(g_NameHUDIconMaterial);           // 066f7a70
+        RegisterMaterial<CHUDAnimMaterial>(g_NameHUDAnimMaterial);           // 066ff9c0
+        RegisterMaterial<CColorizeMaterial>(g_NameColorizeMaterial);         // 066f4460
+        RegisterMaterial<CCloakMaterial>(g_NameCloakMaterial);               // 066f3620
+        RegisterMaterial<CWireMaterial>(g_NameWireMaterial);                 // 066faee0
+        RegisterMaterial<CWire2Material>(g_NameWireMaterial2);               // 066fbb70
+        RegisterMaterial<CExclusionZoneMaterial>(g_NameExclusionZoneMaterial); // 066f6530
+        RegisterMaterial<CGlassMaterial>(g_NameGlassMaterial);               // 066f6f50
+        RegisterMaterial<CGlassMaterial>(g_NameHighGlassMaterial);           // 066f6fa0
+        RegisterMaterial<CGlassMaterial>(g_NameGFGlassMaterial);             // 066f6ff0
+        RegisterMaterial<CEnvMapMaterial>(g_NameEnvMapMaterial);             // 066f5930
+        RegisterMaterial<CBackdropMaterial>(g_NameBackdropMaterial);         // 066f1020
+        RegisterMaterial<CBackdropMaterial>(g_NameStarsphereMaterial);       // 066f1070
+        RegisterMaterial<CShadowMaterial>(g_NameShadowMaterial);             // 066fa230
+        RegisterMaterial<CEngineGlowMaterial>(g_NameEngineGlowMaterial);     // 066f51d0
+        RegisterMaterial<CVisibleCounterMaterial>(g_NameVisibleCounterMaterial); // 066fabf0
+        RegisterMaterial<CPlanetWaterMaterial>(g_NamePlanetWaterMaterial);   // 066f96f0
 
-        if (AppearanceManager == nullptr)
+        if (appearanceManager == nullptr)
             return;
 
-        FAppearanceFactory* Appearance = new (std::nothrow) FAppearanceFactory(G_NameFlAppearance);
-        if (Appearance != nullptr)
+        CAppearanceFactory* appearance = new (std::nothrow) CAppearanceFactory(g_NameFLAppearance);
+        if (appearance != nullptr)
         {
             // Opaque priority token: keep const removal explicit.
-            AppearanceManager->RegisterComponent(Appearance, G_NameFlAppearance,
-                                                 const_cast<void*>(kRegisterPriority));
-            Appearance->Release();
+            appearanceManager->RegisterComponent(appearance, g_NameFLAppearance,
+                                                 const_cast<void*>(g_RegisterPriority));
+            appearance->Release();
         }
     }
 }
 
-BOOL WINAPI DllMain(HINSTANCE Instance, DWORD Reason, LPVOID /*Reserved*/)
+BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID /*Reserved*/)
 {
-    if (Reason == DLL_PROCESS_ATTACH)
+    if (reason == DLL_PROCESS_ATTACH)
     {
-        DisableThreadLibraryCalls(Instance);
+        DisableThreadLibraryCalls(instance);
         RegisterAll();
     }
     return TRUE;

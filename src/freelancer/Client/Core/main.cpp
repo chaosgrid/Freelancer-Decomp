@@ -24,7 +24,7 @@
 #include "common_text.h"
 #include "GameFlow/character_info.h"   // ShutdownCharacterInfo (FUN_00435500)
 #include "NeuroNet/Chat/chat_init.h"        // ChatShutdown (FUN_00469b30)
-#include "Space/client_debris.h"    // ShutdownDebrisArchDb (FUN_00530fa0)
+#include "Space/client_debris.h"    // ShutdownDebrisArchDB (FUN_00530fa0)
 #include "Network/connect_flow.h"
 #include "Space/Effects/effect_base.h"      // EffectSystemShutdown (FUN_004f7140)
 #include "Common/Graphics/vis_effect_arch.h"  // EffectArchShutdown (FUN_0040ef30)
@@ -43,10 +43,10 @@
 #include "Network/login_mgr.h"
 #include "Interface/mission_briefing.h"  // GetMissionBriefingState (FUN_0043d560)
 #include "NeuroNet/Dialogs/nn_error.h"
-#include "NeuroNet/nn_modal.h"         // NnSystemShutdown (FUN_0045a140)
+#include "NeuroNet/nn_modal.h"         // NNSystemShutdown (FUN_0045a140)
 #include "NeuroNet/Controls/nn_montage_draw.h"  // ClearButtonMontage (FUN_00559d20)
-#include "NeuroNet/Controls/nn_rollover.h"      // NnRolloverDestroyGlobal (FUN_004b6580)
-#include "NeuroNet/Controls/nn_tooltip.h"       // GetNnToolTipSingleton (DAT_0067244c)
+#include "NeuroNet/Controls/nn_rollover.h"      // NNRolloverDestroyGlobal (FUN_004b6580)
+#include "NeuroNet/Controls/nn_tooltip.h"       // GetNNToolTipSingleton (DAT_0067244c)
 #include "Space/space_app.h"      // GetSpaceState (FUN_0054bd30)
 #include "Interface/win3d.h"
 #include "Network/server_connect.h"
@@ -65,108 +65,108 @@
 
 // DAT_0067ecc0 -- "+G"/"-G" (FUN_005b2cb0); read by CLoginMgr::Login (FUN_005aa510), hence
 // outside the anonymous namespace (declared in login_mgr.h).
-bool G_bCommandLineG = false;
+bool g_CommandLineG = false;
 
 namespace
 {
     // DAT_0067e670 -- the application name FUN_005a5910 hands Dr. Watson (0x80 wchar, the last
     // one forced to zero at DAT_0067e76e).
-    wchar_t G_CrashAppName[0x80];
+    wchar_t g_CrashAppName[0x80];
 
     // DAT_0067de50 -- the '|'-separated list of files Dr. Watson attaches: FUN_005b2800 puts the
     // spew log path here, FUN_005a5390 appends the dxdiag report. 0x410 wchar, ending right
-    // where G_CrashAppName begins in retail's .data.
-    wchar_t G_CrashReportFiles[0x410];
+    // where g_CrashAppName begins in retail's .data.
+    wchar_t g_CrashReportFiles[0x410];
 
     // The 0x1c50-byte block FUN_005a54e0 maps for Dr. Watson (dw15.exe, handed over as
     // "-x -s <mapping>"): the dw15 SDK's shared-memory block. Member names follow that SDK's
     // where the use agrees (the wait loop is its sample loop: wait on EventAlive, then poll
     // EventDone; signal EventDone under the mutex when dw15 stops pinging). The string sizes
     // are the gaps between the members written; the members never written are Field<offset>.
-    struct FDwSharedMem
+    struct DwSharedMem
     {
-        DWORD Size;                           // +0x00 0x1c50
-        DWORD ProcessId;                      // +0x04
-        DWORD ThreadId;                       // +0x08
-        void* ExceptionAddress;               // +0x0c
-        EXCEPTION_POINTERS* ExceptionPointers; // +0x10
-        HANDLE EventDone;                     // +0x14 polled after EventAlive; set when giving up
-        DWORD Field18;                        // +0x18
-        HANDLE EventAlive;                    // +0x1c dw15's ping, waited on for 20 s
-        HANDLE Mutex;                         // +0x20
-        HANDLE Process;                       // +0x24 DuplicateHandle of this process, inheritable
-        DWORD BehaviorFlags;                  // +0x28 0x100
-        DWORD Result;                         // +0x2c read back: 0x10 = continue the search
-        DWORD Field30;                        // +0x30
-        DWORD OfferFlags;                     // +0x34 1
-        DWORD Field38;                        // +0x38
-        DWORD LetRunFlags;                    // +0x3c 0x10
-        DWORD Field40;                        // +0x40
-        DWORD Field44;                        // +0x44
-        wchar_t FormalAppName[0x38];          // +0x48 G_CrashAppName
-        wchar_t ModuleFileName[0x104];        // +0xb8 GetModuleFileNameA, widened
-        unsigned char Field2C0[0x1040 - 0x2c0]; // +0x2c0..+0x103f never written (zero-filled mapping): the SDK's
+        DWORD size;                           // +0x00 0x1c50
+        DWORD processID;                      // +0x04
+        DWORD threadID;                       // +0x08
+        void* exceptionAddress;               // +0x0c
+        EXCEPTION_POINTERS* exceptionPointers; // +0x10
+        HANDLE eventDone;                     // +0x14 polled after EventAlive; set when giving up
+        DWORD field18;                        // +0x18
+        HANDLE eventAlive;                    // +0x1c dw15's ping, waited on for 20 s
+        HANDLE mutex;                         // +0x20
+        HANDLE process;                       // +0x24 DuplicateHandle of this process, inheritable
+        DWORD behaviorFlags;                  // +0x28 0x100
+        DWORD result;                         // +0x2c read back: 0x10 = continue the search
+        DWORD field30;                        // +0x30
+        DWORD offerFlags;                     // +0x34 1
+        DWORD field38;                        // +0x38
+        DWORD letRunFlags;                    // +0x3c 0x10
+        DWORD field40;                        // +0x40
+        DWORD field44;                        // +0x44
+        wchar_t formalAppName[0x38];          // +0x48 g_CrashAppName
+        wchar_t moduleFileName[0x104];        // +0xb8 GetModuleFileNameA, widened
+        unsigned char field2C0[0x1040 - 0x2c0]; // +0x2c0..+0x103f never written (zero-filled mapping): the SDK's
                                                 // message / server / LCID-key strings
-        char PidRegKey[0x104];                // +0x1040 the DigitalProductID value's path
-        DWORD LcidUI;                         // +0x1144 LangID + 0x400
-        char RegSubPath[0xc8];                // +0x1148 "Microsoft\PCHealth\ErrorReporting\DW"
-        wchar_t DotDataDlls[0x104];           // +0x1210 L"common.dll"
-        wchar_t AdditionalFiles[(0x1c50 - 0x1418) / 2]; // +0x1418 G_CrashReportFiles
+        char pidRegKey[0x104];                // +0x1040 the DigitalProductID value's path
+        DWORD lcidUI;                         // +0x1144 LangID + 0x400
+        char regSubPath[0xc8];                // +0x1148 "Microsoft\PCHealth\ErrorReporting\DW"
+        wchar_t dotDataDlls[0x104];           // +0x1210 L"common.dll"
+        wchar_t additionalFiles[(0x1c50 - 0x1418) / 2]; // +0x1418 g_CrashReportFiles
     };
 
-    static_assert(sizeof(FDwSharedMem) == 0x1c50, "dw15 shared block 0x1c50");
-    static_assert(offsetof(FDwSharedMem, EventDone) == 0x14, "EventDone +0x14");
-    static_assert(offsetof(FDwSharedMem, EventAlive) == 0x1c, "EventAlive +0x1c");
-    static_assert(offsetof(FDwSharedMem, Mutex) == 0x20, "Mutex +0x20");
-    static_assert(offsetof(FDwSharedMem, Process) == 0x24, "Process +0x24");
-    static_assert(offsetof(FDwSharedMem, BehaviorFlags) == 0x28, "BehaviorFlags +0x28");
-    static_assert(offsetof(FDwSharedMem, Result) == 0x2c, "Result +0x2c");
-    static_assert(offsetof(FDwSharedMem, OfferFlags) == 0x34, "OfferFlags +0x34");
-    static_assert(offsetof(FDwSharedMem, LetRunFlags) == 0x3c, "LetRunFlags +0x3c");
-    static_assert(offsetof(FDwSharedMem, FormalAppName) == 0x48, "FormalAppName +0x48");
-    static_assert(offsetof(FDwSharedMem, ModuleFileName) == 0xb8, "ModuleFileName +0xb8");
-    static_assert(offsetof(FDwSharedMem, PidRegKey) == 0x1040, "PidRegKey +0x1040");
-    static_assert(offsetof(FDwSharedMem, LcidUI) == 0x1144, "LcidUI +0x1144");
-    static_assert(offsetof(FDwSharedMem, RegSubPath) == 0x1148, "RegSubPath +0x1148");
-    static_assert(offsetof(FDwSharedMem, DotDataDlls) == 0x1210, "DotDataDlls +0x1210");
-    static_assert(offsetof(FDwSharedMem, AdditionalFiles) == 0x1418, "AdditionalFiles +0x1418");
+    static_assert(sizeof(DwSharedMem) == 0x1c50, "dw15 shared block 0x1c50");
+    static_assert(offsetof(DwSharedMem, eventDone) == 0x14, "EventDone +0x14");
+    static_assert(offsetof(DwSharedMem, eventAlive) == 0x1c, "EventAlive +0x1c");
+    static_assert(offsetof(DwSharedMem, mutex) == 0x20, "Mutex +0x20");
+    static_assert(offsetof(DwSharedMem, process) == 0x24, "Process +0x24");
+    static_assert(offsetof(DwSharedMem, behaviorFlags) == 0x28, "BehaviorFlags +0x28");
+    static_assert(offsetof(DwSharedMem, result) == 0x2c, "Result +0x2c");
+    static_assert(offsetof(DwSharedMem, offerFlags) == 0x34, "OfferFlags +0x34");
+    static_assert(offsetof(DwSharedMem, letRunFlags) == 0x3c, "LetRunFlags +0x3c");
+    static_assert(offsetof(DwSharedMem, formalAppName) == 0x48, "FormalAppName +0x48");
+    static_assert(offsetof(DwSharedMem, moduleFileName) == 0xb8, "ModuleFileName +0xb8");
+    static_assert(offsetof(DwSharedMem, pidRegKey) == 0x1040, "PidRegKey +0x1040");
+    static_assert(offsetof(DwSharedMem, lcidUI) == 0x1144, "LcidUI +0x1144");
+    static_assert(offsetof(DwSharedMem, regSubPath) == 0x1148, "RegSubPath +0x1148");
+    static_assert(offsetof(DwSharedMem, dotDataDlls) == 0x1210, "DotDataDlls +0x1210");
+    static_assert(offsetof(DwSharedMem, additionalFiles) == 0x1418, "AdditionalFiles +0x1418");
 
     // FUN_005a5390: run "dxdiag.exe <temp>\dxdiag.txt", wait up to 60 s
-    // and, unless it timed out, append the report path to G_CrashReportFiles.
+    // and, unless it timed out, append the report path to g_CrashReportFiles.
     void AppendDxDiagReport()
     {
-        STARTUPINFOA StartupInfo;
-        memset(&StartupInfo, 0, sizeof(StartupInfo));
-        PROCESS_INFORMATION ProcessInfo;
-        ProcessInfo.hProcess = nullptr;
-        ProcessInfo.hThread = nullptr;
-        ProcessInfo.dwProcessId = 0;
-        StartupInfo.cb = 0x44;
-        ProcessInfo.dwThreadId = 0;
+        STARTUPINFOA startupInfo;
+        memset(&startupInfo, 0, sizeof(startupInfo));
+        PROCESS_INFORMATION processInfo;
+        processInfo.hProcess = nullptr;
+        processInfo.hThread = nullptr;
+        processInfo.dwProcessId = 0;
+        startupInfo.cb = 0x44;
+        processInfo.dwThreadId = 0;
 
-        char ReportPath[0x104];
-        GetTempPathA(0x104, ReportPath);
-        strcat(ReportPath, "dxdiag.txt");
+        char reportPath[0x104];
+        GetTempPathA(0x104, reportPath);
+        strcat(reportPath, "dxdiag.txt");
 
-        char CommandLine[0x104];
-        wsprintfA(CommandLine, "dxdiag.exe %s", ReportPath);
-        if (CreateProcessA(nullptr, CommandLine, nullptr, nullptr, FALSE, 0x4000020, nullptr,
-                           nullptr, &StartupInfo, &ProcessInfo) == 0)
+        char commandLine[0x104];
+        wsprintfA(commandLine, "dxdiag.exe %s", reportPath);
+        if (CreateProcessA(nullptr, commandLine, nullptr, nullptr, FALSE, 0x4000020, nullptr,
+                           nullptr, &startupInfo, &processInfo) == 0)
             return;
 
-        if (WaitForSingleObject(ProcessInfo.hProcess, 60000) != WAIT_TIMEOUT)
+        if (WaitForSingleObject(processInfo.hProcess, 60000) != WAIT_TIMEOUT)
         {
-            if (wcslen(G_CrashReportFiles) != 0)
-                wcscat(G_CrashReportFiles, L"|");
-            const size_t Length = wcslen(G_CrashReportFiles);
-            MultiByteToWideChar(CP_UTF8, 0, ReportPath, -1, G_CrashReportFiles + Length,
-                                (int)(0x410 - Length));
+            if (wcslen(g_CrashReportFiles) != 0)
+                wcscat(g_CrashReportFiles, L"|");
+            const size_t length = wcslen(g_CrashReportFiles);
+            MultiByteToWideChar(CP_UTF8, 0, reportPath, -1, g_CrashReportFiles + length,
+                                (int)(0x410 - length));
             // Retail's terminator lands 0x104 wchar past the old end, not after the
             // appended text.
-            G_CrashReportFiles[Length + 0x104] = L'\0';
+            g_CrashReportFiles[length + 0x104] = L'\0';
         }
-        CloseHandle(ProcessInfo.hProcess);
-        CloseHandle(ProcessInfo.hThread);
+        CloseHandle(processInfo.hProcess);
+        CloseHandle(processInfo.hThread);
     }
 
     // FUN_005a54e0, the unhandled-exception filter FUN_005a5910
@@ -174,11 +174,11 @@ namespace
     // Everything else: close a hosted DirectPlay session, then hand the crash to Dr. Watson
     // (dw15.exe, shipped next to freelancer.exe) through a 0x1c50-byte shared block and wait for
     // it. Returns EXCEPTION_EXECUTE_HANDLER unless dw15 says the process may continue.
-    LONG WINAPI ClientCrashFilter(EXCEPTION_POINTERS* Info)
+    LONG WINAPI ClientCrashFilter(EXCEPTION_POINTERS* info)
     {
-        LONG Result = EXCEPTION_EXECUTE_HANDLER;
-        const DWORD Code = Info->ExceptionRecord->ExceptionCode;
-        if (Code == EXCEPTION_BREAKPOINT || Code == EXCEPTION_SINGLE_STEP)
+        LONG result = EXCEPTION_EXECUTE_HANDLER;
+        const DWORD code = info->ExceptionRecord->ExceptionCode;
+        if (code == EXCEPTION_BREAKPOINT || code == EXCEPTION_SINGLE_STEP)
             return EXCEPTION_CONTINUE_SEARCH;
 
         // Guarded by its own __try with a filter that returns 1.
@@ -190,247 +190,247 @@ namespace
         {
         }
 
-        SECURITY_ATTRIBUTES Security;
-        Security.lpSecurityDescriptor = nullptr;
-        Security.nLength = 0xc;
-        Security.bInheritHandle = TRUE;
-        HANDLE Mapping = CreateFileMappingA(INVALID_HANDLE_VALUE, &Security, PAGE_READWRITE, 0,
+        SECURITY_ATTRIBUTES security;
+        security.lpSecurityDescriptor = nullptr;
+        security.nLength = 0xc;
+        security.bInheritHandle = TRUE;
+        HANDLE mapping = CreateFileMappingA(INVALID_HANDLE_VALUE, &security, PAGE_READWRITE, 0,
                                             0x1c50, nullptr);
-        if (Mapping == nullptr)
-            return Result;
+        if (mapping == nullptr)
+            return result;
 
-        FDwSharedMem* const Block =
-            static_cast<FDwSharedMem*>(MapViewOfFile(Mapping, FILE_MAP_READ | FILE_MAP_WRITE, 0,
+        DwSharedMem* const block =
+            static_cast<DwSharedMem*>(MapViewOfFile(mapping, FILE_MAP_READ | FILE_MAP_WRITE, 0,
                                                      0, 0));
-        if (Block != nullptr)
+        if (block != nullptr)
         {
-            memset(Block, 0, sizeof(*Block));
-            HANDLE const EventAlive = CreateEventA(&Security, FALSE, FALSE, nullptr);
-            if (EventAlive != nullptr)
+            memset(block, 0, sizeof(*block));
+            HANDLE const eventAlive = CreateEventA(&security, FALSE, FALSE, nullptr);
+            if (eventAlive != nullptr)
             {
-                HANDLE const EventDone = CreateEventA(&Security, FALSE, FALSE, nullptr);
-                if (EventDone != nullptr)
+                HANDLE const eventDone = CreateEventA(&security, FALSE, FALSE, nullptr);
+                if (eventDone != nullptr)
                 {
-                    HANDLE const Mutex = CreateMutexA(&Security, FALSE, nullptr);
-                    if (Mutex != nullptr)
+                    HANDLE const mutex = CreateMutexA(&security, FALSE, nullptr);
+                    if (mutex != nullptr)
                     {
                         if (DuplicateHandle(GetCurrentProcess(), GetCurrentProcess(),
                                             GetCurrentProcess(),
-                                            &Block->Process, 0x1f0fff,
+                                            &block->process, 0x1f0fff,
                                             TRUE, 0) != 0)
                         {
-                            Block->ProcessId = GetCurrentProcessId();
-                            Block->ThreadId = GetCurrentThreadId();
-                            Block->EventAlive = EventAlive;
-                            Block->EventDone = EventDone;
-                            Block->Mutex = Mutex;
-                            Block->Size = 0x1c50;
-                            Block->ExceptionPointers = Info;
-                            Block->ExceptionAddress =
-                                Info->ExceptionRecord->ExceptionAddress;
-                            Block->OfferFlags = 1;
-                            Block->LetRunFlags = 0x10;
-                            wcscpy(Block->FormalAppName, G_CrashAppName);
-                            strcpy(Block->RegSubPath,
+                            block->processID = GetCurrentProcessId();
+                            block->threadID = GetCurrentThreadId();
+                            block->eventAlive = eventAlive;
+                            block->eventDone = eventDone;
+                            block->mutex = mutex;
+                            block->size = 0x1c50;
+                            block->exceptionPointers = info;
+                            block->exceptionAddress =
+                                info->ExceptionRecord->ExceptionAddress;
+                            block->offerFlags = 1;
+                            block->letRunFlags = 0x10;
+                            wcscpy(block->formalAppName, g_CrashAppName);
+                            strcpy(block->regSubPath,
                                    "Microsoft\\PCHealth\\ErrorReporting\\DW");
-                            strcpy(Block->PidRegKey,
+                            strcpy(block->pidRegKey,
                                    "HKLM\\Software\\Microsoft\\Microsoft Games\\Freelancer\\1.0\\"
                                    "DigitalProductID");
 
-                            HKEY Key;
+                            HKEY key;
                             if (RegOpenKeyExA(HKEY_LOCAL_MACHINE,
                                               "Software\\Microsoft\\Microsoft Games\\Freelancer\\1.0",
-                                              0, KEY_QUERY_VALUE, &Key) == ERROR_SUCCESS)
+                                              0, KEY_QUERY_VALUE, &key) == ERROR_SUCCESS)
                             {
-                                DWORD LangId;
-                                DWORD Size = 4;
-                                if (RegQueryValueExA(Key, "LangID", nullptr, nullptr,
-                                                     reinterpret_cast<BYTE*>(&LangId),
-                                                     &Size) == ERROR_SUCCESS)
-                                    Block->LcidUI = LangId + 0x400;
-                                RegCloseKey(Key);
+                                DWORD langID;
+                                DWORD size = 4;
+                                if (RegQueryValueExA(key, "LangID", nullptr, nullptr,
+                                                     reinterpret_cast<BYTE*>(&langID),
+                                                     &size) == ERROR_SUCCESS)
+                                    block->lcidUI = langID + 0x400;
+                                RegCloseKey(key);
                             }
 
-                            Block->BehaviorFlags = 0x100;
-                            memcpy(Block->DotDataDlls, L"common.dll", sizeof(L"common.dll"));
+                            block->behaviorFlags = 0x100;
+                            memcpy(block->dotDataDlls, L"common.dll", sizeof(L"common.dll"));
 
-                            char ModulePath[0x104];
-                            GetModuleFileNameA(nullptr, ModulePath, 0x104);
-                            MultiByteToWideChar(CP_UTF8, 0, ModulePath, -1,
-                                                Block->ModuleFileName, 0x104);
+                            char modulePath[0x104];
+                            GetModuleFileNameA(nullptr, modulePath, 0x104);
+                            MultiByteToWideChar(CP_UTF8, 0, modulePath, -1,
+                                                block->moduleFileName, 0x104);
 
                             AppendDxDiagReport();
-                            memcpy(Block->AdditionalFiles, G_CrashReportFiles,
-                                   wcslen(G_CrashReportFiles) * 2 + 2);
+                            memcpy(block->additionalFiles, g_CrashReportFiles,
+                                   wcslen(g_CrashReportFiles) * 2 + 2);
 
-                            ErrorHandler::deactivate();
+                            ErrorHandler::Deactivate();
 
-                            STARTUPINFOA StartupInfo;
-                            memset(&StartupInfo, 0, sizeof(StartupInfo));
-                            StartupInfo.cb = 0x44;
-                            PROCESS_INFORMATION ProcessInfo;
-                            ProcessInfo.hProcess = nullptr;
-                            ProcessInfo.hThread = nullptr;
-                            ProcessInfo.dwProcessId = 0;
-                            ProcessInfo.dwThreadId = 0;
+                            STARTUPINFOA startupInfo;
+                            memset(&startupInfo, 0, sizeof(startupInfo));
+                            startupInfo.cb = 0x44;
+                            PROCESS_INFORMATION processInfo;
+                            processInfo.hProcess = nullptr;
+                            processInfo.hThread = nullptr;
+                            processInfo.dwProcessId = 0;
+                            processInfo.dwThreadId = 0;
 
-                            char Arguments[0x104];
-                            wsprintfA(Arguments, " -x -s %u", reinterpret_cast<UINT_PTR>(Mapping));
-                            if (CreateProcessA("dw15.exe", Arguments, nullptr, nullptr, TRUE,
+                            char arguments[0x104];
+                            wsprintfA(arguments, " -x -s %u", reinterpret_cast<UINT_PTR>(mapping));
+                            if (CreateProcessA("dw15.exe", arguments, nullptr, nullptr, TRUE,
                                                CREATE_DEFAULT_ERROR_MODE | NORMAL_PRIORITY_CLASS,
-                                               nullptr, nullptr, &StartupInfo,
-                                               &ProcessInfo) == 0)
+                                               nullptr, nullptr, &startupInfo,
+                                               &processInfo) == 0)
                             {
-                                Result = EXCEPTION_CONTINUE_SEARCH;
+                                result = EXCEPTION_CONTINUE_SEARCH;
                             }
                             else
                             {
-                                bool bWaiting = true;
+                                bool waiting = true;
                                 do
                                 {
-                                    if (WaitForSingleObject(EventAlive, 20000) == WAIT_OBJECT_0)
+                                    if (WaitForSingleObject(eventAlive, 20000) == WAIT_OBJECT_0)
                                     {
-                                        if (WaitForSingleObject(EventDone, 1) == WAIT_OBJECT_0)
+                                        if (WaitForSingleObject(eventDone, 1) == WAIT_OBJECT_0)
                                         {
-                                            bWaiting = false;
-                                            if (Block->Result == 0x10)
-                                                Result = EXCEPTION_CONTINUE_SEARCH;
+                                            waiting = false;
+                                            if (block->result == 0x10)
+                                                result = EXCEPTION_CONTINUE_SEARCH;
                                         }
                                     }
                                     else
                                     {
-                                        const DWORD MutexWait = WaitForSingleObject(Mutex, 20000);
-                                        if (MutexWait == WAIT_TIMEOUT)
+                                        const DWORD mutexWait = WaitForSingleObject(mutex, 20000);
+                                        if (mutexWait == WAIT_TIMEOUT)
                                         {
-                                            bWaiting = false;
+                                            waiting = false;
                                         }
-                                        else if (MutexWait == WAIT_ABANDONED)
+                                        else if (mutexWait == WAIT_ABANDONED)
                                         {
-                                            bWaiting = false;
-                                            ReleaseMutex(Mutex);
+                                            waiting = false;
+                                            ReleaseMutex(mutex);
                                         }
                                         else
                                         {
-                                            if (WaitForSingleObject(EventAlive, 1) != WAIT_OBJECT_0)
+                                            if (WaitForSingleObject(eventAlive, 1) != WAIT_OBJECT_0)
                                             {
-                                                SetEvent(EventDone);
-                                                bWaiting = false;
+                                                SetEvent(eventDone);
+                                                waiting = false;
                                             }
-                                            else if (WaitForSingleObject(EventDone, 1) ==
+                                            else if (WaitForSingleObject(eventDone, 1) ==
                                                      WAIT_OBJECT_0)
                                             {
-                                                bWaiting = false;
+                                                waiting = false;
                                             }
-                                            ReleaseMutex(Mutex);
+                                            ReleaseMutex(mutex);
                                         }
                                     }
-                                } while (bWaiting);
+                                } while (waiting);
                             }
                         }
-                        CloseHandle(Mutex);
+                        CloseHandle(mutex);
                     }
-                    CloseHandle(EventDone);
+                    CloseHandle(eventDone);
                 }
-                CloseHandle(EventAlive);
+                CloseHandle(eventAlive);
             }
-            UnmapViewOfFile(Block);
+            UnmapViewOfFile(block);
         }
-        CloseHandle(Mapping);
-        return Result;
+        CloseHandle(mapping);
+        return result;
     }
 
     // FUN_005a5910.
-    void InstallClientCrashFilter(const wchar_t* AppName)
+    void InstallClientCrashFilter(const wchar_t* appName)
     {
-        wcsncpy(G_CrashAppName, AppName, 0x80);
-        G_CrashAppName[0x7f] = L'\0';
+        wcsncpy(g_CrashAppName, appName, 0x80);
+        g_CrashAppName[0x7f] = L'\0';
         SetUnhandledExceptionFilter(ClientCrashFilter);
     }
 
     // DAT_005b08a0 (code Ghidra left as data) -- installed into DALib::g_FatalErrorFn by WinMain.
     // Loads caption 0xd1 and the message Id from the resources, appends Text, drops the render
     // device (FUN_004247c0(1)), forces the cursor visible, shows the message box and exits.
-    void __cdecl ClientFatalError(unsigned int Id, const char* Text)
+    void __cdecl ClientFatalError(unsigned int id, const char* text)
     {
-        wchar_t Caption[0x100];
-        if (GetIdsStringWWithRawFallback(IDS_FREELANCER_FATAL_ERROR, Caption, 0x100) == 0)
-            wcscpy(Caption, L"Freelancer Fatal Error");
+        wchar_t caption[0x100];
+        if (GetIDsStringWWithRawFallback(IDS_FREELANCER_FATAL_ERROR, caption, 0x100) == 0)
+            wcscpy(caption, L"Freelancer Fatal Error");
 
-        wchar_t Message[0x1000];
-        if (GetIdsStringWWithRawFallback(Id, Message, 0x1000) == 0)
-            wcscpy(Message, L"Freelancer has encountered a fatal error and will now terminate.\n");
+        wchar_t message[0x1000];
+        if (GetIDsStringWWithRawFallback(id, message, 0x1000) == 0)
+            wcscpy(message, L"Freelancer has encountered a fatal error and will now terminate.\n");
 
-        if (Text != nullptr)
+        if (text != nullptr)
         {
-            wcscat(Message, L"\n\n");
-            const size_t Length = wcslen(Message);
-            MultiByteToWideChar(CP_ACP, 0, Text, -1, Message + Length,
-                                (int)(0x1000 - Length));
+            wcscat(message, L"\n\n");
+            const size_t length = wcslen(message);
+            MultiByteToWideChar(CP_ACP, 0, text, -1, message + length,
+                                (int)(0x1000 - length));
         }
 
         ShutdownRenderMgr(true);
         while (ShowCursor(TRUE) < 0)
         {
         }
-        MessageBoxW(g_client.window, Message, Caption, 0x10030);
+        MessageBoxW(g_Client.window, message, caption, 0x10030);
         exit(1);
     }
 
     // LAB_005b09b0 -- installed into DALib::g_CriticalWarningFn. Same text assembly
     // with caption 0xd2; a Yes/No box. "No" drops the render device and exits; "Yes" puts the
     // cursor count back and returns true.
-    bool __cdecl ClientCriticalWarning(unsigned int Id, const char* Text)
+    bool __cdecl ClientCriticalWarning(unsigned int id, const char* text)
     {
-        wchar_t Caption[0x100];
-        if (GetIdsStringWWithRawFallback(IDS_FREELANCER_CRITICAL_WARNING, Caption, 0x100) == 0)
-            wcscpy(Caption, L"Freelancer Critical Warning");
+        wchar_t caption[0x100];
+        if (GetIDsStringWWithRawFallback(IDS_FREELANCER_CRITICAL_WARNING, caption, 0x100) == 0)
+            wcscpy(caption, L"Freelancer Critical Warning");
 
-        wchar_t Message[0x1000];
-        if (GetIdsStringWWithRawFallback(Id, Message, 0x1000) == 0)
-            wcscpy(Message, L"Freelancer has encountered an unknown issue.\n");
+        wchar_t message[0x1000];
+        if (GetIDsStringWWithRawFallback(id, message, 0x1000) == 0)
+            wcscpy(message, L"Freelancer has encountered an unknown issue.\n");
 
-        if (Text != nullptr)
+        if (text != nullptr)
         {
-            wcscat(Message, L"\n\n");
-            const size_t Length = wcslen(Message);
-            MultiByteToWideChar(CP_ACP, 0, Text, -1, Message + Length,
-                                (int)(0x1000 - Length));
+            wcscat(message, L"\n\n");
+            const size_t length = wcslen(message);
+            MultiByteToWideChar(CP_ACP, 0, text, -1, message + length,
+                                (int)(0x1000 - length));
         }
 
-        int ExtraShows = 0;
+        int extraShows = 0;
         if (ShowCursor(TRUE) < 0)
         {
             do
             {
-                ++ExtraShows;
+                ++extraShows;
             } while (ShowCursor(TRUE) < 0);
         }
 
-        const bool bContinue = MessageBoxW(g_client.window, Message, Caption, 0x10024) == IDYES;
-        if (!bContinue)
+        const bool continueFlag = MessageBoxW(g_Client.window, message, caption, 0x10024) == IDYES;
+        if (!continueFlag)
         {
             ShutdownRenderMgr(true);
             exit(1);
         }
 
-        if (ExtraShows >= 0)
+        if (extraShows >= 0)
         {
-            for (int Count = ExtraShows + 1; Count != 0; --Count)
+            for (int count = extraShows + 1; count != 0; --count)
                 ShowCursor(FALSE);
         }
-        return bContinue;
+        return continueFlag;
     }
 
     // .data:00615bb0 / .data:00615bbc -- writable char arrays in retail (only FUN_005b2d60
     // reads them), handed to EBUEula as-is.
-    char G_EulaFile[] = "..\\EULA.rtf";
-    char G_WarrantyFile[] = "..\\Warranty.rtf";
+    char g_EulaFile[] = "..\\EULA.rtf";
+    char g_WarrantyFile[] = "..\\Warranty.rtf";
 
     // EBUEula.dll's "EBUEula" export as FUN_005b2d60 calls it: cdecl, four arguments, an int
     // result tested for non-zero. EBUEula.dll is the retail third-party binary shipped in bin\
     // (not Digital Anvil code, not ported).
-    typedef int(__cdecl* FEBUEulaFn)(const char* RegKey, char* EulaFile, char* WarrantyFile,
-                                     int Arg4);
+    typedef int(__cdecl* FEBUEulaFn)(const char* regKey, char* eulaFile, char* warrantyFile,
+                                     int arg4);
 
     // The failure tail FUN_005b2d60 carries twice (after both LoadLibraryA calls fail, and after
     // GetProcAddress fails): caption ids 0xd1 and message ids 0xd9 with the built-in fallbacks,
@@ -439,19 +439,19 @@ namespace
     // FUN_005b74fe / FUN_005b75b7 -- the same APIs.
     __declspec(noreturn) void EulaLoadFailureExit()
     {
-        wchar_t Caption[0x100];
-        if (GetIdsStringWWithRawFallback(IDS_FREELANCER_FATAL_ERROR, Caption, 0x100) == 0)
-            wcscpy(Caption, L"Freelancer Fatal Error");
+        wchar_t caption[0x100];
+        if (GetIDsStringWWithRawFallback(IDS_FREELANCER_FATAL_ERROR, caption, 0x100) == 0)
+            wcscpy(caption, L"Freelancer Fatal Error");
 
-        wchar_t Message[0x1000];
-        if (GetIdsStringWWithRawFallback(IDS_ERR_EULA_MISSING, Message, 0x1000) == 0)
-            wcscpy(Message, L"Freelancer has encountered a fatal error and will now terminate.\n");
+        wchar_t message[0x1000];
+        if (GetIDsStringWWithRawFallback(IDS_ERR_EULA_MISSING, message, 0x1000) == 0)
+            wcscpy(message, L"Freelancer has encountered a fatal error and will now terminate.\n");
 
         ShutdownRenderMgr(true);
         while (ShowCursor(TRUE) < 0)
         {
         }
-        MessageBoxW(g_client.window, Message, Caption, 0x10030);
+        MessageBoxW(g_Client.window, message, caption, 0x10030);
         exit(1);
     }
 
@@ -459,72 +459,72 @@ namespace
     // 0) makes WinMain return 1.
     bool RunEulaGate()
     {
-        HMODULE Eula = LoadLibraryA("..\\EBUEula.dll");
-        if (Eula == nullptr)
+        HMODULE eula = LoadLibraryA("..\\EBUEula.dll");
+        if (eula == nullptr)
         {
-            Eula = LoadLibraryA("EBUEula.dll");
-            if (Eula == nullptr)
+            eula = LoadLibraryA("EBUEula.dll");
+            if (eula == nullptr)
                 EulaLoadFailureExit();
         }
 
-        FEBUEulaFn const EulaFn = reinterpret_cast<FEBUEulaFn>(GetProcAddress(Eula, "EBUEula"));
-        if (EulaFn == nullptr)
+        FEBUEulaFn const eulaFn = reinterpret_cast<FEBUEulaFn>(GetProcAddress(eula, "EBUEula"));
+        if (eulaFn == nullptr)
         {
-            FreeLibrary(Eula);
+            FreeLibrary(eula);
             EulaLoadFailureExit();
         }
 
-        char* const Warranty =
-            (GetFileAttributesA(G_WarrantyFile) != INVALID_FILE_ATTRIBUTES) ? G_WarrantyFile : nullptr;
+        char* const warranty =
+            (GetFileAttributesA(g_WarrantyFile) != INVALID_FILE_ATTRIBUTES) ? g_WarrantyFile : nullptr;
 
         // The registry key is .rdata:005e1f64.
-        int const Result =
-            EulaFn("Software\\Microsoft\\Microsoft Games\\Freelancer\\1.0", G_EulaFile, Warranty, 1);
+        int const result =
+            eulaFn("Software\\Microsoft\\Microsoft Games\\Freelancer\\1.0", g_EulaFile, warranty, 1);
 
-        FreeLibrary(Eula);
-        return Result != 0;
+        FreeLibrary(eula);
+        return result != 0;
     }
 
     // FUN_005b0b00 -- the assert callback WinMain hands ErrorHandler::activate. In a fullscreen
     // session (DAT_00679be5) with a registered Win3D (FUN_0059da50) the message goes to the
     // NN_Error modal FUN_00473e00 and the result is 4 + (its bool); otherwise MessageBoxA.
-    int __cdecl ClientAssertHandler(const char* Message, const char* Caption, bool bOkCancel)
+    int __cdecl ClientAssertHandler(const char* message, const char* caption, bool okCancel)
     {
-        if (g_display.fullscreen != 0 && Win3DGetFirstRegistered() != nullptr)
-            return NnErrorRunModalMessage(Message) ? 5 : 4;
-        const UINT Flags = (bOkCancel ? 2u : 0x12u) | 2u;
-        return MessageBoxA(nullptr, Message, Caption, Flags);
+        if (g_Display.m_Fullscreen != 0 && Win3DGetFirstRegistered() != nullptr)
+            return NNErrorRunModalMessage(message) ? 5 : 4;
+        const UINT flags = (okCancel ? 2u : 0x12u) | 2u;
+        return MessageBoxA(nullptr, message, caption, flags);
     }
 
-    // FUN_005b2cb0, cdecl(FClientCommandLine*): "+G"/"-G", "+P<port>"
+    // FUN_005b2cb0, cdecl(ClientCommandLine*): "+G"/"-G", "+P<port>"
     // and "+S<host:port>" in either case, the sign ignored. A token without a sign matches
     // nothing.
-    void ApplyClientCommandLineFlags(const FClientCommandLine* CommandLine)
+    void ApplyClientCommandLineFlags(const ClientCommandLine* commandLine)
     {
-        for (unsigned Index = 0; Index < CommandLine->Count; ++Index)
+        for (unsigned index = 0; index < commandLine->m_Count; ++index)
         {
-            const char* Token = CommandLine->Argv[Index];
-            char Letter = 0;
-            if (Token[0] == '+' || Token[0] == '-')
+            const char* token = commandLine->m_Argv[index];
+            char letter = 0;
+            if (token[0] == '+' || token[0] == '-')
             {
-                Letter = (char)toupper(Token[1]);
-                Token += 2;
+                letter = (char)toupper(token[1]);
+                token += 2;
             }
 
-            if (Letter == 'G' || Letter == 'g')
+            if (letter == 'G' || letter == 'g')
             {
-                G_bCommandLineG = true;
+                g_CommandLineG = true;
             }
-            else if (Letter == 'P' || Letter == 'p')
+            else if (letter == 'P' || letter == 'p')
             {
-                const int Port = MsvcrtAtoi(Token);
-                if (Port != 0)
-                    CDPClient::SetSourcePort((unsigned long)Port);
+                const int port = MsvcrtAtoi(token);
+                if (port != 0)
+                    CDPClient::SetSourcePort((unsigned long)port);
             }
-            else if (Letter == 'S' || Letter == 's')
+            else if (letter == 'S' || letter == 's')
             {
                 // FUN_005ac710 on the connect context DAT_0067e7b8; its answer is not read.
-                G_LoginMgr.AddDirectServer(Token);
+                g_LoginMgr.AddDirectServer(token);
             }
         }
     }
@@ -546,14 +546,14 @@ namespace
         // tree (DAT_0067c3c0), set DAT_0067c3db.
         LoadingScreenShutdown();
         Async::Shutdown();
-        if (g_client.current_state != nullptr)
+        if (g_Client.currentState != nullptr)
         {
-            g_client.current_state->Destroy();
-            g_client.current_state = nullptr;
+            g_Client.currentState->Destroy();
+            g_Client.currentState = nullptr;
         }
         ShutdownServerConnection(); // FUN_005a8260
-        G_LoginMgr.Reset();         // FUN_005a9300 on DAT_0067e7b8
-        G_LoginMgr.DestroyGun();    // FUN_005abc60 on DAT_0067e7b8
+        g_LoginMgr.Reset();         // FUN_005a9300 on DAT_0067e7b8
+        g_LoginMgr.DestroyGun();    // FUN_005abc60 on DAT_0067e7b8
         // Slot 9 of each singleton: IntroFocus's is 0x00401e90 (empty); GF's LAB_00437290 ->
         // FUN_00558870, the space state's FUN_0054ab20, MissionBriefing's LAB_0043d260.
         GetIntroFocusState()->Shutdown();
@@ -563,51 +563,51 @@ namespace
         ShutdownCharacterInfo();    // FUN_00435500
         // The ToolTip singleton DAT_0067244c -- slot 10 (Destroy), then, re-read and still set,
         // the scalar deleting dtor (FUN_004bd690 clears DAT_0067244c when it is this tooltip).
-        if (GetNnToolTipSingleton() != nullptr)
+        if (GetNNToolTipSingleton() != nullptr)
         {
-            GetNnToolTipSingleton()->Destroy();
-            NnToolTipControl* const Tip = GetNnToolTipSingleton();
-            if (Tip != nullptr)
-                delete Tip;
+            GetNNToolTipSingleton()->Destroy();
+            CNNToolTipControl* const tip = GetNNToolTipSingleton();
+            if (tip != nullptr)
+                delete tip;
         }
-        NnRolloverDestroyGlobal();  // FUN_004b6580
+        NNRolloverDestroyGlobal();  // FUN_004b6580
         ChatShutdown();            // FUN_00469b30
-        NnSystemShutdown();         // FUN_0045a140
+        NNSystemShutdown();         // FUN_0045a140
         ClearButtonMontage();       // FUN_00559d20
         // The DAT_0067ecb4 tree (FUN_0043d2a0 inlined). The root is always null in retail
         // (globals.h).
-        Win3DDeleteTree(G_WinDebugRoot);
+        Win3DDeleteTree(g_WinDebugRoot);
         Win3DShutdownManager(); // FUN_0059d6d0
-        ShutdownUiSoundTable(); // FUN_00564540
+        ShutdownUISoundTable(); // FUN_00564540
         StopAllClientSounds();  // FUN_004284f0
-        DataConfig::shutdown();
+        DataConfig::Shutdown();
         GraphLibraryShutdown(); // FUN_00419e50
         EffectSystemShutdown();   // FUN_004f7140
         ClearEffectShapesFiles(); // FUN_004f73b0
-        UiScrollClearShapes(); // FUN_00595400
+        UIScrollClearShapes(); // FUN_00595400
         FontShutdown(); // FUN_004174a0
         ShutdownRichText();
-        ShutdownDebrisArchDb(); // FUN_00530fa0
+        ShutdownDebrisArchDB(); // FUN_00530fa0
         EffectArchShutdown();      // FUN_0040ef30
         ClearClientVoices();       // FUN_00431850
         ShutdownClientSoundArch(); // FUN_0042b4d0
         ShutdownRenderMgr(false);  // FUN_004247c0(0)
         // Retail FUN_005b4050 frees the PerfOptions std::list (DAT_0067ed04) here. The port's
-        // registry is the static G_Options table (perf_options.cpp), so there is nothing to free.
+        // registry is the static g_Options table (perf_options.cpp), so there is nothing to free.
         if (Reputation::Vibe::Count() != 0)
         {
-            FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %d REP_INSTANCE(s) orphaned\n",
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %d REP_INSTANCE(s) orphaned\n",
                   "E:\\FL\\Scratch\\Source\\Client\\main.cpp", 0x4be, Reputation::Vibe::Count());
         }
         Archetype::FlushMaterialCache(); // FUN_0041b150, result discarded
-        AleLibShutdown();                // FUN_00401380 (ALELib::Shutdown)
+        ALELibShutdown();                // FUN_00401380 (ALELib::Shutdown)
         DALib::CloseData();
-        DALib::Shutdown(g_client.window);
-        G_LoginMgr.Cleanup(); // CDPClient::Cleanup on DAT_0067e7bc
-        FreeLibrary(g_client.resources);
-        g_client.resources = nullptr;
-        ErrorHandler::deactivate();
-        CFLIDMaker::Shutdown();
+        DALib::Shutdown(g_Client.window);
+        g_LoginMgr.Cleanup(); // CDPClient::Cleanup on DAT_0067e7bc
+        FreeLibrary(g_Client.resources);
+        g_Client.resources = nullptr;
+        ErrorHandler::Deactivate();
+        FLIDMaker::Shutdown();
         StringShutdown();
         ReleaseClientIMEFocus(); // FUN_005641d0: delete DAT_0067a4a4
         CoUninitialize();
@@ -615,77 +615,77 @@ namespace
 }
 
 // FUN_005b33f0.
-FClientCommandLine::FClientCommandLine()
+ClientCommandLine::ClientCommandLine()
 {
-    Count = 0;
+    m_Count = 0;
 }
 
 // FUN_005b3400.
-void FClientCommandLine::Parse(const char* CommandLine)
+void ClientCommandLine::Parse(const char* commandLine)
 {
-    static const char kDelimiters[] = " \t"; // .rdata:005e6dec
+    static const char DELIMITERS[] = " \t"; // .rdata:005e6dec
 
-    Count = 0;
-    strcpy(Buffer, CommandLine);
+    m_Count = 0;
+    strcpy(m_Buffer, commandLine);
 
-    char* Cursor = Buffer;
+    char* cursor = m_Buffer;
     for (;;)
     {
-        Cursor += strspn(Cursor, kDelimiters);
-        char* const Token = Cursor;
-        unsigned Length = 0;
-        char Ch = *Cursor;
-        while (Ch != '\0')
+        cursor += strspn(cursor, DELIMITERS);
+        char* const token = cursor;
+        unsigned length = 0;
+        char ch = *cursor;
+        while (ch != '\0')
         {
-            ++Cursor;
-            if (strchr(kDelimiters, Ch) != nullptr)
+            ++cursor;
+            if (strchr(DELIMITERS, ch) != nullptr)
                 break;
-            if (Ch == '"')
+            if (ch == '"')
             {
                 // Copy up to the closing quote; a missing one ends the token (and the scan).
-                char Inner = *Cursor;
-                if (Inner == '\0')
+                char inner = *cursor;
+                if (inner == '\0')
                     break;
-                bool bClosed = false;
+                bool closed = false;
                 do
                 {
-                    ++Cursor;
-                    if (Inner == '"')
+                    ++cursor;
+                    if (inner == '"')
                     {
-                        bClosed = true;
+                        closed = true;
                         break;
                     }
-                    Token[Length] = Inner;
-                    ++Length;
-                    Inner = *Cursor;
-                } while (Inner != '\0');
-                if (!bClosed)
+                    token[length] = inner;
+                    ++length;
+                    inner = *cursor;
+                } while (inner != '\0');
+                if (!closed)
                     break;
             }
             else
             {
-                Token[Length] = Ch;
-                ++Length;
+                token[length] = ch;
+                ++length;
             }
-            Ch = *Cursor;
+            ch = *cursor;
         }
 
-        Token[Length] = '\0';
-        if (Token[0] == '\0')
+        token[length] = '\0';
+        if (token[0] == '\0')
             return;
-        Argv[Count] = Token;
-        ++Count;
+        m_Argv[m_Count] = token;
+        ++m_Count;
     }
 }
 
 // FUN_005b27c0. Enabling unmasks FP exceptions (crash on NaN/overflow/etc.).
-void SetFpuExceptionTrap(bool Enable)
+void SetFpuExceptionTrap(bool enable)
 {
-    if (Enable)
+    if (enable)
     {
         _clearfp();
-        const unsigned int Prev = _controlfp(0, 0);
-        _control87(Prev & ~(unsigned)(_EM_INVALID | _EM_ZERODIVIDE | _EM_OVERFLOW), _MCW_EM);
+        const unsigned int prev = _controlfp(0, 0);
+        _control87(prev & ~(unsigned)(_EM_INVALID | _EM_ZERODIVIDE | _EM_OVERFLOW), _MCW_EM);
     }
     else
     {
@@ -697,43 +697,43 @@ void SetFpuExceptionTrap(bool Enable)
 // section or the key is absent. Retail has no such key: it tests its single-instance mutex at
 // the very start of WinMain; the port tests right after WinMain's change of directory.
 // The other [Developer] keys of the client are read by LoadDeveloperSwitches.
-static bool ClientAllowsMultipleInstances(const char* IniPath)
+static bool ClientAllowsMultipleInstances(const char* iniPath)
 {
-    bool bAllowed = false;
-    INI_Reader Reader;
-    if (!Reader.open(IniPath, false))
+    bool allowed = false;
+    INIReader reader;
+    if (!reader.Open(iniPath, false))
         return false;
-    if (!Reader.read_header())
+    if (!reader.ReadHeader())
         return false;
     do
     {
-        if (Reader.is_header("Developer"))
+        if (reader.IsHeader("Developer"))
         {
-            while (Reader.read_value())
+            while (reader.ReadValue())
             {
-                if (Reader.is_value("allow_multiple_instances"))
-                    bAllowed = Reader.get_value_bool(0);
+                if (reader.IsValue("allow_multiple_instances"))
+                    allowed = reader.GetValueBool(0);
             }
         }
-    } while (Reader.read_header());
-    return bAllowed;
+    } while (reader.ReadHeader());
+    return allowed;
 }
 
 // FUN_005b2800.
 void OpenSpewLog()
 {
-    char Path[0x104];
-    if (!GetUserLocalDataPath(Path))
+    char path[0x104];
+    if (!GetUserLocalDataPath(path))
         return;
-    strcat(Path, "\\FLSpew.txt");
-    if (ErrorHandler::new_log(Path, -1, 7, false, false) != nullptr)
-        MultiByteToWideChar(CP_UTF8, 0, Path, -1, G_CrashReportFiles, 0x104);
+    strcat(path, "\\FLSpew.txt");
+    if (ErrorHandler::NewLog(path, -1, 7, false, false) != nullptr)
+        MultiByteToWideChar(CP_UTF8, 0, path, -1, g_CrashReportFiles, 0x104);
 }
 
 // FUN_005b2f50 -- Client/main.cpp WinMain.
 int WINAPI WinMain(HINSTANCE instance, HINSTANCE /*prev*/, LPSTR cmd, int /*show*/)
 {
-    int ExitCode = 1;
+    int exitCode = 1;
 
     // The whole body runs under a frame handler whose filter drops the render device and shows
     // the cursor, then lets the exception go on.
@@ -745,22 +745,22 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE /*prev*/, LPSTR cmd, int /*show
         // where freelancer.ini can be read (ClientAllowsMultipleInstances, deviations.md
         // "Client: single-instance guard can be switched off in freelancer.ini").
         HANDLE mutex = CreateMutexA(nullptr, FALSE, "FreelancerClient");
-        const bool bOtherClient = mutex == nullptr || GetLastError() == ERROR_ALREADY_EXISTS;
+        const bool otherClient = mutex == nullptr || GetLastError() == ERROR_ALREADY_EXISTS;
 
-        char ModulePath[MAX_PATH];
-        GetModuleFileNameA(nullptr, ModulePath, MAX_PATH);
-        char Drive[_MAX_DRIVE];
-        char Dir[_MAX_DIR];
-        _splitpath(ModulePath, Drive, Dir, nullptr, nullptr);
-        char Folder[MAX_PATH];
-        _makepath(Folder, Drive, Dir, nullptr, nullptr);
-        SetCurrentDirectoryA(Folder);
+        char modulePath[MAX_PATH];
+        GetModuleFileNameA(nullptr, modulePath, MAX_PATH);
+        char drive[_MAX_DRIVE];
+        char dir[_MAX_DIR];
+        _splitpath(modulePath, drive, dir, nullptr, nullptr);
+        char folder[MAX_PATH];
+        _makepath(folder, drive, dir, nullptr, nullptr);
+        SetCurrentDirectoryA(folder);
 
         // Port-only: the guard's verdict. "Freelancer.ini" in the exe folder is the file
-        // LoadStartupConfig names below (ini_path, 0x005621a0); nothing in between can change
+        // LoadStartupConfig names below (m_INIPath, 0x005621a0); nothing in between can change
         // it. Between the mutex and this point retail only builds the folder path and changes
         // the directory, so a refused second client does nothing else, as in retail.
-        if (bOtherClient && !ClientAllowsMultipleInstances("Freelancer.ini"))
+        if (otherClient && !ClientAllowsMultipleInstances("Freelancer.ini"))
         {
             if (mutex != nullptr)
                 CloseHandle(mutex);
@@ -770,16 +770,16 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE /*prev*/, LPSTR cmd, int /*show
         // Retail probes ..\DATA after the chdir above (DebugASan runs from binasan\, a sibling of bin\).
         if (_access("..\\DATA\\CHARACTERS\\ANIMATIONS\\FACIALMALE.ANM", 0) != 0)
         {
-            STARTUPINFOA StartupInfo;
-            memset(&StartupInfo, 0, sizeof(StartupInfo));
-            StartupInfo.cb = 0x44;
-            PROCESS_INFORMATION ProcessInfo;
-            memset(&ProcessInfo, 0, sizeof(ProcessInfo));
+            STARTUPINFOA startupInfo;
+            memset(&startupInfo, 0, sizeof(startupInfo));
+            startupInfo.cb = 0x44;
+            PROCESS_INFORMATION processInfo;
+            memset(&processInfo, 0, sizeof(processInfo));
             if (CreateProcessA("FLServer.exe", nullptr, nullptr, nullptr, FALSE, 0x20, nullptr,
-                               nullptr, &StartupInfo, &ProcessInfo))
+                               nullptr, &startupInfo, &processInfo))
             {
-                CloseHandle(ProcessInfo.hProcess);
-                CloseHandle(ProcessInfo.hThread);
+                CloseHandle(processInfo.hProcess);
+                CloseHandle(processInfo.hThread);
             }
             return 1;
         }
@@ -793,76 +793,76 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE /*prev*/, LPSTR cmd, int /*show
         g_CriticalWarningFn = ClientCriticalWarning;
         CoInitialize(nullptr);
         atexit(ClientAtExitTeardown);
-        g_client.instance = instance;
-        g_client.resources = LoadLibraryA("resources.dll");
-        RegisterIdsResourceModule(g_client.resources); // FUN_0057d800
+        g_Client.instance = instance;
+        g_Client.resources = LoadLibraryA("resources.dll");
+        RegisterIDsResourceModule(g_Client.resources); // FUN_0057d800
 
-        unsigned int Major;
-        unsigned int Minor;
-        unsigned int Build;
-        if (DACOM_GetDllVersion(ModulePath, &Major, &Minor, &Build) == 0)
+        unsigned int major;
+        unsigned int minor;
+        unsigned int build;
+        if (DACOM_GetDllVersion(modulePath, &major, &minor, &build) == 0)
         {
             InstallClientCrashFilter(L"Freelancer");
         }
         else
         {
-            Major = 1;
-            Minor = 0;
-            Build = 0xb;
+            major = 1;
+            minor = 0;
+            build = 0xb;
         }
-        g_client.packed_version = (((Minor & 0xFF) | (Major << 8)) << 16) | (Build & 0xFFFF); // FUN_005b34b0
+        g_Client.packedVersion = (((minor & 0xFF) | (major << 8)) << 16) | (build & 0xFFFF); // FUN_005b34b0
 
-        FClientCommandLine CommandLine;
-        CommandLine.Parse(cmd);
-        ApplyClientCommandLineFlags(&CommandLine);
-        g_display.LoadStartupConfig(&CommandLine);
-        ErrorHandler::activate(g_display.ini_path.c_str(), ClientAssertHandler);
+        ClientCommandLine commandLine;
+        commandLine.Parse(cmd);
+        ApplyClientCommandLineFlags(&commandLine);
+        g_Display.LoadStartupConfig(&commandLine);
+        ErrorHandler::Activate(g_Display.m_INIPath.CStr(), ClientAssertHandler);
         OpenSpewLog();
         // Port-only: freelancer.ini [Developer] (developer_switches.h). After the option scatter
         // of LoadStartupConfig and with the spew log open; before the first option reader and
-        // before the window (its WM_ACTIVATEAPP reads present_when_inactive).
-        LoadDeveloperSwitches(g_display.ini_path.c_str());
+        // before the window (its WM_ACTIVATEAPP reads m_PresentWhenInactive).
+        LoadDeveloperSwitches(g_Display.m_INIPath.CStr());
         // FUN_005a82d0(&CommandLine, ini path): [Freelancer] local_server / AppGUID, [ListServer]
         // hostname / port and [Login] name / pwd / char into the connect context. The command
         // line argument is not read.
-        G_LoginMgr.LoadConfig(g_display.ini_path.c_str());
-        if (G_bFpExceptionTrap)
+        g_LoginMgr.LoadConfig(g_Display.m_INIPath.CStr());
+        if (g_FpExceptionTrap)
             SetFpuExceptionTrap(true);
 
-        WNDCLASSA WindowClass;
-        char ClassName[] = "Freelancer";
-        WindowClass.style = CS_DBLCLKS;
-        WindowClass.lpfnWndProc = ClientWndProc;
-        WindowClass.cbClsExtra = 0;
-        WindowClass.cbWndExtra = 0;
-        WindowClass.hInstance = instance;
-        WindowClass.hIcon = LoadIconA(instance, MAKEINTRESOURCEA(0x67));
-        WindowClass.hCursor = LoadCursorA(nullptr, IDC_ARROW);
-        WindowClass.hbrBackground = static_cast<HBRUSH>(GetStockObject(BLACK_BRUSH));
-        WindowClass.lpszMenuName = nullptr;
-        WindowClass.lpszClassName = ClassName;
-        RegisterClassA(&WindowClass);
+        WNDCLASSA windowClass;
+        char className[] = "Freelancer";
+        windowClass.style = CS_DBLCLKS;
+        windowClass.lpfnWndProc = ClientWndProc;
+        windowClass.cbClsExtra = 0;
+        windowClass.cbWndExtra = 0;
+        windowClass.hInstance = instance;
+        windowClass.hIcon = LoadIconA(instance, MAKEINTRESOURCEA(0x67));
+        windowClass.hCursor = LoadCursorA(nullptr, IDC_ARROW);
+        windowClass.hbrBackground = static_cast<HBRUSH>(GetStockObject(BLACK_BRUSH));
+        windowClass.lpszMenuName = nullptr;
+        windowClass.lpszClassName = className;
+        RegisterClassA(&windowClass);
 
-        g_client.window = CreateGameWindow(ClassName, &g_display, "Freelancer");
+        g_Client.window = CreateGameWindow(className, &g_Display, "Freelancer");
         ShowCursor(FALSE);
 
-        if (InitializeEngine(&CommandLine))
+        if (InitializeEngine(&commandLine))
         {
             ClientNoteEngineReady(); // DAT_0067ecc8 = 1; FUN_00471f30(0) if a close came early
 
             // FUN_005b2a30(FUN_005b20a0(), nullptr).
-            g_client.current_state = EnterClientState(ComputeInitialEnvironment(), nullptr);
+            g_Client.currentState = EnterClientState(ComputeInitialEnvironment(), nullptr);
 
             RegisterAcceleratorGroup("IDR_ALWAYS_PRESENT"); // FUN_00577490
 
             for (;;)
             {
                 UpdateClientTiming();                              // FUN_005b2360
-                const double DeltaSeconds = GetClientFrameTimeCapped(); // FUN_0042d680
-                if (!PumpMessages(&ExitCode))                      // FUN_005b0b60
+                const double deltaSeconds = GetClientFrameTimeCapped(); // FUN_0042d680
+                if (!PumpMessages(&exitCode))                      // FUN_005b0b60
                     break;
                 if (ClientPresentAllowed())                        // DAT_00615ba8
-                    TickClientFrame(DeltaSeconds);                 // FUN_005b2890
+                    TickClientFrame(deltaSeconds);                 // FUN_005b2890
             }
         }
     }
@@ -873,5 +873,5 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE /*prev*/, LPSTR cmd, int /*show
 
     // Retail WinMain returns straight away; the mutex is left to process exit and the teardown
     // runs from atexit (ClientAtExitTeardown).
-    return ExitCode;
+    return exitCode;
 }

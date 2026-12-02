@@ -20,18 +20,18 @@
 
 #include "../../include/common_universe.h"
 
-struct ZONE : Universe::IZone
+struct CZone : Universe::IZone
 {
-    ZONE();
+    CZone();
     // FUN_0633e3f0: member-wise copy (common_zone.cpp).
-    ZONE(ZONE const& Other);
+    CZone(CZone const& other);
     // FUN_06339010. Non-virtual, as in retail: the vftable has no destructor slot.
     // Releases the mesh handle through DALib::g_Engine (vt+0x3c) and frees
     // the owned loot record; the population buffer goes with IZone::Population.
-    ~ZONE();
+    ~CZone();
 
-    double GetImmersion(Vector const& Point) const override;
-    unsigned GetId() const override;
+    double GetImmersion(Vector const& point) const override;
+    unsigned GetID() const override;
     unsigned GetSystem() const override;
     Transform const& GetTransform() const override;
     Vector const& GetPos() const override;
@@ -43,32 +43,32 @@ struct ZONE : Universe::IZone
     Vector GetSize() const override;
     long GetMeshHandle() const override;
     float GetRadius() const override;
-    bool InZone(Vector const& Point, float Margin) const override;
-    bool InZoneXZ(Vector const& Point, float Margin) const override;
-    double GetDistance(Vector const& Point) const override;
-    double GetRadiusAlong(Vector const& Direction) const override;
-    Vector GetSurfacePoint(Vector const& Point) const override;
-    double ClassifyPoint(Vector const& Point) const override;
-    bool Intersect(Vector const& Start, Vector const& End, Vector& OutHit) const override;
+    bool InZone(Vector const& point, float margin) const override;
+    bool InZoneXZ(Vector const& point, float margin) const override;
+    double GetDistance(Vector const& point) const override;
+    double GetRadiusAlong(Vector const& direction) const override;
+    Vector GetSurfacePoint(Vector const& point) const override;
+    double ClassifyPoint(Vector const& point) const override;
+    bool Intersect(Vector const& start, Vector const& end, Vector& outHit) const override;
     float GetEdgeFraction() const override;
     bool HasPhysicalEffect() const override;
     float GetDragModifier() const override;
     float GetDamage() const override;
     float GetInterference() const override;
     int GetPopulationCount() const override;
-    bool GetPopulationEntry(int Index, unsigned& OutId, float& OutWeight) const override;
-    weighted_vector<unsigned int> const& GetPopulation() const override;
+    bool GetPopulationEntry(int index, unsigned& outID, float& outWeight) const override;
+    WeightedVector<unsigned int> const& GetPopulation() const override;
     bool HasPathLabel() const override;
-    ID_String GetMusic() const override;
-    bool GetSpacedust(char const*& OutSpacedust, int& OutMaxParticles) const override;
+    IDString GetMusic() const override;
+    bool GetSpacedust(char const*& outSpacedust, int& outMaxParticles) const override;
     CmnAsteroid::LootableZoneEntry* GetLootableInfo() const override;
     unsigned char GetVisit() const override;
     int GetName() const override;
-    int GetIdsInfo() const override;
-    void SetLootableInfo(CmnAsteroid::LootableZoneEntry* LootEntry) override;
-    void SetVisit(unsigned char NewVisit) override;
+    int GetIDsInfo() const override;
+    void SetLootableInfo(CmnAsteroid::LootableZoneEntry* lootEntry) override;
+    void SetVisit(unsigned char newVisit) override;
 
 private:
     // FUN_0633a917: slot +0x48's box case (a JZ tail), returned unrounded like the slot.
-    double ClassifyBox(Vector const& Point) const;
+    double ClassifyBox(Vector const& point) const;
 };

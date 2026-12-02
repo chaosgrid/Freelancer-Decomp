@@ -16,185 +16,185 @@
 
 extern "C"
 {
-    __declspec(dllimport) extern void(__cdecl* FDUMP)(int flags, const char* fmt, ...);
+    __declspec(dllimport) extern void(__cdecl* g_Fdump)(int flags, const char* fmt, ...);
 }
 
 namespace
 {
-    const char kRtcSliderSource[] = "E:\\FL\\Scratch\\Source\\Common\\RtcSlider.cpp";
-    const float kDefaultFpsHigh = 200.0f;
-    const float kFpsCap30 = 30.0f;
-    const float kFpsCap20 = 20.0f;
+    const char g_RTCSliderSource[] = "E:\\FL\\Scratch\\Source\\Common\\RtcSlider.cpp";
+    const float DEFAULT_FPS_HIGH = 200.0f;
+    const float FPS_CAP30 = 30.0f;
+    const float FPS_CAP20 = 20.0f;
 
-    float GRtcSliderValue = 0.0f;
-    std::map<unsigned, FRtcSliderSetting> GRtcSliderSettings;
+    float g_RTCSliderValue = 0.0f;
+    std::map<unsigned, RTCSliderSetting> g_RTCSliderSettings;
 
     // The setting test inlined in every caller: mode 0 is enabled when the slider is not below
     // the threshold, mode 1 when it is below; NaN and any other mode are false.
-    bool SettingIsEnabled(FRtcSliderSetting const& Setting)
+    bool SettingIsEnabled(RTCSliderSetting const& setting)
     {
-        if (Setting.CompareMode == 0)
-            return Setting.Threshold <= GRtcSliderValue;
-        if (Setting.CompareMode == 1)
-            return GRtcSliderValue < Setting.Threshold;
+        if (setting.compareMode == 0)
+            return setting.threshold <= g_RTCSliderValue;
+        if (setting.compareMode == 1)
+            return g_RTCSliderValue < setting.threshold;
         return false;
     }
 
     // FUN_06301640 on the map at DAT_063fbbc8.
-    FRtcSliderSetting const* FindSliderSetting(unsigned NameId)
+    RTCSliderSetting const* FindSliderSetting(unsigned nameID)
     {
-        std::map<unsigned, FRtcSliderSetting>::const_iterator It = GRtcSliderSettings.find(NameId);
-        if (It == GRtcSliderSettings.end())
+        std::map<unsigned, RTCSliderSetting>::const_iterator it = g_RTCSliderSettings.find(nameID);
+        if (it == g_RTCSliderSettings.end())
             return nullptr;
-        return &It->second;
+        return &it->second;
     }
 
     // FUN_0627a8a0; an id already present keeps its first record.
-    void InsertSliderSetting(unsigned NameId, float Threshold, int CompareMode)
+    void InsertSliderSetting(unsigned nameID, float threshold, int compareMode)
     {
-        if (GRtcSliderSettings.find(NameId) != GRtcSliderSettings.end())
+        if (g_RTCSliderSettings.find(nameID) != g_RTCSliderSettings.end())
             return;
 
-        FRtcSliderSetting Setting;
-        Setting.NameId = NameId;
-        Setting.Threshold = Threshold;
-        Setting.CompareMode = CompareMode;
-        GRtcSliderSettings[NameId] = Setting;
+        RTCSliderSetting setting;
+        setting.nameID = nameID;
+        setting.threshold = threshold;
+        setting.compareMode = compareMode;
+        g_RTCSliderSettings[nameID] = setting;
     }
 }
 
-void __cdecl RtcSlider::load(char const* Path)
+void __cdecl RtcSlider::Load(char const* path)
 {
     // FUN_0627a110 (the RtcSlider object at DAT_063fbbc4: the slider value, then the map); the
     // export 0x0627a5b0 only forwards the path.
-    INI_Reader Reader;
-    if (!Reader.open(Path, false))
+    INIReader reader;
+    if (!reader.Open(path, false))
     {
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: Cannot open rtc performance slider ini file %s\n",
-              kRtcSliderSource, 0xba, Path);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Cannot open rtc performance slider ini file %s\n",
+              g_RTCSliderSource, 0xba, path);
         return;
     }
 
-    while (Reader.read_header())
+    while (reader.ReadHeader())
     {
-        if (!Reader.is_header("RtcSlider"))
+        if (!reader.IsHeader("RtcSlider"))
         {
-            FDUMP(kFdumpWarning,
+            g_Fdump(FDUMP_WARNING,
                   "%s(%d) : *** WARNING: Invalid header %s in rtc performance slider ini file %s\n",
-                  kRtcSliderSource, 0xb4, Reader.get_header_ptr(), Path);
+                  g_RTCSliderSource, 0xb4, reader.GetHeaderPtr(), path);
             continue;
         }
 
-        while (Reader.read_value())
+        while (reader.ReadValue())
         {
-            if (Reader.is_value("set"))
+            if (reader.IsValue("set"))
             {
-                if (Reader.is_value_empty(0) || Reader.is_value_empty(1))
+                if (reader.IsValueEmpty(0) || reader.IsValueEmpty(1))
                 {
-                    FDUMP(kFdumpWarning,
+                    g_Fdump(FDUMP_WARNING,
                           "%s(%d) : *** WARNING: Invalid syntax %s in rtc performance slider ini file %s\n",
-                          kRtcSliderSource, 0x8d, Reader.get_line_ptr(), Path);
+                          g_RTCSliderSource, 0x8d, reader.GetLinePtr(), path);
                     continue;
                 }
-                unsigned NameId = CreateID(Reader.get_value_string(0));
-                InsertSliderSetting(NameId, Reader.get_value_float(1), 0);
+                unsigned nameID = CreateID(reader.GetValueString(0));
+                InsertSliderSetting(nameID, reader.GetValueFloat(1), 0);
             }
-            else if (Reader.is_value("set_less"))
+            else if (reader.IsValue("set_less"))
             {
-                if (Reader.is_value_empty(0) || Reader.is_value_empty(1))
+                if (reader.IsValueEmpty(0) || reader.IsValueEmpty(1))
                 {
-                    FDUMP(kFdumpWarning,
+                    g_Fdump(FDUMP_WARNING,
                           "%s(%d) : *** WARNING: Invalid syntax %s in rtc performance slider ini file %s\n",
-                          kRtcSliderSource, 0xa7, Reader.get_line_ptr(), Path);
+                          g_RTCSliderSource, 0xa7, reader.GetLinePtr(), path);
                     continue;
                 }
-                unsigned NameId = CreateID(Reader.get_value_string(0));
-                InsertSliderSetting(NameId, Reader.get_value_float(1), 1);
+                unsigned nameID = CreateID(reader.GetValueString(0));
+                InsertSliderSetting(nameID, reader.GetValueFloat(1), 1);
             }
             else
             {
                 // The whole value string.
-                FDUMP(kFdumpWarning,
+                g_Fdump(FDUMP_WARNING,
                       "%s(%d) : *** WARNING: Invalid value %s in rtc performance slider ini file %s\n",
-                      kRtcSliderSource, 0xad, Reader.get_value_string(), Path);
+                      g_RTCSliderSource, 0xad, reader.GetValueString(), path);
             }
         }
     }
 }
 
-bool __cdecl RtcSlider::is_enabled(char const* Name)
+bool __cdecl RtcSlider::IsEnabled(char const* name)
 {
     // FUN_0627a5c0: an absent name is reported and enabled.
-    FRtcSliderSetting const* Setting = FindSliderSetting(CreateID(Name));
-    if (Setting == nullptr)
+    RTCSliderSetting const* setting = FindSliderSetting(CreateID(name));
+    if (setting == nullptr)
     {
-        FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: Cannot find performance slider setting for name %s\n",
-              kRtcSliderSource, 0xe1, Name);
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Cannot find performance slider setting for name %s\n",
+              g_RTCSliderSource, 0xe1, name);
         return true;
     }
-    return SettingIsEnabled(*Setting);
+    return SettingIsEnabled(*setting);
 }
 
-bool __cdecl RtcSlider::is_enabled(unsigned long NameCrc)
+bool __cdecl RtcSlider::IsEnabled(unsigned long nameCRC)
 {
     // FUN_0627a660: crc 0 is enabled without a lookup; an absent crc is reported and enabled.
-    if (NameCrc == 0)
+    if (nameCRC == 0)
         return true;
-    FRtcSliderSetting const* Setting = FindSliderSetting(NameCrc);
-    if (Setting == nullptr)
+    RTCSliderSetting const* setting = FindSliderSetting(nameCRC);
+    if (setting == nullptr)
     {
-        FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: Cannot find performance slider setting for name_crc %u\n",
-              kRtcSliderSource, 0xd4, NameCrc);
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Cannot find performance slider setting for name_crc %u\n",
+              g_RTCSliderSource, 0xd4, nameCRC);
         return true;
     }
-    return SettingIsEnabled(*Setting);
+    return SettingIsEnabled(*setting);
 }
 
-void __cdecl RtcSlider::set_slider(float Value)
+void __cdecl RtcSlider::SetSlider(float value)
 {
-    GRtcSliderValue = Value;
+    g_RTCSliderValue = value;
 }
 
-float __cdecl RtcSlider::get_slider()
+float __cdecl RtcSlider::GetSlider()
 {
-    return GRtcSliderValue;
+    return g_RTCSliderValue;
 }
 
-float __cdecl RtcSlider::get_fps_cap()
+float __cdecl RtcSlider::GetFpsCap()
 {
     // FUN_0627a740: the two is_enabled calls inlined; an absent name is enabled, so it returns
     // that cap. 20.0 is DAT_0639b21c, 30.0 DAT_0639b20c.
-    FRtcSliderSetting const* Fps20 = FindSliderSetting(CreateID("fps_20_cap"));
-    if (Fps20 == nullptr)
+    RTCSliderSetting const* fps20 = FindSliderSetting(CreateID("fps_20_cap"));
+    if (fps20 == nullptr)
     {
-        FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: Cannot find performance slider setting for name %s\n",
-              kRtcSliderSource, 0xe1, "fps_20_cap");
-        return kFpsCap20;
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Cannot find performance slider setting for name %s\n",
+              g_RTCSliderSource, 0xe1, "fps_20_cap");
+        return FPS_CAP20;
     }
-    if (SettingIsEnabled(*Fps20))
-        return kFpsCap20;
+    if (SettingIsEnabled(*fps20))
+        return FPS_CAP20;
 
-    FRtcSliderSetting const* Fps30 = FindSliderSetting(CreateID("fps_30_cap"));
-    if (Fps30 == nullptr)
+    RTCSliderSetting const* fps30 = FindSliderSetting(CreateID("fps_30_cap"));
+    if (fps30 == nullptr)
     {
-        FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: Cannot find performance slider setting for name %s\n",
-              kRtcSliderSource, 0xe1, "fps_30_cap");
-        return kFpsCap30;
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Cannot find performance slider setting for name %s\n",
+              g_RTCSliderSource, 0xe1, "fps_30_cap");
+        return FPS_CAP30;
     }
-    if (SettingIsEnabled(*Fps30))
-        return kFpsCap30;
-    return kDefaultFpsHigh;
+    if (SettingIsEnabled(*fps30))
+        return FPS_CAP30;
+    return DEFAULT_FPS_HIGH;
 }
 
-float __cdecl RtcSlider::get_default_fps_cap()
+float __cdecl RtcSlider::GetDefaultFpsCap()
 {
-    return kDefaultFpsHigh;
+    return DEFAULT_FPS_HIGH;
 }
 
-bool __cdecl RtcSlider::validate_setting(char const* Name, char const* FileName)
+bool __cdecl RtcSlider::ValidateSetting(char const* name, char const* fileName)
 {
     // FUN_0627a710: retail checks nothing.
-    (void)Name;
-    (void)FileName;
+    (void)name;
+    (void)fileName;
     return true;
 }

@@ -60,7 +60,7 @@ static_assert(sizeof(ServerCharSelectVerifiedInfo) == 0x10,
 //
 // The 0x0c-byte argument is the wire payload: rpclocal's sender (0x06d89770) copies the
 // three fields into packet+0x20 and its receiver (caseD_a) rebuilds them. Server.dll's
-// StarSystem::add_player builds one per set entry of CObject::get_activate_state (vtable
+// StarSystem::AddPlayer builds one per set entry of CObject::get_activate_state (vtable
 // +0xb8) in its multiplayer solar walk: {CObject::Id, 1, entry index}.
 // ---------------------------------------------------------------------------
 struct PayloadServerActivateObject {
@@ -77,8 +77,8 @@ static_assert(sizeof(PayloadServerActivateObject) == 0x0c, "ACTIVATEOBJECT paylo
 // caseD_22 spills all nine dwords into the file-static block at .data:0x06dbb91c and
 // passes its address.
 //
-// Its only builder is Server.dll FUN_06d0cc00 (StarSystem::arrive_ship): the ship's id,
-// the jump object's get_type_bits() (0 when there is none), *Pos, and
+// Its only builder is Server.dll FUN_06d0cc00 (StarSystem::ArriveShip): the ship's id,
+// the jump object's GetTypeBits() (0 when there is none), *Pos, and
 // MatrixToQuaternion(*Orient).
 // ---------------------------------------------------------------------------
 struct PayloadServerSystemSwitchIn {
@@ -92,7 +92,7 @@ static_assert(sizeof(PayloadServerSystemSwitchIn) == 0x24, "SYSTEM_SWITCH_IN pay
 // ---------------------------------------------------------------------------
 // IClient slot 64 (+0x100), ch2 op 0x38 FLPACKET_SERVER_ITEMTRACTORED. Registry
 // size 0x2c, payload 0x0c. Sender 0x06d88c60 and receiver caseD_38 copy it straight.
-// Server.dll's only builder is StarSystem::tractor_loot (FUN_06d0ed40); unitsTaken is the
+// Server.dll's only builder is StarSystem::TractorLoot (FUN_06d0ed40); unitsTaken is the
 // low word of the count.
 // ---------------------------------------------------------------------------
 struct PayloadServerItemTractored {
@@ -106,7 +106,7 @@ static_assert(sizeof(PayloadServerItemTractored) == 0x0c, "ITEMTRACTORED payload
 // ---------------------------------------------------------------------------
 // IClient slot 65 (+0x104), ch2 op 0x51 FLPACKET_SERVER_USE_ITEM. Registry size
 // 0x28, payload 0x08. Sender 0x06d88cc0 and receiver caseD_51 copy it straight. Server.dll's
-// only builder is StarSystem::use_item (FUN_06d0efe0); count is the low word.
+// only builder is StarSystem::UseItem (FUN_06d0efe0); count is the low word.
 // ---------------------------------------------------------------------------
 struct PayloadServerUseItem {
     unsigned int objectID;     // +0x00  object id
@@ -135,7 +135,7 @@ static_assert(sizeof(ServerLaunchInfo) == 0x28, "LAUNCH arg struct 0x28");
 // ---------------------------------------------------------------------------
 // IClient slot 54 (+0x0d8), ch1 op 0x01 FLPACKET_COMMON_UPDATEOBJECT. The argument
 // struct (0x2c); the wire payload PayloadCommonUpdateObject (rpclocal) holds the
-// same fields in another order. Server.dll's only builder is StarSystem::sp_obj_update
+// same fields in another order. Server.dll's only builder is StarSystem::SPObjUpdate
 // (FUN_06d0bbc0), copying the player's SSPObjUpdateInfo: +0x20 is its double timestamp
 // narrowed to float, +0x24 a raw dword copy of info +0x28 (the wire and the client read
 // it as a float), +0x28 the byte at info +0x2c.
@@ -145,7 +145,7 @@ struct CommonUpdateObjectInfo {
     Quaternion orientation;      // +0x04
     Vector position;             // +0x14
     float timestamp;            // +0x20  timestamp
-    float throttle;             // +0x24  SSPObjUpdateInfo::ThrottleBits, bit copy
+    float throttle;             // +0x24  SSPObjUpdateInfo::throttleBits, bit copy
     unsigned char state;        // +0x28  SSPObjUpdateInfo::State (the ship's BehaviorIndex)
     unsigned char Pad_0x29[3];
 };
@@ -206,17 +206,17 @@ struct PayloadServerSetDirective {
                                     // never reads it
     unsigned char dockApproachCleared;       // +0x08  a byte on both sides (06d8a4b4); dock op+0x14
     unsigned char Pad_0x09[3];      // +0x09  retail leaves these three bytes untouched
-    float delaySeconds;               // +0x0c  delay op+0x0c (DelaySeconds)
+    float delaySeconds;               // +0x0c  delay op+0x0c (m_DelaySeconds)
     unsigned int dockObjectID;        // +0x10  dock op+0x0c (DockObjectId)
     int dockSecondaryObjectID;                 // +0x14  dock op+0x10
-    int dockPortIndex;                 // +0x18  ctor seed -1; dock op+0x18 (DockPortIndex)
+    int dockPortIndex;                 // +0x18  ctor seed -1; dock op+0x18 (m_DockPortIndex)
     unsigned int proxTargetID;        // +0x1c  dock op+0x1c / goto op+0x5c
     float proxNearDist;               // +0x20  dock op+0x20 / goto op+0x60
     float proxFarDist;               // +0x24  dock op+0x24 / goto op+0x64
     unsigned int followTargetID;        // +0x28  follow op+0x0c (TargetId)
-    float followDistance;               // +0x2c  follow op+0x10 (FollowDistance)
+    float followDistance;               // +0x2c  follow op+0x10 (m_FollowDistance)
     Vector followOffset;              // +0x30  follow op+0x14..0x1c
-    float followEngageRange;        // +0x3c  follow op+0x20 (EngageRange)
+    float followEngageRange;        // +0x3c  follow op+0x20 (m_EngageRange)
     int gotoMode;                 // +0x40  ctor seed 3; goto op+0x0c
     Vector gotoDestination;              // +0x44  goto op+0x10 (Destination)
     int gotoTargetID;                 // +0x50  goto op+0x1c
@@ -226,12 +226,12 @@ struct PayloadServerSetDirective {
     RPCDirectiveBlock splineP3;  // +0x78  goto op+0x44..0x4c
     float gotoRange;               // +0x84  goto op+0x50
     float gotoSpeed;               // +0x88  goto op+0x54
-    unsigned char gotoFlyThrough;  // +0x8c  goto op+0x58 (bFlyThrough)
-    unsigned char Field_0x8d;       // +0x8d  goto op+0x59 (Field_59): relayed into the client's GotoOp, which no
+    unsigned char gotoFlyThrough;  // +0x8c  goto op+0x58 (m_FlyThrough)
+    unsigned char Field_0x8d;       // +0x8d  goto op+0x59 (m_Field59): relayed into the client's GotoOp, which no
                                     // common.dll code reads
     unsigned char gotoCruise;       // +0x8e  goto op+0x5a
     unsigned char gotoNoCruise;       // +0x8f  goto op+0x5b
-    unsigned char gotoDisableAvoidance; // +0x90  goto op+0x6c (bDisableAvoidance)
+    unsigned char gotoDisableAvoidance; // +0x90  goto op+0x6c (m_DisableAvoidance)
     unsigned char Pad_0x91[3];      // +0x91  swept up by the receiver's REP MOVSD
 };
 static_assert(offsetof(PayloadServerSetDirective, followOffset) == 0x30, "SETDIRECTIVE +0x30");
@@ -291,9 +291,9 @@ static_assert(sizeof(ServerMissionObjectiveStateInfo) == 0x0c, "SETMISSIONOBJECT
 // ---------------------------------------------------------------------------
 // IClient slot 87 (+0x15c), ch2 op 0x41 FLPACKET_SERVER_BURNFUSE.
 //
-// EqObj::light_fuse (.text:06cec4d0) builds it: the igniting source id, the object's own
+// EqObj::LightFuse (.text:06cec4d0) builds it: the igniting source id, the object's own
 // id, the fuse's ID_String value, the sub-object, the ignition time, the lifetime and
-// lit = 1; EqObj::unlight_fuse (.text:06cec7f0) builds the same with lit = 0.
+// lit = 1; EqObj::UnlightFuse (.text:06cec7f0) builds the same with lit = 0.
 // StarSystem FUN_06d0e750 reads +0x04 for its visibility test and hands the record to
 // IClient +0x15c; rpclocal's sender (0x06d8c170, MarshalBurnFuse) copies +0x00 .. +0x18.
 // ---------------------------------------------------------------------------
@@ -470,7 +470,7 @@ static_assert(sizeof(PayloadServerCfgInterfaceNotification) == 0x0c, "CFGINTERFA
 // size 0x44 -> payload 0x24. Sender 0x06d8ae90, receiver caseD_4b at 0x06d82573. Nine
 // dwords copied straight through; the receiver moves the four at +0x0c..+0x18 with
 // FLD/FSTP. The argument IS the wire payload. Server.dll's builder is pub::Player::SetCamera
-// (.text:06d55e60): +0x00 = transform.Translation, +0x0c = I3DMathEngine::MatrixToQuaternion
+// (.text:06d55e60): +0x00 = transform.Translation, +0x0c = CI3DMathEngine::MatrixToQuaternion
 // (transform.Rotation) in (W,X,Y,Z) order, +0x1c = fov, +0x20 = aspect -- the field names
 // below are that builder's.
 // ---------------------------------------------------------------------------

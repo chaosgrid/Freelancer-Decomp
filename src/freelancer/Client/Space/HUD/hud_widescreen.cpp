@@ -24,28 +24,28 @@
 namespace
 {
     // The shift on the Win3D camera now, and the camera state it replaced.
-    float G_HudShift = 0.0f;
-    float G_BaseScreenCenterX = 0.0f;
-    Matrix G_BaseView = {};
-    Vector G_BaseViewPos = {};
+    float g_HUDShift = 0.0f;
+    float g_BaseScreenCenterX = 0.0f;
+    Matrix g_BaseView = {};
+    Vector g_BaseViewPos = {};
 
     // Children that stay centred inside a shifted window: HUD_Status's special-mode captions
     // (hud_status.cpp) span the whole screen from x = -0.513; NN_MainButton's
     // "ScaledBackground" grows into the frame of the centred NeuroNet screen.
-    bool IsCentredChild(Win3D const* Object)
+    bool IsCentredChild(CWin3D const* object)
     {
-        return strcmp(Object->Name, "SpecialModeText") == 0 ||
-               strcmp(Object->Name, "SpecialModeTextCancel") == 0 ||
-               strcmp(Object->Name, "ScaledBackground") == 0;
+        return strcmp(object->m_Name, "SpecialModeText") == 0 ||
+               strcmp(object->m_Name, "SpecialModeTextCancel") == 0 ||
+               strcmp(object->m_Name, "ScaledBackground") == 0;
     }
 
-    bool ChainContains(Win3D const* Object, Win3D const* Root, Win3D const* Wanted)
+    bool ChainContains(CWin3D const* object, CWin3D const* root, CWin3D const* wanted)
     {
-        if (Wanted == nullptr)
+        if (wanted == nullptr)
             return false;
-        for (Win3D const* Walk = Object; Walk != nullptr && Walk != Root; Walk = Walk->Parent)
+        for (CWin3D const* walk = object; walk != nullptr && walk != root; walk = walk->parent)
         {
-            if (Walk == Wanted)
+            if (walk == wanted)
                 return true;
         }
         return false;
@@ -55,79 +55,79 @@ namespace
     // flies from the bar into the header of the centred NeuroNet screen (the panel window is
     // reparented under it, nn_main_button.cpp FUN_0045d370), so its share of the shift runs out
     // with the move, and a closing one gets it back on the way home. Returns that share.
-    float NeuroNetShare(NN_MainButton const* Main, Win3D const* Object)
+    float NeuroNetShare(CNNMainButton const* main, CWin3D const* object)
     {
-        ButtonMover const* const Mover = Main;
-        if (ChainContains(Object, Main, Main->OpenButton))
-            return Mover->IsActive() ? 1.0f - Mover->GetProgress() : 0.0f;
-        if (ChainContains(Object, Main, Main->ClosingButton))
-            return Mover->IsActive() ? Mover->GetProgress() : 0.0f;
+        CButtonMover const* const mover = main;
+        if (ChainContains(object, main, main->m_OpenButton))
+            return mover->IsActive() ? 1.0f - mover->GetProgress() : 0.0f;
+        if (ChainContains(object, main, main->m_ClosingButton))
+            return mover->IsActive() ? mover->GetProgress() : 0.0f;
         return 1.0f;
     }
 
     // The signed share of the spare width Object moves by: +1 right, -1 left, 0 not in a corner
     // window (Root is Object's root).
-    float CornerShare(Win3D const* Root, Win3D const* Object)
+    float CornerShare(CWin3D const* root, CWin3D const* object)
     {
-        if (strcmp(Root->Name, "HUD_Status") == 0)
+        if (strcmp(root->m_Name, "HUD_Status") == 0)
             return 1.0f;
-        if (strcmp(Root->Name, "HUD_Target") == 0 || strcmp(Root->Name, "HUD_ContactList") == 0)
+        if (strcmp(root->m_Name, "HUD_Target") == 0 || strcmp(root->m_Name, "HUD_ContactList") == 0)
             return -1.0f;
-        if (dynamic_cast<HUD_Receiver const*>(Root) != nullptr)
+        if (dynamic_cast<CHUD_Receiver const*>(root) != nullptr)
             return -1.0f;
-        if (NN_MainButton const* const Main = dynamic_cast<NN_MainButton const*>(Root))
-            return NeuroNetShare(Main, Object);
+        if (CNNMainButton const* const main = dynamic_cast<CNNMainButton const*>(root))
+            return NeuroNetShare(main, object);
 
         // The main menu column: the buttons to the left, the "Version" caption to the right.
-        if (dynamic_cast<TypeSelect const*>(Root) == nullptr)
+        if (dynamic_cast<CTypeSelect const*>(root) == nullptr)
             return 0.0f;
 
-        for (Win3D const* Walk = Object; Walk != nullptr && Walk != Root; Walk = Walk->Parent)
+        for (CWin3D const* walk = object; walk != nullptr && walk != root; walk = walk->parent)
         {
-            if (strcmp(Walk->Name, "Version") == 0)
+            if (strcmp(walk->m_Name, "Version") == 0)
                 return 1.0f;
         }
         return -1.0f;
     }
 
-    void RestoreCamera(FSpaceCamera* Cam)
+    void RestoreCamera(CSpaceCamera* cam)
     {
-        Cam->View = G_BaseView;
-        Cam->ViewPos = G_BaseViewPos;
-        Cam->ScreenCenterX = G_BaseScreenCenterX;
+        cam->view = g_BaseView;
+        cam->viewPos = g_BaseViewPos;
+        cam->m_ScreenCenterX = g_BaseScreenCenterX;
         // Rebuilt from the untouched world transform on the next read, in case the camera
         // moved while it was shifted.
-        Cam->bViewDirty = 1;
+        cam->m_ViewDirty = 1;
     }
 
-    void SetShift(float ShiftPx)
+    void SetShift(float shiftPx)
     {
-        FSpaceCamera* const Cam = Win3DGetCamera();
-        if (G_HudShift != 0.0f)
-            RestoreCamera(Cam);
-        G_HudShift = ShiftPx;
-        if (ShiftPx == 0.0f)
+        CSpaceCamera* const cam = Win3DGetCamera();
+        if (g_HUDShift != 0.0f)
+            RestoreCamera(cam);
+        g_HUDShift = shiftPx;
+        if (shiftPx == 0.0f)
             return;
 
         // The view is rebuilt first when dirty, then kept clean while sheared: v = V*w + T with
         // the rows as output components (FUN_0040f390), so x' = x - s*z is row 0 minus s times
-        // row 2. A point at depth d = -z moves s*d sideways, which XScale (pixels per unit at
+        // row 2. A point at depth d = -z moves s*d sideways, which m_XScale (pixels per unit at
         // depth 1) turns into ShiftPx on screen at every depth.
-        Cam->GetViewTransform();
-        G_BaseView = Cam->View;
-        G_BaseViewPos = Cam->ViewPos;
-        G_BaseScreenCenterX = Cam->ScreenCenterX;
+        cam->GetViewTransform();
+        g_BaseView = cam->view;
+        g_BaseViewPos = cam->viewPos;
+        g_BaseScreenCenterX = cam->m_ScreenCenterX;
 
-        double const S = (double)ShiftPx / (double)Cam->XScale;
-        for (int Column = 0; Column < 3; ++Column)
+        double const s = (double)shiftPx / (double)cam->m_XScale;
+        for (int column = 0; column < 3; ++column)
         {
-            Cam->View.E[0][Column] = (float)((double)Cam->View.E[0][Column] -
-                                                        S * (double)Cam->View.E[2][Column]);
+            cam->view.e[0][column] = (float)((double)cam->view.e[0][column] -
+                                                        s * (double)cam->view.e[2][column]);
         }
-        Cam->ViewPos.x = (float)((double)Cam->ViewPos.x -
-                                             S * (double)Cam->ViewPos.z);
+        cam->viewPos.x = (float)((double)cam->viewPos.x -
+                                             s * (double)cam->viewPos.z);
         // Project and Unproject go through the world transform and the screen centre.
-        Cam->ScreenCenterX = (float)((double)Cam->ScreenCenterX + ShiftPx);
+        cam->m_ScreenCenterX = (float)((double)cam->m_ScreenCenterX + shiftPx);
     }
 
     // The world-space immediate batch and the montage buttons are flushed at the end of the
@@ -142,94 +142,94 @@ namespace
     }
 }
 
-float WidescreenHudShiftPixelsFor(Win3D const* Object)
+float WidescreenHUDShiftPixelsFor(CWin3D const* object)
 {
-    if (Object == nullptr)
+    if (object == nullptr)
         return 0.0f;
-    Win3D const* Root = Object;
-    for (Win3D const* Walk = Object; Walk != nullptr; Walk = Walk->Parent)
+    CWin3D const* root = object;
+    for (CWin3D const* walk = object; walk != nullptr; walk = walk->parent)
     {
-        if (IsCentredChild(Walk))
+        if (IsCentredChild(walk))
             return 0.0f;
-        Root = Walk;
+        root = walk;
     }
-    float const Share = CornerShare(Root, Object);
-    if (Share == 0.0f)
+    float const share = CornerShare(root, object);
+    if (share == 0.0f)
         return 0.0f;
     // Half of the width the 4:3 interface leaves free, in whole pixels.
-    double const Spare = ((double)G_RenderSurfaceWidth -
+    double const spare = ((double)g_RenderSurfaceWidth -
                           WidescreenEquivalentSurfaceWidth()) * 0.5;
-    if (!(Spare >= 1.0))
+    if (!(spare >= 1.0))
         return 0.0f;
-    return (float)floor((double)Share * floor(Spare) + 0.5);
+    return (float)floor((double)share * floor(spare) + 0.5);
 }
 
-float WidescreenHudCurrentShift()
+float WidescreenHUDCurrentShift()
 {
-    return G_HudShift;
+    return g_HUDShift;
 }
 
-bool WidescreenHudShearModelview(Transform const* In, Transform* Out)
+bool WidescreenHUDShearModelview(Transform const* in, Transform* out)
 {
-    if (G_HudShift == 0.0f)
+    if (g_HUDShift == 0.0f)
         return false;
-    FSpaceCamera const* const Cam = Win3DGetCamera();
-    double const S = (double)G_HudShift / (double)Cam->XScale;
-    *Out = *In;
-    for (int Column = 0; Column < 3; ++Column)
+    CSpaceCamera const* const cam = Win3DGetCamera();
+    double const s = (double)g_HUDShift / (double)cam->m_XScale;
+    *out = *in;
+    for (int column = 0; column < 3; ++column)
     {
-        Out->Rotation.E[0][Column] = (float)((double)In->Rotation.E[0][Column] -
-                                                        S * (double)In->Rotation.E[2][Column]);
+        out->rotation.e[0][column] = (float)((double)in->rotation.e[0][column] -
+                                                        s * (double)in->rotation.e[2][column]);
     }
-    Out->Translation.x = (float)((double)In->Translation.x -
-                                            S * (double)In->Translation.z);
+    out->translation.x = (float)((double)in->translation.x -
+                                            s * (double)in->translation.z);
     return true;
 }
 
-void WidescreenHudCursorRay(Vector* OutRay)
+void WidescreenHUDCursorRay(Vector* outRay)
 {
     // The mouse-move ray of the Win3D input handler (0x0059d22c): the cursor onto the near
     // plane, through the camera orientation, normalised.
-    int CursorX = 0;
-    int CursorY = 0;
-    GetClientSoftwareCursor(&CursorX, &CursorY, nullptr);
-    FSpaceCamera* const Cam = Win3DGetCamera();
-    Vector Local;
-    Cam->ScreenToNearPlane(Local, (float)CursorX, (float)CursorY);
-    Matrix Orientation;
-    Orientation = Cam->World;
-    Vector World;
-    Win3DTransformByMatrix(World, Orientation, Local);
-    double const Length = sqrt((double)World.x * World.x +
-                               (double)World.y * World.y +
-                               (double)World.z * World.z);
-    double const Inverse = Length > 0.0 ? 1.0 / Length : 0.0;
-    OutRay->x = (float)(World.x * Inverse);
-    OutRay->y = (float)(World.y * Inverse);
-    OutRay->z = (float)(World.z * Inverse);
+    int cursorX = 0;
+    int cursorY = 0;
+    GetClientSoftwareCursor(&cursorX, &cursorY, nullptr);
+    CSpaceCamera* const cam = Win3DGetCamera();
+    Vector local;
+    cam->ScreenToNearPlane(local, (float)cursorX, (float)cursorY);
+    Matrix orientation;
+    orientation = cam->world;
+    Vector world;
+    Win3DTransformByMatrix(world, orientation, local);
+    double const length = sqrt((double)world.x * world.x +
+                               (double)world.y * world.y +
+                               (double)world.z * world.z);
+    double const inverse = length > 0.0 ? 1.0 / length : 0.0;
+    outRay->x = (float)(world.x * inverse);
+    outRay->y = (float)(world.y * inverse);
+    outRay->z = (float)(world.z * inverse);
 }
 
-FWidescreenHudShiftScope::FWidescreenHudShiftScope(float ShiftPx, bool bDrawIn)
-    : PreviousShift(G_HudShift)
-    , bDraw(bDrawIn)
-    , bChanged(ShiftPx != G_HudShift)
+WidescreenHUDShiftScope::WidescreenHUDShiftScope(float shiftPx, bool drawIn)
+    : previousShift(g_HUDShift)
+    , draw(drawIn)
+    , changed(shiftPx != g_HUDShift)
 {
-    if (!bChanged)
+    if (!changed)
         return;
-    if (bDraw)
+    if (draw)
         FlushQueuedWin3DBatches();
-    SetShift(ShiftPx);
-    if (bDraw)
+    SetShift(shiftPx);
+    if (draw)
         Win3DApplyCamera(AsCamera(Win3DGetCamera()));
 }
 
-FWidescreenHudShiftScope::~FWidescreenHudShiftScope()
+WidescreenHUDShiftScope::~WidescreenHUDShiftScope()
 {
-    if (!bChanged)
+    if (!changed)
         return;
-    if (bDraw)
+    if (draw)
         FlushQueuedWin3DBatches();
-    SetShift(PreviousShift);
-    if (bDraw)
+    SetShift(previousShift);
+    if (draw)
         Win3DApplyCamera(AsCamera(Win3DGetCamera()));
 }

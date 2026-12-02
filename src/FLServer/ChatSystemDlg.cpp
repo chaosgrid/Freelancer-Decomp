@@ -21,76 +21,76 @@ namespace
 	// .data:00429e34 — the open system chat windows by system id. Retail's tree compares the
 	// keys signed (JL), so the key type is int. Built by the CRT initializer .text:004160c0,
 	// destroyed by its atexit thunk 004160f0.
-	std::map<int, CChatSystemDlg*> GChatSystemDialogs;
+	std::map<int, CChatSystemDlg*> g_ChatSystemDialogs;
 
 	// .data:00429620 — the encoded outgoing message (0x800 bytes).
-	char GChatSystemBuffer[0x800];
+	char g_ChatSystemBuffer[0x800];
 
 	// .data:0042961c — the shared chat-id header's "system" id: word 1 and byte 2 set to 1 by
 	// the CRT initializer .text:00416040, byte 3 left at its .data zero. The target of every
 	// message this dialog submits; the sender is a zero id built on the stack.
-	const CHAT_ID GChatIdSystem(0x00010001);
+	const ChatID CHAT_ID_SYSTEM(0x00010001);
 
 	// Style id of the outgoing message's StyleNode (.text:004167e4).
-	const unsigned short ChatSystemStyleId = 0xd801;
-	const int InputLimitChars = 0x200;
-	const int InputTextBytes = 0x800;
-	const int TitleChars = 0x400;
+	const unsigned short CHAT_SYSTEM_STYLE_ID = 0xd801;
+	const int INPUT_LIMIT_CHARS = 0x200;
+	const int INPUT_TEXT_BYTES = 0x800;
+	const int TITLE_CHARS = 0x400;
 }
 
 // .text:004161d0
-CChatSystemDlg::CChatSystemDlg(CWnd* Parent)
-	: CDialog(IDD, Parent)
-	, SystemId(0xffffffff)
+CChatSystemDlg::CChatSystemDlg(CWnd* parent)
+	: CDialog(IDD, parent)
+	, m_SystemID(0xffffffff)
 {
 }
 
 // .text:00416290 — while SystemId is set, erases its map entry.
 CChatSystemDlg::~CChatSystemDlg()
 {
-	if (SystemId != 0xffffffff)
+	if (m_SystemID != 0xffffffff)
 	{
-		GChatSystemDialogs.erase((int)SystemId);
+		g_ChatSystemDialogs.erase((int)m_SystemID);
 	}
 }
 
 // .text:00416420
-void CChatSystemDlg::DoDataExchange(CDataExchange* DX)
+void CChatSystemDlg::DoDataExchange(CDataExchange* dx)
 {
-	DDX_Control(DX, kControlInput, InputEdit);
-	DDX_Control(DX, kControlLog, LogEdit);
-	DDX_Control(DX, kControlTitle, TitleEdit);
+	DDX_Control(dx, CONTROL_INPUT, m_InputEdit);
+	DDX_Control(dx, CONTROL_LOG, m_LogEdit);
+	DDX_Control(dx, CONTROL_TITLE, m_TitleEdit);
 }
 
 // Message map .rdata:0041e710.
 BEGIN_MESSAGE_MAP(CChatSystemDlg, CDialog)
-	ON_NOTIFY(EN_MSGFILTER, kControlInput, &CChatSystemDlg::OnMsgFilterInput) // 00416760
-	ON_BN_CLICKED(kControlClose, &CChatSystemDlg::OnCloseButton)             // 004169e0
+	ON_NOTIFY(EN_MSGFILTER, CONTROL_INPUT, &CChatSystemDlg::OnMsgFilterInput) // 00416760
+	ON_BN_CLICKED(CONTROL_CLOSE, &CChatSystemDlg::OnCloseButton)             // 004169e0
 END_MESSAGE_MAP()
 
 // .text:00416620
-CChatSystemDlg* CChatSystemDlg::FindBySystem(unsigned int SystemId)
+CChatSystemDlg* CChatSystemDlg::FindBySystem(unsigned int systemID)
 {
-	std::map<int, CChatSystemDlg*>::iterator It = GChatSystemDialogs.find((int)SystemId);
-	if (It == GChatSystemDialogs.end())
+	std::map<int, CChatSystemDlg*>::iterator it = g_ChatSystemDialogs.find((int)systemID);
+	if (it == g_ChatSystemDialogs.end())
 	{
 		return nullptr;
 	}
-	return It->second;
+	return it->second;
 }
 
 // .text:00416480
 BOOL CChatSystemDlg::OnInitDialog()
 {
 	CDialog::OnInitDialog();
-	::SendMessageA(InputEdit.m_hWnd, EM_SETEVENTMASK, 0, ENM_KEYEVENTS);
-	::SendMessageA(InputEdit.m_hWnd, EM_EXLIMITTEXT, 0, InputLimitChars);
-	GChatSystemDialogs[(int)SystemId] = this;
-	wchar_t Title[TitleChars];
-	GetSystemName(SystemId, Title, TitleChars);
-	SetRichEditText(TitleEdit.m_hWnd, Title);
+	::SendMessageA(m_InputEdit.m_hWnd, EM_SETEVENTMASK, 0, ENM_KEYEVENTS);
+	::SendMessageA(m_InputEdit.m_hWnd, EM_EXLIMITTEXT, 0, INPUT_LIMIT_CHARS);
+	g_ChatSystemDialogs[(int)m_SystemID] = this;
+	wchar_t title[TITLE_CHARS];
+	GetSystemName(m_SystemID, title, TITLE_CHARS);
+	SetRichEditText(m_TitleEdit.m_hWnd, title);
 	LockServer();
-	g_pSystemChatHook = &CChatSystemDlg::OnSystemChat;
+	g_SystemChatHook = &CChatSystemDlg::OnSystemChat;
 	UnlockServer();
 	return TRUE;
 }
@@ -115,73 +115,73 @@ void CChatSystemDlg::OnCloseButton()
 
 // .text:00416760 — as CChatAccountDlg::OnMsgFilterInput, with StyleNode(0xd801), sender 0,
 // target the "system" id and this window's system id.
-void CChatSystemDlg::OnMsgFilterInput(NMHDR* Header, LRESULT* Result)
+void CChatSystemDlg::OnMsgFilterInput(NMHDR* header, LRESULT* result)
 {
-	const MSGFILTER* Filter = reinterpret_cast<const MSGFILTER*>(Header);
-	if (Filter->wParam != VK_RETURN)
+	const MSGFILTER* filter = reinterpret_cast<const MSGFILTER*>(header);
+	if (filter->wParam != VK_RETURN)
 	{
-		*Result = 0;
+		*result = 0;
 		return;
 	}
 
-	if (::SendMessageA(InputEdit.m_hWnd, WM_GETTEXTLENGTH, 0, 0) != 0)
+	if (::SendMessageA(m_InputEdit.m_hWnd, WM_GETTEXTLENGTH, 0, 0) != 0)
 	{
-		wchar_t Text[InputTextBytes / sizeof(wchar_t)];
-		GetRichEditText(InputEdit.m_hWnd, Text, InputTextBytes);
+		wchar_t text[INPUT_TEXT_BYTES / sizeof(wchar_t)];
+		GetRichEditText(m_InputEdit.m_hWnd, text, INPUT_TEXT_BYTES);
 		LockServer();
 		{
-			RenderDisplayList Rdl;
+			RenderDisplayList rdl;
 			// Double clone as in CChatAccountDlg::OnMsgFilterInput.
 			{
-				StyleNode Style(ChatSystemStyleId);
+				CStyleNode style(CHAT_SYSTEM_STYLE_ID);
 				{
-					const FChatRdlNodeHolder FirstClone(Style.Clone());
-					AppendChatRdlNode(Rdl, FirstClone);
+					const ChatRdlNodeHolder firstClone(style.Clone());
+					AppendChatRdlNode(rdl, firstClone);
 				}
 			}
 			{
-				TextNode Line(Text, -1);
+				CTextNode line(text, -1);
 				{
-					const FChatRdlNodeHolder FirstClone(Line.Clone());
-					AppendChatRdlNode(Rdl, FirstClone);
+					const ChatRdlNodeHolder firstClone(line.Clone());
+					AppendChatRdlNode(rdl, firstClone);
 				}
 			}
 
-			BinaryRDLWriter Writer;
-			unsigned int Size;
-			if (Writer.write_buffer(Rdl, GChatSystemBuffer, sizeof(GChatSystemBuffer), Size))
+			CBinaryRDLWriter writer;
+			unsigned int size;
+			if (writer.WriteBuffer(rdl, g_ChatSystemBuffer, sizeof(g_ChatSystemBuffer), size))
 			{
-				const CHAT_ID Sender(0);
-				Server.SubmitChat(Sender, Size, GChatSystemBuffer, GChatIdSystem, (int)SystemId);
+				const ChatID sender(0);
+				g_Server.SubmitChat(sender, size, g_ChatSystemBuffer, CHAT_ID_SYSTEM, (int)m_SystemID);
 			}
 			// Retail releases the server lock before the list is destroyed.
 			UnlockServer();
 		}
 	}
 
-	InputEdit.SetSel(0, -1);
-	::SendMessageA(InputEdit.m_hWnd, WM_CLEAR, 0, 0);
-	*Result = 1;
+	m_InputEdit.SetSel(0, -1);
+	::SendMessageA(m_InputEdit.m_hWnd, WM_CLEAR, 0, 0);
+	*result = 1;
 }
 
 // .text:00416670 — the window is looked up before the server lock is taken; with no window
 // the hook returns without locking.
-void __cdecl CChatSystemDlg::OnSystemChat(wchar_t* Text, int SystemId)
+void __cdecl CChatSystemDlg::OnSystemChat(wchar_t* text, int systemID)
 {
-	std::map<int, CChatSystemDlg*>::iterator It = GChatSystemDialogs.find(SystemId);
-	if (It == GChatSystemDialogs.end() || It->second == nullptr)
+	std::map<int, CChatSystemDlg*>::iterator it = g_ChatSystemDialogs.find(systemID);
+	if (it == g_ChatSystemDialogs.end() || it->second == nullptr)
 	{
 		return;
 	}
-	CChatSystemDlg* Dlg = It->second;
+	CChatSystemDlg* dlg = it->second;
 	LockServer();
-	const int LinesBefore = (int)::SendMessageA(Dlg->LogEdit.m_hWnd, EM_GETLINECOUNT, 0, 0);
-	AppendRichEditText(Dlg->LogEdit.m_hWnd, Text);
-	AppendRichEditText(Dlg->LogEdit.m_hWnd, L"\n");
-	const int LinesAfter = (int)::SendMessageA(Dlg->LogEdit.m_hWnd, EM_GETLINECOUNT, 0, 0);
-	if (::GetFocus() != Dlg->LogEdit.m_hWnd)
+	const int linesBefore = (int)::SendMessageA(dlg->m_LogEdit.m_hWnd, EM_GETLINECOUNT, 0, 0);
+	AppendRichEditText(dlg->m_LogEdit.m_hWnd, text);
+	AppendRichEditText(dlg->m_LogEdit.m_hWnd, L"\n");
+	const int linesAfter = (int)::SendMessageA(dlg->m_LogEdit.m_hWnd, EM_GETLINECOUNT, 0, 0);
+	if (::GetFocus() != dlg->m_LogEdit.m_hWnd)
 	{
-		Dlg->LogEdit.LineScroll(LinesAfter - LinesBefore, 0);
+		dlg->m_LogEdit.LineScroll(linesAfter - linesBefore, 0);
 	}
 	UnlockServer();
 }

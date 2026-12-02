@@ -7,9 +7,9 @@
 
 #include "Bases/BasePop.h"
 
-#include "Bases/BaseDB.h"                    // FContentBase, FBarCharacterList (TU17)
+#include "Bases/BaseDB.h"                    // CContentBase, BarCharacterList (TU17)
 #include "Core/ContentInternal.h"
-#include "Core/ContentPlayerState.h"        // FContentPlayerState, FContentPlayerShip (TU46)
+#include "Core/ContentPlayerState.h"        // CContentPlayerState, CContentPlayerShip (TU46)
 #include "Bases/GenericScripts.h"            // StartBarCharacterScript (TU34 FUN_06f00b60)
 #include "RandomMissions/RandomMissionDB.h"           // ReleaseRmDestSystems (TU47 FUN_06f4d650)
 #include "Universe/SystemInfo.h"                // PickByWeight
@@ -27,21 +27,21 @@
 namespace
 {
     // FUN_06eb2870: vtable 06fb454c (slot 0 FUN_06eb30d0, slot 1 FUN_06eb2940).
-    class FBasePop;
+    class CBasePop;
     // Retail DAT_06fcef08: the BasePop instance is process-wide.
-    FBasePop* GBasePopInstance = nullptr;
+    CBasePop* g_BasePopInstance = nullptr;
 
-    class FBasePop : public IDLL
+    class CBasePop : public IDLL
     {
     public:
-        explicit FBasePop(unsigned int InControllerId);
-        void HandleMessage(pub::Controller::EMessage MessageId, void const* Parms) override;
+        explicit CBasePop(unsigned int inControllerID);
+        void HandleMessage(pub::Controller::Message messageID, void const* parms) override;
 
-        unsigned int ControllerId;                                  // +0x04
+        unsigned int m_ControllerID;                                  // +0x04
         // +0x08 map<player id, the bar characters BasePop created for that player's room
-        // visit> (node value +0x10 = vector of FBarCharacterList nodes, first +0x14 / last
+        // visit> (node value +0x10 = vector of BarCharacterList nodes, first +0x14 / last
         // +0x18). The dtor FUN_06eb2a30 only destroys this map.
-        std::map<unsigned int, std::vector<FBarCharacterList::iterator>> PlayerNpcs;
+        std::map<unsigned int, std::vector<BarCharacterList::iterator>> m_PlayerNpcs;
     };
 
     // TU19 FUN_06eb4720 (cdecl; only caller BasePop): Out receives the index of every
@@ -49,246 +49,246 @@ namespace
     // copy, DAT_06fb4614), holds the tokens "zg", "npc", one starting with 'm' (tolower) and
     // "a" in this order (stricmp; other tokens are skipped); each placement is added once, at
     // the "a".
-    void CollectBasePopPlacements(unsigned int RoomId, std::vector<int>* Out)
+    void CollectBasePopPlacements(unsigned int roomID, std::vector<int>* out)
     {
-        int const Count = pub::GF::GetNumCharacterPlacements(RoomId);
-        for (int Index = 0; Index < Count; ++Index)
+        int const count = pub::GF::GetNumCharacterPlacements(roomID);
+        for (int index = 0; index < count; ++index)
         {
-            int State = 0;
-            char* Name = _strdup(pub::GF::GetCharacterPlacementName(RoomId, Index));
-            for (char* Token = std::strtok(Name, "\\/"); Token != nullptr;
-                 Token = std::strtok(nullptr, "\\/"))
+            int state = 0;
+            char* name = _strdup(pub::GF::GetCharacterPlacementName(roomID, index));
+            for (char* token = std::strtok(name, "\\/"); token != nullptr;
+                 token = std::strtok(nullptr, "\\/"))
             {
-                switch (State)
+                switch (state)
                 {
                 case 0:
-                    if (_stricmp(Token, "zg") == 0)                     // DAT_06fb4610
-                        State = 1;
+                    if (_stricmp(token, "zg") == 0)                     // DAT_06fb4610
+                        state = 1;
                     break;
                 case 1:
-                    if (_stricmp(Token, "npc") == 0)                    // DAT_06fb44d0
-                        State = 2;
+                    if (_stricmp(token, "npc") == 0)                    // DAT_06fb44d0
+                        state = 2;
                     break;
                 case 2:
-                    if (std::tolower(*Token) == 'm')
-                        State = 3;
+                    if (std::tolower(*token) == 'm')
+                        state = 3;
                     break;
                 case 3:
-                    if (_stricmp(Token, "a") == 0)
+                    if (_stricmp(token, "a") == 0)
                     {
-                        State = 4;
-                        Out->push_back(Index);
+                        state = 4;
+                        out->push_back(index);
                     }
                     break;
                 default:
                     break;
                 }
             }
-            std::free(Name);
+            std::free(name);
         }
     }
 
     // Inlined twice in FUN_06eb2ca0: an element uniformly -- none: the end (no rand); one: the
     // first (no rand); otherwise (rand() * n) / 32768 (signed division).
     template <typename T>
-    T* PickUniform(std::vector<T>* Values)
+    T* PickUniform(std::vector<T>* values)
     {
-        int const Count = static_cast<int>(Values->size());
-        if (Count == 0)
-            return Values->data() + Values->size();
-        if (Count == 1)
-            return Values->data();
-        return Values->data() + (rand() * Count) / 32768;
+        int const count = static_cast<int>(values->size());
+        if (count == 0)
+            return values->data() + values->size();
+        if (count == 1)
+            return values->data();
+        return values->data() + (rand() * count) / 32768;
     }
 
     // FUN_06eb2b10 (cdecl): a bar character of Npc for Player on Placement
     // of RoomId -- the description from the GF_NPC (its nickname's string as the role, no
     // fidget), created at the front of the room (FUN_06ea9340), given the GF_NPC's offer for
     // the player (FUN_06ea8370 / FUN_06ea7ef0) and its script (FUN_06f00b60).
-    FBarCharacterList::iterator CreateBasePopCharacter(FContentPlayerState* Player,
-                                                       FContentBase* Base, unsigned int RoomId,
-                                                       int Placement, FBaseNpc const* Npc)
+    BarCharacterList::iterator CreateBasePopCharacter(CContentPlayerState* player,
+                                                       CContentBase* base, unsigned int roomID,
+                                                       int placement, BaseNpc const* npc)
     {
-        FBarCharacterDesc Desc;                                             // FUN_06ea7bf0
-        Desc.PlayerId = Player->PlayerId;
-        Desc.Affiliation = Npc->Desc.Affiliation;
-        Desc.IndividualName = Npc->Desc.IndividualName;
-        Desc.Appearance.PartIds[0] = Npc->Desc.Appearance.PartIds[0];
-        Desc.Appearance.PartIds[1] = Npc->Desc.Appearance.PartIds[1];
-        Desc.Appearance.PartIds[2] = Npc->Desc.Appearance.PartIds[2];
-        Desc.Appearance.PartIds[3] = Npc->Desc.Appearance.PartIds[3];
-        Desc.Appearance.AccessoryCount = Npc->Desc.Appearance.AccessoryCount;
-        for (int Index = 0; Index < (int)Desc.Appearance.AccessoryCount; ++Index)
-            Desc.Appearance.AccessoryIds[Index] = Npc->Desc.Appearance.AccessoryIds[Index];
-        Desc.Voice = Npc->Desc.Voice;
-        Desc.RoomId = RoomId;
-        Desc.Placement = Placement;
-        Desc.Nickname = Npc->Desc.Nickname;
+        BarCharacterDesc desc;                                             // FUN_06ea7bf0
+        desc.playerID = player->m_PlayerID;
+        desc.affiliation = npc->m_Desc.m_Affiliation;
+        desc.individualName = npc->m_Desc.m_IndividualName;
+        desc.appearance.m_PartIDs[0] = npc->m_Desc.m_Appearance.m_PartIDs[0];
+        desc.appearance.m_PartIDs[1] = npc->m_Desc.m_Appearance.m_PartIDs[1];
+        desc.appearance.m_PartIDs[2] = npc->m_Desc.m_Appearance.m_PartIDs[2];
+        desc.appearance.m_PartIDs[3] = npc->m_Desc.m_Appearance.m_PartIDs[3];
+        desc.appearance.m_AccessoryCount = npc->m_Desc.m_Appearance.m_AccessoryCount;
+        for (int index = 0; index < (int)desc.appearance.m_AccessoryCount; ++index)
+            desc.appearance.m_AccessoryIDs[index] = npc->m_Desc.m_Appearance.m_AccessoryIDs[index];
+        desc.voice = npc->m_Desc.m_Voice;
+        desc.roomID = roomID;
+        desc.placement = placement;
+        desc.nickname = npc->m_Desc.m_Nickname;
         // The nickname's string, clamped to 31 characters (null -> empty).
-        Desc.Role = Npc->Desc.Nickname.get_string();
+        desc.role = npc->m_Desc.m_Nickname.GetString();
 
-        FBarCharacterList::iterator Character = Base->AddBarCharacter(&Desc);   // FUN_06ea9340
-        FBarOffer Offer;                                                    // EH state 0
-        Npc->ChooseOffer(&Offer, Player);                                   // FUN_06ea8370
-        Character->SetOffer(&Offer);                                        // FUN_06ea7ef0
-        StartBarCharacterScript(Character);                                 // FUN_06f00b60
-        return Character;                                                   // Offer: FUN_06ea7c30
+        BarCharacterList::iterator character = base->AddBarCharacter(&desc);   // FUN_06ea9340
+        BarOffer offer;                                                    // EH state 0
+        npc->ChooseOffer(&offer, player);                                   // FUN_06ea8370
+        character->SetOffer(&offer);                                        // FUN_06ea7ef0
+        StartBarCharacterScript(character);                                 // FUN_06f00b60
+        return character;                                                   // Offer: FUN_06ea7c30
     }
 
     // FUN_06eb2ca0 (cdecl): fill the room up to its character_density (less
     // the player's characters already there) with GF_NPCs of the base's factions, each on a
     // placement of Placements (used placements are removed); the created characters go to Out.
-    void SpawnBasePopCharacters(std::vector<int>* Placements, FContentPlayerState* Player,
-                                FContentBase* Base, unsigned int RoomId,
-                                std::vector<FBarCharacterList::iterator>* Out)
+    void SpawnBasePopCharacters(std::vector<int>* placements, CContentPlayerState* player,
+                                CContentBase* base, unsigned int roomID,
+                                std::vector<BarCharacterList::iterator>* out)
     {
-        int Present = 0;
-        FBaseRoomState* RoomState = Base->FindRoomState(&RoomId);           // FUN_06eac110
-        if (RoomState != nullptr)
-            Present = RoomState->CountCharacters(Player->PlayerId);         // FUN_06eac2a0
-        int Wanted = Base->GetRoomDensity(RoomId) - Present;                // FUN_06eac2c0
-        if (Wanted <= 0 || Placements->empty())
+        int present = 0;
+        BaseRoomState* roomState = base->FindRoomState(&roomID);           // FUN_06eac110
+        if (roomState != nullptr)
+            present = roomState->CountCharacters(player->m_PlayerID);         // FUN_06eac2a0
+        int wanted = base->GetRoomDensity(roomID) - present;                // FUN_06eac2c0
+        if (wanted <= 0 || placements->empty())
             return;
-        Out->reserve(Wanted);
+        out->reserve(wanted);
 
         // A copy of the factions (FUN_06eb33f0) without the ones of weight <= 0 (NaN stays) or
         // with no GF_NPC; each kept faction's GF_NPCs lose the ones whose room list is
         // non-empty and lacks RoomId.
-        std::vector<FBaseFaction> Factions = Base->Factions;
-        std::vector<FBaseFaction>::iterator Faction = Factions.begin();
-        while (Faction != Factions.end())
+        std::vector<BaseFaction> factions = base->m_Factions;
+        std::vector<BaseFaction>::iterator faction = factions.begin();
+        while (faction != factions.end())
         {
-            if (!(Faction->Weight <= 0.0f) && !Faction->Npcs.empty())
+            if (!(faction->weight <= 0.0f) && !faction->npcs.empty())
             {
-                std::vector<unsigned int>::iterator Id = Faction->Npcs.begin();
-                while (Id != Faction->Npcs.end())
+                std::vector<unsigned int>::iterator id = faction->npcs.begin();
+                while (id != faction->npcs.end())
                 {
                     // FUN_06f7b0f0 (map::find), not tested.
-                    std::vector<unsigned int> const& Rooms = Base->Npcs.find(*Id)->second.Rooms;
-                    if (!Rooms.empty() && std::find(Rooms.begin(), Rooms.end(), RoomId) == Rooms.end())
-                        Id = Faction->Npcs.erase(Id);                       // FUN_06f69a10
+                    std::vector<unsigned int> const& rooms = base->m_Npcs.find(*id)->second.m_Rooms;
+                    if (!rooms.empty() && std::find(rooms.begin(), rooms.end(), roomID) == rooms.end())
+                        id = faction->npcs.erase(id);                       // FUN_06f69a10
                     else
-                        ++Id;
+                        ++id;
                 }
-                if (!Faction->Npcs.empty())
+                if (!faction->npcs.empty())
                 {
-                    ++Faction;
+                    ++faction;
                     continue;
                 }
             }
-            Faction = Factions.erase(Faction);            // FUN_06eb3ae0 copy + FUN_06eb3580
+            faction = factions.erase(faction);            // FUN_06eb3ae0 copy + FUN_06eb3580
         }
 
         // A faction by weight, one of its GF_NPCs and a placement uniformly;
         // the character is created, the placement and the GF_NPC are used up (an emptied
         // faction is dropped, FUN_06eb3470).
-        while (!Factions.empty() && Wanted > 0 && !Placements->empty())
+        while (!factions.empty() && wanted > 0 && !placements->empty())
         {
-            FBaseFaction* Picked = PickByWeight(
-                Factions.data(), Factions.data() + Factions.size(),
-                [](FBaseFaction const& Entry) { return Entry.Weight; });
-            std::vector<unsigned int>* Npcs = &Picked->Npcs;
-            unsigned int* NpcId = PickUniform(Npcs);
-            FBaseNpc const* Npc = &Base->Npcs.find(*NpcId)->second;          // FUN_06f7b0f0
-            int* Placement = PickUniform(Placements);
-            Out->push_back(CreateBasePopCharacter(Player, Base, RoomId, *Placement, Npc));   // FUN_06eb5770
-            Placements->erase(Placements->begin() + (Placement - Placements->data()));   // FUN_06f6a640
-            --Wanted;
-            Npcs->erase(Npcs->begin() + (NpcId - Npcs->data()));             // FUN_06f69a10
-            if (Npcs->empty())
-                Factions.erase(Factions.begin() + (Picked - Factions.data()));
+            BaseFaction* picked = PickByWeight(
+                factions.data(), factions.data() + factions.size(),
+                [](BaseFaction const& entry) { return entry.weight; });
+            std::vector<unsigned int>* npcs = &picked->npcs;
+            unsigned int* npcID = PickUniform(npcs);
+            BaseNpc const* npc = &base->m_Npcs.find(*npcID)->second;          // FUN_06f7b0f0
+            int* placement = PickUniform(placements);
+            out->push_back(CreateBasePopCharacter(player, base, roomID, *placement, npc));   // FUN_06eb5770
+            placements->erase(placements->begin() + (placement - placements->data()));   // FUN_06f6a640
+            --wanted;
+            npcs->erase(npcs->begin() + (npcID - npcs->data()));             // FUN_06f69a10
+            if (npcs->empty())
+                factions.erase(factions.begin() + (picked - factions.data()));
         }
         // Only after the draw (the early returns above skip it).
         ReleaseRmDestSystems();                                             // FUN_06f4d650
     }
 
     // FUN_06eb2870 (RET 4, ControllerId by value).
-    FBasePop::FBasePop(unsigned int InControllerId)
-        : ControllerId(InControllerId)
+    CBasePop::CBasePop(unsigned int inControllerID)
+        : m_ControllerID(inControllerID)
     {
-        pub::Controller::SetHeartbeatInterval(ControllerId, -1.0f);
-        if (GBasePopInstance != nullptr)
+        pub::Controller::SetHeartbeatInterval(m_ControllerID, -1.0f);
+        if (g_BasePopInstance != nullptr)
         {
             // Retail executes INT3 for a second BasePop (06eb291e, an assertion), which ends
-            // the process without a debugger; with one it takes over GBasePopInstance. The port
+            // the process without a debugger; with one it takes over g_BasePopInstance. The port
             // takes over without the INT3.
         }
-        GBasePopInstance = this;
+        g_BasePopInstance = this;
     }
 
     // FUN_06eb30d0.
-    void FBasePop::HandleMessage(pub::Controller::EMessage MessageId, void const* Parms)
+    void CBasePop::HandleMessage(pub::Controller::Message messageID, void const* parms)
     {
-        unsigned int const* Msg = static_cast<unsigned int const*>(Parms);
-        if (MessageId == pub::Controller::EMessage::LocationEnter)
+        unsigned int const* msg = static_cast<unsigned int const*>(parms);
+        if (messageID == pub::Controller::Message::LOCATION_ENTER)
         {
             // {room, player}.
-            FContentPlayerState* State = FindContentPlayerState(Msg[1]);    // FUN_06f49b00
-            if (State == nullptr)
+            CContentPlayerState* state = FindContentPlayerState(msg[1]);    // FUN_06f49b00
+            if (state == nullptr)
                 return;
-            FContentBase* Base = State->GetBaseRecord();                    // FUN_06f47980
-            if (Base == nullptr)
+            CContentBase* base = state->GetBaseRecord();                    // FUN_06f47980
+            if (base == nullptr)
                 return;
-            std::vector<int> Placements;
-            CollectBasePopPlacements(Msg[0], &Placements);                  // FUN_06eb4720
+            std::vector<int> placements;
+            CollectBasePopPlacements(msg[0], &placements);                  // FUN_06eb4720
 
             // Placements the player already has a character or a lock on are dropped.
-            unsigned int RoomId = Msg[0];
-            FBaseRoomState* RoomState = Base->FindRoomState(&RoomId);       // FUN_06eac110
-            if (RoomState != nullptr)
+            unsigned int roomID = msg[0];
+            BaseRoomState* roomState = base->FindRoomState(&roomID);       // FUN_06eac110
+            if (roomState != nullptr)
             {
-                std::vector<int>::iterator Placement = Placements.begin();
-                while (Placement != Placements.end())
+                std::vector<int>::iterator placement = placements.begin();
+                while (placement != placements.end())
                 {
-                    if (RoomState->HasCharacter(State->PlayerId, *Placement)     // FUN_06eac190
-                        || RoomState->HasLock(State->PlayerId, *Placement))      // FUN_06eac160
-                        Placement = Placements.erase(Placement);            // FUN_06f6a640
+                    if (roomState->HasCharacter(state->m_PlayerID, *placement)     // FUN_06eac190
+                        || roomState->HasLock(state->m_PlayerID, *placement))      // FUN_06eac160
+                        placement = placements.erase(placement);            // FUN_06f6a640
                     else
-                        ++Placement;
+                        ++placement;
                 }
             }
 
             // The characters, kept per player when there are any (insert: an existing entry
             // stays as it is).
-            std::vector<FBarCharacterList::iterator> Characters;
-            SpawnBasePopCharacters(&Placements, State, Base, Msg[0], &Characters);   // FUN_06eb2ca0
-            if (!Characters.empty())
-                PlayerNpcs.insert(std::make_pair(Msg[1], Characters));      // FUN_06eb3620
+            std::vector<BarCharacterList::iterator> characters;
+            SpawnBasePopCharacters(&placements, state, base, msg[0], &characters);   // FUN_06eb2ca0
+            if (!characters.empty())
+                m_PlayerNpcs.insert(std::make_pair(msg[1], characters));      // FUN_06eb3620
         }
-        else if (MessageId == pub::Controller::EMessage::LocationExit)
+        else if (messageID == pub::Controller::Message::LOCATION_EXIT)
         {
             // {room, player}.
-            std::map<unsigned int, std::vector<FBarCharacterList::iterator>>::iterator Found =
-                PlayerNpcs.find(Msg[1]);                                    // FUN_06f7b0f0
-            if (Found == PlayerNpcs.end())
+            std::map<unsigned int, std::vector<BarCharacterList::iterator>>::iterator found =
+                m_PlayerNpcs.find(msg[1]);                                    // FUN_06f7b0f0
+            if (found == m_PlayerNpcs.end())
                 return;
             // Neither the state nor its base is tested.
-            FContentBase* Base = FindContentPlayerState(Msg[1])->GetBaseRecord();
-            for (std::vector<FBarCharacterList::iterator>::iterator It = Found->second.begin();
-                 It != Found->second.end(); ++It)
+            CContentBase* base = FindContentPlayerState(msg[1])->GetBaseRecord();
+            for (std::vector<BarCharacterList::iterator>::iterator it = found->second.begin();
+                 it != found->second.end(); ++it)
             {
-                (*It)->SetBehavior(0xffffffff);                            // FUN_06ea7ce0(-1)
-                FBarOffer NoOffer;                                          // EH state 0
-                (*It)->SetOffer(&NoOffer);                                  // FUN_06ea7ef0
-                Base->RemoveBarCharacter(-1, *It, nullptr);                 // FUN_06ea94c0
+                (*it)->SetBehavior(0xffffffff);                            // FUN_06ea7ce0(-1)
+                BarOffer noOffer;                                          // EH state 0
+                (*it)->SetOffer(&noOffer);                                  // FUN_06ea7ef0
+                base->RemoveBarCharacter(-1, *it, nullptr);                 // FUN_06ea94c0
             }
-            PlayerNpcs.erase(Found);                                        // FUN_06f30b60
+            m_PlayerNpcs.erase(found);                                        // FUN_06f30b60
         }
     }
 }
 
 // FUN_06eb3390: true when the BasePop instance exists and tracks
 // room NPCs for this player.
-bool __cdecl BasePopHasPlayer(unsigned int PlayerId)
+bool __cdecl BasePopHasPlayer(unsigned int playerID)
 {
-    FBasePop* Instance = GBasePopInstance;
-    if (Instance == nullptr)
+    CBasePop* instance = g_BasePopInstance;
+    if (instance == nullptr)
         return false;
-    return Instance->PlayerNpcs.find(PlayerId) != Instance->PlayerNpcs.end();
+    return instance->m_PlayerNpcs.find(playerID) != instance->m_PlayerNpcs.end();
 }
 
-IDLL* CreateBasePop(char const* /*Name*/, unsigned int ControllerId, void const* /*Parms*/)
+IDLL* CreateBasePop(char const* /*Name*/, unsigned int controllerID, void const* /*Parms*/)
 {
     // FUN_06eeec50: operator new(0x1c), FUN_06eb2870(ControllerId).
-    return new (std::nothrow) FBasePop(ControllerId);
+    return new (std::nothrow) CBasePop(controllerID);
 }

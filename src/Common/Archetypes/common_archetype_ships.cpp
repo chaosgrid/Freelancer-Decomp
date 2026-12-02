@@ -32,15 +32,15 @@ namespace Archetype
     {
         // PTR_s_berth_063eca00, the 8-entry table EqObj::read's "docking_sphere" case consults.
         // A miss yields type 0 (EqObj::read masks the value with FUN_062fbb90's result).
-        struct FDockTypeEntry
+        struct DockTypeEntry
         {
-            char const* Text;
-            unsigned Value;
+            char const* text;
+            unsigned value;
         };
 
-        FDockTypeEntry const* DockTypeTable(unsigned* OutCount)
+        DockTypeEntry const* DockTypeTable(unsigned* outCount)
         {
-            static FDockTypeEntry const kTable[] = {
+            static DockTypeEntry const TABLE[] = {
                 {"berth", TERM_BERTH},
                 {"moor_small", TERM_MOOR_SMALL},
                 {"moor_medium", TERM_MOOR_MEDIUM},
@@ -50,25 +50,25 @@ namespace Archetype
                 {"jump", TERM_JUMP},
                 {"airlock", TERM_AIRLOCK},
             };
-            if (OutCount != nullptr)
-                *OutCount = sizeof(kTable) / sizeof(kTable[0]);
-            return kTable;
+            if (outCount != nullptr)
+                *outCount = sizeof(TABLE) / sizeof(TABLE[0]);
+            return TABLE;
         }
 
         // FUN_062fbb90 (thiscall on the table, RET 0xc: Name, &Out, Count): a null entry name is
         // skipped, otherwise DACOM.DLL stricmp(Name, entry) == 0 stores the value and returns
         // true; no match -> false with Out untouched. No guard on Name or Out.
-        bool TryLookupDockType(char const* Name, unsigned* OutValue)
+        bool TryLookupDockType(char const* name, unsigned* outValue)
         {
-            unsigned Count = 0;
-            FDockTypeEntry const* Table = DockTypeTable(&Count);
-            for (unsigned Index = 0; Index < Count; ++Index)
+            unsigned count = 0;
+            DockTypeEntry const* table = DockTypeTable(&count);
+            for (unsigned index = 0; index < count; ++index)
             {
-                if (Table[Index].Text == nullptr)
+                if (table[index].text == nullptr)
                     continue;
-                if (CallDacomStricmp(Name, Table[Index].Text) == 0)
+                if (CallDacomStricmp(name, table[index].text) == 0)
                 {
-                    *OutValue = Table[Index].Value;
+                    *outValue = table[index].value;
                     return true;
                 }
             }
@@ -78,73 +78,73 @@ namespace Archetype
 
     namespace
     {
-        struct FNamedType
+        struct NamedType
         {
-            char const* Name;
-            unsigned Type;
+            char const* name;
+            unsigned type;
         };
 
         // PTR_DAT_063ec968, 19 entries.
-        const FNamedType kCollisionGroupTypes[] = {
-            {"Fin", CollisionGroup::kGroupTypeFin},
-            {"Top_Fin", CollisionGroup::kGroupTypeTopFin},
-            {"Port_Fin", CollisionGroup::kGroupTypePortFin},
-            {"Starboard_Fin", CollisionGroup::kGroupTypeStarboardFin},
-            {"Port_Wing", CollisionGroup::kGroupTypePortWing},
-            {"Starboard_Wing", CollisionGroup::kGroupTypeStarboardWing},
-            {"Middle_Wing", CollisionGroup::kGroupTypeMiddleWing},
-            {"Engine", CollisionGroup::kGroupTypeEngine},
-            {"Port_Engine", CollisionGroup::kGroupTypePortEngine},
-            {"Middle_Engine", CollisionGroup::kGroupTypeMiddleEngine},
-            {"Starboard_Engine", CollisionGroup::kGroupTypeStarboardEngine},
-            {"Top_Engine", CollisionGroup::kGroupTypeTopEngine},
-            {"Bottom_Engine", CollisionGroup::kGroupTypeBottomEngine},
-            {"Spoiler", CollisionGroup::kGroupTypeSpoiler},
-            {"Tail", CollisionGroup::kGroupTypeTail},
-            {"Port_Side_Panel", CollisionGroup::kGroupTypePortSidePanel},
-            {"Starboard_Side_Panel", CollisionGroup::kGroupTypeStarboardSidePanel},
-            {"Port_Arm", CollisionGroup::kGroupTypePortArm},
-            {"Starboard_Arm", CollisionGroup::kGroupTypeStarboardArm}
+        const NamedType g_CollisionGroupTypes[] = {
+            {"Fin", CollisionGroup::GROUP_TYPE_FIN},
+            {"Top_Fin", CollisionGroup::GROUP_TYPE_TOP_FIN},
+            {"Port_Fin", CollisionGroup::GROUP_TYPE_PORT_FIN},
+            {"Starboard_Fin", CollisionGroup::GROUP_TYPE_STARBOARD_FIN},
+            {"Port_Wing", CollisionGroup::GROUP_TYPE_PORT_WING},
+            {"Starboard_Wing", CollisionGroup::GROUP_TYPE_STARBOARD_WING},
+            {"Middle_Wing", CollisionGroup::GROUP_TYPE_MIDDLE_WING},
+            {"Engine", CollisionGroup::GROUP_TYPE_ENGINE},
+            {"Port_Engine", CollisionGroup::GROUP_TYPE_PORT_ENGINE},
+            {"Middle_Engine", CollisionGroup::GROUP_TYPE_MIDDLE_ENGINE},
+            {"Starboard_Engine", CollisionGroup::GROUP_TYPE_STARBOARD_ENGINE},
+            {"Top_Engine", CollisionGroup::GROUP_TYPE_TOP_ENGINE},
+            {"Bottom_Engine", CollisionGroup::GROUP_TYPE_BOTTOM_ENGINE},
+            {"Spoiler", CollisionGroup::GROUP_TYPE_SPOILER},
+            {"Tail", CollisionGroup::GROUP_TYPE_TAIL},
+            {"Port_Side_Panel", CollisionGroup::GROUP_TYPE_PORT_SIDE_PANEL},
+            {"Starboard_Side_Panel", CollisionGroup::GROUP_TYPE_STARBOARD_SIDE_PANEL},
+            {"Port_Arm", CollisionGroup::GROUP_TYPE_PORT_ARM},
+            {"Starboard_Arm", CollisionGroup::GROUP_TYPE_STARBOARD_ARM}
         };
 
-        // PTR_s_scanner_063ec8f8, 14 entries. Values are EEquipType bits.
-        const FNamedType kLinkedEquipTypes[] = {
-            {"scanner", EquipTypeScanner},
-            {"engine", EquipTypeEngine},
-            {"weapon", EquipTypeGun},
-            {"shield", EquipTypeShield},
-            {"thruster", EquipTypeThruster},
-            {"power", EquipTypePower},
-            {"light", EquipTypeLight},
-            {"tractor", EquipTypeTractor},
-            {"attached_fx", EquipTypeAttachedFX},
-            {"internal_fx", EquipTypeInternalFX},
-            {"tradelane", EquipTypeTradeLane},
-            {"repairdroid", EquipTypeRepairDroid},
-            {"cloaking_device", EquipTypeCloak},
-            {"armor", EquipTypeArmor}
+        // PTR_s_scanner_063ec8f8, 14 entries. Values are EquipType bits.
+        const NamedType g_LinkedEquipTypes[] = {
+            {"scanner", EQUIP_TYPE_SCANNER},
+            {"engine", EQUIP_TYPE_ENGINE},
+            {"weapon", EQUIP_TYPE_GUN},
+            {"shield", EQUIP_TYPE_SHIELD},
+            {"thruster", EQUIP_TYPE_THRUSTER},
+            {"power", EQUIP_TYPE_POWER},
+            {"light", EQUIP_TYPE_LIGHT},
+            {"tractor", EQUIP_TYPE_TRACTOR},
+            {"attached_fx", EQUIP_TYPE_ATTACHED_FX},
+            {"internal_fx", EQUIP_TYPE_INTERNAL_FX},
+            {"tradelane", EQUIP_TYPE_TRADE_LANE},
+            {"repairdroid", EQUIP_TYPE_REPAIR_DROID},
+            {"cloaking_device", EQUIP_TYPE_CLOAK},
+            {"armor", EQUIP_TYPE_ARMOR}
         };
 
         // FUN_062f9b10's two table walks ("type", "linked_equip"), DACOM stricmp.
-        unsigned LookupNamedType(char const* Name, FNamedType const* Table, unsigned Count,
-                                 unsigned DefaultValue)
+        unsigned LookupNamedType(char const* name, NamedType const* table, unsigned count,
+                                 unsigned defaultValue)
         {
-            unsigned Index = 0;
-            for (; Index < Count; ++Index)
+            unsigned index = 0;
+            for (; index < count; ++index)
             {
-                if (Table[Index].Name != nullptr && CallDacomStricmp(Name, Table[Index].Name) == 0)
-                    return Table[Index].Type;
+                if (table[index].name != nullptr && CallDacomStricmp(name, table[index].name) == 0)
+                    return table[index].type;
             }
-            return DefaultValue;
+            return defaultValue;
         }
 
         // The per-entry test of DamageObjInfoList::IsValid and of FUN_062f9b10's two post-loop
         // walks: an empty hardpoint string (no null test) or zero low 30 id bits.
-        bool DamageObjUnmatched(DamageObjInfo const& Info)
+        bool DamageObjUnmatched(DamageObjInfo const& info)
         {
-            if (Info.Hardpoint.Value[0] == '\0')
+            if (info.hardpoint.m_Value[0] == '\0')
                 return true;
-            if ((Info.Arch.Id & 0x3fffffff) == 0)
+            if ((info.arch.m_ID & 0x3fffffff) == 0)
                 return true;
             return false;
         }
@@ -152,74 +152,74 @@ namespace Archetype
         // FUN_062f9700's two shapes: a last entry with an empty hardpoint (*_hp) or an empty id
         // (*_obj) is filled in, otherwise a new entry is appended. Retail reads the value after
         // the test; the order does not matter.
-        void FillOrPushHp(std::vector<DamageObjInfo>& List, char const* Hp)
+        void FillOrPushHP(std::vector<DamageObjInfo>& list, char const* hp)
         {
-            if (!List.empty() && List.back().Hardpoint.Value[0] == '\0')
+            if (!list.empty() && list.back().hardpoint.m_Value[0] == '\0')
             {
-                List.back().Hardpoint.Value = Hp;
+                list.back().hardpoint.m_Value = hp;
                 return;
             }
-            DamageObjInfo Info;
-            Info.Hardpoint.Value = Hp;
-            Info.Arch.clear();
-            List.push_back(Info);
+            DamageObjInfo info;
+            info.hardpoint.m_Value = hp;
+            info.arch.Clear();
+            list.push_back(info);
         }
 
-        void FillOrPushObj(std::vector<DamageObjInfo>& List, unsigned ArchId)
+        void FillOrPushObj(std::vector<DamageObjInfo>& list, unsigned archID)
         {
-            if (!List.empty() && List.back().Arch.IsEmpty())
+            if (!list.empty() && list.back().arch.IsEmpty())
             {
-                List.back().Arch.Id = ArchId;
+                list.back().arch.m_ID = archID;
                 return;
             }
-            DamageObjInfo Info;
-            Info.Hardpoint.clear();
-            Info.Arch.Id = ArchId;
-            List.push_back(Info);
+            DamageObjInfo info;
+            info.hardpoint.Clear();
+            info.arch.m_ID = archID;
+            list.push_back(info);
         }
 
         // FUN_062f9700 (cdecl: reader, dmg list, group-dmg list). Every value is the whole
         // value string. The retail list keeps its own size at +0x08; the port mirrors it in
         // Count.
-        bool ReadDamagePair(INI_Reader& Reader, CollisionGroup* Group)
+        bool ReadDamagePair(INIReader& reader, CollisionGroup* group)
         {
-            if (Reader.is_value("dmg_hp"))
+            if (reader.IsValue("dmg_hp"))
             {
-                FillOrPushHp(*Group->DmgObjs.Items, StringAlloc(Reader.get_value_string(), false));
-                Group->DmgObjs.Count = (unsigned)Group->DmgObjs.Items->size();
+                FillOrPushHP(*group->dmgObjs.m_Items, StringAlloc(reader.GetValueString(), false));
+                group->dmgObjs.m_Count = (unsigned)group->dmgObjs.m_Items->size();
                 return true;
             }
-            if (Reader.is_value("dmg_obj"))
+            if (reader.IsValue("dmg_obj"))
             {
-                FillOrPushObj(*Group->DmgObjs.Items, CreateID(Reader.get_value_string()));
-                Group->DmgObjs.Count = (unsigned)Group->DmgObjs.Items->size();
+                FillOrPushObj(*group->dmgObjs.m_Items, CreateID(reader.GetValueString()));
+                group->dmgObjs.m_Count = (unsigned)group->dmgObjs.m_Items->size();
                 return true;
             }
-            if (Reader.is_value("group_dmg_hp"))
+            if (reader.IsValue("group_dmg_hp"))
             {
-                FillOrPushHp(*Group->GroupDmgObjs.Items, StringAlloc(Reader.get_value_string(), false));
-                Group->GroupDmgObjs.Count = (unsigned)Group->GroupDmgObjs.Items->size();
+                FillOrPushHP(*group->groupDmgObjs.m_Items, StringAlloc(reader.GetValueString(), false));
+                group->groupDmgObjs.m_Count = (unsigned)group->groupDmgObjs.m_Items->size();
                 return true;
             }
-            if (Reader.is_value("group_dmg_obj"))
+            if (reader.IsValue("group_dmg_obj"))
             {
-                FillOrPushObj(*Group->GroupDmgObjs.Items, CreateID(Reader.get_value_string()));
-                Group->GroupDmgObjs.Count = (unsigned)Group->GroupDmgObjs.Items->size();
+                FillOrPushObj(*group->groupDmgObjs.m_Items, CreateID(reader.GetValueString()));
+                group->groupDmgObjs.m_Count = (unsigned)group->groupDmgObjs.m_Items->size();
                 return true;
             }
             return false;
         }
 
-        void WarnUnmatchedDamage(CollisionGroup* Group, std::vector<DamageObjInfo>* List,
-                                 char const* Fmt, int Line)
+        void WarnUnmatchedDamage(CollisionGroup* group, std::vector<DamageObjInfo>* list,
+                                 char const* fmt, int line)
         {
-            unsigned Index = 0;
-            for (; Index < List->size(); ++Index)
+            unsigned index = 0;
+            for (; index < list->size(); ++index)
             {
-                if (!DamageObjUnmatched((*List)[Index]))
+                if (!DamageObjUnmatched((*list)[index]))
                     continue;
-                FDUMP(kFdumpWarning, Fmt, ArchetypeSource, Line, Group->ObjName);
-                List->clear();
+                g_Fdump(FDUMP_WARNING, fmt, g_ArchetypeSource, line, group->objName);
+                list->clear();
                 return;
             }
         }
@@ -228,79 +228,79 @@ namespace Archetype
     // Retail 0xf8a0. Hardpoint.clear() stores the StringCache pool's shared empty string.
     DamageObjInfo::DamageObjInfo()
     {
-        Hardpoint.clear();
-        Arch.clear();
+        hardpoint.Clear();
+        arch.Clear();
     }
 
     // Retail 0x20ee0 (the same bytes also serve operator=).
-    DamageObjInfo::DamageObjInfo(DamageObjInfo const& Other)
-        : Hardpoint(Other.Hardpoint)
-        , Arch(Other.Arch)
+    DamageObjInfo::DamageObjInfo(DamageObjInfo const& other)
+        : hardpoint(other.hardpoint)
+        , arch(other.arch)
     {
     }
 
     // Retail 0xc6c0. Pad06 is not written by retail.
     ShieldLink::ShieldLink()
     {
-        ShieldArch.clear();
-        EquipId = SUBOBJ_ID_NONE;
-        Hardpoint.clear();
+        shieldArch.Clear();
+        equipID = SUBOBJ_ID_NONE;
+        hardpoint.Clear();
     }
 
     // The four comparisons (retail 0xf840 / 0xf820 / 0xf860 / 0xf880) look at Arch.Id only,
     // unsigned; Hardpoint is not considered.
-    bool DamageObjInfo::operator<(DamageObjInfo const& Other) const
+    bool DamageObjInfo::operator<(DamageObjInfo const& other) const
     {
-        return Arch.Id < Other.Arch.Id;
+        return arch.m_ID < other.arch.m_ID;
     }
 
-    bool DamageObjInfo::operator==(DamageObjInfo const& Other) const
+    bool DamageObjInfo::operator==(DamageObjInfo const& other) const
     {
-        return Arch.Id == Other.Arch.Id;
+        return arch.m_ID == other.arch.m_ID;
     }
 
-    bool DamageObjInfo::operator!=(DamageObjInfo const& Other) const
+    bool DamageObjInfo::operator!=(DamageObjInfo const& other) const
     {
-        return Arch.Id != Other.Arch.Id;
+        return arch.m_ID != other.arch.m_ID;
     }
 
-    bool DamageObjInfo::operator>(DamageObjInfo const& Other) const
+    bool DamageObjInfo::operator>(DamageObjInfo const& other) const
     {
-        return Other.Arch.Id < Arch.Id;
+        return other.arch.m_ID < arch.m_ID;
     }
 
     // Retail 0xf8f0. Retail's std::list (head at +0x04, size at +0x08) is a vector here; the
     // allocator byte is an uninitialised stack byte in retail.
     DamageObjInfoList::DamageObjInfoList()
-        : Items(new std::vector<DamageObjInfo>())
-        , Count(0)
+        : m_Items(new std::vector<DamageObjInfo>())
+        , m_Count(0)
     {
     }
 
     // Retail 0xf920 (the same bytes as list<CollisionGroupDesc>'s copy ctor).
-    DamageObjInfoList::DamageObjInfoList(DamageObjInfoList const& Other)
-        : Items(new std::vector<DamageObjInfo>(*Other.Items))
-        , Count((unsigned)Other.Items->size())
+    DamageObjInfoList::DamageObjInfoList(DamageObjInfoList const& other)
+        : m_Items(new std::vector<DamageObjInfo>(*other.m_Items))
+        , m_Count((unsigned)other.m_Items->size())
     {
-        Pad0[0] = Other.Pad0[0];
+        Pad0[0] = other.Pad0[0];
     }
 
     // Retail 0x468e0.
     DamageObjInfoList::~DamageObjInfoList()
     {
-        delete Items;
-        Items = nullptr;
-        Count = 0;
+        delete m_Items;
+        m_Items = nullptr;
+        m_Count = 0;
     }
 
     // Retail 0xf9b0; returns at once on self-assignment. The vector assignment gives the same
     // element-wise result as retail's node overwrite / erase / append.
-    DamageObjInfoList& DamageObjInfoList::operator=(DamageObjInfoList const& Other)
+    DamageObjInfoList& DamageObjInfoList::operator=(DamageObjInfoList const& other)
     {
-        if (this != &Other)
+        if (this != &other)
         {
-            *Items = *Other.Items;
-            Count = (unsigned)Items->size();
+            *m_Items = *other.m_Items;
+            m_Count = (unsigned)m_Items->size();
         }
         return *this;
     }
@@ -309,9 +309,9 @@ namespace Archetype
     // empty list is valid.
     bool DamageObjInfoList::IsValid()
     {
-        for (DamageObjInfo const& Info : *Items)
+        for (DamageObjInfo const& info : *m_Items)
         {
-            if (DamageObjUnmatched(Info))
+            if (DamageObjUnmatched(info))
                 return false;
         }
         return true;
@@ -320,90 +320,90 @@ namespace Archetype
     // FuseIgnitionList's four members are the same list code inlined in CollisionGroup's ctor,
     // copy ctor and operator= (see the class comment).
     FuseIgnitionList::FuseIgnitionList()
-        : Items(new std::vector<FGroupFuse>())
-        , Count(0)
+        : items(new std::vector<GroupFuse>())
+        , count(0)
     {
     }
 
-    FuseIgnitionList::FuseIgnitionList(FuseIgnitionList const& Other)
-        : Items(new std::vector<FGroupFuse>(*Other.Items))
-        , Count((unsigned)Other.Items->size())
+    FuseIgnitionList::FuseIgnitionList(FuseIgnitionList const& other)
+        : items(new std::vector<GroupFuse>(*other.items))
+        , count((unsigned)other.items->size())
     {
-        Pad0[0] = Other.Pad0[0];
+        Pad0[0] = other.Pad0[0];
     }
 
     FuseIgnitionList::~FuseIgnitionList()
     {
-        delete Items;
-        Items = nullptr;
-        Count = 0;
+        delete items;
+        items = nullptr;
+        count = 0;
     }
 
-    FuseIgnitionList& FuseIgnitionList::operator=(FuseIgnitionList const& Other)
+    FuseIgnitionList& FuseIgnitionList::operator=(FuseIgnitionList const& other)
     {
-        if (this != &Other)
+        if (this != &other)
         {
-            *Items = *Other.Items;
-            Count = (unsigned)Items->size();
+            *items = *other.items;
+            count = (unsigned)items->size();
         }
         return *this;
     }
 
     CollisionGroup::CollisionGroup()
-        : Next(nullptr)
-        , Id(0)
-        , ObjName("")
-        , Type(1)
-        , HitPts(0)
-        , bSeparable(false)
-        , bDestroyParent(false)
-        , bRootHealthProxy(false)
-        , ParentImpulse(0.0f)
-        , ChildImpulse(0.0f)
-        , Mass(1.0f)
-        , bHasRotationInertia(false)
-        , RotationInertiaX(0.0f)
-        , RotationInertiaY(0.0f)
-        , RotationInertiaZ(0.0f)
-        , ExplosionResistance(1.0f)
-        , LinkedEquipType(0)
-        , LinkedEquipHealth(0.0f)
+        : next(nullptr)
+        , id(0)
+        , objName("")
+        , type(1)
+        , hitPts(0)
+        , separable(false)
+        , destroyParent(false)
+        , rootHealthProxy(false)
+        , parentImpulse(0.0f)
+        , childImpulse(0.0f)
+        , mass(1.0f)
+        , hasRotationInertia(false)
+        , rotationInertiaX(0.0f)
+        , rotationInertiaY(0.0f)
+        , rotationInertiaZ(0.0f)
+        , explosionResistance(1.0f)
+        , linkedEquipType(0)
+        , linkedEquipHealth(0.0f)
     {
-        // ObjName (+0x08) gets the StringCache pool's shared empty string, not a literal.
-        Id = SUBOBJ_ID_NONE;
-        CacheString EmptyName;
-        EmptyName.clear();
-        ObjName = EmptyName.Value;
-        SeparationExplosion.clear();
-        DebrisType.clear();
+        // objName (+0x08) gets the StringCache pool's shared empty string, not a literal.
+        id = SUBOBJ_ID_NONE;
+        CacheString emptyName;
+        emptyName.Clear();
+        objName = emptyName.m_Value;
+        separationExplosion.Clear();
+        debrisType.Clear();
     }
 
-    CollisionGroup::CollisionGroup(CollisionGroup const& Other)
+    CollisionGroup::CollisionGroup(CollisionGroup const& other)
         // Retail 0xfa70. Retail's three std::list members are vectors here; same contents.
-        : Next(Other.Next)
-        , Id(Other.Id)
-        , ObjName(Other.ObjName)
-        , Type(Other.Type)
-        , HitPts(Other.HitPts)
-        , bSeparable(Other.bSeparable)
-        , bDestroyParent(Other.bDestroyParent)
-        , bRootHealthProxy(Other.bRootHealthProxy)
-        , ParentImpulse(Other.ParentImpulse)
-        , ChildImpulse(Other.ChildImpulse)
-        , Mass(Other.Mass)
-        , bHasRotationInertia(Other.bHasRotationInertia)
-        , RotationInertiaX(Other.RotationInertiaX)
-        , RotationInertiaY(Other.RotationInertiaY)
-        , RotationInertiaZ(Other.RotationInertiaZ)
-        , SeparationExplosion(Other.SeparationExplosion)
-        , DebrisType(Other.DebrisType)
-        , ExplosionResistance(Other.ExplosionResistance)
+        : next(other.next)
+        , id(other.id)
+        , objName(other.objName)
+        , type(other.type)
+        , hitPts(other.hitPts)
+        , separable(other.separable)
+        , destroyParent(other.destroyParent)
+        , rootHealthProxy(other.rootHealthProxy)
+        , parentImpulse(other.parentImpulse)
+        , childImpulse(other.childImpulse)
+        , mass(other.mass)
+        , hasRotationInertia(other.hasRotationInertia)
+        , rotationInertiaX(other.rotationInertiaX)
+        , rotationInertiaY(other.rotationInertiaY)
+        , rotationInertiaZ(other.rotationInertiaZ)
+        , separationExplosion(other.separationExplosion)
+        , debrisType(other.debrisType)
+        , explosionResistance(other.explosionResistance)
         // Each list's size is the number of elements copied, not Other's size field.
-        , DmgObjs(Other.DmgObjs)
-        , GroupDmgObjs(Other.GroupDmgObjs)
-        , Fuses(Other.Fuses)
-        , LinkedEquipType(Other.LinkedEquipType)
-        , LinkedEquipHealth(Other.LinkedEquipHealth)
+        , dmgObjs(other.dmgObjs)
+        , groupDmgObjs(other.groupDmgObjs)
+        , fuses(other.fuses)
+        , linkedEquipType(other.linkedEquipType)
+        , linkedEquipHealth(other.linkedEquipHealth)
     {
     }
 
@@ -412,156 +412,156 @@ namespace Archetype
         // The three lists free themselves (DamageObjInfoList::~ 0x468e0 for the first two).
     }
 
-    CollisionGroup& CollisionGroup::operator=(CollisionGroup const& Other)
+    CollisionGroup& CollisionGroup::operator=(CollisionGroup const& other)
     {
         // Retail 0xfbc0. Retail reuses the list nodes in place; the vector assignment gives the
         // same contents. Retail also copies the intrusive Next pointer (reproduced; no call site
         // is known). No top-level self test; each list has its own.
-        Next = Other.Next;
-        Id = Other.Id;
-        ObjName = Other.ObjName;
-        Type = Other.Type;
-        HitPts = Other.HitPts;
-        bSeparable = Other.bSeparable;
-        bDestroyParent = Other.bDestroyParent;
-        bRootHealthProxy = Other.bRootHealthProxy;
-        ParentImpulse = Other.ParentImpulse;
-        ChildImpulse = Other.ChildImpulse;
-        Mass = Other.Mass;
-        bHasRotationInertia = Other.bHasRotationInertia;
-        RotationInertiaX = Other.RotationInertiaX;
-        RotationInertiaY = Other.RotationInertiaY;
-        RotationInertiaZ = Other.RotationInertiaZ;
-        SeparationExplosion = Other.SeparationExplosion;
-        DebrisType = Other.DebrisType;
-        ExplosionResistance = Other.ExplosionResistance;
-        DmgObjs = Other.DmgObjs;
-        GroupDmgObjs = Other.GroupDmgObjs;
-        Fuses = Other.Fuses;
-        LinkedEquipType = Other.LinkedEquipType;
-        LinkedEquipHealth = Other.LinkedEquipHealth;
+        next = other.next;
+        id = other.id;
+        objName = other.objName;
+        type = other.type;
+        hitPts = other.hitPts;
+        separable = other.separable;
+        destroyParent = other.destroyParent;
+        rootHealthProxy = other.rootHealthProxy;
+        parentImpulse = other.parentImpulse;
+        childImpulse = other.childImpulse;
+        mass = other.mass;
+        hasRotationInertia = other.hasRotationInertia;
+        rotationInertiaX = other.rotationInertiaX;
+        rotationInertiaY = other.rotationInertiaY;
+        rotationInertiaZ = other.rotationInertiaZ;
+        separationExplosion = other.separationExplosion;
+        debrisType = other.debrisType;
+        explosionResistance = other.explosionResistance;
+        dmgObjs = other.dmgObjs;
+        groupDmgObjs = other.groupDmgObjs;
+        fuses = other.fuses;
+        linkedEquipType = other.linkedEquipType;
+        linkedEquipHealth = other.linkedEquipHealth;
         return *this;
     }
 
     // FUN_062f9b10, cdecl(reader, owner, id). Both callers (LoadShips, LoadSolar) pass a
     // non-null owner. "obj", "type", "separation_explosion" and "debris_type" read the whole
     // value string; "fuse" and "linked_equip" the indexed one.
-    void ReadCollisionGroup(INI_Reader& Reader, EqObj* Owner, unsigned short GroupId)
+    void ReadCollisionGroup(INIReader& reader, CEqObjArchetype* owner, unsigned short groupID)
     {
-        CollisionGroup* Group = new CollisionGroup();
-        Group->Id = GroupId;
+        CollisionGroup* group = new CollisionGroup();
+        group->id = groupID;
 
-        while (Reader.read_value())
+        while (reader.ReadValue())
         {
-            if (Reader.is_value("obj"))
+            if (reader.IsValue("obj"))
             {
-                Group->ObjName = StringAlloc(Reader.get_value_string(), false);
+                group->objName = StringAlloc(reader.GetValueString(), false);
             }
-            else if (Reader.is_value("type"))
+            else if (reader.IsValue("type"))
             {
-                Group->Type = LookupNamedType(Reader.get_value_string(), kCollisionGroupTypes,
-                                              sizeof(kCollisionGroupTypes) / sizeof(kCollisionGroupTypes[0]),
+                group->type = LookupNamedType(reader.GetValueString(), g_CollisionGroupTypes,
+                                              sizeof(g_CollisionGroupTypes) / sizeof(g_CollisionGroupTypes[0]),
                                               1);
             }
-            else if (Reader.is_value("hit_pts"))
+            else if (reader.IsValue("hit_pts"))
             {
-                Group->HitPts = Reader.get_value_int(0);
+                group->hitPts = reader.GetValueInt(0);
             }
-            else if (Reader.is_value("separable"))
+            else if (reader.IsValue("separable"))
             {
-                Group->bSeparable = true;
+                group->separable = true;
             }
-            else if (Reader.is_value("destroy_parent"))
+            else if (reader.IsValue("destroy_parent"))
             {
-                if (Reader.is_value_empty(0))
-                    Group->bDestroyParent = true;
+                if (reader.IsValueEmpty(0))
+                    group->destroyParent = true;
                 else
-                    Group->bDestroyParent = Reader.get_value_bool(0);
+                    group->destroyParent = reader.GetValueBool(0);
             }
-            else if (Reader.is_value("root_health_proxy"))
+            else if (reader.IsValue("root_health_proxy"))
             {
-                Group->bRootHealthProxy = Reader.get_value_bool(0);
+                group->rootHealthProxy = reader.GetValueBool(0);
             }
-            else if (Reader.is_value("parent_impulse"))
+            else if (reader.IsValue("parent_impulse"))
             {
-                Group->ParentImpulse = Reader.get_value_float(0);
+                group->parentImpulse = reader.GetValueFloat(0);
             }
-            else if (Reader.is_value("child_impulse"))
+            else if (reader.IsValue("child_impulse"))
             {
-                Group->ChildImpulse = Reader.get_value_float(0);
+                group->childImpulse = reader.GetValueFloat(0);
             }
-            else if (Reader.is_value("mass"))
+            else if (reader.IsValue("mass"))
             {
-                Group->Mass = Reader.get_value_float(0);
+                group->mass = reader.GetValueFloat(0);
             }
-            else if (Reader.is_value("rotation_inertia"))
+            else if (reader.IsValue("rotation_inertia"))
             {
-                Group->RotationInertiaX = Reader.get_value_float(0);
-                Group->RotationInertiaY = Reader.get_value_float(1);
-                Group->RotationInertiaZ = Reader.get_value_float(2);
-                Group->bHasRotationInertia = true;
+                group->rotationInertiaX = reader.GetValueFloat(0);
+                group->rotationInertiaY = reader.GetValueFloat(1);
+                group->rotationInertiaZ = reader.GetValueFloat(2);
+                group->hasRotationInertia = true;
             }
-            else if (Reader.is_value("separation_explosion"))
+            else if (reader.IsValue("separation_explosion"))
             {
-                Group->SeparationExplosion.Id = CreateID(Reader.get_value_string());
+                group->separationExplosion.m_ID = CreateID(reader.GetValueString());
             }
-            else if (Reader.is_value("debris_type"))
+            else if (reader.IsValue("debris_type"))
             {
-                Group->DebrisType.Id = CreateID(Reader.get_value_string());
+                group->debrisType.m_ID = CreateID(reader.GetValueString());
             }
-            else if (ReadDamagePair(Reader, Group))
+            else if (ReadDamagePair(reader, group))
             {
             }
-            else if (Reader.is_value("explosion_resistance"))
+            else if (reader.IsValue("explosion_resistance"))
             {
-                Group->ExplosionResistance = Reader.get_value_float(0);
+                group->explosionResistance = reader.GetValueFloat(0);
             }
-            else if (Reader.is_value("fuse"))
+            else if (reader.IsValue("fuse"))
             {
-                FGroupFuse Fuse;
-                Fuse.Fuse.Id = CreateID(Reader.get_value_string(0));
-                Fuse.Value1 = Reader.get_value_float(1);
-                Fuse.Value2 = Reader.get_value_float(2);
-                Group->Fuses.Items->push_back(Fuse);
-                Group->Fuses.Count = (unsigned)Group->Fuses.Items->size();
+                GroupFuse fuse;
+                fuse.fuse.m_ID = CreateID(reader.GetValueString(0));
+                fuse.value1 = reader.GetValueFloat(1);
+                fuse.value2 = reader.GetValueFloat(2);
+                group->fuses.items->push_back(fuse);
+                group->fuses.count = (unsigned)group->fuses.items->size();
             }
-            else if (Reader.is_value("linked_equip"))
+            else if (reader.IsValue("linked_equip"))
             {
-                Group->LinkedEquipType =
-                    LookupNamedType(Reader.get_value_string(0), kLinkedEquipTypes,
-                                    sizeof(kLinkedEquipTypes) / sizeof(kLinkedEquipTypes[0]), 0);
-                Group->LinkedEquipHealth = Reader.get_value_float(1);
+                group->linkedEquipType =
+                    LookupNamedType(reader.GetValueString(0), g_LinkedEquipTypes,
+                                    sizeof(g_LinkedEquipTypes) / sizeof(g_LinkedEquipTypes[0]), 0);
+                group->linkedEquipHealth = reader.GetValueFloat(1);
             }
         }
 
-        WarnUnmatchedDamage(Group, Group->DmgObjs.Items,
+        WarnUnmatchedDamage(group, group->dmgObjs.m_Items,
                             "%s(%d) : *** WARNING: Unmatched dmg_obj or dmg_hp values for Group[%s].  No damage objects will be attached.",
                             0x11de);
-        Group->DmgObjs.Count = (unsigned)Group->DmgObjs.Items->size();
-        WarnUnmatchedDamage(Group, Group->GroupDmgObjs.Items,
+        group->dmgObjs.m_Count = (unsigned)group->dmgObjs.m_Items->size();
+        WarnUnmatchedDamage(group, group->groupDmgObjs.m_Items,
                             "%s(%d) : *** WARNING: Unmatched group_dmg_obj or group_dmg_hp values for Group[%s].  No damage objects will be attached.",
                             0x11e3);
-        Group->GroupDmgObjs.Count = (unsigned)Group->GroupDmgObjs.Items->size();
+        group->groupDmgObjs.m_Count = (unsigned)group->groupDmgObjs.m_Items->size();
 
-        if (Owner->CollisionGroups == nullptr)
+        if (owner->m_CollisionGroups == nullptr)
         {
-            Owner->CollisionGroups = Group;
+            owner->m_CollisionGroups = group;
             return;
         }
-        CollisionGroup* Tail = Owner->CollisionGroups;
-        while (Tail->Next != nullptr)
-            Tail = Tail->Next;
-        Tail->Next = Group;
+        CollisionGroup* tail = owner->m_CollisionGroups;
+        while (tail->next != nullptr)
+            tail = tail->next;
+        tail->next = group;
     }
 
-    EqObj::EqObj(ICliObj* InCompanion)
-        : Root(InCompanion)
-        , CollisionGroups(nullptr)
-        , ShieldIdNext(0xfff0)
-        , ShieldLinks(nullptr)
-        , Fuses(nullptr)
-        , bNomad(false)
-        , bDockingCamera(true)
+    CEqObjArchetype::CEqObjArchetype(ICliObj* inCompanion)
+        : CRootArchetype(inCompanion)
+        , m_CollisionGroups(nullptr)
+        , m_ShieldIDNext(0xfff0)
+        , m_ShieldLinks(nullptr)
+        , m_Fuses(nullptr)
+        , m_Nomad(false)
+        , m_DockingCamera(true)
     {
         memset(Pad62, 0, sizeof(Pad62));
         memset(Pad6c, 0, sizeof(Pad6c));
@@ -570,21 +570,21 @@ namespace Archetype
         memset(DockingSpheresPad, 0, sizeof(DockingSpheresPad));
 #endif
 
-        ShieldLinks = new std::vector<ShieldLink>();
-        Fuses = new std::vector<FGroupFuse>();
+        m_ShieldLinks = new std::vector<ShieldLink>();
+        m_Fuses = new std::vector<GroupFuse>();
     }
 
     // Retail 0x91460: Root(0), empty sub-objects, then EqObj::operator= inline. Deviation:
-    // retail never writes bNomad (+0x80) and bDockingCamera (+0x81), so they keep whatever the
+    // retail never writes m_Nomad (+0x80) and m_DockingCamera (+0x81), so they keep whatever the
     // allocation held; the port gives them the default ctor's values (false / true).
-    EqObj::EqObj(EqObj const& Other)
-        : Root(nullptr)
-        , CollisionGroups(nullptr)
-        , ShieldIdNext(0xfff0)
-        , ShieldLinks(new std::vector<ShieldLink>())
-        , Fuses(new std::vector<FGroupFuse>())
-        , bNomad(false)
-        , bDockingCamera(true)
+    CEqObjArchetype::CEqObjArchetype(CEqObjArchetype const& other)
+        : CRootArchetype(nullptr)
+        , m_CollisionGroups(nullptr)
+        , m_ShieldIDNext(0xfff0)
+        , m_ShieldLinks(new std::vector<ShieldLink>())
+        , m_Fuses(new std::vector<GroupFuse>())
+        , m_Nomad(false)
+        , m_DockingCamera(true)
     {
         memset(Pad62, 0, sizeof(Pad62));
         memset(Pad6c, 0, sizeof(Pad6c));
@@ -592,475 +592,475 @@ namespace Archetype
 #if defined(_ITERATOR_DEBUG_LEVEL) && _ITERATOR_DEBUG_LEVEL == 0
         memset(DockingSpheresPad, 0, sizeof(DockingSpheresPad));
 #endif
-        operator=(Other);
+        operator=(other);
     }
 
-    EqObj::~EqObj()
+    CEqObjArchetype::~CEqObjArchetype()
     {
-        CollisionGroup* Group = CollisionGroups;
-        while (Group != nullptr)
+        CollisionGroup* group = m_CollisionGroups;
+        while (group != nullptr)
         {
-            CollisionGroup* Next = Group->Next;
-            delete Group;
-            Group = Next;
+            CollisionGroup* next = group->next;
+            delete group;
+            group = next;
         }
-        CollisionGroups = nullptr;
-        delete ShieldLinks;
-        ShieldLinks = nullptr;
-        delete Fuses;
-        Fuses = nullptr;
+        m_CollisionGroups = nullptr;
+        delete m_ShieldLinks;
+        m_ShieldLinks = nullptr;
+        delete m_Fuses;
+        m_Fuses = nullptr;
     }
 
     // Backs Ship/Solar "inherit=" (LoadShips 0x062f2d43 / LoadSolar 0x062f383d). Root part,
     // the docking-sphere vector (retail inlines vector::operator=), and a fresh copy of the
     // CollisionGroup chain (operator new(0x6c) + copy ctor per node). Like retail, an existing
     // destination chain is not freed first (both callers assign into a fresh EqObj).
-    // ShieldIdNext, ShieldLinks, Fuses, bNomad and bDockingCamera are not copied by retail
+    // m_ShieldIDNext, m_ShieldLinks, Fuses, m_Nomad and m_DockingCamera are not copied by retail
     // either. Returns EqObj const&, matching retail's mangled return type.
-    EqObj const& EqObj::operator=(EqObj const& Other)
+    CEqObjArchetype const& CEqObjArchetype::operator=(CEqObjArchetype const& other)
     {
-        Root::operator=(Other);
+        CRootArchetype::operator=(other);
 
-        DockingSpheres = Other.DockingSpheres;
+        m_DockingSpheres = other.m_DockingSpheres;
 
         // The donor's head is read before *this is written, so self-assignment walks safely.
-        CollisionGroup* SrcHead = Other.CollisionGroups;
-        CollisionGroup* NewHead = nullptr;
-        CollisionGroup** Tail = &NewHead;
-        for (CollisionGroup const* Cur = SrcHead; Cur != nullptr; Cur = Cur->Next)
+        CollisionGroup* srcHead = other.m_CollisionGroups;
+        CollisionGroup* newHead = nullptr;
+        CollisionGroup** tail = &newHead;
+        for (CollisionGroup const* cur = srcHead; cur != nullptr; cur = cur->next)
         {
-            CollisionGroup* NewNode = new CollisionGroup(*Cur);
-            NewNode->Next = nullptr;
-            *Tail = NewNode;
-            Tail = &NewNode->Next;
+            CollisionGroup* newNode = new CollisionGroup(*cur);
+            newNode->next = nullptr;
+            *tail = newNode;
+            tail = &newNode->next;
         }
-        CollisionGroups = NewHead;
+        m_CollisionGroups = newHead;
 
         return *this;
     }
 
     // 0x062f1c60, a tail jump to Root::redefine.
-    void EqObj::redefine(Root const& Other)
+    void CEqObjArchetype::Redefine(CRootArchetype const& other)
     {
-        Root::redefine(Other);
+        CRootArchetype::Redefine(other);
     }
 
-    bool EqObj::read(INI_Reader& Reader)
+    bool CEqObjArchetype::Read(INIReader& reader)
     {
-        if (Root::read(Reader))
+        if (CRootArchetype::Read(reader))
             return true;
 
-        if (Reader.is_value("docking_camera"))
+        if (reader.IsValue("docking_camera"))
         {
-            bDockingCamera = Reader.get_value_bool(0);
+            m_DockingCamera = reader.GetValueBool(0);
             return true;
         }
 
-        if (Reader.is_value("docking_sphere"))
+        if (reader.IsValue("docking_sphere"))
         {
             // Lookup FUN_062fbb90, push helper FUN_062fc710. The hardpoint name is lower-cased
             // in place.
-            DockingSphere Sphere;
+            DockingSphere sphere;
 
-            char const* TypeName = Reader.get_value_string(0);
-            unsigned FoundType = 0;
-            Sphere.Type = TryLookupDockType(TypeName, &FoundType) ? FoundType : 0;
+            char const* typeName = reader.GetValueString(0);
+            unsigned foundType = 0;
+            sphere.type = TryLookupDockType(typeName, &foundType) ? foundType : 0;
 
-            char* HardpointAlloc = StringAlloc(Reader.get_value_string(1), false);
-            _strlwr(HardpointAlloc);
-            Sphere.HardpointName = HardpointAlloc;
+            char* hardpointAlloc = StringAlloc(reader.GetValueString(1), false);
+            _strlwr(hardpointAlloc);
+            sphere.hardpointName = hardpointAlloc;
 
-            Sphere.Radius = Reader.get_value_float(2);
+            sphere.radius = reader.GetValueFloat(2);
 
-            if (!Reader.is_value_empty(3))
-                Sphere.AnimName = StringAlloc(Reader.get_value_string(3), false);
+            if (!reader.IsValueEmpty(3))
+                sphere.animName = StringAlloc(reader.GetValueString(3), false);
 
-            DockingSpheres.push_back(Sphere);
+            m_DockingSpheres.push_back(sphere);
             return true;
         }
 
-        if (Reader.is_value("fuse"))
+        if (reader.IsValue("fuse"))
         {
             // Parsed as ReadCollisionGroup's "fuse" case; stored in the Fuses vector (+0x74).
-            FGroupFuse Fuse;
-            Fuse.Fuse.Id = CreateID(Reader.get_value_string(0));
-            Fuse.Value1 = Reader.get_value_float(1);
-            Fuse.Value2 = Reader.get_value_float(2);
-            Fuses->push_back(Fuse);
+            GroupFuse fuse;
+            fuse.fuse.m_ID = CreateID(reader.GetValueString(0));
+            fuse.value1 = reader.GetValueFloat(1);
+            fuse.value2 = reader.GetValueFloat(2);
+            m_Fuses->push_back(fuse);
             return true;
         }
 
-        if (Reader.is_value("shield_link"))
+        if (reader.IsValue("shield_link"))
         {
-            ShieldLink Link;
-            Link.ShieldArch.clear();
-            Link.EquipId = 0;
-            Link.Pad06 = 0;
-            Link.Hardpoint.clear();
-            char const* ArchName = Reader.get_value_string(0);
-            Link.ShieldArch.Id = CreateID(ArchName);
-            ++ShieldIdNext;
-            Link.EquipId = ShieldIdNext;
-            Link.Hardpoint.Value = StringAlloc(Reader.get_value_string(1), false);
-            unsigned ValueIndex = 2;
-            while (!Reader.is_value_empty(ValueIndex))
+            ShieldLink link;
+            link.shieldArch.Clear();
+            link.equipID = 0;
+            link.Pad06 = 0;
+            link.hardpoint.Clear();
+            char const* archName = reader.GetValueString(0);
+            link.shieldArch.m_ID = CreateID(archName);
+            ++m_ShieldIDNext;
+            link.equipID = m_ShieldIDNext;
+            link.hardpoint.m_Value = StringAlloc(reader.GetValueString(1), false);
+            unsigned valueIndex = 2;
+            while (!reader.IsValueEmpty(valueIndex))
             {
-                CacheString HpName;
-                HpName.Value = StringAlloc(Reader.get_value_string(ValueIndex), false);
-                Link.GeneratorHps.push_back(HpName);
-                ValueIndex += 1;
+                CacheString hpName;
+                hpName.m_Value = StringAlloc(reader.GetValueString(valueIndex), false);
+                link.generatorHps.push_back(hpName);
+                valueIndex += 1;
             }
-            ShieldLinks->push_back(Link);
+            m_ShieldLinks->push_back(link);
             return true;
         }
 
-        if (Reader.is_value("nomad"))
+        if (reader.IsValue("nomad"))
         {
-            bNomad = Reader.get_value_bool(0);
+            m_Nomad = reader.GetValueBool(0);
             return true;
         }
 
         return false;
     }
 
-    AClassType EqObj::get_class_type() const
+    AClassType CEqObjArchetype::GetClassType() const
     {
-        return AClassEqObj;
+        return A_CLASS_EQ_OBJ;
     }
 
-    CollisionGroup const* EqObj::get_group_by_id(unsigned short GroupId) const
+    CollisionGroup const* CEqObjArchetype::GetGroupByID(unsigned short groupID) const
     {
-        CollisionGroup* Group = CollisionGroups;
-        while (Group != nullptr)
+        CollisionGroup* group = m_CollisionGroups;
+        while (group != nullptr)
         {
-            if (Group->Id == GroupId)
-                return Group;
-            Group = Group->Next;
+            if (group->id == groupID)
+                return group;
+            group = group->next;
         }
         return nullptr;
     }
 
-    CollisionGroup const* EqObj::get_group_by_name(CacheString const& Name) const
+    CollisionGroup const* CEqObjArchetype::GetGroupByName(CacheString const& name) const
     {
-        CollisionGroup* Group = CollisionGroups;
-        while (Group != nullptr)
+        CollisionGroup* group = m_CollisionGroups;
+        while (group != nullptr)
         {
             // Interned StringCache pointers are compared, not their text.
-            if (Group->ObjName == Name.Value)
-                return Group;
-            Group = Group->Next;
+            if (group->objName == name.m_Value)
+                return group;
+            group = group->next;
         }
         return nullptr;
     }
 
-    bool EqObj::traverse_groups(CollisionGroup const*& Cursor) const
+    bool CEqObjArchetype::TraverseGroups(CollisionGroup const*& cursor) const
     {
-        if (Cursor == nullptr)
+        if (cursor == nullptr)
         {
-            Cursor = CollisionGroups;
-            return Cursor != nullptr;
+            cursor = m_CollisionGroups;
+            return cursor != nullptr;
         }
-        Cursor = Cursor->Next;
-        return Cursor != nullptr;
+        cursor = cursor->next;
+        return cursor != nullptr;
     }
 
     // Common.dll.c 0x91f00. See header comment: archetype-level list, every group
     // reported at full (1.0f) health since the archetype carries no per-instance damage.
-    bool EqObj::get_undamaged_collision_group_list(std::list<CollisionGroupDesc>& OutDescs) const
+    bool CEqObjArchetype::GetUndamagedCollisionGroupList(std::list<CollisionGroupDesc>& outDescs) const
     {
-        OutDescs.clear();
-        for (CollisionGroup const* Group = CollisionGroups; Group != nullptr; Group = Group->Next)
+        outDescs.clear();
+        for (CollisionGroup const* group = m_CollisionGroups; group != nullptr; group = group->next)
         {
-            CollisionGroupDesc Desc;
-            Desc.Id = Group->Id;
-            Desc.Pad02 = 0;
-            Desc.Health = 1.0f;
-            OutDescs.push_back(Desc);
+            CollisionGroupDesc desc;
+            desc.id = group->id;
+            desc.Pad02 = 0;
+            desc.health = 1.0f;
+            outDescs.push_back(desc);
         }
         return true;
     }
 
-    bool EqObj::dock_terminal_valid(int Index) const
+    bool CEqObjArchetype::DockTerminalValid(int index) const
     {
         // Retail 0xc950: Index != -1, a non-null end, and Index below the element count.
-        if (Index == -1 || DockingSpheres.empty())
+        if (index == -1 || m_DockingSpheres.empty())
             return false;
-        return (size_t)Index < DockingSpheres.size();
+        return (size_t)index < m_DockingSpheres.size();
     }
 
-    Solar::Solar(ICliObj* InCompanion)
-        : EqObj(InCompanion)
-        , bDestructible(false)
-        , SolarRadius(500.0f)
-        , Toughness(0)
+    CSolarArchetype::CSolarArchetype(ICliObj* inCompanion)
+        : CEqObjArchetype(inCompanion)
+        , m_Destructible(false)
+        , m_SolarRadius(500.0f)
+        , m_Toughness(0)
     {
-        OpenAnim.clear();
-        JumpOutHp.clear();
-        Loadout.clear();
+        m_OpenAnim.Clear();
+        m_JumpOutHP.Clear();
+        m_Loadout.Clear();
     }
 
-    Solar::~Solar()
+    CSolarArchetype::~CSolarArchetype()
     {
         // Retail 0626d230 is `JMP EqObj::~EqObj`: Solar's own members are all scalars.
     }
 
-    bool Solar::read(INI_Reader& Reader)
+    bool CSolarArchetype::Read(INIReader& reader)
     {
         // FUN_062f3470. No "inherit" case: LoadSolar handles that key before calling read(). The
         // three string keys read the whole value string, not the indexed one.
-        if (EqObj::read(Reader))
+        if (CEqObjArchetype::Read(reader))
             return true;
 
-        if (Reader.is_value("toughness"))
+        if (reader.IsValue("toughness"))
         {
-            Toughness = Reader.get_value_int(0);
-            return true;
-        }
-
-        if (Reader.is_value("destructible"))
-        {
-            bDestructible = Reader.get_value_bool(0);
+            m_Toughness = reader.GetValueInt(0);
             return true;
         }
 
-        if (Reader.is_value("open_anim"))
+        if (reader.IsValue("destructible"))
         {
-            OpenAnim.Value = StringAlloc(Reader.get_value_string(), false);
+            m_Destructible = reader.GetValueBool(0);
             return true;
         }
 
-        if (Reader.is_value("loadout"))
+        if (reader.IsValue("open_anim"))
         {
-            Loadout.Id = CreateID(Reader.get_value_string());
+            m_OpenAnim.m_Value = StringAlloc(reader.GetValueString(), false);
             return true;
         }
 
-        if (Reader.is_value("jump_out_hp"))
+        if (reader.IsValue("loadout"))
         {
-            JumpOutHp.Value = StringAlloc(Reader.get_value_string(), false);
+            m_Loadout.m_ID = CreateID(reader.GetValueString());
             return true;
         }
 
-        if (Reader.is_value("solar_radius"))
+        if (reader.IsValue("jump_out_hp"))
         {
-            SolarRadius = Reader.get_value_float(0);
+            m_JumpOutHP.m_Value = StringAlloc(reader.GetValueString(), false);
+            return true;
+        }
+
+        if (reader.IsValue("solar_radius"))
+        {
+            m_SolarRadius = reader.GetValueFloat(0);
             return true;
         }
 
         return false;
     }
 
-    void Solar::redefine(Root const& Other)
+    void CSolarArchetype::Redefine(CRootArchetype const& other)
     {
-        Root::redefine(Other);
-        Solar const* Donor = static_cast<Solar const*>(&Other);
-        if (Donor->Toughness != Toughness)
-            Toughness = Donor->Toughness;
+        CRootArchetype::Redefine(other);
+        CSolarArchetype const* donor = static_cast<CSolarArchetype const*>(&other);
+        if (donor->m_Toughness != m_Toughness)
+            m_Toughness = donor->m_Toughness;
     }
 
-    AClassType Solar::get_class_type() const
+    AClassType CSolarArchetype::GetClassType() const
     {
         // Retail 0x71740.
-        return AClassSolar;
+        return A_CLASS_SOLAR;
     }
 
     // .rdata:063a08ac (exported ?MAX_EXHAUST_NOZZLES@Ship@Archetype@@2HB): int 9.
-    int const Ship::MAX_EXHAUST_NOZZLES = 9;
+    int const CShipArchetype::MAX_EXHAUST_NOZZLES = 9;
 
-    Ship::Ship(ICliObj* InCompanion)
-        : EqObj(InCompanion)
-        , CommReferrable()
-        , IdsInfo1(0)
-        , IdsInfo2(0)
-        , IdsInfo3(0)
-        , ShipClass(0)
-        , NumExhaustNozzles(9)
-        , HoldSize(0.0f)
-        , LinearDrag(100.0f)
-        , AngularDragX(0.75f)
-        , AngularDragY(0.75f)
-        , AngularDragZ(0.75f)
-        , SteeringTorqueX(2000.0f)
-        , SteeringTorqueY(2000.0f)
-        , SteeringTorqueZ(2000.0f)
-        , NudgeForce(0.0f)
-        , StrafeForce(0.0f)
-        , StrafePowerUsage(0.0f)
-        , MaxBankAngle(0.0f)
-        , LegalHps()                        // retail zeroes the vector header at +0x130
-        , NanobotLimit(-1)
-        , ShieldBatteryLimit(-1)
+    CShipArchetype::CShipArchetype(ICliObj* inCompanion)
+        : CEqObjArchetype(inCompanion)
+        , CCommReferrable()
+        , m_IDsInfo1(0)
+        , m_IDsInfo2(0)
+        , m_IDsInfo3(0)
+        , m_ShipClass(0)
+        , m_NumExhaustNozzles(9)
+        , m_HoldSize(0.0f)
+        , m_LinearDrag(100.0f)
+        , m_AngularDragX(0.75f)
+        , m_AngularDragY(0.75f)
+        , m_AngularDragZ(0.75f)
+        , m_SteeringTorqueX(2000.0f)
+        , m_SteeringTorqueY(2000.0f)
+        , m_SteeringTorqueZ(2000.0f)
+        , m_NudgeForce(0.0f)
+        , m_StrafeForce(0.0f)
+        , m_StrafePowerUsage(0.0f)
+        , m_MaxBankAngle(0.0f)
+        , m_LegalHps()                        // retail zeroes the vector header at +0x130
+        , m_NanobotLimit(-1)
+        , m_ShieldBatteryLimit(-1)
     {
-        BayDoorAnim.clear();
-        HpBaySurface.clear();
-        HpBayExternal.clear();
+        m_BayDoorAnim.Clear();
+        m_HPBaySurface.Clear();
+        m_HPBayExternal.Clear();
         // Defaults to "HpHeadlight", not empty.
-        HpTractorSource.Value = StringAlloc("HpHeadlight", false);
+        m_HPTractorSource.m_Value = StringAlloc("HpHeadlight", false);
     }
 
-    Ship::~Ship()
+    CShipArchetype::~CShipArchetype()
     {
         // Retail 0xd000: +0x130 is a vector of 0x14-byte elements each owning an inner
         // vector<CacheString>; ~vector frees the same buffers. The pool strings are not freed
         // by retail either. Retail's apparent `MetaList<>::operator=(element+4, elem)` call over
         // each inner range sits where VC6 inlines vector<CacheString>::_Destroy and has no
         // observable effect (inferred from the shape, not read byte by byte).
-        LegalHps.clear();
+        m_LegalHps.clear();
     }
 
-    bool Ship::read(INI_Reader& Reader)
+    bool CShipArchetype::Read(INIReader& reader)
     {
         // FUN_062f21b0. No "inherit" case: LoadShips handles that key before calling read(). The
         // four CacheString keys read the whole value string; hp_type uses the indexed one.
-        if (EqObj::read(Reader))
+        if (CEqObjArchetype::Read(reader))
             return true;
 
-        if (Reader.is_value("bay_door_anim"))
+        if (reader.IsValue("bay_door_anim"))
         {
-            BayDoorAnim.Value = StringAlloc(Reader.get_value_string(), false);
+            m_BayDoorAnim.m_Value = StringAlloc(reader.GetValueString(), false);
             return true;
         }
 
-        if (Reader.is_value("HP_bay_surface"))
+        if (reader.IsValue("HP_bay_surface"))
         {
-            HpBaySurface.Value = StringAlloc(Reader.get_value_string(), false);
+            m_HPBaySurface.m_Value = StringAlloc(reader.GetValueString(), false);
             return true;
         }
 
-        if (Reader.is_value("HP_bay_external"))
+        if (reader.IsValue("HP_bay_external"))
         {
-            HpBayExternal.Value = StringAlloc(Reader.get_value_string(), false);
+            m_HPBayExternal.m_Value = StringAlloc(reader.GetValueString(), false);
             return true;
         }
 
-        if (Reader.is_value("HP_tractor_source"))
+        if (reader.IsValue("HP_tractor_source"))
         {
-            HpTractorSource.Value = StringAlloc(Reader.get_value_string(), false);
+            m_HPTractorSource.m_Value = StringAlloc(reader.GetValueString(), false);
             return true;
         }
 
-        if (Reader.is_value("num_exhaust_nozzles"))
+        if (reader.IsValue("num_exhaust_nozzles"))
         {
-            NumExhaustNozzles = Reader.get_value_int(0);
+            m_NumExhaustNozzles = reader.GetValueInt(0);
             return true;
         }
 
-        if (Reader.is_value("hold_size"))
+        if (reader.IsValue("hold_size"))
         {
-            HoldSize = Reader.get_value_float(0);
+            m_HoldSize = reader.GetValueFloat(0);
             return true;
         }
 
-        if (Reader.is_value("linear_drag"))
+        if (reader.IsValue("linear_drag"))
         {
-            LinearDrag = Reader.get_value_float(0);
+            m_LinearDrag = reader.GetValueFloat(0);
             return true;
         }
 
-        if (Reader.is_value("angular_drag"))
+        if (reader.IsValue("angular_drag"))
         {
-            AngularDragX = Reader.get_value_float(0);
-            AngularDragY = Reader.get_value_float(1);
-            AngularDragZ = Reader.get_value_float(2);
+            m_AngularDragX = reader.GetValueFloat(0);
+            m_AngularDragY = reader.GetValueFloat(1);
+            m_AngularDragZ = reader.GetValueFloat(2);
             return true;
         }
 
-        if (Reader.is_value("steering_torque"))
+        if (reader.IsValue("steering_torque"))
         {
-            SteeringTorqueX = Reader.get_value_float(0);
-            SteeringTorqueY = Reader.get_value_float(1);
-            SteeringTorqueZ = Reader.get_value_float(2);
+            m_SteeringTorqueX = reader.GetValueFloat(0);
+            m_SteeringTorqueY = reader.GetValueFloat(1);
+            m_SteeringTorqueZ = reader.GetValueFloat(2);
             return true;
         }
 
-        if (Reader.is_value("nudge_force"))
+        if (reader.IsValue("nudge_force"))
         {
-            NudgeForce = Reader.get_value_float(0);
+            m_NudgeForce = reader.GetValueFloat(0);
             return true;
         }
 
-        if (Reader.is_value("strafe_force"))
+        if (reader.IsValue("strafe_force"))
         {
-            StrafeForce = Reader.get_value_float(0);
+            m_StrafeForce = reader.GetValueFloat(0);
             return true;
         }
 
-        if (Reader.is_value("strafe_power_usage"))
+        if (reader.IsValue("strafe_power_usage"))
         {
-            StrafePowerUsage = Reader.get_value_float(0);
+            m_StrafePowerUsage = reader.GetValueFloat(0);
             return true;
         }
 
-        if (Reader.is_value("ids_info1"))
+        if (reader.IsValue("ids_info1"))
         {
-            IdsInfo1 = Reader.get_value_int(0);
+            m_IDsInfo1 = reader.GetValueInt(0);
             return true;
         }
 
-        if (Reader.is_value("ids_info2"))
+        if (reader.IsValue("ids_info2"))
         {
-            IdsInfo2 = Reader.get_value_int(0);
+            m_IDsInfo2 = reader.GetValueInt(0);
             return true;
         }
 
-        if (Reader.is_value("ids_info3"))
+        if (reader.IsValue("ids_info3"))
         {
-            IdsInfo3 = Reader.get_value_int(0);
+            m_IDsInfo3 = reader.GetValueInt(0);
             return true;
         }
 
-        if (Reader.is_value("ship_class"))
+        if (reader.IsValue("ship_class"))
         {
-            ShipClass = Reader.get_value_int(0);
+            m_ShipClass = reader.GetValueInt(0);
             return true;
         }
 
-        if (Reader.is_value("nanobot_limit"))
+        if (reader.IsValue("nanobot_limit"))
         {
-            NanobotLimit = Reader.get_value_int(0);
+            m_NanobotLimit = reader.GetValueInt(0);
             return true;
         }
 
-        if (Reader.is_value("shield_battery_limit"))
+        if (reader.IsValue("shield_battery_limit"))
         {
-            ShieldBatteryLimit = Reader.get_value_int(0);
+            m_ShieldBatteryLimit = reader.GetValueInt(0);
             return true;
         }
 
-        if (Reader.is_value("max_bank_angle"))
+        if (reader.IsValue("max_bank_angle"))
         {
             // The value stays unrounded; clamped to 180.0f (DAT_063a15b4, unordered kept), times
             // DAT_0639d210, rounded once to float.
-            double Degrees = Reader.value_num(0);
-            if (Degrees > 180.0)
-                Degrees = 180.0;
-            MaxBankAngle = (float)(Degrees * (double)0.017453292f);
+            double degrees = reader.ValueNum(0);
+            if (degrees > 180.0)
+                degrees = 180.0;
+            m_MaxBankAngle = (float)(degrees * (double)0.017453292f);
             return true;
         }
 
         // A virtual call on the CommReferrable subobject (+0x94).
-        if (read_comm_ini_data(Reader))
+        if (ReadCommINIData(reader))
             return true;
 
-        if (!Reader.is_value("hp_type"))
+        if (!reader.IsValue("hp_type"))
             return false;
 
         // hp_type = <class name>, <hardpoint>, ... An unknown class (or value 0) swallows the
-        // line; otherwise one LegalHpTypes entry with its hardpoint names.
-        unsigned Value = 0;
-        if (!TryLookupHpType(Reader.get_value_string(0), &Value) || Value == 0)
+        // line; otherwise one LegalHPTypes entry with its hardpoint names.
+        unsigned value = 0;
+        if (!TryLookupHPType(reader.GetValueString(0), &value) || value == 0)
             return true;
-        HpAttachmentType const Type = (HpAttachmentType)Value;
+        HPAttachmentType const type = (HPAttachmentType)value;
 
-        LegalHps.push_back(LegalHpTypes());
-        LegalHpTypes& Entry = LegalHps.back();
-        Entry.Type = Type;
+        m_LegalHps.push_back(LegalHPTypes());
+        LegalHPTypes& entry = m_LegalHps.back();
+        entry.type = type;
 
-        for (int Index = 1; !Reader.is_value_empty(Index); ++Index)
+        for (int index = 1; !reader.IsValueEmpty(index); ++index)
         {
-            CacheString Hp;
-            Hp.Value = StringAlloc(Reader.get_value_string(Index), false);
-            Entry.Hardpoints.push_back(Hp);
+            CacheString hp;
+            hp.m_Value = StringAlloc(reader.GetValueString(index), false);
+            entry.hardpoints.push_back(hp);
         }
         return true;
 
@@ -1068,59 +1068,59 @@ namespace Archetype
 
     // FUN_062f29a0. Returns the inner vector even when it is empty; only "no element of this
     // class" yields null. Server.dll's reason-3 cheat check depends on that distinction.
-    std::vector<CacheString> const* Ship::get_legal_hps(HpAttachmentType Type) const
+    std::vector<CacheString> const* CShipArchetype::GetLegalHps(HPAttachmentType type) const
     {
-        for (unsigned int Index = 0; Index < LegalHps.size(); ++Index)
+        for (unsigned int index = 0; index < m_LegalHps.size(); ++index)
         {
-            if (LegalHps[Index].Type == Type)
-                return &LegalHps[Index].Hardpoints;
+            if (m_LegalHps[index].type == type)
+                return &m_LegalHps[index].hardpoints;
         }
         return nullptr;
     }
 
-    // Common.dll.c 0x927f0. Only copies HpBaySurface/HpBayExternal/HpTractorSource and the
-    // physics scalars (hold_size .. max_bank_angle); BayDoorAnim/IdsInfo1-3/ShipClass/
-    // NumExhaustNozzles/StrafePowerUsage are NOT touched by retail's redefine either.
-    void Ship::redefine(Root const& Other)
+    // Common.dll.c 0x927f0. Only copies m_HPBaySurface/m_HPBayExternal/m_HPTractorSource and the
+    // physics scalars (hold_size .. max_bank_angle); m_BayDoorAnim/m_IDsInfo1-3/ShipClass/
+    // m_NumExhaustNozzles/m_StrafePowerUsage are NOT touched by retail's redefine either.
+    void CShipArchetype::Redefine(CRootArchetype const& other)
     {
-        Root::redefine(Other);
-        Ship const* Donor = static_cast<Ship const*>(&Other);
-        if (Donor->HpBaySurface.Value != HpBaySurface.Value)
-            HpBaySurface.Value = Donor->HpBaySurface.Value;
-        if (Donor->HpBayExternal.Value != HpBayExternal.Value)
-            HpBayExternal.Value = Donor->HpBayExternal.Value;
-        if (Donor->HpTractorSource.Value != HpTractorSource.Value)
-            HpTractorSource.Value = Donor->HpTractorSource.Value;
-        if (Donor->HoldSize != HoldSize)
-            HoldSize = Donor->HoldSize;
-        if (Donor->LinearDrag != LinearDrag)
-            LinearDrag = Donor->LinearDrag;
-        if (Donor->AngularDragX != AngularDragX || Donor->AngularDragY != AngularDragY
-            || Donor->AngularDragZ != AngularDragZ)
+        CRootArchetype::Redefine(other);
+        CShipArchetype const* donor = static_cast<CShipArchetype const*>(&other);
+        if (donor->m_HPBaySurface.m_Value != m_HPBaySurface.m_Value)
+            m_HPBaySurface.m_Value = donor->m_HPBaySurface.m_Value;
+        if (donor->m_HPBayExternal.m_Value != m_HPBayExternal.m_Value)
+            m_HPBayExternal.m_Value = donor->m_HPBayExternal.m_Value;
+        if (donor->m_HPTractorSource.m_Value != m_HPTractorSource.m_Value)
+            m_HPTractorSource.m_Value = donor->m_HPTractorSource.m_Value;
+        if (donor->m_HoldSize != m_HoldSize)
+            m_HoldSize = donor->m_HoldSize;
+        if (donor->m_LinearDrag != m_LinearDrag)
+            m_LinearDrag = donor->m_LinearDrag;
+        if (donor->m_AngularDragX != m_AngularDragX || donor->m_AngularDragY != m_AngularDragY
+            || donor->m_AngularDragZ != m_AngularDragZ)
         {
-            AngularDragX = Donor->AngularDragX;
-            AngularDragY = Donor->AngularDragY;
-            AngularDragZ = Donor->AngularDragZ;
+            m_AngularDragX = donor->m_AngularDragX;
+            m_AngularDragY = donor->m_AngularDragY;
+            m_AngularDragZ = donor->m_AngularDragZ;
         }
-        if (Donor->SteeringTorqueX != SteeringTorqueX || Donor->SteeringTorqueY != SteeringTorqueY
-            || Donor->SteeringTorqueZ != SteeringTorqueZ)
+        if (donor->m_SteeringTorqueX != m_SteeringTorqueX || donor->m_SteeringTorqueY != m_SteeringTorqueY
+            || donor->m_SteeringTorqueZ != m_SteeringTorqueZ)
         {
-            SteeringTorqueX = Donor->SteeringTorqueX;
-            SteeringTorqueY = Donor->SteeringTorqueY;
-            SteeringTorqueZ = Donor->SteeringTorqueZ;
+            m_SteeringTorqueX = donor->m_SteeringTorqueX;
+            m_SteeringTorqueY = donor->m_SteeringTorqueY;
+            m_SteeringTorqueZ = donor->m_SteeringTorqueZ;
         }
-        if (Donor->NudgeForce != NudgeForce)
-            NudgeForce = Donor->NudgeForce;
-        if (Donor->StrafeForce != StrafeForce)
-            StrafeForce = Donor->StrafeForce;
-        if (Donor->MaxBankAngle != MaxBankAngle)
-            MaxBankAngle = Donor->MaxBankAngle;
+        if (donor->m_NudgeForce != m_NudgeForce)
+            m_NudgeForce = donor->m_NudgeForce;
+        if (donor->m_StrafeForce != m_StrafeForce)
+            m_StrafeForce = donor->m_StrafeForce;
+        if (donor->m_MaxBankAngle != m_MaxBankAngle)
+            m_MaxBankAngle = donor->m_MaxBankAngle;
     }
 
-    AClassType Ship::get_class_type() const
+    AClassType CShipArchetype::GetClassType() const
     {
         // Retail 0xc9a0.
-        return AClassShip;
+        return A_CLASS_SHIP;
     }
 }
 

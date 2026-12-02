@@ -10,7 +10,7 @@
 #include "Space/Cameras/space_camera.h"
 #include "Interface/win3d.h"                 // Win3DGetCamera (DAT_0067dbf8)
 #include "Interface/win3d_engine_submit.h"
-#include "Interface/win3d_immediate.h"       // Win3DDisable, Win3DColor3ub, Win3DBegin, Win3DVertex3f, Win3DEnd
+#include "Interface/win3d_immediate.h"       // Win3DDisable, Win3DColor3Ub, Win3DBegin, Win3DVertex3f, Win3DEnd
 #include "Interface/win_factory.h"
 #include "Space/Environment/star_sphere.h"   // Win3DBindModelview (FUN_00422690)
 
@@ -24,311 +24,311 @@
 namespace
 {
     // DAT_0067d96c -- Instantiate's own lazily acquired 3DMathEngine.
-    I3DMathEngine* G_UiPageMathEngine = nullptr;
+    CI3DMathEngine* g_UIPageMathEngine = nullptr;
 
     // .data 0x006155ec (-1e-08f), added to the depth of the top-left unproject in
     // MasterWin::Create.
-    unsigned const kMasterWinDepthBiasBits = 0xb22bcc77;
+    unsigned const MASTER_WIN_DEPTH_BIAS_BITS = 0xb22bcc77;
 }
 
 namespace
 {
     // DAT_0067dbc0.
-    I3DMathEngine* G_UiWidgetMathEngine = nullptr;
+    CI3DMathEngine* g_UIWidgetMathEngine = nullptr;
 }
 
-I3DMathEngine* UiWidgetMathEngine()
+CI3DMathEngine* UIWidgetMathEngine()
 {
-    if (G_UiWidgetMathEngine == nullptr)
-        G_UiWidgetMathEngine = Acquire3DMathEngine();
-    return G_UiWidgetMathEngine;
+    if (g_UIWidgetMathEngine == nullptr)
+        g_UIWidgetMathEngine = Acquire3DMathEngine();
+    return g_UIWidgetMathEngine;
 }
 
-unsigned char G_bUiPageLayoutFrames = 0;
+unsigned char g_UIPageLayoutFrames = 0;
 
-void UiPageDrawLayoutFrame(Transform const* Model, float X0, float Y0, float X1, float Y1)
+void UIPageDrawLayoutFrame(Transform const* model, float x0, float y0, float x1, float y1)
 {
     // Retail inlines this block at each site, e.g. 0x00599d05..0x00599d8c.
-    Win3DBindModelview(AsCamera(Win3DGetCamera()), Model); // FUN_00422690(&DAT_0067dbf8, Model)
-    Win3DDisable(kWin3DTexture2D); // 0xde1
-    Win3DDisable(kWin3DCullFace);  // 0xb44
-    Win3DDisable(kWin3DDepthTest); // 0xb71
-    Win3DDisable(kWin3DBlend);     // 0xbe2
-    Win3DColor3ub(0xff, 0, 0);
-    Win3DBegin(kWin3DLineLoop);    // 7
-    Win3DVertex3f(X0, Y0, 0.0f);
-    Win3DVertex3f(X1, Y0, 0.0f);
-    Win3DVertex3f(X1, Y1, 0.0f);
-    Win3DVertex3f(X0, Y1, 0.0f);
+    Win3DBindModelview(AsCamera(Win3DGetCamera()), model); // FUN_00422690(&DAT_0067dbf8, Model)
+    Win3DDisable(WIN3D_TEXTURE2D); // 0xde1
+    Win3DDisable(WIN3D_CULL_FACE);  // 0xb44
+    Win3DDisable(WIN3D_DEPTH_TEST); // 0xb71
+    Win3DDisable(WIN3D_BLEND);     // 0xbe2
+    Win3DColor3Ub(0xff, 0, 0);
+    Win3DBegin(WIN3D_LINE_LOOP);    // 7
+    Win3DVertex3f(x0, y0, 0.0f);
+    Win3DVertex3f(x1, y0, 0.0f);
+    Win3DVertex3f(x1, y1, 0.0f);
+    Win3DVertex3f(x0, y1, 0.0f);
     Win3DEnd();
 }
 
-void UiWidgetProjectExtent(Matrix const* Mat, float Z, float Width, float Height,
-                           float* OutWidth, float* OutHeight)
+void UIWidgetProjectExtent(Matrix const* mat, float z, float width, float height,
+                           float* outWidth, float* outHeight)
 {
-    Matrix const& M = *Mat;
+    Matrix const& m = *mat;
 
-    Vector Source;
-    Vector WidthPoint;
-    Vector Origin;
+    Vector source;
+    Vector widthPoint;
+    Vector origin;
 
-    Source = {Width, 0.0f, Z};
-    UiWidgetMathEngine()->TransformMatrix(WidthPoint, M, Source);
-    Source = {0.0f, 0.0f, Z};
-    UiWidgetMathEngine()->TransformMatrix(Origin, M, Source);
-    *OutWidth = fabsf(WidthPoint.x - Origin.x);
+    source = {width, 0.0f, z};
+    UIWidgetMathEngine()->TransformMatrix(widthPoint, m, source);
+    source = {0.0f, 0.0f, z};
+    UIWidgetMathEngine()->TransformMatrix(origin, m, source);
+    *outWidth = fabsf(widthPoint.x - origin.x);
 
-    Vector HeightPoint;
-    Source = {0.0f, Height, Z};
-    UiWidgetMathEngine()->TransformMatrix(HeightPoint, M, Source);
-    Source = {0.0f, 0.0f, Z};
-    UiWidgetMathEngine()->TransformMatrix(Origin, M, Source);
-    *OutHeight = fabsf(HeightPoint.y - Origin.y);
+    Vector heightPoint;
+    source = {0.0f, height, z};
+    UIWidgetMathEngine()->TransformMatrix(heightPoint, m, source);
+    source = {0.0f, 0.0f, z};
+    UIWidgetMathEngine()->TransformMatrix(origin, m, source);
+    *outHeight = fabsf(heightPoint.y - origin.y);
 }
 
 namespace UIPage
 {
-    Page::Page()
-        : Aspect(1.0f)
+    CPage::CPage()
+        : m_Aspect(1.0f)
     {
         // Inlined into FUN_00594590.
     }
 
-    Page::~Page()
+    CPage::~CPage()
     {
         // FUN_00591510.
-        for (std::map<std::string, Win3D*>::iterator It = Widgets.begin();
-             It != Widgets.end(); ++It)
+        for (std::map<std::string, CWin3D*>::iterator it = m_Widgets.begin();
+             it != m_Widgets.end(); ++it)
         {
-            if (It->second != nullptr)
-                delete It->second;
+            if (it->second != nullptr)
+                delete it->second;
         }
-        Widgets.clear();
+        m_Widgets.clear();
     }
 
-    unsigned Page::GetCount()
+    unsigned CPage::GetCount()
     {
         // LAB_00415070.
-        return (unsigned)Widgets.size();
+        return (unsigned)m_Widgets.size();
     }
 
-    char const* Page::GetWidgetName(unsigned Index)
+    char const* CPage::GetWidgetName(unsigned index)
     {
         // FUN_00591900.
-        std::map<std::string, Win3D*>::iterator It = Widgets.begin();
-        while (It != Widgets.end())
+        std::map<std::string, CWin3D*>::iterator it = m_Widgets.begin();
+        while (it != m_Widgets.end())
         {
-            unsigned const Remaining = Index;
-            --Index;
-            if (Remaining == 0)
+            unsigned const remaining = index;
+            --index;
+            if (remaining == 0)
                 break;
-            ++It;
+            ++it;
         }
-        if (It == Widgets.end())
+        if (it == m_Widgets.end())
             return nullptr;
-        return It->first.c_str();
+        return it->first.c_str();
     }
 
-    Win3D* Page::GetWidget(unsigned Index)
+    CWin3D* CPage::GetWidget(unsigned index)
     {
         // FUN_00591980.
-        std::map<std::string, Win3D*>::iterator It = Widgets.begin();
-        while (It != Widgets.end())
+        std::map<std::string, CWin3D*>::iterator it = m_Widgets.begin();
+        while (it != m_Widgets.end())
         {
-            unsigned const Remaining = Index;
-            --Index;
-            if (Remaining == 0)
+            unsigned const remaining = index;
+            --index;
+            if (remaining == 0)
                 break;
-            ++It;
+            ++it;
         }
-        if (It == Widgets.end())
+        if (it == m_Widgets.end())
             return nullptr;
-        return It->second;
+        return it->second;
     }
 
-    Win3D* Page::FindWidget(char const* Name)
+    CWin3D* CPage::FindWidget(char const* name)
     {
         // FUN_005919f0.
-        std::map<std::string, Win3D*>::iterator It = Widgets.find(std::string(Name));
-        if (It == Widgets.end())
+        std::map<std::string, CWin3D*>::iterator it = m_Widgets.find(std::string(name));
+        if (it == m_Widgets.end())
             return nullptr;
-        return It->second;
+        return it->second;
     }
 
-    bool Page::Instantiate(FUiWidgetEntry** Entries, Win3D* Parent,
-                           Transform const* Mat)
+    bool CPage::Instantiate(UIWidgetEntry** entries, CWin3D* parent,
+                           Transform const* mat)
     {
         // FUN_005916b0 (thiscall, RET 0xc).
-        bool bResult = true;
-        if (Entries == nullptr || *Entries == nullptr)
-            return bResult;
+        bool result = true;
+        if (entries == nullptr || *entries == nullptr)
+            return result;
 
-        for (FUiWidgetEntry** Cursor = Entries; *Cursor != nullptr; ++Cursor)
+        for (UIWidgetEntry** cursor = entries; *cursor != nullptr; ++cursor)
         {
-            FUiWidgetEntry* Entry = *Cursor;
+            UIWidgetEntry* entry = *cursor;
 
-            Win3D* Widget =
-                WinFactoryCreate(Entry->InstanceName, Entry->TypeName, Parent, Entry->Payload);
-            if (Widget == nullptr)
+            CWin3D* widget =
+                WinFactoryCreate(entry->instanceName, entry->typeName, parent, entry->payload);
+            if (widget == nullptr)
                 return false;
 
             // Local = identity rotation, translation (Left, Top, 0).
-            Transform Local;
-            MatrixSetIdentity(Local.Rotation);
-            Local.Translation = {Entry->Left, Entry->Top, 0.0f};
+            Transform local;
+            MatrixSetIdentity(local.rotation);
+            local.translation = {entry->left, entry->top, 0.0f};
 
-            if (G_UiPageMathEngine == nullptr)
-                G_UiPageMathEngine = Acquire3DMathEngine();
+            if (g_UIPageMathEngine == nullptr)
+                g_UIPageMathEngine = Acquire3DMathEngine();
 
-            Transform Placed;
-            G_UiPageMathEngine->MulTransform(Placed, *Mat, Local);
+            Transform placed;
+            g_UIPageMathEngine->MulTransform(placed, *mat, local);
 
             // SetTransform gets a copy, as retail.
-            Transform PlacedCopy = Placed;
-            Widget->SetTransform(&PlacedCopy);
+            Transform placedCopy = placed;
+            widget->SetTransform(&placedCopy);
 
             // A duplicate name overwrites the earlier entry's pointer.
-            std::pair<std::map<std::string, Win3D*>::iterator, bool> Inserted =
-                Widgets.insert(std::make_pair(std::string(Entry->InstanceName),
-                                              static_cast<Win3D*>(nullptr)));
-            Inserted.first->second = Widget;
+            std::pair<std::map<std::string, CWin3D*>::iterator, bool> inserted =
+                m_Widgets.insert(std::make_pair(std::string(entry->instanceName),
+                                              static_cast<CWin3D*>(nullptr)));
+            inserted.first->second = widget;
 
             // The recursion result overwrites the running result every iteration.
-            bResult = Instantiate(Entry->NestedChildren, Widget, Mat);
+            result = Instantiate(entry->nestedChildren, widget, mat);
         }
-        return bResult;
+        return result;
     }
 
-    Page* CreatePage(FUiPageData* Data, Transform const* Mat, Win3D* Parent)
+    CPage* CreatePage(UIPageData* data, Transform const* mat, CWin3D* parent)
     {
         // FUN_00594590.
-        Page* NewPage = new Page();
+        CPage* newPage = new CPage();
 
         // Retail clears the map here; on a freshly constructed page it is empty.
-        for (std::map<std::string, Win3D*>::iterator It = NewPage->Widgets.begin();
-             It != NewPage->Widgets.end(); ++It)
+        for (std::map<std::string, CWin3D*>::iterator it = newPage->m_Widgets.begin();
+             it != newPage->m_Widgets.end(); ++it)
         {
-            if (It->second != nullptr)
-                delete It->second;
+            if (it->second != nullptr)
+                delete it->second;
         }
-        NewPage->Widgets.clear();
+        newPage->m_Widgets.clear();
 
-        NewPage->Aspect = Data->Aspect;
-        if (!NewPage->Instantiate(Data->Entries, Parent, Mat))
+        newPage->m_Aspect = data->aspect;
+        if (!newPage->Instantiate(data->entries, parent, mat))
         {
-            delete NewPage;
+            delete newPage;
             return nullptr;
         }
-        return NewPage;
+        return newPage;
     }
 
-    MasterWin::MasterWin(FUiPageData* Data)
-        : Win3D()
-        , PageData(Data)
-        , PageObject(nullptr)
+    CMasterWin::CMasterWin(UIPageData* data)
+        : CWin3D()
+        , m_PageData(data)
+        , m_PageObject(nullptr)
     {
         // FUN_00591ae0 (RET 4). Nothing is registered with the Event registry here.
     }
 
-    MasterWin::~MasterWin()
+    CMasterWin::~CMasterWin()
     {
         // FUN_00591ba0.
-        if (PageObject != nullptr)
+        if (m_PageObject != nullptr)
         {
-            delete PageObject;
-            PageObject = nullptr;
+            delete m_PageObject;
+            m_PageObject = nullptr;
         }
     }
 
-    bool MasterWin::OnEvent(unsigned /*MsgId*/)
+    bool CMasterWin::OnEvent(unsigned /*msgID*/)
     {
         // FUN_0053f330.
         return false;
     }
 
-    bool MasterWin::Create(Win3D* NewParent, void* /*Payload*/)
+    bool CMasterWin::Create(CWin3D* newParent, void* /*Payload*/)
     {
         // FUN_00591cd0 (RET 8).
-        Win3DReparent(this, NewParent);
+        Win3DReparent(this, newParent);
         Win3DRegister(this);
-        Flags = (unsigned char)((Flags & ~kWin3DUnregistered) | kWin3DActive | kWin3DVisible);
+        m_Flags = (unsigned char)((m_Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
 
-        if (PageData == nullptr)
+        if (m_PageData == nullptr)
             return false;
 
         // The Win3D camera (DAT_0067dbf8).
-        ICamera* Camera = AsCamera(GetWin3DSceneCamera());
-        Vector TopLeft;
-        Camera->Unproject(&TopLeft, 0.0f, 0.0f);
-        Vector BottomRight;
+        ICamera* camera = AsCamera(GetWin3DSceneCamera());
+        Vector topLeft;
+        camera->Unproject(&topLeft, 0.0f, 0.0f);
+        Vector bottomRight;
         // The created surface size (DAT_00610850 / DAT_00610854).
-        Camera->Unproject(&BottomRight,
-                          (float)(int)G_RenderSurfaceWidth,
-                          (float)(int)G_RenderSurfaceHeight);
+        camera->Unproject(&bottomRight,
+                          (float)(int)g_RenderSurfaceWidth,
+                          (float)(int)g_RenderSurfaceHeight);
 
-        float const Height = TopLeft.y - BottomRight.y;
+        float const height = topLeft.y - bottomRight.y;
 
-        Transform Frame;
-        Frame.Rotation.E[0][0] = Height;
-        Frame.Rotation.E[0][1] = 0.0f;
-        Frame.Rotation.E[0][2] = 0.0f;
-        Frame.Rotation.E[1][0] = 0.0f;
-        Frame.Rotation.E[1][1] = Height;
-        Frame.Rotation.E[1][2] = 0.0f;
-        Frame.Rotation.E[2][0] = 0.0f;
-        Frame.Rotation.E[2][1] = 0.0f;
-        Frame.Rotation.E[2][2] = 1.0f;
-        Frame.Translation.x = 0.0f;
-        Frame.Translation.y = 0.0f;
-        Frame.Translation.z = BitCast<float>(kMasterWinDepthBiasBits) + TopLeft.z;
+        Transform frame;
+        frame.rotation.e[0][0] = height;
+        frame.rotation.e[0][1] = 0.0f;
+        frame.rotation.e[0][2] = 0.0f;
+        frame.rotation.e[1][0] = 0.0f;
+        frame.rotation.e[1][1] = height;
+        frame.rotation.e[1][2] = 0.0f;
+        frame.rotation.e[2][0] = 0.0f;
+        frame.rotation.e[2][1] = 0.0f;
+        frame.rotation.e[2][2] = 1.0f;
+        frame.translation.x = 0.0f;
+        frame.translation.y = 0.0f;
+        frame.translation.z = BitCast<float>(MASTER_WIN_DEPTH_BIAS_BITS) + topLeft.z;
 
-        PageObject = CreatePage(PageData, &Frame, this);
-        return PageObject != nullptr;
+        m_PageObject = CreatePage(m_PageData, &frame, this);
+        return m_PageObject != nullptr;
     }
 
-    void MasterWin::Destroy()
+    void CMasterWin::Destroy()
     {
         // FUN_00591de0 (slot 10).
-        if (PageObject != nullptr)
+        if (m_PageObject != nullptr)
         {
-            delete PageObject;
-            PageObject = nullptr;
+            delete m_PageObject;
+            m_PageObject = nullptr;
         }
-        Flags = (unsigned char)(Flags & ~(kWin3DActive | kWin3DVisible));
-        for (Win3D* Child = ChildHead; Child != nullptr; Child = Child->NextSibling)
-            Child->Destroy();
+        m_Flags = (unsigned char)(m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+        for (CWin3D* child = childHead; child != nullptr; child = child->nextSibling)
+            child->Destroy();
         Win3DUnregister(this);
     }
 
-    unsigned MasterWin::GetCount()
+    unsigned CMasterWin::GetCount()
     {
         // LAB_00591c60
-        if (PageObject == nullptr)
+        if (m_PageObject == nullptr)
             return 0;
-        return PageObject->GetCount();
+        return m_PageObject->GetCount();
     }
 
-    char const* MasterWin::GetWidgetName(unsigned Index)
+    char const* CMasterWin::GetWidgetName(unsigned index)
     {
         // LAB_00591c70
-        if (PageObject == nullptr)
+        if (m_PageObject == nullptr)
             return nullptr;
-        return PageObject->GetWidgetName(Index);
+        return m_PageObject->GetWidgetName(index);
     }
 
-    Win3D* MasterWin::GetWidget(unsigned Index)
+    CWin3D* CMasterWin::GetWidget(unsigned index)
     {
         // LAB_00591c90
-        if (PageObject == nullptr)
+        if (m_PageObject == nullptr)
             return nullptr;
-        return PageObject->GetWidget(Index);
+        return m_PageObject->GetWidget(index);
     }
 
-    Win3D* MasterWin::FindWidget(char const* Name)
+    CWin3D* CMasterWin::FindWidget(char const* name)
     {
         // LAB_00591cb0
-        if (PageObject == nullptr)
+        if (m_PageObject == nullptr)
             return nullptr;
-        return PageObject->FindWidget(Name);
+        return m_PageObject->FindWidget(name);
     }
 }

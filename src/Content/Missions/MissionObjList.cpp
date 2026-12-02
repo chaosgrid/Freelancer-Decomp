@@ -1,4 +1,4 @@
-// Implementation of the [ObjList] directives declared in MissionObjList.h: the loader, the
+// Implementation of the [m_ObjList] directives declared in MissionObjList.h: the loader, the
 // factory, and Parse / Execute / Save of every directive class.
 //
 // Retail: Content.dll, TU40 (06f24670-06f28f60).
@@ -6,15 +6,15 @@
 #include "Missions/MissionObjList.h"
 
 #include "NPCs/ShipBase.h"
-#include "Core/ContentPlayerState.h"   // FindContentPlayerStateByShip, FContentPlayerShip
+#include "Core/ContentPlayerState.h"   // FindContentPlayerStateByShip, CContentPlayerShip
 #include "SpaceSupport/DockQueues.h"           // RemoveFromFormation (FUN_06f67090), SetDockEquipment
-#include "Encounters/Formations.h"           // FFormation, FindFormation
-#include "NPCs/NpcShip.h"              // FContentNpcShip, GNpcShipEvents
-#include "Core/ContentRef.h"            // TRefHandle (LoadObjList's local directive handle)
+#include "Encounters/Formations.h"           // Formation, FindFormation
+#include "NPCs/NpcShip.h"              // CContentNpcShip, g_NpcShipEvents
+#include "Core/ContentRef.h"            // RefHandle (LoadObjList's local directive handle)
 #include "Universe/SystemInfo.h"
 #include "Core/ContentStaticIds.h"     // TU40's 16 static-init thunks 06f24670-06f24850
 #include "Core/ContentInternal.h"      // SubtractVectors (FUN_06eeaee0)
-#include "common_facebehavior.h"   // kFaceKindObject / kFaceKindPoint
+#include "common_facebehavior.h"   // FACE_KIND_OBJECT / FACE_KIND_POINT
 #include "common_ini.h"
 #include "server_pub.h"
 #include "bit_cast.h"
@@ -23,85 +23,85 @@
 
 namespace
 {
-    // The ships in SystemInfo::SpaceObjs are NPC ships (added by TU43 and TU53, both after
+    // The ships in m_SystemInfo::m_SpaceObjs are NPC ships (added by TU43 and TU53, both after
     // FUN_06f336a0); TU40 reads their ship fields at raw offsets.
-    FContentNpcShip* AsNpcShip(FContentSpaceObj* Object)
+    CContentNpcShip* AsNpcShip(CContentSpaceObj* object)
     {
-        return static_cast<FContentNpcShip*>(Object);
+        return static_cast<CContentNpcShip*>(object);
     }
 
     // Inlined in every Execute (FUN_06eea860, FUN_06f73ac0 with ship +0x170).
-    unsigned int FindTargetId(FContentShipBase* Ship, TString<0x30> const* Name)
+    unsigned int FindTargetID(CContentShipBase* ship, FixedString<0x30> const* name)
     {
-        FSystemInfo* System = Ship->GetSystem();
-        if (System == nullptr)
+        CSystemInfo* system = ship->GetSystem();
+        if (system == nullptr)
             return 0;
-        return System->FindObjectIdByName(Name, Ship->ControllerId);
+        return system->FindObjectIDByName(name, ship->m_ControllerID);
     }
 
     // The inlined priority default (FUN_06f57c80).
-    void DefaultPriority(pub::AI::BaseOp* Op, FContentShipBase* Ship)
+    void DefaultPriority(pub::AI::CBaseOp* op, CContentShipBase* ship)
     {
-        if (Op->Priority == 0)
-            Op->Priority = (uint32_t)Ship->GetPriority();
+        if (op->m_Priority == 0)
+            op->m_Priority = (uint32_t)ship->GetPriority();
     }
 
     // The inlined mute before a goto / guide / follow (IsSpacePopShip = FUN_06f33e80,
     // IsCommMuted = FUN_06f33ff0, StartTimer = FUN_06f68630 on DAT_06fd1bd8; 10.0f is
     // DAT_06fb8e24).
-    void MuteNpcShip(FContentShipBase* Ship)
+    void MuteNpcShip(CContentShipBase* ship)
     {
-        if (!Ship->IsNpcShip())
+        if (!ship->IsNpcShip())
             return;
-        FContentNpcShip* NpcShip = static_cast<FContentNpcShip*>(Ship);
-        if (NpcShip->IsSpacePopShip())
+        CContentNpcShip* npcShip = static_cast<CContentNpcShip*>(ship);
+        if (npcShip->IsSpacePopShip())
             return;
-        if (NpcShip->IsCommMuted())
+        if (npcShip->IsCommMuted())
             return;
-        GNpcShipEvents.StartTimer(NpcShip, 10.0f);
+        g_NpcShipEvents.StartTimer(npcShip, 10.0f);
     }
 
     // The inlined SubmitState to the ship's formation mates (Avoidance and the zone
     // directives): every other object of the ship's system with the same +0x154 (none when
     // the ship's is -1).
-    void SubmitStateToFormation(FContentShipBase* Ship, pub::AI::BaseOp* Op)
+    void SubmitStateToFormation(CContentShipBase* ship, pub::AI::CBaseOp* op)
     {
-        FSystemInfo* System = Ship->GetSystem();
-        if (System == nullptr)
+        CSystemInfo* system = ship->GetSystem();
+        if (system == nullptr)
             return;
-        for (std::list<FContentSpaceObj*>::iterator It = System->SpaceObjs.begin();
-             It != System->SpaceObjs.end(); ++It)
+        for (std::list<CContentSpaceObj*>::iterator it = system->m_SpaceObjs.begin();
+             it != system->m_SpaceObjs.end(); ++it)
         {
-            FContentNpcShip* Other = AsNpcShip(*It);
-            if (Other->SpaceObjId == Ship->SpaceObjId)
+            CContentNpcShip* other = AsNpcShip(*it);
+            if (other->m_SpaceObjID == ship->m_SpaceObjID)
                 continue;
-            if (Ship->FormationId == GNoFormationId)
+            if (ship->m_FormationID == NO_FORMATION_ID)
                 continue;
-            if (Other->FormationId != Ship->FormationId)
+            if (other->m_FormationID != ship->m_FormationID)
                 continue;
-            pub::AI::SubmitState(Other->SpaceObjId, Op);
+            pub::AI::SubmitState(other->m_SpaceObjID, op);
         }
     }
 
-    // Value 0 of the goto keys: "goto" leaves both flags, "goto_no_cruise" sets bGotoNoCruise,
-    // "goto_cruise" bGotoCruise.
-    void ParseGotoKind(char const* Kind, uint8_t* NoCruise, uint8_t* Cruise)
+    // Value 0 of the goto keys: "goto" leaves both flags, "goto_no_cruise" sets m_GotoNoCruise,
+    // "goto_cruise" m_GotoCruise.
+    void ParseGotoKind(char const* kind, uint8_t* noCruise, uint8_t* cruise)
     {
-        if (_stricmp(Kind, "goto") == 0)
+        if (_stricmp(kind, "goto") == 0)
             return;
-        if (_stricmp(Kind, "goto_no_cruise") == 0)
+        if (_stricmp(kind, "goto_no_cruise") == 0)
         {
-            *NoCruise = 1;
+            *noCruise = 1;
             return;
         }
-        if (_stricmp(Kind, "goto_cruise") == 0)
-            *Cruise = 1;
+        if (_stricmp(kind, "goto_cruise") == 0)
+            *cruise = 1;
     }
 
-    void ClearName(TString<0x30>* Name)
+    void ClearName(FixedString<0x30>* name)
     {
-        Name->Length = 0;
-        Name->Data[0] = '\0';
+        name->length = 0;
+        name->data[0] = '\0';
     }
 }
 
@@ -111,51 +111,51 @@ namespace
 
 // FUN_06f24870. The base part is FUN_06f25050 in cases 3-6, 0xa-0x10 and 0x15, inline
 // elsewhere; the sizes are on the classes in the header.
-bool __cdecl CreateObjListDirective(int Type, FObjListDirective** Out)
+bool __cdecl CreateObjListDirective(int type, CObjListDirective** out)
 {
-    FObjListDirective* Directive = nullptr;
-    switch (Type)
+    CObjListDirective* directive = nullptr;
+    switch (type)
     {
-    case OBJLIST_AVOIDANCE: Directive = new FObjListAvoidance(); break;
-    case OBJLIST_DELAY: Directive = new FObjListDelay(); break;
-    case OBJLIST_IDLE: Directive = new FObjListIdle(); break;
-    case OBJLIST_GOTO_SHIP: Directive = new FObjListGotoShip(); break;
-    case OBJLIST_GOTO_SPLINE: Directive = new FObjListGotoSpline(); break;
-    case OBJLIST_GOTO_VEC: Directive = new FObjListGotoVec(); break;
-    case OBJLIST_TRAIL: Directive = new FObjListTrail(); break;
-    case OBJLIST_FOLLOW: Directive = new FObjListFollow(); break;
-    case OBJLIST_GUIDE: Directive = new FObjListGuide(); break;
-    case OBJLIST_GUIDE_SHIP: Directive = new FObjListGuideShip(); break;
-    case OBJLIST_FACE: Directive = new FObjListFace(); break;
-    case OBJLIST_SET_LIFE_TIME: Directive = new FObjListSetLifeTime(); break;
-    case OBJLIST_SET_PRIORITY: Directive = new FObjListSetPriority(); break;
-    case OBJLIST_STAY_IN_RANGE: Directive = new FObjListStayInRange(); break;
-    case OBJLIST_STAY_OUT_OF_RANGE: Directive = new FObjListStayOutOfRange(); break;
-    case OBJLIST_MAKE_NEW_FORMATION: Directive = new FObjListMakeNewFormation(); break;
-    case OBJLIST_FOLLOW_PLAYER: Directive = new FObjListFollowPlayer(); break;
-    case OBJLIST_BREAK_FORMATION: Directive = new FObjListBreakFormation(); break;
-    case OBJLIST_CANCEL_OBJECTIVE: Directive = new FObjListCancelObjective(); break;
-    case OBJLIST_DOCK: Directive = new FObjListDock(); break;
-    case OBJLIST_INSTANT_TRADELANE: Directive = new FObjListInstantTradelane(); break;
-    case OBJLIST_LAUNCH: Directive = new FObjListLaunch(); break;
-    case OBJLIST_WAIT_FOR_PLAYER_MANEUVER: Directive = new FObjListWaitForPlayerManeuver(); break;
-    case OBJLIST_TRACTOR_BEAM: Directive = new FObjListTractorBeam(); break;
+    case OBJLIST_AVOIDANCE: directive = new CObjListAvoidance(); break;
+    case OBJLIST_DELAY: directive = new CObjListDelay(); break;
+    case OBJLIST_IDLE: directive = new CObjListIdle(); break;
+    case OBJLIST_GOTO_SHIP: directive = new CObjListGotoShip(); break;
+    case OBJLIST_GOTO_SPLINE: directive = new CObjListGotoSpline(); break;
+    case OBJLIST_GOTO_VEC: directive = new CObjListGotoVec(); break;
+    case OBJLIST_TRAIL: directive = new CObjListTrail(); break;
+    case OBJLIST_FOLLOW: directive = new CObjListFollow(); break;
+    case OBJLIST_GUIDE: directive = new CObjListGuide(); break;
+    case OBJLIST_GUIDE_SHIP: directive = new CObjListGuideShip(); break;
+    case OBJLIST_FACE: directive = new CObjListFace(); break;
+    case OBJLIST_SET_LIFE_TIME: directive = new CObjListSetLifeTime(); break;
+    case OBJLIST_SET_PRIORITY: directive = new CObjListSetPriority(); break;
+    case OBJLIST_STAY_IN_RANGE: directive = new CObjListStayInRange(); break;
+    case OBJLIST_STAY_OUT_OF_RANGE: directive = new CObjListStayOutOfRange(); break;
+    case OBJLIST_MAKE_NEW_FORMATION: directive = new CObjListMakeNewFormation(); break;
+    case OBJLIST_FOLLOW_PLAYER: directive = new CObjListFollowPlayer(); break;
+    case OBJLIST_BREAK_FORMATION: directive = new CObjListBreakFormation(); break;
+    case OBJLIST_CANCEL_OBJECTIVE: directive = new CObjListCancelObjective(); break;
+    case OBJLIST_DOCK: directive = new CObjListDock(); break;
+    case OBJLIST_INSTANT_TRADELANE: directive = new CObjListInstantTradelane(); break;
+    case OBJLIST_LAUNCH: directive = new CObjListLaunch(); break;
+    case OBJLIST_WAIT_FOR_PLAYER_MANEUVER: directive = new CObjListWaitForPlayerManeuver(); break;
+    case OBJLIST_TRACTOR_BEAM: directive = new CObjListTractorBeam(); break;
     default: break;
     }
-    *Out = Directive;
-    return Directive != nullptr;
+    *out = directive;
+    return directive != nullptr;
 }
 
 namespace
 {
-    struct FObjListKey
+    struct ObjListKey
     {
-        char const* Key;
-        int Type;
+        char const* key;
+        int type;
     };
 
     // The is_value chain of FUN_06f25260, in retail order.
-    FObjListKey const GObjListKeys[] =
+    ObjListKey const g_ObjListKeys[] =
     {
         {"Avoidance", OBJLIST_AVOIDANCE},
         {"BreakFormation", OBJLIST_BREAK_FORMATION},
@@ -185,41 +185,41 @@ namespace
 
 // FUN_06f25260. "system" and unknown keys are skipped. Name is clamped to 0xff. The list
 // holds the one reference left once the creation reference is released.
-void __cdecl LoadObjList(INI_Reader* Reader, std::list<FObjListDirective*>* List,
-                         unsigned int* OutNickname)
+void __cdecl LoadObjList(INIReader* reader, std::list<CObjListDirective*>* list,
+                         unsigned int* outNickname)
 {
-    *OutNickname = CreateID("");
-    while (Reader->read_value())
+    *outNickname = CreateID("");
+    while (reader->ReadValue())
     {
-        if (Reader->is_value("nickname"))
+        if (reader->IsValue("nickname"))
         {
-            *OutNickname = CreateID(Reader->get_value_string());
+            *outNickname = CreateID(reader->GetValueString());
             continue;
         }
-        if (Reader->is_value("system"))
+        if (reader->IsValue("system"))
             continue;
 
-        int Type = -1;
-        for (int Index = 0; Index < (int)(sizeof(GObjListKeys) / sizeof(GObjListKeys[0]));
-             ++Index)
+        int type = -1;
+        for (int index = 0; index < (int)(sizeof(g_ObjListKeys) / sizeof(g_ObjListKeys[0]));
+             ++index)
         {
-            if (Reader->is_value(GObjListKeys[Index].Key))
+            if (reader->IsValue(g_ObjListKeys[index].key))
             {
-                Type = GObjListKeys[Index].Type;
+                type = g_ObjListKeys[index].type;
                 break;
             }
         }
-        if (Type < 0)
+        if (type < 0)
             continue;
 
         // The creation reference lives in a local handle (FUN_06f28e10); the list takes its
         // own reference.
-        TRefHandle<FObjListDirective> Directive;
-        CreateObjListDirective(Type, &Directive.Pointer);
-        Directive->Name = Reader->get_line_ptr();
-        Directive->Parse(Reader);
-        List->push_back(Directive);
-        Directive->AddRef();
+        RefHandle<CObjListDirective> directive;
+        CreateObjListDirective(type, &directive.pointer);
+        directive->m_Name = reader->GetLinePtr();
+        directive->Parse(reader);
+        list->push_back(directive);
+        directive->AddRef();
     }
 }
 
@@ -228,32 +228,32 @@ void __cdecl LoadObjList(INI_Reader* Reader, std::list<FObjListDirective*>* List
 // ---------------------------------------------------------------------------------------
 
 // FUN_06f25f60 (AdvanceDirective = FUN_06f57b00).
-bool FObjListAvoidance::Execute(FContentShipBase* Ship)
+bool CObjListAvoidance::Execute(CContentShipBase* ship)
 {
-    pub::AI::SubmitState(Ship->SpaceObjId, &Op);
-    SubmitStateToFormation(Ship, &Op);
-    Ship->AdvanceDirective();
+    pub::AI::SubmitState(ship->m_SpaceObjID, &m_Op);
+    SubmitStateToFormation(ship, &m_Op);
+    ship->AdvanceDirective();
     return true;
 }
 
 // FUN_06f25fe0.
-void FObjListAvoidance::Parse(INI_Reader* Reader)
+void CObjListAvoidance::Parse(INIReader* reader)
 {
-    Op.FlagId = 0;
-    Op.bValue = _stricmp(Reader->get_value_string(0), "true") == 0 ? 1 : 0;
+    m_Op.m_FlagID = 0;
+    m_Op.m_Value = _stricmp(reader->GetValueString(0), "true") == 0 ? 1 : 0;
 }
 
 // 06ea1450.
-int FObjListAvoidance::GetType()
+int CObjListAvoidance::GetType()
 {
     return OBJLIST_AVOIDANCE;
 }
 
 // FUN_06f26020.
-void FObjListAvoidance::SetAvoidance(bool bAvoid)
+void CObjListAvoidance::SetAvoidance(bool avoid)
 {
-    Op.FlagId = 0;
-    Op.bValue = bAvoid ? 1 : 0;
+    m_Op.m_FlagID = 0;
+    m_Op.m_Value = avoid ? 1 : 0;
 }
 
 // ---------------------------------------------------------------------------------------
@@ -261,39 +261,39 @@ void FObjListAvoidance::SetAvoidance(bool bAvoid)
 // ---------------------------------------------------------------------------------------
 
 // FUN_06f27900 (SubmitDirective = FUN_06f57c60).
-bool FObjListDelay::Execute(FContentShipBase* Ship)
+bool CObjListDelay::Execute(CContentShipBase* ship)
 {
-    DefaultPriority(&Op, Ship);
-    return Ship->SubmitDirective(&Op);
+    DefaultPriority(&m_Op, ship);
+    return ship->SubmitDirective(&m_Op);
 }
 
 // FUN_06f27950.
-void FObjListDelay::Parse(INI_Reader* Reader)
+void CObjListDelay::Parse(INIReader* reader)
 {
-    Op.DelaySeconds = Reader->get_value_float(0);
+    m_Op.m_DelaySeconds = reader->GetValueFloat(0);
 }
 
 // 06ee9e10.
-int FObjListDelay::GetType()
+int CObjListDelay::GetType()
 {
     return OBJLIST_DELAY;
 }
 
 // FUN_06f27940.
-void FObjListDelay::SetDelay(float Seconds)
+void CObjListDelay::SetDelay(float seconds)
 {
-    Op.DelaySeconds = Seconds;
+    m_Op.m_DelaySeconds = seconds;
 }
 
 // FUN_06f27900 (the Delay body, ICF-folded).
-bool FObjListIdle::Execute(FContentShipBase* Ship)
+bool CObjListIdle::Execute(CContentShipBase* ship)
 {
-    DefaultPriority(&Op, Ship);
-    return Ship->SubmitDirective(&Op);
+    DefaultPriority(&m_Op, ship);
+    return ship->SubmitDirective(&m_Op);
 }
 
 // 06ee9660.
-int FObjListIdle::GetType()
+int CObjListIdle::GetType()
 {
     return OBJLIST_IDLE;
 }
@@ -306,208 +306,208 @@ namespace
 {
     // FUN_06f263a0, the Execute of GotoSpline and GotoVec. An object name that does not
     // resolve finishes the directive.
-    bool ExecuteGotoToObject(FContentShipBase* Ship, pub::AI::DirectiveGotoOp* Op,
-                             TString<0x30> const* ObjectName)
+    bool ExecuteGotoToObject(CContentShipBase* ship, pub::AI::CDirectiveGotoOp* op,
+                             FixedString<0x30> const* objectName)
     {
-        if (ObjectName->Length != 0)
+        if (objectName->length != 0)
         {
-            unsigned int Id = FindTargetId(Ship, ObjectName);
-            Op->TetherObjectId = Id;
-            if ((Id & GIdValueMask) == 0)
+            unsigned int id = FindTargetID(ship, objectName);
+            op->m_TetherObjectID = id;
+            if ((id & ID_VALUE_MASK) == 0)
             {
-                Ship->AdvanceDirective();
+                ship->AdvanceDirective();
                 return true;
             }
         }
-        DefaultPriority(Op, Ship);
-        MuteNpcShip(Ship);
-        return Ship->SubmitDirective(Op);
+        DefaultPriority(op, ship);
+        MuteNpcShip(ship);
+        return ship->SubmitDirective(op);
     }
 }
 
 // Inlined in factory case 3.
-FObjListGotoShip::FObjListGotoShip()
+CObjListGotoShip::CObjListGotoShip()
 {
-    ClearName(&TargetName);
-    ClearName(&ObjectName);
+    ClearName(&m_TargetName);
+    ClearName(&m_ObjectName);
 }
 
 // FUN_06f26040. A name that does not resolve finishes the directive.
-bool FObjListGotoShip::Execute(FContentShipBase* Ship)
+bool CObjListGotoShip::Execute(CContentShipBase* ship)
 {
-    if (TargetName.Length != 0)
+    if (m_TargetName.length != 0)
     {
-        unsigned int Id = FindTargetId(Ship, &TargetName);
-        Op.TargetId = (int32_t)Id;
-        if ((Id & GIdValueMask) == 0)
+        unsigned int id = FindTargetID(ship, &m_TargetName);
+        m_Op.m_TargetID = (int32_t)id;
+        if ((id & ID_VALUE_MASK) == 0)
         {
-            Ship->AdvanceDirective();
+            ship->AdvanceDirective();
             return true;
         }
     }
-    if (ObjectName.Length != 0)
+    if (m_ObjectName.length != 0)
     {
-        unsigned int Id = FindTargetId(Ship, &ObjectName);
-        Op.TetherObjectId = Id;
-        if ((Id & GIdValueMask) == 0)
+        unsigned int id = FindTargetID(ship, &m_ObjectName);
+        m_Op.m_TetherObjectID = id;
+        if ((id & ID_VALUE_MASK) == 0)
         {
-            Ship->AdvanceDirective();
+            ship->AdvanceDirective();
             return true;
         }
     }
-    DefaultPriority(&Op, Ship);
-    MuteNpcShip(Ship);
-    return Ship->SubmitDirective(&Op);
+    DefaultPriority(&m_Op, ship);
+    MuteNpcShip(ship);
+    return ship->SubmitDirective(&m_Op);
 }
 
 // FUN_06f26190.
-void FObjListGotoShip::Parse(INI_Reader* Reader)
+void CObjListGotoShip::Parse(INIReader* reader)
 {
-    bNoFailOnTimeout = 1;
-    ParseGotoKind(Reader->get_value_string(0), &Op.bGotoNoCruise, &Op.bGotoCruise);
-    Op.GotoKind = kGotoKindObject;
-    TargetName = Reader->get_value_string(1);
-    Op.ArrivalRange = Reader->get_value_float(2);
-    Op.bFlyThrough = _stricmp(Reader->get_value_string(3), "true") == 0 ? 1 : 0;
-    if (!Reader->is_value_empty(4))
-        Op.MaxSpeed = (float)Reader->get_value_int(4);
-    if (Reader->is_value_empty(5))
+    m_NoFailOnTimeout = 1;
+    ParseGotoKind(reader->GetValueString(0), &m_Op.m_GotoNoCruise, &m_Op.m_GotoCruise);
+    m_Op.m_GotoKind = GOTO_KIND_OBJECT;
+    m_TargetName = reader->GetValueString(1);
+    m_Op.m_ArrivalRange = reader->GetValueFloat(2);
+    m_Op.m_FlyThrough = _stricmp(reader->GetValueString(3), "true") == 0 ? 1 : 0;
+    if (!reader->IsValueEmpty(4))
+        m_Op.m_MaxSpeed = (float)reader->GetValueInt(4);
+    if (reader->IsValueEmpty(5))
         return;
-    ObjectName = Reader->get_value_string(5);
-    Op.TetherNearRange = (float)Reader->get_value_int(6);
-    Op.TetherFarRange = (float)Reader->get_value_int(7);
-    if (!Reader->is_value_empty(8))
-        Op.TetherCruiseRatio = BitCast<uint32_t>((float)Reader->get_value_float(8));
-    if (!Reader->is_value_empty(9))
-        bNoFailOnTimeout = Reader->get_value_int(9);
+    m_ObjectName = reader->GetValueString(5);
+    m_Op.m_TetherNearRange = (float)reader->GetValueInt(6);
+    m_Op.m_TetherFarRange = (float)reader->GetValueInt(7);
+    if (!reader->IsValueEmpty(8))
+        m_Op.m_TetherCruiseRatio = BitCast<uint32_t>((float)reader->GetValueFloat(8));
+    if (!reader->IsValueEmpty(9))
+        m_NoFailOnTimeout = reader->GetValueInt(9);
 }
 
 // 06f5e540.
-int FObjListGotoShip::GetType()
+int CObjListGotoShip::GetType()
 {
     return OBJLIST_GOTO_SHIP;
 }
 
 // FUN_06f26150.
-void FObjListGotoShip::SetTarget(unsigned int const* TargetId, float Range, float Param3)
+void CObjListGotoShip::SetTarget(unsigned int const* targetID, float range, float param3)
 {
-    Op.GotoKind = kGotoKindObject;
-    Op.TargetId = (int32_t)(*TargetId);
-    Op.bFlyThrough = 0;
-    Op.ArrivalRange = Range;
-    Op.MaxSpeed = Param3;
+    m_Op.m_GotoKind = GOTO_KIND_OBJECT;
+    m_Op.m_TargetID = (int32_t)(*targetID);
+    m_Op.m_FlyThrough = 0;
+    m_Op.m_ArrivalRange = range;
+    m_Op.m_MaxSpeed = param3;
 }
 
 // Inlined in factory case 4.
-FObjListGotoSpline::FObjListGotoSpline()
+CObjListGotoSpline::CObjListGotoSpline()
 {
-    ClearName(&ObjectName);
+    ClearName(&m_ObjectName);
 }
 
-bool FObjListGotoSpline::Execute(FContentShipBase* Ship)
+bool CObjListGotoSpline::Execute(CContentShipBase* ship)
 {
-    return ExecuteGotoToObject(Ship, &Op, &ObjectName);
+    return ExecuteGotoToObject(ship, &m_Op, &m_ObjectName);
 }
 
-// FUN_06f26e60. GotoKind = 2 (a spline); the four points come in the
+// FUN_06f26e60. m_GotoKind = 2 (a spline); the four points come in the
 // value order 2, 0, 1, 3 (values 1-3 -> +0x144, 4-6 -> +0x12c, 7-9 -> +0x138, 10-12 ->
-// +0x150); ArrivalRange is a float here.
-void FObjListGotoSpline::Parse(INI_Reader* Reader)
+// +0x150); m_ArrivalRange is a float here.
+void CObjListGotoSpline::Parse(INIReader* reader)
 {
-    bNoFailOnTimeout = 1;
-    ParseGotoKind(Reader->get_value_string(0), &Op.bGotoNoCruise, &Op.bGotoCruise);
-    Op.GotoKind = kGotoKindSpline;
+    m_NoFailOnTimeout = 1;
+    ParseGotoKind(reader->GetValueString(0), &m_Op.m_GotoNoCruise, &m_Op.m_GotoCruise);
+    m_Op.m_GotoKind = GOTO_KIND_SPLINE;
 
-    // DirectiveGotoOp declares the spline points and TetherCruiseRatio as integers; the
+    // DirectiveGotoOp declares the spline points and m_TetherCruiseRatio as integers; the
     // float's bits are stored.
-    Op.SplineP0X = BitCast<uint32_t>((float)Reader->get_value_float(1));
-    Op.SplineP0Y = BitCast<uint32_t>((float)Reader->get_value_float(2));
-    Op.SplineP0Z = BitCast<uint32_t>((float)Reader->get_value_float(3));
-    Op.SplineP1X = BitCast<uint32_t>((float)Reader->get_value_float(4));
-    Op.SplineP1Y = BitCast<uint32_t>((float)Reader->get_value_float(5));
-    Op.SplineP1Z = BitCast<uint32_t>((float)Reader->get_value_float(6));
-    Op.SplineP2X = BitCast<uint32_t>((float)Reader->get_value_float(7));
-    Op.SplineP2Y = BitCast<uint32_t>((float)Reader->get_value_float(8));
-    Op.SplineP2Z = BitCast<uint32_t>((float)Reader->get_value_float(9));
-    Op.SplineP3X = BitCast<uint32_t>((float)Reader->get_value_float(10));
-    Op.SplineP3Y = BitCast<uint32_t>((float)Reader->get_value_float(11));
-    Op.SplineP3Z = BitCast<uint32_t>((float)Reader->get_value_float(12));
+    m_Op.m_SplineP0X = BitCast<uint32_t>((float)reader->GetValueFloat(1));
+    m_Op.m_SplineP0Y = BitCast<uint32_t>((float)reader->GetValueFloat(2));
+    m_Op.m_SplineP0Z = BitCast<uint32_t>((float)reader->GetValueFloat(3));
+    m_Op.m_SplineP1X = BitCast<uint32_t>((float)reader->GetValueFloat(4));
+    m_Op.m_SplineP1Y = BitCast<uint32_t>((float)reader->GetValueFloat(5));
+    m_Op.m_SplineP1Z = BitCast<uint32_t>((float)reader->GetValueFloat(6));
+    m_Op.m_SplineP2X = BitCast<uint32_t>((float)reader->GetValueFloat(7));
+    m_Op.m_SplineP2Y = BitCast<uint32_t>((float)reader->GetValueFloat(8));
+    m_Op.m_SplineP2Z = BitCast<uint32_t>((float)reader->GetValueFloat(9));
+    m_Op.m_SplineP3X = BitCast<uint32_t>((float)reader->GetValueFloat(10));
+    m_Op.m_SplineP3Y = BitCast<uint32_t>((float)reader->GetValueFloat(11));
+    m_Op.m_SplineP3Z = BitCast<uint32_t>((float)reader->GetValueFloat(12));
 
-    Op.ArrivalRange = Reader->get_value_float(13);
-    Op.bFlyThrough = Reader->get_value_bool(14) ? 1 : 0;
-    if (!Reader->is_value_empty(15))
-        Op.MaxSpeed = (float)Reader->get_value_int(15);
-    if (Reader->is_value_empty(16))
+    m_Op.m_ArrivalRange = reader->GetValueFloat(13);
+    m_Op.m_FlyThrough = reader->GetValueBool(14) ? 1 : 0;
+    if (!reader->IsValueEmpty(15))
+        m_Op.m_MaxSpeed = (float)reader->GetValueInt(15);
+    if (reader->IsValueEmpty(16))
         return;
-    ObjectName = Reader->get_value_string(16);
-    Op.TetherNearRange = (float)Reader->get_value_int(17);
-    Op.TetherFarRange = (float)Reader->get_value_int(18);
-    if (!Reader->is_value_empty(19))
-        Op.TetherCruiseRatio = BitCast<uint32_t>((float)Reader->get_value_float(19));
-    if (!Reader->is_value_empty(20))
-        bNoFailOnTimeout = Reader->get_value_int(20);
+    m_ObjectName = reader->GetValueString(16);
+    m_Op.m_TetherNearRange = (float)reader->GetValueInt(17);
+    m_Op.m_TetherFarRange = (float)reader->GetValueInt(18);
+    if (!reader->IsValueEmpty(19))
+        m_Op.m_TetherCruiseRatio = BitCast<uint32_t>((float)reader->GetValueFloat(19));
+    if (!reader->IsValueEmpty(20))
+        m_NoFailOnTimeout = reader->GetValueInt(20);
 }
 
 // 06f25080.
-int FObjListGotoSpline::GetType()
+int CObjListGotoSpline::GetType()
 {
     return OBJLIST_GOTO_SPLINE;
 }
 
 // Inlined in factory case 5.
-FObjListGotoVec::FObjListGotoVec()
+CObjListGotoVec::CObjListGotoVec()
 {
-    ClearName(&ObjectName);
+    ClearName(&m_ObjectName);
 }
 
-bool FObjListGotoVec::Execute(FContentShipBase* Ship)
+bool CObjListGotoVec::Execute(CContentShipBase* ship)
 {
-    return ExecuteGotoToObject(Ship, &Op, &ObjectName);
+    return ExecuteGotoToObject(ship, &m_Op, &m_ObjectName);
 }
 
-// FUN_06f264d0. GotoKind = 1 (a point); the point and ArrivalRange are read as ints.
-void FObjListGotoVec::Parse(INI_Reader* Reader)
+// FUN_06f264d0. m_GotoKind = 1 (a point); the point and m_ArrivalRange are read as ints.
+void CObjListGotoVec::Parse(INIReader* reader)
 {
-    bNoFailOnTimeout = 1;
-    ParseGotoKind(Reader->get_value_string(0), &Op.bGotoNoCruise, &Op.bGotoCruise);
-    Op.GotoKind = kGotoKindPoint;
-    Op.Destination = {(float)Reader->get_value_int(1),
-                      (float)Reader->get_value_int(2),
-                      (float)Reader->get_value_int(3)};
-    Op.ArrivalRange = (float)Reader->get_value_int(4);
-    Op.bFlyThrough = Reader->get_value_bool(5) ? 1 : 0;
-    if (!Reader->is_value_empty(6))
-        Op.MaxSpeed = (float)Reader->get_value_int(6);
-    if (Reader->is_value_empty(7))
+    m_NoFailOnTimeout = 1;
+    ParseGotoKind(reader->GetValueString(0), &m_Op.m_GotoNoCruise, &m_Op.m_GotoCruise);
+    m_Op.m_GotoKind = GOTO_KIND_POINT;
+    m_Op.m_Destination = {(float)reader->GetValueInt(1),
+                      (float)reader->GetValueInt(2),
+                      (float)reader->GetValueInt(3)};
+    m_Op.m_ArrivalRange = (float)reader->GetValueInt(4);
+    m_Op.m_FlyThrough = reader->GetValueBool(5) ? 1 : 0;
+    if (!reader->IsValueEmpty(6))
+        m_Op.m_MaxSpeed = (float)reader->GetValueInt(6);
+    if (reader->IsValueEmpty(7))
         return;
-    ObjectName = Reader->get_value_string(7);
-    Op.TetherNearRange = (float)Reader->get_value_int(8);
-    Op.TetherFarRange = (float)Reader->get_value_int(9);
-    if (!Reader->is_value_empty(10))
-        Op.TetherCruiseRatio = BitCast<uint32_t>((float)Reader->get_value_float(10));
-    if (!Reader->is_value_empty(11))
-        bNoFailOnTimeout = Reader->get_value_int(11);
+    m_ObjectName = reader->GetValueString(7);
+    m_Op.m_TetherNearRange = (float)reader->GetValueInt(8);
+    m_Op.m_TetherFarRange = (float)reader->GetValueInt(9);
+    if (!reader->IsValueEmpty(10))
+        m_Op.m_TetherCruiseRatio = BitCast<uint32_t>((float)reader->GetValueFloat(10));
+    if (!reader->IsValueEmpty(11))
+        m_NoFailOnTimeout = reader->GetValueInt(11);
 }
 
 // 06ee99a0.
-int FObjListGotoVec::GetType()
+int CObjListGotoVec::GetType()
 {
     return OBJLIST_GOTO_VEC;
 }
 
 // FUN_06f26460.
-void FObjListGotoVec::SetDestination(Vector const* Destination, float Range, float MaxSpeed,
-                                     unsigned int ObjectId, bool bNoCruise, bool bCruise)
+void CObjListGotoVec::SetDestination(Vector const* destination, float range, float maxSpeed,
+                                     unsigned int objectID, bool noCruise, bool cruise)
 {
-    Op.GotoKind = kGotoKindPoint;
-    Op.Destination = *Destination;
-    Op.ArrivalRange = Range;
-    Op.MaxSpeed = MaxSpeed;
-    Op.bFlyThrough = 0;
-    Op.bGotoCruise = bCruise ? 1 : 0;
-    if ((ObjectId & GIdValueMask) != 0)
-        Op.TetherObjectId = ObjectId;
-    Op.bGotoNoCruise = bNoCruise ? 1 : 0;
+    m_Op.m_GotoKind = GOTO_KIND_POINT;
+    m_Op.m_Destination = *destination;
+    m_Op.m_ArrivalRange = range;
+    m_Op.m_MaxSpeed = maxSpeed;
+    m_Op.m_FlyThrough = 0;
+    m_Op.m_GotoCruise = cruise ? 1 : 0;
+    if ((objectID & ID_VALUE_MASK) != 0)
+        m_Op.m_TetherObjectID = objectID;
+    m_Op.m_GotoNoCruise = noCruise ? 1 : 0;
 }
 
 // ---------------------------------------------------------------------------------------
@@ -515,94 +515,94 @@ void FObjListGotoVec::SetDestination(Vector const* Destination, float Range, flo
 // ---------------------------------------------------------------------------------------
 
 // Inlined in factory case 6.
-FObjListTrail::FObjListTrail()
+CObjListTrail::CObjListTrail()
 {
-    ClearName(&TargetName);
+    ClearName(&m_TargetName);
 }
 
 // LAB_06f27520. Retail calls vtbl +4 (IsNpcShip) and drops the result. A name that does not
 // resolve finishes the directive.
-bool FObjListTrail::Execute(FContentShipBase* Ship)
+bool CObjListTrail::Execute(CContentShipBase* ship)
 {
-    Ship->IsNpcShip();
-    if (TargetName.Length != 0)
+    ship->IsNpcShip();
+    if (m_TargetName.length != 0)
     {
-        unsigned int Id = FindTargetId(Ship, &TargetName);
-        Op.TargetId = Id;
-        if ((Id & GIdValueMask) == 0)
+        unsigned int id = FindTargetID(ship, &m_TargetName);
+        m_Op.m_TargetID = id;
+        if ((id & ID_VALUE_MASK) == 0)
         {
-            Ship->AdvanceDirective();
+            ship->AdvanceDirective();
             return true;
         }
     }
-    DefaultPriority(&Op, Ship);
-    return Ship->SubmitDirective(&Op);
+    DefaultPriority(&m_Op, ship);
+    return ship->SubmitDirective(&m_Op);
 }
 
 // FUN_06f275d0.
-void FObjListTrail::Parse(INI_Reader* Reader)
+void CObjListTrail::Parse(INIReader* reader)
 {
-    TargetName = Reader->get_value_string(0);
-    Op.TrailDistance = (float)Reader->get_value_int(1);
+    m_TargetName = reader->GetValueString(0);
+    m_Op.m_TrailDistance = (float)reader->GetValueInt(1);
 }
 
 // 06f250c0.
-int FObjListTrail::GetType()
+int CObjListTrail::GetType()
 {
     return OBJLIST_TRAIL;
 }
 
 // FUN_06f275b0.
-void FObjListTrail::SetTarget(unsigned int const* TargetId, float Distance)
+void CObjListTrail::SetTarget(unsigned int const* targetID, float distance)
 {
-    Op.TargetId = *TargetId;
-    Op.TrailDistance = Distance;
+    m_Op.m_TargetID = *targetID;
+    m_Op.m_TrailDistance = distance;
 }
 
 // Inlined in factory case 7.
-FObjListFollow::FObjListFollow()
+CObjListFollow::CObjListFollow()
 {
-    ClearName(&TargetName);
+    ClearName(&m_TargetName);
 }
 
 // LAB_06f27340. A name that does not resolve finishes the directive.
-bool FObjListFollow::Execute(FContentShipBase* Ship)
+bool CObjListFollow::Execute(CContentShipBase* ship)
 {
-    if (TargetName.Length != 0)
+    if (m_TargetName.length != 0)
     {
-        unsigned int Id = FindTargetId(Ship, &TargetName);
-        Op.TargetId = Id;
-        if ((Id & GIdValueMask) == 0)
+        unsigned int id = FindTargetID(ship, &m_TargetName);
+        m_Op.m_TargetID = id;
+        if ((id & ID_VALUE_MASK) == 0)
         {
-            Ship->AdvanceDirective();
+            ship->AdvanceDirective();
             return true;
         }
     }
-    DefaultPriority(&Op, Ship);
-    MuteNpcShip(Ship);
-    return Ship->SubmitDirective(&Op);
+    DefaultPriority(&m_Op, ship);
+    MuteNpcShip(ship);
+    return ship->SubmitDirective(&m_Op);
 }
 
-// FUN_06f27400. FollowDistance is read as an int; exactly -1.0 becomes 2500.0 (DAT_06fb8e2c).
-void FObjListFollow::Parse(INI_Reader* Reader)
+// FUN_06f27400. m_FollowDistance is read as an int; exactly -1.0 becomes 2500.0 (DAT_06fb8e2c).
+void CObjListFollow::Parse(INIReader* reader)
 {
-    bNoFailOnTimeout = 1;
-    TargetName = Reader->get_value_string(0);
-    Op.FollowDistance = (float)Reader->get_value_int(1);
-    if (Op.FollowDistance == -1.0f)
-        Op.FollowDistance = 2500.0f;
-    if (!Reader->is_value_empty(2))
+    m_NoFailOnTimeout = 1;
+    m_TargetName = reader->GetValueString(0);
+    m_Op.m_FollowDistance = (float)reader->GetValueInt(1);
+    if (m_Op.m_FollowDistance == -1.0f)
+        m_Op.m_FollowDistance = 2500.0f;
+    if (!reader->IsValueEmpty(2))
     {
-        Op.FollowOffsetX = (float)Reader->get_value_int(2);
-        Op.FollowOffsetY = (float)Reader->get_value_int(3);
-        Op.FollowOffsetZ = (float)Reader->get_value_int(4);
+        m_Op.m_FollowOffsetX = (float)reader->GetValueInt(2);
+        m_Op.m_FollowOffsetY = (float)reader->GetValueInt(3);
+        m_Op.m_FollowOffsetZ = (float)reader->GetValueInt(4);
     }
-    if (!Reader->is_value_empty(5))
-        Op.EngageRange = (float)Reader->get_value_int(5);
+    if (!reader->IsValueEmpty(5))
+        m_Op.m_EngageRange = (float)reader->GetValueInt(5);
 }
 
 // 06f250d0.
-int FObjListFollow::GetType()
+int CObjListFollow::GetType()
 {
     return OBJLIST_FOLLOW;
 }
@@ -612,163 +612,163 @@ int FObjListFollow::GetType()
 // ---------------------------------------------------------------------------------------
 
 // Inlined in factory case 8.
-FObjListGuide::FObjListGuide()
+CObjListGuide::CObjListGuide()
 {
-    ClearName(&TargetName);
+    ClearName(&m_TargetName);
 }
 
 // LAB_06f266a0. Retail calls vtbl +4 and drops the result. A name that does not resolve
 // finishes the directive.
-bool FObjListGuide::Execute(FContentShipBase* Ship)
+bool CObjListGuide::Execute(CContentShipBase* ship)
 {
-    Ship->IsNpcShip();
-    if (TargetName.Length != 0)
+    ship->IsNpcShip();
+    if (m_TargetName.length != 0)
     {
-        unsigned int Id = FindTargetId(Ship, &TargetName);
-        Op.GotoParams.TetherObjectId = Id;
-        if ((Id & GIdValueMask) == 0)
+        unsigned int id = FindTargetID(ship, &m_TargetName);
+        m_Op.m_GotoParams.m_TetherObjectID = id;
+        if ((id & ID_VALUE_MASK) == 0)
         {
-            Ship->AdvanceDirective();
+            ship->AdvanceDirective();
             return true;
         }
     }
-    Op.FollowParams.TargetId = Op.GotoParams.TetherObjectId;
-    DefaultPriority(&Op, Ship);
-    MuteNpcShip(Ship);
-    return Ship->SubmitDirective(&Op);
+    m_Op.m_FollowParams.m_TargetID = m_Op.m_GotoParams.m_TetherObjectID;
+    DefaultPriority(&m_Op, ship);
+    MuteNpcShip(ship);
+    return ship->SubmitDirective(&m_Op);
 }
 
 // FUN_06f26810.
-void FObjListGuide::Parse(INI_Reader* Reader)
+void CObjListGuide::Parse(INIReader* reader)
 {
-    bNoFailOnTimeout = 1;
-    TargetName = Reader->get_value_string(0);
-    Op.FollowParams.FollowOffsetX = (float)Reader->get_value_int(1);
-    Op.FollowParams.FollowOffsetY = (float)Reader->get_value_int(2);
-    Op.FollowParams.FollowOffsetZ = (float)Reader->get_value_int(3);
-    Op.GotoParams.GotoKind = kGotoKindPoint;
-    ParseGotoKind(Reader->get_value_string(4), &Op.GotoParams.bGotoNoCruise, &Op.GotoParams.bGotoCruise);
-    Op.GotoParams.Destination = {(float)Reader->get_value_int(5),
-                                 (float)Reader->get_value_int(6),
-                                 (float)Reader->get_value_int(7)};
-    Op.GotoParams.ArrivalRange = (float)Reader->get_value_int(8);
-    Op.GotoParams.bFlyThrough = Reader->get_value_bool(9) ? 1 : 0;
-    Op.GotoParams.MaxSpeed = (float)Reader->get_value_int(10);
-    Op.GotoParams.TetherNearRange = (float)Reader->get_value_int(11);
-    Op.GotoParams.TetherFarRange = (float)Reader->get_value_int(12);
-    if (!Reader->is_value_empty(13))
-        Op.bStartFollowing = Reader->get_value_bool(13) ? 1 : 0;
-    if (!Reader->is_value_empty(14))
-        Op.Field_AC = Reader->get_value_int(14);
-    if (!Reader->is_value_empty(15))
-        Op.SampleInterval = Reader->get_value_float(15);
-    if (!Reader->is_value_empty(16))
-        Op.ProgressHighThreshold = Reader->get_value_float(16);
-    if (!Reader->is_value_empty(17))
-        Op.ProgressLowThreshold = Reader->get_value_float(17);
-    if (!Reader->is_value_empty(18))
-        Op.CourseAngleThreshold = Reader->get_value_float(18);
-    if (!Reader->is_value_empty(19))
-        bNoFailOnTimeout = Reader->get_value_int(19);
+    m_NoFailOnTimeout = 1;
+    m_TargetName = reader->GetValueString(0);
+    m_Op.m_FollowParams.m_FollowOffsetX = (float)reader->GetValueInt(1);
+    m_Op.m_FollowParams.m_FollowOffsetY = (float)reader->GetValueInt(2);
+    m_Op.m_FollowParams.m_FollowOffsetZ = (float)reader->GetValueInt(3);
+    m_Op.m_GotoParams.m_GotoKind = GOTO_KIND_POINT;
+    ParseGotoKind(reader->GetValueString(4), &m_Op.m_GotoParams.m_GotoNoCruise, &m_Op.m_GotoParams.m_GotoCruise);
+    m_Op.m_GotoParams.m_Destination = {(float)reader->GetValueInt(5),
+                                 (float)reader->GetValueInt(6),
+                                 (float)reader->GetValueInt(7)};
+    m_Op.m_GotoParams.m_ArrivalRange = (float)reader->GetValueInt(8);
+    m_Op.m_GotoParams.m_FlyThrough = reader->GetValueBool(9) ? 1 : 0;
+    m_Op.m_GotoParams.m_MaxSpeed = (float)reader->GetValueInt(10);
+    m_Op.m_GotoParams.m_TetherNearRange = (float)reader->GetValueInt(11);
+    m_Op.m_GotoParams.m_TetherFarRange = (float)reader->GetValueInt(12);
+    if (!reader->IsValueEmpty(13))
+        m_Op.m_StartFollowing = reader->GetValueBool(13) ? 1 : 0;
+    if (!reader->IsValueEmpty(14))
+        m_Op.m_FieldAC = reader->GetValueInt(14);
+    if (!reader->IsValueEmpty(15))
+        m_Op.m_SampleInterval = reader->GetValueFloat(15);
+    if (!reader->IsValueEmpty(16))
+        m_Op.m_ProgressHighThreshold = reader->GetValueFloat(16);
+    if (!reader->IsValueEmpty(17))
+        m_Op.m_ProgressLowThreshold = reader->GetValueFloat(17);
+    if (!reader->IsValueEmpty(18))
+        m_Op.m_CourseAngleThreshold = reader->GetValueFloat(18);
+    if (!reader->IsValueEmpty(19))
+        m_NoFailOnTimeout = reader->GetValueInt(19);
 }
 
 // 06ee99a0.
-int FObjListGuide::GetType()
+int CObjListGuide::GetType()
 {
     return OBJLIST_GOTO_VEC;
 }
 
 // FUN_06f26770.
-void FObjListGuide::SetGuide(unsigned int const* TargetId, Vector const* FollowOffset,
-                             Vector const* Destination, float Range, bool bNoCruise,
-                             bool bCruise, bool bStartFollowing, bool bFlyThrough)
+void CObjListGuide::SetGuide(unsigned int const* targetID, Vector const* followOffset,
+                             Vector const* destination, float range, bool noCruise,
+                             bool cruise, bool startFollowing, bool flyThrough)
 {
-    Op.GotoParams.GotoKind = kGotoKindPoint;
-    Op.GotoParams.Destination = *Destination;
-    Op.GotoParams.bFlyThrough = bFlyThrough ? 1 : 0;
-    Op.GotoParams.ArrivalRange = Range;
-    Op.GotoParams.TetherObjectId = *TargetId;
-    Op.GotoParams.bGotoNoCruise = bNoCruise ? 1 : 0;
-    Op.GotoParams.bGotoCruise = bCruise ? 1 : 0;
-    Op.GotoParams.TetherNearRange = 200.0f;
-    Op.GotoParams.TetherFarRange = 500.0f;
-    Op.FollowParams.TargetId = *TargetId;
-    Op.FollowParams.FollowOffsetX = FollowOffset->x;
-    Op.FollowParams.FollowOffsetY = FollowOffset->y;
-    Op.FollowParams.FollowOffsetZ = FollowOffset->z;
-    Op.bStartFollowing = bStartFollowing ? 1 : 0;
+    m_Op.m_GotoParams.m_GotoKind = GOTO_KIND_POINT;
+    m_Op.m_GotoParams.m_Destination = *destination;
+    m_Op.m_GotoParams.m_FlyThrough = flyThrough ? 1 : 0;
+    m_Op.m_GotoParams.m_ArrivalRange = range;
+    m_Op.m_GotoParams.m_TetherObjectID = *targetID;
+    m_Op.m_GotoParams.m_GotoNoCruise = noCruise ? 1 : 0;
+    m_Op.m_GotoParams.m_GotoCruise = cruise ? 1 : 0;
+    m_Op.m_GotoParams.m_TetherNearRange = 200.0f;
+    m_Op.m_GotoParams.m_TetherFarRange = 500.0f;
+    m_Op.m_FollowParams.m_TargetID = *targetID;
+    m_Op.m_FollowParams.m_FollowOffsetX = followOffset->x;
+    m_Op.m_FollowParams.m_FollowOffsetY = followOffset->y;
+    m_Op.m_FollowParams.m_FollowOffsetZ = followOffset->z;
+    m_Op.m_StartFollowing = startFollowing ? 1 : 0;
 }
 
 // Inlined in factory case 9.
-FObjListGuideShip::FObjListGuideShip()
+CObjListGuideShip::CObjListGuideShip()
 {
-    ClearName(&ObjectName);
-    ClearName(&TargetName);
+    ClearName(&m_ObjectName);
+    ClearName(&m_TargetName);
 }
 
 // LAB_06f26a90. Retail calls vtbl +4 and drops the result. No Length test here: an empty name
 // resolves to 0 and finishes the directive. The GetLocation result is never read.
-bool FObjListGuideShip::Execute(FContentShipBase* Ship)
+bool CObjListGuideShip::Execute(CContentShipBase* ship)
 {
-    Ship->IsNpcShip();
-    unsigned int TargetId = FindTargetId(Ship, &TargetName);
-    Op.GotoParams.TetherObjectId = TargetId;
-    if ((TargetId & GIdValueMask) == 0)
+    ship->IsNpcShip();
+    unsigned int targetID = FindTargetID(ship, &m_TargetName);
+    m_Op.m_GotoParams.m_TetherObjectID = targetID;
+    if ((targetID & ID_VALUE_MASK) == 0)
     {
-        Ship->AdvanceDirective();
+        ship->AdvanceDirective();
         return true;
     }
-    unsigned int ObjectId = FindTargetId(Ship, &ObjectName);
-    Op.GotoParams.TargetId = (int32_t)ObjectId;
-    if ((ObjectId & GIdValueMask) == 0)
+    unsigned int objectID = FindTargetID(ship, &m_ObjectName);
+    m_Op.m_GotoParams.m_TargetID = (int32_t)objectID;
+    if ((objectID & ID_VALUE_MASK) == 0)
     {
-        Ship->AdvanceDirective();
+        ship->AdvanceDirective();
         return true;
     }
-    Op.FollowParams.TargetId = Op.GotoParams.TetherObjectId;
-    DefaultPriority(&Op, Ship);
-    Vector Position;
-    Matrix Orientation;
-    pub::SpaceObj::GetLocation((unsigned int)Op.GotoParams.TargetId, Position,
-                               Orientation);
-    MuteNpcShip(Ship);
-    return Ship->SubmitDirective(&Op);
+    m_Op.m_FollowParams.m_TargetID = m_Op.m_GotoParams.m_TetherObjectID;
+    DefaultPriority(&m_Op, ship);
+    Vector position;
+    Matrix orientation;
+    pub::SpaceObj::GetLocation((unsigned int)m_Op.m_GotoParams.m_TargetID, position,
+                               orientation);
+    MuteNpcShip(ship);
+    return ship->SubmitDirective(&m_Op);
 }
 
-// FUN_06f26bb0. GotoKind = 0 (the goto target is an object).
-void FObjListGuideShip::Parse(INI_Reader* Reader)
+// FUN_06f26bb0. m_GotoKind = 0 (the goto target is an object).
+void CObjListGuideShip::Parse(INIReader* reader)
 {
-    bNoFailOnTimeout = 1;
-    TargetName = Reader->get_value_string(0);
-    Op.FollowParams.FollowOffsetX = (float)Reader->get_value_int(1);
-    Op.FollowParams.FollowOffsetY = (float)Reader->get_value_int(2);
-    Op.FollowParams.FollowOffsetZ = (float)Reader->get_value_int(3);
-    Op.GotoParams.GotoKind = kGotoKindObject;
-    ParseGotoKind(Reader->get_value_string(4), &Op.GotoParams.bGotoNoCruise, &Op.GotoParams.bGotoCruise);
-    ObjectName = Reader->get_value_string(5);
-    Op.GotoParams.ArrivalRange = (float)Reader->get_value_int(6);
-    Op.GotoParams.bFlyThrough = Reader->get_value_bool(7) ? 1 : 0;
-    Op.GotoParams.MaxSpeed = (float)Reader->get_value_int(8);
-    Op.GotoParams.TetherNearRange = (float)Reader->get_value_int(9);
-    Op.GotoParams.TetherFarRange = (float)Reader->get_value_int(10);
-    if (!Reader->is_value_empty(11))
-        Op.bStartFollowing = Reader->get_value_bool(11) ? 1 : 0;
-    if (!Reader->is_value_empty(12))
-        Op.Field_AC = Reader->get_value_int(12);
-    if (!Reader->is_value_empty(13))
-        Op.SampleInterval = Reader->get_value_float(13);
-    if (!Reader->is_value_empty(14))
-        Op.ProgressHighThreshold = Reader->get_value_float(14);
-    if (!Reader->is_value_empty(15))
-        Op.ProgressLowThreshold = Reader->get_value_float(15);
-    if (!Reader->is_value_empty(16))
-        Op.CourseAngleThreshold = Reader->get_value_float(16);
-    if (!Reader->is_value_empty(17))
-        bNoFailOnTimeout = Reader->get_value_int(17);
+    m_NoFailOnTimeout = 1;
+    m_TargetName = reader->GetValueString(0);
+    m_Op.m_FollowParams.m_FollowOffsetX = (float)reader->GetValueInt(1);
+    m_Op.m_FollowParams.m_FollowOffsetY = (float)reader->GetValueInt(2);
+    m_Op.m_FollowParams.m_FollowOffsetZ = (float)reader->GetValueInt(3);
+    m_Op.m_GotoParams.m_GotoKind = GOTO_KIND_OBJECT;
+    ParseGotoKind(reader->GetValueString(4), &m_Op.m_GotoParams.m_GotoNoCruise, &m_Op.m_GotoParams.m_GotoCruise);
+    m_ObjectName = reader->GetValueString(5);
+    m_Op.m_GotoParams.m_ArrivalRange = (float)reader->GetValueInt(6);
+    m_Op.m_GotoParams.m_FlyThrough = reader->GetValueBool(7) ? 1 : 0;
+    m_Op.m_GotoParams.m_MaxSpeed = (float)reader->GetValueInt(8);
+    m_Op.m_GotoParams.m_TetherNearRange = (float)reader->GetValueInt(9);
+    m_Op.m_GotoParams.m_TetherFarRange = (float)reader->GetValueInt(10);
+    if (!reader->IsValueEmpty(11))
+        m_Op.m_StartFollowing = reader->GetValueBool(11) ? 1 : 0;
+    if (!reader->IsValueEmpty(12))
+        m_Op.m_FieldAC = reader->GetValueInt(12);
+    if (!reader->IsValueEmpty(13))
+        m_Op.m_SampleInterval = reader->GetValueFloat(13);
+    if (!reader->IsValueEmpty(14))
+        m_Op.m_ProgressHighThreshold = reader->GetValueFloat(14);
+    if (!reader->IsValueEmpty(15))
+        m_Op.m_ProgressLowThreshold = reader->GetValueFloat(15);
+    if (!reader->IsValueEmpty(16))
+        m_Op.m_CourseAngleThreshold = reader->GetValueFloat(16);
+    if (!reader->IsValueEmpty(17))
+        m_NoFailOnTimeout = reader->GetValueInt(17);
 }
 
 // 06ee99a0.
-int FObjListGuideShip::GetType()
+int CObjListGuideShip::GetType()
 {
     return OBJLIST_GOTO_VEC;
 }
@@ -778,56 +778,56 @@ int FObjListGuideShip::GetType()
 // ---------------------------------------------------------------------------------------
 
 // Inlined in factory case 0xa.
-FObjListFace::FObjListFace()
+CObjListFace::CObjListFace()
 {
-    ClearName(&TargetName);
+    ClearName(&m_TargetName);
 }
 
 // LAB_06f27150. Retail calls vtbl +4 and drops the result. A name that does not resolve
 // finishes the directive.
-bool FObjListFace::Execute(FContentShipBase* Ship)
+bool CObjListFace::Execute(CContentShipBase* ship)
 {
-    Ship->IsNpcShip();
-    if (Op.Mode == kFaceKindObject && TargetName.Length != 0)
+    ship->IsNpcShip();
+    if (m_Op.m_Mode == FACE_KIND_OBJECT && m_TargetName.length != 0)
     {
-        unsigned int Id = FindTargetId(Ship, &TargetName);
-        Op.TargetId = Id;
-        if ((Id & GIdValueMask) == 0)
+        unsigned int id = FindTargetID(ship, &m_TargetName);
+        m_Op.m_TargetID = id;
+        if ((id & ID_VALUE_MASK) == 0)
         {
-            Ship->AdvanceDirective();
+            ship->AdvanceDirective();
             return true;
         }
     }
-    DefaultPriority(&Op, Ship);
-    return Ship->SubmitDirective(&Op);
+    DefaultPriority(&m_Op, ship);
+    return ship->SubmitDirective(&m_Op);
 }
 
 // LAB_06f271f0. Any other mode name leaves Mode.
-void FObjListFace::Parse(INI_Reader* Reader)
+void CObjListFace::Parse(INIReader* reader)
 {
-    if (_stricmp(Reader->get_value_string(0), "OBJECT") == 0)
-        Op.Mode = kFaceKindObject;
-    else if (_stricmp(Reader->get_value_string(0), "POINT") == 0)
-        Op.Mode = kFaceKindPoint;
+    if (_stricmp(reader->GetValueString(0), "OBJECT") == 0)
+        m_Op.m_Mode = FACE_KIND_OBJECT;
+    else if (_stricmp(reader->GetValueString(0), "POINT") == 0)
+        m_Op.m_Mode = FACE_KIND_POINT;
 
-    if (Op.Mode == kFaceKindObject)
+    if (m_Op.m_Mode == FACE_KIND_OBJECT)
     {
-        TargetName = Reader->get_value_string(1);
-        if (!Reader->is_value_empty(2))
-            Op.bKillEngine = Reader->get_value_bool(2) ? 1 : 0;
+        m_TargetName = reader->GetValueString(1);
+        if (!reader->IsValueEmpty(2))
+            m_Op.m_KillEngine = reader->GetValueBool(2) ? 1 : 0;
         return;
     }
-    if (Op.Mode != kFaceKindPoint)
+    if (m_Op.m_Mode != FACE_KIND_POINT)
         return;
-    Op.FacePoint.x = Reader->get_value_float(1);
-    Op.FacePoint.y = Reader->get_value_float(2);
-    Op.FacePoint.z = Reader->get_value_float(3);
-    if (!Reader->is_value_empty(4))
-        Op.bKillEngine = Reader->get_value_bool(4) ? 1 : 0;
+    m_Op.m_FacePoint.x = reader->GetValueFloat(1);
+    m_Op.m_FacePoint.y = reader->GetValueFloat(2);
+    m_Op.m_FacePoint.z = reader->GetValueFloat(3);
+    if (!reader->IsValueEmpty(4))
+        m_Op.m_KillEngine = reader->GetValueBool(4) ? 1 : 0;
 }
 
 // 06f25070.
-int FObjListFace::GetType()
+int CObjListFace::GetType()
 {
     return OBJLIST_FACE;
 }
@@ -838,70 +838,70 @@ int FObjListFace::GetType()
 
 // LAB_06f282e0: NPC +0x1bc / +0x1c8, also on the formation mates. Retail calls vtbl +4 twice
 // and drops the first result.
-bool FObjListSetLifeTime::Execute(FContentShipBase* Ship)
+bool CObjListSetLifeTime::Execute(CContentShipBase* ship)
 {
-    Ship->IsNpcShip();
-    if (Ship->IsNpcShip())
+    ship->IsNpcShip();
+    if (ship->IsNpcShip())
     {
-        FContentNpcShip* NpcShip = static_cast<FContentNpcShip*>(Ship);
-        NpcShip->Longevity = (float)LifeTime;
-        NpcShip->LifeTime = (float)LifeTime;
+        CContentNpcShip* npcShip = static_cast<CContentNpcShip*>(ship);
+        npcShip->m_Longevity = (float)m_LifeTime;
+        npcShip->m_LifeTime = (float)m_LifeTime;
     }
-    FSystemInfo* System = Ship->GetSystem();
-    if (System != nullptr)
+    CSystemInfo* system = ship->GetSystem();
+    if (system != nullptr)
     {
-        for (std::list<FContentSpaceObj*>::iterator It = System->SpaceObjs.begin();
-             It != System->SpaceObjs.end(); ++It)
+        for (std::list<CContentSpaceObj*>::iterator it = system->m_SpaceObjs.begin();
+             it != system->m_SpaceObjs.end(); ++it)
         {
-            FContentNpcShip* Other = AsNpcShip(*It);
-            if (Ship->SpaceObjId == Other->SpaceObjId)
+            CContentNpcShip* other = AsNpcShip(*it);
+            if (ship->m_SpaceObjID == other->m_SpaceObjID)
                 continue;
-            if (Ship->FormationId == GNoFormationId)
+            if (ship->m_FormationID == NO_FORMATION_ID)
                 continue;
-            if (Other->FormationId != Ship->FormationId)
+            if (other->m_FormationID != ship->m_FormationID)
                 continue;
-            Other->Longevity = (float)LifeTime;
-            Other->LifeTime = (float)LifeTime;
+            other->m_Longevity = (float)m_LifeTime;
+            other->m_LifeTime = (float)m_LifeTime;
         }
     }
-    Ship->AdvanceDirective();
+    ship->AdvanceDirective();
     return true;
 }
 
 // FUN_06f28390.
-void FObjListSetLifeTime::Parse(INI_Reader* Reader)
+void CObjListSetLifeTime::Parse(INIReader* reader)
 {
-    LifeTime = Reader->get_value_int(0);
+    m_LifeTime = reader->GetValueInt(0);
 }
 
 // 06f250e0.
-int FObjListSetLifeTime::GetType()
+int CObjListSetLifeTime::GetType()
 {
     return OBJLIST_SET_LIFE_TIME;
 }
 
 // FUN_06f28260 (SetPriority = FUN_06f57c90).
-bool FObjListSetPriority::Execute(FContentShipBase* Ship)
+bool CObjListSetPriority::Execute(CContentShipBase* ship)
 {
-    Ship->SetPriority(&Priority);
-    Ship->AdvanceDirective();
+    ship->SetPriority(&m_Priority);
+    ship->AdvanceDirective();
     return true;
 }
 
 // FUN_06f28280.
-void FObjListSetPriority::Parse(INI_Reader* Reader)
+void CObjListSetPriority::Parse(INIReader* reader)
 {
-    if (_stricmp(Reader->get_value_string(0), "NORMAL") == 0)
+    if (_stricmp(reader->GetValueString(0), "NORMAL") == 0)
     {
-        Priority = 1;
+        m_Priority = 1;
         return;
     }
-    if (_stricmp(Reader->get_value_string(0), "ALWAYS_EXECUTE") == 0)
-        Priority = 0;
+    if (_stricmp(reader->GetValueString(0), "ALWAYS_EXECUTE") == 0)
+        m_Priority = 0;
 }
 
 // 06f250b0.
-int FObjListSetPriority::GetType()
+int CObjListSetPriority::GetType()
 {
     return OBJLIST_SET_PRIORITY;
 }
@@ -912,125 +912,125 @@ int FObjListSetPriority::GetType()
 
 namespace
 {
-    // LAB_06f27cb0 / LAB_06f27fa0 (identical bodies). Mode 1 computes BoxMax - BoxMin
+    // LAB_06f27cb0 / LAB_06f27fa0 (identical bodies). Mode 1 computes m_BoxMax - m_BoxMin
     // (FUN_06eeaee0) into a local nothing reads. A name that does not resolve finishes the
     // directive.
-    bool ExecuteZone(FContentShipBase* Ship, pub::AI::SetZoneBehaviorParams* Op,
-                     TString<0x30> const* ObjectName)
+    bool ExecuteZone(CContentShipBase* ship, pub::AI::CSetZoneBehaviorParams* op,
+                     FixedString<0x30> const* objectName)
     {
-        if (Op->Mode == pub::AI::SetZoneBehaviorParams::kZoneBox)
+        if (op->m_Mode == pub::AI::CSetZoneBehaviorParams::ZONE_BOX)
         {
-            Vector const Unused = SubtractVectors(Op->BoxMax, Op->BoxMin);
-            (void)Unused;
+            Vector const unused = SubtractVectors(op->m_BoxMax, op->m_BoxMin);
+            (void)unused;
         }
-        if (ObjectName->Length != 0)
+        if (objectName->length != 0)
         {
-            unsigned int Id = FindTargetId(Ship, ObjectName);
-            Op->TargetId = Id;
-            if ((Id & GIdValueMask) == 0)
+            unsigned int id = FindTargetID(ship, objectName);
+            op->m_TargetID = id;
+            if ((id & ID_VALUE_MASK) == 0)
             {
-                Ship->AdvanceDirective();
+                ship->AdvanceDirective();
                 return true;
             }
         }
-        DefaultPriority(Op, Ship);
-        pub::AI::SubmitState(Ship->SpaceObjId, Op);
-        SubmitStateToFormation(Ship, Op);
-        Ship->AdvanceDirective();
+        DefaultPriority(op, ship);
+        pub::AI::SubmitState(ship->m_SpaceObjID, op);
+        SubmitStateToFormation(ship, op);
+        ship->AdvanceDirective();
         return true;
     }
 
-    // LAB_06f27df0 / LAB_06f280a0 after their first store (InvertMode = 0 / 1): a box (Mode
+    // LAB_06f27df0 / LAB_06f280a0 after their first store (m_InvertMode = 0 / 1): a box (Mode
     // 1, op +0x24..+0x38), then a sphere (Mode 0) or a named object (Mode 2). The value after
-    // them, when present and false, sets InvertMode = 2.
-    void ParseZone(INI_Reader* Reader, pub::AI::SetZoneBehaviorParams* Op,
-                   TString<0x30>* ObjectName)
+    // them, when present and false, sets m_InvertMode = 2.
+    void ParseZone(INIReader* reader, pub::AI::CSetZoneBehaviorParams* op,
+                   FixedString<0x30>* objectName)
     {
-        unsigned int Index = 0;
-        if (!Reader->is_value_empty(5))
+        unsigned int index = 0;
+        if (!reader->IsValueEmpty(5))
         {
-            Op->Mode = pub::AI::SetZoneBehaviorParams::kZoneBox;
-            Op->BoxMin.x = Reader->get_value_float(0);
-            Op->BoxMin.y = Reader->get_value_float(1);
-            Op->BoxMin.z = Reader->get_value_float(2);
-            Op->BoxMax.x = Reader->get_value_float(3);
-            Op->BoxMax.y = Reader->get_value_float(4);
-            Op->BoxMax.z = Reader->get_value_float(5);
-            Index = 6;
+            op->m_Mode = pub::AI::CSetZoneBehaviorParams::ZONE_BOX;
+            op->m_BoxMin.x = reader->GetValueFloat(0);
+            op->m_BoxMin.y = reader->GetValueFloat(1);
+            op->m_BoxMin.z = reader->GetValueFloat(2);
+            op->m_BoxMax.x = reader->GetValueFloat(3);
+            op->m_BoxMax.y = reader->GetValueFloat(4);
+            op->m_BoxMax.z = reader->GetValueFloat(5);
+            index = 6;
         }
         // Retail quirk (06f27e7e): the box is followed by the is_value_empty(3) test, not
         // an else branch, so slot 3 decides the mode even after a box.
-        if (!Reader->is_value_empty(3))
+        if (!reader->IsValueEmpty(3))
         {
-            Op->Mode = pub::AI::SetZoneBehaviorParams::kZoneSphere;
-            Op->TargetPoint = {(float)Reader->get_value_int(Index), (float)Reader->get_value_int(Index + 1),
-                               (float)Reader->get_value_int(Index + 2)};
-            Op->Radius = (float)Reader->get_value_int(Index + 3);
-            Index += 4;
+            op->m_Mode = pub::AI::CSetZoneBehaviorParams::ZONE_SPHERE;
+            op->m_TargetPoint = {(float)reader->GetValueInt(index), (float)reader->GetValueInt(index + 1),
+                               (float)reader->GetValueInt(index + 2)};
+            op->m_Radius = (float)reader->GetValueInt(index + 3);
+            index += 4;
         }
         else
         {
-            Op->Mode = pub::AI::SetZoneBehaviorParams::kZoneObject;
-            *ObjectName = Reader->get_value_string(Index);
-            Op->Radius = (float)Reader->get_value_int(Index + 1);
-            Index += 2;
+            op->m_Mode = pub::AI::CSetZoneBehaviorParams::ZONE_OBJECT;
+            *objectName = reader->GetValueString(index);
+            op->m_Radius = (float)reader->GetValueInt(index + 1);
+            index += 2;
         }
-        if (!Reader->is_value_empty(Index) && !Reader->get_value_bool(Index))
-            Op->InvertMode = pub::AI::SetZoneBehaviorParams::kInvertClearUserZone;
+        if (!reader->IsValueEmpty(index) && !reader->GetValueBool(index))
+            op->m_InvertMode = pub::AI::CSetZoneBehaviorParams::INVERT_CLEAR_USER_ZONE;
     }
 }
 
 // Inlined in factory case 0xd.
-FObjListStayInRange::FObjListStayInRange()
+CObjListStayInRange::CObjListStayInRange()
 {
-    ClearName(&ObjectName);
+    ClearName(&m_ObjectName);
 }
 
-bool FObjListStayInRange::Execute(FContentShipBase* Ship)
+bool CObjListStayInRange::Execute(CContentShipBase* ship)
 {
-    return ExecuteZone(Ship, &Op, &ObjectName);
+    return ExecuteZone(ship, &m_Op, &m_ObjectName);
 }
 
-void FObjListStayInRange::Parse(INI_Reader* Reader)
+void CObjListStayInRange::Parse(INIReader* reader)
 {
-    Op.InvertMode = pub::AI::SetZoneBehaviorParams::kInvertNormal;
-    ParseZone(Reader, &Op, &ObjectName);
+    m_Op.m_InvertMode = pub::AI::CSetZoneBehaviorParams::INVERT_NORMAL;
+    ParseZone(reader, &m_Op, &m_ObjectName);
 }
 
 // 06f250f0.
-int FObjListStayInRange::GetType()
+int CObjListStayInRange::GetType()
 {
     return OBJLIST_STAY_IN_RANGE;
 }
 
 // FUN_06f27db0.
-void FObjListStayInRange::SetSphere(Vector const* Center, float Radius)
+void CObjListStayInRange::SetSphere(Vector const* center, float radius)
 {
-    Op.TargetPoint = *Center;
-    Op.Radius = Radius;
-    Op.Mode = pub::AI::SetZoneBehaviorParams::kZoneSphere;
-    Op.InvertMode = pub::AI::SetZoneBehaviorParams::kInvertNormal;
+    m_Op.m_TargetPoint = *center;
+    m_Op.m_Radius = radius;
+    m_Op.m_Mode = pub::AI::CSetZoneBehaviorParams::ZONE_SPHERE;
+    m_Op.m_InvertMode = pub::AI::CSetZoneBehaviorParams::INVERT_NORMAL;
 }
 
 // Inlined in factory case 0xe.
-FObjListStayOutOfRange::FObjListStayOutOfRange()
+CObjListStayOutOfRange::CObjListStayOutOfRange()
 {
-    ClearName(&ObjectName);
+    ClearName(&m_ObjectName);
 }
 
-bool FObjListStayOutOfRange::Execute(FContentShipBase* Ship)
+bool CObjListStayOutOfRange::Execute(CContentShipBase* ship)
 {
-    return ExecuteZone(Ship, &Op, &ObjectName);
+    return ExecuteZone(ship, &m_Op, &m_ObjectName);
 }
 
-void FObjListStayOutOfRange::Parse(INI_Reader* Reader)
+void CObjListStayOutOfRange::Parse(INIReader* reader)
 {
-    Op.InvertMode = pub::AI::SetZoneBehaviorParams::kInvertInverted;
-    ParseZone(Reader, &Op, &ObjectName);
+    m_Op.m_InvertMode = pub::AI::CSetZoneBehaviorParams::INVERT_INVERTED;
+    ParseZone(reader, &m_Op, &m_ObjectName);
 }
 
 // 06f25100.
-int FObjListStayOutOfRange::GetType()
+int CObjListStayOutOfRange::GetType()
 {
     return OBJLIST_STAY_OUT_OF_RANGE;
 }
@@ -1041,59 +1041,59 @@ int FObjListStayOutOfRange::GetType()
 
 // LAB_06f283b0 (FindSpaceObjByNickname = FUN_06f739c0, FormFormation = FUN_06f66ec0). Retail
 // calls vtbl +4 and drops the result.
-bool FObjListMakeNewFormation::Execute(FContentShipBase* Ship)
+bool CObjListMakeNewFormation::Execute(CContentShipBase* ship)
 {
-    Ship->IsNpcShip();
-    std::list<FContentShipBase*> Members;
-    FSystemInfo* System = Ship->GetSystem();
-    if (System != nullptr)
+    ship->IsNpcShip();
+    std::list<CContentShipBase*> members;
+    CSystemInfo* system = ship->GetSystem();
+    if (system != nullptr)
     {
-        Members.push_back(Ship);
-        for (std::vector<TString<0x30>>::iterator It = MemberNames.begin();
-             It != MemberNames.end(); ++It)
+        members.push_back(ship);
+        for (std::vector<FixedString<0x30>>::iterator it = m_MemberNames.begin();
+             it != m_MemberNames.end(); ++it)
         {
-            FContentSpaceObj* Object = System->FindSpaceObjByNickname(It->Data);
-            if (Object == nullptr || Ship == nullptr)
+            CContentSpaceObj* object = system->FindSpaceObjByNickname(it->data);
+            if (object == nullptr || ship == nullptr)
                 continue;
-            if (Object->SpaceObjId == Ship->SpaceObjId)
+            if (object->m_SpaceObjID == ship->m_SpaceObjID)
                 continue;
-            FContentNpcShip* Member = AsNpcShip(Object);
-            Member->CancelDirectives();
-            Members.push_back(Member);
+            CContentNpcShip* member = AsNpcShip(object);
+            member->CancelDirectives();
+            members.push_back(member);
         }
-        FormFormation(&Members, Formation, bAddFollowers);
+        FormFormation(&members, m_Formation, m_AddFollowers);
     }
-    Ship->AdvanceDirective();
+    ship->AdvanceDirective();
     return true;
 }
 
 // LAB_06f28560 (FindFormation = FUN_06efd1a0). The two slot counts (FUN_06efcaf0 /
 // FUN_06efcac0) are dropped. "Player" is appended to the names like any other.
-void FObjListMakeNewFormation::Parse(INI_Reader* Reader)
+void CObjListMakeNewFormation::Parse(INIReader* reader)
 {
-    bAddFollowers = false;
-    unsigned int FormationId = CreateID(Reader->get_value_string(0));
-    Formation = FindFormation(&FormationId);
-    if (Formation == nullptr)
+    m_AddFollowers = false;
+    unsigned int formationID = CreateID(reader->GetValueString(0));
+    m_Formation = FindFormation(&formationID);
+    if (m_Formation == nullptr)
         return;
-    (void)Formation->CountShipSlots();
-    (void)Formation->CountPlayerSlots();
-    for (unsigned int Index = 1; !Reader->is_value_empty(Index); ++Index)
+    (void)m_Formation->CountShipSlots();
+    (void)m_Formation->CountPlayerSlots();
+    for (unsigned int index = 1; !reader->IsValueEmpty(index); ++index)
     {
-        if (_stricmp(Reader->get_value_string(Index), "Player") != 0 &&
-            _stricmp(Reader->get_value_string(Index), "ADD_FOLLOWERS") == 0)
+        if (_stricmp(reader->GetValueString(index), "Player") != 0 &&
+            _stricmp(reader->GetValueString(index), "ADD_FOLLOWERS") == 0)
         {
-            bAddFollowers = true;
+            m_AddFollowers = true;
             continue;
         }
-        TString<0x30> Name;
-        Name = Reader->get_value_string(Index);
-        MemberNames.push_back(Name);
+        FixedString<0x30> name;
+        name = reader->GetValueString(index);
+        m_MemberNames.push_back(name);
     }
 }
 
 // 06f25110.
-int FObjListMakeNewFormation::GetType()
+int CObjListMakeNewFormation::GetType()
 {
     return OBJLIST_MAKE_NEW_FORMATION;
 }
@@ -1104,101 +1104,101 @@ int FObjListMakeNewFormation::GetType()
 // slot -1), else -1. Neither Formation nor the ship's system is null-checked. Each member
 // follows the ship at 1000.0 with the offset slot(n) - slot(leader) (FUN_06efcb20). Returns
 // the last SubmitDirective result (true without members).
-bool FObjListFollowPlayer::Execute(FContentShipBase* Ship)
+bool CObjListFollowPlayer::Execute(CContentShipBase* ship)
 {
-    Ship->IsNpcShip();
-    bool bResult = true;
-    std::list<FContentShipBase*> UnusedShips;
-    FSystemInfo* System = Ship->GetSystem();
-    UnusedShips.push_back(Ship);
+    ship->IsNpcShip();
+    bool result = true;
+    std::list<CContentShipBase*> unusedShips;
+    CSystemInfo* system = ship->GetSystem();
+    unusedShips.push_back(ship);
 
-    int SlotCount = (int)Formation->Slots.size();
-    int LeaderSlot = -1;
-    if (Formation->IsPlayerSlot(SlotCount - 1))
-        LeaderSlot = SlotCount - 1;
+    int slotCount = (int)m_Formation->m_Slots.size();
+    int leaderSlot = -1;
+    if (m_Formation->IsPlayerSlot(slotCount - 1))
+        leaderSlot = slotCount - 1;
 
-    unsigned int MemberSlot = 0;
-    for (std::vector<TString<0x30>>::iterator It = MemberNames.begin(); It != MemberNames.end();
-         ++It)
+    unsigned int memberSlot = 0;
+    for (std::vector<FixedString<0x30>>::iterator it = m_MemberNames.begin(); it != m_MemberNames.end();
+         ++it)
     {
-        FContentSpaceObj* Object = System->FindSpaceObjByNickname(It->Data);
-        if (Object == nullptr || Ship == nullptr)
+        CContentSpaceObj* object = system->FindSpaceObjByNickname(it->data);
+        if (object == nullptr || ship == nullptr)
             continue;
-        if (Object->SpaceObjId == Ship->SpaceObjId)
+        if (object->m_SpaceObjID == ship->m_SpaceObjID)
             continue;
-        FContentNpcShip* Member = AsNpcShip(Object);
-        if (Member->FormationSlot != 0 && Member->FormationId != GNoFormationId)
-            RemoveFromFormation(Member);
+        CContentNpcShip* member = AsNpcShip(object);
+        if (member->m_FormationSlot != 0 && member->m_FormationID != NO_FORMATION_ID)
+            RemoveFromFormation(member);
 
-        pub::AI::DirectiveFollowOp FollowOp;
-        FollowOp.TargetId = Ship->SpaceObjId;
-        FollowOp.FollowDistance = 1000.0f;
-        Vector LeaderPosition = Formation->GetSlotPosition((unsigned int)LeaderSlot);
-        Vector MemberPosition = Formation->GetSlotPosition(MemberSlot);
-        ++MemberSlot;
-        FollowOp.FollowOffsetX = MemberPosition.x - LeaderPosition.x;
-        FollowOp.FollowOffsetY = MemberPosition.y - LeaderPosition.y;
-        FollowOp.FollowOffsetZ = MemberPosition.z - LeaderPosition.z;
+        pub::AI::CDirectiveFollowOp followOp;
+        followOp.m_TargetID = ship->m_SpaceObjID;
+        followOp.m_FollowDistance = 1000.0f;
+        Vector leaderPosition = m_Formation->GetSlotPosition((unsigned int)leaderSlot);
+        Vector memberPosition = m_Formation->GetSlotPosition(memberSlot);
+        ++memberSlot;
+        followOp.m_FollowOffsetX = memberPosition.x - leaderPosition.x;
+        followOp.m_FollowOffsetY = memberPosition.y - leaderPosition.y;
+        followOp.m_FollowOffsetZ = memberPosition.z - leaderPosition.z;
 
-        Member->CancelDirectives();
-        DefaultPriority(&FollowOp, Member);
-        bResult = Member->SubmitDirective(&FollowOp);
+        member->CancelDirectives();
+        DefaultPriority(&followOp, member);
+        result = member->SubmitDirective(&followOp);
     }
-    Ship->AdvanceDirective();
-    return bResult;
+    ship->AdvanceDirective();
+    return result;
 }
 
 // LAB_06f28ae0: values 1 .. slot count + 1 that are present are appended to the names.
-void FObjListFollowPlayer::Parse(INI_Reader* Reader)
+void CObjListFollowPlayer::Parse(INIReader* reader)
 {
-    unsigned int FormationId = CreateID(Reader->get_value_string(0));
-    Formation = FindFormation(&FormationId);
-    if (Formation == nullptr || Formation->Slots.empty())
+    unsigned int formationID = CreateID(reader->GetValueString(0));
+    m_Formation = FindFormation(&formationID);
+    if (m_Formation == nullptr || m_Formation->m_Slots.empty())
         return;
-    int Last = (int)Formation->Slots.size() + 1;
-    for (int Index = 1; Index <= Last; ++Index)
+    int last = (int)m_Formation->m_Slots.size() + 1;
+    for (int index = 1; index <= last; ++index)
     {
-        if (Reader->is_value_empty((unsigned int)Index))
+        if (reader->IsValueEmpty((unsigned int)index))
             continue;
-        TString<0x30> Name;
-        Name = Reader->get_value_string((unsigned int)Index);
-        MemberNames.push_back(Name);
+        FixedString<0x30> name;
+        name = reader->GetValueString((unsigned int)index);
+        m_MemberNames.push_back(name);
     }
 }
 
 // 06f25110 (shared with MakeNewFormation, so FollowPlayer reports 0xf).
-int FObjListFollowPlayer::GetType()
+int CObjListFollowPlayer::GetType()
 {
     return OBJLIST_MAKE_NEW_FORMATION;
 }
 
 // FUN_06f28d70 (RemoveFromFormation = FUN_06f67090).
-bool FObjListBreakFormation::Execute(FContentShipBase* Ship)
+bool CObjListBreakFormation::Execute(CContentShipBase* ship)
 {
-    RemoveFromFormation(Ship);
-    Ship->AdvanceDirective();
+    RemoveFromFormation(ship);
+    ship->AdvanceDirective();
     return true;
 }
 
 // 06f25120.
-int FObjListBreakFormation::GetType()
+int CObjListBreakFormation::GetType()
 {
     return OBJLIST_BREAK_FORMATION;
 }
 
 // FUN_06f28d90 (CancelDirectives = FUN_06f57740).
-bool FObjListCancelObjective::Execute(FContentShipBase* Ship)
+bool CObjListCancelObjective::Execute(CContentShipBase* ship)
 {
-    if (Ship->FormationId == GNoFormationId)
-        Ship->CancelDirectives();
+    if (ship->m_FormationID == NO_FORMATION_ID)
+        ship->CancelDirectives();
     else
-        RemoveFromFormation(Ship);
-    Ship->AdvanceDirective();
+        RemoveFromFormation(ship);
+    ship->AdvanceDirective();
     return true;
 }
 
 // 06f25130.
-int FObjListCancelObjective::GetType()
+int CObjListCancelObjective::GetType()
 {
     return OBJLIST_CANCEL_OBJECTIVE;
 }
@@ -1208,151 +1208,151 @@ int FObjListCancelObjective::GetType()
 // ---------------------------------------------------------------------------------------
 
 // Inlined in factory case 0x13.
-FObjListDock::FObjListDock()
+CObjListDock::CObjListDock()
 {
-    ClearName(&ObjectName);
+    ClearName(&m_ObjectName);
 }
 
 // FUN_06f27660. A name that does not resolve finishes the directive.
-bool FObjListDock::Execute(FContentShipBase* Ship)
+bool CObjListDock::Execute(CContentShipBase* ship)
 {
-    if (ObjectName.Length != 0)
+    if (m_ObjectName.length != 0)
     {
-        unsigned int Id = FindTargetId(Ship, &ObjectName);
-        Op.TetherObjectId = (int32_t)Id;
-        if ((Id & GIdValueMask) == 0)
+        unsigned int id = FindTargetID(ship, &m_ObjectName);
+        m_Op.m_TetherObjectID = (int32_t)id;
+        if ((id & ID_VALUE_MASK) == 0)
         {
-            Ship->AdvanceDirective();
+            ship->AdvanceDirective();
             return true;
         }
     }
-    DefaultPriority(&Op, Ship);
-    return Ship->SubmitDirective(&Op);
+    DefaultPriority(&m_Op, ship);
+    return ship->SubmitDirective(&m_Op);
 }
 
 // LAB_06f27710.
-void FObjListDock::Parse(INI_Reader* Reader)
+void CObjListDock::Parse(INIReader* reader)
 {
-    Op.DockObjectId = pub::GetNicknameId(Reader->get_value_string(0));
-    if (Reader->is_value_empty(1))
+    m_Op.m_DockObjectID = pub::GetNicknameID(reader->GetValueString(0));
+    if (reader->IsValueEmpty(1))
     {
-        Op.NextRingId = 0;
+        m_Op.m_NextRingID = 0;
         return;
     }
-    if (_stricmp(Reader->get_value_string(1), "NONE") == 0)
-        Op.NextRingId = 0;
+    if (_stricmp(reader->GetValueString(1), "NONE") == 0)
+        m_Op.m_NextRingID = 0;
     else
-        Op.NextRingId = (int32_t)pub::GetNicknameId(Reader->get_value_string(1));
-    if (Reader->is_value_empty(2))
+        m_Op.m_NextRingID = (int32_t)pub::GetNicknameID(reader->GetValueString(1));
+    if (reader->IsValueEmpty(2))
         return;
-    ObjectName = Reader->get_value_string(2);
-    Op.TetherNearRange = (float)Reader->get_value_int(3);
-    Op.TetherFarRange = (float)Reader->get_value_int(4);
+    m_ObjectName = reader->GetValueString(2);
+    m_Op.m_TetherNearRange = (float)reader->GetValueInt(3);
+    m_Op.m_TetherFarRange = (float)reader->GetValueInt(4);
 }
 
 // 06f250a0.
-int FObjListDock::GetType()
+int CObjListDock::GetType()
 {
     return OBJLIST_DOCK;
 }
 
 // FUN_06f276f0.
-void FObjListDock::SetTarget(unsigned int const* DockObjectId, unsigned int const* NextRingId)
+void CObjListDock::SetTarget(unsigned int const* dockObjectID, unsigned int const* nextRingID)
 {
-    Op.DockObjectId = *DockObjectId;
-    Op.NextRingId = (int32_t)(*NextRingId);
+    m_Op.m_DockObjectID = *dockObjectID;
+    m_Op.m_NextRingID = (int32_t)(*nextRingID);
 }
 
 // LAB_06f27830. Retail calls vtbl +4 and drops the result.
-bool FObjListInstantTradelane::Execute(FContentShipBase* Ship)
+bool CObjListInstantTradelane::Execute(CContentShipBase* ship)
 {
-    Ship->IsNpcShip();
-    DefaultPriority(&Op, Ship);
-    return Ship->SubmitDirective(&Op);
+    ship->IsNpcShip();
+    DefaultPriority(&m_Op, ship);
+    return ship->SubmitDirective(&m_Op);
 }
 
 // LAB_06f278a0.
-void FObjListInstantTradelane::Parse(INI_Reader* Reader)
+void CObjListInstantTradelane::Parse(INIReader* reader)
 {
-    Op.TradeLaneId = pub::GetNicknameId(Reader->get_value_string(0));
-    if (Reader->is_value_empty(1))
+    m_Op.m_TradeLaneID = pub::GetNicknameID(reader->GetValueString(0));
+    if (reader->IsValueEmpty(1))
     {
-        Op.ExitRingId = 0;
+        m_Op.m_ExitRingID = 0;
         return;
     }
-    Op.ExitRingId = (int32_t)pub::GetNicknameId(Reader->get_value_string(1));
+    m_Op.m_ExitRingID = (int32_t)pub::GetNicknameID(reader->GetValueString(1));
 }
 
 // 06f250a0 (Dock's body, so InstantTradelane reports 0x13).
-int FObjListInstantTradelane::GetType()
+int CObjListInstantTradelane::GetType()
 {
     return OBJLIST_DOCK;
 }
 
 // FUN_06f27870.
-void FObjListInstantTradelane::SetLane(unsigned int const* TradeLaneId, float Offset,
-                                       unsigned int const* NextRingId)
+void CObjListInstantTradelane::SetLane(unsigned int const* tradeLaneID, float offset,
+                                       unsigned int const* nextRingID)
 {
-    Op.TradeLaneId = *TradeLaneId;
-    Op.ExitRingId = (int32_t)(*NextRingId);
+    m_Op.m_TradeLaneID = *tradeLaneID;
+    m_Op.m_ExitRingID = (int32_t)(*nextRingID);
     // The op declares +0x14 as an integer; the offset's float bits are stored.
-    Op.LaneSpeed = BitCast<int32_t>(Offset);
+    m_Op.m_LaneSpeed = BitCast<int32_t>(offset);
 }
 
 // LAB_06f27970. Retail calls vtbl +4 and drops the result. Without a launch object (or dock
 // index -1) GetShipDockingTarget (FUN_06f6eca0) picks one. SetDockEquipment = FUN_06f6dff0.
-bool FObjListLaunch::Execute(FContentShipBase* Ship)
+bool CObjListLaunch::Execute(CContentShipBase* ship)
 {
-    Ship->IsNpcShip();
-    if (Op.DockPortIndex == -1 || Op.LaunchObjectId == 0)
+    ship->IsNpcShip();
+    if (m_Op.m_DockPortIndex == -1 || m_Op.m_LaunchObjectID == 0)
     {
-        unsigned int ShipId = Ship->SpaceObjId;
-        unsigned int TerminalType = (unsigned int)Op.TerminalType;
-        if (!GetShipDockingTarget(&ShipId, &Op.LaunchObjectId, &Op.DockPortIndex, &TerminalType))
+        unsigned int shipID = ship->m_SpaceObjID;
+        unsigned int terminalType = (unsigned int)m_Op.m_TerminalType;
+        if (!GetShipDockingTarget(&shipID, &m_Op.m_LaunchObjectID, &m_Op.m_DockPortIndex, &terminalType))
             return false;
-        Op.TerminalType = (int32_t)TerminalType;
+        m_Op.m_TerminalType = (int32_t)terminalType;
     }
-    DefaultPriority(&Op, Ship);
-    SetDockEquipment(Ship->SpaceObjId, false, false, nullptr);
-    return Ship->SubmitDirective(&Op);
+    DefaultPriority(&m_Op, ship);
+    SetDockEquipment(ship->m_SpaceObjID, false, false, nullptr);
+    return ship->SubmitDirective(&m_Op);
 }
 
 // LAB_06f27a40. An unknown terminal type leaves TerminalType.
-void FObjListLaunch::Parse(INI_Reader* Reader)
+void CObjListLaunch::Parse(INIReader* reader)
 {
-    Op.LaunchObjectId = pub::GetNicknameId(Reader->get_value_string(0));
-    Op.DockPortIndex = Reader->get_value_int(1);
-    char const* Kind = Reader->get_value_string(2);
-    if (_stricmp(Kind, "NONE") == 0)
-        Op.TerminalType = TERM_NONE;
-    else if (_stricmp(Kind, "BERTH") == 0)
-        Op.TerminalType = TERM_BERTH;
-    else if (_stricmp(Kind, "PAD") == 0)
-        Op.TerminalType = TERM_PAD;
-    else if (_stricmp(Kind, "MOOR_SMALL") == 0)
-        Op.TerminalType = TERM_MOOR_SMALL;
-    else if (_stricmp(Kind, "MOOR_MEDIUM") == 0)
-        Op.TerminalType = TERM_MOOR_MEDIUM;
-    else if (_stricmp(Kind, "MOOR_LARGE") == 0)
-        Op.TerminalType = TERM_MOOR_LARGE;
-    else if (_stricmp(Kind, "RING") == 0)
-        Op.TerminalType = TERM_RING;
-    else if (_stricmp(Kind, "JUMP_GATE") == 0)
-        Op.TerminalType = TERM_JUMP;
+    m_Op.m_LaunchObjectID = pub::GetNicknameID(reader->GetValueString(0));
+    m_Op.m_DockPortIndex = reader->GetValueInt(1);
+    char const* kind = reader->GetValueString(2);
+    if (_stricmp(kind, "NONE") == 0)
+        m_Op.m_TerminalType = TERM_NONE;
+    else if (_stricmp(kind, "BERTH") == 0)
+        m_Op.m_TerminalType = TERM_BERTH;
+    else if (_stricmp(kind, "PAD") == 0)
+        m_Op.m_TerminalType = TERM_PAD;
+    else if (_stricmp(kind, "MOOR_SMALL") == 0)
+        m_Op.m_TerminalType = TERM_MOOR_SMALL;
+    else if (_stricmp(kind, "MOOR_MEDIUM") == 0)
+        m_Op.m_TerminalType = TERM_MOOR_MEDIUM;
+    else if (_stricmp(kind, "MOOR_LARGE") == 0)
+        m_Op.m_TerminalType = TERM_MOOR_LARGE;
+    else if (_stricmp(kind, "RING") == 0)
+        m_Op.m_TerminalType = TERM_RING;
+    else if (_stricmp(kind, "JUMP_GATE") == 0)
+        m_Op.m_TerminalType = TERM_JUMP;
 }
 
 // 06f25090.
-int FObjListLaunch::GetType()
+int CObjListLaunch::GetType()
 {
     return OBJLIST_LAUNCH;
 }
 
 // FUN_06f27a10.
-void FObjListLaunch::SetLaunch(unsigned int const* LaunchObjectId, int DockIndex, int TerminalType)
+void CObjListLaunch::SetLaunch(unsigned int const* launchObjectID, int dockIndex, int terminalType)
 {
-    Op.LaunchObjectId = *LaunchObjectId;
-    Op.DockPortIndex = DockIndex;
-    Op.TerminalType = TerminalType;
+    m_Op.m_LaunchObjectID = *launchObjectID;
+    m_Op.m_DockPortIndex = dockIndex;
+    m_Op.m_TerminalType = terminalType;
 }
 
 // ---------------------------------------------------------------------------------------
@@ -1360,65 +1360,65 @@ void FObjListLaunch::SetLaunch(unsigned int const* LaunchObjectId, int DockIndex
 // ---------------------------------------------------------------------------------------
 
 // FUN_06f25140.
-FObjListWaitForPlayerManeuver::FObjListWaitForPlayerManeuver()
+CObjListWaitForPlayerManeuver::CObjListWaitForPlayerManeuver()
 {
-    BehaviorName[0] = '\0';
+    m_BehaviorName[0] = '\0';
 }
 
 // LAB_06f27b80. Retail calls vtbl +4 and drops the result. No player: the directive stays
 // current. A player in formation behaviour (10) in the ship's formation (+0x154) finishes it;
 // the player state (FUN_06f49bc0) is not null-checked.
-bool FObjListWaitForPlayerManeuver::Execute(FContentShipBase* Ship)
+bool CObjListWaitForPlayerManeuver::Execute(CContentShipBase* ship)
 {
-    Ship->IsNpcShip();
-    TString<0x30> PlayerName;
-    PlayerName = "Player";
-    unsigned int PlayerId = FindTargetId(Ship, &PlayerName);
-    if (PlayerId == 0)
+    ship->IsNpcShip();
+    FixedString<0x30> playerName;
+    playerName = "Player";
+    unsigned int playerID = FindTargetID(ship, &playerName);
+    if (playerID == 0)
         return true;
-    if (pub::AI::get_behavior_id(PlayerId) == BEHAVIOR_FORMATION)
+    if (pub::AI::GetBehaviorID(playerID) == BEHAVIOR_FORMATION)
     {
-        FContentPlayerShip* PlayerShip = FindContentPlayerStateByShip(&PlayerId)->ShipObject;
-        if (PlayerShip != nullptr && Ship->FormationId == PlayerShip->FormationId)
+        CContentPlayerShip* playerShip = FindContentPlayerStateByShip(&playerID)->m_ShipObject;
+        if (playerShip != nullptr && ship->m_FormationID == playerShip->m_FormationID)
         {
-            Ship->AdvanceDirective();
+            ship->AdvanceDirective();
             return true;
         }
     }
-    DefaultPriority(&Op, Ship);
-    return Ship->SubmitDirective(&Op);
+    DefaultPriority(&m_Op, ship);
+    return ship->SubmitDirective(&m_Op);
 }
 
 // FUN_06f27c80. Retail (06f27c80) copies with an unbounded strcpy into the 0x20-byte
-// BehaviorName, past the end of the object for 32 or more characters; the port stops at 31.
-void FObjListWaitForPlayerManeuver::Parse(INI_Reader* Reader)
+// m_BehaviorName, past the end of the object for 32 or more characters; the port stops at 31.
+void CObjListWaitForPlayerManeuver::Parse(INIReader* reader)
 {
-    strncpy(BehaviorName, Reader->get_value_string(0), sizeof(BehaviorName) - 1);
-    BehaviorName[sizeof(BehaviorName) - 1] = '\0';
-    Op.BehaviorName = BehaviorName;
+    strncpy(m_BehaviorName, reader->GetValueString(0), sizeof(m_BehaviorName) - 1);
+    m_BehaviorName[sizeof(m_BehaviorName) - 1] = '\0';
+    m_Op.m_BehaviorName = m_BehaviorName;
 }
 
 // 06f251a0.
-int FObjListWaitForPlayerManeuver::GetType()
+int CObjListWaitForPlayerManeuver::GetType()
 {
     return OBJLIST_WAIT_FOR_PLAYER_MANEUVER;
 }
 
 // LAB_06f28dd0: no priority default here.
-bool FObjListTractorBeam::Execute(FContentShipBase* Ship)
+bool CObjListTractorBeam::Execute(CContentShipBase* ship)
 {
-    return Ship->SubmitDirective(&Op);
+    return ship->SubmitDirective(&m_Op);
 }
 
 // 06eea870.
-int FObjListTractorBeam::GetType()
+int CObjListTractorBeam::GetType()
 {
     return OBJLIST_TRACTOR_BEAM;
 }
 
 // FUN_06f28df0.
-void FObjListTractorBeam::SetTarget(unsigned int TargetId, bool Field10)
+void CObjListTractorBeam::SetTarget(unsigned int targetID, bool field10)
 {
-    Op.TargetId = TargetId;
-    Op.Field_10 = Field10 ? 1 : 0;
+    m_Op.m_TargetID = targetID;
+    m_Op.m_Field10 = field10 ? 1 : 0;
 }

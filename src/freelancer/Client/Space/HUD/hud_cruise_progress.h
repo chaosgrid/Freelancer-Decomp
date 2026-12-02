@@ -21,20 +21,20 @@
 #include "Space/HUD/hud_element_list.h"
 #include "Interface/wincontrol_base.h"
 
-class INI_Reader;
-class NnTextControl;
+class INIReader;
+class CNNTextControl;
 
-class HUD_CruiseProgress : public HUDItem, public WinControl
+class CHUD_CruiseProgress : public CHUDItem, public CWinControl
 {
 public:
     // FUN_004d5bd0 (thiscall, RET 4) -- the reader is not read.
-    explicit HUD_CruiseProgress(INI_Reader& Reader);
+    explicit CHUD_CruiseProgress(INIReader& reader);
     // FUN_004d5d40 (scalar deleting FUN_004d5d20; WinControl-face thunk LAB_004d6260)
-    ~HUD_CruiseProgress() override;
+    ~CHUD_CruiseProgress() override;
 
-    // WinControl slot 9 FUN_004d5db0 (RET 8) -- the "CruiseProgressText" label and the two
+    // WinControl slot 9 FUN_004d5db0 (RET 8) -- the "m_CruiseProgressText" label and the two
     // ids captions.
-    bool Create(Win3D* NewParent, void* Data) override;
+    bool Create(CWin3D* newParent, void* data) override;
     // WinControl slot 11 FUN_004d6100 -- shown (and active) while the cursor is drawn and there
     // is a player ship, hidden otherwise; then Win3D's child walk.
     void Update() override;
@@ -45,15 +45,15 @@ public:
     // cruise charge.
     void Draw() override;
 
-    NnTextControl* CruiseProgressText; // +0x364 (WinControl +0x32c) "CruiseProgressText"
-    wchar_t ChargingCaption[0x30];   // +0x368 (+0x330) ids 0x585, "%s - %d%%" while charging
-    wchar_t CountdownCaption[0x30];  // +0x3c8 (+0x390) ids 0x64f, "%s - %d%" before the charge
+    CNNTextControl* m_CruiseProgressText; // +0x364 (WinControl +0x32c) "m_CruiseProgressText"
+    wchar_t m_ChargingCaption[0x30];   // +0x368 (+0x330) ids 0x585, "%s - %d%%" while charging
+    wchar_t m_CountdownCaption[0x30];  // +0x3c8 (+0x390) ids 0x64f, "%s - %d%" before the charge
     // +0x428 (+0x3f0) -- set while the "charging" caption is up; the first frame that sets it
     // invalidates the label's cached draw (FUN_0058ad70's second argument).
-    unsigned char bCharging;
+    unsigned char m_Charging;
     unsigned char Pad429[3];
 
 private:
-    HUD_CruiseProgress(HUD_CruiseProgress const&) = delete;
-    HUD_CruiseProgress& operator=(HUD_CruiseProgress const&) = delete;
+    CHUD_CruiseProgress(CHUD_CruiseProgress const&) = delete;
+    CHUD_CruiseProgress& operator=(CHUD_CruiseProgress const&) = delete;
 };

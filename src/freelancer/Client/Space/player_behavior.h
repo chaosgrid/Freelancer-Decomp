@@ -21,29 +21,29 @@ IObjRW* GetPlayerObjRW();
 void ResetPlayerBehaviorDirection();
 
 // FUN_004c7a30 -- IBehaviorManager::update_current_behavior_slide_strafe_burst.
-void SetPlayerStrafeBurst(StrafeDir Dir);
+void SetPlayerStrafeBurst(StrafeDir dir);
 
 // FUN_004c7970 -- IBehaviorManager::update_current_behavior_afterburner.
-void SetPlayerAfterburner(bool bOn);
+void SetPlayerAfterburner(bool on);
 
 // FUN_004c79a0 -- IBehaviorManager::update_current_behavior_auto_level.
-void SetPlayerAutoLevel(bool bOn);
+void SetPlayerAutoLevel(bool on);
 
 // FUN_004c79d0 -- IBehaviorManager::update_current_behavior_auto_avoidance.
-void SetPlayerAutoAvoidance(bool bOn);
+void SetPlayerAutoAvoidance(bool on);
 
 // FUN_004c7a60 -- IBehaviorManager::update_current_behavior_brake_reverse.
-void SetPlayerBrakeReverse(bool bOn);
+void SetPlayerBrakeReverse(bool on);
 
 // FUN_004c7a90 -- IBehaviorManager::update_current_behavior_cruise.
-void SetPlayerCruise(bool bOn);
+void SetPlayerCruise(bool on);
 
 // FUN_004c7ac0 -- IBehaviorManager::update_current_behavior_engage_engine.
-void SetPlayerEngageEngine(bool bOn);
+void SetPlayerEngageEngine(bool on);
 
 // FUN_004c7af0: clamps to [-1, 1], stores the result in the retail global DAT_00673564, forwards
 // it as the throttle, and then -- only when the clamped value is exactly zero -- drops cruise.
-void SetPlayerThrottle(float Throttle);
+void SetPlayerThrottle(float throttle);
 
 // FUN_004c7a00 -- DAT_00673564, refreshed from the player ship's get_throttle; 0 without a
 // ship.
@@ -55,9 +55,9 @@ float GetLastPlayerThrottle();
 // read only when the direction is not zero, with no null test).
 // All three retail call sites pass a genuine third float. Two are HUD_Maneuvers::OnEvent 0x81 /
 // 0x82 (hud_maneuvers.cpp): (0, 0, trail distance), so for them the gate always forwards.
-void SetPlayerBehaviorDirectionGated(float X, float Y, float Z);
+void SetPlayerBehaviorDirectionGated(float x, float y, float z);
 
-// FUN_004c7b90 -- reads the player's engine CEEngine+0x54 (bCruiseActive) directly, i.e.
+// FUN_004c7b90 -- reads the player's engine CEEngine+0x54 (m_CruiseActive) directly, i.e.
 // IBehaviorManager is bypassed and CEEngine::IsCruiseEngaged() is read straight off the player's
 // engine equipment. False with no ship or no engine.
 bool GetPlayerEngineCruiseActive();
@@ -90,7 +90,7 @@ void ToggleMouseFlightLock();
 // forwards an unclaimed press to while the player is in space. Retail only reacts to
 // WM_LBUTTONDOWN (0x201): it arms the one-shot trigger UpdateMouseFlightDirection consumes to
 // start a hold-to-engage cycle.
-void OnMouseFlightRawMessage(unsigned Msg);
+void OnMouseFlightRawMessage(unsigned msg);
 
 // FUN_004c7cb0 -- the mouse-flight hold-to-engage state machine. Every frame: while the lock
 // toggle is off and neither the left mouse button (DAT_00616850 bit 0) nor
@@ -126,5 +126,5 @@ void ResetMouseFlightState();
 // FUN_004c83a0 / FUN_004c83b0 -- two raw setters for .data:00673568/0067356c, fed the
 // CFGINTERFACENOTIFICATION "target_window" / "status_window" values (IClientImpl LAB_005a5f20).
 // Both globals are write-only across the whole PE.
-void SetTargetWindowNotification(float Value);
-void SetStatusWindowNotification(float Value);
+void SetTargetWindowNotification(float value);
+void SetStatusWindowNotification(float value);

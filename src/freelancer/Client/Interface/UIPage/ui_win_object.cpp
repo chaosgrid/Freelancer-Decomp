@@ -13,131 +13,131 @@
 
 #include <string.h>
 
-UiWinObject::UiWinObject()
-    : Width_(0.0f)
-    , Height_(0.0f)
-    , Depth_(0.0f)
+CUIWinObject::CUIWinObject()
+    : m_Width(0.0f)
+    , m_Height(0.0f)
+    , m_Depth(0.0f)
 {
     // Inlined into FUN_0059c940: +0xb8 an identity transform. Retail leaves +0xac..+0xb4 and
     // +0xe8..+0xfc unwritten.
-    TransformSetIdentity(PageBlock_);
+    TransformSetIdentity(m_PageBlock);
 
-    for (int Index = 0; Index < 3; ++Index)
+    for (int index = 0; index < 3; ++index)
     {
-        Origin_[Index] = 0.0f;
-        Corner_[Index] = 0.0f;
+        m_Origin[index] = 0.0f;
+        m_Corner[index] = 0.0f;
     }
 }
 
-UiWinObject::~UiWinObject()
+CUIWinObject::~CUIWinObject()
 {
     // FUN_0059cf70.
 }
 
-void UiWinObject::SetPosition(Vector const* NewPosition)
+void CUIWinObject::SetPosition(Vector const* newPosition)
 {
     // LAB_0059ab10 (RET 4).
-    WinObject::SetPosition(NewPosition);
-    MeshHolder.Update();
+    CWinObject::SetPosition(newPosition);
+    m_MeshHolder.Update();
 }
 
-void UiWinObject::SetTransform(Transform const* NewXform)
+void CUIWinObject::SetTransform(Transform const* newXform)
 {
     // LAB_0059a900 (RET 4).
-    Transform const& Block = *NewXform;
+    Transform const& block = *newXform;
 
     // Keep the page placement at +0xb8.
-    PageBlock_ = *NewXform;
+    m_PageBlock = *newXform;
 
-    Vector const Translation = Block.Translation;
+    Vector const translation = block.translation;
 
     // The half extent rotated by the block, plus the block translation.
-    Vector HalfExtent;
-    HalfExtent.x = Width_ * 0.5f;
-    HalfExtent.y = Height_ * -0.5f;
-    HalfExtent.z = 0.0f;
-    Vector Rotated;
-    UiWidgetMathEngine()->TransformMatrix(Rotated, Block.Rotation, HalfExtent);
-    Vector Center;
-    Center.x = Rotated.x + Translation.x;
-    Center.y = Rotated.y + Translation.y;
-    Center.z = Rotated.z + Translation.z;
+    Vector halfExtent;
+    halfExtent.x = m_Width * 0.5f;
+    halfExtent.y = m_Height * -0.5f;
+    halfExtent.z = 0.0f;
+    Vector rotated;
+    UIWidgetMathEngine()->TransformMatrix(rotated, block.rotation, halfExtent);
+    Vector center;
+    center.x = rotated.x + translation.x;
+    center.y = rotated.y + translation.y;
+    center.z = rotated.z + translation.z;
 
     // x87: the quotient stays double for both products.
-    double const Scale = (double)Depth_ / (double)Translation.z;
-    Vector Position;
-    Position.x = (float)((double)Center.x * Scale);
-    Position.y = (float)((double)Center.y * Scale);
-    Position.z = Depth_;
+    double const scale = (double)m_Depth / (double)translation.z;
+    Vector position;
+    position.x = (float)((double)center.x * scale);
+    position.y = (float)((double)center.y * scale);
+    position.z = m_Depth;
 
-    Vector Zero;
-    Zero = {0.0f, 0.0f, 0.0f};
-    Vector OriginOut;
-    UiWidgetMathEngine()->TransformXform(OriginOut, Block, Zero);
-    Origin_[0] = OriginOut.x;
-    Origin_[1] = OriginOut.y;
-    Origin_[2] = OriginOut.z;
+    Vector zero;
+    zero = {0.0f, 0.0f, 0.0f};
+    Vector originOut;
+    UIWidgetMathEngine()->TransformXform(originOut, block, zero);
+    m_Origin[0] = originOut.x;
+    m_Origin[1] = originOut.y;
+    m_Origin[2] = originOut.z;
 
-    Vector CornerIn;
-    CornerIn = {Width_, -Height_, 0.0f};
-    Vector CornerOut;
-    UiWidgetMathEngine()->TransformXform(CornerOut, Block, CornerIn);
-    Corner_[0] = CornerOut.x;
-    Corner_[1] = CornerOut.y;
-    Corner_[2] = CornerOut.z;
+    Vector cornerIn;
+    cornerIn = {m_Width, -m_Height, 0.0f};
+    Vector cornerOut;
+    UIWidgetMathEngine()->TransformXform(cornerOut, block, cornerIn);
+    m_Corner[0] = cornerOut.x;
+    m_Corner[1] = cornerOut.y;
+    m_Corner[2] = cornerOut.z;
 
     // Both through the vftable, so SetPosition is this class's override.
-    Matrix Identity;
-    MatrixSetIdentity(Identity);
-    SetOrientation(&Identity);
-    SetPosition(&Position);
+    Matrix identity;
+    MatrixSetIdentity(identity);
+    SetOrientation(&identity);
+    SetPosition(&position);
 }
 
-bool UiWinObject::Create(Win3D* NewParent, void* Payload)
+bool CUIWinObject::Create(CWin3D* newParent, void* payload)
 {
     // FUN_0059a760 (RET 8).
-    if (Payload == nullptr)
+    if (payload == nullptr)
         return false;
 
-    FUiPayloadWinObject const* ObjPayload = static_cast<FUiPayloadWinObject const*>(Payload);
-    Width_ = ObjPayload->Right;
-    Height_ = ObjPayload->Bottom;
-    Depth_ = ObjPayload->ExtraFloat;
+    UIPayloadWinObject const* objPayload = static_cast<UIPayloadWinObject const*>(payload);
+    m_Width = objPayload->right;
+    m_Height = objPayload->bottom;
+    m_Depth = objPayload->extraFloat;
 
     // Retail goes through a std::string copy; the loader always stores a non-null path.
-    char const* MeshPath = ObjPayload->ExtraName;
+    char const* meshPath = objPayload->extraName;
 
-    if (!MeshHolder.LoadFromPath(MeshPath, 0, false))
+    if (!m_MeshHolder.LoadFromPath(meshPath, 0, false))
         return false;
 
-    Win3DReparent(this, NewParent);
+    Win3DReparent(this, newParent);
     Win3DRegister(this);
-    Flags = (unsigned char)((Flags & ~kWin3DUnregistered) | kWin3DActive | kWin3DVisible);
+    m_Flags = (unsigned char)((m_Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
     return true;
 }
 
-void UiWinObject::Draw()
+void CUIWinObject::Draw()
 {
     // 0x0059ab50: while DAT_0067dbc4 is set, the layout frame from the page corners SetTransform
     // keeps, through a model of identity rotation and translation (0, 0, Origin_[2]); then
     // WinObject's Draw (0x0059f120). Retail fills the model before its gate test.
-    if (G_bUiPageLayoutFrames != 0)
+    if (g_UIPageLayoutFrames != 0)
     {
-        Transform Model;
-        MatrixSetIdentity(Model.Rotation);
-        Model.Translation = {0.0f, 0.0f, Origin_[2]};
+        Transform model;
+        MatrixSetIdentity(model.rotation);
+        model.translation = {0.0f, 0.0f, m_Origin[2]};
         // x87: (Corner.x - Origin.x) + Origin.x and Origin.y - (Origin.y - Corner.y), each
         // stored once as a float (0x0059abd9..0x0059ac0a).
-        float const Right = (float)(
-            ((double)Corner_[0] - (double)Origin_[0]) +
-            (double)Origin_[0]);
-        float const Bottom = (float)(
-            (double)Origin_[1] -
-            ((double)Origin_[1] - (double)Corner_[1]));
-        UiPageDrawLayoutFrame(&Model, Origin_[0], Origin_[1], Right, Bottom);
+        float const right = (float)(
+            ((double)m_Corner[0] - (double)m_Origin[0]) +
+            (double)m_Origin[0]);
+        float const bottom = (float)(
+            (double)m_Origin[1] -
+            ((double)m_Origin[1] - (double)m_Corner[1]));
+        UIPageDrawLayoutFrame(&model, m_Origin[0], m_Origin[1], right, bottom);
     }
-    WinObject::Draw();
+    CWinObject::Draw();
 }
 
 // DAT_0067dac0.
-WINFACTORY<UiWinObject> G_UIWinObjectFactory("UIWinObject");
+CWinfactory<CUIWinObject> g_UIWinObjectFactory("UIWinObject");

@@ -38,7 +38,7 @@ static void* g_ChatServerInterface = nullptr;
 // .data:0x06dbbd58 -- IServerImpl's own copy of the CDAConnection pointer, written only by
 // Connect and cleared only by Shutdown; read by Update and PushToServer. See
 // rpc_transport.h for the other two copies.
-static CRPCConnection* g_ServerConnection = nullptr;
+static RPCConnection* g_ServerConnection = nullptr;
 
 // DAT_06dbbccc: our own HMODULE, captured in DllMain(DLL_PROCESS_ATTACH).
 // IServerImpl::Startup (0x06d8f1e0) needs it for GetModuleFileNameA.
@@ -78,21 +78,21 @@ static HMODULE g_SelfModule = nullptr;
 static bool MarshalServerBoundObjUpdate(CCommonUpdateObjectPacket& packet,
                                    const unsigned int* args, unsigned int argCount) {
     // The argument is dereferenced untested.
-    const SSPObjUpdateInfo* info = reinterpret_cast<const SSPObjUpdateInfo*>(args[1]);
+    const SPObjUpdateInfo* info = reinterpret_cast<const SPObjUpdateInfo*>(args[1]);
     PayloadCommonUpdateObject wire;
-    wire.state = info->State;
+    wire.state = info->state;
     wire.Pad_0x01[0] = 0;
     wire.Pad_0x01[1] = 0;
     wire.Pad_0x01[2] = 0;
-    wire.objectID = info->ObjectId;
-    wire.position = info->Position;
-    wire.orientation = info->Orientation;
-    wire.timestamp = (float)info->Timestamp;
+    wire.objectID = info->objectID;
+    wire.position = info->position;
+    wire.orientation = info->orientation;
+    wire.timestamp = (float)info->timestamp;
     wire.throttle = 0.0f;
     RPCPayloadWrite(packet.m_Wire, wire);
     // payload+0x28 is a plain dword copy in retail; the wire field is typed float only
     // because the other direction's receiver reads it with FLD.
-    const unsigned int throttleBits = info->ThrottleBits;
+    const unsigned int throttleBits = info->throttleBits;
     std::memcpy(&packet.m_Wire.throttle, &throttleBits, sizeof(throttleBits));
     return true;
 }
@@ -234,37 +234,37 @@ static void RPCSendTradeToServer(IServerImpl* self, unsigned int subType, unsign
 }
 
 // === Slots 0-8: combat and ship control (channel 1) ===
-void IServerImpl::FireWeapon(unsigned int playerID, const XFireWeaponInfo& info) {
+void IServerImpl::FireWeapon(unsigned int playerID, const FireWeaponInfo& info) {
     // retail 0x06d8ddd0: ch1 op 0x02 FLPACKET_COMMON_FIREWEAPON
     const unsigned int args[2] = { playerID, reinterpret_cast<unsigned int>(&info) };
     RPCSendToServer(this, PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_FIREWEAPON), args, 2);
 }
-void IServerImpl::ActivateEquip(unsigned int playerID, const XActivateEquip& info) {
+void IServerImpl::ActivateEquip(unsigned int playerID, const ActivateEquipInfo& info) {
     // retail 0x06d8e6c0: ch1 op 0x08 FLPACKET_COMMON_ACTIVATEEQUIP
     const unsigned int args[2] = { playerID, reinterpret_cast<unsigned int>(&info) };
     RPCSendToServer(this, PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_ACTIVATEEQUIP), args, 2);
 }
-void IServerImpl::ActivateCruise(unsigned int playerID, const XActivateCruise& info) {
+void IServerImpl::ActivateCruise(unsigned int playerID, const ActivateCruiseInfo& info) {
     // retail 0x06d8e7c0: ch1 op 0x0e FLPACKET_COMMON_ACTIVATECRUISE
     const unsigned int args[2] = { playerID, reinterpret_cast<unsigned int>(&info) };
     RPCSendToServer(this, PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_ACTIVATECRUISE), args, 2);
 }
-void IServerImpl::ActivateThrusters(unsigned int playerID, const XActivateThrusters& info) {
+void IServerImpl::ActivateThrusters(unsigned int playerID, const ActivateThrustersInfo& info) {
     // retail 0x06d8e810: ch1 op 0x15 FLPACKET_COMMON_ACTIVATETHRUSTERS
     const unsigned int args[2] = { playerID, reinterpret_cast<unsigned int>(&info) };
     RPCSendToServer(this, PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_ACTIVATETHRUSTERS), args, 2);
 }
-void IServerImpl::SetTarget(unsigned int playerID, const XSetTarget& info) {
+void IServerImpl::SetTarget(unsigned int playerID, const SetTargetInfo& info) {
     // retail 0x06d8ea30: ch1 op 0x04 FLPACKET_COMMON_SETTARGET
     const unsigned int args[2] = { playerID, reinterpret_cast<unsigned int>(&info) };
     RPCSendToServer(this, PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_SETTARGET), args, 2);
 }
-void IServerImpl::TractorObjects(unsigned int playerID, const XTractorObjects& info) {
+void IServerImpl::TractorObjects(unsigned int playerID, const TractorObjectsInfo& info) {
     // retail 0x06d8e860: ch1 op 0x1d FLPACKET_COMMON_TRACTOROBJECTS
     const unsigned int args[2] = { playerID, reinterpret_cast<unsigned int>(&info) };
     RPCSendToServer(this, PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_TRACTOROBJECTS), args, 2);
 }
-void IServerImpl::GoTradelane(unsigned int playerID, const XGoTradelane& info) {
+void IServerImpl::GoTradelane(unsigned int playerID, const GoTradelaneInfo& info) {
     // retail 0x06d8e710: ch1 op 0x0f FLPACKET_COMMON_GOTRADELANE
     const unsigned int args[2] = { playerID, reinterpret_cast<unsigned int>(&info) };
     RPCSendToServer(this, PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_GOTRADELANE), args, 2);
@@ -274,18 +274,18 @@ void IServerImpl::StopTradelane(unsigned int sessionID, unsigned int shipID, uns
     const unsigned int args[4] = { sessionID, shipID, entranceRingID, exitRingID };
     RPCSendToServer(this, PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_STOPTRADELANE), args, 4, RPCMarshalAs<MarshalServerBoundStopTradelane>);
 }
-void IServerImpl::JettisonCargo(unsigned int playerID, const XJettisonCargo& info) {
+void IServerImpl::JettisonCargo(unsigned int playerID, const JettisonCargoInfo& info) {
     // retail 0x06d8ea90: ch1 op 0x14 FLPACKET_COMMON_JETTISONCARGO
     const unsigned int args[2] = { playerID, reinterpret_cast<unsigned int>(&info) };
     RPCSendToServer(this, PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_JETTISONCARGO), args, 2);
 }
 
 // === Slots 9-12: core lifecycle (NOT serialized -- direct Server.dll calls) ===
-bool IServerImpl::Startup(const SStartupInfo& info) {
+bool IServerImpl::Startup(const StartupInfo& info) {
     // Retail 0x06d8f1e0. strncpy into the 0x104-byte .data:0x06dbbbc0 with n = the whole
     // buffer, so a path of 260+ characters leaves it unterminated, as in retail. IClient
     // slot 10 LoadLibraryA's this path to reach the real client.
-    strncpy(g_CallerModulePath, info.ModulePath, 0x104);
+    strncpy(g_CallerModulePath, info.modulePath, 0x104);
 
     typedef IServer* (*GetServerInterfaceFn)();
     typedef void* (*GetChatServerInterfaceFn)();
@@ -302,7 +302,7 @@ bool IServerImpl::Startup(const SStartupInfo& info) {
         g_ChatServerInterface = getChat();
     } else {
         // DACOM FDUMP (.rdata:06db311c), format .rdata:06db3bb4, file .rdata:06db3bf0.
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: Connect - failed to LoadLibrary(%s)\n",
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Connect - failed to LoadLibrary(%s)\n",
               "E:\\FL\\Scratch\\Source\\RPCLocal\\RPCServer.cpp", 0x3e, "server.dll");
     }
 
@@ -311,11 +311,11 @@ bool IServerImpl::Startup(const SStartupInfo& info) {
         return false;
     }
 
-    // A stack copy of the 0x214-byte SStartupInfo whose ModulePath is replaced with
+    // A stack copy of the 0x214-byte SStartupInfo whose modulePath is replaced with
     // rpclocal.dll's own path (DAT_06dbbccc): Server.dll is told rpclocal is the loading
     // module; IniPath (+0x104) passes through.
-    SStartupInfo forwarded = info;
-    GetModuleFileNameA(g_SelfModule, forwarded.ModulePath, 0x104);
+    StartupInfo forwarded = info;
+    GetModuleFileNameA(g_SelfModule, forwarded.modulePath, 0x104);
 
     // A refusal is returned as is: the library stays loaded and both interface pointers
     // stay set.
@@ -409,10 +409,10 @@ void IServerImpl::ElapseTime(float dt) {
 // === Slots 13-14: connection swap ===
 // Retail 0x06d8eae0 is a single RET shared by three exported names:
 // ?OnConnect@, ?GetServerStats@ (non-virtual) and ?SetActiveConnection@.
-void IServerImpl::SetActiveConnection(EFLConnection conn) {
+void IServerImpl::SetActiveConnection(FLConnection conn) {
 }
 // Retail 0x06d8f3f0: always true, never forwarded.
-bool IServerImpl::SwapConnections(EFLConnection connA, EFLConnection connB) {
+bool IServerImpl::SwapConnections(FLConnection connA, FLConnection connB) {
     return true;
 }
 
@@ -424,8 +424,8 @@ void IServerImpl::Connect(const char* serverName, unsigned short* password) {
     if (g_ServerConnection == nullptr) {
         g_ServerConnection = RPCCreateConnection();
         if (g_ServerConnection != nullptr) {
-            if (g_ServerConnection->Start(CRPCConnection::MODE_SINGLE_BUFFERED) ==
-                CRPCConnection::START_OK) {
+            if (g_ServerConnection->Start(RPCConnection::MODE_SINGLE_BUFFERED) ==
+                RPCConnection::START_OK) {
                 g_RPCConnected = true;
             }
         }
@@ -433,7 +433,7 @@ void IServerImpl::Connect(const char* serverName, unsigned short* password) {
     g_ServerInterface->Connect(serverName, password);
 }
 // Retail 0x06d8f3d0: forward, then clear the connected byte. No test.
-void IServerImpl::DisConnect(unsigned int sessionID, EFLConnection type) {
+void IServerImpl::DisConnect(unsigned int sessionID, FLConnection type) {
     g_ServerInterface->DisConnect(sessionID, type);
     g_RPCConnected = false;
 }
@@ -446,7 +446,7 @@ void IServerImpl::GetServerStats(ServerStats& /*stats*/) {
 }
 
 // === Slots 18-24: authentication and character ===
-void IServerImpl::Login(const SLoginInfo& info, unsigned int sessionID) {
+void IServerImpl::Login(const LoginInfo& info, unsigned int sessionID) {
     // retail 0x06d8cc70: ch3 op 0x01 FLPACKET_CLIENT_LOGIN
     const unsigned int args[2] = { reinterpret_cast<unsigned int>(&info), sessionID };
     RPCSendToServer(this, PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_LOGIN), args, 2);
@@ -456,7 +456,7 @@ void IServerImpl::CharacterInfoReq(unsigned int sessionID, bool sendEmpty) {
     const unsigned int args[2] = { sessionID, sendEmpty ? 1u : 0u };
     RPCSendToServer(this, PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_REQUESTCHARINFO), args, 2);
 }
-void IServerImpl::CharacterSelect(const CHARACTER_ID& charID, unsigned int sessionID) {
+void IServerImpl::CharacterSelect(const CharacterID& charID, unsigned int sessionID) {
     // retail 0x06d8cd60: ch3 op 0x06, serializes the CHARACTER_ID string
     const unsigned int args[2] = { reinterpret_cast<unsigned int>(&charID), sessionID };
     RPCSendToServer(this, PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_SELECTCHARACTER), args, 2);
@@ -466,12 +466,12 @@ void IServerImpl::NewCharacterInfoReq(unsigned int sessionID) {
     const unsigned int args[1] = { sessionID };
     RPCSendToServer(this, PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_REQUESTNEWCHARINFO), args, 1);
 }
-void IServerImpl::CreateNewCharacter(const SCreateCharacterInfo& info, unsigned int sessionID) {
+void IServerImpl::CreateNewCharacter(const CreateCharacterInfo& info, unsigned int sessionID) {
     // retail 0x06d8cdf0: ch3 op 0x39, wcsncpy of info.Name plus the four dwords at +0x30
     const unsigned int args[2] = { reinterpret_cast<unsigned int>(&info), sessionID };
     RPCSendToServer(this, PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_CREATENEWCHAR), args, 2);
 }
-void IServerImpl::DestroyCharacter(const CHARACTER_ID& charID, unsigned int sessionID) {
+void IServerImpl::DestroyCharacter(const CharacterID& charID, unsigned int sessionID) {
     // retail 0x06d8ce90: ch3 op 0x3a
     const unsigned int args[2] = { reinterpret_cast<unsigned int>(&charID), sessionID };
     RPCSendToServer(this, PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_DESTROYCHAR), args, 2);
@@ -583,7 +583,7 @@ void IServerImpl::GFObjSelect(unsigned int objectID, unsigned int sessionID) {
     const unsigned int args[2] = { objectID, sessionID };
     RPCSendToServer(this, PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_GFSELECTOBJECT), args, 2);
 }
-void IServerImpl::GFGoodVaporized(const SGFGoodVaporizedInfo& info, unsigned int sessionID) {
+void IServerImpl::GFGoodVaporized(const GFGoodVaporizedInfo& info, unsigned int sessionID) {
     // retail 0x06d8d650: ch3 op 0x3c, the struct's first three dwords
     const unsigned int args[2] = { reinterpret_cast<unsigned int>(&info), sessionID };
     RPCSendToServer(this, PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_GFGOODVAPORIZED), args, 2);
@@ -602,12 +602,12 @@ void IServerImpl::TradeResponse(const unsigned char* data, int size, unsigned in
     };
     RPCSendToServer(this, PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_TRADERESPONSE), args, 3);
 }
-void IServerImpl::GFGoodBuy(const SGFGoodBuyInfo& info, unsigned int sessionID) {
+void IServerImpl::GFGoodBuy(const GFGoodBuyInfo& info, unsigned int sessionID) {
     // retail 0x06d8d5a0: ch3 op 0x12, the struct's first four dwords
     const unsigned int args[2] = { reinterpret_cast<unsigned int>(&info), sessionID };
     RPCSendToServer(this, PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_GFGOODBUY), args, 2);
 }
-void IServerImpl::GFGoodSell(const SGFGoodSellInfo& info, unsigned int sessionID) {
+void IServerImpl::GFGoodSell(const GFGoodSellInfo& info, unsigned int sessionID) {
     // retail 0x06d8d600: ch3 op 0x11, the struct's first three dwords
     const unsigned int args[2] = { reinterpret_cast<unsigned int>(&info), sessionID };
     RPCSendToServer(this, PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_GFGOODSELL), args, 2);
@@ -641,30 +641,30 @@ void IServerImpl::Hail(unsigned int shipID, unsigned int targetID, unsigned int 
 }
 
 // === Slots 52-55: SP collisions ===
-void IServerImpl::SPObjUpdate(const SSPObjUpdateInfo& info, unsigned int sessionID) {
+void IServerImpl::SPObjUpdate(const SPObjUpdateInfo& info, unsigned int sessionID) {
     // retail 0x06d8dc30: ch1 op 0x01 FLPACKET_COMMON_UPDATEOBJECT. The argument struct
     // is NOT the one the IClient sender reads, so this type marshals its own way.
     const unsigned int args[2] = { sessionID, reinterpret_cast<unsigned int>(&info) };
     RPCSendToServer(this, PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_UPDATEOBJECT), args, 2, RPCMarshalAs<MarshalServerBoundObjUpdate>);
 }
-void IServerImpl::SPMunitionCollision(const SSPMunitionCollisionInfo& info, unsigned int sessionID) {
+void IServerImpl::SPMunitionCollision(const SPMunitionCollisionInfo& info, unsigned int sessionID) {
     // retail 0x06d8d6e0: ch3 op 0x03
     const unsigned int args[2] = { reinterpret_cast<unsigned int>(&info), sessionID };
     RPCSendToServer(this, PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_MUNCOLLISION), args, 2);
 }
-void IServerImpl::SPBadLandsObjCollision(const SSPBadLandsObjCollisionInfo& info, unsigned int sessionID) {
+void IServerImpl::SPBadLandsObjCollision(const SPBadLandsObjCollisionInfo& info, unsigned int sessionID) {
     // retail 0x06d8d760: ch3 op 0x3d
     const unsigned int args[2] = { reinterpret_cast<unsigned int>(&info), sessionID };
     RPCSendToServer(this, PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_BADLANDSOBJCOLLISION), args, 2);
 }
-void IServerImpl::SPObjCollision(const SSPObjCollisionInfo& info, unsigned int sessionID) {
+void IServerImpl::SPObjCollision(const SPObjCollisionInfo& info, unsigned int sessionID) {
     // retail 0x06d8d7b0: ch3 op 0x0c
     const unsigned int args[2] = { reinterpret_cast<unsigned int>(&info), sessionID };
     RPCSendToServer(this, PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_OBJCOLLISION), args, 2);
 }
 
 // === Slots 56-59: SP requests ===
-void IServerImpl::SPRequestUseItem(const SSPUseItem& info, unsigned int sessionID) {
+void IServerImpl::SPRequestUseItem(const SPUseItem& info, unsigned int sessionID) {
     // retail 0x06d8ec20: ch3 op 0x40
     const unsigned int args[2] = { reinterpret_cast<unsigned int>(&info), sessionID };
     RPCSendToServer(this, PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_REQUEST_USE_ITEM), args, 2);
@@ -677,7 +677,7 @@ void IServerImpl::SPRequestInvincibility(unsigned int shipID, unsigned char invi
     };
     RPCSendToServer(this, PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_REQINVINCIBILITY), args, 4);
 }
-void IServerImpl::SaveGame(const CHARACTER_ID& charID, const wchar_t* description, unsigned int sessionID) {
+void IServerImpl::SaveGame(const CharacterID& charID, const wchar_t* description, unsigned int sessionID) {
     // retail 0x06d8db10: ch3 op 0x1e
     const unsigned int args[3] = {
         reinterpret_cast<unsigned int>(&charID),
@@ -737,7 +737,7 @@ void IServerImpl::SPScanCargo(const unsigned int& scannerID, const unsigned int&
     };
     RPCSendToServer(this, PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_CARGOSCAN), args, 3);
 }
-void IServerImpl::SetManeuver(unsigned int sessionID, const XSetManeuver& info) {
+void IServerImpl::SetManeuver(unsigned int sessionID, const SetManeuverInfo& info) {
     // retail 0x06d8e670: ch3 op 0x2f -- the session comes FIRST in this one
     const unsigned int args[2] = { sessionID, reinterpret_cast<unsigned int>(&info) };
     RPCSendToServer(this, PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_SETMANEUVER), args, 2);
@@ -853,7 +853,7 @@ void IServerImpl::SetTradeMoney(unsigned int sessionID, unsigned long money) {
     RPCSendTradeToServer(this, PLAYER_TRADE_SET_TRADE_MONEY, 0, (unsigned int)money);
 }
 void IServerImpl::AddTradeEquip(unsigned int sessionID, const EquipDesc& equip) {
-    // retail 0x06d8e500: subtype 0x08. Reads EquipDesc ArchId (+0x04), Count (+0x14),
+    // retail 0x06d8e500: subtype 0x08. Reads EquipDesc m_ArchID (+0x04), Count (+0x14),
     // Health (+0x10, FLD/FSTP) and the word Id (+0x02).
     (void)sessionID;
     RPCSendTradeToServer(this, PLAYER_TRADE_ADD_TRADE_EQUIP, 0, reinterpret_cast<unsigned int>(&equip));
@@ -916,10 +916,10 @@ void IServerImpl::PushToServer(CDAPacket* packet) {
 
 // IChatServer::SubmitChat -- retail 0x06d8ecd0 sends ch1 op 0x05 FLPACKET_COMMON_CHATMSG
 // through the same packet factory and PushToServer, reached from the IChatServer sub-object.
-void IServerImpl::SubmitChat(CHAT_ID senderID, unsigned long size, const void* msgData, CHAT_ID targetID, int systemID) {
+void IServerImpl::SubmitChat(ChatID senderID, unsigned long size, const void* msgData, ChatID targetID, int systemID) {
     const unsigned int args[5] = {
-        senderID.Id, (unsigned int)size, reinterpret_cast<unsigned int>(msgData),
-        targetID.Id, (unsigned int)systemID
+        senderID.m_ID, (unsigned int)size, reinterpret_cast<unsigned int>(msgData),
+        targetID.m_ID, (unsigned int)systemID
     };
     RPCSendToServer(this, PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_CHATMSG), args, 5, RPCMarshalAs<MarshalServerBoundChatMsg>);
 }

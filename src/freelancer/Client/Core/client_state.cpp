@@ -26,12 +26,12 @@
 #include "Network/connect_flow.h"
 #include "GameFlow/gameflow.h"
 #include "Space/space_app.h"
-#include "Core/player_state.h" // GetPlayerBaseIdRetail (FUN_004c4810's DAT_00673358)
+#include "Core/player_state.h" // GetPlayerBaseIDRetail (FUN_004c4810's DAT_00673358)
 #include "Core/main_command_handler.h"   // SetClientQuitRequested (DAT_0067ecbd)
-#include "NeuroNet/nn_modal.h"               // G_bNnScreenUp (DAT_0067dcc8)
+#include "NeuroNet/nn_modal.h"               // g_NNScreenUp (DAT_0067dcc8)
 #include "Space/player_spawn.h"           // ResetMissionOfferAnswerRetail (FUN_004c55b0)
 #include "Common/Graphics/fade_to_black.h"          // SetFadeImmediate / SetFadeTarget (FUN_00412070 / 00412050)
-#include "GameFlow/Thorn/gf_script.h"       // G_GfScriptManager (DAT_0066d2d0)
+#include "GameFlow/Thorn/gf_script.h"       // g_GFScriptManager (DAT_0066d2d0)
 #include "GameFlow/location_controller.h"     // ResetClientLocationController / EnterClientLocationBase
 #include "GameFlow/nav_bar.h"                // NavBarDestroy (FUN_00442130)
 #include "Common/Audio/sound_config.h"           // SetClientAudioMode (FUN_00428030)
@@ -52,58 +52,58 @@
 namespace
 {
     // Retail IntroFocus (DAT_0067a598), RTTI .?AUIntroFocus@@ (COL 0x005f04a0): the vftable
-    // pointer, then FMenuNavState (intro_focus.h). Vftable 0x005e3034, fifteen slots:
+    // pointer, then MenuNavState (intro_focus.h). Vftable 0x005e3034, fifteen slots:
     //   0 / 3 0x0043d8f0  1 / 2 / 4 0x004b50e0 (return false)  5 0x00401e90  6 0x0053e4a0
     //   7 LAB_00517320  8 / 9 / 10 0x00401e90  11 LAB_00437400
     //   12 FUN_00573860  13 LAB_00573c00  14 FUN_00573eb0
     // Static init LAB_00573790: ctor FUN_00573840 (the CHARACTER_ID ctor at +0x0c, the Image
     // ctor at +0x210, then the IntroFocus vptr), atexit LAB_005737b0 -> dtor FUN_005737c0 (the
     // Image dtor on +0x210 only). Both are the compiler-generated special members of this struct.
-    struct IntroFocus : public IEnvironment
+    struct CIntroFocus : public IEnvironment
     {
-        FMenuNavState Nav;
+        MenuNavState m_Nav;
 
         // Slots 0 and 3 (0x0043d8f0).
-        bool OnKeyMessage(unsigned A, unsigned Message, unsigned B, unsigned C) override
+        bool OnKeyMessage(unsigned a, unsigned message, unsigned b, unsigned c) override
         {
-            (void)A;
-            (void)Message;
-            (void)B;
-            (void)C;
+            (void)a;
+            (void)message;
+            (void)b;
+            (void)c;
             return false;
         }
 
         // Slots 1, 2 and 4 (0x004b50e0).
-        bool Slot01(unsigned A, unsigned B, unsigned C) override
+        bool Slot01(unsigned a, unsigned b, unsigned c) override
         {
-            (void)A;
-            (void)B;
-            (void)C;
+            (void)a;
+            (void)b;
+            (void)c;
             return false;
         }
 
-        bool OnMouseMove(unsigned A, unsigned B, unsigned long Packed) override
+        bool OnMouseMove(unsigned a, unsigned b, unsigned long packed) override
         {
-            (void)A;
-            (void)B;
-            (void)Packed;
+            (void)a;
+            (void)b;
+            (void)packed;
             return false;
         }
 
-        bool OnMouseButton(unsigned A, unsigned Message, unsigned B, unsigned long Packed) override
+        bool OnMouseButton(unsigned a, unsigned message, unsigned b, unsigned long packed) override
         {
-            (void)A;
-            (void)Message;
-            (void)B;
-            (void)Packed;
+            (void)a;
+            (void)message;
+            (void)b;
+            (void)packed;
             return false;
         }
 
-        bool Slot04(unsigned A, unsigned B, unsigned C) override
+        bool Slot04(unsigned a, unsigned b, unsigned c) override
         {
-            (void)A;
-            (void)B;
-            (void)C;
+            (void)a;
+            (void)b;
+            (void)c;
             return false;
         }
 
@@ -113,16 +113,16 @@ namespace
         }
 
         // Slot 6 (0x0053e4a0).
-        void Slot06(unsigned A) override
+        void Slot06(unsigned a) override
         {
-            (void)A;
+            (void)a;
         }
 
         // Slot 7 (LAB_00517320) -- the environment type FUN_005b0880 and FUN_005b2a30 case 3
         // test for.
         int GetEnvironmentType() override
         {
-            return kEnvironmentIntro;
+            return ENVIRONMENT_INTRO;
         }
 
         // Slot 8 (0x00401e90).
@@ -142,78 +142,78 @@ namespace
 
         // Slot 11 is LAB_00437400, the same body as the GF state's: FUN_00558d60(Width, Height),
         // which reads neither argument.
-        void Resize(int Width, int Height) override
+        void Resize(int width, int height) override
         {
-            (void)Width;
-            (void)Height;
+            (void)width;
+            (void)height;
             ResetGameflowRoomLetterbox();
         }
 
-        bool Init(int Param) override
+        bool Init(int param) override
         {
             // FUN_00573860 (RET 4). Param is not read.
-            (void)Param;
+            (void)param;
             ShutdownServerConnection();      // FUN_005a8260
             ResetMissionOfferAnswerRetail(); // FUN_004c55b0
-            G_LoginMgr.Reset();              // FUN_005a9300
-            Nav.bHasCharacterPick = 0;
-            Nav.PrevState = 0;
+            g_LoginMgr.Reset();              // FUN_005a9300
+            m_Nav.m_HasCharacterPick = 0;
+            m_Nav.m_PrevState = 0;
 
             // Latch DAT_0067c1fc = request DAT_0067c200, request = 0.
             MenuNavConsumeIntroModeRequest();
-            int const Latch = MenuNavGetIntroModeLatch();
-            if (Latch == 2 || Latch == 4)
+            int const latch = MenuNavGetIntroModeLatch();
+            if (latch == 2 || latch == 4)
             {
-                Nav.CurrentState = kMenuStateReturnFromGame; // back from the game: EnterState case 19
+                m_Nav.m_CurrentState = MENU_STATE_RETURN_FROM_GAME; // back from the game: EnterState case 19
             }
-            else if (Latch == 3)
+            else if (latch == 3)
             {
-                Nav.CurrentState = kMenuStateServerSelect; // PageServerSelect
+                m_Nav.m_CurrentState = MENU_STATE_SERVER_SELECT; // PageServerSelect
             }
             else
             {
-                // 0 / 1 start at the column; any other latch keeps CurrentState. Both start
+                // 0 / 1 start at the column; any other latch keeps m_CurrentState. Both start
                 // the single-player session (FUN_005739c0); failure -> state 13 (quit).
-                if (Latch == 0 || Latch == 1)
-                    Nav.CurrentState = kMenuStateMainMenu;
-                if (!Nav.StartSinglePlayer())
-                    Nav.CurrentState = kMenuStateQuit;
+                if (latch == 0 || latch == 1)
+                    m_Nav.m_CurrentState = MENU_STATE_MAIN_MENU;
+                if (!m_Nav.StartSinglePlayer())
+                    m_Nav.m_CurrentState = MENU_STATE_QUIT;
             }
 
             // Image slot 1 on DAT_0067bf4c; the result is not read.
-            Nav.ActivePage = nullptr;
-            Nav.LogoImage.Load(GetIntroConfigState()->Logo.Text);
+            m_Nav.m_ActivePage = nullptr;
+            m_Nav.m_LogoImage.Load(GetIntroConfigState()->logo.text);
 
-            // With bDrawScripts (DAT_00614a9c) and latch != 4, the intro base is entered.
+            // With drawScripts (DAT_00614a9c) and latch != 4, the intro base is entered.
             // LocationController+0x5a is set before any base work, so LoadLocationBase returns
             // before server synchronization or looking up the player's as-yet-unset system id.
-            if (!GetIntroConfigState()->bDrawScripts || Latch == 4)
+            if (!GetIntroConfigState()->drawScripts || latch == 4)
                 return true;
 
             // DAT_0067bf40 is intro.ini's pick.
-            int const Pick = GetIntroConfigState()->IntroBasePick;
+            int const pick = GetIntroConfigState()->introBasePick;
             SetClientLocationNoServerNotify(true); // DAT_00668762 = 1
-            char const* BaseNickname = "Intro1_Base";
-            if (Pick == 1)
-                BaseNickname = "Intro2_Base";
-            else if (Pick == 2)
-                BaseNickname = "Intro3_Base";
-            unsigned const BaseId = Universe::get_base_id(BaseNickname);
+            char const* baseNickname = "Intro1_Base";
+            if (pick == 1)
+                baseNickname = "Intro2_Base";
+            else if (pick == 2)
+                baseNickname = "Intro3_Base";
+            unsigned const baseID = Universe::GetBaseID(baseNickname);
 
             MouseSetCursor("Arrow", true);   // FUN_0041dde0
             SetClientMouseCursorDrawFlag(1); // FUN_0041dda0
-            Nav.bLoadingScreenSettled = 0;
-            Nav.ScriptTimeRemainder = 0.0f;
-            SetClientAudioMode(kClientAudioModeRtc);           // FUN_00428030
+            m_Nav.m_LoadingScreenSettled = 0;
+            m_Nav.m_ScriptTimeRemainder = 0.0f;
+            SetClientAudioMode(CLIENT_AUDIO_MODE_RTC);           // FUN_00428030
             SetFadeImmediate(1.0f);          // FUN_00412070
             // FUN_00412050(0, (float)(1.0 / DAT_0061650c)).
             SetFadeTarget(0.0f,
                           static_cast<float>(1.0 / static_cast<double>(GetFadeDuration())));
             // FUN_004564d0 on DAT_0066d2d0 -- the Gf script manager takes id 0xf.
-            G_GfScriptManager.RegisterEvents();
-            Nav.ScriptTimeRemainder = 0.0f;
+            g_GFScriptManager.RegisterEvents();
+            m_Nav.m_ScriptTimeRemainder = 0.0f;
             ResetClientLocationController(); // FUN_00439200 on DAT_00668708
-            EnterClientLocationBase(BaseId); // FUN_0043b290
+            EnterClientLocationBase(baseID); // FUN_0043b290
             NavBarDestroy();                 // FUN_00442130
             return true;
         }
@@ -221,7 +221,7 @@ namespace
         void Destroy() override
         {
             // FUN_00573c00.
-            MenuEnterStateReleaseActivePage(&Nav); // +0x228 slot 10, +0x228 = 0
+            MenuEnterStateReleaseActivePage(&m_Nav); // +0x228 slot 10, +0x228 = 0
             // TypeSelect::Destroy (FUN_00566ab0) inlined.
             GetTypeSelect().Destroy();
             // PageCharacterSelect's slot 10 (FUN_00567290) inlined on DAT_0067b180.
@@ -236,44 +236,44 @@ namespace
             GetPageOptions().Destroy(); // FUN_00591de0 on DAT_0067a7d0
             // FUN_005650d0 inlined on the logo Image -- its BigImage (+0x224) released (slot 2)
             // and cleared.
-            Nav.LogoImage.Release();
+            m_Nav.m_LogoImage.Release();
         }
 
-        int Update(float DeltaSeconds) override
+        int Update(float deltaSeconds) override
         {
             // FUN_00573eb0 -- the whole IntroFocus frame, the scene step and the draw included.
             // The column's mouse input arrives through the Win3D manager (FUN_0059d140 /
             // FUN_0059e080), not through this slot.
-            return Nav.Update(DeltaSeconds);
+            return m_Nav.Update(deltaSeconds);
         }
     };
 
     // DAT_0067a598. The retail IntroFocus offsets hold on the 32-bit build.
-    IntroFocus G_IntroFocus;
-    static_assert(sizeof(void*) != 4 || offsetof(IntroFocus, Nav.CurrentState) == 0x04,
-                  "IntroFocus +0x04 current state");
-    static_assert(sizeof(void*) != 4 || offsetof(IntroFocus, Nav.PrevState) == 0x08,
-                  "IntroFocus +0x08 previous state");
-    static_assert(sizeof(void*) != 4 || offsetof(IntroFocus, Nav.CharacterId) == 0x0c,
-                  "IntroFocus +0x0c CHARACTER_ID");
-    static_assert(sizeof(void*) != 4 || offsetof(IntroFocus, Nav.bHasCharacterPick) == 0x20c,
-                  "IntroFocus +0x20c");
-    static_assert(sizeof(void*) != 4 || offsetof(IntroFocus, Nav.LogoImage) == 0x210,
-                  "IntroFocus +0x210 logo Image");
-    static_assert(sizeof(void*) != 4 || offsetof(IntroFocus, Nav.ActivePage) == 0x228,
-                  "IntroFocus +0x228 active page");
-    static_assert(sizeof(void*) != 4 || offsetof(IntroFocus, Nav.bLoadingScreenSettled) == 0x22c,
-                  "IntroFocus +0x22c");
-    static_assert(sizeof(void*) != 4 || offsetof(IntroFocus, Nav.bFromMultiplayer) == 0x22d,
-                  "IntroFocus +0x22d");
-    static_assert(sizeof(void*) != 4 || offsetof(IntroFocus, Nav.ScriptTimeRemainder) == 0x230,
-                  "IntroFocus +0x230");
+    CIntroFocus g_IntroFocus;
+    static_assert(sizeof(void*) != 4 || offsetof(CIntroFocus, m_Nav.m_CurrentState) == 0x04,
+                  "CIntroFocus +0x04 current state");
+    static_assert(sizeof(void*) != 4 || offsetof(CIntroFocus, m_Nav.m_PrevState) == 0x08,
+                  "CIntroFocus +0x08 previous state");
+    static_assert(sizeof(void*) != 4 || offsetof(CIntroFocus, m_Nav.m_CharacterID) == 0x0c,
+                  "CIntroFocus +0x0c CharacterID");
+    static_assert(sizeof(void*) != 4 || offsetof(CIntroFocus, m_Nav.m_HasCharacterPick) == 0x20c,
+                  "CIntroFocus +0x20c");
+    static_assert(sizeof(void*) != 4 || offsetof(CIntroFocus, m_Nav.m_LogoImage) == 0x210,
+                  "CIntroFocus +0x210 logo Image");
+    static_assert(sizeof(void*) != 4 || offsetof(CIntroFocus, m_Nav.m_ActivePage) == 0x228,
+                  "CIntroFocus +0x228 active page");
+    static_assert(sizeof(void*) != 4 || offsetof(CIntroFocus, m_Nav.m_LoadingScreenSettled) == 0x22c,
+                  "CIntroFocus +0x22c");
+    static_assert(sizeof(void*) != 4 || offsetof(CIntroFocus, m_Nav.m_FromMultiplayer) == 0x22d,
+                  "CIntroFocus +0x22d");
+    static_assert(sizeof(void*) != 4 || offsetof(CIntroFocus, m_Nav.m_ScriptTimeRemainder) == 0x230,
+                  "CIntroFocus +0x230");
 
     // The previous state's slot 13 as every case of FUN_005b2a30 sends it.
-    void DestroyPreviousState(IEnvironment* PreviousState)
+    void DestroyPreviousState(IEnvironment* previousState)
     {
-        if (PreviousState != nullptr)
-            PreviousState->Destroy();
+        if (previousState != nullptr)
+            previousState->Destroy();
     }
 
     // LAB_005b2b43: the space state (FUN_0054bd30)->Init(0). Case 2 comes here after the
@@ -281,35 +281,35 @@ namespace
     // loading screen, the previous state already destroyed.
     IEnvironment* InitSpaceStateTail()
     {
-        IEnvironment* const Space = GetSpaceState();
-        if (!Space->Init(0))
+        IEnvironment* const space = GetSpaceState();
+        if (!space->Init(0))
             return nullptr;
-        return Space;
+        return space;
     }
 
-    IEnvironment* EnterInGameState(IEnvironment* PreviousState)
+    IEnvironment* EnterInGameState(IEnvironment* previousState)
     {
         // FUN_00579280(1), FUN_00579290 -- the loading screen.
         LoadingScreenSetClear(1);
         LoadingScreenStart();
-        DestroyPreviousState(PreviousState);
+        DestroyPreviousState(previousState);
         return InitSpaceStateTail();
     }
 
-    IEnvironment* EnterMenuState(IEnvironment* PreviousState)
+    IEnvironment* EnterMenuState(IEnvironment* previousState)
     {
         // FUN_005b2a30 case 6: IntroFocus's Init answer is not tested; IntroFocus is returned
         // either way.
-        DestroyPreviousState(PreviousState);
-        IEnvironment* const Intro = GetIntroFocusState();
-        Intro->Init(0);
-        return Intro;
+        DestroyPreviousState(previousState);
+        IEnvironment* const intro = GetIntroFocusState();
+        intro->Init(0);
+        return intro;
     }
 
     // FUN_005b2a30 case 3 -- into GF, the base (FUN_00437420 = DAT_006686a0, environment type
     // 1). Code 3 is what FUN_005b20a0 and the menu driver return when the player's base is set;
     // it is not a preferences screen.
-    IEnvironment* EnterBaseState(IEnvironment* PreviousState)
+    IEnvironment* EnterBaseState(IEnvironment* previousState)
     {
         // The loading screen (DAT_0067c3b8).
         LoadingScreenSetClear(1);
@@ -317,76 +317,76 @@ namespace
 
         // FUN_0059da10; DAT_0067dcc8.
         if (Win3DFindByName("NN_Preferences") == nullptr)
-            G_bNnScreenUp = false;
+            g_NNScreenUp = false;
 
         // The flag drops to 0 unless the previous state is IntroFocus. Retail keeps the flag in
         // the low byte of its own PreviousState argument slot and pushes that whole dword; GF's
         // Init reads only the low byte, so the port passes 0 / 1.
-        int bFromIntro = 1;
-        if (PreviousState != nullptr)
+        int fromIntro = 1;
+        if (previousState != nullptr)
         {
-            if (PreviousState->GetEnvironmentType() != kEnvironmentIntro)
-                bFromIntro = 0;
-            PreviousState->Destroy();
+            if (previousState->GetEnvironmentType() != ENVIRONMENT_INTRO)
+                fromIntro = 0;
+            previousState->Destroy();
         }
         // GF's Init (LAB_004372a0) always answers true.
-        IEnvironment* const Gameflow = GetGameflowState();
-        if (!Gameflow->Init(bFromIntro))
+        IEnvironment* const gameflow = GetGameflowState();
+        if (!gameflow->Init(fromIntro))
             return nullptr;
-        return Gameflow;
+        return gameflow;
     }
 
     // FUN_005b2a30 case 8 -- into MissionBriefing (FUN_0043d560 = DAT_00668774, COL 0x005e88d4).
     // Code 8 is what the GF base frame answers after FUN_00558a30 (RequestGameflowMissionBriefing).
     // The state is mission_briefing.cpp (vftable 0x005cb094).
-    IEnvironment* EnterMissionBriefingState(IEnvironment* PreviousState)
+    IEnvironment* EnterMissionBriefingState(IEnvironment* previousState)
     {
         LoadingScreenSetClear(1);
         LoadingScreenStart();
-        DestroyPreviousState(PreviousState);
+        DestroyPreviousState(previousState);
         // The briefing's update (LAB_0043d360) draws and presents its own frame, as GF's does.
 
-        IEnvironment* const Briefing = GetMissionBriefingState();
-        if (!Briefing->Init(0))
+        IEnvironment* const briefing = GetMissionBriefingState();
+        if (!briefing->Init(0))
             return nullptr;
-        return Briefing;
+        return briefing;
     }
 
     // FUN_005b2a30 case 7 -- restart the single-player session on the character in
     // DAT_0067ea78. FUN_005b2c70 stores that character and queues state 7 from the load-game
     // paths.
-    IEnvironment* EnterLoadGameState(IEnvironment* PreviousState)
+    IEnvironment* EnterLoadGameState(IEnvironment* previousState)
     {
         LoadingScreenSetClear(1);
         LoadingScreenStart();
         // On the failure exits below retail returns this same, already destroyed, state --
         // reproduced.
-        DestroyPreviousState(PreviousState);
+        DestroyPreviousState(previousState);
 
         // FUN_005a8260, FUN_005a8960(&DAT_00679d04), FUN_005aa680.
         ShutdownServerConnection();
-        if (!ConnectAndLogin(g_display.ini_path.Text))
-            return PreviousState;
-        if (G_LoginMgr.RequestCharacterInfo() == 0)
-            return PreviousState;
+        if (!ConnectAndLogin(g_Display.m_INIPath.m_Text))
+            return previousState;
+        if (g_LoginMgr.RequestCharacterInfo() == 0)
+            return previousState;
 
         // FUN_005ab1f0; DAT_0067ecbd is the quit flag.
-        if (!G_LoginMgr.SelectCharacterById(G_LoadGameCharacterId))
+        if (!g_LoginMgr.SelectCharacterByID(g_LoadGameCharacterID))
         {
-            FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: Selection of character id %s failed\n",
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Selection of character id %s failed\n",
                   "E:\\FL\\Scratch\\Source\\Client\\main.cpp", 0x6fd,
-                  G_LoadGameCharacterId.Buffer);
+                  g_LoadGameCharacterID.m_Buffer);
             SetClientQuitRequested(true);
-            return PreviousState;
+            return previousState;
         }
 
         // FUN_004c4810: the player's base is set.
-        if ((GetPlayerBaseIdRetail() & 0x3fffffff) != 0)
+        if ((GetPlayerBaseIDRetail() & 0x3fffffff) != 0)
         {
-            IEnvironment* const Gameflow = GetGameflowState();
-            if (!Gameflow->Init(1))
+            IEnvironment* const gameflow = GetGameflowState();
+            if (!gameflow->Init(1))
                 return nullptr;
-            return Gameflow;
+            return gameflow;
         }
 
         // In space: the tail case 2 shares. The previous state is already gone and the loading
@@ -397,53 +397,53 @@ namespace
 
 // DAT_0067ea78 -- the character state 7 selects. Static init LAB_005b0810 zeroes its first byte
 // (the CHARACTER_ID ctor); FUN_005b2c70 (QueueLoadGameCharacter) copies a character in.
-CHARACTER_ID G_LoadGameCharacterId;
+CharacterID g_LoadGameCharacterID;
 
 // DAT_0067ecc4 -- written 7 by FUN_005b2c70 only; the frame takes it over the state's own
 // answer and clears it.
-int G_PendingClientStateId = 0;
+int g_PendingClientStateID = 0;
 
-void QueueLoadGameCharacter(CHARACTER_ID const* CharId, bool bSkipAutosave)
+void QueueLoadGameCharacter(CharacterID const* charID, bool skipAutosave)
 {
     // FUN_005b2c70 (cdecl): an empty id does nothing; otherwise queue state 7, copy the id
     // (CHARACTER_ID::operator=, COMMON.DLL) and, for the autosave, IServer::CharacterSkipAutosave
     // (+0x60) -- no server test.
-    if (CharId->Buffer[0] == 0)
+    if (charID->m_Buffer[0] == 0)
         return;
-    G_PendingClientStateId = kClientStateLoadGame;
-    G_LoadGameCharacterId = *CharId;
-    if (bSkipAutosave)
-        G_Server->CharacterSkipAutosave(GetPlayerConnectionId());
+    g_PendingClientStateID = CLIENT_STATE_LOAD_GAME;
+    g_LoadGameCharacterID = *charID;
+    if (skipAutosave)
+        g_Server->CharacterSkipAutosave(GetPlayerConnectionID());
 }
 
-int ConsumePendingClientState(int StateId)
+int ConsumePendingClientState(int stateID)
 {
-    if (G_PendingClientStateId != 0)
+    if (g_PendingClientStateID != 0)
     {
-        StateId = G_PendingClientStateId;
-        G_PendingClientStateId = 0;
+        stateID = g_PendingClientStateID;
+        g_PendingClientStateID = 0;
     }
-    return StateId;
+    return stateID;
 }
 
-IEnvironment* EnterClientState(int StateId, IEnvironment* PreviousState)
+IEnvironment* EnterClientState(int stateID, IEnvironment* previousState)
 {
     // FUN_005b2a30 (cdecl). RefreshLoadingProgress on entry, and again on every way out.
     RefreshLoadingProgress();
 
-    IEnvironment* Result = PreviousState;
-    switch (StateId)
+    IEnvironment* result = previousState;
+    switch (stateID)
     {
-    case kClientStateQuit:
-        DestroyPreviousState(PreviousState);
+    case CLIENT_STATE_QUIT:
+        DestroyPreviousState(previousState);
         PostQuitMessage(0);
-        Result = nullptr;
+        result = nullptr;
         break;
-    case kClientStateSpace:
-        Result = EnterInGameState(PreviousState);
+    case CLIENT_STATE_SPACE:
+        result = EnterInGameState(previousState);
         break;
-    case kClientStateBase:
-        Result = EnterBaseState(PreviousState);
+    case CLIENT_STATE_BASE:
+        result = EnterBaseState(previousState);
         break;
     case 4:
         // The previous state is returned as is; GF's slot 10 is 0x00401e90, an empty body.
@@ -453,41 +453,41 @@ IEnvironment* EnterClientState(int StateId, IEnvironment* PreviousState)
         // The previous state is returned as is; SpaceApp's slot 10 is 0x00401e90 too.
         GetSpaceState()->Slot10();
         break;
-    case kClientStateMenu:
-        Result = EnterMenuState(PreviousState);
+    case CLIENT_STATE_MENU:
+        result = EnterMenuState(previousState);
         break;
-    case kClientStateLoadGame:
-        Result = EnterLoadGameState(PreviousState);
+    case CLIENT_STATE_LOAD_GAME:
+        result = EnterLoadGameState(previousState);
         break;
-    case kClientStateMissionBriefing:
-        Result = EnterMissionBriefingState(PreviousState);
+    case CLIENT_STATE_MISSION_BRIEFING:
+        result = EnterMissionBriefingState(previousState);
         break;
     default:
         // Any other id returns the previous state.
         break;
     }
     RefreshLoadingProgress();
-    return Result;
+    return result;
 }
 
 bool IsClientIntroEnvironment()
 {
     // FUN_005b0880. Only IntroFocus answers 2.
-    IEnvironment* const Current = g_client.current_state;
-    if (Current == nullptr)
+    IEnvironment* const current = g_Client.currentState;
+    if (current == nullptr)
         return false;
-    return Current->GetEnvironmentType() == kEnvironmentIntro;
+    return current->GetEnvironmentType() == ENVIRONMENT_INTRO;
 }
 
 IEnvironment* GetIntroFocusState()
 {
     // FUN_00575430.
-    return &G_IntroFocus;
+    return &g_IntroFocus;
 }
 
-void CallClientStateUpdateSlot(float DeltaSeconds)
+void CallClientStateUpdateSlot(float deltaSeconds)
 {
-    IEnvironment* const Current = g_client.current_state;
-    if (Current != nullptr)
-        Current->Update(DeltaSeconds);
+    IEnvironment* const current = g_Client.currentState;
+    if (current != nullptr)
+        current->Update(deltaSeconds);
 }

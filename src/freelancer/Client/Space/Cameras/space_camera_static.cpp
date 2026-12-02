@@ -16,44 +16,44 @@
 namespace
 {
     // The same third of a second the script camera uses.
-    const float kLetterboxSpeed = 3.0f;
+    const float LETTERBOX_SPEED = 3.0f;
 
     // Vtable .rdata 0x005e0594 (.?AVStaticCamera@@): GameCamera's 0x005dbf5c except slots 0x64,
     // 0x68 and 0x74 (GameCamera 0x0051b450, 0x0051b480, 0x0053e180).
 }
 
-void StaticCameraConstruct(FStaticCamera* Cam)
+void StaticCameraConstruct(CStaticCamera* cam)
 {
-    // The controller calls the FGameCamera ctor directly and swaps the vptr; no ctor of its own,
+    // The controller calls the CGameCamera ctor directly and swaps the vptr; no ctor of its own,
     // so the class has no fields. No null test (the caller passes SpaceApp + 0x9a4).
-    Cam->FGameCamera::Construct();
+    cam->CGameCamera::Construct();
 }
 
-bool FStaticCamera::Activate(int const* ViewRect4)
+bool CStaticCamera::Activate(int const* viewRect4)
 {
-    const bool bBaseResult = FGameCamera::Activate(ViewRect4);
+    const bool baseResult = CGameCamera::Activate(viewRect4);
 
-    SetLetterboxTarget(1.0f, kLetterboxSpeed);
+    SetLetterboxTarget(1.0f, LETTERBOX_SPEED);
 
     NotifyCinematicView(true);
 
-    return bBaseResult;
+    return baseResult;
 }
 
-void FStaticCamera::Deactivate()
+void CStaticCamera::Deactivate()
 {
     // The base deactivate is the empty IDPMsgHandler::OnDisconnect.
 
     // The reverse of activate's order: notify BEFORE the bars here, AFTER them there.
     NotifyCinematicView(false);
 
-    SetLetterboxTarget(0.0f, kLetterboxSpeed);
+    SetLetterboxTarget(0.0f, LETTERBOX_SPEED);
 }
 
-int FStaticCamera::HandleCommand74(FSpaceCommand* Command)
+int CStaticCamera::HandleCommand74(SpaceCommand* command)
 {
     // No null test on Command.
-    if (Command->Id == USER_CANCEL)
+    if (command->id == USER_CANCEL)
         RequestSpaceCameraMode("player");
 
     // Always zero, whether or not the event matched.

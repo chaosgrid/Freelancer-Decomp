@@ -12,7 +12,7 @@
 
 #include <vector>
 
-class INI_Reader;
+class INIReader;
 
 // ---------------------------------------------------------------------------
 // Loadout
@@ -25,19 +25,19 @@ namespace Loadout
         // VC6 had none, and retail exports exactly the copy assignment.
         Map& operator=(Map const&) = default;
 
-        unsigned NicknameId;
-        std::vector<EquipDesc> Items;
+        unsigned nicknameID;
+        std::vector<EquipDesc> items;
         // +0x14: Loadout::Load constructs it with
         // EquipIdMaker() (.text:063116dc), resets it (06311785) and draws every item's id
         // from CreateEquipID (063117d9 / 0631185a).
-        SubObjectID::EquipIdMaker IdMaker;
+        SubObjectID::EquipIDMaker idMaker;
     };
 
-    COMMON_API int __cdecl Load(char const* Path, bool bReload);
+    COMMON_API int __cdecl Load(char const* path, bool reload);
     COMMON_API void __cdecl Free();
-    COMMON_API Map const* __cdecl Get(unsigned int Id);
-    COMMON_API unsigned int __cdecl GetID(char const* Name);
+    COMMON_API Map const* __cdecl Get(unsigned int id);
+    COMMON_API unsigned int __cdecl GetID(char const* name);
 
-    COMMON_API bool __cdecl ReadEquipLine(INI_Reader& Reader, EquipDesc& Desc);
-    COMMON_API bool __cdecl ReadCargoLine(INI_Reader& Reader, EquipDesc& Desc);
+    COMMON_API bool __cdecl ReadEquipLine(INIReader& reader, EquipDesc& desc);
+    COMMON_API bool __cdecl ReadCargoLine(INIReader& reader, EquipDesc& desc);
 }

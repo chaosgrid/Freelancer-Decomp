@@ -11,5 +11,5 @@
 
 // OutRdl receives one AppendTextMaybeXmlRdl (FUN_0057e2c0) per finished line.
 // bEmitLabels / bEmitValues match retail param_3 / param_4 (caller splits label vs value columns).
-void BuildDealerEquipmentStatText(RenderDisplayList& OutRdl, unsigned ArchId, bool bEmitLabels,
-                                  bool bEmitValues);
+void BuildDealerEquipmentStatText(RenderDisplayList& outRdl, unsigned archID, bool emitLabels,
+                                  bool emitValues);

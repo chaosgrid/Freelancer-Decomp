@@ -9,4 +9,4 @@
 
 // Retail IAT entry: DACOM.DLL!stricmp, PTR 0639902c.
 
-int CallDacomStricmp(const char* Left, const char* Right);
+int CallDacomStricmp(const char* left, const char* right);

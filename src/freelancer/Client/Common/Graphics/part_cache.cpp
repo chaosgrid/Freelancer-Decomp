@@ -16,7 +16,7 @@
 #include "render/IRenderPipeline.h"  // IVertexBufferManager
 #include "render/mesh_iface.h"
 #include "render/rendcomp.h"
-#include "render/slots.h"          // Render::EPipelineState
+#include "render/slots.h"          // Render::PipelineState
 #include "x86math.h"
 
 #include <cstdint>
@@ -25,610 +25,610 @@
 
 namespace
 {
-    // DAT_0061649c -- this unit's lazily filled I3DMathEngine (FUN_00405fb0, FUN_00406230 and
+    // DAT_0061649c -- this unit's lazily filled CI3DMathEngine (FUN_00405fb0, FUN_00406230 and
     // FUN_00406510 are its only users).
-    I3DMathEngine* G_PartCacheMath = nullptr;
+    CI3DMathEngine* g_PartCacheMath = nullptr;
 
-    I3DMathEngine* PartCacheMath()
+    CI3DMathEngine* PartCacheMath()
     {
-        if (G_PartCacheMath == nullptr)
-            G_PartCacheMath = Acquire3DMathEngine();
-        return G_PartCacheMath;
+        if (g_PartCacheMath == nullptr)
+            g_PartCacheMath = Acquire3DMathEngine();
+        return g_PartCacheMath;
     }
 
     // FUN_00526a20: release the held interface, if any, and clear the slot.
-    void ReleaseCom(IDAComponent** Pp)
+    void ReleaseCom(IDAComponent** pp)
     {
-        IDAComponent* Component = *Pp;
-        if (Component != nullptr)
+        IDAComponent* component = *pp;
+        if (component != nullptr)
         {
-            Component->Release();
-            *Pp = nullptr;
+            component->Release();
+            *pp = nullptr;
         }
     }
 
     // The stack holder FUN_00405b10 keeps its QueryInstance results in: EH-registered, so its
     // destructor (FUN_00526a20) also runs on the unwind path.
-    struct FPartComHolder
+    struct PartComHolder
     {
-        IDAComponent* Ptr = nullptr;
+        IDAComponent* ptr = nullptr;
 
-        FPartComHolder() = default;
-        FPartComHolder(FPartComHolder const&) = delete;
-        FPartComHolder& operator=(FPartComHolder const&) = delete;
-        ~FPartComHolder()
+        PartComHolder() = default;
+        PartComHolder(PartComHolder const&) = delete;
+        PartComHolder& operator=(PartComHolder const&) = delete;
+        ~PartComHolder()
         {
-            ReleaseCom(&Ptr);
+            ReleaseCom(&ptr);
         }
     };
 
-    void FillUshortOnes(unsigned short* Dest, unsigned Count)
+    void FillUshortOnes(unsigned short* dest, unsigned count)
     {
-        unsigned ByteCount = Count * 2;
-        unsigned DwordCount = ByteCount / 4;
-        unsigned* Dwords = reinterpret_cast<unsigned*>(Dest);
-        unsigned Index = 0;
-        for (; Index < DwordCount; ++Index)
-            Dwords[Index] = 0xFFFFFFFF;
-        unsigned char* Bytes = reinterpret_cast<unsigned char*>(Dwords + DwordCount);
-        unsigned Rem = ByteCount & 3;
-        unsigned ByteIndex = 0;
-        for (; ByteIndex < Rem; ++ByteIndex)
-            Bytes[ByteIndex] = 0xFF;
+        unsigned byteCount = count * 2;
+        unsigned dwordCount = byteCount / 4;
+        unsigned* dwords = reinterpret_cast<unsigned*>(dest);
+        unsigned index = 0;
+        for (; index < dwordCount; ++index)
+            dwords[index] = 0xFFFFFFFF;
+        unsigned char* bytes = reinterpret_cast<unsigned char*>(dwords + dwordCount);
+        unsigned rem = byteCount & 3;
+        unsigned byteIndex = 0;
+        for (; byteIndex < rem; ++byteIndex)
+            bytes[byteIndex] = 0xFF;
     }
 }
 
 // FUN_004061a0
-int FvfTexcoordBlockBytes(unsigned Fvf)
+int FvfTexcoordBlockBytes(unsigned fvf)
 {
-    int Total = 0;
-    unsigned SetCount = (Fvf >> 8) & 0xF;
-    if (SetCount == 0)
-        return Total;
+    int total = 0;
+    unsigned setCount = (fvf >> 8) & 0xF;
+    if (setCount == 0)
+        return total;
 
-    unsigned Shift = 0x10;
-    unsigned Remaining = SetCount;
+    unsigned shift = 0x10;
+    unsigned remaining = setCount;
     do
     {
-        unsigned Code = (Fvf >> (Shift & 0x1F)) & 3;
-        if (Code == D3DFVF_TEXTUREFORMAT2)
-            Total += 8;
-        else if (Code == D3DFVF_TEXTUREFORMAT3)
-            Total += 0xC;
-        else if (Code == D3DFVF_TEXTUREFORMAT4)
-            Total += 0x10;
-        else if (Code == D3DFVF_TEXTUREFORMAT1)
-            Total += 4;
-        Shift += 2;
-        Remaining -= 1;
-    } while (Remaining != 0);
-    return Total;
+        unsigned code = (fvf >> (shift & 0x1F)) & 3;
+        if (code == D3DFVF_TEXTUREFORMAT2)
+            total += 8;
+        else if (code == D3DFVF_TEXTUREFORMAT3)
+            total += 0xC;
+        else if (code == D3DFVF_TEXTUREFORMAT4)
+            total += 0x10;
+        else if (code == D3DFVF_TEXTUREFORMAT1)
+            total += 4;
+        shift += 2;
+        remaining -= 1;
+    } while (remaining != 0);
+    return total;
 }
 
 // FUN_00406880
-void CopyTransform12(Transform* Dest, Transform const* Source)
+void CopyTransform12(Transform* dest, Transform const* source)
 {
-    unsigned* Dst = reinterpret_cast<unsigned*>(Dest);
-    unsigned const* Src = reinterpret_cast<unsigned const*>(Source);
-    int Index = 0xC;
-    for (; Index != 0; Index -= 1)
+    unsigned* dst = reinterpret_cast<unsigned*>(dest);
+    unsigned const* src = reinterpret_cast<unsigned const*>(source);
+    int index = 0xC;
+    for (; index != 0; index -= 1)
     {
-        *Dst = *Src;
-        Src += 1;
-        Dst += 1;
+        *dst = *src;
+        src += 1;
+        dst += 1;
     }
 }
 
 // FUN_004058b0 (thiscall, no test of the entry): free +4, clear it, free +0xc, clear it.
-void FPartCacheEntry::Destroy()
+void PartCacheEntry::Destroy()
 {
-    operator delete(Vertices);
-    Vertices = nullptr;
-    operator delete(Indices);
-    Indices = nullptr;
+    operator delete(m_Vertices);
+    m_Vertices = nullptr;
+    operator delete(m_Indices);
+    m_Indices = nullptr;
 }
 
 // LAB_00405f80
-void PartCacheEntryConstruct(FPartCacheEntry* Entry)
+void PartCacheEntryConstruct(PartCacheEntry* entry)
 {
-    Entry->VertexCount = 0;
-    Entry->Vertices = nullptr;
-    Entry->IndexCount = 0;
-    Entry->Indices = nullptr;
-    Entry->InstanceId = InvalidInstanceIndex;
-    Entry->Tag = 0xFFFFFFFF;
-    Entry->bHidden = 0;
-    Entry->bActive = 1;
-    Entry->Field1A = 0;
+    entry->m_VertexCount = 0;
+    entry->m_Vertices = nullptr;
+    entry->m_IndexCount = 0;
+    entry->m_Indices = nullptr;
+    entry->m_InstanceID = INVALID_INSTANCE_INDEX;
+    entry->m_Tag = 0xFFFFFFFF;
+    entry->m_Hidden = 0;
+    entry->m_Active = 1;
+    entry->m_Field1A = 0;
 }
 
 // FUN_004058e0 (thiscall, no test of the cache): the count-prefixed entry array through the
 // vector destructor iterator (FUN_004058b0 per 0x1c record), then the merged index buffer.
-void FPartCache::Clear()
+void PartCache::Clear()
 {
-    FPartCacheEntry* Entries = this->Entries;
-    if (Entries != nullptr)
+    PartCacheEntry* entries = this->m_Entries;
+    if (entries != nullptr)
     {
-        unsigned* Prefix = reinterpret_cast<unsigned*>(Entries) - 1;
-        unsigned Count = *Prefix;
-        unsigned Index = 0;
-        for (; Index < Count; ++Index)
-            (Entries + Index)->Destroy();
-        operator delete(Prefix);
+        unsigned* prefix = reinterpret_cast<unsigned*>(entries) - 1;
+        unsigned count = *prefix;
+        unsigned index = 0;
+        for (; index < count; ++index)
+            (entries + index)->Destroy();
+        operator delete(prefix);
     }
-    operator delete(MergedIndices);
-    this->Entries = nullptr;
-    PartCount = 0;
-    TotalIndices = 0;
-    TotalVertices = 0;
-    MergedIndices = nullptr;
+    operator delete(m_MergedIndices);
+    this->m_Entries = nullptr;
+    m_PartCount = 0;
+    m_TotalIndices = 0;
+    m_TotalVertices = 0;
+    m_MergedIndices = nullptr;
 }
 
 // FUN_00405fb0 (thiscall on the entry, RET 8: Wire, Xform). The wire is used untested.
-void FPartCacheEntry::BuildFromWire(IVMeshWire* Wire, Transform const* Xform)
+void PartCacheEntry::BuildFromWire(IVMeshWire* wire, Transform const* xform)
 {
-    unsigned char* HeaderBytes = static_cast<unsigned char*>(Wire->GetMeshData());
-    unsigned char* PartBytes = static_cast<unsigned char*>(Wire->GetWireData());
-    if (HeaderBytes == nullptr || PartBytes == nullptr)
+    unsigned char* headerBytes = static_cast<unsigned char*>(wire->GetMeshData());
+    unsigned char* partBytes = static_cast<unsigned char*>(wire->GetWireData());
+    if (headerBytes == nullptr || partBytes == nullptr)
         return;
 
-    FVmeshDataHeader const* MeshHeader = reinterpret_cast<FVmeshDataHeader*>(HeaderBytes);
-    FVwireDataHeader const* PartHeader = reinterpret_cast<FVwireDataHeader*>(PartBytes);
+    VmeshDataHeader const* meshHeader = reinterpret_cast<VmeshDataHeader*>(headerBytes);
+    VwireDataHeader const* partHeader = reinterpret_cast<VwireDataHeader*>(partBytes);
 
-    unsigned RemapCount = PartHeader->RemapCount;
-    VertexCount = RemapCount;
-    if (RemapCount == 0)
+    unsigned remapCount = partHeader->remapCount;
+    m_VertexCount = remapCount;
+    if (remapCount == 0)
         return;
 
-    unsigned Fvf = MeshHeader->Fvf;
-    unsigned ExtraPos = 0;
-    if ((Fvf & D3DFVF_XYZB4) == D3DFVF_XYZB4)
-        ExtraPos = 0x1C;
-    else if ((Fvf & D3DFVF_XYZRHW) == D3DFVF_XYZRHW)
-        ExtraPos = 0x10;
-    else if ((Fvf & D3DFVF_XYZ) == D3DFVF_XYZ)
-        ExtraPos = 0xC;
+    unsigned fvf = meshHeader->fvf;
+    unsigned extraPos = 0;
+    if ((fvf & D3DFVF_XYZB4) == D3DFVF_XYZB4)
+        extraPos = 0x1C;
+    else if ((fvf & D3DFVF_XYZRHW) == D3DFVF_XYZRHW)
+        extraPos = 0x10;
+    else if ((fvf & D3DFVF_XYZ) == D3DFVF_XYZ)
+        extraPos = 0xC;
 
-    unsigned ExtraUv2 = 0;
-    if ((Fvf & D3DFVF_NORMAL) != 0)
-        ExtraUv2 = 0xC;
+    unsigned extraUV2 = 0;
+    if ((fvf & D3DFVF_NORMAL) != 0)
+        extraUV2 = 0xC;
 
-    unsigned ExtraTail = 0;
-    if ((Fvf & D3DFVF_DIFFUSE) != 0)
-        ExtraTail = 4;
-    if ((Fvf & D3DFVF_SPECULAR) != 0)
-        ExtraTail += 4;
+    unsigned extraTail = 0;
+    if ((fvf & D3DFVF_DIFFUSE) != 0)
+        extraTail = 4;
+    if ((fvf & D3DFVF_SPECULAR) != 0)
+        extraTail += 4;
 
-    int TexBytes = FvfTexcoordBlockBytes(Fvf);
-    unsigned Stride = (unsigned)TexBytes + ExtraTail + ExtraUv2 + ExtraPos;
+    int texBytes = FvfTexcoordBlockBytes(fvf);
+    unsigned stride = (unsigned)texBytes + extraTail + extraUV2 + extraPos;
 
-    Vertices = static_cast<FPartCacheVertex*>(
-        operator new((std::size_t)VertexCount << 4));
-    IndexCount = PartHeader->Count;
-    Indices = static_cast<unsigned short*>(
-        operator new((std::size_t)IndexCount * 2));
+    m_Vertices = static_cast<PartCacheVertex*>(
+        operator new((std::size_t)m_VertexCount << 4));
+    m_IndexCount = partHeader->count;
+    m_Indices = static_cast<unsigned short*>(
+        operator new((std::size_t)m_IndexCount * 2));
 
-    unsigned short const HeaderVerts = MeshHeader->Vertices;
-    unsigned short* Remap = static_cast<unsigned short*>(
-        operator new((std::size_t)HeaderVerts * 2));
-    FillUshortOnes(Remap, HeaderVerts);
+    unsigned short const headerVerts = meshHeader->vertices;
+    unsigned short* remap = static_cast<unsigned short*>(
+        operator new((std::size_t)headerVerts * 2));
+    FillUshortOnes(remap, headerVerts);
 
-    unsigned short FaceGroups = MeshHeader->FaceGroups;
-    unsigned short MeshIndices = MeshHeader->Indices;
-    unsigned char const* VertexPool =
-        HeaderBytes + 0x10
-        + ((unsigned)MeshIndices + (unsigned)FaceGroups * 6) * 2U;
+    unsigned short faceGroups = meshHeader->faceGroups;
+    unsigned short meshIndices = meshHeader->indices;
+    unsigned char const* vertexPool =
+        headerBytes + 0x10
+        + ((unsigned)meshIndices + (unsigned)faceGroups * 6) * 2U;
 
-    unsigned short Compacted = 0;
-    unsigned IndexIter = 0;
-    unsigned short const* PartIndices =
-        reinterpret_cast<unsigned short const*>(PartBytes + 0x10);
+    unsigned short compacted = 0;
+    unsigned indexIter = 0;
+    unsigned short const* partIndices =
+        reinterpret_cast<unsigned short const*>(partBytes + 0x10);
 
-    if (IndexCount != 0)
+    if (m_IndexCount != 0)
     {
         do
         {
-            unsigned short RawIndex = PartIndices[IndexIter];
-            unsigned short IbBias = PartHeader->IbBias;
-            unsigned short* RemapSlot = Remap + RawIndex;
-            unsigned short Mapped = *RemapSlot;
-            if (Mapped == 0xFFFF)
+            unsigned short rawIndex = partIndices[indexIter];
+            unsigned short ibBias = partHeader->ibBias;
+            unsigned short* remapSlot = remap + rawIndex;
+            unsigned short mapped = *remapSlot;
+            if (mapped == 0xFFFF)
             {
-                *RemapSlot = Compacted;
-                Vector const* Source = reinterpret_cast<Vector const*>(
-                    VertexPool
-                    + (unsigned)(unsigned short)(IbBias + RawIndex)
-                          * Stride);
-                Vector Transformed;
-                PartCacheMath()->TransformXform(Transformed, *Xform, *Source);
-                FPartCacheVertex* OutVert = Vertices + Compacted;
-                OutVert->X = Transformed.x;
-                OutVert->Y = Transformed.y;
-                OutVert->Z = Transformed.z;
-                OutVert->Tag = Tag;
-                Mapped = Compacted;
-                Compacted = (unsigned short)(Compacted + 1);
+                *remapSlot = compacted;
+                Vector const* source = reinterpret_cast<Vector const*>(
+                    vertexPool
+                    + (unsigned)(unsigned short)(ibBias + rawIndex)
+                          * stride);
+                Vector transformed;
+                PartCacheMath()->TransformXform(transformed, *xform, *source);
+                PartCacheVertex* outVert = m_Vertices + compacted;
+                outVert->x = transformed.x;
+                outVert->y = transformed.y;
+                outVert->z = transformed.z;
+                outVert->tag = m_Tag;
+                mapped = compacted;
+                compacted = (unsigned short)(compacted + 1);
             }
-            Indices[IndexIter] = Mapped;
-            IndexIter += 1;
-        } while (IndexIter < IndexCount);
+            m_Indices[indexIter] = mapped;
+            indexIter += 1;
+        } while (indexIter < m_IndexCount);
     }
 
-    operator delete(Remap);
+    operator delete(remap);
 }
 
 // FUN_00406230 (thiscall on the entry, RET 8: Mesh, Xform). Run twice: a counting pass (no
 // index buffer yet) and a filling pass. The Cell* locals are out-arguments the code never
 // reads.
-unsigned FPartCacheEntry::BuildFromMesh(IMesh* Mesh, Transform const* Xform)
+unsigned PartCacheEntry::BuildFromMesh(IMesh* mesh, Transform const* xform)
 {
-    unsigned short* Remap = nullptr;
-    unsigned ReturnCursor = 0;
-    unsigned Compacted = 0;
-    unsigned WriteCursor = 0;
-    float* Positions = nullptr;          // written only by the prologue
+    unsigned short* remap = nullptr;
+    unsigned returnCursor = 0;
+    unsigned compacted = 0;
+    unsigned writeCursor = 0;
+    float* positions = nullptr;          // written only by the prologue
 
     // Only while IndexCount is set and the index buffer is not.
-    if (this->IndexCount != 0 && Indices == nullptr)
+    if (this->m_IndexCount != 0 && m_Indices == nullptr)
     {
-        Indices = static_cast<unsigned short*>(
-            operator new((std::size_t)this->IndexCount * 2));
-        Mesh->OpenFaceGroup(0, kMeshOpenRead);
-        Mesh->OpenFaceGroupChannels(kMeshChannelEdgeIndices);
+        m_Indices = static_cast<unsigned short*>(
+            operator new((std::size_t)this->m_IndexCount * 2));
+        mesh->OpenFaceGroup(0, MESH_OPEN_READ);
+        mesh->OpenFaceGroupChannels(MESH_CHANNEL_EDGE_INDICES);
 
-        void* CellB4c = nullptr;
-        void* CellB48 = nullptr;
-        unsigned VertCap = 0;
-        Mesh->GetFaceGroupData(kMeshChannelEdgeIndices, reinterpret_cast<void**>(&Positions), &CellB4c, &CellB48,
-                     reinterpret_cast<void**>(&VertCap));
+        void* cellB4c = nullptr;
+        void* cellB48 = nullptr;
+        unsigned vertCap = 0;
+        mesh->GetFaceGroupData(MESH_CHANNEL_EDGE_INDICES, reinterpret_cast<void**>(&positions), &cellB4c, &cellB48,
+                     reinterpret_cast<void**>(&vertCap));
 
-        Vertices = static_cast<FPartCacheVertex*>(
-            operator new((std::size_t)VertCap << 4));
-        Mesh->CloseFaceGroup();
-        Remap = static_cast<unsigned short*>(
-            operator new((std::size_t)VertCap * 2));
-        FillUshortOnes(Remap, VertCap);
+        m_Vertices = static_cast<PartCacheVertex*>(
+            operator new((std::size_t)vertCap << 4));
+        mesh->CloseFaceGroup();
+        remap = static_cast<unsigned short*>(
+            operator new((std::size_t)vertCap * 2));
+        FillUshortOnes(remap, vertCap);
     }
 
     // Both count tests are unsigned.
-    int GroupCountCell = 0;
-    Mesh->GetFaceGroupCount(&GroupCountCell);
-    unsigned const GroupCount = (unsigned)GroupCountCell;
+    int groupCountCell = 0;
+    mesh->GetFaceGroupCount(&groupCountCell);
+    unsigned const groupCount = (unsigned)groupCountCell;
 
-    for (unsigned GroupIndex = 0; GroupIndex < GroupCount; ++GroupIndex)
+    for (unsigned groupIndex = 0; groupIndex < groupCount; ++groupIndex)
     {
         // A negative select result skips the group (no close).
-        if (Mesh->OpenFaceGroup((int)GroupIndex, kMeshOpenRead) < 0)
+        if (mesh->OpenFaceGroup((int)groupIndex, MESH_OPEN_READ) < 0)
             continue;
 
         // -8 closes and returns 0 at once. Retail neither frees the remap table nor stores
         // VertexCount on this path.
-        if (Mesh->OpenFaceGroupChannels(kMeshChannelEdgeIndices | kMeshChannelEdgeAngles) == -8)
+        if (mesh->OpenFaceGroupChannels(MESH_CHANNEL_EDGE_INDICES | MESH_CHANNEL_EDGE_ANGLES) == -8)
         {
-            Mesh->CloseFaceGroup();
+            mesh->CloseFaceGroup();
             return 0;
         }
-        Mesh->LockFaceGroupChannels(0x180);
+        mesh->LockFaceGroupChannels(0x180);
 
-        float* Weights = nullptr;
-        void* CellB58 = nullptr;
-        void* CellB54 = nullptr;
-        void* CellB50 = nullptr;
-        Mesh->GetFaceGroupData(kMeshChannelEdgeAngles, reinterpret_cast<void**>(&Weights), &CellB58, &CellB54, &CellB50);
+        float* weights = nullptr;
+        void* cellB58 = nullptr;
+        void* cellB54 = nullptr;
+        void* cellB50 = nullptr;
+        mesh->GetFaceGroupData(MESH_CHANNEL_EDGE_ANGLES, reinterpret_cast<void**>(&weights), &cellB58, &cellB54, &cellB50);
 
-        unsigned short* WeightIndex = nullptr;
-        void* CellB5c = nullptr;
-        Mesh->GetFaceGroupIndices(0x100, reinterpret_cast<void**>(&WeightIndex), &CellB5c);
+        unsigned short* weightIndex = nullptr;
+        void* cellB5c = nullptr;
+        mesh->GetFaceGroupIndices(0x100, reinterpret_cast<void**>(&weightIndex), &cellB5c);
 
-        unsigned short* RawIndices = nullptr;
-        unsigned IndexCount = 0;
-        Mesh->GetFaceGroupIndices(0x80, reinterpret_cast<void**>(&RawIndices),
-                     reinterpret_cast<void**>(&IndexCount));
+        unsigned short* rawIndices = nullptr;
+        unsigned indexCount = 0;
+        mesh->GetFaceGroupIndices(0x80, reinterpret_cast<void**>(&rawIndices),
+                     reinterpret_cast<void**>(&indexCount));
 
         // Fewer than two indices, no pairs.
-        if ((IndexCount & 0xFFFFFFFE) != 0)
+        if ((indexCount & 0xFFFFFFFE) != 0)
         {
-            unsigned Pair = 0;
+            unsigned pair = 0;
             do
             {
                 // Unless byte +0x1b is set, a pair weight at or below the DOUBLE 0.1
                 // (DAT_005c7720) leaves the group; greater and unordered go on.
-                if (bSkipWeightTest == 0)
+                if (m_SkipWeightTest == 0)
                 {
-                    double const Weight = (double)Weights[WeightIndex[Pair]];
-                    if (Weight <= 0.1)
+                    double const weight = (double)weights[weightIndex[pair]];
+                    if (weight <= 0.1)
                         break;
                 }
 
                 // The counting pass only moves the cursor.
-                if (Indices != nullptr)
+                if (m_Indices != nullptr)
                 {
-                    unsigned PairOffset = Pair * 4;
-                    for (int PairLeft = 2; PairLeft != 0; --PairLeft)
+                    unsigned pairOffset = pair * 4;
+                    for (int pairLeft = 2; pairLeft != 0; --pairLeft)
                     {
-                        unsigned const RawIndex = *reinterpret_cast<unsigned short const*>(
-                            reinterpret_cast<unsigned char const*>(RawIndices) + PairOffset);
-                        unsigned short Mapped = Remap[RawIndex];
-                        if (Mapped == 0xFFFF)
+                        unsigned const rawIndex = *reinterpret_cast<unsigned short const*>(
+                            reinterpret_cast<unsigned char const*>(rawIndices) + pairOffset);
+                        unsigned short mapped = remap[rawIndex];
+                        if (mapped == 0xFFFF)
                         {
-                            Mapped = (unsigned short)Compacted;
-                            Compacted += 1;
-                            Remap[RawIndex] = Mapped;
+                            mapped = (unsigned short)compacted;
+                            compacted += 1;
+                            remap[rawIndex] = mapped;
 
-                            Vector const* Source =
-                                reinterpret_cast<Vector const*>(Positions + RawIndex * 3);
-                            Vector Transformed;
-                            PartCacheMath()->TransformXform(Transformed, *Xform, *Source);
+                            Vector const* source =
+                                reinterpret_cast<Vector const*>(positions + rawIndex * 3);
+                            Vector transformed;
+                            PartCacheMath()->TransformXform(transformed, *xform, *source);
 
-                            FPartCacheVertex* OutVert = Vertices + Mapped;
-                            OutVert->X = Transformed.x;
-                            OutVert->Y = Transformed.y;
-                            OutVert->Z = Transformed.z;
-                            OutVert->Tag = Tag;
+                            PartCacheVertex* outVert = m_Vertices + mapped;
+                            outVert->x = transformed.x;
+                            outVert->y = transformed.y;
+                            outVert->z = transformed.z;
+                            outVert->tag = m_Tag;
                         }
 
-                        Indices[WriteCursor] = Mapped;
-                        WriteCursor += 1;
-                        PairOffset += 2;
+                        m_Indices[writeCursor] = mapped;
+                        writeCursor += 1;
+                        pairOffset += 2;
                     }
                 }
 
-                ReturnCursor += 2;
-                Pair += 1;
-            } while (Pair < (IndexCount >> 1));
+                returnCursor += 2;
+                pair += 1;
+            } while (pair < (indexCount >> 1));
         }
 
         // Closed after the pairs, including the weight break.
-        Mesh->CloseFaceGroup();
+        mesh->CloseFaceGroup();
     }
 
-    if (Vertices != nullptr)
-        VertexCount = Compacted;
-    if (Remap != nullptr)
-        operator delete(Remap);
-    return ReturnCursor;
+    if (m_Vertices != nullptr)
+        m_VertexCount = compacted;
+    if (remap != nullptr)
+        operator delete(remap);
+    return returnCursor;
 }
 
 // FUN_00406200
-void FPartCacheEntry::BuildFromMeshTwice(IMesh* Mesh, Transform const* Xform)
+void PartCacheEntry::BuildFromMeshTwice(IMesh* mesh, Transform const* xform)
 {
-    unsigned First = BuildFromMesh(Mesh, Xform);
-    IndexCount = First;
-    BuildFromMesh(Mesh, Xform);
+    unsigned first = BuildFromMesh(mesh, xform);
+    m_IndexCount = first;
+    BuildFromMesh(mesh, xform);
 }
 
 namespace
 {
     // The record search FUN_00405930 / FUN_00405a00 inline for the instance and for every
     // child: PartCount compared SIGNED and re-read per pass.
-    FPartCacheEntry* PartCacheFindRecord(FPartCache* Cache, InstanceIndex Instance)
+    PartCacheEntry* PartCacheFindRecord(PartCache* cache, InstanceIndex instance)
     {
-        int const PartCount = (int)Cache->PartCount;
-        for (int PartIndex = 0; PartIndex < PartCount; ++PartIndex)
+        int const partCount = (int)cache->m_PartCount;
+        for (int partIndex = 0; partIndex < partCount; ++partIndex)
         {
-            FPartCacheEntry* Entry = Cache->Entries + PartIndex;
-            if (Entry->InstanceId == Instance)
-                return Entry;
+            PartCacheEntry* entry = cache->m_Entries + partIndex;
+            if (entry->m_InstanceID == instance)
+                return entry;
         }
         return nullptr;
     }
 
     // FUN_00405a00's per-record body (inlined twice): VertexCount compared signed and re-read
     // per pass.
-    void PartCacheActivateRecord(FPartCacheEntry* Entry, unsigned Tag)
+    void PartCacheActivateRecord(PartCacheEntry* entry, unsigned tag)
     {
-        Entry->bActive = 1;
-        if (Tag == Entry->Tag)
+        entry->m_Active = 1;
+        if (tag == entry->m_Tag)
             return;
-        Entry->Tag = Tag;
-        for (int VertIndex = 0; VertIndex < (int)Entry->VertexCount; ++VertIndex)
-            Entry->Vertices[VertIndex].Tag = Tag;
+        entry->m_Tag = tag;
+        for (int vertIndex = 0; vertIndex < (int)entry->m_VertexCount; ++vertIndex)
+            entry->m_Vertices[vertIndex].tag = tag;
     }
 }
 
 // FUN_00405930 (thiscall, RET 8: Instance, bRecurseChildren). No test of the cache or of
 // DALib::g_Engine.
-void FPartCache::MarkHidden(InstanceIndex Instance, bool bRecurseChildren)
+void PartCache::MarkHidden(InstanceIndex instance, bool recurseChildren)
 {
-    const InstanceIndex kInvalid = InvalidInstanceIndex;
+    const InstanceIndex INVALID = INVALID_INSTANCE_INDEX;
 
-    FPartCacheEntry* Found = PartCacheFindRecord(this, Instance);
-    if (Found != nullptr)
-        Found->bHidden = 1;
+    PartCacheEntry* found = PartCacheFindRecord(this, instance);
+    if (found != nullptr)
+        found->m_Hidden = 1;
 
-    if (!bRecurseChildren)
+    if (!recurseChildren)
         return;
 
-    InstanceIndex Child = DALib::g_Engine->GetRelatedInstance(Instance, 0, kInvalid);
-    while (Child != kInvalid)
+    InstanceIndex child = DALib::g_Engine->GetRelatedInstance(instance, 0, INVALID);
+    while (child != INVALID)
     {
-        Found = PartCacheFindRecord(this, Child);
-        if (Found != nullptr)
-            Found->bHidden = 1;
-        Child = DALib::g_Engine->GetRelatedInstance(Instance, 0, Child);
+        found = PartCacheFindRecord(this, child);
+        if (found != nullptr)
+            found->m_Hidden = 1;
+        child = DALib::g_Engine->GetRelatedInstance(instance, 0, child);
     }
 }
 
 // FUN_004059d0 (thiscall): from the second record on, a hidden record loses its active flag.
 // PartCount (re-read each pass) compared signed.
-void FPartCache::ClearHiddenActive()
+void PartCache::ClearHiddenActive()
 {
-    for (int PartIndex = 1; PartIndex < (int)PartCount; ++PartIndex)
+    for (int partIndex = 1; partIndex < (int)m_PartCount; ++partIndex)
     {
-        FPartCacheEntry* Entry = Entries + PartIndex;
-        if (Entry->bHidden != 0)
-            Entry->bActive = 0;
+        PartCacheEntry* entry = m_Entries + partIndex;
+        if (entry->m_Hidden != 0)
+            entry->m_Active = 0;
     }
 }
 
 // FUN_00405a00 (thiscall, RET 0xc: Instance, bRecurseChildren, Tag). Returns whether any
 // record matched. No test of the cache, of the vertex array or of DALib::g_Engine.
-bool FPartCache::ActivatePart(InstanceIndex Instance, bool bRecurseChildren, unsigned Tag)
+bool PartCache::ActivatePart(InstanceIndex instance, bool recurseChildren, unsigned tag)
 {
-    const InstanceIndex kInvalid = InvalidInstanceIndex;
-    bool bFound = false;
+    const InstanceIndex INVALID = INVALID_INSTANCE_INDEX;
+    bool foundFlag = false;
 
-    FPartCacheEntry* Found = PartCacheFindRecord(this, Instance);
-    if (Found != nullptr)
+    PartCacheEntry* found = PartCacheFindRecord(this, instance);
+    if (found != nullptr)
     {
-        bFound = true;
-        PartCacheActivateRecord(Found, Tag);
+        foundFlag = true;
+        PartCacheActivateRecord(found, tag);
     }
 
-    if (!bRecurseChildren)
-        return bFound;
+    if (!recurseChildren)
+        return foundFlag;
 
-    InstanceIndex Child = DALib::g_Engine->GetRelatedInstance(Instance, 0, kInvalid);
-    while (Child != kInvalid)
+    InstanceIndex child = DALib::g_Engine->GetRelatedInstance(instance, 0, INVALID);
+    while (child != INVALID)
     {
-        Found = PartCacheFindRecord(this, Child);
-        if (Found != nullptr)
+        found = PartCacheFindRecord(this, child);
+        if (found != nullptr)
         {
-            bFound = true;
-            PartCacheActivateRecord(Found, Tag);
+            foundFlag = true;
+            PartCacheActivateRecord(found, tag);
         }
-        Child = DALib::g_Engine->GetRelatedInstance(Instance, 0, Child);
+        child = DALib::g_Engine->GetRelatedInstance(instance, 0, child);
     }
-    return bFound;
+    return foundFlag;
 }
 
 // FUN_00405b10 (thiscall on the cache, RET 8: Instance, Tag).
-bool FPartCache::Build(InstanceIndex Instance, unsigned Tag)
+bool PartCache::Build(InstanceIndex instance, unsigned tag)
 {
-    const InstanceIndex kInvalid = InvalidInstanceIndex;
+    const InstanceIndex INVALID = INVALID_INSTANCE_INDEX;
 
-    if (Instance == kInvalid)
+    if (instance == INVALID)
         return false;
 
-    IEngine* Engine = DALib::g_Engine;
+    IEngine* engine = DALib::g_Engine;
 
     // FUN_004058e0's body inlined.
-    if (this->Entries != nullptr)
+    if (this->m_Entries != nullptr)
     {
-        unsigned* Prefix = reinterpret_cast<unsigned*>(this->Entries) - 1;
-        unsigned Count = *Prefix;
-        unsigned Index = 0;
-        for (; Index < Count; ++Index)
-            (this->Entries + Index)->Destroy();
-        operator delete(Prefix);
+        unsigned* prefix = reinterpret_cast<unsigned*>(this->m_Entries) - 1;
+        unsigned count = *prefix;
+        unsigned index = 0;
+        for (; index < count; ++index)
+            (this->m_Entries + index)->Destroy();
+        operator delete(prefix);
     }
-    operator delete(MergedIndices);
-    this->Entries = nullptr;
-    this->PartCount = 0;
-    TotalIndices = 0;
-    TotalVertices = 0;
-    MergedIndices = nullptr;
+    operator delete(m_MergedIndices);
+    this->m_Entries = nullptr;
+    this->m_PartCount = 0;
+    m_TotalIndices = 0;
+    m_TotalVertices = 0;
+    m_MergedIndices = nullptr;
 
     // The parts are cached in the instance's identity pose.
-    Transform SavedTransform;
-    const Transform* TransformPtr = Engine->GetInstanceTransform(Instance);
-    CopyTransform12(&SavedTransform, TransformPtr);
+    Transform savedTransform;
+    const Transform* transformPtr = engine->GetInstanceTransform(instance);
+    CopyTransform12(&savedTransform, transformPtr);
 
-    Transform Identity;
-    TransformSetIdentity(Identity);
-    Engine->SetInstanceMatrix(Instance, &Identity);
-    Engine->UpdateInstance(Instance, 0, nullptr);
+    Transform identity;
+    TransformSetIdentity(identity);
+    engine->SetInstanceMatrix(instance, &identity);
+    engine->UpdateInstance(instance, 0, nullptr);
 
     // Root + children.
-    this->PartCount = 1;
-    InstanceIndex Child = Engine->GetRelatedInstance(Instance, 0, kInvalid);
-    while (Child != kInvalid)
+    this->m_PartCount = 1;
+    InstanceIndex child = engine->GetRelatedInstance(instance, 0, INVALID);
+    while (child != INVALID)
     {
-        this->PartCount += 1;
-        Child = Engine->GetRelatedInstance(Instance, 0, Child);
+        this->m_PartCount += 1;
+        child = engine->GetRelatedInstance(instance, 0, child);
     }
 
-    unsigned PartCount = this->PartCount;
-    unsigned* Prefix = static_cast<unsigned*>(
-        operator new((std::size_t)PartCount * sizeof(FPartCacheEntry) + 4));
-    FPartCacheEntry* Entries = nullptr;
-    if (Prefix != nullptr)
+    unsigned partCount = this->m_PartCount;
+    unsigned* prefix = static_cast<unsigned*>(
+        operator new((std::size_t)partCount * sizeof(PartCacheEntry) + 4));
+    PartCacheEntry* entries = nullptr;
+    if (prefix != nullptr)
     {
-        *Prefix = PartCount;
-        Entries = reinterpret_cast<FPartCacheEntry*>(Prefix + 1);
-        unsigned Index = 0;
-        for (; Index < PartCount; ++Index)
-            PartCacheEntryConstruct(Entries + Index);
+        *prefix = partCount;
+        entries = reinterpret_cast<PartCacheEntry*>(prefix + 1);
+        unsigned index = 0;
+        for (; index < partCount; ++index)
+            PartCacheEntryConstruct(entries + index);
     }
 
     // No test of the array -- retail writes the root record through it whatever operator new
     // returned.
-    this->Entries = Entries;
-    TotalVertices = 0;
-    TotalIndices = 0;
+    this->m_Entries = entries;
+    m_TotalVertices = 0;
+    m_TotalIndices = 0;
 
-    Entries[0].Tag = Tag;
-    Entries[0].InstanceId = Instance;
-    Entries[0].bSkipWeightTest = 0;
+    entries[0].m_Tag = tag;
+    entries[0].m_InstanceID = instance;
+    entries[0].m_SkipWeightTest = 0;
 
-    Transform WorldXform;
-    TransformPtr = Engine->GetInstanceTransform(Instance);
-    CopyTransform12(&WorldXform, TransformPtr);
+    Transform worldXform;
+    transformPtr = engine->GetInstanceTransform(instance);
+    CopyTransform12(&worldXform, transformPtr);
 
     {
         // EH states 1 and 2: FUN_00526a20 release-and-clear holders, destroyed Mesh first.
-        FPartComHolder Wire;
-        if (Engine->QueryInstance(Entries[0].InstanceId, Iids::VMeshWire,
-                                  reinterpret_cast<void**>(&Wire.Ptr)) >= 0)
+        PartComHolder wire;
+        if (engine->QueryInstance(entries[0].m_InstanceID, Iids::g_VMeshWire,
+                                  reinterpret_cast<void**>(&wire.ptr)) >= 0)
         {
-            Entries[0].BuildFromWire(static_cast<IVMeshWire*>(Wire.Ptr), &WorldXform);
+            entries[0].BuildFromWire(static_cast<IVMeshWire*>(wire.ptr), &worldXform);
         }
         else
         {
-            FPartComHolder Mesh;
-            if (Engine->QueryInstance(Entries[0].InstanceId, Iids::Mesh,
-                                      reinterpret_cast<void**>(&Mesh.Ptr)) >= 0)
-                Entries[0].BuildFromMeshTwice(static_cast<IMesh*>(Mesh.Ptr),
-                                              &WorldXform);
+            PartComHolder mesh;
+            if (engine->QueryInstance(entries[0].m_InstanceID, Iids::g_Mesh,
+                                      reinterpret_cast<void**>(&mesh.ptr)) >= 0)
+                entries[0].BuildFromMeshTwice(static_cast<IMesh*>(mesh.ptr),
+                                              &worldXform);
         }
     }
 
-    TotalIndices += Entries[0].IndexCount;
-    TotalVertices += Entries[0].VertexCount;
+    m_TotalIndices += entries[0].m_IndexCount;
+    m_TotalVertices += entries[0].m_VertexCount;
 
     // No bound against PartCount -- the counting walk above saw the same chain.
-    FPartCacheEntry* Entry = Entries + 1;
-    Child = Engine->GetRelatedInstance(Instance, 0, kInvalid);
-    while (Child != kInvalid)
+    PartCacheEntry* entry = entries + 1;
+    child = engine->GetRelatedInstance(instance, 0, INVALID);
+    while (child != INVALID)
     {
-        Entry->Tag = Tag;
-        Entry->InstanceId = Child;
-        Entry->bSkipWeightTest = 0;
+        entry->m_Tag = tag;
+        entry->m_InstanceID = child;
+        entry->m_SkipWeightTest = 0;
 
-        TransformPtr = Engine->GetInstanceTransform(Child);
-        CopyTransform12(&WorldXform, TransformPtr);
+        transformPtr = engine->GetInstanceTransform(child);
+        CopyTransform12(&worldXform, transformPtr);
 
         {
-            FPartComHolder Wire;
-            if (Engine->QueryInstance(Entry->InstanceId, Iids::VMeshWire,
-                                      reinterpret_cast<void**>(&Wire.Ptr)) >= 0)
+            PartComHolder wire;
+            if (engine->QueryInstance(entry->m_InstanceID, Iids::g_VMeshWire,
+                                      reinterpret_cast<void**>(&wire.ptr)) >= 0)
             {
-                Entry->BuildFromWire(static_cast<IVMeshWire*>(Wire.Ptr), &WorldXform);
+                entry->BuildFromWire(static_cast<IVMeshWire*>(wire.ptr), &worldXform);
             }
             else
             {
-                FPartComHolder Mesh;
-                if (Engine->QueryInstance(Entry->InstanceId, Iids::Mesh,
-                                          reinterpret_cast<void**>(&Mesh.Ptr)) >= 0)
-                    Entry->BuildFromMeshTwice(static_cast<IMesh*>(Mesh.Ptr),
-                                              &WorldXform);
+                PartComHolder mesh;
+                if (engine->QueryInstance(entry->m_InstanceID, Iids::g_Mesh,
+                                          reinterpret_cast<void**>(&mesh.ptr)) >= 0)
+                    entry->BuildFromMeshTwice(static_cast<IMesh*>(mesh.ptr),
+                                              &worldXform);
             }
         }
 
-        TotalIndices += Entry->IndexCount;
-        TotalVertices += Entry->VertexCount;
+        m_TotalIndices += entry->m_IndexCount;
+        m_TotalVertices += entry->m_VertexCount;
 
-        Entry += 1;
-        Child = Engine->GetRelatedInstance(Instance, 0, Child);
+        entry += 1;
+        child = engine->GetRelatedInstance(instance, 0, child);
     }
 
-    Engine->SetInstanceMatrix(Instance, &SavedTransform);
-    Engine->UpdateInstance(Instance, 0, nullptr);
+    engine->SetInstanceMatrix(instance, &savedTransform);
+    engine->UpdateInstance(instance, 0, nullptr);
 
     // A SIGNED compare against 16000 indices.
-    if ((int)TotalIndices > 0x3E80)
+    if ((int)m_TotalIndices > 0x3E80)
     {
-        FDUMP(kFdumpTrace1,
+        g_Fdump(FDUMP_TRACE1,
               "%s(%d) : TRACE_1:General:%s",
               "E:\\FL\\Scratch\\Source\\Client\\cmn\\cached_wire.cpp",
               0xE0,
@@ -637,22 +637,22 @@ bool FPartCache::Build(InstanceIndex Instance, unsigned Tag)
         return false;
     }
 
-    MergedIndices = static_cast<unsigned short*>(
-        operator new((std::size_t)TotalIndices * 2));
+    m_MergedIndices = static_cast<unsigned short*>(
+        operator new((std::size_t)m_TotalIndices * 2));
     return true;
 }
 
 namespace
 {
     // DAT_005c7608 / DAT_005c7628 / DAT_005c7640: {render state, value} pairs ended by state 0.
-    unsigned long const kPartDrawStatesOff[] = {D3DRS_LIGHTING, 0, D3DRS_SPECULARENABLE, 0,
+    unsigned long const g_PartDrawStatesOff[] = {D3DRS_LIGHTING, 0, D3DRS_SPECULARENABLE, 0,
                                                 D3DRS_ALPHABLENDENABLE, 0, 0};
-    unsigned long const kPartDrawColourVertexOn[] = {D3DRS_COLORVERTEX, 1,
+    unsigned long const g_PartDrawColourVertexOn[] = {D3DRS_COLORVERTEX, 1,
                                                      D3DRS_DIFFUSEMATERIALSOURCE, D3DMCS_COLOR1,
                                                      0};
-    unsigned long const kPartDrawColourVertexOff[] = {D3DRS_COLORVERTEX, 0, 0};
+    unsigned long const g_PartDrawColourVertexOff[] = {D3DRS_COLORVERTEX, 0, 0};
     // DAT_005c7650: {texture stage state, value} pairs for stage 0, ended by type 0.
-    unsigned long const kPartDrawStage0[] = {D3DTSS_COLOROP, D3DTOP_DISABLE,
+    unsigned long const g_PartDrawStage0[] = {D3DTSS_COLOROP, D3DTOP_DISABLE,
                                              D3DTSS_COLORARG1, D3DTA_TEXTURE,
                                              D3DTSS_COLORARG2, D3DTA_CURRENT,
                                              D3DTSS_ALPHAOP, D3DTOP_DISABLE,
@@ -660,211 +660,211 @@ namespace
                                              D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0};
 
     // FUN_00406510's loops: the first pair's state is an immediate, then [cursor + 8] until 0.
-    void PartDrawApplyStates(IRenderPipeline* Pipeline, unsigned long const* Table)
+    void PartDrawApplyStates(IRenderPipeline* pipeline, unsigned long const* table)
     {
-        unsigned long State = Table[0];
-        unsigned long const* Cursor = Table;
-        while (State != 0)
+        unsigned long state = table[0];
+        unsigned long const* cursor = table;
+        while (state != 0)
         {
-            Pipeline->SetRenderState((D3DRENDERSTATETYPE)State, (int)Cursor[1]);
-            State = Cursor[2];
-            Cursor += 2;
+            pipeline->SetRenderState((D3DRENDERSTATETYPE)state, (int)cursor[1]);
+            state = cursor[2];
+            cursor += 2;
         }
     }
 }
 
-void FPartCache::Draw(ICamera* Camera, Transform const* Xform)
+void PartCache::Draw(ICamera* camera, Transform const* xform)
 {
     // FUN_00406510.
-    PartDrawApplyStates(DALib::g_Pipeline, kPartDrawStatesOff);
+    PartDrawApplyStates(DALib::g_Pipeline, g_PartDrawStatesOff);
     DALib::g_Pipeline->SetTextureStageTexture(0, nullptr);
-    PartDrawApplyStates(DALib::g_Pipeline, kPartDrawColourVertexOn);
-    if (TotalVertices == 0)
+    PartDrawApplyStates(DALib::g_Pipeline, g_PartDrawColourVertexOn);
+    if (m_TotalVertices == 0)
     {
         return;
     }
 
     // The result of the lock is not tested. Only the source-block fields below are ever written
     // (retail's normal and texcoord streams stay as the stack left them).
-    FRpVertexSrcDesc Source;
-    Source.Flags = kRpVertexSrcInterleaved;
-    Source.Position.ByteSize = 0xc;
-    Source.Position.Stride = 0x10;
-    Source.Position.IndexArray = nullptr;
-    Source.Diffuse.ByteSize = 4;
-    Source.Diffuse.Stride = 0x10;
-    Source.Diffuse.IndexArray = nullptr;
-    Source.SrcFvf = D3DFVF_XYZ | D3DFVF_DIFFUSE;
-    unsigned IndexTotal = 0;
-    FVertexMemoryLock LockOut; // vertex buffer, FVF, base vertex, memory
-    DALib::g_VertexBuffer->LockVertexMemory(D3DFVF_XYZ | D3DFVF_DIFFUSE, TotalVertices, &LockOut);
+    RpVertexSrcDesc source;
+    source.flags = RP_VERTEX_SRC_INTERLEAVED;
+    source.position.byteSize = 0xc;
+    source.position.stride = 0x10;
+    source.position.indexArray = nullptr;
+    source.diffuse.byteSize = 4;
+    source.diffuse.stride = 0x10;
+    source.diffuse.indexArray = nullptr;
+    source.srcFvf = D3DFVF_XYZ | D3DFVF_DIFFUSE;
+    unsigned indexTotal = 0;
+    VertexMemoryLock lockOut; // vertex buffer, FVF, base vertex, memory
+    DALib::g_VertexBuffer->LockVertexMemory(D3DFVF_XYZ | D3DFVF_DIFFUSE, m_TotalVertices, &lockOut);
 
     // The stride of the locked FVF.
-    unsigned const Fvf = (unsigned)LockOut.Listing.Fvf;
-    int PositionBytes = 0;
-    if ((Fvf & D3DFVF_XYZB4) == D3DFVF_XYZB4)
+    unsigned const fvf = (unsigned)lockOut.listing.fvf;
+    int positionBytes = 0;
+    if ((fvf & D3DFVF_XYZB4) == D3DFVF_XYZB4)
     {
-        PositionBytes = 0x1c;
+        positionBytes = 0x1c;
     }
-    else if ((Fvf & D3DFVF_XYZRHW) == D3DFVF_XYZRHW)
+    else if ((fvf & D3DFVF_XYZRHW) == D3DFVF_XYZRHW)
     {
-        PositionBytes = 0x10;
+        positionBytes = 0x10;
     }
-    else if ((Fvf & D3DFVF_XYZ) == D3DFVF_XYZ)
+    else if ((fvf & D3DFVF_XYZ) == D3DFVF_XYZ)
     {
-        PositionBytes = 0xc;
+        positionBytes = 0xc;
     }
-    int NormalBytes = 0;
-    if ((Fvf & D3DFVF_NORMAL) != 0)
+    int normalBytes = 0;
+    if ((fvf & D3DFVF_NORMAL) != 0)
     {
-        NormalBytes = 0xc;
+        normalBytes = 0xc;
     }
-    int ColourBytes = 0;
-    if ((Fvf & D3DFVF_DIFFUSE) != 0)
+    int colourBytes = 0;
+    if ((fvf & D3DFVF_DIFFUSE) != 0)
     {
-        ColourBytes = 4;
+        colourBytes = 4;
     }
-    if ((Fvf & D3DFVF_SPECULAR) != 0)
+    if ((fvf & D3DFVF_SPECULAR) != 0)
     {
-        ColourBytes += 4;
+        colourBytes += 4;
     }
-    int const Stride = FvfTexcoordBlockBytes(Fvf) + ColourBytes + NormalBytes + PositionBytes;
+    int const stride = FvfTexcoordBlockBytes(fvf) + colourBytes + normalBytes + positionBytes;
 
     // Every active part's indices rebased by the vertices already placed (a 16-bit add).
-    unsigned VertexTotal = 0;
-    FPartCacheEntry* Entry = Entries;
-    for (int PartIndex = 0; PartIndex < (int)PartCount; ++PartIndex, ++Entry)
+    unsigned vertexTotal = 0;
+    PartCacheEntry* entry = m_Entries;
+    for (int partIndex = 0; partIndex < (int)m_PartCount; ++partIndex, ++entry)
     {
-        if (Entry->bActive == 0)
+        if (entry->m_Active == 0)
         {
             continue;
         }
-        unsigned short* Merged = MergedIndices + IndexTotal;
-        for (int Index = 0; Index < (int)Entry->IndexCount; ++Index)
+        unsigned short* merged = m_MergedIndices + indexTotal;
+        for (int index = 0; index < (int)entry->m_IndexCount; ++index)
         {
-            Merged[Index] = (unsigned short)(
-                Entry->Indices[Index] + (unsigned short)VertexTotal);
+            merged[index] = (unsigned short)(
+                entry->m_Indices[index] + (unsigned short)vertexTotal);
         }
-        IndexTotal += Entry->IndexCount;
+        indexTotal += entry->m_IndexCount;
 
-        Source.Position.Base = reinterpret_cast<unsigned char const*>(Entry->Vertices);
-        Source.Position.Count = Entry->VertexCount;
-        Source.Diffuse.Base = reinterpret_cast<unsigned char const*>(Entry->Vertices) + 0xc;
-        Source.Diffuse.Count = Entry->VertexCount;
-        Source.SrcCount = Entry->VertexCount;
-        unsigned char* const Dest =
-            (unsigned char*)LockOut.Vertices + Stride * (int)VertexTotal;
+        source.position.base = reinterpret_cast<unsigned char const*>(entry->m_Vertices);
+        source.position.count = entry->m_VertexCount;
+        source.diffuse.base = reinterpret_cast<unsigned char const*>(entry->m_Vertices) + 0xc;
+        source.diffuse.count = entry->m_VertexCount;
+        source.srcCount = entry->m_VertexCount;
+        unsigned char* const dest =
+            (unsigned char*)lockOut.vertices + stride * (int)vertexTotal;
         DALib::g_VertexBuffer->CopyVertexData(
-            Dest, LockOut.Listing.Fvf, &Source, 0, Entry->VertexCount);
-        VertexTotal += Entry->VertexCount;
+            dest, lockOut.listing.fvf, &source, 0, entry->m_VertexCount);
+        vertexTotal += entry->m_VertexCount;
     }
-    DALib::g_VertexBuffer->UnlockVertexMemory(&LockOut);
+    DALib::g_VertexBuffer->UnlockVertexMemory(&lockOut);
 
-    unsigned long const* Stage = kPartDrawStage0;
-    unsigned long Type = Stage[0];
-    while (Type != 0)
+    unsigned long const* stage = g_PartDrawStage0;
+    unsigned long type = stage[0];
+    while (type != 0)
     {
-        DALib::g_Pipeline->SetTextureStageState(0, (int)Type, (int)Stage[1]);
-        Type = Stage[2];
-        Stage += 2;
+        DALib::g_Pipeline->SetTextureStageState(0, (int)type, (int)stage[1]);
+        type = stage[2];
+        stage += 2;
     }
 
     // Pipeline state 7 (seeded 1 before the query) picks one combined modelview or a separate
     // world and view.
-    int bCombined = 1;
-    DALib::g_Pipeline->GetPipelineState(Render::PipelineStateViewspaceLights, &bCombined);
-    if (bCombined != 0)
+    int combined = 1;
+    DALib::g_Pipeline->GetPipelineState(Render::PIPELINE_STATE_VIEWSPACE_LIGHTS, &combined);
+    if (combined != 0)
     {
-        Transform const* const View =
-            Camera->GetViewTransform();
-        Transform Product;
-        PartCacheMath()->MulTransform(Product, *View, *Xform);
-        Transform Modelview = Product;
-        DALib::g_Pipeline->SetModelview(&Modelview);
+        Transform const* const view =
+            camera->GetViewTransform();
+        Transform product;
+        PartCacheMath()->MulTransform(product, *view, *xform);
+        Transform modelview = product;
+        DALib::g_Pipeline->SetModelview(&modelview);
     }
     else
     {
-        DALib::g_Pipeline->SetWorld(Xform);
-        DALib::g_Pipeline->SetView(Camera->GetViewTransform());
+        DALib::g_Pipeline->SetWorld(xform);
+        DALib::g_Pipeline->SetView(camera->GetViewTransform());
     }
 
     // D3DPT_LINELIST over everything placed above.
-    DALib::g_Pipeline->DrawIndexedPrimitiveVb(2, LockOut.Listing.VertexBuffer,
-                                            (unsigned)LockOut.Listing.BaseVertex, VertexTotal,
-                                            MergedIndices, IndexTotal, 0);
-    PartDrawApplyStates(DALib::g_Pipeline, kPartDrawColourVertexOff);
+    DALib::g_Pipeline->DrawIndexedPrimitiveVB(2, lockOut.listing.vertexBuffer,
+                                            (unsigned)lockOut.listing.baseVertex, vertexTotal,
+                                            m_MergedIndices, indexTotal, 0);
+    PartDrawApplyStates(DALib::g_Pipeline, g_PartDrawColourVertexOff);
 }
 
 // FUN_00402580
-int BindRendererLods(InstanceIndex Instance, int PreferredLod, FRendererLodMap* Saved)
+int BindRendererLods(InstanceIndex instance, int preferredLOD, RendererLODMap* saved)
 {
-    int LargestMax = 0;
-    if (Instance == InvalidInstanceIndex)
+    int largestMax = 0;
+    if (instance == INVALID_INSTANCE_INDEX)
         return 0;
 
-    if (Saved != nullptr)
+    if (saved != nullptr)
     {
-        int Current = 0;
-        if (DALib::g_Renderer->GetInstanceCurrentLod(Instance, &Current) >= 0)
-            (*Saved)[Instance] = Current;
+        int current = 0;
+        if (DALib::g_Renderer->GetInstanceCurrentLOD(instance, &current) >= 0)
+            (*saved)[instance] = current;
     }
 
-    int LodCount = 0;
-    DALib::g_Renderer->GetInstanceLodCount(Instance, &LodCount);
-    int MaxIndex = 0;
-    if (LodCount > 0)
-        MaxIndex = LodCount - 1;
-    int Lod = PreferredLod;
-    if (PreferredLod > MaxIndex)
-        Lod = MaxIndex;
-    DALib::g_Renderer->SetInstanceLod(Instance, Lod);
-    if (MaxIndex > 0)
-        LargestMax = MaxIndex;
+    int lodCount = 0;
+    DALib::g_Renderer->GetInstanceLODCount(instance, &lodCount);
+    int maxIndex = 0;
+    if (lodCount > 0)
+        maxIndex = lodCount - 1;
+    int lod = preferredLOD;
+    if (preferredLOD > maxIndex)
+        lod = maxIndex;
+    DALib::g_Renderer->SetInstanceLOD(instance, lod);
+    if (maxIndex > 0)
+        largestMax = maxIndex;
 
-    InstanceIndex Child = DALib::g_Engine->GetRelatedInstance(Instance, 0, -1);
-    while (Child != InvalidInstanceIndex)
+    InstanceIndex child = DALib::g_Engine->GetRelatedInstance(instance, 0, -1);
+    while (child != INVALID_INSTANCE_INDEX)
     {
-        if (Saved != nullptr)
+        if (saved != nullptr)
         {
-            int Current = 0;
-            if (DALib::g_Renderer->GetInstanceCurrentLod(Child, &Current) >= 0)
-                (*Saved)[Child] = Current;
+            int current = 0;
+            if (DALib::g_Renderer->GetInstanceCurrentLOD(child, &current) >= 0)
+                (*saved)[child] = current;
         }
 
-        int ChildCount = 0;
-        DALib::g_Renderer->GetInstanceLodCount(Child, &ChildCount);
-        int ChildMax = 0;
-        if (ChildCount > 0)
-            ChildMax = ChildCount - 1;
+        int childCount = 0;
+        DALib::g_Renderer->GetInstanceLODCount(child, &childCount);
+        int childMax = 0;
+        if (childCount > 0)
+            childMax = childCount - 1;
         // Retail quirk: the child clamp is max index + 1, not max index.
-        int ChildLod = PreferredLod;
-        if (PreferredLod > ChildMax + 1)
-            ChildLod = ChildMax + 1;
-        DALib::g_Renderer->SetInstanceLod(Child, ChildLod);
-        if (ChildMax > LargestMax)
-            LargestMax = ChildMax;
+        int childLOD = preferredLOD;
+        if (preferredLOD > childMax + 1)
+            childLOD = childMax + 1;
+        DALib::g_Renderer->SetInstanceLOD(child, childLOD);
+        if (childMax > largestMax)
+            largestMax = childMax;
 
-        Child = DALib::g_Engine->GetRelatedInstance(Instance, 0, Child);
+        child = DALib::g_Engine->GetRelatedInstance(instance, 0, child);
     }
-    return LargestMax;
+    return largestMax;
 }
 
 // FUN_00402720
-void ApplyRendererDetailQueue(InstanceIndex /*UnusedInstance*/, FRendererLodMap const* Saved)
+void ApplyRendererDetailQueue(InstanceIndex /*UnusedInstance*/, RendererLODMap const* saved)
 {
-    for (FRendererLodMap::const_iterator It = Saved->begin(); It != Saved->end(); ++It)
+    for (RendererLODMap::const_iterator it = saved->begin(); it != saved->end(); ++it)
     {
-        const InstanceIndex Inst = It->first;
-        int DetailIndex = It->second;
+        const InstanceIndex inst = it->first;
+        int detailIndex = it->second;
 
-        int LodCount = 0;
-        DALib::g_Renderer->GetInstanceLodCount(Inst, &LodCount);
-        int MaxIndex = 0;
-        if (LodCount > 0)
-            MaxIndex = LodCount - 1;
-        if (DetailIndex > MaxIndex)
-            DetailIndex = MaxIndex;
+        int lodCount = 0;
+        DALib::g_Renderer->GetInstanceLODCount(inst, &lodCount);
+        int maxIndex = 0;
+        if (lodCount > 0)
+            maxIndex = lodCount - 1;
+        if (detailIndex > maxIndex)
+            detailIndex = maxIndex;
 
-        DALib::g_Renderer->SetInstanceLod(Inst, DetailIndex);
+        DALib::g_Renderer->SetInstanceLOD(inst, detailIndex);
     }
 }

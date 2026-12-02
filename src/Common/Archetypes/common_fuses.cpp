@@ -22,163 +22,163 @@
 
 namespace
 {
-    // FuseAction's "no range" AtTEnd and Fuse's default lifetime.
-    float const kMinusOne = -1.0f;
+    // FuseAction's "no range" m_AtTEnd and Fuse's default lifetime.
+    float const MINUS_ONE = -1.0f;
     // .rdata:063997d0 = 2^-15, the rand() scale in FuseAction::Randomize.
-    float const kRandScale = 3.0517578125e-05f;
+    float const RAND_SCALE = 3.0517578125e-05f;
 }
 
 // ?m_FuseINIFiles@FuseDB@@1V?$list@U?$TString@$0BAE@@@...@std@@A (.data:063fc4c4; its
 // dynamic initializer at .text:062be350 allocates the list head and registers the dtor).
-std::list<TString<260>> FuseDB::m_FuseINIFiles;
+std::list<FixedString<260>> FuseDB::s_FuseINIFiles;
 
-void __cdecl FuseDB::AddFuseINIFile(char const* Path)
+void __cdecl FuseDB::AddFuseINIFile(char const* path)
 {
     // .text:062be260. Nothing is opened or parsed here: the consumer modules read these files
     // themselves (freelancer.exe FUN_0052a7a0, Server.dll FUN_06cfd4b0).
-    TString<260> Stored;
-    Stored = Path;
-    m_FuseINIFiles.push_back(Stored);
+    FixedString<260> stored;
+    stored = path;
+    s_FuseINIFiles.push_back(stored);
 }
 
 void __cdecl FuseDB::Shutdown()
 {
     // .text:062be310
-    m_FuseINIFiles.clear();
+    s_FuseINIFiles.clear();
 }
 
 // ---------------------------------------------------------------------------
 // FuseAction -- Common.dll .text:062bd3d0-062bd790 / 062bee90-062bef64.
 // ---------------------------------------------------------------------------
 
-FuseAction::FuseAction()
-    : AtT(kMinusOne)
-    , AtTEnd(kMinusOne)
-    , RefCount(0)
-    , bTriggered(false)
+CFuseAction::CFuseAction()
+    : m_AtT(MINUS_ONE)
+    , m_AtTEnd(MINUS_ONE)
+    , m_RefCount(0)
+    , m_Triggered(false)
 {
     // .text:062bd3d0
 }
 
-FuseAction::FuseAction(FuseAction const& Other)
-    : AtT(Other.AtT)
-    , AtTEnd(Other.AtTEnd)
-    , RefCount(Other.RefCount)
-    , bTriggered(Other.bTriggered)
-    , TriggeredSubObjs(Other.TriggeredSubObjs)
+CFuseAction::CFuseAction(CFuseAction const& other)
+    : m_AtT(other.m_AtT)
+    , m_AtTEnd(other.m_AtTEnd)
+    , m_RefCount(other.m_RefCount)
+    , m_Triggered(other.m_Triggered)
+    , m_TriggeredSubObjs(other.m_TriggeredSubObjs)
 {
     // .text:062bd460
 }
 
-FuseAction::~FuseAction()
+CFuseAction::~CFuseAction()
 {
     // .text:062bd400
 }
 
-FuseAction& FuseAction::operator=(FuseAction const& Other)
+CFuseAction& CFuseAction::operator=(CFuseAction const& other)
 {
     // .text:062bd4e0: scalars unconditionally, the vector only when it is a different object.
-    AtT = Other.AtT;
-    AtTEnd = Other.AtTEnd;
-    RefCount = Other.RefCount;
-    bTriggered = Other.bTriggered;
-    if (&TriggeredSubObjs != &Other.TriggeredSubObjs)
-        TriggeredSubObjs = Other.TriggeredSubObjs;
+    m_AtT = other.m_AtT;
+    m_AtTEnd = other.m_AtTEnd;
+    m_RefCount = other.m_RefCount;
+    m_Triggered = other.m_Triggered;
+    if (&m_TriggeredSubObjs != &other.m_TriggeredSubObjs)
+        m_TriggeredSubObjs = other.m_TriggeredSubObjs;
     return *this;
 }
 
-int FuseAction::Load()
+int CFuseAction::Load()
 {
     // .text:062bee90
-    RefCount = RefCount + 1;
-    return RefCount;
+    m_RefCount = m_RefCount + 1;
+    return m_RefCount;
 }
 
-int FuseAction::UnLoad()
+int CFuseAction::UnLoad()
 {
     // .text:062beea0
-    RefCount = RefCount - 1;
-    return RefCount;
+    m_RefCount = m_RefCount - 1;
+    return m_RefCount;
 }
 
-bool FuseAction::IsTriggered() const
+bool CFuseAction::IsTriggered() const
 {
     // .text:06286e60 (ICF-shared with CEquip::IsActive).
-    return bTriggered;
+    return m_Triggered;
 }
 
-bool FuseAction::IsTriggered(unsigned short SubObjId) const
+bool CFuseAction::IsTriggered(unsigned short subObjID) const
 {
     // .text:062bd6f0
-    if (!bTriggered)
+    if (!m_Triggered)
         return false;
-    std::vector<unsigned short>::const_iterator It =
-        std::find(TriggeredSubObjs.begin(), TriggeredSubObjs.end(), SubObjId);
-    return It != TriggeredSubObjs.end();
+    std::vector<unsigned short>::const_iterator it =
+        std::find(m_TriggeredSubObjs.begin(), m_TriggeredSubObjs.end(), subObjID);
+    return it != m_TriggeredSubObjs.end();
 }
 
-void FuseAction::Trigger(unsigned SourceId, unsigned short SubObjId)
+void CFuseAction::Trigger(unsigned sourceID, unsigned short subObjID)
 {
     // .text:062bd730. The source id is not used by the base class. The second find retail runs
     // after the insert has no side effect.
-    (void)SourceId;
-    bTriggered = true;
-    std::vector<unsigned short>::iterator It =
-        std::find(TriggeredSubObjs.begin(), TriggeredSubObjs.end(), SubObjId);
-    if (It == TriggeredSubObjs.end())
-        TriggeredSubObjs.insert(TriggeredSubObjs.end(), 1, SubObjId);
+    (void)sourceID;
+    m_Triggered = true;
+    std::vector<unsigned short>::iterator it =
+        std::find(m_TriggeredSubObjs.begin(), m_TriggeredSubObjs.end(), subObjID);
+    if (it == m_TriggeredSubObjs.end())
+        m_TriggeredSubObjs.insert(m_TriggeredSubObjs.end(), 1, subObjID);
 }
 
-void FuseAction::UnTrigger(unsigned short SubObjId)
+void CFuseAction::UnTrigger(unsigned short subObjID)
 {
     // .text:062bd790. The flag at +0x10 is left alone.
-    std::vector<unsigned short>::iterator It =
-        std::find(TriggeredSubObjs.begin(), TriggeredSubObjs.end(), SubObjId);
-    if (It != TriggeredSubObjs.end())
-        TriggeredSubObjs.erase(It);
+    std::vector<unsigned short>::iterator it =
+        std::find(m_TriggeredSubObjs.begin(), m_TriggeredSubObjs.end(), subObjID);
+    if (it != m_TriggeredSubObjs.end())
+        m_TriggeredSubObjs.erase(it);
 }
 
-bool FuseAction::ShouldRandomize() const
+bool CFuseAction::ShouldRandomize() const
 {
     // .text:062bd430: a bit-pattern compare with -1.0f.
-    return AtTEnd != kMinusOne;
+    return m_AtTEnd != MINUS_ONE;
 }
 
-float FuseAction::Randomize()
+float CFuseAction::Randomize()
 {
     // .text:062bef20. Unrounded until the final store.
-    float const Begin = AtT;
-    float const End = AtTEnd;
-    int const Roll = rand();
-    AtTEnd = kMinusOne;
-    double const Scaled = (double)Roll * kRandScale;
-    double const Span = (double)End - Begin;
-    AtT = (float)(Scaled * Span + Begin);
-    return AtT;
+    float const begin = m_AtT;
+    float const end = m_AtTEnd;
+    int const roll = rand();
+    m_AtTEnd = MINUS_ONE;
+    double const scaled = (double)roll * RAND_SCALE;
+    double const span = (double)end - begin;
+    m_AtT = (float)(scaled * span + begin);
+    return m_AtT;
 }
 
-float FuseAction::GetTriggerTime() const
+float CFuseAction::GetTriggerTime() const
 {
     // .text:062bd450
-    return AtT;
+    return m_AtT;
 }
 
-void FuseAction::CopyArchProperties(FuseAction const& Other)
+void CFuseAction::CopyArchProperties(CFuseAction const& other)
 {
-    // .text:062beeb0: copies the archetype part only -- +0x04 AtT and +0x08 AtTEnd.
-    AtT = Other.AtT;
-    AtTEnd = Other.AtTEnd;
+    // .text:062beeb0: copies the archetype part only -- +0x04 m_AtT and +0x08 m_AtTEnd.
+    m_AtT = other.m_AtT;
+    m_AtTEnd = other.m_AtTEnd;
 }
 
-bool FuseAction::ReadFuseActionValue(INI_Reader& Reader)
+bool CFuseAction::ReadFuseActionValue(INIReader& reader)
 {
     // .text:062beed0: consumes only "at_t"; a non-empty value 1 makes it a random range.
     // Anything else -> false so the subclass handles it.
-    if (!Reader.is_value("at_t"))
+    if (!reader.IsValue("at_t"))
         return false;
-    AtT = Reader.get_value_float(0);
-    if (!Reader.is_value_empty(1))
-        AtTEnd = Reader.get_value_float(1);
+    m_AtT = reader.GetValueFloat(0);
+    if (!reader.IsValueEmpty(1))
+        m_AtTEnd = reader.GetValueFloat(1);
     return true;
 }
 
@@ -186,246 +186,246 @@ bool FuseAction::ReadFuseActionValue(INI_Reader& Reader)
 // Fuse -- Common.dll .text:062bd020-062be255.
 // ---------------------------------------------------------------------------
 
-Fuse::Fuse(ID_String const& NicknameIn, float LifetimeIn)
-    : Nickname(NicknameIn)
-    , LifetimeSec(LifetimeIn)
-    , bDeathFuse(false)
-    , bNeedsRandomize(false)
+CFuse::CFuse(IDString const& nicknameIn, float lifetimeIn)
+    : m_Nickname(nicknameIn)
+    , m_LifetimeSec(lifetimeIn)
+    , m_DeathFuse(false)
+    , m_NeedsRandomize(false)
 {
     // .text:062bd020
 }
 
-Fuse::Fuse(Fuse const& Other)
-    : Nickname(Other.Nickname)
-    , LifetimeSec(Other.LifetimeSec)
-    , bDeathFuse(Other.bDeathFuse)
-    , bNeedsRandomize(Other.bNeedsRandomize)
+CFuse::CFuse(CFuse const& other)
+    : m_Nickname(other.m_Nickname)
+    , m_LifetimeSec(other.m_LifetimeSec)
+    , m_DeathFuse(other.m_DeathFuse)
+    , m_NeedsRandomize(other.m_NeedsRandomize)
 {
     // .text:062bd960. Ignitions are never copied. Retail's inlined FreeActions over the fresh
     // tree does nothing. Every action is cloned (no null check) and inserted under Other's key,
     // not the clone's trigger time.
-    for (std::multimap<float, FuseAction*>::const_iterator It = Other.Actions.begin();
-         It != Other.Actions.end(); ++It)
+    for (std::multimap<float, CFuseAction*>::const_iterator it = other.m_Actions.begin();
+         it != other.m_Actions.end(); ++it)
     {
-        FuseAction* Clone = It->second->Clone();
-        Actions.insert(std::pair<float const, FuseAction*>(It->first, Clone));
+        CFuseAction* clone = it->second->Clone();
+        m_Actions.insert(std::pair<float const, CFuseAction*>(it->first, clone));
     }
 }
 
-Fuse::~Fuse()
+CFuse::~CFuse()
 {
     // .text:062bd7e0
-    for (std::multimap<float, FuseAction*>::iterator It = Actions.begin(); It != Actions.end();
-         ++It)
+    for (std::multimap<float, CFuseAction*>::iterator it = m_Actions.begin(); it != m_Actions.end();
+         ++it)
     {
-        if (It->second != nullptr)
-            delete It->second;
+        if (it->second != nullptr)
+            delete it->second;
     }
-    Actions.clear();
-    Burns.clear();
+    m_Actions.clear();
+    m_Burns.clear();
 }
 
-Fuse& Fuse::operator=(Fuse const& Other)
+CFuse& CFuse::operator=(CFuse const& other)
 {
     // .text:062bd100, the compiler's memberwise assignment: the FuseAction pointers are shared,
     // not cloned (FUN_062be950).
-    Nickname = Other.Nickname;
-    LifetimeSec = Other.LifetimeSec;
-    bDeathFuse = Other.bDeathFuse;
-    if (&Actions != &Other.Actions)
-        Actions = Other.Actions;
-    bNeedsRandomize = Other.bNeedsRandomize;
-    if (&Burns != &Other.Burns)
-        Burns = Other.Burns;
+    m_Nickname = other.m_Nickname;
+    m_LifetimeSec = other.m_LifetimeSec;
+    m_DeathFuse = other.m_DeathFuse;
+    if (&m_Actions != &other.m_Actions)
+        m_Actions = other.m_Actions;
+    m_NeedsRandomize = other.m_NeedsRandomize;
+    if (&m_Burns != &other.m_Burns)
+        m_Burns = other.m_Burns;
     return *this;
 }
 
-void Fuse::FreeActions()
+void CFuse::FreeActions()
 {
     // .text:062bdb80
-    for (std::multimap<float, FuseAction*>::iterator It = Actions.begin(); It != Actions.end();
-         ++It)
+    for (std::multimap<float, CFuseAction*>::iterator it = m_Actions.begin(); it != m_Actions.end();
+         ++it)
     {
-        if (It->second != nullptr)
-            delete It->second;
+        if (it->second != nullptr)
+            delete it->second;
     }
-    Actions.clear();
+    m_Actions.clear();
 }
 
-bool Fuse::ReadFuseValues(INI_Reader& Reader)
+bool CFuse::ReadFuseValues(INIReader& reader)
 {
     // .text:062bdc50 (FreeActions through the vftable). Always true; +0x24 and the burn list
     // are not touched.
     FreeActions();
-    Nickname.clear();
-    LifetimeSec = kMinusOne;
-    bDeathFuse = false;
-    while (Reader.read_value())
+    m_Nickname.Clear();
+    m_LifetimeSec = MINUS_ONE;
+    m_DeathFuse = false;
+    while (reader.ReadValue())
     {
-        if (Reader.is_value("name"))
-            Nickname.Id = CreateID(Reader.get_value_string());
-        else if (Reader.is_value("lifetime"))
-            LifetimeSec = Reader.get_value_float(0);
-        else if (Reader.is_value("death_fuse"))
-            bDeathFuse = Reader.get_value_bool(0);
+        if (reader.IsValue("name"))
+            m_Nickname.m_ID = CreateID(reader.GetValueString());
+        else if (reader.IsValue("lifetime"))
+            m_LifetimeSec = reader.GetValueFloat(0);
+        else if (reader.IsValue("death_fuse"))
+            m_DeathFuse = reader.GetValueBool(0);
     }
     return true;
 }
 
-bool Fuse::IsBurning() const
+bool CFuse::IsBurning() const
 {
     // .text:062bd0f0
-    return !Burns.empty();
+    return !m_Burns.empty();
 }
 
-bool Fuse::IsSpent() const
+bool CFuse::IsSpent() const
 {
     // .text:062bdcf0: true for the first burn whose window is fully open (NaN fails).
-    for (std::list<FFuseBurn>::const_iterator It = Burns.begin(); It != Burns.end(); ++It)
+    for (std::list<FuseBurn>::const_iterator it = m_Burns.begin(); it != m_Burns.end(); ++it)
     {
-        if (It->Lower <= 0.0f && It->Upper >= 1.0f)
+        if (it->lower <= 0.0f && it->upper >= 1.0f)
             return true;
     }
     return false;
 }
 
-bool Fuse::IsSpentAt(float T) const
+bool CFuse::IsSpentAt(float t) const
 {
     // .text:062bdd30: false for T outside [0, 1] or NaN; then true for the first burn whose
     // window holds T.
-    if (!(T >= 0.0f))
+    if (!(t >= 0.0f))
         return false;
-    if (!(T <= 1.0f))
+    if (!(t <= 1.0f))
         return false;
-    for (std::list<FFuseBurn>::const_iterator It = Burns.begin(); It != Burns.end(); ++It)
+    for (std::list<FuseBurn>::const_iterator it = m_Burns.begin(); it != m_Burns.end(); ++it)
     {
-        if (It->Lower <= T && T <= It->Upper)
+        if (it->lower <= t && t <= it->upper)
             return true;
     }
     return false;
 }
 
-bool Fuse::IgniteAt(unsigned SourceId, unsigned short SubObjId, float AtTIn)
+bool CFuse::IgniteAt(unsigned sourceID, unsigned short subObjID, float atTIn)
 {
     // .text:062bdd90: an existing burn with the same sub-object and ignition time refuses.
-    for (std::list<FFuseBurn>::const_iterator It = Burns.begin(); It != Burns.end(); ++It)
+    for (std::list<FuseBurn>::const_iterator it = m_Burns.begin(); it != m_Burns.end(); ++it)
     {
-        if (It->SubObjId == SubObjId && It->IgniteT == AtTIn)
+        if (it->subObjID == subObjID && it->igniteT == atTIn)
             return false;
     }
-    FFuseBurn NewBurn;
-    NewBurn.SourceId = SourceId;
-    NewBurn.SubObjId = SubObjId;
-    NewBurn.IgniteT = AtTIn;
-    NewBurn.Lower = AtTIn;
-    NewBurn.Upper = AtTIn;
-    Burns.push_back(NewBurn);
+    FuseBurn newBurn;
+    newBurn.sourceID = sourceID;
+    newBurn.subObjID = subObjID;
+    newBurn.igniteT = atTIn;
+    newBurn.lower = atTIn;
+    newBurn.upper = atTIn;
+    m_Burns.push_back(newBurn);
     return true;
 }
 
-void Fuse::Burn(float Dt)
+void CFuse::Burn(float dt)
 {
     // .text:062bde40. Step is rounded to float. The first pass widens every window, clamped to
     // [0, 1] (unrounded compares). The second triggers every action keyed in [Lower, Upper]
     // (FUN_062becd0 / FUN_062bed30) not yet triggered for the burn's sub-object.
-    if (Burns.empty())
+    if (m_Burns.empty())
         return;
-    float const Step = (float)((double)Dt / LifetimeSec);
+    float const step = (float)((double)dt / m_LifetimeSec);
 
-    for (std::list<FFuseBurn>::iterator It = Burns.begin(); It != Burns.end(); ++It)
+    for (std::list<FuseBurn>::iterator it = m_Burns.begin(); it != m_Burns.end(); ++it)
     {
-        double const LowerX = (double)It->Lower - Step;
-        It->Lower = (LowerX < 0.0) ? 0.0f : (float)LowerX;
-        double const UpperX = (double)Step + It->Upper;
-        It->Upper = (UpperX > 1.0) ? 1.0f : (float)UpperX;
+        double const lowerX = (double)it->lower - step;
+        it->lower = (lowerX < 0.0) ? 0.0f : (float)lowerX;
+        double const upperX = (double)step + it->upper;
+        it->upper = (upperX > 1.0) ? 1.0f : (float)upperX;
     }
 
-    for (std::list<FFuseBurn>::iterator It = Burns.begin(); It != Burns.end(); ++It)
+    for (std::list<FuseBurn>::iterator it = m_Burns.begin(); it != m_Burns.end(); ++it)
     {
-        std::multimap<float, FuseAction*>::iterator First = Actions.lower_bound(It->Lower);
-        std::multimap<float, FuseAction*>::iterator Last = Actions.upper_bound(It->Upper);
-        for (std::multimap<float, FuseAction*>::iterator ActionIt = First; ActionIt != Last;
-             ++ActionIt)
+        std::multimap<float, CFuseAction*>::iterator first = m_Actions.lower_bound(it->lower);
+        std::multimap<float, CFuseAction*>::iterator last = m_Actions.upper_bound(it->upper);
+        for (std::multimap<float, CFuseAction*>::iterator actionIt = first; actionIt != last;
+             ++actionIt)
         {
-            FuseAction* Action = ActionIt->second;
-            if (!Action->IsTriggered(It->SubObjId))
-                Action->Trigger(It->SourceId, It->SubObjId);
+            CFuseAction* action = actionIt->second;
+            if (!action->IsTriggered(it->subObjID))
+                action->Trigger(it->sourceID, it->subObjID);
         }
     }
 }
 
-bool Fuse::UnBurn(unsigned short SubObjId, float AtTIn)
+bool CFuse::UnBurn(unsigned short subObjID, float atTIn)
 {
     // .text:062bdf50. Every action in the window that reports itself triggered at all (the
     // no-argument IsTriggered) is untriggered for SubObjId, then the burn is removed.
-    for (std::list<FFuseBurn>::iterator It = Burns.begin(); It != Burns.end(); ++It)
+    for (std::list<FuseBurn>::iterator it = m_Burns.begin(); it != m_Burns.end(); ++it)
     {
-        if (It->SubObjId != SubObjId || !(It->IgniteT == AtTIn))
+        if (it->subObjID != subObjID || !(it->igniteT == atTIn))
             continue;
 
-        std::multimap<float, FuseAction*>::iterator First = Actions.lower_bound(It->Lower);
-        std::multimap<float, FuseAction*>::iterator Last = Actions.upper_bound(It->Upper);
-        for (std::multimap<float, FuseAction*>::iterator ActionIt = First; ActionIt != Last;
-             ++ActionIt)
+        std::multimap<float, CFuseAction*>::iterator first = m_Actions.lower_bound(it->lower);
+        std::multimap<float, CFuseAction*>::iterator last = m_Actions.upper_bound(it->upper);
+        for (std::multimap<float, CFuseAction*>::iterator actionIt = first; actionIt != last;
+             ++actionIt)
         {
-            FuseAction* Action = ActionIt->second;
-            if (Action->IsTriggered())
-                Action->UnTrigger(It->SubObjId);
+            CFuseAction* action = actionIt->second;
+            if (action->IsTriggered())
+                action->UnTrigger(it->subObjID);
         }
 
-        Burns.erase(It);
+        m_Burns.erase(it);
         return true;
     }
     return false;
 }
 
-void Fuse::Load() const
+void CFuse::Load() const
 {
     // .text:062be040, no null check.
-    for (std::multimap<float, FuseAction*>::const_iterator It = Actions.begin();
-         It != Actions.end(); ++It)
-        It->second->Load();
+    for (std::multimap<float, CFuseAction*>::const_iterator it = m_Actions.begin();
+         it != m_Actions.end(); ++it)
+        it->second->Load();
 }
 
-void Fuse::UnLoad() const
+void CFuse::UnLoad() const
 {
     // .text:062be070, no null check.
-    for (std::multimap<float, FuseAction*>::const_iterator It = Actions.begin();
-         It != Actions.end(); ++It)
-        It->second->UnLoad();
+    for (std::multimap<float, CFuseAction*>::const_iterator it = m_Actions.begin();
+         it != m_Actions.end(); ++it)
+        it->second->UnLoad();
 }
 
-void Fuse::RandomizeActions()
+void CFuse::RandomizeActions()
 {
     // .text:062be0a0: a randomizable action is erased (FUN_062be400 returns the successor),
     // randomized and re-inserted under its new trigger time.
-    if (!bNeedsRandomize)
+    if (!m_NeedsRandomize)
         return;
 
-    std::multimap<float, FuseAction*>::iterator It = Actions.begin();
-    while (It != Actions.end())
+    std::multimap<float, CFuseAction*>::iterator it = m_Actions.begin();
+    while (it != m_Actions.end())
     {
-        FuseAction* Action = It->second;
-        if (Action->ShouldRandomize())
+        CFuseAction* action = it->second;
+        if (action->ShouldRandomize())
         {
-            It = Actions.erase(It);
-            Action->Randomize();
-            Actions.insert(std::pair<float const, FuseAction*>(Action->GetTriggerTime(), Action));
+            it = m_Actions.erase(it);
+            action->Randomize();
+            m_Actions.insert(std::pair<float const, CFuseAction*>(action->GetTriggerTime(), action));
         }
         else
         {
-            ++It;
+            ++it;
         }
     }
-    bNeedsRandomize = false;
+    m_NeedsRandomize = false;
 }
 
-bool Fuse::OverrideLifetime(float NewLifetime)
+bool CFuse::OverrideLifetime(float newLifetime)
 {
     // .text:062be240: only while no burn is live.
-    if (!Burns.empty())
+    if (!m_Burns.empty())
         return false;
-    LifetimeSec = NewLifetime;
+    m_LifetimeSec = newLifetime;
     return true;
 }
 

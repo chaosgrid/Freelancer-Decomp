@@ -19,10 +19,10 @@ const unsigned long RSA_KEY_BITS = 1024;
 const size_t WRAPPED_KEY_BYTES = 12 + RSA_KEY_BITS / 8;
 const size_t MAX_CD_KEY_BYTES = 64;
 
-class CKeyExchange
+class KeyExchange
 {
 public:
-    ~CKeyExchange();
+    ~KeyExchange();
 
     // Creates the key pair. False with a reason when CryptoAPI refuses.
     bool Start(std::string* error);

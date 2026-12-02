@@ -11,7 +11,7 @@
 //   +0x48  0x0051b700   shared with HUDCamera
 //   +0x4c  0x0051b3f0   shared with HUDCamera
 //   +0x50  0x0051c8b0   shared with HUDCamera
-//   +0x54  0x005187c0   returns the literal "ThirdPerson"                  <- own
+//   +0x54  0x005187c0   returns the literal "m_ThirdPerson"                  <- own
 //   +0x58  0x00518af0   attach                                              <- own
 //   +0x5c  0x0051cb90   shared with HUDCamera
 //   +0x60  0x005172f0   shared with HUDCamera
@@ -27,78 +27,78 @@
 
 #include <stddef.h>
 
-enum EThirdPersonCameraSlot
+enum ThirdPersonCameraSlot
 {
-    kTpCamSlotGetName = 0x54,
-    kTpCamSlotAttach  = 0x58,
-    kTpCamSlotUpdate  = 0x6c
+    TP_CAM_SLOT_GET_NAME = 0x54,
+    TP_CAM_SLOT_ATTACH  = 0x58,
+    TP_CAM_SLOT_UPDATE  = 0x6c
 };
 
 // Field names below are the port's; the OFFSETS are retail's, each traced to the ctor
 // (0x00518600), the attach (0x00518af0) or the solver (FUN_00518f20).
-struct FThirdPersonCamera : FHudCamera
+struct CThirdPersonCamera : CHUDCamera
 {
     char const* GetName() override;
-    void Attach(IObjRW* Object) override;
-    bool Activate(int const* ViewRect4) override;
+    void Attach(IObjRW* object) override;
+    bool Activate(int const* viewRect4) override;
     void Deactivate() override;
-    void Update(float DeltaSeconds) override;
-    void DrawScene(unsigned LayerFlags, unsigned Param2) override;
-    bool OnEvent(unsigned MsgId) override;
+    void Update(float deltaSeconds) override;
+    void DrawScene(unsigned layerFlags, unsigned param2) override;
+    bool OnEvent(unsigned msgID) override;
 
     // Written from the "HpCockpit" hardpoint, or the fallback (0, 0, -4.0f) and identity. The
     // solver adds the position to the look offset; the orientation is never read back.
-    Vector HardpointPos;              // +0x100
-    Matrix HardpointOrient;             // +0x10c
+    Vector m_HardpointPos;              // +0x100
+    Matrix m_HardpointOrient;             // +0x10c
 
-    Vector TranslationCache;          // +0x130  the placement FUN_00518f20 produced; it is
+    Vector m_TranslationCache;          // +0x130  the placement FUN_00518f20 produced; it is
                                         //         also what the output transform's translation
                                         //         is copied from
-    unsigned char bCameraLevelEnabled;  // +0x13c  gates the auto-level branch; ctor sets 1
+    unsigned char m_CameraLevelEnabled;  // +0x13c  gates the auto-level branch; ctor sets 1
     unsigned char Pad13D[3];
 
     // The look offset vector {+0x140, +0x144, +0x148}: {0, camera_offset[0], camera_offset[1]}
     // from the ship companion (ctor default {0, 7, 60}).
-    float LookOffsetX;                  // +0x140  always 0
-    float LookOffsetY;                  // +0x144  ICliObj camera_offset[0]
-    float LookOffsetZ;                  // +0x148  ICliObj camera_offset[1]
+    float m_LookOffsetX;                  // +0x140  always 0
+    float m_LookOffsetY;                  // +0x144  ICliObj camera_offset[0]
+    float m_LookOffsetZ;                  // +0x148  ICliObj camera_offset[1]
     // A second offset vector added to it; zeroed by the ctor and on every attach, never
     // written otherwise.
-    float ExtraOffsetX;                 // +0x14c
-    float ExtraOffsetY;                 // +0x150
-    float ExtraOffsetZ;                 // +0x154
-    Matrix ResetOrient;                 // +0x158  the camera orientation as of the last solve;
+    float m_ExtraOffsetX;                 // +0x14c
+    float m_ExtraOffsetY;                 // +0x150
+    float m_ExtraOffsetZ;                 // +0x154
+    Matrix m_ResetOrient;                 // +0x158  the camera orientation as of the last solve;
                                         //         seeded from the target on a reset
 
-    Matrix TargetOrientB;               // +0x17c  second copy of the target's orientation
-    Vector LevelAxis;                 // +0x1a0  reset to (0, 0, -1)
-    float PrevAngularRate;              // +0x1ac  the last frame's turn rate (rad/s)
-    Matrix TargetOrientA;               // +0x1b0  first copy of the target's orientation
+    Matrix m_TargetOrientB;               // +0x17c  second copy of the target's orientation
+    Vector m_LevelAxis;                 // +0x1a0  reset to (0, 0, -1)
+    float m_PrevAngularRate;              // +0x1ac  the last frame's turn rate (rad/s)
+    Matrix m_TargetOrientA;               // +0x1b0  first copy of the target's orientation
 
-    float AngularAcceleration;          // +0x1d4  ICliObj +0x70
-    float AngularSlerpMultiplier;       // +0x1d8  ICliObj +0x74
-    float HorizontalTurnAngle;          // +0x1dc  ICliObj +0x78 (radians)
-    float VerticalTurnUpAngle;          // +0x1e0  ICliObj +0x7c (radians)
-    float VerticalTurnDownAngle;        // +0x1e4  ICliObj +0x80 (radians)
-    float TurnLookAheadSlerpAmount;     // +0x1e8  ICliObj +0x84
+    float m_AngularAcceleration;          // +0x1d4  ICliObj +0x70
+    float m_AngularSlerpMultiplier;       // +0x1d8  ICliObj +0x74
+    float m_HorizontalTurnAngle;          // +0x1dc  ICliObj +0x78 (radians)
+    float m_VerticalTurnUpAngle;          // +0x1e0  ICliObj +0x7c (radians)
+    float m_VerticalTurnDownAngle;        // +0x1e4  ICliObj +0x80 (radians)
+    float m_TurnLookAheadSlerpAmount;     // +0x1e8  ICliObj +0x84
 
     // The speed tracker FUN_00518f20 runs every frame. None of these come from the ini.
-    float PrevSpeed;                    // +0x1ec  last frame's speed, for the acceleration
-    float LookAheadMultiplier;          // +0x1f0  ctor 0.05f
-    float AccelerationLimit;            // +0x1f4  ctor 40.0f; scaled by the slack
-    float SmoothedSpeed;                // +0x1f8  what the camera actually follows
-    float SpeedSlack;                   // +0x1fc  integrated (speed - smoothed), never negative
-    float TurnRateScale;                // +0x200  ctor 2.0f
+    float m_PrevSpeed;                    // +0x1ec  last frame's speed, for the acceleration
+    float m_LookAheadMultiplier;          // +0x1f0  ctor 0.05f
+    float m_AccelerationLimit;            // +0x1f4  ctor 40.0f; scaled by the slack
+    float m_SmoothedSpeed;                // +0x1f8  what the camera actually follows
+    float m_SpeedSlack;                   // +0x1fc  integrated (speed - smoothed), never negative
+    float m_TurnRateScale;                // +0x200  ctor 2.0f
 
-    Vector UpAxis;                    // +0x204  the up the camera levels towards
-    float Unused210;                    // +0x210  zeroed by the ctor, never read
-    unsigned char bInitialised;         // +0x214  set on every exit from the attach; the next
+    Vector m_UpAxis;                    // +0x204  the up the camera levels towards
+    float m_Unused210;                    // +0x210  zeroed by the ctor, never read
+    unsigned char m_Initialised;         // +0x214  set on every exit from the attach; the next
                                         //         update skips its own solve and clears it
     unsigned char Pad215[3];
 
     // FUN_005187d0. Opens the cockpit ini and validates it; returns false when the file is missing
     // or the aspect ratio is off, which is exactly when retail emits its two FDUMP warnings.
-    bool Load(const char* CockpitIniPath);
+    bool Load(const char* cockpitINIPath);
 
     // FUN_00518600: HUDCamera's ctor, the two vptrs, then this class's defaults (see the .cpp).
     void Construct();
@@ -106,44 +106,44 @@ struct FThirdPersonCamera : FHudCamera
     // FUN_00518f20: the chase-camera solver. Out12 = {3x3, position}; false (Out12
     // untouched) when the watcher does not hold a client ship. bReset seeds the speed tracker, the
     // level axis and the orientation history from the ship.
-    bool Solve(Transform* Out12, float DeltaSeconds, bool bReset);
+    bool Solve(Transform* out12, float deltaSeconds, bool reset);
 };
 
 // The turret camera sits at controller + 0x3c8 and this one at + 0x1b0, so the class is
 // exactly 0x218 bytes.
-static_assert(sizeof(FThirdPersonCamera) == 0x218, "FThirdPersonCamera must be 0x218");
-static_assert(offsetof(FThirdPersonCamera, HardpointPos) == 0x100, "TP +0x100");
-static_assert(offsetof(FThirdPersonCamera, HardpointOrient) == 0x10c, "TP +0x10c");
-static_assert(offsetof(FThirdPersonCamera, TranslationCache) == 0x130, "TP +0x130");
-static_assert(offsetof(FThirdPersonCamera, LookOffsetX) == 0x140, "TP +0x140");
-static_assert(offsetof(FThirdPersonCamera, LookOffsetY) == 0x144, "TP +0x144");
-static_assert(offsetof(FThirdPersonCamera, LookOffsetZ) == 0x148, "TP +0x148");
-static_assert(offsetof(FThirdPersonCamera, ExtraOffsetX) == 0x14c, "TP +0x14c");
-static_assert(offsetof(FThirdPersonCamera, ExtraOffsetZ) == 0x154, "TP +0x154");
-static_assert(offsetof(FThirdPersonCamera, TargetOrientB) == 0x17c, "TP +0x17c");
-static_assert(offsetof(FThirdPersonCamera, PrevAngularRate) == 0x1ac, "TP +0x1ac");
-static_assert(offsetof(FThirdPersonCamera, TargetOrientA) == 0x1b0, "TP +0x1b0");
-static_assert(offsetof(FThirdPersonCamera, AngularAcceleration) == 0x1d4, "TP +0x1d4");
-static_assert(offsetof(FThirdPersonCamera, TurnLookAheadSlerpAmount) == 0x1e8, "TP +0x1e8");
-static_assert(offsetof(FThirdPersonCamera, UpAxis) == 0x204, "TP +0x204");
-static_assert(offsetof(FThirdPersonCamera, Unused210) == 0x210, "TP +0x210");
-static_assert(offsetof(FThirdPersonCamera, bInitialised) == 0x214, "TP +0x214");
+static_assert(sizeof(CThirdPersonCamera) == 0x218, "CThirdPersonCamera must be 0x218");
+static_assert(offsetof(CThirdPersonCamera, m_HardpointPos) == 0x100, "TP +0x100");
+static_assert(offsetof(CThirdPersonCamera, m_HardpointOrient) == 0x10c, "TP +0x10c");
+static_assert(offsetof(CThirdPersonCamera, m_TranslationCache) == 0x130, "TP +0x130");
+static_assert(offsetof(CThirdPersonCamera, m_LookOffsetX) == 0x140, "TP +0x140");
+static_assert(offsetof(CThirdPersonCamera, m_LookOffsetY) == 0x144, "TP +0x144");
+static_assert(offsetof(CThirdPersonCamera, m_LookOffsetZ) == 0x148, "TP +0x148");
+static_assert(offsetof(CThirdPersonCamera, m_ExtraOffsetX) == 0x14c, "TP +0x14c");
+static_assert(offsetof(CThirdPersonCamera, m_ExtraOffsetZ) == 0x154, "TP +0x154");
+static_assert(offsetof(CThirdPersonCamera, m_TargetOrientB) == 0x17c, "TP +0x17c");
+static_assert(offsetof(CThirdPersonCamera, m_PrevAngularRate) == 0x1ac, "TP +0x1ac");
+static_assert(offsetof(CThirdPersonCamera, m_TargetOrientA) == 0x1b0, "TP +0x1b0");
+static_assert(offsetof(CThirdPersonCamera, m_AngularAcceleration) == 0x1d4, "TP +0x1d4");
+static_assert(offsetof(CThirdPersonCamera, m_TurnLookAheadSlerpAmount) == 0x1e8, "TP +0x1e8");
+static_assert(offsetof(CThirdPersonCamera, m_UpAxis) == 0x204, "TP +0x204");
+static_assert(offsetof(CThirdPersonCamera, m_Unused210) == 0x210, "TP +0x210");
+static_assert(offsetof(CThirdPersonCamera, m_Initialised) == 0x214, "TP +0x214");
 
-static_assert(offsetof(FThirdPersonCamera, bCameraLevelEnabled) == 0x13c, "TP +0x13c");
-static_assert(offsetof(FThirdPersonCamera, ResetOrient) == 0x158, "TP +0x158");
-static_assert(offsetof(FThirdPersonCamera, LevelAxis) == 0x1a0, "TP +0x1a0");
-static_assert(offsetof(FThirdPersonCamera, PrevSpeed) == 0x1ec, "TP +0x1ec");
-static_assert(offsetof(FThirdPersonCamera, LookAheadMultiplier) == 0x1f0, "TP +0x1f0");
-static_assert(offsetof(FThirdPersonCamera, AccelerationLimit) == 0x1f4, "TP +0x1f4");
-static_assert(offsetof(FThirdPersonCamera, SmoothedSpeed) == 0x1f8, "TP +0x1f8");
-static_assert(offsetof(FThirdPersonCamera, SpeedSlack) == 0x1fc, "TP +0x1fc");
-static_assert(offsetof(FThirdPersonCamera, TurnRateScale) == 0x200, "TP +0x200");
+static_assert(offsetof(CThirdPersonCamera, m_CameraLevelEnabled) == 0x13c, "TP +0x13c");
+static_assert(offsetof(CThirdPersonCamera, m_ResetOrient) == 0x158, "TP +0x158");
+static_assert(offsetof(CThirdPersonCamera, m_LevelAxis) == 0x1a0, "TP +0x1a0");
+static_assert(offsetof(CThirdPersonCamera, m_PrevSpeed) == 0x1ec, "TP +0x1ec");
+static_assert(offsetof(CThirdPersonCamera, m_LookAheadMultiplier) == 0x1f0, "TP +0x1f0");
+static_assert(offsetof(CThirdPersonCamera, m_AccelerationLimit) == 0x1f4, "TP +0x1f4");
+static_assert(offsetof(CThirdPersonCamera, m_SmoothedSpeed) == 0x1f8, "TP +0x1f8");
+static_assert(offsetof(CThirdPersonCamera, m_SpeedSlack) == 0x1fc, "TP +0x1fc");
+static_assert(offsetof(CThirdPersonCamera, m_TurnRateScale) == 0x200, "TP +0x200");
 
 
 // Slot 0x54 (0x005187c0): the class name, a plain .rdata literal.
 const char* ThirdPersonCameraGetName();
 
 
-// FUN_0051a140: Out9 = A9 * B9 through DAT_00675220's I3DMathEngine::MulMatrix into a local,
+// FUN_0051a140: Out9 = A9 * B9 through DAT_00675220's CI3DMathEngine::MulMatrix into a local,
 // copied out; returns Out9. Called by the solver below and from 0x0055c5c9.
-Matrix* CockpitMulMatrix(Matrix* Out9, const Matrix* A9, const Matrix* B9);
+Matrix* CockpitMulMatrix(Matrix* out9, const Matrix* a9, const Matrix* b9);

@@ -23,133 +23,133 @@ using namespace CmnAiSteer;
 
 namespace
 {
-    // Shared body of FUN_062e4350 / FUN_062e4d00 when both CachedFlags have bit 0x30000:
+    // Shared body of FUN_062e4350 / FUN_062e4d00 when both m_CachedFlags have bit 0x30000:
     // distance between cached positions minus the sum of the cached radii, clamped to
     // >= 0, returned unrounded. Each RefreshPos is retail's inlined guard, re-checks
     // included.
-    double ComputeCachedRadialClearance(FAiTarget* Elem, FAiTarget* Target)
+    double ComputeCachedRadialClearance(AITarget* elem, AITarget* target)
     {
-        Target->RefreshPos();
-        Vector const TargetPos = Target->CachedPos;
-        Target->RefreshPos();
-        float const TargetRadius = Target->CachedRadius;
+        target->RefreshPos();
+        Vector const targetPos = target->m_CachedPos;
+        target->RefreshPos();
+        float const targetRadius = target->m_CachedRadius;
 
-        Elem->RefreshPos();
-        Vector const& ElemPos = Elem->CachedPos;
+        elem->RefreshPos();
+        Vector const& elemPos = elem->m_CachedPos;
 
-        double const Dx = (double)ElemPos.x - TargetPos.x;
-        double const Dy = (double)ElemPos.y - TargetPos.y;
-        double const Dz = (double)ElemPos.z - TargetPos.z;
-        double const DistSq = (Dz * Dz + Dy * Dy) + Dx * Dx;
+        double const dx = (double)elemPos.x - targetPos.x;
+        double const dy = (double)elemPos.y - targetPos.y;
+        double const dz = (double)elemPos.z - targetPos.z;
+        double const distSq = (dz * dz + dy * dy) + dx * dx;
         // 0x5f3759df fast length (0.5f DAT_0639c13c, 1.5f DAT_0639e6d0); the distance
         // is the only rounding.
-        float const Dist = (float)InlineFastLength(DistSq);
+        float const dist = (float)InlineFastLength(distSq);
 
-        Elem->RefreshPos();
+        elem->RefreshPos();
         // Unrounded; NaN is kept.
-        double const Clearance = Dist - ((double)Elem->CachedRadius + TargetRadius);
-        if (Clearance < 0.0)
+        double const clearance = dist - ((double)elem->m_CachedRadius + targetRadius);
+        if (clearance < 0.0)
             return 0.0;
-        return Clearance;
+        return clearance;
     }
 }
 
 // FUN_062e4660, __cdecl, result in ST0 (double).
-double EstimateLeadInterceptDistance(FAiTarget* Elem, IObjInspect const* TargetIface)
+double EstimateLeadInterceptDistance(AITarget* elem, IObjInspect const* targetIface)
 {
-    FAiTarget* const Self = Elem;
-    IObjInspect const* const Target = TargetIface;
+    AITarget* const self = elem;
+    IObjInspect const* const target = targetIface;
 
     // Bounding-box corner cache, guarded by +0x7f (set before the calls). Retail uses
     // slot +0x10 (get_orientation), ICF-folded with get_transform; the callee reads a
     // whole Transform, so the port calls get_transform().
-    if (Self->bCornersValid == 0)
+    if (self->m_CornersValid == 0)
     {
-        Self->bCornersValid = 1;
-        Vector Min;
-        Vector Max;
-        Self->Iface->get_archetype_extents(Min, Max);
-        TransformBoundingBoxCorners(Self->Iface->get_transform(), Min, Max, Self->CachedCorners);
+        self->m_CornersValid = 1;
+        Vector minimum;
+        Vector maximum;
+        self->m_Iface->GetArchetypeExtents(minimum, maximum);
+        TransformBoundingBoxCorners(self->m_Iface->GetTransform(), minimum, maximum, self->m_CachedCorners);
     }
 
-    Vector const& ElemPos = Self->Iface->get_transform().Translation;
-    Vector const& TargetPos = Target->get_position();
+    Vector const& elemPos = self->m_Iface->GetTransform().translation;
+    Vector const& targetPos = target->GetPosition();
 
-    Vector Dir{ TargetPos.x - ElemPos.x, TargetPos.y - ElemPos.y, TargetPos.z - ElemPos.z };
+    Vector dir{ targetPos.x - elemPos.x, targetPos.y - elemPos.y, targetPos.z - elemPos.z };
 
     // Normalise in place with the unrounded reciprocal (1.0f is DAT_0639a1d0).
-    double const InvLen = 1.0f / std::sqrt(((double)Dir.z * Dir.z +
-                                            (double)Dir.y * Dir.y) +
-                                           (double)Dir.x * Dir.x);
-    Dir.x = (float)(Dir.x * InvLen);
-    Dir.y = (float)(Dir.y * InvLen);
-    Dir.z = (float)(Dir.z * InvLen);
+    double const invLen = 1.0f / std::sqrt(((double)dir.z * dir.z +
+                                            (double)dir.y * dir.y) +
+                                           (double)dir.x * dir.x);
+    dir.x = (float)(dir.x * invLen);
+    dir.y = (float)(dir.y * invLen);
+    dir.z = (float)(dir.z * invLen);
 
-    Self->RefreshPos();
+    self->RefreshPos();
 
     // The ray starts on Elem's bounding sphere, facing the target.
-    float const Radius = Self->CachedRadius;
-    Vector const Offset{ Dir.x * Radius, Dir.y * Radius, Dir.z * Radius };
-    Vector const RayOrigin{ ElemPos.x + Offset.x, ElemPos.y + Offset.y, ElemPos.z + Offset.z };
+    float const radius = self->m_CachedRadius;
+    Vector const offset{ dir.x * radius, dir.y * radius, dir.z * radius };
+    Vector const rayOrigin{ elemPos.x + offset.x, elemPos.y + offset.y, elemPos.z + offset.z };
 
     // De-interleaved into the {MinX, MaxX, MinY, MaxY, MinZ, MaxZ} layout FUN_062dffd0
     // takes.
-    Vector BoxMin;
-    Vector BoxMax;
-    Target->get_archetype_extents(BoxMin, BoxMax);
-    float const Aabb[6] = { BoxMin.x, BoxMax.x, BoxMin.y, BoxMax.y, BoxMin.z, BoxMax.z };
+    Vector boxMin;
+    Vector boxMax;
+    target->GetArchetypeExtents(boxMin, boxMax);
+    float const aabb[6] = { boxMin.x, boxMax.x, boxMin.y, boxMax.y, boxMin.z, boxMax.z };
 
-    bool bStartsInside = false;
-    Vector HitPoint;
-    if (!RayTransformedBoxNearestHit(RayOrigin, Dir, Target->get_transform(), Aabb, &HitPoint, &bStartsInside))
+    bool startsInside = false;
+    Vector hitPoint;
+    if (!RayTransformedBoxNearestHit(rayOrigin, dir, target->GetTransform(), aabb, &hitPoint, &startsInside))
     {
         // Miss: fast length of (Centre - ElemPos). The radius is fetched and never read.
-        float UnusedRadius;
-        Vector Centre;
-        Target->get_physical_radius(UnusedRadius, Centre);
-        double const Dx = (double)Centre.x - ElemPos.x;
-        double const Dy = (double)Centre.y - ElemPos.y;
-        double const Dz = (double)Centre.z - ElemPos.z;
-        return InlineFastLength((Dz * Dz + Dy * Dy) + Dx * Dx);
+        float unusedRadius;
+        Vector centre;
+        target->GetPhysicalRadius(unusedRadius, centre);
+        double const dx = (double)centre.x - elemPos.x;
+        double const dy = (double)centre.y - elemPos.y;
+        double const dz = (double)centre.z - elemPos.z;
+        return InlineFastLength((dz * dz + dy * dy) + dx * dx);
     }
 
     // Hit: 0.0f (DAT_06399408) when the ray origin is already inside the box, else the
     // fast length of (HitPoint - RayOrigin).
-    double const Dx = (double)HitPoint.x - RayOrigin.x;
-    double const Dy = (double)HitPoint.y - RayOrigin.y;
-    double const Dz = (double)HitPoint.z - RayOrigin.z;
-    double const HitDistSq = (Dz * Dz + Dy * Dy) + Dx * Dx;
-    if (bStartsInside)
+    double const dx = (double)hitPoint.x - rayOrigin.x;
+    double const dy = (double)hitPoint.y - rayOrigin.y;
+    double const dz = (double)hitPoint.z - rayOrigin.z;
+    double const hitDistSq = (dz * dz + dy * dy) + dx * dx;
+    if (startsInside)
         return 0.0;
-    return InlineFastLength(HitDistSq);
+    return InlineFastLength(hitDistSq);
 }
 
 // FUN_062e4350.
-bool IsWithinInterceptRange(FAiTarget* Elem, FAiTarget* Target, float Threshold)
+bool IsWithinInterceptRange(AITarget* elem, AITarget* target, float threshold)
 {
-    // FAiTarget::GetFlags inlined twice by retail; the target's flags are read only
+    // AITarget::GetFlags inlined twice by retail; the target's flags are read only
     // when Elem's have 0x30000.
-    bool HaveBoth = false;
-    if ((Elem->GetFlags() & (OBJ_FIGHTER | OBJ_FREIGHTER)) != 0)
-        HaveBoth = (Target->GetFlags() & (OBJ_FIGHTER | OBJ_FREIGHTER)) != 0;
+    bool haveBoth = false;
+    if ((elem->GetFlags() & (OBJ_FIGHTER | OBJ_FREIGHTER)) != 0)
+        haveBoth = (target->GetFlags() & (OBJ_FIGHTER | OBJ_FREIGHTER)) != 0;
 
     // Unrounded clearance; less or equal is in range, unordered is not.
-    double const Clearance = HaveBoth
-        ? ComputeCachedRadialClearance(Elem, Target)
-        : EstimateLeadInterceptDistance(Elem, Target->Iface);
-    return Clearance <= Threshold;
+    double const clearance = haveBoth
+        ? ComputeCachedRadialClearance(elem, target)
+        : EstimateLeadInterceptDistance(elem, target->m_Iface);
+    return clearance <= threshold;
 }
 
 // FUN_062e4d00. IsWithinInterceptRange minus the final threshold compare.
-double GetInterceptClearance(FAiTarget* Elem, FAiTarget* Target)
+double GetInterceptClearance(AITarget* elem, AITarget* target)
 {
-    bool HaveBoth = false;
-    if ((Elem->GetFlags() & (OBJ_FIGHTER | OBJ_FREIGHTER)) != 0)
-        HaveBoth = (Target->GetFlags() & (OBJ_FIGHTER | OBJ_FREIGHTER)) != 0;
+    bool haveBoth = false;
+    if ((elem->GetFlags() & (OBJ_FIGHTER | OBJ_FREIGHTER)) != 0)
+        haveBoth = (target->GetFlags() & (OBJ_FIGHTER | OBJ_FREIGHTER)) != 0;
 
-    return HaveBoth
-        ? ComputeCachedRadialClearance(Elem, Target)
-        : EstimateLeadInterceptDistance(Elem, Target->Iface);
+    return haveBoth
+        ? ComputeCachedRadialClearance(elem, target)
+        : EstimateLeadInterceptDistance(elem, target->m_Iface);
 }
 
 // FUN_062e4500 (Ghidra misses all three parameters). The overload of
@@ -157,611 +157,611 @@ double GetInterceptClearance(FAiTarget* Elem, FAiTarget* Target)
 // target's flags, position and radius are fetched fresh every call (no cache byte),
 // and the direct path is also taken when the target's flags have any of 0x207 set,
 // regardless of Elem's own 0x30000 bit.
-bool IsWithinInterceptRangeOfIface(FAiTarget* Elem, IObjInspect const* TargetIface, float Threshold)
+bool IsWithinInterceptRangeOfIface(AITarget* elem, IObjInspect const* targetIface, float threshold)
 {
-    unsigned TargetFlags = 0;
-    TargetIface->get_type(TargetFlags);
+    unsigned targetFlags = 0;
+    targetIface->GetType(targetFlags);
 
-    bool const ElemHasFlag = (Elem->GetFlags() & (OBJ_FIGHTER | OBJ_FREIGHTER)) != 0;
+    bool const elemHasFlag = (elem->GetFlags() & (OBJ_FIGHTER | OBJ_FREIGHTER)) != 0;
 
-    bool const UseCached = (ElemHasFlag && (TargetFlags & (OBJ_FIGHTER | OBJ_FREIGHTER)) != 0) || (TargetFlags & (OBJ_MOON | OBJ_PLANET | OBJ_SUN | OBJ_WAYPOINT)) != 0;
+    bool const useCached = (elemHasFlag && (targetFlags & (OBJ_FIGHTER | OBJ_FREIGHTER)) != 0) || (targetFlags & (OBJ_MOON | OBJ_PLANET | OBJ_SUN | OBJ_WAYPOINT)) != 0;
 
     // Unrounded from here to the final compare.
-    double Clearance;
-    if (UseCached)
+    double clearance;
+    if (useCached)
     {
         // Retail leaves both uninitialised; the zeroes only matter if the callee
         // writes nothing.
-        float TargetRadius = 0.0f;
-        Vector TargetPos{};
-        TargetIface->get_physical_radius(TargetRadius, TargetPos);
+        float targetRadius = 0.0f;
+        Vector targetPos{};
+        targetIface->GetPhysicalRadius(targetRadius, targetPos);
 
-        Elem->RefreshPos();
-        Vector const& ElemPos = Elem->CachedPos;
+        elem->RefreshPos();
+        Vector const& elemPos = elem->m_CachedPos;
 
-        double const Dx = (double)ElemPos.x - TargetPos.x;
-        double const Dy = (double)ElemPos.y - TargetPos.y;
-        double const Dz = (double)ElemPos.z - TargetPos.z;
-        double const DistSq = (Dz * Dz + Dy * Dy) + Dx * Dx;
-        float const Dist = (float)InlineFastLength(DistSq);
+        double const dx = (double)elemPos.x - targetPos.x;
+        double const dy = (double)elemPos.y - targetPos.y;
+        double const dz = (double)elemPos.z - targetPos.z;
+        double const distSq = (dz * dz + dy * dy) + dx * dx;
+        float const dist = (float)InlineFastLength(distSq);
 
         // Retail re-checks Elem's guard here.
-        Elem->RefreshPos();
+        elem->RefreshPos();
 
         // NaN is kept.
-        Clearance = Dist - ((double)Elem->CachedRadius + TargetRadius);
-        if (Clearance < 0.0)
-            Clearance = 0.0;
+        clearance = dist - ((double)elem->m_CachedRadius + targetRadius);
+        if (clearance < 0.0)
+            clearance = 0.0;
     }
     else
     {
-        Clearance = EstimateLeadInterceptDistance(Elem, TargetIface);
+        clearance = EstimateLeadInterceptDistance(elem, targetIface);
     }
 
     // Less or equal is in range, unordered is not.
-    return Clearance <= Threshold;
+    return clearance <= threshold;
 }
 
 // FUN_062e4bb0, __cdecl (Elem, TargetIface). Ghidra cannot assign either parameter
 // because both home slots are reused as float scratch. IsWithinInterceptRangeOfIface
 // minus the final compare: the direct path returns the clearance clamped at zero,
 // the fallback returns EstimateLeadInterceptDistance unclamped.
-double GetInterceptClearanceOfIface(FAiTarget* Elem, IObjInspect const* TargetIface)
+double GetInterceptClearanceOfIface(AITarget* elem, IObjInspect const* targetIface)
 {
-    unsigned TargetFlags = 0;
-    TargetIface->get_type(TargetFlags);
+    unsigned targetFlags = 0;
+    targetIface->GetType(targetFlags);
 
-    bool const ElemHasFlag = (Elem->GetFlags() & (OBJ_FIGHTER | OBJ_FREIGHTER)) != 0;
-    bool const UseCached = (ElemHasFlag && (TargetFlags & (OBJ_FIGHTER | OBJ_FREIGHTER)) != 0) || (TargetFlags & (OBJ_MOON | OBJ_PLANET | OBJ_SUN | OBJ_WAYPOINT)) != 0;
+    bool const elemHasFlag = (elem->GetFlags() & (OBJ_FIGHTER | OBJ_FREIGHTER)) != 0;
+    bool const useCached = (elemHasFlag && (targetFlags & (OBJ_FIGHTER | OBJ_FREIGHTER)) != 0) || (targetFlags & (OBJ_MOON | OBJ_PLANET | OBJ_SUN | OBJ_WAYPOINT)) != 0;
 
-    if (!UseCached)
+    if (!useCached)
     {
         // Not clamped in retail.
-        return EstimateLeadInterceptDistance(Elem, TargetIface);
+        return EstimateLeadInterceptDistance(elem, targetIface);
     }
 
-    float TargetRadius = 0.0f;
-    Vector TargetPos{};
-    TargetIface->get_physical_radius(TargetRadius, TargetPos);
+    float targetRadius = 0.0f;
+    Vector targetPos{};
+    targetIface->GetPhysicalRadius(targetRadius, targetPos);
 
-    Elem->RefreshPos();
-    Vector const& ElemPos = Elem->CachedPos;
+    elem->RefreshPos();
+    Vector const& elemPos = elem->m_CachedPos;
 
-    double const Dx = (double)ElemPos.x - TargetPos.x;
-    double const Dy = (double)ElemPos.y - TargetPos.y;
-    double const Dz = (double)ElemPos.z - TargetPos.z;
-    double const DistSq = (Dz * Dz + Dy * Dy) + Dx * Dx;
-    float const Dist = (float)InlineFastLength(DistSq);
+    double const dx = (double)elemPos.x - targetPos.x;
+    double const dy = (double)elemPos.y - targetPos.y;
+    double const dz = (double)elemPos.z - targetPos.z;
+    double const distSq = (dz * dz + dy * dy) + dx * dx;
+    float const dist = (float)InlineFastLength(distSq);
 
     // Retail re-checks Elem's guard here.
-    Elem->RefreshPos();
+    elem->RefreshPos();
 
     // Unrounded; NaN is returned as is.
-    double const Clearance = Dist - ((double)Elem->CachedRadius + TargetRadius);
-    if (Clearance < 0.0)
+    double const clearance = dist - ((double)elem->m_CachedRadius + targetRadius);
+    if (clearance < 0.0)
         return 0.0;
-    return Clearance;
+    return clearance;
 }
 
 // FUN_062e53e0, __cdecl, three arguments. See common_aisteer.h for the predicate's
 // meaning.
-bool IsPointOutsideHeadingCone(Vector const& Point, IObjInspect const* Iface,
-                                          float CosThreshold)
+bool IsPointOutsideHeadingCone(Vector const& point, IObjInspect const* iface,
+                                          float cosThreshold)
 {
     // Retail passes the param_2 home slot as the scratch Radius.
-    Vector Centre{ 0.0f, 0.0f, 0.0f };
-    if (Iface != nullptr)
+    Vector centre{ 0.0f, 0.0f, 0.0f };
+    if (iface != nullptr)
     {
-        float Radius = 0.0f;
-        if (Iface->get_physical_radius(Radius, Centre) != 0)
+        float radius = 0.0f;
+        if (iface->GetPhysicalRadius(radius, centre) != 0)
         {
             // Retail quirk: a non-zero return calls get_id(), discards it, and uses the
             // origin as the centre, as for a null Iface. Only a zero return uses the
             // filled centre.
-            (void)Iface->get_id();
-            Centre = Vector{ 0.0f, 0.0f, 0.0f };
+            (void)iface->GetID();
+            centre = Vector{ 0.0f, 0.0f, 0.0f };
         }
     }
 
     // From the iface's centre to Point.
-    Vector Dir{ Point.x - Centre.x, Point.y - Centre.y, Point.z - Centre.z };
+    Vector dir{ point.x - centre.x, point.y - centre.y, point.z - centre.z };
 
     // Unrounded length against 0.01f (DAT_0639e6b8); not-greater zeroes the direction.
-    double const Length = std::sqrt(((double)Dir.z * Dir.z + (double)Dir.y * Dir.y) + (double)Dir.x * Dir.x);
-    if (Length > 0.01f)
+    double const length = std::sqrt(((double)dir.z * dir.z + (double)dir.y * dir.y) + (double)dir.x * dir.x);
+    if (length > 0.01f)
     {
         // Unrounded reciprocal; only the products round.
-        double const Inv = 1.0 / Length;
-        Dir.x = (float)(Dir.x * Inv);
-        Dir.y = (float)(Dir.y * Inv);
-        Dir.z = (float)(Dir.z * Inv);
+        double const inv = 1.0 / length;
+        dir.x = (float)(dir.x * inv);
+        dir.y = (float)(dir.y * inv);
+        dir.z = (float)(dir.z * inv);
     }
     else
     {
-        Dir = Vector{ 0.0f, 0.0f, 0.0f };
+        dir = Vector{ 0.0f, 0.0f, 0.0f };
     }
 
-    Vector Heading{ 0.0f, 0.0f, 0.0f };
-    if (Iface != nullptr)
+    Vector heading{ 0.0f, 0.0f, 0.0f };
+    if (iface != nullptr)
     {
-        Vector const Col2 = MatrixColumn2(Iface->get_transform().Rotation);
-        Vec3Assign(&Heading, -Col2.x, -Col2.y, -Col2.z);
+        Vector const col2 = MatrixColumn2(iface->GetTransform().rotation);
+        Vec3Assign(&heading, -col2.x, -col2.y, -col2.z);
     }
 
     // Unrounded dot clamped into [-1, 1] (DAT_0639a1d0 / DAT_06399404).
-    double const Dot = ClampCos11(DotZyx(Dir, Heading));
+    double const dot = ClampCos11(DotZyx(dir, heading));
 
     // Only strictly less returns true.
-    return Dot < CosThreshold;
+    return dot < cosThreshold;
 }
 
 // FUN_062e5190, __cdecl, three arguments (Ghidra lists two; every call site cleans
 // 0xc, e.g. 062d9384). The two-object sibling of IsPointOutsideHeadingCone: same
 // clamp and final compare, but the point is Elem's cached centre, the cone belongs
 // to TargetIface, and the two headings must also agree (dot > 0).
-bool IsAlignedAndOutsideHeadingCone(FAiTarget* Elem, IObjInspect const* TargetIface, float CosThreshold)
+bool IsAlignedAndOutsideHeadingCone(AITarget* elem, IObjInspect const* targetIface, float cosThreshold)
 {
-    IObjInspect const* const Target = TargetIface;
+    IObjInspect const* const target = targetIface;
 
-    Vector TargetHeading{ 0.0f, 0.0f, 0.0f };
-    if (Target != nullptr)
+    Vector targetHeading{ 0.0f, 0.0f, 0.0f };
+    if (target != nullptr)
     {
-        Vector const Col2 = MatrixColumn2(Target->get_transform().Rotation);
-        TargetHeading = -Col2;
+        Vector const col2 = MatrixColumn2(target->GetTransform().rotation);
+        targetHeading = -col2;
     }
 
-    Vector OwnerHeading{ 0.0f, 0.0f, 0.0f };
+    Vector ownerHeading{ 0.0f, 0.0f, 0.0f };
     {
-        Vector const Col2 = MatrixColumn2(Elem->Iface->get_transform().Rotation);
-        OwnerHeading = -Col2;
+        Vector const col2 = MatrixColumn2(elem->m_Iface->GetTransform().rotation);
+        ownerHeading = -col2;
     }
 
     // Rounded once to float.
-    float const HeadingAlignment = (float)DotZyx(TargetHeading, OwnerHeading);
+    float const headingAlignment = (float)DotZyx(targetHeading, ownerHeading);
 
     // Same quirk as IsPointOutsideHeadingCone: only a zero return uses the filled
     // centre; a non-zero return calls get_id() and keeps the origin.
-    Vector TargetCentre{ 0.0f, 0.0f, 0.0f };
-    if (Target != nullptr)
+    Vector targetCentre{ 0.0f, 0.0f, 0.0f };
+    if (target != nullptr)
     {
-        float Radius = 0.0f;
-        Vector Centre{ 0.0f, 0.0f, 0.0f };
-        if (Target->get_physical_radius(Radius, Centre) == 0)
+        float radius = 0.0f;
+        Vector centre{ 0.0f, 0.0f, 0.0f };
+        if (target->GetPhysicalRadius(radius, centre) == 0)
         {
-            TargetCentre = Centre;
+            targetCentre = centre;
         }
         else
         {
-            (void)Target->get_id();
+            (void)target->GetID();
         }
     }
 
-    Elem->RefreshPos();
-    Vector const& ElemCentre = Elem->CachedPos;
+    elem->RefreshPos();
+    Vector const& elemCentre = elem->m_CachedPos;
 
     // From the target to Elem.
-    Vector Dir{ ElemCentre.x - TargetCentre.x,
-                ElemCentre.y - TargetCentre.y,
-                ElemCentre.z - TargetCentre.z };
+    Vector dir{ elemCentre.x - targetCentre.x,
+                elemCentre.y - targetCentre.y,
+                elemCentre.z - targetCentre.z };
     // The unrounded length is compared against 0.01f (DAT_0639e6b8); FUN_062dc410
     // gets a rounded copy.
-    double const Distance = std::sqrt(((double)Dir.z * Dir.z + (double)Dir.y * Dir.y) + (double)Dir.x * Dir.x);
-    if (Distance > 0.01f)
+    double const distance = std::sqrt(((double)dir.z * dir.z + (double)dir.y * dir.y) + (double)dir.x * dir.x);
+    if (distance > 0.01f)
     {
-        Dir /= (float)Distance;
+        dir /= (float)distance;
     }
     else
     {
-        Vec3Assign(&Dir, 0.0f, 0.0f, 0.0f);
+        Vec3Assign(&dir, 0.0f, 0.0f, 0.0f);
     }
 
     // Retail rebuilds TargetIface's heading a second time rather than reusing it.
-    Vector Heading{ 0.0f, 0.0f, 0.0f };
-    if (Target != nullptr)
+    Vector heading{ 0.0f, 0.0f, 0.0f };
+    if (target != nullptr)
     {
-        Vector const Col2 = MatrixColumn2(Target->get_transform().Rotation);
-        Heading = -Col2;
+        Vector const col2 = MatrixColumn2(target->GetTransform().rotation);
+        heading = -col2;
     }
     else
     {
-        Vec3Assign(&Heading, 0.0f, 0.0f, 0.0f);
+        Vec3Assign(&heading, 0.0f, 0.0f, 0.0f);
     }
 
-    double const Dot = ClampCos11(DotZyx(Dir, Heading));
+    double const dot = ClampCos11(DotZyx(dir, heading));
 
     // Both compares fail on unordered.
-    if (!(HeadingAlignment > 0.0f))
+    if (!(headingAlignment > 0.0f))
     {
         return false;
     }
-    return Dot < CosThreshold;
+    return dot < cosThreshold;
 }
 
 // FUN_062e4ea0.
-double GetSignedRadialClearanceToPoint(FAiTarget* Elem, Vector const& Point)
+double GetSignedRadialClearanceToPoint(AITarget* elem, Vector const& point)
 {
-    Elem->RefreshPos();
+    elem->RefreshPos();
     // Sum order (dx*dx + dz*dz) + dy*dy; only the distance is rounded.
-    Vector const& ElemPos = Elem->CachedPos;
-    double const Dx = (double)ElemPos.x - Point.x;
-    double const Dy = (double)ElemPos.y - Point.y;
-    double const Dz = (double)ElemPos.z - Point.z;
-    float const Dist = (float)std::sqrt((Dx * Dx + Dz * Dz) + Dy * Dy);
+    Vector const& elemPos = elem->m_CachedPos;
+    double const dx = (double)elemPos.x - point.x;
+    double const dy = (double)elemPos.y - point.y;
+    double const dz = (double)elemPos.z - point.z;
+    float const dist = (float)std::sqrt((dx * dx + dz * dz) + dy * dy);
 
     // Retail re-checks the guard here.
-    Elem->RefreshPos();
-    return (double)Dist - Elem->CachedRadius;
+    elem->RefreshPos();
+    return (double)dist - elem->m_CachedRadius;
 }
 
 // FUN_062e4f60. See common_aisteer.h's declaration for the operand order; names
 // follow the call-site order, not retail's ESI/EDI assignment.
-bool IsTargetCoAlignedAndAhead(FAiTarget* Target, FAiTarget* Reference, float CosThreshold)
+bool IsTargetCoAlignedAndAhead(AITarget* target, AITarget* reference, float cosThreshold)
 {
     // Dot of the two forward axes, rounded once. Retail negates both first
     // (Vector::operator-); (-a)*(-b) == a*b exactly, so the port drops the negations.
-    Vector const RefForward = MatrixColumn2(Reference->Iface->get_transform().Rotation);
-    Vector const TargetForward = MatrixColumn2(Target->Iface->get_transform().Rotation);
-    float const HeadingDot = (float)DotZyx(RefForward, TargetForward);
+    Vector const refForward = MatrixColumn2(reference->m_Iface->GetTransform().rotation);
+    Vector const targetForward = MatrixColumn2(target->m_Iface->GetTransform().rotation);
+    float const headingDot = (float)DotZyx(refForward, targetForward);
 
     // Reference first, then Target.
-    if (Reference->bPosValid == 0)
+    if (reference->m_PosValid == 0)
     {
-        Reference->bPosValid = 1;
-        Reference->Iface->get_physical_radius(Reference->CachedRadius, Reference->CachedPos);
+        reference->m_PosValid = 1;
+        reference->m_Iface->GetPhysicalRadius(reference->m_CachedRadius, reference->m_CachedPos);
     }
-    if (Target->bPosValid == 0)
+    if (target->m_PosValid == 0)
     {
-        Target->bPosValid = 1;
-        Target->Iface->get_physical_radius(Target->CachedRadius, Target->CachedPos);
+        target->m_PosValid = 1;
+        target->m_Iface->GetPhysicalRadius(target->m_CachedRadius, target->m_CachedPos);
     }
 
-    Vector Direction;
-    Direction.x = Target->CachedPos.x - Reference->CachedPos.x;
-    Direction.y = Target->CachedPos.y - Reference->CachedPos.y;
-    Direction.z = Target->CachedPos.z - Reference->CachedPos.z;
+    Vector direction;
+    direction.x = target->m_CachedPos.x - reference->m_CachedPos.x;
+    direction.y = target->m_CachedPos.y - reference->m_CachedPos.y;
+    direction.z = target->m_CachedPos.z - reference->m_CachedPos.z;
 
     // A real sqrt here, not the fast-length idiom; compared unrounded against 0.01f
     // (.rdata:0639e6b8), not-greater zeroes. Only the normalised components round.
-    double const Length = std::sqrt(((double)Direction.z * Direction.z +
-                                     (double)Direction.y * Direction.y) +
-                                    (double)Direction.x * Direction.x);
-    if (Length > 0.01f)
+    double const length = std::sqrt(((double)direction.z * direction.z +
+                                     (double)direction.y * direction.y) +
+                                    (double)direction.x * direction.x);
+    if (length > 0.01f)
     {
-        double const InvLength = 1.0 / Length;
-        Direction.x = (float)(Direction.x * InvLength);
-        Direction.y = (float)(Direction.y * InvLength);
-        Direction.z = (float)(Direction.z * InvLength);
+        double const invLength = 1.0 / length;
+        direction.x = (float)(direction.x * invLength);
+        direction.y = (float)(direction.y * invLength);
+        direction.z = (float)(direction.z * invLength);
     }
     else
     {
-        Direction.x = 0.0f;
-        Direction.y = 0.0f;
-        Direction.z = 0.0f;
+        direction.x = 0.0f;
+        direction.y = 0.0f;
+        direction.z = 0.0f;
     }
 
     // Retail re-fetches the reference's forward axis instead of reusing it; the
     // cosine stays unrounded through the clamp and compare.
-    Vector const RefForwardAgain = MatrixColumn2(Reference->Iface->get_transform().Rotation);
-    Vector const RefHeading{ -RefForwardAgain.x, -RefForwardAgain.y, -RefForwardAgain.z };
-    double const Cosine = ClampCos11(DotZyx(Direction, RefHeading));
+    Vector const refForwardAgain = MatrixColumn2(reference->m_Iface->GetTransform().rotation);
+    Vector const refHeading{ -refForwardAgain.x, -refForwardAgain.y, -refForwardAgain.z };
+    double const cosine = ClampCos11(DotZyx(direction, refHeading));
 
     // Strictly greater than 0.0f (.rdata:06399408).
-    if (!(HeadingDot > 0.0f))
+    if (!(headingDot > 0.0f))
     {
         return false;
     }
-    return Cosine < CosThreshold;
+    return cosine < cosThreshold;
 }
 
 // FUN_062e6150. Minus column 2 (the forward axis) of the iface's transform; zero on
 // null.
-void GetNegatedIfaceDirection(Vector* OutDir, IObjInspect const* Iface)
+void GetNegatedIfaceDirection(Vector* outDir, IObjInspect const* iface)
 {
-    if (Iface != nullptr)
+    if (iface != nullptr)
     {
-        Matrix const& Basis = Iface->get_transform().Rotation;
-        OutDir->x = -Basis.E[0][2];
-        OutDir->y = -Basis.E[1][2];
-        OutDir->z = -Basis.E[2][2];
+        Matrix const& basis = iface->GetTransform().rotation;
+        outDir->x = -basis.e[0][2];
+        outDir->y = -basis.e[1][2];
+        outDir->z = -basis.e[2][2];
         return;
     }
-    *OutDir = Vector{ 0.0f, 0.0f, 0.0f };
+    *outDir = Vector{ 0.0f, 0.0f, 0.0f };
 }
 
 // FUN_062e61a0. The speed of the iface, returned unrounded.
-double GetIfaceVectorMagnitude(IObjInspect const* Iface)
+double GetIfaceVectorMagnitude(IObjInspect const* iface)
 {
-    if (Iface == nullptr)
+    if (iface == nullptr)
         return 0.0f;
 
-    Vector const V = Iface->get_velocity();
-    double const X = V.x;
-    double const Y = V.y;
-    double const Z = V.z;
-    return std::sqrt((X * X + Y * Y) + Z * Z);
+    Vector const v = iface->GetVelocity();
+    double const x = v.x;
+    double const y = v.y;
+    double const z = v.z;
+    return std::sqrt((x * x + y * y) + z * z);
 }
 
 // FUN_062e4910 (Ghidra misses parameters; see common_aisteer.h). Retail unrolls eight
 // blocks, one per corner of [Min, Max] in 3-bit order (X high, Z low), each transformed
 // by the math engine's TransformXform (+0x28). Each block re-acquires the engine
 // (DAT_063fca48), hence the call inside the loop.
-void TransformBoundingBoxCorners(Transform const& Xform, Vector const& Min,
-                                            Vector const& Max, Vector* OutCorners)
+void TransformBoundingBoxCorners(Transform const& xform, Vector const& minimum,
+                                            Vector const& maximum, Vector* outCorners)
 {
-    for (int Index = 0; Index < 8; ++Index)
+    for (int index = 0; index < 8; ++index)
     {
-        Vector const Corner{ ((Index & 4) != 0) ? Max.x : Min.x,
-                             ((Index & 2) != 0) ? Max.y : Min.y,
-                             ((Index & 1) != 0) ? Max.z : Min.z };
+        Vector const corner{ ((index & 4) != 0) ? maximum.x : minimum.x,
+                             ((index & 2) != 0) ? maximum.y : minimum.y,
+                             ((index & 1) != 0) ? maximum.z : minimum.z };
 
-        Vector Transformed;
-        Acquire3DMathEngine()->TransformXform(Transformed, Xform, Corner);
-        OutCorners[Index] = Transformed;
+        Vector transformed;
+        Acquire3DMathEngine()->TransformXform(transformed, xform, corner);
+        outCorners[index] = transformed;
     }
 }
 
 // FUN_062e55b0 (Ghidra's corruptions are false positives; see common_aisteer.h).
 // A dodge direction around Target, biased by the obstacle's shape and returned in
 // world space.
-Vector* ComputeShapeBiasedAvoidDirection(Vector* Out, FAiTarget* Elem, IObjInspect* Target)
+Vector* ComputeShapeBiasedAvoidDirection(Vector* out, AITarget* elem, IObjInspect* target)
 {
     // Zeroed before the null test.
-    Vector Direction{ 0.0f, 0.0f, 0.0f };
+    Vector direction{ 0.0f, 0.0f, 0.0f };
 
-    if (Target == nullptr)
+    if (target == nullptr)
     {
-        *Out = Direction;
-        return Out;
+        *out = direction;
+        return out;
     }
 
     // The radius is written and never read; its slot is not pre-zeroed.
-    float Radius;
-    Vector TargetCentre;
-    Target->get_physical_radius(Radius, TargetCentre);
+    float radius;
+    Vector targetCentre;
+    target->GetPhysicalRadius(radius, targetCentre);
 
     // The target centre in Elem's local space (InverseTransform, +0x3c).
-    Vector LocalPos;
-    Acquire3DMathEngine()->InverseTransform(LocalPos, Elem->Iface->get_transform(), TargetCentre);
+    Vector localPos;
+    Acquire3DMathEngine()->InverseTransform(localPos, elem->m_Iface->GetTransform(), targetCentre);
 
     // Fast length of the unrounded squared length against the double 1e-5
     // (DAT_0639f418); only "less" answers (1, 0, 0).
-    float const WorkX = LocalPos.x;
-    float WorkY = LocalPos.y;
-    float WorkZ = LocalPos.z;
-    double const LocalLenSq = ((double)LocalPos.x * LocalPos.x +
-                               (double)LocalPos.y * LocalPos.y) +
-                              (double)LocalPos.z * LocalPos.z;
-    if (InlineFastLength(LocalLenSq) < 1e-5)
+    float const workX = localPos.x;
+    float workY = localPos.y;
+    float workZ = localPos.z;
+    double const localLenSq = ((double)localPos.x * localPos.x +
+                               (double)localPos.y * localPos.y) +
+                              (double)localPos.z * localPos.z;
+    if (InlineFastLength(localLenSq) < 1e-5)
     {
-        Out->x = 1.0f;
-        Out->y = 0.0f;
-        Out->z = 0.0f;
-        return Out;
+        out->x = 1.0f;
+        out->y = 0.0f;
+        out->z = 0.0f;
+        return out;
     }
 
     // In double: flat = H / V > 2.0 (DAT_0639c420), tall = V / H > 2.0f (DAT_063a0498).
-    Vector ExtentsMin;
-    Vector ExtentsMax;
-    Target->get_archetype_extents(ExtentsMin, ExtentsMax);
-    double const HorizontalHalf = (((double)ExtentsMax.z - ExtentsMin.z) +
-                                   ((double)ExtentsMax.x - ExtentsMin.x)) * 0.5;
-    double const VerticalExtent = (double)ExtentsMax.y - ExtentsMin.y;
-    bool const bFlatObstacle = (HorizontalHalf / VerticalExtent) > 2.0;
-    bool const bTallObstacle = (VerticalExtent / HorizontalHalf) > 2.0;
+    Vector extentsMin;
+    Vector extentsMax;
+    target->GetArchetypeExtents(extentsMin, extentsMax);
+    double const horizontalHalf = (((double)extentsMax.z - extentsMin.z) +
+                                   ((double)extentsMax.x - extentsMin.x)) * 0.5;
+    double const verticalExtent = (double)extentsMax.y - extentsMin.y;
+    bool const flatObstacle = (horizontalHalf / verticalExtent) > 2.0;
+    bool const tallObstacle = (verticalExtent / horizontalHalf) > 2.0;
 
     // Flat: damp x by 0.3f (DAT_063a0788) and renormalise; Axial stays unrounded, y and
     // z use float(Inv).
-    double Axial;
-    if (bFlatObstacle)
+    double axial;
+    if (flatObstacle)
     {
-        double const Scaled = (double)LocalPos.x * 0.3f;
-        double const Inv = 1.0 / std::sqrt(((double)WorkZ * WorkZ + (double)WorkY * WorkY) +
-                                           Scaled * Scaled);
-        float const InvF = (float)Inv;
-        Axial = Scaled * Inv;
-        WorkY = (float)((double)InvF * WorkY);
-        WorkZ = (float)((double)WorkZ * InvF);
+        double const scaled = (double)localPos.x * 0.3f;
+        double const inv = 1.0 / std::sqrt(((double)workZ * workZ + (double)workY * workY) +
+                                           scaled * scaled);
+        float const invF = (float)inv;
+        axial = scaled * inv;
+        workY = (float)((double)invF * workY);
+        workZ = (float)((double)workZ * invF);
     }
     else
     {
-        Axial = WorkX;
+        axial = workX;
     }
 
     // Tall: damp y by 0.3f and renormalise; z is not written.
-    if (bTallObstacle)
+    if (tallObstacle)
     {
-        double const Scaled = (double)WorkY * 0.3f;
-        double const Inv = 1.0 / std::sqrt(((double)WorkZ * WorkZ + Scaled * Scaled) + Axial * Axial);
-        Axial = Axial * Inv;
-        WorkY = (float)(Inv * Scaled);
+        double const scaled = (double)workY * 0.3f;
+        double const inv = 1.0 / std::sqrt(((double)workZ * workZ + scaled * scaled) + axial * axial);
+        axial = axial * inv;
+        workY = (float)(inv * scaled);
     }
 
     // The local dodge direction: unit (-Axial, -W.y, 0); x uses the unrounded Inv2, y
     // and z float(Inv2) (z = Inv2F * 0.0f, DAT_06399408).
-    double const NegAxial = -Axial;
-    double const NegY = -(double)WorkY;
-    double const Inv2 = 1.0 / std::sqrt(NegY * NegY + NegAxial * NegAxial);
-    float const Inv2F = (float)Inv2;
-    Direction.x = (float)(Inv2 * NegAxial);
-    Direction.y = (float)(NegY * Inv2F);
-    Direction.z = (float)((double)Inv2F * 0.0f);
+    double const negAxial = -axial;
+    double const negY = -(double)workY;
+    double const inv2 = 1.0 / std::sqrt(negY * negY + negAxial * negAxial);
+    float const inv2F = (float)inv2;
+    direction.x = (float)(inv2 * negAxial);
+    direction.y = (float)(negY * inv2F);
+    direction.z = (float)((double)inv2F * 0.0f);
 
     // Back to world space (Rotate, +0x30).
-    Vector World;
-    Acquire3DMathEngine()->Rotate(World, Elem->Iface->get_transform(), Direction);
-    *Out = World;
-    return Out;
+    Vector world;
+    Acquire3DMathEngine()->Rotate(world, elem->m_Iface->GetTransform(), direction);
+    *out = world;
+    return out;
 }
 
 // FUN_062e5c00 (Ghidra's corruptions are false positives; see common_aisteer.h). The
 // result is returned unrounded (the MoveIdea caller compares it before storing).
-double EstimateTurnCircleApproachCost(IObjInspect* Iface, Vector const& Point,
-                                      float AngularSpeed, float LinearSpeed)
+double EstimateTurnCircleApproachCost(IObjInspect* iface, Vector const& point,
+                                      float angularSpeed, float linearSpeed)
 {
     // 1.0f is the early-exit result. The throttle is written and never read.
-    float const DefaultResult = 1.0f;
-    float Throttle = 1.0f;
-    Iface->get_throttle(Throttle);
+    float const defaultResult = 1.0f;
+    float throttle = 1.0f;
+    iface->GetThrottle(throttle);
 
-    float Radius = 0.0f;
-    Vector Center;
-    Iface->get_physical_radius(Radius, Center);
+    float radius = 0.0f;
+    Vector center;
+    iface->GetPhysicalRadius(radius, center);
 
     // The transform with its translation replaced by the centre.
-    Transform Frame = Iface->get_transform();
-    Frame.Translation = Center;
-    Vector ToPoint;
-    ToPoint.x = Point.x - Frame.Translation.x;
-    ToPoint.y = Point.y - Frame.Translation.y;
-    ToPoint.z = Point.z - Frame.Translation.z;
+    Transform frame = iface->GetTransform();
+    frame.translation = center;
+    Vector toPoint;
+    toPoint.x = point.x - frame.translation.x;
+    toPoint.y = point.y - frame.translation.y;
+    toPoint.z = point.z - frame.translation.z;
 
     // A rounded copy of LenSq is kept; the fast length uses the unrounded sum.
-    double const LenSq = ((double)ToPoint.z * ToPoint.z + (double)ToPoint.y * ToPoint.y) +
-                         (double)ToPoint.x * ToPoint.x;
-    float const LenSqF = (float)LenSq;
-    double const Dist = InlineFastLength(LenSq);
+    double const lenSq = ((double)toPoint.z * toPoint.z + (double)toPoint.y * toPoint.y) +
+                         (double)toPoint.x * toPoint.x;
+    float const lenSqF = (float)lenSq;
+    double const dist = InlineFastLength(lenSq);
 
     // MaxRange = max(Radius * 5.0f, 100.0) unrounded; Dist must lie strictly inside
     // (0.01f, MaxRange), else 1.0f.
-    double MaxRange = (double)Radius * 5.0f;
-    if (!(MaxRange > 100.0))
-        MaxRange = 100.0;
-    if (!(Dist > (double)0.01f))
-        return DefaultResult;
-    if (!(Dist < MaxRange))
-        return DefaultResult;
+    double maxRange = (double)radius * 5.0f;
+    if (!(maxRange > 100.0))
+        maxRange = 100.0;
+    if (!(dist > (double)0.01f))
+        return defaultResult;
+    if (!(dist < maxRange))
+        return defaultResult;
 
     // Normalise by 1 / sqrt(rounded LenSq), kept unrounded.
-    double const Inv = 1.0 / std::sqrt((double)LenSqF);
-    ToPoint.x = (float)(ToPoint.x * Inv);
-    ToPoint.y = (float)(ToPoint.y * Inv);
-    ToPoint.z = (float)(ToPoint.z * Inv);
+    double const inv = 1.0 / std::sqrt((double)lenSqF);
+    toPoint.x = (float)(toPoint.x * inv);
+    toPoint.y = (float)(toPoint.y * inv);
+    toPoint.z = (float)(toPoint.z * inv);
 
     // A zero speed argument is refilled from the iface (slots +0xf0 / +0xd8).
-    if (AngularSpeed == 0.0f)
-        AngularSpeed = Iface->get_angular_speed_XY(0.0f, 1.0f);
-    if (LinearSpeed == 0.0f)
-        LinearSpeed = Iface->get_speed(1.0f, ThrustEquipEngine);
+    if (angularSpeed == 0.0f)
+        angularSpeed = iface->GetAngularSpeedXY(0.0f, 1.0f);
+    if (linearSpeed == 0.0f)
+        linearSpeed = iface->GetSpeed(1.0f, THRUST_EQUIP_ENGINE);
 
     // The unrounded quotient must exceed 0.01f.
-    double const TurnRadiusD = (double)LinearSpeed / AngularSpeed;
-    float const TurnRadius = (float)TurnRadiusD;
-    if (!(TurnRadiusD > (double)0.01f))
-        return DefaultResult;
+    double const turnRadiusD = (double)linearSpeed / angularSpeed;
+    float const turnRadius = (float)turnRadiusD;
+    if (!(turnRadiusD > (double)0.01f))
+        return defaultResult;
 
     // The two turn-circle centres, +/-TurnRadius along the local x axis.
-    Vector const OffsetRight{ TurnRadius, 0.0f, 0.0f };
-    Vector RightCentre;
-    Acquire3DMathEngine()->TransformXform(RightCentre, Frame, OffsetRight);
-    Vector const OffsetLeft{ -TurnRadius, 0.0f, 0.0f };
-    Vector LeftCentre;
-    Acquire3DMathEngine()->TransformXform(LeftCentre, Frame, OffsetLeft);
+    Vector const offsetRight{ turnRadius, 0.0f, 0.0f };
+    Vector rightCentre;
+    Acquire3DMathEngine()->TransformXform(rightCentre, frame, offsetRight);
+    Vector const offsetLeft{ -turnRadius, 0.0f, 0.0f };
+    Vector leftCentre;
+    Acquire3DMathEngine()->TransformXform(leftCentre, frame, offsetLeft);
 
     // The right distance is rounded to float; the left one stays unrounded.
-    Vector ToRight;
-    ToRight.x = Point.x - RightCentre.x;
-    ToRight.y = Point.y - RightCentre.y;
-    ToRight.z = Point.z - RightCentre.z;
-    float const DistRight = (float)InlineFastLength(
-        ((double)ToRight.z * ToRight.z + (double)ToRight.y * ToRight.y) +
-        (double)ToRight.x * ToRight.x);
+    Vector toRight;
+    toRight.x = point.x - rightCentre.x;
+    toRight.y = point.y - rightCentre.y;
+    toRight.z = point.z - rightCentre.z;
+    float const distRight = (float)InlineFastLength(
+        ((double)toRight.z * toRight.z + (double)toRight.y * toRight.y) +
+        (double)toRight.x * toRight.x);
 
-    Vector ToLeft;
-    ToLeft.x = Point.x - LeftCentre.x;
-    ToLeft.y = Point.y - LeftCentre.y;
-    ToLeft.z = Point.z - LeftCentre.z;
-    double const DistLeft = InlineFastLength(
-        ((double)ToLeft.z * ToLeft.z + (double)ToLeft.y * ToLeft.y) +
-        (double)ToLeft.x * ToLeft.x);
+    Vector toLeft;
+    toLeft.x = point.x - leftCentre.x;
+    toLeft.y = point.y - leftCentre.y;
+    toLeft.z = point.z - leftCentre.z;
+    double const distLeft = InlineFastLength(
+        ((double)toLeft.z * toLeft.z + (double)toLeft.y * toLeft.y) +
+        (double)toLeft.x * toLeft.x);
 
     // Unordered keeps the left distance. Inside a turn circle (strictly less than the
     // rounded TurnRadius) the approach costs extra; otherwise 1.0f.
-    double const MinCentreDist = ((double)DistRight < DistLeft) ? DistRight : DistLeft;
-    if (!(MinCentreDist < (double)TurnRadius))
-        return DefaultResult;
+    double const minCentreDist = ((double)distRight < distLeft) ? distRight : distLeft;
+    if (!(minCentreDist < (double)turnRadius))
+        return defaultResult;
 
-    float const Scaled = (float)(MinCentreDist * AngularSpeed);
+    float const scaled = (float)(minCentreDist * angularSpeed);
 
     // Facing is clamped at 0 only when strictly negative.
-    Vector Forward;
-    Forward.x = -Frame.Rotation.E[0][2];
-    Forward.y = -Frame.Rotation.E[1][2];
-    Forward.z = -Frame.Rotation.E[2][2];
-    double const FacingD = ((double)ToPoint.z * Forward.z + (double)ToPoint.y * Forward.y) +
-                           (double)Forward.x * ToPoint.x;
-    float Facing = (float)FacingD;
-    if (FacingD < 0.0)
-        Facing = 0.0f;
+    Vector forward;
+    forward.x = -frame.rotation.e[0][2];
+    forward.y = -frame.rotation.e[1][2];
+    forward.z = -frame.rotation.e[2][2];
+    double const facingD = ((double)toPoint.z * forward.z + (double)toPoint.y * forward.y) +
+                           (double)forward.x * toPoint.x;
+    float facing = (float)facingD;
+    if (facingD < 0.0)
+        facing = 0.0f;
 
     // _CIpow(Facing, 2.0) (DAT_0639c420), unrounded.
-    return std::pow((double)Facing, 2.0) * Scaled / LinearSpeed;
+    return std::pow((double)facing, 2.0) * scaled / linearSpeed;
 }
 
 // FUN_062e6200. The null guard is retail's. Retail reuses its argument slot as the
 // out buffer (not pre-zeroed); failure returns 0 either way, so the zero-init is
 // equivalent.
-unsigned GetObjectTypeOrZero(IObjInspect const* Iface)
+unsigned GetObjectTypeOrZero(IObjInspect const* iface)
 {
-    if (Iface == nullptr)
+    if (iface == nullptr)
         return 0;
 
-    unsigned Type = 0;
-    if (Iface->get_type(Type) != 0) // vtable +0x88, nonzero == failure
+    unsigned type = 0;
+    if (iface->GetType(type) != 0) // vtable +0x88, nonzero == failure
         return 0;
-    return Type;
+    return type;
 }
 
 // FUN_062e7400, __thiscall, RET 4. ECX is SystemManager+0x34 (the timer table), whose
 // first dword is its IObjDB*.
-IObjRW* SystemManagerTimerTable::FindObjectDockingAtBase(IObjInspect const* BaseIface) const
+IObjRW* SystemManagerTimerTable::FindObjectDockingAtBase(IObjInspect const* baseIface) const
 {
-    if (BaseIface == nullptr)
+    if (baseIface == nullptr)
         return nullptr;
 
     // OBJ_MOON | OBJ_PLANET.
-    if ((GetObjectTypeOrZero(BaseIface) & 0x3) == 0)
+    if ((GetObjectTypeOrZero(baseIface) & 0x3) == 0)
         return nullptr;
 
-    unsigned BaseId = 0;
-    BaseIface->get_base(BaseId); // vtable +0x8c; retail ignores the result
+    unsigned baseID = 0;
+    baseIface->GetBase(baseID); // vtable +0x8c; retail ignores the result
 
     // The 3-dword {cursor, cursor, TypeMask} walk state IObjDB's slot 0 owns
     // and updates in place. Identical layout to ScanList::add_in_range's own
     // FIterState (common_cescanner.cpp) and CAsteroidSystem::update's.
-    struct FObjDbIterState
+    struct ObjDBIterState
     {
-        unsigned Cursor0;
-        unsigned Cursor1;
-        unsigned TypeMask;
-    } IterState = { 0, 0, 0x20u }; // OBJ_DOCKING_RING
+        unsigned cursor0;
+        unsigned cursor1;
+        unsigned typeMask;
+    } iterState = { 0, 0, 0x20u }; // OBJ_DOCKING_RING
 
-    IObjDB* const ObjDb = ObjectDb;
+    IObjDB* const objDB = m_ObjectDB;
 
-    IObjRW* Candidate = ObjDb->GetNext(&IterState);
-    while (Candidate != nullptr)
+    IObjRW* candidate = objDB->GetNext(&iterState);
+    while (candidate != nullptr)
     {
-        unsigned DockTarget = 0; // retail re-zeroes this slot before every call
-        Candidate->get_dock_target(DockTarget);
-        if (DockTarget == BaseId)
-            return Candidate;
+        unsigned dockTarget = 0; // retail re-zeroes this slot before every call
+        candidate->GetDockTarget(dockTarget);
+        if (dockTarget == baseID)
+            return candidate;
 
-        Candidate = ObjDb->GetNext(&IterState);
+        candidate = objDB->GetNext(&iterState);
     }
     return nullptr;
 }
 
 // FUN_062e60e0. See common_aisteer.h.
-void GetIfacePositionOrZero(Vector* OutPos, IObjInspect const* Iface)
+void GetIfacePositionOrZero(Vector* outPos, IObjInspect const* iface)
 {
-    if (Iface != nullptr)
+    if (iface != nullptr)
     {
         // Writes the object's physical centre (get_physical_radius), not its position;
         // the radius is discarded. A non-zero status calls get_id() and returns zero.
-        float UnusedRadius = 0.0f;
-        int const Status = Iface->get_physical_radius(UnusedRadius, *OutPos);
-        if (Status == 0)
+        float unusedRadius = 0.0f;
+        int const status = iface->GetPhysicalRadius(unusedRadius, *outPos);
+        if (status == 0)
             return;
-        (void)Iface->get_id();
+        (void)iface->GetID();
     }
-    *OutPos = Vector{ 0.0f, 0.0f, 0.0f };
+    *outPos = Vector{ 0.0f, 0.0f, 0.0f };
 }

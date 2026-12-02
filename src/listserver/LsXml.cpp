@@ -29,10 +29,10 @@ namespace
     }
 
     // The reading position in the message.
-    class CCursor
+    class Cursor
     {
     public:
-        CCursor(const char* text, size_t length) : m_Text(text), m_Length(length), m_At(0) {}
+        Cursor(const char* text, size_t length) : m_Text(text), m_Length(length), m_At(0) {}
 
         bool AtEnd() const { return m_At >= m_Length; }
         char Peek() const { return m_At < m_Length ? m_Text[m_At] : 0; }
@@ -47,7 +47,7 @@ namespace
         size_t m_At;
     };
 
-    bool ReadName(CCursor* cursor, size_t maxLength, std::string* name)
+    bool ReadName(Cursor* cursor, size_t maxLength, std::string* name)
     {
         if (!IsLetter(cursor->Peek()))
             return false;
@@ -61,7 +61,7 @@ namespace
     }
 
     // A double-quoted value; the cursor is on the opening quote.
-    bool ReadValue(CCursor* cursor, std::string* value, const char** error)
+    bool ReadValue(Cursor* cursor, std::string* value, const char** error)
     {
         static const struct
         {
@@ -158,7 +158,7 @@ const std::string* FindAttribute(const XMLMessage& document, int element, const 
 bool ParseXML(const char* text, size_t length, XMLMessage* document, const char** error)
 {
     document->elements.clear();
-    CCursor cursor(text, length);
+    Cursor cursor(text, length);
     int open[XML_MAX_DEPTH];    // the elements whose start tag has been read, innermost last
     int depth = 0;
     bool rootDone = false;

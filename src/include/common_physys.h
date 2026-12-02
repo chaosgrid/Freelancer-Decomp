@@ -65,7 +65,7 @@ class IVP_Event_Sim;
 
 // Retail's golem force controller, CObject+0x60. RTTI-confirmed global-scope class name (see
 // PhySys::GolemSetTargetPosition below for the COL trail). Defined in common_controllergolem.cpp.
-class FLControllerGolem;
+class CFLControllerGolem;
 
 // IVP_Controller -- PhySys::Controller's base (retail CHD: PhySys::Controller,
 // IVP_Controller_Dependent, IVP_Controller) -- and the IVP_CONTROLLER_PRIORITY enum its
@@ -81,46 +81,46 @@ class FLControllerGolem;
 namespace PhySys
 {
     // ---- Constants (defined in common_constants.cpp ReadConstants) ----
-    COMMON_API extern float PHYSICAL_SIM_RATE;                       // 0x18B318
-    COMMON_API extern int MAX_SPAWNED_MINDIST_COUNT;                 // 0x18B31C
-    COMMON_API extern float ANOM_LIMITS_MAX_VELOCITY;                // 0x18B320
-    COMMON_API extern float ANOM_LIMITS_MAX_ANGULAR_VELOCITY_PER_PSI;// 0x18B324
-    COMMON_API extern double MATERIAL_FRICTION;                      // 0x18B328
-    COMMON_API extern double MATERIAL_ELASTICITY;                    // 0x18B330
-    COMMON_API extern double MIN_TIME_BETWEEN_COLLISIONS;            // 0x18B338
-    COMMON_API extern float RMGR_LOOK_AHEAD_TIME_WORLD;              // 0x18B340
-    COMMON_API extern float RMGR_LOOK_AHEAD_MAX_RADIUS_WORLD;        // 0x18B344
-    COMMON_API extern float RMGR_LOOK_AHEAD_MIN_DISTANCE_WORLD;      // 0x18B348
-    COMMON_API extern float RMGR_LOOK_AHEAD_MAX_DISTANCE_WORLD;      // 0x18B34C
-    COMMON_API extern float RMGR_LOOK_AHEAD_MIN_SECONDS_WORLD;       // 0x19C0F8
-    COMMON_API extern float RMGR_LOOK_AHEAD_TIME_INTRA;              // 0x18B350
-    COMMON_API extern float RMGR_LOOK_AHEAD_MAX_RADIUS_INTRA;        // 0x18B354
-    COMMON_API extern float RMGR_LOOK_AHEAD_MIN_DISTANCE_INTRA;      // 0x18B358
-    COMMON_API extern float RMGR_LOOK_AHEAD_MAX_DISTANCE_INTRA;      // 0x18B35C
-    COMMON_API extern float RMGR_LOOK_AHEAD_MIN_SECONDS_INTRA;       // 0x19C0F4
-    COMMON_API extern float DEFAULT_LINEAR_DAMPING;                  // 0x18B360
-    COMMON_API extern Vector DEFAULT_ANGULAR_DAMPING;                // 0x19C0E8
-    COMMON_API extern float GOLEM_CHILD_MASS;                        // 0x18B364
-    COMMON_API extern float GOLEM_CHILD_LINEAR_DAMP;                 // 0x18B368
-    COMMON_API extern Vector GOLEM_CHILD_ANGULAR_DAMP;               // 0x19C0DC
-    COMMON_API extern float GOLEM_MAX_DELTA_POSITION;                // 0x18B36C
-    COMMON_API extern float GOLEM_DELTA_ORIENTATION;                 // 0x18B370
-    COMMON_API extern float GOLEM_MAX_TORQUE;                        // 0x18B374
-    COMMON_API extern float GOLEM_FORCE_FACTOR;                      // 0x18B378
-    COMMON_API extern float GOLEM_DAMP_FACTOR;                       // 0x18B37C
-    COMMON_API extern float GOLEM_TORQUE_FACTOR;                     // 0x18B380
-    COMMON_API extern float GOLEM_ANGULAR_DAMP_FACTOR;               // 0x18B384
-    COMMON_API extern float RC_MAX_DELTA_POSITION;                   // 0x18B388
-    COMMON_API extern float RC_MAX_DELTA_ORIENTATION;                // 0x18B38C
-    COMMON_API extern Vector GOLEM_MAX_TRANSLATION_FORCE;            // 0x19C0D0
-    COMMON_API extern float BULLET_LENGTH_FUDGE;                     // 0x19C0FC
+    COMMON_API extern float g_PhysicalSimRate;                       // 0x18B318
+    COMMON_API extern int g_MaxSpawnedMindistCount;                 // 0x18B31C
+    COMMON_API extern float g_AnomLimitsMaxVelocity;                // 0x18B320
+    COMMON_API extern float g_AnomLimitsMaxAngularVelocityPerPsi;// 0x18B324
+    COMMON_API extern double g_MaterialFriction;                      // 0x18B328
+    COMMON_API extern double g_MaterialElasticity;                    // 0x18B330
+    COMMON_API extern double g_MinTimeBetweenCollisions;            // 0x18B338
+    COMMON_API extern float g_RmgrLookAheadTimeWorld;              // 0x18B340
+    COMMON_API extern float g_RmgrLookAheadMaxRadiusWorld;        // 0x18B344
+    COMMON_API extern float g_RmgrLookAheadMinDistanceWorld;      // 0x18B348
+    COMMON_API extern float g_RmgrLookAheadMaxDistanceWorld;      // 0x18B34C
+    COMMON_API extern float g_RmgrLookAheadMinSecondsWorld;       // 0x19C0F8
+    COMMON_API extern float g_RmgrLookAheadTimeIntra;              // 0x18B350
+    COMMON_API extern float g_RmgrLookAheadMaxRadiusIntra;        // 0x18B354
+    COMMON_API extern float g_RmgrLookAheadMinDistanceIntra;      // 0x18B358
+    COMMON_API extern float g_RmgrLookAheadMaxDistanceIntra;      // 0x18B35C
+    COMMON_API extern float g_RmgrLookAheadMinSecondsIntra;       // 0x19C0F4
+    COMMON_API extern float g_DefaultLinearDamping;                  // 0x18B360
+    COMMON_API extern Vector g_DefaultAngularDamping;                // 0x19C0E8
+    COMMON_API extern float g_GolemChildMass;                        // 0x18B364
+    COMMON_API extern float g_GolemChildLinearDamp;                 // 0x18B368
+    COMMON_API extern Vector g_GolemChildAngularDamp;               // 0x19C0DC
+    COMMON_API extern float g_GolemMaxDeltaPosition;                // 0x18B36C
+    COMMON_API extern float g_GolemDeltaOrientation;                 // 0x18B370
+    COMMON_API extern float g_GolemMaxTorque;                        // 0x18B374
+    COMMON_API extern float g_GolemForceFactor;                      // 0x18B378
+    COMMON_API extern float g_GolemDampFactor;                       // 0x18B37C
+    COMMON_API extern float g_GolemTorqueFactor;                     // 0x18B380
+    COMMON_API extern float g_GolemAngularDampFactor;               // 0x18B384
+    COMMON_API extern float g_RcMaxDeltaPosition;                   // 0x18B388
+    COMMON_API extern float g_RcMaxDeltaOrientation;                // 0x18B38C
+    COMMON_API extern Vector g_GolemMaxTranslationForce;            // 0x19C0D0
+    COMMON_API extern float g_BulletLengthFudge;                     // 0x19C0FC
 
     // Global collision filter function pointer (0x19C0C0).
     // ?m_pCollisionFilter@PhySys@@3P6A?AW4IVP_BOOL@@PAVIVP_Real_Object@@0@ZA. The IVP SDK is
     // not part of the port, so the two types are declared but never defined -- enough for the
     // pointer to have retail's exact type, which is all the ABI needs.
-    typedef IVP_BOOL(__cdecl* FCollisionFilter)(IVP_Real_Object* A, IVP_Real_Object* B);
-    COMMON_API extern FCollisionFilter m_pCollisionFilter;
+    typedef IVP_BOOL(__cdecl* CollisionFilterFn)(IVP_Real_Object* a, IVP_Real_Object* b);
+    COMMON_API extern CollisionFilterFn g_CollisionFilter;
 
     // CObject+0x74 and CreateParms+0x18 values; retail calls the field "anim_technique"
     // ("PhySys::GetRadiusR(): Unknown anim_technique!", "Unknown anim_technique in
@@ -137,31 +137,31 @@ namespace PhySys
     // CShip::init_physics stack -> BuildIVP_Real. 13 dwords (copy loop at 0x06288970).
     struct CreateParms
     {
-        float Mass;                  // +0x00  arch Root+0x20
-        float LinearDamping;         // +0x04  DEFAULT_LINEAR_DAMPING
-        Vector AngularDamping;       // +0x08
+        float mass;                  // +0x00  arch Root+0x20
+        float linearDamping;         // +0x04  DEFAULT_LINEAR_DAMPING
+        Vector angularDamping;       // +0x08
         // +0x14: the star-system id. BuildIVP_Sphere and ReMakePhysicalR copy it straight onto
         // CObject+0x50 (.text:06289471 / 0628a681, `MOV EDX,[EBP+0x14]` then `MOV [EDI+0x50],EDX`
-        // right after the BodyPtr store at +0x54), and CObject+0x50 is then handed to
+        // right after the m_BodyPtr store at +0x54), and CObject+0x50 is then handed to
         // PhySys::GetCurrentTime(unsigned) at .text:0627e261 as the key into the systems map
         // DAT_063fc098 -- the same unsigned key PhySys::Startup(unsigned) and
         // Update(unsigned,float) take.
-        unsigned SystemId;           // +0x14
+        unsigned systemID;           // +0x14
 
-        int Type;                    // +0x18  AnimTechnique for the child parts (CShip: merged)
+        int type;                    // +0x18  AnimTechnique for the child parts (CShip: merged)
 
-        unsigned char bPhysicalUnmoveable;       // +0x1c
-        unsigned char bEnableCollisions; // +0x1d  BuildIVP_Real reads this
-        char Name[8];                // +0x1e  itoa(object id)
-        unsigned char bHasInertia;   // +0x26  Root+0x38
+        unsigned char physicalUnmoveable;       // +0x1c
+        unsigned char enableCollisions; // +0x1d  BuildIVP_Real reads this
+        char name[8];                // +0x1e  itoa(object id)
+        unsigned char hasInertia;   // +0x26  Root+0x38
         unsigned char Pad27;
-        Vector Inertia;              // +0x28  Root+0x2c..+0x34
+        Vector inertia;              // +0x28  Root+0x2c..+0x34
     };
 
     static_assert(sizeof(CreateParms) == 0x34, "PhySys::CreateParms 13 dwords");
-    static_assert(offsetof(CreateParms, bEnableCollisions) == 0x1d, "CreateParms+0x1d");
-    static_assert(offsetof(CreateParms, bHasInertia) == 0x26, "CreateParms+0x26");
-    static_assert(offsetof(CreateParms, Inertia) == 0x28, "CreateParms+0x28");
+    static_assert(offsetof(CreateParms, enableCollisions) == 0x1d, "CreateParms+0x1d");
+    static_assert(offsetof(CreateParms, hasInertia) == 0x26, "CreateParms+0x26");
+    static_assert(offsetof(CreateParms, inertia) == 0x28, "CreateParms+0x28");
 
     // ---- DetachParms ----
     // Detach (.text:06284910) passes Parms through unchanged to FUN_062847e0 (0x0628496b).
@@ -178,19 +178,19 @@ namespace PhySys
     // The bytes +0x11..+0x17 and +0x1d..+0x1f are never written by either builder.
     struct DetachParms
     {
-        float LinearDamping;         // +0x00
-        Vector AngularDamping;       // +0x04
-        char Name[8];                // +0x10  NUL-terminated; both builders store only [0] = 0
-        float Mass;                  // +0x18
-        unsigned char bHasInertia;   // +0x1c
+        float linearDamping;         // +0x00
+        Vector angularDamping;       // +0x04
+        char name[8];                // +0x10  NUL-terminated; both builders store only [0] = 0
+        float mass;                  // +0x18
+        unsigned char hasInertia;   // +0x1c
         unsigned char Pad1d[3];
-        Vector Inertia;              // +0x20
+        Vector inertia;              // +0x20
     };
     static_assert(sizeof(DetachParms) == 0x2c, "PhySys::DetachParms 0x2c");
-    static_assert(offsetof(DetachParms, Name) == 0x10, "DetachParms+0x10");
-    static_assert(offsetof(DetachParms, Mass) == 0x18, "DetachParms+0x18");
-    static_assert(offsetof(DetachParms, bHasInertia) == 0x1c, "DetachParms+0x1c");
-    static_assert(offsetof(DetachParms, Inertia) == 0x20, "DetachParms+0x20");
+    static_assert(offsetof(DetachParms, name) == 0x10, "DetachParms+0x10");
+    static_assert(offsetof(DetachParms, mass) == 0x18, "DetachParms+0x18");
+    static_assert(offsetof(DetachParms, hasInertia) == 0x1c, "DetachParms+0x1c");
+    static_assert(offsetof(DetachParms, inertia) == 0x20, "DetachParms+0x20");
 
     // ---- CObjectCB ----
     // The phantom intruder callback that PhantomParms+0x40 carries. RTTI ".?AUCObjectCB@PhySys@@"
@@ -213,8 +213,8 @@ namespace PhySys
     // these two, so the base slots carry the same names.
     struct CObjectCB
     {
-        virtual void added(CObject* Obj) = 0;     // +0x00  an intruder entered the phantom (RET 4)
-        virtual void deleted(CObject* Obj) = 0;   // +0x04  an intruder left it (RET 4)
+        virtual void Added(CObject* obj) = 0;     // +0x00  an intruder entered the phantom (RET 4)
+        virtual void Deleted(CObject* obj) = 0;   // +0x04  an intruder left it (RET 4)
     };
 
     // ---- PhantomParms ----
@@ -233,15 +233,15 @@ namespace PhySys
     // stored at phantom+0x10 when non-null).
     struct PhantomParms
     {
-        unsigned SystemId;          // +0x00
-        unsigned char bPhysicalUnmoveable; // +0x04  -> the body template's FlagsHi, as CreateParms+0x1c
+        unsigned systemID;          // +0x00
+        unsigned char physicalUnmoveable; // +0x04  -> the body template's FlagsHi, as CreateParms+0x1c
 
-        unsigned char bResolveCompoundMindists; // +0x05 phantom client_data: 1 = a recursive (compound) mindist is
+        unsigned char resolveCompoundMindists; // +0x05 phantom client_data: 1 = a recursive (compound) mindist is
                                                 // resolved to its ledge pair, not tracked
-        char Name[10];              // +0x06 .. +0x0f  collision-group name
-        Vector Position;            // +0x10
-        Matrix Orientation;         // +0x1c
-        CObjectCB* Listener;        // +0x40  phantom enter/leave listener (see CObjectCB above)
+        char name[10];              // +0x06 .. +0x0f  collision-group name
+        Vector position;            // +0x10
+        Matrix orientation;         // +0x1c
+        CObjectCB* listener;        // +0x40  phantom enter/leave listener (see CObjectCB above)
     };
 
     static_assert(sizeof(PhantomParms) == 0x44, "PhySys::PhantomParms is 0x44 bytes");
@@ -250,14 +250,14 @@ namespace PhySys
     // FindRayCollisions / FindRayIntersect output.
     struct RayHit
     {
-        CObject* Object;           // +0x00
-        Vector Point;              // +0x04
-        Vector Normal;             // +0x10
+        CObject* object;           // +0x00
+        Vector point;              // +0x04
+        Vector normal;             // +0x10
         // +0x1c: a part id, not a distance. FUN_0628d1a0 stores the IVP hit's +0x14 object's
         // +4 dword here, or 0 when that pointer is null (.text:0628d3da..0628d3e8); the exe's
-        // camera ray pick FUN_0051ddd0 matches it against the CObject PartMap's PartId words
+        // camera ray pick FUN_0051ddd0 matches it against the CObject m_PartMap's partID words
         // (0x0051de62..0x0051de67 is_shield_part, 0x0051def4..0x0051defa part_to_inst).
-        unsigned PartId;           // +0x1c
+        unsigned partID;           // +0x1c
     };
 
     static_assert(sizeof(RayHit) == 0x20, "PhySys::RayHit sizeof 0x20");
@@ -281,16 +281,16 @@ namespace PhySys
     // not derived, hence the offset names.
     struct CollisionEvent
     {
-        CObject* ObjectA;          // +0x00
-        CObject* ObjectB;          // +0x04
-        unsigned PartIdA;          // +0x08
-        unsigned PartIdB;          // +0x0c
-        Vector Point;              // +0x10
+        CObject* objectA;          // +0x00
+        CObject* objectB;          // +0x04
+        unsigned partIDA;          // +0x08
+        unsigned partIDB;          // +0x0c
+        Vector point;              // +0x10
         // +0x1c: the IVP collision situation's surf_normal (GenerateCollisions) or the beam
         // contact's world normal (0628c410).
-        Vector SurfaceNormal;      // +0x1c
+        Vector surfaceNormal;      // +0x1c
         // +0x28: the situation's relative speed, or beam velocity minus surface speed.
-        Vector RelativeVelocity;   // +0x28
+        Vector relativeVelocity;   // +0x28
     };
 
     static_assert(sizeof(CollisionEvent) == 0x34, "PhySys::CollisionEvent sizeof 0x34");
@@ -317,7 +317,7 @@ namespace PhySys
     // un-overridden defaults, and slot 4 (.rdata:0639b61c, _purecall) is
     // do_simulation_controller, declared below as pure because every concrete controller
     // overrides it (CShip, CEEngine, CEThruster, CSteering, CNudgeEngine, CStrafeEngine,
-    // JumpInAction, LaunchAction, LaneAction).
+    // CJumpInAction, CLaunchAction, LaneAction).
     //
     // Slot order comes from IVP_Controller (ivp_controller.h); Server.dll's Mine /
     // Guided tables (.rdata:06d6622c / 06d66700) match .rdata:0639b60c:
@@ -335,21 +335,21 @@ namespace PhySys
     // symbol either, only PhySys::Controller's own members.
 #pragma warning(push)
 #pragma warning(disable : 4275)
-    struct COMMON_API Controller : public IVP_Controller_Dependent
+    struct COMMON_API CController : public IVP_Controller_Dependent
     {
     public:
-        Controller();
-        Controller(Controller const& Other);
+        CController();
+        CController(CController const& other);
         // +0x18 -- overrides IVP_Controller's virtual destructor (its last slot).
-        virtual ~Controller();
+        virtual ~CController();
 
-        Controller& operator=(Controller const& Other);
+        CController& operator=(CController const& other);
 
-        static void __cdecl Register(Controller* Ctrl, CObject* Object);
-        static void __cdecl UnRegister(Controller* Ctrl);
+        static void __cdecl Register(CController* ctrl, CObject* object);
+        static void __cdecl UnRegister(CController* ctrl);
 
-        void push(Vector const& Force, float Dt);
-        void rotate(Vector const& Torque, float Dt);
+        void Push(Vector const& force, float dt);
+        void Rotate(Vector const& torque, float dt);
 
     protected:
         // All four are protected in retail (M = protected virtual, I = protected non-virtual).
@@ -361,29 +361,29 @@ namespace PhySys
         // Declared in RETAIL SLOT ORDER (see the table above); all are IVP_Controller
         // overrides, so the declaration order here no longer decides the slots -- it only
         // mirrors them.
-        void core_is_going_to_be_deleted_event(IVP_Core* Core) override;              // +0x00
+        void core_is_going_to_be_deleted_event(IVP_Core* core) override;              // +0x00
         IVP_U_Vector<IVP_Core>* get_associated_controlled_cores() override;           // +0x08
         // IVP_Controller slot 4 (.rdata:0639b61c): _purecall in this class's own table, so
         // PhySys::Controller is abstract in retail and exports no body for it. Every
         // concrete controller overrides it (the six exported overrides are protected, CShip's
         // private). Retail's dispatcher is the per-PSI loop FUN_063496a0
         // (.text:063498fa-0634990d, ivp_simulation_unit.cpp).
-        void do_simulation_controller(IVP_Event_Sim* EventSim,
-                                      IVP_U_Vector<IVP_Core>* CoreList) override = 0;  // +0x10
+        void do_simulation_controller(IVP_Event_Sim* eventSim,
+                                      IVP_U_Vector<IVP_Core>* coreList) override = 0;  // +0x10
         IVP_CONTROLLER_PRIORITY get_controller_priority() override;                    // +0x14
-        void wakeup();
+        void Wakeup();
 
     public:
         // +0x04: the controlled cores (memsize +0x04, n_elems +0x06, elems +0x08), the vector
         // get_associated_controlled_cores hands to IVP. Register adds the object's core
         // (.text:06285cb0, grown through FUN_063441a0); the destructor, UnRegister and
         // core_is_going_to_be_deleted_event detach the controller and empty it.
-        IVP_U_Vector<IVP_Core> Cores; // +0x04
-        unsigned PadC;                // +0x0c  never written by the ctor; copied as a dword
+        IVP_U_Vector<IVP_Core> m_Cores; // +0x04
+        unsigned m_PadC;                // +0x0c  never written by the ctor; copied as a dword
     };
 #pragma warning(pop)
 
-    static_assert(sizeof(Controller) == 0x10, "PhySys::Controller 0x10 with pad");
+    static_assert(sizeof(CController) == 0x10, "PhySys::Controller 0x10 with pad");
 
     // ---- PhyCollisionStateManager ----
     // Manages per-object collision enable/disable via IVP mindist callbacks.
@@ -392,56 +392,56 @@ namespace PhySys
     // 062816e0 / 06281740 / 062ed730 and no destructor slot.
 #pragma warning(push)
 #pragma warning(disable : 4275)
-    class COMMON_API PhyCollisionStateManager : public IVP_Listener_Phantom
+    class COMMON_API CPhyCollisionStateManager : public IVP_Listener_Phantom
     {
     public:
-        explicit PhyCollisionStateManager(CObject* Object);
-        PhyCollisionStateManager(PhyCollisionStateManager const& Other);
-        ~PhyCollisionStateManager();
+        explicit CPhyCollisionStateManager(CObject* object);
+        CPhyCollisionStateManager(CPhyCollisionStateManager const& other);
+        ~CPhyCollisionStateManager();
 
-        PhyCollisionStateManager& operator=(PhyCollisionStateManager const& Other);
+        CPhyCollisionStateManager& operator=(CPhyCollisionStateManager const& other);
 
-        void enable_collisions(bool bEnable, bool bImmediate);
-        bool get_desired_collision_state() const;
-        bool get_actual_collision_state() const;
-        void update(float Dt);
+        void EnableCollisions(bool enable, bool immediate);
+        bool GetDesiredCollisionState() const;
+        bool GetActualCollisionState() const;
+        void Update(float dt);
         // .text:062817c0 (thiscall, RET 8): the CObjects (or, with bRoot, their roots) behind
         // every mindist inside this object's phantom, added to Out; returns Out's count.
-        int get_intruding_cobjs(bool bRoot, CheapSet<CObject*, std::less<CObject*>>& Out);
+        int GetIntrudingCobjs(bool root, CheapSet<CObject*, std::less<CObject*>>& out);
 
         // IVP_Listener_Phantom slots 0 / 1 / 2.
-        void mindist_entered_volume(IVP_Controller_Phantom* PhantomCtrl, IVP_Mindist_Base* MindistBase) override;
-        void mindist_left_volume(IVP_Controller_Phantom* PhantomCtrl, IVP_Mindist_Base* MindistBase) override;
-        void phantom_is_going_to_be_deleted_event(IVP_Controller_Phantom* PhantomCtrl) override;
+        void mindist_entered_volume(IVP_Controller_Phantom* phantomCtrl, IVP_Mindist_Base* mindistBase) override;
+        void mindist_left_volume(IVP_Controller_Phantom* phantomCtrl, IVP_Mindist_Base* mindistBase) override;
+        void phantom_is_going_to_be_deleted_event(IVP_Controller_Phantom* phantomCtrl) override;
 
     protected:
-        IVP_Real_Object* get_other_object(IVP_Mindist_Base* MindistBase);
-        CObject* mindist_to_cobject(IVP_Mindist_Base* MindistBase);
+        IVP_Real_Object* GetOtherObject(IVP_Mindist_Base* mindistBase);
+        CObject* MindistToCobject(IVP_Mindist_Base* mindistBase);
 
     private:
-        CObject* OwnerObject;         // +0x04
-        unsigned IntruderCount;       // +0x08  phantom intruders inside
+        CObject* m_OwnerObject;         // +0x04
+        unsigned m_IntruderCount;       // +0x08  phantom intruders inside
         // +0x0c: a float, not a count -- update() (.text:062816c3..062816ca) adds Dt to it
-        // while IntruderCount != 0 and stores dword 0 when the phantom is torn down.
-        float IntruderTime;           // +0x0c
-        unsigned char CollisionType;  // +0x10  from Archetype::Root+0x39
+        // while m_IntruderCount != 0 and stores dword 0 when the phantom is torn down.
+        float m_IntruderTime;           // +0x0c
+        unsigned char m_CollisionType;  // +0x10  from Archetype::Root+0x39
         unsigned char Pad11[3];
     };
 #pragma warning(pop)
 
-    static_assert(sizeof(PhyCollisionStateManager) == 0x14, "PhyCollisionStateManager 0x14");
+    static_assert(sizeof(CPhyCollisionStateManager) == 0x14, "CPhyCollisionStateManager 0x14");
 
     // ---- Startup / Shutdown ----
-    COMMON_API void __cdecl Startup(unsigned SystemId);
-    COMMON_API void __cdecl Shutdown(unsigned SystemId);
+    COMMON_API void __cdecl Startup(unsigned systemID);
+    COMMON_API void __cdecl Shutdown(unsigned systemID);
 
     // ---- Update ----
     // 0x299c0: world lookup, FUN_0628ca80(Dt) = IVP environment simulate step.
-    COMMON_API void __cdecl Update(unsigned SystemId, float Dt);
+    COMMON_API void __cdecl Update(unsigned systemID, float dt);
 
     // ---- Build hulls ----
-    COMMON_API void __cdecl BuildIVP_Real(CObject* Object, CreateParms const& Parms);
-    COMMON_API void __cdecl BuildIVP_Sphere(CObject* Object, float Radius, CreateParms const& Parms);
+    COMMON_API void __cdecl BuildIVPReal(CObject* object, CreateParms const& parms);
+    COMMON_API void __cdecl BuildIVPSphere(CObject* object, float radius, CreateParms const& parms);
 
     // ---- FLControllerGolem (CObject+0x60) ----
     // Retail class name is RTTI-confirmed, not a guess: the leaf vftable installed at
@@ -463,19 +463,19 @@ namespace PhySys
 
     // FUN_06343580 (.text:06343580-063435e9, __thiscall, RET 0xc).
     // set_target_position(TargetPosition, TargetSpeed, Time).
-    void __cdecl GolemSetTargetPosition(FLControllerGolem* Golem,
-                                                  Vector const& TargetPosition,
-                                                  Vector const& TargetSpeed,
-                                                  IVP_Time const& Time);
+    void __cdecl GolemSetTargetPosition(CFLControllerGolem* golem,
+                                                  Vector const& targetPosition,
+                                                  Vector const& targetSpeed,
+                                                  IVP_Time const& time);
 
     // FUN_06343670 (.text:06343670-063436f1, __thiscall, RET 0x10).
     // set_target_quaternion(TargetQuat, Time, TargetRotQuatOrNull, DeltaTime). Both quaternion
     // arguments are IVP_U_Quat, IVP's (X,Y,Z,W) order, NOT Quaternion's (W,X,Y,Z).
-    void __cdecl GolemSetTargetQuaternion(FLControllerGolem* Golem,
-                                                    IVP_U_Quat const* TargetQuat,
-                                                    IVP_Time const& Time,
-                                                    IVP_U_Quat const* TargetRotQuatOrNull,
-                                                    float DeltaTime);
+    void __cdecl GolemSetTargetQuaternion(CFLControllerGolem* golem,
+                                                    IVP_U_Quat const* targetQuat,
+                                                    IVP_Time const& time,
+                                                    IVP_U_Quat const* targetRotQuatOrNull,
+                                                    float deltaTime);
 
     // FUN_06343cc0 (.text:06343cc0-06343f63, __cdecl, 191 instructions). "Beam this body onto an absolute world pose by re-seating its
     // fixed offset inside its own IVP_Core" -- see the definition in common_controllergolem.cpp for the
@@ -493,111 +493,111 @@ namespace PhySys
     //
     // WorldQuat is an IVP_U_Quat, IVP's (X,Y,Z,W) order, same convention as GolemSetTargetQuaternion.
     // Retail always returns 1 and neither call site inspects the result.
-    bool __cdecl BeamBodyToWorldPose(IVP_Real_Object* ReferenceBodyOrNull,
-                                     IVP_Real_Object* Body,
-                                     IVP_U_Quat const* WorldQuat,
-                                     Vector const& WorldPosition);
+    bool __cdecl BeamBodyToWorldPose(IVP_Real_Object* referenceBodyOrNull,
+                                     IVP_Real_Object* body,
+                                     IVP_U_Quat const* worldQuat,
+                                     Vector const& worldPosition);
 
     // FUN_06288e60 (.text:06288e60-062890cd, __cdecl). The per-child-part physics finalize:
     // switches on CreateParms::Type (+0x18), builds and primes the golem for mode 1, and for
     // mode 2 welds the child body into its root's core. See its definition in
     // common_controllergolem.cpp for what is and is not ported.
-    void __cdecl AttachGolemController(CObject* Object, CreateParms const& Parms);
+    void __cdecl AttachGolemController(CObject* object, CreateParms const& parms);
 
     // ---- Attach / Detach ----
-    COMMON_API void __cdecl Attach(CObject* Parent, CObject* Child);
-    COMMON_API void __cdecl Detach(CObject* Object, DetachParms const& Parms);
+    COMMON_API void __cdecl Attach(CObject* parent, CObject* child);
+    COMMON_API void __cdecl Detach(CObject* object, DetachParms const& parms);
 
     // ---- Mass / inertia ----
-    COMMON_API void __cdecl SetMass(CObject* Object, float Mass);
-    COMMON_API float __cdecl GetMass(CObject const* Object);
-    COMMON_API void __cdecl SetMomentOfInertia(CObject* Object, Vector const& Inertia);
-    COMMON_API Vector __cdecl GetMomentOfInertia(CObject const* Object);
+    COMMON_API void __cdecl SetMass(CObject* object, float mass);
+    COMMON_API float __cdecl GetMass(CObject const* object);
+    COMMON_API void __cdecl SetMomentOfInertia(CObject* object, Vector const& inertia);
+    COMMON_API Vector __cdecl GetMomentOfInertia(CObject const* object);
 
     // ---- Damping ----
-    COMMON_API void __cdecl GetDamping(CObject const* Object, float& OutLinear, Vector& OutAngular);
-    COMMON_API void __cdecl SetDamping(CObject* Object, float Linear, Vector const& Angular);
+    COMMON_API void __cdecl GetDamping(CObject const* object, float& outLinear, Vector& outAngular);
+    COMMON_API void __cdecl SetDamping(CObject* object, float linear, Vector const& angular);
 
     // ---- Velocity / angular velocity ----
-    COMMON_API Vector __cdecl GetVelocity(CObject const* Object);
-    COMMON_API void __cdecl AddToVelocity(CObject* Object, Vector const& Delta);
-    COMMON_API Vector __cdecl GetAngularVelocityOS(CObject const* Object);
-    COMMON_API void __cdecl AddToAngularVelocityOS(CObject* Object, Vector const& Delta);
+    COMMON_API Vector __cdecl GetVelocity(CObject const* object);
+    COMMON_API void __cdecl AddToVelocity(CObject* object, Vector const& delta);
+    COMMON_API Vector __cdecl GetAngularVelocityOS(CObject const* object);
+    COMMON_API void __cdecl AddToAngularVelocityOS(CObject* object, Vector const& delta);
 
     // ---- Impulses ----
-    COMMON_API void __cdecl AddImpulseAtPoint(CObject* Object, Vector const& Impulse, Vector const& Point);
-    COMMON_API void __cdecl LinearImpulse(CObject* Object, Vector const& Direction, float Magnitude);
-    COMMON_API void __cdecl AngularImpulse(CObject* Object, Vector const& Axis, float Magnitude);
-    COMMON_API void __cdecl AngularImpulseOS(CObject* Object, Vector const& Axis, float Magnitude);
+    COMMON_API void __cdecl AddImpulseAtPoint(CObject* object, Vector const& impulse, Vector const& point);
+    COMMON_API void __cdecl LinearImpulse(CObject* object, Vector const& direction, float magnitude);
+    COMMON_API void __cdecl AngularImpulse(CObject* object, Vector const& axis, float magnitude);
+    COMMON_API void __cdecl AngularImpulseOS(CObject* object, Vector const& axis, float magnitude);
 
     // ---- Activation ----
-    COMMON_API void __cdecl Wakeup(CObject* Object);
-    COMMON_API void __cdecl DeactivatePhysics(CObject* Object);
-    COMMON_API void __cdecl DeactivatePhysicsR(CObject* Object);
+    COMMON_API void __cdecl Wakeup(CObject* object);
+    COMMON_API void __cdecl DeactivatePhysics(CObject* object);
+    COMMON_API void __cdecl DeactivatePhysicsR(CObject* object);
 
     // ---- Collision state ----
-    COMMON_API bool __cdecl GetCollisionState(CObject const* Object);
-    COMMON_API void __cdecl SetCollisionState(CObject* Object, bool bEnable);
-    COMMON_API char const* __cdecl GetCollisionGroup(CObject const* Object);
-    COMMON_API void __cdecl SetCollisionGroup(CObject* Object, char const* const Group);
+    COMMON_API bool __cdecl GetCollisionState(CObject const* object);
+    COMMON_API void __cdecl SetCollisionState(CObject* object, bool enable);
+    COMMON_API char const* __cdecl GetCollisionGroup(CObject const* object);
+    COMMON_API void __cdecl SetCollisionGroup(CObject* object, char const* const group);
 
     // ---- Center of mass / radius ----
-    COMMON_API Vector __cdecl GetCenterOfMass(CObject const* Object);
-    COMMON_API float __cdecl GetRadiusR(CObject const* Object, bool bIncludeChildren, Vector& OutCenter);
+    COMMON_API Vector __cdecl GetCenterOfMass(CObject const* object);
+    COMMON_API float __cdecl GetRadiusR(CObject const* object, bool includeChildren, Vector& outCenter);
 
     // ---- BeamR ----
-    COMMON_API void __cdecl BeamR(CObject* Object, Vector const& Pos, Matrix const& Orient, bool bFlag);
+    COMMON_API void __cdecl BeamR(CObject* object, Vector const& pos, Matrix const& orient, bool flag);
 
     // ---- Remote correction (RC) ----
-    COMMON_API void __cdecl RCBegin(CSimple* Object, Vector const& Pos, Vector const& Vel,
-                          Quaternion const& Orient, Vector const& AngVel);
-    COMMON_API void __cdecl RCSet(CSimple* Object, Vector const& Pos, Quaternion const& Orient, double Time);
-    COMMON_API void __cdecl RCEnd(CSimple* Object);
+    COMMON_API void __cdecl RCBegin(CSimple* object, Vector const& pos, Vector const& vel,
+                          Quaternion const& orient, Vector const& angVel);
+    COMMON_API void __cdecl RCSet(CSimple* object, Vector const& pos, Quaternion const& orient, double time);
+    COMMON_API void __cdecl RCEnd(CSimple* object);
 
     // ---- ReMake / UnMake ----
-    COMMON_API void __cdecl ReMakePhysicalR(CObject* Object, CreateParms const& Parms, float Radius);
-    COMMON_API void __cdecl UnMakePhysicalR(CObject* Object);
+    COMMON_API void __cdecl ReMakePhysicalR(CObject* object, CreateParms const& parms, float radius);
+    COMMON_API void __cdecl UnMakePhysicalR(CObject* object);
 
     // ---- Phantoms ----
-    COMMON_API int __cdecl CreatePhantom(PhantomParms const& Parms, Vector const& Pos, void*& OutHandle);
-    COMMON_API int __cdecl CreatePhantom(PhantomParms const& Parms, float Radius, void*& OutHandle);
-    COMMON_API int __cdecl CreatePhantom(PhantomParms const& Parms, PhyArch::Part const& Part, void*& OutHandle);
-    COMMON_API void __cdecl DestroyPhantom(void* Handle);
-    COMMON_API int __cdecl AttachPhantom(CObject* Object, void* Handle);
-    COMMON_API int __cdecl DetachPhantom(void* Handle);
-    COMMON_API bool __cdecl GetCollisionStatePhantom(void* const Handle);
-    COMMON_API void __cdecl SetCollisionStatePhantom(void* Handle, bool bEnable);
-    COMMON_API bool __cdecl GetClosestPhantomIntruderPos(void* Handle, unsigned FilterA, unsigned FilterB,
-                                               CSimple*& OutObject, Vector& OutPos);
+    COMMON_API int __cdecl CreatePhantom(PhantomParms const& parms, Vector const& pos, void*& outHandle);
+    COMMON_API int __cdecl CreatePhantom(PhantomParms const& parms, float radius, void*& outHandle);
+    COMMON_API int __cdecl CreatePhantom(PhantomParms const& parms, PhyArch::Part const& part, void*& outHandle);
+    COMMON_API void __cdecl DestroyPhantom(void* handle);
+    COMMON_API int __cdecl AttachPhantom(CObject* object, void* handle);
+    COMMON_API int __cdecl DetachPhantom(void* handle);
+    COMMON_API bool __cdecl GetCollisionStatePhantom(void* const handle);
+    COMMON_API void __cdecl SetCollisionStatePhantom(void* handle, bool enable);
+    COMMON_API bool __cdecl GetClosestPhantomIntruderPos(void* handle, unsigned filterA, unsigned filterB,
+                                               CSimple*& outObject, Vector& outPos);
 
     // ---- Queries ----
-    COMMON_API int __cdecl FindRayCollisions(unsigned SystemId, Vector const& From, Vector const& To,
-                                   RayHit* Hits, int MaxHits);
-    COMMON_API int __cdecl FindRayIntersect(CObject* Object, Vector const& From, Vector const& To,
-                                  RayHit* Hits, int MaxHits);
-    COMMON_API int __cdecl FindSphereCollisions(unsigned SystemId, Vector const& Center, float Radius,
-                                      CObject** OutObjects, int MaxObjects);
-    COMMON_API void __cdecl GenerateCollisions(CBeam* Beam);
-    COMMON_API void __cdecl GetCollisions(unsigned SystemId, CollisionEvent const*& Begin,
-                                CollisionEvent const*& End);
+    COMMON_API int __cdecl FindRayCollisions(unsigned systemID, Vector const& from, Vector const& to,
+                                   RayHit* hits, int maxHits);
+    COMMON_API int __cdecl FindRayIntersect(CObject* object, Vector const& from, Vector const& to,
+                                  RayHit* hits, int maxHits);
+    COMMON_API int __cdecl FindSphereCollisions(unsigned systemID, Vector const& center, float radius,
+                                      CObject** outObjects, int maxObjects);
+    COMMON_API void __cdecl GenerateCollisions(CBeam* beam);
+    COMMON_API void __cdecl GetCollisions(unsigned systemID, CollisionEvent const*& begin,
+                                CollisionEvent const*& end);
 
     // ---- Misc ----
     COMMON_API bool __cdecl AnyActive();
-    COMMON_API unsigned __cdecl MovingObjectCount(unsigned SystemId);
+    COMMON_API unsigned __cdecl MovingObjectCount(unsigned systemID);
 #ifdef GetCurrentTime
 #undef GetCurrentTime
 #endif
-    COMMON_API IVP_Time __cdecl GetCurrentTime(unsigned SystemId);
+    COMMON_API IVP_Time __cdecl GetCurrentTime(unsigned systemID);
 }
 
 // ---- Collision (free functions, namespace Collision) ----
 namespace Collision
 {
-    COMMON_API bool __cdecl Load(class INI_Reader& Reader);
+    COMMON_API bool __cdecl Load(class INIReader& reader);
     COMMON_API void __cdecl Free();
-    COMMON_API float __cdecl GetImpactDamageFromType(unsigned TypeId);
-    COMMON_API float __cdecl CalcCollisionDamage(unsigned TypeId, Vector const& Normal, Vector const& RelVel);
-    COMMON_API float __cdecl CalcCollisionDamage(float Speed, float Mass, float OtherMass);
+    COMMON_API float __cdecl GetImpactDamageFromType(unsigned typeID);
+    COMMON_API float __cdecl CalcCollisionDamage(unsigned typeID, Vector const& normal, Vector const& relVel);
+    COMMON_API float __cdecl CalcCollisionDamage(float speed, float mass, float otherMass);
 }
 
 // ---- SphereIntruderChecker ----
@@ -607,40 +607,40 @@ namespace Collision
 // the vftable .rdata:063a4964 (added / deleted), +0x04 a VC6 std::list<CObject*> (allocator
 // byte +0x04, head +0x08, size +0x0c), sizeof 0x10. The port holds a current std::list (No
 // retail ABI); no other module allocates the class.
-class COMMON_API SphereIntruderChecker : public PhySys::CObjectCB
+class COMMON_API CSphereIntruderChecker : public PhySys::CObjectCB
 {
 public:
     // 06332470: the list's default constructor, then the vftable.
-    SphereIntruderChecker();
+    CSphereIntruderChecker();
     // 063324a0: the list's copy constructor (a fresh head, every element appended in order).
-    SphereIntruderChecker(SphereIntruderChecker const& Other);
+    CSphereIntruderChecker(CSphereIntruderChecker const& other);
     // 06332610: the list's destructor (no vftable store; CObjectCB has no destructor).
-    ~SphereIntruderChecker();
+    ~CSphereIntruderChecker();
 
     // 06332530: `if (&Intruders != &Other.Intruders) Intruders = Other.Intruders` (VC6
     // list::operator=: overwrite in place, erase the excess, append the rest).
-    SphereIntruderChecker& operator=(SphereIntruderChecker const& Other);
+    CSphereIntruderChecker& operator=(CSphereIntruderChecker const& other);
 
     // 06332660 (RET 0x10): clear the list, probe a sphere phantom of Radius at Center in system
     // SystemId with this as its listener, drop adjacent duplicates, copy the result into Out.
-    void check_sphere(unsigned SystemId, Vector const& Center, float Radius, std::list<CObject*>& Out);
+    void CheckSphere(unsigned systemID, Vector const& center, float radius, std::list<CObject*>& out);
 
 protected:
     // Retail: ?added@SphereIntruderChecker@@MAEXPAUCObject@@@Z / ?deleted@... (M = protected
     // virtual), CObjectCB's two slots.
-    virtual void added(CObject* Object) override;
-    virtual void deleted(CObject* Object) override;
+    virtual void Added(CObject* object) override;
+    virtual void Deleted(CObject* object) override;
 
 private:
-    std::list<CObject*> Intruders;  // +0x04
+    std::list<CObject*> m_Intruders;  // +0x04
 };
 
 // ---- Instance detach helpers (retail FUN_0628a410 / FUN_0628a050, not exported) ----
 // Both unlink InstanceId's joint from its parent instance. When the instance is its owning
 // CObject's own root: DetachInstanceInPlace releases that object, DetachInstance makes it a free
 // physics body (PhySys::Detach) and returns it. Otherwise the instance is a sub-part of the owner:
-// DetachInstanceInPlace erases the PartMap entries below it and destroys the instance,
+// DetachInstanceInPlace erases the m_PartMap entries below it and destroys the instance,
 // DetachInstance splits it off into a new object (FUN_0628a0c0, PhySys_SplitInstance).
 // Bodies: src/Common/common_physys_build.cpp (end of file).
-void __cdecl DetachInstanceInPlace(long InstanceId);
-CObject* __cdecl DetachInstance(long InstanceId, PhySys::DetachParms const& Parms);
+void __cdecl DetachInstanceInPlace(long instanceID);
+CObject* __cdecl DetachInstance(long instanceID, PhySys::DetachParms const& parms);

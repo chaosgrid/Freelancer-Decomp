@@ -5,7 +5,7 @@ EXPORTS
     DACOM_Acquire
     DACOM_GetDllVersion
     DACOM_GetVersion
-    FDUMP DATA
+    g_Fdump DATA
     ?GetCRC32@DACOM_CRC@@YAKPBD@Z
     ?GetCRC32@DACOM_CRC@@YAKPBD0@Z
     ?GetContinuedCRC32@DACOM_CRC@@YAKKPBD@Z

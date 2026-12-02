@@ -114,11 +114,11 @@ static bool MarshalClientStructHead(CDAPacket* packet, const unsigned int* args,
 // the flag to +0xc0.
 // ===========================================================================
 
-static SLoginInfo g_StaticLoginInfo;   // retail .data:0x06dbba38
+static LoginInfo g_StaticLoginInfo;   // retail .data:0x06dbba38
 
 static bool MarshalLogin(CClientLoginPacket& packet, const unsigned int* args,
                          unsigned int argCount) {
-    const SLoginInfo* info = reinterpret_cast<const SLoginInfo*>(args[0]);
+    const LoginInfo* info = reinterpret_cast<const LoginInfo*>(args[0]);
     // IServerImpl::Login 0x06d8cc70: two unbounded wcscpy calls into a 0x404-byte stack
     // window (to +0x000 and +0x200), the flag byte to +0x400, then 0x402 bytes copied into
     // the payload. Window bytes neither wcscpy reaches are uninitialised in retail; zeroed
@@ -127,10 +127,10 @@ static bool MarshalLogin(CClientLoginPacket& packet, const unsigned int* args,
     for (unsigned int i = 0; i < (unsigned int)sizeof(wire); ++i) {
         reinterpret_cast<unsigned char*>(&wire)[i] = 0;
     }
-    wcscpy(wire.accountName, info->AccountName);
-    wcscpy(wire.password, info->Password);
+    wcscpy(wire.accountName, info->accountName);
+    wcscpy(wire.password, info->password);
     // Retail reads the single byte at +0xc0.
-    wire.createFlag = *reinterpret_cast<const unsigned char*>(&info->CreateFlag);
+    wire.createFlag = *reinterpret_cast<const unsigned char*>(&info->createFlag);
     // Exactly 0x402 bytes; +0x402/+0x403 keep what the constructor left.
     memcpy(&packet.m_Wire, &wire, 0x402);
     return true;
@@ -142,13 +142,13 @@ static bool DeliverLogin(const CClientLoginPacket& packet, IServer* server,
         &packet.m_Wire;
     // wcsncpy pads with NULs up to the count. Retail never clears the static; bytes not
     // overwritten keep their zero .data image.
-    wcsncpy(g_StaticLoginInfo.AccountName, wire->accountName, 0x28);
-    wcsncpy(g_StaticLoginInfo.Password, wire->password, 0x10);
+    wcsncpy(g_StaticLoginInfo.accountName, wire->accountName, 0x28);
+    wcsncpy(g_StaticLoginInfo.password, wire->password, 0x10);
     // A byte store at +0xc0; the flag's upper three bytes stay as they were.
-    *reinterpret_cast<unsigned char*>(&g_StaticLoginInfo.CreateFlag) = wire->createFlag;
+    *reinterpret_cast<unsigned char*>(&g_StaticLoginInfo.createFlag) = wire->createFlag;
     // Retail's two explicit terminator stores, +0x4e and +0xbe.
-    g_StaticLoginInfo.AccountName[0x27] = 0;
-    g_StaticLoginInfo.Password[0x0f] = 0;
+    g_StaticLoginInfo.accountName[0x27] = 0;
+    g_StaticLoginInfo.password[0x0f] = 0;
     server->Login(g_StaticLoginInfo, sessionID);
     return true;
 }
@@ -160,31 +160,31 @@ static bool DeliverLogin(const CClientLoginPacket& packet, IServer* server,
 // ===========================================================================
 static bool MarshalMunCollision(CClientMunitionCollisionPacket& packet,
                                 const unsigned int* args, unsigned int argCount) {
-    const SSPMunitionCollisionInfo* info = reinterpret_cast<const SSPMunitionCollisionInfo*>(args[0]);
+    const SPMunitionCollisionInfo* info = reinterpret_cast<const SPMunitionCollisionInfo*>(args[0]);
     PayloadClientMunCollision wire;
-    wire.projectileArchID = info->ProjectileArchId;
-    wire.attackerID = info->AttackerId;
-    wire.objectID = info->ObjectId;
-    wire.subObjID = info->SubObjId;
+    wire.projectileArchID = info->projectileArchID;
+    wire.attackerID = info->attackerID;
+    wire.objectID = info->objectID;
+    wire.subObjID = info->subObjID;
     wire.Pad_0x0e = 0;
-    wire.hitPosX = info->HitPosX;
-    wire.hitPosY = info->HitPosY;
-    wire.hitPosZ = info->HitPosZ;
+    wire.hitPosX = info->hitPosX;
+    wire.hitPosY = info->hitPosY;
+    wire.hitPosZ = info->hitPosZ;
     return RPCPayloadWrite(packet.m_Wire, wire);
 }
 
 static bool DeliverMunCollision(const CClientMunitionCollisionPacket& packet, IServer* server,
                                 unsigned int sessionID) {
     const PayloadClientMunCollision& wire = packet.m_Wire;
-    SSPMunitionCollisionInfo info;
-    info.ProjectileArchId = wire.projectileArchID;
-    info.AttackerId = wire.attackerID;
-    info.ObjectId = wire.objectID;
-    info.SubObjId = wire.subObjID;
+    SPMunitionCollisionInfo info;
+    info.projectileArchID = wire.projectileArchID;
+    info.attackerID = wire.attackerID;
+    info.objectID = wire.objectID;
+    info.subObjID = wire.subObjID;
     info.Pad_0x0e = 0;
-    info.HitPosX = wire.hitPosX;
-    info.HitPosY = wire.hitPosY;
-    info.HitPosZ = wire.hitPosZ;
+    info.hitPosX = wire.hitPosX;
+    info.hitPosY = wire.hitPosY;
+    info.hitPosZ = wire.hitPosZ;
     server->SPMunitionCollision(info, sessionID);
     return true;
 }
@@ -317,20 +317,20 @@ static bool DeliverCharacterSkipAutosave(const CClientSkipAutosavePacket&,
 // ===========================================================================
 static bool MarshalCharacterID(CRPCCharacterIDPacket& packet, const unsigned int* args,
                                unsigned int argCount) {
-    CHARACTER_ID* dst = reinterpret_cast<CHARACTER_ID*>(packet.m_CharacterID);
-    *dst = *reinterpret_cast<const CHARACTER_ID*>(args[0]);
+    CharacterID* dst = reinterpret_cast<CharacterID*>(packet.m_CharacterID);
+    *dst = *reinterpret_cast<const CharacterID*>(args[0]);
     return true;
 }
 
 static bool DeliverCharacterSelect(const CClientSelectCharacterPacket& packet,
                                    IServer* server, unsigned int sessionID) {
-    server->CharacterSelect(*reinterpret_cast<const CHARACTER_ID*>(packet.m_CharacterID), sessionID);
+    server->CharacterSelect(*reinterpret_cast<const CharacterID*>(packet.m_CharacterID), sessionID);
     return true;
 }
 
 static bool DeliverDestroyCharacter(const CClientDestroyCharacterPacket& packet,
                                     IServer* server, unsigned int sessionID) {
-    server->DestroyCharacter(*reinterpret_cast<const CHARACTER_ID*>(packet.m_CharacterID), sessionID);
+    server->DestroyCharacter(*reinterpret_cast<const CharacterID*>(packet.m_CharacterID), sessionID);
     return true;
 }
 
@@ -368,29 +368,29 @@ static bool DeliverLocationInfoRequest(const CClientRequestLocationInfoPacket& p
 // ===========================================================================
 static bool MarshalObjCollision(CClientObjectCollisionPacket& packet,
                                 const unsigned int* args, unsigned int argCount) {
-    const SSPObjCollisionInfo* info = reinterpret_cast<const SSPObjCollisionInfo*>(args[0]);
+    const SPObjCollisionInfo* info = reinterpret_cast<const SPObjCollisionInfo*>(args[0]);
     PayloadClientObjCollision wire;
-    wire.objectID = info->ObjectId;
-    wire.subObjID = info->SubObjId;
+    wire.objectID = info->objectID;
+    wire.subObjID = info->subObjID;
     wire.Pad_0x06 = 0;
-    wire.targetObjectID = info->TargetObjectId;
-    wire.targetSubObjID = info->TargetSubObjId;
+    wire.targetObjectID = info->targetObjectID;
+    wire.targetSubObjID = info->targetSubObjID;
     wire.Pad_0x0e = 0;
-    wire.damageBits = info->DamageBits;
+    wire.damageBits = info->damageBits;
     return RPCPayloadWrite(packet.m_Wire, wire);
 }
 
 static bool DeliverObjCollision(const CClientObjectCollisionPacket& packet, IServer* server,
                                 unsigned int sessionID) {
     const PayloadClientObjCollision& wire = packet.m_Wire;
-    SSPObjCollisionInfo info;
-    info.TargetObjectId = wire.targetObjectID;
-    info.TargetSubObjId = wire.targetSubObjID;
+    SPObjCollisionInfo info;
+    info.targetObjectID = wire.targetObjectID;
+    info.targetSubObjID = wire.targetSubObjID;
     info.Pad_0x06 = 0;
-    info.ObjectId = wire.objectID;
-    info.SubObjId = wire.subObjID;
+    info.objectID = wire.objectID;
+    info.subObjID = wire.subObjID;
     info.Pad_0x0e = 0;
-    info.DamageBits = wire.damageBits;
+    info.damageBits = wire.damageBits;
     server->SPObjCollision(info, sessionID);
     return true;
 }
@@ -401,23 +401,23 @@ static bool DeliverObjCollision(const CClientObjectCollisionPacket& packet, ISer
 // ===========================================================================
 static bool MarshalBadLandsObjCollision(CClientBadlandsObjectCollisionPacket& packet,
                                         const unsigned int* args, unsigned int argCount) {
-    const SSPBadLandsObjCollisionInfo* info =
-        reinterpret_cast<const SSPBadLandsObjCollisionInfo*>(args[0]);
+    const SPBadLandsObjCollisionInfo* info =
+        reinterpret_cast<const SPBadLandsObjCollisionInfo*>(args[0]);
     PayloadClientBadLandsObjCollision wire;
-    wire.objectID = info->ObjectId;
-    wire.subObjID = info->SubObjId;
+    wire.objectID = info->objectID;
+    wire.subObjID = info->subObjID;
     wire.Pad_0x06 = 0;
-    wire.badLandsObjID = info->BadLandsObjId;
+    wire.badLandsObjID = info->badLandsObjID;
     return RPCPayloadWrite(packet.m_Wire, wire);
 }
 
 static bool DeliverBadLandsObjCollision(const CClientBadlandsObjectCollisionPacket& packet,
                                         IServer* server, unsigned int sessionID) {
     const PayloadClientBadLandsObjCollision& wire = packet.m_Wire;
-    SSPBadLandsObjCollisionInfo info;
-    info.BadLandsObjId = wire.badLandsObjID;
-    info.ObjectId = wire.objectID;
-    info.SubObjId = wire.subObjID;
+    SPBadLandsObjCollisionInfo info;
+    info.badLandsObjID = wire.badLandsObjID;
+    info.objectID = wire.objectID;
+    info.subObjID = wire.subObjID;
     info.Pad_0x0a = 0;
     server->SPBadLandsObjCollision(info, sessionID);
     return true;
@@ -432,10 +432,10 @@ static bool DeliverBadLandsObjCollision(const CClientBadlandsObjectCollisionPack
 static bool DeliverGFGoodSell(const CClientGFGoodSellPacket& packet, IServer* server,
                               unsigned int sessionID) {
     const PayloadClientDwordTriple& wire = packet.m_Wire;
-    SGFGoodSellInfo info;
-    info.BaseId = wire.Field_0x00;
-    info.GoodId = wire.Field_0x04;
-    info.Count = wire.Field_0x08;
+    GFGoodSellInfo info;
+    info.baseID = wire.Field_0x00;
+    info.goodID = wire.Field_0x04;
+    info.count = wire.Field_0x08;
     server->GFGoodSell(info, sessionID);
     return true;
 }
@@ -443,7 +443,7 @@ static bool DeliverGFGoodSell(const CClientGFGoodSellPacket& packet, IServer* se
 static bool DeliverGFGoodVaporized(const CClientGFGoodVaporizedPacket& packet,
                                    IServer* server, unsigned int sessionID) {
     const PayloadClientDwordTriple& wire = packet.m_Wire;
-    SGFGoodVaporizedInfo info;
+    GFGoodVaporizedInfo info;
     info.Field_0x00 = wire.Field_0x00;
     info.Field_0x04 = wire.Field_0x04;
     info.Field_0x08 = wire.Field_0x08;
@@ -454,11 +454,11 @@ static bool DeliverGFGoodVaporized(const CClientGFGoodVaporizedPacket& packet,
 static bool DeliverGFGoodBuy(const CClientGFGoodBuyPacket& packet, IServer* server,
                              unsigned int sessionID) {
     const PayloadClientGFGoodBuy& wire = packet.m_Wire;
-    SGFGoodBuyInfo info;
-    info.BaseId = wire.baseID;
-    info.Null04 = wire.null04;
-    info.GoodId = wire.goodID;
-    info.Count = wire.count;
+    GFGoodBuyInfo info;
+    info.baseID = wire.baseID;
+    info.null04 = wire.null04;
+    info.goodID = wire.goodID;
+    info.count = wire.count;
     server->GFGoodBuy(info, sessionID);
     return true;
 }
@@ -577,8 +577,8 @@ static bool DeliverReqRemoveItem(const CClientRequestRemoveItemPacket& packet,
 static bool MarshalSaveGame(CClientSaveGamePacket& packet, const unsigned int* args,
                             unsigned int argCount) {
     // CHARACTER_ID::operator= into packet+0x20, as MarshalCharacterID does.
-    CHARACTER_ID* dst = reinterpret_cast<CHARACTER_ID*>(packet.m_Wire.charID);
-    *dst = *reinterpret_cast<const CHARACTER_ID*>(args[0]);
+    CharacterID* dst = reinterpret_cast<CharacterID*>(packet.m_Wire.charID);
+    *dst = *reinterpret_cast<const CharacterID*>(args[0]);
     // wcslen with no pointer test, then FUN_06d9aab0(description, wcslen + 1) with its own
     // guard.
     const wchar_t* description = reinterpret_cast<const wchar_t*>(args[1]);
@@ -597,7 +597,7 @@ static bool MarshalSaveGame(CClientSaveGamePacket& packet, const unsigned int* a
 static bool DeliverSaveGame(const CClientSaveGamePacket& packet, IServer* server,
                             unsigned int sessionID) {
     const wchar_t* description = packet.m_Wire.description;
-    server->SaveGame(*reinterpret_cast<const CHARACTER_ID*>(packet.m_Wire.charID), description, sessionID);
+    server->SaveGame(*reinterpret_cast<const CharacterID*>(packet.m_Wire.charID), description, sessionID);
     return true;
 }
 
@@ -686,21 +686,21 @@ static bool DeliverSPScanCargo(const CClientCargoScanPacket& packet, IServer* se
 // ===========================================================================
 static bool MarshalSetManeuver(CClientSetManeuverPacket& packet,
                                const unsigned int* args, unsigned int argCount) {
-    const XSetManeuver* info = reinterpret_cast<const XSetManeuver*>(args[1]);
+    const SetManeuverInfo* info = reinterpret_cast<const SetManeuverInfo*>(args[1]);
     PayloadClientDwordTriple wire;
-    wire.Field_0x00 = info->ShipFrom;
-    wire.Field_0x04 = info->ObjectId;
-    wire.Field_0x08 = info->Flag;
+    wire.Field_0x00 = info->shipFrom;
+    wire.Field_0x04 = info->objectID;
+    wire.Field_0x08 = info->flag;
     return RPCPayloadWrite(packet.m_Wire, wire);
 }
 
 static bool DeliverSetManeuver(const CClientSetManeuverPacket& packet, IServer* server,
                                unsigned int sessionID) {
     const PayloadClientDwordTriple& wire = packet.m_Wire;
-    XSetManeuver info;
-    info.ShipFrom = wire.Field_0x00;
-    info.ObjectId = wire.Field_0x04;
-    info.Flag = wire.Field_0x08;
+    SetManeuverInfo info;
+    info.shipFrom = wire.Field_0x00;
+    info.objectID = wire.Field_0x04;
+    info.flag = wire.Field_0x08;
     server->SetManeuver(sessionID, info);
     return true;
 }
@@ -785,19 +785,19 @@ static bool DeliverCommComplete(const CClientCommCompletePacket& packet, IServer
 // retail's receiver fills a file-static SCreateCharacterInfo (.data:0x06dbbb10) and
 // passes its address.
 // ===========================================================================
-static SCreateCharacterInfo g_StaticCreateCharacterInfo;   // retail .data:0x06dbbb10
+static CreateCharacterInfo g_StaticCreateCharacterInfo;   // retail .data:0x06dbbb10
 
 static bool MarshalCreateNewCharacter(CClientCreateNewCharacterPacket& packet,
                                       const unsigned int* args, unsigned int argCount) {
-    const SCreateCharacterInfo* info = reinterpret_cast<const SCreateCharacterInfo*>(args[0]);
+    const CreateCharacterInfo* info = reinterpret_cast<const CreateCharacterInfo*>(args[0]);
     // wcsncpy of 0x40 wide characters out of the 0x18-character Name, as retail asks (it
     // stops at the first NUL and pads); all 0x90 payload bytes are written.
     PayloadClientCreateNewChar wire;
-    wcsncpy(wire.name, info->Name, 0x40);
-    wire.factionID = info->FactionId;
-    wire.baseID = info->BaseId;
-    wire.packageID = info->PackageId;
-    wire.pilotID = info->PilotId;
+    wcsncpy(wire.name, info->name, 0x40);
+    wire.factionID = info->factionID;
+    wire.baseID = info->baseID;
+    wire.packageID = info->packageID;
+    wire.pilotID = info->pilotID;
     wire.name[0x3f] = 0;
     return RPCPayloadWrite(packet.m_Wire, wire);
 }
@@ -807,11 +807,11 @@ static bool DeliverCreateNewCharacter(const CClientCreateNewCharacterPacket& pac
     const PayloadClientCreateNewChar& wire = packet.m_Wire;
     // Retail quirk: unbounded wcscpy into the static's Name, no clearing; the four dwords
     // stored after it overwrite whatever a long name spilled into them.
-    wcscpy(g_StaticCreateCharacterInfo.Name, wire.name);
-    g_StaticCreateCharacterInfo.FactionId = wire.factionID;
-    g_StaticCreateCharacterInfo.BaseId = wire.baseID;
-    g_StaticCreateCharacterInfo.PackageId = wire.packageID;
-    g_StaticCreateCharacterInfo.PilotId = wire.pilotID;
+    wcscpy(g_StaticCreateCharacterInfo.name, wire.name);
+    g_StaticCreateCharacterInfo.factionID = wire.factionID;
+    g_StaticCreateCharacterInfo.baseID = wire.baseID;
+    g_StaticCreateCharacterInfo.packageID = wire.packageID;
+    g_StaticCreateCharacterInfo.pilotID = wire.pilotID;
     server->CreateNewCharacter(g_StaticCreateCharacterInfo, sessionID);
     return true;
 }
@@ -866,21 +866,21 @@ static bool DeliverHail(const CClientHailPacket& packet, IServer* server, unsign
 // ===========================================================================
 static bool MarshalSPRequestUseItem(CClientRequestUseItemPacket& packet,
                                     const unsigned int* args, unsigned int argCount) {
-    const SSPUseItem* info = reinterpret_cast<const SSPUseItem*>(args[0]);
+    const SPUseItem* info = reinterpret_cast<const SPUseItem*>(args[0]);
     PayloadClientUseItem wire;
-    wire.objectID = info->ObjectId;
-    wire.itemID = info->ItemId;
-    wire.count = info->Count;
+    wire.objectID = info->objectID;
+    wire.itemID = info->itemID;
+    wire.count = info->count;
     return RPCPayloadWrite(packet.m_Wire, wire);
 }
 
 static bool DeliverSPRequestUseItem(const CClientRequestUseItemPacket& packet,
                                     IServer* server, unsigned int sessionID) {
     const PayloadClientUseItem& wire = packet.m_Wire;
-    SSPUseItem info;
-    info.ObjectId = wire.objectID;
-    info.ItemId = wire.itemID;
-    info.Count = wire.count;
+    SPUseItem info;
+    info.objectID = wire.objectID;
+    info.itemID = wire.itemID;
+    info.count = wire.count;
     server->SPRequestUseItem(info, sessionID);
     return true;
 }
@@ -919,7 +919,7 @@ static const char* const g_ServerPacketHandlerFile =
 // DACOM FDUMP via import .rdata:06db311c, severity 0x100001, format .rdata:06db389c (no
 // trailing newline), file string .rdata:06db38b4.
 static bool ReportDebugPacket(int line, const char* message) {
-    FDUMP(kFdumpError, "%s(%d) : *** ERROR: %s", g_ServerPacketHandlerFile, line, message);
+    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_ServerPacketHandlerFile, line, message);
     return false;
 }
 
@@ -975,7 +975,7 @@ static bool MarshalReqEquipmentCommon(CRPCEquipListPacket& packet, const unsigne
 
     // The local handle is filled, deep-copied into the packet (FUN_06d8fa90) and destroyed
     // (FUN_06d91340), also on a throw.
-    CRPCEquipWireHandle handle;
+    RPCEquipWireHandle handle;
     RPCEquipHandleFromList(&handle, source);
     packet.AssignEquipHandle(&handle);
     return true;
@@ -987,7 +987,7 @@ static bool DeliverReqEquipmentCommon(const CRPCEquipListPacket& packet, IServer
     // it), the list refilled from it, one IServer call, and both destroyed in reverse order
     // (also on a throw).
     EquipDescList list;
-    CRPCEquipWireHandle handle;
+    RPCEquipWireHandle handle;
     packet.ExtractEquipHandle(&handle);
     RPCEquipListFromHandle(list, &handle);
 
@@ -1020,7 +1020,7 @@ static bool MarshalReqCollisionGroups(CClientRequestCollisionGroupsPacket& packe
     // FUN_06d8f710 walks the caller's list directly into the list the packet constructor
     // built; each value travels as 8 raw bytes. Its self-assignment test cannot fire here
     // (different types).
-    CRPCCollisionGroupList* list = &packet.m_Wire;
+    RPCCollisionGroupList* list = &packet.m_Wire;
     RPCCollisionGroupListAssignRange(list, source.begin(), source.end());
     return true;
 }
@@ -1202,15 +1202,15 @@ static bool DispatchCommonPacketToServer(const CDAPacket* packet, IServer* serve
     case FLPacketOpcode(FLPACKET_COMMON_UPDATEOBJECT): { // UPDATEOBJECT -> slot 52 SPObjUpdate
         const PayloadCommonUpdateObject& wire =
             static_cast<const CCommonUpdateObjectPacket*>(packet)->m_Wire;
-        SSPObjUpdateInfo info;
-        info.ObjectId = wire.objectID;
-        info.Orientation = wire.orientation;
-        info.Position = wire.position;
+        SPObjUpdateInfo info;
+        info.objectID = wire.objectID;
+        info.orientation = wire.orientation;
+        info.position = wire.position;
         // Retail widens the wire float into the struct's double with FLD/FSTP.
-        info.Timestamp = (double)wire.timestamp;
+        info.timestamp = (double)wire.timestamp;
         // Retail copies packet+0x48 as a plain dword into the struct's +0x28.
-        info.ThrottleBits = *reinterpret_cast<const unsigned int*>(&wire.throttle);
-        info.State = wire.state;
+        info.throttleBits = *reinterpret_cast<const unsigned int*>(&wire.throttle);
+        info.state = wire.state;
         info.Pad_0x2d[0] = 0;
         info.Pad_0x2d[1] = 0;
         info.Pad_0x2d[2] = 0;
@@ -1222,12 +1222,12 @@ static bool DispatchCommonPacketToServer(const CDAPacket* packet, IServer* serve
             static_cast<const CCommonFireWeaponPacket*>(packet)->m_Wire;
         // A local XFireWeaponInfo; the hardpoint vector is a copy of the elements (inlined
         // operator=), never the packet's block, freed after the call.
-        XFireWeaponInfo info;
-        info.ObjectId = wire.objectID;
-        info.TargetPos = wire.targetPos;
+        FireWeaponInfo info;
+        info.objectID = wire.objectID;
+        info.targetPos = wire.targetPos;
         const unsigned int count = wire.hardpoints.Count();
         if (count != 0) {
-            info.Hardpoints.assign(wire.hardpoints.Begin, wire.hardpoints.Begin + count);
+            info.hardpoints.assign(wire.hardpoints.m_Begin, wire.hardpoints.m_Begin + count);
         }
         server->FireWeapon(sessionID, info);
         return true;
@@ -1235,12 +1235,12 @@ static bool DispatchCommonPacketToServer(const CDAPacket* packet, IServer* serve
     case FLPacketOpcode(FLPACKET_COMMON_SETTARGET): { // SETTARGET -> slot 4. The wire packs both ids first, XSetTarget interleaves.
         const PayloadCommonSetTarget& wire =
             static_cast<const CCommonSetTargetPacket*>(packet)->m_Wire;
-        XSetTarget info;
-        info.ObjectId = wire.objectID;
-        info.SubObjId = wire.subObjID;
+        SetTargetInfo info;
+        info.objectID = wire.objectID;
+        info.subObjID = wire.subObjID;
         info.Pad_0x06 = 0;
-        info.TargetObjectId = wire.targetObjectID;
-        info.TargetSubObjId = wire.targetSubObjID;
+        info.targetObjectID = wire.targetObjectID;
+        info.targetSubObjID = wire.targetSubObjID;
         info.Pad_0x0e = 0;
         server->SetTarget(sessionID, info);
         return true;
@@ -1252,18 +1252,18 @@ static bool DispatchCommonPacketToServer(const CDAPacket* packet, IServer* serve
         }
         const PayloadCommonChatMsg& wire =
             static_cast<const CCommonChatMsgPacket*>(packet)->m_Wire;
-        const CHAT_ID sender(sessionID & 0xffff);
-        const CHAT_ID target(wire.targetID);
+        const ChatID sender(sessionID & 0xffff);
+        const ChatID target(wire.targetID);
         chatServer->SubmitChat(sender, wire.size, wire.buffer, target, -1);
         return true;
     }
     case FLPacketOpcode(FLPACKET_COMMON_ACTIVATEEQUIP): { // ACTIVATEEQUIP -> slot 1
         const PayloadCommonActivateEquip& wire =
             static_cast<const CCommonActivateEquipPacket*>(packet)->m_Wire;
-        XActivateEquip info;
-        info.ObjectId = wire.objectID;
-        info.EquipId = wire.equipID;
-        info.bActivate = (wire.activate != 0);
+        ActivateEquipInfo info;
+        info.objectID = wire.objectID;
+        info.equipID = wire.equipID;
+        info.activate = (wire.activate != 0);
         info.Pad_0x07 = 0;
         server->ActivateEquip(sessionID, info);
         return true;
@@ -1271,10 +1271,10 @@ static bool DispatchCommonPacketToServer(const CDAPacket* packet, IServer* serve
     case FLPacketOpcode(FLPACKET_COMMON_ACTIVATECRUISE): { // ACTIVATECRUISE -> slot 2
         const PayloadCommonActivateCruise& wire =
             static_cast<const CCommonActivateCruisePacket*>(packet)->m_Wire;
-        XActivateCruise info;
-        info.ObjectId = wire.objectID;
-        info.bActivate = (wire.activate != 0);
-        info.bDisruptCruise = (unsigned char)(wire.disruptCruise != 0 ? 1 : 0);
+        ActivateCruiseInfo info;
+        info.objectID = wire.objectID;
+        info.activate = (wire.activate != 0);
+        info.disruptCruise = (unsigned char)(wire.disruptCruise != 0 ? 1 : 0);
         info.Pad_0x06[0] = 0;
         info.Pad_0x06[1] = 0;
         server->ActivateCruise(sessionID, info);
@@ -1283,11 +1283,11 @@ static bool DispatchCommonPacketToServer(const CDAPacket* packet, IServer* serve
     case FLPacketOpcode(FLPACKET_COMMON_GOTRADELANE): { // GOTRADELANE -> slot 6
         const PayloadCommonGoTradelane& wire =
             static_cast<const CCommonGoTradeLanePacket*>(packet)->m_Wire;
-        XGoTradelane info;
-        info.ObjectId = wire.objectID;
-        info.TradelaneRing1 = wire.tradelaneRing1;
-        info.TradelaneRing2 = wire.tradelaneRing2;
-        info.bMidLane = (wire.midLane != 0);
+        GoTradelaneInfo info;
+        info.objectID = wire.objectID;
+        info.tradelaneRing1 = wire.tradelaneRing1;
+        info.tradelaneRing2 = wire.tradelaneRing2;
+        info.midLane = (wire.midLane != 0);
         info.Pad_0x0d[0] = 0;
         info.Pad_0x0d[1] = 0;
         info.Pad_0x0d[2] = 0;
@@ -1322,19 +1322,19 @@ static bool DispatchCommonPacketToServer(const CDAPacket* packet, IServer* serve
             return true;
         case PLAYER_TRADE_ADD_TRADE_EQUIP: {
             EquipDesc desc;
-            desc.set_arch_id(wire.equipArchID);
-            desc.set_count((int)wire.equipCount);
-            desc.set_status(wire.equipStatus);
-            desc.set_id(wire.equipID);                       // zero-extended word
+            desc.SetArchID(wire.equipArchID);
+            desc.SetCount((int)wire.equipCount);
+            desc.SetStatus(wire.equipStatus);
+            desc.SetID(wire.equipID);                       // zero-extended word
             server->AddTradeEquip(sessionID, desc);          // IServer+0x14c
             return true;
         }
         case PLAYER_TRADE_DEL_TRADE_EQUIP: {
             // Retail never calls set_status here; health stays at the constructor default.
             EquipDesc desc;
-            desc.set_arch_id(wire.equipArchID);
-            desc.set_count((int)wire.equipCount);
-            desc.set_id(wire.equipID);
+            desc.SetArchID(wire.equipArchID);
+            desc.SetCount((int)wire.equipCount);
+            desc.SetID(wire.equipID);
             server->DelTradeEquip(sessionID, desc);          // IServer+0x150
             return true;
         }
@@ -1362,20 +1362,20 @@ static bool DispatchCommonPacketToServer(const CDAPacket* packet, IServer* serve
     case FLPacketOpcode(FLPACKET_COMMON_JETTISONCARGO): { // JETTISONCARGO -> slot 8
         const PayloadCommonJettisonCargo& wire =
             static_cast<const CCommonJettisonCargoPacket*>(packet)->m_Wire;
-        XJettisonCargo info;
-        info.ObjectId = wire.objectID;
-        info.ItemId = wire.itemID;
+        JettisonCargoInfo info;
+        info.objectID = wire.objectID;
+        info.itemID = wire.itemID;
         info.Pad_0x06 = 0;
-        info.Count = wire.count;
+        info.count = wire.count;
         server->JettisonCargo(sessionID, info);
         return true;
     }
     case FLPacketOpcode(FLPACKET_COMMON_ACTIVATETHRUSTERS): { // ACTIVATETHRUSTERS -> slot 3
         const PayloadCommonActivateThrusters& wire =
             static_cast<const CCommonActivateThrustersPacket*>(packet)->m_Wire;
-        XActivateThrusters info;
-        info.ObjectId = wire.objectID;
-        info.bActivate = (wire.activate != 0);
+        ActivateThrustersInfo info;
+        info.objectID = wire.objectID;
+        info.activate = (wire.activate != 0);
         info.Pad_0x05[0] = 0;
         info.Pad_0x05[1] = 0;
         info.Pad_0x05[2] = 0;
@@ -1428,13 +1428,13 @@ static bool DispatchCommonPacketToServer(const CDAPacket* packet, IServer* serve
     case FLPacketOpcode(FLPACKET_COMMON_TRACTOROBJECTS): { // TRACTOROBJECTS -> slot 5
         const PayloadCommonTractorObjects& wire =
             static_cast<const CCommonTractorObjectsPacket*>(packet)->m_Wire;
-        XTractorObjects info;
-        info.ObjectId = wire.objectID;
-        info.TractorEquipId = wire.tractorEquipID;
+        TractorObjectsInfo info;
+        info.objectID = wire.objectID;
+        info.tractorEquipID = wire.tractorEquipID;
         info.Pad_0x06 = 0;
         const unsigned int count = wire.targetIDs.Count();
         if (count != 0) {
-            info.TargetIds.assign(wire.targetIDs.Begin, wire.targetIDs.End);
+            info.targetIDs.assign(wire.targetIDs.m_Begin, wire.targetIDs.m_End);
         }
         server->TractorObjects(sessionID, info);
         return true;

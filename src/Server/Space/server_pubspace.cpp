@@ -21,7 +21,7 @@
 #include "../../include/server_gameobject.h"
 #include "../../include/server_sysdb.h"
 #include "../../include/common_misc.h"
-#include "../../include/x86math.h"      // I3DMathEngine::MatrixToQuaternion (pub::Player::SetCamera)
+#include "../../include/x86math.h"      // CI3DMathEngine::MatrixToQuaternion (pub::Player::SetCamera)
 #include "../../include/server_createinfo.h" // Server_Acquire3DMathEngine (FUN_06d5ff70)
 #include "../../include/rpc_iclient.h"
 #include "../../include/rpc_iclient_args.h" // PayloadServerSetDirective (pub::AI::SubmitDirective)
@@ -46,331 +46,331 @@ namespace GlobalReputation = ::Reputation;
 //   DAT_06d8d820 -- ship id -> the ShipInfo's ControllerId; Create inserts {id, 0} and
 //     then stores the id into the mapped dword.
 // Retail uses VC6 _Tree (0x18-byte nodes); the port uses std containers (no retail ABI).
-static std::set<unsigned int> GSpaceObjCreatedShips;                    // .data:DAT_06d8d834
+static std::set<unsigned int> g_SpaceObjCreatedShips;                    // .data:DAT_06d8d834
 
-static std::map<unsigned int, unsigned int> GSpaceObjShipControllers;   // .data:DAT_06d8d820
+static std::map<unsigned int, unsigned int> g_SpaceObjShipControllers;   // .data:DAT_06d8d820
 
 namespace pub {
 namespace SpaceObj {
 
 // SpaceObj::Create -- retail .text:06cf7c90 (ordinal 0x17c90, cdecl). Builds an
-// FShipCreateRequest from the ShipInfo and hands it to StarSystem::create_ship
+// CShipCreateRequest from the ShipInfo and hands it to StarSystem::CreateShip
 // (FUN_06d0a880, return value unused). No null test on the ship archetype or the loadout.
 // The id is CFLIDMaker::AllocateObjectID inlined; a zero id leaves the result at -1.
-SERVER_API int __cdecl Create(unsigned int& out_id, const SpaceObj::ShipInfo& info) {
-    CFLIDMaker* const IdMaker = CFLIDMaker::GetInstance();
-    if (IdMaker == nullptr) {
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: %s",
+SERVER_API int __cdecl Create(unsigned int& outID, const SpaceObj::ShipInfo& info) {
+    FLIDMaker* const idMaker = FLIDMaker::GetInstance();
+    if (idMaker == nullptr) {
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
               "E:\\FL\\Scratch\\Source\\Server\\space\\pubSpace.cpp", 0x3f,
               "Failed to grab instance of global ID maker.\n");
         return -1;
     }
-    int Result = -1;
-    FStarSystem* const System = SysDB_LookupSystem(info.SystemID);
-    if (System == nullptr) return Result;
+    int result = -1;
+    CStarSystem* const system = SysDB_LookupSystem(info.systemID);
+    if (system == nullptr) return result;
 
-    FShipCreateRequest Request;
-    Request.EquipStateData = nullptr;
-    Request.MarkPlayerId = 0;
-    Request.CostumeBody = info.CostumeBody;
-    Request.CostumeHead = info.CostumeHead;
-    Request.CostumeRightHand = info.CostumeRightHand;
-    Request.CostumeLeftHand = info.CostumeLeftHand;
-    Request.CostumeAccessoryCount = info.CostumeAccessoryCount;
-    for (int Index = 0; Index < Request.CostumeAccessoryCount; ++Index)
-        Request.CostumeAccessory[Index] = info.CostumeAccessory[Index];
-    Request.ReputationRank = info.ReputationRank;
-    Request.VoiceId = info.VoiceId;
-    Request.VibeGroupId = info.VibeGroupId;
-    Request.GroupNameId = info.GroupNameId;
-    Request.ArchetypeNickname = info.ShipArchID;
-    Request.Position = info.Position;
-    Quaternion ShipOrient;
-    Server_MatrixToQuat(ShipOrient, info.Orientation);
-    Request.Orientation = ShipOrient;
-    Request.Velocity = info.Velocity;
-    Request.AngularVelocity = info.AngularVelocity;
-    Request.DockingBaseId = info.DockingBaseId;
-    Request.LoadoutId = info.LoadoutID;
-    Request.Throttle = 0.0f;
-    Request.OwnerPlayer = 0;
-    Request.HitPts = info.HitPts;
-    Request.MarkPlayerId = info.MarkPlayerId;
-    Archetype::Ship* const ShipArch = Archetype::GetShip(info.ShipArchID);
-    ShipArch->get_undamaged_collision_group_list(Request.CollisionGroups);
+    CShipCreateRequest request;
+    request.m_EquipStateData = nullptr;
+    request.m_MarkPlayerID = 0;
+    request.m_CostumeBody = info.costumeBody;
+    request.m_CostumeHead = info.costumeHead;
+    request.m_CostumeRightHand = info.costumeRightHand;
+    request.m_CostumeLeftHand = info.costumeLeftHand;
+    request.m_CostumeAccessoryCount = info.costumeAccessoryCount;
+    for (int index = 0; index < request.m_CostumeAccessoryCount; ++index)
+        request.m_CostumeAccessory[index] = info.costumeAccessory[index];
+    request.m_ReputationRank = info.reputationRank;
+    request.m_VoiceID = info.voiceID;
+    request.m_VibeGroupID = info.vibeGroupID;
+    request.m_GroupNameID = info.groupNameID;
+    request.m_ArchetypeNickname = info.shipArchID;
+    request.m_Position = info.position;
+    Quaternion shipOrient;
+    Server_MatrixToQuat(shipOrient, info.orientation);
+    request.m_Orientation = shipOrient;
+    request.m_Velocity = info.velocity;
+    request.m_AngularVelocity = info.angularVelocity;
+    request.m_DockingBaseID = info.dockingBaseID;
+    request.m_LoadoutID = info.loadoutID;
+    request.m_Throttle = 0.0f;
+    request.m_OwnerPlayer = 0;
+    request.m_HitPts = info.hitPts;
+    request.m_MarkPlayerID = info.markPlayerID;
+    Archetype::CShipArchetype* const shipArch = Archetype::GetShip(info.shipArchID);
+    shipArch->GetUndamagedCollisionGroupList(request.m_CollisionGroups);
 
-    SubObjectID::EquipIdMaker EquipIds;
-    if (info.LoadoutID != 0) {
-        Loadout::Map const* const LoadoutMap = Loadout::Get(info.LoadoutID);
-        EquipIds = LoadoutMap->IdMaker;                                  // word store
+    SubObjectID::EquipIDMaker equipIDs;
+    if (info.loadoutID != 0) {
+        Loadout::Map const* const loadoutMap = Loadout::Get(info.loadoutID);
+        equipIDs = loadoutMap->idMaker;                                  // word store
     }
-    SpaceObj_BuildTransportLoadout(ShipArch, &EquipIds, &info.Cargo, &Request.Equipment);
-    Request.EquipIds = EquipIds;
+    SpaceObj_BuildTransportLoadout(shipArch, &equipIDs, &info.cargo, &request.m_Equipment);
+    request.m_EquipIDs = equipIDs;
 
-    if (!Server_ControllerExists(info.ControllerId)) {
-        Result = -4;
+    if (!Server_ControllerExists(info.controllerID)) {
+        result = -4;
     } else {
-        Request.ObjId = IdMaker->AllocateObjectID();
-        System->create_ship(Request);
-        unsigned int const Id = Request.ObjId;
-        if ((Id & 0x3fffffff) != 0) {
-            out_id = Id;
-            GSpaceObjCreatedShips.insert(out_id);
-            Result = 0;
-            std::pair<std::map<unsigned int, unsigned int>::iterator, bool> const Inserted =
-                GSpaceObjShipControllers.insert(
-                    std::pair<unsigned int const, unsigned int>(Id, 0u));
-            Inserted.first->second = info.ControllerId;
+        request.m_ObjID = idMaker->AllocateObjectID();
+        system->CreateShip(request);
+        unsigned int const id = request.m_ObjID;
+        if ((id & 0x3fffffff) != 0) {
+            outID = id;
+            g_SpaceObjCreatedShips.insert(outID);
+            result = 0;
+            std::pair<std::map<unsigned int, unsigned int>::iterator, bool> const inserted =
+                g_SpaceObjShipControllers.insert(
+                    std::pair<unsigned int const, unsigned int>(id, 0u));
+            inserted.first->second = info.controllerID;
         }
     }
-    return Result;
+    return result;
 }
 
 // SpaceObj::CreateSolar -- retail .text:06cf80d0 (ordinal 0x180d0, cdecl). The system
 // lookup fails before the request exists. The id is CreateID(nickname), written to out_id
 // before the archetype is touched; no null test on the solar archetype.
-// StarSystem::create_solar is FUN_06d0a200; a null Solar gives -1.
-SERVER_API int __cdecl CreateSolar(unsigned int& out_id, const SpaceObj::SolarInfo& solar_info) {
-    FStarSystem* const System = SysDB_LookupSystem(solar_info.SystemID);
-    if (System == nullptr) return -4;
+// StarSystem::CreateSolar is FUN_06d0a200; a null Solar gives -1.
+SERVER_API int __cdecl CreateSolar(unsigned int& outID, const SpaceObj::SolarInfo& solarInfo) {
+    CStarSystem* const system = SysDB_LookupSystem(solarInfo.systemID);
+    if (system == nullptr) return -4;
 
-    CSolarCreateInfo Request;
-    Request.NicknameSrc.clear();
-    Request.MarkPlayerId = 0;
-    int Result;
-    if (solar_info.Nickname[0] == '\0') {
-        Result = -4;
+    CSolarCreateInfo request;
+    request.m_NicknameSrc.Clear();
+    request.m_MarkPlayerID = 0;
+    int result;
+    if (solarInfo.nickname[0] == '\0') {
+        result = -4;
     } else {
-        unsigned int const Id = CreateID(solar_info.Nickname);
-        out_id = Id;
-        Request.NicknameSrc.Id = Id;
-        Request.ObjId = Id;
-        Request.HitPts = solar_info.HitPts;
-        Request.DockingBaseId = solar_info.DockingBaseId;
-        Request.ArchetypeNickname = solar_info.SolarArchID;
-        Request.CostumeBody = solar_info.CostumeBody;
-        Request.CostumeHead = solar_info.CostumeHead;
-        Request.CostumeRightHand = solar_info.CostumeRightHand;
-        Request.CostumeLeftHand = solar_info.CostumeLeftHand;
-        Request.CostumeAccessoryCount = solar_info.CostumeAccessoryCount;
-        for (int Index = 0; Index < Request.CostumeAccessoryCount; ++Index)
-            Request.CostumeAccessory[Index] = solar_info.CostumeAccessory[Index];
-        Request.VoiceId = solar_info.VoiceId;
-        Request.VibeGroupId = solar_info.VibeGroupId;
-        Request.Position = solar_info.Position;
-        Quaternion SolarOrient;
-        Server_MatrixToQuat(SolarOrient, solar_info.Orientation);
-        Request.Orientation = SolarOrient;
-        Request.LoadoutId = solar_info.LoadoutID;
-        Archetype::Solar* const SolarArch = Archetype::GetSolar(solar_info.SolarArchID);
-        SolarArch->get_undamaged_collision_group_list(Request.CollisionGroups);
-        Request.MarkPlayerId = solar_info.MarkPlayerId;
-        Request.VisitValue = solar_info.VisitValue;
-        Request.bDynamic = 1;
-        Request.bDestructible = 1;
-        ::Solar* const Created = System->create_solar(Request);
-        Result = (Created != nullptr) ? 0 : -1;
+        unsigned int const id = CreateID(solarInfo.nickname);
+        outID = id;
+        request.m_NicknameSrc.m_ID = id;
+        request.m_ObjID = id;
+        request.m_HitPts = solarInfo.hitPts;
+        request.m_DockingBaseID = solarInfo.dockingBaseID;
+        request.m_ArchetypeNickname = solarInfo.solarArchID;
+        request.m_CostumeBody = solarInfo.costumeBody;
+        request.m_CostumeHead = solarInfo.costumeHead;
+        request.m_CostumeRightHand = solarInfo.costumeRightHand;
+        request.m_CostumeLeftHand = solarInfo.costumeLeftHand;
+        request.m_CostumeAccessoryCount = solarInfo.costumeAccessoryCount;
+        for (int index = 0; index < request.m_CostumeAccessoryCount; ++index)
+            request.m_CostumeAccessory[index] = solarInfo.costumeAccessory[index];
+        request.m_VoiceID = solarInfo.voiceID;
+        request.m_VibeGroupID = solarInfo.vibeGroupID;
+        request.m_Position = solarInfo.position;
+        Quaternion solarOrient;
+        Server_MatrixToQuat(solarOrient, solarInfo.orientation);
+        request.m_Orientation = solarOrient;
+        request.m_LoadoutID = solarInfo.loadoutID;
+        Archetype::CSolarArchetype* const solarArch = Archetype::GetSolar(solarInfo.solarArchID);
+        solarArch->GetUndamagedCollisionGroupList(request.m_CollisionGroups);
+        request.m_MarkPlayerID = solarInfo.markPlayerID;
+        request.m_VisitValue = solarInfo.visitValue;
+        request.m_Dynamic = 1;
+        request.m_Destructible = 1;
+        ::CSrvSolar* const created = system->CreateSolar(request);
+        result = (created != nullptr) ? 0 : -1;
     }
-    return Result;
+    return result;
 }
 
 // SpaceObj::CreateLoot -- retail .text:06cf84a0 (cdecl). One 0x6c-byte FLootRecord built
-// on the stack, handed to StarSystem::create_loot (FUN_06d08a40) in mode 4 with
+// on the stack, handed to StarSystem::CreateLoot (FUN_06d08a40) in mode 4 with
 // LootInfo+0x0c as the source object.
-SERVER_API int __cdecl CreateLoot(unsigned int& out_id, const SpaceObj::LootInfo& loot_info) {
-    StarSystem* const Sys = SysDB_LookupSystem(loot_info.SystemID);
-    if (Sys == nullptr) return -4;
+SERVER_API int __cdecl CreateLoot(unsigned int& outID, const SpaceObj::LootInfo& lootInfo) {
+    CStarSystem* const sys = SysDB_LookupSystem(lootInfo.systemID);
+    if (sys == nullptr) return -4;
 
-    FLootRecord Record = {};
-    Record.bCanAiTractor = 1;
-    Record.bMission = 0;
+    FLootRecord record = {};
+    record.canAITractor = 1;
+    record.mission = 0;
 
     // out_id is written before anything else is read. No null test on the id maker.
-    unsigned int const LootId = CFLIDMaker::GetInstance()->AllocateObjectID();
-    out_id = LootId;
-    Record.Id = LootId;
+    unsigned int const lootID = FLIDMaker::GetInstance()->AllocateObjectID();
+    outID = lootID;
+    record.id = lootID;
 
     // No null test on the contents archetype.
-    Archetype::Equipment* const Contents = Archetype::GetEquipment(loot_info.EquipArchID);
-    Record.ContentsArch = Contents;
-    Record.ContentsHitPts = Contents->HitPts;
-    Record.Count = (int)loot_info.Units;
+    Archetype::CEquipmentArchetype* const contents = Archetype::GetEquipment(lootInfo.equipArchID);
+    record.contentsArch = contents;
+    record.contentsHitPts = contents->m_HitPts;
+    record.count = (int)lootInfo.units;
 
     // The crate is the contents' loot appearance (Equipment vt+0x1c).
-    Archetype::Equipment* const Appearance = Contents->get_loot_appearance();
-    Record.Arch = Appearance;
-    Record.HitPts = (float)((double)Appearance->HitPts *
-                                       (double)loot_info.HitPtsScale);
+    Archetype::CEquipmentArchetype* const appearance = contents->GetLootAppearance();
+    record.arch = appearance;
+    record.hitPts = (float)((double)appearance->m_HitPts *
+                                       (double)lootInfo.hitPtsScale);
 
-    Record.NameId = loot_info.NameId;                   // record +0x1c
-    Record.Velocity = loot_info.Velocity;               // record +0x20
-    Record.Position = loot_info.Position;               // record +0x2c
-    Record.Orientation = loot_info.Orientation;         // record +0x38
-    Record.AngularVelocity = loot_info.AngularVelocity; // record +0x5c
-    Record.bCanAiTractor = loot_info.bCanAiTractor;     // record +0x68
-    Record.bMission = loot_info.bMission;               // record +0x69
-    Record.MarkForPlayer = loot_info.MarkForPlayer;     // record +0x18
+    record.nameID = lootInfo.nameID;                   // record +0x1c
+    record.velocity = lootInfo.velocity;               // record +0x20
+    record.position = lootInfo.position;               // record +0x2c
+    record.orientation = lootInfo.orientation;         // record +0x38
+    record.angularVelocity = lootInfo.angularVelocity; // record +0x5c
+    record.canAITractor = lootInfo.canAITractor;     // record +0x68
+    record.mission = lootInfo.mission;               // record +0x69
+    record.markForPlayer = lootInfo.markForPlayer;     // record +0x18
 
-    Sys->create_loot(loot_info.OwnerObjId, 4, &Record, 1);
+    sys->CreateLoot(lootInfo.ownerObjID, 4, &record, 1);
     return 0;
 }
 
 // SpaceObj::Destroy -- retail .text:06cf85f0 (ordinal 0x185f0, cdecl). An in-transit
 // object (no system) goes to Server_DestroyInTransit (FUN_06d00410) and still returns -2.
 // Both tree erases run on both paths.
-SERVER_API int __cdecl Destroy(unsigned int obj_id, DestroyType destroy_type) {
-    if ((obj_id & 0x3fffffff) == 0) return -4;
-    int Result = -2;
-    GameObject* Obj = nullptr;
-    StarSystem* System = nullptr;
-    if (!Server_FindLiveObject(obj_id, Obj, System))                     // FUN_06d00630
-        return Result;
+SERVER_API int __cdecl Destroy(unsigned int objID, DestroyType destroyType) {
+    if ((objID & 0x3fffffff) == 0) return -4;
+    int result = -2;
+    CSrvGameObject* obj = nullptr;
+    CStarSystem* system = nullptr;
+    if (!Server_FindLiveObject(objID, obj, system))                     // FUN_06d00630
+        return result;
 
-    if (System != nullptr) {
-        Obj->destroy((int)destroy_type, 0);
-        Result = 0;
+    if (system != nullptr) {
+        obj->Destroy((int)destroyType, 0);
+        result = 0;
     } else {
-        Server_DestroyInTransit(Obj);
+        Server_DestroyInTransit(obj);
     }
 
-    GSpaceObjCreatedShips.erase(obj_id);
-    GSpaceObjShipControllers.erase(obj_id);
-    return Result;
+    g_SpaceObjCreatedShips.erase(objID);
+    g_SpaceObjShipControllers.erase(objID);
+    return result;
 }
 
 // SpaceObj::SetInvincible -- retail .text:06cf8700 (ordinal 419, cdecl). obj_id is tested
 // against 0 as a whole dword, not masked. An in-transit object (null system) returns -2.
 // Deviation: retail never writes the two pad bytes (+6/+7); the port zeroes them.
-SERVER_API int __cdecl SetInvincible(unsigned int obj_id, bool invincible, bool param3, float duration) {
-    if (obj_id == 0) return -4;
-    GameObject* Obj = nullptr;
-    StarSystem* System = nullptr;
-    if (!Server_FindLiveObject(obj_id, Obj, System)) return -2;
-    if (System == nullptr) return -2;
+SERVER_API int __cdecl SetInvincible(unsigned int objID, bool invincible, bool param3, float duration) {
+    if (objID == 0) return -4;
+    CSrvGameObject* obj = nullptr;
+    CStarSystem* system = nullptr;
+    if (!Server_FindLiveObject(objID, obj, system)) return -2;
+    if (system == nullptr) return -2;
 
-    FInvincibility Cmd;
-    Cmd.Type = 3;
-    Cmd.Pad06[0] = 0;
-    Cmd.Pad06[1] = 0;
+    Invincibility cmd;
+    cmd.type = 3;
+    cmd.Pad06[0] = 0;
+    cmd.Pad06[1] = 0;
     if (invincible) {
-        Cmd.bProtect = true;
-        Cmd.bFromPlayers = !param3;
-        Cmd.MaxHpLoss = duration;
+        cmd.protect = true;
+        cmd.fromPlayers = !param3;
+        cmd.maxHPLoss = duration;
     } else {
-        Cmd.bProtect = false;
-        Cmd.bFromPlayers = false;
-        Cmd.MaxHpLoss = 1.0f;
+        cmd.protect = false;
+        cmd.fromPlayers = false;
+        cmd.maxHPLoss = 1.0f;
     }
-    Obj->set_invincible(Cmd);                                            // vtable +0x194
+    obj->SetInvincible(cmd);                                            // vtable +0x194
     return 0;
 }
 
 // SpaceObj::SetInvincible2 -- retail .text:06cf87f0 (ordinal 418, cdecl). As SetInvincible
 // but with no branch and param3 not inverted. Pad bytes zeroed by the port (never written
 // in retail).
-SERVER_API int __cdecl SetInvincible2(unsigned int obj_id, unsigned char invincible, unsigned char param3, float duration) {
-    if (obj_id == 0) return -4;
-    GameObject* Obj = nullptr;
-    StarSystem* System = nullptr;
-    if (!Server_FindLiveObject(obj_id, Obj, System)) return -2;
-    if (System == nullptr) return -2;
+SERVER_API int __cdecl SetInvincible2(unsigned int objID, unsigned char invincible, unsigned char param3, float duration) {
+    if (objID == 0) return -4;
+    CSrvGameObject* obj = nullptr;
+    CStarSystem* system = nullptr;
+    if (!Server_FindLiveObject(objID, obj, system)) return -2;
+    if (system == nullptr) return -2;
 
-    FInvincibility Cmd;
-    Cmd.Type = 3;
-    Cmd.bProtect = invincible;
-    Cmd.bFromPlayers = param3;
-    Cmd.Pad06[0] = 0;
-    Cmd.Pad06[1] = 0;
-    Cmd.MaxHpLoss = duration;
-    Obj->set_invincible(Cmd);
+    Invincibility cmd;
+    cmd.type = 3;
+    cmd.protect = invincible;
+    cmd.fromPlayers = param3;
+    cmd.Pad06[0] = 0;
+    cmd.Pad06[1] = 0;
+    cmd.maxHPLoss = duration;
+    obj->SetInvincible(cmd);
     return 0;
 }
 
 // SpaceObj::ExistsAndAlive -- retail .text:06cf8870. The liveness half of FUN_06d00670 is the
 // point; a plain lookup hit is not enough.
-SERVER_API int __cdecl ExistsAndAlive(unsigned int obj_id) {
-    if ((obj_id & 0x3fffffff) == 0) return -2;
-    GameObject* obj = Server_LookupLiveObject(obj_id);
+SERVER_API int __cdecl ExistsAndAlive(unsigned int objID) {
+    if ((objID & 0x3fffffff) == 0) return -2;
+    CSrvGameObject* obj = Server_LookupLiveObject(objID);
     if (!obj) return -2;
     return 0;
 }
 
 // SpaceObj::GetInvincible -- retail .text:06cf88a0. Live lookup; the id test is unmasked.
-SERVER_API int __cdecl GetInvincible(unsigned int ObjId, unsigned char& OutFromPlayers,
-                                     unsigned char& OutProtect, float& OutMaxHpLoss) {
-    if (ObjId == 0) return -4;
-    GameObject* Obj = nullptr;
-    StarSystem* System = nullptr;
-    if (!Server_FindLiveObject(ObjId, Obj, System)) return -2;
-    if (System == nullptr) return -2;
-    OutFromPlayers = Obj->get_invincible_flag();  // +0x198 -> raw byte +0x39
-    OutProtect = Obj->is_invincible();            // +0x19c -> raw byte +0x38
-    OutMaxHpLoss = Obj->get_max_hp_loss();   // +0x1a0 -> float +0x3c
+SERVER_API int __cdecl GetInvincible(unsigned int objID, unsigned char& outFromPlayers,
+                                     unsigned char& outProtect, float& outMaxHPLoss) {
+    if (objID == 0) return -4;
+    CSrvGameObject* obj = nullptr;
+    CStarSystem* system = nullptr;
+    if (!Server_FindLiveObject(objID, obj, system)) return -2;
+    if (system == nullptr) return -2;
+    outFromPlayers = obj->GetInvincibleFlag();  // +0x198 -> raw byte +0x39
+    outProtect = obj->IsInvincible();            // +0x19c -> raw byte +0x38
+    outMaxHPLoss = obj->GetMaxHPLoss();   // +0x1a0 -> float +0x3c
     return 0;
 }
 
 // SpaceObj::DrainShields -- retail .text:06cf8930 (0x18930). A stack DamageList with
-// Cause 0x17 (DamageCause::DrainShields), filled by EqObj::drain_shields
-// (vtable +0x1d8: a -1.0f entry per shield) and applied by apply_damage_list (+0x188) on
+// Cause 0x17 (DamageCause::DrainShields), filled by EqObj::DrainShields
+// (vtable +0x1d8: a -1.0f entry per shield) and applied by ApplyDamageList (+0x188) on
 // the object the lookup returned, without re-narrowing after the class test.
-SERVER_API int __cdecl DrainShields(unsigned int obj_id) {
-    if ((obj_id & 0x3fffffff) == 0) return -4;
-    GameObject* const Obj = Server_LookupLiveObject(obj_id);
-    if (Obj == nullptr) return -2;
-    CObject* const Cobj = Obj->Object;
-    if (Cobj == nullptr || !IsObjectClass(Cobj, CObject::ClassEqObj)) return -1;
-    DamageList Damage;
-    Damage.Cause = DamageCause::DrainShields;
-    static_cast< ::EqObj*>(Obj)->drain_shields(Damage);
-    Obj->apply_damage_list(Damage);
+SERVER_API int __cdecl DrainShields(unsigned int objID) {
+    if ((objID & 0x3fffffff) == 0) return -4;
+    CSrvGameObject* const obj = Server_LookupLiveObject(objID);
+    if (obj == nullptr) return -2;
+    CObject* const cobj = obj->m_Object;
+    if (cobj == nullptr || !IsObjectClass(cobj, CObject::CLASS_EQ_OBJ)) return -1;
+    DamageList damage;
+    damage.m_Cause = DamageCause::DRAIN_SHIELDS;
+    static_cast< ::CSrvEqObj*>(obj)->DrainShields(damage);
+    obj->ApplyDamageList(damage);
     return 0;
 }
 
 // SpaceObj::GetLocation -- retail .text:06cf8a80 (FUN_06d00670 lookup). The orientation
 // is the Rotation of get_transform (IObjInspect slot 3; slots 3 and 4 are ICF-folded in
 // retail).
-SERVER_API int __cdecl GetLocation(unsigned int obj_id, Vector& out_pos, Matrix& out_orient) {
-    out_pos.x = 0.0f; out_pos.y = 0.0f; out_pos.z = 0.0f;
-    if ((obj_id & 0x3fffffff) == 0) return -4;
-    GameObject* obj = Server_LookupLiveObject(obj_id);
+SERVER_API int __cdecl GetLocation(unsigned int objID, Vector& outPos, Matrix& outOrient) {
+    outPos.x = 0.0f; outPos.y = 0.0f; outPos.z = 0.0f;
+    if ((objID & 0x3fffffff) == 0) return -4;
+    CSrvGameObject* obj = Server_LookupLiveObject(objID);
     if (!obj) return -2;
-    out_pos = obj->get_position();
-    out_orient = obj->get_transform().Rotation;
+    outPos = obj->GetPosition();
+    outOrient = obj->GetTransform().rotation;
     return 0;
 }
 
 // SpaceObj::GetMotion -- retail 0x18b20 (FUN_06d00670 lookup), IObjInspect slots 1 and 2.
-SERVER_API int __cdecl GetMotion(unsigned int obj_id, Vector& out_linear, Vector& out_angular) {
+SERVER_API int __cdecl GetMotion(unsigned int objID, Vector& outLinear, Vector& outAngular) {
 
-    out_linear.x = 0; out_linear.y = 0; out_linear.z = 0;
-    out_angular.x = 0; out_angular.y = 0; out_angular.z = 0;
-    if ((obj_id & 0x3fffffff) == 0) return -4;
-    GameObject* obj = Server_LookupLiveObject(obj_id);
+    outLinear.x = 0; outLinear.y = 0; outLinear.z = 0;
+    outAngular.x = 0; outAngular.y = 0; outAngular.z = 0;
+    if ((objID & 0x3fffffff) == 0) return -4;
+    CSrvGameObject* obj = Server_LookupLiveObject(objID);
     if (!obj) return -2;
-    out_linear = obj->get_velocity();
-    out_angular = obj->get_angular_velocity();
+    outLinear = obj->GetVelocity();
+    outAngular = obj->GetAngularVelocity();
     return 0;
 }
 
 // SpaceObj::GetRep -- retail 0x18ba0 (FUN_06d00670 lookup). CEqObj only
-// ((ObjectClass & 0x103) == 0x103), vibe at +0x104. out_rep is written only on success;
+// ((m_ObjectClass & 0x103) == 0x103), vibe at +0x104. out_rep is written only on success;
 // Content callers preset it (often -1) and rely on that.
-SERVER_API int __cdecl GetRep(unsigned int obj_id, int& out_rep) {
-    if ((obj_id & 0x3fffffff) == 0) return -4;
-    GameObject* const Obj = Server_LookupLiveObject(obj_id);
-    if (Obj == nullptr) return -2;
-    CObject* const Raw = Obj->Object;
-    if (Raw == nullptr || !IsObjectClass(Raw, CObject::ClassEqObj))
+SERVER_API int __cdecl GetRep(unsigned int objID, int& outRep) {
+    if ((objID & 0x3fffffff) == 0) return -4;
+    CSrvGameObject* const obj = Server_LookupLiveObject(objID);
+    if (obj == nullptr) return -2;
+    CObject* const raw = obj->m_Object;
+    if (raw == nullptr || !IsObjectClass(raw, CObject::CLASS_EQ_OBJ))
         return -1;
-    out_rep = (int)static_cast<CEqObj*>(Raw)->VibeId;
+    outRep = (int)static_cast<CEqObj*>(raw)->m_VibeID;
     return 0;
 }
 
 // SpaceObj::GetSolarRep -- retail 0x18c00. Echoes the vibe back when Vibe::Verify passes.
-SERVER_API int __cdecl GetSolarRep(unsigned int vibe_id, int& out_rep) {
-    bool valid = GlobalReputation::Vibe::Verify(vibe_id);
+SERVER_API int __cdecl GetSolarRep(unsigned int vibeID, int& outRep) {
+    bool valid = GlobalReputation::Vibe::Verify(vibeID);
     if (valid) {
-        out_rep = (int)vibe_id;
+        outRep = (int)vibeID;
         return 0;
     }
     return -2;
@@ -378,128 +378,128 @@ SERVER_API int __cdecl GetSolarRep(unsigned int vibe_id, int& out_rep) {
 
 // SpaceObj::GetSolarArchetypeID -- retail 0x18c30 (FUN_06d00670 lookup). CEqObj only; the
 // id is the archetype's (CObject+0x88) Root::Nickname.Id; the archetype is not null-tested.
-SERVER_API int __cdecl GetSolarArchetypeID(unsigned int obj_id, unsigned int& out_arch_id) {
-    out_arch_id = 0;
-    if ((obj_id & 0x3fffffff) == 0) return -4;
-    GameObject* const Obj = Server_LookupLiveObject(obj_id);
-    if (Obj == nullptr) return -2;
-    CObject* const Raw = Obj->Object;
-    if (Raw == nullptr || !IsObjectClass(Raw, CObject::ClassEqObj))
+SERVER_API int __cdecl GetSolarArchetypeID(unsigned int objID, unsigned int& outArchID) {
+    outArchID = 0;
+    if ((objID & 0x3fffffff) == 0) return -4;
+    CSrvGameObject* const obj = Server_LookupLiveObject(objID);
+    if (obj == nullptr) return -2;
+    CObject* const raw = obj->m_Object;
+    if (raw == nullptr || !IsObjectClass(raw, CObject::CLASS_EQ_OBJ))
         return -1;
-    out_arch_id = Raw->Archetype->get_id();
+    outArchID = raw->m_Archetype->GetID();
     return 0;
 }
 
 // SpaceObj::GetSolarArchetypeNickname -- retail 0x18ca0: Archetype::GetSolar, the
 // Root::Nickname (+8) string, safe_strcpy.
-SERVER_API int __cdecl GetSolarArchetypeNickname(char* out_name, int max_len, unsigned int arch_id) {
-    if (!out_name || max_len <= 0) return -4;
-    Archetype::Solar* solar = Archetype::GetSolar(arch_id);
+SERVER_API int __cdecl GetSolarArchetypeNickname(char* outName, int maxLen, unsigned int archID) {
+    if (!outName || maxLen <= 0) return -4;
+    Archetype::CSolarArchetype* solar = Archetype::GetSolar(archID);
     if (!solar) return -2;
-    const char* nick = solar->Nickname.get_string();
+    const char* nick = solar->m_Nickname.GetString();
     if (!nick) return -2;
     int len = 0;
     while (nick[len] != '\0') len++;
-    if (len < max_len) {
-        for (int i = 0; i <= len; i++) out_name[i] = nick[i];
+    if (len < maxLen) {
+        for (int i = 0; i <= len; i++) outName[i] = nick[i];
         return 0;
     }
     return -1;
 }
 
 // SpaceObj::GetSolarParent -- retail 0x18d00 (FUN_06d00670 lookup). Solars only
-// ((ObjectClass & 0x303) == 0x303 on IObjInspect::cobject, +0x150); the id test is
+// ((m_ObjectClass & 0x303) == 0x303 on IObjInspect::cobject, +0x150); the id test is
 // unmasked. The parent nickname id is the object id, so a second live lookup doubles as
 // the existence check.
-SERVER_API int __cdecl GetSolarParent(const unsigned int& obj_id_ref, unsigned int& out_parent_id) {
-    out_parent_id = 0;
-    if (obj_id_ref == 0) return -4;
-    GameObject* const Obj = Server_LookupLiveObject(obj_id_ref);
-    if (Obj == nullptr) return -2;
-    CObject const* const Raw = Obj->cobject();
-    if (Raw == nullptr || !IsObjectClass(Raw, CObject::ClassSolar))
+SERVER_API int __cdecl GetSolarParent(const unsigned int& objIDRef, unsigned int& outParentID) {
+    outParentID = 0;
+    if (objIDRef == 0) return -4;
+    CSrvGameObject* const obj = Server_LookupLiveObject(objIDRef);
+    if (obj == nullptr) return -2;
+    CObject const* const raw = obj->Cobject();
+    if (raw == nullptr || !IsObjectClass(raw, CObject::CLASS_SOLAR))
         return -1;
-    CSolar const* const Cs = static_cast<CSolar const*>(Raw);
-    ID_String const& Parent = Cs->GetParentNickname();
-    if (Parent.IsEmpty()) return -3;
-    GameObject* const ParentObj = Server_LookupLiveObject(Parent.Id);
-    if (ParentObj == nullptr) return -3;
-    out_parent_id = ParentObj->get_id();
+    CSolar const* const cs = static_cast<CSolar const*>(raw);
+    IDString const& parent = cs->GetParentNickname();
+    if (parent.IsEmpty()) return -3;
+    CSrvGameObject* const parentObj = Server_LookupLiveObject(parent.m_ID);
+    if (parentObj == nullptr) return -3;
+    outParentID = parentObj->GetID();
     return 0;
 }
 
 // SpaceObj::GetType -- retail 0x18da0. out_type is zeroed before the id test, so every
 // failure path returns it zeroed.
-SERVER_API int __cdecl GetType(unsigned int obj_id, unsigned int& out_type) {
-    out_type = 0;
-    if ((obj_id & 0x3fffffff) == 0) return -4;
-    GameObject* obj = Server_LookupLiveObject(obj_id);
+SERVER_API int __cdecl GetType(unsigned int objID, unsigned int& outType) {
+    outType = 0;
+    if ((objID & 0x3fffffff) == 0) return -4;
+    CSrvGameObject* obj = Server_LookupLiveObject(objID);
     if (!obj) return -2;
-    // csimple() is retail's (ObjectClass & 3) == 3 guard; TypeBits is CSimple+0xe0.
-    CSimple* Cs = obj->csimple();
-    if (Cs == nullptr) return 0;
-    out_type = Cs->get_type();
+    // csimple() is retail's (m_ObjectClass & 3) == 3 guard; m_TypeBits is CSimple+0xe0.
+    CSimple* cs = obj->Csimple();
+    if (cs == nullptr) return 0;
+    outType = cs->GetType();
     return 0;
 }
 
 // SpaceObj::GetSystem -- retail .text:06cf8e00 (cdecl). The id is the system's
-// (FUN_06d06cd0, SystemInfo vtable slot 0); an in-transit object reports 0 and returns 0.
-SERVER_API int __cdecl GetSystem(unsigned int obj_id, unsigned int& out_system_id) {
-    out_system_id = 0;
-    if ((obj_id & 0x3fffffff) == 0) return -4;
-    GameObject* Obj = nullptr;
-    StarSystem* System = nullptr;
-    if (!Server_FindLiveObject(obj_id, Obj, System)) return -2;
-    if (System == nullptr) {
-        out_system_id = 0;
+// (FUN_06d06cd0, m_SystemInfo vtable slot 0); an in-transit object reports 0 and returns 0.
+SERVER_API int __cdecl GetSystem(unsigned int objID, unsigned int& outSystemID) {
+    outSystemID = 0;
+    if ((objID & 0x3fffffff) == 0) return -4;
+    CSrvGameObject* obj = nullptr;
+    CStarSystem* system = nullptr;
+    if (!Server_FindLiveObject(objID, obj, system)) return -2;
+    if (system == nullptr) {
+        outSystemID = 0;
         return 0;
     }
-    out_system_id = System->SystemInfo->NicknameId;
+    outSystemID = system->m_SystemInfo->m_NicknameID;
     return 0;
 }
 
 // SpaceObj::GetHardpoint -- retail 0x18e70 (FUN_06d00670 lookup). get_index (IObjInspect
 // slot 7) is the engine instance handle passed to HardpointPosition.
-SERVER_API int __cdecl GetHardpoint(const unsigned int& obj_id_ref, const char* hp_name,
-                                     Vector* out_pos, Matrix* out_orient) {
-    if ((obj_id_ref & 0x3fffffff) == 0) return -4;
-    GameObject* obj = Server_LookupLiveObject(obj_id_ref);
+SERVER_API int __cdecl GetHardpoint(const unsigned int& objIDRef, const char* hpName,
+                                     Vector* outPos, Matrix* outOrient) {
+    if ((objIDRef & 0x3fffffff) == 0) return -4;
+    CSrvGameObject* obj = Server_LookupLiveObject(objIDRef);
     if (!obj) return -2;
-    bool bOk = HardpointPosition(obj->get_index(), hp_name, out_pos, out_orient);
-    return bOk ? 0 : -3;
+    bool ok = HardpointPosition(obj->GetIndex(), hpName, outPos, outOrient);
+    return ok ? 0 : -3;
 }
 
 // SpaceObj::GetRadius -- retail 0x18ed0 (FUN_06d00670 lookup). One IObjInspect slot 11
 // (+0x2c) call fills radius and centre.
-SERVER_API int __cdecl GetRadius(const unsigned int& obj_id_ref, float& out_radius, Vector& out_center) {
-    out_radius = 0.0f;
-    out_center.x = 0; out_center.y = 0; out_center.z = 0;
-    if ((obj_id_ref & 0x3fffffff) == 0) return -4;
-    GameObject* obj = Server_LookupLiveObject(obj_id_ref);
+SERVER_API int __cdecl GetRadius(const unsigned int& objIDRef, float& outRadius, Vector& outCenter) {
+    outRadius = 0.0f;
+    outCenter.x = 0; outCenter.y = 0; outCenter.z = 0;
+    if ((objIDRef & 0x3fffffff) == 0) return -4;
+    CSrvGameObject* obj = Server_LookupLiveObject(objIDRef);
     if (!obj) return -2;
-    obj->get_physical_radius(out_radius, out_center);
+    obj->GetPhysicalRadius(outRadius, outCenter);
     return 0;
 }
 
 // SpaceObj::GetBurnRadius -- retail 0x18f60 (FUN_06d00670 lookup). "Burn radius" is
 // IObjInspect slot 80 (+0x140), get_atmosphere_range.
-SERVER_API int __cdecl GetBurnRadius(const unsigned int& obj_id_ref, float& out_radius, Vector& out_center) {
-    out_radius = 0.0f;
-    out_center.x = 0; out_center.y = 0; out_center.z = 0;
-    if ((obj_id_ref & 0x3fffffff) == 0) return -4;
-    GameObject* obj = Server_LookupLiveObject(obj_id_ref);
+SERVER_API int __cdecl GetBurnRadius(const unsigned int& objIDRef, float& outRadius, Vector& outCenter) {
+    outRadius = 0.0f;
+    outCenter.x = 0; outCenter.y = 0; outCenter.z = 0;
+    if ((objIDRef & 0x3fffffff) == 0) return -4;
+    CSrvGameObject* obj = Server_LookupLiveObject(objIDRef);
     if (!obj) return -2;
-    out_center = obj->get_position();
-    obj->get_atmosphere_range(out_radius);
+    outCenter = obj->GetPosition();
+    obj->GetAtmosphereRange(outRadius);
     return 0;
 }
 
 // SpaceObj::GetMass -- retail 0x19000 (FUN_06d00670 lookup), IObjInspect slot 12.
-SERVER_API int __cdecl GetMass(const unsigned int& obj_id_ref, float& out_mass) {
-    if ((obj_id_ref & 0x3fffffff) == 0) return -4;
-    GameObject* obj = Server_LookupLiveObject(obj_id_ref);
+SERVER_API int __cdecl GetMass(const unsigned int& objIDRef, float& outMass) {
+    if ((objIDRef & 0x3fffffff) == 0) return -4;
+    CSrvGameObject* obj = Server_LookupLiveObject(objIDRef);
     if (!obj) return -2;
-    out_mass = obj->get_mass();
+    outMass = obj->GetMass();
     return 0;
 }
 
@@ -507,185 +507,185 @@ SERVER_API int __cdecl GetMass(const unsigned int& obj_id_ref, float& out_mass) 
 // the CObject's own vtable (CObject::get_center_of_mass), not IObjInspect's.
 // out_center is written only on success; the -4 and -2 returns leave the caller's value as it
 // is, as in retail (06cf9055, 06cf90a9).
-SERVER_API int __cdecl GetCenterOfMass(const unsigned int& obj_id_ref, Vector& out_center) {
+SERVER_API int __cdecl GetCenterOfMass(const unsigned int& objIDRef, Vector& outCenter) {
 
-    if ((obj_id_ref & 0x3fffffff) == 0) return -4;
-    GameObject* obj = Server_LookupLiveObject(obj_id_ref);
+    if ((objIDRef & 0x3fffffff) == 0) return -4;
+    CSrvGameObject* obj = Server_LookupLiveObject(objIDRef);
     if (!obj) return -2;
     // Retail calls through the CObject even when the (& 3) check zeroed it (06cf9082, null
     // deref); the port returns -2 instead, without writing out_center (retail_bugs_fixed.md).
-    CObject* Cobj = obj->cobj();
-    if (Cobj == nullptr) return -2;
-    out_center = Cobj->get_center_of_mass();
+    CObject* cobj = obj->Cobj();
+    if (cobj == nullptr) return -2;
+    outCenter = cobj->GetCenterOfMass();
     return 0;
 }
 
 // SpaceObj::AddImpulse -- retail 0x190b0. The PhySys call is gated on the physics body
 // (CObject+0x54); returns 0 either way.
-SERVER_API int __cdecl AddImpulse(const unsigned int& obj_id_ref, const Vector& impulse, const Vector& point) {
-    if ((obj_id_ref & 0x3fffffff) == 0) return -4;
-    GameObject* obj = Server_LookupLiveObject(obj_id_ref);
+SERVER_API int __cdecl AddImpulse(const unsigned int& objIDRef, const Vector& impulse, const Vector& point) {
+    if ((objIDRef & 0x3fffffff) == 0) return -4;
+    CSrvGameObject* obj = Server_LookupLiveObject(objIDRef);
     if (!obj) return -2;
-    CObject* Cobj = obj->cobj();
-    if (Cobj == nullptr) return 0;
-    if (Cobj->BodyPtr != nullptr) {
-        PhySys::AddImpulseAtPoint(Cobj, impulse, point);
+    CObject* cobj = obj->Cobj();
+    if (cobj == nullptr) return 0;
+    if (cobj->m_BodyPtr != nullptr) {
+        PhySys::AddImpulseAtPoint(cobj, impulse, point);
     }
     return 0;
 }
 
 // SpaceObj::GetTarget -- retail .text:06cf9120 (FUN_06d00670 lookup). Ships only
-// ((ObjectClass & 0x503) == 0x503); CShip::get_target, then the target's get_id (+0x20).
+// ((m_ObjectClass & 0x503) == 0x503); CShip::get_target, then the target's get_id (+0x20).
 // Deviation: retail calls CShip::get_target on the zeroed narrowing for a non-ship (null
 // deref at [0x220]); the port returns -1 instead.
-SERVER_API int __cdecl GetTarget(const unsigned int& obj_id_ref, unsigned int& out_target_id) {
-    out_target_id = 0;
-    if ((obj_id_ref & 0x3fffffff) == 0) return -4;
-    GameObject* const Obj = Server_LookupLiveObject(obj_id_ref);
-    if (Obj == nullptr) return -2;
-    CObject* const Raw = Obj->Object;
-    if (Raw == nullptr || !IsObjectClass(Raw, CObject::ClassShip))
+SERVER_API int __cdecl GetTarget(const unsigned int& objIDRef, unsigned int& outTargetID) {
+    outTargetID = 0;
+    if ((objIDRef & 0x3fffffff) == 0) return -4;
+    CSrvGameObject* const obj = Server_LookupLiveObject(objIDRef);
+    if (obj == nullptr) return -2;
+    CObject* const raw = obj->m_Object;
+    if (raw == nullptr || !IsObjectClass(raw, CObject::CLASS_SHIP))
         return -1;
-    IObjRW* const Target = static_cast<CShip*>(Raw)->get_target();
-    if (Target == nullptr) {
-        out_target_id = 0;
+    IObjRW* const target = static_cast<CShip*>(raw)->GetTarget();
+    if (target == nullptr) {
+        outTargetID = 0;
         return 0;
     }
-    out_target_id = Target->get_id();
+    outTargetID = target->GetID();
     return 0;
 }
 
 // SpaceObj::GetVoiceID -- retail .text:06cf91a0. The id test is unmasked. A plain lookup
 // (FUN_06d006c0) miss is -2; then FUN_06d00670, whose reject of a destroyed object is -3;
 // a non-CEqObj is -4 (EDI keeps its initial 0xfffffffc, .text:06cf91bf). Voice at +0x13c.
-SERVER_API int __cdecl GetVoiceID(const unsigned int& obj_id_ref, unsigned int& out_voice_id) {
-    if (obj_id_ref == 0) return -4;
-    GameObject* Found = nullptr;
-    StarSystem* System = nullptr;
-    if (!Server_FindObject(obj_id_ref, Found, System) || Found == nullptr) return -2;
-    GameObject* const Obj = Server_LookupLiveObject(obj_id_ref);
-    if (Obj == nullptr) return -3;
-    CObject* const Raw = Obj->Object;
-    if (Raw == nullptr || !IsObjectClass(Raw, CObject::ClassEqObj))
+SERVER_API int __cdecl GetVoiceID(const unsigned int& objIDRef, unsigned int& outVoiceID) {
+    if (objIDRef == 0) return -4;
+    CSrvGameObject* found = nullptr;
+    CStarSystem* system = nullptr;
+    if (!Server_FindObject(objIDRef, found, system) || found == nullptr) return -2;
+    CSrvGameObject* const obj = Server_LookupLiveObject(objIDRef);
+    if (obj == nullptr) return -3;
+    CObject* const raw = obj->m_Object;
+    if (raw == nullptr || !IsObjectClass(raw, CObject::CLASS_EQ_OBJ))
         return -4;
-    out_voice_id = static_cast<CEqObj*>(Raw)->VoiceId;    // CEqObj+0x13c
+    outVoiceID = static_cast<CEqObj*>(raw)->m_VoiceID;    // CEqObj+0x13c
     return 0;
 }
 
 // SpaceObj::SendComm -- retail .text:06cf9230 (ordinal 401, cdecl). The system comes from
 // the target, else from the sender (it is the system that is kept and tested, not the
 // object). A CEqObj sender supplies the default voice (+0x13c) and costume (+0x108), and
-// whenever that branch is taken caption_ids is zeroed. send_comm is FUN_06d0db30.
-SERVER_API int __cdecl SendComm(unsigned int sender_id, unsigned int target_id,
-                                 unsigned int voice_id, const Costume* costume,
-                                 unsigned int caption_ids, unsigned int* text_ids,
-                                 int text_count, unsigned int permutation_ids,
+// whenever that branch is taken caption_ids is zeroed. SendComm is FUN_06d0db30.
+SERVER_API int __cdecl SendComm(unsigned int senderID, unsigned int targetID,
+                                 unsigned int voiceID, const Costume* costume,
+                                 unsigned int captionIDs, unsigned int* textIDs,
+                                 int textCount, unsigned int permutationIDs,
                                  float duration, bool interrupt) {
-    if (text_ids == nullptr) return -4;
-    if (text_count <= 0) return -4;                                       // signed
+    if (textIDs == nullptr) return -4;
+    if (textCount <= 0) return -4;                                       // signed
 
-    GameObject* LookupObj = nullptr;
-    StarSystem* System = nullptr;
-    if ((target_id & 0x3fffffff) != 0) {
-        if (!Server_FindObject(target_id, LookupObj, System))
-            System = nullptr;
+    CSrvGameObject* lookupObj = nullptr;
+    CStarSystem* system = nullptr;
+    if ((targetID & 0x3fffffff) != 0) {
+        if (!Server_FindObject(targetID, lookupObj, system))
+            system = nullptr;
     }
-    if (System == nullptr) {
-        if ((sender_id & 0x3fffffff) == 0) return -4;
-        if (!Server_FindObject(sender_id, LookupObj, System))
-            System = nullptr;
-        if (System == nullptr) return -4;
+    if (system == nullptr) {
+        if ((senderID & 0x3fffffff) == 0) return -4;
+        if (!Server_FindObject(senderID, lookupObj, system))
+            system = nullptr;
+        if (system == nullptr) return -4;
     }
 
-    unsigned int Voice = voice_id;
-    const Costume* Cost = costume;
-    unsigned int CaptionIds = caption_ids;
-    if ((sender_id & 0x3fffffff) != 0) {
-        CBase* const SenderBase = Server_LookupLiveObject(sender_id);
-        if (SenderBase != nullptr) {
-            CObject* const Cobj = SenderBase->Object;
-            if (Cobj != nullptr && IsObjectClass(Cobj, CObject::ClassEqObj)) {
-                CEqObj* const Eq = static_cast<CEqObj*>(Cobj);
-                if (Voice == 0)
-                    Voice = Eq->VoiceId;
+    unsigned int voice = voiceID;
+    const Costume* cost = costume;
+    unsigned int captionIDsCopy = captionIDs;
+    if ((senderID & 0x3fffffff) != 0) {
+        CBase* const senderBase = Server_LookupLiveObject(senderID);
+        if (senderBase != nullptr) {
+            CObject* const cobj = senderBase->m_Object;
+            if (cobj != nullptr && IsObjectClass(cobj, CObject::CLASS_EQ_OBJ)) {
+                CEqObj* const eq = static_cast<CEqObj*>(cobj);
+                if (voice == 0)
+                    voice = eq->m_VoiceID;
                 if (costume == nullptr)
-                    Cost = &Eq->SpaceCostume;
-                CaptionIds = 0;
+                    cost = &eq->m_SpaceCostume;
+                captionIDsCopy = 0;
             }
         }
     }
-    if (Cost == nullptr) return -2;
+    if (cost == nullptr) return -2;
 
-    System->send_comm(sender_id, target_id, Voice, *Cost, CaptionIds, text_ids, text_count,
-                      permutation_ids, duration, interrupt);
+    system->SendComm(senderID, targetID, voice, *cost, captionIDsCopy, textIDs, textCount,
+                      permutationIDs, duration, interrupt);
     return 0;
 }
 
 // SpaceObj::JettisonEquipment -- retail 0x19390. No id guard: a failed lookup returns -2.
-// IObjAffect slot 14 (jettison_cargo); 0 on success, -3 when it reports -2.
+// IObjAffect slot 14 (JettisonCargo); 0 on success, -3 when it reports -2.
 // The plain lookup, as retail: an object destroyed earlier in the same update is still found.
-SERVER_API int __cdecl JettisonEquipment(const unsigned int& obj_id,
-                                          const unsigned short& equip_id, const int& quantity) {
-    GameObject* obj = Server_LookupGameObject(obj_id);
+SERVER_API int __cdecl JettisonEquipment(const unsigned int& objID,
+                                          const unsigned short& equipID, const int& quantity) {
+    CSrvGameObject* obj = Server_LookupGameObject(objID);
     if (!obj) return -2;
-    int const Result = obj->jettison_cargo(equip_id, quantity, 0);
-    return (Result != -2) ? 0 : -3;
+    int const result = obj->JettisonCargo(equipID, quantity, 0);
+    return (result != -2) ? 0 : -3;
 }
 
 // Retail SpaceObj::Dock calls SpaceObj::ActivateEquipment, which is defined further
 // down this file; forward-declare it so the call order matches retail.
-SERVER_API EQUIPMENT_RTYPE __cdecl ActivateEquipment(const unsigned int& obj_id_ref, EQInfo* eq_info);
+SERVER_API EquipmentRtype __cdecl ActivateEquipment(const unsigned int& objIDRef, EQInfo* eqInfo);
 
 // SpaceObj::ActivateEquipment -- retail .text:06cf93f0 (ordinal 0x193f0, cdecl); switch
 // table at .text:06cf95d8. Type 0 = cruise (IObjAffect +0x50), 1 = scan cargo
 // (IObjInspect +0x120), 2 = the first cloak (FindFirst(0x1000)), 3 = every docking light
 // (CELightEquip arch +0x71). The EQUIPMENT_RTYPE names are the port's; the values
 // (-5/-2/-1/0) are retail's.
-SERVER_API EQUIPMENT_RTYPE __cdecl ActivateEquipment(const unsigned int& obj_id_ref, EQInfo* eq_info) {
-    if ((obj_id_ref & 0x3fffffff) == 0) return EQUIPMENT_RTYPE_BAD_TYPE;
-    GameObject* Obj = nullptr;
-    StarSystem* System = nullptr;
-    if (!Server_FindObject(obj_id_ref, Obj, System))                     // system out unused
+SERVER_API EquipmentRtype __cdecl ActivateEquipment(const unsigned int& objIDRef, EQInfo* eqInfo) {
+    if ((objIDRef & 0x3fffffff) == 0) return EQUIPMENT_RTYPE_BAD_TYPE;
+    CSrvGameObject* obj = nullptr;
+    CStarSystem* system = nullptr;
+    if (!Server_FindObject(objIDRef, obj, system))                     // system out unused
         return EQUIPMENT_RTYPE_INVALID;
-    if (Obj == nullptr) return EQUIPMENT_RTYPE_INVALID;
+    if (obj == nullptr) return EQUIPMENT_RTYPE_INVALID;
 
-    switch (eq_info->Type) {                                             // unsigned > 3 -> -1
+    switch (eqInfo->type) {                                             // unsigned > 3 -> -1
     case EQINFO_TYPE_CRUISE:
-        if (eq_info->Count != 1) return EQUIPMENT_RTYPE_INVALID;
-        return Obj->toggle_cruise(true, true, 0) != 0 ? EQUIPMENT_RTYPE_BAD_TYPE
+        if (eqInfo->count != 1) return EQUIPMENT_RTYPE_INVALID;
+        return obj->ToggleCruise(true, true, 0) != 0 ? EQUIPMENT_RTYPE_BAD_TYPE
                                                  : EQUIPMENT_RTYPE_OK;
     case EQINFO_TYPE_SCAN_CARGO: {
-        if (eq_info->TargetObjId == 0) return EQUIPMENT_RTYPE_INVALID;
-        GameObject* const Other = Server_LookupLiveObject(eq_info->TargetObjId);
-        if (Other == nullptr) return EQUIPMENT_RTYPE_BAD_TYPE;
-        EquipDescVector& Cargo = *reinterpret_cast<EquipDescVector*>(eq_info->CargoOut);
-        return Obj->scan_cargo(Other, Cargo) != 0 ? EQUIPMENT_RTYPE_BAD_TYPE
+        if (eqInfo->targetObjID == 0) return EQUIPMENT_RTYPE_INVALID;
+        CSrvGameObject* const other = Server_LookupLiveObject(eqInfo->targetObjID);
+        if (other == nullptr) return EQUIPMENT_RTYPE_BAD_TYPE;
+        EquipDescVector& cargo = *reinterpret_cast<EquipDescVector*>(eqInfo->cargoOut);
+        return obj->ScanCargo(other, cargo) != 0 ? EQUIPMENT_RTYPE_BAD_TYPE
                                                    : EQUIPMENT_RTYPE_OK;
     }
     case EQINFO_TYPE_CLOAK: {
-        CObject* const Raw = Obj->Object;
-        if (Raw == nullptr || !IsObjectClass(Raw, CObject::ClassEqObj))
+        CObject* const raw = obj->m_Object;
+        if (raw == nullptr || !IsObjectClass(raw, CObject::CLASS_EQ_OBJ))
             return EQUIPMENT_RTYPE_INVALID;
-        CEqObj* const Ceq = static_cast<CEqObj*>(Raw);
-        CEquip const* const Cloak = Ceq->EquipManager.FindFirst(EquipTypeCloak);
-        if (Cloak == nullptr) return EQUIPMENT_RTYPE_NOT_FOUND;
-        unsigned short const SubObjId = Cloak->Id;
-        Obj->toggle_item(&SubObjId, (unsigned char)eq_info->EquipId != 0, 0);
+        CEqObj* const ceq = static_cast<CEqObj*>(raw);
+        CEquip const* const cloak = ceq->m_EquipManager.FindFirst(EQUIP_TYPE_CLOAK);
+        if (cloak == nullptr) return EQUIPMENT_RTYPE_NOT_FOUND;
+        unsigned short const subObjID = cloak->m_ID;
+        obj->ToggleItem(&subObjID, (unsigned char)eqInfo->equipID != 0, 0);
         return EQUIPMENT_RTYPE_OK;
     }
     case EQINFO_TYPE_DOCKING_LIGHTS: {
-        CObject* const Raw = Obj->Object;
-        if (Raw == nullptr || !IsObjectClass(Raw, CObject::ClassEqObj))
+        CObject* const raw = obj->m_Object;
+        if (raw == nullptr || !IsObjectClass(raw, CObject::CLASS_EQ_OBJ))
             return EQUIPMENT_RTYPE_INVALID;
-        CEqObj* const Ceq = static_cast<CEqObj*>(Raw);
-        CEquipTraverser Walk(EquipTypeLight);
-        CEquip* Light = Ceq->EquipManager.Traverse(Walk);
-        while (Light != nullptr) {
-            if (static_cast<CELightEquip*>(Light)->LightArch()->bDockingLight) {
-                unsigned short const SubObjId = Light->Id;
-                Obj->toggle_item(&SubObjId, (unsigned char)eq_info->EquipId != 0, 0);
+        CEqObj* const ceq = static_cast<CEqObj*>(raw);
+        EquipTraverser walk(EQUIP_TYPE_LIGHT);
+        CEquip* light = ceq->m_EquipManager.Traverse(walk);
+        while (light != nullptr) {
+            if (static_cast<CELightEquip*>(light)->LightArch()->m_DockingLight) {
+                unsigned short const subObjID = light->m_ID;
+                obj->ToggleItem(&subObjID, (unsigned char)eqInfo->equipID != 0, 0);
             }
-            Light = Ceq->EquipManager.Traverse(Walk);
+            light = ceq->m_EquipManager.Traverse(walk);
         }
         return EQUIPMENT_RTYPE_OK;
     }
@@ -696,106 +696,106 @@ SERVER_API EQUIPMENT_RTYPE __cdecl ActivateEquipment(const unsigned int& obj_id_
 
 // SpaceObj::EnumerateCargo -- retail .text:06cf95f0. A lookup miss and a non-CEqObj both
 // return -2.
-SERVER_API int __cdecl EnumerateCargo(const unsigned int& obj_id, CargoEnumerator& enumerator) {
-    if ((obj_id & 0x3fffffff) == 0) return -4;
-    GameObject* const Obj = Server_LookupLiveObject(obj_id);
-    if (Obj == nullptr) return -2;
-    CObject* const Raw = Obj->Object;
-    if (Raw == nullptr || !IsObjectClass(Raw, CObject::ClassEqObj))
+SERVER_API int __cdecl EnumerateCargo(const unsigned int& objID, CCargoEnumerator& enumerator) {
+    if ((objID & 0x3fffffff) == 0) return -4;
+    CSrvGameObject* const obj = Server_LookupLiveObject(objID);
+    if (obj == nullptr) return -2;
+    CObject* const raw = obj->m_Object;
+    if (raw == nullptr || !IsObjectClass(raw, CObject::CLASS_EQ_OBJ))
         return -2;
-    CEqObj* const Ceq = static_cast<CEqObj*>(Raw);
+    CEqObj* const ceq = static_cast<CEqObj*>(raw);
 
-    // notify_cargo is the enumerator's own vtable slot 0, fed straight from the CECargo:
+    // NotifyCargo is the enumerator's own vtable slot 0, fed straight from the CECargo:
     // its archetype id (+0x0c -> +0x08), Count (+0x28) and Id (+0x08). An item whose
     // Arch2Good is 0 is skipped, and the walk never stops early (the slot returns void).
-    CEquipTraverser Walk(EquipTypeCargo);
-    CEquip* Item = Ceq->EquipManager.Traverse(Walk);
-    while (Item != nullptr) {
-        unsigned int const good_id = Arch2Good(Item->Arch->get_id());
-        if (good_id != 0) {
-            enumerator.notify_cargo(good_id, static_cast<CECargo*>(Item)->Count, Item->Id);
+    EquipTraverser walk(EQUIP_TYPE_CARGO);
+    CEquip* item = ceq->m_EquipManager.Traverse(walk);
+    while (item != nullptr) {
+        unsigned int const goodID = Arch2Good(item->m_Arch->GetID());
+        if (goodID != 0) {
+            enumerator.NotifyCargo(goodID, static_cast<CECargo*>(item)->m_Count, item->m_ID);
         }
-        Item = Ceq->EquipManager.Traverse(Walk);
+        item = ceq->m_EquipManager.Traverse(walk);
     }
     return 0;
 }
 
-// SpaceObj::GetCargoSpaceOccupied -- retail .text:06cf96d0 (0x196d0). HoldSize (+0x100)
+// SpaceObj::GetCargoSpaceOccupied -- retail .text:06cf96d0 (0x196d0). m_HoldSize (+0x100)
 // minus get_cargo_hold_remaining, unrounded, then ftol (the decompile hides the FSUBR).
 // Retail does not null-test the CShip narrowing before reading its archetype; nor does
 // the port.
-SERVER_API int __cdecl GetCargoSpaceOccupied(const unsigned int& obj_id_ref, unsigned int& out_occupied) {
-    out_occupied = 0;
-    if ((obj_id_ref & 0x3fffffff) == 0) return -4;
-    GameObject* const Obj = Server_LookupLiveObject(obj_id_ref);
-    if (Obj == nullptr) return -2;
-    CObject* const Raw = Obj->cobj();
-    CShip* const ShipObj = ObjectCast<CShip>(Raw, CObject::ClassShip);
-    Archetype::Ship const* const Arch = (Archetype::Ship const*)ShipObj->Archetype;
-    double const Remaining = ShipObj->get_cargo_hold_remaining();
-    out_occupied = (unsigned int)(long long)(Arch->HoldSize - Remaining);
+SERVER_API int __cdecl GetCargoSpaceOccupied(const unsigned int& objIDRef, unsigned int& outOccupied) {
+    outOccupied = 0;
+    if ((objIDRef & 0x3fffffff) == 0) return -4;
+    CSrvGameObject* const obj = Server_LookupLiveObject(objIDRef);
+    if (obj == nullptr) return -2;
+    CObject* const raw = obj->Cobj();
+    CShip* const shipObj = ObjectCast<CShip>(raw, CObject::CLASS_SHIP);
+    Archetype::CShipArchetype const* const arch = (Archetype::CShipArchetype const*)shipObj->m_Archetype;
+    double const remaining = shipObj->GetCargoHoldRemaining();
+    outOccupied = (unsigned int)(long long)(arch->m_HoldSize - remaining);
     return 0;
 }
 
-// SpaceObj::GetScannerRange -- ships only ((ObjectClass & 0x503) == 0x503). No scanner
+// SpaceObj::GetScannerRange -- ships only ((m_ObjectClass & 0x503) == 0x503). No scanner
 // returns -2 like a failed lookup; a destroyed scanner returns -3; outs untouched on both.
-SERVER_API int __cdecl GetScannerRange(unsigned int obj_id, int& radar_range, int& cargo_scan_range) {
-    if ((obj_id & 0x3fffffff) == 0) return -4;
-    GameObject* const Obj = Server_LookupLiveObject(obj_id);
-    if (Obj == nullptr) return -2;
-    CObject* const Raw = Obj->Object;
-    if (Raw == nullptr || !IsObjectClass(Raw, CObject::ClassShip))
+SERVER_API int __cdecl GetScannerRange(unsigned int objID, int& radarRange, int& cargoScanRange) {
+    if ((objID & 0x3fffffff) == 0) return -4;
+    CSrvGameObject* const obj = Server_LookupLiveObject(objID);
+    if (obj == nullptr) return -2;
+    CObject* const raw = obj->m_Object;
+    if (raw == nullptr || !IsObjectClass(raw, CObject::CLASS_SHIP))
         return -1;
-    CShip* const Cs = static_cast<CShip*>(Raw);
-    CEScanner const* const Scanner =
-        static_cast<CEScanner const*>(Cs->EquipManager.FindFirst(EquipTypeScanner));
-    if (Scanner == nullptr) return -2;
+    CShip* const cs = static_cast<CShip*>(raw);
+    CEScanner const* const scanner =
+        static_cast<CEScanner const*>(cs->m_EquipManager.FindFirst(EQUIP_TYPE_SCANNER));
+    if (scanner == nullptr) return -2;
     // Scanner vtable +0x08 is CEquip::IsDestroyed (Common 0x06286d10), not IsFunctioning.
-    if (Scanner->IsDestroyed()) return -3;
-    radar_range = (int)(long)Scanner->GetRadarRange();
-    cargo_scan_range = (int)(long)Scanner->GetCargoScanRange();
+    if (scanner->IsDestroyed()) return -3;
+    radarRange = (int)(long)scanner->GetRadarRange();
+    cargoScanRange = (int)(long)scanner->GetCargoScanRange();
     return 0;
 }
 
 // SpaceObj::GetAtmosphereRange -- retail 0x19800. Planets and suns only
-// ((ObjectClass & 0x303) == 0x303).
-SERVER_API int __cdecl GetAtmosphereRange(const unsigned int& obj_id, float& out_range) {
-    if ((obj_id & 0x3fffffff) == 0) return -4;
-    GameObject* const Obj = Server_LookupLiveObject(obj_id);
-    if (Obj == nullptr) return -2;
-    CObject* const Raw = Obj->Object;
-    if (Raw == nullptr || !IsObjectClass(Raw, CObject::ClassSolar)) {
-        out_range = 0.0f;
+// ((m_ObjectClass & 0x303) == 0x303).
+SERVER_API int __cdecl GetAtmosphereRange(const unsigned int& objID, float& outRange) {
+    if ((objID & 0x3fffffff) == 0) return -4;
+    CSrvGameObject* const obj = Server_LookupLiveObject(objID);
+    if (obj == nullptr) return -2;
+    CObject* const raw = obj->m_Object;
+    if (raw == nullptr || !IsObjectClass(raw, CObject::CLASS_SOLAR)) {
+        outRange = 0.0f;
         return 0;
     }
-    CSolar* const Cs = static_cast<CSolar*>(Raw);
-    float atmo = Cs->AtmosphereRange;   // CSolar+0x1ac
-    out_range = atmo;
+    CSolar* const cs = static_cast<CSolar*>(raw);
+    float atmo = cs->m_AtmosphereRange;   // CSolar+0x1ac
+    outRange = atmo;
     // A positive range is reported minus the object's radius (EngineObject+0x38).
     if (atmo > 0.0f) {
-        out_range = atmo - Cs->Radius;
+        outRange = atmo - cs->m_Radius;
     }
     return 0;
 }
 
 // SpaceObj::GetDockingTarget -- retail 0x19880 (FUN_06d00670 lookup). CEqObj only; prefers
-// DockingPointBaseId (+0x164) and falls back to DockingBaseId (+0x160).
-SERVER_API int __cdecl GetDockingTarget(const unsigned int& obj_id_ref, unsigned int& out_target) {
-    out_target = 0;
-    if ((obj_id_ref & 0x3fffffff) == 0) return -4;
-    GameObject* const Obj = Server_LookupLiveObject(obj_id_ref);
-    if (Obj == nullptr) return -2;
-    CObject* const Raw = Obj->Object;
-    if (Raw == nullptr || !IsObjectClass(Raw, CObject::ClassEqObj)) {
-        out_target = 0;
+// m_DockingPointBaseID (+0x164) and falls back to DockingBaseId (+0x160).
+SERVER_API int __cdecl GetDockingTarget(const unsigned int& objIDRef, unsigned int& outTarget) {
+    outTarget = 0;
+    if ((objIDRef & 0x3fffffff) == 0) return -4;
+    CSrvGameObject* const obj = Server_LookupLiveObject(objIDRef);
+    if (obj == nullptr) return -2;
+    CObject* const raw = obj->m_Object;
+    if (raw == nullptr || !IsObjectClass(raw, CObject::CLASS_EQ_OBJ)) {
+        outTarget = 0;
         return 0;
     }
-    CEqObj* const Ceq = static_cast<CEqObj*>(Raw);
-    unsigned int secondary = Ceq->DockingPointBaseId;
+    CEqObj* const ceq = static_cast<CEqObj*>(raw);
+    unsigned int secondary = ceq->m_DockingPointBaseID;
     if ((secondary & 0x3fffffff) != 0) {
-        out_target = secondary;
+        outTarget = secondary;
     } else {
-        out_target = Ceq->DockingBaseId;
+        outTarget = ceq->m_DockingBaseID;
     }
     return 0;
 }
@@ -804,88 +804,88 @@ SERVER_API int __cdecl GetDockingTarget(const unsigned int& obj_id_ref, unsigned
 // -4. The archetype (+0x88) is not null-tested. Retail's null-begin and index tests on the
 // docking-sphere vector collapse to one size test. Name is the sphere's hardpoint string
 // (+0x04), Value its type (+0x0c).
-SERVER_API int __cdecl GetTerminalInfo(const unsigned int& obj_id_ref, int index, TerminalInfo& out_info) {
-    if ((obj_id_ref & 0x3fffffff) == 0) return -2;
-    GameObject* const Obj = Server_LookupLiveObject(obj_id_ref);
-    if (Obj == nullptr) return -2;
-    CObject* const Cobj = Obj->Object;
-    if (Cobj == nullptr || !IsObjectClass(Cobj, CObject::ClassEqObj)) return -2;
-    Archetype::EqObj const* const Arch =
-        static_cast<Archetype::EqObj const*>(Cobj->Archetype);
-    if ((unsigned int)index >= Arch->DockingSpheres.size()) return -3;
-    Archetype::EqObj::DockingSphere const& Sphere = Arch->DockingSpheres[index];
-    safe_strcpy(out_info.Name, 0x20, Sphere.HardpointName.c_str());
-    out_info.Value = Sphere.Type;
+SERVER_API int __cdecl GetTerminalInfo(const unsigned int& objIDRef, int index, TerminalInfo& outInfo) {
+    if ((objIDRef & 0x3fffffff) == 0) return -2;
+    CSrvGameObject* const obj = Server_LookupLiveObject(objIDRef);
+    if (obj == nullptr) return -2;
+    CObject* const cobj = obj->m_Object;
+    if (cobj == nullptr || !IsObjectClass(cobj, CObject::CLASS_EQ_OBJ)) return -2;
+    Archetype::CEqObjArchetype const* const arch =
+        static_cast<Archetype::CEqObjArchetype const*>(cobj->m_Archetype);
+    if ((unsigned int)index >= arch->m_DockingSpheres.size()) return -3;
+    Archetype::CEqObjArchetype::DockingSphere const& sphere = arch->m_DockingSpheres[index];
+    SafeStrcpy(outInfo.name, 0x20, sphere.hardpointName.c_str());
+    outInfo.value = sphere.type;
     return 0;
 }
 
-// SpaceObj::GetGoodID -- retail 0x199a0. Loot only ((ObjectClass & 0x803) == 0x803); the
+// SpaceObj::GetGoodID -- retail 0x199a0. Loot only ((m_ObjectClass & 0x803) == 0x803); the
 // good comes from CLoot::ContentsArch (CObject+0xec), not null-tested. A zero id returns -2.
-SERVER_API int __cdecl GetGoodID(const unsigned int& obj_id_ref, unsigned int& out_good_id) {
-    if ((obj_id_ref & 0x3fffffff) == 0) return -2;
-    GameObject* const Obj = Server_LookupLiveObject(obj_id_ref);
-    if (Obj == nullptr) return -2;
-    CObject* const Raw = Obj->Object;
-    if (Raw == nullptr || !IsObjectClass(Raw, CObject::ClassLoot))
+SERVER_API int __cdecl GetGoodID(const unsigned int& objIDRef, unsigned int& outGoodID) {
+    if ((objIDRef & 0x3fffffff) == 0) return -2;
+    CSrvGameObject* const obj = Server_LookupLiveObject(objIDRef);
+    if (obj == nullptr) return -2;
+    CObject* const raw = obj->m_Object;
+    if (raw == nullptr || !IsObjectClass(raw, CObject::CLASS_LOOT))
         return -1;
-    CLoot* const Cl = static_cast<CLoot*>(Raw);
-    out_good_id = Arch2Good(Cl->ContentsArch->get_id());
+    CLoot* const cl = static_cast<CLoot*>(raw);
+    outGoodID = Arch2Good(cl->m_ContentsArch->GetID());
     return 0;
 }
 
 // SpaceObj::GetArchetypeID -- Good2Arch with no entry guard; the out-param is written on
 // failure too.
-SERVER_API int __cdecl GetArchetypeID(const unsigned int& good_id, unsigned int& out_arch_id) {
-    unsigned int arch = Good2Arch(good_id);
-    out_arch_id = arch;
+SERVER_API int __cdecl GetArchetypeID(const unsigned int& goodID, unsigned int& outArchID) {
+    unsigned int arch = Good2Arch(goodID);
+    outArchID = arch;
     return (arch != 0) ? 0 : -2;
 }
 
-// SpaceObj::GetJumpTarget -- retail 0x19a40. Solars only ((ObjectClass & 0x303) == 0x303)
-// whose TypeBits (+0xe0) lie within 0xc40 (jump gate/hole).
-SERVER_API int __cdecl GetJumpTarget(const unsigned int& obj_id_ref, unsigned int& out_target1, unsigned int& out_target2) {
-    if ((obj_id_ref & 0x3fffffff) == 0) return -4;
-    GameObject* const Obj = Server_LookupLiveObject(obj_id_ref);
-    if (Obj == nullptr) return -2;
-    CObject* const Raw = Obj->Object;
-    if (Raw == nullptr || !IsObjectClass(Raw, CObject::ClassSolar))
+// SpaceObj::GetJumpTarget -- retail 0x19a40. Solars only ((m_ObjectClass & 0x303) == 0x303)
+// whose m_TypeBits (+0xe0) lie within 0xc40 (jump gate/hole).
+SERVER_API int __cdecl GetJumpTarget(const unsigned int& objIDRef, unsigned int& outTarget1, unsigned int& outTarget2) {
+    if ((objIDRef & 0x3fffffff) == 0) return -4;
+    CSrvGameObject* const obj = Server_LookupLiveObject(objIDRef);
+    if (obj == nullptr) return -2;
+    CObject* const raw = obj->m_Object;
+    if (raw == nullptr || !IsObjectClass(raw, CObject::CLASS_SOLAR))
         return -1;
-    CSolar* const Cs = static_cast<CSolar*>(Raw);
-    unsigned int otype = Cs->get_type();
+    CSolar* const cs = static_cast<CSolar*>(raw);
+    unsigned int otype = cs->GetType();
     if ((otype & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) != otype) return -1;
-    out_target1 = Cs->DestSystem;    // CSolar+0x1b4
-    out_target2 = Cs->DestGate.Id;   // CSolar+0x1b8 (ID_String)
+    outTarget1 = cs->m_DestSystem;    // CSolar+0x1b4
+    outTarget2 = cs->m_DestGate.m_ID;   // CSolar+0x1b8 (ID_String)
     return 0;
 }
 
 // SpaceObj::Activate -- retail .text:06cf9ac0 (cdecl). Deactivating an object whose type
 // has 0x400 set is a no-op returning 0. The owner system is used without a null test.
-SERVER_API int __cdecl Activate(const unsigned int& obj_id, bool activate, int param) {
-    if ((obj_id & 0x3fffffff) == 0) return -4;
-    GameObject* Obj = nullptr;
-    StarSystem* Owner = nullptr;
-    if (!Server_FindLiveObject(obj_id, Obj, Owner)) return -2;
-    unsigned int Flags;
-    Obj->get_type(Flags);
-    if (!activate && (Flags & OBJ_AIRLOCK_GATE) != 0) return 0;
-    return Owner->activate_object(Obj, activate, (unsigned int)param) ? 0 : -3; // FUN_06d0d8a0
+SERVER_API int __cdecl Activate(const unsigned int& objID, bool activate, int param) {
+    if ((objID & 0x3fffffff) == 0) return -4;
+    CSrvGameObject* obj = nullptr;
+    CStarSystem* owner = nullptr;
+    if (!Server_FindLiveObject(objID, obj, owner)) return -2;
+    unsigned int flags;
+    obj->GetType(flags);
+    if (!activate && (flags & OBJ_AIRLOCK_GATE) != 0) return 0;
+    return owner->ActivateObject(obj, activate, (unsigned int)param) ? 0 : -3; // FUN_06d0d8a0
 }
 
 // SpaceObj::RequestSpaceScript -- retail 0x19b40. One 0x118-byte
 // ServerRequestSpaceScriptInfo (rpc_iclient_args.h) handed to
 // IClient::SendServerRequestSpaceScript (+0xf8) for client_id (Content's Act_CallThorn
 // passes the mission's player id). Neither the client interface nor the name is tested.
-SERVER_API int __cdecl RequestSpaceScript(const unsigned int& obj_id_ref, const Vector& pos,
-                                          const int& camera_mode, unsigned int client_id, const char* script_name) {
-    if ((obj_id_ref & 0x3fffffff) == 0) return -4;
-    ServerRequestSpaceScriptInfo Payload;
-    Payload.objectID = obj_id_ref;
-    memcpy(&Payload.posXBits, &pos.x, sizeof(float));
-    memcpy(&Payload.posYBits, &pos.y, sizeof(float));
-    memcpy(&Payload.posZBits, &pos.z, sizeof(float));
-    Payload.cameraMode = (unsigned int)camera_mode;
-    safe_strcpy(Payload.name, (int)REQUEST_SPACE_SCRIPT_NAME_SIZE, script_name);
-    g_pClientInterface->SendServerRequestSpaceScript(client_id, Payload);
+SERVER_API int __cdecl RequestSpaceScript(const unsigned int& objIDRef, const Vector& pos,
+                                          const int& cameraMode, unsigned int clientID, const char* scriptName) {
+    if ((objIDRef & 0x3fffffff) == 0) return -4;
+    ServerRequestSpaceScriptInfo payload;
+    payload.objectID = objIDRef;
+    memcpy(&payload.posXBits, &pos.x, sizeof(float));
+    memcpy(&payload.posYBits, &pos.y, sizeof(float));
+    memcpy(&payload.posZBits, &pos.z, sizeof(float));
+    payload.cameraMode = (unsigned int)cameraMode;
+    SafeStrcpy(payload.name, (int)REQUEST_SPACE_SCRIPT_NAME_SIZE, scriptName);
+    g_ClientInterface->SendServerRequestSpaceScript(clientID, payload);
     return 0;
 }
 
@@ -896,216 +896,216 @@ SERVER_API int __cdecl RequestSpaceScript(const unsigned int& obj_id_ref, const 
 // (distance - object radius) - clearance <= 0. After 10 collisions R doubles and the
 // outer pass repeats. An invalid selection_type returns the current result (-4 on the
 // first pass). x87 arithmetic is reproduced in double (53-bit precision control).
-SERVER_API int __cdecl GetEmptyPos(const unsigned int& system_id_ref, const Transform& base_transform,
-                                   const float& start_radius, const float& clearance,
-                                   const PosSelectionType& selection_type, Vector& out_pos) {
-    int Result = -4;
-    if (!(start_radius >= 0.0f)) return Result;
-    if (!(clearance >= 0.0f)) return Result;
-    float Radius = start_radius;
-    unsigned int Ids[0x400];
-    bool bEmpty = false;
+SERVER_API int __cdecl GetEmptyPos(const unsigned int& systemIDRef, const Transform& baseTransform,
+                                   const float& startRadius, const float& clearance,
+                                   const PosSelectionType& selectionType, Vector& outPos) {
+    int result = -4;
+    if (!(startRadius >= 0.0f)) return result;
+    if (!(clearance >= 0.0f)) return result;
+    float radius = startRadius;
+    unsigned int ids[0x400];
+    bool empty = false;
     do {
-        unsigned int Count = 0;
-        StarSystem* System = SysDB_LookupSystem(system_id_ref);
-        if (System != nullptr)
-            Count = System->scan_objects(Ids, 0x400, &base_transform.Translation, Radius,
+        unsigned int count = 0;
+        CStarSystem* system = SysDB_LookupSystem(systemIDRef);
+        if (system != nullptr)
+            count = system->ScanObjects(ids, 0x400, &baseTransform.translation, radius,
                                          0xffffffff);
-        if (Count == 0) {
-            float const NoRadius = -1.0f;                                // .rdata:06d66b14
-            Count = 0;
-            System = SysDB_LookupSystem(system_id_ref);
-            if (System != nullptr)
-                Count = System->scan_objects(Ids, 0x400, &base_transform.Translation,
-                                             NoRadius, OBJ_PLANET);
+        if (count == 0) {
+            float const noRadius = -1.0f;                                // .rdata:06d66b14
+            count = 0;
+            system = SysDB_LookupSystem(systemIDRef);
+            if (system != nullptr)
+                count = system->ScanObjects(ids, 0x400, &baseTransform.translation,
+                                             noRadius, OBJ_PLANET);
         }
-        int Attempts = 0;
+        int attempts = 0;
         for (;;) {
-            unsigned int const Selection = (unsigned int)selection_type;
-            if (Selection > POS_SEL_3D_VOLUME) return Result;
-            Vector Offset;
-            double const Step = 3.0517578125e-05;                        // .rdata:06d656b8 (float 2^-15)
-            double const TwoPi = 6.2831854820251465;                     // .rdata:06d66b80
-            if (Selection == POS_SEL_3D_VOLUME) {
-                double const U1 = (double)rand() * Step;
-                double const U2 = (double)rand() * Step;
-                Offset.x = (float)((double)rand() * Step *
-                                              (double)Radius);
-                Offset.y = (float)((double)Radius * U2);
-                Offset.z = (float)((double)Radius * U1);
+            unsigned int const selection = (unsigned int)selectionType;
+            if (selection > POS_SEL_3D_VOLUME) return result;
+            Vector offset;
+            double const step = 3.0517578125e-05;                        // .rdata:06d656b8 (float 2^-15)
+            double const twoPi = 6.2831854820251465;                     // .rdata:06d66b80
+            if (selection == POS_SEL_3D_VOLUME) {
+                double const u1 = (double)rand() * step;
+                double const u2 = (double)rand() * step;
+                offset.x = (float)((double)rand() * step *
+                                              (double)radius);
+                offset.y = (float)((double)radius * u2);
+                offset.z = (float)((double)radius * u1);
             } else {
-                double const Angle = (double)rand() * Step * TwoPi;
-                float const C = (float)(std::cos(Angle) * (double)Radius);
-                float const S = (float)(std::sin(Angle) * (double)Radius);
-                if (Selection == POS_SEL_XY_PLANE) {
-                    Offset = {C, S, 0.0f};
-                } else if (Selection == POS_SEL_YZ_PLANE) {
-                    Offset = {0.0f, C, S};
+                double const angle = (double)rand() * step * twoPi;
+                float const c = (float)(std::cos(angle) * (double)radius);
+                float const s = (float)(std::sin(angle) * (double)radius);
+                if (selection == POS_SEL_XY_PLANE) {
+                    offset = {c, s, 0.0f};
+                } else if (selection == POS_SEL_YZ_PLANE) {
+                    offset = {0.0f, c, s};
                 } else {
-                    Offset = {C, 0.0f, S};
+                    offset = {c, 0.0f, s};
                 }
             }
 
-            Vector Candidate;
-            Server_MathEngine()->TransformXform(Candidate, base_transform, Offset);
-            out_pos = Candidate;
+            Vector candidate;
+            Server_MathEngine()->TransformXform(candidate, baseTransform, offset);
+            outPos = candidate;
 
-            bEmpty = true;
-            Result = 0;
-            bool bCollided = false;
-            for (unsigned int Index = 0; Index < Count; ++Index) {
-                unsigned int const Id = Ids[Index];
-                unsigned int Bits = 0;
-                if ((Id & 0x3fffffff) != 0) {
-                    GameObject* const Probe = Server_LookupLiveObject(Id);
-                    if (Probe != nullptr) {
-                        CObject* const Raw = Probe->Object;
-                        if (Raw != nullptr && IsObjectClass(Raw, CObject::ClassSimple))
-                            Bits = static_cast<CSimple*>(Raw)->TypeBits;
+            empty = true;
+            result = 0;
+            bool collided = false;
+            for (unsigned int index = 0; index < count; ++index) {
+                unsigned int const id = ids[index];
+                unsigned int bits = 0;
+                if ((id & 0x3fffffff) != 0) {
+                    CSrvGameObject* const probe = Server_LookupLiveObject(id);
+                    if (probe != nullptr) {
+                        CObject* const raw = probe->m_Object;
+                        if (raw != nullptr && IsObjectClass(raw, CObject::CLASS_SIMPLE))
+                            bits = static_cast<CSimple*>(raw)->m_TypeBits;
                     }
                 }
-                float OtherRadius = 0.0f;
-                Vector Other;
-                Other = {0.0f, 0.0f, 0.0f};
-                if ((Id & 0x3fffffff) != 0) {
-                    GameObject* const Obj = Server_LookupLiveObject(Id);
-                    if (Obj != nullptr) {
-                        if ((Bits & OBJ_PLANET) != 0) {
-                            Other = Obj->get_position();
-                            Obj->get_atmosphere_range(OtherRadius);
+                float otherRadius = 0.0f;
+                Vector other;
+                other = {0.0f, 0.0f, 0.0f};
+                if ((id & 0x3fffffff) != 0) {
+                    CSrvGameObject* const obj = Server_LookupLiveObject(id);
+                    if (obj != nullptr) {
+                        if ((bits & OBJ_PLANET) != 0) {
+                            other = obj->GetPosition();
+                            obj->GetAtmosphereRange(otherRadius);
                         } else {
-                            Obj->get_physical_radius(OtherRadius, Other);
+                            obj->GetPhysicalRadius(otherRadius, other);
                         }
                     }
                 }
-                double const Dx = (double)out_pos.x - Other.x;
-                double const Dy = (double)out_pos.y - Other.y;
-                double const Dz = (double)out_pos.z - Other.z;
-                double const Dist = std::sqrt((Dz * Dz + Dy * Dy) + Dx * Dx); // retail's sum order
-                double const Gap = (Dist - (double)OtherRadius)
+                double const dx = (double)outPos.x - other.x;
+                double const dy = (double)outPos.y - other.y;
+                double const dz = (double)outPos.z - other.z;
+                double const dist = std::sqrt((dz * dz + dy * dy) + dx * dx); // retail's sum order
+                double const gap = (dist - (double)otherRadius)
                                    - (double)clearance;
-                if (Gap <= 0.0) {
-                    bCollided = true;
+                if (gap <= 0.0) {
+                    collided = true;
                     break;
                 }
             }
-            if (!bCollided)
+            if (!collided)
                 break;
-            ++Attempts;
-            bEmpty = false;
-            Result = -1;
-            if (Attempts >= 10)
+            ++attempts;
+            empty = false;
+            result = -1;
+            if (attempts >= 10)
                 break;
         }
-        Radius = (float)((double)Radius + (double)Radius);
-    } while (!bEmpty);
-    return Result;
+        radius = (float)((double)radius + (double)radius);
+    } while (!empty);
+    return result;
 }
 
 // SpaceObj::IsPosEmpty -- retail .text:06cfa060 (ordinal 0x1a060, cdecl). Any hit in the
 // radius scan means not empty. Otherwise a second scan (radius -1.0f, mode 2) tests each
 // live object's atmosphere range against the distance. An unknown system returns -1 with
 // out_empty true. x87 arithmetic is reproduced in double (53-bit precision control).
-SERVER_API int __cdecl IsPosEmpty(const unsigned int& system_id_ref, const Vector& pos,
-                                  const float& radius, bool& out_empty) {
-    out_empty = true;
-    float SearchRadius = radius;
-    int Result = -1;
-    bool bHit = false;
-    unsigned int Count2 = 0;
-    StarSystem* System = SysDB_LookupSystem(system_id_ref);
-    if (System == nullptr) {
-        out_empty = true;
-        return Result;
+SERVER_API int __cdecl IsPosEmpty(const unsigned int& systemIDRef, const Vector& pos,
+                                  const float& radius, bool& outEmpty) {
+    outEmpty = true;
+    float searchRadius = radius;
+    int result = -1;
+    bool hit = false;
+    unsigned int count2 = 0;
+    CStarSystem* system = SysDB_LookupSystem(systemIDRef);
+    if (system == nullptr) {
+        outEmpty = true;
+        return result;
     }
-    unsigned int Ids[0x400];
-    unsigned int const Count1 =
-        System->scan_objects(Ids, 0x400, &pos, SearchRadius, 0xffffffff); // FUN_06d0bcd0
-    if (Count1 == 0) {
-        SearchRadius = -1.0f;                                            // .rdata:06d66b14
-        System = SysDB_LookupSystem(system_id_ref);                      // looked up again
-        if (System != nullptr) {
-            Count2 = System->scan_objects(Ids, 0x400, &pos, SearchRadius, OBJ_PLANET);
-            for (unsigned int Index = 0; Index < Count2; ++Index) {
-                Vector Other;
-                Other = {0.0f, 0.0f, 0.0f};
-                float OtherRadius = 0.0f;
-                unsigned int const Id = Ids[Index];
-                if ((Id & 0x3fffffff) != 0) {
-                    GameObject* const Obj = Server_LookupLiveObject(Id);
-                    if (Obj != nullptr) {
-                        Other = Obj->get_position();
-                        Obj->get_atmosphere_range(OtherRadius);          // return ignored
+    unsigned int ids[0x400];
+    unsigned int const count1 =
+        system->ScanObjects(ids, 0x400, &pos, searchRadius, 0xffffffff); // FUN_06d0bcd0
+    if (count1 == 0) {
+        searchRadius = -1.0f;                                            // .rdata:06d66b14
+        system = SysDB_LookupSystem(systemIDRef);                      // looked up again
+        if (system != nullptr) {
+            count2 = system->ScanObjects(ids, 0x400, &pos, searchRadius, OBJ_PLANET);
+            for (unsigned int index = 0; index < count2; ++index) {
+                Vector other;
+                other = {0.0f, 0.0f, 0.0f};
+                float otherRadius = 0.0f;
+                unsigned int const id = ids[index];
+                if ((id & 0x3fffffff) != 0) {
+                    CSrvGameObject* const obj = Server_LookupLiveObject(id);
+                    if (obj != nullptr) {
+                        other = obj->GetPosition();
+                        obj->GetAtmosphereRange(otherRadius);          // return ignored
                     }
                 }
-                double const Dx = (double)pos.x - Other.x;
-                double const Dy = (double)pos.y - Other.y;
-                double const Dz = (double)pos.z - Other.z;
-                double const Dist = std::sqrt((Dz * Dz + Dy * Dy) + Dx * Dx);
-                double const Gap = Dist - (double)OtherRadius;
-                if (Gap <= 0.0) {
-                    bHit = true;
+                double const dx = (double)pos.x - other.x;
+                double const dy = (double)pos.y - other.y;
+                double const dz = (double)pos.z - other.z;
+                double const dist = std::sqrt((dz * dz + dy * dy) + dx * dx);
+                double const gap = dist - (double)otherRadius;
+                if (gap <= 0.0) {
+                    hit = true;
                     break;
                 }
             }
         }
     }
-    Result = 0;
-    if (Count1 != 0 || (Count2 != 0 && bHit)) {
-        out_empty = false;
-        return Result;
+    result = 0;
+    if (count1 != 0 || (count2 != 0 && hit)) {
+        outEmpty = false;
+        return result;
     }
-    out_empty = true;
-    return Result;
+    outEmpty = true;
+    return result;
 }
 
 // The PhySys::CreateParms that JumpIn, Relocate and Launch each build inline before a
 // system transfer. Deviation: retail leaves Name[1..7] and Pad27 unwritten; the port
 // zeroes the whole block first.
-static void SpaceObj_InitTransferParms(PhySys::CreateParms& Parms)
+static void SpaceObj_InitTransferParms(PhySys::CreateParms& parms)
 {
-    memset(&Parms, 0, sizeof(Parms));
-    Parms.Mass = 1.0f;
-    Parms.LinearDamping = PhySys::DEFAULT_LINEAR_DAMPING;
-    Parms.AngularDamping.x = PhySys::DEFAULT_ANGULAR_DAMPING.x;
-    Parms.AngularDamping.y = PhySys::DEFAULT_ANGULAR_DAMPING.y;
-    Parms.AngularDamping.z = PhySys::DEFAULT_ANGULAR_DAMPING.z;
-    Parms.SystemId = 0;
-    Parms.Type = 2;
-    Parms.bPhysicalUnmoveable = 0;
-    Parms.bEnableCollisions = 1;
-    Parms.Name[0] = 0;
-    Parms.bHasInertia = 0;
-    Parms.Inertia = {0.0f, 0.0f, 0.0f};
+    memset(&parms, 0, sizeof(parms));
+    parms.mass = 1.0f;
+    parms.linearDamping = PhySys::g_DefaultLinearDamping;
+    parms.angularDamping.x = PhySys::g_DefaultAngularDamping.x;
+    parms.angularDamping.y = PhySys::g_DefaultAngularDamping.y;
+    parms.angularDamping.z = PhySys::g_DefaultAngularDamping.z;
+    parms.systemID = 0;
+    parms.type = 2;
+    parms.physicalUnmoveable = 0;
+    parms.enableCollisions = 1;
+    parms.name[0] = 0;
+    parms.hasInertia = 0;
+    parms.inertia = {0.0f, 0.0f, 0.0f};
 }
 
 // SpaceObj::JumpIn -- retail .text:06cfa220 (ordinal 0x1a220, cdecl). The arrival location
 // comes from gate vtable +0x250 (Solar::ChooseSystemArrivalLocation), called on whatever
 // the gate object is. An in-transit ship goes through Server_TakeInTransit (FUN_06d00380).
-SERVER_API int __cdecl JumpIn(const unsigned int& ship_id, const unsigned int& gate_id) {
-    if ((ship_id & 0x3fffffff) == 0) return -4;
-    GameObject* ShipObj = nullptr;
-    StarSystem* ShipSystem = nullptr;
-    if (!Server_FindLiveObject(ship_id, ShipObj, ShipSystem))
+SERVER_API int __cdecl JumpIn(const unsigned int& shipID, const unsigned int& gateID) {
+    if ((shipID & 0x3fffffff) == 0) return -4;
+    CSrvGameObject* shipObj = nullptr;
+    CStarSystem* shipSystem = nullptr;
+    if (!Server_FindLiveObject(shipID, shipObj, shipSystem))
         return -2;
-    GameObject* GateObj = nullptr;
-    StarSystem* GateSystem = nullptr;
-    if (!Server_FindLiveObject(gate_id, GateObj, GateSystem))
+    CSrvGameObject* gateObj = nullptr;
+    CStarSystem* gateSystem = nullptr;
+    if (!Server_FindLiveObject(gateID, gateObj, gateSystem))
         return -3;
 
-    PhySys::CreateParms Parms;
-    SpaceObj_InitTransferParms(Parms);
-    if (ShipSystem == nullptr)
-        Server_TakeInTransit(ShipObj, Parms);
-    else if (GateSystem != ShipSystem)
-        ShipSystem->remove_ship(ShipObj, &Parms);
+    PhySys::CreateParms parms;
+    SpaceObj_InitTransferParms(parms);
+    if (shipSystem == nullptr)
+        Server_TakeInTransit(shipObj, parms);
+    else if (gateSystem != shipSystem)
+        shipSystem->RemoveShip(shipObj, &parms);
 
-    Vector Pos;
-    Matrix Orient;
-    static_cast<Solar*>(GateObj)->ChooseSystemArrivalLocation(ShipObj, Pos, Orient);
-    if (GateSystem != ShipSystem)
-        GateSystem->add_ship(ShipObj, &Parms, Pos, Orient);
-    GateSystem->arrive_ship(ShipObj, GateObj, Pos, Orient);             // FUN_06d0cc00
+    Vector pos;
+    Matrix orient;
+    static_cast<CSrvSolar*>(gateObj)->ChooseSystemArrivalLocation(shipObj, pos, orient);
+    if (gateSystem != shipSystem)
+        gateSystem->AddShip(shipObj, &parms, pos, orient);
+    gateSystem->ArriveShip(shipObj, gateObj, pos, orient);             // FUN_06d0cc00
     return 0;
 }
 
@@ -1114,84 +1114,84 @@ SERVER_API int __cdecl JumpIn(const unsigned int& ship_id, const unsigned int& g
 // system the raw CObject (CBase::Object under the (& 1) test, not null-tested after) is
 // beamed via vtable +0x7c. Otherwise it is added to the target system and a CShip gets
 // set_control_exclusion(0). Always returns 0 past the lookup.
-SERVER_API int __cdecl Relocate(const unsigned int& obj_id, const unsigned int& system_id,
+SERVER_API int __cdecl Relocate(const unsigned int& objID, const unsigned int& systemID,
                                  const Vector& pos, const Matrix& orient) {
-    if ((obj_id & 0x3fffffff) == 0) return -4;
-    GameObject* Obj = nullptr;
-    StarSystem* OwnSystem = nullptr;
-    if (!Server_FindLiveObject(obj_id, Obj, OwnSystem))
+    if ((objID & 0x3fffffff) == 0) return -4;
+    CSrvGameObject* obj = nullptr;
+    CStarSystem* ownSystem = nullptr;
+    if (!Server_FindLiveObject(objID, obj, ownSystem))
         return -2;
 
-    StarSystem* TargetSystem = nullptr;
-    if ((system_id & 0x3fffffff) != 0)
-        TargetSystem = SysDB_LookupSystem(system_id);
+    CStarSystem* targetSystem = nullptr;
+    if ((systemID & 0x3fffffff) != 0)
+        targetSystem = SysDB_LookupSystem(systemID);
 
-    PhySys::CreateParms Parms;
-    SpaceObj_InitTransferParms(Parms);
-    if (OwnSystem == nullptr)
-        Server_TakeInTransit(Obj, Parms);
-    else if (TargetSystem != OwnSystem)
-        OwnSystem->remove_ship(Obj, &Parms);
+    PhySys::CreateParms parms;
+    SpaceObj_InitTransferParms(parms);
+    if (ownSystem == nullptr)
+        Server_TakeInTransit(obj, parms);
+    else if (targetSystem != ownSystem)
+        ownSystem->RemoveShip(obj, &parms);
 
-    if (TargetSystem == nullptr) {
-        Server_PushInTransit(Obj, Parms);
+    if (targetSystem == nullptr) {
+        Server_PushInTransit(obj, parms);
         return 0;
     }
-    if (TargetSystem == OwnSystem) {
-        CObject* Raw = Obj->Object;
-        if (Raw != nullptr && !IsObjectClass(Raw, CObject::ClassObject))
-            Raw = nullptr;
-        Raw->beam_object(pos, orient, false);
+    if (targetSystem == ownSystem) {
+        CObject* raw = obj->m_Object;
+        if (raw != nullptr && !IsObjectClass(raw, CObject::CLASS_OBJECT))
+            raw = nullptr;
+        raw->BeamObject(pos, orient, false);
         return 0;
     }
-    TargetSystem->add_ship(Obj, &Parms, pos, orient);
-    CObject* const ShipRaw = Obj->Object;
-    if (ShipRaw != nullptr && IsObjectClass(ShipRaw, CObject::ClassShip))
-        static_cast<CShip*>(ShipRaw)->set_control_exclusion(0);
+    targetSystem->AddShip(obj, &parms, pos, orient);
+    CObject* const shipRaw = obj->m_Object;
+    if (shipRaw != nullptr && IsObjectClass(shipRaw, CObject::CLASS_SHIP))
+        static_cast<CShip*>(shipRaw)->SetControlExclusion(0);
     return 0;
 }
 
 // SpaceObj::Launch -- retail .text:06cfa520 (ordinal 0x1a520, cdecl). Neither cast is
 // tested. Across systems the ship is moved to the dock's system at the origin with an
 // identity orientation before StarSystem::launch (FUN_06d0cee0).
-SERVER_API int __cdecl Launch(const unsigned int& launch_obj_id, const unsigned int& dock_obj_id,
-                               int launch_type) {
-    if ((launch_obj_id & 0x3fffffff) == 0) return -4;
-    GameObject* LaunchObj = nullptr;
-    StarSystem* LaunchSystem = nullptr;
-    if (!Server_FindLiveObject(launch_obj_id, LaunchObj, LaunchSystem))
+SERVER_API int __cdecl Launch(const unsigned int& launchObjID, const unsigned int& dockObjID,
+                               int launchType) {
+    if ((launchObjID & 0x3fffffff) == 0) return -4;
+    CSrvGameObject* launchObj = nullptr;
+    CStarSystem* launchSystem = nullptr;
+    if (!Server_FindLiveObject(launchObjID, launchObj, launchSystem))
         return -2;
-    GameObject* DockObj = nullptr;
-    StarSystem* DockSystem = nullptr;
-    if (!Server_FindLiveObject(dock_obj_id, DockObj, DockSystem))
+    CSrvGameObject* dockObj = nullptr;
+    CStarSystem* dockSystem = nullptr;
+    if (!Server_FindLiveObject(dockObjID, dockObj, dockSystem))
         return -3;
 
-    ::EqObj* const DockEq = dynamic_cast< ::EqObj*>(DockObj);
-    ::Ship* const ShipRw = dynamic_cast< ::Ship*>(LaunchObj);
+    ::CSrvEqObj* const dockEq = dynamic_cast< ::CSrvEqObj*>(dockObj);
+    ::CSrvShip* const shipRw = dynamic_cast< ::CSrvShip*>(launchObj);
 
-    if (DockSystem != LaunchSystem) {
-        PhySys::CreateParms Parms;
-        SpaceObj_InitTransferParms(Parms);
-        LaunchSystem->remove_ship(ShipRw, &Parms);                       // FUN_06d0d000
-        Vector Pos;
-        Pos = {0.0f, 0.0f, 0.0f};
-        Matrix const Orient(1.0f, 0.0f, 0.0f,
+    if (dockSystem != launchSystem) {
+        PhySys::CreateParms parms;
+        SpaceObj_InitTransferParms(parms);
+        launchSystem->RemoveShip(shipRw, &parms);                       // FUN_06d0d000
+        Vector pos;
+        pos = {0.0f, 0.0f, 0.0f};
+        Matrix const orient(1.0f, 0.0f, 0.0f,
                             0.0f, 1.0f, 0.0f,
                             0.0f, 0.0f, 1.0f);
-        DockSystem->add_ship(ShipRw, &Parms, Pos, Orient);               // FUN_06d0d100
+        dockSystem->AddShip(shipRw, &parms, pos, orient);               // FUN_06d0d100
     }
-    DockSystem->launch(ShipRw, DockEq, launch_type);
+    dockSystem->Launch(shipRw, dockEq, launchType);
     return 0;
 }
 
 // SpaceObj::DockRequest -- retail 0x1a6b0. No mask check, and a failed lookup returns 0
 // (not -4/-2); otherwise a tail call into IObjAffect slot 23 (+0x5c of the second vtable).
-SERVER_API int __cdecl DockRequest(const unsigned int& obj_id, const unsigned int& target_id) {
-    GameObject* Obj = Server_LookupLiveObject(obj_id);
-    if (!Obj) return 0;
+SERVER_API int __cdecl DockRequest(const unsigned int& objID, const unsigned int& targetID) {
+    CSrvGameObject* obj = Server_LookupLiveObject(objID);
+    if (!obj) return 0;
     // The third argument is the address of four zero bytes.
-    static unsigned const ZeroSecondId = 0;   // .rdata:06d66b04
-    return Obj->request_event(kRequestEventDock, &target_id, &ZeroSecondId, 1, nullptr);
+    static unsigned const zeroSecondID = 0;   // .rdata:06d66b04
+    return obj->RequestEvent(REQUEST_EVENT_DOCK, &targetID, &zeroSecondID, 1, nullptr);
 }
 
 // SpaceObj::Dock -- retail .text:06cfa6e0 (ordinal 0x1a6e0, cdecl). Neither the Ship nor
@@ -1200,61 +1200,61 @@ SERVER_API int __cdecl DockRequest(const unsigned int& obj_id, const unsigned in
 // event 5 (handled by LAB_062d3f90) while the target resolves. dequeue's bool is ignored.
 // Deviation: retail writes only EQInfo's dword at +0 and byte at +4; the port zeroes the
 // rest.
-SERVER_API int __cdecl Dock(const unsigned int& ship_id, const unsigned int& target_id,
-                             int dock_port, DOCK_HOST_RESPONSE dock_host_response) {
-    if ((ship_id & 0x3fffffff) == 0) return -4;
-    int Result = -2;
-    GameObject* const Obj = Server_LookupLiveObject(ship_id);
-    if (Obj != nullptr) {
-        ::Ship* const ShipRw = dynamic_cast< ::Ship*>(Obj);
-        if (ShipRw->bDockInUse != 0) {                                   // Ship byte +0x98
-            ShipRw->request_returned(0, (int)dock_host_response, dock_port);
-            Result = 0;
+SERVER_API int __cdecl Dock(const unsigned int& shipID, const unsigned int& targetID,
+                             int dockPort, DockHostResponse dockHostResponse) {
+    if ((shipID & 0x3fffffff) == 0) return -4;
+    int result = -2;
+    CSrvGameObject* const obj = Server_LookupLiveObject(shipID);
+    if (obj != nullptr) {
+        ::CSrvShip* const shipRw = dynamic_cast< ::CSrvShip*>(obj);
+        if (shipRw->m_DockInUse != 0) {                                   // Ship byte +0x98
+            shipRw->RequestReturned(0, (int)dockHostResponse, dockPort);
+            result = 0;
         }
 
-        EQInfo DockEquip;
-        memset(&DockEquip, 0, sizeof(DockEquip));
-        DockEquip.Type = EQINFO_TYPE_DOCKING_LIGHTS;
-        DockEquip.EquipId = (dock_host_response == DOCK_HOST_RESPONSE_PROCEED || dock_host_response == DOCK_HOST_RESPONSE_BUSY) ? 1 : 0; // a byte in retail
-        ActivateEquipment(ship_id, &DockEquip);                          // result ignored
+        EQInfo dockEquip;
+        memset(&dockEquip, 0, sizeof(dockEquip));
+        dockEquip.type = EQINFO_TYPE_DOCKING_LIGHTS;
+        dockEquip.equipID = (dockHostResponse == DOCK_HOST_RESPONSE_PROCEED || dockHostResponse == DOCK_HOST_RESPONSE_BUSY) ? 1 : 0; // a byte in retail
+        ActivateEquipment(shipID, &dockEquip);                          // result ignored
 
-        if (dock_host_response == DOCK_HOST_RESPONSE_BUSY) return Result;
+        if (dockHostResponse == DOCK_HOST_RESPONSE_BUSY) return result;
 
-        CObject* const Raw = Obj->Object;
-        if (Raw != nullptr && IsObjectClass(Raw, CObject::ClassShip)) {
-            CShip* const Cship = static_cast<CShip*>(Raw);
-            for (std::vector<FObjRWWatcher>::const_iterator Entry = Cship->FollowFollowers.begin();
-                 Entry != Cship->FollowFollowers.end(); ++Entry) {
-                IObjRW* const Follower = Entry->get();
-                if (Follower == nullptr) continue;
-                IBehaviorManager* const Manager = GetBehaviorManager(Follower);
-                if (Manager == nullptr) continue;
-                GameObject* const Target = Server_LookupLiveObject(target_id);
-                if (Target == nullptr) continue;
+        CObject* const raw = obj->m_Object;
+        if (raw != nullptr && IsObjectClass(raw, CObject::CLASS_SHIP)) {
+            CShip* const cship = static_cast<CShip*>(raw);
+            for (std::vector<ObjRWWatcher>::const_iterator entry = cship->m_FollowFollowers.begin();
+                 entry != cship->m_FollowFollowers.end(); ++entry) {
+                IObjRW* const follower = entry->Get();
+                if (follower == nullptr) continue;
+                IBehaviorManager* const manager = GetBehaviorManager(follower);
+                if (manager == nullptr) continue;
+                CSrvGameObject* const target = Server_LookupLiveObject(targetID);
+                if (target == nullptr) continue;
 
                 // LAB_062d3f90's case 5 reads [+0] / [+4] & 0x120 / [+8] / byte [+0xc].
-                FBehaviorDockRequestEvent Block;
-                memset(&Block, 0, sizeof(Block));
-                Block.ShipId = ship_id;
-                Block.TargetId = target_id;
-                Target->get_type(Block.TargetType);
-                Block.bHasPort = (dock_port != -1) ? 1 : 0;
-                FBehaviorManagerEvent Event;
-                Event.Type = FBehaviorManagerEvent::kEventDockRequest;
-                Event.Data = &Block;
-                Manager->OnEvent(&Event);
+                BehaviorDockRequestEvent block;
+                memset(&block, 0, sizeof(block));
+                block.shipID = shipID;
+                block.targetID = targetID;
+                target->GetType(block.targetType);
+                block.hasPort = (dockPort != -1) ? 1 : 0;
+                BehaviorManagerEvent event;
+                event.type = BehaviorManagerEvent::EVENT_DOCK_REQUEST;
+                event.data = &block;
+                manager->OnEvent(&event);
             }
         }
     }
-    if (dock_host_response == DOCK_HOST_RESPONSE_BUSY) return Result;
+    if (dockHostResponse == DOCK_HOST_RESPONSE_BUSY) return result;
 
-    GameObject* const Host = Server_LookupLiveObject(target_id);
-    if (Host == nullptr) return -3;
-    ::EqObj* const HostEq = dynamic_cast< ::EqObj*>(Host);
-    if (dock_port >= 0)
-        HostEq->queue_dock_request(dock_port, ship_id);                  // FUN_06ce7880
+    CSrvGameObject* const host = Server_LookupLiveObject(targetID);
+    if (host == nullptr) return -3;
+    ::CSrvEqObj* const hostEq = dynamic_cast< ::CSrvEqObj*>(host);
+    if (dockPort >= 0)
+        hostEq->QueueDockRequest(dockPort, shipID);                  // FUN_06ce7880
     else
-        HostEq->dequeue_dock_request(dock_port, ship_id);                // FUN_06ce78d0
+        hostEq->DequeueDockRequest(dockPort, shipID);                // FUN_06ce78d0
     return 0;
 }
 
@@ -1263,130 +1263,130 @@ SERVER_API int __cdecl Dock(const unsigned int& ship_id, const unsigned int& tar
 // result is ignored. The owning system is not null-tested on either call (null for an
 // in-transit host; retail dereferences it the same way). The docking-sphere index is
 // unchecked; types 3/4/5 (moor_small/medium/large) are moors, everything else lands.
-SERVER_API int __cdecl InstantDock(const unsigned int& ship_id, const unsigned int& target_id,
-                                    int dock_port) {
-    if ((ship_id & 0x3fffffff) == 0 || (target_id & 0x3fffffff) == 0) return -4;
-    GameObject* const Obj = Server_LookupLiveObject(ship_id);
-    if (Obj == nullptr) return -2;
+SERVER_API int __cdecl InstantDock(const unsigned int& shipID, const unsigned int& targetID,
+                                    int dockPort) {
+    if ((shipID & 0x3fffffff) == 0 || (targetID & 0x3fffffff) == 0) return -4;
+    CSrvGameObject* const obj = Server_LookupLiveObject(shipID);
+    if (obj == nullptr) return -2;
 
-    ::Ship* const ShipRw = dynamic_cast< ::Ship*>(Obj);
-    GameObject* Host = nullptr;
-    StarSystem* Owner = nullptr;
-    Server_FindLiveObject(target_id, Host, Owner);
-    ::EqObj* const HostEq = dynamic_cast< ::EqObj*>(Host);
-    if (HostEq == nullptr) return -2;
+    ::CSrvShip* const shipRw = dynamic_cast< ::CSrvShip*>(obj);
+    CSrvGameObject* host = nullptr;
+    CStarSystem* owner = nullptr;
+    Server_FindLiveObject(targetID, host, owner);
+    ::CSrvEqObj* const hostEq = dynamic_cast< ::CSrvEqObj*>(host);
+    if (hostEq == nullptr) return -2;
 
-    unsigned int const Flags = HostEq->get_type_bits();
-    if (Flags == (Flags & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE))) {
-        Owner->complete_dock(ShipRw, HostEq);                            // FUN_06d0c970
+    unsigned int const flags = hostEq->GetTypeBits();
+    if (flags == (flags & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE))) {
+        owner->CompleteDock(shipRw, hostEq);                            // FUN_06d0c970
         return -2;
     }
 
-    CEqObj* const HostCeq = HostEq->ceqobj();
-    Archetype::EqObj const* const Arch =
-        static_cast<Archetype::EqObj const*>(HostCeq->Archetype);
-    unsigned int const Kind = Arch->DockingSpheres[dock_port].Type;
-    bool const bLand = !(Kind == TERM_MOOR_SMALL || Kind == TERM_MOOR_MEDIUM || Kind == TERM_MOOR_LARGE);
-    Owner->queue_dock(ShipRw, HostEq, &HostCeq->DockingPointBaseId, &bLand); // FUN_06d0d370
+    CEqObj* const hostCeq = hostEq->Ceqobj();
+    Archetype::CEqObjArchetype const* const arch =
+        static_cast<Archetype::CEqObjArchetype const*>(hostCeq->m_Archetype);
+    unsigned int const kind = arch->m_DockingSpheres[dockPort].type;
+    bool const land = !(kind == TERM_MOOR_SMALL || kind == TERM_MOOR_MEDIUM || kind == TERM_MOOR_LARGE);
+    owner->QueueDock(shipRw, hostEq, &hostCeq->m_DockingPointBaseID, &land); // FUN_06d0d370
     return -2;
 }
 
 // SpaceObj::FormationResponse -- retail .text:06cfa9f0 (cdecl). The Ship cast is not
-// tested. request_returned is FUN_06d01e80.
-SERVER_API int __cdecl FormationResponse(const unsigned int& obj_id, FORMATION_RTYPE response_type) {
-    if ((obj_id & 0x3fffffff) == 0) return -4;
-    GameObject* const Obj = Server_LookupLiveObject(obj_id);
-    if (Obj == nullptr) return -2;
-    ::Ship* const ShipRw = dynamic_cast< ::Ship*>(Obj);
-    ShipRw->request_returned(1, (int)response_type, 0);
+// tested. RequestReturned is FUN_06d01e80.
+SERVER_API int __cdecl FormationResponse(const unsigned int& objID, FormationRtype responseType) {
+    if ((objID & 0x3fffffff) == 0) return -4;
+    CSrvGameObject* const obj = Server_LookupLiveObject(objID);
+    if (obj == nullptr) return -2;
+    ::CSrvShip* const shipRw = dynamic_cast< ::CSrvShip*>(obj);
+    shipRw->RequestReturned(1, (int)responseType, 0);
     return 0;
 }
 
 // SpaceObj::LaneResponse -- retail .text:06cfaa50 (cdecl). FormationResponse with
 // request type 2.
-SERVER_API int __cdecl LaneResponse(const unsigned int& obj_id, int lane_param) {
-    if ((obj_id & 0x3fffffff) == 0) return -4;
-    GameObject* const Obj = Server_LookupLiveObject(obj_id);
-    if (Obj == nullptr) return -2;
-    ::Ship* const ShipRw = dynamic_cast< ::Ship*>(Obj);
-    ShipRw->request_returned(2, lane_param, 0);
+SERVER_API int __cdecl LaneResponse(const unsigned int& objID, int laneParam) {
+    if ((objID & 0x3fffffff) == 0) return -4;
+    CSrvGameObject* const obj = Server_LookupLiveObject(objID);
+    if (obj == nullptr) return -2;
+    ::CSrvShip* const shipRw = dynamic_cast< ::CSrvShip*>(obj);
+    shipRw->RequestReturned(2, laneParam, 0);
     return 0;
 }
 
 // SpaceObj::GetRelativeHealth -- retail .text:06cfaab0 (FUN_06d00670 lookup), IObjInspect slot 16
 // (+0x40). Retail tests the id against 0 unmasked.
-SERVER_API int __cdecl GetRelativeHealth(const unsigned int& obj_id_ref, float& out_ratio) {
-    out_ratio = 0.0f;
-    if (obj_id_ref == 0) return -4;
-    GameObject* obj = Server_LookupLiveObject(obj_id_ref);
+SERVER_API int __cdecl GetRelativeHealth(const unsigned int& objIDRef, float& outRatio) {
+    outRatio = 0.0f;
+    if (objIDRef == 0) return -4;
+    CSrvGameObject* obj = Server_LookupLiveObject(objIDRef);
     if (!obj) return -2;
-    obj->get_status(out_ratio);
+    obj->GetStatus(outRatio);
     return 0;
 }
 
 // SpaceObj::SetRelativeHealth -- retail .text:06cfaaf0 (cdecl). The range tests reject
 // NaN as well (unordered compares). The id test is unmasked. vtable +0x1ac.
-SERVER_API int __cdecl SetRelativeHealth(const unsigned int& obj_id_ref, float ratio) {
+SERVER_API int __cdecl SetRelativeHealth(const unsigned int& objIDRef, float ratio) {
     if (!(ratio >= 0.0f)) return -4;
     if (!(ratio <= 1.0f)) return -4;
-    if (obj_id_ref == 0) return -4;
-    GameObject* const Obj = Server_LookupLiveObject(obj_id_ref);
-    if (Obj == nullptr) return -2;
-    Obj->set_relative_health(ratio);
+    if (objIDRef == 0) return -4;
+    CSrvGameObject* const obj = Server_LookupLiveObject(objIDRef);
+    if (obj == nullptr) return -2;
+    obj->SetRelativeHealth(ratio);
     return 0;
 }
 
 // SpaceObj::GetHealth -- retail .text:06cfab50 (FUN_06d00670 lookup). One IObjInspect slot 15
 // (+0x3c) call fills both outs.
-SERVER_API int __cdecl GetHealth(const unsigned int& obj_id_ref, float& out_current, float& out_max) {
-    out_current = 0.0f; out_max = 0.0f;
-    if ((obj_id_ref & 0x3fffffff) == 0) return -4;
-    GameObject* obj = Server_LookupLiveObject(obj_id_ref);
+SERVER_API int __cdecl GetHealth(const unsigned int& objIDRef, float& outCurrent, float& outMax) {
+    outCurrent = 0.0f; outMax = 0.0f;
+    if ((objIDRef & 0x3fffffff) == 0) return -4;
+    CSrvGameObject* obj = Server_LookupLiveObject(objIDRef);
     if (!obj) return -2;
-    obj->get_status(out_current, out_max);
+    obj->GetStatus(outCurrent, outMax);
     return 0;
 }
 
 // SpaceObj::GetShieldHealth -- retail 0x1abb0 (FUN_06d00670 lookup). One IObjInspect
 // slot 17 (+0x44) call fills all three outs.
-SERVER_API int __cdecl GetShieldHealth(const unsigned int& obj_id_ref, float& out_current,
-                                        float& out_max, bool& out_active) {
-    if ((obj_id_ref & 0x3fffffff) == 0) return -4;
-    GameObject* obj = Server_LookupLiveObject(obj_id_ref);
+SERVER_API int __cdecl GetShieldHealth(const unsigned int& objIDRef, float& outCurrent,
+                                        float& outMax, bool& outActive) {
+    if ((objIDRef & 0x3fffffff) == 0) return -4;
+    CSrvGameObject* obj = Server_LookupLiveObject(objIDRef);
     if (!obj) return -2;
-    obj->get_shield_status(out_current, out_max, out_active);
+    obj->GetShieldStatus(outCurrent, outMax, outActive);
     return 0;
 }
 
 // SpaceObj::GetTradelaneNextAndPrev -- retail 0x1ac00 (FUN_06d00670 lookup). Solars only
-// ((ObjectClass & 0x303) == 0x303).
-SERVER_API int __cdecl GetTradelaneNextAndPrev(const unsigned int& obj_id_ref,
-                                                unsigned int& out_next, unsigned int& out_prev) {
+// ((m_ObjectClass & 0x303) == 0x303).
+SERVER_API int __cdecl GetTradelaneNextAndPrev(const unsigned int& objIDRef,
+                                                unsigned int& outNext, unsigned int& outPrev) {
 
-    if ((obj_id_ref & 0x3fffffff) == 0) return -4;
-    GameObject* const Obj = Server_LookupLiveObject(obj_id_ref);
-    if (Obj == nullptr) return -2;
-    CObject* const Raw = Obj->Object;
-    if (Raw == nullptr || !IsObjectClass(Raw, CObject::ClassSolar))
+    if ((objIDRef & 0x3fffffff) == 0) return -4;
+    CSrvGameObject* const obj = Server_LookupLiveObject(objIDRef);
+    if (obj == nullptr) return -2;
+    CObject* const raw = obj->m_Object;
+    if (raw == nullptr || !IsObjectClass(raw, CObject::CLASS_SOLAR))
         return -1;
-    CSolar* const Cs = static_cast<CSolar*>(Raw);
-    out_next = Cs->NextRing;   // CSolar+0x1dc
-    out_prev = Cs->PrevRing;   // CSolar+0x1d8
+    CSolar* const cs = static_cast<CSolar*>(raw);
+    outNext = cs->m_NextRing;   // CSolar+0x1dc
+    outPrev = cs->m_PrevRing;   // CSolar+0x1d8
     return 0;
 }
 
 // SpaceObj::LightFuse -- retail .text:06cfac70 (cdecl). The id test is unmasked.
-// light_fuse is EqObj's vtable +0x1e4, called on the looked-up wrapper without
+// LightFuse is EqObj's vtable +0x1e4, called on the looked-up wrapper without
 // re-narrowing.
-SERVER_API int __cdecl LightFuse(const unsigned int& obj_id_ref, const char* fuse_name, float delay) {
-    if (obj_id_ref == 0) return -4;
-    GameObject* const Obj = Server_LookupLiveObject(obj_id_ref);
-    if (Obj == nullptr) return -2;
-    ID_String FuseId;
-    FuseId.Id = CreateID(fuse_name);
-    bool const bLit = static_cast< ::EqObj*>(Obj)->light_fuse(0, FuseId, SUBOBJ_ID_NONE,
+SERVER_API int __cdecl LightFuse(const unsigned int& objIDRef, const char* fuseName, float delay) {
+    if (objIDRef == 0) return -4;
+    CSrvGameObject* const obj = Server_LookupLiveObject(objIDRef);
+    if (obj == nullptr) return -2;
+    IDString fuseID;
+    fuseID.m_ID = CreateID(fuseName);
+    bool const lit = static_cast< ::CSrvEqObj*>(obj)->LightFuse(0, fuseID, SUBOBJ_ID_NONE,
                                                               delay, -1.0f);
-    return bLit ? 0 : -4;
+    return lit ? 0 : -4;
 }
 
 } // namespace SpaceObj

@@ -1,7 +1,7 @@
 // Implementation of the "Please wait while the server shuts down..." dialog: polls the app's
 // worker thread with a timer and closes when it has finished.
 //
-// The class is declared in ShutdownDlg.h.
+// The class is declared in m_ShutdownDlg.h.
 //
 // Retail: FLServer.exe, class CShutdownDlg.
 
@@ -12,20 +12,20 @@
 namespace
 {
 	// SetTimer id used by OnInitDialog and tested by OnTimer.
-	const UINT_PTR ShutdownPollTimerId = 0x3001;
+	const UINT_PTR SHUTDOWN_POLL_TIMER_ID = 0x3001;
 }
 
 // .text:00415e40
-CShutdownDlg::CShutdownDlg(CWnd* Parent)
-	: CDialog(IDD, Parent)
-	, WaitThread(WaitStartupThread)
+CShutdownDlg::CShutdownDlg(CWnd* parent)
+	: CDialog(IDD, parent)
+	, m_WaitThread(WAIT_STARTUP_THREAD)
 {
 }
 
 // .text:00415ea0 — empty in retail.
-void CShutdownDlg::DoDataExchange(CDataExchange* DX)
+void CShutdownDlg::DoDataExchange(CDataExchange* dx)
 {
-	CDialog::DoDataExchange(DX);
+	CDialog::DoDataExchange(dx);
 }
 
 // Message map .rdata:0041e5d8.
@@ -38,47 +38,47 @@ END_MESSAGE_MAP()
 BOOL CShutdownDlg::OnInitDialog()
 {
 	CDialog::OnInitDialog();
-	::SetTimer(m_hWnd, ShutdownPollTimerId, 1000, nullptr);
+	::SetTimer(m_hWnd, SHUTDOWN_POLL_TIMER_ID, 1000, nullptr);
 
-	RECT MainRect;
-	RECT DlgRect;
-	::GetWindowRect(GApp->m_pMainWnd->m_hWnd, &MainRect);
-	::GetWindowRect(m_hWnd, &DlgRect);
-	const int Y = (MainRect.top + MainRect.bottom - (DlgRect.bottom - DlgRect.top)) / 2;
-	const int X = (MainRect.left + MainRect.right - (DlgRect.right - DlgRect.left)) / 2;
-	SetWindowPos(nullptr, X, Y, 0, 0, SWP_NOSIZE | SWP_NOZORDER);
+	RECT mainRect;
+	RECT dlgRect;
+	::GetWindowRect(g_App->m_pMainWnd->m_hWnd, &mainRect);
+	::GetWindowRect(m_hWnd, &dlgRect);
+	const int y = (mainRect.top + mainRect.bottom - (dlgRect.bottom - dlgRect.top)) / 2;
+	const int x = (mainRect.left + mainRect.right - (dlgRect.right - dlgRect.left)) / 2;
+	SetWindowPos(nullptr, x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER);
 	return TRUE;
 }
 
 // .text:00415f80 — swallows WM_TCARD.
-void CShutdownDlg::OnTCard(UINT Action, DWORD ActionData)
+void CShutdownDlg::OnTCard(UINT action, DWORD actionData)
 {
 }
 
 // .text:00415f90
-void CShutdownDlg::OnTimer(UINT_PTR IDEvent)
+void CShutdownDlg::OnTimer(UINT_PTR idEvent)
 {
-	if (IDEvent != ShutdownPollTimerId)
+	if (idEvent != SHUTDOWN_POLL_TIMER_ID)
 	{
 		Default(); // CWnd::OnTimer inline
 		return;
 	}
 
-	bool bDone;
-	if (WaitThread == WaitStartupThread)
+	bool done;
+	if (m_WaitThread == WAIT_STARTUP_THREAD)
 	{
-		bDone = GApp->PollStartupThread();
+		done = g_App->PollStartupThread();
 	}
-	else if (WaitThread == WaitShutdownThread)
+	else if (m_WaitThread == WAIT_SHUTDOWN_THREAD)
 	{
-		bDone = GApp->PollShutdownThread();
+		done = g_App->PollShutdownThread();
 	}
 	else
 	{
 		return;
 	}
 
-	if (bDone)
+	if (done)
 	{
 		EndDialog(0);
 	}

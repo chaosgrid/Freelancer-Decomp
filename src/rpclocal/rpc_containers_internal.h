@@ -27,7 +27,7 @@ static void RPCContainerInitRecord(RPCEquipWireRecord* record) {
 
 // 06d94230 -- the decoder's own splice into rec+0x26c (untested new(0x10)). Returns the node:
 // both decoders splice it in BEFORE reading the fields they then write into it.
-static RPCCollisionGroupNode* RPCCollisionGroupListPushBack(CRPCCollisionGroupList* list,
+static RPCCollisionGroupNode* RPCCollisionGroupListPushBack(RPCCollisionGroupList* list,
                                                              unsigned int Field_0x00,
                                                              unsigned int Field_0x04) {
     list->Init();

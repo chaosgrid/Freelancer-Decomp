@@ -7,273 +7,273 @@
 #include "Space/client_land_action.h"
 
 #include "Space/client_gameobj.h"
-#include "common_archetype.h"   // Archetype::EqObj::bDockingCamera
+#include "common_archetype.h"   // Archetype::EqObj::m_DockingCamera
 #include "common_cobject.h"     // CEqObj, CShip
-#include "Space/Effects/jump_effect.h"        // FJumpShipEffect (the Ship's +0x188)
+#include "Space/Effects/jump_effect.h"        // JumpShipEffect (the Ship's +0x188)
 #include "Space/space_app.h"        // SetPendingLandBase (FUN_00548ef0)
 #include "Space/player_behavior.h"    // GetPlayerObjRW (FUN_0054baf0)
 
 #include <cmath>
 #include <cstring>
 
-static_assert(sizeof(Action_Land) == 0x50, "Action_Land is IAction::operator new(0x50)");
-static_assert(sizeof(Action_JumpOut) == 0x64, "Action_JumpOut is IAction::operator new(0x64)");
+static_assert(sizeof(CAction_Land) == 0x50, "CAction_Land is IAction::operator new(0x50)");
+static_assert(sizeof(CAction_JumpOut) == 0x64, "CAction_JumpOut is IAction::operator new(0x64)");
 
 namespace
 {
     // DAT_00678b68 -- ship.cpp's 3DMathEngine, acquired on first use at every site.
-    I3DMathEngine* G_ShipMath = nullptr;
+    CI3DMathEngine* g_ShipMath = nullptr;
 
-    I3DMathEngine* ShipMath()
+    CI3DMathEngine* ShipMath()
     {
-        if (G_ShipMath == nullptr)
-            G_ShipMath = Acquire3DMathEngine();
-        return G_ShipMath;
+        if (g_ShipMath == nullptr)
+            g_ShipMath = Acquire3DMathEngine();
+        return g_ShipMath;
     }
 
     // DAT_005c75dc: the eased fraction's cap.
-    constexpr float kJumpOutMaxFraction = 1.0f;
+    constexpr float JUMP_OUT_MAX_FRACTION = 1.0f;
 
     // DAT_005dfb34: the landing run's length in seconds (the Ship's land request hands the same
     // constant to the docking camera).
-    constexpr float kLandSeconds = 3.0f;
+    constexpr float LAND_SECONDS = 3.0f;
     // DAT_005d440c: the speed gained per second of the run.
-    constexpr float kLandAcceleration = 50.0f;
+    constexpr float LAND_ACCELERATION = 50.0f;
     // DAT_005ca230: the speed cap.
-    constexpr float kLandMaxSpeed = 100.0f;
+    constexpr float LAND_MAX_SPEED = 100.0f;
 }
 
-I3DMathEngine* GetShipMathEngine()
+CI3DMathEngine* GetShipMathEngine()
 {
     return ShipMath();
 }
 
-Action_Land::Action_Land(FClientShipGameobj* InShip, CEqObj* Dock)
+CAction_Land::CAction_Land(CClientShipGameobj* inShip, CEqObj* dock)
 {
     // FUN_00542b70. With no Ship nothing else is written.
-    Elapsed = 0.0f;
-    Gameobj = InShip;
-    if (Gameobj == nullptr)
+    m_Elapsed = 0.0f;
+    m_Gameobj = inShip;
+    if (m_Gameobj == nullptr)
         return;
 
     // None of the calls below tests the narrowed CShip.
-    CObject* const Object = Gameobj->Object;
-    CShip* Ship = nullptr;
-    if (Object != nullptr && IsObjectClass(Object, CObject::ClassShip))
-        Ship = static_cast<CShip*>(Object);
+    CObject* const object = m_Gameobj->m_Object;
+    CShip* ship = nullptr;
+    if (object != nullptr && IsObjectClass(object, CObject::CLASS_SHIP))
+        ship = static_cast<CShip*>(object);
 
     // Control exclusion 7 -- with a set_control_exclusion(0) first when 7 is already excluded.
-    PhySys::Controller::Register(this, Ship);
-    Ship->enable_collisions_r(false);
-    if (Ship->is_control_excluded(7))
-        Ship->set_control_exclusion(0);
-    Ship->set_control_exclusion(7);
+    PhySys::CController::Register(this, ship);
+    ship->EnableCollisionsR(false);
+    if (ship->IsControlExcluded(7))
+        ship->SetControlExclusion(0);
+    ship->SetControlExclusion(7);
 
     // Launch point 0: the position is dropped, the orientation kept.
-    BaseId = Dock->DockingPointBaseId;
-    Vector LaunchPos;
-    Dock->launch_pos(LaunchPos, Orient, 0);
+    m_BaseID = dock->m_DockingPointBaseID;
+    Vector launchPos;
+    dock->LaunchPos(launchPos, m_Orient, 0);
 
     // Columns 0 and 2 negated -- the launch orientation turned half way round its Y axis,
     // facing into the dock.
-    Orient.E[0][0] = -Orient.E[0][0];
-    Orient.E[1][0] = -Orient.E[1][0];
-    Orient.E[2][0] = -Orient.E[2][0];
-    Orient.E[0][2] = -Orient.E[0][2];
-    Orient.E[1][2] = -Orient.E[1][2];
-    Orient.E[2][2] = -Orient.E[2][2];
+    m_Orient.e[0][0] = -m_Orient.e[0][0];
+    m_Orient.e[1][0] = -m_Orient.e[1][0];
+    m_Orient.e[2][0] = -m_Orient.e[2][0];
+    m_Orient.e[0][2] = -m_Orient.e[0][2];
+    m_Orient.e[1][2] = -m_Orient.e[1][2];
+    m_Orient.e[2][2] = -m_Orient.e[2][2];
 
-    Vector const Velocity = Gameobj->get_velocity();
-    Speed = std::sqrt(Velocity.x * Velocity.x + Velocity.y * Velocity.y + Velocity.z * Velocity.z);
+    Vector const velocity = m_Gameobj->GetVelocity();
+    m_Speed = std::sqrt(velocity.x * velocity.x + velocity.y * velocity.y + velocity.z * velocity.z);
 
-    bNoDockingCamera = !Dock->eqobjarch()->bDockingCamera;
+    m_NoDockingCamera = !dock->Eqobjarch()->m_DockingCamera;
 
-    Ship->set_throttle(0.0f);
+    ship->SetThrottle(0.0f);
 }
 
-Action_Land::~Action_Land()
+CAction_Land::~CAction_Land()
 {
     // FUN_00542d40: the compiler's own sequence for this class.
 }
 
-char const* Action_Land::get_id() const
+char const* CAction_Land::GetID() const
 {
     // LAB_00542d10
     return "Land";
 }
 
-bool Action_Land::update(float Dt)
+bool CAction_Land::Update(float dt)
 {
     // LAB_00542da0. The clock advances even with no Ship.
-    Elapsed += Dt;
-    if (Gameobj == nullptr)
+    m_Elapsed += dt;
+    if (m_Gameobj == nullptr)
         return true;
 
     // Without a docking camera the landing ends at once; with one it waits for the run (below
     // 3 or unordered keeps waiting).
-    if (!bNoDockingCamera && !(Elapsed >= kLandSeconds))
+    if (!m_NoDockingCamera && !(m_Elapsed >= LAND_SECONDS))
         return true;
 
     // The player's Ship asks the space frame for the base (FUN_00548ef0); any other Ship is
     // removed. The action stays on the list either way.
-    if (static_cast<IObjRW*>(Gameobj) == GetPlayerObjRW())
-        SetPendingLandBase(&BaseId);
+    if (static_cast<IObjRW*>(m_Gameobj) == GetPlayerObjRW())
+        SetPendingLandBase(&m_BaseID);
     else
-        Gameobj->MarkForRemoval(true);
+        m_Gameobj->MarkForRemoval(true);
     return true;
 }
 
-void Action_Land::do_simulation_controller(IVP_Event_Sim* EventSim, IVP_U_Vector<IVP_Core>* CoreList)
+void CAction_Land::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IVP_Core>* coreList)
 {
     // LAB_00542e10; CoreList is never read.
-    (void)CoreList;
-    if (Gameobj == nullptr)
+    (void)coreList;
+    if (m_Gameobj == nullptr)
         return;
 
     // Fetched before the tests.
-    CObject* const Object = const_cast<CObject*>(Gameobj->cobject());
+    CObject* const object = const_cast<CObject*>(m_Gameobj->Cobject());
 
     // Only a docking-camera landing, and only during the run (unordered stops).
-    if (bNoDockingCamera)
+    if (m_NoDockingCamera)
         return;
-    if (!(Elapsed < kLandSeconds))
+    if (!(m_Elapsed < LAND_SECONDS))
         return;
 
-    float RunSpeed = Elapsed * kLandAcceleration + Speed;
-    if (RunSpeed > kLandMaxSpeed)
-        RunSpeed = kLandMaxSpeed;
+    float runSpeed = m_Elapsed * LAND_ACCELERATION + m_Speed;
+    if (runSpeed > LAND_MAX_SPEED)
+        runSpeed = LAND_MAX_SPEED;
 
     // Along the negated column 2 of the dock-facing orientation.
-    float const Dt = EventSim->delta_time;
-    float const StepX = (-Orient.E[0][2] * RunSpeed) * Dt;
-    float const StepY = (-Orient.E[1][2] * RunSpeed) * Dt;
-    float const StepZ = (RunSpeed * -Orient.E[2][2]) * Dt;
+    float const dt = eventSim->delta_time;
+    float const stepX = (-m_Orient.e[0][2] * runSpeed) * dt;
+    float const stepY = (-m_Orient.e[1][2] * runSpeed) * dt;
+    float const stepZ = (runSpeed * -m_Orient.e[2][2]) * dt;
 
     // Beamed with its own orientation, not attached.
-    Vector const& Position = Gameobj->get_position();
-    Vector NewPosition;
-    NewPosition.z = StepZ + Position.z;
-    NewPosition.y = StepY + Position.y;
-    NewPosition.x = StepX + Position.x;
-    Object->beam_object(NewPosition, Object->Orientation, false);
+    Vector const& position = m_Gameobj->GetPosition();
+    Vector newPosition;
+    newPosition.z = stepZ + position.z;
+    newPosition.y = stepY + position.y;
+    newPosition.x = stepX + position.x;
+    object->BeamObject(newPosition, object->m_Orientation, false);
 }
 
-Action_JumpOut::Action_JumpOut(FClientShipGameobj* InShip, float InDuration, unsigned InGateType)
+CAction_JumpOut::CAction_JumpOut(CClientShipGameobj* inShip, float inDuration, unsigned inGateType)
 {
     // FUN_00542f10
-    Ship = InShip;
-    bDone = false;
-    Elapsed = 0.0f;
-    Duration = InDuration;
-    GateType = InGateType;
+    m_Ship = inShip;
+    m_Done = false;
+    m_Elapsed = 0.0f;
+    m_Duration = inDuration;
+    m_GateType = inGateType;
 
     // Only a ship whose object has all of class 0x103; otherwise the rest of the object stays
     // unwritten, as retail leaves it.
-    if (Ship == nullptr)
+    if (m_Ship == nullptr)
         return;
-    CObject* const Object = Ship->GetObject();
-    if (Object == nullptr || !IsObjectClass(Object, CObject::ClassEqObj))
+    CObject* const object = m_Ship->GetObject();
+    if (object == nullptr || !IsObjectClass(object, CObject::CLASS_EQ_OBJ))
         return;
 
-    Object->enable_collisions_r(false);
-    static_cast<IObjAffect*>(Ship)->set_throttle(1.0f);
-    Vector ZeroAxis;
-    ZeroAxis = {0.0f, 0.0f, 0.0f};
-    static_cast<IObjAffect*>(Ship)->set_axis_throttle(ZeroAxis);
+    object->EnableCollisionsR(false);
+    static_cast<IObjAffect*>(m_Ship)->SetThrottle(1.0f);
+    Vector zeroAxis;
+    zeroAxis = {0.0f, 0.0f, 0.0f};
+    static_cast<IObjAffect*>(m_Ship)->SetAxisThrottle(zeroAxis);
 
     // get_orientation is ICF-folded with get_transform: the pointer is the whole Transform.
     // With a jump effect the end frame is its gate hardpoint frame (+0xa8) instead.
-    Transform StartXform;
-    Transform EndXform;
-    Transform const& ShipXform =
-        reinterpret_cast<Transform const&>(Ship->get_orientation());
-    StartXform = ShipXform;
-    EndXform = ShipXform;
-    FJumpShipEffect* const Effect = Ship->JumpEffect;
-    if (Effect != nullptr)
-        EndXform = Effect->GateHardpointFrame;
+    Transform startXform;
+    Transform endXform;
+    Transform const& shipXform =
+        reinterpret_cast<Transform const&>(m_Ship->GetOrientation());
+    startXform = shipXform;
+    endXform = shipXform;
+    JumpShipEffect* const effect = m_Ship->m_JumpEffect;
+    if (effect != nullptr)
+        endXform = effect->m_GateHardpointFrame;
 
     // Retail converts the start frame a second time into a local nothing reads.
-    ShipMath()->MatrixToQuaternion(StartRotation,
-                                   StartXform.Rotation);
-    ShipMath()->MatrixToQuaternion(EndRotation,
-                                   EndXform.Rotation);
-    Quaternion Unused;
-    ShipMath()->MatrixToQuaternion(Unused, StartXform.Rotation);
+    ShipMath()->MatrixToQuaternion(m_StartRotation,
+                                   startXform.rotation);
+    ShipMath()->MatrixToQuaternion(m_EndRotation,
+                                   endXform.rotation);
+    Quaternion unused;
+    ShipMath()->MatrixToQuaternion(unused, startXform.rotation);
 
-    StartPosition = StartXform.Translation;
-    EndPosition = EndXform.Translation;
+    m_StartPosition = startXform.translation;
+    m_EndPosition = endXform.translation;
 
-    PhySys::Controller::Register(this, Object);
+    PhySys::CController::Register(this, object);
 }
 
-Action_JumpOut::~Action_JumpOut()
+CAction_JumpOut::~CAction_JumpOut()
 {
     // FUN_00543130: the compiler's own sequence for this class.
 }
 
-char const* Action_JumpOut::get_id() const
+char const* CAction_JumpOut::GetID() const
 {
     // LAB_00543100
     return "JumpOut";
 }
 
-bool Action_JumpOut::update(float Dt)
+bool CAction_JumpOut::Update(float dt)
 {
     // FUN_00543190: the action stays until the controller has marked it done (re-read after
     // the wakeup).
-    (void)Dt;
-    if (!bDone)
-        PhySys::Controller::wakeup();
-    return !bDone;
+    (void)dt;
+    if (!m_Done)
+        PhySys::CController::Wakeup();
+    return !m_Done;
 }
 
-void Action_JumpOut::do_simulation_controller(IVP_Event_Sim* EventSim,
-                                              IVP_U_Vector<IVP_Core>* CoreList)
+void CAction_JumpOut::do_simulation_controller(IVP_Event_Sim* eventSim,
+                                              IVP_U_Vector<IVP_Core>* coreList)
 {
     // LAB_005431c0; CoreList is never read.
-    (void)CoreList;
+    (void)coreList;
 
     // Past the duration (compared unrounded) the action is done and nothing moves.
-    double const Clock = (double)EventSim->delta_time + (double)Elapsed;
-    Elapsed = (float)Clock;
-    if (Clock > (double)Duration)
+    double const clock = (double)eventSim->delta_time + (double)m_Elapsed;
+    m_Elapsed = (float)clock;
+    if (clock > (double)m_Duration)
     {
-        bDone = true;
+        m_Done = true;
         return;
     }
 
     // Eased to t * t, stored as a float.
-    double const Fraction = Clock / (double)Duration;
-    float Eased = (float)(Fraction * Fraction);
-    if (Eased > kJumpOutMaxFraction)
-        Eased = kJumpOutMaxFraction;
+    double const fraction = clock / (double)m_Duration;
+    float eased = (float)(fraction * fraction);
+    if (eased > JUMP_OUT_MAX_FRACTION)
+        eased = JUMP_OUT_MAX_FRACTION;
 
     // A gate type with bit 0x800 keeps the start orientation.
-    Quaternion Rotation;
-    if ((GateType & OBJ_JUMP_HOLE) != 0)
+    Quaternion rotation;
+    if ((m_GateType & OBJ_JUMP_HOLE) != 0)
     {
-        Rotation = StartRotation;
+        rotation = m_StartRotation;
     }
     else
     {
-        Quaternion Slerped;
-        ShipMath()->QuatSlerp(Slerped, StartRotation, EndRotation, Eased);
-        Rotation = Slerped;
+        Quaternion slerped;
+        ShipMath()->QuatSlerp(slerped, m_StartRotation, m_EndRotation, eased);
+        rotation = slerped;
     }
 
-    Vector Position;
-    Position.x = (EndPosition.x - StartPosition.x) * Eased + StartPosition.x;
-    Position.y = (EndPosition.y - StartPosition.y) * Eased + StartPosition.y;
-    Position.z = (EndPosition.z - StartPosition.z) * Eased + StartPosition.z;
+    Vector position;
+    position.x = (m_EndPosition.x - m_StartPosition.x) * eased + m_StartPosition.x;
+    position.y = (m_EndPosition.y - m_StartPosition.y) * eased + m_StartPosition.y;
+    position.z = (m_EndPosition.z - m_StartPosition.z) * eased + m_StartPosition.z;
 
     // Only a CShip is beamed, not attached.
-    if (Ship == nullptr)
+    if (m_Ship == nullptr)
         return;
-    CObject* const Object = Ship->GetObject();
-    if (Object == nullptr || !IsObjectClass(Object, CObject::ClassShip))
+    CObject* const object = m_Ship->GetObject();
+    if (object == nullptr || !IsObjectClass(object, CObject::CLASS_SHIP))
         return;
-    Matrix Orientation;
-    ShipMath()->QuaternionToMatrix(Orientation, Rotation);
-    Object->beam_object(Position, Orientation, false);
+    Matrix orientation;
+    ShipMath()->QuaternionToMatrix(orientation, rotation);
+    object->BeamObject(position, orientation, false);
 }

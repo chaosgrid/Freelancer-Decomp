@@ -15,19 +15,19 @@
 namespace
 {
 	// EM_EXLIMITTEXT limit and EM_GETTEXTEX byte count used by the dialog (0x1400).
-	const int NewsTextBytes = 0x1400;
+	const int NEWS_TEXT_BYTES = 0x1400;
 }
 
 // .text:00413560
-CServerNewsDlg::CServerNewsDlg(CWnd* Parent)
-	: CDialog(IDD, Parent)
+CServerNewsDlg::CServerNewsDlg(CWnd* parent)
+	: CDialog(IDD, parent)
 {
 }
 
 // .text:004135e0
-void CServerNewsDlg::DoDataExchange(CDataExchange* DX)
+void CServerNewsDlg::DoDataExchange(CDataExchange* dx)
 {
-	DDX_Control(DX, kControlNews, NewsEdit);
+	DDX_Control(dx, CONTROL_NEWS, m_NewsEdit);
 }
 
 // .rdata:0041e078: no entries.
@@ -39,8 +39,8 @@ BOOL CServerNewsDlg::OnInitDialog()
 {
 	CDialog::OnInitDialog();
 	LockServer();
-	::SendMessageA(NewsEdit.m_hWnd, EM_EXLIMITTEXT, 0, NewsTextBytes);
-	SetRichEditText(NewsEdit.m_hWnd, GMotd.c_str());
+	::SendMessageA(m_NewsEdit.m_hWnd, EM_EXLIMITTEXT, 0, NEWS_TEXT_BYTES);
+	SetRichEditText(m_NewsEdit.m_hWnd, g_Motd.c_str());
 	UnlockServer();
 	return TRUE;
 }
@@ -48,12 +48,12 @@ BOOL CServerNewsDlg::OnInitDialog()
 // .text:00413620
 void CServerNewsDlg::OnOK()
 {
-	wchar_t Text[NewsTextBytes];
-	GetRichEditText(NewsEdit.m_hWnd, Text, NewsTextBytes);
+	wchar_t text[NEWS_TEXT_BYTES];
+	GetRichEditText(m_NewsEdit.m_hWnd, text, NEWS_TEXT_BYTES);
 	LockServer();
-	GMotd = Text;
+	g_Motd = text;
 	SaveMotd();
-	Players.SetMOTD(GMotd);
+	g_Players.SetMOTD(g_Motd);
 	UnlockServer();
 	CDialog::OnOK();
 }
@@ -62,6 +62,6 @@ void CServerNewsDlg::OnOK()
 void ApplyServerNews()
 {
 	LockServer();
-	Players.SetMOTD(GMotd);
+	g_Players.SetMOTD(g_Motd);
 	UnlockServer();
 }

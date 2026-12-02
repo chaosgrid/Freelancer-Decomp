@@ -12,37 +12,37 @@
 #include <windows.h>
 
 // DAT_06ae0980. Allocation counter. Only 0x06ac4f80 and 0x06ac4fb0 touch it.
-int GMovieAllocCount = 0;
+int g_MovieAllocCount = 0;
 
-static void Movie_CopyLimbs(unsigned int* Dest, unsigned int* Source, unsigned int Count)
+static void Movie_CopyLimbs(unsigned int* dest, unsigned int* source, unsigned int count)
 {
-    unsigned int Index;
-    for (Index = 0; Index < Count; Index = Index + 1)
+    unsigned int index;
+    for (index = 0; index < count; index = index + 1)
     {
-        Dest[Index] = Source[Index];
+        dest[index] = source[index];
     }
 }
 
-static void Movie_ZeroLimbs(unsigned int* Dest, unsigned int Count)
+static void Movie_ZeroLimbs(unsigned int* dest, unsigned int count)
 {
-    unsigned int Index;
-    for (Index = 0; Index < Count; Index = Index + 1)
+    unsigned int index;
+    for (index = 0; index < count; index = index + 1)
     {
-        Dest[Index] = 0;
+        dest[index] = 0;
     }
 }
 
 // Walk from the high limb. Returns 0 when every limb is 0.
-static unsigned int Movie_SignificantCount(unsigned int* Limbs, unsigned int Count)
+static unsigned int Movie_SignificantCount(unsigned int* limbs, unsigned int count)
 {
-    unsigned int Index = Count;
-    while (Index != 0)
+    unsigned int index = count;
+    while (index != 0)
     {
-        unsigned int Limb = Limbs[Index - 1];
-        Index = Index - 1;
-        if (Limb != 0)
+        unsigned int limb = limbs[index - 1];
+        index = index - 1;
+        if (limb != 0)
         {
-            return Index + 1;
+            return index + 1;
         }
     }
     return 0;
@@ -50,275 +50,275 @@ static unsigned int Movie_SignificantCount(unsigned int* Limbs, unsigned int Cou
 
 // High limb first. -1 when Left < Right, 0 when equal, 1 when Left > Right.
 // SBB EAX,EAX / OR EAX,1 after the first differing limb.
-static int Movie_CompareDescending(unsigned int* Left, unsigned int* Right, unsigned int Count)
+static int Movie_CompareDescending(unsigned int* left, unsigned int* right, unsigned int count)
 {
-    unsigned int Index = Count;
-    while (Index != 0)
+    unsigned int index = count;
+    while (index != 0)
     {
-        unsigned int LeftLimb = Left[Index - 1];
-        unsigned int RightLimb = Right[Index - 1];
-        Index = Index - 1;
-        if (LeftLimb != RightLimb)
+        unsigned int leftLimb = left[index - 1];
+        unsigned int rightLimb = right[index - 1];
+        index = index - 1;
+        if (leftLimb != rightLimb)
         {
-            unsigned int Borrow = (unsigned int)(LeftLimb < RightLimb);
-            int Sign = (int)(0 - Borrow);
-            return Sign | 1;
+            unsigned int borrow = (unsigned int)(leftLimb < rightLimb);
+            int sign = (int)(0 - borrow);
+            return sign | 1;
         }
     }
     return 0;
 }
 
 // SAR / NOT / AND 1, then the slot plus that bit (at 06ac419d and 06ac4272).
-static unsigned int* Movie_AlignDword(unsigned int* Slot, unsigned char* Reference)
+static unsigned int* Movie_AlignDword(unsigned int* slot, unsigned char* reference)
 {
-    int Delta = (int)(Reference - (unsigned char*)Slot);
-    int Bit = (~(Delta >> 2)) & 1;
-    return Slot + Bit;
+    int delta = (int)(reference - (unsigned char*)slot);
+    int bit = (~(delta >> 2)) & 1;
+    return slot + bit;
 }
 
 // Shared by 0x06ac4fd0 and the inlined copy at 0x06ac5206.
 // Shift counts are masked to 5 bits, matching SHR/SHL by CL.
-static unsigned int Movie_ReciprocalHigh(unsigned int Carry, unsigned int Top, unsigned int Second, unsigned int* Reciprocal)
+static unsigned int Movie_ReciprocalHigh(unsigned int carry, unsigned int top, unsigned int second, unsigned int* reciprocal)
 {
-    unsigned int Shift = Reciprocal[1] & 0x1f;
-    unsigned int InvShift = (0x1f - Reciprocal[1]) & 0x1fu;
-    unsigned int Hi = ((Top >> 1) >> InvShift) | (Carry << Shift);
-    unsigned int Lo = ((Second >> 1) >> InvShift) | (Top << Shift);
-    unsigned int Inverse = Reciprocal[0];
-    unsigned long long Product = (unsigned long long)Inverse * (unsigned long long)Hi;
-    unsigned long long Sum = Product + (unsigned long long)Lo + ((unsigned long long)Hi << 32);
-    if ((Lo & 0x80000000) != 0)
+    unsigned int shift = reciprocal[1] & 0x1f;
+    unsigned int invShift = (0x1f - reciprocal[1]) & 0x1fu;
+    unsigned int hi = ((top >> 1) >> invShift) | (carry << shift);
+    unsigned int lo = ((second >> 1) >> invShift) | (top << shift);
+    unsigned int inverse = reciprocal[0];
+    unsigned long long product = (unsigned long long)inverse * (unsigned long long)hi;
+    unsigned long long sum = product + (unsigned long long)lo + ((unsigned long long)hi << 32);
+    if ((lo & 0x80000000) != 0)
     {
-        Sum = Sum + (unsigned long long)(Inverse >> 1);
+        sum = sum + (unsigned long long)(inverse >> 1);
     }
-    return (unsigned int)(Sum >> 32);
+    return (unsigned int)(sum >> 32);
 }
 
 // 0x06ac4080
 // Field_0x110 == 0 copies LimbCount limbs. Otherwise reduces modulo (mode 1).
 // Returns the significant limb count, or 0 when the reduction fails.
-unsigned int __stdcall Movie_CopyOrReduceField(unsigned int* Source, unsigned int* Dest, unsigned int* Modulus)
+unsigned int __stdcall Movie_CopyOrReduceField(unsigned int* source, unsigned int* dest, unsigned int* modulus)
 {
-    unsigned int LimbCount = Modulus[0x40];
-    if (Modulus[0x44] == 0)
+    unsigned int limbCount = modulus[0x40];
+    if (modulus[0x44] == 0)
     {
-        Movie_CopyLimbs(Dest, Source, LimbCount);
+        Movie_CopyLimbs(dest, source, limbCount);
     }
-    else if (ReduceLimbsModulo(Source, LimbCount, 1, Dest, Modulus, 0) == 0)
+    else if (ReduceLimbsModulo(source, limbCount, 1, dest, modulus, 0) == 0)
     {
         return 0;
     }
-    return Movie_SignificantCount(Dest, LimbCount);
+    return Movie_SignificantCount(dest, limbCount);
 }
 
 // 0x06ac40e0
 // Sum = Left + Right. Subtracts Modulus unless the sum produced no carry and is below it.
 // Status 0x19 when the subtract's borrow disagrees with the add's carry.
-void __stdcall Movie_AddModulo(unsigned int* Left, unsigned int* Right, unsigned int* Sum, unsigned int* Modulus)
+void __stdcall Movie_AddModulo(unsigned int* left, unsigned int* right, unsigned int* sum, unsigned int* modulus)
 {
-    unsigned int LimbCount = Modulus[0x40];
-    long Carry = Movie_AddLimbsCarry(Left, Right, (int)Sum, (int)LimbCount);
-    if (Carry == 0)
+    unsigned int limbCount = modulus[0x40];
+    long carry = Movie_AddLimbsCarry(left, right, (int)sum, (int)limbCount);
+    if (carry == 0)
     {
-        if (Movie_CompareDescending(Sum, Modulus, LimbCount) < 0)
+        if (Movie_CompareDescending(sum, modulus, limbCount) < 0)
         {
             return;
         }
     }
-    long Borrow = SubtractLimbs(Sum, Modulus, (int)Sum, (int)LimbCount);
-    if (Carry - Borrow != 0)
+    long borrow = SubtractLimbs(sum, modulus, (int)sum, (int)limbCount);
+    if (carry - borrow != 0)
     {
-        GMovieGraphCode = 0x19;
+        g_MovieGraphCode = 0x19;
     }
 }
 
 // 0x06ac4160
 // Product of Left and Right (one expand when they alias), then modular reduction.
 // Allocates a 0x231C scratch when Scratch is null and frees it on the way out.
-void __stdcall Movie_MultiplyModulo(unsigned int* Left, unsigned int* Right, unsigned int* Dest, unsigned int* Modulus, unsigned int* Scratch)
+void __stdcall Movie_MultiplyModulo(unsigned int* left, unsigned int* right, unsigned int* dest, unsigned int* modulus, unsigned int* scratch)
 {
-    unsigned int LimbCount = Modulus[0x40];
-    unsigned int* Dispatch = (unsigned int*)Modulus[0x42];
-    unsigned int* Work = Scratch;
-    FMovieModScratch* Block;
-    unsigned int* LeftMark;
-    unsigned int* Product;
-    unsigned int* Aligned;
-    if (Work == 0)
+    unsigned int limbCount = modulus[0x40];
+    unsigned int* dispatch = (unsigned int*)modulus[0x42];
+    unsigned int* work = scratch;
+    MovieModScratch* block;
+    unsigned int* leftMark;
+    unsigned int* product;
+    unsigned int* aligned;
+    if (work == 0)
     {
-        Work = (unsigned int*)Movie_AllocateBlock(sizeof(FMovieModScratch));
-        if (Work == 0)
+        work = (unsigned int*)Movie_AllocateBlock(sizeof(MovieModScratch));
+        if (work == 0)
         {
             return;
         }
     }
-    Block = (FMovieModScratch*)Work;
-    LeftMark = Block->LeftMark;
-    Product = Block->Product;
-    Aligned = Movie_AlignDword(Block->RightWindow, (unsigned char*)Block);
-    Movie_EvaluateWindow(Left, LimbCount, Work, (unsigned char*)LeftMark, Dispatch);
-    if (Left == Right)
+    block = (MovieModScratch*)work;
+    leftMark = block->leftMark;
+    product = block->product;
+    aligned = Movie_AlignDword(block->rightWindow, (unsigned char*)block);
+    Movie_EvaluateWindow(left, limbCount, work, (unsigned char*)leftMark, dispatch);
+    if (left == right)
     {
-        Movie_MultiplyWindows(Work, LeftMark, Work, LeftMark, Product, Dispatch);
+        Movie_MultiplyWindows(work, leftMark, work, leftMark, product, dispatch);
     }
     else
     {
-        unsigned int* RightMark = Block->RightMark;
-        Movie_EvaluateWindow(Right, LimbCount, Aligned, (unsigned char*)RightMark, Dispatch);
-        Movie_MultiplyWindows(Work, LeftMark, Aligned, RightMark, Product, Dispatch);
+        unsigned int* rightMark = block->rightMark;
+        Movie_EvaluateWindow(right, limbCount, aligned, (unsigned char*)rightMark, dispatch);
+        Movie_MultiplyWindows(work, leftMark, aligned, rightMark, product, dispatch);
     }
-    ReduceLimbsModulo(Product, LimbCount + LimbCount, Modulus[0x44], Dest, Modulus, Work);
-    if (Scratch == 0)
+    ReduceLimbsModulo(product, limbCount + limbCount, modulus[0x44], dest, modulus, work);
+    if (scratch == 0)
     {
-        Movie_FreeBlock(Work);
+        Movie_FreeBlock(work);
     }
 }
 // 0x06ac4250
 // Expands Source, multiplies it by the (Factor, FactorTail) pair, then reduces.
-void __stdcall Movie_MultiplyFactorModulo(unsigned int* Source, unsigned int* Factor, unsigned int* FactorTail, unsigned int* Dest, unsigned int* Modulus, unsigned int* Scratch)
+void __stdcall Movie_MultiplyFactorModulo(unsigned int* source, unsigned int* factor, unsigned int* factorTail, unsigned int* dest, unsigned int* modulus, unsigned int* scratch)
 {
-    FMovieModScratch* Block = (FMovieModScratch*)Scratch;
-    unsigned int* RightWindow = Block->RightWindow;
-    unsigned int* RightMark = Block->RightMark;
-    unsigned int* Product = Block->Product;
-    unsigned int* Aligned = Movie_AlignDword(RightWindow, (unsigned char*)Factor);
-    unsigned int* Dispatch = (unsigned int*)Modulus[0x42];
-    unsigned int LimbCount = Modulus[0x40];
-    Movie_EvaluateWindow(Source, LimbCount, Aligned, (unsigned char*)RightMark, Dispatch);
-    Movie_MultiplyWindows(Aligned, RightMark, Factor, FactorTail, Product, Dispatch);
-    ReduceLimbsModulo(Product, LimbCount << 1, Modulus[0x44], Dest, Modulus, Scratch);
+    MovieModScratch* block = (MovieModScratch*)scratch;
+    unsigned int* rightWindow = block->rightWindow;
+    unsigned int* rightMark = block->rightMark;
+    unsigned int* product = block->product;
+    unsigned int* aligned = Movie_AlignDword(rightWindow, (unsigned char*)factor);
+    unsigned int* dispatch = (unsigned int*)modulus[0x42];
+    unsigned int limbCount = modulus[0x40];
+    Movie_EvaluateWindow(source, limbCount, aligned, (unsigned char*)rightMark, dispatch);
+    Movie_MultiplyWindows(aligned, rightMark, factor, factorTail, product, dispatch);
+    ReduceLimbsModulo(product, limbCount << 1, modulus[0x44], dest, modulus, scratch);
 }
 // 0x06ac42e0
 // Multiplies the four terms the caller already laid out, then reduces.
-void __stdcall Movie_MultiplyTermsModulo(unsigned int* TermA, unsigned int* TermB, unsigned int* TermC, unsigned int* TermD, unsigned int* Dest, unsigned int* Modulus, unsigned int* Scratch)
+void __stdcall Movie_MultiplyTermsModulo(unsigned int* termA, unsigned int* termB, unsigned int* termC, unsigned int* termD, unsigned int* dest, unsigned int* modulus, unsigned int* scratch)
 {
-    unsigned int* Product = ((FMovieModScratch*)Scratch)->Product;
-    unsigned int LimbCount = Modulus[0x40];
-    Movie_MultiplyWindows(TermA, TermB, TermC, TermD, Product, (unsigned int*)Modulus[0x42]);
-    ReduceLimbsModulo(Product, LimbCount << 1, Modulus[0x44], Dest, Modulus, Scratch);
+    unsigned int* product = ((MovieModScratch*)scratch)->product;
+    unsigned int limbCount = modulus[0x40];
+    Movie_MultiplyWindows(termA, termB, termC, termD, product, (unsigned int*)modulus[0x42]);
+    ReduceLimbsModulo(product, limbCount << 1, modulus[0x44], dest, modulus, scratch);
 }
 
 // 0x06ac4340
 // Dest = -Source modulo Modulus. A zero source stays zero; otherwise Dest = Modulus - Dest.
-void __stdcall Movie_NegateModulo(unsigned int* Source, unsigned int* Dest, unsigned int* Modulus)
+void __stdcall Movie_NegateModulo(unsigned int* source, unsigned int* dest, unsigned int* modulus)
 {
-    unsigned int LimbCount = Modulus[0x40];
-    unsigned int Accum = 0;
-    unsigned int Index;
-    if (LimbCount == 0)
+    unsigned int limbCount = modulus[0x40];
+    unsigned int accum = 0;
+    unsigned int index;
+    if (limbCount == 0)
     {
         return;
     }
-    for (Index = 0; Index < LimbCount; Index = Index + 1)
+    for (index = 0; index < limbCount; index = index + 1)
     {
-        unsigned int Limb = Source[Index];
-        Dest[Index] = Limb;
-        Accum = Accum | Limb;
+        unsigned int limb = source[index];
+        dest[index] = limb;
+        accum = accum | limb;
     }
-    if (Accum != 0)
+    if (accum != 0)
     {
-        SubtractLimbs(Modulus, Dest, (int)Dest, (int)LimbCount);
+        SubtractLimbs(modulus, dest, (int)dest, (int)limbCount);
     }
 }
 
 // 0x06ac4390
 // Shifts Dest left (BitCount > 0) or right (BitCount < 0), reducing modulo Modulus.
 // A right shift of an even modulus stores status 0x1c. A failed correction stores 0x1a or 0x1b.
-void __stdcall Movie_ShiftModulo(unsigned int* Source, int BitCount, unsigned int* Dest, unsigned int* Modulus)
+void __stdcall Movie_ShiftModulo(unsigned int* source, int bitCount, unsigned int* dest, unsigned int* modulus)
 {
-    unsigned int LimbCount = Modulus[0x40];
-    int Remaining = BitCount;
-    if (LimbCount == 0)
+    unsigned int limbCount = modulus[0x40];
+    int remaining = bitCount;
+    if (limbCount == 0)
     {
         return;
     }
-    if (Source != Dest)
+    if (source != dest)
     {
-        Movie_CopyLimbs(Dest, Source, LimbCount);
+        Movie_CopyLimbs(dest, source, limbCount);
     }
-    if (Remaining < 0 && (Modulus[0] & 1) == 0)
+    if (remaining < 0 && (modulus[0] & 1) == 0)
     {
-        GMovieGraphCode = 0x1c;
+        g_MovieGraphCode = 0x1c;
         return;
     }
-    while (Remaining > 0)
+    while (remaining > 0)
     {
-        int Chunk = 0x20;
-        unsigned int Carry;
-        unsigned int Second = 0;
-        unsigned int Estimate;
-        unsigned int Product;
-        unsigned int Diff;
-        if (Remaining <= 0x20)
+        int chunk = 0x20;
+        unsigned int carry;
+        unsigned int second = 0;
+        unsigned int estimate;
+        unsigned int product;
+        unsigned int diff;
+        if (remaining <= 0x20)
         {
-            Chunk = Remaining;
+            chunk = remaining;
         }
-        Carry = ShiftLimbs(Dest, (unsigned int)Chunk, Dest, (int)LimbCount);
-        if (LimbCount >= 2)
+        carry = ShiftLimbs(dest, (unsigned int)chunk, dest, (int)limbCount);
+        if (limbCount >= 2)
         {
-            Second = Dest[LimbCount - 2];
+            second = dest[limbCount - 2];
         }
-        Estimate = Movie_EstimateQuotient(Carry, Dest[LimbCount - 1], Second, Modulus + 0x45);
-        Product = Movie_SubtractScaledLimbs((int)Modulus, Estimate, Dest, (int)LimbCount);
-        Diff = Carry - Product;
-        if (Diff == 0 && Movie_CompareDescending(Dest, Modulus, LimbCount) < 0)
+        estimate = Movie_EstimateQuotient(carry, dest[limbCount - 1], second, modulus + 0x45);
+        product = Movie_SubtractScaledLimbs((int)modulus, estimate, dest, (int)limbCount);
+        diff = carry - product;
+        if (diff == 0 && Movie_CompareDescending(dest, modulus, limbCount) < 0)
         {
-            Remaining = Remaining - Chunk;
+            remaining = remaining - chunk;
             continue;
         }
-        long Borrow = SubtractLimbs(Dest, Modulus, (int)Dest, (int)LimbCount);
-        if (Diff - (unsigned int)Borrow != 0)
+        long borrow = SubtractLimbs(dest, modulus, (int)dest, (int)limbCount);
+        if (diff - (unsigned int)borrow != 0)
         {
-            GMovieGraphCode = 0x1a;
+            g_MovieGraphCode = 0x1a;
             return;
         }
-        Remaining = Remaining - Chunk;
+        remaining = remaining - chunk;
     }
-    if (Remaining >= 0)
+    if (remaining >= 0)
     {
         return;
     }
-    while (Remaining < 0)
+    while (remaining < 0)
     {
-        int Amount = -Remaining;
-        int Chunk = 0x20;
-        unsigned int Mask;
-        unsigned int Scaled;
-        unsigned int Mixed;
-        unsigned int Carry;
-        unsigned int Keep;
-        if (Amount <= 0x20)
+        int amount = -remaining;
+        int chunk = 0x20;
+        unsigned int mask;
+        unsigned int scaled;
+        unsigned int mixed;
+        unsigned int carry;
+        unsigned int keep;
+        if (amount <= 0x20)
         {
-            Chunk = Amount;
+            chunk = amount;
         }
-        Keep = (unsigned int)(0x20 - Chunk);
-        Mask = 0xffffffff >> Keep;
-        Scaled = (0 - (Modulus[0x47] * Dest[0])) & Mask;
-        Mixed = Movie_AddScaledLimbs((int)Modulus, Scaled, Dest, (int)LimbCount);
-        Carry = ShiftLimbs(Dest, (unsigned int)(-Chunk), Dest, (int)LimbCount);
-        Dest[LimbCount - 1] = Dest[LimbCount - 1] | (Mixed << Keep);
-        if (Carry != 0)
+        keep = (unsigned int)(0x20 - chunk);
+        mask = 0xffffffff >> keep;
+        scaled = (0 - (modulus[0x47] * dest[0])) & mask;
+        mixed = Movie_AddScaledLimbs((int)modulus, scaled, dest, (int)limbCount);
+        carry = ShiftLimbs(dest, (unsigned int)(-chunk), dest, (int)limbCount);
+        dest[limbCount - 1] = dest[limbCount - 1] | (mixed << keep);
+        if (carry != 0)
         {
-            GMovieGraphCode = 0x1b;
+            g_MovieGraphCode = 0x1b;
             return;
         }
-        Remaining = Remaining + Chunk;
+        remaining = remaining + chunk;
     }
 }
 
 // 0x06ac4550
 // Dest = Left - Right. On borrow, adds Modulus back.
 // Status 0x1d when that add's carry disagrees with the borrow.
-void __stdcall Movie_SubtractModulo(unsigned int* Left, unsigned int* Right, unsigned int* Dest, unsigned int* Modulus)
+void __stdcall Movie_SubtractModulo(unsigned int* left, unsigned int* right, unsigned int* dest, unsigned int* modulus)
 {
-    unsigned int LimbCount = Modulus[0x40];
-    long Borrow = SubtractLimbs(Left, Right, (int)Dest, (int)LimbCount);
-    if (Borrow != 0)
+    unsigned int limbCount = modulus[0x40];
+    long borrow = SubtractLimbs(left, right, (int)dest, (int)limbCount);
+    if (borrow != 0)
     {
-        long Carry = Movie_AddLimbsCarry(Dest, Modulus, (int)Dest, (int)LimbCount);
-        if (Borrow - Carry != 0)
+        long carry = Movie_AddLimbsCarry(dest, modulus, (int)dest, (int)limbCount);
+        if (borrow - carry != 0)
         {
-            GMovieGraphCode = 0x1d;
+            g_MovieGraphCode = 0x1d;
         }
     }
 }
@@ -326,63 +326,63 @@ void __stdcall Movie_SubtractModulo(unsigned int* Left, unsigned int* Right, uns
 // 0x06ac4db0
 // Splits Source at min(Count, Bound[0]) into Dest+0x1B4 and Dest+0x1C4.
 // Status 0x38 when the tail is longer than Bound[0].
-void __stdcall Movie_SplitLimbs(unsigned int* Source, unsigned int Count, unsigned int* Dest, unsigned int* Bound)
+void __stdcall Movie_SplitLimbs(unsigned int* source, unsigned int count, unsigned int* dest, unsigned int* bound)
 {
-    unsigned int Limit = Bound[0];
-    unsigned int Head = Limit;
-    unsigned int Tail;
-    if (Count <= Limit)
+    unsigned int limit = bound[0];
+    unsigned int head = limit;
+    unsigned int tail;
+    if (count <= limit)
     {
-        Head = Count;
+        head = count;
     }
-    Tail = Count - Head;
-    if (Tail > Limit)
+    tail = count - head;
+    if (tail > limit)
     {
-        GMovieGraphCode = 0x38;
+        g_MovieGraphCode = 0x38;
         return;
     }
-    Movie_EvaluateWindow(Source, Head, Dest, (unsigned char*)(Dest + 0x6d), Bound);
-    Movie_EvaluateWindow(Source + Head, Tail, Dest + 0x71, (unsigned char*)(Dest + 0xde), Bound);
+    Movie_EvaluateWindow(source, head, dest, (unsigned char*)(dest + 0x6d), bound);
+    Movie_EvaluateWindow(source + head, tail, dest + 0x71, (unsigned char*)(dest + 0xde), bound);
 }
 
 // 0x06ac4e20
 // Reduces Source[0..Count) into Dest. Field_0x110 == 0 copies and zero-pads.
 // Otherwise the value is staged at Workspace+0x100 and reduced.
 // Returns 0 after clearing Dest when the 0x261C workspace cannot be allocated.
-long __stdcall Movie_ReduceModulo(unsigned int* Source, unsigned int Count, unsigned int* Dest, unsigned int* Modulus)
+long __stdcall Movie_ReduceModulo(unsigned int* source, unsigned int count, unsigned int* dest, unsigned int* modulus)
 {
-    unsigned int LimbCount = Modulus[0x40];
-    unsigned int* Workspace = (unsigned int*)Movie_AllocateBlock(0x261c);
-    unsigned int* From;
-    unsigned int Length;
-    if (Workspace == 0)
+    unsigned int limbCount = modulus[0x40];
+    unsigned int* workspace = (unsigned int*)Movie_AllocateBlock(0x261c);
+    unsigned int* from;
+    unsigned int length;
+    if (workspace == 0)
     {
-        Movie_ZeroLimbs(Dest, LimbCount);
+        Movie_ZeroLimbs(dest, limbCount);
         return 0;
     }
-    if (CompareLimbs((int)Source, Count, (int)Modulus, (int)LimbCount) < 0)
+    if (CompareLimbs((int)source, count, (int)modulus, (int)limbCount) < 0)
     {
-        From = Source;
-        Length = Movie_SignificantCount(Source, Count);
+        from = source;
+        length = Movie_SignificantCount(source, count);
     }
     else
     {
-        Length = (unsigned int)Movie_DivideLimbs(Source, Count, Modulus, (int)LimbCount, Modulus + 0x45, 0, Workspace);
-        From = Workspace;
+        length = (unsigned int)Movie_DivideLimbs(source, count, modulus, (int)limbCount, modulus + 0x45, 0, workspace);
+        from = workspace;
     }
-    if (Modulus[0x44] == 0)
+    if (modulus[0x44] == 0)
     {
-        Movie_CopyLimbs(Dest, From, Length);
-        Movie_ZeroLimbs(Dest + Length, LimbCount - Length);
+        Movie_CopyLimbs(dest, from, length);
+        Movie_ZeroLimbs(dest + length, limbCount - length);
     }
     else
     {
-        unsigned int Prefix = Modulus[0x41];
-        Movie_CopyLimbs(Workspace + 0x40 + Prefix, From, Length);
-        Movie_ZeroLimbs(Workspace + 0x40, Prefix);
-        ReduceLimbsModulo(Workspace + 0x40, Prefix + Length, 0, Dest, Modulus, Workspace + 0xc0);
+        unsigned int prefix = modulus[0x41];
+        Movie_CopyLimbs(workspace + 0x40 + prefix, from, length);
+        Movie_ZeroLimbs(workspace + 0x40, prefix);
+        ReduceLimbsModulo(workspace + 0x40, prefix + length, 0, dest, modulus, workspace + 0xc0);
     }
-    Movie_FreeBlock(Workspace);
+    Movie_FreeBlock(workspace);
     return 1;
 }
 
@@ -391,9 +391,9 @@ long __stdcall Movie_ReduceModulo(unsigned int* Source, unsigned int Count, unsi
 // Every other processor passes 0xC.
 void __cdecl Movie_InitForProcessor()
 {
-    SYSTEM_INFO Info;
-    GetSystemInfo(&Info);
-    if (Info.dwProcessorType != 0x182 && Info.dwProcessorType != 0x1e6 && Info.wProcessorLevel >= 6)
+    SYSTEM_INFO info;
+    GetSystemInfo(&info);
+    if (info.dwProcessorType != 0x182 && info.dwProcessorType != 0x1e6 && info.wProcessorLevel >= 6)
     {
         FillWindowTable(0xc);
     }
@@ -405,148 +405,148 @@ void __cdecl Movie_InitForProcessor()
 
 // 0x06ac4f80
 // LocalAlloc(LMEM_FIXED). Status 0x2b on failure. Otherwise increments DAT_06ae0980.
-void* __stdcall Movie_AllocateBlock(unsigned int Size)
+void* __stdcall Movie_AllocateBlock(unsigned int size)
 {
-    void* Block = LocalAlloc(0, Size);
-    if (Block == 0)
+    void* block = LocalAlloc(0, size);
+    if (block == 0)
     {
-        GMovieGraphCode = 0x2b;
+        g_MovieGraphCode = 0x2b;
         return 0;
     }
-    GMovieAllocCount = GMovieAllocCount + 1;
-    return Block;
+    g_MovieAllocCount = g_MovieAllocCount + 1;
+    return block;
 }
 
 // 0x06ac4fb0
-void __stdcall Movie_FreeBlock(void* Block)
+void __stdcall Movie_FreeBlock(void* block)
 {
-    if (Block != 0)
+    if (block != 0)
     {
-        GMovieAllocCount = GMovieAllocCount - 1;
-        LocalFree(Block);
+        g_MovieAllocCount = g_MovieAllocCount - 1;
+        LocalFree(block);
     }
 }
 
 // 0x06ac4fd0
-unsigned int __stdcall Movie_EstimateQuotient(unsigned int Carry, unsigned int Top, unsigned int Second, unsigned int* Reciprocal)
+unsigned int __stdcall Movie_EstimateQuotient(unsigned int carry, unsigned int top, unsigned int second, unsigned int* reciprocal)
 {
-    return Movie_ReciprocalHigh(Carry, Top, Second, Reciprocal);
+    return Movie_ReciprocalHigh(carry, top, second, reciprocal);
 }
 
 // 0x06ac5050
 // Quotient and remainder of a 64-bit dividend by a 32-bit divisor.
 // Status 9 when High >= Divisor, which also covers a zero divisor.
-void __stdcall Movie_DivideDoubleWord(unsigned int Low, unsigned int High, unsigned int Divisor, int* Quotient, int* Remainder)
+void __stdcall Movie_DivideDoubleWord(unsigned int low, unsigned int high, unsigned int divisor, int* quotient, int* remainder)
 {
-    unsigned long long Dividend;
-    unsigned int Quot;
-    if (High >= Divisor)
+    unsigned long long dividend;
+    unsigned int quot;
+    if (high >= divisor)
     {
-        GMovieGraphCode = 9;
+        g_MovieGraphCode = 9;
         return;
     }
-    Dividend = ((unsigned long long)High << 32) | Low;
-    Quot = (unsigned int)(Dividend / Divisor);
-    *Quotient = (int)Quot;
-    *Remainder = (int)(Low - Quot * Divisor);
+    dividend = ((unsigned long long)high << 32) | low;
+    quot = (unsigned int)(dividend / divisor);
+    *quotient = (int)quot;
+    *remainder = (int)(low - quot * divisor);
 }
 
 // 0x06ac5090
 // Divides Dividend by Divisor. Remainder lands in Remainder.
 // Quotient digits are stored at Quotient when that address is nonzero, high digit first.
 // Returns the remainder's significant length. Status 0xB, 0xC, or 0xA, and 0, on the error paths.
-int __stdcall Movie_DivideLimbs(unsigned int* Dividend, unsigned int DividendCount, unsigned int* Divisor, int DivisorCount, unsigned int* Reciprocal, unsigned int Quotient, unsigned int* Remainder)
+int __stdcall Movie_DivideLimbs(unsigned int* dividend, unsigned int dividendCount, unsigned int* divisor, int divisorCount, unsigned int* reciprocal, unsigned int quotient, unsigned int* remainder)
 {
-    if (DivisorCount == 0)
+    if (divisorCount == 0)
     {
-        GMovieGraphCode = 0xb;
+        g_MovieGraphCode = 0xb;
         return 0;
     }
-    if (DividendCount < (unsigned int)DivisorCount)
+    if (dividendCount < (unsigned int)divisorCount)
     {
-        unsigned int Length = Movie_SignificantCount(Dividend, DividendCount);
-        Movie_CopyLimbs(Remainder, Dividend, DividendCount);
-        return (int)Length;
+        unsigned int length = Movie_SignificantCount(dividend, dividendCount);
+        Movie_CopyLimbs(remainder, dividend, dividendCount);
+        return (int)length;
     }
-    if (Divisor[DivisorCount - 1] == 0)
+    if (divisor[divisorCount - 1] == 0)
     {
-        GMovieGraphCode = 0xc;
+        g_MovieGraphCode = 0xc;
         return 0;
     }
-    if (DivisorCount == 1)
+    if (divisorCount == 1)
     {
-        Remainder[0] = Movie_DivideByLimb(Dividend, Divisor[0], Reciprocal, Quotient, (int)DividendCount);
+        remainder[0] = Movie_DivideByLimb(dividend, divisor[0], reciprocal, quotient, (int)dividendCount);
     }
     else
     {
-        unsigned int LocalReciprocal[2];
-        unsigned int* Inverse = Reciprocal;
-        int Index = (int)(DividendCount - (unsigned int)DivisorCount);
-        if (Inverse == 0)
+        unsigned int localReciprocal[2];
+        unsigned int* inverse = reciprocal;
+        int index = (int)(dividendCount - (unsigned int)divisorCount);
+        if (inverse == 0)
         {
-            StoreLeadingReciprocal((int)Divisor, (unsigned int)DivisorCount, LocalReciprocal);
-            Inverse = LocalReciprocal;
+            StoreLeadingReciprocal((int)divisor, (unsigned int)divisorCount, localReciprocal);
+            inverse = localReciprocal;
         }
-        Remainder[DivisorCount - 1] = 0;
-        Movie_CopyLimbs(Remainder, Dividend + Index + 1, (unsigned int)(DivisorCount - 1));
-        if (Index != -1)
+        remainder[divisorCount - 1] = 0;
+        Movie_CopyLimbs(remainder, dividend + index + 1, (unsigned int)(divisorCount - 1));
+        if (index != -1)
         {
-            unsigned int QuotientAt = Quotient + (unsigned int)Index * 4;
+            unsigned int quotientAt = quotient + (unsigned int)index * 4;
             do
             {
-                unsigned int SavedHigh = Remainder[DivisorCount - 1];
-                int Cursor = DivisorCount - 1;
-                unsigned int Digit = 0;
-                int bRunEstimate = 1;
-                if (Cursor != 0)
+                unsigned int savedHigh = remainder[divisorCount - 1];
+                int cursor = divisorCount - 1;
+                unsigned int digit = 0;
+                int runEstimate = 1;
+                if (cursor != 0)
                 {
-                    while (Cursor != 0)
+                    while (cursor != 0)
                     {
-                        Remainder[Cursor] = Remainder[Cursor - 1];
-                        Cursor = Cursor - 1;
+                        remainder[cursor] = remainder[cursor - 1];
+                        cursor = cursor - 1;
                     }
                 }
-                Remainder[0] = Dividend[Index];
-                if (SavedHigh == 0 && Movie_CompareDescending(Remainder, Divisor, (unsigned int)DivisorCount) < 0)
+                remainder[0] = dividend[index];
+                if (savedHigh == 0 && Movie_CompareDescending(remainder, divisor, (unsigned int)divisorCount) < 0)
                 {
-                    bRunEstimate = 0;
+                    runEstimate = 0;
                 }
-                if (bRunEstimate != 0)
+                if (runEstimate != 0)
                 {
-                    unsigned int Top = Remainder[DivisorCount - 1];
-                    unsigned int Second = Remainder[DivisorCount - 2];
-                    unsigned int High = Movie_ReciprocalHigh(SavedHigh, Top, Second, Inverse);
-                    unsigned int Mul;
-                    if (High == 0xffffffff)
+                    unsigned int top = remainder[divisorCount - 1];
+                    unsigned int second = remainder[divisorCount - 2];
+                    unsigned int high = Movie_ReciprocalHigh(savedHigh, top, second, inverse);
+                    unsigned int mul;
+                    if (high == 0xffffffff)
                     {
-                        Digit = 0xffffffff;
+                        digit = 0xffffffff;
                     }
                     else
                     {
-                        Digit = High + 1;
+                        digit = high + 1;
                     }
-                    Mul = Movie_SubtractScaledLimbs((int)Divisor, Digit, Remainder, DivisorCount);
-                    if (Mul > SavedHigh)
+                    mul = Movie_SubtractScaledLimbs((int)divisor, digit, remainder, divisorCount);
+                    if (mul > savedHigh)
                     {
-                        Digit = Digit - 1;
-                        long Carry = Movie_AddLimbsCarry(Remainder, Divisor, (int)Remainder, DivisorCount);
-                        Mul = Mul - (unsigned int)Carry;
+                        digit = digit - 1;
+                        long carry = Movie_AddLimbsCarry(remainder, divisor, (int)remainder, divisorCount);
+                        mul = mul - (unsigned int)carry;
                     }
-                    if (Mul != SavedHigh)
+                    if (mul != savedHigh)
                     {
-                        GMovieGraphCode = 0xa;
+                        g_MovieGraphCode = 0xa;
                         return 0;
                     }
                 }
-                if (Quotient != 0)
+                if (quotient != 0)
                 {
-                    *(unsigned int*)QuotientAt = Digit;
+                    *(unsigned int*)quotientAt = digit;
                 }
-                Index = Index - 1;
-                QuotientAt = QuotientAt - 4;
+                index = index - 1;
+                quotientAt = quotientAt - 4;
             }
-            while (Index != -1);
+            while (index != -1);
         }
     }
-    return (int)Movie_SignificantCount(Remainder, (unsigned int)DivisorCount);
+    return (int)Movie_SignificantCount(remainder, (unsigned int)divisorCount);
 }

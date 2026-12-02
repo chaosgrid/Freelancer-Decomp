@@ -6,13 +6,13 @@
 #include "Interface/Pages/type_select.h"
 
 #include "Core/globals.h"
-#include "Common/Fonts/ids_rdl.h"      // LoadIdsIntoRdl (FUN_0057da40), RdlRemoveLastParagraph (FUN_0057eb40)
+#include "Common/Fonts/ids_rdl.h"      // LoadIDsIntoRdl (FUN_0057da40), RdlRemoveLastParagraph (FUN_0057eb40)
 #include "Network/login_mgr.h"
 #include "Interface/ui_sounds.h"
 #include "Interface/Pages/intro_focus.h"
-#include "NeuroNet/Dialogs/nn_prompt.h"    // NnPromptRunYesNo, NnPromptRunChoice
+#include "NeuroNet/Dialogs/nn_prompt.h"    // NNPromptRunYesNo, NNPromptRunChoice
 
-#include "common_errorhandler.h" // ErrorHandler::log_last_error, SeverityWarning
+#include "common_errorhandler.h" // ErrorHandler::log_last_error, SEVERITY_LEVEL_WARNING
 #include "common_text.h"  // RenderDisplayList
 #include "string_ids.h"
 
@@ -22,138 +22,138 @@
 namespace
 {
     // DAT_0067c210 -- set once the multiplayer notice has been accepted.
-    unsigned char G_bMultiplayerNoticeAccepted = 0;
+    unsigned char g_MultiplayerNoticeAccepted = 0;
 
     // .rdata 0x005e2724 and the WARNING format (0x005e27a0) every ErrorHandler::log_last_error
     // call of Intro.cpp passes.
-    char const kIntroSourceFile[] = "E:\\FL\\Scratch\\Source\\Client\\Interface\\Intro.cpp";
-    char G_IntroLastErrorFormat[] = "%s(%d) : WARNING:LastError:%s";
+    char const g_IntroSourceFile[] = "E:\\FL\\Scratch\\Source\\Client\\Interface\\Intro.cpp";
+    char g_IntroLastErrorFormat[] = "%s(%d) : WARNING:LastError:%s";
 
-    // DAT_00614ae0 -- 01 in the PE image and never written: the IsNetworkAlive call is always
+    // DAT_00614ae0 -- 01 in the PE image and never written: the m_IsNetworkAlive call is always
     // skipped.
-    unsigned char const G_bSkipNetworkAliveProbe = 1;
+    unsigned char const SKIP_NETWORK_ALIVE_PROBE = 1;
 
     // DLLVERSIONINFO as the inlined DllGetVersion probe fills it (cbSize = 0x14).
-    struct FDllVersionInfo
+    struct DllVersionInfo
     {
-        DWORD Size;
-        DWORD Major;
-        DWORD Minor;
-        DWORD Build;
-        DWORD PlatformId;
+        DWORD size;
+        DWORD major;
+        DWORD minor;
+        DWORD build;
+        DWORD platformID;
     };
-    typedef HRESULT(CALLBACK* FDllGetVersionFn)(FDllVersionInfo* Info);
+    typedef HRESULT(CALLBACK* DllGetVersionFn)(DllVersionInfo* info);
 
-    float const kSlideX = -0.455000013f;  // 0xbee8f5c3
-    float const kColumnTopY = 0.172499999f; // DAT_005e28c0
-    float const kColumnStepY = 0.0822000017f; // DAT_005e28c4
-    float const kColumnZ = -1.0f;           // DAT_005c7500
+    float const SLIDE_X = -0.455000013f;  // 0xbee8f5c3
+    float const COLUMN_TOP_Y = 0.172499999f; // DAT_005e28c0
+    float const COLUMN_STEP_Y = 0.0822000017f; // DAT_005e28c4
+    float const COLUMN_Z = -1.0f;           // DAT_005c7500
 
-    // Button i's slide position for the current AnimTime; retail inlines it in both the
+    // Button i's slide position for the current m_AnimTime; retail inlines it in both the
     // slide-in and the slide-out.
-    void PlaceColumnButton(TypeSelect* Self, unsigned Index)
+    void PlaceColumnButton(CTypeSelect* self, unsigned index)
     {
-        int const Count = 6 - (int)Index;
-        double const Offset = (double)Count * 0.1; // DAT_005c7720
-        double const SlideX = Offset + Self->AnimTime - 0.45500001311302185; // DAT_005e28d0
-        Vector Position;
-        Position.y = (float)((double)kColumnTopY -
-                                         (double)Index *
-                                             (double)kColumnStepY);
-        Position.z = kColumnZ;
-        Vector StaticOffset = {0.0f, 0.0f, 0.0f};
+        int const count = 6 - (int)index;
+        double const offset = (double)count * 0.1; // DAT_005c7720
+        double const slideX = offset + self->m_AnimTime - 0.45500001311302185; // DAT_005e28d0
+        Vector position;
+        position.y = (float)((double)COLUMN_TOP_Y -
+                                         (double)index *
+                                             (double)COLUMN_STEP_Y);
+        position.z = COLUMN_Z;
+        Vector staticOffset = {0.0f, 0.0f, 0.0f};
         // DAT_005e28c8: at or left of -0.455 (or unordered) the button follows the slide and
-        // the mesh is pushed by Offset + AnimTime; right of it the button rests at -0.455 and
+        // the mesh is pushed by Offset + m_AnimTime; right of it the button rests at -0.455 and
         // the mesh at its origin.
-        if (SlideX > -0.45500001311302185)
+        if (slideX > -0.45500001311302185)
         {
-            Position.x = kSlideX;
+            position.x = SLIDE_X;
         }
         else
         {
-            Position.x = (float)SlideX;
-            StaticOffset.x = (float)(Offset + Self->AnimTime);
+            position.x = (float)slideX;
+            staticOffset.x = (float)(offset + self->m_AnimTime);
         }
-        Self->Buttons[Index].SetPosition(&Position);
-        Self->Statics[Index]->SetPosition(&StaticOffset);
+        self->m_Buttons[index].SetPosition(&position);
+        self->m_Statics[index]->SetPosition(&staticOffset);
     }
 
-    TypeSelect G_TypeSelect; // DAT_0067b780
+    CTypeSelect g_TypeSelect; // DAT_0067b780
 }
 
 // ---------------------------------------------------------------------------------------
 // TextMsgButton
 // ---------------------------------------------------------------------------------------
 
-TextMsgButton::TextMsgButton()
-    : Command(0)
+CTextMsgButton::CTextMsgButton()
+    : m_Command(0)
 {
     // FUN_00566380.
-    bEnabled = 1;
+    m_Enabled = 1;
 }
 
-TextMsgButton::~TextMsgButton()
+CTextMsgButton::~CTextMsgButton()
 {
 }
 
-void TextMsgButton::MouseEnter(Vector const* /*Ray*/)
+void CTextMsgButton::MouseEnter(Vector const* /*Ray*/)
 {
     // FUN_005664e0.
-    if (bEnabled != 0)
-        PlayUiRolloverSound();
+    if (m_Enabled != 0)
+        PlayUIRolloverSound();
 }
 
-bool TextMsgButton::MouseEvent(FWin3DMouseEvent const* Event)
+bool CTextMsgButton::MouseEvent(Win3DMouseEvent const* event)
 {
     // FUN_005664a0.
-    if (Event->Action != kWin3DMousePress)
+    if (event->action != WIN3D_MOUSE_PRESS)
         return false;
-    if (bEnabled == 0)
+    if (m_Enabled == 0)
         return false;
-    if (Event->Button != kWin3DMouseLeft)
+    if (event->button != WIN3D_MOUSE_LEFT)
         return false;
-    if (Parent == nullptr)
+    if (parent == nullptr)
         return false;
-    return Parent->ProcessMessage(kWinMsgCommand, (unsigned)Command, 0);
+    return parent->ProcessMessage(WIN_MSG_COMMAND, (unsigned)m_Command, 0);
 }
 
-void TextMsgButton::Init(Win3D* NewParent, wchar_t const* Caption, float BoxWidth,
-                         float BoxHeight, int NewCommand)
+void CTextMsgButton::Init(CWin3D* newParent, wchar_t const* caption, float boxWidth,
+                         float boxHeight, int newCommand)
 {
     // FUN_005753d0.
-    Command = NewCommand;
-    bEnabled = 1;
-    Create(NewParent, nullptr); // result not checked
-    Width = BoxWidth;
-    Height = BoxHeight;
-    SetText(Caption);
+    m_Command = newCommand;
+    m_Enabled = 1;
+    Create(newParent, nullptr); // result not checked
+    m_Width = boxWidth;
+    m_Height = boxHeight;
+    SetText(caption);
     SetFont("ButtonText", 1.0f);
 }
 
-void TextMsgButton::SetFlagsE4E5(unsigned char A, unsigned char B)
+void CTextMsgButton::SetFlagsE4E5(unsigned char a, unsigned char b)
 {
     // FUN_005753b0.
-    FlagE3 = 1;
-    FieldE4 = A;
-    FieldE5 = B;
+    m_FlagE3 = 1;
+    m_FieldE4 = a;
+    m_FieldE5 = b;
 }
 
 // ---------------------------------------------------------------------------------------
 // TypeSelect
 // ---------------------------------------------------------------------------------------
 
-TypeSelect::TypeSelect()
-    : NextState(0)
-    , Version(nullptr)
-    , SensApi(nullptr)
-    , IsNetworkAlive(nullptr)
-    , PollIntervalMs(0)
-    , LastPollMs(0)
+CTypeSelect::CTypeSelect()
+    : m_NextState(0)
+    , m_Version(nullptr)
+    , m_SensApi(nullptr)
+    , m_IsNetworkAlive(nullptr)
+    , m_PollIntervalMs(0)
+    , m_LastPollMs(0)
     , Pad55c(0)
-    , AnimTime(0.0)
-    , PendingCommand(0)
-    , bAnimating(0)
-    , Phase(0)
+    , m_AnimTime(0.0)
+    , m_PendingCommand(0)
+    , m_Animating(0)
+    , m_Phase(0)
 {
     // FUN_005662a0 (vftables 0x005e27cc / 0x005e27c4). Retail leaves +0x80, +0x534..+0x548 and
     // +0x554..+0x570 unwritten; the instance is static storage (zero), which the member
@@ -161,310 +161,310 @@ TypeSelect::TypeSelect()
     Pad56d[0] = 0;
     Pad56d[1] = 0;
     Pad56d[2] = 0;
-    for (unsigned Index = 0; Index < 5; ++Index)
-        Statics[Index] = nullptr;
+    for (unsigned index = 0; index < 5; ++index)
+        m_Statics[index] = nullptr;
 }
 
-TypeSelect::~TypeSelect()
+CTypeSelect::~CTypeSelect()
 {
     // FUN_005661b0.
-    if (SensApi != nullptr)
+    if (m_SensApi != nullptr)
     {
-        if (!FreeLibrary(SensApi))
-            ErrorHandler::log_last_error(kIntroSourceFile, 0x17ed, SeverityWarning,
-                                         G_IntroLastErrorFormat, GetLastError());
-        SensApi = nullptr;
+        if (!FreeLibrary(m_SensApi))
+            ErrorHandler::LogLastError(g_IntroSourceFile, 0x17ed, SEVERITY_LEVEL_WARNING,
+                                         g_IntroLastErrorFormat, GetLastError());
+        m_SensApi = nullptr;
     }
-    IsNetworkAlive = nullptr;
+    m_IsNetworkAlive = nullptr;
 }
 
-unsigned char TypeSelect::ProbeMultiplayerAvailable()
+unsigned char CTypeSelect::ProbeMultiplayerAvailable()
 {
-    // CDPClient::GetClient on G_LoginMgr's CDPClient base (DAT_0067e7bc).
-    if (G_LoginMgr.GetClient() == nullptr)
+    // CDPClient::GetClient on g_LoginMgr's CDPClient base (DAT_0067e7bc).
+    if (g_LoginMgr.GetClient() == nullptr)
         return 0;
-    if (G_bSkipNetworkAliveProbe != 0 || IsNetworkAlive == nullptr)
+    if (SKIP_NETWORK_ALIVE_PROBE != 0 || m_IsNetworkAlive == nullptr)
         return 1;
-    DWORD Flags = 0;
-    return IsNetworkAlive(&Flags) != 0 ? 1 : 0;
+    DWORD flags = 0;
+    return m_IsNetworkAlive(&flags) != 0 ? 1 : 0;
 }
 
-bool TypeSelect::Create(Win3D* NewParent, void* /*Data*/)
+bool CTypeSelect::Create(CWin3D* newParent, void* /*Data*/)
 {
     // FUN_005668f0.
-    AnimTime = 1.0;
-    Win3DReparent(this, NewParent);
+    m_AnimTime = 1.0;
+    Win3DReparent(this, newParent);
     Win3DRegister(this);
-    Flags = (unsigned char)((Flags & ~kWin3DUnregistered) | kWin3DActive | kWin3DVisible);
+    m_Flags = (unsigned char)((m_Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
 
-    if (SensApi == nullptr)
+    if (m_SensApi == nullptr)
     {
         // DllGetVersion of shdocvw.dll, inlined.
-        DWORD Major;
-        DWORD Minor;
-        bool bHaveVersion = false;
-        if (!IsBadWritePtr(&Major, 4) && !IsBadWritePtr(&Minor, 4))
+        DWORD major;
+        DWORD minor;
+        bool haveVersion = false;
+        if (!IsBadWritePtr(&major, 4) && !IsBadWritePtr(&minor, 4))
         {
-            Major = 0;
-            Minor = 0;
-            HMODULE const ShDocVw = LoadLibraryA("shdocvw.dll");
-            if (ShDocVw != nullptr)
+            major = 0;
+            minor = 0;
+            HMODULE const shDocVw = LoadLibraryA("shdocvw.dll");
+            if (shDocVw != nullptr)
             {
-                HRESULT Result;
-                FDllGetVersionFn const GetVersion = reinterpret_cast<FDllGetVersionFn>(
-                    GetProcAddress(ShDocVw, "DllGetVersion"));
-                if (GetVersion != nullptr)
+                HRESULT result;
+                DllGetVersionFn const getVersion = reinterpret_cast<DllGetVersionFn>(
+                    GetProcAddress(shDocVw, "DllGetVersion"));
+                if (getVersion != nullptr)
                 {
-                    FDllVersionInfo Info;
-                    Info.Size = 0x14;
-                    Info.Major = 0;
-                    Info.Minor = 0;
-                    Info.Build = 0;
-                    Info.PlatformId = 0;
-                    Result = GetVersion(&Info);
-                    if (Result >= 0)
+                    DllVersionInfo info;
+                    info.size = 0x14;
+                    info.major = 0;
+                    info.minor = 0;
+                    info.build = 0;
+                    info.platformID = 0;
+                    result = getVersion(&info);
+                    if (result >= 0)
                     {
-                        Major = Info.Major;
-                        Minor = Info.Minor;
+                        major = info.major;
+                        minor = info.minor;
                     }
                 }
                 else
                 {
-                    Result = (HRESULT)0x80004005L; // E_FAIL
+                    result = (HRESULT)0x80004005L; // E_FAIL
                 }
-                FreeLibrary(ShDocVw);
+                FreeLibrary(shDocVw);
                 // Only E_FAIL itself skips the version test.
-                bHaveVersion = Result != (HRESULT)0x80004005L;
+                haveVersion = result != (HRESULT)0x80004005L;
             }
         }
         else
         {
             // Retail jumps straight to the version test with whatever the locals held; they are
             // stack slots the probe owns, so this branch is never taken.
-            Major = 0;
-            bHaveVersion = true;
+            major = 0;
+            haveVersion = true;
         }
-        (void)Minor;
+        (void)minor;
 
-        // Version 5 or later -> sensapi.dll!IsNetworkAlive.
-        if (bHaveVersion && Major >= 5)
+        // Version 5 or later -> sensapi.dll!m_IsNetworkAlive.
+        if (haveVersion && major >= 5)
         {
-            SensApi = LoadLibraryA("sensapi.dll");
-            if (SensApi != nullptr)
+            m_SensApi = LoadLibraryA("sensapi.dll");
+            if (m_SensApi != nullptr)
             {
-                IsNetworkAlive = reinterpret_cast<FIsNetworkAliveFn>(
-                    GetProcAddress(SensApi, "IsNetworkAlive"));
-                if (IsNetworkAlive == nullptr)
+                m_IsNetworkAlive = reinterpret_cast<IsNetworkAliveFn>(
+                    GetProcAddress(m_SensApi, "IsNetworkAlive"));
+                if (m_IsNetworkAlive == nullptr)
                 {
-                    if (!FreeLibrary(SensApi))
-                        ErrorHandler::log_last_error(kIntroSourceFile, 0x17d9, SeverityWarning,
-                                                     G_IntroLastErrorFormat, GetLastError());
-                    IsNetworkAlive = nullptr;
-                    SensApi = nullptr;
+                    if (!FreeLibrary(m_SensApi))
+                        ErrorHandler::LogLastError(g_IntroSourceFile, 0x17d9, SEVERITY_LEVEL_WARNING,
+                                                     g_IntroLastErrorFormat, GetLastError());
+                    m_IsNetworkAlive = nullptr;
+                    m_SensApi = nullptr;
                 }
             }
             else
             {
-                IsNetworkAlive = nullptr;
-                SensApi = nullptr;
+                m_IsNetworkAlive = nullptr;
+                m_SensApi = nullptr;
             }
         }
         else
         {
-            IsNetworkAlive = nullptr;
-            SensApi = nullptr;
+            m_IsNetworkAlive = nullptr;
+            m_SensApi = nullptr;
         }
     }
 
-    Buttons[2].bEnabled = ProbeMultiplayerAvailable(); // +0x34a, Multiplayer
-    PollIntervalMs = 1000;
-    LastPollMs = timeGetTime();
+    m_Buttons[2].m_Enabled = ProbeMultiplayerAvailable(); // +0x34a, Multiplayer
+    m_PollIntervalMs = 1000;
+    m_LastPollMs = timeGetTime();
     return true;
 }
 
-void TypeSelect::Destroy()
+void CTypeSelect::Destroy()
 {
     // FUN_00566ab0.
     UnregisterAllEvents();
-    if (SensApi != nullptr)
+    if (m_SensApi != nullptr)
     {
-        if (!FreeLibrary(SensApi))
-            ErrorHandler::log_last_error(kIntroSourceFile, 0x17ed, SeverityWarning,
-                                         G_IntroLastErrorFormat, GetLastError());
-        SensApi = nullptr;
+        if (!FreeLibrary(m_SensApi))
+            ErrorHandler::LogLastError(g_IntroSourceFile, 0x17ed, SEVERITY_LEVEL_WARNING,
+                                         g_IntroLastErrorFormat, GetLastError());
+        m_SensApi = nullptr;
     }
-    IsNetworkAlive = nullptr;
-    Flags = (unsigned char)(Flags & ~(kWin3DActive | kWin3DVisible));
+    m_IsNetworkAlive = nullptr;
+    m_Flags = (unsigned char)(m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
 
     // Every child is destroyed; StaticControls are also deleted. The class name (<= 31 chars) is
     // copied before Destroy and compared afterwards (14 bytes, terminator included).
-    Win3D* Child = ChildHead;
-    while (Child != nullptr)
+    CWin3D* child = childHead;
+    while (child != nullptr)
     {
-        Win3D* const Next = Child->NextSibling;
-        char ClassCopy[32];
-        ClassCopy[0] = '\0';
-        if (Child->ClassName != nullptr)
+        CWin3D* const next = child->nextSibling;
+        char classCopy[32];
+        classCopy[0] = '\0';
+        if (child->m_ClassName != nullptr)
         {
-            size_t Length = strlen(Child->ClassName);
-            if (Length >= 0x20)
-                Length = 0x1f;
-            memcpy(ClassCopy, Child->ClassName, Length);
-            ClassCopy[Length] = '\0';
+            size_t length = strlen(child->m_ClassName);
+            if (length >= 0x20)
+                length = 0x1f;
+            memcpy(classCopy, child->m_ClassName, length);
+            classCopy[length] = '\0';
         }
-        Child->Destroy();
-        if (memcmp(ClassCopy, "StaticControl", sizeof("StaticControl")) == 0)
-            delete Child;
-        Child = Next;
+        child->Destroy();
+        if (memcmp(classCopy, "StaticControl", sizeof("StaticControl")) == 0)
+            delete child;
+        child = next;
     }
 
-    if (Version != nullptr)
-        delete Version;
-    Version = nullptr;
+    if (m_Version != nullptr)
+        delete m_Version;
+    m_Version = nullptr;
     Win3DUnregister(this);
 }
 
-void TypeSelect::Update()
+void CTypeSelect::Update()
 {
     // FUN_00566510.
-    Win3D::Update();
+    CWin3D::Update();
 
-    unsigned const Now = timeGetTime();
-    if (Now - LastPollMs > PollIntervalMs)
+    unsigned const now = timeGetTime();
+    if (now - m_LastPollMs > m_PollIntervalMs)
     {
-        Buttons[2].bEnabled = ProbeMultiplayerAvailable();
-        LastPollMs = Now;
+        m_Buttons[2].m_Enabled = ProbeMultiplayerAvailable();
+        m_LastPollMs = now;
     }
 
     // Above 1.0 (or unordered) only a running slide-out continues; otherwise a running
     // slide-out continues and an idle column slides in.
-    bool const bSlideIn = (AnimTime <= 1.0) && bAnimating == 0;
-    if (!(AnimTime <= 1.0) && bAnimating == 0)
+    bool const slideIn = (m_AnimTime <= 1.0) && m_Animating == 0;
+    if (!(m_AnimTime <= 1.0) && m_Animating == 0)
         return;
 
-    if (bSlideIn)
+    if (slideIn)
     {
         // dt capped at 0.5 (DAT_005c75e8), times 1.5 (DAT_005d3c48).
-        double Dt = GetClientFrameTimeCapped();
-        if (Dt > 0.5)
-            Dt = 0.5;
-        AnimTime = Dt * 1.5 + AnimTime;
-        for (unsigned Index = 0; Index < 5; ++Index)
-            PlaceColumnButton(this, Index);
+        double dt = GetClientFrameTimeCapped();
+        if (dt > 0.5)
+            dt = 0.5;
+        m_AnimTime = dt * 1.5 + m_AnimTime;
+        for (unsigned index = 0; index < 5; ++index)
+            PlaceColumnButton(this, index);
 
         // DAT_005d5078 / DAT_005d5070.
-        if (!(AnimTime > -0.80000000000000004))
+        if (!(m_AnimTime > -0.80000000000000004))
             return;
-        if (AnimTime < -0.10000000000000001)
-            PlayUiSoundSlot(kUiSoundMotionSwish);
+        if (m_AnimTime < -0.10000000000000001)
+            PlayUISoundSlot(UI_SOUND_MOTION_SWISH);
         return;
     }
 
     // Slide-out, dt uncapped.
-    AnimTime = AnimTime - GetClientFrameTimeCapped() * 1.5;
-    for (unsigned Index = 0; Index < 5; ++Index)
-        PlaceColumnButton(this, Index);
+    m_AnimTime = m_AnimTime - GetClientFrameTimeCapped() * 1.5;
+    for (unsigned index = 0; index < 5; ++index)
+        PlaceColumnButton(this, index);
 
     // DAT_005e28b8 / DAT_005c8ba8.
-    if (AnimTime < 0.0 && AnimTime > -0.40000000000000002)
-        PlayUiSoundSlot(kUiSoundMotionSwish);
+    if (m_AnimTime < 0.0 && m_AnimTime > -0.40000000000000002)
+        PlayUISoundSlot(UI_SOUND_MOTION_SWISH);
 
     // At or below -0.9 (DAT_005e1b90) the column is hidden; on the second such frame the
     // pending command becomes the next state.
-    if (!(AnimTime <= -0.90000000000000002))
+    if (!(m_AnimTime <= -0.90000000000000002))
         return;
-    Phase = Phase + 1;
-    for (unsigned Index = 0; Index < 5; ++Index)
+    m_Phase = m_Phase + 1;
+    for (unsigned index = 0; index < 5; ++index)
     {
-        Buttons[Index].Flags =
-            (unsigned char)(Buttons[Index].Flags & ~(kWin3DActive | kWin3DVisible));
-        Statics[Index]->Flags =
-            (unsigned char)(Statics[Index]->Flags & ~(kWin3DActive | kWin3DVisible));
+        m_Buttons[index].m_Flags =
+            (unsigned char)(m_Buttons[index].m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+        m_Statics[index]->m_Flags =
+            (unsigned char)(m_Statics[index]->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
     }
-    if (Phase >= 2)
+    if (m_Phase >= 2)
     {
-        NextState = PendingCommand;
-        bAnimating = 0;
+        m_NextState = m_PendingCommand;
+        m_Animating = 0;
     }
 }
 
-void TypeSelect::Draw()
+void CTypeSelect::Draw()
 {
     // FUN_00566500.
     DrawChildren();
 }
 
-bool TypeSelect::ProcessMessage(unsigned Msg, unsigned A, unsigned /*B*/)
+bool CTypeSelect::ProcessMessage(unsigned msg, unsigned a, unsigned /*B*/)
 {
     // FUN_00566bd0.
-    if (Msg != kWinMsgCommand)
+    if (msg != WIN_MSG_COMMAND)
         return false;
-    PlayOrRewindUiSoundSlot(kUiSoundSelectItem);
+    PlayOrRewindUISoundSlot(UI_SOUND_SELECT_ITEM);
 
-    switch (A)
+    switch (a)
     {
-    case kMenuStateLoadGame:
-    case kMenuStateOptions:
-    case kMenuStateNewGame:
+    case MENU_STATE_LOAD_GAME:
+    case MENU_STATE_OPTIONS:
+    case MENU_STATE_NEW_GAME:
         // Start the slide-out unless one is running.
-        if (bAnimating != 0)
+        if (m_Animating != 0)
             return false;
-        PendingCommand = (int)A;
-        Phase = 0;
-        bAnimating = 1;
-        AnimTime = 0.34999999999999998;
+        m_PendingCommand = (int)a;
+        m_Phase = 0;
+        m_Animating = 1;
+        m_AnimTime = 0.34999999999999998;
         return true;
 
-    case kMenuStateMultiplayer:
+    case MENU_STATE_MULTIPLAYER:
     {
         // Multiplayer. Until it has been accepted once, the online-play notice (IDS 0x601eb);
         // declined -> true, nothing started, the latch left clear.
-        if (G_bMultiplayerNoticeAccepted == 0)
+        if (g_MultiplayerNoticeAccepted == 0)
         {
-            if (!NnPromptRunYesNo(IDS_MP_ESRB_NOTICE, 0xc9b7, false, 0, 0))
+            if (!NNPromptRunYesNo(IDS_MP_ESRB_NOTICE, 0xc9b7, false, 0, 0))
                 return true;
         }
 
         // LAN / INTERNET choice; each caption is trimmed only when its load succeeds.
-        G_bMultiplayerNoticeAccepted = 1;
-        RenderDisplayList LanCaption;
-        RenderDisplayList InternetCaption;
-        RenderDisplayList Question;
-        if (LoadIdsIntoRdl(IDS_LAN, LanCaption))
-            RdlRemoveLastParagraph(LanCaption);
-        if (LoadIdsIntoRdl(IDS_INTERNET, InternetCaption))
-            RdlRemoveLastParagraph(InternetCaption);
-        if (LoadIdsIntoRdl(IDS_MP_GAME_TYPE_PROMPT, Question))
-            RdlRemoveLastParagraph(Question);
+        g_MultiplayerNoticeAccepted = 1;
+        RenderDisplayList lanCaption;
+        RenderDisplayList internetCaption;
+        RenderDisplayList question;
+        if (LoadIDsIntoRdl(IDS_LAN, lanCaption))
+            RdlRemoveLastParagraph(lanCaption);
+        if (LoadIDsIntoRdl(IDS_INTERNET, internetCaption))
+            RdlRemoveLastParagraph(internetCaption);
+        if (LoadIDsIntoRdl(IDS_MP_GAME_TYPE_PROMPT, question))
+            RdlRemoveLastParagraph(question);
 
-        int Choice = -1;
-        if (!NnPromptRunChoice(&Question, 0xc9b7, &LanCaption, &InternetCaption, &Choice,
+        int choice = -1;
+        if (!NNPromptRunChoice(&question, 0xc9b7, &lanCaption, &internetCaption, &choice,
                                false))
             return true;
 
-        G_bEnumerateLanHosts = 1;
-        G_bInternetServerList = 0;
-        if (Choice == 1)
-            G_bInternetServerList = 1;
-        G_LoginMgr.ResetServerLists();
+        g_EnumerateLanHosts = 1;
+        g_InternetServerList = 0;
+        if (choice == 1)
+            g_InternetServerList = 1;
+        g_LoginMgr.ResetServerLists();
 
         // The slide-out of case 3, inlined.
-        if (bAnimating != 0)
+        if (m_Animating != 0)
             return false;
-        PendingCommand = (int)A;
-        Phase = 0;
-        bAnimating = 1;
-        AnimTime = 0.34999999999999998;
+        m_PendingCommand = (int)a;
+        m_Phase = 0;
+        m_Animating = 1;
+        m_AnimTime = 0.34999999999999998;
         return true;
     }
 
-    case kMenuStateExit:
+    case MENU_STATE_EXIT:
         // NN_Exit.
         RequestClientQuitDialog();
         return true;
 
-    case kMenuStateFlasher:
-        NextState = (int)A;
+    case MENU_STATE_FLASHER:
+        m_NextState = (int)a;
         return true;
 
     default:
@@ -472,16 +472,16 @@ bool TypeSelect::ProcessMessage(unsigned Msg, unsigned A, unsigned /*B*/)
     }
 }
 
-bool TypeSelect::OnEvent(unsigned MsgId)
+bool CTypeSelect::OnEvent(unsigned msgID)
 {
     // FUN_00566fc0: USER_CANCEL (0xf) raises NN_Exit.
-    if (MsgId != USER_CANCEL)
+    if (msgID != USER_CANCEL)
         return false;
     RequestClientQuitDialog();
     return true;
 }
 
-TypeSelect& GetTypeSelect()
+CTypeSelect& GetTypeSelect()
 {
-    return G_TypeSelect;
+    return g_TypeSelect;
 }

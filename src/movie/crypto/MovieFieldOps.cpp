@@ -14,497 +14,497 @@
 
 #include <intrin.h>
 
-CRITICAL_SECTION GMovieGraphLock;
-int GMovieGraphLockInit = 0;
-int GMovieGraphCode = 0;
+CRITICAL_SECTION g_MovieGraphLock;
+int g_MovieGraphLockInit = 0;
+int g_MovieGraphCode = 0;
 
 // Five dwords at .rdata:06ada788, 06ada79c, 06ada7b0, 06ada7c4, 06ada7d8, 06ada7ec.
 // 06ada7ec is 20 bytes (its tail shows up as DAT_06ada7f8 / DAT_06ada7fc).
-static const unsigned int GLimbs788[5] = { 0x141424F7u, 0x31415926u, 0x27182818u, 0x01234567u, 0x89ABCDEF };
-static const unsigned int GLimbs79c[5] = { 0x28C2A675u, 0xEC149044, 0x2716B26Eu, 0x01234567u, 0x89ABCDEF };
-static const unsigned int GLimbs7b0[5] = { 0xEBE41497, 0x4780C009u, 0x7632FF3Du, 0xD277BCE8, 0x37A5ABCCu };
-static const unsigned int GLimbs7c4[5] = { 0x9328239E, 0xD78FDEDF, 0x28E85F1Au, 0x725E2F32u, 0x0DD8DABFu };
-static const unsigned int GLimbs7d8[5] = { 0x109FA120u, 0xBA38DAF0, 0x3510C07Du, 0xD6A3A1E5, 0x8723947F };
-static const unsigned int GLimbs7ec[5] = { 0xA379936F, 0xD4ED7ACD, 0x8C3C5856, 0x1075522Du, 0x44574491u };
+static const unsigned int g_Limbs788[5] = { 0x141424F7u, 0x31415926u, 0x27182818u, 0x01234567u, 0x89ABCDEF };
+static const unsigned int g_Limbs79c[5] = { 0x28C2A675u, 0xEC149044, 0x2716B26Eu, 0x01234567u, 0x89ABCDEF };
+static const unsigned int g_Limbs7b0[5] = { 0xEBE41497, 0x4780C009u, 0x7632FF3Du, 0xD277BCE8, 0x37A5ABCCu };
+static const unsigned int g_Limbs7c4[5] = { 0x9328239E, 0xD78FDEDF, 0x28E85F1Au, 0x725E2F32u, 0x0DD8DABFu };
+static const unsigned int g_Limbs7d8[5] = { 0x109FA120u, 0xBA38DAF0, 0x3510C07Du, 0xD6A3A1E5, 0x8723947F };
+static const unsigned int g_Limbs7ec[5] = { 0xA379936F, 0xD4ED7ACD, 0x8C3C5856, 0x1075522Du, 0x44574491u };
 
 // NEG / SBB / AND 0x7fffbffb / ADD 0x80004005. Nonzero -> 0, zero -> 0x80004005.
-static long Movie_CodeFromFlag(unsigned int Flag)
+static long Movie_CodeFromFlag(unsigned int flag)
 {
-    unsigned int Mask = (Flag != 0) ? 0x7fffbffbu : 0u;
-    return (long)(Mask + 0x80004005);
+    unsigned int mask = (flag != 0) ? 0x7fffbffbu : 0u;
+    return (long)(mask + 0x80004005);
 }
 
 // REP MOVSD + REP MOVSB. ByteCount from `SHL count,2` makes the MOVSB trip count 0.
-static void Movie_MoveBytes(void* Dst, const void* Src, unsigned int ByteCount)
+static void Movie_MoveBytes(void* dst, const void* src, unsigned int byteCount)
 {
-    unsigned int DwordCount = ByteCount >> 2;
-    unsigned int Tail = ByteCount & 3;
-    unsigned int* DstDwords = (unsigned int*)Dst;
-    const unsigned int* SrcDwords = (const unsigned int*)Src;
-    unsigned int Index;
-    for (Index = 0; Index < DwordCount; Index = Index + 1)
+    unsigned int dwordCount = byteCount >> 2;
+    unsigned int tail = byteCount & 3;
+    unsigned int* dstDwords = (unsigned int*)dst;
+    const unsigned int* srcDwords = (const unsigned int*)src;
+    unsigned int index;
+    for (index = 0; index < dwordCount; index = index + 1)
     {
-        DstDwords[Index] = SrcDwords[Index];
+        dstDwords[index] = srcDwords[index];
     }
-    unsigned char* DstBytes = (unsigned char*)Dst + (DwordCount * 4);
-    const unsigned char* SrcBytes = (const unsigned char*)Src + (DwordCount * 4);
-    for (Index = 0; Index < Tail; Index = Index + 1)
+    unsigned char* dstBytes = (unsigned char*)dst + (dwordCount * 4);
+    const unsigned char* srcBytes = (const unsigned char*)src + (dwordCount * 4);
+    for (index = 0; index < tail; index = index + 1)
     {
-        DstBytes[Index] = SrcBytes[Index];
+        dstBytes[index] = srcBytes[index];
     }
 }
 
 // REP STOSD of 0 + REP STOSB. Same byte-count split as Movie_MoveBytes.
-static void Movie_ZeroBytes(void* Dst, unsigned int ByteCount)
+static void Movie_ZeroBytes(void* dst, unsigned int byteCount)
 {
-    unsigned int DwordCount = ByteCount >> 2;
-    unsigned int Tail = ByteCount & 3;
-    unsigned int* DstDwords = (unsigned int*)Dst;
-    unsigned int Index;
-    for (Index = 0; Index < DwordCount; Index = Index + 1)
+    unsigned int dwordCount = byteCount >> 2;
+    unsigned int tail = byteCount & 3;
+    unsigned int* dstDwords = (unsigned int*)dst;
+    unsigned int index;
+    for (index = 0; index < dwordCount; index = index + 1)
     {
-        DstDwords[Index] = 0;
+        dstDwords[index] = 0;
     }
-    unsigned char* DstBytes = (unsigned char*)Dst + (DwordCount * 4);
-    for (Index = 0; Index < Tail; Index = Index + 1)
+    unsigned char* dstBytes = (unsigned char*)dst + (dwordCount * 4);
+    for (index = 0; index < tail; index = index + 1)
     {
-        DstBytes[Index] = 0;
+        dstBytes[index] = 0;
     }
 }
 
 // IMUL by Groups, then SHL 2. FUN_06ac3110 / FUN_06ac3140.
-static unsigned int Movie_GroupBytes(const int* Field, int Groups)
+static unsigned int Movie_GroupBytes(const int* field, int groups)
 {
-    return (Field[0] * (unsigned int)Groups) << 2;
+    return (field[0] * (unsigned int)groups) << 2;
 }
 
-long __stdcall Movie_ZeroFieldGroups(unsigned int* Dest, int Groups, int* Field)
+long __stdcall Movie_ZeroFieldGroups(unsigned int* dest, int groups, int* field)
 {
-    unsigned int Dwords = Movie_GroupBytes(Field, Groups) >> 2;
-    unsigned int Index;
-    for (Index = 0; Index < Dwords; Index = Index + 1)
+    unsigned int dwords = Movie_GroupBytes(field, groups) >> 2;
+    unsigned int index;
+    for (index = 0; index < dwords; index = index + 1)
     {
-        Dest[Index] = 0;
+        dest[index] = 0;
     }
     return 1;
 }
 
-long __stdcall Movie_CopyFieldGroups(unsigned int* Source, unsigned int* Dest, int Groups, int* Field)
+long __stdcall Movie_CopyFieldGroups(unsigned int* source, unsigned int* dest, int groups, int* field)
 {
-    unsigned int Dwords = Movie_GroupBytes(Field, Groups) >> 2;
-    unsigned int Index;
-    for (Index = 0; Index < Dwords; Index = Index + 1)
+    unsigned int dwords = Movie_GroupBytes(field, groups) >> 2;
+    unsigned int index;
+    for (index = 0; index < dwords; index = index + 1)
     {
-        Dest[Index] = Source[Index];
+        dest[index] = source[index];
     }
     return 1;
 }
 
-static void Movie_Copy5(unsigned int* Dst, const unsigned int* Src)
+static void Movie_Copy5(unsigned int* dst, const unsigned int* src)
 {
-    unsigned int Index;
-    for (Index = 0; Index < 5; Index = Index + 1)
+    unsigned int index;
+    for (index = 0; index < 5; index = index + 1)
     {
-        Dst[Index] = Src[Index];
+        dst[index] = src[index];
     }
 }
 
 // x86 SHL/SHR mask the count to 5 bits.
-static unsigned int Movie_Shl(unsigned int Value, unsigned int Count)
+static unsigned int Movie_Shl(unsigned int value, unsigned int count)
 {
-    return Value << (Count & 31);
+    return value << (count & 31);
 }
 
-static unsigned int Movie_Shr(unsigned int Value, unsigned int Count)
+static unsigned int Movie_Shr(unsigned int value, unsigned int count)
 {
-    return Value >> (Count & 31);
+    return value >> (count & 31);
 }
 
-long __stdcall Movie_SearchFieldWitness(unsigned int* Seed, unsigned int* Element, unsigned int* FieldBlock)
+long __stdcall Movie_SearchFieldWitness(unsigned int* seed, unsigned int* element, unsigned int* fieldBlock)
 {
-    FMovieFieldRecord* Record = (FMovieFieldRecord*)FieldBlock;
-    unsigned int* Field = (unsigned int*)FieldBlock[0];
-    unsigned int Block[5];
-    unsigned int Work[64];
-    unsigned int* Past = Element + Field[0];
-    long Ok = 1;
-    unsigned int Found = 0;
-    int Round;
-    int Kind = (int)Field[2];
+    MovieFieldRecord* record = (MovieFieldRecord*)fieldBlock;
+    unsigned int* field = (unsigned int*)fieldBlock[0];
+    unsigned int block[5];
+    unsigned int work[64];
+    unsigned int* past = element + field[0];
+    long ok = 1;
+    unsigned int found = 0;
+    int round;
+    int kind = (int)field[2];
 
-    Block[0] = Seed[0];
-    Block[1] = Seed[1];
-    Block[2] = Seed[2];
-    Block[3] = Seed[3];
-    if (Kind <= 0 || Kind > 3)
+    block[0] = seed[0];
+    block[1] = seed[1];
+    block[2] = seed[2];
+    block[3] = seed[3];
+    if (kind <= 0 || kind > 3)
     {
         return 0;
     }
-    for (Round = 0; Round < 100; Round = Round + 1)
+    for (round = 0; round < 100; round = round + 1)
     {
-        long Step;
-        if (Ok == 0)
+        long step;
+        if (ok == 0)
         {
-            return Ok;
+            return ok;
         }
-        if (Found != 0)
+        if (found != 0)
         {
             break;
         }
-        Block[4] = (unsigned int)Round;
-        Movie_CopyAndReduceLimbs(Block, 5, Element, (unsigned int*)Field[4]);
-        if (Field[2] == 1 || Movie_FieldLimbsAreZero((int)Element, (int*)Field) != 0)
+        block[4] = (unsigned int)round;
+        Movie_CopyAndReduceLimbs(block, 5, element, (unsigned int*)field[4]);
+        if (field[2] == 1 || Movie_FieldLimbsAreZero((int)element, (int*)field) != 0)
         {
-            Step = Movie_MultiplyThenAddField(Element, Element, Record->Left, Work, Field);
-            if (Step == 0 || Movie_MultiplyThenAddField(Element, Work, Record->Right, Work, Field) == 0)
+            step = Movie_MultiplyThenAddField(element, element, record->left, work, field);
+            if (step == 0 || Movie_MultiplyThenAddField(element, work, record->right, work, field) == 0)
             {
-                Ok = 0;
+                ok = 0;
             }
             else
             {
-                Ok = 1;
-                Found = Movie_SquareFieldLimbs(Work, Past, Field);
+                ok = 1;
+                found = Movie_SquareFieldLimbs(work, past, field);
             }
         }
         else
         {
-            if (Movie_MultiplyFieldLimbs(Element, Element, Work, Field) == 0 ||
-                Movie_MultiplyAfterUnary(Record->Right, Work, Work, Field) == 0 ||
-                Movie_AddFieldLimbs(Work, Element, Work, (int*)Field) == 0 ||
-                Movie_AddFieldLimbs(Work, Record->Left, Work, (int*)Field) == 0)
+            if (Movie_MultiplyFieldLimbs(element, element, work, field) == 0 ||
+                Movie_MultiplyAfterUnary(record->right, work, work, field) == 0 ||
+                Movie_AddFieldLimbs(work, element, work, (int*)field) == 0 ||
+                Movie_AddFieldLimbs(work, record->left, work, (int*)field) == 0)
             {
-                Ok = 0;
+                ok = 0;
             }
             else
             {
-                Ok = 1;
-                if (Movie_TraceFieldLimbs(Work, Past, Field) != 0)
+                ok = 1;
+                if (Movie_TraceFieldLimbs(work, past, field) != 0)
                 {
-                    Ok = Movie_MultiplyFieldLimbs(Element, Past, Past, Field) != 0 ? 1 : 0;
-                    Found = 1;
+                    ok = Movie_MultiplyFieldLimbs(element, past, past, field) != 0 ? 1 : 0;
+                    found = 1;
                 }
             }
         }
     }
-    if (Ok == 0 || Found != 0)
+    if (ok == 0 || found != 0)
     {
-        return Ok;
+        return ok;
     }
     return 0;
 }
 
-long __stdcall Movie_CopyAndReduceLimbs(unsigned int* Src, unsigned int Count, unsigned int* Dst, unsigned int* Modulus)
+long __stdcall Movie_CopyAndReduceLimbs(unsigned int* src, unsigned int count, unsigned int* dst, unsigned int* modulus)
 {
-    unsigned int Local[5];
-    unsigned int Index;
-    if (Count > 5)
+    unsigned int local[5];
+    unsigned int index;
+    if (count > 5)
     {
         return 0;
     }
-    for (Index = 0; Index < Count; Index = Index + 1)
+    for (index = 0; index < count; index = index + 1)
     {
-        Local[Index] = Src[Index];
+        local[index] = src[index];
     }
-    Movie_ReduceModulo(Local, Count, Dst, Modulus);
+    Movie_ReduceModulo(local, count, dst, modulus);
     return 1;
 }
 
-long  FMovieFieldHolder::HresultIfNonZero()
+long  MovieFieldHolder::HresultIfNonZero()
 {
     return Movie_CodeFromFlag((unsigned int)(m_Context != 0));
 }
 
-long  FMovieFieldHolder::HresultIfNonZeroLocked()
+long  MovieFieldHolder::HresultIfNonZeroLocked()
 {
-    long Result;
-    EnterCriticalSection(&GMovieGraphLock);
-    Result = HresultIfNonZero();
-    LeaveCriticalSection(&GMovieGraphLock);
-    return Result;
+    long result;
+    EnterCriticalSection(&g_MovieGraphLock);
+    result = HresultIfNonZero();
+    LeaveCriticalSection(&g_MovieGraphLock);
+    return result;
 }
 
-void  FMovieFieldHolder::AllocateFieldContext()
+void  MovieFieldHolder::AllocateFieldContext()
 {
-    FMovieFieldContext* Object;
+    MovieFieldContext* object;
     Movie_InitForProcessor();
-    Object = (FMovieFieldContext*)MovieOperatorNew(sizeof(FMovieFieldContext));
-    m_Context = Object;
-    if (Object == 0)
+    object = (MovieFieldContext*)MovieOperatorNew(sizeof(MovieFieldContext));
+    m_Context = object;
+    if (object == 0)
         return;
 
-    long Status = Movie_BuildFieldContext(Object, (unsigned int*)GLimbs788, (unsigned int*)GLimbs79c, (unsigned int*)GLimbs7b0, (unsigned int*)GLimbs7c4, 0x06ada7d8, 0x06ada7ec);
-    if (Status != 0)
+    long status = Movie_BuildFieldContext(object, (unsigned int*)g_Limbs788, (unsigned int*)g_Limbs79c, (unsigned int*)g_Limbs7b0, (unsigned int*)g_Limbs7c4, 0x06ada7d8, 0x06ada7ec);
+    if (status != 0)
     {
         MovieOperatorDelete(m_Context);
         m_Context = 0;
     }
 }
 
-long __stdcall Movie_BuildFieldContext(FMovieFieldContext* Object, unsigned int* LimbsA, unsigned int* LimbsB, unsigned int* LimbsC, unsigned int* LimbsD, int NonNullA, int NonNullB)
+long __stdcall Movie_BuildFieldContext(MovieFieldContext* object, unsigned int* limbsA, unsigned int* limbsB, unsigned int* limbsC, unsigned int* limbsD, int nonNullA, int nonNullB)
 {
-    long Built;
-    long Ok;
-    unsigned int* Modulus;
-    if (Object == 0 || LimbsA == 0 || LimbsB == 0 || LimbsC == 0 || LimbsD == 0 || NonNullA == 0 || NonNullB == 0)
+    long built;
+    long ok;
+    unsigned int* modulus;
+    if (object == 0 || limbsA == 0 || limbsB == 0 || limbsC == 0 || limbsD == 0 || nonNullA == 0 || nonNullB == 0)
     {
         return E_INVALIDARG;
     }
-    Movie_Copy5(Object->ModulusLimbs, LimbsA);
-    Movie_Copy5(Object->Divisor, LimbsB);
-    Modulus = Object->Modulus;
-    Built = Movie_BuildModulusRecord(Object->ModulusLimbs, 5, 1, Modulus);
-    Movie_CopyAndReduceLimbs(LimbsC, 5, Object->PairLeft, Modulus);
-    Movie_CopyAndReduceLimbs(LimbsD, 5, Object->PairRight, Modulus);
-    Ok = 0;
-    if (Built != 0)
+    Movie_Copy5(object->modulusLimbs, limbsA);
+    Movie_Copy5(object->divisor, limbsB);
+    modulus = object->modulus;
+    built = Movie_BuildModulusRecord(object->modulusLimbs, 5, 1, modulus);
+    Movie_CopyAndReduceLimbs(limbsC, 5, object->pairLeft, modulus);
+    Movie_CopyAndReduceLimbs(limbsD, 5, object->pairRight, modulus);
+    ok = 0;
+    if (built != 0)
     {
-        if (Movie_BindFieldHeader((int)Modulus, (int)Object->Scratch, (int*)&Object->Field) != 0)
+        if (Movie_BindFieldHeader((int)modulus, (int)object->scratch, (int*)&object->field) != 0)
         {
-            if (Movie_CommitFieldPair(Object->PairLeft, Object->PairRight, (unsigned int*)&Object->Field, (unsigned int*)&Object->Record) != 0)
+            if (Movie_CommitFieldPair(object->pairLeft, object->pairRight, (unsigned int*)&object->field, (unsigned int*)&object->record) != 0)
             {
-                Ok = 1;
+                ok = 1;
             }
         }
     }
-    Movie_CopyAndReduceLimbs((unsigned int*)GLimbs7d8, 5, Object->Element, Modulus);
-    Movie_CopyAndReduceLimbs((unsigned int*)GLimbs7ec, 5, Object->Element + 5, Modulus);
-    if (Ok == 0)
+    Movie_CopyAndReduceLimbs((unsigned int*)g_Limbs7d8, 5, object->element, modulus);
+    Movie_CopyAndReduceLimbs((unsigned int*)g_Limbs7ec, 5, object->element + 5, modulus);
+    if (ok == 0)
         return E_FAIL;
 
-    if (MultiplyByFieldFactors(Object->Element, (int*)&Object->Record) != 0)
+    if (MultiplyByFieldFactors(object->element, (int*)&object->record) != 0)
     {
-        if (CollectSquaredRows(Object->Element, 4, 0x3c, Object->Rows, &Object->Record) != 0)
+        if (CollectSquaredRows(object->element, 4, 0x3c, object->rows, &object->record) != 0)
         {
-            Object->DivisorCount = 5;
-            StoreLeadingReciprocal((int)Object->Divisor, 5, Object->DivisorReciprocal);
+            object->divisorCount = 5;
+            StoreLeadingReciprocal((int)object->divisor, 5, object->divisorReciprocal);
             return 0;
         }
     }
     return E_FAIL;
 }
 
-FMovieFieldHolder::FMovieFieldHolder()
+MovieFieldHolder::MovieFieldHolder()
 {
-    if (GMovieGraphLockInit == 0)
+    if (g_MovieGraphLockInit == 0)
     {
-        InitializeCriticalSection(&GMovieGraphLock);
-        GMovieGraphLockInit = 1;
+        InitializeCriticalSection(&g_MovieGraphLock);
+        g_MovieGraphLockInit = 1;
     }
-    EnterCriticalSection(&GMovieGraphLock);
+    EnterCriticalSection(&g_MovieGraphLock);
     AllocateFieldContext();
-    LeaveCriticalSection(&GMovieGraphLock);
+    LeaveCriticalSection(&g_MovieGraphLock);
 }
 
-void  FMovieFieldHolder::ReleaseFieldContext()
+void  MovieFieldHolder::ReleaseFieldContext()
 {
-    void* Block;
-    EnterCriticalSection(&GMovieGraphLock);
-    Block = m_Context;
-    if (Block != 0)
+    void* block;
+    EnterCriticalSection(&g_MovieGraphLock);
+    block = m_Context;
+    if (block != 0)
     {
-        MovieOperatorDelete(Block);
+        MovieOperatorDelete(block);
     }
-    LeaveCriticalSection(&GMovieGraphLock);
+    LeaveCriticalSection(&g_MovieGraphLock);
 }
 
-long __stdcall Movie_ReduceWithFixedWidth(void* Base, void* Exponent, int ExponentCount, void* Dest, void* FieldHolder)
+long __stdcall Movie_ReduceWithFixedWidth(void* base, void* exponent, int exponentCount, void* dest, void* fieldHolder)
 {
-    return ExponentiateSlidingWindow(Base, 4, 0x3c, Exponent, ExponentCount, Dest, FieldHolder);
+    return ExponentiateSlidingWindow(base, 4, 0x3c, exponent, exponentCount, dest, fieldHolder);
 }
 
-long  FMovieFieldHolder::MapFieldLimbs(unsigned int* InLimbs, unsigned int* Seed, unsigned int* OutLimbs)
+long  MovieFieldHolder::MapFieldLimbs(unsigned int* inLimbs, unsigned int* seed, unsigned int* outLimbs)
 {
     // Stack image of SUB ESP,0xDC. Adjacent 5-dword slots so a 10-dword
-    // write through Local50 / Local78 lands in Local3c / Local64.
-    struct FFrame
+    // write through local50 / local78 lands in local3c / local64.
+    struct Frame
     {
-        unsigned int LocalDc[10];
-        unsigned int LocalB4[5];
-        unsigned int LocalA0[5];
-        unsigned int Local8c[5];
-        unsigned int Local78[5];
-        unsigned int Local64[5];
-        unsigned int Local50[5];
-        unsigned int Local3c[5];
-        unsigned int Local28[10];
+        unsigned int localDc[10];
+        unsigned int localB4[5];
+        unsigned int localA0[5];
+        unsigned int local8c[5];
+        unsigned int local78[5];
+        unsigned int local64[5];
+        unsigned int local50[5];
+        unsigned int local3c[5];
+        unsigned int local28[10];
     };
-    FFrame Frame;
-    FMovieFieldContext* Context;
-    unsigned int Index;
+    Frame frame;
+    MovieFieldContext* context;
+    unsigned int index;
     if (m_Context == 0)
     {
         return E_FAIL;
     }
-    if (InLimbs == 0 || Seed == 0 || OutLimbs == 0)
+    if (inLimbs == 0 || seed == 0 || outLimbs == 0)
     {
         return E_INVALIDARG;
     }
-    Context = m_Context;
-    Movie_CopyAndReduceLimbs(InLimbs, 5, Frame.LocalA0, Context->Modulus);
-    Movie_CopyAndReduceLimbs(InLimbs + 5, 5, Frame.Local8c, Context->Modulus);
-    if (MultiplyByFieldFactors(Frame.LocalA0, (int*)&Context->Record) == 0)
+    context = m_Context;
+    Movie_CopyAndReduceLimbs(inLimbs, 5, frame.localA0, context->modulus);
+    Movie_CopyAndReduceLimbs(inLimbs + 5, 5, frame.local8c, context->modulus);
+    if (MultiplyByFieldFactors(frame.localA0, (int*)&context->record) == 0)
     {
         return E_FAIL;
     }
-    if (Movie_SearchFieldWitness(Seed, Frame.Local28, (unsigned int*)&Context->Record) == 0)
+    if (Movie_SearchFieldWitness(seed, frame.local28, (unsigned int*)&context->record) == 0)
     {
         return E_FAIL;
     }
-    Movie_FillRandomBelow((int)Context->ModulusLimbs, Frame.LocalB4, 5);
-    if (Movie_ReduceWithFixedWidth(Context->Rows, Frame.LocalB4, 5, Frame.Local50, &Context->Record) == 0)
+    Movie_FillRandomBelow((int)context->modulusLimbs, frame.localB4, 5);
+    if (Movie_ReduceWithFixedWidth(context->rows, frame.localB4, 5, frame.local50, &context->record) == 0)
     {
         return E_FAIL;
     }
-    if (MultiplyByFieldFactors(Frame.LocalA0, (int*)&Context->Record) == 0)
+    if (MultiplyByFieldFactors(frame.localA0, (int*)&context->record) == 0)
     {
         return E_FAIL;
     }
-    if (Movie_ReduceExpandedRows(Frame.LocalA0, Frame.LocalB4, 5, Frame.LocalDc, &Context->Record) == 0)
+    if (Movie_ReduceExpandedRows(frame.localA0, frame.localB4, 5, frame.localDc, &context->record) == 0)
     {
         return E_FAIL;
     }
-    if (Movie_AddFieldElements(Frame.LocalDc, Frame.Local28, Frame.Local78, 1, (unsigned int*)&Context->Record) == 0)
+    if (Movie_AddFieldElements(frame.localDc, frame.local28, frame.local78, 1, (unsigned int*)&context->record) == 0)
     {
         return E_FAIL;
     }
-    Movie_CopyOrReduceField(Frame.Local50, Frame.LocalDc, Context->Modulus);
-    for (Index = 0; Index < 5; Index = Index + 1)
+    Movie_CopyOrReduceField(frame.local50, frame.localDc, context->modulus);
+    for (index = 0; index < 5; index = index + 1)
     {
-        OutLimbs[Index] = Frame.LocalDc[Index];
+        outLimbs[index] = frame.localDc[index];
     }
-    Movie_CopyOrReduceField(Frame.Local3c, Frame.LocalDc, Context->Modulus);
-    for (Index = 0; Index < 5; Index = Index + 1)
+    Movie_CopyOrReduceField(frame.local3c, frame.localDc, context->modulus);
+    for (index = 0; index < 5; index = index + 1)
     {
-        OutLimbs[5 + Index] = Frame.LocalDc[Index];
+        outLimbs[5 + index] = frame.localDc[index];
     }
-    Movie_CopyOrReduceField(Frame.Local78, Frame.LocalDc, Context->Modulus);
-    for (Index = 0; Index < 5; Index = Index + 1)
+    Movie_CopyOrReduceField(frame.local78, frame.localDc, context->modulus);
+    for (index = 0; index < 5; index = index + 1)
     {
-        OutLimbs[10 + Index] = Frame.LocalDc[Index];
+        outLimbs[10 + index] = frame.localDc[index];
     }
-    Movie_CopyOrReduceField(Frame.Local64, Frame.LocalDc, Context->Modulus);
-    for (Index = 0; Index < 5; Index = Index + 1)
+    Movie_CopyOrReduceField(frame.local64, frame.localDc, context->modulus);
+    for (index = 0; index < 5; index = index + 1)
     {
-        OutLimbs[0xf + Index] = Frame.LocalDc[Index];
+        outLimbs[0xf + index] = frame.localDc[index];
     }
     return 0;
 }
 
-long __stdcall Movie_ReduceExpandedRows(unsigned int* Value, void* Exponent, int ExponentCount, void* Dest, void* FieldHolder)
+long __stdcall Movie_ReduceExpandedRows(unsigned int* value, void* exponent, int exponentCount, void* dest, void* fieldHolder)
 {
-    unsigned char Rows[0x988];
-    CollectSquaredRows(Value, 4, 0x3c, Rows, FieldHolder);
-    return ExponentiateSlidingWindow(Rows, 4, 0x3c, Exponent, ExponentCount, Dest, FieldHolder);
+    unsigned char rows[0x988];
+    CollectSquaredRows(value, 4, 0x3c, rows, fieldHolder);
+    return ExponentiateSlidingWindow(rows, 4, 0x3c, exponent, exponentCount, dest, fieldHolder);
 }
 
-long  FMovieFieldHolder::MapFieldLimbsLocked(unsigned int* InLimbs, unsigned int* Seed, unsigned int* OutLimbs)
+long  MovieFieldHolder::MapFieldLimbsLocked(unsigned int* inLimbs, unsigned int* seed, unsigned int* outLimbs)
 {
-    long Result;
-    EnterCriticalSection(&GMovieGraphLock);
-    Result = MapFieldLimbs(InLimbs, Seed, OutLimbs);
-    LeaveCriticalSection(&GMovieGraphLock);
-    return Result;
+    long result;
+    EnterCriticalSection(&g_MovieGraphLock);
+    result = MapFieldLimbs(inLimbs, seed, outLimbs);
+    LeaveCriticalSection(&g_MovieGraphLock);
+    return result;
 }
 
-long  FMovieFieldHolder::RecoverFieldLimbs(unsigned int* BaseLimbs, unsigned int* Groups, unsigned int* OutWords)
+long  MovieFieldHolder::RecoverFieldLimbs(unsigned int* baseLimbs, unsigned int* groups, unsigned int* outWords)
 {
-    struct FFrame
+    struct Frame
     {
-        unsigned int LocalB4[5];
-        unsigned int LocalA0[5];
-        unsigned int Local8c[5];
-        unsigned int Local78[5];
-        unsigned int Local64[5];
-        unsigned int Local50[10];
-        unsigned int Local28[10];
+        unsigned int localB4[5];
+        unsigned int localA0[5];
+        unsigned int local8c[5];
+        unsigned int local78[5];
+        unsigned int local64[5];
+        unsigned int local50[10];
+        unsigned int local28[10];
     };
-    FFrame Frame;
-    FMovieFieldContext* Context;
-    unsigned int Index;
-    Context = m_Context;
-    if (Context == 0)
+    Frame frame;
+    MovieFieldContext* context;
+    unsigned int index;
+    context = m_Context;
+    if (context == 0)
     {
         return E_FAIL;
     }
-    if (BaseLimbs == 0 || Groups == 0 || OutWords == 0)
+    if (baseLimbs == 0 || groups == 0 || outWords == 0)
     {
         return E_INVALIDARG;
     }
-    for (Index = 0; Index < 5; Index = Index + 1)
+    for (index = 0; index < 5; index = index + 1)
     {
-        Frame.LocalB4[Index] = BaseLimbs[Index];
+        frame.localB4[index] = baseLimbs[index];
     }
-    Movie_CopyAndReduceLimbs(Groups, 5, Frame.LocalA0, Context->Modulus);
-    Movie_CopyAndReduceLimbs(Groups + 5, 5, Frame.Local8c, Context->Modulus);
-    Movie_CopyAndReduceLimbs(Groups + 10, 5, Frame.Local78, Context->Modulus);
-    Movie_CopyAndReduceLimbs(Groups + 0xf, 5, Frame.Local64, Context->Modulus);
-    if (MultiplyByFieldFactors(Frame.LocalA0, (int*)&Context->Record) == 0)
-    {
-        return E_FAIL;
-    }
-    if (Movie_ReduceExpandedRows(Frame.LocalA0, Frame.LocalB4, 5, Frame.Local50, &Context->Record) == 0)
+    Movie_CopyAndReduceLimbs(groups, 5, frame.localA0, context->modulus);
+    Movie_CopyAndReduceLimbs(groups + 5, 5, frame.local8c, context->modulus);
+    Movie_CopyAndReduceLimbs(groups + 10, 5, frame.local78, context->modulus);
+    Movie_CopyAndReduceLimbs(groups + 0xf, 5, frame.local64, context->modulus);
+    if (MultiplyByFieldFactors(frame.localA0, (int*)&context->record) == 0)
     {
         return E_FAIL;
     }
-    if (Movie_AddFieldElements(Frame.Local78, Frame.Local50, Frame.Local28, -1, (unsigned int*)&Context->Record) == 0)
+    if (Movie_ReduceExpandedRows(frame.localA0, frame.localB4, 5, frame.local50, &context->record) == 0)
     {
         return E_FAIL;
     }
-    return Movie_CodeFromFlag((unsigned int)Movie_StoreLowFourLimbs(Frame.Local28, OutWords, (int*)&Context->Record));
+    if (Movie_AddFieldElements(frame.local78, frame.local50, frame.local28, -1, (unsigned int*)&context->record) == 0)
+    {
+        return E_FAIL;
+    }
+    return Movie_CodeFromFlag((unsigned int)Movie_StoreLowFourLimbs(frame.local28, outWords, (int*)&context->record));
 }
 
-long __stdcall Movie_StoreLowFourLimbs(unsigned int* Source, unsigned int* Dest, int* Holder)
+long __stdcall Movie_StoreLowFourLimbs(unsigned int* source, unsigned int* dest, int* holder)
 {
-    unsigned int Local[5];
-    unsigned int* Modulus = *(unsigned int**)Holder;
-    Movie_CopyOrReduceField(Source, Local, (unsigned int*)Modulus[4]);
+    unsigned int local[5];
+    unsigned int* modulus = *(unsigned int**)holder;
+    Movie_CopyOrReduceField(source, local, (unsigned int*)modulus[4]);
     // Retail copies the five dwords out; the reduce result (FUN_06ac4080) is ignored.
-    Dest[0] = Local[0];
-    Dest[1] = Local[1];
-    Dest[2] = Local[2];
-    Dest[3] = Local[3];
+    dest[0] = local[0];
+    dest[1] = local[1];
+    dest[2] = local[2];
+    dest[3] = local[3];
     return 1;
 }
 
-long  FMovieFieldHolder::RecoverFieldLimbsLocked(unsigned int* BaseLimbs, unsigned int* Groups, unsigned int* OutWords)
+long  MovieFieldHolder::RecoverFieldLimbsLocked(unsigned int* baseLimbs, unsigned int* groups, unsigned int* outWords)
 {
-    long Result;
-    EnterCriticalSection(&GMovieGraphLock);
-    Result = RecoverFieldLimbs(BaseLimbs, Groups, OutWords);
-    LeaveCriticalSection(&GMovieGraphLock);
-    return Result;
+    long result;
+    EnterCriticalSection(&g_MovieGraphLock);
+    result = RecoverFieldLimbs(baseLimbs, groups, outWords);
+    LeaveCriticalSection(&g_MovieGraphLock);
+    return result;
 }
 
-long __stdcall Movie_AddFieldLimbs(unsigned int* Left, unsigned int* Right, unsigned int* Sum, int* Field)
+long __stdcall Movie_AddFieldLimbs(unsigned int* left, unsigned int* right, unsigned int* sum, int* field)
 {
-    int Kind = Field[2];
-    int Count;
-    if (Kind == 1)
+    int kind = field[2];
+    int count;
+    if (kind == 1)
     {
-        Movie_AddModulo(Left, Right, Sum, (unsigned int*)Field[4]);
+        Movie_AddModulo(left, right, sum, (unsigned int*)field[4]);
         return 1;
     }
-    if (Kind <= 1 || Kind >= 4)
+    if (kind <= 1 || kind >= 4)
         return 0;
 
-    Count = Field[0];
-    while (Count != 0)
+    count = field[0];
+    while (count != 0)
     {
-        *Sum = *Left ^ *Right;
-        Left = Left + 1;
-        Right = Right + 1;
-        Sum = Sum + 1;
-        Count = Count - 1;
+        *sum = *left ^ *right;
+        left = left + 1;
+        right = right + 1;
+        sum = sum + 1;
+        count = count - 1;
     }
     return 1;
 }
 
-long __stdcall Movie_MultiplyAfterUnary(unsigned int* Left, unsigned int* Right, unsigned int* Dest, unsigned int* Field)
+long __stdcall Movie_MultiplyAfterUnary(unsigned int* left, unsigned int* right, unsigned int* dest, unsigned int* field)
 {
-    unsigned int Work[64];
-    if (Movie_FieldUnaryByKind(Right, Work, Field) != 0)
+    unsigned int work[64];
+    if (Movie_FieldUnaryByKind(right, work, field) != 0)
     {
-        if (Movie_MultiplyFieldLimbs(Left, Work, Dest, Field) != 0)
+        if (Movie_MultiplyFieldLimbs(left, work, dest, field) != 0)
         {
             return 1;
         }
@@ -512,144 +512,144 @@ long __stdcall Movie_MultiplyAfterUnary(unsigned int* Left, unsigned int* Right,
     return 0;
 }
 
-long __stdcall Movie_FieldLimbsEqual(int LeftAddr, int RightAddr, int* Field)
+long __stdcall Movie_FieldLimbsEqual(int leftAddr, int rightAddr, int* field)
 {
-    int Count;
-    unsigned int Left;
-    unsigned int Right;
-    int Kind = Field[2];
-    if (Kind <= 0 || Kind > 3)
+    int count;
+    unsigned int left;
+    unsigned int right;
+    int kind = field[2];
+    if (kind <= 0 || kind > 3)
     {
         return 0;
     }
-    Count = Field[0];
+    count = field[0];
     for (;;)
     {
-        if (Count == 0)
+        if (count == 0)
         {
             return 1;
         }
-        Left = *(unsigned int*)(LeftAddr + Count * 4 - 4);
-        Right = *(unsigned int*)(RightAddr + Count * 4 - 4);
-        Count = Count - 1;
-        if (Left != Right)
+        left = *(unsigned int*)(leftAddr + count * 4 - 4);
+        right = *(unsigned int*)(rightAddr + count * 4 - 4);
+        count = count - 1;
+        if (left != right)
         {
             return 0;
         }
     }
 }
 
-long __stdcall Movie_SetFieldFromSigned(unsigned int Value, unsigned int* Dest, int* Field)
+long __stdcall Movie_SetFieldFromSigned(unsigned int value, unsigned int* dest, int* field)
 {
-    int Signed = (int)Value;
-    int Sign = Signed >> 31;
-    unsigned int Absolute = ((unsigned int)Signed ^ (unsigned int)Sign) - (unsigned int)Sign;
-    int Kind = Field[2];
-    if (Kind == 1)
+    int signedValue = (int)value;
+    int sign = signedValue >> 31;
+    unsigned int absolute = ((unsigned int)signedValue ^ (unsigned int)sign) - (unsigned int)sign;
+    int kind = field[2];
+    if (kind == 1)
     {
-        Movie_ReduceModulo(&Absolute, 1, Dest, (unsigned int*)Field[4]);
-        if (Signed < 0)
+        Movie_ReduceModulo(&absolute, 1, dest, (unsigned int*)field[4]);
+        if (signedValue < 0)
         {
-            Movie_NegateFieldLimbs(Dest, Dest, Field);
+            Movie_NegateFieldLimbs(dest, dest, field);
         }
         return 1;
     }
-    if (Kind <= 1 || Kind >= 4)
+    if (kind <= 1 || kind >= 4)
         return 0;
 
-    if ((Absolute & 1) != 0)
+    if ((absolute & 1) != 0)
     {
-        Movie_MoveBytes(Dest, ((FMovieField*)Field)->One, Movie_GroupBytes(Field, 1));
+        Movie_MoveBytes(dest, ((MovieField*)field)->one, Movie_GroupBytes(field, 1));
         return 1;
     }
-    Movie_ZeroBytes(Dest, Movie_GroupBytes(Field, 1));
+    Movie_ZeroBytes(dest, Movie_GroupBytes(field, 1));
     return 1;
 }
 
 // The modulus record keeps its limb count at [0x40] and its one at [0x451] (byte +0x1144).
-long __stdcall Movie_BindFieldHeader(int Modulus, int Stored, int* Field)
+long __stdcall Movie_BindFieldHeader(int modulus, int stored, int* field)
 {
-    FMovieField* Header = (FMovieField*)Field;
-    int Count = ((int*)Modulus)[0x40];
-    int* Src = (int*)Modulus + 0x451;
-    int* Dst = (int*)Header->One;
-    Header->Scratch = (unsigned int*)Stored;
-    Header->Pairs = 0;
-    Header->TraceBit = 0;
-    Header->Modulus = (unsigned int*)Modulus;
-    Header->LimbCount = (unsigned int)Count;
-    Header->BitCount = 1;
-    Header->Kind = 1;
-    while (Count != 0)
+    MovieField* header = (MovieField*)field;
+    int count = ((int*)modulus)[0x40];
+    int* src = (int*)modulus + 0x451;
+    int* dst = (int*)header->one;
+    header->scratch = (unsigned int*)stored;
+    header->pairs = 0;
+    header->traceBit = 0;
+    header->modulus = (unsigned int*)modulus;
+    header->limbCount = (unsigned int)count;
+    header->bitCount = 1;
+    header->kind = 1;
+    while (count != 0)
     {
-        *Dst = *Src;
-        Src = Src + 1;
-        Dst = Dst + 1;
-        Count = Count - 1;
+        *dst = *src;
+        src = src + 1;
+        dst = dst + 1;
+        count = count - 1;
     }
     return 1;
 }
 
-long __stdcall Movie_FieldUnaryByKind(unsigned int* Source, unsigned int* Dest, unsigned int* Field)
+long __stdcall Movie_FieldUnaryByKind(unsigned int* source, unsigned int* dest, unsigned int* field)
 {
-    unsigned int WorkLow[64];
-    unsigned int WorkHigh[64];
-    int Flag = 1;
-    unsigned int Count = Field[0];
-    unsigned int Second = Field[1];
-    unsigned int Kind = Field[2];
-    long Step;
-    if (Kind == 1)
+    unsigned int workLow[64];
+    unsigned int workHigh[64];
+    int flag = 1;
+    unsigned int count = field[0];
+    unsigned int second = field[1];
+    unsigned int kind = field[2];
+    long step;
+    if (kind == 1)
     {
-        unsigned int* Modulus = (unsigned int*)Field[4];
-        if (Modulus[0x44] == 1)
+        unsigned int* modulus = (unsigned int*)field[4];
+        if (modulus[0x44] == 1)
         {
-            Step = BinaryGcdLimbs(Source, Modulus, Dest, 0);
-            return Step != 0 ? 1 : 0;
+            step = BinaryGcdLimbs(source, modulus, dest, 0);
+            return step != 0 ? 1 : 0;
         }
         {
-            unsigned int Produced = Movie_ExtendedEuclidLimbs(Source, Count, Modulus, Count, Dest, 0, WorkHigh, 0);
-            Flag = 1;
-            Step = CompareLimbs((int)WorkHigh, Produced, (int)&Flag, 1);
-            return Step == 0 ? 1 : 0;
+            unsigned int produced = Movie_ExtendedEuclidLimbs(source, count, modulus, count, dest, 0, workHigh, 0);
+            flag = 1;
+            step = CompareLimbs((int)workHigh, produced, (int)&flag, 1);
+            return step == 0 ? 1 : 0;
         }
     }
-    if (Kind == 2)
+    if (kind == 2)
     {
-        Step = Movie_PowFieldByBitScan(Source, (int)Dest, Field);
-        return Step != 0 ? 1 : 0;
+        step = Movie_PowFieldByBitScan(source, (int)dest, field);
+        return step != 0 ? 1 : 0;
     }
-    if (Kind != 3)
+    if (kind != 3)
         return 0;
 
-    Step = ReduceLimbsShiftXor(Source, Second, Field + 9, Second + 1, WorkLow, WorkHigh);
-    if (Step != 0)
+    step = ReduceLimbsShiftXor(source, second, field + 9, second + 1, workLow, workHigh);
+    if (step != 0)
     {
-        Flag = 1;
-        Step = CompareLimbs((int)WorkHigh, Count, (int)&Flag, 1);
-        if (Step == 0)
+        flag = 1;
+        step = CompareLimbs((int)workHigh, count, (int)&flag, 1);
+        if (step == 0)
         {
-            Movie_MoveBytes(Dest, WorkLow, Movie_GroupBytes((int*)Field, 1));
+            Movie_MoveBytes(dest, workLow, Movie_GroupBytes((int*)field, 1));
             return 1;
         }
     }
     return 0;
 }
 
-long __stdcall Movie_FieldLimbsAreZero(int Element, int* Field)
+long __stdcall Movie_FieldLimbsAreZero(int element, int* field)
 {
-    int Count;
-    int Kind = Field[2];
-    if (Kind <= 0 || Kind > 3)
+    int count;
+    int kind = field[2];
+    if (kind <= 0 || kind > 3)
     {
         return 0;
     }
-    Count = Field[0];
-    while (Count != 0)
+    count = field[0];
+    while (count != 0)
     {
-        int Word = *(int*)(Element + Count * 4 - 4);
-        Count = Count - 1;
-        if (Word != 0)
+        int word = *(int*)(element + count * 4 - 4);
+        count = count - 1;
+        if (word != 0)
         {
             return 0;
         }
@@ -657,31 +657,31 @@ long __stdcall Movie_FieldLimbsAreZero(int Element, int* Field)
     return 1;
 }
 
-long __stdcall Movie_MultiplyFieldLimbs(unsigned int* Left, unsigned int* Right, unsigned int* Product, unsigned int* Field)
+long __stdcall Movie_MultiplyFieldLimbs(unsigned int* left, unsigned int* right, unsigned int* product, unsigned int* field)
 {
-    unsigned int Kind = Field[2];
-    if (Kind == 1)
+    unsigned int kind = field[2];
+    if (kind == 1)
     {
-        Movie_MultiplyModulo(Left, Right, Product, (unsigned int*)Field[4], (unsigned int*)Field[3]);
+        Movie_MultiplyModulo(left, right, product, (unsigned int*)field[4], (unsigned int*)field[3]);
         return 1;
     }
-    if (Kind == 2)
+    if (kind == 2)
     {
-        return Movie_MultiplyBinaryField(Left, Right, Product, Field);
+        return Movie_MultiplyBinaryField(left, right, product, field);
     }
-    if (Kind == 3)
+    if (kind == 3)
     {
-        return MultiplyLimbsShiftXor((int)Left, (int)Right, Product, (int)(Field + 9), Field[1]);
+        return MultiplyLimbsShiftXor((int)left, (int)right, product, (int)(field + 9), field[1]);
     }
     return 0;
 }
 
-long __stdcall Movie_MultiplyThenAddField(unsigned int* Left, unsigned int* Right, unsigned int* Addend, unsigned int* Dest, unsigned int* Field)
+long __stdcall Movie_MultiplyThenAddField(unsigned int* left, unsigned int* right, unsigned int* addend, unsigned int* dest, unsigned int* field)
 {
-    unsigned int Work[64];
-    if (Movie_MultiplyFieldLimbs(Left, Right, Work, Field) != 0)
+    unsigned int work[64];
+    if (Movie_MultiplyFieldLimbs(left, right, work, field) != 0)
     {
-        if (Movie_AddFieldLimbs(Work, Addend, Dest, (int*)Field) != 0)
+        if (Movie_AddFieldLimbs(work, addend, dest, (int*)field) != 0)
         {
             return 1;
         }
@@ -689,323 +689,323 @@ long __stdcall Movie_MultiplyThenAddField(unsigned int* Left, unsigned int* Righ
     return 0;
 }
 
-long __stdcall Movie_NegateFieldLimbs(unsigned int* Source, unsigned int* Dest, int* Field)
+long __stdcall Movie_NegateFieldLimbs(unsigned int* source, unsigned int* dest, int* field)
 {
-    int Kind = Field[2];
-    if (Kind == 1)
+    int kind = field[2];
+    if (kind == 1)
     {
-        Movie_NegateModulo(Source, Dest, (unsigned int*)Field[4]);
+        Movie_NegateModulo(source, dest, (unsigned int*)field[4]);
         return 1;
     }
-    if (Kind > 1 && Kind < 4)
+    if (kind > 1 && kind < 4)
     {
-        Movie_MoveBytes(Dest, Source, Movie_GroupBytes(Field, 1));
+        Movie_MoveBytes(dest, source, Movie_GroupBytes(field, 1));
         return 1;
     }
     return 0;
 }
 
-unsigned int __stdcall Movie_SquareFieldLimbs(unsigned int* Source, unsigned int* Dest, unsigned int* Field)
+unsigned int __stdcall Movie_SquareFieldLimbs(unsigned int* source, unsigned int* dest, unsigned int* field)
 {
-    unsigned int Kind = Field[2];
-    unsigned int Second = Field[1];
-    if (Kind == 1)
+    unsigned int kind = field[2];
+    unsigned int second = field[1];
+    if (kind == 1)
     {
-        return SquareLimbByKind(Source, Dest, (unsigned int*)Field[4]);
+        return SquareLimbByKind(source, dest, (unsigned int*)field[4]);
     }
-    if (Kind == 2)
+    if (kind == 2)
     {
-        return (unsigned int)Movie_ShiftFieldLimbs(Source, Second - 1, (int)Dest, Field);
+        return (unsigned int)Movie_ShiftFieldLimbs(source, second - 1, (int)dest, field);
     }
-    if (Kind != 3)
+    if (kind != 3)
         return 0;
 
-    unsigned int Ok = 1;
-    unsigned int Left = Second;
-    Movie_MoveBytes(Dest, Source, Field[0] << 2);
-    if (Second == 1)
-        return Ok;
+    unsigned int ok = 1;
+    unsigned int left = second;
+    Movie_MoveBytes(dest, source, field[0] << 2);
+    if (second == 1)
+        return ok;
 
-    Left = Second - 1;
+    left = second - 1;
     do
     {
-        if (Ok == 0 || Movie_MultiplyFieldLimbs(Dest, Dest, Dest, Field) == 0)
+        if (ok == 0 || Movie_MultiplyFieldLimbs(dest, dest, dest, field) == 0)
         {
-            Ok = 0;
+            ok = 0;
         }
         else
         {
-            Ok = 1;
+            ok = 1;
         }
-        Left = Left - 1;
-    } while (Left != 0);
-    return Ok;
+        left = left - 1;
+    } while (left != 0);
+    return ok;
 }
 
-long __stdcall Movie_SubtractFieldLimbs(unsigned int* Left, unsigned int* Right, unsigned int* Difference, int* Field)
+long __stdcall Movie_SubtractFieldLimbs(unsigned int* left, unsigned int* right, unsigned int* difference, int* field)
 {
-    int Kind = Field[2];
-    int Count;
-    if (Kind == 1)
+    int kind = field[2];
+    int count;
+    if (kind == 1)
     {
-        Movie_SubtractModulo(Left, Right, Difference, (unsigned int*)Field[4]);
+        Movie_SubtractModulo(left, right, difference, (unsigned int*)field[4]);
         return 1;
     }
-    if (Kind <= 1 || Kind >= 4)
+    if (kind <= 1 || kind >= 4)
         return 0;
 
-    Count = Field[0];
-    while (Count != 0)
+    count = field[0];
+    while (count != 0)
     {
-        *Difference = *Left ^ *Right;
-        Left = Left + 1;
-        Right = Right + 1;
-        Difference = Difference + 1;
-        Count = Count - 1;
+        *difference = *left ^ *right;
+        left = left + 1;
+        right = right + 1;
+        difference = difference + 1;
+        count = count - 1;
     }
     return 1;
 }
 
-long __stdcall Movie_ShiftFieldLimbs(unsigned int* Source, unsigned int Shift, int Dest, unsigned int* Field)
+long __stdcall Movie_ShiftFieldLimbs(unsigned int* source, unsigned int shift, int dest, unsigned int* field)
 {
-    unsigned int Low[64];
-    unsigned int High[64];
-    long Flag = 1;
-    unsigned int Words = Field[0];
-    unsigned int Limit = Field[1];
-    unsigned int Index;
-    unsigned int* Out = (unsigned int*)Dest;
-    if (Field[2] != 2)
+    unsigned int low[64];
+    unsigned int high[64];
+    long flag = 1;
+    unsigned int words = field[0];
+    unsigned int limit = field[1];
+    unsigned int index;
+    unsigned int* out = (unsigned int*)dest;
+    if (field[2] != 2)
     {
         return 0;
     }
-    if ((int)Shift < 0 || (int)Shift > (int)Limit)
+    if ((int)shift < 0 || (int)shift > (int)limit)
     {
-        Flag = 0;
+        flag = 0;
     }
-    ShiftLimbsByBits(Source, Shift, Low, Words);
-    ShiftLimbsByBits(Source, Shift - Limit, High, Words);
-    for (Index = 0; Index < Words; Index = Index + 1)
+    ShiftLimbsByBits(source, shift, low, words);
+    ShiftLimbsByBits(source, shift - limit, high, words);
+    for (index = 0; index < words; index = index + 1)
     {
-        Out[Index] = High[Index] | Low[Index];
+        out[index] = high[index] | low[index];
     }
-    Out[Words - 1] &= Field[0x4a];
-    return Flag;
+    out[words - 1] &= field[0x4a];
+    return flag;
 }
 
-long __stdcall Movie_PowFieldByBitScan(unsigned int* Base, int Dest, unsigned int* Field)
+long __stdcall Movie_PowFieldByBitScan(unsigned int* base, int dest, unsigned int* field)
 {
-    unsigned int Power[64];
-    unsigned int Squared[64];
-    unsigned int Exponent = Field[1] - 1;
-    unsigned long Bit = 0;
-    int BitIndex;
-    long Ok;
-    _BitScanReverse(&Bit, Exponent | 1);
-    BitIndex = (int)Bit;
-    if (Movie_FieldLimbsAreZero((int)Base, (int*)Field) != 0)
+    unsigned int power[64];
+    unsigned int squared[64];
+    unsigned int exponent = field[1] - 1;
+    unsigned long bit = 0;
+    int bitIndex;
+    long ok;
+    _BitScanReverse(&bit, exponent | 1);
+    bitIndex = (int)bit;
+    if (Movie_FieldLimbsAreZero((int)base, (int*)field) != 0)
     {
         return 0;
     }
     // FUN_06ac3140 always returns 1, so retail's failure test is never taken.
-    Movie_MoveBytes(Power, Base, Movie_GroupBytes((int*)Field, 1));
+    Movie_MoveBytes(power, base, Movie_GroupBytes((int*)field, 1));
     for (;;)
     {
-        Ok = 1;
+        ok = 1;
         for (;;)
         {
-            if (BitIndex == 0)
+            if (bitIndex == 0)
             {
-                if (Ok == 0)
+                if (ok == 0)
                 {
                     return 0;
                 }
-                if (Movie_ShiftFieldLimbs(Power, 1, Dest, Field) == 0)
+                if (Movie_ShiftFieldLimbs(power, 1, dest, field) == 0)
                 {
                     return 0;
                 }
                 return 1;
             }
-            if (Ok != 0)
+            if (ok != 0)
             {
-                unsigned int Shifted = Exponent >> (unsigned int)BitIndex;
-                if (Movie_ShiftFieldLimbs(Power, Shifted, (int)Squared, Field) != 0 &&
-                    Movie_MultiplyBinaryField(Power, Squared, Power, Field) != 0)
+                unsigned int shifted = exponent >> (unsigned int)bitIndex;
+                if (Movie_ShiftFieldLimbs(power, shifted, (int)squared, field) != 0 &&
+                    Movie_MultiplyBinaryField(power, squared, power, field) != 0)
                 {
-                    Ok = 1;
+                    ok = 1;
                 }
                 else
                 {
-                    Ok = 0;
+                    ok = 0;
                 }
             }
             else
             {
-                Ok = 0;
+                ok = 0;
             }
-            BitIndex = BitIndex - 1;
-            if (((Exponent >> (unsigned int)BitIndex) & 1) != 0)
+            bitIndex = bitIndex - 1;
+            if (((exponent >> (unsigned int)bitIndex) & 1) != 0)
             {
                 break;
             }
-            if (Ok == 0)
+            if (ok == 0)
             {
                 return 0;
             }
         }
-        if (Ok == 0)
+        if (ok == 0)
         {
             return 0;
         }
-        if (Movie_ShiftFieldLimbs(Power, 1, (int)Power, Field) == 0)
+        if (Movie_ShiftFieldLimbs(power, 1, (int)power, field) == 0)
         {
             return 0;
         }
-        if (Movie_MultiplyBinaryField(Power, Base, Power, Field) == 0)
+        if (Movie_MultiplyBinaryField(power, base, power, field) == 0)
         {
             return 0;
         }
     }
 }
 
-long __stdcall Movie_MultiplyBinaryField(unsigned int* Left, unsigned int* Right, unsigned int* Product, unsigned int* Field)
+long __stdcall Movie_MultiplyBinaryField(unsigned int* left, unsigned int* right, unsigned int* product, unsigned int* field)
 {
-    unsigned int Copy2Raw[257];
-    unsigned int Copy1Raw[257];
-    unsigned int* Copy2 = Copy2Raw + 1;
-    unsigned int* Copy1 = Copy1Raw + 1;
-    unsigned int Shift = Field[0x49];
-    unsigned int Count = Field[0];
-    unsigned short* Pairs = (unsigned short*)Field[7];
-    unsigned int PairCount = Field[6];
-    unsigned int Complement = 0x20 - Shift;
-    long Square;
-    unsigned int Index;
-    if (Field[2] != 2)
+    unsigned int copy2Raw[257];
+    unsigned int copy1Raw[257];
+    unsigned int* copy2 = copy2Raw + 1;
+    unsigned int* copy1 = copy1Raw + 1;
+    unsigned int shift = field[0x49];
+    unsigned int count = field[0];
+    unsigned short* pairs = (unsigned short*)field[7];
+    unsigned int pairCount = field[6];
+    unsigned int complement = 0x20 - shift;
+    long square;
+    unsigned int index;
+    if (field[2] != 2)
     {
         return 0;
     }
-    for (Index = 0; Index < Count; Index = Index + 1)
+    for (index = 0; index < count; index = index + 1)
     {
-        unsigned int Word2 = Right[Index];
-        unsigned int Word1 = Left[Index];
-        Copy2[Index] = Word2;
-        Copy1[Index] = Word1;
-        Product[Index] = Word2 & Word1;
+        unsigned int word2 = right[index];
+        unsigned int word1 = left[index];
+        copy2[index] = word2;
+        copy1[index] = word1;
+        product[index] = word2 & word1;
     }
-    Square = Movie_ShiftFieldLimbs(Product, 1, (int)Product, Field);
+    square = Movie_ShiftFieldLimbs(product, 1, (int)product, field);
     {
-        unsigned int Ret1 = ShiftLimbs(Copy1, 0 - Shift, Copy1 + Count, (int)Count);
-        unsigned int Ret2 = ShiftLimbs(Copy2, 0 - Shift, Copy2 + Count, (int)Count);
-        if (Shift != 0)
+        unsigned int ret1 = ShiftLimbs(copy1, 0 - shift, copy1 + count, (int)count);
+        unsigned int ret2 = ShiftLimbs(copy2, 0 - shift, copy2 + count, (int)count);
+        if (shift != 0)
         {
             // ORs into the last copied dword (index Count - 1), not [Count].
-            Copy1[(int)Count - 1] |= Movie_Shl(Ret1, Complement);
-            Copy2[(int)Count - 1] |= Movie_Shl(Ret2, Complement);
+            copy1[(int)count - 1] |= Movie_Shl(ret1, complement);
+            copy2[(int)count - 1] |= Movie_Shl(ret2, complement);
         }
     }
-    if (Left != Right)
+    if (left != right)
     {
-        unsigned int Pair;
-        for (Pair = 0; Pair < PairCount; Pair = Pair + 1)
+        unsigned int pair;
+        for (pair = 0; pair < pairCount; pair = pair + 1)
         {
-            unsigned int BitsA = Pairs[0];
-            unsigned int BitsB = Pairs[1];
-            unsigned int ShiftA = BitsA & 0x1f;
-            unsigned int ShiftB = BitsB & 0x1f;
-            unsigned int BaseA = BitsA >> 5;
-            unsigned int BaseB = BitsB >> 5;
-            unsigned int InvA = 0x1f - ShiftA;
-            unsigned int InvB = 0x1f - ShiftB;
-            unsigned int Limb;
-            Pairs = Pairs + 2;
-            for (Limb = 0; Limb < Count; Limb = Limb + 1)
+            unsigned int bitsA = pairs[0];
+            unsigned int bitsB = pairs[1];
+            unsigned int shiftA = bitsA & 0x1f;
+            unsigned int shiftB = bitsB & 0x1f;
+            unsigned int baseA = bitsA >> 5;
+            unsigned int baseB = bitsB >> 5;
+            unsigned int invA = 0x1f - shiftA;
+            unsigned int invB = 0x1f - shiftB;
+            unsigned int limb;
+            pairs = pairs + 2;
+            for (limb = 0; limb < count; limb = limb + 1)
             {
-                unsigned int Ia = BaseA + Limb;
-                unsigned int Ib = BaseB + Limb;
-                unsigned int Left1 = Movie_Shl(Copy1[Ia + 1] << 1, InvA) | Movie_Shr(Copy1[Ia], ShiftA);
-                unsigned int Right1 = Movie_Shl(Copy2[Ib + 1] << 1, InvB) | Movie_Shr(Copy2[Ib], ShiftB);
-                unsigned int Left2 = Movie_Shl(Copy2[Ia + 1] << 1, InvA) | Movie_Shr(Copy2[Ia], ShiftA);
-                unsigned int Right2 = Movie_Shl(Copy1[Ib + 1] << 1, InvB) | Movie_Shr(Copy1[Ib], ShiftB);
-                Product[Limb] ^= (Left1 & Right1) ^ (Left2 & Right2);
+                unsigned int ia = baseA + limb;
+                unsigned int ib = baseB + limb;
+                unsigned int left1 = Movie_Shl(copy1[ia + 1] << 1, invA) | Movie_Shr(copy1[ia], shiftA);
+                unsigned int right1 = Movie_Shl(copy2[ib + 1] << 1, invB) | Movie_Shr(copy2[ib], shiftB);
+                unsigned int left2 = Movie_Shl(copy2[ia + 1] << 1, invA) | Movie_Shr(copy2[ia], shiftA);
+                unsigned int right2 = Movie_Shl(copy1[ib + 1] << 1, invB) | Movie_Shr(copy1[ib], shiftB);
+                product[limb] ^= (left1 & right1) ^ (left2 & right2);
             }
         }
     }
-    Product[Count - 1] &= Field[0x4a];
-    return Square != 0 ? 1 : 0;
+    product[count - 1] &= field[0x4a];
+    return square != 0 ? 1 : 0;
 }
 
-long __stdcall Movie_TraceFieldLimbs(unsigned int* Source, unsigned int* Dest, unsigned int* Field)
+long __stdcall Movie_TraceFieldLimbs(unsigned int* source, unsigned int* dest, unsigned int* field)
 {
-    unsigned int Kind = Field[2];
-    unsigned int Words = Field[0];
-    unsigned int Bits = Field[1];
-    unsigned int Shift = Field[0x49];
-    if (Kind == 2)
+    unsigned int kind = field[2];
+    unsigned int words = field[0];
+    unsigned int bits = field[1];
+    unsigned int shift = field[0x49];
+    if (kind == 2)
     {
-        unsigned int Parity = 0;
-        unsigned int Index = 0;
-        unsigned int* Out = Dest;
-        if (Bits != 0)
+        unsigned int parity = 0;
+        unsigned int index = 0;
+        unsigned int* out = dest;
+        if (bits != 0)
         {
             do
             {
-                unsigned int WordIndex = Index >> 5;
-                unsigned int Bit = Index & 0x1f;
-                unsigned int Taken = Movie_Shr(Source[WordIndex], Bit) & 1;
-                unsigned int Cleared;
-                unsigned int Written;
-                Parity = Parity ^ Taken;
-                Cleared = ~(Movie_Shl((~Parity) & 1, Bit));
-                Written = Movie_Shl(Parity & 1, Bit);
-                Out[WordIndex] = (Cleared & Out[WordIndex]) | Written;
-                Index = Index + 1;
-            } while (Index != Bits);
+                unsigned int wordIndex = index >> 5;
+                unsigned int bit = index & 0x1f;
+                unsigned int taken = Movie_Shr(source[wordIndex], bit) & 1;
+                unsigned int cleared;
+                unsigned int written;
+                parity = parity ^ taken;
+                cleared = ~(Movie_Shl((~parity) & 1, bit));
+                written = Movie_Shl(parity & 1, bit);
+                out[wordIndex] = (cleared & out[wordIndex]) | written;
+                index = index + 1;
+            } while (index != bits);
         }
         {
-            unsigned int* Last = (unsigned int*)((unsigned char*)Out + Words * 4 - 4u);
-            unsigned int Masked = Movie_Shr(Movie_Shl(*Last, Shift), Shift);
-            *Last = Masked;
+            unsigned int* last = (unsigned int*)((unsigned char*)out + words * 4 - 4u);
+            unsigned int masked = Movie_Shr(Movie_Shl(*last, shift), shift);
+            *last = masked;
         }
-        return Parity == 0 ? 1 : 0;
+        return parity == 0 ? 1 : 0;
     }
-    if (Kind != 3)
+    if (kind != 3)
         return 0;
 
-    unsigned int Local[64];
-    unsigned int BitPlace = Field[8];
-    unsigned int BitWord = BitPlace >> 5;
-    unsigned int BitMask = 1u << (BitPlace & 0x1f);
-    long Ok;
-    unsigned int* Slot;
-    Movie_ZeroBytes(Local, Movie_GroupBytes((int*)Field, 1));
-    Ok = 1;
-    Movie_ZeroBytes(Dest, Movie_GroupBytes((int*)Field, 1));
-    Slot = Local + BitWord;
-    *Slot = BitMask;
-    if (Bits != 1)
+    unsigned int local[64];
+    unsigned int bitPlace = field[8];
+    unsigned int bitWord = bitPlace >> 5;
+    unsigned int bitMask = 1u << (bitPlace & 0x1f);
+    long ok;
+    unsigned int* slot;
+    Movie_ZeroBytes(local, Movie_GroupBytes((int*)field, 1));
+    ok = 1;
+    Movie_ZeroBytes(dest, Movie_GroupBytes((int*)field, 1));
+    slot = local + bitWord;
+    *slot = bitMask;
+    if (bits != 1)
     {
-        unsigned int Left = Bits - 1;
+        unsigned int left = bits - 1;
         do
         {
-            if (Ok != 0 &&
-                Movie_MultiplyFieldLimbs(Local, Local, Local, Field) != 0 &&
-                Movie_MultiplyFieldLimbs(Dest, Dest, Dest, Field) != 0 &&
-                Movie_MultiplyThenAddField(Local, Source, Dest, Dest, Field) != 0)
+            if (ok != 0 &&
+                Movie_MultiplyFieldLimbs(local, local, local, field) != 0 &&
+                Movie_MultiplyFieldLimbs(dest, dest, dest, field) != 0 &&
+                Movie_MultiplyThenAddField(local, source, dest, dest, field) != 0)
             {
-                Ok = 1;
+                ok = 1;
             }
             else
             {
-                Ok = 0;
+                ok = 0;
             }
-            *Slot = *Slot ^ BitMask;
-            Left = Left - 1;
-        } while (Left != 0);
+            *slot = *slot ^ bitMask;
+            left = left - 1;
+        } while (left != 0);
     }
-    if (Ok != 0 &&
-        Movie_MultiplyThenAddField(Dest, Dest, Dest, Local, Field) != 0 &&
-        Movie_FieldLimbsEqual((int)Local, (int)Source, (int*)Field) != 0)
+    if (ok != 0 &&
+        Movie_MultiplyThenAddField(dest, dest, dest, local, field) != 0 &&
+        Movie_FieldLimbsEqual((int)local, (int)source, (int*)field) != 0)
     {
         return 1;
     }
@@ -1014,147 +1014,147 @@ long __stdcall Movie_TraceFieldLimbs(unsigned int* Source, unsigned int* Dest, u
 
 // The 0x304-byte block of FUN_06ac3d40. The kind-1 products and then the Span-limb dividend
 // of ones live in Dividend; Movie_DivideLimbs writes its quotient and remainder after it.
-struct FMovieModulusBuildBlock
+struct MovieModulusBuildBlock
 {
-    unsigned int Dividend[0x60];  // +0x000
-    unsigned int Quotient[0x21];  // +0x180
-    unsigned int Remainder[0x40]; // +0x204
+    unsigned int dividend[0x60];  // +0x000
+    unsigned int quotient[0x21];  // +0x180
+    unsigned int remainder[0x40]; // +0x204
 };
 
-static_assert(offsetof(FMovieModulusBuildBlock, Quotient) == 0x180, "LEA [block+0x180] at 06ac3f89");
-static_assert(offsetof(FMovieModulusBuildBlock, Remainder) == 0x204, "LEA [block+0x204] at 06ac3f7e");
-static_assert(sizeof(FMovieModulusBuildBlock) == 0x304, "PUSH 0x304 at 06ac3d43");
+static_assert(offsetof(MovieModulusBuildBlock, quotient) == 0x180, "LEA [block+0x180] at 06ac3f89");
+static_assert(offsetof(MovieModulusBuildBlock, remainder) == 0x204, "LEA [block+0x204] at 06ac3f7e");
+static_assert(sizeof(MovieModulusBuildBlock) == 0x304, "PUSH 0x304 at 06ac3d43");
 
-long __stdcall Movie_BuildModulusRecord(unsigned int* Limbs,unsigned int Count, unsigned int Flag, unsigned int* Record)
+long __stdcall Movie_BuildModulusRecord(unsigned int* limbs,unsigned int count, unsigned int flag, unsigned int* record)
 {
-    unsigned int* Block = (unsigned int*)Movie_AllocateBlock(sizeof(FMovieModulusBuildBlock));
-    long Result = 0;
-    unsigned int* Wide;
-    unsigned int* Half;
-    unsigned int HalfWord;
-    unsigned int Inv;
-    unsigned int ByteCount;
-    if (Block == 0)
+    unsigned int* block = (unsigned int*)Movie_AllocateBlock(sizeof(MovieModulusBuildBlock));
+    long result = 0;
+    unsigned int* wide;
+    unsigned int* half;
+    unsigned int halfWord;
+    unsigned int inv;
+    unsigned int byteCount;
+    if (block == 0)
     {
         return 0;
     }
-    if (Count == 0 || Limbs[Count - 1] == 0)
+    if (count == 0 || limbs[count - 1] == 0)
     {
-        GMovieGraphCode = 1;
+        g_MovieGraphCode = 1;
     }
     else
     {
-        Wide = FindWindowSlot(Count);
-        Half = FindWindowSlot((Count + 1) >> 1);
-        if (Wide == 0 || Half == 0 || Count > 0x40)
+        wide = FindWindowSlot(count);
+        half = FindWindowSlot((count + 1) >> 1);
+        if (wide == 0 || half == 0 || count > 0x40)
         {
-            GMovieGraphCode = 3;
+            g_MovieGraphCode = 3;
         }
         else
         {
-            HalfWord = *Half;
-            Record[0x44] = Flag;
-            Record[0x41] = HalfWord * 2;
-            Record[0x42] = (unsigned int)Wide;
-            Record[0x40] = Count;
-            Record[0x43] = (unsigned int)Half;
-            ByteCount = Count << 2;
-            Movie_MoveBytes(Record, Limbs, ByteCount);
-            Movie_MoveBytes(Record + 0x410, Limbs, ByteCount);
-            Record[0x450] = Count;
-            StoreLeadingReciprocal((int)Limbs, Count, Record + 0x45);
-            if ((~Limbs[0] & 1) == 0)
+            halfWord = *half;
+            record[0x44] = flag;
+            record[0x41] = halfWord * 2;
+            record[0x42] = (unsigned int)wide;
+            record[0x40] = count;
+            record[0x43] = (unsigned int)half;
+            byteCount = count << 2;
+            Movie_MoveBytes(record, limbs, byteCount);
+            Movie_MoveBytes(record + 0x410, limbs, byteCount);
+            record[0x450] = count;
+            StoreLeadingReciprocal((int)limbs, count, record + 0x45);
+            if ((~limbs[0] & 1) == 0)
             {
-                unsigned int Step = 5;
-                unsigned int Limb = Limbs[0];
-                Inv = Limb + (((Limb + 1) >> 2) * 8u);
+                unsigned int step = 5;
+                unsigned int limb = limbs[0];
+                inv = limb + (((limb + 1) >> 2) * 8u);
                 do
                 {
-                    Step = Step + Step;
-                    Inv = Inv * (2 - Inv * Limb);
-                } while ((int)Step < 0x20);
+                    step = step + step;
+                    inv = inv * (2 - inv * limb);
+                } while ((int)step < 0x20);
             }
             else
             {
-                Inv = 0;
+                inv = 0;
             }
-            Record[0x47] = Inv;
-            if (Flag == 1)
+            record[0x47] = inv;
+            if (flag == 1)
             {
-                unsigned int* Cursor;
-                unsigned int* High;
-                unsigned int* Table;
-                unsigned int Left;
-                if (Inv == 0)
+                unsigned int* cursor;
+                unsigned int* high;
+                unsigned int* table;
+                unsigned int left;
+                if (inv == 0)
                 {
-                    GMovieGraphCode = 2;
+                    g_MovieGraphCode = 2;
                     goto Done;
                 }
-                Record[0x37f] = Inv;
-                Block[Count] = Movie_StoreScaledLimbs((int)Record, Inv, Block, (int)Count);
-                if (HalfWord != 1)
+                record[0x37f] = inv;
+                block[count] = Movie_StoreScaledLimbs((int)record, inv, block, (int)count);
+                if (halfWord != 1)
                 {
-                    Left = HalfWord - 1;
-                    Cursor = Block + 1;
-                    High = Block + Count + 1;
-                    Table = Record + 0x380;
+                    left = halfWord - 1;
+                    cursor = block + 1;
+                    high = block + count + 1;
+                    table = record + 0x380;
                     do
                     {
-                        unsigned int Mixed = 0 - (Cursor[0] * Inv);
-                        unsigned int Produced;
-                        *Table = Mixed;
-                        Produced = Movie_AddScaledLimbs((int)Record, Mixed, Cursor, (int)Count);
-                        Cursor = Cursor + 1;
-                        *High = Produced;
-                        High = High + 1;
-                        Table = Table + 1;
-                        Left = Left - 1;
-                    } while (Left != 0);
+                        unsigned int mixed = 0 - (cursor[0] * inv);
+                        unsigned int produced;
+                        *table = mixed;
+                        produced = Movie_AddScaledLimbs((int)record, mixed, cursor, (int)count);
+                        cursor = cursor + 1;
+                        *high = produced;
+                        high = high + 1;
+                        table = table + 1;
+                        left = left - 1;
+                    } while (left != 0);
                 }
-                Movie_EvaluateWindow(Record + 0x37f, HalfWord, Record + 0x39f, (unsigned char*)(Record + 0x40c), Half);
-                Movie_SplitLimbs(Block + HalfWord, Count, Record + 0x29d, Half);
+                Movie_EvaluateWindow(record + 0x37f, halfWord, record + 0x39f, (unsigned char*)(record + 0x40c), half);
+                Movie_SplitLimbs(block + halfWord, count, record + 0x29d, half);
             }
             {
-                unsigned int Span = HalfWord + Count;
-                unsigned int Shift = Record[0x46];
-                unsigned int* Ones = Block;
-                unsigned int Fill = Span;
-                unsigned int* Quotient;
-                unsigned int* Remainder;
-                unsigned int One = 1;
-                if (Span != 0)
+                unsigned int span = halfWord + count;
+                unsigned int shift = record[0x46];
+                unsigned int* ones = block;
+                unsigned int fill = span;
+                unsigned int* quotient;
+                unsigned int* remainder;
+                unsigned int one = 1;
+                if (span != 0)
                 {
-                    while (Fill != 0)
+                    while (fill != 0)
                     {
-                        *Ones = 0xffffffff;
-                        Ones = Ones + 1;
-                        Fill = Fill - 1;
+                        *ones = 0xffffffff;
+                        ones = ones + 1;
+                        fill = fill - 1;
                     }
                 }
-                Block[Span - 1] = Movie_Shr(0xffffffff, Shift);
-                Quotient = ((FMovieModulusBuildBlock*)Block)->Quotient;
-                Remainder = ((FMovieModulusBuildBlock*)Block)->Remainder;
-                Movie_DivideLimbs(Block, Span, Limbs, (int)Count, Record + 0x45, (unsigned int)Quotient, Remainder);
-                Movie_EvaluateWindow(Quotient, HalfWord, Record + 0x20c, (unsigned char*)(Record + 0x279), Half);
-                ShiftLimbs(Quotient, 0xffffffff, Record + 0x27d, (int)HalfWord);
-                if (*Remainder == 0xffffffff)
+                block[span - 1] = Movie_Shr(0xffffffff, shift);
+                quotient = ((MovieModulusBuildBlock*)block)->quotient;
+                remainder = ((MovieModulusBuildBlock*)block)->remainder;
+                Movie_DivideLimbs(block, span, limbs, (int)count, record + 0x45, (unsigned int)quotient, remainder);
+                Movie_EvaluateWindow(quotient, halfWord, record + 0x20c, (unsigned char*)(record + 0x279), half);
+                ShiftLimbs(quotient, 0xffffffff, record + 0x27d, (int)halfWord);
+                if (*remainder == 0xffffffff)
                 {
-                    AddLimbs(Remainder, (int)Count, &One, 1, (int)Remainder);
+                    AddLimbs(remainder, (int)count, &one, 1, (int)remainder);
                 }
                 else
                 {
-                    *Remainder = *Remainder + 1;
+                    *remainder = *remainder + 1;
                 }
-                SubtractLimbs(Record, Remainder, (int)Remainder, (int)Count);
-                Movie_SplitLimbs(Remainder, Count, Record + 0x12a, Half);
-                Movie_SplitLimbs(Record, Count, Record + 0x48, Half);
-                One = 1;
-                Movie_ReduceModulo(&One, 1, Record + 0x451, Record);
-                Result = 1;
+                SubtractLimbs(record, remainder, (int)remainder, (int)count);
+                Movie_SplitLimbs(remainder, count, record + 0x12a, half);
+                Movie_SplitLimbs(record, count, record + 0x48, half);
+                one = 1;
+                Movie_ReduceModulo(&one, 1, record + 0x451, record);
+                result = 1;
             }
         }
     }
 Done:
-    Movie_FreeBlock(Block);
-    return Result;
+    Movie_FreeBlock(block);
+    return result;
 }

@@ -24,26 +24,26 @@
 
 #include <stddef.h>
 
-class BlockingDialog : public WinControl
+class CBlockingDialog : public CWinControl
 {
 public:
     // Inlined into FUN_004747c0.
-    BlockingDialog();
+    CBlockingDialog();
     // FUN_00474420
-    ~BlockingDialog() override;
+    ~CBlockingDialog() override;
 
     // slot 9 FUN_00474490
-    bool Create(Win3D* NewParent, void* Data) override;
+    bool Create(CWin3D* newParent, void* data) override;
     // slot 13 FUN_00488960
     void Draw() override;
 
-    unsigned char bCursorDrawFlag; // +0x32c
+    unsigned char m_CursorDrawFlag; // +0x32c
     unsigned char Pad32d[3];       // +0x32d
 };
 
-static_assert(sizeof(BlockingDialog) == 0x330,
-              "retail BlockingDialog is 0x330 bytes (operator_new 004747d8)");
-static_assert(offsetof(BlockingDialog, bCursorDrawFlag) == 0x32c, "BlockingDialog +0x32c");
+static_assert(sizeof(CBlockingDialog) == 0x330,
+              "retail CBlockingDialog is 0x330 bytes (operator_new 004747d8)");
+static_assert(offsetof(CBlockingDialog, m_CursorDrawFlag) == 0x32c, "CBlockingDialog +0x32c");
 
 // FUN_00474520 (cdecl) -- unless one is registered, build a BlockingDialog, send it SetProperty
 // 0x42 with {0,0,0} (WinControl's switch ignores 0x42) and capture the mouse.

@@ -10,10 +10,10 @@ class COperationCompleteDlg : public CDialog
 public:
 	enum { IDD = 0x90 };
 
-	explicit COperationCompleteDlg(CWnd* Parent = nullptr);
+	explicit COperationCompleteDlg(CWnd* parent = nullptr);
 
 protected:
-	virtual void DoDataExchange(CDataExchange* DX);
+	virtual void DoDataExchange(CDataExchange* dx);
 
 	DECLARE_MESSAGE_MAP()
 };

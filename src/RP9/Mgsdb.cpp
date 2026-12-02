@@ -20,566 +20,566 @@
 namespace
 {
     // DAT_06d70748: the 0x100-byte global that FUN_06d23639 copies a quoted string into.
-    char G_MgsdbQuoted[0x100];
+    char g_MgsdbQuoted[0x100];
 
     // "true" result of FUN_06d23e0a (1); null is "false", anything else is a message.
-    const char* const kMgsdbTrue = (const char*)1;
+    const char* const g_MgsdbTrue = (const char*)1;
 
     // FUN_06d23c7f: the characters that may follow a keyword.
-    bool MgsdbIsSeparator(char C)
+    bool MgsdbIsSeparator(char c)
     {
-        return C == '>' || C == '<' || C == '!' || C == '=' || C == ' ' || C == '\r' || C == '\t';
+        return c == '>' || c == '<' || c == '!' || c == '=' || c == ' ' || c == '\r' || c == '\t';
     }
 
-    // FUN_06d23e0a's caps keys: offsets into the D3DCAPS8 copy at object+0x488, as FRp9Caps8
+    // FUN_06d23e0a's caps keys: offsets into the D3DCAPS8 copy at object+0x488, as Rp9Caps8
     // members (pinned by Rp9D3d8Types.h). "MaxTextureHeight" (0x5C) has no key, as in RP8.
-    struct FMgsdbCapsKey
+    struct MgsdbCapsKey
     {
-        const char* Name;
-        unsigned int CapsOffset;
+        const char* name;
+        unsigned int capsOffset;
     };
 
-    const FMgsdbCapsKey kMgsdbCapsKeys[] = {
-        {"Caps", offsetof(FRp9Caps8, Caps)},
-        {"Caps2", offsetof(FRp9Caps8, Caps2)},
-        {"Caps3", offsetof(FRp9Caps8, Caps3)},
-        {"PresentationIntervals", offsetof(FRp9Caps8, PresentationIntervals)},
-        {"CursorCaps", offsetof(FRp9Caps8, CursorCaps)},
-        {"DevCaps", offsetof(FRp9Caps8, DevCaps)},
-        {"PrimitiveMiscCaps", offsetof(FRp9Caps8, PrimitiveMiscCaps)},
-        {"RasterCaps", offsetof(FRp9Caps8, RasterCaps)},
-        {"ZCmpCaps", offsetof(FRp9Caps8, ZCmpCaps)},
-        {"SrcBlendCaps", offsetof(FRp9Caps8, SrcBlendCaps)},
-        {"DestBlendCaps", offsetof(FRp9Caps8, DestBlendCaps)},
-        {"AlphaCmpCaps", offsetof(FRp9Caps8, AlphaCmpCaps)},
-        {"ShadeCaps", offsetof(FRp9Caps8, ShadeCaps)},
-        {"TextureCaps", offsetof(FRp9Caps8, TextureCaps)},
-        {"TextureFilterCaps", offsetof(FRp9Caps8, TextureFilterCaps)},
-        {"CubeTextureFilterCaps", offsetof(FRp9Caps8, CubeTextureFilterCaps)},
-        {"VolumeTextureFilterCaps", offsetof(FRp9Caps8, VolumeTextureFilterCaps)},
-        {"TextureAddressCaps", offsetof(FRp9Caps8, TextureAddressCaps)},
-        {"VolumeTextureAddressCaps", offsetof(FRp9Caps8, VolumeTextureAddressCaps)},
-        {"LineCaps", offsetof(FRp9Caps8, LineCaps)},
-        {"MaxTextureWidth", offsetof(FRp9Caps8, MaxTextureWidth)},
-        {"MaxVolumeExtent", offsetof(FRp9Caps8, MaxVolumeExtent)},
-        {"MaxTextureRepeat", offsetof(FRp9Caps8, MaxTextureRepeat)},
-        {"MaxTextureAspectRatio", offsetof(FRp9Caps8, MaxTextureAspectRatio)},
-        {"MaxAnisotropy", offsetof(FRp9Caps8, MaxAnisotropy)},
-        {"StencilCaps", offsetof(FRp9Caps8, StencilCaps)},
-        {"FVFCaps", offsetof(FRp9Caps8, FVFCaps)},
-        {"TextureOpCaps", offsetof(FRp9Caps8, TextureOpCaps)},
-        {"MaxTextureBlendStages", offsetof(FRp9Caps8, MaxTextureBlendStages)},
-        {"MaxSimultaneousTextures", offsetof(FRp9Caps8, MaxSimultaneousTextures)},
-        {"VertexProcessingCaps", offsetof(FRp9Caps8, VertexProcessingCaps)},
-        {"MaxActiveLights", offsetof(FRp9Caps8, MaxActiveLights)},
-        {"MaxUserClipPlanes", offsetof(FRp9Caps8, MaxUserClipPlanes)},
-        {"MaxVertexBlendMatrices", offsetof(FRp9Caps8, MaxVertexBlendMatrices)},
-        {"MaxVertexBlendMatrixIndex", offsetof(FRp9Caps8, MaxVertexBlendMatrixIndex)},
-        {"MaxPrimitiveCount", offsetof(FRp9Caps8, MaxPrimitiveCount)},
-        {"MaxVertexIndex", offsetof(FRp9Caps8, MaxVertexIndex)},
-        {"MaxStreams", offsetof(FRp9Caps8, MaxStreams)},
-        {"MaxStreamStride", offsetof(FRp9Caps8, MaxStreamStride)},
-        {"VertexShaderVersion", offsetof(FRp9Caps8, VertexShaderVersion)},
-        {"MaxVertexShaderConst", offsetof(FRp9Caps8, MaxVertexShaderConst)},
-        {"PixelShaderVersion", offsetof(FRp9Caps8, PixelShaderVersion)},
+    const MgsdbCapsKey g_MgsdbCapsKeys[] = {
+        {"Caps", offsetof(Rp9Caps8, Caps)},
+        {"Caps2", offsetof(Rp9Caps8, Caps2)},
+        {"Caps3", offsetof(Rp9Caps8, Caps3)},
+        {"PresentationIntervals", offsetof(Rp9Caps8, PresentationIntervals)},
+        {"CursorCaps", offsetof(Rp9Caps8, CursorCaps)},
+        {"DevCaps", offsetof(Rp9Caps8, DevCaps)},
+        {"PrimitiveMiscCaps", offsetof(Rp9Caps8, PrimitiveMiscCaps)},
+        {"RasterCaps", offsetof(Rp9Caps8, RasterCaps)},
+        {"ZCmpCaps", offsetof(Rp9Caps8, ZCmpCaps)},
+        {"SrcBlendCaps", offsetof(Rp9Caps8, SrcBlendCaps)},
+        {"DestBlendCaps", offsetof(Rp9Caps8, DestBlendCaps)},
+        {"AlphaCmpCaps", offsetof(Rp9Caps8, AlphaCmpCaps)},
+        {"ShadeCaps", offsetof(Rp9Caps8, ShadeCaps)},
+        {"TextureCaps", offsetof(Rp9Caps8, TextureCaps)},
+        {"TextureFilterCaps", offsetof(Rp9Caps8, TextureFilterCaps)},
+        {"CubeTextureFilterCaps", offsetof(Rp9Caps8, CubeTextureFilterCaps)},
+        {"VolumeTextureFilterCaps", offsetof(Rp9Caps8, VolumeTextureFilterCaps)},
+        {"TextureAddressCaps", offsetof(Rp9Caps8, TextureAddressCaps)},
+        {"VolumeTextureAddressCaps", offsetof(Rp9Caps8, VolumeTextureAddressCaps)},
+        {"LineCaps", offsetof(Rp9Caps8, LineCaps)},
+        {"MaxTextureWidth", offsetof(Rp9Caps8, MaxTextureWidth)},
+        {"MaxVolumeExtent", offsetof(Rp9Caps8, MaxVolumeExtent)},
+        {"MaxTextureRepeat", offsetof(Rp9Caps8, MaxTextureRepeat)},
+        {"MaxTextureAspectRatio", offsetof(Rp9Caps8, MaxTextureAspectRatio)},
+        {"MaxAnisotropy", offsetof(Rp9Caps8, MaxAnisotropy)},
+        {"StencilCaps", offsetof(Rp9Caps8, StencilCaps)},
+        {"FVFCaps", offsetof(Rp9Caps8, FVFCaps)},
+        {"TextureOpCaps", offsetof(Rp9Caps8, TextureOpCaps)},
+        {"MaxTextureBlendStages", offsetof(Rp9Caps8, MaxTextureBlendStages)},
+        {"MaxSimultaneousTextures", offsetof(Rp9Caps8, MaxSimultaneousTextures)},
+        {"VertexProcessingCaps", offsetof(Rp9Caps8, VertexProcessingCaps)},
+        {"MaxActiveLights", offsetof(Rp9Caps8, MaxActiveLights)},
+        {"MaxUserClipPlanes", offsetof(Rp9Caps8, MaxUserClipPlanes)},
+        {"MaxVertexBlendMatrices", offsetof(Rp9Caps8, MaxVertexBlendMatrices)},
+        {"MaxVertexBlendMatrixIndex", offsetof(Rp9Caps8, MaxVertexBlendMatrixIndex)},
+        {"MaxPrimitiveCount", offsetof(Rp9Caps8, MaxPrimitiveCount)},
+        {"MaxVertexIndex", offsetof(Rp9Caps8, MaxVertexIndex)},
+        {"MaxStreams", offsetof(Rp9Caps8, MaxStreams)},
+        {"MaxStreamStride", offsetof(Rp9Caps8, MaxStreamStride)},
+        {"VertexShaderVersion", offsetof(Rp9Caps8, VertexShaderVersion)},
+        {"MaxVertexShaderConst", offsetof(Rp9Caps8, MaxVertexShaderConst)},
+        {"PixelShaderVersion", offsetof(Rp9Caps8, PixelShaderVersion)},
     };
 }
 
 // ---- record set ----
 
-FMgsdbRecordSet::FMgsdbRecordSet(FMgsdbDatabase* InOwner) : Owner(InOwner)
+MgsdbRecordSet::MgsdbRecordSet(MgsdbDatabase* inOwner) : m_Owner(inOwner)
 {
 }
 
-void FMgsdbRecordSet::Insert(const char* Name, const char* Value)
+void MgsdbRecordSet::Insert(const char* name, const char* value)
 {
-    for (size_t Index = 0; Index < Records.size(); ++Index)
+    for (size_t index = 0; index < m_Records.size(); ++index)
     {
-        if (_stricmp(Records[Index].Name.c_str(), Name) == 0)
+        if (_stricmp(m_Records[index].name.c_str(), name) == 0)
         {
-            Records[Index].Value = Value;
+            m_Records[index].value = value;
             return;
         }
     }
-    FMgsdbRecord Record;
-    Record.Name = Name;
-    Record.Value = Value;
-    Records.push_back(Record);
+    MgsdbRecord record;
+    record.name = name;
+    record.value = value;
+    m_Records.push_back(record);
 }
 
-bool FMgsdbRecordSet::Find(const char* Name, char* Out, size_t OutSize) const
+bool MgsdbRecordSet::Find(const char* name, char* out, size_t outSize) const
 {
-    for (size_t Index = 0; Index < Records.size(); ++Index)
+    for (size_t index = 0; index < m_Records.size(); ++index)
     {
-        if (_stricmp(Records[Index].Name.c_str(), Name) == 0)
+        if (_stricmp(m_Records[index].name.c_str(), name) == 0)
         {
-            strncpy(Out, Records[Index].Value.c_str(), OutSize);
+            strncpy(out, m_Records[index].value.c_str(), outSize);
             return true;
         }
     }
     return false;
 }
 
-void MgsdbReplay(FMgsdbRecordSet* Target, const FMgsdbRecordSet* Source)
+void MgsdbReplay(MgsdbRecordSet* target, const MgsdbRecordSet* source)
 {
-    for (size_t Index = 0; Index < Source->Records.size(); ++Index)
-        Target->Insert(Source->Records[Index].Name.c_str(), Source->Records[Index].Value.c_str());
+    for (size_t index = 0; index < source->m_Records.size(); ++index)
+        target->Insert(source->m_Records[index].name.c_str(), source->m_Records[index].value.c_str());
 }
 
 // ---- object ----
 
-FMgsdbDatabase* FMgsdbDatabase::Create()
+MgsdbDatabase* MgsdbDatabase::Create()
 {
-    return new (std::nothrow) FMgsdbDatabase();
+    return new (std::nothrow) MgsdbDatabase();
 }
 
 // FUN_06d25e9a leaves the scanner fields, the three counters and the two copied structs
 // unwritten (Load writes all of them before anything reads them); they start zeroed here.
-FMgsdbDatabase::FMgsdbDatabase()
-    : Buffer_(nullptr), Cursor_(nullptr), End_(nullptr), LineStart_(nullptr), Line_(0),
-      Records_(nullptr), bError_(false), CpuSpeed_(0), Ram_(0), VideoRam_(0)
+MgsdbDatabase::MgsdbDatabase()
+    : m_Buffer(nullptr), m_Cursor(nullptr), m_End(nullptr), m_LineStart(nullptr), m_Line(0),
+      m_Records(nullptr), m_ErrorFlag(false), m_CPUSpeed(0), m_Ram(0), m_VideoRam(0)
 {
-    memset(&Ident_, 0, sizeof(Ident_));
-    memset(&Caps_, 0, sizeof(Caps_));
+    memset(&m_Ident, 0, sizeof(m_Ident));
+    memset(&m_Caps, 0, sizeof(m_Caps));
 }
 
 // FUN_06d26172: the live record set, then every propertyset's record set; the detail map only
 // aliases sets owned elsewhere. The strings and maps release themselves.
-FMgsdbDatabase::~FMgsdbDatabase()
+MgsdbDatabase::~MgsdbDatabase()
 {
-    delete Records_;
-    for (std::map<std::string, FMgsdbRecordSet*>::iterator It = PropertySets_.begin();
-         It != PropertySets_.end(); ++It)
+    delete m_Records;
+    for (std::map<std::string, MgsdbRecordSet*>::iterator it = m_PropertySets.begin();
+         it != m_PropertySets.end(); ++it)
     {
-        delete It->second;
+        delete it->second;
     }
 }
 
-void FMgsdbDatabase::Destroy()
+void MgsdbDatabase::Destroy()
 {
     delete this;
 }
 
-FMgsdbRecordSet* FMgsdbDatabase::GetRecords()
+MgsdbRecordSet* MgsdbDatabase::GetRecords()
 {
-    return Records_;
+    return m_Records;
 }
 
-FMgsdbRecordSet* FMgsdbDatabase::FindPropertySet(const char* Name)
+MgsdbRecordSet* MgsdbDatabase::FindPropertySet(const char* name)
 {
-    std::map<std::string, FMgsdbRecordSet*>::iterator It = PropertySets_.find(std::string(Name));
-    if (It == PropertySets_.end())
+    std::map<std::string, MgsdbRecordSet*>::iterator it = m_PropertySets.find(std::string(name));
+    if (it == m_PropertySets.end())
         return nullptr;
-    return It->second;
+    return it->second;
 }
 
-const char* FMgsdbDatabase::GetDeviceName() const
+const char* MgsdbDatabase::GetDeviceName() const
 {
-    return DeviceName_.c_str();
+    return m_DeviceName.c_str();
 }
 
-const char* FMgsdbDatabase::GetVendorName() const
+const char* MgsdbDatabase::GetVendorName() const
 {
-    return VendorName_.c_str();
+    return m_VendorName.c_str();
 }
 
-bool FMgsdbDatabase::HasError() const
+bool MgsdbDatabase::HasError() const
 {
-    return bError_;
+    return m_ErrorFlag;
 }
 
-const char* FMgsdbDatabase::GetError() const
+const char* MgsdbDatabase::GetError() const
 {
-    return Error_.c_str();
+    return m_Error.c_str();
 }
 
 // The scanner buffer ends with one CR sentinel; remaining slack is uninitialized.
-bool FMgsdbDatabase::Load(const char* Path, const FRp9Identifier8* Ident,
-                          const FRp9Caps8* Caps, unsigned long Ram, unsigned long VideoRam,
-                          unsigned long CpuSpeed)
+bool MgsdbDatabase::Load(const char* path, const Rp9Identifier8* ident,
+                          const Rp9Caps8* caps, unsigned long ram, unsigned long videoRam,
+                          unsigned long cpuSpeed)
 {
-    if (Records_ == nullptr)
-        Records_ = new (std::nothrow) FMgsdbRecordSet(this);
-    CpuSpeed_ = CpuSpeed;
-    Ram_ = Ram;
-    VideoRam_ = VideoRam;
-    Ident_ = *Ident;
-    Caps_ = *Caps;
-    bError_ = false;
+    if (m_Records == nullptr)
+        m_Records = new (std::nothrow) MgsdbRecordSet(this);
+    m_CPUSpeed = cpuSpeed;
+    m_Ram = ram;
+    m_VideoRam = videoRam;
+    m_Ident = *ident;
+    m_Caps = *caps;
+    m_ErrorFlag = false;
 
-    if ((Ident_.DriverVersion.HighPart | Ident_.DriverVersion.LowPart) == 0)
+    if ((m_Ident.DriverVersion.HighPart | m_Ident.DriverVersion.LowPart) == 0)
     {
-        DWORD Handle = 0;
-        const DWORD Size = GetFileVersionInfoSizeA(Ident_.Driver, &Handle);
-        if (Size != 0)
+        DWORD handle = 0;
+        const DWORD size = GetFileVersionInfoSizeA(m_Ident.Driver, &handle);
+        if (size != 0)
         {
-            unsigned char* Block = new unsigned char[Size];
-            BOOL bOk = GetFileVersionInfoA(Ident_.Driver, Handle, Size, Block);
-            if (bOk != 0)
+            unsigned char* block = new unsigned char[size];
+            BOOL ok = GetFileVersionInfoA(m_Ident.Driver, handle, size, block);
+            if (ok != 0)
             {
-                void* Fixed = nullptr;
-                UINT FixedSize = 0;
-                bOk = VerQueryValueA(Block, "\\", &Fixed, &FixedSize);
-                if (bOk != 0)
+                void* fixed = nullptr;
+                UINT fixedSize = 0;
+                ok = VerQueryValueA(block, "\\", &fixed, &fixedSize);
+                if (ok != 0)
                 {
-                    unsigned long Info[13];
-                    memcpy(Info, Fixed, sizeof(Info));
-                    Ident_.DriverVersion.HighPart = (LONG)Info[2];
-                    Ident_.DriverVersion.LowPart = Info[3];
+                    unsigned long info[13];
+                    memcpy(info, fixed, sizeof(info));
+                    m_Ident.DriverVersion.HighPart = (LONG)info[2];
+                    m_Ident.DriverVersion.LowPart = info[3];
                 }
             }
-            delete[] Block;
+            delete[] block;
         }
     }
 
-    const HANDLE File = CreateFileA(Path, GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING,
+    const HANDLE file = CreateFileA(path, GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING,
                                     0, nullptr);
-    if (File == INVALID_HANDLE_VALUE)
+    if (file == INVALID_HANDLE_VALUE)
     {
-        Error_ = "Cannot find file";
+        m_Error = "Cannot find file";
         return false;
     }
-    const DWORD Size = GetFileSize(File, nullptr);
-    Buffer_ = new char[Size + 0x10];
-    DWORD Read = 0;
-    ReadFile(File, Buffer_, Size, &Read, nullptr);
-    CloseHandle(File);
-    Buffer_[Size] = '\r';
-    Cursor_ = Buffer_;
-    LineStart_ = Cursor_;
-    Line_ = 1;
-    End_ = Buffer_ + Size;
+    const DWORD size = GetFileSize(file, nullptr);
+    m_Buffer = new char[size + 0x10];
+    DWORD read = 0;
+    ReadFile(file, m_Buffer, size, &read, nullptr);
+    CloseHandle(file);
+    m_Buffer[size] = '\r';
+    m_Cursor = m_Buffer;
+    m_LineStart = m_Cursor;
+    m_Line = 1;
+    m_End = m_Buffer + size;
 
-    bool bResult = false;
+    bool result = false;
     if (ReadPropertySets() && ReadLeadingApplyToAll() && ReadVendorDevice() &&
         ReadTrailingApplyToAll())
     {
-        bResult = true;
+        result = true;
     }
-    delete[] Buffer_;
-    return bResult;
+    delete[] m_Buffer;
+    return result;
 }
 
 // ---- scanner ----
 
-void FMgsdbDatabase::SkipLine()
+void MgsdbDatabase::SkipLine()
 {
     do
     {
-        ++Cursor_;
-        if (Cursor_[-1] == '\r')
+        ++m_Cursor;
+        if (m_Cursor[-1] == '\r')
             break;
-    } while (Cursor_ < End_);
-    if (Cursor_ < End_ && *Cursor_ == '\n')
-        ++Cursor_;
-    LineStart_ = Cursor_;
-    ++Line_;
+    } while (m_Cursor < m_End);
+    if (m_Cursor < m_End && *m_Cursor == '\n')
+        ++m_Cursor;
+    m_LineStart = m_Cursor;
+    ++m_Line;
 }
 
-void FMgsdbDatabase::SkipWhite()
+void MgsdbDatabase::SkipWhite()
 {
-    while (*Cursor_ == ' ' || *Cursor_ == '\t')
-        ++Cursor_;
+    while (*m_Cursor == ' ' || *m_Cursor == '\t')
+        ++m_Cursor;
 }
 
 // Only the first error is kept: "<message> on line <n> - '<first 0x24 chars of the line>'".
-void FMgsdbDatabase::SetError(const char* Message)
+void MgsdbDatabase::SetError(const char* message)
 {
-    if (bError_)
+    if (m_ErrorFlag)
         return;
-    char Snippet[0x28];
-    const char* Source = LineStart_;
-    char* Dest = Snippet;
-    while (*Source != '\r' && Dest != Snippet + 0x24)
-        *Dest++ = *Source++;
-    if (Dest == Snippet + 0x24)
+    char snippet[0x28];
+    const char* source = m_LineStart;
+    char* dest = snippet;
+    while (*source != '\r' && dest != snippet + 0x24)
+        *dest++ = *source++;
+    if (dest == snippet + 0x24)
     {
-        *Dest++ = '.';
-        *Dest++ = '.';
-        *Dest++ = '.';
+        *dest++ = '.';
+        *dest++ = '.';
+        *dest++ = '.';
     }
-    *Dest = '\0';
-    char Text[0x100];
-    _snprintf(Text, 0x100, "%s on line %d - '%s'", Message, (int)Line_, Snippet);
-    Error_ = Text;
-    bError_ = true;
+    *dest = '\0';
+    char text[0x100];
+    _snprintf(text, 0x100, "%s on line %d - '%s'", message, (int)m_Line, snippet);
+    m_Error = text;
+    m_ErrorFlag = true;
 }
 
-int FMgsdbDatabase::ReadHexDigit()
+int MgsdbDatabase::ReadHexDigit()
 {
-    const char C = *Cursor_;
-    if (C >= '0' && C <= '9')
+    const char c = *m_Cursor;
+    if (c >= '0' && c <= '9')
     {
-        ++Cursor_;
-        return C - '0';
+        ++m_Cursor;
+        return c - '0';
     }
-    if (C >= 'a' && C <= 'f')
+    if (c >= 'a' && c <= 'f')
     {
-        ++Cursor_;
-        return C - 0x57;
+        ++m_Cursor;
+        return c - 0x57;
     }
-    if (C > '@' && C < 'G')
+    if (c > '@' && c < 'G')
     {
-        ++Cursor_;
-        return C - 0x37;
+        ++m_Cursor;
+        return c - 0x37;
     }
     return -1;
 }
 
-unsigned long FMgsdbDatabase::ReadNumber()
+unsigned long MgsdbDatabase::ReadNumber()
 {
     SkipWhite();
-    if (Cursor_[0] == '0' && Cursor_[1] == 'x')
+    if (m_Cursor[0] == '0' && m_Cursor[1] == 'x')
     {
-        Cursor_ += 2;
-        int Digit = ReadHexDigit();
-        if (Digit == -1)
+        m_Cursor += 2;
+        int digit = ReadHexDigit();
+        if (digit == -1)
         {
             SetError("Number expected");
             return 0xFFFFFFFF;
         }
-        unsigned long Value = 0;
-        unsigned long Count = 0;
+        unsigned long value = 0;
+        unsigned long count = 0;
         do
         {
-            if (Count > 7)
+            if (count > 7)
             {
                 SetError("Number too large");
                 return 0xFFFFFFFF;
             }
-            Value = Value * 0x10 + (unsigned long)Digit;
-            ++Count;
-            Digit = ReadHexDigit();
-        } while (Digit != -1);
+            value = value * 0x10 + (unsigned long)digit;
+            ++count;
+            digit = ReadHexDigit();
+        } while (digit != -1);
         SkipWhite();
-        return Value;
+        return value;
     }
-    if (*Cursor_ < '0' || *Cursor_ > '9')
+    if (*m_Cursor < '0' || *m_Cursor > '9')
     {
         SetError("Number expected");
         return 0xFFFFFFFF;
     }
-    unsigned long Value = (unsigned long)ReadHexDigit();
-    if (Value == 0xFFFFFFFF)
+    unsigned long value = (unsigned long)ReadHexDigit();
+    if (value == 0xFFFFFFFF)
     {
         SetError("Number expected");
         return 0xFFFFFFFF;
     }
     for (;;)
     {
-        if (!(*Cursor_ > '/' && *Cursor_ < ':'))
+        if (!(*m_Cursor > '/' && *m_Cursor < ':'))
             break;
-        const int Digit = ReadHexDigit();
-        if (Digit == -1)
+        const int digit = ReadHexDigit();
+        if (digit == -1)
             break;
-        Value = Value * 10 + (unsigned long)Digit;
+        value = value * 10 + (unsigned long)digit;
     }
     SkipWhite();
-    return Value;
+    return value;
 }
 
 // No end-of-line stop: up to 0xFF characters until the closing quote.
-const char* FMgsdbDatabase::ReadQuoted()
+const char* MgsdbDatabase::ReadQuoted()
 {
     SkipWhite();
-    const char First = *Cursor_++;
-    if (First != '"')
+    const char first = *m_Cursor++;
+    if (first != '"')
     {
         SetError("Expecting ");
         return nullptr;
     }
-    char* Out = G_MgsdbQuoted;
+    char* out = g_MgsdbQuoted;
     do
     {
-        if (*Cursor_ == '"')
+        if (*m_Cursor == '"')
         {
-            *Out = '\0';
-            ++Cursor_;
+            *out = '\0';
+            ++m_Cursor;
             SkipWhite();
-            return G_MgsdbQuoted;
+            return g_MgsdbQuoted;
         }
-        *Out++ = *Cursor_++;
-    } while (Out <= G_MgsdbQuoted + 0xFF);
+        *out++ = *m_Cursor++;
+    } while (out <= g_MgsdbQuoted + 0xFF);
     SetError("String too long");
     return nullptr;
 }
 
 // "name" or "name = value": the name and an unquoted value are lowercased, a quoted value is
 // kept with both quotes (the cursor stays on the closing one). Returns an error message or null.
-const char* FMgsdbDatabase::ReadFlag(FMgsdbRecordSet* Target)
+const char* MgsdbDatabase::ReadFlag(MgsdbRecordSet* target)
 {
-    char Name[0x100];
-    char* Pos = Name;
-    while (*Cursor_ != ' ' && *Cursor_ != '=' && *Cursor_ != '\r')
+    char name[0x100];
+    char* pos = name;
+    while (*m_Cursor != ' ' && *m_Cursor != '=' && *m_Cursor != '\r')
     {
-        char C = *Cursor_++;
-        if (C > '@' && C < '[')
-            C = (char)(C + ' ');
-        *Pos++ = C;
-        if (Pos == Name + 0xFE)
+        char c = *m_Cursor++;
+        if (c > '@' && c < '[')
+            c = (char)(c + ' ');
+        *pos++ = c;
+        if (pos == name + 0xFE)
             return "Flag too long";
     }
-    *Pos = '\0';
+    *pos = '\0';
     SkipWhite();
 
-    char Value[0x100];
-    Pos = Value;
-    if (*Cursor_ != '\r')
+    char value[0x100];
+    pos = value;
+    if (*m_Cursor != '\r')
     {
-        if (*Cursor_ != '=')
+        if (*m_Cursor != '=')
             return "flag = xxx expected";
-        ++Cursor_;
+        ++m_Cursor;
         SkipWhite();
-        if (*Cursor_ == '"')
+        if (*m_Cursor == '"')
         {
             do
             {
-                *Pos++ = *Cursor_++;
-                if (Pos == Value + 0xFE)
+                *pos++ = *m_Cursor++;
+                if (pos == value + 0xFE)
                     return "Flag too long";
-            } while (*Cursor_ != '"' && *Cursor_ != '\r');
-            if (*Cursor_ != '"')
+            } while (*m_Cursor != '"' && *m_Cursor != '\r');
+            if (*m_Cursor != '"')
                 return "Missing Quote";
-            *Pos++ = '"';
-            if (Pos == Value + 0xFE)
+            *pos++ = '"';
+            if (pos == value + 0xFE)
                 return "Flag too long";
         }
         else
         {
-            while (*Cursor_ != ' ' && *Cursor_ != '\r')
+            while (*m_Cursor != ' ' && *m_Cursor != '\r')
             {
-                char C = *Cursor_++;
-                if (C > '@' && C < '[')
-                    C = (char)(C + ' ');
-                *Pos++ = C;
-                if (Pos == Value + 0xFE)
+                char c = *m_Cursor++;
+                if (c > '@' && c < '[')
+                    c = (char)(c + ' ');
+                *pos++ = c;
+                if (pos == value + 0xFE)
                     return "Flag too long";
             }
         }
     }
-    *Pos = '\0';
-    Target->Insert(Name, Value);
-    if (_stricmp("OverallGraphicDetail", Name) == 0)
-        DetailSets_[std::string(Value)] = Target;
+    *pos = '\0';
+    target->Insert(name, value);
+    if (_stricmp("OverallGraphicDetail", name) == 0)
+        m_DetailSets[std::string(value)] = target;
     return nullptr;
 }
 
-unsigned long FMgsdbDatabase::ReadGuidWord()
+unsigned long MgsdbDatabase::ReadGUIDWord()
 {
-    const int A = ReadHexDigit();
-    if (A == -1)
+    const int a = ReadHexDigit();
+    if (a == -1)
         return 0xFFFFFFFF;
-    const int B = ReadHexDigit();
-    if (B == -1)
+    const int b = ReadHexDigit();
+    if (b == -1)
         return 0xFFFFFFFF;
-    const int C = ReadHexDigit();
-    if (C == -1)
+    const int c = ReadHexDigit();
+    if (c == -1)
         return 0xFFFFFFFF;
-    const unsigned long D = (unsigned long)ReadHexDigit();
-    if (D == 0xFFFFFFFF)
+    const unsigned long d = (unsigned long)ReadHexDigit();
+    if (d == 0xFFFFFFFF)
         return 0xFFFFFFFF;
-    return ((unsigned long)A << 12) | ((unsigned long)B << 8) |
-           ((unsigned long)C << 4) | D;
+    return ((unsigned long)a << 12) | ((unsigned long)b << 8) |
+           ((unsigned long)c << 4) | d;
 }
 
-unsigned long FMgsdbDatabase::ReadGuidWordSwapped()
+unsigned long MgsdbDatabase::ReadGUIDWordSwapped()
 {
-    const unsigned long Word = ReadGuidWord();
-    if (Word == 0xFFFFFFFF)
+    const unsigned long word = ReadGUIDWord();
+    if (word == 0xFFFFFFFF)
         return 0xFFFFFFFF;
-    return ((Word & 0xFF00) >> 8) + (Word & 0xFF) * 0x100;
+    return ((word & 0xFF00) >> 8) + (word & 0xFF) * 0x100;
 }
 
 // Does not move the cursor.
-bool FMgsdbDatabase::Match(const char* Keyword) const
+bool MgsdbDatabase::Match(const char* keyword) const
 {
-    const size_t Length = strlen(Keyword);
-    return _strnicmp(Cursor_, Keyword, Length) == 0 && MgsdbIsSeparator(Cursor_[Length]);
+    const size_t length = strlen(keyword);
+    return _strnicmp(m_Cursor, keyword, length) == 0 && MgsdbIsSeparator(m_Cursor[length]);
 }
 
-// "<key> <op> <value>": kMgsdbTrue / null for true / false, otherwise the error message.
+// "<key> <op> <value>": g_MgsdbTrue / null for true / false, otherwise the error message.
 // Operators: == = -> 0, != <> -> 1, > -> 2, < -> 3, >= => -> 4, <= =< -> 5, & -> 6.
-const char* FMgsdbDatabase::EvaluateIf()
+const char* MgsdbDatabase::EvaluateIf()
 {
-    unsigned long Current = 0;
-    int Kind = kMgsdbKindNumber;
+    unsigned long current = 0;
+    int kind = MGSDB_KIND_NUMBER;
     SkipWhite();
     if (Match("cpuspeed"))
     {
-        Current = CpuSpeed_;
-        Cursor_ += strlen("cpuspeed");
+        current = m_CPUSpeed;
+        m_Cursor += strlen("cpuspeed");
     }
     else if (Match("ram"))
     {
-        Current = Ram_;
-        Cursor_ += strlen("ram");
+        current = m_Ram;
+        m_Cursor += strlen("ram");
     }
     else
     {
-        bool bFound = false;
-        for (size_t Index = 0; Index < sizeof(kMgsdbCapsKeys) / sizeof(kMgsdbCapsKeys[0]); ++Index)
+        bool found = false;
+        for (size_t index = 0; index < sizeof(g_MgsdbCapsKeys) / sizeof(g_MgsdbCapsKeys[0]); ++index)
         {
-            if (!Match(kMgsdbCapsKeys[Index].Name))
+            if (!Match(g_MgsdbCapsKeys[index].name))
                 continue;
 
-            Current = *(const unsigned long*)((const unsigned char*)&Caps_ + kMgsdbCapsKeys[Index].CapsOffset);
-            Cursor_ += strlen(kMgsdbCapsKeys[Index].Name);
-            bFound = true;
+            current = *(const unsigned long*)((const unsigned char*)&m_Caps + g_MgsdbCapsKeys[index].capsOffset);
+            m_Cursor += strlen(g_MgsdbCapsKeys[index].name);
+            found = true;
             break;
         }
-        if (!bFound)
+        if (!found)
         {
             if (Match("videoram"))
             {
-                Current = VideoRam_;
-                Cursor_ += 8;
+                current = m_VideoRam;
+                m_Cursor += 8;
             }
             else if (Match("subsysid"))
             {
-                Current = Ident_.SubSysId;
-                Cursor_ += 8;
+                current = m_Ident.SubSysId;
+                m_Cursor += 8;
             }
             else if (Match("revision"))
             {
-                Current = Ident_.Revision;
-                Cursor_ += 8;
+                current = m_Ident.Revision;
+                m_Cursor += 8;
             }
             else if (Match("guid"))
             {
-                Kind = kMgsdbKindGuid;
-                Cursor_ += 4;
+                kind = MGSDB_KIND_GUID;
+                m_Cursor += 4;
             }
             else if (Match("driver"))
             {
-                Kind = kMgsdbKindDriver;
-                Cursor_ += 6;
+                kind = MGSDB_KIND_DRIVER;
+                m_Cursor += 6;
             }
             else if (Match("os"))
             {
-                OSVERSIONINFOA Version;
-                Version.dwOSVersionInfoSize = sizeof(Version);
+                OSVERSIONINFOA version;
+                version.dwOSVersionInfoSize = sizeof(version);
 #pragma warning(push)
 #pragma warning(disable : 4996)
-                GetVersionExA(&Version);
+                GetVersionExA(&version);
 #pragma warning(pop)
-                if (Version.dwPlatformId == VER_PLATFORM_WIN32_NT)
+                if (version.dwPlatformId == VER_PLATFORM_WIN32_NT)
                 {
-                    Current = kMgsdbOsWinXp;
-                    if (Version.dwMajorVersion == 5 && Version.dwBuildNumber < 0xA28)
-                        Current = kMgsdbOsWin2k;
+                    current = MGSDB_OS_WIN_XP;
+                    if (version.dwMajorVersion == 5 && version.dwBuildNumber < 0xA28)
+                        current = MGSDB_OS_WIN2K;
                 }
                 else
                 {
-                    Current = kMgsdbOsWinMe;
-                    if ((Version.dwBuildNumber & 0xFFFF) < 0x8AF)
-                        Current = kMgsdbOsWin98Se;
-                    if ((Version.dwBuildNumber & 0xFFFF) < 1999)
-                        Current = kMgsdbOsWin98;
-                    if ((Version.dwBuildNumber & 0xFFFF) < 0x3B7)
-                        Current = kMgsdbOsWin95;
+                    current = MGSDB_OS_WIN_ME;
+                    if ((version.dwBuildNumber & 0xFFFF) < 0x8AF)
+                        current = MGSDB_OS_WIN98_SE;
+                    if ((version.dwBuildNumber & 0xFFFF) < 1999)
+                        current = MGSDB_OS_WIN98;
+                    if ((version.dwBuildNumber & 0xFFFF) < 0x3B7)
+                        current = MGSDB_OS_WIN95;
                 }
-                Kind = kMgsdbKindOs;
-                Cursor_ += 2;
+                kind = MGSDB_KIND_OS;
+                m_Cursor += 2;
             }
             else
             {
@@ -589,184 +589,184 @@ const char* FMgsdbDatabase::EvaluateIf()
     }
 
     SkipWhite();
-    unsigned long Op = kMgsdbOpEq;
-    if (Cursor_[0] == '=' && Cursor_[1] == '=')
+    unsigned long op = MGSDB_OP_EQ;
+    if (m_Cursor[0] == '=' && m_Cursor[1] == '=')
     {
-        Cursor_ += 2;
-        Op = kMgsdbOpEq;
+        m_Cursor += 2;
+        op = MGSDB_OP_EQ;
     }
-    else if (Cursor_[0] == '!' && Cursor_[1] == '=')
+    else if (m_Cursor[0] == '!' && m_Cursor[1] == '=')
     {
-        Cursor_ += 2;
-        Op = kMgsdbOpNe;
+        m_Cursor += 2;
+        op = MGSDB_OP_NE;
     }
-    else if (Cursor_[0] == '<' && Cursor_[1] == '>')
+    else if (m_Cursor[0] == '<' && m_Cursor[1] == '>')
     {
-        Cursor_ += 2;
-        Op = kMgsdbOpNe;
+        m_Cursor += 2;
+        op = MGSDB_OP_NE;
     }
-    else if (Cursor_[0] == '=' && Cursor_[1] == '>')
+    else if (m_Cursor[0] == '=' && m_Cursor[1] == '>')
     {
-        Cursor_ += 2;
-        Op = kMgsdbOpGe;
+        m_Cursor += 2;
+        op = MGSDB_OP_GE;
     }
-    else if (Cursor_[0] == '=' && Cursor_[1] == '<')
+    else if (m_Cursor[0] == '=' && m_Cursor[1] == '<')
     {
-        Cursor_ += 2;
-        Op = kMgsdbOpLe;
+        m_Cursor += 2;
+        op = MGSDB_OP_LE;
     }
-    else if (Cursor_[0] == '<' && Cursor_[1] == '=')
+    else if (m_Cursor[0] == '<' && m_Cursor[1] == '=')
     {
-        Cursor_ += 2;
-        Op = kMgsdbOpLe;
+        m_Cursor += 2;
+        op = MGSDB_OP_LE;
     }
-    else if (Cursor_[0] == '>' && Cursor_[1] == '=')
+    else if (m_Cursor[0] == '>' && m_Cursor[1] == '=')
     {
-        Cursor_ += 2;
-        Op = kMgsdbOpGe;
+        m_Cursor += 2;
+        op = MGSDB_OP_GE;
     }
-    else if (*Cursor_ == '=')
+    else if (*m_Cursor == '=')
     {
-        ++Cursor_;
-        Op = kMgsdbOpEq;
+        ++m_Cursor;
+        op = MGSDB_OP_EQ;
     }
-    else if (*Cursor_ == '>')
+    else if (*m_Cursor == '>')
     {
-        ++Cursor_;
-        Op = kMgsdbOpGt;
+        ++m_Cursor;
+        op = MGSDB_OP_GT;
     }
-    else if (*Cursor_ == '<')
+    else if (*m_Cursor == '<')
     {
-        ++Cursor_;
-        Op = kMgsdbOpLt;
+        ++m_Cursor;
+        op = MGSDB_OP_LT;
     }
     else
     {
-        if (*Cursor_ != '&')
+        if (*m_Cursor != '&')
             return "Unknown operator";
-        ++Cursor_;
-        Op = kMgsdbOpAnd;
+        ++m_Cursor;
+        op = MGSDB_OP_AND;
     }
     SkipWhite();
 
-    if (Kind == kMgsdbKindGuid)
+    if (kind == MGSDB_KIND_GUID)
     {
-        if (Op >= kMgsdbOpGt)
+        if (op >= MGSDB_OP_GT)
             return "Only == or != allowed";
-        unsigned long Guid[4];
-        const unsigned long W1 = ReadGuidWord();
-        if (W1 == 0xFFFFFFFF)
+        unsigned long guid[4];
+        const unsigned long w1 = ReadGUIDWord();
+        if (w1 == 0xFFFFFFFF)
             return "Invalid GUID";
-        unsigned long W2 = ReadGuidWord();
-        if (W2 == 0xFFFFFFFF)
+        unsigned long w2 = ReadGUIDWord();
+        if (w2 == 0xFFFFFFFF)
             return "Invalid GUID";
-        Guid[0] = W1 * 0x10000 + W2;
-        if (*Cursor_++ != '-')
+        guid[0] = w1 * 0x10000 + w2;
+        if (*m_Cursor++ != '-')
             return "Invalid GUID";
-        const unsigned long W3 = ReadGuidWord();
-        if (W3 == 0xFFFFFFFF)
+        const unsigned long w3 = ReadGUIDWord();
+        if (w3 == 0xFFFFFFFF)
             return "Invalid GUID";
-        if (*Cursor_++ != '-')
+        if (*m_Cursor++ != '-')
             return "Invalid GUID";
-        const unsigned long W4 = ReadGuidWord();
-        if (W4 == 0xFFFFFFFF)
+        const unsigned long w4 = ReadGUIDWord();
+        if (w4 == 0xFFFFFFFF)
             return "Invalid GUID";
-        Guid[1] = W4 * 0x10000 + W3;
-        if (*Cursor_++ != '-')
+        guid[1] = w4 * 0x10000 + w3;
+        if (*m_Cursor++ != '-')
             return "Invalid GUID";
-        const unsigned long B1 = ReadGuidWordSwapped();
-        if (B1 == 0xFFFFFFFF)
+        const unsigned long b1 = ReadGUIDWordSwapped();
+        if (b1 == 0xFFFFFFFF)
             return "Invalid GUID";
-        if (*Cursor_++ != '-')
+        if (*m_Cursor++ != '-')
             return "Invalid GUID";
-        const unsigned long B2 = ReadGuidWordSwapped();
-        if (B2 == 0xFFFFFFFF)
+        const unsigned long b2 = ReadGUIDWordSwapped();
+        if (b2 == 0xFFFFFFFF)
             return "Invalid GUID";
-        Guid[2] = B2 * 0x10000 + B1;
-        const unsigned long B3 = ReadGuidWordSwapped();
-        if (B3 == 0xFFFFFFFF)
+        guid[2] = b2 * 0x10000 + b1;
+        const unsigned long b3 = ReadGUIDWordSwapped();
+        if (b3 == 0xFFFFFFFF)
             return "Invalid GUID";
-        const unsigned long B4 = ReadGuidWordSwapped();
-        if (B4 == 0xFFFFFFFF)
+        const unsigned long b4 = ReadGUIDWordSwapped();
+        if (b4 == 0xFFFFFFFF)
             return "Invalid GUID";
-        Guid[3] = B4 * 0x10000 + B3;
-        const bool bEqual = memcmp(Guid, &Ident_.DeviceIdentifier, 0x10) == 0;
-        if (Op == kMgsdbOpEq)
-            return bEqual ? kMgsdbTrue : nullptr;
-        return bEqual ? nullptr : kMgsdbTrue;
+        guid[3] = b4 * 0x10000 + b3;
+        const bool equal = memcmp(guid, &m_Ident.DeviceIdentifier, 0x10) == 0;
+        if (op == MGSDB_OP_EQ)
+            return equal ? g_MgsdbTrue : nullptr;
+        return equal ? nullptr : g_MgsdbTrue;
     }
 
-    if (Kind == kMgsdbKindDriver)
+    if (kind == MGSDB_KIND_DRIVER)
     {
         // A.B.C.D against DriverVersion: HighPart = A<<16 + B (signed), LowPart = C<<16 + D.
         // As in retail, the second and fourth checks test A and C again, not B and D.
-        const unsigned long A = ReadNumber();
-        if (A == 0xFFFFFFFF || *Cursor_++ != '.')
+        const unsigned long a = ReadNumber();
+        if (a == 0xFFFFFFFF || *m_Cursor++ != '.')
             return "Invalid driver number";
-        const unsigned long B = ReadNumber();
-        const long RhsHi = (long)(A * 0x10000 + B);
-        if (A == 0xFFFFFFFF || *Cursor_++ != '.')
+        const unsigned long b = ReadNumber();
+        const long rhsHi = (long)(a * 0x10000 + b);
+        if (a == 0xFFFFFFFF || *m_Cursor++ != '.')
             return "Invalid driver number";
-        const unsigned long C = ReadNumber();
-        if (C == 0xFFFFFFFF || *Cursor_++ != '.')
+        const unsigned long c = ReadNumber();
+        if (c == 0xFFFFFFFF || *m_Cursor++ != '.')
             return "Invalid driver number";
-        const unsigned long D = ReadNumber();
-        const unsigned long RhsLo = C * 0x10000 + D;
-        if (C == 0xFFFFFFFF)
+        const unsigned long d = ReadNumber();
+        const unsigned long rhsLo = c * 0x10000 + d;
+        if (c == 0xFFFFFFFF)
             return "Invalid driver number";
-        const unsigned long Lo = Ident_.DriverVersion.LowPart;
-        const long Hi = Ident_.DriverVersion.HighPart;
-        switch (Op)
+        const unsigned long lo = m_Ident.DriverVersion.LowPart;
+        const long hi = m_Ident.DriverVersion.HighPart;
+        switch (op)
         {
-        case kMgsdbOpEq:
-            return (Lo == RhsLo && Hi == RhsHi) ? kMgsdbTrue : nullptr;
-        case kMgsdbOpNe:
-            return (Lo == RhsLo && Hi == RhsHi) ? nullptr : kMgsdbTrue;
-        case kMgsdbOpGt:
-            return (Hi < RhsHi || (Hi <= RhsHi && Lo <= RhsLo)) ? nullptr : kMgsdbTrue;
-        case kMgsdbOpLt:
-            return (RhsHi < Hi || (RhsHi <= Hi && RhsLo <= Lo)) ? nullptr : kMgsdbTrue;
-        case kMgsdbOpGe:
-            return (Hi < RhsHi || (Hi <= RhsHi && Lo < RhsLo)) ? nullptr : kMgsdbTrue;
-        case kMgsdbOpLe:
-            return (RhsHi < Hi || (RhsHi <= Hi && RhsLo < Lo)) ? nullptr : kMgsdbTrue;
+        case MGSDB_OP_EQ:
+            return (lo == rhsLo && hi == rhsHi) ? g_MgsdbTrue : nullptr;
+        case MGSDB_OP_NE:
+            return (lo == rhsLo && hi == rhsHi) ? nullptr : g_MgsdbTrue;
+        case MGSDB_OP_GT:
+            return (hi < rhsHi || (hi <= rhsHi && lo <= rhsLo)) ? nullptr : g_MgsdbTrue;
+        case MGSDB_OP_LT:
+            return (rhsHi < hi || (rhsHi <= hi && rhsLo <= lo)) ? nullptr : g_MgsdbTrue;
+        case MGSDB_OP_GE:
+            return (hi < rhsHi || (hi <= rhsHi && lo < rhsLo)) ? nullptr : g_MgsdbTrue;
+        case MGSDB_OP_LE:
+            return (rhsHi < hi || (rhsHi <= hi && rhsLo < lo)) ? nullptr : g_MgsdbTrue;
         default:
             return "Invalid";
         }
     }
 
-    unsigned long Rhs = 0;
-    if (Kind == kMgsdbKindOs)
+    unsigned long rhs = 0;
+    if (kind == MGSDB_KIND_OS)
     {
         if (Match("win95"))
         {
-            Rhs = kMgsdbOsWin95;
-            Cursor_ += 5;
+            rhs = MGSDB_OS_WIN95;
+            m_Cursor += 5;
         }
         else if (Match("win98"))
         {
-            Rhs = kMgsdbOsWin98;
-            Cursor_ += 5;
+            rhs = MGSDB_OS_WIN98;
+            m_Cursor += 5;
         }
         else if (Match("win98se"))
         {
-            Rhs = kMgsdbOsWin98Se;
-            Cursor_ += 7;
+            rhs = MGSDB_OS_WIN98_SE;
+            m_Cursor += 7;
         }
         else if (Match("winme"))
         {
-            Rhs = kMgsdbOsWinMe;
-            Cursor_ += 5;
+            rhs = MGSDB_OS_WIN_ME;
+            m_Cursor += 5;
         }
         else if (Match("win2k"))
         {
-            Rhs = kMgsdbOsWin2k;
-            Cursor_ += 5;
+            rhs = MGSDB_OS_WIN2K;
+            m_Cursor += 5;
         }
         else if (Match("winxp"))
         {
-            Rhs = kMgsdbOsWinXp;
-            Cursor_ += 5;
+            rhs = MGSDB_OS_WIN_XP;
+            m_Cursor += 5;
         }
         else
         {
@@ -775,26 +775,26 @@ const char* FMgsdbDatabase::EvaluateIf()
     }
     else
     {
-        Rhs = ReadNumber();
-        if (Rhs == 0xFFFFFFFF)
+        rhs = ReadNumber();
+        if (rhs == 0xFFFFFFFF)
             return "Number expected";
     }
-    switch (Op)
+    switch (op)
     {
-    case kMgsdbOpEq:
-        return Current == Rhs ? kMgsdbTrue : nullptr;
-    case kMgsdbOpNe:
-        return Current == Rhs ? nullptr : kMgsdbTrue;
-    case kMgsdbOpGt:
-        return Rhs < Current ? kMgsdbTrue : nullptr;
-    case kMgsdbOpLt:
-        return Current < Rhs ? kMgsdbTrue : nullptr;
-    case kMgsdbOpGe:
-        return Current < Rhs ? nullptr : kMgsdbTrue;
-    case kMgsdbOpLe:
-        return Rhs < Current ? nullptr : kMgsdbTrue;
-    case kMgsdbOpAnd:
-        return (Current & Rhs) == 0 ? nullptr : kMgsdbTrue;
+    case MGSDB_OP_EQ:
+        return current == rhs ? g_MgsdbTrue : nullptr;
+    case MGSDB_OP_NE:
+        return current == rhs ? nullptr : g_MgsdbTrue;
+    case MGSDB_OP_GT:
+        return rhs < current ? g_MgsdbTrue : nullptr;
+    case MGSDB_OP_LT:
+        return current < rhs ? g_MgsdbTrue : nullptr;
+    case MGSDB_OP_GE:
+        return current < rhs ? nullptr : g_MgsdbTrue;
+    case MGSDB_OP_LE:
+        return rhs < current ? nullptr : g_MgsdbTrue;
+    case MGSDB_OP_AND:
+        return (current & rhs) == 0 ? nullptr : g_MgsdbTrue;
     default:
         return "Invalid";
     }
@@ -804,55 +804,55 @@ const char* FMgsdbDatabase::EvaluateIf()
 
 // Pass 1: "propertyset = "name"" definitions, each body read into its own record set, until
 // "vendor" or "applytoall".
-bool FMgsdbDatabase::ReadPropertySets()
+bool MgsdbDatabase::ReadPropertySets()
 {
     for (;;)
     {
         if (Match("propertyset"))
         {
-            Cursor_ += 11;
+            m_Cursor += 11;
             SkipWhite();
-            if (*Cursor_ != '=')
+            if (*m_Cursor != '=')
             {
                 SetError("Missing =");
                 return false;
             }
-            ++Cursor_;
-            const char* Quoted = ReadQuoted();
-            if (Quoted == nullptr)
+            ++m_Cursor;
+            const char* quoted = ReadQuoted();
+            if (quoted == nullptr)
                 return false;
-            const std::string Name(Quoted);
+            const std::string name(quoted);
             SkipLine();
-            FMgsdbRecordSet* Set = new (std::nothrow) FMgsdbRecordSet(this);
-            if (!ReadBlock(Set))
+            MgsdbRecordSet* set = new (std::nothrow) MgsdbRecordSet(this);
+            if (!ReadBlock(set))
             {
-                delete Set;
+                delete set;
                 return false;
             }
             // A second definition of the same name replaces the pointer; the old set is not
             // freed (retail stores the node value over it).
-            PropertySets_[Name] = Set;
+            m_PropertySets[name] = set;
         }
         else if (Match("vendor") || Match("applytoall"))
         {
             return true;
         }
         SkipLine();
-        if (End_ <= Cursor_)
+        if (m_End <= m_Cursor)
             return true;
     }
 }
 
 // Pass 2: every "applytoall" block into the live set until "vendor". The line the block
 // stopped on is skipped as well.
-bool FMgsdbDatabase::ReadLeadingApplyToAll()
+bool MgsdbDatabase::ReadLeadingApplyToAll()
 {
     do
     {
         if (Match("applytoall"))
         {
             SkipLine();
-            if (!ReadBlock(Records_))
+            if (!ReadBlock(m_Records))
                 return false;
         }
         else if (Match("vendor"))
@@ -860,35 +860,35 @@ bool FMgsdbDatabase::ReadLeadingApplyToAll()
             break;
         }
         SkipLine();
-    } while (Cursor_ < End_);
+    } while (m_Cursor < m_End);
     return true;
 }
 
 // Pass 3: the first "vendor = <id> "name"" (or "vendor = unknown") whose id is the adapter's,
 // its vendor-wide lines, then the first "<id> = "name"" (or "unknown = ...") device line whose
 // id is the adapter's and that device's block, all into the live set.
-bool FMgsdbDatabase::ReadVendorDevice()
+bool MgsdbDatabase::ReadVendorDevice()
 {
-    unsigned long Vendor = 0xFFFFFFFF;
+    unsigned long vendor = 0xFFFFFFFF;
     do
     {
         if (Match("vendor"))
         {
-            Cursor_ += 6;
+            m_Cursor += 6;
             SkipWhite();
-            if (*Cursor_ == '=')
+            if (*m_Cursor == '=')
             {
-                ++Cursor_;
+                ++m_Cursor;
                 if (Match("unknown"))
                 {
                     // The cursor stays on "unknown".
-                    Vendor = Ident_.VendorId;
+                    vendor = m_Ident.VendorId;
                     break;
                 }
-                const unsigned long Id = ReadNumber();
-                if (Id == Ident_.VendorId)
+                const unsigned long id = ReadNumber();
+                if (id == m_Ident.VendorId)
                 {
-                    Vendor = Id;
+                    vendor = id;
                     break;
                 }
             }
@@ -898,14 +898,14 @@ bool FMgsdbDatabase::ReadVendorDevice()
             break;
         }
         SkipLine();
-    } while (Cursor_ < End_);
-    if (Vendor == 0xFFFFFFFF)
+    } while (m_Cursor < m_End);
+    if (vendor == 0xFFFFFFFF)
         return true;
 
-    const char* Quoted = ReadQuoted();
-    if (Quoted == nullptr)
+    const char* quoted = ReadQuoted();
+    if (quoted == nullptr)
         return false;
-    VendorName_ = Quoted;
+    m_VendorName = quoted;
 
     do
     {
@@ -914,90 +914,90 @@ bool FMgsdbDatabase::ReadVendorDevice()
             continue;
 
         SkipWhite();
-        if (*Cursor_ > '/' && *Cursor_ < ':')
+        if (*m_Cursor > '/' && *m_Cursor < ':')
             break;
-        if (*Cursor_ != '\r' && !(Cursor_[0] == '/' && Cursor_[1] == '/') &&
-            !ReadBlock(Records_))
+        if (*m_Cursor != '\r' && !(m_Cursor[0] == '/' && m_Cursor[1] == '/') &&
+            !ReadBlock(m_Records))
         {
             return false;
         }
-    } while (Cursor_ < End_);
+    } while (m_Cursor < m_End);
 
-    unsigned long Device = 0xFFFFFFFF;
+    unsigned long device = 0xFFFFFFFF;
     do
     {
         if (Match("vendor"))
             break;
         if (Match("unknown"))
         {
-            Device = Ident_.DeviceId;
-            Cursor_ += strlen("unknown");
+            device = m_Ident.DeviceId;
+            m_Cursor += strlen("unknown");
             SkipWhite();
             break;
         }
         SkipWhite();
-        if (*Cursor_ > '/' && *Cursor_ < ':')
+        if (*m_Cursor > '/' && *m_Cursor < ':')
         {
-            const unsigned long Id = ReadNumber();
-            if (Id == Ident_.DeviceId)
+            const unsigned long id = ReadNumber();
+            if (id == m_Ident.DeviceId)
             {
-                Device = Id;
+                device = id;
                 break;
             }
         }
         SkipLine();
-    } while (Cursor_ < End_);
-    if (Device == 0xFFFFFFFF)
+    } while (m_Cursor < m_End);
+    if (device == 0xFFFFFFFF)
         return true;
 
-    if (*Cursor_ != '=')
+    if (*m_Cursor != '=')
     {
         SetError("xxx = Device Name expected");
         return false;
     }
-    ++Cursor_;
-    Quoted = ReadQuoted();
-    if (Quoted == nullptr)
+    ++m_Cursor;
+    quoted = ReadQuoted();
+    if (quoted == nullptr)
         return false;
-    DeviceName_ = Quoted;
+    m_DeviceName = quoted;
     SkipLine();
-    return ReadBlock(Records_);
+    return ReadBlock(m_Records);
 }
 
 // Pass 4: every remaining "applytoall" block into the live set.
-bool FMgsdbDatabase::ReadTrailingApplyToAll()
+bool MgsdbDatabase::ReadTrailingApplyToAll()
 {
     do
     {
         if (Match("applytoall"))
         {
             SkipLine();
-            if (!ReadBlock(Records_))
+            if (!ReadBlock(m_Records))
                 return false;
         }
         SkipLine();
-    } while (Cursor_ < End_);
+    } while (m_Cursor < m_End);
     return true;
 }
 
 // Reads flags and property sets while tracking nested IF states.
-bool FMgsdbDatabase::ReadBlock(FMgsdbRecordSet* Target)
+bool MgsdbDatabase::ReadBlock(MgsdbRecordSet* target)
 {
-    int Stack[0x100];
-    int Depth = 0;
-    int State = 0;
-    bool bFirst = true;
+    int stack[0x100];
+    int depth = 0;
+    int state = 0;
+    bool first = true;
     do
     {
-        if (!bFirst)
+        if (!first)
             SkipLine();
         else
-            bFirst = false;
+            first = false;
         if (Match("vendor"))
             return true;
         SkipWhite();
-        if (*Cursor_ == '\r' || (Cursor_[0] == '/' && Cursor_[1] == '/') ||
-            (*Cursor_ >= '0' && *Cursor_ <= '9') || Match("unknown"))
+        if (*m_Cursor == '\r' || (m_Cursor[0] == '/' && m_Cursor[1] == '/') ||
+            (*m_Cursor >= '0' && *m_Cursor <= '9') || Match("unknown"))
         {
             continue;
         }
@@ -1005,111 +1005,111 @@ bool FMgsdbDatabase::ReadBlock(FMgsdbRecordSet* Target)
             break;
         if (Match("MaxOverallGraphicDetail"))
         {
-            Cursor_ += strlen("MaxOverallGraphicDetail");
+            m_Cursor += strlen("MaxOverallGraphicDetail");
             SkipWhite();
-            if (*Cursor_ != '=')
+            if (*m_Cursor != '=')
             {
                 SetError("Expecting '=', didn't get it");
                 return false;
             }
-            ++Cursor_;
+            ++m_Cursor;
             SkipWhite();
-            const unsigned long Max = ReadNumber();
-            if (Max == 0xFFFFFFFF)
+            const unsigned long maximum = ReadNumber();
+            if (maximum == 0xFFFFFFFF)
             {
                 SetError("MaxOverallGraphicDetail did not specify a number!");
                 return false;
             }
-            char Detail[0x10];
-            memset(Detail, 0, sizeof(Detail));
-            Detail[0] = '0';
-            char MaxText[0x10];
-            sprintf(MaxText, "%d", (int)Max);
-            if (!Records_->Find("OverallGraphicDetail", Detail, 0x10) ||
-                (unsigned long)MsvcrtAtoi(Detail) <= Max)
+            char detail[0x10];
+            memset(detail, 0, sizeof(detail));
+            detail[0] = '0';
+            char maxText[0x10];
+            sprintf(maxText, "%d", (int)maximum);
+            if (!m_Records->Find("OverallGraphicDetail", detail, 0x10) ||
+                (unsigned long)MsvcrtAtoi(detail) <= maximum)
                 continue;
 
-            std::map<std::string, FMgsdbRecordSet*>::iterator It =
-                DetailSets_.find(std::string(MaxText));
-            if (It == DetailSets_.end())
+            std::map<std::string, MgsdbRecordSet*>::iterator it =
+                m_DetailSets.find(std::string(maxText));
+            if (it == m_DetailSets.end())
             {
                 SetError("Unrecognized graphic detail");
                 return false;
             }
-            MgsdbReplay(Records_, It->second);
+            MgsdbReplay(m_Records, it->second);
             continue;
         }
         if (Match("if"))
         {
-            Cursor_ += 2;
-            const char* Result = EvaluateIf();
-            Stack[Depth] = State;
-            ++Depth;
-            if (Depth == 0x10)
+            m_Cursor += 2;
+            const char* result = EvaluateIf();
+            stack[depth] = state;
+            ++depth;
+            if (depth == 0x10)
             {
                 SetError("IF's nested too deep");
                 return false;
             }
-            if (Result == kMgsdbTrue)
+            if (result == g_MgsdbTrue)
             {
-                if (State != 2)
-                    State = 1;
+                if (state != 2)
+                    state = 1;
             }
-            else if (Result == nullptr)
+            else if (result == nullptr)
             {
-                State = 2;
+                state = 2;
             }
             else
             {
-                SetError(Result);
+                SetError(result);
                 return false;
             }
             continue;
         }
         if (Match("endif"))
         {
-            if (Depth == 0)
+            if (depth == 0)
             {
                 SetError("Unexpected ENDIF");
                 return false;
             }
-            --Depth;
-            State = Stack[Depth];
+            --depth;
+            state = stack[depth];
             continue;
         }
-        if (State != 0 && State != 1)
+        if (state != 0 && state != 1)
             continue;
         if (Match("propertyset"))
         {
-            Cursor_ += 11;
+            m_Cursor += 11;
             SkipWhite();
-            if (*Cursor_ != '=')
+            if (*m_Cursor != '=')
             {
                 SetError("Missing =");
                 return false;
             }
-            ++Cursor_;
-            const char* Quoted = ReadQuoted();
-            if (Quoted == nullptr)
+            ++m_Cursor;
+            const char* quoted = ReadQuoted();
+            if (quoted == nullptr)
                 return false;
-            std::map<std::string, FMgsdbRecordSet*>::iterator It =
-                PropertySets_.find(std::string(Quoted));
-            if (It == PropertySets_.end())
+            std::map<std::string, MgsdbRecordSet*>::iterator it =
+                m_PropertySets.find(std::string(quoted));
+            if (it == m_PropertySets.end())
             {
                 SetError("Unrecognized property set");
                 return false;
             }
-            MgsdbReplay(Target, It->second);
+            MgsdbReplay(target, it->second);
             continue;
         }
-        const char* Message = ReadFlag(Target);
-        if (Message != nullptr)
+        const char* message = ReadFlag(target);
+        if (message != nullptr)
         {
-            SetError(Message);
+            SetError(message);
             return false;
         }
-    } while (Cursor_ < End_);
-    if (State == 0 && Depth == 0)
+    } while (m_Cursor < m_End);
+    if (state == 0 && depth == 0)
         return true;
     SetError("Bad IF/ENDIF");
     return false;

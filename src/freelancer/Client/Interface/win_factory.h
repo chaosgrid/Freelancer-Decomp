@@ -12,56 +12,56 @@
 
 #include "Interface/win3d.h"
 
-class WinFactory
+class CWinFactory
 {
 public:
     // Inline head of every WINFACTORY<T> ctor (e.g. FUN_0059c360).
-    explicit WinFactory(char const* Name);
+    explicit CWinFactory(char const* name);
     // FUN_00579380. Not virtual: retail's WinFactory vftable has the single Create slot.
-    ~WinFactory();
+    ~CWinFactory();
 
     // slot 0 (+0x00)
-    virtual Win3D* Create(Win3D* Parent, void* Payload) = 0;
+    virtual CWin3D* Create(CWin3D* parent, void* payload) = 0;
 
-    WinFactory* Next;        // +0x04 -- list head DAT_0067dcec
-    unsigned NameLength;     // +0x08
-    char ClassName[32];      // +0x0c
+    CWinFactory* m_Next;        // +0x04 -- list head DAT_0067dcec
+    unsigned m_NameLength;     // +0x08
+    char m_ClassName[32];      // +0x0c
 
 private:
-    WinFactory(WinFactory const&) = delete;
-    WinFactory& operator=(WinFactory const&) = delete;
+    CWinFactory(CWinFactory const&) = delete;
+    CWinFactory& operator=(CWinFactory const&) = delete;
 };
 
 template <class T>
-class WINFACTORY : public WinFactory
+class CWinfactory : public CWinFactory
 {
 public:
-    explicit WINFACTORY(char const* Name)
-        : WinFactory(Name)
+    explicit CWinfactory(char const* name)
+        : CWinFactory(name)
     {
     }
 
-    Win3D* Create(Win3D* Parent, void* Payload) override
+    CWin3D* Create(CWin3D* parent, void* payload) override
     {
-        T* Widget = new T();
-        Widget->ClassName = ClassName;
-        if (!Widget->Create(Parent, Payload))
+        T* widget = new T();
+        widget->m_ClassName = m_ClassName;
+        if (!widget->Create(parent, payload))
         {
-            delete Widget;
+            delete widget;
             return nullptr;
         }
-        return Widget;
+        return widget;
     }
 };
 
 // FUN_0059dab0 — push-front.
-void WinFactoryRegister(WinFactory* Factory);
+void WinFactoryRegister(CWinFactory* factory);
 
 // FUN_0059dad0
-void WinFactoryUnregister(WinFactory* Factory);
+void WinFactoryUnregister(CWinFactory* factory);
 
 // FUN_0059db20 (cdecl) — the first factory whose name equals ClassName creates the widget,
 // which then takes Nickname as its name (clamped to 31 chars; null -> empty). Null when
 // ClassName is null, no factory matches or Create fails.
-Win3D* WinFactoryCreate(char const* Nickname, char const* ClassName, Win3D* Parent,
-                        void* Payload);
+CWin3D* WinFactoryCreate(char const* nickname, char const* className, CWin3D* parent,
+                        void* payload);

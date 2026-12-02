@@ -1,7 +1,7 @@
 // The public ABI of the shading libraries (Shading.dll): texture queries, shading property values,
 // ITextureLibrary2, IMaterialLibrary, the material batcher and IMatAnimLibrary.
 //
-// FShadingPropertyValue is a tagged DWORD payload with explicit string and component ownership;
+// ShadingPropertyValue is a tagged DWORD payload with explicit string and component ownership;
 // scalar payloads keep their bit patterns and their lifetime is managed explicitly.
 //
 // Retail: Shading.dll.
@@ -17,118 +17,118 @@
 
 // Tagged DWORD payload with explicit string/component ownership.
 // Scalar payloads retain their bit patterns; lifetime is managed explicitly.
-struct FTextureQuery
+struct TextureQuery
 {
-    const char* Name;
-    unsigned long Crc;
+    const char* name;
+    unsigned long crc;
 };
 
-struct FShadingPropertyValue
+struct ShadingPropertyValue
 {
-    unsigned long Type;       // +0x00
-    unsigned long Payload0;   // +0x04
-    unsigned long Payload1;   // +0x08
-    unsigned long Payload2;   // +0x0C
-    unsigned long Payload3;   // +0x10
+    unsigned long m_Type;       // +0x00
+    unsigned long m_Payload0;   // +0x04
+    unsigned long m_Payload1;   // +0x08
+    unsigned long m_Payload2;   // +0x0C
+    unsigned long m_Payload3;   // +0x10
 
-    void SetType(unsigned long NewType)
+    void SetType(unsigned long newType)
     {
         // Changing the tag releases its old owned payload; the same tag preserves it.
-        if (NewType == Type)
+        if (newType == m_Type)
         {
-            Type = NewType;
+            m_Type = newType;
             return;
         }
-        if (Type == kMaterialParamString || Type == kMaterialParamTextureName)
+        if (m_Type == MATERIAL_PARAM_STRING || m_Type == MATERIAL_PARAM_TEXTURE_NAME)
         {
-            if (Payload0 != 0)
-                HeapFree(GetProcessHeap(), 0, (void*)Payload0);
+            if (m_Payload0 != 0)
+                HeapFree(GetProcessHeap(), 0, (void*)m_Payload0);
         }
-        else if (Type == kMaterialParamComponent)
+        else if (m_Type == MATERIAL_PARAM_COMPONENT)
         {
-            IDAComponent* Component = (IDAComponent*)Payload0;
-            Payload0 = 0; // Clear before and after the foreign Release callback.
-            if (Component != nullptr)
-                Component->Release();
+            IDAComponent* component = (IDAComponent*)m_Payload0;
+            m_Payload0 = 0; // Clear before and after the foreign Release callback.
+            if (component != nullptr)
+                component->Release();
         }
-        Payload0 = 0;
-        Type = NewType;
+        m_Payload0 = 0;
+        m_Type = newType;
     }
 
     void ReleaseOwnedPayload()
     {
         // FUN_06eb1660: only ProcessHeap strings (5/7) and COM values (6)
         // have ownership.  The tag itself deliberately remains unchanged.
-        if (Type == kMaterialParamString || Type == kMaterialParamTextureName)
+        if (m_Type == MATERIAL_PARAM_STRING || m_Type == MATERIAL_PARAM_TEXTURE_NAME)
         {
-            if (Payload0 != 0)
-                HeapFree(GetProcessHeap(), 0, (void*)Payload0);
+            if (m_Payload0 != 0)
+                HeapFree(GetProcessHeap(), 0, (void*)m_Payload0);
         }
-        else if (Type == kMaterialParamComponent)
+        else if (m_Type == MATERIAL_PARAM_COMPONENT)
         {
-            IDAComponent* Component = (IDAComponent*)Payload0;
-            Payload0 = 0; // Clear before and after the foreign Release callback.
-            if (Component != nullptr)
-                Component->Release();
+            IDAComponent* component = (IDAComponent*)m_Payload0;
+            m_Payload0 = 0; // Clear before and after the foreign Release callback.
+            if (component != nullptr)
+                component->Release();
         }
-        Payload0 = 0;
+        m_Payload0 = 0;
     }
 
-    void Assign(unsigned long NewType, const void* Source)
+    void Assign(unsigned long newType, const void* source)
     {
         // Copy scalar words, own strings, and retain component references.
-        SetType(NewType);
+        SetType(newType);
 
-        switch (NewType)
+        switch (newType)
         {
-        case kMaterialParamInteger:
-        case kMaterialParamWrapMode:
-        case kMaterialParamAddressMode:
+        case MATERIAL_PARAM_INTEGER:
+        case MATERIAL_PARAM_WRAP_MODE:
+        case MATERIAL_PARAM_ADDRESS_MODE:
         case 10:
-            Payload0 = (unsigned long)Source;
+            m_Payload0 = (unsigned long)source;
             break;
-        case kMaterialParamFloat:
-            Payload0 = *(const unsigned long*)Source;
+        case MATERIAL_PARAM_FLOAT:
+            m_Payload0 = *(const unsigned long*)source;
             break;
-        case kMaterialParamVector3:
-            Payload2 = ((const unsigned long*)Source)[2];
-            Payload1 = ((const unsigned long*)Source)[1];
-            Payload0 = ((const unsigned long*)Source)[0];
+        case MATERIAL_PARAM_VECTOR3:
+            m_Payload2 = ((const unsigned long*)source)[2];
+            m_Payload1 = ((const unsigned long*)source)[1];
+            m_Payload0 = ((const unsigned long*)source)[0];
             break;
-        case kMaterialParamVector4:
-            Payload3 = ((const unsigned long*)Source)[3];
-            Payload2 = ((const unsigned long*)Source)[2];
-            Payload1 = ((const unsigned long*)Source)[1];
-            Payload0 = ((const unsigned long*)Source)[0];
+        case MATERIAL_PARAM_VECTOR4:
+            m_Payload3 = ((const unsigned long*)source)[3];
+            m_Payload2 = ((const unsigned long*)source)[2];
+            m_Payload1 = ((const unsigned long*)source)[1];
+            m_Payload0 = ((const unsigned long*)source)[0];
             break;
-        case kMaterialParamString:
-        case kMaterialParamTextureName:
+        case MATERIAL_PARAM_STRING:
+        case MATERIAL_PARAM_TEXTURE_NAME:
         {
             // Replace an old string even when the type stays the same.
-            if (Payload0 != 0)
-                HeapFree(GetProcessHeap(), 0, (void*)Payload0);
-            Payload0 = 0;
-            const char* Text = (const char*)Source;
-            if (Text == nullptr)
+            if (m_Payload0 != 0)
+                HeapFree(GetProcessHeap(), 0, (void*)m_Payload0);
+            m_Payload0 = 0;
+            const char* text = (const char*)source;
+            if (text == nullptr)
                 break;
 
-            const size_t Size = std::strlen(Text) + 1;
-            char* Copy = (char*)HeapAlloc(GetProcessHeap(), 0, Size);
-            Payload0 = (unsigned long)Copy;
+            const size_t size = std::strlen(text) + 1;
+            char* copy = (char*)HeapAlloc(GetProcessHeap(), 0, size);
+            m_Payload0 = (unsigned long)copy;
             // Publish before copying; the copy is mandatory.
-            std::memcpy(Copy, Text, Size);
+            std::memcpy(copy, text, size);
             break;
         }
-        case kMaterialParamComponent:
+        case MATERIAL_PARAM_COMPONENT:
         {
-            IDAComponent* Previous = (IDAComponent*)Payload0;
+            IDAComponent* previous = (IDAComponent*)m_Payload0;
             // Source is a const view; component reference management needs its mutable face.
-            IDAComponent* Component = static_cast<IDAComponent*>(const_cast<void*>(Source));
-            Payload0 = (unsigned long)Component;
-            if (Component != nullptr)
-                Component->AddRef();
-            if (Previous != nullptr)
-                Previous->Release();
+            IDAComponent* component = static_cast<IDAComponent*>(const_cast<void*>(source));
+            m_Payload0 = (unsigned long)component;
+            if (component != nullptr)
+                component->AddRef();
+            if (previous != nullptr)
+                previous->Release();
             break;
         }
         default:
@@ -137,345 +137,345 @@ struct FShadingPropertyValue
     }
 };
 
-struct FShadingPropertyRecord
+struct ShadingPropertyRecord
 {
-    unsigned long Flags;                   // +0x00
-    const char* Name;                       // +0x04
-    const char* Description;                // +0x08
-    void* Callback;                         // +0x0C
-    FShadingPropertyValue Current;          // +0x10
-    FShadingPropertyValue Minimum;          // +0x24 lower bound of the range check
-    FShadingPropertyValue Maximum;          // +0x38 upper bound of the range check
+    unsigned long flags;                   // +0x00
+    const char* name;                       // +0x04
+    const char* description;                // +0x08
+    void* callback;                         // +0x0C
+    ShadingPropertyValue current;          // +0x10
+    ShadingPropertyValue minimum;          // +0x24 lower bound of the range check
+    ShadingPropertyValue maximum;          // +0x38 upper bound of the range check
 };
 
-static_assert(sizeof(FShadingPropertyValue) == 0x14, "retail typed property value stride");
-static_assert(offsetof(FShadingPropertyRecord, Current) == 0x10, "property current +0x10");
-static_assert(offsetof(FShadingPropertyRecord, Minimum) == 0x24, "property minimum +0x24");
-static_assert(offsetof(FShadingPropertyRecord, Maximum) == 0x38, "property maximum +0x38");
-static_assert(sizeof(FShadingPropertyRecord) == 0x4C, "retail property record stride");
+static_assert(sizeof(ShadingPropertyValue) == 0x14, "retail typed property value stride");
+static_assert(offsetof(ShadingPropertyRecord, current) == 0x10, "property current +0x10");
+static_assert(offsetof(ShadingPropertyRecord, minimum) == 0x24, "property minimum +0x24");
+static_assert(offsetof(ShadingPropertyRecord, maximum) == 0x38, "property maximum +0x38");
+static_assert(sizeof(ShadingPropertyRecord) == 0x4C, "retail property record stride");
 
-static const char kIidImaData[] = "IMAData";
-static const char kIidImaInstance[] = "IMAInstance";
+static const char g_IIDImaData[] = "IMAData";
+static const char g_IIDImaInstance[] = "IMAInstance";
 
 
 // Index into the pixel-format tables (ITextureLibrary2::GetGroupPixelFormat,
 // IRenderPipeline::GetTextureFormat); DAT_06ed51d8 maps it to the D3DFMT / FourCC value.
-enum ETextureFormatIndex
+enum TextureFormatIndex
 {
-    kTextureFormatUnknown = 0,
-    kTextureFormatP8 = 1, // 8-bit palettized: uploads carry a palette
-    kTextureFormatR8G8B8 = 2,
-    kTextureFormatR5G6B5 = 3,
-    kTextureFormatX1R5G5B5 = 4,
-    kTextureFormatA4R4G4B4 = 5,
-    kTextureFormatA1R5G5B5 = 6,
-    kTextureFormatA8R8G8B8 = 7,
-    kTextureFormatX8R8G8B8 = 8,
-    kTextureFormatDxt1 = 10,
-    kTextureFormatDxt2 = 11,
-    kTextureFormatDxt3 = 12,
-    kTextureFormatDxt4 = 13,
-    kTextureFormatDxt5 = 14,
+    TEXTURE_FORMAT_UNKNOWN = 0,
+    TEXTURE_FORMAT_P8 = 1, // 8-bit palettized: uploads carry a palette
+    TEXTURE_FORMAT_R8G8B8 = 2,
+    TEXTURE_FORMAT_R5G6B5 = 3,
+    TEXTURE_FORMAT_X1R5G5B5 = 4,
+    TEXTURE_FORMAT_A4R4G4B4 = 5,
+    TEXTURE_FORMAT_A1R5G5B5 = 6,
+    TEXTURE_FORMAT_A8R8G8B8 = 7,
+    TEXTURE_FORMAT_X8R8G8B8 = 8,
+    TEXTURE_FORMAT_DXT1 = 10,
+    TEXTURE_FORMAT_DXT2 = 11,
+    TEXTURE_FORMAT_DXT3 = 12,
+    TEXTURE_FORMAT_DXT4 = 13,
+    TEXTURE_FORMAT_DXT5 = 14,
 };
 
 // Wrap mode of a texture playback (ITextureLibrary2::SetWrapMode / GetWrapMode): what happens
 // when the elapsed time leaves [0, duration].
-enum ETexturePlaybackWrap
+enum TexturePlaybackWrap
 {
-    kTextureWrapClamp = 0,    // elapsed time stops at the ends
-    kTextureWrapLoop = 1,     // elapsed time wraps around (fmod by the duration)
-    kTextureWrapPingPong = 2, // the playback direction reverses at the ends
+    TEXTURE_WRAP_CLAMP = 0,    // elapsed time stops at the ends
+    TEXTURE_WRAP_LOOP = 1,     // elapsed time wraps around (fmod by the duration)
+    TEXTURE_WRAP_PING_PONG = 2, // the playback direction reverses at the ends
 };
 
 // Frame argument of ITextureLibrary2::GetFrame / GetTextureFrame / SetFrameHandle / SetFrameRect
 // when it is not a frame index.
-enum ETextureFrameSelector
+enum TextureFrameSelector
 {
-    kTextureFrameCurrent = -1, // the playback's current frame (GetFrame)
-    kTextureFrameLast = -2,    // the last frame of the record
+    TEXTURE_FRAME_CURRENT = -1, // the playback's current frame (GetFrame)
+    TEXTURE_FRAME_LAST = -2,    // the last frame of the record
 };
 
 // Texture groups, records, frames and playback state share one library object.
 struct ITextureLibrary2 : IDAComponent
 {
     // 3/4 +0x0C/+0x10 LAB_06ec0d10/0d30: generic dword-slot array at this+0x10 (7 words).
-    virtual GENRESULT DACOM_API SetGenericSlot(int Index, unsigned long Value) = 0;
-    virtual GENRESULT DACOM_API GetGenericSlot(int Index, unsigned long* Out) = 0;
+    virtual Genresult DACOM_API SetGenericSlot(int index, unsigned long value) = 0;
+    virtual Genresult DACOM_API GetGenericSlot(int index, unsigned long* out) = 0;
     // LAB_06ec1c40: load every child below "Texture library" and return the
     // id of the resulting texture group.
-    virtual GENRESULT DACOM_API LoadTextureGroup(IFileSystem* FileSystem, int* OutGroupId) = 0; // 5 +0x14 RET 0xC
+    virtual Genresult DACOM_API LoadTextureGroup(IFileSystem* fileSystem, int* outGroupID) = 0; // 5 +0x14 RET 0xC
     // FUN_06ec18b0: load one named child below "Texture library".
-    virtual GENRESULT DACOM_API LoadTextureLibrary(IFileSystem* FileSystem, const char* Name) = 0; // 6 +0x18 RET 0xC
+    virtual Genresult DACOM_API LoadTextureLibrary(IFileSystem* fileSystem, const char* name) = 0; // 6 +0x18 RET 0xC
     // +0x1C: RET 8 includes stack this; ECX is unused at entry (06ec1f30, exe 0041b080).
-    virtual GENRESULT DACOM_API GarbageCollect(int GroupId) = 0;
+    virtual Genresult DACOM_API GarbageCollect(int groupID) = 0;
     // 8 +0x20 LAB_06ec2060: advance every playing entry's frame clock.
-    virtual GENRESULT DACOM_API TickAllPlayback(int Unused, float DeltaSeconds) = 0;
+    virtual Genresult DACOM_API TickAllPlayback(int unused, float deltaSeconds) = 0;
     // 9/10 +0x24/+0x28 FUN_06ec20f0/21a0: rename/read a texture entry by id.
-    virtual GENRESULT DACOM_API SetGroupName(int Id, const char* Name) = 0;
-    virtual GENRESULT DACOM_API GetGroupName(int Id, char* Buf, unsigned long Size) = 0;
+    virtual Genresult DACOM_API SetGroupName(int id, const char* name) = 0;
+    virtual Genresult DACOM_API GetGroupName(int id, char* buf, unsigned long size) = 0;
     // 11 +0x2C LAB_06ec2760: find-or-create by name, returns via slot-12 style handle (§15.1).
-    virtual GENRESULT DACOM_API FindOrCreateByName(const char* Name, void** OutTex) = 0;
+    virtual Genresult DACOM_API FindOrCreateByName(const char* name, void** outTex) = 0;
     // 12 +0x30 LAB_06ec2810 RET 0xC: Query+4 = CRC, *OutTex = texture object (node+0x10).
-    virtual GENRESULT DACOM_API FindTextureByCrc(void* Query, void** OutTex) = 0;
+    virtual Genresult DACOM_API FindTextureByCRC(void* query, void** outTex) = 0;
     // 13 +0x34 LAB_06ec3050: AddRef SourceRecord, hand back an id for slots 29–43.
-    virtual GENRESULT DACOM_API CreatePlaybackGroup(void* SourceRecord, int* OutId) = 0;
+    virtual Genresult DACOM_API CreatePlaybackGroup(void* sourceRecord, int* outID) = 0;
     // 14 +0x38 LAB_06ec2870: DecRef a texture RECORD pointer (FUN_06ec0bd0(record, flag=1)).
-    // Callers pass FindTextureByCrc OutTex / FTexShape+0x00, not an integer id.
-    virtual GENRESULT DACOM_API ReleaseTextureRecord(void* Record) = 0;
+    // Callers pass FindTextureByCRC OutTex / FTexShape+0x00, not an integer id.
+    virtual Genresult DACOM_API ReleaseTextureRecord(void* record) = 0;
     // 15/16 +0x3C/+0x40 FUN_06ec3140 / LAB_06ec3260: AddRef/DecRef a texture entry by id.
-    virtual GENRESULT DACOM_API AddRefById(int Id) = 0;
-    virtual GENRESULT DACOM_API DecRefById(int Id) = 0;
+    virtual Genresult DACOM_API AddRefByID(int id) = 0;
+    virtual Genresult DACOM_API DecRefByID(int id) = 0;
     // 17 +0x44 LAB_06ec2890: bounded copy of a resolved entry's name.
-    virtual GENRESULT DACOM_API CopyName(void* Node, char* Buf, unsigned long Size) = 0;
+    virtual Genresult DACOM_API CopyName(void* node, char* buf, unsigned long size) = 0;
     // 18 +0x48 LAB_06ec28e0: replace a record's name and re-index it in the
     // by-name map. The port's name lookup is a linear scan over merged entries.
-    virtual GENRESULT DACOM_API SetRecordName(void* Record, const char* Name) = 0;
+    virtual Genresult DACOM_API SetRecordName(void* record, const char* name) = 0;
     // 19 +0x4C LAB_06ec29d0: place a texture id into a record's child slot,
     // creating an anonymous texture record when the id is not registered.
-    virtual GENRESULT DACOM_API SetSubTexture(void* Record, int Index, int TextureId) = 0;
+    virtual Genresult DACOM_API SetSubTexture(void* record, int index, int textureID) = 0;
     // 20/21 +0x50/+0x54 LAB_06ec2bf0/2d60: write one frame's handle / UV rect.
-    virtual GENRESULT DACOM_API SetFrameHandle(void* Record, int Index, unsigned long Handle) = 0;
-    virtual GENRESULT DACOM_API SetFrameRect(void* Record, int Index, float U0, float V0, float U1,
-                                             float V1) = 0;
+    virtual Genresult DACOM_API SetFrameHandle(void* record, int index, unsigned long handle) = 0;
+    virtual Genresult DACOM_API SetFrameRect(void* record, int index, float u0, float v0, float u1,
+                                             float v1) = 0;
     // 22 +0x58 LAB_06ec2ee0 RET 0x10: tex* from slot 12, frame, out 5 dwords (handle+UV).
     // frame==-2 → last. Miss/null: 0,0,0,1.0,1.0 and EAX=-1. flmaterials efxshadow after +0x30.
-    virtual GENRESULT DACOM_API GetTextureFrame(void* Tex, int Frame, unsigned long* Out) = 0;
+    virtual Genresult DACOM_API GetTextureFrame(void* tex, int frame, unsigned long* out) = 0;
     // 23 +0x5C FUN_06ec3780: multi-frame record's first child's GPU pixel format.
     // Retail stdcall RET 0x10 = this + Record + Unused + OutFormat (Unused unread).
-    virtual GENRESULT DACOM_API GetGroupPixelFormat(void* Record, void* Unused, int* OutFormat) = 0;
+    virtual Genresult DACOM_API GetGroupPixelFormat(void* record, void* unused, int* outFormat) = 0;
     // 24/25/26 +0x60/+0x64/+0x68 LAB_06ec2fc0/2fe0/3000: TileRate + frame count on a record (§15.1).
-    virtual GENRESULT DACOM_API SetTileRate(void* Record, float Value) = 0;
-    virtual GENRESULT DACOM_API GetTileRate(void* Record, float* Out) = 0;
-    virtual GENRESULT DACOM_API GetFrameCount(void* Record, int* Out) = 0;
+    virtual Genresult DACOM_API SetTileRate(void* record, float value) = 0;
+    virtual Genresult DACOM_API GetTileRate(void* record, float* out) = 0;
+    virtual Genresult DACOM_API GetFrameCount(void* record, int* out) = 0;
     // 27 +0x6C FUN_06ec3290: resolve an id-map entry to the corresponding
     // texture record. Retail returns -1 for id==-1/miss and leaves Out intact.
-    virtual GENRESULT DACOM_API ResolveTextureRecord(int Id, void** Out) = 0;
-    virtual GENRESULT DACOM_API GetFrame(int Id, int Frame, unsigned long* Out) = 0; // 28 +0x70 RET 0x10
+    virtual Genresult DACOM_API ResolveTextureRecord(int id, void** out) = 0;
+    virtual Genresult DACOM_API GetFrame(int id, int frame, unsigned long* out) = 0; // 28 +0x70 RET 0x10
     // 29–37 playback-state accessors on record+0x18, keyed by id.
-    virtual GENRESULT DACOM_API SetElapsedTime(int Id, float Seconds) = 0;
-    virtual GENRESULT DACOM_API GetElapsedTime(int Id, float* Out) = 0;
-    virtual GENRESULT DACOM_API SetFrameIndex(int Id, unsigned int Index) = 0;
-    virtual GENRESULT DACOM_API GetFrameIndex(int Id, unsigned int* Out) = 0;
-    virtual GENRESULT DACOM_API SetLocalRate(int Id, float Value) = 0;
-    virtual GENRESULT DACOM_API GetEffectiveRate(int Id, float* Out) = 0;
-    virtual GENRESULT DACOM_API SetWrapMode(int Id, int Mode) = 0;
-    virtual GENRESULT DACOM_API GetWrapMode(int Id, int* Out) = 0;
-    virtual GENRESULT DACOM_API AdvanceTime(int Id, float DeltaSeconds) = 0;
+    virtual Genresult DACOM_API SetElapsedTime(int id, float seconds) = 0;
+    virtual Genresult DACOM_API GetElapsedTime(int id, float* out) = 0;
+    virtual Genresult DACOM_API SetFrameIndex(int id, unsigned int index) = 0;
+    virtual Genresult DACOM_API GetFrameIndex(int id, unsigned int* out) = 0;
+    virtual Genresult DACOM_API SetLocalRate(int id, float value) = 0;
+    virtual Genresult DACOM_API GetEffectiveRate(int id, float* out) = 0;
+    virtual Genresult DACOM_API SetWrapMode(int id, int mode) = 0;
+    virtual Genresult DACOM_API GetWrapMode(int id, int* out) = 0;
+    virtual Genresult DACOM_API AdvanceTime(int id, float deltaSeconds) = 0;
     // 38 +0x98 LAB_06ec2240: peek next group id.
-    virtual GENRESULT DACOM_API PeekNextGroupId(unsigned long* Out) = 0;
+    virtual Genresult DACOM_API PeekNextGroupID(unsigned long* out) = 0;
     // 39 +0x9C LAB_06ec2260: ordinal 0 maps to reserved id 0; later ordinals
     // enumerate the named-group tree and return its stored id.
-    virtual GENRESULT DACOM_API EnumGroup(int Index, int* OutId) = 0;
+    virtual Genresult DACOM_API EnumGroup(int index, int* outID) = 0;
     // 40 +0xA0: root canonical count or named-group playback member count.
-    virtual GENRESULT DACOM_API GetSubCount(int Id, int* Out) = 0;
-    virtual GENRESULT DACOM_API EnumTexture(int Id, int Index, void** OutRecord) = 0; // 41 +0xA4
-    virtual GENRESULT DACOM_API AddSubTexture(int GroupId, void* Record) = 0;
-    virtual GENRESULT DACOM_API RemoveSubTexture(int GroupId, void* Record) = 0;
-    virtual GENRESULT DACOM_API PickGpuFormat(const unsigned long* Src, unsigned long* OutId) = 0; // 44 +0xB0 RET 0xC
+    virtual Genresult DACOM_API GetSubCount(int id, int* out) = 0;
+    virtual Genresult DACOM_API EnumTexture(int id, int index, void** outRecord) = 0; // 41 +0xA4
+    virtual Genresult DACOM_API AddSubTexture(int groupID, void* record) = 0;
+    virtual Genresult DACOM_API RemoveSubTexture(int groupID, void* record) = 0;
+    virtual Genresult DACOM_API PickGPUFormat(const unsigned long* src, unsigned long* outID) = 0; // 44 +0xB0 RET 0xC
     // 45 +0xB4 FUN_06ec1950: allocate a fresh unnamed group with no playback members.
-    virtual GENRESULT DACOM_API AllocateNewTextureId(int* OutId) = 0;
+    virtual Genresult DACOM_API AllocateNewTextureID(int* outID) = 0;
 };
 
 // Material animation key data shared by the library and its instances.
-struct FMaDelta
+struct MaDelta
 {
-    float Duration; // +0 slot 5 tick
-    // Per-second change of the matching FMaKey value (FillUvMatrix): A and B are
+    float duration; // +0 slot 5 tick
+    // Per-second change of the matching MaKey value (FillUVMatrix): A and B are
     // offsets, C and D are scales less one.
-    float RateA; // +4
-    float RateB; // +8
-    float RateC; // +C
-    float RateD; // +10
+    float rateA; // +4
+    float rateB; // +8
+    float rateC; // +C
+    float rateD; // +10
 };
 
-static_assert(sizeof(FMaDelta) == 0x14, "FMaDelta 0x14");
+static_assert(sizeof(MaDelta) == 0x14, "FMaDelta 0x14");
 
-struct FMaKey
+struct MaKey
 {
-    float A;
-    float B;
-    float C;
-    float D;
+    float a;
+    float b;
+    float c;
+    float d;
 };
 
-static_assert(sizeof(FMaKey) == 0x10, "FMaKey 0x10");
+static_assert(sizeof(MaKey) == 0x10, "FMaKey 0x10");
 
-struct FMaKeyBlock
+struct MaKeyBlock
 {
-    unsigned long Count; // +0 MACount
-    unsigned long Flags; // +4 MAFlags
-    FMaDelta* Deltas;    // +8 MADeltas
-    FMaKey* Keys;        // +C MAKeys
+    unsigned long count; // +0 MACount
+    unsigned long flags; // +4 MAFlags
+    MaDelta* deltas;    // +8 MADeltas
+    MaKey* keys;        // +C MAKeys
 };
 
-static_assert(offsetof(FMaKeyBlock, Keys) == 0x0C, "key block +C");
+static_assert(offsetof(MaKeyBlock, keys) == 0x0C, "key block +C");
 
 class IImaData : public IDAComponent
 {
 public:
-    virtual FMaKeyBlock* DACOM_API KeyBlock() = 0;
-    virtual void DACOM_API CrcOut(unsigned long* Out) = 0;
+    virtual MaKeyBlock* DACOM_API KeyBlock() = 0;
+    virtual void DACOM_API CRCOut(unsigned long* out) = 0;
 };
 
 class IImaInstance : public IDAComponent
 {
 public:
-    virtual FMaKeyBlock* DACOM_API GetKeyBlock() = 0;
+    virtual MaKeyBlock* DACOM_API GetKeyBlock() = 0;
     virtual void DACOM_API ResetTime() = 0;
-    virtual void DACOM_API Tick(float Dt) = 0;
-    virtual unsigned char DACOM_API FillUvMatrix(float* Out) = 0;
+    virtual void DACOM_API Tick(float dt) = 0;
+    virtual unsigned char DACOM_API FillUVMatrix(float* out) = 0;
 };
 
 // Borrowed library master payload; ownership changes through library operations.
-struct FMaterialLibraryRecord
+struct MaterialLibraryRecord
 {
-    unsigned long RefCount;
-    IMaterial* Material;
+    unsigned long refCount;
+    IMaterial* material;
 };
 
 // Key of a material map rule (IMaterialLibrary::AddMapRule; the "name" selector of the
 // [MaterialMap] ini lines gives 0, everything else 1).
-enum EMaterialMapRuleKey
+enum MaterialMapRuleKey
 {
-    kMapRuleName = 0, // the pattern matches the material name
-    kMapRuleType = 1, // the pattern matches the material type
+    MAP_RULE_NAME = 0, // the pattern matches the material name
+    MAP_RULE_TYPE = 1, // the pattern matches the material type
 };
 
 struct IMaterialLibrary : IDAComponent
 {
     // 3 +0x0C 06ecd1d0: prepend a compiled mapping rule; Key 0 matches
     // material name, Key 1 matches material type. Deformable2 uses Key 0.
-    virtual GENRESULT DACOM_API AddMapRule(int Key, const char* Pattern, const char* TypeName) = 0;
+    virtual Genresult DACOM_API AddMapRule(int key, const char* pattern, const char* typeName) = 0;
     // 4 +0x10 06ecd360: exact Key/Pattern lookup; third argument unused.
-    virtual GENRESULT DACOM_API FindMapRule(int Key, const char* Pattern, void* Unused,
-                                            char* OutType) = 0;
+    virtual Genresult DACOM_API FindMapRule(int key, const char* pattern, void* unused,
+                                            char* outType) = 0;
     // Match name/type rules and copy the mapped type; Unused is ignored.
-    virtual GENRESULT DACOM_API RemapType(const char* Name, const char* Type,
-                                          void* Unused, char* OutType) = 0;
+    virtual Genresult DACOM_API RemapType(const char* name, const char* type,
+                                          void* unused, char* outType) = 0;
     // 6 +0x18 06ecd480: remove the first exact Key/Pattern rule.
-    virtual GENRESULT DACOM_API RemoveMapRule(int Key, const char* Pattern) = 0;
-    virtual GENRESULT DACOM_API AllocateGroup(unsigned long* OutId) = 0; // 7 +0x1C
-    virtual GENRESULT DACOM_API LoadFromFileSystem(IFileSystem* FileSystem, void* Extra) = 0; // 8 +0x20 RET 0xC
+    virtual Genresult DACOM_API RemoveMapRule(int key, const char* pattern) = 0;
+    virtual Genresult DACOM_API AllocateGroup(unsigned long* outID) = 0; // 7 +0x1C
+    virtual Genresult DACOM_API LoadFromFileSystem(IFileSystem* fileSystem, void* extra) = 0; // 8 +0x20 RET 0xC
     // 9 +0x24 LAB_06eccce0: unimplemented in retail
     // — unconditional `return 0xFFFFFFF9` ignoring both args.
-    virtual GENRESULT DACOM_API UnsupportedOperation(void* Arg1, void* Arg2) = 0;
+    virtual Genresult DACOM_API UnsupportedOperation(void* arg1, void* arg2) = 0;
     // 10 +0x28 LAB_06ecccf0: delete one group, or clear the library for id 0.
-    virtual GENRESULT DACOM_API DeleteGroup(int GroupId) = 0;
+    virtual Genresult DACOM_API DeleteGroup(int groupID) = 0;
     // Verify one group, or all materials when GroupId is zero.
-    virtual GENRESULT DACOM_API ApplyVerifyGroup(int GroupId, void* Context, void* Extra) = 0;
+    virtual Genresult DACOM_API ApplyVerifyGroup(int groupID, void* context, void* extra) = 0;
     // Resolve one group, or all materials when GroupId is zero.
-    virtual GENRESULT DACOM_API ResolveTexturesGroup(int GroupId, float Delta) = 0;
+    virtual Genresult DACOM_API ResolveTexturesGroup(int groupID, float delta) = 0;
     // 13/14 +0x34/+0x38 FUN_06ecd080/0130: set/get the name stored on a group node.
-    virtual GENRESULT DACOM_API SetGroupName(int GroupId, const char* Name) = 0;
-    virtual GENRESULT DACOM_API GetGroupName(int GroupId, char* Buffer, unsigned long Size) = 0;
-    virtual GENRESULT DACOM_API FindOrCreate(const char* Name, const char* Type,
-                                             IDAComponent* AggregateOuter, IMaterial** Out) = 0; // 15 +0x3C
+    virtual Genresult DACOM_API SetGroupName(int groupID, const char* name) = 0;
+    virtual Genresult DACOM_API GetGroupName(int groupID, char* buffer, unsigned long size) = 0;
+    virtual Genresult DACOM_API FindOrCreate(const char* name, const char* type,
+                                             IDAComponent* aggregateOuter, IMaterial** out) = 0; // 15 +0x3C
     // 16 +0x40 RET 0xC LAB_06ecd5c0: query+4 CRC lookup, AddRef, no create. Miss → −1.
-    virtual GENRESULT DACOM_API FindMaterialByCrc(void* Query, IMaterial** Out) = 0;
+    virtual Genresult DACOM_API FindMaterialByCRC(void* query, IMaterial** out) = 0;
     // Add to the material map and, for nonzero GroupId, to the group.
-    virtual GENRESULT DACOM_API AddMaterial(int GroupId, void* Record, IMaterial* Material) = 0;
-    virtual GENRESULT DACOM_API RemoveMaterial(unsigned long GroupId, void* Record) = 0; // 18 +0x48 RET 0xC
+    virtual Genresult DACOM_API AddMaterial(int groupID, void* record, IMaterial* material) = 0;
+    virtual Genresult DACOM_API RemoveMaterial(unsigned long groupID, void* record) = 0; // 18 +0x48 RET 0xC
     // 19 +0x4C LAB_06ecd830: group-tree size plus reserved group zero.
-    virtual GENRESULT DACOM_API GetGroupCount(unsigned long* OutCount) = 0;
+    virtual Genresult DACOM_API GetGroupCount(unsigned long* outCount) = 0;
     // Enumerate group IDs, including the reserved group zero.
-    virtual GENRESULT DACOM_API EnumGroup(unsigned long Index, unsigned long* OutId) = 0;
+    virtual Genresult DACOM_API EnumGroup(unsigned long index, unsigned long* outID) = 0;
     // 21/22 +0x54/+0x58 FUN_06ecd8f0/d990: group member count/enumeration;
     // group zero addresses the complete material map.
-    virtual GENRESULT DACOM_API GetGroupMaterialCount(unsigned long GroupId, int* OutCount) = 0;
-    virtual GENRESULT DACOM_API EnumGroupMaterial(unsigned long GroupId, unsigned long Index,
-                                                   IMaterial** Out) = 0;
+    virtual Genresult DACOM_API GetGroupMaterialCount(unsigned long groupID, int* outCount) = 0;
+    virtual Genresult DACOM_API EnumGroupMaterial(unsigned long groupID, unsigned long index,
+                                                   IMaterial** out) = 0;
     // 23 +0x5C LAB_06ecdaa0: grow the process-wide 8-byte record array through
     // Index, mark the selected record active, and copy Value[0] into record+4.
-    virtual GENRESULT DACOM_API SetGlobalRecord(unsigned long Index,
-                                                 const unsigned long* Value) = 0;
+    virtual Genresult DACOM_API SetGlobalRecord(unsigned long index,
+                                                 const unsigned long* value) = 0;
     // 24/25 +0x60/+0x64 LAB_06ecdc10/dc40: overwrite/read record+4.
-    virtual GENRESULT DACOM_API SetGlobalRecordValue(unsigned long Index,
-                                                      const unsigned long* Value) = 0;
-    virtual GENRESULT DACOM_API GetGlobalRecordValue(unsigned long Index,
-                                                      unsigned long* OutValue) = 0;
+    virtual Genresult DACOM_API SetGlobalRecordValue(unsigned long index,
+                                                      const unsigned long* value) = 0;
+    virtual Genresult DACOM_API GetGlobalRecordValue(unsigned long index,
+                                                      unsigned long* outValue) = 0;
     // 26 +0x68: borrowed master record, remap byte, aggregate outer.
-    virtual FMaterialLibraryRecord* DACOM_API CreateAfterMap(const char* Name, const char* Type,
-                                               unsigned char bRemap, IDAComponent* AggregateOuter) = 0;
+    virtual MaterialLibraryRecord* DACOM_API CreateAfterMap(const char* name, const char* type,
+                                               unsigned char remap, IDAComponent* aggregateOuter) = 0;
 };
 
 // Flush callbacks; FieldA/FieldB are borrowed tags stored with the queued record.
 struct IMaterialBatcherEvents : IDAComponent
 {
-    virtual void DACOM_API BeginFlush(unsigned char Clear) = 0;                         // 3 +0x0c
-    virtual void DACOM_API EndFlush(unsigned char Clear) = 0;                           // 4 +0x10
-    virtual void DACOM_API BeginRecord(void* Material, void* FieldA, void* FieldB) = 0; // 5 +0x14
-    virtual void DACOM_API EndRecord(void* Material, void* FieldA, void* FieldB) = 0;   // 6 +0x18
+    virtual void DACOM_API BeginFlush(unsigned char clear) = 0;                         // 3 +0x0c
+    virtual void DACOM_API EndFlush(unsigned char clear) = 0;                           // 4 +0x10
+    virtual void DACOM_API BeginRecord(void* material, void* fieldA, void* fieldB) = 0; // 5 +0x14
+    virtual void DACOM_API EndRecord(void* material, void* fieldA, void* fieldB) = 0;   // 6 +0x18
 };
 
 // Kind of a batching rule (IMaterialBatcher2::AddRule; the "type" and "name" keys of the
 // [BatchedMaterials] ini section).
-enum EBatchRuleKind
+enum BatchRuleKind
 {
-    kBatchRuleType = 1, // the pattern matches the material type
-    kBatchRuleName = 2, // the pattern matches the material name
+    BATCH_RULE_TYPE = 1, // the pattern matches the material type
+    BATCH_RULE_NAME = 2, // the pattern matches the material name
 };
 
 // Sort order of a batcher bin (IMaterialBatcher2::SetBinSortKind, ini key Bin1SortOrder).
-enum EBatchSortOrder
+enum BatchSortOrder
 {
-    kBatchSortAscending = 2,           // records by ascending sort key
-    kBatchSortDescending = 3,          // records by descending sort key
-    kBatchSortAscendingTriangles = 4,  // as kBatchSortAscending, then the triangles of every record by ascending depth
-    kBatchSortDescendingTriangles = 5, // as kBatchSortDescending, then the triangles of every record by descending depth
+    BATCH_SORT_ASCENDING = 2,           // records by ascending sort key
+    BATCH_SORT_DESCENDING = 3,          // records by descending sort key
+    BATCH_SORT_ASCENDING_TRIANGLES = 4,  // as BATCH_SORT_ASCENDING, then the triangles of every record by ascending depth
+    BATCH_SORT_DESCENDING_TRIANGLES = 5, // as BATCH_SORT_DESCENDING, then the triangles of every record by descending depth
 };
 
 // Queues geometry in two ordered bins and drives flush callbacks.
 struct IMaterialBatcher2 : IDAComponent
 {
     // 3 +0x0C 06ec8f20: Clear compiled name/type rules.
-    virtual GENRESULT DACOM_API ClearRules() = 0;
+    virtual Genresult DACOM_API ClearRules() = 0;
     // 4 +0x10 06ec8fa0: Append Kind/pattern rule.
-    virtual GENRESULT DACOM_API AddRule(unsigned long Kind, const char* Pattern) = 0;
+    virtual Genresult DACOM_API AddRule(unsigned long kind, const char* pattern) = 0;
     // 5 +0x14 06ec9080: Remove first exact Kind/pattern rule.
-    virtual GENRESULT DACOM_API RemoveRule(unsigned long Kind, const char* Pattern) = 0;
+    virtual Genresult DACOM_API RemoveRule(unsigned long kind, const char* pattern) = 0;
     // 6 +0x18 06ec9140: Select one of two queue bins.
-    virtual GENRESULT DACOM_API SelectBin(unsigned long Index) = 0;
+    virtual Genresult DACOM_API SelectBin(unsigned long index) = 0;
     // 7 +0x1C 06ec9160: Set queue sorting kind.
-    virtual GENRESULT DACOM_API SetBinSortKind(unsigned long Index, void* Value) = 0;
+    virtual Genresult DACOM_API SetBinSortKind(unsigned long index, void* value) = 0;
     // 8 +0x20 06ec9190: Set signed bin ordering key; negative disables batching.
-    virtual GENRESULT DACOM_API SetBinOrder(unsigned long Index, long Key) = 0;
+    virtual Genresult DACOM_API SetBinOrder(unsigned long index, long key) = 0;
     // 9 +0x24 06ec9270: Flush one indexed bin.
-    virtual GENRESULT DACOM_API FlushBin(unsigned long Index, unsigned char Clear) = 0;
+    virtual Genresult DACOM_API FlushBin(unsigned long index, unsigned char clear) = 0;
     // 10 +0x28 06ec9350: Flush bins in configured order.
-    virtual GENRESULT DACOM_API FlushAll(unsigned char Clear) = 0;
+    virtual Genresult DACOM_API FlushAll(unsigned char clear) = 0;
     // 11 +0x2C 06ec9570: Draw immediately or queue context/geometry in the selected bin.
-    virtual GENRESULT DACOM_API Submit(IMaterial* Material, FMaterialSubmitContext* Context,
-                                       unsigned long PrimType, unsigned long Start,
-                                       unsigned long Count, unsigned long IbStart,
-                                       unsigned long IndexSpan, void* SortDepth,
-                                       unsigned long Flags) = 0;
+    virtual Genresult DACOM_API Submit(IMaterial* material, MaterialSubmitContext* context,
+                                       unsigned long primType, unsigned long start,
+                                       unsigned long count, unsigned long ibStart,
+                                       unsigned long indexSpan, void* sortDepth,
+                                       unsigned long flags) = 0;
     // 12 +0x30 06ec9480: Clear both bin queues and synchronize frame value.
-    virtual GENRESULT DACOM_API ClearBins() = 0;
+    virtual Genresult DACOM_API ClearBins() = 0;
     // 13 +0x34 06ec9560: Retail success stub; ignores argument.
-    virtual GENRESULT DACOM_API NoOp(void* Arg) = 0;
+    virtual Genresult DACOM_API NoOp(void* arg) = 0;
     // 14 +0x38 06ec99f0: Publish/AddRef events sink and Release previous sink.
-    virtual GENRESULT DACOM_API SetEvents(void* NewValue) = 0;
+    virtual Genresult DACOM_API SetEvents(void* newValue) = 0;
     // 15 +0x3C 06ec9a20: Return referenced events sink.
-    virtual GENRESULT DACOM_API GetEvents(void* Arg) = 0;
+    virtual Genresult DACOM_API GetEvents(void* arg) = 0;
     // 16 +0x40 06ec9a40: Set borrowed record tag (BeginRecord/EndRecord argument 2).
-    virtual GENRESULT DACOM_API SetRecordTag(void* Value) = 0;
+    virtual Genresult DACOM_API SetRecordTag(void* value) = 0;
     // 17 +0x44 06ec9a50: Get borrowed record tag.
-    virtual GENRESULT DACOM_API GetRecordTag(void* Arg) = 0;
+    virtual Genresult DACOM_API GetRecordTag(void* arg) = 0;
     // 18 +0x48 06ec9a70: Set borrowed tag context (BeginRecord/EndRecord argument 3).
-    virtual GENRESULT DACOM_API SetRecordTagContext(void* Value) = 0;
+    virtual Genresult DACOM_API SetRecordTagContext(void* value) = 0;
     // 19 +0x4C 06ec9a80: Get borrowed tag context.
-    virtual GENRESULT DACOM_API GetRecordTagContext(void* Arg) = 0;
+    virtual Genresult DACOM_API GetRecordTagContext(void* arg) = 0;
 };
 
 struct IMatAnimLibrary : IDAComponent
 {
     // Load the MaterialAnim directories into an opaque group.
-    virtual void* DACOM_API LoadAnimationGroup(IFileSystem* FileSystem) = 0;
+    virtual void* DACOM_API LoadAnimationGroup(IFileSystem* fileSystem) = 0;
     // +0x10 LAB_06ec70c0 RET 4: null/-1 no-op; first erase current data CRCs
     // from the library map, then release all group references and the group.
-    virtual GENRESULT DACOM_API UnloadAnimationGroup(void* Arg) = 0;
+    virtual Genresult DACOM_API UnloadAnimationGroup(void* arg) = 0;
     // +0x14 LAB_06ec7190 RET 0xC: Query+4 CRC -> IMAInstance; Unused ignored.
-    virtual GENRESULT DACOM_API CreateAnimationInstance(int Unused, void* Query, IImaInstance** OutInstance) = 0;
+    virtual Genresult DACOM_API CreateAnimationInstance(int unused, void* query, IImaInstance** outInstance) = 0;
     // +0x18 LAB_06ec7430 RET 8: Filter==-1 ticks every linked instance.
-    virtual GENRESULT DACOM_API TickAnimationInstances(int Filter, float Dt) = 0;
+    virtual Genresult DACOM_API TickAnimationInstances(int filter, float dt) = 0;
 };

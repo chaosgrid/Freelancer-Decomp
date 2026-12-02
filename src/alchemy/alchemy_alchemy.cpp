@@ -1,4 +1,4 @@
-// The method bodies of FAlchemy: node library calls, node tree update and draw, vertex buffer
+// The method bodies of CAlchemy: node library calls, node tree update and draw, vertex buffer
 // handling, draw begin and end, and the particle render state. Declared in alchemy_alchemy.h.
 //
 // Retail: alchemy.dll, Src\Alchemy\Alchemy.cpp.
@@ -17,49 +17,49 @@
 
 namespace AlchemyImpl
 {
-    FAlchemy::FnUpdateCallback G_UpdateCallback = nullptr; // DAT_06257914
-    FAlchemy::FnFilterCallback G_FilterCallback = nullptr; // DAT_06257910
-    IAlchemy* G_InitializedAlchemy = nullptr; // DAT_06257bb8
+    CAlchemy::FnUpdateCallback g_UpdateCallback = nullptr; // DAT_06257914
+    CAlchemy::FnFilterCallback g_FilterCallback = nullptr; // DAT_06257910
+    IAlchemy* g_InitializedAlchemy = nullptr; // DAT_06257bb8
 
     namespace
     {
         // Pre-order node walk shared by retail's tree walkers (LAB_06201910 DrawNodes,
         // FUN_06202180 FindNode, ...): visit, then first child, else next sibling, else
         // climb ancestors (stopping at StartNode) looking for an uncle sibling.
-        template <typename VisitFn>
-        void WalkNodePreOrder(IDAComponent* StartNode, VisitFn&& Visit)
+        template <typename VisitFnType>
+        void WalkNodePreOrder(IDAComponent* startNode, VisitFnType&& visit)
         {
-            IDAComponent* Node = StartNode;
-            while (Node != nullptr)
+            IDAComponent* node = startNode;
+            while (node != nullptr)
             {
-                if (!Visit(Node))
+                if (!visit(node))
                     return;
-                IDAComponent* Next = CallGetFirstChild(Node); // GetFirstChild
-                if (Next != nullptr)
+                IDAComponent* next = CallGetFirstChild(node); // GetFirstChild
+                if (next != nullptr)
                 {
-                    Node = Next;
+                    node = next;
                     continue;
                 }
-                if (Node == StartNode)
+                if (node == startNode)
                 {
-                    Node = nullptr;
+                    node = nullptr;
                     continue;
                 }
-                Next = CallGetNextSibling(Node); // GetNextSibling
-                if (Next != nullptr)
+                next = CallGetNextSibling(node); // GetNextSibling
+                if (next != nullptr)
                 {
-                    Node = Next;
+                    node = next;
                     continue;
                 }
-                IDAComponent* Parent = CallGetAttachParent(Node);
-                Node = nullptr;
-                while (Parent != nullptr && Parent != StartNode)
+                IDAComponent* parent = CallGetAttachParent(node);
+                node = nullptr;
+                while (parent != nullptr && parent != startNode)
                 {
-                    IDAComponent* Sib = CallGetNextSibling(Parent);
-                    Parent = CallGetAttachParent(Parent);
-                    if (Sib != nullptr)
+                    IDAComponent* sib = CallGetNextSibling(parent);
+                    parent = CallGetAttachParent(parent);
+                    if (sib != nullptr)
                     {
-                        Node = Sib;
+                        node = sib;
                         break;
                     }
                 }
@@ -69,57 +69,57 @@ namespace AlchemyImpl
         // DAT_06257880: the 12-float parent transform the node walk hands to every node's
         // compose. Seeded to identity by the static initializer LAB_06201060 and re-seeded
         // by LAB_062016c0.
-        Transform G_NodeWalkXform = {Matrix(1.f, 0.f, 0.f, 0.f, 1.f, 0.f, 0.f, 0.f, 1.f), {0.f, 0.f, 0.f}};
+        Transform g_NodeWalkXform = {Matrix(1.f, 0.f, 0.f, 0.f, 1.f, 0.f, 0.f, 0.f, 1.f), {0.f, 0.f, 0.f}};
 
         // FUN_06201620 (__thiscall on IAlchemy): for Node and each following sibling,
-        // compose against G_NodeWalkXform; a node with children replaces the accumulator
+        // compose against g_NodeWalkXform; a node with children replaces the accumulator
         // with its own world transform for the subtree, then restores it.
-        void PropagateNodeChainTransform(IDAComponent* Node, void* A)
+        void PropagateNodeChainTransform(IDAComponent* node, void* a)
         {
-            while (Node != nullptr)
+            while (node != nullptr)
             {
-                IGenericFx* const Fx = AsFxNode(Node);
-                Fx->ComposeNodeTransform(A, &G_NodeWalkXform);
-                IDAComponent* const Child = Fx->GetFirstChild();
-                if (Child != nullptr)
+                IGenericFx* const fx = AsFXNode(node);
+                fx->ComposeNodeTransform(a, &g_NodeWalkXform);
+                IDAComponent* const child = fx->GetFirstChild();
+                if (child != nullptr)
                 {
-                    Transform* World = nullptr;
-                    Fx->GetNodeTransform(0, &World);
-                    Transform Saved;
-                    Saved = G_NodeWalkXform;
-                    G_NodeWalkXform = *World;
-                    PropagateNodeChainTransform(Child, A);
-                    G_NodeWalkXform = Saved;
+                    Transform* world = nullptr;
+                    fx->GetNodeTransform(0, &world);
+                    Transform saved;
+                    saved = g_NodeWalkXform;
+                    g_NodeWalkXform = *world;
+                    PropagateNodeChainTransform(child, a);
+                    g_NodeWalkXform = saved;
                 }
-                Node = Fx->GetNextSibling();
+                node = fx->GetNextSibling();
             }
         }
 
         // FUN_06201810 (used by UpdateNodes): per node, vt+0x14(A) then GetNodeFlags.
         // Flag bit0 calls this Alchemy's SubmitNode(node) (vt+0x5C on the Alchemy, not
         // on A); A carries the dt float bits.
-        void WalkNodeChainFlagDispatch(FAlchemy* Alchemy, IDAComponent* Node, void* A)
+        void WalkNodeChainFlagDispatch(CAlchemy* alchemy, IDAComponent* node, void* a)
         {
-            while (Node != nullptr)
+            while (node != nullptr)
             {
-                IDAComponent* Next = CallGetNextSibling(Node);
+                IDAComponent* next = CallGetNextSibling(node);
                 // +0x14 per-node update (A carries the dt float bits), then
                 // +0x20 GetNodeFlags: retail stores the whole node+4 dword.
-                float Dt = BitCast<float>(A);
-                AsFxNode(Node)->UpdateNode(Dt);
-                unsigned long Flag = 0;
-                AsFxNode(Node)->GetNodeFlags(&Flag);
-                if ((Flag & 1) != 0)
+                float dt = BitCast<float>(a);
+                AsFXNode(node)->UpdateNode(dt);
+                unsigned long flag = 0;
+                AsFXNode(node)->GetNodeFlags(&flag);
+                if ((flag & 1) != 0)
                 {
-                    Alchemy->SubmitNode(Node);
+                    alchemy->SubmitNode(node);
                 }
                 else
                 {
-                    IDAComponent* Child = CallGetFirstChild(Node);
-                    if (Child != nullptr)
-                        WalkNodeChainFlagDispatch(Alchemy, Child, A);
+                    IDAComponent* child = CallGetFirstChild(node);
+                    if (child != nullptr)
+                        WalkNodeChainFlagDispatch(alchemy, child, a);
                 }
-                Node = Next;
+                node = next;
             }
         }
     } // namespace
@@ -129,319 +129,319 @@ namespace AlchemyImpl
     // texture-stage states set here.
     void ApplyParticleDrawRenderState()
     {
-        G_RenderPipeline->SetRenderState(D3DRS_LIGHTING, FALSE);
-        G_RenderPipeline->SetRenderState(D3DRS_ZWRITEENABLE, FALSE);
-        G_RenderPipeline->SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
-        G_RenderPipeline->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
+        g_RenderPipeline->SetRenderState(D3DRS_LIGHTING, FALSE);
+        g_RenderPipeline->SetRenderState(D3DRS_ZWRITEENABLE, FALSE);
+        g_RenderPipeline->SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
+        g_RenderPipeline->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
 
-        G_RenderPipeline->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
-        G_RenderPipeline->SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
-        G_RenderPipeline->SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
-        G_RenderPipeline->SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
-        G_RenderPipeline->SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
-        G_RenderPipeline->SetTextureStageState(0, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
-        G_RenderPipeline->SetTextureStageState(0, D3DTSS_TEXCOORDINDEX, 0);
-        G_RenderPipeline->SetTextureStageState(0, D3DTSS_ADDRESSU, D3DTADDRESS_CLAMP);
-        G_RenderPipeline->SetTextureStageState(0, D3DTSS_ADDRESSV, D3DTADDRESS_CLAMP);
-        G_RenderPipeline->SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
-        G_RenderPipeline->SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+        g_RenderPipeline->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+        g_RenderPipeline->SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+        g_RenderPipeline->SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
+        g_RenderPipeline->SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
+        g_RenderPipeline->SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+        g_RenderPipeline->SetTextureStageState(0, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
+        g_RenderPipeline->SetTextureStageState(0, D3DTSS_TEXCOORDINDEX, 0);
+        g_RenderPipeline->SetTextureStageState(0, D3DTSS_ADDRESSU, D3DTADDRESS_CLAMP);
+        g_RenderPipeline->SetTextureStageState(0, D3DTSS_ADDRESSV, D3DTADDRESS_CLAMP);
+        g_RenderPipeline->SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
+        g_RenderPipeline->SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
 
-        G_RenderPipeline->SetTextureStageTexture(1, nullptr);
+        g_RenderPipeline->SetTextureStageTexture(1, nullptr);
     }
 
-    FAlchemy::~FAlchemy() noexcept(false)
+    CAlchemy::~CAlchemy() noexcept(false)
     {
-        struct FInitNodeOwner
+        struct InitNodeOwner
         {
-            FAlchemy* Owner;
+            CAlchemy* m_Owner;
 
             void Release()
             {
-                FAlchemy* Current = Owner;
-                Owner = nullptr;
-                if (Current->InitNode_ != nullptr)
+                CAlchemy* current = m_Owner;
+                m_Owner = nullptr;
+                if (current->m_InitNode != nullptr)
                 {
-                    Current->InitNode_->Release();
-                    Current->InitNode_ = nullptr;
+                    current->m_InitNode->Release();
+                    current->m_InitNode = nullptr;
                 }
             }
 
-            ~FInitNodeOwner() noexcept(false)
+            ~InitNodeOwner() noexcept(false)
             {
-                if (Owner != nullptr)
+                if (m_Owner != nullptr)
                     Release();
             }
-        } InitNodeOwner{this};
+        } initNodeOwner{this};
 
         // FUN_06201190: submit the InitNode child chain before releasing
         // the node or node-library storage. SubmitNodeChain preserves the
         // cached sibling, child-first tagging, global callback and detach.
-        SubmitNodeChain(AsFxNode(InitNode_)->GetFirstChild());
-        InitNodeOwner.Release();
-        NodeRegistry_.Destroy();
+        SubmitNodeChain(AsFXNode(m_InitNode)->GetFirstChild());
+        initNodeOwner.Release();
+        m_NodeRegistry.Destroy();
     }
 
-    GENRESULT DACOM_API FAlchemy::FInnerUnknown::QueryInterface(const char* Iid, void** Out)
+    Genresult DACOM_API CAlchemy::CInnerUnknown::QueryInterface(const char* iid, void** out)
     {
         // LAB_06204260: resolve against the owner, then AddRef the selected
         // delegating interface before publishing it.
-        if (Iids::EqualNoNullTest(Iid, Iids::Alchemy) || Iids::EqualNoNullTest(Iid, Iids::FxNodeLibrary) ||
-            Iids::EqualNoNullTest(Iid, Iids::DAComponent))
+        if (Iids::EqualNoNullTest(iid, Iids::g_Alchemy) || Iids::EqualNoNullTest(iid, Iids::g_FXNodeLibrary) ||
+            Iids::EqualNoNullTest(iid, Iids::g_DAComponent))
         {
-            IAlchemy* const Interface = Owner_;
-            Interface->AddRef();
-            *Out = Interface;
+            IAlchemy* const interfaceObject = m_Owner;
+            interfaceObject->AddRef();
+            *out = interfaceObject;
             return GR_OK;
         }
-        *Out = nullptr;
+        *out = nullptr;
         return GR_INTERFACE_UNSUPPORTED;
     }
 
-    unsigned long DACOM_API FAlchemy::FInnerUnknown::AddRef()
+    unsigned long DACOM_API CAlchemy::CInnerUnknown::AddRef()
     {
-        return ++RefCount_;
+        return ++m_RefCount;
     }
 
-    unsigned long DACOM_API FAlchemy::FInnerUnknown::Release()
+    unsigned long DACOM_API CAlchemy::CInnerUnknown::Release()
     {
-        if (RefCount_ != 0)
-            --RefCount_;
-        const unsigned long Next = RefCount_;
-        if (Next != 0)
-            return Next;
+        if (m_RefCount != 0)
+            --m_RefCount;
+        const unsigned long next = m_RefCount;
+        if (next != 0)
+            return next;
 
-        RefCount_ = 1;
-        if (Owner_ != nullptr)
-            delete Owner_;
+        m_RefCount = 1;
+        if (m_Owner != nullptr)
+            delete m_Owner;
         return 0;
     }
 
-    GENRESULT DACOM_API FAlchemy::QueryInterface(const char* Iid, void** Out)
+    Genresult DACOM_API CAlchemy::QueryInterface(const char* iid, void** out)
     {
-        return Controller_->QueryInterface(Iid, Out);
+        return m_Controller->QueryInterface(iid, out);
     }
 
-    unsigned long DACOM_API FAlchemy::AddRef()
+    unsigned long DACOM_API CAlchemy::AddRef()
     {
-        return Controller_->AddRef();
+        return m_Controller->AddRef();
     }
 
-    unsigned long DACOM_API FAlchemy::Release()
+    unsigned long DACOM_API CAlchemy::Release()
     {
-        return Controller_->Release();
+        return m_Controller->Release();
     }
 
-    GENRESULT DACOM_API FAlchemy::LoadNodeLibrary(IFileSystem* Filesys)
+    Genresult DACOM_API CAlchemy::LoadNodeLibrary(IFileSystem* filesys)
     {
-        return NodeRegistry_.Load(this, Filesys);
+        return m_NodeRegistry.Load(this, filesys);
     }
 
-    GENRESULT DACOM_API FAlchemy::SaveNodeLibrary(IFileSystem* Filesys)
+    Genresult DACOM_API CAlchemy::SaveNodeLibrary(IFileSystem* filesys)
     {
-        FAleChunk Chunk;
-        Chunk.Filesys = Filesys;
-        Chunk.CreateNode(kNodeLibName);
-        Chunk.OpenNode(kNodeLibName);
-        Chunk.OpenChunk(Filesys, kNodeLibName, 1);
-        const unsigned long VersionBits = kAleVersion11Bits;
-        Chunk.WriteBytes(&VersionBits, 4);
-        Chunk.WriteBytes(NodeRegistry_.CountAddress(), 4);
-        IDAComponent* Node = NodeRegistry_.First();
-        while (Node != nullptr)
+        ALEChunk chunk;
+        chunk.m_Filesys = filesys;
+        chunk.CreateNode(g_NodeLibName);
+        chunk.OpenNode(g_NodeLibName);
+        chunk.OpenChunk(filesys, g_NodeLibName, 1);
+        const unsigned long versionBits = ALE_VERSION11_BITS;
+        chunk.WriteBytes(&versionBits, 4);
+        chunk.WriteBytes(m_NodeRegistry.CountAddress(), 4);
+        IDAComponent* node = m_NodeRegistry.First();
+        while (node != nullptr)
         {
-            WriteNodeLibProperties(&Chunk, Node);
-            Node = AsFxNode(Node)->GetNextSibling();
+            WriteNodeLibProperties(&chunk, node);
+            node = AsFXNode(node)->GetNextSibling();
         }
-        Chunk.OpenNode(kAleLeaveNode);
-        Chunk.CloseChunk();
+        chunk.OpenNode(g_ALELeaveNode);
+        chunk.CloseChunk();
         return GR_OK;
     }
 
-    GENRESULT DACOM_API FAlchemy::InsertNode(const char* Name, IDAComponent* Node,
-                                                       unsigned long* OutHash)
+    Genresult DACOM_API CAlchemy::InsertNode(const char* name, IDAComponent* node,
+                                                       unsigned long* outHash)
     {
-        return InsertNodeByName(Name, Node, OutHash);
+        return InsertNodeByName(name, node, outHash);
     }
 
-    GENRESULT DACOM_API FAlchemy::RemoveNodeByHash(unsigned long Hash)
+    Genresult DACOM_API CAlchemy::RemoveNodeByHash(unsigned long hash)
     {
-        return NodeRegistry_.Remove(Hash);
+        return m_NodeRegistry.Remove(hash);
     }
 
-    GENRESULT DACOM_API FAlchemy::EnumerateNodes(FNodeLibraryEnumCallback Callback, void* Context)
+    Genresult DACOM_API CAlchemy::EnumerateNodes(NodeLibraryEnumCallback callback, void* context)
     {
-        return NodeRegistry_.Enumerate(Callback, Context);
+        return m_NodeRegistry.Enumerate(callback, context);
     }
 
-    GENRESULT DACOM_API FAlchemy::ClearNodeLibrary()
+    Genresult DACOM_API CAlchemy::ClearNodeLibrary()
     {
         ClearNodeList();
         return GR_OK;
     }
 
-    GENRESULT DACOM_API FAlchemy::MakeUniqueName(const char* NameRaw, const char** OutRaw)
+    Genresult DACOM_API CAlchemy::MakeUniqueName(const char* nameRaw, const char** outRaw)
     {
         // 062277e0: borrowed original name or the independent DAT_06257d80 buffer.
-        const char* CurrentName = NameRaw;
-        const char** Out = OutRaw;
-        char Base[256];
-        char Ext[32];
-        int Suffix = 0;
-        while (FindNodeEntry(HashNodeName(CurrentName)) != nullptr)
+        const char* currentName = nameRaw;
+        const char** out = outRaw;
+        char base[256];
+        char ext[32];
+        int suffix = 0;
+        while (FindNodeEntry(HashNodeName(currentName)) != nullptr)
         {
-            if (Suffix == 0)
+            if (suffix == 0)
             {
-                std::strcpy(Base, CurrentName);
-                char* HashMark = std::strrchr(Base, '#');
-                if (HashMark != nullptr)
+                std::strcpy(base, currentName);
+                char* hashMark = std::strrchr(base, '#');
+                if (hashMark != nullptr)
                 {
-                    *HashMark = '\0';
-                    Suffix = MsvcrtAtoi(HashMark + 1);
+                    *hashMark = '\0';
+                    suffix = MsvcrtAtoi(hashMark + 1);
                 }
-                const char* Dot = std::strrchr(CurrentName, '.');
-                if (Dot != nullptr)
-                    std::strcpy(Ext, Dot);
+                const char* dot = std::strrchr(currentName, '.');
+                if (dot != nullptr)
+                    std::strcpy(ext, dot);
                 else
-                    Ext[0] = '\0';
+                    ext[0] = '\0';
             }
-            unsigned int SuffixBits;
-            SuffixBits = (unsigned int)Suffix;
-            ++SuffixBits;
-            Suffix = (int)SuffixBits;
-            std::sprintf(G_NodeLibraryResolvedName, "%s#%d%s", Base, Suffix, Ext);
-            CurrentName = G_NodeLibraryResolvedName;
+            unsigned int suffixBits;
+            suffixBits = (unsigned int)suffix;
+            ++suffixBits;
+            suffix = (int)suffixBits;
+            std::sprintf(g_NodeLibraryResolvedName, "%s#%d%s", base, suffix, ext);
+            currentName = g_NodeLibraryResolvedName;
         }
-        *Out = CurrentName;
+        *out = currentName;
         return GR_OK;
     }
 
-    GENRESULT DACOM_API FAlchemy::CreateNodeByHash(unsigned long Hash, IDAComponent** Out)
+    Genresult DACOM_API CAlchemy::CreateNodeByHash(unsigned long hash, IDAComponent** out)
     {
-        IDAComponent* Prototype = FindNodeEntry(Hash);
-        if (Prototype == nullptr)
+        IDAComponent* prototype = FindNodeEntry(hash);
+        if (prototype == nullptr)
             return GR_ALE_CREATE_FAIL;
-        return InstantiateFromNodeLibPrototype(Prototype, Out);
+        return InstantiateFromNodeLibPrototype(prototype, out);
     }
 
-    GENRESULT DACOM_API FAlchemy::FindNodeByHash(unsigned long Hash, IDAComponent** Out)
+    Genresult DACOM_API CAlchemy::FindNodeByHash(unsigned long hash, IDAComponent** out)
     {
-        return NodeRegistry_.FindWithRef(Hash, Out);
+        return m_NodeRegistry.FindWithRef(hash, out);
     }
 
-    GENRESULT DACOM_API FAlchemy::CreateVertexBuffer()
+    Genresult DACOM_API CAlchemy::CreateVertexBuffer()
     {
         // LAB_06201330: the entry null test and post-call global reloads differ.
-        IRPVertexBuffer* VertexBuffer = G_RpVertexBuffer;
-        if (VertexBuffer == nullptr)
+        IRPVertexBuffer* vertexBuffer = g_RpVertexBuffer;
+        if (vertexBuffer == nullptr)
         {
-            G_VbHandle = nullptr;
+            g_VBHandle = nullptr;
             return GR_OK;
         }
-        if (G_VbHandle != nullptr)
+        if (g_VBHandle != nullptr)
         {
-            VertexBuffer->DestroyVb(&G_VbHandle);
-            VertexBuffer = G_RpVertexBuffer;
-            G_VbHandle = nullptr;
+            vertexBuffer->DestroyVB(&g_VBHandle);
+            vertexBuffer = g_RpVertexBuffer;
+            g_VBHandle = nullptr;
         }
-        const GENRESULT Result = VertexBuffer->CreateVb(
-            kAlchemyVbFvf, G_MaxVertices, reinterpret_cast<unsigned int**>(&G_VbHandle), kRpBufferDynamic);
-        if (Result >= 0)
+        const Genresult result = vertexBuffer->CreateVB(
+            ALCHEMY_VB_FVF, g_MaxVertices, reinterpret_cast<unsigned int**>(&g_VBHandle), RP_BUFFER_DYNAMIC);
+        if (result >= 0)
             return GR_OK;
 
-        FdumpAlchemyError(0x43, kMsgCreateVb);
-        VertexBuffer = G_RpVertexBuffer;
-        if (VertexBuffer != nullptr)
-            VertexBuffer->DestroyVb(&G_VbHandle);
-        G_VbHandle = nullptr;
+        FdumpAlchemyError(0x43, g_MsgCreateVB);
+        vertexBuffer = g_RpVertexBuffer;
+        if (vertexBuffer != nullptr)
+            vertexBuffer->DestroyVB(&g_VBHandle);
+        g_VBHandle = nullptr;
         return GR_OK;
     }
 
-    GENRESULT DACOM_API FAlchemy::ReleaseVertexBuffer()
+    Genresult DACOM_API CAlchemy::ReleaseVertexBuffer()
     {
-        IRPVertexBuffer* const VertexBuffer = G_RpVertexBuffer;
-        if (VertexBuffer != nullptr)
-            VertexBuffer->DestroyVb(&G_VbHandle);
-        G_VbHandle = nullptr;
+        IRPVertexBuffer* const vertexBuffer = g_RpVertexBuffer;
+        if (vertexBuffer != nullptr)
+            vertexBuffer->DestroyVB(&g_VBHandle);
+        g_VBHandle = nullptr;
         return GR_OK;
     }
 
-    GENRESULT DACOM_API FAlchemy::ComposeNodeTransforms(void* A, IDAComponent* B)
+    Genresult DACOM_API CAlchemy::ComposeNodeTransforms(void* a, IDAComponent* b)
     {
-        // LAB_062016c0: Start = B, or G_RootNode (DAT_062578b0) when B is null, then
+        // LAB_062016c0: Start = B, or g_RootNode (DAT_062578b0) when B is null, then
         // dereferenced without a null test. Start's world transform replaces
-        // G_NodeWalkXform and is not restored; the child loop is FUN_06201620 inlined.
+        // g_NodeWalkXform and is not restored; the child loop is FUN_06201620 inlined.
         // Start's own siblings are not visited.
-        IDAComponent* StartNode = B;
-        if (StartNode == nullptr)
-            StartNode = G_RootNode;
-        static const float kIdentityXform12[12] = {1.f, 0.f, 0.f, 0.f, 1.f, 0.f,
+        IDAComponent* startNode = b;
+        if (startNode == nullptr)
+            startNode = g_RootNode;
+        static const float IDENTITY_XFORM12[12] = {1.f, 0.f, 0.f, 0.f, 1.f, 0.f,
                                                    0.f, 0.f, 1.f, 0.f, 0.f, 0.f};
-        std::memcpy(&G_NodeWalkXform, kIdentityXform12, sizeof(G_NodeWalkXform));
-        IGenericFx* const StartFx = AsFxNode(StartNode);
-        StartFx->ComposeNodeTransform(A, &G_NodeWalkXform);
-        Transform* World = nullptr;
-        StartFx->GetNodeTransform(0, &World);
-        G_NodeWalkXform = *World;
-        PropagateNodeChainTransform(StartFx->GetFirstChild(), A);
+        std::memcpy(&g_NodeWalkXform, IDENTITY_XFORM12, sizeof(g_NodeWalkXform));
+        IGenericFx* const startFX = AsFXNode(startNode);
+        startFX->ComposeNodeTransform(a, &g_NodeWalkXform);
+        Transform* world = nullptr;
+        startFX->GetNodeTransform(0, &world);
+        g_NodeWalkXform = *world;
+        PropagateNodeChainTransform(startFX->GetFirstChild(), a);
         return GR_OK;
     }
 
-    GENRESULT DACOM_API FAlchemy::UpdateNodes(void* A, IDAComponent* B)
+    Genresult DACOM_API CAlchemy::UpdateNodes(void* a, IDAComponent* b)
     {
         // LAB_06201870: B (root when null), then its descendants via FUN_06201810.
-        IDAComponent* StartNode = B;
-        if (StartNode == nullptr)
-            StartNode = G_RootNode;
-        if (StartNode == nullptr)
+        IDAComponent* startNode = b;
+        if (startNode == nullptr)
+            startNode = g_RootNode;
+        if (startNode == nullptr)
             return GR_OK;
 
-        float Dt = BitCast<float>(A);
-        AsFxNode(StartNode)->UpdateNode(Dt);
-        unsigned long Flag = 0;
-        AsFxNode(StartNode)->GetNodeFlags(&Flag);
-        if ((Flag & 1) != 0)
+        float dt = BitCast<float>(a);
+        AsFXNode(startNode)->UpdateNode(dt);
+        unsigned long flag = 0;
+        AsFXNode(startNode)->GetNodeFlags(&flag);
+        if ((flag & 1) != 0)
         {
-            SubmitNode(StartNode);
+            SubmitNode(startNode);
             return GR_OK;
         }
-        IDAComponent* Child = CallGetFirstChild(StartNode);
-        if (Child != nullptr)
-            WalkNodeChainFlagDispatch(this, Child, A);
+        IDAComponent* child = CallGetFirstChild(startNode);
+        if (child != nullptr)
+            WalkNodeChainFlagDispatch(this, child, a);
         return GR_OK;
     }
 
-    GENRESULT DACOM_API FAlchemy::DrawNodes(void* Cookie, IDAComponent* StartNode)
+    Genresult DACOM_API CAlchemy::DrawNodes(void* cookie, IDAComponent* startNode)
     {
         // LAB_06201910: successful child/sibling probes are called again;
         // ancestor traversal reads the parent even after finding a sibling.
-        if (!G_bInDraw)
+        if (!g_InDraw)
         {
-            FdumpAlchemyWarning(0x12C, kMsgDrawWithoutBegin);
+            FdumpAlchemyWarning(0x12C, g_MsgDrawWithoutBegin);
             return GR_GENERIC;
         }
-        G_DrawCookie = (unsigned long)reinterpret_cast<unsigned int>(Cookie);
-        IDAComponent* Start = StartNode;
-        if (Start == nullptr)
-            Start = G_RootNode;
-        IDAComponent* Node = Start;
-        while (Node != nullptr)
+        g_DrawCookie = (unsigned long)reinterpret_cast<unsigned int>(cookie);
+        IDAComponent* start = startNode;
+        if (start == nullptr)
+            start = g_RootNode;
+        IDAComponent* node = start;
+        while (node != nullptr)
         {
-            AsFxNode(Node)->DrawOrEnqueue();
-            if (AsFxNode(Node)->GetFirstChild() != nullptr)
-                Node = AsFxNode(Node)->GetFirstChild();
-            else if (Node == Start)
-                Node = nullptr;
-            else if (AsFxNode(Node)->GetNextSibling() != nullptr)
-                Node = AsFxNode(Node)->GetNextSibling();
+            AsFXNode(node)->DrawOrEnqueue();
+            if (AsFXNode(node)->GetFirstChild() != nullptr)
+                node = AsFXNode(node)->GetFirstChild();
+            else if (node == start)
+                node = nullptr;
+            else if (AsFXNode(node)->GetNextSibling() != nullptr)
+                node = AsFXNode(node)->GetNextSibling();
             else
             {
-                IDAComponent* Parent = AsFxNode(Node)->GetAttachParent();
-                Node = nullptr;
-                while (Parent != Start)
+                IDAComponent* parent = AsFXNode(node)->GetAttachParent();
+                node = nullptr;
+                while (parent != start)
                 {
-                    Node = AsFxNode(Parent)->GetNextSibling();
-                    Parent = AsFxNode(Parent)->GetAttachParent();
-                    if (Node != nullptr)
+                    node = AsFXNode(parent)->GetNextSibling();
+                    parent = AsFXNode(parent)->GetAttachParent();
+                    if (node != nullptr)
                         break;
                 }
             }
@@ -449,388 +449,388 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    GENRESULT DACOM_API FAlchemy::CreateNamedNode(const char* Name, void* /*Unused*/)
+    Genresult DACOM_API CAlchemy::CreateNamedNode(const char* name, void* /*Unused*/)
     {
         // FUN_06201d60: initializes a local FxNode and names it. Retail retains
         // its creation reference, ignores argument two, and publishes no output.
-        FxNode* const Node = new (std::nothrow) FxNode(Iids::FxNode, kFxNodeFactory);
-        Node->InitializeFromFactory(nullptr);
-        Node->SetInstanceName(Name);
+        CFXNode* const node = new (std::nothrow) CFXNode(Iids::g_FXNode, g_FXNodeFactory);
+        node->InitializeFromFactory(nullptr);
+        node->SetInstanceName(name);
         return GR_OK;
     }
 
-    GENRESULT DACOM_API FAlchemy::AttachNode(IDAComponent* ParentRaw, IDAComponent* ChildRaw)
+    Genresult DACOM_API CAlchemy::AttachNode(IDAComponent* parentRaw, IDAComponent* childRaw)
     {
         // FUN_06201e90: fails when the child already has a parent; links through
         // FUN_06201e00 and AddRefs the child's new parent and the child.
-        IDAComponent* Child = ChildRaw;
-        if (AsFxNode(Child)->GetAttachParent() != nullptr)
+        IDAComponent* child = childRaw;
+        if (AsFXNode(child)->GetAttachParent() != nullptr)
             return GR_GENERIC;
-        IDAComponent* Parent = ParentRaw;
-        LinkNodeTree(Parent, Child);
-        AsFxNode(Child)->GetAttachParent()->AddRef();
-        Child->AddRef();
+        IDAComponent* parent = parentRaw;
+        LinkNodeTree(parent, child);
+        AsFXNode(child)->GetAttachParent()->AddRef();
+        child->AddRef();
         return GR_OK;
     }
 
-    GENRESULT DACOM_API FAlchemy::AttachNodeFiltered(void* A, IDAComponent* B)
+    Genresult DACOM_API CAlchemy::AttachNodeFiltered(void* a, IDAComponent* b)
     {
         // LAB_06201ed0: filter the parent before attaching the child.
-        unsigned long FilterResult = 0;
-        if (G_FilterCallback != nullptr)
-            FilterResult = G_FilterCallback(A, B);
+        unsigned long filterResult = 0;
+        if (g_FilterCallback != nullptr)
+            filterResult = g_FilterCallback(a, b);
         // Retail attaches to whatever the filter gave; with no callback (or one answering 0) the
         // parent is null and FUN_06201e00 dereferences it. The port fails the attach then, as
         // AttachNode fails for a child that already has a parent.
-        if (FilterResult == 0)
+        if (filterResult == 0)
             return GR_GENERIC;
-        return AttachNode(reinterpret_cast<IDAComponent*>(FilterResult), B);
+        return AttachNode(reinterpret_cast<IDAComponent*>(filterResult), b);
     }
 
-    GENRESULT DACOM_API FAlchemy::DetachNode(IDAComponent* Node)
+    Genresult DACOM_API CAlchemy::DetachNode(IDAComponent* node)
     {
-        IDAComponent* Child = Node;
-        IDAComponent* OriginalParent = AsFxNode(Child)->GetAttachParent();
-        if (OriginalParent == nullptr)
+        IDAComponent* child = node;
+        IDAComponent* originalParent = AsFXNode(child)->GetAttachParent();
+        if (originalParent == nullptr)
             return GR_GENERIC;
 
-        if (AsFxNode(Child)->GetPrevSibling() != nullptr)
+        if (AsFXNode(child)->GetPrevSibling() != nullptr)
         {
-            IDAComponent* Prev = AsFxNode(Child)->GetPrevSibling();
-            IDAComponent* Next = AsFxNode(Child)->GetNextSibling();
-            AsFxNode(Prev)->SetNextSibling(Next);
+            IDAComponent* prev = AsFXNode(child)->GetPrevSibling();
+            IDAComponent* next = AsFXNode(child)->GetNextSibling();
+            AsFXNode(prev)->SetNextSibling(next);
         }
-        if (AsFxNode(Child)->GetNextSibling() != nullptr)
+        if (AsFXNode(child)->GetNextSibling() != nullptr)
         {
-            IDAComponent* Next = AsFxNode(Child)->GetNextSibling();
-            IDAComponent* Prev = AsFxNode(Child)->GetPrevSibling();
-            AsFxNode(Next)->SetPrevSibling(Prev);
+            IDAComponent* next = AsFXNode(child)->GetNextSibling();
+            IDAComponent* prev = AsFXNode(child)->GetPrevSibling();
+            AsFXNode(next)->SetPrevSibling(prev);
         }
-        IDAComponent* ParentAgain = AsFxNode(Child)->GetAttachParent();
-        if (ParentAgain != nullptr)
+        IDAComponent* parentAgain = AsFXNode(child)->GetAttachParent();
+        if (parentAgain != nullptr)
         {
-            if (AsFxNode(ParentAgain)->GetFirstChild() == Child)
-                AsFxNode(ParentAgain)->SetFirstChild(AsFxNode(Child)->GetNextSibling());
+            if (AsFXNode(parentAgain)->GetFirstChild() == child)
+                AsFXNode(parentAgain)->SetFirstChild(AsFXNode(child)->GetNextSibling());
         }
         else
-            G_RootNode = AsFxNode(Child)->GetNextSibling();
-        AsFxNode(Child)->SetParent(nullptr);
-        AsFxNode(Child)->SetNextSibling(nullptr);
-        AsFxNode(Child)->SetPrevSibling(nullptr);
+            g_RootNode = AsFXNode(child)->GetNextSibling();
+        AsFXNode(child)->SetParent(nullptr);
+        AsFXNode(child)->SetNextSibling(nullptr);
+        AsFXNode(child)->SetPrevSibling(nullptr);
 
         // Retail releases the original node-reported parent, including directly linked roots.
-        OriginalParent->Release();
-        Child->Release();
+        originalParent->Release();
+        child->Release();
         return GR_OK;
     }
 
-    GENRESULT DACOM_API FAlchemy::SubmitNode(IDAComponent* Node)
+    Genresult DACOM_API CAlchemy::SubmitNode(IDAComponent* node)
     {
         // FUN_06202010: children first, then tag the node (flags | 0x80000000),
         // fire the update callback and detach. Always returns 0.
-        IDAComponent* NodePtr = Node;
-        SubmitChildNodes(NodePtr);
-        unsigned long Flag = 0;
-        AsFxNode(NodePtr)->GetNodeFlags(&Flag);
-        Flag |= kNodeFlagDead;
-        AsFxNode(NodePtr)->SetNodeFlags(Flag);
-        if (G_UpdateCallback != nullptr)
-            G_UpdateCallback(0, NodePtr, 0);
-        DetachNode(NodePtr);
+        IDAComponent* nodePtr = node;
+        SubmitChildNodes(nodePtr);
+        unsigned long flag = 0;
+        AsFXNode(nodePtr)->GetNodeFlags(&flag);
+        flag |= NODE_FLAG_DEAD;
+        AsFXNode(nodePtr)->SetNodeFlags(flag);
+        if (g_UpdateCallback != nullptr)
+            g_UpdateCallback(0, nodePtr, 0);
+        DetachNode(nodePtr);
         return GR_OK;
     }
 
-    GENRESULT DACOM_API FAlchemy::SubmitChildNodes(IDAComponent* Node)
+    Genresult DACOM_API CAlchemy::SubmitChildNodes(IDAComponent* node)
     {
         // LAB_062020e0: every child of Node, depth-first (FUN_06202070).
-        IDAComponent* NodePtr = Node;
-        IDAComponent* Child = AsFxNode(NodePtr)->GetFirstChild();
-        if (Child != nullptr)
-            SubmitNodeChain(Child);
+        IDAComponent* nodePtr = node;
+        IDAComponent* child = AsFXNode(nodePtr)->GetFirstChild();
+        if (child != nullptr)
+            SubmitNodeChain(child);
         return GR_OK;
     }
 
-    GENRESULT DACOM_API FAlchemy::GetRootNode(IDAComponent** Out)
+    Genresult DACOM_API CAlchemy::GetRootNode(IDAComponent** out)
     {
-        if (Out == nullptr)
+        if (out == nullptr)
             return GR_GENERIC;
-        *Out = G_RootNode;
-        if (G_RootNode == nullptr)
+        *out = g_RootNode;
+        if (g_RootNode == nullptr)
             return GR_OK;
-        G_RootNode->AddRef();
+        g_RootNode->AddRef();
         return GR_OK;
     }
 
-    GENRESULT DACOM_API FAlchemy::FindNode(IDAComponent** Out, void* SearchKey, IDAComponent* StartNode)
+    Genresult DACOM_API CAlchemy::FindNode(IDAComponent** out, void* searchKey, IDAComponent* startNode)
     {
         // FUN_06202180: pre-order search; each node's instance-name hash (+0x74,
         // out-parameter getter) is compared with SearchKey.
-        IDAComponent** OutPtr = Out;
-        IDAComponent* Start = StartNode;
-        if (Start == nullptr)
-            Start = G_RootNode;
-        if (Start == nullptr)
-            return (GENRESULT)0xfffffff8;
+        IDAComponent** outPtr = out;
+        IDAComponent* start = startNode;
+        if (start == nullptr)
+            start = g_RootNode;
+        if (start == nullptr)
+            return (Genresult)0xfffffff8;
 
-        bool bFound = false;
-        WalkNodePreOrder(Start, [&](IDAComponent* Node) {
-            unsigned long Key = 0;
-            AsFxNode(Node)->GetInstanceNameHash(&Key);
-            if (Key == reinterpret_cast<unsigned long>(SearchKey))
+        bool found = false;
+        WalkNodePreOrder(start, [&](IDAComponent* node) {
+            unsigned long key = 0;
+            AsFXNode(node)->GetInstanceNameHash(&key);
+            if (key == reinterpret_cast<unsigned long>(searchKey))
             {
-                if (OutPtr != nullptr)
-                    *OutPtr = Node;
-                bFound = true;
+                if (outPtr != nullptr)
+                    *outPtr = node;
+                found = true;
                 return false; // stop the walk
             }
             return true;
         });
-        return bFound ? GR_OK : (GENRESULT)0xfffffff8;
+        return found ? GR_OK : (Genresult)0xfffffff8;
     }
 
-    GENRESULT DACOM_API FAlchemy::SetUpdateCallback(void* Fn)
+    Genresult DACOM_API CAlchemy::SetUpdateCallback(void* fn)
     {
         // LAB_062024c0: raw pointer store (DAT_06257914 in retail).
-        G_UpdateCallback = reinterpret_cast<FnUpdateCallback>(Fn);
+        g_UpdateCallback = reinterpret_cast<FnUpdateCallback>(fn);
         return GR_OK;
     }
 
-    GENRESULT DACOM_API FAlchemy::SetFilterCallback(void* Fn)
+    Genresult DACOM_API CAlchemy::SetFilterCallback(void* fn)
     {
         // LAB_062024d0: raw pointer store (DAT_06257910 in retail).
-        G_FilterCallback = reinterpret_cast<FnFilterCallback>(Fn);
+        g_FilterCallback = reinterpret_cast<FnFilterCallback>(fn);
         return GR_OK;
     }
 
-    GENRESULT DACOM_API FAlchemy::BeginDraw()
+    Genresult DACOM_API CAlchemy::BeginDraw()
     {
-        if (G_bInDraw)
+        if (g_InDraw)
         {
-            FdumpAlchemyWarning(0x151, kMsgBeginWithoutEnd);
+            FdumpAlchemyWarning(0x151, g_MsgBeginWithoutEnd);
             return GR_GENERIC;
         }
-        G_bInDraw = true;
-        if (G_RpVertexBuffer->SelectVb(G_VbHandle) < 0)
+        g_InDraw = true;
+        if (g_RpVertexBuffer->SelectVB(g_VBHandle) < 0)
         {
-            if (G_RpVertexBuffer == nullptr)
+            if (g_RpVertexBuffer == nullptr)
             {
-                G_VbHandle = nullptr;
+                g_VBHandle = nullptr;
                 return GR_GENERIC;
             }
-            if (G_VbHandle != nullptr)
+            if (g_VBHandle != nullptr)
             {
-                G_RpVertexBuffer->DestroyVb(&G_VbHandle);
-                G_VbHandle = nullptr;
+                g_RpVertexBuffer->DestroyVB(&g_VBHandle);
+                g_VBHandle = nullptr;
             }
-            if (G_RpVertexBuffer->CreateVb(
-                    kAlchemyVbFvf, G_MaxVertices,
-                    reinterpret_cast<unsigned int**>(&G_VbHandle), kRpBufferDynamic) < 0)
+            if (g_RpVertexBuffer->CreateVB(
+                    ALCHEMY_VB_FVF, g_MaxVertices,
+                    reinterpret_cast<unsigned int**>(&g_VBHandle), RP_BUFFER_DYNAMIC) < 0)
             {
-                FdumpAlchemyError(0x43, kMsgCreateVb);
-                if (G_RpVertexBuffer != nullptr)
-                    G_RpVertexBuffer->DestroyVb(&G_VbHandle);
-                G_VbHandle = nullptr;
+                FdumpAlchemyError(0x43, g_MsgCreateVB);
+                if (g_RpVertexBuffer != nullptr)
+                    g_RpVertexBuffer->DestroyVB(&g_VBHandle);
+                g_VBHandle = nullptr;
                 return GR_GENERIC;
             }
         }
         // 0x06201abf: with the batcher on, zero the four batch lists (DAT_062578b4, stride
         // 0xc) before the render-state saves. EndDraw's flush does not clear them.
-        if (G_Defaults.bUseMaterialBatcher != 0)
+        if (g_Defaults.useMaterialBatcher != 0)
             ClearBatchLists();
-        G_RenderPipeline->GetRenderState(D3DRS_CULLMODE, &SavedRsCullMode_);
-        G_RenderPipeline->GetRenderState(D3DRS_LIGHTING, &SavedRsLighting_);
-        G_RenderPipeline->GetRenderState(D3DRS_ZWRITEENABLE, &SavedRsZWriteEnable_);
-        G_RenderPipeline->GetRenderState(D3DRS_ALPHABLENDENABLE, &SavedRsAlphaBlend_);
-        G_RenderPipeline->GetRenderState(D3DRS_SRCBLEND, &SavedRsSrcBlend_);
-        G_RenderPipeline->GetRenderState(D3DRS_DESTBLEND, &SavedRsDestBlend_);
+        g_RenderPipeline->GetRenderState(D3DRS_CULLMODE, &m_SavedRsCullMode);
+        g_RenderPipeline->GetRenderState(D3DRS_LIGHTING, &m_SavedRsLighting);
+        g_RenderPipeline->GetRenderState(D3DRS_ZWRITEENABLE, &m_SavedRsZWriteEnable);
+        g_RenderPipeline->GetRenderState(D3DRS_ALPHABLENDENABLE, &m_SavedRsAlphaBlend);
+        g_RenderPipeline->GetRenderState(D3DRS_SRCBLEND, &m_SavedRsSrcBlend);
+        g_RenderPipeline->GetRenderState(D3DRS_DESTBLEND, &m_SavedRsDestBlend);
         ApplyParticleDrawRenderState();
-        unsigned long Index = 0;
-        for (Index = 0; Index < 9; ++Index)
-            G_DrawCounters[Index] = 0;
+        unsigned long index = 0;
+        for (index = 0; index < 9; ++index)
+            g_DrawCounters[index] = 0;
         return GR_OK;
     }
 
-    GENRESULT DACOM_API FAlchemy::EndDraw()
+    Genresult DACOM_API CAlchemy::EndDraw()
     {
-        if (!G_bInDraw)
+        if (!g_InDraw)
         {
-            FdumpAlchemyError(0x180, kMsgEndWithoutBegin);
+            FdumpAlchemyError(0x180, g_MsgEndWithoutBegin);
             return GR_GENERIC;
         }
-        const unsigned char UseMaterialBatcher = G_Defaults.bUseMaterialBatcher;
-        G_bInDraw = false;
-        if (UseMaterialBatcher != 0)
+        const unsigned char useMaterialBatcher = g_Defaults.useMaterialBatcher;
+        g_InDraw = false;
+        if (useMaterialBatcher != 0)
             FlushAppearanceBatches();
-        G_RenderPipeline->SetRenderState(D3DRS_CULLMODE, SavedRsCullMode_);
-        G_RenderPipeline->SetRenderState(D3DRS_LIGHTING, SavedRsLighting_);
-        G_RenderPipeline->SetRenderState(D3DRS_ZWRITEENABLE, SavedRsZWriteEnable_);
-        G_RenderPipeline->SetRenderState(D3DRS_ALPHABLENDENABLE, SavedRsAlphaBlend_);
-        G_RenderPipeline->SetRenderState(D3DRS_SRCBLEND, SavedRsSrcBlend_);
-        G_RenderPipeline->SetRenderState(D3DRS_DESTBLEND, SavedRsDestBlend_);
+        g_RenderPipeline->SetRenderState(D3DRS_CULLMODE, m_SavedRsCullMode);
+        g_RenderPipeline->SetRenderState(D3DRS_LIGHTING, m_SavedRsLighting);
+        g_RenderPipeline->SetRenderState(D3DRS_ZWRITEENABLE, m_SavedRsZWriteEnable);
+        g_RenderPipeline->SetRenderState(D3DRS_ALPHABLENDENABLE, m_SavedRsAlphaBlend);
+        g_RenderPipeline->SetRenderState(D3DRS_SRCBLEND, m_SavedRsSrcBlend);
+        g_RenderPipeline->SetRenderState(D3DRS_DESTBLEND, m_SavedRsDestBlend);
         return GR_OK;
     }
 
-    GENRESULT DACOM_API FAlchemy::EnqueueAppearance(void* ListIndexRaw, IDAComponent* AppearanceRaw)
+    Genresult DACOM_API CAlchemy::EnqueueAppearance(void* listIndexRaw, IDAComponent* appearanceRaw)
     {
-        const unsigned long ListIndex =
-            (unsigned long)reinterpret_cast<unsigned int>(ListIndexRaw);
-        return EnqueueAppearanceToList(ListIndex, AppearanceRaw);
+        const unsigned long listIndex =
+            (unsigned long)reinterpret_cast<unsigned int>(listIndexRaw);
+        return EnqueueAppearanceToList(listIndex, appearanceRaw);
     }
 
-    GENRESULT DACOM_API FAlchemy::SetDrawFlags(unsigned char* Pair)
+    Genresult DACOM_API CAlchemy::SetDrawFlags(unsigned char* pair)
     {
-        const unsigned char* Bytes = static_cast<const unsigned char*>(Pair);
-        G_DrawFlagA = Bytes[0] != 0 ? 1 : 0;
-        G_DrawFlagB = Bytes[1] != 0 ? 1 : 0;
+        const unsigned char* bytes = static_cast<const unsigned char*>(pair);
+        g_DrawFlagA = bytes[0] != 0 ? 1 : 0;
+        g_DrawFlagB = bytes[1] != 0 ? 1 : 0;
         return GR_OK;
     }
 
-    GENRESULT DACOM_API FAlchemy::CopyCounters(unsigned char* Out9Dwords)
+    Genresult DACOM_API CAlchemy::CopyCounters(unsigned char* out9Dwords)
     {
-        unsigned char* const OutBytes = Out9Dwords;
-        for (unsigned long Index = 0; Index < 9; ++Index)
+        unsigned char* const outBytes = out9Dwords;
+        for (unsigned long index = 0; index < 9; ++index)
         {
-            const unsigned long Word = G_DrawCounters[Index];
-            std::memcpy(OutBytes + Index * sizeof(Word), &Word, sizeof(Word));
+            const unsigned long word = g_DrawCounters[index];
+            std::memcpy(outBytes + index * sizeof(word), &word, sizeof(word));
         }
         return GR_OK;
     }
 
-    GENRESULT DACOM_API FAlchemy::Initialize(AGGDESC* Desc)
+    Genresult DACOM_API CAlchemy::Initialize(Aggdesc* desc)
     {
-        const GENRESULT Qi = AcquirePipelineInterfaces(Desc);
-        if (Qi != GR_OK)
-            return Qi;
-        BindInitFxNode();
+        const Genresult qi = AcquirePipelineInterfaces(desc);
+        if (qi != GR_OK)
+            return qi;
+        BindInitFXNode();
         return GR_OK;
     }
 
-    GENRESULT FAlchemy::AcquirePipelineInterfaces(AGGDESC* Desc)
+    Genresult CAlchemy::AcquirePipelineInterfaces(Aggdesc* desc)
     {
-        G_PipelineOuter = reinterpret_cast<FAGGDESC14*>(Desc)->OuterUnknown;
-        G_InitializedAlchemy = this;
-        GENRESULT Result = G_PipelineOuter->QueryInterface(
-            Iids::RenderPipeline8B, reinterpret_cast<void**>(&G_RenderPipeline));
-        if (Result < 0)
+        g_PipelineOuter = reinterpret_cast<Faggdesc14*>(desc)->outerUnknown;
+        g_InitializedAlchemy = this;
+        Genresult result = g_PipelineOuter->QueryInterface(
+            Iids::g_RenderPipeline8B, reinterpret_cast<void**>(&g_RenderPipeline));
+        if (result < 0)
         {
-            FdumpAlchemyError(0x75, kMsgAcquirePipeline);
+            FdumpAlchemyError(0x75, g_MsgAcquirePipeline);
             return GR_GENERIC;
         }
-        G_RenderPipeline->Release();
+        g_RenderPipeline->Release();
 
-        Result = G_PipelineOuter->QueryInterface(
-            Iids::TextureLibraryA, reinterpret_cast<void**>(&G_TextureLibrary));
-        if (Result < 0)
+        result = g_PipelineOuter->QueryInterface(
+            Iids::g_TextureLibraryA, reinterpret_cast<void**>(&g_TextureLibrary));
+        if (result < 0)
         {
-            FdumpAlchemyError(0x7C, kMsgAcquireTexLib);
+            FdumpAlchemyError(0x7C, g_MsgAcquireTexLib);
             return GR_GENERIC;
         }
-        G_TextureLibrary->Release();
+        g_TextureLibrary->Release();
 
-        Result = G_PipelineOuter->QueryInterface(
-            Iids::RPVertexBuffer, reinterpret_cast<void**>(&G_RpVertexBuffer));
-        if (Result < 0)
+        result = g_PipelineOuter->QueryInterface(
+            Iids::g_RPVertexBuffer, reinterpret_cast<void**>(&g_RpVertexBuffer));
+        if (result < 0)
         {
-            FdumpAlchemyError(0x8D, kMsgAcquireVb);
+            FdumpAlchemyError(0x8D, g_MsgAcquireVB);
             return GR_GENERIC;
         }
-        G_RpVertexBuffer->Release();
+        g_RpVertexBuffer->Release();
 
-        Result = G_PipelineOuter->QueryInterface(
-            Iids::RPIndexBuffer, reinterpret_cast<void**>(&G_RpIndexBuffer));
-        if (Result < 0)
+        result = g_PipelineOuter->QueryInterface(
+            Iids::g_RPIndexBuffer, reinterpret_cast<void**>(&g_RpIndexBuffer));
+        if (result < 0)
         {
-            FdumpAlchemyError(0x94, kMsgAcquireIb);
+            FdumpAlchemyError(0x94, g_MsgAcquireIB);
             return GR_GENERIC;
         }
-        G_RpIndexBuffer->Release();
+        g_RpIndexBuffer->Release();
 
-        Result = G_PipelineOuter->QueryInterface(
-            Iids::RPDraw, reinterpret_cast<void**>(&G_RpDraw));
-        if (Result < 0)
+        result = g_PipelineOuter->QueryInterface(
+            Iids::g_RPDraw, reinterpret_cast<void**>(&g_RpDraw));
+        if (result < 0)
         {
-            FdumpAlchemyError(0x9B, kMsgAcquireDraw);
+            FdumpAlchemyError(0x9B, g_MsgAcquireDraw);
             return GR_GENERIC;
         }
-        G_RpDraw->Release();
+        g_RpDraw->Release();
         return GR_OK;
     }
 
-    void FAlchemy::BindInitFxNode()
+    void CAlchemy::BindInitFXNode()
     {
-        if (InitNode_ != nullptr)
+        if (m_InitNode != nullptr)
         {
-            InitNode_->Release();
-            InitNode_ = nullptr;
+            m_InitNode->Release();
+            m_InitNode = nullptr;
         }
-        AGGDESC Desc;
-        Desc.size = 8;
-        Desc.interface_name = kFxNodeFactory;
-        DACOM_Acquire()->CreateInstance(&Desc, reinterpret_cast<void**>(&InitNode_));
+        Aggdesc desc;
+        desc.size = 8;
+        desc.interfaceName = g_FXNodeFactory;
+        DACOM_Acquire()->CreateInstance(&desc, reinterpret_cast<void**>(&m_InitNode));
         // 0x7F7FFFFF (FLT_MAX), pushed at 0x0620156b.
-        AsFxNode(InitNode_)->SetNodeDuration(BitCast<float>(0x7F7FFFFFu));
-        if (G_RootNode == nullptr)
+        AsFXNode(m_InitNode)->SetNodeDuration(BitCast<float>(0x7F7FFFFFu));
+        if (g_RootNode == nullptr)
         {
-            G_RootNode = InitNode_;
-            AsFxNode(InitNode_)->SetParent(nullptr);
-            AsFxNode(InitNode_)->SetPrevSibling(nullptr);
-            AsFxNode(InitNode_)->SetNextSibling(nullptr);
+            g_RootNode = m_InitNode;
+            AsFXNode(m_InitNode)->SetParent(nullptr);
+            AsFXNode(m_InitNode)->SetPrevSibling(nullptr);
+            AsFXNode(m_InitNode)->SetNextSibling(nullptr);
             return;
         }
-        // FUN_062013f0: under an existing root, InitNode_ is appended as the root's
+        // FUN_062013f0: under an existing root, m_InitNode is appended as the root's
         // last child directly -- no sort-key ordering (unlike LinkNodeTree /
         // FUN_06201e00) and no AddRef.
-        AsFxNode(InitNode_)->SetParent(G_RootNode);
-        if (AsFxNode(G_RootNode)->GetFirstChild() == nullptr)
+        AsFXNode(m_InitNode)->SetParent(g_RootNode);
+        if (AsFXNode(g_RootNode)->GetFirstChild() == nullptr)
         {
-            AsFxNode(G_RootNode)->SetFirstChild(InitNode_);
+            AsFXNode(g_RootNode)->SetFirstChild(m_InitNode);
             return;
         }
-        IDAComponent* Last = AsFxNode(G_RootNode)->GetFirstChild();
-        while (AsFxNode(Last)->GetNextSibling() != nullptr)
+        IDAComponent* last = AsFXNode(g_RootNode)->GetFirstChild();
+        while (AsFXNode(last)->GetNextSibling() != nullptr)
         {
-            Last = AsFxNode(Last)->GetNextSibling();
+            last = AsFXNode(last)->GetNextSibling();
         }
-        AsFxNode(Last)->SetNextSibling(InitNode_);
-        AsFxNode(InitNode_)->SetPrevSibling(Last);
-        AsFxNode(InitNode_)->SetNextSibling(nullptr);
+        AsFXNode(last)->SetNextSibling(m_InitNode);
+        AsFXNode(m_InitNode)->SetPrevSibling(last);
+        AsFXNode(m_InitNode)->SetNextSibling(nullptr);
     }
 
-    IDAComponent* FAlchemy::FindNodeEntry(unsigned long Hash)
+    IDAComponent* CAlchemy::FindNodeEntry(unsigned long hash)
     {
-        return NodeRegistry_.Find(Hash);
+        return m_NodeRegistry.Find(hash);
     }
 
     // Shared unsigned-key ownership map and borrowed prototype sibling list.
-    GENRESULT FAlchemy::InsertNodeByName(const char* Name, IDAComponent* Node,
-                                             unsigned long* OutHash)
+    Genresult CAlchemy::InsertNodeByName(const char* name, IDAComponent* node,
+                                             unsigned long* outHash)
     {
-        return NodeRegistry_.Insert(this, Name, Node, OutHash);
+        return m_NodeRegistry.Insert(this, name, node, outHash);
     }
 
-    void FAlchemy::ClearNodeList()
+    void CAlchemy::ClearNodeList()
     {
-        NodeRegistry_.Clear();
+        m_NodeRegistry.Clear();
     }
 
-    void FAlchemy::SubmitNodeChain(IDAComponent* Node)
+    void CAlchemy::SubmitNodeChain(IDAComponent* node)
     {
         // FUN_06202070: depth-first over a sibling chain, children before the node.
         // The next sibling is cached first because detaching unlinks the node.
-        while (Node != nullptr)
+        while (node != nullptr)
         {
-            IDAComponent* Next = CallGetNextSibling(Node); // GetNextSibling
-            IDAComponent* Child = CallGetFirstChild(Node); // GetFirstChild
-            if (Child != nullptr)
-                SubmitNodeChain(Child);
-            unsigned long Flag = 0;
-            AsFxNode(Node)->GetNodeFlags(&Flag);
-            Flag |= kNodeFlagDead;
-            AsFxNode(Node)->SetNodeFlags(Flag);
-            if (G_UpdateCallback != nullptr)
-                G_UpdateCallback(0, Node, 0);
-            DetachNode(Node);
-            Node = Next;
+            IDAComponent* next = CallGetNextSibling(node); // GetNextSibling
+            IDAComponent* child = CallGetFirstChild(node); // GetFirstChild
+            if (child != nullptr)
+                SubmitNodeChain(child);
+            unsigned long flag = 0;
+            AsFXNode(node)->GetNodeFlags(&flag);
+            flag |= NODE_FLAG_DEAD;
+            AsFXNode(node)->SetNodeFlags(flag);
+            if (g_UpdateCallback != nullptr)
+                g_UpdateCallback(0, node, 0);
+            DetachNode(node);
+            node = next;
         }
     }
 

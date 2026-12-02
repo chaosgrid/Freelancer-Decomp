@@ -5,9 +5,9 @@
 
 #include "NeuroNet/Dialogs/nn_confirm.h"
 
-#include "Common/Fonts/font_string.h"        // FFontString (+0x28 LayoutGen, +0x30 bMultiLine)
-#include "Common/Fonts/ids_strings.h"        // GetIdsStringWWithRawFallback (FUN_004347e0)
-#include "NeuroNet/nn_modal.h"           // NnFloatBits
+#include "Common/Fonts/font_string.h"        // FontString (+0x28 m_LayoutGen, +0x30 m_MultiLine)
+#include "Common/Fonts/ids_strings.h"        // GetIDsStringWWithRawFallback (FUN_004347e0)
+#include "NeuroNet/nn_modal.h"           // NNFloatBits
 #include "NeuroNet/Controls/nn_static_control.h"
 #include "NeuroNet/Controls/nn_text_control.h"
 #include "Interface/win3d.h"
@@ -23,156 +23,156 @@
 
 // Retail DAT_00671ee8 -- WINFACTORY<NN_Confirm> static (LAB_004882d0 -> FUN_00488db0; Create
 // FUN_00488e20; atexit LAB_004882f0 -> FUN_00579380).
-WINFACTORY<NnConfirm> G_NnConfirmFactory("NN_Confirm");
+CWinfactory<CNNConfirm> g_NNConfirmFactory("NN_Confirm");
 
 namespace
 {
-    char const kConfirmFrameMesh[] = "Interface\\NeuroNet\\Options\\alt-f4window.cmp"; // 005d04a8
-    char const kNnLoadSaveCpp[] = "E:\\FL\\Scratch\\Source\\Client\\nn\\NN_LoadSave.cpp"; // 005d1e40
+    char const g_ConfirmFrameMesh[] = "Interface\\NeuroNet\\Options\\alt-f4window.cmp"; // 005d04a8
+    char const g_NNLoadSaveCpp[] = "E:\\FL\\Scratch\\Source\\Client\\nn\\NN_LoadSave.cpp"; // 005d1e40
 }
 
-NnConfirm::NnConfirm()
-    : Frame(nullptr)
-    , Text(nullptr)
-    , YesBox(nullptr)
-    , NoBox(nullptr)
-    , YesText(nullptr)
-    , NoText(nullptr)
+CNNConfirm::CNNConfirm()
+    : m_Frame(nullptr)
+    , m_Text(nullptr)
+    , m_YesBox(nullptr)
+    , m_NoBox(nullptr)
+    , m_YesText(nullptr)
+    , m_NoText(nullptr)
 {
     // Inlined in FUN_00488e20; Create writes every field before anything reads it (the port
     // zeroes them above).
 }
 
-NnConfirm::~NnConfirm()
+CNNConfirm::~CNNConfirm()
 {
     // FUN_00488320. No FUN_00577c30 here -- Create pushed no input focus.
-    G_ModalCaptureCount = G_ModalCaptureCount - 1;
+    g_ModalCaptureCount = g_ModalCaptureCount - 1;
     Win3DSetKeyFocus(nullptr);
 }
 
-bool NnConfirm::Create(Win3D* NewParent, void* Data)
+bool CNNConfirm::Create(CWin3D* newParent, void* data)
 {
     // FUN_004883b0.
-    FNnConfirmPayload const* const Payload = static_cast<FNnConfirmPayload const*>(Data);
-    wchar_t const* const Question = Payload->Text;
+    NNConfirmPayload const* const payload = static_cast<NNConfirmPayload const*>(data);
+    wchar_t const* const question = payload->text;
 
     // FUN_00423b30: the frame position, component-wise sum.
-    float const Base[3] = {NnFloatBits(0xbc9374bc), 0.0f, -1.0f};
-    float const Delta[3] = {NnFloatBits(0x3ca3d70a), NnFloatBits(0x3c75c28f), 0.0f};
-    Vector const Zero = {0.0f, 0.0f, 0.0f};
+    float const base[3] = {NNFloatBits(0xbc9374bc), 0.0f, -1.0f};
+    float const delta[3] = {NNFloatBits(0x3ca3d70a), NNFloatBits(0x3c75c28f), 0.0f};
+    Vector const zero = {0.0f, 0.0f, 0.0f};
 
-    Vector const FramePosition = {Base[0] + Delta[0], Base[1] + Delta[1], Base[2] + Delta[2]};
-    Frame = CreateStaticControl("Confirm_deleteBox", kConfirmFrameMesh, &FramePosition, nullptr,
-                                &Zero, 0, 0, 0, 1, 1, 0, 1, 0, 0, 0, &Zero);
+    Vector const framePosition = {base[0] + delta[0], base[1] + delta[1], base[2] + delta[2]};
+    m_Frame = CreateStaticControl("Confirm_deleteBox", g_ConfirmFrameMesh, &framePosition, nullptr,
+                                &zero, 0, 0, 0, 1, 1, 0, 1, 0, 0, 0, &zero);
 
-    float const kRowOffsetY = NnFloatBits(0x3d4ccccd);  // DAT_005cb88c 0.05
-    float const kTextOffsetX = NnFloatBits(0x3ccccccd); // DAT_005d15b4 0.025
-    float const kYesOffsetX = NnFloatBits(0x3dae147b);  // DAT_005d1f84 0.085
-    float const kNoOffsetX = NnFloatBits(0x3e051eb8);   // DAT_005d0434 0.13
+    float const ROW_OFFSET_Y = NNFloatBits(0x3d4ccccd);  // DAT_005cb88c 0.05
+    float const TEXT_OFFSET_X = NNFloatBits(0x3ccccccd); // DAT_005d15b4 0.025
+    float const YES_OFFSET_X = NNFloatBits(0x3dae147b);  // DAT_005d1f84 0.085
+    float const NO_OFFSET_X = NNFloatBits(0x3e051eb8);   // DAT_005d0434 0.13
 
-    Vector const TextPosition = {Base[0] + kTextOffsetX, Base[1] + kRowOffsetY, Base[2]};
-    Text = CreateTextControl("Confirm_delTxt", Payload->Style, &TextPosition, nullptr,
-                             NnFloatBits(0x3ecccccd), NnFloatBits(0x3df5c28f), 1.0f, IDS_ACCEPT, 1, 0,
+    Vector const textPosition = {base[0] + TEXT_OFFSET_X, base[1] + ROW_OFFSET_Y, base[2]};
+    m_Text = CreateTextControl("Confirm_delTxt", payload->style, &textPosition, nullptr,
+                             NNFloatBits(0x3ecccccd), NNFloatBits(0x3df5c28f), 1.0f, IDS_ACCEPT, 1, 0,
                              0);
 
     // The text's Font::String goes multi-line (re-laid out) unless it already is. No null test
     // on the text.
-    FFontString* const Font = Text->GetFontString();
-    if (Font->bMultiLine != 1)
+    FontString* const font = m_Text->GetFontString();
+    if (font->m_MultiLine != 1)
     {
-        Font->bMultiLine = 1;
-        Font->LayoutGen = 0;
+        font->m_MultiLine = 1;
+        font->m_LayoutGen = 0;
     }
-    Text->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(Question), 0);
+    m_Text->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(question), 0);
 
-    Vector const ButtonExtents = {NnFloatBits(0x3db851ec), NnFloatBits(0x3cac0831), 0.0f};
-    Vector const YesPosition = {Base[0] - kYesOffsetX, Base[1] - kRowOffsetY, Base[2]};
-    YesBox = CreateWireButtonControl("Confirm_delBtnYes", nullptr, &YesPosition, &ButtonExtents, 0,
+    Vector const buttonExtents = {NNFloatBits(0x3db851ec), NNFloatBits(0x3cac0831), 0.0f};
+    Vector const yesPosition = {base[0] - YES_OFFSET_X, base[1] - ROW_OFFSET_Y, base[2]};
+    m_YesBox = CreateWireButtonControl("Confirm_delBtnYes", nullptr, &yesPosition, &buttonExtents, 0,
                                      0, 0, 0, 0);
 
-    Vector const NoPosition = {Base[0] + kNoOffsetX, Base[1] - kRowOffsetY, Base[2]};
-    NoBox = CreateWireButtonControl("Confirm_delBtnNo", nullptr, &NoPosition, &ButtonExtents, 0, 0,
+    Vector const noPosition = {base[0] + NO_OFFSET_X, base[1] - ROW_OFFSET_Y, base[2]};
+    m_NoBox = CreateWireButtonControl("Confirm_delBtnNo", nullptr, &noPosition, &buttonExtents, 0, 0,
                                     0, 0, 0);
 
     // The captions on the boxes' positions.
-    YesText = CreateTextControl("Confirm_delBtnYesText", "ButtonText", &YesPosition, nullptr,
-                                NnFloatBits(0x3e8a3d71), NnFloatBits(0x3cf5c28f), 1.0f, IDS_YES, 1,
+    m_YesText = CreateTextControl("Confirm_delBtnYesText", "ButtonText", &yesPosition, nullptr,
+                                NNFloatBits(0x3e8a3d71), NNFloatBits(0x3cf5c28f), 1.0f, IDS_YES, 1,
                                 0, 0);
-    NoText = CreateTextControl("Confirm_delBtnNoText", "ButtonText", &NoPosition, nullptr,
-                               NnFloatBits(0x3e8a3d71), NnFloatBits(0x3cf5c28f), 1.0f, IDS_NO, 1, 0,
+    m_NoText = CreateTextControl("Confirm_delBtnNoText", "ButtonText", &noPosition, nullptr,
+                               NNFloatBits(0x3e8a3d71), NNFloatBits(0x3cf5c28f), 1.0f, IDS_NO, 1, 0,
                                0);
 
-    DrawLayer = 0x6e;
-    DrawSubLayer = 7;
+    m_DrawLayer = 0x6e;
+    m_DrawSubLayer = 7;
     RegisterEvent(USER_YES);
     RegisterEvent(USER_NO);
     RegisterEvent(USER_CANCEL);
     RegisterEvent(USER_ENTER);
     Win3DSetKeyFocus(this);                        // FUN_0059d8c0
-    G_ModalCaptureCount = G_ModalCaptureCount + 1; // DAT_0067dccc
+    g_ModalCaptureCount = g_ModalCaptureCount + 1; // DAT_0067dccc
 
-    return Win3D::Create(NewParent, Data); // FUN_004b5060
+    return CWin3D::Create(newParent, data); // FUN_004b5060
 }
 
-void NnConfirm::Answer(unsigned bYes)
+void CNNConfirm::Answer(unsigned yes)
 {
-    if (Parent != nullptr)
-        Parent->ProcessMessage(kWinMsgConfirmAnswer, bYes, 0);
+    if (parent != nullptr)
+        parent->ProcessMessage(WIN_MSG_CONFIRM_ANSWER, yes, 0);
     ReleaseMouse();
-    Win3D* Child = ChildHead;
-    while (Child != nullptr)
+    CWin3D* child = childHead;
+    while (child != nullptr)
     {
-        Win3D* const Next = Child->NextSibling;
-        Win3DDeleteTree(Child);
-        Child = Next;
+        CWin3D* const next = child->nextSibling;
+        Win3DDeleteTree(child);
+        child = next;
     }
     Destroy();
     delete this;
 }
 
-void NnConfirm::Draw()
+void CNNConfirm::Draw()
 {
     // FUN_00488960.
     Win3DFlushBeforeOverlayDraw(); // FUN_0045a9f0
-    WinControl::Draw();            // FUN_005a0760
+    CWinControl::Draw();            // FUN_005a0760
 }
 
-bool NnConfirm::ProcessMessage(unsigned Msg, unsigned A, unsigned B)
+bool CNNConfirm::ProcessMessage(unsigned msg, unsigned a, unsigned b)
 {
     // LAB_004887d0: 0xf003 / 0xf004 go on to slot 42 with A and B; always false.
-    if (Msg == kWinMsgEscape || Msg == kWinMsgEnter)
-        SetProperty((int)Msg, A, B);
+    if (msg == WIN_MSG_ESCAPE || msg == WIN_MSG_ENTER)
+        SetProperty((int)msg, a, b);
     return false;
 }
 
-intptr_t NnConfirm::SetProperty(int Msg, uintptr_t A, uintptr_t B)
+intptr_t CNNConfirm::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
     // LAB_00488800. Every path returns 0; nothing reaches WinControl's switch.
-    (void)B;
-    if (Msg == kWinNotifyClick)
+    (void)b;
+    if (msg == WIN_NOTIFY_CLICK)
     {
-        if (A == reinterpret_cast<uintptr_t>(YesBox))
+        if (a == reinterpret_cast<uintptr_t>(m_YesBox))
         {
             Answer(1);
             return 0;
         }
-        if (A == reinterpret_cast<uintptr_t>(NoBox))
+        if (a == reinterpret_cast<uintptr_t>(m_NoBox))
         {
             Answer(0);
             return 0;
         }
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: %s", kNnLoadSaveCpp, 0x5af,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_NNLoadSaveCpp, 0x5af,
               "Invalid button in confirmation dialog\n");
         return 0;
     }
-    if (Msg == kWinPropPlaceAtOffset)
+    if (msg == WIN_PROP_PLACE_AT_OFFSET)
     {
-        float const* const Offset3 = reinterpret_cast<float const*>(A);
-        SetOffset(Offset3[0], Offset3[1], Offset3[2]);
-        SetPosition(&Position);
+        float const* const offset3 = reinterpret_cast<float const*>(a);
+        SetOffset(offset3[0], offset3[1], offset3[2]);
+        SetPosition(&position);
         return 0;
     }
-    if (Msg == kWinMsgEscape)
+    if (msg == WIN_MSG_ESCAPE)
     {
         // The Event::Handler face's slot 0 with 0xf -- "no".
         OnEvent(0xf);
@@ -181,10 +181,10 @@ intptr_t NnConfirm::SetProperty(int Msg, uintptr_t A, uintptr_t B)
     return 0;
 }
 
-bool NnConfirm::OnEvent(unsigned MsgId)
+bool CNNConfirm::OnEvent(unsigned msgID)
 {
     // LAB_00488700.
-    switch (MsgId)
+    switch (msgID)
     {
     case USER_CANCEL:
     case USER_NO:
@@ -202,46 +202,46 @@ bool NnConfirm::OnEvent(unsigned MsgId)
 namespace
 {
     // The tail FUN_004889e0 and FUN_00488a80 share.
-    Win3D* RaiseConfirm(Win3D* Parent, FNnConfirmPayload* Payload)
+    CWin3D* RaiseConfirm(CWin3D* parent, NNConfirmPayload* payload)
     {
         if (Win3DFindByClassName("NN_Confirm") != nullptr) // FUN_0059d9c0
             return nullptr;
-        Win3D* const Created = WinFactoryCreate("NN_Confirm", "NN_Confirm", Parent, Payload);
-        if (Created == nullptr)
+        CWin3D* const created = WinFactoryCreate("NN_Confirm", "NN_Confirm", parent, payload);
+        if (created == nullptr)
             return nullptr;
-        NnConfirm* const Dialog = static_cast<NnConfirm*>(Created);
-        Vector const Zero = {0.0f, 0.0f, 0.0f};
-        Dialog->SetProperty(kWinPropPlaceAtOffset, reinterpret_cast<uintptr_t>(&Zero), 0);
-        Dialog->CaptureMouse(); // slot 32
-        return Created;
+        CNNConfirm* const dialog = static_cast<CNNConfirm*>(created);
+        Vector const zero = {0.0f, 0.0f, 0.0f};
+        dialog->SetProperty(WIN_PROP_PLACE_AT_OFFSET, reinterpret_cast<uintptr_t>(&zero), 0);
+        dialog->CaptureMouse(); // slot 32
+        return created;
     }
 }
 
-Win3D* NnConfirmOpen(Win3D* Parent, wchar_t const* Text, char const* Style)
+CWin3D* NNConfirmOpen(CWin3D* parent, wchar_t const* text, char const* style)
 {
     // FUN_004889e0.
-    FNnConfirmPayload Payload;
-    Payload.Text = Text;
-    Payload.Style = Style;
-    if (Style == nullptr)
-        Payload.Style = "ConfirmText"; // 005d2254
-    return RaiseConfirm(Parent, &Payload);
+    NNConfirmPayload payload;
+    payload.text = text;
+    payload.style = style;
+    if (style == nullptr)
+        payload.style = "ConfirmText"; // 005d2254
+    return RaiseConfirm(parent, &payload);
 }
 
-void NnConfirmOpenFormatted(Win3D* Parent, wchar_t const* Name, char const* Style)
+void NNConfirmOpenFormatted(CWin3D* parent, wchar_t const* name, char const* style)
 {
     // FUN_00488a80.
-    wchar_t Format[0x400];
-    wchar_t Formatted[0x400];
-    GetIdsStringWWithRawFallback(IDS_CONFIRM_DELETE_FORMAT, Format, 0x400); // FUN_004347e0
-    swprintf(Formatted, 0x400, Format, Name);
+    wchar_t format[0x400];
+    wchar_t formatted[0x400];
+    GetIDsStringWWithRawFallback(IDS_CONFIRM_DELETE_FORMAT, format, 0x400); // FUN_004347e0
+    swprintf(formatted, 0x400, format, name);
 
     // A null Style becomes "ConfirmPlayerText" (DAT_00611aec); retail's following
     // "null -> ConfirmText" test can no longer hold.
-    FNnConfirmPayload Payload;
-    Payload.Text = Formatted;
-    Payload.Style = Style;
-    if (Payload.Style == nullptr)
-        Payload.Style = "ConfirmPlayerText";
-    RaiseConfirm(Parent, &Payload);
+    NNConfirmPayload payload;
+    payload.text = formatted;
+    payload.style = style;
+    if (payload.style == nullptr)
+        payload.style = "ConfirmPlayerText";
+    RaiseConfirm(parent, &payload);
 }

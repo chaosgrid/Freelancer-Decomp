@@ -12,16 +12,16 @@
 
 // nav_map_teleport -- what NeuroNetNavMap's show handler stores to bDebugTeleportMode (+0x818),
 // where retail stores 0 (0x00494627).
-extern unsigned char G_bDevNavMapTeleport;
+extern unsigned char g_DevNavMapTeleport;
 
 // nav_map_zone_outlines -- what the NeuroNetNavMap constructor stores to bDrawZoneOutlines
 // (+0x898), where retail stores 0 (0x0048e337).
-extern unsigned char G_bDevNavMapZoneOutlines;
+extern unsigned char g_DevNavMapZoneOutlines;
 
 // Reads [Developer] of IniPath: nav_map_teleport and nav_map_zone_outlines into the two bytes
-// above, run_when_inactive into g_display.present_when_inactive, menu_layout_frames into
-// G_bUiPageLayoutFrames (DAT_0067dbc4), and every `option = <name>, <value>` into the value of
-// the option table rows of that name (g_display.options). WinMain calls it once, after
+// above, run_when_inactive into g_Display.m_PresentWhenInactive, menu_layout_frames into
+// g_UIPageLayoutFrames (DAT_0067dbc4), and every `option = <name>, <value>` into the value of
+// the option table rows of that name (g_Display.options). WinMain calls it once, after
 // LoadStartupConfig has scattered the option defaults and the spew log is open, before anything
 // reads an option and before the window exists.
-void LoadDeveloperSwitches(const char* IniPath);
+void LoadDeveloperSwitches(const char* iniPath);

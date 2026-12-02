@@ -25,178 +25,178 @@
 
 namespace
 {
-char const kFontCpp[] = "E:\\FL\\Scratch\\Source\\Client\\cmn\\Font.cpp";
+char const g_FontCpp[] = "E:\\FL\\Scratch\\Source\\Client\\cmn\\Font.cpp";
 
 // .rdata:005c8d38 -- the calibration pangram every autoscale search measures.
-wchar_t const kPangram[] = L"In the beginning the Earth was without form and void.";
+wchar_t const g_Pangram[] = L"In the beginning the Earth was without form and void.";
 
 // .rdata:005c8d30 -- the reference width factor (1/800) of the A-variant target.
-float const kPangramWidthScale = 0.00125f;
+float const PANGRAM_WIDTH_SCALE = 0.00125f;
 
 // DAT_0061651c / DAT_00616520 -- the font list (std::list<FontImp>, node 0x178 = links + 0x170).
 // Built by the XC thunk LAB_004163e0 (head node, size 0), torn down by its atexit thunk
 // LAB_00416420, which runs FUN_00416490 on every node left.
-std::list<FontImp> G_FontList;
+std::list<CFontImp> g_FontList;
 
 // DAT_006105b4 -- "measure the whole string in one call" (PE init 1). The first MeasureString
 // settles it from the OS version: set when dwMajorVersion > 4, cleared when GetVersionExA fails.
-bool G_bFontWholeStringExtent = true;
+bool g_FontWholeStringExtent = true;
 // DAT_0061669b -- once-guard of that probe (BSS 0), set before GetVersionExA is called.
-bool G_bFontOsVersionProbed = false;
+bool g_FontOsVersionProbed = false;
 
 // FUN_004183c0 (cdecl, varargs): TString<64>::format -- vsprintf into a 0x40-byte stack buffer,
 // then the TString<64> assignment (strlen clamped to 0x3f, copy, terminator, length).
-void FontIdFormat(TString<64>* Dst, char const* Fmt, ...)
+void FontIDFormat(FixedString<64>* dst, char const* fmt, ...)
 {
-    char Buffer[0x40];
-    va_list Args;
-    va_start(Args, Fmt);
+    char buffer[0x40];
+    va_list args;
+    va_start(args, fmt);
 #pragma warning(push)
 #pragma warning(disable : 4996) // vsprintf is deprecated; retail calls it here.
-    vsprintf(Buffer, Fmt, Args);
+    vsprintf(buffer, fmt, args);
 #pragma warning(pop)
-    va_end(Args);
-    *Dst = Buffer;
+    va_end(args);
+    *dst = buffer;
 }
 } // namespace
 
-FontImp::FontImp()
-    : FixedHeight(0.0f)
-    , InitLineHeight(0)
-    , Dc(nullptr)
-    , Font(nullptr)
-    , RealizedHeight(0)
-    , LayoutGeneration(0)
+CFontImp::CFontImp()
+    : m_FixedHeight(0.0f)
+    , m_InitLineHeight(0)
+    , m_Dc(nullptr)
+    , m_Font(nullptr)
+    , m_RealizedHeight(0)
+    , m_LayoutGeneration(0)
 {
     // FUN_00417d50 (IFont vtable 005c8e1c, FontImp vtable 005c8dec).
-    Name.Length = 0;
-    Name.Data[0] = '\0';
-    Id.Length = 0;
-    Id.Data[0] = '\0';
-    Face.Length = 0;
-    Face.Data[0] = '\0';
+    m_Name.length = 0;
+    m_Name.data[0] = '\0';
+    m_ID.length = 0;
+    m_ID.data[0] = '\0';
+    m_Face.length = 0;
+    m_Face.data[0] = '\0';
 }
 
-FontImp::~FontImp()
+CFontImp::~CFontImp()
 {
     // FUN_00416490: the handles are only forgotten -- no DeleteObject / DeleteDC.
-    if (Font != nullptr)
+    if (m_Font != nullptr)
     {
-        Font = nullptr;
+        m_Font = nullptr;
     }
-    if (Dc != nullptr)
+    if (m_Dc != nullptr)
     {
-        Dc = nullptr;
+        m_Dc = nullptr;
     }
-    LayoutGeneration = 0;
+    m_LayoutGeneration = 0;
 }
 
-void FontImp::SetName(char const* Nickname)
+void CFontImp::SetName(char const* nickname)
 {
     // FUN_00417ca0
-    if (Id.Length == 0)
+    if (m_ID.length == 0)
     {
-        Id = Nickname;
+        m_ID = nickname;
     }
-    Name = Nickname;
+    m_Name = nickname;
 }
 
-bool FontImp::Realize(int Height)
+bool CFontImp::Realize(int height)
 {
     // FUN_00415ea0
-    if (Font != nullptr)
+    if (m_Font != nullptr)
     {
-        if (RealizedHeight == Height || Height == Metrics.tmHeight)
+        if (m_RealizedHeight == height || height == m_Metrics.tmHeight)
         {
             return true;
         }
-        DeleteObject(Font);
-        Font = nullptr;
+        DeleteObject(m_Font);
+        m_Font = nullptr;
     }
-    LogFont.lfHeight = Height;
-    Font = CreateFontIndirectA(&LogFont);
-    if (Font == nullptr)
+    m_LogFont.lfHeight = height;
+    m_Font = CreateFontIndirectA(&m_LogFont);
+    if (m_Font == nullptr)
     {
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: failed to create font %s height=%d\n", kFontCpp, 0x9ae,
-              Name.Data, Height);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: failed to create font %s height=%d\n", g_FontCpp, 0x9ae,
+              m_Name.data, height);
         return false;
     }
-    RealizedHeight = Height;
-    SelectObject(Dc, Font);
-    GetTextMetricsA(Dc, &Metrics);
-    LayoutGeneration = G_FontLayoutGeneration;
+    m_RealizedHeight = height;
+    SelectObject(m_Dc, m_Font);
+    GetTextMetricsA(m_Dc, &m_Metrics);
+    m_LayoutGeneration = g_FontLayoutGeneration;
     return true;
 }
 
-double FontImp::MeasurePangramRatio(int Height, int Width)
+double CFontImp::MeasurePangramRatio(int height, int width)
 {
     // FUN_00415e40. The measured width is read unsigned.
-    Realize(Height);
-    int Extent[2];
-    MeasureString(Extent, kPangram, -1);
-    return (double)(unsigned)Extent[0] / (double)Width;
+    Realize(height);
+    int extent[2];
+    MeasureString(extent, g_Pangram, -1);
+    return (double)(unsigned)extent[0] / (double)width;
 }
 
-int FontImp::SearchScaleDelta(float Fixed, int ScreenW, int ScreenH, float Target)
+int CFontImp::SearchScaleDelta(float fixed, int screenW, int screenH, float target)
 {
     // FUN_00416f50
-    int const StartHeight = (int)(
-        std::floor((double)ScreenH * (double)Fixed + 0.5));
-    int Delta = 0;
-    Realize(StartHeight);
-    int Extent[2];
-    MeasureString(Extent, kPangram, -1);
+    int const startHeight = (int)(
+        std::floor((double)screenH * (double)fixed + 0.5));
+    int delta = 0;
+    Realize(startHeight);
+    int extent[2];
+    MeasureString(extent, g_Pangram, -1);
     // The width becomes a float once, every ratio divides by it.
-    float const WidthF = (float)ScreenW;
-    double Ratio = (double)(unsigned)Extent[0] / WidthF;
+    float const widthF = (float)screenW;
+    double ratio = (double)(unsigned)extent[0] / widthF;
     // NaN takes 1.
-    int Step = -1;
-    if (!(Ratio > Target))
+    int step = -1;
+    if (!(ratio > target))
     {
-        Step = 1;
+        step = 1;
     }
     // DAT_005c75f8 (double 0.001).
-    if (!(std::fabs(Ratio - Target) > 0.001))
-        return Delta;
+    if (!(std::fabs(ratio - target) > 0.001))
+        return delta;
 
     for (;;)
     {
         // Compared unsigned.
-        if ((unsigned)GetLineHeight() > (unsigned)(StartHeight + Delta))
+        if ((unsigned)GetLineHeight() > (unsigned)(startHeight + delta))
         {
             break;
         }
-        Realize(StartHeight + Step + Delta);
-        MeasureString(Extent, kPangram, -1);
-        Ratio = (double)(unsigned)Extent[0] / WidthF;
-        if (Step > 0)
+        Realize(startHeight + step + delta);
+        MeasureString(extent, g_Pangram, -1);
+        ratio = (double)(unsigned)extent[0] / widthF;
+        if (step > 0)
         {
             // Growing -- stop before taking a step that overshoots.
-            if (Ratio > Target)
+            if (ratio > target)
             {
                 break;
             }
-            Delta += Step;
+            delta += step;
         }
         else
         {
             // Shrinking -- take the step, then stop at or below the target or height 4.
-            Delta += Step;
-            if (Ratio <= Target)
+            delta += step;
+            if (ratio <= target)
             {
                 break;
             }
-            if (StartHeight + Delta <= 4)
+            if (startHeight + delta <= 4)
             {
                 break;
             }
         }
-        if (!(std::fabs(Ratio - Target) > 0.001))
+        if (!(std::fabs(ratio - target) > 0.001))
         {
             break;
         }
     }
-    return Delta;
+    return delta;
 }
 
 namespace
@@ -212,426 +212,426 @@ namespace
     }
 }
 
-int FontImp::ComputeScaleDelta()
+int CFontImp::ComputeScaleDelta()
 {
     // FUN_00416110
-    if (FixedHeight == 0.0f)
+    if (m_FixedHeight == 0.0f)
     {
         return 0;
     }
     // Cached per surface width DAT_00610850.
-    int const SurfaceWidth = FontSurfaceWidth();
-    std::map<int, int>::iterator const Hit = ScaleDeltaByWidth.find(SurfaceWidth);
-    if (Hit != ScaleDeltaByWidth.end())
+    int const surfaceWidth = FontSurfaceWidth();
+    std::map<int, int>::iterator const hit = m_ScaleDeltaByWidth.find(surfaceWidth);
+    if (hit != m_ScaleDeltaByWidth.end())
     {
-        return Hit->second;
+        return hit->second;
     }
-    bool const bHadFont = Font != nullptr;
-    int const OldHeight = RealizedHeight;
+    bool const hadFont = m_Font != nullptr;
+    int const oldHeight = m_RealizedHeight;
     // DAT_005c8da4 = 600.
-    Realize((int)std::floor((double)FixedHeight * 600.0 + 0.5));
-    int Extent[2];
-    MeasureString(Extent, kPangram, -1);
-    float const Target = (float)((double)(unsigned)Extent[0] *
-                                            (double)kPangramWidthScale);
+    Realize((int)std::floor((double)m_FixedHeight * 600.0 + 0.5));
+    int extent[2];
+    MeasureString(extent, g_Pangram, -1);
+    float const target = (float)((double)(unsigned)extent[0] *
+                                            (double)PANGRAM_WIDTH_SCALE);
     // FUN_00416f50's body inlined.
-    int const Delta = SearchScaleDelta(FixedHeight, SurfaceWidth,
-                                       (int)G_RenderSurfaceHeight, Target);
-    ScaleDeltaByWidth[SurfaceWidth] = Delta;
-    if (bHadFont)
+    int const delta = SearchScaleDelta(m_FixedHeight, surfaceWidth,
+                                       (int)g_RenderSurfaceHeight, target);
+    m_ScaleDeltaByWidth[surfaceWidth] = delta;
+    if (hadFont)
     {
-        Realize(OldHeight);
+        Realize(oldHeight);
     }
-    return Delta;
+    return delta;
 }
 
-int FontImp::ComputeScaleDeltaByRatio()
+int CFontImp::ComputeScaleDeltaByRatio()
 {
     // The prelude body of LAB_00416dc0, LAB_004170e0 and LAB_004172b0.
-    if (FixedHeight == 0.0f)
+    if (m_FixedHeight == 0.0f)
     {
         return 0;
     }
-    int const SurfaceWidth = FontSurfaceWidth();
-    std::map<int, int>::iterator const Hit = ScaleDeltaByWidth.find(SurfaceWidth);
-    if (Hit != ScaleDeltaByWidth.end())
+    int const surfaceWidth = FontSurfaceWidth();
+    std::map<int, int>::iterator const hit = m_ScaleDeltaByWidth.find(surfaceWidth);
+    if (hit != m_ScaleDeltaByWidth.end())
     {
-        return Hit->second;
+        return hit->second;
     }
-    bool const bHadFont = Font != nullptr;
-    int const OldHeight = RealizedHeight;
-    float const Target = (float)MeasurePangramRatio(
-        (int)std::floor((double)FixedHeight * 600.0 + 0.5), 0x320);
-    int const Delta = SearchScaleDelta(FixedHeight, SurfaceWidth,
-                                       (int)G_RenderSurfaceHeight, Target);
-    ScaleDeltaByWidth[SurfaceWidth] = Delta;
-    if (bHadFont)
+    bool const hadFont = m_Font != nullptr;
+    int const oldHeight = m_RealizedHeight;
+    float const target = (float)MeasurePangramRatio(
+        (int)std::floor((double)m_FixedHeight * 600.0 + 0.5), 0x320);
+    int const delta = SearchScaleDelta(m_FixedHeight, surfaceWidth,
+                                       (int)g_RenderSurfaceHeight, target);
+    m_ScaleDeltaByWidth[surfaceWidth] = delta;
+    if (hadFont)
     {
-        Realize(OldHeight);
+        Realize(oldHeight);
     }
-    return Delta;
+    return delta;
 }
 
-void FontImp::RefreshScale(bool bRatioTarget)
+void CFontImp::RefreshScale(bool ratioTarget)
 {
     // The prelude of every face slot (e.g. LAB_00416570).
-    if (LayoutGeneration == G_FontLayoutGeneration)
+    if (m_LayoutGeneration == g_FontLayoutGeneration)
     {
         return;
     }
-    LayoutGeneration = G_FontLayoutGeneration;
-    float const Base = (float)((double)GetFixedHeight() *
-                                          (double)(int)G_RenderSurfaceHeight);
-    int const Delta = bRatioTarget ? ComputeScaleDeltaByRatio() : ComputeScaleDelta();
+    m_LayoutGeneration = g_FontLayoutGeneration;
+    float const base = (float)((double)GetFixedHeight() *
+                                          (double)(int)g_RenderSurfaceHeight);
+    int const delta = ratioTarget ? ComputeScaleDeltaByRatio() : ComputeScaleDelta();
     Realize((int)(
-        std::floor((double)Delta + (double)Base + 0.5)));
+        std::floor((double)delta + (double)base + 0.5)));
 }
 
-bool FontImp::Init(FFontDesc const& Desc)
+bool CFontImp::Init(FontDesc const& desc)
 {
     // FUN_00415a80
     // The previous handles are only forgotten.
-    if (Font != nullptr)
+    if (m_Font != nullptr)
     {
-        Font = nullptr;
+        m_Font = nullptr;
     }
-    if (Dc != nullptr)
+    if (m_Dc != nullptr)
     {
-        Dc = nullptr;
+        m_Dc = nullptr;
     }
-    LayoutGeneration = 0;
+    m_LayoutGeneration = 0;
     // Retail bug kept: the format has %d but no argument is pushed, so it reads the next stack
     // slot (the caller's saved EDI).
-    FontIdFormat(&Id, "%s,%d", Desc.Face);
-    Face = Desc.Face;
-    memset(&LogFont, 0, sizeof(LogFont));
-    LogFont.lfWidth = 0;
-    LogFont.lfEscapement = 0;
-    LogFont.lfOrientation = 0;
-    LogFont.lfWeight = Desc.bBold ? 700 : 400;
-    LogFont.lfCharSet = 1;                     // DEFAULT_CHARSET
-    LogFont.lfOutPrecision = 4;                // OUT_TT_PRECIS
-    LogFont.lfClipPrecision = 0;
-    LogFont.lfQuality = 4;                     // ANTIALIASED_QUALITY
-    LogFont.lfPitchAndFamily = 0;
-    strncpy(LogFont.lfFaceName, Face.Data, 0x1f);
-    LogFont.lfFaceName[0x1f] = '\0';
-    LogFont.lfItalic = Desc.bItalic ? 1 : 0;
-    LogFont.lfUnderline = Desc.bUnderline ? 1 : 0;
-    LogFont.lfStrikeOut = 0;
-    if (Dc == nullptr)
+    FontIDFormat(&m_ID, "%s,%d", desc.face);
+    m_Face = desc.face;
+    memset(&m_LogFont, 0, sizeof(m_LogFont));
+    m_LogFont.lfWidth = 0;
+    m_LogFont.lfEscapement = 0;
+    m_LogFont.lfOrientation = 0;
+    m_LogFont.lfWeight = desc.bold ? 700 : 400;
+    m_LogFont.lfCharSet = 1;                     // DEFAULT_CHARSET
+    m_LogFont.lfOutPrecision = 4;                // OUT_TT_PRECIS
+    m_LogFont.lfClipPrecision = 0;
+    m_LogFont.lfQuality = 4;                     // ANTIALIASED_QUALITY
+    m_LogFont.lfPitchAndFamily = 0;
+    strncpy(m_LogFont.lfFaceName, m_Face.data, 0x1f);
+    m_LogFont.lfFaceName[0x1f] = '\0';
+    m_LogFont.lfItalic = desc.italic ? 1 : 0;
+    m_LogFont.lfUnderline = desc.underline ? 1 : 0;
+    m_LogFont.lfStrikeOut = 0;
+    if (m_Dc == nullptr)
     {
-        Dc = CreateCompatibleDC(nullptr);
+        m_Dc = CreateCompatibleDC(nullptr);
     }
-    FixedHeight = Desc.FixedHeight;
+    m_FixedHeight = desc.fixedHeight;
     // The autoscale prelude inlined (the generation is 0 here and DAT_006105b0 never is, so it
     // always runs).
     RefreshScale(false);
-    InitLineHeight = Metrics.tmHeight;
+    m_InitLineHeight = m_Metrics.tmHeight;
     return true;
 }
 
-char const* FontImp::GetId()
+char const* CFontImp::GetID()
 {
     // LAB_00416550
-    return Id.Data;
+    return m_ID.data;
 }
 
-char const* FontImp::GetName()
+char const* CFontImp::GetName()
 {
     // LAB_00416560
-    return Name.Data;
+    return m_Name.data;
 }
 
-float FontImp::GetFixedHeight()
+float CFontImp::GetFixedHeight()
 {
     // LAB_00416ad0
-    return FixedHeight;
+    return m_FixedHeight;
 }
 
-HFONT__* FontImp::GetHFont()
+HFONT__* CFontImp::GetHFont()
 {
     // LAB_00416570
     RefreshScale(false);
-    return Font;
+    return m_Font;
 }
 
-LOGFONTA const* FontImp::GetLogFont()
+LOGFONTA const* CFontImp::GetLogFont()
 {
     // LAB_00416820
     RefreshScale(false);
-    return &LogFont;
+    return &m_LogFont;
 }
 
-float FontImp::GetGlyphAdvance(wchar_t Ch)
+float CFontImp::GetGlyphAdvance(wchar_t ch)
 {
     // LAB_00416dc0
     RefreshScale(true);
     // GetCharWidthW (FUN_005b7445) result not checked.
-    HDC const SelectedDc = Dc;
-    HGDIOBJ const Previous = SelectObject(SelectedDc, Font);
-    UINT const Glyph = (unsigned short)Ch;
-    INT Width = 0;
-    GetCharWidthW(Dc, Glyph, Glyph, &Width);
-    float const Advance = (float)Width;
-    SelectObject(SelectedDc, Previous);
-    return Advance;
+    HDC const selectedDc = m_Dc;
+    HGDIOBJ const previous = SelectObject(selectedDc, m_Font);
+    UINT const glyph = (unsigned short)ch;
+    INT width = 0;
+    GetCharWidthW(m_Dc, glyph, glyph, &width);
+    float const advance = (float)width;
+    SelectObject(selectedDc, previous);
+    return advance;
 }
 
-int FontImp::GetLineHeight()
+int CFontImp::GetLineHeight()
 {
     // LAB_00416af0
     RefreshScale(false);
-    if (Font != nullptr)
+    if (m_Font != nullptr)
     {
-        return Metrics.tmHeight;
+        return m_Metrics.tmHeight;
     }
     return GetInitLineHeight();
 }
 
-int FontImp::GetInitLineHeight()
+int CFontImp::GetInitLineHeight()
 {
     // LAB_00416ae0
-    return InitLineHeight;
+    return m_InitLineHeight;
 }
 
-void FontImp::MeasureString(int* OutWH, wchar_t const* Text, int Len)
+void CFontImp::MeasureString(int* outWH, wchar_t const* text, int len)
 {
     // LAB_00415f60 (vtable slot 8). OutWH is the SIZE the caller passes by pointer; retail
     // writes both halves on every path.
     RefreshScale(false);
 
-    int Width = 0;
-    int Height = 0;
+    int width = 0;
+    int height = 0;
     // A null string or a zero length measures as 0 x 0 without touching the DC.
-    if (Text != nullptr && Len != 0)
+    if (text != nullptr && len != 0)
     {
-        HDC const SelectedDc = Dc;
-        HGDIOBJ const Previous = SelectObject(SelectedDc, Font);
-        if (Len == -1)
+        HDC const selectedDc = m_Dc;
+        HGDIOBJ const previous = SelectObject(selectedDc, m_Font);
+        if (len == -1)
         {
-            Len = (int)wcslen(Text);
+            len = (int)wcslen(text);
         }
 
         // The one-time OS probe.
-        if (!G_bFontOsVersionProbed)
+        if (!g_FontOsVersionProbed)
         {
-            G_bFontOsVersionProbed = true;
-            OSVERSIONINFOA Version;
-            Version.dwOSVersionInfoSize = 0x94;
+            g_FontOsVersionProbed = true;
+            OSVERSIONINFOA version;
+            version.dwOSVersionInfoSize = 0x94;
 #pragma warning(push)
 #pragma warning(disable : 4996) // GetVersionExA is deprecated; retail calls it here.
-            BOOL const bVersion = GetVersionExA(&Version);
+            BOOL const versionFlag = GetVersionExA(&version);
 #pragma warning(pop)
-            if (bVersion)
+            if (versionFlag)
             {
-                G_bFontWholeStringExtent = Version.dwMajorVersion > 4;
+                g_FontWholeStringExtent = version.dwMajorVersion > 4;
             }
             else
             {
-                G_bFontWholeStringExtent = false;
+                g_FontWholeStringExtent = false;
             }
         }
 
-        SIZE Extent;
-        BOOL bOk = FALSE;
-        if (G_bFontWholeStringExtent)
+        SIZE extent;
+        BOOL ok = FALSE;
+        if (g_FontWholeStringExtent)
         {
             // FUN_005b746a, the delay-load stub of gdi32!GetTextExtentPointW.
-            bOk = GetTextExtentPointW(SelectedDc, Text, Len, &Extent);
+            ok = GetTextExtentPointW(selectedDc, text, len, &extent);
         }
         else
         {
             // Per-glyph sum through FUN_005b7445 (gdi32!GetCharWidthW). The count is compared
             // unsigned, and the first failing glyph zeroes the result.
-            Extent.cx = 0;
-            Extent.cy = Metrics.tmHeight;
-            unsigned const Count = (unsigned)Len;
-            for (unsigned Index = 0; Index < Count; ++Index)
+            extent.cx = 0;
+            extent.cy = m_Metrics.tmHeight;
+            unsigned const count = (unsigned)len;
+            for (unsigned index = 0; index < count; ++index)
             {
-                UINT const Glyph = (unsigned short)Text[Index];
-                INT GlyphWidth = 0;
-                bOk = GetCharWidthW(SelectedDc, Glyph, Glyph, &GlyphWidth);
-                if (!bOk)
+                UINT const glyph = (unsigned short)text[index];
+                INT glyphWidth = 0;
+                ok = GetCharWidthW(selectedDc, glyph, glyph, &glyphWidth);
+                if (!ok)
                 {
                     break;
                 }
-                Extent.cx += GlyphWidth;
+                extent.cx += glyphWidth;
             }
         }
 
         // Any failure (or an empty loop) reports 0 x 0.
-        if (bOk)
+        if (ok)
         {
-            Width = Extent.cx;
-            Height = Extent.cy;
+            width = extent.cx;
+            height = extent.cy;
         }
-        SelectObject(SelectedDc, Previous);
+        SelectObject(selectedDc, previous);
     }
-    OutWH[0] = Width;
-    OutWH[1] = Height;
+    outWH[0] = width;
+    outWH[1] = height;
 }
 
-int FontImp::ProbeString(int MaxWidth, wchar_t const* Text, int Len)
+int CFontImp::ProbeString(int maxWidth, wchar_t const* text, int len)
 {
     // LAB_004172b0 (vtable slot 9, RET 0xc).
     RefreshScale(true);
-    int Count = 0;
-    unsigned Sum = 0;
-    unsigned Index = 0;
-    if (Len == -1)
+    int count = 0;
+    unsigned sum = 0;
+    unsigned index = 0;
+    if (len == -1)
     {
-        Len = (int)wcslen(Text);
+        len = (int)wcslen(text);
     }
-    HDC const SelectedDc = Dc;
-    HGDIOBJ const Previous = SelectObject(SelectedDc, Font);
+    HDC const selectedDc = m_Dc;
+    HGDIOBJ const previous = SelectObject(selectedDc, m_Font);
     // Stop once the sum reaches MaxWidth or the next character would pass it; both compares
     // are unsigned.
-    unsigned const Limit = (unsigned)MaxWidth;
-    if ((unsigned)Len > 0)
+    unsigned const limit = (unsigned)maxWidth;
+    if ((unsigned)len > 0)
     {
         do
         {
-            if (Sum >= Limit)
+            if (sum >= limit)
             {
                 break;
             }
-            UINT const Glyph = (unsigned short)Text[Index];
-            INT Width = 0;
-            GetCharWidthW(Dc, Glyph, Glyph, &Width);
-            unsigned const Next = (unsigned)Width + Sum;
-            if (Next > Limit)
+            UINT const glyph = (unsigned short)text[index];
+            INT width = 0;
+            GetCharWidthW(m_Dc, glyph, glyph, &width);
+            unsigned const next = (unsigned)width + sum;
+            if (next > limit)
             {
                 break;
             }
-            ++Count;
-            Sum = Next;
-            ++Index;
-        } while (Index < (unsigned)Len);
+            ++count;
+            sum = next;
+            ++index;
+        } while (index < (unsigned)len);
     }
-    SelectObject(SelectedDc, Previous);
-    return Count;
+    SelectObject(selectedDc, previous);
+    return count;
 }
 
-int FontImp::GetCharWidths(wchar_t const* Text, int Len, int* OutWidths)
+int CFontImp::GetCharWidths(wchar_t const* text, int len, int* outWidths)
 {
     // LAB_004170e0 (vtable slot 10, RET 0xc).
     RefreshScale(true);
 
-    HDC const SelectedDc = Dc;
-    HGDIOBJ const Previous = SelectObject(SelectedDc, Font);
-    if (Len == -1)
+    HDC const selectedDc = m_Dc;
+    HGDIOBJ const previous = SelectObject(selectedDc, m_Font);
+    if (len == -1)
     {
-        Len = (int)wcslen(Text);
+        len = (int)wcslen(text);
     }
     // Unsigned index loop; GetCharWidthW's result is not checked.
-    int Sum = 0;
-    for (unsigned Index = 0; Index < (unsigned)Len; ++Index)
+    int sum = 0;
+    for (unsigned index = 0; index < (unsigned)len; ++index)
     {
-        UINT const Glyph = (unsigned short)Text[Index];
-        INT Width = 0;
-        GetCharWidthW(Dc, Glyph, Glyph, &Width);
-        Sum += Width;
-        OutWidths[Index] = Width;
+        UINT const glyph = (unsigned short)text[index];
+        INT width = 0;
+        GetCharWidthW(m_Dc, glyph, glyph, &width);
+        sum += width;
+        outWidths[index] = width;
     }
-    SelectObject(SelectedDc, Previous);
-    return Sum;
+    SelectObject(selectedDc, previous);
+    return sum;
 }
 
-int LoadFonts(char const* Path, IFileSystem* Filesys)
+int LoadFonts(char const* path, IFileSystem* filesys)
 {
     // FUN_00417800 (from FUN_005b0c30 with DALib::g_Data).
-    char FullPath[MAX_PATH];
-    int Count = 0;
-    GetFileSysPath(FullPath, Path, Filesys);
-    INI_Reader Reader;
-    if (!Reader.open(FullPath, false) || !Reader.read_header())
-        return Count;
+    char fullPath[MAX_PATH];
+    int count = 0;
+    GetFileSysPath(fullPath, path, filesys);
+    INIReader reader;
+    if (!reader.Open(fullPath, false) || !reader.ReadHeader())
+        return count;
 
     do
     {
-        if (!Reader.is_header("TrueType"))
+        if (!reader.IsHeader("TrueType"))
         {
             continue;
         }
-        TString<0x80> Nickname;
-        Nickname.Length = 0;
-        Nickname.Data[0] = '\0';
-        TString<0x80> FontName;
-        FontName.Length = 0;
-        FontName.Data[0] = '\0';
-        float FixedHeight = 0.0f;
-        while (Reader.read_value())
+        FixedString<0x80> nickname;
+        nickname.length = 0;
+        nickname.data[0] = '\0';
+        FixedString<0x80> fontName;
+        fontName.length = 0;
+        fontName.data[0] = '\0';
+        float fixedHeight = 0.0f;
+        while (reader.ReadValue())
         {
-            if (Reader.is_value("nickname"))
+            if (reader.IsValue("nickname"))
             {
-                char const* const Value = Reader.get_value_string();
-                if (Value == nullptr)
+                char const* const value = reader.GetValueString();
+                if (value == nullptr)
                 {
-                    Nickname.Length = 0;
-                    Nickname.Data[0] = '\0';
+                    nickname.length = 0;
+                    nickname.data[0] = '\0';
                 }
                 else
                 {
-                    Nickname.Length = CopyBoundedString(Nickname.Data, 0x80, Value);
+                    nickname.length = CopyBoundedString(nickname.data, 0x80, value);
                 }
             }
-            else if (Reader.is_value("font"))
+            else if (reader.IsValue("font"))
             {
-                char const* const Value = Reader.get_value_string(0);
-                if (Value == nullptr)
+                char const* const value = reader.GetValueString(0);
+                if (value == nullptr)
                 {
-                    FontName.Length = 0;
-                    FontName.Data[0] = '\0';
+                    fontName.length = 0;
+                    fontName.data[0] = '\0';
                 }
                 else
                 {
-                    FontName.Length = CopyBoundedString(FontName.Data, 0x80, Value);
+                    fontName.length = CopyBoundedString(fontName.data, 0x80, value);
                 }
             }
-            else if (Reader.is_value("fixed_height"))
+            else if (reader.IsValue("fixed_height"))
             {
-                FixedHeight = Reader.get_value_float(0);
+                fixedHeight = reader.GetValueFloat(0);
             }
         }
         // A default FontImp copied onto the list's end (FUN_00418bc0 / FUN_00418cd0).
         {
-            FontImp Temp;
-            G_FontList.insert(G_FontList.end(), Temp);
+            CFontImp temp;
+            g_FontList.insert(g_FontList.end(), temp);
         }
-        FontImp* const Imp = &G_FontList.back();
-        Imp->SetName(Nickname.Data);
+        CFontImp* const imp = &g_FontList.back();
+        imp->SetName(nickname.data);
         // Retail's own test of the node pointer (never null).
-        if (Imp == nullptr)
+        if (imp == nullptr)
             continue;
 
-        FFontDesc Desc;
-        Desc.Face = FontName.Data;
-        Desc.FixedHeight = FixedHeight;
-        Desc.bBold = false;
-        Desc.bItalic = false;
-        Desc.bUnderline = false;
-        if (Imp->Init(Desc))
+        FontDesc desc;
+        desc.face = fontName.data;
+        desc.fixedHeight = fixedHeight;
+        desc.bold = false;
+        desc.italic = false;
+        desc.underline = false;
+        if (imp->Init(desc))
         {
-            ++Count;
+            ++count;
         }
         else
         {
-            FDUMP(kFdumpError, "%s(%d) : *** ERROR: failed to create FONT font %s", kFontCpp,
-                  0xae4, Nickname.Data);
+            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: failed to create FONT font %s", g_FontCpp,
+                  0xae4, nickname.data);
         }
-    } while (Reader.read_header());
-    return Count;
+    } while (reader.ReadHeader());
+    return count;
 }
 
-IFont* FindMenuFontImp(char const* Nickname)
+IFont* FindMenuFontImp(char const* nickname)
 {
     // FUN_004177b0: first list entry whose GetName() (vtable +0x04) matches, DACOM stricmp.
-    for (std::list<FontImp>::iterator It = G_FontList.begin(); It != G_FontList.end(); ++It)
+    for (std::list<CFontImp>::iterator it = g_FontList.begin(); it != g_FontList.end(); ++it)
     {
-        if (_stricmp(It->GetName(), Nickname) == 0)
+        if (_stricmp(it->GetName(), nickname) == 0)
         {
-            return &*It;
+            return &*it;
         }
     }
     return nullptr;
@@ -641,10 +641,10 @@ void FontShutdown()
 {
     // FUN_004174a0
     FontAtlasReleaseScratch();
-    std::list<FontImp>::iterator It = G_FontList.begin();
-    while (It != G_FontList.end())
+    std::list<CFontImp>::iterator it = g_FontList.begin();
+    while (it != g_FontList.end())
     {
-        It = G_FontList.erase(It);
+        it = g_FontList.erase(it);
     }
     FontAtlasReleasePagePool();
     // FUN_00415050 inlined.

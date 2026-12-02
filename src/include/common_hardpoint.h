@@ -19,18 +19,18 @@
 // ---------------------------------------------------------------------------
 struct HardpointInfo
 {
-    unsigned Crc;               // +0x00
-    Vector Position;            // +0x04
-    Matrix Orient;              // +0x10
-    long ParentInstance;        // +0x34
-    char Pad[0x10];             // +0x38..+0x47
+    unsigned crc;               // +0x00
+    Vector position;            // +0x04
+    Matrix orient;              // +0x10
+    long parentInstance;        // +0x34
+    char pad[0x10];             // +0x38..+0x47
 };
 
 static_assert(sizeof(HardpointInfo) == 0x48, "HardpointInfo sizeof 0x48");
 
-static_assert(offsetof(HardpointInfo, Position) == 0x04, "hardpoint position at +0x04");
-static_assert(offsetof(HardpointInfo, Orient) == 0x10, "hardpoint orientation at +0x10");
-static_assert(offsetof(HardpointInfo, ParentInstance) == 0x34, "parent instance at +0x34");
+static_assert(offsetof(HardpointInfo, position) == 0x04, "hardpoint position at +0x04");
+static_assert(offsetof(HardpointInfo, orient) == 0x10, "hardpoint orientation at +0x10");
+static_assert(offsetof(HardpointInfo, parentInstance) == 0x34, "parent instance at +0x34");
 
 // ---------------------------------------------------------------------------
 // Hardpoint lookup -- 0xae940 / 0xae960 / 0xaeb70 / 0xaeba0.
@@ -41,61 +41,61 @@ static_assert(offsetof(HardpointInfo, ParentInstance) == 0x34, "parent instance 
 // ---------------------------------------------------------------------------
 
 // 0xae940 -- the same search with the info discarded.
-COMMON_API bool __cdecl FindHardpoint(long Handle, char const* Name, long& OutHandle);
+COMMON_API bool __cdecl FindHardpoint(long handle, char const* name, long& outHandle);
 // 0xaeb70 -- object space: the info comes back exactly as the hardpoint store holds it.
-COMMON_API bool __cdecl FindHardpoint_OS(long Handle, char const* Name, long& OutHandle,
-                                         HardpointInfo& OutInfo);
+COMMON_API bool __cdecl FindHardpointOS(long handle, char const* name, long& outHandle,
+                                         HardpointInfo& outInfo);
 // 0xae960 -- parent space: as _OS, then walked back up to the handle the caller asked about.
-COMMON_API bool __cdecl FindHardpoint_PS(long Handle, char const* Name, long& OutHandle,
-                                         HardpointInfo& OutInfo);
+COMMON_API bool __cdecl FindHardpointPS(long handle, char const* name, long& outHandle,
+                                         HardpointInfo& outInfo);
 // 0xaeba0 -- compose the hardpoint's frame with the instance's world transform, in place.
-COMMON_API void __cdecl HardpointToWorld(long Handle, HardpointInfo& Info);
+COMMON_API void __cdecl HardpointToWorld(long handle, HardpointInfo& info);
 
 // ---------------------------------------------------------------------------
 // HardpointSummary — runtime hardpoint enumeration from compound instances
 // ---------------------------------------------------------------------------
-class COMMON_API HardpointSummary
+class COMMON_API CHardpointSummary
 {
 public:
-    HardpointSummary();
-    HardpointSummary(HardpointSummary const& Other);
-    virtual ~HardpointSummary();
-    HardpointSummary& operator=(HardpointSummary const& Other);
+    CHardpointSummary();
+    CHardpointSummary(CHardpointSummary const& other);
+    virtual ~CHardpointSummary();
+    CHardpointSummary& operator=(CHardpointSummary const& other);
 
-    void clear();
-    void destroy();
-    int analyze_instance(long Instance);
-    void expire_instance();
+    void Clear();
+    void Destroy();
+    int AnalyzeInstance(long instance);
+    void ExpireInstance();
 
-    int get_count() const;
-    char const* get_name(int Index) const;
-    HardpointInfo const& get_info(int Index) const;
-    long get_instance(int Index) const;
-    int find_name(char const* Name) const;
-    long find_name_instance(char const* Name) const;
-    HardpointInfo const* get_info_by_name(char const* Name) const;
+    int GetCount() const;
+    char const* GetName(int index) const;
+    HardpointInfo const& GetInfo(int index) const;
+    long GetInstance(int index) const;
+    int FindName(char const* name) const;
+    long FindNameInstance(char const* name) const;
+    HardpointInfo const* GetInfoByName(char const* name) const;
 
 private:
-    void count_hardpoints(long Instance);
-    void fill_hardpoints(long Instance);
-    static void __cdecl count_hardpoints_callback(long Instance, void* Context);
-    static void __cdecl fill_hardpoints_callback(long Instance, void* Context);
-    static void __cdecl hardpoint_callback1(char const* Name, void* Context);
-    static void __cdecl hardpoint_callback2(char const* Name, void* Context);
+    void CountHardpoints(long instance);
+    void FillHardpoints(long instance);
+    static void __cdecl CountHardpointsCallback(long instance, void* context);
+    static void __cdecl FillHardpointsCallback(long instance, void* context);
+    static void __cdecl HardpointCallback1(char const* name, void* context);
+    static void __cdecl HardpointCallback2(char const* name, void* context);
 
     // +0x00 is the vftable pointer (virtual destructor).
-    int Count;                  // +0x04
-    char const** Names;         // +0x08  array[Count] of malloc'd strings
-    HardpointInfo* Infos;       // +0x0C  array[Count] of HardpointInfo
-    long* Instances;            // +0x10  array[Count] of instance handles
+    int m_Count;                  // +0x04
+    char const** m_Names;         // +0x08  array[Count] of malloc'd strings
+    HardpointInfo* m_Infos;       // +0x0C  array[Count] of HardpointInfo
+    long* m_Instances;            // +0x10  array[Count] of instance handles
     // +0x14/+0x18: scratch of fill_hardpoints()'s walk. fill_hardpoints_callback stores the
     // current instance and its archetype (part) handle; hardpoint_callback2 records the
     // instance in Instances[cursor] and queries the part's hardpoints. Both are -1 whenever
     // no fill is running (ctor / clear / analyze_instance's end).
-    long FillInstance;           // +0x14
-    ArchetypeIndex FillPart;     // +0x18  IEngine archetype handle
-    int FillCursor;              // +0x1C  array-fill cursor, 0..Count-1
+    long m_FillInstance;           // +0x14
+    ArchetypeIndex m_FillPart;     // +0x18  IEngine archetype handle
+    int m_FillCursor;              // +0x1C  array-fill cursor, 0..Count-1
 };
 
 // freelancer.exe FUN_00457f10 allocates operator new(0x20) for one.
-static_assert(sizeof(HardpointSummary) == 0x20, "HardpointSummary sizeof 0x20");
+static_assert(sizeof(CHardpointSummary) == 0x20, "CHardpointSummary sizeof 0x20");

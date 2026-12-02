@@ -7,201 +7,201 @@
 
 #include "RandomMissions/RandomMissionRuntime.h"
 
-#include "NPCs/ShipBase.h"           // FContentShipBase (FContentPlayerShip's base)
+#include "NPCs/ShipBase.h"           // CContentShipBase (CContentPlayerShip's base)
 #include "Core/ContentInternal.h"        // GetContentGameTime, GetContentTimeDistance
-#include "Core/ContentMessageRouter.h"   // GMessageRouter (DAT_06fcf254)
-#include "Core/ContentPlayerState.h"     // FContentPlayerState, FContentPlayerShip
-#include "NPCs/NpcBase.h"                // FContentSpaceObj::GetPosition
-#include "Universe/SystemInfo.h"             // FSystemInfo::SystemId
+#include "Core/ContentMessageRouter.h"   // g_MessageRouter (DAT_06fcf254)
+#include "Core/ContentPlayerState.h"     // CContentPlayerState, CContentPlayerShip
+#include "NPCs/NpcBase.h"                // CContentSpaceObj::GetPosition
+#include "Universe/SystemInfo.h"             // CSystemInfo::SystemId
 #include "common_misc.h"            // SMM_TIMEOUT
 #include "common_net.h"
 
 #include <algorithm>
 
 // LAB_06f70fd0: StateMachineMessage::GenerateUniqueMessageType inlined.
-unsigned int const GRmMsgTriggerFired = StateMachineMessage::GenerateUniqueMessageType();
+unsigned int const RM_MSG_TRIGGER_FIRED = CStateMachineMessage::GenerateUniqueMessageType();
 
 namespace
 {
-    bool RmTriggerIsForCurrentState(StateMachine const* Machine, StateMachineMessage const* Message)
+    bool RmTriggerIsForCurrentState(CStateMachine const* machine, CStateMachineMessage const* message)
     {
-        return Message->DeliveryState == -1 || Machine->get_state() == Message->DeliveryState;
+        return message->m_DeliveryState == -1 || machine->GetState() == message->m_DeliveryState;
     }
 
     // The inline squared distance of both proximity triggers, summed in retail's order on the
     // FPU.
-    double RmTriggerDistanceSq(FContentPlayerState const* Player, Vector const& Center)
+    double RmTriggerDistanceSq(CContentPlayerState const* player, Vector const& center)
     {
-        Vector Position;
-        Player->ShipObject->GetPosition(&Position);
-        double const Dx = (double)Position.x - (double)Center.x;
-        double const Dy = (double)Position.y - (double)Center.y;
-        double const Dz = (double)Position.z - (double)Center.z;
-        return Dz * Dz + Dx * Dx + Dy * Dy;
+        Vector position;
+        player->m_ShipObject->GetPosition(&position);
+        double const dx = (double)position.x - (double)center.x;
+        double const dy = (double)position.y - (double)center.y;
+        double const dz = (double)position.z - (double)center.z;
+        return dz * dz + dx * dx + dy * dy;
     }
 }
 
 // =======================================================================================
-// FRmTriggerFiredMessage
+// CRmTriggerFiredMessage
 // =======================================================================================
 
 // Inlined in LAB_06f71240.
-FRmTriggerFiredMessage::FRmTriggerFiredMessage(unsigned int InCookie, bool bInFinal,
-                                               unsigned int InActivator)
-    : StateMachineMessage(GRmMsgTriggerFired)
-    , Cookie(InCookie)
-    , bFinal(bInFinal)
-    , Activator(InActivator)
+CRmTriggerFiredMessage::CRmTriggerFiredMessage(unsigned int inCookie, bool inFinal,
+                                               unsigned int inActivator)
+    : CStateMachineMessage(RM_MSG_TRIGGER_FIRED)
+    , m_Cookie(inCookie)
+    , m_Final(inFinal)
+    , m_Activator(inActivator)
 {
 }
 
 // FUN_06f71840.
-StateMachineMessage* FRmTriggerFiredMessage::clone() const
+CStateMachineMessage* CRmTriggerFiredMessage::Clone() const
 {
-    return new FRmTriggerFiredMessage(*this);
+    return new CRmTriggerFiredMessage(*this);
 }
 
 // =======================================================================================
-// FRmTrigger
+// CRmTrigger
 // =======================================================================================
 
 // FUN_06f70ff0. +0x30 is not written (only read after Fire stores it).
-FRmTrigger::FRmTrigger(unsigned int InCookie, unsigned int InOwnerId, bool bInOneShot,
-                       float InRearmDelay)
-    : StateMachineMessageHandler(GMessageRouter)
-    , OwnerId(InOwnerId)
-    , bOneShot(bInOneShot)
-    , RearmDelay(InRearmDelay)
-    , Cookie(InCookie)
+CRmTrigger::CRmTrigger(unsigned int inCookie, unsigned int inOwnerID, bool inOneShot,
+                       float inRearmDelay)
+    : CStateMachineMessageHandler(g_MessageRouter)
+    , m_OwnerID(inOwnerID)
+    , m_OneShot(inOneShot)
+    , m_RearmDelay(inRearmDelay)
+    , m_Cookie(inCookie)
 {
 }
 
 // LAB_06f71090: the slot's result is dropped.
-bool FRmTrigger::OnStateEvent(SMEventData const* Event, int const& State)
+bool CRmTrigger::OnStateEvent(CSMEventData const* event, int const& state)
 {
-    if (State < 0)
+    if (state < 0)
         return false;
-    if (State == RmTriggerIdle)
-        OnIdle(Event, State);
-    else if (State == RmTriggerArmed)
-        OnArmed(Event, State);
-    else if (State == RmTriggerFired)
-        OnFired(Event, State);
-    else if (State == RmTriggerRearmWait)
-        OnRearmWait(Event, State);
-    else if (State == RmTriggerDone)
-        OnDone(Event, State);
+    if (state == RM_TRIGGER_IDLE)
+        OnIdle(event, state);
+    else if (state == RM_TRIGGER_ARMED)
+        OnArmed(event, state);
+    else if (state == RM_TRIGGER_FIRED)
+        OnFired(event, state);
+    else if (state == RM_TRIGGER_REARM_WAIT)
+        OnRearmWait(event, state);
+    else if (state == RM_TRIGGER_DONE)
+        OnDone(event, state);
     return false;
 }
 
 // FUN_06f71080 (ICF with every other +0x20 setter).
-void FRmTrigger::SetActivator(unsigned int InActivator)
+void CRmTrigger::SetActivator(unsigned int inActivator)
 {
-    Activator = InActivator;
+    m_Activator = inActivator;
 }
 
 // LAB_06f71100.
-bool FRmTrigger::OnIdle(SMEventData const* Event, int const& State)
+bool CRmTrigger::OnIdle(CSMEventData const* event, int const& state)
 {
-    if (State == RmTriggerIdle && Event->get_event_type() < SMET_Controller &&
-        Event->get_event_type() == SMET_Enter)
+    if (state == RM_TRIGGER_IDLE && event->GetEventType() < SMET_CONTROLLER &&
+        event->GetEventType() == SMET_ENTER)
     {
-        set_state(RmTriggerArmed);
+        SetState(RM_TRIGGER_ARMED);
         return true;
     }
     return false;
 }
 
-// LAB_06f71140. An unordered RearmDelay re-arms at once.
-bool FRmTrigger::OnFired(SMEventData const* Event, int const& State)
+// LAB_06f71140. An unordered m_RearmDelay re-arms at once.
+bool CRmTrigger::OnFired(CSMEventData const* event, int const& state)
 {
-    if (State != RmTriggerFired || Event->get_event_type() >= SMET_Controller ||
-        Event->get_event_type() != SMET_Enter)
+    if (state != RM_TRIGGER_FIRED || event->GetEventType() >= SMET_CONTROLLER ||
+        event->GetEventType() != SMET_ENTER)
         return false;
     Fire();
-    if (bOneShot)
+    if (m_OneShot)
     {
-        set_state(RmTriggerDone);
+        SetState(RM_TRIGGER_DONE);
         return true;
     }
-    if (RearmDelay > 0.0f)
-        set_state(RmTriggerRearmWait);
+    if (m_RearmDelay > 0.0f)
+        SetState(RM_TRIGGER_REARM_WAIT);
     else
-        set_state(RmTriggerArmed);
+        SetState(RM_TRIGGER_ARMED);
     return true;
 }
 
 // FUN_06f711c0 (time distance FUN_06efec20, game time FUN_06efec10); unordered keeps waiting.
 // True for every heartbeat in state 3.
-bool FRmTrigger::OnRearmWait(SMEventData const* Event, int const& State)
+bool CRmTrigger::OnRearmWait(CSMEventData const* event, int const& state)
 {
     // A type 4 event's int +0x08 is the controller message id, cast back after the type test.
-    if (State != RmTriggerRearmWait || Event->get_event_type() != SMET_Controller ||
-        (pub::Controller::EMessage)(
-            static_cast<SMControllerEvent const*>(Event)->ControllerId) !=
-            pub::Controller::EMessage::Heartbeat)
+    if (state != RM_TRIGGER_REARM_WAIT || event->GetEventType() != SMET_CONTROLLER ||
+        (pub::Controller::Message)(
+            static_cast<CSMControllerEvent const*>(event)->m_ControllerID) !=
+            pub::Controller::Message::HEARTBEAT)
         return false;
-    double const Now = GetContentGameTime();
-    double const Delay = (double)RearmDelay;
-    if (GetContentTimeDistance(&Now, &LastFireTime) > Delay)
-        set_state(RmTriggerArmed);
+    double const now = GetContentGameTime();
+    double const delay = (double)m_RearmDelay;
+    if (GetContentTimeDistance(&now, &m_LastFireTime) > delay)
+        SetState(RM_TRIGGER_ARMED);
     return true;
 }
 
 // LAB_06f9a6f0 (ICF).
-bool FRmTrigger::OnDone(SMEventData const* /*Event*/, int const& /*State*/)
+bool CRmTrigger::OnDone(CSMEventData const* /*Event*/, int const& /*State*/)
 {
     return false;
 }
 
-// LAB_06f71240. The final flag is bOneShot unless the time is the -1.0 sentinel
+// LAB_06f71240. The final flag is m_OneShot unless the time is the -1.0 sentinel
 // (DAT_06fb78f0).
-void FRmTrigger::Fire()
+void CRmTrigger::Fire()
 {
-    LastFireTime = GetContentGameTime();
-    bool bFinal = false;
-    if (LastFireTime != -1.0 && bOneShot)
-        bFinal = true;
-    FRmTriggerFiredMessage Message(Cookie, bFinal, Activator);
-    send_delayed_message(&Message, 0.01f, OwnerId);
+    m_LastFireTime = GetContentGameTime();
+    bool final = false;
+    if (m_LastFireTime != -1.0 && m_OneShot)
+        final = true;
+    CRmTriggerFiredMessage message(m_Cookie, final, m_Activator);
+    SendDelayedMessage(&message, 0.01f, m_OwnerID);
 }
 
 // =======================================================================================
-// FRmProximityTrigger
+// CRmProximityTrigger
 // =======================================================================================
 
 // FUN_06f712e0.
-FRmProximityTrigger::FRmProximityTrigger(unsigned int InCookie, unsigned int InOwnerId,
-                                         unsigned int InSystemId, Vector const* InCenter,
-                                         float InRadius,
-                                         std::vector<FContentPlayerState*> const* InPlayers)
-    : FRmTrigger(InCookie, InOwnerId, true, 1.0f)
-    , Center(*InCenter)
-    , RadiusSq(InRadius * InRadius)
-    , SystemId(InSystemId)
-    , Players(InPlayers)
+CRmProximityTrigger::CRmProximityTrigger(unsigned int inCookie, unsigned int inOwnerID,
+                                         unsigned int inSystemID, Vector const* inCenter,
+                                         float inRadius,
+                                         std::vector<CContentPlayerState*> const* inPlayers)
+    : CRmTrigger(inCookie, inOwnerID, true, 1.0f)
+    , m_Center(*inCenter)
+    , m_RadiusSq(inRadius * inRadius)
+    , m_SystemID(inSystemID)
+    , m_Players(inPlayers)
 {
 }
 
 // LAB_06f713f0. The system record is not null-tested. True for every heartbeat in state 1.
-bool FRmProximityTrigger::OnArmed(SMEventData const* Event, int const& State)
+bool CRmProximityTrigger::OnArmed(CSMEventData const* event, int const& state)
 {
     // A type 4 event's int +0x08 is the controller message id, cast back after the type test.
-    if (State != RmTriggerArmed || Event->get_event_type() != SMET_Controller ||
-        (pub::Controller::EMessage)(
-            static_cast<SMControllerEvent const*>(Event)->ControllerId) !=
-            pub::Controller::EMessage::Heartbeat)
+    if (state != RM_TRIGGER_ARMED || event->GetEventType() != SMET_CONTROLLER ||
+        (pub::Controller::Message)(
+            static_cast<CSMControllerEvent const*>(event)->m_ControllerID) !=
+            pub::Controller::Message::HEARTBEAT)
         return false;
-    for (std::vector<FContentPlayerState*>::const_iterator It = Players->begin();
-         It != Players->end(); ++It)
+    for (std::vector<CContentPlayerState*>::const_iterator it = m_Players->begin();
+         it != m_Players->end(); ++it)
     {
-        FContentPlayerState* const Player = *It;
-        if (Player->ShipObject == nullptr || Player->GetSystemRecord()->SystemId != SystemId)
+        CContentPlayerState* const player = *it;
+        if (player->m_ShipObject == nullptr || player->GetSystemRecord()->m_SystemID != m_SystemID)
             continue;
-        if (RmTriggerDistanceSq(Player, Center) <= (double)RadiusSq)
+        if (RmTriggerDistanceSq(player, m_Center) <= (double)m_RadiusSq)
         {
-            SetActivator(Player->GetShipId());
-            set_state(RmTriggerFired);
+            SetActivator(player->GetShipID());
+            SetState(RM_TRIGGER_FIRED);
             return true;
         }
     }
@@ -209,152 +209,152 @@ bool FRmProximityTrigger::OnArmed(SMEventData const* Event, int const& State)
 }
 
 // =======================================================================================
-// FRmTimerTrigger
+// CRmTimerTrigger
 // =======================================================================================
 
 // FUN_06f714d0.
-FRmTimerTrigger::FRmTimerTrigger(unsigned int InCookie, unsigned int InOwnerId, float InDelay)
-    : FRmTrigger(InCookie, InOwnerId, true, 1.0f)
-    , Delay(InDelay)
+CRmTimerTrigger::CRmTimerTrigger(unsigned int inCookie, unsigned int inOwnerID, float inDelay)
+    : CRmTrigger(inCookie, inOwnerID, true, 1.0f)
+    , m_Delay(inDelay)
 {
 }
 
 // LAB_06f71560.
-bool FRmTimerTrigger::OnArmed(SMEventData const* Event, int const& State)
+bool CRmTimerTrigger::OnArmed(CSMEventData const* event, int const& state)
 {
-    if (State != RmTriggerArmed)
+    if (state != RM_TRIGGER_ARMED)
         return false;
-    if (Event->get_event_type() < SMET_Controller && Event->get_event_type() == SMET_Enter)
+    if (event->GetEventType() < SMET_CONTROLLER && event->GetEventType() == SMET_ENTER)
     {
-        StateMachineMessage Timeout(SMM_TIMEOUT);
-        send_delayed_message_to_me(&Timeout, Delay, SMMS_Self, 0);
+        CStateMachineMessage timeout(SMM_TIMEOUT);
+        SendDelayedMessageToMe(&timeout, m_Delay, SMMS_SELF, 0);
         return true;
     }
-    if (Event->get_event_type() != SMET_Message)
+    if (event->GetEventType() != SMET_MESSAGE)
         return false;
-    StateMachineMessage const* Message = static_cast<SMMessage const*>(Event)->Message;
-    if (RmTriggerIsForCurrentState(this, Message) && Message->MessageType == SMM_TIMEOUT)
+    CStateMachineMessage const* message = static_cast<CSMMessage const*>(event)->m_Message;
+    if (RmTriggerIsForCurrentState(this, message) && message->m_MessageType == SMM_TIMEOUT)
     {
-        set_state(RmTriggerFired);
+        SetState(RM_TRIGGER_FIRED);
         return true;
     }
     return false;
 }
 
 // =======================================================================================
-// FRmProximityLeaveTrigger
+// CRmProximityLeaveTrigger
 // =======================================================================================
 
 // FUN_06f71660.
-FRmProximityLeaveTrigger::FRmProximityLeaveTrigger(
-    unsigned int InCookie, unsigned int InOwnerId, unsigned int InSystemId,
-    Vector const* InCenter, float InRadius, std::vector<FContentPlayerState*> const* InPlayers)
-    : FRmTrigger(InCookie, InOwnerId, true, 1.0f)
-    , Center(*InCenter)
-    , RadiusSq(InRadius * InRadius)
-    , SystemId(InSystemId)
-    , Players(InPlayers)
+CRmProximityLeaveTrigger::CRmProximityLeaveTrigger(
+    unsigned int inCookie, unsigned int inOwnerID, unsigned int inSystemID,
+    Vector const* inCenter, float inRadius, std::vector<CContentPlayerState*> const* inPlayers)
+    : CRmTrigger(inCookie, inOwnerID, true, 1.0f)
+    , m_Center(*inCenter)
+    , m_RadiusSq(inRadius * inRadius)
+    , m_SystemID(inSystemID)
+    , m_Players(inPlayers)
 {
 }
 
 // LAB_06f71740. 1e10 is DAT_06fb781c; unordered distances are neither inside nor kept.
-bool FRmProximityLeaveTrigger::OnArmed(SMEventData const* Event, int const& State)
+bool CRmProximityLeaveTrigger::OnArmed(CSMEventData const* event, int const& state)
 {
     // A type 4 event's int +0x08 is the controller message id, cast back after the type test.
-    if (State != RmTriggerArmed || Event->get_event_type() != SMET_Controller ||
-        (pub::Controller::EMessage)(
-            static_cast<SMControllerEvent const*>(Event)->ControllerId) !=
-            pub::Controller::EMessage::Heartbeat)
+    if (state != RM_TRIGGER_ARMED || event->GetEventType() != SMET_CONTROLLER ||
+        (pub::Controller::Message)(
+            static_cast<CSMControllerEvent const*>(event)->m_ControllerID) !=
+            pub::Controller::Message::HEARTBEAT)
         return false;
-    FContentPlayerState* Last = nullptr;
-    for (std::vector<FContentPlayerState*>::const_iterator It = Players->begin();
-         It != Players->end(); ++It)
+    CContentPlayerState* last = nullptr;
+    for (std::vector<CContentPlayerState*>::const_iterator it = m_Players->begin();
+         it != m_Players->end(); ++it)
     {
-        FContentPlayerState* const Player = *It;
-        if (Player->ShipObject == nullptr || Player->GetSystemRecord()->SystemId != SystemId)
+        CContentPlayerState* const player = *it;
+        if (player->m_ShipObject == nullptr || player->GetSystemRecord()->m_SystemID != m_SystemID)
             continue;
-        double const DistanceSq = RmTriggerDistanceSq(Player, Center);
-        if (DistanceSq <= (double)RadiusSq)
+        double const distanceSq = RmTriggerDistanceSq(player, m_Center);
+        if (distanceSq <= (double)m_RadiusSq)
             return true;
-        if (DistanceSq < 1.0e10)
-            Last = Player;
+        if (distanceSq < 1.0e10)
+            last = player;
     }
-    if (Last != nullptr)
-        SetActivator(Last->GetShipId());
-    set_state(RmTriggerFired);
+    if (last != nullptr)
+        SetActivator(last->GetShipID());
+    SetState(RM_TRIGGER_FIRED);
     return true;
 }
 
 // =======================================================================================
-// FRmMachineGroup
+// CRmMachineGroup
 // =======================================================================================
 
 // FUN_06f718b0.
-FRmMachineGroup::FRmMachineGroup(IMessageRouter* InRouter)
-    : StateMachineGroup(InRouter)
+CRmMachineGroup::CRmMachineGroup(IMessageRouter* inRouter)
+    : CStateMachineGroup(inRouter)
 {
 }
 
 // FUN_06f71920.
-FRmMachineGroup::~FRmMachineGroup()
+CRmMachineGroup::~CRmMachineGroup()
 {
-    while (!Machines.empty())
+    while (!m_Machines.empty())
     {
-        remove_state_machine(Machines.front());
-        Machines.erase(Machines.begin());
+        RemoveStateMachine(m_Machines.front());
+        m_Machines.erase(m_Machines.begin());
     }
-    while (!StateMachines.empty())
+    while (!m_StateMachines.empty())
     {
-        remove_state_machine(StateMachines.front());
-        StateMachines.erase(StateMachines.begin());
+        RemoveStateMachine(m_StateMachines.front());
+        m_StateMachines.erase(m_StateMachines.begin());
     }
 }
 
 // FUN_06f71bd0.
-void FRmMachineGroup::AddStateMachine(StateMachineMessageHandler* Machine)
+void CRmMachineGroup::AddAndRecordStateMachine(CStateMachineMessageHandler* machine)
 {
-    add_state_machine(Machine);
-    unsigned int const Id = static_cast<MessageHandler*>(Machine)->get_id();
-    StateMachines.insert(StateMachines.end(), 1, Id);
+    AddStateMachine(machine);
+    unsigned int const id = static_cast<CMessageHandler*>(machine)->GetID();
+    m_StateMachines.insert(m_StateMachines.end(), 1, id);
 }
 
 // FUN_06f71da0.
-void FRmMachineGroup::AddMachine(StateMachineMessageHandler* Machine)
+void CRmMachineGroup::AddMachine(CStateMachineMessageHandler* machine)
 {
-    add_state_machine(Machine);
-    unsigned int const Id = static_cast<MessageHandler*>(Machine)->get_id();
-    Machines.insert(Machines.end(), 1, Id);
+    AddStateMachine(machine);
+    unsigned int const id = static_cast<CMessageHandler*>(machine)->GetID();
+    m_Machines.insert(m_Machines.end(), 1, id);
 }
 
 // FUN_06f71af0.
-void FRmMachineGroup::RemoveMachine(unsigned int Id)
+void CRmMachineGroup::RemoveMachine(unsigned int id)
 {
-    remove_state_machine(Id);
-    std::vector<unsigned int>::iterator const NewEnd =
-        std::remove(StateMachines.begin(), StateMachines.end(), Id);
-    if (NewEnd != StateMachines.end())
+    RemoveStateMachine(id);
+    std::vector<unsigned int>::iterator const newEnd =
+        std::remove(m_StateMachines.begin(), m_StateMachines.end(), id);
+    if (newEnd != m_StateMachines.end())
     {
-        StateMachines.erase(NewEnd, StateMachines.end());
+        m_StateMachines.erase(newEnd, m_StateMachines.end());
         return;
     }
-    Machines.erase(std::remove(Machines.begin(), Machines.end(), Id), Machines.end());
+    m_Machines.erase(std::remove(m_Machines.begin(), m_Machines.end(), id), m_Machines.end());
 }
 
 // LAB_06f71a30. The events are stack SMEventData (Content's copy of the table 06fb7620).
-void FRmMachineGroup::handle_state_change()
+void CRmMachineGroup::HandleStateChange()
 {
-    while (bPendingChange)
+    while (m_PendingChange)
     {
-        SMEventData Exit(SMET_Exit);
-        OnStateEvent(&Exit, CurrentState);
-        while (!StateMachines.empty())
+        CSMEventData exit(SMET_EXIT);
+        OnStateEvent(&exit, m_CurrentState);
+        while (!m_StateMachines.empty())
         {
-            remove_state_machine(StateMachines.front());
-            StateMachines.erase(StateMachines.begin());
+            RemoveStateMachine(m_StateMachines.front());
+            m_StateMachines.erase(m_StateMachines.begin());
         }
-        CurrentState = PendingState;
-        bPendingChange = 0;
-        SMEventData Enter(SMET_Enter);
-        OnStateEvent(&Enter, CurrentState);
+        m_CurrentState = m_PendingState;
+        m_PendingChange = 0;
+        CSMEventData enter(SMET_ENTER);
+        OnStateEvent(&enter, m_CurrentState);
     }
 }

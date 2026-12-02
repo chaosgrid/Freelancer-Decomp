@@ -10,72 +10,72 @@
 #include "common_exports.h"
 #include "common_id.h" // ID_String
 
-class INI_Reader;
+class INIReader;
 
 // ---------------------------------------------------------------------------
 // ReadConstants — globals use retail namespace names for mangles.
 // ---------------------------------------------------------------------------
-COMMON_API bool __cdecl ReadConstants(char const* RelPath);
+COMMON_API bool __cdecl ReadConstants(char const* relPath);
 
-COMMON_API extern float COLLISION_DAMAGE_FACTOR;
-COMMON_API extern float LOOT_OWNER_SAFE_TIME;
-COMMON_API extern float LOOT_UNSEEN_LIFE_TIME;
-COMMON_API extern float LOOT_UNSEEN_RADIUS;
-COMMON_API extern float MUSIC_CROSS_FADE_DELAY;
-COMMON_API extern float JETTISONED_CARGO_VELOCITY;
+COMMON_API extern float g_CollisionDamageFactor;
+COMMON_API extern float g_LootOwnerSafeTime;
+COMMON_API extern float g_LootUnseenLifeTime;
+COMMON_API extern float g_LootUnseenRadius;
+COMMON_API extern float g_MusicCrossFadeDelay;
+COMMON_API extern float g_JettisonedCargoVelocity;
 // SND_CARGO_JETTISONED and FIRE_FAILED_SOUND are ?<name>@@3UID_String@@A in retail, not
 // unsigned; they are declared with the rest of the ID_String globals in common_misc.h.
-COMMON_API extern float MUZZLE_CONE_ANGLE;
-COMMON_API extern float FIRE_FAILED_DELAY;
-COMMON_API extern float PLAYER_COLLISION_GROUP_HIT_PTS_SCALE;
-COMMON_API extern float PLAYER_ATTACHED_EQUIP_HIT_PTS_SCALE;
-COMMON_API extern int MAX_PLAYER_AMMO;
-COMMON_API extern float COMM_PLAYER_FAR_DIST;
-COMMON_API extern float COMM_PLAYER_FAR_DIST_ATTEN;
-COMMON_API extern float CHATTER_MAX_DIST;
-COMMON_API extern float CHATTER_MAX_DIST_ATTEN;
-COMMON_API extern float CHATTER_START_ATTEN;
-COMMON_API extern int COMM_CONFLICT_PRIORITY_CUTOFF;
-COMMON_API extern float WALLA_MAX_DIST;
-COMMON_API extern float WALLA_MAX_DIST_ATTEN;
-COMMON_API extern float WALLA_START_ATTEN;
-COMMON_API extern int WALLA_PRIORITY_CUTOFF;
+COMMON_API extern float g_MuzzleConeAngle;
+COMMON_API extern float g_FireFailedDelay;
+COMMON_API extern float g_PlayerCollisionGroupHitPtsScale;
+COMMON_API extern float g_PlayerAttachedEquipHitPtsScale;
+COMMON_API extern int g_MaxPlayerAmmo;
+COMMON_API extern float g_CommPlayerFarDist;
+COMMON_API extern float g_CommPlayerFarDistAtten;
+COMMON_API extern float g_ChatterMaxDist;
+COMMON_API extern float g_ChatterMaxDistAtten;
+COMMON_API extern float g_ChatterStartAtten;
+COMMON_API extern int g_CommConflictPriorityCutoff;
+COMMON_API extern float g_WallaMaxDist;
+COMMON_API extern float g_WallaMaxDistAtten;
+COMMON_API extern float g_WallaStartAtten;
+COMMON_API extern int g_WallaPriorityCutoff;
 
 namespace EngineEquipConsts
 {
-    COMMON_API extern float CRUISING_SPEED;
-    COMMON_API extern float CRUISE_ACCEL_TIME;
-    COMMON_API extern float CRUISE_DRAG;
-    COMMON_API extern float CRUISE_DISRUPT_TIME;
-    COMMON_API extern float MAX_DELTA_FX_THROTTLE;
-    COMMON_API extern float MAX_ENGINE_FX_THROTTLE;
-    COMMON_API extern float THROTTLE_STEADY_TIME;
-    COMMON_API extern float THROTTLE_ATTEN_MOD_RANGE;
-    COMMON_API extern float DELTA_THROTTLE_ATTEN_MOD_CHANGING;
-    COMMON_API extern float DELTA_THROTTLE_ATTEN_MOD_STEADY;
-    COMMON_API extern float CRUISE_STEADY_TIME;
-    COMMON_API extern float DELTA_CRUISE_ATTEN_MOD_STEADY;
-    COMMON_API extern float CRUISE_ATTEN_MOD_RANGE;
+    COMMON_API extern float g_CruisingSpeed;
+    COMMON_API extern float g_CruiseAccelTime;
+    COMMON_API extern float g_CruiseDrag;
+    COMMON_API extern float g_CruiseDisruptTime;
+    COMMON_API extern float g_MaxDeltaFXThrottle;
+    COMMON_API extern float g_MaxEngineFXThrottle;
+    COMMON_API extern float g_ThrottleSteadyTime;
+    COMMON_API extern float g_ThrottleAttenModRange;
+    COMMON_API extern float g_DeltaThrottleAttenModChanging;
+    COMMON_API extern float g_DeltaThrottleAttenModSteady;
+    COMMON_API extern float g_CruiseSteadyTime;
+    COMMON_API extern float g_DeltaCruiseAttenModSteady;
+    COMMON_API extern float g_CruiseAttenModRange;
 }
 
 namespace ShieldEquipConsts
 {
-    COMMON_API extern float HULL_DAMAGE_FACTOR;
+    COMMON_API extern float g_HullDamageFactor;
 }
 
 namespace ThrusterEquipConsts
 {
     // ?INTERIOR_SOUND_NAME@ThrusterEquipConsts@@3UID_String@@A -- an ID_String, not a bare id.
-    COMMON_API extern ID_String INTERIOR_SOUND_NAME;
-    COMMON_API extern ID_String EXTERIOR_SOUND_NAME;
-    COMMON_API extern float MAX_VOLUME_FORCE;
-    COMMON_API extern float MIN_VOLUME_FORCE;
-    COMMON_API extern float INSIDE_CONE_ANGLE;
-    COMMON_API extern float OUTSIDE_CONE_ANGLE;
-    COMMON_API extern float OUTSIDE_CONE_ATTENUATION;
+    COMMON_API extern IDString g_InteriorSoundName;
+    COMMON_API extern IDString g_ExteriorSoundName;
+    COMMON_API extern float g_MaxVolumeForce;
+    COMMON_API extern float g_MinVolumeForce;
+    COMMON_API extern float g_InsideConeAngle;
+    COMMON_API extern float g_OutsideConeAngle;
+    COMMON_API extern float g_OutsideConeAttenuation;
 }
 
 namespace Collision
 {
-    COMMON_API bool __cdecl Load(INI_Reader& Reader);
+    COMMON_API bool __cdecl Load(INIReader& reader);
 }

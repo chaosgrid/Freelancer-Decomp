@@ -6,9 +6,9 @@
 #include "NeuroNet/nn_scanner.h"
 
 #include "Core/globals.h"         // IsClientServerTickPaused (FUN_0042d730)
-#include "Space/HUD/hud_target.h"      // HudIsMousePickBlocked (FUN_0045a740)
-#include "Interface/ui_sounds.h"    // PlayOrRewindUiSoundSlot (FUN_005645c0)
-#include "NeuroNet/nn_modal.h"        // NnMainButtonOnModalOpen, NnMainButtonHasActivePanel, G_bNnScreenUp
+#include "Space/HUD/hud_target.h"      // HUDIsMousePickBlocked (FUN_0045a740)
+#include "Interface/ui_sounds.h"    // PlayOrRewindUISoundSlot (FUN_005645c0)
+#include "NeuroNet/nn_modal.h"        // NNMainButtonOnModalOpen, NNMainButtonHasActivePanel, g_NNScreenUp
 #include "Space/player_behavior.h" // GetPlayerObjRW (FUN_0054baf0)
 #include "Space/space_letterbox.h" // IsLetterboxVisible (FUN_0041a3e0)
 #include "Interface/win3d.h"           // Win3DFindByName (FUN_0059da10)
@@ -16,12 +16,12 @@
 
 // Retail WINFACTORY<NN_Scanner> DAT_00672294 "NN_Scanner" (static init LAB_004b6b30 -> ctor
 // FUN_004b7200; atexit LAB_004b6b50 -> FUN_00579380; Create FUN_004b7270).
-WINFACTORY<NnScanner> G_NnScannerFactory("NN_Scanner");
+CWinfactory<CNNScanner> g_NNScannerFactory("NN_Scanner");
 
 namespace
 {
     // Port-only helper for the gate FUN_004b6b60 (0x004b6b69) and Update (0x004b6e36) inline.
-    bool NnScannerMayStand()
+    bool NNScannerMayStand()
     {
         if (GetPlayerObjRW() == nullptr)
             return false;
@@ -29,9 +29,9 @@ namespace
             return false;
         if (Win3DFindByName("NN_Trade") != nullptr)
             return false;
-        if (NnMainButtonHasActivePanel())
+        if (NNMainButtonHasActivePanel())
             return false;
-        if (G_bNnScreenUp)
+        if (g_NNScreenUp)
             return false;
         if (IsClientServerTickPaused())
             return false;
@@ -41,208 +41,208 @@ namespace
     }
 }
 
-NnScanner::NnScanner()
-    : NnInventory()
+CNNScanner::CNNScanner()
+    : CNNInventory()
 {
     // Inlined into FUN_004b7270 (0x004b72af).
-    ScannedCargo.Items.clear();
+    m_ScannedCargo.m_Items.clear();
 }
 
-NnScanner::~NnScanner()
+CNNScanner::~CNNScanner()
 {
     // FUN_004b6c80; the member and base destructors do all of it.
 }
 
-bool NnScanner::Create(Win3D* NewParent, void* Data)
+bool CNNScanner::Create(CWin3D* newParent, void* data)
 {
     // FUN_004b6d40 (RET 8).
-    bool const bOk = NnInventory::Create(NewParent, Data);
-    if (bOk)
+    bool const ok = CNNInventory::Create(newParent, data);
+    if (ok)
     {
         BindControls();
 
-        if (PlayerTitle != nullptr)
-            PlayerTitle->SetProperty(kTextPropSetIds, 0xbcb, 0);
+        if (m_PlayerTitle != nullptr)
+            m_PlayerTitle->SetProperty(TEXT_PROP_SET_IDS, 0xbcb, 0);
 
         // Hide the controls a scan does not use; the full cargo bar pointer is dropped.
-        if (JettisonButton != nullptr)
-            JettisonButton->Hide();
-        if (PlayerCash != nullptr)
-            PlayerCash->Hide();
-        if (Ship.Toggle != nullptr)
-            Ship.Toggle->Hide();
-        if (CargoLabel != nullptr)
-            CargoLabel->Hide();
-        if (FullCargoBar != nullptr)
+        if (m_JettisonButton != nullptr)
+            m_JettisonButton->Hide();
+        if (m_PlayerCash != nullptr)
+            m_PlayerCash->Hide();
+        if (m_Ship.m_Toggle != nullptr)
+            m_Ship.m_Toggle->Hide();
+        if (m_CargoLabel != nullptr)
+            m_CargoLabel->Hide();
+        if (m_FullCargoBar != nullptr)
         {
-            FullCargoBar->Hide();
-            FullCargoBar = nullptr;
+            m_FullCargoBar->Hide();
+            m_FullCargoBar = nullptr;
         }
 
-        SetMode(kNnFilterCommodity, true); // FUN_0047f240, the commodity filter
+        SetMode(NN_FILTER_COMMODITY, true); // FUN_0047f240, the commodity filter
     }
 
     // FUN_005760d0 on the +0x974 face, whatever Create returned.
     RegisterEvent(USER_CANCEL);
-    return bOk;
+    return ok;
 }
 
-void NnScanner::Update()
+void CNNScanner::Update()
 {
     // LAB_004b6e30. ProcessMessage(0xef02) deletes this.
-    if (!NnScannerMayStand())
+    if (!NNScannerMayStand())
     {
-        ProcessMessage(kWinMsgHide, 0, 0);
+        ProcessMessage(WIN_MSG_HIDE, 0, 0);
         return;
     }
 
-    Win3D* Child = ChildHead;
-    while (Child != nullptr)
+    CWin3D* child = childHead;
+    while (child != nullptr)
     {
-        Win3D* const Next = Child->NextSibling;
-        if ((Child->Flags & kWin3DActive) != 0)
-            Child->Update();
+        CWin3D* const next = child->nextSibling;
+        if ((child->m_Flags & WIN3D_ACTIVE) != 0)
+            child->Update();
         else
-            Child->UpdateInactive();
-        Child = Next;
+            child->UpdateInactive();
+        child = next;
     }
 
     // One FUN_0047c740 row per scanned item; the first that answers true is the selection.
-    int Counter = 0;
-    EquipDesc const* Selected = nullptr;
-    for (std::list<EquipDesc>::const_iterator It = ScannedCargo.Items.begin();
-         It != ScannedCargo.Items.end(); ++It)
+    int counter = 0;
+    EquipDesc const* selected = nullptr;
+    for (std::list<EquipDesc>::const_iterator it = m_ScannedCargo.m_Items.begin();
+         it != m_ScannedCargo.m_Items.end(); ++it)
     {
-        EquipDesc const& Desc = *It;
-        bool const bIsSelected = FillItemRow(&Counter, Desc.ArchId, GetItemFilterMode(&Desc),
-                                             Desc.Count, 0, 0, 0, 0, 0, 1, 0, 0, 0);
-        if (Selected == nullptr && bIsSelected)
-            Selected = &Desc;
+        EquipDesc const& desc = *it;
+        bool const isSelected = FillItemRow(&counter, desc.m_ArchID, GetItemFilterMode(&desc),
+                                             desc.m_Count, 0, 0, 0, 0, 0, 1, 0, 0, 0);
+        if (selected == nullptr && isSelected)
+            selected = &desc;
     }
 
     // FUN_0047ba90: the scanned ship, else the selected item's archetype, or 0.
-    unsigned InfoArchId = 0;
-    if (bShowShipInfoCard != 0)
-        InfoArchId = Ship.ShipArchId;
-    else if (Selected != nullptr)
-        InfoArchId = Selected->ArchId;
-    ShowInfoCard(InfoArchId, 0);
+    unsigned infoArchID = 0;
+    if (m_ShowShipInfoCard != 0)
+        infoArchID = m_Ship.m_ShipArchID;
+    else if (selected != nullptr)
+        infoArchID = selected->m_ArchID;
+    ShowInfoCard(infoArchID, 0);
 
-    UpdateRowVisibility(Counter); // FUN_0047f3e0
+    UpdateRowVisibility(counter); // FUN_0047f3e0
 
     // Not ported: retail then calls 0x0053e4a0 on +0x330, a bare `RET 4` (ICF-named
     // IDPMsgHandler::OnAddHost).
 
-    if (Counter != LastRowCount)
+    if (counter != m_LastRowCount)
     {
-        SelectedIndex = -1;
-        if (InventoryScroll != nullptr)
-            InventoryScroll->SetProperty(kScrollPropSetRange, 0, (uintptr_t)(Counter - 1));
+        m_SelectedIndex = -1;
+        if (m_InventoryScroll != nullptr)
+            m_InventoryScroll->SetProperty(SCROLL_PROP_SET_RANGE, 0, (uintptr_t)(counter - 1));
 
         // Pull the first row back so the page ends at the list's end (unsigned compares).
-        if (FirstRow != 0
-            && (unsigned)(FirstRow + kNnInventoryRows) > (unsigned)Counter)
+        if (m_FirstRow != 0
+            && (unsigned)(m_FirstRow + NN_INVENTORY_ROWS) > (unsigned)counter)
         {
-            if ((unsigned)Counter > (unsigned)kNnInventoryRows)
-                FirstRow = Counter - kNnInventoryRows;
+            if ((unsigned)counter > (unsigned)NN_INVENTORY_ROWS)
+                m_FirstRow = counter - NN_INVENTORY_ROWS;
             else
-                FirstRow = 0;
-            if (InventoryScroll != nullptr)
-                InventoryScroll->SetProperty(kScrollPropSetValue, (uintptr_t)(FirstRow * 10), 0);
+                m_FirstRow = 0;
+            if (m_InventoryScroll != nullptr)
+                m_InventoryScroll->SetProperty(SCROLL_PROP_SET_VALUE, (uintptr_t)(m_FirstRow * 10), 0);
         }
 
-        LastRowCount = Counter;
+        m_LastRowCount = counter;
         Update(); // slot 11 again, recursively
     }
 
     // The damage bars hidden (no null test).
-    for (int Row = 0; Row < kNnInventoryRows; ++Row)
-        ItemDamage[Row]->Flags = (unsigned char)(ItemDamage[Row]->Flags & ~(kWin3DActive | kWin3DVisible));
+    for (int row = 0; row < NN_INVENTORY_ROWS; ++row)
+        m_ItemDamage[row]->m_Flags = (unsigned char)(m_ItemDamage[row]->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
 
-    if (SelectedIndex == -1)
-        bShowShipInfoCard = 1;
+    if (m_SelectedIndex == -1)
+        m_ShowShipInfoCard = 1;
 }
 
-bool NnScanner::ProcessMessage(unsigned Msg, unsigned A, unsigned B)
+bool CNNScanner::ProcessMessage(unsigned msg, unsigned a, unsigned b)
 {
     // LAB_004b7180 (RET 0xc).
-    if (Msg == kWinMsgHide)
+    if (msg == WIN_MSG_HIDE)
     {
-        PlayOrRewindUiSoundSlot(kUiSoundEndScan);
+        PlayOrRewindUISoundSlot(UI_SOUND_END_SCAN);
         Close();
         return true;
     }
-    return NnInventory::ProcessMessage(Msg, A, B);
+    return CNNInventory::ProcessMessage(msg, a, b);
 }
 
-intptr_t NnScanner::SetProperty(int Msg, uintptr_t A, uintptr_t B)
+intptr_t CNNScanner::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
     // LAB_004b7050 (RET 0xc).
-    if (Msg == kWinNotifyClick)
+    if (msg == WIN_NOTIFY_CLICK)
     {
-        if (A == reinterpret_cast<uintptr_t>(CloseButton))
+        if (a == reinterpret_cast<uintptr_t>(m_CloseButton))
         {
-            ProcessMessage(kWinMsgHide, 0, 0);
+            ProcessMessage(WIN_MSG_HIDE, 0, 0);
             return 1;
         }
     }
-    else if (Msg == kScannerPropSetCargo)
+    else if (msg == INV_SCANNER_PROP_SET_CARGO)
     {
-        // The clear runs first, so A == &ScannedCargo leaves the list empty, as in retail.
-        Ship.ShipArchId = (unsigned)B;
-        ScannedCargo.Items.clear();
-        EquipDescList const* const Source = reinterpret_cast<EquipDescList const*>(A);
-        if (Source != &ScannedCargo)
-            ScannedCargo.Items = Source->Items;
+        // The clear runs first, so A == &m_ScannedCargo leaves the list empty, as in retail.
+        m_Ship.m_ShipArchID = (unsigned)b;
+        m_ScannedCargo.m_Items.clear();
+        EquipDescList const* const source = reinterpret_cast<EquipDescList const*>(a);
+        if (source != &m_ScannedCargo)
+            m_ScannedCargo.m_Items = source->m_Items;
         Update();
     }
-    else if (Msg == 0x4a)
+    else if (msg == 0x4a)
     {
-        Flags = (unsigned char)(Flags | kWin3DActive | kWin3DVisible);
+        m_Flags = (unsigned char)(m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
     }
 
-    return NnInventory::SetProperty(Msg, A, B);
+    return CNNInventory::SetProperty(msg, a, b);
 }
 
-bool NnScanner::IsScanner()
+bool CNNScanner::IsScanner()
 {
     // FUN_004b6c50.
     return true;
 }
 
-bool NnScanner::OnEvent(unsigned MsgId)
+bool CNNScanner::OnEvent(unsigned msgID)
 {
     // FUN_004b71c0 (RET 4).
-    if (HudIsMousePickBlocked())
+    if (HUDIsMousePickBlocked())
         return false;
-    if (MsgId != USER_CANCEL)
+    if (msgID != USER_CANCEL)
         return false;
-    PlayOrRewindUiSoundSlot(kUiSoundEndScan);
+    PlayOrRewindUISoundSlot(UI_SOUND_END_SCAN);
     Close(); // FUN_0047ad20
     return true;
 }
 
-void OpenNnScanner(EquipDescList const* Cargo, unsigned ShipArchId)
+void OpenNNScanner(EquipDescList const* cargo, unsigned shipArchID)
 {
     // FUN_004b6b60 (cdecl).
-    NnMainButtonOnModalOpen(); // FUN_0045a460, before any test
+    NNMainButtonOnModalOpen(); // FUN_0045a460, before any test
 
-    if (!NnScannerMayStand())
+    if (!NNScannerMayStand())
         return;
 
-    Win3D* const Created = WinFactoryCreate("NN_Scanner", "NN_Scanner", nullptr, nullptr);
-    if (Created == nullptr)
+    CWin3D* const created = WinFactoryCreate("NN_Scanner", "NN_Scanner", nullptr, nullptr);
+    if (created == nullptr)
         return;
-    WinControl* const Window = Created->AsWinControl();
-    if (Window == nullptr)
+    CWinControl* const window = created->AsWinControl();
+    if (window == nullptr)
         return;
 
     // {0, 0.076, -1.288}.
-    Vector const Position = {0.0f, NnFloatBits(0x3d9ba5e3), NnFloatBits(0xbfa4dd2f)};
-    Window->SetPosition(&Position);
+    Vector const position = {0.0f, NNFloatBits(0x3d9ba5e3), NNFloatBits(0xbfa4dd2f)};
+    window->SetPosition(&position);
 
-    Window->SetProperty(kScannerPropSetCargo, reinterpret_cast<uintptr_t>(Cargo), ShipArchId);
-    Window->SetProperty(0x4a, 0, 0);
+    window->SetProperty(INV_SCANNER_PROP_SET_CARGO, reinterpret_cast<uintptr_t>(cargo), shipArchID);
+    window->SetProperty(0x4a, 0, 0);
 
-    PlayOrRewindUiSoundSlot(kUiSoundBeginScan);
+    PlayOrRewindUISoundSlot(UI_SOUND_BEGIN_SCAN);
 }

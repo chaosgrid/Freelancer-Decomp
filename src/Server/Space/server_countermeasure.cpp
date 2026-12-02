@@ -6,7 +6,7 @@
 // Retail: Server.dll, class CounterMeasure.
 
 #include "../../include/server_gameobject.h"
-#include "../../include/server_sysdb.h"   // StarSystem::explode / find_object
+#include "../../include/server_sysdb.h"   // StarSystem::explode / FindObject
 #include "../../include/common_misc.h"    // SUBOBJ_ID_NONE, DamageList
 #include "../../include/common_id.h"      // ID_String::IsEmpty
 #include "../../include/common_physys.h"  // PhySys::FindSphereCollisions
@@ -15,159 +15,159 @@
 #include <cstdlib>   // rand
 
 // CounterMeasure vtable .rdata:06d64fcc.
-// DAT_06d8d588 -- the file-static hit buffer divert_missiles hands to FindSphereCollisions.
-static CObject* GCounterMeasureHits[0x1e];
+// DAT_06d8d588 -- the file-static hit buffer DivertMissiles hands to FindSphereCollisions.
+static CObject* g_CounterMeasureHits[0x1e];
 
 // FUN_06ce6170. No field of its own is written.
-CounterMeasure::CounterMeasure()
+CSrvCounterMeasure::CSrvCounterMeasure()
 {
 }
 
 // LAB_06ce61f0.
-unsigned int CounterMeasure::get_type_bits() const
+unsigned int CSrvCounterMeasure::GetTypeBits() const
 {
     return OBJ_COUNTERMEASURE;
 }
 
-CCounterMeasure* CounterMeasure::ccountermeasure() const
+CCounterMeasure* CSrvCounterMeasure::Ccountermeasure() const
 {
-    CObject* const Obj = Object;
-    if (Obj == nullptr || !IsObjectClass(Obj, CObject::ClassCounterMeasure))
+    CObject* const obj = m_Object;
+    if (obj == nullptr || !IsObjectClass(obj, CObject::CLASS_COUNTER_MEASURE))
         return nullptr;
-    return static_cast<CCounterMeasure*>(Obj);
+    return static_cast<CCounterMeasure*>(obj);
 }
 
 // LAB_06ce6200 -- vtable +0x164.
-bool CounterMeasure::create(Archetype::Root* Arch)
+bool CSrvCounterMeasure::Create(Archetype::CRootArchetype* arch)
 {
-    Object = CObject::Alloc(CObject::ClassCounterMeasure);
+    m_Object = CObject::Alloc(CObject::CLASS_COUNTER_MEASURE);
 
-    Arch->create_instance(static_cast<IEngineInstance*>(Object));
+    arch->CreateInstance(static_cast<IEngineInstance*>(m_Object));
 
-    DALib::g_Engine->UpdateInstance(Object->EngineInstanceId, 0, nullptr);
+    DALib::g_Engine->UpdateInstance(m_Object->m_EngineInstanceID, 0, nullptr);
 
     // The (& 3) narrowing is not null-tested.
-    CObject* Narrowed = Object;
-    if (Narrowed == nullptr || !IsObjectClass(Narrowed, CObject::ClassSimple))
-        Narrowed = nullptr;
-    Narrowed->open(Arch);
+    CObject* narrowed = m_Object;
+    if (narrowed == nullptr || !IsObjectClass(narrowed, CObject::CLASS_SIMPLE))
+        narrowed = nullptr;
+    narrowed->Open(arch);
 
-    advise(true);
+    Advise(true);
 
-    return get_index() != -1;
+    return GetIndex() != -1;
 }
 
 // .text:06d02cb0 -- vtable +0x168: always false.
-bool CounterMeasure::find(unsigned int const& Id)
+bool CSrvCounterMeasure::Find(unsigned int const& id)
 {
-    (void)Id;
+    (void)id;
     return false;
 }
 
 // FUN_06ce6280 -- vtable +0x16c.
-bool CounterMeasure::update(float Dt)
+bool CSrvCounterMeasure::Update(float dt)
 {
-    if (!GameObject::update(Dt))
+    if (!CSrvGameObject::Update(dt))
         return false;
 
     // Not null-tested.
-    CCounterMeasure* const Cm = ccountermeasure();
-    Cm->update(Dt, CObject::UPDATE_DEFAULT);
+    CCounterMeasure* const cm = Ccountermeasure();
+    cm->Update(dt, CObject::UPDATE_DEFAULT);
 
     // A spent lifetime (below zero, or unordered on x87) destroys it quietly.
-    if (!(Cm->Lifetime >= 0.0f))
-        destroy(DESTROY_VANISH, 0);
+    if (!(cm->m_Lifetime >= 0.0f))
+        Destroy(DESTROY_VANISH, 0);
 
-    return !is_destroyed();
+    return !IsDestroyed();
 }
 
 // FUN_06ce6300.
-void CounterMeasure::divert_missiles()
+void CSrvCounterMeasure::DivertMissiles()
 {
     // The archetype's Range, read through the raw CBase::Object.
-    Archetype::CounterMeasure const* const Arch =
-        static_cast<Archetype::CounterMeasure const*>(Object->get_archetype());
-    int const Count = PhySys::FindSphereCollisions(OwnerSystem->SystemInfo->NicknameId,
-                                                   get_position(), Arch->Range,
-                                                   GCounterMeasureHits, 0x1e);
+    Archetype::CCounterMeasureArchetype const* const arch =
+        static_cast<Archetype::CCounterMeasureArchetype const*>(m_Object->GetArchetype());
+    int const count = PhySys::FindSphereCollisions(m_OwnerSystem->m_SystemInfo->m_NicknameID,
+                                                   GetPosition(), arch->m_Range,
+                                                   g_CounterMeasureHits, 0x1e);
 
-    for (int Index = 0; Index < Count; ++Index)
+    for (int index = 0; index < count; ++index)
     {
         // Missiles only ((& 0xa7), a CGuided).
-        CObject* const Hit = GCounterMeasureHits[Index];
-        if (Hit == nullptr || !IsObjectClass(Hit, CObject::ClassGuided))
+        CObject* const hit = g_CounterMeasureHits[index];
+        if (hit == nullptr || !IsObjectClass(hit, CObject::CLASS_GUIDED))
             continue;
 
         // Not a missile of this countermeasure's own owner (this side's narrowing is not
         // null-tested).
-        CCounterMeasure* const Cm = ccountermeasure();
-        if (static_cast<CProjectile*>(Hit)->OwnerId == Cm->OwnerId)
+        CCounterMeasure* const cm = Ccountermeasure();
+        if (static_cast<CProjectile*>(hit)->m_OwnerID == cm->m_OwnerID)
             continue;
 
-        GameObject* const Missile = OwnerSystem->find_object(static_cast<CSimple*>(Hit)->Id);
-        if (Missile == nullptr)
+        CSrvGameObject* const missile = m_OwnerSystem->FindObject(static_cast<CSimple*>(hit)->m_ID);
+        if (missile == nullptr)
             continue;
 
         // 0..99, with MSVC's signed-division rounding.
-        int const Roll = (std::rand() * 100) / 0x8000;
+        int const roll = (std::rand() * 100) / 0x8000;
 
-        // A roll above DiversionPctg keeps the target (the archetype fetched again).
-        Archetype::CounterMeasure const* const RollArch =
-            static_cast<Archetype::CounterMeasure const*>(Object->get_archetype());
-        if (Roll > RollArch->DiversionPctg)
+        // A roll above m_DiversionPctg keeps the target (the archetype fetched again).
+        Archetype::CCounterMeasureArchetype const* const rollArch =
+            static_cast<Archetype::CCounterMeasureArchetype const*>(m_Object->GetArchetype());
+        if (roll > rollArch->m_DiversionPctg)
             continue;
 
-        static_cast<IObjAffect*>(Missile)->set_target(static_cast<IObjRW*>(this),
+        static_cast<IObjAffect*>(missile)->SetTarget(static_cast<IObjRW*>(this),
                                                       SUBOBJ_ID_NONE, 0);
     }
 }
 
 // LAB_06ce63f0 -- vtable +0x158.
-bool CounterMeasure::destroy(int Kind, unsigned int ObjId)
+bool CSrvCounterMeasure::Destroy(int kind, unsigned int objID)
 {
     // The base result is not used.
-    GameObject::destroy(Kind, ObjId);
+    CSrvGameObject::Destroy(kind, objID);
 
     // Only a real kill blows up, and only with an explosion that has a radius and some
     // effect above 0.0001 (DAT_06d65190).
-    if (Kind != DESTROY_FUSE)
+    if (kind != DESTROY_FUSE)
         return true;
 
-    if (Object->get_archetype()->ExplosionArch.IsEmpty())
+    if (m_Object->GetArchetype()->m_ExplosionArch.IsEmpty())
         return true;
 
-    Archetype::Explosion* const Explosion =
-        Archetype::GetExplosion(Object->get_archetype()->ExplosionArch);
-    double const Epsilon = 0.0001;
-    if (Explosion != nullptr &&
-        (double)Explosion->Radius > Epsilon &&
-        ((double)Explosion->Impulse > Epsilon ||
-         (double)Explosion->HullDamage > Epsilon ||
-         (double)Explosion->EnergyDamage > Epsilon))
+    Archetype::Explosion* const explosion =
+        Archetype::GetExplosion(m_Object->GetArchetype()->m_ExplosionArch);
+    double const epsilon = 0.0001;
+    if (explosion != nullptr &&
+        (double)explosion->m_Radius > epsilon &&
+        ((double)explosion->m_Impulse > epsilon ||
+         (double)explosion->m_HullDamage > epsilon ||
+         (double)explosion->m_EnergyDamage > epsilon))
     {
         // The owner read off the raw object with no narrowing; cause 4.
-        ExplosionDamageEvent Blast;
-        Blast.ExplodingObjId = get_id();
-        Blast.InflictorId = static_cast<CProjectile*>(Object)->OwnerId;
-        Blast.Cause = DamageCause::Explosion;
-        Blast.Position = get_position();
-        Blast.Explosion = Explosion;
-        Blast.SkipCollisionGroup = nullptr;
-        OwnerSystem->explode(Blast);
+        ExplosionDamageEvent blast;
+        blast.explodingObjID = GetID();
+        blast.inflictorID = static_cast<CProjectile*>(m_Object)->m_OwnerID;
+        blast.cause = DamageCause::EXPLOSION;
+        blast.position = GetPosition();
+        blast.explosion = explosion;
+        blast.skipCollisionGroup = nullptr;
+        m_OwnerSystem->Explode(blast);
     }
 
     return true;
 }
 
 // LAB_06cf4230 -- vtable +0x17c AND +0x180: any hit destroys it.
-void CounterMeasure::damage_sub_obj(FSubObjDamage const& Hit, DamageList& Damage)
+void CSrvCounterMeasure::DamageSubObj(SubObjDamage const& hit, DamageList& damage)
 {
-    (void)Hit;
-    Damage.bDestroyed = true;
+    (void)hit;
+    damage.m_Destroyed = true;
 }
 
-void CounterMeasure::munition_hit(FMunitionImpact const& Hit, DamageList& Damage)
+void CSrvCounterMeasure::MunitionHit(MunitionImpact const& hit, DamageList& damage)
 {
-    (void)Hit;
-    Damage.bDestroyed = true;
+    (void)hit;
+    damage.m_Destroyed = true;
 }

@@ -16,54 +16,54 @@
 #include <cstring>
 #include <string.h>
 
-HMODULE G_ContentModule = nullptr;
+HMODULE g_ContentModule = nullptr;
 
 // Retail DAT_06fce76c.
-unsigned int GContentNextUniqueId = 1;
+unsigned int g_ContentNextUniqueID = 1;
 
 namespace
 {
     // Retail DAT_06fce368 starts at 01h and stores the inverse of GCS clamp.
-    unsigned char G_bContentGcsClampDisabled = 1;
+    unsigned char g_ContentGcsClampDisabled = 1;
 }
 
-void __cdecl ContentSetGcsClampEnabled(unsigned char EnabledByte)
+void __cdecl ContentSetGcsClampEnabled(unsigned char enabledByte)
 {
     // FUN_06eeba10.
-    G_bContentGcsClampDisabled = EnabledByte == 0 ? 1 : 0;
+    g_ContentGcsClampDisabled = enabledByte == 0 ? 1 : 0;
 }
 
 bool __cdecl ContentIsGcsClampEnabled()
 {
     // FUN_06eeba20.
-    return G_bContentGcsClampDisabled == 0;
+    return g_ContentGcsClampDisabled == 0;
 }
 
-void __cdecl SpacePopSetGcsClampEnabled(unsigned char EnabledByte)
+void __cdecl SpacePopSetGcsClampEnabled(unsigned char enabledByte)
 {
     // FUN_06f5cf60 is a tail jump to FUN_06eeba10.
-    ContentSetGcsClampEnabled(EnabledByte);
+    ContentSetGcsClampEnabled(enabledByte);
 }
 
-I3DMathEngine* __cdecl ContentAcquire3DMathEngine()
+CI3DMathEngine* __cdecl ContentAcquire3DMathEngine()
 {
     // FUN_06fa8fa0.
-    FMathDesc Desc = { sizeof(FMathDesc), "3DMathEngine", nullptr };
-    void* Instance = nullptr;
-    ICOManager* Manager = DACOM_Acquire();
-    Manager->CreateInstance(reinterpret_cast<AGGDESC*>(&Desc), &Instance);
-    return static_cast<I3DMathEngine*>(Instance);
+    MathDesc desc = { sizeof(MathDesc), "3DMathEngine", nullptr };
+    void* instance = nullptr;
+    ICOManager* manager = DACOM_Acquire();
+    manager->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), &instance);
+    return static_cast<CI3DMathEngine*>(instance);
 }
 
 // Deviation from retail (docs/deviations.md): retail keeps one lazily filled engine pointer
 // per source file, each filled by its own ContentAcquire3DMathEngine call the first time that file needs
 // it, and every user inlines the fetch. The port keeps one.
-I3DMathEngine* ContentMathEngine()
+CI3DMathEngine* ContentMathEngine()
 {
-    static I3DMathEngine* Engine = nullptr;
-    if (Engine == nullptr)
-        Engine = ContentAcquire3DMathEngine();
-    return Engine;
+    static CI3DMathEngine* engine = nullptr;
+    if (engine == nullptr)
+        engine = ContentAcquire3DMathEngine();
+    return engine;
 }
 
 IDLL::IDLL()
@@ -85,13 +85,13 @@ IDLL::~IDLL()
 
 namespace
 {
-    typedef IDLL* (*PCreateFactory)(char const* Name, unsigned int ControllerId,
-                                    void const* Parms);
+    typedef IDLL* (*PCreateFactoryFn)(char const* name, unsigned int controllerID,
+                                    void const* parms);
 
-    struct FFactoryEntry
+    struct FactoryEntry
     {
-        char const* Name;
-        PCreateFactory Create;
+        char const* name;
+        PCreateFactoryFn create;
     };
 
     // FUN_06eeec50: stricmp chain in this order; each name has its own operator new
@@ -99,7 +99,7 @@ namespace
     // SpacePop 8, BasePop 0x1c, StoryLauncher 8, Story 0x3c, Mission_01a 0x440,
     // Mission_01b 0x330, Mission_02..13 and GenericMission 0x32c) and its own ctor.
     // A failed new or an unknown name returns 0; first match wins.
-    FFactoryEntry const G_Factories[] = {
+    FactoryEntry const g_Factories[] = {
         { "GameSupport", &CreateGameSupport },
         { "SpaceSupport", &CreateSpaceSupport },
         { "BaseSupport", &CreateBaseSupport },
@@ -125,41 +125,41 @@ namespace
         { "GenericMission", &CreateGenericMission },
     };
 
-    int const G_FactoryCount = sizeof(G_Factories) / sizeof(G_Factories[0]);
-    static_assert(G_FactoryCount == 23, "retail CreateInstance has 23 names");
+    int const FACTORY_COUNT = sizeof(g_Factories) / sizeof(g_Factories[0]);
+    static_assert(FACTORY_COUNT == 23, "retail CreateInstance has 23 names");
 }
 
-IDLL* __cdecl CreateInstance(unsigned int ControllerId, char const* Name, void const* Parms)
+IDLL* __cdecl CreateInstance(unsigned int controllerID, char const* name, void const* parms)
 {
-    for (int Index = 0; Index < G_FactoryCount; ++Index)
+    for (int index = 0; index < FACTORY_COUNT; ++index)
     {
-        if (_stricmp(Name, G_Factories[Index].Name) == 0)
+        if (_stricmp(name, g_Factories[index].name) == 0)
         {
-            return G_Factories[Index].Create(G_Factories[Index].Name, ControllerId, Parms);
+            return g_Factories[index].create(g_Factories[index].name, controllerID, parms);
         }
     }
 
     return nullptr;
 }
 
-void __cdecl DestroyInstance(IDLL* Instance)
+void __cdecl DestroyInstance(IDLL* instance)
 {
-    if (Instance != nullptr)
-        delete Instance;
+    if (instance != nullptr)
+        delete instance;
 }
 
-BOOL WINAPI DllMain(HINSTANCE Instance, DWORD Reason, LPVOID /*Reserved*/)
+BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID /*Reserved*/)
 {
-    if (Reason == DLL_PROCESS_ATTACH)
+    if (reason == DLL_PROCESS_ATTACH)
     {
-        DisableThreadLibraryCalls(Instance);
-        G_ContentModule = Instance;
+        DisableThreadLibraryCalls(instance);
+        g_ContentModule = instance;
         return TRUE;
     }
 
-    if (Reason == DLL_PROCESS_DETACH)
+    if (reason == DLL_PROCESS_DETACH)
     {
-        G_ContentModule = nullptr;
+        g_ContentModule = nullptr;
         return TRUE;
     }
 

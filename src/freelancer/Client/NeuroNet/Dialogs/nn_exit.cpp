@@ -4,12 +4,12 @@
 
 #include "NeuroNet/Dialogs/nn_exit.h"
 
-#include "Core/globals.h"            // g_client.window (DAT_0067eca0)
+#include "Core/globals.h"            // g_Client.window (DAT_0067eca0)
 #include "Interface/event_handler.h"
 #include "Common/mouse.h"      // MouseSetCursor, Get/SetClientMouseCursorDrawFlag
 #include "GameFlow/nav_bar.h"            // NavBarCloseService (FUN_004424f0)
-#include "NeuroNet/nn_pause.h"           // NnPause::CloseNow (FUN_004a7560)
-#include "NeuroNet/nn_main_button.h"     // G_bNnKeepPanelOpen (DAT_0066d359)
+#include "NeuroNet/nn_pause.h"           // CNNPause::CloseNow (FUN_004a7560)
+#include "NeuroNet/nn_main_button.h"     // g_NNKeepPanelOpen (DAT_0066d359)
 #include "NeuroNet/nn_modal.h"
 #include "NeuroNet/Missions/nn_story_star.h"      // StoryStarOnMissionMessage (FUN_004b9c60)
 #include "NeuroNet/Controls/nn_text_control.h"
@@ -25,174 +25,174 @@
 
 // Retail DAT_0066db08 -- WINFACTORY<NN_Exit> static (LAB_00471740 -> FUN_00471fb0; Create
 // FUN_00472020; atexit LAB_00471760 -> FUN_00579380).
-WINFACTORY<NnExit> G_NnExitFactory("NN_Exit");
+CWinfactory<CNNExit> g_NNExitFactory("NN_Exit");
 
 namespace
 {
-    char const kExitFrameMesh[] = "Interface\\NeuroNet\\Options\\alt-f4window.cmp";     // 005d04a8
-    char const kExitTextFrameMesh[] = "Interface\\NeuroNet\\Options\\alt-f4textplain.3db"; // 005d046c
+    char const g_ExitFrameMesh[] = "Interface\\NeuroNet\\Options\\alt-f4window.cmp";     // 005d04a8
+    char const g_ExitTextFrameMesh[] = "Interface\\NeuroNet\\Options\\alt-f4textplain.3db"; // 005d046c
 }
 
-NnExit::NnExit()
-    : ResultFn(nullptr)
-    , ResultArg(nullptr)
-    , bImmediate(0)
+CNNExit::CNNExit()
+    : m_ResultFn(nullptr)
+    , m_ResultArg(nullptr)
+    , m_Immediate(0)
 {
     // Inlined in FUN_00472020. Nothing else is written before Create.
 }
 
-NnExit::~NnExit()
+CNNExit::~CNNExit()
 {
     // FUN_00471790.
-    HudPopInputFocus(AsHudCmdHandler());
+    HUDPopInputFocus(AsHUDCmdHandler());
 }
 
-bool NnExit::Create(Win3D* NewParent, void* Data)
+bool CNNExit::Create(CWin3D* newParent, void* data)
 {
     // FUN_00471810.
     //
     // Close NN_MainButton's panel unless something holds it open (DAT_0066d359).
-    if (G_bNnKeepPanelOpen == 0)
-        NnMainButtonOnModalOpen();
+    if (g_NNKeepPanelOpen == 0)
+        NNMainButtonOnModalOpen();
     NavBarCloseService(true); // FUN_004424f0(1)
 
-    NnPause* const Pause = static_cast<NnPause*>(Win3DFindByName("NN_Pause"));
-    if (Pause != nullptr)
-        Pause->CloseNow();   // FUN_004a7560
+    CNNPause* const pause = static_cast<CNNPause*>(Win3DFindByName("NN_Pause"));
+    if (pause != nullptr)
+        pause->CloseNow();   // FUN_004a7560
 
     // Lower-case in retail; the lookup is stricmp.
     MouseSetCursor("arrow", false);
 
-    Vector const Zero = {0.0f, 0.0f, 0.0f};
+    Vector const zero = {0.0f, 0.0f, 0.0f};
 
-    Vector FramePosition = {0.0f, 0.0f, -1.0f};
-    CreateStaticControl("ExitFrame", kExitFrameMesh, &FramePosition, nullptr, &Zero, 0, 0, 0, 1, 1,
-                        0, 1, 0, 0, 0, &Zero);
+    Vector framePosition = {0.0f, 0.0f, -1.0f};
+    CreateStaticControl("ExitFrame", g_ExitFrameMesh, &framePosition, nullptr, &zero, 0, 0, 0, 1, 1,
+                        0, 1, 0, 0, 0, &zero);
 
-    Vector TextFramePosition = {0.0f, NnFloatBits(0x3cf5c288), -1.0f};
-    CreateStaticControl("ExitTextFrame", kExitTextFrameMesh, &TextFramePosition, nullptr, &Zero, 0,
-                        0, 1, 0, 1, 0, 1, 0, 0, 0, &Zero);
+    Vector textFramePosition = {0.0f, NNFloatBits(0x3cf5c288), -1.0f};
+    CreateStaticControl("ExitTextFrame", g_ExitTextFrameMesh, &textFramePosition, nullptr, &zero, 0,
+                        0, 1, 0, 1, 0, 1, 0, 0, 0, &zero);
 
-    Vector TextPosition = {0.0f, NnFloatBits(0x3d0b4394), -1.0f};
-    ExitText = CreateTextControl("ExitText", "PageHeader", &TextPosition, nullptr,
-                                 NnFloatBits(0x3eb851ec), NnFloatBits(0x3cf5c28f),
-                                 NnFloatBits(0x3fc00000), 0, 1, 0, 0);
+    Vector textPosition = {0.0f, NNFloatBits(0x3d0b4394), -1.0f};
+    m_ExitText = CreateTextControl("ExitText", "PageHeader", &textPosition, nullptr,
+                                 NNFloatBits(0x3eb851ec), NNFloatBits(0x3cf5c28f),
+                                 NNFloatBits(0x3fc00000), 0, 1, 0, 0);
 
     // Two buttons side by side. The row coordinate i * step - origin is rounded to float; the
     // box and the caption add their offsets to it as the X component.
-    float const kRowStep = NnFloatBits(0x3e4ccccd);     // DAT_005d043c 0.2
-    float const kRowOrigin = NnFloatBits(0x3e6b851e);   // DAT_005d0438 0.23
-    float const kBoxOffset = NnFloatBits(0x3e051eb8);   // DAT_005d0434 0.13
-    float const kCaptionOffset = NnFloatBits(0x3e051eb9); // DAT_005d041c
-    for (int Index = 0; Index < 2; ++Index)
+    float const ROW_STEP = NNFloatBits(0x3e4ccccd);     // DAT_005d043c 0.2
+    float const ROW_ORIGIN = NNFloatBits(0x3e6b851e);   // DAT_005d0438 0.23
+    float const BOX_OFFSET = NNFloatBits(0x3e051eb8);   // DAT_005d0434 0.13
+    float const CAPTION_OFFSET = NNFloatBits(0x3e051eb9); // DAT_005d041c
+    for (int index = 0; index < 2; ++index)
     {
-        float const Row = (float)Index * kRowStep - kRowOrigin;
-        char Name[0x100];
+        float const row = (float)index * ROW_STEP - ROW_ORIGIN;
+        char name[0x100];
 
-        sprintf(Name, "ExitButtonBox%d", Index);
-        Vector BoxPosition = {Row + kBoxOffset, NnFloatBits(0xbd99999a), -1.0f};
-        Vector BoxExtents = {NnFloatBits(0x3db645a2), NnFloatBits(0x3cac0831), 0.0f};
-        ButtonBox[Index] = CreateWireButtonControl(Name, "ui_select_item", &BoxPosition,
-                                                   &BoxExtents, 0, 0, 0, 0, 0);
+        sprintf(name, "ExitButtonBox%d", index);
+        Vector boxPosition = {row + BOX_OFFSET, NNFloatBits(0xbd99999a), -1.0f};
+        Vector boxExtents = {NNFloatBits(0x3db645a2), NNFloatBits(0x3cac0831), 0.0f};
+        m_ButtonBox[index] = CreateWireButtonControl(name, "ui_select_item", &boxPosition,
+                                                   &boxExtents, 0, 0, 0, 0, 0);
 
-        sprintf(Name, "ExitButtonText%d", Index);
-        Vector CaptionPosition = {Row + kCaptionOffset, NnFloatBits(0xbd916873), -1.0f};
-        ButtonText[Index] = CreateTextControl(Name, "ButtonText", &CaptionPosition, nullptr,
-                                              NnFloatBits(0x3e8a3d71), NnFloatBits(0x3cf5c28f),
-                                              NnFloatBits(0x3fc00000), 0, 1, 0, 0);
+        sprintf(name, "ExitButtonText%d", index);
+        Vector captionPosition = {row + CAPTION_OFFSET, NNFloatBits(0xbd916873), -1.0f};
+        m_ButtonText[index] = CreateTextControl(name, "ButtonText", &captionPosition, nullptr,
+                                              NNFloatBits(0x3e8a3d71), NNFloatBits(0x3cf5c28f),
+                                              NNFloatBits(0x3fc00000), 0, 1, 0, 0);
     }
 
     // No null test on the three captions.
-    ExitText->SetProperty(kTextPropSetIds, 0x726, 0);
-    ButtonText[0]->SetProperty(kTextPropSetIds, 0x727, 0);
-    ButtonText[1]->SetProperty(kTextPropSetIds, 0x728, 0);
+    m_ExitText->SetProperty(TEXT_PROP_SET_IDS, 0x726, 0);
+    m_ButtonText[0]->SetProperty(TEXT_PROP_SET_IDS, 0x727, 0);
+    m_ButtonText[1]->SetProperty(TEXT_PROP_SET_IDS, 0x728, 0);
 
-    DrawLayer = 0x6e;
-    DrawSubLayer = 6;
-    bCursorDrawFlag = NnModalPauseGame();
-    HudPushInputFocus(AsHudCmdHandler());
+    m_DrawLayer = 0x6e;
+    m_DrawSubLayer = 6;
+    m_CursorDrawFlag = NNModalPauseGame();
+    HUDPushInputFocus(AsHUDCmdHandler());
     RegisterEvent(USER_YES);
     RegisterEvent(USER_NO);
     RegisterEvent(USER_CANCEL);
     RegisterEvent(USER_ENTER);
 
-    return Win3D::Create(NewParent, Data); // FUN_004b5060
+    return CWin3D::Create(newParent, data); // FUN_004b5060
 }
 
-void NnExit::Close(int Result)
+void CNNExit::Close(int result)
 {
-    NnModalResumeGame(bCursorDrawFlag);
-    if (ResultFn != nullptr)
-        ResultFn(ResultArg, Result);
+    NNModalResumeGame(m_CursorDrawFlag);
+    if (m_ResultFn != nullptr)
+        m_ResultFn(m_ResultArg, result);
     ReleaseMouse();
-    Win3D* Child = ChildHead;
-    while (Child != nullptr)
+    CWin3D* child = childHead;
+    while (child != nullptr)
     {
-        Win3D* const Next = Child->NextSibling;
-        Win3DDeleteTree(Child);
-        Child = Next;
+        CWin3D* const next = child->nextSibling;
+        Win3DDeleteTree(child);
+        child = next;
     }
     Destroy();
     delete this;
 }
 
-void NnExit::Update()
+void CNNExit::Update()
 {
     // FUN_00471e00 -- no WinControl Update call. With +0x338 set the dialog confirms at once:
     // the same sequence as the confirm button, DestroyWindow included.
-    if (bImmediate == 0)
+    if (m_Immediate == 0)
         return;
     Close(0);
-    DestroyWindow(g_client.window);
+    DestroyWindow(g_Client.window);
 }
 
-void NnExit::Draw()
+void CNNExit::Draw()
 {
     // FUN_00471b60.
     if (GetClientMouseCursorDrawFlag() == 0)
         SetClientMouseCursorDrawFlag(1);
     Win3DFlushBeforeOverlayDraw(); // FUN_0045a9f0
-    WinControl::Draw();            // FUN_005a0760
+    CWinControl::Draw();            // FUN_005a0760
 }
 
-intptr_t NnExit::SetProperty(int Msg, uintptr_t A, uintptr_t B)
+intptr_t CNNExit::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
     // LAB_00471cb0. Nothing reaches WinControl's switch: every path returns 0 here.
-    (void)B;
-    if (Msg == kWinNotifyClick)
+    (void)b;
+    if (msg == WIN_NOTIFY_CLICK)
     {
-        int Index = 0;
-        while (Index < 2)
+        int index = 0;
+        while (index < 2)
         {
-            if (A == reinterpret_cast<uintptr_t>(ButtonBox[Index]))
+            if (a == reinterpret_cast<uintptr_t>(m_ButtonBox[index]))
                 break;
-            Index = Index + 1;
+            index = index + 1;
         }
-        if (Index == 2)
+        if (index == 2)
             return 0;
         // Box 0 confirms and closes the game window, box 1 cancels.
-        if (Index == 0)
+        if (index == 0)
         {
             Close(0);
-            DestroyWindow(g_client.window);
+            DestroyWindow(g_Client.window);
             return 0;
         }
         Close(1);
         return 0;
     }
-    if (Msg != kWinPropPlaceAtOffset)
+    if (msg != WIN_PROP_PLACE_AT_OFFSET)
         return 0;
 
-    float const* const Offset3 = reinterpret_cast<float const*>(A);
-    SetOffset(Offset3[0], Offset3[1], Offset3[2]);
-    SetPosition(&Position);
+    float const* const offset3 = reinterpret_cast<float const*>(a);
+    SetOffset(offset3[0], offset3[1], offset3[2]);
+    SetPosition(&position);
     return 0;
 }
 
-bool NnExit::OnEvent(unsigned MsgId)
+bool CNNExit::OnEvent(unsigned msgID)
 {
     // LAB_00471b90.
-    switch (MsgId)
+    switch (msgID)
     {
     case USER_CANCEL:
     case USER_NO:
@@ -201,33 +201,33 @@ bool NnExit::OnEvent(unsigned MsgId)
     case USER_ENTER:
     case USER_YES:
         Close(0);
-        DestroyWindow(g_client.window);
+        DestroyWindow(g_Client.window);
         return true;
     default:
         return false;
     }
 }
 
-void NnExitPostShipLostMessage()
+void NNExitPostShipLostMessage()
 {
     // FUN_00471e80.
-    FmtStr Text;
-    Text.begin_mad_lib(0x723);
-    Text.end_mad_lib();
-    StoryStarOnMissionMessage(&Text, 5);
+    FmtStr text;
+    text.BeginMadLib(0x723);
+    text.EndMadLib();
+    StoryStarOnMissionMessage(&text, 5);
 }
 
-void NnExitOpen(bool bImmediate)
+void NNExitOpen(bool immediate)
 {
     // FUN_00471f30.
     if (Win3DFindByClassName("NN_Exit") != nullptr)
         return;
-    Win3D* const Created = WinFactoryCreate("NN_Exit", "NN_Exit", nullptr, nullptr);
-    if (Created == nullptr)
+    CWin3D* const created = WinFactoryCreate("NN_Exit", "NN_Exit", nullptr, nullptr);
+    if (created == nullptr)
         return;
-    NnExit* const Exit = static_cast<NnExit*>(Created);
-    Vector const Zero = {0.0f, 0.0f, 0.0f};
-    Exit->SetProperty(kWinPropPlaceAtOffset, reinterpret_cast<uintptr_t>(&Zero), 0);
-    Exit->bImmediate = bImmediate ? 1 : 0;
-    Exit->CaptureMouse();
+    CNNExit* const exit = static_cast<CNNExit*>(created);
+    Vector const zero = {0.0f, 0.0f, 0.0f};
+    exit->SetProperty(WIN_PROP_PLACE_AT_OFFSET, reinterpret_cast<uintptr_t>(&zero), 0);
+    exit->m_Immediate = immediate ? 1 : 0;
+    exit->CaptureMouse();
 }

@@ -24,41 +24,41 @@
 #include <stddef.h>
 #include <windows.h>
 
-class TextMsgButton : public TextWin
+class CTextMsgButton : public CTextWin
 {
 public:
     // FUN_00566380.
-    TextMsgButton();
+    CTextMsgButton();
     // slot 0 FUN_0059cda0 -- the TextWin dtor, nothing more.
-    ~TextMsgButton() override;
+    ~CTextMsgButton() override;
 
     // slot 15 FUN_005664e0 (RET 4) -- the rollover sound while enabled (+0xe6).
-    void MouseEnter(Vector const* Ray) override;
+    void MouseEnter(Vector const* ray) override;
     // slot 19 FUN_005664a0 (RET 4).
-    bool MouseEvent(FWin3DMouseEvent const* Event) override;
+    bool MouseEvent(Win3DMouseEvent const* event) override;
 
     // FUN_005753d0 (thiscall, RET 0x14).
-    void Init(Win3D* Parent, wchar_t const* Caption, float BoxWidth, float BoxHeight,
-              int Command);
+    void Init(CWin3D* parent, wchar_t const* caption, float boxWidth, float boxHeight,
+              int command);
     // FUN_005753b0 (thiscall, RET 8) -- +0xe3 = 1, +0xe4 = A, +0xe5 = B.
-    void SetFlagsE4E5(unsigned char A, unsigned char B);
+    void SetFlagsE4E5(unsigned char a, unsigned char b);
 
-    int Command; // +0xec -- the ProcessMessage argument sent on a click
+    int m_Command; // +0xec -- the ProcessMessage argument sent on a click
 };
 
-static_assert(sizeof(TextMsgButton) == 0xf0, "retail TextMsgButton is 0xf0 bytes");
-static_assert(offsetof(TextMsgButton, Command) == 0xec, "TextMsgButton +0xec command");
+static_assert(sizeof(CTextMsgButton) == 0xf0, "retail CTextMsgButton is 0xf0 bytes");
+static_assert(offsetof(CTextMsgButton, m_Command) == 0xec, "CTextMsgButton +0xec command");
 
-class TypeSelect : public Win3D, public EventHandler
+class CTypeSelect : public CWin3D, public CEventHandler
 {
 public:
     // FUN_005662a0
-    TypeSelect();
+    CTypeSelect();
     // FUN_005661b0
-    ~TypeSelect() override;
+    ~CTypeSelect() override;
 
     // slot 9 FUN_005668f0 (RET 8)
-    bool Create(Win3D* NewParent, void* Data) override;
+    bool Create(CWin3D* newParent, void* data) override;
     // slot 10 FUN_00566ab0
     void Destroy() override;
     // slot 11 FUN_00566510
@@ -66,43 +66,43 @@ public:
     // slot 13 FUN_00566500 -- Win3D's sorted child draw
     void Draw() override;
     // slot 23 FUN_00566bd0 (RET 0xc)
-    bool ProcessMessage(unsigned Msg, unsigned A, unsigned B) override;
+    bool ProcessMessage(unsigned msg, unsigned a, unsigned b) override;
 
     // Event::Handler slot 0 at +0x7c, FUN_00566fc0 (RET 4).
-    bool OnEvent(unsigned MsgId) override;
+    bool OnEvent(unsigned msgID) override;
 
-    typedef BOOL(WINAPI* FIsNetworkAliveFn)(LPDWORD Flags);
+    typedef BOOL(WINAPI* IsNetworkAliveFn)(LPDWORD flags);
 
-    int NextState;                    // +0x080 -- DAT_0067b800, polled by IntroFocus state 1
-    TextMsgButton Buttons[5];         // +0x084 -- DAT_0067b804 + i * 0xf0
-    Win3D* Statics[5];                // +0x534 -- DAT_0067bcb4: the "bImg" StaticControls
-    Win3D* Version;                   // +0x548 -- DAT_0067bcc8: the "Version" TextControl
-    HMODULE SensApi;                  // +0x54c -- sensapi.dll
-    FIsNetworkAliveFn IsNetworkAlive; // +0x550
-    unsigned PollIntervalMs;          // +0x554 -- 1000 (Create)
-    unsigned LastPollMs;              // +0x558 -- timeGetTime of the last probe
+    int m_NextState;                    // +0x080 -- DAT_0067b800, polled by IntroFocus state 1
+    CTextMsgButton m_Buttons[5];         // +0x084 -- DAT_0067b804 + i * 0xf0
+    CWin3D* m_Statics[5];                // +0x534 -- DAT_0067bcb4: the "bImg" StaticControls
+    CWin3D* m_Version;                   // +0x548 -- DAT_0067bcc8: the "Version" TextControl
+    HMODULE m_SensApi;                  // +0x54c -- sensapi.dll
+    IsNetworkAliveFn m_IsNetworkAlive; // +0x550
+    unsigned m_PollIntervalMs;          // +0x554 -- 1000 (Create)
+    unsigned m_LastPollMs;              // +0x558 -- timeGetTime of the last probe
     unsigned Pad55c;                  // +0x55c -- never written
-    double AnimTime;                  // +0x560 -- DAT_0067bce0
-    int PendingCommand;               // +0x568 -- DAT_0067bce8
-    unsigned char bAnimating;         // +0x56c -- DAT_0067bcec
+    double m_AnimTime;                  // +0x560 -- DAT_0067bce0
+    int m_PendingCommand;               // +0x568 -- DAT_0067bce8
+    unsigned char m_Animating;         // +0x56c -- DAT_0067bcec
     unsigned char Pad56d[3];
-    int Phase;                        // +0x570 -- frames spent hidden after the slide-out
+    int m_Phase;                        // +0x570 -- frames spent hidden after the slide-out
 
 private:
     // The "is the network there" probe retail inlines in Create and Update.
     unsigned char ProbeMultiplayerAvailable();
 };
 
-static_assert(offsetof(TypeSelect, NextState) == 0x80, "TypeSelect +0x80 next state");
-static_assert(offsetof(TypeSelect, Buttons) == 0x84, "TypeSelect +0x84 buttons");
-static_assert(offsetof(TypeSelect, Statics) == 0x534, "TypeSelect +0x534 statics");
-static_assert(offsetof(TypeSelect, Version) == 0x548, "TypeSelect +0x548 version");
-static_assert(offsetof(TypeSelect, SensApi) == 0x54c, "TypeSelect +0x54c sensapi");
-static_assert(offsetof(TypeSelect, AnimTime) == 0x560, "TypeSelect +0x560 anim time");
-static_assert(offsetof(TypeSelect, PendingCommand) == 0x568, "TypeSelect +0x568 command");
-static_assert(offsetof(TypeSelect, bAnimating) == 0x56c, "TypeSelect +0x56c animating");
-static_assert(offsetof(TypeSelect, Phase) == 0x570, "TypeSelect +0x570 phase");
-static_assert(sizeof(TypeSelect) == 0x578, "retail TypeSelect is 0x578 bytes");
+static_assert(offsetof(CTypeSelect, m_NextState) == 0x80, "CTypeSelect +0x80 next state");
+static_assert(offsetof(CTypeSelect, m_Buttons) == 0x84, "CTypeSelect +0x84 buttons");
+static_assert(offsetof(CTypeSelect, m_Statics) == 0x534, "CTypeSelect +0x534 statics");
+static_assert(offsetof(CTypeSelect, m_Version) == 0x548, "CTypeSelect +0x548 version");
+static_assert(offsetof(CTypeSelect, m_SensApi) == 0x54c, "CTypeSelect +0x54c sensapi");
+static_assert(offsetof(CTypeSelect, m_AnimTime) == 0x560, "CTypeSelect +0x560 anim time");
+static_assert(offsetof(CTypeSelect, m_PendingCommand) == 0x568, "CTypeSelect +0x568 command");
+static_assert(offsetof(CTypeSelect, m_Animating) == 0x56c, "CTypeSelect +0x56c animating");
+static_assert(offsetof(CTypeSelect, m_Phase) == 0x570, "CTypeSelect +0x570 phase");
+static_assert(sizeof(CTypeSelect) == 0x578, "retail CTypeSelect is 0x578 bytes");
 
 // DAT_0067b780.
-TypeSelect& GetTypeSelect();
+CTypeSelect& GetTypeSelect();

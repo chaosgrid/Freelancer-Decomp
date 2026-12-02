@@ -15,77 +15,77 @@ namespace
 {
     // .data 0x006156f4 / 0x00615704 -- the rect and wire RGBA Create sets; both tables hold the
     // same four floats and nothing writes them.
-    float const kUiShipViewRectColor[4] = {0.529411972f, 0.764706016f, 0.874509990f, 0.486274987f};
-    float const kUiShipViewWireColor[4] = {0.529411972f, 0.764706016f, 0.874509990f, 0.486274987f};
+    float const g_UIShipViewRectColor[4] = {0.529411972f, 0.764706016f, 0.874509990f, 0.486274987f};
+    float const g_UIShipViewWireColor[4] = {0.529411972f, 0.764706016f, 0.874509990f, 0.486274987f};
 }
 
-UiShipViewControl::UiShipViewControl()
+CUIShipViewControl::CUIShipViewControl()
 {
     // Inlined into FUN_0059ccf0. Retail leaves +0x570..+0x578 as heap bytes until Create; the
     // port starts them at 0.
-    HalfExtent = {0.0f, 0.0f, 0.0f};
+    m_HalfExtent = {0.0f, 0.0f, 0.0f};
 }
 
-UiShipViewControl::~UiShipViewControl()
+CUIShipViewControl::~CUIShipViewControl()
 {
     // FUN_0059bff0.
 }
 
-bool UiShipViewControl::Create(Win3D* NewParent, void* Payload)
+bool CUIShipViewControl::Create(CWin3D* newParent, void* payload)
 {
     // FUN_0059c010 (RET 8): ShipViewControl's Create with no INI reader.
-    bool const bCreated = ShipViewControl::Create(NewParent, nullptr);
-    if (!bCreated)
-        return bCreated;
+    bool const created = CShipViewControl::Create(newParent, nullptr);
+    if (!created)
+        return created;
 
-    if (Payload != nullptr)
+    if (payload != nullptr)
     {
-        FUiPayloadBounds const* const Bounds = static_cast<FUiPayloadBounds const*>(Payload);
-        HalfExtent.z = 0.0f;
-        HalfExtent.x = Bounds->Right * 0.5f;
-        HalfExtent.y = Bounds->Bottom * -0.5f;
+        UIPayloadBounds const* const bounds = static_cast<UIPayloadBounds const*>(payload);
+        m_HalfExtent.z = 0.0f;
+        m_HalfExtent.x = bounds->right * 0.5f;
+        m_HalfExtent.y = bounds->bottom * -0.5f;
     }
 
-    Vector Vector;
-    Vector = {0.0f, 0.0f, 30.0f};
-    SetRotSpeed(&Vector);
-    Vector = {0.0f, 270.0f, 0.0f};
-    SetObjectYpr(&Vector);
-    Vector = {0.0f, 0.0f, 0.0f};
-    SetAttachPosition(&Vector);
+    Vector vector;
+    vector = {0.0f, 0.0f, 30.0f};
+    SetRotSpeed(&vector);
+    vector = {0.0f, 270.0f, 0.0f};
+    SetObjectYpr(&vector);
+    vector = {0.0f, 0.0f, 0.0f};
+    SetAttachPosition(&vector);
     SetShowRect(false);
     SetShowWireframe(true);
-    SetRectColor(kUiShipViewRectColor);
-    SetWireColor(kUiShipViewWireColor);
-    return bCreated;
+    SetRectColor(g_UIShipViewRectColor);
+    SetWireColor(g_UIShipViewWireColor);
+    return created;
 }
 
-void UiShipViewControl::SetTransform(Transform const* NewXform)
+void CUIShipViewControl::SetTransform(Transform const* newXform)
 {
     // LAB_0059c100 (RET 4). The half extent turned by the rotation is the view size; that plus
     // the translation (each sum rounded to float) is the box's corner, the position.
-    float Block[12];
-    float const* const XformFloats = &NewXform->Rotation.E[0][0];
-    for (int Index = 0; Index < 12; ++Index)
-        Block[Index] = XformFloats[Index];
-    float const Translation[3] = {NewXform->Translation.x, NewXform->Translation.y,
-                                  NewXform->Translation.z};
+    float block[12];
+    float const* const xformFloats = &newXform->rotation.e[0][0];
+    for (int index = 0; index < 12; ++index)
+        block[index] = xformFloats[index];
+    float const translation[3] = {newXform->translation.x, newXform->translation.y,
+                                  newXform->translation.z};
 
-    Vector Turned;
-    Vector Source;
-    Source = HalfExtent;
-    UiWidgetMathEngine()->TransformMatrix(Turned, NewXform->Rotation, Source);
+    Vector turned;
+    Vector source;
+    source = m_HalfExtent;
+    UIWidgetMathEngine()->TransformMatrix(turned, newXform->rotation, source);
 
-    Vector Corner;
-    Corner.x = Turned.x + Translation[0];
-    Corner.y = Turned.y + Translation[1];
-    Corner.z = Turned.z + Translation[2];
-    float const ViewExtent[3] = {Turned.x, Turned.y, Turned.z};
+    Vector corner;
+    corner.x = turned.x + translation[0];
+    corner.y = turned.y + translation[1];
+    corner.z = turned.z + translation[2];
+    float const viewExtent[3] = {turned.x, turned.y, turned.z};
 
-    SetOrientation(reinterpret_cast<Matrix const*>(Block));
-    SetPosition(&Corner);
-    SetViewSize(ViewExtent);
+    SetOrientation(reinterpret_cast<Matrix const*>(block));
+    SetPosition(&corner);
+    SetViewSize(viewExtent);
 }
 
 // DAT_0067da3c.
-WINFACTORY<UiShipViewControl> G_UIShipViewControlFactory("UIShipViewControl");
+CWinfactory<CUIShipViewControl> g_UIShipViewControlFactory("UIShipViewControl");

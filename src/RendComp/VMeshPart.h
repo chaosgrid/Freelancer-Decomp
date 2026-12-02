@@ -1,4 +1,4 @@
-// The VMesh part archetype class FVMeshPart and its three interface faces (IMesh, IMatHookUp,
+// The VMesh part archetype class CFVMeshPart and its three interface faces (IMesh, IMatHookUp,
 // IRenderableMesh), shared by the part code and the VMesh render plugin.
 //
 // Retail: RendComp.dll, Src\RendComp\VMesh\VMPartArch.cpp.
@@ -9,103 +9,103 @@
 #include "common_misc.h"
 #include "render/shading.h"
 
-class FVMeshPart;
+class CFVMeshPart;
 
 // +0x04: IMesh face (PTR_LAB_06c36638, 30 slots).
-class FVMeshPartMesh : public IMesh
+class CFVMeshPartMesh : public IMesh
 {
 public:
-    FVMeshPart* Owner;
+    CFVMeshPart* m_Owner;
 
-    GENRESULT DACOM_API QueryInterface(const char* Iid, void** Out) override;
+    Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
     unsigned long DACOM_API AddRef() override;
     unsigned long DACOM_API Release() override;
     int DACOM_API ResetMesh() override;
     int DACOM_API NoOp() override;
-    int DACOM_API RefreshMaterials(unsigned long Flags) override;
-    int DACOM_API RejectOperation(void* A) override;
+    int DACOM_API RefreshMaterials(unsigned long flags) override;
+    int DACOM_API RejectOperation(void* a) override;
     int DACOM_API RejectOperation() override;
-    int DACOM_API GetFaceGroupCount(int* Out) override;
-    int DACOM_API OpenFaceGroup(int Index, int Mode) override;
+    int DACOM_API GetFaceGroupCount(int* out) override;
+    int DACOM_API OpenFaceGroup(int index, int mode) override;
     int DACOM_API CloseFaceGroup() override;
-    int DACOM_API AddFaceGroup(void* A) override;
-    int DACOM_API RemoveFaceGroup(int Index) override;
-    int DACOM_API GetFaceGroupPrimitiveType(unsigned int* Out) override;
-    int DACOM_API GetFaceGroupMaterial(IMaterial** Out) override;
-    int DACOM_API SetFaceGroupMaterial(IMaterial* Material) override;
-    int DACOM_API GetFaceGroupMaterialContext(void** Out) override;
-    int DACOM_API SetFaceGroupMaterialContext(void* A) override;
-    int DACOM_API OpenFaceGroupChannels(unsigned long Flags) override;
+    int DACOM_API AddFaceGroup(void* a) override;
+    int DACOM_API RemoveFaceGroup(int index) override;
+    int DACOM_API GetFaceGroupPrimitiveType(unsigned int* out) override;
+    int DACOM_API GetFaceGroupMaterial(IMaterial** out) override;
+    int DACOM_API SetFaceGroupMaterial(IMaterial* material) override;
+    int DACOM_API GetFaceGroupMaterialContext(void** out) override;
+    int DACOM_API SetFaceGroupMaterialContext(void* a) override;
+    int DACOM_API OpenFaceGroupChannels(unsigned long flags) override;
     int DACOM_API CloseFaceGroupChannels() override;
-    int DACOM_API LockFaceGroupChannels(unsigned long Mask) override;
+    int DACOM_API LockFaceGroupChannels(unsigned long mask) override;
     int DACOM_API UnlockFaceGroupChannels() override;
-    int DACOM_API GetFaceGroupData(int Channel, void** A, void** B, void** C, void** D) override;
-    int DACOM_API SetFaceGroupData(int Channel, void* A, void* B, void* C, void* D) override;
-    int DACOM_API GetFaceGroupIndices(int Channel, void** A, void** B) override;
-    int DACOM_API SetFaceGroupIndices(int Channel, void* Src, int Count) override;
-    int DACOM_API GetFaceGroupIndexCount(int Selector, void** Out) override;
-    int DACOM_API SetFaceGroupIndexCount(int Selector, int Count) override;
-    int DACOM_API AddFaceGroupChannels(unsigned long Flags) override;
-    int DACOM_API RemoveFaceGroupChannels(unsigned long Flags) override;
+    int DACOM_API GetFaceGroupData(int channel, void** a, void** b, void** c, void** d) override;
+    int DACOM_API SetFaceGroupData(int channel, void* a, void* b, void* c, void* d) override;
+    int DACOM_API GetFaceGroupIndices(int channel, void** a, void** b) override;
+    int DACOM_API SetFaceGroupIndices(int channel, void* src, int count) override;
+    int DACOM_API GetFaceGroupIndexCount(int selector, void** out) override;
+    int DACOM_API SetFaceGroupIndexCount(int selector, int count) override;
+    int DACOM_API AddFaceGroupChannels(unsigned long flags) override;
+    int DACOM_API RemoveFaceGroupChannels(unsigned long flags) override;
 };
 
 // +0x08: IMatHookUp face (PTR_LAB_06c36628, four entries).
-class FVMeshPartHook : public IMatHookUp
+class CFVMeshPartHook : public IMatHookUp
 {
 public:
-    FVMeshPart* Owner;
+    CFVMeshPart* m_Owner;
 
-    GENRESULT DACOM_API QueryInterface(const char* Iid, void** Out) override;
+    Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
     unsigned long DACOM_API AddRef() override;
     unsigned long DACOM_API Release() override;
     int DACOM_API HookUpMaterials() override;
 };
 
 // +0x0C: IRenderableMesh face (PTR_LAB_06c3660c).
-class FVMeshPartRenderable : public IRenderableMesh
+class CFVMeshPartRenderable : public IRenderableMesh
 {
 public:
-    FVMeshPart* Owner;
+    CFVMeshPart* m_Owner;
 
-    GENRESULT DACOM_API QueryInterface(const char* Iid, void** Out) override;
+    Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
     unsigned long DACOM_API AddRef() override;
     unsigned long DACOM_API Release() override;
-    int DACOM_API GetVertexCount(int* Out) override;
-    int DACOM_API CopyVertexData(void* Dest, unsigned int Fvf, unsigned int StartVertex, unsigned int VertexCount) override;
-    int DACOM_API GetIndexCount(int* Out) override;
-    int DACOM_API CopyIndices(unsigned short** Dest, int Count) override;
+    int DACOM_API GetVertexCount(int* out) override;
+    int DACOM_API CopyVertexData(void* dest, unsigned int fvf, unsigned int startVertex, unsigned int vertexCount) override;
+    int DACOM_API GetIndexCount(int* out) override;
+    int DACOM_API CopyIndices(unsigned short** dest, int count) override;
 };
 
 // The VMesh part archetype (retail 0x90: four vtables, Cursor +0x10, UseCount +0x14,
 // Data +0x18, Ref +0x1C, 0x70 vertex descriptor +0x20). The plugin hands its address out as
 // the LOD handle.
-class FVMeshPart : public IVMeshPart
+class CFVMeshPart : public IVMeshPart
 {
 public:
-    FVMeshPartMesh Mesh;
-    FVMeshPartHook Hook;
-    FVMeshPartRenderable Renderable;
-    int Cursor;                 // +0x10 selected facegroup, -1 = none
-    int UseCount;               // +0x14 Create/DestroyMeshInstance
-    FVmeshData* Data;           // +0x18
-    FVmeshRef* Ref;             // +0x1C the VMeshRef leaf, owned
-    FRpVertexSrcDesc VertexDesc;       // +0x20 FUN_06c31730, built by the first HookUp
+    CFVMeshPartMesh m_Mesh;
+    CFVMeshPartHook m_Hook;
+    CFVMeshPartRenderable m_Renderable;
+    int m_Cursor;                 // +0x10 selected facegroup, -1 = none
+    int m_UseCount;               // +0x14 Create/DestroyMeshInstance
+    VmeshData* m_Data;           // +0x18
+    VmeshRef* m_Ref;             // +0x1C the VMeshRef leaf, owned
+    RpVertexSrcDesc m_VertexDesc;       // +0x20 FUN_06c31730, built by the first HookUp
 
-    FVMeshPart();
-    ~FVMeshPart();
+    CFVMeshPart();
+    ~CFVMeshPart();
 
-    GENRESULT DACOM_API QueryInterface(const char* Iid, void** Out) override;
+    Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
     unsigned long DACOM_API AddRef() override;
     unsigned long DACOM_API Release() override;
-    bool DACOM_API Draw(ICamera* Camera, InstanceIndex Inst, unsigned long Flags, const Transform* Xform,
-                        IMaterial* Override) override;
-    bool DACOM_API Prepare(FVbListing* Listing, FIbScratch* Scratch) override;
-    FVmeshRef* DACOM_API GetRef() override;
-    FVmeshDataHeader* DACOM_API GetHeader() override;
+    bool DACOM_API Draw(ICamera* camera, InstanceIndex inst, unsigned long flags, const Transform* xform,
+                        IMaterial* override) override;
+    bool DACOM_API Prepare(VBListing* listing, IBScratch* scratch) override;
+    VmeshRef* DACOM_API GetRef() override;
+    VmeshDataHeader* DACOM_API GetHeader() override;
 
-    int Claim(IFileSystem* File);
+    int Claim(IFileSystem* file);
     int HookUp();
-    bool ChannelPresent(unsigned int ChannelId) const;
-    const FVmeshFacegroup* Facegroups() const;
+    bool ChannelPresent(unsigned int channelID) const;
+    const VmeshFacegroup* Facegroups() const;
     int TriangleCount() const;
 };

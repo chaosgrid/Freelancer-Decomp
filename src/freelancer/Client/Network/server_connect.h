@@ -15,12 +15,12 @@
 struct IServer;
 class IChatServer;
 
-IServer* LoadServerModule(char const* DllName);
+IServer* LoadServerModule(char const* dllName);
 IServer* GetLoadedServer();
 IChatServer* GetLoadedChatServer();
 void FreeServerModule();
 
-bool StartServer(char const* IniPath);
+bool StartServer(char const* iniPath);
 void ShutdownServerConnection();
 
 // Accessor for the port's callers that still take an untyped pointer (G_Server).
@@ -28,4 +28,4 @@ IServer* GetLocalServerInterface();
 
 // The server half of retail FUN_005b2890: when G_Server is set and FUN_0042d740 does not hold
 // the local server, Update (+0x2c) then ElapseTime (+0x30).
-void TickLocalServer(float DeltaSeconds);
+void TickLocalServer(float deltaSeconds);

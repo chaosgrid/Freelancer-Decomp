@@ -9,7 +9,7 @@
 #include "Space/player_behavior.h"  // GetPlayerObjRW (FUN_0054baf0)
 #include "Space/space_letterbox.h"  // IsLetterboxVisible (FUN_0041a3e0)
 #include "Space/Environment/star_sys.h"         // StarSysHasVoiceMessage (FUN_00553660), StarSysPreloadVoiceMessage
-#include "Common/Audio/voice_profiles.h"   // LookupClientVoice (FUN_00430ab0), FVoiceProfile, FVoiceMsg
+#include "Common/Audio/voice_profiles.h"   // LookupClientVoice (FUN_00430ab0), CVoiceProfile, CVoiceMsg
 
 #include "common_id.h"        // CreateID
 #include "dacom.h"            // FDUMP
@@ -20,149 +20,149 @@
 namespace
 {
     // One queue entry: the 12-byte payload of a list node (node +0x08..+0x13).
-    struct FNnVoiceMessage
+    struct NNVoiceMessage
     {
-        unsigned MsgId;         // +0x00
-        unsigned char bKeyBit2; // +0x04
-        ISoundSource* Source;   // +0x08
+        unsigned msgID;         // +0x00
+        unsigned char keyBit2; // +0x04
+        ISoundSource* source;   // +0x08
 
-        FNnVoiceMessage(unsigned InMsgId, unsigned char bInKeyBit2)
-            : MsgId(InMsgId), bKeyBit2(bInKeyBit2), Source(nullptr)
+        NNVoiceMessage(unsigned inMsgID, unsigned char inKeyBit2)
+            : msgID(inMsgID), keyBit2(inKeyBit2), source(nullptr)
         {
         }
 
         // FUN_00489a50 / FUN_00489f70 (flag 0) / FUN_00489dc0: stop (vt+0x60) and release
         // (vt+8) the playing source.
-        ~FNnVoiceMessage()
+        ~NNVoiceMessage()
         {
-            if (Source != nullptr)
+            if (source != nullptr)
             {
-                Source->Stop();
-                Source->Release();
-                Source = nullptr;
+                source->Stop();
+                source->Release();
+                source = nullptr;
             }
         }
 
-        FNnVoiceMessage(FNnVoiceMessage const&) = delete;
-        FNnVoiceMessage& operator=(FNnVoiceMessage const&) = delete;
+        NNVoiceMessage(NNVoiceMessage const&) = delete;
+        NNVoiceMessage& operator=(NNVoiceMessage const&) = delete;
     };
 
     // DAT_00671f50: constructed by the XC entry LAB_00489c70 (FUN_00489c90), destroyed at exit
     // through LAB_00489cc0 -> FUN_00489cd0. std::list keeps the same FIFO order and size count.
-    std::list<FNnVoiceMessage> G_NnVoiceQueue;
+    std::list<NNVoiceMessage> g_NNVoiceQueue;
 
-    unsigned G_NnVoiceId = 0;                  // DAT_00671f5c
-    FVoiceProfile* G_NnVoiceProfile = nullptr; // DAT_00671f70
+    unsigned g_NNVoiceID = 0;                  // DAT_00671f5c
+    CVoiceProfile* g_NNVoiceProfile = nullptr; // DAT_00671f70
 
     // NN_Messaging.cpp's overflow limit (0x00489b70).
-    int const kNnVoiceQueueCapacity = 4;
+    int const NN_VOICE_QUEUE_CAPACITY = 4;
 
     // FUN_00489a80 (thiscall on the entry): start the entry's line through the NNVoice profile.
-    void NnVoicePlay(FNnVoiceMessage* Entry)
+    void NNVoicePlay(NNVoiceMessage* entry)
     {
         if (IsLetterboxVisible()) // FUN_0041a3e0
         {
             return;
         }
-        if (G_NnVoiceProfile == nullptr)
+        if (g_NNVoiceProfile == nullptr)
         {
             return;
         }
         // With a player ship, make sure the line is on the system's preload list.
         if (GetPlayerObjRW() != nullptr)
         {
-            if (!StarSysHasVoiceMessage(G_NnVoiceId, Entry->MsgId)) // FUN_00553660
+            if (!StarSysHasVoiceMessage(g_NNVoiceID, entry->msgID)) // FUN_00553660
             {
-                StarSysPreloadVoiceMessage(G_NnVoiceId, Entry->MsgId); // FUN_00553590
+                StarSysPreloadVoiceMessage(g_NNVoiceID, entry->msgID); // FUN_00553590
             }
         }
-        FVoiceMsg* const Msg = G_NnVoiceProfile->FindMessage(Entry->MsgId); // profile vt+0x14
-        if (Msg == nullptr)
+        CVoiceMsg* const msg = g_NNVoiceProfile->FindMessage(entry->msgID); // profile vt+0x14
+        if (msg == nullptr)
         {
             return;
         }
         // The play key: dword 1 takes the entry's flag in bit 2. Deviation: retail leaves bits
         // 3..31 of dword 1 as stack garbage; the port has 0. Dwords 0, 2..5 are 0.
-        unsigned PlayKey[6] = {};
-        PlayKey[1] = (unsigned)((Entry->bKeyBit2 << 2) & 4);
-        ISoundSource* Handle = nullptr;
-        PlayClientSoundArchIfIdle(Msg, PlayKey, &Handle);
+        unsigned playKey[6] = {};
+        playKey[1] = (unsigned)((entry->keyBit2 << 2) & 4);
+        ISoundSource* handle = nullptr;
+        PlayClientSoundArchIfIdle(msg, playKey, &handle);
         // FUN_004285f0 writes the out pointer only when it starts a source.
-        if (Handle != nullptr)
+        if (handle != nullptr)
         {
-            Entry->Source = Handle;
+            entry->source = handle;
         }
         // Category 5: voice.
-        if (Entry->Source != nullptr)
+        if (entry->source != nullptr)
         {
-            SetClientSoundSourceType(Entry->Source, 5);
+            SetClientSoundSourceType(entry->source, 5);
         }
     }
 
     // FUN_00489b50 (thiscall on DAT_00671f50, RET 8).
-    void NnVoiceQueuePush(unsigned MsgId, unsigned char bKeyBit2)
+    void NNVoiceQueuePush(unsigned msgID, unsigned char keyBit2)
     {
-        int const CountBefore = (int)G_NnVoiceQueue.size();
-        if (CountBefore >= kNnVoiceQueueCapacity)
+        int const countBefore = (int)g_NNVoiceQueue.size();
+        if (countBefore >= NN_VOICE_QUEUE_CAPACITY)
         {
-            FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %s",
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s",
                   "E:\\FL\\Scratch\\Source\\Client\\nn\\NN_Messaging.cpp", 0xa2,
                   "NN Message inbox overflow!");
             return;
         }
-        for (std::list<FNnVoiceMessage>::iterator It = G_NnVoiceQueue.begin();
-             It != G_NnVoiceQueue.end(); ++It)
+        for (std::list<NNVoiceMessage>::iterator it = g_NNVoiceQueue.begin();
+             it != g_NNVoiceQueue.end(); ++it)
         {
-            if (It->MsgId == MsgId)
+            if (it->msgID == msgID)
             {
                 return;
             }
         }
-        G_NnVoiceQueue.emplace_back(MsgId, bKeyBit2);
+        g_NNVoiceQueue.emplace_back(msgID, keyBit2);
         // The queue was empty: start the new head now.
-        if (CountBefore == 0)
+        if (countBefore == 0)
         {
-            NnVoicePlay(&G_NnVoiceQueue.front());
+            NNVoicePlay(&g_NNVoiceQueue.front());
         }
     }
 }
 
-void NnVoiceInit()
+void NNVoiceInit()
 {
     // FUN_00489de0.
-    G_NnVoiceId = CreateID("NNVoice");
-    G_NnVoiceProfile = LookupClientVoice(G_NnVoiceId);
+    g_NNVoiceID = CreateID("NNVoice");
+    g_NNVoiceProfile = LookupClientVoice(g_NNVoiceID);
 }
 
-void NnVoiceTick(float Unused)
+void NNVoiceTick(float unused)
 {
     // FUN_00489e00.
-    (void)Unused;
-    if (G_NnVoiceQueue.empty())
+    (void)unused;
+    if (g_NNVoiceQueue.empty())
     {
         return;
     }
     // IsFinished is vt+0x74.
-    ISoundSource* const HeadSource = G_NnVoiceQueue.front().Source;
-    if (HeadSource != nullptr && HeadSource->IsFinished() == 0)
+    ISoundSource* const headSource = g_NNVoiceQueue.front().source;
+    if (headSource != nullptr && headSource->IsFinished() == 0)
     {
         return;
     }
-    G_NnVoiceQueue.pop_front();
-    if (!G_NnVoiceQueue.empty())
+    g_NNVoiceQueue.pop_front();
+    if (!g_NNVoiceQueue.empty())
     {
-        NnVoicePlay(&G_NnVoiceQueue.front());
+        NNVoicePlay(&g_NNVoiceQueue.front());
     }
 }
 
-void NnVoiceEnqueue(unsigned MsgId, unsigned char bKeyBit2)
+void NNVoiceEnqueue(unsigned msgID, unsigned char keyBit2)
 {
     // FUN_00489e80.
-    NnVoiceQueuePush(MsgId, bKeyBit2);
+    NNVoiceQueuePush(msgID, keyBit2);
 }
 
-void NnVoiceEnqueueByName(char const* Name)
+void NNVoiceEnqueueByName(char const* name)
 {
     // FUN_00489ea0.
-    NnVoiceQueuePush(CreateID(Name), 0);
+    NNVoiceQueuePush(CreateID(name), 0);
 }

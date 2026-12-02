@@ -27,25 +27,25 @@ END_MESSAGE_MAP()
 // .text:0040d900 (inlined into CreateObject 0040d800).
 CFLServerDoc::CFLServerDoc()
 {
-	Load = 33;
-	Mutex = CreateMutexA(NULL, FALSE, NULL);
-	for (int Index = 0; Index < LoadHistorySize; ++Index)
+	m_Load = 33;
+	m_Mutex = CreateMutexA(NULL, FALSE, NULL);
+	for (int index = 0; index < LOAD_HISTORY_SIZE; ++index)
 	{
-		LoadHistory[Index] = 33;
+		m_LoadHistory[index] = 33;
 	}
-	AverageLoad = 33;
-	LoadHistoryIndex = 0;
-	bAverageDirty = true;
-	memset(&Stats, 0, sizeof(Stats));
+	m_AverageLoad = 33;
+	m_LoadHistoryIndex = 0;
+	m_AverageDirty = true;
+	memset(&m_Stats, 0, sizeof(m_Stats));
 }
 
 // .text:0040d990
 CFLServerDoc::~CFLServerDoc()
 {
-	if (Mutex != NULL)
+	if (m_Mutex != NULL)
 	{
-		CloseHandle(Mutex);
-		Mutex = NULL;
+		CloseHandle(m_Mutex);
+		m_Mutex = NULL;
 	}
 }
 
@@ -56,16 +56,16 @@ BOOL CFLServerDoc::OnNewDocument()
 }
 
 // .text:0040d9d0
-CRichEditCntrItem* CFLServerDoc::CreateClientItem(REOBJECT* Preo) const
+CRichEditCntrItem* CFLServerDoc::CreateClientItem(REOBJECT* preo) const
 {
-	return new CFLServerCntrItem(Preo, (CFLServerDoc*)this);
+	return new CFLServerCntrItem(preo, (CFLServerDoc*)this);
 }
 
 // .text:0040da40 — plain text, not RTF.
-void CFLServerDoc::Serialize(CArchive& Ar)
+void CFLServerDoc::Serialize(CArchive& ar)
 {
 	m_bRTF = FALSE;
-	CRichEditDoc::Serialize(Ar);
+	CRichEditDoc::Serialize(ar);
 }
 
 // .text:0040da70
@@ -75,111 +75,111 @@ BOOL CFLServerDoc::SaveModified()
 }
 
 // .text:0040da80 — the document title is always the server's title string.
-void CFLServerDoc::SetTitle(LPCTSTR Title)
+void CFLServerDoc::SetTitle(LPCTSTR title)
 {
-	if (GApp != NULL)
+	if (g_App != NULL)
 	{
-		Title = GApp->GetServerTitle();
+		title = g_App->GetServerTitle();
 	}
-	CRichEditDoc::SetTitle(Title);
+	CRichEditDoc::SetTitle(title);
 }
 
 // .text:0040daa0
 int CFLServerDoc::GetLoad()
 {
-	if (Mutex == NULL)
-		return Load;
+	if (m_Mutex == NULL)
+		return m_Load;
 
-	WaitForSingleObject(Mutex, INFINITE);
-	int Result = Load;
-	ReleaseMutex(Mutex);
-	return Result;
+	WaitForSingleObject(m_Mutex, INFINITE);
+	int result = m_Load;
+	ReleaseMutex(m_Mutex);
+	return result;
 }
 
 // .text:0040dae0
 int CFLServerDoc::GetAverageLoad()
 {
-	if (Mutex == NULL)
-		return AverageLoad;
+	if (m_Mutex == NULL)
+		return m_AverageLoad;
 
-	WaitForSingleObject(Mutex, INFINITE);
-	if (bAverageDirty)
+	WaitForSingleObject(m_Mutex, INFINITE);
+	if (m_AverageDirty)
 	{
-		int Sum = 0;
-		for (int Index = 0; Index < LoadHistorySize; ++Index)
+		int sum = 0;
+		for (int index = 0; index < LOAD_HISTORY_SIZE; ++index)
 		{
-			Sum += LoadHistory[Index];
+			sum += m_LoadHistory[index];
 		}
-		AverageLoad = Sum / LoadHistorySize;
-		bAverageDirty = false;
+		m_AverageLoad = sum / LOAD_HISTORY_SIZE;
+		m_AverageDirty = false;
 	}
-	int Result = AverageLoad;
-	ReleaseMutex(Mutex);
-	return Result;
+	int result = m_AverageLoad;
+	ReleaseMutex(m_Mutex);
+	return result;
 }
 
 // .text:0040db50
-bool CFLServerDoc::SetLoad(int NewLoad)
+bool CFLServerDoc::SetLoad(int newLoad)
 {
-	if (Mutex != NULL)
+	if (m_Mutex != NULL)
 	{
-		DWORD Wait = WaitForSingleObject(Mutex, 0);
-		if (Wait != WAIT_OBJECT_0 && Wait != WAIT_ABANDONED)
+		DWORD wait = WaitForSingleObject(m_Mutex, 0);
+		if (wait != WAIT_OBJECT_0 && wait != WAIT_ABANDONED)
 		{
 			return false;
 		}
-		Load = NewLoad;
-		LoadHistory[LoadHistoryIndex] = NewLoad;
-		++LoadHistoryIndex;
-		if (LoadHistoryIndex >= LoadHistorySize)
+		m_Load = newLoad;
+		m_LoadHistory[m_LoadHistoryIndex] = newLoad;
+		++m_LoadHistoryIndex;
+		if (m_LoadHistoryIndex >= LOAD_HISTORY_SIZE)
 		{
-			LoadHistoryIndex = 0;
+			m_LoadHistoryIndex = 0;
 		}
-		bAverageDirty = true;
-		ReleaseMutex(Mutex);
+		m_AverageDirty = true;
+		ReleaseMutex(m_Mutex);
 		return true;
 	}
-	Load = NewLoad;
+	m_Load = newLoad;
 	return true;
 }
 
 // .text:0040dbe0
-bool CFLServerDoc::SetStats(const ServerStats* NewStats)
+bool CFLServerDoc::SetStats(const ServerStats* newStats)
 {
-	if (Mutex != NULL)
+	if (m_Mutex != NULL)
 	{
-		DWORD Wait = WaitForSingleObject(Mutex, 0);
-		if (Wait != WAIT_OBJECT_0 && Wait != WAIT_ABANDONED)
+		DWORD wait = WaitForSingleObject(m_Mutex, 0);
+		if (wait != WAIT_OBJECT_0 && wait != WAIT_ABANDONED)
 		{
 			return false;
 		}
-		Stats = *NewStats;
-		ReleaseMutex(Mutex);
+		m_Stats = *newStats;
+		ReleaseMutex(m_Mutex);
 		return true;
 	}
-	Stats = *NewStats;
+	m_Stats = *newStats;
 	return true;
 }
 
 // .text:0040dc50
-void CFLServerDoc::GetStats(ServerStats* OutStats)
+void CFLServerDoc::GetStats(ServerStats* outStats)
 {
-	if (Mutex != NULL)
+	if (m_Mutex != NULL)
 	{
-		WaitForSingleObject(Mutex, INFINITE);
-		*OutStats = Stats;
-		ReleaseMutex(Mutex);
+		WaitForSingleObject(m_Mutex, INFINITE);
+		*outStats = m_Stats;
+		ReleaseMutex(m_Mutex);
 		return;
 	}
-	*OutStats = Stats;
+	*outStats = m_Stats;
 }
 
 // .text:0040dcb0 — the rich-edit selection always comes from the app's main view.
-COleClientItem* CFLServerDoc::GetPrimarySelectedItem(CView* View)
+COleClientItem* CFLServerDoc::GetPrimarySelectedItem(CView* view)
 {
-	if (View != GApp->GetMainView())
+	if (view != g_App->GetMainView())
 	{
-		View = GApp->GetMainView();
+		view = g_App->GetMainView();
 	}
-	return CRichEditDoc::GetPrimarySelectedItem(View);
+	return CRichEditDoc::GetPrimarySelectedItem(view);
 }

@@ -18,18 +18,18 @@
 #include "math3d.h"
 
 // One record, 0x14 bytes.
-struct FMissionCreatedSolar
+struct MissionCreatedSolar
 {
-    unsigned BaseId; // +0x00 CreateID(base)
-    Vector Pos;    // +0x04 pos
-    int IdsInfo;     // +0x10 ftol(ids_info)
+    unsigned baseID; // +0x00 CreateID(base)
+    Vector pos;    // +0x04 pos
+    int idsInfo;     // +0x10 ftol(ids_info)
 };
 
 // DAT_0066dc08 (allocator byte) / DAT_0066dc0c.. (first, last, end).
-extern std::vector<FMissionCreatedSolar> G_MissionCreatedSolars;
+extern std::vector<MissionCreatedSolar> g_MissionCreatedSolars;
 // DAT_0066dc59 -- the load latch (set before the file is opened, so a missing file is not
 // retried).
-extern unsigned char G_bMissionCreatedSolarsLoaded;
+extern unsigned char g_MissionCreatedSolarsLoaded;
 
 // FUN_00476c40 -- once: read MissionCreatedSolars.ini; a record is pushed as soon as a section
 // has given all three keys (and the three flags start over).
@@ -37,4 +37,4 @@ void LoadMissionCreatedSolars();
 
 // FUN_00476fe0 -- load, then the first record for BaseId: its position into OutPos
 // (3 floats) and its ids_info into OutIdsInfo. False (nothing written) when there is none.
-bool FindMissionCreatedSolar(unsigned BaseId, Vector* OutPos, int* OutIdsInfo);
+bool FindMissionCreatedSolar(unsigned baseID, Vector* outPos, int* outIDsInfo);

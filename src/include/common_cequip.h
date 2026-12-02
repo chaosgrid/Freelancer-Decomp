@@ -23,7 +23,7 @@
 #include "common_goods.h"
 #include "common_misc.h"     // DamageEntry::SubObjFate (CAttachedEquip::SetFate)
 #include "common_physys.h"
-#include "common_pubai.h"      // pub::AI::DirectiveCallback (LaunchAction base)
+#include "common_pubai.h"      // pub::AI::DirectiveCallback (CLaunchAction base)
 #include "common_strafedir.h"  // StrafeDir
 
 #include <cstddef>
@@ -50,24 +50,24 @@ struct IObject
 {
     enum ThrustEquipType
     {
-        ThrustEquipNormal = 0,
-        ThrustEquipEngine = 1,
-        ThrustEquipThruster = 2,
-        ThrustEquipTradelane = 3,
-        ThrustEquipCruise = 4,
-        ThrustEquipCount
+        THRUST_EQUIP_NORMAL = 0,
+        THRUST_EQUIP_ENGINE = 1,
+        THRUST_EQUIP_THRUSTER = 2,
+        THRUST_EQUIP_TRADELANE = 3,
+        THRUST_EQUIP_CRUISE = 4,
+        THRUST_EQUIP_COUNT
     };
 };
 
 // Spelled unqualified everywhere in the port; the alias keeps the mangling at IObject's scope,
 // and the constants keep the enumerator names usable without the qualification.
 typedef IObject::ThrustEquipType ThrustEquipType;
-ThrustEquipType const ThrustEquipNormal = IObject::ThrustEquipNormal;
-ThrustEquipType const ThrustEquipEngine = IObject::ThrustEquipEngine;
-ThrustEquipType const ThrustEquipThruster = IObject::ThrustEquipThruster;
-ThrustEquipType const ThrustEquipTradelane = IObject::ThrustEquipTradelane;
-ThrustEquipType const ThrustEquipCruise = IObject::ThrustEquipCruise;
-ThrustEquipType const ThrustEquipCount = IObject::ThrustEquipCount;
+ThrustEquipType const THRUST_EQUIP_NORMAL = IObject::THRUST_EQUIP_NORMAL;
+ThrustEquipType const THRUST_EQUIP_ENGINE = IObject::THRUST_EQUIP_ENGINE;
+ThrustEquipType const THRUST_EQUIP_THRUSTER = IObject::THRUST_EQUIP_THRUSTER;
+ThrustEquipType const THRUST_EQUIP_TRADELANE = IObject::THRUST_EQUIP_TRADELANE;
+ThrustEquipType const THRUST_EQUIP_CRUISE = IObject::THRUST_EQUIP_CRUISE;
+ThrustEquipType const THRUST_EQUIP_COUNT = IObject::THRUST_EQUIP_COUNT;
 
 // FORMATION_RTYPE (global, returned by CShip::add_formation_follower) is declared
 // once, in common_pubai.h, which this header includes.
@@ -78,34 +78,34 @@ ThrustEquipType const ThrustEquipCount = IObject::ThrustEquipCount;
 // when the opening animation ends and 1 -> 0 when the closing one ends.
 enum BayState
 {
-    BayClosed = 0,
-    BayClosing = 1,
-    BayOpen = 2,
-    BayOpening = 3
+    BAY_CLOSED = 0,
+    BAY_CLOSING = 1,
+    BAY_OPEN = 2,
+    BAY_OPENING = 3
 };
 
-enum EEquipType
+enum EquipType
 {
-    EquipTypeNone = 0,   // no equipment: a damage event that is not for an equipment item
-    EquipTypeLight = 1,
-    EquipTypeAttachedFX = 2,
-    EquipTypeMineDropper = 0x20,
-    EquipTypeCmDropper = 0x40,
-    EquipTypeGun = 0x80,
-    EquipTypeShield = 0x100,
-    EquipTypeShieldGen = 0x200,
-    EquipTypeThruster = 0x400,
-    EquipTypeCargoPod = 0x800,
-    EquipTypeCloak = 0x1000,
-    EquipTypeCargo = 0x10000,
-    EquipTypeEngine = 0x20000,
-    EquipTypePower = 0x40000,
-    EquipTypeScanner = 0x80000,
-    EquipTypeTractor = 0x100000,
-    EquipTypeRepairDroid = 0x200000,
-    EquipTypeInternalFX = 0x400000,
-    EquipTypeTradeLane = 0x800000,   // CETradeLaneEquip (ctor 06294ed7, cast 0629fca8)
-    EquipTypeArmor = 0x1000000
+    EQUIP_TYPE_NONE = 0,   // no equipment: a damage event that is not for an equipment item
+    EQUIP_TYPE_LIGHT = 1,
+    EQUIP_TYPE_ATTACHED_FX = 2,
+    EQUIP_TYPE_MINE_DROPPER = 0x20,
+    EQUIP_TYPE_CM_DROPPER = 0x40,
+    EQUIP_TYPE_GUN = 0x80,
+    EQUIP_TYPE_SHIELD = 0x100,
+    EQUIP_TYPE_SHIELD_GEN = 0x200,
+    EQUIP_TYPE_THRUSTER = 0x400,
+    EQUIP_TYPE_CARGO_POD = 0x800,
+    EQUIP_TYPE_CLOAK = 0x1000,
+    EQUIP_TYPE_CARGO = 0x10000,
+    EQUIP_TYPE_ENGINE = 0x20000,
+    EQUIP_TYPE_POWER = 0x40000,
+    EQUIP_TYPE_SCANNER = 0x80000,
+    EQUIP_TYPE_TRACTOR = 0x100000,
+    EQUIP_TYPE_REPAIR_DROID = 0x200000,
+    EQUIP_TYPE_INTERNAL_FX = 0x400000,
+    EQUIP_TYPE_TRADE_LANE = 0x800000,   // CETradeLaneEquip (ctor 06294ed7, cast 0629fca8)
+    EQUIP_TYPE_ARMOR = 0x1000000
 };
 
 // A DALib::g_Anim script handle (-1 = none) held as a member with a destructor:
@@ -117,22 +117,22 @@ enum EEquipType
 // deleting form FUN_062bb4d0, list erase FUN_062b94c0, list destructor FUN_062b8e30). Copies
 // copy the dword (CShip .text:06287f72, CSolar .text:0629aae7). Release() is that body, which
 // retail inlines wherever an owner releases the handle before its own destruction.
-struct FAnimScriptRef
+struct AnimScriptRef
 {
-    int Index;                        // +0x00
+    int m_Index;                        // +0x00
 
-    FAnimScriptRef()
-        : Index(-1)
+    AnimScriptRef()
+        : m_Index(-1)
     {
     }
-    FAnimScriptRef(FAnimScriptRef const& Other) = default;
-    FAnimScriptRef& operator=(FAnimScriptRef const&) = delete;
-    ~FAnimScriptRef();
+    AnimScriptRef(AnimScriptRef const& other) = default;
+    AnimScriptRef& operator=(AnimScriptRef const&) = delete;
+    ~AnimScriptRef();
 
     void Release();
 };
 
-static_assert(sizeof(FAnimScriptRef) == 0x04, "FAnimScriptRef sizeof 4");
+static_assert(sizeof(AnimScriptRef) == 0x04, "FAnimScriptRef sizeof 4");
 
 // ============================================================================
 // INotify — equipment/object notification listener interface
@@ -150,58 +150,58 @@ struct INotify
     // the numbering is not contiguous or CEquip-specific.
     enum Event
     {
-        DockAnimEnded             = 0x0,  // CEqObj::update_docking_animations (062aabac / 062aac5f): a docking animation reached an end; Param = unsigned char* (1 = back at the start, 0 = at the end)
-        SolarGateStateChanged     = 0x1,  // CSolar::update gate animation (csolar.cpp): Param = &int sub-code, 0 the gate opens, 2 it closes and fires, 3 it is removed
-        BayStateChanged           = 0x2,  // CShip::open_bay (062b2b5b) / close_bay (062b2ca7): Param = unsigned char* (1 = opening)
-        EquipExpired              = 0x3,  // CEqObj damage list of cause LootDecay, non-cargo equipment: Param = the SubObjId; the client plays "weapon_expired"
-        CargoExpired              = 0x4,  // the same for a cargo stack; the client plays "cargo_expired"
-        EquipSeparated            = 0x5,  // CAttachedEquip::Disconnect, FATE 2 (debris) with a debris object: Param = the CAttachedEquip*
-        EquipDetachedInPlace      = 0x6,  // CAttachedEquip::Disconnect, FATE other than 1/2: Param = the CAttachedEquip*
-        ArchGroupSeparated        = 0x7,  // CArchGroup::Destroy, FATE 2 with a debris object: Param = the CArchGroup*
-        ArchGroupDetachedInPlace  = 0x8,  // CArchGroup::Destroy, FATE 3/4/5: Param = the CArchGroup*
-        ArchGroupDamaged          = 0x9,  // CArchGroup::SetHitPoints, a positive decrease: Param = the CArchGroup*
-        EquipDestroying           = 0xa,  // CEquip::Destroy: Param = equipment Id (ushort, zero-extended)
-        EquipActivating           = 0xb,  // CEquip::Activate(true) on a 0->1 edge: Param = nullptr
-        EquipDeactivating         = 0xc,  // CEquip::Activate(false) on a 1->0 edge: Param = nullptr
-        ArchGroupDestroyed        = 0xd,  // CEEngine::NotifyArchGroupDestroyed (06296120): nozzle arch group destroyed; Param = SubObjId
-        EngineCruiseStateChanged  = 0xe,  // CEEngine::Update charge-threshold edge (Param =
+        DOCK_ANIM_ENDED             = 0x0,  // CEqObj::update_docking_animations (062aabac / 062aac5f): a docking animation reached an end; Param = unsigned char* (1 = back at the start, 0 = at the end)
+        SOLAR_GATE_STATE_CHANGED     = 0x1,  // CSolar::update gate animation (csolar.cpp): Param = &int sub-code, 0 the gate opens, 2 it closes and fires, 3 it is removed
+        BAY_STATE_CHANGED           = 0x2,  // CShip::open_bay (062b2b5b) / close_bay (062b2ca7): Param = unsigned char* (1 = opening)
+        EQUIP_EXPIRED              = 0x3,  // CEqObj damage list of cause LOOT_DECAY, non-cargo equipment: Param = the SubObjId; the client plays "weapon_expired"
+        CARGO_EXPIRED              = 0x4,  // the same for a cargo stack; the client plays "cargo_expired"
+        EQUIP_SEPARATED            = 0x5,  // CAttachedEquip::Disconnect, FATE 2 (debris) with a debris object: Param = the CAttachedEquip*
+        EQUIP_DETACHED_IN_PLACE      = 0x6,  // CAttachedEquip::Disconnect, FATE other than 1/2: Param = the CAttachedEquip*
+        ARCH_GROUP_SEPARATED        = 0x7,  // CArchGroup::Destroy, FATE 2 with a debris object: Param = the CArchGroup*
+        ARCH_GROUP_DETACHED_IN_PLACE  = 0x8,  // CArchGroup::Destroy, FATE 3/4/5: Param = the CArchGroup*
+        ARCH_GROUP_DAMAGED          = 0x9,  // CArchGroup::SetHitPoints, a positive decrease: Param = the CArchGroup*
+        EQUIP_DESTROYING           = 0xa,  // CEquip::Destroy: Param = equipment Id (ushort, zero-extended)
+        EQUIP_ACTIVATING           = 0xb,  // CEquip::Activate(true) on a 0->1 edge: Param = nullptr
+        EQUIP_DEACTIVATING         = 0xc,  // CEquip::Activate(false) on a 1->0 edge: Param = nullptr
+        ARCH_GROUP_DESTROYED        = 0xd,  // CEEngine::NotifyArchGroupDestroyed (06296120): nozzle arch group destroyed; Param = SubObjId
+        ENGINE_CRUISE_STATE_CHANGED  = 0xe,  // CEEngine::Update charge-threshold edge (Param =
                                            // &int, 2 while spooling up / 3 once fully charged)
                                            // and CEEngine::EngageCruise engage/disengage edges
                                            // (Param = &int, 0 normal disengage / 1 instant
                                            // disengage / 2 charge-already-elapsed instant-engage
                                            // / 3 zero-charge-time instant-engage)
-        NotEnoughPower            = 0xf,  // CEThruster::Update (0629d384): power pool cannot cover thrust draw; Param = nullptr
-        ShieldGeneratorSetChanged = 0x10, // CEShield::RemGen: dominant generator archetype changed; Param = nullptr
-        ShieldOfflineStateChanged = 0x11, // CEShield Activate/Update/SetHitPoints/RemGen: Param = &(offline flag)
-        ShieldWentOffline         = 0x12, // CEShield::SetHitPoints: relative health dropped to/below
-                                           // OfflineThreshold while functioning; Param = nullptr
-        ShieldCanReactivate       = 0x13, // CEShield::Update/SetHitPoints: an inactive-but-active
-                                           // shield's relative health recovered above OfflineThreshold;
+        NOT_ENOUGH_POWER            = 0xf,  // CEThruster::Update (0629d384): power pool cannot cover thrust draw; Param = nullptr
+        SHIELD_GENERATOR_SET_CHANGED = 0x10, // CEShield::RemGen: dominant generator archetype changed; Param = nullptr
+        SHIELD_OFFLINE_STATE_CHANGED = 0x11, // CEShield Activate/Update/SetHitPoints/RemGen: Param = &(offline flag)
+        SHIELD_WENT_OFFLINE         = 0x12, // CEShield::SetHitPoints: relative health dropped to/below
+                                           // m_OfflineThreshold while functioning; Param = nullptr
+        SHIELD_CAN_REACTIVATE       = 0x13, // CEShield::Update/SetHitPoints: an inactive-but-active
+                                           // shield's relative health recovered above m_OfflineThreshold;
                                            // Param = nullptr
-        TractorTargetRejected     = 0x14, // CETractor::AddTarget verify failure: Param = &TractorFailureCode
-        TractorArmFailed          = 0x15, // TractorArm::Update lost/invalid target: Param = the TractorArm*
-        TractorArmReachedTarget   = 0x17, // TractorArm::Update, the tip reached the target: Param = the TractorArm*
-        TractorArmAcquireTimeUp   = 0x18, // TractorArm::Update consume timer elapsed: Param = the TractorArm*
-        IncomingMissileDetected   = 0x19, // CECounterMeasureDropper::Update: a guided missile targeting the owner within AiRange; Param = nullptr.
+        TRACTOR_TARGET_REJECTED     = 0x14, // CETractor::AddTarget verify failure: Param = &TractorFailureCode
+        TRACTOR_ARM_FAILED          = 0x15, // TractorArm::Update lost/invalid target: Param = the TractorArm*
+        TRACTOR_ARM_REACHED_TARGET   = 0x17, // TractorArm::Update, the tip reached the target: Param = the TractorArm*
+        TRACTOR_ARM_ACQUIRE_TIME_UP   = 0x18, // TractorArm::Update consume timer elapsed: Param = the TractorArm*
+        INCOMING_MISSILE_DETECTED   = 0x19, // CECounterMeasureDropper::Update: a guided missile targeting the owner within AiRange; Param = nullptr.
                                            // Server's and the client's dropper listeners fire the dropper on it.
     };
 
-    virtual void notify(Event Code, void* Param) = 0;
+    virtual void Notify(Event code, void* param) = 0;
 };
 
 class COMMON_API CEquip
 {
 public:
-    CEquip(unsigned TypeBits, CEqObj* OwnerObj, unsigned short EquipId,
-           Archetype::Equipment const* Arch, bool bMissionFlag);
+    CEquip(unsigned typeBits, CEqObj* ownerObj, unsigned short equipID,
+           Archetype::CEquipmentArchetype const* arch, bool missionFlag);
     virtual ~CEquip();
 
     // ??2/??3CEquip: class-scope allocation, a bare jump to msvcrt malloc/free
     // (listing 0x9d560 / 0x9d570). Every CE* object is created and freed through these.
     // noexcept: malloc returns null on failure, and a VC6 new-expression tests the result for
     // null before running the constructor (e.g. CSolar::alloc_equip 062b7f41..062b7f47).
-    static void* operator new(size_t Size) noexcept;
-    static void operator delete(void* Block);
+    static void* operator new(size_t size) noexcept;
+    static void operator delete(void* block);
 
     // Retail exports no copy assignment for CEquip or any class derived from it (the
     // copy constructors are exported). Deleting it keeps the compiler from generating
@@ -218,23 +218,23 @@ public:
     // Slot 7 (+0x1c): retail's base body is the shared ICF fold 0x062ed730, a bare `RET 4`.
     // CEEngine, CELightEquip and CEAttachedFX override it; CEqObj::destroy_equipment's
     // arch-group traversal calls it.
-    virtual void NotifyArchGroupDestroyed(unsigned short SubObjId);
+    virtual void NotifyArchGroupDestroyed(unsigned short subObjID);
     virtual bool IsLootable() const;
-    virtual bool Update(float Dt, unsigned Flags);
-    virtual bool GetEquipDesc(EquipDesc& Desc) const;
-    virtual void GetStatus(EquipStatus& OutStatus) const;
-    virtual bool Activate(bool bOn);
+    virtual bool Update(float dt, unsigned flags);
+    virtual bool GetEquipDesc(EquipDesc& desc) const;
+    virtual void GetStatus(EquipStatus& outStatus) const;
+    virtual bool Activate(bool on);
     virtual void Destroy();
     virtual float GetMaxHitPoints() const;
     virtual float GetHitPoints() const;
-    virtual void SetHitPoints(float Hit);
+    virtual void SetHitPoints(float hit);
     // .text:0629af90: the quotient is left unrounded in ST0 (FDIV, RET) and every retail caller
     // consumes it there, so it is double here (export ?GetRelativeHealth@CEquip, same
     // class/method/arity).
     virtual double GetRelativeHealth() const;
     // 0x0632c0c0: base default always returns false (params unused). Overridden by
     // CExternalEquip::GetConnectionPosition (0x0629ee00).
-    virtual bool GetConnectionPosition(Vector* OutPos, Matrix* OutMatrix) const;
+    virtual bool GetConnectionPosition(Vector* outPos, Matrix* outMatrix) const;
     virtual bool EnableController();
     virtual bool DisableController();
     virtual bool IsControllerEnabled() const;
@@ -242,24 +242,24 @@ public:
     unsigned GetType() const;
     unsigned short GetID() const;
     // Listing 0x3fb90 (ICF-shared by every leaf *Arch accessor): return [this+0xc].
-    Archetype::Equipment const* EquipArch() const;
+    Archetype::CEquipmentArchetype const* EquipArch() const;
     // Listing 0x71ad0 (ICF-shared): return [this+0x4].
     CEqObj* GetOwner() const;
     char const* IdentifyEquipment() const;
-    void ConnectServerEquip(INotify* NotifyParam);  // 0x3afd0
-    void ConnectClientEquip(INotify* NotifyParam);  // 0xbd950
-    void NotifyDisconnecting(INotify* NotifyParam); // 0x3afe0
-    void Notify(INotify::Event Code, void* Param);  // 0x3b010
+    void ConnectServerEquip(INotify* notifyParam);  // 0x3afd0
+    void ConnectClientEquip(INotify* notifyParam);  // 0xbd950
+    void NotifyDisconnecting(INotify* notifyParam); // 0x3afe0
+    void Notify(INotify::Event code, void* param);  // 0x3b010
 
-    CEqObj* Owner;                    // +0x04
-    unsigned short Id;                // +0x08 (+0x0a: alignment, the ctor 0629ad70 leaves it)
-    Archetype::Equipment* Arch;       // +0x0c
-    unsigned char bActive;            // +0x10
-    unsigned char bDestroyed;         // +0x11
-    unsigned char bMission;           // +0x12 (+0x13: alignment, the ctor leaves it)
-    unsigned Type;                    // +0x14
-    INotify* NotifyA;                 // +0x18
-    INotify* NotifyB;                 // +0x1c
+    CEqObj* m_Owner;                    // +0x04
+    unsigned short m_ID;                // +0x08 (+0x0a: alignment, the ctor 0629ad70 leaves it)
+    Archetype::CEquipmentArchetype* m_Arch;       // +0x0c
+    unsigned char m_Active;            // +0x10
+    unsigned char m_Destroyed;         // +0x11
+    unsigned char m_Mission;           // +0x12 (+0x13: alignment, the ctor leaves it)
+    unsigned m_Type;                    // +0x14
+    INotify* m_NotifyA;                 // +0x18
+    INotify* m_NotifyB;                 // +0x1c
 
 private:
     // ??0CEquip@@AAE@XZ (listing 0x26d60): private default constructor.
@@ -267,24 +267,24 @@ private:
 };
 
 static_assert(sizeof(CEquip) == 0x20, "CEquip sizeof 0x20");
-static_assert(offsetof(CEquip, Owner) == 0x04, "CEquip+0x04 owner");
-static_assert(offsetof(CEquip, Arch) == 0x0c, "CEquip+0x0c arch");
-static_assert(offsetof(CEquip, Type) == 0x14, "CEquip+0x14 type");
+static_assert(offsetof(CEquip, m_Owner) == 0x04, "CEquip+0x04 owner");
+static_assert(offsetof(CEquip, m_Arch) == 0x0c, "CEquip+0x0c arch");
+static_assert(offsetof(CEquip, m_Type) == 0x14, "CEquip+0x14 type");
 
 class COMMON_API CInternalEquip : public CEquip
 {
 public:
-    CInternalEquip(unsigned TypeBits, CEqObj* OwnerObj, unsigned short EquipId,
-                   Archetype::Equipment const* Arch, bool bMissionFlag);
+    CInternalEquip(unsigned typeBits, CEqObj* ownerObj, unsigned short equipID,
+                   Archetype::CEquipmentArchetype const* arch, bool missionFlag);
     // 0x349e0. Adds no fields: CEquip(Other) plus this class's vtable.
-    CInternalEquip(CInternalEquip const& Other);
+    CInternalEquip(CInternalEquip const& other);
     virtual ~CInternalEquip();
 
-    virtual bool GetEquipDesc(EquipDesc& Desc) const override;
+    virtual bool GetEquipDesc(EquipDesc& desc) const override;
 
     // 0x3f320: type & 0x1ff0000.
-    static CInternalEquip* __cdecl cast(CEquip* Equip);
-    static CInternalEquip const* __cdecl cast(CEquip const* Equip);
+    static CInternalEquip* __cdecl Cast(CEquip* equip);
+    static CInternalEquip const* __cdecl Cast(CEquip const* equip);
 };
 
 // Listing CExternalEquip 0x28. Hardpoint CacheString +0x20, connection index +0x24 = -1.
@@ -293,54 +293,54 @@ public:
 class COMMON_API CExternalEquip : public CEquip
 {
 public:
-    CExternalEquip(unsigned TypeBits, CEqObj* OwnerObj, unsigned short EquipId,
-                   Archetype::Equipment const* Arch, bool bMissionFlag);
+    CExternalEquip(unsigned typeBits, CEqObj* ownerObj, unsigned short equipID,
+                   Archetype::CEquipmentArchetype const* arch, bool missionFlag);
     // 0x32800. Memberwise copy, base level first (same shape as CAttachedEquip's).
-    CExternalEquip(CExternalEquip const& Other);
+    CExternalEquip(CExternalEquip const& other);
     virtual ~CExternalEquip();
 
-    virtual bool GetEquipDesc(EquipDesc& Desc) const override;
-    // 0x3ed60. bDestroyed when IsConnected() (vtable+0x58), else true (an unconnected equip
+    virtual bool GetEquipDesc(EquipDesc& desc) const override;
+    // 0x3ed60. m_Destroyed when IsConnected() (vtable+0x58), else true (an unconnected equip
     // counts as destroyed).
     virtual bool IsDestroyed() const override;
     virtual void Destroy() override;
-    virtual bool Update(float Dt, unsigned Flags) override;
+    virtual bool Update(float dt, unsigned flags) override;
     // 0x0629ee00. Ghidra's decompile is corrupt here; ported from the listing.
-    virtual bool GetConnectionPosition(Vector* OutPos, Matrix* OutMatrix) const override;
+    virtual bool GetConnectionPosition(Vector* outPos, Matrix* outMatrix) const override;
     // Virtuals introduced here, declared in retail's ??_7CExternalEquip@@6B@ slot order
     // (listing 0x0639c4f4..0x0639c510): IsConnected, Connect, GetParentHPName,
     // GetParentConnector, GetHardPointInfo, GetVelocity, GetCenterOfMass, Disconnect.
     virtual bool IsConnected() const;
-    virtual bool Connect(char const* HpName);
+    virtual bool Connect(char const* hpName);
     // 0x327f0 -- returns HardpointName by value. No override in retail.
     virtual CacheString GetParentHPName() const;
     // 0x3eed0 (?GetParentConnector@CExternalEquip@@UBEJ_N@Z, public virtual).
-    virtual long GetParentConnector(bool bSearch) const;
-    // 0x0629ef60, vtable+0x68. Queries the engine's hardpoint store for ConnectionIndex +
+    virtual long GetParentConnector(bool search) const;
+    // 0x0629ef60, vtable+0x68. Queries the engine's hardpoint store for m_ConnectionIndex +
     // HardpointName on every call (no cache), so a moving parent is reflected.
-    virtual bool GetHardPointInfo(HardpointInfo& Info) const;
+    virtual bool GetHardPointInfo(HardpointInfo& info) const;
     // 0x0629efe0, vtable+0x6c. Zeroes Out; when connected copies Owner->get_velocity()
     // (no null check on Owner). Retail quirk kept: always returns false.
-    virtual bool GetVelocity(Vector& Out) const;
+    virtual bool GetVelocity(Vector& out) const;
     // 0x0629f030, vtable+0x70. Zeroes Out; when connected, the connector instance's world
     // position via DALib::g_Engine vtable+0x90 on GetParentConnector(false). Retail quirk kept:
     // always returns false.
-    virtual bool GetCenterOfMass(Vector& Out) const;
-    static CExternalEquip* __cdecl cast(CEquip* Equip);
-    static CExternalEquip const* __cdecl cast(CEquip const* Equip);
+    virtual bool GetCenterOfMass(Vector& out) const;
+    static CExternalEquip* __cdecl Cast(CEquip* equip);
+    static CExternalEquip const* __cdecl Cast(CEquip const* equip);
 
 protected:
     // ?Disconnect@CExternalEquip@@MAEXXZ: protected virtual, last slot this class adds.
     virtual void Disconnect();
 
 public:
-    CacheString HardpointName;        // +0x20
-    int ConnectionIndex;              // +0x24  -1
+    CacheString m_HardpointName;        // +0x20
+    int m_ConnectionIndex;              // +0x24  -1
 };
 
 static_assert(sizeof(CExternalEquip) == 0x28, "CExternalEquip sizeof 0x28");
-static_assert(offsetof(CExternalEquip, HardpointName) == 0x20, "CExternalEquip+0x20 hp");
-static_assert(offsetof(CExternalEquip, ConnectionIndex) == 0x24, "CExternalEquip+0x24 index");
+static_assert(offsetof(CExternalEquip, m_HardpointName) == 0x20, "CExternalEquip+0x20 hp");
+static_assert(offsetof(CExternalEquip, m_ConnectionIndex) == 0x24, "CExternalEquip+0x24 index");
 
 // Listing CAttachmentObj / CNonPhys 0x10 / CPhys 8. vtable+4 GetRootIndex, +0x10 Connect.
 // Retail's own vftable ??_7CAttachmentObj@@6B@ (.rdata:0639c6b0) is the deleting dtor
@@ -352,173 +352,173 @@ public:
     virtual ~CAttachmentObj();
     virtual long GetRootIndex() const = 0;
     virtual CObject* GetPhysicsOwner() const = 0;
-    virtual void EnableCollisions(bool bEnable) = 0;
-    virtual bool Connect(CAttachedEquip* Equip) = 0;
-    virtual CObject* Disconnect(CAttachedEquip* Equip, bool bMakeDebris) = 0;
+    virtual void EnableCollisions(bool enable) = 0;
+    virtual bool Connect(CAttachedEquip* equip) = 0;
+    virtual CObject* Disconnect(CAttachedEquip* equip, bool makeDebris) = 0;
 };
 
 class COMMON_API CNonPhysAttachment : public CAttachmentObj
 {
 public:
     CNonPhysAttachment();
-    CNonPhysAttachment(const CNonPhysAttachment& Other);
-    CNonPhysAttachment& operator=(const CNonPhysAttachment& Other);
+    CNonPhysAttachment(const CNonPhysAttachment& other);
+    CNonPhysAttachment& operator=(const CNonPhysAttachment& other);
     virtual ~CNonPhysAttachment();
 
     virtual long GetRootIndex() const;
     virtual CObject* GetPhysicsOwner() const;
-    virtual void EnableCollisions(bool bEnable);
-    virtual bool Connect(CAttachedEquip* Equip);
-    virtual CObject* Disconnect(CAttachedEquip* Equip, bool bMakeDebris);
+    virtual void EnableCollisions(bool enable);
+    virtual bool Connect(CAttachedEquip* equip);
+    virtual CObject* Disconnect(CAttachedEquip* equip, bool makeDebris);
 
-    long EngineInstanceId;            // +0x04  -1
-    unsigned HpCrc;                   // +0x08
-    unsigned char bCollisions;        // +0x0c
-    // +0x0d: caches the is_shield_part-style byte (CObject PartMap word[2]) of this
-    // attachment's PartMap entry across EnableCollisions(false)/(true) (.text:06293815 /
+    long m_EngineInstanceID;            // +0x04  -1
+    unsigned m_HPCRC;                   // +0x08
+    unsigned char m_Collisions;        // +0x0c
+    // +0x0d: caches the is_shield_part-style byte (CObject m_PartMap word[2]) of this
+    // attachment's m_PartMap entry across EnableCollisions(false)/(true) (.text:06293815 /
     // 0629386c). The copy ctor/operator= copy this byte but not +0x0e/+0x0f.
-    unsigned char CachedShieldFlag;   // +0x0d
+    unsigned char m_CachedShieldFlag;   // +0x0d
     // +0x0e..+0x0f: alignment padding; retail never writes or copies it.
 };
 
 static_assert(sizeof(CNonPhysAttachment) == 0x10, "CNonPhysAttachment sizeof 0x10");
-static_assert(offsetof(CNonPhysAttachment, EngineInstanceId) == 0x04, "CNonPhys+0x04 instance");
+static_assert(offsetof(CNonPhysAttachment, m_EngineInstanceID) == 0x04, "CNonPhys+0x04 instance");
 
 class COMMON_API CPhysAttachment : public CAttachmentObj
 {
 public:
     CPhysAttachment();
-    CPhysAttachment(const CPhysAttachment& Other);
+    CPhysAttachment(const CPhysAttachment& other);
     virtual ~CPhysAttachment();
 
     virtual long GetRootIndex() const;
     virtual CObject* GetPhysicsOwner() const;
-    virtual void EnableCollisions(bool bEnable);
-    virtual bool Connect(CAttachedEquip* Equip);
-    virtual CObject* Disconnect(CAttachedEquip* Equip, bool bMakeDebris);
+    virtual void EnableCollisions(bool enable);
+    virtual bool Connect(CAttachedEquip* equip);
+    virtual CObject* Disconnect(CAttachedEquip* equip, bool makeDebris);
 
-    CObject* EquipObject;             // +0x04
+    CObject* m_EquipObject;             // +0x04
 };
 
 static_assert(sizeof(CPhysAttachment) == 8, "CPhysAttachment sizeof 8");
-static_assert(offsetof(CPhysAttachment, EquipObject) == 0x04, "CPhys+0x04 CObject");
+static_assert(offsetof(CPhysAttachment, m_EquipObject) == 0x04, "CPhys+0x04 CObject");
 
 // Listing CAttachedEquip 0x4c. Ctor Arch->load (slot 3). Connect: CNonPhys if parent
 // UserData+0x58 CRC list hits hp, else CPhys. GetRootIndex = attachment instance.
 class COMMON_API CAttachedEquip : public CExternalEquip
 {
 public:
-    CAttachedEquip(unsigned TypeBits, CEqObj* OwnerObj, unsigned short EquipId,
-                   Archetype::Equipment const* Arch, bool bMissionFlag);
+    CAttachedEquip(unsigned typeBits, CEqObj* ownerObj, unsigned short equipID,
+                   Archetype::CEquipmentArchetype const* arch, bool missionFlag);
     // 0x32a70. Memberwise copy, base level first. No caller found in the retail listing.
-    CAttachedEquip(CAttachedEquip const& Other);
+    CAttachedEquip(CAttachedEquip const& other);
     virtual ~CAttachedEquip();
 
-    virtual bool Update(float Dt, unsigned Flags) override;
+    virtual bool Update(float dt, unsigned flags) override;
     virtual float GetHitPoints() const override;
-    virtual void SetHitPoints(float Hit) override;
+    virtual void SetHitPoints(float hit) override;
     virtual bool IsConnected() const override;
-    virtual bool Connect(char const* HpName) override;
+    virtual bool Connect(char const* hpName) override;
     // 0x334e0. Connected guard, then Attachment->GetPhysicsOwner()->
     // get_velocity(). Zeroes Out and returns false when not connected or physics-less.
-    virtual bool GetVelocity(Vector& Out) const override;
+    virtual bool GetVelocity(Vector& out) const override;
     // Listing 0x33570. Zeroes Out; when connected fills the bound cache once (vtable+0x8c) and
-    // returns BoundCenter transformed by the root instance's world transform
-    // (IEngine::GetInstanceTransform + I3DMathEngine::TransformXform). Returns true when connected.
-    virtual bool GetCenterOfMass(Vector& Out) const override;
+    // returns m_BoundCenter transformed by the root instance's world transform
+    // (IEngine::GetInstanceTransform + CI3DMathEngine::TransformXform). Returns true when connected.
+    virtual bool GetCenterOfMass(Vector& out) const override;
     // Virtuals introduced here, declared in retail's ??_7CAttachedEquip@@6B@ slot order
     // (listing 0x0639c694..0x0639c6a8): GetToughness, GetRadius, IsInstOnEquip,
     // GetRootIndex, SetFate, ComputeBoundingSphere.
     // Listing 0x33200 (?GetToughness@CAttachedEquip@@UBEHXZ): return Arch->Toughness.
     virtual int GetToughness() const;
-    // 0x06293650, vtable+0x7c. Same IsConnected guard and lazy bBoundsValid cache as
-    // GetCenterOfMass; returns the cached BoundRadius (local space, not re-transformed).
-    virtual bool GetRadius(float& OutRadius) const;
+    // 0x06293650, vtable+0x7c. Same IsConnected guard and lazy m_BoundsValid cache as
+    // GetCenterOfMass; returns the cached m_BoundRadius (local space, not re-transformed).
+    virtual bool GetRadius(float& outRadius) const;
     // 0x062936a0, vtable+0x80. True when InstIndex is GetRootIndex() (vtable+0x84) or a
     // descendant of it.
-    virtual bool IsInstOnEquip(long InstIndex) const;
+    virtual bool IsInstOnEquip(long instIndex) const;
     virtual long GetRootIndex() const;
     // 0x063275d0 (ICF fold `MOV [ECX+0x34],EAX; RET 4`) -- sets Fate.
-    virtual void SetFate(DamageEntry::SubObjFate FateValue);
+    virtual void SetFate(DamageEntry::SubObjFate fateValue);
     CObject* GetPhysicsOwner() const;
     CObject* RetrieveDebrisObject();
     // Listing 0x3fb90 (ICF-shared): return [this+0xc].
-    Archetype::AttachedEquipment const* AttachedEquipArch() const;
-    static CAttachedEquip* __cdecl cast(CEquip* Equip);
-    static CAttachedEquip const* __cdecl cast(CEquip const* Equip);
+    Archetype::CAttachedEquipmentArchetype const* AttachedEquipArch() const;
+    static CAttachedEquip* __cdecl Cast(CEquip* equip);
+    static CAttachedEquip const* __cdecl Cast(CEquip const* equip);
 
 protected:
     // ?Disconnect@CAttachedEquip@@MAEXXZ (protected; overrides CExternalEquip's slot).
     virtual void Disconnect() override;
     // Listing 0x33740. Vtable+0x8c. IEngine::GetInstanceExtent(GetRootIndex(), 0, &OutRadius,
     // &OutCenter) (+0x88); the extent arguments are pushed before the 0-arg GetRootIndex vcall.
-    virtual void ComputeBoundingSphere(float& OutRadius, Vector& OutCenter) const;
+    virtual void ComputeBoundingSphere(float& outRadius, Vector& outCenter) const;
 
 public:
-    CAttachmentObj* Attachment;       // +0x28
-    CObject* Debris;                  // +0x2c
-    float HitPts;                     // +0x30
-    int Fate;                         // +0x34  ctor 1
+    CAttachmentObj* m_Attachment;       // +0x28
+    CObject* m_Debris;                  // +0x2c
+    float m_HitPts;                     // +0x30
+    int m_Fate;                         // +0x34  ctor 1
     // mutable: GetCenterOfMass/GetRadius (both const per retail's vtable signature) lazily
     // populate this cache on first read, matching retail's const-method-mutates-cache pattern.
-    mutable unsigned char bBoundsValid; // +0x38 (+0x39..+0x3b: alignment)
-    mutable float BoundRadius;          // +0x3c
-    mutable Vector BoundCenter;         // +0x40
+    mutable unsigned char m_BoundsValid; // +0x38 (+0x39..+0x3b: alignment)
+    mutable float m_BoundRadius;          // +0x3c
+    mutable Vector m_BoundCenter;         // +0x40
 };
 
 static_assert(sizeof(CAttachedEquip) == 0x4c, "CAttachedEquip sizeof 0x4c");
-static_assert(offsetof(CAttachedEquip, Attachment) == 0x28, "CAttachedEquip+0x28 attachment");
-static_assert(offsetof(CAttachedEquip, HitPts) == 0x30, "CAttachedEquip+0x30 hit_pts");
-static_assert(offsetof(CAttachedEquip, BoundCenter) == 0x40, "CAttachedEquip+0x40 bound center");
+static_assert(offsetof(CAttachedEquip, m_Attachment) == 0x28, "CAttachedEquip+0x28 attachment");
+static_assert(offsetof(CAttachedEquip, m_HitPts) == 0x30, "CAttachedEquip+0x30 hit_pts");
+static_assert(offsetof(CAttachedEquip, m_BoundCenter) == 0x40, "CAttachedEquip+0x40 bound center");
 
 class COMMON_API CECargo : public CInternalEquip
 {
 public:
-    CECargo(CEqObj* OwnerObj, unsigned short EquipId, Archetype::Equipment const* Arch,
-            bool bMissionFlag);
+    CECargo(CEqObj* ownerObj, unsigned short equipID, Archetype::CEquipmentArchetype const* arch,
+            bool missionFlag);
     // 0x35380: memberwise copy through CInternalEquip(Other) plus CargoPod/HitPts/Count.
-    CECargo(CECargo const& Other);
+    CECargo(CECargo const& other);
     virtual ~CECargo();
 
     virtual bool IsDestroyed() const override;
     virtual void Destroy() override;
     virtual float GetHitPoints() const override;
-    virtual void SetHitPoints(float Hit) override;  // 0x35820
-    virtual bool GetEquipDesc(EquipDesc& Desc) const override;
+    virtual void SetHitPoints(float hit) override;  // 0x35820
+    virtual bool GetEquipDesc(EquipDesc& desc) const override;
     // ??_7CECargo@@6B@ adds two slots after CEquip's: GetType (listing 0x35740, returns the
     // constant 0x10000 -- a virtual that hides the non-virtual CEquip::GetType) and Init.
     virtual unsigned GetType() const;
-    virtual void Init(float HealthFrac, unsigned StackCount, CacheString const& Hardpoint);
+    virtual void Init(float healthFrac, unsigned stackCount, CacheString const& hardpoint);
 
     // Listing 0x3d880 (ICF-shared): return [this+0x20], the pod holding this stack.
     CECargoPod const* GetContainer() const;
 
-    void AddToStack(unsigned Amount, float HealthFrac);
-    void RemoveFromStack(unsigned Amount);
+    void AddToStack(unsigned amount, float healthFrac);
+    void RemoveFromStack(unsigned amount);
     float GetDecayDamagePerSecond() const;
     unsigned GetCount() const;
-    void SetCount(unsigned Count);  // 0xdbae0
-    static CECargo* __cdecl cast(CEquip* Equip);
-    static CECargo const* __cdecl cast(CEquip const* Equip);
+    void SetCount(unsigned count);  // 0xdbae0
+    static CECargo* __cdecl Cast(CEquip* equip);
+    static CECargo const* __cdecl Cast(CEquip const* equip);
 
-    CECargoPod* CargoPod;             // +0x20  linked pod (FillPod / EmptyPod)
-    float HitPts;                     // +0x24
-    unsigned Count;                   // +0x28
+    CECargoPod* m_CargoPod;             // +0x20  linked pod (FillPod / EmptyPod)
+    float m_HitPts;                     // +0x24
+    unsigned m_Count;                   // +0x28
 };
 
 static_assert(sizeof(CECargo) == 0x2c, "CECargo sizeof 0x2c");
-static_assert(offsetof(CECargo, Count) == 0x28, "CECargo+0x28 count");
+static_assert(offsetof(CECargo, m_Count) == 0x28, "CECargo+0x28 count");
 
-class COMMON_API CEquipTraverser
+class COMMON_API EquipTraverser
 {
 public:
     // User-declared so that no implicit move members are generated and exported:
     // VC6 had none, and retail exports exactly the copy assignment.
-    CEquipTraverser& operator=(CEquipTraverser const&) = default;
+    EquipTraverser& operator=(EquipTraverser const&) = default;
 
-    CEquipTraverser();
-    explicit CEquipTraverser(int TypeMask);
-    CEquipTraverser(int TypeMask, bool bIncludeDestroyed);
+    EquipTraverser();
+    explicit EquipTraverser(int typeMask);
+    EquipTraverser(int typeMask, bool includeDestroyed);
     void Restart();
 
     // The values of State: where the walk stands between the two lists. Traverse runs
@@ -526,35 +526,35 @@ public:
     // SecondList -> External; SecondList is "the first list is done, the other one starts next".
     enum
     {
-        kStateStart = 0,
-        kStateExternal = 1,
-        kStateSecondList = 2,
-        kStateInternal = 3,
+        STATE_START = 0,
+        STATE_EXTERNAL = 1,
+        STATE_SECOND_LIST = 2,
+        STATE_INTERNAL = 3,
     };
-    unsigned TypeMask;                // +0x00
-    unsigned char bIncludeDestroyed;  // +0x04 (+0x05..+0x07: alignment padding)
-    int State;                       // +0x08  0 ext-start, 1 ext, 2 int-start, 3 int
-    CEquip* Current;                  // +0x0c  last returned (port: not VC6 node*)
+    unsigned m_TypeMask;                // +0x00
+    unsigned char m_IncludeDestroyed;  // +0x04 (+0x05..+0x07: alignment padding)
+    int m_State;                       // +0x08  0 ext-start, 1 ext, 2 int-start, 3 int
+    CEquip* m_Current;                  // +0x0c  last returned (port: not VC6 node*)
 };
 
-static_assert(sizeof(CEquipTraverser) == 0x10, "CEquipTraverser sizeof 0x10");
+static_assert(sizeof(EquipTraverser) == 0x10, "CEquipTraverser sizeof 0x10");
 
-class COMMON_API CEquipManager
+class COMMON_API EquipManager
 {
 public:
-    CEquipManager();
-    ~CEquipManager();
+    EquipManager();
+    ~EquipManager();
 
     // 0x26fb0/0x270d0: retail's compiler-generated copy ctor/operator= copy the two lists
     // (element pointers by value, not the CEquip objects). No CALL site in the listing.
-    CEquipManager(CEquipManager const& Other);
-    CEquipManager& operator=(CEquipManager const& Other);
+    EquipManager(EquipManager const& other);
+    EquipManager& operator=(EquipManager const& other);
 
-    bool Init(CEqObj* OwnerObj);
-    bool AddNewEquipment(CEquip* Equip);
+    bool Init(CEqObj* ownerObj);
+    bool AddNewEquipment(CEquip* equip);
     void Clear();
     // 0x3b380/0x3b8c0: removes every CanDelete() equipment item from both lists
-    // (decrementing DecayingCargoCount for decaying cargo before deleting it), Internal first
+    // (decrementing m_DecayingCargoCount for decaying cargo before deleting it), Internal first
     // then External. Returns the total number of items removed.
     int CleanUp();
     int Size() const;
@@ -562,56 +562,56 @@ public:
     // ?FindFirst@CEquipManager@@QBEPBVCEquip@@I@Z -- const, and it hands back a const CEquip.
     // Retail's own callers (get_scanlist at 062c03e0, for one) immediately treat the result as
     // mutable, so the constness buys nothing; it is reproduced because the ABI says so.
-    CEquip const* FindFirst(unsigned TypeMask) const;
+    CEquip const* FindFirst(unsigned typeMask) const;
     // Listing 0x3b720, the same body as the const overload.
-    CEquip* FindFirst(unsigned TypeMask);
-    CEquip* Traverse(CEquipTraverser& Walk);
+    CEquip* FindFirst(unsigned typeMask);
+    CEquip* Traverse(EquipTraverser& walk);
     // Listing 0x3b430: a bare JMP to the non-const Traverse.
-    CEquip const* Traverse(CEquipTraverser& Walk) const;
+    CEquip const* Traverse(EquipTraverser& walk) const;
     // 0x3b530/0x3b540: mirror of Traverse that walks both lists back-to-front and
     // visits Internal before External (i.e. the reverse of Traverse's own External-then-Internal
-    // order). Retail's initial guard is ExternalCount==0 || InternalCount==0 (OR, not AND like
+    // order). Retail's initial guard is m_ExternalCount==0 || m_InternalCount==0 (OR, not AND like
     // Traverse's own guard) -- reproduced verbatim even though it looks asymmetric.
-    CEquip* ReverseTraverse(CEquipTraverser& Walk);
+    CEquip* ReverseTraverse(EquipTraverser& walk);
     // Listing 0x3b530: a bare JMP to the non-const ReverseTraverse.
-    CEquip const* ReverseTraverse(CEquipTraverser& Walk) const;
-    CEquip* FindByID(unsigned short EquipId);
-    CEquip const* FindByID(unsigned short EquipId) const;
+    CEquip const* ReverseTraverse(EquipTraverser& walk) const;
+    CEquip* FindByID(unsigned short equipID);
+    CEquip const* FindByID(unsigned short equipID) const;
     // Listing 0x3b640 (both overloads share the body): walks external equipment
     // (mask 0x1fe3) and returns the first whose GetParentHPName() matches Hardpoint.
-    CExternalEquip* FindByHardpoint(CacheString const& Hardpoint);
-    CExternalEquip const* FindByHardpoint(CacheString const& Hardpoint) const;
+    CExternalEquip* FindByHardpoint(CacheString const& hardpoint);
+    CExternalEquip const* FindByHardpoint(CacheString const& hardpoint) const;
     // 0x3b3a0: maps an engine instance id to the Id of the CAttachedEquip it belongs to
     // (TypeMask 0x1fe0 == kAttachedEquipMask, CAttachedEquip::IsInstOnEquip at vtable+0x80);
     // SUBOBJ_ID_NONE if Instance == -1 or nothing matches.
-    unsigned short InstToSubObjID(long Instance) const;
+    unsigned short InstToSubObjID(long instance) const;
     // 0x3b750: cross-checks a serialized EquipDescList against this manager's live
-    // equipment (Id/ArchId/relative-health match, plus a discarded-result hardpoint stricmp for
+    // equipment (Id/m_ArchID/relative-health match, plus a discarded-result hardpoint stricmp for
     // external equips -- retail computes it but never checks it, reproduced verbatim), then walks
     // every live equip that reports a GetEquipDesc() and requires each to be present in the list.
-    bool VerifyListSync(EquipDescList const& Other) const;
+    bool VerifyListSync(EquipDescList const& other) const;
 
 private:
     // Listing 0x3b8c0: removes every CanDelete() item from one list (decrementing
-    // DecayingCargoCount for decaying cargo first) and returns how many were removed.
-    int CleanUp(std::list<CEquip*>& List);
+    // m_DecayingCargoCount for decaying cargo first) and returns how many were removed.
+    int CleanUp(std::list<CEquip*>& list);
     // Listing 0x3b860: deletes every item of one list and empties it.
-    static void __cdecl Clear(std::list<CEquip*>& List);
+    static void __cdecl Clear(std::list<CEquip*>& list);
 
 public:
-    CEqObj* Owner;                    // +0x00
-    unsigned ExternalAllocator;       // +0x04  retail VC6 list allocator byte
-    std::list<CEquip*>* External;     // +0x08  retail dummy node*
-    unsigned ExternalCount;           // +0x0c
-    unsigned InternalAllocator;       // +0x10  retail VC6 list allocator byte
-    std::list<CEquip*>* Internal;     // +0x14  retail dummy node*
-    unsigned InternalCount;           // +0x18
-    int DecayingCargoCount;           // +0x1c
+    CEqObj* m_Owner;                    // +0x00
+    unsigned m_ExternalAllocator;       // +0x04  retail VC6 list allocator byte
+    std::list<CEquip*>* m_External;     // +0x08  retail dummy node*
+    unsigned m_ExternalCount;           // +0x0c
+    unsigned m_InternalAllocator;       // +0x10  retail VC6 list allocator byte
+    std::list<CEquip*>* m_Internal;     // +0x14  retail dummy node*
+    unsigned m_InternalCount;           // +0x18
+    int m_DecayingCargoCount;           // +0x1c
 };
 
-static_assert(sizeof(CEquipManager) == 0x20, "CEquipManager sizeof 0x20");
-static_assert(offsetof(CEquipManager, ExternalCount) == 0x0c, "CEquipManager+0x0c");
-static_assert(offsetof(CEquipManager, InternalCount) == 0x18, "CEquipManager+0x18");
+static_assert(sizeof(EquipManager) == 0x20, "CEquipManager sizeof 0x20");
+static_assert(offsetof(EquipManager, m_ExternalCount) == 0x0c, "CEquipManager+0x0c");
+static_assert(offsetof(EquipManager, m_InternalCount) == 0x18, "CEquipManager+0x18");
 
 // Listing CEPower operator_new(0x20). Type 0x40000. Capacity from Power+0x70.
 // Base is CInternalEquip: ??_7CEPower@@6B@ (.rdata:0639ca64) slot 10 is
@@ -619,23 +619,23 @@ static_assert(offsetof(CEquipManager, InternalCount) == 0x18, "CEquipManager+0x1
 class COMMON_API CEPower : public CInternalEquip
 {
 public:
-    CEPower(CEqObj* OwnerObj, unsigned short EquipId, Archetype::Power const* Arch,
-            bool bMissionFlag);
+    CEPower(CEqObj* ownerObj, unsigned short equipID, Archetype::CPowerArchetype const* arch,
+            bool missionFlag);
     // 0x34a90. Adds no fields: CEquip(Other) plus this class's vtable.
-    CEPower(CEPower const& Other);
+    CEPower(CEPower const& other);
     virtual ~CEPower();
 
-    virtual bool Update(float Dt, unsigned Flags) override;
+    virtual bool Update(float dt, unsigned flags) override;
     float GetChargeRate() const;
     float GetCapacity() const;
     float GetThrustCapacity() const;
     float GetThrustChargeRate() const;
-    static CEPower* __cdecl cast(CEquip* Equip);
-    static CEPower const* __cdecl cast(CEquip const* Equip);
+    static CEPower* __cdecl Cast(CEquip* equip);
+    static CEPower const* __cdecl Cast(CEquip const* equip);
 
 protected:
     // ?PowerArch@CEPower@@IBEPBUPower@Archetype@@XZ (listing 0x3fb90, ICF-shared).
-    Archetype::Power const* PowerArch() const;
+    Archetype::CPowerArchetype const* PowerArch() const;
 };
 
 static_assert(sizeof(CEPower) == 0x20, "CEPower sizeof 0x20");
@@ -643,13 +643,13 @@ static_assert(sizeof(CEPower) == 0x20, "CEPower sizeof 0x20");
 // Defined ahead of CEEngine and CEThruster, which derive from it (CEEngine at +0x20,
 // CEThruster at +0x4c); CSteering/CNudgeEngine/CStrafeEngine further down derive from it too.
 // CPhysControllerEquip — base equipment physics controller (0x3b090)
-class COMMON_API CPhysControllerEquip : public PhySys::Controller
+class COMMON_API CPhysControllerEquip : public PhySys::CController
 {
 public:
     CPhysControllerEquip();
-    CPhysControllerEquip(CPhysControllerEquip const& Other);
+    CPhysControllerEquip(CPhysControllerEquip const& other);
     virtual ~CPhysControllerEquip();
-    CPhysControllerEquip& operator=(CPhysControllerEquip const& Other);
+    CPhysControllerEquip& operator=(CPhysControllerEquip const& other);
 
     // ??_7CPhysControllerEquip@@6B@ (listing 0x0639be44..0x0639be50): slot 7 EnableController
     // is _purecall (no ?EnableController@CPhysControllerEquip export), then DisableController,
@@ -660,19 +660,19 @@ public:
 
 protected:
     // ?ControlObject@CPhysControllerEquip@@MAE_NPAUCObject@@@Z (listing 0x3b090).
-    virtual bool ControlObject(CObject* Object);
+    virtual bool ControlObject(CObject* object);
 
 public:
-    bool bControllerEnabled; // +0x10
+    bool m_ControllerEnabled; // +0x10
 };
 
-// 0x14, not 0x18: the base ends at the bControllerEnabled byte. The ctor (.text:06286e40) writes
+// 0x14, not 0x18: the base ends at the m_ControllerEnabled byte. The ctor (.text:06286e40) writes
 // only +0x10, the copy ctor (.text:06286e70) and operator= (.text:06280ad0) stop at +0x10, and
 // CEEngine keeps its own byte at +0x34 == this base's +0x14 (.text:06295cb7, copy .text:06295ad8).
 // The OwnerShip dword at +0x14 belongs to CSteering/CNudgeEngine/CStrafeEngine, whose ctors
 // (.text:062bb5ed, 062ad22d, 062bb92d) zero it themselves.
 static_assert(sizeof(CPhysControllerEquip) == 0x14, "CPhysControllerEquip sizeof 0x14");
-static_assert(offsetof(CPhysControllerEquip, bControllerEnabled) == 0x10, "CPhysControllerEquip+0x10");
+static_assert(offsetof(CPhysControllerEquip, m_ControllerEnabled) == 0x10, "CPhysControllerEquip+0x10");
 
 // Listing CEEngine operator_new(0x58). Type 0x20000.
 // Two bases, as retail's two exported tables say: ??_7CEEngine@@6BCInternalEquip@@@ (.rdata
@@ -687,54 +687,54 @@ static_assert(offsetof(CPhysControllerEquip, bControllerEnabled) == 0x10, "CPhys
 class COMMON_API CEEngine : public CInternalEquip, public CPhysControllerEquip
 {
 public:
-    CEEngine(CShip* OwnerShip, unsigned short EquipId, Archetype::Engine const* Arch,
-             bool bMissionFlag);
+    CEEngine(CShip* ownerShip, unsigned short equipID, Archetype::CEngineArchetype const* arch,
+             bool missionFlag);
     // 0x35a40. Deep-copies the nozzle array (exact-fit allocation) and the embedded
     // Controller-region bytes; see the .cpp.
-    CEEngine(CEEngine const& Other);
+    CEEngine(CEEngine const& other);
     virtual ~CEEngine();
 
-    static CEEngine* __cdecl cast(CEquip* Equip);
-    static CEEngine const* __cdecl cast(CEquip const* Equip);
+    static CEEngine* __cdecl Cast(CEquip* equip);
+    static CEEngine const* __cdecl Cast(CEquip const* equip);
     // Listing 0x3fb90 (ICF-shared): return [this+0xc].
-    Archetype::Engine const* EngineArch() const;
+    Archetype::CEngineArchetype const* EngineArch() const;
 
     // 0x36600: formats "HpEngine0<Index>" via vsprintf+StringAlloc.
-    static void __cdecl BuildNozzleHPName(int Index, CacheString& Out);
+    static void __cdecl BuildNozzleHPName(int index, CacheString& out);
 
     // 0x35ee0: IsActive() && !IsDisabled() (+0x10) && !IsDestroyed() &&
-    // IsControllerEnabled() (+0x54) && (has a nozzle OR Arch->bIndestructible).
+    // IsControllerEnabled() (+0x54) && (has a nozzle OR Arch->m_Indestructible).
     virtual bool IsFunctioning() const override;
     // 0x35f60. On deactivate, retail first calls EngageCruise(false, false); then
     // CEquip::Activate, then EnableController()/DisableController() (vtbl+0x4c/+0x50) on
     // success/failure respectively.
-    virtual bool Activate(bool bOn) override;
+    virtual bool Activate(bool on) override;
     // .text:06295fa0..06296113: when functioning, the cruise charge timer and its
-    // EngineCruiseStateChanged notifications, then (Flags bit 0 clear) PhySys::Controller::wakeup
+    // ENGINE_CRUISE_STATE_CHANGED notifications, then (Flags bit 0 clear) PhySys::Controller::wakeup
     // when the ship throttle changed to a non-zero value; always CEquip::Update.
-    virtual bool Update(float Dt, unsigned Flags) override;
+    virtual bool Update(float dt, unsigned flags) override;
     // .text:06296250..062963db. Non-virtual. Notify codes are ints 3/2/1/0 (Ghidra shows their
     // bit patterns as tiny floats); every state change ends in PhySys::Controller::wakeup.
-    bool EngageCruise(bool Engage, bool Instant);
+    bool EngageCruise(bool engage, bool instant);
     // .text:062961a0: if IsActive() (vtbl+4), the virtual ControlObject(Owner) of the
     // CPhysControllerEquip base (vtbl+0x28 of the table at +0x20); else false.
     virtual bool EnableController() override;
     // .text:062961c0: ADD ECX,0x20; JMP CPhysControllerEquip::DisableController.
     virtual bool DisableController() override;
     // 0x36120, slot 7 override. Removes every nozzle record whose leading uint16 equals
-    // SubObjId, calling Notify(ArchGroupDestroyed, SubObjId) per removal.
-    virtual void NotifyArchGroupDestroyed(unsigned short SubObjId) override;
+    // SubObjId, calling Notify(ARCH_GROUP_DESTROYED, SubObjId) per removal.
+    virtual void NotifyArchGroupDestroyed(unsigned short subObjID) override;
 
     float GetLinearDrag() const;
     // .text:062963e0: FLD Arch+0x74; FADD CRUISE_DRAG -- the sum is returned unrounded in ST0
     // (callers FADD onto it before one FSTP), hence double.
     double GetCruiseDrag() const;
-    float GetThrust(float Throttle) const;
-    float GetPowerDraw(float Throttle) const;
-    float GetCruiseThrust(float LinearDrag) const;
+    float GetThrust(float throttle) const;
+    float GetPowerDraw(float throttle) const;
+    float GetCruiseThrust(float linearDrag) const;
     float GetCruisePowerDraw() const;
     bool IsCruiseEngaged() const;
-    // .text:062961d0: MOV AL,[this+0x30] -- the CPhysControllerEquip base's bControllerEnabled.
+    // .text:062961d0: MOV AL,[this+0x30] -- the CPhysControllerEquip base's m_ControllerEnabled.
     // Slot 21 of the CInternalEquip table, so CEquip*/CInternalEquip* callers (IsFunctioning's
     // own vtbl[0x54] call) reach it.
     virtual bool IsControllerEnabled() const override;
@@ -747,144 +747,144 @@ protected:
     // cruise state (normal throttle thrust while cruise is still charging; the ramped
     // cruise force once charged; plain throttle thrust otherwise), drains Power by
     // rate * dt (no push if that would go negative), and pushes along -Z of the ship.
-    virtual void do_simulation_controller(IVP_Event_Sim* EventSim,
-                                          IVP_U_Vector<IVP_Core>* CoreList) override;
+    virtual void do_simulation_controller(IVP_Event_Sim* eventSim,
+                                          IVP_U_Vector<IVP_Core>* coreList) override;
 
 public:
     // .text:06295a30 (ordinal 1867, ICF-folded with accessory::get_materials):
     // `LEA EAX,[this+0x34]; RET` -- the exhaust nozzle vector.
-    std::vector<ExhaustNozzleInfo> const& NozzleInfos() const { return Nozzles; }
+    std::vector<ExhaustNozzleInfo> const& NozzleInfos() const { return m_Nozzles; }
 
-    // +0x20 .. +0x33: the CPhysControllerEquip base (bControllerEnabled at +0x30).
+    // +0x20 .. +0x33: the CPhysControllerEquip base (m_ControllerEnabled at +0x30).
     // +0x34: retail's VC6 std::vector<ExhaustNozzleInfo> (allocator byte +0x34, then
     // begin/end/capacity at +0x38/+0x3c/+0x40; element stride 0x3c == sizeof(ExhaustNozzleInfo)).
     // The ctor appends through FUN_06296640 (.text:06295d67), the dtor frees +0x38
     // (.text:06295e7d). No retail ABI: a modern std::vector, so the fields below sit at their
     // retail offsets only where the vector is 0x10 bytes; they are reached by name.
-    std::vector<ExhaustNozzleInfo> Nozzles; // +0x34
+    std::vector<ExhaustNozzleInfo> m_Nozzles; // +0x34
     // +0x44: the ship throttle (CShip+0x29c) the last time Update woke the controller
     // (.text:062960d6..06296101: a changed, non-zero throttle calls wakeup() and is stored here).
-    float LastWakeThrottle;
-    unsigned char Opaque48[0x4];      // +0x48  never written by the ctor (.text:06295c40)
+    float m_LastWakeThrottle;
+    unsigned char m_Opaque48[0x4];      // +0x48  never written by the ctor (.text:06295c40)
     // +0x4c: the cruise thrust ramp's elapsed time. do_simulation_controller adds dt once the
     // charge is done and scales cruise thrust by it / CRUISE_ACCEL_TIME (capped at 1). A
-    // non-instant EngageCruise seeds it with CRUISE_ACCEL_TIME * ThrustMultiplier /
+    // non-instant EngageCruise seeds it with CRUISE_ACCEL_TIME * m_ThrustMultiplier /
     // (ShipLinearDrag * CRUISING_SPEED), the point where the ramp matches full throttle
     // thrust; disengage zeroes it.
-    float CruiseRampElapsed;
-    float CruiseChargeTimeElapsed;    // +0x50
-    unsigned char bCruiseActive;      // +0x54  CShip::is_cruise_active (+0x55..+0x57 padding)
+    float m_CruiseRampElapsed;
+    float m_CruiseChargeTimeElapsed;    // +0x50
+    unsigned char m_CruiseActive;      // +0x54  CShip::is_cruise_active (+0x55..+0x57 padding)
 };
 
-static_assert(offsetof(CEEngine, Nozzles) == 0x34, "CEEngine+0x34 nozzle vector");
+static_assert(offsetof(CEEngine, m_Nozzles) == 0x34, "CEEngine+0x34 nozzle vector");
 
 // Listing CanFire returns. Fire itself is CanFire + zero +0x50 unless result==2.
 enum FireResult
 {
-    FireDestroyed = 0,
-    FireDisabled = 1,
-    FireRefireDelay = 2,
-    FireNoAmmo = 3,
-    FireNoPower = 4,
-    FireMuzzleCone = 5,
-    FireCruise = 6,
-    FireTradelane = 7,
-    FireCloakActive = 8,
-    FireOk = 9
+    FIRE_DESTROYED = 0,
+    FIRE_DISABLED = 1,
+    FIRE_REFIRE_DELAY = 2,
+    FIRE_NO_AMMO = 3,
+    FIRE_NO_POWER = 4,
+    FIRE_MUZZLE_CONE = 5,
+    FIRE_CRUISE = 6,
+    FIRE_TRADELANE = 7,
+    FIRE_CLOAK_ACTIVE = 8,
+    FIRE_OK = 9
 };
 
 // Listing ProjLaunchInfo 0x44: pos, 3x3, velocity, Seeker==2 lock. Spawn hook.
 struct ProjLaunchInfo
 {
-    Vector Pos;                       // +0x00
-    Matrix Orient;                    // +0x0c
-    Vector Velocity;                  // +0x30
-    CSimple* LockTarget;              // +0x3c  Watchable* - 0x9c
-    unsigned short LockSubId;         // +0x40  CEGun+0x258 (+0x42: alignment)
+    Vector pos;                       // +0x00
+    Matrix orient;                    // +0x0c
+    Vector velocity;                  // +0x30
+    CSimple* lockTarget;              // +0x3c  Watchable* - 0x9c
+    unsigned short lockSubID;         // +0x40  CEGun+0x258 (+0x42: alignment)
 };
 
 static_assert(sizeof(ProjLaunchInfo) == 0x44, "ProjLaunchInfo sizeof 0x44");
-static_assert(offsetof(ProjLaunchInfo, Velocity) == 0x30, "ProjLaunchInfo+0x30 vel");
-static_assert(offsetof(ProjLaunchInfo, LockTarget) == 0x3c, "ProjLaunchInfo+0x3c lock");
-static_assert(offsetof(ProjLaunchInfo, LockSubId) == 0x40, "ProjLaunchInfo+0x40 sub");
+static_assert(offsetof(ProjLaunchInfo, velocity) == 0x30, "ProjLaunchInfo+0x30 vel");
+static_assert(offsetof(ProjLaunchInfo, lockTarget) == 0x3c, "ProjLaunchInfo+0x3c lock");
+static_assert(offsetof(ProjLaunchInfo, lockSubID) == 0x40, "ProjLaunchInfo+0x40 sub");
 
 // Listing CELauncher 0x1F4. CAttachedEquip 0x4c + projectile +0x4c / refire +0x50 / barrels +0x54.
 class COMMON_API CELauncher : public CAttachedEquip
 {
 public:
     // 0x369d0: memberwise copy through CAttachedEquip(Other) plus
-    // Projectile/RefireElapsed/Barrels[8].
-    CELauncher(CELauncher const& Other);
+    // Projectile/m_RefireElapsed/Barrels[8].
+    CELauncher(CELauncher const& other);
     virtual ~CELauncher();
 
-    virtual bool Update(float Dt, unsigned Flags) override;
+    virtual bool Update(float dt, unsigned flags) override;
     virtual bool IsDisabled() const override;
-    virtual bool Connect(char const* HpName) override;
-    virtual void GetStatus(EquipStatus& OutStatus) const override;
+    virtual bool Connect(char const* hpName) override;
+    virtual void GetStatus(EquipStatus& outStatus) const override;
     // Virtuals introduced here, in retail's ??_7CELauncher@@6B@ slot order (listing
     // 0x0639cf74..0x0639cfa0). The last six are protected in retail (MAE/MBE).
-    virtual FireResult Fire(Vector const& Target);
+    virtual FireResult Fire(Vector const& target);
     virtual void ConsumeFireResources();
-    virtual void ComputeLaunchInfo(std::vector<ProjLaunchInfo>& Out, Vector const& Target) const;
+    virtual void ComputeLaunchInfo(std::vector<ProjLaunchInfo>& out, Vector const& target) const;
     // Retail returns the product unrounded in ST0 (PowerNeedsMet subtracts it on the FPU).
     virtual double GetPowerDrawPerFire() const;
     virtual int GetAmmoCount() const;
     virtual bool AmmoNeedsMet() const;
 
-    void ComputeProjectilePosAndVelocity_OneBarrel(Vector& Pos, Vector& Vel, int Barrel,
-                                                   Vector const& Target) const;
+    void ComputeProjectilePosAndVelocityOneBarrel(Vector& pos, Vector& vel, int barrel,
+                                                   Vector const& target) const;
     unsigned GetProjectilesPerFire() const;
     // ?GetBarrelInfo@CELauncher@@QBEPBUBarrel@1@I@Z -- Barrel is nested in CELauncher.
     // Listing barrel 0x34: hp instance, HardpointInfo 3x3 @ +0x04, pos @ +0x28.
     struct Barrel
     {
-        int EngineIndex;              // +0x00  -1 unused
-        Matrix Orient;                // +0x04
-        Vector Position;              // +0x28
+        int engineIndex;              // +0x00  -1 unused
+        Matrix orient;                // +0x04
+        Vector position;              // +0x28
     };
 
-    Barrel const* GetBarrelInfo(unsigned Index) const;
-    Vector GetBarrelPosWS(unsigned Barrel) const;
-    Vector GetBarrelDirWS(unsigned Barrel) const;
+    Barrel const* GetBarrelInfo(unsigned index) const;
+    Vector GetBarrelPosWS(unsigned barrel) const;
+    Vector GetBarrelDirWS(unsigned barrel) const;
     Vector GetAvgBarrelPosWS() const;
     Vector GetAvgBarrelDirWS() const;
-    static CELauncher* __cdecl cast(CEquip* Equip);
-    static CELauncher const* __cdecl cast(CEquip const* Equip);
+    static CELauncher* __cdecl Cast(CEquip* equip);
+    static CELauncher const* __cdecl Cast(CEquip const* equip);
     // Listing 0x3fb90 (ICF-shared): return [this+0xc].
-    Archetype::Launcher const* LauncherArch() const;
+    Archetype::CLauncherArchetype const* LauncherArch() const;
     // Listing 0x369c0 (ICF-shared): return [this+0x4c], the loaded projectile archetype.
-    Archetype::Projectile const* ProjectileArch() const;
+    Archetype::CProjectileArchetype const* ProjectileArch() const;
 
 protected:
     // ??0CELauncher@@IAE@...: protected; only the concrete launchers construct one.
-    CELauncher(unsigned TypeBits, CEqObj* OwnerObj, unsigned short EquipId,
-               Archetype::Launcher const* Arch, bool bMissionFlag);
+    CELauncher(unsigned typeBits, CEqObj* ownerObj, unsigned short equipID,
+               Archetype::CLauncherArchetype const* arch, bool missionFlag);
 
     virtual void Disconnect() override;
-    virtual void ComputeLaunchInfo_OneBarrel(ProjLaunchInfo& Out, int Barrel,
-                                             Vector const& Target) const;
-    virtual FireResult CanFire(Vector const& Target) const;
+    virtual void ComputeLaunchInfoOneBarrel(ProjLaunchInfo& out, int barrel,
+                                             Vector const& target) const;
+    virtual FireResult CanFire(Vector const& target) const;
     virtual bool PowerNeedsMet() const;
-    virtual void DrawPower(int BarrelCount);
-    virtual void DrawAmmoFromCargo(int BarrelCount);
+    virtual void DrawPower(int barrelCount);
+    virtual void DrawAmmoFromCargo(int barrelCount);
     virtual bool RefireDelayElapsed() const;
 
 public:
-    Archetype::Equipment* Projectile; // +0x4c
-    float RefireElapsed;                  // +0x50
-    Barrel Barrels[8];                    // +0x54  8 * 0x34
+    Archetype::CEquipmentArchetype* m_Projectile; // +0x4c
+    float m_RefireElapsed;                  // +0x50
+    Barrel m_Barrels[8];                    // +0x54  8 * 0x34
 };
 
 static_assert(sizeof(CELauncher::Barrel) == 0x34, "CELauncher::Barrel sizeof 0x34");
-static_assert(offsetof(CELauncher::Barrel, Position) == 0x28, "CELauncher::Barrel+0x28");
+static_assert(offsetof(CELauncher::Barrel, position) == 0x28, "CELauncher::Barrel+0x28");
 static_assert(sizeof(CELauncher) == 0x1F4, "CELauncher sizeof 0x1F4");
-static_assert(offsetof(CELauncher, Projectile) == 0x4c, "CELauncher+0x4c projectile");
-static_assert(offsetof(CELauncher, RefireElapsed) == 0x50, "CELauncher+0x50 refire");
-static_assert(offsetof(CELauncher, Barrels) == 0x54, "CELauncher+0x54 barrels");
+static_assert(offsetof(CELauncher, m_Projectile) == 0x4c, "CELauncher+0x4c projectile");
+static_assert(offsetof(CELauncher, m_RefireElapsed) == 0x50, "CELauncher+0x50 refire");
+static_assert(offsetof(CELauncher, m_Barrels) == 0x54, "CELauncher+0x54 barrels");
 
 // Listing CEGun operator_new(0x270). Type 0x80. Fire JMP CELauncher::Fire; CanFire adds cone.
 // Seeker==2 lock: BaseWatcher at +0x250 (Watchable* = CSimple+0x9c), subid +0x258,
-// lock elapsed +0x26c vs Munition::TimeToLock. ComputeLaunchInfo_OneBarrel 0x37870.
+// lock elapsed +0x26c vs Munition::m_TimeToLock. ComputeLaunchInfo_OneBarrel 0x37870.
 // Update 0x37120: turret aim + AnimDB::Add + lock timer on +0x26c.
 class COMMON_API CEGun : public CELauncher
 {
@@ -893,173 +893,173 @@ public:
     // AnimDB::VChannel), vftable .rdata:0639d200 = { Tick 06299130, GetId 062a66a0 }. One per
     // turret joint at CEGun+0x1f4 (yaw) / +0x210 (pitch). The default ctor is inlined into
     // CEGun's ctors (.text:06296f78..06296fd7) and LoseJoints (.text:06298192..062981d0).
-    struct JointChannel : public AnimDB::VChannel
+    struct CJointChannel : public AnimDB::CVChannel
     {
-        JointChannel();
+        CJointChannel();
 
-        // .text:06299130: slew Current toward Desired at Gun::TurnRate, push the angle into the
+        // .text:06299130: slew Current toward Desired at Gun::m_TurnRate, push the angle into the
         // engine joint and read it back.
-        virtual void Tick(float Dt) override;
+        virtual void Tick(float dt) override;
         // .text:062a66a0 (ICF-folded `MOV EAX,[this+8]; RET`): the joint's engine instance.
-        virtual int GetId() const override;
+        virtual int GetID() const override;
 
         // FUN_06299080 (__thiscall, RET 8): bind to an engine joint instance.
-        void Bind(CEGun* NewOwner, long Instance);
+        void Bind(CEGun* newOwner, long instance);
 
-        CEGun* Owner;                     // +0x04
-        int EngineIndex;                  // +0x08  -1 none
+        CEGun* m_Owner;                     // +0x04
+        int m_EngineIndex;                  // +0x08  -1 none
         // +0x0c: 1 = the joint has a limited range, so the angle delta is used as-is; cleared by
         // Bind when |min-max| >= 2pi (a full-rotation joint), which makes Tick wrap the delta
         // into (-pi, pi].
-        unsigned char bLimited;
-        float Desired;                    // +0x10  aim angle written by Update
-        float Current;                    // +0x14  engine joint angle (IEngine+0xcc read-back)
+        unsigned char m_Limited;
+        float m_Desired;                    // +0x10  aim angle written by Update
+        float m_Current;                    // +0x14  engine joint angle (IEngine+0xcc read-back)
         // +0x18: Tick sets it when the read-back moved less than 1e-4 from the old Current
         // (.text:0629923f..06299261: |Current - ReadBack| FCOMP 1e-4, TEST AH,0x5 / JP taken to
         // the zero store when greater, equal or unordered), i.e. the joint has come to rest.
-        unsigned char bSettled;
+        unsigned char m_Settled;
     };
 
-    CEGun(CEqObj* OwnerObj, unsigned short EquipId, Archetype::Gun const* Arch,
-          bool bMissionFlag);
+    CEGun(CEqObj* ownerObj, unsigned short equipID, Archetype::CGunArchetype const* arch,
+          bool missionFlag);
     // 0x36d00.
-    CEGun(CEGun const& Other);
+    CEGun(CEGun const& other);
     virtual ~CEGun();
 
-    virtual bool Update(float Dt, unsigned Flags) override;
-    virtual bool Connect(char const* HpName) override;
-    virtual FireResult Fire(Vector const& Target) override;
+    virtual bool Update(float dt, unsigned flags) override;
+    virtual bool Connect(char const* hpName) override;
+    virtual FireResult Fire(Vector const& target) override;
     virtual void ConsumeFireResources() override;
     // 0x370e0: if IsActive() changes and Owner is a CShip, mark
-    // CShip::GunStatsDirty (Owner+0x2c4) so get_gun_stats recomputes.
-    virtual bool Activate(bool bOn) override;
+    // CShip::m_GunStatsDirty (Owner+0x2c4) so get_gun_stats recomputes.
+    virtual bool Activate(bool on) override;
     // 0x36ce0: Projectile->Seeker != 0 (Archetype::Munition+0x90).
-    bool is_guided() const;
-    bool SetTarget(CSimple* Target, unsigned short SubId);
-    void GetTarget(CSimple*& OutTarget, unsigned short& OutSubId) const;
-    void SetTargetPoint(Vector const& Point);
-    bool ComputeTgtLeadPosition(Vector& Out) const;
-    bool CanSeeTargetPoint(Vector const& Point, float Angle) const;
-    bool CanSeeTargetObject(float Angle) const;
-    bool CanPointAt(Vector const& Point, float Angle) const;
+    bool IsGuided() const;
+    bool SetTarget(CSimple* target, unsigned short subID);
+    void GetTarget(CSimple*& outTarget, unsigned short& outSubID) const;
+    void SetTargetPoint(Vector const& point);
+    bool ComputeTgtLeadPosition(Vector& out) const;
+    bool CanSeeTargetPoint(Vector const& point, float angle) const;
+    bool CanSeeTargetObject(float angle) const;
+    bool CanPointAt(Vector const& point, float angle) const;
     Vector GetTurretOrigin() const;
     bool IsJointInMotion() const;
     float GetMunitionRange() const;
     float GetSecondsTillLock() const;
-    static bool __cdecl ComputeTimeToTgt(Vector const& RelPos, Vector const& RelVel, float Speed,
-                                         float& OutTime);
-    static CEGun* __cdecl cast(CEquip* Equip);
-    static CEGun const* __cdecl cast(CEquip const* Equip);
+    static bool __cdecl ComputeTimeToTgt(Vector const& relPos, Vector const& relVel, float speed,
+                                         float& outTime);
+    static CEGun* __cdecl Cast(CEquip* equip);
+    static CEGun const* __cdecl Cast(CEquip const* equip);
     // Listing 0x3fb90 (ICF-shared): return [this+0xc].
-    Archetype::Gun const* GunArch() const;
+    Archetype::CGunArchetype const* GunArch() const;
     // Listing 0x369c0 (ICF-shared): return [this+0x4c].
-    Archetype::Munition const* MunitionArch() const;
+    Archetype::CMunitionArchetype const* MunitionArch() const;
 
 protected:
     virtual void Disconnect() override;
-    virtual void ComputeLaunchInfo_OneBarrel(ProjLaunchInfo& Out, int Barrel,
-                                             Vector const& Target) const override;
-    virtual FireResult CanFire(Vector const& Target) const override;
+    virtual void ComputeLaunchInfoOneBarrel(ProjLaunchInfo& out, int barrel,
+                                             Vector const& target) const override;
+    virtual FireResult CanFire(Vector const& target) const override;
 
     // ?GetTargetObjectPos@CEGun@@IBE_NAAVVector@@@Z (protected).
-    bool GetTargetObjectPos(Vector& Out) const;
+    bool GetTargetObjectPos(Vector& out) const;
     // Listing 0x38170 (?LoseJoints@CEGun@@IAEXXZ): drops both turret joints -- AnimDB::Rem
     // for a bound joint, then resets owner/instance/wrap/desired/current/in-motion.
     void LoseJoints();
     bool IsMovable() const;
     // 0x062980d0. Rediscovers Yaw/Pitch from GetRootIndex() (Connect()'s joint walk) and
-    // always ends by recomputing TurretFrame. Its only reference in the listing is a data
+    // always ends by recomputing m_TurretFrame. Its only reference in the listing is a data
     // table entry at 0x063b67ec, no CALL site.
     void LocateJoints();
     // 0x06297c70 (Ghidra's decompile is corrupt; see the .cpp).
     void ComputeTurretFrame();
     // .text:06297fc0 (?DecomposeJointMotion@CEGun@@IBEXABVVector@@AAM1@Z, ordinal 1349,
     // protected const). Expresses the world direction Dir in the frame
-    // (connector orientation * TurretFrame) and returns its yaw atan2(x, -z) and pitch
+    // (connector orientation * m_TurretFrame) and returns its yaw atan2(x, -z) and pitch
     // atan2(y / hypot(x, z), 1).
-    void DecomposeJointMotion(Vector const& Dir, float& OutYaw, float& OutPitch) const;
+    void DecomposeJointMotion(Vector const& dir, float& outYaw, float& outPitch) const;
 
 public:
 
-    JointChannel Yaw;                     // +0x1f4
-    JointChannel Pitch;                   // +0x210
-    Matrix TurretFrame;                   // +0x22c  world turret basis in connector-local space;
+    CJointChannel m_Yaw;                     // +0x1f4
+    CJointChannel m_Pitch;                   // +0x210
+    Matrix m_TurretFrame;                   // +0x22c  world turret basis in connector-local space;
                                            // ctor identity, filled by ComputeTurretFrame()
     // +0x250: a BaseWatcher on the target CSimple's Watchable (CSimple+0x9c). SetTarget
     // (.text:06298243), the copy ctor (06296e74) and the dtor (062970b7) all go through
     // BaseWatcher::set_pointer, so ~Watchable clears it when the target dies.
-    BaseWatcher LockWatcher;              // +0x250  watched = target CSimple + 0x9c
-    unsigned short LockSubId;             // +0x258 (+0x25a: alignment padding, never written)
-    Vector TargetPoint;                  // +0x25c  SetTargetPoint: world - origin
-    float TargetPointAge;                 // +0x268  ctor 0x7f7fffff; SetTargetPoint zeros
-    float LockElapsed;                    // +0x26c  ConsumeFireResources zeros
+    BaseWatcher m_LockWatcher;              // +0x250  watched = target CSimple + 0x9c
+    unsigned short m_LockSubID;             // +0x258 (+0x25a: alignment padding, never written)
+    Vector m_TargetPoint;                  // +0x25c  SetTargetPoint: world - origin
+    float m_TargetPointAge;                 // +0x268  ctor 0x7f7fffff; SetTargetPoint zeros
+    float m_LockElapsed;                    // +0x26c  ConsumeFireResources zeros
 
 protected:
     // Retail `protected: static float const CEGun::TARGET_POINT_VALID_TIME`, exported as
-    // ordinal 2046 from .rdata 0x0639cedc = 2.0f. TargetPointAge (+0x268) accumulates dt and
+    // ordinal 2046 from .rdata 0x0639cedc = 2.0f. m_TargetPointAge (+0x268) accumulates dt and
     // is FCOMP'd against this at 06297174, 06297439, 06298285 and 062985d3 -- i.e. a stored
     // target point goes stale after two seconds. The port already used the bare literal at
     // those sites; naming it here also restores the exported symbol other modules link to.
     static float const TARGET_POINT_VALID_TIME;
 };
 
-static_assert(sizeof(CEGun::JointChannel) == 0x1C, "CEGun::JointChannel sizeof 0x1C");
-static_assert(offsetof(CEGun::JointChannel, Owner) == 0x04, "JointChannel+4 owner");
-static_assert(offsetof(CEGun::JointChannel, EngineIndex) == 0x08, "JointChannel+8 instance");
-static_assert(offsetof(CEGun::JointChannel, bLimited) == 0x0c, "JointChannel+0xc limited");
-static_assert(offsetof(CEGun::JointChannel, Desired) == 0x10, "JointChannel+0x10 desired");
-static_assert(offsetof(CEGun::JointChannel, Current) == 0x14, "JointChannel+0x14 current");
-static_assert(offsetof(CEGun::JointChannel, bSettled) == 0x18, "JointChannel+0x18 settled");
+static_assert(sizeof(CEGun::CJointChannel) == 0x1C, "CEGun::CJointChannel sizeof 0x1C");
+static_assert(offsetof(CEGun::CJointChannel, m_Owner) == 0x04, "CJointChannel+4 owner");
+static_assert(offsetof(CEGun::CJointChannel, m_EngineIndex) == 0x08, "CJointChannel+8 instance");
+static_assert(offsetof(CEGun::CJointChannel, m_Limited) == 0x0c, "CJointChannel+0xc limited");
+static_assert(offsetof(CEGun::CJointChannel, m_Desired) == 0x10, "CJointChannel+0x10 desired");
+static_assert(offsetof(CEGun::CJointChannel, m_Current) == 0x14, "CJointChannel+0x14 current");
+static_assert(offsetof(CEGun::CJointChannel, m_Settled) == 0x18, "CJointChannel+0x18 settled");
 static_assert(sizeof(CEGun) == 0x270, "CEGun sizeof 0x270");
-static_assert(offsetof(CEGun, Yaw) == 0x1f4, "CEGun+0x1f4 yaw joint");
-static_assert(offsetof(CEGun, Pitch) == 0x210, "CEGun+0x210 pitch joint");
-static_assert(offsetof(CEGun, TurretFrame) == 0x22c, "CEGun+0x22c turret frame");
-static_assert(offsetof(CEGun, LockWatcher) == 0x250, "CEGun+0x250 lock watcher");
-static_assert(offsetof(CEGun, LockSubId) == 0x258, "CEGun+0x258 lock subid");
-static_assert(offsetof(CEGun, TargetPoint) == 0x25c, "CEGun+0x25c target point");
-static_assert(offsetof(CEGun, TargetPointAge) == 0x268, "CEGun+0x268 target age");
-static_assert(offsetof(CEGun, LockElapsed) == 0x26c, "CEGun+0x26c lock elapsed");
+static_assert(offsetof(CEGun, m_Yaw) == 0x1f4, "CEGun+0x1f4 yaw joint");
+static_assert(offsetof(CEGun, m_Pitch) == 0x210, "CEGun+0x210 pitch joint");
+static_assert(offsetof(CEGun, m_TurretFrame) == 0x22c, "CEGun+0x22c turret frame");
+static_assert(offsetof(CEGun, m_LockWatcher) == 0x250, "CEGun+0x250 lock watcher");
+static_assert(offsetof(CEGun, m_LockSubID) == 0x258, "CEGun+0x258 lock subid");
+static_assert(offsetof(CEGun, m_TargetPoint) == 0x25c, "CEGun+0x25c target point");
+static_assert(offsetof(CEGun, m_TargetPointAge) == 0x268, "CEGun+0x268 target age");
+static_assert(offsetof(CEGun, m_LockElapsed) == 0x26c, "CEGun+0x26c lock elapsed");
 
 class CEShield;
 
-// Listing CEShieldGenerator operator_new(0x60). Type 0x200. CAttachedEquip + LinkedShield +0x4c.
+// Listing CEShieldGenerator operator_new(0x60). Type 0x200. CAttachedEquip + m_LinkedShield +0x4c.
 class COMMON_API CEShieldGenerator : public CAttachedEquip
 {
 public:
-    CEShieldGenerator(CEqObj* OwnerObj, unsigned short EquipId,
-                      Archetype::ShieldGenerator const* Arch, bool bMissionFlag);
-    // 0x3bc50: memberwise copy, then LinkedShield as a raw pointer (not re-linked: the
+    CEShieldGenerator(CEqObj* ownerObj, unsigned short equipID,
+                      Archetype::CShieldGeneratorArchetype const* arch, bool missionFlag);
+    // 0x3bc50: memberwise copy, then m_LinkedShield as a raw pointer (not re-linked: the
     // shield's generator list still points at the original, as in CEShield's copy ctor)
-    // plus Opaque50Value/LastUpdateTime; the +0x54 gap is not copied.
-    CEShieldGenerator(CEShieldGenerator const& Other);
+    // plus m_Opaque50Value/LastUpdateTime; the +0x54 gap is not copied.
+    CEShieldGenerator(CEShieldGenerator const& other);
     virtual ~CEShieldGenerator();
 
     virtual bool IsFunctioning() const override;
-    virtual bool Update(float Dt, unsigned Flags) override;
+    virtual bool Update(float dt, unsigned flags) override;
     virtual void Destroy() override;
 
-    void LinkShield(CEShield* Shield);
+    void LinkShield(CEShield* shield);
     bool IsLinked() const;
     // 0x3cf70. Inverse of LinkShield: if still linked, removes this
-    // generator from the CEShield's generator list, then clears LinkedShield.
+    // generator from the CEShield's generator list, then clears m_LinkedShield.
     void UnLinkShield();
-    static CEShieldGenerator* __cdecl cast(CEquip* Equip);
-    static CEShieldGenerator const* __cdecl cast(CEquip const* Equip);
+    static CEShieldGenerator* __cdecl Cast(CEquip* equip);
+    static CEShieldGenerator const* __cdecl Cast(CEquip const* equip);
     // Listing 0x3fb90 (ICF-shared): return [this+0xc].
-    Archetype::ShieldGenerator const* ShieldGenArch() const;
+    Archetype::CShieldGeneratorArchetype const* ShieldGenArch() const;
 
-    CEShield* LinkedShield;            // +0x4c
-    float Opaque50Value;               // +0x50: zeroed at construction, never read in retail
+    CEShield* m_LinkedShield;            // +0x4c
+    float m_Opaque50Value;               // +0x50: zeroed at construction, never read in retail
     unsigned char Pad54[4];            // +0x54 .. +0x57: gap; the copy ctor skips it too
-    double LastUpdateTime;             // +0x58: Timing::GetGlobalTime() snapshot; Update()
+    double m_LastUpdateTime;             // +0x58: Timing::GetGlobalTime() snapshot; Update()
                                         // computes its OWN Dt from (Now - LastUpdateTime)
                                         // instead of trusting the Dt parameter it's passed.
 };
 
 static_assert(sizeof(CEShieldGenerator) == 0x60, "CEShieldGenerator sizeof 0x60");
-static_assert(offsetof(CEShieldGenerator, LinkedShield) == 0x4c, "CEShieldGenerator+0x4c");
-static_assert(offsetof(CEShieldGenerator, Opaque50Value) == 0x50, "CEShieldGenerator+0x50");
-static_assert(offsetof(CEShieldGenerator, LastUpdateTime) == 0x58, "CEShieldGenerator+0x58");
+static_assert(offsetof(CEShieldGenerator, m_LinkedShield) == 0x4c, "CEShieldGenerator+0x4c");
+static_assert(offsetof(CEShieldGenerator, m_Opaque50Value) == 0x50, "CEShieldGenerator+0x50");
+static_assert(offsetof(CEShieldGenerator, m_LastUpdateTime) == 0x58, "CEShieldGenerator+0x58");
 
 // Listing CEShield operator_new(0x88). Type 0x100. Built in link_shields, not alloc_equip.
 // Base is CAttachedEquip: the ctor (0x3bd70) calls CAttachedEquip::CAttachedEquip, the copy
@@ -1077,15 +1077,15 @@ class CEShieldIntruderChecker : public PhySys::CObjectCB
 {
 public:
     // .text:0629cd10: INC [this+0xc] (an intruder entered the phantom).
-    virtual void added(CObject* Obj) override;
+    virtual void Added(CObject* obj) override;
     // .text:0629cd20: DEC [this+0xc] (an intruder left it).
-    virtual void deleted(CObject* Obj) override;
+    virtual void Deleted(CObject* obj) override;
     // FUN_0629cb70 (thiscall, RET 4): (re)build the phantom on the shield's geometry.
-    void Attach(CEShield* Shield);
+    void Attach(CEShield* shield);
 
-    unsigned Field04;   // +0x04  no instruction in common.dll reads or writes it (class never built)
-    void* Phantom;      // +0x08  PhySys phantom handle
-    int IntruderCount;  // +0x0c  -1 while torn down, 0 after Attach, +1/-1 per intruder
+    unsigned m_Field04;   // +0x04  no instruction in common.dll reads or writes it (class never built)
+    void* m_Phantom;      // +0x08  PhySys phantom handle
+    int m_IntruderCount;  // +0x0c  -1 while torn down, 0 after Attach, +1/-1 per intruder
 };
 
 static_assert(sizeof(CEShieldIntruderChecker) == 0x10, "CEShieldIntruderChecker 0x10");
@@ -1093,53 +1093,53 @@ static_assert(sizeof(CEShieldIntruderChecker) == 0x10, "CEShieldIntruderChecker 
 class COMMON_API CEShield : public CAttachedEquip
 {
 public:
-    CEShield(CEqObj* OwnerObj, unsigned short EquipId, Archetype::Shield const* Arch,
-             bool bMissionFlag);
+    CEShield(CEqObj* ownerObj, unsigned short equipID, Archetype::CShieldArchetype const* arch,
+             bool missionFlag);
     // 0x3ba70. Memberwise copy, base level first.
-    CEShield(CEShield const& Other);
+    CEShield(CEShield const& other);
     virtual ~CEShield();
 
-    virtual bool GetEquipDesc(EquipDesc& Desc) const;
-    // 0x3bfe0: IsActive() && !IsDisabled() && !IsDestroyed() && bOnline.
+    virtual bool GetEquipDesc(EquipDesc& desc) const;
+    // 0x3bfe0: IsActive() && !IsDisabled() && !IsDestroyed() && m_Online.
     virtual bool IsFunctioning() const override;
     // 0x3c020. If not currently functioning but active and CanActivate() holds,
-    // fires INotify::ShieldCanReactivate and brings the shield back online via
+    // fires INotify::SHIELD_CAN_REACTIVATE and brings the shield back online via
     // Activate_Internal(true), then forwards to CAttachedEquip::Update.
-    virtual bool Update(float Dt, unsigned Flags) override;
+    virtual bool Update(float dt, unsigned flags) override;
     virtual void Destroy() override;
     // 0x3c190. CEquip::Activate(bOn) first; if now active, tries
     // CanActivate()/Activate_Internal(true); if now inactive and still online, deactivates via
     // Activate_Internal(false).
-    virtual bool Activate(bool bOn) override;
-    // 0x3c2d0. Clamps to MaxHitPoints, sets CurrentHitPoints, then either fires
-    // ShieldWentOffline + Activate_Internal(false) (a functioning shield's relative health
-    // dropped to/below OfflineThreshold; also arms the OfflineEndTime cooldown) or
-    // ShieldCanReactivate + Activate_Internal(true) (an inactive-but-active shield recovered
-    // above OfflineThreshold) -- the same online/offline pattern as Update/Activate.
-    virtual void SetHitPoints(float Hit) override;
-    // Returns CurrentHitPoints (COMDAT-folded with CEEngine::GetCruiseChargeTimeElapsed).
+    virtual bool Activate(bool on) override;
+    // 0x3c2d0. Clamps to m_MaxHitPoints, sets m_CurrentHitPoints, then either fires
+    // SHIELD_WENT_OFFLINE + Activate_Internal(false) (a functioning shield's relative health
+    // dropped to/below m_OfflineThreshold; also arms the m_OfflineEndTime cooldown) or
+    // SHIELD_CAN_REACTIVATE + Activate_Internal(true) (an inactive-but-active shield recovered
+    // above m_OfflineThreshold) -- the same online/offline pattern as Update/Activate.
+    virtual void SetHitPoints(float hit) override;
+    // Returns m_CurrentHitPoints (COMDAT-folded with CEEngine::GetCruiseChargeTimeElapsed).
     virtual float GetHitPoints() const override;
     // 0x3c470. CAttachedEquip::Connect(), then flag_part_as_shield on the owner's part for
-    // the root instance, sync the Attachment's collisions to bOnline, and publish the
+    // the root instance, sync the Attachment's collisions to m_Online, and publish the
     // shield's physical sphere as the root instance's engine extent
     // (IEngine::SetInstanceExtent; Ghidra's unaff_EBX there is the Radius local).
-    virtual bool Connect(char const* HpName) override;
+    virtual bool Connect(char const* hpName) override;
     // Listing 0x3ba00 (ICF-shared "xor al,al; ret"): a shield is never lootable.
     virtual bool IsLootable() const override;
     // Listing 0x8d730 (ICF-shared bare "ret 4"): a shield ignores sub-object fate.
-    virtual void SetFate(DamageEntry::SubObjFate FateValue) override;
-    static CEShield* __cdecl cast(CEquip* Equip);
-    static CEShield const* __cdecl cast(CEquip const* Equip);
+    virtual void SetFate(DamageEntry::SubObjFate fateValue) override;
+    static CEShield* __cdecl Cast(CEquip* equip);
+    static CEShield const* __cdecl Cast(CEquip const* equip);
     virtual float GetMaxHitPoints() const override;
     float GetOfflineThreshold() const;
     float GetOfflineRebuildTime() const;  // 0x3ba50
-    Archetype::ShieldGenerator const* ShieldGenArch() const;  // 0x3ba60
+    Archetype::CShieldGeneratorArchetype const* ShieldGenArch() const;  // 0x3ba60
     // Listing 0x3fb90 (ICF-shared): return [this+0xc].
-    Archetype::Shield const* ShieldArch() const;
-    // 0x3c9b0: average, over Gens, of WeaponModDB_GetShieldMod(WeaponType.Id,
-    // Gen->Arch->ShieldType.Id) -- see common_fuses.h. Defaults to 1.0 with no generators.
+    Archetype::CShieldArchetype const* ShieldArch() const;
+    // 0x3c9b0: average, over Gens, of WeaponModDBGetShieldMod(WeaponType.Id,
+    // Gen->Arch->m_ShieldType.Id) -- see common_fuses.h. Defaults to 1.0 with no generators.
     // Returns double: retail leaves the average unrounded in ST0 (.text:0629ca29 FDIVR; RET).
-    double GetWeaponModifier(ID_String const& WeaponType) const;
+    double GetWeaponModifier(IDString const& weaponType) const;
 
 protected:
     // CEShieldGenerator::LinkShield/UnLinkShield/Destroy maintain the generator list through
@@ -1148,59 +1148,59 @@ protected:
 
     virtual void Disconnect() override;
     // ?AddGen@CEShield@@IAEXPAVCEShieldGenerator@@@Z / ?RemGen@... (protected).
-    void AddGen(CEShieldGenerator* Gen);
-    void RemGen(CEShieldGenerator* Gen);
+    void AddGen(CEShieldGenerator* gen);
+    void RemGen(CEShieldGenerator* gen);
     // 0x3ca50 (?CanActivate@CEShield@@IBE_NXZ). Out-of-line twin of the identical
     // condition inlined into the ctor/Update/Activate/SetHitPoints: not in the post-damage
-    // cooldown window, relative health above OfflineThreshold, and (if ever allocated) the
+    // cooldown window, relative health above m_OfflineThreshold, and (if ever allocated) the
     // intruder-checker phantom idle.
     bool CanActivate() const;
-    // 0x3cad0 (?Activate_Internal@CEShield@@IAE_N_N@Z). Flips bOnline via
-    // Attachment->EnableCollisions(bOn) + Notify(ShieldOfflineStateChanged, &bOnline); a no-op
-    // if bOnline already equals bOn. Warns (does not crash) when called with no Attachment.
-    bool Activate_Internal(bool bOn);
+    // 0x3cad0 (?Activate_Internal@CEShield@@IAE_N_N@Z). Flips m_Online via
+    // Attachment->EnableCollisions(bOn) + Notify(SHIELD_OFFLINE_STATE_CHANGED, &m_Online); a no-op
+    // if m_Online already equals bOn. Warns (does not crash) when called with no Attachment.
+    bool ActivateInternal(bool on);
 
 public:
     // Listing 0x3c950: if the checker exists, Attach(this) and set its phantom's collision
-    // state to !bOnline.
+    // state to !m_Online.
     void AttachIntruderChecker();
     // Listing 0x3c980: if the checker exists, count = -1, destroy its phantom, phantom = 0.
     void DestroyIntruderChecker();
-    // 0x3caa0 (?ShieldBatteryBoost@CEShield@@QAEXM@Z). If MaxHitPoints > 0, clears
-    // the post-damage cooldown window (OfflineEndTime = 0) and adds Amount to CurrentHitPoints
+    // 0x3caa0 (?ShieldBatteryBoost@CEShield@@QAEXM@Z). If m_MaxHitPoints > 0, clears
+    // the post-damage cooldown window (m_OfflineEndTime = 0) and adds Amount to m_CurrentHitPoints
     // via SetHitPoints (vtable+0x40), re-running the online/offline check.
-    void ShieldBatteryBoost(float Amount);
+    void ShieldBatteryBoost(float amount);
 
-    unsigned char bOnline;          // +0x4c (+0x4d..+0x4f: alignment)
-    float CurrentHitPoints;         // +0x50 (CEShield::GetHitPoints() override)
-    unsigned char Opaque54[4];      // +0x54 .. +0x57: gap, never touched
-    double OfflineEndTime;          // +0x58, compared against Timing::GetGlobalTime()
-    unsigned char MissionFlagCopy;  // +0x60: ctor's bMissionFlag argument, never read
-    unsigned char Opaque61[3];
-    std::vector<CEShieldGenerator*>* Gens; // +0x64 heap; retail VC6 vector at +0x64
-    unsigned char Opaque68[8];      // +0x68 .. +0x6f: rest of retail's inline vector block
+    unsigned char m_Online;          // +0x4c (+0x4d..+0x4f: alignment)
+    float m_CurrentHitPoints;         // +0x50 (CEShield::GetHitPoints() override)
+    unsigned char m_Opaque54[4];      // +0x54 .. +0x57: gap, never touched
+    double m_OfflineEndTime;          // +0x58, compared against Timing::GetGlobalTime()
+    unsigned char m_MissionFlagCopy;  // +0x60: ctor's bMissionFlag argument, never read
+    unsigned char m_Opaque61[3];
+    std::vector<CEShieldGenerator*>* m_Gens; // +0x64 heap; retail VC6 vector at +0x64
+    unsigned char m_Opaque68[8];      // +0x68 .. +0x6f: rest of retail's inline vector block
     // AddGen (0x3c5e0): the linked generator with the highest
     // Arch->Toughness (Archetype::AttachedEquipment+0x84). Retail stores the WINNING
     // GENERATOR'S ARCHETYPE pointer here, not the CEShieldGenerator* itself.
-    Archetype::ShieldGenerator* DominantGenArch; // +0x70
-    float OfflineThreshold;       // +0x74
-    float OfflineRebuildTime;     // +0x78
-    float MaxHitPoints;           // +0x7c
+    Archetype::CShieldGeneratorArchetype* m_DominantGenArch; // +0x70
+    float m_OfflineThreshold;       // +0x74
+    float m_OfflineRebuildTime;     // +0x78
+    float m_MaxHitPoints;           // +0x7c
     // See CEShieldIntruderChecker above (never created by retail code).
-    CEShieldIntruderChecker* IntruderChecker; // +0x80
+    CEShieldIntruderChecker* m_IntruderChecker; // +0x80
 };
 
 static_assert(sizeof(CEShield) == 0x88, "CEShield sizeof 0x88");
-static_assert(offsetof(CEShield, bOnline) == 0x4c, "CEShield+0x4c online flag");
-static_assert(offsetof(CEShield, CurrentHitPoints) == 0x50, "CEShield+0x50 hit points");
-static_assert(offsetof(CEShield, OfflineEndTime) == 0x58, "CEShield+0x58 offline end time");
-static_assert(offsetof(CEShield, MissionFlagCopy) == 0x60, "CEShield+0x60 mission flag copy");
-static_assert(offsetof(CEShield, Gens) == 0x64, "CEShield+0x64 gens vector");
-static_assert(offsetof(CEShield, DominantGenArch) == 0x70, "CEShield+0x70 dominant gen arch");
-static_assert(offsetof(CEShield, OfflineThreshold) == 0x74, "CEShield+0x74 offline threshold");
-static_assert(offsetof(CEShield, OfflineRebuildTime) == 0x78, "CEShield+0x78 offline rebuild");
-static_assert(offsetof(CEShield, MaxHitPoints) == 0x7c, "CEShield+0x7c max hit points");
-static_assert(offsetof(CEShield, IntruderChecker) == 0x80, "CEShield+0x80 intruder checker");
+static_assert(offsetof(CEShield, m_Online) == 0x4c, "CEShield+0x4c online flag");
+static_assert(offsetof(CEShield, m_CurrentHitPoints) == 0x50, "CEShield+0x50 hit points");
+static_assert(offsetof(CEShield, m_OfflineEndTime) == 0x58, "CEShield+0x58 offline end time");
+static_assert(offsetof(CEShield, m_MissionFlagCopy) == 0x60, "CEShield+0x60 mission flag copy");
+static_assert(offsetof(CEShield, m_Gens) == 0x64, "CEShield+0x64 gens vector");
+static_assert(offsetof(CEShield, m_DominantGenArch) == 0x70, "CEShield+0x70 dominant gen arch");
+static_assert(offsetof(CEShield, m_OfflineThreshold) == 0x74, "CEShield+0x74 offline threshold");
+static_assert(offsetof(CEShield, m_OfflineRebuildTime) == 0x78, "CEShield+0x78 offline rebuild");
+static_assert(offsetof(CEShield, m_MaxHitPoints) == 0x7c, "CEShield+0x7c max hit points");
+static_assert(offsetof(CEShield, m_IntruderChecker) == 0x80, "CEShield+0x80 intruder checker");
 
 // Two bases, per retail's ??_7CEThruster@@6BCAttachedEquip@@@ (.rdata 0639d744) and
 // ??_7CEThruster@@6BCPhysControllerEquip@@@ (.rdata 0639d710): the ctor (.text:0629d159-
@@ -1209,15 +1209,15 @@ static_assert(offsetof(CEShield, IntruderChecker) == 0x80, "CEShield+0x80 intrud
 class COMMON_API CEThruster : public CAttachedEquip, public CPhysControllerEquip
 {
 public:
-    CEThruster(CEqObj* OwnerObj, unsigned short EquipId, Archetype::Thruster const* Arch,
-               bool bMissionFlag);
+    CEThruster(CEqObj* ownerObj, unsigned short equipID, Archetype::CThrusterArchetype const* arch,
+               bool missionFlag);
     virtual ~CEThruster();
 
     float GetThrust() const;
     float GetPowerDraw() const;
     bool CouldThrust() const;
 
-    virtual bool Activate(bool bOn) override;
+    virtual bool Activate(bool on) override;
 
     // Override the same-named virtuals of both bases (slots 19..21 of the CAttachedEquip table,
     // slots 7..9 of the CPhysControllerEquip one as this-0x4c thunks, .text:0629d410..).
@@ -1228,21 +1228,21 @@ public:
 
 protected:
     // .text:0629d2d0 (ordinal 2443, protected virtual; slot 4 of the CPhysControllerEquip
-    // table at +0x4c). Clears bCouldThrust; when functioning, drains Arch->PowerUsage * dt from
-    // the ship's CShip::ThrustPower pool and pushes MaxThrust * dt along the owner's -Z, then sets
-    // bCouldThrust -- or, when the pool cannot cover it, fires Notify(NotEnoughPower, 0).
-    virtual void do_simulation_controller(IVP_Event_Sim* EventSim,
-                                          IVP_U_Vector<IVP_Core>* CoreList) override;
+    // table at +0x4c). Clears m_CouldThrust; when functioning, drains Arch->m_PowerUsage * dt from
+    // the ship's CShip::m_ThrustPower pool and pushes m_MaxThrust * dt along the owner's -Z, then sets
+    // m_CouldThrust -- or, when the pool cannot cover it, fires Notify(NOT_ENOUGH_POWER, 0).
+    virtual void do_simulation_controller(IVP_Event_Sim* eventSim,
+                                          IVP_U_Vector<IVP_Core>* coreList) override;
 
 public:
 
-    static CEThruster* __cdecl cast(CEquip* Equip);
-    static CEThruster const* __cdecl cast(CEquip const* Equip);
+    static CEThruster* __cdecl Cast(CEquip* equip);
+    static CEThruster const* __cdecl Cast(CEquip const* equip);
     // Listing 0x3fb90 (ICF-shared): return [this+0xc].
-    Archetype::Thruster const* ThrusterArch() const;
+    Archetype::CThrusterArchetype const* ThrusterArch() const;
 
-    // +0x4c .. +0x5f: the CPhysControllerEquip base (bControllerEnabled at +0x5c).
-    bool bCouldThrust;                // +0x60  zeroed by the ctor (.text:0629d185) and by a
+    // +0x4c .. +0x5f: the CPhysControllerEquip base (m_ControllerEnabled at +0x5c).
+    bool m_CouldThrust;                // +0x60  zeroed by the ctor (.text:0629d185) and by a
                                        // failed Activate (.text:0629d263); read by CouldThrust
                                        // (.text:0629d2c0); +0x61..+0x63: alignment
 };
@@ -1254,13 +1254,13 @@ static_assert(sizeof(CEThruster) == 0x64, "CEThruster sizeof 0x64");
 // TractorArm::Update treats only 0 as a valid target.
 enum TractorFailureCode
 {
-    TractorOk                = 0,
-    TractorNoContents        = 1,  // target CLoot* null or its contents unit count (+0xf0) is 0
-    TractorOutOfRange        = 2,  // beyond CETractor arch's range (+0xc -> Archetype::Tractor+0x70)
-    TractorCargoFull         = 3,  // CShip::get_cargo_hold_remaining() < contents archetype Volume
-    TractorShieldBattFull    = 4,  // ammo type 0x1b: CShip::get_shield_battery_capacity_remaining() == 0
-    TractorRepairKitFull     = 5,  // ammo type 0x1a: CShip::get_repair_kit_capacity_remaining() == 0
-    TractorAmmoFull          = 6,  // ammo type 0x1f/0x20/0x21: CShip::get_ammo_capacity_remaining() == 0
+    TRACTOR_OK                = 0,
+    TRACTOR_NO_CONTENTS        = 1,  // target CLoot* null or its contents unit count (+0xf0) is 0
+    TRACTOR_OUT_OF_RANGE        = 2,  // beyond CETractor arch's range (+0xc -> Archetype::Tractor+0x70)
+    TRACTOR_CARGO_FULL         = 3,  // CShip::get_cargo_hold_remaining() < contents archetype Volume
+    TRACTOR_SHIELD_BATT_FULL    = 4,  // ammo type 0x1b: CShip::get_shield_battery_capacity_remaining() == 0
+    TRACTOR_REPAIR_KIT_FULL     = 5,  // ammo type 0x1a: CShip::get_repair_kit_capacity_remaining() == 0
+    TRACTOR_AMMO_FULL          = 6,  // ammo type 0x1f/0x20/0x21: CShip::get_ammo_capacity_remaining() == 0
 };
 
 struct CLoot;
@@ -1274,45 +1274,45 @@ class TractorArm;
 class COMMON_API CETractor : public CInternalEquip
 {
 public:
-    CETractor(CShip* OwnerShip, unsigned short EquipId, Archetype::Tractor const* Arch,
-              bool bMissionFlag);
+    CETractor(CShip* ownerShip, unsigned short equipID, Archetype::CTractorArchetype const* arch,
+              bool missionFlag);
     // 0x3d9a0. Retail inlines CInternalEquip(Other)'s field copy before copying
     // Transform/flag/arm array.
-    CETractor(CETractor const& Other);
+    CETractor(CETractor const& other);
     virtual ~CETractor();
 
     // 0x3e440.
-    virtual bool Update(float Dt, unsigned Flags) override;
+    virtual bool Update(float dt, unsigned flags) override;
 
     float GetRange() const;
     // 0x3e240.
     int CountActiveArms() const;
     // 0x3e270.
-    TractorFailureCode AddTarget(CLoot* Target);
+    TractorFailureCode AddTarget(CLoot* target);
     // 0x3e3d0.
-    void RemoveTarget(unsigned TargetId);
+    void RemoveTarget(unsigned targetID);
     // 0x3e4a0.
-    TractorFailureCode VerifyTarget(CLoot const* Target) const;
+    TractorFailureCode VerifyTarget(CLoot const* target) const;
     // 0x3e730. World-space position of the tractor beam's source
-    // hardpoint (owner ship's world Transform composed with this equip's own HpXform).
+    // hardpoint (owner ship's world Transform composed with this equip's own m_HPXform).
     Vector GetSourcePos() const;
     // 0x3e7a0. Null if no arm currently holds a target with this id.
-    TractorArm const* GetTractorArm(unsigned TargetId) const;
-    static CETractor* __cdecl cast(CEquip* Equip);
-    static CETractor const* __cdecl cast(CEquip const* Equip);
+    TractorArm const* GetTractorArm(unsigned targetID) const;
+    static CETractor* __cdecl Cast(CEquip* equip);
+    static CETractor const* __cdecl Cast(CEquip const* equip);
     // Listing 0x3fb90 (ICF-shared): return [this+0xc].
-    Archetype::Tractor const* TractorArch() const;
+    Archetype::CTractorArchetype const* TractorArch() const;
     // .text:0629d990 (ordinal 1687, ICF-folded with CAsteroidField::get_axis_rotations):
     // `LEA EAX,[this+0x50]; RET` -- the arm vector itself.
-    std::vector<TractorArm> const& GetTractorArms() const { return Arms; }
+    std::vector<TractorArm> const& GetTractorArms() const { return m_Arms; }
 
 protected:
     // 0x3e660. Line-of-sight range check only (no actual raycast) --
     // same range test as VerifyTarget's first check, against an arbitrary target position.
-    bool CanSeeTarget(CLoot const* Target) const;
+    bool CanSeeTarget(CLoot const* target) const;
 
-    Transform HpXform;               // +0x20  beam source hardpoint, parent(ship)-space
-    std::vector<TractorArm> Arms;    // +0x50  (TractorArm is completed right after CETractor)
+    Transform m_HPXform;               // +0x20  beam source hardpoint, parent(ship)-space
+    std::vector<TractorArm> m_Arms;    // +0x50  (TractorArm is completed right after CETractor)
     // The +0x50 offset check lives in the CETractor(CShip*, ...) ctor body in common_cetractor.cpp:
     // Arms is protected, and a member function added here only for the check would be exported
     // with the class (retail Common.dll exports no such member).
@@ -1322,7 +1322,7 @@ protected:
 // pull in progress. Cluster: ctor(CETractor*) 0x3db80, copy-ctor 0x3d890, operator= 0x3d920,
 // dtor 0x3dbd0, GetTarget 0x3d870, SetTarget 0x3ded0, TurnOff 0x3dea0, Update 0x3dc40,
 // GetTipPos 0x3df10. Update/GetTipPos both compose the owner ship's world Transform with
-// CETractor's HpXform through the 3DMathEngine's MulTransform (ResolveTractorSourceXform in
+// CETractor's m_HPXform through the 3DMathEngine's MulTransform (ResolveTractorSourceXform in
 // common_cetractor.cpp); DAT_063fc22c is this cluster's cached Acquire3DMathEngine() slot.
 class COMMON_API TractorArm
 {
@@ -1331,30 +1331,30 @@ public:
     // the target, 2 = the tip on the target, Timer counting down before consumption.
     enum Mode { MODE_OFF = 0, MODE_REACHING = 1, MODE_HOLDING = 2 };
 
-    explicit TractorArm(CETractor* OwnerTractor);
-    TractorArm(TractorArm const& Other);
-    TractorArm& operator=(TractorArm const& Other);
+    explicit TractorArm(CETractor* ownerTractor);
+    TractorArm(TractorArm const& other);
+    TractorArm& operator=(TractorArm const& other);
     ~TractorArm();
 
-    Mode GetMode() const { return (Mode)State; }
+    Mode GetMode() const { return (Mode)m_State; }
     // 0x0629d860 (ordinal 1778): on while State (+0x04) is anything but MODE_OFF.
-    bool IsOn() const { return State != MODE_OFF; }
+    bool IsOn() const { return m_State != MODE_OFF; }
     // 0x0629d880 (ordinal 1577, ICF-folded with CECargo::GetContainer): the stored ErrorCode.
-    TractorFailureCode GetErrorCode() const { return ErrorCode; }
-    // 0x3d870: the watched Watchable* minus CSimple::SelfWatchable's offset (0x9c), as in
+    TractorFailureCode GetErrorCode() const { return m_ErrorCode; }
+    // 0x3d870: the watched Watchable* minus CSimple::m_SelfWatchable's offset (0x9c), as in
     // CGuided::get_target.
     CLoot* GetTarget() const;
-    void SetTarget(CLoot* Target);  // 0x3ded0
+    void SetTarget(CLoot* target);  // 0x3ded0
     void TurnOff();                 // 0x3dea0
-    void Update(float Dt);          // 0x3dc40
+    void Update(float dt);          // 0x3dc40
     Vector GetTipPos() const;       // 0x3df10
 
-    CETractor* Owner;             // +0x00
-    unsigned State;               // +0x04  Mode
-    BaseWatcher TargetWatch;      // +0x08  watches Target's CSimple::SelfWatchable
-    Vector PullOffset;            // +0x10  accumulated pull toward beam tip (State == MODE_REACHING)
-    float Timer;                  // +0x1c  countdown after reaching the tip (State == MODE_HOLDING)
-    TractorFailureCode ErrorCode; // +0x20
+    CETractor* m_Owner;             // +0x00
+    unsigned m_State;               // +0x04  Mode
+    BaseWatcher m_TargetWatch;      // +0x08  watches Target's CSimple::m_SelfWatchable
+    Vector m_PullOffset;            // +0x10  accumulated pull toward beam tip (State == MODE_REACHING)
+    float m_Timer;                  // +0x1c  countdown after reaching the tip (State == MODE_HOLDING)
+    TractorFailureCode m_ErrorCode; // +0x20
 
 protected:
     // Retail `protected: static float const` exports (defined in common_tractorarm.cpp).
@@ -1366,10 +1366,10 @@ protected:
 };
 
 static_assert(sizeof(TractorArm) == 0x24, "TractorArm sizeof 0x24");
-static_assert(offsetof(TractorArm, TargetWatch) == 0x08, "TractorArm+0x08 target watcher");
-static_assert(offsetof(TractorArm, PullOffset) == 0x10, "TractorArm+0x10 pull offset");
-static_assert(offsetof(TractorArm, Timer) == 0x1c, "TractorArm+0x1c timer");
-static_assert(offsetof(TractorArm, ErrorCode) == 0x20, "TractorArm+0x20 error code");
+static_assert(offsetof(TractorArm, m_TargetWatch) == 0x08, "TractorArm+0x08 target watcher");
+static_assert(offsetof(TractorArm, m_PullOffset) == 0x10, "TractorArm+0x10 pull offset");
+static_assert(offsetof(TractorArm, m_Timer) == 0x1c, "TractorArm+0x1c timer");
+static_assert(offsetof(TractorArm, m_ErrorCode) == 0x20, "TractorArm+0x20 error code");
 
 struct IObjDB;
 
@@ -1387,79 +1387,79 @@ struct COMMON_API ScanList
     // ECX = the filter, one pushed IObjRW*). CEScanner is the implementor
     // (??_7CEScanner@@6BFilter@ScanList@@@, slot 0 = ?add_obj@CEScanner@@MAE_NPAUIObjRW@@@Z).
     // Retail has no vftable of its own for it, so it is a pure interface.
-    struct Filter
+    struct CFilter
     {
-        virtual bool add_obj(IObjRW* Obj) = 0;
+        virtual bool AddObj(IObjRW* obj) = 0;
     };
 
     ScanList();
     // ??0ScanList@@QAE@ABU0@@Z (.text:062948b0) and ??4ScanList@@QAEAAU0@ABU0@@Z
     // (.text:06294960): per-entry watcher copy, then Count and Capacity.
-    ScanList(ScanList const& Other);
-    ScanList& operator=(ScanList const& Other);
+    ScanList(ScanList const& other);
+    ScanList& operator=(ScanList const& other);
 
-    bool add(IObjRW* Obj);
-    void remove(IObjRW* Obj);
-    void reset();
-    int add_in_range(Vector const& Pos, float Range, IObjDB* Db, unsigned TypeMask, Filter* Filt);
+    bool Add(IObjRW* obj);
+    void Remove(IObjRW* obj);
+    void Reset();
+    int AddInRange(Vector const& pos, float range, IObjDB* db, unsigned typeMask, CFilter* filt);
 
-    BaseWatcher Entries[256];   // +0x000 .. +0x7FF
-    int Count;                  // +0x800
-    int Capacity;               // +0x804  always 256 in practice (retail never resizes)
+    BaseWatcher m_Entries[256];   // +0x000 .. +0x7FF
+    int m_Count;                  // +0x800
+    int m_Capacity;               // +0x804  always 256 in practice (retail never resizes)
 };
 
-static_assert(offsetof(ScanList, Count) == 0x800, "ScanList+0x800 Count");
-static_assert(offsetof(ScanList, Capacity) == 0x804, "ScanList+0x804 Capacity");
+static_assert(offsetof(ScanList, m_Count) == 0x800, "ScanList+0x800 Count");
+static_assert(offsetof(ScanList, m_Capacity) == 0x804, "ScanList+0x804 Capacity");
 static_assert(sizeof(ScanList) == 0x808, "ScanList sizeof 0x808 (256 * sizeof(BaseWatcher) + 2 ints)");
 
 // Listing CEScanner operator_new(0x840). Type 0x80000. Two bases, per retail's
 // ??_7CEScanner@@6BCInternalEquip@@@ and ??_7CEScanner@@6BFilter@ScanList@@@ (.rdata 0639cac0):
 // CInternalEquip at +0, the ScanList::Filter vptr at +0x20. Then the ScanList at +0x24, the
 // mission byte at +0x82c, the cargo vector at +0x830 and the cached mask at +0x83c.
-class COMMON_API CEScanner : public CInternalEquip, public ScanList::Filter
+class COMMON_API CEScanner : public CInternalEquip, public ScanList::CFilter
 {
 public:
-    CEScanner(CEqObj* OwnerObj, unsigned short EquipId, Archetype::Scanner const* Arch,
-              bool bMissionFlag);
-    CEScanner(CEScanner const& Other);
+    CEScanner(CEqObj* ownerObj, unsigned short equipID, Archetype::CScannerArchetype const* arch,
+              bool missionFlag);
+    CEScanner(CEScanner const& other);
     virtual ~CEScanner();
 
-    virtual bool Update(float Dt, unsigned Flags) override;
+    virtual bool Update(float dt, unsigned flags) override;
 
-    void scan_for_types(unsigned TypeMask);
-    void clear_cache();
+    void ScanForTypes(unsigned typeMask);
+    void ClearCache();
     float GetRadarRange() const;
     float GetCargoScanRange() const;
 
     // Values from ScanCargo (0x3f8c0): out of range returns 0, insufficient power 1.
-    // Callers check only ScanComplete.
+    // Callers check only SCAN_COMPLETE.
     enum ScanResult
     {
-        ScanTooFar = 0,
-        ScanNotEnoughPower = 1,
-        ScanComplete = 2,
-        ScanNoTarget = 4
+        SCAN_TOO_FAR = 0,
+        SCAN_NOT_ENOUGH_POWER = 1,
+        SCAN_COMPLETE = 2,
+        SCAN_NO_TARGET = 4
     };
-    ScanResult ScanCargo(CEqObj* Target);
+    ScanResult ScanCargo(CEqObj* target);
 
-    Archetype::Scanner const* ScannerArch() const;
-    static CEScanner* __cdecl cast(CEquip* Equip);
-    static CEScanner const* __cdecl cast(CEquip const* Equip);
+    Archetype::CScannerArchetype const* ScannerArch() const;
+    static CEScanner* __cdecl Cast(CEquip* equip);
+    static CEScanner const* __cdecl Cast(CEquip const* equip);
 
 protected:
     // ?add_obj@CEScanner@@MAE_NPAUIObjRW@@@Z -- protected virtual, slot 0 of the
     // ScanList::Filter table (.text:0629f7c0).
-    virtual bool add_obj(IObjRW* Obj) override;
+    virtual bool AddObj(IObjRW* obj) override;
 
 public:
     // +0x20: the ScanList::Filter vptr.
-    ScanList Scans;                   // +0x24 .. +0x82B
-    unsigned char bMissionFlag;       // +0x82c (+0x82d..+0x82f: alignment)
+    ScanList m_Scans;                   // +0x24 .. +0x82B
+    unsigned char m_MissionFlag;       // +0x82c (+0x82d..+0x82f: alignment)
     // VC6 std::vector<EquipDesc> for cargo scan results (3 pointers, matches EquipDescVector layout).
-    EquipDesc* CargoVecBegin;         // +0x830
-    EquipDesc* CargoVecEnd;           // +0x834
-    EquipDesc* CargoVecCapacityEnd;   // +0x838
-    unsigned CachedTypeMask;          // +0x83c
+    EquipDesc* m_CargoVecBegin;         // +0x830
+    EquipDesc* m_CargoVecEnd;           // +0x834
+    EquipDesc* m_CargoVecCapacityEnd;   // +0x838
+    unsigned m_CachedTypeMask;          // +0x83c
 };
 
 static_assert(sizeof(CEScanner) == 0x840, "CEScanner sizeof 0x840");
@@ -1467,14 +1467,14 @@ static_assert(sizeof(CEScanner) == 0x840, "CEScanner sizeof 0x840");
 class COMMON_API CEArmor : public CInternalEquip
 {
 public:
-    CEArmor(CEqObj* OwnerObj, unsigned short EquipId, Archetype::Armor const* Arch,
-            bool bMissionFlag);
+    CEArmor(CEqObj* ownerObj, unsigned short equipID, Archetype::CArmorArchetype const* arch,
+            bool missionFlag);
     // 0x350b0: adds no fields -- plain CInternalEquip(Other).
-    CEArmor(CEArmor const& Other);
+    CEArmor(CEArmor const& other);
     virtual ~CEArmor();
-    Archetype::Armor const* ArmorArch() const;
-    static CEArmor* __cdecl cast(CEquip* Equip);
-    static CEArmor const* __cdecl cast(CEquip const* Equip);
+    Archetype::CArmorArchetype const* ArmorArch() const;
+    static CEArmor* __cdecl Cast(CEquip* equip);
+    static CEArmor const* __cdecl Cast(CEquip const* equip);
 };
 
 static_assert(sizeof(CEArmor) == 0x20, "CEArmor sizeof 0x20");
@@ -1482,14 +1482,14 @@ static_assert(sizeof(CEArmor) == 0x20, "CEArmor sizeof 0x20");
 class COMMON_API CECargoPod : public CAttachedEquip
 {
 public:
-    CECargoPod(CEqObj* OwnerObj, unsigned short EquipId, Archetype::CargoPod const* Arch,
-               bool bMissionFlag);
+    CECargoPod(CEqObj* ownerObj, unsigned short equipID, Archetype::CCargoPodArchetype const* arch,
+               bool missionFlag);
     // 0x35270: memberwise copy through CAttachedEquip(Other) plus Cargo.
-    CECargoPod(CECargoPod const& Other);
+    CECargoPod(CECargoPod const& other);
     virtual ~CECargoPod();
 
     // 0x35980. Links the two objects: Cargo = Pod, and Pod->CargoPod = this.
-    void FillPod(CECargo* Cargo);
+    void FillPod(CECargo* cargo);
     // 0x35990. Inverse of FillPod: if still linked, clears the CECargo's
     // CargoPod back-pointer to null, then clears this->Cargo to null.
     void EmptyPod();
@@ -1502,33 +1502,33 @@ public:
     CECargo const* GetContents() const;
 
     // 0x359a0.
-    static CECargoPod* __cdecl cast(CEquip* Equip);
-    static CECargoPod const* __cdecl cast(CEquip const* Equip);
+    static CECargoPod* __cdecl Cast(CEquip* equip);
+    static CECargoPod const* __cdecl Cast(CEquip const* equip);
 
-    CECargo* Cargo;                   // +0x4c
+    CECargo* m_Cargo;                   // +0x4c
 };
 
 static_assert(sizeof(CECargoPod) == 0x50, "CECargoPod sizeof 0x50");
-static_assert(offsetof(CECargoPod, Cargo) == 0x4c, "CECargoPod+0x4c cargo");
+static_assert(offsetof(CECargoPod, m_Cargo) == 0x4c, "CECargoPod+0x4c cargo");
 
 class COMMON_API CEMineDropper : public CELauncher
 {
 public:
-    CEMineDropper(CEqObj* OwnerObj, unsigned short EquipId, Archetype::MineDropper const* Arch,
-                  bool bMissionFlag);
+    CEMineDropper(CEqObj* ownerObj, unsigned short equipID, Archetype::CMineDropperArchetype const* arch,
+                  bool missionFlag);
     // 0x36af0: adds no fields -- plain CELauncher(Other).
-    CEMineDropper(CEMineDropper const& Other);
+    CEMineDropper(CEMineDropper const& other);
     virtual ~CEMineDropper();
-    static CEMineDropper* __cdecl cast(CEquip* Equip);
-    static CEMineDropper const* __cdecl cast(CEquip const* Equip);
+    static CEMineDropper* __cdecl Cast(CEquip* equip);
+    static CEMineDropper const* __cdecl Cast(CEquip const* equip);
     // Listing 0x3fb90 / 0x369c0 (ICF-shared, non-const in retail): [this+0xc] / [this+0x4c].
-    Archetype::MineDropper const* MineDropperArch();
-    Archetype::Mine const* MineArch();
+    Archetype::CMineDropperArchetype const* MineDropperArch();
+    Archetype::CMineArchetype const* MineArch();
 
 protected:
-    // 0x3a270: CELauncher::CanFire, then FireCruise when it said FireOk but the owner is a
+    // 0x3a270: CELauncher::CanFire, then FIRE_CRUISE when it said FIRE_OK but the owner is a
     // CShip in cruise -- mines can't be dropped while cruising.
-    virtual FireResult CanFire(Vector const& Target) const override;
+    virtual FireResult CanFire(Vector const& target) const override;
 };
 
 static_assert(sizeof(CEMineDropper) == 500, "CEMineDropper sizeof 500");
@@ -1536,26 +1536,26 @@ static_assert(sizeof(CEMineDropper) == 500, "CEMineDropper sizeof 500");
 class COMMON_API CECounterMeasureDropper : public CELauncher
 {
 public:
-    CECounterMeasureDropper(CEqObj* OwnerObj, unsigned short EquipId,
-                            Archetype::CounterMeasureDropper const* Arch, bool bMissionFlag);
-    CECounterMeasureDropper(CECounterMeasureDropper const& Other);
+    CECounterMeasureDropper(CEqObj* ownerObj, unsigned short equipID,
+                            Archetype::CCounterMeasureDropperArchetype const* arch, bool missionFlag);
+    CECounterMeasureDropper(CECounterMeasureDropper const& other);
     virtual ~CECounterMeasureDropper();
 
     // 0x3a320. If functioning, flag 0x20 isn't set on Flags, and
-    // this launcher's archetype AiRangeSq (already squared on read) is positive: scans the
-    // owning ship's own CEScanner (Owner->EquipManager.FindFirst(EquipTypeScanner)) tracked-
-    // contact list for a same-owner missile/projectile within AiRangeSq of this equip's own
-    // GetCenterOfMass(), and fires Notify(INotify::IncomingMissileDetected, nullptr) on the first hit -- see
+    // this launcher's archetype m_AIRangeSq (already squared on read) is positive: scans the
+    // owning ship's own CEScanner (Owner->m_EquipManager.FindFirst(EQUIP_TYPE_SCANNER)) tracked-
+    // contact list for a same-owner missile/projectile within m_AIRangeSq of this equip's own
+    // GetCenterOfMass(), and fires Notify(INotify::INCOMING_MISSILE_DETECTED, nullptr) on the first hit -- see
     // the .cpp for the full IObjRW vtable-slot trace. Then the shared CELauncher::Update
-    // epilogue (RefireElapsed accumulate + CAttachedEquip::Update).
-    virtual bool Update(float Dt, unsigned Flags) override;
+    // epilogue (m_RefireElapsed accumulate + CAttachedEquip::Update).
+    virtual bool Update(float dt, unsigned flags) override;
 
     // 0x3a4a0.
-    static CECounterMeasureDropper* __cdecl cast(CEquip* Equip);
-    static CECounterMeasureDropper const* __cdecl cast(CEquip const* Equip);
+    static CECounterMeasureDropper* __cdecl Cast(CEquip* equip);
+    static CECounterMeasureDropper const* __cdecl Cast(CEquip const* equip);
     // Listing 0x3fb90 / 0x369c0 (ICF-shared, non-const in retail): [this+0xc] / [this+0x4c].
-    Archetype::CounterMeasureDropper const* CounterMeasureDropperArch();
-    Archetype::CounterMeasure const* CounterMeasureArch();
+    Archetype::CCounterMeasureDropperArchetype const* CounterMeasureDropperArch();
+    Archetype::CCounterMeasureArchetype const* CounterMeasureArch();
 };
 
 static_assert(sizeof(CECounterMeasureDropper) == 500, "CECounterMeasureDropper sizeof 500");
@@ -1563,20 +1563,20 @@ static_assert(sizeof(CECounterMeasureDropper) == 500, "CECounterMeasureDropper s
 class COMMON_API CELightEquip : public CExternalEquip
 {
 public:
-    CELightEquip(CEqObj* OwnerObj, unsigned short EquipId, Archetype::Light const* Arch,
-                 bool bMissionFlag);
+    CELightEquip(CEqObj* ownerObj, unsigned short equipID, Archetype::CLightArchetype const* arch,
+                 bool missionFlag);
     // 0x329b0. Same copy shape as CExternalEquip's (adds no fields).
-    CELightEquip(CELightEquip const& Other);
+    CELightEquip(CELightEquip const& other);
     virtual ~CELightEquip();
 
     // 0x3f270.
-    static CELightEquip* __cdecl cast(CEquip* Equip);
-    static CELightEquip const* __cdecl cast(CEquip const* Equip);
+    static CELightEquip* __cdecl Cast(CEquip* equip);
+    static CELightEquip const* __cdecl Cast(CEquip const* equip);
     // Listing 0x3fb90 (ICF-shared): return [this+0xc].
-    Archetype::Light const* LightArch() const;
+    Archetype::CLightArchetype const* LightArch() const;
     // Listing 0x3f110 (shared with CEAttachedFX): when connected and this light's connector
     // descends from the destroyed group's instance, disconnect and notify.
-    virtual void NotifyArchGroupDestroyed(unsigned short SubObjId) override;
+    virtual void NotifyArchGroupDestroyed(unsigned short subObjID) override;
 };
 
 static_assert(sizeof(CELightEquip) == 0x28, "CELightEquip sizeof 0x28");
@@ -1584,18 +1584,18 @@ static_assert(sizeof(CELightEquip) == 0x28, "CELightEquip sizeof 0x28");
 class COMMON_API CEAttachedFX : public CExternalEquip
 {
 public:
-    CEAttachedFX(CEqObj* OwnerObj, unsigned short EquipId,
-                 Archetype::AttachedFXEquip const* Arch, bool bMissionFlag);
+    CEAttachedFX(CEqObj* ownerObj, unsigned short equipID,
+                 Archetype::CAttachedFXEquipArchetype const* arch, bool missionFlag);
     // 0x328f0. Same copy shape as CExternalEquip's (adds no fields).
-    CEAttachedFX(CEAttachedFX const& Other);
+    CEAttachedFX(CEAttachedFX const& other);
     virtual ~CEAttachedFX();
 
-    static CEAttachedFX* __cdecl cast(CEquip* Equip);
-    static CEAttachedFX const* __cdecl cast(CEquip const* Equip);
+    static CEAttachedFX* __cdecl Cast(CEquip* equip);
+    static CEAttachedFX const* __cdecl Cast(CEquip const* equip);
     // Listing 0x3fb90 (ICF-shared): return [this+0xc].
-    Archetype::AttachedFXEquip const* FXArch() const;
+    Archetype::CAttachedFXEquipArchetype const* FXArch() const;
     // Listing 0x3f110 (shared with CELightEquip); see CELightEquip::NotifyArchGroupDestroyed.
-    virtual void NotifyArchGroupDestroyed(unsigned short SubObjId) override;
+    virtual void NotifyArchGroupDestroyed(unsigned short subObjID) override;
 };
 
 static_assert(sizeof(CEAttachedFX) == 0x28, "CEAttachedFX sizeof 0x28");
@@ -1606,22 +1606,22 @@ static_assert(sizeof(CEAttachedFX) == 0x28, "CEAttachedFX sizeof 0x28");
 class COMMON_API CEInternalFX : public CInternalEquip
 {
 public:
-    CEInternalFX(CEqObj* OwnerObj, unsigned short EquipId,
-                 Archetype::InternalFXEquip const* Arch, bool bMissionFlag);
+    CEInternalFX(CEqObj* ownerObj, unsigned short equipID,
+                 Archetype::CInternalFXEquipArchetype const* arch, bool missionFlag);
     // 0x34ff0. CInternalEquip(Other) plus this class's vtable.
-    CEInternalFX(CEInternalFX const& Other);
+    CEInternalFX(CEInternalFX const& other);
     virtual ~CEInternalFX();
-    // Listing 0x3fe70. Releases Anim (AnimDB::Rem + FAnimScriptRef::Release, same as the
+    // Listing 0x3fe70. Releases Anim (AnimDB::Rem + AnimScriptRef::Release, same as the
     // dtor) before chaining to the non-virtual CEquip::Destroy().
     virtual void Destroy();
 
     // 0x3fec0.
-    static CEInternalFX* __cdecl cast(CEquip* Equip);
-    static CEInternalFX const* __cdecl cast(CEquip const* Equip);
+    static CEInternalFX* __cdecl Cast(CEquip* equip);
+    static CEInternalFX const* __cdecl Cast(CEquip const* equip);
     // Listing 0x3fb90 (ICF-shared): return [this+0xc].
-    Archetype::InternalFXEquip const* InternalFXArch() const;
+    Archetype::CInternalFXEquipArchetype const* InternalFXArch() const;
 
-    FAnimScriptRef Anim; // +0x20  ambient FX playback handle, -1 = none (FAnimScriptRef above)
+    AnimScriptRef m_Anim; // +0x20  ambient FX playback handle, -1 = none (AnimScriptRef above)
 };
 
 static_assert(sizeof(CEInternalFX) == 0x24, "CEInternalFX sizeof 0x24");
@@ -1637,115 +1637,115 @@ class COMMON_API CSteering : public CPhysControllerEquip
 {
 public:
     CSteering();
-    CSteering(CSteering const& Other);
+    CSteering(CSteering const& other);
     virtual ~CSteering();
-    CSteering& operator=(CSteering const& Other);
+    CSteering& operator=(CSteering const& other);
 
     virtual bool EnableController() override;
 
-    bool Activate(bool bOn);
+    bool Activate(bool on);
     bool IsActive() const;
     // .text:062bb610: the product is left unrounded in ST0 and every retail caller (CShip,
     // 062b3d25..062b4717) FDIVs it directly, hence double.
-    double GetAxisSteeringTorque(unsigned Axis, float Factor) const;
+    double GetAxisSteeringTorque(unsigned axis, float factor) const;
     Vector const& GetAxisThrottle() const;
-    void SetAxisThrottle(Vector const& Throttle);
-    void SetOwner(CShip* Ship);
+    void SetAxisThrottle(Vector const& throttle);
+    void SetOwner(CShip* ship);
 
 protected:
     // .text:062bb7c0 (ordinal 2446, protected virtual, slot 4). When IsControllerEnabled(),
-    // bActive and AxisThrottle is non-zero: the throttle is taken into the ship's frame
-    // (I3DMathEngine::InverseRotate), scaled per axis by Archetype::Ship::SteeringTorque{X,Y,Z},
-    // rotated back out (I3DMathEngine::Rotate) and applied with PhySys::Controller::rotate.
-    virtual void do_simulation_controller(IVP_Event_Sim* EventSim,
-                                          IVP_U_Vector<IVP_Core>* CoreList) override;
+    // bActive and m_AxisThrottle is non-zero: the throttle is taken into the ship's frame
+    // (CI3DMathEngine::InverseRotate), scaled per axis by Archetype::Ship::SteeringTorque{X,Y,Z},
+    // rotated back out (CI3DMathEngine::Rotate) and applied with PhySys::Controller::rotate.
+    virtual void do_simulation_controller(IVP_Event_Sim* eventSim,
+                                          IVP_U_Vector<IVP_Core>* coreList) override;
 
     // ?AXIS_CHANGE_THRESHOLD@CSteering@@1MB: protected static.
     static float const AXIS_CHANGE_THRESHOLD;
 
 public:
-    CShip* OwnerShip;        // +0x14
-    bool bActive;            // +0x18  (+0x19..+0x1b alignment padding, never written)
-    Vector AxisThrottle;     // +0x1c
+    CShip* m_OwnerShip;        // +0x14
+    bool m_Active;            // +0x18  (+0x19..+0x1b alignment padding, never written)
+    Vector m_AxisThrottle;     // +0x1c
 };
 
-static_assert(offsetof(CSteering, OwnerShip) == 0x14, "CSteering+0x14");
+static_assert(offsetof(CSteering, m_OwnerShip) == 0x14, "CSteering+0x14");
 static_assert(sizeof(CSteering) == 0x28, "CSteering sizeof 0x28");
-static_assert(offsetof(CSteering, bActive) == 0x18, "CSteering+0x18");
-static_assert(offsetof(CSteering, AxisThrottle) == 0x1c, "CSteering+0x1c");
+static_assert(offsetof(CSteering, m_Active) == 0x18, "CSteering+0x18");
+static_assert(offsetof(CSteering, m_AxisThrottle) == 0x1c, "CSteering+0x1c");
 
 // CNudgeEngine — lightweight controller that applies a nudge vector to a ship (0x5b7e0)
 class COMMON_API CNudgeEngine : public CPhysControllerEquip
 {
 public:
     CNudgeEngine();
-    CNudgeEngine(CNudgeEngine const& Other);
+    CNudgeEngine(CNudgeEngine const& other);
     virtual ~CNudgeEngine();
-    CNudgeEngine& operator=(CNudgeEngine const& Other);
+    CNudgeEngine& operator=(CNudgeEngine const& other);
 
     virtual bool EnableController() override;
 
-    bool Activate(bool bOn);
+    bool Activate(bool on);
     bool IsActive() const;
     Vector GetNudgeVec() const;
-    void SetNudgeVec(Vector const& Vec);
-    void SetOwner(CShip* Ship);
+    void SetNudgeVec(Vector const& vec);
+    void SetOwner(CShip* ship);
 
 protected:
     // .text:062ad340 (ordinal 2444, protected virtual, slot 4). When IsControllerEnabled(),
-    // bActive and CurrentNudge is non-zero (length squared compared with 0.0, not with
-    // NUDGE_CHANGE_THRESHOLD): the nudge is rotated into world space (I3DMathEngine::Rotate by
-    // the ship's transform), scaled by Archetype::Ship::NudgeForce and pushed.
-    virtual void do_simulation_controller(IVP_Event_Sim* EventSim,
-                                          IVP_U_Vector<IVP_Core>* CoreList) override;
+    // bActive and m_CurrentNudge is non-zero (length squared compared with 0.0, not with
+    // NUDGE_CHANGE_THRESHOLD): the nudge is rotated into world space (CI3DMathEngine::Rotate by
+    // the ship's transform), scaled by Archetype::Ship::m_NudgeForce and pushed.
+    virtual void do_simulation_controller(IVP_Event_Sim* eventSim,
+                                          IVP_U_Vector<IVP_Core>* coreList) override;
 
     // ?NUDGE_CHANGE_THRESHOLD@CNudgeEngine@@1MB: protected static.
     static float const NUDGE_CHANGE_THRESHOLD;
 
 public:
-    CShip* OwnerShip;        // +0x14
-    bool bActive;            // +0x18  (+0x19..+0x1b alignment padding, never written)
-    Vector CurrentNudge;     // +0x1c
+    CShip* m_OwnerShip;        // +0x14
+    bool m_Active;            // +0x18  (+0x19..+0x1b alignment padding, never written)
+    Vector m_CurrentNudge;     // +0x1c
 };
 
-static_assert(offsetof(CNudgeEngine, OwnerShip) == 0x14, "CNudgeEngine+0x14");
+static_assert(offsetof(CNudgeEngine, m_OwnerShip) == 0x14, "CNudgeEngine+0x14");
 
 static_assert(sizeof(CNudgeEngine) == 0x28, "CNudgeEngine sizeof 0x28");
-static_assert(offsetof(CNudgeEngine, bActive) == 0x18, "CNudgeEngine+0x18");
-static_assert(offsetof(CNudgeEngine, CurrentNudge) == 0x1c, "CNudgeEngine+0x1c");
+static_assert(offsetof(CNudgeEngine, m_Active) == 0x18, "CNudgeEngine+0x18");
+static_assert(offsetof(CNudgeEngine, m_CurrentNudge) == 0x1c, "CNudgeEngine+0x1c");
 
 // CStrafeEngine — strafe thruster controller (0x5b920)
 class COMMON_API CStrafeEngine : public CPhysControllerEquip
 {
 public:
     CStrafeEngine();
-    CStrafeEngine(CStrafeEngine const& Other);
+    CStrafeEngine(CStrafeEngine const& other);
     virtual ~CStrafeEngine();
-    CStrafeEngine& operator=(CStrafeEngine const& Other);
+    CStrafeEngine& operator=(CStrafeEngine const& other);
 
     virtual bool EnableController() override;
 
     StrafeDir GetStrafe() const;
-    void SetStrafe(StrafeDir Dir);
-    void SetOwner(CShip* Ship);
+    void SetStrafe(StrafeDir dir);
+    void SetOwner(CShip* ship);
 
 protected:
-    // .text:062bb960 (ordinal 2447, protected virtual, slot 4). While CurrentStrafe is set:
-    // drains Archetype::Ship::StrafePowerUsage * dt from CShip::ThrustPower (or, when the pool
-    // cannot cover it, drops CurrentStrafe to StrafeNone) and pushes StrafeForce along -/+ the
+    // .text:062bb960 (ordinal 2447, protected virtual, slot 4). While m_CurrentStrafe is set:
+    // drains Archetype::Ship::m_StrafePowerUsage * dt from CShip::m_ThrustPower (or, when the pool
+    // cannot cover it, drops m_CurrentStrafe to STRAFE_NONE) and pushes m_StrafeForce along -/+ the
     // ship's X column (Left/Right) or +/- its Y column (Up/Down).
-    virtual void do_simulation_controller(IVP_Event_Sim* EventSim,
-                                          IVP_U_Vector<IVP_Core>* CoreList) override;
+    virtual void do_simulation_controller(IVP_Event_Sim* eventSim,
+                                          IVP_U_Vector<IVP_Core>* coreList) override;
 
 public:
-    CShip* OwnerShip;        // +0x14
-    StrafeDir CurrentStrafe; // +0x18
+    CShip* m_OwnerShip;        // +0x14
+    StrafeDir m_CurrentStrafe; // +0x18
 };
 
-static_assert(offsetof(CStrafeEngine, OwnerShip) == 0x14, "CStrafeEngine+0x14");
+static_assert(offsetof(CStrafeEngine, m_OwnerShip) == 0x14, "CStrafeEngine+0x14");
 
 static_assert(sizeof(CStrafeEngine) == 0x1c, "CStrafeEngine sizeof 0x1c");
-static_assert(offsetof(CStrafeEngine, CurrentStrafe) == 0x18, "CStrafeEngine+0x18");
+static_assert(offsetof(CStrafeEngine, m_CurrentStrafe) == 0x18, "CStrafeEngine+0x18");
 
 
 // CETradeLaneEquip — tradelane jump equipment attached internally to ships.
@@ -1753,16 +1753,16 @@ static_assert(offsetof(CStrafeEngine, CurrentStrafe) == 0x18, "CStrafeEngine+0x1
 class COMMON_API CETradeLaneEquip : public CInternalEquip
 {
 public:
-    CETradeLaneEquip(CEqObj* OwnerObj, unsigned short EquipId,
-                     Archetype::TradeLaneEquip const* Arch, bool bMissionFlag);
+    CETradeLaneEquip(CEqObj* ownerObj, unsigned short equipID,
+                     Archetype::CTradeLaneEquipArchetype const* arch, bool missionFlag);
     // 0x34f40. CInternalEquip(Other) plus this class's vtable.
-    CETradeLaneEquip(CETradeLaneEquip const& Other);
+    CETradeLaneEquip(CETradeLaneEquip const& other);
     virtual ~CETradeLaneEquip();
 
-    static CETradeLaneEquip* __cdecl cast(CEquip* Equip);
-    static CETradeLaneEquip const* __cdecl cast(CEquip const* Equip);
+    static CETradeLaneEquip* __cdecl Cast(CEquip* equip);
+    static CETradeLaneEquip const* __cdecl Cast(CEquip const* equip);
 
-    Archetype::TradeLaneEquip const* TradeLaneArch() const;
+    Archetype::CTradeLaneEquipArchetype const* TradeLaneArch() const;
 };
 
 static_assert(sizeof(CETradeLaneEquip) == 0x20, "CETradeLaneEquip sizeof 0x20");
@@ -1774,22 +1774,22 @@ static_assert(sizeof(CETradeLaneEquip) == 0x20, "CETradeLaneEquip sizeof 0x20");
 class COMMON_API CERepairDroid : public CInternalEquip
 {
 public:
-    CERepairDroid(CEqObj* OwnerObj, unsigned short EquipId,
-                  Archetype::RepairDroid const* Arch, bool bMissionFlag);
+    CERepairDroid(CEqObj* ownerObj, unsigned short equipID,
+                  Archetype::CRepairDroidArchetype const* arch, bool missionFlag);
     // 0x34e00. CInternalEquip(Other) plus this class's vtable.
-    CERepairDroid(CERepairDroid const& Other);
+    CERepairDroid(CERepairDroid const& other);
     virtual ~CERepairDroid();
     virtual float GetHitPoints() const;
     // 0x3fc50. Stores Hit; at or below 0.0f calls Activate(false) through vtable+0x30.
-    virtual void SetHitPoints(float Hit);
+    virtual void SetHitPoints(float hit);
 
     // 0x3fc80.
-    static CERepairDroid* __cdecl cast(CEquip* Equip);
-    static CERepairDroid const* __cdecl cast(CEquip const* Equip);
+    static CERepairDroid* __cdecl Cast(CEquip* equip);
+    static CERepairDroid const* __cdecl Cast(CEquip const* equip);
     // Listing 0x3fb90 (ICF-shared): return [this+0xc].
-    Archetype::RepairDroid const* RepairDroidArch() const;
+    Archetype::CRepairDroidArchetype const* RepairDroidArch() const;
 
-    float HitPts; // +0x20
+    float m_HitPts; // +0x20
 };
 
 static_assert(sizeof(CERepairDroid) == 0x24, "CERepairDroid sizeof 0x24");
@@ -1797,34 +1797,34 @@ static_assert(sizeof(CERepairDroid) == 0x24, "CERepairDroid sizeof 0x24");
 class COMMON_API CECloakingDevice : public CAttachedEquip
 {
 public:
-    CECloakingDevice(CEqObj* OwnerObj, unsigned short EquipId,
-                     Archetype::CloakingDevice const* Arch, bool bMissionFlag);
+    CECloakingDevice(CEqObj* ownerObj, unsigned short equipID,
+                     Archetype::CCloakingDeviceArchetype const* arch, bool missionFlag);
     // 0x32fb0. Memberwise copy, base level first.
-    CECloakingDevice(CECloakingDevice const& Other);
+    CECloakingDevice(CECloakingDevice const& other);
     virtual ~CECloakingDevice();
 
-    virtual bool Update(float Dt, unsigned Flags) override;
-    virtual bool Activate(bool bActive) override;
+    virtual bool Update(float dt, unsigned flags) override;
+    virtual bool Activate(bool active) override;
     // Returns double: retail leaves the fraction unrounded in ST0 (.text:0629461c / 0629464c).
-    double cloak_percent() const;
-    static CECloakingDevice* __cdecl cast(CEquip* Equip);
-    static CECloakingDevice const* __cdecl cast(CEquip const* Equip);
+    double CloakPercent() const;
+    static CECloakingDevice* __cdecl Cast(CEquip* equip);
+    static CECloakingDevice const* __cdecl Cast(CEquip const* equip);
     // Listing 0x3fb90 (ICF-shared): return [this+0xc].
-    Archetype::CloakingDevice const* CloakArch() const;
+    Archetype::CCloakingDeviceArchetype const* CloakArch() const;
 
-    // 0x34520-0x347e0: a 2-state cross-fade engine. FadeTarget is
-    // the state (0/1) Activate()'s most recent call is driving toward; BaselineState is the
-    // last state the fade fully reached (== FadeTarget once the transition completes). While
+    // 0x34520-0x347e0: a 2-state cross-fade engine. m_FadeTarget is
+    // the state (0/1) Activate()'s most recent call is driving toward; m_BaselineState is the
+    // last state the fade fully reached (== m_FadeTarget once the transition completes). While
     // they differ, a fade is in progress and cloak_percent()/Update() derive the 0..1 fraction
-    // from CloakTimer against the archetype's CloakInTime (FadeTarget == 0 branch) or
-    // CloakOutTime (FadeTarget != 0 branch). The meaning of state 0 vs 1 relative to
+    // from m_CloakTimer against the archetype's m_CloakInTime (m_FadeTarget == 0 branch) or
+    // m_CloakOutTime (m_FadeTarget != 0 branch). The meaning of state 0 vs 1 relative to
     // CEquip::bActive is not established beyond the branch structure.
-    float CloakTimer;                 // +0x4c  elapsed time in the current fade
-    unsigned char FadeTarget;         // +0x50  state Activate() is currently driving toward
-    unsigned char BaselineState;      // +0x51  last state the fade fully settled at (+0x52/+0x53: alignment)
+    float m_CloakTimer;                 // +0x4c  elapsed time in the current fade
+    unsigned char m_FadeTarget;         // +0x50  state Activate() is currently driving toward
+    unsigned char m_BaselineState;      // +0x51  last state the fade fully settled at (+0x52/+0x53: alignment)
 };
 
 static_assert(sizeof(CECloakingDevice) == 0x54, "CECloakingDevice sizeof 0x54");
-static_assert(offsetof(CECloakingDevice, CloakTimer) == 0x4c, "CECloakingDevice+0x4c timer");
-static_assert(offsetof(CECloakingDevice, FadeTarget) == 0x50, "CECloakingDevice+0x50 state");
-static_assert(offsetof(CECloakingDevice, BaselineState) == 0x51, "CECloakingDevice+0x51 target");
+static_assert(offsetof(CECloakingDevice, m_CloakTimer) == 0x4c, "CECloakingDevice+0x4c timer");
+static_assert(offsetof(CECloakingDevice, m_FadeTarget) == 0x50, "CECloakingDevice+0x50 state");
+static_assert(offsetof(CECloakingDevice, m_BaselineState) == 0x51, "CECloakingDevice+0x51 target");

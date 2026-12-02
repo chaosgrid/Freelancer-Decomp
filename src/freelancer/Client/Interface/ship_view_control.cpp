@@ -5,13 +5,13 @@
 
 #include "Interface/ship_view_control.h"
 
-#include "Common/Graphics/engine_light.h"      // FEngineLight, EngineLight*
-#include "GameFlow/gf_object_ship.h"    // GfShipApplyCollisionDamage
-#include "Space/Effects/equip_visual_set.h"  // FEquipVisualSet
+#include "Common/Graphics/engine_light.h"      // CEngineLight, EngineLight*
+#include "GameFlow/gf_object_ship.h"    // GFShipApplyCollisionDamage
+#include "Space/Effects/equip_visual_set.h"  // EquipVisualSet
 #include "Core/globals.h"           // GetClientFrameTimeCapped
-#include "Space/HUD/hud_element_list.h"  // HudMatrixRotationY / RotateRows12 / RotateRows01
-#include "Space/HUD/hud_target.h"        // FHudInstanceBounds, HudInverseTransformPoint
-#include "NeuroNet/Controls/nn_ui_pulse.h"       // G_HudChromeColorRgba
+#include "Space/HUD/hud_element_list.h"  // HUDMatrixRotationY / RotateRows12 / RotateRows01
+#include "Space/HUD/hud_target.h"        // HUDInstanceBounds, HUDInverseTransformPoint
+#include "NeuroNet/Controls/nn_ui_pulse.h"       // g_HUDChromeColorRGBA
 #include "Interface/win3d_immediate.h"
 #include "Interface/win3d_render.h"      // Win3DApplyCamera
 #include "Interface/win_factory.h"
@@ -31,67 +31,67 @@
 #include <math.h>
 #include <string.h>
 
-WINFACTORY<ShipViewControl> G_ShipViewControlFactory("ShipViewControl");
+CWinfactory<CShipViewControl> g_ShipViewControlFactory("ShipViewControl");
 
 namespace
 {
     // .rdata 0x005e4cd8.
-    char const* const kShipViewControlCpp =
+    char const* const g_ShipViewControlCpp =
         "E:\\FL\\Scratch\\Source\\Client\\Interface\\ShipViewControl.cpp";
 
     // DAT_005c77f4 -- degrees to radians as a float.
-    float const kDegToRad = 0.01745329238474369f;
+    float const DEG_TO_RAD = 0.01745329238474369f;
 
     // DAT_0067c500 -- this file's lazily acquired 3DMathEngine.
-    I3DMathEngine* G_ShipViewMath = nullptr;
+    CI3DMathEngine* g_ShipViewMath = nullptr;
 
-    I3DMathEngine* GetShipViewMath()
+    CI3DMathEngine* GetShipViewMath()
     {
-        if (G_ShipViewMath == nullptr)
-            G_ShipViewMath = Acquire3DMathEngine();
-        return G_ShipViewMath;
+        if (g_ShipViewMath == nullptr)
+            g_ShipViewMath = Acquire3DMathEngine();
+        return g_ShipViewMath;
     }
 
     // DAT_00615240 -- 0x3c rows {HpAttachmentType, caption IDS}; no writer in the exe.
-    struct FHpTypeCaption
+    struct HPTypeCaption
     {
-        int HpType;
-        int Ids;
+        int hpType;
+        int ids;
     };
 
-    FHpTypeCaption const G_ShipViewHpTypeCaptions[0x3c] = {
-        {HpTypeGunSpecial1, 1525}, {HpTypeGunSpecial2, 1526}, {HpTypeGunSpecial3, 1527},
-        {HpTypeGunSpecial4, 1528}, {HpTypeGunSpecial5, 1529}, {HpTypeGunSpecial6, 1530},
-        {HpTypeGunSpecial7, 1531}, {HpTypeGunSpecial8, 1532}, {HpTypeGunSpecial9, 1533},
-        {HpTypeGunSpecial10, 1534}, {HpTypeTurret, 1524}, {HpTypeTurretSpecial1, 1731},
-        {HpTypeTurretSpecial2, 1732}, {HpTypeTurretSpecial3, 1733}, {HpTypeTurretSpecial4, 1734},
-        {HpTypeTurretSpecial5, 1735}, {HpTypeTurretSpecial6, 1736}, {HpTypeTurretSpecial7, 1737},
-        {HpTypeTurretSpecial8, 1738}, {HpTypeTurretSpecial9, 1739}, {HpTypeTurretSpecial10, 1740},
-        {HpTypeTorpedo, 1521}, {HpTypeTorpedoSpecial1, 1741}, {HpTypeTorpedoSpecial2, 1742},
-        {HpTypeMineDropper, 1522}, {HpTypeCountermeasureDropper, 1523}, {HpTypeFighterShieldSpecial1, 1700},
-        {HpTypeFighterShieldSpecial2, 1701}, {HpTypeFighterShieldSpecial3, 1702}, {HpTypeFighterShieldSpecial4, 1704},
-        {HpTypeFighterShieldSpecial5, 1705}, {HpTypeFighterShieldSpecial6, 1706}, {HpTypeFighterShieldSpecial7, 1707},
-        {HpTypeFighterShieldSpecial8, 1708}, {HpTypeFighterShieldSpecial9, 1709}, {HpTypeFighterShieldSpecial10, 1710},
-        {HpTypeFighterShieldGenerator, 1517}, {HpTypeEliteShieldSpecial1, 1711}, {HpTypeEliteShieldSpecial2, 1712},
-        {HpTypeEliteShieldSpecial3, 1713}, {HpTypeEliteShieldSpecial4, 1714}, {HpTypeEliteShieldSpecial5, 1715},
-        {HpTypeEliteShieldSpecial6, 1716}, {HpTypeEliteShieldSpecial7, 1717}, {HpTypeEliteShieldSpecial8, 1718},
-        {HpTypeEliteShieldSpecial9, 1719}, {HpTypeEliteShieldSpecial10, 1720}, {HpTypeEliteShieldGenerator, 1518},
-        {HpTypeFreighterShieldSpecial1, 1721}, {HpTypeFreighterShieldSpecial2, 1722}, {HpTypeFreighterShieldSpecial3, 1723},
-        {HpTypeFreighterShieldSpecial4, 1724}, {HpTypeFreighterShieldSpecial5, 1725}, {HpTypeFreighterShieldSpecial6, 1726},
-        {HpTypeFreighterShieldSpecial7, 1727}, {HpTypeFreighterShieldSpecial8, 1728}, {HpTypeFreighterShieldSpecial9, 1729},
-        {HpTypeFreighterShieldSpecial10, 1730}, {HpTypeFreighterShieldGenerator, 1519}, {HpTypeThruster, 1520}};
+    HPTypeCaption const g_ShipViewHPTypeCaptions[0x3c] = {
+        {HP_TYPE_GUN_SPECIAL1, 1525}, {HP_TYPE_GUN_SPECIAL2, 1526}, {HP_TYPE_GUN_SPECIAL3, 1527},
+        {HP_TYPE_GUN_SPECIAL4, 1528}, {HP_TYPE_GUN_SPECIAL5, 1529}, {HP_TYPE_GUN_SPECIAL6, 1530},
+        {HP_TYPE_GUN_SPECIAL7, 1531}, {HP_TYPE_GUN_SPECIAL8, 1532}, {HP_TYPE_GUN_SPECIAL9, 1533},
+        {HP_TYPE_GUN_SPECIAL10, 1534}, {HP_TYPE_TURRET, 1524}, {HP_TYPE_TURRET_SPECIAL1, 1731},
+        {HP_TYPE_TURRET_SPECIAL2, 1732}, {HP_TYPE_TURRET_SPECIAL3, 1733}, {HP_TYPE_TURRET_SPECIAL4, 1734},
+        {HP_TYPE_TURRET_SPECIAL5, 1735}, {HP_TYPE_TURRET_SPECIAL6, 1736}, {HP_TYPE_TURRET_SPECIAL7, 1737},
+        {HP_TYPE_TURRET_SPECIAL8, 1738}, {HP_TYPE_TURRET_SPECIAL9, 1739}, {HP_TYPE_TURRET_SPECIAL10, 1740},
+        {HP_TYPE_TORPEDO, 1521}, {HP_TYPE_TORPEDO_SPECIAL1, 1741}, {HP_TYPE_TORPEDO_SPECIAL2, 1742},
+        {HP_TYPE_MINE_DROPPER, 1522}, {HP_TYPE_COUNTERMEASURE_DROPPER, 1523}, {HP_TYPE_FIGHTER_SHIELD_SPECIAL1, 1700},
+        {HP_TYPE_FIGHTER_SHIELD_SPECIAL2, 1701}, {HP_TYPE_FIGHTER_SHIELD_SPECIAL3, 1702}, {HP_TYPE_FIGHTER_SHIELD_SPECIAL4, 1704},
+        {HP_TYPE_FIGHTER_SHIELD_SPECIAL5, 1705}, {HP_TYPE_FIGHTER_SHIELD_SPECIAL6, 1706}, {HP_TYPE_FIGHTER_SHIELD_SPECIAL7, 1707},
+        {HP_TYPE_FIGHTER_SHIELD_SPECIAL8, 1708}, {HP_TYPE_FIGHTER_SHIELD_SPECIAL9, 1709}, {HP_TYPE_FIGHTER_SHIELD_SPECIAL10, 1710},
+        {HP_TYPE_FIGHTER_SHIELD_GENERATOR, 1517}, {HP_TYPE_ELITE_SHIELD_SPECIAL1, 1711}, {HP_TYPE_ELITE_SHIELD_SPECIAL2, 1712},
+        {HP_TYPE_ELITE_SHIELD_SPECIAL3, 1713}, {HP_TYPE_ELITE_SHIELD_SPECIAL4, 1714}, {HP_TYPE_ELITE_SHIELD_SPECIAL5, 1715},
+        {HP_TYPE_ELITE_SHIELD_SPECIAL6, 1716}, {HP_TYPE_ELITE_SHIELD_SPECIAL7, 1717}, {HP_TYPE_ELITE_SHIELD_SPECIAL8, 1718},
+        {HP_TYPE_ELITE_SHIELD_SPECIAL9, 1719}, {HP_TYPE_ELITE_SHIELD_SPECIAL10, 1720}, {HP_TYPE_ELITE_SHIELD_GENERATOR, 1518},
+        {HP_TYPE_FREIGHTER_SHIELD_SPECIAL1, 1721}, {HP_TYPE_FREIGHTER_SHIELD_SPECIAL2, 1722}, {HP_TYPE_FREIGHTER_SHIELD_SPECIAL3, 1723},
+        {HP_TYPE_FREIGHTER_SHIELD_SPECIAL4, 1724}, {HP_TYPE_FREIGHTER_SHIELD_SPECIAL5, 1725}, {HP_TYPE_FREIGHTER_SHIELD_SPECIAL6, 1726},
+        {HP_TYPE_FREIGHTER_SHIELD_SPECIAL7, 1727}, {HP_TYPE_FREIGHTER_SHIELD_SPECIAL8, 1728}, {HP_TYPE_FREIGHTER_SHIELD_SPECIAL9, 1729},
+        {HP_TYPE_FREIGHTER_SHIELD_SPECIAL10, 1730}, {HP_TYPE_FREIGHTER_SHIELD_GENERATOR, 1519}, {HP_TYPE_THRUSTER, 1520}};
 
-    // The grouping switch HasHpTypeGroup and BuildHardpointList each inline: 0 for 4, 0xa..0xd
+    // The grouping switch HasHPTypeGroup and BuildHardpointList each inline: 0 for 4, 0xa..0xd
     // and 0xf..0x24; 1 for 5..9 and 0x25..0x42; 2 for 0xe and for anything outside 4..0x42 (the
     // switch default is the 0xe case).
-    int HpTypeGroup(int HpType)
+    int HPTypeGroup(int hpType)
     {
-        if (HpType < HpTypeGun || HpType > HpTypeFreighterShieldSpecial10)
+        if (hpType < HP_TYPE_GUN || hpType > HP_TYPE_FREIGHTER_SHIELD_SPECIAL10)
             return 2;
-        if (HpType == HpTypeCargoPod)
+        if (hpType == HP_TYPE_CARGO_POD)
             return 2;
-        if ((HpType >= HpTypeShieldGenerator && HpType <= HpTypeThruster) ||
-            HpType >= HpTypeFighterShieldSpecial1)
+        if ((hpType >= HP_TYPE_SHIELD_GENERATOR && hpType <= HP_TYPE_THRUSTER) ||
+            hpType >= HP_TYPE_FIGHTER_SHIELD_SPECIAL1)
             return 1;
         return 0;
     }
@@ -101,861 +101,861 @@ namespace
         return DALib::g_Pipeline;
     }
 
-    void SetIdentity9(Matrix* M)
+    void SetIdentity9(Matrix* m)
     {
-        MatrixSetIdentity(*M);
+        MatrixSetIdentity(*m);
     }
 
     // The orientation every ypr writer builds (Create, and inlined in Init, DragRotate and
     // SetObjectYpr).
-    void BuildYprOrientation(Matrix* M, Vector const* Ypr)
+    void BuildYprOrientation(Matrix* m, Vector const* ypr)
     {
-        HudMatrixRotationY(M, Ypr->x * kDegToRad);
-        HudMatrixRotateRows12(M, Ypr->y * kDegToRad);
-        HudMatrixRotateRows01(M, Ypr->z * kDegToRad);
+        HUDMatrixRotationY(m, ypr->x * DEG_TO_RAD);
+        HUDMatrixRotateRows12(m, ypr->y * DEG_TO_RAD);
+        HUDMatrixRotateRows01(m, ypr->z * DEG_TO_RAD);
     }
 
     // 255.0 is DAT_005c89c0; truncated.
-    unsigned char ColorByte(double Value)
+    unsigned char ColorByte(double value)
     {
-        return (unsigned char)(int)(Value * 255.0);
+        return (unsigned char)(int)(value * 255.0);
     }
 
     // The mountpoint marker holders are released twice in retail: explicitly when an instance
-    // is bound, then by ~FClientMeshHolder, which finds nothing.
-    void DeleteMountHolder(FClientMeshHolder* Holder)
+    // is bound, then by ~CClientMeshHolder, which finds nothing.
+    void DeleteMountHolder(CClientMeshHolder* holder)
     {
-        if (Holder->EngineInstance != -1)
-            Holder->ReleaseWithAnim();
-        delete Holder;
+        if (holder->m_EngineInstance != -1)
+            holder->ReleaseWithAnim();
+        delete holder;
     }
 }
 
-int ShipViewEquipmentHpClass(unsigned ArchId, Archetype::Equipment const** OutWeapon,
-                             Archetype::Equipment const** OutShield)
+int ShipViewEquipmentHPClass(unsigned archID, Archetype::CEquipmentArchetype const** outWeapon,
+                             Archetype::CEquipmentArchetype const** outShield)
 {
     // FUN_005835f0 (cdecl).
-    *OutWeapon = nullptr;
-    *OutShield = nullptr;
-    Archetype::Equipment* const Equip = Archetype::GetEquipment(ArchId);
-    if (Equip == nullptr)
+    *outWeapon = nullptr;
+    *outShield = nullptr;
+    Archetype::CEquipmentArchetype* const equip = Archetype::GetEquipment(archID);
+    if (equip == nullptr)
         return 0;
-    int const HpType = (int)Equip->get_hp_type();
-    if (HpType == HpTypeNone)
+    int const hpType = (int)equip->GetHPType();
+    if (hpType == HP_TYPE_NONE)
         return 1;
-    if (HpType == HpTypeGun || HpType == HpTypeTurret || HpType == HpTypeTorpedo)
+    if (hpType == HP_TYPE_GUN || hpType == HP_TYPE_TURRET || hpType == HP_TYPE_TORPEDO)
     {
-        *OutWeapon = Equip;
+        *outWeapon = equip;
         return 4;
     }
-    if (HpType == HpTypeShieldGenerator || HpType == HpTypeFighterShieldGenerator ||
-        HpType == HpTypeEliteShieldGenerator || HpType == HpTypeFreighterShieldGenerator)
+    if (hpType == HP_TYPE_SHIELD_GENERATOR || hpType == HP_TYPE_FIGHTER_SHIELD_GENERATOR ||
+        hpType == HP_TYPE_ELITE_SHIELD_GENERATOR || hpType == HP_TYPE_FREIGHTER_SHIELD_GENERATOR)
     {
-        if (Equip->get_class_type() == Archetype::AClassShieldGenerator)
-            *OutShield = Equip;
+        if (equip->GetClassType() == Archetype::A_CLASS_SHIELD_GENERATOR)
+            *outShield = equip;
     }
-    return HpType;
+    return hpType;
 }
 
-int ShipViewEquipDescHpClass(EquipDesc const* Desc, Archetype::Equipment const** OutWeapon,
-                             Archetype::Equipment const** OutShield)
+int ShipViewEquipDescHPClass(EquipDesc const* desc, Archetype::CEquipmentArchetype const** outWeapon,
+                             Archetype::CEquipmentArchetype const** outShield)
 {
     // FUN_00583690.
-    return ShipViewEquipmentHpClass(Desc->ArchId, OutWeapon, OutShield);
+    return ShipViewEquipmentHPClass(desc->m_ArchID, outWeapon, outShield);
 }
 
-int ShipViewHpTypeClass(int HpType)
+int ShipViewHPTypeClass(int hpType)
 {
     // FUN_00585b10.
-    switch (HpType)
+    switch (hpType)
     {
-    case HpTypeTorpedo:
-    case HpTypeTorpedoSpecial1:
+    case HP_TYPE_TORPEDO:
+    case HP_TYPE_TORPEDO_SPECIAL1:
         return 1;
-    case HpTypeTorpedoSpecial2:
+    case HP_TYPE_TORPEDO_SPECIAL2:
         return 2;
-    case HpTypeMineDropper:
+    case HP_TYPE_MINE_DROPPER:
         return 3;
-    case HpTypeTurret:
-    case HpTypeTurretSpecial1:
-    case HpTypeTurretSpecial2:
-    case HpTypeTurretSpecial3:
-    case HpTypeTurretSpecial4:
-    case HpTypeTurretSpecial5:
-    case HpTypeTurretSpecial6:
-    case HpTypeTurretSpecial7:
-    case HpTypeTurretSpecial8:
-    case HpTypeTurretSpecial9:
-    case HpTypeTurretSpecial10:
+    case HP_TYPE_TURRET:
+    case HP_TYPE_TURRET_SPECIAL1:
+    case HP_TYPE_TURRET_SPECIAL2:
+    case HP_TYPE_TURRET_SPECIAL3:
+    case HP_TYPE_TURRET_SPECIAL4:
+    case HP_TYPE_TURRET_SPECIAL5:
+    case HP_TYPE_TURRET_SPECIAL6:
+    case HP_TYPE_TURRET_SPECIAL7:
+    case HP_TYPE_TURRET_SPECIAL8:
+    case HP_TYPE_TURRET_SPECIAL9:
+    case HP_TYPE_TURRET_SPECIAL10:
         return 4;
-    case HpTypeCountermeasureDropper:
+    case HP_TYPE_COUNTERMEASURE_DROPPER:
         return 5;
-    case HpTypeShieldGenerator:
-    case HpTypeFighterShieldGenerator:
-    case HpTypeFighterShieldSpecial1:
-    case HpTypeFighterShieldSpecial2:
-    case HpTypeFighterShieldSpecial3:
-    case HpTypeFighterShieldSpecial4:
-    case HpTypeFighterShieldSpecial5:
-    case HpTypeFighterShieldSpecial6:
-    case HpTypeFighterShieldSpecial7:
-    case HpTypeFighterShieldSpecial8:
-    case HpTypeFighterShieldSpecial9:
-    case HpTypeFighterShieldSpecial10:
+    case HP_TYPE_SHIELD_GENERATOR:
+    case HP_TYPE_FIGHTER_SHIELD_GENERATOR:
+    case HP_TYPE_FIGHTER_SHIELD_SPECIAL1:
+    case HP_TYPE_FIGHTER_SHIELD_SPECIAL2:
+    case HP_TYPE_FIGHTER_SHIELD_SPECIAL3:
+    case HP_TYPE_FIGHTER_SHIELD_SPECIAL4:
+    case HP_TYPE_FIGHTER_SHIELD_SPECIAL5:
+    case HP_TYPE_FIGHTER_SHIELD_SPECIAL6:
+    case HP_TYPE_FIGHTER_SHIELD_SPECIAL7:
+    case HP_TYPE_FIGHTER_SHIELD_SPECIAL8:
+    case HP_TYPE_FIGHTER_SHIELD_SPECIAL9:
+    case HP_TYPE_FIGHTER_SHIELD_SPECIAL10:
         return 6;
-    case HpTypeEliteShieldGenerator:
-    case HpTypeEliteShieldSpecial1:
-    case HpTypeEliteShieldSpecial2:
-    case HpTypeEliteShieldSpecial3:
-    case HpTypeEliteShieldSpecial4:
-    case HpTypeEliteShieldSpecial5:
-    case HpTypeEliteShieldSpecial6:
-    case HpTypeEliteShieldSpecial7:
-    case HpTypeEliteShieldSpecial8:
-    case HpTypeEliteShieldSpecial9:
-    case HpTypeEliteShieldSpecial10:
+    case HP_TYPE_ELITE_SHIELD_GENERATOR:
+    case HP_TYPE_ELITE_SHIELD_SPECIAL1:
+    case HP_TYPE_ELITE_SHIELD_SPECIAL2:
+    case HP_TYPE_ELITE_SHIELD_SPECIAL3:
+    case HP_TYPE_ELITE_SHIELD_SPECIAL4:
+    case HP_TYPE_ELITE_SHIELD_SPECIAL5:
+    case HP_TYPE_ELITE_SHIELD_SPECIAL6:
+    case HP_TYPE_ELITE_SHIELD_SPECIAL7:
+    case HP_TYPE_ELITE_SHIELD_SPECIAL8:
+    case HP_TYPE_ELITE_SHIELD_SPECIAL9:
+    case HP_TYPE_ELITE_SHIELD_SPECIAL10:
         return 7;
-    case HpTypeFreighterShieldGenerator:
-    case HpTypeFreighterShieldSpecial1:
-    case HpTypeFreighterShieldSpecial2:
-    case HpTypeFreighterShieldSpecial3:
-    case HpTypeFreighterShieldSpecial4:
-    case HpTypeFreighterShieldSpecial5:
-    case HpTypeFreighterShieldSpecial6:
-    case HpTypeFreighterShieldSpecial7:
-    case HpTypeFreighterShieldSpecial8:
-    case HpTypeFreighterShieldSpecial9:
-    case HpTypeFreighterShieldSpecial10:
+    case HP_TYPE_FREIGHTER_SHIELD_GENERATOR:
+    case HP_TYPE_FREIGHTER_SHIELD_SPECIAL1:
+    case HP_TYPE_FREIGHTER_SHIELD_SPECIAL2:
+    case HP_TYPE_FREIGHTER_SHIELD_SPECIAL3:
+    case HP_TYPE_FREIGHTER_SHIELD_SPECIAL4:
+    case HP_TYPE_FREIGHTER_SHIELD_SPECIAL5:
+    case HP_TYPE_FREIGHTER_SHIELD_SPECIAL6:
+    case HP_TYPE_FREIGHTER_SHIELD_SPECIAL7:
+    case HP_TYPE_FREIGHTER_SHIELD_SPECIAL8:
+    case HP_TYPE_FREIGHTER_SHIELD_SPECIAL9:
+    case HP_TYPE_FREIGHTER_SHIELD_SPECIAL10:
         return 8;
-    case HpTypeThruster:
+    case HP_TYPE_THRUSTER:
         return 9;
     default:
         return 0;
     }
 }
 
-int ShipViewHpTypeTableCount()
+int ShipViewHPTypeTableCount()
 {
     // FUN_00584710.
     return 0x3c;
 }
 
-int ShipViewHpTypeTableType(int Index)
+int ShipViewHPTypeTableType(int index)
 {
     // FUN_00584720.
-    if (Index < 0 || Index >= 0x3c)
+    if (index < 0 || index >= 0x3c)
         return 0;
-    return G_ShipViewHpTypeCaptions[Index].HpType;
+    return g_ShipViewHPTypeCaptions[index].hpType;
 }
 
-ShipViewControl::ShipViewControl()
+CShipViewControl::CShipViewControl()
 {
-    // FUN_005836a0, in store order. ObjectYpr (+0x37c), ScreenRect (+0x494), SelRadius /
-    // SelExtent (+0x50c / +0x510), Lights[3..7], Field514 and Field548 are not written, as in
+    // FUN_005836a0, in store order. m_ObjectYpr (+0x37c), m_ScreenRect (+0x494), m_SelRadius /
+    // m_SelExtent (+0x50c / +0x510), Lights[3..7], m_Field514 and m_Field548 are not written, as in
     // retail.
-    ShipId.clear();
-    ClientMeshHolderConstruct(&ShipHolder);
-    Camera.Construct();
-    Ambient[3] = 0;
-    Ambient[2] = 0;
-    Ambient[1] = 0;
-    Ambient[0] = 0;
-    WireColor[3] = 0;
-    WireColor[2] = 0;
-    WireColor[1] = 0;
-    WireColor[0] = 0;
-    RectColor[3] = 0;
-    RectColor[2] = 0;
-    RectColor[1] = 0;
-    RectColor[0] = 0;
-    Color4c4[3] = 0;
-    Color4c4[2] = 0;
-    Color4c4[1] = 0;
-    Color4c4[0] = 0;
-    Visuals = nullptr;
-    Distance = 0.0f;
-    Mode = 2;
+    m_ShipID.Clear();
+    ClientMeshHolderConstruct(&m_ShipHolder);
+    m_Camera.Construct();
+    m_Ambient[3] = 0;
+    m_Ambient[2] = 0;
+    m_Ambient[1] = 0;
+    m_Ambient[0] = 0;
+    m_WireColor[3] = 0;
+    m_WireColor[2] = 0;
+    m_WireColor[1] = 0;
+    m_WireColor[0] = 0;
+    m_RectColor[3] = 0;
+    m_RectColor[2] = 0;
+    m_RectColor[1] = 0;
+    m_RectColor[0] = 0;
+    m_Color4c4[3] = 0;
+    m_Color4c4[2] = 0;
+    m_Color4c4[1] = 0;
+    m_Color4c4[0] = 0;
+    m_Visuals = nullptr;
+    m_Distance = 0.0f;
+    m_Mode = 2;
     Reset();
 
-    ViewOffset = {0.0f, 0.0f, 0.0f};
-    ViewSize = {0.0f, 0.0f, 0.0f};
-    AttachPos = {0.0f, 0.0f, 0.0f};
-    SetIdentity9(&ObjectOrientation);
+    m_ViewOffset = {0.0f, 0.0f, 0.0f};
+    m_ViewSize = {0.0f, 0.0f, 0.0f};
+    m_AttachPos = {0.0f, 0.0f, 0.0f};
+    SetIdentity9(&m_ObjectOrientation);
 
-    memcpy(WireColor, G_HudChromeColorRgba, sizeof(WireColor));
-    memcpy(RectColor, G_HudChromeColorRgba, sizeof(RectColor));
-    Color4c4[0] = 0xc3;
-    Color4c4[1] = 0xb8;
-    Color4c4[2] = 0x20;
-    Color4c4[3] = 0xff;
-    RotSpeed = {0.0f, 0.0f, 0.0f};
-    RotAccum.x = 0.0f;
-    RotAccum.y = 0.0f;
-    Ambient[0] = 0;
-    Ambient[1] = 0;
-    Ambient[2] = 0;
-    Ambient[3] = 0xff;
-    FovY = 25.0f;
-    RotAccum.z = 0.0f;
+    memcpy(m_WireColor, g_HUDChromeColorRGBA, sizeof(m_WireColor));
+    memcpy(m_RectColor, g_HUDChromeColorRGBA, sizeof(m_RectColor));
+    m_Color4c4[0] = 0xc3;
+    m_Color4c4[1] = 0xb8;
+    m_Color4c4[2] = 0x20;
+    m_Color4c4[3] = 0xff;
+    m_RotSpeed = {0.0f, 0.0f, 0.0f};
+    m_RotAccum.x = 0.0f;
+    m_RotAccum.y = 0.0f;
+    m_Ambient[0] = 0;
+    m_Ambient[1] = 0;
+    m_Ambient[2] = 0;
+    m_Ambient[3] = 0xff;
+    m_FovY = 25.0f;
+    m_RotAccum.z = 0.0f;
 
     // Three directional lights.
-    float const Directions[3][3] = {
+    float const directions[3][3] = {
         {1.0f, 1.0f, -1.0f}, {-0.965f, 0.259f, 0.965f}, {-1.0f, -1.0f, 1.0f}};
-    unsigned char const Colors[3][4] = {
+    unsigned char const colors[3][4] = {
         {0xff, 0xff, 0xff, 0xff}, {0x32, 0x46, 0x64, 0xff}, {0x32, 0x46, 0x64, 0xff}};
-    LightCount = 3;
-    for (int Index = 0; Index < LightCount; ++Index)
+    m_LightCount = 3;
+    for (int index = 0; index < m_LightCount; ++index)
     {
         // operator new(0xc8).
-        FEngineLight* const Light = static_cast<FEngineLight*>(operator new(sizeof(FEngineLight)));
-        EngineLightInit(Light, kLightNone);
-        Lights[Index] = Light;
-        Light->SetType(kLightDirectional, false);
+        CEngineLight* const light = static_cast<CEngineLight*>(operator new(sizeof(CEngineLight)));
+        EngineLightInit(light, LIGHT_NONE);
+        m_Lights[index] = light;
+        light->SetType(LIGHT_DIRECTIONAL, false);
 
         // The direction negated and normalised; the squares sum y, z, x, as retail.
-        float const X = Directions[Index][0];
-        float const Y = Directions[Index][1];
-        float const Z = Directions[Index][2];
-        float const Inverse = 1.0f / sqrtf(Y * Y + Z * Z + X * X);
-        Vector Direction;
-        Direction.x = -(X * Inverse);
-        Direction.y = -(Y * Inverse);
-        Direction.z = -(Z * Inverse);
-        Light->SetDirection(&Direction);
-        Light->SetColorBytes(Colors[Index]);
-        Light->FEngineLight::Enable();
+        float const x = directions[index][0];
+        float const y = directions[index][1];
+        float const z = directions[index][2];
+        float const inverse = 1.0f / sqrtf(y * y + z * z + x * x);
+        Vector direction;
+        direction.x = -(x * inverse);
+        direction.y = -(y * inverse);
+        direction.z = -(z * inverse);
+        light->SetDirection(&direction);
+        light->SetColorBytes(colors[index]);
+        light->CEngineLight::Enable();
     }
-    Byte55c = 0;
+    m_Byte55c = 0;
 }
 
-ShipViewControl::~ShipViewControl()
+CShipViewControl::~CShipViewControl()
 {
     // FUN_00583c30.
-    for (size_t Index = 0; Index < MountHolders.size(); ++Index)
-        DeleteMountHolder(MountHolders[Index]);
-    MountHolders.clear();
+    for (size_t index = 0; index < m_MountHolders.size(); ++index)
+        DeleteMountHolder(m_MountHolders[index]);
+    m_MountHolders.clear();
 
-    for (int Index = 0; Index < LightCount; ++Index)
+    for (int index = 0; index < m_LightCount; ++index)
     {
-        if (Lights[Index] != nullptr)
-            EngineLightDelete(Lights[Index]);
+        if (m_Lights[index] != nullptr)
+            EngineLightDelete(m_Lights[index]);
     }
 
-    if (Visuals != nullptr)
+    if (m_Visuals != nullptr)
     {
-        delete Visuals;
-        Visuals = nullptr;
+        delete m_Visuals;
+        m_Visuals = nullptr;
     }
-    ShipHolder.ReleaseWithAnim();
+    m_ShipHolder.ReleaseWithAnim();
 }
 
-void ShipViewControl::Reset()
+void CShipViewControl::Reset()
 {
     // FUN_00583b90.
-    SelHpClass = 0;
-    SelWeapon = nullptr;
-    SelShield = nullptr;
-    Field4f4 = 0;
-    Field4f8 = 0;
-    ViewFlags = 0;
-    Instance = -1;
-    SelInstance = -1;
-    Field4f0 = -1;
-    DragLast = {0.0f, 0.0f, 0.0f};
-    DragYpr = {0.0f, 0.0f, 0.0f};
+    m_SelHPClass = 0;
+    m_SelWeapon = nullptr;
+    m_SelShield = nullptr;
+    m_Field4f4 = 0;
+    m_Field4f8 = 0;
+    m_ViewFlags = 0;
+    m_Instance = -1;
+    m_SelInstance = -1;
+    m_Field4f0 = -1;
+    m_DragLast = {0.0f, 0.0f, 0.0f};
+    m_DragYpr = {0.0f, 0.0f, 0.0f};
 }
 
-bool ShipViewControl::Create(Win3D* NewParent, void* Data)
+bool CShipViewControl::Create(CWin3D* newParent, void* data)
 {
     // FUN_00583e30 (RET 8): Win3D's Create inlined (reparent, register, flags), then the INI
     // keys. Always returns 1.
-    Win3D::Create(NewParent, nullptr);
-    INI_Reader* const Ini = static_cast<INI_Reader*>(Data);
-    if (Ini == nullptr || !Ini->read_value())
+    CWin3D::Create(newParent, nullptr);
+    INIReader* const ini = static_cast<INIReader*>(data);
+    if (ini == nullptr || !ini->ReadValue())
         return true;
 
     do
     {
         // Every key is tested in turn; only "viewSize" skips the "hardpoint" test.
-        if (Ini->is_value("rot_speed"))
+        if (ini->IsValue("rot_speed"))
         {
-            float const Y = Ini->get_value_float(1);
-            float const X = Ini->get_value_float(0);
-            float const Z = Ini->get_value_float(2);
-            RotSpeed = {X, Y, Z};
+            float const y = ini->GetValueFloat(1);
+            float const x = ini->GetValueFloat(0);
+            float const z = ini->GetValueFloat(2);
+            m_RotSpeed = {x, y, z};
         }
-        if (Ini->is_value("offset"))
+        if (ini->IsValue("offset"))
         {
-            float const Y = Ini->get_value_float(1);
-            float const X = Ini->get_value_float(0);
-            float const Z = Ini->get_value_float(2);
-            ViewOffset = {X, Y, Z};
+            float const y = ini->GetValueFloat(1);
+            float const x = ini->GetValueFloat(0);
+            float const z = ini->GetValueFloat(2);
+            m_ViewOffset = {x, y, z};
         }
-        if (Ini->is_value("object_ypr"))
+        if (ini->IsValue("object_ypr"))
         {
-            float const Y = Ini->get_value_float(1);
-            float const X = Ini->get_value_float(0);
-            float const Z = Ini->get_value_float(2);
-            ObjectYpr = {X, Y, Z};
-            BuildYprOrientation(&ObjectOrientation, &ObjectYpr);
+            float const y = ini->GetValueFloat(1);
+            float const x = ini->GetValueFloat(0);
+            float const z = ini->GetValueFloat(2);
+            m_ObjectYpr = {x, y, z};
+            BuildYprOrientation(&m_ObjectOrientation, &m_ObjectYpr);
         }
-        if (Ini->is_value("viewSize"))
+        if (ini->IsValue("viewSize"))
         {
-            float const Y = Ini->get_value_float(1);
-            float const X = Ini->get_value_float(0);
-            float const Z = Ini->get_value_float(2);
-            ViewSize = {X, Y, Z};
+            float const y = ini->GetValueFloat(1);
+            float const x = ini->GetValueFloat(0);
+            float const z = ini->GetValueFloat(2);
+            m_ViewSize = {x, y, z};
         }
-        else if (Ini->is_value("hardpoint"))
+        else if (ini->IsValue("hardpoint"))
         {
-            // The NEW parent's hardpoint, then copied into AttachPos.
-            SetIdentity9(&AttachOrientation);
-            AttachPosition.z = 0.0f;
-            AttachPosition.y = 0.0f;
-            AttachPosition.x = 0.0f;
-            if (NewParent != nullptr)
+            // The NEW parent's hardpoint, then copied into m_AttachPos.
+            SetIdentity9(&attachOrientation);
+            attachPosition.z = 0.0f;
+            attachPosition.y = 0.0f;
+            attachPosition.x = 0.0f;
+            if (newParent != nullptr)
             {
-                WinControl* const ParentControl = NewParent->AsWinControl();
-                if (ParentControl != nullptr)
+                CWinControl* const parentControl = newParent->AsWinControl();
+                if (parentControl != nullptr)
                 {
-                    ParentControl->GetHardpointTransform(Ini->get_value_string(),
-                                                         &AttachXform);
-                    AttachPos = AttachPosition;
+                    parentControl->GetHardpointTransform(ini->GetValueString(),
+                                                         &attachXform);
+                    m_AttachPos = attachPosition;
                 }
             }
         }
-        if (Ini->is_value("show_rect"))
+        if (ini->IsValue("show_rect"))
         {
-            unsigned char const Bit = (Ini->get_value_float(0) != 0.0f) ? kShipViewShowRect : 0;
-            ViewFlags = (unsigned char)((ViewFlags & ~kShipViewShowRect) | Bit);
+            unsigned char const bit = (ini->GetValueFloat(0) != 0.0f) ? SHIP_VIEW_SHOW_RECT : 0;
+            m_ViewFlags = (unsigned char)((m_ViewFlags & ~SHIP_VIEW_SHOW_RECT) | bit);
         }
-        if (Ini->is_value("show_wireframe"))
+        if (ini->IsValue("show_wireframe"))
         {
-            unsigned char const Bit = (Ini->get_value_float(0) != 0.0f) ? kShipViewShowWireframe : 0;
-            ViewFlags = (unsigned char)((ViewFlags & ~kShipViewShowWireframe) | Bit);
+            unsigned char const bit = (ini->GetValueFloat(0) != 0.0f) ? SHIP_VIEW_SHOW_WIREFRAME : 0;
+            m_ViewFlags = (unsigned char)((m_ViewFlags & ~SHIP_VIEW_SHOW_WIREFRAME) | bit);
         }
-        if (Ini->is_value("rect_color"))
+        if (ini->IsValue("rect_color"))
         {
             // Components 2, 1, 0, 3 read in that order.
-            double const V2 = Ini->get_value_float(2);
-            double const V1 = Ini->get_value_float(1);
-            double const V0 = Ini->get_value_float(0);
-            unsigned char const B3 = ColorByte(Ini->get_value_float(3));
-            RectColor[0] = ColorByte(V0);
-            RectColor[1] = ColorByte(V1);
-            RectColor[2] = ColorByte(V2);
-            RectColor[3] = B3;
+            double const v2 = ini->GetValueFloat(2);
+            double const v1 = ini->GetValueFloat(1);
+            double const v0 = ini->GetValueFloat(0);
+            unsigned char const b3 = ColorByte(ini->GetValueFloat(3));
+            m_RectColor[0] = ColorByte(v0);
+            m_RectColor[1] = ColorByte(v1);
+            m_RectColor[2] = ColorByte(v2);
+            m_RectColor[3] = b3;
         }
-        if (!Ini->is_value("wire_color"))
+        if (!ini->IsValue("wire_color"))
             continue;
 
-        double const V2 = Ini->get_value_float(2);
-        double const V1 = Ini->get_value_float(1);
-        double const V0 = Ini->get_value_float(0);
-        unsigned char const B3 = ColorByte(Ini->get_value_float(3));
-        WireColor[0] = ColorByte(V0);
-        WireColor[1] = ColorByte(V1);
-        WireColor[2] = ColorByte(V2);
-        WireColor[3] = B3;
-    } while (Ini->read_value());
+        double const v2 = ini->GetValueFloat(2);
+        double const v1 = ini->GetValueFloat(1);
+        double const v0 = ini->GetValueFloat(0);
+        unsigned char const b3 = ColorByte(ini->GetValueFloat(3));
+        m_WireColor[0] = ColorByte(v0);
+        m_WireColor[1] = ColorByte(v1);
+        m_WireColor[2] = ColorByte(v2);
+        m_WireColor[3] = b3;
+    } while (ini->ReadValue());
     return true;
 }
 
-void ShipViewControl::Init(Vector const* NewRotSpeed, Vector const* NewOffset, Vector const* NewYpr,
-                           Vector const* NewViewSize, char const* Hardpoint, bool bShowRect,
-                           bool bShowWire, unsigned const* NewRectColor,
-                           unsigned const* NewWireColor)
+void CShipViewControl::Init(Vector const* newRotSpeed, Vector const* newOffset, Vector const* newYpr,
+                           Vector const* newViewSize, char const* hardpoint, bool showRect,
+                           bool showWire, unsigned const* newRectColor,
+                           unsigned const* newWireColor)
 {
     // FUN_005842a0 (RET 0x24).
-    RotSpeed = *NewRotSpeed;
-    ViewOffset = *NewOffset;
-    ObjectYpr = *NewYpr;
-    BuildYprOrientation(&ObjectOrientation, &ObjectYpr);
-    ViewSize = *NewViewSize;
-    if (Hardpoint != nullptr)
+    m_RotSpeed = *newRotSpeed;
+    m_ViewOffset = *newOffset;
+    m_ObjectYpr = *newYpr;
+    BuildYprOrientation(&m_ObjectOrientation, &m_ObjectYpr);
+    m_ViewSize = *newViewSize;
+    if (hardpoint != nullptr)
     {
-        SetIdentity9(&AttachOrientation);
-        AttachPosition.z = 0.0f;
-        AttachPosition.y = 0.0f;
-        AttachPosition.x = 0.0f;
-        if (Parent != nullptr)
+        SetIdentity9(&attachOrientation);
+        attachPosition.z = 0.0f;
+        attachPosition.y = 0.0f;
+        attachPosition.x = 0.0f;
+        if (parent != nullptr)
         {
-            WinControl* const ParentControl = Parent->AsWinControl();
-            if (ParentControl != nullptr)
+            CWinControl* const parentControl = parent->AsWinControl();
+            if (parentControl != nullptr)
             {
-                ParentControl->GetHardpointTransform(Hardpoint, &AttachXform);
-                AttachPos = AttachPosition;
+                parentControl->GetHardpointTransform(hardpoint, &attachXform);
+                m_AttachPos = attachPosition;
             }
         }
     }
-    unsigned char Bits = (unsigned char)((ViewFlags & ~kShipViewShowRect) | (bShowRect ? kShipViewShowRect : 0));
-    Bits = (unsigned char)((Bits & ~kShipViewShowWireframe) | (bShowWire ? kShipViewShowWireframe : 0));
-    ViewFlags = Bits;
-    memcpy(RectColor, NewRectColor, sizeof(RectColor));
-    memcpy(WireColor, NewWireColor, sizeof(WireColor));
+    unsigned char bits = (unsigned char)((m_ViewFlags & ~SHIP_VIEW_SHOW_RECT) | (showRect ? SHIP_VIEW_SHOW_RECT : 0));
+    bits = (unsigned char)((bits & ~SHIP_VIEW_SHOW_WIREFRAME) | (showWire ? SHIP_VIEW_SHOW_WIREFRAME : 0));
+    m_ViewFlags = bits;
+    memcpy(m_RectColor, newRectColor, sizeof(m_RectColor));
+    memcpy(m_WireColor, newWireColor, sizeof(m_WireColor));
 }
 
-void ShipViewControl::Draw()
+void CShipViewControl::Draw()
 {
     // LAB_00584470.
-    Win3D::Draw(); // the children; no WinControl mesh
-    if (Instance == -1)
+    CWin3D::Draw(); // the children; no WinControl mesh
+    if (m_Instance == -1)
         return;
-    if ((ScreenRect[3] | ScreenRect[2] | ScreenRect[1] | ScreenRect[0]) == 0)
+    if ((m_ScreenRect[3] | m_ScreenRect[2] | m_ScreenRect[1] | m_ScreenRect[0]) == 0)
         return;
 
     // This control's light rig and ambient.
     EngineLightClearRegisteredList();
-    unsigned char AmbientRgb[3];
-    AmbientRgb[0] = Ambient[0];
-    AmbientRgb[1] = Ambient[1];
-    AmbientRgb[2] = Ambient[2];
-    EngineLightSetAmbientRgbBytes(AmbientRgb);
-    EngineLightApplyList(Lights, (unsigned)LightCount, AsCamera(&Camera), nullptr);
+    unsigned char ambientRGB[3];
+    ambientRGB[0] = m_Ambient[0];
+    ambientRGB[1] = m_Ambient[1];
+    ambientRGB[2] = m_Ambient[2];
+    EngineLightSetAmbientRGBBytes(ambientRGB);
+    EngineLightApplyList(m_Lights, (unsigned)m_LightCount, AsCamera(&m_Camera), nullptr);
 
     // The camera into the screen rect, the old viewport kept.
-    Camera.SetFovY(FovY);
-    Camera.SetViewportEx(ScreenRect, 1);
-    int SavedViewport[4];
-    Win3DGetViewport(0xba2, SavedViewport);
-    ICamera* const ViewCamera = AsCamera(&Camera);
-    Win3DSetViewport(ViewCamera, kShipViewControlCpp, 0x1d8);
+    m_Camera.SetFovY(m_FovY);
+    m_Camera.SetViewportEx(m_ScreenRect, 1);
+    int savedViewport[4];
+    Win3DGetViewport(0xba2, savedViewport);
+    ICamera* const viewCamera = AsCamera(&m_Camera);
+    Win3DSetViewport(viewCamera, g_ShipViewControlCpp, 0x1d8);
 
     // Clear the depth buffer over the camera's viewport.
-    IRenderPipeline* const Pipe = ShipViewPipeline();
-    int const* const View = ViewCamera->GetViewport();
-    int ClearRect[4];
-    ClearRect[0] = 0;
-    ClearRect[1] = 0;
-    ClearRect[2] = View[2] - View[0] - 1;
-    ClearRect[3] = View[3] - View[1] - 1;
-    Pipe->ClearBuffers(2, ClearRect);
-    Win3DApplyCameraPerspective(ViewCamera);
+    IRenderPipeline* const pipe = ShipViewPipeline();
+    int const* const view = viewCamera->GetViewport();
+    int clearRect[4];
+    clearRect[0] = 0;
+    clearRect[1] = 0;
+    clearRect[2] = view[2] - view[0] - 1;
+    clearRect[3] = view[3] - view[1] - 1;
+    pipe->ClearBuffers(2, clearRect);
+    Win3DApplyCameraPerspective(viewCamera);
 
     // z on, draw the framed instance, then back.
-    Pipe->SetRenderState(D3DRS_ZENABLE, 1);
-    Pipe->SetRenderState(D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
-    Pipe->SetRenderState(D3DRS_ZWRITEENABLE, 1);
+    pipe->SetRenderState(D3DRS_ZENABLE, 1);
+    pipe->SetRenderState(D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
+    pipe->SetRenderState(D3DRS_ZWRITEENABLE, 1);
     // 0x300 is the flag word (rendcomp LAB_06c32a80).
-    DALib::g_Renderer->RenderInstance(ViewCamera, Instance, 1.0f, 0x300, nullptr, nullptr);
+    DALib::g_Renderer->RenderInstance(viewCamera, m_Instance, 1.0f, 0x300, nullptr, nullptr);
     Win3DDisable(0xb71);
-    Pipe->SetRenderState(D3DRS_ZENABLE, 0);
-    Pipe->SetRenderState(D3DRS_ZFUNC, D3DCMP_ALWAYS);
-    Pipe->SetRenderState(D3DRS_ZWRITEENABLE, 0);
+    pipe->SetRenderState(D3DRS_ZENABLE, 0);
+    pipe->SetRenderState(D3DRS_ZFUNC, D3DCMP_ALWAYS);
+    pipe->SetRenderState(D3DRS_ZWRITEENABLE, 0);
     Win3DDisable(0xb71);
 
     // The Win3D camera and the saved viewport back, white ambient.
     Win3DApplyCamera(AsCamera(Win3DGetCamera()));
-    Win3DSetViewportRect(SavedViewport[0], SavedViewport[1], SavedViewport[2],
-                         SavedViewport[3], kShipViewControlCpp, 0x1fc);
-    unsigned char const White[3] = {0xff, 0xff, 0xff};
+    Win3DSetViewportRect(savedViewport[0], savedViewport[1], savedViewport[2],
+                         savedViewport[3], g_ShipViewControlCpp, 0x1fc);
+    unsigned char const white[3] = {0xff, 0xff, 0xff};
     EngineLightClearRegisteredList();
-    EngineLightSetAmbientRgbBytes(White);
+    EngineLightSetAmbientRGBBytes(white);
 }
 
-void ShipViewControl::SetPosition(Vector const* NewPosition)
+void CShipViewControl::SetPosition(Vector const* newPosition)
 {
     // LAB_004b5020: Win3D's, not WinControl's.
-    Win3D::SetPosition(NewPosition);
+    CWin3D::SetPosition(newPosition);
 }
 
-bool ShipViewControl::IsPositionInViewport(unsigned A)
+bool CShipViewControl::IsPositionInViewport(unsigned a)
 {
     // LAB_005846b0 (RET 4): A is a position; true when its view box lies strictly inside the
     // Win3D camera's viewport (DAT_0067dca4..DAT_0067dcb0).
-    ComputeScreenRect(reinterpret_cast<float const*>((uintptr_t)A), false);
-    FSpaceCamera const* const WinCamera = Win3DGetCamera();
-    int const Width = WinCamera->Viewport[2] - WinCamera->Viewport[0] + 1;
-    int const Height = WinCamera->Viewport[3] - WinCamera->Viewport[1] + 1;
-    return ScreenRect[0] > 0 && ScreenRect[2] < Width && ScreenRect[1] > 0 &&
-           ScreenRect[3] < Height;
+    ComputeScreenRect(reinterpret_cast<float const*>((uintptr_t)a), false);
+    CSpaceCamera const* const winCamera = Win3DGetCamera();
+    int const width = winCamera->m_Viewport[2] - winCamera->m_Viewport[0] + 1;
+    int const height = winCamera->m_Viewport[3] - winCamera->m_Viewport[1] + 1;
+    return m_ScreenRect[0] > 0 && m_ScreenRect[2] < width && m_ScreenRect[1] > 0 &&
+           m_ScreenRect[3] < height;
 }
 
-void ShipViewControl::Update()
+void CShipViewControl::Update()
 {
     // LAB_00584740 -- no base Update call.
-    if (ShipHolder.HasInstance())
+    if (m_ShipHolder.HasInstance())
     {
         // Rotate while any rot_speed component squared is non-zero; NaN rotates.
-        double const Square0 = (double)RotSpeed.x * RotSpeed.x;
-        double const Square1 = (double)RotSpeed.y * RotSpeed.y;
-        double const Square2 = (double)RotSpeed.z * RotSpeed.z;
-        if (Square0 != 0.0 || Square1 != 0.0 || Square2 != 0.0)
+        double const square0 = (double)m_RotSpeed.x * m_RotSpeed.x;
+        double const square1 = (double)m_RotSpeed.y * m_RotSpeed.y;
+        double const square2 = (double)m_RotSpeed.z * m_RotSpeed.z;
+        if (square0 != 0.0 || square1 != 0.0 || square2 != 0.0)
         {
-            double const Dt = GetClientFrameTimeCapped();
-            float const Step0 = (float)(Dt * RotSpeed.x);
-            float const Step1 = (float)(Dt * RotSpeed.y);
-            float const Step2 = (float)(Dt * RotSpeed.z);
-            RotAccum.x = Step0 + RotAccum.x;
-            RotAccum.y = Step1 + RotAccum.y;
-            RotAccum.z = Step2 + RotAccum.z;
+            double const dt = GetClientFrameTimeCapped();
+            float const step0 = (float)(dt * m_RotSpeed.x);
+            float const step1 = (float)(dt * m_RotSpeed.y);
+            float const step2 = (float)(dt * m_RotSpeed.z);
+            m_RotAccum.x = step0 + m_RotAccum.x;
+            m_RotAccum.y = step1 + m_RotAccum.y;
+            m_RotAccum.z = step2 + m_RotAccum.z;
 
-            Transform Turned;
-            Matrix* const M = &Turned.Rotation;
-            HudMatrixRotationY(M, (ObjectYpr.x + RotAccum.x) * kDegToRad);
-            HudMatrixRotateRows12(M, (RotAccum.y + ObjectYpr.y) * kDegToRad);
-            HudMatrixRotateRows01(M, (RotAccum.z + ObjectYpr.z) * kDegToRad);
-            DALib::g_Engine->SetInstanceOrientation(ShipHolder.EngineInstance, M);
-            ShipHolder.Update();
+            Transform turned;
+            Matrix* const m = &turned.rotation;
+            HUDMatrixRotationY(m, (m_ObjectYpr.x + m_RotAccum.x) * DEG_TO_RAD);
+            HUDMatrixRotateRows12(m, (m_RotAccum.y + m_ObjectYpr.y) * DEG_TO_RAD);
+            HUDMatrixRotateRows01(m, (m_RotAccum.z + m_ObjectYpr.z) * DEG_TO_RAD);
+            DALib::g_Engine->SetInstanceOrientation(m_ShipHolder.m_EngineInstance, m);
+            m_ShipHolder.Update();
 
             // With no equipment shown, re-centre the hull on its longest axis.
-            Vector Axis;
-            Axis = {0.0f, 0.0f, 0.0f};
-            if (ShipHolder.EngineInstance == -1 || Visuals != nullptr)
+            Vector axis;
+            axis = {0.0f, 0.0f, 0.0f};
+            if (m_ShipHolder.m_EngineInstance == -1 || m_Visuals != nullptr)
             {
-                ComputeScreenRect(&Position.x, true);
+                ComputeScreenRect(&position.x, true);
                 return;
             }
-            const ArchetypeIndex Arch = DALib::g_Engine->GetInstanceArchetype(ShipHolder.EngineInstance);
-            if (Arch == -1)
+            const ArchetypeIndex arch = DALib::g_Engine->GetInstanceArchetype(m_ShipHolder.m_EngineInstance);
+            if (arch == -1)
             {
-                ComputeScreenRect(&Position.x, true);
+                ComputeScreenRect(&position.x, true);
                 return;
             }
-            float Box[6];
-            Box[0] = 0.0f;
-            Box[1] = 0.0f;
-            Box[2] = 0.0f;
-            Box[3] = 0.0f;
-            Box[4] = 0.0f;
-            Box[5] = 0.0f;
-            DALib::g_Renderer->GetBounds(Arch, 1.0f, Box);
-            DALib::g_Engine->ReleaseHandle(Arch);
+            float box[6];
+            box[0] = 0.0f;
+            box[1] = 0.0f;
+            box[2] = 0.0f;
+            box[3] = 0.0f;
+            box[4] = 0.0f;
+            box[5] = 0.0f;
+            DALib::g_Renderer->GetBounds(arch, 1.0f, box);
+            DALib::g_Engine->ReleaseHandle(arch);
 
             // The axis whose extent dominates, when the other two together are less than half
             // of the total. The sums are grouped as retail's.
-            float const Dx = Box[0] - Box[1];
-            float const Dy = Box[2] - Box[3];
-            float const Dz = Box[4] - Box[5];
-            if (Dx > Dy && Dx > Dz && (Dz + Dy) / (Dx + (Dz + Dy)) < 0.5f)
+            float const dx = box[0] - box[1];
+            float const dy = box[2] - box[3];
+            float const dz = box[4] - box[5];
+            if (dx > dy && dx > dz && (dz + dy) / (dx + (dz + dy)) < 0.5f)
             {
-                Axis.x = 1.0f;
+                axis.x = 1.0f;
             }
-            else if (Dy > Dx && Dy > Dz && (Dz + Dx) / ((Dz + Dy) + Dx) < 0.5f)
+            else if (dy > dx && dy > dz && (dz + dx) / ((dz + dy) + dx) < 0.5f)
             {
-                Axis.y = 1.0f;
+                axis.y = 1.0f;
             }
-            else if (Dz > Dx && Dz > Dy && (Dy + Dx) / ((Dz + Dy) + Dx) < 0.5f)
+            else if (dz > dx && dz > dy && (dy + dx) / ((dz + dy) + dx) < 0.5f)
             {
-                Axis.z = 1.0f;
+                axis.z = 1.0f;
             }
             else
             {
-                ComputeScreenRect(&Position.x, true);
+                ComputeScreenRect(&position.x, true);
                 return;
             }
 
             // The framed instance's sphere; the point Radius along the axis through
             // {turned, centre}; the ship moved by half its offset from the centre.
-            float Radius;
-            Vector Centre;
-            DALib::g_Engine->GetInstanceExtent(Instance, 0, &Radius, &Centre);
-            Turned.Translation = Centre;
-            Vector Along;
-            Along.x = Radius * Axis.x;
-            Along.y = Axis.y * Radius;
-            Along.z = Axis.z * Radius;
-            Vector Tip;
-            GetShipViewMath()->TransformXform(Tip, Turned, Along);
-            Transform Moved;
-            Moved.Rotation = Turned.Rotation;
-            Moved.Translation.x = (Tip.x - Centre.x) * 0.5f;
-            Moved.Translation.y = (Tip.y - Centre.y) * 0.5f;
-            Moved.Translation.z = (Tip.z - Centre.z) * 0.5f;
-            DALib::g_Engine->SetInstanceMatrix(ShipHolder.EngineInstance, &Moved);
-            DALib::g_Engine->UpdateInstance(ShipHolder.EngineInstance, 0, nullptr);
+            float radius;
+            Vector centre;
+            DALib::g_Engine->GetInstanceExtent(m_Instance, 0, &radius, &centre);
+            turned.translation = centre;
+            Vector along;
+            along.x = radius * axis.x;
+            along.y = axis.y * radius;
+            along.z = axis.z * radius;
+            Vector tip;
+            GetShipViewMath()->TransformXform(tip, turned, along);
+            Transform moved;
+            moved.rotation = turned.rotation;
+            moved.translation.x = (tip.x - centre.x) * 0.5f;
+            moved.translation.y = (tip.y - centre.y) * 0.5f;
+            moved.translation.z = (tip.z - centre.z) * 0.5f;
+            DALib::g_Engine->SetInstanceMatrix(m_ShipHolder.m_EngineInstance, &moved);
+            DALib::g_Engine->UpdateInstance(m_ShipHolder.m_EngineInstance, 0, nullptr);
         }
         else
         {
-            DALib::g_Engine->SetInstanceOrientation(ShipHolder.EngineInstance, &ObjectOrientation);
-            ShipHolder.Update();
+            DALib::g_Engine->SetInstanceOrientation(m_ShipHolder.m_EngineInstance, &m_ObjectOrientation);
+            m_ShipHolder.Update();
         }
     }
-    ComputeScreenRect(&Position.x, true);
+    ComputeScreenRect(&position.x, true);
 }
 
-bool ShipViewControl::HitTest(Vector const* Ray)
+bool CShipViewControl::HitTest(Vector const* ray)
 {
     // LAB_00584bd0 (RET 4): the ray's point at 1000 projected by the Win3D camera, strictly
     // inside the screen rect.
-    Vector World;
-    World.x = Ray->x * 1000.0f; // DAT_005e4d14
-    World.y = Ray->y * 1000.0f;
-    World.z = Ray->z * 1000.0f;
-    float X;
-    float Y;
-    float Z;
-    AsCamera(Win3DGetCamera())->Project(&X, &Y, &Z, &World);
-    return (double)ScreenRect[0] < X && (double)ScreenRect[2] > X &&
-           (double)ScreenRect[1] < Y && (double)ScreenRect[3] > Y;
+    Vector world;
+    world.x = ray->x * 1000.0f; // DAT_005e4d14
+    world.y = ray->y * 1000.0f;
+    world.z = ray->z * 1000.0f;
+    float x;
+    float y;
+    float z;
+    AsCamera(Win3DGetCamera())->Project(&x, &y, &z, &world);
+    return (double)m_ScreenRect[0] < x && (double)m_ScreenRect[2] > x &&
+           (double)m_ScreenRect[1] < y && (double)m_ScreenRect[3] > y;
 }
 
-void ShipViewControl::DragRotate(bool bStart)
+void CShipViewControl::DragRotate(bool start)
 {
     // FUN_00584c80 (RET 4).
-    Vector Ray;
-    Win3DGetMouseRay(&Ray);
-    Vector World;
-    World.x = Ray.x * 1000.0f;
-    World.y = Ray.y * 1000.0f;
-    World.z = Ray.z * 1000.0f;
-    float X;
-    float Y;
-    float Z;
-    AsCamera(Win3DGetCamera())->Project(&X, &Y, &Z, &World);
+    Vector ray;
+    Win3DGetMouseRay(&ray);
+    Vector world;
+    world.x = ray.x * 1000.0f;
+    world.y = ray.y * 1000.0f;
+    world.z = ray.z * 1000.0f;
+    float x;
+    float y;
+    float z;
+    AsCamera(Win3DGetCamera())->Project(&x, &y, &z, &world);
 
     // Strictly inside the rect; left / top are rounded to float first.
-    float const Left = (float)ScreenRect[0];
-    if (!(X > Left))
+    float const left = (float)m_ScreenRect[0];
+    if (!(x > left))
         return;
-    if (!((double)ScreenRect[2] > X))
+    if (!((double)m_ScreenRect[2] > x))
         return;
-    float const Top = (float)ScreenRect[1];
-    if (!(Y > Top))
+    float const top = (float)m_ScreenRect[1];
+    if (!(y > top))
         return;
-    if (!((double)ScreenRect[3] > Y))
+    if (!((double)m_ScreenRect[3] > y))
         return;
 
-    float const HalfWidth = (float)(ScreenRect[2] - ScreenRect[0]) * 0.5f;
-    float const HalfHeight = (float)(ScreenRect[3] - ScreenRect[1]) * 0.5f;
-    Vector Angles;
-    Angles.x = 180.0f - (Left + HalfWidth - X) / fabsf(HalfWidth) * 90.0f;
-    Angles.y = -90.0f - (Top + HalfHeight - Y) / fabsf(HalfHeight) * 90.0f;
-    Angles.z = 0.0f;
-    if (bStart)
+    float const halfWidth = (float)(m_ScreenRect[2] - m_ScreenRect[0]) * 0.5f;
+    float const halfHeight = (float)(m_ScreenRect[3] - m_ScreenRect[1]) * 0.5f;
+    Vector angles;
+    angles.x = 180.0f - (left + halfWidth - x) / fabsf(halfWidth) * 90.0f;
+    angles.y = -90.0f - (top + halfHeight - y) / fabsf(halfHeight) * 90.0f;
+    angles.z = 0.0f;
+    if (start)
     {
-        DragLast = Angles;
+        m_DragLast = angles;
         return;
     }
 
     // Yaw is mirrored while the pitch is past +-180.
-    float Delta0 = Angles.x - DragLast.x;
-    float const Delta1 = Angles.y - DragLast.y;
-    float const Delta2 = -DragLast.z;
-    if (DragYpr.y > 180.0f || DragYpr.y < -180.0f)
-        Delta0 = -Delta0;
-    DragYpr.x = Delta0 + DragYpr.x;
-    DragYpr.y = Delta1 + DragYpr.y;
-    DragYpr.z = Delta2 + DragYpr.z;
-    DragLast = Angles;
+    float delta0 = angles.x - m_DragLast.x;
+    float const delta1 = angles.y - m_DragLast.y;
+    float const delta2 = -m_DragLast.z;
+    if (m_DragYpr.y > 180.0f || m_DragYpr.y < -180.0f)
+        delta0 = -delta0;
+    m_DragYpr.x = delta0 + m_DragYpr.x;
+    m_DragYpr.y = delta1 + m_DragYpr.y;
+    m_DragYpr.z = delta2 + m_DragYpr.z;
+    m_DragLast = angles;
 
     // Yaw and pitch wrapped into [-360, 360] (DAT_005e4d20 / DAT_005e4d18 doubles, DAT_005ca23c
     // step).
-    if (DragYpr.x < -360.0)
+    if (m_DragYpr.x < -360.0)
     {
-        float Value = DragYpr.x;
+        float value = m_DragYpr.x;
         do
-            Value += 360.0f;
-        while (Value < -360.0);
-        DragYpr.x = Value;
+            value += 360.0f;
+        while (value < -360.0);
+        m_DragYpr.x = value;
     }
-    if (DragYpr.y < -360.0)
+    if (m_DragYpr.y < -360.0)
     {
-        float Value = DragYpr.y;
+        float value = m_DragYpr.y;
         do
-            Value += 360.0f;
-        while (Value < -360.0);
-        DragYpr.y = Value;
+            value += 360.0f;
+        while (value < -360.0);
+        m_DragYpr.y = value;
     }
-    if (DragYpr.x > 360.0)
+    if (m_DragYpr.x > 360.0)
     {
-        float Value = DragYpr.x;
+        float value = m_DragYpr.x;
         do
-            Value -= 360.0f;
-        while (Value > 360.0);
-        DragYpr.x = Value;
+            value -= 360.0f;
+        while (value > 360.0);
+        m_DragYpr.x = value;
     }
-    if (DragYpr.y > 360.0)
+    if (m_DragYpr.y > 360.0)
     {
-        float Value = DragYpr.y;
+        float value = m_DragYpr.y;
         do
-            Value -= 360.0f;
-        while (Value > 360.0);
-        DragYpr.y = Value;
+            value -= 360.0f;
+        while (value > 360.0);
+        m_DragYpr.y = value;
     }
 
-    ObjectYpr = DragYpr;
-    BuildYprOrientation(&ObjectOrientation, &ObjectYpr);
+    m_ObjectYpr = m_DragYpr;
+    BuildYprOrientation(&m_ObjectOrientation, &m_ObjectYpr);
 }
 
-void ShipViewControl::SetDragYpr(Vector const* Ypr)
+void CShipViewControl::SetDragYpr(Vector const* ypr)
 {
     // FUN_00585070 (RET 4).
-    DragYpr = *Ypr;
+    m_DragYpr = *ypr;
 }
 
-void ShipViewControl::LoadEquipment(EquipDescList const* List)
+void CShipViewControl::LoadEquipment(EquipDescList const* list)
 {
     // FUN_005850f0 (RET 4).
-    if (Visuals != nullptr)
+    if (m_Visuals != nullptr)
     {
-        Visuals->Clear();
-        delete Visuals;
-        Visuals = nullptr;
+        m_Visuals->Clear();
+        delete m_Visuals;
+        m_Visuals = nullptr;
     }
-    if (List == nullptr)
+    if (list == nullptr)
         return;
 
-    Equipment.Items.clear();
-    Equipment.Items = List->Items;
+    m_Equipment.m_Items.clear();
+    m_Equipment.m_Items = list->m_Items;
 
     // operator new(0x2c).
-    Visuals = new FEquipVisualSet();
-    Visuals->Populate(Instance);
+    m_Visuals = new EquipVisualSet();
+    m_Visuals->Populate(m_Instance);
 
     // Drop internal items and items on a hardpoint the summary lacks.
-    HardpointSummary* const Summary = Visuals->Summary;
-    std::list<EquipDesc>::iterator It = Equipment.Items.begin();
-    while (It != Equipment.Items.end())
+    CHardpointSummary* const summary = m_Visuals->m_Summary;
+    std::list<EquipDesc>::iterator it = m_Equipment.m_Items.begin();
+    while (it != m_Equipment.m_Items.end())
     {
-        EquipDesc const& Desc = *It;
-        if (Desc.is_internal() || Summary->find_name(Desc.Hardpoint) == -1)
+        EquipDesc const& desc = *it;
+        if (desc.IsInternal() || summary->FindName(desc.m_Hardpoint) == -1)
         {
-            It = Equipment.Items.erase(It);
+            it = m_Equipment.m_Items.erase(it);
             continue;
         }
-        ++It;
+        ++it;
     }
-    Visuals->AttachAll(&Equipment);
+    m_Visuals->AttachAll(&m_Equipment);
 
     // One mountpoint marker per hardpoint.
-    for (size_t HolderIndex = 0; HolderIndex < MountHolders.size(); ++HolderIndex)
-        DeleteMountHolder(MountHolders[HolderIndex]);
-    MountHolders.clear();
-    int const Count = Visuals->Count;
-    if (MountHolders.capacity() < (size_t)(Count < 0 ? 0 : Count))
-        MountHolders.reserve((size_t)(Count < 0 ? 0 : Count));
-    for (int Remaining = Count; Remaining > 0; --Remaining)
+    for (size_t holderIndex = 0; holderIndex < m_MountHolders.size(); ++holderIndex)
+        DeleteMountHolder(m_MountHolders[holderIndex]);
+    m_MountHolders.clear();
+    int const count = m_Visuals->m_Count;
+    if (m_MountHolders.capacity() < (size_t)(count < 0 ? 0 : count))
+        m_MountHolders.reserve((size_t)(count < 0 ? 0 : count));
+    for (int remaining = count; remaining > 0; --remaining)
     {
         // operator new(0x28).
-        FClientMeshHolder* const Holder = new FClientMeshHolder();
-        ClientMeshHolderConstruct(Holder);
-        Holder->LoadFromPath("Interface\\NeuroNet\\Inventory\\mountpoint.3db", 0,
+        CClientMeshHolder* const holder = new CClientMeshHolder();
+        ClientMeshHolderConstruct(holder);
+        holder->LoadFromPath("Interface\\NeuroNet\\Inventory\\mountpoint.3db", 0,
                              true);
-        MountHolders.push_back(Holder);
+        m_MountHolders.push_back(holder);
     }
 }
 
-void ShipViewControl::SetInstance(long NewInstance, bool bFixedDistance)
+void CShipViewControl::SetInstance(long newInstance, bool fixedDistance)
 {
     // FUN_00585380 (RET 8).
-    if (NewInstance == -1)
+    if (newInstance == -1)
     {
-        Instance = -1;
-        if (ShipHolder.HasInstance())
-            ShipHolder.ReleaseWithAnim();
+        m_Instance = -1;
+        if (m_ShipHolder.HasInstance())
+            m_ShipHolder.ReleaseWithAnim();
         return;
     }
-    Instance = NewInstance;
-    const InstanceIndex Handle = NewInstance;
+    m_Instance = newInstance;
+    const InstanceIndex handle = newInstance;
 
     // The instance's sphere centre into world space and back into its own transform's frame.
-    Transform Xform;
-    Xform = *DALib::g_Engine->GetInstanceTransform(Handle);
-    float Radius = 0.0f;
-    Vector Centre;
-    DALib::g_Engine->GetInstanceExtent(Handle, 0, &Radius, &Centre);
+    Transform xform;
+    xform = *DALib::g_Engine->GetInstanceTransform(handle);
+    float radius = 0.0f;
+    Vector centre;
+    DALib::g_Engine->GetInstanceExtent(handle, 0, &radius, &centre);
     // The transform is fetched again, and the point goes through HUD_Target_Base's math engine
     // (DAT_00674b1c), not this file's.
-    Vector World;
-    HudTransformPoint(
-        DALib::g_Engine->GetInstanceTransform(Handle), &World,
-        &Centre);
-    Vector Local;
-    HudInverseTransformPoint(&Xform, &Local, &World);
+    Vector world;
+    HUDTransformPoint(
+        DALib::g_Engine->GetInstanceTransform(handle), &world,
+        &centre);
+    Vector local;
+    HUDInverseTransformPoint(&xform, &local, &world);
 
     // The root sphere as a box (retail recomputes Local between the two halves), then every
     // child folded in.
-    FHudInstanceBounds Bounds;
-    Bounds.Min.x = Local.x - Radius;
-    Bounds.Min.y = Local.y - Radius;
-    Bounds.Min.z = Local.z - Radius;
-    HudInverseTransformPoint(&Xform, &Local, &World);
-    Bounds.Max.x = Local.x + Radius;
-    Bounds.Max.y = Local.y + Radius;
-    Bounds.Max.z = Local.z + Radius;
-    Bounds.ExpandChildren(Handle, &Xform, true);
+    HUDInstanceBounds bounds;
+    bounds.m_Min.x = local.x - radius;
+    bounds.m_Min.y = local.y - radius;
+    bounds.m_Min.z = local.z - radius;
+    HUDInverseTransformPoint(&xform, &local, &world);
+    bounds.m_Max.x = local.x + radius;
+    bounds.m_Max.y = local.y + radius;
+    bounds.m_Max.z = local.z + radius;
+    bounds.ExpandChildren(handle, &xform, true);
 
     // The centre, then half the wider of x and z (the half-diagonal is computed and discarded,
     // as retail).
-    Center.x = (Bounds.Max.x + Bounds.Min.x) * 0.5f;
-    Center.y = (Bounds.Max.y + Bounds.Min.y) * 0.5f;
-    Center.z = (Bounds.Max.z + Bounds.Min.z) * 0.5f;
-    float const HalfX = Bounds.Max.x - Center.x;
-    float const HalfY = Bounds.Max.y - Center.y;
-    float const HalfZ = Bounds.Max.z - Center.z;
-    Distance = sqrtf(HalfX * HalfX + HalfY * HalfY + HalfZ * HalfZ);
-    float const SpanX = Bounds.Max.x - Bounds.Min.x;
-    float const SpanZ = Bounds.Max.z - Bounds.Min.z;
-    Distance = (float)((double)(SpanX > SpanZ ? SpanX : SpanZ) * 0.5);
+    m_Center.x = (bounds.m_Max.x + bounds.m_Min.x) * 0.5f;
+    m_Center.y = (bounds.m_Max.y + bounds.m_Min.y) * 0.5f;
+    m_Center.z = (bounds.m_Max.z + bounds.m_Min.z) * 0.5f;
+    float const halfX = bounds.m_Max.x - m_Center.x;
+    float const halfY = bounds.m_Max.y - m_Center.y;
+    float const halfZ = bounds.m_Max.z - m_Center.z;
+    m_Distance = sqrtf(halfX * halfX + halfY * halfY + halfZ * halfZ);
+    float const spanX = bounds.m_Max.x - bounds.m_Min.x;
+    float const spanZ = bounds.m_Max.z - bounds.m_Min.z;
+    m_Distance = (float)((double)(spanX > spanZ ? spanX : spanZ) * 0.5);
 
     // Plus the length of the extent centre; 14 when fixed.
-    float ExtentRadius = Distance;
-    Vector ExtentCentre;
-    DALib::g_Engine->GetInstanceExtent(Instance, 0, &ExtentRadius, &ExtentCentre);
-    Distance = sqrtf(ExtentCentre.y * ExtentCentre.y + ExtentCentre.z * ExtentCentre.z +
-                     ExtentCentre.x * ExtentCentre.x) +
-               Distance;
-    if (bFixedDistance)
-        Distance = 14.0f;
+    float extentRadius = m_Distance;
+    Vector extentCentre;
+    DALib::g_Engine->GetInstanceExtent(m_Instance, 0, &extentRadius, &extentCentre);
+    m_Distance = sqrtf(extentCentre.y * extentCentre.y + extentCentre.z * extentCentre.z +
+                     extentCentre.x * extentCentre.x) +
+               m_Distance;
+    if (fixedDistance)
+        m_Distance = 14.0f;
 
     PlaceCamera(1);
-    ScreenRect[3] = 0;
-    ScreenRect[2] = 0;
-    ScreenRect[1] = 0;
-    ScreenRect[0] = 0;
+    m_ScreenRect[3] = 0;
+    m_ScreenRect[2] = 0;
+    m_ScreenRect[1] = 0;
+    m_ScreenRect[0] = 0;
 }
 
-void ShipViewControl::PlaceCamera(int PlaceMode)
+void CShipViewControl::PlaceCamera(int placeMode)
 {
     // FUN_00585630 (RET 4).
-    if (Instance == -1)
+    if (m_Instance == -1)
         return;
 
     // The distance that fits the framed radius into the FOV: cot(fov * pi / 180) * radius, at
     // least 2; twice the radius below 1.
-    double const Cot = 1.0 / tan((double)FovY * (double)3.14159265f *
+    double const cot = 1.0 / tan((double)m_FovY * (double)3.14159265f *
                                  (1.0 / 180.0));
-    float Reach;
-    if (Distance < 1.0f)
+    float reach;
+    if (m_Distance < 1.0f)
     {
-        Reach = Distance + Distance;
+        reach = m_Distance + m_Distance;
     }
     else
     {
-        double const Scaled = Cot * Distance;
-        Reach = (Scaled < 2.0) ? 2.0f : (float)Scaled;
+        double const scaled = cot * m_Distance;
+        reach = (scaled < 2.0) ? 2.0f : (float)scaled;
     }
 
-    Transform Eye;
-    Vector Focus;
-    if (PlaceMode == 1)
+    Transform eye;
+    Vector focus;
+    if (placeMode == 1)
     {
         // The instance transform turned -pi/2 about its x axis, the focus through the untouched
         // engine transform.
-        Eye = *DALib::g_Engine->GetInstanceTransform(Instance);
-        double const Cos = cos(-1.5707963705062866); // DAT_005d8ec0, a float's pi/2 as double
-        double const Sin = sin(-1.5707963705062866);
-        for (int Row = 0; Row < 3; ++Row)
+        eye = *DALib::g_Engine->GetInstanceTransform(m_Instance);
+        double const cosValue = cos(-1.5707963705062866); // DAT_005d8ec0, a float's pi/2 as double
+        double const sinValue = sin(-1.5707963705062866);
+        for (int row = 0; row < 3; ++row)
         {
-            double const M1 = Eye.Rotation.E[Row][1];
-            double const M2 = Eye.Rotation.E[Row][2];
-            Eye.Rotation.E[Row][1] = (float)(Sin * M2 + M1 * Cos);
-            Eye.Rotation.E[Row][2] = (float)(Cos * M2 - M1 * Sin);
+            double const m1 = eye.rotation.e[row][1];
+            double const m2 = eye.rotation.e[row][2];
+            eye.rotation.e[row][1] = (float)(sinValue * m2 + m1 * cosValue);
+            eye.rotation.e[row][2] = (float)(cosValue * m2 - m1 * sinValue);
         }
-        Vector CenterVec;
-        CenterVec = Center;
+        Vector centerVec;
+        centerVec = m_Center;
         GetShipViewMath()->TransformXform(
-            Focus,
-            *DALib::g_Engine->GetInstanceTransform(Instance),
-            CenterVec);
+            focus,
+            *DALib::g_Engine->GetInstanceTransform(m_Instance),
+            centerVec);
     }
-    else if (PlaceMode == 0)
+    else if (placeMode == 0)
     {
-        Eye = *DALib::g_Engine->GetInstanceTransform(Instance);
-        Vector CenterVec;
-        CenterVec = Center;
-        GetShipViewMath()->TransformXform(Focus, Eye, CenterVec);
+        eye = *DALib::g_Engine->GetInstanceTransform(m_Instance);
+        Vector centerVec;
+        centerVec = m_Center;
+        GetShipViewMath()->TransformXform(focus, eye, centerVec);
     }
     else
     {
@@ -963,582 +963,582 @@ void ShipViewControl::PlaceCamera(int PlaceMode)
     }
 
     // Eye = focus + Reach * column 2.
-    float const BackX = Eye.Rotation.E[0][2] * Reach;
-    float const BackY = Eye.Rotation.E[1][2] * Reach;
-    float const BackZ = Eye.Rotation.E[2][2] * Reach;
-    Eye.Translation.x = Focus.x + BackX;
-    Eye.Translation.y = Focus.y + BackY;
-    Eye.Translation.z = Focus.z + BackZ;
-    Camera.bViewDirty = 1;                         // +0x3bc
-    Camera.World = Eye.Rotation;                    // +0x38c
-    Camera.WorldPos = Eye.Translation;              // +0x3b0
+    float const backX = eye.rotation.e[0][2] * reach;
+    float const backY = eye.rotation.e[1][2] * reach;
+    float const backZ = eye.rotation.e[2][2] * reach;
+    eye.translation.x = focus.x + backX;
+    eye.translation.y = focus.y + backY;
+    eye.translation.z = focus.z + backZ;
+    m_Camera.m_ViewDirty = 1;                         // +0x3bc
+    m_Camera.world = eye.rotation;                    // +0x38c
+    m_Camera.worldPos = eye.translation;              // +0x3b0
 }
 
-bool ShipViewControl::LoadMesh(char const* Path, char const* MaterialPath, bool bFixedDistance,
-                               bool bDpConnect)
+bool CShipViewControl::LoadMesh(char const* path, char const* materialPath, bool fixedDistance,
+                               bool dpConnect)
 {
     // FUN_00585890 (RET 0x10).
-    if (Path == nullptr || Path[0] == '\0')
-        return Instance != -1;
+    if (path == nullptr || path[0] == '\0')
+        return m_Instance != -1;
 
-    ShipHolder.ReleaseWithAnim();
-    ShipHolder.LoadFromPath(Path, MaterialPath, false);
+    m_ShipHolder.ReleaseWithAnim();
+    m_ShipHolder.LoadFromPath(path, materialPath, false);
     // The player ship's damaged parts.
-    if (bDpConnect)
-        GfShipApplyCollisionDamage(ShipHolder.EngineInstance);
-    SetInstance(ShipHolder.EngineInstance, bFixedDistance);
+    if (dpConnect)
+        GFShipApplyCollisionDamage(m_ShipHolder.m_EngineInstance);
+    SetInstance(m_ShipHolder.m_EngineInstance, fixedDistance);
 
     // Move the ship so that its sphere centre sits at the origin of the framed transform.
-    float Radius;
-    Vector ExtentCentre;
-    DALib::g_Engine->GetInstanceExtent(Instance, 0, &Radius, &ExtentCentre);
-    Transform Framed;
-    Framed = *DALib::g_Engine->GetInstanceTransform(Instance);
-    Vector Delta;
-    Delta.x = ExtentCentre.x - Framed.Translation.x;
-    Delta.y = ExtentCentre.y - Framed.Translation.y;
-    Delta.z = ExtentCentre.z - Framed.Translation.z;
-    Vector Local;
-    GetShipViewMath()->TransposeTransform(Local, Framed.Rotation, Delta);
-    Transform Placed;
-    SetIdentity9(&Placed.Rotation);
-    Placed.Translation = Local;
-    DALib::g_Engine->SetInstanceMatrix(ShipHolder.EngineInstance, &Placed);
-    DALib::g_Engine->UpdateInstance(ShipHolder.EngineInstance, 0, nullptr);
-    return Instance != -1;
+    float radius;
+    Vector extentCentre;
+    DALib::g_Engine->GetInstanceExtent(m_Instance, 0, &radius, &extentCentre);
+    Transform framed;
+    framed = *DALib::g_Engine->GetInstanceTransform(m_Instance);
+    Vector delta;
+    delta.x = extentCentre.x - framed.translation.x;
+    delta.y = extentCentre.y - framed.translation.y;
+    delta.z = extentCentre.z - framed.translation.z;
+    Vector local;
+    GetShipViewMath()->TransposeTransform(local, framed.rotation, delta);
+    Transform placed;
+    SetIdentity9(&placed.rotation);
+    placed.translation = local;
+    DALib::g_Engine->SetInstanceMatrix(m_ShipHolder.m_EngineInstance, &placed);
+    DALib::g_Engine->UpdateInstance(m_ShipHolder.m_EngineInstance, 0, nullptr);
+    return m_Instance != -1;
 }
 
-bool ShipViewControl::LoadShip(ID_String const* NewShipId, bool bFixedDistance, bool bDpConnect)
+bool CShipViewControl::LoadShip(IDString const* newShipID, bool fixedDistance, bool dpConnect)
 {
     // FUN_00585a90 (RET 0xc).
     LoadEquipment(nullptr);
-    ShipId.Id = NewShipId->Id;
-    Archetype::Ship* const Ship = Archetype::GetShip(ShipId.Id);
+    m_ShipID.m_ID = newShipID->m_ID;
+    Archetype::CShipArchetype* const ship = Archetype::GetShip(m_ShipID.m_ID);
 
     // The ship's material libraries stay referenced while the mesh loads.
-    Archetype::FCliMaterialEntry* Entries[4];
-    int const EntryCount = Archetype::ResolveMaterialEntryList(
-        Archetype::CliObjMaterialPaths(Ship->Companion), Entries, 4);
-    LoadMesh(Ship->DaArchetype.Value, 0, bFixedDistance, bDpConnect);
-    for (int Index = 0; Index < EntryCount; ++Index)
-        Archetype::ReleaseMaterialEntrySlot(&Entries[Index]);
+    Archetype::CliMaterialEntry* entries[4];
+    int const entryCount = Archetype::ResolveMaterialEntryList(
+        Archetype::CliObjMaterialPaths(ship->m_Companion), entries, 4);
+    LoadMesh(ship->m_DAArchetype.m_Value, 0, fixedDistance, dpConnect);
+    for (int index = 0; index < entryCount; ++index)
+        Archetype::ReleaseMaterialEntrySlot(&entries[index]);
     return true;
 }
 
-void ShipViewControl::SelectInstance(long NewSelection, bool bFlag, int Unused)
+void CShipViewControl::SelectInstance(long newSelection, bool flag, int unused)
 {
     // FUN_00585bd0 (RET 0xc); the third argument's slot only serves as scratch.
-    (void)Unused;
-    if (NewSelection == -1)
+    (void)unused;
+    if (newSelection == -1)
         return;
-    ViewFlags = (unsigned char)((ViewFlags & ~0x10) | (bFlag ? 0x10 : 0));
-    SelInstance = NewSelection;
-    float Radius;
-    Vector Centre;
-    DALib::g_Engine->GetInstanceExtent(NewSelection, 0, &Radius, &Centre);
-    SelRadius = Radius;
-    SelExtent = Radius;
-    const ArchetypeIndex Arch = DALib::g_Engine->GetInstanceArchetype(NewSelection);
-    if (Arch == -1)
+    m_ViewFlags = (unsigned char)((m_ViewFlags & ~0x10) | (flag ? 0x10 : 0));
+    m_SelInstance = newSelection;
+    float radius;
+    Vector centre;
+    DALib::g_Engine->GetInstanceExtent(newSelection, 0, &radius, &centre);
+    m_SelRadius = radius;
+    m_SelExtent = radius;
+    const ArchetypeIndex arch = DALib::g_Engine->GetInstanceArchetype(newSelection);
+    if (arch == -1)
         return;
-    float Box[6];
-    Box[0] = 0.0f;
-    Box[1] = 0.0f;
-    Box[2] = 0.0f;
-    Box[3] = 0.0f;
-    Box[4] = 0.0f;
-    Box[5] = 0.0f;
-    DALib::g_Renderer->GetBounds(Arch, 1.0f, Box);
+    float box[6];
+    box[0] = 0.0f;
+    box[1] = 0.0f;
+    box[2] = 0.0f;
+    box[3] = 0.0f;
+    box[4] = 0.0f;
+    box[5] = 0.0f;
+    DALib::g_Renderer->GetBounds(arch, 1.0f, box);
     // Unordered gives the x span.
-    float const SpanX = Box[0] - Box[1];
-    SelRadius = (Radius < SpanX) ? Radius : SpanX;
-    DALib::g_Engine->ReleaseHandle(Arch);
+    float const spanX = box[0] - box[1];
+    m_SelRadius = (radius < spanX) ? radius : spanX;
+    DALib::g_Engine->ReleaseHandle(arch);
 }
 
-void ShipViewControl::SelectHpClass(int HpClass, Archetype::Equipment const* Weapon,
-                                    Archetype::Equipment const* Shield, bool bFlag)
+void CShipViewControl::SelectHPClass(int hpClass, Archetype::CEquipmentArchetype const* weapon,
+                                    Archetype::CEquipmentArchetype const* shield, bool flag)
 {
     // FUN_00585cd0 (RET 0x10).
-    SelHpClass = HpClass;
-    SelWeapon = Weapon;
-    SelShield = Shield;
-    ViewFlags = (unsigned char)((ViewFlags & 0xcf) | (bFlag ? 0x20 : 0));
-    SelInstance = -1;
+    m_SelHPClass = hpClass;
+    m_SelWeapon = weapon;
+    m_SelShield = shield;
+    m_ViewFlags = (unsigned char)((m_ViewFlags & 0xcf) | (flag ? 0x20 : 0));
+    m_SelInstance = -1;
 }
 
-void ShipViewControl::SelectEquipDesc(EquipDesc const* Desc, bool bFlag)
+void CShipViewControl::SelectEquipDesc(EquipDesc const* desc, bool flag)
 {
     // FUN_00585d20 (RET 8).
-    Archetype::Equipment const* Weapon = nullptr;
-    Archetype::Equipment const* Shield = nullptr;
-    int const HpClass = ShipViewEquipmentHpClass(Desc->ArchId, &Weapon, &Shield);
-    SelHpClass = HpClass;
-    SelWeapon = Weapon;
-    SelShield = Shield;
-    ViewFlags = (unsigned char)((ViewFlags & 0xcf) | (bFlag ? 0x20 : 0));
-    SelInstance = -1;
+    Archetype::CEquipmentArchetype const* weapon = nullptr;
+    Archetype::CEquipmentArchetype const* shield = nullptr;
+    int const hpClass = ShipViewEquipmentHPClass(desc->m_ArchID, &weapon, &shield);
+    m_SelHPClass = hpClass;
+    m_SelWeapon = weapon;
+    m_SelShield = shield;
+    m_ViewFlags = (unsigned char)((m_ViewFlags & 0xcf) | (flag ? 0x20 : 0));
+    m_SelInstance = -1;
 }
 
-void ShipViewControl::SelectGood(unsigned GoodId, bool bFlag)
+void CShipViewControl::SelectGood(unsigned goodID, bool flag)
 {
     // FUN_00585d90 (RET 8).
-    Archetype::Equipment const* Weapon = nullptr;
-    Archetype::Equipment const* Shield = nullptr;
-    int HpClass = 0;
-    if (GoodId != 0)
+    Archetype::CEquipmentArchetype const* weapon = nullptr;
+    Archetype::CEquipmentArchetype const* shield = nullptr;
+    int hpClass = 0;
+    if (goodID != 0)
     {
-        GoodInfo const* const Good = GoodList::find_by_id(GoodId);
-        if (Good != nullptr)
-            HpClass = ShipViewEquipmentHpClass(Good->ArchId, &Weapon, &Shield);
+        CGoodInfo const* const good = GoodList::FindByID(goodID);
+        if (good != nullptr)
+            hpClass = ShipViewEquipmentHPClass(good->m_ArchID, &weapon, &shield);
     }
-    SelShield = Shield;
-    SelHpClass = HpClass;
-    SelWeapon = Weapon;
-    ViewFlags = (unsigned char)((ViewFlags & 0xcf) | (bFlag ? 0x20 : 0));
-    SelInstance = -1;
+    m_SelShield = shield;
+    m_SelHPClass = hpClass;
+    m_SelWeapon = weapon;
+    m_ViewFlags = (unsigned char)((m_ViewFlags & 0xcf) | (flag ? 0x20 : 0));
+    m_SelInstance = -1;
 }
 
-char const* ShipViewControl::GetHardpointOfInstance(long ItemInstance) const
+char const* CShipViewControl::GetHardpointOfInstance(long itemInstance) const
 {
     // FUN_00585e20 (RET 4).
-    if (ItemInstance == -1 || Visuals == nullptr)
+    if (itemInstance == -1 || m_Visuals == nullptr)
         return nullptr;
-    for (int Index = 0; Index < Visuals->Count; ++Index)
+    for (int index = 0; index < m_Visuals->m_Count; ++index)
     {
-        if (Visuals->GetInstance(Index) == ItemInstance && Visuals->Summary != nullptr)
-            return Visuals->Summary->get_name(Index);
+        if (m_Visuals->GetInstance(index) == itemInstance && m_Visuals->m_Summary != nullptr)
+            return m_Visuals->m_Summary->GetName(index);
     }
     return nullptr;
 }
 
-long ShipViewControl::GetInstanceOnHardpoint(char const* Name) const
+long CShipViewControl::GetInstanceOnHardpoint(char const* name) const
 {
     // FUN_00585e80 (RET 4).
-    if (Visuals == nullptr)
+    if (m_Visuals == nullptr)
         return -1;
-    HardpointSummary const* const Summary = Visuals->Summary;
-    if (Summary == nullptr)
+    CHardpointSummary const* const summary = m_Visuals->m_Summary;
+    if (summary == nullptr)
         return -1;
-    for (int Index = 0; Index < Summary->get_count(); ++Index)
+    for (int index = 0; index < summary->GetCount(); ++index)
     {
-        if (_stricmp(Summary->get_name(Index), Name) == 0) // DACOM stricmp
-            return Visuals->GetInstance(Index);
+        if (_stricmp(summary->GetName(index), name) == 0) // DACOM stricmp
+            return m_Visuals->GetInstance(index);
     }
     return -1;
 }
 
-char const* ShipViewControl::FindHardpointForEquipDesc(EquipDesc const* Desc,
-                                                       bool bFirstMatch) const
+char const* CShipViewControl::FindHardpointForEquipDesc(EquipDesc const* desc,
+                                                       bool firstMatch) const
 {
     // FUN_00585ef0 (RET 8).
-    if (Desc == nullptr)
+    if (desc == nullptr)
         return nullptr;
-    return FindHardpointForGood(Arch2Good(Desc->ArchId), bFirstMatch);
+    return FindHardpointForGood(Arch2Good(desc->m_ArchID), firstMatch);
 }
 
-char const* ShipViewControl::FindHardpointForGood(unsigned GoodId, bool bFirstMatch) const
+char const* CShipViewControl::FindHardpointForGood(unsigned goodID, bool firstMatch) const
 {
     // FUN_00585f20 (RET 8).
-    if (Visuals == nullptr || GoodId == 0)
+    if (m_Visuals == nullptr || goodID == 0)
         return nullptr;
 
-    Archetype::Equipment const* Weapon = nullptr;
-    Archetype::Equipment const* Shield = nullptr;
-    GoodInfo const* const Good = GoodList::find_by_id(GoodId);
-    int const HpClass =
-        (Good != nullptr) ? ShipViewEquipmentHpClass(Good->ArchId, &Weapon, &Shield) : 0;
+    Archetype::CEquipmentArchetype const* weapon = nullptr;
+    Archetype::CEquipmentArchetype const* shield = nullptr;
+    CGoodInfo const* const good = GoodList::FindByID(goodID);
+    int const hpClass =
+        (good != nullptr) ? ShipViewEquipmentHPClass(good->m_ArchID, &weapon, &shield) : 0;
 
-    Archetype::Ship const* const Ship = Archetype::GetShipByName(ShipId);
-    HardpointSummary const* const Summary = Visuals->Summary;
-    std::vector<char const*> Names; // the free weapon hardpoints
+    Archetype::CShipArchetype const* const ship = Archetype::GetShipByName(m_ShipID);
+    CHardpointSummary const* const summary = m_Visuals->m_Summary;
+    std::vector<char const*> names; // the free weapon hardpoints
 
-    int const EntryCount = (int)Ship->LegalHps.size();
-    for (int EntryIndex = 0; EntryIndex < EntryCount; ++EntryIndex)
+    int const entryCount = (int)ship->m_LegalHps.size();
+    for (int entryIndex = 0; entryIndex < entryCount; ++entryIndex)
     {
-        Archetype::LegalHpTypes const& Entry = Ship->LegalHps[EntryIndex];
-        int const Type = (int)Entry.Type;
+        Archetype::LegalHPTypes const& entry = ship->m_LegalHps[entryIndex];
+        int const type = (int)entry.type;
 
         // A weapon whose Gun hp types include this entry's type. Retail calls Gun's accessors on
         // whatever class-4 equipment it got (hp types 4, 0xa, 0xd).
-        bool bWeaponMatch = false;
-        if (HpClass == HpTypeGun && Weapon != nullptr)
+        bool weaponMatch = false;
+        if (hpClass == HP_TYPE_GUN && weapon != nullptr)
         {
-            Archetype::Gun const* const Gun = static_cast<Archetype::Gun const*>(Weapon);
-            int const TypeCount = Gun->get_number_of_hp_types();
-            for (int TypeIndex = 0; TypeIndex < TypeCount; ++TypeIndex)
+            Archetype::CGunArchetype const* const gun = static_cast<Archetype::CGunArchetype const*>(weapon);
+            int const typeCount = gun->GetNumberOfHPTypes();
+            for (int typeIndex = 0; typeIndex < typeCount; ++typeIndex)
             {
-                if (Type == (int)Gun->get_hp_type_by_index(TypeIndex))
+                if (type == (int)gun->GetHPTypeByIndex(typeIndex))
                 {
-                    bWeaponMatch = true;
+                    weaponMatch = true;
                     break;
                 }
             }
         }
 
         // The same for a shield generator of class 5..8.
-        bool bShieldMatch = false;
-        if (Shield != nullptr &&
-            (HpClass == HpTypeShieldGenerator || HpClass == HpTypeFighterShieldGenerator ||
-             HpClass == HpTypeEliteShieldGenerator || HpClass == HpTypeFreighterShieldGenerator))
+        bool shieldMatch = false;
+        if (shield != nullptr &&
+            (hpClass == HP_TYPE_SHIELD_GENERATOR || hpClass == HP_TYPE_FIGHTER_SHIELD_GENERATOR ||
+             hpClass == HP_TYPE_ELITE_SHIELD_GENERATOR || hpClass == HP_TYPE_FREIGHTER_SHIELD_GENERATOR))
         {
-            Archetype::ShieldGenerator const* const Generator =
-                static_cast<Archetype::ShieldGenerator const*>(Shield);
-            int const TypeCount = Generator->get_number_of_hp_types();
-            for (int TypeIndex = 0; TypeIndex < TypeCount; ++TypeIndex)
+            Archetype::CShieldGeneratorArchetype const* const generator =
+                static_cast<Archetype::CShieldGeneratorArchetype const*>(shield);
+            int const typeCount = generator->GetNumberOfHPTypes();
+            for (int typeIndex = 0; typeIndex < typeCount; ++typeIndex)
             {
-                if (Type == (int)Generator->get_hp_type_by_index(TypeIndex))
+                if (type == (int)generator->GetHPTypeByIndex(typeIndex))
                 {
-                    bShieldMatch = true;
+                    shieldMatch = true;
                     break;
                 }
             }
         }
 
-        if (Type != HpClass && !bWeaponMatch && !bShieldMatch)
+        if (type != hpClass && !weaponMatch && !shieldMatch)
             continue;
 
         // Every legal hardpoint of the entry the summary knows.
-        int const HardpointCount = (int)Entry.Hardpoints.size();
-        for (int HardpointIndex = 0; HardpointIndex < HardpointCount; ++HardpointIndex)
+        int const hardpointCount = (int)entry.hardpoints.size();
+        for (int hardpointIndex = 0; hardpointIndex < hardpointCount; ++hardpointIndex)
         {
-            char const* const LegalName = Entry.Hardpoints[HardpointIndex].Value;
-            if (Summary == nullptr)
+            char const* const legalName = entry.hardpoints[hardpointIndex].m_Value;
+            if (summary == nullptr)
                 continue;
-            for (int SummaryIndex = 0; SummaryIndex < Summary->get_count(); ++SummaryIndex)
+            for (int summaryIndex = 0; summaryIndex < summary->GetCount(); ++summaryIndex)
             {
-                char const* const HpName = Summary->get_name(SummaryIndex);
-                if (HpName == nullptr || _stricmp(HpName, LegalName) != 0)
+                char const* const hpName = summary->GetName(summaryIndex);
+                if (hpName == nullptr || _stricmp(hpName, legalName) != 0)
                     continue;
-                if (bFirstMatch)
-                    return HpName;
-                if (Visuals->GetInstance(SummaryIndex) != -1)
+                if (firstMatch)
+                    return hpName;
+                if (m_Visuals->GetInstance(summaryIndex) != -1)
                     continue;
-                if (!bWeaponMatch)
-                    return HpName;
-                Names.push_back(HpName);
+                if (!weaponMatch)
+                    return hpName;
+                names.push_back(hpName);
             }
         }
 
         // An exact hp class match ends the search.
-        if (!bWeaponMatch && !bShieldMatch)
+        if (!weaponMatch && !shieldMatch)
             break;
     }
 
-    // One candidate is the answer; among several, the one listed first in HpList.
-    int const NameCount = (int)Names.size();
-    if (NameCount <= 0)
+    // One candidate is the answer; among several, the one listed first in m_HPList.
+    int const nameCount = (int)names.size();
+    if (nameCount <= 0)
         return nullptr;
-    if (NameCount == 1)
-        return Names[0];
-    int Best = 0;
-    int BestRank = 9999;
-    int const ListCount = (int)HpList.size();
-    for (int NameIndex = 0; NameIndex < NameCount; ++NameIndex)
+    if (nameCount == 1)
+        return names[0];
+    int best = 0;
+    int bestRank = 9999;
+    int const listCount = (int)m_HPList.size();
+    for (int nameIndex = 0; nameIndex < nameCount; ++nameIndex)
     {
-        for (int ListIndex = 0; ListIndex < ListCount; ++ListIndex)
+        for (int listIndex = 0; listIndex < listCount; ++listIndex)
         {
-            if (_stricmp(HpList[(size_t)ListIndex].Name.c_str(), Names[NameIndex]) !=
+            if (_stricmp(m_HPList[(size_t)listIndex].name.c_str(), names[nameIndex]) !=
                 0)
                 continue;
-            if (ListIndex < BestRank)
+            if (listIndex < bestRank)
             {
-                BestRank = ListIndex;
-                Best = NameIndex;
+                bestRank = listIndex;
+                best = nameIndex;
             }
             break;
         }
     }
-    return Names[(size_t)Best];
+    return names[(size_t)best];
 }
 
-void ShipViewControl::ComputeScreenRect(float const* Where, bool bSetCamera)
+void CShipViewControl::ComputeScreenRect(float const* where, bool setCamera)
 {
     // FUN_00586310 (RET 8): the corners projected by the Win3D camera and truncated.
-    float const BaseX = AttachPos.x + ViewOffset.x;
-    float const BaseY = AttachPos.y + ViewOffset.y;
-    float const BaseZ = AttachPos.z + ViewOffset.z;
-    float const PointX = BaseX + Where[0];
-    float const PointY = BaseY + Where[1];
-    float const PointZ = BaseZ + Where[2];
-    ICamera* const WinCamera = AsCamera(Win3DGetCamera());
+    float const baseX = m_AttachPos.x + m_ViewOffset.x;
+    float const baseY = m_AttachPos.y + m_ViewOffset.y;
+    float const baseZ = m_AttachPos.z + m_ViewOffset.z;
+    float const pointX = baseX + where[0];
+    float const pointY = baseY + where[1];
+    float const pointZ = baseZ + where[2];
+    ICamera* const winCamera = AsCamera(Win3DGetCamera());
 
-    float X = 0.0f;
-    float Y = 0.0f;
-    float Z = 0.0f;
-    Vector Corner;
-    Corner.x = PointX - ViewSize.x;
-    Corner.y = PointY - ViewSize.y;
-    Corner.z = PointZ - ViewSize.z;
-    WinCamera->Project(&X, &Y, &Z, &Corner);
-    ScreenRect[0] = (int)X;
-    ScreenRect[1] = (int)Y;
-    Corner.x = PointX + ViewSize.x;
-    Corner.y = PointY + ViewSize.y;
-    Corner.z = PointZ + ViewSize.z;
-    WinCamera->Project(&X, &Y, &Z, &Corner);
-    ScreenRect[2] = (int)X;
-    ScreenRect[3] = (int)Y;
+    float x = 0.0f;
+    float y = 0.0f;
+    float z = 0.0f;
+    Vector corner;
+    corner.x = pointX - m_ViewSize.x;
+    corner.y = pointY - m_ViewSize.y;
+    corner.z = pointZ - m_ViewSize.z;
+    winCamera->Project(&x, &y, &z, &corner);
+    m_ScreenRect[0] = (int)x;
+    m_ScreenRect[1] = (int)y;
+    corner.x = pointX + m_ViewSize.x;
+    corner.y = pointY + m_ViewSize.y;
+    corner.z = pointZ + m_ViewSize.z;
+    winCamera->Project(&x, &y, &z, &corner);
+    m_ScreenRect[2] = (int)x;
+    m_ScreenRect[3] = (int)y;
 
-    if (ScreenRect[0] < 0 || ScreenRect[1] < 0 || ScreenRect[2] < 0 || ScreenRect[3] < 0)
+    if (m_ScreenRect[0] < 0 || m_ScreenRect[1] < 0 || m_ScreenRect[2] < 0 || m_ScreenRect[3] < 0)
     {
-        ScreenRect[3] = 0;
-        ScreenRect[2] = 0;
-        ScreenRect[1] = 0;
-        ScreenRect[0] = 0;
+        m_ScreenRect[3] = 0;
+        m_ScreenRect[2] = 0;
+        m_ScreenRect[1] = 0;
+        m_ScreenRect[0] = 0;
         return;
     }
-    if (!bSetCamera)
+    if (!setCamera)
         return;
 
-    Camera.SetViewportEx(ScreenRect, 1);
-    // FSpaceCamera::SetNearFar's two stores, inlined.
-    Camera.ZNear = 0.1f;
-    Camera.ZFar = 10000.0f;
+    m_Camera.SetViewportEx(m_ScreenRect, 1);
+    // CSpaceCamera::SetNearFar's two stores, inlined.
+    m_Camera.m_ZNear = 0.1f;
+    m_Camera.m_ZFar = 10000.0f;
 }
 
-intptr_t ShipViewControl::SetProperty(int Msg, uintptr_t A, uintptr_t B)
+intptr_t CShipViewControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
     // LAB_005864c0 (RET 0xc).
-    if (Msg == kWinPropRenderFlags)
+    if (msg == WIN_PROP_RENDER_FLAGS)
     {
         // Only the low word of A is tested.
-        unsigned char const Bit = ((unsigned short)A != 0) ? kShipViewShowWireframe : 0;
-        ViewFlags = (unsigned char)((ViewFlags & ~kShipViewShowWireframe) | Bit);
+        unsigned char const bit = ((unsigned short)a != 0) ? SHIP_VIEW_SHOW_WIREFRAME : 0;
+        m_ViewFlags = (unsigned char)((m_ViewFlags & ~SHIP_VIEW_SHOW_WIREFRAME) | bit);
         return 0;
     }
-    if (Msg == kShipViewPropMode)
+    if (msg == SHIP_VIEW_PROP_MODE)
     {
-        Mode = (int)A;
+        m_Mode = (int)a;
         return 0;
     }
-    return WinControl::SetProperty(Msg, A, B);
+    return CWinControl::SetProperty(msg, a, b);
 }
 
-bool ShipViewControl::HasHpType(int HpType) const
+bool CShipViewControl::HasHPType(int hpType) const
 {
     // FUN_00586510 (RET 4).
-    for (size_t Index = 0; Index < HpTypes.size(); ++Index)
+    for (size_t index = 0; index < m_HPTypes.size(); ++index)
     {
-        if (HpTypes[Index] == HpType)
+        if (m_HPTypes[index] == hpType)
             return true;
     }
     return false;
 }
 
-void ShipViewControl::CollectHpTypes(char const* HpName)
+void CShipViewControl::CollectHPTypes(char const* hpName)
 {
     // FUN_00586560 (RET 4).
-    HpTypes.clear();
-    if (HpName == nullptr || ShipId.IsEmpty())
+    m_HPTypes.clear();
+    if (hpName == nullptr || m_ShipID.IsEmpty())
         return;
-    Archetype::Ship const* const Ship = Archetype::GetShipByName(ShipId);
-    int const EntryCount = (int)Ship->LegalHps.size();
-    for (int EntryIndex = 0; EntryIndex < EntryCount; ++EntryIndex)
+    Archetype::CShipArchetype const* const ship = Archetype::GetShipByName(m_ShipID);
+    int const entryCount = (int)ship->m_LegalHps.size();
+    for (int entryIndex = 0; entryIndex < entryCount; ++entryIndex)
     {
-        Archetype::LegalHpTypes const& Entry = Ship->LegalHps[EntryIndex];
-        int const HardpointCount = (int)Entry.Hardpoints.size();
-        for (int HardpointIndex = 0; HardpointIndex < HardpointCount; ++HardpointIndex)
+        Archetype::LegalHPTypes const& entry = ship->m_LegalHps[entryIndex];
+        int const hardpointCount = (int)entry.hardpoints.size();
+        for (int hardpointIndex = 0; hardpointIndex < hardpointCount; ++hardpointIndex)
         {
-            if (_stricmp(HpName, Entry.Hardpoints[HardpointIndex].Value) == 0)
-                HpTypes.push_back((int)Entry.Type);
+            if (_stricmp(hpName, entry.hardpoints[hardpointIndex].m_Value) == 0)
+                m_HPTypes.push_back((int)entry.type);
         }
     }
 }
 
-bool ShipViewControl::HasHpTypeGroup(int Group) const
+bool CShipViewControl::HasHPTypeGroup(int group) const
 {
     // FUN_00586800 (RET 4).
-    for (size_t Index = 0; Index < HpTypes.size(); ++Index)
+    for (size_t index = 0; index < m_HPTypes.size(); ++index)
     {
-        if (HpTypeGroup(HpTypes[Index]) == Group)
+        if (HPTypeGroup(m_HPTypes[index]) == group)
             return true;
     }
     return false;
 }
 
-void ShipViewControl::SetViewSize(float const* NewViewSize)
+void CShipViewControl::SetViewSize(float const* newViewSize)
 {
     // FUN_005868c0 (RET 4).
-    ViewSize = {NewViewSize[0], NewViewSize[1], NewViewSize[2]};
+    m_ViewSize = {newViewSize[0], newViewSize[1], newViewSize[2]};
 }
 
-void ShipViewControl::SetRotSpeed(Vector const* NewRotSpeed)
+void CShipViewControl::SetRotSpeed(Vector const* newRotSpeed)
 {
     // FUN_005868e0 (RET 4).
-    RotSpeed = *NewRotSpeed;
+    m_RotSpeed = *newRotSpeed;
 }
 
-void ShipViewControl::SetObjectYpr(Vector const* NewYpr)
+void CShipViewControl::SetObjectYpr(Vector const* newYpr)
 {
     // FUN_00586900 (RET 4).
-    ObjectYpr = *NewYpr;
-    BuildYprOrientation(&ObjectOrientation, &ObjectYpr);
+    m_ObjectYpr = *newYpr;
+    BuildYprOrientation(&m_ObjectOrientation, &m_ObjectYpr);
 }
 
-void ShipViewControl::SetAttachPosition(Vector const* NewPosition)
+void CShipViewControl::SetAttachPosition(Vector const* newPosition)
 {
     // FUN_00586a10 (RET 4).
-    AttachPos = *NewPosition;
+    m_AttachPos = *newPosition;
 }
 
-void ShipViewControl::SetShowRect(bool bShow)
+void CShipViewControl::SetShowRect(bool show)
 {
     // FUN_00586a30 (RET 4).
-    ViewFlags = (unsigned char)((ViewFlags & ~kShipViewShowRect) | (bShow ? kShipViewShowRect : 0));
+    m_ViewFlags = (unsigned char)((m_ViewFlags & ~SHIP_VIEW_SHOW_RECT) | (show ? SHIP_VIEW_SHOW_RECT : 0));
 }
 
-void ShipViewControl::SetShowWireframe(bool bShow)
+void CShipViewControl::SetShowWireframe(bool show)
 {
     // FUN_00586a50 (RET 4).
-    ViewFlags = (unsigned char)((ViewFlags & ~kShipViewShowWireframe) | (bShow ? kShipViewShowWireframe : 0));
+    m_ViewFlags = (unsigned char)((m_ViewFlags & ~SHIP_VIEW_SHOW_WIREFRAME) | (show ? SHIP_VIEW_SHOW_WIREFRAME : 0));
 }
 
-void ShipViewControl::SetRectColor(float const* Rgba)
+void CShipViewControl::SetRectColor(float const* rgba)
 {
     // FUN_00586a70 (RET 4): converted 3, 2, 1, 0, as retail.
-    unsigned char const B3 = ColorByte(Rgba[3]);
-    unsigned char const B2 = ColorByte(Rgba[2]);
-    unsigned char const B1 = ColorByte(Rgba[1]);
-    unsigned char const B0 = ColorByte(Rgba[0]);
-    RectColor[0] = B0;
-    RectColor[3] = B3;
-    RectColor[1] = B1;
-    RectColor[2] = B2;
+    unsigned char const b3 = ColorByte(rgba[3]);
+    unsigned char const b2 = ColorByte(rgba[2]);
+    unsigned char const b1 = ColorByte(rgba[1]);
+    unsigned char const b0 = ColorByte(rgba[0]);
+    m_RectColor[0] = b0;
+    m_RectColor[3] = b3;
+    m_RectColor[1] = b1;
+    m_RectColor[2] = b2;
 }
 
-void ShipViewControl::SetWireColor(float const* Rgba)
+void CShipViewControl::SetWireColor(float const* rgba)
 {
     // FUN_00586af0 (RET 4).
-    unsigned char const B3 = ColorByte(Rgba[3]);
-    unsigned char const B2 = ColorByte(Rgba[2]);
-    unsigned char const B1 = ColorByte(Rgba[1]);
-    unsigned char const B0 = ColorByte(Rgba[0]);
-    WireColor[0] = B0;
-    WireColor[3] = B3;
-    WireColor[1] = B1;
-    WireColor[2] = B2;
+    unsigned char const b3 = ColorByte(rgba[3]);
+    unsigned char const b2 = ColorByte(rgba[2]);
+    unsigned char const b1 = ColorByte(rgba[1]);
+    unsigned char const b0 = ColorByte(rgba[0]);
+    m_WireColor[0] = b0;
+    m_WireColor[3] = b3;
+    m_WireColor[1] = b1;
+    m_WireColor[2] = b2;
 }
 
-void ShipViewControl::BuildHardpointList()
+void CShipViewControl::BuildHardpointList()
 {
     // FUN_00586b70.
-    HpList.clear();
-    if (Visuals == nullptr)
+    m_HPList.clear();
+    if (m_Visuals == nullptr)
         return;
 
     // Per hardpoint the highest hp type (by value) the caption table lists among its legal
     // types.
-    HardpointSummary const* const Summary = Visuals->Summary;
-    std::vector<FShipViewHpEntry> Collected;
-    if (Summary != nullptr)
+    CHardpointSummary const* const summary = m_Visuals->m_Summary;
+    std::vector<ShipViewHPEntry> collected;
+    if (summary != nullptr)
     {
-        for (int Index = 0; Index < Summary->get_count(); ++Index)
+        for (int index = 0; index < summary->GetCount(); ++index)
         {
-            Summary->get_info(Index); // the result is not used
-            char const* const Name = Summary->get_name(Index);
-            CollectHpTypes(Name);
-            if (HpTypes.empty())
+            summary->GetInfo(index); // the result is not used
+            char const* const name = summary->GetName(index);
+            CollectHPTypes(name);
+            if (m_HPTypes.empty())
                 continue;
-            int BestRow = -1;
-            int BestType = 0;
-            for (int Row = 0; Row < 0x3c; ++Row)
+            int bestRow = -1;
+            int bestType = 0;
+            for (int row = 0; row < 0x3c; ++row)
             {
-                int const RowType = G_ShipViewHpTypeCaptions[Row].HpType;
-                for (size_t TypeIndex = 0; TypeIndex < HpTypes.size(); ++TypeIndex)
+                int const rowType = g_ShipViewHPTypeCaptions[row].hpType;
+                for (size_t typeIndex = 0; typeIndex < m_HPTypes.size(); ++typeIndex)
                 {
-                    if (RowType == HpTypes[TypeIndex] && RowType > BestType)
+                    if (rowType == m_HPTypes[typeIndex] && rowType > bestType)
                     {
-                        BestType = RowType;
-                        BestRow = Row;
+                        bestType = rowType;
+                        bestRow = row;
                     }
                 }
             }
-            if (BestRow < 0)
+            if (bestRow < 0)
                 continue;
-            FShipViewHpEntry Entry;
-            Entry.Ids = G_ShipViewHpTypeCaptions[BestRow].Ids;
-            Entry.Name = Name;
-            Entry.SortKey = BestRow;
-            Entry.Group = HpTypeGroup(BestType);
-            Entry.Class = ShipViewHpTypeClass(BestType);
-            Collected.push_back(Entry);
+            ShipViewHPEntry entry;
+            entry.ids = g_ShipViewHPTypeCaptions[bestRow].ids;
+            entry.name = name;
+            entry.sortKey = bestRow;
+            entry.group = HPTypeGroup(bestType);
+            entry.classValue = ShipViewHPTypeClass(bestType);
+            collected.push_back(entry);
         }
     }
 
     // An index list bubble-sorted by row descending, then by name descending.
-    std::vector<int> Order;
-    int const CollectedCount = (int)Collected.size();
-    for (int Index = 0; Index < CollectedCount; ++Index)
-        Order.push_back(Index);
-    int const Last = CollectedCount - 1;
-    bool bSorted = true;
+    std::vector<int> order;
+    int const collectedCount = (int)collected.size();
+    for (int index = 0; index < collectedCount; ++index)
+        order.push_back(index);
+    int const last = collectedCount - 1;
+    bool sorted = true;
     do
     {
-        if (Last <= 0)
+        if (last <= 0)
             break;
-        bSorted = true;
-        for (int Index = 0; Index < Last; ++Index)
+        sorted = true;
+        for (int index = 0; index < last; ++index)
         {
-            FShipViewHpEntry const& Left = Collected[(size_t)Order[Index]];
-            FShipViewHpEntry const& Right = Collected[(size_t)Order[Index + 1]];
-            bool bSwap = false;
-            if (Left.SortKey < Right.SortKey)
-                bSwap = true;
-            else if (Left.SortKey == Right.SortKey &&
-                     _stricmp(Left.Name.c_str(), Right.Name.c_str()) < 0)
-                bSwap = true;
-            if (!bSwap)
+            ShipViewHPEntry const& left = collected[(size_t)order[index]];
+            ShipViewHPEntry const& right = collected[(size_t)order[index + 1]];
+            bool swap = false;
+            if (left.sortKey < right.sortKey)
+                swap = true;
+            else if (left.sortKey == right.sortKey &&
+                     _stricmp(left.name.c_str(), right.name.c_str()) < 0)
+                swap = true;
+            if (!swap)
                 continue;
 
-            int const Swapped = Order[Index];
-            Order[Index] = Order[Index + 1];
-            Order[Index + 1] = Swapped;
-            bSorted = false;
+            int const swapped = order[index];
+            order[index] = order[index + 1];
+            order[index + 1] = swapped;
+            sorted = false;
         }
-    } while (!bSorted);
+    } while (!sorted);
 
-    // Stored from the back of the sorted order (ascending), each copy with SortKey 0.
-    for (int Index = Last; Index >= 0; --Index)
+    // Stored from the back of the sorted order (ascending), each copy with sortKey 0.
+    for (int index = last; index >= 0; --index)
     {
-        FShipViewHpEntry const& Source = Collected[(size_t)Order[Index]];
-        FShipViewHpEntry Copy;
-        Copy.Ids = Source.Ids;
-        Copy.Name = Source.Name;
-        Copy.SortKey = 0;
-        Copy.Group = Source.Group;
-        Copy.Class = Source.Class;
-        HpList.push_back(Copy);
+        ShipViewHPEntry const& source = collected[(size_t)order[index]];
+        ShipViewHPEntry copy;
+        copy.ids = source.ids;
+        copy.name = source.name;
+        copy.sortKey = 0;
+        copy.group = source.group;
+        copy.classValue = source.classValue;
+        m_HPList.push_back(copy);
     }
 }
 
-int ShipViewControl::GetHardpointListCount() const
+int CShipViewControl::GetHardpointListCount() const
 {
     // FUN_00587050.
-    return (int)HpList.size();
+    return (int)m_HPList.size();
 }
 
-FShipViewHpEntry const* ShipViewControl::GetHardpointListEntry(int Index) const
+ShipViewHPEntry const* CShipViewControl::GetHardpointListEntry(int index) const
 {
     // FUN_00587070 (RET 4).
-    if (Index < 0 || (size_t)Index >= HpList.size())
+    if (index < 0 || (size_t)index >= m_HPList.size())
         return nullptr;
-    return &HpList[(size_t)Index];
+    return &m_HPList[(size_t)index];
 }
 
-ShipViewControl* WinControl::CreateShipViewControl(char const* Name, Vector const* RotSpeed,
-                                                   Vector const* NewOffset, Vector const* Ypr,
-                                                   Vector const* NewViewSize, char const* Hardpoint,
-                                                   bool bShowRect, bool bShowWire,
-                                                   unsigned const* RectColor,
-                                                   unsigned const* WireColor)
+CShipViewControl* CWinControl::CreateShipViewControl(char const* name, Vector const* rotSpeed,
+                                                   Vector const* newOffset, Vector const* ypr,
+                                                   Vector const* newViewSize, char const* hardpoint,
+                                                   bool showRect, bool showWire,
+                                                   unsigned const* rectColor,
+                                                   unsigned const* wireColor)
 {
     // FUN_005a1020 (RET 0x28).
-    Win3D* const Created = WinFactoryCreate(Name, "ShipViewControl", this, nullptr);
-    if (Created != nullptr)
+    CWin3D* const created = WinFactoryCreate(name, "ShipViewControl", this, nullptr);
+    if (created != nullptr)
     {
-        static_cast<ShipViewControl*>(Created)->Init(RotSpeed, NewOffset, Ypr, NewViewSize,
-                                                     Hardpoint, bShowRect, bShowWire, RectColor,
-                                                     WireColor);
+        static_cast<CShipViewControl*>(created)->Init(rotSpeed, newOffset, ypr, newViewSize,
+                                                     hardpoint, showRect, showWire, rectColor,
+                                                     wireColor);
     }
-    return static_cast<ShipViewControl*>(Created);
+    return static_cast<CShipViewControl*>(created);
 }

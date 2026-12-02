@@ -7,289 +7,289 @@
 // Retail: Common.dll, class InstantTradeLaneBehavior.
 
 #include "AI/Behaviors/common_itlbehavior.h"
-#include "common_cobject.h"  // CObject::ObjectClass, CShip::request_exit_tradelane
+#include "common_cobject.h"  // CObject::m_ObjectClass, CShip::request_exit_tradelane
 #include "common_systemmanager.h"  // SystemManager::Thrust -- TurnOff
 
 // FUN_062cee50. Behavior's ctor FUN_062d2020 runs first. Deviation: retail then installs the
 // two vtables and writes nothing else; the port zero-initialises every field.
-InstantTradeLaneBehavior::InstantTradeLaneBehavior(int InTypeId)
-    : Behavior(InTypeId)
-    , LaneState(kItlStateStart)
-    , EntranceRing(nullptr)
-    , ExitRing(nullptr)
-    , LaneStart3c()
-    , LaneEnd48()
-    , bInTradeLane(0)
-    , Flag55(0)
-    , bLaneRequestActive(0)
+CInstantTradeLaneBehavior::CInstantTradeLaneBehavior(int inTypeID)
+    : CBehavior(inTypeID)
+    , m_LaneState(ITL_STATE_START)
+    , m_EntranceRing(nullptr)
+    , m_ExitRing(nullptr)
+    , m_LaneStart3c()
+    , m_LaneEnd48()
+    , m_InTradeLane(0)
+    , m_Flag55(0)
+    , m_LaneRequestActive(0)
     , Pad57(0)
-    , LaneSpeed(0)
+    , m_LaneSpeed(0)
 {
 }
 
 // Scalar deleting FUN_062c7090 (ICF-shared) only chains to ~Behavior; this class owns no
 // watchers.
-InstantTradeLaneBehavior::~InstantTradeLaneBehavior()
+CInstantTradeLaneBehavior::~CInstantTradeLaneBehavior()
 {
 }
 
 // Slot 1, LAB_062cee70. The fields are cleared only when BindContext (FUN_062d2090) succeeds.
-bool InstantTradeLaneBehavior::SetContext(IObjRW* Param1, IBehaviorManager* Param2, SystemManager* Param3)
+bool CInstantTradeLaneBehavior::SetContext(IObjRW* param1, IBehaviorManager* param2, SystemManager* param3)
 {
-    bool const bInstalled = BindContext(Param1, Param2, Param3);
+    bool const installed = BindContext(param1, param2, param3);
 
-    if (!bInstalled)
-        return bInstalled;
+    if (!installed)
+        return installed;
 
-    Flag55 = 0;
-    bLaneRequestActive = 0;
-    bInTradeLane = 0;
-    EntranceRing = nullptr;
-    ExitRing = nullptr;
-    LaneSpeed = 0;
+    m_Flag55 = 0;
+    m_LaneRequestActive = 0;
+    m_InTradeLane = 0;
+    m_EntranceRing = nullptr;
+    m_ExitRing = nullptr;
+    m_LaneSpeed = 0;
 
-    return bInstalled;
+    return installed;
 }
 
 // Slot 3, FUN_062cef10.
-void InstantTradeLaneBehavior::TurnOff()
+void CInstantTradeLaneBehavior::TurnOff()
 {
-    if (OwnerContext == nullptr)
+    if (m_OwnerContext == nullptr)
         return;
-    SetAvoidanceAllowed(0, kAvoidanceObstacleNudge | kAvoidancePoint);                                                    // FUN_062d21d0
-    LaneState = kItlStateStart;
-    Behavior::OnEngage();
-    SysMgr->Thrust.engage_cruise(false);
+    SetAvoidanceAllowed(0, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);                                                    // FUN_062d21d0
+    m_LaneState = ITL_STATE_START;
+    CBehavior::OnEngage();
+    m_SysMgr->m_Thrust.EngageCruise(false);
 }
 
 // Slot 4, FUN_062cef40.
-void InstantTradeLaneBehavior::RequestExitTradeLane()
+void CInstantTradeLaneBehavior::RequestExitTradeLane()
 {
     // The null test gates the whole body, tail included.
-    if (OwnerContext == nullptr)
+    if (m_OwnerContext == nullptr)
         return;
 
-    bool const bWasStatusSet = (bInTradeLane != 0);
-    Flag55 = 0;
-    bLaneRequestActive = 0;
-    StateFlags |= kBehaviorFlagDisengageRequested;
+    bool const wasStatusSet = (m_InTradeLane != 0);
+    m_Flag55 = 0;
+    m_LaneRequestActive = 0;
+    m_StateFlags |= BEHAVIOR_FLAG_DISENGAGE_REQUESTED;
 
-    if (bWasStatusSet)
+    if (wasStatusSet)
     {
-        bInTradeLane = 0;
+        m_InTradeLane = 0;
 
-        CObject const* const Obj = OwnerContext->cobject();
+        CObject const* const obj = m_OwnerContext->Cobject();
 
-        CShip* const Ship = ObjectCast<CShip>(const_cast<CObject*>(Obj), CObject::ClassShip);
+        CShip* const ship = ObjectCast<CShip>(const_cast<CObject*>(obj), CObject::CLASS_SHIP);
 
         // Retail calls CShip::request_exit_tradelane on both paths, i.e. with a null `this`
         // whenever cobject() is null or fails the class test (a fault, 062cef87); the port
         // calls it only for a ship, as OnDisengage of the base follower does (062cb627).
-        if (Ship != nullptr)
-            Ship->request_exit_tradelane();
+        if (ship != nullptr)
+            ship->RequestExitTradelane();
     }
 
-    Behavior::OnDisengage();
-    EntranceRing = nullptr;
-    SetAvoidanceAllowed(0, kAvoidanceObstacleNudge | kAvoidancePoint);
+    CBehavior::OnDisengage();
+    m_EntranceRing = nullptr;
+    SetAvoidanceAllowed(0, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);
 }
 
 // Slot 5, LAB_062ceeb0.
-int InstantTradeLaneBehavior::UpdateMode()
+int CInstantTradeLaneBehavior::UpdateMode()
 {
-    int Mode = 2;
+    int mode = 2;
 
-    if (OwnerContext != nullptr)
+    if (m_OwnerContext != nullptr)
     {
-        if (bInTradeLane != 0)
-            Mode = 1;
+        if (m_InTradeLane != 0)
+            mode = 1;
 
-        if (EntranceRing != nullptr)
+        if (m_EntranceRing != nullptr)
         {
             // Retail tests only the sign bit of the out-parameter's low byte (`TEST AL,AL;
             // JNS`); get_type's return value is discarded.
-            unsigned SubObjectType = 0;
-            EntranceRing->get_type(SubObjectType);
-            if ((SubObjectType & OBJ_TRADELANE_RING) != 0)
-                Mode = 1;
+            unsigned subObjectType = 0;
+            m_EntranceRing->GetType(subObjectType);
+            if ((subObjectType & OBJ_TRADELANE_RING) != 0)
+                mode = 1;
         }
     }
 
-    if (bDisabled != 0)
-        Mode = 3;
+    if (m_Disabled != 0)
+        mode = 3;
 
-    Readiness = Mode;
-    return Mode;
+    m_Readiness = mode;
+    return mode;
 }
 
-// Slot 7, LAB_062cefb0: a 7-way switch on LaneState.
-int InstantTradeLaneBehavior::Update()
+// Slot 7, LAB_062cefb0: a 7-way switch on m_LaneState.
+int CInstantTradeLaneBehavior::Update()
 {
     // The exit-tradelane bit is already set.
-    if (StateFlags & kBehaviorFlagDisengageRequested)
+    if (m_StateFlags & BEHAVIOR_FLAG_DISENGAGE_REQUESTED)
     {
-        UpdateResult = kBehaviorUpdateFinished;
-        return UpdateResult;
+        m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
+        return m_UpdateResult;
     }
 
-    if (OwnerContext == nullptr)
+    if (m_OwnerContext == nullptr)
     {
-        UpdateResult = kBehaviorUpdateAborted;
-        return UpdateResult;
+        m_UpdateResult = BEHAVIOR_UPDATE_ABORTED;
+        return m_UpdateResult;
     }
 
-    // States above 6 join case 1. The vtable calls below are on OwnerContext (ECX is never
+    // States above 6 join case 1. The vtable calls below are on m_OwnerContext (ECX is never
     // reloaded after the guard), not on this object.
-    switch (LaneState)
+    switch (m_LaneState)
     {
-    case kItlStateStart:
+    case ITL_STATE_START:
     {
-        if (ExitRing == nullptr)
+        if (m_ExitRing == nullptr)
         {
-            IObjInspect const* OutLane = nullptr;
-            int const LaneResult = OwnerContext->get_lane_start(
-                EntranceRing, OutLane, LaneStart3c, LaneEnd48);
+            IObjInspect const* outLane = nullptr;
+            int const laneResult = m_OwnerContext->GetLaneStart(
+                m_EntranceRing, outLane, m_LaneStart3c, m_LaneEnd48);
 
             // Zero is success.
-            if (LaneResult != 0)
+            if (laneResult != 0)
             {
-                UpdateResult = kBehaviorUpdateAborted;
-                return kBehaviorUpdateAborted;
+                m_UpdateResult = BEHAVIOR_UPDATE_ABORTED;
+                return BEHAVIOR_UPDATE_ABORTED;
             }
-            ExitRing = OutLane;
+            m_ExitRing = outLane;
         }
 
-        UpdateResult = kBehaviorUpdateRunning;
-        LaneState = kItlStateEnter;
-        bLaneRequestActive = 1;
-        Flag55 = 0;
-        return kBehaviorUpdateRunning;
+        m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
+        m_LaneState = ITL_STATE_ENTER;
+        m_LaneRequestActive = 1;
+        m_Flag55 = 0;
+        return BEHAVIOR_UPDATE_RUNNING;
     }
 
-    case kItlStateEnter:
+    case ITL_STATE_ENTER:
     {
-        // IObjAffect slot 25 on OwnerContext+4.
-        int const AffectResult = OwnerContext->go_tradelane(EntranceRing, ExitRing, true, LaneSpeed);
+        // IObjAffect slot 25 on m_OwnerContext+4.
+        int const affectResult = m_OwnerContext->GoTradelane(m_EntranceRing, m_ExitRing, true, m_LaneSpeed);
 
         // Zero is success; the failure path still returns 1.
-        if (AffectResult != 0)
+        if (affectResult != 0)
         {
-            UpdateResult = kBehaviorUpdateRunning;
-            LaneState = kItlStateFailed;
-            return kBehaviorUpdateRunning;
+            m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
+            m_LaneState = ITL_STATE_FAILED;
+            return BEHAVIOR_UPDATE_RUNNING;
         }
 
-        // FUN_062d4520 with Extra 0 and Duration 0.0f: OwnerContext's formation followers get
+        // FUN_062d4520 with Extra 0 and Duration 0.0f: m_OwnerContext's formation followers get
         // notification 0 at once. No null test on the manager.
-        BehaviorMgr->QueueNotification(OwnerContext, 0, 0.0f);
+        m_BehaviorMgr->QueueNotification(m_OwnerContext, 0, 0.0f);
 
-        UpdateResult = kBehaviorUpdateBusy;
-        bInTradeLane = 1;
-        LaneState = kItlStateInLane;
-        return kBehaviorUpdateBusy;
+        m_UpdateResult = BEHAVIOR_UPDATE_BUSY;
+        m_InTradeLane = 1;
+        m_LaneState = ITL_STATE_IN_LANE;
+        return BEHAVIOR_UPDATE_BUSY;
     }
 
-    case kItlStateLeftLane:
-    case kItlStateFailed:
+    case ITL_STATE_LEFT_LANE:
+    case ITL_STATE_FAILED:
     {
         // Retail picks the constant at the case label, before the virtual OnDisengage call,
-        // so it must not be re-derived from LaneState afterwards.
-        int const ManagerArg118 = (LaneState == kItlStateFailed) ? 2 : 0;
+        // so it must not be re-derived from m_LaneState afterwards.
+        int const managerArg118 = (m_LaneState == ITL_STATE_FAILED) ? 2 : 0;
 
-        StateFlags = (unsigned char)(StateFlags | kBehaviorFlagDisengageRequested);
+        m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DISENGAGE_REQUESTED);
         OnDisengage();
-        BehaviorMgr->SetDirectiveResult(BEHAVIOR_INSTANT_TRADE_LANE, ManagerArg118);    // FUN_062d29a0
-        UpdateResult = kBehaviorUpdateFinished;
-        return kBehaviorUpdateFinished;
+        m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_INSTANT_TRADE_LANE, managerArg118);    // FUN_062d29a0
+        m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
+        return BEHAVIOR_UPDATE_FINISHED;
     }
 
     case 1:
     case 2:
-    case kItlStateInLane:
+    case ITL_STATE_IN_LANE:
     default:
         // Still running.
-        UpdateResult = kBehaviorUpdateRunning;
-        return kBehaviorUpdateRunning;
+        m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
+        return BEHAVIOR_UPDATE_RUNNING;
     }
 }
 
-// Slot 10, LAB_062cf0f0. Both lookups (FUN_062e74a0) go through the SysMgr (+0x24), not
+// Slot 10, LAB_062cf0f0. Both lookups (FUN_062e74a0) go through the m_SysMgr (+0x24), not
 // the manager at +0x20.
-bool InstantTradeLaneBehavior::AttachDirective(void* Directive)
+bool CInstantTradeLaneBehavior::AttachDirective(void* directive)
 {
-    StateFlags &= ~kBehaviorFlagDisengageRequested;
+    m_StateFlags &= ~BEHAVIOR_FLAG_DISENGAGE_REQUESTED;
 
-    pub::AI::DirectiveInstantTradelaneOp const* const Op =
-        static_cast<pub::AI::DirectiveInstantTradelaneOp const*>(Directive);
-    SystemManagerTimerTable const* const LookupThis = &SysMgr->Timers;
+    pub::AI::CDirectiveInstantTradelaneOp const* const op =
+        static_cast<pub::AI::CDirectiveInstantTradelaneOp const*>(directive);
+    SystemManagerTimerTable const* const lookupThis = &m_SysMgr->m_Timers;
 
-    EntranceRing = LookupThis->FindVerifiedObject(&Op->TradeLaneId);
-    ExitRing = LookupThis->FindVerifiedObject(reinterpret_cast<unsigned const*>(&Op->ExitRingId));
+    m_EntranceRing = lookupThis->FindVerifiedObject(&op->m_TradeLaneID);
+    m_ExitRing = lookupThis->FindVerifiedObject(reinterpret_cast<unsigned const*>(&op->m_ExitRingID));
 
-    LaneSpeed = *reinterpret_cast<float const*>(&Op->LaneSpeed);   // float bits
+    m_LaneSpeed = *reinterpret_cast<float const*>(&op->m_LaneSpeed);   // float bits
 
-    if (EntranceRing != nullptr)
-        StateFlags |= kBehaviorFlagDirectiveAccepted;
+    if (m_EntranceRing != nullptr)
+        m_StateFlags |= BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED;
     else
-        StateFlags &= ~kBehaviorFlagDirectiveAccepted;
+        m_StateFlags &= ~BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED;
 
-    return EntranceRing != nullptr;
+    return m_EntranceRing != nullptr;
 }
 
 // Slot 22, LAB_062cf1d0. Proceeds only for Tag 4 with a zero first payload byte.
-void InstantTradeLaneBehavior::HandleTargetEvent(void* Event)
+void CInstantTradeLaneBehavior::HandleTargetEvent(void* event)
 {
-    FBehaviorManagerEvent const* Ev = static_cast<FBehaviorManagerEvent const*>(Event);
+    BehaviorManagerEvent const* ev = static_cast<BehaviorManagerEvent const*>(event);
 
-    if (Ev->Type != FBehaviorManagerEvent::kEventTradelane ||
-        static_cast<FBehaviorTradelaneEvent const*>(Ev->Data)->bEnteringLane != 0)                         // no null test
+    if (ev->type != BehaviorManagerEvent::EVENT_TRADELANE ||
+        static_cast<BehaviorTradelaneEvent const*>(ev->data)->enteringLane != 0)                         // no null test
         return;
 
-    if (OwnerContext->get_id() != static_cast<FBehaviorTradelaneEvent const*>(Ev->Data)->ShipId)
+    if (m_OwnerContext->GetID() != static_cast<BehaviorTradelaneEvent const*>(ev->data)->shipID)
         return;
 
-    // Set regardless of EntranceRing; its null test gates only the cancel below.
-    LaneState = kItlStateLeftLane;
+    // Set regardless of m_EntranceRing; its null test gates only the cancel below.
+    m_LaneState = ITL_STATE_LEFT_LANE;
 
-    if (EntranceRing == nullptr)
+    if (m_EntranceRing == nullptr)
         return;
 
     // Retail uses its own incoming parameter slot as the id scratch.
-    unsigned SavedId = EntranceRing->get_id();
-    (void)OwnerContext->request_cancel(kRequestEventTradelane, &SavedId, 0);
+    unsigned savedID = m_EntranceRing->GetID();
+    (void)m_OwnerContext->RequestCancel(REQUEST_EVENT_TRADELANE, &savedID, 0);
 }
 
 // IObjAffect::RequestCB override, the secondary vtable's single slot (LAB_062cf150); retail
 // recovers the outer object from the adjusted `this`.
-bool InstantTradeLaneBehavior::OnResult(int /*Param1*/, int /*Param2*/, int Param3)
+bool CInstantTradeLaneBehavior::OnResult(int /*Param1*/, int /*Param2*/, int param3)
 {
-    Flag55 = 0;
+    m_Flag55 = 0;
 
-    if (Param3 != -1)
+    if (param3 != -1)
     {
-        bLaneRequestActive = 1;
-        LaneState = kItlStateEnter;
+        m_LaneRequestActive = 1;
+        m_LaneState = ITL_STATE_ENTER;
         return false;
     }
 
-    LaneState = kItlStateFailed;
+    m_LaneState = ITL_STATE_FAILED;
 
-    // Retail also re-tests Flag55 here, which is dead since it was just zeroed; only bLaneRequestActive
+    // Retail also re-tests m_Flag55 here, which is dead since it was just zeroed; only m_LaneRequestActive
     // gates the block.
-    if (bLaneRequestActive != 0)
+    if (m_LaneRequestActive != 0)
     {
         // Same (2, &SavedId, 0) shape as HandleTargetEvent; both calls unguarded in retail.
-        unsigned SavedId = EntranceRing->get_id();
-        (void)OwnerContext->request_cancel(kRequestEventTradelane, &SavedId, 0);
+        unsigned savedID = m_EntranceRing->GetID();
+        (void)m_OwnerContext->RequestCancel(REQUEST_EVENT_TRADELANE, &savedID, 0);
 
-        Flag55 = 0;
-        bLaneRequestActive = 0;
+        m_Flag55 = 0;
+        m_LaneRequestActive = 0;
     }
 
-    if (bInTradeLane != 0)
+    if (m_InTradeLane != 0)
     {
-        bInTradeLane = 0;
-        LaneState = kItlStateFailed;
+        m_InTradeLane = 0;
+        m_LaneState = ITL_STATE_FAILED;
     }
 
     return false;

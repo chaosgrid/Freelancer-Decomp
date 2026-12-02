@@ -2,9 +2,9 @@
 // log, player info, help and, in multiplayer, chat and group) that slide out and open their
 // panel window.
 //
-// One instance at a time: the constructor stores it in G_NnMainButton (nn_modal.h), the
-// destructor clears it. NnSystemInit (FUN_0045a100) makes it through the WinFactory and
-// NnSystemShutdown (FUN_0045a140) destroys it.
+// One instance at a time: the constructor stores it in g_NNMainButton (nn_modal.h), the
+// destructor clears it. NNSystemInit (FUN_0045a100) makes it through the WinFactory and
+// NNSystemShutdown (FUN_0045a140) destroys it.
 //
 // Retail: freelancer.exe, Client\nn\NN_MainButton.cpp, class NN_MainButton.
 
@@ -33,9 +33,9 @@
 //   +0x370..+0x388 the seven icon buttons, +0x38c..+0x3a4 their "Root" twins
 //   +0x3a8 open button, +0x3ac its panel id, +0x3b0 the button's tooltip saved while open
 //   +0x3b4 "NNBackground", +0x3b8 Buttons[7], +0x3d4 Roots[7]
-//   +0x3f0 OpenTarget[7][3], +0x444 PanelOrigin[7][3], +0x498 PanelScale[7],
-//   +0x4b4 BackgroundPosition[7][3]
-//   +0x508 "ScaledBackground", +0x50c closing button, +0x510 its panel id, +0x514 its saved
+//   +0x3f0 m_OpenTarget[7][3], +0x444 m_PanelOrigin[7][3], +0x498 m_PanelScale[7],
+//   +0x4b4 m_BackgroundPosition[7][3]
+//   +0x508 "m_ScaledBackground", +0x50c closing button, +0x510 its panel id, +0x514 its saved
 //   tooltip, +0x518 its slide start[3], +0x524 queued button, +0x528 queued panel id,
 //   +0x52c..+0x52f four bytes, size 0x530
 
@@ -44,35 +44,35 @@
 #include "Interface/wincontrol_base.h"
 
 // NN_MainButton::SetGroupButtonMesh's argument: the group button's icon mesh.
-enum EGroupButtonMesh
+enum GroupButtonMesh
 {
-    kGroupButtonMeshRequest = 0,       // NN_request.3db, the plain icon
-    kGroupButtonMeshTradeRequest = 1,  // NN_traderequest.3db
-    kGroupButtonMeshGroupRequest = 2   // NN_grouprequest.3db
+    GROUP_BUTTON_MESH_REQUEST = 0,       // NN_request.3db, the plain icon
+    GROUP_BUTTON_MESH_TRADE_REQUEST = 1,  // NN_traderequest.3db
+    GROUP_BUTTON_MESH_GROUP_REQUEST = 2   // NN_grouprequest.3db
 };
 
-class NN_MainButton : public WinControl, public EventHandler, public ButtonMover, public ButtonScaler
+class CNNMainButton : public CWinControl, public CEventHandler, public CButtonMover, public CButtonScaler
 {
 public:
     // FUN_0045b700 -- also DAT_0066d3f0 = this.
-    NN_MainButton();
+    CNNMainButton();
     // FUN_0045b820 -- DAT_0066d3f0 = 0 when it is this.
-    ~NN_MainButton() override;
+    ~CNNMainButton() override;
 
     // --- WinControl / Win3D overrides ---
     // slot 9 LAB_0045b8f0 (RET 8)
-    bool Create(Win3D* NewParent, void* Data) override;
+    bool Create(CWin3D* newParent, void* data) override;
     // slot 11 LAB_0045c8c0
     void Update() override;
     // slot 13 LAB_0045ca00
     void Draw() override;
     // slot 42 LAB_0045d550 (RET 0xc) -- property 0x4f is swallowed (returns 1) while either
     // animation runs; everything else goes to WinControl's FUN_005a13c0.
-    intptr_t SetProperty(int Msg, uintptr_t A, uintptr_t B) override;
+    intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
 
     // --- Event::Handler ---
     // FUN_0045cae0 (RET 4)
-    bool OnEvent(unsigned MsgId) override;
+    bool OnEvent(unsigned msgID) override;
 
     // --- ButtonMover / ButtonScaler ---
     // LAB_0045d5a0 -- a slide finished.
@@ -80,75 +80,75 @@ public:
     // LAB_0045d210 -- a scale finished.
     void OnScaleFinished() override;
 
-    // FUN_0045c7a0 (RET 8) -- PanelOrigin[slot(PanelId)] = Origin.
-    void SetPanelOrigin(int PanelId, Vector const* Origin);
+    // FUN_0045c7a0 (RET 8) -- m_PanelOrigin[slot(PanelId)] = Origin.
+    void SetPanelOrigin(int panelID, Vector const* origin);
     // FUN_0045c820 (RET 4) -- Buttons[slot(PanelId)].
-    WinControl* GetPanelButton(int PanelId) const;
+    CWinControl* GetPanelButton(int panelID) const;
     // FUN_0045ccf0 (RET 8) -- slide Button out and open panel PanelId.
-    void OpenPanel(WinControl* Button, int PanelId);
+    void OpenPanel(CWinControl* button, int panelID);
     // FUN_0045cef0 -- drop the open button at once (no animation) and snap the mover.
     void ResetPanel();
     // FUN_0045cf60 -- close the open panel (its window gets 0xef02, the background shrinks).
     void ClosePanel();
-    // FUN_0045d770 (RET 4) -- rebuild "ScaledBackground" for the open panel at Scale.
-    void MakeScaledBackground(float Scale);
+    // FUN_0045d770 (RET 4) -- rebuild "m_ScaledBackground" for the open panel at Scale.
+    void MakeScaledBackground(float scale);
     // FUN_0045da00 -- [+0x3a8] != 0.
     bool HasActivePanel() const;
     // FUN_0045da10 (RET 4) -- the group button pair's colour override (0x33, DAT_00679ba8).
-    void SetGroupButtonAlert(bool bAlert);
+    void SetGroupButtonAlert(bool alert);
     // FUN_0045da50 (RET 4) -- the group button pair's mesh: 0 request, 1 trade, 2 group.
-    void SetGroupButtonMesh(int Mode);
-    // FUN_0045dc60 -- delete "ScaledBackground".
+    void SetGroupButtonMesh(int mode);
+    // FUN_0045dc60 -- delete "m_ScaledBackground".
     void FreeScaledBackground();
     // FUN_0045dcb0 -- +0x52c = 1.
     void SetInfoCardLayout();
     // FUN_0045dcc0 (RET 4) / FUN_0045dcd0 -- +0x52f.
-    void SetForceMissionLog(bool bForce);
+    void SetForceMissionLog(bool force);
     bool GetForceMissionLog() const;
 
-    WinControl* NavmapButton;        // +0x370
-    WinControl* InventoryButton;     // +0x374
-    WinControl* MissionLogButton;    // +0x378
-    WinControl* PlayerInfoButton;    // +0x37c
-    WinControl* ChatButton;          // +0x380 (multiplayer only)
-    WinControl* GroupButton;         // +0x384 (multiplayer only)
-    WinControl* HelpButton;          // +0x388
-    WinControl* NavmapRoot;          // +0x38c
-    WinControl* InventoryRoot;       // +0x390
-    WinControl* MissionLogRoot;      // +0x394
-    WinControl* PlayerInfoRoot;      // +0x398
-    WinControl* ChatRoot;            // +0x39c (multiplayer only)
-    WinControl* GroupRoot;           // +0x3a0 (multiplayer only)
-    WinControl* HelpRoot;            // +0x3a4
-    WinControl* OpenButton;          // +0x3a8
-    int OpenPanelId;                 // +0x3ac
-    int SavedToolTipIds;             // +0x3b0
-    WinControl* Background;          // +0x3b4
-    WinControl* Buttons[7];          // +0x3b8
-    WinControl* Roots[7];            // +0x3d4
-    Vector OpenTarget[7];            // +0x3f0
-    Vector PanelOrigin[7];           // +0x444
-    float PanelScale[7];             // +0x498
-    Vector BackgroundPosition[7];    // +0x4b4
-    WinControl* ScaledBackground;    // +0x508
-    WinControl* ClosingButton;       // +0x50c
-    int ClosingPanelId;              // +0x510
-    int ClosingToolTipIds;           // +0x514
-    Vector ClosingStart;           // +0x518
-    WinControl* QueuedButton;        // +0x524
-    int QueuedPanelId;               // +0x528
+    CWinControl* m_NavmapButton;        // +0x370
+    CWinControl* m_InventoryButton;     // +0x374
+    CWinControl* m_MissionLogButton;    // +0x378
+    CWinControl* m_PlayerInfoButton;    // +0x37c
+    CWinControl* m_ChatButton;          // +0x380 (multiplayer only)
+    CWinControl* m_GroupButton;         // +0x384 (multiplayer only)
+    CWinControl* m_HelpButton;          // +0x388
+    CWinControl* m_NavmapRoot;          // +0x38c
+    CWinControl* m_InventoryRoot;       // +0x390
+    CWinControl* m_MissionLogRoot;      // +0x394
+    CWinControl* m_PlayerInfoRoot;      // +0x398
+    CWinControl* m_ChatRoot;            // +0x39c (multiplayer only)
+    CWinControl* m_GroupRoot;           // +0x3a0 (multiplayer only)
+    CWinControl* m_HelpRoot;            // +0x3a4
+    CWinControl* m_OpenButton;          // +0x3a8
+    int m_OpenPanelID;                 // +0x3ac
+    int m_SavedToolTipIDs;             // +0x3b0
+    CWinControl* m_Background;          // +0x3b4
+    CWinControl* m_Buttons[7];          // +0x3b8
+    CWinControl* m_Roots[7];            // +0x3d4
+    Vector m_OpenTarget[7];            // +0x3f0
+    Vector m_PanelOrigin[7];           // +0x444
+    float m_PanelScale[7];             // +0x498
+    Vector m_BackgroundPosition[7];    // +0x4b4
+    CWinControl* m_ScaledBackground;    // +0x508
+    CWinControl* m_ClosingButton;       // +0x50c
+    int m_ClosingPanelID;              // +0x510
+    int m_ClosingToolTipIDs;           // +0x514
+    Vector m_ClosingStart;           // +0x518
+    CWinControl* m_QueuedButton;        // +0x524
+    int m_QueuedPanelID;               // +0x528
     // +0x52c -- the panels open onto the inventory info-card layout (FUN_0045dcb0 sets it,
     // NN_Inventory 0x00477b41; the scaler's open branch clears it).
-    unsigned char bInfoCardLayout;
+    unsigned char m_InfoCardLayout;
     // +0x52d -- set when the inventory button is clicked while it is open and "NN_Dealer"
     // exists; Update posts 0x66 once the dealer window is gone and nothing animates.
-    unsigned char bInventoryAfterDealer;
+    unsigned char m_InventoryAfterDealer;
     // +0x52e -- set when a button is clicked while "NN_Dealer" exists and an animation runs;
     // Update posts 0x66 once the animation settles while the dealer is still there.
-    unsigned char bInventoryWithDealer;
+    unsigned char m_InventoryWithDealer;
     // +0x52f -- FUN_0045dcc0 (the story star, 0x004b9eb3 / 0x004b9f4c): in multiplayer Update
     // opens the mission log itself while no panel is open; Draw keeps drawing under the letterbox.
-    unsigned char bForceMissionLog;
+    unsigned char m_ForceMissionLog;
 
 private:
     // Port-only helper for the seven-root loop retail writes out at 0x0045ce7d, 0x0045d15c,
@@ -156,8 +156,8 @@ private:
     // closing one.
     void UpdateRootHighlights();
 
-    NN_MainButton(NN_MainButton const&) = delete;
-    NN_MainButton& operator=(NN_MainButton const&) = delete;
+    CNNMainButton(CNNMainButton const&) = delete;
+    CNNMainButton& operator=(CNNMainButton const&) = delete;
 };
 
 // DAT_0066d359 -- while set, NN_MainButton's Draw does not auto-close the open panel when the
@@ -165,4 +165,4 @@ private:
 // at 0x004499f7 / 0x0044adaf / 0x0044bd30 / 0x0044c29e, from the base room state's +0x1338 at
 // 0x0044badb / 0x0044c498 (room_control.cpp), 0 at 0x004bb7b3 and 1 at 0x004bb9df (the story
 // star).
-extern unsigned char G_bNnKeepPanelOpen;
+extern unsigned char g_NNKeepPanelOpen;

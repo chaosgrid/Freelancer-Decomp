@@ -22,147 +22,147 @@
 
 namespace
 {
-    const char kThornScriptSource[] = "E:\FL\Scratch\Source\Common\ThornScript.cpp";
+    const char g_ThornScriptSource[] = "E:\FL\Scratch\Source\Common\ThornScript.cpp";
 }
 
-char const* __cdecl ThornGetUserString(IScriptEngine* Engine, int Index, char const* Key)
+char const* __cdecl ThornGetUserString(IScriptEngine* engine, int index, char const* key)
 {
     // 0627bc60: slot 7 (+0x1c, entity name by index), slot 33 (+0x84, user property). No null
     // test on anything.
-    void* EntityName = Engine->GetEntityHandle(Index);
-    char* Out = nullptr;
-    GENRESULT Cr = Engine->GetUserProp(EntityName, Key, &Out);
-    if (Cr != 0)
+    void* entityName = engine->GetEntityHandle(index);
+    char* out = nullptr;
+    Genresult cr = engine->GetUserProp(entityName, key, &out);
+    if (cr != 0)
         return nullptr;
-    return Out;
+    return out;
 }
 
-bool __cdecl ThornGetUserInt(IScriptEngine* Engine, int Index, char const* Key, int* Out)
+bool __cdecl ThornGetUserInt(IScriptEngine* engine, int index, char const* key, int* out)
 {
     // 0627bd00 (ThornGetUserString inlined). No null test on Out.
-    char const* Text = ThornGetUserString(Engine, Index, Key);
-    if (Text == nullptr)
+    char const* text = ThornGetUserString(engine, index, key);
+    if (text == nullptr)
         return false;
-    *Out = (int)MsvcrtAtoi(Text);
+    *out = (int)MsvcrtAtoi(text);
     return true;
 }
 
-bool __cdecl ThornGetUserFloat(IScriptEngine* Engine, int Index, char const* Key, float* Out)
+bool __cdecl ThornGetUserFloat(IScriptEngine* engine, int index, char const* key, float* out)
 {
     // 0627bca0
-    char const* Text = ThornGetUserString(Engine, Index, Key);
-    if (Text == nullptr)
+    char const* text = ThornGetUserString(engine, index, key);
+    if (text == nullptr)
         return false;
-    *Out = (float)MsvcrtAtof(Text); // MSVCRT.DLL atof, IAT 063992f0
+    *out = (float)MsvcrtAtof(text); // MSVCRT.DLL atof, IAT 063992f0
     return true;
 }
 
-unsigned long __cdecl ThornGetRenderType(ThornEntity const* Entity, char const* Unused)
+unsigned long __cdecl ThornGetRenderType(ThornEntity const* entity, char const* unused)
 {
-    // 0627bd60. Retail ignores the second argument; no null test of Entity (UsrFlg +0x42).
-    (void)Unused;
-    unsigned char const Flags = Entity->UsrFlg;
-    unsigned long Result = (Flags & 1) != 0 ? 1ul : 0ul;
-    if (((Flags >> 1) & 1) != 0)
-        Result = 2;
-    return Result;
+    // 0627bd60. Retail ignores the second argument; no null test of Entity (usrFlg +0x42).
+    (void)unused;
+    unsigned char const flags = entity->usrFlg;
+    unsigned long result = (flags & 1) != 0 ? 1ul : 0ul;
+    if (((flags >> 1) & 1) != 0)
+        result = 2;
+    return result;
 }
 
-IScriptEngine* __cdecl ThornScriptLoad(char const* Path)
+IScriptEngine* __cdecl ThornScriptLoad(char const* path)
 {
     // RVA 0x1b8f0.
-    if (Path == nullptr || Path[0] == '\0')
+    if (path == nullptr || path[0] == '\0')
     {
-        FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %s", kThornScriptSource, 0x18,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_ThornScriptSource, 0x18,
               "Skipping null script filename...\n");
         return nullptr;
     }
 
     // None of the CreateInstance / QueryInterface / Release results is tested.
-    ICOManager* const Manager = DALib::g_Dacom;
+    ICOManager* const manager = DALib::g_Dacom;
 
-    static_assert(sizeof(FAGGDESC14) == 0x14, "retail descriptor is 0x14 bytes");
-    FAGGDESC14 Desc;
-    Desc.Size = 0x14;
-    Desc.NameAt4 = "IScriptEngine";
-    Desc.OuterUnknown = nullptr;
-    Desc.InnerUnknown = nullptr;
-    Desc.Reserved10 = 0;
+    static_assert(sizeof(Faggdesc14) == 0x14, "retail descriptor is 0x14 bytes");
+    Faggdesc14 desc;
+    desc.size = 0x14;
+    desc.nameAt4 = "IScriptEngine";
+    desc.outerUnknown = nullptr;
+    desc.innerUnknown = nullptr;
+    desc.Reserved10 = 0;
 
-    void* Instance = nullptr;
-    Manager->CreateInstance(reinterpret_cast<AGGDESC*>(&Desc), &Instance);
+    void* instance = nullptr;
+    manager->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), &instance);
 
-    void* Queried = nullptr;
-    IDAComponent* const Component = static_cast<IDAComponent*>(Instance);
-    Component->QueryInterface(Iids::ScriptEngine, &Queried);
-    Component->Release();
-    IScriptEngine* Engine = static_cast<IScriptEngine*>(Queried);
+    void* queried = nullptr;
+    IDAComponent* const component = static_cast<IDAComponent*>(instance);
+    component->QueryInterface(Iids::g_ScriptEngine, &queried);
+    component->Release();
+    IScriptEngine* engine = static_cast<IScriptEngine*>(queried);
 
-    IFileSystem* Filesys = nullptr;
-    DAEngine_create_filesystem(Path, &Filesys, "DOS");
-    if (Filesys != nullptr)
+    IFileSystem* filesys = nullptr;
+    DAEngineCreateFilesystem(path, &filesys, "DOS");
+    if (filesys != nullptr)
     {
         // Slot 4 (+0x10) hands the script file to the engine.
-        Engine->Load(Filesys);
-        DAEngine_release_filesystem(&Filesys);
-        return Engine;
+        engine->Load(filesys);
+        DAEngineReleaseFilesystem(&filesys);
+        return engine;
     }
 
-    FDUMP(kFdumpError, "%s(%d) : *** ERROR: Cannot load script file %s\n", kThornScriptSource, 0x30,
-          Path);
-    Engine->Release();
+    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Cannot load script file %s\n", g_ThornScriptSource, 0x30,
+          path);
+    engine->Release();
     return nullptr;
 }
 
-void __cdecl ThornScriptDestroy(IScriptEngine** Engine)
+void __cdecl ThornScriptDestroy(IScriptEngine** engine)
 {
     // RVA 0x1ba10, ICF-folded with DAEngine_release_filesystem. The outer pointer is not
     // tested.
-    if (*Engine != nullptr)
+    if (*engine != nullptr)
     {
-        (*Engine)->Release();
-        *Engine = nullptr;
+        (*engine)->Release();
+        *engine = nullptr;
     }
 }
 
-Csys __cdecl ThornScriptGetCsys(IScriptEngine* Engine, char const* ActorName)
+Csys __cdecl ThornScriptGetCsys(IScriptEngine* engine, char const* actorName)
 {
     // 0627ba30. The first type-2 entity that matches gives the frame. With a null ActorName an
     // entity without an "actor" property matches and a "player" actor is skipped.
-    Csys Out;
-    Out.set_identity();
-    if (Engine == nullptr)
-        return Out;
+    Csys out;
+    out.SetIdentity();
+    if (engine == nullptr)
+        return out;
 
-    int const Count = (int)Engine->GetEntityCount();
-    int Index = 0;
-    for (Index = 0; Index < Count; ++Index)
+    int const count = (int)engine->GetEntityCount();
+    int index = 0;
+    for (index = 0; index < count; ++index)
     {
-        ThornEntity const* const Entity = static_cast<ThornEntity const*>(Engine->GetEntityDesc(Index));
-        if (Entity == nullptr || Entity->Type != kThornEntityDeformable)
+        ThornEntity const* const entity = static_cast<ThornEntity const*>(engine->GetEntityDesc(index));
+        if (entity == nullptr || entity->type != THORN_ENTITY_DEFORMABLE)
             continue;
 
-        float const FloorHeight = Entity->FloorHeight; // +0x44
-        void* const Name = Engine->GetEntityHandle(Index);
-        char* Value = nullptr;
-        char const* Actor = nullptr;
-        if (Engine->GetUserProp(Name, "actor", &Value) == 0)
-            Actor = Value;
+        float const floorHeight = entity->floorHeight; // +0x44
+        void* const name = engine->GetEntityHandle(index);
+        char* value = nullptr;
+        char const* actor = nullptr;
+        if (engine->GetUserProp(name, "actor", &value) == 0)
+            actor = value;
 
-        bool bMatch = false;
-        if (ActorName == nullptr)
-            bMatch = Actor == nullptr || CallDacomStricmp(Actor, "player") != 0;
+        bool match = false;
+        if (actorName == nullptr)
+            match = actor == nullptr || CallDacomStricmp(actor, "player") != 0;
         else
-            bMatch = Actor != nullptr && CallDacomStricmp(Actor, ActorName) == 0;
-        if (!bMatch)
+            match = actor != nullptr && CallDacomStricmp(actor, actorName) == 0;
+        if (!match)
             continue;
 
         // y comes from the floor height, not the entity position.
-        Vector const Position = {Entity->Pos.x, FloorHeight, Entity->Pos.z};
-        CsysFromPosOrient(Out, Position, Entity->Orient);
-        return Out;
+        Vector const position = {entity->pos.x, floorHeight, entity->pos.z};
+        CsysFromPosOrient(out, position, entity->orient);
+        return out;
     }
 
-    Out.set_identity();
-    return Out;
+    out.SetIdentity();
+    return out;
 }

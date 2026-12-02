@@ -12,12 +12,12 @@
 // ============================================================================
 // CDeadReckonedVector implementation
 //
-// Q(t) = BasePosition + Velocity*t + 0.5*Acceleration*t^2 is fitted through the
+// Q(t) = m_BasePosition + Velocity*t + 0.5*Acceleration*t^2 is fitted through the
 // three newest samples (t=0 at the newest), and a corrective quadratic
-// Q2(tau) = BlendBasePosition + Velocity2*tau + 0.5*Acceleration2*tau^2 through
+// Q2(tau) = m_BlendBasePosition + m_Velocity2*tau + 0.5*m_Acceleration2*tau^2 through
 // Samples[1] at tau=-T, the previously rendered position at tau=0 and the
-// primary quadratic's value at tau=ConvergeWindow. Doit() renders Q2 until
-// ElapsedTime reaches ConvergeWindow and Q from then on.
+// primary quadratic's value at tau=m_ConvergeWindow. Doit() renders Q2 until
+// ElapsedTime reaches m_ConvergeWindow and Q from then on.
 //
 // x87: retail works on the stack at 53-bit precision. Every Vector component is
 // rounded to float (each Vector goes through FUN_0628b030 or the operator
@@ -31,52 +31,52 @@
 namespace
 {
     // FUN_0628b030, with each argument already rounded to float.
-    inline Vector MakeVector(float X, float Y, float Z)
+    inline Vector MakeVector(float x, float y, float z)
     {
-        Vector Result;
-        Result.x = X;
-        Result.y = Y;
-        Result.z = Z;
-        return Result;
+        Vector result;
+        result.x = x;
+        result.y = y;
+        result.z = z;
+        return result;
     }
 
     // v * s with s held on the x87 stack as a double, one rounding per component.
-    inline Vector ScaleByDouble(Vector const& V, double S)
+    inline Vector ScaleByDouble(Vector const& v, double s)
     {
-        return MakeVector((float)(V.x * S), (float)(V.y * S),
-                          (float)(V.z * S));
+        return MakeVector((float)(v.x * s), (float)(v.y * s),
+                          (float)(v.z * s));
     }
 
     // FUN_06288800 / FUN_062887d0: float operands, one rounding per component.
-    inline Vector VecSub(Vector const& A, Vector const& B)
+    inline Vector VecSub(Vector const& a, Vector const& b)
     {
-        return MakeVector(A.x - B.x, A.y - B.y, A.z - B.z);
+        return MakeVector(a.x - b.x, a.y - b.y, a.z - b.z);
     }
 
-    inline Vector VecAdd(Vector const& A, Vector const& B)
+    inline Vector VecAdd(Vector const& a, Vector const& b)
     {
-        return MakeVector(A.x + B.x, A.y + B.y, A.z + B.z);
+        return MakeVector(a.x + b.x, a.y + b.y, a.z + b.z);
     }
 
     // AddSample's lengths: summed (x^2 + z^2) + y^2, root kept double.
-    inline double LengthXZY(Vector const& V)
+    inline double LengthXZY(Vector const& v)
     {
-        double const X = V.x;
-        double const Y = V.y;
-        double const Z = V.z;
-        return sqrt((X * X + Z * Z) + Y * Y);
+        double const x = v.x;
+        double const y = v.y;
+        double const z = v.z;
+        return sqrt((x * x + z * z) + y * y);
     }
 }
 
 // FUN_06290930: Reset's stores, inlined. Deviation: retail never writes Samples or
 // Timestamps here, so they start indeterminate; the port zeroes them, since GetSample or a
-// SampleCount==0 Doit could read them before the first sample.
+// m_SampleCount==0 Doit could read them before the first sample.
 CDeadReckonedVector::CDeadReckonedVector()
 {
-    for (int Index = 0; Index < 3; ++Index)
+    for (int index = 0; index < 3; ++index)
     {
-        Samples[Index] = MakeVector(0.0f, 0.0f, 0.0f);
-        Timestamps[Index] = 0.0;
+        m_Samples[index] = MakeVector(0.0f, 0.0f, 0.0f);
+        m_Timestamps[index] = 0.0;
     }
     Reset();
 }
@@ -87,294 +87,294 @@ CDeadReckonedVector::~CDeadReckonedVector()
 
 void CDeadReckonedVector::Reset()
 {
-    // FUN_06290a20. Samples and Timestamps are not touched: a SampleCount==0
+    // FUN_06290a20. Samples and Timestamps are not touched: a m_SampleCount==0
     // Doit after Reset still projects from the old Samples[0].
-    BasePosition = MakeVector(0.0f, 0.0f, 0.0f);
-    BlendBasePosition = MakeVector(0.0f, 0.0f, 0.0f);
-    ProjectedPosition = MakeVector(0.0f, 0.0f, 0.0f);
-    TrackedPosition = MakeVector(0.0f, 0.0f, 0.0f);
-    Velocity = MakeVector(0.0f, 0.0f, 0.0f);
-    Velocity2 = MakeVector(0.0f, 0.0f, 0.0f);
-    ConvergedVelocity = MakeVector(0.0f, 0.0f, 0.0f);
-    Acceleration = MakeVector(0.0f, 0.0f, 0.0f);
-    Acceleration2 = MakeVector(0.0f, 0.0f, 0.0f);
-    SampleCount = 0;
-    ConvergeWindow = 0.0;
-    ElapsedTime = 0.0;
-    MaxCorrectiveTime = 0.25;
+    m_BasePosition = MakeVector(0.0f, 0.0f, 0.0f);
+    m_BlendBasePosition = MakeVector(0.0f, 0.0f, 0.0f);
+    m_ProjectedPosition = MakeVector(0.0f, 0.0f, 0.0f);
+    m_TrackedPosition = MakeVector(0.0f, 0.0f, 0.0f);
+    m_Velocity = MakeVector(0.0f, 0.0f, 0.0f);
+    m_Velocity2 = MakeVector(0.0f, 0.0f, 0.0f);
+    m_ConvergedVelocity = MakeVector(0.0f, 0.0f, 0.0f);
+    m_Acceleration = MakeVector(0.0f, 0.0f, 0.0f);
+    m_Acceleration2 = MakeVector(0.0f, 0.0f, 0.0f);
+    m_SampleCount = 0;
+    m_ConvergeWindow = 0.0;
+    m_ElapsedTime = 0.0;
+    m_MaxCorrectiveTime = 0.25;
 }
 
 // FUN_06290af0
-void CDeadReckonedVector::AddSample(Vector const& Pos, double Timestamp)
+void CDeadReckonedVector::AddSample(Vector const& pos, double timestamp)
 {
     // History shift. With no samples yet all three slots take the new one;
     // with one, only the two newest shift and Timestamps[2] is left alone;
     // otherwise all three shift.
-    if (SampleCount == 0)
+    if (m_SampleCount == 0)
     {
-        Samples[0] = Pos;
-        Samples[1] = Pos;
-        Samples[2] = Pos;
-        Timestamps[0] = Timestamp;
-        Timestamps[1] = Timestamp;
-        Timestamps[2] = Timestamp;
+        m_Samples[0] = pos;
+        m_Samples[1] = pos;
+        m_Samples[2] = pos;
+        m_Timestamps[0] = timestamp;
+        m_Timestamps[1] = timestamp;
+        m_Timestamps[2] = timestamp;
     }
     else
     {
-        if (SampleCount == 1)
+        if (m_SampleCount == 1)
         {
-            Samples[1] = Samples[0];
-            Samples[0] = Pos;
+            m_Samples[1] = m_Samples[0];
+            m_Samples[0] = pos;
         }
         else
         {
-            Samples[2] = Samples[1];
-            Samples[1] = Samples[0];
-            Samples[0] = Pos;
-            Timestamps[2] = Timestamps[1];
+            m_Samples[2] = m_Samples[1];
+            m_Samples[1] = m_Samples[0];
+            m_Samples[0] = pos;
+            m_Timestamps[2] = m_Timestamps[1];
         }
-        Timestamps[1] = Timestamps[0];
-        Timestamps[0] = Timestamp;
+        m_Timestamps[1] = m_Timestamps[0];
+        m_Timestamps[0] = timestamp;
     }
 
-    double const Dt01 = Timestamp - Timestamps[1];
-    ++SampleCount;
-    bool bNearStraight = false;
-    ConvergeWindow = 0.0;
-    double const Dt12 = Timestamps[1] - Timestamps[2];
-    BasePosition = Samples[0];
-    double const Span = Dt12 + Dt01;
-    double PrevElapsed = ElapsedTime - Dt01;
-    if (PrevElapsed < 0.0)
+    double const dt01 = timestamp - m_Timestamps[1];
+    ++m_SampleCount;
+    bool nearStraight = false;
+    m_ConvergeWindow = 0.0;
+    double const dt12 = m_Timestamps[1] - m_Timestamps[2];
+    m_BasePosition = m_Samples[0];
+    double const span = dt12 + dt01;
+    double prevElapsed = m_ElapsedTime - dt01;
+    if (prevElapsed < 0.0)
     {
-        PrevElapsed = 0.0;
+        prevElapsed = 0.0;
     }
-    double const SpanT = PrevElapsed + Dt01;
-    ConvergeWindow = Dt01;
+    double const spanT = prevElapsed + dt01;
+    m_ConvergeWindow = dt01;
 
-    Vector const P0 = Samples[0];
-    Vector const P1 = Samples[1];
-    Vector const P2 = Samples[2];
+    Vector const p0 = m_Samples[0];
+    Vector const p1 = m_Samples[1];
+    Vector const p2 = m_Samples[2];
 
-    Vector D1 = VecSub(P1, P0);
-    Vector D2 = VecSub(P1, P2);
-    double const Len1 = LengthXZY(D1);
-    double const Len2 = LengthXZY(D2);
+    Vector d1 = VecSub(p1, p0);
+    Vector d2 = VecSub(p1, p2);
+    double const len1 = LengthXZY(d1);
+    double const len2 = LengthXZY(d2);
 
-    bool bQuadraticFit = false;
-    if (Dt01 == 0.0 || Dt12 == 0.0 || Len1 == 0.0 || Len2 == 0.0)
+    bool quadraticFit = false;
+    if (dt01 == 0.0 || dt12 == 0.0 || len1 == 0.0 || len2 == 0.0)
     {
         // The degenerate cases set the near-straight flag before the secant
         // fallback, so they converge linearly below.
-        bNearStraight = true;
+        nearStraight = true;
     }
     else
     {
-        double const InvLen1 = 1.0 / Len1;
-        D1.x = (float)(D1.x * InvLen1);
-        D1.y = (float)(D1.y * InvLen1);
-        D1.z = (float)(D1.z * InvLen1);
-        double const InvLen2 = 1.0 / Len2;
-        D2.x = (float)(D2.x * InvLen2);
-        D2.y = (float)(D2.y * InvLen2);
-        D2.z = (float)(D2.z * InvLen2);
+        double const invLen1 = 1.0 / len1;
+        d1.x = (float)(d1.x * invLen1);
+        d1.y = (float)(d1.y * invLen1);
+        d1.z = (float)(d1.z * invLen1);
+        double const invLen2 = 1.0 / len2;
+        d2.x = (float)(d2.x * invLen2);
+        d2.y = (float)(d2.y * invLen2);
+        d2.z = (float)(d2.z * invLen2);
 
         // (x*x' + z*z') + y*y', on the stack.
-        double const Dot = ((double)D2.x * D1.x + (double)D2.z * D1.z) +
-                           (double)D2.y * D1.y;
+        double const dot = ((double)d2.x * d1.x + (double)d2.z * d1.z) +
+                           (double)d2.y * d1.y;
 
         // The fit runs unless Dot > 0 (NaN fits).
-        if (!(Dot > 0.0))
+        if (!(dot > 0.0))
         {
-            if (Dot < -0.996194)   // .rdata:0639c428
+            if (dot < -0.996194)   // .rdata:0639c428
             {
-                bNearStraight = true;
+                nearStraight = true;
             }
 
-            double const InvSpanDt12 = 1.0 / (Span * Dt12);
-            double const CoefP2 = InvSpanDt12 * Dt01;
-            Vector const P2Term = ScaleByDouble(P2, CoefP2);
-            double const InvDt01 = 1.0 / Dt01;
-            double const CoefP1 = 1.0 / Dt12 + InvDt01;
-            Vector const P1Term = ScaleByDouble(P1, CoefP1);
-            double const CoefP0 = 1.0 / Span + InvDt01;
-            Vector const P0Term = ScaleByDouble(P0, CoefP0);
-            Vector const Outer = VecSub(P2Term, P1Term);
-            Velocity = VecAdd(P0Term, Outer);
+            double const invSpanDt12 = 1.0 / (span * dt12);
+            double const coefP2 = invSpanDt12 * dt01;
+            Vector const p2Term = ScaleByDouble(p2, coefP2);
+            double const invDt01 = 1.0 / dt01;
+            double const coefP1 = 1.0 / dt12 + invDt01;
+            Vector const p1Term = ScaleByDouble(p1, coefP1);
+            double const coefP0 = 1.0 / span + invDt01;
+            Vector const p0Term = ScaleByDouble(p0, coefP0);
+            Vector const outer = VecSub(p2Term, p1Term);
+            m_Velocity = VecAdd(p0Term, outer);
 
-            Vector const P2Acc = ScaleByDouble(P2, InvSpanDt12 + InvSpanDt12);
-            Vector const P1Acc = ScaleByDouble(P1, 2.0 / (Dt12 * Dt01));
-            Vector const P0Acc = ScaleByDouble(P0, 2.0 / (Span * Dt01));
-            Vector const OuterAcc = VecSub(P2Acc, P1Acc);
-            Acceleration = VecAdd(P0Acc, OuterAcc);
+            Vector const p2Acc = ScaleByDouble(p2, invSpanDt12 + invSpanDt12);
+            Vector const p1Acc = ScaleByDouble(p1, 2.0 / (dt12 * dt01));
+            Vector const p0Acc = ScaleByDouble(p0, 2.0 / (span * dt01));
+            Vector const outerAcc = VecSub(p2Acc, p1Acc);
+            m_Acceleration = VecAdd(p0Acc, outerAcc);
 
-            bQuadraticFit = true;
+            quadraticFit = true;
         }
     }
 
-    if (!bQuadraticFit)
+    if (!quadraticFit)
     {
-        if (Dt01 == 0.0)
+        if (dt01 == 0.0)
         {
-            Velocity = MakeVector(0.0f, 0.0f, 0.0f);
+            m_Velocity = MakeVector(0.0f, 0.0f, 0.0f);
         }
         else
         {
-            Vector const Secant = VecSub(P0, P1);
-            Velocity = ScaleByDouble(Secant, 1.0 / Dt01);
+            Vector const secant = VecSub(p0, p1);
+            m_Velocity = ScaleByDouble(secant, 1.0 / dt01);
         }
-        Acceleration = MakeVector(0.0f, 0.0f, 0.0f);
-        if (ConvergeWindow > MaxCorrectiveTime)
+        m_Acceleration = MakeVector(0.0f, 0.0f, 0.0f);
+        if (m_ConvergeWindow > m_MaxCorrectiveTime)
         {
-            ConvergeWindow = MaxCorrectiveTime;
+            m_ConvergeWindow = m_MaxCorrectiveTime;
         }
     }
 
-    if (ConvergeWindow > 0.0)
+    if (m_ConvergeWindow > 0.0)
     {
-        Vector const OldProjected = ProjectedPosition;
-        BlendBasePosition = ProjectedPosition;
-        double const Window = ConvergeWindow;
+        Vector const oldProjected = m_ProjectedPosition;
+        m_BlendBasePosition = m_ProjectedPosition;
+        double const window = m_ConvergeWindow;
 
         // The primary quadratic at tau = Window: ((0.5*A)*W)*W, each product
         // rounded, then + (W*V + Base).
-        Vector const HalfAcc = MakeVector(Acceleration.x * 0.5f, Acceleration.y * 0.5f,
-                                          Acceleration.z * 0.5f);
-        Vector const HalfAccW = ScaleByDouble(HalfAcc, Window);
-        Vector const AccTerm = ScaleByDouble(HalfAccW, Window);
-        Vector const VelTerm = ScaleByDouble(Velocity, Window);
-        Vector const Anchored = VecAdd(VelTerm, BasePosition);
-        Vector const Target = VecAdd(AccTerm, Anchored);
-        Vector const Offset = VecSub(Target, OldProjected);
+        Vector const halfAcc = MakeVector(m_Acceleration.x * 0.5f, m_Acceleration.y * 0.5f,
+                                          m_Acceleration.z * 0.5f);
+        Vector const halfAccW = ScaleByDouble(halfAcc, window);
+        Vector const accTerm = ScaleByDouble(halfAccW, window);
+        Vector const velTerm = ScaleByDouble(m_Velocity, window);
+        Vector const anchored = VecAdd(velTerm, m_BasePosition);
+        Vector const target = VecAdd(accTerm, anchored);
+        Vector const offset = VecSub(target, oldProjected);
 
-        if (bNearStraight)
+        if (nearStraight)
         {
             // Straight line to the target.
-            Velocity2 = ScaleByDouble(Offset, 1.0 / Window);
-            Acceleration2 = MakeVector(0.0f, 0.0f, 0.0f);
+            m_Velocity2 = ScaleByDouble(offset, 1.0 / window);
+            m_Acceleration2 = MakeVector(0.0f, 0.0f, 0.0f);
         }
         else
         {
             // Q2(Window) == Target and Q2(-SpanT) == Samples[1] with these signs.
-            double const K1 = 1.0 / SpanT - 1.0 / Window;
-            double const SpanWindow = SpanT + Window;
-            double const K2 = SpanT / (SpanWindow * Window);
-            double const K3 = Window / (SpanT * SpanWindow);
-            Vector const P1K3 = ScaleByDouble(P1, K3);
-            Vector const OldK1 = ScaleByDouble(OldProjected, K1);
-            Vector const TargetK2 = ScaleByDouble(Target, K2);
-            Vector const Mixed = VecSub(OldK1, P1K3);
-            Velocity2 = VecAdd(TargetK2, Mixed);
+            double const k1 = 1.0 / spanT - 1.0 / window;
+            double const spanWindow = spanT + window;
+            double const k2 = spanT / (spanWindow * window);
+            double const k3 = window / (spanT * spanWindow);
+            Vector const p1K3 = ScaleByDouble(p1, k3);
+            Vector const oldK1 = ScaleByDouble(oldProjected, k1);
+            Vector const targetK2 = ScaleByDouble(target, k2);
+            Vector const mixed = VecSub(oldK1, p1K3);
+            m_Velocity2 = VecAdd(targetK2, mixed);
 
             // x87: three intermediates stay unrounded (Old.x*L1, P1.z*L3 and the
             // z difference); everything else is stored as a float first.
-            double const L3 = 2.0 / (SpanT * (SpanT + Window));
-            float const P1xL3 = (float)(P1.x * L3);
-            float const P1yL3 = (float)(P1.y * L3);
-            double const P1zL3 = P1.z * L3;
-            double const L1 = 2.0 / (SpanT * Window);
-            double const OldxL1 = OldProjected.x * L1;
-            float const OldyL1 = (float)(OldProjected.y * L1);
-            float const OldzL1 = (float)(OldProjected.z * L1);
-            double const L2 = 2.0 / (SpanWindow * Window);
-            float const TargetxL2 = (float)(Target.x * L2);
-            float const TargetyL2 = (float)(Target.y * L2);
-            float const TargetzL2 = (float)(Target.z * L2);
-            float const DiffX = (float)(P1xL3 - OldxL1);
-            float const DiffY = P1yL3 - OldyL1;
-            double const DiffZ = P1zL3 - OldzL1;
-            Acceleration2.x = DiffX + TargetxL2;
-            Acceleration2.y = DiffY + TargetyL2;
-            Acceleration2.z = (float)(DiffZ + TargetzL2);
+            double const l3 = 2.0 / (spanT * (spanT + window));
+            float const p1XL3 = (float)(p1.x * l3);
+            float const p1YL3 = (float)(p1.y * l3);
+            double const p1ZL3 = p1.z * l3;
+            double const l1 = 2.0 / (spanT * window);
+            double const oldxL1 = oldProjected.x * l1;
+            float const oldyL1 = (float)(oldProjected.y * l1);
+            float const oldzL1 = (float)(oldProjected.z * l1);
+            double const l2 = 2.0 / (spanWindow * window);
+            float const targetxL2 = (float)(target.x * l2);
+            float const targetyL2 = (float)(target.y * l2);
+            float const targetzL2 = (float)(target.z * l2);
+            float const diffX = (float)(p1XL3 - oldxL1);
+            float const diffY = p1YL3 - oldyL1;
+            double const diffZ = p1ZL3 - oldzL1;
+            m_Acceleration2.x = diffX + targetxL2;
+            m_Acceleration2.y = diffY + targetyL2;
+            m_Acceleration2.z = (float)(diffZ + targetzL2);
         }
     }
 
-    ElapsedTime = 0.0;
+    m_ElapsedTime = 0.0;
 }
 
 double CDeadReckonedVector::ConvergeTime()
 {
     // FUN_06291780
-    return ConvergeWindow;
+    return m_ConvergeWindow;
 }
 
 // FUN_062917c0
-void CDeadReckonedVector::Doit(double Dt)
+void CDeadReckonedVector::Doit(double dt)
 {
-    double const Elapsed = Dt + ElapsedTime;
-    ElapsedTime = Elapsed;
+    double const elapsed = dt + m_ElapsedTime;
+    m_ElapsedTime = elapsed;
 
-    if (SampleCount == 0)
+    if (m_SampleCount == 0)
     {
         // The time is rounded to float first.
-        float const T = (float)(Elapsed);
-        Vector const Drift = MakeVector(ConvergedVelocity.x * T, ConvergedVelocity.y * T,
-                                        ConvergedVelocity.z * T);
-        ProjectedPosition = VecAdd(Samples[0], Drift);
+        float const t = (float)(elapsed);
+        Vector const drift = MakeVector(m_ConvergedVelocity.x * t, m_ConvergedVelocity.y * t,
+                                        m_ConvergedVelocity.z * t);
+        m_ProjectedPosition = VecAdd(m_Samples[0], drift);
         return;
     }
 
-    double const Elapsed2 = Elapsed * Elapsed;
-    bool const bBlending = Elapsed < ConvergeWindow;
+    double const elapsed2 = elapsed * elapsed;
+    bool const blending = elapsed < m_ConvergeWindow;
     // x87: Elapsed2 is then stored as a float into the same slot; only
-    // TrackedPosition uses the double.
-    float const Elapsed2f = (float)(Elapsed2);
+    // m_TrackedPosition uses the double.
+    float const elapsed2f = (float)(elapsed2);
 
     {
-        Vector const HalfAcc = MakeVector(Acceleration.x * 0.5f, Acceleration.y * 0.5f,
-                                          Acceleration.z * 0.5f);
-        Vector const AccTerm = ScaleByDouble(HalfAcc, Elapsed2);
-        Vector const VelTerm = ScaleByDouble(Velocity, Elapsed);
-        Vector const Anchored = VecAdd(BasePosition, VelTerm);
-        TrackedPosition = VecAdd(AccTerm, Anchored);
+        Vector const halfAcc = MakeVector(m_Acceleration.x * 0.5f, m_Acceleration.y * 0.5f,
+                                          m_Acceleration.z * 0.5f);
+        Vector const accTerm = ScaleByDouble(halfAcc, elapsed2);
+        Vector const velTerm = ScaleByDouble(m_Velocity, elapsed);
+        Vector const anchored = VecAdd(m_BasePosition, velTerm);
+        m_TrackedPosition = VecAdd(accTerm, anchored);
     }
 
-    if (!bBlending)
+    if (!blending)
     {
-        ProjectedPosition = TrackedPosition;
-        Vector const HalfAcc = MakeVector(Acceleration.x * 0.5f, Acceleration.y * 0.5f,
-                                          Acceleration.z * 0.5f);
-        Vector const AccTerm = MakeVector(HalfAcc.x * Elapsed2f, HalfAcc.y * Elapsed2f,
-                                          HalfAcc.z * Elapsed2f);
-        ConvergedVelocity = VecAdd(AccTerm, Velocity);
+        m_ProjectedPosition = m_TrackedPosition;
+        Vector const halfAcc = MakeVector(m_Acceleration.x * 0.5f, m_Acceleration.y * 0.5f,
+                                          m_Acceleration.z * 0.5f);
+        Vector const accTerm = MakeVector(halfAcc.x * elapsed2f, halfAcc.y * elapsed2f,
+                                          halfAcc.z * elapsed2f);
+        m_ConvergedVelocity = VecAdd(accTerm, m_Velocity);
         return;
     }
 
-    Vector const HalfAcc2 = MakeVector(Acceleration2.x * 0.5f, Acceleration2.y * 0.5f,
-                                       Acceleration2.z * 0.5f);
-    Vector const AccTerm2 = MakeVector(HalfAcc2.x * Elapsed2f, HalfAcc2.y * Elapsed2f,
-                                       HalfAcc2.z * Elapsed2f);
-    Vector const VelTerm2 = ScaleByDouble(Velocity2, ElapsedTime);
-    Vector const Anchored2 = VecAdd(VelTerm2, BlendBasePosition);
-    ProjectedPosition = VecAdd(AccTerm2, Anchored2);
-    ConvergedVelocity = VecAdd(AccTerm2, Velocity2);
+    Vector const halfAcc2 = MakeVector(m_Acceleration2.x * 0.5f, m_Acceleration2.y * 0.5f,
+                                       m_Acceleration2.z * 0.5f);
+    Vector const accTerm2 = MakeVector(halfAcc2.x * elapsed2f, halfAcc2.y * elapsed2f,
+                                       halfAcc2.z * elapsed2f);
+    Vector const velTerm2 = ScaleByDouble(m_Velocity2, m_ElapsedTime);
+    Vector const anchored2 = VecAdd(velTerm2, m_BlendBasePosition);
+    m_ProjectedPosition = VecAdd(accTerm2, anchored2);
+    m_ConvergedVelocity = VecAdd(accTerm2, m_Velocity2);
 }
 
 Vector const& CDeadReckonedVector::GetProjectedPosition()
 {
     // FUN_062917b0
-    return ProjectedPosition;
+    return m_ProjectedPosition;
 }
 
-Vector CDeadReckonedVector::ProjectVelocity(double Dt)
+Vector CDeadReckonedVector::ProjectVelocity(double dt)
 {
     // FUN_062916e0. Retail quirk: (0.5*Acceleration)*Dt*Dt + Velocity, not the
     // derivative A*Dt + V. x87: Dt stays double; x and y round after each
     // multiply, z stays on the stack until the final add.
-    float const Hx = Acceleration.x * 0.5f;
-    float const Hy = Acceleration.y * 0.5f;
-    float const Hz = Acceleration.z * 0.5f;
-    float const Ax = (float)(Hx * Dt);
-    float const Ay = (float)(Hy * Dt);
-    float const Px = (float)(Ax * Dt);
-    float const Py = (float)(Ay * Dt);
-    double const Pz = (Dt * Hz) * Dt;
-    return MakeVector(Px + Velocity.x,
-                      Py + Velocity.y,
-                      (float)(Pz + Velocity.z));
+    float const hx = m_Acceleration.x * 0.5f;
+    float const hy = m_Acceleration.y * 0.5f;
+    float const hz = m_Acceleration.z * 0.5f;
+    float const ax = (float)(hx * dt);
+    float const ay = (float)(hy * dt);
+    float const px = (float)(ax * dt);
+    float const py = (float)(ay * dt);
+    double const pz = (dt * hz) * dt;
+    return MakeVector(px + m_Velocity.x,
+                      py + m_Velocity.y,
+                      (float)(pz + m_Velocity.z));
 }
 
-void CDeadReckonedVector::SetMaxCorrectiveConvergeTime(double Time)
+void CDeadReckonedVector::SetMaxCorrectiveConvergeTime(double time)
 {
-    MaxCorrectiveTime = Time;
+    m_MaxCorrectiveTime = time;
 }

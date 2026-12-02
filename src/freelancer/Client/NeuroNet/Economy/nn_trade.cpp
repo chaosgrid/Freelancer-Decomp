@@ -6,31 +6,31 @@
 
 #include "NeuroNet/Economy/nn_trade.h"
 
-#include "Interface/cargo_bar_control.h"      // CTradeEquipListLine::HealthBar
+#include "Interface/cargo_bar_control.h"      // CTradeEquipListLine::m_HealthBar
 #include "NeuroNet/Chat/chat_init.h"              // ChatPlaceMsgWinForTrade (FUN_0046b450)
 #include "Core/player_state.h" // GetPlayerEquipDescListRetail (FUN_004c4060),
                                     // FindPlayerNonMissionEquipRetail (FUN_004c45d0),
                                     // GetPlayerCharacterNameRetail (DAT_006732f0)
-#include "Space/client_gameobj.h"         // FClientGameobj -> IObjRW
-#include "Common/Graphics/client_mesh_load.h"       // FMeshHolder::HasInstance (FUN_00420d60)
-#include "Space/client_objdb.h"           // ClientObjDb_FindObject (FUN_005416c0)
+#include "Space/client_gameobj.h"         // CClientGameobj -> IObjRW
+#include "Common/Graphics/client_mesh_load.h"       // CMeshHolder::HasInstance (FUN_00420d60)
+#include "Space/client_objdb.h"           // ClientObjDB_FindObject (FUN_005416c0)
 #include "Core/globals.h"                // GetClientFrameTimeCapped (FUN_0042d680)
-#include "Space/HUD/hud_status_core.h"        // GetHudStatus (DAT_00674aa0), G_HudTargetPanel (DAT_00674b04)
-#include "Space/HUD/hud_target.h"             // HudShipOfObjRw (FUN_00543320), HudTargetBase
-#include "Common/Fonts/ids_rdl.h"                // LoadIdsIntoRdl (FUN_0057da40), RdlAppendNode
-#include "Network/login_mgr.h"              // G_Server (DAT_0067ecd0)
+#include "Space/HUD/hud_status_core.h"        // GetHUDStatus (DAT_00674aa0), g_HUDTargetPanel (DAT_00674b04)
+#include "Space/HUD/hud_target.h"             // HUDShipOfObjRw (FUN_00543320), CHUDTargetBase
+#include "Common/Fonts/ids_rdl.h"                // LoadIDsIntoRdl (FUN_0057da40), RdlAppendNode
+#include "Network/login_mgr.h"              // g_Server (DAT_0067ecd0)
 #include "NeuroNet/Controls/nn_button_control.h"
-#include "NeuroNet/Economy/nn_inventory.h"           // G_NanobotArchId (DAT_00674a8c), G_ShieldBatteryArchId (DAT_00674a88)
-#include "NeuroNet/nn_messaging.h"           // NnVoiceEnqueue (FUN_00489e80)
+#include "NeuroNet/Economy/nn_inventory.h"           // g_NanobotArchID (DAT_00674a8c), g_ShieldBatteryArchID (DAT_00674a88)
+#include "NeuroNet/nn_messaging.h"           // NNVoiceEnqueue (FUN_00489e80)
 #include "NeuroNet/Controls/nn_static_control.h"      // StaticControl +0x348 / +0x410 / +0x414
 #include "NeuroNet/Controls/nn_text_control.h"
 #include "Space/player_behavior.h"        // GetPlayerObjRW (FUN_0054baf0)
-#include "Space/player_spawn.h"           // GetPlayerConnectionId (DAT_00673344),
+#include "Space/player_spawn.h"           // GetPlayerConnectionID (DAT_00673344),
                                     // GetPlayerShipHoldSizeRetail (FUN_004c4610)
 #include "Interface/rich_text_win.h"
 #include "Interface/scroll_control.h"
 #include "Interface/ship_view_control.h"
-#include "Space/Environment/star_sphere.h"            // Win3DIdentityRotation3x3, Win3DBindModelview (FUN_00422690)
+#include "Space/Environment/star_sphere.h"            // Win3DIdentityRotation3X3, Win3DBindModelview (FUN_00422690)
 #include "Interface/win3d.h"
 #include "Interface/win3d_immediate.h"        // Win3DBegin / Win3DVertex3f / Win3DEnd / ... (OpenGL.cpp)
 #include "Interface/win3d_renderables.h"      // Win3DFlushBeforeOverlayDraw (FUN_0045a9f0)
@@ -55,606 +55,606 @@
 
 #include <string>
 
-NnTrade* G_NnTrade = nullptr; // DAT_006724b4
+CNNTrade* g_NNTrade = nullptr; // DAT_006724b4
 
 // Retail DAT_0067245c -- WINFACTORY<NN_Trade> static (LAB_004be670 -> FUN_004c37a0; Create
 // FUN_004c3810; atexit LAB_004be690 -> FUN_00579380).
-WINFACTORY<NnTrade> G_NnTradeFactory("NN_Trade");
+CWinfactory<CNNTrade> g_NNTradeFactory("NN_Trade");
 
 namespace
 {
     // DAT_00672458 (static init LAB_004be6a0), read by SetMode.
-    unsigned const G_InsufficientCargoSpaceVoiceId = CreateID("insufficient_cargo_space");
+    unsigned const INSUFFICIENT_CARGO_SPACE_VOICE_ID = CreateID("insufficient_cargo_space");
 
     // DAT_006728bc (.bss float, 0.0) -- the x of the window's offset; only Create reads it.
-    float G_NnTradeOffsetX = 0.0f;
+    float g_NNTradeOffsetX = 0.0f;
     // DAT_00612188 (.data float) -- the y of the window's offset.
-    float G_NnTradeOffsetY = -0.257f;
+    float g_NNTradeOffsetY = -0.257f;
     // DAT_006728c0 (.bss float) -- the quantity caret's blink timer.
-    float G_NnTradeCaretTimer = 0.0f;
+    float g_NNTradeCaretTimer = 0.0f;
     // DAT_0061218c (.data byte, 1) -- the caret is shown.
-    unsigned char G_bNnTradeCaretShown = 1;
+    unsigned char g_NNTradeCaretShown = 1;
 
     // The window's meshes.
-    char const kBackgroundMesh[] = "interface\\multiplayer\\trade\\TRADE_background.cmp";
-    char const kTitleBoxMesh[] = "Interface\\multiplayer\\trade\\TRADE_tradetitlebox.3db";
-    char const kTitleArrowMesh[] = "Interface\\multiplayer\\trade\\TRADE_transactiondirection.3db";
-    char const kCargoFullMesh[] = "Interface\\multiplayer\\trade\\TRADE_cargofull.3db";
-    char const kCargoEmptyMesh[] = "Interface\\multiplayer\\trade\\TRADE_cargoempty.3db";
-    char const kQuantityBoxMesh[] = "Interface\\multiplayer\\trade\\TRADE_quantitybox.3db";
-    char const kExecuteMesh[] = "interface\\multiplayer\\trade\\TRADE_executetransaction.3db";
-    char const kCloseMesh[] = "interface\\multiplayer\\trade\\TRADE_closeinterfacex.3db";
-    char const kQuantityBarMesh[] = "interface\\multiplayer\\trade\\TRADE_quantityscrollbar.3db";
-    char const kRightArrowMesh[] = "interface\\multiplayer\\trade\\TRADE_rightarrow.3db";
-    char const kLeftArrowMesh[] = "interface\\multiplayer\\trade\\TRADE_leftarrow.3db";
-    char const kQuantityHandleMesh[] = "interface\\multiplayer\\trade\\TRADE_quantityscrollhandle.3db";
-    char const kAcceptTradeMesh[] = "interface\\multiplayer\\trade\\TRADE_accepttradebox.3db";
-    char const kInfoFrameMesh[] = "Interface\\multiplayer\\trade\\TRADE_infoframe.3db";
+    char const g_BackgroundMesh[] = "interface\\multiplayer\\trade\\TRADE_background.cmp";
+    char const g_TitleBoxMesh[] = "Interface\\multiplayer\\trade\\TRADE_tradetitlebox.3db";
+    char const g_TitleArrowMesh[] = "Interface\\multiplayer\\trade\\TRADE_transactiondirection.3db";
+    char const g_CargoFullMesh[] = "Interface\\multiplayer\\trade\\TRADE_cargofull.3db";
+    char const g_CargoEmptyMesh[] = "Interface\\multiplayer\\trade\\TRADE_cargoempty.3db";
+    char const g_QuantityBoxMesh[] = "Interface\\multiplayer\\trade\\TRADE_quantitybox.3db";
+    char const g_ExecuteMesh[] = "interface\\multiplayer\\trade\\TRADE_executetransaction.3db";
+    char const g_CloseMesh[] = "interface\\multiplayer\\trade\\TRADE_closeinterfacex.3db";
+    char const g_QuantityBarMesh[] = "interface\\multiplayer\\trade\\TRADE_quantityscrollbar.3db";
+    char const g_RightArrowMesh[] = "interface\\multiplayer\\trade\\TRADE_rightarrow.3db";
+    char const g_LeftArrowMesh[] = "interface\\multiplayer\\trade\\TRADE_leftarrow.3db";
+    char const g_QuantityHandleMesh[] = "interface\\multiplayer\\trade\\TRADE_quantityscrollhandle.3db";
+    char const g_AcceptTradeMesh[] = "interface\\multiplayer\\trade\\TRADE_accepttradebox.3db";
+    char const g_InfoFrameMesh[] = "Interface\\multiplayer\\trade\\TRADE_infoframe.3db";
 
     // PTR_DAT_005d0ec4 -- L"%d"; DAT_005d6b44 -- L"Target Name".
-    wchar_t const kQuantityFormat[] = L"%d";
-    wchar_t const kTargetNamePlaceholder[] = L"Target Name";
+    wchar_t const g_QuantityFormat[] = L"%d";
+    wchar_t const g_TargetNamePlaceholder[] = L"Target Name";
 
     // What an unlimited (-1) nanobot / battery limit becomes.
-    int const kUnlimitedAmmo = 50000000;
+    int const UNLIMITED_AMMO = 50000000;
 
-    uintptr_t PointerArg(void const* Pointer)
+    uintptr_t PointerArg(void const* pointer)
     {
-        return reinterpret_cast<uintptr_t>(Pointer);
+        return reinterpret_cast<uintptr_t>(pointer);
     }
 
     // FUN_004a1ad0 (thiscall, RET 0x10) -- four bytes in argument order; the trade window stores
     // the result as the TextControl's +0x348 dword.
-    unsigned long TradeColour(unsigned char B0, unsigned char B1, unsigned char B2,
-                              unsigned char B3)
+    unsigned long TradeColour(unsigned char b0, unsigned char b1, unsigned char b2,
+                              unsigned char b3)
     {
-        return (unsigned long)B0 | ((unsigned long)B1 << 8) |
-               ((unsigned long)B2 << 16) | ((unsigned long)B3 << 24);
+        return (unsigned long)b0 | ((unsigned long)b1 << 8) |
+               ((unsigned long)b2 << 16) | ((unsigned long)b3 << 24);
     }
 
     // Port-only helper for the colours Create stores twice (0x004c0a15, 0x004c0ba7).
-    void SetCargoBarColours(NnStaticControl* Bar)
+    void SetCargoBarColours(CNNStaticControl* bar)
     {
-        Bar->MeshColour[0] = 0xff;
-        Bar->MeshColour[1] = 0;
-        Bar->MeshColour[2] = 0;
-        Bar->MeshColour[3] = 0xc0;
-        Bar->WireColour[0] = 0xff;
-        Bar->WireColour[1] = 0;
-        Bar->WireColour[2] = 0;
-        Bar->WireColour[3] = 0xc0;
+        bar->m_MeshColour[0] = 0xff;
+        bar->m_MeshColour[1] = 0;
+        bar->m_MeshColour[2] = 0;
+        bar->m_MeshColour[3] = 0xc0;
+        bar->m_WireColour[0] = 0xff;
+        bar->m_WireColour[1] = 0;
+        bar->m_WireColour[2] = 0;
+        bar->m_WireColour[3] = 0xc0;
     }
 
     // Byte +0 of a list entry is the trade selection mark (retail writes it as a byte; the port's
     // EquipDesc keeps the word +0 as Cached).
-    void SetTradeMark(EquipDesc* Item, unsigned char bMarked)
+    void SetTradeMark(EquipDesc* item, unsigned char marked)
     {
-        Item->Cached = (unsigned short)((Item->Cached & 0xff00) | bMarked);
+        item->m_Cached = (unsigned short)((item->m_Cached & 0xff00) | marked);
     }
 
     // Port-only helper for the scroll range and Refresh(-1) FUN_004c2220 / FUN_004c2380 /
     // FUN_004c2d50 inline (e.g. 0x004c22a4).
-    void RefreshTradeListRange(CTradeEquipList* List)
+    void RefreshTradeListRange(CTradeEquipList* list)
     {
-        int Range = (int)List->Items.Items.size() - List->VisibleRows;
-        if (Range < 0)
-            Range = 0;
-        List->ScrollBar->SetProperty(kScrollPropSetRange, 0, (uintptr_t)Range);
-        List->Refresh(-1);
+        int range = (int)list->m_Items.m_Items.size() - list->m_VisibleRows;
+        if (range < 0)
+            range = 0;
+        list->m_ScrollBar->SetProperty(SCROLL_PROP_SET_RANGE, 0, (uintptr_t)range);
+        list->Refresh(-1);
     }
 
     // FUN_004bff30 (cdecl) -- blink a '|' caret at the end of Text every half second.
-    void BlinkQuantityCaret(NnTextControl* Text)
+    void BlinkQuantityCaret(CNNTextControl* text)
     {
         // The sum is compared before it is rounded to the float.
-        double const Timer = GetClientFrameTimeCapped() + (double)G_NnTradeCaretTimer;
-        G_NnTradeCaretTimer = (float)Timer;
-        if (Timer > 0.5) // DAT_005c75e8
+        double const timer = GetClientFrameTimeCapped() + (double)g_NNTradeCaretTimer;
+        g_NNTradeCaretTimer = (float)timer;
+        if (timer > 0.5) // DAT_005c75e8
         {
-            G_bNnTradeCaretShown = (G_bNnTradeCaretShown == 0) ? 1 : 0;
-            G_NnTradeCaretTimer = 0.0f;
+            g_NNTradeCaretShown = (g_NNTradeCaretShown == 0) ? 1 : 0;
+            g_NNTradeCaretTimer = 0.0f;
         }
 
         // Nothing to do when the text is empty or already agrees.
-        wchar_t const* const Current = Text->GetFontString()->Text; // FUN_0058a520
-        int const Last = (int)wcslen(Current) - 1;
-        if (Last < 0)
+        wchar_t const* const current = text->GetFontString()->m_Text; // FUN_0058a520
+        int const last = (int)wcslen(current) - 1;
+        if (last < 0)
             return;
-        unsigned char const bHasCaret = (Current[Last] == L'|') ? 1 : 0;
-        if (bHasCaret == G_bNnTradeCaretShown)
+        unsigned char const hasCaret = (current[last] == L'|') ? 1 : 0;
+        if (hasCaret == g_NNTradeCaretShown)
             return;
 
         // A copy with the '|' appended or its last character cut, through FUN_0058a530.
-        std::wstring Copy(Current);
-        if (G_bNnTradeCaretShown != 0)
-            Copy.append(L"|");
+        std::wstring copy(current);
+        if (g_NNTradeCaretShown != 0)
+            copy.append(L"|");
         else
-            Copy.resize(Copy.size() - 1);
-        Text->SetText(Copy.c_str());
+            copy.resize(copy.size() - 1);
+        text->SetText(copy.c_str());
     }
 
     // Port-only helper for Draw's two bars (0x004c01a9, 0x004c0362): the dark quad over the part
     // of a cargo bar right of X in the bar's frame, then the bar's own mesh.
-    void DrawCargoFill(WinControl* Bar, float X)
+    void DrawCargoFill(CWinControl* bar, float x)
     {
-        IRenderPipeline* const Pipe = DALib::g_Pipeline;
-        Pipe->SetRenderState(D3DRS_ZENABLE, 1);
-        Pipe->SetRenderState(D3DRS_ZFUNC, 8);
-        Pipe->SetRenderState(D3DRS_ZWRITEENABLE, 1);
-        Transform Transform;
-        Transform = *DALib::g_Engine->GetInstanceTransform(Bar->MeshHolder.EngineInstance); // IEngine +0xa0
-        Win3DBindModelview(nullptr, &Transform); // FUN_00422690(0, &Transform)
-        Win3DDisable(kWin3DTexture2D);          // FUN_00421ed0(0xde1)
-        Win3DEnable(kWin3DBlend);               // FUN_00421dd0(0xbe2)
+        IRenderPipeline* const pipe = DALib::g_Pipeline;
+        pipe->SetRenderState(D3DRS_ZENABLE, 1);
+        pipe->SetRenderState(D3DRS_ZFUNC, 8);
+        pipe->SetRenderState(D3DRS_ZWRITEENABLE, 1);
+        Transform transform;
+        transform = *DALib::g_Engine->GetInstanceTransform(bar->m_MeshHolder.m_EngineInstance); // IEngine +0xa0
+        Win3DBindModelview(nullptr, &transform); // FUN_00422690(0, &Transform)
+        Win3DDisable(WIN3D_TEXTURE2D);          // FUN_00421ed0(0xde1)
+        Win3DEnable(WIN3D_BLEND);               // FUN_00421dd0(0xbe2)
         Win3DSetBlendFunc(2, 4);                // FUN_004220c0
-        Win3DColor4ub(0, 0, 0, 0x0a);           // FUN_00421b70
-        Win3DBegin(kWin3DQuads);                // FUN_00421670(8)
-        float const HalfX = Bar->HalfExtents.x;
-        float const HalfY = Bar->HalfExtents.y;
-        Win3DVertex3f(HalfX, HalfY, 0.0f);      // FUN_00421cc0
-        Win3DVertex3f(HalfX, -HalfY, 0.0f);
-        Win3DVertex3f(X, -HalfY, 0.0f);
-        Win3DVertex3f(X, HalfY, 0.0f);
+        Win3DColor4Ub(0, 0, 0, 0x0a);           // FUN_00421b70
+        Win3DBegin(WIN3D_QUADS);                // FUN_00421670(8)
+        float const halfX = bar->m_HalfExtents.x;
+        float const halfY = bar->m_HalfExtents.y;
+        Win3DVertex3f(halfX, halfY, 0.0f);      // FUN_00421cc0
+        Win3DVertex3f(halfX, -halfY, 0.0f);
+        Win3DVertex3f(x, -halfY, 0.0f);
+        Win3DVertex3f(x, halfY, 0.0f);
         Win3DEnd();                             // FUN_00421690
-        Pipe->SetRenderState(D3DRS_ZFUNC, 4);
-        DALib::g_Renderer->RenderInstance(Win3DGetCamera(), Bar->MeshHolder.EngineInstance, 1.0f, 0, nullptr,
+        pipe->SetRenderState(D3DRS_ZFUNC, 4);
+        DALib::g_Renderer->RenderInstance(Win3DGetCamera(), bar->m_MeshHolder.m_EngineInstance, 1.0f, 0, nullptr,
                                nullptr); // IRenderer2 +0x1c, &DAT_0067dbf8
-        Win3DDisable(kWin3DBlend);               // FUN_00421ed0(0xbe2)
+        Win3DDisable(WIN3D_BLEND);               // FUN_00421ed0(0xbe2)
     }
 
     // Kept at full precision and rounded to a float at the vertex.
-    float CargoFillX(WinControl const* Bar, double Ratio)
+    float CargoFillX(CWinControl const* bar, double ratio)
     {
-        double X = (double)Bar->HalfExtents.x * Ratio;
-        X = X + X;
-        X = X - (double)Bar->HalfExtents.x;
-        return (float)X;
+        double x = (double)bar->m_HalfExtents.x * ratio;
+        x = x + x;
+        x = x - (double)bar->m_HalfExtents.x;
+        return (float)x;
     }
 
     // The CShip of the other player's object, or of none (FUN_005416c0(Id, 1) + FUN_00543320).
-    FClientGameobj* FindTradeObject(unsigned ObjectId)
+    CClientGameobj* FindTradeObject(unsigned objectID)
     {
-        return ClientObjDb_FindObject(ObjectId, 1);
+        return ClientObjDB_FindObject(objectID, 1);
     }
 }
 
-bool NnTradeIsOpen()
+bool NNTradeIsOpen()
 {
-    return G_NnTrade != nullptr;
+    return g_NNTrade != nullptr;
 }
 
 // ---------------------------------------------------------------------------------------------
 // Construction
 // ---------------------------------------------------------------------------------------------
 
-NnTrade::NnTrade()
-    : TargetList(nullptr)
-    , CenterList(nullptr)
-    , PlayerList(nullptr)
-    , QuantityLine(nullptr)
-    , TradeClose(nullptr)
-    , Field344(0)
-    , QuantityTitle(nullptr)
-    , QuantityBar(nullptr)
-    , QuantityFrame(nullptr)
-    , QuantityAccept(nullptr)
-    , QuantityReject(nullptr)
-    , QuantityText(nullptr)
-    , bQuantityTyped(0)
-    , Quantity(0)
-    , PlayerCardFrame(nullptr)
-    , PlayerCardClose(nullptr)
-    , PlayerCardModel(nullptr)
-    , PlayerCardTitle(nullptr)
-    , PlayerCardInfo(nullptr)
-    , TargetCardFrame(nullptr)
-    , TargetCardClose(nullptr)
-    , TargetCardModel(nullptr)
-    , TargetCardTitle(nullptr)
-    , TargetCardInfo(nullptr)
-    , Mode(0)
-    , PlayerName(nullptr)
-    , TargetName(nullptr)
-    , TitleFrame(nullptr)
-    , TitleArrow(nullptr)
-    , TitleText(nullptr)
-    , Field3ac(0)
-    , Field3b0(0)
-    , PlayerCargoText(nullptr)
-    , PlayerCargoFull(nullptr)
-    , PlayerCargoEmpty(nullptr)
-    , PlayerCargoUsed(0.0)
-    , PlayerNanobots(0)
-    , PlayerNanobotLimit(0)
-    , PlayerBatteries(0)
-    , PlayerBatteryLimit(0)
-    , TargetCargoText(nullptr)
-    , TargetCargoFull(nullptr)
-    , TargetCargoEmpty(nullptr)
-    , TargetCargoUsed(0.0)
-    , TargetHoldSize(0.0)
-    , TargetNanobots(0)
-    , TargetNanobotLimit(0)
-    , TargetBatteries(0)
-    , TargetBatteryLimit(0)
-    , NanobotsOffered(0)
-    , BatteriesOffered(0)
-    , PlayerAcceptedText(nullptr)
-    , TargetAcceptedText(nullptr)
-    , Byte418(0)
-    , Byte419(0)
-    , AcceptTradeFrame(nullptr)
-    , AcceptTradeText(nullptr)
-    , SelectedLine(nullptr)
-    , SelectedItem(nullptr)
-    , TargetObjectId(0xffffffff)
-    , TargetOwnerPlayer(0)
-    , bHudTargetWasExpanded(0)
-    , bHudStatusWasExpanded(0)
-    , PlayerShip(nullptr)
-    , TargetShip(nullptr)
+CNNTrade::CNNTrade()
+    : m_TargetList(nullptr)
+    , m_CenterList(nullptr)
+    , m_PlayerList(nullptr)
+    , m_QuantityLine(nullptr)
+    , m_TradeClose(nullptr)
+    , m_Field344(0)
+    , m_QuantityTitle(nullptr)
+    , m_QuantityBar(nullptr)
+    , m_QuantityFrame(nullptr)
+    , m_QuantityAccept(nullptr)
+    , m_QuantityReject(nullptr)
+    , m_QuantityText(nullptr)
+    , m_QuantityTyped(0)
+    , m_Quantity(0)
+    , m_PlayerCardFrame(nullptr)
+    , m_PlayerCardClose(nullptr)
+    , m_PlayerCardModel(nullptr)
+    , m_PlayerCardTitle(nullptr)
+    , m_PlayerCardInfo(nullptr)
+    , m_TargetCardFrame(nullptr)
+    , m_TargetCardClose(nullptr)
+    , m_TargetCardModel(nullptr)
+    , m_TargetCardTitle(nullptr)
+    , m_TargetCardInfo(nullptr)
+    , m_Mode(0)
+    , m_PlayerName(nullptr)
+    , m_TargetName(nullptr)
+    , m_TitleFrame(nullptr)
+    , m_TitleArrow(nullptr)
+    , m_TitleText(nullptr)
+    , m_Field3ac(0)
+    , m_Field3b0(0)
+    , m_PlayerCargoText(nullptr)
+    , m_PlayerCargoFull(nullptr)
+    , m_PlayerCargoEmpty(nullptr)
+    , m_PlayerCargoUsed(0.0)
+    , m_PlayerNanobots(0)
+    , m_PlayerNanobotLimit(0)
+    , m_PlayerBatteries(0)
+    , m_PlayerBatteryLimit(0)
+    , m_TargetCargoText(nullptr)
+    , m_TargetCargoFull(nullptr)
+    , m_TargetCargoEmpty(nullptr)
+    , m_TargetCargoUsed(0.0)
+    , m_TargetHoldSize(0.0)
+    , m_TargetNanobots(0)
+    , m_TargetNanobotLimit(0)
+    , m_TargetBatteries(0)
+    , m_TargetBatteryLimit(0)
+    , m_NanobotsOffered(0)
+    , m_BatteriesOffered(0)
+    , m_PlayerAcceptedText(nullptr)
+    , m_TargetAcceptedText(nullptr)
+    , m_Byte418(0)
+    , m_Byte419(0)
+    , m_AcceptTradeFrame(nullptr)
+    , m_AcceptTradeText(nullptr)
+    , m_SelectedLine(nullptr)
+    , m_SelectedItem(nullptr)
+    , m_TargetObjectID(0xffffffff)
+    , m_TargetOwnerPlayer(0)
+    , m_HUDTargetWasExpanded(0)
+    , m_HUDStatusWasExpanded(0)
+    , m_PlayerShip(nullptr)
+    , m_TargetShip(nullptr)
 {
     // FUN_004bfb60. +0x394 and +0x3e4 are left as allocated; retail leaves the two ship
     // pointers (+0x438, +0x43c) as allocated as well, the port sets them to null.
-    G_NnTrade = this;
+    g_NNTrade = this;
 }
 
-NnTrade::~NnTrade()
+CNNTrade::~CNNTrade()
 {
     // FUN_004bfd40 (scalar deleting FUN_004bfd20).
-    if (TargetList != nullptr)
+    if (m_TargetList != nullptr)
     {
-        delete TargetList;
-        TargetList = nullptr;
+        delete m_TargetList;
+        m_TargetList = nullptr;
     }
-    if (CenterList != nullptr)
+    if (m_CenterList != nullptr)
     {
-        delete CenterList;
-        CenterList = nullptr;
+        delete m_CenterList;
+        m_CenterList = nullptr;
     }
-    if (PlayerList != nullptr)
+    if (m_PlayerList != nullptr)
     {
-        delete PlayerList;
-        PlayerList = nullptr;
+        delete m_PlayerList;
+        m_PlayerList = nullptr;
     }
-    G_NnTrade = nullptr;
+    g_NNTrade = nullptr;
 }
 
-bool NnTrade::OnEvent(unsigned MsgId)
+bool CNNTrade::OnEvent(unsigned msgID)
 {
     // LAB_0043d8e0.
-    (void)MsgId;
+    (void)msgID;
     return true;
 }
 
-bool NnTrade::GetHardpointTransform(char const* Name, Transform* OutXform)
+bool CNNTrade::GetHardpointTransform(char const* name, Transform* outXform)
 {
     // LAB_004bfe00 (RET 8).
-    if (MeshHolder.HasInstance()) // FUN_00420d60
+    if (m_MeshHolder.HasInstance()) // FUN_00420d60
     {
-        const ArchetypeIndex Archetype = DALib::g_Engine->GetInstanceArchetype(MeshHolder.EngineInstance);
-        DALib::g_Engine->ReleaseHandle(Archetype);
-        FHardpointKey Key;
-        Key.Name = Name;
-        Key.Crc = DACOM_CRC::GetCRC32(Name);
-        FHardpointData hardpoint;
-        if ((unsigned char)DALib::g_Hardpoint->GetHardpoint(Archetype, &Key, &hardpoint) != 0)
+        const ArchetypeIndex archetype = DALib::g_Engine->GetInstanceArchetype(m_MeshHolder.m_EngineInstance);
+        DALib::g_Engine->ReleaseHandle(archetype);
+        HardpointKey key;
+        key.name = name;
+        key.crc = DACOM_CRC::GetCRC32(name);
+        HardpointData hardpoint;
+        if ((unsigned char)DALib::g_Hardpoint->GetHardpoint(archetype, &key, &hardpoint) != 0)
         {
             // This window's +0xa8 is added, then the z translation is overwritten with 0.
-            Transform Local;
-            Local.Rotation = hardpoint.Orient;
-            Local.Translation = hardpoint.Position;
-            *OutXform = Local;
-            OutXform->Translation.x = Offset.x + OutXform->Translation.x;
-            OutXform->Translation.y = Offset.y + OutXform->Translation.y;
-            OutXform->Translation.z = 0.0f;
+            Transform local;
+            local.rotation = hardpoint.orient;
+            local.translation = hardpoint.position;
+            *outXform = local;
+            outXform->translation.x = m_Offset.x + outXform->translation.x;
+            outXform->translation.y = m_Offset.y + outXform->translation.y;
+            outXform->translation.z = 0.0f;
             return true;
         }
     }
 
     // Identity, no translation, no offset.
-    TransformSetIdentity(*OutXform);
+    TransformSetIdentity(*outXform);
     return false;
 }
 
-bool NnTrade::Create(Win3D* NewParent, void* Data)
+bool CNNTrade::Create(CWin3D* newParent, void* data)
 {
     // LAB_004c04f0 (RET 8).
-    if (!Win3D::Create(NewParent, Data)) // FUN_004b5060
+    if (!CWin3D::Create(newParent, data)) // FUN_004b5060
         return false;
 
     // What the player carries of nanobots and shield batteries.
-    EquipDesc* const Nanobots = FindPlayerNonMissionEquipRetail(G_NanobotArchId);    // FUN_004c45d0
-    EquipDesc* const Batteries = FindPlayerNonMissionEquipRetail(G_ShieldBatteryArchId);
-    if (Nanobots != nullptr)
-        PlayerNanobots = Nanobots->Count;
-    if (Batteries != nullptr)
-        PlayerBatteries = Batteries->Count;
+    EquipDesc* const nanobots = FindPlayerNonMissionEquipRetail(g_NanobotArchID);    // FUN_004c45d0
+    EquipDesc* const batteries = FindPlayerNonMissionEquipRetail(g_ShieldBatteryArchID);
+    if (nanobots != nullptr)
+        m_PlayerNanobots = nanobots->m_Count;
+    if (batteries != nullptr)
+        m_PlayerBatteries = batteries->m_Count;
 
     // The player's ship (FUN_00543320 inlined) and its limits.
-    CShip* const Ship = HudShipOfObjRw(GetPlayerObjRW()); // FUN_0054baf0
-    if (Ship != nullptr)
+    CShip* const ship = HUDShipOfObjRw(GetPlayerObjRW()); // FUN_0054baf0
+    if (ship != nullptr)
     {
-        Archetype::Ship const* const ShipArch = Ship->shiparch(); // CObject +0x88
-        PlayerNanobotLimit = ShipArch->NanobotLimit;
-        PlayerBatteryLimit = ShipArch->ShieldBatteryLimit;
-        if (PlayerBatteryLimit == -1)
-            PlayerBatteryLimit = kUnlimitedAmmo;
-        if (PlayerNanobotLimit == -1)
-            PlayerNanobotLimit = kUnlimitedAmmo;
+        Archetype::CShipArchetype const* const shipArch = ship->Shiparch(); // CObject +0x88
+        m_PlayerNanobotLimit = shipArch->m_NanobotLimit;
+        m_PlayerBatteryLimit = shipArch->m_ShieldBatteryLimit;
+        if (m_PlayerBatteryLimit == -1)
+            m_PlayerBatteryLimit = UNLIMITED_AMMO;
+        if (m_PlayerNanobotLimit == -1)
+            m_PlayerNanobotLimit = UNLIMITED_AMMO;
     }
-    PlayerShip = Ship;
-    PlayerCargoUsed = GetPlayerEquipDescListRetail().get_cargo_space_occupied(); // FUN_004c4640
+    m_PlayerShip = ship;
+    m_PlayerCargoUsed = GetPlayerEquipDescListRetail().GetCargoSpaceOccupied(); // FUN_004c4640
 
-    Offset = {G_NnTradeOffsetX, G_NnTradeOffsetY, 0.0f};
-    Vector const Zero = {0.0f, 0.0f, 0.0f};
-    SetMesh(kBackgroundMesh, 0); // slot 38
-    WinControlHalfExtentsFromMesh(&HalfExtents, &MeshHolder);
+    m_Offset = {g_NNTradeOffsetX, g_NNTradeOffsetY, 0.0f};
+    Vector const zero = {0.0f, 0.0f, 0.0f};
+    SetMesh(g_BackgroundMesh, 0); // slot 38
+    WinControlHalfExtentsFromMesh(&m_HalfExtents, &m_MeshHolder);
 
     FormatTradeWidgetName("TitleFrame");
-    TitleFrame = CreateStaticControl(G_TradeWidgetName, kTitleBoxMesh, &Zero, "hp_title_frame", &Zero,
-                                     1, 1, 1, 0, 0, 0, 1, 0, 0, 0, &Zero);
-    TitleFrame->Hide();
+    m_TitleFrame = CreateStaticControl(g_TradeWidgetName, g_TitleBoxMesh, &zero, "hp_title_frame", &zero,
+                                     1, 1, 1, 0, 0, 0, 1, 0, 0, 0, &zero);
+    m_TitleFrame->Hide();
 
     FormatTradeWidgetName("TitleArrow");
-    TitleArrow = CreateStaticControl(G_TradeWidgetName, kTitleArrowMesh, &Zero, "hp_title_arrow",
-                                     &Zero, 1, 1, 0, 1, 0, 0, 1, 0, 0, 0, &Zero);
+    m_TitleArrow = CreateStaticControl(g_TradeWidgetName, g_TitleArrowMesh, &zero, "hp_title_arrow",
+                                     &zero, 1, 1, 0, 1, 0, 0, 1, 0, 0, 0, &zero);
 
     FormatTradeWidgetName("TitleText");
-    TitleText = CreateTextControl(G_TradeWidgetName, "PageHeader", &Zero, "hp_title_text", 0.172f,
+    m_TitleText = CreateTextControl(g_TradeWidgetName, "PageHeader", &zero, "hp_title_text", 0.172f,
                                   0.051f, 2.0f, IDS_TRADE, 1, 0, 0);
 
     FormatTradeWidgetName("PlayerName");
-    PlayerName = CreateTextControl(G_TradeWidgetName, "TradePlayerName", &Zero, "hp_player_name",
+    m_PlayerName = CreateTextControl(g_TradeWidgetName, "TradePlayerName", &zero, "hp_player_name",
                                    0.415f, 0.039f, 2.0f, 0, 1, 0, 0);
     FormatTradeWidgetName("TargetName");
-    TargetName = CreateTextControl(G_TradeWidgetName, "TradePlayerName", &Zero, "hp_target_name",
+    m_TargetName = CreateTextControl(g_TradeWidgetName, "TradePlayerName", &zero, "hp_target_name",
                                    0.415f, 0.039f, 2.0f, 0, 1, 0, 0);
-    PlayerName->SetProperty(kTextPropSetText, PointerArg(GetPlayerCharacterNameRetail()), 0); // DAT_006732f0
-    TargetName->SetProperty(kTextPropSetText, PointerArg(kTargetNamePlaceholder), 0);
+    m_PlayerName->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(GetPlayerCharacterNameRetail()), 0); // DAT_006732f0
+    m_TargetName->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(g_TargetNamePlaceholder), 0);
 
     // The two "accepted" texts start as red "not accepted" (ids 0x75a).
     FormatTradeWidgetName("PlayerAcceptedText");
-    PlayerAcceptedText = CreateTextControl(G_TradeWidgetName, "SubHeader", &Zero,
+    m_PlayerAcceptedText = CreateTextControl(g_TradeWidgetName, "SubHeader", &zero,
                                            "hp_player_accepted", 0.415f, 0.029f, 1.5f, 0,
                                            1, 0, 0);
     FormatTradeWidgetName("TargetAcceptedText");
-    TargetAcceptedText = CreateTextControl(G_TradeWidgetName, "SubHeader", &Zero,
+    m_TargetAcceptedText = CreateTextControl(g_TradeWidgetName, "SubHeader", &zero,
                                            "hp_target_accepted", 0.415f, 0.029f, 1.5f, 0,
                                            1, 0, 0);
-    PlayerAcceptedText->SetProperty(kTextPropSetIds, 0x75a, 0);
-    PlayerAcceptedText->TextColour = TradeColour(0xff, 0, 0, 0xc0);
-    TargetAcceptedText->SetProperty(kTextPropSetIds, 0x75a, 0);
-    TargetAcceptedText->TextColour = TradeColour(0xff, 0, 0, 0xc0);
+    m_PlayerAcceptedText->SetProperty(TEXT_PROP_SET_IDS, 0x75a, 0);
+    m_PlayerAcceptedText->m_TextColour = TradeColour(0xff, 0, 0, 0xc0);
+    m_TargetAcceptedText->SetProperty(TEXT_PROP_SET_IDS, 0x75a, 0);
+    m_TargetAcceptedText->m_TextColour = TradeColour(0xff, 0, 0, 0xc0);
 
     // The player's full cargo bar, its half extents from the mesh.
     FormatTradeWidgetName("PlayerCargoBarFull");
-    PlayerCargoFull = CreateStaticControl(G_TradeWidgetName, kCargoFullMesh, &Zero,
-                                          "hp_player_cargo_capacity", &Zero, 1, 1, 0, 1, 0, 0, 1,
-                                          0, 0, 0, &Zero);
-    WinControlHalfExtentsFromMesh(&PlayerCargoFull->HalfExtents, &PlayerCargoFull->MeshHolder);
-    SetCargoBarColours(PlayerCargoFull);
+    m_PlayerCargoFull = CreateStaticControl(g_TradeWidgetName, g_CargoFullMesh, &zero,
+                                          "hp_player_cargo_capacity", &zero, 1, 1, 0, 1, 0, 0, 1,
+                                          0, 0, 0, &zero);
+    WinControlHalfExtentsFromMesh(&m_PlayerCargoFull->m_HalfExtents, &m_PlayerCargoFull->m_MeshHolder);
+    SetCargoBarColours(m_PlayerCargoFull);
 
     // Its caption, as wide as the bar.
     FormatTradeWidgetName("PlayerCargoText");
-    PlayerCargoText = CreateTextControl(G_TradeWidgetName, "SubHeader", &Zero, "hp_player_cargo_text",
-                                        PlayerCargoFull->HalfExtents.x + PlayerCargoFull->HalfExtents.x,
+    m_PlayerCargoText = CreateTextControl(g_TradeWidgetName, "SubHeader", &zero, "hp_player_cargo_text",
+                                        m_PlayerCargoFull->m_HalfExtents.x + m_PlayerCargoFull->m_HalfExtents.x,
                                         0.051f, 1.25f, 0x755, 1, 0, 0); // "CARGO"
 
     // The empty bar under the same name and hardpoint; the full one is hidden.
     FormatTradeWidgetName("PlayerCargoBarFull");
-    PlayerCargoEmpty = CreateStaticControl(G_TradeWidgetName, kCargoEmptyMesh, &Zero,
-                                           "hp_player_cargo_capacity", &Zero, 1, 1, 0, 1, 0, 0, 1,
-                                           0, 0, 0, &Zero);
-    PlayerCargoFull->Hide();
+    m_PlayerCargoEmpty = CreateStaticControl(g_TradeWidgetName, g_CargoEmptyMesh, &zero,
+                                           "hp_player_cargo_capacity", &zero, 1, 1, 0, 1, 0, 0, 1,
+                                           0, 0, 0, &zero);
+    m_PlayerCargoFull->Hide();
 
     // The other player's full bar with the same colours, hidden.
     FormatTradeWidgetName("TargetCargoBarFull");
-    TargetCargoFull = CreateStaticControl(G_TradeWidgetName, kCargoFullMesh, &Zero,
-                                          "hp_target_cargo_capacity", &Zero, 1, 1, 0, 1, 0, 0, 1,
-                                          0, 0, 0, &Zero);
-    WinControlHalfExtentsFromMesh(&TargetCargoFull->HalfExtents, &TargetCargoFull->MeshHolder);
-    SetCargoBarColours(TargetCargoFull);
-    TargetCargoFull->Hide();
+    m_TargetCargoFull = CreateStaticControl(g_TradeWidgetName, g_CargoFullMesh, &zero,
+                                          "hp_target_cargo_capacity", &zero, 1, 1, 0, 1, 0, 0, 1,
+                                          0, 0, 0, &zero);
+    WinControlHalfExtentsFromMesh(&m_TargetCargoFull->m_HalfExtents, &m_TargetCargoFull->m_MeshHolder);
+    SetCargoBarColours(m_TargetCargoFull);
+    m_TargetCargoFull->Hide();
 
     // Its caption (retail's hardpoint name is spelt "traget").
     FormatTradeWidgetName("TargetCargoText");
-    TargetCargoText = CreateTextControl(G_TradeWidgetName, "SubHeader", &Zero, "hp_traget_cargo_text",
-                                        TargetCargoFull->HalfExtents.x + TargetCargoFull->HalfExtents.x,
+    m_TargetCargoText = CreateTextControl(g_TradeWidgetName, "SubHeader", &zero, "hp_traget_cargo_text",
+                                        m_TargetCargoFull->m_HalfExtents.x + m_TargetCargoFull->m_HalfExtents.x,
                                         0.051f, 1.25f, 0x755, 1, 0, 0); // "CARGO"
 
     FormatTradeWidgetName("TargetCargoBarFull");
-    TargetCargoEmpty = CreateStaticControl(G_TradeWidgetName, kCargoEmptyMesh, &Zero,
-                                           "hp_target_cargo_capacity", &Zero, 1, 1, 0, 1, 0, 0, 1,
-                                           0, 0, 0, &Zero);
+    m_TargetCargoEmpty = CreateStaticControl(g_TradeWidgetName, g_CargoEmptyMesh, &zero,
+                                           "hp_target_cargo_capacity", &zero, 1, 1, 0, 1, 0, 0, 1,
+                                           0, 0, 0, &zero);
 
     // The quantity panel's item row, 0.015 right and 0.032 down (DAT_005d1f04, DAT_005d69c0) of
     // the centre list's hardpoint.
-    Transform Centre;
-    TransformSetIdentity(Centre);
-    GetHardpointTransform("hp_center_inventory_list", &Centre);
-    Vector RowAt;
-    RowAt.x = Centre.Translation.x + 0.015f;
-    RowAt.y = Centre.Translation.y - 0.032f;
-    RowAt.z = Centre.Translation.z;
-    QuantityLine = new CTradeEquipListLine(nullptr); // operator_new(0x2c), ctor inlined
-    QuantityLine->Init(this, &RowAt);
+    Transform centre;
+    TransformSetIdentity(centre);
+    GetHardpointTransform("hp_center_inventory_list", &centre);
+    Vector rowAt;
+    rowAt.x = centre.translation.x + 0.015f;
+    rowAt.y = centre.translation.y - 0.032f;
+    rowAt.z = centre.translation.z;
+    m_QuantityLine = new CTradeEquipListLine(nullptr); // operator_new(0x2c), ctor inlined
+    m_QuantityLine->Init(this, &rowAt);
 
     FormatTradeWidgetName("QuantTitTxt");
-    QuantityTitle = CreateTextControl(G_TradeWidgetName, "ItemName", &Zero, "hp_quantity_title",
+    m_QuantityTitle = CreateTextControl(g_TradeWidgetName, "ItemName", &zero, "hp_quantity_title",
                                       0.415f, 0.051f, 1.5f, 0, 1, 0, 0);
 
     FormatTradeWidgetName("QuantFrame");
-    QuantityFrame = CreateStaticControl(G_TradeWidgetName, kQuantityBoxMesh, &Zero,
-                                        "hp_quantity_number_frame", &Zero, 1, 1, 1, 0, 0, 0, 1, 0,
-                                        0, 0, &Zero);
-    WinControlHalfExtentsFromMesh(&QuantityFrame->HalfExtents, &QuantityFrame->MeshHolder);
+    m_QuantityFrame = CreateStaticControl(g_TradeWidgetName, g_QuantityBoxMesh, &zero,
+                                        "hp_quantity_number_frame", &zero, 1, 1, 1, 0, 0, 0, 1, 0,
+                                        0, 0, &zero);
+    WinControlHalfExtentsFromMesh(&m_QuantityFrame->m_HalfExtents, &m_QuantityFrame->m_MeshHolder);
 
     // The number, 0.01 up (DAT_005c99c8), as wide as the box and as high as its half height.
-    Vector const NumberAt = {Zero.x, Zero.y + 0.01f, Zero.z};
+    Vector const numberAt = {zero.x, zero.y + 0.01f, zero.z};
     FormatTradeWidgetName("QuantText");
-    QuantityText = CreateTextControl(
-        G_TradeWidgetName, "ItemName", &NumberAt, "hp_quantity_number_frame",
-        QuantityFrame->HalfExtents.x + QuantityFrame->HalfExtents.x, QuantityFrame->HalfExtents.y,
+    m_QuantityText = CreateTextControl(
+        g_TradeWidgetName, "ItemName", &numberAt, "hp_quantity_number_frame",
+        m_QuantityFrame->m_HalfExtents.x + m_QuantityFrame->m_HalfExtents.x, m_QuantityFrame->m_HalfExtents.y,
         1.5f, 0, 1, 0, 0);
     SetQuantity(0);
 
     FormatTradeWidgetName("QuantAccept");
-    QuantityAccept = CreateButtonControl(G_TradeWidgetName, kExecuteMesh, kExecuteMesh, nullptr,
-                                         nullptr, &Zero, "hp_center_add_accept", &Zero, 0, 0, 0, 1,
+    m_QuantityAccept = CreateButtonControl(g_TradeWidgetName, g_ExecuteMesh, g_ExecuteMesh, nullptr,
+                                         nullptr, &zero, "hp_center_add_accept", &zero, 0, 0, 0, 1,
                                          0, 0, 0);
-    WinControlHalfExtentsFromMesh(&QuantityAccept->HalfExtents, &QuantityAccept->MeshHolder);
+    WinControlHalfExtentsFromMesh(&m_QuantityAccept->m_HalfExtents, &m_QuantityAccept->m_MeshHolder);
     FormatTradeWidgetName("QuantReject");
-    QuantityReject = CreateButtonControl(G_TradeWidgetName, kCloseMesh, kCloseMesh, nullptr, nullptr,
-                                         &Zero, "hp_center_add_cancel", &Zero, 0, 0, 0, 1, 0, 0, 0);
-    WinControlHalfExtentsFromMesh(&QuantityReject->HalfExtents, &QuantityReject->MeshHolder);
+    m_QuantityReject = CreateButtonControl(g_TradeWidgetName, g_CloseMesh, g_CloseMesh, nullptr, nullptr,
+                                         &zero, "hp_center_add_cancel", &zero, 0, 0, 0, 1, 0, 0, 0);
+    WinControlHalfExtentsFromMesh(&m_QuantityReject->m_HalfExtents, &m_QuantityReject->m_MeshHolder);
 
     // The quantity bar [0, 100], page 1.
     FormatTradeWidgetName("QuantScrollBar");
-    QuantityBar = CreateScrollControl(
-        G_TradeWidgetName, kQuantityBarMesh, &Zero, "hp_center_quantity_bar", &Zero, true,
-        kRightArrowMesh, &Zero, "hp_center_quantity_right", &Zero, false, kLeftArrowMesh, &Zero,
-        "hp_center_quantity_left", &Zero, false, kQuantityHandleMesh, &Zero, &Zero,
-        "hp_center_quantity_thumb_left", "hp_center_quantity_thumb_right", &Zero, false, 0, 100, 1,
+    m_QuantityBar = CreateScrollControl(
+        g_TradeWidgetName, g_QuantityBarMesh, &zero, "hp_center_quantity_bar", &zero, true,
+        g_RightArrowMesh, &zero, "hp_center_quantity_right", &zero, false, g_LeftArrowMesh, &zero,
+        "hp_center_quantity_left", &zero, false, g_QuantityHandleMesh, &zero, &zero,
+        "hp_center_quantity_thumb_left", "hp_center_quantity_thumb_right", &zero, false, 0, 100, 1,
         false, false);
-    WinControlHalfExtentsFromMesh(&QuantityBar->Back.MouseSize, &QuantityBar->Back.Holder);
-    WinControlHalfExtentsFromMesh(&QuantityBar->Next.MouseSize, &QuantityBar->Next.Holder);
-    WinControlHalfExtentsFromMesh(&QuantityBar->Prev.MouseSize, &QuantityBar->Prev.Holder);
-    WinControlHalfExtentsFromMesh(&QuantityBar->ThumbMouse, &QuantityBar->ThumbHolder);
+    WinControlHalfExtentsFromMesh(&m_QuantityBar->m_Back.mouseSize, &m_QuantityBar->m_Back.holder);
+    WinControlHalfExtentsFromMesh(&m_QuantityBar->m_Next.mouseSize, &m_QuantityBar->m_Next.holder);
+    WinControlHalfExtentsFromMesh(&m_QuantityBar->m_Prev.mouseSize, &m_QuantityBar->m_Prev.holder);
+    WinControlHalfExtentsFromMesh(&m_QuantityBar->m_ThumbMouse, &m_QuantityBar->m_ThumbHolder);
 
     // The "accept trade" box (+0x331 bit 0 set) and its caption filling it.
     FormatTradeWidgetName("AcceptTradeFrame");
-    AcceptTradeFrame = CreateButtonControl(G_TradeWidgetName, kAcceptTradeMesh, kAcceptTradeMesh,
-                                           nullptr, nullptr, &Zero, "hp_center_trade_accept", &Zero,
+    m_AcceptTradeFrame = CreateButtonControl(g_TradeWidgetName, g_AcceptTradeMesh, g_AcceptTradeMesh,
+                                           nullptr, nullptr, &zero, "hp_center_trade_accept", &zero,
                                            1, 0, 0, 1, 0, 0, 0);
-    WinControlHalfExtentsFromMesh(&AcceptTradeFrame->HalfExtents, &AcceptTradeFrame->MeshHolder);
+    WinControlHalfExtentsFromMesh(&m_AcceptTradeFrame->m_HalfExtents, &m_AcceptTradeFrame->m_MeshHolder);
     FormatTradeWidgetName("AcceptTradeText");
-    AcceptTradeText = CreateTextControl(
-        G_TradeWidgetName, "ButtonText", &Zero, "hp_center_trade_accept",
-        AcceptTradeFrame->HalfExtents.x + AcceptTradeFrame->HalfExtents.x,
-        AcceptTradeFrame->HalfExtents.y + AcceptTradeFrame->HalfExtents.y, 2.0f, 0x756, 1, 0, 0); // "ACCEPT TRADE"
+    m_AcceptTradeText = CreateTextControl(
+        g_TradeWidgetName, "ButtonText", &zero, "hp_center_trade_accept",
+        m_AcceptTradeFrame->m_HalfExtents.x + m_AcceptTradeFrame->m_HalfExtents.x,
+        m_AcceptTradeFrame->m_HalfExtents.y + m_AcceptTradeFrame->m_HalfExtents.y, 2.0f, 0x756, 1, 0, 0); // "ACCEPT TRADE"
 
     // The player's info card, hidden: frame, close button, a turning ship view (+0x518 bit 7
     // cleared), the item's name and a RichTextWin for the info text.
-    Vector const CardFrameAt = {0.002f, -0.007f, 0.0f};
+    Vector const cardFrameAt = {0.002f, -0.007f, 0.0f};
     FormatTradeWidgetName("PICFrame");
-    PlayerCardFrame = CreateStaticControl(G_TradeWidgetName, kInfoFrameMesh, &CardFrameAt,
-                                          "hp_player_infocard_center", &Zero, 0, 1, 1, 0, 0, 0, 1,
-                                          0, 0, 0, &Zero);
-    PlayerCardFrame->Hide();
+    m_PlayerCardFrame = CreateStaticControl(g_TradeWidgetName, g_InfoFrameMesh, &cardFrameAt,
+                                          "hp_player_infocard_center", &zero, 0, 1, 1, 0, 0, 0, 1,
+                                          0, 0, 0, &zero);
+    m_PlayerCardFrame->Hide();
 
     FormatTradeWidgetName("PICClose");
-    PlayerCardClose = CreateButtonControl(G_TradeWidgetName, kCloseMesh, kCloseMesh, nullptr,
-                                          nullptr, &Zero, "hp_player_infocard_close", &Zero, 0, 0, 0,
+    m_PlayerCardClose = CreateButtonControl(g_TradeWidgetName, g_CloseMesh, g_CloseMesh, nullptr,
+                                          nullptr, &zero, "hp_player_infocard_close", &zero, 0, 0, 0,
                                           1, 0, 0, 0);
-    WinControlHalfExtentsFromMesh(&PlayerCardClose->HalfExtents, &PlayerCardClose->MeshHolder);
-    PlayerCardClose->Hide();
+    WinControlHalfExtentsFromMesh(&m_PlayerCardClose->m_HalfExtents, &m_PlayerCardClose->m_MeshHolder);
+    m_PlayerCardClose->Hide();
 
-    unsigned const NoColour = 0;
-    Vector const ModelViewSize = {0.13f, -0.047f, 0.0f};
-    Vector const ModelYpr = {0.0f, 270.0f, 0.0f};
-    Vector const ModelRotSpeed = {0.0f, 0.0f, 30.0f};
+    unsigned const noColour = 0;
+    Vector const modelViewSize = {0.13f, -0.047f, 0.0f};
+    Vector const modelYpr = {0.0f, 270.0f, 0.0f};
+    Vector const modelRotSpeed = {0.0f, 0.0f, 30.0f};
     FormatTradeWidgetName("PICModel");
-    PlayerCardModel = CreateShipViewControl(
-        G_TradeWidgetName, &ModelRotSpeed, &Zero, &ModelYpr, &ModelViewSize, "hp_player_infocard_model",
-        false, false, &NoColour, &NoColour);
-    PlayerCardModel->Hide();
-    PlayerCardModel->ViewFlags &= 0x7f;
+    m_PlayerCardModel = CreateShipViewControl(
+        g_TradeWidgetName, &modelRotSpeed, &zero, &modelYpr, &modelViewSize, "hp_player_infocard_model",
+        false, false, &noColour, &noColour);
+    m_PlayerCardModel->Hide();
+    m_PlayerCardModel->m_ViewFlags &= 0x7f;
 
-    Vector const PlayerTitleAt = {0.095f, 0.0125f, 0.0f};
+    Vector const playerTitleAt = {0.095f, 0.0125f, 0.0f};
     FormatTradeWidgetName("PICTitle");
-    PlayerCardTitle = CreateTextControl(G_TradeWidgetName, "SubHeader", &PlayerTitleAt,
+    m_PlayerCardTitle = CreateTextControl(g_TradeWidgetName, "SubHeader", &playerTitleAt,
                                         "hp_player_infocard_itemname", 0.255f, 0.01f, 1.5f, 0, 0,
                                         0, 0);
-    PlayerCardTitle->Hide();
-    PlayerCardTitle->SetProperty(0x22, 0, 1);
+    m_PlayerCardTitle->Hide();
+    m_PlayerCardTitle->SetProperty(0x22, 0, 1);
 
     FormatTradeWidgetName("PICInfo");
-    PlayerCardInfo = static_cast<RichTextWin*>(
-        WinFactoryCreate(G_TradeWidgetName, "RichTextWin", PlayerCardFrame, nullptr));
-    PlayerCardInfo->SetNormSize(0.23f, 0.205f);             // FUN_00579cc0
-    Vector const PlayerInfoAt = {-0.124f, 0.0325f, 0.0f};
-    PlayerCardInfo->SetAttachOffset(&PlayerInfoAt);          // FUN_00579c40
-    PlayerCardInfo->Flags &= ~(kWin3DActive | kWin3DVisible);
+    m_PlayerCardInfo = static_cast<CRichTextWin*>(
+        WinFactoryCreate(g_TradeWidgetName, "RichTextWin", m_PlayerCardFrame, nullptr));
+    m_PlayerCardInfo->SetNormSize(0.23f, 0.205f);             // FUN_00579cc0
+    Vector const playerInfoAt = {-0.124f, 0.0325f, 0.0f};
+    m_PlayerCardInfo->SetAttachOffset(&playerInfoAt);          // FUN_00579c40
+    m_PlayerCardInfo->m_Flags &= ~(WIN3D_ACTIVE | WIN3D_VISIBLE);
 
     // The other player's info card, the same, a little further right.
-    Vector const TargetFrameAt = {0.01f, -0.007f, 0.0f};
+    Vector const targetFrameAt = {0.01f, -0.007f, 0.0f};
     FormatTradeWidgetName("TICFrame");
-    TargetCardFrame = CreateStaticControl(G_TradeWidgetName, kInfoFrameMesh, &TargetFrameAt,
-                                          "hp_target_infocard_center", &Zero, 0, 1, 1, 0, 0, 0, 1,
-                                          0, 0, 0, &Zero);
-    TargetCardFrame->Hide();
+    m_TargetCardFrame = CreateStaticControl(g_TradeWidgetName, g_InfoFrameMesh, &targetFrameAt,
+                                          "hp_target_infocard_center", &zero, 0, 1, 1, 0, 0, 0, 1,
+                                          0, 0, 0, &zero);
+    m_TargetCardFrame->Hide();
 
-    Vector const TargetCloseAt = {0.01f, 0.0f, 0.0f};
+    Vector const targetCloseAt = {0.01f, 0.0f, 0.0f};
     FormatTradeWidgetName("TICClose");
-    TargetCardClose = CreateButtonControl(G_TradeWidgetName, kCloseMesh, kCloseMesh, nullptr,
-                                          nullptr, &TargetCloseAt, "hp_target_infocard_close", &Zero,
+    m_TargetCardClose = CreateButtonControl(g_TradeWidgetName, g_CloseMesh, g_CloseMesh, nullptr,
+                                          nullptr, &targetCloseAt, "hp_target_infocard_close", &zero,
                                           0, 0, 0, 1, 0, 0, 0);
-    WinControlHalfExtentsFromMesh(&TargetCardClose->HalfExtents, &TargetCardClose->MeshHolder);
-    TargetCardClose->Hide();
+    WinControlHalfExtentsFromMesh(&m_TargetCardClose->m_HalfExtents, &m_TargetCardClose->m_MeshHolder);
+    m_TargetCardClose->Hide();
 
-    Vector const TargetModelAt = {0.01f, 0.0f, 0.0f};
+    Vector const targetModelAt = {0.01f, 0.0f, 0.0f};
     FormatTradeWidgetName("TICModel");
-    TargetCardModel = CreateShipViewControl(
-        G_TradeWidgetName, &ModelRotSpeed, &TargetModelAt, &ModelYpr, &ModelViewSize,
-        "hp_target_infocard_model", false, false, &NoColour, &NoColour);
-    TargetCardModel->Hide();
-    TargetCardModel->ViewFlags &= 0x7f;
+    m_TargetCardModel = CreateShipViewControl(
+        g_TradeWidgetName, &modelRotSpeed, &targetModelAt, &modelYpr, &modelViewSize,
+        "hp_target_infocard_model", false, false, &noColour, &noColour);
+    m_TargetCardModel->Hide();
+    m_TargetCardModel->m_ViewFlags &= 0x7f;
 
-    Vector const TargetTitleAt = {0.105f, 0.0125f, 0.0f};
+    Vector const targetTitleAt = {0.105f, 0.0125f, 0.0f};
     FormatTradeWidgetName("TICTitle");
-    TargetCardTitle = CreateTextControl(G_TradeWidgetName, "SubHeader", &TargetTitleAt,
+    m_TargetCardTitle = CreateTextControl(g_TradeWidgetName, "SubHeader", &targetTitleAt,
                                         "hp_target_infocard_itemname", 0.255f, 0.01f, 1.5f, 0, 0,
                                         0, 0);
-    TargetCardTitle->Hide();
-    TargetCardTitle->SetProperty(0x22, 0, 1);
+    m_TargetCardTitle->Hide();
+    m_TargetCardTitle->SetProperty(0x22, 0, 1);
 
     FormatTradeWidgetName("TICInfo");
-    TargetCardInfo = static_cast<RichTextWin*>(
-        WinFactoryCreate(G_TradeWidgetName, "RichTextWin", TargetCardFrame, nullptr));
-    TargetCardInfo->SetNormSize(0.23f, 0.205f);
-    Vector const TargetInfoAt = {-0.117f, 0.0325f, 0.0f};
-    TargetCardInfo->SetAttachOffset(&TargetInfoAt);
-    TargetCardInfo->Flags &= ~(kWin3DActive | kWin3DVisible);
+    m_TargetCardInfo = static_cast<CRichTextWin*>(
+        WinFactoryCreate(g_TradeWidgetName, "RichTextWin", m_TargetCardFrame, nullptr));
+    m_TargetCardInfo->SetNormSize(0.23f, 0.205f);
+    Vector const targetInfoAt = {-0.117f, 0.0325f, 0.0f};
+    m_TargetCardInfo->SetAttachOffset(&targetInfoAt);
+    m_TargetCardInfo->m_Flags &= ~(WIN3D_ACTIVE | WIN3D_VISIBLE);
 
     FormatTradeWidgetName("TradeClose");
-    TradeClose = CreateButtonControl(G_TradeWidgetName, kCloseMesh, kCloseMesh, nullptr, nullptr,
-                                     &Zero, "hp_tradecancel", &Zero, 0, 0, 0, 1, 0, 0, 0);
-    WinControlHalfExtentsFromMesh(&TradeClose->HalfExtents, &TradeClose->MeshHolder);
+    m_TradeClose = CreateButtonControl(g_TradeWidgetName, g_CloseMesh, g_CloseMesh, nullptr, nullptr,
+                                     &zero, "hp_tradecancel", &zero, 0, 0, 0, 1, 0, 0, 0);
+    WinControlHalfExtentsFromMesh(&m_TradeClose->m_HalfExtents, &m_TradeClose->m_MeshHolder);
 
     // The three lists; the player's is filled at once.
-    TargetList = new CTradeEquipList(this, "hp_target_inventory_list", "hp_target_scroll_bar",
+    m_TargetList = new CTradeEquipList(this, "hp_target_inventory_list", "hp_target_scroll_bar",
                                      "hp_target_scroll_up", "hp_target_scroll_down",
                                      "hp_target_thumb_top", "hp_target_thumb_bottom", 5, 1, 0);
-    PlayerList = new CTradeEquipList(this, "hp_player_inventory_list", "hp_player_scroll_bar",
+    m_PlayerList = new CTradeEquipList(this, "hp_player_inventory_list", "hp_player_scroll_bar",
                                      "hp_player_scroll_up", "hp_player_scroll_down",
                                      "hp_player_scroll_thumb_top", "hp_player_scroll_thumb_bottom",
                                      5, 1, 1);
-    PlayerList->Rebuild(); // FUN_004bf720
-    CenterList = new CTradeEquipList(this, "hp_center_inventory_list", "hp_center_scroll_bar",
+    m_PlayerList->Rebuild(); // FUN_004bf720
+    m_CenterList = new CTradeEquipList(this, "hp_center_inventory_list", "hp_center_scroll_bar",
                                      "hp_center_scroll_up", "hp_center_scroll_down",
                                      "hp_center_thumb_top", "hp_center_thumb_down", 5, 0, 1);
 
     // Closed, then browsing; drawn above the other windows.
-    SetMode(kTradePanelListsOnly);
-    SetMode(kTradePanelOffers);
-    DrawLayer = 1;
+    SetMode(TRADE_PANEL_LISTS_ONLY);
+    SetMode(TRADE_PANEL_OFFERS);
+    m_DrawLayer = 1;
 
     // The status and target panels are collapsed while trading; what they were is kept for the
     // close (0xef02).
-    HUD_Status* const Status = GetHudStatus(); // DAT_00674aa0
-    if (Status != nullptr)
+    CHUD_Status* const status = GetHUDStatus(); // DAT_00674aa0
+    if (status != nullptr)
     {
-        bHudStatusWasExpanded = Status->bExpanded;
-        if (bHudStatusWasExpanded != 0)
-            Status->ToggleExpanded(); // HUDItem vt+0x30
+        m_HUDStatusWasExpanded = status->m_Expanded;
+        if (m_HUDStatusWasExpanded != 0)
+            status->ToggleExpanded(); // HUDItem vt+0x30
     }
-    HudTargetBase* const Target = G_HudTargetPanel; // DAT_00674b04
-    if (Target != nullptr)
+    CHUDTargetBase* const target = g_HUDTargetPanel; // DAT_00674b04
+    if (target != nullptr)
     {
-        bHudTargetWasExpanded = Target->bExpanded;
-        if (bHudTargetWasExpanded != 0)
-            Target->ToggleExpanded();
+        m_HUDTargetWasExpanded = target->m_Expanded;
+        if (m_HUDTargetWasExpanded != 0)
+            target->ToggleExpanded();
     }
 
     ChatPlaceMsgWinForTrade(1); // FUN_0046b450(1)
@@ -665,227 +665,227 @@ bool NnTrade::Create(Win3D* NewParent, void* Data)
 // Per frame
 // ---------------------------------------------------------------------------------------------
 
-void NnTrade::Draw()
+void CNNTrade::Draw()
 {
     // LAB_004c0120.
     Win3DFlushBeforeOverlayDraw(); // FUN_0045a9f0
-    BlinkQuantityCaret(QuantityText); // FUN_004bff30
-    WinControl::Draw();               // FUN_005a0760
+    BlinkQuantityCaret(m_QuantityText); // FUN_004bff30
+    CWinControl::Draw();               // FUN_005a0760
 
     // The player's bar, shaded right of the used share of the hold.
-    if (PlayerCargoFull != nullptr)
+    if (m_PlayerCargoFull != nullptr)
     {
-        double const Hold = GetPlayerShipHoldSizeRetail(); // FUN_004c4610
-        double Ratio;
-        if (PlayerCargoUsed > 1e-5) // DAT_005cbfb0
+        double const hold = GetPlayerShipHoldSizeRetail(); // FUN_004c4610
+        double ratio;
+        if (m_PlayerCargoUsed > 1e-5) // DAT_005cbfb0
         {
-            Ratio = PlayerCargoUsed / Hold;
-            if (Ratio > 1.0)                // DAT_005c89b8
-                Ratio = 1.0;
+            ratio = m_PlayerCargoUsed / hold;
+            if (ratio > 1.0)                // DAT_005c89b8
+                ratio = 1.0;
         }
         else
         {
-            Ratio = 0.0; // DAT_005c8ba8
+            ratio = 0.0; // DAT_005c8ba8
         }
-        PlayerCargoFull->bUseColours = 1;
+        m_PlayerCargoFull->m_UseColours = 1;
         // The quad and the mesh are both the (hidden) full bar's.
-        DrawCargoFill(PlayerCargoFull, CargoFillX(PlayerCargoFull, Ratio));
+        DrawCargoFill(m_PlayerCargoFull, CargoFillX(m_PlayerCargoFull, ratio));
     }
 
     // The other player's bar.
-    if (TargetCargoFull == nullptr)
+    if (m_TargetCargoFull == nullptr)
         return;
 
-    double Ratio;
-    if (TargetCargoUsed > 1e-5)
+    double ratio;
+    if (m_TargetCargoUsed > 1e-5)
     {
-        Ratio = TargetCargoUsed / TargetHoldSize;
-        if (Ratio > 1.0)
-            Ratio = 1.0;
+        ratio = m_TargetCargoUsed / m_TargetHoldSize;
+        if (ratio > 1.0)
+            ratio = 1.0;
     }
     else
     {
-        Ratio = 0.0;
+        ratio = 0.0;
     }
-    TargetCargoFull->bUseColours = 1;
-    DrawCargoFill(TargetCargoFull, CargoFillX(TargetCargoFull, Ratio));
+    m_TargetCargoFull->m_UseColours = 1;
+    DrawCargoFill(m_TargetCargoFull, CargoFillX(m_TargetCargoFull, ratio));
 }
 
-bool NnTrade::KeyEvent(unsigned Key, unsigned char* Modifiers)
+bool CNNTrade::KeyEvent(unsigned key, unsigned char* modifiers)
 {
     // FUN_004c2c70 (RET 8). Only the quantity panel takes keys, and only with modifier bit 0
-    // (kWin3DKeyReleased, a key-up event) or bit 1 (kWin3DKeyPressed). The value changes on
+    // (WIN3D_KEY_RELEASED, a key-up event) or bit 1 (WIN3D_KEY_PRESSED). The value changes on
     // the release event only.
-    bool bHandled = false;
-    if (Mode != kTradePanelQuantity)
+    bool handled = false;
+    if (m_Mode != TRADE_PANEL_QUANTITY)
         return false;
-    unsigned char const Mods = *Modifiers;
-    unsigned char const bReleased = (unsigned char)(Mods & kWin3DKeyReleased);
-    if (bReleased == 0 && (Mods & kWin3DKeyPressed) == 0)
+    unsigned char const mods = *modifiers;
+    unsigned char const released = (unsigned char)(mods & WIN3D_KEY_RELEASED);
+    if (released == 0 && (mods & WIN3D_KEY_PRESSED) == 0)
         return false;
 
-    int const Code = (int)Key;
-    if (Code == VK_BACK)
+    int const code = (int)key;
+    if (code == VK_BACK)
     {
         // Backspace drops the last digit.
-        if (bReleased != 0)
-            Quantity = Quantity / 10;
-        bHandled = true;
+        if (released != 0)
+            m_Quantity = m_Quantity / 10;
+        handled = true;
     }
-    else if (Code >= '0' && Code <= '9')
+    else if (code >= '0' && code <= '9')
     {
         // The first digit typed replaces the value; a value outside the bar's range is ignored.
-        bHandled = true;
-        if (bReleased != 0)
+        handled = true;
+        if (released != 0)
         {
-            if (bQuantityTyped == 0)
-                Quantity = 0;
-            int const Typed = Code + Quantity * 10 - '0';
-            if (Typed >= QuantityBar->MinRange && Typed <= QuantityBar->MaxRange)
-                Quantity = Typed;
+            if (m_QuantityTyped == 0)
+                m_Quantity = 0;
+            int const typed = code + m_Quantity * 10 - '0';
+            if (typed >= m_QuantityBar->m_MinRange && typed <= m_QuantityBar->m_MaxRange)
+                m_Quantity = typed;
         }
     }
 
-    bQuantityTyped = 1;
-    if (bHandled)
+    m_QuantityTyped = 1;
+    if (handled)
     {
-        QuantityBar->SetProperty(kScrollPropSetValue, (uintptr_t)Quantity, 0);
-        SetQuantity(Quantity);
+        m_QuantityBar->SetProperty(SCROLL_PROP_SET_VALUE, (uintptr_t)m_Quantity, 0);
+        SetQuantity(m_Quantity);
     }
-    return bHandled;
+    return handled;
 }
 
 // ---------------------------------------------------------------------------------------------
 // Quantity panel and modes
 // ---------------------------------------------------------------------------------------------
 
-void NnTrade::SetQuantity(int NewQuantity)
+void CNNTrade::SetQuantity(int newQuantity)
 {
     // FUN_004c1a10 (RET 4).
-    if (QuantityBar != nullptr)
+    if (m_QuantityBar != nullptr)
     {
-        if (NewQuantity > QuantityBar->MaxRange)
-            NewQuantity = QuantityBar->MaxRange;
-        else if (NewQuantity < QuantityBar->MinRange)
-            NewQuantity = QuantityBar->MinRange;
+        if (newQuantity > m_QuantityBar->m_MaxRange)
+            newQuantity = m_QuantityBar->m_MaxRange;
+        else if (newQuantity < m_QuantityBar->m_MinRange)
+            newQuantity = m_QuantityBar->m_MinRange;
     }
 
     // "%d" into the first 32 characters of the buffer, then copied backwards into the second
     // half with a ',' after every third digit from the right.
-    wchar_t Buffer[64];
-    swprintf(Buffer, 32, kQuantityFormat, NewQuantity);
-    int Remaining = (int)wcslen(Buffer);
-    wchar_t* Out = &Buffer[32 + Remaining + Remaining / 3];
-    *Out = L'\0';
-    wchar_t const* In = &Buffer[Remaining - 1];
-    int Group = 0;
-    while (Remaining != 0)
+    wchar_t buffer[64];
+    swprintf(buffer, 32, g_QuantityFormat, newQuantity);
+    int remaining = (int)wcslen(buffer);
+    wchar_t* out = &buffer[32 + remaining + remaining / 3];
+    *out = L'\0';
+    wchar_t const* in = &buffer[remaining - 1];
+    int group = 0;
+    while (remaining != 0)
     {
-        wchar_t const Digit = *In;
-        --Out;
-        --Remaining;
-        ++Group;
-        --In;
-        *Out = Digit;
-        if (Group != 3)
+        wchar_t const digit = *in;
+        --out;
+        --remaining;
+        ++group;
+        --in;
+        *out = digit;
+        if (group != 3)
             continue;
 
-        if (Remaining == 0)
+        if (remaining == 0)
             break;
-        --Out;
-        *Out = L',';
-        Group = 0;
+        --out;
+        *out = L',';
+        group = 0;
     }
 
-    QuantityText->SetProperty(kTextPropSetText, PointerArg(Out), 0);
-    Quantity = NewQuantity;
+    m_QuantityText->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(out), 0);
+    m_Quantity = newQuantity;
 }
 
-void NnTrade::SetMode(int NewMode)
+void CNNTrade::SetMode(int newMode)
 {
     // FUN_004c1ae0 (RET 4).
-    int Previous = Mode;
-    if (NewMode == kTradePanelQuantityRecheck)
+    int previous = m_Mode;
+    if (newMode == TRADE_PANEL_QUANTITY_RECHECK)
     {
-        Previous = kTradePanelQuantityRecheck;
-        NewMode = kTradePanelQuantity;
+        previous = TRADE_PANEL_QUANTITY_RECHECK;
+        newMode = TRADE_PANEL_QUANTITY;
     }
-    Mode = NewMode;
+    m_Mode = newMode;
 
-    if (NewMode == kTradePanelListsOnly)
+    if (newMode == TRADE_PANEL_LISTS_ONLY)
     {
         // Everything but the lists hidden.
-        TitleFrame->Hide();
-        TitleArrow->Hide();
-        TitleText->Hide();
-        QuantityLine->Hide(); // FUN_004bed40 inlined
-        QuantityTitle->Hide();
-        QuantityFrame->Hide();
-        QuantityAccept->Hide();
-        QuantityReject->Hide();
-        QuantityText->Hide();
-        QuantityBar->Hide();
-        for (size_t Index = 0; Index < CenterList->Lines.size(); ++Index)
-            CenterList->Lines[Index]->Hide();
-        CenterList->ScrollBar->Hide();
-        AcceptTradeFrame->Hide();
-        AcceptTradeText->Hide();
+        m_TitleFrame->Hide();
+        m_TitleArrow->Hide();
+        m_TitleText->Hide();
+        m_QuantityLine->Hide(); // FUN_004bed40 inlined
+        m_QuantityTitle->Hide();
+        m_QuantityFrame->Hide();
+        m_QuantityAccept->Hide();
+        m_QuantityReject->Hide();
+        m_QuantityText->Hide();
+        m_QuantityBar->Hide();
+        for (size_t index = 0; index < m_CenterList->m_Lines.size(); ++index)
+            m_CenterList->m_Lines[index]->Hide();
+        m_CenterList->m_ScrollBar->Hide();
+        m_AcceptTradeFrame->Hide();
+        m_AcceptTradeText->Hide();
         return;
     }
 
-    if (NewMode == kTradePanelOffers)
+    if (newMode == TRADE_PANEL_OFFERS)
     {
         // The arrow, the title, the offer list and "accept trade".
-        TitleFrame->Hide();
-        TitleArrow->Show();
-        TitleText->Show();
-        QuantityLine->Hide(); // FUN_004bed40 inlined
-        QuantityTitle->Hide();
-        QuantityFrame->Hide();
-        QuantityAccept->Hide();
-        QuantityReject->Hide();
-        QuantityText->Hide();
-        QuantityBar->Hide();
-        for (size_t Index = 0; Index < CenterList->Lines.size(); ++Index)
-            CenterList->Lines[Index]->Show(); // FUN_004bedc0
-        CenterList->ScrollBar->Show();
-        CenterList->Refresh(-1);
-        AcceptTradeFrame->Show();
-        AcceptTradeText->Show();
+        m_TitleFrame->Hide();
+        m_TitleArrow->Show();
+        m_TitleText->Show();
+        m_QuantityLine->Hide(); // FUN_004bed40 inlined
+        m_QuantityTitle->Hide();
+        m_QuantityFrame->Hide();
+        m_QuantityAccept->Hide();
+        m_QuantityReject->Hide();
+        m_QuantityText->Hide();
+        m_QuantityBar->Hide();
+        for (size_t index = 0; index < m_CenterList->m_Lines.size(); ++index)
+            m_CenterList->m_Lines[index]->Show(); // FUN_004bedc0
+        m_CenterList->m_ScrollBar->Show();
+        m_CenterList->Refresh(-1);
+        m_AcceptTradeFrame->Show();
+        m_AcceptTradeText->Show();
         return;
     }
 
-    if (NewMode != kTradePanelQuantity)
+    if (newMode != TRADE_PANEL_QUANTITY)
         return;
 
     // The quantity panel replaces the offer list.
-    for (size_t Index = 0; Index < CenterList->Lines.size(); ++Index)
-        CenterList->Lines[Index]->Hide();
-    CenterList->ScrollBar->Hide();
-    AcceptTradeFrame->Hide();
-    AcceptTradeText->Hide();
-    TitleFrame->Hide();
-    TitleArrow->Show();
-    TitleText->Show();
-    QuantityLine->SetItem(SelectedItem); // FUN_004bef00
-    QuantityLine->Show();                // FUN_004bedc0
-    QuantityTitle->Show();
-    QuantityFrame->Show();
-    QuantityAccept->Show();
-    QuantityReject->Show();
-    QuantityText->Show();
-    QuantityBar->Show();
+    for (size_t index = 0; index < m_CenterList->m_Lines.size(); ++index)
+        m_CenterList->m_Lines[index]->Hide();
+    m_CenterList->m_ScrollBar->Hide();
+    m_AcceptTradeFrame->Hide();
+    m_AcceptTradeText->Hide();
+    m_TitleFrame->Hide();
+    m_TitleArrow->Show();
+    m_TitleText->Show();
+    m_QuantityLine->SetItem(m_SelectedItem); // FUN_004bef00
+    m_QuantityLine->Show();                // FUN_004bedc0
+    m_QuantityTitle->Show();
+    m_QuantityFrame->Show();
+    m_QuantityAccept->Show();
+    m_QuantityReject->Show();
+    m_QuantityText->Show();
+    m_QuantityBar->Show();
 
     // The other hold's free space is 1000 when the other ship's hold size is unknown.
-    EquipDesc Unit = *SelectedItem;
-    Unit.set_count(1);
-    bool const bFromPlayer = SelectedLine->Owner == PlayerList;
-    double const UnitVolume = Unit.get_cargo_space_occupied();
-    double Free;
-    if (TargetHoldSize != 0.0)
-        Free = TargetHoldSize - TargetCargoUsed;
+    EquipDesc unit = *m_SelectedItem;
+    unit.SetCount(1);
+    bool const fromPlayer = m_SelectedLine->m_Owner == m_PlayerList;
+    double const unitVolume = unit.GetCargoSpaceOccupied();
+    double free;
+    if (m_TargetHoldSize != 0.0)
+        free = m_TargetHoldSize - m_TargetCargoUsed;
     else
-        Free = 1000.0;
+        free = 1000.0;
 
     // The most the other side can take. Held is 0 again by the clamp, so the clamp and the
     // bar's minimum are 0.
@@ -894,93 +894,93 @@ void NnTrade::SetMode(int NewMode)
     // allocated when SetTarget found none, and either is freed when its object is deleted
     // while the window is open. The port looks both ships up here and takes 0 as the most
     // when one of them is missing.
-    int Held = 0;
-    int Most;
-    if (Unit.ArchId == G_ShieldBatteryArchId) // DAT_00674a88
+    int held = 0;
+    int most;
+    if (unit.m_ArchID == g_ShieldBatteryArchID) // DAT_00674a88
     {
-        Most = TargetBatteryLimit - TargetBatteries - (bFromPlayer ? BatteriesOffered : 0);
+        most = m_TargetBatteryLimit - m_TargetBatteries - (fromPlayer ? m_BatteriesOffered : 0);
     }
-    else if (Unit.ArchId == G_NanobotArchId) // DAT_00674a8c
+    else if (unit.m_ArchID == g_NanobotArchID) // DAT_00674a8c
     {
-        Most = TargetNanobotLimit - TargetNanobots - (bFromPlayer ? NanobotsOffered : 0);
+        most = m_TargetNanobotLimit - m_TargetNanobots - (fromPlayer ? m_NanobotsOffered : 0);
     }
     else
     {
-        PlayerShip = HudShipOfObjRw(GetPlayerObjRW()); // FUN_0054baf0, FUN_00543320
-        if (PlayerShip == nullptr)
+        m_PlayerShip = HUDShipOfObjRw(GetPlayerObjRW()); // FUN_0054baf0, FUN_00543320
+        if (m_PlayerShip == nullptr)
         {
-            Most = 0;
+            most = 0;
         }
-        else if (PlayerShip->get_ammo_capacity_remaining(Unit.ArchId) > -1)
+        else if (m_PlayerShip->GetAmmoCapacityRemaining(unit.m_ArchID) > -1)
         {
             // Ammo: the other ship's room less what is already offered.
-            if (bFromPlayer)
+            if (fromPlayer)
             {
-                EquipDesc const* const Offered = CenterList->Items.find_matching_cargo(Unit.ArchId, 1, 1.0f);
-                if (Offered != nullptr)
-                    Held = Offered->Count;
+                EquipDesc const* const offered = m_CenterList->m_Items.FindMatchingCargo(unit.m_ArchID, 1, 1.0f);
+                if (offered != nullptr)
+                    held = offered->m_Count;
             }
-            TargetShip = HudShipOfObjRw(FindTradeObject(TargetObjectId));
-            if (TargetShip != nullptr)
-                Most = TargetShip->get_ammo_capacity_remaining(Unit.ArchId) - Held;
+            m_TargetShip = HUDShipOfObjRw(FindTradeObject(m_TargetObjectID));
+            if (m_TargetShip != nullptr)
+                most = m_TargetShip->GetAmmoCapacityRemaining(unit.m_ArchID) - held;
             else
-                Most = 0;
-            Held = 0;
+                most = 0;
+            held = 0;
         }
-        else if (UnitVolume != 0.0)
+        else if (unitVolume != 0.0)
         {
-            Most = (int)(Free / UnitVolume); // ftol
+            most = (int)(free / unitVolume); // ftol
         }
         else
         {
-            Most = SelectedItem->Count;
+            most = m_SelectedItem->m_Count;
         }
     }
-    if (Most < Held)
-        Most = 0;
-    if (!bFromPlayer)
-        Most = SelectedItem->Count;
+    if (most < held)
+        most = 0;
+    if (!fromPlayer)
+        most = m_SelectedItem->m_Count;
 
     // A single unit of the player's has no bar.
-    QuantityBar->MinRange = Held;
-    QuantityBar->MaxRange = (SelectedItem->Count < Most) ? SelectedItem->Count : Most;
-    if (bFromPlayer && SelectedItem->Count == 1)
-        QuantityBar->Hide();
+    m_QuantityBar->m_MinRange = held;
+    m_QuantityBar->m_MaxRange = (m_SelectedItem->m_Count < most) ? m_SelectedItem->m_Count : most;
+    if (fromPlayer && m_SelectedItem->m_Count == 1)
+        m_QuantityBar->Hide();
 
     // Re-entered (4) with a value that no longer fits: the voice line; a fresh panel forgets
     // the typed digits.
-    if (Previous == kTradePanelQuantityRecheck)
+    if (previous == TRADE_PANEL_QUANTITY_RECHECK)
     {
-        if (QuantityBar->Value > Most)
-            NnVoiceEnqueue(G_InsufficientCargoSpaceVoiceId, 0); // FUN_00489e80(DAT_00672458, 0)
+        if (m_QuantityBar->m_Value > most)
+            NNVoiceEnqueue(INSUFFICIENT_CARGO_SPACE_VOICE_ID, 0); // FUN_00489e80(DAT_00672458, 0)
     }
     else
     {
-        bQuantityTyped = 0;
+        m_QuantityTyped = 0;
     }
 
     // Start at the most; the title says which way it goes.
-    QuantityBar->SetProperty(kScrollPropSetValue, (uintptr_t)Most, 0);
-    SetQuantity(Most);
-    QuantityTitle->SetProperty(kTextPropSetIds, (SelectedLine->Owner == PlayerList) ? 0x757 : 0x758, 0);
+    m_QuantityBar->SetProperty(SCROLL_PROP_SET_VALUE, (uintptr_t)most, 0);
+    SetQuantity(most);
+    m_QuantityTitle->SetProperty(TEXT_PROP_SET_IDS, (m_SelectedLine->m_Owner == m_PlayerList) ? 0x757 : 0x758, 0);
 
     // Nothing fits: the voice line and back to browsing.
-    if (Most >= 1)
+    if (most >= 1)
         return;
-    NnVoiceEnqueue(G_InsufficientCargoSpaceVoiceId, 0);
-    CTradeEquipList* const Owner = SelectedLine->Owner;
-    SetTradeMark(SelectedItem, 0);
-    SelectedLine = nullptr;
-    SelectedItem = nullptr;
-    Owner->Refresh(-1);
-    SetMode(kTradePanelOffers);
+    NNVoiceEnqueue(INSUFFICIENT_CARGO_SPACE_VOICE_ID, 0);
+    CTradeEquipList* const owner = m_SelectedLine->m_Owner;
+    SetTradeMark(m_SelectedItem, 0);
+    m_SelectedLine = nullptr;
+    m_SelectedItem = nullptr;
+    owner->Refresh(-1);
+    SetMode(TRADE_PANEL_OFFERS);
 }
 
 // ---------------------------------------------------------------------------------------------
 // The other player's side (IClient slots)
 // ---------------------------------------------------------------------------------------------
 
-void NnTrade::AddTargetItem(EquipDesc const* Item)
+void CNNTrade::AddTargetItem(EquipDesc const* item)
 {
     // FUN_004c2220 (RET 4).
     // Retail adds any item and then sums the list's cargo volume, which reads the item's
@@ -988,71 +988,71 @@ void NnTrade::AddTargetItem(EquipDesc const* Item)
     // faults. The port leaves such an item out of the window and ends the trade as the close
     // button does (0x004c2e4a..0x004c2e70), so that the trade cannot be accepted with an item
     // the window does not show.
-    if (Item->ArchId != 0 && Archetype::GetEquipment(Item->ArchId) == nullptr)
+    if (item->m_ArchID != 0 && Archetype::GetEquipment(item->m_ArchID) == nullptr)
     {
-        G_Server->TerminateTrade(GetPlayerConnectionId(), 0);
-        TradeClose->Disable();
+        g_Server->TerminateTrade(GetPlayerConnectionID(), 0);
+        m_TradeClose->Disable();
         return;
     }
 
-    if (TargetList != nullptr)
+    if (m_TargetList != nullptr)
     {
         // A copy without the selection mark, merged when combinable.
-        EquipDesc Copy = *Item;
-        SetTradeMark(&Copy, 0);
-        TargetList->Items.add_equipment_item(Copy, arch_is_combinable(Copy.ArchId));
-        TargetList->CargoVolume = TargetList->Items.get_cargo_space_occupied();
-        RefreshTradeListRange(TargetList);
+        EquipDesc copy = *item;
+        SetTradeMark(&copy, 0);
+        m_TargetList->m_Items.AddEquipmentItem(copy, ArchIsCombinable(copy.m_ArchID));
+        m_TargetList->m_CargoVolume = m_TargetList->m_Items.GetCargoSpaceOccupied();
+        RefreshTradeListRange(m_TargetList);
 
         // The other hold as it will be after the trade.
-        FClientGameobj* const Object = FindTradeObject(TargetObjectId);
-        if (Object != nullptr)
+        CClientGameobj* const object = FindTradeObject(m_TargetObjectID);
+        if (object != nullptr)
         {
-            CShip* const Ship = HudShipOfObjRw(Object); // FUN_00543320, not null-tested after
-            double const TargetOffer = TargetList->CargoVolume;
-            double const PlayerOffer = CenterList->CargoVolume;
-            TargetCargoUsed = (TargetHoldSize - Ship->get_cargo_hold_remaining()) - TargetOffer +
-                              PlayerOffer;
+            CShip* const ship = HUDShipOfObjRw(object); // FUN_00543320, not null-tested after
+            double const targetOffer = m_TargetList->m_CargoVolume;
+            double const playerOffer = m_CenterList->m_CargoVolume;
+            m_TargetCargoUsed = (m_TargetHoldSize - ship->GetCargoHoldRemaining()) - targetOffer +
+                              playerOffer;
         }
 
-        double const PlayerOffer = CenterList->CargoVolume;
-        double const TargetOffer = TargetList->CargoVolume;
-        PlayerCargoUsed = GetPlayerEquipDescListRetail().get_cargo_space_occupied() - PlayerOffer +
-                          TargetOffer; // FUN_004c4640
+        double const playerOffer = m_CenterList->m_CargoVolume;
+        double const targetOffer = m_TargetList->m_CargoVolume;
+        m_PlayerCargoUsed = GetPlayerEquipDescListRetail().GetCargoSpaceOccupied() - playerOffer +
+                          targetOffer; // FUN_004c4640
     }
 
     // An open quantity panel re-checks its limits.
-    if (Mode == kTradePanelQuantity)
-        SetMode(kTradePanelQuantityRecheck);
+    if (m_Mode == TRADE_PANEL_QUANTITY)
+        SetMode(TRADE_PANEL_QUANTITY_RECHECK);
 }
 
-void NnTrade::RemoveTargetItem(EquipDesc const* Item)
+void CNNTrade::RemoveTargetItem(EquipDesc const* item)
 {
     // FUN_004c2380 (RET 4).
-    if (TargetList != nullptr)
+    if (m_TargetList != nullptr)
     {
-        EquipDescList& Items = TargetList->Items;
-        EquipDesc* const Before = Items.find_equipment_item(Item->Id);
-        Items.remove_equipment_item(Item->Id, Item->Count);
-        TargetList->CargoVolume = Items.get_cargo_space_occupied();
-        EquipDesc* const After = Items.find_equipment_item(Item->Id);
-        RefreshTradeListRange(TargetList);
-        EquipDesc* const Kept = (After != nullptr) ? Before : nullptr;
+        EquipDescList& items = m_TargetList->m_Items;
+        EquipDesc* const before = items.FindEquipmentItem(item->m_ID);
+        items.RemoveEquipmentItem(item->m_ID, item->m_Count);
+        m_TargetList->m_CargoVolume = items.GetCargoSpaceOccupied();
+        EquipDesc* const after = items.FindEquipmentItem(item->m_ID);
+        RefreshTradeListRange(m_TargetList);
+        EquipDesc* const kept = (after != nullptr) ? before : nullptr;
 
         // The two holds (see AddTargetItem).
-        FClientGameobj* const Object = FindTradeObject(TargetObjectId);
-        if (Object != nullptr)
+        CClientGameobj* const object = FindTradeObject(m_TargetObjectID);
+        if (object != nullptr)
         {
-            CShip* const Ship = HudShipOfObjRw(Object);
-            double const TargetOffer = TargetList->CargoVolume;
-            double const PlayerOffer = CenterList->CargoVolume;
-            TargetCargoUsed = (TargetHoldSize - Ship->get_cargo_hold_remaining()) - TargetOffer +
-                              PlayerOffer;
+            CShip* const ship = HUDShipOfObjRw(object);
+            double const targetOffer = m_TargetList->m_CargoVolume;
+            double const playerOffer = m_CenterList->m_CargoVolume;
+            m_TargetCargoUsed = (m_TargetHoldSize - ship->GetCargoHoldRemaining()) - targetOffer +
+                              playerOffer;
         }
-        double const PlayerOffer = CenterList->CargoVolume;
-        double const TargetOffer = TargetList->CargoVolume;
-        PlayerCargoUsed = GetPlayerEquipDescListRetail().get_cargo_space_occupied() - PlayerOffer +
-                          TargetOffer;
+        double const playerOffer = m_CenterList->m_CargoVolume;
+        double const targetOffer = m_TargetList->m_CargoVolume;
+        m_PlayerCargoUsed = GetPlayerEquipDescListRetail().GetCargoSpaceOccupied() - playerOffer +
+                          targetOffer;
 
         // The entry shown on the other player's card changed: close the card and drop the
         // selection. (A removed entry leaves Kept null, which matches a list with nothing
@@ -1064,254 +1064,254 @@ void NnTrade::RemoveTargetItem(EquipDesc const* Item)
         // selected entry, After is not), and clears the mark only on an entry that is still in
         // the list. In the stock game the card is never open: the rows' "?" buttons are created
         // hidden and never shown (0x004be8f5, 0x004bee53), so the selection stays null.
-        EquipDesc* const Selected = TargetList->SelectedItem;
-        if (Kept == Selected || Before == Selected)
+        EquipDesc* const selected = m_TargetList->m_SelectedItem;
+        if (kept == selected || before == selected)
         {
-            ShowInfoCard(TargetList, 0);
-            if (TargetList->SelectedItem != nullptr)
+            ShowInfoCard(m_TargetList, 0);
+            if (m_TargetList->m_SelectedItem != nullptr)
             {
-                if (After == Before)
-                    SetTradeMark(TargetList->SelectedItem, 0);
-                TargetList->SelectedItem = nullptr;
+                if (after == before)
+                    SetTradeMark(m_TargetList->m_SelectedItem, 0);
+                m_TargetList->m_SelectedItem = nullptr;
             }
-            TargetList->Refresh(-1);
+            m_TargetList->Refresh(-1);
         }
     }
 
-    if (Mode == kTradePanelQuantity)
-        SetMode(kTradePanelQuantityRecheck);
+    if (m_Mode == TRADE_PANEL_QUANTITY)
+        SetMode(TRADE_PANEL_QUANTITY_RECHECK);
 }
 
-void NnTrade::SetTarget(unsigned ObjectId)
+void CNNTrade::SetTarget(unsigned objectID)
 {
     // FUN_004c2510 (RET 4).
-    FClientGameobj* const Object = FindTradeObject(ObjectId);
-    TargetObjectId = ObjectId;
-    if (Object == nullptr)
+    CClientGameobj* const object = FindTradeObject(objectID);
+    m_TargetObjectID = objectID;
+    if (object == nullptr)
         return;
 
-    CShip* const Ship = HudShipOfObjRw(Object); // FUN_00543320, not null-tested after
-    TargetShip = Ship;
-    Archetype::Ship const* const ShipArch = Ship->shiparch(); // CObject +0x88
-    TargetHoldSize = ShipArch->HoldSize;
-    TargetCargoUsed = TargetHoldSize - Ship->get_cargo_hold_remaining();
-    TargetName->SetProperty(kTextPropSetText, PointerArg(Ship->get_pilot_name()), 0);
-    TargetOwnerPlayer = Ship->OwnerPlayer; // CSimple +0xb4
-    TargetNanobotLimit = ShipArch->NanobotLimit;
-    if (TargetNanobotLimit == -1)
-        TargetNanobotLimit = kUnlimitedAmmo;
-    TargetNanobots = ShipArch->NanobotLimit - Ship->get_repair_kit_capacity_remaining();
-    TargetBatteryLimit = ShipArch->ShieldBatteryLimit;
-    if (TargetBatteryLimit == -1)
-        TargetBatteryLimit = kUnlimitedAmmo;
-    TargetBatteries = ShipArch->ShieldBatteryLimit - Ship->get_shield_battery_capacity_remaining();
+    CShip* const ship = HUDShipOfObjRw(object); // FUN_00543320, not null-tested after
+    m_TargetShip = ship;
+    Archetype::CShipArchetype const* const shipArch = ship->Shiparch(); // CObject +0x88
+    m_TargetHoldSize = shipArch->m_HoldSize;
+    m_TargetCargoUsed = m_TargetHoldSize - ship->GetCargoHoldRemaining();
+    m_TargetName->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(ship->GetPilotName()), 0);
+    m_TargetOwnerPlayer = ship->m_OwnerPlayer; // CSimple +0xb4
+    m_TargetNanobotLimit = shipArch->m_NanobotLimit;
+    if (m_TargetNanobotLimit == -1)
+        m_TargetNanobotLimit = UNLIMITED_AMMO;
+    m_TargetNanobots = shipArch->m_NanobotLimit - ship->GetRepairKitCapacityRemaining();
+    m_TargetBatteryLimit = shipArch->m_ShieldBatteryLimit;
+    if (m_TargetBatteryLimit == -1)
+        m_TargetBatteryLimit = UNLIMITED_AMMO;
+    m_TargetBatteries = shipArch->m_ShieldBatteryLimit - ship->GetShieldBatteryCapacityRemaining();
 }
 
-void NnTrade::SetTargetAccepted(unsigned char bAccepted)
+void CNNTrade::SetTargetAccepted(unsigned char accepted)
 {
     // FUN_004c2620 (RET 4): ids 0x759 on green, else 0x75a on red; alpha 0xc0.
-    if (bAccepted == 1)
+    if (accepted == 1)
     {
-        TargetAcceptedText->SetProperty(kTextPropSetIds, 0x759, 0);
-        TargetAcceptedText->TextColour = TradeColour(0, 0xff, 0, 0xc0);
+        m_TargetAcceptedText->SetProperty(TEXT_PROP_SET_IDS, 0x759, 0);
+        m_TargetAcceptedText->m_TextColour = TradeColour(0, 0xff, 0, 0xc0);
     }
     else
     {
-        TargetAcceptedText->SetProperty(kTextPropSetIds, 0x75a, 0);
-        TargetAcceptedText->TextColour = TradeColour(0xff, 0, 0, 0xc0);
+        m_TargetAcceptedText->SetProperty(TEXT_PROP_SET_IDS, 0x75a, 0);
+        m_TargetAcceptedText->m_TextColour = TradeColour(0xff, 0, 0, 0xc0);
     }
 }
 
-void NnTrade::SetPlayerAccepted(unsigned char bAccepted)
+void CNNTrade::SetPlayerAccepted(unsigned char accepted)
 {
     // FUN_004c2690 (RET 4) -- FUN_004c2620 on +0x410.
-    if (bAccepted == 1)
+    if (accepted == 1)
     {
-        PlayerAcceptedText->SetProperty(kTextPropSetIds, 0x759, 0);
-        PlayerAcceptedText->TextColour = TradeColour(0, 0xff, 0, 0xc0);
+        m_PlayerAcceptedText->SetProperty(TEXT_PROP_SET_IDS, 0x759, 0);
+        m_PlayerAcceptedText->m_TextColour = TradeColour(0, 0xff, 0, 0xc0);
     }
     else
     {
-        PlayerAcceptedText->SetProperty(kTextPropSetIds, 0x75a, 0);
-        PlayerAcceptedText->TextColour = TradeColour(0xff, 0, 0, 0xc0);
+        m_PlayerAcceptedText->SetProperty(TEXT_PROP_SET_IDS, 0x75a, 0);
+        m_PlayerAcceptedText->m_TextColour = TradeColour(0xff, 0, 0, 0xc0);
     }
 }
 
-void NnTrade::SetTargetMoney(int Money)
+void CNNTrade::SetTargetMoney(int money)
 {
     // FUN_004c2700 (RET 4) -- the body of FUN_004bf620 on +0x330, inlined in retail.
-    TargetList->SetMoney(Money);
+    m_TargetList->SetMoney(money);
 }
 
-void NnTrade::ShowInfoCard(CTradeEquipList* List, unsigned char bShow)
+void CNNTrade::ShowInfoCard(CTradeEquipList* list, unsigned char show)
 {
     // FUN_004c2800 (RET 8).
-    CacheString Mesh;
-    CacheString Material;
-    Mesh.clear();
-    Material.clear();
+    CacheString mesh;
+    CacheString material;
+    mesh.Clear();
+    material.Clear();
     // Retail lends the bShow argument slot to FUN_004be6c0 as the name id and a stack local as
     // the info id; FUN_004be6c0 leaves both untouched only for an entry with no archetype at all.
-    int IdsName = (int)bShow;
-    int IdsInfo = 0;
-    if (bShow != 0)
-        GetTradeItemVisuals(List->SelectedItem, &Mesh, &Material, &IdsName, &IdsInfo, true);
+    int idsName = (int)show;
+    int idsInfo = 0;
+    if (show != 0)
+        GetTradeItemVisuals(list->m_SelectedItem, &mesh, &material, &idsName, &idsInfo, true);
 
-    if (List == PlayerList)
+    if (list == m_PlayerList)
     {
-        List->bSelectMode = bShow;
-        List->Refresh(-1);
-        uintptr_t const bHide = (bShow == 0) ? 1 : 0;
-        PlayerCardFrame->SetProperty(kWinPropHide, bHide, 0);
-        PlayerCardClose->SetProperty(kWinPropHide, bHide, 0);
-        PlayerCardModel->SetProperty(kWinPropHide, bHide, 0);
-        PlayerCardTitle->SetProperty(kWinPropHide, bHide, 0);
-        if (bShow != 0)
+        list->m_SelectMode = show;
+        list->Refresh(-1);
+        uintptr_t const hide = (show == 0) ? 1 : 0;
+        m_PlayerCardFrame->SetProperty(WIN_PROP_HIDE, hide, 0);
+        m_PlayerCardClose->SetProperty(WIN_PROP_HIDE, hide, 0);
+        m_PlayerCardModel->SetProperty(WIN_PROP_HIDE, hide, 0);
+        m_PlayerCardTitle->SetProperty(WIN_PROP_HIDE, hide, 0);
+        if (show != 0)
         {
             // Retail's FUN_0053e4a0(1) on the ship view is a bare RET 4 and is not ported.
-            if (Mesh.Value != nullptr)
-                PlayerCardModel->LoadMesh(Mesh.Value, Material.Value, false,
+            if (mesh.m_Value != nullptr)
+                m_PlayerCardModel->LoadMesh(mesh.m_Value, material.m_Value, false,
                                           false); // FUN_00585890
-            PlayerCardTitle->SetProperty(kTextPropSetIds, (uintptr_t)IdsName, 0);
-            RenderDisplayList Card;
+            m_PlayerCardTitle->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)idsName, 0);
+            RenderDisplayList card;
             {
-                StyleNode Style(kTextStyleChatSystem);
-                RdlAppendNode(Card, Style.Clone());
+                CStyleNode style(TEXT_STYLE_CHAT_SYSTEM);
+                RdlAppendNode(card, style.Clone());
             }
-            LoadIdsIntoRdl((unsigned)IdsInfo, Card); // FUN_0057da40
-            PlayerCardInfo->ClearContent();                      // FUN_0057b370
-            PlayerCardInfo->AppendContent(Card);                 // FUN_0057b3e0
-            PlayerCardInfo->Flags |= kWin3DActive | kWin3DVisible;
-            PlayerCardInfo->ShowScrollBarV(true);                // FUN_00579bd0
+            LoadIDsIntoRdl((unsigned)idsInfo, card); // FUN_0057da40
+            m_PlayerCardInfo->ClearContent();                      // FUN_0057b370
+            m_PlayerCardInfo->AppendContent(card);                 // FUN_0057b3e0
+            m_PlayerCardInfo->m_Flags |= WIN3D_ACTIVE | WIN3D_VISIBLE;
+            m_PlayerCardInfo->ShowScrollBarV(true);                // FUN_00579bd0
         }
         else
         {
-            PlayerCardInfo->Flags &= ~(kWin3DActive | kWin3DVisible);
-            PlayerCardInfo->ShowScrollBarV(false);
+            m_PlayerCardInfo->m_Flags &= ~(WIN3D_ACTIVE | WIN3D_VISIBLE);
+            m_PlayerCardInfo->ShowScrollBarV(false);
         }
     }
-    else if (List == TargetList)
+    else if (list == m_TargetList)
     {
         // The same for the other player's card, except that the ship view is loaded without
         // testing the mesh (0x004c2aad).
-        List->bSelectMode = bShow;
-        List->Refresh(-1);
-        uintptr_t const bHide = (bShow == 0) ? 1 : 0;
-        TargetCardFrame->SetProperty(kWinPropHide, bHide, 0);
-        TargetCardClose->SetProperty(kWinPropHide, bHide, 0);
-        TargetCardModel->SetProperty(kWinPropHide, bHide, 0);
-        TargetCardTitle->SetProperty(kWinPropHide, bHide, 0);
-        if (bShow != 0)
+        list->m_SelectMode = show;
+        list->Refresh(-1);
+        uintptr_t const hide = (show == 0) ? 1 : 0;
+        m_TargetCardFrame->SetProperty(WIN_PROP_HIDE, hide, 0);
+        m_TargetCardClose->SetProperty(WIN_PROP_HIDE, hide, 0);
+        m_TargetCardModel->SetProperty(WIN_PROP_HIDE, hide, 0);
+        m_TargetCardTitle->SetProperty(WIN_PROP_HIDE, hide, 0);
+        if (show != 0)
         {
-            TargetCardModel->LoadMesh(Mesh.Value, Material.Value, false, false);
-            TargetCardTitle->SetProperty(kTextPropSetIds, (uintptr_t)IdsName, 0);
-            RenderDisplayList Card;
+            m_TargetCardModel->LoadMesh(mesh.m_Value, material.m_Value, false, false);
+            m_TargetCardTitle->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)idsName, 0);
+            RenderDisplayList card;
             {
-                StyleNode Style(kTextStyleChatSystem);
-                RdlAppendNode(Card, Style.Clone());
+                CStyleNode style(TEXT_STYLE_CHAT_SYSTEM);
+                RdlAppendNode(card, style.Clone());
             }
-            LoadIdsIntoRdl((unsigned)IdsInfo, Card);
-            TargetCardInfo->ClearContent();
-            TargetCardInfo->AppendContent(Card);
-            TargetCardInfo->Flags |= kWin3DActive | kWin3DVisible;
-            TargetCardInfo->ShowScrollBarV(true);
+            LoadIDsIntoRdl((unsigned)idsInfo, card);
+            m_TargetCardInfo->ClearContent();
+            m_TargetCardInfo->AppendContent(card);
+            m_TargetCardInfo->m_Flags |= WIN3D_ACTIVE | WIN3D_VISIBLE;
+            m_TargetCardInfo->ShowScrollBarV(true);
         }
         else
         {
-            TargetCardInfo->Flags &= ~(kWin3DActive | kWin3DVisible);
-            TargetCardInfo->ShowScrollBarV(false);
+            m_TargetCardInfo->m_Flags &= ~(WIN3D_ACTIVE | WIN3D_VISIBLE);
+            m_TargetCardInfo->ShowScrollBarV(false);
         }
     }
 
     // The quantity panel's item follows the card of its list.
-    if (SelectedLine != nullptr && SelectedLine->Owner == List)
-        SetTradeMark(SelectedItem, bShow);
+    if (m_SelectedLine != nullptr && m_SelectedLine->m_Owner == list)
+        SetTradeMark(m_SelectedItem, show);
 }
 
 // ---------------------------------------------------------------------------------------------
 // Messages
 // ---------------------------------------------------------------------------------------------
 
-intptr_t NnTrade::SetProperty(int Msg, uintptr_t A, uintptr_t B)
+intptr_t CNNTrade::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
     // FUN_004c2d50 (RET 0xc).
-    WinControl* const Control = reinterpret_cast<WinControl*>(A);
+    CWinControl* const control = reinterpret_cast<CWinControl*>(a);
 
-    if (Msg == kWinNotifyHighlight || Msg == kWinNotifyUnhighlight)
+    if (msg == WIN_NOTIFY_HIGHLIGHT || msg == WIN_NOTIFY_UNHIGHLIGHT)
     {
         // Mouse over (0x2c) / out (0x2d): a row's frames follow the hovered button's bit 2, get
         // bit 0 (pressed-look) set or cleared and the row is lifted: layer 2 when selected
         // (bit 6), else 1 while hovered. Only ButtonControls send these (0x0055b8cb,
         // 0x0055bbf9); the rows' buttons carry the row in +0x2f0.
-        CTradeEquipListLine* const Line = reinterpret_cast<CTradeEquipListLine*>(Control->OwnerData);
-        if (Line == nullptr)
+        CTradeEquipListLine* const line = reinterpret_cast<CTradeEquipListLine*>(control->m_OwnerData);
+        if (line == nullptr)
             return 0;
-        if (Control == Line->InfoCard)
+        if (control == line->m_InfoCard)
             return 0;
-        unsigned char const Bit2 =
-            (unsigned char)(static_cast<NnButtonControl*>(Control)->GetButtonBits() & kButtonLitWhilePressed);
-        unsigned char Flags = Line->IconFrame->GetButtonBits();
-        Line->IconFrame->SetButtonBits((unsigned char)(((Flags ^ Bit2) & 0x04) ^ Flags));
-        Flags = Line->InfoFrame->GetButtonBits();
-        Line->InfoFrame->SetButtonBits((unsigned char)(((Flags ^ Bit2) & 0x04) ^ Flags));
-        unsigned Layer;
-        if (Msg == kWinNotifyHighlight)
+        unsigned char const bit2 =
+            (unsigned char)(static_cast<CNNButtonControl*>(control)->GetButtonBits() & BUTTON_LIT_WHILE_PRESSED);
+        unsigned char flags = line->m_IconFrame->GetButtonBits();
+        line->m_IconFrame->SetButtonBits((unsigned char)(((flags ^ bit2) & 0x04) ^ flags));
+        flags = line->m_InfoFrame->GetButtonBits();
+        line->m_InfoFrame->SetButtonBits((unsigned char)(((flags ^ bit2) & 0x04) ^ flags));
+        unsigned layer;
+        if (msg == WIN_NOTIFY_HIGHLIGHT)
         {
-            Line->IconFrame->SetButtonBits((unsigned char)(Line->IconFrame->GetButtonBits() | 1));
-            Line->InfoFrame->SetButtonBits((unsigned char)(Line->InfoFrame->GetButtonBits() | 1));
-            Layer = 1;
+            line->m_IconFrame->SetButtonBits((unsigned char)(line->m_IconFrame->GetButtonBits() | 1));
+            line->m_InfoFrame->SetButtonBits((unsigned char)(line->m_InfoFrame->GetButtonBits() | 1));
+            layer = 1;
         }
         else
         {
-            Line->IconFrame->SetButtonBits((unsigned char)(Line->IconFrame->GetButtonBits() & ~kButtonHovered));
-            Line->InfoFrame->SetButtonBits((unsigned char)(Line->InfoFrame->GetButtonBits() & ~kButtonHovered));
-            Layer = 0;
+            line->m_IconFrame->SetButtonBits((unsigned char)(line->m_IconFrame->GetButtonBits() & ~BUTTON_HOVERED));
+            line->m_InfoFrame->SetButtonBits((unsigned char)(line->m_InfoFrame->GetButtonBits() & ~BUTTON_HOVERED));
+            layer = 0;
         }
-        if ((Line->IconFrame->GetButtonBits() & kButtonSelected) != 0)
-            Layer = 2;
-        Line->IconFrame->DrawLayer = Layer;
-        Line->IconMesh->DrawLayer = Layer;
-        Line->InfoFrame->DrawLayer = Layer;
-        Line->HealthBar->DrawLayer = Layer;
-        Line->ItemCount->DrawLayer = Layer;
-        if (Line->InfoCard != nullptr)
-            Line->InfoCard->DrawLayer = Layer;
+        if ((line->m_IconFrame->GetButtonBits() & BUTTON_SELECTED) != 0)
+            layer = 2;
+        line->m_IconFrame->m_DrawLayer = layer;
+        line->m_IconMesh->m_DrawLayer = layer;
+        line->m_InfoFrame->m_DrawLayer = layer;
+        line->m_HealthBar->m_DrawLayer = layer;
+        line->m_ItemCount->m_DrawLayer = layer;
+        if (line->m_InfoCard != nullptr)
+            line->m_InfoCard->m_DrawLayer = layer;
         return 0;
     }
 
-    if (Msg == kWinNotifyScrollValue)
+    if (msg == WIN_NOTIFY_SCROLL_VALUE)
     {
         // The quantity bar moved, or a list's bar (its +0x2f0 is the list) scrolled.
-        if (Control == QuantityBar)
+        if (control == m_QuantityBar)
         {
-            if (Quantity != (int)B)
-                SetQuantity((int)B);
+            if (m_Quantity != (int)b)
+                SetQuantity((int)b);
             return 0;
         }
-        CTradeEquipList* const List = reinterpret_cast<CTradeEquipList*>(Control->OwnerData);
-        if (List != nullptr && List->TopIndex != (int)B)
+        CTradeEquipList* const list = reinterpret_cast<CTradeEquipList*>(control->m_OwnerData);
+        if (list != nullptr && list->m_TopIndex != (int)b)
         {
-            List->TopIndex = (int)B;
-            List->Refresh(-1);
+            list->m_TopIndex = (int)b;
+            list->Refresh(-1);
         }
         return 0;
     }
 
-    if (Msg == kWinMsgHide)
+    if (msg == WIN_MSG_HIDE)
     {
         // Close: the HUD panels the window collapsed come back, then the window takes itself
         // apart.
-        if (bHudStatusWasExpanded != 0)
+        if (m_HUDStatusWasExpanded != 0)
         {
-            HUD_Status* const Status = GetHudStatus();
-            if (Status != nullptr && Status->bExpanded == 0)
-                Status->ToggleExpanded();
+            CHUD_Status* const status = GetHUDStatus();
+            if (status != nullptr && status->m_Expanded == 0)
+                status->ToggleExpanded();
         }
-        if (bHudTargetWasExpanded != 0)
+        if (m_HUDTargetWasExpanded != 0)
         {
-            HudTargetBase* const Target = G_HudTargetPanel;
-            if (Target != nullptr && Target->bExpanded == 0)
-                Target->ToggleExpanded();
+            CHUDTargetBase* const target = g_HUDTargetPanel;
+            if (target != nullptr && target->m_Expanded == 0)
+                target->ToggleExpanded();
         }
         ChatPlaceMsgWinForTrade(0); // FUN_0046b450(0)
         Win3DReparent(this, nullptr); // FUN_0059dd00
@@ -1319,210 +1319,210 @@ intptr_t NnTrade::SetProperty(int Msg, uintptr_t A, uintptr_t B)
         return 0;
     }
 
-    if (Msg != kWinNotifyClick)
+    if (msg != WIN_NOTIFY_CLICK)
         return 0;
 
     // --- 0x26: a click ---
-    if (Control == TradeClose)
+    if (control == m_TradeClose)
     {
         // IServer +0x140, then the button is disabled.
-        G_Server->TerminateTrade(GetPlayerConnectionId(), 0);
-        TradeClose->Disable();
+        g_Server->TerminateTrade(GetPlayerConnectionID(), 0);
+        m_TradeClose->Disable();
         return 0;
     }
 
-    if (Control == PlayerCardClose || Control == TargetCardClose)
+    if (control == m_PlayerCardClose || control == m_TargetCardClose)
     {
-        CTradeEquipList* const List = (Control == PlayerCardClose) ? PlayerList : TargetList;
-        ShowInfoCard(List, 0);
-        if (List->SelectedItem != nullptr)
+        CTradeEquipList* const list = (control == m_PlayerCardClose) ? m_PlayerList : m_TargetList;
+        ShowInfoCard(list, 0);
+        if (list->m_SelectedItem != nullptr)
         {
-            SetTradeMark(List->SelectedItem, 0);
-            List->SelectedItem = nullptr;
+            SetTradeMark(list->m_SelectedItem, 0);
+            list->m_SelectedItem = nullptr;
         }
-        List->Refresh(-1);
+        list->Refresh(-1);
         return 0;
     }
 
-    if (Control == QuantityAccept)
+    if (control == m_QuantityAccept)
     {
         // Move the chosen quantity. From the offer (+0x334) the value is what stays offered;
         // from the player's cargo (+0x338) it is what is added to the offer.
-        EquipDesc* Unmark = SelectedItem; // cleared when its entry is gone
-        EquipDesc* const Item = SelectedItem;
-        unsigned const Session = GetPlayerConnectionId(); // DAT_00673344
+        EquipDesc* unmark = m_SelectedItem; // cleared when its entry is gone
+        EquipDesc* const item = m_SelectedItem;
+        unsigned const session = GetPlayerConnectionID(); // DAT_00673344
 
-        if (Item->ArchId == 0)
+        if (item->m_ArchID == 0)
         {
             // Credits.
-            if (SelectedLine->Owner == CenterList)
+            if (m_SelectedLine->m_Owner == m_CenterList)
             {
-                int const Value = QuantityBar->Value;
-                if (Value < Item->Count)
+                int const value = m_QuantityBar->m_Value;
+                if (value < item->m_Count)
                 {
-                    int const Back = Item->Count - Value;
-                    if (CenterList->SetMoney(CenterList->CreditsTemplate.Count - Back) == 0)
-                        Unmark = nullptr;
-                    PlayerList->SetMoney(PlayerList->CreditsTemplate.Count + Back);
-                    G_Server->SetTradeMoney(
-                        Session, (unsigned long)CenterList->CreditsTemplate.Count);
+                    int const back = item->m_Count - value;
+                    if (m_CenterList->SetMoney(m_CenterList->m_CreditsTemplate.m_Count - back) == 0)
+                        unmark = nullptr;
+                    m_PlayerList->SetMoney(m_PlayerList->m_CreditsTemplate.m_Count + back);
+                    g_Server->SetTradeMoney(
+                        session, (unsigned long)m_CenterList->m_CreditsTemplate.m_Count);
                 }
             }
-            else if (QuantityBar->Value != 0)
+            else if (m_QuantityBar->m_Value != 0)
             {
-                G_Server->SetTradeMoney(Session, (unsigned long)(
-                                                     CenterList->CreditsTemplate.Count +
-                                                     QuantityBar->Value));
-                CenterList->SetMoney(CenterList->CreditsTemplate.Count + QuantityBar->Value);
-                if (PlayerList->SetMoney(PlayerList->CreditsTemplate.Count - QuantityBar->Value) == 0)
-                    Unmark = nullptr;
+                g_Server->SetTradeMoney(session, (unsigned long)(
+                                                     m_CenterList->m_CreditsTemplate.m_Count +
+                                                     m_QuantityBar->m_Value));
+                m_CenterList->SetMoney(m_CenterList->m_CreditsTemplate.m_Count + m_QuantityBar->m_Value);
+                if (m_PlayerList->SetMoney(m_PlayerList->m_CreditsTemplate.m_Count - m_QuantityBar->m_Value) == 0)
+                    unmark = nullptr;
             }
         }
-        else if (SelectedLine->Owner == CenterList)
+        else if (m_SelectedLine->m_Owner == m_CenterList)
         {
             // Back from the offer to the player.
-            int const Value = QuantityBar->Value;
-            if (Value < Item->Count)
+            int const value = m_QuantityBar->m_Value;
+            if (value < item->m_Count)
             {
-                EquipDesc Moved = *Item;
-                int const Back = Moved.Count - Value;
-                if (Moved.ArchId == G_ShieldBatteryArchId)
-                    BatteriesOffered = Value;
-                else if (Moved.ArchId == G_NanobotArchId)
-                    NanobotsOffered = Value;
-                if (Back > 0)
+                EquipDesc moved = *item;
+                int const back = moved.m_Count - value;
+                if (moved.m_ArchID == g_ShieldBatteryArchID)
+                    m_BatteriesOffered = value;
+                else if (moved.m_ArchID == g_NanobotArchID)
+                    m_NanobotsOffered = value;
+                if (back > 0)
                 {
-                    Moved.set_count(Back);
-                    G_Server->DelTradeEquip(Session, Moved); // IServer +0x150
+                    moved.SetCount(back);
+                    g_Server->DelTradeEquip(session, moved); // IServer +0x150
 
-                    EquipDescList& Offer = CenterList->Items;
-                    EquipDesc* const Before = Offer.find_equipment_item(Moved.Id);
-                    Offer.remove_equipment_item(Moved.Id, Moved.Count);
-                    CenterList->CargoVolume = Offer.get_cargo_space_occupied();
-                    EquipDesc* const After = Offer.find_equipment_item(Moved.Id);
-                    RefreshTradeListRange(CenterList);
-                    Unmark = (After != nullptr) ? Before : nullptr;
+                    EquipDescList& offer = m_CenterList->m_Items;
+                    EquipDesc* const before = offer.FindEquipmentItem(moved.m_ID);
+                    offer.RemoveEquipmentItem(moved.m_ID, moved.m_Count);
+                    m_CenterList->m_CargoVolume = offer.GetCargoSpaceOccupied();
+                    EquipDesc* const after = offer.FindEquipmentItem(moved.m_ID);
+                    RefreshTradeListRange(m_CenterList);
+                    unmark = (after != nullptr) ? before : nullptr;
 
-                    EquipDesc Copy(Moved);
-                    SetTradeMark(&Copy, 0);
-                    PlayerList->Items.add_equipment_item(Copy, arch_is_combinable(Copy.ArchId));
-                    PlayerList->CargoVolume = PlayerList->Items.get_cargo_space_occupied();
-                    RefreshTradeListRange(PlayerList);
+                    EquipDesc copy(moved);
+                    SetTradeMark(&copy, 0);
+                    m_PlayerList->m_Items.AddEquipmentItem(copy, ArchIsCombinable(copy.m_ArchID));
+                    m_PlayerList->m_CargoVolume = m_PlayerList->m_Items.GetCargoSpaceOccupied();
+                    RefreshTradeListRange(m_PlayerList);
 
-                    FClientGameobj* const Object = FindTradeObject(TargetObjectId);
-                    if (Object != nullptr)
+                    CClientGameobj* const object = FindTradeObject(m_TargetObjectID);
+                    if (object != nullptr)
                     {
-                        CShip* const Ship = HudShipOfObjRw(Object);
-                        double const TargetOffer = TargetList->CargoVolume;
-                        double const PlayerOffer = CenterList->CargoVolume;
-                        TargetCargoUsed = (TargetHoldSize - Ship->get_cargo_hold_remaining()) -
-                                          TargetOffer + PlayerOffer;
+                        CShip* const ship = HUDShipOfObjRw(object);
+                        double const targetOffer = m_TargetList->m_CargoVolume;
+                        double const playerOffer = m_CenterList->m_CargoVolume;
+                        m_TargetCargoUsed = (m_TargetHoldSize - ship->GetCargoHoldRemaining()) -
+                                          targetOffer + playerOffer;
                     }
-                    double const PlayerOffer = CenterList->CargoVolume;
-                    double const TargetOffer = TargetList->CargoVolume;
-                    PlayerCargoUsed = GetPlayerEquipDescListRetail().get_cargo_space_occupied() -
-                                      PlayerOffer + TargetOffer;
+                    double const playerOffer = m_CenterList->m_CargoVolume;
+                    double const targetOffer = m_TargetList->m_CargoVolume;
+                    m_PlayerCargoUsed = GetPlayerEquipDescListRetail().GetCargoSpaceOccupied() -
+                                      playerOffer + targetOffer;
                 }
             }
         }
         else
         {
             // From the player's cargo into the offer.
-            if (QuantityBar->Value != 0)
+            if (m_QuantityBar->m_Value != 0)
             {
-                EquipDesc Moved = *Item;
-                Moved.set_count(QuantityBar->Value);
-                G_Server->AddTradeEquip(Session, Moved); // IServer +0x14c
-                if (Moved.ArchId == G_ShieldBatteryArchId)
-                    BatteriesOffered += QuantityBar->Value;
-                else if (Moved.ArchId == G_NanobotArchId)
-                    NanobotsOffered += QuantityBar->Value;
+                EquipDesc moved = *item;
+                moved.SetCount(m_QuantityBar->m_Value);
+                g_Server->AddTradeEquip(session, moved); // IServer +0x14c
+                if (moved.m_ArchID == g_ShieldBatteryArchID)
+                    m_BatteriesOffered += m_QuantityBar->m_Value;
+                else if (moved.m_ArchID == g_NanobotArchID)
+                    m_NanobotsOffered += m_QuantityBar->m_Value;
 
-                EquipDesc Copy(Moved);
-                SetTradeMark(&Copy, 0);
-                CenterList->Items.add_equipment_item(Copy, arch_is_combinable(Copy.ArchId));
-                CenterList->CargoVolume = CenterList->Items.get_cargo_space_occupied();
-                RefreshTradeListRange(CenterList);
+                EquipDesc copy(moved);
+                SetTradeMark(&copy, 0);
+                m_CenterList->m_Items.AddEquipmentItem(copy, ArchIsCombinable(copy.m_ArchID));
+                m_CenterList->m_CargoVolume = m_CenterList->m_Items.GetCargoSpaceOccupied();
+                RefreshTradeListRange(m_CenterList);
 
-                EquipDescList& Cargo = PlayerList->Items;
-                EquipDesc* const Before = Cargo.find_equipment_item(Moved.Id);
-                Cargo.remove_equipment_item(Moved.Id, Moved.Count);
-                PlayerList->CargoVolume = Cargo.get_cargo_space_occupied();
-                EquipDesc* const After = Cargo.find_equipment_item(Moved.Id);
-                RefreshTradeListRange(PlayerList);
-                Unmark = (After != nullptr) ? Before : nullptr;
+                EquipDescList& cargo = m_PlayerList->m_Items;
+                EquipDesc* const before = cargo.FindEquipmentItem(moved.m_ID);
+                cargo.RemoveEquipmentItem(moved.m_ID, moved.m_Count);
+                m_PlayerList->m_CargoVolume = cargo.GetCargoSpaceOccupied();
+                EquipDesc* const after = cargo.FindEquipmentItem(moved.m_ID);
+                RefreshTradeListRange(m_PlayerList);
+                unmark = (after != nullptr) ? before : nullptr;
 
-                FClientGameobj* const Object = FindTradeObject(TargetObjectId);
-                if (Object != nullptr)
+                CClientGameobj* const object = FindTradeObject(m_TargetObjectID);
+                if (object != nullptr)
                 {
-                    CShip* const Ship = HudShipOfObjRw(Object);
-                    double const TargetOffer = TargetList->CargoVolume;
-                    double const PlayerOffer = CenterList->CargoVolume;
-                    TargetCargoUsed = (TargetHoldSize - Ship->get_cargo_hold_remaining()) -
-                                      TargetOffer + PlayerOffer;
+                    CShip* const ship = HUDShipOfObjRw(object);
+                    double const targetOffer = m_TargetList->m_CargoVolume;
+                    double const playerOffer = m_CenterList->m_CargoVolume;
+                    m_TargetCargoUsed = (m_TargetHoldSize - ship->GetCargoHoldRemaining()) -
+                                      targetOffer + playerOffer;
                 }
-                double const PlayerOffer = CenterList->CargoVolume;
-                double const TargetOffer = TargetList->CargoVolume;
-                PlayerCargoUsed = GetPlayerEquipDescListRetail().get_cargo_space_occupied() -
-                                  PlayerOffer + TargetOffer;
+                double const playerOffer = m_CenterList->m_CargoVolume;
+                double const targetOffer = m_TargetList->m_CargoVolume;
+                m_PlayerCargoUsed = GetPlayerEquipDescListRetail().GetCargoSpaceOccupied() -
+                                  playerOffer + targetOffer;
             }
         }
 
         // The panel closes.
-        CTradeEquipList* const Owner = SelectedLine->Owner;
-        if (Unmark != nullptr)
-            SetTradeMark(Unmark, 0);
-        SelectedLine = nullptr;
-        SelectedItem = nullptr;
-        Owner->Refresh(-1);
-        SetMode(kTradePanelOffers);
+        CTradeEquipList* const owner = m_SelectedLine->m_Owner;
+        if (unmark != nullptr)
+            SetTradeMark(unmark, 0);
+        m_SelectedLine = nullptr;
+        m_SelectedItem = nullptr;
+        owner->Refresh(-1);
+        SetMode(TRADE_PANEL_OFFERS);
         return 0;
     }
 
-    if (Control == QuantityReject)
+    if (control == m_QuantityReject)
     {
-        CTradeEquipList* const Owner = SelectedLine->Owner;
-        SetTradeMark(SelectedItem, 0);
-        SelectedLine = nullptr;
-        SelectedItem = nullptr;
-        Owner->Refresh(-1);
-        SetMode(kTradePanelOffers);
+        CTradeEquipList* const owner = m_SelectedLine->m_Owner;
+        SetTradeMark(m_SelectedItem, 0);
+        m_SelectedLine = nullptr;
+        m_SelectedItem = nullptr;
+        owner->Refresh(-1);
+        SetMode(TRADE_PANEL_OFFERS);
         return 0;
     }
 
-    if (Control == AcceptTradeFrame)
+    if (control == m_AcceptTradeFrame)
     {
         // The player accepts: green text, IServer +0x144.
-        PlayerAcceptedText->SetProperty(kTextPropSetIds, 0x759, 0);
-        PlayerAcceptedText->TextColour = TradeColour(0, 0xff, 0, 0xc0);
-        G_Server->AcceptTrade(GetPlayerConnectionId(), true);
+        m_PlayerAcceptedText->SetProperty(TEXT_PROP_SET_IDS, 0x759, 0);
+        m_PlayerAcceptedText->m_TextColour = TradeColour(0, 0xff, 0, 0xc0);
+        g_Server->AcceptTrade(GetPlayerConnectionID(), true);
         return 0;
     }
 
     // A row's button.
-    CTradeEquipListLine* const Line = reinterpret_cast<CTradeEquipListLine*>(Control->OwnerData);
-    if (Line == nullptr || Line->bInUse == 0)
+    CTradeEquipListLine* const line = reinterpret_cast<CTradeEquipListLine*>(control->m_OwnerData);
+    if (line == nullptr || line->m_InUse == 0)
         return 0;
-    CTradeEquipList* const List = Line->Owner;
-    if (Control != Line->InfoCard)
+    CTradeEquipList* const list = line->m_Owner;
+    if (control != line->m_InfoCard)
     {
-        if (List == nullptr)
+        if (list == nullptr)
             return 0;
-        if (List->bSelectMode == 0)
+        if (list->m_SelectMode == 0)
         {
-            if (List == TargetList)
+            if (list == m_TargetList)
                 return 0;
 
             // Open the quantity panel on the row's item.
-            if (Line->Item == SelectedItem)
+            if (line->m_Item == m_SelectedItem)
                 return 0;
-            if (SelectedItem != nullptr)
-                SetTradeMark(SelectedItem, 0);
-            SelectedLine = Line;
-            SelectedItem = Line->Item;
-            SetTradeMark(SelectedItem, 1);
-            List->Refresh(-1);
-            SetMode(kTradePanelQuantity);
+            if (m_SelectedItem != nullptr)
+                SetTradeMark(m_SelectedItem, 0);
+            m_SelectedLine = line;
+            m_SelectedItem = line->m_Item;
+            SetTradeMark(m_SelectedItem, 1);
+            list->Refresh(-1);
+            SetMode(TRADE_PANEL_QUANTITY);
             return 0;
         }
     }
@@ -1530,18 +1530,18 @@ intptr_t NnTrade::SetProperty(int Msg, uintptr_t A, uintptr_t B)
     // The "?" button, or any button of a list in select mode: the row's item goes onto the
     // list's info card. Retail: List is not tested on the "?" path (0x004c3519 jumps straight
     // to 0x004c3540).
-    if (List->SelectedItem != nullptr)
+    if (list->m_SelectedItem != nullptr)
     {
-        SetTradeMark(List->SelectedItem, 0);
-        List->SelectedItem = nullptr;
+        SetTradeMark(list->m_SelectedItem, 0);
+        list->m_SelectedItem = nullptr;
     }
-    EquipDesc* const Item = Line->Item;
-    if (Item != nullptr)
+    EquipDesc* const item = line->m_Item;
+    if (item != nullptr)
     {
-        List->SelectedItem = Item;
-        SetTradeMark(Item, 1);
+        list->m_SelectedItem = item;
+        SetTradeMark(item, 1);
     }
-    ShowInfoCard(List, IDS_BLANK);
-    List->Refresh(-1);
+    ShowInfoCard(list, IDS_BLANK);
+    list->Refresh(-1);
     return 0;
 }

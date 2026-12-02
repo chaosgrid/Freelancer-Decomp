@@ -22,158 +22,158 @@
 // ---------------------------------------------------------------------------------------
 
 // LAB_06efc9b0 constructs the map, FUN_06efc9e0 (atexit) destroys it.
-std::map<unsigned int, FFormation> GFormations;
+std::map<unsigned int, Formation> g_Formations;
 
 namespace
 {
 
-    I3DMathEngine* GetFormationMath()
+    CI3DMathEngine* GetFormationMath()
     {
         return ContentMathEngine();
     }
 }
 
 // FUN_06efc7a0.
-void SetMatrixIdentity(Matrix* Mat)
+void SetMatrixIdentity(Matrix* mat)
 {
-    MatrixSetIdentity(*Mat);
+    MatrixSetIdentity(*mat);
 }
 
 // FUN_06efcac0.
-int FFormation::CountPlayerSlots() const
+int Formation::CountPlayerSlots() const
 {
-    int Count = 0;
-    for (std::vector<FFormationSlot>::const_iterator It = Slots.begin(); It != Slots.end(); ++It)
+    int count = 0;
+    for (std::vector<FormationSlot>::const_iterator it = m_Slots.begin(); it != m_Slots.end(); ++it)
     {
-        if (It->bPlayerSlot)
-            ++Count;
+        if (it->playerSlot)
+            ++count;
     }
-    return Count;
+    return count;
 }
 
 // FUN_06efcaf0.
-int FFormation::CountShipSlots() const
+int Formation::CountShipSlots() const
 {
-    int Count = 0;
-    for (std::vector<FFormationSlot>::const_iterator It = Slots.begin(); It != Slots.end(); ++It)
+    int count = 0;
+    for (std::vector<FormationSlot>::const_iterator it = m_Slots.begin(); it != m_Slots.end(); ++it)
     {
-        if (!It->bPlayerSlot)
-            ++Count;
+        if (!it->playerSlot)
+            ++count;
     }
-    return Count;
+    return count;
 }
 
 // FUN_06efcb20 (hidden return pointer).
-Vector FFormation::GetSlotPosition(unsigned int Index) const
+Vector Formation::GetSlotPosition(unsigned int index) const
 {
-    Vector Result;
-    if (Index < Slots.size())
+    Vector result;
+    if (index < m_Slots.size())
     {
-        Vector Rotated;
-        GetFormationMath()->TransformMatrix(Rotated, Orientation, Slots[Index].Position);
-        Result.x = Rotated.x + Position.x;
-        Result.y = Rotated.y + Position.y;
-        Result.z = Rotated.z + Position.z;
-        return Result;
+        Vector rotated;
+        GetFormationMath()->TransformMatrix(rotated, m_Orientation, m_Slots[index].position);
+        result.x = rotated.x + m_Position.x;
+        result.y = rotated.y + m_Position.y;
+        result.z = rotated.z + m_Position.z;
+        return result;
     }
-    Result = {0.0f, 0.0f, 0.0f};
-    return Result;
+    result = {0.0f, 0.0f, 0.0f};
+    return result;
 }
 
 // FUN_06efcbe0.
-bool FFormation::GetSlotTransform(unsigned int Index, Vector* OutPosition,
-                                  Matrix* OutOrientation) const
+bool Formation::GetSlotTransform(unsigned int index, Vector* outPosition,
+                                  Matrix* outOrientation) const
 {
-    if (Index >= Slots.size())
+    if (index >= m_Slots.size())
         return false;
 
-    FFormationSlot const& Slot = Slots[Index];
-    Vector Rotated;
-    GetFormationMath()->TransformMatrix(Rotated, Orientation, Slot.Position);
-    Vector World;
-    World.x = Rotated.x + Position.x;
-    World.y = Rotated.y + Position.y;
-    World.z = Rotated.z + Position.z;
-    *OutPosition = World;
+    FormationSlot const& slot = m_Slots[index];
+    Vector rotated;
+    GetFormationMath()->TransformMatrix(rotated, m_Orientation, slot.position);
+    Vector world;
+    world.x = rotated.x + m_Position.x;
+    world.y = rotated.y + m_Position.y;
+    world.z = rotated.z + m_Position.z;
+    *outPosition = world;
 
-    Matrix Combined;
-    GetFormationMath()->MulMatrix(Combined, Orientation, Slot.Orientation);
-    *OutOrientation = Combined;
+    Matrix combined;
+    GetFormationMath()->MulMatrix(combined, m_Orientation, slot.orientation);
+    *outOrientation = combined;
     return true;
 }
 
 // FUN_06efccd0 (Index unchecked).
-bool FFormation::IsPlayerSlot(int Index) const
+bool Formation::IsPlayerSlot(int index) const
 {
-    return Slots.data()[Index].bPlayerSlot;
+    return m_Slots.data()[index].playerSlot;
 }
 
 // FUN_06efccf0: one [Formation] block; the caller already matched
 // the header. Values: nickname, pos (ship slot, .rdata:06fb7b50), pl_pos (player slot).
-void __cdecl LoadFormation(INI_Reader* Reader)
+void __cdecl LoadFormation(INIReader* reader)
 {
-    FFormation Formation;
-    Formation.Nickname.clear();
-    Formation.Position = {0.0f, 0.0f, 0.0f};    // FUN_06eb7810(0, 0, 0)
-    SetMatrixIdentity(&Formation.Orientation);
+    Formation formation;
+    formation.m_Nickname.Clear();
+    formation.m_Position = {0.0f, 0.0f, 0.0f};    // FUN_06eb7810(0, 0, 0)
+    SetMatrixIdentity(&formation.m_Orientation);
 
-    ID_String Key;
-    Key.clear();
+    IDString key;
+    key.Clear();
 
     // The orientation copied into every slot.
-    Matrix SlotOrientation;
-    SetMatrixIdentity(&SlotOrientation);
+    Matrix slotOrientation;
+    SetMatrixIdentity(&slotOrientation);
 
-    while (Reader->read_value())
+    while (reader->ReadValue())
     {
-        if (Reader->is_value("nickname"))
+        if (reader->IsValue("nickname"))
         {
-            unsigned int Id = CreateID(Reader->get_value_string());
-            Key.Id = Id;
-            Formation.Nickname.Id = Id;
+            unsigned int id = CreateID(reader->GetValueString());
+            key.m_ID = id;
+            formation.m_Nickname.m_ID = id;
         }
-        else if (Reader->is_value("pos"))
+        else if (reader->IsValue("pos"))
         {
-            FFormationSlot Slot;
-            Slot.Position.x = Reader->get_value_float(0);
-            Slot.Position.y = Reader->get_value_float(1);
-            Slot.Position.z = Reader->get_value_float(2);
-            Slot.Orientation = SlotOrientation;
-            Slot.bPlayerSlot = false;
-            Formation.Slots.insert(Formation.Slots.end(), Slot);          // FUN_06efd1f0
+            FormationSlot slot;
+            slot.position.x = reader->GetValueFloat(0);
+            slot.position.y = reader->GetValueFloat(1);
+            slot.position.z = reader->GetValueFloat(2);
+            slot.orientation = slotOrientation;
+            slot.playerSlot = false;
+            formation.m_Slots.insert(formation.m_Slots.end(), slot);          // FUN_06efd1f0
         }
-        else if (Reader->is_value("pl_pos"))
+        else if (reader->IsValue("pl_pos"))
         {
-            FFormationSlot Slot;
-            Slot.Position.x = Reader->get_value_float(0);
-            Slot.Position.y = Reader->get_value_float(1);
-            Slot.Position.z = Reader->get_value_float(2);
-            Slot.Orientation = SlotOrientation;
-            Slot.bPlayerSlot = true;
-            Formation.Slots.insert(Formation.Slots.end(), 1, Slot);       // FUN_06efd610
+            FormationSlot slot;
+            slot.position.x = reader->GetValueFloat(0);
+            slot.position.y = reader->GetValueFloat(1);
+            slot.position.z = reader->GetValueFloat(2);
+            slot.orientation = slotOrientation;
+            slot.playerSlot = true;
+            formation.m_Slots.insert(formation.m_Slots.end(), 1, slot);       // FUN_06efd610
         }
     }
 
     // An existing key keeps its formation.
-    GFormations.insert(std::pair<unsigned int const, FFormation>(Key.Id, Formation));
+    g_Formations.insert(std::pair<unsigned int const, Formation>(key.m_ID, formation));
 }
 
 // FUN_06efd070.
 void __cdecl ClearFormations()
 {
-    for (std::map<unsigned int, FFormation>::iterator It = GFormations.begin();
-         It != GFormations.end(); ++It)
+    for (std::map<unsigned int, Formation>::iterator it = g_Formations.begin();
+         it != g_Formations.end(); ++it)
     {
-        It->second.Slots.clear();
+        it->second.m_Slots.clear();
     }
-    GFormations.clear();
+    g_Formations.clear();
 }
 
 // FUN_06efd1a0.
-FFormation* __cdecl FindFormation(unsigned int const* FormationId)
+Formation* __cdecl FindFormation(unsigned int const* formationID)
 {
-    std::map<unsigned int, FFormation>::iterator It = GFormations.find(*FormationId);
-    if (It == GFormations.end())
+    std::map<unsigned int, Formation>::iterator it = g_Formations.find(*formationID);
+    if (it == g_Formations.end())
         return nullptr;
-    return &It->second;
+    return &it->second;
 }

@@ -8,7 +8,7 @@
 
 // A UIFastTable is ONE rich-text surface (the BaseRichTextWin image) laid out as a grid: every
 // cell keeps a source RenderDisplayList, and Relayout (slot 45) lays each cell's list into the
-// cell's pixel rectangle and chains all of them into the base class's LayoutList. Row and column
+// cell's pixel rectangle and chains all of them into the base class's m_LayoutList. Row and column
 // edges are draggable, rows can be selected / hovered, and tool tips can be keyed per column, row
 // or cell. UITable (ui_table.h) is the older sibling built from one BaseRichTextWin per cell.
 //
@@ -23,21 +23,21 @@
 //
 // Layout (after BaseRichTextWin's 0x488; the port keeps the members, not the VC6 containers):
 //   +0x488 Width, +0x48c Height (payload [0], [1])
-//   +0x490 vector<FUiFastTableCell> (rows * columns, index columns * row + column)
+//   +0x490 vector<UIFastTableCell> (rows * columns, index columns * row + column)
 //   +0x4a0 vector<float> row edges (y, 0 at the top, going negative)
 //   +0x4b0 vector<float> column edges (x, 0 at the left)
-//   +0x4c0 vector<FUiFastTableRow> (one per row)
+//   +0x4c0 vector<UIFastTableRow> (one per row)
 //   +0x4d0..+0x4d7 not touched by any UIFastTable function
 //   +0x4d8 bSelected, +0x4dc selected row, +0x4e0 hovered column, +0x4e4 hovered row (the cell
-//          under the mouse, -1 when none), +0x4e8 bHovered, +0x4ec hovered (highlighted) row
+//          under the mouse, -1 when none), +0x4e8 m_Hovered, +0x4ec hovered (highlighted) row
 //   +0x4f0 frame RGBA (DAT_00615550), +0x4f4 selected-row RGBA (DAT_00615554), +0x4f8
 //          hovered-row RGBA (DAT_00615558)
-//   +0x4fc edge grab distance 0.004f, +0x500 bColumnsResizable, +0x501 bRowsResizable
+//   +0x4fc edge grab distance 0.004f, +0x500 m_ColumnsResizable, +0x501 m_RowsResizable
 //   +0x504 inverse of the +0x3c transform (12 floats); +0x534..+0x53f not touched
-//   +0x540 bDragArmed, +0x541 bDragging, +0x542 bDragColumn, +0x544 drag edge, +0x548 offset
+//   +0x540 m_DragArmed, +0x541 m_Dragging, +0x542 m_DragColumn, +0x544 drag edge, +0x548 offset
 //   +0x54c LayoutRichText's bool argument, +0x54d row lines, +0x54e column lines, +0x54f border,
 //   +0x550..+0x553 border top / bottom / left / right, +0x554 row highlight quads
-//   +0x558 header row count, +0x55c tool tip mode, +0x560 vector<FUiFastTableTip>
+//   +0x558 header row count, +0x55c tool tip mode, +0x560 vector<UIFastTableTip>
 //   +0x570 horizontal cell margin, +0x574 vertical cell margin (pixels)
 //   size 0x578
 // UIScrollTable adds +0x578 callback, +0x57c item count, +0x580 fixed rows, +0x584 callback
@@ -51,353 +51,353 @@
 
 #include <vector>
 
-class UiScroll;
+class CUIScroll;
 
 // Retail UIFastTable::RefCounter (RTTI .?AVRefCounter@UIFastTable@@). vftable 0x005cfd94 has one
 // slot, the scalar deleting destructor LAB_00467ef0; the destructor body FUN_00467ee0 only
 // restores the vftable. The constructor is always inlined.
-class UiFastTableRefCounter
+class CUIFastTableRefCounter
 {
 public:
-    UiFastTableRefCounter()
-        : RefCount(1)
+    CUIFastTableRefCounter()
+        : m_RefCount(1)
     {
     }
 
     // slot 0 -- LAB_00467ef0 / FUN_00467ee0
-    virtual ~UiFastTableRefCounter();
+    virtual ~CUIFastTableRefCounter();
 
     // Inlined in every pointer copy.
     void AddRef()
     {
-        ++RefCount;
+        ++m_RefCount;
     }
 
     // FUN_00599980 (thiscall): if the count is non-zero decrement it; if it is then zero, set it
     // back to 1 and call vftable slot 0 with 1 (delete this) and return 0, else return the count.
     unsigned Release();
 
-    unsigned RefCount; // +0x04
+    unsigned m_RefCount; // +0x04
 
 private:
-    UiFastTableRefCounter(UiFastTableRefCounter const&) = delete;
-    UiFastTableRefCounter& operator=(UiFastTableRefCounter const&) = delete;
+    CUIFastTableRefCounter(CUIFastTableRefCounter const&) = delete;
+    CUIFastTableRefCounter& operator=(CUIFastTableRefCounter const&) = delete;
 };
 
 // The one-pointer handle rows keep to a RefCounter. Retail has no class name for it in RTTI
 // (it is not polymorphic); its members are the functions below.
-class UiFastTableRefPtr
+class UIFastTableRefPtr
 {
 public:
-    UiFastTableRefPtr()
-        : Object(nullptr)
+    UIFastTableRefPtr()
+        : m_Object(nullptr)
     {
     }
 
     // The pointer half of FUN_005999d0 / FUN_00590ab0: zero, then the inlined assignment (the
     // release of the just-zeroed pointer is dead), i.e. copy the pointer and AddRef it.
-    UiFastTableRefPtr(UiFastTableRefPtr const& Other);
+    UIFastTableRefPtr(UIFastTableRefPtr const& other);
 
     // FUN_00599a60 / the pointer half of FUN_005987a0 and FUN_0058e430 -- Reset().
-    ~UiFastTableRefPtr();
+    ~UIFastTableRefPtr();
 
     // FUN_00590400 (RET 4): release the held object first (the Release() body inline, then
     // pointer = 0), then take Other's pointer and AddRef it. No self-assignment test: assigning a
     // pointer to itself while it holds the last reference deletes the object first, as in retail.
-    UiFastTableRefPtr& operator=(UiFastTableRefPtr const& Other);
+    UIFastTableRefPtr& operator=(UIFastTableRefPtr const& other);
 
     // FUN_00575520 (RET 4) -- nothing when Raw is already held; otherwise the held object
     // released, Raw taken and AddRef'd when not null. Returns the held pointer. Callers: the
     // intro pages.
-    UiFastTableRefCounter* Assign(UiFastTableRefCounter* Raw);
+    CUIFastTableRefCounter* Assign(CUIFastTableRefCounter* raw);
 
     // FUN_00599a60 (thiscall): held object -> Release(), pointer = 0.
     void Reset();
 
-    UiFastTableRefCounter* Object; // +0x00
+    CUIFastTableRefCounter* m_Object; // +0x00
 };
 
 // One +0x490 element (0x1c bytes). Copy construction is FUN_005909c0 (two list copies and the
 // byte), assignment FUN_00591150, destruction FUN_0058e360 (the +0x0c list first, then +0x00):
 // exactly the implicit members over these three fields.
-struct FUiFastTableCell
+struct UIFastTableCell
 {
     // Create's prototype cell.
-    FUiFastTableCell()
-        : bSpanToEnd(0)
+    UIFastTableCell()
+        : spanToEnd(0)
     {
     }
 
-    RenderDisplayList Source;   // +0x00 -- what the owner puts in the cell (GetCell / ClearCell)
-    RenderDisplayList Laid;     // +0x0c -- Relayout's output: a ClipNode, then the laid text
-    unsigned char bSpanToEnd;   // +0x18 -- FUN_0058ce10; Relayout clips to the last column edge
+    RenderDisplayList source;   // +0x00 -- what the owner puts in the cell (GetCell / ClearCell)
+    RenderDisplayList laid;     // +0x0c -- Relayout's output: a ClipNode, then the laid text
+    unsigned char spanToEnd;   // +0x18 -- FUN_0058ce10; Relayout clips to the last column edge
 };
 
 // One +0x4c0 element (12 bytes).
-struct FUiFastTableRow
+struct UIFastTableRow
 {
     // Create's prototype row.
-    FUiFastTableRow()
-        : bHoverable(1)
-        , bSelectable(1)
-        , bRowLine(1)
-        , GroupId(0)
+    UIFastTableRow()
+        : hoverable(1)
+        , selectable(1)
+        , rowLine(1)
+        , groupID(0)
     {
     }
 
     // FUN_00590ab0 (construct-in-place): the three bytes and the handle are copied, GroupId is
     // NOT -- it is written 0. So every row a resize adds, and every row a reallocation moves,
     // starts with GroupId 0.
-    FUiFastTableRow(FUiFastTableRow const& Other)
-        : bHoverable(Other.bHoverable)
-        , bSelectable(Other.bSelectable)
-        , bRowLine(Other.bRowLine)
-        , GroupId(0)
-        , Payload(Other.Payload)
+    UIFastTableRow(UIFastTableRow const& other)
+        : hoverable(other.hoverable)
+        , selectable(other.selectable)
+        , rowLine(other.rowLine)
+        , groupID(0)
+        , payload(other.payload)
     {
     }
 
     // FUN_00590d10: the three bytes, GroupId, then the handle (FUN_00590400 inline).
-    FUiFastTableRow& operator=(FUiFastTableRow const& Other)
+    UIFastTableRow& operator=(UIFastTableRow const& other)
     {
-        bHoverable = Other.bHoverable;
-        bSelectable = Other.bSelectable;
-        bRowLine = Other.bRowLine;
-        GroupId = Other.GroupId;
-        Payload = Other.Payload;
+        hoverable = other.hoverable;
+        selectable = other.selectable;
+        rowLine = other.rowLine;
+        groupID = other.groupID;
+        payload = other.payload;
         return *this;
     }
 
     // FUN_0058e430 -- the handle's release (Release() inline, pointer = 0).
-    ~FUiFastTableRow()
+    ~UIFastTableRow()
     {
     }
 
-    unsigned char bHoverable;  // +0x00 -- Update hovers only rows with this set
-    unsigned char bSelectable; // +0x01 -- selection needs this and +0x00
-    unsigned char bRowLine;    // +0x02 -- Draw's row separator above this row (+0x54d)
-    unsigned GroupId;          // +0x04 -- Draw outlines the hovered row's run of equal ids
-    UiFastTableRefPtr Payload; // +0x08
+    unsigned char hoverable;  // +0x00 -- Update hovers only rows with this set
+    unsigned char selectable; // +0x01 -- selection needs this and +0x00
+    unsigned char rowLine;    // +0x02 -- Draw's row separator above this row (+0x54d)
+    unsigned groupID;          // +0x04 -- Draw outlines the hovered row's run of equal ids
+    UIFastTableRefPtr payload; // +0x08
 };
 
 // Retail FTableEdges: what GetEdges (FUN_0058d0f0) fills and SetEdges (FUN_0058d250) reads --
 // the row edges at +0x00 and the column edges at +0x10 (two VC6 vector<float>).
-struct FRegKeyStack;
+struct RegKeyStack;
 
-struct FUiFastTableEdges
+struct UIFastTableEdges
 {
     // FUN_0058c370 (RET 4) -- the column edges as REG_BINARY "Columns" and the row edges as
     // "Rows" under Stack's top key (either skipped when its vector is empty). Always true.
     // Callers: PageCharacterSelect, PageServerSelect.
-    bool SaveToRegistry(FRegKeyStack* Stack) const;
+    bool SaveToRegistry(RegKeyStack* stack) const;
     // FUN_0058c470 (RET 4) -- read both values back when the second query returns the size the
     // first one reported (a failed query counts as size -1 both times); each vector is emptied,
     // resized to size / 4 and filled; size -1 leaves that vector unchanged (retail resizes it to
     // 0x3fffffff floats). Always true.
-    bool LoadFromRegistry(FRegKeyStack* Stack);
+    bool LoadFromRegistry(RegKeyStack* stack);
 
-    std::vector<float> Rows;    // +0x00
-    std::vector<float> Cols;    // +0x10
+    std::vector<float> m_Rows;    // +0x00
+    std::vector<float> m_Cols;    // +0x10
 };
 
 // One +0x560 element: a ToolTip hover record (0x64 bytes, tooltip_hover.h) with the copy and
 // teardown the vector instantiation gives it.
-struct FUiFastTableTip
+struct UIFastTableTip
 {
-    // SetTipMode's prototype (three copies): then FToolTipHoverInfo::Reset. Retail leaves +0x48..+0x5f
-    // (WorldPos, HalfExtents) as stack garbage and every copy inherits it; the port zeroes them.
-    FUiFastTableTip();
+    // SetTipMode's prototype (three copies): then ToolTipHoverInfo::Reset. Retail leaves +0x48..+0x5f
+    // (WorldPos, m_HalfExtents) as stack garbage and every copy inherits it; the port zeroes them.
+    UIFastTableTip();
 
     // FUN_00590b40 (construct-in-place): a deep copy of the caption, the Font::String copied
     // member by member (text deep-copied, child slots copied with an AddRef each), then the rest.
-    FUiFastTableTip(FUiFastTableTip const& Other);
+    UIFastTableTip(UIFastTableTip const& other);
 
     // FUN_00444ee0.
-    ~FUiFastTableTip();
+    ~UIFastTableTip();
 
-    FToolTipHoverInfo Info;
+    ToolTipHoverInfo info;
 
 private:
     // Retail's assignment only runs when elements shift inside the vector; UIFastTable only ever
     // erases the whole vector and grows it from empty (SetTipMode), so no shift happens.
-    FUiFastTableTip& operator=(FUiFastTableTip const&) = delete;
+    UIFastTableTip& operator=(UIFastTableTip const&) = delete;
 };
 
-// UiFastTable::TipMode (SetTipMode): what one tooltip record belongs to.
-enum EUiTableTipMode
+// CUIFastTable::m_TipMode (SetTipMode): what one tooltip record belongs to.
+enum UITableTipMode
 {
-    kTableTipSingle = 0,   // the one HoverInfo of the control
-    kTableTipColumn = 1,   // one record per column
-    kTableTipRow = 2,      // one per row
-    kTableTipCell = 3      // one per cell
+    TABLE_TIP_SINGLE = 0,   // the one m_HoverInfo of the control
+    TABLE_TIP_COLUMN = 1,   // one record per column
+    TABLE_TIP_ROW = 2,      // one per row
+    TABLE_TIP_CELL = 3      // one per cell
 };
 
-class UiFastTable : public BaseRichTextWin
+class CUIFastTable : public CBaseRichTextWin
 {
 public:
     // FUN_0058c6e0
-    UiFastTable();
+    CUIFastTable();
     // FUN_0058ca00 (scalar deleting FUN_0058c9e0)
-    ~UiFastTable() override;
+    ~CUIFastTable() override;
 
     // slot 4 LAB_0058f3e0 (RET 4)
-    bool HitTest(Vector const* Ray) override;
+    bool HitTest(Vector const* ray) override;
     // slot 5 LAB_0058e510 (RET 4)
-    void SetPosition(Vector const* NewPosition) override;
+    void SetPosition(Vector const* newPosition) override;
     // slot 8 LAB_0058e470 (RET 4)
-    void SetTransform(Transform const* NewXform) override;
-    // slot 9 FUN_0058e000 (RET 8); Data = FUiPayloadTable {Width, Height, rows, columns}.
-    bool Create(Win3D* NewParent, void* Data) override;
+    void SetTransform(Transform const* newXform) override;
+    // slot 9 FUN_0058e000 (RET 8); Data = UIPayloadTable {Width, Height, rows, columns}.
+    bool Create(CWin3D* newParent, void* data) override;
     // slot 11 FUN_0058e5a0
     void Update() override;
     // slot 13 LAB_0058eb30
     void Draw() override;
     // slot 16 LAB_0058f210 (RET 4)
-    void MouseLeave(Vector const* Ray) override;
+    void MouseLeave(Vector const* ray) override;
     // slot 19 LAB_0058f230 (RET 4)
-    bool MouseEvent(FWin3DMouseEvent const* Event) override;
+    bool MouseEvent(Win3DMouseEvent const* event) override;
     // slot 45 FUN_0058d9d0
     bool Relayout() override;
     // slot 46 LAB_0058d8f0 -- &+0x40c in tip mode 0, else null.
-    FToolTipHoverInfo* GetToolTipHoverInfo() override;
+    ToolTipHoverInfo* GetToolTipHoverInfo() override;
 
     // FUN_0058cb70 (RET 4) -- +0x54e.
-    void SetDrawColumnLines(bool bDraw);
+    void SetDrawColumnLines(bool draw);
     // FUN_0058cb80 (RET 0x10) -- +0x552 = Left, +0x553 = Right, +0x550 = Top, +0x551 = Bottom.
-    void SetBorders(bool bLeft, bool bRight, bool bTop, bool bBottom);
+    void SetBorders(bool left, bool right, bool top, bool bottom);
     // FUN_0058cbb0 (RET 4) -- +0x558 = Rows when Rows < row count.
-    void SetHeaderRows(unsigned Rows);
+    void SetHeaderRows(unsigned rows);
     // FUN_0058cbe0 (RET 4) -- +0x554.
-    void SetRowHighlights(bool bQuads);
+    void SetRowHighlights(bool quads);
     // FUN_0058cbf0 (RET 8) -- empty the cell's source list and dirty the layout.
-    bool ClearCell(unsigned Row, unsigned Column);
+    bool ClearCell(unsigned row, unsigned column);
     // FUN_0058cd00 (RET 0xc)
-    bool GetCell(unsigned Row, unsigned Column, FUiFastTableCell** OutCell);
+    bool GetCell(unsigned row, unsigned column, UIFastTableCell** outCell);
     // FUN_0058cdb0 (RET 8) -- dirty the layout when (Row, Column) is inside the grid.
-    void InvalidateCell(unsigned Row, unsigned Column);
+    void InvalidateCell(unsigned row, unsigned column);
     // FUN_0058ce10 (RET 0xc) -- +0x18 of the cell.
-    void SetCellSpanToEnd(unsigned Row, unsigned Column, bool bSpan);
+    void SetCellSpanToEnd(unsigned row, unsigned column, bool span);
     // FUN_0058ceb0 (RET 8) -- move column edge Index (1..count-1) to X, clamped between its
     // neighbours; false for edge 0 or an index out of range.
-    bool SetColumnEdge(unsigned Index, float X);
+    bool SetColumnEdge(unsigned index, float x);
     // FUN_0058cfb0 (RET 8) -- the same for row edge Index and Y.
-    bool SetRowEdge(unsigned Index, float Y);
+    bool SetRowEdge(unsigned index, float y);
     // FUN_0058d0b0 (RET 4) -- &Rows[Row], or null out of range.
-    FUiFastTableRow* GetRow(unsigned Row);
+    UIFastTableRow* GetRow(unsigned row);
     // FUN_0058d0f0 (RET 4)
-    void GetEdges(FUiFastTableEdges* Out);
+    void GetEdges(UIFastTableEdges* out);
     // FUN_0058d250 (RET 4) -- FDUMP notice and no change when the shape or the first column
     // edge differs.
-    void SetEdges(FUiFastTableEdges const* In);
+    void SetEdges(UIFastTableEdges const* in);
     // FUN_0058d4a0
     void ClearSelection();
     // FUN_0058d4b0 (RET 4)
-    bool SelectRow(unsigned Row);
+    bool SelectRow(unsigned row);
     // FUN_0058d540 (RET 4)
-    bool GetSelectedRow(unsigned* OutRow);
+    bool GetSelectedRow(unsigned* outRow);
     // FUN_0058d560 (RET 4) -- +0x4f0.
-    void SetFrameColor(unsigned long const* Rgba);
+    void SetFrameColor(unsigned long const* rgba);
     // FUN_0058d570 (RET 4) -- only while the current distance is not negative.
-    void SetGrabDistance(float Distance);
+    void SetGrabDistance(float distance);
     // FUN_0058d590 (RET 8) -- +0x501 = bRows, +0x500 = bColumns.
-    void SetResizable(bool bRows, bool bColumns);
+    void SetResizable(bool rows, bool columns);
     // FUN_0058d5b0 (RET 8) -- +0x570 = X, +0x574 = Y.
-    void SetCellMargins(int X, int Y);
+    void SetCellMargins(int x, int y);
     // FUN_0058d5d0 (RET 4) -- +0x54c.
-    void SetLayoutFlag(bool bFlag);
+    void SetLayoutFlag(bool flag);
     // FUN_0058d5e0 (RET 4) -- 0 none (the base record), 1 per column, 2 per row, 3 per cell.
-    void SetTipMode(int Mode);
+    void SetTipMode(int mode);
     // FUN_0058d910 (RET 4) -- mode 2 only.
-    FToolTipHoverInfo* GetRowTip(unsigned Row);
+    ToolTipHoverInfo* GetRowTip(unsigned row);
     // FUN_0058d960 (RET 8) -- mode 3 only.
-    FToolTipHoverInfo* GetCellTip(unsigned Row, unsigned Column);
+    ToolTipHoverInfo* GetCellTip(unsigned row, unsigned column);
 
-    float Width;                            // +0x488
-    float Height;                           // +0x48c
-    std::vector<FUiFastTableCell> Cells;    // +0x490
-    std::vector<float> RowEdges;            // +0x4a0
-    std::vector<float> ColEdges;            // +0x4b0
-    std::vector<FUiFastTableRow> Rows;      // +0x4c0
-    unsigned char bSelected;                // +0x4d8
-    unsigned SelectedRow;                   // +0x4dc
-    unsigned HoverColumn;                   // +0x4e0
-    unsigned HoverRow;                      // +0x4e4
-    unsigned char bHovered;                 // +0x4e8
-    unsigned HoveredRow;                    // +0x4ec
-    unsigned long FrameRgba;                // +0x4f0
-    unsigned long SelectedRgba;             // +0x4f4
-    unsigned long HoveredRgba;              // +0x4f8
-    float GrabDistance;                     // +0x4fc
-    unsigned char bColumnsResizable;        // +0x500
-    unsigned char bRowsResizable;           // +0x501
-    Transform InverseTransform;             // +0x504
-    unsigned char bDragArmed;               // +0x540
-    unsigned char bDragging;                // +0x541
-    unsigned char bDragColumn;              // +0x542
-    unsigned DragEdge;                      // +0x544
-    float DragOffset;                       // +0x548
-    unsigned char bLayoutFlag;              // +0x54c
-    unsigned char bDrawRowLines;            // +0x54d
-    unsigned char bDrawColumnLines;         // +0x54e
-    unsigned char bDrawBorder;              // +0x54f
-    unsigned char bBorderTop;               // +0x550
-    unsigned char bBorderBottom;            // +0x551
-    unsigned char bBorderLeft;              // +0x552
-    unsigned char bBorderRight;             // +0x553
-    unsigned char bRowHighlights;           // +0x554
-    unsigned HeaderRows;                    // +0x558
-    int TipMode;                            // +0x55c
-    std::vector<FUiFastTableTip> Tips;      // +0x560
-    int CellMarginX;                        // +0x570
-    int CellMarginY;                        // +0x574
+    float m_Width;                            // +0x488
+    float m_Height;                           // +0x48c
+    std::vector<UIFastTableCell> m_Cells;    // +0x490
+    std::vector<float> m_RowEdges;            // +0x4a0
+    std::vector<float> m_ColEdges;            // +0x4b0
+    std::vector<UIFastTableRow> m_Rows;      // +0x4c0
+    unsigned char m_Selected;                // +0x4d8
+    unsigned m_SelectedRow;                   // +0x4dc
+    unsigned m_HoverColumn;                   // +0x4e0
+    unsigned m_HoverRow;                      // +0x4e4
+    unsigned char m_Hovered;                 // +0x4e8
+    unsigned m_HoveredRow;                    // +0x4ec
+    unsigned long m_FrameRGBA;                // +0x4f0
+    unsigned long m_SelectedRGBA;             // +0x4f4
+    unsigned long m_HoveredRGBA;              // +0x4f8
+    float m_GrabDistance;                     // +0x4fc
+    unsigned char m_ColumnsResizable;        // +0x500
+    unsigned char m_RowsResizable;           // +0x501
+    Transform m_InverseTransform;             // +0x504
+    unsigned char m_DragArmed;               // +0x540
+    unsigned char m_Dragging;                // +0x541
+    unsigned char m_DragColumn;              // +0x542
+    unsigned m_DragEdge;                      // +0x544
+    float m_DragOffset;                       // +0x548
+    unsigned char m_LayoutFlag;              // +0x54c
+    unsigned char m_DrawRowLines;            // +0x54d
+    unsigned char m_DrawColumnLines;         // +0x54e
+    unsigned char m_DrawBorder;              // +0x54f
+    unsigned char m_BorderTop;               // +0x550
+    unsigned char m_BorderBottom;            // +0x551
+    unsigned char m_BorderLeft;              // +0x552
+    unsigned char m_BorderRight;             // +0x553
+    unsigned char m_RowHighlights;           // +0x554
+    unsigned m_HeaderRows;                    // +0x558
+    int m_TipMode;                            // +0x55c
+    std::vector<UIFastTableTip> m_Tips;      // +0x560
+    int m_CellMarginX;                        // +0x570
+    int m_CellMarginY;                        // +0x574
 
 protected:
     // The mouse ray scaled onto the table's z plane, then into table space through +0x504
     // (inlined three times in retail).
-    Vector RayToLocal(Vector const* Ray) const;
+    Vector RayToLocal(Vector const* ray) const;
     // Draw's row highlight quad (inlined twice in retail).
-    void DrawRowQuad(unsigned long const* Rgba, unsigned Row) const;
+    void DrawRowQuad(unsigned long const* rgba, unsigned row) const;
 
 private:
-    UiFastTable(UiFastTable const&) = delete;
-    UiFastTable& operator=(UiFastTable const&) = delete;
+    CUIFastTable(CUIFastTable const&) = delete;
+    CUIFastTable& operator=(CUIFastTable const&) = delete;
 };
 
 // +0x578: called (cdecl) with the context, ftol(scrollbar value) and the visible row count
 // (rows - fixed rows) whenever the scrollbar moves and once when it is installed. The return
 // value is not read.
-typedef void (*FUiScrollTableCallback)(void* Context, int FirstItem, unsigned VisibleRows);
+typedef void (*UIScrollTableCallback)(void* context, int firstItem, unsigned visibleRows);
 
-class UiScrollTable : public UiFastTable
+class CUIScrollTable : public CUIFastTable
 {
 public:
     // Inlined into FUN_0058fc40.
-    UiScrollTable();
+    CUIScrollTable();
     // FUN_0058f4d0 -- nothing of its own.
-    ~UiScrollTable() override;
+    ~CUIScrollTable() override;
 
     // slot 9 FUN_0058f7a0 (RET 8)
-    bool Create(Win3D* NewParent, void* Data) override;
+    bool Create(CWin3D* newParent, void* data) override;
     // slot 23 LAB_0058f8b0 (RET 0xc)
-    bool ProcessMessage(unsigned Msg, unsigned A, unsigned B) override;
+    bool ProcessMessage(unsigned msg, unsigned a, unsigned b) override;
 
     // FUN_0058f640 (RET 8) -- the scrollbar's range for ItemCount items with FixedRows rows
     // not scrolled; hidden (value 0) when everything fits.
-    void SetItemCount(unsigned ItemCount, unsigned FixedRows);
+    void SetItemCount(unsigned itemCount, unsigned fixedRows);
     // FUN_0058f730 -- ftol(scrollbar value).
     int GetFirstItem();
     // FUN_0058f740 (RET 8) -- install the callback and call it once when it is not null.
-    void SetCallback(FUiScrollTableCallback Callback, void* Context);
+    void SetCallback(UIScrollTableCallback callback, void* context);
     // FUN_0058f810 (RET 4) -- +0x3fc, then re-place the scrollbar beside the table.
-    void SetScrollBarGap(float Gap);
+    void SetScrollBarGap(float gap);
 
-    FUiScrollTableCallback Callback;    // +0x578
-    unsigned ItemCount;                 // +0x57c
-    unsigned FixedRows;                 // +0x580
-    void* CallbackContext;              // +0x584
-    UiScroll* ScrollBar;                // +0x588
+    UIScrollTableCallback m_Callback;    // +0x578
+    unsigned m_ItemCount;                 // +0x57c
+    unsigned m_FixedRows;                 // +0x580
+    void* m_CallbackContext;              // +0x584
+    CUIScroll* m_ScrollBar;                // +0x588
 
 private:
-    UiScrollTable(UiScrollTable const&) = delete;
-    UiScrollTable& operator=(UiScrollTable const&) = delete;
+    CUIScrollTable(CUIScrollTable const&) = delete;
+    CUIScrollTable& operator=(CUIScrollTable const&) = delete;
 };

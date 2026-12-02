@@ -25,67 +25,67 @@
 // table has no ?...@GameObject@@ name), and a dllexport on this forward
 // declaration made the whole class dllexport -- which exported its implicit copy
 // constructor, operator= and all three ??_7 tables (5 names retail lacks).
-class GameObject;
-class EqObj;   // server_gameobject.h (StarSystem::tractor_loot)
-class Loot;    // server_gameobject.h; `::Loot` inside StarSystem, whose +0x48 block is named Loot
-class Solar;   // server_gameobject.h (StarSystem::create_solar)
-class Ship;    // server_gameobject.h (StarSystem::create_ship)
-struct FShipCreateRequest; // server_createinfo.h (StarSystem::create_ship)
+class CSrvGameObject;
+class CSrvEqObj;   // server_gameobject.h (StarSystem::TractorLoot)
+class CSrvLoot;    // server_gameobject.h; `::Loot` inside StarSystem, whose +0x48 block is named Loot
+class CSrvSolar;   // server_gameobject.h (StarSystem::CreateSolar)
+class CSrvShip;    // server_gameobject.h (StarSystem::CreateShip)
+struct CShipCreateRequest; // server_createinfo.h (StarSystem::CreateShip)
 
 // common_misc.h's DamageList. Only ever used through a pointer here
-// (StarSystem::damage_object below), so a declaration is enough and this header
+// (StarSystem::DamageObject below), so a declaration is enough and this header
 // stays cheap to include.
 struct DamageList;
 
 // server_gameobject.h -- StarSystem's asteroid factories hand these back, and
 // the explosion takes its record by reference. Pointer/reference only here.
 namespace SrvAsteroid {
-class MedAsteroid;
-class MedMine;
+class CSrvMedAsteroid;
+class CSrvMedMine;
 }
 struct ExplosionDamageEvent;
 struct FLootRecord;   // server_gameobject.h, the 0x6c-byte loot element
-struct FServerLaunchRecord;  // server_gameobject.h, the ServerEquip launch record (0x54)
-struct FServerBulletRecord;  // server_gameobject.h, SrvGun::launch_bullets' record (0x48)
+struct ServerLaunchRecord;  // server_gameobject.h, the ServerEquip launch record (0x54)
+struct ServerBulletRecord;  // server_gameobject.h, SrvGun::LaunchBullets' record (0x48)
 struct CommonUpdateObjectInfo;  // rpc_iclient_args.h, the IClient SendCommonUpdateObject argument (0x2c)
 
-// The record StarSystem::send_mine_explosion (FUN_06d09270) fans out and
-// Observer::send_mine_explosion (FUN_06cf6df0) hands to IClient +0xd0
+// The record StarSystem::SendMineExplosion (FUN_06d09270) fans out and
+// Observer::SendMineExplosion (FUN_06cf6df0) hands to IClient +0xd0
 // (FLPACKET_SERVER_EXPLODEASTEROIDMINE, whose payload is these four dwords).
 // Built by MedMine::update (.text:06d04f3a .. 06d04f80): the mine's own id
-// (vt +0x20) at +0, then Direction scaled by ExplosionOffset at +4 .. +0xc.
-struct FMineExplosion {
-    unsigned int MineId;              // +0x00  FUN_06cf6df0 resolves it (.text:06cf6df9)
-    Vector Offset;                    // +0x04
+// (vt +0x20) at +0, then Direction scaled by m_ExplosionOffset at +4 .. +0xc.
+struct MineExplosion {
+    unsigned int mineID;              // +0x00  FUN_06cf6df0 resolves it (.text:06cf6df9)
+    Vector offset;                    // +0x04
 };
-static_assert(sizeof(FMineExplosion) == 0x10, "FMineExplosion is four dwords");
+static_assert(sizeof(MineExplosion) == 0x10, "FMineExplosion is four dwords");
 
-// The record GameObject::on_collision (+0x1a4, .text:06ceeab3 .. 06ceeae6) builds
-// on its stack and StarSystem::collision_damage (FUN_06d0d730) reads: the
+// The record GameObject::OnCollision (+0x1a4, .text:06ceeab3 .. 06ceeae6) builds
+// on its stack and StarSystem::CollisionDamage (FUN_06d0d730) reads: the
 // collision source (this object), the sub-object it was hit on, the partner and
 // the partner's sub-object, and Collision::CalcCollisionDamage's result.
-struct FCollisionDamage {
-    unsigned int SourceId;            // +0x00  .text:06ceeab9  get_id()
-    unsigned int SourceSubObjId;      // +0x04  .text:06ceeac0  MOVZX of the event's word
-    unsigned int TargetId;            // +0x08  .text:06ceead0  partner get_id()
-    unsigned short TargetSubObjId;    // +0x0c  .text:06ceead8
+struct CollisionDamageInfo {
+    unsigned int sourceID;            // +0x00  .text:06ceeab9  get_id()
+    unsigned int sourceSubObjID;      // +0x04  .text:06ceeac0  MOVZX of the event's word
+    unsigned int targetID;            // +0x08  .text:06ceead0  partner get_id()
+    unsigned short targetSubObjID;    // +0x0c  .text:06ceead8
     unsigned short Pad0e;
-    float Damage;                     // +0x10  .text:06ceeae2
+    float damage;                     // +0x10  .text:06ceeae2
 };
-static_assert(sizeof(FCollisionDamage) == 0x14, "FCollisionDamage is the 0x14-byte collision record");
+static_assert(sizeof(CollisionDamageInfo) == 0x14, "CollisionDamageInfo is the 0x14-byte collision record");
 
-// rpc_iclient_args.h -- the IClient +0x15c (BURNFUSE) argument EqObj::light_fuse /
-// unlight_fuse build and StarSystem::broadcast_fuse fans out.
+// rpc_iclient_args.h -- the IClient +0x15c (BURNFUSE) argument EqObj::LightFuse /
+// UnlightFuse build and StarSystem::BroadcastFuse fans out.
 struct ServerBurnFuseInfo;
 
 // server_createinfo.h's CREATESHIP record, the first argument of
-// Observer::create_ship_for_player below. Pointer-only here as well.
+// Observer::CreateShipForPlayer below. Pointer-only here as well.
 struct CShipCreateInfo;
 struct Costume;           // common_reputation.h, 13 dwords (FLPACKET_SERVER_SENDCOMM)
 struct CSolarCreateInfo;  // server_createinfo.h, CREATESOLAR's record (FUN_06cf66f0)
-struct FServerCreateLootRequest;  // server_createinfo.h, CREATELOOT's 0x14-byte record
-struct FServerCreateProjectileInfo; // server_createinfo.h
-struct FServerCreateGuidedInfo;     // server_createinfo.h
+struct ServerCreateLootRequest;  // server_createinfo.h, CREATELOOT's 0x14-byte record
+struct ServerCreateProjectileInfo; // server_createinfo.h
+struct ServerCreateGuidedInfo;     // server_createinfo.h
 
 // ---------------------------------------------------------------------------
 // ObjectList -- the type of StarSystem's ten dispatch blocks (+0x34 .. +0xFB).
@@ -97,7 +97,7 @@ struct FServerCreateGuidedInfo;     // server_createinfo.h
 // (vtable .rdata:06d67d00 -> FUN_06d0f8f0, type descriptor .data:06d88af4
 // ".?AV?$MetaList@UGameObject@@@@"). So a block is exactly Common's
 // MetaList<T> (src/include/common_metalist.h): vptr +0x00, Head +0x04, Tail
-// +0x08, bUseHeap byte +0x0C, FreeList +0x10, nodes {Next, Prev, Data} of 0xC
+// +0x08, m_UseHeap byte +0x0C, FreeList +0x10, nodes {Next, Prev, Data} of 0xC
 // bytes, NULL-terminated -- .text:06d08794 `MOV ESI,[EBP+0x38]` for the head,
 // `MOV ESI,[ESI]` to advance, `TEST ESI,ESI` to stop.
 //
@@ -112,7 +112,7 @@ struct FServerCreateGuidedInfo;     // server_createinfo.h
 //
 // The two constructors differ in ONE byte, and it matters:
 //   default  -- MetaList(true): the StarSystem constructor (.text:06d06ce0)
-//               writes bUseHeap = 1 inline for +0x34/+0x48/+0x5c/+0x70
+//               writes m_UseHeap = 1 inline for +0x34/+0x48/+0x5c/+0x70
 //               (.text:06d06d63 .. 06d06d96), through FUN_06d0f660(block, 1)
 //               for +0x84 .. +0xd4 (.text:06d06da3 .. 06d06e04) and through
 //               FUN_06d06e40 for +0xe8 (.text:06d06e4d `MOV byte [EAX+0xc],1`).
@@ -120,76 +120,76 @@ struct FServerCreateGuidedInfo;     // server_createinfo.h
 //               constructor (.text:06d10520) builds +0x34 .. +0xd4 with
 //               FUN_06d0f660(block, 0) (`PUSH 0x0` at .text:06d1063a ..
 //               06d10701) and +0xe8 with FUN_06d10760, which ignores its
-//               source argument and stores bUseHeap = 0 (.text:06d1076d,
+//               source argument and stores m_UseHeap = 0 (.text:06d1076d,
 //               `RET 0x4`). The pair constructor FUN_06d11330 does the same.
 // SysDB's build loop (FUN_06d0fb40) default-constructs a temporary and inserts
 // a COPY of it, so every StarSystem that lives in SysDB::SysMap has
-// bUseHeap = 0 on all ten blocks: nodes are deleted, never pooled.
+// m_UseHeap = 0 on all ten blocks: nodes are deleted, never pooled.
 //
 // There is no destructor body of ObjectList's own: FUN_06d06e60 runs
 // FUN_06d112d0, which re-stamps MetaList<GameObject>'s vtable and does
-// MetaList::free() then free_heap() -- MetaList<T>'s own destructor.
+// MetaList::free() then FreeHeap() -- MetaList<T>'s own destructor.
 // ---------------------------------------------------------------------------
-struct ObjectList : public MetaList<GameObject> {
-    ObjectList() : MetaList<GameObject>(true) {}
-    ObjectList(ObjectList const& Other) : MetaList<GameObject>(false) { (void)Other; }
+struct CObjectList : public CMetaList<CSrvGameObject> {
+    CObjectList() : CMetaList<CSrvGameObject>(true) {}
+    CObjectList(CObjectList const& other) : CMetaList<CSrvGameObject>(false) { (void)other; }
 
     // StarSystem reads and writes the list's fields directly throughout
     // (e.g. .text:06d08794 `[EBP+0x38]`, .text:06d0bfe4 `[EBX+0xd8]`).
-    using MetaList<GameObject>::Head;
-    using MetaList<GameObject>::Tail;
-    using MetaList<GameObject>::bUseHeap;
-    using MetaList<GameObject>::FreeList;
-    using MetaList<GameObject>::free_node;
+    using CMetaList<CSrvGameObject>::m_Head;
+    using CMetaList<CSrvGameObject>::m_Tail;
+    using CMetaList<CSrvGameObject>::m_UseHeap;
+    using CMetaList<CSrvGameObject>::m_FreeList;
+    using CMetaList<CSrvGameObject>::FreeNode;
 
     // FUN_06cf4f00 (.text:06cf4f00, `RET 0x4`): the first node whose object's
     // IObjInspect::get_id (vtable +0x20, .text:06cf4f24) equals Id, or null.
-    MetaNode<GameObject>* find_by_id(unsigned int Id) const;
+    MetaNode<CSrvGameObject>* FindByID(unsigned int id) const;
 
     // FUN_06cf5130 (.text:06cf5130, `RET 0x4`): how many nodes' objects answer
-    // a non-zero `Mask & get_type_bits()` (vtable +0x154, .text:06cf5154 /
+    // a non-zero `Mask & GetTypeBits()` (vtable +0x154, .text:06cf5154 /
     // .text:06cf515a `TEST EBX,EAX`). Unguarded: node->Data is dereferenced
     // straight away (.text:06cf514f).
-    unsigned int count_type(unsigned int Mask) const;
+    unsigned int CountType(unsigned int mask) const;
 
     // FUN_06cf5020 (.text:06cf5020, `RET 0x14`; the name is the port's): up to
     // MaxCount CSimple ids (+0xb0) into OutIds of the objects in this block whose
-    // CSimple (& 3) TypeBits (+0xe0) meet TypeMask -- not destroyed (vt +0x160)
+    // CSimple (& 3) m_TypeBits (+0xe0) meet TypeMask -- not destroyed (vt +0x160)
     // when the mask has 0x7f0000 -- and that lie within Radius of *Pos (squared
     // distance <= Radius * Radius as a float); a negative Radius takes every
-    // match. Returns the count. Callers: StarSystem::scan_objects (.text:06d0bd15
+    // match. Returns the count. Callers: StarSystem::ScanObjects (.text:06d0bd15
     // ships, .text:06d0be2c solars).
-    unsigned int collect_in_sphere(unsigned int* OutIds, unsigned int MaxCount, Vector const* Pos,
-                                   float Radius, unsigned int TypeMask) const;
+    unsigned int CollectInSphere(unsigned int* outIDs, unsigned int maxCount, Vector const* pos,
+                                   float radius, unsigned int typeMask) const;
 
-    ObjectList& operator=(ObjectList const&) = delete;
+    CObjectList& operator=(CObjectList const&) = delete;
 
     // FUN_06cf4f40 (.text:06cf4f40, thiscall on the block, RET 8) — walk one of
     // StarSystem's ObjectLists, call GameObject::update(Dt) (vtable +0x16c) on each
     // node's object, and when update returns false MetaList::remove the node and
     // append its object to Deferred (always the +0xe8 list).
-    void tick(float Dt, ObjectList* Deferred);
+    void Tick(float dt, CObjectList* deferred);
 };
 
-static_assert(sizeof(ObjectList) == 0x14, "ObjectList is retail's 0x14-byte MetaList");
+static_assert(sizeof(CObjectList) == 0x14, "CObjectList is retail's 0x14-byte CMetaList");
 
 // The node of an ObjectList. Kept as a name because the per-block walks all
 // over Server.dll spell it this way.
-typedef MetaNode<GameObject> FSystemListNode;
+typedef MetaNode<CSrvGameObject> SystemListNode;
 
 // ---------------------------------------------------------------------------
 // The per-player object tracker that hangs off StarSystem+0x08.
 //
 // StarSystem+0x08 is the std::list OBJECT itself, in the MSVC6 shape:
 // allocator byte at +0x08, _Head at +0x0C, _Size at +0x10.
-// StarSystem::add_player proves it -- .text:06d07e79 is `LEA ECX,[EDI + 0x8]`,
+// StarSystem::AddPlayer proves it -- .text:06d07e79 is `LEA ECX,[EDI + 0x8]`,
 // the list's own `this`, and .text:06d07e76 pushes `[EDI + 0xc]`, the
 // sentinel, as the insert position.
 //
 // The list's ELEMENT IS EMBEDDED at node+0x08: .text:06d0876c, .text:06d0ecf9,
 // .text:06d0b24a and .text:06d08dda are all `LEA ECX,[ESI+8]`, address
 // computations, not loads. The element is a small polymorphic object --
-// StarSystem::remove_player disposes of it through `(**(code**)node[2])(0)`,
+// StarSystem::RemovePlayer disposes of it through `(**(code**)node[2])(0)`,
 // a virtual call on node+0x08 -- and it owns a SECOND list, of every object
 // this player currently knows about.
 //
@@ -215,7 +215,7 @@ typedef MetaNode<GameObject> FSystemListNode;
 //   +0x34    CRemotePhysicsSimulation, slot 1 (.text:06cf7223 .. .text:06cf7237)
 //   +0x38  the player (session) id -- the constructor's only argument
 //          (.text:06cf5284; read back at .text:06cf688b / .text:06cf7400 /
-//          .text:06cf72f0, and as node+0x40 in StarSystem::remove_player)
+//          .text:06cf72f0, and as node+0x40 in StarSystem::RemovePlayer)
 //   +0x3C  Vector -- the player's own position, subtracted componentwise at
 //          .text:06cf72a9 / .text:06cf72b4 / .text:06cf72ba
 // Total 0x48 bytes, so a node is 0x08 + 0x48 = 0x50.
@@ -251,22 +251,22 @@ struct SystemTrackedObject {
     // +0x00 -- the object being tracked. .text:06cf6863 loads it and calls the
     // wrapper's get_id through vtable +0x20; .text:06cf7413 compares it against
     // the candidate object directly.
-    GameObject* Object;
+    CSrvGameObject* object;
     // +0x04 -- retail never writes it. It is the alignment gap that the
     // simulation's 8-byte alignment forces. Placeholder.
     unsigned int Field_0x04;
     // +0x08 -- the network-physics interpolator, BY VALUE (0x2E8 bytes).
-    CRemotePhysicsSimulation Simulation;
+    CRemotePhysicsSimulation simulation;
     // +0x2F0 -- FUN_06cf73d0 returns it verbatim as the visibility answer
     // (.text:06cf742a), and FUN_06cf6820 only sends the destroy notification
     // when it is set (.text:06cf68a0).
-    bool bCreatedOnClient;
+    bool createdOnClient;
 };
 
 struct SystemTrackedNode {
-    SystemTrackedNode* Next;          // +0x00
-    SystemTrackedNode* Prev;          // +0x04
-    SystemTrackedObject* Data;        // +0x08  a real pointer (.text:06cf6860 MOV)
+    SystemTrackedNode* next;          // +0x00
+    SystemTrackedNode* prev;          // +0x04
+    SystemTrackedObject* data;        // +0x08  a real pointer (.text:06cf6860 MOV)
 };
 
 // +0x08 .. +0x13 of Observer: retail's MSVC6 std::list<SystemTrackedObject*>
@@ -282,15 +282,15 @@ struct SystemTrackedNode {
 //              (nothing: ~Observer's body has emptied it), free the sentinel,
 //              head = size = 0 -- after the _Tree teardown, as the member
 //              declared first is destroyed last.
-struct FObserverTrackedList {
-    FObserverTrackedList();
-    FObserverTrackedList(FObserverTrackedList const& Source);
-    ~FObserverTrackedList();
+struct ObserverTrackedList {
+    ObserverTrackedList();
+    ObserverTrackedList(ObserverTrackedList const& source);
+    ~ObserverTrackedList();
 
-    unsigned char Alloc;              // +0x00  MSVC6 std::allocator, no value
+    unsigned char alloc;              // +0x00  MSVC6 std::allocator, no value
     unsigned char Pad0[3];
-    SystemTrackedNode* Head;          // +0x04  self-referencing sentinel
-    unsigned int Size;                // +0x08
+    SystemTrackedNode* head;          // +0x04  self-referencing sentinel
+    unsigned int size;                // +0x08
 };
 
 // Observer -- retail's own name: RTTI TypeDescriptor .data:06d88858
@@ -308,7 +308,7 @@ struct FObserverTrackedList {
 // std::list erase that destroys the element in place with flag 0 and frees the
 // node itself afterwards:
 //   .text:06d0876c  LEA ECX,[ESI+0x8] / MOV EDX,[ECX] / PUSH 0 / CALL [EDX]
-//                   (StarSystem::remove_player, FUN_06d08740)
+//                   (StarSystem::RemovePlayer, FUN_06d08740)
 //   .text:06d0f25a  (FUN_06d0f230, the player list's destructor)
 //   .text:06d0f3bc  (FUN_06d0f390, the player list's erase(first, last))
 // The port spells those three as `Element->~Observer()` through a pointer, which
@@ -317,28 +317,28 @@ struct FObserverTrackedList {
 // The node is a raw heap block in both retail and this port (operator new
 // 0x50 in retail), and the element is placement-constructed into it, exactly as
 // MSVC6's std::list<Observer> constructs its value into _Buynode's storage.
-class Observer {
+class CObserver {
 public:
     // FUN_06cf51e0 (.text:06cf51e0, `RET 0x4`) -- builds the tracked-object
     // list's sentinel and the pending-damage set, zeroes the rest; the only value
     // that comes in is the session id.
-    explicit Observer(unsigned int InPlayerId);
+    explicit CObserver(unsigned int inPlayerID);
 
     // FUN_06d0f6d0 (.text:06d0f6d0) -- run in place on a raw node by the list's
     // insert (FUN_06d0f330, .text:06d0f365) and by StarSystem's copy constructor
     // (FUN_06d109c0, .text:06d10a08). The tracked records are shared with the
     // source, not duplicated (FUN_06d06720 copies the pointer); the
     // pending-damage set is copied.
-    Observer(Observer const& Source);
+    CObserver(CObserver const& source);
 
     // FUN_06cf52d0 (.text:06cf52d0) -- destroys every tracked record (each
     // one's CRemotePhysicsSimulation first, .text:06cf5317), frees the inner
     // nodes, the pending-damage set and the sentinel. Virtual: slot 0.
-    virtual ~Observer();
+    virtual ~CObserver();
 
     // +0x00  vptr (.rdata:06d66988)
     unsigned int Field_0x04;          // +0x04  written by neither constructor (FUN_06cf51e0, FUN_06d0f6d0), never read
-    FObserverTrackedList Tracked;     // +0x08 .. +0x13
+    ObserverTrackedList m_Tracked;     // +0x08 .. +0x13
     // +0x14 .. +0x27 -- retail's _Tree: a std::set<unsigned int> of object ids (0x14-byte
     // nodes, value at +0x0C). FUN_06cf6950, the per-player FLPACKET_SERVER_DAMAGEOBJECT
     // gate, is its only writer: when the player cannot see the object it remembers the id
@@ -346,21 +346,21 @@ public:
     // retries each id that FUN_06cf7260 now calls visible, sends SendServerDamageObject
     // and erases it (FUN_06cf75f0); FUN_06cf6e60 (system switch-out) clears the set.
     // A real member: do not memcpy an Observer.
-    std::set<unsigned int> PendingDamageIds;   // +0x14 .. +0x27
+    std::set<unsigned int> m_PendingDamageIDs;   // +0x14 .. +0x27
     // +0x28 -- Observer's own bool (not the _Tree's _Multi). FUN_06cf6e60, the "an object
     // left this system" notifier, latches it when the object that left is this player's
-    // own ship (PlayerData::ship_object_id). All the "create this object on the client"
+    // own ship (PlayerData::m_ShipObjectID). All the "create this object on the client"
     // notifiers (ship, solar, countermeasure, loot, guided, mine) return silently while it
     // is set. The name is the port's.
-    unsigned char bShipGone;          // +0x28
+    unsigned char m_ShipGone;          // +0x28
     unsigned char Pad3[3];
     unsigned int Field_0x2C;          // +0x2C  never written by the constructor
     // +0x30 .. +0x37 -- one double: the observer's own clock. FUN_06cf53e0 accumulates its
     // double argument into it and stamps it (narrowed to float) into every UPDATEOBJECT
     // so the client can order samples.
-    double ElapsedTime;               // +0x30 .. +0x37
-    unsigned int PlayerId;            // +0x38
-    Vector Position;                  // +0x3C
+    double m_ElapsedTime;               // +0x30 .. +0x37
+    unsigned int m_PlayerID;            // +0x38
+    Vector m_Position;                  // +0x3C
 
     // ---------------------------------------------------------------------------
     // Members retail does not export; the names are the port's.
@@ -371,7 +371,7 @@ public:
     // CRemotePhysicsSimulation in place, seeds "created on the client" from
     // SinglePlayer(), push_backs the record and bumps the size. Returns the record,
     // exactly as retail does (EAX at .text:06cf723f).
-    SystemTrackedObject* add_tracked_object(GameObject* Obj);
+    SystemTrackedObject* AddTrackedObject(CSrvGameObject* obj);
 
     // FUN_06cf7260 -- "this object is not tracked yet; should it become visible?"
     // Reached only from FUN_06cf73d0's miss path (.text:06cf7420).
@@ -388,46 +388,46 @@ public:
     //   and reads -0x14 off that (.text:06cf72f9/.text:06cf72ff and
     //   .text:06cf731e/.text:06cf7324), and 0x418 - 0x14 = 0x404. It is only ever
     //   tested for zero and compared between two players, which is exactly what
-    //   server_playerdata.h already names PlayerData::group_ptr, the
+    //   server_playerdata.h already names PlayerData::m_GroupPtr, the
     //   CPlayerGroup*.
-    bool should_be_visible(GameObject* Obj);
+    bool ShouldBeVisible(CSrvGameObject* obj);
 
     // FUN_06cf73d0 -- "can this player see this object right now?" `RET 0x4`.
-    bool is_object_visible(GameObject* Obj);
+    bool IsObjectVisible(CSrvGameObject* obj);
 
     // FUN_06cf7370 (.text:06cf7370, `RET 0x4`) -- the same question by object id:
     // true in single player; otherwise the id is resolved (FUN_06d006c0, the port's
     // Server_LookupGameObject) and the answer is FUN_06cf73d0's for the object, a
     // null object included (.text:06cf73a4 pushes 0 on the miss path).
-    bool is_object_id_visible(unsigned int ObjId);
+    bool IsObjectIDVisible(unsigned int objID);
 
     // FUN_06cf65b0 (.text:06cf65b0, `RET 0x4`) -- multiplayer only: the tracked
     // record for Rec->ObjectId gets FLPACKET_COMMON_UPDATEOBJECT (IClient +0xd8,
     // SendCommonUpdateObject) when already created on the client (+0x2F0), and its
     // CRemotePhysicsSimulation::RemoteUpdate(pos, orientation, time) either way.
-    // Only caller: StarSystem::sp_obj_update.
-    void send_object_update(CommonUpdateObjectInfo const* Rec);
+    // Only caller: StarSystem::SPObjUpdate.
+    void SendObjectUpdate(CommonUpdateObjectInfo const* rec);
 
     // FUN_06cf70c0 (.text:06cf70c0, `RET 0x4`) -- if ObjId is a CShip this view can
     // see, IClient +0x1c4 (SendServerMiscObjUpdateObjectGroup)(view's PlayerId, ObjId, the ship's +0x1b4 group
-    // id). Only caller: StarSystem::send_group_change.
-    void send_group_change(unsigned int ObjId);
+    // id). Only caller: StarSystem::SendGroupChange.
+    void SendGroupChange(unsigned int objID);
 
     // FUN_06cf7440 (.text:06cf7440, `RET 0x4`) -- collect into Owners the owning
     // player (CSimple::OwnerPlayer, +0xb4) of every tracked object this view has
     // already created on its client (+0x2F0). Local chat's recipient list.
-    void collect_created_owners(std::set<unsigned int>* Owners);
+    void CollectCreatedOwners(std::set<unsigned int>* owners);
 
     // FUN_06cf6730 (.text:06cf6730, `RET 0x4`) -- FLPACKET_SERVER_REMOTEOBJECTCARGOUPDATE
     // for one view. If Obj is tracked by this view and already created on its client
     // (+0x2F0), the ship's CEqObj::get_equip_desc_list (CObject vtable +0xac) fills a
     // local EquipDescVector and IClient +0x154 (SendServerRemoteObjectCargoUpdate) sends it with (&view->PlayerId,
     // the ship's CSimple::Id, &vector, 1). The ship is the 0x503-classed cobject(); retail
-    // does not null-test it. Only caller: StarSystem::send_remote_cargo_update.
-    void send_remote_cargo_update(GameObject* Obj);
+    // does not null-test it. Only caller: StarSystem::SendRemoteCargoUpdate.
+    void SendRemoteCargoUpdate(CSrvGameObject* obj);
 
     // FUN_06cf6820 -- "this object has been destroyed". `RET 0x8`.
-    bool on_object_destroyed(GameObject* Obj, int Kind);
+    bool OnObjectDestroyed(CSrvGameObject* obj, int kind);
 
     // FUN_06cf6950 (.text:06cf6950, `RET 0xc`) -- the per-player
     // FLPACKET_SERVER_DAMAGEOBJECT gate.
@@ -436,7 +436,7 @@ public:
     // param_2 and a list it filled on the stack. This function only tests the second one's
     // size (DeferredRecord->Count) and hands whichever it picked to IClient
     // SendServerDamageObject, whose rpclocal marshaller reads it as a DamageList.
-    void damage_object(unsigned int ObjId, DamageList* PrimaryRecord, DamageList* DeferredRecord);
+    void DamageObject(unsigned int objID, DamageList* primaryRecord, DamageList* deferredRecord);
 
     // FUN_06cf53e0 (.text:06cf53e0, `RET 0x8` -- ONE stack argument, a `double`).
     // The per-frame observer update (src/Server/server_observer.cpp). Ghidra types the
@@ -454,21 +454,21 @@ public:
     //      it says yes, insert the record into a third list kept in DESCENDING
     //      CRemotePhysicsSimulation::GetSimulationTime() order;
     //   4. drain that third list into UPDATEOBJECT packets;
-    //   5. retry the deferred-damage set (PendingDamageIds) -- resolve each id,
+    //   5. retry the deferred-damage set (m_PendingDamageIDs) -- resolve each id,
     //      keep the ones that are visible again, build the object's DamageList and
     //      send DAMAGEOBJECT, erasing the id from the set.
-    void update(double Dt);
+    void Update(double dt);
 
     // FUN_06cf6e60 (.text:06cf6e60, `RET 0x8`) -- "this object has left the
     // system". Drops the object from the tracked list,
-    // CLEARS the whole deferred-damage set, latches bShipGone when the departing
+    // CLEARS the whole deferred-damage set, latches m_ShipGone when the departing
     // object is this player's own ship, and sends
     // FLPACKET_SERVER_SYSTEM_SWITCH_OUT (IClient +0x0e4 == SendServerSystemSwitchOut) when either the
-    // record had been created on the client or bShipGone is now set.
+    // record had been created on the client or m_ShipGone is now set.
     //
     // The wire payload is the two dwords { *ObjId, *Destination }; retail passes both by
     // pointer.
-    void on_object_left_system(unsigned int const* ObjId, unsigned int const* Destination);
+    void OnObjectLeftSystem(unsigned int const* objID, unsigned int const* destination);
 
     // FUN_06cf6fc0 (.text:06cf6fc0, `RET 0xc`) -- "this object has landed".
     // Drops the object from the tracked list, and when the record had been created on the
@@ -478,12 +478,12 @@ public:
     // caller is the per-system step FUN_06d0be50 (StarSystem::update in server_starsys.cpp),
     // walking the dock queue (SystemDockNode below). Arg2 is the id from a vtable +0x20
     // get_id (0 if none) and Arg3 is the dock node's +0x18.
-    void on_object_landed(unsigned int const* ObjId, unsigned int const* Arg2,
-                          unsigned int const* Arg3);
+    void OnObjectLanded(unsigned int const* objID, unsigned int const* arg2,
+                          unsigned int const* arg3);
 
     // ---------------------------------------------------------------------------
     // The five "tell this client the object exists" notifiers, and the six of the
-    // seven Observer::add_tracked_object call sites that live inside them.
+    // seven Observer::AddTrackedObject call sites that live inside them.
     //
     // Retail has no names for them; the FDUMP each one issues when it is handed an
     // already-destroyed object does, and it is retail's own text, from
@@ -502,13 +502,13 @@ public:
     // one without a string of its own.
     //
     // All five share one body:
-    //   1. return at once when View->bShipGone is set;
+    //   1. return at once when View->m_ShipGone is set;
     //   2. per-object: when GameObject::is_destroyed() (retail vtable +0x160), FDUMP
     //      and return without tracking anything;
-    //   3. Observer::add_tracked_object(View, Obj);
+    //   3. Observer::AddTrackedObject(View, Obj);
     //   4. outside single player, drop out silently unless
-    //      Observer::should_be_visible(View, Obj);
-    //   5. mark the record bCreatedOnClient and hand the payload to the IClient slot.
+    //      Observer::ShouldBeVisible(View, Obj);
+    //   5. mark the record createdOnClient and hand the payload to the IClient slot.
     // The ship one (FUN_06cf6630) is the odd one out and does NOT follow 4/5 -- see
     // its own comment in server_observer.cpp.
     //
@@ -518,24 +518,24 @@ public:
     // src/include/server_createinfo.h, the one declaration rpclocal's marshallers
     // read too. The ship notifier writes a field of its record (+0xd4,
     // .text:06cf66a0); the other four only forward theirs.
-    void create_ship_for_player(CShipCreateInfo* Info, GameObject* Obj);
+    void CreateShipForPlayer(CShipCreateInfo* info, CSrvGameObject* obj);
 
     // FUN_06cf66f0 (.text:06cf66f0, `RET 0x8`) -- CREATESOLAR for one view: nothing when
-    // bShipGone; otherwise IClient +0xb8 (SendServerCreateSolar)(PlayerId, Info) when the solar should
+    // m_ShipGone; otherwise IClient +0xb8 (SendServerCreateSolar)(PlayerId, Info) when the solar should
     // be visible to this view or Info->Field_0xac is set. No tracked record is made.
     // Only caller FUN_06d0a200 (pub::SpaceObj::CreateSolar's per-player walk).
-    void create_solar_for_player(CSolarCreateInfo* Info, GameObject* Obj);
+    void CreateSolarForPlayer(CSolarCreateInfo* info, CSrvGameObject* obj);
 
     // FUN_06cf6ac0 (.text:06cf6ac0, thiscall on the view, RET 0x54: 21 dwords) --
     // FLPACKET_SERVER_SENDCOMM for one view. Outside single player both the sender and
     // the receiver must be visible to the view (FUN_06d006c0 + FUN_06cf73d0 each); then
     // IClient +0x110 (SendServerSendComm) with the view's PlayerId, the 20 caller dwords and
-    // "the receiver is this view's own ship". Only caller StarSystem::send_comm.
-    void send_comm(unsigned int SenderId, unsigned int ReceiverId, unsigned int VoiceId,
-                   Costume const& Cost, unsigned int CaptionIds, unsigned int* TextIds,
-                   int TextCount, unsigned int PermutationIds, float Duration);
-    void create_counter_for_player(FServerCreateProjectileInfo const* Payload, GameObject* Obj);
-    void create_mine_for_player(FServerCreateProjectileInfo const* Payload, GameObject* Obj);
+    // "the receiver is this view's own ship". Only caller StarSystem::SendComm.
+    void SendComm(unsigned int senderID, unsigned int receiverID, unsigned int voiceID,
+                   Costume const& cost, unsigned int captionIDs, unsigned int* textIDs,
+                   int textCount, unsigned int permutationIDs, float duration);
+    void CreateCounterForPlayer(ServerCreateProjectileInfo const* payload, CSrvGameObject* obj);
+    void CreateMineForPlayer(ServerCreateProjectileInfo const* payload, CSrvGameObject* obj);
 
     // FUN_06cf6c50 / FUN_06cf6cf0 take a std::vector<GameObject*> rather than one
     // object: .text:06cf6c60 is `MOV ESI,[EBX + 0x4]` against `CMP ESI,[EBX + 0x8]`,
@@ -544,34 +544,34 @@ public:
     // range is non-empty at .text:06cf6d0a..06cf6d11). The port passes the range
     // explicitly instead of a container so that neither the iterator-debug pointer
     // nor a copy of the vector can creep in.
-    void create_loot_for_player(FServerCreateLootRequest* Payload, GameObject* const* First,
-                                GameObject* const* Last);
-    void create_guided_for_player(FServerCreateGuidedInfo const* Payload, GameObject* const* First, GameObject* const* Last);
+    void CreateLootForPlayer(ServerCreateLootRequest* payload, CSrvGameObject* const* first,
+                                CSrvGameObject* const* last);
+    void CreateGuidedForPlayer(ServerCreateGuidedInfo const* payload, CSrvGameObject* const* first, CSrvGameObject* const* last);
 
     // FUN_06cf6df0 (.text:06cf6df0, thiscall on the view, RET 4) -- the per-player
-    // half of StarSystem::send_mine_explosion. In multiplayer the mine is resolved
+    // half of StarSystem::SendMineExplosion. In multiplayer the mine is resolved
     // by id (FUN_06d006c0) and the packet goes out only when this player can see it
     // (FUN_06cf73d0); in single player it always goes. IClient +0xd0 (SendServerExplodeAsteroidMine,
     // FLPACKET_SERVER_EXPLODEASTEROIDMINE) with the view's player id and Rec.
-    void send_mine_explosion(FMineExplosion* Rec);
+    void SendMineExplosion(MineExplosion* rec);
 
     // The tracked-list search by get_id(), inlined in FUN_06cf6820. Defined in
     // server_observer.cpp.
-    SystemTrackedNode* find_by_id(unsigned int ObjId);
+    SystemTrackedNode* FindByID(unsigned int objID);
 
     // The tracked-list search by object pointer, inlined in FUN_06cf73d0. Defined in
     // server_observer.cpp.
-    SystemTrackedNode* find_by_pointer(GameObject* Obj);
+    SystemTrackedNode* FindByPointer(CSrvGameObject* obj);
 };
 
 // The player-list node. The element really is embedded, so `View` must stay the
 // third member and must not become a pointer.
 struct SystemPlayerNode {
-    SystemPlayerNode* Next;           // +0x00
-    SystemPlayerNode* Prev;           // +0x04
-    Observer View;                    // +0x08
+    SystemPlayerNode* next;           // +0x00
+    SystemPlayerNode* prev;           // +0x04
+    CObserver view;                    // +0x08
 };
-static_assert(offsetof(SystemPlayerNode, View.PlayerId) == 0x40, "SystemPlayerNode+0x40 player id");
+static_assert(offsetof(SystemPlayerNode, view.m_PlayerID) == 0x40, "SystemPlayerNode+0x40 player id");
 
 // ---------------------------------------------------------------------------
 // The element of StarSystem's second list (+0x14 .. +0x1F): one object that has
@@ -602,39 +602,39 @@ static_assert(offsetof(SystemPlayerNode, View.PlayerId) == 0x40, "SystemPlayerNo
 // moor_small/moor_medium/moor_large docking spheres, types 3/4/5 -- see
 // pub::SpaceObj::InstantDock's docking-sphere test).
 // ---------------------------------------------------------------------------
-struct FSystemDockEntry {
-    BaseWatcher Object;               // +0x00
-    BaseWatcher Target;               // +0x08
-    unsigned int BaseId;              // +0x10
-    bool bLand;                       // +0x14
+struct SystemDockEntry {
+    BaseWatcher m_Object;               // +0x00
+    BaseWatcher m_Target;               // +0x08
+    unsigned int m_BaseID;              // +0x10
+    bool m_Land;                       // +0x14
 
-    FSystemDockEntry() : BaseId(0), bLand(false) {}
+    SystemDockEntry() : m_BaseID(0), m_Land(false) {}
     // FUN_06d0f830. BaseWatcher's own implicit copy would copy the watcher
     // chain link raw; retail re-links each watcher instead.
-    FSystemDockEntry(FSystemDockEntry const& Other)
-        : BaseId(Other.BaseId), bLand(Other.bLand)
+    SystemDockEntry(SystemDockEntry const& other)
+        : m_BaseID(other.m_BaseID), m_Land(other.m_Land)
     {
-        Object.set(Other.Object.target());
-        Target.set(Other.Target.target());
+        m_Object.Set(other.m_Object.Target());
+        m_Target.Set(other.m_Target.Target());
     }
-    FSystemDockEntry& operator=(FSystemDockEntry const&) = delete;
+    SystemDockEntry& operator=(SystemDockEntry const&) = delete;
 
     // The watched Watchable back to its wrapper -- retail's `[w] - 8` with the
     // null test (.text:06d0c1f0 .. .text:06d0c1fc).
-    static GameObject* WatchedObject(BaseWatcher const& Watcher);
+    static CSrvGameObject* WatchedObject(BaseWatcher const& watcher);
 };
 
-static_assert(offsetof(FSystemDockEntry, Target) == 0x08, "FSystemDockEntry+0x08 target watcher");
-static_assert(offsetof(FSystemDockEntry, BaseId) == 0x10, "FSystemDockEntry+0x10 base id");
-static_assert(offsetof(FSystemDockEntry, bLand) == 0x14, "FSystemDockEntry+0x14 land flag");
+static_assert(offsetof(SystemDockEntry, m_Target) == 0x08, "FSystemDockEntry+0x08 target watcher");
+static_assert(offsetof(SystemDockEntry, m_BaseID) == 0x10, "FSystemDockEntry+0x10 base id");
+static_assert(offsetof(SystemDockEntry, m_Land) == 0x14, "FSystemDockEntry+0x14 land flag");
 
 // The list node. The element is embedded, like the player list's
 // (SystemPlayerNode): 0x08 header + 0x18 element = 0x20, which is the size the
 // constructor's sentinel (.text:06d06d26 `PUSH 0x20`) and every node use.
 struct SystemDockNode {
-    SystemDockNode* Next;             // +0x00
-    SystemDockNode* Prev;             // +0x04
-    FSystemDockEntry Entry;           // +0x08
+    SystemDockNode* next;             // +0x00
+    SystemDockNode* prev;             // +0x04
+    SystemDockEntry entry;           // +0x08
 };
 
 static_assert(sizeof(SystemDockNode) == 0x20, "SystemDockNode is retail's 0x20-byte node");
@@ -650,77 +650,77 @@ static_assert(sizeof(SystemDockNode) == 0x20, "SystemDockNode is retail's 0x20-b
 // (.text:06d06d08, .rdata:06d67cec) and its own last (.text:06d06e26). There is
 // no virtual destructor: the vtable has exactly IObjDB's four slots.
 //   slot 0 +0x00  .text:06d0dde0  GetNext
-//   slot 1 +0x04  .text:06d0dd40  FindById   (-> FUN_06d0c840)
-//   slot 2 +0x08  .text:06ce10f0  GetZoneDb  (ICF-shared with CPlayerGroup::GetID:
-//                                             `MOV EAX,[ECX+4]; RET` = SystemInfo)
+//   slot 1 +0x04  .text:06d0dd40  FindByID   (-> FUN_06d0c840)
+//   slot 2 +0x08  .text:06ce10f0  GetZoneDB  (ICF-shared with CPlayerGroup::GetID:
+//                                             `MOV EAX,[ECX+4]; RET` = m_SystemInfo)
 //   slot 3 +0x0c  .text:06d06e90  GetBucket  (`MOV EAX,[ECX+0x20]; RET 4`)
 //
 // Layout (constructor .text:06d06ce0, copy constructor .text:06d10520,
 // destructor body inlined in ~pair .text:06d10030):
-//   +0x00 vptr   +0x04 SystemInfo   +0x08 player list   +0x14 dock queue
+//   +0x00 vptr   +0x04 m_SystemInfo   +0x08 player list   +0x14 dock queue
 //   +0x20 Spatial   +0x24 a std::vector of 0xC-byte elements
-//   +0x34 .. +0xFB ten ObjectLists   +0xFC bLoaded
-class StarSystem : public IObjDB {
+//   +0x34 .. +0xFB ten ObjectLists   +0xFC m_Loaded
+class CStarSystem : public IObjDB {
 public:
     // .text:06d06ce0. Only caller: SysDB's build loop (.text:06d0fb8e), which
     // builds a temporary and inserts a copy of it.
-    StarSystem();
+    CStarSystem();
     // .text:06d10520 (called at .text:06d0fba9 to build the map's value_type
     // pair) and the same body inlined into the node constructor FUN_06d11330.
-    StarSystem(StarSystem const& Other);
+    CStarSystem(CStarSystem const& other);
     // The body of FUN_06d10030 after its first `LEA ESI,[ECX+0x4]` --
     // ~pair<unsigned const, StarSystem> is ~StarSystem inlined.
-    ~StarSystem();
-    StarSystem& operator=(StarSystem const&) = delete;
+    ~CStarSystem();
+    CStarSystem& operator=(CStarSystem const&) = delete;
 
     // FUN_06d06ea0 (.text:06d06ea0, `RET 0x4`): SysDB's per-entry init, run on
     // the mapped value right after the insert (.text:06d0fe0a).
-    void init(unsigned int SystemId);
+    void Init(unsigned int systemID);
 
     // -- IObjDB ---------------------------------------------------------------
-    IObjRW* __thiscall GetNext(void* IterState) override;
-    IObjRW* __thiscall FindById(unsigned const* ObjectId) override;
-    Universe::ISystem* __thiscall GetZoneDb() override;
-    ISpatialPartition* __thiscall GetBucket(unsigned TypeMask) override;
+    IObjRW* __thiscall GetNext(void* iterState) override;
+    IObjRW* __thiscall FindByID(unsigned const* objectID) override;
+    Universe::ISystem* __thiscall GetZoneDB() override;
+    ISpatialPartition* __thiscall GetBucket(unsigned typeMask) override;
 
     // FUN_06d0c840 (.text:06d0c840, `RET 0x4`, 16 callers): the object with
     // this id in any of seven blocks, searched in the order +0x34, +0x48,
     // +0x70, +0x98, +0xac, +0xc0, +0x5c; null for an id with no bit inside
     // 0x3fffffff. +0x84, +0xd4 and +0xe8 are never searched.
-    GameObject* find_object(unsigned int Id);
+    CSrvGameObject* FindObject(unsigned int id);
 
     // FUN_06d0c8d0 (.text:06d0c8d0, `RET 0x8`, 11 callers): the same, but the
-    // type mask picks ONE block (-1 falls back to find_object).
-    GameObject* find_object(unsigned int Id, unsigned int TypeMask);
+    // type mask picks ONE block (-1 falls back to FindObject).
+    CSrvGameObject* FindObject(unsigned int id, unsigned int typeMask);
 
     // +0x04: the Universe system this entry stands for. FUN_06d06ea0, the initializer
     // SysDB's build loop runs on every new entry, stores Universe::get_system(sysId) here;
     // every read of "the system's own nickname id" in the module is a virtual call (slot 0)
     // on it.
-    Universe::ISystem* SystemInfo;
+    Universe::ISystem* m_SystemInfo;
 
     // +0x08..+0x13: std::list of the players currently in this system.
     // MSVC6 std::list is {allocator byte (padded), _Head, _Size}: the ctor
     // writes the allocator byte at +0x08, the head node from
     // FUN_06d0f3e0(0,0) (operator new(0x50), self-linked) at +0x0C and zero
     // at +0x10. count_players walks `**(this+0xC)` to the sentinel `*(this+0xC)`;
-    // remove_player decrements `*(this+0x10)` after unlinking a node.
+    // RemovePlayer decrements `*(this+0x10)` after unlinking a node.
     // Node layout: SystemPlayerNode above.
-    unsigned char ListAlloc;
+    unsigned char m_ListAlloc;
     unsigned char Pad1[3];
-    SystemPlayerNode* PlayerListHead;  // +0x0C  _Head (self-referencing sentinel)
-    unsigned int PlayerListSize;       // +0x10  _Size -- NOT the system id
+    SystemPlayerNode* m_PlayerListHead;  // +0x0C  _Head (self-referencing sentinel)
+    unsigned int m_PlayerListSize;       // +0x10  _Size -- NOT the system id
 
     // +0x14..+0x1F: a second std::list, same shape (allocator byte at +0x14, a
     // fresh operator_new(0x20) self-referencing head at +0x18, size at +0x1C).
-    // It is the dock queue -- SystemDockNode / FSystemDockEntry above.
-    // queue_dock (FUN_06d0d370) is its only producer, the landing block of the
+    // It is the dock queue -- SystemDockNode / SystemDockEntry above.
+    // QueueDock (FUN_06d0d370) is its only producer, the landing block of the
     // system update (FUN_06d0be50, .text:06d0c1ae .. .text:06d0c3f3) its only
-    // consumer, and erase_docks (FUN_06d0f410) empties it.
-    unsigned char DockQueueAlloc;      // +0x14
+    // consumer, and EraseDocks (FUN_06d0f410) empties it.
+    unsigned char m_DockQueueAlloc;      // +0x14
     unsigned char Pad2[3];
-    SystemDockNode* DockQueueHead;     // +0x18  _Head
-    unsigned int DockQueueSize;        // +0x1C  _Size
+    SystemDockNode* m_DockQueueHead;     // +0x18  _Head
+    unsigned int m_DockQueueSize;        // +0x1C  _Size
 
     // +0x20: the system's spatial partition. load() stores
     // COMMON.DLL::NewSpatial("BSP") here (.text:06d0705c .. 06d07067) and bulk-
@@ -728,7 +728,7 @@ public:
     // with FreeSpatial and nulls it (.text:06d075d0 .. 06d075e1). The copy
     // constructor copies the pointer (.text:06d105d8); the destructor does not
     // free it.
-    ISpatialPartition* Spatial;
+    ISpatialPartition* m_Spatial;
 
     // +0x24..+0x33: an MSVC6 std::vector {allocator byte +0x24, _First +0x28,
     // _Last +0x2C, _End +0x30} whose element is 0xC bytes (the copy
@@ -737,49 +737,49 @@ public:
     // _First (.text:06d10180) and unload empties it (FUN_06d0f2f0,
     // .text:06d07551). What the element is has not been traced; no port code
     // fills it.
-    unsigned char VectorAlloc;         // +0x24
+    unsigned char m_VectorAlloc;         // +0x24
     unsigned char Pad3[3];
-    void* VectorBegin;                 // +0x28
-    void* VectorEnd;                   // +0x2C
-    void* VectorCapacity;              // +0x30
+    void* m_VectorBegin;                 // +0x28
+    void* m_VectorEnd;                   // +0x2C
+    void* m_VectorCapacity;              // +0x30
 
     // +0x34 .. +0xFB: the ten dispatch blocks (ObjectList above). The type
-    // mask each one answers to in GetNext / find_object(Id, Mask) names it.
-    ObjectList Ships;                  // +0x34  mask 0x7f0000 (IClient CREATESHIP in add_player)
-    ObjectList Loot;                   // +0x48  mask 0x10000000 (Loot::get_type_bits, CREATELOOT)
-    ObjectList Solars;                 // +0x5C  mask 0xfdff (CREATESOLAR; the BSP is built from it)
-    ObjectList GuidedMunitions;        // +0x70  mask 0x1000000 (Guided::get_type_bits, .text:06cf3d70;
-                                       //        create_guided)
-    ObjectList Beams;                  // +0x84  mask 0x2000000; the MP step calls CBeam::move on
+    // mask each one answers to in GetNext / FindObject(Id, Mask) names it.
+    CObjectList m_Ships;                  // +0x34  mask 0x7f0000 (IClient CREATESHIP in AddPlayer)
+    CObjectList m_Loot;                   // +0x48  mask 0x10000000 (Loot::GetTypeBits, CREATELOOT)
+    CObjectList m_Solars;                 // +0x5C  mask 0xfdff (CREATESOLAR; the BSP is built from it)
+    CObjectList m_GuidedMunitions;        // +0x70  mask 0x1000000 (Guided::GetTypeBits, .text:06cf3d70;
+                                       //        CreateGuided)
+    CObjectList m_Beams;                  // +0x84  mask 0x2000000; the MP step calls CBeam::move on
                                        //        every object in it (.text:06d0c45f)
-    ObjectList Mines;                  // +0x98  mask 0x4000000 (Mine::get_type_bits, .text:06cf3400;
-                                       //        create_mine)
-    ObjectList CounterMeasures;        // +0xAC  mask 0x8000000 (CounterMeasure::get_type_bits,
-                                       //        .text:06ce61f0; create_counter_measure)
-    ObjectList MedAsteroids;           // +0xC0  masks 0x20000000 / 0x60000000: the SrvAsteroid
-                                       //        MedAsteroid / MedMine objects (create_med_asteroid,
-                                       //        create_med_mine); torn down next to the asteroid
+    CObjectList m_Mines;                  // +0x98  mask 0x4000000 (Mine::GetTypeBits, .text:06cf3400;
+                                       //        CreateMine)
+    CObjectList m_CounterMeasures;        // +0xAC  mask 0x8000000 (CounterMeasure::GetTypeBits,
+                                       //        .text:06ce61f0; CreateCounterMeasure)
+    CObjectList m_MedAsteroids;           // +0xC0  masks 0x20000000 / 0x60000000: the SrvAsteroid
+                                       //        MedAsteroid / MedMine objects (CreateMedAsteroid,
+                                       //        CreateMedMine); torn down next to the asteroid
                                        //        fields in unload (FUN_06d075f0)
-    ObjectList DockingSolars;          // +0xD4  in no GetNext mask: solars with live EqObj dock-
-                                       //        queue entries (add_docking_solar per entry,
-                                       //        remove_docking_solar per entry); every object in it
+    CObjectList m_DockingSolars;          // +0xD4  in no GetNext mask: solars with live EqObj dock-
+                                       //        queue entries (AddDockingSolar per entry,
+                                       //        RemoveDockingSolar per entry); every object in it
                                        //        is fed to the per-step +0x16c pass (.text:06d0bfe4)
-    ObjectList Deferred;               // +0xE8  objects whose update() answered false; the step
+    CObjectList m_Deferred;               // +0xE8  objects whose update() answered false; the step
                                        //        deletes them (.text:06d0c152 .. 06d0c1ac)
 
-    // +0xFC: loaded flag (add_player tests it for zero at .text:06d07e49,
+    // +0xFC: loaded flag (AddPlayer tests it for zero at .text:06d07e49,
     // load() for one at .text:06d06ef2).
-    unsigned char bLoaded;
+    unsigned char m_Loaded;
     unsigned char Pad4[3];
 
     // count_players — retail RVA 0x2BCB0, ordinal 476
     // Iterates the player list at this+0x0C, counting entries where node[0x10] != ExcludeId.
     // The ONLY StarSystem member Server.dll exports (?count_players@StarSystem@@QBEII@Z),
     // so it carries SERVER_API itself rather than the class.
-    SERVER_API unsigned int count_players(unsigned int ExcludeId) const;
+    SERVER_API unsigned int CountPlayers(unsigned int excludeID) const;
 
     // ------------------------------------------------------------------
-    // remove_player — retail FUN_06d08740(this, SessionId), the first half of
+    // RemovePlayer — retail FUN_06d08740(this, SessionId), the first half of
     // both FUN_06d087f0 and FUN_06d08890 (the two "player left this system"
     // entry points). Two independent passes:
     //
@@ -790,24 +790,24 @@ public:
     //  (b) the Ships list: for every object whose CSimple OwnerPlayer (+0xb4)
     //      equals SessionId and which is not is_destroyed() (+0x160), call
     //      destroy(0, get_id()) (+0x158).
-    void remove_player(unsigned int SessionId);
+    void RemovePlayer(unsigned int sessionID);
 
-    // player_switched_out -- retail FUN_06d087f0 (.text:06d087f0, thiscall,
+    // PlayerSwitchedOut -- retail FUN_06d087f0 (.text:06d087f0, thiscall,
     // RET 8; the name is the port's). The system-switch twin of FUN_06d08890
     // (PlayerDB_LeaveSystem in server_serverspace.cpp). Only caller:
     // IServerImpl::SystemSwitchOutComplete (.text:06cef848), pushing
     // (SessionId, the destination system id).
-    //   .text:06d087f6 .. 06d087fd  remove_player(SessionId) (FUN_06d08740)
+    //   .text:06d087f6 .. 06d087fd  RemovePlayer(SessionId) (FUN_06d08740)
     //   .text:06d08802 .. 06d08817  FUN_06d4b450 on Players[SessionId]
-    //                               (PlayerData::flush_pending_visits)
+    //                               (PlayerData::FlushPendingVisits)
     //   .text:06d0881c .. 06d08843  DestSystemId != 0 -> controller event 0x3a
-    //                               {SystemInfo->vtable[0](), DestSystemId,
+    //                               {m_SystemInfo->vtable[0](), DestSystemId,
     //                               SessionId}
-    //   .text:06d08846 .. 06d0887d  single player and bLoaded (+0xfc): clear it,
+    //   .text:06d08846 .. 06d0887d  single player and m_Loaded (+0xfc): clear it,
     //                               event 0x3d {system id}, unload() (FUN_06d072c0)
-    void player_switched_out(unsigned int SessionId, unsigned int DestSystemId);
+    void PlayerSwitchedOut(unsigned int sessionID, unsigned int destSystemID);
 
-    // activate_object -- retail FUN_06d0d8a0 (.text:06d0d8a0, thiscall, RET 0xc;
+    // ActivateObject -- retail FUN_06d0d8a0 (.text:06d0d8a0, thiscall, RET 0xc;
     // the name is the port's). Only caller: pub::SpaceObj::Activate
     // (.text:06cf9b24), pushing (obj, activate, index).
     //   .text:06d0d8ab .. 06d0d8c8  __RTDynamicCast<EqObj>(Obj); null -> false
@@ -817,11 +817,11 @@ public:
     //   .text:06d0d8f2 .. 06d0d971  ACTIVATEOBJECT {id, bOn, Index} through
     //                               IClient SendServerActivateObject to every player when
     //                               cobject() is a solar (& 0x303), else only
-    //                               where Observer::is_object_visible
+    //                               where Observer::IsObjectVisible
     //   .text:06d0d976              true
-    bool activate_object(GameObject* Obj, bool bOn, unsigned int Index);
+    bool ActivateObject(CSrvGameObject* obj, bool on, unsigned int index);
 
-    // spawn_mined_loot -- retail FUN_06d0d9b0 (.text:06d0d9b0, thiscall, RET
+    // SpawnMinedLoot -- retail FUN_06d0d9b0 (.text:06d0d9b0, thiscall, RET
     // 0x10; the name is the port's). Only caller: IServerImpl::MineAsteroid
     // (.text:06cf07f3), pushing (&pos, crate archetype, loot archetype, count).
     //   .text:06d0d9e2 .. 06d0da05  a fresh id (CFLIDMaker, inlined allocate)
@@ -833,11 +833,11 @@ public:
     //                               contents, its HitPts, Count, 0, 0,
     //                               random_inside_sphere(20), Pos, identity,
     //                               random_inside_sphere(3), 1, 0}
-    //   .text:06d0db1f              create_loot(0, 3, &rec, 1)
-    void spawn_mined_loot(Vector const& Pos, unsigned int ContainerArchId,
-                          unsigned int ContentsArchId, int Count);
+    //   .text:06d0db1f              CreateLoot(0, 3, &rec, 1)
+    void SpawnMinedLoot(Vector const& pos, unsigned int containerArchID,
+                          unsigned int contentsArchID, int count);
 
-    // send_tractor_objects -- retail FUN_06d0e7a0 (.text:06d0e7a0, thiscall,
+    // SendTractorObjects -- retail FUN_06d0e7a0 (.text:06d0e7a0, thiscall,
     // RET 8, SEH frame; the name is the port's). Callers FUN_06ce6ba0
     // (.text:06ce6cfa) and FUN_06ce6d80 (.text:06ce6f17), pushing (&the id of
     // the player to skip, &the XTractorObjects they built).
@@ -847,9 +847,9 @@ public:
     //                               of Info.TargetIds that player sees}, IClient
     //                               +0x14 (SendCommonTractorObjects) with node+0x40, then the
     //                               copy's vector block freed (FUN_06d5ffb0)
-    void send_tractor_objects(unsigned int const& SkipPlayerId, XTractorObjects const& Info);
+    void SendTractorObjects(unsigned int const& skipPlayerID, TractorObjectsInfo const& info);
 
-    // tractor_loot -- retail FUN_06d0ed40 (.text:06d0ed40, thiscall, RET 0x10;
+    // TractorLoot -- retail FUN_06d0ed40 (.text:06d0ed40, thiscall, RET 0x10;
     // the name is the port's). Only caller: SrvTractor::notify (.text:06d06aee),
     // pushing (loot, ship, the ship's free space for the contents, the tractor's
     // equipment id).
@@ -858,9 +858,9 @@ public:
     //   .text:06d0ed9f .. 06d0ee1c  Health: 1.0f; a non-combinable good carries
     //                               ContentsHitPts / HitPts; a combinable
     //                               commodity with decay > 0 taken whole carries
-    //                               max(ContentsHitPts - Loot::DecayAccum, 0) /
+    //                               max(ContentsHitPts - Loot::m_DecayAccum, 0) /
     //                               HitPts; any other combinable good 1.0f
-    //   .text:06d0ee20 .. 06d0ee43  add_cargo(Ship, arch, Take, Health, bTemporary)
+    //   .text:06d0ee20 .. 06d0ee43  AddCargo(Ship, arch, Take, Health, bTemporary)
     //   .text:06d0ee48 .. 06d0ee80  controller event 0x18 {loot id, ship id,
     //                               cargo sub id, -, Arch2Good(arch), Take}
     //   .text:06d0ee85 .. 06d0ef09  ITEMTRACTORED (IClient +0x100, SendServerItemTractored) to
@@ -869,50 +869,50 @@ public:
     //                               tractor drops the target (unless a player
     //                               ship in single player), loot->destroy(2,
     //                               ship id), Units = 0
-    void tractor_loot(::Loot* LootObj, EqObj* Ship, unsigned int Space, unsigned short TractorId);
+    void TractorLoot(::CSrvLoot* lootObj, CSrvEqObj* ship, unsigned int space, unsigned short tractorID);
 
-    // use_item -- retail FUN_06d0efe0 (.text:06d0efe0, thiscall, RET 0xc; the
+    // UseItem -- retail FUN_06d0efe0 (.text:06d0efe0, thiscall, RET 0xc; the
     // name follows its packet, FLPACKET_SERVER_USE_ITEM). Only caller: the EqObj
     // IObjAffect method LAB_06ce7210 (.text:06ce72ff), after
     // CECargo::RemoveFromStack, pushing (the EqObj, equip id, count).
     //   .text:06d0efeb .. 06d0f057  a player's ship (is_valid_ship_owner,
     //                               inlined): FUN_06d4f100(slot, id, count, 0)
-    //                               (PlayerData::remove_equipment)
+    //                               (PlayerData::RemoveEquipment)
     //   .text:06d0f05c .. 06d0f0ad  USE_ITEM {id, EquipId, count} through
     //                               IClient +0x104 (SendServerUseItem) to every player
     //                               that sees the object (FUN_06cf7370)
-    void use_item(GameObject* Obj, unsigned short EquipId, int Count);
+    void UseItem(CSrvGameObject* obj, unsigned short equipID, int count);
 
-    // sp_obj_update -- retail FUN_06d0bbc0 (.text:06d0bbc0, thiscall, RET 8; the
+    // SPObjUpdate -- retail FUN_06d0bbc0 (.text:06d0bbc0, thiscall, RET 8; the
     // name follows its caller). Only caller: IServerImpl::SPObjUpdate
     // (.text:06cf06a5), pushing (&info, the sender's session id).
     //   .text:06d0bbcc .. 06d0bc0d  the ship (+0x34 block) whose CSimple id is
     //                               Info.ObjectId; none -> return
     //   .text:06d0bc0f .. 06d0bc21  PhySys::RCSet(ship, pos, orientation, time)
     //   .text:06d0bc27 .. 06d0bc70  CommonUpdateObjectInfo from Info
-    //   .text:06d0bc69 .. 06d0bc99  FUN_06cf65b0 (Observer::send_object_update)
+    //   .text:06d0bc69 .. 06d0bc99  FUN_06cf65b0 (Observer::SendObjectUpdate)
     //                               for every player but SessionId
-    void sp_obj_update(SSPObjUpdateInfo const& Info, unsigned int SessionId);
+    void SPObjUpdate(SPObjUpdateInfo const& info, unsigned int sessionID);
 
-    // scan_objects -- retail FUN_06d0bcd0 (.text:06d0bcd0, thiscall, RET 0x14;
+    // ScanObjects -- retail FUN_06d0bcd0 (.text:06d0bcd0, thiscall, RET 0x14;
     // the name is the port's). Callers in pub::System / pub::SpaceObj
     // (.text:06cf9c51, 06cf9c98, 06cfa0c4, 06cfa105, 06cfad4f).
     //   .text:06d0bcf7 .. 06d0bd21  TypeMask & 0x7f0000: the ship block's
-    //                               collect_in_sphere (FUN_06cf5020)
+    //                               CollectInSphere (FUN_06cf5020)
     //   .text:06d0bd23 .. 06d0bd29  TypeMask & 0xfdff == 0 -> return
     //   .text:06d0bd2f .. 06d0bd41  Radius not > 0: the solar block's
-    //                               collect_in_sphere into the rest (06d0be11)
+    //                               CollectInSphere into the rest (06d0be11)
     //   .text:06d0bd47 .. 06d0be00  otherwise GetBucket(0xfdff)'s Fill (vt +0x1c)
     //                               with {Pos, Radius} into a 0x800-slot block;
     //                               each hit whose get_type (vt +0x88) succeeds
     //                               and meets TypeMask adds its get_id()
     // Returns how many ids were written.
-    unsigned int scan_objects(unsigned int* OutIds, unsigned int MaxCount, Vector const* Pos,
-                              float Radius, unsigned int TypeMask);
+    unsigned int ScanObjects(unsigned int* outIDs, unsigned int maxCount, Vector const* pos,
+                              float radius, unsigned int typeMask);
 
     // ------------------------------------------------------------------
-    // add_player -- retail FUN_06d07e20(this, SessionId), .text:06d07e20,
-    // `RET 0x4`. The counterpart remove_player never had; called from
+    // AddPlayer -- retail FUN_06d07e20(this, SessionId), .text:06d07e20,
+    // `RET 0x4`. The counterpart RemovePlayer never had; called from
     // .text:06cef850, .text:06cefbdb and .text:06cfacfb.
     //
     // Its head is the only thing in the whole module that ever grows the
@@ -942,7 +942,7 @@ public:
     //   block at +0x5c (head +0x60)  SOLARS  -- .text:06d07f15
     // The counts come from FUN_06cf5130(block, 0xffffffff), which is NOT a plain
     // size: it walks the NULL-terminated list at block+0x04 and counts only the
-    // nodes whose object answers a non-zero `mask & get_type_bits()`
+    // nodes whose object answers a non-zero `mask & GetTypeBits()`
     // (.text:06cf5154 `CALL [EAX + 0x154]` / .text:06cf515a `TEST EBX,EAX`).
     //
     // The single-player / multiplayer split is the opposite way round from what
@@ -951,11 +951,11 @@ public:
     //   SINGLE PLAYER -- build the wire payload for every object and send it
     //     straight away (CREATESHIP at .text:06d08466, CREATELOOT at
     //     .text:06d0864e). Consistent with AddTrackedObject seeding
-    //     bCreatedOnClient from SinglePlayer(): the local client is told
+    //     createdOnClient from SinglePlayer(): the local client is told
     //     everything at once.
     //   MULTIPLAYER -- only register each object in the joining player's tracked
     //     list (.text:06d08582 and .text:06d086b7, two of the seven
-    //     FUN_06cf7140 call sites) and leave bCreatedOnClient false, so the
+    //     FUN_06cf7140 call sites) and leave createdOnClient false, so the
     //     per-frame range check sends the creates later.
     // The one thing multiplayer does eagerly is the SOLAR pass
     // (.text:06d07ed4..06d082f5), preceded by PlayerDB::SendSystemID at
@@ -966,18 +966,18 @@ public:
     // functioning gun with a target (SendCommonSetTarget) and one ACTIVATEOBJECT per
     // active state (SendServerActivateObject).
     // ------------------------------------------------------------------
-    void add_player(unsigned int SessionId);
+    void AddPlayer(unsigned int sessionID);
 
     // ------------------------------------------------------------------
-    // load -- retail FUN_06d06ed0 (.text:06d06ed0). add_player's first
+    // load -- retail FUN_06d06ed0 (.text:06d06ed0). AddPlayer's first
     // statement, and the only thing that ever puts objects into a system.
     //
     // Ghidra declares it `void FUN_06d06ed0(void)`, but it is a thiscall with no stack
-    // arguments. Its bLoaded guard compares against 1, while add_player's compares
+    // arguments. Its m_Loaded guard compares against 1, while AddPlayer's compares
     // against zero.
     //
     // Body, in order:
-    //   .text:06d06eff  sysId = SystemInfo->vtable[0]()
+    //   .text:06d06eff  sysId = m_SystemInfo->vtable[0]()
     //   .text:06d06f0b  COMMON.DLL::PhySys::Startup(sysId)   -- cdecl, one arg.
     //   .text:06d06f1c  if SinglePlayer():
     //     .text:06d06f20    FUN_06d07170(this)  -- wrap every CObject the client
@@ -989,7 +989,7 @@ public:
     //                       walk found nothing.
     //     .text:06d06f26    FUN_06d03500(sysId)
     //   otherwise:
-    //     .text:06d06f38    name = SystemInfo->vtable[0x14]()
+    //     .text:06d06f38    name = m_SystemInfo->vtable[0x14]()
     //     .text:06d06f41    Universe::get_filename(&path, name)
     //     .text:06d06f48    CmnAsteroid::Load(sysId)
     //     .text:06d06f54    FUN_06d032b0(sysId, &path)
@@ -1003,33 +1003,33 @@ public:
     //                   and hand it to the partition's vtable +0x14 as
     //                   (array, count), then free the array. The radius is a
     //                   float, not the dword the decompilation shows.
-    //   .text:06d070eb  bLoaded = 1
+    //   .text:06d070eb  m_Loaded = 1
     //   .text:06d070ff  FUN_06d43650(0x3c, &sysId)   -- "system loaded" event.
-    // The populate half is load_solars (FUN_06d07170) and load_object (FUN_06d09d60)
+    // The populate half is LoadSolars (FUN_06d07170) and LoadObject (FUN_06d09d60)
     // below.
     // ------------------------------------------------------------------
-    void load();
+    void Load();
 
     // ------------------------------------------------------------------
-    // load_solars -- retail FUN_06d07170 (.text:06d07170, thiscall, no stack
+    // LoadSolars -- retail FUN_06d07170 (.text:06d07170, thiscall, no stack
     // arguments; the name is the port's). Single player only: the client
     // already built the system's solars, so each one is wrapped.
     //   .text:06d0718a .. 06d071a6  CObject::FindFirst(0x303); null -> the
     //                               warning below
     //   per object (.text:06d071b0 .. 06d0727c):
     //     CObject::AddRef; operator new(0x90) + Solar ctor (FUN_06d02b70);
-    //     attach_existing(object when its class & 0x303 == 0x303, else 0)
-    //     (FUN_06d02c20); enter_system(this, 0) (vt +0x170); check_fuses
+    //     AttachExisting(object when its class & 0x303 == 0x303, else 0)
+    //     (FUN_06d02c20); EnterSystem(this, 0) (vt +0x170); CheckFuses
     //     (vt +0x1bc); CObject::Release; the wrapper appended to Solars
     //     (+0x5c, MetaList append inlined); ++count; CObject::FindNext
-    //   .text:06d07282 .. 06d072ac  count == 0 -> FDUMP(kFdumpWarning, "%s(%d) :
+    //   .text:06d07282 .. 06d072ac  count == 0 -> FDUMP(FDUMP_WARNING, "%s(%d) :
     //                               *** WARNING: %s", StarSys.cpp, 0x129,
     //                               "failed to find any solar objects\n")
     // ------------------------------------------------------------------
-    void load_solars();
+    void LoadSolars();
 
     // ------------------------------------------------------------------
-    // load_object -- retail FUN_06d09d60 (.text:06d09d60, thiscall, RET 4; the
+    // LoadObject -- retail FUN_06d09d60 (.text:06d09d60, thiscall, RET 4; the
     // name is the port's). Multiplayer: one [Object] section of the system file.
     //   .text:06d09d80 .. 06d09e47  a CSolar::CreateParms on the stack (the
     //                               inlined ctor: FUN_06d08e20, FUN_06d0a060,
@@ -1044,13 +1044,13 @@ public:
     //     Arch vt +0xc (Archetype::Root::load); operator new(0x90) + Solar
     //     ctor; create(Arch) (vt +0x164); CSolar::init(Parms) on the CBase
     //     object under the 0x303 guard; the wrapper appended to Solars;
-    //     Archetype::Root::Release; enter_system(this, 0) (vt +0x170);
-    //     check_fuses (vt +0x1bc); the parms destroyed; return the wrapper
+    //     Archetype::Root::Release; EnterSystem(this, 0) (vt +0x170);
+    //     CheckFuses (vt +0x1bc); the parms destroyed; return the wrapper
     // ------------------------------------------------------------------
-    GameObject* load_object(INI_Reader& Reader);
+    CSrvGameObject* LoadObject(INIReader& reader);
 
     // ------------------------------------------------------------------
-    // create_solar -- retail FUN_06d0a200 (.text:06d0a200 .. 06d0a763,
+    // CreateSolar -- retail FUN_06d0a200 (.text:06d0a200 .. 06d0a763,
     // thiscall, RET 4; the name is the port's). A scripted solar from a
     // CREATESOLAR request; only caller pub::SpaceObj::CreateSolar
     // (.text:06cf82bf). Returns the new wrapper (EBX). Req is written to:
@@ -1065,7 +1065,7 @@ public:
     //                               / +0xcc, +0xbc / +0xc4 / +0xc5 bytes 0,
     //                               +0xc8 / +0xd0..+0xe0 zero, the anim list at
     //                               +0xe4 (FUN_06cfc340 head, size 0)
-    //   .text:06d0a352 .. 06d0a453  Id, ObjDb = this, OwnerPlayer 0, HitPts =
+    //   .text:06d0a352 .. 06d0a453  Id, objDB = this, OwnerPlayer 0, HitPts =
     //                               FILD +0x68, Pos, Orient = QuaternionToMatrix
     //                               (+0x58) via DAT_06d8da08, +0xbc <- +0xb4,
     //                               +0x5c and +0xe0 <- +0x0c, +0x60 <- +0x10,
@@ -1074,29 +1074,29 @@ public:
     //   .text:06d0a455 .. 06d0a482  +0x6c != 0 -> Equipment = Loadout::Get(+0x6c)
     //                               ->Items (vector operator=); then
     //                               EquipDescVector::append(Req +0x70)
-    //   .text:06d0a488 .. 06d0a506  ArchGroupDescs = Req +0x80 (list operator=,
+    //   .text:06d0a488 .. 06d0a506  archGroupDescs = Req +0x80 (list operator=,
     //                               inlined)
     //   .text:06d0a50c .. 06d0a537  +0xb8 <- +0xb8, +0xc4 = 1, +0xc5 <- +0xac;
     //                               CSolar::init
-    //   .text:06d0a53d .. 06d0a54f  +0xbc & 0x3fffffff -> mark_for_player(+0xbc, 1)
-    //   .text:06d0a554 .. 06d0a569  enter_system(this, 0) (vt +0x170),
-    //                               check_fuses (vt +0x1bc)
+    //   .text:06d0a53d .. 06d0a54f  +0xbc & 0x3fffffff -> MarkForPlayer(+0xbc, 1)
+    //   .text:06d0a554 .. 06d0a569  EnterSystem(this, 0) (vt +0x170),
+    //                               CheckFuses (vt +0x1bc)
     //   .text:06d0a56f .. 06d0a596  Solars append (FUN_06d11850 node, inlined link)
     //   .text:06d0a599 .. 06d0a614  GetBucket(0xfdff) non-null -> its vt +0x10
     //                               with {wrapper, get_position(), CSolar radius
     //                               +0x38} (the radius read first)
     //   .text:06d0a617 .. 06d0a61d  CObject::enable_collisions_r(true)
-    //   .text:06d0a623 .. 06d0a66f  every player node: Req +0xa8 = is_marked_by
-    //                               (node +0x40), Req +0xb0 = Players[id].rep_vibe,
-    //                               Observer::create_solar_for_player
+    //   .text:06d0a623 .. 06d0a66f  every player node: Req +0xa8 = IsMarkedBy
+    //                               (node +0x40), Req +0xb0 = Players[id].m_RepVibe,
+    //                               Observer::CreateSolarForPlayer
     //                               (FUN_06cf66f0)(&node->View, &Req, wrapper)
     //   .text:06d0a671 .. 06d0a74a  the parms destroyed (anim list cleared and
     //                               its head freed, the group list, the vector)
     // ------------------------------------------------------------------
-    ::Solar* create_solar(CSolarCreateInfo& Req);
+    ::CSrvSolar* CreateSolar(CSolarCreateInfo& req);
 
     // ------------------------------------------------------------------
-    // create_ship -- retail FUN_06d0a880 (.text:06d0a880 .. 06d0aef2, thiscall,
+    // CreateShip -- retail FUN_06d0a880 (.text:06d0a880 .. 06d0aef2, thiscall,
     // RET 4; the name is the port's). Callers pub::SpaceObj::Create
     // (.text:06cf7f94) and IServerImpl::PlayerLaunch (.text:06cf00ba). Returns
     // the new wrapper (EBX). S = ESP after the four register pushes.
@@ -1109,39 +1109,39 @@ public:
     //     Archetype::GetShip(copy +0x08), load (vt +0xc), create (vt +0x164),
     //     Root::Release; CShip = the 0x503 narrowing or 0;
     //     CShip::CreateParms at [S+0x10c]: FUN_06d0a770, then +0xe8 / +0xec /
-    //     +0xf0 = 0, byte +0xf4 = 0; Id, ObjDb = this, OwnerPlayer <- +0xac,
+    //     +0xf0 = 0, byte +0xf4 = 0; Id, objDB = this, OwnerPlayer <- +0xac,
     //     HitPts FILD +0x68, Pos, Orient = QuaternionToMatrix(+0x58) via
     //     DAT_06d8da08, Velocity <- +0xb8, AngularVelocity <- +0xc4, +0x60 <-
     //     +0x10, +0xf4 <- byte +0xdc, +0x64..+0x70 <- +0x14..+0x20, +0x98 <-
     //     +0x48, +0xf0 <- +0xb4, +0x94 <- +0x44 and that many dwords from
     //     +0x24; +0x6c != 0 -> Equipment = Loadout::Get(+0x6c)->Items;
-    //     EquipDescVector::append(copy +0x70); ArchGroupDescs = copy +0x80;
+    //     EquipDescVector::append(copy +0x70); archGroupDescs = copy +0x80;
     //     +0xec <- +0xb0, +0x5c <- +0x0c; CShip::init (vt +0x10c); owner != 0
-    //     and Players[owner].group_ptr != 0 -> CShip +0x1b4 = group +0x04; the
+    //     and Players[owner].m_GroupPtr != 0 -> CShip +0x1b4 = group +0x04; the
     //     parms destroyed
-    //   .text:06d0ad19 .. 06d0ad4c  Ship::FEquipState from Req +0xe0 / +0xe4;
-    //                               Req +0xe8 & 0x3fffffff -> mark_for_player(it, 1)
-    //   .text:06d0ad51 .. 06d0ad65  enter_system(this, 0) (vt +0x170),
-    //                               set_equip_state (FUN_06d010e0)
+    //   .text:06d0ad19 .. 06d0ad4c  Ship::EquipState from Req +0xe0 / +0xe4;
+    //                               Req +0xe8 & 0x3fffffff -> MarkForPlayer(it, 1)
+    //   .text:06d0ad51 .. 06d0ad65  EnterSystem(this, 0) (vt +0x170),
+    //                               SetEquipState (FUN_06d010e0)
     //   .text:06d0ad6a .. 06d0ad8f  Ships append (FUN_06d11850, inlined link)
     //   .text:06d0ad92 .. 06d0adab  !SinglePlayer || owner == 0 ->
     //                               CObject::enable_collisions_r(true) on the CShip
     //   .text:06d0adb1 .. 06d0adf0  every player node but the owner: copy +0xa8 =
-    //                               is_marked_by(id), SystemPlayerView_
+    //                               IsMarkedBy(id), SystemPlayerView_
     //                               CreateShipForPlayer (FUN_06cf6630)(&view,
     //                               &copy, wrapper)
     //   .text:06d0adf2 .. 06d0aed2  the copy destroyed
     // ------------------------------------------------------------------
-    ::Ship* create_ship(FShipCreateRequest const& Req);
+    ::CSrvShip* CreateShip(CShipCreateRequest const& req);
 
     // ------------------------------------------------------------------
-    // on_object_destroyed -- retail FUN_06d0b160 (.text:06d0b160, RET 0x8).
+    // OnObjectDestroyed -- retail FUN_06d0b160 (.text:06d0b160, RET 0x8).
     // GameObject::destroy's middle statement: `MOV ECX,[ESI + 0x28]` then
     // `CALL FUN_06d0b160` at .text:06d0b160's caller .text:06cee659, so the
-    // `this` really is the object's own OwnerSystem.
+    // `this` really is the object's own m_OwnerSystem.
     //
     //  (a) resolve the object's CSimple::OwnerPlayer (+0xb4) under the usual
-    //      (ObjectClass & 3) == 3 guard (.text:06d0b16a..06d0b182); when it is
+    //      (m_ObjectClass & 3) == 3 guard (.text:06d0b16a..06d0b182); when it is
     //      zero, skip straight to (b).
     //  (b) PlayerDB::is_valid(&Players, &sessionId) and, only when the slot's
     //      ship object id (+0x3E4) is this object's own get_id()
@@ -1149,7 +1149,7 @@ public:
     //        .text:06d0b1d1  FUN_06d50af0(slot)            terminate the trade
     //        .text:06d0b1dc  PUSH 1 / FUN_06d50a40(slot)   cancel the request
     //        .text:06d0b1ea  CMP EBP,0x1 -> FUN_06d4ed10(slot, 0.0f, false)
-    //        .text:06d0b20a  slot->ship_object_id = 0
+    //        .text:06d0b20a  slot->m_ShipObjectID = 0
     //        .text:06d0b22b  FUN_06d43650(0x37, {slot->system_id, sessionId})
     //  (c) unconditionally, for every node of the player list at +0x0C, call
     //      FUN_06cf6820(node + 8, Obj, Kind).
@@ -1157,10 +1157,10 @@ public:
     // Kind is the FIRST argument of GameObject::destroy; the second (the object
     // id) never reaches here.
     // ------------------------------------------------------------------
-    void on_object_destroyed(GameObject* Obj, int Kind);
+    void OnObjectDestroyed(CSrvGameObject* obj, int kind);
 
     // ------------------------------------------------------------------
-    // find_solar -- retail FUN_06d0c7e0 (.text:06d0c7e0, RET 0x4; the key is
+    // FindSolar -- retail FUN_06d0c7e0 (.text:06d0c7e0, RET 0x4; the key is
     // passed by pointer, `CMP EDX,[EBX]` at .text:06d0c831). Walks the SOLAR
     // block's list (node = [this+0x60], .text:06d0c7f4, then node = node->Next)
     // and returns node->Data -- the GameObject wrapper -- of the first node
@@ -1173,56 +1173,56 @@ public:
     // Callers: pub::System::Find (.text:06cfb2b1), SystemSwitchOutComplete
     // (.text:06cef85c), FUN_06d00830 (.text:06d00c11).
     // ------------------------------------------------------------------
-    GameObject* find_solar(unsigned int const* NicknameId) const;
+    CSrvGameObject* FindSolar(unsigned int const* nicknameID) const;
 
     // ------------------------------------------------------------------
-    // create_med_asteroid / create_med_mine -- retail FUN_06d09bb0 /
+    // CreateMedAsteroid / CreateMedMine -- retail FUN_06d09bb0 /
     // FUN_06d09c80 (thiscall, RET 4; the one argument is a POINTER to the id,
     // handed on unchanged as find()'s `unsigned int const&`). Both bodies are
     // the same four steps (.text:06d09bc8 .. 06d09c7b / .text:06d09c98 ..
     // 06d09d4e):
     //   operator new(0x68 / 0x88) + the class constructor (a null allocation
     //   leaves the object pointer 0 and carries on);
-    //   push the object onto the +0xc0 block (MedAsteroids): a pooled node from
-    //   FreeList (+0xd0) when bUseHeap (+0xcc) is set and the pool is not
+    //   push the object onto the +0xc0 block (m_MedAsteroids): a pooled node from
+    //   FreeList (+0xd0) when m_UseHeap (+0xcc) is set and the pool is not
     //   empty, else operator new(0xc); Next = 0, Prev = Tail, Data = object;
     //   linked after Tail, or made Head when there is no Tail; Tail = node --
     //   MetaList::append(T*) inlined;
     //   object->find(*Id)                           (vtable +0x168);
-    //   object->enter_system(this, nullptr)         (vtable +0x170);
+    //   object->EnterSystem(this, nullptr)         (vtable +0x170);
     // and return the object. Only caller: FSrvAsteroidCube::apply_marker
     // (.text:06d04b0b / .text:06d04b39).
     // ------------------------------------------------------------------
-    SrvAsteroid::MedAsteroid* create_med_asteroid(unsigned int const& ObjId);
-    SrvAsteroid::MedMine* create_med_mine(unsigned int const& ObjId);
+    SrvAsteroid::CSrvMedAsteroid* CreateMedAsteroid(unsigned int const& objID);
+    SrvAsteroid::CSrvMedMine* CreateMedMine(unsigned int const& objID);
 
     // ------------------------------------------------------------------
-    // send_mine_explosion -- retail FUN_06d09270 (.text:06d09270, thiscall,
+    // SendMineExplosion -- retail FUN_06d09270 (.text:06d09270, thiscall,
     // RET 4). Copies the four dwords of *Rec onto the stack (.text:06d0927b ..
-    // 06d09297) and hands that copy to Observer::send_mine_explosion
+    // 06d09297) and hands that copy to Observer::SendMineExplosion
     // (FUN_06cf6df0) for every node of the player list at +0x0c, in list
     // order. Only caller: MedMine::update (.text:06d04f84).
     // ------------------------------------------------------------------
-    void send_mine_explosion(FMineExplosion const& Rec);
+    void SendMineExplosion(MineExplosion const& rec);
 
     // ------------------------------------------------------------------
     // explode -- retail FUN_06d0b260 (.text:06d0b260, thiscall, RET 4). One
     // explosion in this system. Seven callers: .text:06ce64ed, .text:06ce8502
     // (EqObj::explode), .text:06cf2bf8, .text:06cf397f, .text:06cf458f,
     // .text:06cff42e and MedMine::update (.text:06d04f35).
-    //  (1) Inflictor = find_object(Blast.InflictorId) (.text:06d0b290).
+    //  (1) Inflictor = FindObject(Blast.InflictorId) (.text:06d0b290).
     //  (2) PhySys::FindSphereCollisions(system id, Blast.Position,
     //      Blast.Explosion->Radius, parts[0x3c], 0x3c) (.text:06d0b2b8); a
     //      std::vector<CObject*> reserved to that count collects GetRoot(part)
     //      for every part whose PhySys::GetCollisionGroup is not the
-    //      record's SkipCollisionGroup (stricmp, both non-null).
-    //  (3) Damage pass, only when Explosion->HullDamage > 0 or
-    //      EnergyDamage > 0 (.text:06d0b3c7 / .text:06d0b3d7): per root of
+    //      record's skipCollisionGroup (stricmp, both non-null).
+    //  (3) Damage pass, only when Explosion->m_HullDamage > 0 or
+    //      m_EnergyDamage > 0 (.text:06d0b3c7 / .text:06d0b3d7): per root of
     //      class (& 3) == 3 whose CSimple id is not the exploding object's and
-    //      not already seen: find_object(id); live objects -- unless the
-    //      GbAllowPvp gate says two players do not hurt each other --
+    //      not already seen: FindObject(id); live objects -- unless the
+    //      g_AllowPvp gate says two players do not hurt each other --
     //      get a DamageList {cause, inflictor id, inflictor's OwnerPlayer},
-    //      explosion_hit(Blast, list) and apply_damage_list(list).
+    //      ExplosionHit(Blast, list) and ApplyDamageList(list).
     //  (4) Impulse pass, only when Explosion->Impulse != 0 (.text:06d0b5e1):
     //      per root of class (& 3) == 3 with OwnerPlayer 0 -- duplicates
     //      included -- the unit vector from the blast to its centre of mass
@@ -1230,10 +1230,10 @@ public:
     //      with PhySys::AddImpulseAtPoint at Blast.Position when the object has
     //      a physics body (CObject+0x54).
     // ------------------------------------------------------------------
-    void explode(ExplosionDamageEvent const& Blast);
+    void Explode(ExplosionDamageEvent const& blast);
 
     // ------------------------------------------------------------------
-    // munition_collision -- retail FUN_06d0d500 (.text:06d0d500, thiscall,
+    // MunitionCollision -- retail FUN_06d0d500 (.text:06d0d500, thiscall,
     // RET 4). One munition hitting one object. Three callers, each passing a
     // 0x1c-byte SSPMunitionCollisionInfo: IServerImpl::SPMunitionCollision
     // (.text:06cf073e, the client's record as is), Guided +0x1a4
@@ -1241,77 +1241,77 @@ public:
     // this body reads it: +0x00 the munition archetype id
     // (Archetype::GetEquipment), +0x04 the shooter's object id, +0x08 the
     // object hit, +0x0c the sub-object hit (word), +0x10 the hit position.
-    //  (1) Target = find_object(+0x08), Shooter = find_object(+0x04).
-    //  (2) GbAllowPvp == 0 and a Shooter that is_player(): return
+    //  (1) Target = FindObject(+0x08), Shooter = FindObject(+0x04).
+    //  (2) g_AllowPvp == 0 and a Shooter that is_player(): return
     //      unless there is a Target and it is not a player.
     //  (3) No Target, or a destroyed one: return.
-    //  (4) FMunitionImpact {shooter, munition, sub-object, hit position} and
-    //      a DamageList {cause 2 for an ObjectType 0x2000000 munition, 3 for
+    //  (4) MunitionImpact {shooter, munition, sub-object, hit position} and
+    //      a DamageList {cause 2 for an m_ObjectType 0x2000000 munition, 3 for
     //      0x1000000, else 1; inflictor = shooter id; inflictor owner = the
     //      Shooter's CSimple OwnerPlayer when the Shooter exists};
-    //      Target->munition_hit, then Target->apply_damage_list.
+    //      Target->MunitionHit, then Target->ApplyDamageList.
     // ------------------------------------------------------------------
-    void munition_collision(SSPMunitionCollisionInfo const& Info);
+    void MunitionCollision(SPMunitionCollisionInfo const& info);
 
     // ------------------------------------------------------------------
-    // create_loot -- retail FUN_06d08a40 (.text:06d08a40, thiscall, RET 0x10;
+    // CreateLoot -- retail FUN_06d08a40 (.text:06d08a40, thiscall, RET 0x10;
     // the name is the port's). Every caller pushes (Count, Records, Mode,
-    // source->get_id()) with ECX = the source's OwnerSystem:
+    // source->get_id()) with ECX = the source's m_OwnerSystem:
     //   Ship jettison tick   .text:06d017e2 .. 06d017f6  (Mode 1, Count 1)
-    //   EqObj dump_cargo     .text:06ce90fc               (Mode 2)
-    //   EqObj drop_loot      .text:06ce8760 area          (Mode 2)
-    //   EqObj destroy_equip  .text:06ce9f70 area, twice   (1 when the cause is
+    //   EqObj DumpCargo     .text:06ce90fc               (Mode 2)
+    //   EqObj DropLoot      .text:06ce8760 area          (Mode 2)
+    //   EqObj DestroyEquip  .text:06ce9f70 area, twice   (1 when the cause is
     //                        0x16, else 2)
     // One Loot per record (operator new(0x70), .text:06d08b90). Records is
     // only read (EBP walks it at a 0x6c stride, .text:06d08dac).
     // ------------------------------------------------------------------
-    void create_loot(unsigned int SourceObjId, int Mode, FLootRecord const* Records, int Count);
+    void CreateLoot(unsigned int sourceObjID, int mode, FLootRecord const* records, int count);
 
     // ------------------------------------------------------------------
-    // Four members EqObj/GameObject reach through OwnerSystem. Names are the port's.
+    // Four members EqObj/GameObject reach through m_OwnerSystem. Names are the port's.
     //
-    // notify_object_left -- FUN_06d0cfa0 (.text:06d0cfa0, RET 4). Walks the
+    // NotifyObjectLeft -- FUN_06d0cfa0 (.text:06d0cfa0, RET 4). Walks the
     // ship block (+0x34, head +0x38) then the solar block (+0x5c, head +0x60)
-    // and calls every object's GameObject +0x178 (on_object_left_system) with
-    // ObjId. Caller: GameObject::leave_system (.text:06cee838).
-    void notify_object_left(unsigned int ObjId);
+    // and calls every object's GameObject +0x178 (OnObjectLeftSystem) with
+    // ObjId. Caller: GameObject::LeaveSystem (.text:06cee838).
+    void NotifyObjectLeft(unsigned int objID);
 
-    // collision_damage -- FUN_06d0d730 (.text:06d0d730, RET 8). Damages Target
+    // CollisionDamage -- FUN_06d0d730 (.text:06d0d730, RET 8). Damages Target
     // for a collision: skipped when DAT_06d88a80 is clear and both sides are
     // players, and when Target is null or already destroyed; otherwise a
     // cause-1 DamageList (inflictor = the source, its owner player) through
-    // Target's +0x17c then +0x188. Caller: GameObject::on_collision.
-    void collision_damage(FCollisionDamage const& Rec, GameObject* Target);
+    // Target's +0x17c then +0x188. Caller: GameObject::OnCollision.
+    void CollisionDamage(CollisionDamageInfo const& rec, CSrvGameObject* target);
 
-    // badlands_collision -- FUN_06d0d6e0 (.text:06d0d6e0, RET 4). The object
+    // BadlandsCollision -- FUN_06d0d6e0 (.text:06d0d6e0, RET 4). The object
     // named by Info.ObjectId (+4), found in this system (FUN_06d0c840), is
     // destroyed -- kind 1, killer Info.Field_0x00 -- unless it is missing,
     // already destroyed (vt +0x160) or invincible (vt +0x19c). Only caller
     // IServerImpl::SPBadLandsObjCollision (.text:06cf07b9).
-    void badlands_collision(SSPBadLandsObjCollisionInfo const& Info);
+    void BadlandsCollision(SPBadLandsObjCollisionInfo const& info);
 
-    // collect_dockable_solars -- FUN_06d0cd60 (.text:06d0cd60, RET 8). Appends to
+    // CollectDockableSolars -- FUN_06d0cd60 (.text:06d0cd60, RET 8). Appends to
     // Out every object of the solar block (+0x5c) whose CEqObj has a docking
     // base id (+0x164) -- all of them when BaseId is 0, else the ones whose id
     // equals it -- and, only when BaseId is 0, every one without a docking base
-    // whose TypeBits (+0xe0) lie inside 0xc40. Callers IServerImpl::
+    // whose m_TypeBits (+0xe0) lie inside 0xc40. Callers IServerImpl::
     // SPRequestInvincibility (.text:06cf1484) and FUN_06d00830 (.text:06d00907).
-    void collect_dockable_solars(std::list<GameObject*>& Out, unsigned int BaseId);
+    void CollectDockableSolars(std::list<CSrvGameObject*>& out, unsigned int baseID);
 
-    // send_comm -- FUN_06d0db30 (.text:06d0db30, thiscall, RET 0x58: 22 dwords, the
+    // SendComm -- FUN_06d0db30 (.text:06d0db30, thiscall, RET 0x58: 22 dwords, the
     // Costume by value). pub::SpaceObj::SendComm's system half: resolve the sender's
     // position (when it has an id), then for every valid player view either send
     // FLPACKET_SERVER_SENDCOMM (FUN_06cf6ac0) or skip it, by who the view's ship is,
     // bBroadcast and a 10000-unit radius. Only caller pub::SpaceObj::SendComm
     // (.text:06cf9367).
-    void send_comm(unsigned int SenderId, unsigned int ReceiverId, unsigned int VoiceId,
-                   Costume const& Cost, unsigned int CaptionIds, unsigned int* TextIds,
-                   int TextCount, unsigned int PermutationIds, float Duration, bool bBroadcast);
+    void SendComm(unsigned int senderID, unsigned int receiverID, unsigned int voiceID,
+                   Costume const& cost, unsigned int captionIDs, unsigned int* textIDs,
+                   int textCount, unsigned int permutationIDs, float duration, bool broadcast);
 
-    // broadcast_fuse -- FUN_06d0e750 (.text:06d0e750, RET 4). IClient +0x15c
+    // BroadcastFuse -- FUN_06d0e750 (.text:06d0e750, RET 4). IClient +0x15c
     // (BURNFUSE) to every player of this system who can see Info.ObjectId
-    // (FUN_06cf7370). Callers: EqObj::light_fuse / unlight_fuse.
-    void broadcast_fuse(ServerBurnFuseInfo const& Info);
+    // (FUN_06cf7370). Callers: EqObj::LightFuse / UnlightFuse.
+    void BroadcastFuse(ServerBurnFuseInfo const& info);
 
     // ------------------------------------------------------------------
     // The IObjAffect notifiers Ship/EqObj/Guided call after changing a ship's
@@ -1322,27 +1322,27 @@ public:
     // equals it -- the client that asked for the change.
     //
     // FUN_06d0e500 (RET 0x10) -- IClient +0x04 (XActivateEquip). EqObj slot_4c.
-    void notify_activate_equip(unsigned int const& ObjId, unsigned short const& EquipId,
-                               bool bActivate, int const& SourceClient);
+    void NotifyActivateEquip(unsigned int const& objID, unsigned short const& equipID,
+                               bool activate, int const& sourceClient);
     // FUN_06d0e580 (RET 0x10) -- IClient +0x08 (XActivateCruise). Ship slot_50.
-    void notify_cruise(unsigned int const& ObjId, bool bEngage, bool bArg2,
-                       int const& SourceClient);
+    void NotifyCruise(unsigned int const& objID, bool engage, bool arg2,
+                       int const& sourceClient);
     // FUN_06d0e600 (RET 0xc) -- IClient +0x0c (XActivateThrusters). Ship slot_54.
-    void notify_thrusters(unsigned int const& ObjId, bool bActivate, int const& SourceClient);
+    void NotifyThrusters(unsigned int const& objID, bool activate, int const& sourceClient);
     // FUN_06d0e670 (RET 0x14) -- IClient +0x10 (XSetTarget). Ship set_target,
     // EqObj slot_44, Guided set_target.
-    void notify_set_target(unsigned int const& ObjId, unsigned short const& SubObjId,
-                           IObjRW* Target, unsigned short const& SubTarget,
-                           int const& SourceClient);
+    void NotifySetTarget(unsigned int const& objID, unsigned short const& subObjID,
+                           IObjRW* target, unsigned short const& subTarget,
+                           int const& sourceClient);
     // FUN_06d0f0c0 (RET 0xc) -- the owner's PlayerData loses the items
     // (FUN_06d4f100), then IClient +0x20 (XJettisonCargo). Ship slot_38.
-    void notify_jettison(GameObject* Obj, unsigned short EquipId, int Count);
+    void NotifyJettison(CSrvGameObject* obj, unsigned short equipID, int count);
     // FUN_06d0c970 (RET 8; the name is the port's) -- a ship has gone into a
-    // dock (base, gate, lane). Callers: EqObj::process_dock_queue
+    // dock (base, gate, lane). Callers: EqObj::ProcessDockQueue
     // (.text:06ce7b4a / 06ce7b5b) and pub::SpaceObj::InstantDock
     // (.text:06cfa986), each pushing (Dock, ShipObj) so ShipObj is the first
     // argument. ShipObj must be a Ship: the body writes its +0x90 / +0x94.
-    //   .text:06d0c978 .. 06d0c985  ShipObj +0x90 (DockedObjId) != 0 ->
+    //   .text:06d0c978 .. 06d0c985  ShipObj +0x90 (m_DockedObjID) != 0 ->
     //                               return (already on its way out)
     //   .text:06d0c993 .. 06d0ca43  every unowned ship in the ship block with a
     //                               behavior interface gets a type-3 behavior
@@ -1355,13 +1355,13 @@ public:
     //                               &ShipObj id, &Dock id)
     //   .text:06d0cacc .. 06d0cad1  ShipObj +0x90 = Dock id
     //   owned ship (.text:06d0cba2 .. 06d0cbe3): Dock type bits 0x40 or 0x800
-    //       -> ShipObj set_invincible({2, 1, 1, 0.0f}) (vt +0x194)
+    //       -> ShipObj SetInvincible({2, 1, 1, 0.0f}) (vt +0x194)
     //   unowned, single player (.text:06d0cafb .. 06d0cb32): CShip +0x214 = 0
     //   unowned, multiplayer (.text:06d0cb35 .. 06d0cb9f):
     //       CObject::enable_collisions_r(false), then ShipObj +0x94 =
     //       12.0f (.rdata:06d67cc0) when the Dock's type bits have 0x40 or
     //       0x800, else 0.0f (.rdata:06d67cc4)
-    void complete_dock(GameObject* ShipObj, GameObject* Dock);
+    void CompleteDock(CSrvGameObject* shipObj, CSrvGameObject* dock);
 
     // ------------------------------------------------------------------
     // The system-transfer trio (names are the port's). Callers:
@@ -1370,8 +1370,8 @@ public:
     // 06cfa34b / 06cfa43c / 06cfa47b) and InstantDock (.text:06cfa61e /
     // 06cfa676).
     //
-    // arrive_ship -- FUN_06d0cc00 (RET 0x10), pushed (Obj, JumpObj, &Pos, &Orient):
-    //   .text:06d0cc0d .. 06d0cc1c  Bits = JumpObj ? JumpObj->get_type_bits() : 0
+    // ArriveShip -- FUN_06d0cc00 (RET 0x10), pushed (Obj, JumpObj, &Pos, &Orient):
+    //   .text:06d0cc0d .. 06d0cc1c  Bits = JumpObj ? JumpObj->GetTypeBits() : 0
     //   .text:06d0cc1e .. 06d0cc47  Obj's CSimple::OwnerPlayer (inlined (& 3)
     //                               accessor, read unguarded); owned -> skip
     //   unowned: Bits 0x40 or 0x800 -> CShip::jump_in(Obj, Pos, Orient, 0.5f)
@@ -1383,9 +1383,9 @@ public:
     //                               StarSys.cpp engine, .data:DAT_06d8da08)
     //   .text:06d0cd22 .. 06d0cd4b  every player view with FUN_06cf73d0(view,
     //                               Obj): IClient +0xe8 (SendServerSystemSwitchIn)(node+0x40, &rec)
-    void arrive_ship(GameObject* Obj, GameObject* JumpObj, Vector const& Pos, Matrix const& Orient);
+    void ArriveShip(CSrvGameObject* obj, CSrvGameObject* jumpObj, Vector const& pos, Matrix const& orient);
 
-    // remove_ship -- FUN_06d0d000 (RET 8), pushed (Obj, OutParms):
+    // RemoveShip -- FUN_06d0d000 (RET 8), pushed (Obj, OutParms):
     //   .text:06d0d001 .. 06d0d01d  Owner = Obj's CSimple::OwnerPlayer (inlined
     //                               (& 3) accessor, read unguarded)
     //   .text:06d0d023 .. 06d0d045  every player view whose PlayerId (+0x40) is
@@ -1393,35 +1393,35 @@ public:
     //   .text:06d0d047 .. 06d0d05c  Server_LookupCacheForget(Obj->get_id())
     //   .text:06d0d060 .. 06d0d077  the first Ships node (head +0x38) holding Obj
     //   .text:06d0d079 .. 06d0d0de  found: MetaList::remove inlined (FreeList
-    //                               +0x44 when bUseHeap +0x40, else operator
+    //                               +0x44 when m_UseHeap +0x40, else operator
     //                               delete FUN_06d5ffb0)
-    //   .text:06d0d0cd / 06d0d0ea   Obj->leave_system(OutParms) (vt +0x174) on
+    //   .text:06d0d0cd / 06d0d0ea   Obj->LeaveSystem(OutParms) (vt +0x174) on
     //                               both the found and the not-found path
-    void remove_ship(GameObject* Obj, PhySys::CreateParms* OutParms);
+    void RemoveShip(CSrvGameObject* obj, PhySys::CreateParms* outParms);
 
-    // add_ship -- FUN_06d0d100 (RET 0x10), pushed (Obj, Parms, &Pos, &Orient):
-    //   .text:06d0d11f .. 06d0d138  Parms +0x14 = SystemInfo->vtable[0]() (the
+    // AddShip -- FUN_06d0d100 (RET 0x10), pushed (Obj, Parms, &Pos, &Orient):
+    //   .text:06d0d11f .. 06d0d138  Parms +0x14 = m_SystemInfo->vtable[0]() (the
     //                               system id; Parms not null-tested)
     //   .text:06d0d13b .. 06d0d186  the raw object under the (& 1) test, NOT
     //                               null-tested after it: +0x2c = Pos, then
     //                               +0x08 = Orient (REP MOVSD, 9 dwords)
     //   .text:06d0d188 .. 06d0d196  DALib::g_Engine vt +0x6c UpdateInstance(its
     //                               +0x04 instance, 0, 0)
-    //   .text:06d0d199 .. 06d0d1a7  Obj->enter_system(this, Parms) (vt +0x170)
+    //   .text:06d0d199 .. 06d0d1a7  Obj->EnterSystem(this, Parms) (vt +0x170)
     //   .text:06d0d1ad .. 06d0d1d2  Ships.append(Obj), inlined (FUN_06d11850)
     //   .text:06d0d1d5 .. 06d0d25b  CShipCreateInfo (ctor FUN_06cf63f0 inlined
     //                               tail); the 0x503-narrowed CShip non-null ->
     //                               FUN_06d07690(&Info, CShip)
     //   .text:06d0d25e .. 06d0d28c  every player view: Info +0xa8 =
-    //                               Obj->is_marked_by(PlayerId) (FUN_06cef450),
+    //                               Obj->IsMarkedBy(PlayerId) (FUN_06cef450),
     //                               then FUN_06cf6630(view, &Info, Obj)
     //   .text:06d0d290 .. 06d0d360  the CShipCreateInfo destructor, inlined
-    void add_ship(GameObject* Obj, PhySys::CreateParms* Parms, Vector const& Pos, Matrix const& Orient);
+    void AddShip(CSrvGameObject* obj, PhySys::CreateParms* parms, Vector const& pos, Matrix const& orient);
 
     // launch -- FUN_06d0cee0 (.text:06d0cee0, thiscall, RET 0xc). Retail's own
     // name, from its FDUMP "StarSystem::launch() called on a player!"
     // (StarSys.cpp line 0x9f2). `this` is not read. Only caller:
-    // pub::SpaceObj::InstantDock's launch arm (.text:06cfa68c), after add_ship.
+    // pub::SpaceObj::InstantDock's launch arm (.text:06cfa68c), after AddShip.
     //   .text:06d0cee1 .. 06d0cf01  ShipObj's CSimple::OwnerPlayer (inlined (& 3)
     //                               accessor, read unguarded) != 0 -> FDUMP
     //                               0x100001 "%s(%d) : *** ERROR: %s" and return
@@ -1429,80 +1429,80 @@ public:
     //                               Dock and on the object
     //   .text:06d0cf37 .. 06d0cf55  ShipObj's object under (& 0x503), not tested
     //   .text:06d0cf55 .. 06d0cf5e  CShip::launch(ShipObj, the CEqObj, DockPortIndex)
-    //   .text:06d0cf64 .. 06d0cf66  Ship::apply_launch_invincibility (FUN_06d01110)
-    void launch(GameObject* ShipObj, GameObject* Dock, int DockPortIndex);
+    //   .text:06d0cf64 .. 06d0cf66  Ship::ApplyLaunchInvincibility (FUN_06d01110)
+    void Launch(CSrvGameObject* shipObj, CSrvGameObject* dock, int dockPortIndex);
     // FUN_06d0df40 (RET 0x14) -- controller event 0x16, CShip::use_tradelane(true),
     // the unowned ships' behaviors, IClient +0x18 (XGoTradelane).
     // IServerImpl::GoTradelane and Ship go_tradelane.
-    void notify_go_tradelane(unsigned int ShipId, unsigned int EntranceId, unsigned int ExitId,
-                             bool bFastExit, float Speed);
+    void NotifyGoTradelane(unsigned int shipID, unsigned int entranceID, unsigned int exitID,
+                             bool fastExit, float speed);
     // FUN_06d0e120 (RET 0xc) -- controller event 0x17, CShip::use_tradelane(false),
     // the unowned ships' behaviors, IClient +0x1c. IServerImpl::StopTradelane and
     // Ship stop_tradelane.
-    void notify_stop_tradelane(unsigned int ShipId, unsigned int EntranceId, unsigned int ExitId);
+    void NotifyStopTradelane(unsigned int shipID, unsigned int entranceID, unsigned int exitID);
 
-    // remove_docking_solar -- FUN_06d0c730 (.text:06d0c730, RET 4). Unlinks the
-    // first node of DockingSolars (+0xD4) whose object is Obj (MetaList::remove,
-    // inlined). Caller: EqObj::destroy_notify, once per DockQueue entry.
-    void remove_docking_solar(GameObject* Obj);
+    // RemoveDockingSolar -- FUN_06d0c730 (.text:06d0c730, RET 4). Unlinks the
+    // first node of m_DockingSolars (+0xD4) whose object is Obj (MetaList::remove,
+    // inlined). Caller: EqObj::DestroyNotify, once per m_DockQueue entry.
+    void RemoveDockingSolar(CSrvGameObject* obj);
 
-    // add_docking_solar -- FUN_06d0c6d0 (.text:06d0c6d0, RET 4; the name is the
-    // port's). Appends Obj to DockingSolars (+0xD4, MetaList append inlined via
-    // FUN_06d11850) when its get_type_bits() (vt +0x154) has any bit of 0xfdff;
+    // AddDockingSolar -- FUN_06d0c6d0 (.text:06d0c6d0, RET 4; the name is the
+    // port's). Appends Obj to m_DockingSolars (+0xD4, MetaList append inlined via
+    // FUN_06d11850) when its GetTypeBits() (vt +0x154) has any bit of 0xfdff;
     // otherwise nothing. Caller: the EqObj dock-queue insert (.text:06ce78c4),
     // once the queue entry is linked.
-    void add_docking_solar(GameObject* Obj);
+    void AddDockingSolar(CSrvGameObject* obj);
 
     // ------------------------------------------------------------------
-    // remove_solar -- retail FUN_06d08940 (.text:06d08940, thiscall, RET 4; the
+    // RemoveSolar -- retail FUN_06d08940 (.text:06d08940, thiscall, RET 4; the
     // name is the port's). Only caller: Solar::destroy (.text:06d02d2c).
     //   .text:06d0894a .. 06d08958  Server_LookupCacheForget(&Obj->get_id())
     //                               (FUN_06d005d0)
     //   .text:06d08960 .. 06d08978  the first Solars node (+0x5c, head +0x60)
     //                               whose Data is Obj; none -> return false
     //   .text:06d0897a .. 06d089d1  MetaList::remove inlined: unlink, then the
-    //                               node to FreeList (+0x6c) when bUseHeap (+0x68),
+    //                               node to FreeList (+0x6c) when m_UseHeap (+0x68),
     //                               else its deleting destructor FUN_06d0f9a0
     //   .text:06d089d6 .. 06d089eb  GetBucket(0xfdff) (vt +0xc); non-null ->
     //                               its vtable +0xc (remove) with Obj
-    //   .text:06d089ee .. 06d08a20  Deferred (+0xe8) append(Obj) (alloc_node
+    //   .text:06d089ee .. 06d08a20  Deferred (+0xe8) append(Obj) (AllocNode
     //                               FUN_06d11850, linked after the tail)
     //   return true
-    bool remove_solar(GameObject* Obj);
+    bool RemoveSolar(CSrvGameObject* obj);
 
     // ------------------------------------------------------------------
     // The ServerEquip launch/notify entry points.
-    // create_mine -- FUN_06d08ef0 (RET 4). Caller SrvMineDropper::launch
+    // CreateMine -- FUN_06d08ef0 (RET 4). Caller SrvMineDropper::launch
     // (.text:06cedafc), one call per ProjLaunchInfo.
-    void create_mine(FServerLaunchRecord const& Rec);
-    // create_counter_measure -- FUN_06d092c0 (RET 4). Caller
+    void CreateMine(ServerLaunchRecord const& rec);
+    // CreateCounterMeasure -- FUN_06d092c0 (RET 4). Caller
     // SrvCounterMeasureDropper::launch (.text:06cedd5c).
-    void create_counter_measure(FServerLaunchRecord const& Rec);
-    // create_guided -- FUN_06d09640 (RET 4). Caller SrvGun::launch_guided
+    void CreateCounterMeasure(ServerLaunchRecord const& rec);
+    // CreateGuided -- FUN_06d09640 (RET 4). Caller SrvGun::LaunchGuided
     // (.text:06cee1ae).
-    void create_guided(FServerLaunchRecord const& Rec);
-    // create_bullet -- FUN_06d099e0 (RET 4). Caller SrvGun::launch_bullets
+    void CreateGuided(ServerLaunchRecord const& rec);
+    // CreateBullet -- FUN_06d099e0 (RET 4). Caller SrvGun::LaunchBullets
     // (.text:06cee2b6).
-    void create_bullet(FServerBulletRecord const& Rec);
-    // notify_fire_weapon -- FUN_06d0e2e0 (RET 0x10). Caller SrvGun::fire_forward
+    void CreateBullet(ServerBulletRecord const& rec);
+    // NotifyFireWeapon -- FUN_06d0e2e0 (RET 0x10). Caller SrvGun::FireForward
     // (.text:06cedfd6): the shooter's id, the one-element id vector, the aim point
     // (rotated into the lock target's frame when there is one) and the client.
-    void notify_fire_weapon(unsigned int const& ObjId, std::vector<unsigned short> const& EquipIds,
-                            Vector const& Target, int SourceClient);
+    void NotifyFireWeapon(unsigned int const& objID, std::vector<unsigned short> const& equipIDs,
+                            Vector const& target, int sourceClient);
 
     // ------------------------------------------------------------------
-    // add_cargo / remove_cargo -- retail FUN_06d0e8d0 (.text:06d0e8d0,
+    // AddCargo / RemoveCargo -- retail FUN_06d0e8d0 (.text:06d0e8d0,
     // RET 0x14) and FUN_06d0ebf0 (.text:06d0ebf0, RET 0x0C). The in-space half
     // of pub::Player::AddCargo / RemoveCargo: the docked half writes the
     // PlayerData EquipDescList directly, these two write the LIVE ship object's
     // CEquipManager and then mirror the result back into the slot.
     //
     // Their names are retail's own: the failure path FDUMPs
-    //   "StarSys::add_cargo().  Failed to get client cargo description."
+    //   "StarSys::AddCargo().  Failed to get client cargo description."
     // from E:\FL\Scratch\Source\Server\space\StarSys.cpp line 0xd8e
     // (.text:06d0eba0 .. .text:06d0ebc0).
     //
-    // ARITY CORRECTION for remove_cargo: Ghidra declares it
+    // ARITY CORRECTION for RemoveCargo: Ghidra declares it
     // `FUN_06d0ebf0(int* param_1, uint param_2)` with the `this` lost, but the
     // epilogue is `RET 0xc` (.text:06d0ed37) -- three stack arguments -- and the
     // third is read at .text:06d0ec56 as `MOV EBX,[ESP + 0x40]`, which resolves
@@ -1513,12 +1513,12 @@ public:
     // Retail reaches `this` through FUN_06d006c0's third out-parameter (the
     // object's owning container, .text:06d54f10 `LEA EDX,[ESP+0x4]`); this port
     // has no owner chain in its FLID registry, so pub::Player:: calls these
-    // through GameObject::OwnerSystem, which is the same StarSystem -- see the
+    // through GameObject::m_OwnerSystem, which is the same StarSystem -- see the
     // member's own comment in server_gameobject.h.
     // ------------------------------------------------------------------
-    unsigned short add_cargo(GameObject* Obj, unsigned int ArchId, unsigned int Count,
-                             float Health, bool bMission);
-    void remove_cargo(GameObject* Obj, unsigned short EquipId, int Count);
+    unsigned short AddCargo(CSrvGameObject* obj, unsigned int archID, unsigned int count,
+                             float health, bool mission);
+    void RemoveCargo(CSrvGameObject* obj, unsigned short equipID, int count);
 
     // ------------------------------------------------------------------
     // unload — retail FUN_06d072c0(this). The single-player "last player left,
@@ -1540,7 +1540,7 @@ public:
     //                               --size);
     //   +0x34, +0x48, +0x70, +0x84, +0x98, +0xac -- each: delete every non-null
     //                               Data, then every node through FUN_06d0f970
-    //                               (MetaList::free_node) and Head = Tail = 0;
+    //                               (MetaList::FreeNode) and Head = Tail = 0;
     //   .text:06d074f0 .. 06d0753b  +0xe8: traverse + delete Data, then
     //                               MetaList::free (FUN_06d17170);
     //   .text:06d07542  FUN_06d07570: the same two passes over +0x5c, then
@@ -1551,11 +1551,11 @@ public:
     //   .text:06d07551  FUN_06d0f2f0: the +0x24 vector emptied (_Last = _First);
     //   .text:06d07556 .. 06d0755e  PhySys::Shutdown(sysId).
     // +0xd4 is never touched, and +0xfc is not written (shutdown clears it).
-    void unload();
+    void Unload();
 
     // ------------------------------------------------------------------
-    // queue_dock -- retail FUN_06d0d370 (.text:06d0d370, thiscall, RET 0x10).
-    // push_back one FSystemDockEntry onto the dock queue at +0x14:
+    // QueueDock -- retail FUN_06d0d370 (.text:06d0d370, thiscall, RET 0x10).
+    // push_back one SystemDockEntry onto the dock queue at +0x14:
     //   .text:06d0d390 .. 06d0d3ac  a stack element with both watchers zeroed;
     //   .text:06d0d3ba              BaseWatcher::set(nullptr) on the second
     //                               one (a no-op on a zeroed watcher);
@@ -1573,49 +1573,49 @@ public:
     // pub::SpaceObj::InstantDock (.text:06cfa9da) and FUN_06ce7930
     // (.text:06ce7ba8, the dock-bay tick of an EqObj).
     // ------------------------------------------------------------------
-    void queue_dock(GameObject* Object, GameObject* Target,
-                    unsigned int const* BaseId, bool const* bLand);
+    void QueueDock(CSrvGameObject* object, CSrvGameObject* target,
+                    unsigned int const* baseID, bool const* land);
 
     // ------------------------------------------------------------------
-    // erase_docks -- retail FUN_06d0f410 (.text:06d0f410, thiscall on
-    // `this + 0x14`, RET 0xc): std::list<FSystemDockEntry>::erase(First, Last).
+    // EraseDocks -- retail FUN_06d0f410 (.text:06d0f410, thiscall on
+    // `this + 0x14`, RET 0xc): std::list<SystemDockEntry>::erase(First, Last).
     // For every node from First up to (not including) Last: unlink it
     // (.text:06d0f422 .. 06d0f435), destroy the element (FUN_06d0d4a0 at
     // .text:06d0f438), free the node (.text:06d0f43e) and --[this+0x1c]
     // (.text:06d0f443 .. 06d0f44c; unguarded). Returns Last (.text:06d0f452).
     // ------------------------------------------------------------------
-    SystemDockNode* erase_docks(SystemDockNode* First, SystemDockNode* Last);
+    SystemDockNode* EraseDocks(SystemDockNode* first, SystemDockNode* last);
 
     // ------------------------------------------------------------------
     // shutdown -- retail FUN_06d07130 (.text:06d07130, thiscall, no stack
     // arguments). When the system is loaded: clear +0xfc (.text:06d07141),
-    // fire FUN_06d43650(0x3d, &systemId) with the id read off SystemInfo's
+    // fire FUN_06d43650(0x3d, &systemId) with the id read off m_SystemInfo's
     // vtable slot 0 (.text:06d0714a .. 06d07157) and tear the system down with
     // FUN_06d072c0 (StarSystem::unload, .text:06d07161). Nothing when it is
     // not loaded. Callers: the landing block of FUN_06d0be50 (.text:06d0c38d,
     // single player only) and .text:06d1021e.
     // ------------------------------------------------------------------
-    void shutdown();
+    void Shutdown();
 
     // ---------------------------------------------------------------------------
     // Members retail does not export; the names are the port's.
     // ---------------------------------------------------------------------------
 
-    // FUN_06d0f1c0 (.text:06d0f1c0, thiscall, `RET 0x4`) -- Observer::send_group_change
+    // FUN_06d0f1c0 (.text:06d0f1c0, thiscall, `RET 0x4`) -- Observer::SendGroupChange
     // (FUN_06cf70c0) on every view in the system's player list. Callers
     // CPlayerGroup::AddMember / DelMember after they stamp a ship's group id.
-    void send_group_change(unsigned int ObjId);
+    void SendGroupChange(unsigned int objID);
 
-    // FUN_06d0b110 (.text:06d0b110, thiscall, `RET 0x4`) -- Observer::send_remote_cargo_update
+    // FUN_06d0b110 (.text:06d0b110, thiscall, `RET 0x4`) -- Observer::SendRemoteCargoUpdate
     // (FUN_06cf6730) on every view in the system's player list whose PlayerId is not
     // Obj's own CSimple::OwnerPlayer. Only caller: IServerImpl::AcceptTrade
     // (.text:06cf1eed / .text:06cf1ef9), once per trading ship.
-    void send_remote_cargo_update(GameObject* Obj);
+    void SendRemoteCargoUpdate(CSrvGameObject* obj);
 
     // FUN_06d0f190 (.text:06d0f190, `RET 0x8`, thiscall on the StarSystem) -- find
     // PlayerId's node in the system's player list (node+0x40 == View.PlayerId) and
-    // run Observer::collect_created_owners on its view. No match: nothing.
-    void collect_created_owners(unsigned int PlayerId, std::set<unsigned int>* Owners);
+    // run Observer::CollectCreatedOwners on its view. No match: nothing.
+    void CollectCreatedOwners(unsigned int playerID, std::set<unsigned int>* owners);
 
     // FUN_06d0b800 (.text:06d0b800, `RET 0x8`) -- "this object has just taken
     // damage". In src/Server/server_observer.cpp.
@@ -1625,52 +1625,52 @@ public:
     // two unrelated things:
     //   * when the damaged object IS the current ship of a valid player, it walks
     //     the DamageList and mirrors every entry into that player's own PlayerData
-    //     -- equipment through CEquipManager::FindByID + PlayerData::modify_equipment
-    //     / PlayerData::remove_equipment, collision groups through
-    //     CArchGroupManager::FindByID + PlayerData::set_collision_group_health, and the
-    //     root subobject through PlayerData::set_relative_health;
+    //     -- equipment through CEquipManager::FindByID + PlayerData::ModifyEquipment
+    //     / PlayerData::RemoveEquipment, collision groups through
+    //     CArchGroupManager::FindByID + PlayerData::SetCollisionGroupHealth, and the
+    //     root subobject through PlayerData::SetRelativeHealth;
     //   * then it tells every player in the system, via
-    //     Observer::damage_object. For a SOLAR it first builds a reduced
+    //     Observer::DamageObject. For a SOLAR it first builds a reduced
     //     DamageList holding only the entries whose Fate != None, and that reduced
     //     list is the one a player who cannot currently see the object receives.
-    void damage_object(GameObject* Obj, DamageList* Damage);
+    void DamageObject(CSrvGameObject* obj, DamageList* damage);
 
     // FUN_06ce34d0: the system's collision pass. Defined in server_iserverimpl.cpp.
-    void process_collisions();
+    void ProcessCollisions();
 
     // FUN_06ce3360: one side of a PhySys collision -> the wrapper and the sub-object it was hit
     // on. Defined in server_iserverimpl.cpp.
-    void resolve_collision_side(CObject* Part, unsigned int PartId, GameObject** OutObj,
-                                unsigned short* OutSubObjId);
+    void ResolveCollisionSide(CObject* part, unsigned int partID, CSrvGameObject** outObj,
+                                unsigned short* outSubObjID);
 
     // FUN_06d0be50: one system's update for Dt seconds. Defined in server_starsys.cpp.
-    unsigned int update(float Dt);
+    unsigned int Update(float dt);
 
     // The tail of FUN_06d0be50, after the per-player view update; not a function of its own in
     // retail. Defined in server_starsys.cpp.
-    void send_changed_affiliations();
+    void SendChangedAffiliations();
 
     // FUN_06d0be50's ship-proximity pass; not a function of its own in retail. Defined in
     // server_starsys.cpp.
-    void update_near_ships(float Step);
+    void UpdateNearShips(float step);
 };
 
 static const unsigned int STARSYSTEM_SIZE = 0x100;
 
-static_assert(sizeof(StarSystem) == 0x100, "StarSystem is retail's 0x100 bytes");
-static_assert(offsetof(StarSystem, SystemInfo) == 0x04, "StarSystem+0x04 SystemInfo");
-static_assert(offsetof(StarSystem, PlayerListHead) == 0x0C, "StarSystem+0x0C player list head");
+static_assert(sizeof(CStarSystem) == 0x100, "CStarSystem is retail's 0x100 bytes");
+static_assert(offsetof(CStarSystem, m_SystemInfo) == 0x04, "CStarSystem+0x04 SystemInfo");
+static_assert(offsetof(CStarSystem, m_PlayerListHead) == 0x0C, "CStarSystem+0x0C player list head");
 
-static_assert(offsetof(StarSystem, DockQueueHead) == 0x18, "StarSystem+0x18 dock queue head");
-static_assert(offsetof(StarSystem, Spatial) == 0x20, "StarSystem+0x20 spatial partition");
-static_assert(offsetof(StarSystem, VectorBegin) == 0x28, "StarSystem+0x28 vector _First");
-static_assert(offsetof(StarSystem, Ships) == 0x34, "StarSystem+0x34 first ObjectList");
-static_assert(offsetof(StarSystem, Solars) == 0x5C, "StarSystem+0x5C solar ObjectList");
-static_assert(offsetof(StarSystem, Deferred) == 0xE8, "StarSystem+0xE8 last ObjectList");
-static_assert(offsetof(StarSystem, bLoaded) == 0xFC, "StarSystem+0xFC loaded flag");
+static_assert(offsetof(CStarSystem, m_DockQueueHead) == 0x18, "CStarSystem+0x18 dock queue head");
+static_assert(offsetof(CStarSystem, m_Spatial) == 0x20, "CStarSystem+0x20 spatial partition");
+static_assert(offsetof(CStarSystem, m_VectorBegin) == 0x28, "CStarSystem+0x28 vector _First");
+static_assert(offsetof(CStarSystem, m_Ships) == 0x34, "CStarSystem+0x34 first CObjectList");
+static_assert(offsetof(CStarSystem, m_Solars) == 0x5C, "CStarSystem+0x5C solar CObjectList");
+static_assert(offsetof(CStarSystem, m_Deferred) == 0xE8, "CStarSystem+0xE8 last CObjectList");
+static_assert(offsetof(CStarSystem, m_Loaded) == 0xFC, "CStarSystem+0xFC loaded flag");
 
 // Backward compatibility alias for existing code
-typedef StarSystem FStarSystem;
+typedef CStarSystem CStarSystem;
 
 // SysDB::SysMap -- retail .data RVA 0xADA2C, export ordinal 460:
 //   ?SysMap@SysDB@@3V?$map@IVStarSystem@@U?$less@I@std@@V?$allocator@VStarSystem@@@3@@std@@A
@@ -1678,16 +1678,16 @@ typedef StarSystem FStarSystem;
 // Ours is the same map as an ordinary modern std::map with its default allocator,
 // so its decorated name differs from retail's on purpose.
 namespace SysDB {
-    typedef std::map<unsigned int, StarSystem> SysMapType;
-    extern SERVER_API SysMapType SysMap;
+    typedef std::map<unsigned int, CStarSystem> SysMapType;
+    extern SERVER_API SysMapType g_SysMap;
 }
 
 // SysDB lookup — equivalent of retail FUN_06d00280
-// Returns FStarSystem* for given system_id, or nullptr if not found
-FStarSystem* SysDB_LookupSystem(unsigned int system_id);
+// Returns CStarSystem* for given system_id, or nullptr if not found
+CStarSystem* SysDB_LookupSystem(unsigned int systemID);
 
 // SysDB init — equivalent of retail FUN_06d0fb40
-// Creates FStarSystem entries for all Universe systems
+// Creates CStarSystem entries for all Universe systems
 void SysDB_Initialize();
 
 // SysDB cleanup — equivalent of retail FUN_06d0fa60
@@ -1703,7 +1703,7 @@ void SysDB_Shutdown();
 // (.text:00406b70 -> FServerControl .text:00402390) fills info +0x210 from the
 // "Allow Players to Harm Other Players" checkbox, and the three readers drop
 // player-on-player damage while it is 0. Defined in src/Server/server_iserverimpl.cpp.
-extern unsigned char GbAllowPvp;
+extern unsigned char g_AllowPvp;
 
 // The one-entry cache of FUN_06d006c0 (the object lookup by id; see
 // server_gameobject.h, Server_LookupGameObject). Retail's storage, defined in
@@ -1721,17 +1721,17 @@ extern unsigned char GbAllowPvp;
 //   DAT_06d8d930 / DAT_06d8d934  hit / miss counters (.text:06d00715 /
 //                 .text:06d0072c), never read by anything else.
 struct BaseWatcher;
-extern BaseWatcher GLookupCacheObject;
-extern StarSystem* GLookupCacheSystem;
-extern unsigned int GLookupCacheHits;
-extern unsigned int GLookupCacheMisses;
+extern BaseWatcher g_LookupCacheObject;
+extern CStarSystem* g_LookupCacheSystem;
+extern unsigned int g_LookupCacheHits;
+extern unsigned int g_LookupCacheMisses;
 
 // FUN_06d005d0 (.text:06d005d0, cdecl, one argument; the name is the port's).
 // Forgets the cached object when it is the one with this id: the watcher's
 // Watchable - 8 is the wrapper, its CBase::Object under the (& 3) == 3 guard
 // gives the CSimple id (+0xb0, read with no null test on the guard's result);
-// equal -> BaseWatcher::set_pointer(0) on GLookupCacheObject and
-// GLookupCacheSystem = 0. Callers: StarSystem::remove_solar (.text:06d08958)
+// equal -> BaseWatcher::set_pointer(0) on g_LookupCacheObject and
+// g_LookupCacheSystem = 0. Callers: StarSystem::RemoveSolar (.text:06d08958)
 // and FUN_06d0d000 (StarSystem object removal).
-void Server_LookupCacheForget(unsigned int const& ObjId);
+void Server_LookupCacheForget(unsigned int const& objID);
 

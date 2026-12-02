@@ -2,7 +2,7 @@
 // user data folder and applies through per-option callbacks.
 //
 // Retail keeps them in a process-wide registry filled from static initializers. The shared
-// slots (EPerfSlot) are the values other code reads, such as the maximum submitted sounds.
+// slots (PerfSlot) are the values other code reads, such as the maximum submitted sounds.
 //
 // Retail: freelancer.exe, Client\PerfOptions.cpp.
 
@@ -21,12 +21,12 @@
 //   if (!ok) { FUN_004a9380(); ApplyChangedPerfOptions(); }
 //   SavePerfOptions("PerfOptions.ini")
 
-struct FPerfDisplaySettings
+struct PerfDisplaySettings
 {
-    int Width;      // retail display struct +0x08
-    int Height;     // +0x0c
-    int ColorBpp;   // +0x10
-    int DepthBpp;   // +0x14
+    int width;      // retail display struct +0x08
+    int height;     // +0x0c
+    int colorBpp;   // +0x10
+    int depthBpp;   // +0x14
 };
 
 // Retail option record is 0x1c bytes: vtable, name, IDS name, IDS info, value, applied,
@@ -34,46 +34,46 @@ struct FPerfDisplaySettings
 // slot 1 to the +0x18 cdecl callback, and every other option's slot 1 is that option's own
 // apply body, so one function pointer covers both. Slot 0 is a no-op for every option in
 // the PE, so the "value parsed" hook is dropped too. See docs/deviations.md, PerfOptions.
-struct FPerfOption
+struct PerfOption
 {
-    char const* Name;           // +0x04
-    int         IdsName;        // +0x08
-    int         IdsInfo;        // +0x0c
-    float       Value;          // +0x10  last parsed / assigned
-    float       Applied;        // +0x14  last applied; -1 means "never" (retail 0xbf800000)
-    void        (*Apply)(float);
+    char const* name;           // +0x04
+    int         idsName;        // +0x08
+    int         idsInfo;        // +0x0c
+    float       value;          // +0x10  last parsed / assigned
+    float       applied;        // +0x14  last applied; -1 means "never" (retail 0xbf800000)
+    void        (*apply)(float);
 };
 
 // FUN_005b36b0 / FUN_005b3770 — exact name match, as in retail (byte compare, not _stricmp).
-FPerfOption* FindPerfOption(char const* Name);
-FPerfOption* FindPerfOptionByIds(int IdsName);
+PerfOption* FindPerfOption(char const* name);
+PerfOption* FindPerfOptionByIDs(int idsName);
 
 // The indices of the shared floats GetPerfOptionSlot answers; each is written by the apply
 // function of the option it is named after.
-enum EPerfSlot
+enum PerfSlot
 {
-    kPerfSlotUseEnvironmentMaps = 0,   // LAB_005b4700
-    kPerfSlotHighDetailTextures = 1,   // LAB_005b4870
-    kPerfSlotSoundMaxDistScale = 2,    // LAB_005b6230
-    kPerfSlotSoundLevelOfDetail = 3,   // LAB_005b4bd0
-    kPerfSlotUse3dSounds = 4,          // LAB_005b6240
-    kPerfSlotDynamicCommHead = 5,      // LAB_005b6250
-    kPerfSlotDifficultyScale = 6       // LAB_005b6260
+    PERF_SLOT_USE_ENVIRONMENT_MAPS = 0,   // LAB_005b4700
+    PERF_SLOT_HIGH_DETAIL_TEXTURES = 1,   // LAB_005b4870
+    PERF_SLOT_SOUND_MAX_DIST_SCALE = 2,    // LAB_005b6230
+    PERF_SLOT_SOUND_LEVEL_OF_DETAIL = 3,   // LAB_005b4bd0
+    PERF_SLOT_USE3D_SOUNDS = 4,          // LAB_005b6240
+    PERF_SLOT_DYNAMIC_COMM_HEAD = 5,      // LAB_005b6250
+    PERF_SLOT_DIFFICULTY_SCALE = 6       // LAB_005b6260
 };
 
 // FUN_005b3510 — the seven shared floats at DAT_0067ed10 that some applies write into.
-float GetPerfOptionSlot(int Index);
+float GetPerfOptionSlot(int index);
 
 // FUN_005b40f0 — apply every option whose Value drifted from Applied.
 void ApplyChangedPerfOptions();
 
 // FUN_005b38d0 / FUN_005b3ec0. FileName is a bare name; both prepend GetUserDataPath().
-// Save takes only the name and always writes [Display] from the options object g_display
+// Save takes only the name and always writes [Display] from the options object g_Display
 // (+0x08..+0x14).
-bool LoadPerfOptions(char const* FileName, FPerfDisplaySettings* Display);
-void SavePerfOptions(char const* FileName);
+bool LoadPerfOptions(char const* fileName, PerfDisplaySettings* display);
+void SavePerfOptions(char const* fileName);
 
-// The first-run seed FUN_004a9380 is NnPreferences::SeedGraphicsDefaults (nn_preferences.h):
+// The first-run seed FUN_004a9380 is CNNPreferences::SeedGraphicsDefaults (nn_preferences.h):
 // optlist walk on a bare NN_Preferences, this probe, then FUN_004b0370's row cascade. The
 // optlist walk stores Default * 0.01 as each matching option's value (FUN_004afd80); the
 // cascade overwrites that in the same call through the Options screen's own setters (toggle
@@ -85,7 +85,7 @@ void SavePerfOptions(char const* FileName);
 float ProbeMachineGraphicsLevel();
 
 bool GetSkipMachineWarnings();
-void SetSkipMachineWarnings(bool bSkip);
+void SetSkipMachineWarnings(bool skip);
 
 // FUN_005b3860 (DAT_00615c6c) — the mixer's voice budget; 32 until a value is applied (the first
 // run applies the probe level times 100 through the graphics preset).

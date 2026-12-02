@@ -28,215 +28,215 @@ CacheString const EquipDesc::CARGO_BAY_HP_NAME = { StringAlloc("BAY", false) };
 
 // FUN_06309ae0. Field offsets are asserted below.
 EquipDesc::EquipDesc()
-    : Cached(0)
-    , Id(SUBOBJ_ID_NONE)
-    , ArchId(0)
-    , Hardpoint(CARGO_BAY_HP_NAME.Value)
-    , bEquipped(false)
-    , Health(1.0f)
-    , Count(1)
-    , bMission(false)
-    , Owner(0)
+    : m_Cached(0)
+    , m_ID(SUBOBJ_ID_NONE)
+    , m_ArchID(0)
+    , m_Hardpoint(CARGO_BAY_HP_NAME.m_Value)
+    , m_Equipped(false)
+    , m_Health(1.0f)
+    , m_Count(1)
+    , m_Mission(false)
+    , m_Owner(0)
 {
 }
 
 // FUN_06263c60
-EquipDesc::EquipDesc(EquipDesc const& Other)
+EquipDesc::EquipDesc(EquipDesc const& other)
 {
-    Cached = Other.Cached;
-    Id = Other.Id;
-    ArchId = Other.ArchId;
-    Hardpoint = Other.Hardpoint;
-    bEquipped = Other.bEquipped;
-    Health = Other.Health;
-    Count = Other.Count;
-    bMission = Other.bMission;
-    Owner = Other.Owner;
+    m_Cached = other.m_Cached;
+    m_ID = other.m_ID;
+    m_ArchID = other.m_ArchID;
+    m_Hardpoint = other.m_Hardpoint;
+    m_Equipped = other.m_Equipped;
+    m_Health = other.m_Health;
+    m_Count = other.m_Count;
+    m_Mission = other.m_Mission;
+    m_Owner = other.m_Owner;
 }
 
 // get_id FUN_06263b70, get_hardpoint FUN_06263b80, get_status FUN_06263ba0.
-unsigned short EquipDesc::get_id() const
+unsigned short EquipDesc::GetID() const
 {
-    return Id;
+    return m_ID;
 }
 
-CacheString const& EquipDesc::get_hardpoint() const
+CacheString const& EquipDesc::GetHardpoint() const
 {
     // Retail returns the field's address: a CacheString is exactly the one char const* there.
-    return *reinterpret_cast<CacheString const*>(&Hardpoint);
+    return *reinterpret_cast<CacheString const*>(&m_Hardpoint);
 }
 
-float EquipDesc::get_status() const
+float EquipDesc::GetStatus() const
 {
-    return Health;
+    return m_Health;
 }
 
-void EquipDesc::set_id(unsigned short NewId)
+void EquipDesc::SetID(unsigned short newID)
 {
-    Id = NewId;
+    m_ID = newID;
 }
 
-void EquipDesc::set_arch_id(unsigned Arch)
+void EquipDesc::SetArchID(unsigned arch)
 {
-    ArchId = Arch;
+    m_ArchID = arch;
 }
 
-void EquipDesc::set_count(int NewCount)
+void EquipDesc::SetCount(int newCount)
 {
     // FUN_0633bad0
-    Count = NewCount;
+    m_Count = newCount;
 }
 
-void EquipDesc::set_hardpoint(CacheString const& Hp)
+void EquipDesc::SetHardpoint(CacheString const& hp)
 {
-    Hardpoint = Hp.Value;
+    m_Hardpoint = hp.m_Value;
 }
 
-void EquipDesc::set_equipped(unsigned char bOn)
+void EquipDesc::SetEquipped(unsigned char on)
 {
-    bEquipped = bOn;
+    m_Equipped = on;
 }
 
-void EquipDesc::set_status(float HealthValue)
+void EquipDesc::SetStatus(float healthValue)
 {
-    Health = HealthValue;
+    m_Health = healthValue;
 }
 
 // FUN_06309b80
-void EquipDesc::make_internal()
+void EquipDesc::MakeInternal()
 {
-    Hardpoint = CARGO_BAY_HP_NAME.Value;
+    m_Hardpoint = CARGO_BAY_HP_NAME.m_Value;
 }
 
-bool EquipDesc::is_internal() const
+bool EquipDesc::IsInternal() const
 {
-    return Hardpoint == CARGO_BAY_HP_NAME.Value;
+    return m_Hardpoint == CARGO_BAY_HP_NAME.m_Value;
 }
 
-bool EquipDesc::get_temporary() const
+bool EquipDesc::GetTemporary() const
 {
-    return bMission;
+    return m_Mission;
 }
 
-unsigned EquipDesc::get_arch_id() const
+unsigned EquipDesc::GetArchID() const
 {
-    return ArchId;
+    return m_ArchID;
 }
 
-unsigned char EquipDesc::is_equipped() const
+unsigned char EquipDesc::IsEquipped() const
 {
-    return bEquipped;
+    return m_Equipped;
 }
 
-int EquipDesc::get_count() const
+int EquipDesc::GetCount() const
 {
-    return Count;
+    return m_Count;
 }
 
-void EquipDesc::set_temporary(bool bOn)
+void EquipDesc::SetTemporary(bool on)
 {
-    bMission = bOn;
+    m_Mission = on;
 }
 
-int EquipDesc::get_owner() const
+int EquipDesc::GetOwner() const
 {
-    return (int)Owner;
+    return (int)m_Owner;
 }
 
-void EquipDesc::set_owner(int NewOwner)
+void EquipDesc::SetOwner(int newOwner)
 {
-    Owner = (unsigned)NewOwner;
+    m_Owner = (unsigned)newOwner;
 }
 
-// FUN_06309b90. Only cargo-bay items with a nonzero ArchId occupy space. The product is left
+// FUN_06309b90. Only cargo-bay items with a nonzero m_ArchID occupy space. The product is left
 // in ST0 (hence double); GetEquipment's result is not tested.
-double EquipDesc::get_cargo_space_occupied() const
+double EquipDesc::GetCargoSpaceOccupied() const
 {
-    if (Hardpoint != CARGO_BAY_HP_NAME.Value || ArchId == 0)
+    if (m_Hardpoint != CARGO_BAY_HP_NAME.m_Value || m_ArchID == 0)
         return 0.0;
-    Archetype::Equipment* Arch = Archetype::GetEquipment(ArchId);
-    return (double)Count * Arch->Volume;
+    Archetype::CEquipmentArchetype* arch = Archetype::GetEquipment(m_ArchID);
+    return (double)m_Count * arch->m_Volume;
 }
 
 // FUN_06266310, ICF-folded with weighted_vector<unsigned int>'s default ctor.
 EquipDescVector::EquipDescVector()
-    : AllocPad(0)
-    , Begin(nullptr)
-    , End(nullptr)
-    , Cap(nullptr)
+    : m_AllocPad(0)
+    , m_Begin(nullptr)
+    , m_End(nullptr)
+    , m_Cap(nullptr)
 {
 }
 
 // FUN_06263cf0. Allocates exactly Other.size() elements, also when that is 0 (operator new(0)).
-EquipDescVector::EquipDescVector(EquipDescVector const& Other)
-    : AllocPad(Other.AllocPad)
-    , Begin(nullptr)
-    , End(nullptr)
-    , Cap(nullptr)
+EquipDescVector::EquipDescVector(EquipDescVector const& other)
+    : m_AllocPad(other.m_AllocPad)
+    , m_Begin(nullptr)
+    , m_End(nullptr)
+    , m_Cap(nullptr)
 {
-    int Count = (Other.Begin != nullptr) ? (int)(Other.End - Other.Begin) : 0;
-    if (Count < 0) // the VC6 allocator's own clamp
-        Count = 0;
-    Begin = (EquipDesc*)::operator new(Count * sizeof(EquipDesc));
-    EquipDesc* Dst = Begin;
-    for (EquipDesc const* Src = Other.Begin; Src != Other.End; ++Src, ++Dst)
-        new (Dst) EquipDesc(*Src);
-    End = Dst;
-    Cap = Dst;
+    int count = (other.m_Begin != nullptr) ? (int)(other.m_End - other.m_Begin) : 0;
+    if (count < 0) // the VC6 allocator's own clamp
+        count = 0;
+    m_Begin = (EquipDesc*)::operator new(count * sizeof(EquipDesc));
+    EquipDesc* dst = m_Begin;
+    for (EquipDesc const* src = other.m_Begin; src != other.m_End; ++src, ++dst)
+        new (dst) EquipDesc(*src);
+    m_End = dst;
+    m_Cap = dst;
 }
 
 // FUN_06269110. EquipDesc is trivially destructible; retail runs no element destructor.
 EquipDescVector::~EquipDescVector()
 {
-    ::operator delete(Begin);
-    Begin = nullptr;
-    End = nullptr;
-    Cap = nullptr;
+    ::operator delete(m_Begin);
+    m_Begin = nullptr;
+    m_End = nullptr;
+    m_Cap = nullptr;
 }
 
-// FUN_06263d90, the VC6 vector assignment (unsigned size compares). AllocPad is never touched.
+// FUN_06263d90, the VC6 vector assignment (unsigned size compares). m_AllocPad is never touched.
 // Shrinking or equal assigns in place; within capacity assigns then copy-constructs the rest
 // after End (FUN_0626c1e0); otherwise reallocates to exactly Other.size().
-EquipDescVector& EquipDescVector::operator=(EquipDescVector const& Other)
+EquipDescVector& EquipDescVector::operator=(EquipDescVector const& other)
 {
-    if (this == &Other)
+    if (this == &other)
         return *this;
 
-    unsigned OtherCount = (Other.Begin != nullptr) ? (unsigned)(Other.End - Other.Begin) : 0;
-    unsigned OwnCount = (Begin != nullptr) ? (unsigned)(End - Begin) : 0;
-    if (OtherCount <= OwnCount)
+    unsigned otherCount = (other.m_Begin != nullptr) ? (unsigned)(other.m_End - other.m_Begin) : 0;
+    unsigned ownCount = (m_Begin != nullptr) ? (unsigned)(m_End - m_Begin) : 0;
+    if (otherCount <= ownCount)
     {
-        EquipDesc* Dst = Begin;
-        for (EquipDesc const* Src = Other.Begin; Src != Other.End; ++Src, ++Dst)
-            *Dst = *Src;
-        End = Begin + ((Other.Begin != nullptr) ? (Other.End - Other.Begin) : 0);
+        EquipDesc* dst = m_Begin;
+        for (EquipDesc const* src = other.m_Begin; src != other.m_End; ++src, ++dst)
+            *dst = *src;
+        m_End = m_Begin + ((other.m_Begin != nullptr) ? (other.m_End - other.m_Begin) : 0);
         return *this;
     }
 
-    unsigned OwnCapacity = (Begin != nullptr) ? (unsigned)(Cap - Begin) : 0;
-    if (OtherCount <= OwnCapacity)
+    unsigned ownCapacity = (m_Begin != nullptr) ? (unsigned)(m_Cap - m_Begin) : 0;
+    if (otherCount <= ownCapacity)
     {
-        EquipDesc const* Mid = Other.Begin + ((Begin != nullptr) ? (End - Begin) : 0);
-        EquipDesc* Dst = Begin;
-        for (EquipDesc const* Src = Other.Begin; Src != Mid; ++Src, ++Dst)
-            *Dst = *Src;
-        Dst = End;
-        for (EquipDesc const* Src = Mid; Src != Other.End; ++Src, ++Dst)
-            new (Dst) EquipDesc(*Src);
-        End = Begin + ((Other.Begin != nullptr) ? (Other.End - Other.Begin) : 0);
+        EquipDesc const* mid = other.m_Begin + ((m_Begin != nullptr) ? (m_End - m_Begin) : 0);
+        EquipDesc* dst = m_Begin;
+        for (EquipDesc const* src = other.m_Begin; src != mid; ++src, ++dst)
+            *dst = *src;
+        dst = m_End;
+        for (EquipDesc const* src = mid; src != other.m_End; ++src, ++dst)
+            new (dst) EquipDesc(*src);
+        m_End = m_Begin + ((other.m_Begin != nullptr) ? (other.m_End - other.m_Begin) : 0);
         return *this;
     }
 
-    ::operator delete(Begin);
-    int NewCount = (Other.Begin != nullptr) ? (int)(Other.End - Other.Begin) : 0;
-    if (NewCount < 0) // the VC6 allocator's own clamp
-        NewCount = 0;
-    Begin = (EquipDesc*)::operator new(NewCount * sizeof(EquipDesc));
-    EquipDesc* Dst = Begin;
-    for (EquipDesc const* Src = Other.Begin; Src != Other.End; ++Src, ++Dst)
-        new (Dst) EquipDesc(*Src);
-    Cap = Dst;
-    End = Dst;
+    ::operator delete(m_Begin);
+    int newCount = (other.m_Begin != nullptr) ? (int)(other.m_End - other.m_Begin) : 0;
+    if (newCount < 0) // the VC6 allocator's own clamp
+        newCount = 0;
+    m_Begin = (EquipDesc*)::operator new(newCount * sizeof(EquipDesc));
+    EquipDesc* dst = m_Begin;
+    for (EquipDesc const* src = other.m_Begin; src != other.m_End; ++src, ++dst)
+        new (dst) EquipDesc(*src);
+    m_Cap = dst;
+    m_End = dst;
     return *this;
 }
 
@@ -245,146 +245,146 @@ namespace
     // Growth helper for append / ctor-from-list / add_equipment_item. Retail roughly doubles
     // the capacity; the helper grows to exactly the size needed. No capacity() accessor
     // exists, so the capacity is not observable.
-    void EnsureEquipCapacity(EquipDescVector& Vec, unsigned ExtraCount)
+    void EnsureEquipCapacity(EquipDescVector& vec, unsigned extraCount)
     {
-        const unsigned OldCount = (unsigned)(Vec.End - Vec.Begin);
-        const unsigned OldCap = (unsigned)(Vec.Cap - Vec.Begin);
-        const unsigned NewCount = OldCount + ExtraCount;
-        if (OldCap >= NewCount)
+        const unsigned oldCount = (unsigned)(vec.m_End - vec.m_Begin);
+        const unsigned oldCap = (unsigned)(vec.m_Cap - vec.m_Begin);
+        const unsigned newCount = oldCount + extraCount;
+        if (oldCap >= newCount)
             return;
 
-        EquipDesc* NewBuf = (EquipDesc*)::operator new(NewCount * sizeof(EquipDesc));
-        for (unsigned Index = 0; Index < OldCount; ++Index)
-            new (&NewBuf[Index]) EquipDesc(Vec.Begin[Index]);
-        ::operator delete(Vec.Begin);
-        Vec.Begin = NewBuf;
-        Vec.End = NewBuf + OldCount;
-        Vec.Cap = NewBuf + NewCount;
+        EquipDesc* newBuf = (EquipDesc*)::operator new(newCount * sizeof(EquipDesc));
+        for (unsigned index = 0; index < oldCount; ++index)
+            new (&newBuf[index]) EquipDesc(vec.m_Begin[index]);
+        ::operator delete(vec.m_Begin);
+        vec.m_Begin = newBuf;
+        vec.m_End = newBuf + oldCount;
+        vec.m_Cap = newBuf + newCount;
     }
 
-    void EquipVectorPushBack(EquipDescVector& Vec, EquipDesc const& Item)
+    void EquipVectorPushBack(EquipDescVector& vec, EquipDesc const& item)
     {
-        EnsureEquipCapacity(Vec, 1);
-        new (Vec.End) EquipDesc(Item);
-        ++Vec.End;
+        EnsureEquipCapacity(vec, 1);
+        new (vec.m_End) EquipDesc(item);
+        ++vec.m_End;
     }
 }
 
 // FUN_06309e40
-EquipDescVector::EquipDescVector(EquipDescList const& Other)
-    : AllocPad(0)
-    , Begin(nullptr)
-    , End(nullptr)
-    , Cap(nullptr)
+EquipDescVector::EquipDescVector(EquipDescList const& other)
+    : m_AllocPad(0)
+    , m_Begin(nullptr)
+    , m_End(nullptr)
+    , m_Cap(nullptr)
 {
-    const unsigned Count = (unsigned)Other.Items.size();
-    if (Count == 0)
+    const unsigned count = (unsigned)other.m_Items.size();
+    if (count == 0)
         return;
 
-    Begin = (EquipDesc*)::operator new(Count * sizeof(EquipDesc));
-    unsigned Index = 0;
-    for (std::list<EquipDesc>::const_iterator It = Other.Items.begin(); It != Other.Items.end();
-         ++It, ++Index)
-        new (&Begin[Index]) EquipDesc(*It);
-    End = Begin + Count;
-    Cap = Begin + Count;
+    m_Begin = (EquipDesc*)::operator new(count * sizeof(EquipDesc));
+    unsigned index = 0;
+    for (std::list<EquipDesc>::const_iterator it = other.m_Items.begin(); it != other.m_Items.end();
+         ++it, ++index)
+        new (&m_Begin[index]) EquipDesc(*it);
+    m_End = m_Begin + count;
+    m_Cap = m_Begin + count;
 }
 
 // FUN_06309be0
-void EquipDescVector::append(EquipDescVector const& Other)
+void EquipDescVector::Append(EquipDescVector const& other)
 {
-    const unsigned AddCount = (unsigned)(Other.End - Other.Begin);
-    if (AddCount == 0)
+    const unsigned addCount = (unsigned)(other.m_End - other.m_Begin);
+    if (addCount == 0)
         return;
 
-    EnsureEquipCapacity(*this, AddCount);
-    for (unsigned Index = 0; Index < AddCount; ++Index)
-        new (End + Index) EquipDesc(Other.Begin[Index]);
-    End += AddCount;
+    EnsureEquipCapacity(*this, addCount);
+    for (unsigned index = 0; index < addCount; ++index)
+        new (m_End + index) EquipDesc(other.m_Begin[index]);
+    m_End += addCount;
 }
 
 // FUN_0630a0b0
-int EquipDescVector::add_equipment_item(EquipDesc const& Desc, bool bCombinable)
+int EquipDescVector::AddEquipmentItem(EquipDesc const& desc, bool combinable)
 {
-    if (bCombinable)
+    if (combinable)
     {
         // Retail (0630a109..0630a122) restarts the scan at Begin when the first entry with the
         // archetype differs in mission flag, owner or hardpoint (DACOM stricmp), finds it again
         // and never ends; the port goes on to the next entry with the archetype and appends when
         // none matches all three. "Not below 1.0" includes NaN.
-        for (EquipDesc* It = Begin; It != End; ++It)
+        for (EquipDesc* it = m_Begin; it != m_End; ++it)
         {
-            if (It->ArchId != Desc.ArchId)
+            if (it->m_ArchID != desc.m_ArchID)
                 continue;
-            EquipDesc* const Match = It;
-            if (Match->bMission != Desc.bMission || Match->Owner != Desc.Owner ||
-                CallDacomStricmp(Match->Hardpoint, Desc.Hardpoint) != 0)
+            EquipDesc* const match = it;
+            if (match->m_Mission != desc.m_Mission || match->m_Owner != desc.m_Owner ||
+                CallDacomStricmp(match->m_Hardpoint, desc.m_Hardpoint) != 0)
                 continue;
 
-            if (!(Match->Health < 1.0f))
+            if (!(match->m_Health < 1.0f))
             {
                 // Full-health stack takes the incoming health (overwritten, not summed).
-                Match->Count += Desc.Count;
-                Match->Health = Desc.Health;
+                match->m_Count += desc.m_Count;
+                match->m_Health = desc.m_Health;
             }
-            else if (!(Desc.Health < 1.0f))
+            else if (!(desc.m_Health < 1.0f))
             {
-                Match->Count += Desc.Count;
+                match->m_Count += desc.m_Count;
             }
             else
             {
                 // The sum stays on the x87 stack (exact in a double).
-                double const NewHealth = (double)Match->Health + Desc.Health;
-                const int NewCount = Desc.Count + Match->Count;
-                if (!(NewHealth < 1.0))
+                double const newHealth = (double)match->m_Health + desc.m_Health;
+                const int newCount = desc.m_Count + match->m_Count;
+                if (!(newHealth < 1.0))
                 {
-                    Match->Count = NewCount;
-                    Match->Health = (float)(NewHealth - 1.0);
+                    match->m_Count = newCount;
+                    match->m_Health = (float)(newHealth - 1.0);
                 }
                 else
                 {
-                    Match->Health = (float)NewHealth;
-                    Match->Count = NewCount - 1;
+                    match->m_Health = (float)newHealth;
+                    match->m_Count = newCount - 1;
                 }
             }
             return 1;
         }
     }
 
-    EquipVectorPushBack(*this, Desc);
+    EquipVectorPushBack(*this, desc);
     return 0;
 }
 
 // FUN_0630a350
-EquipDesc* EquipDescVector::traverse_equipment_type(unsigned Type, EquipDesc const* Prev)
+EquipDesc* EquipDescVector::TraverseEquipmentType(unsigned type, EquipDesc const* prev)
 {
-    for (EquipDesc* It = Begin; It != End; ++It)
+    for (EquipDesc* it = m_Begin; it != m_End; ++it)
     {
-        if (It->ArchId != Type)
+        if (it->m_ArchID != type)
             continue;
 
-        if (Prev == nullptr)
-            return It;
-        if (Prev == It)
-            Prev = nullptr;
+        if (prev == nullptr)
+            return it;
+        if (prev == it)
+            prev = nullptr;
     }
     return nullptr;
 }
 
-static_assert(offsetof(EquipDesc, Id) == 2, "EquipDesc+2 id");
-static_assert(offsetof(EquipDesc, ArchId) == 4, "EquipDesc+4 arch");
-static_assert(offsetof(EquipDesc, Hardpoint) == 8, "EquipDesc+8 hp");
-static_assert(offsetof(EquipDesc, bEquipped) == 0x0C, "EquipDesc+0xC equipped");
-static_assert(offsetof(EquipDesc, Health) == 0x10, "EquipDesc+0x10 health");
-static_assert(offsetof(EquipDesc, Count) == 0x14, "EquipDesc+0x14 count");
-static_assert(offsetof(EquipDesc, bMission) == 0x18, "EquipDesc+0x18 mission");
-static_assert(offsetof(EquipDesc, Owner) == 0x1C, "EquipDesc+0x1C owner");
+static_assert(offsetof(EquipDesc, m_ID) == 2, "EquipDesc+2 id");
+static_assert(offsetof(EquipDesc, m_ArchID) == 4, "EquipDesc+4 arch");
+static_assert(offsetof(EquipDesc, m_Hardpoint) == 8, "EquipDesc+8 hp");
+static_assert(offsetof(EquipDesc, m_Equipped) == 0x0C, "EquipDesc+0xC equipped");
+static_assert(offsetof(EquipDesc, m_Health) == 0x10, "EquipDesc+0x10 health");
+static_assert(offsetof(EquipDesc, m_Count) == 0x14, "EquipDesc+0x14 count");
+static_assert(offsetof(EquipDesc, m_Mission) == 0x18, "EquipDesc+0x18 mission");
+static_assert(offsetof(EquipDesc, m_Owner) == 0x1C, "EquipDesc+0x1C owner");
 
 // ---------------------------------------------------------------------------
 // EquipDescList. freelancer.exe holds one static instance (DAT_00672960).
 // ---------------------------------------------------------------------------
 EquipDescList::EquipDescList()
-    : Items()
+    : m_Items()
 {
 }
 
@@ -394,96 +394,96 @@ EquipDescList::~EquipDescList()
 
 // FUN_0630a4d0. Returns 0/1 and never assigns an Id; same health-aware merge as
 // EquipDescVector::add_equipment_item.
-int EquipDescList::add_equipment_item(EquipDesc const& Desc, bool bCombinable)
+int EquipDescList::AddEquipmentItem(EquipDesc const& desc, bool combinable)
 {
-    if (bCombinable)
+    if (combinable)
     {
         // Retail (0630a4e6) restarts the scan at begin() when the first entry with the
         // archetype differs in mission flag, owner or hardpoint (DACOM stricmp), finds it
         // again and never ends; the port goes on to the next entry with the archetype and
         // appends when none matches all three.
-        for (std::list<EquipDesc>::iterator It = Items.begin(); It != Items.end(); ++It)
+        for (std::list<EquipDesc>::iterator it = m_Items.begin(); it != m_Items.end(); ++it)
         {
-            if (It->ArchId != Desc.ArchId)
+            if (it->m_ArchID != desc.m_ArchID)
                 continue;
-            EquipDesc* const Match = &*It;
-            if (Match->bMission != Desc.bMission || Match->Owner != Desc.Owner ||
-                CallDacomStricmp(Match->Hardpoint, Desc.Hardpoint) != 0)
+            EquipDesc* const match = &*it;
+            if (match->m_Mission != desc.m_Mission || match->m_Owner != desc.m_Owner ||
+                CallDacomStricmp(match->m_Hardpoint, desc.m_Hardpoint) != 0)
                 continue;
 
-            if (!(Match->Health < 1.0f))
+            if (!(match->m_Health < 1.0f))
             {
-                Match->Count += Desc.Count;
-                Match->Health = Desc.Health;
+                match->m_Count += desc.m_Count;
+                match->m_Health = desc.m_Health;
             }
-            else if (!(Desc.Health < 1.0f))
+            else if (!(desc.m_Health < 1.0f))
             {
-                Match->Count += Desc.Count;
+                match->m_Count += desc.m_Count;
             }
             else
             {
-                double const NewHealth = (double)Desc.Health + Match->Health;
-                const int NewCount = Desc.Count + Match->Count;
-                if (!(NewHealth < 1.0))
+                double const newHealth = (double)desc.m_Health + match->m_Health;
+                const int newCount = desc.m_Count + match->m_Count;
+                if (!(newHealth < 1.0))
                 {
-                    Match->Count = NewCount;
-                    Match->Health = (float)(NewHealth - 1.0);
+                    match->m_Count = newCount;
+                    match->m_Health = (float)(newHealth - 1.0);
                 }
                 else
                 {
-                    Match->Health = (float)NewHealth;
-                    Match->Count = NewCount - 1;
+                    match->m_Health = (float)newHealth;
+                    match->m_Count = newCount - 1;
                 }
             }
             return 1;
         }
     }
 
-    Items.push_back(Desc);
+    m_Items.push_back(desc);
     return 0;
 }
 
 // FUN_0630a460
-void EquipDescList::append(EquipDescList const& Other)
+void EquipDescList::Append(EquipDescList const& other)
 {
-    for (std::list<EquipDesc>::const_iterator It = Other.Items.begin(); It != Other.Items.end(); ++It)
-        Items.push_back(*It);
+    for (std::list<EquipDesc>::const_iterator it = other.m_Items.begin(); it != other.m_Items.end(); ++it)
+        m_Items.push_back(*it);
 }
 
 // FUN_0630a380
-EquipDescList::EquipDescList(EquipDescVector const& Other)
-    : Items()
+EquipDescList::EquipDescList(EquipDescVector const& other)
+    : m_Items()
 {
-    const unsigned Count = (Other.Begin != nullptr)
-        ? (unsigned)(Other.End - Other.Begin)
+    const unsigned count = (other.m_Begin != nullptr)
+        ? (unsigned)(other.m_End - other.m_Begin)
         : 0;
-    for (unsigned Index = 0; Index < Count; ++Index)
-        Items.push_back(Other.Begin[Index]);
+    for (unsigned index = 0; index < count; ++index)
+        m_Items.push_back(other.m_Begin[index]);
 }
 
 // FUN_0630a660. CountToRemove -1 removes the whole stack; a partial removal resets Health to
 // 1.0. Returns -1 if Id is not found, 0 if the item was erased, 1 if some Count is left.
-int EquipDescList::remove_equipment_item(unsigned short Id, int CountToRemove)
+int EquipDescList::RemoveEquipmentItem(unsigned short id, int countToRemove)
 {
-    for (std::list<EquipDesc>::iterator It = Items.begin(); It != Items.end(); ++It)
+    for (std::list<EquipDesc>::iterator it = m_Items.begin(); it != m_Items.end(); ++it)
     {
-        EquipDesc& Item = *It;
-        if (Item.Id != Id)
+        EquipDesc& item = *it;
+        if (item.m_ID != id)
             continue;
 
-        if (CountToRemove == -1)
+        if (countToRemove == -1)
         {
-            Item.Count = 0;
+            item.m_Count = 0;
         }
         else
         {
-            Item.Count -= CountToRemove;
-            Item.Health = 1.0f;
+            item.m_Count -= countToRemove;
+            item.m_Health = 1.0f;
         }
 
-        if (Item.Count == 0)
+        if (item.m_Count == 0)
         {
-            Items.erase(It);
+            m_Items.erase(it);
             return 0;
         }
         return 1;
@@ -491,101 +491,101 @@ int EquipDescList::remove_equipment_item(unsigned short Id, int CountToRemove)
     return -1;
 }
 
-EquipDesc* EquipDescList::find_equipment_item(unsigned short Id)
+EquipDesc* EquipDescList::FindEquipmentItem(unsigned short id)
 {
-    for (std::list<EquipDesc>::iterator It = Items.begin(); It != Items.end(); ++It)
+    for (std::list<EquipDesc>::iterator it = m_Items.begin(); it != m_Items.end(); ++it)
     {
-        if (It->Id == Id)
-            return &*It;
+        if (it->m_ID == id)
+            return &*it;
     }
     return nullptr;
 }
 
-EquipDesc const* EquipDescList::find_equipment_item(unsigned short Id) const
+EquipDesc const* EquipDescList::FindEquipmentItem(unsigned short id) const
 {
-    return const_cast<EquipDescList*>(this)->find_equipment_item(Id);
+    return const_cast<EquipDescList*>(this)->FindEquipmentItem(id);
 }
 
 // FUN_0630a6e0. Matches by Hardpoint pointer identity.
-EquipDesc* EquipDescList::find_equipment_item(CacheString const& Hp)
+EquipDesc* EquipDescList::FindEquipmentItem(CacheString const& hp)
 {
-    for (std::list<EquipDesc>::iterator It = Items.begin(); It != Items.end(); ++It)
+    for (std::list<EquipDesc>::iterator it = m_Items.begin(); it != m_Items.end(); ++it)
     {
-        if (It->Hardpoint == Hp.Value)
-            return &*It;
+        if (it->m_Hardpoint == hp.m_Value)
+            return &*it;
     }
     return nullptr;
 }
 
-EquipDesc const* EquipDescList::find_equipment_item(CacheString const& Hp) const
+EquipDesc const* EquipDescList::FindEquipmentItem(CacheString const& hp) const
 {
-    return const_cast<EquipDescList*>(this)->find_equipment_item(Hp);
+    return const_cast<EquipDescList*>(this)->FindEquipmentItem(hp);
 }
 
 // FUN_0630a710 / FUN_0630a750. First match, or the next one after Prev.
-EquipDesc* EquipDescList::traverse_equipment_type(unsigned Type, EquipDesc const* Prev)
+EquipDesc* EquipDescList::TraverseEquipmentType(unsigned type, EquipDesc const* prev)
 {
-    for (std::list<EquipDesc>::iterator Node = Items.begin(); Node != Items.end(); ++Node)
+    for (std::list<EquipDesc>::iterator node = m_Items.begin(); node != m_Items.end(); ++node)
     {
-        EquipDesc* It = &*Node;
-        if (It->ArchId != Type)
+        EquipDesc* it = &*node;
+        if (it->m_ArchID != type)
             continue;
 
-        if (Prev == nullptr)
-            return It;
-        if (Prev == It)
-            Prev = nullptr;
+        if (prev == nullptr)
+            return it;
+        if (prev == it)
+            prev = nullptr;
     }
     return nullptr;
 }
 
-EquipDesc const* EquipDescList::traverse_equipment_type(unsigned Type, EquipDesc const* Prev) const
+EquipDesc const* EquipDescList::TraverseEquipmentType(unsigned type, EquipDesc const* prev) const
 {
-    return const_cast<EquipDescList*>(this)->traverse_equipment_type(Type, Prev);
+    return const_cast<EquipDescList*>(this)->TraverseEquipmentType(type, prev);
 }
 
 // FUN_0630a790. Retail restarts the list scan on each rejected candidate; both branches here
 // scan directly, with the same result (first eligible match, or the global best).
-EquipDesc const* EquipDescList::find_matching_cargo(unsigned Type, int NeedCount, float TargetHealth) const
+EquipDesc const* EquipDescList::FindMatchingCargo(unsigned type, int needCount, float targetHealth) const
 {
-    if (arch_is_combinable(Type))
+    if (ArchIsCombinable(type))
     {
-        for (std::list<EquipDesc>::const_iterator It = Items.begin(); It != Items.end(); ++It)
+        for (std::list<EquipDesc>::const_iterator it = m_Items.begin(); it != m_Items.end(); ++it)
         {
-            EquipDesc const& Item = *It;
-            if (Item.ArchId == Type && !Item.bMission && Item.Count >= NeedCount)
-                return &Item;
+            EquipDesc const& item = *it;
+            if (item.m_ArchID == type && !item.m_Mission && item.m_Count >= needCount)
+                return &item;
         }
         return nullptr;
     }
 
-    EquipDesc const* Best = nullptr;
-    float BestDiff = 2.0f; // bit pattern 0x40000000 (Ghidra shows it as (float)param_2)
-    for (std::list<EquipDesc>::const_iterator It = Items.begin(); It != Items.end(); ++It)
+    EquipDesc const* best = nullptr;
+    float bestDiff = 2.0f; // bit pattern 0x40000000 (Ghidra shows it as (float)param_2)
+    for (std::list<EquipDesc>::const_iterator it = m_Items.begin(); it != m_Items.end(); ++it)
     {
-        EquipDesc const& Item = *It;
-        if (Item.ArchId != Type || Item.bMission || Item.bEquipped)
+        EquipDesc const& item = *it;
+        if (item.m_ArchID != type || item.m_Mission || item.m_Equipped)
             continue;
 
         // The difference stays unrounded on the x87 stack; unordered keeps the old best and
         // only the winner is rounded to float.
-        double const Diff = (double)TargetHealth - Item.Health;
-        if (Diff < BestDiff)
+        double const diff = (double)targetHealth - item.m_Health;
+        if (diff < bestDiff)
         {
-            BestDiff = (float)Diff;
-            Best = &Item;
+            bestDiff = (float)diff;
+            best = &item;
         }
     }
-    return Best;
+    return best;
 }
 
 // FUN_0630a8e0. Each unrounded per-item product is added to the float total, rounded each step.
-float EquipDescList::get_cargo_space_occupied() const
+float EquipDescList::GetCargoSpaceOccupied() const
 {
-    float Total = 0.0f;
-    for (std::list<EquipDesc>::const_iterator It = Items.begin(); It != Items.end(); ++It)
-        Total = (float)(It->get_cargo_space_occupied() + Total);
-    return Total;
+    float total = 0.0f;
+    for (std::list<EquipDesc>::const_iterator it = m_Items.begin(); it != m_Items.end(); ++it)
+        total = (float)(it->GetCargoSpaceOccupied() + total);
+    return total;
 }
 
 // ===========================================================================
@@ -599,4 +599,4 @@ template class COMMON_API std::vector<EquipDesc>;
 // weighted_vector<unsigned int>: retail exports nine members (ctors 06266310 / 06261100 /
 // 06266330, dtor 06269110, operator= 062665c0 / 06266490, GetSumOfWeights 062666e0, Pick
 // const/non-const 06266700).
-template class COMMON_API weighted_vector<unsigned int>;
+template class COMMON_API WeightedVector<unsigned int>;

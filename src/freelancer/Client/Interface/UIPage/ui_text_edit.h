@@ -13,15 +13,15 @@
 
 #include "Interface/rich_text_win.h"
 
-class UiTextEdit : public RichTextEditWin
+class CUITextEdit : public CRichTextEditWin
 {
 public:
-    UiTextEdit();
-    ~UiTextEdit() override;
+    CUITextEdit();
+    ~CUITextEdit() override;
 
-    // slot 9 (+0x24) -- FUN_0059a410 (RET 8); Data is an FUiPayloadText*.
-    bool Create(Win3D* NewParent, void* Data) override;
+    // slot 9 (+0x24) -- FUN_0059a410 (RET 8); Data is an UIPayloadText*.
+    bool Create(CWin3D* newParent, void* data) override;
 
-    float LocalWidth;      // +0x530 -- payload +0x00 (also +0x330)
-    float LocalHeight;     // +0x534 -- payload +0x04 (also +0x334)
+    float m_LocalWidth;      // +0x530 -- payload +0x00 (also +0x330)
+    float m_LocalHeight;     // +0x534 -- payload +0x04 (also +0x334)
 };

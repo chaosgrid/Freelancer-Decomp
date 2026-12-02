@@ -25,25 +25,25 @@ using namespace CmnCequip;
 namespace
 {
     // FUN_0628f700 (VC6 vector _Insert_n); every call site inserts one element at the end.
-    void AppendPartMapEntry(CObject* Owner, unsigned PartId, long InstanceId, bool bShieldPart)
+    void AppendPartMapEntry(CObject* owner, unsigned partID, long instanceID, bool shieldPart)
     {
-        FPartMapEntry Entry;
-        Entry.PartId = PartId;
-        Entry.EngineInstanceId = InstanceId;
-        Entry.bShieldPart = bShieldPart ? 1 : 0;
-        Owner->PartMap.push_back(Entry);
+        PartMapEntry entry;
+        entry.partID = partID;
+        entry.engineInstanceID = instanceID;
+        entry.shieldPart = shieldPart ? 1 : 0;
+        owner->m_PartMap.push_back(entry);
     }
 
     // Inlined in EnableCollisions(false): the first entry for InstanceId is erased and its
     // shield byte handed back; false when there is none. No null check on Owner.
-    bool RemovePartMapEntryByInstance(CObject* Owner, long InstanceId, unsigned char& OutFlag)
+    bool RemovePartMapEntryByInstance(CObject* owner, long instanceID, unsigned char& outFlag)
     {
-        for (std::vector<FPartMapEntry>::iterator It = Owner->PartMap.begin(); It != Owner->PartMap.end(); ++It)
+        for (std::vector<PartMapEntry>::iterator it = owner->m_PartMap.begin(); it != owner->m_PartMap.end(); ++it)
         {
-            if (It->EngineInstanceId == InstanceId)
+            if (it->engineInstanceID == instanceID)
             {
-                OutFlag = It->bShieldPart;
-                Owner->PartMap.erase(It);
+                outFlag = it->shieldPart;
+                owner->m_PartMap.erase(it);
                 return true;
             }
         }
@@ -53,13 +53,13 @@ namespace
 
     // Inlined twice in FUN_062940c0. Retail quirk: the range is wrapped against 360 (degrees,
     // DAT_0639c9d8) in steps of 2pi (DAT_0639c9e0). Kept on the x87 stack, so double here.
-    double WrapLimitRange(double Range)
+    double WrapLimitRange(double range)
     {
-        while (Range < 0.0)
-            Range += 6.2831854820251465;
-        while (Range >= 360.0)
-            Range -= 6.2831854820251465;
-        return Range;
+        while (range < 0.0)
+            range += 6.2831854820251465;
+        while (range >= 360.0)
+            range -= 6.2831854820251465;
+        return range;
     }
 
     // FUN_062940c0 (cdecl). Connects ChildInst's ChildHp to
@@ -68,100 +68,100 @@ namespace
     // that frame) through IEngine::CreateJoint; otherwise IHardpoint::ConnectHardpoints. Returns
     // the child's IEngine::GetInstanceRelative block, or null when either archetype or
     // hardpoint lookup fails. Both archetype handles are released, also when they are -1.
-    FEngineJointBlock* ConnectAttachedHardpoints(long ParentInst, char const* ParentHp, long ChildInst,
-                                                 char const* ChildHp)
+    EngineJointBlock* ConnectAttachedHardpoints(long parentInst, char const* parentHP, long childInst,
+                                                 char const* childHP)
     {
-        FEngineJointBlock* Result = nullptr;
-        ArchetypeIndex ParentHandle = DALib::g_Engine->GetInstanceArchetype(ParentInst);
-        if (ParentHandle != InvalidArchetypeIndex)
+        EngineJointBlock* result = nullptr;
+        ArchetypeIndex parentHandle = DALib::g_Engine->GetInstanceArchetype(parentInst);
+        if (parentHandle != INVALID_ARCHETYPE_INDEX)
         {
-            FHardpointKey ParentKey;
-            ParentKey.Name = ParentHp;
-            ParentKey.Crc = DACOM_CRC::GetCRC32(ParentHp);
-            FHardpointData ParentData;
+            HardpointKey parentKey;
+            parentKey.name = parentHP;
+            parentKey.crc = DACOM_CRC::GetCRC32(parentHP);
+            HardpointData parentData;
             // Retail tests only AL.
-            if ((unsigned char)DALib::g_Hardpoint->GetHardpoint(ParentHandle, &ParentKey, &ParentData) != 0)
+            if ((unsigned char)DALib::g_Hardpoint->GetHardpoint(parentHandle, &parentKey, &parentData) != 0)
             {
-                ArchetypeIndex ChildHandle = DALib::g_Engine->GetInstanceArchetype(ChildInst);
-                if (ChildHandle != InvalidArchetypeIndex)
+                ArchetypeIndex childHandle = DALib::g_Engine->GetInstanceArchetype(childInst);
+                if (childHandle != INVALID_ARCHETYPE_INDEX)
                 {
-                    FHardpointKey ChildKey;
-                    ChildKey.Name = ChildHp;
-                    ChildKey.Crc = DACOM_CRC::GetCRC32(ChildHp);
-                    FHardpointData ChildData;
-                    if ((unsigned char)DALib::g_Hardpoint->GetHardpoint(ChildHandle, &ChildKey, &ChildData) != 0)
+                    HardpointKey childKey;
+                    childKey.name = childHP;
+                    childKey.crc = DACOM_CRC::GetCRC32(childHP);
+                    HardpointData childData;
+                    if ((unsigned char)DALib::g_Hardpoint->GetHardpoint(childHandle, &childKey, &childData) != 0)
                     {
-                        if (ChildData.Type == kJointTypeRev && ParentData.Type == kJointTypeRev)
+                        if (childData.type == JOINT_TYPE_REV && parentData.type == JOINT_TYPE_REV)
                         {
-                            FEngineJointBlock Joint;
-                            Joint.Type = kJointTypeRev;
-                            Joint.Min2 = 0;  // retail: unwritten stack (see FEngineJointBlock)
-                            Joint.Max2 = 0;
-                            Joint.ParentPos = ParentData.Position;
-                            Joint.ChildPos = ChildData.Position;
-                            I3DMathEngine* Math = Acquire3DMathEngine();  // DAT_063fc114
-                            Matrix Combined;
-                            Math->MulMatrix(Combined, ParentData.Orient, ChildData.Orient);
-                            Joint.Orient = Combined;
-                            Vector Axis;
-                            Math->TransformMatrix(Axis, Joint.Orient, ChildData.Axis);
-                            Joint.Axis = Axis;
+                            EngineJointBlock joint;
+                            joint.type = JOINT_TYPE_REV;
+                            joint.min2 = 0;  // retail: unwritten stack (see EngineJointBlock)
+                            joint.max2 = 0;
+                            joint.parentPos = parentData.position;
+                            joint.childPos = childData.position;
+                            CI3DMathEngine* math = Acquire3DMathEngine();  // DAT_063fc114
+                            Matrix combined;
+                            math->MulMatrix(combined, parentData.orient, childData.orient);
+                            joint.orient = combined;
+                            Vector axis;
+                            math->TransformMatrix(axis, joint.orient, childData.axis);
+                            joint.axis = axis;
 
                             // A range >= 2pi opens the limits to [-pi, pi]; a NaN range takes
                             // the wrap path.
-                            double ParentRange = (double)ParentData.Max - ParentData.Min;
-                            if (ParentRange >= 6.2831855f)
+                            double parentRange = (double)parentData.maximum - parentData.minimum;
+                            if (parentRange >= 6.2831855f)
                             {
-                                ParentData.Min = -3.1415927f;
-                                ParentData.Max = 3.1415927f;
+                                parentData.minimum = -3.1415927f;
+                                parentData.maximum = 3.1415927f;
                             }
                             else
                             {
-                                ParentRange = WrapLimitRange(ParentRange);
+                                parentRange = WrapLimitRange(parentRange);
                             }
-                            double ChildRange = (double)ChildData.Max - ChildData.Min;
-                            if (ChildRange >= 6.2831855f)
+                            double childRange = (double)childData.maximum - childData.minimum;
+                            if (childRange >= 6.2831855f)
                             {
-                                ChildData.Min = -3.1415927f;
-                                ChildData.Max = 3.1415927f;
+                                childData.minimum = -3.1415927f;
+                                childData.maximum = 3.1415927f;
                             }
                             else
                             {
-                                ChildRange = WrapLimitRange(ChildRange);
+                                childRange = WrapLimitRange(childRange);
                             }
                             // The narrower range's limits (the child's on a tie or NaN).
-                            if (ParentRange < ChildRange)
+                            if (parentRange < childRange)
                             {
-                                Joint.Min = ParentData.Min;
-                                Joint.Max = ParentData.Max;
+                                joint.minimum = parentData.minimum;
+                                joint.maximum = parentData.maximum;
                             }
                             else
                             {
-                                Joint.Min = ChildData.Min;
-                                Joint.Max = ChildData.Max;
+                                joint.minimum = childData.minimum;
+                                joint.maximum = childData.maximum;
                             }
-                            DALib::g_Engine->CreateJoint(ParentInst, ChildInst,
-                                                       reinterpret_cast<unsigned long const*>(&Joint));
+                            DALib::g_Engine->CreateJoint(parentInst, childInst,
+                                                       reinterpret_cast<unsigned long const*>(&joint));
                         }
                         else
                         {
-                            FHardpointKey ChildConnectKey;
-                            ChildConnectKey.Name = ChildHp;
-                            ChildConnectKey.Crc = DACOM_CRC::GetCRC32(ChildHp);
-                            FHardpointKey ParentConnectKey;
-                            ParentConnectKey.Name = ParentHp;
-                            ParentConnectKey.Crc = DACOM_CRC::GetCRC32(ParentHp);
-                            DALib::g_Hardpoint->ConnectHardpoints(ParentInst, &ParentConnectKey,
-                                                                ChildInst, &ChildConnectKey);
+                            HardpointKey childConnectKey;
+                            childConnectKey.name = childHP;
+                            childConnectKey.crc = DACOM_CRC::GetCRC32(childHP);
+                            HardpointKey parentConnectKey;
+                            parentConnectKey.name = parentHP;
+                            parentConnectKey.crc = DACOM_CRC::GetCRC32(parentHP);
+                            DALib::g_Hardpoint->ConnectHardpoints(parentInst, &parentConnectKey,
+                                                                childInst, &childConnectKey);
                         }
-                        Result = DALib::g_Engine->GetInstanceRelative(ChildInst);
+                        result = DALib::g_Engine->GetInstanceRelative(childInst);
                     }
                 }
-                DALib::g_Engine->ReleaseHandle(ChildHandle);
+                DALib::g_Engine->ReleaseHandle(childHandle);
             }
         }
-        DALib::g_Engine->ReleaseHandle(ParentHandle);
-        return Result;
+        DALib::g_Engine->ReleaseHandle(parentHandle);
+        return result;
     }
 }
 
@@ -174,183 +174,183 @@ CAttachmentObj::~CAttachmentObj()
 
 CNonPhysAttachment::CNonPhysAttachment()
 {
-    // FUN_062937a0. Deviation: retail leaves CachedShieldFlag (+0xd) unwritten; the port zeroes it.
-    EngineInstanceId = -1;
-    HpCrc = 0;
-    bCollisions = 0;
-    CachedShieldFlag = 0;
+    // FUN_062937a0. Deviation: retail leaves m_CachedShieldFlag (+0xd) unwritten; the port zeroes it.
+    m_EngineInstanceID = -1;
+    m_HPCRC = 0;
+    m_Collisions = 0;
+    m_CachedShieldFlag = 0;
 }
 
-CNonPhysAttachment::CNonPhysAttachment(const CNonPhysAttachment& Other)
+CNonPhysAttachment::CNonPhysAttachment(const CNonPhysAttachment& other)
 {
     // FUN_06292c00
-    EngineInstanceId = Other.EngineInstanceId;
-    HpCrc = Other.HpCrc;
-    bCollisions = Other.bCollisions;
-    CachedShieldFlag = Other.CachedShieldFlag;
+    m_EngineInstanceID = other.m_EngineInstanceID;
+    m_HPCRC = other.m_HPCRC;
+    m_Collisions = other.m_Collisions;
+    m_CachedShieldFlag = other.m_CachedShieldFlag;
 }
 
-CNonPhysAttachment& CNonPhysAttachment::operator=(const CNonPhysAttachment& Other)
+CNonPhysAttachment& CNonPhysAttachment::operator=(const CNonPhysAttachment& other)
 {
     // FUN_06292c30; no self test.
-    EngineInstanceId = Other.EngineInstanceId;
-    HpCrc = Other.HpCrc;
-    bCollisions = Other.bCollisions;
-    CachedShieldFlag = Other.CachedShieldFlag;
+    m_EngineInstanceID = other.m_EngineInstanceID;
+    m_HPCRC = other.m_HPCRC;
+    m_Collisions = other.m_Collisions;
+    m_CachedShieldFlag = other.m_CachedShieldFlag;
     return *this;
 }
 
 CNonPhysAttachment::~CNonPhysAttachment()
 {
     // FUN_06292bf0, ICF-folded with ~CAttachmentObj. The engine instance is not destroyed: on a
-    // FATE_STAY disconnect it stays a child of the owner's instance (with its PartMap entry) and
+    // FATE_STAY disconnect it stays a child of the owner's instance (with its m_PartMap entry) and
     // goes away with the owner's instance tree.
 }
 
 long CNonPhysAttachment::GetRootIndex() const
 {
-    return EngineInstanceId;
+    return m_EngineInstanceID;
 }
 
 CObject* CNonPhysAttachment::GetPhysicsOwner() const
 {
     // FUN_062937c0: only -1 means "no instance".
-    if (EngineInstanceId == -1)
+    if (m_EngineInstanceID == -1)
         return nullptr;
-    return static_cast<CObject*>(DALib::g_Engine->GetInstanceUserData(EngineInstanceId));
+    return static_cast<CObject*>(DALib::g_Engine->GetInstanceUserData(m_EngineInstanceID));
 }
 
-void CNonPhysAttachment::EnableCollisions(bool bEnable)
+void CNonPhysAttachment::EnableCollisions(bool enable)
 {
     // RVA 0x337e0: nothing unless the state changes and there is an instance.
-    if ((unsigned char)bEnable == bCollisions)
+    if ((unsigned char)enable == m_Collisions)
         return;
-    if (EngineInstanceId == -1)
+    if (m_EngineInstanceID == -1)
         return;
 
-    CObject* Owner = GetPhysicsOwner();
-    if (bEnable)
+    CObject* owner = GetPhysicsOwner();
+    if (enable)
     {
         // The entry comes back with the cached shield byte.
-        AppendPartMapEntry(Owner, HpCrc, EngineInstanceId, CachedShieldFlag != 0);
+        AppendPartMapEntry(owner, m_HPCRC, m_EngineInstanceID, m_CachedShieldFlag != 0);
     }
     else
     {
         // With no entry the cache keeps its value.
-        unsigned char RemovedFlag = 0;
-        if (RemovePartMapEntryByInstance(Owner, EngineInstanceId, RemovedFlag))
-            CachedShieldFlag = RemovedFlag;
+        unsigned char removedFlag = 0;
+        if (RemovePartMapEntryByInstance(owner, m_EngineInstanceID, removedFlag))
+            m_CachedShieldFlag = removedFlag;
     }
-    bCollisions = bEnable ? 1 : 0;
+    m_Collisions = enable ? 1 : 0;
 }
 
-bool CNonPhysAttachment::Connect(CAttachedEquip* Equip)
+bool CNonPhysAttachment::Connect(CAttachedEquip* equip)
 {
     // FUN_062938c0
-    Archetype::AttachedEquipment* Arch = static_cast<Archetype::AttachedEquipment*>(Equip->Arch);
-    EngineInstanceId = Arch->create_instance(nullptr);
-    DALib::g_Engine->UpdateInstance(EngineInstanceId, 0, nullptr);
-    if (EngineInstanceId == -1)
+    Archetype::CAttachedEquipmentArchetype* arch = static_cast<Archetype::CAttachedEquipmentArchetype*>(equip->m_Arch);
+    m_EngineInstanceID = arch->CreateInstance(nullptr);
+    DALib::g_Engine->UpdateInstance(m_EngineInstanceID, 0, nullptr);
+    if (m_EngineInstanceID == -1)
         return false;
 
-    char const* ChildHp = Arch->HpChild.Value;
-    if (ConnectAttachedHardpoints(Equip->GetParentConnector(false),
-                                  Equip->GetParentHPName().Value,
-                                  EngineInstanceId, ChildHp) == nullptr)
+    char const* childHP = arch->m_HPChild.m_Value;
+    if (ConnectAttachedHardpoints(equip->GetParentConnector(false),
+                                  equip->GetParentHPName().m_Value,
+                                  m_EngineInstanceID, childHP) == nullptr)
     {
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: CAttachedEquip: Failed to connect %s on %s to %s (Ignorable)",
-              kCAttachedEquipSource, 0x1d0, Arch->HpChild.Value, Arch->DaArchetype.Value,
-              Equip->GetParentHPName().Value);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: CAttachedEquip: Failed to connect %s on %s to %s (Ignorable)",
+              g_CAttachedEquipSource, 0x1d0, arch->m_HPChild.m_Value, arch->m_DAArchetype.m_Value,
+              equip->GetParentHPName().m_Value);
         return false;
     }
 
-    HpCrc = DACOM_CRC::GetCRC32(Equip->GetParentHPName().Value);
-    void* ParentUser = DALib::g_Engine->GetInstanceUserData(Equip->GetParentConnector(false));
-    DALib::g_Engine->SetInstanceUserData(EngineInstanceId, ParentUser);
+    m_HPCRC = DACOM_CRC::GetCRC32(equip->GetParentHPName().m_Value);
+    void* parentUser = DALib::g_Engine->GetInstanceUserData(equip->GetParentConnector(false));
+    DALib::g_Engine->SetInstanceUserData(m_EngineInstanceID, parentUser);
 
-    AppendPartMapEntry(static_cast<CObject*>(ParentUser), HpCrc, EngineInstanceId, false);
+    AppendPartMapEntry(static_cast<CObject*>(parentUser), m_HPCRC, m_EngineInstanceID, false);
 
-    InstanceIndex Child = DALib::g_Engine->GetRelatedInstance(EngineInstanceId, 0, -1);
-    while (Child != InvalidInstanceIndex)
+    InstanceIndex child = DALib::g_Engine->GetRelatedInstance(m_EngineInstanceID, 0, -1);
+    while (child != INVALID_INSTANCE_INDEX)
     {
-        DALib::g_Engine->SetInstanceUserData(Child, ParentUser);
-        Child = DALib::g_Engine->GetRelatedInstance(EngineInstanceId, 0, Child);
+        DALib::g_Engine->SetInstanceUserData(child, parentUser);
+        child = DALib::g_Engine->GetRelatedInstance(m_EngineInstanceID, 0, child);
     }
-    bCollisions = 1;
+    m_Collisions = 1;
     return true;
 }
 
-CObject* CNonPhysAttachment::Disconnect(CAttachedEquip* Equip, bool bMakeDebris)
+CObject* CNonPhysAttachment::Disconnect(CAttachedEquip* equip, bool makeDebris)
 {
     // FUN_06293a60
-    CObject* Debris = nullptr;
-    if (bMakeDebris)
+    CObject* debris = nullptr;
+    if (makeDebris)
     {
-        InstanceIndex Inst = EngineInstanceId;
-        CObject* ParentObj = static_cast<CObject*>(DALib::g_Engine->GetInstanceUserData(Inst));
-        if (ParentObj != nullptr)
+        InstanceIndex inst = m_EngineInstanceID;
+        CObject* parentObj = static_cast<CObject*>(DALib::g_Engine->GetInstanceUserData(inst));
+        if (parentObj != nullptr)
         {
-            // Erase the first PartMap entry whose PartId (hardpoint CRC) is HpCrc.
-            for (std::vector<FPartMapEntry>::iterator It = ParentObj->PartMap.begin();
-                 It != ParentObj->PartMap.end(); ++It)
+            // Erase the first m_PartMap entry whose PartId (hardpoint CRC) is m_HPCRC.
+            for (std::vector<PartMapEntry>::iterator it = parentObj->m_PartMap.begin();
+                 it != parentObj->m_PartMap.end(); ++it)
             {
-                if (It->PartId == HpCrc)
+                if (it->partID == m_HPCRC)
                 {
-                    ParentObj->PartMap.erase(It);
+                    parentObj->m_PartMap.erase(it);
                     break;
                 }
             }
         }
 
-        InstanceIndex ParentInst = DALib::g_Engine->GetInstanceParent(Inst);
-        DALib::g_Engine->DestroyJoint(ParentInst, Inst);
-        Debris = CObject::Alloc(CObject::ClassEquipmentObj);
-        Debris->open(Equip->Arch);
-        IEngineInstance* const DebrisInstance = Debris;
-        DALib::g_Engine->SetInstanceTransform(Inst, DebrisInstance);
+        InstanceIndex parentInst = DALib::g_Engine->GetInstanceParent(inst);
+        DALib::g_Engine->DestroyJoint(parentInst, inst);
+        debris = CObject::Alloc(CObject::CLASS_EQUIPMENT_OBJ);
+        debris->Open(equip->m_Arch);
+        IEngineInstance* const debrisInstance = debris;
+        DALib::g_Engine->SetInstanceTransform(inst, debrisInstance);
 
         // Retail stores the CreateParms defaults and then overwrites them: what reaches
         // BuildIVP_Real is ZERO linear and angular damping (verified in the raw bytes), radix
         // 0x18 for the name. Pad27 is not written by retail.
-        PhySys::CreateParms Parms;
-        Parms.Mass = Equip->Arch->Mass;
-        Parms.LinearDamping = 0.0f;
-        Parms.AngularDamping.x = 0.0f;
-        Parms.AngularDamping.y = 0.0f;
-        Parms.AngularDamping.z = 0.0f;
-        Parms.SystemId = ParentObj->PhysicsSystemId;
-        Parms.Type = 2;
-        Parms.bPhysicalUnmoveable = 0;
-        Parms.bEnableCollisions = 1;
-        Parms.Name[0] = '\0';
-        _itoa((int)Equip->Owner->Id, Parms.Name, 0x18);
-        Parms.bHasInertia = 0;
-        Parms.Pad27 = 0;
-        Parms.Inertia.x = 0.0f;
-        Parms.Inertia.y = 0.0f;
-        Parms.Inertia.z = 0.0f;
-        if (Equip->Arch->bHasRotationInertia)
+        PhySys::CreateParms parms;
+        parms.mass = equip->m_Arch->m_Mass;
+        parms.linearDamping = 0.0f;
+        parms.angularDamping.x = 0.0f;
+        parms.angularDamping.y = 0.0f;
+        parms.angularDamping.z = 0.0f;
+        parms.systemID = parentObj->m_PhysicsSystemID;
+        parms.type = 2;
+        parms.physicalUnmoveable = 0;
+        parms.enableCollisions = 1;
+        parms.name[0] = '\0';
+        _itoa((int)equip->m_Owner->m_ID, parms.name, 0x18);
+        parms.hasInertia = 0;
+        parms.Pad27 = 0;
+        parms.inertia.x = 0.0f;
+        parms.inertia.y = 0.0f;
+        parms.inertia.z = 0.0f;
+        if (equip->m_Arch->m_HasRotationInertia)
         {
-            Parms.bHasInertia = 1;
-            Parms.Inertia.x = Equip->Arch->RotationInertiaX;
-            Parms.Inertia.y = Equip->Arch->RotationInertiaY;
-            Parms.Inertia.z = Equip->Arch->RotationInertiaZ;
+            parms.hasInertia = 1;
+            parms.inertia.x = equip->m_Arch->m_RotationInertiaX;
+            parms.inertia.y = equip->m_Arch->m_RotationInertiaY;
+            parms.inertia.z = equip->m_Arch->m_RotationInertiaZ;
         }
-        PhySys::BuildIVP_Real(Debris, Parms);
+        PhySys::BuildIVPReal(debris, parms);
 
-        if (Debris->BodyPtr != nullptr)
+        if (debris->m_BodyPtr != nullptr)
         {
-            Vector ParentVel = PhySys::GetVelocity(ParentObj);
-            PhySys::AddToVelocity(Debris, ParentVel);
+            Vector parentVel = PhySys::GetVelocity(parentObj);
+            PhySys::AddToVelocity(debris, parentVel);
         }
         else
         {
-            Archetype::Equipment* Arch = Equip->Arch;
-            FDUMP(kFdumpError,
+            Archetype::CEquipmentArchetype* arch = equip->m_Arch;
+            g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: CAttachedEquip: Failed to create physics for [%s]: %s (Ignorable)",
-                  kCAttachedEquipSource, 0x224, Arch->Nickname.get_string(), Arch->DaArchetype.Value);
-            Debris->Release();
-            Debris = nullptr;
+                  g_CAttachedEquipSource, 0x224, arch->m_Nickname.GetString(), arch->m_DAArchetype.m_Value);
+            debris->Release();
+            debris = nullptr;
         }
     }
     else
@@ -359,158 +359,158 @@ CObject* CNonPhysAttachment::Disconnect(CAttachedEquip* Equip, bool bMakeDebris)
         DetachInstanceInPlace(GetRootIndex());
     }
 
-    EngineInstanceId = -1;
-    HpCrc = 0;
-    bCollisions = 0;
-    return Debris;
+    m_EngineInstanceID = -1;
+    m_HPCRC = 0;
+    m_Collisions = 0;
+    return debris;
 }
 
 CPhysAttachment::CPhysAttachment()
 {
-    EquipObject = nullptr;
+    m_EquipObject = nullptr;
 }
 
-CPhysAttachment::CPhysAttachment(const CPhysAttachment& Other)
+CPhysAttachment::CPhysAttachment(const CPhysAttachment& other)
 {
     // RVA 0x32cc0: a shallow pointer copy, no AddRef.
-    EquipObject = Other.EquipObject;
+    m_EquipObject = other.m_EquipObject;
 }
 
 CPhysAttachment::~CPhysAttachment()
 {
-    if (EquipObject != nullptr)
+    if (m_EquipObject != nullptr)
     {
-        EquipObject->Release();
-        EquipObject = nullptr;
+        m_EquipObject->Release();
+        m_EquipObject = nullptr;
     }
 }
 
 long CPhysAttachment::GetRootIndex() const
 {
-    if (EquipObject == nullptr)
+    if (m_EquipObject == nullptr)
         return -1;
-    return EquipObject->EngineInstanceId;
+    return m_EquipObject->m_EngineInstanceID;
 }
 
 CObject* CPhysAttachment::GetPhysicsOwner() const
 {
-    return EquipObject;
+    return m_EquipObject;
 }
 
-void CPhysAttachment::EnableCollisions(bool bEnable)
+void CPhysAttachment::EnableCollisions(bool enable)
 {
     // RVA 0x33d60: only on a change of the physics collision state.
-    if (EquipObject == nullptr)
+    if (m_EquipObject == nullptr)
         return;
-    if (PhySys::GetCollisionState(EquipObject) != bEnable)
-        PhySys::SetCollisionState(EquipObject, bEnable);
+    if (PhySys::GetCollisionState(m_EquipObject) != enable)
+        PhySys::SetCollisionState(m_EquipObject, enable);
 }
 
-bool CPhysAttachment::Connect(CAttachedEquip* Equip)
+bool CPhysAttachment::Connect(CAttachedEquip* equip)
 {
     // FUN_06293d90
-    CEqObj* ParentObj = Equip->Owner;
-    Archetype::AttachedEquipment* Arch = static_cast<Archetype::AttachedEquipment*>(Equip->Arch);
+    CEqObj* parentObj = equip->m_Owner;
+    Archetype::CAttachedEquipmentArchetype* arch = static_cast<Archetype::CAttachedEquipmentArchetype*>(equip->m_Arch);
 
     // create_instance writes the instance through IEngineInstance; the returned id is not stored.
-    EquipObject = CObject::Alloc(CObject::ClassEquipmentObj);
-    EquipObject->open(Arch);
-    Arch->create_instance(EquipObject);
-    DALib::g_Engine->UpdateInstance(EquipObject->EngineInstanceId, 0, nullptr);
+    m_EquipObject = CObject::Alloc(CObject::CLASS_EQUIPMENT_OBJ);
+    m_EquipObject->Open(arch);
+    arch->CreateInstance(m_EquipObject);
+    DALib::g_Engine->UpdateInstance(m_EquipObject->m_EngineInstanceID, 0, nullptr);
 
-    if (EquipObject == nullptr)
+    if (m_EquipObject == nullptr)
     {
-        // Unreachable (EquipObject was dereferenced above). Retail then calls Release on the
+        // Unreachable (m_EquipObject was dereferenced above). Retail then calls Release on the
         // null pointer.
-        FDUMP(kFdumpError,
+        g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: CAttachedEquip: Object (%s) failed to create attachment instance (Ignorable)\n",
-              kCAttachedEquipSource, 0x2ab, ParentObj->Archetype->Nickname.get_string());
-        EquipObject->Release();
-        EquipObject = nullptr;
+              g_CAttachedEquipSource, 0x2ab, parentObj->m_Archetype->m_Nickname.GetString());
+        m_EquipObject->Release();
+        m_EquipObject = nullptr;
         return false;
     }
 
     // Retail evaluation order.
-    char const* ChildHp = Arch->HpChild.Value;
-    long const Inst = EquipObject->EngineInstanceId;
-    char const* ParentHp = Equip->GetParentHPName().Value;
-    long const ParentInst = Equip->GetParentConnector(false);
-    if (ConnectAttachedHardpoints(ParentInst, ParentHp, Inst, ChildHp) == nullptr)
+    char const* childHP = arch->m_HPChild.m_Value;
+    long const inst = m_EquipObject->m_EngineInstanceID;
+    char const* parentHP = equip->GetParentHPName().m_Value;
+    long const parentInst = equip->GetParentConnector(false);
+    if (ConnectAttachedHardpoints(parentInst, parentHP, inst, childHP) == nullptr)
     {
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: CAttachedEquip: Failed to connect %s on %s to %s (Ignorable)",
-              kCAttachedEquipSource, 0x2a5, Arch->HpChild.Value, Arch->DaArchetype.Value,
-              Equip->GetParentHPName().Value);
-        EquipObject->Release();
-        EquipObject = nullptr;
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: CAttachedEquip: Failed to connect %s on %s to %s (Ignorable)",
+              g_CAttachedEquipSource, 0x2a5, arch->m_HPChild.m_Value, arch->m_DAArchetype.m_Value,
+              equip->GetParentHPName().m_Value);
+        m_EquipObject->Release();
+        m_EquipObject = nullptr;
         return false;
     }
 
     // Collisions start off (enabled after Attach below).
-    PhySys::CreateParms Parms;
-    Parms.Mass = 1.0f;
-    Parms.LinearDamping = PhySys::DEFAULT_LINEAR_DAMPING;
-    Parms.AngularDamping.x = PhySys::DEFAULT_ANGULAR_DAMPING.x;
-    Parms.AngularDamping.y = PhySys::DEFAULT_ANGULAR_DAMPING.y;
-    Parms.AngularDamping.z = PhySys::DEFAULT_ANGULAR_DAMPING.z;
-    Parms.SystemId = ParentObj->PhysicsSystemId;
-    Parms.Type = 2;
-    Parms.bPhysicalUnmoveable = 0;
-    Parms.bEnableCollisions = 0;
-    Parms.Name[0] = '\0';
-    _itoa((int)ParentObj->Id, Parms.Name, 0x18);
-    Parms.bHasInertia = 0;
-    Parms.Pad27 = 0;
-    Parms.Inertia.x = 0.0f;
-    Parms.Inertia.y = 0.0f;
-    Parms.Inertia.z = 0.0f;
-    PhySys::BuildIVP_Real(EquipObject, Parms);
+    PhySys::CreateParms parms;
+    parms.mass = 1.0f;
+    parms.linearDamping = PhySys::g_DefaultLinearDamping;
+    parms.angularDamping.x = PhySys::g_DefaultAngularDamping.x;
+    parms.angularDamping.y = PhySys::g_DefaultAngularDamping.y;
+    parms.angularDamping.z = PhySys::g_DefaultAngularDamping.z;
+    parms.systemID = parentObj->m_PhysicsSystemID;
+    parms.type = 2;
+    parms.physicalUnmoveable = 0;
+    parms.enableCollisions = 0;
+    parms.name[0] = '\0';
+    _itoa((int)parentObj->m_ID, parms.name, 0x18);
+    parms.hasInertia = 0;
+    parms.Pad27 = 0;
+    parms.inertia.x = 0.0f;
+    parms.inertia.y = 0.0f;
+    parms.inertia.z = 0.0f;
+    PhySys::BuildIVPReal(m_EquipObject, parms);
 
-    if (EquipObject->BodyPtr != nullptr)
+    if (m_EquipObject->m_BodyPtr != nullptr)
     {
-        PhySys::Attach(ParentObj, EquipObject);
-        EquipObject->enable_collisions_r(true);
-        EquipObject->AddRef();
+        PhySys::Attach(parentObj, m_EquipObject);
+        m_EquipObject->EnableCollisionsR(true);
+        m_EquipObject->AddRef();
         return true;
     }
 
-    FDUMP(kFdumpError, "%s(%d) : *** ERROR: CAttachedEquip: Failed to create physics for [%s]: %s (Ignorable)",
-          kCAttachedEquipSource, 0x29d, Arch->Nickname.get_string(), Arch->DaArchetype.Value);
-    EquipObject->Release();
-    EquipObject = nullptr;
+    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: CAttachedEquip: Failed to create physics for [%s]: %s (Ignorable)",
+          g_CAttachedEquipSource, 0x29d, arch->m_Nickname.GetString(), arch->m_DAArchetype.m_Value);
+    m_EquipObject->Release();
+    m_EquipObject = nullptr;
     return false;
 }
 
-CObject* CPhysAttachment::Disconnect(CAttachedEquip* Equip, bool bMakeDebris)
+CObject* CPhysAttachment::Disconnect(CAttachedEquip* equip, bool makeDebris)
 {
     // FUN_06293fd0
-    CObject* Debris = nullptr;
-    if (bMakeDebris)
+    CObject* debris = nullptr;
+    if (makeDebris)
     {
-        Archetype::Equipment* Arch = Equip->Arch;
-        PhySys::DetachParms Parms;
-        Parms.LinearDamping = PhySys::DEFAULT_LINEAR_DAMPING;
-        Parms.AngularDamping = PhySys::DEFAULT_ANGULAR_DAMPING;
-        Parms.Name[0] = '\0';
-        Parms.Mass = Arch->Mass;
-        Parms.bHasInertia = 0;
-        Parms.Inertia.x = 0.0f;
-        Parms.Inertia.y = 0.0f;
-        Parms.Inertia.z = 0.0f;
-        if (Arch->bHasRotationInertia)
+        Archetype::CEquipmentArchetype* arch = equip->m_Arch;
+        PhySys::DetachParms parms;
+        parms.linearDamping = PhySys::g_DefaultLinearDamping;
+        parms.angularDamping = PhySys::g_DefaultAngularDamping;
+        parms.name[0] = '\0';
+        parms.mass = arch->m_Mass;
+        parms.hasInertia = 0;
+        parms.inertia.x = 0.0f;
+        parms.inertia.y = 0.0f;
+        parms.inertia.z = 0.0f;
+        if (arch->m_HasRotationInertia)
         {
-            Parms.bHasInertia = 1;
-            Parms.Inertia.x = Arch->RotationInertiaX;
-            Parms.Inertia.y = Arch->RotationInertiaY;
-            Parms.Inertia.z = Arch->RotationInertiaZ;
+            parms.hasInertia = 1;
+            parms.inertia.x = arch->m_RotationInertiaX;
+            parms.inertia.y = arch->m_RotationInertiaY;
+            parms.inertia.z = arch->m_RotationInertiaZ;
         }
-        Debris = DetachInstance(GetRootIndex(), Parms);   // FUN_0628a050
+        debris = DetachInstance(GetRootIndex(), parms);   // FUN_0628a050
     }
     else
     {
         DetachInstanceInPlace(GetRootIndex());           // FUN_0628a410
     }
 
-    EquipObject->Release();
-    EquipObject = nullptr;
-    return Debris;
+    m_EquipObject->Release();
+    m_EquipObject = nullptr;
+    return debris;
 }

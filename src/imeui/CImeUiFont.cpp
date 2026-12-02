@@ -1,7 +1,7 @@
 // Implementation of CImeUiFont: creating the GDI font from a LOGFONT, measuring text, and drawing
 // through the owning input box.
 //
-// ImeUi_GetTextExtent picks the wide or the multi-byte GDI call by Windows platform, as retail
+// IMEUI_GetTextExtent picks the wide or the multi-byte GDI call by Windows platform, as retail
 // does.
 //
 // Retail: imeui.dll, class CImeUiFont.
@@ -12,35 +12,35 @@
 #include <vector>
 
 // FUN_067120f0: caret prefixes use an explicit count, not NUL termination.
-BOOL ImeUi_GetTextExtent(HDC Dc, const wchar_t* Text, int Count, SIZE* Size)
+BOOL IMEUI_GetTextExtent(HDC dc, const wchar_t* text, int count, SIZE* size)
 {
-    static bool bChecked = false;
-    static bool bWindowsNt = false;
-    if (!bChecked)
+    static bool checked = false;
+    static bool windowsNt = false;
+    if (!checked)
     {
-        bChecked = true;
-        OSVERSIONINFOW Version;
-        Version.dwOSVersionInfoSize = sizeof(Version);
+        checked = true;
+        OSVERSIONINFOW version;
+        version.dwOSVersionInfoSize = sizeof(version);
         #pragma warning(suppress: 4996) // Retail platform branch uses GetVersionExW.
-        GetVersionExW(&Version);
-        bWindowsNt = Version.dwPlatformId == VER_PLATFORM_WIN32_NT;
+        GetVersionExW(&version);
+        windowsNt = version.dwPlatformId == VER_PLATFORM_WIN32_NT;
     }
-    if (bWindowsNt)
-        return GetTextExtentPoint32W(Dc, Text, Count, Size);
-    int const ByteCount = WideCharToMultiByte(CP_ACP, 0, Text, Count, nullptr, 0, nullptr, nullptr);
-    if (ByteCount == 0)
+    if (windowsNt)
+        return GetTextExtentPoint32W(dc, text, count, size);
+    int const byteCount = WideCharToMultiByte(CP_ACP, 0, text, count, nullptr, 0, nullptr, nullptr);
+    if (byteCount == 0)
     {
-        if (Text == nullptr || *Text != 0)
+        if (text == nullptr || *text != 0)
             return FALSE;
-        return GetTextExtentPoint32A(Dc, "", 0, Size);
+        return GetTextExtentPoint32A(dc, "", 0, size);
     }
-    std::vector<char> Buffer(ByteCount);
-    WideCharToMultiByte(CP_ACP, 0, Text, Count, Buffer.data(), ByteCount, nullptr, nullptr);
-    return GetTextExtentPoint32A(Dc, Buffer.data(), ByteCount, Size);
+    std::vector<char> buffer(byteCount);
+    WideCharToMultiByte(CP_ACP, 0, text, count, buffer.data(), byteCount, nullptr, nullptr);
+    return GetTextExtentPoint32A(dc, buffer.data(), byteCount, size);
 }
 
-CImeUiFont::CImeUiFont(IMEInputBox* Owner)
-    : m_hDC(nullptr), m_hFont(nullptr), m_bDirty(false), Color(0), X(0), Y(0), m_pOwner(Owner)
+CImeUiFont::CImeUiFont(IMEInputBox* owner)
+    : m_HDC(nullptr), m_Font(nullptr), m_Dirty(false), m_Color(0), m_X(0), m_Y(0), m_Owner(owner)
 {
     memset(&m_LogFont, 0, sizeof(m_LogFont));
 }
@@ -48,87 +48,87 @@ CImeUiFont::CImeUiFont(IMEInputBox* Owner)
 CImeUiFont::~CImeUiFont()
 {
     // FUN_06712440 calls DeleteObject for the DC too.
-    if (m_hDC != nullptr)
-        SelectObject(m_hDC, nullptr);
-    if (m_hFont != nullptr)
-        DeleteObject(m_hFont);
-    if (m_hDC != nullptr)
-        DeleteObject(m_hDC);
+    if (m_HDC != nullptr)
+        SelectObject(m_HDC, nullptr);
+    if (m_Font != nullptr)
+        DeleteObject(m_Font);
+    if (m_HDC != nullptr)
+        DeleteObject(m_HDC);
 }
 
 void CImeUiFont::UpdateFont()
 {
-    if (!m_bDirty)
+    if (!m_Dirty)
         return;
 
-    if (m_hFont != nullptr)
-        DeleteObject(m_hFont);
-    if (m_hDC != nullptr)
-        DeleteObject(m_hDC);
-    m_hDC = CreateCompatibleDC(nullptr);
-    m_hFont = CreateFontIndirectA(&m_LogFont);
-    SelectObject(m_hDC, m_hFont);
-    m_bDirty = false;
+    if (m_Font != nullptr)
+        DeleteObject(m_Font);
+    if (m_HDC != nullptr)
+        DeleteObject(m_HDC);
+    m_HDC = CreateCompatibleDC(nullptr);
+    m_Font = CreateFontIndirectA(&m_LogFont);
+    SelectObject(m_HDC, m_Font);
+    m_Dirty = false;
 }
 
-void CImeUiFont::SetLogFont(const LOGFONTA* Font)
+void CImeUiFont::SetLogFont(const LOGFONTA* font)
 {
-    if (memcmp(&m_LogFont, Font, sizeof(m_LogFont)) != 0)
+    if (memcmp(&m_LogFont, font, sizeof(m_LogFont)) != 0)
     {
-        m_LogFont = *Font;
-        m_bDirty = true;
+        m_LogFont = *font;
+        m_Dirty = true;
     }
 }
 
-void CImeUiFont::SetHeight(int Height)
+void CImeUiFont::SetHeight(int height)
 {
-    int const NegativeHeight = -Height;
-    if (m_LogFont.lfHeight != NegativeHeight)
+    int const negativeHeight = -height;
+    if (m_LogFont.lfHeight != negativeHeight)
     {
-        m_LogFont.lfHeight = NegativeHeight;
-        m_bDirty = true;
+        m_LogFont.lfHeight = negativeHeight;
+        m_Dirty = true;
     }
 }
 
-void CImeUiFont::SetColor(unsigned InColor)
+void CImeUiFont::SetColor(unsigned inColor)
 {
-    Color = InColor;
+    m_Color = inColor;
 }
 
-void CImeUiFont::SetPosition(int InX, int InY)
+void CImeUiFont::SetPosition(int inX, int inY)
 {
-    X = InX;
-    Y = InY;
+    m_X = inX;
+    m_Y = inY;
 }
 
-void CImeUiFont::GetTextExtent(const wchar_t* Text, int* Width, int* Height)
+void CImeUiFont::GetTextExtent(const wchar_t* text, int* width, int* height)
 {
-    *Width = 0;
-    *Height = 0;
-    if (Text == nullptr || *Text == 0)
+    *width = 0;
+    *height = 0;
+    if (text == nullptr || *text == 0)
         return;
     UpdateFont();
-    if (m_hDC == nullptr || m_hFont == nullptr)
+    if (m_HDC == nullptr || m_Font == nullptr)
         return;
 
-    SIZE Size;
-    if (ImeUi_GetTextExtent(m_hDC, Text, lstrlenW(Text), &Size))
+    SIZE size;
+    if (IMEUI_GetTextExtent(m_HDC, text, lstrlenW(text), &size))
     {
-        *Width = Size.cx;
-        *Height = Size.cy;
+        *width = size.cx;
+        *height = size.cy;
     }
 }
 
-void CImeUiFont::Draw(const wchar_t* Text)
+void CImeUiFont::Draw(const wchar_t* text)
 {
     UpdateFont();
-    m_pOwner->DrawString(X, Y, Color, Text);
+    m_Owner->DrawString(m_X, m_Y, m_Color, text);
 }
 
 HFONT CImeUiFont::GetHFont()
 {
     UpdateFont();
-    return m_hFont;
+    return m_Font;
 }
 
 const LOGFONTA* CImeUiFont::GetLogFont() const

@@ -1,20 +1,20 @@
-// The TriMesh render plugin: FTriMeshAnim, the animated instance of a TriMesh archetype with its
-// material and UV animation, FTriMeshPlugin, the plugin that creates and draws them, and the
-// TriMesh factory's CreateInstance.
+// The g_TriMesh render plugin: CTriMeshAnim, the animated instance of a g_TriMesh archetype with its
+// material and UV animation, CTriMeshPlugin, the plugin that creates and draws them, and the
+// g_TriMesh factory's CreateInstance.
 //
-// FRenderPlugin, the base class, is declared in RenderPlugin.h and its instance-map methods are
-// defined here. The TriMesh archetype data is declared in TriMesh.h and loaded in
+// CRenderPlugin, the base class, is declared in RenderPlugin.h and its instance-map methods are
+// defined here. The g_TriMesh archetype data is declared in g_TriMesh.h and loaded in
 // TriMeshArchetype.cpp.
 //
-// Retail: RendComp.dll, Src\RendComp\TriMesh\TriMesh.cpp.
+// Retail: RendComp.dll, Src\RendComp\g_TriMesh\g_TriMesh.cpp.
 
 #include "RendComp.h"
 #include "bit_cast.h"
 #include "RenderPlugin.h"
-#include "TriMesh.h"         // the TriMesh archetype (FTriMeshArch)
+#include "TriMesh.h"         // the g_TriMesh archetype (CTriMeshArch)
 #include "msvcrt_compat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
 #include "common_misc.h"     // ICamera (the sphere draw reads the camera)
-#include "render/shading.h" // IMaterialLibrary, FShadingPropertyValue (the sphere archetype)
+#include "render/shading.h" // IMaterialLibrary, ShadingPropertyValue (the sphere archetype)
 
 #include <cmath>
 #include <cstddef>
@@ -28,97 +28,97 @@
 #include <string>
 #include <vector>
 
-class FTriMeshAnim;
+class CTriMeshAnim;
 
 // DAT_06c37cac (five dwords): the archetype's
-// texcoord-0 stream (+0x5C) saved while a TriMesh instance with a UV0 track draws.
-static FRpVertexStream G_TriMeshSavedUv0;
+// texcoord-0 stream (+0x5C) saved while a g_TriMesh instance with a UV0 track draws.
+static RpVertexStream g_TriMeshSavedUV0;
 
-static GENRESULT TriMeshAnimQueryInterface(FTriMeshAnim* Anim, const char* Iid, void** Out);
+static Genresult TriMeshAnimQueryInterface(CTriMeshAnim* anim, const char* iid, void** out);
 
 // DAT_06c37d80: the 0x400-byte buffer FUN_06c211a0 reads the "Tristrips" value into.
-static char G_TriMeshProfileValue[0x400];
+static char g_TriMeshProfileValue[0x400];
 
-static GENRESULT TriMeshPluginReadProfile(int* Flag, const FRenderPluginDesc* Desc)
+static Genresult TriMeshPluginReadProfile(int* flag, const RenderPluginDesc* desc)
 {
-    if (Desc->Parent == nullptr || Desc->Engine == nullptr)
+    if (desc->parent == nullptr || desc->engine == nullptr)
         return GR_INVALID_PARMS;
-    ICOManager* Dacom = DACOM_Acquire();
-    IProfileParser* First = nullptr;
-    if (Dacom->QueryInterface(Iids::ProfileParser, (void**)(&First)) < 0)
+    ICOManager* dacom = DACOM_Acquire();
+    IProfileParser* first = nullptr;
+    if (dacom->QueryInterface(Iids::g_ProfileParser, (void**)(&first)) < 0)
     {
-        if (First != nullptr)
-            First->Release();
+        if (first != nullptr)
+            first->Release();
         return GR_OK;
     }
-    IProfileParser* Parser = nullptr;
-    if (First != nullptr)
+    IProfileParser* parser = nullptr;
+    if (first != nullptr)
     {
-        Parser = First;
-        Parser->AddRef();
+        parser = first;
+        parser->AddRef();
     }
-    if (Parser != nullptr ||
-        Dacom->QueryInterface(Iids::ProfileParser, (void**)(&Parser)) == 0)
+    if (parser != nullptr ||
+        dacom->QueryInterface(Iids::g_ProfileParser, (void**)(&parser)) == 0)
     {
-        *Flag = 1;
-        void* Section = Parser->OpenSection(G_NameTriMesh, 3);
-        if (Section != nullptr)
+        *flag = 1;
+        void* section = parser->OpenSection(g_NameTriMesh, 3);
+        if (section != nullptr)
         {
-            if (Parser->GetString(Section, "Tristrips", G_TriMeshProfileValue,
-                                  sizeof(G_TriMeshProfileValue)) != 0)
+            if (parser->GetString(section, "Tristrips", g_TriMeshProfileValue,
+                                  sizeof(g_TriMeshProfileValue)) != 0)
             {
-                const char TokenChars[] = "0123456789truefalsynoxTRUEFALSYNOX+-";
-                const size_t Span = std::strspn(G_TriMeshProfileValue, TokenChars);
-                if (Span != 0)
-                    G_TriMeshProfileValue[Span] = '\0';
-                if (_stricmp(G_TriMeshProfileValue, "true") == 0)
-                    *Flag = 1;
-                else if (_stricmp(G_TriMeshProfileValue, "yes") == 0)
-                    *Flag = 1;
-                else if (_stricmp(G_TriMeshProfileValue, "false") == 0)
-                    *Flag = 0;
-                else if (_stricmp(G_TriMeshProfileValue, "no") == 0)
-                    *Flag = 0;
-                else if (std::strchr(G_TriMeshProfileValue, 'x') != nullptr ||
-                         std::strchr(G_TriMeshProfileValue, 'X') != nullptr)
-                    *Flag = (int)(std::strtoul(G_TriMeshProfileValue, nullptr, 16));
+                const char tokenChars[] = "0123456789truefalsynoxTRUEFALSYNOX+-";
+                const size_t span = std::strspn(g_TriMeshProfileValue, tokenChars);
+                if (span != 0)
+                    g_TriMeshProfileValue[span] = '\0';
+                if (_stricmp(g_TriMeshProfileValue, "true") == 0)
+                    *flag = 1;
+                else if (_stricmp(g_TriMeshProfileValue, "yes") == 0)
+                    *flag = 1;
+                else if (_stricmp(g_TriMeshProfileValue, "false") == 0)
+                    *flag = 0;
+                else if (_stricmp(g_TriMeshProfileValue, "no") == 0)
+                    *flag = 0;
+                else if (std::strchr(g_TriMeshProfileValue, 'x') != nullptr ||
+                         std::strchr(g_TriMeshProfileValue, 'X') != nullptr)
+                    *flag = (int)(std::strtoul(g_TriMeshProfileValue, nullptr, 16));
                 else
-                    *Flag = MsvcrtAtoi(G_TriMeshProfileValue);
+                    *flag = MsvcrtAtoi(g_TriMeshProfileValue);
             }
-            Parser->CloseSection(Section);
+            parser->CloseSection(section);
         }
     }
-    if (Parser != nullptr)
-        Parser->Release();
-    if (First != nullptr)
-        First->Release();
+    if (parser != nullptr)
+        parser->Release();
+    if (first != nullptr)
+        first->Release();
     return GR_OK;
 }
 
 // MSVCRT _ftol: truncation towards zero into a 64-bit integer; the callers keep EAX.
-static unsigned long TriMeshFtol(double Value)
+static unsigned long TriMeshFtol(double value)
 {
-    return (unsigned long)((long long)Value);
+    return (unsigned long)((long long)value);
 }
 
-// Animated TriMesh instance with material and UV-animation facets.
-class FTriMeshAnim : public IMesh
+// Animated g_TriMesh instance with material and UV-animation facets.
+class CTriMeshAnim : public IMesh
 {
 public:
-    class FHookFacet : public IMatHookUp
+    class CHookFacet : public IMatHookUp
     {
     public:
-        FTriMeshAnim* Owner;
+        CTriMeshAnim* m_Owner;
 
-        explicit FHookFacet(FTriMeshAnim* InOwner)
-            : Owner(InOwner)
+        explicit CHookFacet(CTriMeshAnim* inOwner)
+            : m_Owner(inOwner)
         {
         }
 
         // LAB_06c29ac0 (this - 4, then LAB_06c29a00).
-        GENRESULT DACOM_API QueryInterface(const char* Iid, void** Out) override
+        Genresult DACOM_API QueryInterface(const char* iid, void** out) override
         {
-            return Owner->QueryInterface(Iid, Out);
+            return m_Owner->QueryInterface(iid, out);
         }
 
         // LAB_06c27670 -> FUN_06c2b100, which returns 1.
@@ -135,24 +135,24 @@ public:
         // LAB_06c29830: tail-jumps to the live archetype's (+0x10) IMatHookUp facet, slot 3.
         int DACOM_API HookUpMaterials() override
         {
-            return Owner->MeshLive->HookFacet.HookUpMaterials();
+            return m_Owner->m_MeshLive->m_HookFacet.HookUpMaterials();
         }
     };
 
-    class FAnimFacet : public ITriMeshAnim
+    class CAnimFacet : public ITriMeshAnim
     {
     public:
-        FTriMeshAnim* Owner;
+        CTriMeshAnim* m_Owner;
 
-        explicit FAnimFacet(FTriMeshAnim* InOwner)
-            : Owner(InOwner)
+        explicit CAnimFacet(CTriMeshAnim* inOwner)
+            : m_Owner(inOwner)
         {
         }
 
         // LAB_06c29ad0 (this - 8, then LAB_06c29a00).
-        GENRESULT DACOM_API QueryInterface(const char* Iid, void** Out) override
+        Genresult DACOM_API QueryInterface(const char* iid, void** out) override
         {
-            return Owner->QueryInterface(Iid, Out);
+            return m_Owner->QueryInterface(iid, out);
         }
 
         // LAB_06c27690 -> FUN_06c2b100, which returns 1.
@@ -166,88 +166,88 @@ public:
             return 1;
         }
 
-        void AdvanceUvAnimation(float Dt) override
+        void AdvanceUVAnimation(float dt) override
         {
-            FTriMeshAnim* Anim = Owner;
-            if (Anim->UvTrack == nullptr)
+            CTriMeshAnim* anim = m_Owner;
+            if (anim->m_UVTrack == nullptr)
                 return;
-            const FTriMeshUvAnim* Uv = &Anim->MeshLive->UvAnim;
-            float* Dest = (float*)((unsigned char*)Anim->UvTrack->Base);
-            if (Uv->LookupCount == 0)
+            const TriMeshUVAnim* uv = &anim->m_MeshLive->m_UVAnim;
+            float* dest = (float*)((unsigned char*)anim->m_UVTrack->base);
+            if (uv->lookupCount == 0)
                 return;
-            const double Sum = (double)Dt + (double)Anim->Clock;
-            Anim->Clock = (float)Sum;
-            if (Sum >= (double)Uv->Period)
-                Anim->Clock = (float)(Sum - (double)Uv->Period);
-            const double Position = (double)Anim->Clock * (double)Uv->Fps;
-            const unsigned long Frame = TriMeshFtol(Position) % (Uv->FrameCount - 1);
-            const float T = (float)(Position - (double)((long)Frame));
-            const unsigned long Count = Uv->LookupCount;
-            if (Uv->Interpolate != 0)
+            const double sum = (double)dt + (double)anim->m_Clock;
+            anim->m_Clock = (float)sum;
+            if (sum >= (double)uv->period)
+                anim->m_Clock = (float)(sum - (double)uv->period);
+            const double position = (double)anim->m_Clock * (double)uv->fps;
+            const unsigned long frame = TriMeshFtol(position) % (uv->frameCount - 1);
+            const float t = (float)(position - (double)((long)frame));
+            const unsigned long count = uv->lookupCount;
+            if (uv->interpolate != 0)
             {
-                const float* A = Uv->Frames + Count * Frame * 2;
-                const float* B = Uv->Frames + (Count * Frame + Count) * 2;
-                for (unsigned long Index = 0; Index < Count; ++Index)
+                const float* a = uv->frames + count * frame * 2;
+                const float* b = uv->frames + (count * frame + count) * 2;
+                for (unsigned long index = 0; index < count; ++index)
                 {
-                    const long Slot = Uv->Lookup[Index];
-                    if (Slot == -1)
+                    const long slot = uv->lookup[index];
+                    if (slot == -1)
                         continue;
-                    const float U = (float)(
-                        ((double)B[Index * 2] - A[Index * 2]) * T + A[Index * 2]);
-                    const float V = (float)(
-                        ((double)B[Index * 2 + 1] - A[Index * 2 + 1]) * T + A[Index * 2 + 1]);
-                    Dest[Slot * 2] = U;
-                    Dest[Slot * 2 + 1] = V;
+                    const float u = (float)(
+                        ((double)b[index * 2] - a[index * 2]) * t + a[index * 2]);
+                    const float v = (float)(
+                        ((double)b[index * 2 + 1] - a[index * 2 + 1]) * t + a[index * 2 + 1]);
+                    dest[slot * 2] = u;
+                    dest[slot * 2 + 1] = v;
                 }
                 return;
             }
-            const unsigned long Previous = TriMeshFtol(
-                ((double)Anim->Clock - (double)Dt) * (double)Uv->Fps);
-            if (Frame == Previous)
+            const unsigned long previous = TriMeshFtol(
+                ((double)anim->m_Clock - (double)dt) * (double)uv->fps);
+            if (frame == previous)
                 return;
-            const float* A = Uv->Frames + Count * Frame * 2;
-            for (unsigned long Index = 0; Index < Count; ++Index)
+            const float* a = uv->frames + count * frame * 2;
+            for (unsigned long index = 0; index < count; ++index)
             {
-                const long Slot = Uv->Lookup[Index];
-                if (Slot == -1)
+                const long slot = uv->lookup[index];
+                if (slot == -1)
                     continue;
-                Dest[Slot * 2] = A[Index * 2];
-                Dest[Slot * 2 + 1] = A[Index * 2 + 1];
+                dest[slot * 2] = a[index * 2];
+                dest[slot * 2 + 1] = a[index * 2 + 1];
             }
         }
     };
 
-    FHookFacet HookFacet;         // +0x04
-    FAnimFacet AnimFacet;         // +0x08
-    FTriMeshArch* Mesh;           // +0x0C
-    FTriMeshArch* MeshLive;       // +0x10
-    FRpVertexStream* UvTrack;     // +0x14 operator new(0x14), FUN_06c24c60 copy of the UV0 stream
-    float Clock;                  // +0x18 UV0_anim clock (LAB_06c293a0)
-    InstanceIndex InstId;                 // +0x1C
+    CHookFacet m_HookFacet;         // +0x04
+    CAnimFacet m_AnimFacet;         // +0x08
+    CTriMeshArch* m_Mesh;           // +0x0C
+    CTriMeshArch* m_MeshLive;       // +0x10
+    RpVertexStream* m_UVTrack;     // +0x14 operator new(0x14), FUN_06c24c60 copy of the UV0 stream
+    float m_Clock;                  // +0x18 UV0_anim clock (LAB_06c293a0)
+    InstanceIndex m_InstID;                 // +0x1C
 
     // FUN_06c292b0.
-    FTriMeshAnim()
-        : HookFacet(this)
-        , AnimFacet(this)
-        , Mesh(nullptr)
-        , MeshLive(nullptr)
-        , UvTrack(nullptr)
-        , Clock(0.0f)
-        , InstId(InvalidInstanceIndex)
+    CTriMeshAnim()
+        : m_HookFacet(this)
+        , m_AnimFacet(this)
+        , m_Mesh(nullptr)
+        , m_MeshLive(nullptr)
+        , m_UVTrack(nullptr)
+        , m_Clock(0.0f)
+        , m_InstID(INVALID_INSTANCE_INDEX)
     {
     }
 
     // FUN_06c29310: an archetype with UV0_anim lookup entries (+0x8C) also gets a 0x14 track
-    // copied from its texcoord-0 stream (+0x5C) with SrcCount (+0x88) indices (FUN_06c24c60).
-    int Init(FTriMeshArch* InMesh, InstanceIndex InInstId)
+    // copied from its texcoord-0 stream (+0x5C) with srcCount (+0x88) indices (FUN_06c24c60).
+    int Init(CTriMeshArch* inMesh, InstanceIndex inInstID)
     {
-        MeshLive = InMesh;
-        Mesh = InMesh;
-        InstId = InInstId;
-        if (InMesh->UvAnim.LookupCount > 0)
+        m_MeshLive = inMesh;
+        m_Mesh = inMesh;
+        m_InstID = inInstID;
+        if (inMesh->m_UVAnim.lookupCount > 0)
         {
-            UvTrack = new FRpVertexStream;
-            TriMeshStreamCopy(&InMesh->Vertices.Tex[0], UvTrack, InMesh->Vertices.SrcCount);
+            m_UVTrack = new RpVertexStream;
+            TriMeshStreamCopy(&inMesh->m_Vertices.tex[0], m_UVTrack, inMesh->m_Vertices.srcCount);
         }
         return 0;
     }
@@ -255,114 +255,114 @@ public:
     // FUN_06c29360; a track is freed with FUN_06c23dc0.
     int Reset()
     {
-        MeshLive = nullptr;
-        Mesh = nullptr;
-        InstId = InvalidInstanceIndex;
-        if (UvTrack != nullptr)
+        m_MeshLive = nullptr;
+        m_Mesh = nullptr;
+        m_InstID = INVALID_INSTANCE_INDEX;
+        if (m_UVTrack != nullptr)
         {
-            TriMeshStreamFree(UvTrack);
-            delete UvTrack;
-            UvTrack = nullptr;
+            TriMeshStreamFree(m_UVTrack);
+            delete m_UVTrack;
+            m_UVTrack = nullptr;
         }
         return 0;
     }
 
-    int Draw(ICamera* Camera, unsigned long Flags, const void* ExtraXform, IMaterial* Extra)
+    int Draw(ICamera* camera, unsigned long flags, const void* extraXform, IMaterial* extra)
     {
-        if (MeshLive == nullptr || InstId == InvalidInstanceIndex)
+        if (m_MeshLive == nullptr || m_InstID == INVALID_INSTANCE_INDEX)
             return 0;
-        const Transform* CameraView = nullptr;
-        const Transform* World = nullptr;
-        PipelineApplySubmit(Camera, InstId, ExtraXform, &CameraView, &World);
+        const Transform* cameraView = nullptr;
+        const Transform* world = nullptr;
+        PipelineApplySubmit(camera, m_InstID, extraXform, &cameraView, &world);
 
-        FTriMeshArch* Arch = MeshLive;
-        FRpVertexSrcDesc* Desc = &Arch->Vertices;
-        unsigned long DrawFlags = Flags | 0xC;
-        if (UvTrack != nullptr)
+        CTriMeshArch* arch = m_MeshLive;
+        RpVertexSrcDesc* desc = &arch->m_Vertices;
+        unsigned long drawFlags = flags | 0xC;
+        if (m_UVTrack != nullptr)
         {
-            G_TriMeshSavedUv0 = Desc->Tex[0];
-            Desc->Tex[0] = *UvTrack;
-            DrawFlags &= ~0x4ul;
+            g_TriMeshSavedUV0 = desc->tex[0];
+            desc->tex[0] = *m_UVTrack;
+            drawFlags &= ~0x4ul;
         }
 
-        FVertexMemoryLock Lock;
-        std::memset(&Lock, 0, sizeof(Lock));
-        if (Desc->Flags != 0 && (DrawFlags & 0x80) == 0 && !Arch->GetPrebuiltListing(&Lock.Listing.VertexBuffer))
+        VertexMemoryLock lock;
+        std::memset(&lock, 0, sizeof(lock));
+        if (desc->flags != 0 && (drawFlags & 0x80) == 0 && !arch->GetPrebuiltListing(&lock.listing.vertexBuffer))
         {
-            IVertexBufferManager* Manager = G_VbManager;
-            if (Manager->LockVertexMemory(Desc->SrcFvf, Desc->SrcCount, &Lock) >= 0)
+            IVertexBufferManager* manager = g_VBManager;
+            if (manager->LockVertexMemory(desc->srcFvf, desc->srcCount, &lock) >= 0)
             {
-                Manager->CopyVertexData(Lock.Vertices, Lock.Listing.Fvf, Desc, 0, Desc->SrcCount);
-                Manager->UnlockVertexMemory(&Lock);
+                manager->CopyVertexData(lock.vertices, lock.listing.fvf, desc, 0, desc->srcCount);
+                manager->UnlockVertexMemory(&lock);
             }
         }
 
-        FMaterialSubmitContext Context;
-        std::memset(&Context, 0, sizeof(Context));
-        Context.Inst = InstId;
-        Context.World = World;
-        Context.View = CameraView;
-        Context.VbListing = &Lock.Listing;
-        for (size_t Index = 0; Index < Arch->Groups.size(); ++Index)
+        MaterialSubmitContext context;
+        std::memset(&context, 0, sizeof(context));
+        context.inst = m_InstID;
+        context.world = world;
+        context.view = cameraView;
+        context.vbListing = &lock.listing;
+        for (size_t index = 0; index < arch->m_Groups.size(); ++index)
         {
-            FTriMeshGroup* Group = Arch->Groups[Index];
-            if (Group->Vertices != Group->SharedVertices)
-                Context.VbListing = nullptr;
-            Context.SourceVertices = Group->Vertices;
-            Context.Indices = Group->Indices;
-            IMaterial* Material = Group->Material;
-            Context.MaterialContext = Group->MaterialContext;
-            Context.ReplacedMaterial = nullptr;
-            if (Extra != nullptr)
+            TriMeshGroup* group = arch->m_Groups[index];
+            if (group->m_Vertices != group->m_SharedVertices)
+                context.vbListing = nullptr;
+            context.sourceVertices = group->m_Vertices;
+            context.indices = group->m_Indices;
+            IMaterial* material = group->m_Material;
+            context.materialContext = group->m_MaterialContext;
+            context.replacedMaterial = nullptr;
+            if (extra != nullptr)
             {
-                Context.ReplacedMaterial = Material;
-                Context.MaterialContext = Group->MaterialContext;
-                Material = Extra;
+                context.replacedMaterial = material;
+                context.materialContext = group->m_MaterialContext;
+                material = extra;
             }
-            if (Group->IndexCount == 0 || Material == nullptr)
+            if (group->m_IndexCount == 0 || material == nullptr)
                 continue;
-            Material->Bind(&Context);
-            Material->Submit(&Context, Group->Type, Group->MinIndex, Group->MaxIndex - Group->MinIndex + 1, 0,
-                             Group->IndexCount, DrawFlags);
-            Material->Teardown(&Context);
-            if ((long)Group->Bucket >= 2)
-                Context.VbListing = nullptr;
+            material->Bind(&context);
+            material->Submit(&context, group->m_Type, group->m_MinIndex, group->m_MaxIndex - group->m_MinIndex + 1, 0,
+                             group->m_IndexCount, drawFlags);
+            material->Teardown(&context);
+            if ((long)group->m_Bucket >= 2)
+                context.vbListing = nullptr;
         }
 
-        if (UvTrack != nullptr)
-            Desc->Tex[0] = G_TriMeshSavedUv0;
+        if (m_UVTrack != nullptr)
+            desc->tex[0] = g_TriMeshSavedUV0;
         return 1;
     }
 
     // FUN_06c292f0: the vtables reset, then FUN_06c29360.
-    virtual ~FTriMeshAnim()
+    virtual ~CTriMeshAnim()
     {
         Reset();
     }
 
-    GENRESULT DACOM_API QueryInterface(const char* Iid, void** Out) override
+    Genresult DACOM_API QueryInterface(const char* iid, void** out) override
     {
-        if (Iids::Equal(Iid, Iids::Mesh))
+        if (Iids::Equal(iid, Iids::g_Mesh))
         {
-            *Out = static_cast<IMesh*>(this);
+            *out = static_cast<IMesh*>(this);
             return GR_OK;
         }
-        if (Iids::Equal(Iid, Iids::MatHookUp))
+        if (Iids::Equal(iid, Iids::g_MatHookUp))
         {
-            *Out = static_cast<IMatHookUp*>(&HookFacet);
+            *out = static_cast<IMatHookUp*>(&m_HookFacet);
             return GR_OK;
         }
-        if (Iids::Equal(Iid, Iids::DAComponent))
+        if (Iids::Equal(iid, Iids::g_DAComponent))
         {
-            *Out = static_cast<IMesh*>(this);
+            *out = static_cast<IMesh*>(this);
             return GR_OK;
         }
-        if (Iids::Equal(Iid, Iids::TriMeshAnim))
+        if (Iids::Equal(iid, Iids::g_TriMeshAnim))
         {
-            *Out = static_cast<ITriMeshAnim*>(&AnimFacet);
+            *out = static_cast<ITriMeshAnim*>(&m_AnimFacet);
             return GR_OK;
         }
-        return (GENRESULT)-1;
+        return (Genresult)-1;
     }
 
     // FUN_06c2b100: returns 1.
@@ -380,15 +380,15 @@ public:
     // (+0x10).
     int DACOM_API ResetMesh() override
     {
-        return MeshLive->ResetMesh();
+        return m_MeshLive->ResetMesh();
     }
     int DACOM_API NoOp() override
     {
-        return MeshLive->NoOp();
+        return m_MeshLive->NoOp();
     }
-    int DACOM_API RefreshMaterials(unsigned long Flags) override
+    int DACOM_API RefreshMaterials(unsigned long flags) override
     {
-        return MeshLive->RefreshMaterials(Flags);
+        return m_MeshLive->RefreshMaterials(flags);
     }
     // LAB_06c29880.
     int DACOM_API RejectOperation(void*) override
@@ -400,404 +400,404 @@ public:
     {
         return -7;
     }
-    int DACOM_API GetFaceGroupCount(int* Out) override
+    int DACOM_API GetFaceGroupCount(int* out) override
     {
-        return MeshLive->GetFaceGroupCount(Out);
+        return m_MeshLive->GetFaceGroupCount(out);
     }
-    int DACOM_API OpenFaceGroup(int Index, int Mode) override
+    int DACOM_API OpenFaceGroup(int index, int mode) override
     {
-        return MeshLive->OpenFaceGroup(Index, Mode);
+        return m_MeshLive->OpenFaceGroup(index, mode);
     }
     int DACOM_API CloseFaceGroup() override
     {
-        return MeshLive->CloseFaceGroup();
+        return m_MeshLive->CloseFaceGroup();
     }
-    int DACOM_API AddFaceGroup(void* A) override
+    int DACOM_API AddFaceGroup(void* a) override
     {
-        return MeshLive->AddFaceGroup(A);
+        return m_MeshLive->AddFaceGroup(a);
     }
-    int DACOM_API RemoveFaceGroup(int Index) override
+    int DACOM_API RemoveFaceGroup(int index) override
     {
-        return MeshLive->RemoveFaceGroup(Index);
+        return m_MeshLive->RemoveFaceGroup(index);
     }
-    int DACOM_API GetFaceGroupPrimitiveType(unsigned int* Out) override
+    int DACOM_API GetFaceGroupPrimitiveType(unsigned int* out) override
     {
-        return MeshLive->GetFaceGroupPrimitiveType(Out);
+        return m_MeshLive->GetFaceGroupPrimitiveType(out);
     }
-    int DACOM_API GetFaceGroupMaterial(IMaterial** Out) override
+    int DACOM_API GetFaceGroupMaterial(IMaterial** out) override
     {
-        return MeshLive->GetFaceGroupMaterial(Out);
+        return m_MeshLive->GetFaceGroupMaterial(out);
     }
-    int DACOM_API SetFaceGroupMaterial(IMaterial* Material) override
+    int DACOM_API SetFaceGroupMaterial(IMaterial* material) override
     {
-        return MeshLive->SetFaceGroupMaterial(Material);
+        return m_MeshLive->SetFaceGroupMaterial(material);
     }
-    int DACOM_API GetFaceGroupMaterialContext(void** Out) override
+    int DACOM_API GetFaceGroupMaterialContext(void** out) override
     {
-        return MeshLive->GetFaceGroupMaterialContext(Out);
+        return m_MeshLive->GetFaceGroupMaterialContext(out);
     }
-    int DACOM_API SetFaceGroupMaterialContext(void* A) override
+    int DACOM_API SetFaceGroupMaterialContext(void* a) override
     {
-        return MeshLive->SetFaceGroupMaterialContext(A);
+        return m_MeshLive->SetFaceGroupMaterialContext(a);
     }
-    int DACOM_API OpenFaceGroupChannels(unsigned long Flags) override
+    int DACOM_API OpenFaceGroupChannels(unsigned long flags) override
     {
-        return MeshLive->OpenFaceGroupChannels(Flags);
+        return m_MeshLive->OpenFaceGroupChannels(flags);
     }
     int DACOM_API CloseFaceGroupChannels() override
     {
-        return MeshLive->CloseFaceGroupChannels();
+        return m_MeshLive->CloseFaceGroupChannels();
     }
-    int DACOM_API LockFaceGroupChannels(unsigned long Mask) override
+    int DACOM_API LockFaceGroupChannels(unsigned long mask) override
     {
-        return MeshLive->LockFaceGroupChannels(Mask);
+        return m_MeshLive->LockFaceGroupChannels(mask);
     }
     int DACOM_API UnlockFaceGroupChannels() override
     {
-        return MeshLive->UnlockFaceGroupChannels();
+        return m_MeshLive->UnlockFaceGroupChannels();
     }
-    int DACOM_API GetFaceGroupData(int Channel, void** A, void** B, void** C, void** D) override
+    int DACOM_API GetFaceGroupData(int channel, void** a, void** b, void** c, void** d) override
     {
-        return MeshLive->GetFaceGroupData(Channel, A, B, C, D);
+        return m_MeshLive->GetFaceGroupData(channel, a, b, c, d);
     }
-    int DACOM_API SetFaceGroupData(int Channel, void* A, void* B, void* C, void* D) override
+    int DACOM_API SetFaceGroupData(int channel, void* a, void* b, void* c, void* d) override
     {
-        return MeshLive->SetFaceGroupData(Channel, A, B, C, D);
+        return m_MeshLive->SetFaceGroupData(channel, a, b, c, d);
     }
-    int DACOM_API GetFaceGroupIndices(int Channel, void** A, void** B) override
+    int DACOM_API GetFaceGroupIndices(int channel, void** a, void** b) override
     {
-        return MeshLive->GetFaceGroupIndices(Channel, A, B);
+        return m_MeshLive->GetFaceGroupIndices(channel, a, b);
     }
-    int DACOM_API SetFaceGroupIndices(int Channel, void* Src, int Count) override
+    int DACOM_API SetFaceGroupIndices(int channel, void* src, int count) override
     {
-        return MeshLive->SetFaceGroupIndices(Channel, Src, Count);
+        return m_MeshLive->SetFaceGroupIndices(channel, src, count);
     }
-    int DACOM_API GetFaceGroupIndexCount(int Selector, void** Out) override
+    int DACOM_API GetFaceGroupIndexCount(int selector, void** out) override
     {
-        return MeshLive->GetFaceGroupIndexCount(Selector, Out);
+        return m_MeshLive->GetFaceGroupIndexCount(selector, out);
     }
-    int DACOM_API SetFaceGroupIndexCount(int Selector, int Count) override
+    int DACOM_API SetFaceGroupIndexCount(int selector, int count) override
     {
-        return MeshLive->SetFaceGroupIndexCount(Selector, Count);
+        return m_MeshLive->SetFaceGroupIndexCount(selector, count);
     }
-    int DACOM_API AddFaceGroupChannels(unsigned long Flags) override
+    int DACOM_API AddFaceGroupChannels(unsigned long flags) override
     {
-        return MeshLive->AddFaceGroupChannels(Flags);
+        return m_MeshLive->AddFaceGroupChannels(flags);
     }
-    int DACOM_API RemoveFaceGroupChannels(unsigned long Flags) override
+    int DACOM_API RemoveFaceGroupChannels(unsigned long flags) override
     {
-        return MeshLive->RemoveFaceGroupChannels(Flags);
+        return m_MeshLive->RemoveFaceGroupChannels(flags);
     }
 };
 
-static GENRESULT TriMeshAnimQueryInterface(FTriMeshAnim* Anim, const char* Iid, void** Out)
+static Genresult TriMeshAnimQueryInterface(CTriMeshAnim* anim, const char* iid, void** out)
 {
-    return Anim->QueryInterface(Iid, Out);
+    return anim->QueryInterface(iid, out);
 }
 
 // FUN_06c25730 (thiscall on the archetype): operator new(0x20). A failed init returns -1
 // without freeing the instance.
-int FTriMeshArch::CreateInstance(InstanceIndex InstId, FTriMeshAnim** Out)
+int CTriMeshArch::CreateInstance(InstanceIndex instID, CTriMeshAnim** out)
 {
-    *Out = nullptr;
-    FTriMeshAnim* Anim = new FTriMeshAnim();
-    if (Anim->Init(this, InstId) < 0)
+    *out = nullptr;
+    CTriMeshAnim* anim = new CTriMeshAnim();
+    if (anim->Init(this, instID) < 0)
         return -1;
-    *Out = Anim;
+    *out = anim;
     return 0;
 }
 
-FTriMeshAnim* FRenderPlugin::FindInstance(void* InstId)
+CTriMeshAnim* CRenderPlugin::FindInstance(void* instID)
 {
-    if (bLastHit != 0 && LastHitKey == InstId)
+    if (m_LastHit != 0 && m_LastHitKey == instID)
     {
-        HitCount += 1;
-        return LastHitAnim;
+        m_HitCount += 1;
+        return m_LastHitAnim;
     }
-    std::map<long, FTriMeshAnim*>::iterator Found = InstanceMap.find(reinterpret_cast<long>(InstId));
-    if (Found == InstanceMap.end())
+    std::map<long, CTriMeshAnim*>::iterator found = m_InstanceMap.find(reinterpret_cast<long>(instID));
+    if (found == m_InstanceMap.end())
         return nullptr;
-    LastHitKey = InstId;
-    LastHitAnim = Found->second;
-    bLastHit = 1;
-    return LastHitAnim;
+    m_LastHitKey = instID;
+    m_LastHitAnim = found->second;
+    m_LastHit = 1;
+    return m_LastHitAnim;
 }
 
-void FRenderPlugin::ClearLastHit(void* InstId)
+void CRenderPlugin::ClearLastHit(void* instID)
 {
-    if (bLastHit != 0 && LastHitKey == InstId)
+    if (m_LastHit != 0 && m_LastHitKey == instID)
     {
-        bLastHit = 0;
-        LastHitKey = nullptr;
-        LastHitAnim = nullptr;
+        m_LastHit = 0;
+        m_LastHitKey = nullptr;
+        m_LastHitAnim = nullptr;
     }
 }
 
-void FRenderPlugin::DropInstance(void* InstId)
+void CRenderPlugin::DropInstance(void* instID)
 {
-    LookupCount += 1;
-    FTriMeshAnim* Anim = FindInstance(InstId);
-    if (Anim == nullptr)
+    m_LookupCount += 1;
+    CTriMeshAnim* anim = FindInstance(instID);
+    if (anim == nullptr)
         return;
-    Anim->Reset();
-    delete Anim;
-    ClearLastHit(InstId);
-    InstanceMap.erase(reinterpret_cast<long>(InstId));
+    anim->Reset();
+    delete anim;
+    ClearLastHit(instID);
+    m_InstanceMap.erase(reinterpret_cast<long>(instID));
 }
 
 // The IRenderComponent tick argument Arg is a float passed in a dword stack slot.
-void FRenderPlugin::TickInstance(void* InstId, void* Arg)
+void CRenderPlugin::TickInstance(void* instID, void* arg)
 {
-    LookupCount += 1;
-    FTriMeshAnim* Anim = FindInstance(InstId);
-    if (Anim == nullptr)
+    m_LookupCount += 1;
+    CTriMeshAnim* anim = FindInstance(instID);
+    if (anim == nullptr)
         return;
     // FUN_06c21940: the instance's ITriMeshAnim facet (+8), slot 3.
-    Anim->AnimFacet.AdvanceUvAnimation(BitCast<float>((unsigned long)(uintptr_t)Arg));
+    anim->m_AnimFacet.AdvanceUVAnimation(BitCast<float>((unsigned long)(uintptr_t)arg));
 }
 
 // Arg as in TickInstance.
-void FRenderPlugin::TickAllInstances(void* Arg)
+void CRenderPlugin::TickAllInstances(void* arg)
 {
-    std::map<long, FTriMeshAnim*>::iterator Walk = InstanceMap.begin();
-    for (; Walk != InstanceMap.end(); ++Walk)
+    std::map<long, CTriMeshAnim*>::iterator walk = m_InstanceMap.begin();
+    for (; walk != m_InstanceMap.end(); ++walk)
     {
-        FTriMeshAnim* Anim = Walk->second;
-        if (Anim != nullptr)
-            Anim->AnimFacet.AdvanceUvAnimation(BitCast<float>((unsigned long)(uintptr_t)Arg));
+        CTriMeshAnim* anim = walk->second;
+        if (anim != nullptr)
+            anim->m_AnimFacet.AdvanceUVAnimation(BitCast<float>((unsigned long)(uintptr_t)arg));
     }
 }
 
-void FRenderPlugin::DestroyInstanceMap()
+void CRenderPlugin::DestroyInstanceMap()
 {
-    InstanceMap.clear();
+    m_InstanceMap.clear();
 }
 
-FRenderPlugin::~FRenderPlugin()
+CRenderPlugin::~CRenderPlugin()
 {
     DestroyInstanceMap();
 }
 
-int DACOM_API FRenderPlugin::BindMeshInstance(InstanceIndex InstId, void* Handle)
+int DACOM_API CRenderPlugin::BindMeshInstance(InstanceIndex instID, void* handle)
 {
-    if (Handle == (void*)((intptr_t)-1) || Handle == nullptr)
+    if (handle == (void*)((intptr_t)-1) || handle == nullptr)
         return -1;
-    LookupCount += 1;
-    FTriMeshAnim* Anim = FindInstance((void*)InstId);
-    if (Anim == nullptr)
+    m_LookupCount += 1;
+    CTriMeshAnim* anim = FindInstance((void*)instID);
+    if (anim == nullptr)
         return -1;
-    if (Anim->MeshLive != Anim->Mesh)
+    if (anim->m_MeshLive != anim->m_Mesh)
         return -1;
-    Anim->Mesh = static_cast<FTriMeshArch*>(Handle);
-    Anim->MeshLive = static_cast<FTriMeshArch*>(Handle);
+    anim->m_Mesh = static_cast<CTriMeshArch*>(handle);
+    anim->m_MeshLive = static_cast<CTriMeshArch*>(handle);
     return 0;
 }
 
-int DACOM_API FRenderPlugin::QueryMeshInstance(InstanceIndex InstId, void* /*Handle*/, const char* Iid, void** Out)
+int DACOM_API CRenderPlugin::QueryMeshInstance(InstanceIndex instID, void* /*Handle*/, const char* iid, void** out)
 {
-    LookupCount += 1;
-    FTriMeshAnim* Anim = FindInstance((void*)InstId);
-    if (Anim == nullptr)
+    m_LookupCount += 1;
+    CTriMeshAnim* anim = FindInstance((void*)instID);
+    if (anim == nullptr)
         return -1;
-    return (TriMeshAnimQueryInterface(Anim, Iid, Out) >= 0) ? 0 : -1;
+    return (TriMeshAnimQueryInterface(anim, iid, out) >= 0) ? 0 : -1;
 }
 
-class FTriMeshPlugin : public FRenderPlugin
+class CTriMeshPlugin : public CRenderPlugin
 {
 public:
-    int Tristrips; // retail +0x30: FUN_06c211a0 fills it, Claim LAB_06c21450 passes it on
+    int m_Tristrips; // retail +0x30: FUN_06c211a0 fills it, Claim LAB_06c21450 passes it on
 
-    FTriMeshPlugin()
-        : Tristrips(1)
+    CTriMeshPlugin()
+        : m_Tristrips(1)
     {
     }
 
-    ~FTriMeshPlugin()
+    ~CTriMeshPlugin()
     {
-        std::map<long, FTriMeshAnim*>::iterator Walk = InstanceMap.begin();
-        for (; Walk != InstanceMap.end(); ++Walk)
+        std::map<long, CTriMeshAnim*>::iterator walk = m_InstanceMap.begin();
+        for (; walk != m_InstanceMap.end(); ++walk)
         {
-            char Line[0x2000];
-            _snprintf(Line, sizeof(Line), "TriMesh: dtor: instance %d dangling\n",
-                      (int)Walk->first);
-            RendCompFdumpAt(kFdumpNotice, G_FileTriMesh, 0x86, Line);
+            char line[0x2000];
+            _snprintf(line, sizeof(line), "TriMesh: dtor: instance %d dangling\n",
+                      (int)walk->first);
+            RendCompFdumpAt(FDUMP_NOTICE, g_FileTriMesh, 0x86, line);
         }
     }
 
     // FUN_06c211a0, see TriMeshPluginReadProfile.
-    GENRESULT Initialize(const FRenderPluginDesc* Desc)
+    Genresult Initialize(const RenderPluginDesc* desc)
     {
-        return TriMeshPluginReadProfile(&Tristrips, Desc);
+        return TriMeshPluginReadProfile(&m_Tristrips, desc);
     }
 
     // LAB_06c214d0; the clone is FUN_06c24aa0.
-    int DACOM_API CloneHandle(void* Handle) override
+    int DACOM_API CloneHandle(void* handle) override
     {
-        if (Handle == (void*)G_HandleFail || Handle == nullptr)
-            return (int)G_HandleFail;
-        FTriMeshArch* Clone = nullptr;
-        if (static_cast<FTriMeshArch*>(Handle)->Clone(&Clone) < 0 || Clone == nullptr)
-            return (int)G_HandleFail;
-        return (int)((intptr_t)Clone);
+        if (handle == (void*)HANDLE_FAIL || handle == nullptr)
+            return (int)HANDLE_FAIL;
+        CTriMeshArch* clone = nullptr;
+        if (static_cast<CTriMeshArch*>(handle)->Clone(&clone) < 0 || clone == nullptr)
+            return (int)HANDLE_FAIL;
+        return (int)((intptr_t)clone);
     }
 
-    int DACOM_API CreateMeshInstance(InstanceIndex InstId, void* Handle) override
+    int DACOM_API CreateMeshInstance(InstanceIndex instID, void* handle) override
     {
-        if (IrcHandleOk(Handle) == 0)
+        if (IrcHandleOk(handle) == 0)
             return 0;
-        LookupCount += 1;
-        if (FindInstance((void*)InstId) != nullptr)
+        m_LookupCount += 1;
+        if (FindInstance((void*)instID) != nullptr)
             return 1;
-        FTriMeshArch* Arch = static_cast<FTriMeshArch*>(Handle);
-        FTriMeshAnim* Anim = nullptr;
-        if (Arch->CreateInstance(InstId, &Anim) < 0)
+        CTriMeshArch* arch = static_cast<CTriMeshArch*>(handle);
+        CTriMeshAnim* anim = nullptr;
+        if (arch->CreateInstance(instID, &anim) < 0)
             return 0;
-        InstanceMap[InstId] = Anim;
-        LastHitKey = (void*)InstId;
-        LastHitAnim = Anim;
-        bLastHit = 1;
-        Vector Center = {0.0f, 0.0f, 0.0f};
-        float Radius = 0.0f;
-        Arch->GetSphere(&Center, &Radius);
-        G_Engine->SetInstanceExtent(InstId, 1, Radius, &Center);
+        m_InstanceMap[instID] = anim;
+        m_LastHitKey = (void*)instID;
+        m_LastHitAnim = anim;
+        m_LastHit = 1;
+        Vector center = {0.0f, 0.0f, 0.0f};
+        float radius = 0.0f;
+        arch->GetSphere(&center, &radius);
+        g_Engine->SetInstanceExtent(instID, 1, radius, &center);
         return 1;
     }
 
-    int DACOM_API UpdateMeshInstance(InstanceIndex InstId, void* Arg) override
+    int DACOM_API UpdateMeshInstance(InstanceIndex instID, void* arg) override
     {
-        TickInstance((void*)InstId, Arg);
+        TickInstance((void*)instID, arg);
         return 0;
     }
 
-    int DACOM_API UpdateMeshInstances(void* InstId) override
+    int DACOM_API UpdateMeshInstances(void* instID) override
     {
-        TickAllInstances(InstId);
+        TickAllInstances(instID);
         return 0;
     }
 
-    int DACOM_API Claim(IFileSystem* File) override
+    int DACOM_API Claim(IFileSystem* file) override
     {
-        FTriMeshArch* Arch = new FTriMeshArch();
-        if (Arch->ResetMesh() >= 0 &&
-            Arch->Load(File, G_Pipeline, G_VbManager,
-                       G_MaterialLibrary, Tristrips) >= 0)
-            return (int)((intptr_t)Arch);
-        delete Arch;
-        return (int)G_HandleFail;
+        CTriMeshArch* arch = new CTriMeshArch();
+        if (arch->ResetMesh() >= 0 &&
+            arch->Load(file, g_Pipeline, g_VBManager,
+                       g_MaterialLibrary, m_Tristrips) >= 0)
+            return (int)((intptr_t)arch);
+        delete arch;
+        return (int)HANDLE_FAIL;
     }
 
     // FUN_06c21510: the dtor FUN_06c22550 and free -- no reference count. Retail leaves EAX
     // unset; the port returns 0.
-    int DACOM_API DestroyHandle(void* Handle) override
+    int DACOM_API DestroyHandle(void* handle) override
     {
-        if (Handle == (void*)G_HandleFail || Handle == nullptr)
+        if (handle == (void*)HANDLE_FAIL || handle == nullptr)
             return 0;
-        delete (FTriMeshArch*)Handle;
+        delete (CTriMeshArch*)handle;
         return 0;
     }
 
     // LAB_06c215a0: mode 0 / 2 = triangle count (FUN_06c26220), 3 = vertex count (FUN_06c26260).
-    int DACOM_API QueryGeometry(void* Handle, int /*Lod*/, void* A, void* B, void* /*C*/, int* Out,
+    int DACOM_API QueryGeometry(void* handle, int /*Lod*/, void* a, void* b, void* /*C*/, int* out,
                          void* /*E*/) override
     {
-        if (IrcHandleOk(Handle) == 0)
+        if (IrcHandleOk(handle) == 0)
             return 0;
-        const int QueryMode = (int)((intptr_t)A);
-        const unsigned long Flags = (unsigned long)((uintptr_t)B);
-        if (QueryGeometryCanWrite(QueryMode, Flags, Out) == 0)
+        const int queryMode = (int)((intptr_t)a);
+        const unsigned long flags = (unsigned long)((uintptr_t)b);
+        if (QueryGeometryCanWrite(queryMode, flags, out) == 0)
             return 0;
-        FTriMeshArch* Mesh = static_cast<FTriMeshArch*>(Handle);
-        int* CountOut = Out;
-        if (QueryMode == 3)
-            *CountOut = Mesh->VertexCount();
+        CTriMeshArch* mesh = static_cast<CTriMeshArch*>(handle);
+        int* countOut = out;
+        if (queryMode == 3)
+            *countOut = mesh->VertexCount();
         else
-            *CountOut = Mesh->TriangleCount();
+            *countOut = mesh->TriangleCount();
         return 1;
     }
 
     // LAB_06c21620; the FUN_06c25790 result is not checked.
-    int DACOM_API GetBounds(void* Handle, float /*Lod*/, float* Out) override
+    int DACOM_API GetBounds(void* handle, float /*Lod*/, float* out) override
     {
-        if (IrcHandleOk(Handle) == 0)
+        if (IrcHandleOk(handle) == 0)
             return 0;
-        static_cast<FTriMeshArch*>(Handle)->GetBox(Out);
+        static_cast<CTriMeshArch*>(handle)->GetBox(out);
         return 1;
     }
 
     // LAB_06c219a0; the FUN_06c25d40 result is not checked.
-    int DACOM_API GetCentroid(void* Handle, float /*Lod*/, void* Out) override
+    int DACOM_API GetCentroid(void* handle, float /*Lod*/, void* out) override
     {
-        if (IrcHandleOk(Handle) == 0)
+        if (IrcHandleOk(handle) == 0)
             return 0;
-        static_cast<FTriMeshArch*>(Handle)->GetCenter(static_cast<Vector*>(Out));
+        static_cast<CTriMeshArch*>(handle)->GetCenter(static_cast<Vector*>(out));
         return 1;
     }
 
-    int DACOM_API SplitByPlane(void* Handle, float* A, void* B, void** C, void** D, void* E, void* /*F*/) override
+    int DACOM_API SplitByPlane(void* handle, float* a, void* b, void** c, void** d, void* e, void* /*F*/) override
     {
-        if (IrcHandleOk(Handle) == 0)
+        if (IrcHandleOk(handle) == 0)
             return 0;
-        FTriMeshArch* Mesh = static_cast<FTriMeshArch*>(Handle);
-        float PlaneD;
-        BitCopy(PlaneD, B);
-        const unsigned char SplitFlags = (unsigned char)((uintptr_t)E);
-        FTriMeshArch* Front = nullptr;
-        FTriMeshArch* Back = nullptr;
-        if (Mesh->SplitByPlane((const float*)A, PlaneD, SplitFlags, &Front, &Back) < 0)
+        CTriMeshArch* mesh = static_cast<CTriMeshArch*>(handle);
+        float planeD;
+        BitCopy(planeD, b);
+        const unsigned char splitFlags = (unsigned char)((uintptr_t)e);
+        CTriMeshArch* front = nullptr;
+        CTriMeshArch* back = nullptr;
+        if (mesh->SplitByPlane((const float*)a, planeD, splitFlags, &front, &back) < 0)
             return 0;
-        void* FrontValue = Front;
-        if (FrontValue == nullptr)
-            FrontValue = (void*)((intptr_t)-1);
-        *C = FrontValue;
-        void* BackValue = Back;
-        if (BackValue == nullptr)
-            BackValue = (void*)((intptr_t)-1);
-        *D = BackValue;
+        void* frontValue = front;
+        if (frontValue == nullptr)
+            frontValue = (void*)((intptr_t)-1);
+        *c = frontValue;
+        void* backValue = back;
+        if (backValue == nullptr)
+            backValue = (void*)((intptr_t)-1);
+        *d = backValue;
         return 1;
     }
 
-    int DACOM_API RenderInstance(ICamera* Camera, void* /*Handle*/, InstanceIndex Inst, unsigned long Flags,
-                         const Transform* Xform, void* Extra) override
+    int DACOM_API RenderInstance(ICamera* camera, void* /*Handle*/, InstanceIndex inst, unsigned long flags,
+                         const Transform* xform, void* extra) override
     {
-        LookupCount += 1;
-        FTriMeshAnim* Anim = FindInstance((void*)Inst);
-        if (Anim == nullptr)
+        m_LookupCount += 1;
+        CTriMeshAnim* anim = FindInstance((void*)inst);
+        if (anim == nullptr)
             return 0;
-        unsigned long Remapped = 0;
-        if ((Flags & 0x4000) == 0)
-            Remapped = 0x40;
-        if ((Flags & 0x1000) != 0)
-            Remapped |= 0x2;
-        if ((Flags & 0x8000) != 0)
-            Remapped |= 0x80;
-        return Anim->Draw(Camera, Remapped, Xform, static_cast<IMaterial*>(Extra));
+        unsigned long remapped = 0;
+        if ((flags & 0x4000) == 0)
+            remapped = 0x40;
+        if ((flags & 0x1000) != 0)
+            remapped |= 0x2;
+        if ((flags & 0x8000) != 0)
+            remapped |= 0x80;
+        return anim->Draw(camera, remapped, xform, static_cast<IMaterial*>(extra));
     }
 };
 
 // LAB_06c22210 (factory table 06c360b0 slot 3). Only a 0x10 AGGDESC whose name matches the
 // factory's (else *Out = 0, -3); then calloc(1, 0x38), the ctor and FUN_06c211a0; a failure
 // runs the dtor FUN_06c21080 and frees the plugin.
-GENRESULT DACOM_API CTriMeshFactory::CreateInstance(AGGDESC* Desc, void** Out)
+Genresult DACOM_API CTriMeshFactory::CreateInstance(Aggdesc* desc, void** out)
 {
-    FRenderPluginDesc* Extended = reinterpret_cast<FRenderPluginDesc*>(Desc);
-    if (Extended->Size != 0x10 || std::strcmp(Extended->Name, Name) != 0)
+    RenderPluginDesc* extended = reinterpret_cast<RenderPluginDesc*>(desc);
+    if (extended->size != 0x10 || std::strcmp(extended->name, m_Name) != 0)
     {
-        *Out = nullptr;
+        *out = nullptr;
         return GR_INTERFACE_UNSUPPORTED;
     }
-    FTriMeshPlugin* Plugin = new (std::nothrow) FTriMeshPlugin();
-    if (Plugin == nullptr)
+    CTriMeshPlugin* plugin = new (std::nothrow) CTriMeshPlugin();
+    if (plugin == nullptr)
     {
-        *Out = nullptr;
+        *out = nullptr;
         return GR_OUT_OF_MEMORY;
     }
-    const GENRESULT Result = Plugin->Initialize(Extended);
-    if (Result != GR_OK)
+    const Genresult result = plugin->Initialize(extended);
+    if (result != GR_OK)
     {
-        delete Plugin;
-        *Out = nullptr;
-        return Result;
+        delete plugin;
+        *out = nullptr;
+        return result;
     }
-    *Out = static_cast<IRenderComponent*>(Plugin);
-    return Result;
+    *out = static_cast<IRenderComponent*>(plugin);
+    return result;
 }

@@ -26,13 +26,13 @@
 // Retail size 0x180.
 // ============================================================================
 
-class LargeShipBehavior : public Behavior
+class CLargeShipBehavior : public CBehavior
 {
 public:
     // Retail's ctor argument is the behavior type id (11, "Large Ship (move)"), pushed by the factory out of
     // the descriptor's +0x04 -- see Behavior::TypeId in common_behavior.h.
-    explicit LargeShipBehavior(int InTypeId);
-    ~LargeShipBehavior() override;
+    explicit CLargeShipBehavior(int inTypeID);
+    ~CLargeShipBehavior() override;
 
     // ------------------------------------------------------------------
     // Vtable (.rdata:0x0639ff24, 27 slots). Own entries:
@@ -48,13 +48,13 @@ public:
     // Slot 7, LAB_062d0050 (`SUB ESP,0xd4`, 684 instructions, no Ghidra decompile).
     // Entry guard: Handle = Sys->Targeting.GetTarget() (FUN_062ed5a0); Handle is also the
     // second argument of the immediate-threat probe. Then two cooldown gates
-    // (ThreatCooldown, AvoidanceScanCooldown) and the avoidance scan, which runs when
-    // AvoidanceScanCooldown < 0.0f and walks SystemManagerTimerTable::BuildAiTargetList's FAiTarget vector (stride
+    // (m_ThreatCooldown, m_AvoidanceScanCooldown) and the avoidance scan, which runs when
+    // m_AvoidanceScanCooldown < 0.0f and walks SystemManagerTimerTable::BuildAITargetList's AITarget vector (stride
     // 0x88, `ADD ESI,0x88` at .text:062d0255 / 062d0459 / 062d088a); the ship's position comes
     // from SystemManager::Watcher -> -8 -> get_position (.text:062d0192-062d01b5):
     //   Pass 1 (.text:062d0200-062d025d) averages the world positions of every candidate whose
     //     cached attitude is <= -0.6f (DAT_0639f540) -- the hostile contacts' centre of mass.
-    //   Pass 2 (.text:062d02a6-062d0553), which runs ONLY when ThreatCooldown has run down this tick,
+    //   Pass 2 (.text:062d02a6-062d0553), which runs ONLY when m_ThreatCooldown has run down this tick,
     //     averages the positions of every candidate of type 0x80000/0x100000/0x200000 within
     //     1500 units, and offsets the goal 500 units AWAY from that crowd's bearing.
     //   The goal is then clamped to within +/-50 units of our own altitude, abandoned if it is
@@ -63,10 +63,10 @@ public:
     //     candidate's (radius + 500) sphere via RaySphereIntersect and pulls the
     //     goal back to the nearest hit -- or latches "blocked" and commits both ideas instead
     //     if we are already inside somebody's envelope.
-    // Move.SetRange3c(250.0f) / SetMode(0) / SetScale40(0.6f) / SetPosition(AvoidanceGoalPos)
-    // and Face.SetPosition(AvoidanceGoalPos) then steer toward the goal.
+    // Move.SetRange3c(250.0f) / SetMode(0) / SetScale40(0.6f) / SetPosition(m_AvoidanceGoalPos)
+    // and Face.SetPosition(m_AvoidanceGoalPos) then steer toward the goal.
     //
-    // The byte the ThreatCooldown clamp writes at .text:062d0098/062d00b6 (`[ESP+0x27]`) is
+    // The byte the m_ThreatCooldown clamp writes at .text:062d0098/062d00b6 (`[ESP+0x27]`) is
     // read at .text:062d0274 as `[ESP+0x2b]` (`PUSH EBP` at .text:062d0177 shifts the frame by
     // four) and gates pass 2 onward (.text:062d02a0 `JZ LAB_062d095a`).
     //
@@ -78,7 +78,7 @@ public:
     // ------------------------------------------------------------------
 
     // Slot 1, LAB_062cff40 (RET 0xc).
-    bool SetContext(IObjRW* Owner, IBehaviorManager* Manager, SystemManager* Sys) override;
+    bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys) override;
 
     // Slot 3, LAB_062cffa0.
     void OnEngage() override;
@@ -87,7 +87,7 @@ public:
     void OnDisengage() override;
 
     // Slot 5, LAB_062cfff0:
-    //   uint Type = 0; OwnerContext->get_type(Type);       // .text:062d0004
+    //   uint Type = 0; m_OwnerContext->get_type(Type);       // .text:062d0004
     //   int Mode = 2;
     //   if (Type & 0x80000)                                      // .text:062d000a
     //       if (Sys->Targeting.GetTarget()) Mode = 1;
@@ -95,7 +95,7 @@ public:
     //   Readiness = Mode; return Mode;
     // Note the 0x80000 test is on get_type's OUT-PARAMETER, not on its int return value --
     // retail discards the return entirely (`TEST dword ptr [ESP+8], 0x80000`).
-    int OnEvaluateReadiness(float Value) override;
+    int OnEvaluateReadiness(float value) override;
 
     // Slot 7 body; see the comment above and the .cpp.
     int Update();
@@ -104,7 +104,7 @@ public:
     int OnUpdate() override { return Update(); }
 
 private:
-    // The immediate-threat probe in Update() uses one on-stack FAiTarget: the
+    // The immediate-threat probe in Update() uses one on-stack AITarget: the
     // `LEA ECX,[ESP+0x60]` at .text:062d0086 (after two PUSHes) and `LEA ECX,[ESP+0x58]` at
     // .text:062d00f0 name the same address.
 
@@ -113,30 +113,30 @@ public:
     // Fields; +0x04..+0x29 is Behavior's. Retail size 0x180.
     // ------------------------------------------------------------------
 
-    float AverageGunRange;       // +0x2c. Ctor 1500.0f; OnEngage refreshes it from
-                                  // GunGroups.ComputeGunRangeStats's average when that succeeds.
+    float m_AverageGunRange;       // +0x2c. Ctor 1500.0f; OnEngage refreshes it from
+                                  // m_GunGroups.ComputeGunRangeStats's average when that succeeds.
                                   // No reader found.
-    MoveIdea Move;             // +0x30, ends +0xa8.
-    FaceIdea Face;             // +0xa8, ends +0x168.
+    CMoveIdea m_Move;             // +0x30, ends +0xa8.
+    CFaceIdea m_Face;             // +0xa8, ends +0x168.
 
-    // +0x168. Ctor-zeroed cooldown: Update() subtracts DeltaTime; once negative the
+    // +0x168. Ctor-zeroed cooldown: Update() subtracts m_DeltaTime; once negative the
     // avoidance scan runs and resets it to 5.0f (DAT_0639f54c).
-    float AvoidanceScanCooldown;
+    float m_AvoidanceScanCooldown;
     // +0x16c. Ctor-zeroed cooldown: decremented and clamped to 0.0f; the immediate-threat
     // branch sets it to 30.0f (DAT_0639f550).
-    float ThreatCooldown;
+    float m_ThreatCooldown;
     // +0x170 (ends +0x17c). The avoidance steering goal the scan computes (see Update);
     // read by no other method.
-    Vector AvoidanceGoalPos;
+    Vector m_AvoidanceGoalPos;
 };
 
-static_assert(offsetof(LargeShipBehavior, AverageGunRange) == 0x2c, "LargeShipBehavior::AverageGunRange offset");
-static_assert(offsetof(LargeShipBehavior, Move) == 0x30, "LargeShipBehavior::Move offset");
-static_assert(offsetof(LargeShipBehavior, Face) == 0xa8, "LargeShipBehavior::Face offset");
-static_assert(offsetof(LargeShipBehavior, AvoidanceScanCooldown) == 0x168, "LargeShipBehavior::AvoidanceScanCooldown offset");
-static_assert(offsetof(LargeShipBehavior, ThreatCooldown) == 0x16c, "LargeShipBehavior::ThreatCooldown offset");
-static_assert(offsetof(LargeShipBehavior, AvoidanceGoalPos) == 0x170, "LargeShipBehavior::AvoidanceGoalPos offset");
-static_assert(sizeof(LargeShipBehavior) >= 0x17c, "LargeShipBehavior minimum size (largest field actually read/written)");
+static_assert(offsetof(CLargeShipBehavior, m_AverageGunRange) == 0x2c, "CLargeShipBehavior::AverageGunRange offset");
+static_assert(offsetof(CLargeShipBehavior, m_Move) == 0x30, "CLargeShipBehavior::Move offset");
+static_assert(offsetof(CLargeShipBehavior, m_Face) == 0xa8, "CLargeShipBehavior::Face offset");
+static_assert(offsetof(CLargeShipBehavior, m_AvoidanceScanCooldown) == 0x168, "CLargeShipBehavior::AvoidanceScanCooldown offset");
+static_assert(offsetof(CLargeShipBehavior, m_ThreatCooldown) == 0x16c, "CLargeShipBehavior::ThreatCooldown offset");
+static_assert(offsetof(CLargeShipBehavior, m_AvoidanceGoalPos) == 0x170, "CLargeShipBehavior::AvoidanceGoalPos offset");
+static_assert(sizeof(CLargeShipBehavior) >= 0x17c, "CLargeShipBehavior minimum size (largest field actually read/written)");
 
 // Retail object size from the factory's `PUSH 0x180` before operator_new.
-static_assert(sizeof(LargeShipBehavior) <= 0x180, "LargeShipBehavior must not exceed its retail size 0x180");
+static_assert(sizeof(CLargeShipBehavior) <= 0x180, "CLargeShipBehavior must not exceed its retail size 0x180");

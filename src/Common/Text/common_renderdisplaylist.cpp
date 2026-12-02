@@ -42,17 +42,17 @@ namespace
     // One frame of retail's deque (8 bytes): the next list node and the list's sentinel.
     struct FLayoutFrame
     {
-        FRdlListNode* Cur;
-        FRdlListNode* End;
+        RdlListNode* cur;
+        RdlListNode* end;
     };
 
     // One line entry (retail payload 0x18 of the 0x20-byte node, copied by FUN_0632d5a0):
     // VisualSize +0x00, content +0x10, tag byte +0x14 (1 = paragraph end, not emitted).
     struct FLayoutLineEntry
     {
-        VisualSize Size;
-        RDLNode* Content;
-        unsigned char Tag;
+        VisualSize size;
+        CRDLNode* content;
+        unsigned char tag;
     };
 }
 
@@ -61,306 +61,306 @@ namespace CmnText
     // FUN_0632c490: RenderDisplayList insert before Where (a null prev link is replaced by the
     // new node itself); the payload is FUN_0632d550, a Clone() of *Value. Every caller passes
     // the list's sentinel, i.e. an append.
-    void InsertRdlCloneBefore(RenderDisplayList& Rdl, FRdlListNode* Where, RDLNode* const& Value)
+    void InsertRdlCloneBefore(RenderDisplayList& rdl, RdlListNode* where, CRDLNode* const& value)
     {
-        FRdlListNode* const NewEntry = static_cast<FRdlListNode*>(malloc(sizeof(FRdlListNode)));
-        FRdlListNode* Prev = Where->Prev;
-        NewEntry->Next = Where;
-        if (Prev == nullptr)
+        RdlListNode* const newEntry = static_cast<RdlListNode*>(malloc(sizeof(RdlListNode)));
+        RdlListNode* prev = where->prev;
+        newEntry->next = where;
+        if (prev == nullptr)
         {
-            Prev = NewEntry;
+            prev = newEntry;
         }
-        NewEntry->Prev = Prev;
-        Where->Prev = NewEntry;
-        NewEntry->Prev->Next = NewEntry;
-        NewEntry->Node = Value->Clone();
-        ++Rdl.Count;
+        newEntry->prev = prev;
+        where->prev = newEntry;
+        newEntry->prev->next = newEntry;
+        newEntry->node = value->Clone();
+        ++rdl.m_Count;
     }
 }
 
-bool __cdecl LayoutRichText(TextRenderContext& Ctx, RenderDisplayList const& Rdl, int MaxWidth, RenderDisplayList& OutRdl, int OriginH, int OriginV, bool bSingleLine, int* OutHeight, bool bWordWrap)
+bool __cdecl LayoutRichText(CTextRenderContext& ctx, RenderDisplayList const& rdl, int maxWidth, RenderDisplayList& outRdl, int originH, int originV, bool singleLine, int* outHeight, bool wordWrap)
 {
-    bool bResult = false;
-    std::list<RDLNode*> Fragments;        // split fragments, deleted at the end
+    bool result = false;
+    std::list<CRDLNode*> fragments;        // split fragments, deleted at the end
 
-    TextRenderContext::State SavedState;
-    Ctx.get_state(SavedState);
-    Ctx.StateStack.push_front(SavedState);
-    const int FullWidth = MaxWidth;
+    CTextRenderContext::State savedState;
+    ctx.GetState(savedState);
+    ctx.m_StateStack.push_front(savedState);
+    const int fullWidth = maxWidth;
 
     // Retail builds the TRANode without a ctor call: set_attributes, +0x10 zeroed by hand.
-    TextNode Ellipsis;
-    Ellipsis.set_text(L".", -1);
-    TextRenderAttributes EllipsisAttrs;
-    EllipsisAttrs.Packed = 0x10;
-    TRANode EllipsisAttrNode;
-    EllipsisAttrNode.set_attributes(EllipsisAttrs, kTextAttrFontMask | kTextAttrStyleMask);
-    EllipsisAttrNode.set_default_mask(0);
+    CTextNode ellipsis;
+    ellipsis.SetText(L".", -1);
+    TextRenderAttributes ellipsisAttrs;
+    ellipsisAttrs.packed = 0x10;
+    CTRANode ellipsisAttrNode;
+    ellipsisAttrNode.SetAttributes(ellipsisAttrs, TEXT_ATTR_FONT_MASK | TEXT_ATTR_STYLE_MASK);
+    ellipsisAttrNode.SetDefaultMask(0);
 
-    Ctx.get_state(SavedState);
-    Ctx.StateStack.push_front(SavedState);
+    ctx.GetState(savedState);
+    ctx.m_StateStack.push_front(savedState);
     {
         // TRANode::Execute inlined.
-        const unsigned long Current = Ctx.CurrentAttrs.Packed;
-        const unsigned long Default = Ctx.get_default_attributes().Packed;
-        const unsigned long DefMask = EllipsisAttrNode.get_default_mask();
-        const unsigned long Mask = EllipsisAttrNode.get_mask();
-        const unsigned long Attrs = EllipsisAttrNode.get_attributes().Packed;
-        Ctx.CurrentAttrs.Packed = ((((~DefMask) & Attrs) | (DefMask & Default)) & Mask) | ((~Mask) & Current);
+        const unsigned long current = ctx.m_CurrentAttrs.packed;
+        const unsigned long defaultValue = ctx.GetDefaultAttributes().packed;
+        const unsigned long defMask = ellipsisAttrNode.GetDefaultMask();
+        const unsigned long mask = ellipsisAttrNode.GetMask();
+        const unsigned long attrs = ellipsisAttrNode.GetAttributes().packed;
+        ctx.m_CurrentAttrs.packed = ((((~defMask) & attrs) | (defMask & defaultValue)) & mask) | ((~mask) & current);
     }
-    VisualSize EllipsisSize;
+    VisualSize ellipsisSize;
     {
-        const std::wstring& Dot = Ellipsis.get_text();
-        Ctx.get_text_visual_size(Dot.c_str(), EllipsisSize, (int)Dot.size());
+        const std::wstring& dot = ellipsis.GetText();
+        ctx.GetTextVisualSize(dot.c_str(), ellipsisSize, (int)dot.size());
     }
-    Ctx.set_state(Ctx.StateStack.front());
-    Ctx.StateStack.pop_front();
+    ctx.SetState(ctx.m_StateStack.front());
+    ctx.m_StateStack.pop_front();
 
-    if (bSingleLine && EllipsisSize.Width < MaxWidth)
+    if (singleLine && ellipsisSize.width < maxWidth)
     {
-        MaxWidth -= EllipsisSize.Width;
+        maxWidth -= ellipsisSize.width;
     }
 
-    std::list<FLayoutLineEntry> Line;
-    int JustifyMode = 0;
-    int VCursor = OriginV;
-    int Remaining = MaxWidth;               // width left on the line
-    std::deque<FLayoutFrame> Frames;
+    std::list<FLayoutLineEntry> line;
+    int justifyMode = 0;
+    int vCursor = originV;
+    int remaining = maxWidth;               // width left on the line
+    std::deque<FLayoutFrame> frames;
     {
-        FRdlListNode* const Sentinel = Rdl.NodeList;
-        FLayoutFrame Root = { Sentinel->Next, Sentinel };
-        Frames.push_back(Root);
+        RdlListNode* const sentinel = rdl.m_NodeList;
+        FLayoutFrame root = { sentinel->next, sentinel };
+        frames.push_back(root);
     }
-    RDLNode* Node = nullptr;              // the pending node
+    CRDLNode* node = nullptr;              // the pending node
 
     for (;;)
     {
-        if (Frames.size() == 0 && Node == nullptr && Line.size() == 0)
+        if (frames.size() == 0 && node == nullptr && line.size() == 0)
         {
             break;
         }
-        bool bBroken = false;
-        bool bFlush = false;
+        bool broken = false;
+        bool flush = false;
 
-        if (Node == nullptr)
+        if (node == nullptr)
         {
-            if (Frames.size() == 0)
+            if (frames.size() == 0)
             {
-                bFlush = true;
+                flush = true;
             }
             else
             {
-                FLayoutFrame& Top = Frames.back();
-                if (Top.Cur == Top.End)
+                FLayoutFrame& top = frames.back();
+                if (top.cur == top.end)
                 {
-                    Frames.pop_back();
+                    frames.pop_back();
                     continue;
                 }
-                Node = Top.Cur->Node;
-                Top.Cur = Top.Cur->Next;
+                node = top.cur->node;
+                top.cur = top.cur->next;
 
-                RDLRefNode* const Ref = Node->operator RDLRefNode*();
-                if (Ref != nullptr)
+                CRDLRefNode* const ref = node->operator CRDLRefNode*();
+                if (ref != nullptr)
                 {
-                    FRdlListNode* const Sentinel = Ref->get_list().NodeList;
-                    FLayoutFrame Frame = { Sentinel->Next, Sentinel };
-                    Frames.push_back(Frame);
-                    Node = nullptr;
+                    RdlListNode* const sentinel = ref->GetList().m_NodeList;
+                    FLayoutFrame frame = { sentinel->next, sentinel };
+                    frames.push_back(frame);
+                    node = nullptr;
                     continue;
                 }
-                StyleNode* const Style = Node->operator StyleNode*();
-                if (Style != nullptr)
+                CStyleNode* const style = node->operator CStyleNode*();
+                if (style != nullptr)
                 {
-                    RenderDisplayList& StyleList = StyleCollection::get_style(Style->get_style_id());
-                    FRdlListNode* const Sentinel = StyleList.NodeList;
-                    FLayoutFrame Frame = { Sentinel->Next, Sentinel };
-                    Frames.push_back(Frame);
-                    Node = nullptr;
+                    RenderDisplayList& styleList = StyleCollection::GetStyle(style->GetStyleID());
+                    RdlListNode* const sentinel = styleList.m_NodeList;
+                    FLayoutFrame frame = { sentinel->next, sentinel };
+                    frames.push_back(frame);
+                    node = nullptr;
                     continue;
                 }
             }
         }
 
-        if (!bFlush)
+        if (!flush)
         {
-            ParagraphNode* const Paragraph = Node->operator ParagraphNode*();
-            JustifyNode* const Justify = Node->operator JustifyNode*();
-            if (Paragraph != nullptr)
+            CParagraphNode* const paragraph = node->operator CParagraphNode*();
+            CJustifyNode* const justify = node->operator CJustifyNode*();
+            if (paragraph != nullptr)
             {
-                Node->Execute(Ctx, false);
-                FLayoutLineEntry Entry;
-                Node->GetVisualSize(Ctx, Entry.Size);
-                Entry.Content = Node;
-                Entry.Tag = 1;
-                Line.push_back(Entry);
-                Node = nullptr;
+                node->Execute(ctx, false);
+                FLayoutLineEntry entry;
+                node->GetVisualSize(ctx, entry.size);
+                entry.content = node;
+                entry.tag = 1;
+                line.push_back(entry);
+                node = nullptr;
             }
-            else if (Justify != nullptr)
+            else if (justify != nullptr)
             {
-                JustifyMode = (int)Justify->get_justify();
-                Node->Execute(Ctx, false);
-                Node = nullptr;
+                justifyMode = (int)justify->GetJustify();
+                node->Execute(ctx, false);
+                node = nullptr;
                 continue;
             }
             else
             {
-                VisualSize Size;
-                Node->GetVisualSize(Ctx, Size);
-                if (Size.Width <= Remaining)
+                VisualSize size;
+                node->GetVisualSize(ctx, size);
+                if (size.width <= remaining)
                 {
-                    Node->Execute(Ctx, false);
-                    FLayoutLineEntry Entry = { Size, Node, 0 };
-                    Line.push_back(Entry);
-                    Remaining -= Size.Width;
-                    Node = nullptr;
+                    node->Execute(ctx, false);
+                    FLayoutLineEntry entry = { size, node, 0 };
+                    line.push_back(entry);
+                    remaining -= size.width;
+                    node = nullptr;
                     continue;
                 }
 
-                RDLNode* Left = nullptr;
-                RDLNode* Right = nullptr;
-                bool bDone = false;
-                if (!bSingleLine)
+                CRDLNode* left = nullptr;
+                CRDLNode* right = nullptr;
+                bool done = false;
+                if (!singleLine)
                 {
-                    if (bWordWrap && Node->SplitAtSize(Ctx, Remaining, 0, Left, Right))
+                    if (wordWrap && node->SplitAtSize(ctx, remaining, 0, left, right))
                     {
-                        Fragments.push_back(Left);
-                        Fragments.push_back(Right);
-                        Left->GetVisualSize(Ctx, Size);
-                        FLayoutLineEntry Entry = { Size, Left, 0 };
-                        Line.push_back(Entry);
-                        Node = Right;
-                        bBroken = true;
-                        bResult = true;
-                        bDone = true;
+                        fragments.push_back(left);
+                        fragments.push_back(right);
+                        left->GetVisualSize(ctx, size);
+                        FLayoutLineEntry entry = { size, left, 0 };
+                        line.push_back(entry);
+                        node = right;
+                        broken = true;
+                        result = true;
+                        done = true;
                     }
-                    else if (Remaining != MaxWidth && bWordWrap)
+                    else if (remaining != maxWidth && wordWrap)
                     {
-                        bBroken = true;   // the node waits for the next line
-                        bResult = true;
-                        bDone = true;
+                        broken = true;   // the node waits for the next line
+                        result = true;
+                        done = true;
                     }
                 }
-                if (!bDone)
+                if (!done)
                 {
-                    if (Node->SplitAtSize(Ctx, Remaining, 1, Left, Right))
+                    if (node->SplitAtSize(ctx, remaining, 1, left, right))
                     {
-                        Fragments.push_back(Left);
-                        Fragments.push_back(Right);
-                        Left->GetVisualSize(Ctx, Size);
-                        FLayoutLineEntry Entry = { Size, Left, 0 };
-                        Line.push_back(Entry);
-                        Node = Right;
+                        fragments.push_back(left);
+                        fragments.push_back(right);
+                        left->GetVisualSize(ctx, size);
+                        FLayoutLineEntry entry = { size, left, 0 };
+                        line.push_back(entry);
+                        node = right;
                     }
-                    else if (bSingleLine) // dropped
+                    else if (singleLine) // dropped
                     {
-                        Node = nullptr;
+                        node = nullptr;
                     }
                     else // committed whole, overflowing
                     {
-                        FLayoutLineEntry Entry = { Size, Node, 0 };
-                        Line.push_back(Entry);
-                        Node = nullptr;
+                        FLayoutLineEntry entry = { size, node, 0 };
+                        line.push_back(entry);
+                        node = nullptr;
                     }
-                    bBroken = true;
-                    bResult = true;
+                    broken = true;
+                    result = true;
                 }
             }
         }
 
         // Line flush. In single-line mode the whole line is dropped when even the dot does not
         // fit.
-        if (bSingleLine && bBroken)
+        if (singleLine && broken)
         {
-            if (EllipsisSize.Width >= FullWidth)
+            if (ellipsisSize.width >= fullWidth)
             {
-                Line.clear();
+                line.clear();
             }
-            FLayoutLineEntry Spacer = { { 0, 0, 0, 0 }, &EllipsisAttrNode, 0 };
-            Line.push_back(Spacer);
-            FLayoutLineEntry Dot = { EllipsisSize, &Ellipsis, 0 };
-            Line.push_back(Dot);
+            FLayoutLineEntry spacer = { { 0, 0, 0, 0 }, &ellipsisAttrNode, 0 };
+            line.push_back(spacer);
+            FLayoutLineEntry dot = { ellipsisSize, &ellipsis, 0 };
+            line.push_back(dot);
         }
 
-        int LineWidth = 0;
-        int MaxBelow = 0;
-        int MaxAscent = 0;
-        for (std::list<FLayoutLineEntry>::const_iterator It = Line.begin(); It != Line.end(); ++It)
+        int lineWidth = 0;
+        int maxBelow = 0;
+        int maxAscent = 0;
+        for (std::list<FLayoutLineEntry>::const_iterator it = line.begin(); it != line.end(); ++it)
         {
-            const int Below = It->Size.Height - It->Size.Ascent;
-            if (Below > MaxBelow)
+            const int below = it->size.height - it->size.ascent;
+            if (below > maxBelow)
             {
-                MaxBelow = Below;
+                maxBelow = below;
             }
-            if (It->Size.Ascent > MaxAscent)
+            if (it->size.ascent > maxAscent)
             {
-                MaxAscent = It->Size.Ascent;
+                maxAscent = it->size.ascent;
             }
-            LineWidth += It->Size.Width;
+            lineWidth += it->size.width;
         }
-        const int LineHeight = MaxBelow + MaxAscent;
+        const int lineHeight = maxBelow + maxAscent;
 
-        int HCursor = OriginH;
-        if (JustifyMode == TextJustifyCenter)
+        int hCursor = originH;
+        if (justifyMode == TEXT_JUSTIFY_CENTER)
         {
-            HCursor = (FullWidth - LineWidth) / 2 + OriginH;
+            hCursor = (fullWidth - lineWidth) / 2 + originH;
         }
-        else if (JustifyMode == TextJustifyRight)
+        else if (justifyMode == TEXT_JUSTIFY_RIGHT)
         {
-            HCursor = FullWidth - LineWidth + OriginH;
+            hCursor = fullWidth - lineWidth + originH;
         }
 
-        FRdlListNode* const OutSentinel = OutRdl.NodeList;
-        for (std::list<FLayoutLineEntry>::const_iterator It = Line.begin(); It != Line.end(); ++It)
+        RdlListNode* const outSentinel = outRdl.m_NodeList;
+        for (std::list<FLayoutLineEntry>::const_iterator it = line.begin(); it != line.end(); ++it)
         {
-            if (It->Tag == 0)
+            if (it->tag == 0)
             {
-                if (It->Size.Width > 0)
+                if (it->size.width > 0)
                 {
-                    PositionNode Pos;
-                    Pos.set_pos((float)HCursor,
-                                (float)(MaxAscent - It->Size.Ascent + VCursor));
-                    RDLNode* const PosClone = Pos.Clone();
-                    InsertRdlCloneBefore(OutRdl, OutSentinel, PosClone);
-                    delete PosClone;
+                    CPositionNode pos;
+                    pos.SetPos((float)hCursor,
+                                (float)(maxAscent - it->size.ascent + vCursor));
+                    CRDLNode* const posClone = pos.Clone();
+                    InsertRdlCloneBefore(outRdl, outSentinel, posClone);
+                    delete posClone;
                 }
-                RDLNode* const ContentClone = It->Content->Clone();
-                InsertRdlCloneBefore(OutRdl, OutSentinel, ContentClone);
-                delete ContentClone;
+                CRDLNode* const contentClone = it->content->Clone();
+                InsertRdlCloneBefore(outRdl, outSentinel, contentClone);
+                delete contentClone;
             }
-            HCursor += It->Size.Width;
+            hCursor += it->size.width;
         }
 
-        VCursor += LineHeight;
-        Line.clear();
-        Remaining = MaxWidth;
-        if (bSingleLine)
+        vCursor += lineHeight;
+        line.clear();
+        remaining = maxWidth;
+        if (singleLine)
         {
             break;
         }
     }
 
-    for (std::list<RDLNode*>::iterator It = Fragments.begin(); It != Fragments.end(); ++It)
+    for (std::list<CRDLNode*>::iterator it = fragments.begin(); it != fragments.end(); ++it)
     {
-        if (*It != nullptr)
+        if (*it != nullptr)
         {
-            delete *It;
+            delete *it;
         }
     }
-    Fragments.clear();
+    fragments.clear();
 
     {
-        const TextRenderContext::State& First = Ctx.StateStack.front();
-        Ctx.CurrentAttrs.Packed = First.Attributes;
-        Ctx.set_pos(First.PosH, First.PosV);
-        Ctx.set_clip_rect(First.ClipRect);
-        Ctx.StateStack.pop_front();
+        const CTextRenderContext::State& first = ctx.m_StateStack.front();
+        ctx.m_CurrentAttrs.packed = first.attributes;
+        ctx.SetPos(first.posH, first.posV);
+        ctx.SetClipRect(first.clipRect);
+        ctx.m_StateStack.pop_front();
     }
 
-    if (OutHeight != nullptr)
+    if (outHeight != nullptr)
     {
-        *OutHeight = VCursor - OriginV;
+        *outHeight = vCursor - originV;
     }
-    return bResult;
+    return result;
 }
 
 // .text:0632a020. Compares the text runs (TextNode / TextPtrNode) of two display lists, raw when
@@ -375,127 +375,127 @@ bool __cdecl LayoutRichText(TextRenderContext& Ctx, RenderDisplayList const& Rdl
 // RETAIL UB, not reproduced: with distinct lists the B walk never meets A's sentinel, so a B
 // with no text left runs onto its own sentinel and dereferences its uninitialised payload.
 // The port also stops at B's own sentinel (same result as reaching the end).
-int __cdecl lex_compare(RenderDisplayList const& A, RenderDisplayList const& B, bool bCaseSensitive)
+int __cdecl LexCompare(RenderDisplayList const& a, RenderDisplayList const& b, bool caseSensitive)
 {
-    FRdlListNode* const ASentinel = A.NodeList;
-    FRdlListNode* const BSentinel = B.NodeList;
-    FRdlListNode* ACur = ASentinel->Next;
-    FRdlListNode* BCur = BSentinel->Next;
+    RdlListNode* const aSentinel = a.m_NodeList;
+    RdlListNode* const bSentinel = b.m_NodeList;
+    RdlListNode* aCur = aSentinel->next;
+    RdlListNode* bCur = bSentinel->next;
 
-    const wchar_t* AText = nullptr;
-    int ALen = 0;
-    const wchar_t* BText = nullptr;
-    int BLen = 0;
+    const wchar_t* aText = nullptr;
+    int aLen = 0;
+    const wchar_t* bText = nullptr;
+    int bLen = 0;
 
     for (;;)
     {
-        BText = nullptr;
-        BLen = 0;
+        bText = nullptr;
+        bLen = 0;
         for (;;)
         {
-            while (AText == nullptr && ACur != ASentinel)
+            while (aText == nullptr && aCur != aSentinel)
             {
-                RDLNode* const Node = ACur->Node;
-                TextNode* const AsText = Node->operator TextNode*();
-                TextPtrNode* const AsPtr = Node->operator TextPtrNode*();
-                if (AsText != nullptr)
+                CRDLNode* const node = aCur->node;
+                CTextNode* const asText = node->operator CTextNode*();
+                CTextPtrNode* const asPtr = node->operator CTextPtrNode*();
+                if (asText != nullptr)
                 {
-                    ALen = (int)AsText->get_text().size();
-                    if (ALen != 0)
+                    aLen = (int)asText->GetText().size();
+                    if (aLen != 0)
                     {
-                        AText = AsText->get_text().c_str();
+                        aText = asText->GetText().c_str();
                     }
                 }
-                else if (AsPtr != nullptr)
+                else if (asPtr != nullptr)
                 {
-                    ALen = AsPtr->get_text_length();
-                    AText = AsPtr->get_text();
+                    aLen = asPtr->GetTextLength();
+                    aText = asPtr->GetText();
                 }
-                ACur = ACur->Next;
+                aCur = aCur->next;
             }
 
-            if (BText == nullptr)
+            if (bText == nullptr)
             {
                 for (;;)
                 {
-                    if (BCur == ASentinel || BCur == BSentinel)
+                    if (bCur == aSentinel || bCur == bSentinel)
                     {
-                        return AText != nullptr ? 1 : 0;
+                        return aText != nullptr ? 1 : 0;
                     }
-                    RDLNode* const Node = BCur->Node;
-                    TextNode* const AsText = Node->operator TextNode*();
-                    TextPtrNode* const AsPtr = Node->operator TextPtrNode*();
-                    if (AsText != nullptr)
+                    CRDLNode* const node = bCur->node;
+                    CTextNode* const asText = node->operator CTextNode*();
+                    CTextPtrNode* const asPtr = node->operator CTextPtrNode*();
+                    if (asText != nullptr)
                     {
-                        BLen = (int)AsText->get_text().size();
-                        if (BLen != 0)
+                        bLen = (int)asText->GetText().size();
+                        if (bLen != 0)
                         {
-                            BText = AsText->get_text().c_str();
+                            bText = asText->GetText().c_str();
                             break; // cursor stays on this node
                         }
                     }
-                    else if (AsPtr != nullptr)
+                    else if (asPtr != nullptr)
                     {
-                        BText = AsPtr->get_text();
-                        BLen = AsPtr->get_text_length();
-                        if (BText == nullptr)
+                        bText = asPtr->GetText();
+                        bLen = asPtr->GetTextLength();
+                        if (bText == nullptr)
                         {
-                            return AText != nullptr ? 1 : 0;
+                            return aText != nullptr ? 1 : 0;
                         }
                         break; // cursor stays on this node
                     }
-                    BCur = BCur->Next;
+                    bCur = bCur->next;
                 }
             }
 
-            if (AText == nullptr)
+            if (aText == nullptr)
             {
                 return -1;
             }
 
-            bool bAExhausted = true;
-            while (ALen > 0)
+            bool aExhausted = true;
+            while (aLen > 0)
             {
-                if (BLen <= 0)
+                if (bLen <= 0)
                 {
-                    bAExhausted = false; // A still has characters
+                    aExhausted = false; // A still has characters
                     break;
                 }
-                unsigned int CharA = 0;
-                unsigned int CharB = 0;
-                if (bCaseSensitive)
+                unsigned int charA = 0;
+                unsigned int charB = 0;
+                if (caseSensitive)
                 {
-                    CharA = (unsigned short)*AText;
-                    CharB = (unsigned short)*BText;
+                    charA = (unsigned short)*aText;
+                    charB = (unsigned short)*bText;
                 }
                 else
                 {
-                    CharA = (unsigned short)towlower(*AText);
-                    CharB = (unsigned short)towlower(*BText);
+                    charA = (unsigned short)towlower(*aText);
+                    charB = (unsigned short)towlower(*bText);
                 }
-                const int Diff = (int)CharA - (int)CharB;
-                if (Diff != 0)
+                const int diff = (int)charA - (int)charB;
+                if (diff != 0)
                 {
-                    return Diff;
+                    return diff;
                 }
-                ++AText;
-                ++BText;
-                --ALen;
-                --BLen;
+                ++aText;
+                ++bText;
+                --aLen;
+                --bLen;
             }
-            if (bAExhausted)
+            if (aExhausted)
             {
-                AText = nullptr;
-                ALen = 0;
+                aText = nullptr;
+                aLen = 0;
             }
 
-            if (BLen > 0)
+            if (bLen > 0)
             {
                 continue; // B keeps its run
             }
             // Retail (0632a020) leaves B's cursor on the run it consumed, so every refill
             // re-reads it and equal texts compare as -1. The port steps past the consumed run.
-            BCur = BCur->Next;
+            bCur = bCur->next;
             break; // B's run is dropped
         }
     }
@@ -506,79 +506,79 @@ int __cdecl lex_compare(RenderDisplayList const& A, RenderDisplayList const& B, 
 // ============================================================================
 
 // Retail .data:06401950 (static initializer 0x0632a1d0, atexit 0x0632a200).
-std::map<unsigned short, StyleCollection::Style> StyleCollection::mStyles;
+std::map<unsigned short, StyleCollection::Style> StyleCollection::s_Styles;
 
 namespace
 {
     // The erase-everything loop retail inlines into set_style(Rdl) and FUN_0632a2f0 (node holder
     // dtor FUN_0632d6e0). The sentinel stays.
-    void EraseAllStyleNodes(RenderDisplayList& Rdl)
+    void EraseAllStyleNodes(RenderDisplayList& rdl)
     {
-        FRdlListNode* const Sentinel = Rdl.NodeList;
-        FRdlListNode* Cur = Sentinel->Next;
-        while (Cur != Sentinel)
+        RdlListNode* const sentinel = rdl.m_NodeList;
+        RdlListNode* cur = sentinel->next;
+        while (cur != sentinel)
         {
-            FRdlListNode* const Next = Cur->Next;
-            FRdlListNode* const Prev = Cur->Prev;
-            Prev->Next = Next;
-            Next->Prev = Prev;
-            RDLNode* Node = Cur->Node;
-            if (Node != nullptr)
+            RdlListNode* const next = cur->next;
+            RdlListNode* const prev = cur->prev;
+            prev->next = next;
+            next->prev = prev;
+            CRDLNode* node = cur->node;
+            if (node != nullptr)
             {
-                delete Node;
+                delete node;
             }
-            free(Cur);
-            Rdl.Count--;
-            Cur = Next;
+            free(cur);
+            rdl.m_Count--;
+            cur = next;
         }
     }
 
     // FUN_0632a2f0, called by set_style(Id, Attrs); retail's name is not recoverable (nothing
     // about Style is exported). No null test of the first clone.
-    void ResetStyleToAttributes(StyleCollection::Style& Entry, TextRenderAttributes const& Attrs)
+    void ResetStyleToAttributes(StyleCollection::Style& entry, TextRenderAttributes const& attrs)
     {
-        EraseAllStyleNodes(Entry);
-        TRANode Temp(Attrs, 0xFFFFFFFF, 0);
-        RDLNode* const FirstClone = Temp.Clone();
-        InsertRdlCloneBefore(Entry, Entry.NodeList, FirstClone);
-        delete FirstClone;
+        EraseAllStyleNodes(entry);
+        CTRANode temp(attrs, 0xFFFFFFFF, 0);
+        CRDLNode* const firstClone = temp.Clone();
+        InsertRdlCloneBefore(entry, entry.m_NodeList, firstClone);
+        delete firstClone;
     }
 }
 
-void __cdecl StyleCollection::set_style(unsigned short Id, const RenderDisplayList& Rdl)
+void __cdecl StyleCollection::SetStyle(unsigned short id, const RenderDisplayList& rdl)
 {
     // RVA 0xCA3F0 (operator[] is FUN_0632c190). Retail reads Rdl's first node before the erase
     // loop; passing the entry itself (set_style(Id, get_style(Id))) therefore walks freed nodes
     // in retail. The port reads it after the erase, so that case leaves the entry empty.
-    Style& Entry = mStyles[Id];
-    EraseAllStyleNodes(Entry);
-    FRdlListNode* const SrcSentinel = Rdl.NodeList;
-    for (FRdlListNode* SrcCur = SrcSentinel->Next; SrcCur != SrcSentinel; SrcCur = SrcCur->Next)
+    Style& entry = s_Styles[id];
+    EraseAllStyleNodes(entry);
+    RdlListNode* const srcSentinel = rdl.m_NodeList;
+    for (RdlListNode* srcCur = srcSentinel->next; srcCur != srcSentinel; srcCur = srcCur->next)
     {
-        InsertRdlCloneBefore(Entry, Entry.NodeList, SrcCur->Node);
+        InsertRdlCloneBefore(entry, entry.m_NodeList, srcCur->node);
     }
 }
 
-void __cdecl StyleCollection::set_style(unsigned short Id, const TextRenderAttributes& Attrs)
+void __cdecl StyleCollection::SetStyle(unsigned short id, const TextRenderAttributes& attrs)
 {
     // RVA 0xCA4B0
-    ResetStyleToAttributes(mStyles[Id], Attrs);
+    ResetStyleToAttributes(s_Styles[id], attrs);
 }
 
-RenderDisplayList& __cdecl StyleCollection::get_style(unsigned short Id)
+RenderDisplayList& __cdecl StyleCollection::GetStyle(unsigned short id)
 {
     // RVA 0xCA4D0. A lookup, not operator[]: a miss inserts nothing and returns a
     // function-local static empty list (.data:06401940, guard bit 0 of DAT_0640194c).
-    std::map<unsigned short, Style>::iterator It = mStyles.find(Id);
-    if (It != mStyles.end())
+    std::map<unsigned short, Style>::iterator it = s_Styles.find(id);
+    if (it != s_Styles.end())
     {
-        return It->second;
+        return it->second;
     }
-    static RenderDisplayList EmptyStyle;
-    return EmptyStyle;
+    static RenderDisplayList emptyStyle;
+    return emptyStyle;
 }
 
-void __cdecl StyleCollection::remove_style(unsigned short)
+void __cdecl StyleCollection::RemoveStyle(unsigned short)
 {
     // 0x062a8920 (ICF-folded empty body). Retail never removes a style.
 }
@@ -591,68 +591,68 @@ RenderDisplayList::RenderDisplayList()
 {
     // RVA 0xC5BB0 (ordinal 394). Retail leaves the +0x00 allocator byte uninitialised (read
     // from fresh stack scratch); the port zeroes it.
-    Allocator = 0;
-    FRdlListNode* const Sentinel = static_cast<FRdlListNode*>(malloc(sizeof(FRdlListNode)));
-    Sentinel->Next = Sentinel;
-    Sentinel->Prev = Sentinel;
-    NodeList = Sentinel;
-    Count = 0;
+    m_Allocator = 0;
+    RdlListNode* const sentinel = static_cast<RdlListNode*>(malloc(sizeof(RdlListNode)));
+    sentinel->next = sentinel;
+    sentinel->prev = sentinel;
+    m_NodeList = sentinel;
+    m_Count = 0;
 }
 
-RenderDisplayList::RenderDisplayList(const RenderDisplayList& Other)
+RenderDisplayList::RenderDisplayList(const RenderDisplayList& other)
 {
     // .text:06325be0. No null tests of the head, the source list or the source nodes.
-    Allocator = Other.Allocator;
-    FRdlListNode* const Sentinel = static_cast<FRdlListNode*>(malloc(sizeof(FRdlListNode)));
-    Sentinel->Next = Sentinel;
-    Sentinel->Prev = Sentinel;
-    NodeList = Sentinel;
-    Count = 0;
+    m_Allocator = other.m_Allocator;
+    RdlListNode* const sentinel = static_cast<RdlListNode*>(malloc(sizeof(RdlListNode)));
+    sentinel->next = sentinel;
+    sentinel->prev = sentinel;
+    m_NodeList = sentinel;
+    m_Count = 0;
 
     // Append in order (sentinel[1] is the tail).
-    FRdlListNode* const OtherSentinel = Other.NodeList;
-    for (FRdlListNode* OtherCur = OtherSentinel->Next; OtherCur != OtherSentinel; OtherCur = OtherCur->Next)
+    RdlListNode* const otherSentinel = other.m_NodeList;
+    for (RdlListNode* otherCur = otherSentinel->next; otherCur != otherSentinel; otherCur = otherCur->next)
     {
-        RDLNode* SrcNode = OtherCur->Node;
+        CRDLNode* srcNode = otherCur->node;
 
-        FRdlListNode* const NewEntry = static_cast<FRdlListNode*>(malloc(sizeof(FRdlListNode)));
-        FRdlListNode* Tail = Sentinel->Prev;
-        if (Tail == nullptr) Tail = NewEntry;   // retail's degenerate-head fixup
-        NewEntry->Next = Sentinel;
-        NewEntry->Prev = Tail;
-        Sentinel->Prev = NewEntry;
-        Tail->Next = NewEntry;
-        NewEntry->Node = SrcNode->Clone();
-        Count++;
+        RdlListNode* const newEntry = static_cast<RdlListNode*>(malloc(sizeof(RdlListNode)));
+        RdlListNode* tail = sentinel->prev;
+        if (tail == nullptr) tail = newEntry;   // retail's degenerate-head fixup
+        newEntry->next = sentinel;
+        newEntry->prev = tail;
+        sentinel->prev = newEntry;
+        tail->next = newEntry;
+        newEntry->node = srcNode->Clone();
+        m_Count++;
     }
 }
 
 RenderDisplayList::~RenderDisplayList()
 {
     // .text:06325d90 (node holder dtor FUN_063272c0). +0x00 is not touched.
-    FRdlListNode* const Sentinel = NodeList;
-    FRdlListNode* Cur = Sentinel->Next;
-    while (Cur != Sentinel)
+    RdlListNode* const sentinel = m_NodeList;
+    RdlListNode* cur = sentinel->next;
+    while (cur != sentinel)
     {
-        FRdlListNode* const Next = Cur->Next;
-        FRdlListNode* const Prev = Cur->Prev;
-        Prev->Next = Next;
-        Next->Prev = Prev;
-        if (Cur->Node != nullptr)
+        RdlListNode* const next = cur->next;
+        RdlListNode* const prev = cur->prev;
+        prev->next = next;
+        next->prev = prev;
+        if (cur->node != nullptr)
         {
-            delete Cur->Node;
-            Cur->Node = nullptr;
+            delete cur->node;
+            cur->node = nullptr;
         }
-        free(Cur);
-        --Count;
-        Cur = Next;
+        free(cur);
+        --m_Count;
+        cur = next;
     }
-    free(Sentinel);
-    NodeList = nullptr;
-    Count = 0;
+    free(sentinel);
+    m_NodeList = nullptr;
+    m_Count = 0;
 }
 
-RenderDisplayList& RenderDisplayList::operator=(const RenderDisplayList& Other)
+RenderDisplayList& RenderDisplayList::operator=(const RenderDisplayList& other)
 {
     // .text:06325cb0: VC6 list::operator= over an owning-pointer element whose ASSIGNMENT is a
     // plain pointer copy. +0x00 is not touched (only the copy constructor copies that byte).
@@ -663,193 +663,193 @@ RenderDisplayList& RenderDisplayList::operator=(const RenderDisplayList& Other)
     // makes step 1 deterministic: the old node is deleted and Other's node is cloned into the
     // slot, so the content after the assignment is what retail's is, without the shared
     // ownership.
-    if (this == &Other)
+    if (this == &other)
     {
         return *this;
     }
 
-    FRdlListNode* const Sentinel = NodeList;
-    FRdlListNode* const OtherSentinel = Other.NodeList;
-    FRdlListNode* Cur = Sentinel->Next;
-    FRdlListNode* OtherCur = OtherSentinel->Next;
+    RdlListNode* const sentinel = m_NodeList;
+    RdlListNode* const otherSentinel = other.m_NodeList;
+    RdlListNode* cur = sentinel->next;
+    RdlListNode* otherCur = otherSentinel->next;
 
     // 1. Common prefix.
-    while (Cur != Sentinel && OtherCur != OtherSentinel)
+    while (cur != sentinel && otherCur != otherSentinel)
     {
-        RDLNode* const Old = Cur->Node;
-        RDLNode* const Src = OtherCur->Node;
-        Cur->Node = (Src != nullptr) ? Src->Clone() : nullptr; // retail copies the pointer, null too
-        delete Old;
-        Cur = Cur->Next;
-        OtherCur = OtherCur->Next;
+        CRDLNode* const old = cur->node;
+        CRDLNode* const src = otherCur->node;
+        cur->node = (src != nullptr) ? src->Clone() : nullptr; // retail copies the pointer, null too
+        delete old;
+        cur = cur->next;
+        otherCur = otherCur->next;
     }
 
     // 2. Erase this list's surplus.
-    while (Cur != Sentinel)
+    while (cur != sentinel)
     {
-        FRdlListNode* const Next = Cur->Next;
-        FRdlListNode* const Prev = Cur->Prev;
-        Prev->Next = Next;
-        Next->Prev = Prev;
-        if (Cur->Node != nullptr)
+        RdlListNode* const next = cur->next;
+        RdlListNode* const prev = cur->prev;
+        prev->next = next;
+        next->prev = prev;
+        if (cur->node != nullptr)
         {
-            delete Cur->Node;
-            Cur->Node = nullptr;
+            delete cur->node;
+            cur->node = nullptr;
         }
-        free(Cur);
-        --Count;
-        Cur = Next;
+        free(cur);
+        --m_Count;
+        cur = next;
     }
 
     // 3. Clone Other's remainder onto the tail (insert before the sentinel).
-    while (OtherCur != OtherSentinel)
+    while (otherCur != otherSentinel)
     {
-        FRdlListNode* const NewEntry = static_cast<FRdlListNode*>(malloc(sizeof(FRdlListNode)));
-        FRdlListNode* Tail = Sentinel->Prev;
-        if (Tail == nullptr)
+        RdlListNode* const newEntry = static_cast<RdlListNode*>(malloc(sizeof(RdlListNode)));
+        RdlListNode* tail = sentinel->prev;
+        if (tail == nullptr)
         {
-            Tail = NewEntry; // retail's degenerate-head fixup
+            tail = newEntry; // retail's degenerate-head fixup
         }
-        NewEntry->Next = Sentinel;
-        NewEntry->Prev = Tail;
-        Sentinel->Prev = NewEntry;
-        Tail->Next = NewEntry;
-        NewEntry->Node = OtherCur->Node->Clone();
-        ++Count;
-        OtherCur = OtherCur->Next;
+        newEntry->next = sentinel;
+        newEntry->prev = tail;
+        sentinel->prev = newEntry;
+        tail->next = newEntry;
+        newEntry->node = otherCur->node->Clone();
+        ++m_Count;
+        otherCur = otherCur->next;
     }
     return *this;
 }
 
-void RenderDisplayList::execute(TextRenderContext& Ctx, bool bDraw)
+void RenderDisplayList::Execute(CTextRenderContext& ctx, bool draw)
 {
     // .text:06329cd0. No null tests in retail.
-    FRdlListNode* const Sentinel = NodeList;
-    for (FRdlListNode* Cur = Sentinel->Next; Cur != Sentinel; Cur = Cur->Next)
+    RdlListNode* const sentinel = m_NodeList;
+    for (RdlListNode* cur = sentinel->next; cur != sentinel; cur = cur->next)
     {
-        Cur->Node->Execute(Ctx, bDraw);
+        cur->node->Execute(ctx, draw);
     }
 }
 
-void RenderDisplayList::update(float Dt)
+void RenderDisplayList::Update(float dt)
 {
     // .text:06329d00. No null tests in retail.
-    FRdlListNode* const Sentinel = NodeList;
-    for (FRdlListNode* Cur = Sentinel->Next; Cur != Sentinel; Cur = Cur->Next)
+    RdlListNode* const sentinel = m_NodeList;
+    for (RdlListNode* cur = sentinel->next; cur != sentinel; cur = cur->next)
     {
-        Cur->Node->Update(Dt);
+        cur->node->Update(dt);
     }
 }
 
-void RenderDisplayList::get_dimensions(TextRenderContext& Ctx, float& OutWidth,
-                                        float& OutHeight, float& OutDepth)
+void RenderDisplayList::GetDimensions(CTextRenderContext& ctx, float& outWidth,
+                                        float& outHeight, float& outDepth)
 {
     // .text:06329d30. push_state is inlined with its 0x20-byte record built in the stack
     // bytes that are then reused as the VisualSize every GetVisualSize below writes into, so
     // NodeSize starts out as the record: Ascent (+0x08) = the saved PosV. Only Ascent is read.
-    VisualSize NodeSize;
-    NodeSize.Width = (int)Ctx.CurrentAttrs.Packed;
-    NodeSize.Height = 0; // record +0x04, never written by retail; never read here
-    NodeSize.Ascent = Ctx.get_pos_v();
-    NodeSize.Descent = Ctx.get_pos_h();
-    Ctx.push_state();
+    VisualSize nodeSize;
+    nodeSize.width = (int)ctx.m_CurrentAttrs.packed;
+    nodeSize.height = 0; // record +0x04, never written by retail; never read here
+    nodeSize.ascent = ctx.GetPosV();
+    nodeSize.descent = ctx.GetPosH();
+    ctx.PushState();
 
-    Ctx.reset_to_default();
-    Ctx.set_pos(0, 0);
+    ctx.ResetToDefault();
+    ctx.SetPos(0, 0);
 
-    float MinV = 100000.0f;
-    float MaxAscent = 0.0f;
-    float MinH = 100000.0f;
-    float MaxH = 0.0f;
-    float MaxV = 0.0f;
+    float minV = 100000.0f;
+    float maxAscent = 0.0f;
+    float minH = 100000.0f;
+    float maxH = 0.0f;
+    float maxV = 0.0f;
 
-    FRdlListNode* const Sentinel = NodeList;
-    for (FRdlListNode* Cur = Sentinel->Next; Cur != Sentinel; Cur = Cur->Next)
+    RdlListNode* const sentinel = m_NodeList;
+    for (RdlListNode* cur = sentinel->next; cur != sentinel; cur = cur->next)
     {
-        RDLNode* const Node = Cur->Node;
+        CRDLNode* const node = cur->node;
 
         // A node whose GetVisualSize writes nothing (RDLRefNode) leaves the previous Ascent in
         // place.
-        Node->GetVisualSize(Ctx, NodeSize);
-        Node->Execute(Ctx, false);
+        node->GetVisualSize(ctx, nodeSize);
+        node->Execute(ctx, false);
 
         // PosH stays on the x87 stack (an exact double); PosV is stored to a float. The raw pen
         // fields, no origin.
-        const double CurH = (double)Ctx.get_pos_h();
-        const float CurV = (float)Ctx.get_pos_v();
+        const double curH = (double)ctx.GetPosH();
+        const float curV = (float)ctx.GetPosV();
 
-        if (!(MaxH > CurH))
+        if (!(maxH > curH))
         {
-            MaxH = (float)CurH;
+            maxH = (float)curH;
         }
-        if (!(MinH < CurH))
+        if (!(minH < curH))
         {
-            MinH = (float)CurH;
+            minH = (float)curH;
         }
-        if (!(MaxV > CurV))
+        if (!(maxV > curV))
         {
-            MaxV = CurV;
+            maxV = curV;
         }
-        if (!(MinV < CurV))
+        if (!(minV < curV))
         {
-            MinV = CurV;
+            minV = curV;
         }
-        const double Ascent = (double)NodeSize.Ascent;
-        if (!(MaxAscent > Ascent))
+        const double ascent = (double)nodeSize.ascent;
+        if (!(maxAscent > ascent))
         {
-            MaxAscent = (float)Ascent;
+            maxAscent = (float)ascent;
         }
     }
 
-    Ctx.pop_state();
+    ctx.PopState();
 
-    OutWidth = MaxH - MinH;
-    OutHeight = MaxV - MinV;
-    OutDepth = MaxAscent;
+    outWidth = maxH - minH;
+    outHeight = maxV - minV;
+    outDepth = maxAscent;
 }
 
-void RenderDisplayList::optimize()
+void RenderDisplayList::Optimize()
 {
     // 0x062a8920 (ICF-folded empty body). Retail's optimize does nothing.
 }
 
-int RenderDisplayList::get_element_count() const
+int RenderDisplayList::GetElementCount() const
 {
     // .text:06329f30: the sum of every node's GetElementSize -- not the node count.
-    int Total = 0;
-    FRdlListNode* const Sentinel = NodeList;
-    for (FRdlListNode* Cur = Sentinel->Next; Cur != Sentinel; Cur = Cur->Next)
+    int total = 0;
+    RdlListNode* const sentinel = m_NodeList;
+    for (RdlListNode* cur = sentinel->next; cur != sentinel; cur = cur->next)
     {
-        int NodeSize = 0;
-        Cur->Node->GetElementSize(NodeSize);
-        Total += NodeSize;
+        int nodeSize = 0;
+        cur->node->GetElementSize(nodeSize);
+        total += nodeSize;
     }
-    return Total;
+    return total;
 }
 
-bool RenderDisplayList::get_element_pos(TextRenderContext& Ctx, int Index,
-                                         float& OutH, float& OutV, float& OutDepth)
+bool RenderDisplayList::GetElementPos(CTextRenderContext& ctx, int index,
+                                         float& outH, float& outV, float& outDepth)
 {
     // .text:06329f70. The outputs are written and the result is true whether or not Index
     // was found.
-    int LocalPos = 0;
-    FRdlListNode* const Sentinel = NodeList;
-    for (FRdlListNode* Cur = Sentinel->Next; Cur != Sentinel; Cur = Cur->Next)
+    int localPos = 0;
+    RdlListNode* const sentinel = m_NodeList;
+    for (RdlListNode* cur = sentinel->next; cur != sentinel; cur = cur->next)
     {
-        RDLNode* const Node = Cur->Node;
-        int Size = 0;
-        Node->GetElementSize(Size);
-        if (Index < Size)
+        CRDLNode* const node = cur->node;
+        int size = 0;
+        node->GetElementSize(size);
+        if (index < size)
         {
-            Node->GetElementPos(Index, Ctx, LocalPos);
+            node->GetElementPos(index, ctx, localPos);
             break;
         }
-        Node->Execute(Ctx, false);
-        Index -= Size;
+        node->Execute(ctx, false);
+        index -= size;
     }
 
-    OutH = (float)(Ctx.get_pos_h() + LocalPos);
-    OutV = (float)Ctx.get_pos_v();
-    OutDepth = (float)Ctx.get_cell_height();
+    outH = (float)(ctx.GetPosH() + localPos);
+    outV = (float)ctx.GetPosV();
+    outDepth = (float)ctx.GetCellHeight();
     return true;
 }

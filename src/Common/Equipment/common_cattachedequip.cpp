@@ -42,38 +42,38 @@ using namespace CmnCequip;
 
 namespace
 {
-    const int kFateStay = 1;
-    const int kFateDebris = 2;
+    const int FATE_STAY = 1;
+    const int FATE_DEBRIS = 2;
 }
 
-CAttachedEquip::CAttachedEquip(unsigned TypeBits, CEqObj* OwnerObj, unsigned short EquipId,
-                               Archetype::Equipment const* ArchObj, bool bMissionFlag)
-    : CExternalEquip(TypeBits, OwnerObj, EquipId, ArchObj, bMissionFlag)
+CAttachedEquip::CAttachedEquip(unsigned typeBits, CEqObj* ownerObj, unsigned short equipID,
+                               Archetype::CEquipmentArchetype const* archObj, bool missionFlag)
+    : CExternalEquip(typeBits, ownerObj, equipID, archObj, missionFlag)
 {
-    Attachment = nullptr;
-    Debris = nullptr;
-    HitPts = 0.0f;
-    Fate = kFateStay;
-    bBoundsValid = 0;
-    BoundRadius = 0.0f;
-    BoundCenter.x = 0.0f;
-    BoundCenter.y = 0.0f;
-    BoundCenter.z = 0.0f;
+    m_Attachment = nullptr;
+    m_Debris = nullptr;
+    m_HitPts = 0.0f;
+    m_Fate = FATE_STAY;
+    m_BoundsValid = 0;
+    m_BoundRadius = 0.0f;
+    m_BoundCenter.x = 0.0f;
+    m_BoundCenter.y = 0.0f;
+    m_BoundCenter.z = 0.0f;
     // Arch->load() with no null test, then the non-virtual CEquip::GetMaxHitPoints. The pad
     // bytes +0x39..+0x3b are not written.
-    Arch->load();
-    HitPts = CEquip::GetMaxHitPoints();
+    m_Arch->Load();
+    m_HitPts = CEquip::GetMaxHitPoints();
 }
 
-CAttachedEquip::CAttachedEquip(CAttachedEquip const& Other)
-    : CExternalEquip(Other)
-    , Attachment(Other.Attachment)
-    , Debris(Other.Debris)
-    , HitPts(Other.HitPts)
-    , Fate(Other.Fate)
-    , bBoundsValid(Other.bBoundsValid)
-    , BoundRadius(Other.BoundRadius)
-    , BoundCenter(Other.BoundCenter)
+CAttachedEquip::CAttachedEquip(CAttachedEquip const& other)
+    : CExternalEquip(other)
+    , m_Attachment(other.m_Attachment)
+    , m_Debris(other.m_Debris)
+    , m_HitPts(other.m_HitPts)
+    , m_Fate(other.m_Fate)
+    , m_BoundsValid(other.m_BoundsValid)
+    , m_BoundRadius(other.m_BoundRadius)
+    , m_BoundCenter(other.m_BoundCenter)
 {
     // RVA 0x32a70: a raw field copy, no AddRef on Attachment/Debris/Arch. Only the +0x38 byte
     // is copied; the pad bytes +0x39..+0x3b are not.
@@ -82,77 +82,77 @@ CAttachedEquip::CAttachedEquip(CAttachedEquip const& Other)
 CAttachedEquip::~CAttachedEquip()
 {
     // FUN_06293160
-    if (Debris != nullptr)
+    if (m_Debris != nullptr)
     {
-        FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %s", kCAttachedEquipSource, 0x22,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_CAttachedEquipSource, 0x22,
               "Deleting equipment with un-retrieved debris object!");
-        Debris->Release();
-        Debris = nullptr;
+        m_Debris->Release();
+        m_Debris = nullptr;
     }
-    if (Attachment != nullptr)
-        delete Attachment;
-    Arch->Release();
+    if (m_Attachment != nullptr)
+        delete m_Attachment;
+    m_Arch->Release();
 }
 
 int CAttachedEquip::GetToughness() const
 {
     // RVA 0x33200; no null check.
-    return static_cast<Archetype::AttachedEquipment const*>(Arch)->Toughness;
+    return static_cast<Archetype::CAttachedEquipmentArchetype const*>(m_Arch)->m_Toughness;
 }
 
-bool CAttachedEquip::Update(float Dt, unsigned Flags)
+bool CAttachedEquip::Update(float dt, unsigned flags)
 {
     // FUN_06293210: destroyed with un-retrieved debris -> true.
-    if (IsDestroyed() && Debris != nullptr)
+    if (IsDestroyed() && m_Debris != nullptr)
         return true;
-    return CExternalEquip::Update(Dt, Flags);
+    return CExternalEquip::Update(dt, flags);
 }
 
 float CAttachedEquip::GetHitPoints() const
 {
-    return HitPts;
+    return m_HitPts;
 }
 
-void CAttachedEquip::SetHitPoints(float Hit)
+void CAttachedEquip::SetHitPoints(float hit)
 {
-    HitPts = Hit;
+    m_HitPts = hit;
 }
 
 // RVA 0xc75d0
-void CAttachedEquip::SetFate(DamageEntry::SubObjFate FateValue)
+void CAttachedEquip::SetFate(DamageEntry::SubObjFate fateValue)
 {
-    Fate = (int)(FateValue);
+    m_Fate = (int)(fateValue);
 }
 
 bool CAttachedEquip::IsConnected() const
 {
-    if (!CExternalEquip::IsConnected() || Attachment == nullptr)
+    if (!CExternalEquip::IsConnected() || m_Attachment == nullptr)
         return false;
-    return Attachment->GetRootIndex() != -1;
+    return m_Attachment->GetRootIndex() != -1;
 }
 
-bool CAttachedEquip::Connect(char const* HpName)
+bool CAttachedEquip::Connect(char const* hpName)
 {
     // FUN_062932a0. No null tests on HpName, the parent's user data or its part.
-    if (!CExternalEquip::Connect(HpName))
+    if (!CExternalEquip::Connect(hpName))
         return false;
 
-    unsigned long const HpCrc = DACOM_CRC::GetCRC32(HpName);
-    CObject* const Parent = (CObject*)(
-        DALib::g_Engine->GetInstanceUserData(ConnectionIndex));
+    unsigned long const hpCRC = DACOM_CRC::GetCRC32(hpName);
+    CObject* const parent = (CObject*)(
+        DALib::g_Engine->GetInstanceUserData(m_ConnectionIndex));
     // A parent part whose hardpoint id list holds the CRC makes this a non-physical attachment.
-    PhyArch::Part const* const Part = Parent->PhyPart;
-    if (Part != nullptr &&
-        std::find(Part->HardpointIds.begin(), Part->HardpointIds.end(), HpCrc) !=
-            Part->HardpointIds.end())
+    PhyArch::Part const* const part = parent->m_PhyPart;
+    if (part != nullptr &&
+        std::find(part->m_HardpointIDs.begin(), part->m_HardpointIDs.end(), hpCRC) !=
+            part->m_HardpointIDs.end())
     {
-        Attachment = new CNonPhysAttachment();
+        m_Attachment = new CNonPhysAttachment();
     }
     else
     {
-        Attachment = new CPhysAttachment();
+        m_Attachment = new CPhysAttachment();
     }
-    return Attachment->Connect(this);
+    return m_Attachment->Connect(this);
 }
 
 void CAttachedEquip::Disconnect()
@@ -160,45 +160,45 @@ void CAttachedEquip::Disconnect()
     // FUN_06293380
     if (IsConnected())
     {
-        if (Fate == kFateDebris)
+        if (m_Fate == FATE_DEBRIS)
         {
-            Vector ParentPush;
-            Vector ChildPush;
-            Vector Point;
-            ComputeExplosiveImpulses(GetRootIndex(), ParentPush, ChildPush, Point);
-            Archetype::AttachedEquipment const* AttachedArch =
-                static_cast<Archetype::AttachedEquipment const*>(Arch);
-            ParentPush.x = ParentPush.x * AttachedArch->ParentImpulse; // Arch+0x7c
-            ParentPush.y = ParentPush.y * AttachedArch->ParentImpulse;
-            ParentPush.z = ParentPush.z * AttachedArch->ParentImpulse;
-            ChildPush.x = ChildPush.x * AttachedArch->ChildImpulse;    // Arch+0x78
-            ChildPush.y = ChildPush.y * AttachedArch->ChildImpulse;
-            ChildPush.z = ChildPush.z * AttachedArch->ChildImpulse;
-            Debris = Attachment->Disconnect(this, true);
-            if (Debris != nullptr)
+            Vector parentPush;
+            Vector childPush;
+            Vector point;
+            ComputeExplosiveImpulses(GetRootIndex(), parentPush, childPush, point);
+            Archetype::CAttachedEquipmentArchetype const* attachedArch =
+                static_cast<Archetype::CAttachedEquipmentArchetype const*>(m_Arch);
+            parentPush.x = parentPush.x * attachedArch->m_ParentImpulse; // Arch+0x7c
+            parentPush.y = parentPush.y * attachedArch->m_ParentImpulse;
+            parentPush.z = parentPush.z * attachedArch->m_ParentImpulse;
+            childPush.x = childPush.x * attachedArch->m_ChildImpulse;    // Arch+0x78
+            childPush.y = childPush.y * attachedArch->m_ChildImpulse;
+            childPush.z = childPush.z * attachedArch->m_ChildImpulse;
+            m_Debris = m_Attachment->Disconnect(this, true);
+            if (m_Debris != nullptr)
             {
-                if (Debris->BodyPtr != nullptr)
-                    PhySys::AddImpulseAtPoint(Debris, ChildPush, Point);
-                Owner->notify(INotify::EquipSeparated, this);
+                if (m_Debris->m_BodyPtr != nullptr)
+                    PhySys::AddImpulseAtPoint(m_Debris, childPush, point);
+                m_Owner->Notify(INotify::EQUIP_SEPARATED, this);
             }
-            if (Owner->BodyPtr != nullptr)
-                PhySys::AddImpulseAtPoint(Owner, ParentPush, Point);
+            if (m_Owner->m_BodyPtr != nullptr)
+                PhySys::AddImpulseAtPoint(m_Owner, parentPush, point);
         }
-        else if (Fate != kFateStay)
+        else if (m_Fate != FATE_STAY)
         {
-            Owner->notify(INotify::EquipDetachedInPlace, this);
-            Attachment->Disconnect(this, false);
+            m_Owner->Notify(INotify::EQUIP_DETACHED_IN_PLACE, this);
+            m_Attachment->Disconnect(this, false);
             // Retail (RVA 0x33380) warns for every fate but 3 and 4, including 5, which
             // Server.dll's destroy_hp_attachment fuse writes for "fate = loot" and which
             // CArchGroup::Destroy (0x062a0450) accepts with 3 and 4. The port treats 5 as
             // known too; the detach in place is the same either way.
-            if (Fate != 3 && Fate != 4 && Fate != 5)
-                FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %s", kCAttachedEquipSource, 0xd1,
+            if (m_Fate != 3 && m_Fate != 4 && m_Fate != 5)
+                g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_CAttachedEquipSource, 0xd1,
                       "Disconnecting equipment with FATE_UNKNOWN, using FATE_DISAPPEAR");
         }
-        if (Attachment != nullptr)
-            delete Attachment;
-        Attachment = nullptr;
+        if (m_Attachment != nullptr)
+            delete m_Attachment;
+        m_Attachment = nullptr;
     }
     CExternalEquip::Disconnect();
 }
@@ -207,66 +207,66 @@ long CAttachedEquip::GetRootIndex() const
 {
     if (!IsConnected())
         return -1;
-    return Attachment->GetRootIndex();
+    return m_Attachment->GetRootIndex();
 }
 
-bool CAttachedEquip::GetVelocity(Vector& Out) const
+bool CAttachedEquip::GetVelocity(Vector& out) const
 {
     // RVA 0x334e0
-    Out.x = 0.0f;
-    Out.y = 0.0f;
-    Out.z = 0.0f;
+    out.x = 0.0f;
+    out.y = 0.0f;
+    out.z = 0.0f;
     if (!IsConnected())
         return false;
-    CObject* Owner = Attachment->GetPhysicsOwner();
-    if (Owner == nullptr)
+    CObject* owner = m_Attachment->GetPhysicsOwner();
+    if (owner == nullptr)
         return false;
-    Out = Owner->get_velocity();
+    out = owner->GetVelocity();
     return true;
 }
 
-void CAttachedEquip::ComputeBoundingSphere(float& OutRadius, Vector& OutCenter) const
+void CAttachedEquip::ComputeBoundingSphere(float& outRadius, Vector& outCenter) const
 {
     // FUN_06293740: the root instance's extent.
-    long Root = GetRootIndex();
-    DALib::g_Engine->GetInstanceExtent(Root, 0, &OutRadius,
-                                     &OutCenter);
+    long root = GetRootIndex();
+    DALib::g_Engine->GetInstanceExtent(root, 0, &outRadius,
+                                     &outCenter);
 }
 
-bool CAttachedEquip::GetCenterOfMass(Vector& Out) const
+bool CAttachedEquip::GetCenterOfMass(Vector& out) const
 {
     // FUN_06293570: the lazily cached local center through the root instance's world transform
     // (math engine singleton DAT_063fc114).
-    Vector World;
-    World.x = 0.0f;
-    World.y = 0.0f;
-    World.z = 0.0f;
-    Out = World;
+    Vector world;
+    world.x = 0.0f;
+    world.y = 0.0f;
+    world.z = 0.0f;
+    out = world;
     if (!IsConnected())
         return false;
-    if (!bBoundsValid)
+    if (!m_BoundsValid)
     {
-        bBoundsValid = 1;
-        ComputeBoundingSphere(BoundRadius, BoundCenter);
+        m_BoundsValid = 1;
+        ComputeBoundingSphere(m_BoundRadius, m_BoundCenter);
     }
-    long Root = Attachment->GetRootIndex();
-    Transform const* Xform = DALib::g_Engine->GetInstanceTransform(Root);
-    Acquire3DMathEngine()->TransformXform(World, *Xform, BoundCenter);
-    Out = World;
+    long root = m_Attachment->GetRootIndex();
+    Transform const* xform = DALib::g_Engine->GetInstanceTransform(root);
+    Acquire3DMathEngine()->TransformXform(world, *xform, m_BoundCenter);
+    out = world;
     return true;
 }
 
-bool CAttachedEquip::GetRadius(float& OutRadius) const
+bool CAttachedEquip::GetRadius(float& outRadius) const
 {
     // FUN_06293650: the same lazy cache; the radius is not transformed.
     if (!IsConnected())
         return false;
-    if (!bBoundsValid)
+    if (!m_BoundsValid)
     {
-        bBoundsValid = 1;
-        ComputeBoundingSphere(BoundRadius, BoundCenter);
+        m_BoundsValid = 1;
+        ComputeBoundingSphere(m_BoundRadius, m_BoundCenter);
     }
-    OutRadius = BoundRadius;
+    outRadius = m_BoundRadius;
     return true;
 }
 
@@ -274,37 +274,37 @@ CObject* CAttachedEquip::GetPhysicsOwner() const
 {
     if (!IsConnected())
         return nullptr;
-    return Attachment->GetPhysicsOwner();
+    return m_Attachment->GetPhysicsOwner();
 }
 
-bool CAttachedEquip::IsInstOnEquip(long InstIndex) const
+bool CAttachedEquip::IsInstOnEquip(long instIndex) const
 {
     // RVA 0x336a0: the virtual GetRootIndex is called again for IsDescendant.
-    if (InstIndex == -1)
+    if (instIndex == -1)
         return false;
-    if (InstIndex == GetRootIndex())
+    if (instIndex == GetRootIndex())
         return true;
-    return IsDescendant(GetRootIndex(), InstIndex);
+    return IsDescendant(GetRootIndex(), instIndex);
 }
 
 CObject* CAttachedEquip::RetrieveDebrisObject()
 {
-    CObject* Out = Debris;
-    Debris = nullptr;
-    return Out;
+    CObject* out = m_Debris;
+    m_Debris = nullptr;
+    return out;
 }
 
-CAttachedEquip* __cdecl CAttachedEquip::cast(CEquip* Equip)
+CAttachedEquip* __cdecl CAttachedEquip::Cast(CEquip* equip)
 {
-    if (Equip == nullptr || (Equip->GetType() & kAttachedEquipMask) == 0)
+    if (equip == nullptr || (equip->GetType() & ATTACHED_EQUIP_MASK) == 0)
         return nullptr;
-    return static_cast<CAttachedEquip*>(Equip);
+    return static_cast<CAttachedEquip*>(equip);
 }
 
-CAttachedEquip const* __cdecl CAttachedEquip::cast(CEquip const* Equip)
+CAttachedEquip const* __cdecl CAttachedEquip::Cast(CEquip const* equip)
 {
     // Retail folds the const overload onto the same body as the non-const one.
-    return cast(const_cast<CEquip*>(Equip));
+    return Cast(const_cast<CEquip*>(equip));
 }
 
 // ============================================================
@@ -313,7 +313,7 @@ CAttachedEquip const* __cdecl CAttachedEquip::cast(CEquip const* Equip)
 
 // Every leaf *Arch accessor is one ICF-folded body (RVA 0x3fb90): the base Arch field, typed as
 // the leaf archetype.
-Archetype::AttachedEquipment const* CAttachedEquip::AttachedEquipArch() const
+Archetype::CAttachedEquipmentArchetype const* CAttachedEquip::AttachedEquipArch() const
 {
-    return static_cast<Archetype::AttachedEquipment const*>(Arch);
+    return static_cast<Archetype::CAttachedEquipmentArchetype const*>(m_Arch);
 }

@@ -16,23 +16,23 @@
 // DAT_0066d2d0 (FUN_00456650 ticks it).
 
 // FUN_00427a70. Defaults stay in place for keys the file omits.
-void LoadClientSoundCfgIni(char const* FullPath);
+void LoadClientSoundCfgINI(char const* fullPath);
 
 // The audio mode (DAT_00667cac): the space frame sets its camera's GetSoundMode, every other
 // client state 3.
-enum EClientAudioMode : int
+enum ClientAudioMode : int
 {
-    kClientAudioModeSpace = 1, // FGameCamera::GetSoundMode
-    kClientAudioModeHud = 2,   // FHudCamera::GetSoundMode
-    kClientAudioModeRtc = 3,   // the RTC ducking pair (ducking_rtc_*)
+    CLIENT_AUDIO_MODE_SPACE = 1, // CGameCamera::GetSoundMode
+    CLIENT_AUDIO_MODE_HUD = 2,   // FHudCamera::GetSoundMode
+    CLIENT_AUDIO_MODE_RTC = 3,   // the RTC ducking pair (ducking_rtc_*)
 };
 
 // FUN_00428030 / DAT_00667cac. Mode 3 selects the RTC ducking pair.
-void SetClientAudioMode(int Mode);
+void SetClientAudioMode(int mode);
 int GetClientAudioMode();
 
 // FUN_00428be0 — any out pointer may be null.
-void GetClientDuckingConfig(float* OutDownBy, float* OutDownTime, float* OutMusicFadeTime);
+void GetClientDuckingConfig(float* outDownBy, float* outDownTime, float* outMusicFadeTime);
 
 // DAT_006108d0 / DAT_006108d4 — used by the [Sound] background writers FUN_004288e0 /
 // FUN_00428a40 when the caller passes a negative fade.
@@ -59,14 +59,14 @@ float GetClientDialoguePanFactor();
 
 // Gf audio fade (DAT_0066d2d0). Value is in dB: -96 = silent, 0 = full.
 // FUN_004569b0 — snap current+target, clear rate, raise the dirty flag.
-void SnapClientAudioFade(float Value);
+void SnapClientAudioFade(float value);
 // FUN_004569d0 — target + seconds; negative seconds fall back to the ducking down_time,
 // and a zero-length fade stores the retail 1000000.0f rate.
-void SetClientAudioFade(float Target, float Seconds);
+void SetClientAudioFade(float target, float seconds);
 // FUN_00456a40 — advance by DeltaSeconds, returns true when the value changed
 // (retail then re-applies volume on every Gf script sound).
-bool TickClientAudioFade(float DeltaSeconds);
+bool TickClientAudioFade(float deltaSeconds);
 // The Gf script sequence's direct writes of target (+0x18) and rate (+0x1c): FUN_00455290 and
 // FUN_004554c0 store a fixed rate instead of FUN_004569d0's seconds.
-void SetClientAudioFadeTargetRate(float Target, float Rate);
+void SetClientAudioFadeTargetRate(float target, float rate);
 float GetClientAudioFade();

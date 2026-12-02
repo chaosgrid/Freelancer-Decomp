@@ -27,62 +27,62 @@ namespace Exclusion
 // --- AsteroidExclusionZone ---
 
 AsteroidExclusionZone::AsteroidExclusionZone()
-    : ZonePtr(nullptr)
-    , MaxDistSq(10000000.0f)   // 0x4b189680 == 1e7
-    , bExcludeBillboards(0)
-    , bExcludeDynamicAsteroids(0)
-    , EmptyCubeFrequency(-1.0f)       // 0xbf800000
-    , BillboardCount(-1.0f)
+    : m_ZonePtr(nullptr)
+    , m_MaxDistSq(10000000.0f)   // 0x4b189680 == 1e7
+    , m_ExcludeBillboards(0)
+    , m_ExcludeDynamicAsteroids(0)
+    , m_EmptyCubeFrequency(-1.0f)       // 0xbf800000
+    , m_BillboardCount(-1.0f)
 {
 }
 
-void AsteroidExclusionZone::update_dist(const Vector& Pos)
+void AsteroidExclusionZone::UpdateDist(const Vector& pos)
 {
     // .text:062bc4a0.
-    if (ZonePtr == nullptr)
+    if (m_ZonePtr == nullptr)
         return;
 
-    unsigned const Shape = ZonePtr->GetShape();
-    Vector const ZonePos = ZonePtr->GetPos();
+    unsigned const shape = m_ZonePtr->GetShape();
+    Vector const zonePos = m_ZonePtr->GetPos();
 
-    float const Dx = Pos.x - ZonePos.x;
-    float const Dy = Pos.y - ZonePos.y;
-    float const Dz = Pos.z - ZonePos.z;
-    float Len = 0.0f;
-    double Radius = 0.0;
+    float const dx = pos.x - zonePos.x;
+    float const dy = pos.y - zonePos.y;
+    float const dz = pos.z - zonePos.z;
+    float len = 0.0f;
+    double radius = 0.0;
 
-    if (Shape == Universe::ZoneShapeSphere)
+    if (shape == Universe::ZONE_SHAPE_SPHERE)
     {
         // Summation order (z, y, x) as retail.
-        Len = (float)(sqrt(((double)(Dz) * Dz + (double)(Dy) * Dy) +
-                                      (double)(Dx) * Dx));
-        Radius = ZonePtr->GetRadius();
+        len = (float)(sqrt(((double)(dz) * dz + (double)(dy) * dy) +
+                                      (double)(dx) * dx));
+        radius = m_ZonePtr->GetRadius();
     }
-    else if (Shape == Universe::ZoneShapeEllipsoid)
+    else if (shape == Universe::ZONE_SHAPE_ELLIPSOID)
     {
         // Summation order (z, x, y) differs from the sphere case, as retail. No zero-length
         // test.
-        Len = (float)(sqrt(((double)(Dz) * Dz + (double)(Dx) * Dx) +
-                                      (double)(Dy) * Dy));
-        double const Inv = 1.0f / (double)(Len);
-        Vector Dir;
-        Dir.x = (float)(Dx * Inv);
-        Dir.y = (float)(Dy * Inv);
-        Dir.z = (float)(Dz * Inv);
-        Radius = ZonePtr->GetRadiusAlong(Dir);
+        len = (float)(sqrt(((double)(dz) * dz + (double)(dx) * dx) +
+                                      (double)(dy) * dy));
+        double const inv = 1.0f / (double)(len);
+        Vector dir;
+        dir.x = (float)(dx * inv);
+        dir.y = (float)(dy * inv);
+        dir.z = (float)(dz * inv);
+        radius = m_ZonePtr->GetRadiusAlong(dir);
     }
     else
     {
-        MaxDistSq = 0.0f;
+        m_MaxDistSq = 0.0f;
         return;
     }
 
     // Unordered (NaN) takes the square branch, as retail.
-    double const Dist = Len - Radius;
-    if (Dist < 0.0)
-        MaxDistSq = 0.0f;
+    double const dist = len - radius;
+    if (dist < 0.0)
+        m_MaxDistSq = 0.0f;
     else
-        MaxDistSq = (float)(Dist * Dist);
+        m_MaxDistSq = (float)(dist * dist);
 }
 
 AsteroidExclusionZone::~AsteroidExclusionZone()
@@ -90,31 +90,31 @@ AsteroidExclusionZone::~AsteroidExclusionZone()
     // .text:062a8920 (empty)
 }
 
-Universe::IZone const* AsteroidExclusionZone::get_zone()
+Universe::IZone const* AsteroidExclusionZone::GetZone()
 {
     // .text:06261d90
-    return ZonePtr;
+    return m_ZonePtr;
 }
 
-bool AsteroidExclusionZone::set_zone(Universe::IZone const* Zone, Universe::IZone const* Parent)
+bool AsteroidExclusionZone::SetZone(Universe::IZone const* zone, Universe::IZone const* parent)
 {
     // .text:062bc620. Parent is not tested; unordered compares false.
-    ZonePtr = Zone;
-    if (Zone == nullptr)
+    m_ZonePtr = zone;
+    if (zone == nullptr)
         return false;
-    return Parent->GetImmersion(Zone->GetPos()) > 0.0f;
+    return parent->GetImmersion(zone->GetPos()) > 0.0f;
 }
 
 // --- NebulaExclusionZone ---
 
 NebulaExclusionZone::NebulaExclusionZone()
-    : ZonePtr(nullptr)
+    : m_ZonePtr(nullptr)
     // .text:062bcbc0: +0x04, the same 1e7 "far away" sentinel as AsteroidExclusionZone's.
-    , MaxDistSq(10000000.0f)
-    , FogFar(-1.0f)          // +0x08
+    , m_MaxDistSq(10000000.0f)
+    , m_FogFar(-1.0f)          // +0x08
 {
     // Retail calls ID_String::clear on +0x0c twice (before and after the stores).
-    ZoneShellName.clear();
+    m_ZoneShellName.Clear();
 }
 
 NebulaExclusionZone::~NebulaExclusionZone()
@@ -122,88 +122,88 @@ NebulaExclusionZone::~NebulaExclusionZone()
     // .text:062a8920 (empty)
 }
 
-Universe::IZone const* NebulaExclusionZone::get_zone()
+Universe::IZone const* NebulaExclusionZone::GetZone()
 {
     // .text:06261d90
-    return ZonePtr;
+    return m_ZonePtr;
 }
 
-float NebulaExclusionZone::get_fog_far()
+float NebulaExclusionZone::GetFogFar()
 {
     // .text:06261da0
-    return FogFar;
+    return m_FogFar;
 }
 
-void NebulaExclusionZone::set_fog_far(float Far)
+void NebulaExclusionZone::SetFogFar(float farValue)
 {
     // .text:0631d940
-    FogFar = Far;
+    m_FogFar = farValue;
 }
 
-void NebulaExclusionZone::update_dist(const Vector& Pos)
+void NebulaExclusionZone::UpdateDist(const Vector& pos)
 {
     // .text:062bcbf0. The deltas stay in double; only the length is rounded to float.
     // Unordered takes the square branch.
-    if (ZonePtr == nullptr)
+    if (m_ZonePtr == nullptr)
         return;
 
-    Vector const ZonePos = ZonePtr->GetPos();
-    double const Dx = (double)(Pos.x) - ZonePos.x;
-    double const Dy = (double)(Pos.y) - ZonePos.y;
-    double const Dz = (double)(Pos.z) - ZonePos.z;
-    float const Length = (float)(sqrt((Dz * Dz + Dx * Dx) + Dy * Dy));
-    double const Dist = Length - (double)(ZonePtr->GetRadius());
-    if (Dist < 0.0)
-        MaxDistSq = 0.0f;
+    Vector const zonePos = m_ZonePtr->GetPos();
+    double const dx = (double)(pos.x) - zonePos.x;
+    double const dy = (double)(pos.y) - zonePos.y;
+    double const dz = (double)(pos.z) - zonePos.z;
+    float const length = (float)(sqrt((dz * dz + dx * dx) + dy * dy));
+    double const dist = length - (double)(m_ZonePtr->GetRadius());
+    if (dist < 0.0)
+        m_MaxDistSq = 0.0f;
     else
-        MaxDistSq = (float)(Dist * Dist);
+        m_MaxDistSq = (float)(dist * dist);
 }
 
-bool NebulaExclusionZone::set_zone(Universe::IZone const* Zone, Universe::IZone const* Parent)
+bool NebulaExclusionZone::SetZone(Universe::IZone const* zone, Universe::IZone const* parent)
 {
     // 062bcc90. Neither zone is null-checked.
-    ZonePtr = Zone;
+    m_ZonePtr = zone;
 
-    if (Zone->GetShape() != Universe::ZoneShapeSphere)
+    if (zone->GetShape() != Universe::ZONE_SHAPE_SPHERE)
     {
-        FDUMP(kFdumpError,
+        g_Fdump(FDUMP_ERROR,
             "%s(%d) : *** ERROR: DATA ERROR: nebula exclusion zones may only be SPHERE shaped\n %u is not a sphere zone",
-            "E:\\FL\\Scratch\\Source\\Common\\ExclusionZoneMgr.cpp", 0x1e9, Zone->GetId());
+            "E:\\FL\\Scratch\\Source\\Common\\ExclusionZoneMgr.cpp", 0x1e9, zone->GetID());
     }
 
     // A float copy is kept for the return test; the 1.0 test runs on the unrounded x87 value.
-    double const Immersion = Parent->GetImmersion(Zone->GetPos());
-    float const Inside = (float)Immersion;
+    double const immersion = parent->GetImmersion(zone->GetPos());
+    float const inside = (float)immersion;
 
     // 1.0 and above returns at once; below 1.0 or unordered reports first.
-    if (Immersion >= 1.0)
-        return Inside > 0.0f;
+    if (immersion >= 1.0)
+        return inside > 0.0f;
 
     // Retail passes the two zone ids (uints) for the two %s -- undefined behaviour. The port
     // prints the same ids as ID_String text ("0x...") instead.
-    ID_String ParentId;
-    ParentId.Id = Parent->GetId();
-    ID_String ZoneId;
-    ZoneId.Id = Zone->GetId();
-    char const* const ParentText = ParentId.get_string();
-    char const* const ZoneText = ZoneId.get_string();
-    FDUMP(kFdumpError,
+    IDString parentID;
+    parentID.m_ID = parent->GetID();
+    IDString zoneID;
+    zoneID.m_ID = zone->GetID();
+    char const* const parentText = parentID.GetString();
+    char const* const zoneText = zoneID.GetString();
+    g_Fdump(FDUMP_ERROR,
         "%s(%d) : *** ERROR: DATA ERROR: nebula exclusion zone (%s) is not fully inside nebula zone (%s)\n",
-        "E:\\FL\\Scratch\\Source\\Common\\ExclusionZoneMgr.cpp", 0x1f5, ZoneText, ParentText);
+        "E:\\FL\\Scratch\\Source\\Common\\ExclusionZoneMgr.cpp", 0x1f5, zoneText, parentText);
 
-    return Inside > 0.0f;
+    return inside > 0.0f;
 }
 
-ID_String NebulaExclusionZone::get_zone_shell_name()
+IDString NebulaExclusionZone::GetZoneShellName()
 {
     // .text:062a2db0 (+0x0C)
-    return ZoneShellName;
+    return m_ZoneShellName;
 }
 
-void NebulaExclusionZone::set_zone_shell_name(const char* Name)
+void NebulaExclusionZone::SetZoneShellName(const char* name)
 {
     // .text:062bcd50
-    ZoneShellName.Id = CreateID(Name);
+    m_ZoneShellName.m_ID = CreateID(name);
 }
 
 // --- The managers' zone arrays ---
@@ -215,398 +215,398 @@ namespace
 {
     // vector<T*>::insert(last, 1, value) at .text:0628e250 (ICF-shared by every pointer vector),
     // as both push_back members call it. Growth is size + max(size, 1) slots.
-    template <typename TZone>
-    void ZoneArrayPushBack(TZone**& First, TZone**& Last, TZone**& End, TZone* Value)
+    template <typename ZoneType>
+    void ZoneArrayPushBack(ZoneType**& first, ZoneType**& last, ZoneType**& end, ZoneType* value)
     {
-        if ((unsigned)(End - Last) < 1)
+        if ((unsigned)(end - last) < 1)
         {
-            unsigned const Size = (First == nullptr) ? 0 : (unsigned)(Last - First);
-            unsigned const Grow = (First == nullptr || !(1 < Size)) ? 1 : Size;
-            int Capacity = (int)(Size + Grow);
-            if (Capacity < 0)
-                Capacity = 0;
-            TZone** const Block = static_cast<TZone**>((operator new((size_t)(Capacity) * sizeof(TZone*))));
-            TZone** Out = Block;
-            for (TZone** In = First; In != Last; ++In, ++Out)
-                *Out = *In;
-            *Out = Value;
-            operator delete(First);
-            End = Block + Capacity;
-            Last = Block + (Size + 1);
-            First = Block;
+            unsigned const size = (first == nullptr) ? 0 : (unsigned)(last - first);
+            unsigned const grow = (first == nullptr || !(1 < size)) ? 1 : size;
+            int capacity = (int)(size + grow);
+            if (capacity < 0)
+                capacity = 0;
+            ZoneType** const block = static_cast<ZoneType**>((operator new((size_t)(capacity) * sizeof(ZoneType*))));
+            ZoneType** out = block;
+            for (ZoneType** in = first; in != last; ++in, ++out)
+                *out = *in;
+            *out = value;
+            operator delete(first);
+            end = block + capacity;
+            last = block + (size + 1);
+            first = block;
             return;
         }
-        *Last = Value;
-        ++Last;
+        *last = value;
+        ++last;
     }
 
     // The VC6 vector<T*> copy constructor both manager copy constructors inline (.text:062a2b9e
     // / 062a2dce). An empty source still allocates.
-    template <typename TZone>
-    void ZoneArrayCopyConstruct(TZone**& First, TZone**& Last, TZone**& End, TZone** OtherFirst, TZone** OtherLast)
+    template <typename ZoneType>
+    void ZoneArrayCopyConstruct(ZoneType**& first, ZoneType**& last, ZoneType**& end, ZoneType** otherFirst, ZoneType** otherLast)
     {
-        int Count = (OtherFirst == nullptr) ? 0 : (int)(OtherLast - OtherFirst);
-        if (Count < 0)
-            Count = 0;
-        First = static_cast<TZone**>((operator new((size_t)(Count) * sizeof(TZone*))));
-        TZone** Out = First;
-        for (TZone** In = OtherFirst; In != OtherLast; ++In, ++Out)
-            *Out = *In;
-        Last = Out;
-        End = Out;
+        int count = (otherFirst == nullptr) ? 0 : (int)(otherLast - otherFirst);
+        if (count < 0)
+            count = 0;
+        first = static_cast<ZoneType**>((operator new((size_t)(count) * sizeof(ZoneType*))));
+        ZoneType** out = first;
+        for (ZoneType** in = otherFirst; in != otherLast; ++in, ++out)
+            *out = *in;
+        last = out;
+        end = out;
     }
 
     // The VC6 vector<T*>::operator= both manager assignments inline (.text:062a2c2b /
     // 062a2e4b). Self-assignment skips it. Only the pointers are copied; the zones are shared.
-    template <typename TZone>
-    void ZoneArrayAssign(TZone**& First, TZone**& Last, TZone**& End, TZone** OtherFirst, TZone** OtherLast)
+    template <typename ZoneType>
+    void ZoneArrayAssign(ZoneType**& first, ZoneType**& last, ZoneType**& end, ZoneType** otherFirst, ZoneType** otherLast)
     {
-        unsigned const OtherSize = (OtherFirst == nullptr) ? 0 : (unsigned)(OtherLast - OtherFirst);
-        unsigned const Size = (First == nullptr) ? 0 : (unsigned)(Last - First);
-        if (!(OtherSize > Size))
+        unsigned const otherSize = (otherFirst == nullptr) ? 0 : (unsigned)(otherLast - otherFirst);
+        unsigned const size = (first == nullptr) ? 0 : (unsigned)(last - first);
+        if (!(otherSize > size))
         {
-            TZone** Out = First;
-            for (TZone** In = OtherFirst; In != OtherLast; ++In, ++Out)
-                *Out = *In;
-            Last = First + OtherSize;
+            ZoneType** out = first;
+            for (ZoneType** in = otherFirst; in != otherLast; ++in, ++out)
+                *out = *in;
+            last = first + otherSize;
             return;
         }
 
-        unsigned const Capacity = (First == nullptr) ? 0 : (unsigned)(End - First);
-        if (!(OtherSize > Capacity))
+        unsigned const capacity = (first == nullptr) ? 0 : (unsigned)(end - first);
+        if (!(otherSize > capacity))
         {
-            TZone** Out = First;
-            TZone** In = OtherFirst;
-            for (unsigned Index = 0; Index < Size; ++Index, ++In, ++Out)
-                *Out = *In;
-            for (; In != OtherLast; ++In, ++Out)
-                *Out = *In;
-            Last = First + OtherSize;
+            ZoneType** out = first;
+            ZoneType** in = otherFirst;
+            for (unsigned index = 0; index < size; ++index, ++in, ++out)
+                *out = *in;
+            for (; in != otherLast; ++in, ++out)
+                *out = *in;
+            last = first + otherSize;
             return;
         }
 
-        operator delete(First);
-        int Count = (OtherFirst == nullptr) ? 0 : (int)(OtherLast - OtherFirst);
-        if (Count < 0)
-            Count = 0;
-        First = static_cast<TZone**>((operator new((size_t)(Count) * sizeof(TZone*))));
-        TZone** Out = First;
-        for (TZone** In = OtherFirst; In != OtherLast; ++In, ++Out)
-            *Out = *In;
-        Last = Out;
-        End = Out;
+        operator delete(first);
+        int count = (otherFirst == nullptr) ? 0 : (int)(otherLast - otherFirst);
+        if (count < 0)
+            count = 0;
+        first = static_cast<ZoneType**>((operator new((size_t)(count) * sizeof(ZoneType*))));
+        ZoneType** out = first;
+        for (ZoneType** in = otherFirst; in != otherLast; ++in, ++out)
+            *out = *in;
+        last = out;
+        end = out;
     }
 
     // The managers' destructors (.text:062bbd70 / 062bc6b0).
-    template <typename TZone>
-    void ZoneArrayDestroy(TZone**& First, TZone**& Last, TZone**& End)
+    template <typename ZoneType>
+    void ZoneArrayDestroy(ZoneType**& first, ZoneType**& last, ZoneType**& end)
     {
-        for (TZone** It = First; It != Last; ++It)
+        for (ZoneType** it = first; it != last; ++it)
         {
-            if (*It != nullptr)
-                delete *It;
+            if (*it != nullptr)
+                delete *it;
         }
-        Last = First;
-        operator delete(First);
-        First = nullptr;
-        Last = nullptr;
-        End = nullptr;
+        last = first;
+        operator delete(first);
+        first = nullptr;
+        last = nullptr;
+        end = nullptr;
     }
 
     // The comparison every sort step makes (unordered compares false).
-    template <typename TZone>
-    bool ZoneCloser(TZone const* A, TZone const* B)
+    template <typename ZoneType>
+    bool ZoneCloser(ZoneType const* a, ZoneType const* b)
     {
-        return A->MaxDistSq < B->MaxDistSq;
+        return a->m_MaxDistSq < b->m_MaxDistSq;
     }
 
     // VC6 std::sort on the zone arrays, inlined into both sort members with these out-of-line
     // pieces: _Unguarded_insert FUN_062bcf70, _Unguarded_partition FUN_062bcfa0 and the
     // recursive _Sort FUN_062bcd70 / FUN_062bce70 (one per zone type).
-    template <typename TZone>
-    void ZoneUnguardedInsert(TZone** Last, TZone* Value)
+    template <typename ZoneType>
+    void ZoneUnguardedInsert(ZoneType** last, ZoneType* value)
     {
         // FUN_062bcf70: shift right while Value sorts before the previous element.
-        for (TZone** Prev = Last; ZoneCloser(Value, *--Prev); Last = Prev)
-            *Last = *Prev;
-        *Last = Value;
+        for (ZoneType** prev = last; ZoneCloser(value, *--prev); last = prev)
+            *last = *prev;
+        *last = value;
     }
 
-    template <typename TZone>
-    void ZoneInsertionSort(TZone** First, TZone** Last)
+    template <typename ZoneType>
+    void ZoneInsertionSort(ZoneType** first, ZoneType** last)
     {
-        if (First == Last)
+        if (first == last)
             return;
-        for (TZone** It = First; ++It != Last;)
+        for (ZoneType** it = first; ++it != last;)
         {
-            TZone* const Value = *It;
-            if (ZoneCloser(Value, *First))
+            ZoneType* const value = *it;
+            if (ZoneCloser(value, *first))
             {
-                for (TZone** Move = It; Move != First; --Move)
-                    *Move = *(Move - 1);
-                *First = Value;
+                for (ZoneType** move = it; move != first; --move)
+                    *move = *(move - 1);
+                *first = value;
             }
             else
             {
-                ZoneUnguardedInsert(It, Value);
+                ZoneUnguardedInsert(it, value);
             }
         }
     }
 
-    template <typename TZone>
-    TZone* ZoneMedian(TZone* X, TZone* Y, TZone* Z)
+    template <typename ZoneType>
+    ZoneType* ZoneMedian(ZoneType* x, ZoneType* y, ZoneType* z)
     {
-        if (ZoneCloser(X, Y))
-            return ZoneCloser(Y, Z) ? Y : (ZoneCloser(X, Z) ? Z : X);
-        return ZoneCloser(X, Z) ? X : (ZoneCloser(Y, Z) ? Z : Y);
+        if (ZoneCloser(x, y))
+            return ZoneCloser(y, z) ? y : (ZoneCloser(x, z) ? z : x);
+        return ZoneCloser(x, z) ? x : (ZoneCloser(y, z) ? z : y);
     }
 
-    template <typename TZone>
-    TZone** ZoneUnguardedPartition(TZone** First, TZone** Last, TZone* Pivot)
+    template <typename ZoneType>
+    ZoneType** ZoneUnguardedPartition(ZoneType** first, ZoneType** last, ZoneType* pivot)
     {
         // FUN_062bcfa0.
-        for (;; ++First)
+        for (;; ++first)
         {
-            for (; ZoneCloser(*First, Pivot); ++First)
+            for (; ZoneCloser(*first, pivot); ++first)
             {
             }
-            for (; ZoneCloser(Pivot, *--Last);)
+            for (; ZoneCloser(pivot, *--last);)
             {
             }
-            if (!(Last > First))
-                return First;
-            TZone* const Swap = *First;
-            *First = *Last;
-            *Last = Swap;
+            if (!(last > first))
+                return first;
+            ZoneType* const swap = *first;
+            *first = *last;
+            *last = swap;
         }
     }
 
-    template <typename TZone>
-    void ZoneSortRange(TZone** First, TZone** Last)
+    template <typename ZoneType>
+    void ZoneSortRange(ZoneType** first, ZoneType** last)
     {
         // FUN_062bcd70 / FUN_062bce70: recurse into the side that is not longer.
-        while ((Last - First) > 16)
+        while ((last - first) > 16)
         {
-            TZone** const Mid = ZoneUnguardedPartition(
-                First, Last, ZoneMedian(*First, *(First + (Last - First) / 2), *(Last - 1)));
-            if ((Last - Mid) <= (Mid - First))
+            ZoneType** const mid = ZoneUnguardedPartition(
+                first, last, ZoneMedian(*first, *(first + (last - first) / 2), *(last - 1)));
+            if ((last - mid) <= (mid - first))
             {
-                ZoneSortRange(Mid, Last);
-                Last = Mid;
+                ZoneSortRange(mid, last);
+                last = mid;
             }
             else
             {
-                ZoneSortRange(First, Mid);
-                First = Mid;
+                ZoneSortRange(first, mid);
+                first = mid;
             }
         }
     }
 
-    template <typename TZone>
-    void ZoneSort(TZone** First, TZone** Last)
+    template <typename ZoneType>
+    void ZoneSort(ZoneType** first, ZoneType** last)
     {
-        if ((Last - First) <= 16)
+        if ((last - first) <= 16)
         {
-            ZoneInsertionSort(First, Last);
+            ZoneInsertionSort(first, last);
             return;
         }
-        ZoneSortRange(First, Last);
-        ZoneInsertionSort(First, First + 16);
-        for (TZone** It = First + 16; It != Last; ++It)
-            ZoneUnguardedInsert(It, *It);
+        ZoneSortRange(first, last);
+        ZoneInsertionSort(first, first + 16);
+        for (ZoneType** it = first + 16; it != last; ++it)
+            ZoneUnguardedInsert(it, *it);
     }
 }
 
 // --- AsteroidExclusionZoneMgr ---
 
-AsteroidExclusionZoneMgr::AsteroidExclusionZoneMgr()
-    : ZonesAllocator(0)
-    , Begin(nullptr)
-    , End(nullptr)
-    , CapacityEnd(nullptr)
+CAsteroidExclusionZoneMgr::CAsteroidExclusionZoneMgr()
+    : m_ZonesAllocator(0)
+    , m_Begin(nullptr)
+    , m_End(nullptr)
+    , m_CapacityEnd(nullptr)
     // +0x14 / +0x18 hold SQUARED distances (2000^2, 500^2); the setters square their argument.
-    , MaxCliDist(4000000.0f)
-    , MaxDynDist(250000.0f)
+    , m_MaxCliDist(4000000.0f)
+    , m_MaxDynDist(250000.0f)
 {
 }
 
-AsteroidExclusionZoneMgr::AsteroidExclusionZoneMgr(const AsteroidExclusionZoneMgr& Other)
-    : ZonesAllocator(Other.ZonesAllocator)
+CAsteroidExclusionZoneMgr::CAsteroidExclusionZoneMgr(const CAsteroidExclusionZoneMgr& other)
+    : m_ZonesAllocator(other.m_ZonesAllocator)
 {
     // .text:062a2b90 (base vftable 0639dcf0). The zone pointers are shared.
-    ZoneArrayCopyConstruct(Begin, End, CapacityEnd, Other.Begin, Other.End);
-    MaxCliDist = Other.MaxCliDist;
-    MaxDynDist = Other.MaxDynDist;
+    ZoneArrayCopyConstruct(m_Begin, m_End, m_CapacityEnd, other.m_Begin, other.m_End);
+    m_MaxCliDist = other.m_MaxCliDist;
+    m_MaxDynDist = other.m_MaxDynDist;
 }
 
-AsteroidExclusionZoneMgr& AsteroidExclusionZoneMgr::operator=(const AsteroidExclusionZoneMgr& Other)
+CAsteroidExclusionZoneMgr& CAsteroidExclusionZoneMgr::operator=(const CAsteroidExclusionZoneMgr& other)
 {
     // .text:062a2c20. The zones are shared, not copied, and the old ones are not freed.
-    if (&ZonesAllocator != &Other.ZonesAllocator)
-        ZoneArrayAssign(Begin, End, CapacityEnd, Other.Begin, Other.End);
-    MaxCliDist = Other.MaxCliDist;
-    MaxDynDist = Other.MaxDynDist;
+    if (&m_ZonesAllocator != &other.m_ZonesAllocator)
+        ZoneArrayAssign(m_Begin, m_End, m_CapacityEnd, other.m_Begin, other.m_End);
+    m_MaxCliDist = other.m_MaxCliDist;
+    m_MaxDynDist = other.m_MaxDynDist;
     return *this;
 }
 
-AsteroidExclusionZoneMgr::~AsteroidExclusionZoneMgr()
+CAsteroidExclusionZoneMgr::~CAsteroidExclusionZoneMgr()
 {
     // .text:062bbd70.
-    ZoneArrayDestroy(Begin, End, CapacityEnd);
+    ZoneArrayDestroy(m_Begin, m_End, m_CapacityEnd);
 }
 
-bool AsteroidExclusionZoneMgr::is_excluded(const Vector& Pos, ExcludeObjectType Type, float* OutValue)
+bool CAsteroidExclusionZoneMgr::IsExcluded(const Vector& pos, ExcludeObjectType type, float* outValue)
 {
     // .text:062bbe70. Cases 0, 1 and 3 are inlined copies of the matching members in retail;
     // case 2 calls is_billboard_excluded.
-    switch ((unsigned)(Type))
+    switch ((unsigned)(type))
     {
-    case EOT_CliAsteroid:
-        return is_cliasteroid_excluded(Pos, OutValue);
-    case EOT_CmnAsteroid:
-        return is_cmnasteroid_excluded(Pos, OutValue);
-    case EOT_Billboard:
-        return is_billboard_excluded(Pos, OutValue);
-    case EOT_DynamicAsteroid:
-        return is_dynamic_asteroid_excluded(Pos);
+    case EOT_CLI_ASTEROID:
+        return IsCliasteroidExcluded(pos, outValue);
+    case EOT_CMN_ASTEROID:
+        return IsCmnasteroidExcluded(pos, outValue);
+    case EOT_BILLBOARD:
+        return IsBillboardExcluded(pos, outValue);
+    case EOT_DYNAMIC_ASTEROID:
+        return IsDynamicAsteroidExcluded(pos);
     default:
         return false;
     }
 }
 
-void AsteroidExclusionZoneMgr::push_back(Universe::IZone const* Zone, Universe::IZone const* Parent)
+void CAsteroidExclusionZoneMgr::push_back(Universe::IZone const* zone, Universe::IZone const* parent)
 {
     // .text:062bbde0: operator new(0x14). set_zone's result is dropped.
-    AsteroidExclusionZone* const NewZone = new AsteroidExclusionZone();
-    ZoneArrayPushBack(Begin, End, CapacityEnd, NewZone);
-    back()->set_zone(Zone, Parent);
+    AsteroidExclusionZone* const newZone = new AsteroidExclusionZone();
+    ZoneArrayPushBack(m_Begin, m_End, m_CapacityEnd, newZone);
+    back()->SetZone(zone, parent);
 }
 
-void AsteroidExclusionZoneMgr::sort(Vector const* Observer)
+void CAsteroidExclusionZoneMgr::Sort(Vector const* observer)
 {
     // .text:062bbfe0. No null tests.
-    for (AsteroidExclusionZone** It = Begin; It != End; ++It)
-        (*It)->update_dist(*Observer);
-    ZoneSort(Begin, End);
+    for (AsteroidExclusionZone** it = m_Begin; it != m_End; ++it)
+        (*it)->UpdateDist(*observer);
+    ZoneSort(m_Begin, m_End);
 }
 
-AsteroidExclusionZone* AsteroidExclusionZoneMgr::back()
+AsteroidExclusionZone* CAsteroidExclusionZoneMgr::back()
 {
     // .text:062bbe60 (shared with NebulaExclusionZoneMgr::back). No empty test.
-    return *(End - 1);
+    return *(m_End - 1);
 }
 
-int AsteroidExclusionZoneMgr::get_max_billboard_count()
+int CAsteroidExclusionZoneMgr::GetMaxBillboardCount()
 {
     // .text:062bc3d0. -1 when none is above 0.
-    int MaxCount = -1;
-    for (AsteroidExclusionZone** It = Begin; It != End; ++It)
+    int maxCount = -1;
+    for (AsteroidExclusionZone** it = m_Begin; it != m_End; ++it)
     {
-        int const Count = (int)((long long)((*It)->BillboardCount));
-        if ((float)(Count) > 0.0f && Count > MaxCount)
-            MaxCount = Count;
+        int const count = (int)((long long)((*it)->m_BillboardCount));
+        if ((float)(count) > 0.0f && count > maxCount)
+            maxCount = count;
     }
-    return MaxCount;
+    return maxCount;
 }
 
-void AsteroidExclusionZoneMgr::normalize_billboard_density(int TotalCount)
+void CAsteroidExclusionZoneMgr::NormalizeBillboardDensity(int totalCount)
 {
     // .text:062bc420. No zero test of TotalCount; the count is truncated before scaling.
-    float const Inverse = (float)(1.0 / (double)(TotalCount));
-    for (AsteroidExclusionZone** It = Begin; It != End; ++It)
+    float const inverse = (float)(1.0 / (double)(totalCount));
+    for (AsteroidExclusionZone** it = m_Begin; it != m_End; ++it)
     {
-        AsteroidExclusionZone* const Zone = *It;
-        int const Count = (int)((long long)(Zone->BillboardCount));
-        if ((double)(Count) > 0.0)
-            Zone->BillboardCount = (float)((double)(Count) * Inverse);
+        AsteroidExclusionZone* const zone = *it;
+        int const count = (int)((long long)(zone->m_BillboardCount));
+        if ((double)(count) > 0.0)
+            zone->m_BillboardCount = (float)((double)(count) * inverse);
     }
 }
 
-void AsteroidExclusionZoneMgr::set_max_cliasteroid_exclusion_distance(float Dist)
+void CAsteroidExclusionZoneMgr::SetMaxCliasteroidExclusionDistance(float dist)
 {
     // RVA 0x42b70. Squared: compared directly against Zone->MaxDistSq.
-    MaxCliDist = Dist * Dist;
+    m_MaxCliDist = dist * dist;
 }
 
-void AsteroidExclusionZoneMgr::set_max_dynamicasteroid_exclusion_distance(float Dist)
+void CAsteroidExclusionZoneMgr::SetMaxDynamicasteroidExclusionDistance(float dist)
 {
     // Squared, as set_max_cliasteroid_exclusion_distance.
-    MaxDynDist = Dist * Dist;
+    m_MaxDynDist = dist * dist;
 }
 
-bool AsteroidExclusionZoneMgr::is_cliasteroid_excluded(const Vector& Pos, float* OutFrequency)
+bool CAsteroidExclusionZoneMgr::IsCliasteroidExcluded(const Vector& pos, float* outFrequency)
 {
     // .text:062bc200. No null tests. The zones are sorted by distance, so the scan stops at the
-    // first one beyond MaxCliDist. A negative or unordered EmptyCubeFrequency excludes
+    // first one beyond m_MaxCliDist. A negative or unordered m_EmptyCubeFrequency excludes
     // outright; otherwise the last containing zone's value is reported.
-    *OutFrequency = -1.0f;
-    for (AsteroidExclusionZone** It = Begin; It != End; ++It)
+    *outFrequency = -1.0f;
+    for (AsteroidExclusionZone** it = m_Begin; it != m_End; ++it)
     {
-        AsteroidExclusionZone* const Zone = *It;
-        if (Zone->MaxDistSq > MaxCliDist)
+        AsteroidExclusionZone* const zone = *it;
+        if (zone->m_MaxDistSq > m_MaxCliDist)
             return false;
-        if (Zone->ZonePtr->GetImmersion(Pos) != 0.0f)
+        if (zone->m_ZonePtr->GetImmersion(pos) != 0.0f)
         {
-            if (!(Zone->EmptyCubeFrequency >= 0.0f))
+            if (!(zone->m_EmptyCubeFrequency >= 0.0f))
                 return true;
-            *OutFrequency = Zone->EmptyCubeFrequency;
+            *outFrequency = zone->m_EmptyCubeFrequency;
         }
     }
     return false;
 }
 
-bool AsteroidExclusionZoneMgr::is_cmnasteroid_excluded(const Vector& Pos, float* OutFrequency)
+bool CAsteroidExclusionZoneMgr::IsCmnasteroidExcluded(const Vector& pos, float* outFrequency)
 {
     // .text:062bc270. As is_cliasteroid_excluded without the distance cut-off.
-    *OutFrequency = -1.0f;
-    for (AsteroidExclusionZone** It = Begin; It != End; ++It)
+    *outFrequency = -1.0f;
+    for (AsteroidExclusionZone** it = m_Begin; it != m_End; ++it)
     {
-        AsteroidExclusionZone* const Zone = *It;
-        if (Zone->ZonePtr->GetImmersion(Pos) != 0.0f)
+        AsteroidExclusionZone* const zone = *it;
+        if (zone->m_ZonePtr->GetImmersion(pos) != 0.0f)
         {
-            if (!(Zone->EmptyCubeFrequency >= 0.0f))
+            if (!(zone->m_EmptyCubeFrequency >= 0.0f))
                 return true;
-            *OutFrequency = Zone->EmptyCubeFrequency;
+            *outFrequency = zone->m_EmptyCubeFrequency;
         }
     }
     return false;
 }
 
-bool AsteroidExclusionZoneMgr::is_billboard_excluded(const Vector& Pos, float* OutDensity)
+bool CAsteroidExclusionZoneMgr::IsBillboardExcluded(const Vector& pos, float* outDensity)
 {
     // .text:062bc2d0. The end of the scan returns false in every case; the found flag only
     // stops further writes to *OutDensity.
-    bool bFound = false;
-    for (AsteroidExclusionZone** It = Begin; It != End; ++It)
+    bool found = false;
+    for (AsteroidExclusionZone** it = m_Begin; it != m_End; ++it)
     {
-        AsteroidExclusionZone* const Zone = *It;
-        if (Zone->bExcludeBillboards)
+        AsteroidExclusionZone* const zone = *it;
+        if (zone->m_ExcludeBillboards)
         {
-            if (Zone->ZonePtr->GetImmersion(Pos) != 0.0f)
+            if (zone->m_ZonePtr->GetImmersion(pos) != 0.0f)
                 return true;
             continue;
         }
-        float const Density = Zone->BillboardCount;
-        if (bFound || !(Density > 0.0f))
+        float const density = zone->m_BillboardCount;
+        if (found || !(density > 0.0f))
             continue;
-        if (Zone->ZonePtr->GetImmersion(Pos) != 0.0f)
+        if (zone->m_ZonePtr->GetImmersion(pos) != 0.0f)
         {
-            bFound = true;
-            *OutDensity = Density;
+            found = true;
+            *outDensity = density;
         }
     }
     return false;
 }
 
-bool AsteroidExclusionZoneMgr::is_dynamic_asteroid_excluded(const Vector& Pos)
+bool CAsteroidExclusionZoneMgr::IsDynamicAsteroidExcluded(const Vector& pos)
 {
     // .text:062bc370
-    for (AsteroidExclusionZone** It = Begin; It != End; ++It)
+    for (AsteroidExclusionZone** it = m_Begin; it != m_End; ++it)
     {
-        AsteroidExclusionZone* const Zone = *It;
-        if (Zone->MaxDistSq > MaxDynDist)
+        AsteroidExclusionZone* const zone = *it;
+        if (zone->m_MaxDistSq > m_MaxDynDist)
             return false;
-        if (Zone->bExcludeDynamicAsteroids && Zone->ZonePtr->GetImmersion(Pos) != 0.0f)
+        if (zone->m_ExcludeDynamicAsteroids && zone->m_ZonePtr->GetImmersion(pos) != 0.0f)
             return true;
     }
     return false;
@@ -614,135 +614,135 @@ bool AsteroidExclusionZoneMgr::is_dynamic_asteroid_excluded(const Vector& Pos)
 
 // --- NebulaExclusionZoneMgr ---
 
-NebulaExclusionZoneMgr::NebulaExclusionZoneMgr()
-    : ZonesAllocator(0)
-    , Begin(nullptr)
-    , End(nullptr)
-    , CapacityEnd(nullptr)
-    // .text:062bc660 never writes +0x14: retail leaves MaxDist indeterminate until
+CNebulaExclusionZoneMgr::CNebulaExclusionZoneMgr()
+    : m_ZonesAllocator(0)
+    , m_Begin(nullptr)
+    , m_End(nullptr)
+    , m_CapacityEnd(nullptr)
+    // .text:062bc660 never writes +0x14: retail leaves m_MaxDist indeterminate until
     // set_max_distance (UB); the port zeroes it.
-    , MaxDist(0.0f)
+    , m_MaxDist(0.0f)
 {
     // The allocator byte at +0x04 is copied from an uninitialised stack byte in retail; the
     // value is never read.
 }
 
-NebulaExclusionZoneMgr::NebulaExclusionZoneMgr(const NebulaExclusionZoneMgr& Other)
-    : ZonesAllocator(Other.ZonesAllocator)
+CNebulaExclusionZoneMgr::CNebulaExclusionZoneMgr(const CNebulaExclusionZoneMgr& other)
+    : m_ZonesAllocator(other.m_ZonesAllocator)
 {
     // .text:062a2dc0. The zone pointers are shared.
-    ZoneArrayCopyConstruct(Begin, End, CapacityEnd, Other.Begin, Other.End);
-    MaxDist = Other.MaxDist;
+    ZoneArrayCopyConstruct(m_Begin, m_End, m_CapacityEnd, other.m_Begin, other.m_End);
+    m_MaxDist = other.m_MaxDist;
 }
 
-NebulaExclusionZoneMgr& NebulaExclusionZoneMgr::operator=(const NebulaExclusionZoneMgr& Other)
+CNebulaExclusionZoneMgr& CNebulaExclusionZoneMgr::operator=(const CNebulaExclusionZoneMgr& other)
 {
     // .text:062a2e40. The zones are shared, not copied, and the old ones are not freed.
-    if (&ZonesAllocator != &Other.ZonesAllocator)
-        ZoneArrayAssign(Begin, End, CapacityEnd, Other.Begin, Other.End);
-    MaxDist = Other.MaxDist;
+    if (&m_ZonesAllocator != &other.m_ZonesAllocator)
+        ZoneArrayAssign(m_Begin, m_End, m_CapacityEnd, other.m_Begin, other.m_End);
+    m_MaxDist = other.m_MaxDist;
     return *this;
 }
 
-NebulaExclusionZoneMgr::~NebulaExclusionZoneMgr()
+CNebulaExclusionZoneMgr::~CNebulaExclusionZoneMgr()
 {
     // .text:062bc6b0.
-    ZoneArrayDestroy(Begin, End, CapacityEnd);
+    ZoneArrayDestroy(m_Begin, m_End, m_CapacityEnd);
 }
 
-bool NebulaExclusionZoneMgr::is_excluded(const Vector& Pos, ExcludeObjectType Type, float* OutValue)
+bool CNebulaExclusionZoneMgr::IsExcluded(const Vector& pos, ExcludeObjectType type, float* outValue)
 {
     // .text:062bc840. OutValue is not touched; no null tests.
-    (void)OutValue;
-    if ((int)(Type) != 4)
+    (void)outValue;
+    if ((int)(type) != 4)
         return false;
-    for (NebulaExclusionZone** It = Begin; It != End; ++It)
+    for (NebulaExclusionZone** it = m_Begin; it != m_End; ++it)
     {
-        if ((*It)->ZonePtr->GetImmersion(Pos) != 0.0f)
+        if ((*it)->m_ZonePtr->GetImmersion(pos) != 0.0f)
             return true;
     }
     return false;
 }
 
-void NebulaExclusionZoneMgr::push_back(Universe::IZone const* Zone, Universe::IZone const* Parent)
+void CNebulaExclusionZoneMgr::push_back(Universe::IZone const* zone, Universe::IZone const* parent)
 {
     // .text:062bc720: operator new(0x10). An unordered edge fraction reports too.
-    NebulaExclusionZone* const NewZone = new NebulaExclusionZone();
-    ZoneArrayPushBack(Begin, End, CapacityEnd, NewZone);
-    bool const bInside = back()->set_zone(Zone, Parent);
-    if (!(Zone->GetEdgeFraction() > 0.0f))
+    NebulaExclusionZone* const newZone = new NebulaExclusionZone();
+    ZoneArrayPushBack(m_Begin, m_End, m_CapacityEnd, newZone);
+    bool const inside = back()->SetZone(zone, parent);
+    if (!(zone->GetEdgeFraction() > 0.0f))
     {
-        FDUMP(kFdumpError,
+        g_Fdump(FDUMP_ERROR,
             "%s(%d) : *** ERROR: DATA ERROR: edge fraction must be added to exclusion zone %u inorder for transitions to work",
-            "E:\\FL\\Scratch\\Source\\Common\\ExclusionZoneMgr.cpp", 0x170, Zone->GetId());
+            "E:\\FL\\Scratch\\Source\\Common\\ExclusionZoneMgr.cpp", 0x170, zone->GetID());
     }
-    if (!bInside)
+    if (!inside)
     {
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: DATA ERROR: exclusion zone %u not inside nebula",
-            "E:\\FL\\Scratch\\Source\\Common\\ExclusionZoneMgr.cpp", 0x176, Zone->GetId());
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: DATA ERROR: exclusion zone %u not inside nebula",
+            "E:\\FL\\Scratch\\Source\\Common\\ExclusionZoneMgr.cpp", 0x176, zone->GetID());
     }
 }
 
-void NebulaExclusionZoneMgr::sort(Vector const* Observer)
+void CNebulaExclusionZoneMgr::Sort(Vector const* observer)
 {
     // .text:062bc890. update_dist is inlined but NOT identical: the deltas are rounded to float
     // (Vector ctor FUN_0628b030) and summed in (y, z, x) order. Observer is not tested.
-    Vector const& ObserverPos = *Observer;
-    for (NebulaExclusionZone** It = Begin; It != End; ++It)
+    Vector const& observerPos = *observer;
+    for (NebulaExclusionZone** it = m_Begin; it != m_End; ++it)
     {
-        NebulaExclusionZone* const Zone = *It;
-        if (Zone->ZonePtr == nullptr)
+        NebulaExclusionZone* const zone = *it;
+        if (zone->m_ZonePtr == nullptr)
             continue;
-        Vector const ZonePos = Zone->ZonePtr->GetPos();
-        float const Dx = ObserverPos.x - ZonePos.x;
-        float const Dy = ObserverPos.y - ZonePos.y;
-        float const Dz = ObserverPos.z - ZonePos.z;
-        float const Length = (float)(sqrt(((double)(Dy) * Dy + (double)(Dz) * Dz) +
-                                                     (double)(Dx) * Dx));
-        double const Dist = Length - (double)(Zone->ZonePtr->GetRadius());
-        if (Dist < 0.0)
-            Zone->MaxDistSq = 0.0f;
+        Vector const zonePos = zone->m_ZonePtr->GetPos();
+        float const dx = observerPos.x - zonePos.x;
+        float const dy = observerPos.y - zonePos.y;
+        float const dz = observerPos.z - zonePos.z;
+        float const length = (float)(sqrt(((double)(dy) * dy + (double)(dz) * dz) +
+                                                     (double)(dx) * dx));
+        double const dist = length - (double)(zone->m_ZonePtr->GetRadius());
+        if (dist < 0.0)
+            zone->m_MaxDistSq = 0.0f;
         else
-            Zone->MaxDistSq = (float)(Dist * Dist);
+            zone->m_MaxDistSq = (float)(dist * dist);
     }
-    ZoneSort(Begin, End);
+    ZoneSort(m_Begin, m_End);
 }
 
-NebulaExclusionZone* NebulaExclusionZoneMgr::back()
+NebulaExclusionZone* CNebulaExclusionZoneMgr::back()
 {
     // .text:062bbe60 (shared with AsteroidExclusionZoneMgr::back): no empty test.
-    return *(End - 1);
+    return *(m_End - 1);
 }
 
-bool NebulaExclusionZoneMgr::is_in_exclusion_zone(const Vector& Pos,
-                                                NebulaExclusionZone** OutZone,
-                                                float* OutImmersion, bool bNearOnly)
+bool CNebulaExclusionZoneMgr::IsInExclusionZone(const Vector& pos,
+                                                NebulaExclusionZone** outZone,
+                                                float* outImmersion, bool nearOnly)
 {
     // .text:062bcb40. No null tests. With bNearOnly the scan stops at the first zone beyond 10.0f
     // (float 0639e884); the threshold 1e-5f is float 0639b984.
-    *OutZone = nullptr;
-    *OutImmersion = 0.0f;
-    for (NebulaExclusionZone** It = Begin; It != End; ++It)
+    *outZone = nullptr;
+    *outImmersion = 0.0f;
+    for (NebulaExclusionZone** it = m_Begin; it != m_End; ++it)
     {
-        NebulaExclusionZone* const Zone = *It;
-        if (bNearOnly && Zone->MaxDistSq > 10.0f)
+        NebulaExclusionZone* const zone = *it;
+        if (nearOnly && zone->m_MaxDistSq > 10.0f)
             return false;
         // Compared unrounded.
-        double const Inside = Zone->ZonePtr->GetImmersion(Pos);
-        if (Inside > 9.99999975e-06f)
+        double const inside = zone->m_ZonePtr->GetImmersion(pos);
+        if (inside > 9.99999975e-06f)
         {
-            *OutZone = Zone;
-            *OutImmersion = (float)Inside;
+            *outZone = zone;
+            *outImmersion = (float)inside;
             return true;
         }
     }
     return false;
 }
 
-void NebulaExclusionZoneMgr::set_max_distance(float Dist)
+void CNebulaExclusionZoneMgr::SetMaxDistance(float dist)
 {
     // RVA 0x42b70, ICF-shared with set_max_cliasteroid_exclusion_distance: squared.
-    MaxDist = Dist * Dist;
+    m_MaxDist = dist * dist;
 }
 
 } // namespace Exclusion

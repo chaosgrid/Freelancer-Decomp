@@ -15,26 +15,26 @@
 
 // An element, 0x24 bytes (0x1001d100). Name, Names and Values point into the document's text;
 // the two arrays are allocated, with a null entry at the end.
-struct FXmlNode
+struct FXMLNode
 {
     // 0x1001d100: every member zero, Magic 'TLMX', Parent set.
-    explicit FXmlNode(FXmlNode* ParentIn);
+    explicit FXMLNode(FXMLNode* parentIn);
     // 0x1001d130: Magic 'LMXD'; frees the two arrays.
     void Free();
 
-    unsigned long Magic;        // +0x00 'TLMX' (0x584d4c54) while alive
-    char* Name;                 // +0x04
-    wchar_t* Text;              // +0x08 the last text of the element; no message reads it
-    unsigned long AttrCount;    // +0x0c
-    char** Names;               // +0x10 null when AttrCount is 0
-    wchar_t** Values;           // +0x14 null when AttrCount is 0
-    FXmlNode* Next;             // +0x18 next sibling
-    FXmlNode* FirstChild;       // +0x1c
-    FXmlNode* Parent;           // +0x20
+    unsigned long m_Magic;        // +0x00 'TLMX' (0x584d4c54) while alive
+    char* m_Name;                 // +0x04
+    wchar_t* m_Text;              // +0x08 the last text of the element; no message reads it
+    unsigned long m_AttrCount;    // +0x0c
+    char** m_Names;               // +0x10 null when AttrCount is 0
+    wchar_t** m_Values;           // +0x14 null when AttrCount is 0
+    FXMLNode* m_Next;             // +0x18 next sibling
+    FXMLNode* m_FirstChild;       // +0x1c
+    FXMLNode* m_Parent;           // +0x20
 };
 
-constexpr unsigned long GunXmlNodeMagic = 0x584d4c54;     // 'TLMX'
-constexpr unsigned long GunXmlNodeFreed = 0x44584d4c;     // 'LMXD'
+constexpr unsigned long GUN_XML_NODE_MAGIC = 0x584d4c54;     // 'TLMX'
+constexpr unsigned long GUN_XML_NODE_FREED = 0x44584d4c;     // 'LMXD'
 
 // The document, 0x10 bytes, vtable 0x1004a958. Every method is __stdcall with the document
 // first, then the node (null = the root element).
@@ -47,70 +47,70 @@ public:
     ~CXmlDocument();
 
     // +0x00 0x1001d260: the element's name.
-    virtual HRESULT __stdcall GetName(FXmlNode* Node, char** Name);
+    virtual HRESULT __stdcall GetName(FXMLNode* node, char** name);
     // +0x04 0x1001d590
-    virtual HRESULT __stdcall GetAttrCount(FXmlNode* Node, unsigned long* Count);
+    virtual HRESULT __stdcall GetAttrCount(FXMLNode* node, unsigned long* count);
     // +0x08 0x1001d5c0: 0xC1121C03 when Index is not below the count.
-    virtual HRESULT __stdcall GetAttrAt(FXmlNode* Node, unsigned long Index, char** Name, wchar_t** Value);
+    virtual HRESULT __stdcall GetAttrAt(FXMLNode* node, unsigned long index, char** name, wchar_t** value);
     // +0x0c 0x1001d290: the same as GetAttr (a jump to slot +0x10).
-    virtual HRESULT __stdcall GetAttrStr(FXmlNode* Node, const char* Name, wchar_t** Value);
+    virtual HRESULT __stdcall GetAttrStr(FXMLNode* node, const char* name, wchar_t** value);
     // +0x10 0x1001d2a0: the first attribute whose name matches case-insensitively; 0xC1120007
     // when there is none. Value points into the document.
-    virtual HRESULT __stdcall GetAttr(FXmlNode* Node, const char* Name, wchar_t** Value);
+    virtual HRESULT __stdcall GetAttr(FXMLNode* node, const char* name, wchar_t** value);
     // +0x14 0x1001d340: GetAttr, then the decimal number (0x10002480).
-    virtual HRESULT __stdcall GetAttrInt(FXmlNode* Node, const char* Name, int* Value);
+    virtual HRESULT __stdcall GetAttrInt(FXMLNode* node, const char* name, int* value);
     // +0x18 0x1001d380: GetAttr, then CLSIDFromString into a local GUID; the result is not
     // written to Guid (retail defect; no caller).
-    virtual HRESULT __stdcall GetAttrGuid(FXmlNode* Node, const char* Name, GUID* Guid);
+    virtual HRESULT __stdcall GetAttrGUID(FXMLNode* node, const char* name, GUID* guid);
     // +0x1c 0x1001d3c0: GetAttrStr, then the hexadecimal number (0x100025a0).
-    virtual HRESULT __stdcall GetAttrHex(FXmlNode* Node, const char* Name, int* Value);
+    virtual HRESULT __stdcall GetAttrHex(FXMLNode* node, const char* name, int* value);
     // +0x20 0x1001d400: the same code as +0x1c.
-    virtual HRESULT __stdcall GetAttrHex2(FXmlNode* Node, const char* Name, int* Value);
+    virtual HRESULT __stdcall GetAttrHex2(FXMLNode* node, const char* name, int* value);
     // +0x24 0x1001d440
-    virtual HRESULT __stdcall GetText(FXmlNode* Node, wchar_t** Text);
+    virtual HRESULT __stdcall GetText(FXMLNode* node, wchar_t** text);
     // +0x28 0x1001d470
-    virtual HRESULT __stdcall GetChildCount(FXmlNode* Node, unsigned long* Count);
+    virtual HRESULT __stdcall GetChildCount(FXMLNode* node, unsigned long* count);
     // +0x2c 0x1001d4c0: 0xC1121C03 when there is no child Index. With no child at all and Index
     // above 0 the original reads through a null pointer; every caller asks only for indexes
     // below GetChildCount.
-    virtual HRESULT __stdcall GetChild(FXmlNode* Node, unsigned long Index, FXmlNode** Child);
+    virtual HRESULT __stdcall GetChild(FXMLNode* node, unsigned long index, FXMLNode** child);
     // +0x30 0x1001d520: the first child whose name matches case-insensitively; 0xC1121C04 when
     // there is none.
-    virtual HRESULT __stdcall GetChildByName(FXmlNode* Node, const char* Name, FXmlNode** Child);
+    virtual HRESULT __stdcall GetChildByName(FXMLNode* node, const char* name, FXMLNode** child);
     // +0x34 0x1001d620: writes the tree as text (Buffer null: Length receives the size needed).
-    virtual HRESULT __stdcall Serialize(wchar_t* Buffer, int MaxChars, int* Length);
+    virtual HRESULT __stdcall Serialize(wchar_t* buffer, int maxChars, int* length);
 
     // 0x1001d970: the document takes the text buffer.
-    static HRESULT __stdcall SetText(CXmlDocument* Document, wchar_t* Text);
+    static HRESULT __stdcall SetText(CXmlDocument* document, wchar_t* text);
     // 0x1001da50: adds an element under the current one and makes it current.
-    static HRESULT __stdcall OpenElement(CXmlDocument* Document, char* Name, unsigned long AttrCount,
-                                         char** Names, wchar_t** Values);
+    static HRESULT __stdcall OpenElement(CXmlDocument* document, char* name, unsigned long attrCount,
+                                         char** names, wchar_t** values);
     // 0x1001daa0: the parent of the current element becomes current.
-    static HRESULT __stdcall CloseElement(CXmlDocument* Document);
+    static HRESULT __stdcall CloseElement(CXmlDocument* document);
     // 0x1001dac0: Text becomes the current element's text.
-    static HRESULT __stdcall SetNodeText(CXmlDocument* Document, wchar_t* Text);
+    static HRESULT __stdcall SetNodeText(CXmlDocument* document, wchar_t* text);
 
-    FXmlNode* Root;      // +0x04
-    FXmlNode* Current;   // +0x08 the open element while parsing
-    wchar_t* TextBuffer; // +0x0c the received text, owned
+    FXMLNode* m_Root;      // +0x04
+    FXMLNode* m_Current;   // +0x08 the open element while parsing
+    wchar_t* m_TextBuffer; // +0x0c the received text, owned
 
 private:
     // 0x1001d210: frees Node, its siblings and their subtrees.
-    static void __stdcall FreeTree(CXmlDocument* Document, FXmlNode* Node);
+    static void __stdcall FreeTree(CXmlDocument* document, FXMLNode* node);
     // 0x1001d980: a new node with Parent; it becomes the root when there is none (Parent must be
     // null then), else the last child of Parent (Parent must not be null). E_INVALIDARG frees
     // the node and its two arrays.
-    static HRESULT __stdcall AddNode(CXmlDocument* Document, FXmlNode** Node, FXmlNode* Parent, char* Name,
-                                     unsigned long AttrCount, char** Names, wchar_t** Values);
+    static HRESULT __stdcall AddNode(CXmlDocument* document, FXMLNode** node, FXMLNode* parent, char* name,
+                                     unsigned long attrCount, char** names, wchar_t** values);
     // 0x1001d680: the characters WriteNode writes for Node and its following siblings.
-    static int __stdcall MeasureNode(CXmlDocument* Document, FXmlNode* Node);
+    static int __stdcall MeasureNode(CXmlDocument* document, FXMLNode* node);
     // 0x1001d740: writes Node and its following siblings.
-    static HRESULT __stdcall WriteNode(CXmlDocument* Document, FXmlNode* Node, wchar_t* Buffer, int MaxChars,
-                                       int* Length);
+    static HRESULT __stdcall WriteNode(CXmlDocument* document, FXMLNode* node, wchar_t* buffer, int maxChars,
+                                       int* length);
 };
 
 // 0x1001cca0: destroys and frees the document; null is allowed. Always S_OK.
-HRESULT __stdcall GunXmlRelease(CXmlDocument* Document);
+HRESULT __stdcall GunXMLRelease(CXmlDocument* document);
 
 // The handler of parse events, vtable 0x1004a918. Holds the stack of open element names
 // (0x80 entries) and the document being built.
@@ -123,88 +123,88 @@ public:
     // +0x00 0x1001cd10: converts the names to ANSI and decodes the values in place, pushes the
     // element and adds it to the document. Count is the number of name and value entries
     // (two per attribute); Starts and Lengths come from the lexer.
-    virtual HRESULT __stdcall StartElement(wchar_t* Name, unsigned long NameLength, unsigned long Count,
-                                           wchar_t** Starts, unsigned long* Lengths);
+    virtual HRESULT __stdcall StartElement(wchar_t* name, unsigned long nameLength, unsigned long count,
+                                           wchar_t** starts, unsigned long* lengths);
     // +0x04 0x1001cec0: pops the element; for an end tag (NameLength not 0) its name must equal
     // the open one, compared case-sensitively (0xC1121C02).
-    virtual HRESULT __stdcall EndElement(wchar_t* Name, unsigned long NameLength);
+    virtual HRESULT __stdcall EndElement(wchar_t* name, unsigned long nameLength);
     // +0x08 0x1001cf70: decodes the text in place and stores it in the current element.
-    virtual HRESULT __stdcall Text(wchar_t* Start, unsigned long Length);
+    virtual HRESULT __stdcall Text(wchar_t* start, unsigned long length);
 
     // 0x1001cce0
-    static HRESULT __stdcall SetDocument(CXmlSaxHandler* Handler, CXmlDocument* Document);
+    static HRESULT __stdcall SetDocument(CXmlSaxHandler* handler, CXmlDocument* document);
     // 0x1001ccf0: 0xC1121C02 while an element is still open.
-    static HRESULT __stdcall Finish(CXmlSaxHandler* Handler);
+    static HRESULT __stdcall Finish(CXmlSaxHandler* handler);
 
-    CXmlDocument* Document;        // +0x04
-    char* Stack[0x80];             // +0x08 names of the open elements
-    unsigned long Depth;           // +0x208
+    CXmlDocument* m_Document;        // +0x04
+    char* m_Stack[0x80];             // +0x08 names of the open elements
+    unsigned long m_Depth;           // +0x208
 
 private:
     // 0x1001d0a0: 0xC1121C05 when 0x80 elements are open.
-    HRESULT Push(char* Name);
+    HRESULT Push(char* name);
     // 0x1001d0d0: 0xC1121C02 when no element is open.
-    HRESULT Pop(char** Name);
+    HRESULT Pop(char** name);
 };
 
 // 0x1001cfb0: replaces the four entities in Text (Length characters) in place and writes the NUL;
 // 0xC1121C06 for any other '&'. Length and Text without '&' are left alone (OutLength is then
 // not written).
-HRESULT __stdcall GunXmlDecodeEntities(wchar_t* Text, unsigned long Length, unsigned long* OutLength);
+HRESULT __stdcall GunXMLDecodeEntities(wchar_t* text, unsigned long length, unsigned long* outLength);
 
-// Token codes of CXmlLexer::NextToken.
-enum EXmlToken
+// Token codes of XMLLexer::NextToken.
+enum XMLToken
 {
-    XmlToken_Space = 0,      // whitespace run
-    XmlToken_Open = 1,       // "<"
-    XmlToken_Close = 2,      // ">"
-    XmlToken_EndOpen = 3,    // "</"
-    XmlToken_EmptyClose = 4, // "/>"
-    XmlToken_Equals = 5,     // "="
-    XmlToken_Quote = 6,      // '"'
-    XmlToken_Name = 7,
-    XmlToken_Value = 8,
-    XmlToken_Text = 9,
-    XmlToken_End = 10,
-    XmlToken_More = 11,      // internal: keep scanning
-    XmlToken_Error = 12,
+    XML_TOKEN_SPACE = 0,      // whitespace run
+    XML_TOKEN_OPEN = 1,       // "<"
+    XML_TOKEN_CLOSE = 2,      // ">"
+    XML_TOKEN_END_OPEN = 3,    // "</"
+    XML_TOKEN_EMPTY_CLOSE = 4, // "/>"
+    XML_TOKEN_EQUALS = 5,     // "="
+    XML_TOKEN_QUOTE = 6,      // '"'
+    XML_TOKEN_NAME = 7,
+    XML_TOKEN_VALUE = 8,
+    XML_TOKEN_TEXT = 9,
+    XML_TOKEN_END = 10,
+    XML_TOKEN_MORE = 11,      // internal: keep scanning
+    XML_TOKEN_ERROR = 12,
 };
 
-// The lexer and grammar, 0x440 bytes, built on the stack of GunXmlParse.
-class CXmlLexer
+// The lexer and grammar, 0x440 bytes, built on the stack of GunXMLParse.
+class XMLLexer
 {
 public:
     // 0x1002e2a0
-    CXmlLexer();
+    XMLLexer();
     // 0x1002e2e0: E_INVALIDARG for a null handler; fills the character classes once.
-    HRESULT Init(CXmlSaxHandler* HandlerIn);
+    HRESULT Init(CXmlSaxHandler* handlerIn);
     // 0x1002e320: parses Length characters of Text (Length 0: nothing, S_OK).
-    HRESULT Parse(wchar_t* Text, int Length);
+    HRESULT Parse(wchar_t* text, int length);
     // 0x1002e380: line and column of the last failure.
-    HRESULT GetErrorPos(int* Line, int* Column);
+    HRESULT GetErrorPos(int* line, int* column);
 
-    unsigned long State;          // +0x00 scanner state 0..9
-    wchar_t* Base;                // +0x04
-    wchar_t* Cursor;              // +0x08 the end sentinel once the text is used up
-    int Length;                   // +0x0c
-    int Index;                    // +0x10
-    int Line;                     // +0x14
-    int LineStart;                // +0x18
-    int ErrorLine;                // +0x1c
-    int ErrorColumn;              // +0x20
-    int Token;                    // +0x24 the token the grammar looks at
-    CXmlSaxHandler* Handler;      // +0x28
-    wchar_t* TokenStart;          // +0x2c
-    int TokenLength;              // +0x30
-    wchar_t* Starts[0x80];        // +0x34 attribute names and values of the element
-    unsigned long Lengths[0x80];  // +0x234
-    unsigned long Count;          // +0x434 entries in Starts / Lengths
-    wchar_t* ElementName;         // +0x438
-    unsigned long ElementLength;  // +0x43c
+    unsigned long m_State;          // +0x00 scanner state 0..9
+    wchar_t* m_Base;                // +0x04
+    wchar_t* m_Cursor;              // +0x08 the end sentinel once the text is used up
+    int m_Length;                   // +0x0c
+    int m_Index;                    // +0x10
+    int m_Line;                     // +0x14
+    int m_LineStart;                // +0x18
+    int m_ErrorLine;                // +0x1c
+    int m_ErrorColumn;              // +0x20
+    int m_Token;                    // +0x24 the token the grammar looks at
+    CXmlSaxHandler* m_Handler;      // +0x28
+    wchar_t* m_TokenStart;          // +0x2c
+    int m_TokenLength;              // +0x30
+    wchar_t* m_Starts[0x80];        // +0x34 attribute names and values of the element
+    unsigned long m_Lengths[0x80];  // +0x234
+    unsigned long m_Count;          // +0x434 entries in Starts / Lengths
+    wchar_t* m_ElementName;         // +0x438
+    unsigned long m_ElementLength;  // +0x43c
 
 private:
     // 0x1002e3a0: records the position; returns Result.
-    HRESULT Fail(HRESULT Result);
+    HRESULT Fail(HRESULT result);
     // Steps back one character (inlined by every scanner, e.g. 0x1002e465..0x1002e483).
     void Unget();
 
@@ -213,7 +213,7 @@ private:
     int ScanAfterSlash();         // 0x1002e490 state 8, after '/'
     int ScanValue();              // 0x1002e4e0 state 5
     int ScanCloseQuote();         // 0x1002e560 state 6
-    int ScanSpace(unsigned long NextState); // 0x1002e580 states 0 and 1
+    int ScanSpace(unsigned long nextState); // 0x1002e580 states 0 and 1
     int ScanName();               // 0x1002e5e0 state 9
     int ScanContent();            // 0x1002e650 state 2
     int ScanText();               // 0x1002e6a0 state 3
@@ -222,32 +222,32 @@ private:
     int NextToken();
 
     HRESULT Document();                   // 0x1002e900
-    HRESULT Element(int TokenIn);         // 0x1002e940
-    HRESULT ElementHead(int TokenIn);     // 0x1002e980
-    HRESULT ElementTail(int TokenIn);     // 0x1002e9f0
-    HRESULT Content(int TokenIn);         // 0x1002eae0
-    HRESULT TextContent(int TokenIn);     // 0x1002eb50
-    HRESULT Children(int TokenIn);        // 0x1002ebc0
-    HRESULT ChildElement(int TokenIn);    // 0x1002ec10
-    HRESULT AttrList(int TokenIn);        // 0x1002ec50
-    HRESULT AttrNext(int TokenIn);        // 0x1002ec90
-    HRESULT AttrName(int TokenIn);        // 0x1002ece0
-    HRESULT AttrEquals(int TokenIn);      // 0x1002ed60
-    HRESULT AttrValue(int TokenIn);       // 0x1002eda0
-    HRESULT EndTag(int TokenIn);          // 0x1002ee70
-    HRESULT EndTagClose(int TokenIn);     // 0x1002eee0
+    HRESULT Element(int tokenIn);         // 0x1002e940
+    HRESULT ElementHead(int tokenIn);     // 0x1002e980
+    HRESULT ElementTail(int tokenIn);     // 0x1002e9f0
+    HRESULT Content(int tokenIn);         // 0x1002eae0
+    HRESULT TextContent(int tokenIn);     // 0x1002eb50
+    HRESULT Children(int tokenIn);        // 0x1002ebc0
+    HRESULT ChildElement(int tokenIn);    // 0x1002ec10
+    HRESULT AttrList(int tokenIn);        // 0x1002ec50
+    HRESULT AttrNext(int tokenIn);        // 0x1002ec90
+    HRESULT AttrName(int tokenIn);        // 0x1002ece0
+    HRESULT AttrEquals(int tokenIn);      // 0x1002ed60
+    HRESULT AttrValue(int tokenIn);       // 0x1002eda0
+    HRESULT EndTag(int tokenIn);          // 0x1002ee70
+    HRESULT EndTagClose(int tokenIn);     // 0x1002eee0
 };
 
 // 0x1002e870: the character classes of the lexer (.bss 0x10075068): 0 whitespace, 1 < > = /,
 // 2 letters, 3 digits, 4 '"', 5 '_', 6 anything else, 7 NUL.
-void GunXmlInitCharClasses();
+void GunXMLInitCharClasses();
 
 // 0x1001cb50: parses Length characters of Text into a new document. With bTakeText the document
 // takes Text on success (the caller keeps it on failure); without it Text is copied first.
 // ErrorLine / ErrorColumn receive the position of a syntax error when not null.
-HRESULT __stdcall GunXmlParse(wchar_t* Text, int Length, bool bTakeText, CXmlDocument** Document,
-                              int* ErrorLine, int* ErrorColumn);
+HRESULT __stdcall GunXMLParse(wchar_t* text, int length, bool takeText, CXmlDocument** document,
+                              int* errorLine, int* errorColumn);
 
 // 0x10037bf0 in the "C" locale (the library never calls setlocale): case-insensitive compare that
 // folds A-Z only. Returns 0 for equal names.
-int GunStrICmp(const char* Left, const char* Right);
+int GunStrICmp(const char* left, const char* right);

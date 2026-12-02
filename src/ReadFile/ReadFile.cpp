@@ -1,9 +1,9 @@
 // The file subsystem: the FileSystem component in its DOS (Win32 directory), UTF (resource
 // archive) and MEM (in-memory buffer) forms, and the SearchPath component.
 //
-// DllMain registers four factories. FDosFileSystem reads Win32 files, FUtfFileSystem walks the
-// archive formats (.cmp, .3db, .vms, .txm, .sph ...), FMemFileSystem serves a memory buffer and
-// FSearchPathInstance tries a list of roots separated by ';'. The ABI (IFileSystem, ISearchPath,
+// DllMain registers four factories. CDosFileSystem reads Win32 files, CUTFFileSystem walks the
+// archive formats (.cmp, .3db, .vms, .txm, .sph ...), CMemFileSystem serves a memory buffer and
+// CSearchPathInstance tries a list of roots separated by ';'. The ABI (IFileSystem, ISearchPath,
 // IDataBuffer) is src/include/readfile.h; the object contracts are in docs/re/readfile.md.
 //
 // Retail: ReadFile.dll.
@@ -22,151 +22,151 @@
 #include <vector>
 
 // dacom_stricmp.cpp: DACOM.DLL!stricmp, the import the retail UTF walker lookups call.
-int CallDacomStricmp(const char* Left, const char* Right);
+int CallDacomStricmp(const char* left, const char* right);
 
 namespace
 {
 
-    const unsigned long kGenericRead = 0x80000000;
-    const unsigned long kGenericWrite = 0x40000000;
-    const unsigned long kOpenExisting = 3;
+    const unsigned long READFILE_GENERIC_READ = 0x80000000;
+    const unsigned long READFILE_GENERIC_WRITE = 0x40000000;
+    const unsigned long READFILE_OPEN_EXISTING = 3;
 
-    class FDosFileSystem;
-    FDosFileSystem* G_DosFactory = nullptr; // DAT_06b7a224
-    CRITICAL_SECTION* G_DosRootLock = nullptr;
-    ICOManager* G_Dacom = nullptr;          // DAT_06b7a220
+    class CDosFileSystem;
+    CDosFileSystem* g_DosFactory = nullptr; // DAT_06b7a224
+    CRITICAL_SECTION* g_DosRootLock = nullptr;
+    ICOManager* g_Dacom = nullptr;          // DAT_06b7a220
 
-    int InvokeDosRootLockedCall(unsigned long Arg0, unsigned long Callback, unsigned long Arg1)
+    int InvokeDosRootLockedCall(unsigned long arg0, unsigned long callback, unsigned long arg1)
     {
         // FUN_06b76410: lock DAT_06b7a224+0x154, stdcall Callback(Arg0, Arg1)
         // unconditionally, unlock, return its result.
-        typedef int(__stdcall* FLockedCall)(unsigned long, unsigned long);
-        EnterCriticalSection(G_DosRootLock);
-        const int Result = ((FLockedCall)(Callback))(Arg0, Arg1);
-        LeaveCriticalSection(G_DosRootLock);
-        return Result;
+        typedef int(__stdcall* FLockedCallFn)(unsigned long, unsigned long);
+        EnterCriticalSection(g_DosRootLock);
+        const int result = ((FLockedCallFn)(callback))(arg0, arg1);
+        LeaveCriticalSection(g_DosRootLock);
+        return result;
     }
 
-    void CopyPath(char* Dest, unsigned long DestChars, const char* Source)
+    void CopyPath(char* dest, unsigned long destChars, const char* source)
     {
-        if (Dest == nullptr || DestChars == 0)
+        if (dest == nullptr || destChars == 0)
             return;
-        Dest[0] = '\0';
-        if (Source == nullptr)
+        dest[0] = '\0';
+        if (source == nullptr)
             return;
-        std::strncpy(Dest, Source, DestChars - 1);
-        Dest[DestChars - 1] = '\0';
+        std::strncpy(dest, source, destChars - 1);
+        dest[destChars - 1] = '\0';
     }
 
-    int CopyClampedPathSuffix(char* Out, unsigned long MaxChars, const char* Source)
+    int CopyClampedPathSuffix(char* out, unsigned long maxChars, const char* source)
     {
-        unsigned long Count = (unsigned long)(std::strlen(Source));
-        if (Count <= 2)
-            Count = 2;
-        if (Count >= MaxChars)
-            Count = MaxChars;
-        if (Count == 0)
+        unsigned long count = (unsigned long)(std::strlen(source));
+        if (count <= 2)
+            count = 2;
+        if (count >= maxChars)
+            count = maxChars;
+        if (count == 0)
             return 0;
-        std::memcpy(Out, Source, Count);
-        Out[Count - 1] = '\0';
-        return (int)(Count - 1);
+        std::memcpy(out, source, count);
+        out[count - 1] = '\0';
+        return (int)(count - 1);
     }
 
     // Retail DOS directory CreateInstance (LAB_06b746bf): cache strlen, drop one
     // trailing slash, write '\' there.
-    unsigned long SealDirectoryPathPrefix(char* Path, unsigned long PathChars)
+    unsigned long SealDirectoryPathPrefix(char* path, unsigned long pathChars)
     {
-        if (Path == nullptr || PathChars < 2)
+        if (path == nullptr || pathChars < 2)
             return 0;
-        unsigned long Len = (unsigned long)(std::strlen(Path));
-        if (Len + 1 >= PathChars)
-            Len = PathChars - 2;
-        if (Len > 0 && (Path[Len - 1] == '\\' || Path[Len - 1] == '/'))
-            Len = Len - 1;
-        Path[Len] = '\\';
-        Path[Len + 1] = '\0';
-        return Len;
+        unsigned long len = (unsigned long)(std::strlen(path));
+        if (len + 1 >= pathChars)
+            len = pathChars - 2;
+        if (len > 0 && (path[len - 1] == '\\' || path[len - 1] == '/'))
+            len = len - 1;
+        path[len] = '\\';
+        path[len + 1] = '\0';
+        return len;
     }
 
-    bool IsJoinSeparator(char Value)
+    bool IsJoinSeparator(char value)
     {
-        return Value == '\\' || Value == '/';
+        return value == '\\' || value == '/';
     }
 
-    int JoinRoot(const char* Root, const char* Rel, char* Out, long OutChars)
+    int JoinRoot(const char* root, const char* rel, char* out, long outChars)
     {
-        if (OutChars <= 2)
+        if (outChars <= 2)
             return 0;
 
         // Absolute (leading separator or drive colon) -> strncpy.
-        if (Rel[0] != '\0' && (IsJoinSeparator(Rel[0]) || Rel[1] == ':'))
+        if (rel[0] != '\0' && (IsJoinSeparator(rel[0]) || rel[1] == ':'))
         {
-            std::strncpy(Out, Rel, (size_t)(OutChars));
-            Out[OutChars - 1] = '\0';
+            std::strncpy(out, rel, (size_t)(outChars));
+            out[outChars - 1] = '\0';
             return 1;
         }
 
         // Copy Root, failing once OutChars - 1 characters are used.
-        long Length = 0;
-        char Value = Root[0];
-        while (Value != '\0')
+        long length = 0;
+        char value = root[0];
+        while (value != '\0')
         {
-            if (Length >= OutChars - 1)
+            if (length >= outChars - 1)
                 return 0;
-            Out[Length] = Value;
-            Value = Root[Length + 1];
-            Length = Length + 1;
+            out[length] = value;
+            value = root[length + 1];
+            length = length + 1;
         }
 
         // Ensure one separator after the root (even for an empty root).
-        char* Cursor = Out + Length;
-        if (Cursor == Out || !IsJoinSeparator(Cursor[-1]))
+        char* cursor = out + length;
+        if (cursor == out || !IsJoinSeparator(cursor[-1]))
         {
-            *Cursor = '\\';
-            Cursor = Cursor + 1;
+            *cursor = '\\';
+            cursor = cursor + 1;
         }
 
         // Drop one leading ".\"; every leading ".." pops one directory.
-        if (Rel[0] == '.')
+        if (rel[0] == '.')
         {
-            if (IsJoinSeparator(Rel[1]))
-                Rel = Rel + 2;
-            while (Rel[0] == '.' && Rel[1] == '.')
+            if (IsJoinSeparator(rel[1]))
+                rel = rel + 2;
+            while (rel[0] == '.' && rel[1] == '.')
             {
-                if (Cursor - Out <= 2)
+                if (cursor - out <= 2)
                     return 0;
-                Cursor = Cursor - 2;
-                while (!IsJoinSeparator(*Cursor))
+                cursor = cursor - 2;
+                while (!IsJoinSeparator(*cursor))
                 {
-                    if (Cursor == Out)
+                    if (cursor == out)
                         return 0;
-                    Cursor = Cursor - 1;
+                    cursor = cursor - 1;
                 }
-                Rel = Rel + 2 + (IsJoinSeparator(Rel[2]) ? 1 : 0);
+                rel = rel + 2 + (IsJoinSeparator(rel[2]) ? 1 : 0);
             }
         }
 
         // Ensure the separator again (the pop lands ON one).
-        if (Cursor == Out || !IsJoinSeparator(Cursor[-1]))
+        if (cursor == out || !IsJoinSeparator(cursor[-1]))
         {
-            *Cursor = '\\';
-            Cursor = Cursor + 1;
+            *cursor = '\\';
+            cursor = cursor + 1;
         }
 
         // strncpy the tail into what is left, or terminate here.
-        const long Remaining = (long)((Out + OutChars) - Cursor);
-        if (Remaining > 1)
+        const long remaining = (long)((out + outChars) - cursor);
+        if (remaining > 1)
         {
-            std::strncpy(Cursor, Rel, (size_t)(Remaining));
-            Out[OutChars - 1] = '\0';
+            std::strncpy(cursor, rel, (size_t)(remaining));
+            out[outChars - 1] = '\0';
             return 1;
         }
-        *Cursor = '\0';
+        *cursor = '\0';
         return 1;
     }
 
     // Signed-byte folding also reads the 128 bytes preceding the primary table.
-    const unsigned char G_UtfFoldBelowTable[128] = {
+    const unsigned char g_UTFFoldBelowTable[128] = {
         0x62, 0x75, 0x69, 0x6C, 0x64, 0x73, 0x5C, 0x64, 0x61, 0x6C, 0x69, 0x62, 0x73, 0x5C, 0x64, 0x61,
         0x6C, 0x69, 0x62, 0x73, 0x2D, 0x62, 0x75, 0x69, 0x6C, 0x64, 0x5C, 0x62, 0x75, 0x69, 0x6C, 0x64,
         0x5C, 0x53, 0x72, 0x63, 0x5C, 0x44, 0x4F, 0x53, 0x46, 0x69, 0x6C, 0x65, 0x5C, 0x52, 0x65, 0x61,
@@ -177,1130 +177,1130 @@ namespace
         0x5F, 0x49, 0x46, 0x69, 0x6C, 0x65, 0x53, 0x79, 0x73, 0x74, 0x65, 0x6D, 0x00, 0x00, 0x00, 0x00,
     };
 
-    char FoldUtfWildChar(char Value)
+    char FoldUTFWildChar(char value)
     {
-        const unsigned char Byte = (unsigned char)(Value);
-        if (Byte >= 0x80)
-            return (char)(G_UtfFoldBelowTable[Byte - 0x80]);
-        if (Byte >= 'A' && Byte <= 'Z')
-            return (char)(Byte + ('a' - 'A'));
-        if (Byte == '\\')
+        const unsigned char byte = (unsigned char)(value);
+        if (byte >= 0x80)
+            return (char)(g_UTFFoldBelowTable[byte - 0x80]);
+        if (byte >= 'A' && byte <= 'Z')
+            return (char)(byte + ('a' - 'A'));
+        if (byte == '\\')
             return '/';
-        return (char)(Byte);
+        return (char)(byte);
     }
 
     // FUN_06b761a0 (fastcall Name, Pattern) — recursive '*' / '?' matcher (UTF Find, not DOS
     // FindFirst). No argument checks.
-    int MatchUtfStarQuestion(const char* Name, const char* Pattern)
+    int MatchUTFStarQuestion(const char* name, const char* pattern)
     {
-        char PatternChar = *Pattern;
+        char patternChar = *pattern;
         for (;;)
         {
-            if (PatternChar == '*')
+            if (patternChar == '*')
             {
-                int Matched = MatchUtfStarQuestion(Name, Pattern + 1);
-                if (Matched != 0 || *Name == '\0')
-                    return Matched;
+                int matched = MatchUTFStarQuestion(name, pattern + 1);
+                if (matched != 0 || *name == '\0')
+                    return matched;
 
                 while (true)
                 {
-                    Name = Name + 1;
-                    Matched = MatchUtfStarQuestion(Name, Pattern + 1);
-                    if (Matched != 0)
+                    name = name + 1;
+                    matched = MatchUTFStarQuestion(name, pattern + 1);
+                    if (matched != 0)
                         break;
-                    if (*Name == '\0')
+                    if (*name == '\0')
                         return 0;
                 }
-                return Matched;
+                return matched;
             }
-            if (PatternChar == '\0')
+            if (patternChar == '\0')
             {
-                if (*Name == '\0')
+                if (*name == '\0')
                     return 1;
-                if (FoldUtfWildChar(PatternChar) != FoldUtfWildChar(*Name))
+                if (FoldUTFWildChar(patternChar) != FoldUTFWildChar(*name))
                     return 0;
             }
-            else if (PatternChar != '?')
+            else if (patternChar != '?')
             {
-                if (FoldUtfWildChar(PatternChar) != FoldUtfWildChar(*Name))
+                if (FoldUTFWildChar(patternChar) != FoldUTFWildChar(*name))
                     return 0;
             }
-            else if (*Name == '\0')
+            else if (*name == '\0')
                 return 0;
-            PatternChar = Pattern[1];
-            Pattern = Pattern + 1;
-            Name = Name + 1;
+            patternChar = pattern[1];
+            pattern = pattern + 1;
+            name = name + 1;
         }
     }
 
-    int MatchUtfWildcard(const char* Name, const char* Pattern)
+    int MatchUTFWildcard(const char* name, const char* pattern)
     {
-        char PreparedPattern[264];
-        char PreparedName[264];
-        const char* PatternDot = std::strchr(Pattern, '.');
-        if (PatternDot == nullptr)
+        char preparedPattern[264];
+        char preparedName[264];
+        const char* patternDot = std::strchr(pattern, '.');
+        if (patternDot == nullptr)
         {
-            CopyPath(PreparedPattern, 264, Pattern);
-            const unsigned long Len = (unsigned long)(std::strlen(PreparedPattern));
-            if (Len + 2 < 264)
+            CopyPath(preparedPattern, 264, pattern);
+            const unsigned long len = (unsigned long)(std::strlen(preparedPattern));
+            if (len + 2 < 264)
             {
-                PreparedPattern[Len] = '.';
-                PreparedPattern[Len + 1] = '*';
-                PreparedPattern[Len + 2] = '\0';
+                preparedPattern[len] = '.';
+                preparedPattern[len + 1] = '*';
+                preparedPattern[len + 2] = '\0';
             }
         }
-        else if (PatternDot == Pattern)
+        else if (patternDot == pattern)
         {
-            PreparedPattern[0] = '*';
-            CopyPath(PreparedPattern + 1, 263, Pattern);
+            preparedPattern[0] = '*';
+            CopyPath(preparedPattern + 1, 263, pattern);
         }
         else
-            CopyPath(PreparedPattern, 264, Pattern);
+            CopyPath(preparedPattern, 264, pattern);
 
-        CopyPath(PreparedName, 264, Name);
-        if (std::strchr(Name, '.') == nullptr)
+        CopyPath(preparedName, 264, name);
+        if (std::strchr(name, '.') == nullptr)
         {
-            const unsigned long Len = (unsigned long)(std::strlen(PreparedName));
-            if (Len + 1 < 264)
+            const unsigned long len = (unsigned long)(std::strlen(preparedName));
+            if (len + 1 < 264)
             {
-                PreparedName[Len] = '.';
-                PreparedName[Len + 1] = '\0';
+                preparedName[len] = '.';
+                preparedName[len + 1] = '\0';
             }
         }
-        return MatchUtfStarQuestion(PreparedName, PreparedPattern);
+        return MatchUTFStarQuestion(preparedName, preparedPattern);
     }
 
-    const unsigned long kUtfMagic = 0x20465455; // "UTF "
-    const unsigned long kUtfVersion = 0x101;
-    const unsigned long kUtfHeaderSize = 0x38;
-    const unsigned long kUtfNode12 = 0x0C;
-    const unsigned long kUtfNode2C = 0x2C;
+    const unsigned long UTF_MAGIC = 0x20465455; // "UTF "
+    const unsigned long UTF_VERSION = 0x101;
+    const unsigned long UTF_HEADER_SIZE = 0x38;
+    const unsigned long UTF_NODE12 = 0x0C;
+    const unsigned long UTF_NODE2C = 0x2C;
 
     // On-disk UTF header (FUN_06b71190 / FUN_06b714f0 / LAB_06b71f50). Retail ReadFile reads
-    // only Magic, Version, TreeOffset, NodeSize, StringOffset and DataOffset; the Unk fields are
+    // only Magic, Version, TreeOffset, nodeSize, StringOffset and DataOffset; the Unk fields are
     // never touched.
-    struct FUtfHeader
+    struct UTFHeader
     {
-        unsigned long Magic;          // +0x00  0x20465455
-        unsigned long Version;        // +0x04  0x101
-        unsigned long TreeOffset;     // +0x08
-        unsigned long TreeSize; // +0x0C  bytes of the node tree (a multiple of NodeSize)
-        unsigned long Unk10; // +0x10  never read; 0 in 3034 of 3072 retail UTF files, unpatterned in the rest
-        unsigned long NodeSize;       // +0x14  0x0C or 0x2C
-        unsigned long StringOffset;   // +0x18
-        unsigned long StringSize; // +0x1C  allocated bytes of the name block (DataOffset/TreeOffset - StringOffset)
-        unsigned long StringUsedSize; // +0x20  bytes of the name block in use (ends at the last name's NUL)
-        unsigned long DataOffset;     // +0x24  IDataBuffer+4 → view; Read uses view[+0x24]
-        unsigned long Unk28; // +0x28  never read; 0 in 3034 of 3072 retail UTF files
-        unsigned long Unk2C; // +0x2C  never read; 0 in 3034 of 3072 retail UTF files
-        unsigned long FileTimeLow; // +0x30  low dword of the FILETIME the exporter stamped (with +0x34)
-        unsigned long FileTimeHigh; // +0x34  high dword of the FILETIME (with +0x30)
+        unsigned long magic;          // +0x00  0x20465455
+        unsigned long version;        // +0x04  0x101
+        unsigned long treeOffset;     // +0x08
+        unsigned long treeSize; // +0x0C  bytes of the node tree (a multiple of nodeSize)
+        unsigned long unk10; // +0x10  never read; 0 in 3034 of 3072 retail UTF files, unpatterned in the rest
+        unsigned long nodeSize;       // +0x14  0x0C or 0x2C
+        unsigned long stringOffset;   // +0x18
+        unsigned long stringSize; // +0x1C  allocated bytes of the name block (DataOffset/TreeOffset - StringOffset)
+        unsigned long stringUsedSize; // +0x20  bytes of the name block in use (ends at the last name's NUL)
+        unsigned long dataOffset;     // +0x24  IDataBuffer+4 → view; Read uses view[+0x24]
+        unsigned long unk28; // +0x28  never read; 0 in 3034 of 3072 retail UTF files
+        unsigned long unk2C; // +0x2C  never read; 0 in 3034 of 3072 retail UTF files
+        unsigned long fileTimeLow; // +0x30  low dword of the FILETIME the exporter stamped (with +0x34)
+        unsigned long fileTimeHigh; // +0x34  high dword of the FILETIME (with +0x30)
     };
 
     // The UTF archive map: a local of LAB_06b72990 and the object's +4..+0x14 (FUN_06b71420
     // default {-1, 0, 0, 0, 0}).
-    struct FUtfArchiveMap
+    struct UTFArchiveMap
     {
-        HANDLE File;           // +0x00  -1 when none
-        HANDLE Mapping;        // +0x04
-        void* View;            // +0x08
-        unsigned long Size;    // +0x0C
-        unsigned long Pos;     // +0x10
+        HANDLE file;           // +0x00  -1 when none
+        HANDLE mapping;        // +0x04
+        void* view;            // +0x08
+        unsigned long size;    // +0x0C
+        unsigned long pos;     // +0x10
     };
 
     // FUN_06b72dd0 (thiscall on &Map->Mapping): with a mapping, unmap the view (if any,
     // view and size -> 0) and close the mapping; without one, only view and size -> 0.
-    void ReleaseArchiveMapping(FUtfArchiveMap* Map)
+    void ReleaseArchiveMapping(UTFArchiveMap* map)
     {
-        if (Map->Mapping != nullptr)
+        if (map->mapping != nullptr)
         {
-            if (Map->View != nullptr)
+            if (map->view != nullptr)
             {
-                UnmapViewOfFile(Map->View);
-                Map->View = nullptr;
-                Map->Size = 0;
+                UnmapViewOfFile(map->view);
+                map->view = nullptr;
+                map->size = 0;
             }
-            CloseHandle(Map->Mapping);
-            Map->Mapping = nullptr;
+            CloseHandle(map->mapping);
+            map->mapping = nullptr;
             return;
         }
-        Map->View = nullptr;
-        Map->Size = 0;
+        map->view = nullptr;
+        map->size = 0;
     }
 
-    unsigned long ReadUtfDword(const unsigned char* Base, unsigned long Offset)
+    unsigned long ReadUTFDword(const unsigned char* base, unsigned long offset)
     {
-        unsigned long Value = 0;
-        std::memcpy(&Value, Base + Offset, sizeof(Value));
-        return Value;
+        unsigned long value = 0;
+        std::memcpy(&value, base + offset, sizeof(value));
+        return value;
     }
 
     // Handle to an in-place archive record; a null Node marks a released handle.
-    struct FUtfHandle
+    struct UTFHandle
     {
-        bool bNode2C;
-        const unsigned char* Node;   // +0x04
-        unsigned long Position;      // +0x08
+        bool m_Node2C;
+        const unsigned char* m_Node;   // +0x04
+        unsigned long m_Position;      // +0x08
 
         // Slot 1: 06b73e50 (byte [node+8] >> 4 & 1) / 06b73e90 (node[0] >> 31).
         bool IsDirectory() const
         {
-            if (bNode2C)
-                return ((Node[8] >> 4) & 1) != 0;
-            return (ReadUtfDword(Node, 0) >> 31) != 0;
+            if (m_Node2C)
+                return ((m_Node[8] >> 4) & 1) != 0;
+            return (ReadUTFDword(m_Node, 0) >> 31) != 0;
         }
 
         // Slot 2: 06b73e30 (node +0x1c) / 06b73e70 (node +8).
         unsigned long Size() const
         {
-            return ReadUtfDword(Node, bNode2C ? 0x1Cu : 0x08u);
+            return ReadUTFDword(m_Node, m_Node2C ? 0x1Cu : 0x08u);
         }
 
         // Slot 3: 06b73e40 (node +0x10) / 06b73e80 (node +4).
         unsigned long DataOffset() const
         {
-            return ReadUtfDword(Node, bNode2C ? 0x10u : 0x04u);
+            return ReadUTFDword(m_Node, m_Node2C ? 0x10u : 0x04u);
         }
     };
 
     // Find cursor, matched record, pattern and remaining record count.
-    struct FUtfFindSlot
+    struct UTFFindSlot
     {
-        const unsigned char* Next;
-        const unsigned char* Last;
-        char Pattern[0x108];
-        unsigned long Remaining;
+        const unsigned char* next;
+        const unsigned char* last;
+        char pattern[0x108];
+        unsigned long remaining;
     };
 
     // The first block is embedded; the walker owns and zero-initializes appended blocks.
-    struct FUtfFindBlock
+    struct UTFFindBlock
     {
-        FUtfFindBlock* Next;
-        FUtfFindSlot Slots[4];
+        UTFFindBlock* next;
+        UTFFindSlot slots[4];
     };
 
-    static_assert(sizeof(FUtfFindSlot) == 0x114, "UTF find-slot extent");
-    static_assert(sizeof(FUtfFindBlock) == 0x454, "UTF find-block extent");
+    static_assert(sizeof(UTFFindSlot) == 0x114, "UTF find-slot extent");
+    static_assert(sizeof(UTFFindBlock) == 0x454, "UTF find-block extent");
 
-    struct FDosOpenFile
+    struct DosOpenFile
     {
-        HANDLE File;
-        HANDLE Mapping;
-        void* View;
-        unsigned long Size;
-        unsigned long Pos;
+        HANDLE file;
+        HANDLE mapping;
+        void* view;
+        unsigned long size;
+        unsigned long pos;
     };
 
-    struct FDosMapToken
+    struct DosMapToken
     {
-        FDosOpenFile* Open;
+        DosOpenFile* open;
     };
 
     // A packed UTF time (low word = DOS date, high word = DOS time) through
     // DosDateTimeToFileTime, as LAB_06b71e30 and LAB_06b71c70 do; the BOOL result is ignored.
-    void UtfPackedToFileTime(unsigned long Packed, FILETIME* Out)
+    void UTFPackedToFileTime(unsigned long packed, FILETIME* out)
     {
-        DosDateTimeToFileTime((WORD)(Packed), (WORD)(Packed >> 16), Out);
+        DosDateTimeToFileTime((WORD)(packed), (WORD)(packed >> 16), out);
     }
 
-    const char* FindUtfComponentEnd(const char* Cursor)
+    const char* FindUTFComponentEnd(const char* cursor)
     {
-        while (*Cursor != '\0')
+        while (*cursor != '\0')
         {
-            if (*Cursor == '\\' || *Cursor == '/')
-                return Cursor;
-            Cursor = Cursor + 1;
+            if (*cursor == '\\' || *cursor == '/')
+                return cursor;
+            cursor = cursor + 1;
         }
         return nullptr;
     }
 
     // Reads either archive record layout in place. Clones borrow their owner's walker.
-    class FUtfWalker
+    class UTFWalker
     {
     public:
-        explicit FUtfWalker(bool bNode2CIn)
-            : bNode2C(bNode2CIn), View(nullptr), RootHandle(nullptr), Strings(nullptr),
-              FreeCount(0), LastError(0)
+        explicit UTFWalker(bool node2CIn)
+            : m_Node2C(node2CIn), m_View(nullptr), m_RootHandle(nullptr), m_Strings(nullptr),
+              m_FreeCount(0), m_LastError(0)
         {
-            std::memset(&FirstBlock, 0, sizeof(FirstBlock));
-            std::memset(ArchiveTimes, 0, sizeof(ArchiveTimes));
+            std::memset(&m_FirstBlock, 0, sizeof(m_FirstBlock));
+            std::memset(m_ArchiveTimes, 0, sizeof(m_ArchiveTimes));
         }
 
         // Destroy owned find blocks; the handle list releases its own nodes.
-        ~FUtfWalker()
+        ~UTFWalker()
         {
-            while (FirstBlock.Next != nullptr)
+            while (m_FirstBlock.next != nullptr)
             {
-                FUtfFindBlock* Block = FirstBlock.Next;
-                FirstBlock.Next = Block->Next;
-                delete Block;
+                UTFFindBlock* block = m_FirstBlock.next;
+                m_FirstBlock.next = block->next;
+                delete block;
             }
         }
 
         // Slot 0: LAB_06b714c0 ([+8]) / LAB_06b71f40 ([+0xc]).
-        FUtfHandle* GetRootHandle() const
+        UTFHandle* GetRootHandle() const
         {
-            return RootHandle;
+            return m_RootHandle;
         }
 
         // Slot 1: LAB_06b714d0: the view (+4), i.e. the archive header.
         const unsigned char* GetView() const
         {
-            return View;
+            return m_View;
         }
 
         // Slot 2: LAB_06b714e0: +0x474.
         unsigned long GetLastError() const
         {
-            return LastError;
+            return m_LastError;
         }
 
-        bool InitializeArchiveView(HANDLE File, const void* MapView, unsigned long MapSize)
+        bool InitializeArchiveView(HANDLE file, const void* mapView, unsigned long mapSize)
         {
-            if (!bNode2C &&
-                GetFileTime(File, &ArchiveTimes[0], &ArchiveTimes[1], &ArchiveTimes[2]) == 0)
+            if (!m_Node2C &&
+                GetFileTime(file, &m_ArchiveTimes[0], &m_ArchiveTimes[1], &m_ArchiveTimes[2]) == 0)
                 return false;
-            const unsigned char* Header = static_cast<const unsigned char*>(MapView);
-            if (Header == nullptr || MapSize <= 0x38)
+            const unsigned char* header = static_cast<const unsigned char*>(mapView);
+            if (header == nullptr || mapSize <= 0x38)
                 return false;
-            View = Header;
-            if (ReadUtfDword(Header, 0x14) != (bNode2C ? 0x2Cu : 0x0Cu))
+            m_View = header;
+            if (ReadUTFDword(header, 0x14) != (m_Node2C ? 0x2Cu : 0x0Cu))
                 return false;
-            const unsigned long TreeOffset = ReadUtfDword(Header, 0x08);
-            const unsigned long StringOffset = ReadUtfDword(Header, 0x18);
-            if (TreeOffset >= MapSize || StringOffset >= MapSize)
+            const unsigned long treeOffset = ReadUTFDword(header, 0x08);
+            const unsigned long stringOffset = ReadUTFDword(header, 0x18);
+            if (treeOffset >= mapSize || stringOffset >= mapSize)
                 return false;
-            const unsigned char* Tree = Header + TreeOffset;
-            RootHandle = AllocHandle(Tree);
-            Strings = reinterpret_cast<const char*>(Header + StringOffset);
+            const unsigned char* tree = header + treeOffset;
+            m_RootHandle = AllocHandle(tree);
+            m_Strings = reinterpret_cast<const char*>(header + stringOffset);
             return true;
         }
 
         // Slot 6: LAB_06b71640 / LAB_06b720f0 (Path, Handle). Directory bit of the record the
         // path names (0x2C: byte [rec+8] & 0x10; 0x0C: bit 31 << 4), -1 when it is missing.
-        int GetAttributes(const char* Path, unsigned long BaseValue) const
+        int GetAttributes(const char* path, unsigned long baseValue) const
         {
-            const unsigned char* Node = ResolveBase(BaseValue);
-            if (Node == nullptr)
+            const unsigned char* node = ResolveBase(baseValue);
+            if (node == nullptr)
                 return -1;
-            Node = WalkPath(Node, Path);
-            if (Node == nullptr)
+            node = WalkPath(node, path);
+            if (node == nullptr)
                 return -1;
-            return IsDirectoryRecord(Node) ? 0x10 : 0;
+            return IsDirectoryRecord(node) ? 0x10 : 0;
         }
 
         // Slot 7: LAB_06b717a0: -1 -> false; true when Value is the address of a handle in the
         // list (released handles included).
-        bool IsValidHandle(unsigned long Value) const
+        bool IsValidHandle(unsigned long value) const
         {
-            if (Value == 0xFFFFFFFF)
+            if (value == 0xFFFFFFFF)
                 return false;
-            std::list<FUtfHandle>::const_iterator It = Handles.begin();
-            while (It != Handles.end())
+            std::list<UTFHandle>::const_iterator it = m_Handles.begin();
+            while (it != m_Handles.end())
             {
-                if ((unsigned long)(&*It) == Value)
+                if ((unsigned long)(&*it) == value)
                     return true;
-                ++It;
+                ++it;
             }
             return false;
         }
 
         // Slot 8: LAB_06b71790: -1 -> 0, anything else is taken as a handle address as is.
-        static FUtfHandle* HandleFromValue(unsigned long Value)
+        static UTFHandle* HandleFromValue(unsigned long value)
         {
-            if (Value == 0xFFFFFFFF)
+            if (value == 0xFFFFFFFF)
                 return nullptr;
-            return reinterpret_cast<FUtfHandle*>(Value);
+            return reinterpret_cast<UTFHandle*>(value);
         }
 
-        FUtfHandle* Open(const char* Path, unsigned long BaseValue, unsigned long Extra)
+        UTFHandle* Open(const char* path, unsigned long baseValue, unsigned long extra)
         {
-            const unsigned char* Node = nullptr;
-            if (Extra != 0xFFFFFFFF)
+            const unsigned char* node = nullptr;
+            if (extra != 0xFFFFFFFF)
             {
-                const FUtfFindSlot* Slot = SlotFromId(Extra);
-                if (Slot == nullptr || Slot->Next == nullptr)
+                const UTFFindSlot* slot = SlotFromID(extra);
+                if (slot == nullptr || slot->next == nullptr)
                     return nullptr;
-                Node = Slot->Last;
+                node = slot->last;
             }
             else
             {
-                Node = ResolveBase(BaseValue);
-                if (Node != nullptr)
-                    Node = WalkPath(Node, Path);
+                node = ResolveBase(baseValue);
+                if (node != nullptr)
+                    node = WalkPath(node, path);
             }
-            if (Node == nullptr)
+            if (node == nullptr)
                 return nullptr;
-            return AllocHandle(Node);
+            return AllocHandle(node);
         }
 
         // Slot 10: LAB_06b719b0: a handle's record = 0 and the free count + 1 (no list or
         // double-release test); always true.
-        bool CloseHandle(FUtfHandle* Handle)
+        bool CloseHandle(UTFHandle* handle)
         {
-            if (Handle != nullptr)
+            if (handle != nullptr)
             {
-                Handle->Node = nullptr;
-                FreeCount = FreeCount + 1;
+                handle->m_Node = nullptr;
+                m_FreeCount = m_FreeCount + 1;
             }
             return true;
         }
 
-        int FindFirst(const char* Pattern, WIN32_FIND_DATAA* Out, unsigned long BaseValue)
+        int FindFirst(const char* pattern, WIN32_FIND_DATAA* out, unsigned long baseValue)
         {
-            const unsigned char* Node = nullptr;
-            if (BaseValue == 0)
-                Node = RootHandle->Node;
-            else if (BaseValue != 0xFFFFFFFF)
-                Node = (reinterpret_cast<const FUtfHandle*>(BaseValue))->Node;
+            const unsigned char* node = nullptr;
+            if (baseValue == 0)
+                node = m_RootHandle->m_Node;
+            else if (baseValue != 0xFFFFFFFF)
+                node = (reinterpret_cast<const UTFHandle*>(baseValue))->m_Node;
 
-            const char* LastSeparator = nullptr;
-            const char* Scan = Pattern;
-            while (*Scan != '\0')
+            const char* lastSeparator = nullptr;
+            const char* scan = pattern;
+            while (*scan != '\0')
             {
-                if (IsJoinSeparator(*Scan))
-                    LastSeparator = Scan;
-                Scan = Scan + 1;
+                if (IsJoinSeparator(*scan))
+                    lastSeparator = scan;
+                scan = scan + 1;
             }
-            const char* Mask = Pattern;
-            if (LastSeparator != nullptr)
+            const char* mask = pattern;
+            if (lastSeparator != nullptr)
             {
-                Mask = LastSeparator + 1;
-                if (LastSeparator != Pattern)
+                mask = lastSeparator + 1;
+                if (lastSeparator != pattern)
                 {
                     // Named UB: retail copies the directory part without a bound into a
                     // 0x104-byte stack buffer; the port cuts it there.
-                    char Directory[0x104];
-                    size_t Length = (size_t)(LastSeparator - Pattern);
-                    if (Length > sizeof(Directory) - 1)
-                        Length = sizeof(Directory) - 1;
-                    std::memcpy(Directory, Pattern, Length);
-                    Directory[Length] = '\0';
-                    if (Node == nullptr)
-                        Node = RootHandle->Node;
-                    if (Node != nullptr)
-                        Node = WalkPath(Node, Directory);
+                    char directory[0x104];
+                    size_t length = (size_t)(lastSeparator - pattern);
+                    if (length > sizeof(directory) - 1)
+                        length = sizeof(directory) - 1;
+                    std::memcpy(directory, pattern, length);
+                    directory[length] = '\0';
+                    if (node == nullptr)
+                        node = m_RootHandle->m_Node;
+                    if (node != nullptr)
+                        node = WalkPath(node, directory);
                 }
             }
-            if (Node == nullptr || !IsDirectoryRecord(Node))
+            if (node == nullptr || !IsDirectoryRecord(node))
             {
-                LastError = ERROR_BAD_PATHNAME;
+                m_LastError = ERROR_BAD_PATHNAME;
                 return -1;
             }
 
-            const unsigned char* Root = RootHandle->Node;
-            const unsigned char* First = nullptr;
-            unsigned long Remaining = 0;
-            if (bNode2C)
-                First = Root + ReadUtfDword(Node, 0x10);
+            const unsigned char* root = m_RootHandle->m_Node;
+            const unsigned char* first = nullptr;
+            unsigned long remaining = 0;
+            if (m_Node2C)
+                first = root + ReadUTFDword(node, 0x10);
             else
             {
-                // A zero pointer sum returns -1 without setting LastError.
-                if ((unsigned long)(Root) + ReadUtfDword(Node, 0x04) == 0)
+                // A zero pointer sum returns -1 without setting m_LastError.
+                if ((unsigned long)(root) + ReadUTFDword(node, 0x04) == 0)
                     return -1;
-                First = Root + ReadUtfDword(Node, 0x04);
-                Remaining = ReadUtfDword(Node, 0x08);
+                first = root + ReadUTFDword(node, 0x04);
+                remaining = ReadUTFDword(node, 0x08);
             }
 
-            FUtfFindBlock* Block = &FirstBlock;
-            unsigned long Index = 0;
-            unsigned long SlotIndex = 0;
+            UTFFindBlock* block = &m_FirstBlock;
+            unsigned long index = 0;
+            unsigned long slotIndex = 0;
             for (;;)
             {
-                SlotIndex = 0;
-                while (SlotIndex < 4 && Block->Slots[SlotIndex].Next != nullptr)
+                slotIndex = 0;
+                while (slotIndex < 4 && block->slots[slotIndex].next != nullptr)
                 {
-                    SlotIndex = SlotIndex + 1;
-                    Index = Index + 1;
+                    slotIndex = slotIndex + 1;
+                    index = index + 1;
                 }
-                if (SlotIndex < 4)
+                if (slotIndex < 4)
                     break;
-                if (Block->Next == nullptr)
+                if (block->next == nullptr)
                 {
-                    FUtfFindBlock* Added =
-                        new (std::nothrow) FUtfFindBlock{};
-                    Block->Next = Added;
-                    if (Added == nullptr)
+                    UTFFindBlock* added =
+                        new (std::nothrow) UTFFindBlock{};
+                    block->next = added;
+                    if (added == nullptr)
                     {
-                        LastError = ERROR_OUT_OF_STRUCTURES;
+                        m_LastError = ERROR_OUT_OF_STRUCTURES;
                         return -1;
                     }
                 }
-                Block = Block->Next;
+                block = block->next;
             }
 
-            FUtfFindSlot* Slot = &Block->Slots[SlotIndex];
-            Slot->Next = First;
-            Slot->Last = nullptr;
-            std::strncpy(Slot->Pattern, Mask, 0x104);
-            Slot->Remaining = Remaining;
-            const unsigned long Id = Index + 1;
-            if (FindNext(Id, Out) == 0)
+            UTFFindSlot* slot = &block->slots[slotIndex];
+            slot->next = first;
+            slot->last = nullptr;
+            std::strncpy(slot->pattern, mask, 0x104);
+            slot->remaining = remaining;
+            const unsigned long id = index + 1;
+            if (FindNext(id, out) == 0)
             {
-                FindClose(Id);
+                FindClose(id);
                 return -1;
             }
-            return (int)(Id);
+            return (int)(id);
         }
 
-        int FindNext(unsigned long Id, WIN32_FIND_DATAA* Out)
+        int FindNext(unsigned long id, WIN32_FIND_DATAA* out)
         {
-            FUtfFindSlot* Slot = SlotFromId(Id);
-            if (Slot == nullptr || Slot->Next == nullptr)
+            UTFFindSlot* slot = SlotFromID(id);
+            if (slot == nullptr || slot->next == nullptr)
             {
-                LastError = ERROR_INVALID_HANDLE;
+                m_LastError = ERROR_INVALID_HANDLE;
                 return 0;
             }
-            if (Slot->Next == RootHandle->Node)
+            if (slot->next == m_RootHandle->m_Node)
             {
-                LastError = ERROR_NO_MORE_FILES;
+                m_LastError = ERROR_NO_MORE_FILES;
                 return 0;
             }
-            const char* Mask = Slot->Pattern;
-            const bool bAll = Mask[0] == '*' &&
-                              (Mask[1] == '\0' ||
-                               ReadUtfDword(reinterpret_cast<const unsigned char*>(Mask), 0) ==
+            const char* mask = slot->pattern;
+            const bool all = mask[0] == '*' &&
+                              (mask[1] == '\0' ||
+                               ReadUTFDword(reinterpret_cast<const unsigned char*>(mask), 0) ==
                                    0x002A2E2A);
-            if (!bAll && MatchUtfWildcard(RecordName(Slot->Next), Mask) == 0)
+            if (!all && MatchUTFWildcard(RecordName(slot->next), mask) == 0)
             {
                 for (;;)
                 {
-                    AdvanceSlot(Slot);
-                    if (Slot->Next == RootHandle->Node)
+                    AdvanceSlot(slot);
+                    if (slot->next == m_RootHandle->m_Node)
                     {
-                        LastError = ERROR_NO_MORE_FILES;
+                        m_LastError = ERROR_NO_MORE_FILES;
                         return 0;
                     }
-                    if (MatchUtfWildcard(RecordName(Slot->Next), Mask) != 0)
+                    if (MatchUTFWildcard(RecordName(slot->next), mask) != 0)
                         break;
                 }
             }
 
-            const unsigned char* Record = Slot->Next;
-            if (bNode2C)
+            const unsigned char* record = slot->next;
+            if (m_Node2C)
             {
                 // 06b71d25..06b71d98: raw flags, the packed times, size +0x1c.
-                Out->dwFileAttributes = ReadUtfDword(Record, 0x08);
-                UtfPackedToFileTime(ReadUtfDword(Record, 0x20), &Out->ftCreationTime);
-                UtfPackedToFileTime(ReadUtfDword(Record, 0x24), &Out->ftLastAccessTime);
-                UtfPackedToFileTime(ReadUtfDword(Record, 0x28), &Out->ftLastWriteTime);
-                Out->nFileSizeHigh = 0;
-                Out->dwReserved0 = 0;
-                Out->nFileSizeLow = ReadUtfDword(Record, 0x1C);
-                Out->dwReserved1 = 0;
+                out->dwFileAttributes = ReadUTFDword(record, 0x08);
+                UTFPackedToFileTime(ReadUTFDword(record, 0x20), &out->ftCreationTime);
+                UTFPackedToFileTime(ReadUTFDword(record, 0x24), &out->ftLastAccessTime);
+                UTFPackedToFileTime(ReadUTFDword(record, 0x28), &out->ftLastWriteTime);
+                out->nFileSizeHigh = 0;
+                out->dwReserved0 = 0;
+                out->nFileSizeLow = ReadUTFDword(record, 0x1C);
+                out->dwReserved1 = 0;
             }
             else
             {
                 // 06b727a9..06b7280d: directory bit << 4, the archive's times, size +8 for
                 // files and 0 for directories.
-                const bool bDirectory = (ReadUtfDword(Record, 0) >> 31) != 0;
-                Out->dwFileAttributes = bDirectory ? 0x10u : 0u;
-                Out->ftCreationTime = ArchiveTimes[0];
-                Out->ftLastAccessTime = ArchiveTimes[1];
-                Out->ftLastWriteTime = ArchiveTimes[2];
-                Out->nFileSizeHigh = 0;
-                Out->nFileSizeLow = bDirectory ? 0 : ReadUtfDword(Record, 0x08);
-                Out->dwReserved0 = 0;
-                Out->dwReserved1 = 0;
+                const bool directory = (ReadUTFDword(record, 0) >> 31) != 0;
+                out->dwFileAttributes = directory ? 0x10u : 0u;
+                out->ftCreationTime = m_ArchiveTimes[0];
+                out->ftLastAccessTime = m_ArchiveTimes[1];
+                out->ftLastWriteTime = m_ArchiveTimes[2];
+                out->nFileSizeHigh = 0;
+                out->nFileSizeLow = directory ? 0 : ReadUTFDword(record, 0x08);
+                out->dwReserved0 = 0;
+                out->dwReserved1 = 0;
             }
             // Named UB: retail strcpy's the name without a bound; the port stops at MAX_PATH.
-            const char* Name = RecordName(Record);
-            unsigned long Length = 0;
-            while (Name[Length] != '\0' && Length < MAX_PATH - 1)
+            const char* name = RecordName(record);
+            unsigned long length = 0;
+            while (name[length] != '\0' && length < MAX_PATH - 1)
             {
-                Out->cFileName[Length] = Name[Length];
-                Length = Length + 1;
+                out->cFileName[length] = name[length];
+                length = length + 1;
             }
-            Out->cFileName[Length] = '\0';
-            Out->cAlternateFileName[0] = '\0';
-            Slot->Last = Record;
-            AdvanceSlot(Slot);
+            out->cFileName[length] = '\0';
+            out->cAlternateFileName[0] = '\0';
+            slot->last = record;
+            AdvanceSlot(slot);
             return 1;
         }
 
         // Slot 13: LAB_06b71dd0 (both walkers): no slot or a free one -> 6, 0; else free it, 1.
-        int FindClose(unsigned long Id)
+        int FindClose(unsigned long id)
         {
-            FUtfFindSlot* Slot = SlotFromId(Id);
-            if (Slot == nullptr || Slot->Next == nullptr)
+            UTFFindSlot* slot = SlotFromID(id);
+            if (slot == nullptr || slot->next == nullptr)
             {
-                LastError = ERROR_INVALID_HANDLE;
+                m_LastError = ERROR_INVALID_HANDLE;
                 return 0;
             }
-            Slot->Next = nullptr;
+            slot->next = nullptr;
             return 1;
         }
 
-        bool GetFileTimes(unsigned long HandleValue, FILETIME* Creation, FILETIME* Access,
-                          FILETIME* Write) const
+        bool GetFileTimes(unsigned long handleValue, FILETIME* creation, FILETIME* access,
+                          FILETIME* write) const
         {
-            if (HandleValue == 0)
+            if (handleValue == 0)
                 return false;
-            if (!bNode2C)
+            if (!m_Node2C)
             {
-                if (Creation != nullptr)
-                    *Creation = ArchiveTimes[0];
-                if (Access != nullptr)
-                    *Access = ArchiveTimes[1];
-                if (Write != nullptr)
-                    *Write = ArchiveTimes[2];
+                if (creation != nullptr)
+                    *creation = m_ArchiveTimes[0];
+                if (access != nullptr)
+                    *access = m_ArchiveTimes[1];
+                if (write != nullptr)
+                    *write = m_ArchiveTimes[2];
                 return true;
             }
-            if (HandleValue == 0xFFFFFFFF)
+            if (handleValue == 0xFFFFFFFF)
                 return false;
-            const unsigned char* Node = (reinterpret_cast<const FUtfHandle*>(HandleValue))->Node;
-            if (Node == nullptr)
+            const unsigned char* node = (reinterpret_cast<const UTFHandle*>(handleValue))->m_Node;
+            if (node == nullptr)
                 return false;
-            if (Creation != nullptr)
-                UtfPackedToFileTime(ReadUtfDword(Node, 0x20), Creation);
-            if (Access != nullptr)
-                UtfPackedToFileTime(ReadUtfDword(Node, 0x24), Access);
-            if (Write != nullptr)
-                UtfPackedToFileTime(ReadUtfDword(Node, 0x28), Write);
+            if (creation != nullptr)
+                UTFPackedToFileTime(ReadUTFDword(node, 0x20), creation);
+            if (access != nullptr)
+                UTFPackedToFileTime(ReadUTFDword(node, 0x24), access);
+            if (write != nullptr)
+                UTFPackedToFileTime(ReadUTFDword(node, 0x28), write);
             return true;
         }
 
     private:
-        bool IsDirectoryRecord(const unsigned char* Record) const
+        bool IsDirectoryRecord(const unsigned char* record) const
         {
-            if (bNode2C)
-                return (Record[8] & 0x10) != 0;
-            return (ReadUtfDword(Record, 0) >> 31) != 0;
+            if (m_Node2C)
+                return (record[8] & 0x10) != 0;
+            return (ReadUTFDword(record, 0) >> 31) != 0;
         }
 
         // 0x2C: string block + rec[+4]; 0x0C: string block + (rec[0] & 0x7fffffff) + 4.
-        const char* RecordName(const unsigned char* Record) const
+        const char* RecordName(const unsigned char* record) const
         {
-            if (bNode2C)
-                return Strings + ReadUtfDword(Record, 0x04);
-            return Strings + (ReadUtfDword(Record, 0) & 0x7FFFFFFF) + 4;
+            if (m_Node2C)
+                return m_Strings + ReadUTFDword(record, 0x04);
+            return m_Strings + (ReadUTFDword(record, 0) & 0x7FFFFFFF) + 4;
         }
 
         // The start record of slots 6 and 9: handle 0 and -1 mean the root record, a handle
         // whose record is null (released) falls back to the root record too.
-        const unsigned char* ResolveBase(unsigned long BaseValue) const
+        const unsigned char* ResolveBase(unsigned long baseValue) const
         {
-            const unsigned char* Node = nullptr;
-            if (BaseValue != 0 && BaseValue != 0xFFFFFFFF)
-                Node = (reinterpret_cast<const FUtfHandle*>(BaseValue))->Node;
-            if (Node == nullptr)
-                Node = RootHandle->Node;
-            return Node;
+            const unsigned char* node = nullptr;
+            if (baseValue != 0 && baseValue != 0xFFFFFFFF)
+                node = (reinterpret_cast<const UTFHandle*>(baseValue))->m_Node;
+            if (node == nullptr)
+                node = m_RootHandle->m_Node;
+            return node;
         }
 
-        const unsigned char* FindChild(const char* Name, const unsigned char* Directory) const
+        const unsigned char* FindChild(const char* name, const unsigned char* directory) const
         {
-            const unsigned char* Root = RootHandle->Node;
-            if (bNode2C)
+            const unsigned char* root = m_RootHandle->m_Node;
+            if (m_Node2C)
             {
-                const unsigned char* Record = Root + ReadUtfDword(Directory, 0x10);
-                while (Record != Root)
+                const unsigned char* record = root + ReadUTFDword(directory, 0x10);
+                while (record != root)
                 {
-                    if (CallDacomStricmp(Name, RecordName(Record)) == 0)
-                        return Record;
-                    Record = RootHandle->Node + ReadUtfDword(Record, 0);
+                    if (CallDacomStricmp(name, RecordName(record)) == 0)
+                        return record;
+                    record = m_RootHandle->m_Node + ReadUTFDword(record, 0);
                 }
                 return nullptr;
             }
-            unsigned long Offset = ReadUtfDword(Directory, 0x04);
-            const unsigned long End = Offset + ReadUtfDword(Directory, 0x08) * 0x0C;
-            while (Offset < End)
+            unsigned long offset = ReadUTFDword(directory, 0x04);
+            const unsigned long end = offset + ReadUTFDword(directory, 0x08) * 0x0C;
+            while (offset < end)
             {
-                const unsigned char* Record = RootHandle->Node + Offset;
-                if (CallDacomStricmp(Name, RecordName(Record)) == 0)
-                    return Record;
-                Offset = Offset + 0x0C;
+                const unsigned char* record = m_RootHandle->m_Node + offset;
+                if (CallDacomStricmp(name, RecordName(record)) == 0)
+                    return record;
+                offset = offset + 0x0C;
             }
             return nullptr;
         }
 
-        const unsigned char* WalkPath(const unsigned char* Node, const char* Path) const
+        const unsigned char* WalkPath(const unsigned char* node, const char* path) const
         {
-            const char* Cursor = Path;
-            if (*Cursor == '\\' || *Cursor == '/')
-                Cursor = Cursor + 1;
-            if (*Cursor == '\0')
-                return Node;
-            char Component[0x104];
+            const char* cursor = path;
+            if (*cursor == '\\' || *cursor == '/')
+                cursor = cursor + 1;
+            if (*cursor == '\0')
+                return node;
+            char component[0x104];
             for (;;)
             {
-                if (!IsDirectoryRecord(Node))
+                if (!IsDirectoryRecord(node))
                     return nullptr;
-                const char* End = FindUtfComponentEnd(Cursor);
-                if (End == nullptr)
-                    return FindChild(Cursor, Node);
-                size_t Length = (size_t)(End - Cursor);
-                if (Length > sizeof(Component) - 1)
-                    Length = sizeof(Component) - 1;
-                std::memcpy(Component, Cursor, Length);
-                Component[Length] = '\0';
-                Node = FindChild(Component, Node);
-                if (Node == nullptr)
+                const char* end = FindUTFComponentEnd(cursor);
+                if (end == nullptr)
+                    return FindChild(cursor, node);
+                size_t length = (size_t)(end - cursor);
+                if (length > sizeof(component) - 1)
+                    length = sizeof(component) - 1;
+                std::memcpy(component, cursor, length);
+                component[length] = '\0';
+                node = FindChild(component, node);
+                if (node == nullptr)
                     return nullptr;
-                Cursor = End + 1;
-                if (*Cursor == '\0')
-                    return Node;
+                cursor = end + 1;
+                if (*cursor == '\0')
+                    return node;
             }
         }
 
-        FUtfHandle* AllocHandle(const unsigned char* Node)
+        UTFHandle* AllocHandle(const unsigned char* node)
         {
-            if (FreeCount != 0)
+            if (m_FreeCount != 0)
             {
-                std::list<FUtfHandle>::iterator It = Handles.begin();
-                while (It != Handles.end())
+                std::list<UTFHandle>::iterator it = m_Handles.begin();
+                while (it != m_Handles.end())
                 {
-                    if (It->Node == nullptr)
+                    if (it->m_Node == nullptr)
                     {
-                        FreeCount = FreeCount - 1;
-                        It->Node = Node;
-                        It->Position = 0;
-                        return &*It;
+                        m_FreeCount = m_FreeCount - 1;
+                        it->m_Node = node;
+                        it->m_Position = 0;
+                        return &*it;
                     }
-                    ++It;
+                    ++it;
                 }
             }
-            FUtfHandle Handle;
-            Handle.bNode2C = bNode2C;
-            Handle.Node = Node;
-            Handle.Position = 0;
-            Handles.push_back(Handle);
-            return &Handles.back();
+            UTFHandle handle;
+            handle.m_Node2C = m_Node2C;
+            handle.m_Node = node;
+            handle.m_Position = 0;
+            m_Handles.push_back(handle);
+            return &m_Handles.back();
         }
 
         // FUN_06b73ea0 and its inline copies: id - 1 (unsigned) walks one block per 4; a chain
         // that ends first gives null (id 0 runs off the chain).
-        FUtfFindSlot* SlotFromId(unsigned long Id)
+        UTFFindSlot* SlotFromID(unsigned long id)
         {
-            unsigned long Index = Id - 1;
-            FUtfFindBlock* Block = &FirstBlock;
-            while (Index >= 4)
+            unsigned long index = id - 1;
+            UTFFindBlock* block = &m_FirstBlock;
+            while (index >= 4)
             {
-                Block = Block->Next;
-                if (Block == nullptr)
+                block = block->next;
+                if (block == nullptr)
                     return nullptr;
-                Index = Index - 4;
+                index = index - 4;
             }
-            return &Block->Slots[Index];
+            return &block->slots[index];
         }
 
-        void AdvanceSlot(FUtfFindSlot* Slot) const
+        void AdvanceSlot(UTFFindSlot* slot) const
         {
-            if (bNode2C)
+            if (m_Node2C)
             {
-                Slot->Next = RootHandle->Node + ReadUtfDword(Slot->Next, 0);
+                slot->next = m_RootHandle->m_Node + ReadUTFDword(slot->next, 0);
                 return;
             }
-            if (Slot->Remaining > 1)
+            if (slot->remaining > 1)
             {
-                Slot->Remaining = Slot->Remaining - 1;
-                Slot->Next = Slot->Next + 0x0C;
+                slot->remaining = slot->remaining - 1;
+                slot->next = slot->next + 0x0C;
                 return;
             }
-            Slot->Next = RootHandle->Node;
+            slot->next = m_RootHandle->m_Node;
         }
 
-        bool bNode2C;
-        const unsigned char* View;        // +0x04
-        FUtfHandle* RootHandle;           // +0x08 (0x2C) / +0x0C (0x0C)
-        const char* Strings;              // +0x0C (0x2C) / +0x08 (0x0C)
-        std::list<FUtfHandle> Handles;    // +0x10 (list, count +0x18)
-        unsigned long FreeCount;          // +0x1C
-        FUtfFindBlock FirstBlock;         // +0x20
-        unsigned long LastError;          // +0x474
-        FILETIME ArchiveTimes[3];         // +0x478 / +0x480 / +0x488 (0x0C walker only)
+        bool m_Node2C;
+        const unsigned char* m_View;        // +0x04
+        UTFHandle* m_RootHandle;           // +0x08 (0x2C) / +0x0C (0x0C)
+        const char* m_Strings;              // +0x0C (0x2C) / +0x08 (0x0C)
+        std::list<UTFHandle> m_Handles;    // +0x10 (list, count +0x18)
+        unsigned long m_FreeCount;          // +0x1C
+        UTFFindBlock m_FirstBlock;         // +0x20
+        unsigned long m_LastError;          // +0x474
+        FILETIME m_ArchiveTimes[3];         // +0x478 / +0x480 / +0x488 (0x0C walker only)
     };
 
-    class FNamedFactory : public IComponentFactory
+    class CNamedFactory : public IComponentFactory
     {
     public:
-        explicit FNamedFactory(const char* RegisteredName)
-            : Name(RegisteredName), RefCount(1)
+        explicit CNamedFactory(const char* registeredName)
+            : m_Name(registeredName), m_RefCount(1)
         {
         }
 
-        GENRESULT DACOM_API QueryInterface(const char* Iid, void** Out) override
+        Genresult DACOM_API QueryInterface(const char* iid, void** out) override
         {
-            *Out = nullptr;
-            if (std::strcmp(Iids::ComponentFactory, Iid) != 0)
+            *out = nullptr;
+            if (std::strcmp(Iids::g_ComponentFactory, iid) != 0)
                 return GR_INTERFACE_UNSUPPORTED;
-            IComponentFactory* Face = this;
-            *Out = Face;
-            Face->AddRef();
+            IComponentFactory* face = this;
+            *out = face;
+            face->AddRef();
             return GR_OK;
         }
 
         unsigned long DACOM_API AddRef() override
         {
-            RefCount = RefCount + 1;
-            return RefCount;
+            m_RefCount = m_RefCount + 1;
+            return m_RefCount;
         }
 
         unsigned long DACOM_API Release() override
         {
-            if (RefCount != 0)
-                RefCount = RefCount - 1;
-            const unsigned long Remaining = RefCount;
-            if (Remaining == 0)
+            if (m_RefCount != 0)
+                m_RefCount = m_RefCount - 1;
+            const unsigned long remaining = m_RefCount;
+            if (remaining == 0)
             {
-                RefCount = 1;
+                m_RefCount = 1;
                 delete this;
                 return 0;
             }
-            return Remaining;
+            return remaining;
         }
 
-        virtual ~FNamedFactory() {}
+        virtual ~CNamedFactory() {}
 
-        const char* Name;
-        unsigned long RefCount;
+        const char* m_Name;
+        unsigned long m_RefCount;
     };
 
-    class FFileSystemBase : public IFileSystem
+    class CFileSystemBase : public IFileSystem
     {
     public:
-        FFileSystemBase() : RefCount(1), NestedChild(nullptr), PathPrefix(0)
+        CFileSystemBase() : m_RefCount(1), m_NestedChild(nullptr), m_PathPrefix(0)
         {
-            std::memset(RootPath, 0, sizeof(RootPath));
-            FileHandle = INVALID_HANDLE_VALUE;
-            MappingHandle = nullptr;
-            MappedView = nullptr;
-            MappedSize = 0;
-            MappedPos = 0;
-            LastError = 0;
-            AccessFlags = 0;
-            bFileInstance = 0;
-            InitializeCriticalSection(&Lock);
+            std::memset(m_RootPath, 0, sizeof(m_RootPath));
+            m_FileHandle = INVALID_HANDLE_VALUE;
+            m_MappingHandle = nullptr;
+            m_MappedView = nullptr;
+            m_MappedSize = 0;
+            m_MappedPos = 0;
+            m_LastError = 0;
+            m_AccessFlags = 0;
+            m_FileInstance = 0;
+            InitializeCriticalSection(&m_Lock);
         }
 
-        virtual ~FFileSystemBase()
+        virtual ~CFileSystemBase()
         {
             CloseMappedFile();
-            DeleteCriticalSection(&Lock);
+            DeleteCriticalSection(&m_Lock);
         }
 
-        void AttachNestedChild(IFileSystem* Child)
+        void AttachNestedChild(IFileSystem* child)
         {
-            if (NestedChild == Child)
+            if (m_NestedChild == child)
                 return;
-            if (NestedChild != nullptr)
+            if (m_NestedChild != nullptr)
             {
-                NestedChild->Release();
-                NestedChild = nullptr;
+                m_NestedChild->Release();
+                m_NestedChild = nullptr;
             }
-            NestedChild = Child;
-            if (NestedChild != nullptr)
-                NestedChild->AddRef();
+            m_NestedChild = child;
+            if (m_NestedChild != nullptr)
+                m_NestedChild->AddRef();
         }
 
-        unsigned long NestedHandle(unsigned long Handle) const
+        unsigned long NestedHandle(unsigned long handle) const
         {
-            if (Handle != 0)
-                return Handle;
-            return (unsigned long)(FileHandle);
+            if (handle != 0)
+                return handle;
+            return (unsigned long)(m_FileHandle);
         }
 
         void CopyNestedLastError()
         {
-            if (NestedChild != nullptr)
-                LastError = (unsigned long)(NestedChild->GetFileSystemError());
+            if (m_NestedChild != nullptr)
+                m_LastError = (unsigned long)(m_NestedChild->GetFileSystemError());
             else
-                LastError = GetLastError();
+                m_LastError = GetLastError();
         }
 
         // LAB_06b74060 (UTF, table 06b79204) / LAB_06b770a0 (DOS, table 06b792c0): one-entry
         // {"1.11_IFileSystem", 0} table; hit -> AddRef + *Out = this; miss -> *Out = 0, -3.
-        GENRESULT DACOM_API QueryInterface(const char* Iid, void** Out) override
+        Genresult DACOM_API QueryInterface(const char* iid, void** out) override
         {
-            if (std::strcmp(Iids::FileSystem, Iid) != 0)
+            if (std::strcmp(Iids::g_FileSystem, iid) != 0)
             {
-                *Out = nullptr;
+                *out = nullptr;
                 return GR_INTERFACE_UNSUPPORTED;
             }
-            IFileSystem* Face = this;
-            Face->AddRef();
-            *Out = Face;
+            IFileSystem* face = this;
+            face->AddRef();
+            *out = face;
             return GR_OK;
         }
 
         unsigned long DACOM_API AddRef() override
         {
-            RefCount = RefCount + 1;
-            return RefCount;
+            m_RefCount = m_RefCount + 1;
+            return m_RefCount;
         }
 
         unsigned long DACOM_API Release() override
         {
-            if (RefCount != 0)
-                RefCount = RefCount - 1;
-            const unsigned long Remaining = RefCount;
-            if (Remaining == 0)
+            if (m_RefCount != 0)
+                m_RefCount = m_RefCount - 1;
+            const unsigned long remaining = m_RefCount;
+            if (remaining == 0)
             {
-                RefCount = 1;
+                m_RefCount = 1;
                 delete this;
                 return 0;
             }
-            return Remaining;
+            return remaining;
         }
 
-        int DACOM_API CloseFile(unsigned long Handle) override
+        int DACOM_API CloseFile(unsigned long handle) override
         {
-            const unsigned long Current = (unsigned long)(FileHandle);
-            if (Handle == 0 || Handle == Current)
+            const unsigned long current = (unsigned long)(m_FileHandle);
+            if (handle == 0 || handle == current)
             {
-                LastError = ERROR_INVALID_HANDLE;
+                m_LastError = ERROR_INVALID_HANDLE;
                 return 0;
             }
-            if (NestedChild != nullptr)
+            if (m_NestedChild != nullptr)
             {
-                const int Result = NestedChild->CloseFile(Handle);
-                if (Result == 0)
-                    LastError = (unsigned long)(NestedChild->GetFileSystemError());
-                return Result;
+                const int result = m_NestedChild->CloseFile(handle);
+                if (result == 0)
+                    m_LastError = (unsigned long)(m_NestedChild->GetFileSystemError());
+                return result;
             }
-            if (DropMapToken(Handle) != 0)
+            if (DropMapToken(handle) != 0)
                 return 1;
-            FDosOpenFile* Open = FindOpenFile(Handle);
-            if (Open == nullptr)
+            DosOpenFile* open = FindOpenFile(handle);
+            if (open == nullptr)
             {
-                LastError = ERROR_INVALID_HANDLE;
+                m_LastError = ERROR_INVALID_HANDLE;
                 return 0;
             }
-            CloseOneOpenFile(Handle);
+            CloseOneOpenFile(handle);
             return 1;
         }
 
-        int DACOM_API Read(unsigned long Handle, void* Buffer, unsigned long Size,
-                           unsigned long* BytesRead, unsigned long Extra) override
+        int DACOM_API Read(unsigned long handle, void* buffer, unsigned long size,
+                           unsigned long* bytesRead, unsigned long extra) override
         {
-            if (NestedChild != nullptr)
+            if (m_NestedChild != nullptr)
             {
-                const int Result =
-                    NestedChild->Read(NestedHandle(Handle), Buffer, Size, BytesRead, Extra);
-                if (Result == 0)
-                    LastError = (unsigned long)(NestedChild->GetFileSystemError());
-                return Result;
+                const int result =
+                    m_NestedChild->Read(NestedHandle(handle), buffer, size, bytesRead, extra);
+                if (result == 0)
+                    m_LastError = (unsigned long)(m_NestedChild->GetFileSystemError());
+                return result;
             }
-            FDosOpenFile* Open = FindOpenFile(Handle);
-            if (Open == nullptr)
-                return (int)(Size);
-            unsigned long Got = 0;
-            if (Open->View != nullptr)
+            DosOpenFile* open = FindOpenFile(handle);
+            if (open == nullptr)
+                return (int)(size);
+            unsigned long got = 0;
+            if (open->view != nullptr)
             {
-                if (Open->Pos < Open->Size)
+                if (open->pos < open->size)
                 {
-                    Got = Size;
-                    if (Got > Open->Size - Open->Pos)
-                        Got = Open->Size - Open->Pos;
-                    std::memcpy(Buffer, static_cast<const char*>(Open->View) + Open->Pos, Got);
-                    Open->Pos = Open->Pos + Got;
+                    got = size;
+                    if (got > open->size - open->pos)
+                        got = open->size - open->pos;
+                    std::memcpy(buffer, static_cast<const char*>(open->view) + open->pos, got);
+                    open->pos = open->pos + got;
                 }
             }
             else
             {
-                DWORD ReadCount = Size;
-                if (ReadFile(Open->File, Buffer, Size, &ReadCount, nullptr) != 0)
-                    Got = ReadCount;
+                DWORD readCount = size;
+                if (ReadFile(open->file, buffer, size, &readCount, nullptr) != 0)
+                    got = readCount;
             }
-            *BytesRead = Got;
-            if (Got != Size)
+            *bytesRead = got;
+            if (got != size)
             {
-                LastError = 0xFFFFFFFF;
+                m_LastError = 0xFFFFFFFF;
                 return 0;
             }
             return 1;
         }
 
-        // DOS LAB_06b75e70 / UTF LAB_06b73d50: LastError=5, return 0.
+        // DOS LAB_06b75e70 / UTF LAB_06b73d50: m_LastError=5, return 0.
         int DACOM_API Write(unsigned long, const void*, unsigned long, unsigned long*,
                              const void*) override
         {
-            LastError = ERROR_ACCESS_DENIED;
+            m_LastError = ERROR_ACCESS_DENIED;
             return 0;
         }
-        // DOS LAB_06b75e90 / UTF LAB_06b73d40: LastError=5, return 0.
+        // DOS LAB_06b75e90 / UTF LAB_06b73d40: m_LastError=5, return 0.
         int DACOM_API GetOverlappedResult(unsigned long, unsigned long, unsigned long, unsigned long) override
         {
-            LastError = ERROR_ACCESS_DENIED;
+            m_LastError = ERROR_ACCESS_DENIED;
             return 0;
         }
-        int DACOM_API SeekFile(unsigned long Handle, unsigned long OffLow, unsigned long* OffHighOut,
-                             unsigned long Origin) override
+        int DACOM_API SeekFile(unsigned long handle, unsigned long offLow, unsigned long* offHighOut,
+                             unsigned long origin) override
         {
-            if (NestedChild != nullptr)
+            if (m_NestedChild != nullptr)
             {
-                const int Result = NestedChild->SeekFile(NestedHandle(Handle), OffLow, OffHighOut, Origin);
-                if (Result == -1)
-                    LastError = (unsigned long)(NestedChild->GetFileSystemError());
-                return Result;
+                const int result = m_NestedChild->SeekFile(NestedHandle(handle), offLow, offHighOut, origin);
+                if (result == -1)
+                    m_LastError = (unsigned long)(m_NestedChild->GetFileSystemError());
+                return result;
             }
-            unsigned long* HighPtr = OffHighOut;
-            unsigned long High = 0;
-            if (HighPtr != nullptr)
-                High = *HighPtr;
-            else if ((long)(OffLow) < 0)
-                High = 0xFFFFFFFF;
-            unsigned long long Target = ((unsigned long long)(High) << 32) | OffLow;
-            if (Origin == FILE_CURRENT)
+            unsigned long* highPtr = offHighOut;
+            unsigned long high = 0;
+            if (highPtr != nullptr)
+                high = *highPtr;
+            else if ((long)(offLow) < 0)
+                high = 0xFFFFFFFF;
+            unsigned long long target = ((unsigned long long)(high) << 32) | offLow;
+            if (origin == FILE_CURRENT)
             {
-                unsigned long CurrentHigh = 0;
-                const unsigned long CurrentLow = (unsigned long)(
-                    GetFilePosition(Handle, &CurrentHigh));
-                Target = Target + (((unsigned long long)(CurrentHigh) << 32) | CurrentLow);
+                unsigned long currentHigh = 0;
+                const unsigned long currentLow = (unsigned long)(
+                    GetFilePosition(handle, &currentHigh));
+                target = target + (((unsigned long long)(currentHigh) << 32) | currentLow);
             }
-            else if (Origin == FILE_END)
+            else if (origin == FILE_END)
             {
                 // Retail reads the high dword from an uninitialised stack slot that only a
                 // successful GetFileSize writes; the port starts it at 0.
-                unsigned long SizeHigh = 0;
-                const unsigned long SizeLow =
-                    GetSize(Handle, &SizeHigh);
-                Target = (((unsigned long long)(SizeHigh) << 32) | SizeLow) - Target;
+                unsigned long sizeHigh = 0;
+                const unsigned long sizeLow =
+                    GetSize(handle, &sizeHigh);
+                target = (((unsigned long long)(sizeHigh) << 32) | sizeLow) - target;
             }
-            const unsigned long NewLow = (unsigned long)(Target);
-            const unsigned long NewHigh = (unsigned long)(Target >> 32);
+            const unsigned long newLow = (unsigned long)(target);
+            const unsigned long newHigh = (unsigned long)(target >> 32);
 
-            FDosOpenFile* Open = FindOpenFile(Handle);
-            if (Open == nullptr || Open->View == nullptr)
+            DosOpenFile* open = FindOpenFile(handle);
+            if (open == nullptr || open->view == nullptr)
             {
-                LastError = 0xFFFFFFFF;
+                m_LastError = 0xFFFFFFFF;
                 return -1;
             }
-            Open->Pos = NewLow;
-            if (NewLow == 0xFFFFFFFF)
+            open->pos = newLow;
+            if (newLow == 0xFFFFFFFF)
             {
-                LastError = 0xFFFFFFFF;
+                m_LastError = 0xFFFFFFFF;
                 return -1;
             }
-            if (HighPtr != nullptr)
-                *HighPtr = NewHigh;
-            return (int)(NewLow);
+            if (highPtr != nullptr)
+                *highPtr = newHigh;
+            return (int)(newLow);
         }
-        // DOS LAB_06b75e50: LastError=5, return 0 (UTF and MEM override).
+        // DOS LAB_06b75e50: m_LastError=5, return 0 (UTF and MEM override).
         int DACOM_API SetEndOfFile(unsigned long) override
         {
-            LastError = ERROR_ACCESS_DENIED;
+            m_LastError = ERROR_ACCESS_DENIED;
             return 0;
         }
 
-        unsigned long DACOM_API GetSize(unsigned long Handle, unsigned long* HighOut) override
+        unsigned long DACOM_API GetSize(unsigned long handle, unsigned long* highOut) override
         {
-            unsigned long Result = 0;
-            if (NestedChild != nullptr)
-                Result = NestedChild->GetSize(NestedHandle(Handle), HighOut);
+            unsigned long result = 0;
+            if (m_NestedChild != nullptr)
+                result = m_NestedChild->GetSize(NestedHandle(handle), highOut);
             else
-                Result = GetFileSize((HANDLE)(NestedHandle(Handle)),
-                                     HighOut);
-            if (Result == 0xFFFFFFFF)
+                result = GetFileSize((HANDLE)(NestedHandle(handle)),
+                                     highOut);
+            if (result == 0xFFFFFFFF)
                 CopyNestedLastError();
-            return Result;
+            return result;
         }
         int DACOM_API LockFileRegion(unsigned long, unsigned long, unsigned long, unsigned long,
                              unsigned long) override
         {
-            LastError = ERROR_ACCESS_DENIED;
+            m_LastError = ERROR_ACCESS_DENIED;
             return 1;
         }
         int DACOM_API UnlockFileRegion(unsigned long, unsigned long, unsigned long, unsigned long,
                              unsigned long) override
         {
-            LastError = ERROR_ACCESS_DENIED;
+            m_LastError = ERROR_ACCESS_DENIED;
             return 1;
         }
-        int DACOM_API GetFileTimes(unsigned long Handle, FILETIME* CreationOut, FILETIME* AccessOut,
-                             FILETIME* WriteOut) override
+        int DACOM_API GetFileTimes(unsigned long handle, FILETIME* creationOut, FILETIME* accessOut,
+                             FILETIME* writeOut) override
         {
-            int Result = 0;
-            if (NestedChild != nullptr)
-                Result = NestedChild->GetFileTimes(NestedHandle(Handle), CreationOut, AccessOut, WriteOut);
+            int result = 0;
+            if (m_NestedChild != nullptr)
+                result = m_NestedChild->GetFileTimes(NestedHandle(handle), creationOut, accessOut, writeOut);
             else
-                Result = GetFileTime((HANDLE)(NestedHandle(Handle)),
-                                     CreationOut,
-                                     AccessOut,
-                                     WriteOut);
-            if (Result == 0)
+                result = GetFileTime((HANDLE)(NestedHandle(handle)),
+                                     creationOut,
+                                     accessOut,
+                                     writeOut);
+            if (result == 0)
                 CopyNestedLastError();
-            return Result;
+            return result;
         }
-        // DOS LAB_06b75e90 / UTF LAB_06b73d40: LastError=5, return 0.
+        // DOS LAB_06b75e90 / UTF LAB_06b73d40: m_LastError=5, return 0.
         int DACOM_API SetFileTimes(unsigned long, unsigned long, unsigned long, unsigned long) override
         {
-            LastError = ERROR_ACCESS_DENIED;
+            m_LastError = ERROR_ACCESS_DENIED;
             return 0;
         }
-        int DACOM_API CreateMapping(unsigned long FileKey, unsigned long A2, unsigned long A3, unsigned long A4,
-                             unsigned long A5, unsigned long A6) override
+        int DACOM_API CreateMapping(unsigned long fileKey, unsigned long a2, unsigned long a3, unsigned long a4,
+                             unsigned long a5, unsigned long a6) override
         {
-            if (NestedChild != nullptr)
+            if (m_NestedChild != nullptr)
             {
-                const int Result = NestedChild->CreateMapping(NestedHandle(FileKey), A2, A3, A4, A5, A6);
-                if (Result == 0)
-                    LastError = (unsigned long)(NestedChild->GetFileSystemError());
-                return Result;
+                const int result = m_NestedChild->CreateMapping(NestedHandle(fileKey), a2, a3, a4, a5, a6);
+                if (result == 0)
+                    m_LastError = (unsigned long)(m_NestedChild->GetFileSystemError());
+                return result;
             }
-            if ((AccessFlags & kGenericWrite) != 0)
+            if ((m_AccessFlags & READFILE_GENERIC_WRITE) != 0)
             {
-                LastError = ERROR_ACCESS_DENIED;
+                m_LastError = ERROR_ACCESS_DENIED;
                 return 0;
             }
-            FDosOpenFile* Open = FindOpenFile(FileKey);
-            if (Open == nullptr)
+            DosOpenFile* open = FindOpenFile(fileKey);
+            if (open == nullptr)
             {
-                LastError = ERROR_INVALID_HANDLE;
+                m_LastError = ERROR_INVALID_HANDLE;
                 return 0;
             }
-            FDosMapToken* Token = new FDosMapToken();
-            Token->Open = Open;
-            MapTokens.push_back(Token);
-            return (int)(Token);
+            DosMapToken* token = new DosMapToken();
+            token->open = open;
+            m_MapTokens.push_back(token);
+            return (int)(token);
         }
-        int DACOM_API MapFileView(unsigned long Token, unsigned long Access, unsigned long A3,
-                             unsigned long OffLow, unsigned long ByteCount) override
+        int DACOM_API MapFileView(unsigned long token, unsigned long access, unsigned long a3,
+                             unsigned long offLow, unsigned long byteCount) override
         {
-            if (NestedChild != nullptr)
+            if (m_NestedChild != nullptr)
             {
-                const int Result = NestedChild->MapFileView(Token, Access, A3, OffLow, ByteCount);
-                if (Result == 0)
+                const int result = m_NestedChild->MapFileView(token, access, a3, offLow, byteCount);
+                if (result == 0)
                     CopyNestedLastError();
-                return Result;
+                return result;
             }
-            if (Access != FILE_MAP_READ)
+            if (access != FILE_MAP_READ)
             {
-                LastError = ERROR_ACCESS_DENIED;
+                m_LastError = ERROR_ACCESS_DENIED;
                 return 0;
             }
-            FDosMapToken* Found = nullptr;
-            const unsigned long Count = (unsigned long)(MapTokens.size());
-            for (unsigned long Index = 0; Index < Count; ++Index)
+            DosMapToken* found = nullptr;
+            const unsigned long count = (unsigned long)(m_MapTokens.size());
+            for (unsigned long index = 0; index < count; ++index)
             {
-                if ((unsigned long)(MapTokens[Index]) == Token)
+                if ((unsigned long)(m_MapTokens[index]) == token)
                 {
-                    Found = MapTokens[Index];
+                    found = m_MapTokens[index];
                     break;
                 }
             }
-            if (Found == nullptr)
+            if (found == nullptr)
             {
-                LastError = ERROR_INVALID_HANDLE;
+                m_LastError = ERROR_INVALID_HANDLE;
                 return -1;
             }
-            FDosOpenFile* Open = Found->Open;
-            if (Open == nullptr)
+            DosOpenFile* open = found->open;
+            if (open == nullptr)
             {
-                LastError = ERROR_INVALID_HANDLE;
+                m_LastError = ERROR_INVALID_HANDLE;
                 return 0;
             }
-            if (Open->View == nullptr)
+            if (open->view == nullptr)
             {
-                LastError = ERROR_ACCESS_DENIED;
+                m_LastError = ERROR_ACCESS_DENIED;
                 return 0;
             }
-            if (ByteCount > Open->Size - OffLow)
+            if (byteCount > open->size - offLow)
             {
-                LastError = ERROR_ACCESS_DENIED;
+                m_LastError = ERROR_ACCESS_DENIED;
                 return 0;
             }
-            return (int)(static_cast<char*>(Open->View) + OffLow);
+            return (int)(static_cast<char*>(open->view) + offLow);
         }
 
         // DOS LAB_06b75350: always 1. Does not UnmapViewOfFile.
@@ -1320,185 +1320,185 @@ namespace
         {
             return 0;
         }
-        // DOS LAB_06b75ef0 / UTF LAB_06b73d20: LastError=5, return 0.
+        // DOS LAB_06b75ef0 / UTF LAB_06b73d20: m_LastError=5, return 0.
         int DACOM_API CreateNode(const char*, unsigned long) override
         {
-            LastError = ERROR_ACCESS_DENIED;
+            m_LastError = ERROR_ACCESS_DENIED;
             return 0;
         }
-        // DOS LAB_06b75e50 / UTF LAB_06b73d10: LastError=5, return 0.
+        // DOS LAB_06b75e50 / UTF LAB_06b73d10: m_LastError=5, return 0.
         int DACOM_API RemoveNode(unsigned long) override
         {
-            LastError = ERROR_ACCESS_DENIED;
+            m_LastError = ERROR_ACCESS_DENIED;
             return 0;
         }
 
-        int DACOM_API GetCurrentPath(unsigned long MaxChars, char* Out) override
+        int DACOM_API GetCurrentPath(unsigned long maxChars, char* out) override
         {
-            if (bFileInstance != 0)
+            if (m_FileInstance != 0)
             {
-                LastError = ERROR_ACCESS_DENIED;
+                m_LastError = ERROR_ACCESS_DENIED;
                 return 0;
             }
-            const int Copied = CopyClampedPathSuffix(Out, MaxChars, RootPath + PathPrefix);
-            if (Copied != 0)
-                return Copied;
-            if (NestedChild != nullptr)
+            const int copied = CopyClampedPathSuffix(out, maxChars, m_RootPath + m_PathPrefix);
+            if (copied != 0)
+                return copied;
+            if (m_NestedChild != nullptr)
             {
-                LastError = (unsigned long)(NestedChild->GetFileSystemError());
+                m_LastError = (unsigned long)(m_NestedChild->GetFileSystemError());
                 return 0;
             }
-            LastError = GetLastError();
+            m_LastError = GetLastError();
             return 0;
         }
 
-        int DACOM_API OpenNode(const char* Name) override
+        int DACOM_API OpenNode(const char* name) override
         {
-            if (bFileInstance != 0)
+            if (m_FileInstance != 0)
             {
-                LastError = ERROR_ACCESS_DENIED;
+                m_LastError = ERROR_ACCESS_DENIED;
                 return 0;
             }
-            char Resolved[0x105];
-            if (JoinRoot(RootPath, Name, Resolved, 0x104) == 0)
+            char resolved[0x105];
+            if (JoinRoot(m_RootPath, name, resolved, 0x104) == 0)
             {
-                LastError = ERROR_BAD_PATHNAME;
+                m_LastError = ERROR_BAD_PATHNAME;
                 return 0;
             }
-            const DWORD Attr = GetFileAttributesA(Resolved);
-            if (Attr == INVALID_FILE_ATTRIBUTES || (Attr & FILE_ATTRIBUTE_DIRECTORY) == 0)
+            const DWORD attr = GetFileAttributesA(resolved);
+            if (attr == INVALID_FILE_ATTRIBUTES || (attr & FILE_ATTRIBUTE_DIRECTORY) == 0)
             {
-                LastError = ERROR_BAD_PATHNAME;
+                m_LastError = ERROR_BAD_PATHNAME;
                 return 0;
             }
             // Len >= 1: a successful join always holds one character.
-            const size_t Len = std::strlen(Resolved);
-            std::memcpy(RootPath, Resolved, Len + 1);
-            if (!IsJoinSeparator(RootPath[Len - 1]))
+            const size_t len = std::strlen(resolved);
+            std::memcpy(m_RootPath, resolved, len + 1);
+            if (!IsJoinSeparator(m_RootPath[len - 1]))
             {
-                RootPath[Len] = '\\';
-                RootPath[Len + 1] = '\0';
+                m_RootPath[len] = '\\';
+                m_RootPath[len + 1] = '\0';
             }
             return 1;
         }
 
-        // DOS LAB_06b75e50 / UTF LAB_06b73d10: LastError=5, return 0.
+        // DOS LAB_06b75e50 / UTF LAB_06b73d10: m_LastError=5, return 0.
         int DACOM_API RemoveFile(unsigned long) override
         {
-            LastError = ERROR_ACCESS_DENIED;
+            m_LastError = ERROR_ACCESS_DENIED;
             return 0;
         }
-        // DOS LAB_06b75ed0 / UTF LAB_06b73d30: LastError=5, return 0.
+        // DOS LAB_06b75ed0 / UTF LAB_06b73d30: m_LastError=5, return 0.
         int DACOM_API CopyFileTo(unsigned long, unsigned long, unsigned long) override
         {
-            LastError = ERROR_ACCESS_DENIED;
+            m_LastError = ERROR_ACCESS_DENIED;
             return 0;
         }
-        // DOS LAB_06b75ef0 / UTF LAB_06b73d20: LastError=5, return 0.
+        // DOS LAB_06b75ef0 / UTF LAB_06b73d20: m_LastError=5, return 0.
         int DACOM_API MoveFileTo(unsigned long, unsigned long) override
         {
-            LastError = ERROR_ACCESS_DENIED;
+            m_LastError = ERROR_ACCESS_DENIED;
             return 0;
         }
-        int DACOM_API GetPathAttributes(const char* RelPath) override
+        int DACOM_API GetPathAttributes(const char* relPath) override
         {
-            const char* Name = RelPath;
-            if (bFileInstance != 0 || Name == nullptr)
+            const char* name = relPath;
+            if (m_FileInstance != 0 || name == nullptr)
             {
-                LastError = ERROR_ACCESS_DENIED;
+                m_LastError = ERROR_ACCESS_DENIED;
                 return 0;
             }
-            char Resolved[0x105];
-            if (JoinRoot(RootPath, Name, Resolved, 0x104) == 0)
+            char resolved[0x105];
+            if (JoinRoot(m_RootPath, name, resolved, 0x104) == 0)
             {
-                LastError = ERROR_BAD_PATHNAME;
+                m_LastError = ERROR_BAD_PATHNAME;
                 return 0;
             }
-            const DWORD Attr = GetFileAttributesA(Resolved);
-            if (Attr == INVALID_FILE_ATTRIBUTES)
+            const DWORD attr = GetFileAttributesA(resolved);
+            if (attr == INVALID_FILE_ATTRIBUTES)
                 CopyNestedLastError();
-            return (int)(Attr);
+            return (int)(attr);
         }
-        // DOS LAB_06b75ef0 / UTF LAB_06b73d20: LastError=5, return 0.
+        // DOS LAB_06b75ef0 / UTF LAB_06b73d20: m_LastError=5, return 0.
         int DACOM_API SetPathAttributes(unsigned long, unsigned long) override
         {
-            LastError = ERROR_ACCESS_DENIED;
+            m_LastError = ERROR_ACCESS_DENIED;
             return 0;
         }
         int DACOM_API GetFileSystemError() override
         {
-            return (int)(LastError);
+            return (int)(m_LastError);
         }
-        int DACOM_API OpenByDesc(FFileSystemDesc* Desc) override
+        int DACOM_API OpenByDesc(FileSystemDesc* desc) override
         {
-            if (Desc == nullptr)
-                return (int)((unsigned long)(FileHandle));
-            if (bFileInstance != 0 || Desc->Path == nullptr)
+            if (desc == nullptr)
+                return (int)((unsigned long)(m_FileHandle));
+            if (m_FileInstance != 0 || desc->m_Path == nullptr)
             {
-                LastError = ERROR_FILE_NOT_FOUND;
+                m_LastError = ERROR_FILE_NOT_FOUND;
                 return -1;
             }
 
-            char Resolved[0x105];
-            if (JoinRoot(RootPath, Desc->Path, Resolved, 0x104) == 0)
+            char resolved[0x105];
+            if (JoinRoot(m_RootPath, desc->m_Path, resolved, 0x104) == 0)
             {
-                LastError = ERROR_FILE_NOT_FOUND;
+                m_LastError = ERROR_FILE_NOT_FOUND;
                 return -1;
             }
-            const DWORD Attr = GetFileAttributesA(Resolved);
-            if (Attr == INVALID_FILE_ATTRIBUTES || (Attr & FILE_ATTRIBUTE_DIRECTORY) != 0)
+            const DWORD attr = GetFileAttributesA(resolved);
+            if (attr == INVALID_FILE_ATTRIBUTES || (attr & FILE_ATTRIBUTE_DIRECTORY) != 0)
             {
-                LastError = ERROR_FILE_NOT_FOUND;
+                m_LastError = ERROR_FILE_NOT_FOUND;
                 return -1;
             }
-            const HANDLE Opened = InsertWin32File(Resolved, Desc);
-            if (Opened == INVALID_HANDLE_VALUE)
+            const HANDLE opened = InsertWin32File(resolved, desc);
+            if (opened == INVALID_HANDLE_VALUE)
             {
-                LastError = ERROR_FILE_NOT_FOUND;
+                m_LastError = ERROR_FILE_NOT_FOUND;
                 return -1;
             }
-            return (int)((unsigned long)(Opened));
+            return (int)((unsigned long)(opened));
         }
-        int DACOM_API GetFilePosition(unsigned long Handle, unsigned long* HighOut) override
+        int DACOM_API GetFilePosition(unsigned long handle, unsigned long* highOut) override
         {
-            if (NestedChild != nullptr)
-                return NestedChild->GetFilePosition(NestedHandle(Handle), HighOut);
-            if (HighOut != 0)
-                *HighOut = 0;
-            FDosOpenFile* Open = FindOpenFile(Handle);
-            if (Open == nullptr || Open->View == nullptr)
+            if (m_NestedChild != nullptr)
+                return m_NestedChild->GetFilePosition(NestedHandle(handle), highOut);
+            if (highOut != 0)
+                *highOut = 0;
+            DosOpenFile* open = FindOpenFile(handle);
+            if (open == nullptr || open->view == nullptr)
             {
-                LastError = 0xFFFFFFFF;
+                m_LastError = 0xFFFFFFFF;
                 return -1;
             }
-            return (int)(Open->Pos);
+            return (int)(open->pos);
         }
 
-        void DACOM_API GetFileSysPath(char* Out, unsigned long MaxChars) override
+        void DACOM_API GetFileSysPath(char* out, unsigned long maxChars) override
         {
-            long Count = (long)(std::strlen(RootPath)) + 1;
-            if ((long)(MaxChars) < Count)
-                Count = (long)(MaxChars);
-            if (Count <= 0 || Out == nullptr)
+            long count = (long)(std::strlen(m_RootPath)) + 1;
+            if ((long)(maxChars) < count)
+                count = (long)(maxChars);
+            if (count <= 0 || out == nullptr)
                 return;
-            std::memcpy(Out, RootPath, (size_t)(Count));
-            if (PathPrefix != 0 && Count > (long)(PathPrefix))
+            std::memcpy(out, m_RootPath, (size_t)(count));
+            if (m_PathPrefix != 0 && count > (long)(m_PathPrefix))
             {
-                Out[PathPrefix] = '\0';
+                out[m_PathPrefix] = '\0';
                 return;
             }
-            Out[Count - 1] = '\0';
+            out[count - 1] = '\0';
         }
         int DACOM_API GetAccessFlags() override
         {
-            return (int)(AccessFlags);
+            return (int)(m_AccessFlags);
         }
         // DOS LAB_06b75e20: *Out = +0x120 (no Out check), AddRef it when set, return 0.
-        int DACOM_API GetParentFileSystem(IFileSystem** Out) override
+        int DACOM_API GetParentFileSystem(IFileSystem** out) override
         {
-            *Out = NestedChild;
-            if (NestedChild != nullptr)
-                NestedChild->AddRef();
+            *out = m_NestedChild;
+            if (m_NestedChild != nullptr)
+                m_NestedChild->AddRef();
             return 0;
         }
         int DACOM_API FailOperation90(unsigned long, unsigned long) override
@@ -1523,1303 +1523,1303 @@ namespace
             // LAB_06b776b0 (shared with FailOperation98).
             return (int)(0xFFFFFFFF);
         }
-        int DACOM_API InvokeLockedCallback(unsigned long Arg0, unsigned long Callback, unsigned long Arg1) override
+        int DACOM_API InvokeLockedCallback(unsigned long arg0, unsigned long callback, unsigned long arg1) override
         {
-            if (NestedChild != nullptr)
-                return NestedChild->InvokeLockedCallback(Arg0, Callback, Arg1);
-            typedef int(__stdcall* FLockedCall)(unsigned long, unsigned long);
-            EnterCriticalSection(&Lock);
-            const int Result = ((FLockedCall)(Callback))(Arg0, Arg1);
-            LeaveCriticalSection(&Lock);
-            return Result;
+            if (m_NestedChild != nullptr)
+                return m_NestedChild->InvokeLockedCallback(arg0, callback, arg1);
+            typedef int(__stdcall* FLockedCallFn)(unsigned long, unsigned long);
+            EnterCriticalSection(&m_Lock);
+            const int result = ((FLockedCallFn)(callback))(arg0, arg1);
+            LeaveCriticalSection(&m_Lock);
+            return result;
         }
-        int DACOM_API ResolvePath(char* Dest, const char* Src, unsigned long DestChars) override
+        int DACOM_API ResolvePath(char* dest, const char* src, unsigned long destChars) override
         {
-            return JoinRoot(RootPath + PathPrefix, Src,
-                            Dest, (long)(DestChars));
+            return JoinRoot(m_RootPath + m_PathPrefix, src,
+                            dest, (long)(destChars));
         }
 
         void CloseMappedFile()
         {
-            if (NestedChild != nullptr)
+            if (m_NestedChild != nullptr)
             {
-                NestedChild->CloseFile(NestedHandle(0));
-                NestedChild->Release();
-                NestedChild->Release();
-                NestedChild = nullptr;
+                m_NestedChild->CloseFile(NestedHandle(0));
+                m_NestedChild->Release();
+                m_NestedChild->Release();
+                m_NestedChild = nullptr;
             }
             else
             {
-                if (static_cast<const void*>(this) == static_cast<const void*>(G_DosFactory))
+                if (static_cast<const void*>(this) == static_cast<const void*>(g_DosFactory))
                 {
-                    G_DosRootLock = nullptr;
-                    G_DosFactory = nullptr;
+                    g_DosRootLock = nullptr;
+                    g_DosFactory = nullptr;
                 }
                 CloseAllOpenFiles();
             }
-            FileHandle = INVALID_HANDLE_VALUE;
-            MappingHandle = nullptr;
-            MappedView = nullptr;
-            MappedSize = 0;
-            MappedPos = 0;
+            m_FileHandle = INVALID_HANDLE_VALUE;
+            m_MappingHandle = nullptr;
+            m_MappedView = nullptr;
+            m_MappedSize = 0;
+            m_MappedPos = 0;
         }
 
-        HANDLE InsertWin32File(const char* Path, const FFileSystemDesc* Desc)
+        HANDLE InsertWin32File(const char* path, const FileSystemDesc* desc)
         {
-            const HANDLE File = CreateFileA(Path, Desc->Access, Desc->ShareMode,
-                                            (LPSECURITY_ATTRIBUTES)(Desc->Security),
-                                            Desc->Creation, Desc->Flags,
-                                            (HANDLE)(Desc->TemplateFile));
-            if (File == INVALID_HANDLE_VALUE)
+            const HANDLE file = CreateFileA(path, desc->m_Access, desc->m_ShareMode,
+                                            (LPSECURITY_ATTRIBUTES)(desc->m_Security),
+                                            desc->m_Creation, desc->m_Flags,
+                                            (HANDLE)(desc->m_TemplateFile));
+            if (file == INVALID_HANDLE_VALUE)
                 return INVALID_HANDLE_VALUE;
 
-            const unsigned long Key = (unsigned long)(File);
-            if (OpenFiles.find(Key) != OpenFiles.end())
+            const unsigned long key = (unsigned long)(file);
+            if (m_OpenFiles.find(key) != m_OpenFiles.end())
                 return INVALID_HANDLE_VALUE;
-            FDosOpenFile* Open = new FDosOpenFile();
-            Open->File = File;
-            Open->Mapping = nullptr;
-            Open->View = nullptr;
-            Open->Size = 0;
-            Open->Pos = 0;
-            OpenFiles[Key] = Open;
-            if (File == nullptr)
-                return File;
+            DosOpenFile* open = new DosOpenFile();
+            open->file = file;
+            open->mapping = nullptr;
+            open->view = nullptr;
+            open->size = 0;
+            open->pos = 0;
+            m_OpenFiles[key] = open;
+            if (file == nullptr)
+                return file;
 
-            Open->Mapping = CreateFileMappingA(File, nullptr, PAGE_READONLY, 0, 0, nullptr);
-            if (Open->Mapping != nullptr)
+            open->mapping = CreateFileMappingA(file, nullptr, PAGE_READONLY, 0, 0, nullptr);
+            if (open->mapping != nullptr)
             {
-                Open->Size = GetFileSize(File, nullptr);
-                Open->View = MapViewOfFile(Open->Mapping, FILE_MAP_READ, 0, 0, Open->Size);
-                Open->Pos = 0;
+                open->size = GetFileSize(file, nullptr);
+                open->view = MapViewOfFile(open->mapping, FILE_MAP_READ, 0, 0, open->size);
+                open->pos = 0;
             }
-            return File;
+            return file;
         }
 
-        bool OpenWin32File(const char* Path, const FFileSystemDesc* Desc)
+        bool OpenWin32File(const char* path, const FileSystemDesc* desc)
         {
-            const HANDLE Opened = InsertWin32File(Path, Desc);
-            if (Opened == INVALID_HANDLE_VALUE)
+            const HANDLE opened = InsertWin32File(path, desc);
+            if (opened == INVALID_HANDLE_VALUE)
                 return false;
-            AdoptCurrentFile(Opened);
+            AdoptCurrentFile(opened);
             return true;
         }
 
-        FDosOpenFile* FindOpenFile(unsigned long Handle)
+        DosOpenFile* FindOpenFile(unsigned long handle)
         {
-            unsigned long Key = Handle;
-            if (Key == 0)
-                Key = (unsigned long)(FileHandle);
-            if (Key == 0 || Key == 0xFFFFFFFF)
+            unsigned long key = handle;
+            if (key == 0)
+                key = (unsigned long)(m_FileHandle);
+            if (key == 0 || key == 0xFFFFFFFF)
                 return nullptr;
-            std::map<unsigned long, FDosOpenFile*>::iterator It = OpenFiles.find(Key);
-            if (It == OpenFiles.end())
+            std::map<unsigned long, DosOpenFile*>::iterator it = m_OpenFiles.find(key);
+            if (it == m_OpenFiles.end())
                 return nullptr;
-            return It->second;
+            return it->second;
         }
 
-        void AdoptCurrentFile(HANDLE Opened)
+        void AdoptCurrentFile(HANDLE opened)
         {
-            FileHandle = Opened;
-            FDosOpenFile* Open = FindOpenFile((unsigned long)(Opened));
-            if (Open == nullptr)
+            m_FileHandle = opened;
+            DosOpenFile* open = FindOpenFile((unsigned long)(opened));
+            if (open == nullptr)
             {
-                MappingHandle = nullptr;
-                MappedView = nullptr;
-                MappedSize = 0;
-                MappedPos = 0;
+                m_MappingHandle = nullptr;
+                m_MappedView = nullptr;
+                m_MappedSize = 0;
+                m_MappedPos = 0;
                 return;
             }
-            SyncCurrentFromOpen(Open);
+            SyncCurrentFromOpen(open);
         }
 
-        void SyncCurrentFromOpen(const FDosOpenFile* Open)
+        void SyncCurrentFromOpen(const DosOpenFile* open)
         {
-            if (Open == nullptr || Open->File != FileHandle)
+            if (open == nullptr || open->file != m_FileHandle)
                 return;
-            MappingHandle = Open->Mapping;
-            MappedView = Open->View;
-            MappedSize = Open->Size;
-            MappedPos = Open->Pos;
+            m_MappingHandle = open->mapping;
+            m_MappedView = open->view;
+            m_MappedSize = open->size;
+            m_MappedPos = open->pos;
         }
 
-        int DropMapToken(unsigned long Token)
+        int DropMapToken(unsigned long token)
         {
-            const unsigned long Count = (unsigned long)(MapTokens.size());
-            for (unsigned long Index = 0; Index < Count; ++Index)
+            const unsigned long count = (unsigned long)(m_MapTokens.size());
+            for (unsigned long index = 0; index < count; ++index)
             {
-                if ((unsigned long)(MapTokens[Index]) == Token)
+                if ((unsigned long)(m_MapTokens[index]) == token)
                 {
-                    delete MapTokens[Index];
-                    MapTokens.erase(MapTokens.begin() + (int)(Index));
+                    delete m_MapTokens[index];
+                    m_MapTokens.erase(m_MapTokens.begin() + (int)(index));
                     return 1;
                 }
             }
             return 0;
         }
 
-        void ReleaseOpenFile(FDosOpenFile* Open)
+        void ReleaseOpenFile(DosOpenFile* open)
         {
-            if (Open == nullptr)
+            if (open == nullptr)
                 return;
-            if (Open->View != nullptr)
+            if (open->view != nullptr)
             {
-                UnmapViewOfFile(Open->View);
-                Open->View = nullptr;
+                UnmapViewOfFile(open->view);
+                open->view = nullptr;
             }
-            Open->Size = 0;
-            Open->Pos = 0;
-            if (Open->Mapping != nullptr)
+            open->size = 0;
+            open->pos = 0;
+            if (open->mapping != nullptr)
             {
-                CloseHandle(Open->Mapping);
-                Open->Mapping = nullptr;
+                CloseHandle(open->mapping);
+                open->mapping = nullptr;
             }
-            if (Open->File != INVALID_HANDLE_VALUE)
+            if (open->file != INVALID_HANDLE_VALUE)
             {
-                CloseHandle(Open->File);
-                Open->File = INVALID_HANDLE_VALUE;
+                CloseHandle(open->file);
+                open->file = INVALID_HANDLE_VALUE;
             }
-            delete Open;
+            delete open;
         }
 
-        void DetachTokensFromOpen(const FDosOpenFile* Open)
+        void DetachTokensFromOpen(const DosOpenFile* open)
         {
-            const unsigned long Count = (unsigned long)(MapTokens.size());
-            for (unsigned long Index = 0; Index < Count; ++Index)
+            const unsigned long count = (unsigned long)(m_MapTokens.size());
+            for (unsigned long index = 0; index < count; ++index)
             {
-                if (MapTokens[Index]->Open == Open)
-                    MapTokens[Index]->Open = nullptr;
+                if (m_MapTokens[index]->open == open)
+                    m_MapTokens[index]->open = nullptr;
             }
         }
 
         // The hit path of FUN_06b74bf0. CloseFile has already rejected
         // the current handle +0x130, so the entry is never the current file.
-        void CloseOneOpenFile(unsigned long Handle)
+        void CloseOneOpenFile(unsigned long handle)
         {
-            std::map<unsigned long, FDosOpenFile*>::iterator It = OpenFiles.find(Handle);
-            if (It == OpenFiles.end())
+            std::map<unsigned long, DosOpenFile*>::iterator it = m_OpenFiles.find(handle);
+            if (it == m_OpenFiles.end())
                 return;
-            FDosOpenFile* Open = It->second;
-            DetachTokensFromOpen(Open);
-            OpenFiles.erase(It);
-            ReleaseOpenFile(Open);
+            DosOpenFile* open = it->second;
+            DetachTokensFromOpen(open);
+            m_OpenFiles.erase(it);
+            ReleaseOpenFile(open);
         }
 
         void CloseAllOpenFiles()
         {
-            const unsigned long TokenCount = (unsigned long)(MapTokens.size());
-            for (unsigned long Index = 0; Index < TokenCount; ++Index)
-                delete MapTokens[Index];
-            MapTokens.clear();
+            const unsigned long tokenCount = (unsigned long)(m_MapTokens.size());
+            for (unsigned long index = 0; index < tokenCount; ++index)
+                delete m_MapTokens[index];
+            m_MapTokens.clear();
 
-            std::map<unsigned long, FDosOpenFile*>::iterator It = OpenFiles.begin();
-            while (It != OpenFiles.end())
+            std::map<unsigned long, DosOpenFile*>::iterator it = m_OpenFiles.begin();
+            while (it != m_OpenFiles.end())
             {
-                ReleaseOpenFile(It->second);
-                It = OpenFiles.erase(It);
+                ReleaseOpenFile(it->second);
+                it = m_OpenFiles.erase(it);
             }
         }
 
-        unsigned long RefCount;
-        char RootPath[264];
-        IFileSystem* NestedChild;
-        unsigned long PathPrefix;
-        CRITICAL_SECTION Lock;
-        HANDLE FileHandle;
-        HANDLE MappingHandle;
-        void* MappedView;
-        unsigned long MappedSize;
-        unsigned long MappedPos;
-        unsigned long LastError;
-        unsigned long AccessFlags;
+        unsigned long m_RefCount;
+        char m_RootPath[264];
+        IFileSystem* m_NestedChild;
+        unsigned long m_PathPrefix;
+        CRITICAL_SECTION m_Lock;
+        HANDLE m_FileHandle;
+        HANDLE m_MappingHandle;
+        void* m_MappedView;
+        unsigned long m_MappedSize;
+        unsigned long m_MappedPos;
+        unsigned long m_LastError;
+        unsigned long m_AccessFlags;
         // Retail DOS +0x128: 1 once this instance is bound to one file (or to a nested
-        // parent file); FDosFileSystem::CreateInstance refuses to run on such an instance.
-        unsigned long bFileInstance;
-        std::map<unsigned long, FDosOpenFile*> OpenFiles;
-        std::vector<FDosMapToken*> MapTokens;
+        // parent file); CDosFileSystem::CreateInstance refuses to run on such an instance.
+        unsigned long m_FileInstance;
+        std::map<unsigned long, DosOpenFile*> m_OpenFiles;
+        std::vector<DosMapToken*> m_MapTokens;
     };
 
-    class FDosFileSystem final : public FFileSystemBase
+    class CDosFileSystem final : public CFileSystemBase
     {
     public:
         // FUN_06b74b20 (DOS part): a fresh instance's root is "\".
-        FDosFileSystem()
+        CDosFileSystem()
         {
-            RootPath[0] = '\\';
-            RootPath[1] = '\0';
+            m_RootPath[0] = '\\';
+            m_RootPath[1] = '\0';
         }
 
         // LAB_06b74470. Single exit: *Instance = Created; every early failure leaves Created = 0.
-        GENRESULT DACOM_API CreateInstance(AGGDESC* Desc, void** Instance) override
+        Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) override
         {
-            FFileSystemDesc* FsDesc = reinterpret_cast<FFileSystemDesc*>(Desc);
-            GENRESULT Result = GR_OK;
-            void* Created = nullptr;
+            FileSystemDesc* fsDesc = reinterpret_cast<FileSystemDesc*>(desc);
+            Genresult result = GR_OK;
+            void* created = nullptr;
 
             // Retail compares 0xB bytes, which equals strcmp.
-            if ((FsDesc->Size != offsetof(FFileSystemDesc, MemBuffer) && FsDesc->Size != offsetof(FFileSystemDesc, FindHandle)) ||
-                std::strcmp(FsDesc->ComponentName, "FileSystem") != 0)
-                Result = GR_INTERFACE_UNSUPPORTED;
+            if ((fsDesc->m_Size != offsetof(FileSystemDesc, m_MemBuffer) && fsDesc->m_Size != offsetof(FileSystemDesc, m_FindHandle)) ||
+                std::strcmp(fsDesc->m_ComponentName, "FileSystem") != 0)
+                result = GR_INTERFACE_UNSUPPORTED;
             // Only a null Path pointer is refused; "" resolves against the root.
-            else if (FsDesc->Path == nullptr)
-                Result = GR_GENERIC;
-            else if (FsDesc->Access != kGenericRead || FsDesc->Creation != kOpenExisting)
-                Result = GR_GENERIC;
+            else if (fsDesc->m_Path == nullptr)
+                result = GR_GENERIC;
+            else if (fsDesc->m_Access != READFILE_GENERIC_READ || fsDesc->m_Creation != READFILE_OPEN_EXISTING)
+                result = GR_GENERIC;
             // An instance already bound to a file cannot create.
-            else if (bFileInstance != 0)
-                Result = GR_GENERIC;
-            else if (this == G_DosFactory)
-                Result = CreateOnSingleton(FsDesc, &Created);
-            else if (FsDesc->Parent != nullptr)
-                Result = GR_GENERIC;
+            else if (m_FileInstance != 0)
+                result = GR_GENERIC;
+            else if (this == g_DosFactory)
+                result = CreateOnSingleton(fsDesc, &created);
+            else if (fsDesc->m_Parent != nullptr)
+                result = GR_GENERIC;
             else
-                Result = CreateRelative(Desc, &Created);
+                result = CreateRelative(desc, &created);
 
-            *Instance = Created;
-            return Result;
+            *instance = created;
+            return result;
         }
 
     private:
-        void AdoptDirectoryRoot(const char* Path)
+        void AdoptDirectoryRoot(const char* path)
         {
-            CopyPath(RootPath, 264, Path);
-            PathPrefix = SealDirectoryPathPrefix(RootPath, 264);
+            CopyPath(m_RootPath, 264, path);
+            m_PathPrefix = SealDirectoryPathPrefix(m_RootPath, 264);
         }
 
-        GENRESULT CreateOnSingleton(FFileSystemDesc* FsDesc, void** Created)
+        Genresult CreateOnSingleton(FileSystemDesc* fsDesc, void** created)
         {
-            FDosFileSystem* Child = new (std::nothrow) FDosFileSystem();
-            *Created = (Child != nullptr) ? static_cast<IFileSystem*>(Child) : nullptr;
+            CDosFileSystem* child = new (std::nothrow) CDosFileSystem();
+            *created = (child != nullptr) ? static_cast<IFileSystem*>(child) : nullptr;
 
-            if (FsDesc->Parent != nullptr)
+            if (fsDesc->m_Parent != nullptr)
             {
                 // Retail (06B7484C) uses the child without a null test and writes the path to
                 // the singleton (06B748A8 lea [ebx+0Dh]); the port tests the child and gives it
                 // the path.
-                if (Child == nullptr)
+                if (child == nullptr)
                     return GR_GENERIC;
-                Child->AttachNestedChild(static_cast<IFileSystem*>(FsDesc->Parent));
-                Child->FileHandle = (HANDLE)(FsDesc->Extra);
-                Child->bFileInstance = 1;
-                Child->AccessFlags = FsDesc->Access;
-                std::strncpy(Child->RootPath, FsDesc->Path, 0x108);
-                Child->PathPrefix = 0;
+                child->AttachNestedChild(static_cast<IFileSystem*>(fsDesc->m_Parent));
+                child->m_FileHandle = (HANDLE)(fsDesc->m_Extra);
+                child->m_FileInstance = 1;
+                child->m_AccessFlags = fsDesc->m_Access;
+                std::strncpy(child->m_RootPath, fsDesc->m_Path, 0x108);
+                child->m_PathPrefix = 0;
                 return GR_OK;
             }
 
-            const DWORD Attributes = GetFileAttributesA(FsDesc->Path);
-            if (Attributes != INVALID_FILE_ATTRIBUTES)
+            const DWORD attributes = GetFileAttributesA(fsDesc->m_Path);
+            if (attributes != INVALID_FILE_ATTRIBUTES)
             {
-                if ((Attributes & FILE_ATTRIBUTE_DIRECTORY) != 0)
+                if ((attributes & FILE_ATTRIBUTE_DIRECTORY) != 0)
                 {
-                    Child->AccessFlags = FsDesc->Access;
-                    Child->AdoptDirectoryRoot(FsDesc->Path);
+                    child->m_AccessFlags = fsDesc->m_Access;
+                    child->AdoptDirectoryRoot(fsDesc->m_Path);
                     return GR_OK;
                 }
-                if (Child->OpenWin32File(FsDesc->Path, FsDesc))
+                if (child->OpenWin32File(fsDesc->m_Path, fsDesc))
                 {
-                    std::strncpy(Child->RootPath, FsDesc->Path, 0x108);
-                    Child->PathPrefix = 0;
-                    Child->AccessFlags = FsDesc->Access;
-                    Child->bFileInstance = 1;
+                    std::strncpy(child->m_RootPath, fsDesc->m_Path, 0x108);
+                    child->m_PathPrefix = 0;
+                    child->m_AccessFlags = fsDesc->m_Access;
+                    child->m_FileInstance = 1;
                     return GR_OK;
                 }
             }
 
             // GetLastError is reported on THIS, not the child.
-            if (Child != nullptr)
-                delete Child;
-            *Created = nullptr;
-            LastError = GetLastError();
-            return (GENRESULT)(0xFFFFFFFA);
+            if (child != nullptr)
+                delete child;
+            *created = nullptr;
+            m_LastError = GetLastError();
+            return (Genresult)(0xFFFFFFFA);
         }
 
-        GENRESULT CreateRelative(AGGDESC* Desc, void** Created)
+        Genresult CreateRelative(Aggdesc* desc, void** created)
         {
-            FFileSystemDesc* FsDesc = reinterpret_cast<FFileSystemDesc*>(Desc);
-            char Resolved[0x105];
-            if (JoinRoot(RootPath, FsDesc->Path, Resolved, 0x104) == 0)
+            FileSystemDesc* fsDesc = reinterpret_cast<FileSystemDesc*>(desc);
+            char resolved[0x105];
+            if (JoinRoot(m_RootPath, fsDesc->m_Path, resolved, 0x104) == 0)
                 return GR_GENERIC;
 
-            const DWORD Attributes = GetFileAttributesA(Resolved);
-            if (Attributes == INVALID_FILE_ATTRIBUTES)
+            const DWORD attributes = GetFileAttributesA(resolved);
+            if (attributes == INVALID_FILE_ATTRIBUTES)
                 return GR_GENERIC;
 
-            if ((Attributes & FILE_ATTRIBUTE_DIRECTORY) != 0)
+            if ((attributes & FILE_ATTRIBUTE_DIRECTORY) != 0)
             {
-                FDosFileSystem* Child = new (std::nothrow) FDosFileSystem();
-                if (Child == nullptr)
+                CDosFileSystem* child = new (std::nothrow) CDosFileSystem();
+                if (child == nullptr)
                     return GR_GENERIC;
-                Child->AdoptDirectoryRoot(Resolved);
-                *Created = static_cast<IFileSystem*>(Child);
+                child->AdoptDirectoryRoot(resolved);
+                *created = static_cast<IFileSystem*>(child);
                 return GR_OK;
             }
 
             // DAT_06b7a1d8; retail's 4-byte compare equals a case-sensitive strcmp.
-            if (FsDesc->Implementation != nullptr && std::strcmp(FsDesc->Implementation, "DOS") == 0)
+            if (fsDesc->m_Implementation != nullptr && std::strcmp(fsDesc->m_Implementation, "DOS") == 0)
             {
-                FDosFileSystem* Child = new (std::nothrow) FDosFileSystem();
+                CDosFileSystem* child = new (std::nothrow) CDosFileSystem();
                 // Retail (06B74758) uses the new object untested; the port fails like the
                 // directory branch above.
-                if (Child == nullptr)
+                if (child == nullptr)
                     return GR_GENERIC;
-                if (!Child->OpenWin32File(Resolved, FsDesc))
+                if (!child->OpenWin32File(resolved, fsDesc))
                 {
-                    delete Child;
-                    LastError = GetLastError();
-                    return (GENRESULT)(0xFFFFFFFA);
+                    delete child;
+                    m_LastError = GetLastError();
+                    return (Genresult)(0xFFFFFFFA);
                 }
                 // The root keeps Desc->Path as given, not the resolved path.
-                std::strncpy(Child->RootPath, FsDesc->Path, 0x108);
-                Child->PathPrefix = 0;
-                Child->AccessFlags = FsDesc->Access;
-                Child->bFileInstance = 1;
-                *Created = static_cast<IFileSystem*>(Child);
+                std::strncpy(child->m_RootPath, fsDesc->m_Path, 0x108);
+                child->m_PathPrefix = 0;
+                child->m_AccessFlags = fsDesc->m_Access;
+                child->m_FileInstance = 1;
+                *created = static_cast<IFileSystem*>(child);
                 return GR_OK;
             }
 
             // Not a "DOS" file: DACOM picks another "FileSystem" factory with desc+0x28 = this;
             // the field is cleared again afterwards.
-            FsDesc->Parent = static_cast<IFileSystem*>(this);
-            const GENRESULT Result = G_Dacom->CreateInstance(Desc, Created);
-            FsDesc->Parent = nullptr;
-            return Result;
+            fsDesc->m_Parent = static_cast<IFileSystem*>(this);
+            const Genresult result = g_Dacom->CreateInstance(desc, created);
+            fsDesc->m_Parent = nullptr;
+            return result;
         }
     public:
-        // OpenNode (+0x60) is FFileSystemBase::OpenNode = LAB_06b756b0.
+        // OpenNode (+0x60) is CFileSystemBase::OpenNode = LAB_06b756b0.
 
-        int DACOM_API FindFirst(const char* Pattern, WIN32_FIND_DATAA* FindData) override
+        int DACOM_API FindFirst(const char* pattern, WIN32_FIND_DATAA* findData) override
         {
-            if (bFileInstance != 0)
+            if (m_FileInstance != 0)
             {
-                LastError = ERROR_FILE_NOT_FOUND;
+                m_LastError = ERROR_FILE_NOT_FOUND;
                 return -1;
             }
-            char Resolved[0x105] = {};
+            char resolved[0x105] = {};
             // Retail (06B753AD) inverts the join test, so a pattern that joins fails with 0xA1,
             // and tests FindFirstFileA against 0; the port searches when the join succeeds and
             // treats INVALID_HANDLE_VALUE as the failure it is.
-            if (JoinRoot(RootPath, Pattern, Resolved, 0x104) == 0)
+            if (JoinRoot(m_RootPath, pattern, resolved, 0x104) == 0)
             {
-                LastError = ERROR_BAD_PATHNAME;
+                m_LastError = ERROR_BAD_PATHNAME;
                 return -1;
             }
-            const HANDLE Found =
-                FindFirstFileA(Resolved, FindData);
-            if (Found == INVALID_HANDLE_VALUE)
+            const HANDLE found =
+                FindFirstFileA(resolved, findData);
+            if (found == INVALID_HANDLE_VALUE)
             {
                 CopyNestedLastError();
                 return -1;
             }
-            return (int)((unsigned long)(Found));
+            return (int)((unsigned long)(found));
         }
-        int DACOM_API FindNext(unsigned long Handle, WIN32_FIND_DATAA* FindData) override
+        int DACOM_API FindNext(unsigned long handle, WIN32_FIND_DATAA* findData) override
         {
-            const BOOL Result = FindNextFileA((HANDLE)(Handle),
-                                              FindData);
-            if (Result == 0)
+            const BOOL result = FindNextFileA((HANDLE)(handle),
+                                              findData);
+            if (result == 0)
                 CopyNestedLastError();
-            return Result;
+            return result;
         }
-        int DACOM_API FindClose(unsigned long Handle) override
+        int DACOM_API FindClose(unsigned long handle) override
         {
-            const BOOL Result = ::FindClose((HANDLE)(Handle));
-            if (Result == 0)
+            const BOOL result = ::FindClose((HANDLE)(handle));
+            if (result == 0)
                 CopyNestedLastError();
-            return Result;
+            return result;
         }
     };
 
-    class FUtfFileSystem final : public FFileSystemBase
+    class CUTFFileSystem final : public CFileSystemBase
     {
     public:
-        FUtfFileSystem()
-            : OwnPathPrefix(0), OpenNodeHandle(nullptr), ArchiveOwner(nullptr),
-              ParentFileSystem(nullptr), Walker(nullptr), OwnRootHandle(nullptr)
+        CUTFFileSystem()
+            : m_OwnPathPrefix(0), m_OpenNodeHandle(nullptr), m_ArchiveOwner(nullptr),
+              m_ParentFileSystem(nullptr), m_Walker(nullptr), m_OwnRootHandle(nullptr)
         {
-            std::memset(OwnPath, 0, sizeof(OwnPath));
-            std::memset(CurrentPath, 0, sizeof(CurrentPath));
-            OwnPath[0] = '\\';
-            CurrentPath[0] = '\\';
+            std::memset(m_OwnPath, 0, sizeof(m_OwnPath));
+            std::memset(m_CurrentPath, 0, sizeof(m_CurrentPath));
+            m_OwnPath[0] = '\\';
+            m_CurrentPath[0] = '\\';
         }
 
-        ~FUtfFileSystem() override
+        ~CUTFFileSystem() override
         {
-            if (OpenNodeHandle != nullptr)
+            if (m_OpenNodeHandle != nullptr)
             {
-                ActiveWalker()->CloseHandle(OpenNodeHandle);
-                OpenNodeHandle = nullptr;
+                ActiveWalker()->CloseHandle(m_OpenNodeHandle);
+                m_OpenNodeHandle = nullptr;
             }
-            if (ParentFileSystem != nullptr)
+            if (m_ParentFileSystem != nullptr)
             {
-                ParentFileSystem->Release();
-                ParentFileSystem = nullptr;
+                m_ParentFileSystem->Release();
+                m_ParentFileSystem = nullptr;
             }
-            if (ArchiveOwner != nullptr)
+            if (m_ArchiveOwner != nullptr)
             {
-                ArchiveOwner->Release();
-                ArchiveOwner = nullptr;
+                m_ArchiveOwner->Release();
+                m_ArchiveOwner = nullptr;
             }
-            if (Walker != nullptr)
+            if (m_Walker != nullptr)
             {
-                delete Walker;
-                Walker = nullptr;
+                delete m_Walker;
+                m_Walker = nullptr;
             }
-            if (MappingHandle != nullptr)
+            if (m_MappingHandle != nullptr)
             {
-                if (MappedView != nullptr)
+                if (m_MappedView != nullptr)
                 {
-                    UnmapViewOfFile(MappedView);
-                    MappedView = nullptr;
-                    MappedSize = 0;
+                    UnmapViewOfFile(m_MappedView);
+                    m_MappedView = nullptr;
+                    m_MappedSize = 0;
                 }
-                CloseHandle(MappingHandle);
-                MappingHandle = nullptr;
+                CloseHandle(m_MappingHandle);
+                m_MappingHandle = nullptr;
             }
             else
             {
-                MappedView = nullptr;
-                MappedSize = 0;
+                m_MappedView = nullptr;
+                m_MappedSize = 0;
             }
-            if (FileHandle != INVALID_HANDLE_VALUE)
+            if (m_FileHandle != INVALID_HANDLE_VALUE)
             {
-                CloseHandle(FileHandle);
-                FileHandle = INVALID_HANDLE_VALUE;
+                CloseHandle(m_FileHandle);
+                m_FileHandle = INVALID_HANDLE_VALUE;
             }
-            MapTokens.clear();
+            m_MapTokens.clear();
         }
 
         // The walker every walker-backed slot uses: +0x230's +0x238, else the own +0x238.
-        FUtfWalker* ActiveWalker() const
+        UTFWalker* ActiveWalker() const
         {
-            if (ArchiveOwner != nullptr)
-                return ArchiveOwner->Walker;
-            return Walker;
+            if (m_ArchiveOwner != nullptr)
+                return m_ArchiveOwner->m_Walker;
+            return m_Walker;
         }
 
         // This object's root handle: the own walker's slot 0, else +0x23c (a clone's node).
-        FUtfHandle* RootHandle() const
+        UTFHandle* RootHandle() const
         {
-            if (Walker != nullptr)
-                return Walker->GetRootHandle();
-            return OwnRootHandle;
+            if (m_Walker != nullptr)
+                return m_Walker->GetRootHandle();
+            return m_OwnRootHandle;
         }
 
-        GENRESULT DACOM_API CreateInstance(AGGDESC* Desc, void** Instance) override
+        Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) override
         {
-            *Instance = nullptr;
-            FFileSystemDesc* FsDesc = reinterpret_cast<FFileSystemDesc*>(Desc);
-            if (FsDesc == nullptr || FsDesc->ComponentName == nullptr)
+            *instance = nullptr;
+            FileSystemDesc* fsDesc = reinterpret_cast<FileSystemDesc*>(desc);
+            if (fsDesc == nullptr || fsDesc->m_ComponentName == nullptr)
                 return GR_GENERIC;
-            if (FsDesc->Size != offsetof(FFileSystemDesc, MemBuffer) && FsDesc->Size != offsetof(FFileSystemDesc, FindHandle))
+            if (fsDesc->m_Size != offsetof(FileSystemDesc, m_MemBuffer) && fsDesc->m_Size != offsetof(FileSystemDesc, m_FindHandle))
                 return GR_INTERFACE_UNSUPPORTED;
-            if (std::strcmp(FsDesc->ComponentName, "FileSystem") != 0)
+            if (std::strcmp(fsDesc->m_ComponentName, "FileSystem") != 0)
                 return GR_INTERFACE_UNSUPPORTED;
-            if (FsDesc->Implementation != nullptr && std::strcmp(FsDesc->Implementation, "UTF") != 0)
+            if (fsDesc->m_Implementation != nullptr && std::strcmp(fsDesc->m_Implementation, "UTF") != 0)
                 return GR_GENERIC;
-            if (FsDesc->Access != kGenericRead || FsDesc->Creation != kOpenExisting)
+            if (fsDesc->m_Access != READFILE_GENERIC_READ || fsDesc->m_Creation != READFILE_OPEN_EXISTING)
                 return GR_GENERIC;
 
             // One exit stores *Out = Created and Releases the IDataBuffer the parent may have
             // handed out.
-            GENRESULT Result = GR_OK;
-            void* Created = nullptr;
-            IDataBuffer* DataBuffer = nullptr;
-            const char* OpenPath = FsDesc->Path;
+            Genresult result = GR_OK;
+            void* created = nullptr;
+            IDataBuffer* dataBuffer = nullptr;
+            const char* openPath = fsDesc->m_Path;
             // The root test is on the own path +0x20 == "\" (the registered factory; an
             // archive or a clone holds the Desc->Path it was made from).
-            const bool bAtRoot = OwnPath[0] == '\\' && OwnPath[1] == '\0';
+            const bool atRoot = m_OwnPath[0] == '\\' && m_OwnPath[1] == '\0';
             // Named UB: _fullpath's result is not checked; on failure retail hands
             // uninitialised stack bytes to _access/CreateFileA. Zero-filled here.
-            char FullPath[0x104] = {};
+            char fullPath[0x104] = {};
 
-            if (FsDesc->Parent != nullptr)
+            if (fsDesc->m_Parent != nullptr)
             {
-                IFileSystem* ParentFs = static_cast<IFileSystem*>(FsDesc->Parent);
-                bool bBuildPath = true;
-                if (bAtRoot &&
-                    ParentFs->QueryInterface(Iids::DataBuffer,
-                                             reinterpret_cast<void**>(&DataBuffer)) == GR_OK)
-                    bBuildPath = false;
-                if (bBuildPath)
+                IFileSystem* parentFs = static_cast<IFileSystem*>(fsDesc->m_Parent);
+                bool buildPath = true;
+                if (atRoot &&
+                    parentFs->QueryInterface(Iids::g_DataBuffer,
+                                             reinterpret_cast<void**>(&dataBuffer)) == GR_OK)
+                    buildPath = false;
+                if (buildPath)
                 {
-                    char DirPath[0x104] = {};
-                    char MadePath[0x104] = {};
-                    ParentFs->GetFileSysPath(DirPath, 0x104);
-                    _makepath(MadePath, nullptr, DirPath, FsDesc->Path, nullptr);
-                    _fullpath(FullPath, MadePath, 0x104);
-                    if (_access(FullPath, 0) == -1)
-                        Result = GR_GENERIC;
+                    char dirPath[0x104] = {};
+                    char madePath[0x104] = {};
+                    parentFs->GetFileSysPath(dirPath, 0x104);
+                    _makepath(madePath, nullptr, dirPath, fsDesc->m_Path, nullptr);
+                    _fullpath(fullPath, madePath, 0x104);
+                    if (_access(fullPath, 0) == -1)
+                        result = GR_GENERIC;
                     else
-                        OpenPath = FullPath;
+                        openPath = fullPath;
                 }
             }
 
-            if (Result == GR_OK)
+            if (result == GR_OK)
             {
-                if (bAtRoot)
-                    Result = OpenArchiveFromDesc(FsDesc, OpenPath, DataBuffer, &Created);
+                if (atRoot)
+                    result = OpenArchiveFromDesc(fsDesc, openPath, dataBuffer, &created);
                 else
-                    Result = CloneAtNode(FsDesc, &Created);
+                    result = CloneAtNode(fsDesc, &created);
             }
 
-            *Instance = Created;
-            if (DataBuffer != nullptr)
-                DataBuffer->Release();
-            return Result;
+            *instance = created;
+            if (dataBuffer != nullptr)
+                dataBuffer->Release();
+            return result;
         }
 
     private:
-        void SetOwnPath(const char* Path, FUtfHandle* Handle)
+        void SetOwnPath(const char* path, UTFHandle* handle)
         {
-            size_t Length = std::strlen(Path);
-            if (Length > sizeof(OwnPath) - 2)
-                Length = sizeof(OwnPath) - 2;
-            OwnPathPrefix = (unsigned long)(Length);
-            std::memcpy(OwnPath, Path, Length);
-            OwnPath[Length] = '\0';
-            if (Handle == nullptr)
+            size_t length = std::strlen(path);
+            if (length > sizeof(m_OwnPath) - 2)
+                length = sizeof(m_OwnPath) - 2;
+            m_OwnPathPrefix = (unsigned long)(length);
+            std::memcpy(m_OwnPath, path, length);
+            m_OwnPath[length] = '\0';
+            if (handle == nullptr)
                 return;
-            OwnRootHandle = Handle;
-            if (!Handle->IsDirectory())
+            m_OwnRootHandle = handle;
+            if (!handle->IsDirectory())
                 return;
-            if ((long)(OwnPathPrefix) > 0 &&
-                IsJoinSeparator(OwnPath[OwnPathPrefix - 1]))
-                OwnPathPrefix = OwnPathPrefix - 1;
-            OwnPath[OwnPathPrefix] = '\\';
+            if ((long)(m_OwnPathPrefix) > 0 &&
+                IsJoinSeparator(m_OwnPath[m_OwnPathPrefix - 1]))
+                m_OwnPathPrefix = m_OwnPathPrefix - 1;
+            m_OwnPath[m_OwnPathPrefix] = '\\';
         }
 
-        static GENRESULT OpenArchiveFromDesc(FFileSystemDesc* Desc, const char* OpenPath,
-                                             IDataBuffer* DataBuffer, void** Created)
+        static Genresult OpenArchiveFromDesc(FileSystemDesc* desc, const char* openPath,
+                                             IDataBuffer* dataBuffer, void** created)
         {
-            GENRESULT Result = GR_OK;
-            FUtfArchiveMap Map;
-            Map.File = INVALID_HANDLE_VALUE;
-            Map.Mapping = nullptr;
-            Map.View = nullptr;
-            Map.Size = 0;
-            Map.Pos = 0;
-            if (DataBuffer != nullptr)
+            Genresult result = GR_OK;
+            UTFArchiveMap map;
+            map.file = INVALID_HANDLE_VALUE;
+            map.mapping = nullptr;
+            map.view = nullptr;
+            map.size = 0;
+            map.pos = 0;
+            if (dataBuffer != nullptr)
             {
-                Result = GR_GENERIC;
-                void* Buffer = nullptr;
-                unsigned long Size = 0;
-                if (DataBuffer->GetBuffer(&Buffer, &Size) == GR_OK && Buffer != nullptr &&
-                    Size != 0)
+                result = GR_GENERIC;
+                void* buffer = nullptr;
+                unsigned long size = 0;
+                if (dataBuffer->GetBuffer(&buffer, &size) == GR_OK && buffer != nullptr &&
+                    size != 0)
                 {
-                    Map.Size = Size;
-                    Map.View = Buffer;
-                    Map.Pos = 0;
-                    Result = OpenArchive(Desc, &Map, Created);
+                    map.size = size;
+                    map.view = buffer;
+                    map.pos = 0;
+                    result = OpenArchive(desc, &map, created);
                 }
             }
             else
             {
-                Map.File = CreateFileA(OpenPath, Desc->Access, Desc->ShareMode,
-                                       (LPSECURITY_ATTRIBUTES)(Desc->Security),
-                                       Desc->Creation, Desc->Flags,
-                                       (HANDLE)(Desc->TemplateFile));
-                if (Map.File == INVALID_HANDLE_VALUE && Map.View == nullptr)
-                    Result = GR_GENERIC;
+                map.file = CreateFileA(openPath, desc->m_Access, desc->m_ShareMode,
+                                       (LPSECURITY_ATTRIBUTES)(desc->m_Security),
+                                       desc->m_Creation, desc->m_Flags,
+                                       (HANDLE)(desc->m_TemplateFile));
+                if (map.file == INVALID_HANDLE_VALUE && map.view == nullptr)
+                    result = GR_GENERIC;
                 else
                 {
-                    if (Map.File != nullptr)
+                    if (map.file != nullptr)
                     {
-                        Map.Mapping =
-                            CreateFileMappingA(Map.File, nullptr, PAGE_READONLY, 0, 0, nullptr);
-                        if (Map.Mapping != nullptr)
+                        map.mapping =
+                            CreateFileMappingA(map.file, nullptr, PAGE_READONLY, 0, 0, nullptr);
+                        if (map.mapping != nullptr)
                         {
-                            Map.Size = GetFileSize(Map.File, nullptr);
-                            Map.View = MapViewOfFile(Map.Mapping, FILE_MAP_READ, 0, 0, Map.Size);
-                            Map.Pos = 0;
+                            map.size = GetFileSize(map.file, nullptr);
+                            map.view = MapViewOfFile(map.mapping, FILE_MAP_READ, 0, 0, map.size);
+                            map.pos = 0;
                         }
                     }
-                    Result = OpenArchive(Desc, &Map, Created);
+                    result = OpenArchive(desc, &map, created);
                 }
             }
-            ReleaseArchiveMapping(&Map);
-            if (Map.File != INVALID_HANDLE_VALUE)
+            ReleaseArchiveMapping(&map);
+            if (map.file != INVALID_HANDLE_VALUE)
             {
-                CloseHandle(Map.File);
-                Map.File = INVALID_HANDLE_VALUE;
+                CloseHandle(map.file);
+                map.file = INVALID_HANDLE_VALUE;
             }
-            ReleaseArchiveMapping(&Map);
-            return Result;
+            ReleaseArchiveMapping(&map);
+            return result;
         }
 
-        static GENRESULT OpenArchive(FFileSystemDesc* Desc, FUtfArchiveMap* Map, void** Out)
+        static Genresult OpenArchive(FileSystemDesc* desc, UTFArchiveMap* map, void** out)
         {
-            FUtfHeader Header;
-            unsigned long Got = 0;
-            if (Map->View != nullptr)
+            UTFHeader header;
+            unsigned long got = 0;
+            if (map->view != nullptr)
             {
-                if (Map->Pos < Map->Size)
+                if (map->pos < map->size)
                 {
-                    Got = Map->Size - Map->Pos;
-                    if (Got > kUtfHeaderSize)
-                        Got = kUtfHeaderSize;
-                    std::memcpy(&Header, static_cast<const char*>(Map->View) + Map->Pos, Got);
-                    Map->Pos = Map->Pos + Got;
+                    got = map->size - map->pos;
+                    if (got > UTF_HEADER_SIZE)
+                        got = UTF_HEADER_SIZE;
+                    std::memcpy(&header, static_cast<const char*>(map->view) + map->pos, got);
+                    map->pos = map->pos + got;
                 }
             }
             else
             {
-                DWORD Read = 0;
-                if (ReadFile(Map->File, &Header, kUtfHeaderSize, &Read, nullptr) == 0)
-                    return (GENRESULT)(0xFFFFFFFA);
-                Got = Read;
+                DWORD read = 0;
+                if (ReadFile(map->file, &header, UTF_HEADER_SIZE, &read, nullptr) == 0)
+                    return (Genresult)(0xFFFFFFFA);
+                got = read;
             }
-            if (Got != kUtfHeaderSize || Header.Magic != kUtfMagic || Header.Version != kUtfVersion)
-                return (GENRESULT)(0xFFFFFFFA);
+            if (got != UTF_HEADER_SIZE || header.magic != UTF_MAGIC || header.version != UTF_VERSION)
+                return (Genresult)(0xFFFFFFFA);
 
-            FUtfFileSystem* Object = new FUtfFileSystem();
-            if (Header.NodeSize != kUtfNode12 && Header.NodeSize != kUtfNode2C)
+            CUTFFileSystem* object = new CUTFFileSystem();
+            if (header.nodeSize != UTF_NODE12 && header.nodeSize != UTF_NODE2C)
             {
-                Object->Release();
-                *Out = nullptr;
-                return (GENRESULT)(0xFFFFFFFA);
+                object->Release();
+                *out = nullptr;
+                return (Genresult)(0xFFFFFFFA);
             }
-            Object->Walker = new FUtfWalker(Header.NodeSize == kUtfNode2C);
+            object->m_Walker = new UTFWalker(header.nodeSize == UTF_NODE2C);
 
-            Object->FileHandle = Map->File;
-            Map->File = INVALID_HANDLE_VALUE;
-            Object->MappingHandle = Map->Mapping;
-            Object->MappedView = Map->View;
-            Object->MappedSize = Map->Size;
-            Object->MappedPos = Map->Pos;
-            Map->Mapping = nullptr;
-            Map->View = nullptr;
-            Object->SetOwnPath(Desc->Path, nullptr);
-            Object->AccessFlags = Desc->Access;
-            if (!Object->Walker->InitializeArchiveView(Object->FileHandle, Object->MappedView, Object->MappedSize))
+            object->m_FileHandle = map->file;
+            map->file = INVALID_HANDLE_VALUE;
+            object->m_MappingHandle = map->mapping;
+            object->m_MappedView = map->view;
+            object->m_MappedSize = map->size;
+            object->m_MappedPos = map->pos;
+            map->mapping = nullptr;
+            map->view = nullptr;
+            object->SetOwnPath(desc->m_Path, nullptr);
+            object->m_AccessFlags = desc->m_Access;
+            if (!object->m_Walker->InitializeArchiveView(object->m_FileHandle, object->m_MappedView, object->m_MappedSize))
             {
-                Object->Release();
-                *Out = nullptr;
-                return (GENRESULT)(0xFFFFFFFA);
+                object->Release();
+                *out = nullptr;
+                return (Genresult)(0xFFFFFFFA);
             }
-            *Out = static_cast<IFileSystem*>(Object);
+            *out = static_cast<IFileSystem*>(object);
             return GR_OK;
         }
 
-        GENRESULT CloneAtNode(FFileSystemDesc* Desc, void** Created)
+        Genresult CloneAtNode(FileSystemDesc* desc, void** created)
         {
-            FUtfWalker* ActiveW = ActiveWalker();
-            if (ActiveW == nullptr)
+            UTFWalker* activeW = ActiveWalker();
+            if (activeW == nullptr)
                 return GR_GENERIC;
-            char Dest[0x105] = {};
-            ResolvePath(Dest, Desc->Path,
+            char dest[0x105] = {};
+            ResolvePath(dest, desc->m_Path,
                    0x104);
-            const unsigned long Extra = Desc->Size == offsetof(FFileSystemDesc, MemBuffer) ? Desc->FindHandle : 0xFFFFFFFF;
-            FUtfHandle* Found =
-                ActiveW->Open(Dest, (unsigned long)(RootHandle()), Extra);
-            if (Found == nullptr)
+            const unsigned long extra = desc->m_Size == offsetof(FileSystemDesc, m_MemBuffer) ? desc->m_FindHandle : 0xFFFFFFFF;
+            UTFHandle* found =
+                activeW->Open(dest, (unsigned long)(RootHandle()), extra);
+            if (found == nullptr)
                 return GR_GENERIC;
 
-            FUtfFileSystem* Child = new FUtfFileSystem();
-            *Created = static_cast<IFileSystem*>(Child);
-            Child->SetOwnPath(Desc->Path, Found);
-            if (Child->ParentFileSystem != this)
+            CUTFFileSystem* child = new CUTFFileSystem();
+            *created = static_cast<IFileSystem*>(child);
+            child->SetOwnPath(desc->m_Path, found);
+            if (child->m_ParentFileSystem != this)
             {
-                Child->ParentFileSystem = this;
+                child->m_ParentFileSystem = this;
                 AddRef();
             }
-            FUtfFileSystem* Topmost = this;
-            while (Topmost->ParentFileSystem != nullptr)
-                Topmost = Topmost->ParentFileSystem;
-            if (Child->ArchiveOwner != Topmost)
+            CUTFFileSystem* topmost = this;
+            while (topmost->m_ParentFileSystem != nullptr)
+                topmost = topmost->m_ParentFileSystem;
+            if (child->m_ArchiveOwner != topmost)
             {
-                Child->ArchiveOwner = Topmost;
-                Topmost->AddRef();
+                child->m_ArchiveOwner = topmost;
+                topmost->AddRef();
             }
-            Child->AccessFlags = AccessFlags & Desc->Access;
+            child->m_AccessFlags = m_AccessFlags & desc->m_Access;
             return GR_OK;
         }
 
     public:
-        int DACOM_API GetCurrentPath(unsigned long MaxChars, char* Out) override
+        int DACOM_API GetCurrentPath(unsigned long maxChars, char* out) override
         {
-            if (ParentFileSystem == nullptr)
+            if (m_ParentFileSystem == nullptr)
             {
-                LastError = ERROR_ACCESS_DENIED;
+                m_LastError = ERROR_ACCESS_DENIED;
                 return 0;
             }
-            LastError = 0;
-            return CopyClampedPathSuffix(Out, MaxChars, OwnPath + OwnPathPrefix);
+            m_LastError = 0;
+            return CopyClampedPathSuffix(out, maxChars, m_OwnPath + m_OwnPathPrefix);
         }
 
         // UTF LAB_06b73c70: signed clamp. No terminator fix-up when MaxChars cuts the path.
-        void DACOM_API GetFileSysPath(char* Out, unsigned long MaxChars) override
+        void DACOM_API GetFileSysPath(char* out, unsigned long maxChars) override
         {
-            long Count = (long)(std::strlen(OwnPath)) + 1;
-            if ((long)(MaxChars) < Count)
-                Count = (long)(MaxChars);
-            if (Count > 0 && Out != nullptr)
-                std::memcpy(Out, OwnPath, (size_t)(Count));
+            long count = (long)(std::strlen(m_OwnPath)) + 1;
+            if ((long)(maxChars) < count)
+                count = (long)(maxChars);
+            if (count > 0 && out != nullptr)
+                std::memcpy(out, m_OwnPath, (size_t)(count));
         }
 
         // UTF LAB_06b73130: FUN_06b75420's body with the root = the current path +0x128.
-        int DACOM_API ResolvePath(char* Dest, const char* Src, unsigned long DestChars) override
+        int DACOM_API ResolvePath(char* dest, const char* src, unsigned long destChars) override
         {
-            return JoinRoot(CurrentPath, Src,
-                            Dest, (long)(DestChars));
+            return JoinRoot(m_CurrentPath, src,
+                            dest, (long)(destChars));
         }
 
-        int DACOM_API OpenNode(const char* Name) override
+        int DACOM_API OpenNode(const char* name) override
         {
-            FUtfHandle* Root = RootHandle();
-            FUtfWalker* ActiveW = ActiveWalker();
-            if (Root == nullptr || !Root->IsDirectory() || ActiveW == nullptr)
+            UTFHandle* root = RootHandle();
+            UTFWalker* activeW = ActiveWalker();
+            if (root == nullptr || !root->IsDirectory() || activeW == nullptr)
             {
-                LastError = ERROR_ACCESS_DENIED;
+                m_LastError = ERROR_ACCESS_DENIED;
                 return 0;
             }
 
-            char Dest[0x105];
-            if (ResolvePath(Dest, Name,
+            char dest[0x105];
+            if (ResolvePath(dest, name,
                        0x104) == 0)
             {
-                LastError = ERROR_BAD_PATHNAME;
+                m_LastError = ERROR_BAD_PATHNAME;
                 return 0;
             }
 
-            FUtfHandle* Opened =
-                ActiveW->Open(Dest, (unsigned long)(RootHandle()), 0xFFFFFFFF);
-            if (Opened == nullptr)
+            UTFHandle* opened =
+                activeW->Open(dest, (unsigned long)(RootHandle()), 0xFFFFFFFF);
+            if (opened == nullptr)
             {
-                LastError = ERROR_BAD_PATHNAME;
+                m_LastError = ERROR_BAD_PATHNAME;
                 return 0;
             }
 
-            if (OpenNodeHandle != nullptr)
-                ActiveW->CloseHandle(OpenNodeHandle);
-            OpenNodeHandle = Opened;
-            // CurrentPath is +0x128; Len >= 1 after a successful join.
-            const size_t Len = std::strlen(Dest);
-            std::memcpy(CurrentPath, Dest, Len + 1);
-            if (!IsJoinSeparator(CurrentPath[Len - 1]))
+            if (m_OpenNodeHandle != nullptr)
+                activeW->CloseHandle(m_OpenNodeHandle);
+            m_OpenNodeHandle = opened;
+            // m_CurrentPath is +0x128; Len >= 1 after a successful join.
+            const size_t len = std::strlen(dest);
+            std::memcpy(m_CurrentPath, dest, len + 1);
+            if (!IsJoinSeparator(m_CurrentPath[len - 1]))
             {
-                CurrentPath[Len] = '\\';
-                CurrentPath[Len + 1] = '\0';
+                m_CurrentPath[len] = '\\';
+                m_CurrentPath[len + 1] = '\0';
             }
             return 1;
         }
 
-        FUtfHandle* ResolveHandle(unsigned long Handle) const
+        UTFHandle* ResolveHandle(unsigned long handle) const
         {
-            if (Handle == 0)
+            if (handle == 0)
                 return RootHandle();
-            return FUtfWalker::HandleFromValue(Handle);
+            return UTFWalker::HandleFromValue(handle);
         }
 
-        // UTF LAB_06b72e90: no handle -> LastError=5, -1; else the handle's size (slot 2).
-        unsigned long DACOM_API GetSize(unsigned long Handle, unsigned long* /*HighOut*/) override
+        // UTF LAB_06b72e90: no handle -> m_LastError=5, -1; else the handle's size (slot 2).
+        unsigned long DACOM_API GetSize(unsigned long handle, unsigned long* /*HighOut*/) override
         {
-            FUtfHandle* UtfHandle = ResolveHandle(Handle);
-            if (UtfHandle == nullptr)
+            UTFHandle* utfHandle = ResolveHandle(handle);
+            if (utfHandle == nullptr)
             {
-                LastError = ERROR_ACCESS_DENIED;
+                m_LastError = ERROR_ACCESS_DENIED;
                 return 0xFFFFFFFF;
             }
-            return UtfHandle->Size();
+            return utfHandle->Size();
         }
-        int DACOM_API SeekFile(unsigned long Handle, unsigned long OffLow, unsigned long*,
-                             unsigned long Origin) override
+        int DACOM_API SeekFile(unsigned long handle, unsigned long offLow, unsigned long*,
+                             unsigned long origin) override
         {
-            FUtfHandle* UtfHandle = ResolveHandle(Handle);
-            if (UtfHandle == nullptr)
+            UTFHandle* utfHandle = ResolveHandle(handle);
+            if (utfHandle == nullptr)
             {
-                LastError = ERROR_ACCESS_DENIED;
+                m_LastError = ERROR_ACCESS_DENIED;
                 return -1;
             }
-            const unsigned long Size = UtfHandle->Size();
-            unsigned long NewPos = OffLow;
-            if (Origin == FILE_CURRENT)
-                NewPos = UtfHandle->Position + OffLow;
-            else if (Origin == FILE_END)
-                NewPos = Size - OffLow;
-            if (NewPos > Size)
+            const unsigned long size = utfHandle->Size();
+            unsigned long newPos = offLow;
+            if (origin == FILE_CURRENT)
+                newPos = utfHandle->m_Position + offLow;
+            else if (origin == FILE_END)
+                newPos = size - offLow;
+            if (newPos > size)
                 return -1;
-            UtfHandle->Position = NewPos;
-            return (int)(NewPos);
+            utfHandle->m_Position = newPos;
+            return (int)(newPos);
         }
-        int DACOM_API GetFileTimes(unsigned long Handle, FILETIME* CreationOut, FILETIME* AccessOut,
-                             FILETIME* WriteOut) override
+        int DACOM_API GetFileTimes(unsigned long handle, FILETIME* creationOut, FILETIME* accessOut,
+                             FILETIME* writeOut) override
         {
-            FUtfWalker* ActiveW = ActiveWalker();
-            if (ActiveW == nullptr)
+            UTFWalker* activeW = ActiveWalker();
+            if (activeW == nullptr)
             {
-                LastError = ERROR_INVALID_HANDLE;
+                m_LastError = ERROR_INVALID_HANDLE;
                 return 0;
             }
-            FUtfHandle* UtfHandle = ResolveHandle(Handle);
-            if (UtfHandle == nullptr)
+            UTFHandle* utfHandle = ResolveHandle(handle);
+            if (utfHandle == nullptr)
             {
-                LastError = ERROR_INVALID_HANDLE;
+                m_LastError = ERROR_INVALID_HANDLE;
                 return 0;
             }
-            ActiveW->GetFileTimes((unsigned long)(UtfHandle),
-                                  CreationOut,
-                                  AccessOut,
-                                  WriteOut);
+            activeW->GetFileTimes((unsigned long)(utfHandle),
+                                  creationOut,
+                                  accessOut,
+                                  writeOut);
             return 1;
         }
-        int DACOM_API GetPathAttributes(const char* Path) override
+        int DACOM_API GetPathAttributes(const char* path) override
         {
-            FUtfWalker* ActiveW = ActiveWalker();
-            if (ActiveW == nullptr)
+            UTFWalker* activeW = ActiveWalker();
+            if (activeW == nullptr)
             {
-                LastError = ERROR_ACCESS_DENIED;
+                m_LastError = ERROR_ACCESS_DENIED;
                 return 0;
             }
-            char Dest[0x105];
-            if (ResolvePath(Dest, Path, 0x104) == 0)
+            char dest[0x105];
+            if (ResolvePath(dest, path, 0x104) == 0)
             {
-                LastError = ERROR_BAD_PATHNAME;
+                m_LastError = ERROR_BAD_PATHNAME;
                 return 0;
             }
-            const int Attributes =
-                ActiveW->GetAttributes(Dest, (unsigned long)(RootHandle()));
-            if (Attributes == -1)
+            const int attributes =
+                activeW->GetAttributes(dest, (unsigned long)(RootHandle()));
+            if (attributes == -1)
             {
-                LastError = ERROR_BAD_PATHNAME;
+                m_LastError = ERROR_BAD_PATHNAME;
                 return 0;
             }
-            return Attributes;
+            return attributes;
         }
-        int DACOM_API GetFilePosition(unsigned long Handle, unsigned long* HighOut) override
+        int DACOM_API GetFilePosition(unsigned long handle, unsigned long* highOut) override
         {
-            if (ParentFileSystem == nullptr || Handle == 0)
+            if (m_ParentFileSystem == nullptr || handle == 0)
             {
-                LastError = ERROR_ACCESS_DENIED;
+                m_LastError = ERROR_ACCESS_DENIED;
                 return 0;
             }
-            const int Result = ParentFileSystem->GetFilePosition(Handle, HighOut);
-            if (Result == -1)
-                LastError = (unsigned long)(ParentFileSystem->GetFileSystemError());
-            return Result;
+            const int result = m_ParentFileSystem->GetFilePosition(handle, highOut);
+            if (result == -1)
+                m_LastError = (unsigned long)(m_ParentFileSystem->GetFileSystemError());
+            return result;
         }
 
-        int DACOM_API CloseFile(unsigned long Handle) override
+        int DACOM_API CloseFile(unsigned long handle) override
         {
-            if (Handle == 0xFFFFFFFF)
+            if (handle == 0xFFFFFFFF)
             {
-                LastError = ERROR_ACCESS_DENIED;
+                m_LastError = ERROR_ACCESS_DENIED;
                 return 0;
             }
-            FUtfWalker* ActiveW = ActiveWalker();
-            if (ActiveW == nullptr)
+            UTFWalker* activeW = ActiveWalker();
+            if (activeW == nullptr)
             {
-                LastError = ERROR_ACCESS_DENIED;
+                m_LastError = ERROR_ACCESS_DENIED;
                 return 0;
             }
-            std::list<FUtfHandle*>::iterator Token = FindMapToken(Handle);
-            if (Token != MapTokens.end())
+            std::list<UTFHandle*>::iterator token = FindMapToken(handle);
+            if (token != m_MapTokens.end())
             {
-                MapTokens.erase(Token);
+                m_MapTokens.erase(token);
                 return 1;
             }
-            FUtfHandle* UtfHandle = nullptr;
-            if (ActiveW->IsValidHandle(Handle))
-                UtfHandle = FUtfWalker::HandleFromValue(Handle);
-            if (UtfHandle == nullptr)
+            UTFHandle* utfHandle = nullptr;
+            if (activeW->IsValidHandle(handle))
+                utfHandle = UTFWalker::HandleFromValue(handle);
+            if (utfHandle == nullptr)
             {
                 // FUN_06b737a0 formats into a 0x2000 stack buffer with the owner's (+0x230) or
                 // own +0x20 path.
-                char Message[0x2000];
-                const char* Path = ArchiveOwner != nullptr ? ArchiveOwner->OwnPath : OwnPath;
-                _snprintf(Message, sizeof(Message), "attempting to close invalid handle (%s)", Path);
-                FDUMP(kFdumpWarning, "%s(%d) : WARNING:General:%s",
+                char message[0x2000];
+                const char* path = m_ArchiveOwner != nullptr ? m_ArchiveOwner->m_OwnPath : m_OwnPath;
+                _snprintf(message, sizeof(message), "attempting to close invalid handle (%s)", path);
+                g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
                       "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\DOSFile\\ReadFile\\BaseUTF.cpp",
-                      0x29B, Message);
-                LastError = ERROR_INVALID_HANDLE;
+                      0x29B, message);
+                m_LastError = ERROR_INVALID_HANDLE;
                 return 0;
             }
-            return ActiveW->CloseHandle(UtfHandle) ? 1 : 0;
+            return activeW->CloseHandle(utfHandle) ? 1 : 0;
         }
 
-        int DACOM_API Read(unsigned long Handle, void* Buffer, unsigned long Size,
-                           unsigned long* BytesRead, unsigned long /*Extra*/) override
+        int DACOM_API Read(unsigned long handle, void* buffer, unsigned long size,
+                           unsigned long* bytesRead, unsigned long /*Extra*/) override
         {
-            if (Buffer == nullptr || Size == 0)
+            if (buffer == nullptr || size == 0)
             {
-                LastError = 0x57;
+                m_LastError = 0x57;
                 return 0;
             }
-            FUtfHandle* UtfHandle = ResolveHandle(Handle);
-            if (UtfHandle == nullptr)
+            UTFHandle* utfHandle = ResolveHandle(handle);
+            if (utfHandle == nullptr)
             {
-                LastError = ERROR_INVALID_HANDLE;
+                m_LastError = ERROR_INVALID_HANDLE;
                 return 0;
             }
-            FUtfFileSystem* Archive = ArchiveOwner;
-            if (Archive == nullptr)
+            CUTFFileSystem* archive = m_ArchiveOwner;
+            if (archive == nullptr)
             {
-                Archive = this;
+                archive = this;
                 AddRef();
                 Release();
             }
-            if ((Archive->FileHandle == INVALID_HANDLE_VALUE && Archive->MappedView == nullptr) ||
-                Archive->Walker == nullptr)
+            if ((archive->m_FileHandle == INVALID_HANDLE_VALUE && archive->m_MappedView == nullptr) ||
+                archive->m_Walker == nullptr)
             {
-                LastError = 0x1E;
+                m_LastError = 0x1E;
                 return 0;
             }
-            const unsigned long DataSection = ReadUtfDword(Archive->Walker->GetView(), 0x24);
-            const unsigned long Position = UtfHandle->Position;
-            const unsigned long FileOff = DataSection + UtfHandle->DataOffset() + Position;
-            unsigned long End = Position + Size;
-            const unsigned long HandleSize = UtfHandle->Size();
-            if (End > HandleSize)
-                End = HandleSize;
-            UtfHandle->Position = End;
-            unsigned long Count = End - Position;
-            if (FileOff > Archive->MappedSize)
+            const unsigned long dataSection = ReadUTFDword(archive->m_Walker->GetView(), 0x24);
+            const unsigned long position = utfHandle->m_Position;
+            const unsigned long fileOff = dataSection + utfHandle->DataOffset() + position;
+            unsigned long end = position + size;
+            const unsigned long handleSize = utfHandle->Size();
+            if (end > handleSize)
+                end = handleSize;
+            utfHandle->m_Position = end;
+            unsigned long count = end - position;
+            if (fileOff > archive->m_MappedSize)
             {
-                LastError = 0x1E;
+                m_LastError = 0x1E;
                 return 0;
             }
-            if (Count > Archive->MappedSize - FileOff)
-                Count = Archive->MappedSize - FileOff;
-            std::memcpy(Buffer, static_cast<const char*>(Archive->MappedView) + FileOff, Count);
-            Archive->MappedPos = FileOff + Count;
-            if (Count == 0)
+            if (count > archive->m_MappedSize - fileOff)
+                count = archive->m_MappedSize - fileOff;
+            std::memcpy(buffer, static_cast<const char*>(archive->m_MappedView) + fileOff, count);
+            archive->m_MappedPos = fileOff + count;
+            if (count == 0)
             {
-                LastError = 0x1E;
+                m_LastError = 0x1E;
                 return 0;
             }
-            *BytesRead = Count;
+            *bytesRead = count;
             return 1;
         }
-        int DACOM_API CreateMapping(unsigned long FileKey, unsigned long, unsigned long Protect,
+        int DACOM_API CreateMapping(unsigned long fileKey, unsigned long, unsigned long protect,
                              unsigned long, unsigned long, unsigned long) override
         {
-            if (Protect != PAGE_READONLY || ArchiveOwner == nullptr || ArchiveOwner->MappedView == nullptr ||
-                ArchiveOwner->Walker == nullptr)
+            if (protect != PAGE_READONLY || m_ArchiveOwner == nullptr || m_ArchiveOwner->m_MappedView == nullptr ||
+                m_ArchiveOwner->m_Walker == nullptr)
             {
-                LastError = ERROR_ACCESS_DENIED;
+                m_LastError = ERROR_ACCESS_DENIED;
                 return -1;
             }
-            FUtfHandle* UtfHandle = nullptr;
-            if (FileKey == 0)
-                UtfHandle = OwnRootHandle;
+            UTFHandle* utfHandle = nullptr;
+            if (fileKey == 0)
+                utfHandle = m_OwnRootHandle;
             else
-                UtfHandle = FUtfWalker::HandleFromValue(FileKey);
-            if (UtfHandle == nullptr)
+                utfHandle = UTFWalker::HandleFromValue(fileKey);
+            if (utfHandle == nullptr)
             {
-                LastError = ERROR_INVALID_HANDLE;
+                m_LastError = ERROR_INVALID_HANDLE;
                 return -1;
             }
-            MapTokens.push_back(UtfHandle);
-            return (int)((unsigned long)(&MapTokens.back()));
+            m_MapTokens.push_back(utfHandle);
+            return (int)((unsigned long)(&m_MapTokens.back()));
         }
-        int DACOM_API MapFileView(unsigned long Token, unsigned long Access, unsigned long,
-                             unsigned long OffLow, unsigned long ByteCount) override
+        int DACOM_API MapFileView(unsigned long token, unsigned long access, unsigned long,
+                             unsigned long offLow, unsigned long byteCount) override
         {
-            if (Access != FILE_MAP_READ)
+            if (access != FILE_MAP_READ)
             {
-                LastError = ERROR_ACCESS_DENIED;
+                m_LastError = ERROR_ACCESS_DENIED;
                 return 0;
             }
-            std::list<FUtfHandle*>::iterator Found = FindMapToken(Token);
-            if (Found == MapTokens.end())
+            std::list<UTFHandle*>::iterator found = FindMapToken(token);
+            if (found == m_MapTokens.end())
             {
-                LastError = ERROR_INVALID_HANDLE;
+                m_LastError = ERROR_INVALID_HANDLE;
                 return -1;
             }
-            FUtfWalker* ActiveW = ActiveWalker();
-            if (ActiveW == nullptr)
+            UTFWalker* activeW = ActiveWalker();
+            if (activeW == nullptr)
             {
-                LastError = ERROR_ACCESS_DENIED;
+                m_LastError = ERROR_ACCESS_DENIED;
                 return 0;
             }
-            FUtfHandle* UtfHandle = *Found;
-            if (UtfHandle == nullptr)
+            UTFHandle* utfHandle = *found;
+            if (utfHandle == nullptr)
             {
-                LastError = ERROR_INVALID_HANDLE;
+                m_LastError = ERROR_INVALID_HANDLE;
                 return 0;
             }
-            if (ArchiveOwner == nullptr || ArchiveOwner->MappedView == nullptr)
+            if (m_ArchiveOwner == nullptr || m_ArchiveOwner->m_MappedView == nullptr)
             {
-                LastError = ERROR_ACCESS_DENIED;
+                m_LastError = ERROR_ACCESS_DENIED;
                 return 0;
             }
-            if (ByteCount > UtfHandle->Size() - OffLow)
+            if (byteCount > utfHandle->Size() - offLow)
             {
-                LastError = ERROR_ACCESS_DENIED;
+                m_LastError = ERROR_ACCESS_DENIED;
                 return 0;
             }
-            const unsigned long DataSection = ReadUtfDword(ActiveW->GetView(), 0x24);
-            const unsigned long FileOff = DataSection + UtfHandle->DataOffset();
+            const unsigned long dataSection = ReadUTFDword(activeW->GetView(), 0x24);
+            const unsigned long fileOff = dataSection + utfHandle->DataOffset();
             return (int)(
-                (unsigned long)(static_cast<const char*>(ArchiveOwner->MappedView)) +
-                FileOff + OffLow);
+                (unsigned long)(static_cast<const char*>(m_ArchiveOwner->m_MappedView)) +
+                fileOff + offLow);
         }
 
         // The +0x240 token whose payload address is Value.
-        std::list<FUtfHandle*>::iterator FindMapToken(unsigned long Value)
+        std::list<UTFHandle*>::iterator FindMapToken(unsigned long value)
         {
-            std::list<FUtfHandle*>::iterator It = MapTokens.begin();
-            while (It != MapTokens.end())
+            std::list<UTFHandle*>::iterator it = m_MapTokens.begin();
+            while (it != m_MapTokens.end())
             {
-                if ((unsigned long)(&*It) == Value)
-                    return It;
-                ++It;
+                if ((unsigned long)(&*it) == value)
+                    return it;
+                ++it;
             }
-            return MapTokens.end();
+            return m_MapTokens.end();
         }
 
         // UTF LAB_06b739e0: 1 if parent UTF at +0x230, else error 5 / 0.
         int DACOM_API UnmapFileView(unsigned long) override
         {
-            if (ArchiveOwner != nullptr)
+            if (m_ArchiveOwner != nullptr)
                 return 1;
-            LastError = ERROR_ACCESS_DENIED;
+            m_LastError = ERROR_ACCESS_DENIED;
             return 0;
         }
 
-        int DACOM_API OpenByDesc(FFileSystemDesc* Desc) override
+        int DACOM_API OpenByDesc(FileSystemDesc* desc) override
         {
-            FUtfWalker* ActiveW = ActiveWalker();
-            if (ActiveW == nullptr)
+            UTFWalker* activeW = ActiveWalker();
+            if (activeW == nullptr)
             {
-                LastError = ERROR_FILE_NOT_FOUND;
+                m_LastError = ERROR_FILE_NOT_FOUND;
                 return -1;
             }
-            FUtfHandle* Opened = nullptr;
-            if (OpenNodeHandle != nullptr)
+            UTFHandle* opened = nullptr;
+            if (m_OpenNodeHandle != nullptr)
             {
-                const unsigned long Extra = Desc->Size == offsetof(FFileSystemDesc, MemBuffer) ? Desc->FindHandle : 0xFFFFFFFF;
-                Opened = ActiveW->Open(Desc->Path, (unsigned long)(OpenNodeHandle),
-                                       Extra);
+                const unsigned long extra = desc->m_Size == offsetof(FileSystemDesc, m_MemBuffer) ? desc->m_FindHandle : 0xFFFFFFFF;
+                opened = activeW->Open(desc->m_Path, (unsigned long)(m_OpenNodeHandle),
+                                       extra);
             }
             else
             {
-                char Dest[0x105];
-                if (ResolvePath(Dest,
-                           Desc->Path, 0x104) == 0)
+                char dest[0x105];
+                if (ResolvePath(dest,
+                           desc->m_Path, 0x104) == 0)
                 {
-                    LastError = ERROR_BAD_PATHNAME;
+                    m_LastError = ERROR_BAD_PATHNAME;
                     return -1;
                 }
-                const unsigned long Extra = Desc->Size == offsetof(FFileSystemDesc, MemBuffer) ? Desc->FindHandle : 0xFFFFFFFF;
-                Opened = ActiveW->Open(Dest, (unsigned long)(RootHandle()), Extra);
+                const unsigned long extra = desc->m_Size == offsetof(FileSystemDesc, m_MemBuffer) ? desc->m_FindHandle : 0xFFFFFFFF;
+                opened = activeW->Open(dest, (unsigned long)(RootHandle()), extra);
             }
-            if (Opened == nullptr)
+            if (opened == nullptr)
             {
-                LastError = ERROR_FILE_NOT_FOUND;
+                m_LastError = ERROR_FILE_NOT_FOUND;
                 return -1;
             }
-            return (int)((unsigned long)(Opened));
+            return (int)((unsigned long)(opened));
         }
 
         // UTF LAB_06b73cc0: *Out = +0x234 (no Out check), AddRef it when set, return 0.
-        int DACOM_API GetParentFileSystem(IFileSystem** Out) override
+        int DACOM_API GetParentFileSystem(IFileSystem** out) override
         {
-            *Out = ParentFileSystem;
-            if (ParentFileSystem != nullptr)
-                ParentFileSystem->AddRef();
+            *out = m_ParentFileSystem;
+            if (m_ParentFileSystem != nullptr)
+                m_ParentFileSystem->AddRef();
             return 0;
         }
-        int DACOM_API InvokeLockedCallback(unsigned long Arg0, unsigned long Callback, unsigned long Arg1) override
+        int DACOM_API InvokeLockedCallback(unsigned long arg0, unsigned long callback, unsigned long arg1) override
         {
-            return ParentFileSystem->InvokeLockedCallback(Arg0, Callback, Arg1);
+            return m_ParentFileSystem->InvokeLockedCallback(arg0, callback, arg1);
         }
         int DACOM_API SetEndOfFile(unsigned long) override
         {
-            LastError = ERROR_ACCESS_DENIED;
+            m_LastError = ERROR_ACCESS_DENIED;
             return 0;
         }
-        int DACOM_API FindFirst(const char* Pattern, WIN32_FIND_DATAA* FindData) override
+        int DACOM_API FindFirst(const char* pattern, WIN32_FIND_DATAA* findData) override
         {
-            FUtfWalker* ActiveW = ActiveWalker();
-            if (ActiveW == nullptr)
+            UTFWalker* activeW = ActiveWalker();
+            if (activeW == nullptr)
             {
-                LastError = ERROR_FILE_NOT_FOUND;
+                m_LastError = ERROR_FILE_NOT_FOUND;
                 return -1;
             }
-            WIN32_FIND_DATAA* Out = FindData;
-            int Result = -1;
-            if (OpenNodeHandle != nullptr)
-                Result = ActiveW->FindFirst(Pattern, Out,
-                                            (unsigned long)(OpenNodeHandle));
+            WIN32_FIND_DATAA* out = findData;
+            int result = -1;
+            if (m_OpenNodeHandle != nullptr)
+                result = activeW->FindFirst(pattern, out,
+                                            (unsigned long)(m_OpenNodeHandle));
             else
             {
-                char Dest[0x105];
-                if (ResolvePath(Dest, Pattern, 0x104) == 0)
+                char dest[0x105];
+                if (ResolvePath(dest, pattern, 0x104) == 0)
                 {
-                    LastError = ERROR_BAD_PATHNAME;
+                    m_LastError = ERROR_BAD_PATHNAME;
                     return -1;
                 }
-                Result = ActiveW->FindFirst(Dest, Out, (unsigned long)(OwnRootHandle));
+                result = activeW->FindFirst(dest, out, (unsigned long)(m_OwnRootHandle));
             }
-            if (Result == -1)
-                LastError = ActiveW->GetLastError();
-            return Result;
+            if (result == -1)
+                m_LastError = activeW->GetLastError();
+            return result;
         }
-        int DACOM_API FindNext(unsigned long Handle, WIN32_FIND_DATAA* FindData) override
+        int DACOM_API FindNext(unsigned long handle, WIN32_FIND_DATAA* findData) override
         {
-            FUtfWalker* ActiveW = ActiveWalker();
-            if (ActiveW == nullptr)
+            UTFWalker* activeW = ActiveWalker();
+            if (activeW == nullptr)
             {
-                LastError = ERROR_FILE_NOT_FOUND;
+                m_LastError = ERROR_FILE_NOT_FOUND;
                 return 0;
             }
-            const int Result =
-                ActiveW->FindNext(Handle, FindData);
-            if (Result == 0)
-                LastError = ActiveW->GetLastError();
-            return Result;
+            const int result =
+                activeW->FindNext(handle, findData);
+            if (result == 0)
+                m_LastError = activeW->GetLastError();
+            return result;
         }
-        int DACOM_API FindClose(unsigned long Handle) override
+        int DACOM_API FindClose(unsigned long handle) override
         {
-            FUtfWalker* ActiveW = ActiveWalker();
-            if (ActiveW == nullptr)
+            UTFWalker* activeW = ActiveWalker();
+            if (activeW == nullptr)
             {
-                LastError = ERROR_FILE_NOT_FOUND;
+                m_LastError = ERROR_FILE_NOT_FOUND;
                 return 0;
             }
-            const int Result = ActiveW->FindClose(Handle);
-            if (Result == 0)
-                LastError = ActiveW->GetLastError();
-            return Result;
+            const int result = activeW->FindClose(handle);
+            if (result == 0)
+                m_LastError = activeW->GetLastError();
+            return result;
         }
 
         // +0x20: the path this object was created from (Desc->Path, "\" for the factory),
         // +0x124: its length / the clone's prefix, +0x128: the current path OpenNode keeps.
-        char OwnPath[264];
-        unsigned long OwnPathPrefix;
-        char CurrentPath[264];
-        FUtfHandle* OpenNodeHandle;       // +0x22c, the handle OpenNode last opened
-        FUtfFileSystem* ArchiveOwner;     // +0x230, AddRef'd
-        FUtfFileSystem* ParentFileSystem; // +0x234, AddRef'd
-        FUtfWalker* Walker;               // +0x238, archives only
-        FUtfHandle* OwnRootHandle;        // +0x23c, a clone's node handle (owner's walker)
-        std::list<FUtfHandle*> MapTokens; // +0x240, Slot3C tokens
+        char m_OwnPath[264];
+        unsigned long m_OwnPathPrefix;
+        char m_CurrentPath[264];
+        UTFHandle* m_OpenNodeHandle;       // +0x22c, the handle OpenNode last opened
+        CUTFFileSystem* m_ArchiveOwner;     // +0x230, AddRef'd
+        CUTFFileSystem* m_ParentFileSystem; // +0x234, AddRef'd
+        UTFWalker* m_Walker;               // +0x238, archives only
+        UTFHandle* m_OwnRootHandle;        // +0x23c, a clone's node handle (owner's walker)
+        std::list<UTFHandle*> m_MapTokens; // +0x240, Slot3C tokens
     };
 
-    // FMemFileSystem::MemFlags: who owns the view and how it may grow.
-    enum EMemFileState
+    // CMemFileSystem::m_MemFlags: who owns the view and how it may grow.
+    enum MemFileState
     {
-        kMemFileOwnsView = 0x1,     // the view is released with the file (FUN_06b77250)
-        kMemFileFixedSize = 0x2,    // wrapped caller buffer: writes are cut at AllocSize, no growing
-        kMemFileVirtualAlloc = 0x4, // the view came from VirtualAlloc (else malloc)
+        MEM_FILE_OWNS_VIEW = 0x1,     // the view is released with the file (FUN_06b77250)
+        MEM_FILE_FIXED_SIZE = 0x2,    // wrapped caller buffer: writes are cut at m_AllocSize, no growing
+        MEM_FILE_VIRTUAL_ALLOC = 0x4, // the view came from VirtualAlloc (else malloc)
     };
 
-    class FMemFileSystem final : public FFileSystemBase
+    class CMemFileSystem final : public CFileSystemBase
     {
     public:
-        class FMemDataBuffer final : public IDataBuffer
+        class CMemDataBuffer final : public IDataBuffer
         {
         public:
-            explicit FMemDataBuffer(FMemFileSystem* OwnerIn) : Owner(OwnerIn) {}
+            explicit CMemDataBuffer(CMemFileSystem* ownerIn) : m_Owner(ownerIn) {}
 
-            GENRESULT DACOM_API QueryInterface(const char* Iid, void** Out) override
+            Genresult DACOM_API QueryInterface(const char* iid, void** out) override
             {
-                return Owner->QueryInterface(Iid, Out);
+                return m_Owner->QueryInterface(iid, out);
             }
-            unsigned long DACOM_API AddRef() override { return Owner->AddRef(); }
-            unsigned long DACOM_API Release() override { return Owner->Release(); }
+            unsigned long DACOM_API AddRef() override { return m_Owner->AddRef(); }
+            unsigned long DACOM_API Release() override { return m_Owner->Release(); }
             // LAB_06b772a0 (slot 3 of the inner vtable 06b792e0, this = MEM+4): buffer [MEM+8],
             // size [MEM+0xC]. No argument checks.
-            GENRESULT DACOM_API GetBuffer(void** OutPtr, unsigned long* OutSize) override
+            Genresult DACOM_API GetBuffer(void** outPtr, unsigned long* outSize) override
             {
-                *OutPtr = Owner->MappedView;
-                *OutSize = Owner->AllocSize;
+                *outPtr = m_Owner->m_MappedView;
+                *outSize = m_Owner->m_AllocSize;
                 return GR_OK;
             }
 
-            FMemFileSystem* Owner;
+            CMemFileSystem* m_Owner;
         };
 
-        FMemFileSystem()
-            : FFileSystemBase(), Inner(this), AllocSize(0), MemFlags(0), Access(0), LogicalSize(0)
+        CMemFileSystem()
+            : CFileSystemBase(), m_Inner(this), m_AllocSize(0), m_MemFlags(0), m_Access(0), m_LogicalSize(0)
         {
         }
 
-        ~FMemFileSystem() override
+        ~CMemFileSystem() override
         {
             ReleaseMemBuffer();
-            MappedView = nullptr;
-            MappingHandle = nullptr;
-            FileHandle = INVALID_HANDLE_VALUE;
+            m_MappedView = nullptr;
+            m_MappingHandle = nullptr;
+            m_FileHandle = INVALID_HANDLE_VALUE;
         }
 
         // LAB_06b77a50, table 06b79398: {"1.11_IFileSystem", 0}, {"1.11_IDataBuffer", 4}, null.
-        GENRESULT DACOM_API QueryInterface(const char* Iid, void** Out) override
+        Genresult DACOM_API QueryInterface(const char* iid, void** out) override
         {
-            if (std::strcmp(Iids::FileSystem, Iid) == 0)
+            if (std::strcmp(Iids::g_FileSystem, iid) == 0)
             {
-                IFileSystem* Face = this;
-                Face->AddRef();
-                *Out = Face;
+                IFileSystem* face = this;
+                face->AddRef();
+                *out = face;
                 return GR_OK;
             }
-            if (std::strcmp(Iids::DataBuffer, Iid) == 0)
+            if (std::strcmp(Iids::g_DataBuffer, iid) == 0)
             {
-                IDataBuffer* Face = &Inner;
-                Face->AddRef();
-                *Out = Face;
+                IDataBuffer* face = &m_Inner;
+                face->AddRef();
+                *out = face;
                 return GR_OK;
             }
-            *Out = nullptr;
+            *out = nullptr;
             return GR_INTERFACE_UNSUPPORTED;
         }
 
         // LAB_06b77290: no null check of Instance.
-        GENRESULT DACOM_API CreateInstance(AGGDESC*, void** Instance) override
+        Genresult DACOM_API CreateInstance(Aggdesc*, void** instance) override
         {
-            *Instance = nullptr;
+            *instance = nullptr;
             return GR_GENERIC;
         }
         int DACOM_API GetAccessFlags() override
         {
-            return (int)(Access);
+            return (int)(m_Access);
         }
-        GENRESULT InitializeFromDescriptor(FFileSystemDesc* Desc)
+        Genresult InitializeFromDescriptor(FileSystemDesc* desc)
         {
-            if (Desc->Parent != nullptr)
-                return (GENRESULT)(0xFFFFFFFE);
+            if (desc->m_Parent != nullptr)
+                return (Genresult)(0xFFFFFFFE);
             // FUN_06b777f0; "MEM" is DAT_06b7a1f0, compared case-sensitively.
-            if (Desc->Implementation == nullptr || std::strcmp(Desc->Implementation, "MEM") != 0)
+            if (desc->m_Implementation == nullptr || std::strcmp(desc->m_Implementation, "MEM") != 0)
                 return GR_GENERIC;
 
-            Access = Desc->Access;
-            void* Source = Desc->MemBuffer;
-            if ((Desc->MemFlags & kMemDescUseBuffer) == 0)
+            m_Access = desc->m_Access;
+            void* source = desc->m_MemBuffer;
+            if ((desc->m_MemFlags & MEM_DESC_USE_BUFFER) == 0)
             {
-                if (Source != nullptr)
-                    AllocSize = Desc->MemSize;
-                if (AllocSize != 0)
+                if (source != nullptr)
+                    m_AllocSize = desc->m_MemSize;
+                if (m_AllocSize != 0)
                 {
-                    MappedView = VirtualAlloc(nullptr, AllocSize, MEM_COMMIT, PAGE_READWRITE);
-                    if (MappedView == nullptr)
-                        AllocSize = 0;
+                    m_MappedView = VirtualAlloc(nullptr, m_AllocSize, MEM_COMMIT, PAGE_READWRITE);
+                    if (m_MappedView == nullptr)
+                        m_AllocSize = 0;
                 }
-                MemFlags = MemFlags | (kMemFileOwnsView | kMemFileVirtualAlloc);
+                m_MemFlags = m_MemFlags | (MEM_FILE_OWNS_VIEW | MEM_FILE_VIRTUAL_ALLOC);
             }
             else
             {
-                MappedView = Source;
-                if (Source == nullptr)
-                    AllocSize = 0;
+                m_MappedView = source;
+                if (source == nullptr)
+                    m_AllocSize = 0;
                 else
-                    AllocSize = Desc->MemSize;
-                if ((Desc->MemFlags & kMemDescOwnBuffer) != 0)
-                    MemFlags = MemFlags | kMemFileOwnsView;
-                MemFlags = MemFlags | kMemFileFixedSize;
+                    m_AllocSize = desc->m_MemSize;
+                if ((desc->m_MemFlags & MEM_DESC_OWN_BUFFER) != 0)
+                    m_MemFlags = m_MemFlags | MEM_FILE_OWNS_VIEW;
+                m_MemFlags = m_MemFlags | MEM_FILE_FIXED_SIZE;
             }
 
-            MappedSize = AllocSize;
-            if (MappedView != nullptr)
+            m_MappedSize = m_AllocSize;
+            if (m_MappedView != nullptr)
             {
-                if (Desc->Creation > 2 && Desc->Creation < 5)
-                    LogicalSize = AllocSize;
-                if (Source != nullptr && Source != MappedView && AllocSize != 0)
-                    std::memcpy(MappedView, Source, AllocSize);
+                if (desc->m_Creation > 2 && desc->m_Creation < 5)
+                    m_LogicalSize = m_AllocSize;
+                if (source != nullptr && source != m_MappedView && m_AllocSize != 0)
+                    std::memcpy(m_MappedView, source, m_AllocSize);
             }
-            if (Desc->Path != nullptr)
-                CopyPath(RootPath, 264, Desc->Path);
-            MappedPos = 0;
+            if (desc->m_Path != nullptr)
+                CopyPath(m_RootPath, 264, desc->m_Path);
+            m_MappedPos = 0;
             return GR_OK;
         }
 
@@ -2827,22 +2827,22 @@ namespace
         // free(); the view (+8) is released without a null test and cleared in every path.
         void ReleaseMemBuffer()
         {
-            if ((MemFlags & kMemFileOwnsView) != 0)
+            if ((m_MemFlags & MEM_FILE_OWNS_VIEW) != 0)
             {
-                if ((MemFlags & kMemFileVirtualAlloc) != 0)
+                if ((m_MemFlags & MEM_FILE_VIRTUAL_ALLOC) != 0)
                 {
-                    VirtualFree(MappedView, 0, MEM_RELEASE);
-                    MappedView = nullptr;
+                    VirtualFree(m_MappedView, 0, MEM_RELEASE);
+                    m_MappedView = nullptr;
                     return;
                 }
-                free(MappedView);
+                free(m_MappedView);
             }
-            MappedView = nullptr;
+            m_MappedView = nullptr;
         }
 
         // MEM (table 06b792f0) LAB_06b775b0: +0x10 / +0x44 / +0x50 / +0x58 / +0x60 /
         // +0x64 / +0x70, and LAB_06b775d0: +0x54 / +0x5C / +0x6C / +0x74, return 0 and leave
-        // LastError alone (+0x50 comes from the base).
+        // m_LastError alone (+0x50 comes from the base).
         int DACOM_API CloseFile(unsigned long) override { return 0; }
         int DACOM_API UnmapFileView(unsigned long) override { return 0; }
         int DACOM_API RemoveNode(unsigned long) override { return 0; }
@@ -2857,151 +2857,151 @@ namespace
         int DACOM_API SetPathAttributes(unsigned long, unsigned long) override { return 0; }
         int DACOM_API GetFileSystemError() override { return 0; }
 
-        int DACOM_API OpenByDesc(FFileSystemDesc*) override { return -1; }
-        int DACOM_API InvokeLockedCallback(unsigned long Arg0, unsigned long Callback, unsigned long Arg1) override
+        int DACOM_API OpenByDesc(FileSystemDesc*) override { return -1; }
+        int DACOM_API InvokeLockedCallback(unsigned long arg0, unsigned long callback, unsigned long arg1) override
         {
-            return InvokeDosRootLockedCall(Arg0, Callback, Arg1);
+            return InvokeDosRootLockedCall(arg0, callback, arg1);
         }
-        int DACOM_API ResolvePath(char* DestArg, const char* SrcArg,
-                             unsigned long DestCharsArg) override
+        int DACOM_API ResolvePath(char* destArg, const char* srcArg,
+                             unsigned long destCharsArg) override
         {
-            char* Dest = DestArg;
-            const char* Src = SrcArg;
-            const long DestChars = (long)(DestCharsArg);
-            int Result = 1;
-            if (DestChars <= 0)
+            char* dest = destArg;
+            const char* src = srcArg;
+            const long destChars = (long)(destCharsArg);
+            int result = 1;
+            if (destChars <= 0)
                 return 0;
-            if (Src[0] == '\\' || Src[0] == '/')
+            if (src[0] == '\\' || src[0] == '/')
             {
-                std::strncpy(Dest, Src, (size_t)(DestChars));
-                Dest[DestChars - 1] = '\0';
+                std::strncpy(dest, src, (size_t)(destChars));
+                dest[destChars - 1] = '\0';
                 return 1;
             }
-            std::strncpy(Dest, RootPath, (size_t)(DestChars));
-            if (Src[0] == '.')
+            std::strncpy(dest, m_RootPath, (size_t)(destChars));
+            if (src[0] == '.')
             {
-                if (IsJoinSeparator(Src[1]))
-                    Src = Src + 2;
-                while (Src[0] == '.' && Src[1] == '.')
+                if (IsJoinSeparator(src[1]))
+                    src = src + 2;
+                while (src[0] == '.' && src[1] == '.')
                 {
-                    const long Length = (long)(std::strlen(Dest));
-                    if (Length <= 2)
-                        Result = 0;
+                    const long length = (long)(std::strlen(dest));
+                    if (length <= 2)
+                        result = 0;
                     else
                     {
-                        Dest[Length - 1] = '\0';
-                        char* LastSeparator = nullptr;
-                        for (char* Cursor = Dest; *Cursor != '\0'; ++Cursor)
+                        dest[length - 1] = '\0';
+                        char* lastSeparator = nullptr;
+                        for (char* cursor = dest; *cursor != '\0'; ++cursor)
                         {
-                            if (IsJoinSeparator(*Cursor))
-                                LastSeparator = Cursor;
+                            if (IsJoinSeparator(*cursor))
+                                lastSeparator = cursor;
                         }
-                        if (LastSeparator != nullptr)
-                            LastSeparator[1] = '\0';
+                        if (lastSeparator != nullptr)
+                            lastSeparator[1] = '\0';
                         else
-                            Result = 0;
+                            result = 0;
                     }
-                    Src = Src + 2;
-                    if (IsJoinSeparator(Src[0]))
-                        Src = Src + 1;
+                    src = src + 2;
+                    if (IsJoinSeparator(src[0]))
+                        src = src + 1;
                 }
             }
-            const long Length = (long)(std::strlen(Dest));
-            const long Remaining = DestChars - Length;
-            if (Remaining > 0)
-                std::strncpy(Dest + Length, Src, (size_t)(Remaining));
-            return Result;
+            const long length = (long)(std::strlen(dest));
+            const long remaining = destChars - length;
+            if (remaining > 0)
+                std::strncpy(dest + length, src, (size_t)(remaining));
+            return result;
         }
 
         // MEM LAB_06b77690: *Out = 0 (no Out check), return -1.
-        int DACOM_API GetParentFileSystem(IFileSystem** Out) override
+        int DACOM_API GetParentFileSystem(IFileSystem** out) override
         {
-            *Out = nullptr;
+            *out = nullptr;
             return -1;
         }
-        int DACOM_API GetFilePosition(unsigned long Handle, unsigned long* HighOut) override
+        int DACOM_API GetFilePosition(unsigned long handle, unsigned long* highOut) override
         {
-            if (Handle != 0)
+            if (handle != 0)
                 return -1;
-            if (HighOut != 0)
-                *HighOut = 0;
-            return (int)(MappedPos);
+            if (highOut != 0)
+                *highOut = 0;
+            return (int)(m_MappedPos);
         }
 
         // MEM vtable 06b792f0 +0x18 = LAB_06b77330, not the DOS failure stub.
-        int DACOM_API Write(unsigned long Handle, const void* Buffer, unsigned long Size,
-                             unsigned long* BytesWritten, const void* PositionOverride) override
+        int DACOM_API Write(unsigned long handle, const void* buffer, unsigned long size,
+                             unsigned long* bytesWritten, const void* positionOverride) override
         {
-            if (Handle != 0 || (Access & kGenericWrite) == 0)
+            if (handle != 0 || (m_Access & READFILE_GENERIC_WRITE) == 0)
                 return 0;
-            if (PositionOverride != nullptr)
-                std::memcpy(&MappedPos, static_cast<const char*>(PositionOverride) + 8,
-                            sizeof(MappedPos));
-            unsigned long ToWrite = Size;
-            const unsigned long End = MappedPos + Size;
-            if (End > AllocSize)
+            if (positionOverride != nullptr)
+                std::memcpy(&m_MappedPos, static_cast<const char*>(positionOverride) + 8,
+                            sizeof(m_MappedPos));
+            unsigned long toWrite = size;
+            const unsigned long end = m_MappedPos + size;
+            if (end > m_AllocSize)
             {
-                if ((MemFlags & kMemFileFixedSize) != 0)
+                if ((m_MemFlags & MEM_FILE_FIXED_SIZE) != 0)
                 {
-                    if (MappedPos >= AllocSize)
-                        ToWrite = 0;
+                    if (m_MappedPos >= m_AllocSize)
+                        toWrite = 0;
                     else
-                        ToWrite = AllocSize - MappedPos;
+                        toWrite = m_AllocSize - m_MappedPos;
                 }
                 else
                 {
                     // Retail's round-up (+0xFFFF, 4 KB mask): unsigned, wraps, no clamp.
-                    const unsigned long NewSize = (End + 0xFFFF) & 0xFFFFF000;
-                    void* NewView = VirtualAlloc(nullptr, NewSize, MEM_COMMIT, PAGE_READWRITE);
-                    if (NewView == nullptr)
-                        ToWrite = 0;
+                    const unsigned long newSize = (end + 0xFFFF) & 0xFFFFF000;
+                    void* newView = VirtualAlloc(nullptr, newSize, MEM_COMMIT, PAGE_READWRITE);
+                    if (newView == nullptr)
+                        toWrite = 0;
                     else
                     {
-                        if (MappedView != nullptr)
+                        if (m_MappedView != nullptr)
                         {
-                            std::memcpy(NewView, MappedView, AllocSize);
-                            VirtualFree(MappedView, 0, MEM_RELEASE);
+                            std::memcpy(newView, m_MappedView, m_AllocSize);
+                            VirtualFree(m_MappedView, 0, MEM_RELEASE);
                         }
-                        MappedView = NewView;
-                        AllocSize = NewSize;
-                        MappedSize = NewSize;
-                        MemFlags = MemFlags | kMemFileVirtualAlloc;
+                        m_MappedView = newView;
+                        m_AllocSize = newSize;
+                        m_MappedSize = newSize;
+                        m_MemFlags = m_MemFlags | MEM_FILE_VIRTUAL_ALLOC;
                     }
                 }
             }
-            if (ToWrite != 0)
-                std::memcpy(static_cast<char*>(MappedView) + MappedPos, Buffer, ToWrite);
-            if (BytesWritten != nullptr)
-                *BytesWritten = ToWrite;
-            MappedPos = MappedPos + ToWrite;
-            if (ToWrite != 0 && LogicalSize < MappedPos)
-                LogicalSize = MappedPos;
+            if (toWrite != 0)
+                std::memcpy(static_cast<char*>(m_MappedView) + m_MappedPos, buffer, toWrite);
+            if (bytesWritten != nullptr)
+                *bytesWritten = toWrite;
+            m_MappedPos = m_MappedPos + toWrite;
+            if (toWrite != 0 && m_LogicalSize < m_MappedPos)
+                m_LogicalSize = m_MappedPos;
             return 1;
         }
         int DACOM_API SetEndOfFile(unsigned long) override
         {
-            if ((Access & kGenericWrite) == 0)
+            if ((m_Access & READFILE_GENERIC_WRITE) == 0)
                 return 0;
-            if (MappedPos > AllocSize)
+            if (m_MappedPos > m_AllocSize)
             {
-                if ((MemFlags & kMemFileFixedSize) != 0)
+                if ((m_MemFlags & MEM_FILE_FIXED_SIZE) != 0)
                     return 0;
-                const unsigned long NewSize = (MappedPos + 0xFFFF) & 0xFFFFF000;
-                void* NewView = VirtualAlloc(nullptr, NewSize, MEM_COMMIT, PAGE_READWRITE);
-                if (NewView != nullptr)
+                const unsigned long newSize = (m_MappedPos + 0xFFFF) & 0xFFFFF000;
+                void* newView = VirtualAlloc(nullptr, newSize, MEM_COMMIT, PAGE_READWRITE);
+                if (newView != nullptr)
                 {
-                    if (MappedView != nullptr)
+                    if (m_MappedView != nullptr)
                     {
-                        std::memcpy(NewView, MappedView, AllocSize);
-                        VirtualFree(MappedView, 0, MEM_RELEASE);
+                        std::memcpy(newView, m_MappedView, m_AllocSize);
+                        VirtualFree(m_MappedView, 0, MEM_RELEASE);
                     }
-                    MappedView = NewView;
-                    MemFlags = MemFlags | kMemFileVirtualAlloc;
-                    AllocSize = NewSize;
-                    MappedSize = NewSize;
+                    m_MappedView = newView;
+                    m_MemFlags = m_MemFlags | MEM_FILE_VIRTUAL_ALLOC;
+                    m_AllocSize = newSize;
+                    m_MappedSize = newSize;
                 }
             }
-            LogicalSize = MappedPos;
+            m_LogicalSize = m_MappedPos;
             return 1;
         }
         int DACOM_API GetOverlappedResult(unsigned long, unsigned long, unsigned long, unsigned long) override
@@ -3041,390 +3041,390 @@ namespace
             return 0;
         }
 
-        int DACOM_API Read(unsigned long Handle, void* Buffer, unsigned long Size,
-                           unsigned long* BytesRead, unsigned long Extra) override
+        int DACOM_API Read(unsigned long handle, void* buffer, unsigned long size,
+                           unsigned long* bytesRead, unsigned long extra) override
         {
-            if (Handle != 0)
+            if (handle != 0)
                 return 0;
-            if (Extra != 0)
-                MappedPos = reinterpret_cast<const OVERLAPPED*>(Extra)->Offset;
-            if (MappedPos > LogicalSize)
-                MappedPos = LogicalSize;
-            unsigned long Remain = 0;
-            if (MappedPos < LogicalSize)
-                Remain = LogicalSize - MappedPos;
-            unsigned long Got = Size;
-            if (Got > Remain)
-                Got = Remain;
+            if (extra != 0)
+                m_MappedPos = reinterpret_cast<const OVERLAPPED*>(extra)->Offset;
+            if (m_MappedPos > m_LogicalSize)
+                m_MappedPos = m_LogicalSize;
+            unsigned long remain = 0;
+            if (m_MappedPos < m_LogicalSize)
+                remain = m_LogicalSize - m_MappedPos;
+            unsigned long got = size;
+            if (got > remain)
+                got = remain;
             // No checks on Buffer or BytesRead.
-            std::memcpy(Buffer, static_cast<char*>(MappedView) + MappedPos, Got);
-            *BytesRead = Got;
-            MappedPos = MappedPos + Got;
+            std::memcpy(buffer, static_cast<char*>(m_MappedView) + m_MappedPos, got);
+            *bytesRead = got;
+            m_MappedPos = m_MappedPos + got;
             return 1;
         }
 
-        unsigned long DACOM_API GetSize(unsigned long Handle, unsigned long* HighOut) override
+        unsigned long DACOM_API GetSize(unsigned long handle, unsigned long* highOut) override
         {
-            if (Handle != 0)
+            if (handle != 0)
                 return 0xFFFFFFFF;
-            if (HighOut != 0)
-                *HighOut = 0;
-            return LogicalSize;
+            if (highOut != 0)
+                *highOut = 0;
+            return m_LogicalSize;
         }
-        int DACOM_API SeekFile(unsigned long Handle, unsigned long OffLow, unsigned long* OffHighOut,
-                             unsigned long Origin) override
+        int DACOM_API SeekFile(unsigned long handle, unsigned long offLow, unsigned long* offHighOut,
+                             unsigned long origin) override
         {
             // MEM LAB_06b77460: FILE_END is relative to the allocation size (+0xC), unsigned, no
             // clamp.
-            if (Handle != 0)
+            if (handle != 0)
                 return -1;
-            unsigned long NewPos = OffLow;
-            if (Origin == FILE_CURRENT)
-                NewPos = MappedPos + OffLow;
-            else if (Origin == FILE_END)
-                NewPos = AllocSize - OffLow;
-            MappedPos = NewPos;
-            if (OffHighOut != 0)
-                *OffHighOut = 0;
-            return (int)(NewPos);
+            unsigned long newPos = offLow;
+            if (origin == FILE_CURRENT)
+                newPos = m_MappedPos + offLow;
+            else if (origin == FILE_END)
+                newPos = m_AllocSize - offLow;
+            m_MappedPos = newPos;
+            if (offHighOut != 0)
+                *offHighOut = 0;
+            return (int)(newPos);
         }
 
-        FMemDataBuffer Inner;
-        unsigned long AllocSize;
-        unsigned long MemFlags;
-        unsigned long Access;
-        unsigned long LogicalSize;
+        CMemDataBuffer m_Inner;
+        unsigned long m_AllocSize;
+        unsigned long m_MemFlags;
+        unsigned long m_Access;
+        unsigned long m_LogicalSize;
     };
 
-    class FMemFactory final : public FNamedFactory
+    class CMemFactory final : public CNamedFactory
     {
     public:
-        FMemFactory() : FNamedFactory("FileSystem") {}
+        CMemFactory() : CNamedFactory("FileSystem") {}
 
-        GENRESULT DACOM_API CreateInstance(AGGDESC* Desc, void** Instance) override
+        Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) override
         {
-            if (Desc->size != sizeof(FFileSystemDesc) || std::strcmp(Desc->interface_name, Name) != 0)
+            if (desc->size != sizeof(FileSystemDesc) || std::strcmp(desc->interfaceName, m_Name) != 0)
             {
-                *Instance = nullptr;
+                *instance = nullptr;
                 return GR_INTERFACE_UNSUPPORTED;
             }
-            FMemFileSystem* Object = new (std::nothrow) FMemFileSystem();
-            if (Object == nullptr)
+            CMemFileSystem* object = new (std::nothrow) CMemFileSystem();
+            if (object == nullptr)
             {
-                *Instance = nullptr;
+                *instance = nullptr;
                 return GR_OUT_OF_MEMORY;
             }
-            FFileSystemDesc* MemDesc = reinterpret_cast<FFileSystemDesc*>(Desc);
-            const GENRESULT InitResult = Object->InitializeFromDescriptor(MemDesc);
-            if (InitResult != GR_OK)
+            FileSystemDesc* memDesc = reinterpret_cast<FileSystemDesc*>(desc);
+            const Genresult initResult = object->InitializeFromDescriptor(memDesc);
+            if (initResult != GR_OK)
             {
-                delete Object;
-                *Instance = nullptr;
-                return InitResult;
+                delete object;
+                *instance = nullptr;
+                return initResult;
             }
-            *Instance = static_cast<IFileSystem*>(Object);
+            *instance = static_cast<IFileSystem*>(object);
             return GR_OK;
         }
     };
 
-    template <typename FFactory>
-    bool OpenSearchPathEntry(FFactory* Factory, char* Path, IFileSystem** Out)
+    template <typename FFactoryType>
+    bool OpenSearchPathEntry(FFactoryType* factory, char* path, IFileSystem** out)
     {
-        unsigned char Raw[0x34];
-        std::memset(Raw, 0, sizeof(Raw));
-        FFileSystemDesc* Desc = reinterpret_cast<FFileSystemDesc*>(Raw);
-        Desc->Size = offsetof(FFileSystemDesc, MemBuffer);
-        Desc->ComponentName = "FileSystem";
-        Desc->Implementation = "DOS";
-        Desc->Path = Path;
-        Desc->Access = kGenericRead;
-        Desc->ShareMode = FILE_SHARE_READ;
-        Desc->Creation = kOpenExisting;
-        Desc->Flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
-        Desc->FindHandle = 0xFFFFFFFF;
+        unsigned char raw[0x34];
+        std::memset(raw, 0, sizeof(raw));
+        FileSystemDesc* desc = reinterpret_cast<FileSystemDesc*>(raw);
+        desc->m_Size = offsetof(FileSystemDesc, m_MemBuffer);
+        desc->m_ComponentName = "FileSystem";
+        desc->m_Implementation = "DOS";
+        desc->m_Path = path;
+        desc->m_Access = READFILE_GENERIC_READ;
+        desc->m_ShareMode = FILE_SHARE_READ;
+        desc->m_Creation = READFILE_OPEN_EXISTING;
+        desc->m_Flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
+        desc->m_FindHandle = 0xFFFFFFFF;
 
-        bool bResult = false;
-        IFileSystem* Created = nullptr;
-        *Out = nullptr;
-        char* Rest = nullptr;
-        const char First = Path[0];
-        if ((First == '\\' || First == '/') && (Path[1] == '\\' || Path[1] == '/'))
+        bool result = false;
+        IFileSystem* created = nullptr;
+        *out = nullptr;
+        char* rest = nullptr;
+        const char first = path[0];
+        if ((first == '\\' || first == '/') && (path[1] == '\\' || path[1] == '/'))
         {
-            if (Path[2] == '\\' || Path[2] == '/')
+            if (path[2] == '\\' || path[2] == '/')
                 return false;
-            char* Cursor = Path + 3;
-            if (*Cursor == '\0')
+            char* cursor = path + 3;
+            if (*cursor == '\0')
                 return false;
-            while (*Cursor != '\\' && *Cursor != '/')
+            while (*cursor != '\\' && *cursor != '/')
             {
-                Cursor = Cursor + 1;
-                if (*Cursor == '\0')
+                cursor = cursor + 1;
+                if (*cursor == '\0')
                     return false;
             }
-            Cursor = Cursor + 1;
-            if (*Cursor == '\\' || *Cursor == '/')
+            cursor = cursor + 1;
+            if (*cursor == '\\' || *cursor == '/')
                 return false;
-            while (*Cursor != '\0' && *Cursor != '\\' && *Cursor != '/')
-                Cursor = Cursor + 1;
-            if (*Cursor != '\0')
+            while (*cursor != '\0' && *cursor != '\\' && *cursor != '/')
+                cursor = cursor + 1;
+            if (*cursor != '\0')
             {
-                *Cursor = '\0';
-                Rest = Cursor + 1;
+                *cursor = '\0';
+                rest = cursor + 1;
             }
         }
         else
         {
-            char* Cursor = Path + 1;
-            if (std::isalpha((unsigned char)(First)) != 0 && Path[1] == ':')
-                Cursor = Path + 3;
-            while (*Cursor != '\0' && *Cursor != '\\' && *Cursor != '/')
-                Cursor = Cursor + 1;
-            if (*Cursor != '\0')
+            char* cursor = path + 1;
+            if (std::isalpha((unsigned char)(first)) != 0 && path[1] == ':')
+                cursor = path + 3;
+            while (*cursor != '\0' && *cursor != '\\' && *cursor != '/')
+                cursor = cursor + 1;
+            if (*cursor != '\0')
             {
-                *Cursor = '\0';
-                Rest = Cursor + 1;
+                *cursor = '\0';
+                rest = cursor + 1;
             }
             // Retail releases Created here when set; it is always null at this point.
         }
 
-        if (Factory->CreateInstance(reinterpret_cast<AGGDESC*>(Desc), reinterpret_cast<void**>(&Created)) == GR_OK)
+        if (factory->CreateInstance(reinterpret_cast<Aggdesc*>(desc), reinterpret_cast<void**>(&created)) == GR_OK)
         {
-            if (Rest != nullptr && *Rest != '\0')
-                bResult = OpenSearchPathEntry(Created, Rest, Out);
+            if (rest != nullptr && *rest != '\0')
+                result = OpenSearchPathEntry(created, rest, out);
             else
             {
-                *Out = Created;
-                Created->AddRef();
-                bResult = true;
+                *out = created;
+                created->AddRef();
+                result = true;
             }
         }
-        if (Created != nullptr)
-            Created->Release();
-        return bResult;
+        if (created != nullptr)
+            created->Release();
+        return result;
     }
 
     // Ordered child file systems searched for an instance request.
-    class FSearchPathInstance final : public ISearchPath
+    class CSearchPathInstance final : public ISearchPath
     {
     public:
-        FSearchPathInstance() : RefCount(1), ChildCount(0)
+        CSearchPathInstance() : m_RefCount(1), m_ChildCount(0)
         {
-            std::memset(PathText, 0, sizeof(PathText));
+            std::memset(m_PathText, 0, sizeof(m_PathText));
         }
 
         // FUN_06b78210. The vector frees itself here.
-        ~FSearchPathInstance()
+        ~CSearchPathInstance()
         {
             ReleaseChildren();
-            ChildCount = 0;
-            PathText[0] = '\0';
+            m_ChildCount = 0;
+            m_PathText[0] = '\0';
         }
 
         // LAB_06b78140, table 06b793d8: {"1.11_ISearchPath", 0}, {"1.11_IComponentFactory", 0},
         // null. Both entries resolve to this.
-        GENRESULT DACOM_API QueryInterface(const char* Iid, void** Out) override
+        Genresult DACOM_API QueryInterface(const char* iid, void** out) override
         {
-            if (std::strcmp(Iids::SearchPath, Iid) != 0 && std::strcmp(Iids::ComponentFactory, Iid) != 0)
+            if (std::strcmp(Iids::SearchPath, iid) != 0 && std::strcmp(Iids::g_ComponentFactory, iid) != 0)
             {
-                *Out = nullptr;
+                *out = nullptr;
                 return GR_INTERFACE_UNSUPPORTED;
             }
-            ISearchPath* Face = this;
-            Face->AddRef();
-            *Out = Face;
+            ISearchPath* face = this;
+            face->AddRef();
+            *out = face;
             return GR_OK;
         }
 
         unsigned long DACOM_API AddRef() override
         {
-            RefCount = RefCount + 1;
-            return RefCount;
+            m_RefCount = m_RefCount + 1;
+            return m_RefCount;
         }
 
         unsigned long DACOM_API Release() override
         {
-            if (RefCount != 0)
-                RefCount = RefCount - 1;
-            const unsigned long Remaining = RefCount;
-            if (Remaining == 0)
+            if (m_RefCount != 0)
+                m_RefCount = m_RefCount - 1;
+            const unsigned long remaining = m_RefCount;
+            if (remaining == 0)
             {
-                RefCount = 1;
+                m_RefCount = 1;
                 delete this;
                 return 0;
             }
-            return Remaining;
+            return remaining;
         }
 
-        GENRESULT DACOM_API CreateInstance(AGGDESC* Desc, void** Instance) override
+        Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) override
         {
-            *Instance = nullptr;
-            GENRESULT Result = (GENRESULT)(0xFFFFFFFA);
-            for (int Index = 0; Index < ChildCount; ++Index)
+            *instance = nullptr;
+            Genresult result = (Genresult)(0xFFFFFFFA);
+            for (int index = 0; index < m_ChildCount; ++index)
             {
-                IFileSystem* Child = Children[(size_t)(Index)];
-                if (Child == nullptr)
+                IFileSystem* child = m_Children[(size_t)(index)];
+                if (child == nullptr)
                     continue;
-                Result = Child->CreateInstance(Desc, Instance);
-                if (Result == GR_OK)
-                    return Result;
+                result = child->CreateInstance(desc, instance);
+                if (result == GR_OK)
+                    return result;
             }
-            return Result;
+            return result;
         }
 
-        int DACOM_API SetPath(const char* PathList) override
+        int DACOM_API SetPath(const char* pathList) override
         {
-            if (PathList == nullptr)
+            if (pathList == nullptr)
                 return -2;
             ReleaseChildren();
-            ChildCount = 0;
-            PathText[0] = '\0';
-            std::strncpy(PathText, PathList, 0x104);
-            char Local[0x108];
-            std::memset(Local, 0, sizeof(Local));
-            std::memcpy(Local, PathText, 0x104);
-            ChildCount = SplitSearchPath(Local, 0);
+            m_ChildCount = 0;
+            m_PathText[0] = '\0';
+            std::strncpy(m_PathText, pathList, 0x104);
+            char local[0x108];
+            std::memset(local, 0, sizeof(local));
+            std::memcpy(local, m_PathText, 0x104);
+            m_ChildCount = SplitSearchPath(local, 0);
             return 0;
         }
 
-        int SplitSearchPath(char* Str, int Depth)
+        int SplitSearchPath(char* str, int depth)
         {
-            char* Segment = Str;
-            char* Semi = std::strchr(Segment, ';');
-            while (Semi != nullptr)
+            char* segment = str;
+            char* semi = std::strchr(segment, ';');
+            while (semi != nullptr)
             {
-                *Semi = '\0';
-                if (Semi != Segment)
+                *semi = '\0';
+                if (semi != segment)
                 {
-                    const int Count = SplitSearchPath(Semi + 1, Depth + 1);
-                    OpenSearchPathSlot((size_t)(Depth), Segment);
-                    return Count;
+                    const int count = SplitSearchPath(semi + 1, depth + 1);
+                    OpenSearchPathSlot((size_t)(depth), segment);
+                    return count;
                 }
-                Segment = Semi + 1;
-                Semi = std::strchr(Segment, ';');
+                segment = semi + 1;
+                semi = std::strchr(segment, ';');
             }
-            int Count = Depth;
-            if (*Segment != '\0')
-                Count = Count + 1;
-            if (Count != 0)
-                Children.assign((size_t)(Count), nullptr);
-            if (*Segment != '\0')
-                OpenSearchPathSlot((size_t)(Count - 1), Segment);
-            return Count;
+            int count = depth;
+            if (*segment != '\0')
+                count = count + 1;
+            if (count != 0)
+                m_Children.assign((size_t)(count), nullptr);
+            if (*segment != '\0')
+                OpenSearchPathSlot((size_t)(count - 1), segment);
+            return count;
         }
 
-        void OpenSearchPathSlot(size_t Slot, char* Segment)
+        void OpenSearchPathSlot(size_t slot, char* segment)
         {
-            if (Children[Slot] != nullptr)
+            if (m_Children[slot] != nullptr)
             {
-                Children[Slot]->Release();
-                Children[Slot] = nullptr;
+                m_Children[slot]->Release();
+                m_Children[slot] = nullptr;
             }
-            OpenSearchPathEntry(G_Dacom, Segment, &Children[Slot]);
+            OpenSearchPathEntry(g_Dacom, segment, &m_Children[slot]);
         }
 
         // LAB_06b77fc0: copy the path at +4.
-        int DACOM_API GetPath(char* Dest, unsigned long MaxChars) override
+        int DACOM_API GetPath(char* dest, unsigned long maxChars) override
         {
-            char* Out = Dest;
-            unsigned long Len = (unsigned long)(std::strlen(PathText)) + 1;
-            unsigned long CopyLen = MaxChars;
-            if (MaxChars >= Len)
-                CopyLen = Len;
-            if (CopyLen == 0 || Out == nullptr)
-                return (int)(CopyLen);
-            std::memcpy(Out, PathText, CopyLen);
-            Out[CopyLen - 1] = '\0';
-            return (int)(CopyLen);
+            char* out = dest;
+            unsigned long len = (unsigned long)(std::strlen(m_PathText)) + 1;
+            unsigned long copyLen = maxChars;
+            if (maxChars >= len)
+                copyLen = len;
+            if (copyLen == 0 || out == nullptr)
+                return (int)(copyLen);
+            std::memcpy(out, m_PathText, copyLen);
+            out[copyLen - 1] = '\0';
+            return (int)(copyLen);
         }
 
         // Inlined twice in retail: slots are released from the last to the first.
         void ReleaseChildren()
         {
-            for (size_t Index = Children.size(); Index > 0; --Index)
+            for (size_t index = m_Children.size(); index > 0; --index)
             {
-                if (Children[Index - 1] != nullptr)
+                if (m_Children[index - 1] != nullptr)
                 {
-                    Children[Index - 1]->Release();
-                    Children[Index - 1] = nullptr;
+                    m_Children[index - 1]->Release();
+                    m_Children[index - 1] = nullptr;
                 }
             }
-            Children.clear();
+            m_Children.clear();
         }
 
-        unsigned long RefCount;            // +0x114
-        char PathText[0x108];              // +0x4
-        std::vector<IFileSystem*> Children; // +0x10c block, slot count = size()
-        int ChildCount;                    // +0x110
+        unsigned long m_RefCount;            // +0x114
+        char m_PathText[0x108];              // +0x4
+        std::vector<IFileSystem*> m_Children; // +0x10c block, slot count = size()
+        int m_ChildCount;                    // +0x110
     };
 
-    class FSearchPathFactory final : public FNamedFactory
+    class CSearchPathFactory final : public CNamedFactory
     {
     public:
-        FSearchPathFactory() : FNamedFactory("SearchPath") {}
+        CSearchPathFactory() : CNamedFactory("SearchPath") {}
 
         // LAB_06b78090: case-sensitive name compare; the object is calloc(0x118) in retail.
-        GENRESULT DACOM_API CreateInstance(AGGDESC* Desc, void** Instance) override
+        Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) override
         {
-            if (Desc->size != sizeof(AGGDESC) || std::strcmp(Desc->interface_name, Name) != 0)
+            if (desc->size != sizeof(Aggdesc) || std::strcmp(desc->interfaceName, m_Name) != 0)
             {
-                *Instance = nullptr;
+                *instance = nullptr;
                 return GR_INTERFACE_UNSUPPORTED;
             }
-            FSearchPathInstance* Object = new (std::nothrow) FSearchPathInstance();
-            if (Object == nullptr)
+            CSearchPathInstance* object = new (std::nothrow) CSearchPathInstance();
+            if (object == nullptr)
             {
-                *Instance = nullptr;
+                *instance = nullptr;
                 return GR_OUT_OF_MEMORY;
             }
-            *Instance = static_cast<ISearchPath*>(Object);
+            *instance = static_cast<ISearchPath*>(object);
             return GR_OK;
         }
     };
 }
 
-BOOL WINAPI DllMain(HINSTANCE Instance, DWORD Reason, LPVOID /*Reserved*/)
+BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID /*Reserved*/)
 {
-    if (Reason == DLL_PROCESS_ATTACH)
+    if (reason == DLL_PROCESS_ATTACH)
     {
-        DisableThreadLibraryCalls(Instance);
-        G_DosFactory = new (std::nothrow) FDosFileSystem();
-        if (G_DosFactory == nullptr)
+        DisableThreadLibraryCalls(instance);
+        g_DosFactory = new (std::nothrow) CDosFileSystem();
+        if (g_DosFactory == nullptr)
             return TRUE;
-        G_DosRootLock = &G_DosFactory->Lock;
-        G_Dacom = DACOM_Acquire();
-        if (G_Dacom == nullptr)
+        g_DosRootLock = &g_DosFactory->m_Lock;
+        g_Dacom = DACOM_Acquire();
+        if (g_Dacom == nullptr)
             return TRUE;
-        G_Dacom->RegisterComponent(G_DosFactory, "FileSystem", reinterpret_cast<void*>(0x40000000));
-        G_DosFactory->Release();
+        g_Dacom->RegisterComponent(g_DosFactory, "FileSystem", reinterpret_cast<void*>(0x40000000));
+        g_DosFactory->Release();
 
         // FUN_06b73d60 / FUN_06b77900 / FUN_06b78020 return null on allocation failure; a
         // null UTF or MEM factory is skipped, a null SearchPath factory ends the attach.
-        FUtfFileSystem* UtfFactory = new (std::nothrow) FUtfFileSystem();
-        if (UtfFactory != nullptr)
+        CUTFFileSystem* utfFactory = new (std::nothrow) CUTFFileSystem();
+        if (utfFactory != nullptr)
         {
-            G_Dacom->RegisterComponent(UtfFactory, "FileSystem", reinterpret_cast<void*>(0x80000000));
-            UtfFactory->Release();
+            g_Dacom->RegisterComponent(utfFactory, "FileSystem", reinterpret_cast<void*>(0x80000000));
+            utfFactory->Release();
         }
 
-        FMemFactory* MemFactory = new (std::nothrow) FMemFactory();
-        if (MemFactory != nullptr)
+        CMemFactory* memFactory = new (std::nothrow) CMemFactory();
+        if (memFactory != nullptr)
         {
-            G_Dacom->RegisterComponent(MemFactory, "FileSystem", reinterpret_cast<void*>(0x80000000));
-            MemFactory->Release();
+            g_Dacom->RegisterComponent(memFactory, "FileSystem", reinterpret_cast<void*>(0x80000000));
+            memFactory->Release();
         }
 
-        FSearchPathFactory* SearchFactory = new (std::nothrow) FSearchPathFactory();
-        if (SearchFactory == nullptr)
+        CSearchPathFactory* searchFactory = new (std::nothrow) CSearchPathFactory();
+        if (searchFactory == nullptr)
             return TRUE;
-        G_Dacom->RegisterComponent(SearchFactory, "SearchPath", reinterpret_cast<void*>(0x80000000));
-        SearchFactory->Release();
+        g_Dacom->RegisterComponent(searchFactory, "SearchPath", reinterpret_cast<void*>(0x80000000));
+        searchFactory->Release();
     }
-    else if (Reason == DLL_PROCESS_DETACH)
+    else if (reason == DLL_PROCESS_DETACH)
     {
         // FUN_06b76220 param==0: FUN_06b73e00 is empty; Release DAT_06b7a220
         // (ICOManager). No UnregisterComponent; DAT_06b7a220 is not cleared.
-        if (G_Dacom != nullptr)
-            G_Dacom->Release();
+        if (g_Dacom != nullptr)
+            g_Dacom->Release();
     }
     return TRUE;
 }

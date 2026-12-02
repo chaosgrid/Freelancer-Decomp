@@ -26,20 +26,20 @@ public:
     virtual ~CPlayerAccount();
 
     CPlayerAccount();
-    CPlayerAccount(const CPlayerAccount& Other);
+    CPlayerAccount(const CPlayerAccount& other);
 
-    void GenerateAccount(const char* Name);
+    void GenerateAccount(const char* name);
     bool LoadAccount();
-    bool LoadAccountFromStrings(const char* NameHash, const char* VerifyHash);
+    bool LoadAccountFromStrings(const char* nameHash, const char* verifyHash);
     bool VerifyAccount();
 
     // Text key management (static methods)
-    static bool GenerateTextKey(char* OutKey);
-    static bool GetTextKey(char* OutKey);
-    static bool SetTextKey(char* Key);
+    static bool GenerateTextKey(char* outKey);
+    static bool GetTextKey(char* outKey);
+    static bool SetTextKey(char* key);
     // 0x062a8920 ?SetAcctIndex@CPlayerAccount@@SAXK@Z: retail body is a bare RET (ICF-folded
     // with other empty functions); it does not store into g_dwAccountIndex.
-    static void SetAcctIndex(unsigned long Index);
+    static void SetAcctIndex(unsigned long index);
 
     // Account name accessors
     const char* GetAccountNameChar();
@@ -52,15 +52,15 @@ public:
     //   0xa6c40 ?GetServerSignature@CPlayerAccount@@QAE?AV?$basic_string@G...@std@@PBD@Z
     std::wstring GetAccountName();
     std::wstring GetAccountNameSig();
-    std::wstring GetServerSignature(const char* Text);
+    std::wstring GetServerSignature(const char* text);
 
 protected:
     void TossHashes();
 
-    CMD5Hash* HashName;      // +0x04 (heap, sizeof 0xDC)
-    CMD5Hash* HashVerify;    // +0x08 (heap, sizeof 0xDC)
+    CMD5Hash* m_HashName;      // +0x04 (heap, sizeof 0xDC)
+    CMD5Hash* m_HashVerify;    // +0x08 (heap, sizeof 0xDC)
 
-    static unsigned long g_dwAccountIndex;
+    static unsigned long s_AccountIndex;
 };
 
 static_assert(sizeof(CPlayerAccount) == 0x0C, "CPlayerAccount size");

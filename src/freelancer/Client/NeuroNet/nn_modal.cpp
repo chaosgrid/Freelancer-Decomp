@@ -1,4 +1,4 @@
-// The NeuroNet system glue: NnSystemInit and NnSystemShutdown, the modal pause and resume, and the
+// The NeuroNet system glue: NNSystemInit and NNSystemShutdown, the modal pause and resume, and the
 // NN_MainButton and mission-message helpers. The arrival caption window is in nn_arrival_text.cpp.
 // Declared in nn_modal.h.
 //
@@ -6,31 +6,31 @@
 
 #include "NeuroNet/nn_modal.h"
 
-#include "Core/player_state.h" // GetPlayerBaseIdRetail (DAT_00673358), GetPlayerStarSystemIdRetail
+#include "Core/player_state.h" // GetPlayerBaseIDRetail (DAT_00673358), GetPlayerStarSystemIDRetail
 #include "NeuroNet/Economy/client_base_market.h" // GetClientCurrentLocationBaseData (FUN_0043b630)
 #include "Core/globals.h"       // SetClientServerTickPause (FUN_0042d6f0), GetClientFrameTimeCapped
-#include "Space/HUD/hud_comm.h"      // HudCommIsWindowOpen (FUN_004cc8d0)
-#include "Common/Fonts/ids_strings.h"   // GetIdsStringWWithRawFallback (FUN_004347e0)
+#include "Space/HUD/hud_comm.h"      // HUDCommIsWindowOpen (FUN_004cc8d0)
+#include "Common/Fonts/ids_strings.h"   // GetIDsStringWWithRawFallback (FUN_004347e0)
 #include "Common/mouse.h" // Get/SetClientMouseCursorDrawFlag (FUN_0041dd90 / FUN_0041dda0)
 #include "GameFlow/location_controller.h" // GetClientCurrentBaseStridName (FUN_0043bbe0)
 #include "NeuroNet/Economy/infocard_map.h"  // InfocardMapCreate / InfocardMapDestroy (FUN_00458790 / FUN_00458860)
 #include "NeuroNet/Missions/knowledge_map.h" // KnowledgeMapCreate / KnowledgeMapDestroy (FUN_00459830 / FUN_00459900)
 #include "Interface/cargo_bar_control.h"
-#include "Common/Fonts/font_string.h"   // FFontString::Construct (FUN_004144b0)
-#include "NeuroNet/Controls/nn_rollover.h"   // NnRolloverShowHoverGlobal (FUN_004b62d0)
-#include "Interface/tooltip_hover.h" // FToolTipHoverInfo, FToolTipHoverInfo::Reset (FUN_004963a0)
+#include "Common/Fonts/font_string.h"   // FontString::Construct (FUN_004144b0)
+#include "NeuroNet/Controls/nn_rollover.h"   // NNRolloverShowHoverGlobal (FUN_004b62d0)
+#include "Interface/tooltip_hover.h" // ToolTipHoverInfo, ToolTipHoverInfo::Reset (FUN_004963a0)
 #include "GameFlow/nav_bar.h"       // NavBarHasServiceWindow (FUN_00442720)
 #include "NeuroNet/nn_arrival_text.h"
 #include "NeuroNet/Economy/nn_inventory.h"  // IsPlayerDockedRetail (FUN_004c4810)
 #include "NeuroNet/nn_main_button.h"
-#include "NeuroNet/nn_messaging.h"  // NnVoiceInit (FUN_00489de0)
-#include "NeuroNet/Economy/nn_trade.h"      // G_NnTrade (DAT_006724b4)
-#include "NeuroNet/Missions/nn_story_star.h" // G_MissionObjectiveWindow (DAT_00672400), StoryStarReset
+#include "NeuroNet/nn_messaging.h"  // NNVoiceInit (FUN_00489de0)
+#include "NeuroNet/Economy/nn_trade.h"      // g_NNTrade (DAT_006724b4)
+#include "NeuroNet/Missions/nn_story_star.h" // g_MissionObjectiveWindow (DAT_00672400), StoryStarReset
 #include "NeuroNet/Controls/nn_text_control.h"
-#include "NeuroNet/Controls/nn_text_scratch.h" // G_NnTextScratchA/B, G_NnTextScratchCapacity
-#include "NeuroNet/Controls/nn_ui_pulse.h"   // G_NnPalettePaleGreen (DAT_00679b90)
+#include "NeuroNet/Controls/nn_text_scratch.h" // g_NNTextScratchA/B, g_NNTextScratchCapacity
+#include "NeuroNet/Controls/nn_ui_pulse.h"   // g_NNPalettePaleGreen (DAT_00679b90)
 #include "Space/player_behavior.h" // OnMouseFlightRawMessage (FUN_004c80f0)
-#include "GameFlow/room_control.h"  // FRoomRuntime, GetRoomRuntimeRoomId (runtime +0x38)
+#include "GameFlow/room_control.h"  // CRoomRuntime, GetRoomRuntimeRoomID (runtime +0x38)
 #include "Space/space_letterbox.h" // IsLetterboxVisible (FUN_0041a3e0)
 #include "Interface/win3d.h"         // Win3DDeleteTree (FUN_0043d2a0)
 #include "Interface/win_factory.h"   // WinFactoryCreate (FUN_0059db20)
@@ -44,152 +44,152 @@
 #include <wchar.h>
 #include <windows.h>
 
-bool G_bNnScreenUp = false;              // DAT_0067dcc8
-NN_MainButton* G_NnMainButton = nullptr; // DAT_0066d3f0
+bool g_NNScreenUp = false;              // DAT_0067dcc8
+CNNMainButton* g_NNMainButton = nullptr; // DAT_0066d3f0
 
 namespace
 {
     // DAT_0066d344 -- set by the static initializer LAB_0045a0e0 to
     // CreateID("click_on_characters_and_buttons"); only reader FUN_0045a270 (0x0045a37e).
-    unsigned const G_NnVoiceClickOnCharactersId = CreateID("click_on_characters_and_buttons");
+    unsigned const NN_VOICE_CLICK_ON_CHARACTERS_ID = CreateID("click_on_characters_and_buttons");
 }
 
-void NnMainButtonOnModalOpen()
+void NNMainButtonOnModalOpen()
 {
     // FUN_0045a460.
-    if (G_NnMainButton == nullptr)
+    if (g_NNMainButton == nullptr)
         return;
-    G_NnMainButton->ClosePanel();
+    g_NNMainButton->ClosePanel();
 }
 
-void NnMainButtonSetPanelOrigin(int PanelId, Vector const* Origin)
+void NNMainButtonSetPanelOrigin(int panelID, Vector const* origin)
 {
     // FUN_0045a780.
-    if (G_NnMainButton == nullptr)
+    if (g_NNMainButton == nullptr)
         return;
-    G_NnMainButton->SetPanelOrigin(PanelId, Origin);
+    g_NNMainButton->SetPanelOrigin(panelID, origin);
 }
 
-WinControl* NnMainButtonGetPanelButton(int PanelId)
+CWinControl* NNMainButtonGetPanelButton(int panelID)
 {
     // FUN_0045a7a0.
-    if (G_NnMainButton == nullptr)
+    if (g_NNMainButton == nullptr)
         return nullptr;
-    return G_NnMainButton->GetPanelButton(PanelId);
+    return g_NNMainButton->GetPanelButton(panelID);
 }
 
-bool NnMainButtonHasActivePanel()
+bool NNMainButtonHasActivePanel()
 {
     // FUN_0045a470.
-    if (G_NnMainButton == nullptr)
+    if (g_NNMainButton == nullptr)
         return false;
-    return G_NnMainButton->HasActivePanel();
+    return g_NNMainButton->HasActivePanel();
 }
 
-WinControl* G_NnMissionMessage = nullptr; // DAT_00671ff4
+CWinControl* g_NNMissionMessage = nullptr; // DAT_00671ff4
 
-void NnMissionMessageDestroy()
+void NNMissionMessageDestroy()
 {
     // FUN_0048a130. The pointer is not cleared here; the window's dtor (0x0048a46c) does that.
-    WinControl* const Window = G_NnMissionMessage;
-    if (Window == nullptr)
+    CWinControl* const window = g_NNMissionMessage;
+    if (window == nullptr)
         return;
-    G_bNnScreenUp = false;
-    Win3DDeleteTree(Window);
+    g_NNScreenUp = false;
+    Win3DDeleteTree(window);
 }
 
-unsigned char G_bNnStoryStarKeepPending = 0; // DAT_0066d35a
+unsigned char g_NNStoryStarKeepPending = 0; // DAT_0066d35a
 
-void NnSystemInit(bool bCreateMainButton)
+void NNSystemInit(bool createMainButton)
 {
     // FUN_0045a100 (cdecl). Nothing when NN_MainButton already exists.
-    if (G_NnMainButton != nullptr)
+    if (g_NNMainButton != nullptr)
         return;
-    G_bNnStoryStarKeepPending = 0;
+    g_NNStoryStarKeepPending = 0;
     KnowledgeMapCreate(); // DAT_0066d334, interface\KnowledgeMap.ini
     InfocardMapCreate();  // DAT_0066d320, interface\InfocardMap.ini
-    if (bCreateMainButton)
+    if (createMainButton)
         WinFactoryCreate("NN_MainButton", "NN_MainButton", nullptr, nullptr);
-    NnVoiceInit();
+    NNVoiceInit();
 }
 
-void NnSystemShutdown()
+void NNSystemShutdown()
 {
     // FUN_0045a140 (cdecl).
     // The pointer is re-read between Destroy and delete.
-    if (G_NnMainButton != nullptr)
+    if (g_NNMainButton != nullptr)
     {
-        G_NnMainButton->Destroy();
-        if (G_NnMainButton != nullptr)
-            delete G_NnMainButton;
+        g_NNMainButton->Destroy();
+        if (g_NNMainButton != nullptr)
+            delete g_NNMainButton;
     }
-    if (G_NnTrade != nullptr)
-        G_NnTrade->SetProperty(kWinMsgHide, 0, 0);
+    if (g_NNTrade != nullptr)
+        g_NNTrade->SetProperty(WIN_MSG_HIDE, 0, 0);
     KnowledgeMapDestroy();
     InfocardMapDestroy();
-    NnArrivalTextDestroy();
+    NNArrivalTextDestroy();
     // FUN_004b9bb0: the DAT_00672328 pending list unless DAT_0066d35a, then the DAT_00672400
     // banner.
     StoryStarReset();
-    NnMissionMessageDestroy();
+    NNMissionMessageDestroy();
 }
 
-void NnMainButtonOnUnclaimedMouse(unsigned Msg, unsigned WParam, unsigned LParam)
+void NNMainButtonOnUnclaimedMouse(unsigned msg, unsigned wParam, unsigned lParam)
 {
     // FUN_0045a270 (cdecl, 3 args).
-    (void)WParam;
-    (void)LParam;
+    (void)wParam;
+    (void)lParam;
 
     if (GetClientMouseCursorDrawFlag() == 0)
         return;
-    if (G_bNnScreenUp)
+    if (g_NNScreenUp)
         return;
 
     // FUN_004c4810 inlined. In space the message goes to FUN_004c80f0 (0x0045a424).
-    if ((GetPlayerBaseIdRetail() & 0x3fffffff) == 0)
+    if ((GetPlayerBaseIDRetail() & 0x3fffffff) == 0)
     {
-        OnMouseFlightRawMessage(Msg);
+        OnMouseFlightRawMessage(msg);
         return;
     }
 
-    if (G_NnMainButton == nullptr)
+    if (g_NNMainButton == nullptr)
         return;
     if (NavBarHasServiceWindow())
         return;
-    if (G_NnMainButton->HasActivePanel())
+    if (g_NNMainButton->HasActivePanel())
         return;
 
-    FToolTipHoverInfo Record;
-    Record.Reset();
-    Record.Ids = 0x45e;
-    Record.IdsAlt = 0x45e;
+    ToolTipHoverInfo record;
+    record.Reset();
+    record.m_IDs = 0x45e;
+    record.m_IDsAlt = 0x45e;
     // In the base's "Cityscape" room (runtime +0x38) the ids are 0x3a0 instead.
-    FRoomRuntime* const Runtime = GetClientCurrentLocationRuntime();
-    BaseData* const Base = GetClientCurrentLocationBaseData();
-    if (Runtime != nullptr && Base != nullptr &&
-        GetRoomRuntimeRoomId(Runtime) == MakeLocationID(Base->get_base_id(), "Cityscape"))
+    CRoomRuntime* const runtime = GetClientCurrentLocationRuntime();
+    BaseData* const base = GetClientCurrentLocationBaseData();
+    if (runtime != nullptr && base != nullptr &&
+        GetRoomRuntimeRoomID(runtime) == MakeLocationID(base->GetBaseID(), "Cityscape"))
     {
-        Record.Ids = 0x3a0;
-        Record.IdsAlt = 0x3a0;
+        record.m_IDs = 0x3a0;
+        record.m_IDsAlt = 0x3a0;
     }
 
     // Eight seconds.
-    NnRolloverShowHoverGlobal(&Record, NnFloatBits(0x41000000));
-    NnVoiceEnqueue(G_NnVoiceClickOnCharactersId, 0);
+    NNRolloverShowHoverGlobal(&record, NNFloatBits(0x41000000));
+    NNVoiceEnqueue(NN_VOICE_CLICK_ON_CHARACTERS_ID, 0);
 }
 
-unsigned char NnModalPauseGame()
+unsigned char NNModalPauseGame()
 {
     // FUN_004a7670.
     SetClientServerTickPause(true);
-    unsigned char const bPrevious = GetClientMouseCursorDrawFlag();
+    unsigned char const previous = GetClientMouseCursorDrawFlag();
     SetClientMouseCursorDrawFlag(1);
-    return bPrevious;
+    return previous;
 }
 
-void NnModalResumeGame(unsigned char bCursorDrawFlag)
+void NNModalResumeGame(unsigned char cursorDrawFlag)
 {
     // FUN_004a7690.
     SetClientServerTickPause(false);
-    SetClientMouseCursorDrawFlag(bCursorDrawFlag);
+    SetClientMouseCursorDrawFlag(cursorDrawFlag);
 }

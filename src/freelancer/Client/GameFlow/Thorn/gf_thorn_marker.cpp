@@ -15,64 +15,64 @@
 // ---------------------------------------------------------------------------------------
 
 // FUN_00453690.
-FThornMarker::FThornMarker(Csys const& ScriptFrame, FGfScript* InOwner,
-                           FThornEntitySnap const* Desc)
-    : FThornComponent(ScriptFrame, InOwner, Desc)
+CThornMarker::CThornMarker(Csys const& scriptFrame, GFScript* inOwner,
+                           ThornEntitySnap const* desc)
+    : CThornComponent(scriptFrame, inOwner, desc)
 {
-    World.Pos = {0.0f, 0.0f, 0.0f};
-    MatrixSetIdentity(World.Orient);
+    m_World.m_Pos = {0.0f, 0.0f, 0.0f};
+    MatrixSetIdentity(m_World.m_Orient);
 }
 
 // LAB_004537d0.
-GENRESULT DACOM_API FThornMarker::SetTransform(const Transform* Transform12)
+Genresult DACOM_API CThornMarker::SetTransform(const Transform* transform12)
 {
-    World.Pos = Frame.trans_from_frame(Transform12->Translation);
-    World.Orient = Frame.trans_from_frame(Transform12->Rotation);
+    m_World.m_Pos = m_Frame.TransFromFrame(transform12->translation);
+    m_World.m_Orient = m_Frame.TransFromFrame(transform12->rotation);
     return GR_OK;
 }
 
 // LAB_004538b0.
-GENRESULT DACOM_API FThornMarker::GetTransform(Transform* OutTransform12)
+Genresult DACOM_API CThornMarker::GetTransform(Transform* outTransform12)
 {
-    Vector const LocalPos = Frame.trans_to_frame(World.Pos);
-    OutTransform12->Translation = LocalPos;
-    Matrix const LocalOrient = Frame.trans_to_frame(World.Orient);
-    OutTransform12->Rotation = LocalOrient;
+    Vector const localPos = m_Frame.TransToFrame(m_World.m_Pos);
+    outTransform12->translation = localPos;
+    Matrix const localOrient = m_Frame.TransToFrame(m_World.m_Orient);
+    outTransform12->rotation = localOrient;
     return GR_OK;
 }
 
 // LAB_00453750.
-GENRESULT DACOM_API FThornMarker::SetPosition(const Vector* Position)
+Genresult DACOM_API CThornMarker::SetPosition(const Vector* position)
 {
-    World.Pos = Frame.trans_from_frame(*Position);
+    m_World.m_Pos = m_Frame.TransFromFrame(*position);
     return GR_OK;
 }
 
 // LAB_00453790.
-GENRESULT DACOM_API FThornMarker::SetOrientation(const Matrix* Orient9)
+Genresult DACOM_API CThornMarker::SetOrientation(const Matrix* orient9)
 {
-    World.Orient = Frame.trans_from_frame(*Orient9);
+    m_World.m_Orient = m_Frame.TransFromFrame(*orient9);
     return GR_OK;
 }
 
 // LAB_00453830.
-GENRESULT DACOM_API FThornMarker::GetPosition(Vector* OutPosition)
+Genresult DACOM_API CThornMarker::GetPosition(Vector* outPosition)
 {
-    Vector const Local = Frame.trans_to_frame(World.Pos);
-    *OutPosition = Local;
+    Vector const local = m_Frame.TransToFrame(m_World.m_Pos);
+    *outPosition = local;
     return GR_OK;
 }
 
 // LAB_00453870.
-GENRESULT DACOM_API FThornMarker::GetOrientation(Matrix* OutOrient9)
+Genresult DACOM_API CThornMarker::GetOrientation(Matrix* outOrient9)
 {
-    Matrix const Local = Frame.trans_to_frame(World.Orient);
-    *OutOrient9 = Local;
+    Matrix const local = m_Frame.TransToFrame(m_World.m_Orient);
+    *outOrient9 = local;
     return GR_OK;
 }
 
 // FUN_00450870.
-InstanceIndex FThornMarker::GetEngineInstance()
+InstanceIndex CThornMarker::GetEngineInstance()
 {
     return (intptr_t)(-1);
 }
@@ -82,51 +82,51 @@ InstanceIndex FThornMarker::GetEngineInstance()
 // ---------------------------------------------------------------------------------------
 
 // FUN_00453910.
-FThornMarkerReference::FThornMarkerReference(Csys const& ScriptFrame, FGfScript* InOwner,
-                                             FThornEntitySnap const* Desc)
-    : FThornComponent(ScriptFrame, InOwner, Desc),
-      Target(nullptr)
+CThornMarkerReference::CThornMarkerReference(Csys const& scriptFrame, GFScript* inOwner,
+                                             ThornEntitySnap const* desc)
+    : CThornComponent(scriptFrame, inOwner, desc),
+      m_Target(nullptr)
 {
 }
 
-GENRESULT DACOM_API FThornMarkerReference::SetTransform(const Transform* Transform12)
+Genresult DACOM_API CThornMarkerReference::SetTransform(const Transform* transform12)
 {
-    return ThornReferenceSetTransform(Target, Transform12);
+    return ThornReferenceSetTransform(m_Target, transform12);
 }
 
-GENRESULT DACOM_API FThornMarkerReference::GetTransform(Transform* OutTransform12)
+Genresult DACOM_API CThornMarkerReference::GetTransform(Transform* outTransform12)
 {
-    return ThornReferenceGetTransform(Target, OutTransform12);
+    return ThornReferenceGetTransform(m_Target, outTransform12);
 }
 
-GENRESULT DACOM_API FThornMarkerReference::SetPosition(const Vector* Position)
+Genresult DACOM_API CThornMarkerReference::SetPosition(const Vector* position)
 {
-    return ThornReferenceSetPosition(Target, Position);
+    return ThornReferenceSetPosition(m_Target, position);
 }
 
-GENRESULT DACOM_API FThornMarkerReference::SetOrientation(const Matrix* Orient9)
+Genresult DACOM_API CThornMarkerReference::SetOrientation(const Matrix* orient9)
 {
-    return ThornReferenceSetOrientation(Target, Orient9);
+    return ThornReferenceSetOrientation(m_Target, orient9);
 }
 
-GENRESULT DACOM_API FThornMarkerReference::GetPosition(Vector* OutPosition)
+Genresult DACOM_API CThornMarkerReference::GetPosition(Vector* outPosition)
 {
-    return ThornReferenceGetPosition(Target, OutPosition);
+    return ThornReferenceGetPosition(m_Target, outPosition);
 }
 
-GENRESULT DACOM_API FThornMarkerReference::GetOrientation(Matrix* OutOrient9)
+Genresult DACOM_API CThornMarkerReference::GetOrientation(Matrix* outOrient9)
 {
-    return ThornReferenceGetOrientation(Target, OutOrient9);
+    return ThornReferenceGetOrientation(m_Target, outOrient9);
 }
 
 // LAB_00450cd0.
-void FThornMarkerReference::Stop()
+void CThornMarkerReference::Stop()
 {
-    Target = nullptr;
+    m_Target = nullptr;
 }
 
 // LAB_00453550.
-InstanceIndex FThornMarkerReference::GetEngineInstance()
+InstanceIndex CThornMarkerReference::GetEngineInstance()
 {
-    return ThornReferenceGetEngineInstance(Target);
+    return ThornReferenceGetEngineInstance(m_Target);
 }

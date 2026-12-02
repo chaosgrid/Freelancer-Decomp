@@ -31,20 +31,20 @@
 // The Event::Handler face at +4. Its one slot is LAB_0054a580 with `this` = the face, so retail
 // reads every controller field at face-relative offsets (+0xba0 there is the controller's
 // +0xba4, and so on).
-class FSpaceAppEventFace : public EventHandler
+class CSpaceAppEventFace : public CEventHandler
 {
 public:
-    FSpaceAppEventFace()
+    CSpaceAppEventFace()
     {
     }
 
     // FUN_00576010 on +4 -- the last step of FUN_00548f30.
-    ~FSpaceAppEventFace()
+    ~CSpaceAppEventFace()
     {
     }
 
     // LAB_0054a580.
-    bool OnEvent(unsigned MsgId) override;
+    bool OnEvent(unsigned msgID) override;
 };
 
 // The primary vftable .rdata 0x005e0554 (COL 0x005ef678), fifteen slots:
@@ -52,81 +52,81 @@ public:
 //   4 LAB_0054a450  5 0x00401e90 (empty)  6 0x0053e4a0 (empty)  7 0x004b5010 (returns 0)
 //   8 0x00401e90  9 FUN_0054ab20  10 0x00401e90  11 LAB_0054a540  12 FUN_0054ab40
 //   13 FUN_0054aec0  14 LAB_0054b000.
-struct SpaceApp : public IEnvironment
+struct CSpaceApp : public IEnvironment
 {
     // FUN_00549300 / FUN_00548f30.
-    SpaceApp();
-    ~SpaceApp();
+    CSpaceApp();
+    ~CSpaceApp();
 
-    bool OnKeyMessage(unsigned A, unsigned Message, unsigned B, unsigned C) override;
-    bool Slot01(unsigned A, unsigned B, unsigned C) override;
-    bool OnMouseMove(unsigned A, unsigned B, unsigned long Packed) override;
-    bool OnMouseButton(unsigned A, unsigned Message, unsigned B, unsigned long Packed) override;
-    bool Slot04(unsigned A, unsigned B, unsigned C) override;
+    bool OnKeyMessage(unsigned a, unsigned message, unsigned b, unsigned c) override;
+    bool Slot01(unsigned a, unsigned b, unsigned c) override;
+    bool OnMouseMove(unsigned a, unsigned b, unsigned long packed) override;
+    bool OnMouseButton(unsigned a, unsigned message, unsigned b, unsigned long packed) override;
+    bool Slot04(unsigned a, unsigned b, unsigned c) override;
     void Slot05() override;
-    void Slot06(unsigned A) override;
+    void Slot06(unsigned a) override;
     int GetEnvironmentType() override;
     void PreInit() override;
     void Shutdown() override;          // FUN_0054ab20 -- SpaceApp::Shutdown (space_app.cpp)
     void Slot10() override;
-    void Resize(int Width, int Height) override; // LAB_0054a540
-    bool Init(int Param) override;     // FUN_0054ab40 -- SpaceApp::Init
+    void Resize(int width, int height) override; // LAB_0054a540
+    bool Init(int param) override;     // FUN_0054ab40 -- SpaceApp::Init
     void Destroy() override;           // FUN_0054aec0 -- SpaceApp::Destroy
-    int Update(float DeltaSeconds) override;     // LAB_0054b000 -- SpaceApp::Update
+    int Update(float deltaSeconds) override;     // LAB_0054b000 -- SpaceApp::Update
 
     //                                      +0x000  vptr .rdata 0x005e0554 (IEnvironment)
-    FSpaceAppEventFace Events;              // +0x004  .rdata 0x005e0548
-    unsigned char      bCameraReady;        // +0x008  DAT_00678ba0 -- set by Init, cleared by Destroy
-    unsigned char      bPlayerLostHandled;  // +0x009  FUN_00471e80 already run for a lost ship
-    unsigned char      bLeaveRequested;     // +0x00a  the frame returns 6 while set
-    unsigned char      bInitInProgress;     // +0x00b  DAT_00678ba3 (FUN_0054bd40)
-    FFirstPersonCamera FirstPerson;         // +0x00c  ctor FUN_00517180
-    FThirdPersonCamera ThirdPerson;         // +0x1b0  ctor FUN_00518600
-    FTurretCamera      Turret;              // +0x3c8  ctor FUN_0051a210
-    FRearViewCamera    RearView;            // +0x500  ctor FUN_0051ad30
-    FDeathCamera       Death;               // +0x60c  GameCamera ctor + four floats, vt 0x005e061c
-    FScriptCamera      Script;              // +0x760  ctor FUN_0051e100
-    FStaticCamera      Static;              // +0x9a4  GameCamera ctor, vt 0x005e0594
-    FDockingCamera     Docking;             // +0xa9c  ctor FUN_0051ea20
-    FGameCamera*       ActiveCamera;        // +0xba0  DAT_00679738
-    int                PlayerPreference;    // +0xba4  0 first person, 1 third (ctor 1)
+    CSpaceAppEventFace m_Events;              // +0x004  .rdata 0x005e0548
+    unsigned char      m_CameraReady;        // +0x008  DAT_00678ba0 -- set by Init, cleared by Destroy
+    unsigned char      m_PlayerLostHandled;  // +0x009  FUN_00471e80 already run for a lost ship
+    unsigned char      m_LeaveRequested;     // +0x00a  the frame returns 6 while set
+    unsigned char      m_InitInProgress;     // +0x00b  DAT_00678ba3 (FUN_0054bd40)
+    CFirstPersonCamera m_FirstPerson;         // +0x00c  ctor FUN_00517180
+    CThirdPersonCamera m_ThirdPerson;         // +0x1b0  ctor FUN_00518600
+    CTurretCamera      m_Turret;              // +0x3c8  ctor FUN_0051a210
+    CRearViewCamera    m_RearView;            // +0x500  ctor FUN_0051ad30
+    CDeathCamera       m_Death;               // +0x60c  GameCamera ctor + four floats, vt 0x005e061c
+    CScriptCamera      m_Script;              // +0x760  ctor FUN_0051e100
+    CStaticCamera      m_Static;              // +0x9a4  GameCamera ctor, vt 0x005e0594
+    CDockingCamera     m_Docking;             // +0xa9c  ctor FUN_0051ea20
+    CGameCamera*       m_ActiveCamera;        // +0xba0  DAT_00679738
+    int                m_PlayerPreference;    // +0xba4  0 first person, 1 third (ctor 1)
     // +0xba8 = DAT_00679740: raised by FUN_0054bb10 (a script camera was set up) and read by
     // FUN_0054bc90; the frame drops it when the view returns to "player", and FUN_0054b230 keeps
     // the camera where it is while it is up.
-    unsigned char      bScriptCameraLatch;  // +0xba8
-    unsigned char      bSpaceReady;         // +0xba9  set by Init, dropped once the launch ends
-    unsigned char      bDockingPending;     // +0xbaa
-    unsigned char      bDockingActive;      // +0xbab
+    unsigned char      m_ScriptCameraLatch;  // +0xba8
+    unsigned char      m_SpaceReady;         // +0xba9  set by Init, dropped once the launch ends
+    unsigned char      m_DockingPending;     // +0xbaa
+    unsigned char      m_DockingActive;      // +0xbab
 
 private:
-    SpaceApp(SpaceApp const&) = delete;
-    SpaceApp& operator=(SpaceApp const&) = delete;
+    CSpaceApp(CSpaceApp const&) = delete;
+    CSpaceApp& operator=(CSpaceApp const&) = delete;
 };
 
-static_assert(sizeof(void*) != 4 || sizeof(SpaceApp) == 0xbac, "SpaceApp is 0xbac");
-static_assert(sizeof(void*) != 4 || offsetof(SpaceApp, Events) == 0x004, "SpaceApp +0x004");
-static_assert(sizeof(void*) != 4 || offsetof(SpaceApp, bCameraReady) == 0x008, "SpaceApp +0x008");
-static_assert(sizeof(void*) != 4 || offsetof(SpaceApp, bInitInProgress) == 0x00b, "SpaceApp +0x00b");
-static_assert(sizeof(void*) != 4 || offsetof(SpaceApp, FirstPerson) == 0x00c, "SpaceApp +0x00c");
-static_assert(sizeof(void*) != 4 || offsetof(SpaceApp, ThirdPerson) == 0x1b0, "SpaceApp +0x1b0");
-static_assert(sizeof(void*) != 4 || offsetof(SpaceApp, Turret) == 0x3c8, "SpaceApp +0x3c8");
-static_assert(sizeof(void*) != 4 || offsetof(SpaceApp, RearView) == 0x500, "SpaceApp +0x500");
-static_assert(sizeof(void*) != 4 || offsetof(SpaceApp, Death) == 0x60c, "SpaceApp +0x60c");
-static_assert(sizeof(void*) != 4 || offsetof(SpaceApp, Script) == 0x760, "SpaceApp +0x760");
-static_assert(sizeof(void*) != 4 || offsetof(SpaceApp, Static) == 0x9a4, "SpaceApp +0x9a4");
-static_assert(sizeof(void*) != 4 || offsetof(SpaceApp, Docking) == 0xa9c, "SpaceApp +0xa9c");
-static_assert(sizeof(void*) != 4 || offsetof(SpaceApp, ActiveCamera) == 0xba0, "SpaceApp +0xba0");
-static_assert(sizeof(void*) != 4 || offsetof(SpaceApp, PlayerPreference) == 0xba4, "SpaceApp +0xba4");
-static_assert(sizeof(void*) != 4 || offsetof(SpaceApp, bScriptCameraLatch) == 0xba8, "SpaceApp +0xba8");
-static_assert(sizeof(void*) != 4 || offsetof(SpaceApp, bDockingActive) == 0xbab, "SpaceApp +0xbab");
+static_assert(sizeof(void*) != 4 || sizeof(CSpaceApp) == 0xbac, "CSpaceApp is 0xbac");
+static_assert(sizeof(void*) != 4 || offsetof(CSpaceApp, m_Events) == 0x004, "CSpaceApp +0x004");
+static_assert(sizeof(void*) != 4 || offsetof(CSpaceApp, m_CameraReady) == 0x008, "CSpaceApp +0x008");
+static_assert(sizeof(void*) != 4 || offsetof(CSpaceApp, m_InitInProgress) == 0x00b, "CSpaceApp +0x00b");
+static_assert(sizeof(void*) != 4 || offsetof(CSpaceApp, m_FirstPerson) == 0x00c, "CSpaceApp +0x00c");
+static_assert(sizeof(void*) != 4 || offsetof(CSpaceApp, m_ThirdPerson) == 0x1b0, "CSpaceApp +0x1b0");
+static_assert(sizeof(void*) != 4 || offsetof(CSpaceApp, m_Turret) == 0x3c8, "CSpaceApp +0x3c8");
+static_assert(sizeof(void*) != 4 || offsetof(CSpaceApp, m_RearView) == 0x500, "CSpaceApp +0x500");
+static_assert(sizeof(void*) != 4 || offsetof(CSpaceApp, m_Death) == 0x60c, "CSpaceApp +0x60c");
+static_assert(sizeof(void*) != 4 || offsetof(CSpaceApp, m_Script) == 0x760, "CSpaceApp +0x760");
+static_assert(sizeof(void*) != 4 || offsetof(CSpaceApp, m_Static) == 0x9a4, "CSpaceApp +0x9a4");
+static_assert(sizeof(void*) != 4 || offsetof(CSpaceApp, m_Docking) == 0xa9c, "CSpaceApp +0xa9c");
+static_assert(sizeof(void*) != 4 || offsetof(CSpaceApp, m_ActiveCamera) == 0xba0, "CSpaceApp +0xba0");
+static_assert(sizeof(void*) != 4 || offsetof(CSpaceApp, m_PlayerPreference) == 0xba4, "CSpaceApp +0xba4");
+static_assert(sizeof(void*) != 4 || offsetof(CSpaceApp, m_ScriptCameraLatch) == 0xba8, "CSpaceApp +0xba8");
+static_assert(sizeof(void*) != 4 || offsetof(CSpaceApp, m_DockingActive) == 0xbab, "CSpaceApp +0xbab");
 
 // DAT_00678b98 (space_app.cpp).
-extern SpaceApp G_SpaceApp;
+extern CSpaceApp g_SpaceApp;
 
 // FUN_00549830: read cameras.ini and hand every entry of [WinCamera] (the Win3D camera
 // DAT_0067dbf8), [CockpitCamera], [ThirdPersonCamera], [TurretCamera], [RearViewCamera] and
 // [DeathCamera] to that camera's slot 0x4c. Caller: the space init.
-void SpaceAppLoadCamerasIni(SpaceApp* App);
+void SpaceAppLoadCamerasINI(CSpaceApp* app);
 
 // FUN_0054b900: the player's ship was destroyed -- arm the death camera (+0x60c) from the
 // listener camera's transform and switch to it. Caller: the IClient DESTROYOBJECT handler.
@@ -134,25 +134,25 @@ void SpaceAppArmDeathCamera();
 
 // FUN_0054bb50: the static camera's Csys (+0x9a4 +0x04, twelve floats) and view-dirty byte,
 // then "static" when the controller is up. Caller: IClient SET_CAMERA.
-void SetStaticCameraTransform(const float* Csys12);
+void SetStaticCameraTransform(const float* csys12);
 
 // Retail in-space client state singleton FUN_0054bd30 / DAT_00678b98 -- SpaceApp (space_app.h),
 // an IEnvironment. Its callers (the state machine FUN_005b2a30, InitializeEngine, the
 // teardown) only send it IEnvironment slots.
-struct SpaceApp;
+struct CSpaceApp;
 
 IEnvironment* GetSpaceState();
 
 // FUN_00548ef0 -- store the base a landing ship asked for (DAT_00679784). Callers: the Ship's
 // land request and the Land action's update.
-void SetPendingLandBase(unsigned const* BaseId);
+void SetPendingLandBase(unsigned const* baseID);
 
 // FUN_00548ed0 -- store the system a jumping ship asked for (DAT_0067977c) and the byte argument
 // (DAT_00679780). Callers: the Ship's jump state 3 and the IClient system-switch-out handler's
 // helper FUN_00543750; both pass false. The space frame consumes it (FUN_0054a940).
-void SetPendingJumpSystem(unsigned const* SystemId, bool bFlag);
+void SetPendingJumpSystem(unsigned const* systemID, bool flag);
 
 // FUN_0054bc60 -- the player's ship landed on a dock the ObjDB knows: the base recorded
 // (FUN_004c4910), FUN_004c4a10(0), and the space frame's next state set to 4. Caller: the
-// IClient land handler with &dock CEqObj::DockingPointBaseId (+0x164).
-void EnterBaseFromDock(unsigned const* BaseId);
+// IClient land handler with &dock CEqObj::m_DockingPointBaseID (+0x164).
+void EnterBaseFromDock(unsigned const* baseID);

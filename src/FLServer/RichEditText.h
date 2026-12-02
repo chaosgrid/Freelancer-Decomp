@@ -6,10 +6,10 @@
 #pragma once
 
 // .text:00409800
-int GetRichEditText(HWND Window, wchar_t* Buf, int BufBytes);
+int GetRichEditText(HWND window, wchar_t* buf, int bufBytes);
 
 // .text:00409840 — replaces the whole text.
-void SetRichEditText(HWND Window, const wchar_t* Text);
+void SetRichEditText(HWND window, const wchar_t* text);
 
 // .text:00409880 — appends at the end through the selection.
-void AppendRichEditText(HWND Window, const wchar_t* Text);
+void AppendRichEditText(HWND window, const wchar_t* text);

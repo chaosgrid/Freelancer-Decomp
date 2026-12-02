@@ -23,471 +23,471 @@
 #include <string>
 #include <vector>
 
-static const void* kRegisterPriority = (const void*)0x80000000;
+static const void* g_RegisterPriority = (const void*)0x80000000;
 
 // D3D8 numbers (enum names are d3d8.h matches, not DLL strings).
-static const D3DRENDERSTATETYPE kRsLighting = D3DRS_LIGHTING;
-static const D3DRENDERSTATETYPE kRsColorVertex = D3DRS_COLORVERTEX;
-static const D3DRENDERSTATETYPE kRsAlphaBlendEnable = D3DRS_ALPHABLENDENABLE;
-static const D3DRENDERSTATETYPE kRsSrcBlend = D3DRS_SRCBLEND;
-static const D3DRENDERSTATETYPE kRsDestBlend = D3DRS_DESTBLEND;
-static const D3DRENDERSTATETYPE kRsZWriteEnable = D3DRS_ZWRITEENABLE;
-static const D3DRENDERSTATETYPE kRsZFunc = D3DRS_ZFUNC;
-static const D3DRENDERSTATETYPE kRsCullMode = D3DRS_CULLMODE;
-static const D3DRENDERSTATETYPE kRsAlphaTestEnable = D3DRS_ALPHATESTENABLE;
+static const D3DRENDERSTATETYPE RS_LIGHTING = D3DRS_LIGHTING;
+static const D3DRENDERSTATETYPE RS_COLOR_VERTEX = D3DRS_COLORVERTEX;
+static const D3DRENDERSTATETYPE RS_ALPHA_BLEND_ENABLE = D3DRS_ALPHABLENDENABLE;
+static const D3DRENDERSTATETYPE RS_SRC_BLEND = D3DRS_SRCBLEND;
+static const D3DRENDERSTATETYPE RS_DEST_BLEND = D3DRS_DESTBLEND;
+static const D3DRENDERSTATETYPE RS_Z_WRITE_ENABLE = D3DRS_ZWRITEENABLE;
+static const D3DRENDERSTATETYPE RS_Z_FUNC = D3DRS_ZFUNC;
+static const D3DRENDERSTATETYPE RS_CULL_MODE = D3DRS_CULLMODE;
+static const D3DRENDERSTATETYPE RS_ALPHA_TEST_ENABLE = D3DRS_ALPHATESTENABLE;
 
-static const unsigned long kTssColorOp = D3DTSS_COLOROP;
-static const unsigned long kTssColorArg1 = D3DTSS_COLORARG1;
-static const unsigned long kTssColorArg2 = D3DTSS_COLORARG2;
-static const unsigned long kTssAlphaOp = D3DTSS_ALPHAOP;
-static const unsigned long kTssAlphaArg1 = D3DTSS_ALPHAARG1;
-static const unsigned long kTssAlphaArg2 = D3DTSS_ALPHAARG2;
-static const unsigned long kTssTexCoordIndex = D3DTSS_TEXCOORDINDEX;
-static const unsigned long kTssAddressU = D3DTSS_ADDRESSU;
-static const unsigned long kTssAddressV = D3DTSS_ADDRESSV;
+static const unsigned long TSS_COLOR_OP = D3DTSS_COLOROP;
+static const unsigned long TSS_COLOR_ARG1 = D3DTSS_COLORARG1;
+static const unsigned long TSS_COLOR_ARG2 = D3DTSS_COLORARG2;
+static const unsigned long TSS_ALPHA_OP = D3DTSS_ALPHAOP;
+static const unsigned long TSS_ALPHA_ARG1 = D3DTSS_ALPHAARG1;
+static const unsigned long TSS_ALPHA_ARG2 = D3DTSS_ALPHAARG2;
+static const unsigned long TSS_TEX_COORD_INDEX = D3DTSS_TEXCOORDINDEX;
+static const unsigned long TSS_ADDRESS_U = D3DTSS_ADDRESSU;
+static const unsigned long TSS_ADDRESS_V = D3DTSS_ADDRESSV;
 
 // DAT_06ed4848 dword[4]: NONE stays, CW↔CCW. Indexed by D3DRS_CULLMODE (0x16).
-static const unsigned long kCullFlip[4] = {0, D3DCULL_NONE, D3DCULL_CCW, D3DCULL_CW};
+static const unsigned long g_CullFlip[4] = {0, D3DCULL_NONE, D3DCULL_CCW, D3DCULL_CW};
 
-// FShadingPropertyValue / FShadingPropertyRecord (FUN_06eb28f0, stride 0x4C) live in
+// ShadingPropertyValue / ShadingPropertyRecord (FUN_06eb28f0, stride 0x4C) live in
 // render/shading.h because freelancer.exe's SwappedMaterial reads them.
 
-inline void PipeSetRs(IRenderPipeline* Pipeline, D3DRENDERSTATETYPE State, unsigned long Value)
+inline void PipeSetRs(IRenderPipeline* pipeline, D3DRENDERSTATETYPE state, unsigned long value)
 {
-    if (Pipeline != nullptr)
-        Pipeline->SetRenderState(State, (int)Value);
+    if (pipeline != nullptr)
+        pipeline->SetRenderState(state, (int)value);
 }
 
 // IRenderPipeline +0xC8 slot 50 — get_texture_format (FUN_06d0e3d9).
-inline GENRESULT PipeGetTextureFormat(IRenderPipeline* Pipeline, unsigned long Handle,
-                                      int* OutFormat)
+inline Genresult PipeGetTextureFormat(IRenderPipeline* pipeline, unsigned long handle,
+                                      int* outFormat)
 {
-    if (Pipeline == nullptr || OutFormat == nullptr)
+    if (pipeline == nullptr || outFormat == nullptr)
         return GR_GENERIC;
-    return Pipeline->GetTextureFormat((void*)Handle, OutFormat);
+    return pipeline->GetTextureFormat((void*)handle, outFormat);
 }
 
-static const unsigned long kPixelFormatAlphaBits[15] = {
+static const unsigned long g_PixelFormatAlphaBits[15] = {
     0, 0, 0, 0, 0, 4, 1, 8, 0, 0, 1, 0, 0, 0, 0};
-static const unsigned char kPixelFormatHasAlpha[15] = {0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1};
-static const int kDxtFormatIndexMin = kTextureFormatDxt1;
-static const int kDxtFormatIndexMax = kTextureFormatDxt5;
-static const int kPixelFormatFourCcCount = 22;
+static const unsigned char g_PixelFormatHasAlpha[15] = {0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1};
+static const int DXT_FORMAT_INDEX_MIN = TEXTURE_FORMAT_DXT1;
+static const int DXT_FORMAT_INDEX_MAX = TEXTURE_FORMAT_DXT5;
+static const int PIXEL_FORMAT_FOUR_CC_COUNT = 22;
 // DAT_06ed51d8 — FUN_06ed0b50 / FUN_06ed0b80 (ids 9…21).
-static const unsigned long kPixelFormatFourCc[22] = {
+static const unsigned long g_PixelFormatFourCc[22] = {
     D3DFMT_UNKNOWN, D3DFMT_P8, D3DFMT_R8G8B8, D3DFMT_R5G6B5, D3DFMT_X1R5G5B5, D3DFMT_A4R4G4B4,
     D3DFMT_A1R5G5B5, D3DFMT_A8R8G8B8, D3DFMT_X8R8G8B8, D3DFMT_UNKNOWN, D3DFMT_DXT1, D3DFMT_DXT2,
     D3DFMT_DXT3, D3DFMT_DXT4, D3DFMT_DXT5, 0x504F4144u, 0x544F4144u, 0x41414144u, 0x4C414144u,
     0x31414144u, 0x34414144u, 0x38414144u};
 
-inline unsigned long PixelFormatAlphaBits(int FormatIndex)
+inline unsigned long PixelFormatAlphaBits(int formatIndex)
 {
-    if (FormatIndex < 0 || FormatIndex > kTextureFormatDxt5)
-        return kPixelFormatAlphaBits[0];
-    return kPixelFormatAlphaBits[FormatIndex];
+    if (formatIndex < 0 || formatIndex > TEXTURE_FORMAT_DXT5)
+        return g_PixelFormatAlphaBits[0];
+    return g_PixelFormatAlphaBits[formatIndex];
 }
 
-inline unsigned char PixelFormatHasAlpha(int FormatIndex)
+inline unsigned char PixelFormatHasAlpha(int formatIndex)
 {
-    if (FormatIndex < 0 || FormatIndex > kTextureFormatDxt5)
-        return kPixelFormatHasAlpha[0];
-    return kPixelFormatHasAlpha[FormatIndex];
+    if (formatIndex < 0 || formatIndex > TEXTURE_FORMAT_DXT5)
+        return g_PixelFormatHasAlpha[0];
+    return g_PixelFormatHasAlpha[formatIndex];
 }
 
-inline void PipeSetTss(IRenderPipeline* Pipeline, unsigned long Stage, unsigned long Type,
-                       unsigned long Value)
+inline void PipeSetTss(IRenderPipeline* pipeline, unsigned long stage, unsigned long type,
+                       unsigned long value)
 {
-    if (Pipeline != nullptr)
-        Pipeline->SetTextureStageState((int)Stage, (int)Type,
-                                       (int)Value);
+    if (pipeline != nullptr)
+        pipeline->SetTextureStageState((int)stage, (int)type,
+                                       (int)value);
 }
 
-inline void PipeSetTexture(IRenderPipeline* Pipeline, unsigned long Stage, unsigned long Handle)
+inline void PipeSetTexture(IRenderPipeline* pipeline, unsigned long stage, unsigned long handle)
 {
-    if (Pipeline != nullptr)
-        Pipeline->SetTextureStageTexture((int)Stage,
-                                         (void*)Handle);
+    if (pipeline != nullptr)
+        pipeline->SetTextureStageTexture((int)stage,
+                                         (void*)handle);
 }
 
 // FUN_06eb5940
-inline unsigned long FvfPosSize(unsigned long Fvf)
+inline unsigned long FvfPosSize(unsigned long fvf)
 {
-    const unsigned char Bits = (unsigned char)Fvf;
-    if ((Bits & D3DFVF_XYZB4) == D3DFVF_XYZB4)
+    const unsigned char bits = (unsigned char)fvf;
+    if ((bits & D3DFVF_XYZB4) == D3DFVF_XYZB4)
         return 0x1C;
-    if ((Bits & D3DFVF_XYZRHW) == D3DFVF_XYZRHW)
+    if ((bits & D3DFVF_XYZRHW) == D3DFVF_XYZRHW)
         return 0x10;
-    if ((Bits & D3DFVF_XYZ) == D3DFVF_XYZ)
+    if ((bits & D3DFVF_XYZ) == D3DFVF_XYZ)
         return 0xC;
     return 0;
 }
 
 // FUN_06eb5980
-inline unsigned long FvfColorSize(unsigned long Fvf)
+inline unsigned long FvfColorSize(unsigned long fvf)
 {
-    unsigned long Size = 0;
-    if ((Fvf & D3DFVF_DIFFUSE) != 0)
-        Size = 4;
-    if ((Fvf & D3DFVF_SPECULAR) != 0)
-        Size += 4;
-    return Size;
+    unsigned long size = 0;
+    if ((fvf & D3DFVF_DIFFUSE) != 0)
+        size = 4;
+    if ((fvf & D3DFVF_SPECULAR) != 0)
+        size += 4;
+    return size;
 }
 
 // FUN_06eb3310
-inline unsigned long FvfTexSize(unsigned long Fvf)
+inline unsigned long FvfTexSize(unsigned long fvf)
 {
-    unsigned long Size = 0;
-    unsigned long Remaining = (Fvf >> 8) & 0xF;
-    unsigned char Shift = 0x10;
-    while (Remaining != 0)
+    unsigned long size = 0;
+    unsigned long remaining = (fvf >> 8) & 0xF;
+    unsigned char shift = 0x10;
+    while (remaining != 0)
     {
-        switch ((Fvf >> (Shift & 0x1F)) & 3)
+        switch ((fvf >> (shift & 0x1F)) & 3)
         {
         case D3DFVF_TEXTUREFORMAT2:
-            Size += 8;
+            size += 8;
             break;
         case D3DFVF_TEXTUREFORMAT3:
-            Size += 0xC;
+            size += 0xC;
             break;
         case D3DFVF_TEXTUREFORMAT4:
-            Size += 0x10;
+            size += 0x10;
             break;
         case D3DFVF_TEXTUREFORMAT1:
-            Size += 4;
+            size += 4;
             break;
         }
-        Shift = (unsigned char)(Shift + 2);
-        Remaining -= 1;
+        shift = (unsigned char)(shift + 2);
+        remaining -= 1;
     }
-    return Size;
+    return size;
 }
 
-inline unsigned long FvfNormalSize(unsigned long Fvf)
+inline unsigned long FvfNormalSize(unsigned long fvf)
 {
-    if ((Fvf & D3DFVF_NORMAL) != 0)
+    if ((fvf & D3DFVF_NORMAL) != 0)
         return 0xC;
     return 0;
 }
 
-inline int FileSystemOpenNode(IFileSystem* FileSystem, const char* Name)
+inline int FileSystemOpenNode(IFileSystem* fileSystem, const char* name)
 {
-    return FileSystem->OpenNode(Name);
+    return fileSystem->OpenNode(name);
 }
 
-inline int FileSystemClose(IFileSystem* FileSystem, unsigned long Handle)
+inline int FileSystemClose(IFileSystem* fileSystem, unsigned long handle)
 {
-    return (FileSystem != nullptr) ? FileSystem->CloseFile(Handle) : 0;
+    return (fileSystem != nullptr) ? fileSystem->CloseFile(handle) : 0;
 }
 
-inline int FileSystemRead(IFileSystem* FileSystem, unsigned long Handle, void* Buffer,
-                          unsigned long Size, unsigned long* BytesRead)
+inline int FileSystemRead(IFileSystem* fileSystem, unsigned long handle, void* buffer,
+                          unsigned long size, unsigned long* bytesRead)
 {
-    return (FileSystem != nullptr) ? FileSystem->Read(Handle, Buffer, Size, BytesRead, 0) : 0;
+    return (fileSystem != nullptr) ? fileSystem->Read(handle, buffer, size, bytesRead, 0) : 0;
 }
 
-inline unsigned long FileSystemGetSize(IFileSystem* FileSystem, unsigned long Handle)
+inline unsigned long FileSystemGetSize(IFileSystem* fileSystem, unsigned long handle)
 {
-    return (FileSystem != nullptr) ? FileSystem->GetSize(Handle, 0) : 0;
+    return (fileSystem != nullptr) ? fileSystem->GetSize(handle, 0) : 0;
 }
 
-inline int FileSystemFindFirst(IFileSystem* FileSystem, const char* Pattern,
-                               WIN32_FIND_DATAA* FindData)
+inline int FileSystemFindFirst(IFileSystem* fileSystem, const char* pattern,
+                               WIN32_FIND_DATAA* findData)
 {
-    if (FileSystem == nullptr)
+    if (fileSystem == nullptr)
         return -1;
-    return FileSystem->FindFirst(Pattern,
-                              FindData);
+    return fileSystem->FindFirst(pattern,
+                              findData);
 }
 
-inline int FileSystemFindNext(IFileSystem* FileSystem, int Handle, WIN32_FIND_DATAA* FindData)
+inline int FileSystemFindNext(IFileSystem* fileSystem, int handle, WIN32_FIND_DATAA* findData)
 {
-    if (FileSystem == nullptr)
+    if (fileSystem == nullptr)
         return 0;
-    return FileSystem->FindNext((unsigned long)Handle,
-                              FindData);
+    return fileSystem->FindNext((unsigned long)handle,
+                              findData);
 }
 
-inline int FileSystemFindClose(IFileSystem* FileSystem, int Handle)
+inline int FileSystemFindClose(IFileSystem* fileSystem, int handle)
 {
-    return (FileSystem != nullptr) ? FileSystem->FindClose((unsigned long)Handle) : 0;
+    return (fileSystem != nullptr) ? fileSystem->FindClose((unsigned long)handle) : 0;
 }
 
-inline int FileSystemOpenByDesc(IFileSystem* FileSystem, FFileSystemDesc* Desc)
+inline int FileSystemOpenByDesc(IFileSystem* fileSystem, FileSystemDesc* desc)
 {
-    if (FileSystem == nullptr)
+    if (fileSystem == nullptr)
         return -1;
-    return FileSystem->OpenByDesc(Desc);
+    return fileSystem->OpenByDesc(desc);
 }
 
 
 // RS/TSS table walk:
 // first dword = start state/type; [+4]=value; [+8]=next; stride 8; stop at next==0.
-inline void ApplyStateTable(IRenderPipeline* Pipeline, const unsigned long* Table,
-                            bool bTextureStage,
-                            unsigned long Stage)
+inline void ApplyStateTable(IRenderPipeline* pipeline, const unsigned long* table,
+                            bool textureStage,
+                            unsigned long stage)
 {
-    if (Pipeline == nullptr || Table == nullptr)
+    if (pipeline == nullptr || table == nullptr)
         return;
-    unsigned long State = Table[0];
-    unsigned long Index = 0;
-    if (State == 0)
+    unsigned long state = table[0];
+    unsigned long index = 0;
+    if (state == 0)
         return;
     while (true)
     {
-        const unsigned long Value = Table[Index + 1];
-        if (bTextureStage)
-            PipeSetTss(Pipeline, Stage, State, Value);
+        const unsigned long value = table[index + 1];
+        if (textureStage)
+            PipeSetTss(pipeline, stage, state, value);
         else
-            PipeSetRs(Pipeline, (D3DRENDERSTATETYPE)State, Value);
-        const unsigned long Next = Table[Index + 2];
-        if (Next == 0)
+            PipeSetRs(pipeline, (D3DRENDERSTATETYPE)state, value);
+        const unsigned long next = table[index + 2];
+        if (next == 0)
             break;
-        State = Next;
-        Index += 2;
+        state = next;
+        index += 2;
     }
 }
 
-struct FSystemAggDesc
+struct SystemAggDesc
 {
-    unsigned long Size;
-    const char* Name;
-    IDAComponent* Outer;
-    IDAComponent** InnerOut;
-    const char* Extra;
+    unsigned long size;
+    const char* name;
+    IDAComponent* outer;
+    IDAComponent** innerOut;
+    const char* extra;
 };
 
 // Shared ReadFile descriptor; Size selects its DOS/UTF prefix.
-inline void InitializeShadingFileDesc(FFileSystemDesc* Desc, const char* Path,
-                                      const char* ComponentName = "FileSystem")
+inline void InitializeShadingFileDesc(FileSystemDesc* desc, const char* path,
+                                      const char* componentName = "FileSystem")
 {
-    std::memset(Desc, 0, sizeof(*Desc));
-    Desc->Size = offsetof(FFileSystemDesc, MemBuffer);
-    Desc->ComponentName = ComponentName;
-    Desc->Path = Path;
-    Desc->Access = GENERIC_READ;
-    Desc->ShareMode = FILE_SHARE_READ;
-    Desc->Creation = OPEN_EXISTING;
-    Desc->Flags = FILE_FLAG_SEQUENTIAL_SCAN | FILE_ATTRIBUTE_NORMAL;
-    Desc->FindHandle = 0xFFFFFFFF;
+    std::memset(desc, 0, sizeof(*desc));
+    desc->m_Size = offsetof(FileSystemDesc, m_MemBuffer);
+    desc->m_ComponentName = componentName;
+    desc->m_Path = path;
+    desc->m_Access = GENERIC_READ;
+    desc->m_ShareMode = FILE_SHARE_READ;
+    desc->m_Creation = OPEN_EXISTING;
+    desc->m_Flags = FILE_FLAG_SEQUENTIAL_SCAN | FILE_ATTRIBUTE_NORMAL;
+    desc->m_FindHandle = 0xFFFFFFFF;
 }
 
-inline bool ReadNamedBytes(IFileSystem* FileSystem, const char* Name, void* Buffer, unsigned long Size)
+inline bool ReadNamedBytes(IFileSystem* fileSystem, const char* name, void* buffer, unsigned long size)
 {
-    if (FileSystem == nullptr || Name == nullptr || Buffer == nullptr)
+    if (fileSystem == nullptr || name == nullptr || buffer == nullptr)
         return false;
-    FFileSystemDesc Desc;
-    InitializeShadingFileDesc(&Desc, Name);
-    const int Handle = FileSystemOpenByDesc(FileSystem, &Desc);
-    if (Handle == -1)
+    FileSystemDesc desc;
+    InitializeShadingFileDesc(&desc, name);
+    const int handle = FileSystemOpenByDesc(fileSystem, &desc);
+    if (handle == -1)
         return false;
-    unsigned long BytesRead = 0;
-    const int ReadOk =
-        FileSystemRead(FileSystem, (unsigned long)Handle, Buffer, Size, &BytesRead);
-    FileSystemClose(FileSystem, (unsigned long)Handle);
+    unsigned long bytesRead = 0;
+    const int readOk =
+        FileSystemRead(fileSystem, (unsigned long)handle, buffer, size, &bytesRead);
+    FileSystemClose(fileSystem, (unsigned long)handle);
     // FUN_06eb3450 treats a zero Read result as failure even when the requested
     // byte count is reported.
-    return ReadOk != 0 && BytesRead == Size;
+    return readOk != 0 && bytesRead == size;
 }
 
-inline int FileSystemWrite(IFileSystem* FileSystem, unsigned long Handle, const void* Buffer,
-                           unsigned long Size, unsigned long* BytesWritten)
+inline int FileSystemWrite(IFileSystem* fileSystem, unsigned long handle, const void* buffer,
+                           unsigned long size, unsigned long* bytesWritten)
 {
-    if (FileSystem == nullptr)
+    if (fileSystem == nullptr)
         return 0;
-    return FileSystem->Write(Handle, Buffer, Size, BytesWritten, nullptr);
+    return fileSystem->Write(handle, buffer, size, bytesWritten, nullptr);
 }
 
-inline bool WriteNamedBytes(IFileSystem* FileSystem, const char* Name, const void* Buffer,
-                            unsigned long Size)
+inline bool WriteNamedBytes(IFileSystem* fileSystem, const char* name, const void* buffer,
+                            unsigned long size)
 {
-    if (FileSystem == nullptr || Name == nullptr || Buffer == nullptr)
+    if (fileSystem == nullptr || name == nullptr || buffer == nullptr)
         return false;
-    FFileSystemDesc Desc;
-    InitializeShadingFileDesc(&Desc, Name);
-    Desc.Implementation = "UTF";
-    Desc.Access = GENERIC_READ | GENERIC_WRITE;
-    Desc.Creation = CREATE_ALWAYS;
-    const int Handle = FileSystemOpenByDesc(FileSystem, &Desc);
-    if (Handle == -1)
+    FileSystemDesc desc;
+    InitializeShadingFileDesc(&desc, name);
+    desc.m_Implementation = "UTF";
+    desc.m_Access = GENERIC_READ | GENERIC_WRITE;
+    desc.m_Creation = CREATE_ALWAYS;
+    const int handle = FileSystemOpenByDesc(fileSystem, &desc);
+    if (handle == -1)
         return false;
-    unsigned long BytesWritten = 0;
-    const int WriteOk = FileSystemWrite(FileSystem, (unsigned long)Handle, Buffer,
-                                        Size, &BytesWritten);
-    FileSystemClose(FileSystem, (unsigned long)Handle);
-    return WriteOk != 0 && BytesWritten == Size;
+    unsigned long bytesWritten = 0;
+    const int writeOk = FileSystemWrite(fileSystem, (unsigned long)handle, buffer,
+                                        size, &bytesWritten);
+    FileSystemClose(fileSystem, (unsigned long)handle);
+    return writeOk != 0 && bytesWritten == size;
 }
 
-struct FTexBlock
+struct TexBlock
 {
-    const char* Name;           // +0
-    int TextureId;              // +4
-    unsigned long Handle;       // +8  TexLib +0x70 writes 5 dwords from here
-    float Uv0;                  // +C
-    float Uv1;                  // +10
-    float Uv2;                  // +14
-    float Uv3;                  // +18
-    unsigned long Flags;        // +1C
-    unsigned long AddressU;     // +20
-    unsigned long AddressV;     // +24
-    unsigned char bSkipResolve; // +28
+    const char* name;           // +0
+    int textureID;              // +4
+    unsigned long handle;       // +8  m_TexLib +0x70 writes 5 dwords from here
+    float uv0;                  // +C
+    float uv1;                  // +10
+    float uv2;                  // +14
+    float uv3;                  // +18
+    unsigned long flags;        // +1C
+    unsigned long addressU;     // +20
+    unsigned long addressV;     // +24
+    unsigned char skipResolve; // +28
     unsigned char Pad29[3];
 
     // Run for every element by the vector delete of a material's block array.
-    ~FTexBlock()
+    ~TexBlock()
     {
-        delete[] Name;
-        Name = nullptr;
+        delete[] name;
+        name = nullptr;
     }
 };
 
-static_assert(sizeof(FTexBlock) == 0x2C, "FTexBlock stride 0x2C");
+static_assert(sizeof(TexBlock) == 0x2C, "FTexBlock stride 0x2C");
 
 // Serialized frame first word selects a canonical child, never a GPU handle.
-struct FTextureFrame
+struct TextureFrame
 {
-    unsigned long ChildIndex;
-    float Uv[4];
+    unsigned long childIndex;
+    float uv[4];
 };
-static_assert(sizeof(FTextureFrame) == 0x14, "Texture frame file payload");
+static_assert(sizeof(TextureFrame) == 0x14, "Texture frame file payload");
 
 // Canonical name record: own GPU handle, frame descriptors and child pointers.
-// Playback state is independently owned by FTexturePlayback in TextureLibrary.h.
-struct FTextureEntry
+// Playback state is independently owned by TexturePlayback in g_TextureLibrary.h.
+struct TextureEntry
 {
-    int RefCount;
-    unsigned long GpuHandle; // retail canonical record+8
-    unsigned long Crc;
-    bool bHasName; // Distinguish retail null name from an allocated empty string.
-    std::string FullName;
-    char Name[128]; // Compatibility name mirror, identity uses FullName.
-    std::vector<FTextureFrame> Frames;
-    std::vector<FTextureEntry*> Children;
-    float TileRate;
+    int m_RefCount;
+    unsigned long m_GPUHandle; // retail canonical record+8
+    unsigned long m_CRC;
+    bool m_HasName; // Distinguish retail null name from an allocated empty string.
+    std::string m_FullName;
+    char m_Name[128]; // Compatibility name mirror, identity uses m_FullName.
+    std::vector<TextureFrame> m_Frames;
+    std::vector<TextureEntry*> m_Children;
+    float m_TileRate;
 
-    FTextureEntry() : RefCount(0), GpuHandle(0), Crc(0), bHasName(false), TileRate(0.0f)
+    TextureEntry() : m_RefCount(0), m_GPUHandle(0), m_CRC(0), m_HasName(false), m_TileRate(0.0f)
     {
-        Name[0] = '\0';
+        m_Name[0] = '\0';
     }
 
     // 06ec0ca4: release the owned name, then child storage, then frames.
-    ~FTextureEntry()
+    ~TextureEntry()
     {
-        std::string().swap(FullName);
-        std::vector<FTextureEntry*>().swap(Children);
-        std::vector<FTextureFrame>().swap(Frames);
+        std::string().swap(m_FullName);
+        std::vector<TextureEntry*>().swap(m_Children);
+        std::vector<TextureFrame>().swap(m_Frames);
     }
 
     const char* GetName() const
     {
-        return bHasName ? FullName.c_str() : nullptr;
+        return m_HasName ? m_FullName.c_str() : nullptr;
     }
 
-    void SetName(const char* NewName)
+    void SetName(const char* newName)
     {
-        bHasName = NewName != nullptr;
-        if (NewName == nullptr)
+        m_HasName = newName != nullptr;
+        if (newName == nullptr)
         {
-            FullName.clear();
-            Name[0] = '\0';
+            m_FullName.clear();
+            m_Name[0] = '\0';
             return;
         }
-        FullName.assign(NewName);
-        std::strncpy(Name, NewName, sizeof(Name) - 1);
-        Name[sizeof(Name) - 1] = '\0';
+        m_FullName.assign(newName);
+        std::strncpy(m_Name, newName, sizeof(m_Name) - 1);
+        m_Name[sizeof(m_Name) - 1] = '\0';
     }
 };
 
-struct FMaterialMapRule
+struct MaterialMapRule
 {
-    int Key = kMapRuleType;
-    bool bNamePattern = false;
-    std::unique_ptr<FMaterialRegex> Expression;
-    std::string Pattern;
-    std::string Type;
+    int key = MAP_RULE_TYPE;
+    bool namePattern = false;
+    std::unique_ptr<MaterialRegex> expression;
+    std::string pattern;
+    std::string type;
 
-    FMaterialMapRule() = default;
+    MaterialMapRule() = default;
     // 06ecde20 / 06ece1c0: release program, pattern, then replacement type.
-    ~FMaterialMapRule()
+    ~MaterialMapRule()
     {
-        Expression.reset();
-        std::string().swap(Pattern);
-        std::string().swap(Type);
+        expression.reset();
+        std::string().swap(pattern);
+        std::string().swap(type);
     }
     // 06ecd320: move owning fields, retain the source key.
-    FMaterialMapRule(FMaterialMapRule&& Other) noexcept
-        : Key(Other.Key), bNamePattern(Other.bNamePattern),
-          Expression(std::move(Other.Expression)), Pattern(std::move(Other.Pattern)),
-          Type(std::move(Other.Type))
+    MaterialMapRule(MaterialMapRule&& other) noexcept
+        : key(other.key), namePattern(other.namePattern),
+          expression(std::move(other.expression)), pattern(std::move(other.pattern)),
+          type(std::move(other.type))
     {
-        Other.Pattern.clear();
-        Other.Type.clear();
+        other.pattern.clear();
+        other.type.clear();
     }
 
-    FMaterialMapRule& operator=(FMaterialMapRule&& Other) noexcept
+    MaterialMapRule& operator=(MaterialMapRule&& other) noexcept
     {
-        Key = Other.Key;
-        bNamePattern = Other.bNamePattern;
-        Expression = std::move(Other.Expression);
-        Pattern = std::move(Other.Pattern);
-        Type = std::move(Other.Type);
-        Other.Pattern.clear();
-        Other.Type.clear();
+        key = other.key;
+        namePattern = other.namePattern;
+        expression = std::move(other.expression);
+        pattern = std::move(other.pattern);
+        type = std::move(other.type);
+        other.pattern.clear();
+        other.type.clear();
         return *this;
     }
 };
 
-struct FMaterialGroup
+struct MaterialGroup
 {
-    unsigned long Id;
+    unsigned long id;
     // Retail duplicates group names into heap storage; keep native ownership
     // dynamic so SetGroupName does not truncate valid long names.
-    std::string Name;
-    bool bHasName = false;
-    std::vector<unsigned long> Members;
+    std::string name;
+    bool hasName = false;
+    std::vector<unsigned long> members;
 };
 
-struct FCrcSlot : FMaterialLibraryRecord
+struct CRCSlot : MaterialLibraryRecord
 {
-    unsigned long Crc;
+    unsigned long crc;
 };
 
-struct FBatchRule
+struct BatchRule
 {
-    unsigned long Kind = 0;
-    std::string Pattern;
+    unsigned long kind = 0;
+    std::string pattern;
     // Destruction is compiled program before original pattern, as in 8f20/9080.
-    std::unique_ptr<FMaterialRegex> Expression;
+    std::unique_ptr<MaterialRegex> expression;
 
-    FBatchRule() = default;
-    FBatchRule(FBatchRule&& Other) noexcept = default;
-    FBatchRule& operator=(FBatchRule&& Other) noexcept
+    BatchRule() = default;
+    BatchRule(BatchRule&& other) noexcept = default;
+    BatchRule& operator=(BatchRule&& other) noexcept
     {
         // vector erase moves over the removed element: discard its program first.
-        Expression = std::move(Other.Expression);
-        Pattern = std::move(Other.Pattern);
-        Kind = Other.Kind;
+        expression = std::move(other.expression);
+        pattern = std::move(other.pattern);
+        kind = other.kind;
         return *this;
     }
 };
 
-class FMaterial;
-class FMaterialLibrary;
-class FMaterialBatcher;
-class FTextureLibrary;
-class FMaterialAnimation;
+class CMaterial;
+class CMaterialLibrary;
+class CMaterialBatcher;
+class CTextureLibrary;
+class CMaterialAnimation;
 
 void RegisterShadingComponents();
 
-// Shared by Material.cpp and BatchedMaterial.cpp.
-static I3DMathEngine* AcquireMathEngine()
+// Shared by Material.cpp and g_BatchedMaterial.cpp.
+static CI3DMathEngine* AcquireMathEngine()
 {
     // FUN_06ed0b10 creates on every call; each caller owns its lazy global.
-    FMathDesc Desc;
-    Desc.Size = sizeof(Desc);
-    Desc.InterfaceName = "3DMathEngine";
-    Desc.Implementation = nullptr;
-    void* Created;
-    ICOManager* Manager = DACOM_Acquire();
-    Manager->CreateInstance(reinterpret_cast<AGGDESC*>(&Desc), &Created);
-    return static_cast<I3DMathEngine*>(Created);
+    MathDesc desc;
+    desc.size = sizeof(desc);
+    desc.interfaceName = "3DMathEngine";
+    desc.implementation = nullptr;
+    void* created;
+    ICOManager* manager = DACOM_Acquire();
+    manager->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), &created);
+    return static_cast<CI3DMathEngine*>(created);
 }

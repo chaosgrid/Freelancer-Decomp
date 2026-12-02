@@ -17,22 +17,22 @@
 #include <cstring>
 #include <type_traits>
 
-template <class To, class From>
-inline To BitCast(From const& value)
+template <class ToType, class FromType>
+inline ToType BitCast(FromType const& value)
 {
-    static_assert(sizeof(To) == sizeof(From), "BitCast: both types must have the same size");
-    static_assert(std::is_trivially_copyable<To>::value, "BitCast: To must be trivially copyable");
-    static_assert(std::is_trivially_copyable<From>::value, "BitCast: From must be trivially copyable");
-    To result;
+    static_assert(sizeof(ToType) == sizeof(FromType), "BitCast: both types must have the same size");
+    static_assert(std::is_trivially_copyable<ToType>::value, "BitCast: To must be trivially copyable");
+    static_assert(std::is_trivially_copyable<FromType>::value, "BitCast: From must be trivially copyable");
+    ToType result;
     std::memcpy(&result, &value, sizeof(result));
     return result;
 }
 
-template <class To, class From>
-inline void BitCopy(To& to, From const& from)
+template <class ToType, class FromType>
+inline void BitCopy(ToType& to, FromType const& from)
 {
-    static_assert(sizeof(To) == sizeof(From), "BitCopy: both types must have the same size");
-    static_assert(std::is_trivially_copyable<To>::value, "BitCopy: To must be trivially copyable");
-    static_assert(std::is_trivially_copyable<From>::value, "BitCopy: From must be trivially copyable");
+    static_assert(sizeof(ToType) == sizeof(FromType), "BitCopy: both types must have the same size");
+    static_assert(std::is_trivially_copyable<ToType>::value, "BitCopy: To must be trivially copyable");
+    static_assert(std::is_trivially_copyable<FromType>::value, "BitCopy: From must be trivially copyable");
     std::memcpy(&to, &from, sizeof(to));
 }

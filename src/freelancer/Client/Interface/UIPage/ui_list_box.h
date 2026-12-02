@@ -15,29 +15,29 @@
 
 #include "Interface/list_box.h"
 
-class UiListBox : public ListBox
+class CUIListBox : public CUIListBoxBase
 {
 public:
-    UiListBox();
-    ~UiListBox() override;
+    CUIListBox();
+    ~CUIListBox() override;
 
     // slot 8 (+0x20) -- LAB_0059a530.
-    void SetTransform(Transform const* NewXform) override;
+    void SetTransform(Transform const* newXform) override;
     // slot 9 (+0x24) -- FUN_0059a490.
-    bool Create(Win3D* NewParent, void* Payload) override;
+    bool Create(CWin3D* newParent, void* payload) override;
     // slot 13 (+0x34) -- 0x0059a6a0.
     void Draw() override;
 
-    float GetWidth() const { return Width; }
-    float GetHeight() const { return Height; }
+    float GetWidth() const { return m_Width; }
+    float GetHeight() const { return m_Height; }
 
-    float LocalWidth;                       // +0x8b0 -- unprojected width (slot 9 payload)
-    float LocalHeight;                      // +0x8b4 -- unprojected height (slot 9 payload)
+    float m_LocalWidth;                       // +0x8b0 -- unprojected width (slot 9 payload)
+    float m_LocalHeight;                      // +0x8b4 -- unprojected height (slot 9 payload)
 
 private:
-    UiListBox(UiListBox const&) = delete;
-    UiListBox& operator=(UiListBox const&) = delete;
+    CUIListBox(CUIListBox const&) = delete;
+    CUIListBox& operator=(CUIListBox const&) = delete;
 };
 
-static_assert(sizeof(UiListBox) == 0x8b8, "FUN_0059c810 allocates 0x8b8");
-static_assert(offsetof(UiListBox, LocalWidth) == 0x8b0, "UIListBox +0x8b0");
+static_assert(sizeof(CUIListBox) == 0x8b8, "FUN_0059c810 allocates 0x8b8");
+static_assert(offsetof(CUIListBox, m_LocalWidth) == 0x8b0, "UIListBox +0x8b0");

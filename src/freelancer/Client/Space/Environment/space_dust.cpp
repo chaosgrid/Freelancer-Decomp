@@ -23,240 +23,240 @@
 
 namespace
 {
-    char const kSpaceDustCppPath[] = "E:\\FL\\Scratch\\Source\\Client\\Space\\SpaceDust.cpp";
+    char const g_SpaceDustCppPath[] = "E:\\FL\\Scratch\\Source\\Client\\Space\\SpaceDust.cpp";
 
     // Retail constants.
-    float const kDustDetailThreshold = 0.75f;           // DAT_005c8930
-    float const kDustIntensityPerParticle = 0.002f;     // DAT_005d3e94
-    float const kOneF = 1.0f;                           // DAT_005c75dc
-    double const kFadeCutoff = 1e-5;                    // DAT_005c75f0
-    double const kOneD = 1.0;                           // DAT_005c89b8
-    double const kSystemDustIntensityScale = 0.002;     // DAT_005e08f8
-    int const kDefaultZoneDustParticles = 0x32;
-    unsigned const kPropDustZoneMask = Universe::kZonePropSpacedust;
+    float const DUST_DETAIL_THRESHOLD = 0.75f;           // DAT_005c8930
+    float const DUST_INTENSITY_PER_PARTICLE = 0.002f;     // DAT_005d3e94
+    float const ONE_F = 1.0f;                           // DAT_005c75dc
+    double const FADE_CUTOFF = 1e-5;                    // DAT_005c75f0
+    double const ONE_D = 1.0;                           // DAT_005c89b8
+    double const SYSTEM_DUST_INTENSITY_SCALE = 0.002;     // DAT_005e08f8
+    int const DEFAULT_ZONE_DUST_PARTICLES = 0x32;
+    unsigned const PROP_DUST_ZONE_MASK = Universe::ZONE_PROP_SPACEDUST;
 
     // DAT_00614084 (.data, read only by FUN_0054beb0): the dust frame sits this far along the
     // camera's Z axis.
-    int const kSpaceDustOffsetZ = -60;
+    int const SPACE_DUST_OFFSET_Z = -60;
 
     CacheString MakeClearedCacheString()
     {
-        CacheString Result;
-        Result.clear();
-        return Result;
+        CacheString result;
+        result.Clear();
+        return result;
     }
 
     // LAB_0054bda0 / LAB_0054bdb0 -- static init: CacheString::clear on each name.
-    CacheString G_SystemDust = MakeClearedCacheString(); // DAT_00679794
-    CacheString G_ZoneDust = MakeClearedCacheString();   // DAT_00679790
+    CacheString g_SystemDust = MakeClearedCacheString(); // DAT_00679794
+    CacheString g_ZoneDust = MakeClearedCacheString();   // DAT_00679790
 
-    I3DMathEngine* G_SpaceDustMath = nullptr; // DAT_006797a4 -- FUN_0054c320's lazy engine
+    CI3DMathEngine* g_SpaceDustMath = nullptr; // DAT_006797a4 -- FUN_0054c320's lazy engine
 
-    int G_SystemDustAtFullDetail = 0;         // DAT_006797a8 (0x50 after [Dust])
-    int G_SystemDustAtZeroDetail = 0;         // DAT_006797ac (0x1e after [Dust])
-    int G_ZoneDustParticles = 0;              // DAT_006797b0
-    int G_FadingDustParticles = 0;            // DAT_006797b4
-    FParticleEffect* G_SystemDustEffect = nullptr; // DAT_006797b8
-    FParticleEffect* G_ZoneDustEffect = nullptr;   // DAT_006797bc
-    FParticleEffect* G_FadingDustEffect = nullptr; // DAT_006797c0 -- previous zone's, fading
+    int g_SystemDustAtFullDetail = 0;         // DAT_006797a8 (0x50 after [Dust])
+    int g_SystemDustAtZeroDetail = 0;         // DAT_006797ac (0x1e after [Dust])
+    int g_ZoneDustParticles = 0;              // DAT_006797b0
+    int g_FadingDustParticles = 0;            // DAT_006797b4
+    CParticleEffect* g_SystemDustEffect = nullptr; // DAT_006797b8
+    CParticleEffect* g_ZoneDustEffect = nullptr;   // DAT_006797bc
+    CParticleEffect* g_FadingDustEffect = nullptr; // DAT_006797c0 -- previous zone's, fading
 
     // ParticleEffect vtable slots called here (PTR_FUN_005d9ad4): +0x00 Start, +0x04 the
     // death arm (LAB_004f84d0), +0x0c SetIntensity (LAB_004f8c20). Retail calls them
     // virtually; so does the port.
 
     // FUN_0054bdc0
-    void ReleaseDustEffect(FParticleEffect** Slot)
+    void ReleaseDustEffect(CParticleEffect** slot)
     {
-        if (*Slot != nullptr)
+        if (*slot != nullptr)
         {
-            (*Slot)->Kill();
-            (*Slot)->Release(); // FUN_004f7a90
-            *Slot = nullptr;
+            (*slot)->Kill();
+            (*slot)->Release(); // FUN_004f7a90
+            *slot = nullptr;
         }
     }
 
     // FUN_0054c320 (thiscall on the camera transform): Out = CamXform * Offset through the
     // file's own lazily acquired 3DMathEngine.
-    void ComposeDustXform(Transform const* CamXform, Transform* Out, Transform const* Offset)
+    void ComposeDustXform(Transform const* camXform, Transform* out, Transform const* offset)
     {
-        if (G_SpaceDustMath == nullptr)
-            G_SpaceDustMath = Acquire3DMathEngine();
-        Transform Local;
-        G_SpaceDustMath->MulTransform(Local, *CamXform, *Offset);
-        *Out = Local;
+        if (g_SpaceDustMath == nullptr)
+            g_SpaceDustMath = Acquire3DMathEngine();
+        Transform local;
+        g_SpaceDustMath->MulTransform(local, *camXform, *offset);
+        *out = local;
     }
 
     // Inlined twice in FUN_0054beb0: allocate, then start it on the archetype named Name, or
     // FDUMP.
-    void CreateDustEffect(FParticleEffect** Slot, char const* Name)
+    void CreateDustEffect(CParticleEffect** slot, char const* name)
     {
-        *Slot = ParticleEffectCreate();
-        unsigned const NicknameId = CreateID(Name);
-        FEffectArch* const Arch = FindEffectArch(&NicknameId);
-        if (Arch != nullptr)
+        *slot = ParticleEffectCreate();
+        unsigned const nicknameID = CreateID(name);
+        EffectArch* const arch = FindEffectArch(&nicknameID);
+        if (arch != nullptr)
         {
-            (*Slot)->Start(Arch);
+            (*slot)->Start(arch);
         }
         else
         {
-            FDUMP(kFdumpError,
+            g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: no archetype found for effect named \"%s\" in space dust",
-                  kSpaceDustCppPath, 0x49, Name);
+                  g_SpaceDustCppPath, 0x49, name);
         }
     }
 
     // Inlined three times in FUN_0054beb0: place the effect on the dust frame, set its
     // intensity, mark it (+0x08 |= 1) and link it (FUN_004f7af0).
-    void PlaceDustEffect(FParticleEffect* Effect, Transform const& DustXform, float Intensity)
+    void PlaceDustEffect(CParticleEffect* effect, Transform const& dustXform, float intensity)
     {
-        Effect->LocalXform = DustXform;
-        Effect->SetIntensity(Intensity);
-        Effect->EffectFlags = (unsigned char)(Effect->EffectFlags | 1);
-        Effect->LinkToTypeList();
+        effect->m_LocalXform = dustXform;
+        effect->SetIntensity(intensity);
+        effect->m_EffectFlags = (unsigned char)(effect->m_EffectFlags | 1);
+        effect->LinkToTypeList();
     }
 }
 
-void SpaceDustSetSystemDust(CacheString const* Dust)
+void SpaceDustSetSystemDust(CacheString const* dust)
 {
     // FUN_0054bde0
-    G_SystemDust.Value = Dust->Value;
-    G_SystemDustAtFullDetail = 0x50;
-    G_SystemDustAtZeroDetail = 0x1e;
-    G_ZoneDust.clear();
-    G_ZoneDustParticles = 0;
-    G_FadingDustParticles = 0;
+    g_SystemDust.m_Value = dust->m_Value;
+    g_SystemDustAtFullDetail = 0x50;
+    g_SystemDustAtZeroDetail = 0x1e;
+    g_ZoneDust.Clear();
+    g_ZoneDustParticles = 0;
+    g_FadingDustParticles = 0;
 }
 
 void SpaceDustShutdown()
 {
     // FUN_0054be20 -- the same release sequence as FUN_0054bdc0, inlined.
-    ReleaseDustEffect(&G_FadingDustEffect);
-    ReleaseDustEffect(&G_ZoneDustEffect);
-    G_ZoneDust.clear();
-    G_ZoneDustParticles = 0;
-    G_FadingDustParticles = 0;
-    ReleaseDustEffect(&G_SystemDustEffect);
-    G_SystemDust.clear();
-    G_SystemDustAtFullDetail = 0;
+    ReleaseDustEffect(&g_FadingDustEffect);
+    ReleaseDustEffect(&g_ZoneDustEffect);
+    g_ZoneDust.Clear();
+    g_ZoneDustParticles = 0;
+    g_FadingDustParticles = 0;
+    ReleaseDustEffect(&g_SystemDustEffect);
+    g_SystemDust.Clear();
+    g_SystemDustAtFullDetail = 0;
 }
 
-void SpaceDustUpdate(Universe::ISystem const* System, ICamera* Camera)
+void SpaceDustUpdate(Universe::ISystem const* system, ICamera* camera)
 {
     // FUN_0054beb0
 
     // Background option off -- drop every dust effect (no early return).
-    if (GetGameOption(kGameOptBackgroundGroup) == 0 &&
-        (G_SystemDustEffect != nullptr || G_ZoneDustEffect != nullptr ||
-         G_FadingDustEffect != nullptr))
+    if (GetGameOption(GAME_OPT_BACKGROUND_GROUP) == 0 &&
+        (g_SystemDustEffect != nullptr || g_ZoneDustEffect != nullptr ||
+         g_FadingDustEffect != nullptr))
     {
-        ReleaseDustEffect(&G_FadingDustEffect);
-        ReleaseDustEffect(&G_ZoneDustEffect);
-        G_ZoneDust.clear();
-        G_ZoneDustParticles = 0;
-        G_FadingDustParticles = 0;
-        ReleaseDustEffect(&G_SystemDustEffect);
+        ReleaseDustEffect(&g_FadingDustEffect);
+        ReleaseDustEffect(&g_ZoneDustEffect);
+        g_ZoneDust.Clear();
+        g_ZoneDustParticles = 0;
+        g_FadingDustParticles = 0;
+        ReleaseDustEffect(&g_SystemDustEffect);
     }
 
-    Transform Offset;
-    Win3DIdentityRotation3x3(&Offset.Rotation); // FUN_004215b0
-    Offset.Translation = {0.0f, 0.0f, (float)kSpaceDustOffsetZ};
-    Transform const* const CamXform =
-        reinterpret_cast<Transform const*>(Camera->GetOrientation());
-    Transform DustXform;
-    ComposeDustXform(CamXform, &DustXform, &Offset);
-    Vector const& DustPos = DustXform.Translation;
+    Transform offset;
+    Win3DIdentityRotation3X3(&offset.rotation); // FUN_004215b0
+    offset.translation = {0.0f, 0.0f, (float)SPACE_DUST_OFFSET_Z};
+    Transform const* const camXform =
+        reinterpret_cast<Transform const*>(camera->GetOrientation());
+    Transform dustXform;
+    ComposeDustXform(camXform, &dustXform, &offset);
+    Vector const& dustPos = dustXform.translation;
 
     // The zone dust runs only when detail > 0.75 (not when unordered).
-    if (GetPerfSpaceDustDetail() > kDustDetailThreshold) // DAT_00614080
+    if (GetPerfSpaceDustDetail() > DUST_DETAIL_THRESHOLD) // DAT_00614080
     {
-        CacheString Name;
-        Name.clear();
-        Name.clear();
-        int Particles = 0;
-        float Blend = 1.0f;
-        if (System != nullptr)
+        CacheString name;
+        name.Clear();
+        name.Clear();
+        int particles = 0;
+        float blend = 1.0f;
+        if (system != nullptr)
         {
-            Universe::IZone const* const Zone = System->GetSmallestZoneWithPropertiesAt(&DustPos, kPropDustZoneMask);
-            if (Zone != nullptr)
+            Universe::IZone const* const zone = system->GetSmallestZoneWithPropertiesAt(&dustPos, PROP_DUST_ZONE_MASK);
+            if (zone != nullptr)
             {
-                if (!Zone->GetSpacedust(Name.Value, Particles))
+                if (!zone->GetSpacedust(name.m_Value, particles))
                 {
-                    FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %s", kSpaceDustCppPath, 0xa8,
+                    g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_SpaceDustCppPath, 0xa8,
                           "zone flagged as PROP_DUST_ZONE but has no dust");
                 }
-                if (Particles == 0)
-                    Particles = kDefaultZoneDustParticles;
-                Blend = Zone->GetImmersion(DustPos);
+                if (particles == 0)
+                    particles = DEFAULT_ZONE_DUST_PARTICLES;
+                blend = zone->GetImmersion(dustPos);
             }
         }
 
         // A different zone dust name (pointer compare, as retail) moves the current zone effect
         // to the fading slot and starts the new one.
-        if (Name.Value != G_ZoneDust.Value)
+        if (name.m_Value != g_ZoneDust.m_Value)
         {
-            G_ZoneDust.Value = Name.Value;
-            if (G_FadingDustEffect != nullptr)
+            g_ZoneDust.m_Value = name.m_Value;
+            if (g_FadingDustEffect != nullptr)
             {
-                G_FadingDustEffect->Kill();
-                G_FadingDustEffect->Release();
+                g_FadingDustEffect->Kill();
+                g_FadingDustEffect->Release();
             }
-            G_FadingDustEffect = G_ZoneDustEffect;
-            G_FadingDustParticles = G_ZoneDustParticles;
-            G_ZoneDustEffect = nullptr;
-            if (Name.Value[0] != '\0')
-                CreateDustEffect(&G_ZoneDustEffect, Name.Value);
+            g_FadingDustEffect = g_ZoneDustEffect;
+            g_FadingDustParticles = g_ZoneDustParticles;
+            g_ZoneDustEffect = nullptr;
+            if (name.m_Value[0] != '\0')
+                CreateDustEffect(&g_ZoneDustEffect, name.m_Value);
         }
 
         // The fading effect dies once its level reaches 1e-5.
-        G_ZoneDustParticles = Particles;
-        if (G_FadingDustEffect != nullptr)
+        g_ZoneDustParticles = particles;
+        if (g_FadingDustEffect != nullptr)
         {
-            double const Fade =
-                ((double)G_FadingDustParticles *
-                 (double)kDustIntensityPerParticle) *
-                ((double)kOneF - (double)Blend);
+            double const fade =
+                ((double)g_FadingDustParticles *
+                 (double)DUST_INTENSITY_PER_PARTICLE) *
+                ((double)ONE_F - (double)blend);
             // It stays when Fade > 1e-5 or unordered.
-            if (!(Fade <= kFadeCutoff))
+            if (!(fade <= FADE_CUTOFF))
             {
-                PlaceDustEffect(G_FadingDustEffect, DustXform, (float)Fade);
+                PlaceDustEffect(g_FadingDustEffect, dustXform, (float)fade);
             }
             else
             {
-                G_FadingDustEffect->Kill();
-                G_FadingDustEffect->Release();
-                G_FadingDustEffect = nullptr;
+                g_FadingDustEffect->Kill();
+                g_FadingDustEffect->Release();
+                g_FadingDustEffect = nullptr;
             }
         }
 
-        if (G_ZoneDustEffect != nullptr)
+        if (g_ZoneDustEffect != nullptr)
         {
-            float const Level = (float)(
-                ((double)G_ZoneDustParticles *
-                 (double)kDustIntensityPerParticle) *
-                (double)Blend);
-            PlaceDustEffect(G_ZoneDustEffect, DustXform, Level);
+            float const level = (float)(
+                ((double)g_ZoneDustParticles *
+                 (double)DUST_INTENSITY_PER_PARTICLE) *
+                (double)blend);
+            PlaceDustEffect(g_ZoneDustEffect, dustXform, level);
         }
     }
     else
     {
-        ReleaseDustEffect(&G_FadingDustEffect);
-        ReleaseDustEffect(&G_ZoneDustEffect);
-        G_ZoneDust.clear();
-        G_ZoneDustParticles = 0;
-        G_FadingDustParticles = 0;
+        ReleaseDustEffect(&g_FadingDustEffect);
+        ReleaseDustEffect(&g_ZoneDustEffect);
+        g_ZoneDust.Clear();
+        g_ZoneDustParticles = 0;
+        g_FadingDustParticles = 0;
     }
 
     // The system's own dust.
-    if (G_SystemDustEffect != nullptr)
+    if (g_SystemDustEffect != nullptr)
     {
-        double const Detail = (double)GetPerfSpaceDustDetail(); // DAT_00614080
-        float const Level = (float)(
-            ((kOneD - Detail) * (double)G_SystemDustAtZeroDetail +
-             (double)G_SystemDustAtFullDetail * Detail) *
-            kSystemDustIntensityScale);
-        PlaceDustEffect(G_SystemDustEffect, DustXform, Level);
+        double const detail = (double)GetPerfSpaceDustDetail(); // DAT_00614080
+        float const level = (float)(
+            ((ONE_D - detail) * (double)g_SystemDustAtZeroDetail +
+             (double)g_SystemDustAtFullDetail * detail) *
+            SYSTEM_DUST_INTENSITY_SCALE);
+        PlaceDustEffect(g_SystemDustEffect, dustXform, level);
         return;
     }
-    if (G_SystemDust.Value[0] != '\0')
-        CreateDustEffect(&G_SystemDustEffect, G_SystemDust.Value);
+    if (g_SystemDust.m_Value[0] != '\0')
+        CreateDustEffect(&g_SystemDustEffect, g_SystemDust.m_Value);
 }

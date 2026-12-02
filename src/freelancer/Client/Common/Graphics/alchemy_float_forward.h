@@ -8,6 +8,6 @@
 #include "alchemy.h"
 
 // Private client forwarding boundary; the value stays in its original float object.
-void ForwardAlchemyEffectFloat(IFxEffect* Effect,
-                              GENRESULT (DACOM_API IFxEffect::*Method)(float),
-                              const float& Value);
+void ForwardAlchemyEffectFloat(IFxEffect* effect,
+                              Genresult (DACOM_API IFxEffect::*method)(float),
+                              const float& value);

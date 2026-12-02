@@ -29,88 +29,88 @@ IClient::IClient() {}
 IClient::IClient(const IClient& other) {}
 IClient& IClient::operator=(const IClient& other) { return *this; }
 
-void CClientImpl::SendCommonFireWeapon(unsigned int clientID, const XFireWeaponInfo& info) {
+void CClientImpl::SendCommonFireWeapon(unsigned int clientID, const FireWeaponInfo& info) {
     CDAPacket* packet = nullptr;
     if (m_PacketFactory->Allocate(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_FIREWEAPON), &packet) != 0)
         return;
 
     CFireWeaponPacket* typedPacket = static_cast<CFireWeaponPacket*>(packet);
-    typedPacket->m_ObjectID = info.ObjectId;
-    typedPacket->m_TargetPos = info.TargetPos;
-    typedPacket->m_Hardpoints = info.Hardpoints;
+    typedPacket->m_ObjectID = info.objectID;
+    typedPacket->m_TargetPos = info.targetPos;
+    typedPacket->m_Hardpoints = info.hardpoints;
     PushToClient(clientID, packet->AsRaw());
 }
 
-void CClientImpl::SendCommonActivateEquip(unsigned int clientID, const XActivateEquip& info) {
+void CClientImpl::SendCommonActivateEquip(unsigned int clientID, const ActivateEquipInfo& info) {
     CDAPacket* packet = nullptr;
     if (m_PacketFactory->Allocate(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_ACTIVATEEQUIP), &packet) != 0)
         return;
 
     CActivateEquipPacket* typedPacket = static_cast<CActivateEquipPacket*>(packet);
-    typedPacket->m_ObjectID = info.ObjectId;
-    typedPacket->m_EquipID = info.EquipId;
-    typedPacket->m_Active = info.bActivate;
+    typedPacket->m_ObjectID = info.objectID;
+    typedPacket->m_EquipID = info.equipID;
+    typedPacket->m_Active = info.activate;
     PushToClient(clientID, packet->AsRaw());
 }
 
-void CClientImpl::SendCommonActivateCruise(unsigned int clientID, const XActivateCruise& info) {
+void CClientImpl::SendCommonActivateCruise(unsigned int clientID, const ActivateCruiseInfo& info) {
     CDAPacket* packet = nullptr;
     if (m_PacketFactory->Allocate(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_ACTIVATECRUISE), &packet) != 0)
         return;
 
     CActivateCruisePacket* typedPacket = static_cast<CActivateCruisePacket*>(packet);
-    typedPacket->m_ObjectID = info.ObjectId;
-    typedPacket->m_Active = info.bActivate;
-    typedPacket->m_DisruptCruise = info.bDisruptCruise;
+    typedPacket->m_ObjectID = info.objectID;
+    typedPacket->m_Active = info.activate;
+    typedPacket->m_DisruptCruise = info.disruptCruise;
     PushToClient(clientID, packet->AsRaw());
 }
 
-void CClientImpl::SendCommonActivateThrusters(unsigned int clientID, const XActivateThrusters& info) {
+void CClientImpl::SendCommonActivateThrusters(unsigned int clientID, const ActivateThrustersInfo& info) {
     CDAPacket* packet = nullptr;
     if (m_PacketFactory->Allocate(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_ACTIVATETHRUSTERS), &packet) != 0)
         return;
 
     CActivateThrustersPacket* typedPacket = static_cast<CActivateThrustersPacket*>(packet);
-    typedPacket->m_ObjectID = info.ObjectId;
-    typedPacket->m_Active = info.bActivate;
+    typedPacket->m_ObjectID = info.objectID;
+    typedPacket->m_Active = info.activate;
     PushToClient(clientID, packet->AsRaw());
 }
 
-void CClientImpl::SendCommonSetTarget(unsigned int clientID, const XSetTarget& info) {
+void CClientImpl::SendCommonSetTarget(unsigned int clientID, const SetTargetInfo& info) {
     CDAPacket* packet = nullptr;
     if (m_PacketFactory->Allocate(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_SETTARGET), &packet) != 0)
         return;
 
     CSetTargetPacket* typedPacket = static_cast<CSetTargetPacket*>(packet);
-    typedPacket->m_ObjectID = info.ObjectId;
-    typedPacket->m_TargetID = info.TargetObjectId;
-    typedPacket->m_SubObjID = info.SubObjId;
-    typedPacket->m_TargetSubObjID = info.TargetSubObjId;
+    typedPacket->m_ObjectID = info.objectID;
+    typedPacket->m_TargetID = info.targetObjectID;
+    typedPacket->m_SubObjID = info.subObjID;
+    typedPacket->m_TargetSubObjID = info.targetSubObjID;
     PushToClient(clientID, packet->AsRaw());
 }
 
-void CClientImpl::SendCommonTractorObjects(unsigned int clientID, const XTractorObjects& info) {
+void CClientImpl::SendCommonTractorObjects(unsigned int clientID, const TractorObjectsInfo& info) {
     CDAPacket* packet = nullptr;
     if (m_PacketFactory->Allocate(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_TRACTOROBJECTS), &packet) != 0)
         return;
 
     CTractorObjectsPacket* typedPacket = static_cast<CTractorObjectsPacket*>(packet);
-    typedPacket->m_ObjectID = info.ObjectId;
-    typedPacket->m_TractorEquipID = info.TractorEquipId;
-    typedPacket->m_TargetIDs = info.TargetIds;
+    typedPacket->m_ObjectID = info.objectID;
+    typedPacket->m_TractorEquipID = info.tractorEquipID;
+    typedPacket->m_TargetIDs = info.targetIDs;
     PushToClient(clientID, packet->AsRaw());
 }
 
-void CClientImpl::SendCommonGoTradeLane(unsigned int clientID, const XGoTradelane& info) {
+void CClientImpl::SendCommonGoTradeLane(unsigned int clientID, const GoTradelaneInfo& info) {
     CDAPacket* packet = nullptr;
     if (m_PacketFactory->Allocate(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_GOTRADELANE), &packet) != 0)
         return;
 
     CGoTradeLanePacket* typedPacket = static_cast<CGoTradeLanePacket*>(packet);
-    typedPacket->m_ObjectID = info.ObjectId;
-    typedPacket->m_TradelaneRing1 = info.TradelaneRing1;
-    typedPacket->m_TradelaneRing2 = info.TradelaneRing2;
-    typedPacket->m_MidLane = info.bMidLane;
+    typedPacket->m_ObjectID = info.objectID;
+    typedPacket->m_TradelaneRing1 = info.tradelaneRing1;
+    typedPacket->m_TradelaneRing2 = info.tradelaneRing2;
+    typedPacket->m_MidLane = info.midLane;
     PushToClient(clientID, packet->AsRaw());
 }
 
@@ -125,15 +125,15 @@ void CClientImpl::SendCommonStopTradeLane(unsigned int clientID, unsigned int sh
     }
 }
 
-void CClientImpl::SendCommonJettisonCargo(unsigned int clientID, const XJettisonCargo& info) {
+void CClientImpl::SendCommonJettisonCargo(unsigned int clientID, const JettisonCargoInfo& info) {
     CDAPacket* packet = nullptr;
     if (m_PacketFactory->Allocate(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_JETTISONCARGO), &packet) != 0)
         return;
 
     CJettisonCargoPacket* typedPacket = static_cast<CJettisonCargoPacket*>(packet);
-    typedPacket->m_ObjectID = info.ObjectId;
-    typedPacket->m_ItemID = info.ItemId;
-    typedPacket->m_Count = info.Count;
+    typedPacket->m_ObjectID = info.objectID;
+    typedPacket->m_ItemID = info.itemID;
+    typedPacket->m_Count = info.count;
     PushToClient(clientID, packet->AsRaw());
 }
 
@@ -206,10 +206,10 @@ void CClientImpl::SendCommonPopUpDialog(unsigned int clientID, const FmtStr& tit
     CPopUpDialogPacket* typedPacket = static_cast<CPopUpDialogPacket*>(packet);
     typedPacket->m_TitleSize = RPCGetFlattenedFmtStrSize(title);
     typedPacket->m_TitleData = static_cast<unsigned char*>(::operator new(typedPacket->m_TitleSize, std::nothrow));
-    title.flatten(typedPacket->m_TitleData, typedPacket->m_TitleSize);
+    title.Flatten(typedPacket->m_TitleData, typedPacket->m_TitleSize);
     typedPacket->m_TextSize = RPCGetFlattenedFmtStrSize(text);
     typedPacket->m_TextData = static_cast<unsigned char*>(::operator new(typedPacket->m_TextSize, std::nothrow));
-    text.flatten(typedPacket->m_TextData, typedPacket->m_TextSize);
+    text.Flatten(typedPacket->m_TextData, typedPacket->m_TextSize);
     typedPacket->m_Buttons = buttons;
     PushToClient(clientID, packet->AsRaw());
 }
@@ -307,11 +307,11 @@ void CClientImpl::SendCommonPlayerTradeAddTradeEquip(unsigned int clientID, unsi
 
     CPlayerTradePacket* typedPacket = static_cast<CPlayerTradePacket*>(packet);
     typedPacket->m_Action = PLAYER_TRADE_ADD_TRADE_EQUIP;
-    typedPacket->m_EquipArchID = item.ArchId;
-    typedPacket->m_EquipCount = item.Count;
-    typedPacket->m_EquipHealth = item.Health;
+    typedPacket->m_EquipArchID = item.m_ArchID;
+    typedPacket->m_EquipCount = item.m_Count;
+    typedPacket->m_EquipHealth = item.m_Health;
     typedPacket->m_TargetPlayer = shipID;
-    typedPacket->m_EquipID = item.Id;
+    typedPacket->m_EquipID = item.m_ID;
     PushToClient(clientID, packet->AsRaw());
 }
 
@@ -322,10 +322,10 @@ void CClientImpl::SendCommonPlayerTradeDelTradeEquip(unsigned int clientID, unsi
 
     CPlayerTradePacket* typedPacket = static_cast<CPlayerTradePacket*>(packet);
     typedPacket->m_Action = PLAYER_TRADE_DEL_TRADE_EQUIP;
-    typedPacket->m_EquipArchID = item.ArchId;
-    typedPacket->m_EquipCount = item.Count;
+    typedPacket->m_EquipArchID = item.m_ArchID;
+    typedPacket->m_EquipCount = item.m_Count;
     typedPacket->m_TargetPlayer = shipID;
-    typedPacket->m_EquipID = item.Id;
+    typedPacket->m_EquipID = item.m_ID;
     PushToClient(clientID, packet->AsRaw());
 }
 
@@ -355,7 +355,7 @@ void CClientImpl::DumpPacketStats(const char* name) {
     RPCGetRemotePacketFactory()->DumpStats(name);
 }
 
-void CClientImpl::SendCommonChatMsg(CHAT_ID targetID, CHAT_ID senderID, unsigned long size, const void* data) {
+void CClientImpl::SendCommonChatMsg(ChatID targetID, ChatID senderID, unsigned long size, const void* data) {
     CDAPacket* packet = nullptr;
     if (m_PacketFactory->Allocate(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_CHATMSG), &packet) != 0)
         return;
@@ -372,9 +372,9 @@ void CClientImpl::SendCommonChatMsg(CHAT_ID targetID, CHAT_ID senderID, unsigned
         typedPacket->m_DataSize = 0;
         typedPacket->m_Data = nullptr;
     }
-    typedPacket->m_TargetID = targetID.Id;
-    typedPacket->m_SenderID = senderID.Id;
+    typedPacket->m_TargetID = targetID.m_ID;
+    typedPacket->m_SenderID = senderID.m_ID;
     // The client id is the CHAT_ID's low word (.text:06d8c4ed).
-    PushToClient((unsigned short)targetID.Id, packet->AsRaw());
+    PushToClient((unsigned short)targetID.m_ID, packet->AsRaw());
 }
 

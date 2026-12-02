@@ -1,4 +1,4 @@
-// The random mission object: FRandomMissionObject, the TU38 mission object that every random
+// The random mission object: CRandomMissionObject, the TU38 mission object that every random
 // mission controller derives from (players, objectives, reputation, group changes and the state
 // machine events).
 //
@@ -18,17 +18,17 @@
 #include "Core/ContentStageNames.h"
 #include "NPCs/Cargo.h"              // PickFactionShipLineArch (TU44)
 #include "SpaceSupport/DockQueues.h"         // PlaceFormationBlocks (TU53)
-#include "Encounters/EncounterParams.h"    // FEncounterShip
+#include "Encounters/EncounterParams.h"    // EncounterShip
 #include "Encounters/Formations.h"         // SetMatrixIdentity
 #include "NPCs/FactionProps.h"
-#include "Missions/MissionObjList.h"     // CreateObjListDirective, FObjListGotoShip (TU40)
-#include "NPCs/NpcNames.h"           // FNpcNameRequest / BuildNpcName (TU42)
-#include "NPCs/NpcShip.h"            // FContentNpcShipParams (TU43)
-#include "NPCs/NpcArchetypes.h"           // FNpcShipArch
+#include "Missions/MissionObjList.h"     // CreateObjListDirective, CObjListGotoShip (TU40)
+#include "NPCs/NpcNames.h"           // NpcNameRequest / BuildNpcName (TU42)
+#include "NPCs/NpcShip.h"            // CContentNpcShipParams (TU43)
+#include "NPCs/NpcArchetypes.h"           // NpcShipArch
 #include "Missions/ObjListDirective.h"
 #include "Encounters/RandomEncounters.h"   // TU31 classes
-#include "Core/ContentRef.h"          // TRefHandle (FUN_06f28e10 holders)
-#include "SpaceSupport/SpacePaths.h"         // BuildNnPath (FUN_06f5ea40)
+#include "Core/ContentRef.h"          // RefHandle (FUN_06f28e10 holders)
+#include "SpaceSupport/SpacePaths.h"         // BuildNNPath (FUN_06f5ea40)
 #include "Universe/SystemConnections.h"
 #include "Universe/SystemInfo.h"
 #include "common_id.h"
@@ -51,480 +51,480 @@
 #include <string.h>
 
 // ---------------------------------------------------------------------------------------
-// TU47 -- the random mission object base (FRandomMissionObject, RandomMissionObject.h).
+// TU47 -- the random mission object base (CRandomMissionObject, RandomMissionObject.h).
 // ---------------------------------------------------------------------------------------
 
 namespace
 {
     // DAT_06fd0c8c: live random mission objects. Retail never reads it.
-    int GRmMissionObjectCount = 0;
+    int g_RmMissionObjectCount = 0;
 
     // .rdata DAT_06fb5810 (1.0f): a position counts as set when one axis squared exceeds it.
-    float const GRmPositionAxisSq = 1.0f;
+    float const RM_POSITION_AXIS_SQ = 1.0f;
     // .rdata DAT_06fb8570 (1.0e6f): squared reach of the first path objective (1000 units).
-    double const GRmPathReachSq = 1000000.0;
+    double const RM_PATH_REACH_SQ = 1000000.0;
     // .rdata DAT_06fbb23c (0.25f): +0x14 of the victory / failure music.
-    float const GRmMusicFade = 0.25f;
+    float const RM_MUSIC_FADE = 0.25f;
 
     // The axis tests of FUN_06f4b870 and FUN_06f4b9e0: any axis whose square is not
     // <= 1.0f (unordered included) makes the position usable.
-    bool RmHasPosition(Vector const& Position)
+    bool RmHasPosition(Vector const& position)
     {
-        return !(Position.x * Position.x <= GRmPositionAxisSq) ||
-               !(Position.y * Position.y <= GRmPositionAxisSq) ||
-               !(Position.z * Position.z <= GRmPositionAxisSq);
+        return !(position.x * position.x <= RM_POSITION_AXIS_SQ) ||
+               !(position.y * position.y <= RM_POSITION_AXIS_SQ) ||
+               !(position.z * position.z <= RM_POSITION_AXIS_SQ);
     }
 
     // FUN_06f4d200: (rand() * Range) / 32768 as a signed shift.
-    int RmRandomBelow(int Range)
+    int RmRandomBelow(int range)
     {
-        int const Product = rand() * Range;
-        return (Product + ((Product >> 31) & 0x7fff)) >> 15;
+        int const product = rand() * range;
+        return (product + ((product >> 31) & 0x7fff)) >> 15;
     }
 
     // The music local of FUN_06f4c6f0 / FUN_06f4c9c0.
-    pub::Audio::Tryptich RmMissionMusic(char const* Nickname)
+    pub::Audio::Tryptich RmMissionMusic(char const* nickname)
     {
-        pub::Audio::Tryptich Music;
-        Music.SpaceMusic = 0;
-        Music.DangerMusic = 0;
-        Music.BattleMusic = 0;
-        Music.OverrideMusic = pub::GetNicknameId(Nickname);
-        Music.bPlayOnce = 1;
-        Music.FadeBits = BitCast<unsigned int>(GRmMusicFade);
-        return Music;
+        pub::Audio::Tryptich music;
+        music.spaceMusic = 0;
+        music.dangerMusic = 0;
+        music.battleMusic = 0;
+        music.overrideMusic = pub::GetNicknameID(nickname);
+        music.playOnce = 1;
+        music.fadeBits = BitCast<unsigned int>(RM_MUSIC_FADE);
+        return music;
     }
 }
 
 // FUN_06f4b0d0. The TU38 base is FUN_06f0e3e0, the group ctor takes DAT_06fcf254. SetPlayer
 // (slot 18) and the TU38 GetOrCreatePlayer (slot 2, FUN_06f1b6d0) are called directly, not
 // virtually.
-FRandomMissionObject::FRandomMissionObject(unsigned int const* InControllerId,
-                                           FRandomMissionData* InData)
-    : FMissionObject(InControllerId, InData)
-    , StateMachineGroup(GMessageRouter)
-    , Data(InData)
+CRandomMissionObject::CRandomMissionObject(unsigned int const* inControllerID,
+                                           CRandomMissionData* inData)
+    : CMissionObject(inControllerID, inData)
+    , CStateMachineGroup(g_MessageRouter)
+    , m_Data(inData)
 {
-    MissionOffer = Data->Description;
-    HeartbeatInterval = 1.0f;
-    pub::Controller::SetHeartbeatInterval(ControllerId, 1.0f);
-    FRandomMissionObject::SetPlayer(Data->PlayerId);
-    ++GRmMissionObjectCount;
-    for (int Index = 0; Index < (int)PlayerStates.size(); ++Index)
+    m_MissionOffer = m_Data->m_Description;
+    m_HeartbeatInterval = 1.0f;
+    pub::Controller::SetHeartbeatInterval(m_ControllerID, 1.0f);
+    CRandomMissionObject::SetPlayer(m_Data->m_PlayerID);
+    ++g_RmMissionObjectCount;
+    for (int index = 0; index < (int)m_PlayerStates.size(); ++index)
     {
-        FMissionPlayer* Record = FMissionObject::GetOrCreatePlayer(PlayerStates[Index]->PlayerId);
-        if (Record->GetForceResendObjectives())
-            Record->SetForceResendObjectives(false);
-        Record->SendPlaceholderObjective();
+        CMissionPlayer* record = CMissionObject::GetOrCreatePlayer(m_PlayerStates[index]->m_PlayerID);
+        if (record->GetForceResendObjectives())
+            record->SetForceResendObjectives(false);
+        record->SendPlaceholderObjective();
     }
     {
         // The empty FmtStr is destroyed before the second message.
-        FmtStr Empty;
-        pub::Player::DisplayMissionMessage(Data->PlayerId, Empty,
+        FmtStr empty;
+        pub::Player::DisplayMissionMessage(m_Data->m_PlayerID, empty,
                                            MISSION_MSG_PRUNE_HISTORY, true);
     }
-    pub::Player::DisplayMissionMessage(Data->PlayerId, MissionOffer, MISSION_MSG_HISTORY,
+    pub::Player::DisplayMissionMessage(m_Data->m_PlayerID, m_MissionOffer, MISSION_MSG_HISTORY,
                                        true);
 }
 
 // FUN_06f4b460. Retail order: +0x224, +0x20c, +0x1fc, the parms holder +0x1f8 (FUN_06fa0330
 // inlined), +0x1e4, the group, the TU38 base (FUN_06f0ed00) -- the port's reverse
 // declaration order.
-FRandomMissionObject::~FRandomMissionObject()
+CRandomMissionObject::~CRandomMissionObject()
 {
-    --GRmMissionObjectCount;
+    --g_RmMissionObjectCount;
 }
 
 // LAB_06f4b650. No null test on the record.
-FMissionPlayer* FRandomMissionObject::GetOrCreatePlayer(unsigned int InPlayerId)
+CMissionPlayer* CRandomMissionObject::GetOrCreatePlayer(unsigned int inPlayerID)
 {
-    FMissionPlayer* Record = FMissionObject::GetOrCreatePlayer(InPlayerId);
-    if (Record->GetForceResendObjectives())
-        Record->SetForceResendObjectives(false);
-    return Record;
+    CMissionPlayer* record = CMissionObject::GetOrCreatePlayer(inPlayerID);
+    if (record->GetForceResendObjectives())
+        record->SetForceResendObjectives(false);
+    return record;
 }
 
 // FUN_06f4c3b0. The TU38 base body is FUN_06f1ca50. No null tests on the group
 // (FUN_06f481c0) or on the member states.
-void FRandomMissionObject::SetPlayer(unsigned int InPlayerId)
+void CRandomMissionObject::SetPlayer(unsigned int inPlayerID)
 {
-    PlayerStateMap.clear();
-    PlayerStates.clear();
-    FMissionObject::SetPlayer(InPlayerId);
-    if (InPlayerId == 0)
+    m_PlayerStateMap.clear();
+    m_PlayerStates.clear();
+    CMissionObject::SetPlayer(inPlayerID);
+    if (inPlayerID == 0)
     {
-        PlayerId = 0;
-        PlayerState = nullptr;
+        m_PlayerID = 0;
+        m_PlayerState = nullptr;
         return;
     }
-    std::vector<unsigned int> Members;
-    PlayerState->GetGroupMembers(&Members);
-    for (int Index = 0; Index < (int)Members.size(); ++Index)
+    std::vector<unsigned int> members;
+    m_PlayerState->GetGroupMembers(&members);
+    for (int index = 0; index < (int)members.size(); ++index)
     {
-        FContentPlayerState* State = FindContentPlayerState(Members[Index]);
-        PlayerStateMap.insert(
-            std::map<unsigned int, FContentPlayerState*>::value_type(Members[Index], State));
-        PlayerStates.push_back(State);
-        std::wstring Name;
-        State->GetName(&Name);
-        AddPlayerName(Name);
+        CContentPlayerState* state = FindContentPlayerState(members[index]);
+        m_PlayerStateMap.insert(
+            std::map<unsigned int, CContentPlayerState*>::value_type(members[index], state));
+        m_PlayerStates.push_back(state);
+        std::wstring name;
+        state->GetName(&name);
+        AddPlayerName(name);
     }
 }
 
 // Inlined twice in retail (in SetPlayer and in FUN_06f4cb76's range). The count grows only
 // while fewer than 8 names are listed; the second lookup (FUN_06f4daa0) is retail's.
-void FRandomMissionObject::AddPlayerName(std::wstring const& Name)
+void CRandomMissionObject::AddPlayerName(std::wstring const& name)
 {
-    if (std::find(PlayerNames.begin(), PlayerNames.end(), Name) != PlayerNames.end())
+    if (std::find(m_PlayerNames.begin(), m_PlayerNames.end(), name) != m_PlayerNames.end())
         return;
-    if (PlayerNames.size() < 8)
-        ++PlayerCount;
-    if (std::find(PlayerNames.begin(), PlayerNames.end(), Name) == PlayerNames.end())
-        PlayerNames.insert(PlayerNames.end(), Name);
+    if (m_PlayerNames.size() < 8)
+        ++m_PlayerCount;
+    if (std::find(m_PlayerNames.begin(), m_PlayerNames.end(), name) == m_PlayerNames.end())
+        m_PlayerNames.insert(m_PlayerNames.end(), name);
 }
 
 // LAB_06f4b680. The TU38 body is reached from OnStateEvent.
-void FRandomMissionObject::HandleMissionMessage(pub::Controller::EMessage MessageId,
-                                                void const* MessageParms)
+void CRandomMissionObject::HandleMissionMessage(pub::Controller::Message messageID,
+                                                void const* messageParms)
 {
     // SMControllerEvent (common_net.h, Common.dll's export) keeps the message id as a plain int
     // in its +0x08 field (named ControllerId there); the readers in OnStateEvent cast it back.
-    SMControllerEvent Event((int)MessageId, MessageParms);
-    process(&Event);
+    CSMControllerEvent event((int)messageID, messageParms);
+    Process(&event);
 }
 
 // FUN_06f4c9c0; the TU38 body is FUN_06f0fda0. No flag reset here (unlike FailMission).
-void FRandomMissionObject::OnMissionSucceed()
+void CRandomMissionObject::OnMissionSucceed()
 {
-    pub::Audio::Tryptich const Music = RmMissionMusic("music_victory");
-    for (int Index = 0; Index < (int)PlayerStates.size(); ++Index)
+    pub::Audio::Tryptich const music = RmMissionMusic("music_victory");
+    for (int index = 0; index < (int)m_PlayerStates.size(); ++index)
     {
-        FContentPlayerState* State = PlayerStates[Index];
-        State->CountRandomMissionCompleted(MissionType);
-        if (State->ShipObject != nullptr)
-            pub::Audio::SetMusic(State->PlayerId, Music);
+        CContentPlayerState* state = m_PlayerStates[index];
+        state->CountRandomMissionCompleted(m_MissionType);
+        if (state->m_ShipObject != nullptr)
+            pub::Audio::SetMusic(state->m_PlayerID, music);
     }
-    unsigned int const Group = (unsigned int)Data->OfferGroup;
-    float const Rate = GetFactionEventRate(Group, 1);
-    ChangeGroupReputationAlways(Group, Rate);
-    FMissionObject::OnMissionSucceed();
+    unsigned int const group = (unsigned int)m_Data->m_OfferGroup;
+    float const rate = GetFactionEventRate(group, 1);
+    ChangeGroupReputationAlways(group, rate);
+    CMissionObject::OnMissionSucceed();
 }
 
 // LAB_06f4b6c0.
-std::vector<FContentPlayerState*>* FRandomMissionObject::GetPlayerStates()
+std::vector<CContentPlayerState*>* CRandomMissionObject::GetPlayerStates()
 {
-    return &PlayerStates;
+    return &m_PlayerStates;
 }
 
 // LAB_06f4b6d0.
-std::map<unsigned int, FContentPlayerState*>* FRandomMissionObject::GetPlayerStateMap()
+std::map<unsigned int, CContentPlayerState*>* CRandomMissionObject::GetPlayerStateMap()
 {
-    return &PlayerStateMap;
+    return &m_PlayerStateMap;
 }
 
 // LAB_06f4b7b0. A single listed name leaves *bChanged as it is. Objectives.Add is
 // FUN_06f1cc40 (no null test).
-bool FRandomMissionObject::UpdatePlayerCountObjective(FMissionPlayer* Player, bool* bChanged)
+bool CRandomMissionObject::UpdatePlayerCountObjective(CMissionPlayer* player, bool* changed)
 {
-    if (PlayerNames.size() == 1)
-        return *bChanged;
-    std::list<FMissionObjective*>& List = Player->Objectives.Objectives;
-    std::list<FMissionObjective*>::iterator It = List.begin();
-    for (; It != List.end(); ++It)
+    if (m_PlayerNames.size() == 1)
+        return *changed;
+    std::list<CMissionObjective*>& list = player->m_Objectives.m_Objectives;
+    std::list<CMissionObjective*>::iterator it = list.begin();
+    for (; it != list.end(); ++it)
     {
-        if ((*It)->GetType() == NNOBJ_TYPE8)
+        if ((*it)->GetType() == NNOBJ_TYPE8)
             break;
     }
-    if (It != List.end())
+    if (it != list.end())
     {
-        FNNObjectiveType8* Existing = static_cast<FNNObjectiveType8*>(*It);
-        if (PlayerCount <= 0 || Existing->Value == (unsigned int)(PlayerCount - 1))
-            return *bChanged;
+        CNNObjectiveType8* existing = static_cast<CNNObjectiveType8*>(*it);
+        if (m_PlayerCount <= 0 || existing->m_Value == (unsigned int)(m_PlayerCount - 1))
+            return *changed;
 
-        Existing->Value = (unsigned int)(PlayerCount - 1);
-        Existing->Objective.Type |= 0x50;
-        Existing->BuildDescription();
-        *bChanged = true;
-        return *bChanged;
+        existing->m_Value = (unsigned int)(m_PlayerCount - 1);
+        existing->m_Objective.type |= 0x50;
+        existing->BuildDescription();
+        *changed = true;
+        return *changed;
     }
-    FNNObjectiveType8* Created = static_cast<FNNObjectiveType8*>(Player->Objectives.Add(8, this));
-    Created->Objective.Type = 0x58;
-    Created->bHidden = 0;
-    Created->Ids = 0x331a;
-    Created->Value = (unsigned int)(PlayerCount - 1);
-    Created->BuildDescription();
-    *bChanged = true;
-    return *bChanged;
+    CNNObjectiveType8* created = static_cast<CNNObjectiveType8*>(player->m_Objectives.Add(8, this));
+    created->m_Objective.type = 0x58;
+    created->m_Hidden = 0;
+    created->m_IDs = 0x331a;
+    created->m_Value = (unsigned int)(m_PlayerCount - 1);
+    created->BuildDescription();
+    *changed = true;
+    return *changed;
 }
 
 // LAB_06f4bd00.
-int FRandomMissionObject::DecrementPlayerCount()
+int CRandomMissionObject::DecrementPlayerCount()
 {
-    --PlayerCount;
-    return PlayerCount;
+    --m_PlayerCount;
+    return m_PlayerCount;
 }
 
 // LAB_06f4bd10.
-int FRandomMissionObject::IncrementPlayerCount()
+int CRandomMissionObject::IncrementPlayerCount()
 {
-    ++PlayerCount;
-    return PlayerCount;
+    ++m_PlayerCount;
+    return m_PlayerCount;
 }
 
 // LAB_06f4bd20.
-int FRandomMissionObject::GetPlayerCount()
+int CRandomMissionObject::GetPlayerCount()
 {
-    return PlayerCount;
+    return m_PlayerCount;
 }
 
 // FUN_06f4c6f0. Reason 1 is an abort. ClearObjectives is FUN_06f1b3d0.
-void FRandomMissionObject::FailMission(int Reason)
+void CRandomMissionObject::FailMission(int reason)
 {
-    pub::Audio::Tryptich const Music = RmMissionMusic("music_failure");
-    for (int Index = 0; Index < (int)PlayerStates.size(); ++Index)
+    pub::Audio::Tryptich const music = RmMissionMusic("music_failure");
+    for (int index = 0; index < (int)m_PlayerStates.size(); ++index)
     {
-        FContentPlayerState* State = PlayerStates[Index];
-        State->SetFlags(0);
-        if (Reason == 1)
-            State->CountRandomMissionAborted(MissionType);
+        CContentPlayerState* state = m_PlayerStates[index];
+        state->SetFlags(0);
+        if (reason == 1)
+            state->CountRandomMissionAborted(m_MissionType);
         else
-            State->CountRandomMissionFailed(MissionType);
-        if (State->ShipObject != nullptr)
-            pub::Audio::SetMusic(State->PlayerId, Music);
+            state->CountRandomMissionFailed(m_MissionType);
+        if (state->m_ShipObject != nullptr)
+            pub::Audio::SetMusic(state->m_PlayerID, music);
     }
-    unsigned int const Group = (unsigned int)Data->OfferGroup;
-    float const Rate = GetFactionEventRate(Group, Reason == 1 ? 3 : 2);
-    ChangeGroupReputation(Group, Rate, Reason != 1);
+    unsigned int const group = (unsigned int)m_Data->m_OfferGroup;
+    float const rate = GetFactionEventRate(group, reason == 1 ? 3 : 2);
+    ChangeGroupReputation(group, rate, reason != 1);
     ClearObjectives();
     EndMission();
-    FContentPlayerState* Owner = FindContentPlayerState(PlayerId);
-    if (Owner != nullptr && Owner->GetLiveMission() == ControllerId)
-        Owner->EndLiveMission(ControllerId, VNPC_MISSION_FAILED, true);
+    CContentPlayerState* owner = FindContentPlayerState(m_PlayerID);
+    if (owner != nullptr && owner->GetLiveMission() == m_ControllerID)
+        owner->EndLiveMission(m_ControllerID, VNPC_MISSION_FAILED, true);
 }
 
 // FUN_06f4c830. Retail erases the map's find result without an end test (FUN_06f20e00); the
 // port erases by key. Retail does not test the state before the count / EndLiveMission calls;
 // the port returns for a missing state.
-void FRandomMissionObject::RemoveMissionPlayer(unsigned int InPlayerId, int Reason)
+void CRandomMissionObject::RemoveMissionPlayer(unsigned int inPlayerID, int reason)
 {
-    unsigned int const Group = (unsigned int)Data->OfferGroup;
-    float const Rate = GetFactionEventRate(Group, Reason == 1 ? 3 : 2);
-    ChangePlayerReputation(InPlayerId, Group, Rate, false, true);
-    RemovePlayerById(InPlayerId);
-    PlayerStateMap.erase(InPlayerId);
-    PlayerStates.clear();
-    for (std::map<unsigned int, FContentPlayerState*>::iterator It = PlayerStateMap.begin();
-         It != PlayerStateMap.end(); ++It)
-        PlayerStates.push_back(It->second);
-    if (!PlayerStateMap.empty())
-        FMissionObject::SetPlayer(PlayerStateMap.begin()->first);
+    unsigned int const group = (unsigned int)m_Data->m_OfferGroup;
+    float const rate = GetFactionEventRate(group, reason == 1 ? 3 : 2);
+    ChangePlayerReputation(inPlayerID, group, rate, false, true);
+    RemovePlayerByID(inPlayerID);
+    m_PlayerStateMap.erase(inPlayerID);
+    m_PlayerStates.clear();
+    for (std::map<unsigned int, CContentPlayerState*>::iterator it = m_PlayerStateMap.begin();
+         it != m_PlayerStateMap.end(); ++it)
+        m_PlayerStates.push_back(it->second);
+    if (!m_PlayerStateMap.empty())
+        CMissionObject::SetPlayer(m_PlayerStateMap.begin()->first);
     else
-        FMissionObject::SetPlayer(0);
+        CMissionObject::SetPlayer(0);
     // Retail tests the state only around SetFlags and uses it untested below (06f4c830); the
     // port returns when the player has no state.
-    FContentPlayerState* State = FindContentPlayerState(InPlayerId);
-    if (State == nullptr)
+    CContentPlayerState* state = FindContentPlayerState(inPlayerID);
+    if (state == nullptr)
         return;
-    State->SetFlags(0);
-    if (Reason == 1)
+    state->SetFlags(0);
+    if (reason == 1)
     {
-        State->CountRandomMissionAborted(MissionType);
-        State->EndLiveMission(ControllerId, VNPC_MISSION_ABORTED, false);
+        state->CountRandomMissionAborted(m_MissionType);
+        state->EndLiveMission(m_ControllerID, VNPC_MISSION_ABORTED, false);
         return;
     }
-    if (Reason == 0xe)
+    if (reason == 0xe)
         return;
-    State->CountRandomMissionFailed(MissionType);
-    State->EndLiveMission(ControllerId, VNPC_MISSION_FAILED, false);
+    state->CountRandomMissionFailed(m_MissionType);
+    state->EndLiveMission(m_ControllerID, VNPC_MISSION_FAILED, false);
 }
 
 // FUN_06f4b6e0.
-void FRandomMissionObject::RefreshAllObjectives()
+void CRandomMissionObject::RefreshAllObjectives()
 {
-    for (int Index = 0; Index < (int)PlayerStates.size(); ++Index)
-        RefreshObjectives(PlayerStates[Index]->PlayerId);
+    for (int index = 0; index < (int)m_PlayerStates.size(); ++index)
+        RefreshObjectives(m_PlayerStates[index]->m_PlayerID);
 }
 
 // LAB_06f4b720. SendObjectives is FUN_06f1d110.
-void FRandomMissionObject::RefreshObjectives(unsigned int InPlayerId)
+void CRandomMissionObject::RefreshObjectives(unsigned int inPlayerID)
 {
-    FMissionPlayer* Record = GetOrCreatePlayer(InPlayerId);
-    if (Record == nullptr)
+    CMissionPlayer* record = GetOrCreatePlayer(inPlayerID);
+    if (record == nullptr)
         return;
-    bool bPathChanged = false;
-    bool bDockedChanged = false;
-    bool bCountChanged = false;
-    UpdatePathObjectives(Record, &bPathChanged);
-    UpdateDockedObjective(Record, &bDockedChanged);
+    bool pathChanged = false;
+    bool dockedChanged = false;
+    bool countChanged = false;
+    UpdatePathObjectives(record, &pathChanged);
+    UpdateDockedObjective(record, &dockedChanged);
     if (!pub::SinglePlayer())
-        UpdatePlayerCountObjective(Record, &bCountChanged);
-    if (bDockedChanged || bPathChanged || bCountChanged)
-        Record->SendObjectives();
+        UpdatePlayerCountObjective(record, &countChanged);
+    if (dockedChanged || pathChanged || countChanged)
+        record->SendObjectives();
 }
 
 // LAB_06f4b870: the "docked" objective (ids 0x3319) is shown while the player has no ship.
 // CreateMissionObjective is FUN_06f19cd0 (no null test).
-bool FRandomMissionObject::UpdateDockedObjective(FMissionPlayer* Player, bool* bChanged)
+bool CRandomMissionObject::UpdateDockedObjective(CMissionPlayer* player, bool* changed)
 {
-    *bChanged = false;
-    FMissionObjective* Front = Player->Objectives.GetFront();
-    if (Player->PlayerState->ShipObject == nullptr)
+    *changed = false;
+    CMissionObjective* front = player->m_Objectives.GetFront();
+    if (player->m_PlayerState->m_ShipObject == nullptr)
     {
-        if (Front != nullptr && Front->Ids == 0x3319)
-            return *bChanged;
-        FContentPlayerState* State = FindContentPlayerState(Player->PlayerId);
-        if (State == nullptr)
+        if (front != nullptr && front->m_IDs == 0x3319)
+            return *changed;
+        CContentPlayerState* state = FindContentPlayerState(player->m_PlayerID);
+        if (state == nullptr)
             return false;
-        Vector Position;
-        State->GetPosition(&Position);
-        if (!RmHasPosition(Position))
+        Vector position;
+        state->GetPosition(&position);
+        if (!RmHasPosition(position))
             return false;
-        FMissionObjective* Created = nullptr;
-        CreateMissionObjective(NNOBJ_NAVMARKER, this, &Created);
-        Created->bHidden = 0;
-        Created->Ids = 0x3319;
-        Created->Objective.Type = 0x10;
-        FNNObjectiveNavMarker* Marker = static_cast<FNNObjectiveNavMarker*>(Created);
-        Marker->Marker.SystemId = State->GetSystemId();
-        Marker->Marker.Field04 = 0;
-        Marker->Marker.Position = Position;
-        Player->Objectives.Objectives.push_front(Created);
-        *bChanged = true;
-        return *bChanged;
+        CMissionObjective* created = nullptr;
+        CreateMissionObjective(NNOBJ_NAVMARKER, this, &created);
+        created->m_Hidden = 0;
+        created->m_IDs = 0x3319;
+        created->m_Objective.type = 0x10;
+        CNNObjectiveNavMarker* marker = static_cast<CNNObjectiveNavMarker*>(created);
+        marker->m_Marker.systemID = state->GetSystemID();
+        marker->m_Marker.field04 = 0;
+        marker->m_Marker.position = position;
+        player->m_Objectives.m_Objectives.push_front(created);
+        *changed = true;
+        return *changed;
     }
-    if (Front != nullptr && Front->Ids == 0x3319)
+    if (front != nullptr && front->m_IDs == 0x3319)
     {
-        Player->Objectives.PopFront();
-        *bChanged = true;
+        player->m_Objectives.PopFront();
+        *changed = true;
     }
-    return *bChanged;
+    return *changed;
 }
 
 // FUN_06f4b9e0. In a trade lane (FUN_06f57710), once per trip, a first type 5 objective
 // within 1000 units is popped; otherwise the path is rebuilt towards the next jump of the
 // route (FUN_06f29c10, FUN_06f2a190). The early returns that leave *bChanged unset are
 // retail's.
-bool FRandomMissionObject::UpdatePathObjectives(FMissionPlayer* Player, bool* bChanged)
+bool CRandomMissionObject::UpdatePathObjectives(CMissionPlayer* player, bool* changed)
 {
-    unsigned int const TargetSystem = (unsigned int)GetTargetSystemId();
-    if (TargetSystem == 0)
+    unsigned int const targetSystem = (unsigned int)GetTargetSystemID();
+    if (targetSystem == 0)
     {
-        *bChanged = false;
+        *changed = false;
         return false;
     }
-    FContentPlayerState* State = FindContentPlayerState(Player->PlayerId);
-    if (State == nullptr)
+    CContentPlayerState* state = FindContentPlayerState(player->m_PlayerID);
+    if (state == nullptr)
         return false;
-    Vector Position;
-    State->GetPosition(&Position);
-    if (!RmHasPosition(Position))
+    Vector position;
+    state->GetPosition(&position);
+    if (!RmHasPosition(position))
         return false;
-    FMissionObjectiveList* List = &Player->Objectives;
-    FSystemInfo* System = State->GetSystemRecord();
-    if (System == nullptr || System->SystemId == TargetSystem)
+    MissionObjectiveList* list = &player->m_Objectives;
+    CSystemInfo* system = state->GetSystemRecord();
+    if (system == nullptr || system->m_SystemID == targetSystem)
     {
-        *bChanged = false;
+        *changed = false;
         return false;
     }
-    FContentPlayerShip* Ship = State->ShipObject;
-    if (Ship != nullptr && Ship->IsInTradeLane())
+    CContentPlayerShip* ship = state->m_ShipObject;
+    if (ship != nullptr && ship->IsInTradeLane())
     {
-        if (Player->bTradelanePathChecked != 0)
-            return *bChanged;
-        Player->bTradelanePathChecked = 1;
-        if (List->Objectives.empty())
-            return *bChanged;
-        FMissionObjective* Front = List->GetFront();
-        if (Front->GetType() != NNOBJ_TYPE5)
-            return *bChanged;
-        Vector Now;
-        State->GetPosition(&Now);
-        FNNObjectiveType5 const* Leg = static_cast<FNNObjectiveType5 const*>(Front);
-        Vector const LegPoint = Leg->Marker.Position;
+        if (player->m_TradelanePathChecked != 0)
+            return *changed;
+        player->m_TradelanePathChecked = 1;
+        if (list->m_Objectives.empty())
+            return *changed;
+        CMissionObjective* front = list->GetFront();
+        if (front->GetType() != NNOBJ_TYPE5)
+            return *changed;
+        Vector now;
+        state->GetPosition(&now);
+        CNNObjectiveType5 const* leg = static_cast<CNNObjectiveType5 const*>(front);
+        Vector const legPoint = leg->m_Marker.position;
         // FUN_06eb7810: each difference is stored as a float; the sum y*y + z*z + x*x stays
         // on the x87 stack. Unordered keeps the objective.
-        float const DeltaX = Now.x - LegPoint.x;
-        float const DeltaY = Now.y - LegPoint.y;
-        float const DeltaZ = Now.z - LegPoint.z;
-        double const DistanceSq = (double)DeltaY * DeltaY +
-                                  (double)DeltaZ * DeltaZ +
-                                  (double)DeltaX * DeltaX;
-        if (!(DistanceSq <= GRmPathReachSq))
-            return *bChanged;
-        List->PopFront();
-        *bChanged = true;
+        float const deltaX = now.x - legPoint.x;
+        float const deltaY = now.y - legPoint.y;
+        float const deltaZ = now.z - legPoint.z;
+        double const distanceSq = (double)deltaY * deltaY +
+                                  (double)deltaZ * deltaZ +
+                                  (double)deltaX * deltaX;
+        if (!(distanceSq <= RM_PATH_REACH_SQ))
+            return *changed;
+        list->PopFront();
+        *changed = true;
         return true;
     }
-    Player->bTradelanePathChecked = 0;
-    unsigned int const JumpObject =
-        GetNextHopConnectionObject(System->SystemId, TargetSystem, GetJumpPreference());
+    player->m_TradelanePathChecked = 0;
+    unsigned int const jumpObject =
+        GetNextHopConnectionObject(system->m_SystemID, targetSystem, GetJumpPreference());
     // Retail's stack slot keeps whatever it held when FUN_06f2a190 finds no connection.
-    Vector JumpPosition = {0.0f, 0.0f, 0.0f};
-    GetConnectionPosition(System->SystemId, JumpObject, &JumpPosition);
-    std::list<FNnPathLeg> Legs;
-    // BuildNnPath is FUN_06f5ea40; its result is not read.
-    float const NoRange = 0.0f;
-    BuildNnPath(System, &Position, &JumpPosition, &Legs, 0x19, &NoRange, 1);
-    *bChanged = BuildPathObjectives(System, &Legs, List, 0x330e + RmRandomBelow(5), IDS_BLANK, IDS_OBJECTIVE_DOCK_JUMPGATE,
-                                    JumpObject, 0x5a, 9, 0x1a, nullptr);
-    return *bChanged;
+    Vector jumpPosition = {0.0f, 0.0f, 0.0f};
+    GetConnectionPosition(system->m_SystemID, jumpObject, &jumpPosition);
+    std::list<NNPathLeg> legs;
+    // BuildNNPath is FUN_06f5ea40; its result is not read.
+    float const noRange = 0.0f;
+    BuildNNPath(system, &position, &jumpPosition, &legs, 0x19, &noRange, 1);
+    *changed = BuildPathObjectives(system, &legs, list, 0x330e + RmRandomBelow(5), IDS_BLANK, IDS_OBJECTIVE_DOCK_JUMPGATE,
+                                    jumpObject, 0x5a, 9, 0x1a, nullptr);
+    return *changed;
 }
 
 // LAB_06f4cd50. ApplyFactionReputationChange is FUN_06f50c50.
-void FRandomMissionObject::ChangePlayerReputation(unsigned int InPlayerId, unsigned int Group,
-                                                  float Delta, bool bForce, bool bEmpathy)
+void CRandomMissionObject::ChangePlayerReputation(unsigned int inPlayerID, unsigned int group,
+                                                  float delta, bool force, bool empathy)
 {
-    if (!bForce && HasReputationEntry(InPlayerId, Group))
+    if (!force && HasReputationEntry(inPlayerID, group))
         return;
-    std::wstring Name;
-    pub::Player::GetName(InPlayerId, Name);
+    std::wstring name;
+    pub::Player::GetName(inPlayerID, name);
     // The pair lives to the end of the function; the insert takes a converted
     // pair<const wstring, uint> copy that dies right after the insert (FUN_06f4d7c0).
-    std::pair<std::wstring, unsigned int> const Entry(Name, Group);
-    ReputationChanges.insert(std::multimap<std::wstring, unsigned int>::value_type(Entry));
+    std::pair<std::wstring, unsigned int> const entry(name, group);
+    m_ReputationChanges.insert(std::multimap<std::wstring, unsigned int>::value_type(entry));
     // Retail reads the result into the bForce argument slot.
-    int Reputation = 0;
-    pub::Player::GetRep(InPlayerId, Reputation);
-    ApplyFactionReputationChange(Reputation, Delta, Group, bEmpathy);
+    int reputation = 0;
+    pub::Player::GetRep(inPlayerID, reputation);
+    ApplyFactionReputationChange(reputation, delta, group, empathy);
 }
 
 // LAB_06f4cf50.
-void FRandomMissionObject::ChangePlayerReputationAlways(unsigned int InPlayerId, unsigned int Group,
-                                                        float Delta)
+void CRandomMissionObject::ChangePlayerReputationAlways(unsigned int inPlayerID, unsigned int group,
+                                                        float delta)
 {
-    int Reputation = 0;
-    pub::Player::GetRep(InPlayerId, Reputation);
-    ApplyFactionReputationChange(Reputation, Delta, Group, true);
+    int reputation = 0;
+    pub::Player::GetRep(inPlayerID, reputation);
+    ApplyFactionReputationChange(reputation, delta, group, true);
 }
 
 // FUN_06f4cf80.
-void FRandomMissionObject::ChangeGroupReputation(unsigned int Group, float Delta, bool bEmpathy)
+void CRandomMissionObject::ChangeGroupReputation(unsigned int group, float delta, bool empathy)
 {
-    for (std::map<unsigned int, FContentPlayerState*>::iterator It = PlayerStateMap.begin();
-         It != PlayerStateMap.end(); ++It)
-        ChangePlayerReputation(It->first, Group, Delta, false, bEmpathy);
+    for (std::map<unsigned int, CContentPlayerState*>::iterator it = m_PlayerStateMap.begin();
+         it != m_PlayerStateMap.end(); ++it)
+        ChangePlayerReputation(it->first, group, delta, false, empathy);
 }
 
 // FUN_06f4d010.
-void FRandomMissionObject::ChangeGroupReputationAlways(unsigned int Group, float Delta)
+void CRandomMissionObject::ChangeGroupReputationAlways(unsigned int group, float delta)
 {
-    for (std::map<unsigned int, FContentPlayerState*>::iterator It = PlayerStateMap.begin();
-         It != PlayerStateMap.end(); ++It)
-        ChangePlayerReputationAlways(It->first, Group, Delta);
+    for (std::map<unsigned int, CContentPlayerState*>::iterator it = m_PlayerStateMap.begin();
+         it != m_PlayerStateMap.end(); ++it)
+        ChangePlayerReputationAlways(it->first, group, delta);
 }
 
 // FUN_06f4d090. Retail quirk: the walk from the name's first entry runs to the END of the
 // multimap, not of the name's range: any entry from there on with value Group answers true.
-bool FRandomMissionObject::HasReputationEntry(unsigned int InPlayerId, unsigned int Group)
+bool CRandomMissionObject::HasReputationEntry(unsigned int inPlayerID, unsigned int group)
 {
-    std::wstring Name;
-    pub::Player::GetName(InPlayerId, Name);
-    std::multimap<std::wstring, unsigned int>::iterator It = ReputationChanges.lower_bound(Name);
-    if (It != ReputationChanges.end() && Name < It->first)
-        It = ReputationChanges.end();
-    for (; It != ReputationChanges.end(); ++It)
+    std::wstring name;
+    pub::Player::GetName(inPlayerID, name);
+    std::multimap<std::wstring, unsigned int>::iterator it = m_ReputationChanges.lower_bound(name);
+    if (it != m_ReputationChanges.end() && name < it->first)
+        it = m_ReputationChanges.end();
+    for (; it != m_ReputationChanges.end(); ++it)
     {
-        if (It->second == Group)
+        if (it->second == group)
             return true;
     }
     return false;
@@ -532,168 +532,168 @@ bool FRandomMissionObject::HasReputationEntry(unsigned int InPlayerId, unsigned 
 
 // FUN_06f4be60. pub::GetSystem writes into the argument slot, so a failed lookup compares
 // equal to SystemId.
-void FRandomMissionObject::UpdatePlayerSystemFlags(unsigned int InPlayerId, unsigned int SystemId)
+void CRandomMissionObject::UpdatePlayerSystemFlags(unsigned int inPlayerID, unsigned int systemID)
 {
-    std::map<unsigned int, FContentPlayerState*>::iterator Entry = PlayerStateMap.find(InPlayerId);
-    if (Entry == PlayerStateMap.end())
+    std::map<unsigned int, CContentPlayerState*>::iterator entry = m_PlayerStateMap.find(inPlayerID);
+    if (entry == m_PlayerStateMap.end())
         return;
-    FContentPlayerState* State = Entry->second;
-    if (SystemId == Data->DestSys)
+    CContentPlayerState* state = entry->second;
+    if (systemID == m_Data->m_DestSys)
     {
-        if (State->ShipObject != nullptr)
-            State->SetFlags(State->GetFlags() | PLAYER_FLAG_MISSION_AREA | PLAYER_FLAG_MISSION_DEST_SYSTEM);
+        if (state->m_ShipObject != nullptr)
+            state->SetFlags(state->GetFlags() | PLAYER_FLAG_MISSION_AREA | PLAYER_FLAG_MISSION_DEST_SYSTEM);
         return;
     }
-    unsigned int OfferSystem = SystemId;
-    pub::GetSystem(OfferSystem, Data->OfferBase);
-    if (SystemId == OfferSystem)
+    unsigned int offerSystem = systemID;
+    pub::GetSystem(offerSystem, m_Data->m_OfferBase);
+    if (systemID == offerSystem)
     {
-        if (State->ShipObject != nullptr)
-            State->SetFlags(State->GetFlags() | PLAYER_FLAG_MISSION_AREA);
+        if (state->m_ShipObject != nullptr)
+            state->SetFlags(state->GetFlags() | PLAYER_FLAG_MISSION_AREA);
         return;
     }
-    if (State->ShipObject != nullptr)
-        State->SetFlags(State->GetFlags() &
+    if (state->m_ShipObject != nullptr)
+        state->SetFlags(state->GetFlags() &
                         ~(PLAYER_FLAG_MISSION_AREA | PLAYER_FLAG_MISSION_DEST_SYSTEM));
 }
 
 // FUN_06f4bd30. No null test on the player state (FUN_06f49b00); JoinMission is FUN_06f48ba0.
-void FRandomMissionObject::RejoinPlayer(unsigned int InPlayerId)
+void CRandomMissionObject::RejoinPlayer(unsigned int inPlayerID)
 {
-    FContentPlayerState* State = FindContentPlayerState(InPlayerId);
-    if (PlayerId == InPlayerId)
-        PlayerState = State;
-    State->JoinMission(&ControllerId, State->PlayerId, false, 0);
-    PlayerStateMap.insert(std::map<unsigned int, FContentPlayerState*>::value_type(InPlayerId, nullptr))
-        .first->second = State;
-    PlayerStates.clear();
-    for (std::map<unsigned int, FContentPlayerState*>::iterator It = PlayerStateMap.begin();
-         It != PlayerStateMap.end(); ++It)
-        PlayerStates.push_back(FindContentPlayerState(It->first));
-    FMissionPlayer* Record = FindPlayer(InPlayerId);
-    if (Record != nullptr)
+    CContentPlayerState* state = FindContentPlayerState(inPlayerID);
+    if (m_PlayerID == inPlayerID)
+        m_PlayerState = state;
+    state->JoinMission(&m_ControllerID, state->m_PlayerID, false, 0);
+    m_PlayerStateMap.insert(std::map<unsigned int, CContentPlayerState*>::value_type(inPlayerID, nullptr))
+        .first->second = state;
+    m_PlayerStates.clear();
+    for (std::map<unsigned int, CContentPlayerState*>::iterator it = m_PlayerStateMap.begin();
+         it != m_PlayerStateMap.end(); ++it)
+        m_PlayerStates.push_back(FindContentPlayerState(it->first));
+    CMissionPlayer* record = FindPlayer(inPlayerID);
+    if (record != nullptr)
     {
-        Record->PlayerState = State;
-        RemovePlayer(Record);
+        record->m_PlayerState = state;
+        RemovePlayer(record);
     }
 }
 
 // FUN_06f4c610: alone in his group, the player aborts the mission.
-void FRandomMissionObject::OnPlayerLeftGroup(unsigned int const* InPlayerId)
+void CRandomMissionObject::OnPlayerLeftGroup(unsigned int const* inPlayerID)
 {
-    std::map<unsigned int, FContentPlayerState*>::iterator Entry = PlayerStateMap.find(*InPlayerId);
-    if (Entry == PlayerStateMap.end())
+    std::map<unsigned int, CContentPlayerState*>::iterator entry = m_PlayerStateMap.find(*inPlayerID);
+    if (entry == m_PlayerStateMap.end())
         return;
-    std::vector<unsigned int> Members;
-    Entry->second->GetGroupMembers(&Members);
-    if (Members.size() > 1)
-        pub::Player::RemoveFromGroup(*InPlayerId);
+    std::vector<unsigned int> members;
+    entry->second->GetGroupMembers(&members);
+    if (members.size() > 1)
+        pub::Player::RemoveFromGroup(*inPlayerID);
     else
         FailMission(1);
 }
 
 // FUN_06f4caa0. Unlike the ctor, the two mission messages are not broadcast.
-void FRandomMissionObject::AddGroupMember(unsigned int InPlayerId)
+void CRandomMissionObject::AddGroupMember(unsigned int inPlayerID)
 {
-    if (PlayerStateMap.find(InPlayerId) != PlayerStateMap.end())
+    if (m_PlayerStateMap.find(inPlayerID) != m_PlayerStateMap.end())
         return;
-    if (PlayerStates.empty())
+    if (m_PlayerStates.empty())
         return;
-    if (!PlayerStates[0]->IsGroupMember(InPlayerId))
+    if (!m_PlayerStates[0]->IsGroupMember(inPlayerID))
         return;
-    FContentPlayerState* Found = FindContentPlayerState(InPlayerId);
-    std::map<unsigned int, FContentPlayerState*>::iterator Entry =
-        PlayerStateMap.insert(std::map<unsigned int, FContentPlayerState*>::value_type(InPlayerId, Found))
+    CContentPlayerState* found = FindContentPlayerState(inPlayerID);
+    std::map<unsigned int, CContentPlayerState*>::iterator entry =
+        m_PlayerStateMap.insert(std::map<unsigned int, CContentPlayerState*>::value_type(inPlayerID, found))
             .first;
-    FContentPlayerState* State = Entry->second;
-    PlayerStates.push_back(State);
+    CContentPlayerState* state = entry->second;
+    m_PlayerStates.push_back(state);
     // The name local lives to the end of the function.
-    std::wstring Name;
-    State->GetName(&Name);
-    AddPlayerName(Name);
-    State->JoinMission(&ControllerId, 0, false, 0);
-    GetOrCreatePlayer(State->PlayerId)->SendPlaceholderObjective();
-    unsigned int const Target = State->PlayerId;
+    std::wstring name;
+    state->GetName(&name);
+    AddPlayerName(name);
+    state->JoinMission(&m_ControllerID, 0, false, 0);
+    GetOrCreatePlayer(state->m_PlayerID)->SendPlaceholderObjective();
+    unsigned int const target = state->m_PlayerID;
     {
         // The empty FmtStr dies before the second message.
-        FmtStr Empty;
-        pub::Player::DisplayMissionMessage(Target, Empty, MISSION_MSG_PRUNE_HISTORY,
+        FmtStr empty;
+        pub::Player::DisplayMissionMessage(target, empty, MISSION_MSG_PRUNE_HISTORY,
                                            false);
     }
-    pub::Player::DisplayMissionMessage(Target, MissionOffer, MISSION_MSG_HISTORY, false);
+    pub::Player::DisplayMissionMessage(target, m_MissionOffer, MISSION_MSG_HISTORY, false);
 }
 
 // FUN_06f4bf30. Only for the "any state" call (State < 0); every controller event (type 4) is
-// answered true. Unordered ElapsedTime / FlagTime compares skip the flag update and keep
+// answered true. Unordered ElapsedTime / m_FlagTime compares skip the flag update and keep
 // adding frame time. The TU38 body is FUN_06f0f150.
-bool FRandomMissionObject::OnStateEvent(SMEventData const* Event, int const& State)
+bool CRandomMissionObject::OnStateEvent(CSMEventData const* event, int const& state)
 {
-    if (PlayerStates.empty())
+    if (m_PlayerStates.empty())
         return false;
-    if (State >= 0)
+    if (state >= 0)
         return false;
-    using pub::Controller::EMessage;
+    using pub::Controller::Message;
     // A type 4 event's +0x08 int is the controller message id (see HandleMissionMessage); it is
-    // read, and cast back to EMessage, only after the type test.
-    SMControllerEvent const* Message = static_cast<SMControllerEvent const*>(Event);
-    if (Event->get_event_type() == SMET_Controller &&
-        (EMessage)Message->ControllerId == EMessage::SystemEnter)
+    // read, and cast back to Message, only after the type test.
+    CSMControllerEvent const* message = static_cast<CSMControllerEvent const*>(event);
+    if (event->GetEventType() == SMET_CONTROLLER &&
+        (Message)message->m_ControllerID == Message::SYSTEM_ENTER)
     {
-        unsigned int const* Parms = static_cast<unsigned int const*>(Message->DataPtr);
-        if (ElapsedTime <= Data->FlagTime)
-            UpdatePlayerSystemFlags(Parms[2], Parms[0]);
+        unsigned int const* parms = static_cast<unsigned int const*>(message->m_DataPtr);
+        if (m_ElapsedTime <= m_Data->m_FlagTime)
+            UpdatePlayerSystemFlags(parms[2], parms[0]);
         return true;
     }
-    if (Event->get_event_type() == SMET_Controller &&
-        (EMessage)Message->ControllerId == EMessage::SpaceEnter)
+    if (event->GetEventType() == SMET_CONTROLLER &&
+        (Message)message->m_ControllerID == Message::SPACE_ENTER)
     {
-        unsigned int const* Parms = static_cast<unsigned int const*>(Message->DataPtr);
-        if (PlayerStateMap.find(Parms[1]) != PlayerStateMap.end())
+        unsigned int const* parms = static_cast<unsigned int const*>(message->m_DataPtr);
+        if (m_PlayerStateMap.find(parms[1]) != m_PlayerStateMap.end())
         {
-            GetOrCreatePlayer(Parms[1])->ClearObjectives();
-            RefreshObjectives(Parms[1]);
+            GetOrCreatePlayer(parms[1])->ClearObjectives();
+            RefreshObjectives(parms[1]);
         }
-        if (ElapsedTime <= Data->FlagTime)
-            UpdatePlayerSystemFlags(Parms[1], Parms[0]);
+        if (m_ElapsedTime <= m_Data->m_FlagTime)
+            UpdatePlayerSystemFlags(parms[1], parms[0]);
         return true;
     }
-    if (Event->get_event_type() == SMET_Controller &&
-        (EMessage)Message->ControllerId == EMessage::Heartbeat)
+    if (event->GetEventType() == SMET_CONTROLLER &&
+        (Message)message->m_ControllerID == Message::HEARTBEAT)
     {
-        bool bCount = false;
-        if (pub::SinglePlayer() && PlayerState->ShipObject != nullptr)
-            bCount = true;
+        bool count = false;
+        if (pub::SinglePlayer() && m_PlayerState->m_ShipObject != nullptr)
+            count = true;
         else if (!pub::SinglePlayer())
-            bCount = true;
-        if (bCount && ElapsedTime != -1.0f)
+            count = true;
+        if (count && m_ElapsedTime != -1.0f)
         {
-            if (!(ElapsedTime >= Data->FlagTime))
+            if (!(m_ElapsedTime >= m_Data->m_FlagTime))
             {
-                ElapsedTime += *static_cast<float const*>(Message->DataPtr);
+                m_ElapsedTime += *static_cast<float const*>(message->m_DataPtr);
             }
             else
             {
-                ElapsedTime = -1.0f;
-                for (int Index = 0; Index < (int)PlayerStates.size(); ++Index)
-                    PlayerStates[Index]->SetFlags(PlayerStates[Index]->GetFlags() &
+                m_ElapsedTime = -1.0f;
+                for (int index = 0; index < (int)m_PlayerStates.size(); ++index)
+                    m_PlayerStates[index]->SetFlags(m_PlayerStates[index]->GetFlags() &
                                                  ~PLAYER_FLAG_MISSION_AREA);
             }
         }
-        FMissionObject::HandleMissionMessage((EMessage)Message->ControllerId,
-                                             Message->DataPtr);
+        CMissionObject::HandleMissionMessage((Message)message->m_ControllerID,
+                                             message->m_DataPtr);
         return true;
     }
-    if (Event->get_event_type() == SMET_Controller &&
-        (EMessage)Message->ControllerId == EMessage::AbortMission)
+    if (event->GetEventType() == SMET_CONTROLLER &&
+        (Message)message->m_ControllerID == Message::ABORT_MISSION)
     {
-        OnPlayerLeftGroup(static_cast<unsigned int const*>(Message->DataPtr));
+        OnPlayerLeftGroup(static_cast<unsigned int const*>(message->m_DataPtr));
         return true;
     }
-    if (Event->get_event_type() == SMET_Controller &&
-        (EMessage)Message->ControllerId == EMessage::ObjectDestroyed)
+    if (event->GetEventType() == SMET_CONTROLLER &&
+        (Message)message->m_ControllerID == Message::OBJECT_DESTROYED)
     {
-        unsigned int const* Parms = static_cast<unsigned int const*>(Message->DataPtr);
-        if (PlayerStateMap.find(Parms[3]) == PlayerStateMap.end())
+        unsigned int const* parms = static_cast<unsigned int const*>(message->m_DataPtr);
+        if (m_PlayerStateMap.find(parms[3]) == m_PlayerStateMap.end())
             return true;
         if (DecrementPlayerCount() > 0)
             return true;
@@ -703,48 +703,48 @@ bool FRandomMissionObject::OnStateEvent(SMEventData const* Event, int const& Sta
             FailMission(3);
         return true;
     }
-    if (Event->get_event_type() == SMET_Controller &&
-        (EMessage)Message->ControllerId == EMessage::FormationLeaderChanged)
+    if (event->GetEventType() == SMET_CONTROLLER &&
+        (Message)message->m_ControllerID == Message::FORMATION_LEADER_CHANGED)
         return true;
-    if (Event->get_event_type() == SMET_Controller &&
-        (EMessage)Message->ControllerId == EMessage::PlayerLoad)
+    if (event->GetEventType() == SMET_CONTROLLER &&
+        (Message)message->m_ControllerID == Message::PLAYER_LOAD)
     {
-        unsigned int const* Parms = static_cast<unsigned int const*>(Message->DataPtr);
-        if (PlayerStateMap.find(Parms[0]) == PlayerStateMap.end())
+        unsigned int const* parms = static_cast<unsigned int const*>(message->m_DataPtr);
+        if (m_PlayerStateMap.find(parms[0]) == m_PlayerStateMap.end())
             return true;
-        RejoinPlayer(Parms[0]);
+        RejoinPlayer(parms[0]);
         return true;
     }
-    if (Event->get_event_type() == SMET_Controller &&
-        (EMessage)Message->ControllerId == EMessage::GroupMemberJoined)
+    if (event->GetEventType() == SMET_CONTROLLER &&
+        (Message)message->m_ControllerID == Message::GROUP_MEMBER_JOINED)
     {
-        AddGroupMember(*static_cast<unsigned int const*>(Message->DataPtr));
+        AddGroupMember(*static_cast<unsigned int const*>(message->m_DataPtr));
         return true;
     }
-    if (Event->get_event_type() == SMET_Controller &&
-        (EMessage)Message->ControllerId == EMessage::PlayerLogout)
+    if (event->GetEventType() == SMET_CONTROLLER &&
+        (Message)message->m_ControllerID == Message::PLAYER_LOGOUT)
     {
-        unsigned int const Leaving = *static_cast<unsigned int const*>(Message->DataPtr);
-        if (PlayerStateMap.find(Leaving) != PlayerStateMap.end())
-            RemoveMissionPlayer(Leaving, 0xe);
-        FMissionObject::HandleMissionMessage((EMessage)Message->ControllerId,
-                                             Message->DataPtr);
+        unsigned int const leaving = *static_cast<unsigned int const*>(message->m_DataPtr);
+        if (m_PlayerStateMap.find(leaving) != m_PlayerStateMap.end())
+            RemoveMissionPlayer(leaving, 0xe);
+        CMissionObject::HandleMissionMessage((Message)message->m_ControllerID,
+                                             message->m_DataPtr);
         return true;
     }
-    if (Event->get_event_type() == SMET_Controller &&
-        (EMessage)Message->ControllerId == EMessage::GroupMemberLeft)
+    if (event->GetEventType() == SMET_CONTROLLER &&
+        (Message)message->m_ControllerID == Message::GROUP_MEMBER_LEFT)
     {
-        unsigned int const Leaving = *static_cast<unsigned int const*>(Message->DataPtr);
-        if (PlayerStateMap.find(Leaving) != PlayerStateMap.end())
-            RemoveMissionPlayer(Leaving, 1);
-        FMissionObject::HandleMissionMessage((EMessage)Message->ControllerId,
-                                             Message->DataPtr);
+        unsigned int const leaving = *static_cast<unsigned int const*>(message->m_DataPtr);
+        if (m_PlayerStateMap.find(leaving) != m_PlayerStateMap.end())
+            RemoveMissionPlayer(leaving, 1);
+        CMissionObject::HandleMissionMessage((Message)message->m_ControllerID,
+                                             message->m_DataPtr);
         return true;
     }
-    if (Event->get_event_type() == SMET_Controller)
+    if (event->GetEventType() == SMET_CONTROLLER)
     {
-        FMissionObject::HandleMissionMessage((EMessage)Message->ControllerId,
-                                             Message->DataPtr);
+        CMissionObject::HandleMissionMessage((Message)message->m_ControllerID,
+                                             message->m_DataPtr);
         return true;
     }
     return false;

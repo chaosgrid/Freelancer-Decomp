@@ -4,12 +4,12 @@
 // Retail: Content.dll, TU37 (06f07de0-06f0aa00).
 
 #include "Guides/GuidesInternal.h"
-#include "Core/ContentPlayerState.h"   // FindContentPlayerStateByShip, GetManeuverBehaviorId / GetManeuverTargetId
+#include "Core/ContentPlayerState.h"   // FindContentPlayerStateByShip, GetManeuverBehaviorID / GetManeuverTargetID
 #include "Comms/Gcs.h"                  // PickVoiceLine
-#include "Missions/MissionObject.h"        // FNnPathLeg, FMissionDirectiveList
+#include "Missions/MissionObject.h"        // NNPathLeg, MissionDirectiveList
 #include "Missions/MissionObjList.h"       // the directive setters
-#include "NPCs/NpcShip.h"              // FContentNpcShip
-#include "SpaceSupport/SpacePaths.h"           // BuildNnPath, BuildPathDirectives, FindEntryRing, FastLength
+#include "NPCs/NpcShip.h"              // CContentNpcShip
+#include "SpaceSupport/SpacePaths.h"           // BuildNNPath, BuildPathDirectives, FindEntryRing, FastLength
 #include "Universe/SystemInfo.h"
 #include "common_iface.h"         // BEHAVIOR_DOCK
 #include "server_pub.h"        // pub::SpaceObj,pub::AI::lock_maneuvers, pub::GetNicknameId
@@ -21,67 +21,67 @@
 namespace
 {
     // (z*z + y*y) + x*x of A - B, the order of most TU37 distance checks.
-    double DistanceSquaredZyx(Vector const& A, Vector const& B)
+    double DistanceSquaredZyx(Vector const& a, Vector const& b)
     {
-        float const X = A.x - B.x;
-        float const Y = A.y - B.y;
-        float const Z = A.z - B.z;
-        return ((double)Z * Z + (double)Y * Y) +
-               (double)X * X;
+        float const x = a.x - b.x;
+        float const y = a.y - b.y;
+        float const z = a.z - b.z;
+        return ((double)z * z + (double)y * y) +
+               (double)x * x;
     }
 
     // The voice line pattern of the goto guide (06f09243-06f092c2, 06f09460-06f094e2,
     // 06f098fc-06f09983): GetVoiceID of the ship, then, in a system, PickVoiceLine(Name, "-")
     // (DAT_06fb6064) and on success (0) a comm line to the target, duration 0.5.
-    void SendGuideComm(FContentNpcShip* Ship, unsigned int TargetId, char const* Name)
+    void SendGuideComm(CContentNpcShip* ship, unsigned int targetID, char const* name)
     {
-        unsigned int VoiceId = 0;
-        unsigned int const ShipId = Ship->SpaceObjId;
-        pub::SpaceObj::GetVoiceID(ShipId, VoiceId);
-        FSystemInfo* System = Ship->GetSystem();
-        if (System == nullptr)
+        unsigned int voiceID = 0;
+        unsigned int const shipID = ship->m_SpaceObjID;
+        pub::SpaceObj::GetVoiceID(shipID, voiceID);
+        CSystemInfo* system = ship->GetSystem();
+        if (system == nullptr)
             return;
-        TString<0x40> Line;
-        Line.Length = 0;
-        Line.Data[0] = '\0';
-        if (PickVoiceLine(Name, "-", VoiceId, &Line) != 0)
+        FixedString<0x40> line;
+        line.length = 0;
+        line.data[0] = '\0';
+        if (PickVoiceLine(name, "-", voiceID, &line) != 0)
             return;
-        System->SendComm(Ship->SpaceObjId, TargetId, pub::GetNicknameId(Line.Data), 0, 0,
+        system->SendComm(ship->m_SpaceObjID, targetID, pub::GetNicknameID(line.data), 0, 0,
                          nullptr, 0.5f);                                // FUN_06f72930
     }
 
     // The +0x154 formation-group test of 06f088c9-06f088f5 / 06f0931f-06f0934b /
     // 06f09529-06f0954f: the target is a ship of the system in the ship's group.
-    bool IsTargetInShipGroup(FContentNpcShip* Ship, unsigned int TargetId)
+    bool IsTargetInShipGroup(CContentNpcShip* ship, unsigned int targetID)
     {
-        unsigned int const Group = Ship->FormationId;
-        FSystemInfo* System = Ship->GetSystem();
-        if (System == nullptr)
+        unsigned int const group = ship->m_FormationID;
+        CSystemInfo* system = ship->GetSystem();
+        if (system == nullptr)
             return false;
-        FContentSpaceObj* Target = System->FindShip(TargetId);          // FUN_06f73930
-        if (Target == nullptr)
+        CContentSpaceObj* target = system->FindShip(targetID);          // FUN_06f73930
+        if (target == nullptr)
             return false;
-        return static_cast<FContentShipBase*>(Target)->FormationId == Group;
+        return static_cast<CContentShipBase*>(target)->m_FormationID == group;
     }
 
     // The smart replacement of the guide's +0x170 member (FUN_06f0de80), then the list takes
     // one reference (FUN_06f1e390 + AddRef). The caller's ref-holding local (FuncInfo
     // 06fc1efc states 1..3, 5, 6: FUN_06f28e10) releases the creation reference.
-    void KeepAndQueue(FGotoGuide* Guide, FObjListDirective* New, FMissionDirectiveList* List)
+    void KeepAndQueue(CGotoGuide* guide, CObjListDirective* newObject, MissionDirectiveList* list)
     {
-        AssignDirective(&Guide->Directive.Pointer, New);
-        List->Items.push_back(Guide->Directive);
-        Guide->Directive->AddRef();
+        AssignDirective(&guide->m_Directive.pointer, newObject);
+        list->m_Items.push_back(guide->m_Directive);
+        guide->m_Directive->AddRef();
     }
 }
 
 // ---------------------------------------------------------------------------------------
-// FLineGuide (06fb827c)
+// CFLineGuide (06fb827c)
 // ---------------------------------------------------------------------------------------
 
-FLineGuide::FLineGuide(FMetaBehavior const* Desc)
-    : FContentGuide(Desc)
-    , Line(Desc->Line)
+CFLineGuide::CFLineGuide(CMetaBehavior const* desc)
+    : CContentGuide(desc)
+    , m_Line(desc->m_Line)
 {
 }
 
@@ -89,239 +89,239 @@ FLineGuide::FLineGuide(FMetaBehavior const* Desc)
 // Goto guide (06fb8404)
 // ---------------------------------------------------------------------------------------
 
-// FUN_06f07ef0. TargetName = the description's (FUN_06ea9f40 clamp 0x30),
-// Path = its legs (FUN_06f0ddb0), bRestart / bNodeEndSent 0, State 1. With a ship: TargetId =
-// FindObjectIdByName on the ship's system (the first call does not test the system), again on
+// FUN_06f07ef0. m_TargetName = the description's (FUN_06ea9f40 clamp 0x30),
+// Path = its legs (FUN_06f0ddb0), m_Restart / m_NodeEndSent 0, State 1. With a ship: TargetId =
+// FindObjectIDByName on the ship's system (the first call does not test the system), again on
 // a non-null system, whose path is then built (range 1000, flags 0x19) when Path is empty;
-// Timer / NagCount 0 and the ship joins GSpaceSupportGuidedShips.
-FGotoGuide::FGotoGuide(FMbGotoGuide const* Desc)
-    : FLineGuide(Desc)
-    , FirstPosition(Desc->FirstPosition)
-    , Destination(Desc->Destination)
-    , Range(Desc->Range)
-    , bCruise(Desc->bCruise)
-    , bNoCruise(Desc->bNoCruise)
-    , bStartFollowing(Desc->bStartFollowing)
-    , Priority(Desc->Priority)
-    , Path(Desc->Legs)
+// Timer / m_NagCount 0 and the ship joins GSpaceSupportGuidedShips.
+CGotoGuide::CGotoGuide(CMbGotoGuide const* desc)
+    : CFLineGuide(desc)
+    , m_FirstPosition(desc->m_FirstPosition)
+    , m_Destination(desc->m_Destination)
+    , m_Range(desc->m_Range)
+    , m_Cruise(desc->m_Cruise)
+    , m_NoCruise(desc->m_NoCruise)
+    , m_StartFollowing(desc->m_StartFollowing)
+    , m_Priority(desc->m_Priority)
+    , m_Path(desc->m_Legs)
 {
-    TargetName = Desc->TargetName.Data;
-    if (Ship == nullptr)
+    m_TargetName = desc->m_TargetName.data;
+    if (m_Ship == nullptr)
         return;
-    TargetId = Ship->GetSystem()->FindObjectIdByName(&TargetName, Ship->ControllerId);
-    FSystemInfo* System = Ship->GetSystem();
-    if (System != nullptr)
+    m_TargetID = m_Ship->GetSystem()->FindObjectIDByName(&m_TargetName, m_Ship->m_ControllerID);
+    CSystemInfo* system = m_Ship->GetSystem();
+    if (system != nullptr)
     {
-        TargetId = System->FindObjectIdByName(&TargetName, Ship->ControllerId);
-        if (Path.empty())
+        m_TargetID = system->FindObjectIDByName(&m_TargetName, m_Ship->m_ControllerID);
+        if (m_Path.empty())
         {
-            float const PathRange = 1000.0f;
-            Vector const ShipPosition = GetShipPosition(Ship);
-            BuildNnPath(System, &ShipPosition, &Destination, &Path, 0x19, &PathRange, 0);
+            float const pathRange = 1000.0f;
+            Vector const shipPosition = GetShipPosition(m_Ship);
+            BuildNNPath(system, &shipPosition, &m_Destination, &m_Path, 0x19, &pathRange, 0);
         }
     }
-    Timer = 0.0f;
-    NagCount = 0;
-    RegisterGuidedShip(Ship);                                           // FUN_06f60d60
+    m_Timer = 0.0f;
+    m_NagCount = 0;
+    RegisterGuidedShip(m_Ship);                                           // FUN_06f60d60
 }
 
 // FUN_06f08140 body: member-wise, the directive AddRef'ed, the lists copied.
-FGotoGuide::FGotoGuide(FGotoGuide const& Other)
-    : FLineGuide(Other)
-    , FirstPosition(Other.FirstPosition)
-    , Destination(Other.Destination)
-    , Range(Other.Range)
-    , TargetName(Other.TargetName)
-    , TargetId(Other.TargetId)
-    , bCruise(Other.bCruise)
-    , bNoCruise(Other.bNoCruise)
-    , bStartFollowing(Other.bStartFollowing)
-    , Directive(Other.Directive)
-    , State(Other.State)
-    , PrevState(Other.PrevState)
-    , Priority(Other.Priority)
-    , Path(Other.Path)
-    , Waypoint(Other.Waypoint)
-    , Timer(Other.Timer)
-    , NagCount(Other.NagCount)
-    , CombatIds(Other.CombatIds)
-    , bRestart(Other.bRestart)
-    , bNodeEndSent(Other.bNodeEndSent)
+CGotoGuide::CGotoGuide(CGotoGuide const& other)
+    : CFLineGuide(other)
+    , m_FirstPosition(other.m_FirstPosition)
+    , m_Destination(other.m_Destination)
+    , m_Range(other.m_Range)
+    , m_TargetName(other.m_TargetName)
+    , m_TargetID(other.m_TargetID)
+    , m_Cruise(other.m_Cruise)
+    , m_NoCruise(other.m_NoCruise)
+    , m_StartFollowing(other.m_StartFollowing)
+    , m_Directive(other.m_Directive)
+    , m_State(other.m_State)
+    , m_PrevState(other.m_PrevState)
+    , m_Priority(other.m_Priority)
+    , m_Path(other.m_Path)
+    , m_Waypoint(other.m_Waypoint)
+    , m_Timer(other.m_Timer)
+    , m_NagCount(other.m_NagCount)
+    , m_CombatIDs(other.m_CombatIDs)
+    , m_Restart(other.m_Restart)
+    , m_NodeEndSent(other.m_NodeEndSent)
 {
 }
 
 // FUN_06f08390: lock_maneuvers(TargetId, false), the ship leaves
 // GSpaceSupportGuidedShips (FUN_06f60da0); then the members as the unwind map FuncInfo
-// 06fc1e58 orders them: CombatIds (+0x1a0), Path (+0x180), the +0x170 directive handle
+// 06fc1e58 orders them: m_CombatIDs (+0x1a0), Path (+0x180), the +0x170 directive handle
 // (FUN_06f28e10), the base.
-FGotoGuide::~FGotoGuide()
+CGotoGuide::~CGotoGuide()
 {
-    pub::AI::lock_maneuvers(TargetId, false);
-    UnregisterGuidedShip(Ship);
+    pub::AI::LockManeuvers(m_TargetID, false);
+    UnregisterGuidedShip(m_Ship);
 }
 
 // FUN_06f08140.
-FContentGuide* FGotoGuide::Clone()
+CContentGuide* CGotoGuide::Clone()
 {
-    return new FGotoGuide(*this);
+    return new CGotoGuide(*this);
 }
 
-void FGotoGuide::SetState(int NewState)
+void CGotoGuide::SetState(int newState)
 {
-    if (State == NewState)
+    if (m_State == newState)
         return;
-    PrevState = State;
-    State = NewState;
-    bRestart = true;
+    m_PrevState = m_State;
+    m_State = newState;
+    m_Restart = true;
 }
 
-FNnPathLeg FGotoGuide::GetFirstLeg() const
+NNPathLeg CGotoGuide::GetFirstLeg() const
 {
-    if (Path.empty())
+    if (m_Path.empty())
     {
-        FNnPathLeg Empty = {};
-        return Empty;
+        NNPathLeg empty = {};
+        return empty;
     }
-    return Path.front();
+    return m_Path.front();
 }
 
 // LAB_06f087e0.
-void FGotoGuide::Reset()
+void CGotoGuide::Reset()
 {
-    State = kGotoStart;
-    PrevState = 0;
+    m_State = GOTO_START;
+    m_PrevState = 0;
 }
 
 // 06ea1490 (RET 8): nothing.
-void FGotoGuide::OnDirectivesDone(int CompletedBehavior, int DirectiveResult)
+void CGotoGuide::OnDirectivesDone(int completedBehavior, int directiveResult)
 {
-    (void)CompletedBehavior;
-    (void)DirectiveResult;
+    (void)completedBehavior;
+    (void)directiveResult;
 }
 
 // LAB_06f07de0.
-void FGotoGuide::SetShip(FContentNpcShip* InShip)
+void CGotoGuide::SetShip(CContentNpcShip* inShip)
 {
-    bool bWasNull = false;
-    if (Ship != nullptr)
-        UnregisterGuidedShip(Ship);
+    bool wasNull = false;
+    if (m_Ship != nullptr)
+        UnregisterGuidedShip(m_Ship);
     else
-        bWasNull = true;
-    Ship = InShip;
-    if (InShip == nullptr)
+        wasNull = true;
+    m_Ship = inShip;
+    if (inShip == nullptr)
         return;
-    if (bWasNull)
+    if (wasNull)
         RefreshTarget();
-    FSystemInfo* System = Ship->GetSystem();
-    if (System != nullptr)
+    CSystemInfo* system = m_Ship->GetSystem();
+    if (system != nullptr)
     {
-        Path.clear();
-        float const PathRange = 1000.0f;
-        Vector const ShipPosition = GetShipPosition(Ship);
-        BuildNnPath(System, &ShipPosition, &Destination, &Path, 0x19, &PathRange, 0);
+        m_Path.clear();
+        float const pathRange = 1000.0f;
+        Vector const shipPosition = GetShipPosition(m_Ship);
+        BuildNNPath(system, &shipPosition, &m_Destination, &m_Path, 0x19, &pathRange, 0);
     }
-    RegisterGuidedShip(Ship);
+    RegisterGuidedShip(m_Ship);
 }
 
 // FUN_06f07ec0.
-void FGotoGuide::RefreshTarget()
+void CGotoGuide::RefreshTarget()
 {
-    if (Ship == nullptr)
+    if (m_Ship == nullptr)
         return;
-    TargetId = Ship->GetSystem()->FindObjectIdByName(&TargetName, Ship->ControllerId);
+    m_TargetID = m_Ship->GetSystem()->FindObjectIDByName(&m_TargetName, m_Ship->m_ControllerID);
 }
 
-// LAB_06f084d0. The first leg is copied once; the loop runs on PrevState
+// LAB_06f084d0. The first leg is copied once; the loop runs on m_PrevState
 // while Path is not empty and nothing was found (states other than 2, 3, 5, 6, 9 fall
 // through with nothing found; a state that does not change repeats, as retail).
-bool FGotoGuide::RequestFleeDestination(pub::AI::ContentCallback::FleeDestinationType& OutType,
-                                        Vector& OutPosition, unsigned int& OutParam,
-                                        float& OutFloat)
+bool CGotoGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestinationType& outType,
+                                        Vector& outPosition, unsigned int& outParam,
+                                        float& outFloat)
 {
-    (void)OutParam;
-    bool bFound = false;
-    if (Path.empty())
-        return bFound;
-    FNnPathLeg const Leg = Path.front();
+    (void)outParam;
+    bool found = false;
+    if (m_Path.empty())
+        return found;
+    NNPathLeg const leg = m_Path.front();
     do
     {
-        if (bFound)
+        if (found)
             break;
-        switch (PrevState)
+        switch (m_PrevState)
         {
-        case kGotoApproach:
+        case GOTO_APPROACH:
         {
             // The leg start is the destination when the length is 1500 or more, or NaN.
-            Vector const ShipPosition = GetShipPosition(Ship);
-            if (!(FastLength(DistanceSquaredZyx(ShipPosition, Leg.PointA)) < 1500.0f))
+            Vector const shipPosition = GetShipPosition(m_Ship);
+            if (!(FastLength(DistanceSquaredZyx(shipPosition, leg.pointA)) < 1500.0f))
             {
-                OutType = pub::AI::ContentCallback::FleeDestPoint;
-                OutPosition = Leg.PointA;
-                OutFloat = 1500.0f;                                     // DAT_06fb8108
-                bFound = true;
+                outType = pub::AI::CContentCallback::FLEE_DEST_POINT;
+                outPosition = leg.pointA;
+                outFloat = 1500.0f;                                     // DAT_06fb8108
+                found = true;
             }
             else
             {
-                SetState(kGotoLeadToLegEnd);
+                SetState(GOTO_LEAD_TO_LEG_END);
             }
             break;
         }
-        case kGotoWaitForTarget:
-        case kGotoLeadToWaypoint:
-            OutType = pub::AI::ContentCallback::FleeDestPoint;
-            OutPosition = Leg.PointB;
-            OutFloat = 1500.0f;
-            bFound = true;
+        case GOTO_WAIT_FOR_TARGET:
+        case GOTO_LEAD_TO_WAYPOINT:
+            outType = pub::AI::CContentCallback::FLEE_DEST_POINT;
+            outPosition = leg.pointB;
+            outFloat = 1500.0f;
+            found = true;
             break;
-        case kGotoLeadToLegEnd:
+        case GOTO_LEAD_TO_LEG_END:
         {
-            Vector const ShipPosition = GetShipPosition(Ship);
-            if (!(FastLength(DistanceSquaredZyx(ShipPosition, Leg.PointB)) < 1500.0f))
+            Vector const shipPosition = GetShipPosition(m_Ship);
+            if (!(FastLength(DistanceSquaredZyx(shipPosition, leg.pointB)) < 1500.0f))
             {
-                OutType = pub::AI::ContentCallback::FleeDestPoint;
-                OutPosition = Leg.PointB;
-                OutFloat = 1500.0f;
-                bFound = true;
+                outType = pub::AI::CContentCallback::FLEE_DEST_POINT;
+                outPosition = leg.pointB;
+                outFloat = 1500.0f;
+                found = true;
             }
             else
             {
-                SetState(kGotoLegDone);
+                SetState(GOTO_LEG_DONE);
             }
             break;
         }
-        case kGotoLegDone:
-            Path.pop_front();                                           // FUN_06ecfe80
-            if (!Path.empty())
-                SetState(kGotoApproach);
+        case GOTO_LEG_DONE:
+            m_Path.pop_front();                                           // FUN_06ecfe80
+            if (!m_Path.empty())
+                SetState(GOTO_APPROACH);
             else
-                SetState(kGotoDestination);
+                SetState(GOTO_DESTINATION);
             break;
         default:
-            bFound = false;
+            found = false;
             break;
         }
-    } while (!Path.empty());
-    return bFound;
+    } while (!m_Path.empty());
+    return found;
 }
 
 // FUN_06f08800 (RET 8).
-bool FGotoGuide::IsTargetOnPath(int Kind, unsigned int ObjectId)
+bool CGotoGuide::IsTargetOnPath(int kind, unsigned int objectID)
 {
-    if (Kind != BEHAVIOR_DOCK)
-        return IsTargetInShipGroup(Ship, TargetId);
+    if (kind != BEHAVIOR_DOCK)
+        return IsTargetInShipGroup(m_Ship, m_TargetID);
 
-    FNnPathLeg const Leg = GetFirstLeg();
-    if (Leg.Kind != kNnPathLegTradeLane)
+    NNPathLeg const leg = GetFirstLeg();
+    if (leg.kind != NN_PATH_LEG_TRADE_LANE)
         return false;
-    FSystemInfo* System = Ship->GetSystem();
-    if (System == nullptr)
+    CSystemInfo* system = m_Ship->GetSystem();
+    if (system == nullptr)
         return false;
-    std::vector<FTradeLaneRing> Rings;
-    if (!System->GetTradeLaneRingsByRing(&ObjectId, &Rings))            // FUN_06f77bd0
+    std::vector<TradeLaneRing> rings;
+    if (!system->GetTradeLaneRingsByRing(&objectID, &rings))            // FUN_06f77bd0
         return false;
-    for (std::vector<FTradeLaneRing>::iterator Ring = Rings.begin(); Ring != Rings.end(); ++Ring)
+    for (std::vector<TradeLaneRing>::iterator ring = rings.begin(); ring != rings.end(); ++ring)
     {
-        if (Ring->ObjectId == Leg.ObjectA || Ring->ObjectId == Leg.ObjectB)
+        if (ring->objectID == leg.objectA || ring->objectID == leg.objectB)
             return true;
     }
     return false;
@@ -330,62 +330,62 @@ bool FGotoGuide::IsTargetOnPath(int Kind, unsigned int ObjectId)
 // FUN_06f08930: for a lane first leg, the entry ring of that lane nearest the target
 // (FindEntryRing, no side test); within 3000 of the target (squared compare, false on NaN)
 // it becomes the Waypoint.
-bool FGotoGuide::FindLaneEntryNearTarget()
+bool CGotoGuide::FindLaneEntryNearTarget()
 {
-    FNnPathLeg const Leg = GetFirstLeg();
-    if (Leg.Kind != kNnPathLegTradeLane)
+    NNPathLeg const leg = GetFirstLeg();
+    if (leg.kind != NN_PATH_LEG_TRADE_LANE)
         return false;
-    Vector TargetPosition;
-    Matrix Orientation;
-    pub::SpaceObj::GetLocation(TargetId, TargetPosition, Orientation);
-    FSystemInfo* System = Ship->GetSystem();
-    if (System == nullptr)
+    Vector targetPosition;
+    Matrix orientation;
+    pub::SpaceObj::GetLocation(m_TargetID, targetPosition, orientation);
+    CSystemInfo* system = m_Ship->GetSystem();
+    if (system == nullptr)
         return false;
-    std::vector<FTradeLaneRing> Rings;
-    if (!System->GetTradeLaneRingsByRing(&Leg.ObjectA, &Rings))
+    std::vector<TradeLaneRing> rings;
+    if (!system->GetTradeLaneRingsByRing(&leg.objectA, &rings))
         return false;
-    FTradeLaneRing Entry;
-    FindEntryRing(&Entry, &TargetPosition, &Rings, nullptr);            // FUN_06f62440
-    float const Dx = TargetPosition.x - Entry.Position.x;
-    float const Dy = TargetPosition.y - Entry.Position.y;
-    float const Dz = TargetPosition.z - Entry.Position.z;
-    double const LengthSquared =
-        ((double)Dz * Dz + (double)Dy * Dy) + (double)Dx * Dx;
-    if (!(3000.0 * 3000.0 > LengthSquared))
+    TradeLaneRing entry;
+    FindEntryRing(&entry, &targetPosition, &rings, nullptr);            // FUN_06f62440
+    float const dx = targetPosition.x - entry.position.x;
+    float const dy = targetPosition.y - entry.position.y;
+    float const dz = targetPosition.z - entry.position.z;
+    double const lengthSquared =
+        ((double)dz * dz + (double)dy * dy) + (double)dx * dx;
+    if (!(3000.0 * 3000.0 > lengthSquared))
         return false;
-    Waypoint = Entry.Position;
+    m_Waypoint = entry.position;
     return true;
 }
 
 // FUN_06f08a80: the first leg point (A of every leg but the first, then B) within 1500 of
 // the target becomes the Waypoint. The second test (the ship-target distance squared not
 // below 0) only fails for NaN.
-bool FGotoGuide::FindLegPointNearTarget()
+bool CGotoGuide::FindLegPointNearTarget()
 {
-    if (Path.empty())
+    if (m_Path.empty())
         return false;
-    Vector TargetPosition;
-    Matrix Orientation;
-    pub::SpaceObj::GetLocation(TargetId, TargetPosition, Orientation);
-    double const Limit = 1500.0 * 1500.0;                               // DAT_06fb810c squared
-    for (std::list<FNnPathLeg>::iterator Leg = Path.begin(); Leg != Path.end(); ++Leg)
+    Vector targetPosition;
+    Matrix orientation;
+    pub::SpaceObj::GetLocation(m_TargetID, targetPosition, orientation);
+    double const limit = 1500.0 * 1500.0;                               // DAT_06fb810c squared
+    for (std::list<NNPathLeg>::iterator leg = m_Path.begin(); leg != m_Path.end(); ++leg)
     {
-        if (Leg != Path.begin() && Limit > DistanceSquaredZyx(TargetPosition, Leg->PointA))
+        if (leg != m_Path.begin() && limit > DistanceSquaredZyx(targetPosition, leg->pointA))
         {
-            Vector const ShipPosition = GetShipPosition(Ship);
-            if (DistanceSquaredZyx(ShipPosition, TargetPosition) >= 0.0)
+            Vector const shipPosition = GetShipPosition(m_Ship);
+            if (DistanceSquaredZyx(shipPosition, targetPosition) >= 0.0)
             {
-                Waypoint = Leg->PointA;
+                m_Waypoint = leg->pointA;
                 return true;
             }
         }
-        if (!(Limit > DistanceSquaredZyx(TargetPosition, Leg->PointB)))
+        if (!(limit > DistanceSquaredZyx(targetPosition, leg->pointB)))
             continue;
 
-        Vector const ShipPosition = GetShipPosition(Ship);
-        if (DistanceSquaredZyx(ShipPosition, TargetPosition) >= 0.0)
+        Vector const shipPosition = GetShipPosition(m_Ship);
+        if (DistanceSquaredZyx(shipPosition, targetPosition) >= 0.0)
         {
-            Waypoint = Leg->PointB;
+            m_Waypoint = leg->pointB;
             return true;
         }
     }
@@ -395,145 +395,145 @@ bool FGotoGuide::FindLegPointNearTarget()
 // FUN_06f08c70 (RET 8). The approach tests use the larger of Range and 1500 (1500 when Range
 // is NaN). Every path ends with Start() when a state change asked for a restart
 // (FinishEvent).
-void FGotoGuide::HandleEvent(pub::Controller::EMessage MsgId, void const* Parms)
+void CGotoGuide::HandleEvent(pub::Controller::Message msgID, void const* parms)
 {
-    using pub::Controller::EMessage;
-    float const ApproachRange = 1500.0f < Range ? Range : 1500.0f;
-    if (Ship == nullptr)
+    using pub::Controller::Message;
+    float const approachRange = 1500.0f < m_Range ? m_Range : 1500.0f;
+    if (m_Ship == nullptr)
         return;
 
-    FNnPathLeg Leg = {};
-    Leg.Kind = kNnPathLegFlight;
-    if (!Path.empty())
-        Leg = Path.front();
+    NNPathLeg leg = {};
+    leg.kind = NN_PATH_LEG_FLIGHT;
+    if (!m_Path.empty())
+        leg = m_Path.front();
     else
-        SetState(kGotoDestination);
+        SetState(GOTO_DESTINATION);
 
-    double const ApproachSquared = (double)ApproachRange * ApproachRange;
-    unsigned int const* Ids = static_cast<unsigned int const*>(Parms);
+    double const approachSquared = (double)approachRange * approachRange;
+    unsigned int const* ids = static_cast<unsigned int const*>(parms);
 
-    switch (MsgId)
+    switch (msgID)
     {
-    case EMessage::TradelaneExit:
-        if (Ids[0] == TargetId)
-            pub::AI::lock_maneuvers(TargetId, false);
+    case Message::TRADELANE_EXIT:
+        if (ids[0] == m_TargetID)
+            pub::AI::LockManeuvers(m_TargetID, false);
         // Skipped when r^2 >= distance or NaN.
-        if (Ids[0] == Ship->SpaceObjId && State == kGotoTradeLane &&
-            ApproachSquared < DistanceSquaredZyx(GetShipPosition(Ship), Leg.PointB))
-            SetState(kGotoWaitForTarget);
+        if (ids[0] == m_Ship->m_SpaceObjID && m_State == GOTO_TRADE_LANE &&
+            approachSquared < DistanceSquaredZyx(GetShipPosition(m_Ship), leg.pointB))
+            SetState(GOTO_WAIT_FOR_TARGET);
         break;
-    case EMessage::TradelaneEnter:
-        if (Ids[0] == TargetId && IsTargetOnPath(BEHAVIOR_DOCK, Ids[1]))
-            pub::AI::lock_maneuvers(TargetId, true);
+    case Message::TRADELANE_ENTER:
+        if (ids[0] == m_TargetID && IsTargetOnPath(BEHAVIOR_DOCK, ids[1]))
+            pub::AI::LockManeuvers(m_TargetID, true);
         break;
-    case EMessage::TradelaneRequest:
-        if (State >= kGotoApproach && State <= kGotoLeadToWaypoint && Ids[0] == TargetId && IsTargetOnPath(BEHAVIOR_DOCK, Ids[1]))
-            SetState(kGotoTradeLane);
+    case Message::TRADELANE_REQUEST:
+        if (m_State >= GOTO_APPROACH && m_State <= GOTO_LEAD_TO_WAYPOINT && ids[0] == m_TargetID && IsTargetOnPath(BEHAVIOR_DOCK, ids[1]))
+            SetState(GOTO_TRADE_LANE);
         break;
-    case EMessage::FormationRequest:
-        if (State == kGotoWaitForTarget && TargetId == Ids[0] && Ship->SpaceObjId == Ids[1])
+    case Message::FORMATION_REQUEST:
+        if (m_State == GOTO_WAIT_FOR_TARGET && m_TargetID == ids[0] && m_Ship->m_SpaceObjID == ids[1])
         {
-            PrevState = kGotoWaitForTarget;
-            State = kGotoTradeLane;
-            bRestart = true;
+            m_PrevState = GOTO_WAIT_FOR_TARGET;
+            m_State = GOTO_TRADE_LANE;
+            m_Restart = true;
         }
         break;
-    case EMessage::ObjectDestroyed:
-        if (State != kGotoCombat)
+    case Message::OBJECT_DESTROYED:
+        if (m_State != GOTO_COMBAT)
             break;
-        for (std::list<unsigned int>::iterator It = CombatIds.begin(); It != CombatIds.end(); ++It)
+        for (std::list<unsigned int>::iterator it = m_CombatIDs.begin(); it != m_CombatIDs.end(); ++it)
         {
-            if (*It == Ids[0])
+            if (*it == ids[0])
             {
-                CombatIds.erase(It);
+                m_CombatIDs.erase(it);
                 break;
             }
         }
-        if (CombatIds.empty())
+        if (m_CombatIDs.empty())
         {
-            Ship->SetCommMuted(false);                                   // FUN_06f33fd0
-            if (PrevState != State)
+            m_Ship->SetCommMuted(false);                                   // FUN_06f33fd0
+            if (m_PrevState != m_State)
             {
-                int const Old = State;
-                State = PrevState;
-                PrevState = Old;
-                bRestart = true;
+                int const old = m_State;
+                m_State = m_PrevState;
+                m_PrevState = old;
+                m_Restart = true;
             }
         }
         break;
-    case EMessage::CombatState:
+    case Message::COMBAT_STATE:
     {
-        int const Type = (int)Ids[0];
-        unsigned int const A = Ids[1];
-        unsigned int const B = Ids[2];
-        if (State == kGotoCombat)
+        int const type = (int)ids[0];
+        unsigned int const a = ids[1];
+        unsigned int const b = ids[2];
+        if (m_State == GOTO_COMBAT)
         {
-            if (Type == pub::AI::ContentCallback::CSNCombatOver || Type == 3)
+            if (type == pub::AI::CContentCallback::CSN_COMBAT_OVER || type == 3)
             {
-                for (std::list<unsigned int>::iterator It = CombatIds.begin();
-                     It != CombatIds.end(); ++It)
+                for (std::list<unsigned int>::iterator it = m_CombatIDs.begin();
+                     it != m_CombatIDs.end(); ++it)
                 {
-                    if (*It == A)
+                    if (*it == a)
                     {
-                        CombatIds.erase(It);
+                        m_CombatIDs.erase(it);
                         break;
                     }
                 }
-                if (!CombatIds.empty())
+                if (!m_CombatIDs.empty())
                     break;
 
-                Ship->SetCommMuted(false);
-                if (PrevState == State)
+                m_Ship->SetCommMuted(false);
+                if (m_PrevState == m_State)
                     break;
 
-                int const Old = State;
-                State = PrevState;
-                PrevState = Old;
-                bRestart = true;
+                int const old = m_State;
+                m_State = m_PrevState;
+                m_PrevState = old;
+                m_Restart = true;
                 break;
             }
-            if (Type != 0)
+            if (type != 0)
                 break;
-            if (A != TargetId && A != Ship->SpaceObjId && B != TargetId && B != Ship->SpaceObjId)
+            if (a != m_TargetID && a != m_Ship->m_SpaceObjID && b != m_TargetID && b != m_Ship->m_SpaceObjID)
                 break;
-            bool bKnownId = false;
-            for (std::list<unsigned int>::iterator It = CombatIds.begin(); It != CombatIds.end(); ++It)
+            bool knownID = false;
+            for (std::list<unsigned int>::iterator it = m_CombatIDs.begin(); it != m_CombatIDs.end(); ++it)
             {
-                if (*It == A)
+                if (*it == a)
                 {
-                    bKnownId = true;
+                    knownID = true;
                     break;
                 }
             }
-            if (!bKnownId)
-                CombatIds.push_back(A);                                 // FUN_06eb6740
+            if (!knownID)
+                m_CombatIDs.push_back(a);                                 // FUN_06eb6740
             break;
         }
-        if (State != kGotoApproach && State != kGotoWaitForTarget && State != kGotoLeadToWaypoint && State != kGotoTradeLane)
+        if (m_State != GOTO_APPROACH && m_State != GOTO_WAIT_FOR_TARGET && m_State != GOTO_LEAD_TO_WAYPOINT && m_State != GOTO_TRADE_LANE)
             break;
-        if (Type != 0)
+        if (type != 0)
             break;
-        if (A != TargetId && A != Ship->SpaceObjId && B != TargetId && B != Ship->SpaceObjId)
+        if (a != m_TargetID && a != m_Ship->m_SpaceObjID && b != m_TargetID && b != m_Ship->m_SpaceObjID)
             break;
-        bool bKnown = false;
-        for (std::list<unsigned int>::iterator It = CombatIds.begin(); It != CombatIds.end(); ++It)
+        bool known = false;
+        for (std::list<unsigned int>::iterator it = m_CombatIDs.begin(); it != m_CombatIDs.end(); ++it)
         {
-            if (*It == A)
+            if (*it == a)
             {
-                bKnown = true;
+                known = true;
                 break;
             }
         }
-        if (!bKnown)
-            CombatIds.push_back(A);
-        if (State == kGotoTradeLane)
-            State = kGotoWaitForTarget;
-        Ship->SetCommMuted(true);
-        SetState(kGotoCombat);
+        if (!known)
+            m_CombatIDs.push_back(a);
+        if (m_State == GOTO_TRADE_LANE)
+            m_State = GOTO_WAIT_FOR_TARGET;
+        m_Ship->SetCommMuted(true);
+        SetState(GOTO_COMBAT);
         break;
     }
-    case EMessage::Heartbeat:
-        HandleTimer(*static_cast<float const*>(Parms), Leg, ApproachSquared);
+    case Message::HEARTBEAT:
+        HandleTimer(*static_cast<float const*>(parms), leg, approachSquared);
         break;
     default:
         break;
@@ -541,162 +541,162 @@ void FGotoGuide::HandleEvent(pub::Controller::EMessage MsgId, void const* Parms)
     FinishEvent();
 }
 
-void FGotoGuide::FinishEvent()
+void CGotoGuide::FinishEvent()
 {
-    if (bRestart)
+    if (m_Restart)
         Start();
 }
 
 // 06f09168 (inlined in HandleEvent): the Heartbeat switch on State 1..10.
-void FGotoGuide::HandleTimer(float DeltaSeconds, FNnPathLeg const& Leg, double ApproachSquared)
+void CGotoGuide::HandleTimer(float deltaSeconds, NNPathLeg const& leg, double approachSquared)
 {
-    switch (State)
+    switch (m_State)
     {
-    case kGotoStart:
-        SetState(kGotoApproach);
+    case GOTO_START:
+        SetState(GOTO_APPROACH);
         break;
-    case kGotoApproach:
+    case GOTO_APPROACH:
     {
         // Retail sums (x*x + z*z) + y*y here, unlike DistanceSquaredZyx; not within reach
         // when r^2 <= distance or NaN.
-        Vector const ShipPosition = GetShipPosition(Ship);
-        Vector const Delta = SubtractVectors(ShipPosition, Leg.PointA);   // 06f091c0
-        double const DistanceSquared =
-            ((double)Delta.x * Delta.x + (double)Delta.z * Delta.z) +
-            (double)Delta.y * Delta.y;
-        if (!(ApproachSquared > DistanceSquared))
+        Vector const shipPosition = GetShipPosition(m_Ship);
+        Vector const delta = SubtractVectors(shipPosition, leg.pointA);   // 06f091c0
+        double const distanceSquared =
+            ((double)delta.x * delta.x + (double)delta.z * delta.z) +
+            (double)delta.y * delta.y;
+        if (!(approachSquared > distanceSquared))
         {
             if (FindLegPointNearTarget())
-                SetState(kGotoFollowPath);
+                SetState(GOTO_FOLLOW_PATH);
             break;
         }
-        if (Leg.Kind == kNnPathLegTradeLane)
+        if (leg.kind == NN_PATH_LEG_TRADE_LANE)
         {
-            FContentPlayerState* Player = FindContentPlayerStateByShip(&TargetId);   // FUN_06f49bc0
-            if (Player == nullptr)
+            CContentPlayerState* player = FindContentPlayerStateByShip(&m_TargetID);   // FUN_06f49bc0
+            if (player == nullptr)
                 break;
-            if (IsTargetOnPath((int)Player->GetManeuverBehaviorId(), Player->GetManeuverTargetId()))
+            if (IsTargetOnPath((int)player->GetManeuverBehaviorID(), player->GetManeuverTargetID()))
             {
-                SetState(kGotoTradeLane);
+                SetState(GOTO_TRADE_LANE);
                 break;
             }
-            SendGuideComm(Ship, TargetId, "mb_gg_cmd_enter_tl");
-            SetState(kGotoWaitForTarget);
+            SendGuideComm(m_Ship, m_TargetID, "mb_gg_cmd_enter_tl");
+            SetState(GOTO_WAIT_FOR_TARGET);
         }
-        else if (Leg.Kind == kNnPathLegFlight)
+        else if (leg.kind == NN_PATH_LEG_FLIGHT)
         {
-            SetState(kGotoLeadToLegEnd);
+            SetState(GOTO_LEAD_TO_LEG_END);
         }
         break;
     }
-    case kGotoWaitForTarget:
+    case GOTO_WAIT_FOR_TARGET:
     {
-        bool bNear = FindLaneEntryNearTarget() || IsTargetInShipGroup(Ship, TargetId);
-        if (bNear && !Ship->IsInShipClass(&GGuideLargeShipsClass))      // FUN_06f575d0
+        bool nearFlag = FindLaneEntryNearTarget() || IsTargetInShipGroup(m_Ship, m_TargetID);
+        if (nearFlag && !m_Ship->IsInShipClass(&g_GuideLargeShipsClass))      // FUN_06f575d0
         {
-            Timer = 0.0f;
-            NagCount = 0;
-            SetState(kGotoLeadToWaypoint);
+            m_Timer = 0.0f;
+            m_NagCount = 0;
+            SetState(GOTO_LEAD_TO_WAYPOINT);
         }
         else if (FindLegPointNearTarget())
         {
-            Timer = 0.0f;
-            NagCount = 0;
-            SetState(kGotoFollowPath);
+            m_Timer = 0.0f;
+            m_NagCount = 0;
+            SetState(GOTO_FOLLOW_PATH);
         }
-        else if (!(Timer < 30.0f))                                      // DAT_06fb8104
+        else if (!(m_Timer < 30.0f))                                      // DAT_06fb8104
         {
-            if (NagCount >= 5)
+            if (m_NagCount >= 5)
             {
-                if (Leg.Kind == kNnPathLegTradeLane)
-                    SetState(kGotoTradeLane);
-                else if (Leg.Kind == kNnPathLegFlight)
-                    SetState(kGotoLeadToLegEnd);
+                if (leg.kind == NN_PATH_LEG_TRADE_LANE)
+                    SetState(GOTO_TRADE_LANE);
+                else if (leg.kind == NN_PATH_LEG_FLIGHT)
+                    SetState(GOTO_LEAD_TO_LEG_END);
             }
             else
             {
-                SendGuideComm(Ship, TargetId, "mb_gg_cmd_get_going");
-                ++NagCount;
+                SendGuideComm(m_Ship, m_TargetID, "mb_gg_cmd_get_going");
+                ++m_NagCount;
             }
-            Timer = 0.0f;
+            m_Timer = 0.0f;
         }
-        Timer = (float)((double)Timer + DeltaSeconds);
+        m_Timer = (float)((double)m_Timer + deltaSeconds);
         break;
     }
-    case kGotoLeadToWaypoint:
+    case GOTO_LEAD_TO_WAYPOINT:
     {
-        FContentPlayerState* Player = FindContentPlayerStateByShip(&TargetId);
-        if (!FindLaneEntryNearTarget() && !IsTargetInShipGroup(Ship, TargetId))
+        CContentPlayerState* player = FindContentPlayerStateByShip(&m_TargetID);
+        if (!FindLaneEntryNearTarget() && !IsTargetInShipGroup(m_Ship, m_TargetID))
         {
-            SetState(kGotoWaitForTarget);
+            SetState(GOTO_WAIT_FOR_TARGET);
             break;
         }
-        if (Player != nullptr &&
-            IsTargetOnPath((int)Player->GetManeuverBehaviorId(), Player->GetManeuverTargetId()))
+        if (player != nullptr &&
+            IsTargetOnPath((int)player->GetManeuverBehaviorID(), player->GetManeuverTargetID()))
         {
-            SetState(kGotoTradeLane);
+            SetState(GOTO_TRADE_LANE);
             break;
         }
-        if (ApproachSquared > DistanceSquaredZyx(GetShipPosition(Ship), Leg.PointB))
-            SetState(kGotoLegDone);
+        if (approachSquared > DistanceSquaredZyx(GetShipPosition(m_Ship), leg.pointB))
+            SetState(GOTO_LEG_DONE);
         break;
     }
-    case kGotoLeadToLegEnd:
-    case kGotoTradeLane:
-        if (ApproachSquared > DistanceSquaredZyx(GetShipPosition(Ship), Leg.PointB))
-            SetState(kGotoLegDone);
+    case GOTO_LEAD_TO_LEG_END:
+    case GOTO_TRADE_LANE:
+        if (approachSquared > DistanceSquaredZyx(GetShipPosition(m_Ship), leg.pointB))
+            SetState(GOTO_LEG_DONE);
         break;
-    case kGotoFollowPath:
-        if (ApproachSquared > DistanceSquaredZyx(GetShipPosition(Ship), Waypoint))
+    case GOTO_FOLLOW_PATH:
+        if (approachSquared > DistanceSquaredZyx(GetShipPosition(m_Ship), m_Waypoint))
         {
-            FSystemInfo* System = Ship->GetSystem();
-            if (System != nullptr)
+            CSystemInfo* system = m_Ship->GetSystem();
+            if (system != nullptr)
             {
-                Path.clear();                                           // FUN_06fa8370
-                float const PathRange = 1000.0f;
-                Vector const ShipPosition = GetShipPosition(Ship);
-                BuildNnPath(System, &ShipPosition, &Destination, &Path, 0x19, &PathRange, 0);
+                m_Path.clear();                                           // FUN_06fa8370
+                float const pathRange = 1000.0f;
+                Vector const shipPosition = GetShipPosition(m_Ship);
+                BuildNNPath(system, &shipPosition, &m_Destination, &m_Path, 0x19, &pathRange, 0);
             }
-            SetState(kGotoApproach);
+            SetState(GOTO_APPROACH);
         }
         break;
-    case kGotoLegDone:
+    case GOTO_LEG_DONE:
     {
-        FSystemInfo* System = Ship->GetSystem();
-        FContentSpaceObj* Target = System != nullptr ? System->FindShip(TargetId) : nullptr;
+        CSystemInfo* system = m_Ship->GetSystem();
+        CContentSpaceObj* target = system != nullptr ? system->FindShip(m_TargetID) : nullptr;
         if (FindLegPointNearTarget())
         {
-            bNodeEndSent = false;
-            SetState(kGotoFollowPath);
+            m_NodeEndSent = false;
+            SetState(GOTO_FOLLOW_PATH);
             break;
         }
-        if (Target != nullptr)
+        if (target != nullptr)
         {
-            Vector ShipPosition;
-            Ship->GetPosition(&ShipPosition);
-            Vector TargetPosition;
-            Target->GetPosition(&TargetPosition);
+            Vector shipPosition;
+            m_Ship->GetPosition(&shipPosition);
+            Vector targetPosition;
+            target->GetPosition(&targetPosition);
             // Retail quirk: the node is passed only when the distance is below 0 (never for a
             // real distance), else the "at node end" line below.
-            if (DistanceSquaredZyx(TargetPosition, ShipPosition) < 0.0)
+            if (DistanceSquaredZyx(targetPosition, shipPosition) < 0.0)
             {
-                bNodeEndSent = false;
-                Path.pop_front();                                       // FUN_06ecfe80
-                if (!Path.empty())
-                    SetState(kGotoApproach);
+                m_NodeEndSent = false;
+                m_Path.pop_front();                                       // FUN_06ecfe80
+                if (!m_Path.empty())
+                    SetState(GOTO_APPROACH);
                 else
-                    SetState(kGotoDestination);
+                    SetState(GOTO_DESTINATION);
                 break;
             }
         }
-        if (bNodeEndSent)
+        if (m_NodeEndSent)
             break;
-        bNodeEndSent = true;
-        SendGuideComm(Ship, TargetId, "mb_gg_cmd_at_node_end");
+        m_NodeEndSent = true;
+        SendGuideComm(m_Ship, m_TargetID, "mb_gg_cmd_at_node_end");
         break;
     }
-    case kGotoDestination:
-        bDone = true;
+    case GOTO_DESTINATION:
+        m_Done = true;
         break;
     default:
         break;
@@ -707,93 +707,93 @@ void FGotoGuide::HandleTimer(float DeltaSeconds, FNnPathLeg const& Leg, double A
 // even when Path is empty; GetFirstLeg gives the zeroed leg then).
 // Only runs when a restart was requested and the ship is not in a trade lane; the
 // directives built for the state (possibly none) replace the ship's list with priority 0.
-void FGotoGuide::Start()
+void CGotoGuide::Start()
 {
-    FNnPathLeg const Leg = GetFirstLeg();
-    if (!bRestart)
+    NNPathLeg const leg = GetFirstLeg();
+    if (!m_Restart)
         return;
-    if (Ship->IsInTradeLane())                                            // FUN_06f57710
+    if (m_Ship->IsInTradeLane())                                            // FUN_06f57710
         return;
-    bRestart = false;
+    m_Restart = false;
 
-    FMissionDirectiveList Directives;                                   // FUN_06f93460
-    switch (State)
+    MissionDirectiveList directives;                                   // FUN_06f93460
+    switch (m_State)
     {
-    case kGotoApproach:
+    case GOTO_APPROACH:
     {
-        TRefHandle<FObjListDirective> New;
-        CreateObjListDirective(OBJLIST_GUIDE, &New.Pointer);
-        FObjListGuide* Guide = static_cast<FObjListGuide*>(New.Pointer);
-        Guide->SetGuide(&TargetId, &FirstPosition, &Leg.PointA, 500.0f, bNoCruise != 0,
-                        bCruise != 0, bStartFollowing != 0, false);         // FUN_06f26770
-        Guide->Op.Priority = (uint32_t)Priority;
-        KeepAndQueue(this, New, &Directives);
+        RefHandle<CObjListDirective> newObject;
+        CreateObjListDirective(OBJLIST_GUIDE, &newObject.pointer);
+        CObjListGuide* guide = static_cast<CObjListGuide*>(newObject.pointer);
+        guide->SetGuide(&m_TargetID, &m_FirstPosition, &leg.pointA, 500.0f, m_NoCruise != 0,
+                        m_Cruise != 0, m_StartFollowing != 0, false);         // FUN_06f26770
+        guide->m_Op.m_Priority = (uint32_t)m_Priority;
+        KeepAndQueue(this, newObject, &directives);
         break;
     }
-    case kGotoWaitForTarget:
-        Ship->CancelDirectives();                                       // FUN_06f57740
+    case GOTO_WAIT_FOR_TARGET:
+        m_Ship->CancelDirectives();                                       // FUN_06f57740
         break;
-    case kGotoLeadToWaypoint:
+    case GOTO_LEAD_TO_WAYPOINT:
     {
-        TRefHandle<FObjListDirective> New;
-        CreateObjListDirective(OBJLIST_GUIDE, &New.Pointer);
-        FObjListGuide* Guide = static_cast<FObjListGuide*>(New.Pointer);
-        Guide->SetGuide(&TargetId, &FirstPosition, &Waypoint, 500.0f, bNoCruise != 0,
-                        bCruise != 0, bStartFollowing != 0, false);
-        KeepAndQueue(this, New, &Directives);
-        break;
-    }
-    case kGotoLeadToLegEnd:
-    {
-        TRefHandle<FObjListDirective> New;
-        CreateObjListDirective(OBJLIST_GUIDE, &New.Pointer);
-        FObjListGuide* Guide = static_cast<FObjListGuide*>(New.Pointer);
-        Guide->SetGuide(&TargetId, &FirstPosition, &Leg.PointB, 500.0f, bNoCruise != 0,
-                        bCruise != 0, bStartFollowing != 0, true);
-        Guide->Op.Priority = (uint32_t)Priority;
-        KeepAndQueue(this, New, &Directives);
+        RefHandle<CObjListDirective> newObject;
+        CreateObjListDirective(OBJLIST_GUIDE, &newObject.pointer);
+        CObjListGuide* guide = static_cast<CObjListGuide*>(newObject.pointer);
+        guide->SetGuide(&m_TargetID, &m_FirstPosition, &m_Waypoint, 500.0f, m_NoCruise != 0,
+                        m_Cruise != 0, m_StartFollowing != 0, false);
+        KeepAndQueue(this, newObject, &directives);
         break;
     }
-    case kGotoTradeLane:
+    case GOTO_LEAD_TO_LEG_END:
     {
-        FSystemInfo* System = Ship->GetSystem();
-        if (System == nullptr)
+        RefHandle<CObjListDirective> newObject;
+        CreateObjListDirective(OBJLIST_GUIDE, &newObject.pointer);
+        CObjListGuide* guide = static_cast<CObjListGuide*>(newObject.pointer);
+        guide->SetGuide(&m_TargetID, &m_FirstPosition, &leg.pointB, 500.0f, m_NoCruise != 0,
+                        m_Cruise != 0, m_StartFollowing != 0, true);
+        guide->m_Op.m_Priority = (uint32_t)m_Priority;
+        KeepAndQueue(this, newObject, &directives);
+        break;
+    }
+    case GOTO_TRADE_LANE:
+    {
+        CSystemInfo* system = m_Ship->GetSystem();
+        if (system == nullptr)
             break;
-        std::vector<FTradeLaneRing> Rings;
-        System->GetTradeLaneRingsByRing(&Leg.ObjectB, &Rings);         // result not tested
-        Vector const ShipPosition = GetShipPosition(Ship);
-        FTradeLaneRing Entry;
-        FindEntryRing(&Entry, &ShipPosition, &Rings, nullptr);
-        TRefHandle<FObjListDirective> New;
-        CreateObjListDirective(OBJLIST_DOCK, &New.Pointer);
-        static_cast<FObjListDock*>(New.Pointer)->SetTarget(&Entry.ObjectId, &Leg.ObjectB);   // FUN_06f276f0
-        KeepAndQueue(this, New, &Directives);
+        std::vector<TradeLaneRing> rings;
+        system->GetTradeLaneRingsByRing(&leg.objectB, &rings);         // result not tested
+        Vector const shipPosition = GetShipPosition(m_Ship);
+        TradeLaneRing entry;
+        FindEntryRing(&entry, &shipPosition, &rings, nullptr);
+        RefHandle<CObjListDirective> newObject;
+        CreateObjListDirective(OBJLIST_DOCK, &newObject.pointer);
+        static_cast<CObjListDock*>(newObject.pointer)->SetTarget(&entry.objectID, &leg.objectB);   // FUN_06f276f0
+        KeepAndQueue(this, newObject, &directives);
         break;
     }
-    case kGotoFollowPath:
+    case GOTO_FOLLOW_PATH:
     {
-        FSystemInfo* System = Ship->GetSystem();
-        if (System == nullptr)
+        CSystemInfo* system = m_Ship->GetSystem();
+        if (system == nullptr)
             break;
-        Vector const ShipPosition = GetShipPosition(Ship);
-        BuildPathDirectives(System, &ShipPosition, &Waypoint, &Directives.Items, 0x19, &Range);
+        Vector const shipPosition = GetShipPosition(m_Ship);
+        BuildPathDirectives(system, &shipPosition, &m_Waypoint, &directives.m_Items, 0x19, &m_Range);
         break;
     }
-    case kGotoDestination:
+    case GOTO_DESTINATION:
     {
-        TRefHandle<FObjListDirective> New;
-        CreateObjListDirective(OBJLIST_GUIDE, &New.Pointer);
-        FObjListGuide* Guide = static_cast<FObjListGuide*>(New.Pointer);
-        Guide->SetGuide(&TargetId, &FirstPosition, &Destination, Range, bNoCruise != 0,
-                        bCruise != 0, bStartFollowing != 0, false);
-        Guide->Op.Priority = (uint32_t)Priority;
-        KeepAndQueue(this, New, &Directives);
+        RefHandle<CObjListDirective> newObject;
+        CreateObjListDirective(OBJLIST_GUIDE, &newObject.pointer);
+        CObjListGuide* guide = static_cast<CObjListGuide*>(newObject.pointer);
+        guide->SetGuide(&m_TargetID, &m_FirstPosition, &m_Destination, m_Range, m_NoCruise != 0,
+                        m_Cruise != 0, m_StartFollowing != 0, false);
+        guide->m_Op.m_Priority = (uint32_t)m_Priority;
+        KeepAndQueue(this, newObject, &directives);
         break;
     }
     default:
         break;
     }
-    Ship->SetDirectives(&Directives.Items, 0);                          // FUN_06f57840
+    m_Ship->SetDirectives(&directives.m_Items, 0);                          // FUN_06f57840
 }
 
 // ---------------------------------------------------------------------------------------
@@ -803,177 +803,177 @@ void FGotoGuide::Start()
 // FUN_06f0a270: the goto guide, then DockTargetId, the two flags 0; the
 // target id refreshed with a ship; Destination = the dock target's position; with a ship in a
 // system the path is rebuilt to it (range 1000, flags 0x19).
-FDockGuide::FDockGuide(FMbDockGuide const* Desc)
-    : FGotoGuide(Desc)
-    , DockTargetId(Desc->DockTargetId)
+CDockGuide::CDockGuide(CMbDockGuide const* desc)
+    : CGotoGuide(desc)
+    , m_DockTargetID(desc->m_DockTargetID)
 {
-    if (Ship != nullptr)
-        TargetId = Ship->GetSystem()->FindObjectIdByName(&TargetName, Ship->ControllerId);
-    Matrix Orientation;
-    pub::SpaceObj::GetLocation(DockTargetId, Destination, Orientation);
-    if (Ship == nullptr)
+    if (m_Ship != nullptr)
+        m_TargetID = m_Ship->GetSystem()->FindObjectIDByName(&m_TargetName, m_Ship->m_ControllerID);
+    Matrix orientation;
+    pub::SpaceObj::GetLocation(m_DockTargetID, m_Destination, orientation);
+    if (m_Ship == nullptr)
         return;
-    FSystemInfo* System = Ship->GetSystem();
-    if (System == nullptr)
+    CSystemInfo* system = m_Ship->GetSystem();
+    if (system == nullptr)
         return;
-    Path.clear();
-    float const PathRange = 1000.0f;
-    Vector const ShipPosition = GetShipPosition(Ship);
-    BuildNnPath(System, &ShipPosition, &Destination, &Path, 0x19, &PathRange, 0);
+    m_Path.clear();
+    float const pathRange = 1000.0f;
+    Vector const shipPosition = GetShipPosition(m_Ship);
+    BuildNNPath(system, &shipPosition, &m_Destination, &m_Path, 0x19, &pathRange, 0);
 }
 
-// FUN_06f0a3b0 body: the goto part copied, DockTargetId and bDockRestart copied, bDocking 0;
+// FUN_06f0a3b0 body: the goto part copied, DockTargetId and m_DockRestart copied, m_Docking 0;
 // the target id refreshed with a ship, Destination = the dock target's position.
-FDockGuide::FDockGuide(FDockGuide const& Other)
-    : FGotoGuide(Other)
-    , DockTargetId(Other.DockTargetId)
-    , bDockRestart(Other.bDockRestart)
-    , bDocking(false)
+CDockGuide::CDockGuide(CDockGuide const& other)
+    : CGotoGuide(other)
+    , m_DockTargetID(other.m_DockTargetID)
+    , m_DockRestart(other.m_DockRestart)
+    , m_Docking(false)
 {
-    if (Ship != nullptr)
-        TargetId = Ship->GetSystem()->FindObjectIdByName(&TargetName, Ship->ControllerId);
-    Matrix Orientation;
-    pub::SpaceObj::GetLocation(DockTargetId, Destination, Orientation);
+    if (m_Ship != nullptr)
+        m_TargetID = m_Ship->GetSystem()->FindObjectIDByName(&m_TargetName, m_Ship->m_ControllerID);
+    Matrix orientation;
+    pub::SpaceObj::GetLocation(m_DockTargetID, m_Destination, orientation);
 }
 
 // FUN_06f0a3b0.
-FContentGuide* FDockGuide::Clone()
+CContentGuide* CDockGuide::Clone()
 {
-    return new FDockGuide(*this);
+    return new CDockGuide(*this);
 }
 
 // LAB_06f0a5d0.
-void FDockGuide::RefreshTarget()
+void CDockGuide::RefreshTarget()
 {
-    if (Ship != nullptr)
-        TargetId = Ship->GetSystem()->FindObjectIdByName(&TargetName, Ship->ControllerId);
-    Matrix Orientation;
-    pub::SpaceObj::GetLocation(DockTargetId, Destination, Orientation);
+    if (m_Ship != nullptr)
+        m_TargetID = m_Ship->GetSystem()->FindObjectIDByName(&m_TargetName, m_Ship->m_ControllerID);
+    Matrix orientation;
+    pub::SpaceObj::GetLocation(m_DockTargetID, m_Destination, orientation);
 }
 
 // LAB_06f0a620 (RET 8). Messages 0x11 / 0x16 / 0x20 / 0x27 (byte table 06f0a810); the
 // others, and those four when their state test fails, go to the goto guide's
-// handler unless the docking part has started. Ends with Start() when bDockRestart is set.
-void FDockGuide::HandleEvent(pub::Controller::EMessage MsgId, void const* Parms)
+// handler unless the docking part has started. Ends with Start() when m_DockRestart is set.
+void CDockGuide::HandleEvent(pub::Controller::Message msgID, void const* parms)
 {
-    using pub::Controller::EMessage;
-    unsigned int const* Ids = static_cast<unsigned int const*>(Parms);
-    bool bForward = false;
-    switch (MsgId)
+    using pub::Controller::Message;
+    unsigned int const* ids = static_cast<unsigned int const*>(parms);
+    bool forward = false;
+    switch (msgID)
     {
-    case EMessage::Heartbeat:
-        if (State == kGotoDestination)
+    case Message::HEARTBEAT:
+        if (m_State == GOTO_DESTINATION)
         {
-            bDocking = true;
-            bDone = false;
-            PrevState = kGotoDestination;
-            State = kDockGuideDocking;
-            bDockRestart = true;
+            m_Docking = true;
+            m_Done = false;
+            m_PrevState = GOTO_DESTINATION;
+            m_State = GOTO_DOCK_GUIDE_DOCKING;
+            m_DockRestart = true;
         }
-        else if (State == kDockGuideDocked)
+        else if (m_State == GOTO_DOCK_GUIDE_DOCKED)
         {
-            bDone = true;
+            m_Done = true;
         }
         else
         {
-            bForward = true;
+            forward = true;
         }
         break;
-    case EMessage::Msg0x27:
+    case Message::Msg0x27:
     {
-        if (State != kDockGuideDocking)
+        if (m_State != GOTO_DOCK_GUIDE_DOCKING)
         {
-            bForward = true;
+            forward = true;
             break;
         }
-        if (Ids[0] != Ship->SpaceObjId)
+        if (ids[0] != m_Ship->m_SpaceObjID)
             break;
-        unsigned int Type;
-        if (pub::SpaceObj::GetType(DockTargetId, Type) != 0)
+        unsigned int type;
+        if (pub::SpaceObj::GetType(m_DockTargetID, type) != 0)
             break;
-        unsigned int DockingTarget = 0;
-        pub::SpaceObj::GetDockingTarget(DockTargetId, DockingTarget);
-        bool bArrived = false;
-        if ((Type & OBJ_STATION) != 0 && (Ids[1] & GIdValueMask) != 0 && DockingTarget == Ids[1])
-            bArrived = true;
-        else if ((Type & OBJ_DOCKING_RING) != 0 && DockTargetId == Ids[2])
-            bArrived = true;
-        if (bArrived && State != kDockGuideDocked)
+        unsigned int dockingTarget = 0;
+        pub::SpaceObj::GetDockingTarget(m_DockTargetID, dockingTarget);
+        bool arrived = false;
+        if ((type & OBJ_STATION) != 0 && (ids[1] & ID_VALUE_MASK) != 0 && dockingTarget == ids[1])
+            arrived = true;
+        else if ((type & OBJ_DOCKING_RING) != 0 && m_DockTargetID == ids[2])
+            arrived = true;
+        if (arrived && m_State != GOTO_DOCK_GUIDE_DOCKED)
         {
-            PrevState = State;
-            State = kDockGuideDocked;
-            bDockRestart = true;
+            m_PrevState = m_State;
+            m_State = GOTO_DOCK_GUIDE_DOCKED;
+            m_DockRestart = true;
         }
         break;
     }
-    case EMessage::DockComplete:
+    case Message::DOCK_COMPLETE:
     {
-        if (State != kDockGuideDocking)
+        if (m_State != GOTO_DOCK_GUIDE_DOCKING)
         {
-            bForward = true;
+            forward = true;
             break;
         }
-        if (Ids[0] != Ship->SpaceObjId)
+        if (ids[0] != m_Ship->m_SpaceObjID)
             break;
-        unsigned int Type;
-        if (pub::SpaceObj::GetType(DockTargetId, Type) != 0)
+        unsigned int type;
+        if (pub::SpaceObj::GetType(m_DockTargetID, type) != 0)
             break;
-        if ((Type & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) == 0)
+        if ((type & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) == 0)
             break;
-        if (DockTargetId != Ids[1])
+        if (m_DockTargetID != ids[1])
             break;
-        if (State != kDockGuideDocked)
+        if (m_State != GOTO_DOCK_GUIDE_DOCKED)
         {
-            PrevState = State;
-            State = kDockGuideDocked;
-            bDockRestart = true;
+            m_PrevState = m_State;
+            m_State = GOTO_DOCK_GUIDE_DOCKED;
+            m_DockRestart = true;
         }
         break;
     }
-    case EMessage::TradelaneEnter:
-        if (State != kDockGuideDocking)
+    case Message::TRADELANE_ENTER:
+        if (m_State != GOTO_DOCK_GUIDE_DOCKING)
         {
-            bForward = true;
+            forward = true;
             break;
         }
-        if (Ids[0] == Ship->SpaceObjId && Ids[1] == DockTargetId)
+        if (ids[0] == m_Ship->m_SpaceObjID && ids[1] == m_DockTargetID)
         {
-            PrevState = kDockGuideDocking;
-            State = kDockGuideDocked;
-            bDockRestart = true;
+            m_PrevState = GOTO_DOCK_GUIDE_DOCKING;
+            m_State = GOTO_DOCK_GUIDE_DOCKED;
+            m_DockRestart = true;
         }
         break;
     default:
-        bForward = true;
+        forward = true;
         break;
     }
 
-    if (bForward && !bDocking)
-        FGotoGuide::HandleEvent(MsgId, Parms);                          // FUN_06f08c70
-    if (bDockRestart)
+    if (forward && !m_Docking)
+        CGotoGuide::HandleEvent(msgID, parms);                          // FUN_06f08c70
+    if (m_DockRestart)
         Start();
 }
 
 // LAB_06f0a830. Before docking the goto guide's Start runs first (FUN_06f099f0); then, when
 // a dock restart is pending and the ship is not in a trade lane, state 12 hands the ship one Dock directive at DockTargetId (FUN_06f276f0 with
 // DAT_06fb80e4 = 0), and the pending flag is cleared.
-void FDockGuide::Start()
+void CDockGuide::Start()
 {
-    if (!bDocking)
-        FGotoGuide::Start();
-    if (!bDockRestart)
+    if (!m_Docking)
+        CGotoGuide::Start();
+    if (!m_DockRestart)
         return;
-    if (Ship->IsInTradeLane())
+    if (m_Ship->IsInTradeLane())
         return;
-    if (State == kDockGuideDocking)
+    if (m_State == GOTO_DOCK_GUIDE_DOCKING)
     {
-        FMissionDirectiveList Directives;                               // FUN_06f93790 head
-        TRefHandle<FObjListDirective> New;
-        CreateObjListDirective(OBJLIST_DOCK, &New.Pointer);
-        unsigned int const Zero = 0;
-        static_cast<FObjListDock*>(New.Pointer)->SetTarget(&DockTargetId, &Zero);
-        KeepAndQueue(this, New, &Directives);
-        Ship->SetDirectives(&Directives.Items, 0);
+        MissionDirectiveList directives;                               // FUN_06f93790 head
+        RefHandle<CObjListDirective> newObject;
+        CreateObjListDirective(OBJLIST_DOCK, &newObject.pointer);
+        unsigned int const zero = 0;
+        static_cast<CObjListDock*>(newObject.pointer)->SetTarget(&m_DockTargetID, &zero);
+        KeepAndQueue(this, newObject, &directives);
+        m_Ship->SetDirectives(&directives.m_Items, 0);
     }
-    bDockRestart = false;
+    m_DockRestart = false;
 }

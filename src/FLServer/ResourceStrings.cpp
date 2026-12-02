@@ -8,85 +8,85 @@
 
 #include <cwchar>
 
-std::vector<HMODULE> GResourceDlls;
+std::vector<HMODULE> g_ResourceDlls;
 
 // .text:00417480 — the returned base is computed before the push_back (size 0 when the vector
 // has no storage yet). Retail's inlined VC6 insert grows to size + max(size, 1); the port lets
 // std::vector choose its capacity, which nothing observes.
-unsigned int AddResourceDll(HMODULE Module)
+unsigned int AddResourceDll(HMODULE module)
 {
-	const unsigned int IdsBase = (unsigned int)GResourceDlls.size() << 16;
-	GResourceDlls.push_back(Module);
-	return IdsBase;
+	const unsigned int idsBase = (unsigned int)g_ResourceDlls.size() << 16;
+	g_ResourceDlls.push_back(module);
+	return idsBase;
 }
 
 // .text:00417600
-int LoadResourceString(HMODULE Module, unsigned int Id, wchar_t* Buf, int BufChars)
+int LoadResourceString(HMODULE module, unsigned int id, wchar_t* buf, int bufChars)
 {
-	if (Buf != nullptr && BufChars < 1)
+	if (buf != nullptr && bufChars < 1)
 	{
 		return 0;
 	}
 
-	const WORD Block = (WORD)((Id >> 4) + 1);
-	unsigned int Skip = Id & 0xf;
-	const wchar_t* Entry = nullptr;
-	HRSRC Resource = FindResourceExA(Module, MAKEINTRESOURCEA(6), MAKEINTRESOURCEA(Block), 0);
-	if (Resource != nullptr)
+	const WORD block = (WORD)((id >> 4) + 1);
+	unsigned int skip = id & 0xf;
+	const wchar_t* entry = nullptr;
+	HRSRC resource = FindResourceExA(module, MAKEINTRESOURCEA(6), MAKEINTRESOURCEA(block), 0);
+	if (resource != nullptr)
 	{
-		HGLOBAL Loaded = LoadResource(Module, Resource);
-		if (Loaded != nullptr)
+		HGLOBAL loaded = LoadResource(module, resource);
+		if (loaded != nullptr)
 		{
-			Entry = static_cast<const wchar_t*>(LockResource(Loaded));
+			entry = static_cast<const wchar_t*>(LockResource(loaded));
 		}
 	}
-	if (Entry == nullptr)
+	if (entry == nullptr)
 	{
-		if (Buf != nullptr)
+		if (buf != nullptr)
 		{
-			Buf[0] = 0;
+			buf[0] = 0;
 		}
 		return 0;
 	}
 
 	// Each entry is a length word followed by that many UTF-16 units.
-	while (Skip != 0)
+	while (skip != 0)
 	{
-		--Skip;
-		Entry += *Entry + 1;
+		--skip;
+		entry += *entry + 1;
 	}
 
-	const unsigned int Length = *Entry;
-	if (Buf == nullptr)
+	const unsigned int length = *entry;
+	if (buf == nullptr)
 	{
-		return (int)Length;
+		return (int)length;
 	}
-	unsigned int Count = (unsigned int)(BufChars - 1);
-	if (Count >= Length)
+	unsigned int count = (unsigned int)(bufChars - 1);
+	if (count >= length)
 	{
-		Count = Length;
+		count = length;
 	}
-	wcsncpy(Buf, Entry + 1, Count);
-	Buf[Count] = 0;
-	return (int)Count;
+	wcsncpy(buf, entry + 1, count);
+	buf[count] = 0;
+	return (int)count;
 }
 
 // .text:004176b0
-int LoadIdsString(void* Unused, unsigned int Ids, wchar_t* Buf, int BufChars)
+int LoadIDsString(void* unused, unsigned int ids, wchar_t* buf, int bufChars)
 {
-	(void)Unused;
-	const unsigned int DllIndex = Ids >> 16;
-	HMODULE Module;
-	unsigned int Id;
-	if (DllIndex < GResourceDlls.size())
+	(void)unused;
+	const unsigned int dllIndex = ids >> 16;
+	HMODULE module;
+	unsigned int id;
+	if (dllIndex < g_ResourceDlls.size())
 	{
-		Module = GResourceDlls[DllIndex];
-		Id = Ids & 0xffff;
+		module = g_ResourceDlls[dllIndex];
+		id = ids & 0xffff;
 	}
 	else
 	{
-		Module = nullptr;
-		Id = Ids;
+		module = nullptr;
+		id = ids;
 	}
-	return LoadResourceString(Module, Id, Buf, BufChars);
+	return LoadResourceString(module, id, buf, bufChars);
 }

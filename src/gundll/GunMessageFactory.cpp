@@ -2,7 +2,7 @@
 //
 // The original's factory is one switch over 174 type codes, each case allocating its class and
 // calling the class's constructor with the document. The port builds its eight classes the same
-// way and every other code of that switch as a generic message from GGunMessageClasses, so the
+// way and every other code of that switch as a generic message from g_GunMessageClasses, so the
 // reader receives an object of the right type code for every element the original accepts.
 //
 // Retail: gundll.dll, 0x10008de0, 0x10008e60, factory 0x10008f80, name lookup 0x1001b110.
@@ -19,52 +19,52 @@
 #include <wchar.h>
 
 // 0x1001b110
-unsigned long __stdcall GunMessageCodeFromName(const char* Name)
+unsigned long __stdcall GunMessageCodeFromName(const char* name)
 {
-    for (const FGunMessageName& Entry : GGunMessageNames)
+    for (const GunMessageName& entry : g_GunMessageNames)
     {
-        if (GunStrICmp(Name, Entry.Element) == 0)
-            return Entry.Type;
+        if (GunStrICmp(name, entry.element) == 0)
+            return entry.type;
     }
     return 0;
 }
 
 // 0x10008f80
-CGunMessage* __stdcall GunCreateMessage(unsigned long Type, CXmlDocument* Document)
+CGunMessage* __stdcall GunCreateMessage(unsigned long type, CXmlDocument* document)
 {
-    switch (Type)
+    switch (type)
     {
-    case GunType_Connect:
-        return new (std::nothrow) CGunConnectMsg(Document);
-    case GunType_ConInfo:
-        return new (std::nothrow) CGunConInfoMsg(Document);
-    case GunType_ConnectRes:
-        return new (std::nothrow) CGunConnectResMsg(Document);
-    case GunType_ConInfoRes:
-        return new (std::nothrow) CGunConInfoResMsg(Document);
-    case GunType_HostData:
-        return new (std::nothrow) CGunHostDataMsg(Document);
-    case GunType_HostDataRes:
-        return new (std::nothrow) CGunHostDataResMsg(Document);
-    case GunType_Page:
-        return new (std::nothrow) CGunPageMsg(Document);
-    case GunType_PageRes:
-        return new (std::nothrow) CGunPageResMsg(Document);
+    case GUN_TYPE_CONNECT:
+        return new (std::nothrow) CGunConnectMsg(document);
+    case GUN_TYPE_CON_INFO:
+        return new (std::nothrow) CGunConInfoMsg(document);
+    case GUN_TYPE_CONNECT_RES:
+        return new (std::nothrow) CGunConnectResMsg(document);
+    case GUN_TYPE_CON_INFO_RES:
+        return new (std::nothrow) CGunConInfoResMsg(document);
+    case GUN_TYPE_HOST_DATA:
+        return new (std::nothrow) CGunHostDataMsg(document);
+    case GUN_TYPE_HOST_DATA_RES:
+        return new (std::nothrow) CGunHostDataResMsg(document);
+    case GUN_TYPE_PAGE:
+        return new (std::nothrow) CGunPageMsg(document);
+    case GUN_TYPE_PAGE_RES:
+        return new (std::nothrow) CGunPageResMsg(document);
     default:
         break;
     }
     // The other 166 cases of the original: classes not rebuilt (GunMessages.h).
-    const FGunMessageClass* const Class = GunFindMessageClass(Type);
-    if (Class == nullptr || Class->Size == 0)
+    const GunMessageClass* const gunMessageClass = GunFindMessageClass(type);
+    if (gunMessageClass == nullptr || gunMessageClass->size == 0)
         return nullptr;
-    switch (Class->Base)
+    switch (gunMessageClass->base)
     {
-    case GunBase_None:
-        return new (std::nothrow) CGunGenericEventMsg(Type, Document);
-    case GunBase_Cx:
-        return new (std::nothrow) CGunGenericCxMsg(Type, Document);
+    case GUN_BASE_NONE:
+        return new (std::nothrow) CGunGenericEventMsg(type, document);
+    case GUN_BASE_CX:
+        return new (std::nothrow) CGunGenericCxMsg(type, document);
     default:
-        return new (std::nothrow) CGunGenericCxHrMsg(Type, Document);
+        return new (std::nothrow) CGunGenericCxHrMsg(type, document);
     }
 }
 
@@ -72,86 +72,86 @@ CGunMessage* __stdcall GunCreateMessage(unsigned long Type, CXmlDocument* Docume
 // (0x10008eb8). When the converted text is shorter - a NUL byte inside the data, or characters of
 // several bytes - a value or text running to its end makes the original lexer read the
 // uninitialised rest of that block; the port clears the rest first.
-HRESULT __stdcall GunParseMessage(const char* Data, unsigned long Size, CGunMessage** Message)
+HRESULT __stdcall GunParseMessage(const char* data, unsigned long size, CGunMessage** message)
 {
-    wchar_t* Wide = nullptr;
-    char* Name = nullptr;
-    CXmlDocument* Document = nullptr;
-    CGunMessage* Created = nullptr;
-    if (Size == 0 || Data == nullptr || Data[Size - 1] != 0)
+    wchar_t* wide = nullptr;
+    char* name = nullptr;
+    CXmlDocument* document = nullptr;
+    CGunMessage* created = nullptr;
+    if (size == 0 || data == nullptr || data[size - 1] != 0)
         return E_INVALIDARG;
-    HRESULT Result = GunUtf8ToWide(Data, (int)Size, &Wide);
-    if (Result >= 0)
+    HRESULT result = GunUTF8ToWide(data, (int)size, &wide);
+    if (result >= 0)
     {
-        const size_t Converted = wcslen(Wide) + 1;
-        if (Converted < Size)
-            memset(Wide + Converted, 0, (Size - Converted) * sizeof(wchar_t));
-        Result = GunXmlParse(Wide, (int)Size, true, &Document, nullptr, nullptr);
-        if (Result >= 0)
+        const size_t converted = wcslen(wide) + 1;
+        if (converted < size)
+            memset(wide + converted, 0, (size - converted) * sizeof(wchar_t));
+        result = GunXMLParse(wide, (int)size, true, &document, nullptr, nullptr);
+        if (result >= 0)
         {
-            Wide = nullptr;
-            Result = Document->GetName(nullptr, &Name);
-            if (Result >= 0)
+            wide = nullptr;
+            result = document->GetName(nullptr, &name);
+            if (result >= 0)
             {
-                const unsigned long Type = GunMessageCodeFromName(Name);
-                if (Type == 0)
+                const unsigned long type = GunMessageCodeFromName(name);
+                if (type == 0)
                 {
-                    Result = GUN_E_MISSINGOBJECT;
+                    result = GUN_E_MISSINGOBJECT;
                 }
                 else
                 {
-                    Created = GunCreateMessage(Type, Document);
-                    if (Created == nullptr)
+                    created = GunCreateMessage(type, document);
+                    if (created == nullptr)
                     {
-                        Result = E_OUTOFMEMORY;
+                        result = E_OUTOFMEMORY;
                     }
                     else
                     {
-                        Document = nullptr;
-                        Result = Created->Parse();
-                        if (Result >= 0)
+                        document = nullptr;
+                        result = created->Parse();
+                        if (result >= 0)
                         {
-                            *Message = Created;
-                            Created = nullptr;
+                            *message = created;
+                            created = nullptr;
                         }
                     }
                 }
             }
         }
     }
-    if (Wide != nullptr)
-        GunFree(Wide);
-    if (Document != nullptr)
-        GunXmlRelease(Document);
-    if (Created != nullptr)
-        delete Created;
-    return Result;
+    if (wide != nullptr)
+        GunFree(wide);
+    if (document != nullptr)
+        GunXMLRelease(document);
+    if (created != nullptr)
+        delete created;
+    return result;
 }
 
 // 0x10008de0
-HRESULT __stdcall GunSerializeMessage(CGunMessage* Message, char** Bytes, unsigned long* Length)
+HRESULT __stdcall GunSerializeMessage(CGunMessage* message, char** bytes, unsigned long* length)
 {
-    unsigned long Size = 500;
+    unsigned long size = 500;
     for (;;)
     {
-        char* const Buffer = static_cast<char*>(GunAlloc(Size));
-        if (Buffer == nullptr)
+        char* const buffer = static_cast<char*>(GunAlloc(size));
+        if (buffer == nullptr)
             return E_OUTOFMEMORY;
-        unsigned long Written = 0;
-        const HRESULT Result = Message->GetBytes(Buffer, Size, &Written);
-        if (Result == GUN_E_BUFFERTOOSMALL)
+        unsigned long written = 0;
+        const HRESULT result = message->GetBytes(buffer, size, &written);
+        if (result == GUN_E_BUFFERTOOSMALL)
         {
-            GunFree(Buffer);
-            Size += Size;
+            GunFree(buffer);
+            size += size;
             continue;
         }
-        if (Result < 0)
+        if (result < 0)
         {
-            GunFree(Buffer);
-            return Result;
+            GunFree(buffer);
+            return result;
         }
-        *Bytes = Buffer;
-        *Length = Written;
-        return Result;
+        *bytes = buffer;
+        *length = written;
+        return result;
     }
 }

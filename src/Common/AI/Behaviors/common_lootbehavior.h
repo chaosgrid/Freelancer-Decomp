@@ -19,7 +19,7 @@ class SystemManager;
 struct IObjRW;
 
 // ============================================================================
-// LootBehavior -- behavior type 16 ("Loot", GDescLoot in common_behaviortypes.cpp), factory body
+// LootBehavior -- behavior type 16 ("Loot", g_DescLoot in common_behaviortypes.cpp), factory body
 // .text:062d1df7 (`PUSH 0x180; CALL operator_new; ... CALL FUN_062ce400`). RTTI: the COL at
 // vftable-4 of .rdata:0639fdbc names ".?AVLootBehavior@@", single inheritance from Behavior.
 //
@@ -35,65 +35,65 @@ struct IObjRW;
 //    7  LAB_062ceb50  OnUpdate
 //   10  FUN_062cedd0  OnApplyDirective
 // ============================================================================
-class LootBehavior : public Behavior
+class CLootBehavior : public CBehavior
 {
 public:
     // The +0x174 record FUN_062ce870 receives by pointer: the loot object being collected and
     // a byte at +8 that OnApplyDirective sets and the search / release paths clear.
     struct FLootTarget
     {
-        BaseWatcher Watcher;            // +0x00
-        unsigned char bDirected;        // +0x08
+        BaseWatcher watcher;            // +0x00
+        unsigned char directed;        // +0x08
         unsigned char Pad09[3];
     };
 
     // FUN_062ce400 (.text:062ce400-062ce48f).
-    explicit LootBehavior(int InTypeId);
+    explicit CLootBehavior(int inTypeID);
     // FUN_062ce4c0: set_pointer(0) on +0x174, +0xb8 (FaceIdea's watcher), +0x40 (MoveIdea's)
     // -- the members' own destructors -- then FUN_062d2080.
-    ~LootBehavior() override;
+    ~CLootBehavior() override;
 
-    LootBehavior(LootBehavior const&) = delete;
-    LootBehavior& operator=(LootBehavior const&) = delete;
+    CLootBehavior(CLootBehavior const&) = delete;
+    CLootBehavior& operator=(CLootBehavior const&) = delete;
 
     // Slot 1, LAB_062ce550 (RET 0xc).
-    bool SetContext(IObjRW* Owner, IBehaviorManager* Manager, SystemManager* Sys) override;
+    bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys) override;
     // Slot 3, LAB_062cd5d0: `JMP FUN_062d20d0`.
     void OnEngage() override;
     // Slot 4, FUN_062ce660.
     void OnDisengage() override;
     // Slot 5, FUN_062ce6b0 (RET 4, argument unread). Result stored at +0x0c.
-    int OnEvaluateReadiness(float Unused) override;
+    int OnEvaluateReadiness(float unused) override;
     // Slot 7, LAB_062ceb50. Result stored at +0x10 (except the "collected" exit).
     int OnUpdate() override;
     // Slot 10, FUN_062cedd0 (RET 4).
-    bool OnApplyDirective(void* DirectiveOp) override;
+    bool OnApplyDirective(void* directiveOp) override;
 
     // FUN_062ce740 (RET 4, non-virtual): true unless the loot object is a nearly-empty
     // container already claimed by another ship's LootBehavior.
-    bool IsLootUnclaimed(IObjRW* Loot);
+    bool IsLootUnclaimed(IObjRW* loot);
     // FUN_062ce870 (RET 4, non-virtual): pick the nearest collectable loot into Slot.
-    bool AcquireLootTarget(FLootTarget* Slot);
+    bool AcquireLootTarget(FLootTarget* slot);
 
     // ---- LootBehavior's own fields ----
-    MoveIdea Move;                  // +0x2c
-    FaceIdea Face;                  // +0xa4
-    unsigned char bHasTractor164;   // +0x164, SetContext: the owner carries tractor equipment
+    CMoveIdea m_Move;                  // +0x2c
+    CFaceIdea m_Face;                  // +0xa4
+    unsigned char m_HasTractor164;   // +0x164, SetContext: the owner carries tractor equipment
     unsigned char Pad165[3];
-    float TractorReach168;          // +0x168, SetContext: tractor range * 0.75
-    unsigned char Flag16c;          // +0x16c, ctor 1; OnApplyDirective copies DirectiveTractorBeamOp::Field_10; no
+    float m_TractorReach168;          // +0x168, SetContext: tractor range * 0.75
+    unsigned char m_Flag16c;          // +0x16c, ctor 1; OnApplyDirective copies DirectiveTractorBeamOp::m_Field10; no
                                     // reader
     unsigned char Pad16d[3];
-    float Field170;                 // +0x170, ctor 13.0f; no reader in this class's code
-    FLootTarget Target;             // +0x174
+    float m_Field170;                 // +0x170, ctor 13.0f; no reader in this class's code
+    FLootTarget m_Target;             // +0x174
 };
 
-static_assert(sizeof(LootBehavior::FLootTarget) == 0x0c, "LootBehavior::FLootTarget size");
-static_assert(offsetof(LootBehavior, Move) == 0x2c, "LootBehavior::Move offset");
-static_assert(offsetof(LootBehavior, Face) == 0xa4, "LootBehavior::Face offset");
-static_assert(offsetof(LootBehavior, bHasTractor164) == 0x164, "LootBehavior::bHasTractor164 offset");
-static_assert(offsetof(LootBehavior, TractorReach168) == 0x168, "LootBehavior::TractorReach168 offset");
-static_assert(offsetof(LootBehavior, Flag16c) == 0x16c, "LootBehavior::Flag16c offset");
-static_assert(offsetof(LootBehavior, Field170) == 0x170, "LootBehavior::Field170 offset");
-static_assert(offsetof(LootBehavior, Target) == 0x174, "LootBehavior::Target offset");
-static_assert(sizeof(LootBehavior) == 0x180, "LootBehavior size must match operator_new(0x180) at 062d1df7");
+static_assert(sizeof(CLootBehavior::FLootTarget) == 0x0c, "CLootBehavior::FLootTarget size");
+static_assert(offsetof(CLootBehavior, m_Move) == 0x2c, "CLootBehavior::Move offset");
+static_assert(offsetof(CLootBehavior, m_Face) == 0xa4, "CLootBehavior::Face offset");
+static_assert(offsetof(CLootBehavior, m_HasTractor164) == 0x164, "CLootBehavior::bHasTractor164 offset");
+static_assert(offsetof(CLootBehavior, m_TractorReach168) == 0x168, "CLootBehavior::TractorReach168 offset");
+static_assert(offsetof(CLootBehavior, m_Flag16c) == 0x16c, "CLootBehavior::Flag16c offset");
+static_assert(offsetof(CLootBehavior, m_Field170) == 0x170, "CLootBehavior::Field170 offset");
+static_assert(offsetof(CLootBehavior, m_Target) == 0x174, "CLootBehavior::Target offset");
+static_assert(sizeof(CLootBehavior) == 0x180, "CLootBehavior size must match operator_new(0x180) at 062d1df7");

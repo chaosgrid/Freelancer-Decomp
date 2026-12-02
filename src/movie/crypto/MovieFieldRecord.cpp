@@ -10,460 +10,460 @@
 #include <intrin.h>
 
 // Slot stride is 0x14f dwords (0x53c bytes). Work+0x53c0 is the scratch passed to the products.
-static unsigned int* Movie_ExponentSlot(unsigned int* Work, unsigned int Index)
+static unsigned int* Movie_ExponentSlot(unsigned int* work, unsigned int index)
 {
-    return Work + Index * 0x14f;
+    return work + index * 0x14f;
 }
 
 // 0x06ac61a0. Walks Context[2] records of stride 0x410. The state dword is at
 // byte +0x881c and the 0x100-byte buffers start at +0xe958. A zero flag at
 // *Context returns immediately. The second pass clears Context[2], then for
 // each record applies the state formula and may call 0x06ac69a0.
-void __stdcall Movie_AdvanceFieldRecordStates(int* Context)
+void __stdcall Movie_AdvanceFieldRecordStates(int* context)
 {
-    unsigned char* Bytes = (unsigned char*)Context;
-    unsigned int* Outer = (unsigned int*)Context[4];
-    int Mode = Context[1];
-    int* Field = (int*)Outer[0];
-    int LimbCount = Field[0];
-    int RecordCount = Context[2];
-    if (Context[0] == 0)
+    unsigned char* bytes = (unsigned char*)context;
+    unsigned int* outer = (unsigned int*)context[4];
+    int mode = context[1];
+    int* field = (int*)outer[0];
+    int limbCount = field[0];
+    int recordCount = context[2];
+    if (context[0] == 0)
     {
         return;
     }
 
     // Local400, Local300, Local200. Retail lays these out as 0x100, 0x100, 0x200 bytes.
-    unsigned int Work[64 + 64 + 128];
-    unsigned int* Local400 = Work;
-    unsigned int* Local300 = Work + 64;
-    unsigned int* Local200 = Work + 128;
-    int LiveCount = 0;
-    if (RecordCount != 0)
+    unsigned int work[64 + 64 + 128];
+    unsigned int* local400 = work;
+    unsigned int* local300 = work + 64;
+    unsigned int* local200 = work + 128;
+    int liveCount = 0;
+    if (recordCount != 0)
     {
-        int RecordByte = 0;
-        int BufferByte = 0;
-        int Remaining = RecordCount;
-        while (Remaining != 0)
+        int recordByte = 0;
+        int bufferByte = 0;
+        int remaining = recordCount;
+        while (remaining != 0)
         {
-            unsigned int* Buffer = (unsigned int*)(Bytes + BufferByte + 0xe958);
-            int State = *(int*)(Bytes + RecordByte + 0x881c);
-            unsigned int* Record = (unsigned int*)(Bytes + RecordByte + 0x8418);
-            unsigned int* AtN = Record + LimbCount;
-            unsigned int* At2N = AtN + LimbCount;
-            unsigned int* At3N = At2N + LimbCount;
-            int StepOk = 0;
+            unsigned int* buffer = (unsigned int*)(bytes + bufferByte + 0xe958);
+            int state = *(int*)(bytes + recordByte + 0x881c);
+            unsigned int* record = (unsigned int*)(bytes + recordByte + 0x8418);
+            unsigned int* atN = record + limbCount;
+            unsigned int* at2N = atN + limbCount;
+            unsigned int* at3N = at2N + limbCount;
+            int stepOk = 0;
             // State 1 copies the second limb group. State 2 subtracts.
             // Any other state zeros the buffer; that call's EAX is ignored.
-            if (State == 1)
+            if (state == 1)
             {
-                if (Context[0] != 0 && Movie_CopyFieldGroups(At2N, Buffer, 1, Field) != 0)
+                if (context[0] != 0 && Movie_CopyFieldGroups(at2N, buffer, 1, field) != 0)
                 {
-                    StepOk = 1;
+                    stepOk = 1;
                 }
             }
-            else if (State == 2)
+            else if (state == 2)
             {
-                if (Context[0] != 0 && Movie_SubtractFieldLimbs(Record, At2N, Buffer, Field) != 0)
+                if (context[0] != 0 && Movie_SubtractFieldLimbs(record, at2N, buffer, field) != 0)
                 {
-                    StepOk = 1;
+                    stepOk = 1;
                 }
-                if (Movie_FieldLimbsAreZero((int)Buffer, Field) != 0 &&
-                    Movie_FieldLimbsEqual((int)AtN, (int)At3N, Field) != 0)
+                if (Movie_FieldLimbsAreZero((int)buffer, field) != 0 &&
+                    Movie_FieldLimbsEqual((int)atN, (int)at3N, field) != 0)
                 {
-                    State = 3;
-                    if (Mode == 0)
+                    state = 3;
+                    if (mode == 0)
                     {
-                        if (StepOk != 0 && Movie_AddFieldLimbs(AtN, AtN, Buffer, Field) != 0)
+                        if (stepOk != 0 && Movie_AddFieldLimbs(atN, atN, buffer, field) != 0)
                         {
-                            StepOk = 1;
+                            stepOk = 1;
                         }
                         else
                         {
-                            StepOk = 0;
+                            stepOk = 0;
                         }
                     }
-                    else if (StepOk != 0 && Movie_CopyFieldGroups(Record, Buffer, 1, Field) != 0)
+                    else if (stepOk != 0 && Movie_CopyFieldGroups(record, buffer, 1, field) != 0)
                     {
-                        StepOk = 1;
+                        stepOk = 1;
                     }
                     else
                     {
-                        StepOk = 0;
+                        stepOk = 0;
                     }
                 }
             }
             else
             {
-                StepOk = 0;
-                Movie_ZeroFieldGroups(Buffer, 1, Field);
+                stepOk = 0;
+                Movie_ZeroFieldGroups(buffer, 1, field);
             }
 
-            int StoredIndex = 0;
+            int storedIndex = 0;
             // A zero buffer becomes state 4. A repeat of the previous
             // buffer reuses that slot. Otherwise the buffer is appended.
-            if (Movie_FieldLimbsAreZero((int)Buffer, Field) != 0)
+            if (Movie_FieldLimbsAreZero((int)buffer, field) != 0)
             {
-                State = 4;
-                StoredIndex = 0;
+                state = 4;
+                storedIndex = 0;
             }
-            else if (BufferByte == 0 ||
-                Movie_FieldLimbsEqual((int)(Bytes + BufferByte + 0xe858), (int)Buffer, Field) == 0)
+            else if (bufferByte == 0 ||
+                Movie_FieldLimbsEqual((int)(bytes + bufferByte + 0xe858), (int)buffer, field) == 0)
             {
-                StoredIndex = LiveCount;
-                LiveCount = LiveCount + 1;
-                BufferByte = BufferByte + 0x100;
+                storedIndex = liveCount;
+                liveCount = liveCount + 1;
+                bufferByte = bufferByte + 0x100;
             }
             else
             {
-                StoredIndex = LiveCount - 1;
+                storedIndex = liveCount - 1;
             }
 
-            int Combined = 0;
-            if (Context[0] != 0 && StepOk != 0)
+            int combined = 0;
+            if (context[0] != 0 && stepOk != 0)
             {
-                Combined = 1;
+                combined = 1;
             }
-            Context[0] = Combined;
-            *(int*)(Bytes + RecordByte + 0x8824) = StoredIndex;
-            *(int*)(Bytes + RecordByte + 0x881c) = State;
-            RecordByte = RecordByte + 0x410;
-            Remaining = Remaining - 1;
+            context[0] = combined;
+            *(int*)(bytes + recordByte + 0x8824) = storedIndex;
+            *(int*)(bytes + recordByte + 0x881c) = state;
+            recordByte = recordByte + 0x410;
+            remaining = remaining - 1;
         }
 
-        if (LiveCount != 0)
+        if (liveCount != 0)
         {
-            int Copied = 0;
-            if (Context[0] != 0 &&
-                Movie_CopyFieldGroups((unsigned int*)(Bytes + 0xe958), (unsigned int*)(Bytes + 0xfd58), 1, Field) != 0)
+            int copied = 0;
+            if (context[0] != 0 &&
+                Movie_CopyFieldGroups((unsigned int*)(bytes + 0xe958), (unsigned int*)(bytes + 0xfd58), 1, field) != 0)
             {
-                Copied = 1;
+                copied = 1;
             }
-            Context[0] = Copied;
-            if (LiveCount != 1)
+            context[0] = copied;
+            if (liveCount != 1)
             {
-                int Byte = 0x100;
-                int Left = LiveCount - 1;
-                while (Left != 0)
+                int byte = 0x100;
+                int left = liveCount - 1;
+                while (left != 0)
                 {
-                    int Step = 0;
-                    if (Context[0] != 0 &&
+                    int step = 0;
+                    if (context[0] != 0 &&
                         Movie_MultiplyFieldLimbs(
-                            (unsigned int*)(Bytes + Byte + 0xe958),
-                            (unsigned int*)(Bytes + Byte + 0xfc58),
-                            (unsigned int*)(Bytes + Byte + 0xfd58),
-                            (unsigned int*)Field) != 0)
+                            (unsigned int*)(bytes + byte + 0xe958),
+                            (unsigned int*)(bytes + byte + 0xfc58),
+                            (unsigned int*)(bytes + byte + 0xfd58),
+                            (unsigned int*)field) != 0)
                     {
-                        Step = 1;
+                        step = 1;
                     }
-                    Byte = Byte + 0x100;
-                    Left = Left - 1;
-                    Context[0] = Step;
+                    byte = byte + 0x100;
+                    left = left - 1;
+                    context[0] = step;
                 }
             }
 
-            int Unary = 0;
-            if (Context[0] != 0 &&
+            int unary = 0;
+            if (context[0] != 0 &&
                 Movie_FieldUnaryByKind(
-                    (unsigned int*)(Bytes + ((unsigned int)LiveCount << 8) + 0xfc58),
-                    Local300,
-                    (unsigned int*)Field) != 0)
+                    (unsigned int*)(bytes + ((unsigned int)liveCount << 8) + 0xfc58),
+                    local300,
+                    (unsigned int*)field) != 0)
             {
-                Unary = 1;
+                unary = 1;
             }
-            Context[0] = Unary;
+            context[0] = unary;
 
-            int Down = LiveCount - 1;
-            if (Down != 0)
+            int down = liveCount - 1;
+            if (down != 0)
             {
-                unsigned int Byte = (unsigned int)Down << 8;
-                while (Down != 0)
+                unsigned int byte = (unsigned int)down << 8;
+                while (down != 0)
                 {
-                    int Step = 0;
-                    if (Context[0] != 0 &&
+                    int step = 0;
+                    if (context[0] != 0 &&
                         Movie_MultiplyFieldLimbs(
-                            Local300,
-                            (unsigned int*)(Bytes + Byte + 0xfc58),
-                            (unsigned int*)(Bytes + Byte + 0xfd58),
-                            (unsigned int*)Field) != 0 &&
+                            local300,
+                            (unsigned int*)(bytes + byte + 0xfc58),
+                            (unsigned int*)(bytes + byte + 0xfd58),
+                            (unsigned int*)field) != 0 &&
                         Movie_MultiplyFieldLimbs(
-                            Local300,
-                            (unsigned int*)(Bytes + Byte + 0xe958),
-                            Local300,
-                            (unsigned int*)Field) != 0)
+                            local300,
+                            (unsigned int*)(bytes + byte + 0xe958),
+                            local300,
+                            (unsigned int*)field) != 0)
                     {
-                        Step = 1;
+                        step = 1;
                     }
-                    Byte = Byte - 0x100;
-                    Down = Down - 1;
-                    Context[0] = Step;
+                    byte = byte - 0x100;
+                    down = down - 1;
+                    context[0] = step;
                 }
             }
 
-            int Stored = 0;
-            if (Context[0] != 0 &&
-                Movie_CopyFieldGroups(Local300, (unsigned int*)(Bytes + 0xfd58), 1, Field) != 0)
+            int stored = 0;
+            if (context[0] != 0 &&
+                Movie_CopyFieldGroups(local300, (unsigned int*)(bytes + 0xfd58), 1, field) != 0)
             {
-                Stored = 1;
+                stored = 1;
             }
-            Context[0] = Stored;
+            context[0] = stored;
         }
     }
 
     // The saved record count still bounds the second pass.
-    Context[2] = 0;
-    if (RecordCount == 0)
+    context[2] = 0;
+    if (recordCount == 0)
     {
         return;
     }
 
-    int RecordByte = 0;
-    int Index = 0;
-    while (Index != RecordCount)
+    int recordByte = 0;
+    int index = 0;
+    while (index != recordCount)
     {
-        int Result = Context[0];
-        if (Result == 0)
+        int result = context[0];
+        if (result == 0)
         {
             return;
         }
-        int Slot = *(int*)(Bytes + RecordByte + 0x8820);
-        int State = *(int*)(Bytes + RecordByte + 0x881c);
-        int Sign = *(int*)(Bytes + RecordByte + 0x8818);
-        int SavedIndex = *(int*)(Bytes + RecordByte + 0x8824);
-        unsigned int* Record = (unsigned int*)(Bytes + RecordByte + 0x8418);
-        unsigned int* Selected = (unsigned int*)(Bytes + SavedIndex * 0x100 + 0xfd58);
-        unsigned int* AtN = Record + LimbCount;
-        unsigned int* At2N = AtN + LimbCount;
-        unsigned int* At3N = At2N + LimbCount;
-        unsigned int StateSlot = (unsigned int)(State - 1);
-        int EnterSlot = 0;
+        int slot = *(int*)(bytes + recordByte + 0x8820);
+        int state = *(int*)(bytes + recordByte + 0x881c);
+        int sign = *(int*)(bytes + recordByte + 0x8818);
+        int savedIndex = *(int*)(bytes + recordByte + 0x8824);
+        unsigned int* record = (unsigned int*)(bytes + recordByte + 0x8418);
+        unsigned int* selected = (unsigned int*)(bytes + savedIndex * 0x100 + 0xfd58);
+        unsigned int* atN = record + limbCount;
+        unsigned int* at2N = atN + limbCount;
+        unsigned int* at3N = at2N + limbCount;
+        unsigned int stateSlot = (unsigned int)(state - 1);
+        int enterSlot = 0;
         // Jump table 06ac698c: states 1..4. State 0 and states above 4 do nothing.
-        if (StateSlot > 3)
+        if (stateSlot > 3)
         {
-            Result = 0;
+            result = 0;
         }
-        else if (StateSlot == 0)
+        else if (stateSlot == 0)
         {
-            if (Result != 0 &&
-                Movie_MultiplyFieldLimbs(Selected, Selected, Local400, (unsigned int*)Field) != 0 &&
-                Movie_MultiplyFieldLimbs(Record, Local400, Local200, (unsigned int*)Field) != 0 &&
-                Movie_MultiplyFieldLimbs(Selected, Local400, Local400, (unsigned int*)Field) != 0 &&
-                Movie_MultiplyFieldLimbs(AtN, Local400, Local200 + LimbCount, (unsigned int*)Field) != 0)
+            if (result != 0 &&
+                Movie_MultiplyFieldLimbs(selected, selected, local400, (unsigned int*)field) != 0 &&
+                Movie_MultiplyFieldLimbs(record, local400, local200, (unsigned int*)field) != 0 &&
+                Movie_MultiplyFieldLimbs(selected, local400, local400, (unsigned int*)field) != 0 &&
+                Movie_MultiplyFieldLimbs(atN, local400, local200 + limbCount, (unsigned int*)field) != 0)
             {
-                Result = 1;
-                EnterSlot = 1;
+                result = 1;
+                enterSlot = 1;
             }
             else
             {
-                Result = 0;
+                result = 0;
             }
         }
-        else if (StateSlot == 3)
+        else if (stateSlot == 3)
         {
-            if (Result != 0)
+            if (result != 0)
             {
-                EnterSlot = 1;
+                enterSlot = 1;
             }
         }
         else
         {
-            int MathOk = 0;
-            if (State == 2)
+            int mathOk = 0;
+            if (state == 2)
             {
-                if (Result != 0 && Movie_SubtractFieldLimbs(AtN, At3N, Local400, Field) != 0)
+                if (result != 0 && Movie_SubtractFieldLimbs(atN, at3N, local400, field) != 0)
                 {
-                    MathOk = Movie_MultiplyFieldLimbs(Selected, Local400, Local400, (unsigned int*)Field);
+                    mathOk = Movie_MultiplyFieldLimbs(selected, local400, local400, (unsigned int*)field);
                 }
             }
-            else if (Mode != 0)
+            else if (mode != 0)
             {
-                if (Result != 0 &&
-                    Movie_MultiplyFieldLimbs(AtN, Selected, Local400, (unsigned int*)Field) != 0)
+                if (result != 0 &&
+                    Movie_MultiplyFieldLimbs(atN, selected, local400, (unsigned int*)field) != 0)
                 {
-                    MathOk = Movie_AddFieldLimbs(Record, Local400, Local400, Field);
+                    mathOk = Movie_AddFieldLimbs(record, local400, local400, field);
                 }
             }
-            else if (Result != 0 &&
-                Movie_MultiplyFieldLimbs(Record, Record, Local400, (unsigned int*)Field) != 0 &&
-                Movie_AddFieldLimbs(Local400, Local400, Local300, Field) != 0 &&
-                Movie_AddFieldLimbs(Local400, Local300, Local400, Field) != 0 &&
-                Movie_AddFieldLimbs(Local400, ((FMovieFieldRecord*)Outer)->Left, Local400, Field) != 0 &&
-                Movie_MultiplyFieldLimbs(Local400, Selected, Local400, (unsigned int*)Field) != 0)
+            else if (result != 0 &&
+                Movie_MultiplyFieldLimbs(record, record, local400, (unsigned int*)field) != 0 &&
+                Movie_AddFieldLimbs(local400, local400, local300, field) != 0 &&
+                Movie_AddFieldLimbs(local400, local300, local400, field) != 0 &&
+                Movie_AddFieldLimbs(local400, ((MovieFieldRecord*)outer)->left, local400, field) != 0 &&
+                Movie_MultiplyFieldLimbs(local400, selected, local400, (unsigned int*)field) != 0)
             {
-                MathOk = 1;
+                mathOk = 1;
             }
-            if (MathOk != 0)
+            if (mathOk != 0)
             {
-                MathOk = Movie_MultiplyFieldLimbs(Local400, Local400, Local300, (unsigned int*)Field);
+                mathOk = Movie_MultiplyFieldLimbs(local400, local400, local300, (unsigned int*)field);
             }
-            if (Mode != 0)
+            if (mode != 0)
             {
-                if (MathOk != 0 &&
-                    Movie_AddFieldLimbs(Local400, Local300, Local300, Field) != 0 &&
-                    Movie_SubtractFieldLimbs(Local300, ((FMovieFieldRecord*)Outer)->Left, Local300, Field) != 0 &&
-                    Movie_SubtractFieldLimbs(Local300, Record, Local300, Field) != 0 &&
-                    Movie_SubtractFieldLimbs(Local300, At2N, Local200, Field) != 0)
+                if (mathOk != 0 &&
+                    Movie_AddFieldLimbs(local400, local300, local300, field) != 0 &&
+                    Movie_SubtractFieldLimbs(local300, ((MovieFieldRecord*)outer)->left, local300, field) != 0 &&
+                    Movie_SubtractFieldLimbs(local300, record, local300, field) != 0 &&
+                    Movie_SubtractFieldLimbs(local300, at2N, local200, field) != 0)
                 {
-                    MathOk = 1;
+                    mathOk = 1;
                 }
                 else
                 {
-                    MathOk = 0;
+                    mathOk = 0;
                 }
             }
-            else if (MathOk != 0 &&
-                Movie_SubtractFieldLimbs(Local300, Record, Local300, Field) != 0 &&
-                Movie_SubtractFieldLimbs(Local300, At2N, Local200, Field) != 0)
+            else if (mathOk != 0 &&
+                Movie_SubtractFieldLimbs(local300, record, local300, field) != 0 &&
+                Movie_SubtractFieldLimbs(local300, at2N, local200, field) != 0)
             {
-                MathOk = 1;
+                mathOk = 1;
             }
             else
             {
-                MathOk = 0;
+                mathOk = 0;
             }
-            if (MathOk != 0 &&
-                Movie_SubtractFieldLimbs(Local200, Record, Local300, Field) != 0 &&
-                Movie_MultiplyFieldLimbs(Local400, Local300, Local300, (unsigned int*)Field) != 0 &&
-                Movie_AddFieldLimbs(AtN, Local300, Local200 + LimbCount, Field) != 0)
+            if (mathOk != 0 &&
+                Movie_SubtractFieldLimbs(local200, record, local300, field) != 0 &&
+                Movie_MultiplyFieldLimbs(local400, local300, local300, (unsigned int*)field) != 0 &&
+                Movie_AddFieldLimbs(atN, local300, local200 + limbCount, field) != 0)
             {
-                Result = 1;
+                result = 1;
             }
             else
             {
-                Result = 0;
+                result = 0;
             }
-            Sign = (int)(0 - (unsigned int)Sign);
-            if (Result != 0)
+            sign = (int)(0 - (unsigned int)sign);
+            if (result != 0)
             {
-                EnterSlot = 1;
+                enterSlot = 1;
             }
         }
 
         // Slot is the dword at +0x8820. The counter stride is 0x204.
-        if (EnterSlot != 0)
+        if (enterSlot != 0)
         {
-            if (Slot > 0 && Slot <= Context[3])
+            if (slot > 0 && slot <= context[3])
             {
-                unsigned int Scaled = (unsigned int)Slot;
-                Scaled = (Scaled << 7) + Scaled;
-                int* Counter = (int*)(Bytes + Scaled * 4 + 0x314u);
-                if (*Counter > 0)
+                unsigned int scaled = (unsigned int)slot;
+                scaled = (scaled << 7) + scaled;
+                int* counter = (int*)(bytes + scaled * 4 + 0x314u);
+                if (*counter > 0)
                 {
-                    *Counter = *Counter - 1;
-                    if (Result != 0 && State != 4)
+                    *counter = *counter - 1;
+                    if (result != 0 && state != 4)
                     {
-                        Movie_CommitFieldSlot(Local200, Slot, (unsigned int*)Context, Sign);
+                        Movie_CommitFieldSlot(local200, slot, (unsigned int*)context, sign);
                     }
                 }
                 else
                 {
-                    Result = 0;
+                    result = 0;
                 }
             }
             else
             {
-                Result = 0;
+                result = 0;
             }
         }
 
-        int Combined = 0;
-        if (Context[0] != 0 && Result != 0)
+        int combined = 0;
+        if (context[0] != 0 && result != 0)
         {
-            Combined = 1;
+            combined = 1;
         }
-        Context[0] = Combined;
-        RecordByte = RecordByte + 0x410;
-        Index = Index + 1;
+        context[0] = combined;
+        recordByte = recordByte + 0x410;
+        index = index + 1;
     }
 }
 
 // 0x06ac69a0. Depth is the dword at byte +0x11158. Slot limbs are at +0x114 + Slot*0x204.
 // Returns Slot when *Context is 0. Every other path increments the depth, merges
 // the step into *Context as 0 or 1, then decrements the depth.
-long __stdcall Movie_CommitFieldSlot(unsigned int* Limbs, int Slot, unsigned int* Context, int Sign)
+long __stdcall Movie_CommitFieldSlot(unsigned int* limbs, int slot, unsigned int* context, int sign)
 {
-    unsigned int Flag = Context[0];
-    unsigned int* FieldHolder = (unsigned int*)Context[4];
-    unsigned int SlotIndex = (unsigned int)Slot;
-    unsigned int* SlotLimbs = Context + SlotIndex * 0x81 + 0x45u;
-    if (Flag == 0)
+    unsigned int flag = context[0];
+    unsigned int* fieldHolder = (unsigned int*)context[4];
+    unsigned int slotIndex = (unsigned int)slot;
+    unsigned int* slotLimbs = context + slotIndex * 0x81 + 0x45u;
+    if (flag == 0)
     {
-        return Slot;
+        return slot;
     }
 
-    unsigned int Depth = Context[0x4456];
-    Context[0x4456] = Depth + 1;
-    unsigned int Step = Flag;
+    unsigned int depth = context[0x4456];
+    context[0x4456] = depth + 1;
+    unsigned int step = flag;
     // Depths other than 0 and 1 fail the step.
-    if (Depth != 0 && Depth != 1)
+    if (depth != 0 && depth != 1)
     {
-        Step = 0;
+        step = 0;
     }
-    else if (Movie_FieldElementIsUnit((int)Limbs, (int*)FieldHolder) == 0)
+    else if (Movie_FieldElementIsUnit((int)limbs, (int*)fieldHolder) == 0)
     {
-        if (Movie_FieldElementIsUnit((int)SlotLimbs, (int*)FieldHolder) != 0)
+        if (Movie_FieldElementIsUnit((int)slotLimbs, (int*)fieldHolder) != 0)
         {
             // The callee's result is collapsed to 0 or 1.
-            long Blended = Movie_CopyOrNegatePair(Limbs, SlotLimbs, (int*)FieldHolder, Sign);
-            if (Blended != 0)
+            long blended = Movie_CopyOrNegatePair(limbs, slotLimbs, (int*)fieldHolder, sign);
+            if (blended != 0)
             {
-                Step = 1;
+                step = 1;
             }
             else
             {
-                Step = 0;
+                step = 0;
             }
         }
         else
         {
-            int* Field = (int*)FieldHolder[0];
-            unsigned int* Saved = (unsigned int*)((unsigned char*)Context + Depth * 0x200 + 0x1115cu);
-            if (Movie_CopyFieldGroups(SlotLimbs, Saved, 2, Field) != 0 &&
-                StoreFieldUnit(SlotLimbs, (int*)FieldHolder) != 0)
+            int* field = (int*)fieldHolder[0];
+            unsigned int* saved = (unsigned int*)((unsigned char*)context + depth * 0x200 + 0x1115cu);
+            if (Movie_CopyFieldGroups(slotLimbs, saved, 2, field) != 0 &&
+                StoreFieldUnit(slotLimbs, (int*)fieldHolder) != 0)
             {
-                Step = 1;
+                step = 1;
             }
             else
             {
-                Step = 0;
+                step = 0;
             }
             // Retail reaches 0x06ac7760 from both the success and the failure side.
-            Movie_AssignWindowSlot(Saved, Limbs, Slot, (int*)Context, Sign);
+            Movie_AssignWindowSlot(saved, limbs, slot, (int*)context, sign);
         }
     }
 
-    unsigned int Result = 0;
-    if (Context[0] != 0 && Step != 0)
+    unsigned int result = 0;
+    if (context[0] != 0 && step != 0)
     {
-        Result = 1;
+        result = 1;
     }
-    Context[0] = Result;
-    Context[0x4456] = Context[0x4456] - 1;
-    return (long)Result;
+    context[0] = result;
+    context[0x4456] = context[0x4456] - 1;
+    return (long)result;
 }
 
 // 0x06ac6b70. Calls 0x06ac61a0 while *Context is live and Context[2] is 0x14.
 // Returns the count before the increment.
-int __stdcall Movie_AllocateFieldRecord(int* Context)
+int __stdcall Movie_AllocateFieldRecord(int* context)
 {
-    if (Context[0] == 0)
+    if (context[0] == 0)
     {
         return 0;
     }
-    while (Context[2] == 0x14)
+    while (context[2] == 0x14)
     {
-        Movie_AdvanceFieldRecordStates(Context);
-        if (Context[0] == 0)
+        Movie_AdvanceFieldRecordStates(context);
+        if (context[0] == 0)
         {
             break;
         }
     }
-    if (Context[0] == 0)
+    if (context[0] == 0)
     {
         return 0;
     }
-    int Index = Context[2];
-    Context[2] = Index + 1;
-    return Index;
+    int index = context[2];
+    context[2] = index + 1;
+    return index;
 }
 
 // 0x06ac6a90. High is Limbs + 2 * Field[0].
@@ -471,46 +471,46 @@ int __stdcall Movie_AllocateFieldRecord(int* Context)
 // Field+0x12c matching the high half tail-calls 0x06ac69a0. Otherwise the
 // record at Index * 0x410 gets state 1, the slot, and the sign, and three
 // limb groups are copied to +0x8418.
-long __stdcall Movie_QueueOrCommitFieldLimbs(unsigned int* Limbs, unsigned int Slot, unsigned int* Context, unsigned int Sign)
+long __stdcall Movie_QueueOrCommitFieldLimbs(unsigned int* limbs, unsigned int slot, unsigned int* context, unsigned int sign)
 {
-    unsigned int* FieldHolder = (unsigned int*)Context[4];
-    int* Field = (int*)FieldHolder[0];
-    int LimbCount = Field[0];
-    unsigned int* High = Limbs + LimbCount * 2;
-    if (Context[0] == 0)
+    unsigned int* fieldHolder = (unsigned int*)context[4];
+    int* field = (int*)fieldHolder[0];
+    int limbCount = field[0];
+    unsigned int* high = limbs + limbCount * 2;
+    if (context[0] == 0)
     {
         return 0;
     }
-    long Zero = Movie_FieldLimbsAreZero((int)High, Field);
-    if (Zero != 0)
+    long zero = Movie_FieldLimbsAreZero((int)high, field);
+    if (zero != 0)
     {
-        return Zero;
+        return zero;
     }
-    if (Slot == 0)
+    if (slot == 0)
     {
         return 0;
     }
-    unsigned int* Constant = ((FMovieField*)Field)->One;
-    if (Movie_FieldLimbsEqual((int)High, (int)Constant, Field) != 0)
+    unsigned int* constant = ((MovieField*)field)->one;
+    if (Movie_FieldLimbsEqual((int)high, (int)constant, field) != 0)
     {
-        return Movie_CommitFieldSlot(Limbs, (int)Slot, Context, (int)Sign);
+        return Movie_CommitFieldSlot(limbs, (int)slot, context, (int)sign);
     }
 
-    int Index = Movie_AllocateFieldRecord((int*)Context);
-    unsigned char* Record = (unsigned char*)Context + (unsigned int)Index * 0x410;
-    *reinterpret_cast<unsigned int*>(Record + 0x881c) = 1;
-    *reinterpret_cast<unsigned int*>(Record + 0x8820) = Slot;
-    *reinterpret_cast<unsigned int*>(Record + 0x8818) = Sign;
-    unsigned int* Counter = Context + Slot * 0x81 + 0xc5u;
-    *Counter = *Counter + 1;
+    int index = Movie_AllocateFieldRecord((int*)context);
+    unsigned char* record = (unsigned char*)context + (unsigned int)index * 0x410;
+    *reinterpret_cast<unsigned int*>(record + 0x881c) = 1;
+    *reinterpret_cast<unsigned int*>(record + 0x8820) = slot;
+    *reinterpret_cast<unsigned int*>(record + 0x8818) = sign;
+    unsigned int* counter = context + slot * 0x81 + 0xc5u;
+    *counter = *counter + 1;
     // A dead flag skips the copy. Both failure sides store 0.
-    if (Context[0] != 0 &&
-        Movie_CopyFieldGroups(Limbs, (unsigned int*)(Record + 0x8418), 3, Field) != 0)
+    if (context[0] != 0 &&
+        Movie_CopyFieldGroups(limbs, (unsigned int*)(record + 0x8418), 3, field) != 0)
     {
-        Context[0] = 1;
+        context[0] = 1;
         return 1;
     }
-    Context[0] = 0;
+    context[0] = 0;
     return 0;
 }
 
@@ -518,176 +518,176 @@ long __stdcall Movie_QueueOrCommitFieldLimbs(unsigned int* Limbs, unsigned int S
 // operand (5 groups) and returns that copy's EAX. Otherwise the halves are
 // squared or copied into Scratch at n..6n, and Field[2] >= 2 selects the
 // product formula (signed compare).
-long __stdcall Movie_MultiplyPairedLimbs(unsigned int* Left, unsigned int* Right, unsigned int* Dest, unsigned int* FieldHolder, unsigned int* Scratch)
+long __stdcall Movie_MultiplyPairedLimbs(unsigned int* left, unsigned int* right, unsigned int* dest, unsigned int* fieldHolder, unsigned int* scratch)
 {
-    int* Field = (int*)FieldHolder[0];
-    int LimbCount = Field[0];
-    unsigned int* Constant = ((FMovieField*)Field)->One;
-    unsigned int* LeftHalf = Left + LimbCount;
-    unsigned int* LeftTail = LeftHalf + LimbCount;
-    unsigned int* RightHalf = Right + LimbCount;
-    unsigned int* RightTail = RightHalf + LimbCount;
-    unsigned int* DestHalf = Dest + LimbCount;
-    unsigned int* DestTail = DestHalf + LimbCount;
-    int ModeAtLeast2 = 0;
-    if (Field[2] >= 2)
+    int* field = (int*)fieldHolder[0];
+    int limbCount = field[0];
+    unsigned int* constant = ((MovieField*)field)->one;
+    unsigned int* leftHalf = left + limbCount;
+    unsigned int* leftTail = leftHalf + limbCount;
+    unsigned int* rightHalf = right + limbCount;
+    unsigned int* rightTail = rightHalf + limbCount;
+    unsigned int* destHalf = dest + limbCount;
+    unsigned int* destTail = destHalf + limbCount;
+    int modeAtLeast2 = 0;
+    if (field[2] >= 2)
     {
-        ModeAtLeast2 = 1;
+        modeAtLeast2 = 1;
     }
 
     // Both results are overwritten before they are tested.
-    Movie_FieldLimbsEqual((int)LeftTail, (int)Constant, Field);
-    Movie_FieldLimbsEqual((int)RightTail, (int)Constant, Field);
-    if (Movie_FieldLimbsAreZero((int)LeftTail, Field) != 0)
+    Movie_FieldLimbsEqual((int)leftTail, (int)constant, field);
+    Movie_FieldLimbsEqual((int)rightTail, (int)constant, field);
+    if (Movie_FieldLimbsAreZero((int)leftTail, field) != 0)
     {
-        return Movie_CopyFieldGroups(Right, Dest, 5, Field);
+        return Movie_CopyFieldGroups(right, dest, 5, field);
     }
-    if (Movie_FieldLimbsAreZero((int)RightTail, Field) != 0)
+    if (Movie_FieldLimbsAreZero((int)rightTail, field) != 0)
     {
-        return Movie_CopyFieldGroups(Left, Dest, 5, Field);
+        return Movie_CopyFieldGroups(left, dest, 5, field);
     }
 
-    int LeftMatches = Movie_FieldLimbsEqual((int)LeftTail, (int)Constant, Field);
-    int RightMatches = Movie_FieldLimbsEqual((int)RightTail, (int)Constant, Field);
-    unsigned int* Scratch0 = Scratch;
-    unsigned int* Scratch1 = Scratch + LimbCount;
-    unsigned int* Scratch2 = Scratch + LimbCount * 2;
-    unsigned int* Scratch3 = Scratch + LimbCount * 3;
-    unsigned int* Scratch4 = Scratch + LimbCount * 4;
-    unsigned int* Scratch5 = Scratch + LimbCount * 5;
-    unsigned int* Scratch6 = Scratch + LimbCount * 6;
-    int LeftOk = 0;
-    if (LeftMatches != 0)
+    int leftMatches = Movie_FieldLimbsEqual((int)leftTail, (int)constant, field);
+    int rightMatches = Movie_FieldLimbsEqual((int)rightTail, (int)constant, field);
+    unsigned int* scratch0 = scratch;
+    unsigned int* scratch1 = scratch + limbCount;
+    unsigned int* scratch2 = scratch + limbCount * 2;
+    unsigned int* scratch3 = scratch + limbCount * 3;
+    unsigned int* scratch4 = scratch + limbCount * 4;
+    unsigned int* scratch5 = scratch + limbCount * 5;
+    unsigned int* scratch6 = scratch + limbCount * 6;
+    int leftOk = 0;
+    if (leftMatches != 0)
     {
-        if (Movie_CopyFieldGroups(Right, Scratch2, 1, Field) != 0 &&
-            Movie_CopyFieldGroups(RightHalf, Scratch4, 1, Field) != 0)
+        if (Movie_CopyFieldGroups(right, scratch2, 1, field) != 0 &&
+            Movie_CopyFieldGroups(rightHalf, scratch4, 1, field) != 0)
         {
-            LeftOk = 1;
+            leftOk = 1;
         }
     }
-    else if (Movie_MultiplyFieldLimbs(LeftTail, LeftTail, Scratch0, (unsigned int*)Field) != 0 &&
-        Movie_MultiplyFieldLimbs(Right, Scratch0, Scratch2, (unsigned int*)Field) != 0 &&
-        Movie_MultiplyFieldLimbs(LeftTail, Scratch0, Scratch0, (unsigned int*)Field) != 0 &&
-        Movie_MultiplyFieldLimbs(RightHalf, Scratch0, Scratch4, (unsigned int*)Field) != 0)
+    else if (Movie_MultiplyFieldLimbs(leftTail, leftTail, scratch0, (unsigned int*)field) != 0 &&
+        Movie_MultiplyFieldLimbs(right, scratch0, scratch2, (unsigned int*)field) != 0 &&
+        Movie_MultiplyFieldLimbs(leftTail, scratch0, scratch0, (unsigned int*)field) != 0 &&
+        Movie_MultiplyFieldLimbs(rightHalf, scratch0, scratch4, (unsigned int*)field) != 0)
     {
-        LeftOk = 1;
+        leftOk = 1;
     }
 
-    int StepOk = 0;
-    if (RightMatches != 0)
+    int stepOk = 0;
+    if (rightMatches != 0)
     {
-        if (LeftOk != 0 &&
-            Movie_CopyFieldGroups(Left, Scratch1, 1, Field) != 0 &&
-            Movie_CopyFieldGroups(LeftHalf, Scratch3, 1, Field) != 0)
+        if (leftOk != 0 &&
+            Movie_CopyFieldGroups(left, scratch1, 1, field) != 0 &&
+            Movie_CopyFieldGroups(leftHalf, scratch3, 1, field) != 0)
         {
-            StepOk = 1;
+            stepOk = 1;
         }
     }
-    else if (LeftOk != 0 &&
-        Movie_MultiplyFieldLimbs(RightTail, RightTail, Scratch0, (unsigned int*)Field) != 0 &&
-        Movie_MultiplyFieldLimbs(Left, Scratch0, Scratch1, (unsigned int*)Field) != 0 &&
-        Movie_MultiplyFieldLimbs(RightTail, Scratch0, Scratch0, (unsigned int*)Field) != 0 &&
-        Movie_MultiplyFieldLimbs(LeftHalf, Scratch0, Scratch3, (unsigned int*)Field) != 0)
+    else if (leftOk != 0 &&
+        Movie_MultiplyFieldLimbs(rightTail, rightTail, scratch0, (unsigned int*)field) != 0 &&
+        Movie_MultiplyFieldLimbs(left, scratch0, scratch1, (unsigned int*)field) != 0 &&
+        Movie_MultiplyFieldLimbs(rightTail, scratch0, scratch0, (unsigned int*)field) != 0 &&
+        Movie_MultiplyFieldLimbs(leftHalf, scratch0, scratch3, (unsigned int*)field) != 0)
     {
-        StepOk = 1;
+        stepOk = 1;
     }
 
-    if (Movie_FieldLimbsEqual((int)Scratch1, (int)Scratch2, Field) != 0)
+    if (Movie_FieldLimbsEqual((int)scratch1, (int)scratch2, field) != 0)
     {
-        if (Movie_FieldLimbsEqual((int)Scratch3, (int)Scratch4, Field) != 0)
+        if (Movie_FieldLimbsEqual((int)scratch3, (int)scratch4, field) != 0)
         {
-            if (StepOk != 0 && MultiplyFieldLimbs(Right, Dest, (int*)FieldHolder, Scratch) != 0)
+            if (stepOk != 0 && MultiplyFieldLimbs(right, dest, (int*)fieldHolder, scratch) != 0)
             {
                 return 1;
             }
             return 0;
         }
-        if (StepOk != 0 && Movie_LoadFieldOne(Dest, (int*)FieldHolder, Scratch) != 0)
+        if (stepOk != 0 && Movie_LoadFieldOne(dest, (int*)fieldHolder, scratch) != 0)
         {
             return 1;
         }
         return 0;
     }
 
-    int DiffOk = 0;
-    if (StepOk != 0 &&
-        Movie_SubtractFieldLimbs(Scratch1, Scratch2, Scratch5, Field) != 0 &&
-        Movie_SubtractFieldLimbs(Scratch3, Scratch4, Scratch6, Field) != 0)
+    int diffOk = 0;
+    if (stepOk != 0 &&
+        Movie_SubtractFieldLimbs(scratch1, scratch2, scratch5, field) != 0 &&
+        Movie_SubtractFieldLimbs(scratch3, scratch4, scratch6, field) != 0)
     {
-        DiffOk = 1;
+        diffOk = 1;
     }
 
-    int Mixed = 0;
-    if (LeftMatches != 0)
+    int mixed = 0;
+    if (leftMatches != 0)
     {
-        if (DiffOk != 0 && Movie_CopyFieldGroups(Scratch5, Scratch0, 1, Field) != 0)
+        if (diffOk != 0 && Movie_CopyFieldGroups(scratch5, scratch0, 1, field) != 0)
         {
-            Mixed = 1;
+            mixed = 1;
         }
     }
-    else if (DiffOk != 0 &&
-        Movie_MultiplyFieldLimbs(Scratch5, LeftTail, Scratch0, (unsigned int*)Field) != 0)
+    else if (diffOk != 0 &&
+        Movie_MultiplyFieldLimbs(scratch5, leftTail, scratch0, (unsigned int*)field) != 0)
     {
-        Mixed = 1;
+        mixed = 1;
     }
 
-    int Ready = 0;
-    if (RightMatches != 0)
+    int ready = 0;
+    if (rightMatches != 0)
     {
-        if (Mixed != 0 && Movie_CopyFieldGroups(Scratch0, DestTail, 1, Field) != 0)
+        if (mixed != 0 && Movie_CopyFieldGroups(scratch0, destTail, 1, field) != 0)
         {
-            Ready = 1;
+            ready = 1;
         }
     }
-    else if (Mixed != 0 &&
-        Movie_MultiplyFieldLimbs(Scratch0, RightTail, DestTail, (unsigned int*)Field) != 0)
+    else if (mixed != 0 &&
+        Movie_MultiplyFieldLimbs(scratch0, rightTail, destTail, (unsigned int*)field) != 0)
     {
-        Ready = 1;
+        ready = 1;
     }
-    if (Ready != 0 &&
-        Movie_MultiplyFieldLimbs(Scratch5, Scratch5, Scratch0, (unsigned int*)Field) != 0 &&
-        Movie_MultiplyFieldLimbs(Scratch1, Scratch0, Scratch1, (unsigned int*)Field) != 0 &&
-        Movie_MultiplyFieldLimbs(Scratch2, Scratch0, Scratch2, (unsigned int*)Field) != 0 &&
-        Movie_AddFieldLimbs(Scratch1, Scratch2, Scratch0, Field) != 0)
+    if (ready != 0 &&
+        Movie_MultiplyFieldLimbs(scratch5, scratch5, scratch0, (unsigned int*)field) != 0 &&
+        Movie_MultiplyFieldLimbs(scratch1, scratch0, scratch1, (unsigned int*)field) != 0 &&
+        Movie_MultiplyFieldLimbs(scratch2, scratch0, scratch2, (unsigned int*)field) != 0 &&
+        Movie_AddFieldLimbs(scratch1, scratch2, scratch0, field) != 0)
     {
-        Ready = 1;
+        ready = 1;
     }
     else
     {
-        Ready = 0;
+        ready = 0;
     }
-    if (Ready == 0)
+    if (ready == 0)
     {
         return 0;
     }
 
     // A failed step above arrives here with EAX clear and returns 0
     // before either formula's first call.
-    if (ModeAtLeast2 != 0)
+    if (modeAtLeast2 != 0)
     {
-        if (Movie_MultiplyFieldLimbs(Scratch4, Scratch1, Scratch1, (unsigned int*)Field) != 0 &&
-            Movie_MultiplyFieldLimbs(Scratch3, Scratch2, Scratch2, (unsigned int*)Field) != 0 &&
-            Movie_SubtractFieldLimbs(Scratch2, Scratch1, Scratch2, Field) != 0 &&
-            Movie_MultiplyFieldLimbs(DestTail, DestTail, Dest, (unsigned int*)Field) != 0 &&
-            Movie_MultiplyFieldLimbs(((FMovieFieldRecord*)FieldHolder)->Left, Dest, Dest, (unsigned int*)Field) != 0 &&
-            Movie_AddFieldLimbs(Dest, Scratch0, Dest, Field) != 0 &&
-            Movie_AddFieldLimbs(Scratch6, DestTail, Scratch0, Field) != 0 &&
-            Movie_MultiplyFieldLimbs(Scratch0, Scratch6, Scratch6, (unsigned int*)Field) != 0 &&
-            Movie_SubtractFieldLimbs(Scratch6, Dest, Dest, Field) != 0 &&
-            Movie_MultiplyFieldLimbs(Scratch0, Dest, Scratch0, (unsigned int*)Field) != 0 &&
-            Movie_SubtractFieldLimbs(Scratch2, Scratch0, DestHalf, Field) != 0)
+        if (Movie_MultiplyFieldLimbs(scratch4, scratch1, scratch1, (unsigned int*)field) != 0 &&
+            Movie_MultiplyFieldLimbs(scratch3, scratch2, scratch2, (unsigned int*)field) != 0 &&
+            Movie_SubtractFieldLimbs(scratch2, scratch1, scratch2, field) != 0 &&
+            Movie_MultiplyFieldLimbs(destTail, destTail, dest, (unsigned int*)field) != 0 &&
+            Movie_MultiplyFieldLimbs(((MovieFieldRecord*)fieldHolder)->left, dest, dest, (unsigned int*)field) != 0 &&
+            Movie_AddFieldLimbs(dest, scratch0, dest, field) != 0 &&
+            Movie_AddFieldLimbs(scratch6, destTail, scratch0, field) != 0 &&
+            Movie_MultiplyFieldLimbs(scratch0, scratch6, scratch6, (unsigned int*)field) != 0 &&
+            Movie_SubtractFieldLimbs(scratch6, dest, dest, field) != 0 &&
+            Movie_MultiplyFieldLimbs(scratch0, dest, scratch0, (unsigned int*)field) != 0 &&
+            Movie_SubtractFieldLimbs(scratch2, scratch0, destHalf, field) != 0)
         {
             return 1;
         }
         return 0;
     }
-    if (Movie_MultiplyFieldLimbs(Scratch6, Scratch6, Dest, (unsigned int*)Field) != 0 &&
-        Movie_SubtractFieldLimbs(Dest, Scratch0, Dest, Field) != 0 &&
-        Movie_SubtractFieldLimbs(Scratch2, Scratch1, Scratch2, Field) != 0 &&
-        Movie_MultiplyFieldLimbs(Scratch3, Scratch2, Scratch2, (unsigned int*)Field) != 0 &&
-        Movie_SubtractFieldLimbs(Dest, Scratch1, Scratch0, Field) != 0 &&
-        Movie_MultiplyFieldLimbs(Scratch0, Scratch6, Scratch0, (unsigned int*)Field) != 0 &&
-        Movie_SubtractFieldLimbs(Scratch2, Scratch0, DestHalf, Field) != 0)
+    if (Movie_MultiplyFieldLimbs(scratch6, scratch6, dest, (unsigned int*)field) != 0 &&
+        Movie_SubtractFieldLimbs(dest, scratch0, dest, field) != 0 &&
+        Movie_SubtractFieldLimbs(scratch2, scratch1, scratch2, field) != 0 &&
+        Movie_MultiplyFieldLimbs(scratch3, scratch2, scratch2, (unsigned int*)field) != 0 &&
+        Movie_SubtractFieldLimbs(dest, scratch1, scratch0, field) != 0 &&
+        Movie_MultiplyFieldLimbs(scratch0, scratch6, scratch0, (unsigned int*)field) != 0 &&
+        Movie_SubtractFieldLimbs(scratch2, scratch0, destHalf, field) != 0)
     {
         return 1;
     }
@@ -695,16 +695,16 @@ long __stdcall Movie_MultiplyPairedLimbs(unsigned int* Left, unsigned int* Right
 }
 
 // 0x06ac6c40. Seed offset is limb count * 5. Both callees must return nonzero; success is 1.
-long __stdcall Movie_SeedAndMultiplyLimbs(unsigned int* Left, unsigned int* Value, unsigned int* Dest, unsigned int* FieldHolder, unsigned int* Scratch)
+long __stdcall Movie_SeedAndMultiplyLimbs(unsigned int* left, unsigned int* value, unsigned int* dest, unsigned int* fieldHolder, unsigned int* scratch)
 {
-    int* Field = (int*)FieldHolder[0];
-    int LimbCount = Field[0];
-    unsigned int* Work = Scratch + LimbCount * 5;
-    if (SeedFieldWork(Value, Work, (int*)FieldHolder, Scratch) == 0)
+    int* field = (int*)fieldHolder[0];
+    int limbCount = field[0];
+    unsigned int* work = scratch + limbCount * 5;
+    if (SeedFieldWork(value, work, (int*)fieldHolder, scratch) == 0)
     {
         return 0;
     }
-    if (Movie_MultiplyPairedLimbs(Left, Work, Dest, FieldHolder, Scratch) == 0)
+    if (Movie_MultiplyPairedLimbs(left, work, dest, fieldHolder, scratch) == 0)
     {
         return 0;
     }
@@ -714,220 +714,220 @@ long __stdcall Movie_SeedAndMultiplyLimbs(unsigned int* Left, unsigned int* Valu
 // 0x06ac94c0. Strips leading zero limbs. Fewer than two limbs tail-calls
 // 0x06ac9a30. Otherwise widths 3..7 are costed, and width 8 with a non-null
 // Dest exponentiates at the cheapest width. Return is squares + multiplies.
-int __stdcall Movie_ExponentiateByWindow(unsigned int* Base, unsigned int* Exponent, unsigned int ExponentLimbs, unsigned int* Dest, unsigned int* Context)
+int __stdcall Movie_ExponentiateByWindow(unsigned int* base, unsigned int* exponent, unsigned int exponentLimbs, unsigned int* dest, unsigned int* context)
 {
-    unsigned int Significant = ExponentLimbs;
-    while (Significant != 0)
+    unsigned int significant = exponentLimbs;
+    while (significant != 0)
     {
-        unsigned int Limb = Exponent[Significant - 1];
-        Significant = Significant - 1;
-        if (Limb != 0)
+        unsigned int limb = exponent[significant - 1];
+        significant = significant - 1;
+        if (limb != 0)
         {
-            Significant = Significant + 1;
+            significant = significant + 1;
             break;
         }
     }
-    if (Significant <= 1)
+    if (significant <= 1)
     {
-        unsigned int Limb = 0;
-        if (Significant != 0)
+        unsigned int limb = 0;
+        if (significant != 0)
         {
-            Limb = Exponent[0];
+            limb = exponent[0];
         }
-        return Movie_ExponentiateLimb(Base, Limb, Dest, Context);
+        return Movie_ExponentiateLimb(base, limb, dest, context);
     }
 
-    unsigned int* Dispatch = (unsigned int*)Context[0x42];
-    unsigned int Top = Exponent[Significant - 1];
-    unsigned long BitIndex = 0;
-    _BitScanReverse(&BitIndex, Top);
-    unsigned int BitLength = BitIndex + 1;
-    unsigned int Second = Exponent[Significant - 2];
-    unsigned int TotalBits = (Significant + 0x07ffffff) << 5;
-    TotalBits = TotalBits + BitLength;
-    unsigned int Packed = (Second >> 1) >> (BitLength - 1);
-    Packed = Packed | (Top << (32 - BitLength));
-    int BestWidth = -1;
-    int BestMultiplies = 0;
-    int BestSquares = 0;
-    unsigned int* Work = (unsigned int*)Movie_AllocateBlock(0x1721c);
-    if (Work == 0)
+    unsigned int* dispatch = (unsigned int*)context[0x42];
+    unsigned int top = exponent[significant - 1];
+    unsigned long bitIndex = 0;
+    _BitScanReverse(&bitIndex, top);
+    unsigned int bitLength = bitIndex + 1;
+    unsigned int second = exponent[significant - 2];
+    unsigned int totalBits = (significant + 0x07ffffff) << 5;
+    totalBits = totalBits + bitLength;
+    unsigned int packed = (second >> 1) >> (bitLength - 1);
+    packed = packed | (top << (32 - bitLength));
+    int bestWidth = -1;
+    int bestMultiplies = 0;
+    int bestSquares = 0;
+    unsigned int* work = (unsigned int*)Movie_AllocateBlock(0x1721c);
+    if (work == 0)
     {
-        if (Dest == 0)
+        if (dest == 0)
             return 0;
 
-        unsigned int ByteCount = Context[0x40] << 2;
-        unsigned int Words = ByteCount >> 2;
-        unsigned int Tail = ByteCount & 3;
-        unsigned int Index;
-        for (Index = 0; Index < Words; Index = Index + 1)
+        unsigned int byteCount = context[0x40] << 2;
+        unsigned int words = byteCount >> 2;
+        unsigned int tail = byteCount & 3;
+        unsigned int index;
+        for (index = 0; index < words; index = index + 1)
         {
-            Dest[Index] = 0;
+            dest[index] = 0;
         }
-        unsigned char* TailBytes = (unsigned char*)(Dest + Words);
-        unsigned int TailIndex;
-        for (TailIndex = 0; TailIndex < Tail; TailIndex = TailIndex + 1)
+        unsigned char* tailBytes = (unsigned char*)(dest + words);
+        unsigned int tailIndex;
+        for (tailIndex = 0; tailIndex < tail; tailIndex = tailIndex + 1)
         {
-            TailBytes[TailIndex] = 0;
+            tailBytes[tailIndex] = 0;
         }
         return 0;
     }
 
-    int Width = 3;
+    int width = 3;
     for (;;)
     {
-        int UsedWidth = Width;
-        int DoReal = 0;
-        if (Width == 8 && Dest != 0)
+        int usedWidth = width;
+        int doReal = 0;
+        if (width == 8 && dest != 0)
         {
-            DoReal = 1;
-            UsedWidth = BestWidth;
+            doReal = 1;
+            usedWidth = bestWidth;
         }
-        unsigned int Span = 1u << (unsigned int)UsedWidth;
-        unsigned int Window = Packed >> (0x1e - (unsigned int)UsedWidth);
-        unsigned int Half = Span >> 1;
-        unsigned int BitCursor = TotalBits - (unsigned int)UsedWidth - 2;
-        int SquareCount = 1;
-        int MultiplyCount = (int)(Half - 1);
-        int Extra = 0;
-        unsigned int Accum = 0;
-        if (DoReal != 0)
+        unsigned int span = 1u << (unsigned int)usedWidth;
+        unsigned int window = packed >> (0x1e - (unsigned int)usedWidth);
+        unsigned int half = span >> 1;
+        unsigned int bitCursor = totalBits - (unsigned int)usedWidth - 2;
+        int squareCount = 1;
+        int multiplyCount = (int)(half - 1);
+        int extra = 0;
+        unsigned int accum = 0;
+        if (doReal != 0)
         {
-            unsigned int* High = Movie_ExponentSlot(Work, Half - 1);
-            Movie_EvaluateWindow(Base, Context[0x40], Work, (unsigned char*)(Work + 0x145), Dispatch);
-            Movie_MultiplyTermsModulo(Work, Work + 0x145, Work, Work + 0x145, Dest, Context, Work + 0x53c0);
-            Movie_EvaluateWindow(Dest, Context[0x40], High + 1, (unsigned char*)(High + 0x145), Dispatch);
-            if (Half != 1)
+            unsigned int* high = Movie_ExponentSlot(work, half - 1);
+            Movie_EvaluateWindow(base, context[0x40], work, (unsigned char*)(work + 0x145), dispatch);
+            Movie_MultiplyTermsModulo(work, work + 0x145, work, work + 0x145, dest, context, work + 0x53c0);
+            Movie_EvaluateWindow(dest, context[0x40], high + 1, (unsigned char*)(high + 0x145), dispatch);
+            if (half != 1)
             {
-                unsigned int* Cursor = Work;
-                unsigned int Left = Half - 1;
-                while (Left != 0)
+                unsigned int* cursor = work;
+                unsigned int left = half - 1;
+                while (left != 0)
                 {
-                    unsigned int* Next = Cursor + 0x14f;
-                    Movie_MultiplyTermsModulo(Cursor, Cursor + 0x145, High + 1, High + 0x145, Dest, Context, Work + 0x53c0);
-                    Movie_EvaluateWindow(Dest, Context[0x40], Next, (unsigned char*)(Next + 0x145), Dispatch);
-                    Cursor = Next;
-                    Left = Left - 1;
+                    unsigned int* next = cursor + 0x14f;
+                    Movie_MultiplyTermsModulo(cursor, cursor + 0x145, high + 1, high + 0x145, dest, context, work + 0x53c0);
+                    Movie_EvaluateWindow(dest, context[0x40], next, (unsigned char*)(next + 0x145), dispatch);
+                    cursor = next;
+                    left = left - 1;
                 }
             }
         }
 
         // Unsigned compare. The switch is on Window & 3; 0, 1 and 3 share a case.
-        if (Window > Span * 3 - 2u)
+        if (window > span * 3 - 2u)
         {
-            unsigned int Quarter = Window >> 2;
-            if ((Quarter & 1) == 0)
+            unsigned int quarter = window >> 2;
+            if ((quarter & 1) == 0)
             {
-                if (DoReal != 0)
+                if (doReal != 0)
                 {
-                    unsigned int* Slot = Movie_ExponentSlot(Work, Quarter - Half);
-                    unsigned int* High = Movie_ExponentSlot(Work, Half - 1);
-                    Movie_MultiplyTermsModulo(High, High + 0x145, Slot, Slot + 0x145, Dest, Context, Work + 0x53c0);
+                    unsigned int* slot = Movie_ExponentSlot(work, quarter - half);
+                    unsigned int* high = Movie_ExponentSlot(work, half - 1);
+                    Movie_MultiplyTermsModulo(high, high + 0x145, slot, slot + 0x145, dest, context, work + 0x53c0);
                 }
-                SquareCount = 2;
+                squareCount = 2;
             }
             else
             {
-                if (DoReal != 0)
+                if (doReal != 0)
                 {
-                    unsigned int* Slot = Movie_ExponentSlot(Work, Quarter >> 1);
-                    Movie_MultiplyTermsModulo(Slot, Slot + 0x145, Slot, Slot + 0x145, Dest, Context, Work + 0x53c0);
+                    unsigned int* slot = Movie_ExponentSlot(work, quarter >> 1);
+                    Movie_MultiplyTermsModulo(slot, slot + 0x145, slot, slot + 0x145, dest, context, work + 0x53c0);
                 }
-                MultiplyCount = MultiplyCount + 1;
+                multiplyCount = multiplyCount + 1;
             }
-            Extra = 1;
-            Accum = Window - Quarter * 4;
+            extra = 1;
+            accum = window - quarter * 4;
         }
-        else if ((Window & 3) == 2)
+        else if ((window & 3) == 2)
         {
-            if (DoReal != 0)
+            if (doReal != 0)
             {
-                unsigned int* High = Movie_ExponentSlot(Work, Half - 1);
-                unsigned int* Slot = Movie_ExponentSlot(Work, (Window >> 1) - Span);
-                Movie_MultiplyTermsModulo(High, High + 0x145, High, High + 0x145, Dest, Context, Work + 0x53c0);
-                Movie_MultiplyFactorModulo(Dest, Slot, Slot + 0x145, Dest, Context, Work + 0x53c0);
+                unsigned int* high = Movie_ExponentSlot(work, half - 1);
+                unsigned int* slot = Movie_ExponentSlot(work, (window >> 1) - span);
+                Movie_MultiplyTermsModulo(high, high + 0x145, high, high + 0x145, dest, context, work + 0x53c0);
+                Movie_MultiplyFactorModulo(dest, slot, slot + 0x145, dest, context, work + 0x53c0);
             }
-            SquareCount = 2;
-            MultiplyCount = MultiplyCount + 1;
-            Extra = 0;
-            Accum = 1;
+            squareCount = 2;
+            multiplyCount = multiplyCount + 1;
+            extra = 0;
+            accum = 1;
         }
         else
         {
-            Extra = 1;
-            Accum = Window - Span * 2 + 2u;
+            extra = 1;
+            accum = window - span * 2 + 2u;
         }
 
         for (;;)
         {
-            while (Accum < Half && BitCursor != 0)
+            while (accum < half && bitCursor != 0)
             {
-                BitCursor = BitCursor - 1;
-                Extra = Extra + 1;
-                unsigned int Bit = (Exponent[BitCursor >> 5] >> (BitCursor & 0x1f)) & 1;
-                Accum = Bit + Accum * 2;
+                bitCursor = bitCursor - 1;
+                extra = extra + 1;
+                unsigned int bit = (exponent[bitCursor >> 5] >> (bitCursor & 0x1f)) & 1;
+                accum = bit + accum * 2;
             }
-            if (Accum != 0)
+            if (accum != 0)
             {
-                unsigned long Zeros = 0;
-                _BitScanForward(&Zeros, Accum);
-                if ((unsigned int)Extra != Zeros)
+                unsigned long zeros = 0;
+                _BitScanForward(&zeros, accum);
+                if ((unsigned int)extra != zeros)
                 {
-                    unsigned int Steps = (unsigned int)Extra - Zeros;
-                    SquareCount = (int)((unsigned int)SquareCount + Steps);
-                    while (Steps != 0)
+                    unsigned int steps = (unsigned int)extra - zeros;
+                    squareCount = (int)((unsigned int)squareCount + steps);
+                    while (steps != 0)
                     {
-                        if (DoReal != 0)
+                        if (doReal != 0)
                         {
-                            Movie_MultiplyModulo(Dest, Dest, Dest, Context, Work + 0x53c0);
+                            Movie_MultiplyModulo(dest, dest, dest, context, work + 0x53c0);
                         }
-                        Extra = (int)((unsigned int)Extra - 1);
-                        Steps = Steps - 1;
+                        extra = (int)((unsigned int)extra - 1);
+                        steps = steps - 1;
                     }
                 }
-                if (DoReal != 0)
+                if (doReal != 0)
                 {
-                    unsigned int Index = Accum >> (Zeros + 1);
-                    unsigned int* Slot = Movie_ExponentSlot(Work, Index);
-                    Movie_MultiplyFactorModulo(Dest, Slot, Slot + 0x145, Dest, Context, Work + 0x53c0);
+                    unsigned int index = accum >> (zeros + 1);
+                    unsigned int* slot = Movie_ExponentSlot(work, index);
+                    Movie_MultiplyFactorModulo(dest, slot, slot + 0x145, dest, context, work + 0x53c0);
                 }
-                MultiplyCount = MultiplyCount + 1;
-                Accum = 0;
+                multiplyCount = multiplyCount + 1;
+                accum = 0;
             }
-            if (Extra != 0)
+            if (extra != 0)
             {
-                SquareCount = SquareCount + Extra;
-                while (Extra != 0)
+                squareCount = squareCount + extra;
+                while (extra != 0)
                 {
-                    if (DoReal != 0)
+                    if (doReal != 0)
                     {
-                        Movie_MultiplyModulo(Dest, Dest, Dest, Context, Work + 0x53c0);
+                        Movie_MultiplyModulo(dest, dest, dest, context, work + 0x53c0);
                     }
-                    Extra = Extra - 1;
+                    extra = extra - 1;
                 }
             }
-            if (BitCursor == 0)
+            if (bitCursor == 0)
             {
                 break;
             }
         }
 
-        int SquareDelta = SquareCount - BestSquares;
-        int MultiplyDelta = MultiplyCount - BestMultiplies;
-        int Delta = SquareDelta + SquareDelta * 2 + MultiplyDelta * 4;
-        if (BestWidth < 0 || Delta < 0)
+        int squareDelta = squareCount - bestSquares;
+        int multiplyDelta = multiplyCount - bestMultiplies;
+        int delta = squareDelta + squareDelta * 2 + multiplyDelta * 4;
+        if (bestWidth < 0 || delta < 0)
         {
-            BestWidth = UsedWidth;
-            BestMultiplies = MultiplyCount;
-            BestSquares = SquareCount;
+            bestWidth = usedWidth;
+            bestMultiplies = multiplyCount;
+            bestSquares = squareCount;
         }
-        Width = Width + 1;
-        if (Width > 8)
+        width = width + 1;
+        if (width > 8)
         {
             break;
         }
     }
 
-    Movie_FreeBlock(Work);
-    return BestSquares + BestMultiplies;
+    Movie_FreeBlock(work);
+    return bestSquares + bestMultiplies;
 }

@@ -26,228 +26,228 @@
 namespace
 {
 // .rdata 0x005e5874.
-char const kUiWinCpp[] = "E:\\FL\\Scratch\\Source\\Client\\Interface\\UIWin.cpp";
+char const g_UIWinCpp[] = "E:\\FL\\Scratch\\Source\\Client\\Interface\\UIWin.cpp";
 } // namespace
 
-UiWinDeform::UiWinDeform()
-    : Width(0.0f)
-    , Height(0.0f)
-    , PoseZ(-5.0f)
-    , PoseHeight(-1.0f)
+CUIWinDeform::CUIWinDeform()
+    : m_Width(0.0f)
+    , m_Height(0.0f)
+    , m_PoseZ(-5.0f)
+    , m_PoseHeight(-1.0f)
 {
     // FUN_0059aca0.
-    Camera.Construct();
+    m_Camera.Construct();
 
     // The preview camera takes the Win3D scene camera's viewport, near / far and half
     // horizontal fov.
-    FSpaceCamera* const Scene = Win3DGetCamera();
-    Camera.SetViewport(Scene->Viewport);
-    Camera.SetNearFar(Scene->ZNear, Scene->ZFar);
-    Camera.SetHalfFovX(Scene->HalfFovXDeg);
+    CSpaceCamera* const scene = Win3DGetCamera();
+    m_Camera.SetViewport(scene->m_Viewport);
+    m_Camera.SetNearFar(scene->m_ZNear, scene->m_ZFar);
+    m_Camera.SetHalfFovX(scene->m_HalfFovXDeg);
 }
 
-UiWinDeform::~UiWinDeform()
+CUIWinDeform::~CUIWinDeform()
 {
     // FUN_0059ae60.
-    if (Body.Deformable != nullptr)
-        Body.Reset();
+    if (m_Body.m_Deformable != nullptr)
+        m_Body.Reset();
 }
 
-void UiWinDeform::SetPosition(Vector const* NewPosition)
+void CUIWinDeform::SetPosition(Vector const* newPosition)
 {
     // LAB_0059bb40 (RET 4).
-    Position = *NewPosition;
+    position = *newPosition;
 
-    if (Body.Deformable == nullptr)
+    if (m_Body.m_Deformable == nullptr)
         return;
     PoseBody();
 }
 
-void UiWinDeform::SetTransform(Transform const* NewXform)
+void CUIWinDeform::SetTransform(Transform const* newXform)
 {
     // LAB_0059b8f0 (RET 4).
-    Transform Local;
-    Local = *NewXform;
+    Transform local;
+    local = *newXform;
 
     // The widget's centre offset, turned by the incoming rotation.
-    Vector HalfExtent;
-    HalfExtent.x = Width * 0.5f;
-    HalfExtent.y = Height * -0.5f;
-    HalfExtent.z = 0.0f;
+    Vector halfExtent;
+    halfExtent.x = m_Width * 0.5f;
+    halfExtent.y = m_Height * -0.5f;
+    halfExtent.z = 0.0f;
 
-    Vector Rotated;
-    UiWidgetMathEngine()->TransformMatrix(Rotated,
-                                          NewXform->Rotation,
-                                          HalfExtent);
+    Vector rotated;
+    UIWidgetMathEngine()->TransformMatrix(rotated,
+                                          newXform->rotation,
+                                          halfExtent);
 
-    Local.Translation.x = Rotated.x + NewXform->Translation.x;
-    Local.Translation.y = Rotated.y + NewXform->Translation.y;
-    Local.Translation.z = Rotated.z + NewXform->Translation.z;
+    local.translation.x = rotated.x + newXform->translation.x;
+    local.translation.y = rotated.y + newXform->translation.y;
+    local.translation.z = rotated.z + newXform->translation.z;
 
     // Virtual calls, so this class's SetPosition poses the body.
-    SetOrientation(&Local.Rotation);
-    SetPosition(&Local.Translation);
+    SetOrientation(&local.rotation);
+    SetPosition(&local.translation);
 
     // The top-left and bottom-right corners through the new orientation + position (+0x3c).
-    Transform const& Xform = Placement;
-    Vector Corner;
-    Corner.x = Width * -0.5f;
-    Corner.y = Height * 0.5f;
-    Corner.z = 0.0f;
-    Vector TopLeft;
-    UiWidgetMathEngine()->TransformXform(TopLeft, Xform, Corner);
+    Transform const& xform = placement;
+    Vector corner;
+    corner.x = m_Width * -0.5f;
+    corner.y = m_Height * 0.5f;
+    corner.z = 0.0f;
+    Vector topLeft;
+    UIWidgetMathEngine()->TransformXform(topLeft, xform, corner);
 
-    Corner.x = Width * 0.5f;
-    Corner.y = Height * -0.5f;
-    Corner.z = 0.0f;
-    Vector BottomRight;
-    UiWidgetMathEngine()->TransformXform(BottomRight, Xform, Corner);
+    corner.x = m_Width * 0.5f;
+    corner.y = m_Height * -0.5f;
+    corner.z = 0.0f;
+    Vector bottomRight;
+    UIWidgetMathEngine()->TransformXform(bottomRight, xform, corner);
 
     // Both corners projected by the Win3D scene camera; the results are not tested.
-    ICamera* const Scene = AsCamera(Win3DGetCamera());
-    float X1;
-    float Y1;
-    float Z1;
-    Scene->Project(&X1, &Y1, &Z1, &TopLeft);
-    float X2;
-    float Y2;
-    float Z2;
-    Scene->Project(&X2, &Y2, &Z2, &BottomRight);
+    ICamera* const scene = AsCamera(Win3DGetCamera());
+    float x1;
+    float y1;
+    float z1;
+    scene->Project(&x1, &y1, &z1, &topLeft);
+    float x2;
+    float y2;
+    float z2;
+    scene->Project(&x2, &y2, &z2, &bottomRight);
 
     // Truncated into {left, top, right, bottom}: the preview camera's viewport.
-    int Rect[4];
-    Rect[0] = (int)X1;
-    Rect[1] = (int)Y1;
-    Rect[2] = (int)X2;
-    Rect[3] = (int)Y2;
-    Camera.SetViewportEx(Rect, 1);
+    int rect[4];
+    rect[0] = (int)x1;
+    rect[1] = (int)y1;
+    rect[2] = (int)x2;
+    rect[3] = (int)y2;
+    m_Camera.SetViewportEx(rect, 1);
 }
 
-bool UiWinDeform::Create(Win3D* NewParent, void* Payload)
+bool CUIWinDeform::Create(CWin3D* newParent, void* payload)
 {
     // LAB_0059b8a0 (RET 8). Win3D's Create inlined.
-    Win3D::Create(NewParent, Payload);
+    CWin3D::Create(newParent, payload);
 
-    if (Payload != nullptr)
+    if (payload != nullptr)
     {
-        FUiPayloadBounds const* const Bounds = static_cast<FUiPayloadBounds const*>(Payload);
-        Width = Bounds->Right;
-        Height = Bounds->Bottom;
+        UIPayloadBounds const* const bounds = static_cast<UIPayloadBounds const*>(payload);
+        m_Width = bounds->right;
+        m_Height = bounds->bottom;
     }
     return true;
 }
 
-void UiWinDeform::Update()
+void CUIWinDeform::Update()
 {
     // LAB_0059bc30. Win3D's Update inlined.
-    Win3D::Update();
+    CWin3D::Update();
 
-    if (Body.Deformable == nullptr)
+    if (m_Body.m_Deformable == nullptr)
         return;
 
     // The frame time is kept as a float; the test is on the double (unordered -> out).
-    double const FrameTime = GetClientFrameTimeCapped();
-    float Remaining = (float)FrameTime;
-    if (!(FrameTime > 0.0))
+    double const frameTime = GetClientFrameTimeCapped();
+    float remaining = (float)frameTime;
+    if (!(frameTime > 0.0))
         return;
 
     for (;;)
     {
         // The step is 0.2f when Remaining >= 0.2f or unordered.
-        float const Step = (Remaining < 0.2f) ? Remaining : 0.2f;
+        float const step = (remaining < 0.2f) ? remaining : 0.2f;
 
         // FUN_004cba60 inlined.
-        Body.Advance(Step);
+        m_Body.Advance(step);
 
         // Loop while the unrounded difference is > 0.
-        double const Left = (double)Remaining - (double)Step;
-        Remaining = (float)Left;
-        if (!(Left > 0.0))
+        double const left = (double)remaining - (double)step;
+        remaining = (float)left;
+        if (!(left > 0.0))
             break;
     }
 }
 
-void UiWinDeform::Draw()
+void CUIWinDeform::Draw()
 {
     // LAB_0059bda0. While DAT_0067dbc4 is set, the layout frame centred on the placement,
     // (-Width / 2, Height / 2)..(Width / 2, -Height / 2).
-    if (G_bUiPageLayoutFrames != 0)
-        UiPageDrawLayoutFrame(&Placement, Width * -0.5f, Height * 0.5f, Width * 0.5f,
-                              Height * -0.5f);
+    if (g_UIPageLayoutFrames != 0)
+        UIPageDrawLayoutFrame(&placement, m_Width * -0.5f, m_Height * 0.5f, m_Width * 0.5f,
+                              m_Height * -0.5f);
 
-    if (Body.Deformable != nullptr)
+    if (m_Body.m_Deformable != nullptr)
     {
-        int Zeros[4] = {0, 0, 0, 0};
+        int zeros[4] = {0, 0, 0, 0};
         // Retail does not initialize Draw's out-parameter.
-        int OutLod = 0;
+        int outLOD = 0;
 
-        Win3DApplyCamera(AsCamera(&Camera));
-        Win3DSetViewport(AsCamera(&Camera), kUiWinCpp, 0x29f);
+        Win3DApplyCamera(AsCamera(&m_Camera));
+        Win3DSetViewport(AsCamera(&m_Camera), g_UIWinCpp, 0x29f);
 
         DALib::g_Pipeline->SetRenderState(D3DRS_CULLMODE, D3DCULL_CW);
         DALib::g_Pipeline->SetRenderState(D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
 
-        DALib::g_Deform->SetLod(Body.Deformable, 0.0f, Zeros);
-        DALib::g_Deform->Draw(Body.Deformable, &Camera, Zeros, nullptr, &OutLod, 0);
+        DALib::g_Deform->SetLOD(m_Body.m_Deformable, 0.0f, zeros);
+        DALib::g_Deform->Draw(m_Body.m_Deformable, &m_Camera, zeros, nullptr, &outLOD, 0);
 
         // The scene camera back.
         Win3DApplyCamera(AsCamera(Win3DGetCamera()));
-        Win3DSetViewport(AsCamera(Win3DGetCamera()), kUiWinCpp, 0x2ad);
+        Win3DSetViewport(AsCamera(Win3DGetCamera()), g_UIWinCpp, 0x2ad);
     }
 
-    Win3D::Draw();
+    CWin3D::Draw();
 }
 
-void UiWinDeform::SetCostume(char const* Name)
+void CUIWinDeform::SetCostume(char const* name)
 {
     // FUN_0059b020 (thiscall, RET 4).
-    if (Body.Deformable != nullptr)
-        Body.Reset();
+    if (m_Body.m_Deformable != nullptr)
+        m_Body.Reset();
 
-    CostumeDescriptions const* const Descs = GetCostumeDescriptions();
-    if (Descs == nullptr)
+    CostumeDescriptions const* const descs = GetCostumeDescriptions();
+    if (descs == nullptr)
         return;
-    costume const* const Found = Descs->find_costume(Name);
-    if (Found == nullptr || Found->Id == 0)
+    CostumeEntry const* const found = descs->FindCostume(name);
+    if (found == nullptr || found->id == 0)
         return;
 
-    Costume Local;
-    Local.PartIds[0] = 0;
-    Local.PartIds[1] = 0;
-    Local.PartIds[2] = 0;
-    Local.PartIds[3] = 0;
-    Local.AccessoryCount = 0;
-    Descs->get_costume((int)Found->Id, Local);
+    Costume local;
+    local.m_PartIDs[0] = 0;
+    local.m_PartIDs[1] = 0;
+    local.m_PartIDs[2] = 0;
+    local.m_PartIDs[3] = 0;
+    local.m_AccessoryCount = 0;
+    descs->GetCostume((int)found->id, local);
 
-    if (!Body.Build(Local))
+    if (!m_Body.Build(local))
     {
-        char Message[0x2000];
-        _snprintf(Message, sizeof(Message), "Failed to create costume \"%s\".\n", Name);
-        Message[sizeof(Message) - 1] = '\0';
-        FDUMP(kFdumpNotice, "%s(%d) : NOTICE:General:%s", kUiWinCpp, 0x210, Message);
+        char message[0x2000];
+        _snprintf(message, sizeof(message), "Failed to create costume \"%s\".\n", name);
+        message[sizeof(message) - 1] = '\0';
+        g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s", g_UIWinCpp, 0x210, message);
         return;
     }
 
-    if (Body.Deformable == nullptr)
+    if (m_Body.m_Deformable == nullptr)
         return;
     PoseBody();
 }
 
-void UiWinDeform::PoseBody()
+void CUIWinDeform::PoseBody()
 {
-    Matrix Rotation(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
-    HudMatrixRotationY(&Rotation, 3.14159274f);
-    HudMatrixRotateRows12(&Rotation, 0.0f);
-    HudMatrixRotateRows01(&Rotation, 0.0f);
+    Matrix rotation(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
+    HUDMatrixRotationY(&rotation, 3.14159274f);
+    HUDMatrixRotateRows12(&rotation, 0.0f);
+    HUDMatrixRotateRows01(&rotation, 0.0f);
 
-    if (Body.Deformable != nullptr)
-        DALib::g_Deform->SetHeight(Body.Deformable, PoseHeight);
+    if (m_Body.m_Deformable != nullptr)
+        DALib::g_Deform->SetHeight(m_Body.m_Deformable, m_PoseHeight);
 
-    Vector Pose = {0.0f, 0.0f, PoseZ};
-    DALib::g_Deform->SetPosePos(Body.Deformable, &Pose);
+    Vector pose = {0.0f, 0.0f, m_PoseZ};
+    DALib::g_Deform->SetPosePos(m_Body.m_Deformable, &pose);
 
-    DALib::g_Deform->SetPoseOri(Body.Deformable, &Rotation);
+    DALib::g_Deform->SetPoseOri(m_Body.m_Deformable, &rotation);
 }
 
 // DAT_0067da94.
-WINFACTORY<UiWinDeform> G_UIWinDeformFactory("UIWinDeform");
+CWinfactory<CUIWinDeform> g_UIWinDeformFactory("UIWinDeform");

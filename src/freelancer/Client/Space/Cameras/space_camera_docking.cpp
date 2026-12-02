@@ -24,137 +24,137 @@
 namespace
 {
     // The same third of a second every cinematic camera uses.
-    const float kLetterboxSpeed = 3.0f;
+    const float LETTERBOX_SPEED = 3.0f;
 
     // The elapsed counter is seeded with a tenth of a second, not with zero.
-    const float kDockingElapsedSeed = 0.1f;
+    const float DOCKING_ELAPSED_SEED = 0.1f;
 
     // The watcher holds the Watchable, eight bytes into the IObjRW.
-    const int kWatchableOffset = 8;
+    const int WATCHABLE_OFFSET = 8;
 
     // FUN_0054baf0: the player's ship as an IObjRW, or null -- the Watched pointer of the
     // BaseWatcher at .data 0x00679744, minus eight.
     IObjRW* GetPlayerShipObjRW()
     {
-        Watchable* const Watched = GetPlayerShipWatcher();
-        if (Watched == nullptr)
+        CWatchable* const watched = GetPlayerShipWatcher();
+        if (watched == nullptr)
             return nullptr;
-        return reinterpret_cast<IObjRW*>(reinterpret_cast<unsigned char*>(Watched) - kWatchableOffset);
+        return reinterpret_cast<IObjRW*>(reinterpret_cast<unsigned char*>(watched) - WATCHABLE_OFFSET);
     }
 
     // Vtable PTR_LAB_005dc2d4: the GameCamera table with slot 0x60 = FUN_0044fd00 (the shared
     // "never finished" `XOR AL,AL / RET`). Slot 0x54 stays GameCamera's (LAB_0051b3b0).
 }
 
-void FDockingCamera::Construct()
+void CDockingCamera::Construct()
 {
     // No null test on `this`.
-    FGameCamera::Construct();
+    CGameCamera::Construct();
 
-    bFadePending = 0;          // a BYTE
-    TotalSeconds = 0.0f;       // written as a zero dword
-    ElapsedSeconds = 0.0f;
+    m_FadePending = 0;          // a BYTE
+    m_TotalSeconds = 0.0f;       // written as a zero dword
+    m_ElapsedSeconds = 0.0f;
 
     // Retail then sets the vptr to PTR_LAB_005dc2d4.
 }
 
-void FDockingCamera::Attach(IObjRW* Object)
+void CDockingCamera::Attach(IObjRW* object)
 {
     // Before the watcher is touched, the player ship stops steering: behaviour direction reset
     // and strafe burst cancelled, both through IBehaviorManager on the player IObjRW.
     ResetPlayerBehaviorDirection();
-    SetPlayerStrafeBurst(StrafeNone);
+    SetPlayerStrafeBurst(STRAFE_NONE);
 
-    Watchable const* const Target =
-        (Object != nullptr) ? static_cast<Watchable const*>(Object) : nullptr;
+    CWatchable const* const target =
+        (object != nullptr) ? static_cast<CWatchable const*>(object) : nullptr;
 
-    if (Target != Watched.target())
-        Watched.set(Target);
+    if (target != m_Watched.Target())
+        m_Watched.Set(target);
 }
 
-bool FDockingCamera::Activate(int const* ViewRect4)
+bool CDockingCamera::Activate(int const* viewRect4)
 {
-    const bool bBaseResult = FGameCamera::Activate(ViewRect4);
+    const bool baseResult = CGameCamera::Activate(viewRect4);
 
-    SetLetterboxTarget(1.0f, kLetterboxSpeed);
+    SetLetterboxTarget(1.0f, LETTERBOX_SPEED);
 
     // Clears the FLAG only: the two floats keep whatever the last sequence left, and the arm
     // rewrites both.
-    bFadePending = 0;
+    m_FadePending = 0;
 
     // Unlike the script and static cameras, this one does NOT notify the ship (the calls are
     // absent from 0x0051ea50).
 
-    return bBaseResult;
+    return baseResult;
 }
 
-void FDockingCamera::Deactivate()
+void CDockingCamera::Deactivate()
 {
     // The base deactivate is the empty IDPMsgHandler::OnDisconnect.
-    SetLetterboxTarget(0.0f, kLetterboxSpeed);
+    SetLetterboxTarget(0.0f, LETTERBOX_SPEED);
 
-    bFadePending = 0;
+    m_FadePending = 0;
 }
 
-void FDockingCamera::Update(float DeltaSeconds)
+void CDockingCamera::Update(float deltaSeconds)
 {
     // The aim half runs only while there is a ship; the countdown half runs either way.
-    IObjRW* const Ship = GetPlayerShipObjRW();
-    if (Ship != nullptr)
+    IObjRW* const ship = GetPlayerShipObjRW();
+    if (ship != nullptr)
     {
-        const Vector& ShipPosition = Ship->get_position();
+        const Vector& shipPosition = ship->GetPosition();
 
-        const Vector Ship3 = {ShipPosition.x, ShipPosition.y, ShipPosition.z};
+        const Vector ship3 = {shipPosition.x, shipPosition.y, shipPosition.z};
 
         // The camera's position comes through its slot 0x0c, not off the field.
-        FSpaceCamera* const Base = this;
-        const Vector* const CameraPosition = AsCamera(Base)->GetPosition();
+        CSpaceCamera* const base = this;
+        const Vector* const cameraPosition = AsCamera(base)->GetPosition();
 
-        Vector Direction;
-        Direction.x = Ship3.x - CameraPosition->x;
-        Direction.y = Ship3.y - CameraPosition->y;
-        Direction.z = Ship3.z - CameraPosition->z;
+        Vector direction;
+        direction.x = ship3.x - cameraPosition->x;
+        direction.y = ship3.y - cameraPosition->y;
+        direction.z = ship3.z - cameraPosition->z;
 
-        const Matrix Look = LookMatrixYup(Direction);
+        const Matrix look = LookMatrixYup(direction);
 
         // Re-read after the call; it is the camera's OWN position -- the docking camera only
         // turns, never moves.
-        const Vector* const HoldPosition = AsCamera(Base)->GetPosition();
+        const Vector* const holdPosition = AsCamera(base)->GetPosition();
 
-        Base->World = Look;
-        Base->WorldPos = *HoldPosition;
-        Base->bViewDirty = 1;
+        base->world = look;
+        base->worldPos = *holdPosition;
+        base->m_ViewDirty = 1;
     }
 
     // The docking fade, once armed.
-    if (!bFadePending)
+    if (!m_FadePending)
         return;
 
     // The subtraction below uses the unrounded sum (FST leaves it on the FPU).
-    const double ElapsedSum =
-        (double)DeltaSeconds + (double)ElapsedSeconds;
-    ElapsedSeconds = (float)ElapsedSum;
+    const double elapsedSum =
+        (double)deltaSeconds + (double)m_ElapsedSeconds;
+    m_ElapsedSeconds = (float)elapsedSum;
 
     // Once the REMAINING time drops below the fade's own duration the fade starts, so it ends
     // with the docking sequence. Ordered "less" only.
-    const double Remaining = (double)TotalSeconds - ElapsedSum;
-    if (!(Remaining < (double)GetFadeDuration()))
+    const double remaining = (double)m_TotalSeconds - elapsedSum;
+    if (!(remaining < (double)GetFadeDuration()))
         return;
 
     // Disarmed first, so the fade is started exactly once.
-    bFadePending = 0;
+    m_FadePending = 0;
     FadeOut();
 }
 
-void FDockingCamera::BeginSequence(float Seconds)
+void CDockingCamera::BeginSequence(float seconds)
 {
     // FUN_0051ebd0.
-    bFadePending = 1;
-    TotalSeconds = Seconds;
-    ElapsedSeconds = kDockingElapsedSeed;
+    m_FadePending = 1;
+    m_TotalSeconds = seconds;
+    m_ElapsedSeconds = DOCKING_ELAPSED_SEED;
 }
 
-bool FDockingCamera::IsFinished()
+bool CDockingCamera::IsFinished()
 {
     return false;   // FUN_0044fd00
 }

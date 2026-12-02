@@ -20,467 +20,467 @@
 
 namespace
 {
-    char const* const kGraphLibraryCpp = "E:\\FL\\Scratch\\Source\\Client\\cmn\\GraphLibrary.cpp";
+    char const* const g_GraphLibraryCpp = "E:\\FL\\Scratch\\Source\\Client\\cmn\\GraphLibrary.cpp";
 
     // DAT_005c75f8 (double 0.001): how far below Max a clamped parameter stops.
-    double const kGraphClampMargin = 0.001;
+    double const GRAPH_CLAMP_MARGIN = 0.001;
 
     // DAT_0061065c, initialised to 1 and only ever read: non-zero interpolates between the
     // bracketing keys, zero snaps to the nearer one.
-    unsigned char G_bGraphInterpolate = 1;
+    unsigned char g_GraphInterpolate = 1;
 
     // DAT_0061669c / DAT_006166a0 / DAT_006166a4. Constructed by LAB_00419050 and destroyed by
     // LAB_00419090 in retail -- the static constructor/destructor of this object.
-    std::list<FGraphData> G_GraphLibrary;
+    std::list<CGraphData> g_GraphLibrary;
 
     // The bracketing-key search shared by slots 6 and 7. Every compare's unordered outcome
     // follows retail: a NaN X searches, and moves Lo up.
-    void FindBracketingKeys(FGraphPoint const* Keys, unsigned Count, double X, int& OutLo,
-                            int& OutHi)
+    void FindBracketingKeys(GraphPoint const* keys, unsigned count, double x, int& outLo,
+                            int& outHi)
     {
-        int Hi = (int)Count - 1;
-        int Lo = 0;
-        if (X <= Keys[0].X)
+        int hi = (int)count - 1;
+        int lo = 0;
+        if (x <= keys[0].x)
         {
-            Hi = 0;
+            hi = 0;
         }
-        else if (X >= Keys[Hi].X)
+        else if (x >= keys[hi].x)
         {
-            Lo = Hi;
+            lo = hi;
         }
-        else if (Hi > 1)
+        else if (hi > 1)
         {
             do
             {
-                int const Mid = (Hi + Lo) / 2;
-                if (!(X < Keys[Mid].X))
-                    Lo = Mid;
+                int const mid = (hi + lo) / 2;
+                if (!(x < keys[mid].x))
+                    lo = mid;
                 else
-                    Hi = Mid;
-            } while (Hi - Lo > 1);
+                    hi = mid;
+            } while (hi - lo > 1);
         }
 
-        if (G_bGraphInterpolate == 0)
+        if (g_GraphInterpolate == 0)
         {
             // Not farther from Hi (or unordered) snaps both to Hi.
-            if (!((Keys[Hi].X - X) > (X - Keys[Lo].X)))
-                Lo = Hi;
+            if (!((keys[hi].x - x) > (x - keys[lo].x)))
+                lo = hi;
             else
-                Hi = Lo;
+                hi = lo;
         }
 
-        OutLo = Lo;
-        OutHi = Hi;
+        outLo = lo;
+        outHi = hi;
     }
 }
 
 // FUN_00419460.
-double FGraphRange::Wrap(float T) const
+double GraphRange::Wrap(float t) const
 {
-    if (bClamp != 0)
+    if (m_Clamp != 0)
     {
-        if (!(Min < T))
-            T = Min;
+        if (!(m_Min < t))
+            t = m_Min;
         // Max - 0.001 stays on the FPU stack; unordered returns the limit.
-        double const Limit = (double)Max - kGraphClampMargin;
-        if ((double)T < Limit)
-            return T;
-        return Limit;
+        double const limit = (double)m_Max - GRAPH_CLAMP_MARGIN;
+        if ((double)t < limit)
+            return t;
+        return limit;
     }
 
-    float const Span = Max - Min;
-    double const Frac = ((double)T - Min) / Span;
-    return fabs(Frac - floor(Frac)) * Span;
+    float const span = m_Max - m_Min;
+    double const frac = ((double)t - m_Min) / span;
+    return fabs(frac - floor(frac)) * span;
 }
 
 // FUN_004194e0.
-double FGraphRange::Normalize(float T) const
+double GraphRange::Normalize(float t) const
 {
-    return ((double)T - Min) /
-           ((double)Max - Min);
+    return ((double)t - m_Min) /
+           ((double)m_Max - m_Min);
 }
 
-FGraphData::FGraphData()
-    : Count(0), Data(nullptr), RefCount(0)
+CGraphData::CGraphData()
+    : m_Count(0), m_Data(nullptr), m_RefCount(0)
 {
-    Range.bClamp = 0;
-    Range.Min = 0.0f;
-    Range.Max = 0.0f;
+    m_Range.m_Clamp = 0;
+    m_Range.m_Min = 0.0f;
+    m_Range.m_Max = 0.0f;
 }
 
-FGraphData::FGraphData(FGraphData const& Other)
-    : Name(Other.Name), ElemType(Other.ElemType), Count(Other.Count), Data(Other.Data),
-      Range(Other.Range), RefCount(Other.RefCount)
+CGraphData::CGraphData(CGraphData const& other)
+    : m_Name(other.m_Name), m_ElemType(other.m_ElemType), m_Count(other.m_Count), m_Data(other.m_Data),
+      m_Range(other.m_Range), m_RefCount(other.m_RefCount)
 {
 }
 
-FGraphData::~FGraphData()
+CGraphData::~CGraphData()
 {
-    if (Data != nullptr)
+    if (m_Data != nullptr)
     {
-        free(Data);
-        Data = nullptr;
+        free(m_Data);
+        m_Data = nullptr;
     }
 }
 
 // LAB_004191d0.
-char const* FGraphData::GetName()
+char const* CGraphData::GetName()
 {
-    return Name.c_str();
+    return m_Name.c_str();
 }
 
 // FUN_00415070 (ICF-folded).
-int FGraphData::GetElemType()
+int CGraphData::GetElemType()
 {
-    return ElemType;
+    return m_ElemType;
 }
 
 // LAB_004191e0.
-unsigned FGraphData::GetCount()
+unsigned CGraphData::GetCount()
 {
-    return Count;
+    return m_Count;
 }
 
 // LAB_00431680 (ICF-folded).
-FGraphRange* FGraphData::GetRange()
+GraphRange* CGraphData::GetRange()
 {
-    return &Range;
+    return &m_Range;
 }
 
 // LAB_004191f0, RET 4.
-FGraphDesc* FGraphData::GetDesc(FGraphDesc* Out)
+GraphDesc* CGraphData::GetDesc(GraphDesc* out)
 {
-    Out->ElemType = ElemType;
-    Out->Count = Count;
-    Out->Data = Data;
-    return Out;
+    out->elemType = m_ElemType;
+    out->count = m_Count;
+    out->data = m_Data;
+    return out;
 }
 
 // FUN_00419210, RET 4.
-void FGraphData::SetData(FGraphDesc const* Desc)
+void CGraphData::SetData(GraphDesc const* desc)
 {
-    ElemType = Desc->ElemType;
-    bool const bSameBuffer = Desc->Data == Data && Desc->Count <= Count;
+    m_ElemType = desc->elemType;
+    bool const sameBuffer = desc->data == m_Data && desc->count <= m_Count;
 
-    unsigned const NewCount = Desc->Count;
-    if (NewCount != Count)
+    unsigned const newCount = desc->count;
+    if (newCount != m_Count)
     {
-        if (NewCount != 0)
+        if (newCount != 0)
         {
             // Retail also tests (Data != 0 && NewCount == Count) here; that cannot hold inside
             // this branch, so the realloc always runs.
-            Data = static_cast<FGraphPoint*>(realloc(Data, NewCount * sizeof(FGraphPoint)));
-            Count = NewCount;
+            m_Data = static_cast<GraphPoint*>(realloc(m_Data, newCount * sizeof(GraphPoint)));
+            m_Count = newCount;
         }
-        else if (Data != nullptr)
+        else if (m_Data != nullptr)
         {
             // Count is left as it was.
-            free(Data);
-            Data = nullptr;
+            free(m_Data);
+            m_Data = nullptr;
         }
     }
 
-    if (!bSameBuffer)
-        memcpy(Data, Desc->Data, Desc->Count * sizeof(FGraphPoint));
+    if (!sameBuffer)
+        memcpy(m_Data, desc->data, desc->count * sizeof(GraphPoint));
 
     // X extent of the keys, reading Count (not Desc->Count) keys; unordered takes X.
-    Range.Max = Data[0].X;
-    Range.Min = Data[0].X;
-    for (unsigned Index = 1; Index < Count; ++Index)
+    m_Range.m_Max = m_Data[0].x;
+    m_Range.m_Min = m_Data[0].x;
+    for (unsigned index = 1; index < m_Count; ++index)
     {
-        float const X = Data[Index].X;
-        Range.Min = (Range.Min < X) ? Range.Min : X;
-        Range.Max = (Range.Max > X) ? Range.Max : X;
+        float const x = m_Data[index].x;
+        m_Range.m_Min = (m_Range.m_Min < x) ? m_Range.m_Min : x;
+        m_Range.m_Max = (m_Range.m_Max > x) ? m_Range.m_Max : x;
     }
 }
 
 // LAB_004192f0, RET 8.
-double FGraphData::Evaluate(float T, FGraphRange const* Caller)
+double CGraphData::Evaluate(float t, GraphRange const* caller)
 {
-    double X;
-    if (Caller != nullptr)
+    double x;
+    if (caller != nullptr)
     {
         // FUN_00419460 inlined with the result stored as a float, then mapped from the caller's
         // range onto this curve's X extent.
-        float const Wrapped = (float)Caller->Wrap(T);
-        X = Caller->Normalize(Wrapped) *
-                ((double)Range.Max - Range.Min) +
-            Range.Min;
+        float const wrapped = (float)caller->Wrap(t);
+        x = caller->Normalize(wrapped) *
+                ((double)m_Range.m_Max - m_Range.m_Min) +
+            m_Range.m_Min;
     }
     else
     {
-        X = Range.Wrap(T);
+        x = m_Range.Wrap(t);
     }
 
-    int Lo;
-    int Hi;
-    FindBracketingKeys(Data, Count, X, Lo, Hi);
-    FGraphPoint const& LoKey = Data[Lo];
-    FGraphPoint const& HiKey = Data[Hi];
+    int lo;
+    int hi;
+    FindBracketingKeys(m_Data, m_Count, x, lo, hi);
+    GraphPoint const& loKey = m_Data[lo];
+    GraphPoint const& hiKey = m_Data[hi];
 
-    double const Span = (double)HiKey.X - LoKey.X;
-    double Weight;
+    double const span = (double)hiKey.x - loKey.x;
+    double weight;
     // A non-positive (or unordered) span weights the low key 1.
-    if (Span > 0.0)
-        Weight = (HiKey.X - X) / Span;
+    if (span > 0.0)
+        weight = (hiKey.x - x) / span;
     else
-        Weight = 1.0;
-    return (1.0 - Weight) * HiKey.Value + LoKey.Value * Weight;
+        weight = 1.0;
+    return (1.0 - weight) * hiKey.value + loKey.value * weight;
 }
 
 // LAB_00419500, RET 8.
-unsigned FGraphData::EvaluateColor(float T, FGraphRange const* Caller)
+unsigned CGraphData::EvaluateColor(float t, GraphRange const* caller)
 {
-    double X;
-    if (Caller != nullptr)
+    double x;
+    if (caller != nullptr)
     {
-        float const Wrapped = (float)Caller->Wrap(T);
-        X = Caller->Normalize(Wrapped) *
-                ((double)Range.Max - Range.Min) +
-            Range.Min;
+        float const wrapped = (float)caller->Wrap(t);
+        x = caller->Normalize(wrapped) *
+                ((double)m_Range.m_Max - m_Range.m_Min) +
+            m_Range.m_Min;
     }
     else
     {
-        X = Range.Wrap(T);
+        x = m_Range.Wrap(t);
     }
 
-    int Lo;
-    int Hi;
-    FindBracketingKeys(Data, Count, X, Lo, Hi);
-    FGraphPoint const& LoKey = Data[Lo];
-    FGraphPoint const& HiKey = Data[Hi];
+    int lo;
+    int hi;
+    FindBracketingKeys(m_Data, m_Count, x, lo, hi);
+    GraphPoint const& loKey = m_Data[lo];
+    GraphPoint const& hiKey = m_Data[hi];
 
-    double const Span = (double)HiKey.X - LoKey.X;
-    double Weight;
-    if (Span > 0.0)
+    double const span = (double)hiKey.x - loKey.x;
+    double weight;
+    if (span > 0.0)
     {
         // Retail bug kept: the weight here is measured from the LOW key, the opposite of slot
         // 6's, while the blend below still puts (1 - Weight) on the high key. Retail's colour
         // curves therefore run backwards between keys.
-        Weight = (X - LoKey.X) / Span;
+        weight = (x - loKey.x) / span;
     }
     else
     {
-        Weight = 1.0;
+        weight = 1.0;
     }
-    double const HiWeight = 1.0 - Weight;
+    double const hiWeight = 1.0 - weight;
 
-    unsigned const HiBits = HiKey.Bits;
-    unsigned const LoBits = LoKey.Bits;
+    unsigned const hiBits = hiKey.bits;
+    unsigned const loBits = loKey.bits;
     // Each channel is read unsigned, weighted, summed, then _ftol.
-    int const Red = (int)(((HiBits >> 0x10) & 0xff) * HiWeight +
-                                     ((LoBits >> 0x10) & 0xff) * Weight);
-    int const Alpha = (int)((HiBits >> 0x18) * HiWeight + (LoBits >> 0x18) * Weight);
-    int const Green = (int)(((HiBits >> 8) & 0xff) * HiWeight +
-                                       ((LoBits >> 8) & 0xff) * Weight);
-    int const Blue = (int)((HiBits & 0xff) * HiWeight + (LoBits & 0xff) * Weight);
+    int const red = (int)(((hiBits >> 0x10) & 0xff) * hiWeight +
+                                     ((loBits >> 0x10) & 0xff) * weight);
+    int const alpha = (int)((hiBits >> 0x18) * hiWeight + (loBits >> 0x18) * weight);
+    int const green = (int)(((hiBits >> 8) & 0xff) * hiWeight +
+                                       ((loBits >> 8) & 0xff) * weight);
+    int const blue = (int)((hiBits & 0xff) * hiWeight + (loBits & 0xff) * weight);
 
     // The alpha result is shifted in without the 0xFF mask the others get.
-    unsigned Packed = (unsigned)Red & 0xff;
-    Packed = (Packed | ((unsigned)Alpha << 8)) << 8;
-    Packed = (Packed | ((unsigned)Green & 0xff)) << 8;
-    return ((unsigned)Blue & 0xff) | Packed;
+    unsigned packed = (unsigned)red & 0xff;
+    packed = (packed | ((unsigned)alpha << 8)) << 8;
+    packed = (packed | ((unsigned)green & 0xff)) << 8;
+    return ((unsigned)blue & 0xff) | packed;
 }
 
 // LAB_00419160.
-int FGraphData::AddRef()
+int CGraphData::AddRef()
 {
-    return ++RefCount;
+    return ++m_RefCount;
 }
 
 // LAB_00419170.
-int FGraphData::Release()
+int CGraphData::Release()
 {
-    int const NewCount = --RefCount;
-    if (NewCount != 0)
-        return NewCount;
+    int const newCount = --m_RefCount;
+    if (newCount != 0)
+        return newCount;
 
     // Walk the library for the node holding `this`; erase runs FUN_00419100 and frees the node.
-    for (std::list<FGraphData>::iterator It = G_GraphLibrary.begin(); It != G_GraphLibrary.end();
-         ++It)
+    for (std::list<CGraphData>::iterator it = g_GraphLibrary.begin(); it != g_GraphLibrary.end();
+         ++it)
     {
-        if (&*It == this)
+        if (&*it == this)
         {
-            G_GraphLibrary.erase(It);
+            g_GraphLibrary.erase(it);
             return 0;
         }
     }
     return 0;
 }
 
-bool FGraphData::SetName(char const* NewName)
+bool CGraphData::SetName(char const* newName)
 {
-    if (RefCount != 0 || Data != nullptr)
+    if (m_RefCount != 0 || m_Data != nullptr)
         return false;
-    Name.assign(NewName);
+    m_Name.assign(newName);
     AddRef(); // virtual in retail
     return true;
 }
 
-IGraph* GraphLibraryFind(char const* Name)
+IGraph* GraphLibraryFind(char const* name)
 {
-    for (std::list<FGraphData>::iterator It = G_GraphLibrary.begin(); It != G_GraphLibrary.end();
-         ++It)
+    for (std::list<CGraphData>::iterator it = g_GraphLibrary.begin(); it != g_GraphLibrary.end();
+         ++it)
     {
-        if (_stricmp(It->GetName(), Name) == 0)
+        if (_stricmp(it->GetName(), name) == 0)
         {
-            IGraph* const Graph = &*It;
-            Graph->AddRef();
-            return Graph;
+            IGraph* const graph = &*it;
+            graph->AddRef();
+            return graph;
         }
     }
 
-    FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: GraphLib - failed to find '%s'\n", kGraphLibraryCpp,
-          0x1b3, Name);
+    g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: GraphLib - failed to find '%s'\n", g_GraphLibraryCpp,
+          0x1b3, name);
     return nullptr;
 }
 
-int GraphLibraryLoad(char const* Path)
+int GraphLibraryLoad(char const* path)
 {
-    int Created = 0;
-    INI_Reader Reader;
-    if (!Reader.open(Path, false))
+    int created = 0;
+    INIReader reader;
+    if (!reader.Open(path, false))
     {
-        MessageBoxA(nullptr, Path, "Error: unable to open IGraph file", 0);
-        return Created;
+        MessageBoxA(nullptr, path, "Error: unable to open IGraph file", 0);
+        return created;
     }
 
     // The {len, char[0x80]} name buffer FUN_00417c50 fills, and the 0x2000-byte key array,
     // which retail fills without a bound.
-    unsigned NameLen = 0;
-    char Name[0x80];
-    Name[0] = '\0';
-    FGraphPoint Points[0x400];
+    unsigned nameLen = 0;
+    char name[0x80];
+    name[0] = '\0';
+    GraphPoint points[0x400];
 
-    if (Reader.read_header())
+    if (reader.ReadHeader())
     {
         do
         {
-            if (!Reader.is_header("IGraph"))
+            if (!reader.IsHeader("IGraph"))
                 continue;
 
-            NameLen = 0;
-            Name[0] = '\0';
-            if (!Reader.read_value())
+            nameLen = 0;
+            name[0] = '\0';
+            if (!reader.ReadValue())
                 continue;
 
-            unsigned PointCount = 0;
+            unsigned pointCount = 0;
             do
             {
-                if (Reader.is_value("nickname"))
+                if (reader.IsValue("nickname"))
                 {
-                    char const* const Value = Reader.get_value_string();
-                    if (Value == nullptr)
+                    char const* const value = reader.GetValueString();
+                    if (value == nullptr)
                     {
-                        NameLen = 0;
-                        Name[0] = '\0';
+                        nameLen = 0;
+                        name[0] = '\0';
                     }
                     else
                     {
-                        NameLen = CopyBoundedString(Name, 0x80, Value);
+                        nameLen = CopyBoundedString(name, 0x80, value);
                     }
                     continue;
                 }
 
-                if (!Reader.is_value("type"))
+                if (!reader.IsValue("type"))
                     continue;
 
                 // "type" starts the key list: every value after it in the section is read as a
                 // key, so a nickname that follows it reports "unknown IGraph parameter".
-                char const* const TypeName = Reader.get_value_string();
-                int Type;
-                if (_stricmp(TypeName, "FLOAT") == 0)
+                char const* const typeName = reader.GetValueString();
+                int type;
+                if (_stricmp(typeName, "FLOAT") == 0)
                 {
-                    Type = GraphElem_Float;
+                    type = GRAPH_ELEM_FLOAT;
                 }
-                else if (_stricmp(TypeName, "COLOR") == 0)
+                else if (_stricmp(typeName, "COLOR") == 0)
                 {
-                    Type = GraphElem_Color;
+                    type = GRAPH_ELEM_COLOR;
                 }
-                else if (_stricmp(TypeName, "INTEGER") == 0)
+                else if (_stricmp(typeName, "INTEGER") == 0)
                 {
-                    Type = GraphElem_Integer;
+                    type = GRAPH_ELEM_INTEGER;
                 }
                 else
                 {
-                    MessageBoxA(nullptr, Reader.get_value_string(), "Error: invalid IGraph::ElemType",
+                    MessageBoxA(nullptr, reader.GetValueString(), "Error: invalid IGraph::ElemType",
                                 0);
-                    PointCount = 0;
+                    pointCount = 0;
                     continue;
                 }
 
-                if (Reader.read_value())
+                if (reader.ReadValue())
                 {
                     do
                     {
-                        if (Reader.is_value("point"))
+                        if (reader.IsValue("point"))
                         {
-                            Points[PointCount].X = Reader.get_value_float(0);
-                            if (Type == GraphElem_Float)
+                            points[pointCount].x = reader.GetValueFloat(0);
+                            if (type == GRAPH_ELEM_FLOAT)
                             {
-                                Points[PointCount].Value = Reader.get_value_float(1);
+                                points[pointCount].value = reader.GetValueFloat(1);
                             }
-                            else if (Type == GraphElem_Integer || Type == GraphElem_Color)
+                            else if (type == GRAPH_ELEM_INTEGER || type == GRAPH_ELEM_COLOR)
                             {
-                                Points[PointCount].Bits = (unsigned)(
-                                    (int)Reader.get_value_float(1));
+                                points[pointCount].bits = (unsigned)(
+                                    (int)reader.GetValueFloat(1));
                             }
-                            ++PointCount;
+                            ++pointCount;
                         }
                         else
                         {
-                            MessageBoxA(nullptr, Reader.get_line_ptr(),
+                            MessageBoxA(nullptr, reader.GetLinePtr(),
                                         "Error: unknown IGraph parameter", 0);
                         }
-                    } while (Reader.read_value());
+                    } while (reader.ReadValue());
                 }
 
-                bool bDuplicate = false;
-                for (std::list<FGraphData>::iterator It = G_GraphLibrary.begin();
-                     It != G_GraphLibrary.end(); ++It)
+                bool duplicate = false;
+                for (std::list<CGraphData>::iterator it = g_GraphLibrary.begin();
+                     it != g_GraphLibrary.end(); ++it)
                 {
-                    if (_stricmp(It->GetName(), Name) == 0)
+                    if (_stricmp(it->GetName(), name) == 0)
                     {
-                        bDuplicate = true;
+                        duplicate = true;
                         break;
                     }
                 }
 
-                if (!bDuplicate)
+                if (!duplicate)
                 {
                     {
-                        FGraphData Temp;
-                        G_GraphLibrary.push_back(Temp);
+                        CGraphData temp;
+                        g_GraphLibrary.push_back(temp);
                     }
-                    FGraphData* const Graph = &G_GraphLibrary.back();
-                    if (Graph->SetName(Name))
+                    CGraphData* const graph = &g_GraphLibrary.back();
+                    if (graph->SetName(name))
                     {
-                        FGraphDesc Desc;
-                        Desc.ElemType = Type;
-                        Desc.Count = PointCount;
-                        Desc.Data = Points;
-                        static_cast<IGraph*>(Graph)->SetData(&Desc);
-                        ++Created;
-                        PointCount = 0;
+                        GraphDesc desc;
+                        desc.elemType = type;
+                        desc.count = pointCount;
+                        desc.data = points;
+                        static_cast<IGraph*>(graph)->SetData(&desc);
+                        ++created;
+                        pointCount = 0;
                         continue;
                     }
-                    G_GraphLibrary.pop_back();
+                    g_GraphLibrary.pop_back();
                 }
 
-                MessageBoxA(nullptr, Name, "Error: unable to create IGraph object (duplicate?)", 0);
-                PointCount = 0;
-            } while (Reader.read_value());
-        } while (Reader.read_header());
+                MessageBoxA(nullptr, name, "Error: unable to create IGraph object (duplicate?)", 0);
+                pointCount = 0;
+            } while (reader.ReadValue());
+        } while (reader.ReadHeader());
     }
 
-    (void)NameLen;
-    return Created;
+    (void)nameLen;
+    return created;
 }
 
 void GraphLibraryShutdown()
 {
     // Release the head until it drops off the list (the library holds the last reference).
-    while (!G_GraphLibrary.empty())
-        G_GraphLibrary.front().Release();
-    G_GraphLibrary.clear();
+    while (!g_GraphLibrary.empty())
+        g_GraphLibrary.front().Release();
+    g_GraphLibrary.clear();
 }

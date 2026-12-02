@@ -7,7 +7,7 @@
 #include "Space/Cameras/space_camera_turret.h"
 #include "Space/space_scene_obj_draw.h"
 
-#include "Space/Cameras/space_camera_first.h"   // G_FirstPersonMathEngine (DAT_00675220)
+#include "Space/Cameras/space_camera_first.h"   // g_FirstPersonMathEngine (DAT_00675220)
 
 #include "common_cobject.h"
 #include "common_csys.h"          // Acquire3DMathEngine (FUN_005b73e0)
@@ -15,8 +15,8 @@
 #include "common_ini.h"
 #include "dacom.h"
 #include "Core/globals.h"              // GetClientFrameTimeCapped (FUN_0042d680), G_RenderSurface*
-#include "Interface/event_handler.h" // HudCommandRecord (FUN_00576240)
-#include "Space/HUD/hud_target.h"           // HudIsMousePickBlocked (FUN_0045a740)
+#include "Interface/event_handler.h" // HUDCommandRecord (FUN_00576240)
+#include "Space/HUD/hud_target.h"           // HUDIsMousePickBlocked (FUN_0045a740)
 #include "Common/mouse.h"        // GetClientMouseButtons, GetClientSoftwareCursor
 #include "Space/player_behavior.h"      // IsMouseFlightLocked (FUN_004c7c80)
 #include "x86math.h"
@@ -29,284 +29,284 @@
 
 namespace
 {
-    const char kCockpitCpp[] = "E:\\FL\\Scratch\\Source\\Client\\space\\Cockpit.cpp";
+    const char g_CockpitCpp[] = "E:\\FL\\Scratch\\Source\\Client\\space\\Cockpit.cpp";
 
     // Event::Handler face table .rdata 0x005dbcb8: one slot, FUN_0051ac20.
 
     // FUN_0051a7d0's constants.
-    const float kTurretYawWrap = 6.2831854820251465f;        // .rdata 0x005da774 (2*pi)
-    const float kTurretPitchLimit = 1.0471975803375244f;     // .rdata 0x005dbe10 (pi/3)
-    const float kTurretPitchLimitNeg = -1.0471975803375244f; // .rdata 0x005dbe0c
-    const float kTurretMouseAimDelay = 0.25f;                // .rdata 0x005c94f8
+    const float TURRET_YAW_WRAP = 6.2831854820251465f;        // .rdata 0x005da774 (2*pi)
+    const float TURRET_PITCH_LIMIT = 1.0471975803375244f;     // .rdata 0x005dbe10 (pi/3)
+    const float TURRET_PITCH_LIMIT_NEG = -1.0471975803375244f; // .rdata 0x005dbe0c
+    const float TURRET_MOUSE_AIM_DELAY = 0.25f;                // .rdata 0x005c94f8
 
     // The identity 3x4 both callers of FUN_0051a7d0 build on the stack first.
-    void MakeIdentityView(Transform* View)
+    void MakeIdentityView(Transform* view)
     {
-        float* const View12 = &View->Rotation.E[0][0];
-        for (int Index = 0; Index < 12; ++Index)
-            View12[Index] = 0.0f;
-        View->Rotation.E[0][0] = 1.0f;
-        View->Rotation.E[1][1] = 1.0f;
-        View->Rotation.E[2][2] = 1.0f;
+        float* const view12 = &view->rotation.e[0][0];
+        for (int index = 0; index < 12; ++index)
+            view12[index] = 0.0f;
+        view->rotation.e[0][0] = 1.0f;
+        view->rotation.e[1][1] = 1.0f;
+        view->rotation.e[2][2] = 1.0f;
     }
 
     // {orientation, position} -- twelve dwords -- into the camera's world transform (+0x04).
-    void StoreWorldView(FTurretCamera* Cam, const Transform* View)
+    void StoreWorldView(CTurretCamera* cam, const Transform* view)
     {
-        FSpaceCamera* const Space = SpaceCameraOf(Cam);
-        Space->World = View->Rotation;
-        Space->WorldPos = View->Translation;
+        CSpaceCamera* const space = SpaceCameraOf(cam);
+        space->world = view->rotation;
+        space->worldPos = view->translation;
     }
 }
 
-void FTurretCamera::Construct()
+void CTurretCamera::Construct()
 {
     // FUN_0051a210, in retail's own order: Z of the tether goes in first, then X and Y.
-    FHudCamera::Construct();
+    CHUDCamera::Construct();
 
-    Tether.z = 25.0f;      // 0x41c80000
-    Tether.x = 0.0f;
-    Tether.y = 5.0f;       // 0x40a00000
+    m_Tether.z = 25.0f;      // 0x41c80000
+    m_Tether.x = 0.0f;
+    m_Tether.y = 5.0f;       // 0x40a00000
 
-    Yaw = 0.0f;
-    TargetYaw = 0.0f;
-    Pitch = 0.0f;
-    TargetPitch = 0.0f;
-    YawKeyRate = 0.0f;
-    PitchKeyRate = 0.0f;
+    m_Yaw = 0.0f;
+    m_TargetYaw = 0.0f;
+    m_Pitch = 0.0f;
+    m_TargetPitch = 0.0f;
+    m_YawKeyRate = 0.0f;
+    m_PitchKeyRate = 0.0f;
 
-    KeyRotateRate = 0.75f;       // 0x3f400000 -- nothing in the ini can move this
-    YawRotateSpeed = 2.0f;  // 0x40000000
-    PitchRotateSpeed = 1.5f;// 0x3fc00000
-    AccelSpeed = 5.0f;      // retail reuses the register still holding Tether[1]'s 5.0f
+    m_KeyRotateRate = 0.75f;       // 0x3f400000 -- nothing in the ini can move this
+    m_YawRotateSpeed = 2.0f;  // 0x40000000
+    m_PitchRotateSpeed = 1.5f;// 0x3fc00000
+    m_AccelSpeed = 5.0f;      // retail reuses the register still holding Tether[1]'s 5.0f
 
-    // +0x134 (MouseAimTime) is not written by the retail ctor: the controller lives in zeroed
-    // static storage (G_SpaceApp), as the port's camera does.
+    // +0x134 (m_MouseAimTime) is not written by the retail ctor: the controller lives in zeroed
+    // static storage (g_SpaceApp), as the port's camera does.
 }
 
-bool FTurretCamera::Activate(int const* ViewRect4)
+bool CTurretCamera::Activate(int const* viewRect4)
 {
     // FUN_0051a640: the five turret ids registered on the face at +0xf8, then HUDCamera's
     // activate.
-    static const unsigned kTurretEvents[5] = {USER_LOOK_ROTATE_CAMERA_LEFT, USER_LOOK_ROTATE_CAMERA_RIGHT,
+    static const unsigned TURRET_EVENTS[5] = {USER_LOOK_ROTATE_CAMERA_LEFT, USER_LOOK_ROTATE_CAMERA_RIGHT,
                                               USER_LOOK_ROTATE_CAMERA_UP, USER_LOOK_ROTATE_CAMERA_DOWN,
                                               USER_LOOK_ROTATE_CAMERA_RESET};
-    FHudCmdHandler* const Face = AsHudCmdHandler();
-    for (unsigned Index = 0; Index < 5; ++Index)
-        Face->RegisterEvent(kTurretEvents[Index]);
-    return FHudCamera::Activate(ViewRect4);
+    CHUDCmdHandler* const face = AsHUDCmdHandler();
+    for (unsigned index = 0; index < 5; ++index)
+        face->RegisterEvent(TURRET_EVENTS[index]);
+    return CHUDCamera::Activate(viewRect4);
 }
 
-bool FTurretCamera::ComputeView(Transform* OutView, float DeltaSeconds, bool)
+bool CTurretCamera::ComputeView(Transform* outView, float deltaSeconds, bool)
 {
     // FUN_0051a7d0. The third argument (1 from the attach, 0 from the update) is never read.
-    FHudCamera* const Hud = this;
+    CHUDCamera* const hud = this;
 
     // Not a watched ship (CObject mask 0x503) -> true.
-    if (GameCameraWatchedShip(Hud) == nullptr)
+    if (GameCameraWatchedShip(hud) == nullptr)
         return true;
 
-    IObjRW* const Object = GameCameraGetTarget(Hud);
-    Matrix const* const ShipRot = &Object->get_transform().Rotation;
+    IObjRW* const object = GameCameraGetTarget(hud);
+    Matrix const* const shipRot = &object->GetTransform().rotation;
 
     // This frame's yaw (a float) and pitch (kept double).
-    float Yaw = 0.0f;
-    double Pitch = 0.0;
-    bool bSteer = true;
+    float yaw = 0.0f;
+    double pitch = 0.0;
+    bool steer = true;
     if ((GetClientMouseButtons() & 1) != 1 && !IsMouseFlightLocked())
     {
         // Keys: the clock resets; each non-zero key rate (only an ordered zero skips) times its
         // speed and dt.
-        MouseAimTime = 0.0f;
-        if (YawKeyRate != 0.0f)
-            Yaw = (float)((double)YawRotateSpeed * YawKeyRate *
-                                     DeltaSeconds);
-        if (PitchKeyRate != 0.0f)
-            Pitch = (double)PitchRotateSpeed * PitchKeyRate * DeltaSeconds;
+        m_MouseAimTime = 0.0f;
+        if (m_YawKeyRate != 0.0f)
+            yaw = (float)((double)m_YawRotateSpeed * m_YawKeyRate *
+                                     deltaSeconds);
+        if (m_PitchKeyRate != 0.0f)
+            pitch = (double)m_PitchRotateSpeed * m_PitchKeyRate * deltaSeconds;
     }
     else
     {
         // Left button held or mouse flight locked: the clock runs (compared unrounded); under
         // 0.25s (or unordered) nothing steers yet.
-        const double Clock = GetClientFrameTimeCapped() + MouseAimTime;
-        MouseAimTime = (float)Clock;
-        if (!(Clock >= kTurretMouseAimDelay))
+        const double clock = GetClientFrameTimeCapped() + m_MouseAimTime;
+        m_MouseAimTime = (float)clock;
+        if (!(clock >= TURRET_MOUSE_AIM_DELAY))
         {
-            bSteer = false;
+            steer = false;
         }
         else
         {
             // The cursor's offset from the surface centre, normalised, times speed and dt.
-            const double HalfW = (double)(int)G_RenderSurfaceWidth * 0.5f;
-            const double HalfH = (double)(int)G_RenderSurfaceHeight * 0.5f;
-            int CursorX = 0;
-            int CursorY = 0;
-            int CursorZ = 0;
-            GetClientSoftwareCursor(&CursorX, &CursorY, &CursorZ);
-            Yaw = (float)(((double)CursorX - HalfW) / HalfW *
-                                     YawRotateSpeed * DeltaSeconds);
-            Pitch = ((double)CursorY - HalfH) / HalfH * PitchRotateSpeed *
-                    DeltaSeconds;
+            const double halfW = (double)(int)g_RenderSurfaceWidth * 0.5f;
+            const double halfH = (double)(int)g_RenderSurfaceHeight * 0.5f;
+            int cursorX = 0;
+            int cursorY = 0;
+            int cursorZ = 0;
+            GetClientSoftwareCursor(&cursorX, &cursorY, &cursorZ);
+            yaw = (float)(((double)cursorX - halfW) / halfW *
+                                     m_YawRotateSpeed * deltaSeconds);
+            pitch = ((double)cursorY - halfH) / halfH * m_PitchRotateSpeed *
+                    deltaSeconds;
         }
     }
 
     // Unless both are an ordered zero, move the targets.
-    if (bSteer && (Yaw != 0.0f || Pitch != 0.0))
+    if (steer && (yaw != 0.0f || pitch != 0.0))
     {
         // Yaw target (+0x110), wrapped into [0, 2*pi] by moving the current yaw (+0x10c) along.
-        const double YawTarget = (double)Yaw + TargetYaw;
-        TargetYaw = (float)YawTarget;
-        if (YawTarget > kTurretYawWrap)
+        const double yawTarget = (double)yaw + m_TargetYaw;
+        m_TargetYaw = (float)yawTarget;
+        if (yawTarget > TURRET_YAW_WRAP)
         {
-            TargetYaw = (float)(YawTarget - kTurretYawWrap);
-            this->Yaw = (float)((double)this->Yaw - kTurretYawWrap);
+            m_TargetYaw = (float)(yawTarget - TURRET_YAW_WRAP);
+            this->m_Yaw = (float)((double)this->m_Yaw - TURRET_YAW_WRAP);
         }
-        else if (YawTarget < 0.0)
+        else if (yawTarget < 0.0)
         {
-            TargetYaw = (float)(YawTarget + kTurretYawWrap);
-            this->Yaw = (float)((double)this->Yaw + kTurretYawWrap);
+            m_TargetYaw = (float)(yawTarget + TURRET_YAW_WRAP);
+            this->m_Yaw = (float)((double)this->m_Yaw + TURRET_YAW_WRAP);
         }
 
         // Pitch target (+0x118), clamped to +/- pi/3.
-        const double PitchTarget = Pitch + TargetPitch;
-        TargetPitch = (float)PitchTarget;
-        if (PitchTarget > kTurretPitchLimit)
-            TargetPitch = kTurretPitchLimit;
-        else if (PitchTarget < kTurretPitchLimitNeg)
-            TargetPitch = kTurretPitchLimitNeg;
+        const double pitchTarget = pitch + m_TargetPitch;
+        m_TargetPitch = (float)pitchTarget;
+        if (pitchTarget > TURRET_PITCH_LIMIT)
+            m_TargetPitch = TURRET_PITCH_LIMIT;
+        else if (pitchTarget < TURRET_PITCH_LIMIT_NEG)
+            m_TargetPitch = TURRET_PITCH_LIMIT_NEG;
     }
 
     // Ease the current angles towards the targets by dt * accel_speed; over 1.0f they snap.
     {
-        const double Ease = (double)DeltaSeconds * AccelSpeed;
-        if (Ease > 1.0f)
+        const double ease = (double)deltaSeconds * m_AccelSpeed;
+        if (ease > 1.0f)
         {
-            this->Yaw = TargetYaw;
-            this->Pitch = TargetPitch;
+            this->m_Yaw = m_TargetYaw;
+            this->m_Pitch = m_TargetPitch;
         }
         else
         {
-            this->Yaw = (float)(
-                ((double)TargetYaw - this->Yaw) * Ease + this->Yaw);
-            this->Pitch = (float)(
-                ((double)TargetPitch - this->Pitch) * Ease + this->Pitch);
+            this->m_Yaw = (float)(
+                ((double)m_TargetYaw - this->m_Yaw) * ease + this->m_Yaw);
+            this->m_Pitch = (float)(
+                ((double)m_TargetPitch - this->m_Pitch) * ease + this->m_Pitch);
         }
     }
 
     // The ship's rotation turned by -yaw (columns 0 and 2; cos rounded to float, sin kept double).
-    Matrix M;
-    M = *ShipRot;
+    Matrix m;
+    m = *shipRot;
     {
-        const double Angle = -(double)this->Yaw;
-        const float CosA = (float)cos(Angle);
-        const double SinA = sin(Angle);
-        for (int Row = 0; Row < 3; ++Row)
+        const double angle = -(double)this->m_Yaw;
+        const float cosA = (float)cos(angle);
+        const double sinA = sin(angle);
+        for (int row = 0; row < 3; ++row)
         {
-            const double A = M.E[Row][0];
-            const double C = M.E[Row][2];
-            M.E[Row][0] = (float)((double)CosA * A - SinA * C);
-            M.E[Row][2] = (float)(A * SinA + (double)CosA * C);
+            const double a = m.e[row][0];
+            const double c = m.e[row][2];
+            m.e[row][0] = (float)((double)cosA * a - sinA * c);
+            m.e[row][2] = (float)(a * sinA + (double)cosA * c);
         }
     }
     // Then by -pitch (columns 1 and 2).
     {
-        const double Angle = -(double)this->Pitch;
-        const float CosB = (float)cos(Angle);
-        const double SinB = sin(Angle);
-        for (int Row = 0; Row < 3; ++Row)
+        const double angle = -(double)this->m_Pitch;
+        const float cosB = (float)cos(angle);
+        const double sinB = sin(angle);
+        for (int row = 0; row < 3; ++row)
         {
-            const double B = M.E[Row][1];
-            const double C = M.E[Row][2];
-            M.E[Row][1] = (float)((double)CosB * B + SinB * C);
-            M.E[Row][2] = (float)((double)CosB * C - B * SinB);
+            const double b = m.e[row][1];
+            const double c = m.e[row][2];
+            m.e[row][1] = (float)((double)cosB * b + sinB * c);
+            m.e[row][2] = (float)((double)cosB * c - b * sinB);
         }
     }
 
     // FUN_00516fe0 with the ship's up column into a stack block that is overwritten before
     // anything reads it -- dead in retail too.
     {
-        const Vector Up = {ShipRot->E[0][1], ShipRot->E[1][1], ShipRot->E[2][1]};
-        Matrix Discarded;
-        CameraOrientFromForwardAndUp(&Discarded, &M, &Up);
+        const Vector up = {shipRot->e[0][1], shipRot->e[1][1], shipRot->e[2][1]};
+        Matrix discarded;
+        CameraOrientFromForwardAndUp(&discarded, &m, &up);
     }
 
-    Hud->ApplyShake(&M);
+    hud->ApplyShake(&m);
 
     // The tether (+0x100) through the orientation, using DAT_00675220.
-    if (G_FirstPersonMathEngine == nullptr)
-        G_FirstPersonMathEngine = Acquire3DMathEngine();
-    Vector Offset;
-    G_FirstPersonMathEngine->TransformMatrix(Offset, M,
-                                             Tether);
+    if (g_FirstPersonMathEngine == nullptr)
+        g_FirstPersonMathEngine = Acquire3DMathEngine();
+    Vector offset;
+    g_FirstPersonMathEngine->TransformMatrix(offset, m,
+                                             m_Tether);
 
     // Retail re-reads the watcher.
-    IObjRW* const Again = GameCameraGetTarget(Hud);
-    Vector const& ShipPos = Again->get_position();
+    IObjRW* const again = GameCameraGetTarget(hud);
+    Vector const& shipPos = again->GetPosition();
 
-    OutView->Rotation = M;
-    OutView->Translation.x = Offset.x + ShipPos.x;
-    OutView->Translation.y = Offset.y + ShipPos.y;
-    OutView->Translation.z = Offset.z + ShipPos.z;
+    outView->rotation = m;
+    outView->translation.x = offset.x + shipPos.x;
+    outView->translation.y = offset.y + shipPos.y;
+    outView->translation.z = offset.z + shipPos.z;
     return false;
 }
 
-void FTurretCamera::Attach(IObjRW* Object)
+void CTurretCamera::Attach(IObjRW* object)
 {
     // FUN_0051a6a0 (slot 0x58). The view solve's answer is ignored.
-    Yaw = 0.0f;
-    Pitch = 0.0f;
-    TargetYaw = 0.0f;
-    TargetPitch = 0.0f;
-    FHudCamera::Attach(Object);
+    m_Yaw = 0.0f;
+    m_Pitch = 0.0f;
+    m_TargetYaw = 0.0f;
+    m_TargetPitch = 0.0f;
+    CHUDCamera::Attach(object);
 
-    Transform View;
-    MakeIdentityView(&View);
-    ComputeView(&View, 0.0f, true);
-    SpaceCameraOf(this)->bViewDirty = 1;
-    StoreWorldView(this, &View);
+    Transform view;
+    MakeIdentityView(&view);
+    ComputeView(&view, 0.0f, true);
+    SpaceCameraOf(this)->m_ViewDirty = 1;
+    StoreWorldView(this, &view);
 }
 
-void FTurretCamera::Update(float DeltaSeconds)
+void CTurretCamera::Update(float deltaSeconds)
 {
     // FUN_0051a730 (slot 0x6c).
-    Transform View;
-    MakeIdentityView(&View);
-    ComputeView(&View, DeltaSeconds, false);
-    StoreWorldView(this, &View);
-    SpaceCameraOf(this)->bViewDirty = 1;
-    FHudCamera::Update(DeltaSeconds);
+    Transform view;
+    MakeIdentityView(&view);
+    ComputeView(&view, deltaSeconds, false);
+    StoreWorldView(this, &view);
+    SpaceCameraOf(this)->m_ViewDirty = 1;
+    CHUDCamera::Update(deltaSeconds);
 }
 
-bool FTurretCamera::OnEvent(unsigned MsgId)
+bool CTurretCamera::OnEvent(unsigned msgID)
 {
     // FUN_0051ac20 (slot 0 of the Event::Handler face).
-    if (HudIsMousePickBlocked())
+    if (HUDIsMousePickBlocked())
         return false;
-    if (FHudCamera::OnEvent(MsgId))
+    if (CHUDCamera::OnEvent(msgID))
         return true;
 
-    // The record's key-down byte decides between +/-KeyRotateRate and 0.
-    const bool bDown = HudCommandRecord()->bKeyDown != 0;
-    switch (MsgId)
+    // The record's key-down byte decides between +/-m_KeyRotateRate and 0.
+    const bool down = HUDCommandRecord()->keyDown != 0;
+    switch (msgID)
     {
     case USER_LOOK_ROTATE_CAMERA_LEFT:
-        YawKeyRate = bDown ? -KeyRotateRate : 0.0f;
+        m_YawKeyRate = down ? -m_KeyRotateRate : 0.0f;
         return true;
     case USER_LOOK_ROTATE_CAMERA_RIGHT:
-        YawKeyRate = bDown ? KeyRotateRate : 0.0f;
+        m_YawKeyRate = down ? m_KeyRotateRate : 0.0f;
         return true;
     case USER_LOOK_ROTATE_CAMERA_UP:
-        PitchKeyRate = bDown ? -KeyRotateRate : 0.0f;
+        m_PitchKeyRate = down ? -m_KeyRotateRate : 0.0f;
         return true;
     case USER_LOOK_ROTATE_CAMERA_DOWN:
-        PitchKeyRate = bDown ? KeyRotateRate : 0.0f;
+        m_PitchKeyRate = down ? m_KeyRotateRate : 0.0f;
         return true;
     case USER_LOOK_ROTATE_CAMERA_RESET:
         // Recentre.
-        Yaw = 0.0f;
-        Pitch = 0.0f;
-        TargetYaw = 0.0f;
-        TargetPitch = 0.0f;
+        m_Yaw = 0.0f;
+        m_Pitch = 0.0f;
+        m_TargetYaw = 0.0f;
+        m_TargetPitch = 0.0f;
         return true;
     default:
         return false;
@@ -318,71 +318,71 @@ const char* TurretCameraGetName()
     return "Turret";             // 0x0051a2a0 -> .rdata 0x005dbd44
 }
 
-bool FTurretCamera::Load(const char* CockpitIniPath)
+bool CTurretCamera::Load(const char* cockpitINIPath)
 {
     // FUN_0051a2b0. Same shape as the rear-view loader, four keys instead of one.
-    bool bOk = true;
+    bool ok = true;
 
-    INI_Reader Reader;
-    if (!Reader.open(CockpitIniPath, false))
+    INIReader reader;
+    if (!reader.Open(cockpitINIPath, false))
     {
-        FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: turret camera file not found '%s'\n",
-              kCockpitCpp, 0x5a0, CockpitIniPath);
-        bOk = false;
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: turret camera file not found '%s'\n",
+              g_CockpitCpp, 0x5a0, cockpitINIPath);
+        ok = false;
     }
 
-    while (Reader.read_header())
+    while (reader.ReadHeader())
     {
-        // [Turret] is recognised only to warn, like [ThirdPerson] and [RearView].
-        if (Reader.is_header("Turret"))
+        // [Turret] is recognised only to warn, like [m_ThirdPerson] and [m_RearView].
+        if (reader.IsHeader("Turret"))
         {
-            FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: [Turret] is obsolete in file %s\n",
-                  kCockpitCpp, 0x5a7, CockpitIniPath);
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: [Turret] is obsolete in file %s\n",
+                  g_CockpitCpp, 0x5a7, cockpitINIPath);
             continue;
         }
 
-        if (!Reader.is_header("TurretCamera"))
+        if (!reader.IsHeader("TurretCamera"))
             continue;
 
-        while (Reader.read_value())
+        while (reader.ReadValue())
         {
-            if (Reader.is_value("tether"))
+            if (reader.IsValue("tether"))
             {
                 // Retail pulls the components 1, 0, 2 (FPU stack juggling) and stores 0, 1, 2.
-                const float X = Reader.get_value_float(0);
-                const float Y = Reader.get_value_float(1);
-                const float Z = Reader.get_value_float(2);
-                Tether = {X, Y, Z};
+                const float x = reader.GetValueFloat(0);
+                const float y = reader.GetValueFloat(1);
+                const float z = reader.GetValueFloat(2);
+                m_Tether = {x, y, z};
             }
-            else if (Reader.is_value("yaw_rotate_speed"))
+            else if (reader.IsValue("yaw_rotate_speed"))
             {
-                YawRotateSpeed = Reader.get_value_float(0);
+                m_YawRotateSpeed = reader.GetValueFloat(0);
             }
-            else if (Reader.is_value("pitch_rotate_speed"))
+            else if (reader.IsValue("pitch_rotate_speed"))
             {
-                PitchRotateSpeed = Reader.get_value_float(0);
+                m_PitchRotateSpeed = reader.GetValueFloat(0);
             }
-            else if (Reader.is_value("accel_speed"))
+            else if (reader.IsValue("accel_speed"))
             {
-                AccelSpeed = Reader.get_value_float(0);
+                m_AccelSpeed = reader.GetValueFloat(0);
             }
         }
     }
 
-    return bOk;
+    return ok;
 }
 
-char const* FTurretCamera::GetName()
+char const* CTurretCamera::GetName()
 {
     return TurretCameraGetName();
 }
 
-void FTurretCamera::Deactivate()
+void CTurretCamera::Deactivate()
 {
     DerivedDeactivate();
 }
 
-void FTurretCamera::DrawScene(unsigned LayerFlags, unsigned Param2)
+void CTurretCamera::DrawScene(unsigned layerFlags, unsigned param2)
 {
-    SpaceCameraRenderSlot78(this, LayerFlags, Param2);
+    SpaceCameraRenderSlot78(this, layerFlags, param2);
 }

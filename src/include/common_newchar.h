@@ -2,7 +2,7 @@
 // over common_rtcslider.h and common_pubstategraph.h.
 //
 // Linked into freelancer.exe; not MSVCP60 STL. See docs/re/common.md (NewChar, RtcSlider,
-// StateGraph).
+// m_StateGraph).
 //
 // Retail: Common.dll, NewChar::Database.
 
@@ -10,9 +10,9 @@
 
 #include "common_exports.h"
 
-// Common.dll NewChar::Database + RtcSlider + pub::StateGraph (state_graph.db).
+// Common.dll NewChar::Database + RtcSlider + pub::m_StateGraph (state_graph.db).
 // Linked into freelancer.exe. Not a Common.dll project. Not MSVCP60 STL.
-// See docs/re/common.md (NewChar, RtcSlider, StateGraph).
+// See docs/re/common.md (NewChar, RtcSlider, m_StateGraph).
 
 #include "common_id.h"
 
@@ -21,7 +21,7 @@
 #include <string>
 #include <vector>
 
-class INI_Reader;
+class INIReader;
 
 // ---------------------------------------------------------------------------
 // NewChar::Database — DAT_064012e0, TheDB = &object.
@@ -112,15 +112,15 @@ class INI_Reader;
 // and the slot 8 insert LAB_063144c0 (copies +0x00, assigns +0x04, vector operator= on +0x14,
 // assigns +0x24, FUN_06315b90 on +0x34, assigns +0x44 / +0x54). The nickname is not stored.
 // Server.dll's FUN_06d4b790 reads +0x08 / +0x28 / +0x48 (the three strings' pointers).
-struct FNewCharPilot
+struct NewCharPilot
 {
-    unsigned NicknameId;                // +0x00 "nickname" -> CreateID (.text:063150c2)
-    std::string Body;                   // +0x04 "body"
-    std::vector<std::string> BodyAnims; // +0x14 "body.anim", every parameter
-    std::string Comm;                   // +0x24 "comm"
-    std::vector<std::string> CommAnims; // +0x34 "comm.anim", every parameter
-    std::string Voice;                  // +0x44 "voice"
-    std::string Thumb;                  // +0x54 "thumb"
+    unsigned nicknameID;                // +0x00 "nickname" -> CreateID (.text:063150c2)
+    std::string body;                   // +0x04 "body"
+    std::vector<std::string> bodyAnims; // +0x14 "body.anim", every parameter
+    std::string comm;                   // +0x24 "comm"
+    std::vector<std::string> commAnims; // +0x34 "comm.anim", every parameter
+    std::string voice;                  // +0x44 "voice"
+    std::string thumb;                  // +0x54 "thumb"
 };
 
 // The [Package] record, 0x30 bytes in retail. Layout read off Common.dll's Load
@@ -129,22 +129,22 @@ struct FNewCharPilot
 // LAB_06314280 (copies +0x00 / +0x04 / +0x08, assigns +0x0c / +0x1c, copies +0x2c). The
 // nickname is not stored. Server.dll's FUN_06d4b790 reads +0x10 / +0x20 (the strings'
 // pointers) and +0x2c.
-struct FNewCharPackage
+struct NewCharPackage
 {
-    unsigned NicknameId; // +0x00 "nickname" -> CreateID (.text:06314e2a)
-    int StridName;       // +0x04 "strid_name", ftol(get_value_float(0))
-    int StridDesc;       // +0x08 "strid_desc", ftol(get_value_float(0))
-    std::string Ship;    // +0x0c "ship"
-    std::string Loadout; // +0x1c "loadout"
-    int Money;           // +0x2c "money", ftol(get_value_float(0))
+    unsigned nicknameID; // +0x00 "nickname" -> CreateID (.text:06314e2a)
+    int stridName;       // +0x04 "strid_name", ftol(get_value_float(0))
+    int stridDesc;       // +0x08 "strid_desc", ftol(get_value_float(0))
+    std::string ship;    // +0x0c "ship"
+    std::string loadout; // +0x1c "loadout"
+    int money;           // +0x2c "money", ftol(get_value_float(0))
 };
 
 // The fourth tree's record (slot 9 LAB_063146c0): {+0x00 id, +0x04 std::string}. Load builds one
 // for every [Faction] "base" (.text:06314ba8..06314c3c).
-struct FNewCharExtra
+struct NewCharExtra
 {
-    unsigned Id;       // +0x00 CreateID(base)
-    std::string Value; // +0x04 the base nickname
+    unsigned id;       // +0x00 CreateID(base)
+    std::string value; // +0x04 the base nickname
 };
 
 // The [Faction] record, 0x50 bytes in retail. Layout read off Common.dll's Load
@@ -153,15 +153,15 @@ struct FNewCharExtra
 // slot 6 insert LAB_06314100 (copies +0x00, assigns the string at +0x04, then the three
 // trees at +0x14 / +0x28 / +0x3c). freelancer.exe copies the same 0x50-byte record into
 // CLoginMgr+0x1d8 (LAB_005aaee0 / FUN_005af120) and reads the first key of each tree
-// (0x0056aaa7..0x0056aae3); Server.dll's FUN_06d4b790 reads RepGroup (+0x08, the string's
+// (0x0056aaa7..0x0056aae3); Server.dll's FUN_06d4b790 reads repGroup (+0x08, the string's
 // pointer) for %%Faction%%.
-struct FNewCharFaction
+struct NewCharFaction
 {
-    unsigned NicknameId;          // +0x00 "nickname" -> CreateID (.text:06314b1e)
-    std::string RepGroup;         // +0x04 "rep_group" (.text:06314b5e assign)
-    std::set<unsigned> Bases;     // +0x14 "base" -> CreateID, FUN_063167e0 insert (.text:06314c5b)
-    std::set<unsigned> Packages;  // +0x28 "package" -> CreateID (.text:06314d19 via 0x06314cc1)
-    std::set<unsigned> Pilots;    // +0x3c "pilot" -> CreateID (.text:06314d19 via 0x06314d12)
+    unsigned nicknameID;          // +0x00 "nickname" -> CreateID (.text:06314b1e)
+    std::string repGroup;         // +0x04 "rep_group" (.text:06314b5e assign)
+    std::set<unsigned> bases;     // +0x14 "base" -> CreateID, FUN_063167e0 insert (.text:06314c5b)
+    std::set<unsigned> packages;  // +0x28 "package" -> CreateID (.text:06314d19 via 0x06314cc1)
+    std::set<unsigned> pilots;    // +0x3c "pilot" -> CreateID (.text:06314d19 via 0x06314d12)
 };
 
 namespace NewChar
@@ -181,25 +181,25 @@ namespace NewChar
     class IDatabase
     {
     public:
-        virtual FNewCharFaction const* FindFaction(unsigned NicknameId) const = 0;  // slot 0,  vcall +0x00
-        virtual FNewCharPackage const* FindPackage(unsigned NicknameId) const = 0;  // slot 1,  vcall +0x04
-        virtual FNewCharPilot const* FindPilot(unsigned NicknameId) const = 0;      // slot 2,  vcall +0x08
-        virtual FNewCharExtra const* FindExtra(unsigned Id) const = 0;              // slot 3,  vcall +0x0c
-        virtual bool ForEachFaction(bool(__cdecl* Callback)(unsigned, FNewCharFaction const*, void*),
-                                    void* Context) const = 0;                       // slot 4,  vcall +0x10
+        virtual NewCharFaction const* FindFaction(unsigned nicknameID) const = 0;  // slot 0,  vcall +0x00
+        virtual NewCharPackage const* FindPackage(unsigned nicknameID) const = 0;  // slot 1,  vcall +0x04
+        virtual NewCharPilot const* FindPilot(unsigned nicknameID) const = 0;      // slot 2,  vcall +0x08
+        virtual NewCharExtra const* FindExtra(unsigned id) const = 0;              // slot 3,  vcall +0x0c
+        virtual bool ForEachFaction(bool(__cdecl* callback)(unsigned, NewCharFaction const*, void*),
+                                    void* context) const = 0;                       // slot 4,  vcall +0x10
         virtual void Shutdown() = 0;                                                // slot 5,  vcall +0x14
         // Slots 6..9 take a finished record by pointer (RET 4) and answer true when it was
         // inserted, false when its key is already there (first wins). Load parses each INI
         // section inline and hands the record over through the vtable.
-        virtual bool InsertFaction(FNewCharFaction const& Faction) = 0;             // slot 6,  vcall +0x18
-        virtual bool InsertPackage(FNewCharPackage const& Package) = 0;             // slot 7,  vcall +0x1c
-        virtual bool InsertPilot(FNewCharPilot const& Pilot) = 0;                   // slot 8,  vcall +0x20
-        virtual bool InsertExtra(FNewCharExtra const& Extra) = 0;                   // slot 9,  vcall +0x24
-        virtual bool RemoveFaction(unsigned NicknameId) = 0;                        // slot 10, vcall +0x28
-        virtual bool RemovePackage(unsigned NicknameId) = 0;                        // slot 11, vcall +0x2c
-        virtual bool RemovePilot(unsigned NicknameId) = 0;                          // slot 12, vcall +0x30
-        virtual bool RemoveExtra(unsigned Id) = 0;                                  // slot 13, vcall +0x34
-        virtual bool Load(char const* Path) = 0;                                    // slot 14, vcall +0x38
+        virtual bool InsertFaction(NewCharFaction const& faction) = 0;             // slot 6,  vcall +0x18
+        virtual bool InsertPackage(NewCharPackage const& package) = 0;             // slot 7,  vcall +0x1c
+        virtual bool InsertPilot(NewCharPilot const& pilot) = 0;                   // slot 8,  vcall +0x20
+        virtual bool InsertExtra(NewCharExtra const& extra) = 0;                   // slot 9,  vcall +0x24
+        virtual bool RemoveFaction(unsigned nicknameID) = 0;                        // slot 10, vcall +0x28
+        virtual bool RemovePackage(unsigned nicknameID) = 0;                        // slot 11, vcall +0x2c
+        virtual bool RemovePilot(unsigned nicknameID) = 0;                          // slot 12, vcall +0x30
+        virtual bool RemoveExtra(unsigned id) = 0;                                  // slot 13, vcall +0x34
+        virtual bool Load(char const* path) = 0;                                    // slot 14, vcall +0x38
 
         // Slot 15 (vcall +0x3c) -- a REAL slot, not the trailing-COL artifact:
         // 063a37f8 holds a live code pointer and the padding/COL only begins at
@@ -208,71 +208,71 @@ namespace NewChar
         // `XOR AL,AL ; RET 0x4`, folded into ~14 unrelated vtables. It is
         // __thiscall, takes 4 bytes of argument and returns false.
         // TODO: identify slot 15's meaning from a caller outside Common.dll.
-        virtual bool Slot15(void* Arg) = 0;                                         // slot 15, vcall +0x3c
+        virtual bool Slot15(void* arg) = 0;                                         // slot 15, vcall +0x3c
     };
 
     // Not exported: retail Common.dll exports none of Database's members or its vftable,
     // only the ?TheDB@NewChar@@3PAVIDatabase@1@A pointer below. Other modules reach it
     // through IDatabase.
-    class Database : public IDatabase
+    class CDatabase : public IDatabase
     {
     public:
-        Database();
-        ~Database();
+        CDatabase();
+        ~CDatabase();
 
-        Database(Database const&) = delete;
-        Database& operator=(Database const&) = delete;
+        CDatabase(CDatabase const&) = delete;
+        CDatabase& operator=(CDatabase const&) = delete;
 
-        bool Load(char const* Path) override;
+        bool Load(char const* path) override;
         void Shutdown() override;
 
-        bool Slot15(void* Arg) override;
+        bool Slot15(void* arg) override;
 
-        FNewCharFaction const* FindFaction(unsigned NicknameId) const override;
-        FNewCharPackage const* FindPackage(unsigned NicknameId) const override;
-        FNewCharPilot const* FindPilot(unsigned NicknameId) const override;
+        NewCharFaction const* FindFaction(unsigned nicknameID) const override;
+        NewCharPackage const* FindPackage(unsigned nicknameID) const override;
+        NewCharPilot const* FindPilot(unsigned nicknameID) const override;
 
         // Retail slot 4 (vcall +0x10, LAB_06313f50): walk Factions in ascending
         // NicknameId order, invoking Callback(NicknameId, &Faction, Context) per
         // entry and stopping early if Callback returns false (see the Database
         // comment above). Returns true if the walk completed; retail's callers
         // ignore it.
-        bool ForEachFaction(bool(__cdecl* Callback)(unsigned, FNewCharFaction const*, void*), void* Context) const override;
+        bool ForEachFaction(bool(__cdecl* callback)(unsigned, NewCharFaction const*, void*), void* context) const override;
 
         // Retail slot 10/11/12 (vcall +0x28/+0x2c/+0x30, LAB_06314850 /
         // FUN_063148b0 / FUN_06314910): per-key erase on Factions/Packages/
         // Pilots, same find-then-erase-by-key shape as RemoveExtra below.
-        bool RemoveFaction(unsigned NicknameId) override;
-        bool RemovePackage(unsigned NicknameId) override;
-        bool RemovePilot(unsigned NicknameId) override;
+        bool RemoveFaction(unsigned nicknameID) override;
+        bool RemovePackage(unsigned nicknameID) override;
+        bool RemovePilot(unsigned nicknameID) override;
 
         // Retail slot 9 (vcall +0x24, LAB_063146c0) / slot 13 (vcall +0x34,
         // FUN_06314970): the home-base table at retail this+0x40, filled by
         // Load from every [Faction] "base".
-        bool InsertExtra(FNewCharExtra const& Extra) override;
-        bool RemoveExtra(unsigned Id) override;
+        bool InsertExtra(NewCharExtra const& extra) override;
+        bool RemoveExtra(unsigned id) override;
         // LAB_06313f00 returns the whole stored record (node+0x10); Server.dll reads its
         // string (+0x08 = the string's pointer) as %%Home_Base%%.
-        FNewCharExtra const* FindExtra(unsigned Id) const override;
+        NewCharExtra const* FindExtra(unsigned id) const override;
 
         // Retail slots 6/7/8 (vcall +0x18/+0x1c/+0x20, LAB_06314100 /
         // LAB_06314280 / LAB_063144c0): the Faction / Package / Pilot inserts of a
         // finished record -- find by the +0 key, false when present, else a new
         // node with every member copied, true. Load() (slot 14) is their only
         // in-module caller.
-        bool InsertFaction(FNewCharFaction const& Faction) override;
-        bool InsertPackage(FNewCharPackage const& Package) override;
-        bool InsertPilot(FNewCharPilot const& Pilot) override;
+        bool InsertFaction(NewCharFaction const& faction) override;
+        bool InsertPackage(NewCharPackage const& package) override;
+        bool InsertPilot(NewCharPilot const& pilot) override;
 
     private:
-        std::map<unsigned, FNewCharPilot> Pilots;
-        std::map<unsigned, FNewCharPackage> Packages;
-        std::map<unsigned, FNewCharFaction> Factions;
-        std::map<unsigned, FNewCharExtra> Extras;
+        std::map<unsigned, NewCharPilot> m_Pilots;
+        std::map<unsigned, NewCharPackage> m_Packages;
+        std::map<unsigned, NewCharFaction> m_Factions;
+        std::map<unsigned, NewCharExtra> m_Extras;
     };
 
     // ?TheDB@NewChar@@3PAVIDatabase@1@A
-    COMMON_API extern IDatabase* TheDB;
+    COMMON_API extern IDatabase* g_TheDB;
 }
 
 #include "common_rtcslider.h"

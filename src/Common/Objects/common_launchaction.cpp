@@ -1,10 +1,10 @@
-// LaunchAction and JumpInAction: the controllers for a ship leaving a dock and for a ship
+// CLaunchAction and CJumpInAction: the controllers for a ship leaving a dock and for a ship
 // arriving at a jump point.
 //
 // Also LaunchActionVars. Declared in common_cequip.h; shared helpers are in
 // common_cequip_internal.h (namespace CmnCequip).
 //
-// Retail: Common.dll, classes LaunchAction and JumpInAction.
+// Retail: Common.dll, classes CLaunchAction and CJumpInAction.
 
 #include "common_cequip.h"
 #include "x86math.h"
@@ -23,7 +23,7 @@
 #include "common_universe.h"
 #include "DALib.h"
 #include "dacom.h"
-#include "x87_trig.h"        // retail's inline FSIN / FCOS (LaunchAction::update)
+#include "x87_trig.h"        // retail's inline FSIN / FCOS (CLaunchAction::update)
 #include "ivp_physics/ivp_real_object.h"
 #include "ivp_physics/ivp_controller.h"  // IVP_Event_Sim (do_simulation_controller)
 
@@ -41,488 +41,488 @@ using namespace CmnCequip;
 // Retail exports 3235/3236 (.rdata:0639e568 / 0639e564), see common_cequip.h.
 namespace LaunchActionVars
 {
-    COMMON_API float const launch_coast_time = 0.5f;
-    COMMON_API float const launch_decel_time = 2.5f;
+    COMMON_API float const LAUNCH_COAST_TIME = 0.5f;
+    COMMON_API float const LAUNCH_DECEL_TIME = 2.5f;
 }
 
 namespace
 {
-    // The `Obj && (ObjectClass & 0x103) == 0x103 ? Obj : 0` receiver retail builds before
+    // The `Obj && (m_ObjectClass & 0x103) == 0x103 ? Obj : 0` receiver retail builds before
     // every CEqObj::set_control_exclusion call in this file; the call itself is made
     // through the possibly-null result with no test.
-    CEqObj* EqObjOrNull(CObject* Obj)
+    CEqObj* EqObjOrNull(CObject* obj)
     {
-        return ObjectCast<CEqObj>(Obj, CObject::ClassEqObj);
+        return ObjectCast<CEqObj>(obj, CObject::CLASS_EQ_OBJ);
     }
 }
 
-// FUN_062afda0. DockObjWatcher +0x1c, BaseObj +0x24, DockPortIndex +0x2c. LaunchFlags is
-// BaseObj's TypeBits (no null test); bit 0x20 forces DockPortIndex 1. The pad bytes +0x4e/+0x4f
+// FUN_062afda0. m_DockObjWatcher +0x1c, m_BaseObj +0x24, m_DockPortIndex +0x2c. m_LaunchFlags is
+// m_BaseObj's m_TypeBits (no null test); bit 0x20 forces m_DockPortIndex 1. The pad bytes +0x4e/+0x4f
 // are not written.
-LaunchAction::LaunchAction(IObjRW* DockObj, CEqObj* InBaseObj, int InDockPortIndex)
-    : BaseObj(InBaseObj)
-    , LaunchFlags(0)
-    , DockPortIndex(InDockPortIndex)
-    , CoastElapsed(0.0f)
-    , bNoDockingCamera(false)
-    , bUpdateComplete(false)
-    , LaunchOrient(1.0f, 0.0f, 0.0f,
+CLaunchAction::CLaunchAction(IObjRW* dockObj, CEqObj* inBaseObj, int inDockPortIndex)
+    : m_BaseObj(inBaseObj)
+    , m_LaunchFlags(0)
+    , m_DockPortIndex(inDockPortIndex)
+    , m_CoastElapsed(0.0f)
+    , m_NoDockingCamera(false)
+    , m_UpdateComplete(false)
+    , m_LaunchOrient(1.0f, 0.0f, 0.0f,
                    0.0f, 1.0f, 0.0f,
                    0.0f, 0.0f, 1.0f)
-    , CoastTimer(0.0f)
+    , m_CoastTimer(0.0f)
 {
-    DockObjWatcher.set(DockObj);   // IObjRW -> its Watchable base (+8); null stays null
-    LaunchPos.x = 0.0f;
-    LaunchPos.y = 0.0f;
-    LaunchPos.z = 0.0f;
-    LaunchDir.x = 0.0f;
-    LaunchDir.y = 0.0f;
-    LaunchDir.z = 0.0f;
+    m_DockObjWatcher.Set(dockObj);   // IObjRW -> its Watchable base (+8); null stays null
+    m_LaunchPos.x = 0.0f;
+    m_LaunchPos.y = 0.0f;
+    m_LaunchPos.z = 0.0f;
+    m_LaunchDir.x = 0.0f;
+    m_LaunchDir.y = 0.0f;
+    m_LaunchDir.z = 0.0f;
 
-    LaunchFlags = BaseObj->TypeBits;
-    if ((LaunchFlags & OBJ_DOCKING_RING) != 0)
+    m_LaunchFlags = m_BaseObj->m_TypeBits;
+    if ((m_LaunchFlags & OBJ_DOCKING_RING) != 0)
     {
-        DockPortIndex = 1;
+        m_DockPortIndex = 1;
     }
 }
 
-LaunchAction::~LaunchAction()
+CLaunchAction::~CLaunchAction()
 {
     // FUN_062afec0. An AI-directive launch registered `this` as a directive callback (Start);
     // it is unregistered here so the BehaviorManager keeps no dangling pointer. The watcher
     // member destructor runs after this body.
-    IObjRW* Dock = WatchedObject(DockObjWatcher);
+    IObjRW* dock = WatchedObject(m_DockObjWatcher);
 
-    if (Dock == nullptr)
+    if (dock == nullptr)
         return;
 
-    IBehaviorManager* BM = GetBehaviorManager(Dock);
-    if (BM != nullptr)
+    IBehaviorManager* bm = GetBehaviorManager(dock);
+    if (bm != nullptr)
     {
         // Same +0x18 DirectiveCallback adjustment as set_directive_callback in Start.
-        BM->clear_directive_callback(this);
+        bm->ClearDirectiveCallback(this);
     }
 }
 
-// FUN_062b01f0, LaunchAction's DirectiveCallback slot 0 (vtable 0639e57c). Retail addresses the
+// FUN_062b01f0, CLaunchAction's DirectiveCallback slot 0 (vtable 0639e57c). Retail addresses the
 // fields relative to the DirectiveCallback sub-object at +0x18; the compiler's thunk does that
 // here.
-void LaunchAction::OnDirectiveComplete(int CompletedBehavior, int DirectiveResult)
+void CLaunchAction::OnDirectiveComplete(int completedBehavior, int directiveResult)
 {
     // RET 0x8 fixes two arguments, but retail never reads them.
-    (void)CompletedBehavior;
-    (void)DirectiveResult;
+    (void)completedBehavior;
+    (void)directiveResult;
 
-    IObjRW* Dock = WatchedObject(DockObjWatcher);
+    IObjRW* dock = WatchedObject(m_DockObjWatcher);
 
-    if (Dock == nullptr)
+    if (dock == nullptr)
     {
         return;
     }
 
-    CObject* Docked = (CObject*)Dock->cobject();   // slot 84 (+0x150)
+    CObject* docked = (CObject*)dock->Cobject();   // slot 84 (+0x150)
 
     // Called through the possibly-null narrowing, as in retail.
-    EqObjOrNull(Docked)->set_control_exclusion(0);
+    EqObjOrNull(docked)->SetControlExclusion(0);
 
     {
-        ObjAffectOf(Dock)->launch_complete(BaseObj->Id);
+        ObjAffectOf(dock)->LaunchComplete(m_BaseObj->m_ID);
     }
 
-    bUpdateComplete = true;
+    m_UpdateComplete = true;
 }
 
-void LaunchAction::Start()
+void CLaunchAction::Start()
 {
     // FUN_062aff80. Retail quirk kept: Dock is dereferenced with no null test (a null DockObj
     // crashes).
-    IObjRW* Dock = WatchedObject(DockObjWatcher);
+    IObjRW* dock = WatchedObject(m_DockObjWatcher);
 
-    CObject* Docked = (CObject*)Dock->cobject();   // slot 84 (+0x150)
+    CObject* docked = (CObject*)dock->Cobject();   // slot 84 (+0x150)
 
-    if ((LaunchFlags & OBJ_DOCKING_RING) == 0)
+    if ((m_LaunchFlags & OBJ_DOCKING_RING) == 0)
     {
         // From a station or capital ship, an AI directive launch: the ship flies itself
         // out. From anything else, nothing happens.
-        if ((LaunchFlags & (OBJ_STATION | OBJ_CAPITAL)) == 0)
+        if ((m_LaunchFlags & (OBJ_STATION | OBJ_CAPITAL)) == 0)
             return;
 
-        pub::AI::DirectiveLaunchOp Op;
-        Op.LaunchObjectId = BaseObj->Id; // CSimple::Id, +0xb0
-        Op.DockPortIndex = DockPortIndex;
-        Op.TerminalType = TERM_BERTH;
+        pub::AI::CDirectiveLaunchOp op;
+        op.m_LaunchObjectID = m_BaseObj->m_ID; // CSimple::Id, +0xb0
+        op.m_DockPortIndex = m_DockPortIndex;
+        op.m_TerminalType = TERM_BERTH;
 
-        IBehaviorManager* BM = GetBehaviorManager(Dock);
-        if (BM == nullptr)
+        IBehaviorManager* bm = GetBehaviorManager(dock);
+        if (bm == nullptr)
             return;
 
-        BM->set_directive_callback(this);
+        bm->SetDirectiveCallback(this);
 
-        EqObjOrNull(Docked)->set_control_exclusion(6);
+        EqObjOrNull(docked)->SetControlExclusion(6);
 
         // IDirectiveInfo {1, Op+0x08, 8}; the middle dword is BaseOp::Priority, zeroed
         // by the DirectiveLaunchOp ctor.
-        IDirectiveInfo Dir;
-        Dir.Kind = 1;
-        Dir.Priority = (pub::AI::DirectivePriority)Op.Priority;
-        Dir.BehaviorId = 8;
+        IDirectiveInfo dir;
+        dir.m_Kind = 1;
+        dir.m_Priority = (pub::AI::DirectivePriority)op.m_Priority;
+        dir.m_BehaviorID = 8;
 
-        BM->set_current_directive(Dir, &Op);
+        bm->SetCurrentDirective(dir, &op);
         return;
     }
 
     // Immediate physical launch.
-    Docked->enable_collisions_r(false);
+    docked->EnableCollisionsR(false);
 
-    EqObjOrNull(Docked)->set_control_exclusion(7);
+    EqObjOrNull(docked)->SetControlExclusion(7);
 
     // IObjAffect slot 0 (IObjRW+4).
-    ObjAffectOf(Dock)->set_throttle(0.0f);
+    ObjAffectOf(dock)->SetThrottle(0.0f);
 
-    BaseObj->launch_pos(LaunchPos, LaunchOrient, DockPortIndex);
+    m_BaseObj->LaunchPos(m_LaunchPos, m_LaunchOrient, m_DockPortIndex);
 
     // Push the launch point 150 along the forward axis, then correct by the docked ship's
     // origin-to-"hpmount" offset (ported from the listing).
-    Vector Forward{-LaunchOrient.E[0][2], -LaunchOrient.E[1][2], -LaunchOrient.E[2][2]};
-    LaunchPos.x += Forward.x * 150.0f;
-    LaunchPos.y += Forward.y * 150.0f;
-    LaunchPos.z += Forward.z * 150.0f;
+    Vector forward{-m_LaunchOrient.e[0][2], -m_LaunchOrient.e[1][2], -m_LaunchOrient.e[2][2]};
+    m_LaunchPos.x += forward.x * 150.0f;
+    m_LaunchPos.y += forward.y * 150.0f;
+    m_LaunchPos.z += forward.z * 150.0f;
 
-    Vector HpOut;
-    HardpointPosition(Docked->EngineInstanceId, "hpmount", &HpOut, nullptr);
+    Vector hpOut;
+    HardpointPosition(docked->m_EngineInstanceID, "hpmount", &hpOut, nullptr);
 
-    LaunchPos.x += Docked->WorldPosition.x - HpOut.x;
-    LaunchPos.y += Docked->WorldPosition.y - HpOut.y;
-    LaunchPos.z += Docked->WorldPosition.z - HpOut.z;
+    m_LaunchPos.x += docked->m_WorldPosition.x - hpOut.x;
+    m_LaunchPos.y += docked->m_WorldPosition.y - hpOut.y;
+    m_LaunchPos.z += docked->m_WorldPosition.z - hpOut.z;
 
-    LaunchDir = Vector{LaunchOrient.E[0][2], LaunchOrient.E[1][2], LaunchOrient.E[2][2]};
+    m_LaunchDir = Vector{m_LaunchOrient.e[0][2], m_LaunchOrient.e[1][2], m_LaunchOrient.e[2][2]};
 
     // 80.0f is an unnamed .rdata constant.
-    CoastTimer = LaunchActionVars::launch_coast_time * 80.0f;
+    m_CoastTimer = LaunchActionVars::LAUNCH_COAST_TIME * 80.0f;
 
-    PhySys::Controller::Register(this, Docked);
+    PhySys::CController::Register(this, docked);
 
-    Archetype::EqObj* Arch = static_cast<Archetype::EqObj*>(BaseObj->Archetype);
-    bNoDockingCamera = !Arch->bDockingCamera;
+    Archetype::CEqObjArchetype* arch = static_cast<Archetype::CEqObjArchetype*>(m_BaseObj->m_Archetype);
+    m_NoDockingCamera = !arch->m_DockingCamera;
 }
 
-// LAB_062b0270, LaunchAction's IAction slot 1 (vtable 0639e5a4), from the listing. Dt is never
+// LAB_062b0270, CLaunchAction's IAction slot 1 (vtable 0639e5a4), from the listing. Dt is never
 // read.
-bool LaunchAction::update(float /*Dt*/)
+bool CLaunchAction::Update(float /*Dt*/)
 {
-    IObjRW* Dock = WatchedObject(DockObjWatcher);
+    IObjRW* dock = WatchedObject(m_DockObjWatcher);
 
-    if (Dock == nullptr)
+    if (dock == nullptr)
     {
-        bUpdateComplete = true;
-        return !bUpdateComplete;
+        m_UpdateComplete = true;
+        return !m_UpdateComplete;
     }
 
-    if ((LaunchFlags & OBJ_DOCKING_RING) == 0)
+    if ((m_LaunchFlags & OBJ_DOCKING_RING) == 0)
     {
         // AI-directive launch: done once OnDirectiveComplete fires.
-        return !bUpdateComplete;
+        return !m_UpdateComplete;
     }
 
-    if (!bNoDockingCamera)
+    if (!m_NoDockingCamera)
     {
-        // Complete once CoastElapsed (+0x30, advanced by do_simulation_controller) reaches
+        // Complete once m_CoastElapsed (+0x30, advanced by do_simulation_controller) reaches
         // launch_coast_time + launch_decel_time; unordered is not complete.
-        bUpdateComplete = ((double)CoastElapsed >=
-                           (double)LaunchActionVars::launch_coast_time +
-                           LaunchActionVars::launch_decel_time);
+        m_UpdateComplete = ((double)m_CoastElapsed >=
+                           (double)LaunchActionVars::LAUNCH_COAST_TIME +
+                           LaunchActionVars::LAUNCH_DECEL_TIME);
 
-        if (bUpdateComplete)
+        if (m_UpdateComplete)
         {
             // Throttle first, then a -80.0f (DAT_0639e560, negated) push along the docked
-            // object's current forward axis (not LaunchOrient); no null test on cobject().
-            ObjAffectOf(Dock)->set_throttle(1.0f);
+            // object's current forward axis (not m_LaunchOrient); no null test on cobject().
+            ObjAffectOf(dock)->SetThrottle(1.0f);
 
-            CObject* Docked0 = (CObject*)Dock->cobject();   // slot 84 (+0x150)
+            CObject* docked0 = (CObject*)dock->Cobject();   // slot 84 (+0x150)
 
-            float const Scale = -80.0f;
-            Vector Delta{ Docked0->Orientation.E[0][2] * Scale,
-                          Docked0->Orientation.E[1][2] * Scale,
-                          Docked0->Orientation.E[2][2] * Scale };
-            PhySys::AddToVelocity(Docked0, Delta);
+            float const scale = -80.0f;
+            Vector delta{ docked0->m_Orientation.e[0][2] * scale,
+                          docked0->m_Orientation.e[1][2] * scale,
+                          docked0->m_Orientation.e[2][2] * scale };
+            PhySys::AddToVelocity(docked0, delta);
         }
     }
 
-    if (!bUpdateComplete)
+    if (!m_UpdateComplete)
     {
-        // Not complete: keep the controller awake. With bNoDockingCamera the coast check above
+        // Not complete: keep the controller awake. With m_NoDockingCamera the coast check above
         // is skipped; do_simulation_controller sets the flag instead.
-        PhySys::Controller::wakeup();
-        return !bUpdateComplete;
+        PhySys::CController::Wakeup();
+        return !m_UpdateComplete;
     }
 
     // Retail re-resolves through the watcher rather than reusing Docked0.
-    CObject* Docked = (CObject*)Dock->cobject();   // slot 84 (+0x150)
+    CObject* docked = (CObject*)dock->Cobject();   // slot 84 (+0x150)
 
     if (!SinglePlayer())
     {
         // IObjInspect slot 47 (+0xbc), is_player.
-        bool const bIsServer = Dock->is_player();
+        bool const isServer = dock->IsPlayer();
 
-        if (bIsServer)
+        if (isServer)
         {
             // A multiplayer player leaves the dock with a random heading: two random angles in
             // [-pi/8, pi/8) (pi/4 double DAT_0639e5c8, pi/8 DAT_0639e5c0) turn the x/z, then y/z
             // columns, and the object is beamed to its centre of mass (slot 5). cos is rounded
             // to float, sin and every product are not.
-            Matrix Orient = Dock->get_transform().Rotation;
+            Matrix orient = dock->GetTransform().rotation;
 
-            double Angle = (double)((float)rand() * 3.0517578125e-05f) *
+            double angle = (double)((float)rand() * 3.0517578125e-05f) *
                            0.78539818525314331 - 0.39269909262657166;
-            float Cos = X87CosF(Angle);
-            double Sin = X87Sin(Angle);
-            unsigned Row = 0;
-            for (; Row < 3; ++Row)
+            float cos = X87CosF(angle);
+            double sin = X87Sin(angle);
+            unsigned row = 0;
+            for (; row < 3; ++row)
             {
-                float X = Orient.E[Row][0];
-                float Z = Orient.E[Row][2];
-                Orient.E[Row][0] = (float)((double)Cos * X - Sin * Z);
-                Orient.E[Row][2] = (float)((double)Cos * Z + X * Sin);
+                float x = orient.e[row][0];
+                float z = orient.e[row][2];
+                orient.e[row][0] = (float)((double)cos * x - sin * z);
+                orient.e[row][2] = (float)((double)cos * z + x * sin);
             }
 
-            Angle = (double)((float)rand() * 3.0517578125e-05f) *
+            angle = (double)((float)rand() * 3.0517578125e-05f) *
                     0.78539818525314331 - 0.39269909262657166;
-            Cos = X87CosF(Angle);
-            Sin = X87Sin(Angle);
-            for (Row = 0; Row < 3; ++Row)
+            cos = X87CosF(angle);
+            sin = X87Sin(angle);
+            for (row = 0; row < 3; ++row)
             {
-                float Y = Orient.E[Row][1];
-                float Z = Orient.E[Row][2];
-                Orient.E[Row][1] = (float)(Sin * Z + (double)Cos * Y);
-                Orient.E[Row][2] = (float)((double)Cos * Z - Y * Sin);
+                float y = orient.e[row][1];
+                float z = orient.e[row][2];
+                orient.e[row][1] = (float)(sin * z + (double)cos * y);
+                orient.e[row][2] = (float)((double)cos * z - y * sin);
             }
 
-            Vector Center = Dock->get_center_of_mass();
-            Docked->beam_object(Center, Orient, false);
+            Vector center = dock->GetCenterOfMass();
+            docked->BeamObject(center, orient, false);
         }
     }
 
     // No null test on Docked.
-    Docked->enable_collisions_r(true);
+    docked->EnableCollisionsR(true);
 
-    EqObjOrNull(Docked)->set_control_exclusion(0);
+    EqObjOrNull(docked)->SetControlExclusion(0);
 
     {
         // IObjAffect slot 28 (+0x70).
-        ObjAffectOf(Dock)->launch_complete(BaseObj->Id);
+        ObjAffectOf(dock)->LaunchComplete(m_BaseObj->m_ID);
     }
 
     {
         // Retail sets the throttle a second time on this path.
-        ObjAffectOf(Dock)->set_throttle(1.0f);
+        ObjAffectOf(dock)->SetThrottle(1.0f);
     }
 
-    IBehaviorManager* BM = GetBehaviorManager(Dock);
-    if (BM != nullptr)
+    IBehaviorManager* bm = GetBehaviorManager(dock);
+    if (bm != nullptr)
     {
-        BM->update_current_behavior_throttle(1.0f);
+        bm->UpdateCurrentBehaviorThrottle(1.0f);
     }
 
-    return !bUpdateComplete;
+    return !m_UpdateComplete;
 }
 
-// LAB_062b0560, LaunchAction's PhySys::Controller slot 4 (from the listing). Advances
-// CoastElapsed (only when LaunchFlags == 0x20 exactly, not a bit test) and beams the docked
-// object along LaunchDir: an ease-out (150.0f DAT_0639e56c, 80.0f DAT_0639e560) during
-// launch_decel_time, then a linear countdown over launch_coast_time. With bNoDockingCamera it
+// LAB_062b0560, CLaunchAction's PhySys::Controller slot 4 (from the listing). Advances
+// m_CoastElapsed (only when m_LaunchFlags == 0x20 exactly, not a bit test) and beams the docked
+// object along m_LaunchDir: an ease-out (150.0f DAT_0639e56c, 80.0f DAT_0639e560) during
+// launch_decel_time, then a linear countdown over launch_coast_time. With m_NoDockingCamera it
 // beams straight to the launch pose and completes. No null test on cobject().
-void LaunchAction::do_simulation_controller(IVP_Event_Sim* EventSim, IVP_U_Vector<IVP_Core>* CoreList)
+void CLaunchAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IVP_Core>* coreList)
 {
-    (void)CoreList;
-    float const Dt = EventSim->delta_time;
-    if (LaunchFlags == OBJ_DOCKING_RING)
+    (void)coreList;
+    float const dt = eventSim->delta_time;
+    if (m_LaunchFlags == OBJ_DOCKING_RING)
     {
-        CoastElapsed += Dt;
+        m_CoastElapsed += dt;
     }
 
-    IObjRW* Watched = WatchedObject(DockObjWatcher);
-    if (Watched == nullptr)
+    IObjRW* watched = WatchedObject(m_DockObjWatcher);
+    if (watched == nullptr)
     {
         return;
     }
 
-    CObject* Dock = (CObject*)Watched->cobject();   // slot 84 (+0x150)
+    CObject* dock = (CObject*)watched->Cobject();   // slot 84 (+0x150)
 
-    if (bNoDockingCamera)
+    if (m_NoDockingCamera)
     {
-        Dock->beam_object(LaunchPos, LaunchOrient, false);
-        bUpdateComplete = true;
+        dock->BeamObject(m_LaunchPos, m_LaunchOrient, false);
+        m_UpdateComplete = true;
         return;
     }
 
     // Unordered takes the countdown branch; all unrounded.
-    double X;
-    float const Decel = LaunchActionVars::launch_decel_time;
-    float const Coast = LaunchActionVars::launch_coast_time;
-    if (CoastElapsed < Decel)
+    double x;
+    float const decel = LaunchActionVars::LAUNCH_DECEL_TIME;
+    float const coast = LaunchActionVars::LAUNCH_COAST_TIME;
+    if (m_CoastElapsed < decel)
     {
-        double const Remaining = (double)Decel - CoastElapsed;
-        double const Frac = Remaining / Decel;
-        X = (150.0 * Frac * Frac + 80.0 * Remaining) + CoastTimer;
+        double const remaining = (double)decel - m_CoastElapsed;
+        double const frac = remaining / decel;
+        x = (150.0 * frac * frac + 80.0 * remaining) + m_CoastTimer;
     }
     else
     {
-        X = (((double)Coast + Decel - CoastElapsed) / Coast) * CoastTimer;
+        x = (((double)coast + decel - m_CoastElapsed) / coast) * m_CoastTimer;
     }
 
     // x87: the x product is added unrounded; the y and z products are rounded to float first.
-    float const StepY = (float)(X * LaunchDir.y);
-    float const StepZ = (float)(X * LaunchDir.z);
-    Vector InterpPos;
-    InterpPos.x = (float)(X * LaunchDir.x + LaunchPos.x);
-    InterpPos.y = StepY + LaunchPos.y;
-    InterpPos.z = StepZ + LaunchPos.z;
+    float const stepY = (float)(x * m_LaunchDir.y);
+    float const stepZ = (float)(x * m_LaunchDir.z);
+    Vector interpPos;
+    interpPos.x = (float)(x * m_LaunchDir.x + m_LaunchPos.x);
+    interpPos.y = stepY + m_LaunchPos.y;
+    interpPos.z = stepZ + m_LaunchPos.z;
 
-    Dock->beam_object(InterpPos, LaunchOrient, false);
+    dock->BeamObject(interpPos, m_LaunchOrient, false);
 }
 
-// Inlined in CShip::jump_in (FUN_062b2d40). JumpObjWatcher is +0x18, bJumpComplete +0x64; the
+// Inlined in CShip::jump_in (FUN_062b2d40). m_JumpObjWatcher is +0x18, m_JumpComplete +0x64; the
 // pad bytes +0x65..+0x67 are not written.
-JumpInAction::JumpInAction(IObjRW* JumpObj, Vector const& Pos, Matrix const& Orient, float Duration)
-    : JumpElapsed(0.0f)
-    , JumpDuration(0.0f)
-    , JumpApproachBudget(0.0f)
-    , JumpOrient(1.0f, 0.0f, 0.0f,
+CJumpInAction::CJumpInAction(IObjRW* jumpObj, Vector const& pos, Matrix const& orient, float duration)
+    : m_JumpElapsed(0.0f)
+    , m_JumpDuration(0.0f)
+    , m_JumpApproachBudget(0.0f)
+    , m_JumpOrient(1.0f, 0.0f, 0.0f,
                  0.0f, 1.0f, 0.0f,
                  0.0f, 0.0f, 1.0f)
-    , Field5c(0.0f)
-    , Field60(0.0f)
-    , bJumpComplete(false)
+    , m_Field5c(0.0f)
+    , m_Field60(0.0f)
+    , m_JumpComplete(false)
 {
-    JumpPos.x = 0.0f;
-    JumpPos.y = 0.0f;
-    JumpPos.z = 0.0f;
+    m_JumpPos.x = 0.0f;
+    m_JumpPos.y = 0.0f;
+    m_JumpPos.z = 0.0f;
 
-    JumpObjWatcher.set(JumpObj);
+    m_JumpObjWatcher.Set(jumpObj);
 
     // No null test on the watched object (a null JumpObj faults, as in retail).
-    IObjRW* const Watched = WatchedObject(JumpObjWatcher);
-    CObject* Target = (CObject*)Watched->cobject();                     // slot 84 (+0x150)
-    if (Target == nullptr || !IsObjectClass(Target, CObject::ClassShip))
+    IObjRW* const watched = WatchedObject(m_JumpObjWatcher);
+    CObject* target = (CObject*)watched->Cobject();                     // slot 84 (+0x150)
+    if (target == nullptr || !IsObjectClass(target, CObject::CLASS_SHIP))
     {
-        Target = nullptr;
+        target = nullptr;
     }
 
-    JumpPos = Pos;
-    JumpOrient = Orient;
-    JumpDuration = Duration;
-    JumpApproachBudget = Duration * 2000.0f;
+    m_JumpPos = pos;
+    m_JumpOrient = orient;
+    m_JumpDuration = duration;
+    m_JumpApproachBudget = duration * 2000.0f;
 
-    // Written but never read by JumpInAction.
-    Field5c = 1500.0f;
-    Field60 = 10.0f;
+    // Written but never read by CJumpInAction.
+    m_Field5c = 1500.0f;
+    m_Field60 = 10.0f;
 
     // Retail quirk kept: Target is dereferenced with no null test (a non-ship crashes).
-    CShip* TargetShip = static_cast<CShip*>(Target);
-    TargetShip->enable_collisions_r(false);
-    TargetShip->Throttle = 0.0f;
+    CShip* targetShip = static_cast<CShip*>(target);
+    targetShip->EnableCollisionsR(false);
+    targetShip->m_Throttle = 0.0f;
 
-    CEquip* EngineEquip = const_cast<CEquip*>(TargetShip->EquipManager.FindFirst(EquipTypeEngine));
-    if (EngineEquip != nullptr)
+    CEquip* engineEquip = const_cast<CEquip*>(targetShip->m_EquipManager.FindFirst(EQUIP_TYPE_ENGINE));
+    if (engineEquip != nullptr)
     {
-        if (!EngineEquip->IsActive())
+        if (!engineEquip->IsActive())
         {
-            EngineEquip->Activate(true);
+            engineEquip->Activate(true);
         }
     }
 
-    TargetShip->beam_object(Pos, Orient, false);
-    PhySys::Controller::Register(this, TargetShip);
+    targetShip->BeamObject(pos, orient, false);
+    PhySys::CController::Register(this, targetShip);
 }
 
-JumpInAction::~JumpInAction()
+CJumpInAction::~CJumpInAction()
 {
     // FUN_062b2f30. Undoes the ctor's enable_collisions_r(false) on the re-resolved target.
-    IObjRW* const Watched = WatchedObject(JumpObjWatcher);
-    if (Watched != nullptr)
+    IObjRW* const watched = WatchedObject(m_JumpObjWatcher);
+    if (watched != nullptr)
     {
-        CObject* Target = (CObject*)Watched->cobject();   // slot 84 (+0x150)
-        if (Target != nullptr)
+        CObject* target = (CObject*)watched->Cobject();   // slot 84 (+0x150)
+        if (target != nullptr)
         {
-            Target->enable_collisions_r(true);
+            target->EnableCollisionsR(true);
         }
     }
 
-    PhySys::Controller::UnRegister(this);
+    PhySys::CController::UnRegister(this);
 }
 
-bool JumpInAction::update(float /*Dt*/)
+bool CJumpInAction::Update(float /*Dt*/)
 {
-    // FUN_062afd80 (IAction slot 1). bJumpComplete is set by do_simulation_controller.
-    if (!bJumpComplete)
+    // FUN_062afd80 (IAction slot 1). m_JumpComplete is set by do_simulation_controller.
+    if (!m_JumpComplete)
     {
-        PhySys::Controller::wakeup();
+        PhySys::CController::Wakeup();
     }
-    return !bJumpComplete;
+    return !m_JumpComplete;
 }
 
-// LAB_062afbe0, JumpInAction's PhySys::Controller slot 4 (from the listing). Until JumpDuration
-// seconds have elapsed the ship eases toward JumpPos along JumpOrient's forward column by
-// ((JumpDuration - t) / JumpDuration)^2 * JumpApproachBudget; then it is placed
+// LAB_062afbe0, CJumpInAction's PhySys::Controller slot 4 (from the listing). Until m_JumpDuration
+// seconds have elapsed the ship eases toward m_JumpPos along m_JumpOrient's forward column by
+// ((m_JumpDuration - t) / m_JumpDuration)^2 * m_JumpApproachBudget; then it is placed
 // exactly, its engine re-activated and the arrival system id reported (IObjAffect
-// jump_in_complete).
+// JumpInComplete).
 // Retail quirk kept: no null test on the resolved ship (a non-ship faults).
-void JumpInAction::do_simulation_controller(IVP_Event_Sim* EventSim, IVP_U_Vector<IVP_Core>* CoreList)
+void CJumpInAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IVP_Core>* coreList)
 {
-    (void)CoreList;
-    IObjRW* Watched = WatchedObject(JumpObjWatcher);
+    (void)coreList;
+    IObjRW* watched = WatchedObject(m_JumpObjWatcher);
 
-    if (Watched == nullptr)
+    if (watched == nullptr)
     {
-        bJumpComplete = true;
+        m_JumpComplete = true;
         return;
     }
 
-    CObject* Target = (CObject*)Watched->cobject();   // slot 84 (+0x150)
-    CShip* TargetShip = ObjectCast<CShip>(Target, CObject::ClassShip);
+    CObject* target = (CObject*)watched->Cobject();   // slot 84 (+0x150)
+    CShip* targetShip = ObjectCast<CShip>(target, CObject::CLASS_SHIP);
 
     // FST: the float is stored, the unrounded sum feeds the compare and the ease.
-    double const Elapsed = (double)JumpElapsed + EventSim->delta_time;
-    JumpElapsed = (float)Elapsed;
+    double const elapsed = (double)m_JumpElapsed + eventSim->delta_time;
+    m_JumpElapsed = (float)elapsed;
 
     // Unordered eases.
-    if (!(Elapsed >= JumpDuration))
+    if (!(elapsed >= m_JumpDuration))
     {
         // Clamped to [0, 1] (NaN passes), all unrounded.
-        double Blend = ((double)JumpDuration - Elapsed) / JumpDuration;
-        Blend = Blend * Blend;
-        if (Blend > 1.0)
-            Blend = 1.0;
-        else if (Blend < 0.0)
-            Blend = 0.0;
-        Blend = Blend * JumpApproachBudget;
+        double blend = ((double)m_JumpDuration - elapsed) / m_JumpDuration;
+        blend = blend * blend;
+        if (blend > 1.0)
+            blend = 1.0;
+        else if (blend < 0.0)
+            blend = 0.0;
+        blend = blend * m_JumpApproachBudget;
 
         // x87: x and z are rounded before the add, y is not.
-        float const OffsetX = (float)(JumpOrient.E[0][2] * Blend);
-        float const OffsetZ = (float)(JumpOrient.E[2][2] * Blend);
-        Vector InterpPos;
-        InterpPos.x = OffsetX + JumpPos.x;
-        InterpPos.y = (float)(JumpOrient.E[1][2] * Blend + JumpPos.y);
-        InterpPos.z = OffsetZ + JumpPos.z;
-        TargetShip->beam_object(InterpPos, JumpOrient, false);   // vt+0x7c
+        float const offsetX = (float)(m_JumpOrient.e[0][2] * blend);
+        float const offsetZ = (float)(m_JumpOrient.e[2][2] * blend);
+        Vector interpPos;
+        interpPos.x = offsetX + m_JumpPos.x;
+        interpPos.y = (float)(m_JumpOrient.e[1][2] * blend + m_JumpPos.y);
+        interpPos.z = offsetZ + m_JumpPos.z;
+        targetShip->BeamObject(interpPos, m_JumpOrient, false);   // vt+0x7c
         return;
     }
 
-    bJumpComplete = true;
-    TargetShip->beam_object(JumpPos, JumpOrient, false);
-    TargetShip->Throttle = 0.0f;
-    CEquip* EngineEquip = const_cast<CEquip*>(TargetShip->EquipManager.FindFirst(EquipTypeEngine));
-    if (EngineEquip != nullptr && !EngineEquip->IsActive())
-        EngineEquip->Activate(true);
+    m_JumpComplete = true;
+    targetShip->BeamObject(m_JumpPos, m_JumpOrient, false);
+    targetShip->m_Throttle = 0.0f;
+    CEquip* engineEquip = const_cast<CEquip*>(targetShip->m_EquipManager.FindFirst(EQUIP_TYPE_ENGINE));
+    if (engineEquip != nullptr && !engineEquip->IsActive())
+        engineEquip->Activate(true);
 
-    // IObjAffect jump_in_complete (+0x74; ship gameobjects send JumpInComplete with it) gets
+    // IObjAffect JumpInComplete (+0x74; ship gameobjects send JumpInComplete with it) gets
     // the id of the ship's system.
-    IObjDB* ObjDb = TargetShip->ObjectDb;   // +0xac
-    if (ObjDb == nullptr)
+    IObjDB* objDB = targetShip->m_ObjectDB;   // +0xac
+    if (objDB == nullptr)
         return;
-    Universe::ISystem const* System = ObjDb->GetZoneDb();
-    if (System == nullptr)
+    Universe::ISystem const* system = objDB->GetZoneDB();
+    if (system == nullptr)
         return;
-    unsigned const SystemId = System->GetId();
-    ObjAffectOf(Watched)->jump_in_complete(SystemId);
+    unsigned const systemID = system->GetID();
+    ObjAffectOf(watched)->JumpInComplete(systemID);
 }

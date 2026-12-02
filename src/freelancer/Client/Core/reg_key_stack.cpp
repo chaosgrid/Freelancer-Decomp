@@ -10,90 +10,90 @@
 #include <string.h>
 
 // DAT_006143b0 (reg_key_stack.h).
-char const* G_FreelancerRegKey = "Software\\Microsoft\\Microsoft Games\\Freelancer\\1.0";
+char const* g_FreelancerRegKey = "Software\\Microsoft\\Microsoft Games\\Freelancer\\1.0";
 
-FRegKeyStack::FRegKeyStack()
-    : Depth(0)
+RegKeyStack::RegKeyStack()
+    : m_Depth(0)
 {
     CloseAll();
-    Keys[Depth] = HKEY_CURRENT_USER;
-    ++Depth;
+    m_Keys[m_Depth] = HKEY_CURRENT_USER;
+    ++m_Depth;
 }
 
-FRegKeyStack::~FRegKeyStack()
+RegKeyStack::~RegKeyStack()
 {
     CloseAll();
 }
 
 // FUN_005687c0.
-HKEY FRegKeyStack::Pop()
+HKEY RegKeyStack::Pop()
 {
-    if (Depth > 0)
+    if (m_Depth > 0)
     {
-        --Depth;
-        return Keys[Depth];
+        --m_Depth;
+        return m_Keys[m_Depth];
     }
     return nullptr;
 }
 
 // FUN_005687e0.
-void FRegKeyStack::CloseAll()
+void RegKeyStack::CloseAll()
 {
-    while (Depth > 0)
+    while (m_Depth > 0)
     {
-        --Depth;
-        RegCloseKey(Keys[Depth]);
+        --m_Depth;
+        RegCloseKey(m_Keys[m_Depth]);
     }
 }
 
 // FUN_00568810.
-void FRegKeyStack::PopClose()
+void RegKeyStack::PopClose()
 {
-    if (Depth > 0)
+    if (m_Depth > 0)
     {
-        --Depth;
-        RegCloseKey(Keys[Depth]);
+        --m_Depth;
+        RegCloseKey(m_Keys[m_Depth]);
     }
 }
 
 // FUN_00568830.
-HKEY FRegKeyStack::Open(char const* SubKey, REGSAM Access)
+HKEY RegKeyStack::Open(char const* subKey, REGSAM access)
 {
-    if (Depth <= 0 || Keys[Depth - 1] == nullptr || Depth >= 32)
+    if (m_Depth <= 0 || m_Keys[m_Depth - 1] == nullptr || m_Depth >= 32)
         return nullptr;
-    HKEY Key = nullptr;
-    if (RegOpenKeyExA(Keys[Depth - 1], SubKey, 0, Access, &Key) != ERROR_SUCCESS)
+    HKEY key = nullptr;
+    if (RegOpenKeyExA(m_Keys[m_Depth - 1], subKey, 0, access, &key) != ERROR_SUCCESS)
         return nullptr;
-    Keys[Depth] = Key;
-    ++Depth;
-    return Key;
+    m_Keys[m_Depth] = key;
+    ++m_Depth;
+    return key;
 }
 
 // Inline in FUN_0056daa0 and FUN_00567350.
-HKEY FRegKeyStack::Create(char const* SubKey, REGSAM Access)
+HKEY RegKeyStack::Create(char const* subKey, REGSAM access)
 {
-    if (Depth <= 0 || Keys[Depth - 1] == nullptr || Depth >= 32)
+    if (m_Depth <= 0 || m_Keys[m_Depth - 1] == nullptr || m_Depth >= 32)
         return nullptr;
-    HKEY Key = nullptr;
-    DWORD Disposition = 0;
-    char Class[] = ""; // DAT_005c865c
-    if (RegCreateKeyExA(Keys[Depth - 1], SubKey, 0, Class, 0, Access, nullptr, &Key,
-                        &Disposition) != ERROR_SUCCESS)
+    HKEY key = nullptr;
+    DWORD disposition = 0;
+    char classObject[] = ""; // DAT_005c865c
+    if (RegCreateKeyExA(m_Keys[m_Depth - 1], subKey, 0, classObject, 0, access, nullptr, &key,
+                        &disposition) != ERROR_SUCCESS)
         return nullptr;
-    Keys[Depth] = Key;
-    ++Depth;
-    return Key;
+    m_Keys[m_Depth] = key;
+    ++m_Depth;
+    return key;
 }
 
 // FUN_005b6630.
-HKEY FRegKeyStack::Top() const
+HKEY RegKeyStack::Top() const
 {
-    return Depth > 0 ? Keys[Depth - 1] : nullptr;
+    return m_Depth > 0 ? m_Keys[m_Depth - 1] : nullptr;
 }
 
 // FUN_005b6b90.
-LONG FRegKeyStack::SetString(char const* Name, char const* Value)
+LONG RegKeyStack::SetString(char const* name, char const* value)
 {
-    return RegSetValueExA(Top(), Name, 0, REG_SZ, reinterpret_cast<BYTE const*>(Value),
-                          (DWORD)(strlen(Value) + 1));
+    return RegSetValueExA(Top(), name, 0, REG_SZ, reinterpret_cast<BYTE const*>(value),
+                          (DWORD)(strlen(value) + 1));
 }

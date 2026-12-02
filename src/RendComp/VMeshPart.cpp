@@ -18,330 +18,330 @@
 
 // FUN_06c30920: vtables, Data 0, UseCount 0, Cursor -1, Ref 0, then the no-op FUN_06c2f5e0.
 // The vertex descriptor is left as allocated.
-FVMeshPart::FVMeshPart()
-    : Cursor(-1)
-    , UseCount(0)
-    , Data(nullptr)
-    , Ref(nullptr)
+CFVMeshPart::CFVMeshPart()
+    : m_Cursor(-1)
+    , m_UseCount(0)
+    , m_Data(nullptr)
+    , m_Ref(nullptr)
 {
-    Mesh.Owner = this;
-    Hook.Owner = this;
-    Renderable.Owner = this;
+    m_Mesh.m_Owner = this;
+    m_Hook.m_Owner = this;
+    m_Renderable.m_Owner = this;
 }
 
-FVMeshPart::~FVMeshPart()
+CFVMeshPart::~CFVMeshPart()
 {
-    Mesh.CloseFaceGroup();
-    if (Data != nullptr)
+    m_Mesh.CloseFaceGroup();
+    if (m_Data != nullptr)
     {
-        for (unsigned int Index = 0; Index < Ref->FacegroupCount; ++Index)
+        for (unsigned int index = 0; index < m_Ref->facegroupCount; ++index)
         {
-            IMaterial** Slot = &Data->Materials[Ref->FacegroupStart + Index];
-            if (*Slot != nullptr)
+            IMaterial** slot = &m_Data->m_Materials[m_Ref->facegroupStart + index];
+            if (*slot != nullptr)
             {
-                (*Slot)->Release();
-                *Slot = nullptr;
+                (*slot)->Release();
+                *slot = nullptr;
             }
         }
-        if (Data != nullptr)
+        if (m_Data != nullptr)
         {
-            Data->Release();
-            Data = nullptr;
+            m_Data->Release();
+            m_Data = nullptr;
         }
     }
-    delete[] (const unsigned char*)Ref;
-    Ref = nullptr;
-    if (Data != nullptr)
+    delete[] (const unsigned char*)m_Ref;
+    m_Ref = nullptr;
+    if (m_Data != nullptr)
     {
-        Data->Release();
-        Data = nullptr;
+        m_Data->Release();
+        m_Data = nullptr;
     }
 }
 
 // LAB_06c31d10: exact compares, no AddRef. "1.11_IVMeshLibrary" -> this; IMesh -> +4;
 // IMatHookUp -> +8; IRenderableMesh -> +0xC; IDAComponent -> +4. A miss returns -1 and leaves
 // Out alone. (Retail also writes 0 and returns 0 for a null this, which C++ cannot reach.)
-GENRESULT DACOM_API FVMeshPart::QueryInterface(const char* Iid, void** Out)
+Genresult DACOM_API CFVMeshPart::QueryInterface(const char* iid, void** out)
 {
-    if (std::strcmp(Iid, Iids::VMeshLibrary) == 0)
+    if (std::strcmp(iid, Iids::g_VMeshLibrary) == 0)
     {
-        *Out = static_cast<IVMeshPart*>(this);
+        *out = static_cast<IVMeshPart*>(this);
         return 0;
     }
-    if (std::strcmp(Iid, Iids::Mesh) == 0)
+    if (std::strcmp(iid, Iids::g_Mesh) == 0)
     {
-        *Out = static_cast<IMesh*>(&Mesh);
+        *out = static_cast<IMesh*>(&m_Mesh);
         return 0;
     }
-    if (std::strcmp(Iid, Iids::MatHookUp) == 0)
+    if (std::strcmp(iid, Iids::g_MatHookUp) == 0)
     {
-        *Out = static_cast<IMatHookUp*>(&Hook);
+        *out = static_cast<IMatHookUp*>(&m_Hook);
         return 0;
     }
-    if (std::strcmp(Iid, Iids::RenderableMesh) == 0)
+    if (std::strcmp(iid, Iids::g_RenderableMesh) == 0)
     {
-        *Out = static_cast<IRenderableMesh*>(&Renderable);
+        *out = static_cast<IRenderableMesh*>(&m_Renderable);
         return 0;
     }
-    if (std::strcmp(Iid, Iids::DAComponent) == 0)
+    if (std::strcmp(iid, Iids::g_DAComponent) == 0)
     {
-        *Out = static_cast<IMesh*>(&Mesh);
+        *out = static_cast<IMesh*>(&m_Mesh);
         return 0;
     }
     return -1;
 }
 
 // FUN_06c2b100: the part is not reference counted.
-unsigned long DACOM_API FVMeshPart::AddRef()
+unsigned long DACOM_API CFVMeshPart::AddRef()
 {
     return 1;
 }
 
-unsigned long DACOM_API FVMeshPart::Release()
+unsigned long DACOM_API CFVMeshPart::Release()
 {
     return 1;
 }
 
 // FUN_06c30900.
-FVmeshRef* DACOM_API FVMeshPart::GetRef()
+VmeshRef* DACOM_API CFVMeshPart::GetRef()
 {
-    return Ref;
+    return m_Ref;
 }
 
 // FUN_06c30910.
-FVmeshDataHeader* DACOM_API FVMeshPart::GetHeader()
+VmeshDataHeader* DACOM_API CFVMeshPart::GetHeader()
 {
-    if (Data == nullptr)
+    if (m_Data == nullptr)
         return nullptr;
-    return Data->Header;
+    return m_Data->m_Header;
 }
 
-const FVmeshFacegroup* FVMeshPart::Facegroups() const
+const VmeshFacegroup* CFVMeshPart::Facegroups() const
 {
-    return reinterpret_cast<const FVmeshFacegroup*>(
-        Data->Header + 1);
+    return reinterpret_cast<const VmeshFacegroup*>(
+        m_Data->m_Header + 1);
 }
 
 // FUN_06c31160: the channel test on the VMeshData header FVF.
-bool FVMeshPart::ChannelPresent(unsigned int ChannelId) const
+bool CFVMeshPart::ChannelPresent(unsigned int channelID) const
 {
-    return VMeshChannelPresent(Data->Header->Fvf, ChannelId);
+    return VMeshChannelPresent(m_Data->m_Header->fvf, channelID);
 }
 
 // FUN_06c31110: sum of IndexCount / 3 (signed division) over the part's facegroups.
-int FVMeshPart::TriangleCount() const
+int CFVMeshPart::TriangleCount() const
 {
-    int Total = 0;
-    const FVmeshFacegroup* Facegroup = Facegroups() + Ref->FacegroupStart;
-    for (int Remaining = Ref->FacegroupCount; Remaining > 0; --Remaining)
+    int total = 0;
+    const VmeshFacegroup* facegroup = Facegroups() + m_Ref->facegroupStart;
+    for (int remaining = m_Ref->facegroupCount; remaining > 0; --remaining)
     {
-        Total += (int)Facegroup->IndexCount / 3;
-        Facegroup += 1;
+        total += (int)facegroup->indexCount / 3;
+        facegroup += 1;
     }
-    return Total;
+    return total;
 }
 
-int FVMeshPart::Claim(IFileSystem* File)
+int CFVMeshPart::Claim(IFileSystem* file)
 {
-    FFileSystemDesc Desc;
-    std::memset(&Desc, 0, sizeof(Desc));
-    Desc.ComponentName = "FileSystem";
-    Desc.Access = GENERIC_READ;
-    Desc.ShareMode = FILE_SHARE_READ;
-    Desc.Creation = OPEN_EXISTING;
-    Desc.Flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
-    Desc.Path = "VMeshRef";
-    Desc.Size = offsetof(FFileSystemDesc, MemBuffer);
-    Desc.FindHandle = 0xFFFFFFFF;
-    const int Handle = File->OpenByDesc(&Desc);
-    if (Handle != -1)
+    FileSystemDesc desc;
+    std::memset(&desc, 0, sizeof(desc));
+    desc.m_ComponentName = "FileSystem";
+    desc.m_Access = GENERIC_READ;
+    desc.m_ShareMode = FILE_SHARE_READ;
+    desc.m_Creation = OPEN_EXISTING;
+    desc.m_Flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
+    desc.m_Path = "VMeshRef";
+    desc.m_Size = offsetof(FileSystemDesc, m_MemBuffer);
+    desc.m_FindHandle = 0xFFFFFFFF;
+    const int handle = file->OpenByDesc(&desc);
+    if (handle != -1)
     {
-        const unsigned long Size = File->GetSize((unsigned long)Handle, 0);
-        FVmeshRef* Buffer = reinterpret_cast<FVmeshRef*>(new unsigned char[(Size / sizeof(FVmeshRef)) * sizeof(FVmeshRef)]);
-        unsigned long ReadCount = 0;
-        if (File->Read((unsigned long)Handle, Buffer, Size, &ReadCount, 0) != 0)
-            Ref = Buffer;
+        const unsigned long size = file->GetSize((unsigned long)handle, 0);
+        VmeshRef* buffer = reinterpret_cast<VmeshRef*>(new unsigned char[(size / sizeof(VmeshRef)) * sizeof(VmeshRef)]);
+        unsigned long readCount = 0;
+        if (file->Read((unsigned long)handle, buffer, size, &readCount, 0) != 0)
+            m_Ref = buffer;
         else
-            delete[] (const unsigned char*)Buffer;
-        File->CloseFile((unsigned long)Handle);
+            delete[] (const unsigned char*)buffer;
+        file->CloseFile((unsigned long)handle);
     }
-    Hook.HookUpMaterials();
+    m_Hook.HookUpMaterials();
     return 0;
 }
 
-int FVMeshPart::HookUp()
+int CFVMeshPart::HookUp()
 {
-    unsigned char bFailed = 0;
-    if (Data == nullptr)
+    unsigned char failed = 0;
+    if (m_Data == nullptr)
     {
-        FVmeshKey Key;
-        Key.Name = nullptr;
-        Key.Crc = Ref->Crc;
-        FVmeshData* Found = VMeshDataFind(&Key);
-        if (Data != Found)
+        VmeshKey key;
+        key.name = nullptr;
+        key.crc = m_Ref->crc;
+        VmeshData* found = VMeshDataFind(&key);
+        if (m_Data != found)
         {
-            if (Data != nullptr)
+            if (m_Data != nullptr)
             {
-                Data->Release();
-                Data = nullptr;
+                m_Data->Release();
+                m_Data = nullptr;
             }
-            Data = Found;
-            if (Found != nullptr)
-                VMeshDataAddRef(Found);
+            m_Data = found;
+            if (found != nullptr)
+                VMeshDataAddRef(found);
         }
-        if (Data == nullptr)
+        if (m_Data == nullptr)
             return -1;
-        VMeshBuildVertexDesc(Data->Header, Ref->VertexStart, Ref->VertexCount, &VertexDesc);
+        VMeshBuildVertexDesc(m_Data->m_Header, m_Ref->vertexStart, m_Ref->vertexCount, &m_VertexDesc);
     }
-    if (G_MaterialLibrary == nullptr)
+    if (g_MaterialLibrary == nullptr)
         return -1;
 
-    IMaterialLibrary* Library = G_MaterialLibrary;
-    for (unsigned int Index = 0; Index < Ref->FacegroupCount; ++Index)
+    IMaterialLibrary* library = g_MaterialLibrary;
+    for (unsigned int index = 0; index < m_Ref->facegroupCount; ++index)
     {
-        const unsigned int GroupIndex = Ref->FacegroupStart + Index;
-        const FVmeshFacegroup* Facegroup = Facegroups() + GroupIndex;
-        IMaterial** Slot = &Data->Materials[GroupIndex];
-        IMaterial* Previous = *Slot;
-        const unsigned long Crc = Facegroup->MaterialCrc;
-        bool bFound = false;
-        if (Crc != 0)
+        const unsigned int groupIndex = m_Ref->facegroupStart + index;
+        const VmeshFacegroup* facegroup = Facegroups() + groupIndex;
+        IMaterial** slot = &m_Data->m_Materials[groupIndex];
+        IMaterial* previous = *slot;
+        const unsigned long crc = facegroup->materialCRC;
+        bool found = false;
+        if (crc != 0)
         {
-            unsigned long Query[2];
-            Query[0] = 0;
-            Query[1] = Crc;
-            bFound = Library->FindMaterialByCrc(Query, Slot) >= 0;
+            unsigned long query[2];
+            query[0] = 0;
+            query[1] = crc;
+            found = library->FindMaterialByCRC(query, slot) >= 0;
         }
-        if (bFound)
+        if (found)
         {
-            if (Previous != nullptr)
-                Previous->Release();
+            if (previous != nullptr)
+                previous->Release();
         }
         else
         {
-            char Message[0x2000];
-            std::sprintf(Message, " VMESH: couldnt find material %u", Facegroup->MaterialCrc);
-            RendCompFdumpAt(kFdumpNotice, G_FileVMPartArch, 0x2B9, Message);
-            *Slot = Previous;
-            bFailed = 1;
+            char message[0x2000];
+            std::sprintf(message, " VMESH: couldnt find material %u", facegroup->materialCRC);
+            RendCompFdumpAt(FDUMP_NOTICE, g_FileVMPartArch, 0x2B9, message);
+            *slot = previous;
+            failed = 1;
         }
     }
-    if (bFailed != 0)
+    if (failed != 0)
         return (int)0xFFFFFFF8;
     return 0;
 }
 
 // FUN_06c31950 (thiscall, RET 8) -> AL. The group's VB must select (FUN_06c2d4a0); the
-// listing gets {VB, FVF, base vertex + VMeshRef.VertexStart}; the IB is made current with
+// listing gets {VB, FVF, base vertex + VMeshRef.vertexStart}; the IB is made current with
 // that base vertex (FUN_06c2d5a0) and the scratch gets {IB, start index + IndexStart}.
-bool DACOM_API FVMeshPart::Prepare(FVbListing* ListingArg, FIbScratch* ScratchArg)
+bool DACOM_API CFVMeshPart::Prepare(VBListing* listingArg, IBScratch* scratchArg)
 {
-    FVbListing* Listing = ListingArg;
-    FIbScratch* Scratch = ScratchArg;
-    int Result = -1;
-    if (Data == nullptr || Data->Group == nullptr)
-        return Result >= 0;
-    FVmeshGroup* Group = Data->Group;
-    if (Group->EnsureVb() < 0)
+    VBListing* listing = listingArg;
+    IBScratch* scratch = scratchArg;
+    int result = -1;
+    if (m_Data == nullptr || m_Data->m_Group == nullptr)
+        return result >= 0;
+    VmeshGroup* group = m_Data->m_Group;
+    if (group->EnsureVB() < 0)
         return false;
-    Listing->VertexBuffer = Data->VertexBuffer;
-    Listing->Fvf = Data->Fvf;
-    Listing->BaseVertex = Data->BaseVertex;
-    Listing->BaseVertex += Ref->VertexStart;
-    Result = Group->EnsureIb(Listing->BaseVertex);
-    if (Result >= 0)
+    listing->vertexBuffer = m_Data->m_VertexBuffer;
+    listing->fvf = m_Data->m_Fvf;
+    listing->baseVertex = m_Data->m_BaseVertex;
+    listing->baseVertex += m_Ref->vertexStart;
+    result = group->EnsureIB(listing->baseVertex);
+    if (result >= 0)
     {
-        Scratch->IndexBuffer = Data->IndexBuffer;
-        Scratch->Bias = Data->StartIndex;
-        Scratch->Bias += Ref->IndexStart;
+        scratch->indexBuffer = m_Data->m_IndexBuffer;
+        scratch->bias = m_Data->m_StartIndex;
+        scratch->bias += m_Ref->indexStart;
     }
-    return Result >= 0;
+    return result >= 0;
 }
 
-bool DACOM_API FVMeshPart::Draw(ICamera* Camera, InstanceIndex Inst, unsigned long Flags,
-                                const Transform* Xform, IMaterial* Override)
+bool DACOM_API CFVMeshPart::Draw(ICamera* camera, InstanceIndex inst, unsigned long flags,
+                                const Transform* xform, IMaterial* override)
 {
-    if (Data == nullptr)
+    if (m_Data == nullptr)
         return false;
-    const Transform* View = (Camera->GetViewTransform());
-    const Transform* World = static_cast<const Transform*>(G_Engine->GetInstanceTransform(Inst));
-    if ((Flags & 0x200) == 0)
+    const Transform* view = (camera->GetViewTransform());
+    const Transform* world = static_cast<const Transform*>(g_Engine->GetInstanceTransform(inst));
+    if ((flags & 0x200) == 0)
     {
-        int State = 1;
-        G_Pipeline->GetPipelineState(Render::PipelineStateViewspaceLights, &State);
-        if (State != 0)
+        int state = 1;
+        g_Pipeline->GetPipelineState(Render::PIPELINE_STATE_VIEWSPACE_LIGHTS, &state);
+        if (state != 0)
         {
-            Transform Product;
-            if (Xform != nullptr)
+            Transform product;
+            if (xform != nullptr)
             {
-                Transform Local;
-                MathEngineCached(G_MathVMesh)->MulTransform(Local, *Xform, *World);
-                const Transform LocalCopy = Local;
-                MathEngineCached(G_MathVMesh)->MulTransform(Product, *View, LocalCopy);
+                Transform local;
+                MathEngineCached(g_MathVMesh)->MulTransform(local, *xform, *world);
+                const Transform localCopy = local;
+                MathEngineCached(g_MathVMesh)->MulTransform(product, *view, localCopy);
             }
             else
-                MathEngineCached(G_MathVMesh)->MulTransform(Product, *View, *World);
-            const Transform ProductCopy = Product;
-            const Transform Modelview = ProductCopy;
-            G_Pipeline->SetModelview(&Modelview);
+                MathEngineCached(g_MathVMesh)->MulTransform(product, *view, *world);
+            const Transform productCopy = product;
+            const Transform modelview = productCopy;
+            g_Pipeline->SetModelview(&modelview);
         }
-        else if (Xform != nullptr)
+        else if (xform != nullptr)
         {
-            Transform Local;
-            MathEngineCached(G_MathVMesh)->MulTransform(Local, *Xform, *World);
-            const Transform Unused = Local;
-            (void)Unused;
-            G_Pipeline->SetWorld(World);
+            Transform local;
+            MathEngineCached(g_MathVMesh)->MulTransform(local, *xform, *world);
+            const Transform unused = local;
+            (void)unused;
+            g_Pipeline->SetWorld(world);
         }
         else
         {
-            G_Pipeline->SetWorld(World);
-            G_Pipeline->SetView(View);
+            g_Pipeline->SetWorld(world);
+            g_Pipeline->SetView(view);
         }
     }
-    Flags |= kMaterialSubmitKeepVertices | kMaterialSubmitKeepIndices | kMaterialSubmitUseBuffers;
+    flags |= MATERIAL_SUBMIT_KEEP_VERTICES | MATERIAL_SUBMIT_KEEP_INDICES | MATERIAL_SUBMIT_USE_BUFFERS;
 
-    const FVmeshDataHeader* Header = Data->Header;
-    FVbListing Listing;
-    FIbScratch Scratch;
-    FMaterialSubmitContext Context;
-    Context.Inst = Inst;
-    Context.World = World;
-    Context.View = View;
-    Context.SourceVertices = &VertexDesc;
-    Context.Indices = (unsigned short*)(
-        (unsigned char*)((const unsigned char*)Header) + 0x10 +
-        (unsigned long)Header->FaceGroups * 0xC +
-        (unsigned long)Ref->IndexStart * 2);
-    Context.VbListing = &Listing;
-    Context.IbScratch = &Scratch;
-    Context.MaterialContext = 0;
+    const VmeshDataHeader* header = m_Data->m_Header;
+    VBListing listing;
+    IBScratch scratch;
+    MaterialSubmitContext context;
+    context.inst = inst;
+    context.world = world;
+    context.view = view;
+    context.sourceVertices = &m_VertexDesc;
+    context.indices = (unsigned short*)(
+        (unsigned char*)((const unsigned char*)header) + 0x10 +
+        (unsigned long)header->faceGroups * 0xC +
+        (unsigned long)m_Ref->indexStart * 2);
+    context.vbListing = &listing;
+    context.ibScratch = &scratch;
+    context.materialContext = 0;
 
-    unsigned long IndexStart = 0;
-    const unsigned int FacegroupCount = Ref->FacegroupCount;
-    for (unsigned int Index = 0; Index < FacegroupCount; ++Index)
+    unsigned long indexStart = 0;
+    const unsigned int facegroupCount = m_Ref->facegroupCount;
+    for (unsigned int index = 0; index < facegroupCount; ++index)
     {
-        const unsigned int GroupIndex = Ref->FacegroupStart + Index;
-        const FVmeshFacegroup* Facegroup = Facegroups() + GroupIndex;
-        IMaterial* Material = Data->Materials[GroupIndex];
-        Context.ReplacedMaterial = nullptr;
-        if (Override != nullptr)
+        const unsigned int groupIndex = m_Ref->facegroupStart + index;
+        const VmeshFacegroup* facegroup = Facegroups() + groupIndex;
+        IMaterial* material = m_Data->m_Materials[groupIndex];
+        context.replacedMaterial = nullptr;
+        if (override != nullptr)
         {
-            Context.ReplacedMaterial = Material;
-            Material = Override;
+            context.replacedMaterial = material;
+            material = override;
         }
-        if (Material != nullptr)
+        if (material != nullptr)
         {
-            if (!Prepare(&Listing, &Scratch))
+            if (!Prepare(&listing, &scratch))
                 return false;
-            Material->Bind(&Context);
-            const unsigned short VertexCount =
-                (unsigned short)(Facegroup->VertexEnd - Facegroup->VertexBegin + 1);
-            Material->Submit(&Context, Header->PrimitiveType, Facegroup->VertexBegin, VertexCount,
-                             IndexStart, Facegroup->IndexCount, Flags);
-            Material->Teardown(&Context);
+            material->Bind(&context);
+            const unsigned short vertexCount =
+                (unsigned short)(facegroup->vertexEnd - facegroup->vertexBegin + 1);
+            material->Submit(&context, header->primitiveType, facegroup->vertexBegin, vertexCount,
+                             indexStart, facegroup->indexCount, flags);
+            material->Teardown(&context);
         }
-        IndexStart += Facegroup->IndexCount;
+        indexStart += facegroup->indexCount;
     }
     return true;
 }
@@ -351,264 +351,264 @@ bool DACOM_API FVMeshPart::Draw(ICamera* Camera, InstanceIndex Inst, unsigned lo
 // ---------------------------------------------------------------------------------------
 
 // LAB_06c31e00: this-adjust thunk to LAB_06c31d10.
-GENRESULT DACOM_API FVMeshPartMesh::QueryInterface(const char* Iid, void** Out)
+Genresult DACOM_API CFVMeshPartMesh::QueryInterface(const char* iid, void** out)
 {
-    return Owner->QueryInterface(Iid, Out);
+    return m_Owner->QueryInterface(iid, out);
 }
 
 // LAB_06c27670 -> FUN_06c2b100.
-unsigned long DACOM_API FVMeshPartMesh::AddRef()
+unsigned long DACOM_API CFVMeshPartMesh::AddRef()
 {
-    return Owner->AddRef();
+    return m_Owner->AddRef();
 }
 
-unsigned long DACOM_API FVMeshPartMesh::Release()
+unsigned long DACOM_API CFVMeshPartMesh::Release()
 {
-    return Owner->Release();
+    return m_Owner->Release();
 }
 
 // FUN_06c2f5e0 (slots 3 and 4).
-int DACOM_API FVMeshPartMesh::ResetMesh()
+int DACOM_API CFVMeshPartMesh::ResetMesh()
 {
     return 0;
 }
 
-int DACOM_API FVMeshPartMesh::NoOp()
+int DACOM_API CFVMeshPartMesh::NoOp()
 {
     return 0;
 }
 
 // LAB_06c2c2d0.
-int DACOM_API FVMeshPartMesh::RefreshMaterials(unsigned long /*Flags*/)
+int DACOM_API CFVMeshPartMesh::RefreshMaterials(unsigned long /*Flags*/)
 {
     return 0;
 }
 
 // LAB_06c22650.
-int DACOM_API FVMeshPartMesh::RejectOperation(void* /*A*/)
+int DACOM_API CFVMeshPartMesh::RejectOperation(void* /*A*/)
 {
     return -1;
 }
 
 // LAB_06c22660.
-int DACOM_API FVMeshPartMesh::RejectOperation()
+int DACOM_API CFVMeshPartMesh::RejectOperation()
 {
     return -1;
 }
 
 // LAB_06c30a00: facegroup count of the part.
-int DACOM_API FVMeshPartMesh::GetFaceGroupCount(int* Out)
+int DACOM_API CFVMeshPartMesh::GetFaceGroupCount(int* out)
 {
-    *Out = Owner->Ref->FacegroupCount;
+    *out = m_Owner->m_Ref->facegroupCount;
     return 0;
 }
 
 // LAB_06c30a20: select a facegroup; a selection already open, or an index past the part's
 // count (unsigned), -> -1.
-int DACOM_API FVMeshPartMesh::OpenFaceGroup(int Index, int /*Mode*/)
+int DACOM_API CFVMeshPartMesh::OpenFaceGroup(int index, int /*Mode*/)
 {
-    if (Owner->Cursor >= 0)
+    if (m_Owner->m_Cursor >= 0)
         return -1;
-    if ((unsigned int)Index >= Owner->Ref->FacegroupCount)
+    if ((unsigned int)index >= m_Owner->m_Ref->facegroupCount)
         return -1;
-    Owner->Cursor = Index;
+    m_Owner->m_Cursor = index;
     return 0;
 }
 
 // LAB_06c30a50: close the selection through the own vtable's slots 19 and 21.
-int DACOM_API FVMeshPartMesh::CloseFaceGroup()
+int DACOM_API CFVMeshPartMesh::CloseFaceGroup()
 {
-    if (Owner->Cursor < 0)
+    if (m_Owner->m_Cursor < 0)
         return -1;
     CloseFaceGroupChannels();
     UnlockFaceGroupChannels();
-    Owner->Cursor = -1;
+    m_Owner->m_Cursor = -1;
     return 0;
 }
 
 // LAB_06c30a80.
-int DACOM_API FVMeshPartMesh::AddFaceGroup(void* /*A*/)
+int DACOM_API CFVMeshPartMesh::AddFaceGroup(void* /*A*/)
 {
-    RendCompFdumpAt(kFdumpNotice, G_FileVMPartArch, 0x9E,
+    RendCompFdumpAt(FDUMP_NOTICE, g_FileVMPartArch, 0x9E,
                     "VMPartArch add_facegroup: not implemented");
     return (int)0xFFFFFFF9;
 }
 
 // LAB_06c30ab0.
-int DACOM_API FVMeshPartMesh::RemoveFaceGroup(int /*Index*/)
+int DACOM_API CFVMeshPartMesh::RemoveFaceGroup(int /*Index*/)
 {
-    RendCompFdumpAt(kFdumpNotice, G_FileVMPartArch, 0xA5,
+    RendCompFdumpAt(FDUMP_NOTICE, g_FileVMPartArch, 0xA5,
                     "VMPartArch remove_facegroup: not implemented");
     return (int)0xFFFFFFF9;
 }
 
 // LAB_06c30ae0: the dword at VMeshData header +4.
-int DACOM_API FVMeshPartMesh::GetFaceGroupPrimitiveType(unsigned int* Out)
+int DACOM_API CFVMeshPartMesh::GetFaceGroupPrimitiveType(unsigned int* out)
 {
-    if (Owner->Cursor < 0)
+    if (m_Owner->m_Cursor < 0)
         return -1;
-    *Out = Owner->Data->Header->PrimitiveType;
+    *out = m_Owner->m_Data->m_Header->primitiveType;
     return 0;
 }
 
 // LAB_06c30b10: the selected facegroup's material, AddRef'd when present.
-int DACOM_API FVMeshPartMesh::GetFaceGroupMaterial(IMaterial** Out)
+int DACOM_API CFVMeshPartMesh::GetFaceGroupMaterial(IMaterial** out)
 {
-    if (Owner->Cursor < 0)
+    if (m_Owner->m_Cursor < 0)
         return -1;
-    IMaterial* Material =
-        Owner->Data->Materials[Owner->Ref->FacegroupStart + (unsigned int)Owner->Cursor];
-    *Out = Material;
-    if (Material != nullptr)
+    IMaterial* material =
+        m_Owner->m_Data->m_Materials[m_Owner->m_Ref->facegroupStart + (unsigned int)m_Owner->m_Cursor];
+    *out = material;
+    if (material != nullptr)
     {
-        Material->AddRef();
+        material->AddRef();
         return 0;
     }
-    *Out = nullptr;
+    *out = nullptr;
     return 0;
 }
 
 // LAB_06c30b60.
-int DACOM_API FVMeshPartMesh::SetFaceGroupMaterial(IMaterial* /*Material*/)
+int DACOM_API CFVMeshPartMesh::SetFaceGroupMaterial(IMaterial* /*Material*/)
 {
-    RendCompFdumpAt(kFdumpNotice, G_FileVMPartArch, 0xD2,
+    RendCompFdumpAt(FDUMP_NOTICE, g_FileVMPartArch, 0xD2,
                     "VMPartArch set_facegroup_material: not implemented");
     return (int)0xFFFFFFF9;
 }
 
 // LAB_06c30b90.
-int DACOM_API FVMeshPartMesh::GetFaceGroupMaterialContext(void** /*Out*/)
+int DACOM_API CFVMeshPartMesh::GetFaceGroupMaterialContext(void** /*Out*/)
 {
-    if (Owner->Cursor < 0)
+    if (m_Owner->m_Cursor < 0)
         return -1;
-    RendCompFdumpAt(kFdumpNotice, G_FileVMPartArch, 0xE0,
+    RendCompFdumpAt(FDUMP_NOTICE, g_FileVMPartArch, 0xE0,
                     "VMPartArch get_facegroup_material_context: not implemented");
     return (int)0xFFFFFFF9;
 }
 
 // LAB_06c30bd0.
-int DACOM_API FVMeshPartMesh::SetFaceGroupMaterialContext(void* /*A*/)
+int DACOM_API CFVMeshPartMesh::SetFaceGroupMaterialContext(void* /*A*/)
 {
-    if (Owner->Cursor < 0)
+    if (m_Owner->m_Cursor < 0)
         return -1;
-    RendCompFdumpAt(kFdumpNotice, G_FileVMPartArch, 0xEE,
+    RendCompFdumpAt(FDUMP_NOTICE, g_FileVMPartArch, 0xEE,
                     "VMPartArch set_facegroup_material_context: not implemented");
     return (int)0xFFFFFFF9;
 }
 
 // LAB_06c30c10 (slots 18 and 20): channel present -> 0, absent -> -8.
-int DACOM_API FVMeshPartMesh::OpenFaceGroupChannels(unsigned long Flags)
+int DACOM_API CFVMeshPartMesh::OpenFaceGroupChannels(unsigned long flags)
 {
-    if (Owner->Cursor < 0)
+    if (m_Owner->m_Cursor < 0)
         return -1;
-    return Owner->ChannelPresent((unsigned int)Flags) ? 0 : -8;
+    return m_Owner->ChannelPresent((unsigned int)flags) ? 0 : -8;
 }
 
 // LAB_06c30c40 (slots 19 and 21).
-int DACOM_API FVMeshPartMesh::CloseFaceGroupChannels()
+int DACOM_API CFVMeshPartMesh::CloseFaceGroupChannels()
 {
-    return Owner->Cursor >= 0 ? 0 : -1;
+    return m_Owner->m_Cursor >= 0 ? 0 : -1;
 }
 
-int DACOM_API FVMeshPartMesh::LockFaceGroupChannels(unsigned long Mask)
+int DACOM_API CFVMeshPartMesh::LockFaceGroupChannels(unsigned long mask)
 {
-    if (Owner->Cursor < 0)
+    if (m_Owner->m_Cursor < 0)
         return -1;
-    return Owner->ChannelPresent((unsigned int)Mask) ? 0 : -8;
+    return m_Owner->ChannelPresent((unsigned int)mask) ? 0 : -8;
 }
 
-int DACOM_API FVMeshPartMesh::UnlockFaceGroupChannels()
+int DACOM_API CFVMeshPartMesh::UnlockFaceGroupChannels()
 {
-    return Owner->Cursor >= 0 ? 0 : -1;
+    return m_Owner->m_Cursor >= 0 ? 0 : -1;
 }
 
 // LAB_06c30c60: FUN_06c31500 record over the part's vertex range -> *A pointer, *B stride,
 // *C element size, *D vertex count.
-int DACOM_API FVMeshPartMesh::GetFaceGroupData(int Channel, void** A, void** B, void** C, void** D)
+int DACOM_API CFVMeshPartMesh::GetFaceGroupData(int channel, void** a, void** b, void** c, void** d)
 {
-    if (Owner->Cursor < 0)
+    if (m_Owner->m_Cursor < 0)
         return -1;
-    const unsigned int ChannelId = (unsigned int)Channel;
-    if (!Owner->ChannelPresent(ChannelId))
+    const unsigned int channelID = (unsigned int)channel;
+    if (!m_Owner->ChannelPresent(channelID))
         return -1;
-    FVmeshChannelRecord Record;
-    VMeshFillChannelRecord(Owner->Data->Header, Owner->Ref->VertexStart, Owner->Ref->VertexCount,
-                           ChannelId, &Record);
-    *A = Record.Pointer;
-    *B = (void*)((intptr_t)Record.Stride);
-    *D = (void*)((intptr_t)Record.VertexCount);
-    *C = (void*)((intptr_t)Record.ElemBytes);
+    VmeshChannelRecord record;
+    VMeshFillChannelRecord(m_Owner->m_Data->m_Header, m_Owner->m_Ref->vertexStart, m_Owner->m_Ref->vertexCount,
+                           channelID, &record);
+    *a = record.pointer;
+    *b = (void*)((intptr_t)record.stride);
+    *d = (void*)((intptr_t)record.vertexCount);
+    *c = (void*)((intptr_t)record.elemBytes);
     return 0;
 }
 
 // LAB_06c30ce0.
-int DACOM_API FVMeshPartMesh::SetFaceGroupData(int /*Channel*/, void* /*A*/, void* /*B*/, void* /*C*/,
+int DACOM_API CFVMeshPartMesh::SetFaceGroupData(int /*Channel*/, void* /*A*/, void* /*B*/, void* /*C*/,
                                      void* /*D*/)
 {
-    RendCompFdumpAt(kFdumpNotice, G_FileVMPartArch, 0x13F,
+    RendCompFdumpAt(FDUMP_NOTICE, g_FileVMPartArch, 0x13F,
                     "VMPartArch set_facegroup_data: not implemented");
     return (int)0xFFFFFFF9;
 }
 
 // LAB_06c30d90: *B = the selected facegroup's IndexCount; *A = header + 0x10 + 12 * FaceGroups
-// + 6 * (FacegroupStart + Cursor) -- retail scales the facegroup index by 6 bytes here.
-int DACOM_API FVMeshPartMesh::GetFaceGroupIndices(int /*Channel*/, void** A, void** B)
+// + 6 * (facegroupStart + Cursor) -- retail scales the facegroup index by 6 bytes here.
+int DACOM_API CFVMeshPartMesh::GetFaceGroupIndices(int /*Channel*/, void** a, void** b)
 {
-    if (Owner->Cursor < 0)
+    if (m_Owner->m_Cursor < 0)
         return -1;
-    const unsigned int GroupIndex =
-        Owner->Ref->FacegroupStart + (unsigned int)Owner->Cursor;
-    const FVmeshDataHeader* Header = Owner->Data->Header;
-    *B = (void*)((uintptr_t)(Owner->Facegroups()[GroupIndex].IndexCount));
-    const unsigned int Scaled =
-        Owner->Ref->FacegroupStart + (unsigned int)Header->FaceGroups * 2 +
-        (unsigned int)Owner->Cursor;
-    *A = (unsigned char*)((const unsigned char*)Header) + 0x10 +
-         Scaled * 6;
+    const unsigned int groupIndex =
+        m_Owner->m_Ref->facegroupStart + (unsigned int)m_Owner->m_Cursor;
+    const VmeshDataHeader* header = m_Owner->m_Data->m_Header;
+    *b = (void*)((uintptr_t)(m_Owner->Facegroups()[groupIndex].indexCount));
+    const unsigned int scaled =
+        m_Owner->m_Ref->facegroupStart + (unsigned int)header->faceGroups * 2 +
+        (unsigned int)m_Owner->m_Cursor;
+    *a = (unsigned char*)((const unsigned char*)header) + 0x10 +
+         scaled * 6;
     return 0;
 }
 
 // LAB_06c30df0.
-int DACOM_API FVMeshPartMesh::SetFaceGroupIndices(int /*Channel*/, void* /*Src*/, int /*Count*/)
+int DACOM_API CFVMeshPartMesh::SetFaceGroupIndices(int /*Channel*/, void* /*Src*/, int /*Count*/)
 {
-    RendCompFdumpAt(kFdumpNotice, G_FileVMPartArch, 0x188,
+    RendCompFdumpAt(FDUMP_NOTICE, g_FileVMPartArch, 0x188,
                     "VMPartArch set_facegroup_indices: not implemented");
     return (int)0xFFFFFFF9;
 }
 
 // LAB_06c30d10: selector 1 only -> the selected facegroup's IndexCount.
-int DACOM_API FVMeshPartMesh::GetFaceGroupIndexCount(int Selector, void** Out)
+int DACOM_API CFVMeshPartMesh::GetFaceGroupIndexCount(int selector, void** out)
 {
-    if (Owner->Cursor < 0)
+    if (m_Owner->m_Cursor < 0)
         return -1;
-    if (Selector != 1)
+    if (selector != 1)
         return -1;
-    const unsigned int GroupIndex =
-        Owner->Ref->FacegroupStart + (unsigned int)Owner->Cursor;
-    *Out = (void*)((uintptr_t)(Owner->Facegroups()[GroupIndex].IndexCount));
+    const unsigned int groupIndex =
+        m_Owner->m_Ref->facegroupStart + (unsigned int)m_Owner->m_Cursor;
+    *out = (void*)((uintptr_t)(m_Owner->Facegroups()[groupIndex].indexCount));
     return 0;
 }
 
 // LAB_06c30d60.
-int DACOM_API FVMeshPartMesh::SetFaceGroupIndexCount(int /*Selector*/, int /*Count*/)
+int DACOM_API CFVMeshPartMesh::SetFaceGroupIndexCount(int /*Selector*/, int /*Count*/)
 {
-    RendCompFdumpAt(kFdumpNotice, G_FileVMPartArch, 0x165,
+    RendCompFdumpAt(FDUMP_NOTICE, g_FileVMPartArch, 0x165,
                     "VMPartArch set_facegroup_indices_count: not implemented");
     return (int)0xFFFFFFF9;
 }
 
 // LAB_06c30e20.
-int DACOM_API FVMeshPartMesh::AddFaceGroupChannels(unsigned long /*Flags*/)
+int DACOM_API CFVMeshPartMesh::AddFaceGroupChannels(unsigned long /*Flags*/)
 {
-    RendCompFdumpAt(kFdumpNotice, G_FileVMPartArch, 0x18F,
+    RendCompFdumpAt(FDUMP_NOTICE, g_FileVMPartArch, 0x18F,
                     "VMPartArch add_elements: not implemented");
     return (int)0xFFFFFFF9;
 }
 
 // LAB_06c30e50.
-int DACOM_API FVMeshPartMesh::RemoveFaceGroupChannels(unsigned long /*Flags*/)
+int DACOM_API CFVMeshPartMesh::RemoveFaceGroupChannels(unsigned long /*Flags*/)
 {
-    RendCompFdumpAt(kFdumpNotice, G_FileVMPartArch, 0x196,
+    RendCompFdumpAt(FDUMP_NOTICE, g_FileVMPartArch, 0x196,
                     "VMPartArch remove_elements: not implemented");
     return (int)0xFFFFFFF9;
 }
@@ -618,26 +618,26 @@ int DACOM_API FVMeshPartMesh::RemoveFaceGroupChannels(unsigned long /*Flags*/)
 // ---------------------------------------------------------------------------------------
 
 // LAB_06c31e10: this-adjust thunk to LAB_06c31d10.
-GENRESULT DACOM_API FVMeshPartHook::QueryInterface(const char* Iid, void** Out)
+Genresult DACOM_API CFVMeshPartHook::QueryInterface(const char* iid, void** out)
 {
-    return Owner->QueryInterface(Iid, Out);
+    return m_Owner->QueryInterface(iid, out);
 }
 
 // LAB_06c27690 -> FUN_06c2b100.
-unsigned long DACOM_API FVMeshPartHook::AddRef()
+unsigned long DACOM_API CFVMeshPartHook::AddRef()
 {
-    return Owner->AddRef();
+    return m_Owner->AddRef();
 }
 
-unsigned long DACOM_API FVMeshPartHook::Release()
+unsigned long DACOM_API CFVMeshPartHook::Release()
 {
-    return Owner->Release();
+    return m_Owner->Release();
 }
 
 // LAB_06c317b0.
-int DACOM_API FVMeshPartHook::HookUpMaterials()
+int DACOM_API CFVMeshPartHook::HookUpMaterials()
 {
-    return Owner->HookUp();
+    return m_Owner->HookUp();
 }
 
 // ---------------------------------------------------------------------------------------
@@ -645,59 +645,59 @@ int DACOM_API FVMeshPartHook::HookUpMaterials()
 // ---------------------------------------------------------------------------------------
 
 // LAB_06c31e20: this-adjust thunk to LAB_06c31d10.
-GENRESULT DACOM_API FVMeshPartRenderable::QueryInterface(const char* Iid, void** Out)
+Genresult DACOM_API CFVMeshPartRenderable::QueryInterface(const char* iid, void** out)
 {
-    return Owner->QueryInterface(Iid, Out);
+    return m_Owner->QueryInterface(iid, out);
 }
 
 // LAB_06c31e30 -> FUN_06c2b100.
-unsigned long DACOM_API FVMeshPartRenderable::AddRef()
+unsigned long DACOM_API CFVMeshPartRenderable::AddRef()
 {
-    return Owner->AddRef();
+    return m_Owner->AddRef();
 }
 
-unsigned long DACOM_API FVMeshPartRenderable::Release()
+unsigned long DACOM_API CFVMeshPartRenderable::Release()
 {
-    return Owner->Release();
+    return m_Owner->Release();
 }
 
 // LAB_06c30e80: VMeshRef.VertexCount.
-int DACOM_API FVMeshPartRenderable::GetVertexCount(int* Out)
+int DACOM_API CFVMeshPartRenderable::GetVertexCount(int* out)
 {
-    *Out = Owner->Ref->VertexCount;
+    *out = m_Owner->m_Ref->vertexCount;
     return 0;
 }
 
-int DACOM_API FVMeshPartRenderable::CopyVertexData(void* Dest, unsigned int Fvf, unsigned int StartVertex, unsigned int VertexCount)
+int DACOM_API CFVMeshPartRenderable::CopyVertexData(void* dest, unsigned int fvf, unsigned int startVertex, unsigned int vertexCount)
 {
-    IVertexBufferManager* Manager = nullptr;
-    int Result = -1;
-    if (G_Pipeline->QueryInterface(Iids::VertexBufferManager,
-                                   (void**)(&Manager)) >= 0)
-        Result = Manager->CopyVertexData(Dest, Fvf, &Owner->VertexDesc, StartVertex, VertexCount);
-    if (Manager != nullptr)
-        Manager->Release();
-    return Result;
+    IVertexBufferManager* manager = nullptr;
+    int result = -1;
+    if (g_Pipeline->QueryInterface(Iids::g_VertexBufferManager,
+                                   (void**)(&manager)) >= 0)
+        result = manager->CopyVertexData(dest, fvf, &m_Owner->m_VertexDesc, startVertex, vertexCount);
+    if (manager != nullptr)
+        manager->Release();
+    return result;
 }
 
 // LAB_06c30f70: VMeshRef +0x0E.
-int DACOM_API FVMeshPartRenderable::GetIndexCount(int* Out)
+int DACOM_API CFVMeshPartRenderable::GetIndexCount(int* out)
 {
-    *Out = Owner->Ref->IndexCount;
+    *out = m_Owner->m_Ref->indexCount;
     return 0;
 }
 
-// LAB_06c30f10: copies from header + 0x10 + 6 * (FacegroupStart + 2 * FaceGroups). Retail
+// LAB_06c30f10: copies from header + 0x10 + 6 * (facegroupStart + 2 * FaceGroups). Retail
 // scales the facegroup index by 6 bytes, as in GetFaceGroupIndices, not IndexStart * 2.
-int DACOM_API FVMeshPartRenderable::CopyIndices(unsigned short** Dest, int Count)
+int DACOM_API CFVMeshPartRenderable::CopyIndices(unsigned short** dest, int count)
 {
-    const unsigned int Expected = Owner->Ref->IndexCount;
-    if ((unsigned int)Count != Expected)
+    const unsigned int expected = m_Owner->m_Ref->indexCount;
+    if ((unsigned int)count != expected)
         return -1;
-    const FVmeshDataHeader* Header = Owner->Data->Header;
-    const unsigned int Scaled =
-        Owner->Ref->FacegroupStart + (unsigned int)Header->FaceGroups * 2;
-    const unsigned char* Source = (const unsigned char*)Header + 0x10 + Scaled * 6;
-    std::memcpy(*Dest, Source, (size_t)Expected * 2);
+    const VmeshDataHeader* header = m_Owner->m_Data->m_Header;
+    const unsigned int scaled =
+        m_Owner->m_Ref->facegroupStart + (unsigned int)header->faceGroups * 2;
+    const unsigned char* source = (const unsigned char*)header + 0x10 + scaled * 6;
+    std::memcpy(*dest, source, (size_t)expected * 2);
     return 0;
 }

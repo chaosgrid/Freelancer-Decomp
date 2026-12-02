@@ -27,7 +27,7 @@
 // ch2 0x03 CHARACTERINFO -- the wire codec, packet vtable slots +0x04 / +0x08.
 //
 // Retail LAB_06d949d0 (encode) and FUN_06d934d0 (decode). Both walk the payload with the
-// CRPCMarshalStream idiom (Cursor += Width; if (Cursor > Limit) Error = code; if (Error) bail;
+// RPCMarshalStream idiom (Cursor += Width; if (Cursor > Limit) Error = code; if (Error) bail;
 // access; Ptr += Width). Error is sticky; 0x16 out, 0x17 back.
 //
 // FIELD ORDER, which is NOT the struct's order; the decoder mirrors it exactly:
@@ -62,16 +62,16 @@
 // ===========================================================================
 
 // 06d94a92: strlen, bounded here by the buffer retail scans, which is always NUL-terminated.
-static unsigned int RPCCharacterIDLength(const CHARACTER_ID& id) {
+static unsigned int RPCCharacterIDLength(const CharacterID& id) {
     unsigned int length = 0;
-    while (length < (unsigned int)sizeof(id.Buffer) && id.Buffer[length] != '\0') {
+    while (length < (unsigned int)sizeof(id.m_Buffer) && id.m_Buffer[length] != '\0') {
         ++length;
     }
     return length;
 }
 
 // The id block's five scalars and its array, in the encoder's order.
-static void RPCEncodeIDBlock(CRPCMarshalStream& stream, const CRPCCostumeWire* block) {
+static void RPCEncodeIDBlock(RPCMarshalStream& stream, const RPCCostumeWire* block) {
     if (block == nullptr) {
         stream.PutByte(0);
         return;
@@ -86,7 +86,7 @@ static void RPCEncodeIDBlock(CRPCMarshalStream& stream, const CRPCCostumeWire* b
     stream.PutBytes(block->m_IDs, (unsigned int)block->m_Count * 4);
 }
 
-static bool RPCDecodeIDBlock(CRPCMarshalStream& stream, CRPCCostumeWire** out) {
+static bool RPCDecodeIDBlock(RPCMarshalStream& stream, RPCCostumeWire** out) {
     *out = nullptr;
     unsigned char present = 0;
     if (!stream.GetByte(present)) {
@@ -97,8 +97,8 @@ static bool RPCDecodeIDBlock(CRPCMarshalStream& stream, CRPCCostumeWire** out) {
     }
     // 06d93be5 new(0x18): the null test only skips the zero stores; a null block is stored and
     // written through, exactly as retail does.
-    CRPCCostumeWire* block = static_cast<CRPCCostumeWire*>(
-        ::operator new(sizeof(CRPCCostumeWire), std::nothrow));
+    RPCCostumeWire* block = static_cast<RPCCostumeWire*>(
+        ::operator new(sizeof(RPCCostumeWire), std::nothrow));
     if (block != nullptr) {
         block->m_IDs = nullptr;
         block->m_Count = 0;
@@ -142,7 +142,7 @@ static bool RPCDecodeIDBlock(CRPCMarshalStream& stream, CRPCCostumeWire** out) {
 //     payload-less encoder LAB_06da13d0. Retail never writes the caller's pointer back --
 //     the moving cursor lives in packet+0x18.
 //   * decode takes the buffer pointer DIRECTLY, and again the capacity.
-// Both report the byte count through arg3 and return 0, or CRPCMarshalStream's 0x16 / 0x17.
+// Both report the byte count through arg3 and return 0, or RPCMarshalStream's 0x16 / 0x17.
 //
 // Encode's count INCLUDES the two header bytes FUN_06da1380 writes; decode's does NOT,
 // because its header hook FUN_06da13c0 is a no-op -- the dispatcher has already consumed
@@ -151,7 +151,7 @@ static bool RPCDecodeIDBlock(CRPCMarshalStream& stream, CRPCCostumeWire** out) {
 unsigned int CDAPCharacterInfo::Encode(unsigned char** bufferHolder,
                                                            unsigned int capacity,
                                                            unsigned int* outLength) {
-    CRPCMarshalStream stream(*this, *bufferHolder, capacity);
+    RPCMarshalStream stream(*this, *bufferHolder, capacity);
     stream.PutHeaderUnchecked(RPCPacketHeaderWord(m_PacketID));   // FUN_06da1380
 
     // The LOW BYTE of the list's m_Size.
@@ -167,7 +167,7 @@ unsigned int CDAPCharacterInfo::Encode(unsigned char** bufferHolder,
             }
             const unsigned int nameLen = RPCCharacterIDLength(record->characterID);
             stream.PutWord((unsigned short)nameLen);
-            stream.PutBytes(record->characterID.Buffer, nameLen);
+            stream.PutBytes(record->characterID.m_Buffer, nameLen);
             stream.PutByte(record->isRestart);
             stream.PutByte(record->isAutoSave);
             // The length is in CHARACTERS and the run is 2*that.
@@ -243,7 +243,7 @@ unsigned int CDAPCharacterInfo::Decode(const unsigned char* buffer,
                                                            unsigned int size,
                                                            unsigned int* outLength) {
     // The buffer pointer is taken DIRECTLY, and the decoder reads no header.
-    CRPCMarshalStream stream(*this, const_cast<unsigned char*>(buffer), size);
+    RPCMarshalStream stream(*this, const_cast<unsigned char*>(buffer), size);
 
     unsigned char count = 0;
     if (!stream.GetByte(count)) {
@@ -270,7 +270,7 @@ unsigned int CDAPCharacterInfo::Decode(const unsigned char* buffer,
         if (!stream.GetWord(length)) {
             return stream.GetError();
         }
-        char* nameBytes = record->characterID.Buffer;
+        char* nameBytes = record->characterID.m_Buffer;
         if (!stream.GetBytes(nameBytes, (unsigned int)length)) {
             return stream.GetError();
         }

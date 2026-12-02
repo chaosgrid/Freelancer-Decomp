@@ -35,8 +35,8 @@
 #include "Common/mouse.h"
 #include "NeuroNet/nn_modal.h"
 #include "NeuroNet/Controls/nn_static_control.h"
-#include "NeuroNet/Controls/nn_text_control.h"     // NnTextControl::SetNumberText (FUN_0058a580)
-#include "NeuroNet/Controls/nn_text_scratch.h"     // G_NnTextScratchA/B (DAT_0066dc60 / DAT_0066fc60), DAT_006119f8
+#include "NeuroNet/Controls/nn_text_control.h"     // CNNTextControl::SetNumberText (FUN_0058a580)
+#include "NeuroNet/Controls/nn_text_scratch.h"     // g_NNTextScratchA/B (DAT_0066dc60 / DAT_0066fc60), DAT_006119f8
 #include "NeuroNet/Controls/nn_ui_pulse.h"
 #include "Space/player_behavior.h"
 #include "Space/player_spawn.h"
@@ -63,27 +63,27 @@
 namespace
 {
     // DAT_00674a9c -- HUD_Status.cpp's 3DMathEngine (FUN_005b73e0 on first use).
-    I3DMathEngine* G_HudStatusMath = nullptr;
+    CI3DMathEngine* g_HUDStatusMath = nullptr;
 }
 
 // DAT_00674aa0.
-HUD_Status* G_HudStatus = nullptr;
+CHUD_Status* g_HUDStatus = nullptr;
 
 
-HUD_Status* GetHudStatus()
+CHUD_Status* GetHUDStatus()
 {
-    return G_HudStatus;
+    return g_HUDStatus;
 }
 
-bool HudStatusIsTurretView()
+bool HUDStatusIsTurretView()
 {
     // No null test, as retail.
-    return G_HudStatus->bTurretView != 0;
+    return g_HUDStatus->m_TurretView != 0;
 }
 
-bool HudStatusIsRearView()
+bool HUDStatusIsRearView()
 {
-    return G_HudStatus->bRearView != 0;
+    return g_HUDStatus->m_RearView != 0;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -93,7 +93,7 @@ bool HudStatusIsRearView()
 namespace
 {
     // The 0x3b command ids the ctor registers on its handler, in order.
-    unsigned const kStatusCommandIds[0x3b] = {
+    unsigned const g_StatusCommandIDs[0x3b] = {
         USER_STATUS, USER_LAUNCH_MISSILES, USER_LAUNCH_TORPEDOS, USER_LAUNCH_CRUISE_DISRUPTORS,
         USER_LAUNCH_MINES, USER_LAUNCH_COUNTERMEASURES, USER_AFTERBURN, USER_AFTERBURN_ON,
         USER_AFTERBURN_OFF, USER_TOGGLE_AUTO_LEVEL, USER_TOGGLE_AUTO_AVOIDANCE,
@@ -117,473 +117,473 @@ namespace
     // .rdata 0x005d86b8: the wide placeholder both count texts start with (raw bytes
     // 31 00 32 00 33 00 00 00; Ghidra shows it as a one-byte DAT). Property 0x1d reads a
     // wchar_t*.
-    wchar_t const kStatusCountPlaceholder[] = L"123";
+    wchar_t const g_StatusCountPlaceholder[] = L"123";
 }
 
-FHudStatusCaption::FHudStatusCaption()
+HUDStatusCaption::HUDStatusCaption()
 {
-    Text = nullptr;
-    Capacity = 0;
+    m_Text = nullptr;
+    m_Capacity = 0;
 }
 
-FHudStatusCaption::~FHudStatusCaption()
+HUDStatusCaption::~HUDStatusCaption()
 {
     // Both words are zeroed only when there was text to free.
-    if (Text != nullptr)
+    if (m_Text != nullptr)
     {
-        free(Text);
-        Text = nullptr;
-        Capacity = 0;
+        free(m_Text);
+        m_Text = nullptr;
+        m_Capacity = 0;
     }
 }
 
-HUD_Status::HUD_Status(INI_Reader& /*Reader*/)
-    : bPendingWeaponGroupInit(1)
-    , ActiveWeaponGroup(0)
-    , bThrustersOn(0)
-    , bHasThruster(0)
-    , bCruiseActive(0)
-    , RefreshTimer(1.0f)
-    , bShowWeaponList(1)
-    , bLastShowWeaponList(1)
-    , bUsingTradeLane(0)
-    , bTurretView(0)
-    , bRearView(0)
-    , WeaponTopRow(0)
-    , bPendingExpandedSync(1)
-    , bDockingOrTradeLaneCaption(0)
+CHUD_Status::CHUD_Status(INIReader& /*Reader*/)
+    : m_PendingWeaponGroupInit(1)
+    , m_ActiveWeaponGroup(0)
+    , m_ThrustersOn(0)
+    , m_HasThruster(0)
+    , m_CruiseActive(0)
+    , m_RefreshTimer(1.0f)
+    , m_ShowWeaponList(1)
+    , m_LastShowWeaponList(1)
+    , m_UsingTradeLane(0)
+    , m_TurretView(0)
+    , m_RearView(0)
+    , m_WeaponTopRow(0)
+    , m_PendingExpandedSync(1)
+    , m_DockingOrTradeLaneCaption(0)
 {
-    // FUN_004da170. HomePosition, bShowWeaponList / bLastShowWeaponList and the HUDItem name are
+    // FUN_004da170. m_HomePosition, m_ShowWeaponList / m_LastShowWeaponList and the HUDItem name are
     // written before the Create call; the rest after it (Create reads none of them).
-    G_HudStatus = this;
+    g_HUDStatus = this;
 
-    HomePosition.x = 0.295f;   // +0x4d4
-    HomePosition.y = -0.367f;
-    HomePosition.z = 0.0f;
+    m_HomePosition.x = 0.295f;   // +0x4d4
+    m_HomePosition.y = -0.367f;
+    m_HomePosition.z = 0.0f;
 
-    HUDItem::Name = "Test_Status";
-    HUD_Status::Create(nullptr, nullptr);   // direct (non-virtual) call
-    Win3D::SetName("HUD_Status");
-    ClassName = "HUD_Status";
+    CHUDItem::m_Name = "Test_Status";
+    CHUD_Status::Create(nullptr, nullptr);   // direct (non-virtual) call
+    CWin3D::SetName("HUD_Status");
+    m_ClassName = "HUD_Status";
 
-    HitCenter.x = 0.418f;      // +0x4b4
-    HitCenter.y = -0.29f;
-    HitCenter.z = -1.0f;
-    HitHalfWidth = 0.11f;      // +0x4c0
-    HitHalfHeight = 0.11f;     // +0x4c4
+    m_HitCenter.x = 0.418f;      // +0x4b4
+    m_HitCenter.y = -0.29f;
+    m_HitCenter.z = -1.0f;
+    m_HitHalfWidth = 0.11f;      // +0x4c0
+    m_HitHalfHeight = 0.11f;     // +0x4c4
 
-    for (unsigned Index = 0; Index < 0x3b; ++Index)
+    for (unsigned index = 0; index < 0x3b; ++index)
     {
-        RegisterEvent(kStatusCommandIds[Index]);
+        RegisterEvent(g_StatusCommandIDs[index]);
     }
 }
 
-HUD_Status::~HUD_Status()
+CHUD_Status::~CHUD_Status()
 {
     // FUN_004da740: then the member and base destructors, in retail's order.
-    G_HudStatus = nullptr;
+    g_HUDStatus = nullptr;
 }
 
-void HUD_Status::HideExpandedControls(bool bHide)
+void CHUD_Status::HideExpandedControls(bool hideFlag)
 {
     // LAB_004db120.
-    uintptr_t const Hide = (uintptr_t)(bHide ? 1u : 0u);
-    if (bShowWeaponList != 0)
+    uintptr_t const hide = (uintptr_t)(hideFlag ? 1u : 0u);
+    if (m_ShowWeaponList != 0)
     {
-        for (int Index = 0; Index < 10; ++Index)
+        for (int index = 0; index < 10; ++index)
         {
-            WeaponText[Index]->SetProperty(kWinPropHide, Hide, 0);
-            WeaponNumberText[Index]->SetProperty(kWinPropHide, Hide, 0);
-            AmmoText[Index]->SetProperty(kWinPropHide, Hide, 0);
+            m_WeaponText[index]->SetProperty(WIN_PROP_HIDE, hide, 0);
+            m_WeaponNumberText[index]->SetProperty(WIN_PROP_HIDE, hide, 0);
+            m_AmmoText[index]->SetProperty(WIN_PROP_HIDE, hide, 0);
         }
-        WeaponListScroll->SetProperty(kWinPropHide, Hide, 0);
+        m_WeaponListScroll->SetProperty(WIN_PROP_HIDE, hide, 0);
     }
-    ViewPanel->SetProperty(kWinPropHide, Hide, 0);
-    CloseButton->SetProperty(kWinPropHide, Hide, 0);
+    m_ViewPanel->SetProperty(WIN_PROP_HIDE, hide, 0);
+    m_CloseButton->SetProperty(WIN_PROP_HIDE, hide, 0);
 }
 
-bool HUD_Status::Create(Win3D* NewParent, void* Data)
+bool CHUD_Status::Create(CWin3D* newParent, void* data)
 {
     // FUN_004da930 (this = the WinControl face). No result is tested for null.
-    Vector const Zero = {0.0f, 0.0f, 0.0f};
+    Vector const zero = {0.0f, 0.0f, 0.0f};
 
-    Vector const BackgroundPos = {0.3387f, -0.243f, -0.91f};
-    ViewPanel = CreateStaticControl("StatusBackground", "Interface\\hud\\HUD_shipinfo.cmp",
-                                    &BackgroundPos, nullptr, &Zero, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0,
-                                    &Zero);
+    Vector const backgroundPos = {0.3387f, -0.243f, -0.91f};
+    m_ViewPanel = CreateStaticControl("StatusBackground", "Interface\\hud\\HUD_shipinfo.cmp",
+                                    &backgroundPos, nullptr, &zero, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0,
+                                    &zero);
 
-    Vector const MinimizedPos = {0.4101f, -0.37f, -1.0f};
-    MinimizedFrame = CreateStaticControl("StatusMinimizedFrame",
-                                         "Interface\\hud\\HUD_shipinfo_min.cmp", &MinimizedPos,
-                                         nullptr, &Zero, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, &Zero);
+    Vector const minimizedPos = {0.4101f, -0.37f, -1.0f};
+    m_MinimizedFrame = CreateStaticControl("StatusMinimizedFrame",
+                                         "Interface\\hud\\HUD_shipinfo_min.cmp", &minimizedPos,
+                                         nullptr, &zero, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, &zero);
 
-    HalfExtents = {0.105f, 0.02f, 0.0f};
-    HitOffset = {0.4f, -0.371f, 0.0f};
+    m_HalfExtents = {0.105f, 0.02f, 0.0f};
+    m_HitOffset = {0.4f, -0.371f, 0.0f};
 
-    // The open button sits at HomePosition.
-    Vector const OpenHalf = {0.02f, 0.02f, 0.0f};
-    ToggleButton = CreateButtonControl("HudStatusOpen", "interface\\hud\\hud_ShipInfo_button.3db",
-                                       nullptr, "ui_window_open", nullptr, &HomePosition,
-                                       nullptr, &OpenHalf, 0, 1, 0, 0, IDS_TIP_HUD_PLAYER_STATUS, 0, 0);
-    ToggleButton->SetProperty(kButtonPropSpin, 1, 0);
+    // The open button sits at m_HomePosition.
+    Vector const openHalf = {0.02f, 0.02f, 0.0f};
+    m_ToggleButton = CreateButtonControl("HudStatusOpen", "interface\\hud\\hud_ShipInfo_button.3db",
+                                       nullptr, "ui_window_open", nullptr, &m_HomePosition,
+                                       nullptr, &openHalf, 0, 1, 0, 0, IDS_TIP_HUD_PLAYER_STATUS, 0, 0);
+    m_ToggleButton->SetProperty(BUTTON_PROP_SPIN, 1, 0);
 
     // Ten rows. Step = float(Index * 0.018f) (DAT_005d3ee8). The number column is -0.199f
     // (DAT_005d8768) - Step; the name and ammo columns are -0.199 (the double DAT_005d8750)
     // - Step, rounded once to float and reused. The double subtraction rounds to the same float
     // as the x87 extended one for all ten rows.
     // 0.016999999f is 0x3c8b4395 (the name columns); the ammo column's 0.017f is 0x3c8b4396.
-    char ControlName[64];
-    for (int Index = 0; Index < 10; ++Index)
+    char controlName[64];
+    for (int index = 0; index < 10; ++index)
     {
-        sprintf(ControlName, "WeaponNumberText%d", Index);
-        float const Step = (float)Index * 0.018f;
-        Vector const NumberPos = {0.27f, -0.199f - Step, 0.0f};
-        WeaponNumberText[Index] = CreateTextControl(ControlName, "HudSmall", &NumberPos, nullptr,
+        sprintf(controlName, "WeaponNumberText%d", index);
+        float const step = (float)index * 0.018f;
+        Vector const numberPos = {0.27f, -0.199f - step, 0.0f};
+        m_WeaponNumberText[index] = CreateTextControl(controlName, "HudSmall", &numberPos, nullptr,
                                                     0.02f, 0.016999999f, 1.0f,
-                                                    (unsigned)(0x515 + Index), 1, 0, 1);
-        WeaponNumberText[Index]->SetProperty(kTextPropClickable, 1, 0);
+                                                    (unsigned)(0x515 + index), 1, 0, 1);
+        m_WeaponNumberText[index]->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
 
-        sprintf(ControlName, "WeaponText%d", Index);
-        float const RowY = (float)(-0.199 - (double)Step);
-        Vector const TextPos = {0.288f, RowY, 0.0f};
-        WeaponText[Index] = CreateTextControl(ControlName, "HudSmall", &TextPos, nullptr, 0.165f,
+        sprintf(controlName, "WeaponText%d", index);
+        float const rowY = (float)(-0.199 - (double)step);
+        Vector const textPos = {0.288f, rowY, 0.0f};
+        m_WeaponText[index] = CreateTextControl(controlName, "HudSmall", &textPos, nullptr, 0.165f,
                                               0.016999999f, 1.0f, 0, 0, 0, 1);
-        WeaponText[Index]->SetProperty(kTextPropClickable, 1, 0);
+        m_WeaponText[index]->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
 
-        sprintf(ControlName, "AmmoText%d", Index);
-        Vector const AmmoPos = {0.458f, RowY, 0.0f};
-        AmmoText[Index] = CreateTextControl(ControlName, "HudSmall", &AmmoPos, nullptr, 0.04f, 0.017f,
+        sprintf(controlName, "AmmoText%d", index);
+        Vector const ammoPos = {0.458f, rowY, 0.0f};
+        m_AmmoText[index] = CreateTextControl(controlName, "HudSmall", &ammoPos, nullptr, 0.04f, 0.017f,
                                             1.0f, IDS_ZERO, 0, 0, 1);
-        AmmoText[Index]->SetProperty(kTextPropClickable, 1, 0);
+        m_AmmoText[index]->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
 
-        WeaponNumberText[Index]->Hide();
-        WeaponText[Index]->Hide();
-        AmmoText[Index]->Hide();
+        m_WeaponNumberText[index]->Hide();
+        m_WeaponText[index]->Hide();
+        m_AmmoText[index]->Hide();
     }
 
-    Vector const SmallHalf = {0.014f, 0.014f, 0.0f};
+    Vector const smallHalf = {0.014f, 0.014f, 0.0f};
 
-    Vector const ClosePos = {0.383f, -0.307f, -0.5f};
-    CloseButton = CreateButtonControl("StatusCloseButton", "interface\\NeuroNet\\Inventory\\x.3db",
-                                      nullptr, "ui_select_item", nullptr, &ClosePos, nullptr,
-                                      &SmallHalf, 0, 1, 0, 0, IDS_TIP_CLOSE, 0, 0);
+    Vector const closePos = {0.383f, -0.307f, -0.5f};
+    m_CloseButton = CreateButtonControl("StatusCloseButton", "interface\\NeuroNet\\Inventory\\x.3db",
+                                      nullptr, "ui_select_item", nullptr, &closePos, nullptr,
+                                      &smallHalf, 0, 1, 0, 0, IDS_TIP_CLOSE, 0, 0);
 
-    Vector const RepairPos = {0.341f, -0.371f, 0.0f};
-    RepairButton = CreateButtonControl("HudRepairButton", "interface\\hud\\HUD_repairactivate.3db",
-                                       nullptr, "ui_item_select", nullptr, &RepairPos, nullptr,
-                                       &SmallHalf, 0, 1, 0, 0, IDS_TIP_START_NANOBOTS, 0, USER_REPAIR_HEALTH);
-    Vector const RepairCountPos = {0.347f, -0.359f, 0.0f};
-    RepairCountText = CreateTextControl("RepairCountText", "HudSmall", &RepairCountPos, nullptr,
+    Vector const repairPos = {0.341f, -0.371f, 0.0f};
+    m_RepairButton = CreateButtonControl("HudRepairButton", "interface\\hud\\HUD_repairactivate.3db",
+                                       nullptr, "ui_item_select", nullptr, &repairPos, nullptr,
+                                       &smallHalf, 0, 1, 0, 0, IDS_TIP_START_NANOBOTS, 0, USER_REPAIR_HEALTH);
+    Vector const repairCountPos = {0.347f, -0.359f, 0.0f};
+    m_RepairCountText = CreateTextControl("RepairCountText", "HudSmall", &repairCountPos, nullptr,
                                         0.034f, 0.03f, 0.8f, 0, 1, IDS_TIP_NANOBOTS_AVAILABLE, 1);
-    RepairCountText->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(kStatusCountPlaceholder),
+    m_RepairCountText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_StatusCountPlaceholder),
                                  0x10);
 
-    Vector const BatteryPos = {0.397f, -0.371f, 0.0f};
-    UseBatteryButton = CreateButtonControl("UseBatteryButton",
+    Vector const batteryPos = {0.397f, -0.371f, 0.0f};
+    m_UseBatteryButton = CreateButtonControl("UseBatteryButton",
                                            "interface\\hud\\HUD_shieldgaugeicon.3db", nullptr,
-                                           "ui_item_select", nullptr, &BatteryPos, nullptr,
-                                           &SmallHalf, 0, 1, 0, 0, IDS_TIP_USE_SHIELD_BATTERY, 0, USER_REPAIR_SHIELD);
-    Vector const BatteryCountPos = {0.404f, -0.359f, 0.0f};
-    BatteryCountText = CreateTextControl("BatteryCountText", "HudSmall", &BatteryCountPos, nullptr,
+                                           "ui_item_select", nullptr, &batteryPos, nullptr,
+                                           &smallHalf, 0, 1, 0, 0, IDS_TIP_USE_SHIELD_BATTERY, 0, USER_REPAIR_SHIELD);
+    Vector const batteryCountPos = {0.404f, -0.359f, 0.0f};
+    m_BatteryCountText = CreateTextControl("BatteryCountText", "HudSmall", &batteryCountPos, nullptr,
                                          0.034f, 0.03f, 0.8f, 0, 1, IDS_TIP_SHIELD_BATTERIES_AVAILABLE, 1);
-    BatteryCountText->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(kStatusCountPlaceholder),
+    m_BatteryCountText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_StatusCountPlaceholder),
                                   0x10);
 
     // The scroll bar, then HUDItem slot 13 (virtual) with 1.
-    Vector const ScrollPos = {0.49f, -0.234f, -1.0f};
-    WeaponListScroll = CreateUIScroll("WeaponListScroll", &ScrollPos, 0.016f, 0.118f, 0, 5, 10, 0);
+    Vector const scrollPos = {0.49f, -0.234f, -1.0f};
+    m_WeaponListScroll = CreateUIScroll("WeaponListScroll", &scrollPos, 0.016f, 0.118f, 0, 5, 10, 0);
     HideExpandedControls(true);
 
     // The special-mode captions, both hidden.
-    Vector const SpecialPos = {-0.513f, -0.29f, 0.0f};
-    SpecialModeText = CreateTextControl("SpecialModeText", "PageHeader", &SpecialPos, nullptr,
+    Vector const specialPos = {-0.513f, -0.29f, 0.0f};
+    m_SpecialModeText = CreateTextControl("SpecialModeText", "PageHeader", &specialPos, nullptr,
                                         1.022f, 0.03f, 1.5f, 0, 1, 0, 1);
-    Vector const CancelPos = {-0.513f, -0.321f, 0.0f};
-    SpecialModeTextCancel = CreateTextControl("SpecialModeTextCancel", "Normal", &CancelPos,
+    Vector const cancelPos = {-0.513f, -0.321f, 0.0f};
+    m_SpecialModeTextCancel = CreateTextControl("SpecialModeTextCancel", "Normal", &cancelPos,
                                               nullptr, 1.028f, 0.03f, 1.3f, 0, 1, 0, 1);
-    SpecialModeText->Flags &= ~(kWin3DActive | kWin3DVisible);
-    SpecialModeTextCancel->Flags &= ~(kWin3DActive | kWin3DVisible);
+    m_SpecialModeText->m_Flags &= ~(WIN3D_ACTIVE | WIN3D_VISIBLE);
+    m_SpecialModeTextCancel->m_Flags &= ~(WIN3D_ACTIVE | WIN3D_VISIBLE);
 
     RebuildWeaponList();
 
-    Vector const LootPos = {0.21f, -0.37f, 0.0f};
-    LootButton = CreateButtonControl("LootButton", "interface\\HUD\\HUD_loot_bw.3db", nullptr,
-                                     "ui_select_item", nullptr, &LootPos, nullptr, &SmallHalf, 0, 1,
+    Vector const lootPos = {0.21f, -0.37f, 0.0f};
+    m_LootButton = CreateButtonControl("LootButton", "interface\\HUD\\HUD_loot_bw.3db", nullptr,
+                                     "ui_select_item", nullptr, &lootPos, nullptr, &smallHalf, 0, 1,
                                      0, 0, IDS_TIP_COLLECT_LOOT, 0, USER_COLLECT_LOOT);
-    LootButton->Flags &= ~(kWin3DActive | kWin3DVisible);
+    m_LootButton->m_Flags &= ~(WIN3D_ACTIVE | WIN3D_VISIBLE);
 
     SetOffset(0.0f, 0.0f, -1.0f);
-    SetPosition(&Position);
-    return Win3D::Create(NewParent, Data);
+    SetPosition(&position);
+    return CWin3D::Create(newParent, data);
 }
 
-int HUD_Status::FindHardpointRow(char const* Hardpoint)
+int CHUD_Status::FindHardpointRow(char const* hardpoint)
 {
     // FUN_004dd730. The cache first, matched case-sensitively. strlen runs on every entry, so a
     // null name with a non-empty cache faults here, as in retail.
-    for (std::vector<FHudStatusHpRow>::const_iterator It = HpRowCache.begin();
-         It != HpRowCache.end(); ++It)
+    for (std::vector<HUDStatusHPRow>::const_iterator it = m_HPRowCache.begin();
+         it != m_HPRowCache.end(); ++it)
     {
-        if (It->Hardpoint.compare(0, It->Hardpoint.size(), Hardpoint, std::strlen(Hardpoint)) == 0)
+        if (it->hardpoint.compare(0, it->hardpoint.size(), hardpoint, std::strlen(hardpoint)) == 0)
         {
-            return It->Row;
+            return it->row;
         }
     }
 
     // No name, no selected ship archetype (FUN_004c3e10) or no Ship record -> 0, nothing
     // cached.
-    if (Hardpoint == nullptr)
+    if (hardpoint == nullptr)
     {
         return 0;
     }
-    unsigned const ShipId = GetPlayerShipArchetypeIdRetail();
-    if (ShipId == 0)
+    unsigned const shipID = GetPlayerShipArchetypeIDRetail();
+    if (shipID == 0)
     {
         return 0;
     }
-    Archetype::Ship const* const ShipArch = Archetype::GetShip(ShipId);
-    if (ShipArch == nullptr)
+    Archetype::CShipArchetype const* const shipArch = Archetype::GetShip(shipID);
+    if (shipArch == nullptr)
     {
         return 0;
     }
 
     // Every hp type whose hardpoint list names Hardpoint (DACOM stricmp), once per matching
     // name.
-    std::vector<int> Types;
-    int const GroupCount = (int)ShipArch->LegalHps.size();
-    for (int Group = 0; Group < GroupCount; ++Group)
+    std::vector<int> types;
+    int const groupCount = (int)shipArch->m_LegalHps.size();
+    for (int group = 0; group < groupCount; ++group)
     {
-        Archetype::LegalHpTypes const& Legal = ShipArch->LegalHps[Group];
-        int const NameCount = (int)Legal.Hardpoints.size();
-        for (int NameIndex = 0; NameIndex < NameCount; ++NameIndex)
+        Archetype::LegalHPTypes const& legal = shipArch->m_LegalHps[group];
+        int const nameCount = (int)legal.hardpoints.size();
+        for (int nameIndex = 0; nameIndex < nameCount; ++nameIndex)
         {
-            if (_stricmp(Hardpoint, Legal.Hardpoints[NameIndex].Value) == 0)
+            if (_stricmp(hardpoint, legal.hardpoints[nameIndex].m_Value) == 0)
             {
-                Types.push_back((int)Legal.Type);
+                types.push_back((int)legal.type);
             }
         }
     }
-    if (Types.empty())
+    if (types.empty())
     {
         return 0; // nothing cached either
     }
 
     // The row of the caption table (FUN_00584710 rows, FUN_00584720 type) holding the largest
     // matched type; signed compares, the first such row wins.
-    int BestRow = 0;
-    int BestType = 0;
-    int const RowCount = ShipViewHpTypeTableCount();
-    for (int Row = 0; Row < RowCount; ++Row)
+    int bestRow = 0;
+    int bestType = 0;
+    int const rowCount = ShipViewHPTypeTableCount();
+    for (int row = 0; row < rowCount; ++row)
     {
-        int const Type = ShipViewHpTypeTableType(Row);
-        for (int Index = 0; Index < (int)Types.size(); ++Index)
+        int const type = ShipViewHPTypeTableType(row);
+        for (int index = 0; index < (int)types.size(); ++index)
         {
-            if (Type == Types[Index] && Type > BestType)
+            if (type == types[index] && type > bestType)
             {
-                BestType = Type;
-                BestRow = Row;
+                bestType = type;
+                bestRow = row;
             }
         }
     }
 
     // Cache {Hardpoint, BestRow} at the end (FUN_004df080).
-    FHudStatusHpRow Entry;
-    Entry.Hardpoint.assign(Hardpoint, std::strlen(Hardpoint));
-    Entry.Row = BestRow;
-    HpRowCache.insert(HpRowCache.end(), 1, Entry);
-    return BestRow;
+    HUDStatusHPRow entry;
+    entry.hardpoint.assign(hardpoint, std::strlen(hardpoint));
+    entry.row = bestRow;
+    m_HPRowCache.insert(m_HPRowCache.end(), 1, entry);
+    return bestRow;
 }
 
-void HUD_Status::RebuildWeaponList()
+void CHUD_Status::RebuildWeaponList()
 {
     // FUN_004dd9e0.
-    Weapons.erase(Weapons.begin(), Weapons.end());
+    m_Weapons.erase(m_Weapons.begin(), m_Weapons.end());
 
     // The player ship's launchers (traverser mask 0xe0), gathered in a local vector. The walk
     // stops at the first item CELauncher::cast rejects.
-    std::vector<FHudStatusWeapon> Found;
-    IObjRW* const Player = GetPlayerObjRW();
-    if (Player != nullptr)
+    std::vector<HUDStatusWeapon> found;
+    IObjRW* const player = GetPlayerObjRW();
+    if (player != nullptr)
     {
-        CObject* const Object = const_cast<CObject*>(Player->cobject());
-        if (Object != nullptr &&
-            IsObjectClass(Object, CObject::ClassEqObj))
+        CObject* const object = const_cast<CObject*>(player->Cobject());
+        if (object != nullptr &&
+            IsObjectClass(object, CObject::CLASS_EQ_OBJ))
         {
-            CEqObj* const Owner = static_cast<CEqObj*>(Object);
-            CEquipTraverser Walk(EquipTypeMineDropper | EquipTypeCmDropper | EquipTypeGun);
-            CELauncher* Launcher = CELauncher::cast(Owner->EquipManager.Traverse(Walk));
-            while (Launcher != nullptr)
+            CEqObj* const owner = static_cast<CEqObj*>(object);
+            EquipTraverser walk(EQUIP_TYPE_MINE_DROPPER | EQUIP_TYPE_CM_DROPPER | EQUIP_TYPE_GUN);
+            CELauncher* launcher = CELauncher::Cast(owner->m_EquipManager.Traverse(walk));
+            while (launcher != nullptr)
             {
-                Archetype::Equipment* const Arch = Launcher->Arch; // +0x0c, read first
-                EquipDesc Desc;
+                Archetype::CEquipmentArchetype* const arch = launcher->m_Arch; // +0x0c, read first
+                EquipDesc desc;
                 // The hardpoint when GetEquipDesc succeeds, else null.
-                char const* HardpointName = nullptr;
-                if (Launcher->GetEquipDesc(Desc))
+                char const* hardpointName = nullptr;
+                if (launcher->GetEquipDesc(desc))
                 {
-                    HardpointName = Desc.Hardpoint;
+                    hardpointName = desc.m_Hardpoint;
                 }
-                FHudStatusWeapon Row;
-                Row.SortKey = FindHardpointRow(HardpointName);
-                Row.SubId = Launcher->Id;
-                Row.bActive = Launcher->IsActive() ? 1 : 0;
-                Row.IdsName = Arch->IdsName;
-                Row.AmmoCount = Launcher->GetAmmoCount();
+                HUDStatusWeapon row;
+                row.sortKey = FindHardpointRow(hardpointName);
+                row.subID = launcher->m_ID;
+                row.active = launcher->IsActive() ? 1 : 0;
+                row.idsName = arch->m_IDsName;
+                row.ammoCount = launcher->GetAmmoCount();
                 // strlen on the name, no null test (as retail).
-                Row.Hardpoint.assign(HardpointName, std::strlen(HardpointName));
-                Found.insert(Found.end(), Row); // FUN_004de8b0
-                Launcher = CELauncher::cast(Owner->EquipManager.Traverse(Walk));
+                row.hardpoint.assign(hardpointName, std::strlen(hardpointName));
+                found.insert(found.end(), row); // FUN_004de8b0
+                launcher = CELauncher::Cast(owner->m_EquipManager.Traverse(walk));
             }
         }
     }
 
     // An index vector 0..Count-1.
-    int const Count = (int)Found.size();
-    std::vector<int> Order;
-    for (int Index = 0; Index < Count; ++Index)
+    int const count = (int)found.size();
+    std::vector<int> order;
+    for (int index = 0; index < count; ++index)
     {
-        Order.insert(Order.end(), Index);
+        order.insert(order.end(), index);
     }
 
-    // Bubble sort of the indices, swapping a pair when the first has the smaller SortKey or, on
+    // Bubble sort of the indices, swapping a pair when the first has the smaller sortKey or, on
     // equal keys, the smaller name (DACOM stricmp < 0) -- so the indices end up in descending
     // order.
-    int const Last = Count - 1;
-    bool bSorted = true;
+    int const last = count - 1;
+    bool sorted = true;
     do
     {
-        bSorted = true;
-        if (Last <= 0)
+        sorted = true;
+        if (last <= 0)
         {
             break;
         }
-        for (int Index = 0; Index < Last; ++Index)
+        for (int index = 0; index < last; ++index)
         {
-            FHudStatusWeapon const& First = Found[Order[Index]];
-            FHudStatusWeapon const& Second = Found[Order[Index + 1]];
-            bool bSwap = false;
-            if (First.SortKey < Second.SortKey)
+            HUDStatusWeapon const& first = found[order[index]];
+            HUDStatusWeapon const& second = found[order[index + 1]];
+            bool swapFlag = false;
+            if (first.sortKey < second.sortKey)
             {
-                bSwap = true;
+                swapFlag = true;
             }
-            else if (First.SortKey == Second.SortKey &&
-                     _stricmp(First.Hardpoint.c_str(), Second.Hardpoint.c_str()) < 0)
+            else if (first.sortKey == second.sortKey &&
+                     _stricmp(first.hardpoint.c_str(), second.hardpoint.c_str()) < 0)
             {
-                bSwap = true;
+                swapFlag = true;
             }
-            if (!bSwap)
+            if (!swapFlag)
                 continue;
 
-            int const Swap = Order[Index];
-            Order[Index] = Order[Index + 1];
-            Order[Index + 1] = Swap;
-            bSorted = false;
+            int const swap = order[index];
+            order[index] = order[index + 1];
+            order[index + 1] = swap;
+            sorted = false;
         }
-    } while (!bSorted);
+    } while (!sorted);
 
     // Copied into Weapons from the last index down, each inserted at the end, the name re-read
-    // through c_str().
-    for (int Index = Last; Index >= 0; --Index)
+    // through CStr().
+    for (int index = last; index >= 0; --index)
     {
-        FHudStatusWeapon const& Source = Found[Order[Index]];
-        FHudStatusWeapon Copy;
-        Copy.SubId = Source.SubId;
-        Copy.AmmoCount = Source.AmmoCount;
-        Copy.IdsName = Source.IdsName;
-        Copy.bActive = Source.bActive;
-        Copy.Hardpoint = Source.Hardpoint.c_str();
-        Copy.SortKey = Source.SortKey;
-        Weapons.insert(Weapons.end(), 1, Copy);
+        HUDStatusWeapon const& source = found[order[index]];
+        HUDStatusWeapon copy;
+        copy.subID = source.subID;
+        copy.ammoCount = source.ammoCount;
+        copy.idsName = source.idsName;
+        copy.active = source.active;
+        copy.hardpoint = source.hardpoint.c_str();
+        copy.sortKey = source.sortKey;
+        m_Weapons.insert(m_Weapons.end(), 1, copy);
     }
 }
 
-void HUD_Status::RefreshWeaponRows()
+void CHUD_Status::RefreshWeaponRows()
 {
     // FUN_004de0a0.
     RebuildWeaponList();
 
     // The top row is clamped (unsigned compare) to Count - 10, or to 0 while the list fits.
-    int const Count = (int)Weapons.size();
-    int MaxTop = 0;
-    if (Count > 10)
+    int const count = (int)m_Weapons.size();
+    int maxTop = 0;
+    if (count > 10)
     {
-        MaxTop = Count - 10;
+        maxTop = count - 10;
     }
-    if ((unsigned)WeaponTopRow > (unsigned)MaxTop)
+    if ((unsigned)m_WeaponTopRow > (unsigned)maxTop)
     {
-        WeaponTopRow = MaxTop;
+        m_WeaponTopRow = maxTop;
     }
 
     // The cursor ray -- the cursor pixel onto the near plane of the Win3D camera DAT_0067dbf8,
     // through a copy of its orientation DAT_0067dbfc, then normalised.
-    FSpaceCamera* const Cam = Win3DGetCamera();
-    int CursorX = 0;
-    int CursorY = 0;
-    GetClientSoftwareCursor(&CursorX, &CursorY, nullptr);
-    Vector Local;
-    Local.x = (float)(((double)CursorX - Cam->ScreenCenterX) /
-                                 Cam->XScale * Cam->ZNear);
-    Local.y = (float)(((double)CursorY - Cam->ScreenCenterY) /
-                                 Cam->YScale * Cam->ZNear);
-    Local.z = -Cam->ZNear;
-    Matrix Orientation;
-    Orientation = Cam->World;
-    if (G_HudStatusMath == nullptr)
+    CSpaceCamera* const cam = Win3DGetCamera();
+    int cursorX = 0;
+    int cursorY = 0;
+    GetClientSoftwareCursor(&cursorX, &cursorY, nullptr);
+    Vector local;
+    local.x = (float)(((double)cursorX - cam->m_ScreenCenterX) /
+                                 cam->m_XScale * cam->m_ZNear);
+    local.y = (float)(((double)cursorY - cam->m_ScreenCenterY) /
+                                 cam->m_YScale * cam->m_ZNear);
+    local.z = -cam->m_ZNear;
+    Matrix orientation;
+    orientation = cam->world;
+    if (g_HUDStatusMath == nullptr)
     {
-        G_HudStatusMath = Acquire3DMathEngine();
+        g_HUDStatusMath = Acquire3DMathEngine();
     }
-    Vector World;
-    G_HudStatusMath->TransformMatrix(World, Orientation, Local);
-    double const Inv = 1.0 / sqrt((double)World.x * World.x +
-                                  (double)World.y * World.y +
-                                  (double)World.z * World.z);
-    Vector Ray;
-    Ray.x = (float)(World.x * Inv);
-    Ray.y = (float)(World.y * Inv);
-    Ray.z = (float)(World.z * Inv);
+    Vector world;
+    g_HUDStatusMath->TransformMatrix(world, orientation, local);
+    double const inv = 1.0 / sqrt((double)world.x * world.x +
+                                  (double)world.y * world.y +
+                                  (double)world.z * world.z);
+    Vector ray;
+    ray.x = (float)(world.x * inv);
+    ray.y = (float)(world.y * inv);
+    ray.z = (float)(world.z * inv);
 
-    // Up to ten rows from WeaponTopRow (signed compares against Count). The active launcher's
+    // Up to ten rows from m_WeaponTopRow (signed compares against Count). The active launcher's
     // row is DAT_00679bac, the rest DAT_00679bb0; a hovered row is pulsed unless the mouse pick
     // is blocked.
-    int Row = WeaponTopRow;
-    if (Row >= Count)
+    int row = m_WeaponTopRow;
+    if (row >= count)
     {
         return;
     }
-    for (int Slot = 0;;)
+    for (int slot = 0;;)
     {
-        unsigned long Color = G_NnPaletteCyan;
-        if (Weapons[Row].bActive != 0)
+        unsigned long color = g_NNPaletteCyan;
+        if (m_Weapons[row].active != 0)
         {
-            Color = G_NnPaletteGreen;
+            color = g_NNPaletteGreen;
         }
-        if (WeaponNumberText[Slot]->HitTest(&Ray) || WeaponText[Slot]->HitTest(&Ray) ||
-            AmmoText[Slot]->HitTest(&Ray))
+        if (m_WeaponNumberText[slot]->HitTest(&ray) || m_WeaponText[slot]->HitTest(&ray) ||
+            m_AmmoText[slot]->HitTest(&ray))
         {
-            if (!HudIsMousePickBlocked())
+            if (!HUDIsMousePickBlocked())
             {
-                unsigned long Pulsed = 0;
-                NnUiPulseBlendFromArgb(&Pulsed, Color);
-                Color = Pulsed;
+                unsigned long pulsed = 0;
+                NNUIPulseBlendFromARGB(&pulsed, color);
+                color = pulsed;
             }
         }
-        WeaponNumberText[Slot]->SetProperty(kWinPropColour, reinterpret_cast<uintptr_t>(&Color), 1);
-        WeaponText[Slot]->SetProperty(kWinPropColour, reinterpret_cast<uintptr_t>(&Color), 1);
-        AmmoText[Slot]->SetProperty(kWinPropColour, reinterpret_cast<uintptr_t>(&Color), 1);
+        m_WeaponNumberText[slot]->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&color), 1);
+        m_WeaponText[slot]->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&color), 1);
+        m_AmmoText[slot]->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&color), 1);
 
-        ++Slot;
-        if (Slot >= 10)
+        ++slot;
+        if (slot >= 10)
         {
             break;
         }
-        ++Row;
-        if (Row >= Count)
+        ++row;
+        if (row >= count)
         {
             break;
         }
     }
 }
 
-void HUD_Status::Draw()
+void CHUD_Status::Draw()
 {
     // FUN_004db2c0 (this = the WinControl face).
     if (IsSpaceInitInProgress())
@@ -597,373 +597,373 @@ void HUD_Status::Draw()
 
     // While either animation runs, the loot button draws itself when it exists and its Flags
     // bit 1 is set -- the only null test here is retail's.
-    if ((ButtonMover::IsActive() || ButtonScaler::IsActive()) && LootButton != nullptr &&
-        (LootButton->Flags & kWin3DVisible) != 0)
+    if ((CButtonMover::IsActive() || CButtonScaler::IsActive()) && m_LootButton != nullptr &&
+        (m_LootButton->m_Flags & WIN3D_VISIBLE) != 0)
     {
-        LootButton->Draw();
+        m_LootButton->Draw();
     }
 
     // While the scaler runs only the background draws.
-    if (ButtonScaler::IsActive())
+    if (CButtonScaler::IsActive())
     {
-        ViewPanel->Draw();
+        m_ViewPanel->Draw();
         return;
     }
 
     // HUD_Target_Base's Draw is FUN_004e7890.
     RefreshWeaponRows();
-    HudTargetBase::Draw();
+    CHUDTargetBase::Draw();
 }
 
-void HUD_Status::SetTarget(IObjRW* NewTarget)
+void CHUD_Status::SetTarget(IObjRW* newTarget)
 {
     // LAB_004db0d0: HUDItem::SetTarget non-virtually, SetViewObject virtually, then the weapon
     // groups (DAT_00674c0c) get the view watcher's object.
-    HUDItem::SetTarget(NewTarget);
-    SetViewObject(NewTarget);
-    G_WeaponGroups.SetShip(WatchedObject(ViewObject));
+    CHUDItem::SetTarget(newTarget);
+    SetViewObject(newTarget);
+    g_WeaponGroups.SetShip(WatchedObject(m_ViewObject));
 }
 
-void HUD_Status::ToggleExpanded()
+void CHUD_Status::ToggleExpanded()
 {
     // LAB_004dccf0 (this = the HUDItem face). Nothing while either animation runs.
-    if (ButtonMover::IsActive())
+    if (CButtonMover::IsActive())
     {
         return;
     }
-    if (ButtonScaler::IsActive())
+    if (CButtonScaler::IsActive())
     {
         return;
     }
 
-    if (bExpanded == 0)
+    if (m_Expanded == 0)
     {
         // Opening, stage 1 -- the minimized controls slide down to -0.4 over 0.3 s
         // (DAT_005d8488); OnMoveFinished continues.
-        ButtonMover::Start(0.3f);
-        Vector const ToggleEnd = {0.371f, -0.27f, 0.0f};
-        ButtonMover::AddButton(ToggleButton, &HomePosition, &ToggleEnd);
-        Vector const FrameStart = {0.4101f, -0.37f, -1.0f};
-        Vector const FrameEnd = {0.4101f, -0.4f, -1.0f};
-        ButtonMover::AddButton(MinimizedFrame, &FrameStart, &FrameEnd);
-        Vector const RepairStart = {0.341f, -0.371f, 0.0f};
-        Vector const RepairEnd = {0.341f, -0.4f, 0.0f};
-        ButtonMover::AddButton(RepairButton, &RepairStart, &RepairEnd);
-        Vector const RepairCountStart = {0.347f, -0.359f, 0.0f};
-        Vector const RepairCountEnd = {0.347f, -0.4f, 0.0f};
-        ButtonMover::AddButton(RepairCountText, &RepairCountStart, &RepairCountEnd);
-        Vector const BatteryStart = {0.397f, -0.371f, 0.0f};
-        Vector const BatteryEnd = {0.397f, -0.4f, 0.0f};
-        ButtonMover::AddButton(UseBatteryButton, &BatteryStart, &BatteryEnd);
-        Vector const BatteryCountStart = {0.404f, -0.359f, 0.0f};
-        Vector const BatteryCountEnd = {0.404f, -0.4f, 0.0f};
-        ButtonMover::AddButton(BatteryCountText, &BatteryCountStart, &BatteryCountEnd);
-        RefreshTimer = 1.0f; // DAT_005d8484
+        CButtonMover::Start(0.3f);
+        Vector const toggleEnd = {0.371f, -0.27f, 0.0f};
+        CButtonMover::AddButton(m_ToggleButton, &m_HomePosition, &toggleEnd);
+        Vector const frameStart = {0.4101f, -0.37f, -1.0f};
+        Vector const frameEnd = {0.4101f, -0.4f, -1.0f};
+        CButtonMover::AddButton(m_MinimizedFrame, &frameStart, &frameEnd);
+        Vector const repairStart = {0.341f, -0.371f, 0.0f};
+        Vector const repairEnd = {0.341f, -0.4f, 0.0f};
+        CButtonMover::AddButton(m_RepairButton, &repairStart, &repairEnd);
+        Vector const repairCountStart = {0.347f, -0.359f, 0.0f};
+        Vector const repairCountEnd = {0.347f, -0.4f, 0.0f};
+        CButtonMover::AddButton(m_RepairCountText, &repairCountStart, &repairCountEnd);
+        Vector const batteryStart = {0.397f, -0.371f, 0.0f};
+        Vector const batteryEnd = {0.397f, -0.4f, 0.0f};
+        CButtonMover::AddButton(m_UseBatteryButton, &batteryStart, &batteryEnd);
+        Vector const batteryCountStart = {0.404f, -0.359f, 0.0f};
+        Vector const batteryCountEnd = {0.404f, -0.4f, 0.0f};
+        CButtonMover::AddButton(m_BatteryCountText, &batteryCountStart, &batteryCountEnd);
+        m_RefreshTimer = 1.0f; // DAT_005d8484
         return;
     }
 
     // Closing, stage 1 -- the background shrinks 1.0 -> 0.1 over 0.3 s (OnScaleFinished
     // continues), and the weapon rows and the scroll bar are hidden.
     HideExpandedControls(true);
-    ButtonScaler::Start(0.3f);
-    ButtonScaler::AddButton(ViewPanel, 1.0f, 0.1f);
-    for (int Index = 0; Index < 10; ++Index)
+    CButtonScaler::Start(0.3f);
+    CButtonScaler::AddButton(m_ViewPanel, 1.0f, 0.1f);
+    for (int index = 0; index < 10; ++index)
     {
-        WeaponNumberText[Index]->Hide();
-        WeaponText[Index]->Hide();
-        AmmoText[Index]->Hide();
+        m_WeaponNumberText[index]->Hide();
+        m_WeaponText[index]->Hide();
+        m_AmmoText[index]->Hide();
     }
-    WeaponListScroll->Hide();
+    m_WeaponListScroll->Hide();
 }
 
-void HUD_Status::OnMoveFinished()
+void CHUD_Status::OnMoveFinished()
 {
     // LAB_004dcf80 (this = the ButtonMover face at +0x364).
-    RefreshTimer = 1.0f;
+    m_RefreshTimer = 1.0f;
 
-    if (bExpanded == 0)
+    if (m_Expanded == 0)
     {
         // Opening, stage 2 -- the toggle button and the minimized frame are hidden, and the
         // background grows 0.1 -> 1.0 over 0.3 s.
         HideExpandedControls(true);
-        ToggleButton->Flags &= ~(kWin3DActive | kWin3DVisible);
-        MinimizedFrame->Flags &= ~(kWin3DActive | kWin3DVisible);
-        ButtonScaler::Start(0.3f);
-        ButtonScaler::AddButton(ViewPanel, 0.1f, 1.0f);
-        ButtonScaler::Update();
+        m_ToggleButton->m_Flags &= ~(WIN3D_ACTIVE | WIN3D_VISIBLE);
+        m_MinimizedFrame->m_Flags &= ~(WIN3D_ACTIVE | WIN3D_VISIBLE);
+        CButtonScaler::Start(0.3f);
+        CButtonScaler::AddButton(m_ViewPanel, 0.1f, 1.0f);
+        CButtonScaler::Update();
         return;
     }
 
     // Closing, done -- collapsed, session flag 2 cleared, and the minimized hit box back.
-    bExpanded = 0;
-    SetGameSessionFlags(kSessionStatusPanelExpanded, false);
-    HalfExtents = {0.105f, 0.02f, 0.0f};
-    HitOffset = {0.4f, -0.371f, 0.0f};
+    m_Expanded = 0;
+    SetGameSessionFlags(SESSION_STATUS_PANEL_EXPANDED, false);
+    m_HalfExtents = {0.105f, 0.02f, 0.0f};
+    m_HitOffset = {0.4f, -0.371f, 0.0f};
 }
 
-void HUD_Status::OnScaleFinished()
+void CHUD_Status::OnScaleFinished()
 {
     // LAB_004dd080 (this = the ButtonScaler face at +0x4e0).
-    if (bExpanded == 0)
+    if (m_Expanded == 0)
     {
         // Opening, done -- expanded, session flag 2 set, the repair / battery controls placed
-        // on the panel, the weapon rows and the scroll bar shown when bShowWeaponList is set,
+        // on the panel, the weapon rows and the scroll bar shown when m_ShowWeaponList is set,
         // the minimized frame hidden, and the expanded hit box.
-        bExpanded = 1;
-        SetGameSessionFlags(kSessionStatusPanelExpanded, true);
+        m_Expanded = 1;
+        SetGameSessionFlags(SESSION_STATUS_PANEL_EXPANDED, true);
         HideExpandedControls(false);
-        Vector const RepairPos = {0.3f, -0.171f, 0.0f};
-        RepairButton->SetProperty(kWinPropOffset, reinterpret_cast<uintptr_t>(&RepairPos), 0);
-        Vector const RepairCountPos = {0.306f, -0.16f, 0.0f};
-        RepairCountText->SetProperty(kWinPropOffset, reinterpret_cast<uintptr_t>(&RepairCountPos), 0);
-        Vector const BatteryPos = {0.357f, -0.171f, 0.0f};
-        UseBatteryButton->SetProperty(kWinPropOffset, reinterpret_cast<uintptr_t>(&BatteryPos), 0);
-        Vector const BatteryCountPos = {0.365f, -0.16f, 0.0f};
-        BatteryCountText->SetProperty(kWinPropOffset, reinterpret_cast<uintptr_t>(&BatteryCountPos), 0);
-        if (bShowWeaponList != 0)
+        Vector const repairPos = {0.3f, -0.171f, 0.0f};
+        m_RepairButton->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&repairPos), 0);
+        Vector const repairCountPos = {0.306f, -0.16f, 0.0f};
+        m_RepairCountText->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&repairCountPos), 0);
+        Vector const batteryPos = {0.357f, -0.171f, 0.0f};
+        m_UseBatteryButton->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&batteryPos), 0);
+        Vector const batteryCountPos = {0.365f, -0.16f, 0.0f};
+        m_BatteryCountText->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&batteryCountPos), 0);
+        if (m_ShowWeaponList != 0)
         {
-            for (int Index = 0; Index < 10; ++Index)
+            for (int index = 0; index < 10; ++index)
             {
-                WeaponNumberText[Index]->Show();
-                WeaponText[Index]->Show();
-                AmmoText[Index]->Show();
+                m_WeaponNumberText[index]->Show();
+                m_WeaponText[index]->Show();
+                m_AmmoText[index]->Show();
             }
-            WeaponListScroll->Show();
+            m_WeaponListScroll->Show();
         }
-        MinimizedFrame->Hide();
-        HalfExtents = {0.131f, 0.117f, 0.0f};
-        HitOffset = {0.376f, -0.267f, 0.0f};
+        m_MinimizedFrame->Hide();
+        m_HalfExtents = {0.131f, 0.117f, 0.0f};
+        m_HitOffset = {0.376f, -0.267f, 0.0f};
         return;
     }
 
     // Closing, stage 2 -- the minimized frame shown, the repair / battery controls put at -0.4
     // and, with the frame and the toggle button, slid back up over 0.3 s; OnMoveFinished
     // finishes.
-    MinimizedFrame->Show();
-    ButtonMover::Start(0.3f);
-    Vector const ToggleStart = {0.371f, -0.27f, 0.0f};
-    ButtonMover::AddButton(ToggleButton, &ToggleStart, &HomePosition);
-    Vector const RepairLow = {0.341f, -0.4f, 0.0f};
-    RepairButton->SetProperty(kWinPropOffset, reinterpret_cast<uintptr_t>(&RepairLow), 0);
-    Vector const RepairCountLow = {0.347f, -0.4f, 0.0f};
-    RepairCountText->SetProperty(kWinPropOffset, reinterpret_cast<uintptr_t>(&RepairCountLow), 0);
-    Vector const BatteryLow = {0.397f, -0.4f, 0.0f};
-    UseBatteryButton->SetProperty(kWinPropOffset, reinterpret_cast<uintptr_t>(&BatteryLow), 0);
-    Vector const BatteryCountLow = {0.404f, -0.4f, 0.0f};
-    BatteryCountText->SetProperty(kWinPropOffset, reinterpret_cast<uintptr_t>(&BatteryCountLow), 0);
-    Vector const RepairHome = {0.341f, -0.371f, 0.0f};
-    ButtonMover::AddButton(RepairButton, &RepairLow, &RepairHome);
-    Vector const RepairCountHome = {0.347f, -0.359f, 0.0f};
-    ButtonMover::AddButton(RepairCountText, &RepairCountLow, &RepairCountHome);
-    Vector const BatteryHome = {0.397f, -0.371f, 0.0f};
-    ButtonMover::AddButton(UseBatteryButton, &BatteryLow, &BatteryHome);
-    Vector const BatteryCountHome = {0.404f, -0.359f, 0.0f};
-    ButtonMover::AddButton(BatteryCountText, &BatteryCountLow, &BatteryCountHome);
-    Vector const FrameLow = {0.4101f, -0.4f, -1.0f};
-    Vector const FrameHome = {0.4101f, -0.37f, -1.0f};
-    ButtonMover::AddButton(MinimizedFrame, &FrameLow, &FrameHome);
-    RefreshTimer = 1.0f;
+    m_MinimizedFrame->Show();
+    CButtonMover::Start(0.3f);
+    Vector const toggleStart = {0.371f, -0.27f, 0.0f};
+    CButtonMover::AddButton(m_ToggleButton, &toggleStart, &m_HomePosition);
+    Vector const repairLow = {0.341f, -0.4f, 0.0f};
+    m_RepairButton->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&repairLow), 0);
+    Vector const repairCountLow = {0.347f, -0.4f, 0.0f};
+    m_RepairCountText->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&repairCountLow), 0);
+    Vector const batteryLow = {0.397f, -0.4f, 0.0f};
+    m_UseBatteryButton->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&batteryLow), 0);
+    Vector const batteryCountLow = {0.404f, -0.4f, 0.0f};
+    m_BatteryCountText->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&batteryCountLow), 0);
+    Vector const repairHome = {0.341f, -0.371f, 0.0f};
+    CButtonMover::AddButton(m_RepairButton, &repairLow, &repairHome);
+    Vector const repairCountHome = {0.347f, -0.359f, 0.0f};
+    CButtonMover::AddButton(m_RepairCountText, &repairCountLow, &repairCountHome);
+    Vector const batteryHome = {0.397f, -0.371f, 0.0f};
+    CButtonMover::AddButton(m_UseBatteryButton, &batteryLow, &batteryHome);
+    Vector const batteryCountHome = {0.404f, -0.359f, 0.0f};
+    CButtonMover::AddButton(m_BatteryCountText, &batteryCountLow, &batteryCountHome);
+    Vector const frameLow = {0.4101f, -0.4f, -1.0f};
+    Vector const frameHome = {0.4101f, -0.37f, -1.0f};
+    CButtonMover::AddButton(m_MinimizedFrame, &frameLow, &frameHome);
+    m_RefreshTimer = 1.0f;
 }
 
-void HUD_Status::ToggleLauncher(unsigned short SubId)
+void CHUD_Status::ToggleLauncher(unsigned short subID)
 {
     // FUN_004db930 (this = the HUDItem face). Only a launcher of the target.
-    CEquip* const Equip = FindTargetEquip(SubId); // FUN_004e7e20
-    if (Equip == nullptr)
+    CEquip* const equip = FindTargetEquip(subID); // FUN_004e7e20
+    if (equip == nullptr)
     {
         return;
     }
-    if (CELauncher::cast(Equip) == nullptr)
+    if (CELauncher::Cast(equip) == nullptr)
     {
         return;
     }
 
     // UI sound slot 0x17, then the toggle record (id 0x19) through FUN_0054bcb0.
-    PlayOrRewindUiSoundSlot(kUiSoundHudWeaponSelect);
-    FSpaceCommand Command;
-    memset(&Command, 0, sizeof(Command));
-    Command.Byte26 = 1;
-    Command.Id = USER_ACTIVATE_ITEM;
-    Command.SubObjectId = 2;
-    Command.ObjectId = SubId;
-    SpaceSendCommand(&Command);
+    PlayOrRewindUISoundSlot(UI_SOUND_HUD_WEAPON_SELECT);
+    SpaceCommand command;
+    memset(&command, 0, sizeof(command));
+    command.byte26 = 1;
+    command.id = USER_ACTIVATE_ITEM;
+    command.subObjectID = 2;
+    command.objectID = subID;
+    SpaceSendCommand(&command);
 
     // The ship of the HUDItem target, used without a null test.
-    CShip* const Ship = HudShipOfObjRw(WatchedObject(Target));
+    CShip* const ship = HUDShipOfObjRw(WatchedObject(m_Target));
 
     // The ship's target object when it is a CSimple.
-    CSimple* TargetObject = nullptr;
-    if (Ship->get_target() != nullptr)
+    CSimple* targetObject = nullptr;
+    if (ship->GetTarget() != nullptr)
     {
-        CObject const* const Object = Ship->get_target()->cobject();
-        if (Object != nullptr && IsObjectClass(Object, CObject::ClassSimple))
+        CObject const* const object = ship->GetTarget()->Cobject();
+        if (object != nullptr && IsObjectClass(object, CObject::CLASS_SIMPLE))
         {
-            TargetObject = static_cast<CSimple*>(const_cast<CObject*>(Object));
+            targetObject = static_cast<CSimple*>(const_cast<CObject*>(object));
         }
     }
 
     // An active gun is aimed there.
-    CEGun* const Gun = CEGun::cast(Equip);
-    if (Equip->IsActive() && Gun != nullptr)
+    CEGun* const gun = CEGun::Cast(equip);
+    if (equip->IsActive() && gun != nullptr)
     {
-        Gun->SetTarget(TargetObject, Ship->get_sub_target());
+        gun->SetTarget(targetObject, ship->GetSubTarget());
     }
 
-    G_WeaponGroups.StoreActive(G_WeaponGroups.GetCurrent());
+    g_WeaponGroups.StoreActive(g_WeaponGroups.GetCurrent());
 }
 
-bool HUD_Status::MouseEvent(FWin3DMouseEvent const* Event)
+bool CHUD_Status::MouseEvent(Win3DMouseEvent const* event)
 {
     // LAB_004db8f0 (this = the WinControl face). Always consumed.
-    if (Event->Button != kWin3DMouseLeft)
+    if (event->button != WIN3D_MOUSE_LEFT)
         return true;
 
-    NnToolTipHideGlobal();
-    unsigned short const SubId = SubTargetId;
-    if (SubId != SUBOBJ_ID_NONE && Event->Action == kWin3DMousePress)
+    NNToolTipHideGlobal();
+    unsigned short const subID = m_SubTargetID;
+    if (subID != SUBOBJ_ID_NONE && event->action == WIN3D_MOUSE_PRESS)
     {
-        ToggleLauncher(SubId);
+        ToggleLauncher(subID);
     }
     return true;
 }
 
-intptr_t HUD_Status::SetProperty(int Msg, uintptr_t A, uintptr_t B)
+intptr_t CHUD_Status::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
     // FUN_004db1c0 (this = the WinControl face).
-    if (Msg == kWinNotifyClick)
+    if (msg == WIN_NOTIFY_CLICK)
     {
         // The close button (not forwarded to the base).
-        if (A == reinterpret_cast<uintptr_t>(CloseButton))
+        if (a == reinterpret_cast<uintptr_t>(m_CloseButton))
         {
             ToggleExpanded();
             return 1;
         }
 
         // A weapon row's text (name, number, ammo -- in that order) toggles the launcher at
-        // WeaponTopRow + row and restarts RefreshTimer. Retail (0x004db26c) tests only the row
+        // m_WeaponTopRow + row and restarts RefreshTimer. Retail (0x004db26c) tests only the row
         // against the count, so a top row the scroll bar set since the last clamp can index past
         // the end; the port tests the index it reads.
-        int Row = 0;
-        for (; Row < 10; ++Row)
+        int row = 0;
+        for (; row < 10; ++row)
         {
-            if (A == reinterpret_cast<uintptr_t>(WeaponText[Row]) ||
-                A == reinterpret_cast<uintptr_t>(WeaponNumberText[Row]) ||
-                A == reinterpret_cast<uintptr_t>(AmmoText[Row]))
+            if (a == reinterpret_cast<uintptr_t>(m_WeaponText[row]) ||
+                a == reinterpret_cast<uintptr_t>(m_WeaponNumberText[row]) ||
+                a == reinterpret_cast<uintptr_t>(m_AmmoText[row]))
             {
                 break;
             }
         }
-        if (Row < 10 && (unsigned)(WeaponTopRow + Row) < Weapons.size())
+        if (row < 10 && (unsigned)(m_WeaponTopRow + row) < m_Weapons.size())
         {
-            ToggleLauncher(Weapons[WeaponTopRow + Row].SubId);
-            RefreshTimer = 1.0f;
+            ToggleLauncher(m_Weapons[m_WeaponTopRow + row].subID);
+            m_RefreshTimer = 1.0f;
         }
     }
-    else if (Msg == kWinNotifyScrollValue)
+    else if (msg == WIN_NOTIFY_SCROLL_VALUE)
     {
-        if (!HudIsMousePickBlocked() && A == reinterpret_cast<uintptr_t>(WeaponListScroll))
+        if (!HUDIsMousePickBlocked() && a == reinterpret_cast<uintptr_t>(m_WeaponListScroll))
         {
-            WeaponTopRow = (int)B;
-            RefreshTimer = 1.0f;
+            m_WeaponTopRow = (int)b;
+            m_RefreshTimer = 1.0f;
         }
     }
 
-    return HudTargetBase::SetProperty(Msg, A, B); // FUN_004e7950
+    return CHUDTargetBase::SetProperty(msg, a, b); // FUN_004e7950
 }
 
 namespace
 {
     // DAT_00674aa5 / DAT_00674aa6 (.bss, 0 at load) -- the last IsMouseFlightUnlocked /
     // IsMouseFlightHoldThresholdReached Update saw. Only Update reads or writes them.
-    unsigned char G_StatusLastMouseFlightUnlocked = 0;
-    unsigned char G_StatusLastMouseFlightHoldReached = 0;
+    unsigned char g_StatusLastMouseFlightUnlocked = 0;
+    unsigned char g_StatusLastMouseFlightHoldReached = 0;
 
     // Retail's shared scratch buffers (nn_text_scratch.h): the special-mode caption's format
     // is DAT_0066dc60, its line and the weapon rows' name scratch DAT_0066fc60. Each capacity
     // passed is DAT_006119f8.
-    wchar_t* const G_StatusScratchFormat = G_NnTextScratchA; // DAT_0066dc60
-    wchar_t* const G_StatusScratchLine = G_NnTextScratchB;   // DAT_0066fc60
+    wchar_t* const g_StatusScratchFormat = g_NNTextScratchA; // DAT_0066dc60
+    wchar_t* const g_StatusScratchLine = g_NNTextScratchB;   // DAT_0066fc60
 }
 
-void HUD_Status::Update()
+void CHUD_Status::Update()
 {
     // LAB_004db340 (this = the WinControl face).
 
     // Once the view object is live, sync the panel with session flag 2.
-    if (bPendingExpandedSync != 0 && WatchedObject(ViewObject) != nullptr)
+    if (m_PendingExpandedSync != 0 && WatchedObject(m_ViewObject) != nullptr)
     {
-        bPendingExpandedSync = 0;
-        unsigned char const bFlag = TestGameSessionFlags(kSessionStatusPanelExpanded) ? 1 : 0;
-        if (bFlag != bExpanded)
+        m_PendingExpandedSync = 0;
+        unsigned char const flag = TestGameSessionFlags(SESSION_STATUS_PANEL_EXPANDED) ? 1 : 0;
+        if (flag != m_Expanded)
         {
             ToggleExpanded();
         }
     }
 
     // The captions follow the mouse-flight state.
-    if ((IsMouseFlightUnlocked() ? 1 : 0) != G_StatusLastMouseFlightUnlocked) // FUN_004c7270
+    if ((IsMouseFlightUnlocked() ? 1 : 0) != g_StatusLastMouseFlightUnlocked) // FUN_004c7270
     {
         UpdateSpecialModeCaptions();
-        G_StatusLastMouseFlightUnlocked = IsMouseFlightUnlocked() ? 1 : 0;
+        g_StatusLastMouseFlightUnlocked = IsMouseFlightUnlocked() ? 1 : 0;
     }
-    if ((IsMouseFlightHoldThresholdReached() ? 1 : 0) != G_StatusLastMouseFlightHoldReached) // FUN_004c7c60
+    if ((IsMouseFlightHoldThresholdReached() ? 1 : 0) != g_StatusLastMouseFlightHoldReached) // FUN_004c7c60
     {
         UpdateSpecialModeCaptions();
-        G_StatusLastMouseFlightHoldReached = IsMouseFlightHoldThresholdReached() ? 1 : 0;
+        g_StatusLastMouseFlightHoldReached = IsMouseFlightHoldThresholdReached() ? 1 : 0;
     }
 
     // The player ship and its behaviour manager.
-    CShip* const Ship = HudShipOfObjRw(GetPlayerObjRW());
-    if (Ship != nullptr)
+    CShip* const ship = HUDShipOfObjRw(GetPlayerObjRW());
+    if (ship != nullptr)
     {
-        IBehaviorManager* const Behavior = Ship->get_behavior_interface();
-        if (Behavior != nullptr)
+        IBehaviorManager* const behavior = ship->GetBehaviorInterface();
+        if (behavior != nullptr)
         {
-            if (Behavior->bAllowUserSteering == 0 && !Ship->is_using_tradelane() &&
-                Behavior->DockingPortStatus != 0)
+            if (behavior->m_AllowUserSteering == 0 && !ship->IsUsingTradelane() &&
+                behavior->m_DockingPortStatus != 0)
             {
-                // Ids 0x63b shown, the cancel caption hidden; with a target whose TypeBits has
+                // Ids 0x63b shown, the cancel caption hidden; with a target whose m_TypeBits has
                 // bit 7, the cancel caption gets the target's caption.
-                SpecialModeText->SetProperty(kTextPropSetIds, 0x63b, 0);
-                SpecialModeText->Flags |= kWin3DActive | kWin3DVisible;
-                SpecialModeTextCancel->Flags &= ~(kWin3DActive | kWin3DVisible);
-                bDockingOrTradeLaneCaption = 1;
-                IObjRW* const ShipTarget = Ship->get_target();
-                if (ShipTarget != nullptr)
+                m_SpecialModeText->SetProperty(TEXT_PROP_SET_IDS, 0x63b, 0);
+                m_SpecialModeText->m_Flags |= WIN3D_ACTIVE | WIN3D_VISIBLE;
+                m_SpecialModeTextCancel->m_Flags &= ~(WIN3D_ACTIVE | WIN3D_VISIBLE);
+                m_DockingOrTradeLaneCaption = 1;
+                IObjRW* const shipTarget = ship->GetTarget();
+                if (shipTarget != nullptr)
                 {
-                    CObject* Object = const_cast<CObject*>(ShipTarget->cobject());
-                    if (Object != nullptr &&
-                        !IsObjectClass(Object, CObject::ClassSimple))
+                    CObject* object = const_cast<CObject*>(shipTarget->Cobject());
+                    if (object != nullptr &&
+                        !IsObjectClass(object, CObject::CLASS_SIMPLE))
                     {
-                        Object = nullptr;
+                        object = nullptr;
                     }
-                    // TypeBits is read with no null test (retail faults on a target without a
+                    // m_TypeBits is read with no null test (retail faults on a target without a
                     // CSimple).
-                    CSimple* const Simple = static_cast<CSimple*>(Object);
-                    if ((Simple->TypeBits & OBJ_TRADELANE_RING) != 0)
+                    CSimple* const simple = static_cast<CSimple*>(object);
+                    if ((simple->m_TypeBits & OBJ_TRADELANE_RING) != 0)
                     {
-                        if (HudBuildObjectCaption(Simple, &Caption, kCaptionLocation, false))
+                        if (HUDBuildObjectCaption(simple, &m_Caption, CAPTION_LOCATION, false))
                         {
-                            SpecialModeTextCancel->SetProperty(
-                                kTextPropSetText, reinterpret_cast<uintptr_t>(Caption.Text), 0);
-                            SpecialModeTextCancel->Flags |= kWin3DActive | kWin3DVisible;
+                            m_SpecialModeTextCancel->SetProperty(
+                                TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_Caption.m_Text), 0);
+                            m_SpecialModeTextCancel->m_Flags |= WIN3D_ACTIVE | WIN3D_VISIBLE;
                         }
                     }
                 }
             }
-            else if (bDockingOrTradeLaneCaption != 0 || Ship->is_using_tradelane())
+            else if (m_DockingOrTradeLaneCaption != 0 || ship->IsUsingTradelane())
             {
-                if (Ship->is_using_tradelane())
+                if (ship->IsUsingTradelane())
                 {
-                    SpecialModeTextCancel->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(Caption.Text), 0);
-                    SpecialModeTextCancel->Flags |= kWin3DActive | kWin3DVisible;
-                    bDockingOrTradeLaneCaption = 1;
+                    m_SpecialModeTextCancel->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_Caption.m_Text), 0);
+                    m_SpecialModeTextCancel->m_Flags |= WIN3D_ACTIVE | WIN3D_VISIBLE;
+                    m_DockingOrTradeLaneCaption = 1;
                 }
                 else
                 {
-                    bDockingOrTradeLaneCaption = 0;
-                    SpecialModeText->Flags &= ~(kWin3DActive | kWin3DVisible);
-                    SpecialModeTextCancel->Flags &= ~(kWin3DActive | kWin3DVisible);
+                    m_DockingOrTradeLaneCaption = 0;
+                    m_SpecialModeText->m_Flags &= ~(WIN3D_ACTIVE | WIN3D_VISIBLE);
+                    m_SpecialModeTextCancel->m_Flags &= ~(WIN3D_ACTIVE | WIN3D_VISIBLE);
                     UpdateSpecialModeCaptions();
                 }
             }
@@ -971,134 +971,134 @@ void HUD_Status::Update()
     }
 
     // Nothing more while either animation runs.
-    HudTargetBase::Update();   // FUN_004e7980
-    ButtonScaler::Update();
-    if (!ButtonMover::IsActive() && !ButtonScaler::IsActive())
+    CHUDTargetBase::Update();   // FUN_004e7980
+    CButtonScaler::Update();
+    if (!CButtonMover::IsActive() && !CButtonScaler::IsActive())
     {
-        // bShowWeaponList changed -- the rows and the scroll bar follow it.
-        if (bShowWeaponList != bLastShowWeaponList)
+        // m_ShowWeaponList changed -- the rows and the scroll bar follow it.
+        if (m_ShowWeaponList != m_LastShowWeaponList)
         {
-            bLastShowWeaponList = bShowWeaponList;
-            RefreshTimer = 1.0f;
-            if (bShowWeaponList == 0)
+            m_LastShowWeaponList = m_ShowWeaponList;
+            m_RefreshTimer = 1.0f;
+            if (m_ShowWeaponList == 0)
             {
-                for (int Index = 0; Index < 10; ++Index)
+                for (int index = 0; index < 10; ++index)
                 {
-                    WeaponNumberText[Index]->Hide();
-                    WeaponText[Index]->Hide();
-                    AmmoText[Index]->Hide();
+                    m_WeaponNumberText[index]->Hide();
+                    m_WeaponText[index]->Hide();
+                    m_AmmoText[index]->Hide();
                 }
-                WeaponListScroll->Hide();
-                RefreshTimer = 1.0f;
+                m_WeaponListScroll->Hide();
+                m_RefreshTimer = 1.0f;
             }
             else
             {
-                for (int Index = 0; Index < 10; ++Index)
+                for (int index = 0; index < 10; ++index)
                 {
-                    WeaponNumberText[Index]->Show();
-                    WeaponText[Index]->Show();
-                    AmmoText[Index]->Show();
+                    m_WeaponNumberText[index]->Show();
+                    m_WeaponText[index]->Show();
+                    m_AmmoText[index]->Show();
                 }
-                WeaponListScroll->Show();
+                m_WeaponListScroll->Show();
             }
         }
 
         // The first update with a live view object selects weapon group 0 -- stored from the
         // active launchers when it does not exist yet.
-        if (bPendingWeaponGroupInit != 0 && WatchedObject(ViewObject) != nullptr)
+        if (m_PendingWeaponGroupInit != 0 && WatchedObject(m_ViewObject) != nullptr)
         {
-            bPendingWeaponGroupInit = 0;
-            if (G_WeaponGroups.FindGroupIndex(0) == -1)
+            m_PendingWeaponGroupInit = 0;
+            if (g_WeaponGroups.FindGroupIndex(0) == -1)
             {
-                G_WeaponGroups.StoreActive(0);
-                G_WeaponGroups.SetCurrent(0);
+                g_WeaponGroups.StoreActive(0);
+                g_WeaponGroups.SetCurrent(0);
             }
             else
             {
-                G_WeaponGroups.Activate(0);
+                g_WeaponGroups.Activate(0);
             }
         }
 
         // With a live HUDItem target, the rest runs once RefreshTimer plus the frame time (kept
         // on the FPU) passes 1.0; <= 1.0 and NaN skip. The sum is stored before the test and
         // 1.0 taken off after it.
-        if (WatchedObject(Target) != nullptr)
+        if (WatchedObject(m_Target) != nullptr)
         {
-            double const Sum = GetClientFrameTimeCapped() + (double)RefreshTimer;
-            RefreshTimer = (float)Sum;
-            if (Sum > 1.0)
+            double const sum = GetClientFrameTimeCapped() + (double)m_RefreshTimer;
+            m_RefreshTimer = (float)sum;
+            if (sum > 1.0)
             {
-                RefreshTimer = (float)(Sum - 1.0);
-                if (!ButtonMover::IsActive() && !ButtonScaler::IsActive())
+                m_RefreshTimer = (float)(sum - 1.0);
+                if (!CButtonMover::IsActive() && !CButtonScaler::IsActive())
                 {
-                    bThrustersOn = 0;
-                    bHasThruster = 0;
-                    bUsingTradeLane = 0;
-                    bCruiseActive = 0;
+                    m_ThrustersOn = 0;
+                    m_HasThruster = 0;
+                    m_UsingTradeLane = 0;
+                    m_CruiseActive = 0;
 
-                    IObjRW* const Player = GetPlayerObjRW();
-                    if (Player != nullptr)
+                    IObjRW* const player = GetPlayerObjRW();
+                    if (player != nullptr)
                     {
                         // The first mine dropper and the first countermeasure dropper are asked
                         // for their ammo count; both answers are dropped (as retail).
-                        CObject* const Object = const_cast<CObject*>(Player->cobject());
-                        if (Object != nullptr &&
-                            IsObjectClass(Object, CObject::ClassEqObj))
+                        CObject* const object = const_cast<CObject*>(player->Cobject());
+                        if (object != nullptr &&
+                            IsObjectClass(object, CObject::CLASS_EQ_OBJ))
                         {
-                            CEqObj* const Owner = static_cast<CEqObj*>(Object);
-                            CEquipTraverser MineWalk(EquipTypeMineDropper);
-                            CEquip* const Mine = Owner->EquipManager.Traverse(MineWalk);
-                            if (Mine != nullptr)
+                            CEqObj* const owner = static_cast<CEqObj*>(object);
+                            EquipTraverser mineWalk(EQUIP_TYPE_MINE_DROPPER);
+                            CEquip* const mine = owner->m_EquipManager.Traverse(mineWalk);
+                            if (mine != nullptr)
                             {
-                                CELauncher* const Launcher = CELauncher::cast(Mine);
-                                if (Launcher != nullptr)
+                                CELauncher* const launcher = CELauncher::Cast(mine);
+                                if (launcher != nullptr)
                                 {
-                                    Launcher->GetAmmoCount();
+                                    launcher->GetAmmoCount();
                                 }
                             }
-                            CEquipTraverser CmWalk(EquipTypeCmDropper);
-                            CEquip* const Cm = Owner->EquipManager.Traverse(CmWalk);
-                            if (Cm != nullptr)
+                            EquipTraverser cmWalk(EQUIP_TYPE_CM_DROPPER);
+                            CEquip* const cm = owner->m_EquipManager.Traverse(cmWalk);
+                            if (cm != nullptr)
                             {
-                                CELauncher* const Launcher = CELauncher::cast(Cm);
-                                if (Launcher != nullptr)
+                                CELauncher* const launcher = CELauncher::Cast(cm);
+                                if (launcher != nullptr)
                                 {
-                                    Launcher->GetAmmoCount();
+                                    launcher->GetAmmoCount();
                                 }
                             }
                         }
 
                         // The ship-state bytes. When the chain gives no ship retail goes on with
                         // a null ship and faults; the port does the same.
-                        CShip* const PlayerShip = HudShipOfObjRw(GetPlayerObjRW());
-                        if (PlayerShip != nullptr)
+                        CShip* const playerShip = HUDShipOfObjRw(GetPlayerObjRW());
+                        if (playerShip != nullptr)
                         {
-                            bThrustersOn = PlayerShip->any_thrusters_on() ? 1 : 0;
+                            m_ThrustersOn = playerShip->AnyThrustersOn() ? 1 : 0;
                         }
-                        if (PlayerShip->is_using_tradelane())
+                        if (playerShip->IsUsingTradelane())
                         {
-                            bUsingTradeLane = 1;
+                            m_UsingTradeLane = 1;
                         }
-                        if (PlayerShip->is_cruise_active())
+                        if (playerShip->IsCruiseActive())
                         {
-                            bCruiseActive = 1;
+                            m_CruiseActive = 1;
                         }
-                        if (PlayerShip->EquipManager.FindFirst(EquipTypeThruster) != nullptr)
+                        if (playerShip->m_EquipManager.FindFirst(EQUIP_TYPE_THRUSTER) != nullptr)
                         {
-                            bHasThruster = 1;
+                            m_HasThruster = 1;
                         }
                     }
 
                     UpdateRepairBatteryCounts();
                     if (IsLootInReach())
                     {
-                        LootButton->Flags |= kWin3DActive | kWin3DVisible;
+                        m_LootButton->m_Flags |= WIN3D_ACTIVE | WIN3D_VISIBLE;
                     }
                     else
                     {
-                        LootButton->Flags &= ~(kWin3DActive | kWin3DVisible);
+                        m_LootButton->m_Flags &= ~(WIN3D_ACTIVE | WIN3D_VISIBLE);
                     }
-                    if (bExpanded != 0)
+                    if (m_Expanded != 0)
                     {
                         ShowWeaponRows();
                     }
@@ -1109,151 +1109,151 @@ void HUD_Status::Update()
 
     // Also reached while an animation runs: the toggle button is hidden while the panel is open
     // and the mover is idle.
-    uintptr_t const bHideToggle = (bExpanded != 0 && !ButtonMover::IsActive()) ? 1u : 0u;
-    ToggleButton->SetProperty(kWinPropHide, bHideToggle, 0);
+    uintptr_t const hideToggle = (m_Expanded != 0 && !CButtonMover::IsActive()) ? 1u : 0u;
+    m_ToggleButton->SetProperty(WIN_PROP_HIDE, hideToggle, 0);
 }
 
-void HUD_Status::UpdateSpecialModeCaptions()
+void CHUD_Status::UpdateSpecialModeCaptions()
 {
     // FUN_004dca20 (this = the HUDItem face).
     // The player ship: in a tradelane, and whether the current behaviour is 10.
-    bool bTradelane = false;
-    bool bHideText = false;
-    CShip* const Ship = HudShipOfObjRw(GetPlayerObjRW());
-    if (Ship != nullptr)
+    bool tradelane = false;
+    bool hideText = false;
+    CShip* const ship = HUDShipOfObjRw(GetPlayerObjRW());
+    if (ship != nullptr)
     {
-        if (Ship->is_using_tradelane())
+        if (ship->IsUsingTradelane())
         {
-            bTradelane = true;
+            tradelane = true;
         }
-        IBehaviorManager* const Behavior = Ship->get_behavior_interface();
-        if (Behavior != nullptr && Behavior->CurrentBehaviorIndex == BEHAVIOR_FORMATION)
+        IBehaviorManager* const behavior = ship->GetBehaviorInterface();
+        if (behavior != nullptr && behavior->m_CurrentBehaviorIndex == BEHAVIOR_FORMATION)
         {
-            bHideText = true;
+            hideText = true;
         }
     }
 
     // Outside the turret view, with mouse flight unlocked (or behaviour 10) and no tradelane,
     // the cancel caption is hidden; the text is hidden as well unless the rear view is up or
     // the mouse-flight hold has fired without behaviour 10. Otherwise both show.
-    bool bHideCancel = false;
-    if (bTurretView == 0 && (IsMouseFlightUnlocked() || bHideText) && !bTradelane)
+    bool hideCancel = false;
+    if (m_TurretView == 0 && (IsMouseFlightUnlocked() || hideText) && !tradelane)
     {
-        bHideCancel = true;
-        if (bRearView != 0)
+        hideCancel = true;
+        if (m_RearView != 0)
         {
-            bHideText = false;
+            hideText = false;
         }
-        else if (IsMouseFlightHoldThresholdReached() && !bHideText)
+        else if (IsMouseFlightHoldThresholdReached() && !hideText)
         {
-            bHideText = false;
+            hideText = false;
         }
         else
         {
-            bHideText = true;
+            hideText = true;
         }
     }
     else
     {
-        bHideCancel = false;
-        bHideText = false;
+        hideCancel = false;
+        hideText = false;
     }
 
-    SpecialModeText->SetProperty(kWinPropHide, bHideText ? 1u : 0u, 0);
-    SpecialModeTextCancel->SetProperty(kWinPropHide, bHideCancel ? 1u : 0u, 0);
-    if (bHideText)
+    m_SpecialModeText->SetProperty(WIN_PROP_HIDE, hideText ? 1u : 0u, 0);
+    m_SpecialModeTextCancel->SetProperty(WIN_PROP_HIDE, hideCancel ? 1u : 0u, 0);
+    if (hideText)
     {
         return;
     }
 
-    if (bTurretView != 0)
+    if (m_TurretView != 0)
     {
-        SpecialModeText->SetProperty(kTextPropSetIds, IsMouseFlightUnlocked() ? 0x615u : 0x633u, 0);
-        if (bTradelane)
+        m_SpecialModeText->SetProperty(TEXT_PROP_SET_IDS, IsMouseFlightUnlocked() ? 0x615u : 0x633u, 0);
+        if (tradelane)
         {
             return;
         }
     }
-    else if (bRearView != 0)
+    else if (m_RearView != 0)
     {
-        SpecialModeText->SetProperty(kTextPropSetIds, 0x62b, 0);
-        if (bTradelane)
+        m_SpecialModeText->SetProperty(TEXT_PROP_SET_IDS, 0x62b, 0);
+        if (tradelane)
         {
             return;
         }
     }
-    else if (bTradelane)
+    else if (tradelane)
     {
-        SpecialModeText->Flags &= ~(kWin3DActive | kWin3DVisible);
+        m_SpecialModeText->m_Flags &= ~(WIN3D_ACTIVE | WIN3D_VISIBLE);
         return;
     }
     else
     {
-        SpecialModeText->SetProperty(kTextPropSetIds, 0x62c, 0);
+        m_SpecialModeText->SetProperty(TEXT_PROP_SET_IDS, 0x62c, 0);
     }
 
     // The cancel caption -- ids 0x62d as a format around the name of the key bound to the
     // command that leaves the mode ("???" when none is bound): 0xbf in the turret view, 0xf with
     // mouse flight unlocked, 0xc8 otherwise.
-    GetIdsStringWWithRawFallback(IDS_PRESS_KEY_FOR_FREE_FLIGHT, G_StatusScratchFormat,
-                                 G_NnTextScratchCapacity);
-    wchar_t KeyName[0x100];
-    wcscpy(KeyName, L"???"); // DAT_005d0214
-    unsigned Command = USER_TURN_SHIP;
-    if (bTurretView != 0)
+    GetIDsStringWWithRawFallback(IDS_PRESS_KEY_FOR_FREE_FLIGHT, g_StatusScratchFormat,
+                                 g_NNTextScratchCapacity);
+    wchar_t keyName[0x100];
+    wcscpy(keyName, L"???"); // DAT_005d0214
+    unsigned command = USER_TURN_SHIP;
+    if (m_TurretView != 0)
     {
-        Command = USER_AUTO_TURRET;
+        command = USER_AUTO_TURRET;
     }
     else if (IsMouseFlightUnlocked())
     {
-        Command = USER_CANCEL;
+        command = USER_CANCEL;
     }
-    FKeyBindingLookup Binding;
-    if (KeyMapFindActiveBinding(Command, &Binding)) // FUN_00577dd0
+    KeyBindingLookup binding;
+    if (KeyMapFindActiveBinding(command, &binding)) // FUN_00577dd0
     {
-        KeyMapFormatBindingName(&Binding, KeyName, 0x100); // FUN_00577f50
+        KeyMapFormatBindingName(&binding, keyName, 0x100); // FUN_00577f50
     }
-    swprintf(G_StatusScratchLine, 0x1000, G_StatusScratchFormat, KeyName);
-    SpecialModeTextCancel->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(G_StatusScratchLine), 0);
+    swprintf(g_StatusScratchLine, 0x1000, g_StatusScratchFormat, keyName);
+    m_SpecialModeTextCancel->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_StatusScratchLine), 0);
 }
 
-void HUD_Status::UpdateRepairBatteryCounts()
+void CHUD_Status::UpdateRepairBatteryCounts()
 {
     // FUN_004de2f0: the count of the first non-mission entry (FUN_004c45d0), 0 without one,
     // capped at 999 (signed).
-    wchar_t Text[0x20];
-    EquipDesc const* const Repair = FindPlayerNonMissionEquipRetail(G_NanobotArchId);
-    int RepairCount = 0;
-    if (Repair != nullptr)
+    wchar_t text[0x20];
+    EquipDesc const* const repair = FindPlayerNonMissionEquipRetail(g_NanobotArchID);
+    int repairCount = 0;
+    if (repair != nullptr)
     {
-        RepairCount = Repair->Count; // +0x14
-        if (RepairCount > 999)
+        repairCount = repair->m_Count; // +0x14
+        if (repairCount > 999)
         {
-            RepairCount = 999;
+            repairCount = 999;
         }
     }
-    swprintf(Text, 0x20, L"%d", RepairCount);
-    RepairCountText->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(Text), 0x10);
+    swprintf(text, 0x20, L"%d", repairCount);
+    m_RepairCountText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(text), 0x10);
 
-    EquipDesc const* const Battery = FindPlayerNonMissionEquipRetail(G_ShieldBatteryArchId);
-    int BatteryCount = 0;
-    if (Battery != nullptr)
+    EquipDesc const* const battery = FindPlayerNonMissionEquipRetail(g_ShieldBatteryArchID);
+    int batteryCount = 0;
+    if (battery != nullptr)
     {
-        BatteryCount = Battery->Count;
-        if (BatteryCount > 999)
+        batteryCount = battery->m_Count;
+        if (batteryCount > 999)
         {
-            BatteryCount = 999;
+            batteryCount = 999;
         }
     }
-    swprintf(Text, 0x20, L"%d", BatteryCount);
-    BatteryCountText->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(Text), 0x10);
+    swprintf(text, 0x20, L"%d", batteryCount);
+    m_BatteryCountText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(text), 0x10);
 }
 
-bool HUD_Status::IsLootInReach()
+bool CHUD_Status::IsLootInReach()
 {
     // FUN_004de3a0.
-    IObjRW* const Player = GetPlayerObjRW();
-    if (Player == nullptr)
+    IObjRW* const player = GetPlayerObjRW();
+    if (player == nullptr)
     {
         return false;
     }
@@ -1261,129 +1261,129 @@ bool HUD_Status::IsLootInReach()
     {
         return false;
     }
-    CShip* const Ship = HudShipOfObjRw(Player);
-    if (Ship == nullptr)
+    CShip* const ship = HUDShipOfObjRw(player);
+    if (ship == nullptr)
     {
         return false;
     }
-    IBehaviorManager* const Behavior = Ship->get_behavior_interface();
-    if (Behavior == nullptr)
+    IBehaviorManager* const behavior = ship->GetBehaviorInterface();
+    if (behavior == nullptr)
     {
         return false;
     }
-    if (Behavior->bAllowUserSteering == 0)
+    if (behavior->m_AllowUserSteering == 0)
     {
         return false;
     }
-    if (Ship->is_using_tradelane())
+    if (ship->IsUsingTradelane())
     {
         return false;
     }
 
     // Bucket 7 (loot).
-    int Kind = (int)EClientGameobjKind::Loot;
-    FClientGameobj* Loot = ClientObjDb_GetKindHead(&Kind);
-    while (Loot != nullptr)
+    int kind = (int)ClientGameobjKind::LOOT;
+    CClientGameobj* loot = ClientObjDB_GetKindHead(&kind);
+    while (loot != nullptr)
     {
         // The player's position first, then the loot's; the distance squared is summed x, z, y
         // on the FPU. >= 1e6 (DAT_005d848c) and NaN skip.
-        Vector const& PlayerPos = Player->get_position();
-        Vector const& LootPos = static_cast<IObjRW*>(Loot)->get_position();
-        double const Dx = (double)LootPos.x - (double)PlayerPos.x;
-        double const Dy = (double)LootPos.y - (double)PlayerPos.y;
-        double const Dz = (double)LootPos.z - (double)PlayerPos.z;
-        double const DistanceSquared = Dx * Dx + Dz * Dz + Dy * Dy;
-        if (DistanceSquared < 1000000.0)
+        Vector const& playerPos = player->GetPosition();
+        Vector const& lootPos = static_cast<IObjRW*>(loot)->GetPosition();
+        double const dx = (double)lootPos.x - (double)playerPos.x;
+        double const dy = (double)lootPos.y - (double)playerPos.y;
+        double const dz = (double)lootPos.z - (double)playerPos.z;
+        double const distanceSquared = dx * dx + dz * dz + dy * dy;
+        if (distanceSquared < 1000000.0)
         {
             // The CLoot behind it -- no null test before ContentsArch is read -- and the ship's
             // room for its contents.
-            CBase* const Base = static_cast<CBase*>(static_cast<IObjInspectImpl*>(Loot));
-            CObject* LootObject = nullptr;
-            if (Base != nullptr && Base->Object != nullptr &&
-                IsObjectClass(Base->Object, CObject::ClassLoot))
+            CBase* const base = static_cast<CBase*>(static_cast<IObjInspectImpl*>(loot));
+            CObject* lootObject = nullptr;
+            if (base != nullptr && base->m_Object != nullptr &&
+                IsObjectClass(base->m_Object, CObject::CLASS_LOOT))
             {
-                LootObject = Base->Object;
+                lootObject = base->m_Object;
             }
-            CLoot* const Container = static_cast<CLoot*>(LootObject);
-            if (Ship->get_space_for_cargo_type(Container->ContentsArch) > 0)
+            CLoot* const container = static_cast<CLoot*>(lootObject);
+            if (ship->GetSpaceForCargoType(container->m_ContentsArch) > 0)
             {
                 return true;
             }
         }
-        Loot = Loot->ListNext;
+        loot = loot->m_ListNext;
     }
     return false;
 }
 
-void HUD_Status::ShowWeaponRows()
+void CHUD_Status::ShowWeaponRows()
 {
     // FUN_004ddeb0.
     RebuildWeaponList();
 
-    // WeaponTopRow is clamped with an unsigned compare.
-    int const Count = (int)Weapons.size();
-    int MaxTop = 0;
-    if (Count > 10)
+    // m_WeaponTopRow is clamped with an unsigned compare.
+    int const count = (int)m_Weapons.size();
+    int maxTop = 0;
+    if (count > 10)
     {
-        MaxTop = Count - 10;
+        maxTop = count - 10;
     }
-    if ((unsigned)WeaponTopRow > (unsigned)MaxTop)
+    if ((unsigned)m_WeaponTopRow > (unsigned)maxTop)
     {
-        WeaponTopRow = MaxTop;
+        m_WeaponTopRow = maxTop;
     }
 
-    // Fill rows 0.. from WeaponTopRow while both last.
-    int Row = 0;
-    int Index = WeaponTopRow;
-    if (Index < Count)
+    // Fill rows 0.. from m_WeaponTopRow while both last.
+    int row = 0;
+    int index = m_WeaponTopRow;
+    if (index < count)
     {
         for (;;)
         {
-            FHudStatusWeapon const& Weapon = Weapons[Index];
-            G_StatusScratchLine[0] = 0;
-            GetIdsStringWWithRawFallback((unsigned)Weapon.IdsName, G_StatusScratchLine,
-                                         G_NnTextScratchCapacity);
-            WeaponText[Row]->Show();
-            WeaponNumberText[Row]->Show();
-            WeaponText[Row]->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(G_StatusScratchLine), 0);
+            HUDStatusWeapon const& weapon = m_Weapons[index];
+            g_StatusScratchLine[0] = 0;
+            GetIDsStringWWithRawFallback((unsigned)weapon.idsName, g_StatusScratchLine,
+                                         g_NNTextScratchCapacity);
+            m_WeaponText[row]->Show();
+            m_WeaponNumberText[row]->Show();
+            m_WeaponText[row]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_StatusScratchLine), 0);
 
-            ++Index;
-            char NumberText[0x20];
-            sprintf(NumberText, "%d", Index);
-            WeaponNumberText[Row]->SetNumberText(NumberText);
+            ++index;
+            char numberText[0x20];
+            sprintf(numberText, "%d", index);
+            m_WeaponNumberText[row]->SetNumberText(numberText);
 
-            if (Weapon.AmmoCount >= 0)
+            if (weapon.ammoCount >= 0)
             {
-                AmmoText[Row]->Show();
-                char AmmoCountText[0x20];
-                sprintf(AmmoCountText, "%d", Weapon.AmmoCount);
-                AmmoText[Row]->SetNumberText(AmmoCountText);
+                m_AmmoText[row]->Show();
+                char ammoCountText[0x20];
+                sprintf(ammoCountText, "%d", weapon.ammoCount);
+                m_AmmoText[row]->SetNumberText(ammoCountText);
             }
             else
             {
-                AmmoText[Row]->Hide();
+                m_AmmoText[row]->Hide();
             }
 
-            ++Row;
-            if (Row >= 10)
+            ++row;
+            if (row >= 10)
             {
                 break;
             }
-            if (Index >= Count)
+            if (index >= count)
             {
                 break;
             }
         }
     }
 
-    WeaponListScroll->SetProperty(kScrollPropSetRange, 0, (uintptr_t)(Count - 1));
+    m_WeaponListScroll->SetProperty(SCROLL_PROP_SET_RANGE, 0, (uintptr_t)(count - 1));
 
     // The rows left over are hidden.
-    for (; Row < 10; ++Row)
+    for (; row < 10; ++row)
     {
-        WeaponNumberText[Row]->Hide();
-        AmmoText[Row]->Hide();
-        WeaponText[Row]->Hide();
+        m_WeaponNumberText[row]->Hide();
+        m_AmmoText[row]->Hide();
+        m_WeaponText[row]->Hide();
     }
 }
 
@@ -1391,166 +1391,166 @@ namespace
 {
     // DAT_00612700 (.data, 1 at load) / DAT_00674aa4 (.bss, 0) -- the auto-level and
     // auto-avoidance toggles OnEvent 0x3e / 0x3d flip. Nothing else in the PE touches them.
-    unsigned char G_StatusAutoLevel = 1;
-    unsigned char G_StatusAutoAvoidance = 0;
+    unsigned char g_StatusAutoLevel = 1;
+    unsigned char g_StatusAutoAvoidance = 0;
 
     // FUN_00544d00 (thiscall on the player's IObjRW; retail Client\space\ship.cpp, only caller
     // FUN_004de4c0) -- the ship's first tractor pulls in every object of Targets (IObjAffect
     // slot 15). False without a tractor.
-    bool ShipTractorInTargets(IObjRW* Player, std::vector<IObjRW*> const& Targets)
+    bool ShipTractorInTargets(IObjRW* player, std::vector<IObjRW*> const& targets)
     {
         // A null ship is not tested -- FindFirst faults on it, in retail as here.
-        CShip* const Ship = HudShipOfObjRw(Player);
-        CEquip* const Tractor = Ship->EquipManager.FindFirst(EquipTypeTractor);
-        if (Tractor == nullptr)
+        CShip* const ship = HUDShipOfObjRw(player);
+        CEquip* const tractor = ship->m_EquipManager.FindFirst(EQUIP_TYPE_TRACTOR);
+        if (tractor == nullptr)
         {
             return false;
         }
-        unsigned short TractorId = Tractor->Id;
-        static_cast<IObjAffect*>(Player)->tractor_all(&TractorId, Targets,
-                                                  (int)GetPlayerConnectionId());
+        unsigned short tractorID = tractor->m_ID;
+        static_cast<IObjAffect*>(player)->TractorAll(&tractorID, targets,
+                                                  (int)GetPlayerConnectionID());
         return true;
     }
 }
 
-void HUD_Status::FireSeekerGuns(int Mode)
+void CHUD_Status::FireSeekerGuns(int mode)
 {
     // FUN_004dd4e0 (this = the HUDItem face). The player ship and its first gun; nothing
     // without them.
-    IObjRW* const Player = GetPlayerObjRW();
-    if (Player == nullptr)
+    IObjRW* const player = GetPlayerObjRW();
+    if (player == nullptr)
     {
         return;
     }
-    CObject* const Object = const_cast<CObject*>(Player->cobject());
-    if (Object == nullptr)
+    CObject* const object = const_cast<CObject*>(player->Cobject());
+    if (object == nullptr)
     {
         return;
     }
-    if (!IsObjectClass(Object, CObject::ClassShip))
+    if (!IsObjectClass(object, CObject::CLASS_SHIP))
     {
         return;
     }
-    CShip* const Ship = static_cast<CShip*>(Object);
+    CShip* const ship = static_cast<CShip*>(object);
 
     // The ids go to the frame at +0x44 (26 slots up to the frame's end); retail writes them with
     // no bound test; the port stops at 26.
-    unsigned short Ids[26];
-    int Count = 0;
-    CEquipTraverser Walk(EquipTypeGun);
-    CEGun* Gun = CEGun::cast(Ship->EquipManager.Traverse(Walk));
-    if (Gun == nullptr)
+    unsigned short ids[26];
+    int count = 0;
+    EquipTraverser walk(EQUIP_TYPE_GUN);
+    CEGun* gun = CEGun::Cast(ship->m_EquipManager.Traverse(walk));
+    if (gun == nullptr)
     {
         return;
     }
-    while (Gun != nullptr)
+    while (gun != nullptr)
     {
         // Only guns whose munition seeks count.
-        if (Gun->MunitionArch()->Seeker != 0)
+        if (gun->MunitionArch()->m_Seeker != 0)
         {
-            bool bTorpedo = false;
-            bool bCruiseDisruptor = false;
-            if (Gun->MunitionArch()->bCruiseDisruptor) // a second MunitionArch call, as retail
+            bool torpedo = false;
+            bool cruiseDisruptor = false;
+            if (gun->MunitionArch()->m_CruiseDisruptor) // a second MunitionArch call, as retail
             {
-                bCruiseDisruptor = true;
+                cruiseDisruptor = true;
             }
             else
             {
                 // The gun's hardpoint against every name of the ship archetype's legal hp types
                 // (DACOM stricmp); a match under type 0x0a (torpedo), 0x24 or 0x23 (torpedo
                 // specials) marks it.
-                CacheString const HpName = Gun->GetParentHPName();
-                Archetype::Ship const* const ShipArch =
-                    static_cast<Archetype::Ship const*>(Ship->Archetype);
-                int const TypeCount = (int)ShipArch->LegalHps.size();
-                for (int TypeIndex = 0; TypeIndex < TypeCount; ++TypeIndex)
+                CacheString const hpName = gun->GetParentHPName();
+                Archetype::CShipArchetype const* const shipArch =
+                    static_cast<Archetype::CShipArchetype const*>(ship->m_Archetype);
+                int const typeCount = (int)shipArch->m_LegalHps.size();
+                for (int typeIndex = 0; typeIndex < typeCount; ++typeIndex)
                 {
-                    Archetype::LegalHpTypes const& Legal = ShipArch->LegalHps[TypeIndex];
-                    int const NameCount = (int)Legal.Hardpoints.size();
-                    for (int NameIndex = 0; NameIndex < NameCount; ++NameIndex)
+                    Archetype::LegalHPTypes const& legal = shipArch->m_LegalHps[typeIndex];
+                    int const nameCount = (int)legal.hardpoints.size();
+                    for (int nameIndex = 0; nameIndex < nameCount; ++nameIndex)
                     {
-                        if (_stricmp(Legal.Hardpoints[NameIndex].Value, HpName.Value) != 0)
+                        if (_stricmp(legal.hardpoints[nameIndex].m_Value, hpName.m_Value) != 0)
                             continue;
 
-                        unsigned const Type = (unsigned)Legal.Type;
-                        if (Type == HpTypeTorpedo || Type == HpTypeTorpedoSpecial1 || Type == HpTypeTorpedoSpecial2)
+                        unsigned const type = (unsigned)legal.type;
+                        if (type == HP_TYPE_TORPEDO || type == HP_TYPE_TORPEDO_SPECIAL1 || type == HP_TYPE_TORPEDO_SPECIAL2)
                         {
-                            bTorpedo = true;
+                            torpedo = true;
                         }
                     }
                 }
             }
 
-            bool bTake = false;
-            if (Mode == kSeekerMissile)
+            bool take = false;
+            if (mode == SEEKER_MISSILE)
             {
-                bTake = !bTorpedo && !bCruiseDisruptor;
+                take = !torpedo && !cruiseDisruptor;
             }
-            else if (Mode == kSeekerTorpedo)
+            else if (mode == SEEKER_TORPEDO)
             {
-                bTake = bTorpedo;
+                take = torpedo;
             }
-            else if (Mode == kSeekerCruiseDisruptor)
+            else if (mode == SEEKER_CRUISE_DISRUPTOR)
             {
-                bTake = bCruiseDisruptor;
+                take = cruiseDisruptor;
             }
-            if (bTake)
+            if (take)
             {
                 // Retail (FUN_004dd4e0) stores with no bound into its 26-slot frame buffer; the
                 // port stops collecting when it is full and fires those 26.
-                if (Count >= 26)
+                if (count >= 26)
                     break;
-                Ids[Count] = Gun->Id;
-                ++Count;
+                ids[count] = gun->m_ID;
+                ++count;
             }
         }
-        Gun = CEGun::cast(Ship->EquipManager.Traverse(Walk));
+        gun = CEGun::Cast(ship->m_EquipManager.Traverse(walk));
     }
 
     // One IObjAffect slot 13 call at the targetable-objects aim point (DAT_00674b70, no null
     // test).
-    if (Count == 0)
+    if (count == 0)
     {
         return;
     }
-    Vector Aim;
-    G_HudTargetableObjects->GetAimPoint(&Aim); // FUN_004f1da0
-    static_cast<IObjAffect*>(Player)->fire_weapons(Ids, (unsigned)Count, &Aim,
-                                              (int)GetPlayerConnectionId());
+    Vector aim;
+    g_HUDTargetableObjects->GetAimPoint(&aim); // FUN_004f1da0
+    static_cast<IObjAffect*>(player)->FireWeapons(ids, (unsigned)count, &aim,
+                                              (int)GetPlayerConnectionID());
 }
 
-void HUD_Status::FireWeaponGroup(int Group)
+void CHUD_Status::FireWeaponGroup(int group)
 {
     // FUN_004dcc60 (this = the HUDItem face).
-    IObjRW* const Player = GetPlayerObjRW();
-    if (Player == nullptr)
+    IObjRW* const player = GetPlayerObjRW();
+    if (player == nullptr)
     {
         return;
     }
-    Vector Aim;
-    G_HudTargetableObjects->GetAimPoint(&Aim);
-    if (Group == ActiveWeaponGroup)
+    Vector aim;
+    g_HUDTargetableObjects->GetAimPoint(&aim);
+    if (group == m_ActiveWeaponGroup)
     {
         // The active group -- a null list fires every active launcher.
-        static_cast<IObjAffect*>(Player)->fire_weapons(nullptr, 0, &Aim,
-                                                  (int)GetPlayerConnectionId());
+        static_cast<IObjAffect*>(player)->FireWeapons(nullptr, 0, &aim,
+                                                  (int)GetPlayerConnectionID());
         return;
     }
     // The group's launchers, at most 0x10.
-    unsigned short Ids[0x10];
-    int const Count = G_WeaponGroups.GetGroupEquipIds(Group, Ids, 0x10);
-    if (Count > 0)
+    unsigned short ids[0x10];
+    int const count = g_WeaponGroups.GetGroupEquipIDs(group, ids, 0x10);
+    if (count > 0)
     {
-        static_cast<IObjAffect*>(Player)->fire_weapons(Ids, (unsigned)Count, &Aim,
-                                                  (int)GetPlayerConnectionId());
+        static_cast<IObjAffect*>(player)->FireWeapons(ids, (unsigned)count, &aim,
+                                                  (int)GetPlayerConnectionID());
     }
 }
 
-void HUD_Status::TractorInAllLoot()
+void CHUD_Status::TractorInAllLoot()
 {
     // FUN_004de4c0.
-    IObjRW* const Player = GetPlayerObjRW();
-    if (Player == nullptr)
+    IObjRW* const player = GetPlayerObjRW();
+    if (player == nullptr)
     {
         return;
     }
@@ -1558,109 +1558,109 @@ void HUD_Status::TractorInAllLoot()
     // The loot (bucket 7) within 1000 m. The offset is rounded to three floats (FUN_00423b60,
     // player position asked first); the square is summed y, z, x on the FPU against 1e6
     // (DAT_005d848c), >= and NaN skipping.
-    std::vector<IObjRW*> Loot; // retail vector<IObjInspect*>
-    int Kind = (int)EClientGameobjKind::Loot;
-    FClientGameobj* Item = ClientObjDb_GetKindHead(&Kind);
-    while (Item != nullptr)
+    std::vector<IObjRW*> loot; // retail vector<IObjInspect*>
+    int kind = (int)ClientGameobjKind::LOOT;
+    CClientGameobj* item = ClientObjDB_GetKindHead(&kind);
+    while (item != nullptr)
     {
-        Vector const& PlayerPos = Player->get_position();
-        Vector const& ItemPos = static_cast<IObjRW*>(Item)->get_position();
-        float const OffsetZ = ItemPos.z - PlayerPos.z;
-        float const OffsetY = ItemPos.y - PlayerPos.y;
-        float const OffsetX = ItemPos.x - PlayerPos.x;
-        double DistanceSquared = (double)OffsetY * (double)OffsetY +
-                                 (double)OffsetZ * (double)OffsetZ;
-        DistanceSquared += (double)OffsetX * (double)OffsetX;
-        if (DistanceSquared < 1000000.0)
+        Vector const& playerPos = player->GetPosition();
+        Vector const& itemPos = static_cast<IObjRW*>(item)->GetPosition();
+        float const offsetZ = itemPos.z - playerPos.z;
+        float const offsetY = itemPos.y - playerPos.y;
+        float const offsetX = itemPos.x - playerPos.x;
+        double distanceSquared = (double)offsetY * (double)offsetY +
+                                 (double)offsetZ * (double)offsetZ;
+        distanceSquared += (double)offsetX * (double)offsetX;
+        if (distanceSquared < 1000000.0)
         {
-            Loot.insert(Loot.end(), static_cast<IObjRW*>(Item));
+            loot.insert(loot.end(), static_cast<IObjRW*>(item));
         }
-        Item = Item->ListNext;
+        item = item->m_ListNext;
     }
 
     // A value per loot -- 1e30 for contents of volume 0, 1e20 for nanobots and shield
     // batteries (both ids read once, before the loop), else the good's price, else 0.
-    int const Count = (int)Loot.size();
-    unsigned const NanobotArchId = G_NanobotArchId;
-    unsigned const BatteryArchId = G_ShieldBatteryArchId;
-    std::vector<float> Values;
-    for (int Index = 0; Index < Count; ++Index)
+    int const count = (int)loot.size();
+    unsigned const nanobotArchID = g_NanobotArchID;
+    unsigned const batteryArchID = g_ShieldBatteryArchID;
+    std::vector<float> values;
+    for (int index = 0; index < count; ++index)
     {
-        float Value = 0.0f;
-        CObject const* const Object = Loot[Index]->cobject();
-        if (Object != nullptr && IsObjectClass(Object, CObject::ClassLoot))
+        float value = 0.0f;
+        CObject const* const object = loot[index]->Cobject();
+        if (object != nullptr && IsObjectClass(object, CObject::CLASS_LOOT))
         {
-            Archetype::Equipment const* const Contents =
-                static_cast<CLoot const*>(Object)->ContentsArch;
-            unsigned const ContentsId = Contents->get_id();
-            if (Contents->Volume == 0.0f)                         // NaN is not equal
+            Archetype::CEquipmentArchetype const* const contents =
+                static_cast<CLoot const*>(object)->m_ContentsArch;
+            unsigned const contentsID = contents->GetID();
+            if (contents->m_Volume == 0.0f)                         // NaN is not equal
             {
-                Value = 1.0e30f;
+                value = 1.0e30f;
             }
-            else if (ContentsId == NanobotArchId || ContentsId == BatteryArchId)
+            else if (contentsID == nanobotArchID || contentsID == batteryArchID)
             {
-                Value = 1.0e20f;
+                value = 1.0e20f;
             }
             else
             {
-                GoodInfo const* const Good = GoodList::find_by_id(Arch2Good(ContentsId));
-                if (Good != nullptr)
+                CGoodInfo const* const good = GoodList::FindByID(Arch2Good(contentsID));
+                if (good != nullptr)
                 {
-                    Value = Good->Price;
+                    value = good->m_Price;
                 }
             }
         }
-        Values.insert(Values.end(), 1, Value);
+        values.insert(values.end(), 1, value);
     }
 
     // Bubble sort, highest value first, the loot swapped alongside. A pair swaps only when the
     // first is strictly below the second.
-    int const Last = Count - 1;
-    bool bSorted = true;
+    int const last = count - 1;
+    bool sorted = true;
     do
     {
-        bSorted = true;
-        if (Last <= 0)
+        sorted = true;
+        if (last <= 0)
         {
             break;
         }
-        for (int Index = 0; Index < Last; ++Index)
+        for (int index = 0; index < last; ++index)
         {
-            if (!(Values[Index] < Values[Index + 1]))
+            if (!(values[index] < values[index + 1]))
                 continue;
 
-            float const Higher = Values[Index + 1];
-            Values[Index + 1] = Values[Index];
-            Values[Index] = Higher;
-            IObjRW* const Swapped = Loot[Index];
-            Loot[Index] = Loot[Index + 1];
-            Loot[Index + 1] = Swapped;
-            bSorted = false;
+            float const higher = values[index + 1];
+            values[index + 1] = values[index];
+            values[index] = higher;
+            IObjRW* const swapped = loot[index];
+            loot[index] = loot[index + 1];
+            loot[index + 1] = swapped;
+            sorted = false;
         }
-    } while (!bSorted);
+    } while (!sorted);
 
     // The ship's tractor takes the list when the player is a ship gameobj.
-    FClientGameobj* const PlayerObject =
-        static_cast<FClientGameobj*>(static_cast<IObjInspectImpl*>(Player));
-    if (PlayerObject->ManagerKind == EClientGameobjKind::Ship)
+    CClientGameobj* const playerObject =
+        static_cast<CClientGameobj*>(static_cast<IObjInspectImpl*>(player));
+    if (playerObject->m_ManagerKind == ClientGameobjKind::SHIP)
     {
-        ShipTractorInTargets(Player, Loot);
+        ShipTractorInTargets(player, loot);
     }
 }
 
-bool HUD_Status::OnEvent(unsigned MsgId)
+bool CHUD_Status::OnEvent(unsigned msgID)
 {
     // LAB_004dba50 (this = the Event::Handler face at +0x384).
 
     // Nothing without a server; while the HUD may not pick only the afterburner key's release
     // is acted on.
-    if (G_Server == nullptr) // DAT_0067ecd0
+    if (g_Server == nullptr) // DAT_0067ecd0
     {
         return false;
     }
-    if (HudIsMousePickBlocked())
+    if (HUDIsMousePickBlocked())
     {
-        if (MsgId == USER_AFTERBURN && HudCommandRecord()->bKeyDown == 0)
+        if (msgID == USER_AFTERBURN && HUDCommandRecord()->keyDown == 0)
         {
             SetPlayerAfterburner(false);
         }
@@ -1668,29 +1668,29 @@ bool HUD_Status::OnEvent(unsigned MsgId)
     }
 
     // The player must be a ship gameobj whose object is a ship.
-    IObjRW* const Player = GetPlayerObjRW();
-    if (Player == nullptr)
+    IObjRW* const player = GetPlayerObjRW();
+    if (player == nullptr)
     {
         return false;
     }
-    FClientGameobj* const PlayerObject =
-        static_cast<FClientGameobj*>(static_cast<IObjInspectImpl*>(Player));
-    if (PlayerObject->ManagerKind != EClientGameobjKind::Ship)
+    CClientGameobj* const playerObject =
+        static_cast<CClientGameobj*>(static_cast<IObjInspectImpl*>(player));
+    if (playerObject->m_ManagerKind != ClientGameobjKind::SHIP)
     {
         return false;
     }
-    CShip* const Ship = HudShipOfObjRw(Player);
-    if (Ship == nullptr)
+    CShip* const ship = HUDShipOfObjRw(player);
+    if (ship == nullptr)
     {
         return false;
     }
 
     // Ids outside the switch answer false; every case answers true.
-    switch (MsgId)
+    switch (msgID)
     {
     case USER_AFTERBURN:
         // Afterburner key -- post AFTERBURN_ON while it is down, AFTERBURN_OFF once it is up.
-        HudPostCommand(HudCommandRecord()->bKeyDown != 0 ? USER_AFTERBURN_ON : USER_AFTERBURN_OFF,
+        HUDPostCommand(HUDCommandRecord()->keyDown != 0 ? USER_AFTERBURN_ON : USER_AFTERBURN_OFF,
                        0);
         return true;
 
@@ -1703,25 +1703,25 @@ bool HUD_Status::OnEvent(unsigned MsgId)
         return true;
 
     case USER_TOGGLE_AUTO_AVOIDANCE:
-        G_StatusAutoAvoidance = (G_StatusAutoAvoidance == 0) ? 1 : 0;
-        SetPlayerAutoAvoidance(G_StatusAutoAvoidance != 0);
+        g_StatusAutoAvoidance = (g_StatusAutoAvoidance == 0) ? 1 : 0;
+        SetPlayerAutoAvoidance(g_StatusAutoAvoidance != 0);
         return true;
 
     case USER_TOGGLE_AUTO_LEVEL:
-        G_StatusAutoLevel = (G_StatusAutoLevel == 0) ? 1 : 0;
-        SetPlayerAutoLevel(G_StatusAutoLevel != 0);
+        g_StatusAutoLevel = (g_StatusAutoLevel == 0) ? 1 : 0;
+        SetPlayerAutoLevel(g_StatusAutoLevel != 0);
         return true;
 
     case USER_SWITCH_TO_PLAYER_SHIP:
     case USER_SWITCH_TO_WEAPON_LIST:
         // Open the panel when it is closed, then hide (0x56) or show (0x57) the weapon list --
-        // bShowWeaponList and session flag 4.
-        if (bExpanded == 0)
+        // m_ShowWeaponList and session flag 4.
+        if (m_Expanded == 0)
         {
             ToggleExpanded();
         }
-        bShowWeaponList = (MsgId == USER_SWITCH_TO_WEAPON_LIST) ? 1 : 0;
-        SetGameSessionFlags(kSessionWeaponList, MsgId == USER_SWITCH_TO_WEAPON_LIST);
+        m_ShowWeaponList = (msgID == USER_SWITCH_TO_WEAPON_LIST) ? 1 : 0;
+        SetGameSessionFlags(SESSION_WEAPON_LIST, msgID == USER_SWITCH_TO_WEAPON_LIST);
         return true;
 
     case USER_STATUS:
@@ -1737,15 +1737,15 @@ bool HUD_Status::OnEvent(unsigned MsgId)
     {
         // Nanobots -- used (UI sound 0x28) unless there are none or the hull is exactly whole
         // (NaN uses them); else UI sound 0x2a.
-        EquipDesc const* const Repair = FindPlayerNonMissionEquipRetail(G_NanobotArchId);
-        if (Repair != nullptr && !(Ship->get_relative_health() == 1.0f))
+        EquipDesc const* const repair = FindPlayerNonMissionEquipRetail(g_NanobotArchID);
+        if (repair != nullptr && !(ship->GetRelativeHealth() == 1.0f))
         {
-            static_cast<IObjAffect*>(Player)->use_item(Repair->Id, (unsigned)Repair->Count,
-                                                      (int)GetPlayerConnectionId());
-            PlayOrRewindUiSoundSlot(kUiSoundUseNanobotsSuccess);
+            static_cast<IObjAffect*>(player)->UseItem(repair->m_ID, (unsigned)repair->m_Count,
+                                                      (int)GetPlayerConnectionID());
+            PlayOrRewindUISoundSlot(UI_SOUND_USE_NANOBOTS_SUCCESS);
             return true;
         }
-        PlayOrRewindUiSoundSlot(kUiSoundUseNanobotsFailure);
+        PlayOrRewindUISoundSlot(UI_SOUND_USE_NANOBOTS_FAILURE);
         return true;
     }
 
@@ -1753,25 +1753,25 @@ bool HUD_Status::OnEvent(unsigned MsgId)
     {
         // Shield batteries -- used (UI sound 0x29) on the first shield whose relative health is
         // below 1 and whose max hit points are above 0; else UI sound 0x2b.
-        EquipDesc const* const Battery = FindPlayerNonMissionEquipRetail(G_ShieldBatteryArchId);
-        if (Battery != nullptr)
+        EquipDesc const* const battery = FindPlayerNonMissionEquipRetail(g_ShieldBatteryArchID);
+        if (battery != nullptr)
         {
-            CEquipTraverser Walk(EquipTypeShield);
-            CEquip* Shield = Ship->EquipManager.Traverse(Walk);
-            while (Shield != nullptr)
+            EquipTraverser walk(EQUIP_TYPE_SHIELD);
+            CEquip* shield = ship->m_EquipManager.Traverse(walk);
+            while (shield != nullptr)
             {
-                if (Shield->GetRelativeHealth() < 1.0f && Shield->GetMaxHitPoints() > 0.0f)
+                if (shield->GetRelativeHealth() < 1.0f && shield->GetMaxHitPoints() > 0.0f)
                 {
-                    static_cast<IObjAffect*>(Player)->use_item(
-                        Battery->Id, (unsigned)Battery->Count,
-                        (int)GetPlayerConnectionId());
-                    PlayOrRewindUiSoundSlot(kUiSoundUseShieldBatterySuccess);
+                    static_cast<IObjAffect*>(player)->UseItem(
+                        battery->m_ID, (unsigned)battery->m_Count,
+                        (int)GetPlayerConnectionID());
+                    PlayOrRewindUISoundSlot(UI_SOUND_USE_SHIELD_BATTERY_SUCCESS);
                     return true;
                 }
-                Shield = Ship->EquipManager.Traverse(Walk);
+                shield = ship->m_EquipManager.Traverse(walk);
             }
         }
-        PlayOrRewindUiSoundSlot(kUiSoundUseShieldBatteryFailure);
+        PlayOrRewindUISoundSlot(UI_SOUND_USE_SHIELD_BATTERY_FAILURE);
         return true;
     }
 
@@ -1783,12 +1783,12 @@ bool HUD_Status::OnEvent(unsigned MsgId)
     case USER_WEAPON_GROUP6:
     {
         // Select weapon group 0..5 -- the current one is stored first.
-        int const Group = (int)(MsgId - USER_WEAPON_GROUP1);
-        G_WeaponGroups.StoreActive(G_WeaponGroups.GetCurrent());
-        G_WeaponGroups.SetCurrent(Group);
-        G_WeaponGroups.Activate(Group);
-        ActiveWeaponGroup = Group;
-        RefreshTimer = 1.0f;
+        int const group = (int)(msgID - USER_WEAPON_GROUP1);
+        g_WeaponGroups.StoreActive(g_WeaponGroups.GetCurrent());
+        g_WeaponGroups.SetCurrent(group);
+        g_WeaponGroups.Activate(group);
+        m_ActiveWeaponGroup = group;
+        m_RefreshTimer = 1.0f;
         return true;
     }
 
@@ -1803,12 +1803,12 @@ bool HUD_Status::OnEvent(unsigned MsgId)
     case USER_TOGGLE_WEAPON9:
     case USER_TOGGLE_WEAPON10:
     {
-        // Toggle launcher 0..9 of Weapons (no WeaponTopRow offset) and restart RefreshTimer.
-        unsigned const Row = MsgId - USER_TOGGLE_WEAPON1;
-        if (Weapons.size() > Row)
+        // Toggle launcher 0..9 of Weapons (no m_WeaponTopRow offset) and restart RefreshTimer.
+        unsigned const row = msgID - USER_TOGGLE_WEAPON1;
+        if (m_Weapons.size() > row)
         {
-            ToggleLauncher(Weapons[Row].SubId);
-            RefreshTimer = 1.0f;
+            ToggleLauncher(m_Weapons[row].subID);
+            m_RefreshTimer = 1.0f;
         }
         return true;
     }
@@ -1825,45 +1825,45 @@ bool HUD_Status::OnEvent(unsigned MsgId)
     case USER_FIRE_WEAPON10:
     {
         // Fire launcher 0..9 of Weapons alone at the aim point.
-        unsigned const Row = MsgId - USER_FIRE_WEAPON1;
-        if (Weapons.size() <= Row)
+        unsigned const row = msgID - USER_FIRE_WEAPON1;
+        if (m_Weapons.size() <= row)
             return true;
 
-        IObjRW* const Shooter = GetPlayerObjRW();
-        if (Shooter == nullptr)
+        IObjRW* const shooter = GetPlayerObjRW();
+        if (shooter == nullptr)
         {
             return true;
         }
-        unsigned short SubId = Weapons[Row].SubId;
-        Vector Aim;
-        G_HudTargetableObjects->GetAimPoint(&Aim);
-        static_cast<IObjAffect*>(Shooter)->fire_weapons(&SubId, 1, &Aim,
-                                                   (int)GetPlayerConnectionId());
+        unsigned short subID = m_Weapons[row].subID;
+        Vector aim;
+        g_HUDTargetableObjects->GetAimPoint(&aim);
+        static_cast<IObjAffect*>(shooter)->FireWeapons(&subID, 1, &aim,
+                                                   (int)GetPlayerConnectionID());
         return true;
     }
 
     case USER_FIRE_WEAPON_GROUP1:
     {
         // Fire weapon group 0 -- FireWeaponGroup(0) inlined.
-        IObjRW* const Shooter = GetPlayerObjRW();
-        if (Shooter == nullptr)
+        IObjRW* const shooter = GetPlayerObjRW();
+        if (shooter == nullptr)
         {
             return true;
         }
-        Vector Aim;
-        G_HudTargetableObjects->GetAimPoint(&Aim);
-        if (ActiveWeaponGroup == 0)
+        Vector aim;
+        g_HUDTargetableObjects->GetAimPoint(&aim);
+        if (m_ActiveWeaponGroup == 0)
         {
-            static_cast<IObjAffect*>(Shooter)->fire_weapons(nullptr, 0, &Aim,
-                                                       (int)GetPlayerConnectionId());
+            static_cast<IObjAffect*>(shooter)->FireWeapons(nullptr, 0, &aim,
+                                                       (int)GetPlayerConnectionID());
             return true;
         }
-        unsigned short Ids[0x10];
-        int const Count = G_WeaponGroups.GetGroupEquipIds(0, Ids, 0x10);
-        if (Count > 0)
+        unsigned short ids[0x10];
+        int const count = g_WeaponGroups.GetGroupEquipIDs(0, ids, 0x10);
+        if (count > 0)
         {
-            static_cast<IObjAffect*>(Shooter)->fire_weapons(Ids, (unsigned)Count, &Aim,
-                                                       (int)GetPlayerConnectionId());
+            static_cast<IObjAffect*>(shooter)->FireWeapons(ids, (unsigned)count, &aim,
+                                                       (int)GetPlayerConnectionID());
         }
         return true;
     }
@@ -1874,7 +1874,7 @@ bool HUD_Status::OnEvent(unsigned MsgId)
     case USER_FIRE_WEAPON_GROUP5:
     case USER_FIRE_WEAPON_GROUP6:
         // Fire weapon group 1..5.
-        FireWeaponGroup((int)(MsgId - USER_FIRE_WEAPON_GROUP1));
+        FireWeaponGroup((int)(msgID - USER_FIRE_WEAPON_GROUP1));
         return true;
 
     case USER_ASSIGN_WEAPON_GROUP1:
@@ -1884,7 +1884,7 @@ bool HUD_Status::OnEvent(unsigned MsgId)
     case USER_ASSIGN_WEAPON_GROUP5:
     case USER_ASSIGN_WEAPON_GROUP6:
         // Store the active launchers as weapon group 0..5.
-        G_WeaponGroups.StoreActive((int)(MsgId - USER_ASSIGN_WEAPON_GROUP1));
+        g_WeaponGroups.StoreActive((int)(msgID - USER_ASSIGN_WEAPON_GROUP1));
         return true;
 
     case USER_REMAPPABLE_LEFT:
@@ -1894,30 +1894,30 @@ bool HUD_Status::OnEvent(unsigned MsgId)
     {
         // Nothing in the rear view; else post (skipping modifiers) the camera look command in
         // the turret view, or the ship rotation command.
-        static unsigned const kTurretCommands[4] = {
+        static unsigned const TURRET_COMMANDS[4] = {
             USER_LOOK_ROTATE_CAMERA_LEFT, USER_LOOK_ROTATE_CAMERA_RIGHT,
             USER_LOOK_ROTATE_CAMERA_UP, USER_LOOK_ROTATE_CAMERA_DOWN};
-        static unsigned const kShipCommands[4] = {USER_Y_ROTATE, USER_Y_UNROTATE, USER_X_ROTATE,
+        static unsigned const SHIP_COMMANDS[4] = {USER_Y_ROTATE, USER_Y_UNROTATE, USER_X_ROTATE,
                                                   USER_X_UNROTATE};
-        if (bRearView != 0)
+        if (m_RearView != 0)
         {
             return true;
         }
-        unsigned const Slot = MsgId - USER_REMAPPABLE_LEFT;
-        HudPostCommand(bTurretView != 0 ? kTurretCommands[Slot] : kShipCommands[Slot], 1);
+        unsigned const slot = msgID - USER_REMAPPABLE_LEFT;
+        HUDPostCommand(m_TurretView != 0 ? TURRET_COMMANDS[slot] : SHIP_COMMANDS[slot], 1);
         return true;
     }
 
     case USER_LAUNCH_MISSILES:
-        FireSeekerGuns(kSeekerMissile); // missiles
+        FireSeekerGuns(SEEKER_MISSILE); // missiles
         return true;
 
     case USER_LAUNCH_TORPEDOS:
-        FireSeekerGuns(kSeekerTorpedo); // torpedoes
+        FireSeekerGuns(SEEKER_TORPEDO); // torpedoes
         return true;
 
     case USER_LAUNCH_CRUISE_DISRUPTORS:
-        FireSeekerGuns(kSeekerCruiseDisruptor); // cruise disruptors
+        FireSeekerGuns(SEEKER_CRUISE_DISRUPTOR); // cruise disruptors
         return true;
 
     case USER_LAUNCH_MINES:
@@ -1926,43 +1926,43 @@ bool HUD_Status::OnEvent(unsigned MsgId)
         // Drop from every mine dropper (0xbd) or every countermeasure dropper (0xbe) of the
         // player's CEqObj -- the ids into a 24-slot frame buffer (no bound test, as retail),
         // then IObjAffect slot 13 with no target position.
-        IObjRW* const Dropper = GetPlayerObjRW();
-        if (Dropper == nullptr)
+        IObjRW* const dropper = GetPlayerObjRW();
+        if (dropper == nullptr)
         {
             return true;
         }
-        CObject* const Object = const_cast<CObject*>(Dropper->cobject());
-        if (Object == nullptr)
+        CObject* const object = const_cast<CObject*>(dropper->Cobject());
+        if (object == nullptr)
         {
             return true;
         }
-        if (!IsObjectClass(Object, CObject::ClassEqObj))
+        if (!IsObjectClass(object, CObject::CLASS_EQ_OBJ))
         {
             return true;
         }
-        CEqObj* const Owner = static_cast<CEqObj*>(Object);
-        CEquipTraverser Walk(MsgId == USER_LAUNCH_MINES ? EquipTypeMineDropper : EquipTypeCmDropper);
-        CEquip* Equip = Owner->EquipManager.Traverse(Walk);
-        if (Equip == nullptr)
+        CEqObj* const owner = static_cast<CEqObj*>(object);
+        EquipTraverser walk(msgID == USER_LAUNCH_MINES ? EQUIP_TYPE_MINE_DROPPER : EQUIP_TYPE_CM_DROPPER);
+        CEquip* equip = owner->m_EquipManager.Traverse(walk);
+        if (equip == nullptr)
         {
             return true;
         }
-        unsigned short Ids[24];
-        int Count = 0;
+        unsigned short ids[24];
+        int count = 0;
         // Retail (0x004dbcfe / 0x004dbda0) stores with no bound into its 24-slot frame buffer;
         // the port stops at 24.
-        while (Equip != nullptr && Count < 24)
+        while (equip != nullptr && count < 24)
         {
-            Ids[Count] = Equip->Id;
-            ++Count;
-            Equip = Owner->EquipManager.Traverse(Walk);
+            ids[count] = equip->m_ID;
+            ++count;
+            equip = owner->m_EquipManager.Traverse(walk);
         }
-        if (Count == 0)
+        if (count == 0)
         {
             return true;
         }
-        static_cast<IObjAffect*>(Dropper)->fire_weapons(Ids, (unsigned)Count, nullptr,
-                                                   (int)GetPlayerConnectionId());
+        static_cast<IObjAffect*>(dropper)->FireWeapons(ids, (unsigned)count, nullptr,
+                                                   (int)GetPlayerConnectionID());
         return true;
     }
 
@@ -1978,5 +1978,5 @@ bool HUD_Status::OnEvent(unsigned MsgId)
 namespace
 {
     // Create FUN_004de840.
-    HUDFACTORY<HUD_Status> G_HudStatusFactory("Status");
+    CHudfactory<CHUD_Status> g_HUDStatusFactory("Status");
 }

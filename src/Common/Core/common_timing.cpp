@@ -16,66 +16,66 @@
 
 namespace
 {
-    const char kTimingSource[] = "E:\\FL\\Scratch\\Source\\Common\\CTiming.cpp";
-    double g_timing_frequency = 0.0;
-    double g_timing_period = 0.0;
-    double g_timing_global = 0.0;
+    const char g_TimingSource[] = "E:\\FL\\Scratch\\Source\\Common\\CTiming.cpp";
+    double g_TimingFrequency = 0.0;
+    double g_TimingPeriod = 0.0;
+    double g_TimingGlobal = 0.0;
 
     // DAT_063ed210: the cached GetMachineSpeed() result in whole MHz; negative = not measured.
-    int g_machine_speed_mhz = -1;
+    int g_MachineSpeedMhz = -1;
 
     long long ReadPerformanceCounterOrZero()
     {
-        LARGE_INTEGER Counter;
-        if (!QueryPerformanceCounter(&Counter))
+        LARGE_INTEGER counter;
+        if (!QueryPerformanceCounter(&counter))
         {
-            FDUMP(kFdumpError, "%s(%d) : *** ERROR: %s", kTimingSource, 0x56,
+            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_TimingSource, 0x56,
                   "QueryPerformanceCounter returned false");
             return 0;
         }
-        return Counter.QuadPart;
+        return counter.QuadPart;
     }
 
-    void CaptureStart(Timing::Delta* Self)
+    void CaptureStart(Timing::Delta* self)
     {
-        Timing::init();
-        Self->StartTicks = ReadPerformanceCounterOrZero();
-        Self->StartTickCount = GetTickCount();
-        Self->bStarted = true;
-        Self->bStopped = false;
+        Timing::Init();
+        self->m_StartTicks = ReadPerformanceCounterOrZero();
+        self->m_StartTickCount = GetTickCount();
+        self->m_Started = true;
+        self->m_Stopped = false;
     }
 
-    void CaptureStop(Timing::Delta* Self)
+    void CaptureStop(Timing::Delta* self)
     {
-        Timing::init();
-        Self->StopTicks = ReadPerformanceCounterOrZero();
-        Self->StopTickCount = GetTickCount();
-        Self->bStopped = true;
+        Timing::Init();
+        self->m_StopTicks = ReadPerformanceCounterOrZero();
+        self->m_StopTickCount = GetTickCount();
+        self->m_Stopped = true;
     }
 
-    double CalculateDeltaSeconds(Timing::Delta* Self)
+    double CalculateDeltaSeconds(Timing::Delta* self)
     {
-        if (!Self->bStarted || !Self->bStopped)
+        if (!self->m_Started || !self->m_Stopped)
         {
-            Self->Dt = 0.0;
-            return Self->Dt;
+            self->m_Dt = 0.0;
+            return self->m_Dt;
         }
 
-        const long long QpcDelta = Self->StopTicks - Self->StartTicks;
-        Self->Dt = (double)QpcDelta * g_timing_period;
+        const long long qpcDelta = self->m_StopTicks - self->m_StartTicks;
+        self->m_Dt = (double)qpcDelta * g_TimingPeriod;
 
         // _ftol keeps the low 32 bits; the difference and its abs wrap in 32 bits and the test
         // is signed. More than 50 ms of disagreement between QPC and GetTickCount falls back
         // to the tick count (unsigned) * 0.001.
-        const unsigned long FtolNegMs = (unsigned long)(long long)(Self->Dt * -1000.0);
-        const unsigned long TickDelta = Self->StopTickCount - Self->StartTickCount;
-        int AbsDiff = (int)(0UL - FtolNegMs - TickDelta);
-        if (AbsDiff < 0)
-            AbsDiff = (int)(0UL - (unsigned long)AbsDiff);
-        if (AbsDiff > 50)
-            Self->Dt = (double)TickDelta * 0.001;
+        const unsigned long ftolNegMs = (unsigned long)(long long)(self->m_Dt * -1000.0);
+        const unsigned long tickDelta = self->m_StopTickCount - self->m_StartTickCount;
+        int absDiff = (int)(0UL - ftolNegMs - tickDelta);
+        if (absDiff < 0)
+            absDiff = (int)(0UL - (unsigned long)absDiff);
+        if (absDiff > 50)
+            self->m_Dt = (double)tickDelta * 0.001;
 
-        return Self->Dt;
+        return self->m_Dt;
     }
 
     // FUN_06307ff0. Each round takes six RDTSC deltas across a 20 ms Sleep (a sample that goes
@@ -84,59 +84,59 @@ namespace
     // and returns 750 MHz. The RDTSC readings are compared signed.
     double TestClockSpeed()
     {
-        for (int Round = 0; Round <= 0x18; ++Round)
+        for (int round = 0; round <= 0x18; ++round)
         {
-            double Samples[6];
+            double samples[6];
             for (int i = 0; i < 6; ++i)
             {
-                long long Start, End;
+                long long start, end;
                 do
                 {
-                    Start = (long long)__rdtsc();
+                    start = (long long)__rdtsc();
                     Sleep(0x14);
-                    End = (long long)__rdtsc();
-                } while (End < Start);
-                Samples[i] = (double)(End - Start);
+                    end = (long long)__rdtsc();
+                } while (end < start);
+                samples[i] = (double)(end - start);
             }
 
-            int Count = 6;
+            int count = 6;
             {
-                int MinIdx = 0;
-                for (int i = 1; i < Count; ++i)
-                    if (Samples[i] < Samples[MinIdx])
-                        MinIdx = i;
-                for (int i = MinIdx; i < Count - 1; ++i)
-                    Samples[i] = Samples[i + 1];
-                --Count;
+                int minIdx = 0;
+                for (int i = 1; i < count; ++i)
+                    if (samples[i] < samples[minIdx])
+                        minIdx = i;
+                for (int i = minIdx; i < count - 1; ++i)
+                    samples[i] = samples[i + 1];
+                --count;
             }
             {
-                int MaxIdx = 0;
-                for (int i = 1; i < Count; ++i)
-                    if (Samples[i] > Samples[MaxIdx])
-                        MaxIdx = i;
-                for (int i = MaxIdx; i < Count - 1; ++i)
-                    Samples[i] = Samples[i + 1];
-                --Count;
+                int maxIdx = 0;
+                for (int i = 1; i < count; ++i)
+                    if (samples[i] > samples[maxIdx])
+                        maxIdx = i;
+                for (int i = maxIdx; i < count - 1; ++i)
+                    samples[i] = samples[i + 1];
+                --count;
             }
 
-            double Mean = 0.0;
-            for (int i = 0; i < Count; ++i)
-                Mean += Samples[i];
-            Mean /= Count;
+            double mean = 0.0;
+            for (int i = 0; i < count; ++i)
+                mean += samples[i];
+            mean /= count;
 
-            double MaxDev = 0.0;
-            for (int i = 0; i < Count; ++i)
+            double maxDev = 0.0;
+            for (int i = 0; i < count; ++i)
             {
-                const double Dev = std::fabs(Samples[i] - Mean);
-                if (Dev > MaxDev)
-                    MaxDev = Dev;
+                const double dev = std::fabs(samples[i] - mean);
+                if (dev > maxDev)
+                    maxDev = dev;
             }
 
-            if (MaxDev / Mean < 0.001)
-                return Mean * 50.0;
+            if (maxDev / mean < 0.001)
+                return mean * 50.0;
         }
 
-        FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %s", kTimingSource, 0x11e,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_TimingSource, 0x11e,
               "TestClockSpeed - failed!");
         return 1000000.0 * 750.0;
     }
@@ -144,103 +144,103 @@ namespace
 
 namespace Timing
 {
-    void __cdecl init()
+    void __cdecl Init()
     {
         // RVA 0xa8270
-        if (g_timing_frequency != 0.0)
+        if (g_TimingFrequency != 0.0)
             return;
 
-        LARGE_INTEGER Freq;
-        if (!QueryPerformanceFrequency(&Freq))
+        LARGE_INTEGER freq;
+        if (!QueryPerformanceFrequency(&freq))
         {
-            FDUMP(kFdumpError,
+            g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: QueryPerformanceFrequence failed. GetLastError returned %u",
-                  kTimingSource, 0x137, GetLastError());
-            g_timing_frequency = 0.0;
-            g_timing_period = 1.0 / g_timing_frequency;
+                  g_TimingSource, 0x137, GetLastError());
+            g_TimingFrequency = 0.0;
+            g_TimingPeriod = 1.0 / g_TimingFrequency;
             return;
         }
 
         // The signed 64-bit count.
-        g_timing_frequency = (double)Freq.QuadPart;
-        g_timing_period = 1.0 / g_timing_frequency;
+        g_TimingFrequency = (double)freq.QuadPart;
+        g_TimingPeriod = 1.0 / g_TimingFrequency;
     }
 
-    long long __cdecl read_ticks()
+    long long __cdecl ReadTicks()
     {
         // RVA 0xa8300
-        init();
+        Init();
         return ReadPerformanceCounterOrZero();
     }
 
-    double __cdecl seconds(const long long& Ticks)
+    double __cdecl Seconds(const long long& ticks)
     {
         // RVA 0xa83e0
-        return (double)Ticks * g_timing_period;
+        return (double)ticks * g_TimingPeriod;
     }
 
-    double __cdecl read()
+    double __cdecl Read()
     {
         // RVA 0xa83f0
-        init();
-        const long long Ticks = ReadPerformanceCounterOrZero();
-        return (double)Ticks * g_timing_period;
+        Init();
+        const long long ticks = ReadPerformanceCounterOrZero();
+        return (double)ticks * g_TimingPeriod;
     }
 
-    void __cdecl UpdateGlobalTime(double Dt)
+    void __cdecl UpdateGlobalTime(double dt)
     {
         // RVA 0xa7f60
-        g_timing_global += Dt;
+        g_TimingGlobal += dt;
     }
 
     double __cdecl GetGlobalTime()
     {
         // RVA 0xa7f80
-        return g_timing_global;
+        return g_TimingGlobal;
     }
 
     int __cdecl GetMachineSpeed()
     {
         // FUN_06307f20: whole MHz via tenths (constants 063a30f0 / 0639c478 / 063a0460); both
         // _ftol calls keep the low 32 bits.
-        if (g_machine_speed_mhz < 0)
+        if (g_MachineSpeedMhz < 0)
         {
-            int const TenthsMhz = (int)(long long)(TestClockSpeed() / 1000000.0 * 10.0);
-            g_machine_speed_mhz = (int)(long long)((double)TenthsMhz * 0.1);
+            int const tenthsMhz = (int)(long long)(TestClockSpeed() / 1000000.0 * 10.0);
+            g_MachineSpeedMhz = (int)(long long)((double)tenthsMhz * 0.1);
         }
-        return g_machine_speed_mhz;
+        return g_MachineSpeedMhz;
     }
 
     Delta::Delta()
     {
         // RVA 0xa84f0 (no vptr)
-        Dt = 0.0;
-        StartTicks = 0;
-        StopTicks = 0;
-        StartTickCount = 0;
-        StopTickCount = 0;
-        bStarted = false;
-        bStopped = false;
+        m_Dt = 0.0;
+        m_StartTicks = 0;
+        m_StopTicks = 0;
+        m_StartTickCount = 0;
+        m_StopTickCount = 0;
+        m_Started = false;
+        m_Stopped = false;
     }
 
-    void Delta::init()
+    void Delta::Init()
     {
         // RVA 0xa8520
-        if (bStarted)
+        if (m_Started)
             return;
         CaptureStart(this);
     }
 
-    void Delta::start()
+    void Delta::Start()
     {
         // RVA 0xa8620
         CaptureStart(this);
     }
 
-    void Delta::stop()
+    void Delta::Stop()
     {
         // RVA 0xa8720
-        if (!bStarted)
+        if (!m_Started)
             CaptureStart(this);
         CaptureStop(this);
     }
@@ -248,29 +248,29 @@ namespace Timing
     void Delta::swap()
     {
         // RVA 0xa8900
-        if (!bStopped)
+        if (!m_Stopped)
             return;
-        StartTicks = StopTicks;
-        StartTickCount = StopTickCount;
-        bStarted = true;
-        bStopped = false;
+        m_StartTicks = m_StopTicks;
+        m_StartTickCount = m_StopTickCount;
+        m_Started = true;
+        m_Stopped = false;
     }
 
-    double Delta::calc_dt()
+    double Delta::CalcDt()
     {
         // RVA 0xa8930
         return CalculateDeltaSeconds(this);
     }
 
-    double Delta::read_dt()
+    double Delta::ReadDt()
     {
         // RVA 0xa89d0: start / stop / calc_dt / swap inlined. Its FDUMP masks come from an
         // out-of-line builder (FUN_062b7750) and equal 0x100001.
-        if (!bStarted)
-            start();
-        stop();
-        const double Elapsed = calc_dt();
+        if (!m_Started)
+            Start();
+        Stop();
+        const double elapsed = CalcDt();
         swap();
-        return Elapsed;
+        return elapsed;
     }
 }

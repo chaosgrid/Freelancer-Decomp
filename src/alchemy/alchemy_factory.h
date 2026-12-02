@@ -1,5 +1,5 @@
-// FComponentFactory, the one IComponentFactory shared by every component name that the effects
-// module registers, the G_Specs[] table of those names, and InitializeAlchemyModule, which
+// CComponentFactory, the one IComponentFactory shared by every component name that the effects
+// module registers, the g_Specs[] table of those names, and InitializeAlchemyModule, which
 // DllMain calls.
 //
 // Retail: alchemy.dll.
@@ -10,58 +10,58 @@
 
 namespace AlchemyImpl
 {
-    enum EComponentKind
+    enum ComponentKind
     {
-        KindAlchemy,
-        KindFxRuntime,
-        KindFxEffectLibrary,
-        KindFxEffect,
-        KindFxEffectArchetype,
+        KIND_ALCHEMY,
+        KIND_FX_RUNTIME,
+        KIND_FX_EFFECT_LIBRARY,
+        KIND_FX_EFFECT,
+        KIND_FX_EFFECT_ARCHETYPE,
         // One kind per keyed-ramp class: each retail name has its own factory
         // CreateInstance and its own object vtable (alchemy_ramp.h).
-        KindFxRampSingle,
-        KindFxRampColor,
-        KindFxRampSingleRamp,
-        KindFxRampColorRamp,
-        KindFxAnimatedSingleRamp,
-        KindFxAnimatedSingle,
-        KindFxAnimatedTransform,
-        KindFxNodeLibrary,
-        // "FxNodePropertySet" (RegisterComponent FUN_0623f750, CreateInstance
+        KIND_FX_RAMP_SINGLE,
+        KIND_FX_RAMP_COLOR,
+        KIND_FX_RAMP_SINGLE_RAMP,
+        KIND_FX_RAMP_COLOR_RAMP,
+        KIND_FX_ANIMATED_SINGLE_RAMP,
+        KIND_FX_ANIMATED_SINGLE,
+        KIND_FX_ANIMATED_TRANSFORM,
+        KIND_FX_NODE_LIBRARY,
+        // "g_FXNodePropertySet" (RegisterComponent FUN_0623f750, CreateInstance
         // FUN_06240ad0): FxNode's own property set, not a node.
-        KindFxNodePropertySet,
-        KindGeneric,
+        KIND_FX_NODE_PROPERTY_SET,
+        KIND_GENERIC,
     };
 
-    struct FComponentSpec
+    struct ComponentSpec
     {
-        const char* Name;
-        unsigned long RequiredSize;
-        EComponentKind Kind;
-        const char* PrimaryIid;
+        const char* name;
+        unsigned long requiredSize;
+        ComponentKind kind;
+        const char* primaryIID;
     };
 
-    IDAComponent* CreateComponent(const FComponentSpec& Spec);
+    IDAComponent* CreateComponent(const ComponentSpec& spec);
 
-    class FComponentFactory final : public IComponentFactory
+    class CComponentFactory final : public IComponentFactory
     {
     public:
-        explicit FComponentFactory(const FComponentSpec& Spec) : RefCount_(1), Spec_(Spec) {}
+        explicit CComponentFactory(const ComponentSpec& spec) : m_RefCount(1), m_Spec(spec) {}
 
-        GENRESULT DACOM_API QueryInterface(const char* Iid, void** Out) override;
-        unsigned long DACOM_API AddRef() override { return ++RefCount_; }
+        Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
+        unsigned long DACOM_API AddRef() override { return ++m_RefCount; }
         unsigned long DACOM_API Release() override;
 
-        GENRESULT DACOM_API CreateInstance(AGGDESC* Desc, void** Instance) override;
+        Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) override;
 
-        const char* Name() const { return Spec_.Name; }
+        const char* Name() const { return m_Spec.name; }
 
     private:
-        unsigned long RefCount_;
-        FComponentSpec Spec_;
+        unsigned long m_RefCount;
+        ComponentSpec m_Spec;
     };
 
-    extern const FComponentSpec G_Specs[];
+    extern const ComponentSpec g_Specs[];
 
     void InitializeAlchemyModule();
 

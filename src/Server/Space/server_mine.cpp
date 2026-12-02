@@ -24,235 +24,235 @@
 // FUN_06cf3330. Retail zeroes +0x74, +0x78, byte +0x80, +0x84..+0x8c, byte +0x94, +0x98
 // and sets +0x90 = FLT_MAX; +0x7c and +0x9c are not touched.
 // ---------------------------------------------------------------------------
-Mine::Mine()
-    : Phantom(nullptr)
-    , IntruderCount(0)
-    , bSeeking(false)
-    , SeekTimer(FLT_MAX)
-    , bTriggered(false)
-    , TriggerObjId(0)
+CSrvMine::CSrvMine()
+    : m_Phantom(nullptr)
+    , m_IntruderCount(0)
+    , m_Seeking(false)
+    , m_SeekTimer(FLT_MAX)
+    , m_Triggered(false)
+    , m_TriggerObjID(0)
 {
-    Target = {0.0f, 0.0f, 0.0f};
+    m_Target = {0.0f, 0.0f, 0.0f};
 }
 
 // ---------------------------------------------------------------------------
 // FUN_06cf3440, entered on the CBase sub-object (+0xc).
 // ---------------------------------------------------------------------------
-Mine::~Mine()
+CSrvMine::~CSrvMine()
 {
     // No null test on the phantom.
-    PhySys::DestroyPhantom(Phantom);
-    Phantom = nullptr;
+    PhySys::DestroyPhantom(m_Phantom);
+    m_Phantom = nullptr;
 }
 
 // LAB_06cf3400.
-unsigned int Mine::get_type_bits() const
+unsigned int CSrvMine::GetTypeBits() const
 {
     return OBJ_MINE;
 }
 
-CMine* Mine::cmine() const
+CMine* CSrvMine::Cmine() const
 {
-    CObject* const Obj = Object;
-    if (Obj == nullptr || !IsObjectClass(Obj, CObject::ClassMine))
+    CObject* const obj = m_Object;
+    if (obj == nullptr || !IsObjectClass(obj, CObject::CLASS_MINE))
         return nullptr;
-    return static_cast<CMine*>(Obj);
+    return static_cast<CMine*>(obj);
 }
 
 // ---------------------------------------------------------------------------
 // LAB_06cf34e0 -- vtable +0x164.
 // ---------------------------------------------------------------------------
-bool Mine::create(Archetype::Root* Arch)
+bool CSrvMine::Create(Archetype::CRootArchetype* arch)
 {
-    Object = CObject::Alloc(CObject::ClassMine);
+    m_Object = CObject::Alloc(CObject::CLASS_MINE);
 
     // Before open, so the port's CSimple::open scaffold finds a valid instance and does
     // nothing.
-    Arch->create_instance(static_cast<IEngineInstance*>(Object));
+    arch->CreateInstance(static_cast<IEngineInstance*>(m_Object));
 
-    DALib::g_Engine->UpdateInstance(Object->EngineInstanceId, 0, nullptr);
+    DALib::g_Engine->UpdateInstance(m_Object->m_EngineInstanceID, 0, nullptr);
 
     // open (vt+0x4c) goes through the CSimple narrowing, not null-tested.
-    CObject* Narrowed = Object;
-    if (Narrowed == nullptr || !IsObjectClass(Narrowed, CObject::ClassSimple))
-        Narrowed = nullptr;
-    Narrowed->open(Arch);
+    CObject* narrowed = m_Object;
+    if (narrowed == nullptr || !IsObjectClass(narrowed, CObject::CLASS_SIMPLE))
+        narrowed = nullptr;
+    narrowed->Open(arch);
 
-    advise(true);
+    Advise(true);
 
-    return get_index() != -1;
+    return GetIndex() != -1;
 }
 
 // .text:06d02cb0 -- the Mine vtable's +0x168.
-bool Mine::find(unsigned int const& Id)
+bool CSrvMine::Find(unsigned int const& id)
 {
-    (void)Id;
+    (void)id;
     return false;
 }
 
 // ---------------------------------------------------------------------------
 // FUN_06cf3560.
 // ---------------------------------------------------------------------------
-void Mine::arm()
+void CSrvMine::Arm()
 {
-    // A seeking mine (SeekDist +0x88 > 0) registers its controller and uses SeekDist as the
-    // phantom radius. Retail quirk: a non-seeking mine with DetonationDist (+0x84) > 0 also
-    // takes SeekDist as the radius (.text:06cf35c5).
-    Archetype::Mine const* const Arch =
-        static_cast<Archetype::Mine const*>(Object->get_archetype());
-    float Radius;
-    if (Arch->SeekDist > 0.0f)
+    // A seeking mine (m_SeekDist +0x88 > 0) registers its controller and uses m_SeekDist as the
+    // phantom radius. Retail quirk: a non-seeking mine with m_DetonationDist (+0x84) > 0 also
+    // takes m_SeekDist as the radius (.text:06cf35c5).
+    Archetype::CMineArchetype const* const arch =
+        static_cast<Archetype::CMineArchetype const*>(m_Object->GetArchetype());
+    float radius;
+    if (arch->m_SeekDist > 0.0f)
     {
-        Radius = Arch->SeekDist;
-        PhySys::Controller::Register(static_cast<PhySys::Controller*>(this), Object);
+        radius = arch->m_SeekDist;
+        PhySys::CController::Register(static_cast<PhySys::CController*>(this), m_Object);
     }
     else
     {
-        if (!(Arch->DetonationDist > 0.0f))
+        if (!(arch->m_DetonationDist > 0.0f))
             return;
-        Radius = Arch->SeekDist;
+        radius = arch->m_SeekDist;
     }
 
     // Only a radius of exactly zero (ordered) makes no phantom.
-    if (Radius == 0.0f)
+    if (radius == 0.0f)
         return;
 
     // The listener is the CObjectCB sub-object (+0x70).
-    PhySys::PhantomParms Parms;
-    Parms.SystemId = OwnerSystem->SystemInfo->NicknameId;
-    Parms.bPhysicalUnmoveable = 0;
-    Parms.bResolveCompoundMindists = 1;
-    Parms.Name[0] = '\0';
-    Parms.Position = get_position();
-    Parms.Orientation = Matrix(1.0f, 0.0f, 0.0f,
+    PhySys::PhantomParms parms;
+    parms.systemID = m_OwnerSystem->m_SystemInfo->m_NicknameID;
+    parms.physicalUnmoveable = 0;
+    parms.resolveCompoundMindists = 1;
+    parms.name[0] = '\0';
+    parms.position = GetPosition();
+    parms.orientation = Matrix(1.0f, 0.0f, 0.0f,
                                0.0f, 1.0f, 0.0f,
                                0.0f, 0.0f, 1.0f);
-    Parms.Listener = static_cast<PhySys::CObjectCB*>(this);
+    parms.listener = static_cast<PhySys::CObjectCB*>(this);
 
-    PhySys::CreatePhantom(Parms, Radius, Phantom);
-    PhySys::AttachPhantom(Object, Phantom);
+    PhySys::CreatePhantom(parms, radius, m_Phantom);
+    PhySys::AttachPhantom(m_Object, m_Phantom);
 }
 
 // ---------------------------------------------------------------------------
 // LAB_06cf36a0 -- vtable +0x16c.
 // ---------------------------------------------------------------------------
-bool Mine::update(float Dt)
+bool CSrvMine::Update(float dt)
 {
-    if (!GameObject::update(Dt))
+    if (!CSrvGameObject::Update(dt))
         return false;
 
     // Not null-tested.
-    CMine* const Cm = cmine();
-    Cm->update(Dt, CObject::UPDATE_DEFAULT);
+    CMine* const cm = Cmine();
+    cm->Update(dt, CObject::UPDATE_DEFAULT);
 
     // A spent lifetime (CProjectile+0xe8 below zero, or unordered) removes the mine quietly.
-    if (!(Cm->Lifetime >= 0.0f))
+    if (!(cm->m_Lifetime >= 0.0f))
     {
-        destroy(DESTROY_VANISH, 0);
+        Destroy(DESTROY_VANISH, 0);
     }
     else
     {
-        if (!PhySys::GetCollisionStatePhantom(Phantom))
-            PhySys::SetCollisionStatePhantom(Phantom, true);
+        if (!PhySys::GetCollisionStatePhantom(m_Phantom))
+            PhySys::SetCollisionStatePhantom(m_Phantom, true);
 
-        if (IntruderCount != 0)
+        if (m_IntruderCount != 0)
         {
             // The owner is exempt only while the owner-safe time runs.
-            unsigned int Exempt = 0;
-            if (Cm->is_owner_safe())
-                Exempt = Cm->OwnerId;
+            unsigned int exempt = 0;
+            if (cm->IsOwnerSafe())
+                exempt = cm->m_OwnerID;
 
             // Closest intruder of type mask 0x7ffdf8; its position lands in Target (+0x84).
-            CSimple* Closest = nullptr;
-            PhySys::GetClosestPhantomIntruderPos(Phantom, 0x7ffdf8, Exempt, Closest, Target);
-            if (Closest != nullptr)
+            CSimple* closest = nullptr;
+            PhySys::GetClosestPhantomIntruderPos(m_Phantom, 0x7ffdf8, exempt, closest, m_Target);
+            if (closest != nullptr)
             {
-                Archetype::Mine const* const Arch =
-                    static_cast<Archetype::Mine const*>(Object->get_archetype());
-                float const DetonationSq = (float)(
-                    (double)Arch->DetonationDist *
-                    (double)Arch->DetonationDist);
+                Archetype::CMineArchetype const* const arch =
+                    static_cast<Archetype::CMineArchetype const*>(m_Object->GetArchetype());
+                float const detonationSq = (float)(
+                    (double)arch->m_DetonationDist *
+                    (double)arch->m_DetonationDist);
 
                 // Summed z, x, then y in double precision; strictly inside detonates.
-                Vector const& Pos = get_position();
-                double const Dx = (double)Target.x - (double)Pos.x;
-                double const Dy = (double)Target.y - (double)Pos.y;
-                double const Dz = (double)Target.z - (double)Pos.z;
-                double const DistSq = (Dz * Dz + Dx * Dx) + Dy * Dy;
-                if (DistSq < (double)DetonationSq)
+                Vector const& pos = GetPosition();
+                double const dx = (double)m_Target.x - (double)pos.x;
+                double const dy = (double)m_Target.y - (double)pos.y;
+                double const dz = (double)m_Target.z - (double)pos.z;
+                double const distSq = (dz * dz + dx * dx) + dy * dy;
+                if (distSq < (double)detonationSq)
                 {
-                    destroy(DESTROY_FUSE, Closest->Id);
+                    Destroy(DESTROY_FUSE, closest->m_ID);
                 }
                 else
                 {
                     // The compare reads the unrounded double timer sum.
-                    wakeup();
-                    bSeeking = true;
-                    double const NewTimer =
-                        (double)Dt + (double)SeekTimer;
-                    SeekTimer = (float)NewTimer;
-                    if (NewTimer > 1.0)
-                        SeekTimer = 0.0f;
+                    Wakeup();
+                    m_Seeking = true;
+                    double const newTimer =
+                        (double)dt + (double)m_SeekTimer;
+                    m_SeekTimer = (float)newTimer;
+                    if (newTimer > 1.0)
+                        m_SeekTimer = 0.0f;
                 }
             }
             else
             {
-                bSeeking = false;
-                Target.z = 0.0f;
-                Target.y = 0.0f;
-                Target.x = 0.0f;
+                m_Seeking = false;
+                m_Target.z = 0.0f;
+                m_Target.y = 0.0f;
+                m_Target.x = 0.0f;
             }
         }
         else
         {
             // Empty phantom: a touch latched by added() detonates now.
-            bSeeking = false;
-            Target.z = 0.0f;
-            Target.y = 0.0f;
-            Target.x = 0.0f;
-            if (bTriggered)
-                destroy(DESTROY_FUSE, TriggerObjId);
+            m_Seeking = false;
+            m_Target.z = 0.0f;
+            m_Target.y = 0.0f;
+            m_Target.x = 0.0f;
+            if (m_Triggered)
+                Destroy(DESTROY_FUSE, m_TriggerObjID);
         }
     }
 
-    return !is_destroyed();
+    return !IsDestroyed();
 }
 
 // ---------------------------------------------------------------------------
 // LAB_06cf3870 -- vtable +0x158.
 // ---------------------------------------------------------------------------
-bool Mine::destroy(int Kind, unsigned int ObjId)
+bool CSrvMine::Destroy(int kind, unsigned int objID)
 {
     // GameObject's destroy (FUN_06cee630); its result is not used.
-    GameObject::destroy(Kind, ObjId);
+    CSrvGameObject::Destroy(kind, objID);
 
     // Only a real kill blows up, and only with an explosion that has a radius and some
     // effect (double 0.0001 at .rdata:06d65190).
-    if (Kind != DESTROY_FUSE)
+    if (kind != DESTROY_FUSE)
         return true;
 
-    Archetype::Root* const Arch = Object->get_archetype();
-    if (Arch->ExplosionArch.IsEmpty())
+    Archetype::CRootArchetype* const arch = m_Object->GetArchetype();
+    if (arch->m_ExplosionArch.IsEmpty())
         return true;
 
-    Archetype::Explosion* const Explosion = Archetype::GetExplosion(Arch->ExplosionArch);
-    double const Epsilon = 0.0001;
-    if (Explosion != nullptr &&
-        (double)Explosion->Radius > Epsilon &&
-        ((double)Explosion->Impulse > Epsilon ||
-         (double)Explosion->HullDamage > Epsilon ||
-         (double)Explosion->EnergyDamage > Epsilon))
+    Archetype::Explosion* const explosion = Archetype::GetExplosion(arch->m_ExplosionArch);
+    double const epsilon = 0.0001;
+    if (explosion != nullptr &&
+        (double)explosion->m_Radius > epsilon &&
+        ((double)explosion->m_Impulse > epsilon ||
+         (double)explosion->m_HullDamage > epsilon ||
+         (double)explosion->m_EnergyDamage > epsilon))
     {
         // Owner is CMine+0xe4 (narrowing not null-tested). Cause 7; retail first
         // stores 4, then overwrites it.
-        ExplosionDamageEvent Blast;
-        Blast.ExplodingObjId = get_id();
-        Blast.InflictorId = cmine()->OwnerId;
-        Blast.Cause = DamageCause::Mine;
-        Blast.Position = get_position();
-        Blast.Explosion = Explosion;
-        Blast.SkipCollisionGroup = nullptr;
-        OwnerSystem->explode(Blast);
+        ExplosionDamageEvent blast;
+        blast.explodingObjID = GetID();
+        blast.inflictorID = Cmine()->m_OwnerID;
+        blast.cause = DamageCause::MINE;
+        blast.position = GetPosition();
+        blast.explosion = explosion;
+        blast.skipCollisionGroup = nullptr;
+        m_OwnerSystem->Explode(blast);
     }
 
     return true;
@@ -261,140 +261,140 @@ bool Mine::destroy(int Kind, unsigned int ObjId)
 // ---------------------------------------------------------------------------
 // FUN_06cf3990 -- CObjectCB slot 0 on the +0x70 sub-object.
 // ---------------------------------------------------------------------------
-void Mine::added(CObject* Obj)
+void CSrvMine::Added(CObject* obj)
 {
-    Archetype::Mine const* const Arch =
-        static_cast<Archetype::Mine const*>(Object->get_archetype());
-    if (Arch->SeekDist > 0.0f)
+    Archetype::CMineArchetype const* const arch =
+        static_cast<Archetype::CMineArchetype const*>(m_Object->GetArchetype());
+    if (arch->m_SeekDist > 0.0f)
     {
         // A seeking mine counts CSimple roots as intruders.
-        CObject* const Root = GetRoot(Obj);
-        if (Root != nullptr && IsObjectClass(Root, CObject::ClassSimple))
-            IntruderCount = IntruderCount + 1;
+        CObject* const root = GetRoot(obj);
+        if (root != nullptr && IsObjectClass(root, CObject::CLASS_SIMPLE))
+            m_IntruderCount = m_IntruderCount + 1;
         return;
     }
 
     // A non-seeking mine latches a CSimple root that touches it, unless it is the owner
     // (narrowing not null-tested) while the owner-safe time still runs.
-    CObject* const Root = GetRoot(Obj);
-    if (Root == nullptr || !IsObjectClass(Root, CObject::ClassSimple))
+    CObject* const root = GetRoot(obj);
+    if (root == nullptr || !IsObjectClass(root, CObject::CLASS_SIMPLE))
         return;
-    CSimple* const Toucher = static_cast<CSimple*>(Root);
+    CSimple* const toucher = static_cast<CSimple*>(root);
 
-    CMine* const Cm = cmine();
-    if (Toucher->Id == Cm->OwnerId && Cm->is_owner_safe())
+    CMine* const cm = Cmine();
+    if (toucher->m_ID == cm->m_OwnerID && cm->IsOwnerSafe())
         return;
 
-    bTriggered = true;
-    TriggerObjId = Toucher->Id;
+    m_Triggered = true;
+    m_TriggerObjID = toucher->m_ID;
 }
 
 // ---------------------------------------------------------------------------
 // FUN_06cf3a50 -- CObjectCB slot 1 on the +0x70 sub-object.
 // ---------------------------------------------------------------------------
-void Mine::deleted(CObject* Obj)
+void CSrvMine::Deleted(CObject* obj)
 {
     // Only a seeking mine counts intruders.
-    Archetype::Mine const* const Arch =
-        static_cast<Archetype::Mine const*>(Object->get_archetype());
-    if (!(Arch->SeekDist > 0.0f))
+    Archetype::CMineArchetype const* const arch =
+        static_cast<Archetype::CMineArchetype const*>(m_Object->GetArchetype());
+    if (!(arch->m_SeekDist > 0.0f))
         return;
-    CObject* const Root = GetRoot(Obj);
-    if (Root != nullptr && IsObjectClass(Root, CObject::ClassSimple))
-        IntruderCount = IntruderCount - 1;
+    CObject* const root = GetRoot(obj);
+    if (root != nullptr && IsObjectClass(root, CObject::CLASS_SIMPLE))
+        m_IntruderCount = m_IntruderCount - 1;
 }
 
 // ---------------------------------------------------------------------------
 // LAB_06cf3aa0 -- PhySys::Controller slot 4 on +0x60.
 // ---------------------------------------------------------------------------
-void Mine::do_simulation_controller(IVP_Event_Sim* EventSim, IVP_U_Vector<IVP_Core>* CoreList)
+void CSrvMine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IVP_Core>* coreList)
 {
-    (void)CoreList;
+    (void)coreList;
 
     // Nothing unless update found a target.
-    if (!bSeeking)
+    if (!m_Seeking)
         return;
 
-    Vector const Velocity = get_velocity();
-    Vector const& Pos = get_position();
-    Vector Dir;
-    Dir.z = (float)((double)Target.z - (double)Pos.z);
-    Dir.y = (float)((double)Target.y - (double)Pos.y);
-    Dir.x = (float)((double)Target.x - (double)Pos.x);
+    Vector const velocity = GetVelocity();
+    Vector const& pos = GetPosition();
+    Vector dir;
+    dir.z = (float)((double)m_Target.z - (double)pos.z);
+    dir.y = (float)((double)m_Target.y - (double)pos.y);
+    dir.x = (float)((double)m_Target.x - (double)pos.x);
 
     // No zero-length test.
-    double const LengthSq = ((double)Dir.z * (double)Dir.z +
-                             (double)Dir.y * (double)Dir.y) +
-                            (double)Dir.x * (double)Dir.x;
-    double const Inverse = 1.0 / std::sqrt(LengthSq);
-    Dir.x = (float)((double)Dir.x * Inverse);
-    Dir.y = (float)((double)Dir.y * Inverse);
-    Dir.z = (float)((double)Dir.z * Inverse);
+    double const lengthSq = ((double)dir.z * (double)dir.z +
+                             (double)dir.y * (double)dir.y) +
+                            (double)dir.x * (double)dir.x;
+    double const inverse = 1.0 / std::sqrt(lengthSq);
+    dir.x = (float)((double)dir.x * inverse);
+    dir.y = (float)((double)dir.y * inverse);
+    dir.z = (float)((double)dir.z * inverse);
 
     // The speed already along it.
-    float const Speed = (float)(
-        ((double)Dir.z * (double)Velocity.z +
-         (double)Velocity.y * (double)Dir.y) +
-        (double)Velocity.x * (double)Dir.x);
+    float const speed = (float)(
+        ((double)dir.z * (double)velocity.z +
+         (double)velocity.y * (double)dir.y) +
+        (double)velocity.x * (double)dir.x);
 
-    // What is missing to TopSpeed (+0x90); stored as a float but the unrounded difference
+    // What is missing to m_TopSpeed (+0x90); stored as a float but the unrounded difference
     // is tested.
-    Archetype::Mine const* const Arch =
-        static_cast<Archetype::Mine const*>(Object->get_archetype());
-    double const Missing = (double)Arch->TopSpeed - (double)Speed;
-    float Delta = (float)Missing;
-    if (!(Missing > 0.0))
+    Archetype::CMineArchetype const* const arch =
+        static_cast<Archetype::CMineArchetype const*>(m_Object->GetArchetype());
+    double const missing = (double)arch->m_TopSpeed - (double)speed;
+    float delta = (float)missing;
+    if (!(missing > 0.0))
         return;
 
-    if (!(Arch->TopSpeed > Delta))
-        Delta = Arch->TopSpeed;
+    if (!(arch->m_TopSpeed > delta))
+        delta = arch->m_TopSpeed;
 
     // Also capped at Acceleration (+0x8c) * dt, unless Acceleration is exactly -1.0f
     // (.rdata:06d6572c).
-    float const Dt = EventSim->delta_time;
-    if (!(Arch->Acceleration == -1.0f))
+    float const dt = eventSim->delta_time;
+    if (!(arch->m_Acceleration == -1.0f))
     {
-        double const Cap = (double)Arch->Acceleration * (double)Dt;
-        if ((double)Delta > Cap)
-            Delta = (float)Cap;
+        double const cap = (double)arch->m_Acceleration * (double)dt;
+        if ((double)delta > cap)
+            delta = (float)cap;
     }
 
     // Drag-compensated push; LinearDrag is Mine+0x80, Mass Root+0x20.
-    double const DragDt = ((double)Arch->LinearDrag / (double)Arch->Mass) *
-                          (double)Dt;
-    double const K = ((double)Delta + (double)Speed) * DragDt +
-                     (double)Delta;
+    double const dragDt = ((double)arch->m_LinearDrag / (double)arch->m_Mass) *
+                          (double)dt;
+    double const k = ((double)delta + (double)speed) * dragDt +
+                     (double)delta;
 
     // Written straight into the physics core's linear velocity (CObject+0x54 body, +0x98
     // core, +0xa4 speed), no null tests.
-    IVP_Real_Object* const Body = static_cast<IVP_Real_Object*>(Object->BodyPtr);
-    Vector& CoreSpeed = Body->core->Speed;
-    CoreSpeed.x = (float)((double)Dir.x * K + (double)CoreSpeed.x);
-    CoreSpeed.y = (float)((double)Dir.y * K + (double)CoreSpeed.y);
-    CoreSpeed.z = (float)((double)Dir.z * K + (double)CoreSpeed.z);
+    IVP_Real_Object* const body = static_cast<IVP_Real_Object*>(m_Object->m_BodyPtr);
+    Vector& coreSpeed = body->core->Speed;
+    coreSpeed.x = (float)((double)dir.x * k + (double)coreSpeed.x);
+    coreSpeed.y = (float)((double)dir.y * k + (double)coreSpeed.y);
+    coreSpeed.z = (float)((double)dir.z * k + (double)coreSpeed.z);
 }
 
 // ---------------------------------------------------------------------------
 // LAB_06cf4230 -- vtable +0x17c (Mine and Guided).
 // Any sub-object hit destroys the projectile (DamageList byte +0xc).
 // ---------------------------------------------------------------------------
-void Mine::damage_sub_obj(FSubObjDamage const& Hit, DamageList& Damage)
+void CSrvMine::DamageSubObj(SubObjDamage const& hit, DamageList& damage)
 {
-    (void)Hit;
-    Damage.bDestroyed = true;
+    (void)hit;
+    damage.m_Destroyed = true;
 }
 
 // ---------------------------------------------------------------------------
 // LAB_06cf4240 -- vtable +0x180 (Mine and Guided).
 // ---------------------------------------------------------------------------
-void Mine::munition_hit(FMunitionImpact const& Hit, DamageList& Damage)
+void CSrvMine::MunitionHit(MunitionImpact const& hit, DamageList& damage)
 {
     // A seeker munition (Munition+0x90 != 0) always kills.
-    if (Hit.Munition->Seeker != 0)
+    if (hit.munition->m_Seeker != 0)
     {
-        Damage.bDestroyed = true;
+        damage.m_Destroyed = true;
         return;
     }
     // Tail-jumps to GameObject's body (FUN_06ceeb40).
-    GameObject::munition_hit(Hit, Damage);
+    CSrvGameObject::MunitionHit(hit, damage);
 }

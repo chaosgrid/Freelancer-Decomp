@@ -7,7 +7,7 @@
 
 #include "Common/Graphics/texture_shapes.h"
 
-#include "Common/Graphics/fl_fx_mesh.h"      // FLFxMeshFactoryCreate (FUN_004f67e0), DAT_00674cdc
+#include "Common/Graphics/fl_fx_mesh.h"      // FLFXMeshFactoryCreate (FUN_004f67e0), DAT_00674cdc
 
 #include "alchemy.h"         // IFxRuntime::BindMeshFactory
 #include "common_ini.h"
@@ -26,647 +26,647 @@
 #include <string.h>
 #include <vector>
 
-char const kShapeDbHeaderFull[] = "E:\\FL\\Scratch\\Source\\Client\\cmn\\ShapeDB.h";
-char const kShapeDbHeaderLower[] = "cmn\\shapedb.h";
-char const kShapeDbHeader[] = "cmn\\ShapeDB.h";
+char const g_ShapeDBHeaderFull[] = "E:\\FL\\Scratch\\Source\\Client\\cmn\\ShapeDB.h";
+char const g_ShapeDBHeaderLower[] = "cmn\\shapedb.h";
+char const g_ShapeDBHeader[] = "cmn\\ShapeDB.h";
 
 namespace
 {
     // .rdata 005c999c -- every FDUMP in FUN_004255c0 and FUN_00425b30 names this file.
-    char const kShapeDbCpp[] = "E:\\FL\\Scratch\\Source\\Client\\cmn\\ShapeDB.cpp";
+    char const g_ShapeDBCpp[] = "E:\\FL\\Scratch\\Source\\Client\\cmn\\ShapeDB.cpp";
 
     // DAT_005c865c, the empty string retail passes both to INI_Reader::log_link and as the
     // "%s" context argument of the loader's messages.
-    char const kEmpty[] = "";
+    char const g_Empty[] = "";
 
     // FUN_004256c0 constants.
-    float const kZero = 0.0f;     // DAT_005c7474
-    float const kOne = 1.0f;      // DAT_005c75dc
-    float const kHalf = 0.5f;     // DAT_005c75e0 (and an immediate 0x3f000000)
-    float const kUvInset = 0.01f; // DAT_005c99c8
+    float const ZERO = 0.0f;     // DAT_005c7474
+    float const ONE = 1.0f;      // DAT_005c75dc
+    float const HALF = 0.5f;     // DAT_005c75e0 (and an immediate 0x3f000000)
+    float const UV_INSET = 0.01f; // DAT_005c99c8
 
     // The {name, CRC32} query TextureLib slot +0x30 (Slot12) reads.
-    struct FTexCrcQuery
+    struct TexCRCQuery
     {
-        char const* Name;  // +0
-        unsigned long Crc; // +4
+        char const* name;  // +0
+        unsigned long crc; // +4
     };
 
     // The `[Data] effect_shapes =` queue, a VC6 vector<CacheString> at DAT_00674f14..20.
     // CacheString is one pointer; FUN_004f7230 overwrites it with the StringAlloc result, so the
     // element is exactly that pointer.
-    std::vector<char const*> G_EffectShapeFiles;
+    std::vector<char const*> g_EffectShapeFiles;
 }
 
-FShapeDB G_MouseShapeDB;
-FShapeDB G_HudShapeDB;
-FShapeDB G_EffectShapeDB;
-FShapeDB G_StarSphereShapeDB;
-FShapeDB G_UiShapeDB;
+ShapeDB g_MouseShapeDB;
+ShapeDB g_HUDShapeDB;
+ShapeDB g_EffectShapeDB;
+ShapeDB g_StarSphereShapeDB;
+ShapeDB g_UIShapeDB;
 
 // ---------------------------------------------------------------- texture reference
 
-// LAB_004cc950 (the static initializer of the HUD's DAT_00673570): AlphaCache = -1, Texture = 0.
-FTextureRef::FTextureRef() : Texture(nullptr), AlphaCache(-1)
+// LAB_004cc950 (the static initializer of the HUD's DAT_00673570): m_AlphaCache = -1, Texture = 0.
+TextureRef::TextureRef() : m_Texture(nullptr), m_AlphaCache(-1)
 {
 }
 
 // FUN_00426f80
-FTextureRef::FTextureRef(FTextureRef const& Other)
+TextureRef::TextureRef(TextureRef const& other)
 {
-    Texture = nullptr;
-    Texture = Other.Texture;
-    if (Texture != nullptr)
-        DALib::g_TextureLib->CreatePlaybackGroup(Texture, nullptr);
-    AlphaCache = Other.AlphaCache;
+    m_Texture = nullptr;
+    m_Texture = other.m_Texture;
+    if (m_Texture != nullptr)
+        DALib::g_TextureLib->CreatePlaybackGroup(m_Texture, nullptr);
+    m_AlphaCache = other.m_AlphaCache;
 }
 
 // FUN_00426de0 (also inlined as LAB_004cc970 and into the node destructor FUN_00420cb0).
-FTextureRef::~FTextureRef()
+TextureRef::~TextureRef()
 {
-    if (Texture != nullptr)
+    if (m_Texture != nullptr)
     {
-        DALib::g_TextureLib->ReleaseTextureRecord(Texture);
-        Texture = nullptr;
+        DALib::g_TextureLib->ReleaseTextureRecord(m_Texture);
+        m_Texture = nullptr;
     }
 }
 
 // -------------------------------------------------------------------- FUN_004255c0
 
-bool FTextureRef::Load(char const* Name)
+bool TextureRef::Load(char const* name)
 {
-    if (Texture != nullptr)
+    if (m_Texture != nullptr)
     {
-        DALib::g_TextureLib->ReleaseTextureRecord(Texture);
-        Texture = nullptr;
+        DALib::g_TextureLib->ReleaseTextureRecord(m_Texture);
+        m_Texture = nullptr;
     }
 
-    FTexCrcQuery Query;
-    Query.Name = Name;
-    Query.Crc = DACOM_CRC::GetCRC32(Name);
-    if (DALib::g_TextureLib->FindTextureByCrc(&Query, &Texture) != GR_OK)
+    TexCRCQuery query;
+    query.name = name;
+    query.crc = DACOM_CRC::GetCRC32(name);
+    if (DALib::g_TextureLib->FindTextureByCRC(&query, &m_Texture) != GR_OK)
     {
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: texture (%s) is not defined", kShapeDbCpp, 0x24,
-              Name);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: texture (%s) is not defined", g_ShapeDBCpp, 0x24,
+              name);
     }
-    return Texture != nullptr;
+    return m_Texture != nullptr;
 }
 
 // -------------------------------------------------------------------- FUN_00425640
 
-void* FTextureRef::GetGpuHandle(int Frame) const
+void* TextureRef::GetGPUHandle(int frame) const
 {
-    if (Texture == nullptr)
+    if (m_Texture == nullptr)
         return nullptr;
 
-    unsigned long FrameInfo[5];
-    DALib::g_TextureLib->GetTextureFrame(Texture, Frame, FrameInfo);
-    return reinterpret_cast<void*>(FrameInfo[0]);
+    unsigned long frameInfo[5];
+    DALib::g_TextureLib->GetTextureFrame(m_Texture, frame, frameInfo);
+    return reinterpret_cast<void*>(frameInfo[0]);
 }
 
 // -------------------------------------------------------------------- FUN_00425680
 
-void FTextureRef::SetTexture(void* Texture)
+void TextureRef::SetTexture(void* texture)
 {
-    if (this->Texture != nullptr)
+    if (this->m_Texture != nullptr)
     {
-        DALib::g_TextureLib->ReleaseTextureRecord(this->Texture);
-        this->Texture = nullptr;
+        DALib::g_TextureLib->ReleaseTextureRecord(this->m_Texture);
+        this->m_Texture = nullptr;
     }
-    this->Texture = Texture;
-    if (Texture != nullptr)
-        DALib::g_TextureLib->CreatePlaybackGroup(Texture, nullptr);
+    this->m_Texture = texture;
+    if (texture != nullptr)
+        DALib::g_TextureLib->CreatePlaybackGroup(texture, nullptr);
 }
 
 // -------------------------------------------------------------------- FUN_004256c0
 
-void FTexShape::SetRect(float X, float Y, float W, float H, float UpperLeftU, float UpperLeftV,
-                        float LowerRightU, float LowerRightV)
+void TexShape::SetRect(float x, float y, float w, float h, float upperLeftU, float upperLeftV,
+                        float lowerRightU, float lowerRightV)
 {
     // No check of either the record or the result. Deviation: retail leaves the out block
     // uninitialised; the port zeroes it so a failed call reads 0.
-    unsigned long Frame[5] = {0, 0, 0, 0, 0};
-    DALib::g_TextureLib->GetTextureFrame(Texture, 0, Frame);
+    unsigned long frame[5] = {0, 0, 0, 0, 0};
+    DALib::g_TextureLib->GetTextureFrame(m_Texture, 0, frame);
 
     // The result is not checked.
-    unsigned int TexW = 0;
-    unsigned int TexH = 0;
-    int Levels = 0;
+    unsigned int texW = 0;
+    unsigned int texH = 0;
+    int levels = 0;
     DALib::g_Pipeline
-        ->GetTextureDim(reinterpret_cast<void*>(Frame[0]), &TexW, &TexH, &Levels);
+        ->GetTextureDim(reinterpret_cast<void*>(frame[0]), &texW, &texH, &levels);
 
     // The sizes are read unsigned.
-    float const FTexW = (float)TexW;
-    float const FTexH = (float)TexH;
+    float const fTexW = (float)texW;
+    float const fTexH = (float)texH;
 
     // A rect given in 0..1 is normalised, so scale it up to pixels (only when both are <= 1).
-    if (X <= kOne && Y <= kOne)
+    if (x <= ONE && y <= ONE)
     {
-        X = FTexW * X;
-        Y = FTexH * Y;
+        x = fTexW * x;
+        y = fTexH * y;
     }
 
     // A zero extent means "the whole texture"; a fractional one is normalised.
-    if (W == kZero || H == kZero)
+    if (w == ZERO || h == ZERO)
     {
-        W = FTexW;
-        H = FTexH;
+        w = fTexW;
+        h = fTexH;
     }
-    else if (W <= kOne && H <= kOne)
+    else if (w <= ONE && h <= ONE)
     {
-        W = FTexW * W;
-        H = FTexH * H;
+        w = fTexW * w;
+        h = fTexH * h;
     }
 
     // The UV rect, inset by 0.01 of a pixel on every edge so neighbouring shapes in an atlas
     // never bleed into each other.
-    float const Right = X + W;
-    float const Bottom = Y + H;
-    U0 = (X + kUvInset) / FTexW;
-    V0 = (Y + kUvInset) / FTexH;
-    U1 = (Right - kUvInset) / FTexW;
-    V1 = (Bottom - kUvInset) / FTexH;
-    PixelW = (int)W;
-    PixelH = (int)H;
+    float const right = x + w;
+    float const bottom = y + h;
+    m_U0 = (x + UV_INSET) / fTexW;
+    m_V0 = (y + UV_INSET) / fTexH;
+    m_U1 = (right - UV_INSET) / fTexW;
+    m_V1 = (bottom - UV_INSET) / fTexH;
+    m_PixelW = (int)w;
+    m_PixelH = (int)h;
 
     // A negative corner means "take it from the rect".
-    if (UpperLeftU < kZero)
-        UpperLeftU = X;
-    if (UpperLeftV < kZero)
-        UpperLeftV = Y;
-    if (LowerRightU < kZero)
-        LowerRightU = Right;
-    if (LowerRightV < kZero)
-        LowerRightV = Bottom;
+    if (upperLeftU < ZERO)
+        upperLeftU = x;
+    if (upperLeftV < ZERO)
+        upperLeftV = y;
+    if (lowerRightU < ZERO)
+        lowerRightU = right;
+    if (lowerRightV < ZERO)
+        lowerRightV = bottom;
 
     // An odd pixel width puts the centre on a half-pixel. Retail applies the correction to U
     // only -- V gets no matching term.
-    float const SpanU = LowerRightU - UpperLeftU;
-    float const SpanV = LowerRightV - UpperLeftV;
-    int OddSpan = (int)SpanU & (int)0x80000001;
-    if (OddSpan < 0)
-        OddSpan = ((OddSpan - 1) | (int)0xfffffffe) + 1;
-    float const HalfPixelU = (OddSpan == 1) ? kHalf : kZero;
+    float const spanU = lowerRightU - upperLeftU;
+    float const spanV = lowerRightV - upperLeftV;
+    int oddSpan = (int)spanU & (int)0x80000001;
+    if (oddSpan < 0)
+        oddSpan = ((oddSpan - 1) | (int)0xfffffffe) + 1;
+    float const halfPixelU = (oddSpan == 1) ? HALF : ZERO;
 
     // The divisors fall back to 1 so a degenerate rect cannot divide by zero.
-    float const DivW = (W == kZero) ? kOne : W;
-    float const DivH = (H == kZero) ? kOne : H;
-    float const HalfW = DivW * kHalf;
-    float const HalfH = DivH * kHalf;
-    float const InvHalfW = kOne / HalfW;
-    float const InvHalfH = kOne / HalfH;
+    float const divW = (w == ZERO) ? ONE : w;
+    float const divH = (h == ZERO) ? ONE : h;
+    float const halfW = divW * HALF;
+    float const halfH = divH * HALF;
+    float const invHalfW = ONE / halfW;
+    float const invHalfH = ONE / halfH;
 
-    float const CenterX = X + HalfW;
-    float const CenterY = Y + HalfH;
-    float const MidU = UpperLeftU + SpanU * kHalf + HalfPixelU;
-    float const MidV = UpperLeftV + SpanV * kHalf;
+    float const centerX = x + halfW;
+    float const centerY = y + halfH;
+    float const midU = upperLeftU + spanU * HALF + halfPixelU;
+    float const midV = upperLeftV + spanV * HALF;
 
-    ScaleU = InvHalfW * SpanU * kHalf;
-    ScaleV = InvHalfH * SpanV * kHalf;
-    OffsetU = (MidU - CenterX) * InvHalfW;
-    OffsetV = (MidV - CenterY) * InvHalfH;
+    m_ScaleU = invHalfW * spanU * HALF;
+    m_ScaleV = invHalfH * spanV * HALF;
+    m_OffsetU = (midU - centerX) * invHalfW;
+    m_OffsetV = (midV - centerY) * invHalfH;
 }
 
 // ------------------------------------------------------------------------ ShapeDB
 
-bool FShapeKeyLess::operator()(TString<24> const& A, TString<24> const& B) const
+bool ShapeKeyLess::operator()(FixedString<24> const& a, FixedString<24> const& b) const
 {
-    return _stricmp(A.Data, B.Data) < 0;
+    return _stricmp(a.data, b.data) < 0;
 }
 
-FShapeDB::FShapeDB() : LastFound(nullptr)
+ShapeDB::ShapeDB() : m_LastFound(nullptr)
 {
 }
 
-unsigned FShapeDB::Count() const
+unsigned ShapeDB::Count() const
 {
-    return (unsigned)Shapes.size();
+    return (unsigned)m_Shapes.size();
 }
 
 // -------------------------------------------------------------------- FUN_00426e20
 
-FTexShape* FShapeDB::FindOrCreate(TString<24> const& Key)
+TexShape* ShapeDB::FindOrCreate(FixedString<24> const& key)
 {
     // Inserted through FUN_00427250. Deviation: retail's value is a stack local with only the
-    // record cleared; the port's is FTexShape() -- AlphaCache -1, the rest zero.
-    FShapeMap::value_type Entry(Key, FTexShape());
-    std::pair<FShapeMap::iterator, bool> const Result = Shapes.insert(Entry);
-    return &Result.first->second;
+    // record cleared; the port's is TexShape() -- m_AlphaCache -1, the rest zero.
+    ShapeMap::value_type entry(key, TexShape());
+    std::pair<ShapeMap::iterator, bool> const result = m_Shapes.insert(entry);
+    return &result.first->second;
 }
 
-FTexShape* FShapeDB::Find(char const* Name, char const* SourceFile)
+TexShape* ShapeDB::Find(char const* name, char const* sourceFile)
 {
-    TString<24> Key;
-    Key = Name;
+    FixedString<24> key;
+    key = name;
 
-    FShapeMap::value_type* Hit = nullptr;
-    if (LastFound != nullptr && _stricmp(LastFound->first.Data, Key.Data) == 0)
+    ShapeMap::value_type* hit = nullptr;
+    if (m_LastFound != nullptr && _stricmp(m_LastFound->first.data, key.data) == 0)
     {
-        Hit = LastFound;
+        hit = m_LastFound;
     }
     else
     {
-        FShapeMap::iterator const It = Shapes.find(Key);
-        Hit = (It == Shapes.end()) ? nullptr : &*It;
-        LastFound = Hit;
+        ShapeMap::iterator const it = m_Shapes.find(key);
+        hit = (it == m_Shapes.end()) ? nullptr : &*it;
+        m_LastFound = hit;
     }
 
-    if (Hit == nullptr)
+    if (hit == nullptr)
     {
-        FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: ShapeDB: unable to find shape '%s'", SourceFile,
-              0xf2, Name);
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: ShapeDB: unable to find shape '%s'", sourceFile,
+              0xf2, name);
         return nullptr;
     }
-    return &Hit->second;
+    return &hit->second;
 }
 
 // -------------------------------------------------------------------- FUN_00425a20
 
-void FShapeDB::Clear()
+void ShapeDB::Clear()
 {
-    for (FShapeMap::iterator It = Shapes.begin(); It != Shapes.end(); ++It)
+    for (ShapeMap::iterator it = m_Shapes.begin(); it != m_Shapes.end(); ++it)
     {
-        if (It->second.Texture != nullptr)
+        if (it->second.m_Texture != nullptr)
         {
-            DALib::g_TextureLib->ReleaseTextureRecord(It->second.Texture);
-            It->second.Texture = nullptr;
+            DALib::g_TextureLib->ReleaseTextureRecord(it->second.m_Texture);
+            it->second.m_Texture = nullptr;
         }
     }
-    Shapes.clear();
-    LastFound = nullptr;
+    m_Shapes.clear();
+    m_LastFound = nullptr;
 }
 
 // -------------------------------------------------------------------- FUN_00425b30
 
-int FShapeDB::Load(char const* Path, IFileSystem* BaseDir)
+int ShapeDB::Load(char const* path, IFileSystem* baseDir)
 {
     // A function-local static vector of the texture groups this call loaded (guard
     // DAT_00667a1c, storage DAT_00667a0c..18, freed at exit by LAB_00426e00).
-    static std::vector<int> LoadedGroups;
+    static std::vector<int> loadedGroups;
 
-    INI_Reader Reader;
-    ITextureLibrary2* const Library = DALib::g_TextureLib;
+    INIReader reader;
+    ITextureLibrary2* const library = DALib::g_TextureLib;
 
     // Generic slot 4 is saved, cleared for the load and restored at the end.
-    unsigned long SavedSlot4 = 0;
-    Library->GetGenericSlot(4, &SavedSlot4);
-    Library->SetGenericSlot(4, 0);
+    unsigned long savedSlot4 = 0;
+    library->GetGenericSlot(4, &savedSlot4);
+    library->SetGenericSlot(4, 0);
 
-    char FullPath[0x104];
-    if (BaseDir != nullptr)
+    char fullPath[0x104];
+    if (baseDir != nullptr)
     {
-        char BaseDirPath[0x104];
-        BaseDir->GetFileSysPath(BaseDirPath, 0x104);
-        _makepath(FullPath, nullptr, BaseDirPath, Path, nullptr);
+        char baseDirPath[0x104];
+        baseDir->GetFileSysPath(baseDirPath, 0x104);
+        _makepath(fullPath, nullptr, baseDirPath, path, nullptr);
     }
     else
     {
-        strcpy(FullPath, Path);
+        strcpy(fullPath, path);
     }
 
-    if (!Reader.open(FullPath, false))
+    if (!reader.Open(fullPath, false))
     {
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: unable to load ShapeDB file '%s'", kShapeDbCpp,
-              0x1eb, Path);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: unable to load ShapeDB file '%s'", g_ShapeDBCpp,
+              0x1eb, path);
     }
     else
     {
-        TString<260> CurrentFile;
-        CurrentFile.Length = 0;
-        CurrentFile.Data[0] = '\0';
-        void* CurrentTexture = nullptr;
-        FTexShape* CurrentShape = nullptr;
+        FixedString<260> currentFile;
+        currentFile.length = 0;
+        currentFile.data[0] = '\0';
+        void* currentTexture = nullptr;
+        TexShape* currentShape = nullptr;
         // Set by `file`, `shape_name` and [Shape]; cleared by `name`/`texture_name`, which
         // complain when it is already clear.
-        bool bExpectTexture = true;
+        bool expectTexture = true;
 
-        while (Reader.read_header())
+        while (reader.ReadHeader())
         {
-            CurrentShape = nullptr; // on every header
+            currentShape = nullptr; // on every header
 
-            if (Reader.is_header("Texture"))
+            if (reader.IsHeader("Texture"))
             {
-                while (Reader.read_value())
+                while (reader.ReadValue())
                 {
-                    if (Reader.is_value("file"))
+                    if (reader.IsValue("file"))
                     {
-                        CurrentTexture = nullptr;
-                        bExpectTexture = true;
-                        CurrentShape = nullptr;
+                        currentTexture = nullptr;
+                        expectTexture = true;
+                        currentShape = nullptr;
 
-                        TString<260> Value; // FUN_004271f0
-                        Value.Length = 0;
-                        Value.Data[0] = '\0';
-                        Value = Reader.get_value_string(0);
-                        if (Value.Length == 0 || _stricmp(CurrentFile.Data, Value.Data) == 0)
+                        FixedString<260> value; // FUN_004271f0
+                        value.length = 0;
+                        value.data[0] = '\0';
+                        value = reader.GetValueString(0);
+                        if (value.length == 0 || _stricmp(currentFile.data, value.data) == 0)
                             continue;
 
-                        CurrentFile.Length = CopyBoundedString(CurrentFile.Data, 0x104, Value.Data);
+                        currentFile.length = CopyBoundedString(currentFile.data, 0x104, value.data);
 
                         // A "FileSystem" for the archive, created under DALib::g_Data.
-                        IFileSystem* Archive = nullptr;
-                        FFileSystemDesc Desc;
-                        memset(&Desc, 0, sizeof(Desc));
-                        Desc.Size = offsetof(FFileSystemDesc, MemBuffer);
-                        Desc.ComponentName = "FileSystem";
-                        Desc.Path = CurrentFile.Data;
-                        Desc.Access = GENERIC_READ;
-                        Desc.ShareMode = FILE_SHARE_READ;
-                        Desc.Creation = OPEN_EXISTING;
-                        Desc.Flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
-                        Desc.FindHandle = 0xffffffff;
-                        if (DALib::g_Data->CreateInstance(reinterpret_cast<AGGDESC*>(&Desc),
-                                                        reinterpret_cast<void**>(&Archive)) == GR_OK)
+                        IFileSystem* archive = nullptr;
+                        FileSystemDesc desc;
+                        memset(&desc, 0, sizeof(desc));
+                        desc.m_Size = offsetof(FileSystemDesc, m_MemBuffer);
+                        desc.m_ComponentName = "FileSystem";
+                        desc.m_Path = currentFile.data;
+                        desc.m_Access = GENERIC_READ;
+                        desc.m_ShareMode = FILE_SHARE_READ;
+                        desc.m_Creation = OPEN_EXISTING;
+                        desc.m_Flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
+                        desc.m_FindHandle = 0xffffffff;
+                        if (DALib::g_Data->CreateInstance(reinterpret_cast<Aggdesc*>(&desc),
+                                                        reinterpret_cast<void**>(&archive)) == GR_OK)
                         {
                             // The group is queued whatever the result. Deviation: retail's group
                             // local is uninitialised; the port starts it at -1.
-                            int Group = -1;
-                            Library->LoadTextureGroup(Archive, &Group);
-                            LoadedGroups.push_back(Group);
+                            int group = -1;
+                            library->LoadTextureGroup(archive, &group);
+                            loadedGroups.push_back(group);
                         }
                         else
                         {
-                            Reader.log_link(kEmpty);
-                            FDUMP(kFdumpError, "%s(%d) : *** ERROR: %s\nfile not found (%s)",
-                                  kShapeDbCpp, 0x14c, kEmpty, CurrentFile.Data);
+                            reader.LogLink(g_Empty);
+                            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s\nfile not found (%s)",
+                                  g_ShapeDBCpp, 0x14c, g_Empty, currentFile.data);
                         }
-                        if (Archive != nullptr)
+                        if (archive != nullptr)
                         {
-                            Archive->Release();
-                            Archive = nullptr;
+                            archive->Release();
+                            archive = nullptr;
                         }
                     }
-                    else if (Reader.is_value("name") || Reader.is_value("texture_name"))
+                    else if (reader.IsValue("name") || reader.IsValue("texture_name"))
                     {
-                        if (!bExpectTexture)
+                        if (!expectTexture)
                         {
-                            Reader.log_link(kEmpty);
-                            FDUMP(kFdumpError,
+                            reader.LogLink(g_Empty);
+                            g_Fdump(FDUMP_ERROR,
                                   "%s(%d) : *** ERROR: %s\nshape definition never followed texture",
-                                  kShapeDbCpp, 0x155, kEmpty);
+                                  g_ShapeDBCpp, 0x155, g_Empty);
                         }
-                        CurrentShape = nullptr;
-                        bExpectTexture = false;
+                        currentShape = nullptr;
+                        expectTexture = false;
 
-                        TString<260> Name;
-                        Name.Length = 0;
-                        Name.Data[0] = '\0';
-                        char const* const Value = Reader.get_value_string(0);
-                        if (Value != nullptr)
-                            Name.Length = CopyBoundedString(Name.Data, 0x104, Value);
+                        FixedString<260> name;
+                        name.length = 0;
+                        name.data[0] = '\0';
+                        char const* const value = reader.GetValueString(0);
+                        if (value != nullptr)
+                            name.length = CopyBoundedString(name.data, 0x104, value);
 
-                        void* Texture = nullptr;
-                        FTexCrcQuery Query;
-                        Query.Name = Name.Data;
-                        Query.Crc = DACOM_CRC::GetCRC32(Name.Data);
-                        if (Library->FindTextureByCrc(&Query, &Texture) != GR_OK)
+                        void* texture = nullptr;
+                        TexCRCQuery query;
+                        query.name = name.data;
+                        query.crc = DACOM_CRC::GetCRC32(name.data);
+                        if (library->FindTextureByCRC(&query, &texture) != GR_OK)
                         {
-                            Reader.log_link(kEmpty);
-                            FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: '%s'\n\nmissing texture (%s)",
-                                  kShapeDbCpp, 0x110, kEmpty, Name.Data);
+                            reader.LogLink(g_Empty);
+                            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: '%s'\n\nmissing texture (%s)",
+                                  g_ShapeDBCpp, 0x110, g_Empty, name.data);
                         }
                         else
                         {
                             // The lookup's reference is dropped at once; shapes take their own.
-                            Library->ReleaseTextureRecord(Texture);
+                            library->ReleaseTextureRecord(texture);
                         }
-                        CurrentTexture = Texture;
+                        currentTexture = texture;
                     }
-                    else if (Reader.is_value("shape_name"))
+                    else if (reader.IsValue("shape_name"))
                     {
-                        bExpectTexture = true;
-                        if (CurrentTexture == nullptr)
+                        expectTexture = true;
+                        if (currentTexture == nullptr)
                         {
-                            Reader.log_link(kEmpty);
-                            FDUMP(kFdumpError,
+                            reader.LogLink(g_Empty);
+                            g_Fdump(FDUMP_ERROR,
                                   "%s(%d) : *** ERROR: %s\n'shape_name' field must be preceeded by "
                                   "valid 'texture_name' field",
-                                  kShapeDbCpp, 0x164, kEmpty);
+                                  g_ShapeDBCpp, 0x164, g_Empty);
                         }
 
-                        TString<260> ShapeName;
-                        ShapeName.Length = 0;
-                        ShapeName.Data[0] = '\0';
-                        char const* const Value = Reader.get_value_string(0);
-                        if (Value != nullptr)
-                            ShapeName.Length = CopyBoundedString(ShapeName.Data, 0x104, Value);
+                        FixedString<260> shapeName;
+                        shapeName.length = 0;
+                        shapeName.data[0] = '\0';
+                        char const* const value = reader.GetValueString(0);
+                        if (value != nullptr)
+                            shapeName.length = CopyBoundedString(shapeName.data, 0x104, value);
 
-                        TString<24> Key; // FUN_004205c0
-                        Key = ShapeName.Data;
-                        FTexShape* const Shape = FindOrCreate(Key);
-                        if (Shape->Texture != nullptr)
+                        FixedString<24> key; // FUN_004205c0
+                        key = shapeName.data;
+                        TexShape* const shape = FindOrCreate(key);
+                        if (shape->m_Texture != nullptr)
                         {
-                            CurrentShape = nullptr;
-                            Reader.log_link(kEmpty);
-                            FDUMP(kFdumpError, "%s(%d) : *** ERROR: %s\nshape name (%s) already found",
-                                  kShapeDbCpp, 0x16b, kEmpty, ShapeName.Data);
+                            currentShape = nullptr;
+                            reader.LogLink(g_Empty);
+                            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s\nshape name (%s) already found",
+                                  g_ShapeDBCpp, 0x16b, g_Empty, shapeName.data);
                         }
                         else
                         {
-                            Shape->SetTexture(CurrentTexture);
-                            if (Shape->Texture != nullptr)
-                                Shape->SetRect(0.f, 0.f, 0.f, 0.f, -1.f, -1.f, -1.f, -1.f);
-                            CurrentShape = Shape;
+                            shape->SetTexture(currentTexture);
+                            if (shape->m_Texture != nullptr)
+                                shape->SetRect(0.f, 0.f, 0.f, 0.f, -1.f, -1.f, -1.f, -1.f);
+                            currentShape = shape;
                         }
                     }
-                    else if (Reader.is_value("tex_shape"))
+                    else if (reader.IsValue("tex_shape"))
                     {
-                        CurrentShape = nullptr;
-                        CurrentTexture = nullptr;
-                        if (!bExpectTexture)
+                        currentShape = nullptr;
+                        currentTexture = nullptr;
+                        if (!expectTexture)
                         {
-                            Reader.log_link(kEmpty);
-                            FDUMP(kFdumpError,
+                            reader.LogLink(g_Empty);
+                            g_Fdump(FDUMP_ERROR,
                                   "%s(%d) : *** ERROR: %s\nshape definition never followed texture",
-                                  kShapeDbCpp, 0x175, kEmpty);
+                                  g_ShapeDBCpp, 0x175, g_Empty);
                         }
 
-                        char const* const Value = Reader.get_value_string(0);
-                        void* Texture = nullptr;
-                        FTexCrcQuery Query;
-                        Query.Name = Value;
-                        Query.Crc = DACOM_CRC::GetCRC32(Value);
-                        if (Library->FindTextureByCrc(&Query, &Texture) != GR_OK)
+                        char const* const value = reader.GetValueString(0);
+                        void* texture = nullptr;
+                        TexCRCQuery query;
+                        query.name = value;
+                        query.crc = DACOM_CRC::GetCRC32(value);
+                        if (library->FindTextureByCRC(&query, &texture) != GR_OK)
                         {
-                            Reader.log_link(kEmpty);
-                            FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: '%s'\n\nmissing texture (%s)",
-                                  kShapeDbCpp, 0x110, kEmpty, Value);
+                            reader.LogLink(g_Empty);
+                            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: '%s'\n\nmissing texture (%s)",
+                                  g_ShapeDBCpp, 0x110, g_Empty, value);
                         }
                         else
                         {
-                            Library->ReleaseTextureRecord(Texture);
+                            library->ReleaseTextureRecord(texture);
                         }
-                        if (Texture == nullptr)
+                        if (texture == nullptr)
                             continue;
 
-                        TString<24> Key;
-                        Key = Value;
-                        FTexShape* const Shape = FindOrCreate(Key);
-                        if (Shape->Texture == nullptr)
+                        FixedString<24> key;
+                        key = value;
+                        TexShape* const shape = FindOrCreate(key);
+                        if (shape->m_Texture == nullptr)
                         {
-                            Shape->SetTexture(Texture);
-                            if (Shape->Texture != nullptr)
-                                Shape->SetRect(0.f, 0.f, 0.f, 0.f, -1.f, -1.f, -1.f, -1.f);
+                            shape->SetTexture(texture);
+                            if (shape->m_Texture != nullptr)
+                                shape->SetRect(0.f, 0.f, 0.f, 0.f, -1.f, -1.f, -1.f, -1.f);
                         }
                         else
                         {
-                            Reader.log_link(kEmpty);
-                            FDUMP(kFdumpError, "%s(%d) : *** ERROR: %s\nshape name (%s) already found",
-                                  kShapeDbCpp, 0x17f, kEmpty, Value);
+                            reader.LogLink(g_Empty);
+                            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s\nshape name (%s) already found",
+                                  g_ShapeDBCpp, 0x17f, g_Empty, value);
                         }
                     }
-                    else if (Reader.is_value("dim"))
+                    else if (reader.IsValue("dim"))
                     {
-                        if (CurrentTexture == nullptr)
+                        if (currentTexture == nullptr)
                         {
-                            Reader.log_link(kEmpty);
-                            FDUMP(kFdumpError,
+                            reader.LogLink(g_Empty);
+                            g_Fdump(FDUMP_ERROR,
                                   "%s(%d) : *** ERROR: %s\n'dim' field must be preceeded by "
                                   "'texture_name' field",
-                                  kShapeDbCpp, 0x186, kEmpty);
+                                  g_ShapeDBCpp, 0x186, g_Empty);
                         }
-                        else if (CurrentShape == nullptr)
+                        else if (currentShape == nullptr)
                         {
-                            Reader.log_link(kEmpty);
-                            FDUMP(kFdumpError,
+                            reader.LogLink(g_Empty);
+                            g_Fdump(FDUMP_ERROR,
                                   "%s(%d) : *** ERROR: %s\n'dim' field must be preceeded by "
                                   "'shape_name' field",
-                                  kShapeDbCpp, 0x18b, kEmpty);
+                                  g_ShapeDBCpp, 0x18b, g_Empty);
                         }
                         else
                         {
                             // The last four read 0.0 (DAT_005c8ba8) when empty.
-                            float Values[8];
-                            for (unsigned Index = 0; Index < 4; ++Index)
-                                Values[Index] = Reader.get_value_float(Index);
-                            for (unsigned Index = 4; Index < 8; ++Index)
+                            float values[8];
+                            for (unsigned index = 0; index < 4; ++index)
+                                values[index] = reader.GetValueFloat(index);
+                            for (unsigned index = 4; index < 8; ++index)
                             {
-                                Values[Index] =
-                                    Reader.is_value_empty(Index) ? 0.f : Reader.get_value_float(Index);
+                                values[index] =
+                                    reader.IsValueEmpty(index) ? 0.f : reader.GetValueFloat(index);
                             }
-                            CurrentShape->SetRect(Values[0], Values[1], Values[2], Values[3],
-                                                  Values[4], Values[5], Values[6], Values[7]);
-                            CurrentShape = nullptr;
+                            currentShape->SetRect(values[0], values[1], values[2], values[3],
+                                                  values[4], values[5], values[6], values[7]);
+                            currentShape = nullptr;
                         }
                     }
                     else
                     {
                         // The message says [Shape] even inside [Texture].
-                        char Message[0x200];
-                        sprintf(Message, "unknown [Shape] parameter %s", Reader.get_name_ptr());
-                        Reader.log_link(Message);
-                        FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %s", kShapeDbCpp, 0x1a2, Message);
+                        char message[0x200];
+                        sprintf(message, "unknown [Shape] parameter %s", reader.GetNamePtr());
+                        reader.LogLink(message);
+                        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_ShapeDBCpp, 0x1a2, message);
                     }
                 }
             }
-            else if (Reader.is_header("Shape"))
+            else if (reader.IsHeader("Shape"))
             {
-                bExpectTexture = true;
-                TString<260> ShapeName;
-                ShapeName.Length = 0;
-                ShapeName.Data[0] = '\0';
-                float X = 0.f;
-                float Y = 0.f;
-                float W = 0.f;
-                float H = 0.f;
-                float UpperLeftU = -1.f;
-                float UpperLeftV = -1.f;
-                float LowerRightU = -1.f;
-                float LowerRightV = -1.f;
+                expectTexture = true;
+                FixedString<260> shapeName;
+                shapeName.length = 0;
+                shapeName.data[0] = '\0';
+                float x = 0.f;
+                float y = 0.f;
+                float w = 0.f;
+                float h = 0.f;
+                float upperLeftU = -1.f;
+                float upperLeftV = -1.f;
+                float lowerRightU = -1.f;
+                float lowerRightV = -1.f;
 
-                while (Reader.read_value())
+                while (reader.ReadValue())
                 {
-                    if (Reader.is_value("name") || Reader.is_value("shape_name"))
+                    if (reader.IsValue("name") || reader.IsValue("shape_name"))
                     {
-                        char const* const Value = Reader.get_value_string(0);
-                        if (Value == nullptr)
+                        char const* const value = reader.GetValueString(0);
+                        if (value == nullptr)
                         {
-                            ShapeName.Length = 0;
-                            ShapeName.Data[0] = '\0';
+                            shapeName.length = 0;
+                            shapeName.data[0] = '\0';
                         }
                         else
                         {
-                            ShapeName.Length = CopyBoundedString(ShapeName.Data, 0x104, Value);
+                            shapeName.length = CopyBoundedString(shapeName.data, 0x104, value);
                         }
                     }
-                    else if (Reader.is_value("x"))
+                    else if (reader.IsValue("x"))
                     {
-                        X = Reader.get_value_float(0);
+                        x = reader.GetValueFloat(0);
                     }
-                    else if (Reader.is_value("y"))
+                    else if (reader.IsValue("y"))
                     {
-                        Y = Reader.get_value_float(0);
+                        y = reader.GetValueFloat(0);
                     }
-                    else if (Reader.is_value("w"))
+                    else if (reader.IsValue("w"))
                     {
-                        W = Reader.get_value_float(0);
+                        w = reader.GetValueFloat(0);
                     }
-                    else if (Reader.is_value("h"))
+                    else if (reader.IsValue("h"))
                     {
-                        H = Reader.get_value_float(0);
+                        h = reader.GetValueFloat(0);
                     }
-                    else if (Reader.is_value("upper_left"))
+                    else if (reader.IsValue("upper_left"))
                     {
-                        UpperLeftU = Reader.get_value_float(0);
-                        UpperLeftV = Reader.get_value_float(1);
+                        upperLeftU = reader.GetValueFloat(0);
+                        upperLeftV = reader.GetValueFloat(1);
                     }
-                    else if (Reader.is_value("lower_right"))
+                    else if (reader.IsValue("lower_right"))
                     {
                         // Both components + 1.0 (DAT_005c89b8).
-                        LowerRightU = Reader.get_value_float(0) + 1.f;
-                        LowerRightV = Reader.get_value_float(1) + 1.f;
+                        lowerRightU = reader.GetValueFloat(0) + 1.f;
+                        lowerRightV = reader.GetValueFloat(1) + 1.f;
                     }
-                    else if (Reader.is_value("dim"))
+                    else if (reader.IsValue("dim"))
                     {
-                        X = Reader.get_value_float(0);
-                        Y = Reader.get_value_float(1);
-                        W = Reader.get_value_float(2);
-                        H = Reader.get_value_float(3);
-                        UpperLeftU = Reader.get_value_float(4);
-                        UpperLeftV = Reader.get_value_float(5);
-                        LowerRightU = Reader.get_value_float(6);
-                        LowerRightV = Reader.get_value_float(7);
+                        x = reader.GetValueFloat(0);
+                        y = reader.GetValueFloat(1);
+                        w = reader.GetValueFloat(2);
+                        h = reader.GetValueFloat(3);
+                        upperLeftU = reader.GetValueFloat(4);
+                        upperLeftV = reader.GetValueFloat(5);
+                        lowerRightU = reader.GetValueFloat(6);
+                        lowerRightV = reader.GetValueFloat(7);
                     }
                     else
                     {
-                        Reader.log_link(kEmpty);
-                        FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %s\nunknown shape parameter",
-                              kShapeDbCpp, 0x1cf, kEmpty);
+                        reader.LogLink(g_Empty);
+                        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s\nunknown shape parameter",
+                              g_ShapeDBCpp, 0x1cf, g_Empty);
                     }
                 }
 
-                if (ShapeName.Data[0] == '\0')
+                if (shapeName.data[0] == '\0')
                 {
-                    Reader.log_link(kEmpty);
-                    FDUMP(kFdumpError, "%s(%d) : *** ERROR: %s\nno shape name was specified",
-                          kShapeDbCpp, 0x1d4, kEmpty);
+                    reader.LogLink(g_Empty);
+                    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s\nno shape name was specified",
+                          g_ShapeDBCpp, 0x1d4, g_Empty);
                 }
-                else if (CurrentTexture == nullptr)
+                else if (currentTexture == nullptr)
                 {
-                    Reader.log_link(kEmpty);
-                    FDUMP(kFdumpError, "%s(%d) : *** ERROR: %s", kShapeDbCpp, 0x1da, "bad texture id");
+                    reader.LogLink(g_Empty);
+                    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_ShapeDBCpp, 0x1da, "bad texture id");
                 }
                 else
                 {
                     // The same find-or-insert as FUN_00426e20, inlined.
-                    TString<24> Key;
-                    Key = ShapeName.Data;
-                    FTexShape* const Shape = FindOrCreate(Key);
-                    if (Shape->Texture != nullptr)
+                    FixedString<24> key;
+                    key = shapeName.data;
+                    TexShape* const shape = FindOrCreate(key);
+                    if (shape->m_Texture != nullptr)
                     {
-                        Reader.log_link(kEmpty);
-                        FDUMP(kFdumpError, "%s(%d) : *** ERROR: %s\nshape name (%s) already found",
-                              kShapeDbCpp, 0x1e0, kEmpty, ShapeName.Data);
+                        reader.LogLink(g_Empty);
+                        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s\nshape name (%s) already found",
+                              g_ShapeDBCpp, 0x1e0, g_Empty, shapeName.data);
                     }
                     else
                     {
                         // A full-texture rect first, then the section's own rect.
-                        Shape->Texture = CurrentTexture;
-                        Library->CreatePlaybackGroup(CurrentTexture, nullptr);
-                        if (Shape->Texture != nullptr)
-                            Shape->SetRect(0.f, 0.f, 0.f, 0.f, -1.f, -1.f, -1.f, -1.f);
-                        Shape->SetRect(X, Y, W, H, UpperLeftU, UpperLeftV, LowerRightU,
-                                       LowerRightV);
+                        shape->m_Texture = currentTexture;
+                        library->CreatePlaybackGroup(currentTexture, nullptr);
+                        if (shape->m_Texture != nullptr)
+                            shape->SetRect(0.f, 0.f, 0.f, 0.f, -1.f, -1.f, -1.f, -1.f);
+                        shape->SetRect(x, y, w, h, upperLeftU, upperLeftV, lowerRightU,
+                                       lowerRightV);
                     }
                 }
             }
@@ -674,38 +674,38 @@ int FShapeDB::Load(char const* Path, IFileSystem* BaseDir)
     }
 
     // The result is the map size.
-    for (std::vector<int>::iterator It = LoadedGroups.begin(); It != LoadedGroups.end(); ++It)
-        Library->GarbageCollect(*It);
-    LoadedGroups.clear();
-    Library->SetGenericSlot(4, SavedSlot4);
+    for (std::vector<int>::iterator it = loadedGroups.begin(); it != loadedGroups.end(); ++it)
+        library->GarbageCollect(*it);
+    loadedGroups.clear();
+    library->SetGenericSlot(4, savedSlot4);
     return (int)Count();
 }
 
 // ---------------------------------------------------------------- in-place storage
 
-static_assert(sizeof(FShapeDB) <= kShapeDbStorageBytes,
+static_assert(sizeof(ShapeDB) <= SHAPE_DB_STORAGE_BYTES,
               "FShapeDB must fit the 0x18 bytes retail's owners reserve for it");
 
-FShapeDB* ShapeDBConstructAt(void* Storage)
+ShapeDB* ShapeDBConstructAt(void* storage)
 {
-    return new (Storage) FShapeDB();
+    return new (storage) ShapeDB();
 }
 
-void ShapeDBDestructAt(void* Storage)
+void ShapeDBDestructAt(void* storage)
 {
-    static_cast<FShapeDB*>(Storage)->~FShapeDB();
+    static_cast<ShapeDB*>(storage)->~ShapeDB();
 }
 
-FShapeDB* ShapeDBAt(void* Storage)
+ShapeDB* ShapeDBAt(void* storage)
 {
-    return static_cast<FShapeDB*>(Storage);
+    return static_cast<ShapeDB*>(storage);
 }
 
 // -------------------------------------------------------------------- FUN_004f7230
 
-void AddEffectShapesFile(char const* Path)
+void AddEffectShapesFile(char const* path)
 {
-    G_EffectShapeFiles.push_back(StringAlloc(Path, true));
+    g_EffectShapeFiles.push_back(StringAlloc(path, true));
 }
 
 // -------------------------------------------------------------------- FUN_004f73b0
@@ -713,25 +713,25 @@ void AddEffectShapesFile(char const* Path)
 void ClearEffectShapesFiles()
 {
     // The queued StringAlloc'd paths are not freed, and the capacity stays.
-    G_EffectShapeFiles.clear();
+    g_EffectShapeFiles.clear();
 }
 
 // -------------------------------------------------------------------- FUN_004f70d0
 
 int WarmUpEffectShapes()
 {
-    int Result = 0;
-    for (std::vector<char const*>::iterator It = G_EffectShapeFiles.begin();
-         It != G_EffectShapeFiles.end(); ++It)
+    int result = 0;
+    for (std::vector<char const*>::iterator it = g_EffectShapeFiles.begin();
+         it != g_EffectShapeFiles.end(); ++it)
     {
-        Result = G_EffectShapeDB.Load(*It, nullptr);
+        result = g_EffectShapeDB.Load(*it, nullptr);
     }
 
     // The factory pointer is bound even when its allocation failed (null).
-    if (DALib::g_FxRuntime != nullptr && G_FLFxMeshFactory == nullptr &&
-        FLFxMeshFactoryCreate(&G_FLFxMeshFactory))
+    if (DALib::g_FxRuntime != nullptr && g_FLFXMeshFactory == nullptr &&
+        FLFXMeshFactoryCreate(&g_FLFXMeshFactory))
     {
-        DALib::g_FxRuntime->BindMeshFactory(G_FLFxMeshFactory);
+        DALib::g_FxRuntime->BindMeshFactory(g_FLFXMeshFactory);
     }
-    return Result;
+    return result;
 }

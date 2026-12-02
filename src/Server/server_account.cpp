@@ -11,10 +11,10 @@
 #include "../include/common_ini.h"
 #include "../include/common_misc.h"
 #include "../include/server_sysdb.h"
-#include "../include/server_gameobject.h" // GameObject's +0x154..+0x160 slots (StarSystem::remove_player/unload)
+#include "../include/server_gameobject.h" // GameObject's +0x154..+0x160 slots (StarSystem::RemovePlayer/unload)
 #include "../include/server_basedb.h"
 #include "../include/rpc_iclient.h"
-#include "../include/rpc_iclient_args.h" // ServerSetReputationInfo / PayloadServerActivateObject (add_player MP walk)
+#include "../include/rpc_iclient_args.h" // ServerSetReputationInfo / PayloadServerActivateObject (AddPlayer MP walk)
 #include "../include/md5hash.h"      // MD5HASH_API: Server exports its implicit members like retail
 #include "server_internal.h"
 #include <windows.h>
@@ -37,64 +37,64 @@ class IClient;
 // The three lookup helpers the rest of Server.dll calls. Retail has no equivalents -- its
 // call sites inline the `[.data:Players]` walk -- so they keep port-native names.
 // PlayerDB_GetPlayer is null for an out-of-range session AND for a slot that is not logged
-// in (PlayerDB::is_valid, 0x06ce1a00: client_id != 0).
-PlayerSlot* __cdecl PlayerDB_GetPlayer(unsigned int session_id) {
-    if (!Players.is_valid(session_id)) {
+// in (PlayerDB::is_valid, 0x06ce1a00: m_ClientID != 0).
+PlayerSlot* __cdecl PlayerDB_GetPlayer(unsigned int sessionID) {
+    if (!g_Players.IsValid(sessionID)) {
         return nullptr;
     }
-    return &Players[session_id];
+    return &g_Players[sessionID];
 }
 
 unsigned int __cdecl PlayerDB_GetMaxPlayers() {
-    return Players.GetMaxPlayerCount();
+    return g_Players.GetMaxPlayerCount();
 }
 
 // PlayerDB::PlayerDB(const PlayerDB&) -- retail RVA 0x1AE0, ordinal 14; exported but never
 // called inside Server.dll. A SHALLOW copy of the slot array; the CPlayerAccount's hash
 // pointers are shared (its own copy ctor does that); MOTD and both containers deep-copied.
-PlayerDB::PlayerDB(const PlayerDB& Other)
-    : m_ServerAccount(Other.m_ServerAccount) {
-    m_PlayerArray = Other.m_PlayerArray;
-    m_MaxPlayers = Other.m_MaxPlayers;
-    m_ServerID = Other.m_ServerID;
-    m_bAllowNewPlayers = Other.m_bAllowNewPlayers;
-    m_PlayerArrayEnd = Other.m_PlayerArrayEnd;
-    m_MOTD = Other.m_MOTD;
-    m_CharacterIDMap = Other.m_CharacterIDMap;
-    m_AccountNameMap = Other.m_AccountNameMap;
+PlayerDB::PlayerDB(const PlayerDB& other)
+    : m_ServerAccount(other.m_ServerAccount) {
+    m_PlayerArray = other.m_PlayerArray;
+    m_MaxPlayers = other.m_MaxPlayers;
+    m_ServerID = other.m_ServerID;
+    m_AllowNewPlayers = other.m_AllowNewPlayers;
+    m_PlayerArrayEnd = other.m_PlayerArrayEnd;
+    m_Motd = other.m_Motd;
+    m_CharacterIDMap = other.m_CharacterIDMap;
+    m_AccountNameMap = other.m_AccountNameMap;
 }
 
 // PlayerDB::operator= -- retail RVA 0x1C50, ordinal 31; exported but never called
 // internally. Retail does NOT free the existing slot array; it overwrites the pointers,
 // then assigns the rest under a self-assignment check.
-PlayerDB& PlayerDB::operator=(const PlayerDB& Other) {
-    m_PlayerArray = Other.m_PlayerArray;
-    m_MaxPlayers = Other.m_MaxPlayers;
-    m_ServerID = Other.m_ServerID;
-    m_bAllowNewPlayers = Other.m_bAllowNewPlayers;
-    m_PlayerArrayEnd = Other.m_PlayerArrayEnd;
-    if (this != &Other) {
+PlayerDB& PlayerDB::operator=(const PlayerDB& other) {
+    m_PlayerArray = other.m_PlayerArray;
+    m_MaxPlayers = other.m_MaxPlayers;
+    m_ServerID = other.m_ServerID;
+    m_AllowNewPlayers = other.m_AllowNewPlayers;
+    m_PlayerArrayEnd = other.m_PlayerArrayEnd;
+    if (this != &other) {
         // Copies the two hash pointers, never the vptr.
-        m_ServerAccount = Other.m_ServerAccount;
-        m_MOTD = Other.m_MOTD;
-        m_CharacterIDMap = Other.m_CharacterIDMap;
-        m_AccountNameMap = Other.m_AccountNameMap;
+        m_ServerAccount = other.m_ServerAccount;
+        m_Motd = other.m_Motd;
+        m_CharacterIDMap = other.m_CharacterIDMap;
+        m_AccountNameMap = other.m_AccountNameMap;
     }
     return *this;
 }
 
-// FUN_06d18880 -- the UNDOCK: BaseDB::exit_location / unload_base, then current_base and
-// current_location zeroed on both paths.
-void PlayerDB_LeaveBase(PlayerData& Slot, unsigned int SessionId) {
-    if ((Slot.current_base & 0x3fffffff) != 0) {
-        if ((Slot.current_location & 0x3fffffff) != 0) {
-            GetBaseDB()->exit_location(SessionId, Slot.current_location);
+// FUN_06d18880 -- the UNDOCK: BaseDB::ExitLocation / UnloadBase, then m_CurrentBase and
+// m_CurrentLocation zeroed on both paths.
+void PlayerDB_LeaveBase(PlayerData& slot, unsigned int sessionID) {
+    if ((slot.m_CurrentBase & 0x3fffffff) != 0) {
+        if ((slot.m_CurrentLocation & 0x3fffffff) != 0) {
+            GetBaseDB()->ExitLocation(sessionID, slot.m_CurrentLocation);
         }
-        GetBaseDB()->unload_base(SessionId, Slot.current_base);
+        GetBaseDB()->UnloadBase(sessionID, slot.m_CurrentBase);
     }
-    Slot.current_base = 0;
-    Slot.current_location = 0;
-    // Retail does NOT touch +0x3F4 (entered_base_id) here.
+    slot.m_CurrentBase = 0;
+    slot.m_CurrentLocation = 0;
+    // Retail does NOT touch +0x3F4 (m_EnteredBaseID) here.
 }
 
 unsigned int PlayerDB::GetMaxPlayerCount() {
@@ -111,30 +111,30 @@ const char* PlayerDB::GetServerSig() {
     return m_ServerAccount.GetAccountNameSigChar();
 }
 
-bool PlayerDB::is_valid(const unsigned int& Id) {
+bool PlayerDB::IsValid(const unsigned int& id) {
     // Retail (0x06ce1a00) has no test on the array pointer itself.
-    if (Id == 0 || Id - 1 >= m_MaxPlayers) return false;
+    if (id == 0 || id - 1 >= m_MaxPlayers) return false;
     // The client-id field doubles as the slot-occupied flag.
-    return m_PlayerArray[Id - 1].client_id != 0;
+    return m_PlayerArray[id - 1].m_ClientID != 0;
 }
 
 // PlayerDB::is_valid_ship_owner -- retail RVA 0x1A40, ordinal 496: the FIRST argument is
 // the player id, the SECOND the ship flid.
-bool PlayerDB::is_valid_ship_owner(const unsigned int& PlayerId, const unsigned int& ShipFlid) {
-    if (!is_valid(PlayerId)) return false;
-    return m_PlayerArray[PlayerId - 1].ship_object_id == ShipFlid;
+bool PlayerDB::IsValidShipOwner(const unsigned int& playerID, const unsigned int& shipFlid) {
+    if (!IsValid(playerID)) return false;
+    return m_PlayerArray[playerID - 1].m_ShipObjectID == shipFlid;
 }
 
-PlayerData& PlayerDB::operator[](const unsigned int& Id) {
-    return m_PlayerArray[Id - 1];
+PlayerData& PlayerDB::operator[](const unsigned int& id) {
+    return m_PlayerArray[id - 1];
 }
 
-unsigned int PlayerDB::to_index(unsigned int SessionId) {
-    return (SessionId > 0) ? SessionId - 1 : 0;
+unsigned int PlayerDB::ToIndex(unsigned int sessionID) {
+    return (sessionID > 0) ? sessionID - 1 : 0;
 }
 
 std::wstring& PlayerDB::GetMOTD() {
-    return m_MOTD;
+    return m_Motd;
 }
 
 // ===========================================================================
@@ -146,21 +146,21 @@ CAccount::CAccount()
     : m_Name()
     , m_DirectoryPath()
     , m_Characters()
-    , m_bLocked(false)
-    , m_bNotBanned(true)
-    , m_bAdmin(false)
+    , m_Locked(false)
+    , m_NotBanned(true)
+    , m_Admin(false)
     , m_ClientID(0) {
 }
 
 // Retail .text:06ce1620: member-wise copy in declaration order.
-CAccount::CAccount(const CAccount& Other)
-    : m_Name(Other.m_Name)
-    , m_DirectoryPath(Other.m_DirectoryPath)
-    , m_Characters(Other.m_Characters)
-    , m_bLocked(Other.m_bLocked)
-    , m_bNotBanned(Other.m_bNotBanned)
-    , m_bAdmin(Other.m_bAdmin)
-    , m_ClientID(Other.m_ClientID) {
+CAccount::CAccount(const CAccount& other)
+    : m_Name(other.m_Name)
+    , m_DirectoryPath(other.m_DirectoryPath)
+    , m_Characters(other.m_Characters)
+    , m_Locked(other.m_Locked)
+    , m_NotBanned(other.m_NotBanned)
+    , m_Admin(other.m_Admin)
+    , m_ClientID(other.m_ClientID) {
 }
 
 CAccount::~CAccount() {
@@ -168,14 +168,14 @@ CAccount::~CAccount() {
 
 // Retail .text:06ce1740. No whole-object `this != &Other` test: each member's own
 // assignment handles aliasing, then the scalars are copied unconditionally.
-CAccount& CAccount::operator=(const CAccount& Other) {
-    m_Name = Other.m_Name;
-    m_DirectoryPath = Other.m_DirectoryPath;
-    m_Characters = Other.m_Characters;
-    m_bLocked = Other.m_bLocked;
-    m_bNotBanned = Other.m_bNotBanned;
-    m_bAdmin = Other.m_bAdmin;
-    m_ClientID = Other.m_ClientID;
+CAccount& CAccount::operator=(const CAccount& other) {
+    m_Name = other.m_Name;
+    m_DirectoryPath = other.m_DirectoryPath;
+    m_Characters = other.m_Characters;
+    m_Locked = other.m_Locked;
+    m_NotBanned = other.m_NotBanned;
+    m_Admin = other.m_Admin;
+    m_ClientID = other.m_ClientID;
     return *this;
 }
 
@@ -183,37 +183,37 @@ CAccount& CAccount::operator=(const CAccount& Other) {
 // "name" file (constant key), then the "banned" / "admin" marker files; an absent marker
 // leaves the ctor value. Retail does not store the folder: +0x14 is written only at login
 // (FUN_06d48e80).
-void CAccount::InitFromFolder(const char* FolderPath) {
-    char Path[260];
-    _makepath(Path, nullptr, FolderPath, "name", nullptr);
-    FILE* File = fopen(Path, "rb");
-    if (File != nullptr) {
-        unsigned short Raw[0x400];
-        wchar_t Decoded[0x400 + 1];
-        size_t const Count = fread(Raw, 2, 0x400, File);
+void CAccount::InitFromFolder(const char* folderPath) {
+    char path[260];
+    _makepath(path, nullptr, folderPath, "name", nullptr);
+    FILE* file = fopen(path, "rb");
+    if (file != nullptr) {
+        unsigned short raw[0x400];
+        wchar_t decoded[0x400 + 1];
+        size_t const count = fread(raw, 2, 0x400, file);
         // Deviation: retail's decoded buffer sits directly below the raw one, so a full
         // 0x400-char read puts this terminator on raw[0]; the spare slot here avoids that
         // overrun.
-        Decoded[Count] = L'\0';
-        fclose(File);
-        unsigned short const XorKey = AccountNameFileXorKey();
-        for (size_t I = 0; I < Count; ++I)
-            Decoded[I] = (wchar_t)(Raw[I] ^ XorKey);
-        m_Name.assign(Decoded, wcslen(Decoded));
+        decoded[count] = L'\0';
+        fclose(file);
+        unsigned short const xorKey = AccountNameFileXorKey();
+        for (size_t i = 0; i < count; ++i)
+            decoded[i] = (wchar_t)(raw[i] ^ xorKey);
+        m_Name.assign(decoded, wcslen(decoded));
     }
 
-    _makepath(Path, nullptr, FolderPath, "banned", nullptr);
-    File = fopen(Path, "rb");
-    if (File != nullptr) {
-        m_bNotBanned = false;
-        fclose(File);
+    _makepath(path, nullptr, folderPath, "banned", nullptr);
+    file = fopen(path, "rb");
+    if (file != nullptr) {
+        m_NotBanned = false;
+        fclose(file);
     }
 
-    _makepath(Path, nullptr, FolderPath, "admin", nullptr);
-    File = fopen(Path, "rb");
-    if (File != nullptr) {
-        m_bAdmin = true;
-        fclose(File);
+    _makepath(path, nullptr, folderPath, "admin", nullptr);
+    file = fopen(path, "rb");
+    if (file != nullptr) {
+        m_Admin = true;
+        fclose(file);
     }
 }
 
@@ -223,45 +223,45 @@ void CAccount::ForceLogout() {
     if (m_ClientID == 0) {
         return;
     }
-    extern IClient* g_pClientInterface;
-    g_pClientInterface->DisconnectClient(m_ClientID);
+    extern IClient* g_ClientInterface;
+    g_ClientInterface->DisconnectClient(m_ClientID);
 }
 
 // CAccount::AppendCharacterNames -- retail .text:06ce1050, ordinal 60: empty (ICF-folded).
-void CAccount::AppendCharacterNames(std::list<CiWString>& Names) {
-    (void)Names;
+void CAccount::AppendCharacterNames(std::list<CiWString>& names) {
+    (void)names;
 }
 
 // CAccount::DeleteCharacterFromID -- retail .text:06d56bd0 (thiscall). The first list entry
 // whose "<hash>.fl" matches CharId (ci_char_traits compare) has its save file unlinked
 // and is erased.
-void CAccount::DeleteCharacterFromID(CiString& CharId) {
-    std::list<CiWString>::iterator It = m_Characters.begin();
-    for (; It != m_Characters.end(); ++It) {
-        char Hash[260];
-        char FileName[260];
+void CAccount::DeleteCharacterFromID(CiString& charID) {
+    std::list<CiWString>::iterator it = m_Characters.begin();
+    for (; it != m_Characters.end(); ++it) {
+        char hash[260];
+        char fileName[260];
         // Retail's dir argument is FileName itself with its first byte zeroed, i.e. empty.
-        Server_AccountDirName(Hash, It->c_str());
-        _makepath(FileName, nullptr, "", Hash, "fl");
-        _strlwr(Hash);
-        if (CharId.compare(0, CharId.size(), FileName, strlen(FileName)) != 0)
+        Server_AccountDirName(hash, it->c_str());
+        _makepath(fileName, nullptr, "", hash, "fl");
+        _strlwr(hash);
+        if (charID.compare(0, charID.size(), fileName, strlen(fileName)) != 0)
             continue;
 
-        char DirName[260];
+        char dirName[260];
         if (IsMPServer())
-            Server_AccountDirName(DirName, m_Name.c_str());
+            Server_AccountDirName(dirName, m_Name.c_str());
         else
-            wcstombs(DirName, m_Name.c_str(), 0x104);
-        char AccountPath[260];
-        _makepath(AccountPath, nullptr, Server_GetAccountsRoot(), DirName, nullptr);
-        Server_AccountDirName(Hash, It->c_str());
+            wcstombs(dirName, m_Name.c_str(), 0x104);
+        char accountPath[260];
+        _makepath(accountPath, nullptr, Server_GetAccountsRoot(), dirName, nullptr);
+        Server_AccountDirName(hash, it->c_str());
         // Retail writes this into the same buffer it passes as dir; a second buffer gives
         // the same string without relying on _makepath's overlap behaviour.
-        char FilePath[260];
-        _makepath(FilePath, nullptr, AccountPath, Hash, "fl");
-        _strlwr(Hash);
-        _unlink(FilePath);
-        m_Characters.erase(It);
+        char filePath[260];
+        _makepath(filePath, nullptr, accountPath, hash, "fl");
+        _strlwr(hash);
+        _unlink(filePath);
+        m_Characters.erase(it);
         return;
     }
 }

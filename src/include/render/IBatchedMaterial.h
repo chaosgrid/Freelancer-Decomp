@@ -11,7 +11,7 @@
 
 #include "dacom.h"
 
-struct FMaterialSubmitContext;
+struct MaterialSubmitContext;
 
 // IBatchedMaterial ("1.11_IBatchedMaterial") -- the batched face a material can be asked for.
 //
@@ -23,13 +23,13 @@ struct FMaterialSubmitContext;
 struct IBatchedMaterial : IDAComponent
 {
     // +0x0C. LAB_06eb4380 RET 8: face at object byte 4, inner IMaterial at byte 0x10.
-    virtual GENRESULT DACOM_API CreateInnerMaterial(void* Name) = 0;
-    virtual GENRESULT DACOM_API SetBatchBin(void* Value) = 0; // +0x10 [this+4]=arg (object+8)
-    virtual GENRESULT DACOM_API GetBatchBin(void** Out) = 0;  // +0x14 *out=[this+4]
-    virtual GENRESULT DACOM_API Bind(FMaterialSubmitContext* Context) = 0; // +0x18: JMP inner slot 8 (bind)
-    virtual GENRESULT DACOM_API Teardown(FMaterialSubmitContext* Context) = 0; // +0x1C: JMP inner slot 9 (teardown)
-    virtual GENRESULT DACOM_API Submit(FMaterialSubmitContext* Context, unsigned long PrimType,
-                                       unsigned long Start, unsigned long Count,
-                                      unsigned long IbStart, unsigned long IndexSpan,
-                                      unsigned long Flags) = 0; // +0x20: JMP inner slot 10 (submit)
+    virtual Genresult DACOM_API CreateInnerMaterial(void* name) = 0;
+    virtual Genresult DACOM_API SetBatchBin(void* value) = 0; // +0x10 [this+4]=arg (object+8)
+    virtual Genresult DACOM_API GetBatchBin(void** out) = 0;  // +0x14 *out=[this+4]
+    virtual Genresult DACOM_API Bind(MaterialSubmitContext* context) = 0; // +0x18: JMP inner slot 8 (bind)
+    virtual Genresult DACOM_API Teardown(MaterialSubmitContext* context) = 0; // +0x1C: JMP inner slot 9 (teardown)
+    virtual Genresult DACOM_API Submit(MaterialSubmitContext* context, unsigned long primType,
+                                       unsigned long start, unsigned long count,
+                                      unsigned long ibStart, unsigned long indexSpan,
+                                      unsigned long flags) = 0; // +0x20: JMP inner slot 10 (submit)
 };

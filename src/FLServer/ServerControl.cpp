@@ -1,9 +1,9 @@
 // Implementation of the server-host settings object: the setters for the ini and module paths,
 // log file and levels, console limits, list-server address and server name, and the log writer.
 //
-// The class is declared in ServerControl.h.
+// The class is declared in m_ServerControl.h.
 //
-// Retail: FLServer.exe, class FServerControl.
+// Retail: FLServer.exe, class ServerControl.
 
 #include "StdAfx.h"
 
@@ -15,339 +15,339 @@
 #include "ServerControl.h"
 
 // .data:004278c0
-unsigned int GServerVersion = 0;
+unsigned int g_ServerVersion = 0;
 
 // .data:00425420 -> .data:00425424 "SrvLocal-"
-static const char* GLocalServerPrefix = "SrvLocal-";
+static const char* g_LocalServerPrefix = "SrvLocal-";
 
-// .data:00425fd8 -- an empty wide string the ctor assigns to ServerName / ServerDescription.
-static const wchar_t GEmptyWide[1] = { 0 };
+// .data:00425fd8 -- an empty wide string the ctor assigns to ServerName / m_ServerDescription.
+static const wchar_t g_EmptyWide[1] = { 0 };
 
-bool LoadStringChecked(CString& Out, UINT Id)
+bool LoadStringChecked(CString& out, UINT id)
 {
-	const bool bLoaded = Out.LoadString(Id) != 0;
-	if (!bLoaded)
+	const bool loaded = out.LoadString(id) != 0;
+	if (!loaded)
 	{
-		Out = "<Invalid resource id>";
+		out = "<Invalid resource id>";
 	}
-	return bLoaded;
+	return loaded;
 }
 
 // .text:00401440 — stores in retail order.
-FServerControl::FServerControl()
-	: ServerPassword()
-	, MaxConsoleLines(100000)
-	, ConsoleTrimLines(200)
-	, ListServerHost()
-	, ServerName()
-	, ServerDescription()
-	, LogFile(nullptr)
-	, LogCategories()
-	, LogLevel(4)
+ServerControl::ServerControl()
+	: m_ServerPassword()
+	, m_MaxConsoleLines(100000)
+	, m_ConsoleTrimLines(200)
+	, m_ListServerHost()
+	, m_ServerName()
+	, m_ServerDescription()
+	, m_LogFile(nullptr)
+	, m_LogCategories()
+	, m_LogLevel(4)
 	, Field_0x794(true)
-	, bLogOpen(false)
-	, bUnmaskFpuExceptions(false)
-	, bAutoAcceptConfig(false)
+	, m_LogOpen(false)
+	, m_UnmaskFpuExceptions(false)
+	, m_AutoAcceptConfig(false)
 {
-	memset(IniFileName, 0, sizeof(IniFileName));
-	memset(IniPath, 0, sizeof(IniPath));
+	memset(m_INIFileName, 0, sizeof(m_INIFileName));
+	memset(m_INIPath, 0, sizeof(m_INIPath));
 	memset(Field_0x104, 0, sizeof(Field_0x104));
-	memset(&StartupInfo, 0, sizeof(StartupInfo));
-	StartupInfo.bAllowPvp = 0;
-	StartupInfo.Port = 0x36d9;
-	StartupInfo.bAllowNewPlayers = 1;
-	memset(IniDir, 0, sizeof(IniDir));
-	memset(IniDrive, 0, sizeof(IniDrive));
+	memset(&m_StartupInfo, 0, sizeof(m_StartupInfo));
+	m_StartupInfo.allowPvp = 0;
+	m_StartupInfo.port = 0x36d9;
+	m_StartupInfo.allowNewPlayers = 1;
+	memset(m_INIDir, 0, sizeof(m_INIDir));
+	memset(m_INIDrive, 0, sizeof(m_INIDrive));
 
-	strcpy(IniFileName, "freelancer.ini");
-	strcpy(IniPath, "freelancer.ini");
+	strcpy(m_INIFileName, "freelancer.ini");
+	strcpy(m_INIPath, "freelancer.ini");
 
-	UpdatePeriod = 0.05f;
-	memset(Title, 0, sizeof(Title));
+	m_UpdatePeriod = 0.05f;
+	memset(m_Title, 0, sizeof(m_Title));
 
-	ListServerHost.assign("localhost");
-	ListServerPort = 0x9988;
-	ServerName.assign(GEmptyWide);
-	ServerDescription.assign(GEmptyWide);
+	m_ListServerHost.assign("localhost");
+	m_ListServerPort = 0x9988;
+	m_ServerName.assign(g_EmptyWide);
+	m_ServerDescription.assign(g_EmptyWide);
 
-	memset(BandwidthLogPath, 0, sizeof(BandwidthLogPath));
-	memset(LocalServerIniPath, 0, sizeof(LocalServerIniPath));
+	memset(m_BandwidthLogPath, 0, sizeof(m_BandwidthLogPath));
+	memset(m_LocalServerINIPath, 0, sizeof(m_LocalServerINIPath));
 
-	LogCategories.insert(LogCategories.end(), 1, 0x10000);
+	m_LogCategories.insert(m_LogCategories.end(), 1, 0x10000);
 
-	memset(&AppGuid, 0, sizeof(AppGuid));
+	memset(&m_AppGUID, 0, sizeof(m_AppGUID));
 }
 
 // .text:00401730
-FServerControl::~FServerControl()
+ServerControl::~ServerControl()
 {
-	if (!bLogOpen)
+	if (!m_LogOpen)
 		return;
 
-	if (LogFile != nullptr)
+	if (m_LogFile != nullptr)
 	{
-		delete LogFile;
+		delete m_LogFile;
 	}
-	LogFile = nullptr;
-	bLogOpen = false;
+	m_LogFile = nullptr;
+	m_LogOpen = false;
 }
 
 // .text:004018b0
-bool FServerControl::SetAppGuid(const GUID* Guid)
+bool ServerControl::SetAppGUID(const GUID* guid)
 {
-	AppGuid = *Guid;
+	m_AppGUID = *guid;
 	return true;
 }
 
 // .text:004018e0
-bool FServerControl::SetIniPath(const char* Path)
+bool ServerControl::SetINIPath(const char* path)
 {
-	if (*Path == '\0')
+	if (*path == '\0')
 	{
-		strcpy(IniPath, IniFileName);
-		strcpy(LocalServerIniPath, GLocalServerPrefix);
-		strcat(LocalServerIniPath, IniFileName);
+		strcpy(m_INIPath, m_INIFileName);
+		strcpy(m_LocalServerINIPath, g_LocalServerPrefix);
+		strcat(m_LocalServerINIPath, m_INIFileName);
 	}
 	else
 	{
-		_splitpath(Path, IniDrive, IniDir, nullptr, nullptr);
-		_makepath(IniPath, IniDrive, IniDir, IniFileName, nullptr);
+		_splitpath(path, m_INIDrive, m_INIDir, nullptr, nullptr);
+		_makepath(m_INIPath, m_INIDrive, m_INIDir, m_INIFileName, nullptr);
 
-		char LocalName[0x104];
-		strcpy(LocalName, GLocalServerPrefix);
-		strcat(LocalName, IniFileName);
-		_makepath(LocalServerIniPath, IniDrive, IniDir, LocalName, nullptr);
+		char localName[0x104];
+		strcpy(localName, g_LocalServerPrefix);
+		strcat(localName, m_INIFileName);
+		_makepath(m_LocalServerINIPath, m_INIDrive, m_INIDir, localName, nullptr);
 	}
-	strcpy(StartupInfo.IniPath, IniPath);
+	strcpy(m_StartupInfo.iniPath, m_INIPath);
 	return true;
 }
 
 // .text:00401a20 — a 0x104-character path passes the length test, so retail's copy writes its
-// terminator into StartupInfo.IniPath[0]; the copy goes through the struct base to keep that.
-bool FServerControl::SetClientModulePath(const char* ModulePath)
+// terminator into m_StartupInfo.IniPath[0]; the copy goes through the struct base to keep that.
+bool ServerControl::SetClientModulePath(const char* modulePath)
 {
-	if (*ModulePath == '\0')
+	if (*modulePath == '\0')
 	{
 		return false;
 	}
-	const size_t Length = strlen(ModulePath);
-	if (Length > 0x104)
+	const size_t length = strlen(modulePath);
+	if (length > 0x104)
 	{
 		return false;
 	}
-	memcpy((char*)&StartupInfo, ModulePath, Length + 1);
+	memcpy((char*)&m_StartupInfo, modulePath, length + 1);
 	return true;
 }
 
 // .text:00401a70
-bool FServerControl::SetMaxPlayers(unsigned int MaxPlayers)
+bool ServerControl::SetMaxPlayers(unsigned int maxPlayers)
 {
-	if (MaxPlayers == 0)
+	if (maxPlayers == 0)
 	{
 		return false;
 	}
-	StartupInfo.MaxPlayers = MaxPlayers;
+	m_StartupInfo.maxPlayers = maxPlayers;
 	return true;
 }
 
 // .text:00401a90 — retail stores the new stream even when the open failed (failbit set);
-// bLogOpen only tracks that the allocation succeeded.
-bool FServerControl::OpenLog(const char* FileName)
+// m_LogOpen only tracks that the allocation succeeded.
+bool ServerControl::OpenLog(const char* fileName)
 {
-	if (bLogOpen)
+	if (m_LogOpen)
 	{
-		if (LogFile != nullptr)
+		if (m_LogFile != nullptr)
 		{
-			delete LogFile;
+			delete m_LogFile;
 		}
-		LogFile = nullptr;
-		bLogOpen = false;
+		m_LogFile = nullptr;
+		m_LogOpen = false;
 	}
-	bLogOpen = false;
-	LogFile = new std::ofstream(FileName, std::ios::out);
-	if (LogFile != nullptr)
+	m_LogOpen = false;
+	m_LogFile = new std::ofstream(fileName, std::ios::out);
+	if (m_LogFile != nullptr)
 	{
-		bLogOpen = true;
+		m_LogOpen = true;
 	}
-	return bLogOpen;
+	return m_LogOpen;
 }
 
 // .text:00401c70
-bool FServerControl::CloseLog()
+bool ServerControl::CloseLog()
 {
-	if (!bLogOpen)
+	if (!m_LogOpen)
 	{
 		return false;
 	}
-	if (LogFile != nullptr)
+	if (m_LogFile != nullptr)
 	{
-		delete LogFile;
+		delete m_LogFile;
 	}
-	LogFile = nullptr;
-	bLogOpen = false;
+	m_LogFile = nullptr;
+	m_LogOpen = false;
 	return true;
 }
 
 // .text:00401cb0
-bool FServerControl::WriteLog(const char* Data, int Count)
+bool ServerControl::WriteLog(const char* data, int count)
 {
-	if (!bLogOpen || LogFile == nullptr)
+	if (!m_LogOpen || m_LogFile == nullptr)
 	{
 		return false;
 	}
-	LogFile->write(Data, Count);
-	LogFile->flush();
+	m_LogFile->write(data, count);
+	m_LogFile->flush();
 	return true;
 }
 
 // .text:00401d40
-bool FServerControl::AddLogCategory(int Category)
+bool ServerControl::AddLogCategory(int category)
 {
-	LogCategories.insert(LogCategories.end(), 1, Category);
+	m_LogCategories.insert(m_LogCategories.end(), 1, category);
 	return true;
 }
 
 // .text:00401f00
-bool FServerControl::SetLogLevel(int Level)
+bool ServerControl::SetLogLevel(int level)
 {
-	if (Level > 0 && Level < 8)
+	if (level > 0 && level < 8)
 	{
-		LogLevel = Level;
+		m_LogLevel = level;
 		return true;
 	}
 	return false;
 }
 
 // .text:00401f20
-bool FServerControl::SetMaxConsoleLines(unsigned int Value)
+bool ServerControl::SetMaxConsoleLines(unsigned int value)
 {
-	if (Value != 0 && Value <= 100000)
+	if (value != 0 && value <= 100000)
 	{
-		MaxConsoleLines = Value;
+		m_MaxConsoleLines = value;
 		return true;
 	}
 	return false;
 }
 
 // .text:00401f40
-bool FServerControl::SetConsoleTrimLines(unsigned int Value)
+bool ServerControl::SetConsoleTrimLines(unsigned int value)
 {
-	if (Value != 0 && Value <= MaxConsoleLines - 1)
+	if (value != 0 && value <= m_MaxConsoleLines - 1)
 	{
-		ConsoleTrimLines = Value;
+		m_ConsoleTrimLines = value;
 		return true;
 	}
 	return false;
 }
 
 // .text:00401f70 — x87 compares: a NaN Rate passes both range tests.
-bool FServerControl::SetUpdateRate(float Rate)
+bool ServerControl::SetUpdateRate(float rate)
 {
-	if ((double)Rate > 60.0)
+	if ((double)rate > 60.0)
 	{
 		return false;
 	}
-	if ((double)Rate < 1.0)
+	if ((double)rate < 1.0)
 	{
 		return false;
 	}
-	UpdatePeriod = (float)(1.0 / (double)Rate);
+	m_UpdatePeriod = (float)(1.0 / (double)rate);
 	return true;
 }
 
 // .text:00401fc0 — Title cut to 0xff bytes.
-bool FServerControl::SetTitle(const char* Prefix)
+bool ServerControl::SetTitle(const char* prefix)
 {
-	if (Prefix == nullptr || *Prefix == '\0')
+	if (prefix == nullptr || *prefix == '\0')
 	{
 		return false;
 	}
 
-	CString Format;
-	LoadStringChecked(Format, 0xf027);
+	CString format;
+	LoadStringChecked(format, 0xf027);
 
-	char Buffer[0x100];
-	const unsigned int High = GServerVersion >> 16;
-	sprintf(Buffer, (const char*)Format, Prefix, (High >> 8) & 0xff, High & 0xff, GServerVersion & 0xffff);
-	if (strlen(Buffer) < 0x100)
+	char buffer[0x100];
+	const unsigned int high = g_ServerVersion >> 16;
+	sprintf(buffer, (const char*)format, prefix, (high >> 8) & 0xff, high & 0xff, g_ServerVersion & 0xffff);
+	if (strlen(buffer) < 0x100)
 	{
-		strcpy(Title, Buffer);
+		strcpy(m_Title, buffer);
 	}
 	else
 	{
-		_mbsnbcpy((unsigned char*)Title, (const unsigned char*)Buffer, 0xff);
+		_mbsnbcpy((unsigned char*)m_Title, (const unsigned char*)buffer, 0xff);
 	}
 	return true;
 }
 
 // .text:004020e0
-bool FServerControl::SetListServerHost(const char* HostName)
+bool ServerControl::SetListServerHost(const char* hostName)
 {
-	ListServerHost.assign(HostName);
+	m_ListServerHost.assign(hostName);
 	return true;
 }
 
 // .text:004021a0
-bool FServerControl::SetListServerPort(int Port)
+bool ServerControl::SetListServerPort(int port)
 {
-	ListServerPort = Port;
+	m_ListServerPort = port;
 	return true;
 }
 
 // .text:004021b0
-bool FServerControl::SetServerName(const wchar_t* Name)
+bool ServerControl::SetServerName(const wchar_t* name)
 {
-	ServerName.assign(Name);
+	m_ServerName.assign(name);
 	return true;
 }
 
 // .text:00402270
-bool FServerControl::SetServerDescription(const wchar_t* Text)
+bool ServerControl::SetServerDescription(const wchar_t* text)
 {
-	ServerDescription.assign(Text);
+	m_ServerDescription.assign(text);
 	return true;
 }
 
 // .text:00402330
-bool FServerControl::SetServerPort(unsigned int Port)
+bool ServerControl::SetServerPort(unsigned int port)
 {
-	StartupInfo.Port = Port;
+	m_StartupInfo.port = port;
 	return true;
 }
 
 // .text:00402340
-void FServerControl::SetBandwidthLogPath(const char* Path)
+void ServerControl::SetBandwidthLogPath(const char* path)
 {
-	strncpy(BandwidthLogPath, Path, 0x104);
-	BandwidthLogPath[0x103] = '\0';
+	strncpy(m_BandwidthLogPath, path, 0x104);
+	m_BandwidthLogPath[0x103] = '\0';
 }
 
 // .text:00402370
-void FServerControl::SetAllowNewPlayers(unsigned char Value)
+void ServerControl::SetAllowNewPlayers(unsigned char value)
 {
-	StartupInfo.bAllowNewPlayers = Value;
+	m_StartupInfo.allowNewPlayers = value;
 }
 
 // .text:00402380 — returns the raw byte.
-unsigned char FServerControl::GetAllowNewPlayers() const
+unsigned char ServerControl::GetAllowNewPlayers() const
 {
-	return StartupInfo.bAllowNewPlayers;
+	return m_StartupInfo.allowNewPlayers;
 }
 
 // .text:00402390
-void FServerControl::SetAllowPvp(unsigned char Value)
+void ServerControl::SetAllowPvp(unsigned char value)
 {
-	StartupInfo.bAllowPvp = Value;
+	m_StartupInfo.allowPvp = value;
 }
 
 // .text:004023a0
-unsigned char FServerControl::GetAllowPvp() const
+unsigned char ServerControl::GetAllowPvp() const
 {
-	return StartupInfo.bAllowPvp;
+	return m_StartupInfo.allowPvp;
 }
 
 // .text:004023b0
-void FServerControl::SetAutoAcceptConfig(bool bValue)
+void ServerControl::SetAutoAcceptConfig(bool value)
 {
-	bAutoAcceptConfig = bValue;
+	m_AutoAcceptConfig = value;
 }

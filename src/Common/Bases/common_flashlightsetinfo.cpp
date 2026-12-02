@@ -8,7 +8,7 @@
 #include "common_goods.h"
 #include "common_csys.h"  // Csys, Csys_interpolate, Acquire3DMathEngine
 #include "common_misc.h"  // malloc_strfree
-#include "x86math.h"      // I3DMathEngine::MulTransform
+#include "x86math.h"      // CI3DMathEngine::MulTransform
 #include "DALib.h"        // DALib::g_Engine
 #include "dacom.h"        // FDUMP
 #include "Core/common_dacom_stricmp.h"
@@ -18,147 +18,147 @@
 FlashLightSetInfo::FlashLightSetInfo()
 {
     // Retail 0x13bb0.
-    clear();
+    Clear();
 }
 
 FlashLightSetInfo::~FlashLightSetInfo()
 {
     // .text:06273bf0 is shared with destroy() (ICF).
-    destroy();
+    Destroy();
 }
 
-void FlashLightSetInfo::destroy()
+void FlashLightSetInfo::Destroy()
 {
     // .text:06273bf0: frees both malloc'd-string banks (+0x20 and +0x120), then clear().
-    for (int I = 0; I < 64; ++I)
+    for (int i = 0; i < 64; ++i)
     {
-        malloc_strfree(const_cast<char**>(&HardpointNames[I]));
-        malloc_strfree(const_cast<char**>(&SetpointNames[I]));
+        MallocStrfree(const_cast<char**>(&m_HardpointNames[i]));
+        MallocStrfree(const_cast<char**>(&m_SetpointNames[i]));
     }
-    clear();
+    Clear();
 }
 
-void FlashLightSetInfo::clear()
+void FlashLightSetInfo::Clear()
 {
     // Common.dll.c 0x13c30.
-    ColorR = 1.0f;
-    ColorG = 1.0f;
-    ColorB = 1.0f;
-    Scale = 2.0f;
-    Gap = 0.1f;
-    Blink = 0.2f;
-    EndPause = 1.0f;
-    Mode = 0;
+    m_ColorR = 1.0f;
+    m_ColorG = 1.0f;
+    m_ColorB = 1.0f;
+    m_Scale = 2.0f;
+    m_Gap = 0.1f;
+    m_Blink = 0.2f;
+    m_EndPause = 1.0f;
+    m_Mode = 0;
 
-    for (int I = 0; I < 64; ++I)
+    for (int i = 0; i < 64; ++i)
     {
-        HardpointNames[I] = nullptr;
-        SetpointNames[I] = nullptr;
-        LightFrames[I].set_identity();
+        m_HardpointNames[i] = nullptr;
+        m_SetpointNames[i] = nullptr;
+        m_LightFrames[i].SetIdentity();
     }
 
-    NumLights = 0;
-    NumLineLights = 0;
-    Cursor = 0;
+    m_NumLights = 0;
+    m_NumLineLights = 0;
+    m_Cursor = 0;
 
-    for (int I = 0; I < 64; ++I)
-        FinalFrames[I].set_identity();
+    for (int i = 0; i < 64; ++i)
+        m_FinalFrames[i].SetIdentity();
 }
 
-void FlashLightSetInfo::add_light_csys(Csys const& LightFrame)
+void FlashLightSetInfo::AddLightCsys(Csys const& lightFrame)
 {
     // Retail 0x13d70. Retail does not bounds-check Cursor against the 64-slot bank.
-    FinalFrames[Cursor] = LightFrame;
-    ++Cursor;
+    m_FinalFrames[m_Cursor] = lightFrame;
+    ++m_Cursor;
 }
 
-void FlashLightSetInfo::unfixup()
+void FlashLightSetInfo::Unfixup()
 {
     // Retail 0x14120.
-    Cursor = 0;
+    m_Cursor = 0;
 }
 
-void FlashLightSetInfo::fixup(long Instance, HardpointSummary const* HpSum, RoomData const* Room)
+void FlashLightSetInfo::Fixup(long instance, CHardpointSummary const* hpSum, RoomData const* room)
 {
     // 0x06273db0. Instance (param_1) is never read.
-    (void)Instance;
-    static char const kRoomDataFile[] = "E:\\FL\\Scratch\\Source\\Common\\RoomData.cpp";
+    (void)instance;
+    static char const ROOM_DATA_FILE[] = "E:\\FL\\Scratch\\Source\\Common\\RoomData.cpp";
 
-    Cursor = 0;
-    for (long Index = 0; Index < NumLights; ++Index)
+    m_Cursor = 0;
+    for (long index = 0; index < m_NumLights; ++index)
     {
-        char const* const HardpointName = HardpointNames[Index];
-        if (HardpointName != nullptr)
+        char const* const hardpointName = m_HardpointNames[index];
+        if (hardpointName != nullptr)
         {
             // A miss logs and keeps the frame.
-            HardpointInfo const* const Info = HpSum->get_info_by_name(HardpointName);
-            if (Info != nullptr)
+            HardpointInfo const* const info = hpSum->GetInfoByName(hardpointName);
+            if (info != nullptr)
             {
                 // World = instance world transform * the hardpoint's local transform.
-                long const HpInstance = HpSum->find_name_instance(HardpointName);
-                Transform Local;
-                Local.Rotation = Info->Orient;
-                Local.Translation = Info->Position;
-                Transform const* const InstanceXform =
-                    DALib::g_Engine->GetInstanceTransform(HpInstance);
-                I3DMathEngine* const Math = Acquire3DMathEngine();
-                Transform World;
-                Math->MulTransform(World, *InstanceXform, Local);
-                LightFrames[Index].set_transform(World);
+                long const hpInstance = hpSum->FindNameInstance(hardpointName);
+                Transform local;
+                local.rotation = info->orient;
+                local.translation = info->position;
+                Transform const* const instanceXform =
+                    DALib::g_Engine->GetInstanceTransform(hpInstance);
+                CI3DMathEngine* const math = Acquire3DMathEngine();
+                Transform world;
+                math->MulTransform(world, *instanceXform, local);
+                m_LightFrames[index].SetTransform(world);
             }
             else
             {
-                FDUMP(kFdumpError, "%s(%d) : *** ERROR: Cannot find hardpoint %s in the ONE room object\n",
-                      kRoomDataFile, 0x187, HardpointName);
+                g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Cannot find hardpoint %s in the ONE room object\n",
+                      ROOM_DATA_FILE, 0x187, hardpointName);
             }
         }
 
         // The setpoint override.
-        char const* const SetpointName = SetpointNames[Index];
-        if (SetpointName == nullptr)
+        char const* const setpointName = m_SetpointNames[index];
+        if (setpointName == nullptr)
             continue;
 
         // Every setpoint is compared; the last case-insensitive match wins.
-        SetpointInfo const* Found = nullptr;
-        for (unsigned SetpointIndex = 0; SetpointIndex < Room->Setpoints.size(); ++SetpointIndex)
+        SetpointInfo const* found = nullptr;
+        for (unsigned setpointIndex = 0; setpointIndex < room->m_Setpoints.size(); ++setpointIndex)
         {
             // DACOM.DLL stricmp, not the CRT.
-            if (CallDacomStricmp(SetpointName, Room->Setpoints[SetpointIndex]->Name) == 0)
-                Found = Room->Setpoints[SetpointIndex];
+            if (CallDacomStricmp(setpointName, room->m_Setpoints[setpointIndex]->m_Name) == 0)
+                found = room->m_Setpoints[setpointIndex];
         }
 
-        if (Found != nullptr)
+        if (found != nullptr)
         {
-            LightFrames[Index] = Found->Frame;
+            m_LightFrames[index] = found->m_Frame;
         }
         else
         {
             // Two errors, the first with an empty script name (.rdata:063997b0).
-            FDUMP(kFdumpError,
+            g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: script %s calls for setpoint %s which does not exist in room .ini = %s\n",
-                  kRoomDataFile, 0x5a8, "", SetpointName, Room->File);
-            FDUMP(kFdumpError, "%s(%d) : *** ERROR: Cannot find setpoint %s\n",
-                  kRoomDataFile, 0x194, SetpointName);
+                  ROOM_DATA_FILE, 0x5a8, "", setpointName, room->m_File);
+            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Cannot find setpoint %s\n",
+                  ROOM_DATA_FILE, 0x194, setpointName);
         }
     }
 
-    if (Mode == kFlashLightModeSet)
+    if (m_Mode == FLASH_LIGHT_MODE_SET)
     {
-        for (long Index = 0; Index < NumLights; ++Index)
+        for (long index = 0; index < m_NumLights; ++index)
         {
-            FinalFrames[Cursor] = LightFrames[Index];
-            ++Cursor;
+            m_FinalFrames[m_Cursor] = m_LightFrames[index];
+            ++m_Cursor;
         }
     }
-    else if (Mode == kFlashLightModeLine)
+    else if (m_Mode == FLASH_LIGHT_MODE_LINE)
     {
-        // NumLineLights frames interpolated from LightFrames[0] to [1]; the quotient is formed
+        // m_NumLineLights frames interpolated from m_LightFrames[0] to [1]; the quotient is formed
         // unrounded and rounded once.
-        for (long Step = 0; Step < NumLineLights; ++Step)
+        for (long step = 0; step < m_NumLineLights; ++step)
         {
-            float const T = (float)((double)Step / (NumLineLights - 1));
-            FinalFrames[Cursor] = Csys_interpolate(LightFrames[0], LightFrames[1], T);
-            ++Cursor;
+            float const t = (float)((double)step / (m_NumLineLights - 1));
+            m_FinalFrames[m_Cursor] = CsysInterpolate(m_LightFrames[0], m_LightFrames[1], t);
+            ++m_Cursor;
         }
     }
 }

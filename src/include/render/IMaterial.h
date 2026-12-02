@@ -11,145 +11,145 @@
 
 #include <cstddef>
 
-struct FRpVertexSrcDesc;
-struct FMaterialSubmitContext;
+struct RpVertexSrcDesc;
+struct MaterialSubmitContext;
 
 // Flags argument of IMaterial::Submit and IMaterialBatcher2::Submit.
-enum EMaterialSubmitFlag
+enum MaterialSubmitFlag
 {
-    kMaterialSubmitKeepVertices = 0x4,   // SourceVertices outlives the call: the batcher queues the pointer, not a copy
-    kMaterialSubmitKeepIndices = 0x8,    // Indices outlives the call: the batcher queues the pointer, not a copy
-    kMaterialSubmitSortDepth = 0x20,     // SortDepth holds the view depth as float bits
-    kMaterialSubmitComputeDepth = 0x40,  // FBatchedMaterial derives SortDepth from the world translation, then sets 0x20
-    kMaterialSubmitUseBuffers = 0x100,   // VbListing / IbScratch are valid: draw through the bound buffers (IRPDraw + IbScratch->Bias)
-    kMaterialSubmitNoAlphaTest = 0x400,  // SinglePass skips its alpha-test scope
+    MATERIAL_SUBMIT_KEEP_VERTICES = 0x4,   // sourceVertices outlives the call: the batcher queues the pointer, not a copy
+    MATERIAL_SUBMIT_KEEP_INDICES = 0x8,    // Indices outlives the call: the batcher queues the pointer, not a copy
+    MATERIAL_SUBMIT_SORT_DEPTH = 0x20,     // SortDepth holds the view depth as float bits
+    MATERIAL_SUBMIT_COMPUTE_DEPTH = 0x40,  // FBatchedMaterial derives SortDepth from the world translation, then sets 0x20
+    MATERIAL_SUBMIT_USE_BUFFERS = 0x100,   // vbListing / ibScratch are valid: draw through the bound buffers (IRPDraw + ibScratch->Bias)
+    MATERIAL_SUBMIT_NO_ALPHA_TEST = 0x400,  // SinglePass skips its alpha-test scope
 };
 
 // Shared material contract. Keep the declared calling conventions and slot order.
 struct IMaterial : IDAComponent
 {
-    virtual GENRESULT DACOM_API Initialize(IDAComponent* Outer) = 0;
-    virtual GENRESULT DACOM_API LoadFromFileSystem(IFileSystem* FileSystem) = 0;
-    virtual GENRESULT DACOM_API SaveProperties(IFileSystem* FileSystem) = 0;
-    virtual GENRESULT DACOM_API ApplyVerify(void* Context, void* Extra) = 0;
+    virtual Genresult DACOM_API Initialize(IDAComponent* outer) = 0;
+    virtual Genresult DACOM_API LoadFromFileSystem(IFileSystem* fileSystem) = 0;
+    virtual Genresult DACOM_API SaveProperties(IFileSystem* fileSystem) = 0;
+    virtual Genresult DACOM_API ApplyVerify(void* context, void* extra) = 0;
     // Refresh texture handles; animated materials also advance by Delta.
-    virtual GENRESULT DACOM_API ResolveTextures(float Delta) = 0;
-    virtual GENRESULT DACOM_API Bind(FMaterialSubmitContext* Context) = 0;
-    virtual GENRESULT DACOM_API Teardown(FMaterialSubmitContext* Context) = 0;
-    virtual GENRESULT DACOM_API Submit(FMaterialSubmitContext* Context, unsigned long PrimType,
-                                       unsigned long Start, unsigned long Count,
-                                       unsigned long IbStart, unsigned long IndexSpan,
-                                       unsigned long Flags) = 0;
-    virtual GENRESULT DACOM_API SetName(const char* Name) = 0;
-    virtual GENRESULT DACOM_API GetName(char* Out, unsigned long Size) = 0;
-    virtual GENRESULT DACOM_API CopyClassName(char* Out, unsigned long Size) = 0;
-    virtual GENRESULT DACOM_API GetPassCount(int* Out) = 0;
-    virtual GENRESULT DACOM_API GetRenderFlags(unsigned long* Out) = 0;
-    virtual GENRESULT DACOM_API GetParameterCount(unsigned long* OutCount) = 0;
-    // OutDesc receives one kMaterialParamDescSize-byte property descriptor.
-    virtual GENRESULT DACOM_API GetParameterDescriptor(unsigned long Index, void* OutDesc) = 0;
-    virtual GENRESULT DACOM_API GetParameterValue(unsigned long Index, void* InOutDesc) = 0;
-    virtual GENRESULT DACOM_API SetParameterValue(unsigned long Index, void* Value) = 0;
+    virtual Genresult DACOM_API ResolveTextures(float delta) = 0;
+    virtual Genresult DACOM_API Bind(MaterialSubmitContext* context) = 0;
+    virtual Genresult DACOM_API Teardown(MaterialSubmitContext* context) = 0;
+    virtual Genresult DACOM_API Submit(MaterialSubmitContext* context, unsigned long primType,
+                                       unsigned long start, unsigned long count,
+                                       unsigned long ibStart, unsigned long indexSpan,
+                                       unsigned long flags) = 0;
+    virtual Genresult DACOM_API SetName(const char* name) = 0;
+    virtual Genresult DACOM_API GetName(char* out, unsigned long size) = 0;
+    virtual Genresult DACOM_API CopyClassName(char* out, unsigned long size) = 0;
+    virtual Genresult DACOM_API GetPassCount(int* out) = 0;
+    virtual Genresult DACOM_API GetRenderFlags(unsigned long* out) = 0;
+    virtual Genresult DACOM_API GetParameterCount(unsigned long* outCount) = 0;
+    // OutDesc receives one MATERIAL_PARAM_DESC_SIZE-byte property descriptor.
+    virtual Genresult DACOM_API GetParameterDescriptor(unsigned long index, void* outDesc) = 0;
+    virtual Genresult DACOM_API GetParameterValue(unsigned long index, void* inOutDesc) = 0;
+    virtual Genresult DACOM_API SetParameterValue(unsigned long index, void* value) = 0;
     virtual const char* __thiscall ClassName() = 0;
-    virtual void* __thiscall ScalarDeletingDestructor(unsigned char bDelete) = 0;
-    virtual GENRESULT __thiscall InitializeFromDescriptor(void* Arg) = 0;
-    virtual GENRESULT __thiscall ApplyInitialRenderStates(void* Arg) = 0;
-    virtual GENRESULT __thiscall Setup() = 0;
-    virtual bool __thiscall ValueWithinDeclaredRange(unsigned long Index, void* Entry,
-                                                     void* Value) = 0;
-    virtual GENRESULT __thiscall StoreParameterValue(unsigned long Index, void* Entry,
-                                                     void* Value) = 0;
+    virtual void* __thiscall ScalarDeletingDestructor(unsigned char deleteFlag) = 0;
+    virtual Genresult __thiscall InitializeFromDescriptor(void* arg) = 0;
+    virtual Genresult __thiscall ApplyInitialRenderStates(void* arg) = 0;
+    virtual Genresult __thiscall Setup() = 0;
+    virtual bool __thiscall ValueWithinDeclaredRange(unsigned long index, void* entry,
+                                                     void* value) = 0;
+    virtual Genresult __thiscall StoreParameterValue(unsigned long index, void* entry,
+                                                     void* value) = 0;
     // Return the count; OutBase is optional and receives the shared contiguous table.
-    virtual unsigned long __thiscall GetParameterTable(void** OutBase) = 0;
+    virtual unsigned long __thiscall GetParameterTable(void** outBase) = 0;
     // Return the live backing address of the indexed property.
-    virtual void* __thiscall GetParameterAddress(unsigned long Index) = 0;
-    virtual GENRESULT DACOM_API InnerQueryInterface(const char* Iid, void** Out) = 0;
+    virtual void* __thiscall GetParameterAddress(unsigned long index) = 0;
+    virtual Genresult DACOM_API InnerQueryInterface(const char* iid, void** out) = 0;
     virtual unsigned long DACOM_API InnerAddRef() = 0;
     virtual unsigned long DACOM_API InnerRelease() = 0;
 };
-// Tag of a typed material parameter cell: FShadingPropertyValue::Type and the matching cells of
+// Tag of a typed material parameter cell: ShadingPropertyValue::Type and the matching cells of
 // every material's parameter descriptor table. Tag 10 is copied like the other single-dword
 // tags; no table declares it.
-enum EMaterialParamType
+enum MaterialParamType
 {
-    kMaterialParamInteger = 1,     // raw dword read from the property file as is
-    kMaterialParamFloat = 2,       // one float (range-checked against Minimum / Maximum)
-    kMaterialParamVector3 = 3,     // three floats, 12 bytes in the property file
-    kMaterialParamVector4 = 4,     // four floats, 16 bytes in the property file
-    kMaterialParamString = 5,      // ProcessHeap copy of a string
-    kMaterialParamComponent = 6,   // AddRef'd IDAComponent
-    kMaterialParamTextureName = 7, // string like 5; one texture block per entry ("Dt_name")
-    kMaterialParamWrapMode = 8,    // texture wrap mode, bits 4..7 of the "Dt_flags" word
-    kMaterialParamAddressMode = 9, // texture U or V address mode, a 2-bit field of "Dt_flags"
+    MATERIAL_PARAM_INTEGER = 1,     // raw dword read from the property file as is
+    MATERIAL_PARAM_FLOAT = 2,       // one float (range-checked against Minimum / Maximum)
+    MATERIAL_PARAM_VECTOR3 = 3,     // three floats, 12 bytes in the property file
+    MATERIAL_PARAM_VECTOR4 = 4,     // four floats, 16 bytes in the property file
+    MATERIAL_PARAM_STRING = 5,      // ProcessHeap copy of a string
+    MATERIAL_PARAM_COMPONENT = 6,   // AddRef'd IDAComponent
+    MATERIAL_PARAM_TEXTURE_NAME = 7, // string like 5; one texture block per entry ("Dt_name")
+    MATERIAL_PARAM_WRAP_MODE = 8,    // texture wrap mode, bits 4..7 of the "Dt_flags" word
+    MATERIAL_PARAM_ADDRESS_MODE = 9, // texture U or V address mode, a 2-bit field of "Dt_flags"
 };
 
-// Flags dword of a material parameter descriptor (FShadingPropertyRecord::Flags).
-enum EMaterialParamFlag
+// Flags dword of a material parameter descriptor (ShadingPropertyRecord::Flags).
+enum MaterialParamFlag
 {
-    kMaterialParamFlagNotSaved = 0x1,      // skipped by LoadProperties / SaveProperties
-    kMaterialParamFlagAddressU = 0x20000,  // address-mode entry that reads the U field
-    kMaterialParamFlagAddressV = 0x40000,  // address-mode entry that reads the V field
+    MATERIAL_PARAM_FLAG_NOT_SAVED = 0x1,      // skipped by LoadProperties / SaveProperties
+    MATERIAL_PARAM_FLAG_ADDRESS_U = 0x20000,  // address-mode entry that reads the U field
+    MATERIAL_PARAM_FLAG_ADDRESS_V = 0x40000,  // address-mode entry that reads the V field
 };
 
 // Bits of IMaterial::GetRenderFlags that are established. The other bits of the value are set by
 // the individual materials and read by the render bucket sort in RendComp.
-enum EMaterialRenderFlag
+enum MaterialRenderFlag
 {
-    kMaterialRenderTranslucent = 0x2, // alpha-blended; the batcher puts it in bin 1
-    kMaterialRenderBatched = 0x10,    // added by FBatchedMaterial around the inner material's flags
+    MATERIAL_RENDER_TRANSLUCENT = 0x2, // alpha-blended; the batcher puts it in bin 1
+    MATERIAL_RENDER_BATCHED = 0x10,    // added by FBatchedMaterial around the inner material's flags
 };
 
-static const unsigned long kMaterialParamDescSize = 0x4C;
+static const unsigned long MATERIAL_PARAM_DESC_SIZE = 0x4C;
 // Descriptor shared by material factories and their controlling outer component.
-struct FMaterialAggregateDesc
+struct MaterialAggregateDesc
 {
-    unsigned long Size;
-    const char* NameAt4;
-    IDAComponent* OuterAt8;
-    void** InnerOutAtC;
-    const char* ExtraAt10;
+    unsigned long size;
+    const char* nameAt4;
+    IDAComponent* outerAt8;
+    void** innerOutAtC;
+    const char* extraAt10;
 };
 // Material properties retain their contiguous 17-float storage.
 static_assert(sizeof(D3DMATERIAL8) == 17 * sizeof(float), "material render block size");
 
-inline GENRESULT SetMaterialBlock(IRenderPipeline* Pipeline, const float* Block)
+inline Genresult SetMaterialBlock(IRenderPipeline* pipeline, const float* block)
 {
-    return Pipeline->SetMaterial((const D3DMATERIAL8*)Block);
+    return pipeline->SetMaterial((const D3DMATERIAL8*)block);
 }
 
-inline GENRESULT GetMaterialBlock(IRenderPipeline* Pipeline, float* Block)
+inline Genresult GetMaterialBlock(IRenderPipeline* pipeline, float* block)
 {
-    return Pipeline->GetMaterial((D3DMATERIAL8*)Block);
+    return pipeline->GetMaterial((D3DMATERIAL8*)block);
 }
 
 // Borrowed index-buffer handle and draw offset.
-struct FIbScratch
+struct IBScratch
 {
-    void* IndexBuffer;          // IRPIndexBuffer handle
-    unsigned long Bias;         // RendComp: VMeshData+0x1C + VMeshRef.IndexStart;
+    void* indexBuffer;          // IRPIndexBuffer handle
+    unsigned long bias;         // RendComp: VMeshData+0x1C + VMeshRef.indexStart;
 };
 
 // Borrowed context for Bind, Teardown and Submit.
-struct FMaterialSubmitContext
+struct MaterialSubmitContext
 {
-    InstanceIndex Inst;
-    const Transform* World;
-    const Transform* View;
-    const FRpVertexSrcDesc* SourceVertices; // +0x0C
-    unsigned short* Indices;    // deformable2 0
-    FVbListing* VbListing;
-    FIbScratch* IbScratch;
-    IMaterial* ReplacedMaterial; // Original facegroup material while an override draws.
-    void* MaterialContext; // Material-specific context; meaning remains unknown.
+    InstanceIndex inst;
+    const Transform* world;
+    const Transform* view;
+    const RpVertexSrcDesc* sourceVertices; // +0x0C
+    unsigned short* indices;    // deformable2 0
+    VBListing* vbListing;
+    IBScratch* ibScratch;
+    IMaterial* replacedMaterial; // Original facegroup material while an override draws.
+    void* materialContext; // Material-specific context; meaning remains unknown.
 };
 
-static_assert(offsetof(FVbListing, BaseVertex) == 8, "listing+8 base vertex");
-static_assert(sizeof(FVbListing) == 0xC, "VB listing 12 bytes");
-static_assert(offsetof(FIbScratch, Bias) == 4, "scratch+4 IRPDraw bias");
-static_assert(sizeof(FIbScratch) == 8, "IB scratch 8 bytes");
-static_assert(offsetof(FMaterialSubmitContext, SourceVertices) == 0x0C, "ctx+0x0C source vertices");
-static_assert(offsetof(FMaterialSubmitContext, Indices) == 0x10, "ctx+0x10 indices");
-static_assert(offsetof(FMaterialSubmitContext, VbListing) == 0x14, "ctx+0x14 listing");
-static_assert(offsetof(FMaterialSubmitContext, IbScratch) == 0x18, "ctx+0x18 IB scratch");
-static_assert(offsetof(FMaterialSubmitContext, ReplacedMaterial) == 0x1C, "ctx+0x1C material");
-static_assert(sizeof(FMaterialSubmitContext) == 0x24, "submit context 0x24");
+static_assert(offsetof(VBListing, baseVertex) == 8, "listing+8 base vertex");
+static_assert(sizeof(VBListing) == 0xC, "VB listing 12 bytes");
+static_assert(offsetof(IBScratch, bias) == 4, "scratch+4 IRPDraw bias");
+static_assert(sizeof(IBScratch) == 8, "IB scratch 8 bytes");
+static_assert(offsetof(MaterialSubmitContext, sourceVertices) == 0x0C, "ctx+0x0C source vertices");
+static_assert(offsetof(MaterialSubmitContext, indices) == 0x10, "ctx+0x10 indices");
+static_assert(offsetof(MaterialSubmitContext, vbListing) == 0x14, "ctx+0x14 listing");
+static_assert(offsetof(MaterialSubmitContext, ibScratch) == 0x18, "ctx+0x18 IB scratch");
+static_assert(offsetof(MaterialSubmitContext, replacedMaterial) == 0x1C, "ctx+0x1C material");
+static_assert(sizeof(MaterialSubmitContext) == 0x24, "submit context 0x24");

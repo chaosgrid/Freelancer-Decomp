@@ -13,43 +13,43 @@
 #include "Interface/win_factory.h"
 
 // Retail DAT_0066db9c -- WINFACTORY<BlockingDialog> static (LAB_00472150).
-WINFACTORY<BlockingDialog> G_BlockingDialogFactory("BlockingDialog");
+CWinfactory<CBlockingDialog> g_BlockingDialogFactory("BlockingDialog");
 
-BlockingDialog::BlockingDialog()
-    : bCursorDrawFlag(1)
+CBlockingDialog::CBlockingDialog()
+    : m_CursorDrawFlag(1)
 {
     // Inlined in FUN_004747c0.
     PushClientTimingPause();                      // FUN_0042d6c0
-    G_ModalCaptureCount = G_ModalCaptureCount + 1; // DAT_0067dccc
+    g_ModalCaptureCount = g_ModalCaptureCount + 1; // DAT_0067dccc
 }
 
-BlockingDialog::~BlockingDialog()
+CBlockingDialog::~CBlockingDialog()
 {
     // FUN_00474420.
-    G_ModalCaptureCount = G_ModalCaptureCount - 1;
+    g_ModalCaptureCount = g_ModalCaptureCount - 1;
     Win3DSetKeyFocus(nullptr);
     PopClientTimingPause();
 }
 
-bool BlockingDialog::Create(Win3D* NewParent, void* Data)
+bool CBlockingDialog::Create(CWin3D* newParent, void* data)
 {
     // FUN_00474490.
     MouseSetCursor("Arrow", false); // FUN_0041dde0
 
-    DrawLayer = 0x64;
-    DrawSubLayer = 6;
-    bCursorDrawFlag = NnModalPauseGame();
+    m_DrawLayer = 0x64;
+    m_DrawSubLayer = 6;
+    m_CursorDrawFlag = NNModalPauseGame();
     Win3DSetKeyFocus(this);
-    HalfExtents = {2.0f, 2.0f, 0.0f};
+    m_HalfExtents = {2.0f, 2.0f, 0.0f};
 
-    return Win3D::Create(NewParent, Data); // FUN_004b5060
+    return CWin3D::Create(newParent, data); // FUN_004b5060
 }
 
-void BlockingDialog::Draw()
+void CBlockingDialog::Draw()
 {
     // FUN_00488960.
     Win3DFlushBeforeOverlayDraw(); // FUN_0045a9f0
-    WinControl::Draw();            // FUN_005a0760
+    CWinControl::Draw();            // FUN_005a0760
 }
 
 void BlockingDialogOpen()
@@ -57,34 +57,34 @@ void BlockingDialogOpen()
     // FUN_00474520.
     if (Win3DFindByClassName("BlockingDialog") != nullptr)
         return;
-    Win3D* const Created =
+    CWin3D* const created =
         WinFactoryCreate("BlockingDialog", "BlockingDialog", nullptr, nullptr);
-    if (Created == nullptr)
+    if (created == nullptr)
         return;
-    BlockingDialog* const Dialog = static_cast<BlockingDialog*>(Created);
-    Vector const Zero = {0.0f, 0.0f, 0.0f};
-    Dialog->SetProperty(kWinPropPlaceAtOffset, reinterpret_cast<uintptr_t>(&Zero), 0);
-    Dialog->CaptureMouse();
+    CBlockingDialog* const dialog = static_cast<CBlockingDialog*>(created);
+    Vector const zero = {0.0f, 0.0f, 0.0f};
+    dialog->SetProperty(WIN_PROP_PLACE_AT_OFFSET, reinterpret_cast<uintptr_t>(&zero), 0);
+    dialog->CaptureMouse();
 }
 
 void BlockingDialogClose()
 {
     // FUN_00474590.
-    Win3D* const Found = Win3DFindByClassName("BlockingDialog");
-    if (Found == nullptr)
+    CWin3D* const found = Win3DFindByClassName("BlockingDialog");
+    if (found == nullptr)
         return;
-    BlockingDialog* const Dialog = static_cast<BlockingDialog*>(Found);
+    CBlockingDialog* const dialog = static_cast<CBlockingDialog*>(found);
     if (IsLetterboxVisible())
-        Dialog->bCursorDrawFlag = 0;
-    NnModalResumeGame(Dialog->bCursorDrawFlag);
-    Dialog->ReleaseMouse();
-    Win3D* Child = Dialog->ChildHead;
-    while (Child != nullptr)
+        dialog->m_CursorDrawFlag = 0;
+    NNModalResumeGame(dialog->m_CursorDrawFlag);
+    dialog->ReleaseMouse();
+    CWin3D* child = dialog->childHead;
+    while (child != nullptr)
     {
-        Win3D* const Next = Child->NextSibling;
-        Win3DDeleteTree(Child);
-        Child = Next;
+        CWin3D* const next = child->nextSibling;
+        Win3DDeleteTree(child);
+        child = next;
     }
-    Dialog->Destroy();
-    delete Dialog;
+    dialog->Destroy();
+    delete dialog;
 }

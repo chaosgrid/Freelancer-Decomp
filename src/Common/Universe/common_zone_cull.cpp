@@ -18,62 +18,62 @@ namespace
     // 0633dd10.
     // ------------------------------------------------------------------------------------
 
-    float const kCullHalf = 0.5f;          // .rdata:0639c13c (float)
-    float const kCullHalfPi = 1.5707964f;  // .rdata:0639f5d4 (float)
-    float const kCullPi = 3.1415927f;      // .rdata:0639d208 (float)
+    float const CULL_HALF = 0.5f;          // .rdata:0639c13c (float)
+    float const CULL_HALF_PI = 1.5707964f;  // .rdata:0639f5d4 (float)
+    float const CULL_PI = 3.1415927f;      // .rdata:0639d208 (float)
 
     // .data:DAT_063edc78: the number of steps of FrustumCull's far-cap sweep, re-read on every
     // iteration.
-    int GFrustumCapSteps = 5;
+    int g_FrustumCapSteps = 5;
 
     // The plane FUN_0632f8b0 builds: unit normal, then the offset along it.
-    struct FCullPlane
+    struct CullPlane
     {
-        Vector Normal; // +0x00
-        float D;       // +0x0c
+        Vector normal; // +0x00
+        float d;       // +0x0c
     };
 
     // FUN_062e0480 / FUN_062e04a0 / FUN_062d3af0: column 0 / 1 / 2 of the frustum matrix.
-    Vector FrustumColumn(Geometry::Frustum const& Frustum, int Column)
+    Vector FrustumColumn(Geometry::Frustum const& frustum, int column)
     {
-        Matrix const& Rotation = Frustum.Xform.Rotation;
-        return MakeVector(Rotation.E[0][Column], Rotation.E[1][Column], Rotation.E[2][Column]);
+        Matrix const& rotation = frustum.xform.rotation;
+        return MakeVector(rotation.e[0][column], rotation.e[1][column], rotation.e[2][column]);
     }
 
     // FUN_062c5a70
-    Vector VecNegate(Vector const& V)
+    Vector VecNegate(Vector const& v)
     {
-        return MakeVector(-V.x, -V.y, -V.z);
+        return MakeVector(-v.x, -v.y, -v.z);
     }
 
     // FUN_0632f8b0 (thiscall). D is computed from the unrounded normalised components. No guard:
     // a zero normal gives inf * 0, as in retail.
-    void CullPlaneSet(FCullPlane& Plane, Vector const& Point, Vector const& N)
+    void CullPlaneSet(CullPlane& plane, Vector const& point, Vector const& n)
     {
-        Plane.Normal = N;
-        double const Inverse = 1.0 / sqrt(((double)Plane.Normal.x * Plane.Normal.x +
-                                           (double)(Plane.Normal.y) * Plane.Normal.y) +
-                                          (double)(Plane.Normal.z) * Plane.Normal.z);
-        double const NX = Inverse * Plane.Normal.x;
-        Plane.Normal.x = (float)(NX);
-        double const NY = Inverse * Plane.Normal.y;
-        Plane.Normal.y = (float)(NY);
-        double const NZ = Inverse * Plane.Normal.z;
-        Plane.Normal.z = (float)(NZ);
-        Plane.D = (float)((NZ * Point.z + NY * Point.y) + NX * Point.x);
+        plane.normal = n;
+        double const inverse = 1.0 / sqrt(((double)plane.normal.x * plane.normal.x +
+                                           (double)(plane.normal.y) * plane.normal.y) +
+                                          (double)(plane.normal.z) * plane.normal.z);
+        double const NX = inverse * plane.normal.x;
+        plane.normal.x = (float)(NX);
+        double const NY = inverse * plane.normal.y;
+        plane.normal.y = (float)(NY);
+        double const NZ = inverse * plane.normal.z;
+        plane.normal.z = (float)(NZ);
+        plane.d = (float)((NZ * point.z + NY * point.y) + NX * point.x);
     }
 
     // FUN_0633d150 (thiscall).
-    void CullQuatFromAxisAngle(Quaternion& Quat, Vector const& Axis, float Angle)
+    void CullQuatFromAxisAngle(Quaternion& quat, Vector const& axis, float angle)
     {
-        double const Half = (double)(Angle) * kCullHalf;
-        double const Length = sqrt(((double)(Axis.x) * Axis.x + (double)(Axis.y) * Axis.y) +
-                                   (double)(Axis.z) * Axis.z);
-        float const Scale = (float)(X87Sin(Half) / Length);
-        Quat.w = X87CosF(Half);
-        Quat.x = Scale * Axis.x;
-        Quat.y = Scale * Axis.y;
-        Quat.z = Scale * Axis.z;
+        double const half = (double)(angle) * CULL_HALF;
+        double const length = sqrt(((double)(axis.x) * axis.x + (double)(axis.y) * axis.y) +
+                                   (double)(axis.z) * axis.z);
+        float const scale = (float)(X87Sin(half) / length);
+        quat.w = X87CosF(half);
+        quat.x = scale * axis.x;
+        quat.y = scale * axis.y;
+        quat.z = scale * axis.z;
     }
 
     // FUN_0633d040 (cdecl, Out / Quat / V): V rotated by Quat,
@@ -81,86 +81,86 @@ namespace
     // with retail's float stores: (V x q).z, 2W, the x term of 2W (V x q), the y and z terms
     // of 2 (q . V) q, the three (2W^2 - 1) V products and the z sum are floats; the rest stays
     // on the stack.
-    Vector CullQuatRotate(Quaternion const& Quat, Vector const& V)
+    Vector CullQuatRotate(Quaternion const& quat, Vector const& v)
     {
-        double const CrossX = (double)Quat.z * V.y - (double)V.z * Quat.y;
-        double const CrossY = (double)V.z * Quat.x - (double)Quat.z * V.x;
-        float const CrossZ = (float)((double)V.x * Quat.y - (double)Quat.x * V.y);
-        float const TwoW = (float)((double)Quat.w + Quat.w);
-        float const SpinX = (float)(CrossX * TwoW);
-        double const SpinY = CrossY * TwoW;
-        double const SpinZ = (double)(CrossZ) * TwoW;
+        double const crossX = (double)quat.z * v.y - (double)v.z * quat.y;
+        double const crossY = (double)v.z * quat.x - (double)quat.z * v.x;
+        float const crossZ = (float)((double)v.x * quat.y - (double)quat.x * v.y);
+        float const twoW = (float)((double)quat.w + quat.w);
+        float const spinX = (float)(crossX * twoW);
+        double const spinY = crossY * twoW;
+        double const spinZ = (double)(crossZ) * twoW;
 
-        double const TwoDot = (((double)Quat.z * V.z + (double)Quat.y * V.y) +
-                               (double)Quat.x * V.x) * 2.0;
-        double const AlongX = TwoDot * Quat.x;
-        float const AlongY = (float)(TwoDot * Quat.y);
-        float const AlongZ = (float)(TwoDot * Quat.z);
+        double const twoDot = (((double)quat.z * v.z + (double)quat.y * v.y) +
+                               (double)quat.x * v.x) * 2.0;
+        double const alongX = twoDot * quat.x;
+        float const alongY = (float)(twoDot * quat.y);
+        float const alongZ = (float)(twoDot * quat.z);
 
-        double const Cos2 = ((double)Quat.w * Quat.w) * 2.0 - 1.0;
-        float const KeepX = (float)(Cos2 * V.x);
-        float const KeepY = (float)(Cos2 * V.y);
-        float const KeepZ = (float)(Cos2 * V.z);
+        double const cos2 = ((double)quat.w * quat.w) * 2.0 - 1.0;
+        float const keepX = (float)(cos2 * v.x);
+        float const keepY = (float)(cos2 * v.y);
+        float const keepZ = (float)(cos2 * v.z);
 
-        double const SumX = (double)(KeepX) + AlongX;
-        double const SumY = (double)(KeepY) + AlongY;
-        float const SumZ = (float)((double)(KeepZ) + AlongZ);
+        double const sumX = (double)(keepX) + alongX;
+        double const sumY = (double)(keepY) + alongY;
+        float const sumZ = (float)((double)(keepZ) + alongZ);
 
-        return MakeVector((float)(SumX - SpinX), (float)(SumY - SpinY),
-                          (float)((double)(SumZ) - SpinZ));
+        return MakeVector((float)(sumX - spinX), (float)(sumY - spinY),
+                          (float)((double)(sumZ) - spinZ));
     }
 
     // FUN_0633d5d0 (cdecl): FUN_0633d150 and FUN_0633d040 in one body but with its own float
     // stores -- each term vector is rounded to float, and the dot is summed x, y, z
     // (FUN_0633d040 sums z, y, x).
-    Vector CullRotateAboutAxis(Vector const& V, Vector const& Axis, float Angle)
+    Vector CullRotateAboutAxis(Vector const& v, Vector const& axis, float angle)
     {
-        Quaternion Quat;
-        CullQuatFromAxisAngle(Quat, Axis, Angle);
+        Quaternion quat;
+        CullQuatFromAxisAngle(quat, axis, angle);
 
-        double const CrossX = (double)Quat.z * V.y - (double)Quat.y * V.z;
-        double const CrossY = (double)Quat.x * V.z - (double)Quat.z * V.x;
-        double const CrossZ = (double)Quat.y * V.x - (double)Quat.x * V.y;
-        float const TwoW = (float)((double)Quat.w + Quat.w);
-        Vector const Spin = MakeVector((float)(CrossX * TwoW), (float)(CrossY * TwoW),
-                                       (float)(CrossZ * TwoW));
+        double const crossX = (double)quat.z * v.y - (double)quat.y * v.z;
+        double const crossY = (double)quat.x * v.z - (double)quat.z * v.x;
+        double const crossZ = (double)quat.y * v.x - (double)quat.x * v.y;
+        float const twoW = (float)((double)quat.w + quat.w);
+        Vector const spin = MakeVector((float)(crossX * twoW), (float)(crossY * twoW),
+                                       (float)(crossZ * twoW));
 
-        double const TwoDot = (((double)Quat.x * V.x + (double)Quat.y * V.y) +
-                               (double)Quat.z * V.z) * 2.0;
-        Vector const Along = MakeVector((float)(TwoDot * Quat.x), (float)(Quat.y * TwoDot),
-                                        (float)(Quat.z * TwoDot));
+        double const twoDot = (((double)quat.x * v.x + (double)quat.y * v.y) +
+                               (double)quat.z * v.z) * 2.0;
+        Vector const along = MakeVector((float)(twoDot * quat.x), (float)(quat.y * twoDot),
+                                        (float)(quat.z * twoDot));
 
-        double const Cos2 = ((double)Quat.w * Quat.w) * 2.0 - 1.0;
-        Vector const Keep = MakeVector((float)(Cos2 * V.x), (float)(Cos2 * V.y),
-                                       (float)(Cos2 * V.z));
+        double const cos2 = ((double)quat.w * quat.w) * 2.0 - 1.0;
+        Vector const keep = MakeVector((float)(cos2 * v.x), (float)(cos2 * v.y),
+                                       (float)(cos2 * v.z));
 
-        double const SumX = (double)(Along.x) + Keep.x;
-        double const SumY = (double)(Along.y) + Keep.y;
-        float const SumZ = (float)((double)(Along.z) + Keep.z);
+        double const sumX = (double)(along.x) + keep.x;
+        double const sumY = (double)(along.y) + keep.y;
+        float const sumZ = (float)((double)(along.z) + keep.z);
 
-        return MakeVector((float)(SumX - Spin.x), (float)(SumY - Spin.y),
-                          (float)((double)(SumZ) - Spin.z));
+        return MakeVector((float)(sumX - spin.x), (float)(sumY - spin.y),
+                          (float)((double)(sumZ) - spin.z));
     }
 
     // FUN_0633cc20 (thiscall on the frustum): side Index of the frustum as a plane. 0 near,
-    // 1 far, 2 / 3 the sides turned about column 1 by AngleX, 4 / 5 about column 0 by AngleY;
+    // 1 far, 2 / 3 the sides turned about column 1 by angleX, 4 / 5 about column 0 by angleY;
     // above 5 the point and normal are zero.
-    FCullPlane FrustumPlane(Geometry::Frustum const& Frustum, unsigned Index)
+    CullPlane FrustumPlane(Geometry::Frustum const& frustum, unsigned index)
     {
-        Vector const& Apex = Frustum.Xform.Translation;
-        Vector Point;
-        Vector Normal;
-        switch (Index)
+        Vector const& apex = frustum.xform.translation;
+        Vector point;
+        Vector normal;
+        switch (index)
         {
         case 0:
-            Point = Apex;
-            Normal = VecNegate(FrustumColumn(Frustum, 2));
+            point = apex;
+            normal = VecNegate(FrustumColumn(frustum, 2));
             break;
         case 1:
         {
-            Vector const Forward = FrustumColumn(Frustum, 2);
-            Point = Vec3Sub(Apex, Vec3Scale(Forward, Frustum.Distance));
-            Normal = FrustumColumn(Frustum, 2);
+            Vector const forward = FrustumColumn(frustum, 2);
+            point = Vec3Sub(apex, Vec3Scale(forward, frustum.distance));
+            normal = FrustumColumn(frustum, 2);
             break;
         }
         case 2:
@@ -168,128 +168,128 @@ namespace
         case 4:
         case 5:
         {
-            Point = Apex;
-            bool const bHorizontal = (Index == 2 || Index == 3);
-            Vector const Axis = FrustumColumn(Frustum, bHorizontal ? 1 : 0);
-            Vector const Back = VecNegate(FrustumColumn(Frustum, 2));
-            double const HalfAngle = (double)(bHorizontal ? Frustum.AngleX : Frustum.AngleY) * kCullHalf;
-            float const Angle = (Index == 2 || Index == 4)
-                ? (float)(HalfAngle - kCullHalfPi)
-                : (float)(kCullHalfPi - HalfAngle);
-            Quaternion Quat;
-            CullQuatFromAxisAngle(Quat, Axis, Angle);
-            Normal = CullQuatRotate(Quat, Back);
+            point = apex;
+            bool const horizontal = (index == 2 || index == 3);
+            Vector const axis = FrustumColumn(frustum, horizontal ? 1 : 0);
+            Vector const back = VecNegate(FrustumColumn(frustum, 2));
+            double const halfAngle = (double)(horizontal ? frustum.angleX : frustum.angleY) * CULL_HALF;
+            float const angle = (index == 2 || index == 4)
+                ? (float)(halfAngle - CULL_HALF_PI)
+                : (float)(CULL_HALF_PI - halfAngle);
+            Quaternion quat;
+            CullQuatFromAxisAngle(quat, axis, angle);
+            normal = CullQuatRotate(quat, back);
             break;
         }
         default:
-            Point = MakeVector(0.0f, 0.0f, 0.0f);
-            Normal = Point;
+            point = MakeVector(0.0f, 0.0f, 0.0f);
+            normal = point;
             break;
         }
 
-        FCullPlane Plane;
-        CullPlaneSet(Plane, Point, Normal);
-        return Plane;
+        CullPlane plane;
+        CullPlaneSet(plane, point, normal);
+        return plane;
     }
 
     // The result of EllipsoidPlaneSide, and the side a sphere is classified on in
     // FrustumCullsSphere.
-    enum EPlaneSide
+    enum PlaneSide
     {
-        kPlaneSideStraddle = 0,
-        kPlaneSideFront = 1,
-        kPlaneSideBehind = 2,
+        PLANE_SIDE_STRADDLE = 0,
+        PLANE_SIDE_FRONT = 1,
+        PLANE_SIDE_BEHIND = 2,
     };
     // FUN_0633cb50 (thiscall on the ellipsoid): which side of Plane the ellipsoid lies -- 0 when
     // it straddles (or unordered), 2 behind, 1 in front. The transpose is built with
     // FUN_06284f70.
-    int EllipsoidPlaneSide(FZoneEllipsoid const& Ellipsoid, FCullPlane const& Plane)
+    int EllipsoidPlaneSide(ZoneEllipsoid const& ellipsoid, CullPlane const& plane)
     {
-        Matrix Transposed;
-        for (int Row = 0; Row < 3; ++Row)
+        Matrix transposed;
+        for (int row = 0; row < 3; ++row)
         {
-            for (int Column = 0; Column < 3; ++Column)
-                Transposed.E[Row][Column] = Ellipsoid.Scaled.E[Column][Row];
+            for (int column = 0; column < 3; ++column)
+                transposed.e[row][column] = ellipsoid.scaled.e[column][row];
         }
-        Vector const Spread = EngineTransformMatrix(Transposed, Plane.Normal);
+        Vector const spread = EngineTransformMatrix(transposed, plane.normal);
 
-        double const Dist = (((double)(Ellipsoid.Pos.y) * Plane.Normal.y +
-                              (double)(Ellipsoid.Pos.z) * Plane.Normal.z) +
-                             (double)Plane.Normal.x * Ellipsoid.Pos.x) - Plane.D;
-        double const Extent = ((double)(Spread.z) * Plane.Normal.z +
-                               (double)(Spread.x) * Plane.Normal.x) +
-                              (double)(Spread.y) * Plane.Normal.y;
-        if (!(Extent <= Dist * Dist))
-            return kPlaneSideStraddle;
-        if (Dist < 0.0f)
-            return kPlaneSideBehind;
-        return kPlaneSideFront;
+        double const dist = (((double)(ellipsoid.pos.y) * plane.normal.y +
+                              (double)(ellipsoid.pos.z) * plane.normal.z) +
+                             (double)plane.normal.x * ellipsoid.pos.x) - plane.d;
+        double const extent = ((double)(spread.z) * plane.normal.z +
+                               (double)(spread.x) * plane.normal.x) +
+                              (double)(spread.y) * plane.normal.y;
+        if (!(extent <= dist * dist))
+            return PLANE_SIDE_STRADDLE;
+        if (dist < 0.0f)
+            return PLANE_SIDE_BEHIND;
+        return PLANE_SIDE_FRONT;
     }
 
     // FUN_0633d1e0 (cdecl): true when the sphere lies wholly on the outer side of one of the six
     // sides. The sides are built as FUN_0633cc20 builds them, except that cases 2 / 3 / 5 turn
     // the normal with FUN_0633d5d0 (case 4 keeps FUN_0633d150 + FUN_0633d040). Retail keeps the
     // six results in a local array nobody reads.
-    bool FrustumCullsSphere(Geometry::Frustum const& Frustum, FZoneSphere const& Sphere)
+    bool FrustumCullsSphere(Geometry::Frustum const& frustum, ZoneSphere const& sphere)
     {
-        Vector const& Apex = Frustum.Xform.Translation;
-        for (unsigned Index = 0; Index < 6; ++Index)
+        Vector const& apex = frustum.xform.translation;
+        for (unsigned index = 0; index < 6; ++index)
         {
-            Vector Point;
-            Vector Normal;
-            switch (Index)
+            Vector point;
+            Vector normal;
+            switch (index)
             {
             case 0:
-                Point = Apex;
-                Normal = VecNegate(FrustumColumn(Frustum, 2));
+                point = apex;
+                normal = VecNegate(FrustumColumn(frustum, 2));
                 break;
             case 1:
-                Point = Vec3Sub(Apex, Vec3Scale(FrustumColumn(Frustum, 2), Frustum.Distance));
-                Normal = FrustumColumn(Frustum, 2);
+                point = Vec3Sub(apex, Vec3Scale(FrustumColumn(frustum, 2), frustum.distance));
+                normal = FrustumColumn(frustum, 2);
                 break;
             case 2:
-                Point = Apex;
-                Normal = CullRotateAboutAxis(VecNegate(FrustumColumn(Frustum, 2)), FrustumColumn(Frustum, 1),
-                                             (float)((double)Frustum.AngleX * kCullHalf - kCullHalfPi));
+                point = apex;
+                normal = CullRotateAboutAxis(VecNegate(FrustumColumn(frustum, 2)), FrustumColumn(frustum, 1),
+                                             (float)((double)frustum.angleX * CULL_HALF - CULL_HALF_PI));
                 break;
             case 3:
-                Point = Apex;
-                Normal = CullRotateAboutAxis(VecNegate(FrustumColumn(Frustum, 2)), FrustumColumn(Frustum, 1),
-                                             (float)(kCullHalfPi - (double)Frustum.AngleX * kCullHalf));
+                point = apex;
+                normal = CullRotateAboutAxis(VecNegate(FrustumColumn(frustum, 2)), FrustumColumn(frustum, 1),
+                                             (float)(CULL_HALF_PI - (double)frustum.angleX * CULL_HALF));
                 break;
             case 4:
             {
-                Point = Apex;
-                Quaternion Quat;
-                CullQuatFromAxisAngle(Quat, FrustumColumn(Frustum, 0),
-                                      (float)((double)Frustum.AngleY * kCullHalf - kCullHalfPi));
-                Normal = CullQuatRotate(Quat, VecNegate(FrustumColumn(Frustum, 2)));
+                point = apex;
+                Quaternion quat;
+                CullQuatFromAxisAngle(quat, FrustumColumn(frustum, 0),
+                                      (float)((double)frustum.angleY * CULL_HALF - CULL_HALF_PI));
+                normal = CullQuatRotate(quat, VecNegate(FrustumColumn(frustum, 2)));
                 break;
             }
             case 5:
-                Point = Apex;
-                Normal = CullRotateAboutAxis(VecNegate(FrustumColumn(Frustum, 2)), FrustumColumn(Frustum, 0),
-                                             (float)(kCullHalfPi - (double)Frustum.AngleY * kCullHalf));
+                point = apex;
+                normal = CullRotateAboutAxis(VecNegate(FrustumColumn(frustum, 2)), FrustumColumn(frustum, 0),
+                                             (float)(CULL_HALF_PI - (double)frustum.angleY * CULL_HALF));
                 break;
             default:
-                Point = MakeVector(0.0f, 0.0f, 0.0f);
-                Normal = Point;
+                point = MakeVector(0.0f, 0.0f, 0.0f);
+                normal = point;
                 break;
             }
 
-            FCullPlane Plane;
-            CullPlaneSet(Plane, Point, Normal);
+            CullPlane plane;
+            CullPlaneSet(plane, point, normal);
 
-            double const Dist = (((double)Plane.Normal.x * Sphere.Center.x +
-                                  (double)(Plane.Normal.z) * Sphere.Center.z) +
-                                 (double)(Plane.Normal.y) * Sphere.Center.y) - Plane.D;
-            double const Radius = Sphere.Radius;
-            int Side = kPlaneSideStraddle;
-            if (Dist > Radius)
-                Side = kPlaneSideFront;
-            else if (Dist < -Radius)
-                Side = kPlaneSideBehind;
-            if (Side == kPlaneSideBehind)
+            double const dist = (((double)plane.normal.x * sphere.center.x +
+                                  (double)(plane.normal.z) * sphere.center.z) +
+                                 (double)(plane.normal.y) * sphere.center.y) - plane.d;
+            double const radius = sphere.radius;
+            int side = PLANE_SIDE_STRADDLE;
+            if (dist > radius)
+                side = PLANE_SIDE_FRONT;
+            else if (dist < -radius)
+                side = PLANE_SIDE_BEHIND;
+            if (side == PLANE_SIDE_BEHIND)
                 return true;
         }
         return false;
@@ -298,110 +298,110 @@ namespace
     // FUN_0633daa0 (thiscall on a frame whose Dim holds half extents): signed squared distance
     // from Point to the box surface, negative inside. Inside on all three axes, the axis with
     // the largest excess is snapped to the surface. The z coordinate stays on the stack.
-    double BoxSignedDistanceSq(FZoneFrame const& Frame, Vector const& Point)
+    double BoxSignedDistanceSq(ZoneFrame const& frame, Vector const& point)
     {
-        Vector const Delta = MakeVector(Point.x - Frame.Xform.Translation.x, Point.y - Frame.Xform.Translation.y, Point.z - Frame.Xform.Translation.z);
-        Vector const Local = EngineTransposeTransform(Frame.Xform.Rotation, Delta);
+        Vector const delta = MakeVector(point.x - frame.xform.translation.x, point.y - frame.xform.translation.y, point.z - frame.xform.translation.z);
+        Vector const local = EngineTransposeTransform(frame.xform.rotation, delta);
 
-        bool bOutside = false;
-        float ClosestX = Local.x;
-        float ClosestY = Local.y;
-        double ClosestZ = Local.z;
+        bool outside = false;
+        float closestX = local.x;
+        float closestY = local.y;
+        double closestZ = local.z;
 
-        double const RawX = fabs((double)Local.x) - Frame.Dim[0];
-        float const ExcessX = (float)(RawX);
-        if (RawX >= 0.0)
+        double const rawX = fabs((double)local.x) - frame.dim[0];
+        float const excessX = (float)(rawX);
+        if (rawX >= 0.0)
         {
-            ClosestX = (float)(copysign((double)(Frame.Dim[0]), (double)Local.x));
-            bOutside = true;
+            closestX = (float)(copysign((double)(frame.dim[0]), (double)local.x));
+            outside = true;
         }
 
-        double const RawY = fabs((double)Local.y) - Frame.Dim[1];
-        float const ExcessY = (float)(RawY);
-        if (RawY >= 0.0)
+        double const rawY = fabs((double)local.y) - frame.dim[1];
+        float const excessY = (float)(rawY);
+        if (rawY >= 0.0)
         {
-            ClosestY = (float)(copysign((double)(Frame.Dim[1]), (double)Local.y));
-            bOutside = true;
+            closestY = (float)(copysign((double)(frame.dim[1]), (double)local.y));
+            outside = true;
         }
 
-        double const RawZ = fabs((double)Local.z) - Frame.Dim[2];
-        float const ExcessZ = (float)(RawZ);
-        if (RawZ >= 0.0)
+        double const rawZ = fabs((double)local.z) - frame.dim[2];
+        float const excessZ = (float)(rawZ);
+        if (rawZ >= 0.0)
         {
-            ClosestZ = copysign((double)Frame.Dim[2], (double)Local.z);
-            bOutside = true;
+            closestZ = copysign((double)frame.dim[2], (double)local.z);
+            outside = true;
         }
-        else if (!bOutside)
+        else if (!outside)
         {
-            if (ExcessX >= ExcessY)
+            if (excessX >= excessY)
             {
-                if (ExcessX >= ExcessZ)
-                    ClosestX = (float)(copysign((double)(Frame.Dim[0]), (double)Local.x));
+                if (excessX >= excessZ)
+                    closestX = (float)(copysign((double)(frame.dim[0]), (double)local.x));
                 else
-                    ClosestZ = copysign((double)Frame.Dim[2], (double)Local.z);
+                    closestZ = copysign((double)frame.dim[2], (double)local.z);
             }
             else
             {
-                if (ExcessY >= ExcessZ)
-                    ClosestY = (float)(copysign((double)(Frame.Dim[1]), (double)Local.y));
+                if (excessY >= excessZ)
+                    closestY = (float)(copysign((double)(frame.dim[1]), (double)local.y));
                 else
-                    ClosestZ = copysign((double)Frame.Dim[2], (double)Local.z);
+                    closestZ = copysign((double)frame.dim[2], (double)local.z);
             }
         }
 
-        float const DX = (float)((double)Local.x - ClosestX);
-        float const DY = (float)((double)Local.y - ClosestY);
-        double const DZ = (double)Local.z - ClosestZ;
-        double Value = ((DZ * DZ) + (double)(DY) * DY) + (double)(DX) * DX;
-        if (!bOutside)
-            Value = -Value;
-        return Value;
+        float const DX = (float)((double)local.x - closestX);
+        float const DY = (float)((double)local.y - closestY);
+        double const DZ = (double)local.z - closestZ;
+        double value = ((DZ * DZ) + (double)(DY) * DY) + (double)(DX) * DX;
+        if (!outside)
+            value = -value;
+        return value;
     }
 
     // FUN_0633dd10 (thiscall on the ellipsoid): Point's distance outside the surface. dy is
     // rounded to float, dx / dz are not. Within 1e-4 of the centre the result is -(smallest
     // radius).
-    double EllipsoidSignedDistance(FZoneEllipsoid const& Ellipsoid, Vector const& Point)
+    double EllipsoidSignedDistance(ZoneEllipsoid const& ellipsoid, Vector const& point)
     {
-        double const DX = (double)(Point.x) - Ellipsoid.Pos.x;
-        float const DY = (float)((double)(Point.y) - Ellipsoid.Pos.y);
-        double const DZ = (double)(Point.z) - Ellipsoid.Pos.z;
-        double const Length = sqrt((DX * DX + DZ * DZ) + (double)(DY) * DY);
-        float const LengthF = (float)Length;
-        if (Length < 1.0e-4)
-            return -EllipsoidMinRadius(Ellipsoid);
+        double const DX = (double)(point.x) - ellipsoid.pos.x;
+        float const DY = (float)((double)(point.y) - ellipsoid.pos.y);
+        double const DZ = (double)(point.z) - ellipsoid.pos.z;
+        double const length = sqrt((DX * DX + DZ * DZ) + (double)(DY) * DY);
+        float const lengthF = (float)length;
+        if (length < 1.0e-4)
+            return -EllipsoidMinRadius(ellipsoid);
 
-        double const Inverse = 1.0 / LengthF;
-        Vector const Dir = MakeVector((float)(DX * Inverse), (float)(DY * Inverse),
-                                      (float)(DZ * Inverse));
-        Vector const Local = EngineTransposeTransform(Ellipsoid.Orientation, Dir);
-        return LengthF - EllipsoidRadiusAlong(Ellipsoid, Local);
+        double const inverse = 1.0 / lengthF;
+        Vector const dir = MakeVector((float)(DX * inverse), (float)(DY * inverse),
+                                      (float)(DZ * inverse));
+        Vector const local = EngineTransposeTransform(ellipsoid.orientation, dir);
+        return lengthF - EllipsoidRadiusAlong(ellipsoid, local);
     }
 
     // The ellipsoid FrustumCull and SphereCull build from a zone.
-    FZoneEllipsoid CullEllipsoid(Universe::IZone const& Zone)
+    ZoneEllipsoid CullEllipsoid(Universe::IZone const& zone)
     {
-        FZoneEllipsoid Ellipsoid;
-        Vector const Size = Zone.GetSize();
-        Transform const& Xform = Zone.GetTransform();
-        Ellipsoid.Orientation = Xform.Rotation;
-        Ellipsoid.Pos = Xform.Translation;
-        EllipsoidSetRadii(Ellipsoid, Size);
-        return Ellipsoid;
+        ZoneEllipsoid ellipsoid;
+        Vector const size = zone.GetSize();
+        Transform const& xform = zone.GetTransform();
+        ellipsoid.orientation = xform.rotation;
+        ellipsoid.pos = xform.translation;
+        EllipsoidSetRadii(ellipsoid, size);
+        return ellipsoid;
     }
 
     // One step of FrustumCull's far-cap sweep: true when the ellipsoid lies in front of the
     // step's plane.
-    bool CapStepCulls(FZoneEllipsoid const& Ellipsoid, Vector const& Center, float Sweep, int Step, bool bHorizontal)
+    bool CapStepCulls(ZoneEllipsoid const& ellipsoid, Vector const& center, float sweep, int step, bool horizontal)
     {
-        double const Angle = ((double)(Step) * Sweep) / GFrustumCapSteps;
+        double const angle = ((double)(step) * sweep) / g_FrustumCapSteps;
         // One rounding each (negation is exact).
-        float const Sin = X87SinF(Angle);
-        float const NegCos = -X87CosF(Angle);
-        Vector const Dir = bHorizontal ? MakeVector(Sin, 0.0f, NegCos) : MakeVector(0.0f, Sin, NegCos);
-        FCullPlane Plane;
-        CullPlaneSet(Plane, Center, Dir);
-        return EllipsoidPlaneSide(Ellipsoid, Plane) == kPlaneSideFront;
+        float const sin = X87SinF(angle);
+        float const negCos = -X87CosF(angle);
+        Vector const dir = horizontal ? MakeVector(sin, 0.0f, negCos) : MakeVector(0.0f, sin, negCos);
+        CullPlane plane;
+        CullPlaneSet(plane, center, dir);
+        return EllipsoidPlaneSide(ellipsoid, plane) == PLANE_SIDE_FRONT;
     }
 }
 
@@ -410,90 +410,90 @@ namespace
 // straddles the far side, it stays. When exactly one of the left / right sides straddles,
 // planes turned step by step around the far edge on that side are tried; the same for top /
 // bottom afterwards.
-bool __cdecl FrustumCull(Geometry::Frustum const& Frustum, Universe::IZone const* Zone)
+bool __cdecl FrustumCull(Geometry::Frustum const& frustum, Universe::IZone const* zone)
 {
-    if (Zone == nullptr)
+    if (zone == nullptr)
         return false;
 
-    if (Zone->GetShape() != Universe::ZoneShapeEllipsoid)
+    if (zone->GetShape() != Universe::ZONE_SHAPE_ELLIPSOID)
     {
-        FZoneSphere Sphere;
-        float const Radius = Zone->GetRadius();
-        Sphere.Center = Zone->GetPos();
-        Sphere.Radius = Radius;
-        return FrustumCullsSphere(Frustum, Sphere);
+        ZoneSphere sphere;
+        float const radius = zone->GetRadius();
+        sphere.center = zone->GetPos();
+        sphere.radius = radius;
+        return FrustumCullsSphere(frustum, sphere);
     }
 
-    FZoneEllipsoid const Ellipsoid = CullEllipsoid(*Zone);
+    ZoneEllipsoid const ellipsoid = CullEllipsoid(*zone);
 
-    int Sides[6];
-    for (unsigned Index = 0; Index < 6; ++Index)
+    int sides[6];
+    for (unsigned index = 0; index < 6; ++index)
     {
-        FCullPlane const Plane = FrustumPlane(Frustum, Index);
-        Sides[Index] = EllipsoidPlaneSide(Ellipsoid, Plane);
-        if (Sides[Index] == kPlaneSideBehind)
+        CullPlane const plane = FrustumPlane(frustum, index);
+        sides[index] = EllipsoidPlaneSide(ellipsoid, plane);
+        if (sides[index] == PLANE_SIDE_BEHIND)
             return true;
     }
-    if (Sides[1] != kPlaneSideStraddle)
+    if (sides[1] != PLANE_SIDE_STRADDLE)
         return false;
 
     // Bit 0..3 = side 2..5 straddles.
-    unsigned const Straddle = (Sides[2] == kPlaneSideStraddle ? 1u : 0u) |
-                              (Sides[3] == kPlaneSideStraddle ? 2u : 0u) |
-                              (Sides[4] == kPlaneSideStraddle ? 4u : 0u) |
-                              (Sides[5] == kPlaneSideStraddle ? 8u : 0u);
-    float const Distance = Frustum.Distance;
-    Vector const Back = VecNegate(FrustumColumn(Frustum, 2));
+    unsigned const straddle = (sides[2] == PLANE_SIDE_STRADDLE ? 1u : 0u) |
+                              (sides[3] == PLANE_SIDE_STRADDLE ? 2u : 0u) |
+                              (sides[4] == PLANE_SIDE_STRADDLE ? 4u : 0u) |
+                              (sides[5] == PLANE_SIDE_STRADDLE ? 8u : 0u);
+    float const distance = frustum.distance;
+    Vector const back = VecNegate(FrustumColumn(frustum, 2));
 
-    unsigned const Horizontal = Straddle & 3;
-    if (Horizontal == 1 || Horizontal == 2)
+    unsigned const horizontal = straddle & 3;
+    if (horizontal == 1 || horizontal == 2)
     {
-        float const Spread = (float)(X87Tan((double)Frustum.AngleX * 0.5) * Distance);
-        Vector const Right = FrustumColumn(Frustum, 0);
-        Vector Center = Vec3Add(Frustum.Xform.Translation, Vec3Scale(Back, Distance));
-        float Sweep;
-        if ((Straddle & 1) != 0)
+        float const spread = (float)(X87Tan((double)frustum.angleX * 0.5) * distance);
+        Vector const right = FrustumColumn(frustum, 0);
+        Vector center = Vec3Add(frustum.xform.translation, Vec3Scale(back, distance));
+        float sweep;
+        if ((straddle & 1) != 0)
         {
-            Vector const Shift = Vec3Scale(Right, -Spread);
-            Center = MakeVector(Shift.x + Center.x, Shift.y + Center.y, Shift.z + Center.z);
-            Sweep = (float)(((double)Frustum.AngleX + kCullPi) * -0.5);
+            Vector const shift = Vec3Scale(right, -spread);
+            center = MakeVector(shift.x + center.x, shift.y + center.y, shift.z + center.z);
+            sweep = (float)(((double)frustum.angleX + CULL_PI) * -0.5);
         }
         else
         {
-            Vector const Shift = Vec3Scale(Right, Spread);
-            Center = MakeVector(Shift.x + Center.x, Shift.y + Center.y, Shift.z + Center.z);
-            Sweep = (float)(((double)Frustum.AngleX + kCullPi) * 0.5);
+            Vector const shift = Vec3Scale(right, spread);
+            center = MakeVector(shift.x + center.x, shift.y + center.y, shift.z + center.z);
+            sweep = (float)(((double)frustum.angleX + CULL_PI) * 0.5);
         }
-        for (int Step = 1; Step < GFrustumCapSteps; ++Step)
+        for (int step = 1; step < g_FrustumCapSteps; ++step)
         {
-            if (CapStepCulls(Ellipsoid, Center, Sweep, Step, true))
+            if (CapStepCulls(ellipsoid, center, sweep, step, true))
                 return true;
         }
     }
 
-    unsigned const Vertical = Straddle & 0xc;
-    if (Vertical != 4 && Vertical != 8)
+    unsigned const vertical = straddle & 0xc;
+    if (vertical != 4 && vertical != 8)
         return false;
 
-    float const Spread = (float)(X87Tan((double)Frustum.AngleY * 0.5) * Distance);
-    Vector const Up = FrustumColumn(Frustum, 1);
-    Vector Center = Vec3Add(Frustum.Xform.Translation, Vec3Scale(Back, Distance));
-    float Sweep;
-    if ((Straddle & 4) != 0)
+    float const spread = (float)(X87Tan((double)frustum.angleY * 0.5) * distance);
+    Vector const up = FrustumColumn(frustum, 1);
+    Vector center = Vec3Add(frustum.xform.translation, Vec3Scale(back, distance));
+    float sweep;
+    if ((straddle & 4) != 0)
     {
-        Vector const Shift = Vec3Scale(Up, Spread);
-        Center = MakeVector(Shift.x + Center.x, Shift.y + Center.y, Shift.z + Center.z);
-        Sweep = (float)(((double)Frustum.AngleY + kCullPi) * 0.5);
+        Vector const shift = Vec3Scale(up, spread);
+        center = MakeVector(shift.x + center.x, shift.y + center.y, shift.z + center.z);
+        sweep = (float)(((double)frustum.angleY + CULL_PI) * 0.5);
     }
     else
     {
-        Vector const Shift = Vec3Scale(Up, -Spread);
-        Center = MakeVector(Shift.x + Center.x, Shift.y + Center.y, Shift.z + Center.z);
-        Sweep = (float)(((double)Frustum.AngleY + kCullPi) * -0.5);
+        Vector const shift = Vec3Scale(up, -spread);
+        center = MakeVector(shift.x + center.x, shift.y + center.y, shift.z + center.z);
+        sweep = (float)(((double)frustum.angleY + CULL_PI) * -0.5);
     }
-    for (int Step = 1; Step < GFrustumCapSteps; ++Step)
+    for (int step = 1; step < g_FrustumCapSteps; ++step)
     {
-        if (CapStepCulls(Ellipsoid, Center, Sweep, Step, false))
+        if (CapStepCulls(ellipsoid, center, sweep, step, false))
             return true;
     }
     return false;
@@ -501,64 +501,64 @@ bool __cdecl FrustumCull(Geometry::Frustum const& Frustum, Universe::IZone const
 
 // .text:0633d770: true when the sphere does not reach the zone. The shape is asked again before
 // each test, as retail does.
-bool __cdecl SphereCull(Geometry::Sphere const& Sphere, Universe::IZone const* Zone)
+bool __cdecl SphereCull(Geometry::Sphere const& sphere, Universe::IZone const* zone)
 {
-    if (Zone == nullptr)
+    if (zone == nullptr)
         return false;
 
-    double const Radius = Sphere.Radius;
-    if (Zone->GetShape() == Universe::ZoneShapeEllipsoid)
+    double const radius = sphere.radius;
+    if (zone->GetShape() == Universe::ZONE_SHAPE_ELLIPSOID)
     {
-        FZoneEllipsoid const Ellipsoid = CullEllipsoid(*Zone);
-        return !(EllipsoidSignedDistance(Ellipsoid, Sphere.Center) < Radius);
+        ZoneEllipsoid const ellipsoid = CullEllipsoid(*zone);
+        return !(EllipsoidSignedDistance(ellipsoid, sphere.center) < radius);
     }
 
-    if (Zone->GetShape() == Universe::ZoneShapeBox)
+    if (zone->GetShape() == Universe::ZONE_SHAPE_BOX)
     {
-        Vector const Size = Zone->GetSize();
-        Vector const Half = MakeVector(Size.x * kCullHalf, Size.y * kCullHalf, Size.z * kCullHalf);
-        Transform const& Xform = Zone->GetTransform();
-        FZoneFrame Frame;
-        Frame.Xform.Rotation = Xform.Rotation;
-        Frame.Xform.Translation = Xform.Translation;
-        Frame.Dim[0] = Half.x;
-        Frame.Dim[1] = Half.y;
-        Frame.Dim[2] = Half.z;
-        return !(BoxSignedDistanceSq(Frame, Sphere.Center) < Radius * Radius);
+        Vector const size = zone->GetSize();
+        Vector const half = MakeVector(size.x * CULL_HALF, size.y * CULL_HALF, size.z * CULL_HALF);
+        Transform const& xform = zone->GetTransform();
+        ZoneFrame frame;
+        frame.xform.rotation = xform.rotation;
+        frame.xform.translation = xform.translation;
+        frame.dim[0] = half.x;
+        frame.dim[1] = half.y;
+        frame.dim[2] = half.z;
+        return !(BoxSignedDistanceSq(frame, sphere.center) < radius * radius);
     }
 
-    if (Zone->GetShape() == Universe::ZoneShapeCylinder)
+    if (zone->GetShape() == Universe::ZONE_SHAPE_CYLINDER)
     {
         // Measured as a box of half extents {Size.x, Size.y * 0.5, Size.x}; GetSize is called
         // three times, as retail does.
-        float const DimX = Zone->GetSize().x;
-        float const DimZ = Zone->GetSize().x;
-        float const DimY = (float)((double)(Zone->GetSize().y) * 0.5);
-        Transform const& Xform = Zone->GetTransform();
-        FZoneFrame Frame;
-        Frame.Xform.Rotation = Xform.Rotation;
-        Frame.Xform.Translation = Xform.Translation;
-        Frame.Dim[0] = DimX;
-        Frame.Dim[1] = DimY;
-        Frame.Dim[2] = DimZ;
-        Vector const Delta = Vec3Sub(Sphere.Center, Frame.Xform.Translation);
-        Vector const Local = MathTransposeTransform(Frame.Xform.Rotation, Delta);
-        Vector Clamped;
-        bool const bOutside = ClampToBoxSurface(Frame, Local, Clamped);
-        Vector const Diff = Vec3Sub(Local, Clamped);
-        double Value = VecLengthSq(Diff);
-        if (!bOutside)
-            Value = -Value;
-        return !(Value < Radius * Radius);
+        float const dimX = zone->GetSize().x;
+        float const dimZ = zone->GetSize().x;
+        float const dimY = (float)((double)(zone->GetSize().y) * 0.5);
+        Transform const& xform = zone->GetTransform();
+        ZoneFrame frame;
+        frame.xform.rotation = xform.rotation;
+        frame.xform.translation = xform.translation;
+        frame.dim[0] = dimX;
+        frame.dim[1] = dimY;
+        frame.dim[2] = dimZ;
+        Vector const delta = Vec3Sub(sphere.center, frame.xform.translation);
+        Vector const local = MathTransposeTransform(frame.xform.rotation, delta);
+        Vector clamped;
+        bool const outside = ClampToBoxSurface(frame, local, clamped);
+        Vector const diff = Vec3Sub(local, clamped);
+        double value = VecLengthSq(diff);
+        if (!outside)
+            value = -value;
+        return !(value < radius * radius);
     }
 
     // Every other shape: the zone's bounding sphere.
-    float const ZoneRadius = Zone->GetRadius();
-    Vector const ZonePos = Zone->GetPos();
-    double const DX = (double)(Sphere.Center.x) - ZonePos.x;
-    double const DY = (double)(Sphere.Center.y) - ZonePos.y;
-    double const DZ = (double)(Sphere.Center.z) - ZonePos.z;
-    double const Reach = (double)(ZoneRadius) + Sphere.Radius;
-    double const Sum = (DX * DX + DZ * DZ) + DY * DY;
-    return !(Reach * Reach > Sum);
+    float const zoneRadius = zone->GetRadius();
+    Vector const zonePos = zone->GetPos();
+    double const DX = (double)(sphere.center.x) - zonePos.x;
+    double const DY = (double)(sphere.center.y) - zonePos.y;
+    double const DZ = (double)(sphere.center.z) - zonePos.z;
+    double const reach = (double)(zoneRadius) + sphere.radius;
+    double const sum = (DX * DX + DZ * DZ) + DY * DY;
+    return !(reach * reach > sum);
 }

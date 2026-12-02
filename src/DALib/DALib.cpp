@@ -112,7 +112,7 @@ bool __cdecl DALib::Startup(HWND hwnd, const char* iniPath)
     }
 
     // An explicit path, else DACOM.INI in the cwd if readable, else DACOM.INI next to DALib.dll.
-    GENRESULT iniResult;
+    Genresult iniResult;
     if (iniPath != nullptr)
     {
         iniResult = g_Dacom->SetINIConfig(iniPath, 0);
@@ -145,17 +145,17 @@ bool __cdecl DALib::Startup(HWND hwnd, const char* iniPath)
     {
         NamedAggDesc desc = {0x14, "SystemContainer", nullptr, nullptr, nullptr};
         IDAComponent* system = nullptr;
-        if (g_Dacom->CreateInstance(reinterpret_cast<AGGDESC*>(&desc), (void**)(&system)) ==
+        if (g_Dacom->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), (void**)(&system)) ==
             GR_OK)
         {
             IAggregateComponent* aggregate = nullptr;
-            if (system->QueryInterface(Iids::AggregateComponent, (void**)(&aggregate)) ==
+            if (system->QueryInterface(Iids::g_AggregateComponent, (void**)(&aggregate)) ==
                 GR_OK)
             {
-                const GENRESULT initResult = aggregate->Initialize();
+                const Genresult initResult = aggregate->Initialize();
                 aggregate->Release();
                 if (initResult == GR_OK &&
-                    system->QueryInterface(Iids::SystemContainer, (void**)(&container)) ==
+                    system->QueryInterface(Iids::g_SystemContainer, (void**)(&container)) ==
                         GR_OK)
                 {
                     system->Release();
@@ -167,27 +167,27 @@ bool __cdecl DALib::Startup(HWND hwnd, const char* iniPath)
     if (container != nullptr)
     {
         container->LoadSystemComponents();
-        container->QueryInterface(Iids::SoundManager, (void**)(&g_Sound));
-        container->QueryInterface(Iids::Streamer2, (void**)(&g_Streamer));
-        container->QueryInterface(Iids::RenderPipeline8B, (void**)(&g_Pipeline));
+        container->QueryInterface(Iids::g_SoundManager, (void**)(&g_Sound));
+        container->QueryInterface(Iids::g_Streamer2, (void**)(&g_Streamer));
+        container->QueryInterface(Iids::g_RenderPipeline8B, (void**)(&g_Pipeline));
         if (g_Pipeline != nullptr)
         {
-            g_Pipeline->QueryInterface(Iids::RPDraw, (void**)(&g_RPDraw));
-            g_Pipeline->QueryInterface(Iids::RPIndexBuffer, (void**)(&g_RPIndexBuffer));
-            g_Pipeline->QueryInterface(Iids::RPVertexBuffer, (void**)(&g_RPVertexBuffer));
+            g_Pipeline->QueryInterface(Iids::g_RPDraw, (void**)(&g_RPDraw));
+            g_Pipeline->QueryInterface(Iids::g_RPIndexBuffer, (void**)(&g_RPIndexBuffer));
+            g_Pipeline->QueryInterface(Iids::g_RPVertexBuffer, (void**)(&g_RPVertexBuffer));
         }
-        container->QueryInterface(Iids::TextureLibrary2, (void**)(&g_TextureLib));
-        container->QueryInterface(Iids::MaterialLibrary, (void**)(&g_MaterialLib));
-        container->QueryInterface(Iids::MaterialBatcher2, (void**)(&g_MaterialBatcher));
-        container->QueryInterface(Iids::VertexBufferManager, (void**)(&g_VertexBuffer));
-        container->QueryInterface(Iids::Alchemy, (void**)(&g_Alchemy));
-        container->QueryInterface(Iids::FxRuntime, (void**)(&g_FxRuntime));
-        container->QueryInterface(Iids::MatAnimLibrary, (void**)(&g_MatAnimLibrary));
-        container->QueryInterface(Iids::VMeshLibrary, (void**)(&g_VMeshLibrary));
+        container->QueryInterface(Iids::g_TextureLibrary2, (void**)(&g_TextureLib));
+        container->QueryInterface(Iids::g_MaterialLibrary, (void**)(&g_MaterialLib));
+        container->QueryInterface(Iids::g_MaterialBatcher2, (void**)(&g_MaterialBatcher));
+        container->QueryInterface(Iids::g_VertexBufferManager, (void**)(&g_VertexBuffer));
+        container->QueryInterface(Iids::g_Alchemy, (void**)(&g_Alchemy));
+        container->QueryInterface(Iids::g_FXRuntime, (void**)(&g_FxRuntime));
+        container->QueryInterface(Iids::g_MatAnimLibrary, (void**)(&g_MatAnimLibrary));
+        container->QueryInterface(Iids::g_VMeshLibrary, (void**)(&g_VMeshLibrary));
 
         // A sound device that fails to start is shut down and dropped.
         bool audioFailed = false;
-        if (g_Sound != nullptr && g_Sound->StartupDevice(hwnd, kSoundFlagHw2D | kSoundFlagHw3D | kSoundFlagRightHanded | kSoundFlagAlgLight) != GR_OK)
+        if (g_Sound != nullptr && g_Sound->StartupDevice(hwnd, SOUND_FLAG_HW2D | SOUND_FLAG_HW3D | SOUND_FLAG_RIGHT_HANDED | SOUND_FLAG_ALG_LIGHT) != GR_OK)
         {
             audioFailed = true;
             g_Sound->ShutdownDevice();
@@ -202,10 +202,10 @@ bool __cdecl DALib::Startup(HWND hwnd, const char* iniPath)
             if (g_Sound != nullptr)
                 g_Sound->GetDirectSound(&directSound);
 
-            FStreamerInitDesc desc = {};
-            desc.Size = 0x18;
-            desc.DirectSound = directSound;
-            desc.Window = hwnd;
+            StreamerInitDesc desc = {};
+            desc.size = 0x18;
+            desc.directSound = directSound;
+            desc.window = hwnd;
             if (g_Streamer->InitializeDevice(&desc) == 0)
             {
                 audioFailed = true;
@@ -222,23 +222,23 @@ bool __cdecl DALib::Startup(HWND hwnd, const char* iniPath)
     // container is NULL here when the SystemContainer failed.
     {
         NamedAggDesc desc = {8, "Engine", nullptr, nullptr, nullptr};
-        if (g_Dacom->CreateInstance(reinterpret_cast<AGGDESC*>(&desc), (void**)(&g_Engine)) ==
+        if (g_Dacom->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), (void**)(&g_Engine)) ==
             GR_OK)
         {
             g_Engine->LoadEngineComponents(container);
-            g_Engine->QueryInterface(Iids::Animation2, (void**)(&g_Anim));
-            g_Engine->QueryInterface(Iids::Renderer2, (void**)(&g_Renderer));
-            g_Engine->QueryInterface(Iids::Hardpoint, (void**)(&g_Hardpoint));
-            g_Engine->QueryInterface(Iids::Deformable, (void**)(&g_Deform));
-            g_Engine->QueryInterface(Iids::Channel, (void**)(&g_Channel));
-            g_Engine->QueryInterface(Iids::Engine2, (void**)(&g_Engine2));
+            g_Engine->QueryInterface(Iids::g_Animation2, (void**)(&g_Anim));
+            g_Engine->QueryInterface(Iids::g_Renderer2, (void**)(&g_Renderer));
+            g_Engine->QueryInterface(Iids::g_Hardpoint, (void**)(&g_Hardpoint));
+            g_Engine->QueryInterface(Iids::g_Deformable, (void**)(&g_Deform));
+            g_Engine->QueryInterface(Iids::g_Channel, (void**)(&g_Channel));
+            g_Engine->QueryInterface(Iids::g_Engine2, (void**)(&g_Engine2));
         }
     }
 
     // No g_Alchemy check -- a NULL g_Alchemy is passed through.
     {
         NamedAggDesc desc = {8, "FxEffectLibrary", nullptr, nullptr, nullptr};
-        if (g_Dacom->CreateInstance(reinterpret_cast<AGGDESC*>(&desc),
+        if (g_Dacom->CreateInstance(reinterpret_cast<Aggdesc*>(&desc),
                                   (void**)(&g_FxEffectLibrary)) == GR_OK)
         {
             g_FxEffectLibrary->BindAlchemy(g_Alchemy, g_Alchemy);
@@ -265,7 +265,7 @@ void __cdecl DALib::OpenData(const char* dataPath)
     desc.creation = OPEN_EXISTING;
     desc.flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
     desc.findHandle = 0xFFFFFFFF;
-    g_Dacom->CreateInstance(reinterpret_cast<AGGDESC*>(&desc), (void**)(&g_Data));
+    g_Dacom->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), (void**)(&g_Data));
 }
 
 // Retail .text:065c1690 DALib::CloseData.
@@ -294,7 +294,7 @@ void __cdecl DALib::Shutdown(HWND /*hwnd*/)
 
     if (g_LastReleaseCount != 0)
     {
-        FDUMP(kFdumpWarning, "%s(%d) : WARNING:General:%s", "E:\\FL\\Scratch\\Source\\DALib\\DALib.cpp",
+        g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", "E:\\FL\\Scratch\\Source\\DALib\\DALib.cpp",
               0x14e, "DA ENGINE: trailing references");
     }
 
@@ -313,7 +313,7 @@ void __cdecl DALib::Shutdown(HWND /*hwnd*/)
 
     if (g_VertexBuffer != nullptr)
     {
-        g_VertexBuffer->VbMgrReleaseAll(); // slot +0x10
+        g_VertexBuffer->VBMgrReleaseAll(); // slot +0x10
         ReleaseGlobal(g_VertexBuffer);
     }
 
@@ -338,7 +338,7 @@ void __cdecl DALib::Shutdown(HWND /*hwnd*/)
     // Retail drains the pipeline pointer saved before teardown until a Release returns 0.
     while (g_LastReleaseCount != 0)
     {
-        FDUMP(kFdumpWarning, "%s(%d) : WARNING:General:%s", "E:\\FL\\Scratch\\Source\\DALib\\DALib.cpp",
+        g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", "E:\\FL\\Scratch\\Source\\DALib\\DALib.cpp",
               0x178, "******* DA SYSTEM: trailing references *******");
         g_LastReleaseCount = savedPipeline->Release();
     }

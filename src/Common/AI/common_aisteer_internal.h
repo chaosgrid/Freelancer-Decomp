@@ -28,63 +28,63 @@ namespace CmnAiSteer
     // the squared length LenSq stays on the x87 stack, only its float image feeds
     // the 0x5f3759df guess, and the one Newton step plus the final multiply run on the
     // unrounded value: ((1.5f - y*y*LenSq*0.5f) * y) * LenSq == ~sqrt(LenSq).
-    inline double InlineFastLength(double LenSq)
+    inline double InlineFastLength(double lenSq)
     {
-        float const LenSqImage = (float)LenSq;
-        int Bits = BitCast<int>(LenSqImage);
-        Bits = 0x5f3759df - (Bits >> 1);
-        float const Guess = BitCast<float>(Bits);
-        double const Refined = (1.5f - (double)Guess * Guess * LenSq * 0.5f) * Guess;
-        return Refined * LenSq;
+        float const lenSqImage = (float)lenSq;
+        int bits = BitCast<int>(lenSqImage);
+        bits = 0x5f3759df - (bits >> 1);
+        float const guess = BitCast<float>(bits);
+        double const refined = (1.5f - (double)guess * guess * lenSq * 0.5f) * guess;
+        return refined * lenSq;
     }
 
-    inline Vector Sub(Vector const& A, Vector const& B) { return Vector{ A.x - B.x, A.y - B.y, A.z - B.z }; }
-    inline Vector Add(Vector const& A, Vector const& B) { return Vector{ A.x + B.x, A.y + B.y, A.z + B.z }; }
-    inline Vector Scale(Vector const& A, float S) { return Vector{ A.x * S, A.y * S, A.z * S }; }
-    inline float LenSq(Vector const& A) { return A.x * A.x + A.y * A.y + A.z * A.z; }
+    inline Vector Sub(Vector const& a, Vector const& b) { return Vector{ a.x - b.x, a.y - b.y, a.z - b.z }; }
+    inline Vector Add(Vector const& a, Vector const& b) { return Vector{ a.x + b.x, a.y + b.y, a.z + b.z }; }
+    inline Vector Scale(Vector const& a, float s) { return Vector{ a.x * s, a.y * s, a.z * s }; }
+    inline float LenSq(Vector const& a) { return a.x * a.x + a.y * a.y + a.z * a.z; }
 
     // FUN_062c47a0 as retail computes it: (A.z*B.z + A.y*B.y) + A.x*B.x on the x87
     // stack, returned in ST0 unrounded.
-    inline double DotZyx(Vector const& A, Vector const& B)
+    inline double DotZyx(Vector const& a, Vector const& b)
     {
-        return ((double)A.z * B.z + (double)A.y * B.y) + (double)A.x * B.x;
+        return ((double)a.z * b.z + (double)a.y * b.y) + (double)a.x * b.x;
     }
 
     // [-1, 1] clamp of an unrounded x87 cosine, the shape the heading-cone predicates
     // share; NaN survives both tests.
-    inline double ClampCos11(double V)
+    inline double ClampCos11(double v)
     {
-        if (V > 1.0f)
+        if (v > 1.0f)
             return 1.0f;
-        if (V < -1.0f)
+        if (v < -1.0f)
             return -1.0f;
-        return V;
+        return v;
     }
 
     // FaceIdea::Update / DodgeIdea::Update plumbing.
-    void RefreshCachedIfacePosition(SystemManager* Sys);
-    Vector CachedIfacePosition(SystemManager* Sys);
-    Matrix const* IfaceOrientation(SystemManager* Sys);
+    void RefreshCachedIfacePosition(SystemManager* sys);
+    Vector CachedIfacePosition(SystemManager* sys);
+    Matrix const* IfaceOrientation(SystemManager* sys);
 
     // FUN_062e3730, cdecl (Out, Reference, RelDir, UpHint).
-    void SteeringFrameFromRelativeDir(Matrix& Out, Matrix const& Reference, Vector const& RelDir, Vector const& UpHint);
+    void SteeringFrameFromRelativeDir(Matrix& out, Matrix const& reference, Vector const& relDir, Vector const& upHint);
 
     // The owner object PathfindManager's ctor and ObstacleAvoidance::AttachOwner query: the
     // watched object behind IBehaviorManager+0xF0 (Watchable - 8), 0 when nothing is
     // watched. Retail re-reads it before every call and dereferences it without a further
     // test.
-    inline IObjRW* PathfindOwnerObject(IBehaviorManager const* Owner)
+    inline IObjRW* PathfindOwnerObject(IBehaviorManager const* owner)
     {
-        return ObjRwFromWatchable(Owner->WatchablePtr);
+        return ObjRwFromWatchable(owner->m_WatchablePtr);
     }
 }
 
 namespace
 {
     // FUN_06347e60 as retail leaves it in ST0: sqrt((x*x + y*y) + z*z), never rounded.
-    double VectorLengthX87(Vector const& V)
+    double VectorLengthX87(Vector const& v)
     {
-        return std::sqrt(((double)(V.x) * V.x + (double)(V.y) * V.y) +
-                         (double)(V.z) * V.z);
+        return std::sqrt(((double)(v.x) * v.x + (double)(v.y) * v.y) +
+                         (double)(v.z) * v.z);
     }
 }

@@ -10,14 +10,14 @@
 #include "common_aisteer.h"   // SustainedThresholdTimer, RefreshWeaponFireControlConfig
 #include "AI/common_behavior.h"  // Behavior_GetTransform (FUN_062e61f0)
 #include "common_csys.h"      // Transform, Acquire3DMathEngine
-#include "x86math.h"          // I3DMathEngine::TransposeTransform / TransformMatrix, Vector, Matrix
+#include "x86math.h"          // CI3DMathEngine::TransposeTransform / TransformMatrix, Vector, Matrix
 #include "common_misc.h"      // SUBOBJ_ID_NONE
 #include "common_iface.h"     // IBehaviorManager::Pathfind, IObjInspect, ObjRwFromWatchable
 #include "common_pathfind.h"  // PathfindManager::IsCruiseUnobstructed (FUN_062de160)
-#include "AI/common_aitargetlist.h" // ClearAiTargetVector, SystemManagerTimerTable::BuildAiTargetList (ScanGunGroupTargets)
-#include "common_cobject.h"    // CEqObj::EquipManager / get_behavior_interface (ScanGunGroupTargets)
+#include "AI/common_aitargetlist.h" // ClearAITargetVector, SystemManagerTimerTable::BuildAITargetList (ScanGunGroupTargets)
+#include "common_cobject.h"    // CEqObj::m_EquipManager / get_behavior_interface (ScanGunGroupTargets)
 #include "common_cequip.h"     // CELauncher::cast / GetBarrelPosWS (ScanGunGroupTargets)
-#include "common_cobjdb.h"     // IObjDB::FindById (SystemManagerTimerTable::AppendTimerListEntry)
+#include "common_cobjdb.h"     // IObjDB::FindByID (SystemManagerTimerTable::AppendTimerListEntry)
 #include "dacom.h"             // DACOM_API
 
 #include <cmath>
@@ -32,83 +32,83 @@
 // ============================================================================
 
 // FUN_062e6490's ThrustManager initialiser block.
-void InitThrustManager(ThrustManager* Self, SystemManager* Owner)
+void InitThrustManager(ThrustManager* self, SystemManager* owner)
 {
-    Self->Owner = Owner;
-    Self->MaxThrottle = 5.0f;
-    Self->AxisThrottle.x = 0.0f;
-    Self->AxisThrottle.y = 0.0f;
-    Self->AxisThrottle.z = 0.0f;
-    Self->bCruiseEngaged = 0;
-    Self->bCruiseUnobstructed = 1;
-    Self->bEngineActive = 0;
-    Self->bAutoLevel = 1;
-    Self->bAutoAvoidance = 1;
+    self->m_Owner = owner;
+    self->m_MaxThrottle = 5.0f;
+    self->m_AxisThrottle.x = 0.0f;
+    self->m_AxisThrottle.y = 0.0f;
+    self->m_AxisThrottle.z = 0.0f;
+    self->m_CruiseEngaged = 0;
+    self->m_CruiseUnobstructed = 1;
+    self->m_EngineActive = 0;
+    self->m_AutoLevel = 1;
+    self->m_AutoAvoidance = 1;
 
     // A player ship gets no auto-avoidance.
-    IObjRW* const Target =
-        WatchedObject(Owner->Watcher);
-    if (Target != nullptr && Target->is_player())
-        Self->bAutoAvoidance = 0;
+    IObjRW* const target =
+        WatchedObject(owner->m_Watcher);
+    if (target != nullptr && target->IsPlayer())
+        self->m_AutoAvoidance = 0;
 }
 
 // ThrustManager::engage_cruise, .text:062e90a0 (`?engage_cruise@ThrustManager@@QAEX_N@Z`).
-// A disengage always runs the body, an engage only while bCruiseUnobstructed. Retail passes
+// A disengage always runs the body, an engage only while m_CruiseUnobstructed. Retail passes
 // its own argument slot as is_cruise_active's first out-param (harmless: the argument was
 // already copied to EBX); an explicit local here.
-void ThrustManager::engage_cruise(bool bEngage)
+void ThrustManager::EngageCruise(bool engage)
 {
-    unsigned char const EngageByte = bEngage ? 1 : 0;
+    unsigned char const engageByte = engage ? 1 : 0;
 
-    if (EngageByte == 1 && bCruiseUnobstructed == 0)
+    if (engageByte == 1 && m_CruiseUnobstructed == 0)
         return;
 
     // FUN_062e91d0. No Owner test, as in retail.
     SetEngineActive(true);
 
     // The owner ship is not null-tested, as in retail.
-    bool CruiseActive = false;
-    bool TradeLaneActive = false;  // retail's `local_1` scratch byte, never read again
-    (void)OwnerShip()->is_cruise_active(CruiseActive, TradeLaneActive);
+    bool cruiseActive = false;
+    bool tradeLaneActive = false;  // retail's `local_1` scratch byte, never read again
+    (void)OwnerShip()->IsCruiseActive(cruiseActive, tradeLaneActive);
 
-    unsigned char const ActiveByte = CruiseActive ? 1 : 0;
-    if (ActiveByte == EngageByte && bCruiseEngaged == EngageByte)
+    unsigned char const activeByte = cruiseActive ? 1 : 0;
+    if (activeByte == engageByte && m_CruiseEngaged == engageByte)
         return;
 
-    ObjAffectOf(OwnerShip())->toggle_cruise(EngageByte != 0, false, -1);
+    ObjAffectOf(OwnerShip())->ToggleCruise(engageByte != 0, false, -1);
 
-    bCruiseEngaged = EngageByte;
+    m_CruiseEngaged = engageByte;
 }
 
 // FUN_062e92d0
-void ThrustManager::SetSteeringFallbackFlag(unsigned char Value)
+void ThrustManager::SetSteeringFallbackFlag(unsigned char value)
 {
-    bAutoLevel = Value;
+    m_AutoLevel = value;
 }
 
 // 0x06263bd0, an ICF fold shared by CNudgeEngine::Activate and three unrelated setters; on a
 // ThrustManager receiver (from update_current_behavior_auto_avoidance) it writes
-// bAutoAvoidance and returns the argument.
-bool ThrustManager::SetAutoAvoidance(bool bOn)
+// m_AutoAvoidance and returns the argument.
+bool ThrustManager::SetAutoAvoidance(bool on)
 {
-    bAutoAvoidance = bOn ? 1 : 0;
-    return bOn;
+    m_AutoAvoidance = on ? 1 : 0;
+    return on;
 }
 
 // FUN_062e92e0. No null tests anywhere, as in retail.
 bool ThrustManager::CheckSteeringGate()
 {
-    if (Owner->Owner->get_camera_level_status())
+    if (m_Owner->m_Owner->GetCameraLevelStatus())
         return true;
 
-    if (Owner->SelfTarget.Iface->is_player())
+    if (m_Owner->m_SelfTarget.m_Iface->IsPlayer())
     {
-        int const BehaviorIndex = Owner->Owner->CurrentBehaviorIndex;
-        if (BehaviorIndex == BEHAVIOR_FORMATION || BehaviorIndex == BEHAVIOR_DOCK)
+        int const behaviorIndex = m_Owner->m_Owner->m_CurrentBehaviorIndex;
+        if (behaviorIndex == BEHAVIOR_FORMATION || behaviorIndex == BEHAVIOR_DOCK)
             return true;
     }
 
-    return bAutoLevel != 0;
+    return m_AutoLevel != 0;
 }
 
 // ============================================================================
@@ -118,205 +118,205 @@ bool ThrustManager::CheckSteeringGate()
 
 IObjRW* ThrustManager::OwnerShip() const
 {
-    return WatchedObject(Owner->Watcher);
+    return WatchedObject(m_Owner->m_Watcher);
 }
 
 // FUN_062e91d0, RET 4.
-void ThrustManager::SetEngineActive(bool bActive)
+void ThrustManager::SetEngineActive(bool active)
 {
     if (OwnerShip() == nullptr)
         return;
 
     // A non-player whose cached byte already equals bActive returns.
-    bool const bPlayer = Owner->SelfTarget.Iface->is_player();
-    if (!bPlayer && bEngineActive == (unsigned char)bActive)
+    bool const player = m_Owner->m_SelfTarget.m_Iface->IsPlayer();
+    if (!player && m_EngineActive == (unsigned char)active)
         return;
 
     // SUBOBJ_ID_NONE is .rdata:063a4aa4.
-    unsigned short Id = SUBOBJ_ID_NONE;
-    OwnerShip()->find_equipment(&Id, 1, EquipTypeEngine);
+    unsigned short id = SUBOBJ_ID_NONE;
+    OwnerShip()->FindEquipment(&id, 1, EQUIP_TYPE_ENGINE);
 
-    if (Id != SUBOBJ_ID_NONE)
+    if (id != SUBOBJ_ID_NONE)
     {
-        EquipStatus Status{};
-        OwnerShip()->get_equipment_status(Status, Id);
-        unsigned char const StatusByte = Status.Flags;
+        EquipStatus status{};
+        OwnerShip()->GetEquipmentStatus(status, id);
+        unsigned char const statusByte = status.flags;
 
         // Gate on the status byte just written (Ghidra conflates it with bActive): not
         // destroyed and the active bit differs from the request.
-        if ((StatusByte & EquipStatusFlagDestroyed) == 0 &&
-            ((StatusByte & EquipStatusFlagActive) != 0) != bActive)
+        if ((statusByte & EQUIP_STATUS_FLAG_DESTROYED) == 0 &&
+            ((statusByte & EQUIP_STATUS_FLAG_ACTIVE) != 0) != active)
         {
-            ObjAffectOf(OwnerShip())->toggle_item(&Id, bActive, -1);
+            ObjAffectOf(OwnerShip())->ToggleItem(&id, active, -1);
         }
     }
 
-    bEngineActive = (unsigned char)bActive;
+    m_EngineActive = (unsigned char)active;
 }
 
 // FUN_062e8c20, RET 4.
-void ThrustManager::SetAxisThrottle(Vector const& Wanted)
+void ThrustManager::SetAxisThrottle(Vector const& wanted)
 {
     if (OwnerShip() == nullptr)
         return;
 
-    if (OwnerShip()->get_axis_throttle(AxisThrottle) != 0)
+    if (OwnerShip()->GetAxisThrottle(m_AxisThrottle) != 0)
         return;
 
     // Epsilon = DAT_063a07e4 raw bits (~1.049e-6f).
-    float const Epsilon = BitCast<float>(0x358637BEu);
+    float const epsilon = BitCast<float>(0x358637BEu);
 
     // The squares stay unrounded; greater or unordered counts as moved.
-    double const DeltaX = (double)Wanted.x - AxisThrottle.x;
-    double const DeltaY = (double)Wanted.y - AxisThrottle.y;
-    double const DeltaZ = (double)Wanted.z - AxisThrottle.z;
-    if (DeltaX * DeltaX <= Epsilon && DeltaY * DeltaY <= Epsilon && DeltaZ * DeltaZ <= Epsilon)
+    double const deltaX = (double)wanted.x - m_AxisThrottle.x;
+    double const deltaY = (double)wanted.y - m_AxisThrottle.y;
+    double const deltaZ = (double)wanted.z - m_AxisThrottle.z;
+    if (deltaX * deltaX <= epsilon && deltaY * deltaY <= epsilon && deltaZ * deltaZ <= epsilon)
         return;
 
-    ObjAffectOf(OwnerShip())->set_axis_throttle(Wanted);
+    ObjAffectOf(OwnerShip())->SetAxisThrottle(wanted);
 
-    AxisThrottle = Wanted;
+    m_AxisThrottle = wanted;
 }
 
 // FUN_062e9030, RET 4.
-void ThrustManager::SetStrafeDir(StrafeDir Dir)
+void ThrustManager::SetStrafeDir(StrafeDir dir)
 {
     SetEngineActive(true);
 
-    StrafeDir Current = StrafeNone;
-    if (OwnerShip()->get_strafe_dir(Current) != 0)
+    StrafeDir current = STRAFE_NONE;
+    if (OwnerShip()->GetStrafeDir(current) != 0)
         return;
-    if (Current == Dir)
+    if (current == dir)
         return;
 
-    ObjAffectOf(OwnerShip())->set_strafe_dir(Dir);
+    ObjAffectOf(OwnerShip())->SetStrafeDir(dir);
 }
 
 // FUN_062e9120, RET 4.
-void ThrustManager::SetThrustersActive(bool bActive)
+void ThrustManager::SetThrustersActive(bool active)
 {
-    bool bCruise = false;
-    bool bTradeLane = false;
-    (void)OwnerShip()->is_cruise_active(bCruise, bTradeLane);
-    if (bCruise && !bTradeLane)
+    bool cruise = false;
+    bool tradeLane = false;
+    (void)OwnerShip()->IsCruiseActive(cruise, tradeLane);
+    if (cruise && !tradeLane)
         return;
 
-    if (bActive)
+    if (active)
         SetEngineActive(true);
 
-    bool bThrusters = false;
-    (void)OwnerShip()->are_thrusters_active(bThrusters);
-    if (bThrusters == bActive)
+    bool thrusters = false;
+    (void)OwnerShip()->AreThrustersActive(thrusters);
+    if (thrusters == active)
         return;
 
-    ObjAffectOf(OwnerShip())->toggle_thrusters(bActive, -1);
+    ObjAffectOf(OwnerShip())->ToggleThrusters(active, -1);
 }
 
 // FUN_062e89a0, RET 8.
-bool ThrustManager::SetThrottle(float Throttle, int Mode)
+bool ThrustManager::SetThrottle(float throttle, int mode)
 {
     if (OwnerShip() == nullptr)
         return false;
 
     // Retail asks is_player and discards the answer.
-    (void)OwnerShip()->is_player();
+    (void)OwnerShip()->IsPlayer();
 
-    float Clamped = (Throttle > MaxThrottle) ? MaxThrottle : Throttle;
-    int const EffectiveMode = (bCruiseUnobstructed == 0 && Mode == kThrottleModeCruise) ? kThrottleModeEngine : Mode;
+    float clamped = (throttle > m_MaxThrottle) ? m_MaxThrottle : throttle;
+    int const effectiveMode = (m_CruiseUnobstructed == 0 && mode == THROTTLE_MODE_CRUISE) ? THROTTLE_MODE_ENGINE : mode;
 
-    if (EffectiveMode != kThrottleModeEngine && EffectiveMode != kThrottleModeCruise)
+    if (effectiveMode != THROTTLE_MODE_ENGINE && effectiveMode != THROTTLE_MODE_CRUISE)
         return true;
 
-    if (EffectiveMode == kThrottleModeCruise)
+    if (effectiveMode == THROTTLE_MODE_CRUISE)
     {
         // DAT_063a07a0 / DAT_06399408.
-        if (Clamped > 1.2f) Clamped = 1.2f;
-        if (Clamped < 0.0f) Clamped = 0.0f;
+        if (clamped > 1.2f) clamped = 1.2f;
+        if (clamped < 0.0f) clamped = 0.0f;
 
-        bool bCruise = false;
-        bool bTradeLane = false;
-        (void)OwnerShip()->is_cruise_active(bCruise, bTradeLane);
+        bool cruise = false;
+        bool tradeLane = false;
+        (void)OwnerShip()->IsCruiseActive(cruise, tradeLane);
 
         // Cruising outside a trade lane: the set_throttle commit moves to the tail.
-        bool const bDeferCommitToTail = (bCruise && !bTradeLane);
-        if (!bDeferCommitToTail)
-            ObjAffectOf(OwnerShip())->set_throttle(Clamped);
+        bool const deferCommitToTail = (cruise && !tradeLane);
+        if (!deferCommitToTail)
+            ObjAffectOf(OwnerShip())->SetThrottle(clamped);
 
-        if (Clamped > 0.0f && bCruiseUnobstructed != 0)
+        if (clamped > 0.0f && m_CruiseUnobstructed != 0)
         {
             SetEngineActive(true);
 
-            bool bCruiseNow = false;
-            bool bTradeLaneNow = false;
-            (void)OwnerShip()->is_cruise_active(bCruiseNow, bTradeLaneNow);
+            bool cruiseNow = false;
+            bool tradeLaneNow = false;
+            (void)OwnerShip()->IsCruiseActive(cruiseNow, tradeLaneNow);
 
-            if (!(bCruiseNow && bCruiseEngaged == 1))
+            if (!(cruiseNow && m_CruiseEngaged == 1))
             {
-                ObjAffectOf(OwnerShip())->toggle_cruise(true, false, -1);
-                bCruiseEngaged = 1;
+                ObjAffectOf(OwnerShip())->ToggleCruise(true, false, -1);
+                m_CruiseEngaged = 1;
             }
         }
 
-        if (bDeferCommitToTail)
-            ObjAffectOf(OwnerShip())->set_throttle(Clamped);
+        if (deferCommitToTail)
+            ObjAffectOf(OwnerShip())->SetThrottle(clamped);
         return true;
     }
 
     // Mode 0: DAT_063a03f0 / DAT_06399410.
-    if (Clamped < -1.0f) Clamped = -1.0f;
-    else if (Clamped > 1.0f) Clamped = 1.0f;
+    if (clamped < -1.0f) clamped = -1.0f;
+    else if (clamped > 1.0f) clamped = 1.0f;
 
     SetEngineActive(true);
 
-    bool bCruise = false;
-    bool bTradeLane = false;
-    (void)OwnerShip()->is_cruise_active(bCruise, bTradeLane);
+    bool cruise = false;
+    bool tradeLane = false;
+    (void)OwnerShip()->IsCruiseActive(cruise, tradeLane);
 
-    if (!(!bCruise && bCruiseEngaged == 0))
+    if (!(!cruise && m_CruiseEngaged == 0))
     {
-        ObjAffectOf(OwnerShip())->toggle_cruise(false, false, -1);
-        bCruiseEngaged = 0;
+        ObjAffectOf(OwnerShip())->ToggleCruise(false, false, -1);
+        m_CruiseEngaged = 0;
     }
 
     SetEngineActive(true);
 
-    ObjAffectOf(OwnerShip())->set_throttle(Clamped);
+    ObjAffectOf(OwnerShip())->SetThrottle(clamped);
     return true;
 }
 
 // FUN_062e8ce0, RET 4.
-void ThrustManager::SetNudgeDirection(Vector const& WorldDir)
+void ThrustManager::SetNudgeDirection(Vector const& worldDir)
 {
     SetEngineActive(true);
 
     // Normalised (FUN_062e1680) only when longer than 1 (unordered is kept).
-    Vector Local = WorldDir;
-    if ((double)Local.y * Local.y + (double)Local.z * Local.z + (double)Local.x * Local.x > 1.0)
+    Vector local = worldDir;
+    if ((double)local.y * local.y + (double)local.z * local.z + (double)local.x * local.x > 1.0)
     {
-        Vector Normalized;
-        Local = *VecNormalize3(&Local, &Normalized);
+        Vector normalized;
+        local = *VecNormalize3(&local, &normalized);
     }
 
     // Local into ship space (FUN_062e61f0 for the frame; DAT_063fca58 is this function's
     // engine cache) -- the nudge vector to apply.
-    Transform const* const Frame = Behavior_GetTransform(OwnerShip());
-    Vector Nudge;
-    Acquire3DMathEngine()->TransposeTransform(Nudge, Frame->Rotation, Local);
+    Transform const* const frame = Behavior_GetTransform(OwnerShip());
+    Vector nudge;
+    Acquire3DMathEngine()->TransposeTransform(nudge, frame->rotation, local);
 
     // A failed query returns without committing.
-    Vector Current;
-    if (OwnerShip()->get_nudge_vec(Current) != 0)
+    Vector current;
+    if (OwnerShip()->GetNudgeVec(current) != 0)
         return;
 
     // Commit when any axis differs by more than 1e-6f (DAT_063a07e4) squared; unordered
     // commits.
-    double const DeltaX = (double)Nudge.x - Current.x;
-    double const DeltaY = (double)Nudge.y - Current.y;
-    double const DeltaZ = (double)Nudge.z - Current.z;
-    float const Epsilon = 1.0000001111620804e-06f;                  // 0x358637be
-    if (!(DeltaX * DeltaX <= Epsilon) || !(DeltaY * DeltaY <= Epsilon) || !(DeltaZ * DeltaZ <= Epsilon))
+    double const deltaX = (double)nudge.x - current.x;
+    double const deltaY = (double)nudge.y - current.y;
+    double const deltaZ = (double)nudge.z - current.z;
+    float const epsilon = 1.0000001111620804e-06f;                  // 0x358637be
+    if (!(deltaX * deltaX <= epsilon) || !(deltaY * deltaY <= epsilon) || !(deltaZ * deltaZ <= epsilon))
     {
-        ObjAffectOf(OwnerShip())->set_nudge_vec(Nudge);
+        ObjAffectOf(OwnerShip())->SetNudgeVec(nudge);
     }
 }
 
@@ -324,56 +324,56 @@ void ThrustManager::SetNudgeDirection(Vector const& WorldDir)
 
 // .data:063ec6ac: in .data, but only ever read (three times, all here) -- a fixed tuning
 // constant.
-static float const NudgeBlendScale = 1.5f;
+static float const NUDGE_BLEND_SCALE = 1.5f;
 
 // .rdata:0639e6cc
-static float const NudgeAlignmentThreshold = 0.99f;
+static float const NUDGE_ALIGNMENT_THRESHOLD = 0.99f;
 
-void ThrustManager::BlendNudgeDirection(Vector const& WorldDir, float DeltaTime)
+void ThrustManager::BlendNudgeDirection(Vector const& worldDir, float deltaTime)
 {
-    Vector Working = WorldDir;
+    Vector working = worldDir;
 
     // No null test on the owner ship, as in retail.
-    Vector NudgeLocal;
-    OwnerShip()->get_nudge_vec(NudgeLocal);
+    Vector nudgeLocal;
+    OwnerShip()->GetNudgeVec(nudgeLocal);
 
     // The nudge into world space by the own ship's transform (DAT_063fca58 engine cache).
-    Vector NudgeWorld;
+    Vector nudgeWorld;
     {
-        Matrix const& Orientation = Owner->SelfTarget.Iface->get_transform().Rotation;
-        Acquire3DMathEngine()->TransformMatrix(NudgeWorld, Orientation, NudgeLocal);
+        Matrix const& orientation = m_Owner->m_SelfTarget.m_Iface->GetTransform().rotation;
+        Acquire3DMathEngine()->TransformMatrix(nudgeWorld, orientation, nudgeLocal);
     }
 
     // A current nudge not aligned with the wanted direction (dot < 0.99f) is dropped.
     {
-        Vector NormWorking;
-        Vector NormNudge;
-        VecNormalize3(&Working, &NormWorking);
-        VecNormalize3(&NudgeWorld, &NormNudge);
-        if (ClampedDot3(NormNudge, NormWorking) < (double)NudgeAlignmentThreshold)
-            NudgeWorld = Vector{ 0.0f, 0.0f, 0.0f };
+        Vector normWorking;
+        Vector normNudge;
+        VecNormalize3(&working, &normWorking);
+        VecNormalize3(&nudgeWorld, &normNudge);
+        if (ClampedDot3(normNudge, normWorking) < (double)NUDGE_ALIGNMENT_THRESHOLD)
+            nudgeWorld = Vector{ 0.0f, 0.0f, 0.0f };
     }
 
     // Both lengths stay unrounded in retail's sum order; blend only when |Working| > |Nudge|.
-    double const LenWorking = std::sqrt(((double)Working.y * Working.y +
-                                         (double)Working.x * Working.x) +
-                                        (double)Working.z * Working.z);
-    double const LenNudge = std::sqrt(((double)NudgeWorld.y * NudgeWorld.y +
-                                       (double)NudgeWorld.z * NudgeWorld.z) +
-                                      (double)NudgeWorld.x * NudgeWorld.x);
-    if (LenWorking > LenNudge)
+    double const lenWorking = std::sqrt(((double)working.y * working.y +
+                                         (double)working.x * working.x) +
+                                        (double)working.z * working.z);
+    double const lenNudge = std::sqrt(((double)nudgeWorld.y * nudgeWorld.y +
+                                       (double)nudgeWorld.z * nudgeWorld.z) +
+                                      (double)nudgeWorld.x * nudgeWorld.x);
+    if (lenWorking > lenNudge)
     {
         // Roundings exactly where retail stores to float (they differ per axis).
-        double const K = NudgeBlendScale;
-        float const XScaled = (float)((K * Working.x) * DeltaTime);
-        float const XTerm = (float)(XScaled * LenWorking);
-        float const YTerm = (float)(((K * Working.y) * DeltaTime) * LenWorking);
-        float const ZScaled = (float)(K * Working.z);
-        double const ZTerm = ((double)ZScaled * DeltaTime) * LenWorking;
-        Working.x = (float)((double)XTerm + NudgeWorld.x);
-        Working.y = (float)((double)NudgeWorld.y + YTerm);
-        Working.z = (float)((double)NudgeWorld.z + ZTerm);
+        double const k = NUDGE_BLEND_SCALE;
+        float const xScaled = (float)((k * working.x) * deltaTime);
+        float const xTerm = (float)(xScaled * lenWorking);
+        float const yTerm = (float)(((k * working.y) * deltaTime) * lenWorking);
+        float const zScaled = (float)(k * working.z);
+        double const zTerm = ((double)zScaled * deltaTime) * lenWorking;
+        working.x = (float)((double)xTerm + nudgeWorld.x);
+        working.y = (float)((double)nudgeWorld.y + yTerm);
+        working.z = (float)((double)nudgeWorld.z + zTerm);
     }
 
-    SetNudgeDirection(Working);
+    SetNudgeDirection(working);
 }

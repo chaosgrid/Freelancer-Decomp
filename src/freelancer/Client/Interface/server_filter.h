@@ -9,34 +9,34 @@
 // Every criterion has an enable byte (+0x04..+0x09) and a value; a server passes when every
 // enabled criterion matches. Retail has no destructor for it.
 
-struct FServerInfo;
+struct ServerInfo;
 
 // vftable 0x005e20a8, one slot: Match (FUN_00562990).
-class ServerFilter
+class CServerFilter
 {
 public:
     // FUN_005628e0.
-    ServerFilter();
+    CServerFilter();
 
     // FUN_00562930 (RET 4) -- every field from +0x04 on; the vftable stays.
-    ServerFilter& operator=(ServerFilter const& Other);
+    CServerFilter& operator=(CServerFilter const& other);
 
     // slot 0 FUN_00562990 (RET 4) -- false as soon as one enabled criterion fails. The ping and
     // version ranges compare unsigned.
-    virtual bool Match(FServerInfo const& Server) const;
+    virtual bool Match(ServerInfo const& server) const;
 
-    unsigned char bFilterPing;      // +0x04
-    unsigned char bFilterKnown;     // +0x05
-    unsigned char bFilterVersion;   // +0x06
-    unsigned char bFilterAllowNewPlayers;   // +0x07
-    unsigned char bFilterPassword;  // +0x08
-    unsigned char bFilterLan;   // +0x09
-    unsigned PingMin;               // +0x0c -- 0
-    unsigned PingMax;               // +0x10 -- 1000
-    unsigned char KnownLogin;       // +0x14 -- 1
-    unsigned VersionMin;            // +0x18 -- DAT_0067ecb8
-    unsigned VersionMax;            // +0x1c -- DAT_0067ecb8
-    unsigned char AllowNewPlayers;          // +0x20 -- 1
-    unsigned char Password;         // +0x21 -- 0
-    unsigned char Lan;          // +0x22 -- 1
+    unsigned char m_FilterPing;      // +0x04
+    unsigned char m_FilterKnown;     // +0x05
+    unsigned char m_FilterVersion;   // +0x06
+    unsigned char m_FilterAllowNewPlayers;   // +0x07
+    unsigned char m_FilterPassword;  // +0x08
+    unsigned char m_FilterLan;   // +0x09
+    unsigned m_PingMin;               // +0x0c -- 0
+    unsigned m_PingMax;               // +0x10 -- 1000
+    unsigned char m_KnownLogin;       // +0x14 -- 1
+    unsigned m_VersionMin;            // +0x18 -- DAT_0067ecb8
+    unsigned m_VersionMax;            // +0x1c -- DAT_0067ecb8
+    unsigned char m_AllowNewPlayers;          // +0x20 -- 1
+    unsigned char m_Password;         // +0x21 -- 0
+    unsigned char m_Lan;          // +0x22 -- 1
 };

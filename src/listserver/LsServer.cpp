@@ -69,12 +69,12 @@ namespace
     }
 }
 
-CListServer::CListServer(const ServerSettings& settings, CTransport* transport, const CKeyExchange* keys)
+ListServer::ListServer(const ServerSettings& settings, Transport* transport, const KeyExchange* keys)
     : m_Settings(settings), m_Transport(transport), m_Keys(keys)
 {
 }
 
-void CListServer::HandleEvent(const TransportEvent& event)
+void ListServer::HandleEvent(const TransportEvent& event)
 {
     if (event.kind == TRANSPORT_EVENT_CONNECTED)
     {
@@ -98,7 +98,7 @@ void CListServer::HandleEvent(const TransportEvent& event)
         Close(connection, "limit max_queued_bytes (the receive queue is full)");
 }
 
-void CListServer::HandleConnected(const TransportEvent& event)
+void ListServer::HandleConnected(const TransportEvent& event)
 {
     ClientConnection connection = {};
     connection.player = event.player;
@@ -113,7 +113,7 @@ void CListServer::HandleConnected(const TransportEvent& event)
     LogEvent("connection %lu from %s accepted", connection.number, connection.address.c_str());
 }
 
-void CListServer::HandleGone(const TransportEvent& event)
+void ListServer::HandleGone(const TransportEvent& event)
 {
     const auto found = m_Connections.find(event.player);
     if (found == m_Connections.end())
@@ -134,7 +134,7 @@ void CListServer::HandleGone(const TransportEvent& event)
     m_Connections.erase(found);
 }
 
-void CListServer::HandleReceived(ClientConnection& connection, const std::string& data)
+void ListServer::HandleReceived(ClientConnection& connection, const std::string& data)
 {
     if (connection.state == CONNECTION_CLOSING)
         return;
@@ -164,25 +164,25 @@ void CListServer::HandleReceived(ClientConnection& connection, const std::string
         return;
     }
     const std::string& name = document.elements[0].name;
-    void (CListServer::*handler)(ClientConnection&, const XMLMessage&) = nullptr;
+    void (ListServer::*handler)(ClientConnection&, const XMLMessage&) = nullptr;
     ConnectionState wanted = CONNECTION_READY;
     if (NameEquals(name, "Connect"))
     {
-        handler = &CListServer::HandleConnect;
+        handler = &ListServer::HandleConnect;
         wanted = CONNECTION_NEW;
     }
     else if (NameEquals(name, "ConInfo"))
     {
-        handler = &CListServer::HandleConInfo;
+        handler = &ListServer::HandleConInfo;
         wanted = CONNECTION_KEY_EXCHANGE;
     }
     else if (NameEquals(name, "HostData"))
     {
-        handler = &CListServer::HandleHostData;
+        handler = &ListServer::HandleHostData;
     }
     else if (NameEquals(name, "Page"))
     {
-        handler = &CListServer::HandlePage;
+        handler = &ListServer::HandlePage;
     }
     if (handler == nullptr)
     {
@@ -200,7 +200,7 @@ void CListServer::HandleReceived(ClientConnection& connection, const std::string
 }
 
 // <Connect Cx ProtoVer/>: ConnectRes with the Cx, a Random and the public key.
-void CListServer::HandleConnect(ClientConnection& connection, const XMLMessage& document)
+void ListServer::HandleConnect(ClientConnection& connection, const XMLMessage& document)
 {
     const std::string* const cxText = FindAttribute(document, 0, "Cx");
     unsigned long cx = 0;
@@ -219,7 +219,7 @@ void CListServer::HandleConnect(ClientConnection& connection, const XMLMessage& 
 
 // <ConInfo Cx Locale AppGuid><CdKey Val/><Random Val/></ConInfo>: the key exchange checked, then
 // ConInfoRes. A failed check leaves the connection unanswered until its handshake deadline.
-void CListServer::HandleConInfo(ClientConnection& connection, const XMLMessage& document)
+void ListServer::HandleConInfo(ClientConnection& connection, const XMLMessage& document)
 {
     const std::string* const cxText = FindAttribute(document, 0, "Cx");
     const std::string* const cdKeyText = FirstAttributeOfChild(document, 0, "CdKey");
@@ -246,9 +246,9 @@ void CListServer::HandleConInfo(ClientConnection& connection, const XMLMessage& 
     connection.lastActivity = GetTickCount();
 }
 
-// Item 0 of a New or Mod list: its properties, every attribute but ItemId. Items with other ids
+// Item 0 of a New or Mod list: its properties, every attribute but itemID. Items with other ids
 // (players) are not kept. False with a reason for a malformed list.
-bool CListServer::ReadSessionItem(const XMLMessage& document, int list, bool* found, std::vector<HostProperty>* properties,
+bool ListServer::ReadSessionItem(const XMLMessage& document, int list, bool* found, std::vector<HostProperty>* properties,
                                   const char** why) const
 {
     *found = false;
@@ -298,7 +298,7 @@ bool CListServer::ReadSessionItem(const XMLMessage& document, int list, bool* fo
 // <HostData Cx><HostData><New/><Mod/><Del/></HostData></HostData>: the connection's entry made,
 // changed or removed, all or nothing; then HostDataRes. A refused HostData changes nothing; the
 // client does not read the HR of HostDataRes.
-void CListServer::HandleHostData(ClientConnection& connection, const XMLMessage& document)
+void ListServer::HandleHostData(ClientConnection& connection, const XMLMessage& document)
 {
     const std::string* const cxText = FindAttribute(document, 0, "Cx");
     const int data = FindChild(document, 0, "HostData");
@@ -458,9 +458,9 @@ void CListServer::HandleHostData(ClientConnection& connection, const XMLMessage&
     m_Transport->Send(connection.player, Format("<HostDataRes Cx=\"0x%lx\" HR=\"0x%lx\" />", cx, (unsigned long)hr));
 }
 
-// <Row A=serial A=GName A=GameDesc A=GameV A=GameOpts A=address />: the client reads columns 1 to
+// <Row A=serial A=GName A=GameDesc A=GameV A=gameOpts A=address />: the client reads columns 1 to
 // 5; every row has all six.
-void CListServer::AppendRow(std::string* out, const HostEntry& entry) const
+void ListServer::AppendRow(std::string* out, const HostEntry& entry) const
 {
     static const char* const COLUMNS[] = {"GName", "GameDesc", "GameV", "GameOpts"};
     *out += Format("<Row A=\"%llu\" ", entry.serial);
@@ -479,7 +479,7 @@ void CListServer::AppendRow(std::string* out, const HostEntry& entry) const
 // order, the page after the last one answered continues it after the last row sent, any other page
 // number is answered with an empty page. An empty page ends the client's pass. Entries not listed
 // (their server identity is held by another address) are passed over.
-void CListServer::HandlePage(ClientConnection& connection, const XMLMessage& document)
+void ListServer::HandlePage(ClientConnection& connection, const XMLMessage& document)
 {
     const std::string* const cxText = FindAttribute(document, 0, "Cx");
     const std::string* const pageText = FindAttribute(document, 0, "PageNo");
@@ -551,7 +551,7 @@ void CListServer::HandlePage(ClientConnection& connection, const XMLMessage& doc
 }
 
 // A refusal or limit in the log, at most once per connection and rate window.
-void CListServer::Notice(ClientConnection& connection, const char* format, ...)
+void ListServer::Notice(ClientConnection& connection, const char* format, ...)
 {
     if (connection.noticeLogged)
         return;
@@ -564,7 +564,7 @@ void CListServer::Notice(ClientConnection& connection, const char* format, ...)
     LogEvent("%s", text);
 }
 
-void CListServer::Close(ClientConnection& connection, const char* reason)
+void ListServer::Close(ClientConnection& connection, const char* reason)
 {
     if (connection.state == CONNECTION_CLOSING)
         return;
@@ -575,7 +575,7 @@ void CListServer::Close(ClientConnection& connection, const char* reason)
     m_Transport->RemoveClient(connection.player);
 }
 
-void CListServer::RemoveEntry(ClientConnection& connection, const char* why)
+void ListServer::RemoveEntry(ClientConnection& connection, const char* why)
 {
     const auto found = m_Entries.find(connection.entry);
     if (found != m_Entries.end())
@@ -590,7 +590,7 @@ void CListServer::RemoveEntry(ClientConnection& connection, const char* why)
     connection.entry = 0;
 }
 
-void CListServer::Tick()
+void ListServer::Tick()
 {
     m_Identities.Tick();
     const DWORD now = GetTickCount();
@@ -606,7 +606,7 @@ void CListServer::Tick()
     }
 }
 
-void CListServer::LogTotals() const
+void ListServer::LogTotals() const
 {
     LogLine("totals: %lu connections accepted, %lu entries registered, %lu HostData refused, %lu pages answered, ignored messages: %lu of "
             "unknown type, %lu malformed, %lu out of order; %lu entries (%lu not listed), %lu server identities (%lu held without an entry) "

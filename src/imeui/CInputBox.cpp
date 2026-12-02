@@ -10,86 +10,86 @@
 #include <winnls.h>
 #include <cwchar>
 
-static char GDBCSLeadByte = 0;
+static char g_DBCSLeadByte = 0;
 
 CInputBox::CInputBox()
     : m_Caret(NULL)
 {
-    memset(&m_rcBounding, 0, sizeof(m_rcBounding));
-    m_nCaretPosX = 0;
-    m_nCaretPosY = 0;
+    memset(&m_RcBounding, 0, sizeof(m_RcBounding));
+    m_NCaretPosX = 0;
+    m_NCaretPosY = 0;
     m_Title[0] = 0;
-    m_dwMarginX = 0;
-    m_dwMarginY = 0;
-    m_bHasFocus = false;
-    m_dwBufferSize = 0;
-    m_pBuffer = NULL;
-    m_dwCaretPos = 0;
-    m_bInsertMode = true;
+    m_MarginX = 0;
+    m_MarginY = 0;
+    m_HasFocus = false;
+    m_BufferSize = 0;
+    m_Buffer = NULL;
+    m_CaretPos = 0;
+    m_InsertMode = true;
     SetMargins(1, 1);
     SetInputBufferSize(32);
 }
 
-CInputBox::CInputBox(const CInputBox& Other)
-    : m_Caret(Other.m_Caret)
+CInputBox::CInputBox(const CInputBox& other)
+    : m_Caret(other.m_Caret)
 {
-    m_rcBounding = Other.m_rcBounding;
-    m_nCaretPosX = Other.m_nCaretPosX;
-    m_nCaretPosY = Other.m_nCaretPosY;
-    memcpy(m_Title, Other.m_Title, sizeof(m_Title));
-    m_dwMarginX = Other.m_dwMarginX;
-    m_dwMarginY = Other.m_dwMarginY;
-    m_bHasFocus = Other.m_bHasFocus;
-    m_dwBufferSize = Other.m_dwBufferSize;
-    m_pBuffer = Other.m_pBuffer;
-    m_dwCaretPos = Other.m_dwCaretPos;
-    m_bInsertMode = Other.m_bInsertMode;
+    m_RcBounding = other.m_RcBounding;
+    m_NCaretPosX = other.m_NCaretPosX;
+    m_NCaretPosY = other.m_NCaretPosY;
+    memcpy(m_Title, other.m_Title, sizeof(m_Title));
+    m_MarginX = other.m_MarginX;
+    m_MarginY = other.m_MarginY;
+    m_HasFocus = other.m_HasFocus;
+    m_BufferSize = other.m_BufferSize;
+    m_Buffer = other.m_Buffer;
+    m_CaretPos = other.m_CaretPos;
+    m_InsertMode = other.m_InsertMode;
 }
 
 CInputBox::~CInputBox()
 {
-    delete[] m_pBuffer;
+    delete[] m_Buffer;
 }
 
-CInputBox& CInputBox::operator=(const CInputBox& Other)
+CInputBox& CInputBox::operator=(const CInputBox& other)
 {
-    m_Caret = Other.m_Caret;
-    m_rcBounding = Other.m_rcBounding;
-    m_nCaretPosX = Other.m_nCaretPosX;
-    m_nCaretPosY = Other.m_nCaretPosY;
-    for (unsigned Index = 0; Index < 32; ++Index) m_Title[Index] = Other.m_Title[Index];
-    m_dwMarginX = Other.m_dwMarginX;
-    m_dwMarginY = Other.m_dwMarginY;
-    m_bHasFocus = Other.m_bHasFocus;
-    m_dwBufferSize = Other.m_dwBufferSize;
-    m_pBuffer = Other.m_pBuffer;
-    m_dwCaretPos = Other.m_dwCaretPos;
-    m_bInsertMode = Other.m_bInsertMode;
+    m_Caret = other.m_Caret;
+    m_RcBounding = other.m_RcBounding;
+    m_NCaretPosX = other.m_NCaretPosX;
+    m_NCaretPosY = other.m_NCaretPosY;
+    for (unsigned index = 0; index < 32; ++index) m_Title[index] = other.m_Title[index];
+    m_MarginX = other.m_MarginX;
+    m_MarginY = other.m_MarginY;
+    m_HasFocus = other.m_HasFocus;
+    m_BufferSize = other.m_BufferSize;
+    m_Buffer = other.m_Buffer;
+    m_CaretPos = other.m_CaretPos;
+    m_InsertMode = other.m_InsertMode;
     return *this;
 }
 
 void CInputBox::OnSetFocus()
 {
-    m_bHasFocus = true;
+    m_HasFocus = true;
     ResetCaret();
     m_Caret.Show(true);
 }
 
 void CInputBox::OnKillFocus()
 {
-    m_bHasFocus = false;
+    m_HasFocus = false;
     m_Caret.Show(false);
 }
 
-void CInputBox::Resize(const RECT* Rect)
+void CInputBox::Resize(const RECT* rect)
 {
-    m_rcBounding = *Rect;
+    m_RcBounding = *rect;
     RecalcCaretPos();
 }
 
-bool CInputBox::HandleKey(UINT Key)
+bool CInputBox::HandleKey(UINT key)
 {
-    switch (Key)
+    switch (key)
     {
     case VK_BACK: return MoveCaret(false, false) ? DeleteChar() : false;
     case VK_DELETE: return DeleteChar();
@@ -102,71 +102,71 @@ bool CInputBox::HandleKey(UINT Key)
     }
 }
 
-bool CInputBox::CharFilter(unsigned short Character) const
+bool CInputBox::CharFilter(unsigned short character) const
 {
-    WORD CharacterType = 0;
-    GetStringTypeExW(LOCALE_USER_DEFAULT, CT_CTYPE1, reinterpret_cast<const wchar_t*>(&Character), 1, &CharacterType);
-    return (CharacterType & C1_CNTRL) == 0;
+    WORD characterType = 0;
+    GetStringTypeExW(LOCALE_USER_DEFAULT, CT_CTYPE1, reinterpret_cast<const wchar_t*>(&character), 1, &characterType);
+    return (characterType & C1_CNTRL) == 0;
 }
 
-void CInputBox::UpdatedText(const unsigned short* pText)
+void CInputBox::UpdatedText(const unsigned short* text)
 {
     // Empty in retail (FUN_06711110, folded with ImeShowToolbar).
 }
 
 void CInputBox::ToggleInsertMode()
 {
-    m_bInsertMode = !m_bInsertMode;
+    m_InsertMode = !m_InsertMode;
 }
 
-bool CInputBox::MoveCaret(bool bRight, bool bHeadTail)
+bool CInputBox::MoveCaret(bool right, bool headTail)
 {
-    DWORD Previous = m_dwCaretPos;
-    if (bRight)
+    DWORD previous = m_CaretPos;
+    if (right)
     {
-        if (bHeadTail) m_dwCaretPos = (DWORD)wcslen(reinterpret_cast<wchar_t*>(m_pBuffer));
-        else if (m_dwCaretPos < m_dwBufferSize && m_pBuffer[m_dwCaretPos] != 0) ++m_dwCaretPos;
+        if (headTail) m_CaretPos = (DWORD)wcslen(reinterpret_cast<wchar_t*>(m_Buffer));
+        else if (m_CaretPos < m_BufferSize && m_Buffer[m_CaretPos] != 0) ++m_CaretPos;
     }
-    else if (bHeadTail) m_dwCaretPos = 0;
+    else if (headTail) m_CaretPos = 0;
     else
     {
-        --m_dwCaretPos;
-        if ((int)m_dwCaretPos < 0) m_dwCaretPos = 0;
+        --m_CaretPos;
+        if ((int)m_CaretPos < 0) m_CaretPos = 0;
     }
-    bool bChanged = m_dwCaretPos != Previous;
-    if (bChanged) RecalcCaretPos();
-    return bChanged;
+    bool changed = m_CaretPos != previous;
+    if (changed) RecalcCaretPos();
+    return changed;
 }
 
 void CInputBox::RecalcCaretPos()
 {
-    POINT Position;
-    if (CalcCaretPos(&Position)) m_nCaretPosX = Position.x;
-    if (m_bHasFocus)
+    POINT position;
+    if (CalcCaretPos(&position)) m_NCaretPosX = position.x;
+    if (m_HasFocus)
     {
-        m_Caret.SetPos(m_rcBounding.left + m_nCaretPosX + m_dwMarginX,
-                      m_rcBounding.top + m_nCaretPosY + m_dwMarginY);
+        m_Caret.SetPos(m_RcBounding.left + m_NCaretPosX + m_MarginX,
+                      m_RcBounding.top + m_NCaretPosY + m_MarginY);
     }
 }
 
-CCaret* CInputBox::GetCaret()
+Caret* CInputBox::GetCaret()
 {
     return &m_Caret;
 }
 
 const RECT* CInputBox::GetRect()
 {
-    return &m_rcBounding;
+    return &m_RcBounding;
 }
 
 DWORD CInputBox::GetMarginX() const
 {
-    return m_dwMarginX;
+    return m_MarginX;
 }
 
 DWORD CInputBox::GetMarginY() const
 {
-    return m_dwMarginY;
+    return m_MarginY;
 }
 
 unsigned short* CInputBox::GetTitle()
@@ -174,97 +174,97 @@ unsigned short* CInputBox::GetTitle()
     return m_Title;
 }
 
-void CInputBox::SetTitle(unsigned short* Title)
+void CInputBox::SetTitle(unsigned short* title)
 {
     // Retail passes 0x3f to lstrcpynW despite a 32-WCHAR inline title.
-    lstrcpynW(reinterpret_cast<wchar_t*>(m_Title), reinterpret_cast<wchar_t*>(Title), 0x3f);
+    lstrcpynW(reinterpret_cast<wchar_t*>(m_Title), reinterpret_cast<wchar_t*>(title), 0x3f);
 }
 
-void CInputBox::SetMargins(DWORD MarginX, DWORD MarginY)
+void CInputBox::SetMargins(DWORD marginX, DWORD marginY)
 {
-    m_dwMarginX = MarginX;
-    m_dwMarginY = MarginY;
+    m_MarginX = marginX;
+    m_MarginY = marginY;
 }
 
-void CInputBox::SetInputBufferSize(DWORD Size)
+void CInputBox::SetInputBufferSize(DWORD size)
 {
-    if (Size == m_dwBufferSize) return;
-    unsigned short* NewBuffer = new unsigned short[Size + 1];
-    memset(NewBuffer, 0, (Size + 1) * sizeof(unsigned short));
-    DWORD Count = Size < m_dwBufferSize ? Size : m_dwBufferSize;
-    if (Count != 0)
+    if (size == m_BufferSize) return;
+    unsigned short* newBuffer = new unsigned short[size + 1];
+    memset(newBuffer, 0, (size + 1) * sizeof(unsigned short));
+    DWORD count = size < m_BufferSize ? size : m_BufferSize;
+    if (count != 0)
     {
-        wcsncpy(reinterpret_cast<wchar_t*>(NewBuffer), reinterpret_cast<wchar_t*>(m_pBuffer), Count);
-        NewBuffer[Count] = 0;
+        wcsncpy(reinterpret_cast<wchar_t*>(newBuffer), reinterpret_cast<wchar_t*>(m_Buffer), count);
+        newBuffer[count] = 0;
     }
-    if (m_dwCaretPos > m_dwBufferSize) m_dwCaretPos = m_dwBufferSize;
-    delete[] m_pBuffer;
-    m_pBuffer = NewBuffer;
-    m_dwBufferSize = Size;
+    if (m_CaretPos > m_BufferSize) m_CaretPos = m_BufferSize;
+    delete[] m_Buffer;
+    m_Buffer = newBuffer;
+    m_BufferSize = size;
 }
 
-bool CInputBox::HandleWideChar(unsigned short Character)
+bool CInputBox::HandleWideChar(unsigned short character)
 {
-    bool bAccepted = CharFilter(Character);
-    if (bAccepted) AddChar(Character);
-    return bAccepted;
+    bool accepted = CharFilter(character);
+    if (accepted) AddChar(character);
+    return accepted;
 }
 
-bool CInputBox::HandleMultiByteChar(char Character)
+bool CInputBox::HandleMultiByteChar(char character)
 {
-    wchar_t WideCharacter;
-    if (GDBCSLeadByte != 0)
+    wchar_t wideCharacter;
+    if (g_DBCSLeadByte != 0)
     {
-        char Bytes[2] = { GDBCSLeadByte, Character };
-        GDBCSLeadByte = 0;
-        MultiByteToWideChar(CP_ACP, 0, Bytes, 2, &WideCharacter, 1);
-        wchar_t* ErrorText;
-        FormatMessageW(0x1300, NULL, GetLastError(), 0x400, reinterpret_cast<wchar_t*>(&ErrorText), 0, NULL);
+        char bytes[2] = { g_DBCSLeadByte, character };
+        g_DBCSLeadByte = 0;
+        MultiByteToWideChar(CP_ACP, 0, bytes, 2, &wideCharacter, 1);
+        wchar_t* errorText;
+        FormatMessageW(0x1300, NULL, GetLastError(), 0x400, reinterpret_cast<wchar_t*>(&errorText), 0, NULL);
     }
     else
     {
-        if (IsDBCSLeadByte(Character))
+        if (IsDBCSLeadByte(character))
         {
-            GDBCSLeadByte = Character;
+            g_DBCSLeadByte = character;
             return false;
         }
-        MultiByteToWideChar(CP_ACP, 0, &Character, 1, &WideCharacter, 1);
+        MultiByteToWideChar(CP_ACP, 0, &character, 1, &wideCharacter, 1);
     }
-    return HandleWideChar((unsigned short)WideCharacter);
+    return HandleWideChar((unsigned short)wideCharacter);
 }
 
-void CInputBox::AddChar(unsigned short Character)
+void CInputBox::AddChar(unsigned short character)
 {
-    if (!m_bInsertMode) DeleteChar();
+    if (!m_InsertMode) DeleteChar();
     if (GetFreeInputBufferSize() == 0)
     {
         DeleteChar();
         if (GetFreeInputBufferSize() == 0)
         {
-            ImeUi_FinalizeString(false);
+            IMEUI_FinalizeString(false);
             return;
         }
     }
-    unsigned short* Tail = m_pBuffer + m_dwCaretPos;
-    size_t Length = wcslen(reinterpret_cast<wchar_t*>(Tail));
-    if (Length != 0) memmove(Tail + 1, Tail, Length * sizeof(unsigned short));
-    *Tail = Character;
-    ++m_dwCaretPos;
+    unsigned short* tail = m_Buffer + m_CaretPos;
+    size_t length = wcslen(reinterpret_cast<wchar_t*>(tail));
+    if (length != 0) memmove(tail + 1, tail, length * sizeof(unsigned short));
+    *tail = character;
+    ++m_CaretPos;
     RecalcCaretPos();
-    UpdatedText(m_pBuffer);
+    UpdatedText(m_Buffer);
 }
 
 bool CInputBox::DeleteChar()
 {
-    if ((int)m_dwCaretPos < 0)
+    if ((int)m_CaretPos < 0)
     {
-        m_dwCaretPos = 0;
+        m_CaretPos = 0;
         return false;
     }
-    if (m_dwCaretPos >= m_dwBufferSize) m_dwCaretPos = m_dwBufferSize - 1;
-    m_pBuffer[m_dwCaretPos] = 0;
+    if (m_CaretPos >= m_BufferSize) m_CaretPos = m_BufferSize - 1;
+    m_Buffer[m_CaretPos] = 0;
     RecalcCaretPos();
-    UpdatedText(m_pBuffer);
+    UpdatedText(m_Buffer);
     return true;
 }
 
@@ -273,14 +273,14 @@ void CInputBox::ResetCaret()
     RecalcCaretPos();
 }
 
-bool CInputBox::MoveCaretLeft(bool bHeadTail)
+bool CInputBox::MoveCaretLeft(bool headTail)
 {
-    return MoveCaret(false, bHeadTail);
+    return MoveCaret(false, headTail);
 }
 
-bool CInputBox::MoveCaretRight(bool bHeadTail)
+bool CInputBox::MoveCaretRight(bool headTail)
 {
-    return MoveCaret(true, bHeadTail);
+    return MoveCaret(true, headTail);
 }
 
 bool CInputBox::MoveCaretHead()
@@ -295,5 +295,5 @@ bool CInputBox::MoveCaretTail()
 
 int CInputBox::GetFreeInputBufferSize() const
 {
-    return (int)(m_dwBufferSize - m_dwCaretPos);
+    return (int)(m_BufferSize - m_CaretPos);
 }

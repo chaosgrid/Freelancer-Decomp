@@ -12,45 +12,45 @@
 // ============================================================================
 
 DamageEntry::DamageEntry()
-    : SubObjId(0)
-    , HitPts(-1.0f)
-    , Fate(SubObjFate::None)
+    : m_SubObjID(0)
+    , m_HitPts(-1.0f)
+    , m_Fate(SubObjFate::NONE)
 {
     // FUN_06280f00
 }
 
-bool DamageEntry::operator==(DamageEntry const& Other) const
+bool DamageEntry::operator==(DamageEntry const& other) const
 {
     // FUN_062bbb20
-    return SubObjId == Other.SubObjId
-        && HitPts == Other.HitPts
-        && Fate == Other.Fate;
+    return m_SubObjID == other.m_SubObjID
+        && m_HitPts == other.m_HitPts
+        && m_Fate == other.m_Fate;
 }
 
-bool DamageEntry::operator!=(DamageEntry const& Other) const
+bool DamageEntry::operator!=(DamageEntry const& other) const
 {
     // FUN_062bbb50
-    return !(*this == Other);
+    return !(*this == other);
 }
 
-bool DamageEntry::operator<(DamageEntry const& Other) const
+bool DamageEntry::operator<(DamageEntry const& other) const
 {
     // FUN_062bbb90. Retail quirk kept: operator< and operator> are swapped (this one is
     // "greater than").
-    return Other.SubObjId < SubObjId;
+    return other.m_SubObjID < m_SubObjID;
 }
 
-bool DamageEntry::operator>(DamageEntry const& Other) const
+bool DamageEntry::operator>(DamageEntry const& other) const
 {
     // FUN_062bbbb0. Swapped with operator<, see above.
-    return SubObjId < Other.SubObjId;
+    return m_SubObjID < other.m_SubObjID;
 }
 
-char const* DamageEntry::FateToString(SubObjFate Fate)
+char const* DamageEntry::FateToString(SubObjFate fate)
 {
     // FUN_062bbce0, ICF-folded with DamageList::DmgCauseToString: returns .rdata:0639ed24 "???"
     // for every value.
-    (void)Fate;
+    (void)fate;
     return "???";
 }
 
@@ -59,38 +59,38 @@ char const* DamageEntry::FateToString(SubObjFate Fate)
 // ============================================================================
 
 DamageList::DamageList()
-    : Count(0)
-    , bDestroyed(false)
-    , Cause(DamageCause::Unknown)
-    , InflictorId(0)
-    , InflictorOwner(0)
+    : m_Count(0)
+    , m_Destroyed(false)
+    , m_Cause(DamageCause::UNKNOWN)
+    , m_InflictorID(0)
+    , m_InflictorOwner(0)
 {
-    // FUN_06280f70. Retail allocates the VC6 std::list sentinel node here. Count/bDestroyed/
-    // Cause/InflictorId/InflictorOwner are +0x08/+0x0c/+0x10/+0x14/+0x18.
+    // FUN_06280f70. Retail allocates the VC6 std::list sentinel node here. Count/m_Destroyed/
+    // Cause/InflictorId/m_InflictorOwner are +0x08/+0x0c/+0x10/+0x14/+0x18.
 }
 
-DamageList::DamageList(DamageList const& Other)
-    : Entries(Other.Entries)
-    , Count(Other.Count)
-    , bDestroyed(Other.bDestroyed)
-    , Cause(Other.Cause)
-    , InflictorId(Other.InflictorId)
-    , InflictorOwner(Other.InflictorOwner)
+DamageList::DamageList(DamageList const& other)
+    : m_Entries(other.m_Entries)
+    , m_Count(other.m_Count)
+    , m_Destroyed(other.m_Destroyed)
+    , m_Cause(other.m_Cause)
+    , m_InflictorID(other.m_InflictorID)
+    , m_InflictorOwner(other.m_InflictorOwner)
 {
     // FUN_06280fc0
 }
 
-DamageList& DamageList::operator=(DamageList const& Other)
+DamageList& DamageList::operator=(DamageList const& other)
 {
     // FUN_06281070
-    if (this != &Other)
+    if (this != &other)
     {
-        Entries = Other.Entries;
-        Count = Other.Count;
-        bDestroyed = Other.bDestroyed;
-        Cause = Other.Cause;
-        InflictorId = Other.InflictorId;
-        InflictorOwner = Other.InflictorOwner;
+        m_Entries = other.m_Entries;
+        m_Count = other.m_Count;
+        m_Destroyed = other.m_Destroyed;
+        m_Cause = other.m_Cause;
+        m_InflictorID = other.m_InflictorID;
+        m_InflictorOwner = other.m_InflictorOwner;
     }
     return *this;
 }
@@ -100,106 +100,106 @@ DamageList::~DamageList()
     // Retail frees the list nodes; std::list's own destructor does that here.
 }
 
-void DamageList::add_damage_entry(unsigned short SubObjId, float HitPts, DamageEntry::SubObjFate Fate)
+void DamageList::AddDamageEntry(unsigned short subObjID, float hitPts, DamageEntry::SubObjFate fate)
 {
     // FUN_062bbc00. One entry per SubObjId, unbounded list. An existing entry keeps
     // min(HitPts) and the more severe (higher) Fate.
-    bool Found = false;
-    for (DamageEntry& Entry : Entries)
+    bool found = false;
+    for (DamageEntry& entry : m_Entries)
     {
-        if (Entry.SubObjId != SubObjId)
+        if (entry.m_SubObjID != subObjID)
             continue;
 
         // The old value is kept only when strictly less; equal or unordered stores the new.
-        Entry.HitPts = (Entry.HitPts < HitPts) ? Entry.HitPts : HitPts;
-        if ((int)Fate > (int)Entry.Fate)
-            Entry.Fate = Fate;
-        Found = true;
+        entry.m_HitPts = (entry.m_HitPts < hitPts) ? entry.m_HitPts : hitPts;
+        if ((int)fate > (int)entry.m_Fate)
+            entry.m_Fate = fate;
+        found = true;
         break;
     }
-    if (!Found)
+    if (!found)
     {
-        DamageEntry NewEntry;
-        NewEntry.SubObjId = SubObjId;
-        NewEntry.HitPts = HitPts;
-        NewEntry.Fate = Fate;
-        Entries.push_back(NewEntry);
-        ++Count;
+        DamageEntry newEntry;
+        newEntry.m_SubObjID = subObjID;
+        newEntry.m_HitPts = hitPts;
+        newEntry.m_Fate = fate;
+        m_Entries.push_back(newEntry);
+        ++m_Count;
     }
 
     // SubObjId 1 is the root/hull: hull at or below zero marks the object destroyed.
-    if (SubObjId == 1 && HitPts <= 0.0f)
-        bDestroyed = true;
+    if (subObjID == 1 && hitPts <= 0.0f)
+        m_Destroyed = true;
 }
 
-float DamageList::get_hit_pts_left(unsigned short SubObjId) const
+float DamageList::GetHitPtsLeft(unsigned short subObjID) const
 {
     // FUN_062bbbd0. -1.0f (DamageEntry's default) when there is no entry.
-    for (DamageEntry const& Entry : Entries)
+    for (DamageEntry const& entry : m_Entries)
     {
-        if (Entry.SubObjId == SubObjId)
-            return Entry.HitPts;
+        if (entry.m_SubObjID == subObjID)
+            return entry.m_HitPts;
     }
     return -1.0f;
 }
 
-DamageCause DamageList::get_cause() const
+DamageCause DamageList::GetCause() const
 {
     // FUN_06263a70 (ICF-folded)
-    return Cause;
+    return m_Cause;
 }
 
-void DamageList::set_cause(DamageCause NewCause)
+void DamageList::SetCause(DamageCause newCause)
 {
     // FUN_06332f50 (ICF-folded with TRANode::set_default_mask,
     // StateMachineMessage::set_delivery_state, EquipDesc::set_status)
-    Cause = NewCause;
+    m_Cause = newCause;
 }
 
-unsigned int DamageList::get_inflictor_id() const
+unsigned int DamageList::GetInflictorID() const
 {
-    return InflictorId;
+    return m_InflictorID;
 }
 
-void DamageList::set_inflictor_id(unsigned int Id)
+void DamageList::SetInflictorID(unsigned int id)
 {
     // FUN_0633bad0
-    InflictorId = Id;
+    m_InflictorID = id;
 }
 
-unsigned int DamageList::get_inflictor_owner_player() const
+unsigned int DamageList::GetInflictorOwnerPlayer() const
 {
-    return InflictorOwner;
+    return m_InflictorOwner;
 }
 
-void DamageList::set_inflictor_owner_player(unsigned int Player)
+void DamageList::SetInflictorOwnerPlayer(unsigned int player)
 {
     // FUN_0629afd0
-    InflictorOwner = Player;
+    m_InflictorOwner = player;
 }
 
-bool DamageList::is_destroyed() const
+bool DamageList::IsDestroyed() const
 {
-    return bDestroyed;
+    return m_Destroyed;
 }
 
-void DamageList::set_destroyed(bool Destroyed)
+void DamageList::SetDestroyed(bool destroyed)
 {
     // FUN_06309b50
-    bDestroyed = Destroyed;
+    m_Destroyed = destroyed;
 }
 
-bool DamageList::is_inflictor_a_player() const
+bool DamageList::IsInflictorAPlayer() const
 {
     // FUN_06280fb0
-    return InflictorOwner != 0;
+    return m_InflictorOwner != 0;
 }
 
-char const* DamageList::DmgCauseToString(DamageCause Cause)
+char const* DamageList::DmgCauseToString(DamageCause cause)
 {
     // FUN_062bbce0, ICF-folded with DamageEntry::FateToString: returns .rdata:0639ed24 "???"
     // for every value; Common.dll has no per-value strings.
-    (void)Cause;
+    (void)cause;
     return "???";
 }
 

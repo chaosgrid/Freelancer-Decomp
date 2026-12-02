@@ -27,484 +27,484 @@ static void ReleaseRenderCaches();
 namespace
 {
 
-    void LogDeformError(int Line, const char* Message)
+    void LogDeformError(int line, const char* message)
     {
-        if (FDUMP != nullptr)
+        if (g_Fdump != nullptr)
         {
             // .data:06602070: the __FILE__ of the three Initialize sites (lines 0xB5, 0xCC, 0xF4).
-            FDUMP(kFdumpError, "%s(%d) : ERROR:General:%s",
+            g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s",
                   "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Deformable2\\Deformable.cpp",
-                  Line, Message);
+                  line, message);
         }
     }
 
-    void ReleaseInterface(IDAComponent*& Pointer)
+    void ReleaseInterface(IDAComponent*& pointer)
     {
-        if (Pointer == nullptr)
+        if (pointer == nullptr)
             return;
-        Pointer->Release();
-        Pointer = nullptr;
+        pointer->Release();
+        pointer = nullptr;
     }
 
     template <typename T>
-    void ReleaseInterface(T*& Pointer)
+    void ReleaseInterface(T*& pointer)
     {
-        IDAComponent* Component = Pointer;
-        ReleaseInterface(Component);
-        Pointer = nullptr;
+        IDAComponent* component = pointer;
+        ReleaseInterface(component);
+        pointer = nullptr;
     }
 
 }
 
 // FUN_065f1030 (thiscall: InverseRoot).
-void FBoneRuntime::ComposeWorldMatrix(const Transform* InverseRoot)
+void CBoneRuntime::ComposeWorldMatrix(const Transform* inverseRoot)
 {
-    Transform Local;
+    Transform local;
     AcquireMathEngine()->MulTransform(
-        Local,
-        LocalTransform,
-        Source->BoneToRoot); // +0x1C
-    Transform LocalCopy = Local;
-    Transform World;
-    AcquireMathEngine()->MulTransform(World,
-                                      *InverseRoot,
-                                      LocalCopy); // +0x1C
-    WorldMatrix = World;
+        local,
+        m_LocalTransform,
+        m_Source->boneToRoot); // +0x1C
+    Transform localCopy = local;
+    Transform world;
+    AcquireMathEngine()->MulTransform(world,
+                                      *inverseRoot,
+                                      localCopy); // +0x1C
+    m_WorldMatrix = world;
 }
 
 // EngBase's IEngine, acquired by QI. Every slot this module calls (+0x20, +0x24,
 // +0x30, +0x3C, +0x48, +0x60) is IEngine's.
-IEngine* G_Engine = nullptr;
+IEngine* g_Engine = nullptr;
 
 // FUN_065f10c0: IEngine +0x3C on each loaded bone's +0 handle, then on +0x1e80 --
 // unconditionally, -1 included (a skeleton whose FUN_065f1100 failed still passes its -1 here).
-void FSkeleton::DestroyHandles()
+void Skeleton::DestroyHandles()
 {
-    int Index = 0;
-    while (Index < BoneCount)
+    int index = 0;
+    while (index < m_BoneCount)
     {
-        G_Engine->ReleaseHandle(
-            Bones[Index].Parent);
-        Index += 1;
+        g_Engine->ReleaseHandle(
+            m_Bones[index].parent);
+        index += 1;
     }
-    G_Engine->ReleaseHandle(EngineHandle);
+    g_Engine->ReleaseHandle(m_EngineHandle);
 }
 
 // DAT_06603150 / DAT_06603154, set by FUN_065f1d90.
-static bool (__cdecl* G_BoneLinkFn)(InstanceIndex, int, FLodHolder*) = nullptr;
+static bool (__cdecl* g_BoneLinkFn)(InstanceIndex, int, FLODHolder*) = nullptr;
 
 // FUN_065f1100 (thiscall on the skeleton: Name, Fs).
-bool FSkeleton::Load(const char* Name, IFileSystem* Fs)
+bool Skeleton::Load(const char* name, IFileSystem* fs)
 {
-    WIN32_FIND_DATAA FindData;
-    const int Finder = FsFindFirst(Fs, "*.3db", &FindData);
-    if (Finder != -1)
+    WIN32_FIND_DATAA findData;
+    const int finder = FsFindFirst(fs, "*.3db", &findData);
+    if (finder != -1)
     {
         do
         {
-            FFileSystemDesc ChildDesc;
-            FillFileDesc(&ChildDesc, FindData.cFileName);
-            ChildDesc.FindHandle = (unsigned long)Finder;
-            IFileSystem* Child = nullptr;
-            if (Fs->CreateInstance(reinterpret_cast<AGGDESC*>(&ChildDesc),
-                                   (void**)(&Child)) >= 0)
+            FileSystemDesc childDesc;
+            FillFileDesc(&childDesc, findData.cFileName);
+            childDesc.m_FindHandle = (unsigned long)finder;
+            IFileSystem* child = nullptr;
+            if (fs->CreateInstance(reinterpret_cast<Aggdesc*>(&childDesc),
+                                   (void**)(&child)) >= 0)
             {
-                const int bSkeletonNode = Child->OpenNode("DFMSkeleton");
-                FBoneSlot* Bone = &Bones[BoneCount];
+                const int skeletonNode = child->OpenNode("DFMSkeleton");
+                BoneSlot* bone = &m_Bones[m_BoneCount];
                 // FUN_065f13e0 (an identity 3x4) on the buffer before the read.
-                Transform Buffer;
-                TransformSetIdentity(Buffer);
-                FFileSystemDesc BoneDesc;
-                FillFileDesc(&BoneDesc, "Bone to root");
-                bool bRead = false;
-                const int Handle = Child->OpenByDesc(&BoneDesc);
-                if (Handle != -1)
+                Transform buffer;
+                TransformSetIdentity(buffer);
+                FileSystemDesc boneDesc;
+                FillFileDesc(&boneDesc, "Bone to root");
+                bool read = false;
+                const int handle = child->OpenByDesc(&boneDesc);
+                if (handle != -1)
                 {
-                    unsigned long Got = 0;
-                    if (Child->Read((unsigned long)Handle, &Buffer, sizeof(Buffer), &Got, 0) != 0 &&
-                        Got == sizeof(Buffer))
+                    unsigned long got = 0;
+                    if (child->Read((unsigned long)handle, &buffer, sizeof(buffer), &got, 0) != 0 &&
+                        got == sizeof(buffer))
                     {
-                        BitCopy(Bone->BoneToRoot, Buffer);   // file data, copied bit for bit
-                        bRead = true;
+                        BitCopy(bone->boneToRoot, buffer);   // file data, copied bit for bit
+                        read = true;
                     }
-                    Child->CloseFile((unsigned long)Handle);
+                    child->CloseFile((unsigned long)handle);
                 }
-                const GENRESULT Result = bRead ? 0 : (GENRESULT)0x80004005;
+                const Genresult result = read ? 0 : (Genresult)0x80004005;
                 // Retail: the ".." goes to the parent Fs, not to Child (065F12BB, [esp+214h]).
-                if (bSkeletonNode != 0)
-                    Fs->OpenNode(G_ParentNode);
-                if (Result >= 0)
+                if (skeletonNode != 0)
+                    fs->OpenNode(g_ParentNode);
+                if (result >= 0)
                 {
-                    FEngineName BoneName;
-                    BoneName.Text = FindData.cFileName;
-                    BoneName.Crc = DACOM_CRC::GetCRC32(FindData.cFileName);
-                    Bone->Parent = (int)((ptrdiff_t)(
-                        G_Engine->CreateArchetypeHandle(&BoneName, Child)));
-                    BoneCount += 1;
+                    EngineName boneName;
+                    boneName.text = findData.cFileName;
+                    boneName.crc = DACOM_CRC::GetCRC32(findData.cFileName);
+                    bone->parent = (int)((ptrdiff_t)(
+                        g_Engine->CreateArchetypeHandle(&boneName, child)));
+                    m_BoneCount += 1;
                 }
             }
-            if (Child != nullptr)
-                Child->Release();
-        } while (FsFindNext(Fs, Finder, &FindData) != 0);
-        FsFindClose(Fs, Finder);
+            if (child != nullptr)
+                child->Release();
+        } while (FsFindNext(fs, finder, &findData) != 0);
+        FsFindClose(fs, finder);
     }
 
-    IDAComponent* Saved = nullptr;
-    G_Engine->GetSearchPath(&Saved);
-    G_Engine->SetFilesystem(Fs);
-    FEngineName SkelName;
-    SkelName.Text = Name;
-    SkelName.Crc = DACOM_CRC::GetCRC32(Name);
-    EngineHandle = G_Engine->CreateArchetypeHandle(&SkelName, Fs);
-    G_Engine->SetFilesystem(Saved);
-    Saved->Release();
-    return EngineHandle != InvalidArchetypeIndex;
+    IDAComponent* saved = nullptr;
+    g_Engine->GetSearchPath(&saved);
+    g_Engine->SetFilesystem(fs);
+    EngineName skelName;
+    skelName.text = name;
+    skelName.crc = DACOM_CRC::GetCRC32(name);
+    m_EngineHandle = g_Engine->CreateArchetypeHandle(&skelName, fs);
+    g_Engine->SetFilesystem(saved);
+    saved->Release();
+    return m_EngineHandle != INVALID_ARCHETYPE_INDEX;
 }
 
 // FUN_065f1410 (thiscall).
-void FSkeleton::AddRef()
+void Skeleton::AddRef()
 {
-    RefCount += 1;
+    m_RefCount += 1;
 }
 
 // FUN_065f1420 (thiscall).
-int FSkeleton::Release()
+int Skeleton::Release()
 {
-    RefCount -= 1;
-    const int Remaining = RefCount;
-    if (Remaining <= 0)
+    m_RefCount -= 1;
+    const int remaining = m_RefCount;
+    if (remaining <= 0)
     {
         DestroyHandles();
         delete this;
     }
-    return Remaining;
+    return remaining;
 }
 
 // LAB_065f1450 (cdecl): forwards to the thiscall FUN_065f14f0 with the holder as this.
-static bool __cdecl BoneLinkCallbackThunk(InstanceIndex BoneInst, int Parent, FLodHolder* Holder)
+static bool __cdecl BoneLinkCallbackThunk(InstanceIndex boneInst, int parent, FLODHolder* holder)
 {
-    return Holder->LinkBoneByParent(BoneInst, Parent);
+    return holder->LinkBoneByParent(boneInst, parent);
 }
 
 // FUN_065f1470 (thiscall).
-void FLodHolder::DestroyBody()
+void FLODHolder::DestroyBody()
 {
-    if (BoneSlots != nullptr)
+    if (m_BoneSlots != nullptr)
     {
-        delete[] (unsigned char*)BoneSlots;
-        BoneSlots = nullptr;
+        delete[] (unsigned char*)m_BoneSlots;
+        m_BoneSlots = nullptr;
     }
-    if (Skeleton != nullptr)
+    if (m_Skeleton != nullptr)
     {
-        Skeleton->Release();
-        Skeleton = nullptr;
+        m_Skeleton->Release();
+        m_Skeleton = nullptr;
     }
 }
 
 // FUN_065f14a0 (thiscall on the holder: Index, BoneInst).
-FBoneRuntime* FLodHolder::BindOneBoneRuntime(int Index, InstanceIndex BoneInst)
+CBoneRuntime* FLODHolder::BindOneBoneRuntime(int index, InstanceIndex boneInst)
 {
-    FBoneRuntime* Slot = &BoneSlots[Index];
-    unsigned char Flags = Slot->Flags;
-    Flags = (unsigned char)(((Index == 0) ^ Flags) & 1 ^ Flags);
-    Slot->Flags = Flags;
-    Slot->Source = &Skeleton->Bones[Index];
-    G_Engine->SetInstanceTransform(BoneInst, Slot);
-    return Slot;
+    CBoneRuntime* slot = &m_BoneSlots[index];
+    unsigned char flags = slot->m_Flags;
+    flags = (unsigned char)(((index == 0) ^ flags) & 1 ^ flags);
+    slot->m_Flags = flags;
+    slot->m_Source = &m_Skeleton->m_Bones[index];
+    g_Engine->SetInstanceTransform(boneInst, slot);
+    return slot;
 }
 
-// FUN_065f14f0: parent-link walk from BindCursor.
-bool FLodHolder::LinkBoneByParent(InstanceIndex BoneInst, int Parent)
+// FUN_065f14f0: parent-link walk from m_BindCursor.
+bool FLODHolder::LinkBoneByParent(InstanceIndex boneInst, int parent)
 {
-    FSkeleton* Skel = Skeleton;
-    int Cursor = BindCursor;
-    if (Cursor >= Skel->BoneCount)
+    Skeleton* skel = m_Skeleton;
+    int cursor = m_BindCursor;
+    if (cursor >= skel->m_BoneCount)
         return false;
 
-    while (Skel->Bones[Cursor].Parent != Parent)
+    while (skel->m_Bones[cursor].parent != parent)
     {
-        Cursor += 1;
-        if (Cursor >= Skel->BoneCount)
+        cursor += 1;
+        if (cursor >= skel->m_BoneCount)
             return false;
     }
 
-    BindCursor = Cursor;
-    FBoneRuntime* Slot = BindOneBoneRuntime(Cursor, BoneInst);
-    BindCursor = BindCursor + 1;
-    return Slot != nullptr;
+    m_BindCursor = cursor;
+    CBoneRuntime* slot = BindOneBoneRuntime(cursor, boneInst);
+    m_BindCursor = m_BindCursor + 1;
+    return slot != nullptr;
 }
 
 // The per-slot body of the FUN_065f1550 construct loop.
-FBoneRuntime::FBoneRuntime()
+CBoneRuntime::CBoneRuntime()
 {
-    Instance = InvalidInstanceIndex;
-    Source = nullptr;
-    Flags = 0;
-    std::memset(FlagPadding, 0, sizeof(FlagPadding));
-    TransformSetIdentity(WorldMatrix); // the rotation through FUN_065f1660
+    m_Instance = INVALID_INSTANCE_INDEX;
+    m_Source = nullptr;
+    m_Flags = 0;
+    std::memset(m_FlagPadding, 0, sizeof(m_FlagPadding));
+    TransformSetIdentity(m_WorldMatrix); // the rotation through FUN_065f1660
 }
 
 // The FUN_065f1550 construct loop body for one slot. The memset stands in for the operator
 // new garbage in the fields retail leaves unwritten (+0x0C..+0x3B). No test of the slot.
-static void InitBoneRuntimeSlot(FBoneRuntime* Slot)
+static void InitBoneRuntimeSlot(CBoneRuntime* slot)
 {
-    std::memset((void*)Slot, 0, sizeof(FBoneRuntime));
-    new (Slot) FBoneRuntime();
+    std::memset((void*)slot, 0, sizeof(CBoneRuntime));
+    new (slot) CBoneRuntime();
 }
 
-static FLodHolder* G_BoneLinkHolder = nullptr;
+static FLODHolder* g_BoneLinkHolder = nullptr;
 
-static void RegisterBoneLinkCallback(bool (__cdecl* Fn)(InstanceIndex, int, FLodHolder*), FLodHolder* Holder)
+static void RegisterBoneLinkCallback(bool (__cdecl* fn)(InstanceIndex, int, FLODHolder*), FLODHolder* holder)
 {
-    G_BoneLinkFn = Fn;
-    G_BoneLinkHolder = Holder;
+    g_BoneLinkFn = fn;
+    g_BoneLinkHolder = holder;
 }
 
 // FUN_065f1550 (thiscall on the holder: Skel). Always returns 1.
-unsigned char FLodHolder::AttachSkeleton(FSkeleton* Skel)
+unsigned char FLODHolder::AttachSkeleton(Skeleton* skel)
 {
-    if (Skeleton != Skel)
+    if (m_Skeleton != skel)
     {
-        if (Skeleton != nullptr)
+        if (m_Skeleton != nullptr)
         {
-            Skeleton->Release();
-            Skeleton = nullptr;
+            m_Skeleton->Release();
+            m_Skeleton = nullptr;
         }
-        Skeleton = Skel;
-        if (Skel != nullptr)
-            Skel->AddRef();
+        m_Skeleton = skel;
+        if (skel != nullptr)
+            skel->AddRef();
     }
 
-    Skel = Skeleton;
-    const int Count = Skel->BoneCount;
-    FBoneRuntime* Slots =
-        reinterpret_cast<FBoneRuntime*>(new unsigned char[(size_t)Count * sizeof(FBoneRuntime)]);
-    int Index = 0;
-    while (Index < Count)
+    skel = m_Skeleton;
+    const int count = skel->m_BoneCount;
+    CBoneRuntime* slots =
+        reinterpret_cast<CBoneRuntime*>(new unsigned char[(size_t)count * sizeof(CBoneRuntime)]);
+    int index = 0;
+    while (index < count)
     {
-        InitBoneRuntimeSlot(&Slots[Index]);
-        Index += 1;
+        InitBoneRuntimeSlot(&slots[index]);
+        index += 1;
     }
-    BoneSlots = Slots;
+    m_BoneSlots = slots;
     RegisterBoneLinkCallback(&BoneLinkCallbackThunk, this);
-    InstanceIndex RootInst = G_Engine->CreateInstance(Skel->EngineHandle, nullptr);
+    InstanceIndex rootInst = g_Engine->CreateInstance(skel->m_EngineHandle, nullptr);
     RegisterBoneLinkCallback(nullptr, nullptr);
-    if (RootInst == InvalidInstanceIndex)
+    if (rootInst == INVALID_INSTANCE_INDEX)
         return 1;
 
-    int BoneIndex = 0;
-    while (BoneIndex < Skeleton->BoneCount)
+    int boneIndex = 0;
+    while (boneIndex < m_Skeleton->m_BoneCount)
     {
-        if (BoneSlots[BoneIndex].Instance == InvalidInstanceIndex)
+        if (m_BoneSlots[boneIndex].m_Instance == INVALID_INSTANCE_INDEX)
         {
-            ArchetypeIndex ArchHandle = Skeleton->Bones[BoneIndex].Parent;
-            InstanceIndex BoneInst = G_Engine->CreateInstance(ArchHandle, nullptr);
-            FBoneRuntime* Slot = BindOneBoneRuntime(BoneIndex, BoneInst);
-            Slot->Flags = (unsigned char)(Slot->Flags | 1u);
+            ArchetypeIndex archHandle = m_Skeleton->m_Bones[boneIndex].parent;
+            InstanceIndex boneInst = g_Engine->CreateInstance(archHandle, nullptr);
+            CBoneRuntime* slot = BindOneBoneRuntime(boneIndex, boneInst);
+            slot->m_Flags = (unsigned char)(slot->m_Flags | 1u);
         }
-        BoneIndex += 1;
+        boneIndex += 1;
     }
     return 1;
 }
 
 // LAB_065f1690 (RET 8), slot 0: [this+4] = the instance. Retail leaves `this` in EAX; the
 // slot returns nothing.
-void DACOM_API FBoneRuntime::initialize_instance(long Inst)
+void DACOM_API CBoneRuntime::InitializeInstance(long inst)
 {
-    Instance = Inst;
+    m_Instance = inst;
 }
 
-// --- FBoneRuntime : IEngineInstance, vtable PTR_LAB_066010a0 (14 slots) ---
+// --- CBoneRuntime : IEngineInstance, vtable PTR_LAB_066010a0 (14 slots) ---
 // Every slot is stdcall with the engine instance as its first argument (EngBase pushes it);
 // only slot 0 uses it. None of them tests `this` or a pointer argument.
 
 // FUN_065f16a0 (a bare RET 8), slot 1. The same empty body stands in slots 6, 9 and 12 of the
-// IEngineComponent table 066010dc (FDeformable::DestroyArchetype, DestroyInstance, Notify).
-void DACOM_API FBoneRuntime::create_instance(long /*Inst*/)
+// IEngineComponent table 066010dc (CDeformable::DestroyArchetype, DestroyInstance, Notify).
+void DACOM_API CBoneRuntime::CreateInstance(long /*Inst*/)
 {
 }
 
 // FUN_065f16a0, slot 2.
-void DACOM_API FBoneRuntime::destroy_instance(long /*Inst*/)
+void DACOM_API CBoneRuntime::DestroyInstance(long /*Inst*/)
 {
 }
 
 // LAB_065f16b0, slot 3. Retail leaves the flag byte in AL; the slot returns nothing.
-void DACOM_API FBoneRuntime::set_position(long /*Inst*/, Vector const& Pos)
+void DACOM_API CBoneRuntime::SetPosition(long /*Inst*/, Vector const& pos)
 {
-    Vector* const Dest = &LocalTransform.Translation;
-    *Dest = Pos;
-    if ((Flags & 1) != 0)
-        Flags = (unsigned char)(Flags | kBoneFlagPoseChanged);
+    Vector* const dest = &m_LocalTransform.translation;
+    *dest = pos;
+    if ((m_Flags & 1) != 0)
+        m_Flags = (unsigned char)(m_Flags | BONE_FLAG_POSE_CHANGED);
 }
 
 // LAB_065f16e0, slot 4.
-Vector const& DACOM_API FBoneRuntime::get_position(long /*Inst*/) const
+Vector const& DACOM_API CBoneRuntime::GetPosition(long /*Inst*/) const
 {
-    return LocalTransform.Translation;
+    return m_LocalTransform.translation;
 }
 
 // LAB_065f16f0, slot 5. The copy is unconditional; the bit 0 test made before it only decides
 // the |= 2 after it.
-void DACOM_API FBoneRuntime::set_orientation(long /*Inst*/, Matrix const& Orient)
+void DACOM_API CBoneRuntime::SetOrientation(long /*Inst*/, Matrix const& orient)
 {
-    const unsigned char Flags = this->Flags;
-    LocalTransform.Rotation = Orient;
-    if ((Flags & 1) != 0)
-        this->Flags = (unsigned char)(Flags | kBoneFlagPoseChanged);
+    const unsigned char flags = this->m_Flags;
+    m_LocalTransform.rotation = orient;
+    if ((flags & 1) != 0)
+        this->m_Flags = (unsigned char)(flags | BONE_FLAG_POSE_CHANGED);
 }
 
 // LAB_065f1720, slots 6 and 8.
-Matrix const& DACOM_API FBoneRuntime::get_orientation(long /*Inst*/) const
+Matrix const& DACOM_API CBoneRuntime::GetOrientation(long /*Inst*/) const
 {
-    return LocalTransform.Rotation;
+    return m_LocalTransform.rotation;
 }
 
 // LAB_065f1720, slot 8 (the same body as slot 6).
-Transform const& DACOM_API FBoneRuntime::get_transform(long /*Inst*/) const
+Transform const& DACOM_API CBoneRuntime::GetTransform(long /*Inst*/) const
 {
-    return LocalTransform;
+    return m_LocalTransform;
 }
 
 // LAB_065f1730, slot 7: as slot 5, with rotation + position.
-void DACOM_API FBoneRuntime::set_transform(long /*Inst*/, Transform const& Xform)
+void DACOM_API CBoneRuntime::SetTransform(long /*Inst*/, Transform const& xform)
 {
-    const unsigned char Flags = this->Flags;
-    LocalTransform = Xform;
-    if ((Flags & 1) != 0)
-        this->Flags = (unsigned char)(Flags | kBoneFlagPoseChanged);
+    const unsigned char flags = this->m_Flags;
+    m_LocalTransform = xform;
+    if ((flags & 1) != 0)
+        this->m_Flags = (unsigned char)(flags | BONE_FLAG_POSE_CHANGED);
 }
 
 // LAB_065f1760, slot 9. The instance is not read. Retail leaves OutCenter in EAX; the slot
 // returns nothing.
-void DACOM_API FBoneRuntime::get_centered_radius(long /*Inst*/, float* OutRadius,
-                                                 Vector* OutCenter) const
+void DACOM_API CBoneRuntime::GetCenteredRadius(long /*Inst*/, float* outRadius,
+                                                 Vector* outCenter) const
 {
-    *(unsigned long*)OutRadius = 0;
-    ((unsigned long*)OutCenter)[0] = 0;
-    ((unsigned long*)OutCenter)[1] = 0;
-    ((unsigned long*)OutCenter)[2] = 0;
+    *(unsigned long*)outRadius = 0;
+    ((unsigned long*)outCenter)[0] = 0;
+    ((unsigned long*)outCenter)[1] = 0;
+    ((unsigned long*)outCenter)[2] = 0;
 }
 
 // LAB_065f1780, slot 10.
-void DACOM_API FBoneRuntime::set_centered_radius(long /*Inst*/, float /*Radius*/,
+void DACOM_API CBoneRuntime::SetCenteredRadius(long /*Inst*/, float /*Radius*/,
                                                  Vector const& /*Center*/)
 {
 }
 
 // LAB_065f1790 (a bare RET 0Ch), slot 11. The same empty body stands in slots 5 and 10 of the
-// IEngineComponent table 066010dc (FDeformable::DuplicateArchetype, UpdateInstance).
-void DACOM_API FBoneRuntime::set_instance_flags(long /*Inst*/, unsigned long /*InstFlags*/)
+// IEngineComponent table 066010dc (CDeformable::DuplicateArchetype, UpdateInstance).
+void DACOM_API CBoneRuntime::SetInstanceFlags(long /*Inst*/, unsigned long /*InstFlags*/)
 {
 }
 
 // LAB_065f17a0, slot 12.
-unsigned long DACOM_API FBoneRuntime::get_instance_flags(long /*Inst*/) const
+unsigned long DACOM_API CBoneRuntime::GetInstanceFlags(long /*Inst*/) const
 {
     return 0;
 }
 
 // LAB_065f17b0, slot 13.
-bool DACOM_API FBoneRuntime::joint_changed(long /*Inst*/)
+bool DACOM_API CBoneRuntime::JointChanged(long /*Inst*/)
 {
-    unsigned char Flags = this->Flags;
-    if ((Flags & kBoneFlagPoseChanged) != 0)
+    unsigned char flags = this->m_Flags;
+    if ((flags & BONE_FLAG_POSE_CHANGED) != 0)
         return false;
-    Flags = (unsigned char)(Flags | kBoneFlagPoseChanged);
-    this->Flags = Flags;
-    return ((~Flags) & 1) != 0;
+    flags = (unsigned char)(flags | BONE_FLAG_POSE_CHANGED);
+    this->m_Flags = flags;
+    return ((~flags) & 1) != 0;
 }
 
 // FUN_065f17d0 (thiscall).
-void FLodHolder::AddRef()
+void FLODHolder::AddRef()
 {
-    RefCount += 1;
+    m_RefCount += 1;
 }
 
 // FUN_065f17e0 (thiscall).
-int FLodHolder::Release()
+int FLODHolder::Release()
 {
-    RefCount -= 1;
-    const int Remaining = RefCount;
-    if (Remaining <= 0)
+    m_RefCount -= 1;
+    const int remaining = m_RefCount;
+    if (remaining <= 0)
     {
         DestroyBody();
         delete this;
     }
-    return Remaining;
+    return remaining;
 }
 
 // DAT_06603128 .. DAT_0660314c — module cache written by FUN_065f1810 / FUN_065f1900 / LAB_065f1bf0.
-static IDAComponent* G_System = nullptr;
-IMaterialLibrary* G_MaterialLibrary = nullptr;
-IRenderPipeline* G_Pipeline = nullptr;
-// EngBase's IAnimation2, acquired by QI (Iids::Animation2).
-IAnimation2* G_Animation = nullptr;
+static IDAComponent* g_System = nullptr;
+IMaterialLibrary* g_MaterialLibrary = nullptr;
+IRenderPipeline* g_Pipeline = nullptr;
+// EngBase's IAnimation2, acquired by QI (Iids::g_Animation2).
+IAnimation2* g_Animation = nullptr;
 // EngBase's IChannel, the facet at Animation+8. All five slots this module drives
 // (3, 5, 6, 7, 15) match engbase.h's declaration argument for argument.
-IChannel* G_Channel = nullptr;
-IRenderer2* G_Renderer = nullptr;
+IChannel* g_Channel = nullptr;
+IRenderer2* g_Renderer = nullptr;
 
 // FUN_065f1810: stores 0 without Release.
 static void ZeroModuleInterfaceCaches()
 {
-    G_System = nullptr;
-    G_MaterialLibrary = nullptr;
-    G_Pipeline = nullptr;
-    G_Engine = nullptr;
-    G_Animation = nullptr;
-    G_Channel = nullptr;
-    G_Renderer = nullptr;
+    g_System = nullptr;
+    g_MaterialLibrary = nullptr;
+    g_Pipeline = nullptr;
+    g_Engine = nullptr;
+    g_Animation = nullptr;
+    g_Channel = nullptr;
+    g_Renderer = nullptr;
 }
 
 
 // FUN_065f1810; vtables 06601110 / 066010dc (066011ac is IEngineComponent's own).
-FDeformable::FDeformable()
+CDeformable::CDeformable()
 {
     ZeroModuleInterfaceCaches();
 }
 
-unsigned long DACOM_API FDeformableObject::AddRef()
+unsigned long DACOM_API CDeformableObject::AddRef()
 {
-    return Controlling->AddRef();
+    return m_Controlling->AddRef();
 }
 
-unsigned long DACOM_API FDeformableObject::Release()
+unsigned long DACOM_API CDeformableObject::Release()
 {
-    return Controlling->Release();
+    return m_Controlling->Release();
 }
 
 // LAB_065f1e50 (IDeformable slot 3).
-GENRESULT DACOM_API FDeformable::Create(void** OutInstance, FDeformPartTable* Parts, void* Arg3, void* Arg4,
+Genresult DACOM_API CDeformable::Create(void** outInstance, DeformPartTable* parts, void* arg3, void* arg4,
                                         void* /*Arg5*/)
 {
     // An empty parts table is rejected before an instance is built (retail).
-    if (Parts->Count <= 0)
+    if (parts->count <= 0)
         return GR_INVALID_PARMS;
 
-    // `new FDeformInstance` sets the vtable FUN_065f3650 stores first (PTR_FUN_06601308 --
-    // EngBase calls it back as the playback's script); FDeformInstance::ConstructBody does the rest.
-    FDeformInstance* Instance = new FDeformInstance;
-    Instance->ConstructBody();
-    if (Instance->ConnectParts(Parts, Arg3, Arg4))
+    // `new CDeformInstance` sets the vtable FUN_065f3650 stores first (PTR_FUN_06601308 --
+    // EngBase calls it back as the playback's script); CDeformInstance::ConstructBody does the rest.
+    CDeformInstance* instance = new CDeformInstance;
+    instance->ConstructBody();
+    if (instance->ConnectParts(parts, arg3, arg4))
     {
-        *OutInstance = Instance;
+        *outInstance = instance;
         return GR_OK;
     }
-    Instance->Teardown();
-    delete Instance;
-    *OutInstance = nullptr;
+    instance->Teardown();
+    delete instance;
+    *outInstance = nullptr;
     return GR_GENERIC;
 }
 
-GENRESULT DACOM_API FDeformable::CreateAlias(void** OutInstance, FDeformPartTable* Parts, void* Arg3,
-                                                   void* Arg4, void* Arg5)
+Genresult DACOM_API CDeformable::CreateAlias(void** outInstance, DeformPartTable* parts, void* arg3,
+                                                   void* arg4, void* arg5)
 {
     // LAB_065f1860: tail-jumps to vtable+0x0C, slot 3 Create.
-    return Create(OutInstance, Parts, Arg3, Arg4, Arg5);
+    return Create(outInstance, parts, arg3, arg4, arg5);
 }
 
-GENRESULT DACOM_API FDeformable::CreateUnused(void* /*A*/, void* /*B*/, void* /*C*/, void* /*D*/,
+Genresult DACOM_API CDeformable::CreateUnused(void* /*A*/, void* /*B*/, void* /*C*/, void* /*D*/,
                                               void* /*E*/, void* /*F*/, void* /*G*/)
 {
     return GR_GENERIC;
@@ -513,74 +513,74 @@ GENRESULT DACOM_API FDeformable::CreateUnused(void* /*A*/, void* /*B*/, void* /*
 // The empty slots answer -1. Retail folds each group into one body: LAB_065f1880 (RET 0Ch) for
 // slots 21-23, 28 and 30-32, LAB_065f1890 (RET 8) for 13 and 14, LAB_065f18a0 (RET 14h) for
 // 17, 25 and 34.
-GENRESULT DACOM_API FDeformable::Unused21(void* /*A*/, void* /*B*/)
+Genresult DACOM_API CDeformable::Unused21(void* /*A*/, void* /*B*/)
 {
     return GR_GENERIC;
 }
 
-GENRESULT DACOM_API FDeformable::Unused22(void* /*A*/, void* /*B*/)
+Genresult DACOM_API CDeformable::Unused22(void* /*A*/, void* /*B*/)
 {
     return GR_GENERIC;
 }
 
-GENRESULT DACOM_API FDeformable::Unused23(void* /*A*/, void* /*B*/)
+Genresult DACOM_API CDeformable::Unused23(void* /*A*/, void* /*B*/)
 {
     return GR_GENERIC;
 }
 
-GENRESULT DACOM_API FDeformable::Unused28(void* /*A*/, void* /*B*/)
+Genresult DACOM_API CDeformable::Unused28(void* /*A*/, void* /*B*/)
 {
     return GR_GENERIC;
 }
 
-GENRESULT DACOM_API FDeformable::Unused30(void* /*A*/, void* /*B*/)
+Genresult DACOM_API CDeformable::Unused30(void* /*A*/, void* /*B*/)
 {
     return GR_GENERIC;
 }
 
-GENRESULT DACOM_API FDeformable::Unused31(void* /*A*/, void* /*B*/)
+Genresult DACOM_API CDeformable::Unused31(void* /*A*/, void* /*B*/)
 {
     return GR_GENERIC;
 }
 
-GENRESULT DACOM_API FDeformable::Unused32(void* /*A*/, void* /*B*/)
+Genresult DACOM_API CDeformable::Unused32(void* /*A*/, void* /*B*/)
 {
     return GR_GENERIC;
 }
 
-GENRESULT DACOM_API FDeformable::Unused13(void* /*A*/)
+Genresult DACOM_API CDeformable::Unused13(void* /*A*/)
 {
     return GR_GENERIC;
 }
 
-GENRESULT DACOM_API FDeformable::Unused14(void* /*A*/)
+Genresult DACOM_API CDeformable::Unused14(void* /*A*/)
 {
     return GR_GENERIC;
 }
 
-GENRESULT DACOM_API FDeformable::Unused17(void* /*A*/, void* /*B*/, void* /*C*/, void* /*D*/)
+Genresult DACOM_API CDeformable::Unused17(void* /*A*/, void* /*B*/, void* /*C*/, void* /*D*/)
 {
     return GR_GENERIC;
 }
 
-GENRESULT DACOM_API FDeformable::Unused25(void* /*A*/, void* /*B*/, void* /*C*/, void* /*D*/)
+Genresult DACOM_API CDeformable::Unused25(void* /*A*/, void* /*B*/, void* /*C*/, void* /*D*/)
 {
     return GR_GENERIC;
 }
 
-GENRESULT DACOM_API FDeformable::Unused34(void* /*A*/, void* /*B*/, void* /*C*/, void* /*D*/)
+Genresult DACOM_API CDeformable::Unused34(void* /*A*/, void* /*B*/, void* /*C*/, void* /*D*/)
 {
     return GR_GENERIC;
 }
 
-GENRESULT DACOM_API FDeformable::Unused29(void* /*A*/, void* /*B*/, void* /*C*/, void* /*D*/,
+Genresult DACOM_API CDeformable::Unused29(void* /*A*/, void* /*B*/, void* /*C*/, void* /*D*/,
                                           void* /*E*/, void* /*F*/, void* /*G*/, void* /*H*/,
                                           void* /*I*/)
 {
     return GR_GENERIC;
 }
 
-GENRESULT DACOM_API FDeformable::Unused33(void* /*A*/, void* /*B*/, void* /*C*/)
+Genresult DACOM_API CDeformable::Unused33(void* /*A*/, void* /*B*/, void* /*C*/)
 {
     return GR_GENERIC;
 }
@@ -589,808 +589,808 @@ GENRESULT DACOM_API FDeformable::Unused33(void* /*A*/, void* /*B*/, void* /*C*/)
 static void ReleaseComponentCaches()
 {
     ReleaseRenderCaches();
-    ReleaseInterface(G_System);
+    ReleaseInterface(g_System);
 }
 
 // FUN_065f18d0. Called by FUN_065f22f0's failure path and the inner Release, always right
 // before operator delete.
-FDeformable::~FDeformable()
+CDeformable::~CDeformable()
 {
     ReleaseComponentCaches();
 }
 
-static const char* const G_RateCharset = "0123456789truefalsynoxTRUEFALSYNOX+-";
+static const char* const g_RateCharset = "0123456789truefalsynoxTRUEFALSYNOX+-";
 
-// FUN_065f1900's value parse; G_RateCharset is .data:06602138.
-static unsigned long ParseDeformRateValue(char* Text)
+// FUN_065f1900's value parse; g_RateCharset is .data:06602138.
+static unsigned long ParseDeformRateValue(char* text)
 {
-    const size_t Span = strspn(Text, G_RateCharset);
-    if (Span != 0)
-        Text[Span] = '\0';
+    const size_t span = strspn(text, g_RateCharset);
+    if (span != 0)
+        text[span] = '\0';
 
-    if (_stricmp(Text, "true") == 0) // DACOM's stricmp is _stricmp (DacomStricmp)
+    if (_stricmp(text, "true") == 0) // DACOM's stricmp is _stricmp (DacomStricmp)
         return 1;
-    if (_stricmp(Text, "yes") == 0)
+    if (_stricmp(text, "yes") == 0)
         return 1;
-    if (_stricmp(Text, "false") == 0)
+    if (_stricmp(text, "false") == 0)
         return 0;
-    if (_stricmp(Text, "no") == 0)
+    if (_stricmp(text, "no") == 0)
         return 0;
 
-    if (strchr(Text, 'x') != nullptr || strchr(Text, 'X') != nullptr)
-        return strtoul(Text, nullptr, 16);
+    if (strchr(text, 'x') != nullptr || strchr(text, 'X') != nullptr)
+        return strtoul(text, nullptr, 16);
 
-    strspn(Text, "0123456789+-");
-    return (unsigned long)(MsvcrtAtoi(Text));
+    strspn(text, "0123456789+-");
+    return (unsigned long)(MsvcrtAtoi(text));
 }
 
 // Reused parser buffer; a failed read leaves its contents unchanged.
-static char G_DeformRateValue[0x400];
-float G_DeformRate = 0.0f;
+static char g_DeformRateValue[0x400];
+float g_DeformRate = 0.0f;
 
 // Widen the unsigned rate before dividing, then round the result to float.
-static void ApplyParsedRate(unsigned long Rate)
+static void ApplyParsedRate(unsigned long rate)
 {
-    if (Rate == 0)
-        G_DeformRate = 0.0f;
+    if (rate == 0)
+        g_DeformRate = 0.0f;
     else
-        G_DeformRate = (float)(1.0 / (double)Rate);
+        g_DeformRate = (float)(1.0 / (double)rate);
 }
 
 // FUN_065f1900 (thiscall on the component: Desc).
-GENRESULT FDeformableObject::ApplyCreateInstanceInit(FAggDesc18* Desc)
+Genresult CDeformableObject::ApplyCreateInstanceInit(AggDesc18* desc)
 {
-    G_System = Desc->SystemAt14;
-    if (G_System == nullptr)
+    g_System = desc->systemAt14;
+    if (g_System == nullptr)
         return GR_GENERIC;
 
-    G_System->AddRef();
-    ICOManager* Dacom = DACOM_Acquire();
-    IProfileParser* First = nullptr;
-    if (Dacom->QueryInterface(Iids::ProfileParser, (void**)(&First)) >= 0)
+    g_System->AddRef();
+    ICOManager* dacom = DACOM_Acquire();
+    IProfileParser* first = nullptr;
+    if (dacom->QueryInterface(Iids::g_ProfileParser, (void**)(&first)) >= 0)
     {
-        IProfileParser* Parser = nullptr; // the holder at entry+4
-        if (First != nullptr)
+        IProfileParser* parser = nullptr; // the holder at entry+4
+        if (first != nullptr)
         {
-            Parser = First;
-            Parser->AddRef();
+            parser = first;
+            parser->AddRef();
         }
-        unsigned long Rate = 0;
-        bool bParse = true;
-        if (Parser == nullptr &&
-            Dacom->QueryInterface(Iids::ProfileParser, (void**)(&Parser)) != 0)
+        unsigned long rate = 0;
+        bool parse = true;
+        if (parser == nullptr &&
+            dacom->QueryInterface(Iids::g_ProfileParser, (void**)(&parser)) != 0)
         {
             // Retail takes the failed query's out pointer as the rate here (065F1B23
             // mov esi,[esp+54h]); the port keeps the rate 0 (no rate).
-            bParse = false;
+            parse = false;
         }
-        if (bParse)
+        if (parse)
         {
-            void* const Section = Parser->OpenSection(G_DeformableSection, 3);
-            if (Section != nullptr)
+            void* const section = parser->OpenSection(g_DeformableSection, 3);
+            if (section != nullptr)
             {
-                if (Parser->GetString(Section, G_DeformRateKey, G_DeformRateValue, 0x400) != 0)
-                    Rate = ParseDeformRateValue(G_DeformRateValue);
-                Parser->CloseSection(Section);
+                if (parser->GetString(section, g_DeformRateKey, g_DeformRateValue, 0x400) != 0)
+                    rate = ParseDeformRateValue(g_DeformRateValue);
+                parser->CloseSection(section);
             }
         }
-        if (Parser != nullptr) // FUN_065f9170
+        if (parser != nullptr) // FUN_065f9170
         {
-            Parser->Release();
-            Parser = nullptr;
+            parser->Release();
+            parser = nullptr;
         }
-        ApplyParsedRate(Rate);
+        ApplyParsedRate(rate);
     }
 
-    if (QueryInterface(Iids::Engine, (void**)(&G_Engine)) < 0)
+    if (QueryInterface(Iids::g_Engine, (void**)(&g_Engine)) < 0)
     {
         LogDeformError(0xB5, "Deform: Initialize: Unable to acquire IID_IEngine, unable to continue.");
-        ReleaseInterface(G_System);
-        if (First != nullptr)
-            First->Release();
+        ReleaseInterface(g_System);
+        if (first != nullptr)
+            first->Release();
         return GR_GENERIC;
     }
-    G_Engine->Release();
-    if (First != nullptr)
-        First->Release();
+    g_Engine->Release();
+    if (first != nullptr)
+        first->Release();
     return GR_OK;
 }
 
 // One QI of LAB_065f1bf0, straight into the module cache (no pre-clear, no test of Source or
 // of the out pointer). Failure logs ERROR at Line and runs FUN_065f1df0.
-static bool QueryRequired(IDAComponent* Source, const char* Iid, void** Out, int Line,
-                          const char* Error)
+static bool QueryRequired(IDAComponent* source, const char* iid, void** out, int line,
+                          const char* error)
 {
-    if (Source->QueryInterface(Iid, Out) >= 0)
+    if (source->QueryInterface(iid, out) >= 0)
         return true;
-    LogDeformError(Line, Error);
+    LogDeformError(line, error);
     ReleaseRenderCaches();
     return false;
 }
 
-IRPVertexBuffer* G_VertexBuffer = nullptr;
-IRPIndexBuffer* G_IndexBuffer = nullptr;
+IRPVertexBuffer* g_VertexBuffer = nullptr;
+IRPIndexBuffer* g_IndexBuffer = nullptr;
 
 // --- IEngineComponent (table 066010dc; the compiler builds the this-adjusting thunks) ---
 
 // LAB_065f1bf0 (IEngineComponent slot 3).
-int DACOM_API FDeformable::Initialize()
+int DACOM_API CDeformable::Initialize()
 {
     ReleaseRenderCaches();
 
-    if (!QueryRequired(G_System, Iids::RenderPipeline8B, (void**)(&G_Pipeline), 0xCC,
+    if (!QueryRequired(g_System, Iids::g_RenderPipeline8B, (void**)(&g_Pipeline), 0xCC,
                        "Deform: Initialize: Unable to acquire IID_IRenderPipeline, unable to continue."))
         return GR_GENERIC;
-    if (!QueryRequired(G_System, Iids::MaterialLibrary, (void**)(&G_MaterialLibrary),
+    if (!QueryRequired(g_System, Iids::g_MaterialLibrary, (void**)(&g_MaterialLibrary),
                        0xD2,
                        "Deform: Initialize: Unable to acquire IID_IMaterialLibrary, unable to continue."))
         return GR_GENERIC;
-    if (!QueryRequired(G_System, Iids::RPVertexBuffer, (void**)(&G_VertexBuffer),
+    if (!QueryRequired(g_System, Iids::g_RPVertexBuffer, (void**)(&g_VertexBuffer),
                        0xD8,
                        "Deform: Initialize: Unable to acquire IID_IVertexBufferManager, unable to continue."))
         return GR_GENERIC;
-    if (!QueryRequired(G_System, Iids::RPIndexBuffer, (void**)(&G_IndexBuffer), 0xDE,
+    if (!QueryRequired(g_System, Iids::g_RPIndexBuffer, (void**)(&g_IndexBuffer), 0xDE,
                        "Deform: Initialize: Unable to acquire IID_IIndexBufferManager, unable to continue."))
         return GR_GENERIC;
 
-    if (!QueryRequired(G_Engine, Iids::Animation2, (void**)(&G_Animation), 0xE6,
+    if (!QueryRequired(g_Engine, Iids::g_Animation2, (void**)(&g_Animation), 0xE6,
                        "Deform: Initialize: Unable to acquire IID_IAnimation2, unable to continue"))
         return GR_GENERIC;
-    G_Animation->Release();
-    if (!QueryRequired(G_Engine, Iids::Channel, (void**)(&G_Channel), 0xED,
+    g_Animation->Release();
+    if (!QueryRequired(g_Engine, Iids::g_Channel, (void**)(&g_Channel), 0xED,
                        "Deform: Initialize: Unable to acquire IID_IChannel, unable to continue"))
         return GR_GENERIC;
-    G_Channel->Release();
-    if (!QueryRequired(G_Engine, Iids::Renderer, (void**)(&G_Renderer), 0xF4,
+    g_Channel->Release();
+    if (!QueryRequired(g_Engine, Iids::g_Renderer, (void**)(&g_Renderer), 0xF4,
                        "Deform: Initialize: Unable to acquire IID_IRenderer, unable to continue"))
         return GR_GENERIC;
-    G_Renderer->Release();
+    g_Renderer->Release();
 
-    BindEyeMaterials(G_MaterialLibrary);
+    BindEyeMaterials(g_MaterialLibrary);
     return GR_OK;
 }
 
 // LAB_065f1dc0 (IEngineComponent slot 8): calls DAT_06603150 (cdecl) with DAT_06603154 as the
 // third argument.
-int DACOM_API FDeformable::CreateInstance(InstanceIndex Arg1, ArchetypeIndex Arg2)
+int DACOM_API CDeformable::CreateInstance(InstanceIndex arg1, ArchetypeIndex arg2)
 {
-    if (G_BoneLinkFn == nullptr)
+    if (g_BoneLinkFn == nullptr)
         return GR_OK;
-    return G_BoneLinkFn(Arg1, Arg2, G_BoneLinkHolder);
+    return g_BoneLinkFn(arg1, arg2, g_BoneLinkHolder);
 }
 
 // FUN_065f1df0: only these four, in retail order.
 static void ReleaseRenderCaches()
 {
-    ReleaseInterface(G_Pipeline);
-    ReleaseInterface(G_MaterialLibrary);
-    ReleaseInterface(G_IndexBuffer);
-    ReleaseInterface(G_VertexBuffer);
+    ReleaseInterface(g_Pipeline);
+    ReleaseInterface(g_MaterialLibrary);
+    ReleaseInterface(g_IndexBuffer);
+    ReleaseInterface(g_VertexBuffer);
 }
 
-GENRESULT DACOM_API FDeformable::Destroy(void* InInstance)
+Genresult DACOM_API CDeformable::Destroy(void* inInstance)
 {
-    FDeformInstance* Instance = static_cast<FDeformInstance*>(InInstance);
+    CDeformInstance* instance = static_cast<CDeformInstance*>(inInstance);
     // FUN_065f1ed0. FUN_065f3ed0, then the dtor FUN_065f3640 runs it again (a no-op on the
     // emptied instance).
-    if (Instance == nullptr)
+    if (instance == nullptr)
         return GR_GENERIC;
-    Instance->Teardown();
-    Instance->Teardown();
-    delete Instance;
+    instance->Teardown();
+    instance->Teardown();
+    delete instance;
     return GR_OK;
 }
 
-GENRESULT DACOM_API FDeformable::Play(void* Instance, int* Out, void* Name, void* Extra,
-                                               void* ArgC, void* ArgD, void* ArgE, void* ArgF,
-                                               void* ArgG, void* ArgH, void* Script)
+Genresult DACOM_API CDeformable::Play(void* instance, int* out, void* name, void* extra,
+                                               void* argC, void* argD, void* argE, void* argF,
+                                               void* argG, void* argH, void* script)
 {
-    FDeformInstance* DeformInstance = static_cast<FDeformInstance*>(Instance);
+    CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
     // LAB_065f1f00 -> FUN_065f41d0.
-    if (DeformInstance == nullptr)
+    if (deformInstance == nullptr)
         return GR_GENERIC;
-    const int Handle =
-        DeformInstance->PlayAnim(Name, Extra, ArgC, ArgD, ArgE, ArgF, ArgG, ArgH, Script);
-    *Out = Handle;
-    if (Handle == -1)
+    const int handle =
+        deformInstance->PlayAnim(name, extra, argC, argD, argE, argF, argG, argH, script);
+    *out = handle;
+    if (handle == -1)
         return GR_GENERIC;
     return GR_OK;
 }
 
-GENRESULT DACOM_API FDeformable::PlayAlt(void* Instance, int* Out, void* Name, void* Extra,
-                                                void* ArgC, void* ArgD, void* ArgE, void* ArgF,
-                                                void* ArgG, void* ArgH, InstanceIndex Joint)
+Genresult DACOM_API CDeformable::PlayAlt(void* instance, int* out, void* name, void* extra,
+                                                void* argC, void* argD, void* argE, void* argF,
+                                                void* argG, void* argH, InstanceIndex joint)
 {
-    FDeformInstance* DeformInstance = static_cast<FDeformInstance*>(Instance);
+    CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
     // LAB_065f1f50 -> FUN_065f4660.
-    if (DeformInstance == nullptr)
+    if (deformInstance == nullptr)
         return GR_GENERIC;
-    const int Handle =
-        DeformInstance->PlayAnimChain(Name, Extra, ArgC, ArgD, ArgE, ArgF, ArgG, ArgH, Joint);
-    *Out = Handle;
-    if (Handle == -1)
+    const int handle =
+        deformInstance->PlayAnimChain(name, extra, argC, argD, argE, argF, argG, argH, joint);
+    *out = handle;
+    if (handle == -1)
         return GR_GENERIC;
     return GR_OK;
 }
 
-GENRESULT DACOM_API FDeformable::DestroyAll(void* Instance)
+Genresult DACOM_API CDeformable::DestroyAll(void* instance)
 {
-    FDeformInstance* DeformInstance = static_cast<FDeformInstance*>(Instance);
+    CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
     // LAB_065f1fa0 → FUN_065f4c80.
-    if (DeformInstance == nullptr)
+    if (deformInstance == nullptr)
         return GR_GENERIC;
-    DeformInstance->DestroyAllList();
+    deformInstance->DestroyAllList();
     return GR_OK;
 }
 
-GENRESULT DACOM_API FDeformable::DestroyHandle(void* Instance, int Handle)
+Genresult DACOM_API CDeformable::DestroyHandle(void* instance, int handle)
 {
-    FDeformInstance* DeformInstance = static_cast<FDeformInstance*>(Instance);
+    CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
     // LAB_065f1fc0 → FUN_065f4d30.
-    if (DeformInstance == nullptr)
+    if (deformInstance == nullptr)
         return GR_GENERIC;
-    DeformInstance->DestroyListByHandle(Handle);
+    deformInstance->DestroyListByHandle(handle);
     return GR_OK;
 }
 
-GENRESULT DACOM_API FDeformable::StartAim(void* Instance, void** Out, unsigned char* AimDesc,
-                                                 void* Arg3)
+Genresult DACOM_API CDeformable::StartAim(void* instance, void** out, unsigned char* aimDesc,
+                                                 void* arg3)
 {
-    FDeformInstance* DeformInstance = static_cast<FDeformInstance*>(Instance);
+    CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
     // LAB_065f1fe0 -> FUN_065f5400 start_aim. Only DeformInstance is tested.
-    if (DeformInstance == nullptr)
+    if (deformInstance == nullptr)
         return GR_GENERIC;
 
-    FIkListNode* Node = DeformInstance->AllocAimEvent(AimDesc, Arg3);
-    *Out = Node;
-    if (Node == reinterpret_cast<FIkListNode*>(((ptrdiff_t)-1)))
+    IkListNode* node = deformInstance->AllocAimEvent(aimDesc, arg3);
+    *out = node;
+    if (node == reinterpret_cast<IkListNode*>(((ptrdiff_t)-1)))
         return GR_GENERIC;
     return GR_OK;
 }
 
-GENRESULT DACOM_API FDeformable::StopAim(void* Instance, void* Node)
+Genresult DACOM_API CDeformable::StopAim(void* instance, void* node)
 {
-    FDeformInstance* DeformInstance = static_cast<FDeformInstance*>(Instance);
-    FIkListNode* AimNode = static_cast<FIkListNode*>(Node);
+    CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
+    IkListNode* aimNode = static_cast<IkListNode*>(node);
     // LAB_065f2010 → FUN_065f5950 stop_aim (node, not Event). Both null tests are retail.
-    if (DeformInstance == nullptr || AimNode == nullptr)
+    if (deformInstance == nullptr || aimNode == nullptr)
         return GR_GENERIC;
-    StopAimNode(AimNode);
+    StopAimNode(aimNode);
     return GR_OK;
 }
 
-GENRESULT DACOM_API FDeformable::SetLod(void* Instance, float Dt, int* LodIds)
+Genresult DACOM_API CDeformable::SetLOD(void* instance, float dt, int* lodIDs)
 {
-    FDeformInstance* DeformInstance = static_cast<FDeformInstance*>(Instance);
+    CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
     // LAB_065f2040 -> FUN_065f3fd0(LodIds, Dt).
-    if (DeformInstance == nullptr)
+    if (deformInstance == nullptr)
         return GR_GENERIC;
-    unsigned char bChanged = 0;
-    int Index = 0;
-    while (Index < DeformInstance->PartCount)
+    unsigned char changed = 0;
+    int index = 0;
+    while (index < deformInstance->m_PartCount)
     {
-        bChanged = (unsigned char)(
-            bChanged | DeformInstance->PartArray[Index].SelectLod(LodIds[Index]));
-        Index += 1;
+        changed = (unsigned char)(
+            changed | deformInstance->m_PartArray[index].SelectLOD(lodIDs[index]));
+        index += 1;
     }
-    if (bChanged != 0)
-        DeformInstance->RateCookie = -1.0f;
-    const double Remaining = (double)DeformInstance->RateCookie - (double)Dt;
-    DeformInstance->RateCookie = (float)Remaining;
-    if (!(Remaining < 0.0) && Remaining != 0.0)
+    if (changed != 0)
+        deformInstance->m_RateCookie = -1.0f;
+    const double remaining = (double)deformInstance->m_RateCookie - (double)dt;
+    deformInstance->m_RateCookie = (float)remaining;
+    if (!(remaining < 0.0) && remaining != 0.0)
         return GR_OK;
-    DeformInstance->RateCookie = G_DeformRate;
-    int Part = 0;
-    while (Part < DeformInstance->PartCount)
+    deformInstance->m_RateCookie = g_DeformRate;
+    int part = 0;
+    while (part < deformInstance->m_PartCount)
     {
-        DeformInstance->PartArray[Part].MarkSkinDirty();
-        Part += 1;
+        deformInstance->m_PartArray[part].MarkSkinDirty();
+        part += 1;
     }
     return GR_OK;
 }
 
-GENRESULT DACOM_API FDeformable::Draw(void* Instance, void* Camera, void* UnusedB,
-                                              void* RenderArg, int* OutLod, unsigned int Flags)
+Genresult DACOM_API CDeformable::Draw(void* instance, void* camera, void* unusedB,
+                                              void* renderArg, int* outLOD, unsigned int flags)
 {
-    FDeformInstance* DeformInstance = static_cast<FDeformInstance*>(Instance);
+    CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
     // LAB_065f2070 -> FUN_065f4070(inst, B, A, D, C, E). A null DeformInstance still stores 0
     // to *OutLod (no test).
-    if (DeformInstance == nullptr)
+    if (deformInstance == nullptr)
     {
-        *OutLod = 0;
+        *outLOD = 0;
         return GR_GENERIC;
     }
-    DeformInstance->DrawParts(UnusedB, static_cast<ICamera*>(Camera), OutLod, RenderArg, Flags);
+    deformInstance->DrawParts(unusedB, static_cast<ICamera*>(camera), outLOD, renderArg, flags);
     return GR_OK;
 }
 
-GENRESULT DACOM_API FDeformable::GetFirstBone(void* Instance, int* Out)
+Genresult DACOM_API CDeformable::GetFirstBone(void* instance, int* out)
 {
-    FDeformInstance* DeformInstance = static_cast<FDeformInstance*>(Instance);
+    CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
     // LAB_065f20b0. Out is never tested.
-    if (DeformInstance == nullptr)
+    if (deformInstance == nullptr)
     {
-        *Out = -1;
+        *out = -1;
         return GR_GENERIC;
     }
-    if (DeformInstance->PartArray == nullptr)
+    if (deformInstance->m_PartArray == nullptr)
     {
-        *Out = -1;
+        *out = -1;
         return GR_OK;
     }
-    *Out = (int)(
-        (ptrdiff_t)(DeformInstance->PartArray[0].Lod->BoneSlots[0].Instance));
+    *out = (int)(
+        (ptrdiff_t)(deformInstance->m_PartArray[0].m_LOD->m_BoneSlots[0].m_Instance));
     return GR_OK;
 }
 
-GENRESULT DACOM_API FDeformable::SetPosePos(void* Instance, const Vector* Pos)
+Genresult DACOM_API CDeformable::SetPosePos(void* instance, const Vector* pos)
 {
-    FDeformInstance* DeformInstance = static_cast<FDeformInstance*>(Instance);
+    CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
     // LAB_065f20f0 -> FUN_065f4f00(Pos).
-    if (DeformInstance == nullptr)
+    if (deformInstance == nullptr)
         return GR_GENERIC;
-    DeformInstance->SweepExpiredList();
-    Vector Vec = *Pos;
-    unsigned char bHit = 0;
-    FIkListNode* Node = DeformInstance->ListHead;
-    while (Node != nullptr)
+    deformInstance->SweepExpiredList();
+    Vector vec = *pos;
+    unsigned char hit = 0;
+    IkListNode* node = deformInstance->m_ListHead;
+    while (node != nullptr)
     {
-        if (Node->Active == 0)
+        if (node->active == 0)
         {
-            const unsigned long Handle =
-                (unsigned long)((ptrdiff_t)Node->Event);
-            float Duration;
-            Vector MappedA;
-            Vector MappedB;
-            MappedA = {0.0f, 0.0f, 0.0f};
-            MappedB = {0.0f, 0.0f, 0.0f};
-            double Sum = 0.0;
-            if (G_Animation->GetDurationIfNamed(Handle, &Duration) != 0)
+            const unsigned long handle =
+                (unsigned long)((ptrdiff_t)node->event);
+            float duration;
+            Vector mappedA;
+            Vector mappedB;
+            mappedA = {0.0f, 0.0f, 0.0f};
+            mappedB = {0.0f, 0.0f, 0.0f};
+            double sum = 0.0;
+            if (g_Animation->GetDurationIfNamed(handle, &duration) != 0)
             {
-                G_Animation->TouchMapped(Handle, &MappedB, &MappedA);
-                Sum = (double)Duration + (double)MappedA.y;
+                g_Animation->TouchMapped(handle, &mappedB, &mappedA);
+                sum = (double)duration + (double)mappedA.y;
             }
             else
-                Sum = (double)DeformInstance->RootHeightOffset + 0.0;
-            const float Y = (float)(Sum + (double)DeformInstance->BaseHeight);
-            Vec.y = Y;
-            Vector OverlayPos;
-            OverlayPos.x = Pos->x;
-            OverlayPos.y = Y;
-            OverlayPos.z = Pos->z;
-            G_Animation->SetOverlayPos(Handle, &OverlayPos);
-            bHit = 1;
+                sum = (double)deformInstance->m_RootHeightOffset + 0.0;
+            const float y = (float)(sum + (double)deformInstance->m_BaseHeight);
+            vec.y = y;
+            Vector overlayPos;
+            overlayPos.x = pos->x;
+            overlayPos.y = y;
+            overlayPos.z = pos->z;
+            g_Animation->SetOverlayPos(handle, &overlayPos);
+            hit = 1;
         }
-        Node = Node->Next;
+        node = node->next;
     }
-    if (bHit == 0)
-        Vec.y = DeformInstance->RootHeightOffset + DeformInstance->BaseHeight;
-    G_Engine->SetInstancePosition(FirstBoneInstance(DeformInstance),
-                                  &Vec);
+    if (hit == 0)
+        vec.y = deformInstance->m_RootHeightOffset + deformInstance->m_BaseHeight;
+    g_Engine->SetInstancePosition(FirstBoneInstance(deformInstance),
+                                  &vec);
     return GR_OK;
 }
 
-GENRESULT DACOM_API FDeformable::SetPoseOri(void* Instance, const Matrix* Ori)
+Genresult DACOM_API CDeformable::SetPoseOri(void* instance, const Matrix* ori)
 {
-    FDeformInstance* DeformInstance = static_cast<FDeformInstance*>(Instance);
+    CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
     // LAB_065f2110 -> FUN_065f5050(Ori).
-    if (DeformInstance == nullptr)
+    if (deformInstance == nullptr)
         return GR_GENERIC;
-    FIkListNode* Node = DeformInstance->ListHead;
-    while (Node != nullptr)
+    IkListNode* node = deformInstance->m_ListHead;
+    while (node != nullptr)
     {
-        if (Node->Active == 0)
-            G_Animation->SetOverlayExtra(
-                (unsigned long)((ptrdiff_t)Node->Event),
-                Ori);
-        Node = Node->Next;
+        if (node->active == 0)
+            g_Animation->SetOverlayExtra(
+                (unsigned long)((ptrdiff_t)node->event),
+                ori);
+        node = node->next;
     }
-    G_Engine->SetInstanceOrientation(FirstBoneInstance(DeformInstance), Ori);
+    g_Engine->SetInstanceOrientation(FirstBoneInstance(deformInstance), ori);
     return GR_OK;
 }
 
-GENRESULT DACOM_API FDeformable::GetOffset(void* Instance, float* Out)
+Genresult DACOM_API CDeformable::GetOffset(void* instance, float* out)
 {
-    FDeformInstance* DeformInstance = static_cast<FDeformInstance*>(Instance);
+    CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
     // LAB_065f2130. Out is not tested.
-    if (DeformInstance == nullptr)
+    if (deformInstance == nullptr)
         return GR_GENERIC;
-    *Out = DeformInstance->BaseHeight;
+    *out = deformInstance->m_BaseHeight;
     return GR_OK;
 }
 
-GENRESULT DACOM_API FDeformable::SetHeight(void* Instance, float Height)
+Genresult DACOM_API CDeformable::SetHeight(void* instance, float height)
 {
-    FDeformInstance* DeformInstance = static_cast<FDeformInstance*>(Instance);
+    CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
     // LAB_065f2150 -> FUN_065f50b0(Height).
-    if (DeformInstance == nullptr)
+    if (deformInstance == nullptr)
         return GR_GENERIC;
-    DeformInstance->BaseHeight = Height;
-    DeformInstance->SweepExpiredList();
-    FIkListNode* Node = DeformInstance->ListHead;
-    while (Node != nullptr)
+    deformInstance->m_BaseHeight = height;
+    deformInstance->SweepExpiredList();
+    IkListNode* node = deformInstance->m_ListHead;
+    while (node != nullptr)
     {
-        if (Node->Active == 0)
+        if (node->active == 0)
         {
-            const unsigned long Handle =
-                (unsigned long)((ptrdiff_t)Node->Event);
-            float Duration = 0.0f;
-            float Base = 0.0f;
-            float Add = 0.0f;
-            float Ref = 0.0f;
-            if (G_Animation->GetDurationIfNamed(Handle, &Duration) != 0)
+            const unsigned long handle =
+                (unsigned long)((ptrdiff_t)node->event);
+            float duration = 0.0f;
+            float base = 0.0f;
+            float add = 0.0f;
+            float ref = 0.0f;
+            if (g_Animation->GetDurationIfNamed(handle, &duration) != 0)
             {
-                Vector MappedA;
-                Vector MappedB;
-                MappedA = {0.0f, 0.0f, 0.0f};
-                MappedB = {0.0f, 0.0f, 0.0f};
-                G_Animation->TouchMapped(Handle, &MappedA, &MappedB);
-                Base = Duration;
-                Add = MappedB.y;
-                Ref = MappedA.y;
+                Vector mappedA;
+                Vector mappedB;
+                mappedA = {0.0f, 0.0f, 0.0f};
+                mappedB = {0.0f, 0.0f, 0.0f};
+                g_Animation->TouchMapped(handle, &mappedA, &mappedB);
+                base = duration;
+                add = mappedB.y;
+                ref = mappedA.y;
             }
             else
             {
-                Base = DeformInstance->RootHeightOffset;
-                Add = 0.0f;
-                Ref = DeformInstance->PartArray[0].Lod->BoneSlots[0].LocalTransform.Translation.y;
+                base = deformInstance->m_RootHeightOffset;
+                add = 0.0f;
+                ref = deformInstance->m_PartArray[0].m_LOD->m_BoneSlots[0].m_LocalTransform.translation.y;
             }
-            const double Delta = (((double)Base + (double)Add) +
-                                  (double)DeformInstance->BaseHeight) -
-                                 (double)Ref;
-            if (std::fabs(Delta) > 1.1920928955078125e-07)
+            const double delta = (((double)base + (double)add) +
+                                  (double)deformInstance->m_BaseHeight) -
+                                 (double)ref;
+            if (std::fabs(delta) > 1.1920928955078125e-07)
             {
-                Vector Vec = {0.0f, (float)Delta, 0.0f};
-                G_Animation->AddOverlayPos(Handle, &Vec);
+                Vector vec = {0.0f, (float)delta, 0.0f};
+                g_Animation->AddOverlayPos(handle, &vec);
             }
         }
-        Node = Node->Next;
+        node = node->next;
     }
     return GR_OK;
 }
 
-GENRESULT DACOM_API FDeformable::GetListCount(void* Instance, int* Out)
+Genresult DACOM_API CDeformable::GetListCount(void* instance, int* out)
 {
-    FDeformInstance* DeformInstance = static_cast<FDeformInstance*>(Instance);
+    CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
     // LAB_065f2170 -> FUN_065f51d0. Out is never tested.
-    if (DeformInstance == nullptr)
+    if (deformInstance == nullptr)
     {
-        *Out = 0;
+        *out = 0;
         return GR_GENERIC;
     }
-    DeformInstance->SweepExpiredList();
-    *Out = DeformInstance->ListCount;
+    deformInstance->SweepExpiredList();
+    *out = deformInstance->m_ListCount;
     return GR_OK;
 }
 
-GENRESULT DACOM_API FDeformable::CopyList(void* Instance, int* Out)
+Genresult DACOM_API CDeformable::CopyList(void* instance, int* out)
 {
-    FDeformInstance* DeformInstance = static_cast<FDeformInstance*>(Instance);
+    CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
     // LAB_065f21a0 -> FUN_065f51e0. Both null tests are retail.
-    if (DeformInstance == nullptr || Out == nullptr)
+    if (deformInstance == nullptr || out == nullptr)
         return GR_GENERIC;
-    FIkListNode* Node = DeformInstance->ListHead;
-    int* Cursor = Out;
-    while (Node != nullptr)
+    IkListNode* node = deformInstance->m_ListHead;
+    int* cursor = out;
+    while (node != nullptr)
     {
-        *Cursor = (int)((ptrdiff_t)Node->Event);
-        Cursor += 1;
-        Node = Node->Next;
+        *cursor = (int)((ptrdiff_t)node->event);
+        cursor += 1;
+        node = node->next;
     }
     return GR_OK;
 }
 
-GENRESULT DACOM_API FDeformable::WalkHardpoints(void* Instance, void* UserFn, void* UserData)
+Genresult DACOM_API CDeformable::WalkHardpoints(void* instance, void* userFn, void* userData)
 {
-    FDeformInstance* DeformInstance = static_cast<FDeformInstance*>(Instance);
+    CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
     // LAB_065f21d0 -> FUN_065f59d0.
-    if (DeformInstance == nullptr)
+    if (deformInstance == nullptr)
         return GR_GENERIC;
-    DeformInstance->WalkHardpoints(reinterpret_cast<FHardpointUserFn>(UserFn), UserData);
+    deformInstance->WalkHardpoints(reinterpret_cast<HardpointUserFn>(userFn), userData);
     return GR_OK;
 }
 
-GENRESULT DACOM_API FDeformable::GetMeshStats(void* Instance, unsigned int* Out)
+Genresult DACOM_API CDeformable::GetMeshStats(void* instance, unsigned int* out)
 {
-    FDeformInstance* DeformInstance = static_cast<FDeformInstance*>(Instance);
+    CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
     // LAB_065f21f0 tests the instance, FUN_065f5ae0 Out (retail).
-    if (DeformInstance == nullptr || Out == nullptr)
+    if (deformInstance == nullptr || out == nullptr)
         return GR_GENERIC;
-    if (DeformInstance->PartCount <= 0)
+    if (deformInstance->m_PartCount <= 0)
         return GR_GENERIC;
-    Out[0] = (unsigned int)DeformInstance->PartCount;
-    Out[1] = 0xFFFFFFFF;
-    Out[2] = 0;
-    Out[3] = 0;
-    Out[4] = 0;
-    Out[5] = 0;
-    Out[6] = 0;
-    Out[7] = 0;
-    Out[8] = 0;
-    int Index = 0;
-    while (Index < DeformInstance->PartCount)
+    out[0] = (unsigned int)deformInstance->m_PartCount;
+    out[1] = 0xFFFFFFFF;
+    out[2] = 0;
+    out[3] = 0;
+    out[4] = 0;
+    out[5] = 0;
+    out[6] = 0;
+    out[7] = 0;
+    out[8] = 0;
+    int index = 0;
+    while (index < deformInstance->m_PartCount)
     {
-        FDeformPart* Part = &DeformInstance->PartArray[Index];
-        const unsigned int Lod = (unsigned int)Part->LodIndex;
-        if (Lod < Out[1])
-            Out[1] = Lod;
-        Out[6] += (unsigned int)Part->Lod->BindCursor;
-        FDeformMesh* Mesh = Part->Current;
-        if (Mesh != nullptr)
+        DeformPart* part = &deformInstance->m_PartArray[index];
+        const unsigned int lod = (unsigned int)part->m_LODIndex;
+        if (lod < out[1])
+            out[1] = lod;
+        out[6] += (unsigned int)part->m_LOD->m_BindCursor;
+        CDeformMesh* mesh = part->m_Current;
+        if (mesh != nullptr)
         {
             // The raw reads go past the end of a VMesh wrapper (0x14 bytes), as they do in
             // retail.
-            Out[2] += (unsigned int)(Mesh->GetVertexCapacity());
-            Out[3] += (unsigned int)(Mesh->GetIndexCount());
-            const unsigned int* Raw = (const unsigned int*)Mesh;
-            Out[4] += Raw[0x24 / 4];
-            Out[5] += Raw[0x40 / 4];
-            Out[7] += Raw[0x44 / 4];
-            Out[8] += Raw[0x48 / 4];
+            out[2] += (unsigned int)(mesh->GetVertexCapacity());
+            out[3] += (unsigned int)(mesh->GetIndexCount());
+            const unsigned int* raw = (const unsigned int*)mesh;
+            out[4] += raw[0x24 / 4];
+            out[5] += raw[0x40 / 4];
+            out[7] += raw[0x44 / 4];
+            out[8] += raw[0x48 / 4];
         }
-        Index += 1;
+        index += 1;
     }
     return GR_OK;
 }
 
-GENRESULT DACOM_API FDeformable::GetBoundSphere(void* Instance, float* OutRadius,
-                                                      Vector* OutCenter)
+Genresult DACOM_API CDeformable::GetBoundSphere(void* instance, float* outRadius,
+                                                      Vector* outCenter)
 {
-    FDeformInstance* DeformInstance = static_cast<FDeformInstance*>(Instance);
+    CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
     // LAB_065f2220 -> FUN_065f5bc0.
-    if (DeformInstance == nullptr || DeformInstance->PartCount <= 0)
+    if (deformInstance == nullptr || deformInstance->m_PartCount <= 0)
         return GR_GENERIC;
 
-    float BestRadius = 0.0f;
-    Vector FirstCenter = {0.0f, 0.0f, 0.0f};
-    DeformInstance->PartArray[0].BoundSphere(&BestRadius, &FirstCenter);
+    float bestRadius = 0.0f;
+    Vector firstCenter = {0.0f, 0.0f, 0.0f};
+    deformInstance->m_PartArray[0].BoundSphere(&bestRadius, &firstCenter);
 
-    int Index = 0;
-    while (Index < DeformInstance->PartCount)
+    int index = 0;
+    while (index < deformInstance->m_PartCount)
     {
-        float Radius = 0.0f;
-        Vector Center = {0.0f, 0.0f, 0.0f};
-        DeformInstance->PartArray[Index].BoundSphere(&Radius, &Center);
-        const double Dx = (double)Center.x - (double)FirstCenter.x;
-        const double Dy = (double)Center.y - (double)FirstCenter.y;
-        const double Dz = (double)Center.z - (double)FirstCenter.z;
-        const double Reach = std::sqrt(Dz * Dz + Dy * Dy + Dx * Dx) + (double)Radius;
-        Radius = (float)Reach;
-        if (Reach > (double)BestRadius)
-            BestRadius = Radius;
-        Index += 1;
+        float radius = 0.0f;
+        Vector center = {0.0f, 0.0f, 0.0f};
+        deformInstance->m_PartArray[index].BoundSphere(&radius, &center);
+        const double dx = (double)center.x - (double)firstCenter.x;
+        const double dy = (double)center.y - (double)firstCenter.y;
+        const double dz = (double)center.z - (double)firstCenter.z;
+        const double reach = std::sqrt(dz * dz + dy * dy + dx * dx) + (double)radius;
+        radius = (float)reach;
+        if (reach > (double)bestRadius)
+            bestRadius = radius;
+        index += 1;
     }
-    if (!(BestRadius > 0.0f))
+    if (!(bestRadius > 0.0f))
         return GR_GENERIC;
-    *OutCenter = FirstCenter;
-    *OutRadius = BestRadius;
+    *outCenter = firstCenter;
+    *outRadius = bestRadius;
     return GR_OK;
 }
 
-struct FDeformableComponentFactory : FDeformableFactory
+struct CDeformableComponentFactory : CDeformableFactory
 {
-    GENRESULT DACOM_API CreateInstance(AGGDESC* Desc, void** Out) override;
+    Genresult DACOM_API CreateInstance(Aggdesc* desc, void** out) override;
 };
 
-BOOL WINAPI DllMain(HINSTANCE Instance, DWORD Reason, LPVOID /*Reserved*/)
+BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID /*Reserved*/)
 {
-    if (Reason != DLL_PROCESS_ATTACH)
+    if (reason != DLL_PROCESS_ATTACH)
         return TRUE;
 
     // FUN_065f2250.
-    DisableThreadLibraryCalls(Instance);
-    ICOManager* Dacom = DACOM_Acquire();
+    DisableThreadLibraryCalls(instance);
+    ICOManager* dacom = DACOM_Acquire();
 
-    FDeformableComponentFactory* Factory = new FDeformableComponentFactory();
-    Factory->RefCount = 1;
-    Factory->Name = G_DeformableComponentName;
-    Dacom->RegisterComponent(Factory, G_DeformableComponentName,
+    CDeformableComponentFactory* factory = new CDeformableComponentFactory();
+    factory->m_RefCount = 1;
+    factory->m_Name = g_DeformableComponentName;
+    dacom->RegisterComponent(factory, g_DeformableComponentName,
                              (void*)0x80000000);
-    Factory->Release();
-    Dacom->Release();
+    factory->Release();
+    dacom->Release();
     return TRUE;
 }
 
 // LAB_065f1db0 (IEngineComponent slot 4).
-int DACOM_API FDeformable::CreateArchetype(ArchetypeIndex /*Arg1*/, IFileSystem* /*Arg2*/)
+int DACOM_API CDeformable::CreateArchetype(ArchetypeIndex /*Arg1*/, IFileSystem* /*Arg2*/)
 {
     return GR_OK;
 }
 
 // The empty slots of table 066010dc. Retail shares their bodies with other slots of the module:
-// LAB_065f1790 (a bare RET 0Ch: slots 5 and 10, and FBoneRuntime::set_instance_flags),
-// FUN_065f16a0 (a bare RET 8: slots 6, 9 and 12, and FBoneRuntime::create_instance /
+// LAB_065f1790 (a bare RET 0Ch: slots 5 and 10, and CBoneRuntime::set_instance_flags),
+// FUN_065f16a0 (a bare RET 8: slots 6, 9 and 12, and CBoneRuntime::create_instance /
 // destroy_instance; retail leaves EAX unset, the port answers 0), LAB_065f18c0 (-1, RET 10h:
 // slots 7 and 11, and IDeformable slot 33).
 
 // Slot 5.
-int DACOM_API FDeformable::DuplicateArchetype(ArchetypeIndex /*Arg1*/, ArchetypeIndex /*Arg2*/)
+int DACOM_API CDeformable::DuplicateArchetype(ArchetypeIndex /*Arg1*/, ArchetypeIndex /*Arg2*/)
 {
     return 0;
 }
 
 // Slot 6.
-int DACOM_API FDeformable::DestroyArchetype(ArchetypeIndex /*Arg1*/)
+int DACOM_API CDeformable::DestroyArchetype(ArchetypeIndex /*Arg1*/)
 {
     return 0;
 }
 
 // Slot 7.
-int DACOM_API FDeformable::QueryArchetype(ArchetypeIndex /*Arg1*/, const char* /*Iid*/, void** /*Out*/)
+int DACOM_API CDeformable::QueryArchetype(ArchetypeIndex /*Arg1*/, const char* /*Iid*/, void** /*Out*/)
 {
     return GR_GENERIC;
 }
 
 // Slot 9.
-int DACOM_API FDeformable::DestroyInstance(InstanceIndex /*Arg1*/)
+int DACOM_API CDeformable::DestroyInstance(InstanceIndex /*Arg1*/)
 {
     return 0;
 }
 
 // Slot 10.
-int DACOM_API FDeformable::UpdateInstance(InstanceIndex /*Arg1*/, void* /*Arg2*/)
+int DACOM_API CDeformable::UpdateInstance(InstanceIndex /*Arg1*/, void* /*Arg2*/)
 {
     return 0;
 }
 
 // Slot 11.
-int DACOM_API FDeformable::QueryInstance(InstanceIndex /*Arg1*/, const char* /*Iid*/, void** /*Out*/)
+int DACOM_API CDeformable::QueryInstance(InstanceIndex /*Arg1*/, const char* /*Iid*/, void** /*Out*/)
 {
     return GR_GENERIC;
 }
 
 // Slot 12.
-int DACOM_API FDeformable::Notify(void* /*Arg1*/)
+int DACOM_API CDeformable::Notify(void* /*Arg1*/)
 {
     return 0;
 }
 
 // --- factory ---
 
-GENRESULT DACOM_API FDeformableFactory::QueryInterface(const char* Iid, void** Out)
+Genresult DACOM_API CDeformableFactory::QueryInterface(const char* iid, void** out)
 {
-    if (Out != nullptr)
-        *Out = nullptr;
-    if (Iid == nullptr || Out == nullptr)
+    if (out != nullptr)
+        *out = nullptr;
+    if (iid == nullptr || out == nullptr)
         return GR_INTERFACE_UNSUPPORTED;
-    if (!Iids::Equal(Iid, Iids::ComponentFactory))
+    if (!Iids::Equal(iid, Iids::g_ComponentFactory))
         return GR_INTERFACE_UNSUPPORTED;
-    *Out = this;
+    *out = this;
     AddRef();
     return GR_OK;
 }
 
-unsigned long DACOM_API FDeformableFactory::AddRef()
+unsigned long DACOM_API CDeformableFactory::AddRef()
 {
-    RefCount += 1;
-    return RefCount;
+    m_RefCount += 1;
+    return m_RefCount;
 }
 
-unsigned long DACOM_API FDeformableFactory::Release()
+unsigned long DACOM_API CDeformableFactory::Release()
 {
-    if (RefCount != 0)
-        RefCount -= 1;
-    const unsigned long Remaining = RefCount;
-    if (Remaining == 0)
+    if (m_RefCount != 0)
+        m_RefCount -= 1;
+    const unsigned long remaining = m_RefCount;
+    if (remaining == 0)
     {
-        RefCount = 1;
+        m_RefCount = 1;
         // Shared factory base has no virtual destructor; derived tails are trivial.
         operator delete(this);
         return 0;
     }
-    return Remaining;
+    return remaining;
 }
 
-GENRESULT DACOM_API FDeformableComponentFactory::CreateInstance(AGGDESC* Desc, void** Out)
+Genresult DACOM_API CDeformableComponentFactory::CreateInstance(Aggdesc* desc, void** out)
 {
     // FUN_065f22f0. operator new(0x18) returns null on failure (VC6 MSVCRT), which retail tests.
     // No test of this, Desc, Out or either name.
-    FAggDesc18* Extended = reinterpret_cast<FAggDesc18*>(Desc);
-    if (Extended->Size != sizeof(FAggDesc18) || std::strcmp(Extended->NameAt4, Name) != 0)
+    AggDesc18* extended = reinterpret_cast<AggDesc18*>(desc);
+    if (extended->size != sizeof(AggDesc18) || std::strcmp(extended->nameAt4, m_Name) != 0)
     {
-        *Out = nullptr;
+        *out = nullptr;
         return GR_INTERFACE_UNSUPPORTED;
     }
 
-    FDeformableObject* Object =
-        new (std::nothrow) FDeformableObject();
-    if (Object == nullptr)
+    CDeformableObject* object =
+        new (std::nothrow) CDeformableObject();
+    if (object == nullptr)
     {
-        *Out = nullptr;
+        *out = nullptr;
         return GR_OUT_OF_MEMORY;
     }
 
-    // FUN_065f1810 is FDeformable's constructor (it zeroes the module caches).
-    Object->Inner.RefCount = 1;
-    Object->Inner.Owner = Object;
-    IDAComponent* const InnerUnknown = &Object->Inner;
+    // FUN_065f1810 is CDeformable's constructor (it zeroes the module caches).
+    object->m_Inner.m_RefCount = 1;
+    object->m_Inner.m_Owner = object;
+    IDAComponent* const innerUnknown = &object->m_Inner;
 
-    if (Extended->Outer == nullptr)
-        Object->Controlling = InnerUnknown;
+    if (extended->outer == nullptr)
+        object->m_Controlling = innerUnknown;
     else
     {
-        // InnerOut is not tested here (only the failure path tests it).
-        Object->Controlling = Extended->Outer;
-        *Extended->InnerOut = InnerUnknown;
+        // innerOut is not tested here (only the failure path tests it).
+        object->m_Controlling = extended->outer;
+        *extended->innerOut = innerUnknown;
     }
 
-    const GENRESULT InitResult = Object->ApplyCreateInstanceInit(Extended);
-    if (InitResult != GR_OK)
+    const Genresult initResult = object->ApplyCreateInstanceInit(extended);
+    if (initResult != GR_OK)
     {
-        if (Extended->InnerOut != nullptr)
-            *Extended->InnerOut = nullptr;
-        delete Object;
-        *Out = nullptr;
-        return InitResult;
+        if (extended->innerOut != nullptr)
+            *extended->innerOut = nullptr;
+        delete object;
+        *out = nullptr;
+        return initResult;
     }
 
-    *Out = Object;
+    *out = object;
     return GR_OK;
 }
 
-// --- inner IDAComponent @ +0x0C (FDeformableInner: LAB_065f2400 / 065fe060 / 065f24c0) ---
+// --- inner IDAComponent @ +0x0C (CDeformableInner: LAB_065f2400 / 065fe060 / 065f24c0) ---
 
 // .rdata:066012d0: {IID string, offset from the owner}, null-terminated. An offset
 // with bit 31 set would name a pointer member instead of an embedded facet; none here does.
-struct FInnerIidEntry
+struct InnerIIDEntry
 {
-    const char* Iid;
-    int Offset;
+    const char* iid;
+    int offset;
 };
 
-static const FInnerIidEntry G_InnerIidTable[] = {
-    {G_IidDeformableShort, 0},
-    {G_IidEngineComponentShort, 4},
-    {Iids::Deformable, 0},
-    {Iids::EngineComponent, 4},
-    {Iids::AggregateComponent, 4},
+static const InnerIIDEntry g_InnerIIDTable[] = {
+    {g_IIDDeformableShort, 0},
+    {g_IIDEngineComponentShort, 4},
+    {Iids::g_Deformable, 0},
+    {Iids::g_EngineComponent, 4},
+    {Iids::g_AggregateComponent, 4},
     {nullptr, 0},
 };
 
 // LAB_065f2400: walks the table with an inlined strcmp.
-GENRESULT DACOM_API FDeformableInner::QueryInterface(const char* Iid, void** Out)
+Genresult DACOM_API CDeformableInner::QueryInterface(const char* iid, void** out)
 {
-    int Index = 0;
-    while (G_InnerIidTable[Index].Iid != nullptr)
+    int index = 0;
+    while (g_InnerIIDTable[index].iid != nullptr)
     {
-        if (std::strcmp(G_InnerIidTable[Index].Iid, Iid) == 0)
+        if (std::strcmp(g_InnerIIDTable[index].iid, iid) == 0)
         {
-            unsigned char* OwnerBytes = (unsigned char*)Owner;
-            const int Offset = G_InnerIidTable[Index].Offset;
-            IDAComponent* Facet = nullptr;
-            if (Offset < 0)
-                Facet = *reinterpret_cast<IDAComponent**>((OwnerBytes + (Offset & 0x7fffffff)));
+            unsigned char* ownerBytes = (unsigned char*)m_Owner;
+            const int offset = g_InnerIIDTable[index].offset;
+            IDAComponent* facet = nullptr;
+            if (offset < 0)
+                facet = *reinterpret_cast<IDAComponent**>((ownerBytes + (offset & 0x7fffffff)));
             else
-                Facet = reinterpret_cast<IDAComponent*>((OwnerBytes + Offset));
-            Facet->AddRef();
-            *Out = Facet;
+                facet = reinterpret_cast<IDAComponent*>((ownerBytes + offset));
+            facet->AddRef();
+            *out = facet;
             return GR_OK;
         }
-        Index += 1;
+        index += 1;
     }
-    *Out = nullptr;
+    *out = nullptr;
     return GR_INTERFACE_UNSUPPORTED;
 }
 
 // LAB_065fe060 (ICF-shared).
-unsigned long DACOM_API FDeformableInner::AddRef()
+unsigned long DACOM_API CDeformableInner::AddRef()
 {
-    RefCount += 1;
-    return RefCount;
+    m_RefCount += 1;
+    return m_RefCount;
 }
 
 // LAB_065f24c0; the owner goes through FUN_065f18d0 + operator delete.
-unsigned long DACOM_API FDeformableInner::Release()
+unsigned long DACOM_API CDeformableInner::Release()
 {
-    if (RefCount > 0)
-        RefCount -= 1;
-    if (RefCount != 0)
-        return RefCount;
-    RefCount = 1;
-    FDeformableObject* Object = Owner;
-    if (Object != nullptr)
+    if (m_RefCount > 0)
+        m_RefCount -= 1;
+    if (m_RefCount != 0)
+        return m_RefCount;
+    m_RefCount = 1;
+    CDeformableObject* object = m_Owner;
+    if (object != nullptr)
     {
-        delete Object;
+        delete object;
     }
     return 0;
 }
@@ -1398,8 +1398,8 @@ unsigned long DACOM_API FDeformableInner::Release()
 // --- IDeformable @ +0: QI/AddRef/Release delegate to [this+8] (LAB_065f2500) ---
 
 // LAB_065f2500/2510/2520: tail-jump to Controlling ([this+8]); no tests.
-GENRESULT DACOM_API FDeformableObject::QueryInterface(const char* Iid, void** Out)
+Genresult DACOM_API CDeformableObject::QueryInterface(const char* iid, void** out)
 {
-    IDAComponent* Controlling = this->Controlling;
-    return Controlling->QueryInterface(Iid, Out);
+    IDAComponent* controlling = this->m_Controlling;
+    return controlling->QueryInterface(iid, out);
 }

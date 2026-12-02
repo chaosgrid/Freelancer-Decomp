@@ -11,15 +11,15 @@
 
 #include "Interface/rich_text_win.h"
 
-class UiRichTextWin : public RichTextWin
+class CUIRichTextWin : public CRichTextWin
 {
 public:
-    UiRichTextWin();
+    CUIRichTextWin();
     // FUN_0059bf80
-    ~UiRichTextWin() override;
+    ~CUIRichTextWin() override;
 
-    // slot 9 (+0x24) -- FUN_0059bfa0 (RET 8); Data is an FUiPayloadBounds*.
-    bool Create(Win3D* NewParent, void* Data) override;
+    // slot 9 (+0x24) -- FUN_0059bfa0 (RET 8); Data is an UIPayloadBounds*.
+    bool Create(CWin3D* newParent, void* data) override;
 };
 
-static_assert(sizeof(UiRichTextWin) == 0x498, "FUN_0059cbd0 allocates 0x498");
+static_assert(sizeof(CUIRichTextWin) == 0x498, "FUN_0059cbd0 allocates 0x498");

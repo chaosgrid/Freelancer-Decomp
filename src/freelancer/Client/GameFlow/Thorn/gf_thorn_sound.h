@@ -10,7 +10,7 @@
 // 0x005ce264) plays one sound archetype, a voice line of a speaking character
 // ("VoiceProfile..." templates) or the room's background music / ambience
 // ("BackgroundMusic" / "BackgroundAmbient"). Streamed archetypes are started by the owning
-// script's event list (FGfScript::PlayStreamedSoundEvent); the others straight through the
+// script's event list (GFScript::PlayStreamedSoundEvent); the others straight through the
 // client sound heap (FUN_00428680). Identity slot 21 re-applies attenuation, pan and position to
 // the playing handle; the Gf fade (DAT_0066d2d0 +0x10, sound_config.h) is added only for a
 // non-background sound whose script asked for it (+0x84).
@@ -23,159 +23,159 @@
 #include "common_csys.h"
 #include "GameFlow/Thorn/gf_thorn_component.h"
 
-struct FCharacterObject;
+struct CCharacterObject;
 struct ISoundSource;
 namespace Archetype
 {
     struct ISound;
 }
 
-// The Mask bits of ISoundControl::SetAudioProps / GetAudioProps (FThornSound LAB_00457760 /
+// The Mask bits of ISoundControl::SetAudioProps / GetAudioProps (CThornSound LAB_00457760 /
 // LAB_00457810): bit i selects Props8[i].
-enum EThornAudioProp
+enum ThornAudioProp
 {
-    kThornAudioAttenuation = 0x01,
-    kThornAudioPan = 0x02,
-    kThornAudioMinDistance = 0x04,
-    kThornAudioMaxDistance = 0x08,
-    kThornAudioConeInsideAngle = 0x10,
-    kThornAudioConeOutsideAngle = 0x20,
-    kThornAudioConeOutsideAttenuation = 0x40,
-    kThornAudioReverbMix = 0x80
+    THORN_AUDIO_ATTENUATION = 0x01,
+    THORN_AUDIO_PAN = 0x02,
+    THORN_AUDIO_MIN_DISTANCE = 0x04,
+    THORN_AUDIO_MAX_DISTANCE = 0x08,
+    THORN_AUDIO_CONE_INSIDE_ANGLE = 0x10,
+    THORN_AUDIO_CONE_OUTSIDE_ANGLE = 0x20,
+    THORN_AUDIO_CONE_OUTSIDE_ATTENUATION = 0x40,
+    THORN_AUDIO_REVERB_MIX = 0x80
 };
 
-struct FThornSound : FThornComponent
+struct CThornSound : CThornComponent
 {
     // FUN_00456d80 (thiscall, RET 0xc).
-    FThornSound(Csys const& ScriptFrame, FGfScript* InOwner, FThornEntitySnap const* Desc);
+    CThornSound(Csys const& scriptFrame, GFScript* inOwner, ThornEntitySnap const* desc);
     // FUN_00456ee0 (FUN_00456ec0 is the scalar deleting destructor).
-    ~FThornSound() override;
+    ~CThornSound() override;
 
     // FUN_00456ff0 (thiscall, RET 8) -- the template: background music / ambience take the
     // global source, anything else (not a voice line) its sound archetype. Caller: the spawn
     // FUN_0044e030.
-    void BindTemplate(char const* InTemplate, unsigned char bInVoice);
+    void BindTemplate(char const* inTemplate, unsigned char inVoice);
     // FUN_004572b0 (thiscall, RET 4) -- malloc_strcpy of the speaker unless it is null.
-    void SetSpeaker(char const* InSpeaker);
+    void SetSpeaker(char const* inSpeaker);
     // FUN_004572d0 (thiscall, RET 4) -- +0x75.
-    void SetSpatial(unsigned char bInSpatial);
-    // FUN_00457380 (thiscall) -- true for a playing voice line with bHoldScript set whose
-    // handle's slot 29 answers true. Caller: FGfScript::GetSoundTailMs (FUN_0044f500).
+    void SetSpatial(unsigned char inSpatial);
+    // FUN_00457380 (thiscall) -- true for a playing voice line with m_HoldScript set whose
+    // handle's slot 29 answers true. Caller: GFScript::GetSoundTailMs (FUN_0044f500).
     bool IsHoldingScript() const;
 
     // ICompoundControl (0x005ce290 / 0x005ce294)
-    GENRESULT DACOM_API SetTransform(const Transform* Transform12) override;   // 11 LAB_00457400
-    GENRESULT DACOM_API GetTransform(Transform* OutTransform12) override;      // 12 LAB_00457490
+    Genresult DACOM_API SetTransform(const Transform* transform12) override;   // 11 LAB_00457400
+    Genresult DACOM_API GetTransform(Transform* outTransform12) override;      // 12 LAB_00457490
 
     // ISoundControl (0x005ce234)
-    GENRESULT DACOM_API StartSound(void* Desc, int TimeMs) override;        // 3  LAB_004574d0
-    GENRESULT DACOM_API StopSound(void* Desc) override;                     // 4  FUN_004575e0
-    GENRESULT DACOM_API SetAttenuation(float Attenuation) override;         // 5  LAB_004576c0
-    GENRESULT DACOM_API SetPan(float Pan) override;                         // 6  LAB_00457720
-    GENRESULT DACOM_API GetAttenuation(float* OutAttenuation) override;     // 7  LAB_00457700
-    GENRESULT DACOM_API GetPan(float* OutPan) override;                     // 8  LAB_00457740
-    GENRESULT DACOM_API SetAudioProps(float const* Props8, int Mask) override; // 9  LAB_00457760
-    GENRESULT DACOM_API GetAudioProps(float* Props8, int Mask) override;    // 10 LAB_00457810
+    Genresult DACOM_API StartSound(void* desc, int timeMs) override;        // 3  LAB_004574d0
+    Genresult DACOM_API StopSound(void* desc) override;                     // 4  FUN_004575e0
+    Genresult DACOM_API SetAttenuation(float attenuation) override;         // 5  LAB_004576c0
+    Genresult DACOM_API SetPan(float pan) override;                         // 6  LAB_00457720
+    Genresult DACOM_API GetAttenuation(float* outAttenuation) override;     // 7  LAB_00457700
+    Genresult DACOM_API GetPan(float* outPan) override;                     // 8  LAB_00457740
+    Genresult DACOM_API SetAudioProps(float const* props8, int mask) override; // 9  LAB_00457760
+    Genresult DACOM_API GetAudioProps(float* props8, int mask) override;    // 10 LAB_00457810
 
     // IGeoTransformControl (0x005ce1f8)
-    GENRESULT DACOM_API SetPosition(const Vector* Position) override;             // 3  LAB_004573b0
-    GENRESULT DACOM_API SetOrientation(const Matrix* Orient9) override;           // 4  LAB_004573e0
-    GENRESULT DACOM_API GetPosition(Vector* OutPosition) override;          // 5  LAB_00457440
-    GENRESULT DACOM_API GetOrientation(Matrix* OutOrient9) override;        // 6  LAB_00457470
+    Genresult DACOM_API SetPosition(const Vector* position) override;             // 3  LAB_004573b0
+    Genresult DACOM_API SetOrientation(const Matrix* orient9) override;           // 4  LAB_004573e0
+    Genresult DACOM_API GetPosition(Vector* outPosition) override;          // 5  LAB_00457440
+    Genresult DACOM_API GetOrientation(Matrix* outOrient9) override;        // 6  LAB_00457470
 
     // identity tail
-    void SetSpawnTable(FThornComponent** Table, int Count) override;       // 15 LAB_004572e0
+    void SetSpawnTable(CThornComponent** table, int count) override;       // 15 LAB_004572e0
     InstanceIndex GetEngineInstance() override;                                    // 17 FUN_00450870
     void RefreshSound() override;                                          // 21 LAB_00457630
     bool IsBackgroundSound() override;                                     // 22 LAB_00456ea0
 
-    char* Template;                // +0x6c malloc'd template (the "VoiceProfile" prefix cut off)
-    char* Speaker;                 // +0x70 malloc'd "speaker" user property of a voice line
-    unsigned char bVoice;          // +0x74
-    unsigned char bSpatial;        // +0x75 the entity's Flags bit 1
-    unsigned char bAmbient;        // +0x76 "BackgroundAmbient"
-    unsigned char bMusic;          // +0x77 "BackgroundMusic"
-    unsigned char bHoldScript;     // +0x78 the line's remaining time holds the script
+    char* m_Template;                // +0x6c malloc'd template (the "VoiceProfile" prefix cut off)
+    char* m_Speaker;                 // +0x70 malloc'd "speaker" user property of a voice line
+    unsigned char m_Voice;          // +0x74
+    unsigned char m_Spatial;        // +0x75 the entity's Flags bit 1
+    unsigned char m_Ambient;        // +0x76 "BackgroundAmbient"
+    unsigned char m_Music;          // +0x77 "BackgroundMusic"
+    unsigned char m_HoldScript;     // +0x78 the line's remaining time holds the script
                                    //       (IsHoldingScript); FUN_004570a0 writes 0 for the base /
                                    //       faction tokens and "$BGCS_Trent_", 1 for
                                    //       "$BGCS_Faction_Rebuff_*"
     unsigned char Pad79[3];
-    Archetype::ISound* Arch;                    // +0x7c Archetype::ISound (or VoiceMsg) to play, or null
-    ISoundSource* Handle;          // +0x80 the playing source, or null
-    unsigned char bUseScriptFade;  // +0x84 the owning script's +0x60, set by the spawn
+    Archetype::ISound* m_Arch;                    // +0x7c Archetype::ISound (or VoiceMsg) to play, or null
+    ISoundSource* m_Handle;          // +0x80 the playing source, or null
+    unsigned char m_UseScriptFade;  // +0x84 the owning script's +0x60, set by the spawn
     unsigned char Pad85[3];
-    float Attenuation;             // +0x88 audio prop 0 (dB)
-    float Pan;                     // +0x8c audio prop 1
-    // Audio props 2..7, FThornAudio8's dmin / dmax / ain / aout / atout / rmix (the Thorn
+    float m_Attenuation;             // +0x88 audio prop 0 (dB)
+    float m_Pan;                     // +0x8c audio prop 1
+    // Audio props 2..7, ThornAudio8's dmin / dmax / ain / aout / atout / rmix (the Thorn
     // script keys). Stored and handed back only; nothing here applies them to the handle.
-    float MinDistance;             // +0x90 dmin, 1e9
-    float MaxDistance;             // +0x94 dmax, 1e9
-    unsigned int ConeInsideAngle;  // +0x98 ain, integer 360
-    unsigned int ConeOutsideAngle; // +0x9c aout, integer 360
-    float ConeOutsideAttenuation;  // +0xa0 atout, 0
-    float ReverbMix;               // +0xa4 rmix, 0
-    Csys Local;                    // +0xa8 position 0, orientation identity; the handle takes
+    float m_MinDistance;             // +0x90 dmin, 1e9
+    float m_MaxDistance;             // +0x94 dmax, 1e9
+    unsigned int m_ConeInsideAngle;  // +0x98 ain, integer 360
+    unsigned int m_ConeOutsideAngle; // +0x9c aout, integer 360
+    float m_ConeOutsideAttenuation;  // +0xa0 atout, 0
+    float m_ReverbMix;               // +0xa4 rmix, 0
+    Csys m_Local;                    // +0xa8 position 0, orientation identity; the handle takes
                                    //       the position (ISoundSource slot 35)
 
 private:
     // FUN_004570a0 (thiscall, RET 8) -- resolve the voice line for the speaking character:
     // VoiceId is the character's voice (Thorn_Deformable FindActor's first out), Actor the
     // character itself. Caller: SetSpawnTable.
-    void ResolveVoice(void* VoiceId, FCharacterObject* Actor);
+    void ResolveVoice(void* voiceID, CCharacterObject* actor);
 };
 
-struct FThornPlayerEngineSound : FThornComponent
+struct CThornPlayerEngineSound : CThornComponent
 {
     // FUN_004578a0 (thiscall, RET 0xc) -- base ctor, +0x6c = 0.
-    FThornPlayerEngineSound(Csys const& ScriptFrame, FGfScript* InOwner,
-                            FThornEntitySnap const* Desc);
+    CThornPlayerEngineSound(Csys const& scriptFrame, GFScript* inOwner,
+                            ThornEntitySnap const* desc);
 
     // ISoundControl (0x005ce508)
-    GENRESULT DACOM_API StartSound(void* Desc, int TimeMs) override;        // 3  LAB_004579a0
-    GENRESULT DACOM_API StopSound(void* Desc) override;                     // 4  LAB_004579c0
-    GENRESULT DACOM_API SetAttenuation(float Attenuation) override;         // 5  LAB_004579e0
-    GENRESULT DACOM_API GetAttenuation(float* OutAttenuation) override;     // 7  LAB_00457a10
-    GENRESULT DACOM_API SetAudioProps(float const* Props8, int Mask) override; // 9  LAB_00457a30
-    GENRESULT DACOM_API GetAudioProps(float* Props8, int Mask) override;    // 10 LAB_00457a60
+    Genresult DACOM_API StartSound(void* desc, int timeMs) override;        // 3  LAB_004579a0
+    Genresult DACOM_API StopSound(void* desc) override;                     // 4  LAB_004579c0
+    Genresult DACOM_API SetAttenuation(float attenuation) override;         // 5  LAB_004579e0
+    Genresult DACOM_API GetAttenuation(float* outAttenuation) override;     // 7  LAB_00457a10
+    Genresult DACOM_API SetAudioProps(float const* props8, int mask) override; // 9  LAB_00457a30
+    Genresult DACOM_API GetAudioProps(float* props8, int mask) override;    // 10 LAB_00457a60
 
     // identity tail
     void Stop() override;                                                  // 14 LAB_00457980
     InstanceIndex GetEngineInstance() override;                                    // 17 FUN_00450870
 
-    float Attenuation; // +0x6c
+    float m_Attenuation; // +0x6c
 };
 
-struct FThornSoundReference : FThornComponent
+struct CThornSoundReference : CThornComponent
 {
     // FUN_00457a80 (thiscall, RET 0xc).
-    FThornSoundReference(Csys const& ScriptFrame, FGfScript* InOwner,
-                         FThornEntitySnap const* Desc);
+    CThornSoundReference(Csys const& scriptFrame, GFScript* inOwner,
+                         ThornEntitySnap const* desc);
     // FUN_00457b70 (FUN_00457b50 is the scalar deleting destructor): +0x6c = 0, base dtor.
-    ~FThornSoundReference() override;
+    ~CThornSoundReference() override;
 
     // ICompoundControl
-    GENRESULT DACOM_API SetTransform(const Transform* Transform12) override;   // 11 LAB_00457c00
-    GENRESULT DACOM_API GetTransform(Transform* OutTransform12) override;      // 12 LAB_00457c20
+    Genresult DACOM_API SetTransform(const Transform* transform12) override;   // 11 LAB_00457c00
+    Genresult DACOM_API GetTransform(Transform* outTransform12) override;      // 12 LAB_00457c20
 
     // ISoundControl (0x005ce6e8)
-    GENRESULT DACOM_API StartSound(void* Desc, int TimeMs) override;        // 3  LAB_00457c40
-    GENRESULT DACOM_API StopSound(void* Desc) override;                     // 4  LAB_00451370
-    GENRESULT DACOM_API SetAttenuation(float Attenuation) override;         // 5  LAB_00457c50
-    GENRESULT DACOM_API SetPan(float Pan) override;                         // 6  LAB_00457ca0
-    GENRESULT DACOM_API GetAttenuation(float* OutAttenuation) override;     // 7  LAB_00457c80
-    GENRESULT DACOM_API GetPan(float* OutPan) override;                     // 8  LAB_00457cd0
-    GENRESULT DACOM_API SetAudioProps(float const* Props8, int Mask) override; // 9  LAB_00457cf0
-    GENRESULT DACOM_API GetAudioProps(float* Props8, int Mask) override;    // 10 LAB_00457d10
+    Genresult DACOM_API StartSound(void* desc, int timeMs) override;        // 3  LAB_00457c40
+    Genresult DACOM_API StopSound(void* desc) override;                     // 4  LAB_00451370
+    Genresult DACOM_API SetAttenuation(float attenuation) override;         // 5  LAB_00457c50
+    Genresult DACOM_API SetPan(float pan) override;                         // 6  LAB_00457ca0
+    Genresult DACOM_API GetAttenuation(float* outAttenuation) override;     // 7  LAB_00457c80
+    Genresult DACOM_API GetPan(float* outPan) override;                     // 8  LAB_00457cd0
+    Genresult DACOM_API SetAudioProps(float const* props8, int mask) override; // 9  LAB_00457cf0
+    Genresult DACOM_API GetAudioProps(float* props8, int mask) override;    // 10 LAB_00457d10
 
     // IGeoTransformControl (0x005ce6ac)
-    GENRESULT DACOM_API SetPosition(const Vector* Position) override;             // 3  LAB_00457bc0
-    GENRESULT DACOM_API SetOrientation(const Matrix* Orient9) override;           // 4  LAB_00457be0
-    GENRESULT DACOM_API GetPosition(Vector* OutPosition) override;          // 5  LAB_00453560
-    GENRESULT DACOM_API GetOrientation(Matrix* OutOrient9) override;        // 6  LAB_00453580
+    Genresult DACOM_API SetPosition(const Vector* position) override;             // 3  LAB_00457bc0
+    Genresult DACOM_API SetOrientation(const Matrix* orient9) override;           // 4  LAB_00457be0
+    Genresult DACOM_API GetPosition(Vector* outPosition) override;          // 5  LAB_00453560
+    Genresult DACOM_API GetOrientation(Matrix* outOrient9) override;        // 6  LAB_00453580
 
     // identity tail
     void Stop() override;                                                  // 14 LAB_00450cd0
     InstanceIndex GetEngineInstance() override;                                    // 17 LAB_00453550
 
-    FThornComponent* Target; // +0x6c the created sound of that name, or null
+    CThornComponent* m_Target; // +0x6c the created sound of that name, or null
 };

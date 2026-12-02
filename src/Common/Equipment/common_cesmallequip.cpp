@@ -35,15 +35,15 @@
 
 using namespace CmnCequip;
 
-CEArmor::CEArmor(CEqObj* OwnerObj, unsigned short EquipId, Archetype::Armor const* ArchObj,
-                 bool bMissionFlag)
-    : CInternalEquip(EquipTypeArmor, OwnerObj, EquipId, ArchObj, bMissionFlag)
+CEArmor::CEArmor(CEqObj* ownerObj, unsigned short equipID, Archetype::CArmorArchetype const* archObj,
+                 bool missionFlag)
+    : CInternalEquip(EQUIP_TYPE_ARMOR, ownerObj, equipID, archObj, missionFlag)
 {
     Activate(true);
 }
 
-CEArmor::CEArmor(CEArmor const& Other)
-    : CInternalEquip(Other)
+CEArmor::CEArmor(CEArmor const& other)
+    : CInternalEquip(other)
 {
 }
 
@@ -53,22 +53,22 @@ CEArmor::~CEArmor()
     CEquip::Destroy();
 }
 
-Archetype::Armor const* CEArmor::ArmorArch() const
+Archetype::CArmorArchetype const* CEArmor::ArmorArch() const
 {
-    return static_cast<Archetype::Armor const*>(Arch);
+    return static_cast<Archetype::CArmorArchetype const*>(m_Arch);
 }
 
-CECargoPod::CECargoPod(CEqObj* OwnerObj, unsigned short EquipId, Archetype::CargoPod const* ArchObj,
-                       bool bMissionFlag)
-    : CAttachedEquip(EquipTypeCargoPod, OwnerObj, EquipId, ArchObj, bMissionFlag)
+CECargoPod::CECargoPod(CEqObj* ownerObj, unsigned short equipID, Archetype::CCargoPodArchetype const* archObj,
+                       bool missionFlag)
+    : CAttachedEquip(EQUIP_TYPE_CARGO_POD, ownerObj, equipID, archObj, missionFlag)
 {
-    Cargo = nullptr;
+    m_Cargo = nullptr;
     Activate(true);
 }
 
-CECargoPod::CECargoPod(CECargoPod const& Other)
-    : CAttachedEquip(Other)
-    , Cargo(Other.Cargo)
+CECargoPod::CECargoPod(CECargoPod const& other)
+    : CAttachedEquip(other)
+    , m_Cargo(other.m_Cargo)
 {
 }
 
@@ -80,53 +80,53 @@ CECargoPod::~CECargoPod()
 }
 
 // RVA 0x35980; no null test.
-void CECargoPod::FillPod(CECargo* CargoObj)
+void CECargoPod::FillPod(CECargo* cargoObj)
 {
-    Cargo = CargoObj;
-    CargoObj->CargoPod = this;
+    m_Cargo = cargoObj;
+    cargoObj->m_CargoPod = this;
 }
 
 void CECargoPod::EmptyPod()
 {
     // RVA 0x35990
-    if (Cargo != nullptr)
+    if (m_Cargo != nullptr)
     {
-        Cargo->CargoPod = nullptr;
-        Cargo = nullptr;
+        m_Cargo->m_CargoPod = nullptr;
+        m_Cargo = nullptr;
     }
 }
 
 bool CECargoPod::IsLootable() const
 {
     // RVA 0x35950
-    return Cargo != nullptr && Cargo->Count != 0;
+    return m_Cargo != nullptr && m_Cargo->m_Count != 0;
 }
 
-CECargoPod* __cdecl CECargoPod::cast(CEquip* Equip)
+CECargoPod* __cdecl CECargoPod::Cast(CEquip* equip)
 {
     // RVA 0x359a0
-    if (Equip == nullptr || Equip->GetType() != EquipTypeCargoPod)
+    if (equip == nullptr || equip->GetType() != EQUIP_TYPE_CARGO_POD)
         return nullptr;
-    return static_cast<CECargoPod*>(Equip);
+    return static_cast<CECargoPod*>(equip);
 }
 
-CECargoPod const* __cdecl CECargoPod::cast(CEquip const* Equip)
+CECargoPod const* __cdecl CECargoPod::Cast(CEquip const* equip)
 {
     // Retail folds the const overload onto the same body as the non-const one.
-    return cast((CEquip*)Equip);
+    return Cast((CEquip*)equip);
 }
 
-CERepairDroid::CERepairDroid(CEqObj* OwnerObj, unsigned short EquipId,
-                             Archetype::RepairDroid const* ArchObj, bool bMissionFlag)
-    : CInternalEquip(EquipTypeRepairDroid, OwnerObj, EquipId, ArchObj, bMissionFlag)
+CERepairDroid::CERepairDroid(CEqObj* ownerObj, unsigned short equipID,
+                             Archetype::CRepairDroidArchetype const* archObj, bool missionFlag)
+    : CInternalEquip(EQUIP_TYPE_REPAIR_DROID, ownerObj, equipID, archObj, missionFlag)
 {
     // RVA 0x3fbc0. Deviation: retail leaves HitPts unwritten; the port zeroes it.
-    HitPts = 0.0f;
+    m_HitPts = 0.0f;
 }
 
-CERepairDroid::CERepairDroid(CERepairDroid const& Other)
-    : CInternalEquip(Other)
-    , HitPts(Other.HitPts)
+CERepairDroid::CERepairDroid(CERepairDroid const& other)
+    : CInternalEquip(other)
+    , m_HitPts(other.m_HitPts)
 {
     // RVA 0x34e00
 }
@@ -141,30 +141,30 @@ CERepairDroid::~CERepairDroid()
 float CERepairDroid::GetHitPoints() const
 {
     // RVA 0x34df0
-    return HitPts;
+    return m_HitPts;
 }
 
-void CERepairDroid::SetHitPoints(float Hit)
+void CERepairDroid::SetHitPoints(float hit)
 {
     // RVA 0x3fc50: the virtual call is Activate(false) (vtable +0x30), not a recursive
     // SetHitPoints as Ghidra suggests.
-    HitPts = Hit;
-    if (Hit <= 0.0f)
+    m_HitPts = hit;
+    if (hit <= 0.0f)
         Activate(false);
 }
 
-CERepairDroid* __cdecl CERepairDroid::cast(CEquip* Equip)
+CERepairDroid* __cdecl CERepairDroid::Cast(CEquip* equip)
 {
     // RVA 0x3fc80
-    if (Equip == nullptr || Equip->GetType() != EquipTypeRepairDroid)
+    if (equip == nullptr || equip->GetType() != EQUIP_TYPE_REPAIR_DROID)
         return nullptr;
-    return static_cast<CERepairDroid*>(Equip);
+    return static_cast<CERepairDroid*>(equip);
 }
 
-CERepairDroid const* __cdecl CERepairDroid::cast(CEquip const* Equip)
+CERepairDroid const* __cdecl CERepairDroid::Cast(CEquip const* equip)
 {
     // Retail folds the const overload onto the same body as the non-const one.
-    return cast((CEquip*)Equip);
+    return Cast((CEquip*)equip);
 }
 
 
@@ -172,14 +172,14 @@ CERepairDroid const* __cdecl CERepairDroid::cast(CEquip const* Equip)
 // CETradeLaneEquip — tradelane jump equipment
 // ============================================================
 
-CETradeLaneEquip::CETradeLaneEquip(CEqObj* OwnerObj, unsigned short EquipId,
-                                   Archetype::TradeLaneEquip const* ArchObj, bool bMissionFlag)
-    : CInternalEquip(EquipTypeTradeLane, OwnerObj, EquipId, ArchObj, bMissionFlag)
+CETradeLaneEquip::CETradeLaneEquip(CEqObj* ownerObj, unsigned short equipID,
+                                   Archetype::CTradeLaneEquipArchetype const* archObj, bool missionFlag)
+    : CInternalEquip(EQUIP_TYPE_TRADE_LANE, ownerObj, equipID, archObj, missionFlag)
 {
 }
 
-CETradeLaneEquip::CETradeLaneEquip(CETradeLaneEquip const& Other)
-    : CInternalEquip(Other)
+CETradeLaneEquip::CETradeLaneEquip(CETradeLaneEquip const& other)
+    : CInternalEquip(other)
 {
 }
 
@@ -189,40 +189,40 @@ CETradeLaneEquip::~CETradeLaneEquip()
     CEquip::Destroy();
 }
 
-CETradeLaneEquip* __cdecl CETradeLaneEquip::cast(CEquip* Equip)
+CETradeLaneEquip* __cdecl CETradeLaneEquip::Cast(CEquip* equip)
 {
     // FUN_0629fca0, shared by both overloads.
-    if (Equip == nullptr || Equip->GetType() != EquipTypeTradeLane)
+    if (equip == nullptr || equip->GetType() != EQUIP_TYPE_TRADE_LANE)
         return nullptr;
-    return static_cast<CETradeLaneEquip*>(Equip);
+    return static_cast<CETradeLaneEquip*>(equip);
 }
 
-CETradeLaneEquip const* __cdecl CETradeLaneEquip::cast(CEquip const* Equip)
+CETradeLaneEquip const* __cdecl CETradeLaneEquip::Cast(CEquip const* equip)
 {
-    return cast((CEquip*)Equip);
+    return Cast((CEquip*)equip);
 }
 
-Archetype::TradeLaneEquip const* CETradeLaneEquip::TradeLaneArch() const
+Archetype::CTradeLaneEquipArchetype const* CETradeLaneEquip::TradeLaneArch() const
 {
-    return static_cast<Archetype::TradeLaneEquip const*>(Arch);
+    return static_cast<Archetype::CTradeLaneEquipArchetype const*>(m_Arch);
 }
 
-Archetype::RepairDroid const* CERepairDroid::RepairDroidArch() const
+Archetype::CRepairDroidArchetype const* CERepairDroid::RepairDroidArch() const
 {
-    return static_cast<Archetype::RepairDroid const*>(Arch);
+    return static_cast<Archetype::CRepairDroidArchetype const*>(m_Arch);
 }
 
-CEArmor* __cdecl CEArmor::cast(CEquip* Equip)
+CEArmor* __cdecl CEArmor::Cast(CEquip* equip)
 {
     // RVA 0x35220
-    if (Equip == nullptr || Equip->GetType() != EquipTypeArmor)
+    if (equip == nullptr || equip->GetType() != EQUIP_TYPE_ARMOR)
         return nullptr;
-    return static_cast<CEArmor*>(Equip);
+    return static_cast<CEArmor*>(equip);
 }
 
-CEArmor const* __cdecl CEArmor::cast(CEquip const* Equip)
+CEArmor const* __cdecl CEArmor::Cast(CEquip const* equip)
 {
-    return cast((CEquip*)Equip);
+    return Cast((CEquip*)equip);
 }
 
 void CECargoPod::Destroy()
@@ -234,5 +234,5 @@ void CECargoPod::Destroy()
 CECargo const* CECargoPod::GetContents() const
 {
     // RVA 0x369c0 (ICF-shared).
-    return Cargo;
+    return m_Cargo;
 }

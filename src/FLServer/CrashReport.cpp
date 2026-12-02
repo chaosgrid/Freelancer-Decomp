@@ -19,54 +19,54 @@
 namespace
 {
 	// .data:00426300 — the '|'-separated list of files Dr. Watson attaches, 0x410 wchar ending
-	// where GCrashAppName begins. In FLServer.exe only AppendDxDiagReport writes it, so it holds
+	// where g_CrashAppName begins. In FLServer.exe only AppendDxDiagReport writes it, so it holds
 	// at most the dxdiag report.
-	wchar_t GCrashReportFiles[0x410];
+	wchar_t g_CrashReportFiles[0x410];
 
 	// .data:00426b20 — the application name handed to Dr. Watson (0x80 wchar, the last one
 	// forced to zero).
-	wchar_t GCrashAppName[0x80];
+	wchar_t g_CrashAppName[0x80];
 
 	// .text:00408b70 — run "dxdiag.exe <temp>\dxdiag.txt", wait up to 60 s and, unless
-	// it timed out, append the report path to GCrashReportFiles.
+	// it timed out, append the report path to g_CrashReportFiles.
 	void AppendDxDiagReport()
 	{
-		STARTUPINFOA StartupInfo;
-		memset(&StartupInfo, 0, sizeof(StartupInfo));
-		PROCESS_INFORMATION ProcessInfo;
-		ProcessInfo.hProcess = NULL;
-		ProcessInfo.hThread = NULL;
-		ProcessInfo.dwProcessId = 0;
-		StartupInfo.cb = 0x44;
-		ProcessInfo.dwThreadId = 0;
+		STARTUPINFOA startupInfo;
+		memset(&startupInfo, 0, sizeof(startupInfo));
+		PROCESS_INFORMATION processInfo;
+		processInfo.hProcess = NULL;
+		processInfo.hThread = NULL;
+		processInfo.dwProcessId = 0;
+		startupInfo.cb = 0x44;
+		processInfo.dwThreadId = 0;
 
-		char ReportPath[0x104];
-		GetTempPathA(0x104, ReportPath);
-		strcat(ReportPath, "dxdiag.txt");
+		char reportPath[0x104];
+		GetTempPathA(0x104, reportPath);
+		strcat(reportPath, "dxdiag.txt");
 
-		char CommandLine[0x104];
-		wsprintfA(CommandLine, "dxdiag.exe %s", ReportPath);
-		if (CreateProcessA(NULL, CommandLine, NULL, NULL, FALSE, 0x4000020, NULL, NULL,
-			&StartupInfo, &ProcessInfo) == 0)
+		char commandLine[0x104];
+		wsprintfA(commandLine, "dxdiag.exe %s", reportPath);
+		if (CreateProcessA(NULL, commandLine, NULL, NULL, FALSE, 0x4000020, NULL, NULL,
+			&startupInfo, &processInfo) == 0)
 		{
 			return;
 		}
 
-		if (WaitForSingleObject(ProcessInfo.hProcess, 60000) != WAIT_TIMEOUT)
+		if (WaitForSingleObject(processInfo.hProcess, 60000) != WAIT_TIMEOUT)
 		{
-			if (wcslen(GCrashReportFiles) != 0)
+			if (wcslen(g_CrashReportFiles) != 0)
 			{
-				wcscat(GCrashReportFiles, L"|");
+				wcscat(g_CrashReportFiles, L"|");
 			}
-			size_t Length = wcslen(GCrashReportFiles);
-			MultiByteToWideChar(CP_UTF8, 0, ReportPath, -1, GCrashReportFiles + Length,
-				(int)(0x410 - Length));
+			size_t length = wcslen(g_CrashReportFiles);
+			MultiByteToWideChar(CP_UTF8, 0, reportPath, -1, g_CrashReportFiles + length,
+				(int)(0x410 - length));
 			// Retail quirk: the terminator lands 0x104 wchar past the old end, not after the
 			// appended text.
-			GCrashReportFiles[Length + 0x104] = L'\0';
+			g_CrashReportFiles[length + 0x104] = L'\0';
 		}
-		CloseHandle(ProcessInfo.hProcess);
-		CloseHandle(ProcessInfo.hThread);
+		CloseHandle(processInfo.hProcess);
+		CloseHandle(processInfo.hThread);
 	}
 
 	// .text:00408cc0 — the unhandled-exception filter. Breakpoint (0x80000003) and
@@ -74,11 +74,11 @@ namespace
 	// DirectPlay session, then hand the crash to Dr. Watson (dw15.exe) through a 0x1c50-byte
 	// shared block and wait for it. Returns EXCEPTION_EXECUTE_HANDLER unless dw15 says the
 	// process may continue.
-	LONG WINAPI CrashFilter(EXCEPTION_POINTERS* Info)
+	LONG WINAPI CrashFilter(EXCEPTION_POINTERS* info)
 	{
-		LONG Result = 1;
-		DWORD Code = Info->ExceptionRecord->ExceptionCode;
-		if (Code == EXCEPTION_BREAKPOINT || Code == EXCEPTION_SINGLE_STEP)
+		LONG result = 1;
+		DWORD code = info->ExceptionRecord->ExceptionCode;
+		if (code == EXCEPTION_BREAKPOINT || code == EXCEPTION_SINGLE_STEP)
 		{
 			return 0;
 		}
@@ -91,160 +91,160 @@ namespace
 		{
 		}
 
-		SECURITY_ATTRIBUTES Security;
-		Security.lpSecurityDescriptor = NULL;
-		Security.nLength = 0xc;
-		Security.bInheritHandle = TRUE;
+		SECURITY_ATTRIBUTES security;
+		security.lpSecurityDescriptor = NULL;
+		security.nLength = 0xc;
+		security.bInheritHandle = TRUE;
 		// The shared block the crash reporter reads, in bytes.
 		DWORD const CRASH_BLOCK_BYTES = 0x1c50;
-		HANDLE Mapping = CreateFileMappingA(INVALID_HANDLE_VALUE, &Security, PAGE_READWRITE, 0,
+		HANDLE mapping = CreateFileMappingA(INVALID_HANDLE_VALUE, &security, PAGE_READWRITE, 0,
 			CRASH_BLOCK_BYTES, NULL);
-		if (Mapping == NULL)
+		if (mapping == NULL)
 		{
-			return Result;
+			return result;
 		}
 
-		unsigned char* Block = (unsigned char*)MapViewOfFile(Mapping,
+		unsigned char* block = (unsigned char*)MapViewOfFile(mapping,
 			FILE_MAP_READ | FILE_MAP_WRITE, 0, 0, 0);
-		if (Block != NULL)
+		if (block != NULL)
 		{
-			memset(Block, 0, CRASH_BLOCK_BYTES);
-			HANDLE EventDone = CreateEventA(&Security, FALSE, FALSE, NULL);
-			if (EventDone != NULL)
+			memset(block, 0, CRASH_BLOCK_BYTES);
+			HANDLE eventDone = CreateEventA(&security, FALSE, FALSE, NULL);
+			if (eventDone != NULL)
 			{
-				HANDLE EventAlive = CreateEventA(&Security, FALSE, FALSE, NULL);
-				if (EventAlive != NULL)
+				HANDLE eventAlive = CreateEventA(&security, FALSE, FALSE, NULL);
+				if (eventAlive != NULL)
 				{
-					HANDLE Mutex = CreateMutexA(&Security, FALSE, NULL);
-					if (Mutex != NULL)
+					HANDLE mutex = CreateMutexA(&security, FALSE, NULL);
+					if (mutex != NULL)
 					{
 						if (DuplicateHandle(GetCurrentProcess(), GetCurrentProcess(),
-							GetCurrentProcess(), (HANDLE*)(Block + 0x24), 0x1f0fff, TRUE, 0) != 0)
+							GetCurrentProcess(), (HANDLE*)(block + 0x24), 0x1f0fff, TRUE, 0) != 0)
 						{
-							DWORD* Words = (DWORD*)Block;
-							Words[1] = GetCurrentProcessId();
-							Words[2] = GetCurrentThreadId();
-							*(HANDLE*)(Block + 0x1c) = EventDone;
-							*(HANDLE*)(Block + 0x14) = EventAlive;
-							*(HANDLE*)(Block + 0x20) = Mutex;
-							Words[0] = 0x1c50;
-							*(EXCEPTION_POINTERS**)(Block + 0x10) = Info;
-							*(void**)(Block + 0xc) = Info->ExceptionRecord->ExceptionAddress;
-							Words[0x34 / 4] = 1;
-							Words[0x3c / 4] = 0x10;
-							wcscpy((wchar_t*)(Block + 0x48), GCrashAppName);
-							strcpy((char*)(Block + 0x1148), "Microsoft\\PCHealth\\ErrorReporting\\DW");
-							strcpy((char*)(Block + 0x1040),
+							DWORD* words = (DWORD*)block;
+							words[1] = GetCurrentProcessId();
+							words[2] = GetCurrentThreadId();
+							*(HANDLE*)(block + 0x1c) = eventDone;
+							*(HANDLE*)(block + 0x14) = eventAlive;
+							*(HANDLE*)(block + 0x20) = mutex;
+							words[0] = 0x1c50;
+							*(EXCEPTION_POINTERS**)(block + 0x10) = info;
+							*(void**)(block + 0xc) = info->ExceptionRecord->ExceptionAddress;
+							words[0x34 / 4] = 1;
+							words[0x3c / 4] = 0x10;
+							wcscpy((wchar_t*)(block + 0x48), g_CrashAppName);
+							strcpy((char*)(block + 0x1148), "Microsoft\\PCHealth\\ErrorReporting\\DW");
+							strcpy((char*)(block + 0x1040),
 								"HKLM\\Software\\Microsoft\\Microsoft Games\\Freelancer\\1.0\\"
 								"DigitalProductID");
 
-							HKEY Key;
+							HKEY key;
 							if (RegOpenKeyExA(HKEY_LOCAL_MACHINE,
 								"Software\\Microsoft\\Microsoft Games\\Freelancer\\1.0", 0,
-								KEY_QUERY_VALUE, &Key) == ERROR_SUCCESS)
+								KEY_QUERY_VALUE, &key) == ERROR_SUCCESS)
 							{
-								DWORD LangId;
-								DWORD Size = 4;
-								if (RegQueryValueExA(Key, "LangID", NULL, NULL, (BYTE*)&LangId,
-									&Size) == ERROR_SUCCESS)
+								DWORD langID;
+								DWORD size = 4;
+								if (RegQueryValueExA(key, "LangID", NULL, NULL, (BYTE*)&langID,
+									&size) == ERROR_SUCCESS)
 								{
-									Words[0x1144 / 4] = LangId + 0x400;
+									words[0x1144 / 4] = langID + 0x400;
 								}
-								RegCloseKey(Key);
+								RegCloseKey(key);
 							}
 
-							Words[0x28 / 4] = 0x100;
-							memcpy(Block + 0x1210, L"common.dll", sizeof(L"common.dll"));
+							words[0x28 / 4] = 0x100;
+							memcpy(block + 0x1210, L"common.dll", sizeof(L"common.dll"));
 
-							char ModulePath[0x104];
-							GetModuleFileNameA(NULL, ModulePath, 0x104);
-							MultiByteToWideChar(CP_UTF8, 0, ModulePath, -1,
-								(wchar_t*)(Block + 0xb8), 0x104);
+							char modulePath[0x104];
+							GetModuleFileNameA(NULL, modulePath, 0x104);
+							MultiByteToWideChar(CP_UTF8, 0, modulePath, -1,
+								(wchar_t*)(block + 0xb8), 0x104);
 
 							AppendDxDiagReport();
-							memcpy(Block + 0x1418, GCrashReportFiles,
-								(wcslen(GCrashReportFiles) + 1) * sizeof(wchar_t));
+							memcpy(block + 0x1418, g_CrashReportFiles,
+								(wcslen(g_CrashReportFiles) + 1) * sizeof(wchar_t));
 
-							ErrorHandler::deactivate();
+							ErrorHandler::Deactivate();
 
-							STARTUPINFOA StartupInfo;
-							memset(&StartupInfo, 0, sizeof(StartupInfo));
-							StartupInfo.cb = 0x44;
-							PROCESS_INFORMATION ProcessInfo;
-							ProcessInfo.hProcess = NULL;
-							ProcessInfo.hThread = NULL;
-							ProcessInfo.dwProcessId = 0;
-							ProcessInfo.dwThreadId = 0;
+							STARTUPINFOA startupInfo;
+							memset(&startupInfo, 0, sizeof(startupInfo));
+							startupInfo.cb = 0x44;
+							PROCESS_INFORMATION processInfo;
+							processInfo.hProcess = NULL;
+							processInfo.hThread = NULL;
+							processInfo.dwProcessId = 0;
+							processInfo.dwThreadId = 0;
 
-							char Arguments[0x104];
-							wsprintfA(Arguments, " -x -s %u", (UINT_PTR)Mapping);
-							if (CreateProcessA("dw15.exe", Arguments, NULL, NULL, TRUE, 0x4000020,
-								NULL, NULL, &StartupInfo, &ProcessInfo) == 0)
+							char arguments[0x104];
+							wsprintfA(arguments, " -x -s %u", (UINT_PTR)mapping);
+							if (CreateProcessA("dw15.exe", arguments, NULL, NULL, TRUE, 0x4000020,
+								NULL, NULL, &startupInfo, &processInfo) == 0)
 							{
-								Result = 0;
+								result = 0;
 							}
 							else
 							{
-								bool bWaiting = true;
+								bool waiting = true;
 								do
 								{
-									if (WaitForSingleObject(EventDone, 20000) == WAIT_OBJECT_0)
+									if (WaitForSingleObject(eventDone, 20000) == WAIT_OBJECT_0)
 									{
-										if (WaitForSingleObject(EventAlive, 1) == WAIT_OBJECT_0)
+										if (WaitForSingleObject(eventAlive, 1) == WAIT_OBJECT_0)
 										{
-											bWaiting = false;
-											if (Words[0x2c / 4] == 0x10)
+											waiting = false;
+											if (words[0x2c / 4] == 0x10)
 											{
-												Result = 0;
+												result = 0;
 											}
 										}
 									}
 									else
 									{
-										DWORD MutexWait = WaitForSingleObject(Mutex, 20000);
-										if (MutexWait == WAIT_TIMEOUT)
+										DWORD mutexWait = WaitForSingleObject(mutex, 20000);
+										if (mutexWait == WAIT_TIMEOUT)
 										{
-											bWaiting = false;
+											waiting = false;
 										}
-										else if (MutexWait == WAIT_ABANDONED)
+										else if (mutexWait == WAIT_ABANDONED)
 										{
-											bWaiting = false;
-											ReleaseMutex(Mutex);
+											waiting = false;
+											ReleaseMutex(mutex);
 										}
 										else
 										{
-											if (WaitForSingleObject(EventDone, 1) != WAIT_OBJECT_0)
+											if (WaitForSingleObject(eventDone, 1) != WAIT_OBJECT_0)
 											{
-												SetEvent(EventAlive);
-												bWaiting = false;
+												SetEvent(eventAlive);
+												waiting = false;
 											}
-											else if (WaitForSingleObject(EventAlive, 1) == WAIT_OBJECT_0)
+											else if (WaitForSingleObject(eventAlive, 1) == WAIT_OBJECT_0)
 											{
-												bWaiting = false;
+												waiting = false;
 											}
-											ReleaseMutex(Mutex);
+											ReleaseMutex(mutex);
 										}
 									}
-								} while (bWaiting);
+								} while (waiting);
 							}
 						}
-						CloseHandle(Mutex);
+						CloseHandle(mutex);
 					}
-					CloseHandle(EventAlive);
+					CloseHandle(eventAlive);
 				}
-				CloseHandle(EventDone);
+				CloseHandle(eventDone);
 			}
-			UnmapViewOfFile(Block);
+			UnmapViewOfFile(block);
 		}
-		CloseHandle(Mapping);
-		return Result;
+		CloseHandle(mapping);
+		return result;
 	}
 }
 
 // .text:004090f0
-void InstallCrashHandler(const wchar_t* AppName)
+void InstallCrashHandler(const wchar_t* appName)
 {
-	wcsncpy(GCrashAppName, AppName, 0x80);
-	GCrashAppName[0x7f] = L'\0';
+	wcsncpy(g_CrashAppName, appName, 0x80);
+	g_CrashAppName[0x7f] = L'\0';
 	SetUnhandledExceptionFilter(CrashFilter);
 }

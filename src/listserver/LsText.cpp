@@ -6,7 +6,7 @@
 
 namespace
 {
-    const char ALPHABET[] = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!.";
+    const char g_Alphabet[] = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!.";
 
     int AlphabetIndex(char character)
     {
@@ -270,7 +270,7 @@ void Encode64(const unsigned char* data, size_t length, std::string* out)
             count = 3;
         }
         for (size_t digit = 0; digit <= count; ++digit)
-            *out += ALPHABET[(bits >> (6 * digit)) & 0x3f];
+            *out += g_Alphabet[(bits >> (6 * digit)) & 0x3f];
     }
 }
 

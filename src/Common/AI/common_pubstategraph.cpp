@@ -1,4 +1,4 @@
-// pub::StateGraph: loads the AI state graphs from AI\state_graph.db and looks them up by name
+// pub::m_StateGraph: loads the AI state graphs from AI\state_graph.db and looks them up by name
 // or id.
 //
 // A state graph is a table of weights between the behaviors, tagged as an escort or a leader
@@ -18,66 +18,66 @@
 
 extern "C"
 {
-    __declspec(dllimport) extern void(__cdecl* FDUMP)(int flags, const char* fmt, ...);
+    __declspec(dllimport) extern void(__cdecl* g_Fdump)(int flags, const char* fmt, ...);
 }
 
 namespace
 {
-    const char kStateGraphSource[] = "E:\\FL\\Scratch\\Source\\Common\\Ai\\pubStateGraph.cpp";
-    const unsigned kStateGraphStride = 0x72c;
+    const char g_StateGraphSource[] = "E:\\FL\\Scratch\\Source\\Common\\Ai\\pubStateGraph.cpp";
+    const unsigned STATE_GRAPH_STRIDE = 0x72c;
 
-    int GStateGraphCount = 0;
-    IStateGraph* GStateGraphs = nullptr;
+    int g_StateGraphCount = 0;
+    IStateGraph* g_StateGraphs = nullptr;
 
     // LAB_062df410 (static-initializer table, .data:063ea3b8) zeroes the count and the array
     // pointer and registers LAB_062df430 through atexit: at module teardown the array is
     // released and the pointer cleared; the count is left. A file-static object with that
     // destructor is the same registration.
-    struct FStateGraphStorageTeardown
+    struct StateGraphStorageTeardown
     {
-        ~FStateGraphStorageTeardown()
+        ~StateGraphStorageTeardown()
         {
-            if (GStateGraphs != nullptr)
+            if (g_StateGraphs != nullptr)
             {
-                ::operator delete(GStateGraphs);
-                GStateGraphs = nullptr;
+                ::operator delete(g_StateGraphs);
+                g_StateGraphs = nullptr;
             }
         }
     };
-    FStateGraphStorageTeardown GStateGraphStorageTeardown;
+    StateGraphStorageTeardown g_StateGraphStorageTeardown;
 
-    static_assert(sizeof(IStateGraph) == kStateGraphStride, "IStateGraph stride 0x72c");
+    static_assert(sizeof(IStateGraph) == STATE_GRAPH_STRIDE, "IStateGraph stride 0x72c");
 }
 
 void __cdecl pub::StateGraph::Free()
 {
     // FUN_062df7a0 (inlined at 0x062df430 / 0x062df580). The count is left as it was.
-    if (GStateGraphs != nullptr)
+    if (g_StateGraphs != nullptr)
     {
-        ::operator delete(GStateGraphs);
-        GStateGraphs = nullptr;
+        ::operator delete(g_StateGraphs);
+        g_StateGraphs = nullptr;
     }
 }
 
-void __cdecl pub::StateGraph::LoadFromFile(char const* Path)
+void __cdecl pub::StateGraph::LoadFromFile(char const* path)
 {
     // FUN_062df5d0
-    FILE* File = fopen(Path, "r");
-    if (File == nullptr)
+    FILE* file = fopen(path, "r");
+    if (file == nullptr)
     {
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: %s", kStateGraphSource, 0x7d,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_StateGraphSource, 0x7d,
               "pub::StateGraph: unable to load state graph definitions");
         return;
     }
 
-    int GraphCount = 0;
-    int BehaviorCount = 0;
-    fscanf(File, "%*s%d", &GraphCount);
-    fscanf(File, "%*s%d", &BehaviorCount);
-    if (BehaviorCount != kStateGraphBehaviors)
+    int graphCount = 0;
+    int behaviorCount = 0;
+    fscanf(file, "%*s%d", &graphCount);
+    fscanf(file, "%*s%d", &behaviorCount);
+    if (behaviorCount != STATE_GRAPH_BEHAVIORS)
     {
         // Retail leaks the FILE here, and so does the port.
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: %s", kStateGraphSource, 0x8d,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_StateGraphSource, 0x8d,
               "pub::StateGraph: state graph definitions don't sync with current behavior list, need to re-save state_graph.ini");
         return;
     }
@@ -86,113 +86,113 @@ void __cdecl pub::StateGraph::LoadFromFile(char const* Path)
     // frees it first; DataConfig::init at .text:06309470 does not). VC6 operator new answers
     // null on failure. Only weights and id are initialised; +0x04..+0x47 are left as
     // allocated.
-    GStateGraphCount = GraphCount;
-    unsigned const Bytes = (unsigned)GraphCount * kStateGraphStride;
-    GStateGraphs = static_cast<IStateGraph*>(::operator new(Bytes, std::nothrow));
-    if (GStateGraphs != nullptr)
+    g_StateGraphCount = graphCount;
+    unsigned const bytes = (unsigned)graphCount * STATE_GRAPH_STRIDE;
+    g_StateGraphs = static_cast<IStateGraph*>(::operator new(bytes, std::nothrow));
+    if (g_StateGraphs != nullptr)
     {
-        int InitIndex = 0;
-        for (; InitIndex < GraphCount; ++InitIndex)
+        int initIndex = 0;
+        for (; initIndex < graphCount; ++initIndex)
         {
-            memset(GStateGraphs[InitIndex].Weights, 0, sizeof(GStateGraphs[InitIndex].Weights));
-            GStateGraphs[InitIndex].Id = -1;
+            memset(g_StateGraphs[initIndex].weights, 0, sizeof(g_StateGraphs[initIndex].weights));
+            g_StateGraphs[initIndex].id = -1;
         }
     }
-    else if (GraphCount > 0)
+    else if (graphCount > 0)
     {
         // Deviation: retail goes on and writes through the null array; the port stops reading
         // and drops the count, so the lookups (which, like retail, do not test the pointer)
         // find nothing.
-        GStateGraphCount = 0;
-        fclose(File);
+        g_StateGraphCount = 0;
+        fclose(file);
         return;
     }
 
-    int GraphIndex = 0;
-    for (; GraphIndex < GraphCount; ++GraphIndex)
+    int graphIndex = 0;
+    for (; graphIndex < graphCount; ++graphIndex)
     {
-        IStateGraph& Graph = GStateGraphs[GraphIndex];
+        IStateGraph& graph = g_StateGraphs[graphIndex];
 
         // Deviation: retail scans the name straight into +0x08 and the type into a 0x100-byte
         // stack buffer with an unbounded "%s", so a longer token overruns. The port bounds both
         // and truncates the name to the field; identical for names up to 0x3f characters.
-        char NameBuf[0x100];
-        char TypeBuf[0x100];
-        NameBuf[0] = '\0';
-        TypeBuf[0] = '\0';
-        fscanf(File, "%255s", NameBuf);
-        fscanf(File, "%255s", TypeBuf);
-        strncpy(Graph.Name, NameBuf, kStateGraphNameChars - 1);
-        Graph.Name[kStateGraphNameChars - 1] = '\0';
+        char nameBuf[0x100];
+        char typeBuf[0x100];
+        nameBuf[0] = '\0';
+        typeBuf[0] = '\0';
+        fscanf(file, "%255s", nameBuf);
+        fscanf(file, "%255s", typeBuf);
+        strncpy(graph.name, nameBuf, STATE_GRAPH_NAME_CHARS - 1);
+        graph.name[STATE_GRAPH_NAME_CHARS - 1] = '\0';
 
-        Graph.Type = (strstr(TypeBuf, "ESCORT") != nullptr) ? ESCORT : LEADER;
+        graph.type = (strstr(typeBuf, "ESCORT") != nullptr) ? ESCORT : LEADER;
 
-        int Row = 0;
-        for (; Row < kStateGraphBehaviors; ++Row)
+        int row = 0;
+        for (; row < STATE_GRAPH_BEHAVIORS; ++row)
         {
-            int Col = 0;
-            for (; Col < kStateGraphBehaviors; ++Col)
-                fscanf(File, "%f", &Graph.Weights[Row][Col]);
+            int col = 0;
+            for (; col < STATE_GRAPH_BEHAVIORS; ++col)
+                fscanf(file, "%f", &graph.weights[row][col]);
         }
 
-        Graph.Id = GraphIndex;
+        graph.id = graphIndex;
     }
 
-    fclose(File);
+    fclose(file);
 }
 
-void __cdecl pub::StateGraph::refresh_state_graph()
+void __cdecl pub::StateGraph::RefreshStateGraph()
 {
-    char Path[0x104];
+    char path[0x104];
     Free();
-    GetFileSysPath(Path, "AI\\state_graph.db", nullptr);
-    LoadFromFile(Path);
+    GetFileSysPath(path, "AI\\state_graph.db", nullptr);
+    LoadFromFile(path);
 }
 
-int __cdecl pub::StateGraph::get_state_graph(char const* Name, Type GraphType)
+int __cdecl pub::StateGraph::GetStateGraph(char const* name, Type graphType)
 {
     // FUN_062df450; no pointer test. The first match answers its id.
-    int Index = 0;
-    for (; Index < GStateGraphCount; ++Index)
+    int index = 0;
+    for (; index < g_StateGraphCount; ++index)
     {
-        if (CallDacomStricmp(GStateGraphs[Index].Name, Name) != 0)
+        if (CallDacomStricmp(g_StateGraphs[index].name, name) != 0)
             continue;
-        if (GStateGraphs[Index].Type != GraphType)
+        if (g_StateGraphs[index].type != graphType)
             continue;
-        return GStateGraphs[Index].Id;
+        return g_StateGraphs[index].id;
     }
     return -1;
 }
 
-int __cdecl pub::StateGraph::get_state_graph(int GraphId, Type GraphType)
+int __cdecl pub::StateGraph::GetStateGraph(int graphID, Type graphType)
 {
     // FUN_062df4c0: as above with the name of record GraphId. Count <= 0 answers -1 before
     // the record is touched. Retail quirk kept: GraphId is not range-checked, so an id outside
     // [0, count) reads past the array.
-    if (GStateGraphCount <= 0)
+    if (g_StateGraphCount <= 0)
         return -1;
 
-    char const* Name = GStateGraphs[GraphId].Name;
-    int Index = 0;
-    for (; Index < GStateGraphCount; ++Index)
+    char const* name = g_StateGraphs[graphID].name;
+    int index = 0;
+    for (; index < g_StateGraphCount; ++index)
     {
-        if (CallDacomStricmp(GStateGraphs[Index].Name, Name) != 0)
+        if (CallDacomStricmp(g_StateGraphs[index].name, name) != 0)
             continue;
-        if (GStateGraphs[Index].Type != GraphType)
+        if (g_StateGraphs[index].type != graphType)
             continue;
-        return GStateGraphs[Index].Id;
+        return g_StateGraphs[index].id;
     }
     return -1;
 }
 
-IStateGraph const* __cdecl pub::StateGraph::get_state_graph_internal(int GraphId)
+IStateGraph const* __cdecl pub::StateGraph::GetStateGraphInternal(int graphID)
 {
     // FUN_062df540; no pointer test.
-    int Index = 0;
-    for (; Index < GStateGraphCount; ++Index)
+    int index = 0;
+    for (; index < g_StateGraphCount; ++index)
     {
-        if (GStateGraphs[Index].Id == GraphId)
-            return &GStateGraphs[Index];
+        if (g_StateGraphs[index].id == graphID)
+            return &g_StateGraphs[index];
     }
     return nullptr;
 }

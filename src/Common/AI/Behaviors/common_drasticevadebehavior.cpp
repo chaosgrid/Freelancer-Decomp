@@ -12,105 +12,105 @@
 
 // FUN_062c8730: FUN_062d2020(TypeId), +0x40 = 0, +0x30 = 4.0f, +0x34..+0x3c = 0. Retail leaves
 // +0x2c to OnEngage; the port zeroes it (OnEngage runs before OnUpdate reads it).
-DrasticEvadeBehavior::DrasticEvadeBehavior(int InTypeId)
-    : Behavior(InTypeId)
-    , StateTimer2c(0.0f)
-    , DurationThreshold30(4.0f)
-    , NudgeOffset{}
-    , EvadeMode(kDrasticEvadeNudge)
+CDrasticEvadeBehavior::CDrasticEvadeBehavior(int inTypeID)
+    : CBehavior(inTypeID)
+    , m_StateTimer2c(0.0f)
+    , m_DurationThreshold30(4.0f)
+    , m_NudgeOffset{}
+    , m_EvadeMode(DRASTIC_EVADE_NUDGE)
 {
 }
 
 // Slot 0 is FUN_062c7090, the scalar-deleting dtor ICF-shared by seven behavior vtables.
-DrasticEvadeBehavior::~DrasticEvadeBehavior()
+CDrasticEvadeBehavior::~CDrasticEvadeBehavior()
 {
 }
 
 // Slot 1, LAB_062cf3e0: `JMP FUN_062d2090`.
-bool DrasticEvadeBehavior::SetContext(IObjRW* Owner, IBehaviorManager* Manager, SystemManager* Sys)
+bool CDrasticEvadeBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys)
 {
-    return BindContext(Owner, Manager, Sys);
+    return BindContext(owner, manager, sys);
 }
 
 // Slot 3, FUN_062c8790.
-void DrasticEvadeBehavior::OnEngage()
+void CDrasticEvadeBehavior::OnEngage()
 {
-    Behavior::OnEngage();
-    StateTimer2c = 0.0f;
+    CBehavior::OnEngage();
+    m_StateTimer2c = 0.0f;
 }
 
 // Slot 4, FUN_062c87b0.
-void DrasticEvadeBehavior::OnDisengage()
+void CDrasticEvadeBehavior::OnDisengage()
 {
-    Behavior::OnDisengage();
-    StateFlags = (unsigned char)(StateFlags | kBehaviorFlagDirectiveAccepted);
+    CBehavior::OnDisengage();
+    m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
 }
 
 // Slot 5, LAB_062c8760.
-int DrasticEvadeBehavior::OnEvaluateReadiness(float Unused)
+int CDrasticEvadeBehavior::OnEvaluateReadiness(float unused)
 {
-    (void)Unused;
-    int Result = 2;
-    if ((StateFlags & kBehaviorFlagDirectiveAccepted) != 0)
-        Result = 0;
-    if (bDisabled != 0)
-        Result = 3;
-    Readiness = Result;
-    return Result;
+    (void)unused;
+    int result = 2;
+    if ((m_StateFlags & BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED) != 0)
+        result = 0;
+    if (m_Disabled != 0)
+        result = 3;
+    m_Readiness = result;
+    return result;
 }
 
 // Slot 7, LAB_062c8800.
-int DrasticEvadeBehavior::OnUpdate()
+int CDrasticEvadeBehavior::OnUpdate()
 {
-    if (EvadeMode == kDrasticEvadeNudge)
+    if (m_EvadeMode == DRASTIC_EVADE_NUDGE)
     {
         // Strict timer < duration on the unrounded x87 sum (FST, not FSTP).
-        double const Timer = (double)DeltaTime + (double)StateTimer2c;
-        StateTimer2c = (float)Timer;
-        IObjAffect* const Affect = OwnerContext;   // [+0x14]+4
-        if (Timer < (double)DurationThreshold30)
+        double const timer = (double)m_DeltaTime + (double)m_StateTimer2c;
+        m_StateTimer2c = (float)timer;
+        IObjAffect* const affect = m_OwnerContext;   // [+0x14]+4
+        if (timer < (double)m_DurationThreshold30)
         {
-            Vector const Nudge = { NudgeOffset.x, NudgeOffset.y, 0.0f };
-            Affect->set_nudge_vec(Nudge);
-            UpdateResult = kBehaviorUpdateRunning;
-            return kBehaviorUpdateRunning;
+            Vector const nudge = { m_NudgeOffset.x, m_NudgeOffset.y, 0.0f };
+            affect->SetNudgeVec(nudge);
+            m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
+            return BEHAVIOR_UPDATE_RUNNING;
         }
-        Vector const Zero = { 0.0f, 0.0f, 0.0f };
-        Affect->set_nudge_vec(Zero);
-        UpdateResult = kBehaviorUpdateFinished;
-        return kBehaviorUpdateFinished;
+        Vector const zero = { 0.0f, 0.0f, 0.0f };
+        affect->SetNudgeVec(zero);
+        m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
+        return BEHAVIOR_UPDATE_FINISHED;
     }
 
-    if (EvadeMode == kDrasticEvadeReverse)
+    if (m_EvadeMode == DRASTIC_EVADE_REVERSE)
     {
         // Same accumulate/compare; FUN_062e89a0 with full reverse while running, 0 when expired.
-        double const Timer = (double)DeltaTime + (double)StateTimer2c;
-        StateTimer2c = (float)Timer;
-        ThrustManager* const Thrust = &SysMgr->Thrust;
-        if (Timer < (double)DurationThreshold30)
+        double const timer = (double)m_DeltaTime + (double)m_StateTimer2c;
+        m_StateTimer2c = (float)timer;
+        ThrustManager* const thrust = &m_SysMgr->m_Thrust;
+        if (timer < (double)m_DurationThreshold30)
         {
-            Thrust->SetThrottle(-1.0f, kThrottleModeEngine);
-            UpdateResult = kBehaviorUpdateRunning;
-            return kBehaviorUpdateRunning;
+            thrust->SetThrottle(-1.0f, THROTTLE_MODE_ENGINE);
+            m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
+            return BEHAVIOR_UPDATE_RUNNING;
         }
-        Thrust->SetThrottle(0.0f, kThrottleModeEngine);
-        UpdateResult = kBehaviorUpdateFinished;
-        return kBehaviorUpdateFinished;
+        thrust->SetThrottle(0.0f, THROTTLE_MODE_ENGINE);
+        m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
+        return BEHAVIOR_UPDATE_FINISHED;
     }
 
-    UpdateResult = kBehaviorUpdateAborted;
-    return kBehaviorUpdateAborted;
+    m_UpdateResult = BEHAVIOR_UPDATE_ABORTED;
+    return BEHAVIOR_UPDATE_ABORTED;
 }
 
 // Slot 10, LAB_062c87c0.
-bool DrasticEvadeBehavior::OnApplyDirective(void* DirectiveOp)
+bool CDrasticEvadeBehavior::OnApplyDirective(void* directiveOp)
 {
-    pub::AI::DirectiveDrasticEvadeOp const* const Op =
-        static_cast<pub::AI::DirectiveDrasticEvadeOp const*>(DirectiveOp);
-    EvadeMode = (int)Op->Mode;
-    if (EvadeMode == kDrasticEvadeNudge)
-        NudgeOffset = Op->m_Nudge;
-    StateFlags = (unsigned char)(StateFlags | kBehaviorFlagDirectiveAccepted);
-    DurationThreshold30 = Op->Duration;
+    pub::AI::CDirectiveDrasticEvadeOp const* const op =
+        static_cast<pub::AI::CDirectiveDrasticEvadeOp const*>(directiveOp);
+    m_EvadeMode = (int)op->m_Mode;
+    if (m_EvadeMode == DRASTIC_EVADE_NUDGE)
+        m_NudgeOffset = op->m_Nudge;
+    m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
+    m_DurationThreshold30 = op->m_Duration;
     return true;
 }

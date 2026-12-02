@@ -71,20 +71,20 @@
 
 // ---------------------------------------------------------------------------
 // Shared helper: the matrix -> quaternion conversion every builder does through
-// the lazily-acquired I3DMathEngine singleton at .data:DAT_06d8da08 (acquire through
+// the lazily-acquired CI3DMathEngine singleton at .data:DAT_06d8da08 (acquire through
 // FUN_06d5ff70 when null, then slot +0x50 MatrixToQuaternion); every builder repeats
 // the preamble inline.
 // Server.dll-only; defined in src/Server/server_createinfo.cpp.
 // ---------------------------------------------------------------------------
-void Server_MatrixToQuat(Quaternion& Out, Matrix const& In);
+void Server_MatrixToQuat(Quaternion& out, Matrix const& in);
 
 // The inverse, through the same file-static engine (.data:DAT_06d8da08):
-// I3DMathEngine slot +0x54, QuaternionToMatrix. The two object builders call
+// CI3DMathEngine slot +0x54, QuaternionToMatrix. The two object builders call
 // it on their request's +0x58 quaternion to rebuild CreateParms' 3x3:
 //   FUN_06d0a200 (solar)  .text:06d0a377 lazy fetch, .text:06d0a3b0 CALL [ECX+0x54]
 //   FUN_06d0a880 (ship)   .text:06d0aa9f lazy fetch, .text:06d0aaed CALL [ECX+0x54]
 // No null test on the engine in either. Defined in server_createinfo.cpp.
-void Server_QuatToMatrix(Matrix& Out, Quaternion const& In);
+void Server_QuatToMatrix(Matrix& out, Quaternion const& in);
 
 // ---------------------------------------------------------------------------
 // FUN_06d5ff70 (.text:06d5ff70, 12 instructions, no arguments). Server.dll's own
@@ -101,10 +101,10 @@ void Server_QuatToMatrix(Matrix& Out, Quaternion const& In);
 // (and DAT_06d8d758 / DAT_06d8d868 / DAT_06d8d924 in three more files).
 // Server.dll-only; defined in src/Server/server_createinfo.cpp.
 // ---------------------------------------------------------------------------
-struct I3DMathEngine;
-I3DMathEngine* Server_Acquire3DMathEngine();
+struct CI3DMathEngine;
+CI3DMathEngine* Server_Acquire3DMathEngine();
 // The module's one lazily created engine (a deviation: retail has one per source file).
-I3DMathEngine* Server_MathEngine();
+CI3DMathEngine* Server_MathEngine();
 
 // ===========================================================================
 // CEqObjCreateInfo -- retail size 0xac: both constructors' last store is the
@@ -131,24 +131,24 @@ struct CEqObjCreateInfo
     // so that no reader ever sees indeterminate bytes -- no branch depends on
     // it and every writer overwrites them, so it changes nothing retail does.
     CEqObjCreateInfo()
-        : ObjId(0)
-        , ArchetypeNickname(0)
-        , DockingBaseId(0)
-        , VibeGroupId(-1)
-        , CostumeHead(0)
-        , CostumeBody(0)
-        , CostumeLeftHand(0)
-        , CostumeRightHand(0)
-        , CostumeAccessoryCount(0)
-        , VoiceId(0)
-        , HitPts(-1)
-        , LoadoutId(0)
-        , bMarkedBy(0)
+        : m_ObjID(0)
+        , m_ArchetypeNickname(0)
+        , m_DockingBaseID(0)
+        , m_VibeGroupID(-1)
+        , m_CostumeHead(0)
+        , m_CostumeBody(0)
+        , m_CostumeLeftHand(0)
+        , m_CostumeRightHand(0)
+        , m_CostumeAccessoryCount(0)
+        , m_VoiceID(0)
+        , m_HitPts(-1)
+        , m_LoadoutID(0)
+        , m_MarkedBy(0)
     {
-        for (int Index = 0; Index < 8; ++Index)
-            CostumeAccessory[Index] = 0;
-        Position = {0.0f, 0.0f, 0.0f};
-        Orientation = {0.0f, 0.0f, 0.0f, 0.0f};
+        for (int index = 0; index < 8; ++index)
+            m_CostumeAccessory[index] = 0;
+        m_Position = {0.0f, 0.0f, 0.0f};
+        m_Orientation = {0.0f, 0.0f, 0.0f, 0.0f};
     }
 
     // .text:06cf64d0 / rpclocal .text:06d843b0. NOT in the vftable -- the
@@ -187,46 +187,46 @@ struct CEqObjCreateInfo
     //   06d0b0bb .. 06d0b0e6  +0x98 byte, +0x9c / +0xa0 / +0xa4, +0xa8 byte
     //   06d0b0f1              the base vftable
     // The two lists and the DamageList tail are those members' own copies.
-    CEqObjCreateInfo(CEqObjCreateInfo const& Other)
-        : ObjId(Other.ObjId)
-        , ArchetypeNickname(Other.ArchetypeNickname)
-        , DockingBaseId(Other.DockingBaseId)
-        , VibeGroupId(Other.VibeGroupId)
-        , CostumeHead(Other.CostumeHead)
-        , CostumeBody(Other.CostumeBody)
-        , CostumeLeftHand(Other.CostumeLeftHand)
-        , CostumeRightHand(Other.CostumeRightHand)
-        , CostumeAccessoryCount(Other.CostumeAccessoryCount)
-        , VoiceId(Other.VoiceId)
-        , Position(Other.Position)
-        , Orientation(Other.Orientation)
-        , HitPts(Other.HitPts)
-        , LoadoutId(Other.LoadoutId)
-        , CollisionGroups(Other.CollisionGroups)
-        , Damage(Other.Damage)
-        , bMarkedBy(Other.bMarkedBy)
+    CEqObjCreateInfo(CEqObjCreateInfo const& other)
+        : m_ObjID(other.m_ObjID)
+        , m_ArchetypeNickname(other.m_ArchetypeNickname)
+        , m_DockingBaseID(other.m_DockingBaseID)
+        , m_VibeGroupID(other.m_VibeGroupID)
+        , m_CostumeHead(other.m_CostumeHead)
+        , m_CostumeBody(other.m_CostumeBody)
+        , m_CostumeLeftHand(other.m_CostumeLeftHand)
+        , m_CostumeRightHand(other.m_CostumeRightHand)
+        , m_CostumeAccessoryCount(other.m_CostumeAccessoryCount)
+        , m_VoiceID(other.m_VoiceID)
+        , m_Position(other.m_Position)
+        , m_Orientation(other.m_Orientation)
+        , m_HitPts(other.m_HitPts)
+        , m_LoadoutID(other.m_LoadoutID)
+        , m_CollisionGroups(other.m_CollisionGroups)
+        , m_Damage(other.m_Damage)
+        , m_MarkedBy(other.m_MarkedBy)
     {
-        for (int Index = 0; Index < 8; ++Index)
-            CostumeAccessory[Index] = Other.CostumeAccessory[Index];
+        for (int index = 0; index < 8; ++index)
+            m_CostumeAccessory[index] = other.m_CostumeAccessory[index];
 
-        Equipment.AllocPad = Other.Equipment.AllocPad;
-        int Count = (Other.Equipment.Begin != nullptr)
-            ? (int)(Other.Equipment.End - Other.Equipment.Begin)
+        m_Equipment.m_AllocPad = other.m_Equipment.m_AllocPad;
+        int count = (other.m_Equipment.m_Begin != nullptr)
+            ? (int)(other.m_Equipment.m_End - other.m_Equipment.m_Begin)
             : 0;
-        if (Count < 0)
-            Count = 0;
-        EquipDesc* const Block =
-            static_cast<EquipDesc*>(::operator new((size_t)Count * sizeof(EquipDesc)));
-        EquipDesc* Dest = Block;
-        for (EquipDesc const* Source = Other.Equipment.Begin; Source != Other.Equipment.End; ++Source)
+        if (count < 0)
+            count = 0;
+        EquipDesc* const block =
+            static_cast<EquipDesc*>(::operator new((size_t)count * sizeof(EquipDesc)));
+        EquipDesc* dest = block;
+        for (EquipDesc const* source = other.m_Equipment.m_Begin; source != other.m_Equipment.m_End; ++source)
         {
-            if (Dest != nullptr)
-                new (Dest) EquipDesc(*Source);
-            ++Dest;
+            if (dest != nullptr)
+                new (dest) EquipDesc(*source);
+            ++dest;
         }
-        Equipment.Begin = Block;
-        Equipment.End = Dest;
-        Equipment.Cap = Dest;
+        m_Equipment.m_Begin = block;
+        m_Equipment.m_End = dest;
+        m_Equipment.m_Cap = dest;
     }
     CEqObjCreateInfo& operator=(CEqObjCreateInfo const&) = delete;
 
@@ -239,66 +239,66 @@ struct CEqObjCreateInfo
     //     decremented per node, sentinel KEPT
     // It does NOT touch +0x68, the Costume block, position, orientation, or the
     // DamageList's four tail members (+0x98..+0xa4).
-    virtual void clear()
+    virtual void Clear()
     {
-        ObjId = 0;
-        ArchetypeNickname = 0;
-        DockingBaseId = 0;
-        VoiceId = 0;
-        LoadoutId = 0;
-        bMarkedBy = 0;
-        VibeGroupId = -1;
-        Equipment.End = Equipment.Begin;
-        CollisionGroups.clear();
+        m_ObjID = 0;
+        m_ArchetypeNickname = 0;
+        m_DockingBaseID = 0;
+        m_VoiceID = 0;
+        m_LoadoutID = 0;
+        m_MarkedBy = 0;
+        m_VibeGroupID = -1;
+        m_Equipment.m_End = m_Equipment.m_Begin;
+        m_CollisionGroups.clear();
         // Retail's list erase decrements the list's own _Size (+0x94). The
         // port's DamageList keeps that count a second time in Count, so both
         // go to zero together; the tail members are left alone as retail does.
-        Damage.Entries.clear();
-        Damage.Count = 0;
+        m_Damage.m_Entries.clear();
+        m_Damage.m_Count = 0;
     }
 
     // +0x00 is the vptr.
-    unsigned int ObjId;                 // +0x04  CObject::Id (+0xb0)
-    unsigned int ArchetypeNickname;     // +0x08  get_archetype()->Nickname (Root+0x08)
-    unsigned int DockingBaseId;         // +0x0c  CEqObj+0x160
-    int VibeGroupId;                    // +0x10  CEqObj::VibeId (+0x104); ctor seeds -1
+    unsigned int m_ObjID;                 // +0x04  CObject::Id (+0xb0)
+    unsigned int m_ArchetypeNickname;     // +0x08  get_archetype()->Nickname (Root+0x08)
+    unsigned int m_DockingBaseID;         // +0x0c  CEqObj+0x160
+    int m_VibeGroupID;                    // +0x10  CEqObj::VibeId (+0x104); ctor seeds -1
     // +0x14 .. +0x44 is pub::Costume, copied out of CEqObj+0x108 .. +0x138.
     // The copy is field-per-field and then a counted loop, which is what proves
     // the shape: .text:06d077b9/.../06d077ca move the four head dwords,
     // .text:06d077d4 moves the count, and .text:06d077e8 copies exactly `count`
     // dwords starting at source+0x10 into record+0x24.
-    unsigned int CostumeHead;           // +0x14
-    unsigned int CostumeBody;           // +0x18
-    unsigned int CostumeLeftHand;       // +0x1c
-    unsigned int CostumeRightHand;      // +0x20
-    unsigned int CostumeAccessory[8];   // +0x24 .. +0x43
-    int CostumeAccessoryCount;          // +0x44
-    unsigned int VoiceId;               // +0x48  CEqObj+0x13c
-    Vector Position;                    // +0x4c  CObject::WorldPosition (+0x2c)
+    unsigned int m_CostumeHead;           // +0x14
+    unsigned int m_CostumeBody;           // +0x18
+    unsigned int m_CostumeLeftHand;       // +0x1c
+    unsigned int m_CostumeRightHand;      // +0x20
+    unsigned int m_CostumeAccessory[8];   // +0x24 .. +0x43
+    int m_CostumeAccessoryCount;          // +0x44
+    unsigned int m_VoiceID;               // +0x48  CEqObj+0x13c
+    Vector m_Position;                    // +0x4c  CObject::m_WorldPosition (+0x2c)
     // Wire order is x,y,z,w; rpclocal's header codec FLDs all four as floats
     // and quantizes them against 127.0 (a unit quaternion).
-    Quaternion Orientation;             // +0x58  from CObject::Orientation (+0x08)
+    Quaternion m_Orientation;             // +0x58  from CObject::Orientation (+0x08)
     // An INTEGER: rpclocal .text:06da3a9c `FILD dword ptr [EBP+0x68]` on the way
     // out and .text:06da4394 stores ftol's result back in.
-    int HitPts;                         // +0x68  (int)CSimple::get_hit_pts(); ctor seeds -1
-    unsigned int LoadoutId;            // +0x6c  always stored 0 (.text:06d07778)
-    EquipDescVector Equipment;          // +0x70  CEqObj::get_equip_desc_list, vtable +0xac
+    int m_HitPts;                         // +0x68  (int)CSimple::get_hit_pts(); ctor seeds -1
+    unsigned int m_LoadoutID;            // +0x6c  always stored 0 (.text:06d07778)
+    EquipDescVector m_Equipment;          // +0x70  CEqObj::get_equip_desc_list, vtable +0xac
     // Node operator_new(0x10) -> an 8-byte value; the destructor erases it
     // through .rdata:06d643d0, COMMON.DLL::std::list<CollisionGroupDesc>::erase.
-    std::list<CollisionGroupDesc> CollisionGroups;  // +0x80 .. +0x8b
+    std::list<CollisionGroupDesc> m_CollisionGroups;  // +0x80 .. +0x8b
     // ONE Common.dll DamageList, retail 0x1c bytes (+0x8c .. +0xa7): the list
     // header at +0x8c (node operator_new(0x14) -> a 12-byte DamageEntry, erased
     // through .rdata:06d641e8, std::list<DamageEntry>::erase) and then the
     // class's own four tail members --
-    //   +0x98 bDestroyed (a BYTE store in both ctors, .text:06cf649a /
+    //   +0x98 m_Destroyed (a BYTE store in both ctors, .text:06cf649a /
     //         .text:06d83e9a, and a byte copy on the wire, rpclocal
     //         .text:06d8caae `MOV DL,byte ptr [EBX + 0xc]` with EBX == src+0x8c)
-    //   +0x9c Cause, +0xa0 InflictorId, +0xa4 InflictorOwner
+    //   +0x9c Cause, +0xa0 InflictorId, +0xa4 m_InflictorOwner
     //         (rpclocal .text:06d8cab4 / .text:06d8caba / .text:06d8cac1, the
     //         dwords at +0x10/+0x14/+0x18 of the same object)
     // which is exactly common_misc.h's DamageList.
-    DamageList Damage;                  // +0x8c .. +0xa7
-    unsigned char bMarkedBy;            // +0xa8  GameObject::is_marked_by(PlayerId),
+    DamageList m_Damage;                  // +0x8c .. +0xa7
+    unsigned char m_MarkedBy;            // +0xa8  GameObject::IsMarkedBy(PlayerId),
                                         //        .text:06cf58b8 / .text:06cf58c3 (ship),
                                         //        .text:06d0a636 / .text:06d0a63b (solar)
 };
@@ -324,16 +324,16 @@ struct CShipCreateInfo : CEqObjCreateInfo
     //   .text:06cf586e  the derived vftable (.rdata:PTR_LAB_06d65f78)
     // The port zeroes the two Vectors as well (see the base constructor).
     CShipCreateInfo()
-        : OwnerPlayer(0)
-        , GroupNameId(0)
-        , ReputationRank(0)
-        , Throttle(0.0f)
-        , VibeOtherGroupId(-1)
-        , GroupId(0)
-        , bUsingTradelane(0)
+        : m_OwnerPlayer(0)
+        , m_GroupNameID(0)
+        , m_ReputationRank(0)
+        , m_Throttle(0.0f)
+        , m_VibeOtherGroupID(-1)
+        , m_GroupID(0)
+        , m_UsingTradelane(0)
     {
-        Velocity = {0.0f, 0.0f, 0.0f};
-        AngularVelocity = {0.0f, 0.0f, 0.0f};
+        m_Velocity = {0.0f, 0.0f, 0.0f};
+        m_AngularVelocity = {0.0f, 0.0f, 0.0f};
     }
 
     // .text:06cf0410 / rpclocal .text:06d83fa0. Retail inlines the base body
@@ -342,59 +342,59 @@ struct CShipCreateInfo : CEqObjCreateInfo
     // +0xac/+0xb0/+0xb4/+0xd0/+0xd8 = 0, +0xd4 = -1, +0xdc byte = 0. rpclocal's
     // CREATESHIP receiver runs the same body inlined after the slot call
     // (.text:06d8222e .. .text:06d822bb).
-    virtual void clear() override
+    virtual void Clear() override
     {
-        CEqObjCreateInfo::clear();
-        OwnerPlayer = 0;
-        GroupNameId = 0;
-        ReputationRank = 0;
-        Throttle = 0.0f;
-        GroupId = 0;
-        VibeOtherGroupId = -1;
-        bUsingTradelane = 0;
+        CEqObjCreateInfo::Clear();
+        m_OwnerPlayer = 0;
+        m_GroupNameID = 0;
+        m_ReputationRank = 0;
+        m_Throttle = 0.0f;
+        m_GroupID = 0;
+        m_VibeOtherGroupID = -1;
+        m_UsingTradelane = 0;
     }
 
     // Wire: payload+0x9c (a full dword, and the encoder's flag bit 0x04 is
     // `!= 0` on it -- rpclocal .text:06d97d96).
-    unsigned int OwnerPlayer;      // +0xac  CSimple::OwnerPlayer (+0xb4)
+    unsigned int m_OwnerPlayer;      // +0xac  CSimple::OwnerPlayer (+0xb4)
     // Wire: only the LOW WORD travels (rpclocal .text:06d89478 / .text:06d89483)
     // and the receiver widens it back with MOVZX (.text:06d82058).
-    unsigned int GroupNameId;       // +0xb0  CShip+0x21c
+    unsigned int m_GroupNameID;       // +0xb0  CShip+0x21c
     // Wire: only the LOW BYTE travels (.text:06d8948a / .text:06d89494,
     // MOVZX back at .text:06d82064).
-    unsigned int ReputationRank;   // +0xb4  Reputation::Vibe::GetRank out-parameter
-    Vector Velocity;               // +0xb8  vtable +0x54 == CObject::get_velocity
-    Vector AngularVelocity;        // +0xc4  vtable +0x58 == CObject::get_angular_velocity
+    unsigned int m_ReputationRank;   // +0xb4  Reputation::Vibe::GetRank out-parameter
+    Vector m_Velocity;               // +0xb8  vtable +0x54 == CObject::get_velocity
+    Vector m_AngularVelocity;        // +0xc4  vtable +0x58 == CObject::get_angular_velocity
     // Quantized against 127.0 on the wire (rpclocal .text:06d97e47).
-    float Throttle;                // +0xd0  CShip::Throttle (+0x29c)
+    float m_Throttle;                // +0xd0  CShip::Throttle (+0x29c)
     // Sender-only: the second group of Reputation::Vibe::AttitudeTowards
-    // (rpclocal .text:06d89716). Server.dll stores PlayerData::rep_vibe here
+    // (rpclocal .text:06d89716). Server.dll stores PlayerData::m_RepVibe here
     // (.text:06cf58a4 / .text:06cf66a0).
-    int VibeOtherGroupId;          // +0xd4  PlayerData::rep_vibe; ctor seeds -1
+    int m_VibeOtherGroupID;          // +0xd4  PlayerData::m_RepVibe; ctor seeds -1
     // Wire: only the LOW WORD travels (.text:06d8951a / .text:06d89528,
     // MOVZX back at .text:06d8204b).
-    unsigned int GroupId;       // +0xd8  CShip+0x1b4
-    unsigned char bUsingTradelane; // +0xdc  CShip::is_using_tradelane()
+    unsigned int m_GroupID;       // +0xd8  CShip+0x1b4
+    unsigned char m_UsingTradelane; // +0xdc  CShip::is_using_tradelane()
 };
 
 // ===========================================================================
-// FShipCreateRequest -- the argument of StarSystem::create_ship (FUN_06d0a880).
+// CShipCreateRequest -- the argument of StarSystem::CreateShip (FUN_06d0a880).
 // Its callers (pub::SpaceObj::Create .text:06cf7f94, IServerImpl::PlayerLaunch
 // .text:06cf00ba) build a CShipCreateInfo and three more members right after
 // its 0xe0 bytes; FUN_06d0a880 copies only the CShipCreateInfo part
 // (FUN_06d0af00 + the derived tail, .text:06d0a8e9 .. 06d0a98f) and reads the
 // rest straight from the request:
 //   .text:06d0ad23  MOV DX,word ptr [EBP + 0xe0]   -> the EquipIdMaker state
-//   .text:06d0ad2a  MOV EAX,dword ptr [EBP + 0xe4] -> Ship::FEquipState::Data
+//   .text:06d0ad2a  MOV EAX,dword ptr [EBP + 0xe4] -> Ship::EquipState::Data
 //   .text:06d0ad30  MOV EBP,dword ptr [EBP + 0xe8] -> & 0x3fffffff, then
-//                   mark_for_player(it, 1)
+//                   MarkForPlayer(it, 1)
 // Retail struct name not recovered.
 // ===========================================================================
-struct FShipCreateRequest : CShipCreateInfo
+struct CShipCreateRequest : CShipCreateInfo
 {
-    SubObjectID::EquipIdMaker EquipIds;   // +0xe0 (a word)
-    void const* EquipStateData;           // +0xe4
-    unsigned int MarkPlayerId;            // +0xe8
+    SubObjectID::EquipIDMaker m_EquipIDs;   // +0xe0 (a word)
+    void const* m_EquipStateData;           // +0xe4
+    unsigned int m_MarkPlayerID;            // +0xe8
 };
 
 // ===========================================================================
@@ -408,7 +408,7 @@ struct FShipCreateRequest : CShipCreateInfo
 // The derived constructor is inlined at every construction site and writes the
 // same three fields and nothing else:
 //   Server  .text:06cf8116 / .text:06cf811d / .text:06cf8124   (pub::SpaceObj::CreateSolar)
-//   Server  .text:06d0823e / .text:06d08245 / .text:06d0824c   (StarSystem::add_player)
+//   Server  .text:06d0823e / .text:06d08245 / .text:06d0824c   (StarSystem::AddPlayer)
 //   rpclocal .text:06d82d61 / .text:06d82d67 / .text:06d82d6d  (receiver static)
 // i.e. +0xac byte 0, +0xad byte 0, +0xb0 dword -1.
 //
@@ -428,26 +428,26 @@ struct FShipCreateRequest : CShipCreateInfo
 struct CSolarCreateInfo : CEqObjCreateInfo
 {
     CSolarCreateInfo()
-        : bDynamic(0)
-        , bDestructible(0)
-        , VibeOtherGroupId(-1)
+        : m_Dynamic(0)
+        , m_Destructible(0)
+        , m_VibeOtherGroupID(-1)
     {
     }
 
     // pub::SpaceObj::CreateSolar stores 1 (.text:06cf82af); FUN_06d0a200
     // hands it to CSolar::init's parameter block (.text:06d0a512 / .text:06d0a530).
-    unsigned char bDynamic;       // +0xac
+    unsigned char m_Dynamic;       // +0xac
     // pub::SpaceObj::CreateSolar stores 1 (.text:06cf82b7). Wire payload+0x7c
     // (rpclocal .text:06d891d8 out, .text:06d82d90 back in).
-    unsigned char bDestructible;       // +0xad
+    unsigned char m_Destructible;       // +0xad
     // The second group of Reputation::Vibe::AttitudeTowards (rpclocal
-    // .text:06d89239). FUN_06d0a200 stores PlayerData::rep_vibe here per
+    // .text:06d89239). FUN_06d0a200 stores PlayerData::m_RepVibe here per
     // player (.text:06d0a64f / .text:06d0a65b), the same `id*0x418 - 0x100`
     // expression the ship path uses for its +0xd4.
-    int VibeOtherGroupId;           // +0xb0  ctor seeds -1
-    unsigned char VisitValue;       // +0xb4
-    ID_String NicknameSrc;           // +0xb8
-    unsigned int MarkPlayerId;        // +0xbc
+    int m_VibeOtherGroupID;           // +0xb0  ctor seeds -1
+    unsigned char m_VisitValue;       // +0xb4
+    IDString m_NicknameSrc;           // +0xb8
+    unsigned int m_MarkPlayerID;        // +0xbc
 };
 
 // ===========================================================================
@@ -457,86 +457,86 @@ struct CSolarCreateInfo : CEqObjCreateInfo
 // ===========================================================================
 
 // The 0x48-byte LootDesc that FUN_06d07b90 fills. It is NOT the SendServerCreateLoot
-// argument -- it hangs off FServerCreateLootRequest::Items below.
-struct FServerLootDesc
+// argument -- it hangs off ServerCreateLootRequest::Items below.
+struct ServerLootDesc
 {
-    unsigned int LootId;              // +0x00  .text:06d07ba3  MOV [EDI],EAX
-    unsigned int ContentsNickname;    // +0x04  .text:06d07bae, CLoot::ContentsArch->Nickname
-    float ContentsHitPts;             // +0x08  .text:06d07bb7  FSTP [EDI + 0x8]
-    unsigned int Units;               // +0x0c  .text:06d07bc2, CLoot::Units (+0xf0)
-    unsigned int ContainerNickname;   // +0x10  .text:06d07bce, get_archetype()->Nickname
-    float HitPts;                     // +0x14  .text:06d07bd9  FSTP [EDI + 0x14]
-    unsigned int NameOverride;        // +0x18  .text:06d07bf1, only when get_name() differs
+    unsigned int m_LootID;              // +0x00  .text:06d07ba3  MOV [EDI],EAX
+    unsigned int m_ContentsNickname;    // +0x04  .text:06d07bae, CLoot::ContentsArch->Nickname
+    float m_ContentsHitPts;             // +0x08  .text:06d07bb7  FSTP [EDI + 0x8]
+    unsigned int m_Units;               // +0x0c  .text:06d07bc2, CLoot::Units (+0xf0)
+    unsigned int m_ContainerNickname;   // +0x10  .text:06d07bce, get_archetype()->Nickname
+    float m_HitPts;                     // +0x14  .text:06d07bd9  FSTP [EDI + 0x14]
+    unsigned int m_NameOverride;        // +0x18  .text:06d07bf1, only when get_name() differs
                                       //        from ContentsArch->IdsName (Root+0x14)
-    Vector Position;                  // +0x1c  .text:06d07bfc/06d07c01/06d07c07
-    Quaternion Orientation;           // +0x28  .text:06d07c37 .. .text:06d07c4b
-    Vector Velocity;                  // +0x38  .text:06d07c5b/06d07c60/06d07c66, vtable +0x54
+    Vector m_Position;                  // +0x1c  .text:06d07bfc/06d07c01/06d07c07
+    Quaternion m_Orientation;           // +0x28  .text:06d07c37 .. .text:06d07c4b
+    Vector m_Velocity;                  // +0x38  .text:06d07c5b/06d07c60/06d07c66, vtable +0x54
     // The three tail bytes are written by three different places, which is why
     // they are three separate members and not one dword:
     unsigned char Field_0x44;         // +0x44  always 1 (callers 06cf5786, FUN_06d08e80, rpclocal FUN_06d840d0); never
                                       // read, does not travel
-    unsigned char bTemporary;         // +0x45  builder, .text:06d07c6f, CLoot+0xfd
-    unsigned char bMarkedBy;          // +0x46  caller, .text:06cf57ba, is_marked_by(PlayerId)
+    unsigned char m_Temporary;         // +0x45  builder, .text:06d07c6f, CLoot+0xfd
+    unsigned char m_MarkedBy;          // +0x46  caller, .text:06cf57ba, IsMarkedBy(PlayerId)
     unsigned char Pad47;              // +0x47
 
     // FUN_06d08e80, retail's constructor. Its only retail caller runs it over raw storage
-    // (StarSystem::create_loot), and the other places that make one do not call it, so it
+    // (StarSystem::CreateLoot), and the other places that make one do not call it, so it
     // is an explicit member here rather than a C++ constructor. Defined in server_starsys.cpp.
-    void init();
+    void Init();
 };
 
 // The SendServerCreateLoot argument block, built at S+0x6c by the CREATELOOT branch.
-struct FServerCreateLootRequest
+struct ServerCreateLootRequest
 {
-    unsigned int OwnerId;             // +0x00  .text:06cf57c7, CLoot::OwnerId (+0xe4)
-    unsigned int Kind;                // +0x04  .text:06cf57df  MOV [ESP + 0x74],0x5
-    unsigned char bMarkedBy;          // +0x08  .text:06cf57fe
-    unsigned char bTemporary;         // +0x09  .text:06cf5808, CLoot::bTemporary (+0xfd)
+    unsigned int ownerID;             // +0x00  .text:06cf57c7, CLoot::OwnerId (+0xe4)
+    unsigned int kind;                // +0x04  .text:06cf57df  MOV [ESP + 0x74],0x5
+    unsigned char markedBy;          // +0x08  .text:06cf57fe
+    unsigned char temporary;         // +0x09  .text:06cf5808, CLoot::bTemporary (+0xfd)
     unsigned char Pad0a[2];
-    FServerLootDesc* Items;           // +0x0c  .text:06cf57e7
-    unsigned char Count;              // +0x10  .text:06cf57eb  MOV byte [ESP + 0x80],0x1
+    ServerLootDesc* items;           // +0x0c  .text:06cf57e7
+    unsigned char count;              // +0x10  .text:06cf57eb  MOV byte [ESP + 0x80],0x1
     unsigned char Pad11[3];
 };
 
 // The 0x48-byte record FUN_06d07c80 fills, sent through IClient +0x0cc (SendServerCreateCounter,
 // CREATECOUNTER) and +0x0c4 (SendServerCreateMine, CREATEMINE). One builder, two packets.
-struct FServerCreateProjectileInfo
+struct ServerCreateProjectileInfo
 {
-    unsigned int ObjId;               // +0x00  .text:06d07c95, CObject::Id (+0xb0)
-    unsigned int ArchetypeNickname;   // +0x04  .text:06d07ca0
-    unsigned int OwnerId;             // +0x08  .text:06d07cf6, CProjectile::OwnerId (+0xe4)
-    unsigned short SubObjId;          // +0x0c  .text:06d07cac, SUBOBJ_ID_NONE
+    unsigned int objID;               // +0x00  .text:06d07c95, CObject::Id (+0xb0)
+    unsigned int archetypeNickname;   // +0x04  .text:06d07ca0
+    unsigned int ownerID;             // +0x08  .text:06d07cf6, CProjectile::OwnerId (+0xe4)
+    unsigned short subObjID;          // +0x0c  .text:06d07cac, SUBOBJ_ID_NONE
     unsigned short Pad0e;
-    Vector Position;                  // +0x10  .text:06d07d01/06d07d06/06d07d0c
-    Quaternion Orientation;           // +0x1c  .text:06d07cdd .. .text:06d07ced
-    Vector Velocity;                  // +0x2c  .text:06d07d27/06d07d2c/06d07d33, vtable +0x54
+    Vector position;                  // +0x10  .text:06d07d01/06d07d06/06d07d0c
+    Quaternion orientation;           // +0x1c  .text:06d07cdd .. .text:06d07ced
+    Vector velocity;                  // +0x2c  .text:06d07d27/06d07d2c/06d07d33, vtable +0x54
     // +0x38 is a THIRD Vector, not padding. Neither builder ever writes it, but
     // both call sites construct it: the countermeasure branch at
     // .text:06cf5a7b (`LEA ECX,[ESP + 0x154]`, ESP == S-0xc, record at S+0x110)
     // and the mine branch at .text:06cf5b17 (`LEA ECX,[ESP + 0x19c]`, record at
     // S+0x158) both hand record+0x38 to FUN_06ce7c10, the three-float Vector
     // constructor, with three zeroes.
-    Vector AngularVelocity;                // +0x38
-    unsigned int OwnerPlayer;          // +0x44  .text:06d07d13  MOV [ESI + 0x44],0x0
+    Vector angularVelocity;                // +0x38
+    unsigned int ownerPlayer;          // +0x44  .text:06d07d13  MOV [ESI + 0x44],0x0
 };
 
 // The 0x38-byte record FUN_06d07d40 fills, sent through IClient +0x0c8 (SendServerCreateGuided).
-struct FServerCreateGuidedInfo
+struct ServerCreateGuidedInfo
 {
-    unsigned int ObjId;               // +0x00  .text:06d07d68
-    Vector Position;                  // +0x04  .text:06d07d72/06d07d77/06d07d7d
-    Quaternion Orientation;           // +0x10  .text:06d07dad .. .text:06d07dbd
-    unsigned int TargetId;            // +0x20  .text:06d07dfa, target->get_id() or 0
-    unsigned short TargetSubObjId;    // +0x24  .text:06d07e04, CGuided+0xf8
+    unsigned int objID;               // +0x00  .text:06d07d68
+    Vector position;                  // +0x04  .text:06d07d72/06d07d77/06d07d7d
+    Quaternion orientation;           // +0x10  .text:06d07dad .. .text:06d07dbd
+    unsigned int targetID;            // +0x20  .text:06d07dfa, target->get_id() or 0
+    unsigned short targetSubObjID;    // +0x24  .text:06d07e04, CGuided+0xf8
     unsigned short Pad26;
-    unsigned int ArchetypeNickname;   // +0x28  .text:06d07d58
-    unsigned int OwnerPlayer;          // +0x2c  .text:06d07d5b  MOV [ESI + 0x2c],0x0
-    unsigned int OwnerId;             // +0x30  .text:06d07dc6, CProjectile::OwnerId (+0xe4)
-    unsigned short SubObjId;          // +0x34  .text:06d07e12, SUBOBJ_ID_NONE
+    unsigned int archetypeNickname;   // +0x28  .text:06d07d58
+    unsigned int ownerPlayer;          // +0x2c  .text:06d07d5b  MOV [ESI + 0x2c],0x0
+    unsigned int ownerID;             // +0x30  .text:06d07dc6, CProjectile::OwnerId (+0xe4)
+    unsigned short subObjID;          // +0x34  .text:06d07e12, SUBOBJ_ID_NONE
     unsigned short Pad36;
 };
 // rpclocal's sender 0x06d8a730 reads up to +0x34 (a word) and caseD_37 rebuilds 0x38 bytes.
-static_assert(sizeof(FServerCreateGuidedInfo) == 0x38, "CREATEGUIDED argument struct 0x38");
+static_assert(sizeof(ServerCreateGuidedInfo) == 0x38, "CREATEGUIDED argument struct 0x38");
 
 // ---------------------------------------------------------------------------
 // The builders, named for what retail's RTTI says they build.
@@ -544,21 +544,21 @@ static_assert(sizeof(FServerCreateGuidedInfo) == 0x38, "CREATEGUIDED argument st
 
 // .text:06d07690 (218 instructions), __cdecl -- the caller balances with
 // `ADD ESP,0x8` at .text:06cf58ab.
-void __cdecl CShipCreateInfo_Fill(CShipCreateInfo* Info, CShip* Ship);
+void __cdecl CShipCreateInfoFill(CShipCreateInfo* info, CShip* ship);
 
 // .text:06d07950 (181 instructions), __cdecl -- the caller balances with
-// `ADD ESP,0x8` at .text:06d0827e. Its only caller is StarSystem::add_player's
+// `ADD ESP,0x8` at .text:06d0827e. Its only caller is StarSystem::AddPlayer's
 // multiplayer solar walk.
-void __cdecl CSolarCreateInfo_Fill(CSolarCreateInfo* Info, CSolar* Solar);
+void __cdecl CSolarCreateInfoFill(CSolarCreateInfo* info, CSolar* solar);
 
 // .text:06d07b90 (75 instructions), __cdecl.
-void __cdecl ServerLootDesc_Fill(FServerLootDesc* Desc, CLoot* Loot);
+void __cdecl ServerLootDescFill(ServerLootDesc* desc, CLoot* loot);
 
 // .text:06d07c80 (62 instructions), __cdecl. CProjectile covers both CMine and
 // CCounterMeasure; retail's own Ghidra signature says CObject and only ever
 // reads CObject/CProjectile fields.
-void __cdecl ServerCreateProjectileInfo_Fill(FServerCreateProjectileInfo* Info,
-                                             CProjectile* Projectile);
+void __cdecl ServerCreateProjectileInfoFill(ServerCreateProjectileInfo* info,
+                                             CProjectile* projectile);
 
 // .text:06d07d40 (71 instructions), __cdecl.
-void __cdecl ServerCreateGuidedInfo_Fill(FServerCreateGuidedInfo* Info, CGuided* Guided);
+void __cdecl ServerCreateGuidedInfoFill(ServerCreateGuidedInfo* info, CGuided* guided);

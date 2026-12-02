@@ -5,13 +5,13 @@
 // Retail: freelancer.exe, Client\Interface\NeuroNet\NavMap.cpp, class NeuroNetNavMap.
 
 #include "NeuroNet/NavMap/nn_navmap.h"
-#include "Core/player_state.h" // GetPlayerStarSystemIdRetail (FUN_004c4830)
+#include "Core/player_state.h" // GetPlayerStarSystemIDRetail (FUN_004c4830)
 #include "DALib.h"                  // DALib::g_Engine
 #include "engine/engbase.h"         // IEngine
-#include "Interface/ui_sounds.h"           // PlayOrRewindUiSoundSlot (FUN_005645c0)
+#include "Interface/ui_sounds.h"           // PlayOrRewindUISoundSlot (FUN_005645c0)
 #include "Interface/rich_text_win.h"          // RichTextWin : WinControl
-#include "Interface/UIPage/ui_scroll.h"              // UiScroll : WinControl
-#include "Interface/win3d.h"                  // kWin3DVisible
+#include "Interface/UIPage/ui_scroll.h"              // CUIScroll : WinControl
+#include "Interface/win3d.h"                  // WIN3D_VISIBLE
 #include "common_universe.h"
 #include "x86math.h"                // Transform
 
@@ -20,70 +20,70 @@
 namespace
 {
     // DAT_005c7f68 -- 1/255 as the float 0x3b808081.
-    float const kNavMapInv255 = 0.003921568859368563f;
+    float const NAV_MAP_INV255 = 0.003921568859368563f;
 
     // The product is kept in double and rounded to float once.
-    float NavMapByteToUnit(unsigned char Value)
+    float NavMapByteToUnit(unsigned char value)
     {
-        return (float)((double)Value * kNavMapInv255);
+        return (float)((double)value * NAV_MAP_INV255);
     }
 
     // The alpha FUN_004963d0 gives a map mesh: ftol(Alpha * 255.0f) (DAT_005c75d8), its low
     // byte, back to a float through DAT_005c7f68.
-    float NavMapAlphaByte(float Alpha)
+    float NavMapAlphaByte(float alpha)
     {
-        int const Whole = (int)((double)Alpha * 255.0);
-        return NavMapByteToUnit((unsigned char)Whole);
+        int const whole = (int)((double)alpha * 255.0);
+        return NavMapByteToUnit((unsigned char)whole);
     }
 
     // DAT_005d3e48 -- the zoomed map mesh's scale per unit of zoom (0x3dee23b8, 5/43).
-    float const kNavMapZoomedMeshScale = 0.11627906560897827f;
+    float const NAV_MAP_ZOOMED_MESH_SCALE = 0.11627906560897827f;
     // DAT_005ca220.
-    float const kNavMapFlatMeshScale = 1.5f;
+    float const NAV_MAP_FLAT_MESH_SCALE = 1.5f;
 
     // FUN_0049fbf0's constants: DAT_005d3f48 / DAT_005d3f40 / DAT_005d3f44 the grid's offset
     // from the pan, DAT_005d3168 the label step, DAT_005d3164 / DAT_005d314c the first label,
     // DAT_005d3f3c / DAT_005d3f38 and DAT_005d3f34 / DAT_005d3f30 the frame's edges, the two
     // fixed rows / columns -0.294 / -0.309, and the zoomed scale 8.6.
-    float const kNavMapGridOffsetX = 0.027000000700354576f;   // 0x3cdd2f1b
-    float const kNavMapGridOffsetY = 0.011500000022351742f;   // 0x3c3c6a7f
-    float const kNavMapGridOffsetNegY = -0.011500000022351742f; // 0xbc3c6a7f
-    float const kNavMapGridStep = 0.07000000029802322f;       // 0x3d8f5c29
-    float const kNavMapGridFirstLetter = 0.27900001406669617f; // 0x3e8ed917
-    float const kNavMapGridFirstNumber = 0.25200000405311584f; // 0x3e810625
-    float const kNavMapGridLetterMax = 0.23000000417232513f;  // 0x3e6b851f
-    float const kNavMapGridLetterMin = -0.3100000023841858f;  // 0xbe9eb852
-    float const kNavMapGridNumberMax = 0.27399998903274536f;  // 0x3e8c49ba
-    float const kNavMapGridNumberMin = -0.25699999928474426f; // 0xbe839581
-    float const kNavMapGridLetterRow = -0.29399999976158142f; // 0xbe96872b
-    float const kNavMapGridNumberColumn = -0.30899998545646667f; // 0xbe9e353f
-    float const kNavMapZoomedScale = 8.6000003814697266f;     // 0x4109999a
+    float const NAV_MAP_GRID_OFFSET_X = 0.027000000700354576f;   // 0x3cdd2f1b
+    float const NAV_MAP_GRID_OFFSET_Y = 0.011500000022351742f;   // 0x3c3c6a7f
+    float const NAV_MAP_GRID_OFFSET_NEG_Y = -0.011500000022351742f; // 0xbc3c6a7f
+    float const NAV_MAP_GRID_STEP = 0.07000000029802322f;       // 0x3d8f5c29
+    float const NAV_MAP_GRID_FIRST_LETTER = 0.27900001406669617f; // 0x3e8ed917
+    float const NAV_MAP_GRID_FIRST_NUMBER = 0.25200000405311584f; // 0x3e810625
+    float const NAV_MAP_GRID_LETTER_MAX = 0.23000000417232513f;  // 0x3e6b851f
+    float const NAV_MAP_GRID_LETTER_MIN = -0.3100000023841858f;  // 0xbe9eb852
+    float const NAV_MAP_GRID_NUMBER_MAX = 0.27399998903274536f;  // 0x3e8c49ba
+    float const NAV_MAP_GRID_NUMBER_MIN = -0.25699999928474426f; // 0xbe839581
+    float const NAV_MAP_GRID_LETTER_ROW = -0.29399999976158142f; // 0xbe96872b
+    float const NAV_MAP_GRID_NUMBER_COLUMN = -0.30899998545646667f; // 0xbe9e353f
+    float const NAV_MAP_ZOOMED_SCALE = 8.6000003814697266f;     // 0x4109999a
 
-    // FUN_0049f1a0: DAT_005d3f28 (double) -- the zoomed-in distance per unit of MapExtentX.
-    double const kNavMapZoomedDistance = 0.11627906976744186;
+    // FUN_0049f1a0: DAT_005d3f28 (double) -- the zoomed-in distance per unit of m_MapExtentX.
+    double const NAV_MAP_ZOOMED_DISTANCE = 0.11627906976744186;
     // 0x3fc00000 -- the zoom's duration.
-    float const kNavMapZoomSeconds = 1.5f;
+    float const NAV_MAP_ZOOM_SECONDS = 1.5f;
 
     // DAT_005d2ed4 / DAT_005d2ed8 -- the two bases Create adds its right-panel offsets to (the
     // same constants as nn_navmap.cpp's; FUN_004a0a70 derives the panels' off-screen x from
     // them).
-    float const kNavMapPanelBaseA = -0.434f; // 0xbede353f
-    float const kNavMapPanelBaseB = 0.421f;  // 0x3ed78d50
+    float const NAV_MAP_PANEL_BASE_A = -0.434f; // 0xbede353f
+    float const NAV_MAP_PANEL_BASE_B = 0.421f;  // 0x3ed78d50
 
     // One control FUN_004a0a70 slides: off-screen x (the panel base plus an offset, computed
     // in the FPU and stored as a float), on-screen x, and the y both share (z 0).
-    struct FNavMapSlide
+    struct NavMapSlide
     {
-        WinControl* Control;
-        float OffX;
-        float OnX;
-        float Y;
+        CWinControl* control;
+        float offX;
+        float onX;
+        float y;
     };
 
     // The FPU sum FUN_004a0a70 stores as a panel control's off-screen x.
-    float NavMapPanelX(float Base, double Offset)
+    float NavMapPanelX(float base, double offset)
     {
-        return (float)((double)Base + Offset);
+        return (float)((double)base + offset);
     }
 }
 
@@ -91,430 +91,430 @@ namespace
 // The map meshes and the grid
 // ----------------------------------------------------------------------------------------
 
-void NeuroNetNavMap::SetMapMeshTransform(int View, float Alpha)
+void CNeuroNetNavMap::SetMapMeshTransform(int view, float alpha)
 {
     // FUN_004963d0.
-    IEngine* const Engine = DALib::g_Engine;
-    double const Zoom = (double)ZoomScale;
-    double const PanX = (double)PanOffset.x * Zoom;
-    double const PanY = (double)PanOffset.y * Zoom;
+    IEngine* const engine = DALib::g_Engine;
+    double const zoom = (double)m_ZoomScale;
+    double const panX = (double)m_PanOffset.x * zoom;
+    double const panY = (double)m_PanOffset.y * zoom;
 
-    if (View == kNavMapViewSystemZoomed)
+    if (view == NAV_MAP_VIEW_SYSTEM_ZOOMED)
     {
         // The zoomed mesh (+0x378), placed at +0x828 plus the scaled pan,
-        // its rotation's [0][0] / [1][1] = ZoomScale * 5/43 (the rest of the rotation kept).
-        float const Scale = (float)(Zoom * (double)kNavMapZoomedMeshScale);
-        Transform Xform;
-        Xform = *Engine->GetInstanceTransform(ZoomedMapMesh2.EngineInstance);
-        Xform.Rotation.E[0][0] = Scale;
-        Xform.Rotation.E[1][1] = Scale;
-        Xform.Translation.x = (float)((double)ZoomedMeshPosition.x + PanX);
-        Xform.Translation.y = (float)((double)ZoomedMeshPosition.y + PanY);
-        Xform.Translation.z = ZoomedMeshPosition.z;
-        Engine->SetInstanceMatrix(ZoomedMapMesh2.EngineInstance, &Xform);
+        // its rotation's [0][0] / [1][1] = m_ZoomScale * 5/43 (the rest of the rotation kept).
+        float const scale = (float)(zoom * (double)NAV_MAP_ZOOMED_MESH_SCALE);
+        Transform xform;
+        xform = *engine->GetInstanceTransform(m_ZoomedMapMesh2.m_EngineInstance);
+        xform.rotation.e[0][0] = scale;
+        xform.rotation.e[1][1] = scale;
+        xform.translation.x = (float)((double)m_ZoomedMeshPosition.x + panX);
+        xform.translation.y = (float)((double)m_ZoomedMeshPosition.y + panY);
+        xform.translation.z = m_ZoomedMeshPosition.z;
+        engine->SetInstanceMatrix(m_ZoomedMapMesh2.m_EngineInstance, &xform);
 
         // White, the alpha through a byte.
-        ZoomedMapMesh2.UserFloats[0] = 1.0f;
-        ZoomedMapMesh2.UserFloats[1] = 1.0f;
-        ZoomedMapMesh2.UserFloats[2] = 1.0f;
-        ZoomedMapMesh2.UserFloats[4] = NavMapAlphaByte(Alpha);
+        m_ZoomedMapMesh2.m_UserFloats[0] = 1.0f;
+        m_ZoomedMapMesh2.m_UserFloats[1] = 1.0f;
+        m_ZoomedMapMesh2.m_UserFloats[2] = 1.0f;
+        m_ZoomedMapMesh2.m_UserFloats[4] = NavMapAlphaByte(alpha);
         return;
     }
 
-    // The flat mesh (+0x350) at MeshPosition plus the scaled pan, scale
-    // ZoomScale * 1.5.
-    float const Scale = (float)(Zoom * (double)kNavMapFlatMeshScale);
-    Transform Xform;
-    Xform = *Engine->GetInstanceTransform(ZoomedMapMesh.EngineInstance);
-    Xform.Rotation.E[0][0] = Scale;
-    Xform.Rotation.E[1][1] = Scale;
-    Xform.Translation.x = (float)((double)MeshPosition.x + PanX);
-    Xform.Translation.y = (float)((double)MeshPosition.y + PanY);
-    Xform.Translation.z = MeshPosition.z;
-    Engine->SetInstanceMatrix(ZoomedMapMesh.EngineInstance, &Xform);
+    // The flat mesh (+0x350) at m_MeshPosition plus the scaled pan, scale
+    // m_ZoomScale * 1.5.
+    float const scale = (float)(zoom * (double)NAV_MAP_FLAT_MESH_SCALE);
+    Transform xform;
+    xform = *engine->GetInstanceTransform(m_ZoomedMapMesh.m_EngineInstance);
+    xform.rotation.e[0][0] = scale;
+    xform.rotation.e[1][1] = scale;
+    xform.translation.x = (float)((double)m_MeshPosition.x + panX);
+    xform.translation.y = (float)((double)m_MeshPosition.y + panY);
+    xform.translation.z = m_MeshPosition.z;
+    engine->SetInstanceMatrix(m_ZoomedMapMesh.m_EngineInstance, &xform);
 
-    ZoomedMapMesh.UserFloats[0] = 1.0f;
-    ZoomedMapMesh.UserFloats[1] = 1.0f;
-    ZoomedMapMesh.UserFloats[2] = 1.0f;
-    ZoomedMapMesh.UserFloats[4] = NavMapAlphaByte(Alpha);
+    m_ZoomedMapMesh.m_UserFloats[0] = 1.0f;
+    m_ZoomedMapMesh.m_UserFloats[1] = 1.0f;
+    m_ZoomedMapMesh.m_UserFloats[2] = 1.0f;
+    m_ZoomedMapMesh.m_UserFloats[4] = NavMapAlphaByte(alpha);
 }
 
-void NeuroNetNavMap::PlaceGridLabels()
+void CNeuroNetNavMap::PlaceGridLabels()
 {
     // FUN_0049fbf0. A label's place is From + (To - From) * Ease, each end = (the grid's
     // offset + the label's step) * the end's scale.
-    float ScaleFrom = 1.0f;
-    float ScaleTo = 1.0f;
-    float Ease = 0.0f;
-    float FromX = 0.0f;
-    float FromY = 0.0f;
-    float ToX = 0.0f;
-    float ToY = 0.0f;
+    float scaleFrom = 1.0f;
+    float scaleTo = 1.0f;
+    float ease = 0.0f;
+    float fromX = 0.0f;
+    float fromY = 0.0f;
+    float toX = 0.0f;
+    float toY = 0.0f;
 
-    if (bTransition != 0)
+    if (m_Transition != 0)
     {
-        Ease = TransitionEase;
-        if (ViewMode == kNavMapViewSystemZoomed)
+        ease = m_TransitionEase;
+        if (m_ViewMode == NAV_MAP_VIEW_SYSTEM_ZOOMED)
         {
             // Zooming out of view 2.
-            FromX = (float)((double)kNavMapGridOffsetX -
-                                       (double)TransitionDelta.x);
-            ScaleTo = 1.0f;
-            FromY = (float)((double)kNavMapGridOffsetNegY -
-                                       (double)TransitionDelta.y);
-            ScaleFrom = kNavMapZoomedScale;
+            fromX = (float)((double)NAV_MAP_GRID_OFFSET_X -
+                                       (double)m_TransitionDelta.x);
+            scaleTo = 1.0f;
+            fromY = (float)((double)NAV_MAP_GRID_OFFSET_NEG_Y -
+                                       (double)m_TransitionDelta.y);
+            scaleFrom = NAV_MAP_ZOOMED_SCALE;
         }
         else
         {
             // Zooming in.
-            ScaleFrom = 1.0f;
-            ScaleTo = kNavMapZoomedScale;
-            ToX = (float)((double)TransitionDelta.x +
-                                     (double)kNavMapGridOffsetX);
-            FromX = kNavMapGridOffsetX;
-            FromY = kNavMapGridOffsetNegY;
-            ToY = (float)((double)TransitionDelta.y -
-                                     (double)kNavMapGridOffsetY);
+            scaleFrom = 1.0f;
+            scaleTo = NAV_MAP_ZOOMED_SCALE;
+            toX = (float)((double)m_TransitionDelta.x +
+                                     (double)NAV_MAP_GRID_OFFSET_X);
+            fromX = NAV_MAP_GRID_OFFSET_X;
+            fromY = NAV_MAP_GRID_OFFSET_NEG_Y;
+            toY = (float)((double)m_TransitionDelta.y -
+                                     (double)NAV_MAP_GRID_OFFSET_Y);
         }
     }
-    else if (ViewMode == kNavMapViewSystemZoomed)
+    else if (m_ViewMode == NAV_MAP_VIEW_SYSTEM_ZOOMED)
     {
         // Zoomed in, following the pan.
-        ScaleTo = kNavMapZoomedScale;
-        FromX = (float)((double)PanOffset.x +
-                                   (double)kNavMapGridOffsetX);
-        FromY = (float)((double)PanOffset.y -
-                                   (double)kNavMapGridOffsetY);
-        ScaleFrom = kNavMapZoomedScale;
+        scaleTo = NAV_MAP_ZOOMED_SCALE;
+        fromX = (float)((double)m_PanOffset.x +
+                                   (double)NAV_MAP_GRID_OFFSET_X);
+        fromY = (float)((double)m_PanOffset.y -
+                                   (double)NAV_MAP_GRID_OFFSET_Y);
+        scaleFrom = NAV_MAP_ZOOMED_SCALE;
     }
 
     // The letters A..H along the bottom: x87 compares hide one right of 0.23 or left of -0.31
     // (an unordered x stays shown).
-    for (int Index = 0; Index < 8; ++Index)
+    for (int index = 0; index < 8; ++index)
     {
-        double const Step = (double)Index * (double)kNavMapGridStep;
-        double const A = (((double)FromX + Step) -
-                          (double)kNavMapGridFirstLetter) *
-                         (double)ScaleFrom;
-        double const B = ((Step + (double)ToX) -
-                          (double)kNavMapGridFirstLetter) *
-                         (double)ScaleTo;
-        float const X = (float)((B - A) * (double)Ease + A);
-        WinControl* const Label = GridLetters[Index];
-        if (X > kNavMapGridLetterMax || X < kNavMapGridLetterMin)
+        double const step = (double)index * (double)NAV_MAP_GRID_STEP;
+        double const a = (((double)fromX + step) -
+                          (double)NAV_MAP_GRID_FIRST_LETTER) *
+                         (double)scaleFrom;
+        double const b = ((step + (double)toX) -
+                          (double)NAV_MAP_GRID_FIRST_LETTER) *
+                         (double)scaleTo;
+        float const x = (float)((b - a) * (double)ease + a);
+        CWinControl* const label = m_GridLetters[index];
+        if (x > NAV_MAP_GRID_LETTER_MAX || x < NAV_MAP_GRID_LETTER_MIN)
         {
-            Label->Hide();
+            label->Hide();
             continue;
         }
-        Label->Show();
-        Vector const Pos = {X, kNavMapGridLetterRow, 0.0f};
-        Label->SetProperty(kWinPropOffset, reinterpret_cast<uintptr_t>(&Pos), 0);
+        label->Show();
+        Vector const pos = {x, NAV_MAP_GRID_LETTER_ROW, 0.0f};
+        label->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&pos), 0);
     }
 
     // The numbers 1..8 down the left side.
-    for (int Index = 0; Index < 8; ++Index)
+    for (int index = 0; index < 8; ++index)
     {
-        double const Step = (double)kNavMapGridFirstNumber -
-                            (double)Index * (double)kNavMapGridStep;
-        double const A = ((double)FromY + Step) * (double)ScaleFrom;
-        double const B = (Step + (double)ToY) * (double)ScaleTo;
-        float const Y = (float)((B - A) * (double)Ease + A);
-        WinControl* const Label = GridNumbers[Index];
-        if (Y > kNavMapGridNumberMax || Y < kNavMapGridNumberMin)
+        double const step = (double)NAV_MAP_GRID_FIRST_NUMBER -
+                            (double)index * (double)NAV_MAP_GRID_STEP;
+        double const a = ((double)fromY + step) * (double)scaleFrom;
+        double const b = (step + (double)toY) * (double)scaleTo;
+        float const y = (float)((b - a) * (double)ease + a);
+        CWinControl* const label = m_GridNumbers[index];
+        if (y > NAV_MAP_GRID_NUMBER_MAX || y < NAV_MAP_GRID_NUMBER_MIN)
         {
-            Label->Hide();
+            label->Hide();
             continue;
         }
-        Label->Show();
-        Vector const Pos = {kNavMapGridNumberColumn, Y, 0.0f};
-        Label->SetProperty(kWinPropOffset, reinterpret_cast<uintptr_t>(&Pos), 0);
+        label->Show();
+        Vector const pos = {NAV_MAP_GRID_NUMBER_COLUMN, y, 0.0f};
+        label->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&pos), 0);
     }
 }
 
-void NeuroNetNavMap::ZoomToClick()
+void CNeuroNetNavMap::ZoomToClick()
 {
     // FUN_0049f1a0.
     HideObjectTools(); // FUN_0049f0e0
 
     // The pan that puts the click at the centre, less the current pan.
-    double const HalfX = (double)MapSize.x * 0.5;
-    double const HalfY = (double)MapSize.y * 0.5;
-    TransitionDelta.z = 0.0f;
-    TransitionDelta.x = (float)(
-        HalfX - (double)ClickU * (double)MapSize.x);
-    TransitionDelta.y = (float)(
-        HalfY - (1.0 - (double)ClickV) * (double)MapSize.y);
-    TransitionDelta.x = (float)((double)TransitionDelta.x -
-                                            (double)PanOffset.x);
-    TransitionDelta.y = (float)((double)TransitionDelta.y -
-                                            (double)PanOffset.y);
-    TransitionDelta.z = (float)((double)TransitionDelta.z -
-                                            (double)PanOffset.z);
+    double const halfX = (double)m_MapSize.x * 0.5;
+    double const halfY = (double)m_MapSize.y * 0.5;
+    m_TransitionDelta.z = 0.0f;
+    m_TransitionDelta.x = (float)(
+        halfX - (double)m_ClickU * (double)m_MapSize.x);
+    m_TransitionDelta.y = (float)(
+        halfY - (1.0 - (double)m_ClickV) * (double)m_MapSize.y);
+    m_TransitionDelta.x = (float)((double)m_TransitionDelta.x -
+                                            (double)m_PanOffset.x);
+    m_TransitionDelta.y = (float)((double)m_TransitionDelta.y -
+                                            (double)m_PanOffset.y);
+    m_TransitionDelta.z = (float)((double)m_TransitionDelta.z -
+                                            (double)m_PanOffset.z);
 
     // A 1.5 s view-2 transition from the current pan; the distance goes
-    // from MapExtentX / ZoomScale to MapExtentX * 5/43.
-    TransitionTime = 0.0f;
-    TransitionStart.x = PanOffset.x;
-    TransitionStart.y = PanOffset.y;
-    bTransition = 1;
-    TransitionView = kNavMapViewSystemZoomed;
-    TransitionDuration = kNavMapZoomSeconds;
-    TransitionStart.z = PanOffset.z;
-    double const Distance = (double)MapExtentX / (double)ZoomScale;
-    TransitionDelta.z = (float)(
-        (double)MapExtentX * kNavMapZoomedDistance - Distance);
-    ZoomDistance = (float)Distance;
+    // from m_MapExtentX / m_ZoomScale to m_MapExtentX * 5/43.
+    m_TransitionTime = 0.0f;
+    m_TransitionStart.x = m_PanOffset.x;
+    m_TransitionStart.y = m_PanOffset.y;
+    m_Transition = 1;
+    m_TransitionView = NAV_MAP_VIEW_SYSTEM_ZOOMED;
+    m_TransitionDuration = NAV_MAP_ZOOM_SECONDS;
+    m_TransitionStart.z = m_PanOffset.z;
+    double const distance = (double)m_MapExtentX / (double)m_ZoomScale;
+    m_TransitionDelta.z = (float)(
+        (double)m_MapExtentX * NAV_MAP_ZOOMED_DISTANCE - distance);
+    m_ZoomDistance = (float)distance;
 
-    PlayOrRewindUiSoundSlot(kUiSoundHudZoomIn); // FUN_005645c0(6)
+    PlayOrRewindUISoundSlot(UI_SOUND_HUD_ZOOM_IN); // FUN_005645c0(6)
 }
 
 // ----------------------------------------------------------------------------------------
 // View rebuilds
 // ----------------------------------------------------------------------------------------
 
-void NeuroNetNavMap::EnterSystemView()
+void CNeuroNetNavMap::EnterSystemView()
 {
     // FUN_0049e1d0.
-    if (G_NavMapFilterMode == kNavMapFilterInfoCard)
-        SetFilterMode(FilterModeBeforeInfoCard);
-    ViewMode = kNavMapViewSystem;
-    CachedObjectId = 0xffffffff;
+    if (g_NavMapFilterMode == NAV_MAP_FILTER_INFO_CARD)
+        SetFilterMode(m_FilterModeBeforeInfoCard);
+    m_ViewMode = NAV_MAP_VIEW_SYSTEM;
+    m_CachedObjectID = 0xffffffff;
 
     // The jump links, their records freed (FUN_0053e430 / FUN_00516f70).
-    while (!JumpLinks.empty())
+    while (!m_JumpLinks.empty())
     {
-        FNavMapJumpLink* const Link = JumpLinks.front();
-        operator delete(Link);
-        JumpLinks.pop_front();
+        NavMapJumpLink* const link = m_JumpLinks.front();
+        operator delete(link);
+        m_JumpLinks.pop_front();
     }
 
     // Every item (FUN_0048dd40 + operator delete on a non-null one).
-    while (!Items.empty())
+    while (!m_Items.empty())
     {
-        FNavMapItem* const Item = Items.front();
-        if (Item != nullptr)
-            delete Item;
-        Items.pop_front();
+        NavMapItem* const item = m_Items.front();
+        if (item != nullptr)
+            delete item;
+        m_Items.pop_front();
     }
 
-    for (int Index = 0; Index < 0x63; ++Index)
-        WaypointItems[Index] = nullptr;
-    for (int Index = 0; Index < 0x63; ++Index)
-        BestPathItems[Index] = nullptr;
+    for (int index = 0; index < 0x63; ++index)
+        m_WaypointItems[index] = nullptr;
+    for (int index = 0; index < 0x63; ++index)
+        m_BestPathItems[index] = nullptr;
 
     BuildSystemItems(); // FUN_004917c0
     AddPlayerMarker();  // FUN_00491410
-    UniverseButton->Show();
+    m_UniverseButton->Show();
 
     // The row hides with no system or one of the four hidden ones.
-    unsigned char bHidden = 1;
-    if (CurrentSystem != nullptr)
+    unsigned char hidden = 1;
+    if (m_CurrentSystem != nullptr)
     {
-        unsigned const Id = CurrentSystem->GetId();
-        bHidden = 0;
-        for (int Index = 0; Index < 4; ++Index)
+        unsigned const id = m_CurrentSystem->GetID();
+        hidden = 0;
+        for (int index = 0; index < 4; ++index)
         {
-            if (SkipSystemIds[Index] == Id)
+            if (m_SkipSystemIDs[index] == id)
             {
-                bHidden = 1;
+                hidden = 1;
                 break;
             }
         }
     }
 
-    LabelButton->SetProperty(kWinPropHide, bHidden, 0);
-    PhysicalFilter->SetProperty(kWinPropHide, bHidden, 0);
-    PoliticalFilter->SetProperty(kWinPropHide, bHidden, 0);
-    PatrolFilter->SetProperty(kWinPropHide, bHidden, 0);
-    MineableFilter->SetProperty(kWinPropHide, bHidden, 0);
+    m_LabelButton->SetProperty(WIN_PROP_HIDE, hidden, 0);
+    m_PhysicalFilter->SetProperty(WIN_PROP_HIDE, hidden, 0);
+    m_PoliticalFilter->SetProperty(WIN_PROP_HIDE, hidden, 0);
+    m_PatrolFilter->SetProperty(WIN_PROP_HIDE, hidden, 0);
+    m_MineableFilter->SetProperty(WIN_PROP_HIDE, hidden, 0);
 
     // The mission filter needs mission zones (a null vector counts as
     // none).
-    unsigned const bNoMission = (MissionZoneIds.empty() || bHidden != 0) ? 1u : 0u;
-    MissionFilter->SetProperty(kWinPropHide, bNoMission, 0);
+    unsigned const noMission = (m_MissionZoneIDs.empty() || hidden != 0) ? 1u : 0u;
+    m_MissionFilter->SetProperty(WIN_PROP_HIDE, noMission, 0);
 
     // The political sub-filters only in modes 1 / 2.
-    if (G_NavMapFilterMode == kNavMapFilterPolitical || G_NavMapFilterMode == kNavMapFilterPatrol)
+    if (g_NavMapFilterMode == NAV_MAP_FILTER_POLITICAL || g_NavMapFilterMode == NAV_MAP_FILTER_PATROL)
     {
-        AllFilter->SetProperty(kWinPropHide, bHidden, 0);
-        HostileFilter->SetProperty(kWinPropHide, bHidden, 0);
-        FriendlyFilter->SetProperty(kWinPropHide, bHidden, 0);
+        m_AllFilter->SetProperty(WIN_PROP_HIDE, hidden, 0);
+        m_HostileFilter->SetProperty(WIN_PROP_HIDE, hidden, 0);
+        m_FriendlyFilter->SetProperty(WIN_PROP_HIDE, hidden, 0);
     }
     else
     {
-        AllFilter->Hide();
-        HostileFilter->Hide();
-        FriendlyFilter->Hide();
+        m_AllFilter->Hide();
+        m_HostileFilter->Hide();
+        m_FriendlyFilter->Hide();
     }
 
-    FilterTitle->SetProperty(kWinPropHide, bHidden, 0);
-    LegendFilter->SetProperty(kWinPropHide, bHidden, 0);
-    BaseListFilter->SetProperty(kWinPropHide, bHidden, 0);
-    for (int Index = 0; Index < 4; ++Index)
-        FactionLabels[Index]->Hide();
+    m_FilterTitle->SetProperty(WIN_PROP_HIDE, hidden, 0);
+    m_LegendFilter->SetProperty(WIN_PROP_HIDE, hidden, 0);
+    m_BaseListFilter->SetProperty(WIN_PROP_HIDE, hidden, 0);
+    for (int index = 0; index < 4; ++index)
+        m_FactionLabels[index]->Hide();
 
     // No pan, the flat mesh at full alpha, the items and the grid placed,
     // then every grid label shown.
-    PanOffset = {0.0f, 0.0f, 0.0f};
-    SetMapMeshTransform(ViewMode, 1.0f); // FUN_004963d0
+    m_PanOffset = {0.0f, 0.0f, 0.0f};
+    SetMapMeshTransform(m_ViewMode, 1.0f); // FUN_004963d0
     PlaceItems();                        // FUN_00496600
     PlaceGridLabels();                   // FUN_0049fbf0
-    for (int Index = 0; Index < 8; ++Index)
-        GridLetters[Index]->Show();
-    for (int Index = 0; Index < 8; ++Index)
-        GridNumbers[Index]->Show();
+    for (int index = 0; index < 8; ++index)
+        m_GridLetters[index]->Show();
+    for (int index = 0; index < 8; ++index)
+        m_GridNumbers[index]->Show();
 }
 
-void NeuroNetNavMap::EnterUniverseView()
+void CNeuroNetNavMap::EnterUniverseView()
 {
     // FUN_0049e550.
-    ViewMode = kNavMapViewUniverse;
-    if (G_NavMapFilterMode == kNavMapFilterLegend || G_NavMapFilterMode == kNavMapFilterBaseList)
-        SetFilterMode(kNavMapFilterPhysical);
-    else if (G_NavMapFilterMode == kNavMapFilterInfoCard)
-        SetFilterMode(FilterModeBeforeInfoCard);
+    m_ViewMode = NAV_MAP_VIEW_UNIVERSE;
+    if (g_NavMapFilterMode == NAV_MAP_FILTER_LEGEND || g_NavMapFilterMode == NAV_MAP_FILTER_BASE_LIST)
+        SetFilterMode(NAV_MAP_FILTER_PHYSICAL);
+    else if (g_NavMapFilterMode == NAV_MAP_FILTER_INFO_CARD)
+        SetFilterMode(m_FilterModeBeforeInfoCard);
 
     // The jump links (records freed) and the items.
-    while (!JumpLinks.empty())
+    while (!m_JumpLinks.empty())
     {
-        FNavMapJumpLink* const Link = JumpLinks.front();
-        operator delete(Link);
-        JumpLinks.pop_front();
+        NavMapJumpLink* const link = m_JumpLinks.front();
+        operator delete(link);
+        m_JumpLinks.pop_front();
     }
-    while (!Items.empty())
+    while (!m_Items.empty())
     {
-        FNavMapItem* const Item = Items.front();
-        if (Item != nullptr)
-            delete Item;
-        Items.pop_front();
+        NavMapItem* const item = m_Items.front();
+        if (item != nullptr)
+            delete item;
+        m_Items.pop_front();
     }
-    for (int Index = 0; Index < 0x63; ++Index)
-        WaypointItems[Index] = nullptr;
-    for (int Index = 0; Index < 0x63; ++Index)
-        BestPathItems[Index] = nullptr;
+    for (int index = 0; index < 0x63; ++index)
+        m_WaypointItems[index] = nullptr;
+    for (int index = 0; index < 0x63; ++index)
+        m_BestPathItems[index] = nullptr;
 
     BuildUniverseItems(); // FUN_004915b0
     AddPlayerMarker();    // FUN_00491410
 
     // The player marker onto the player's system's star (no null test of
-    // PlayerItem or of the star's system, as in retail).
-    unsigned const PlayerSystem = GetPlayerStarSystemIdRetail();
-    for (std::list<FNavMapItem*>::iterator It = Items.begin(); It != Items.end(); ++It)
+    // m_PlayerItem or of the star's system, as in retail).
+    unsigned const playerSystem = GetPlayerStarSystemIDRetail();
+    for (std::list<NavMapItem*>::iterator it = m_Items.begin(); it != m_Items.end(); ++it)
     {
-        FNavMapItem* const Item = *It;
-        if (Item->Kind != kNavMapItemSolar)
+        NavMapItem* const item = *it;
+        if (item->kind != NAV_MAP_ITEM_SOLAR)
             continue;
-        if (Item->System->GetId() != PlayerSystem)
+        if (item->system->GetID() != playerSystem)
             continue;
-        PlayerItem->Position = Item->Position;
+        m_PlayerItem->position = item->position;
         break;
     }
 
     // The filter row hidden, the faction labels shown.
-    LabelButton->Hide();
-    UniverseButton->Hide();
-    PhysicalFilter->Hide();
-    PoliticalFilter->Hide();
-    PatrolFilter->Hide();
-    MissionFilter->Hide();
-    MineableFilter->Hide();
-    LegendFilter->Hide();
-    BaseListFilter->Hide();
-    AllFilter->Hide();
-    HostileFilter->Hide();
-    FriendlyFilter->Hide();
-    FilterTitle->Hide();
-    for (int Index = 0; Index < 4; ++Index)
-        FactionLabels[Index]->Show();
+    m_LabelButton->Hide();
+    m_UniverseButton->Hide();
+    m_PhysicalFilter->Hide();
+    m_PoliticalFilter->Hide();
+    m_PatrolFilter->Hide();
+    m_MissionFilter->Hide();
+    m_MineableFilter->Hide();
+    m_LegendFilter->Hide();
+    m_BaseListFilter->Hide();
+    m_AllFilter->Hide();
+    m_HostileFilter->Hide();
+    m_FriendlyFilter->Hide();
+    m_FilterTitle->Hide();
+    for (int index = 0; index < 4; ++index)
+        m_FactionLabels[index]->Show();
 
     // No pan, the items placed, the grid hidden, the title "Universe"
     // (ids 0x505).
-    PanOffset = {0.0f, 0.0f, 0.0f};
+    m_PanOffset = {0.0f, 0.0f, 0.0f};
     PlaceItems(); // FUN_00496600
-    for (int Index = 0; Index < 8; ++Index)
-        GridLetters[Index]->Hide();
-    for (int Index = 0; Index < 8; ++Index)
-        GridNumbers[Index]->Hide();
-    SystemNameText->SetProperty(kTextPropSetIds, 0x505, 0);
+    for (int index = 0; index < 8; ++index)
+        m_GridLetters[index]->Hide();
+    for (int index = 0; index < 8; ++index)
+        m_GridNumbers[index]->Hide();
+    m_SystemNameText->SetProperty(TEXT_PROP_SET_IDS, 0x505, 0);
 }
 
 // ----------------------------------------------------------------------------------------
 // Side panels
 // ----------------------------------------------------------------------------------------
 
-void NeuroNetNavMap::SyncSidePanels()
+void CNeuroNetNavMap::SyncSidePanels()
 {
     // FUN_004a1620 -- not while a slide runs.
-    if (ButtonMover::IsActive()) // FUN_0055e280
+    if (CButtonMover::IsActive()) // FUN_0055e280
         return;
 
     // The eight waypoint / abort controls, scanned up to the first null.
-    WinControl* const Controls[9] = {ClearAllWaypointsButton, ClearAllWaypointsText,
-                                     AbortMissionButton,      AbortMissionText,
-                                     AbortYesButton,          AbortYesText,
-                                     AbortNoButton,           AbortNoText,
+    CWinControl* const controls[9] = {m_ClearAllWaypointsButton, m_ClearAllWaypointsText,
+                                     m_AbortMissionButton,      m_AbortMissionText,
+                                     m_AbortYesButton,          m_AbortYesText,
+                                     m_AbortNoButton,           m_AbortNoText,
                                      nullptr};
-    unsigned char bAnyShown = 0;
-    for (int Index = 0; Controls[Index] != nullptr; ++Index)
+    unsigned char anyShown = 0;
+    for (int index = 0; controls[index] != nullptr; ++index)
     {
-        if ((Controls[Index]->Flags & kWin3DVisible) != 0)
+        if ((controls[index]->m_Flags & WIN3D_VISIBLE) != 0)
         {
-            bAnyShown = 1;
+            anyShown = 1;
             break;
         }
     }
 
     // The objective rows (each null-tested), then the info text (not).
-    if (bAnyShown == 0)
+    if (anyShown == 0)
     {
-        for (int Index = 0; Index < 3; ++Index)
+        for (int index = 0; index < 3; ++index)
         {
-            WinControl* const Objective = MissionObjective[Index];
-            if (Objective != nullptr && (Objective->Flags & kWin3DVisible) != 0)
+            CWinControl* const objective = m_MissionObjective[index];
+            if (objective != nullptr && (objective->m_Flags & WIN3D_VISIBLE) != 0)
             {
-                bAnyShown = 1;
+                anyShown = 1;
                 break;
             }
-            WinControl* const Text = ObjectiveText[Index];
-            if (Text != nullptr && (Text->Flags & kWin3DVisible) != 0)
+            CWinControl* const text = m_ObjectiveText[index];
+            if (text != nullptr && (text->m_Flags & WIN3D_VISIBLE) != 0)
             {
-                bAnyShown = 1;
+                anyShown = 1;
                 break;
             }
         }
     }
-    if (bAnyShown == 0 && (InfoText->Flags & kWin3DVisible) != 0)
-        bAnyShown = 1;
+    if (anyShown == 0 && (m_InfoText->m_Flags & WIN3D_VISIBLE) != 0)
+        anyShown = 1;
 
-    if (bAnyShown != bSidePanelsOpen)
-        SlideSidePanels(bAnyShown); // FUN_004a0a70
+    if (anyShown != m_SidePanelsOpen)
+        SlideSidePanels(anyShown); // FUN_004a0a70
 }
 
-void NeuroNetNavMap::SlideSidePanels(unsigned char bOpen)
+void CNeuroNetNavMap::SlideSidePanels(unsigned char open)
 {
     // FUN_004a0a70.
-    if (bOpen == bSidePanelsOpen)
+    if (open == m_SidePanelsOpen)
         return;
-    PlayOrRewindUiSoundSlot(kUiSoundNavMapExpand);         // FUN_005645c0(5)
-    ButtonMover::Start(0.4f);           // FUN_0055e120(0.4)
-    bSidePanelsOpen = bOpen;
+    PlayOrRewindUISoundSlot(UI_SOUND_NAV_MAP_EXPAND);         // FUN_005645c0(5)
+    CButtonMover::Start(0.4f);           // FUN_0055e120(0.4)
+    m_SidePanelsOpen = open;
 
     // The two side windows (z -0.22). Opening, the
     // left one comes in from 1.045 to 0.657 and the right one goes out from 0.19 to 0.585;
     // closing reverses both.
-    Vector const LeftOut = {1.045f, -0.23f, -0.22f};
-    Vector const LeftIn = {0.657f, -0.23f, -0.22f};
-    Vector const RightIn = {0.19f, -0.23f, -0.22f};
-    Vector const RightOut = {0.585f, -0.23f, -0.22f};
-    if (bOpen != 0)
+    Vector const leftOut = {1.045f, -0.23f, -0.22f};
+    Vector const leftIn = {0.657f, -0.23f, -0.22f};
+    Vector const rightIn = {0.19f, -0.23f, -0.22f};
+    Vector const rightOut = {0.585f, -0.23f, -0.22f};
+    if (open != 0)
     {
-        ButtonMover::AddButton(LeftWindow, &LeftOut, &LeftIn);
-        ButtonMover::AddButton(RightWindow, &RightIn, &RightOut);
+        CButtonMover::AddButton(m_LeftWindow, &leftOut, &leftIn);
+        CButtonMover::AddButton(m_RightWindow, &rightIn, &rightOut);
     }
     else
     {
-        ButtonMover::AddButton(LeftWindow, &LeftIn, &LeftOut);
-        ButtonMover::AddButton(RightWindow, &RightOut, &RightIn);
+        CButtonMover::AddButton(m_LeftWindow, &leftIn, &leftOut);
+        CButtonMover::AddButton(m_RightWindow, &rightOut, &rightIn);
     }
 
     // Every panel control, in this
@@ -526,50 +526,50 @@ void NeuroNetNavMap::SlideSidePanels(unsigned char bOpen)
     // The on-screen places are MOV immediates; six of them are one ulp away from the nearest
     // float to their decimal (0x3ea76c8c, 0x3efe76c8, 0x3eba5e36, 0x3eb22d0f, 0x3e808313,
     // 0xbc9ba5e4), so those are spelled with their exact value.
-    FNavMapSlide const Slides[17] = {
-        {ClearAllWaypointsButton, NavMapPanelX(kNavMapPanelBaseB, -(double)0.516f),
+    NavMapSlide const slides[17] = {
+        {m_ClearAllWaypointsButton, NavMapPanelX(NAV_MAP_PANEL_BASE_B, -(double)0.516f),
          -0.516f, -0.237f},
-        {ClearAllWaypointsText, NavMapPanelX(kNavMapPanelBaseB, -(double)0.659f),
+        {m_ClearAllWaypointsText, NavMapPanelX(NAV_MAP_PANEL_BASE_B, -(double)0.659f),
          -0.659f, -0.209f},
-        {InfoText, NavMapPanelX(kNavMapPanelBaseA, (double)0.93f), 0.897f, -0.06f},
-        {InfoTitle, NavMapPanelX(kNavMapPanelBaseA, (double)0.36f),
+        {m_InfoText, NavMapPanelX(NAV_MAP_PANEL_BASE_A, (double)0.93f), 0.897f, -0.06f},
+        {m_InfoTitle, NavMapPanelX(NAV_MAP_PANEL_BASE_A, (double)0.36f),
          0.3270000219345093f, 0.256f},
-        {AbortMissionButton, NavMapPanelX(kNavMapPanelBaseA, (double)0.53f),
+        {m_AbortMissionButton, NavMapPanelX(NAV_MAP_PANEL_BASE_A, (double)0.53f),
          0.49699997901916504f, -0.23f},
-        {AbortMissionText, NavMapPanelX(kNavMapPanelBaseA, (double)0.397f),
+        {m_AbortMissionText, NavMapPanelX(NAV_MAP_PANEL_BASE_A, (double)0.397f),
          0.36400002241134644f, -0.206f},
-        {AbortYesButton, NavMapPanelX(kNavMapPanelBaseA, (double)0.447f), 0.414f,
+        {m_AbortYesButton, NavMapPanelX(NAV_MAP_PANEL_BASE_A, (double)0.447f), 0.414f,
          -0.23f},
-        {AbortYesText, NavMapPanelX(kNavMapPanelBaseA, (double)0.381f),
+        {m_AbortYesText, NavMapPanelX(NAV_MAP_PANEL_BASE_A, (double)0.381f),
          0.34800001978874207f, -0.206f},
-        {AbortNoButton, NavMapPanelX(kNavMapPanelBaseA, (double)0.617f), 0.584f,
+        {m_AbortNoButton, NavMapPanelX(NAV_MAP_PANEL_BASE_A, (double)0.617f), 0.584f,
          -0.23f},
-        {AbortNoText, NavMapPanelX(kNavMapPanelBaseA, (double)0.55f), 0.517f,
+        {m_AbortNoText, NavMapPanelX(NAV_MAP_PANEL_BASE_A, (double)0.55f), 0.517f,
          -0.206f},
-        {MissionObjective[0], NavMapPanelX(kNavMapPanelBaseB, -(double)0.547f),
+        {m_MissionObjective[0], NavMapPanelX(NAV_MAP_PANEL_BASE_B, -(double)0.547f),
          -0.517f, 0.181f},
-        {MissionObjective[1], NavMapPanelX(kNavMapPanelBaseB, -(double)0.547f),
+        {m_MissionObjective[1], NavMapPanelX(NAV_MAP_PANEL_BASE_B, -(double)0.547f),
          -0.517f, 0.046f},
-        {MissionObjective[2], NavMapPanelX(kNavMapPanelBaseB, -(double)0.547f),
+        {m_MissionObjective[2], NavMapPanelX(NAV_MAP_PANEL_BASE_B, -(double)0.547f),
          -0.517f, -0.089f},
-        {ObjectiveScroll, NavMapPanelX(kNavMapPanelBaseB, (double)0.3261f), 0.3261f,
+        {m_ObjectiveScroll, NavMapPanelX(NAV_MAP_PANEL_BASE_B, (double)0.3261f), 0.3261f,
          -0.058f},
-        {ObjectiveText[0], NavMapPanelX(kNavMapPanelBaseB, -(double)0.686f),
+        {m_ObjectiveText[0], NavMapPanelX(NAV_MAP_PANEL_BASE_B, -(double)0.686f),
          -0.656f, 0.2510000169277191f},
-        {ObjectiveText[1], NavMapPanelX(kNavMapPanelBaseB, -(double)0.686f),
+        {m_ObjectiveText[1], NavMapPanelX(NAV_MAP_PANEL_BASE_B, -(double)0.686f),
          -0.656f, 0.116f},
-        {ObjectiveText[2], NavMapPanelX(kNavMapPanelBaseB, -(double)0.686f),
+        {m_ObjectiveText[2], NavMapPanelX(NAV_MAP_PANEL_BASE_B, -(double)0.686f),
          -0.656f, -0.01900000125169754f},
     };
 
-    for (int Index = 0; Index < 17; ++Index)
+    for (int index = 0; index < 17; ++index)
     {
-        FNavMapSlide const& Slide = Slides[Index];
-        Vector const Off = {Slide.OffX, Slide.Y, 0.0f};
-        Vector const On = {Slide.OnX, Slide.Y, 0.0f};
-        if (bOpen != 0)
-            ButtonMover::AddButton(Slide.Control, &Off, &On);
+        NavMapSlide const& slide = slides[index];
+        Vector const off = {slide.offX, slide.y, 0.0f};
+        Vector const on = {slide.onX, slide.y, 0.0f};
+        if (open != 0)
+            CButtonMover::AddButton(slide.control, &off, &on);
         else
-            ButtonMover::AddButton(Slide.Control, &On, &Off);
+            CButtonMover::AddButton(slide.control, &on, &off);
     }
 }

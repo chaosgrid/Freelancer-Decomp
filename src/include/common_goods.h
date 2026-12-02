@@ -25,7 +25,7 @@
 #include "common_net.h"        // Watchable
 #include "common_metalist.h"   // MetaList<T>, OwnerList<T> (GoodDescList)
 #include "common_weighted_vector.h" // weighted_vector<T>
-#include "thorn_iface.h"       // FThornEntitySnap, FThornLightProps (thorn.dll's published layouts)
+#include "thorn_iface.h"       // ThornEntitySnap, ThornLightProps (thorn.dll's published layouts)
 
 #include <cstdlib>
 #include <list>
@@ -33,9 +33,9 @@
 #include <utility>
 #include <vector>
 
-class INI_Reader;
+class INIReader;
 struct CObject;
-struct GoodDescList;
+struct CGoodDescList;
 class EquipDescList;
 
 // weighted_vector<T> lives in common_weighted_vector.h (included above).

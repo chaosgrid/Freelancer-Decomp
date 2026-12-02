@@ -27,14 +27,14 @@
 // exports the modern MSVC instantiation instead: the definition is in common_fuses.cpp; other modules
 // import it through this declaration. It must precede the first use that would implicitly
 // instantiate the class, which is why it sits right after
-// the includes. Retail's user is FuseAction::TriggeredSubObjs (sub-object ids, copied by
+// the includes. Retail's user is FuseAction::m_TriggeredSubObjs (sub-object ids, copied by
 // FuseAction's copy ctor 0x5d460 and operator= 0x5d4e0), so the element stays unsigned
 // short: it is not a VC6 wide string.
 #ifndef COMMON_EXPORTS
 extern template class COMMON_API std::vector<unsigned short>;
 #endif
 
-class INI_Reader;
+class INIReader;
 
 // ---------------------------------------------------------------------------
 // FuseAction / Fuse / FuseDB -- retail Common.dll .text:062bd020-062bef64.
@@ -49,25 +49,25 @@ class INI_Reader;
 // FuseAction vftable slot 1, which copies the shared fields with CopyArchProperties.
 //
 // Layout (retail offsets; the port uses modern std containers, see "No retail ABI"):
-//   FuseAction (sizeof 0x24): +0x00 vptr, +0x04 float AtT, +0x08 float AtTEnd (-1 = not a
-//     range), +0x0c int RefCount, +0x10 bool bTriggered, +0x14 std::vector<unsigned short>
-//     TriggeredSubObjs.
+//   FuseAction (sizeof 0x24): +0x00 vptr, +0x04 float AtT, +0x08 float m_AtTEnd (-1 = not a
+//     range), +0x0c int RefCount, +0x10 bool m_Triggered, +0x14 std::vector<unsigned short>
+//     m_TriggeredSubObjs.
 //   Fuse (sizeof 0x34): +0x00 vptr, +0x04 ID_String Nickname, +0x08 float Lifetime,
-//     +0x0c bool bDeathFuse, +0x10 std::multimap<float, FuseAction*> Actions (keyed by the
-//     action's trigger time; _Multi byte = 1 at 062bd064), +0x24 bool bNeedsRandomize,
-//     +0x28 std::list<FFuseBurn> Burns (node value 0x14 bytes, MOVSD count 5 at 062bde0b).
+//     +0x0c bool m_DeathFuse, +0x10 std::multimap<float, FuseAction*> Actions (keyed by the
+//     action's trigger time; _Multi byte = 1 at 062bd064), +0x24 bool m_NeedsRandomize,
+//     +0x28 std::list<FuseBurn> Burns (node value 0x14 bytes, MOVSD count 5 at 062bde0b).
 // ---------------------------------------------------------------------------
 
 // One live ignition of a Fuse: the std::list value at Fuse+0x28 (node+0x08 .. node+0x1c).
 // Written by Fuse::IgniteAt (.text:062bdd90): {SourceId, SubObjId, AtT, AtT, AtT}. Burn
 // widens the [Lower, Upper] window by Dt/Lifetime each tick (Lower clamped at 0, Upper at 1).
-struct FFuseBurn
+struct FuseBurn
 {
-    unsigned SourceId;       // +0x00 (node+0x08)
-    unsigned short SubObjId; // +0x04 (node+0x0c)
-    float IgniteT;           // +0x08 (node+0x10) -- the AtT the burn was lit at
-    float Lower;             // +0x0c (node+0x14)
-    float Upper;             // +0x10 (node+0x18)
+    unsigned sourceID;       // +0x00 (node+0x08)
+    unsigned short subObjID; // +0x04 (node+0x0c)
+    float igniteT;           // +0x08 (node+0x10) -- the AtT the burn was lit at
+    float lower;             // +0x0c (node+0x14)
+    float upper;             // +0x10 (node+0x18)
 };
 
 // ??_7FuseAction@@6B@ (.rdata:0639ef0c), 12 slots:
@@ -77,25 +77,25 @@ struct FFuseBurn
 //   3 Load                              9 ShouldRandomize() const
 //   4 UnLoad                           10 Randomize()
 //   5 IsTriggered(unsigned short) const 11 CopyArchProperties(FuseAction const&)
-class COMMON_API FuseAction
+class COMMON_API CFuseAction
 {
 public:
-    FuseAction();
-    FuseAction(FuseAction const& Other);
-    virtual ~FuseAction();
+    CFuseAction();
+    CFuseAction(CFuseAction const& other);
+    virtual ~CFuseAction();
 
-    FuseAction& operator=(FuseAction const& Other);
+    CFuseAction& operator=(CFuseAction const& other);
 
     // Slot 1 (+0x04): pure. Called with no arguments by the Fuse copy constructor
     // (.text:062bda55 CALL [EAX+0x4]) and its result stored as the clone's action pointer; every
     // freelancer.exe override (FUN_0052a0f0 / 0052a1b0 / 0052a280 / 0052a360 / 0052a430) is
     // `new <same class>` + slot-12 copy of *this. Retail name unknown.
-    virtual FuseAction* Clone() const = 0;
+    virtual CFuseAction* Clone() const = 0;
     // Slot 2 (+0x08): pure. Called by freelancer.exe FUN_00529e10 (.text:0052a071 CALL
     // [EDX+0x8], one INI_Reader& argument, bool result) right after the action object is
     // created for its section header; every override loops read_value and calls
     // ReadFuseActionValue first. Retail name unknown.
-    virtual bool Read(INI_Reader& Reader) = 0;
+    virtual bool Read(INIReader& reader) = 0;
 
     virtual int Load();
     virtual int UnLoad();
@@ -104,9 +104,9 @@ public:
     // overload first puts IsTriggered(unsigned short) in slot 5 and IsTriggered() in slot 6, as
     // in ??_7FuseAction@@6B@.
     virtual bool IsTriggered() const;
-    virtual bool IsTriggered(unsigned short SubObjId) const;
-    virtual void Trigger(unsigned SourceId, unsigned short SubObjId);
-    virtual void UnTrigger(unsigned short SubObjId);
+    virtual bool IsTriggered(unsigned short subObjID) const;
+    virtual void Trigger(unsigned sourceID, unsigned short subObjID);
+    virtual void UnTrigger(unsigned short subObjID);
 
     virtual bool ShouldRandomize() const;
     virtual float Randomize();
@@ -114,64 +114,64 @@ public:
     float GetTriggerTime() const;
 
 protected:
-    virtual void CopyArchProperties(FuseAction const& Other);
-    bool ReadFuseActionValue(INI_Reader& Reader);
+    virtual void CopyArchProperties(CFuseAction const& other);
+    bool ReadFuseActionValue(INIReader& reader);
 
-    float AtT;                                   // +0x04
-    float AtTEnd;                                // +0x08
-    int RefCount;                                // +0x0c
-    bool bTriggered;                             // +0x10
-    std::vector<unsigned short> TriggeredSubObjs; // +0x14
+    float m_AtT;                                   // +0x04
+    float m_AtTEnd;                                // +0x08
+    int m_RefCount;                                // +0x0c
+    bool m_Triggered;                             // +0x10
+    std::vector<unsigned short> m_TriggeredSubObjs; // +0x14
 };
 
 // ??_7Fuse@@6B@ (.rdata:0639ef00): scalar deleting dtor, FreeActions.
-class COMMON_API Fuse
+class COMMON_API CFuse
 {
 public:
     // Retail has no separate default ctor: ??_FFuse@@QAEXXZ (.text:062bd280) is the default
     // constructor closure, which calls this ctor with ID_String{CreateID("")} (.rdata:063997b0
     // is an empty string) and 0xbf800000 = -1.0f.
-    Fuse(ID_String const& Nickname = ID_String{CreateID("")}, float Lifetime = -1.0f);
-    Fuse(Fuse const& Other);
-    virtual ~Fuse();
+    CFuse(IDString const& nickname = IDString{CreateID("")}, float lifetime = -1.0f);
+    CFuse(CFuse const& other);
+    virtual ~CFuse();
 
     virtual void FreeActions();
 
-    Fuse& operator=(Fuse const& Other);
+    CFuse& operator=(CFuse const& other);
 
     void Load() const;
     void UnLoad() const;
 
-    bool IgniteAt(unsigned SourceId, unsigned short SubObjId, float AtT);
-    void Burn(float Dt);
-    bool UnBurn(unsigned short SubObjId, float AtT);
+    bool IgniteAt(unsigned sourceID, unsigned short subObjID, float atT);
+    void Burn(float dt);
+    bool UnBurn(unsigned short subObjID, float atT);
 
     void RandomizeActions();
-    bool OverrideLifetime(float NewLifetime);
+    bool OverrideLifetime(float newLifetime);
 
     bool IsBurning() const;
     bool IsSpent() const;
-    bool IsSpentAt(float T) const;
+    bool IsSpentAt(float t) const;
 
     // Inline getters retail exports from ICF-shared one-instruction bodies.
     // ?IsDeathFuse@Fuse@@QBE_NXZ .text:06263b90 `MOV AL,[ECX+0xc]`.
-    bool IsDeathFuse() const { return bDeathFuse; }
+    bool IsDeathFuse() const { return m_DeathFuse; }
     // ?Lifetime@Fuse@@QBEMXZ .text:06261da0 `FLD [ECX+0x8]`.
-    float Lifetime() const { return LifetimeSec; }
+    float Lifetime() const { return m_LifetimeSec; }
     // ?ActionCount@Fuse@@QBEHXZ .text:0629d880 `MOV EAX,[ECX+0x20]` (the action tree's size).
-    int ActionCount() const { return (int)Actions.size(); }
+    int ActionCount() const { return (int)m_Actions.size(); }
     // ?Name@Fuse@@QBEABUID_String@@XZ .text:0632e7a0 `LEA EAX,[ECX+4]`.
-    ID_String const& Name() const { return Nickname; }
+    IDString const& Name() const { return m_Nickname; }
 
 protected:
-    bool ReadFuseValues(INI_Reader& Reader);
+    bool ReadFuseValues(INIReader& reader);
 
-    ID_String Nickname;                          // +0x04
-    float LifetimeSec;                           // +0x08
-    bool bDeathFuse;                             // +0x0c
-    std::multimap<float, FuseAction*> Actions;   // +0x10
-    bool bNeedsRandomize;                        // +0x24
-    std::list<FFuseBurn> Burns;                  // +0x28
+    IDString m_Nickname;                          // +0x04
+    float m_LifetimeSec;                           // +0x08
+    bool m_DeathFuse;                             // +0x0c
+    std::multimap<float, CFuseAction*> m_Actions;   // +0x10
+    bool m_NeedsRandomize;                        // +0x24
+    std::list<FuseBurn> m_Burns;                  // +0x28
 };
 
 // Retail FuseDB is a class, not a namespace: ?AddFuseINIFile@FuseDB@@SAXPBD@Z and
@@ -187,11 +187,11 @@ public:
     // none, and retail exports exactly the copy assignment.
     FuseDB& operator=(FuseDB const&) = default;
 
-    static void __cdecl AddFuseINIFile(char const* Path);
+    static void __cdecl AddFuseINIFile(char const* path);
     static void __cdecl Shutdown();
 
 protected:
-    static std::list<TString<260>> m_FuseINIFiles;
+    static std::list<FixedString<260>> s_FuseINIFiles;
 };
 
 #include "common_petaldb.h"

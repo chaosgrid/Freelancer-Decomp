@@ -8,15 +8,15 @@
 
 namespace
 {
-    void SetIdentityCsys(Csys& Out)
+    void SetIdentityCsys(Csys& out)
     {
-        Out.Pos = {0.0f, 0.0f, 0.0f};
-        int Row = 0;
-        for (Row = 0; Row < 3; ++Row)
+        out.m_Pos = {0.0f, 0.0f, 0.0f};
+        int row = 0;
+        for (row = 0; row < 3; ++row)
         {
-            int Col = 0;
-            for (Col = 0; Col < 3; ++Col)
-                Out.Orient.E[Row][Col] = Row == Col ? 1.0f : 0.0f;
+            int col = 0;
+            for (col = 0; col < 3; ++col)
+                out.m_Orient.e[row][col] = row == col ? 1.0f : 0.0f;
         }
     }
 }

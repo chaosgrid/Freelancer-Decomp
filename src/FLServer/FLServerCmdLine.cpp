@@ -1,5 +1,5 @@
 // Implementation of the FLServer.exe command-line parser: each switch fills a setting of
-// GApp->ServerControl, and unknown parameters are logged.
+// g_App->m_ServerControl, and unknown parameters are logged.
 //
 // The class is declared in FLServerCmdLine.h.
 //
@@ -7,7 +7,7 @@
 
 #include "StdAfx.h"
 #include "FLServerCmdLine.h"
-#include "FLServer.h"        // GApp, FServerControl
+#include "FLServer.h"        // g_App, ServerControl
 #include "FLServerView.h"    // ServerLogf, ErrorCode
 #include "msvcrt_compat.h"   // MsvcrtAtoi
 
@@ -17,75 +17,75 @@
 namespace
 {
 	// ServerLogf code of every message ParseParam writes.
-	const ErrorCode CommandLineLogCode = { 0x100052 };
+	const ErrorCode COMMAND_LINE_LOG_CODE = { 0x100052 };
 
 	// Logs string resource Id formatted with one argument (CString destroyed after the log).
-	template <typename TArg>
-	void LogCommandLineError(UINT Id, TArg Arg)
+	template <typename ArgType>
+	void LogCommandLineError(UINT id, ArgType arg)
 	{
-		CString Format;
-		LoadStringChecked(Format, Id);
-		ServerLogf(CommandLineLogCode, (LPCTSTR)Format, Arg);
+		CString format;
+		LoadStringChecked(format, id);
+		ServerLogf(COMMAND_LINE_LOG_CODE, (LPCTSTR)format, arg);
 	}
 }
 
 // .text:00413880 — only flags are parsed, and only once the app pointer exists; everything
 // else goes to CCommandLineInfo::ParseParam. Numeric switches use (MSVCRT) atoi; a rejected
 // value is logged with resource strings 0xf01f..0xf024. 'C' falls through into the unknown-
-// switch path (retail has no break there): it sets ServerControl's flag, logs 0xf025 and hands
+// switch path (retail has no break there): it sets m_ServerControl's flag, logs 0xf025 and hands
 // the parameter to MFC as well.
-void CFLServerCommandLineInfo::ParseParam(const TCHAR* Param, BOOL bFlag, BOOL bLast)
+void CFLServerCommandLineInfo::ParseParam(const TCHAR* param, BOOL flag, BOOL last)
 {
-	if (!bFlag || GApp == NULL)
+	if (!flag || g_App == NULL)
 	{
-		CCommandLineInfo::ParseParam(Param, bFlag, bLast);
+		CCommandLineInfo::ParseParam(param, flag, last);
 		return;
 	}
 
-	FServerControl& Control = GApp->ServerControl;
-	switch (Param[0])
+	ServerControl& control = g_App->m_ServerControl;
+	switch (param[0])
 	{
 	case 'B':
 	case 'b':
-		if (Param[1] == 0)
+		if (param[1] == 0)
 		{
-			time_t Now;
-			char Path[0x100];
-			sprintf(Path, "FLServerBWLog-%u.txt", (unsigned int)time(&Now));
-			Control.SetBandwidthLogPath(Path);
+			time_t now;
+			char path[0x100];
+			sprintf(path, "FLServerBWLog-%u.txt", (unsigned int)time(&now));
+			control.SetBandwidthLogPath(path);
 		}
 		else
 		{
-			Control.SetBandwidthLogPath(Param + 1);
+			control.SetBandwidthLogPath(param + 1);
 		}
 		return;
 
 	case 'P':
 	case 'p':
 	{
-		const int Value = MsvcrtAtoi(Param + 1);
-		if (!Control.SetServerPort((unsigned int)Value))
+		const int value = MsvcrtAtoi(param + 1);
+		if (!control.SetServerPort((unsigned int)value))
 		{
-			LogCommandLineError(0xf01f, Value);
+			LogCommandLineError(0xf01f, value);
 		}
 		return;
 	}
 
 	case 'L':
 	case 'l':
-		if (!Control.OpenLog(Param + 1))
+		if (!control.OpenLog(param + 1))
 		{
-			LogCommandLineError(0xf020, Param + 1);
+			LogCommandLineError(0xf020, param + 1);
 		}
 		return;
 
 	case 'S':
 	case 's':
 	{
-		const int Value = MsvcrtAtoi(Param + 1);
-		if (!Control.SetLogLevel(Value))
+		const int value = MsvcrtAtoi(param + 1);
+		if (!control.SetLogLevel(value))
 		{
-			LogCommandLineError(0xf021, Value);
+			LogCommandLineError(0xf021, value);
 		}
 		return;
 	}
@@ -93,10 +93,10 @@ void CFLServerCommandLineInfo::ParseParam(const TCHAR* Param, BOOL bFlag, BOOL b
 	case 'M':
 	case 'm':
 	{
-		const int Value = MsvcrtAtoi(Param + 1);
-		if (!Control.SetMaxConsoleLines((unsigned int)Value))
+		const int value = MsvcrtAtoi(param + 1);
+		if (!control.SetMaxConsoleLines((unsigned int)value))
 		{
-			LogCommandLineError(0xf022, Value);
+			LogCommandLineError(0xf022, value);
 		}
 		return;
 	}
@@ -104,10 +104,10 @@ void CFLServerCommandLineInfo::ParseParam(const TCHAR* Param, BOOL bFlag, BOOL b
 	case 'T':
 	case 't':
 	{
-		const int Value = MsvcrtAtoi(Param + 1);
-		if (!Control.SetConsoleTrimLines((unsigned int)Value))
+		const int value = MsvcrtAtoi(param + 1);
+		if (!control.SetConsoleTrimLines((unsigned int)value))
 		{
-			LogCommandLineError(0xf023, Value);
+			LogCommandLineError(0xf023, value);
 		}
 		return;
 	}
@@ -116,42 +116,42 @@ void CFLServerCommandLineInfo::ParseParam(const TCHAR* Param, BOOL bFlag, BOOL b
 	case 'h':
 	{
 		// Rate is left unset when sscanf matches nothing, as in retail.
-		float Rate;
-		sscanf(Param + 1, "%f", &Rate);
-		if (!Control.SetUpdateRate(Rate))
+		float rate;
+		sscanf(param + 1, "%f", &rate);
+		if (!control.SetUpdateRate(rate))
 		{
-			LogCommandLineError(0xf024, (double)Rate);
+			LogCommandLineError(0xf024, (double)rate);
 		}
 		return;
 	}
 
 	case 'E':
 	case 'e':
-		Control.AddLogCategory((int)(signed char)Param[1]);
+		control.AddLogCategory((int)(signed char)param[1]);
 		return;
 
 	case 'X':
 	case 'x':
-		if (Param[1] == '+' || Param[1] == 0)
+		if (param[1] == '+' || param[1] == 0)
 		{
-			Control.bUnmaskFpuExceptions = true;
+			control.m_UnmaskFpuExceptions = true;
 		}
-		else if (Param[1] == '-')
+		else if (param[1] == '-')
 		{
-			Control.bUnmaskFpuExceptions = false;
+			control.m_UnmaskFpuExceptions = false;
 		}
 		return;
 
 	case 'C':
 	case 'c':
-		Control.SetAutoAcceptConfig(true);
+		control.SetAutoAcceptConfig(true);
 		// fall through: retail continues into the unknown-switch path.
 	default:
 	{
-		CString Format;
-		LoadStringChecked(Format, 0xf025);
-		ServerLogf(CommandLineLogCode, (LPCTSTR)Format, Param);
-		CCommandLineInfo::ParseParam(Param, bFlag, bLast);
+		CString format;
+		LoadStringChecked(format, 0xf025);
+		ServerLogf(COMMAND_LINE_LOG_CODE, (LPCTSTR)format, param);
+		CCommandLineInfo::ParseParam(param, flag, last);
 		return;
 	}
 	}

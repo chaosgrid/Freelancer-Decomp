@@ -11,7 +11,7 @@
 #include "common_misc.h"          // SinglePlayer
 #include "common_timing.h"        // Timing::read
 #include "Core/globals.h"              // PumpMessages, GetClientFrameTimeCapped
-#include "Interface/event_handler.h" // HudPostCommand (FUN_005763b0)
+#include "Interface/event_handler.h" // HUDPostCommand (FUN_005763b0)
 #include "Network/login_mgr.h"
 #include "Interface/Pages/intro_focus.h"     // FUN_00564b10 / FUN_00564b20
 #include "Network/server_connect.h"       // ShutdownServerConnection (FUN_005a8260)
@@ -22,25 +22,25 @@
 
 // Retail .data:0067ea50 -- the DirectPlay connect HRESULT HandleConnectError records; zeroed
 // and polled by WaitForServerResponse.
-long G_ConnectResult = 0;
+long g_ConnectResult = 0;
 
 // Retail .data:0067ea54 -- 1 while WaitForServerResponse runs. Nothing in freelancer.exe
 // reads it.
-bool G_bWaitingForServer = false;
+bool g_WaitingForServer = false;
 
 // Retail .text:005a8760 HandleConnectError.
-extern "C" __declspec(dllexport) void __cdecl HandleConnectError(long Result)
+extern "C" __declspec(dllexport) void __cdecl HandleConnectError(long result)
 {
-    G_ConnectResult = Result;
+    g_ConnectResult = result;
 }
 
 // Retail .text:005a89b0 (cdecl).
-int WaitForServerResponse(unsigned char* bResponse, float MpTimeout, float SpTimeout)
+int WaitForServerResponse(unsigned char* response, float mpTimeout, float spTimeout)
 {
-    G_bWaitingForServer = true;
-    int Result = 1;
-    G_ConnectResult = 0;
-    float const StartTime = (float)Timing::read(); // FSTP float
+    g_WaitingForServer = true;
+    int result = 1;
+    g_ConnectResult = 0;
+    float const startTime = (float)Timing::Read(); // FSTP float
 
     if (!SinglePlayer())
     {
@@ -48,12 +48,12 @@ int WaitForServerResponse(unsigned char* bResponse, float MpTimeout, float SpTim
     }
 
     // x87: the loop ends only when Timeout < Elapsed; equal or unordered keeps pumping.
-    while (*bResponse == 0 && !G_bServerDisconnected && G_ConnectResult == 0 && G_Server != nullptr)
+    while (*response == 0 && !g_ServerDisconnected && g_ConnectResult == 0 && g_Server != nullptr)
     {
-        G_Server->Update(); // +0x2c
-        double const Elapsed = Timing::read() - (double)StartTime;
-        double const Timeout = (double)(SinglePlayer() ? SpTimeout : MpTimeout);
-        if (Timeout < Elapsed)
+        g_Server->Update(); // +0x2c
+        double const elapsed = Timing::Read() - (double)startTime;
+        double const timeout = (double)(SinglePlayer() ? spTimeout : mpTimeout);
+        if (timeout < elapsed)
         {
             break;
         }
@@ -64,41 +64,41 @@ int WaitForServerResponse(unsigned char* bResponse, float MpTimeout, float SpTim
         BlockingDialogClose(); // FUN_00474590
     }
 
-    if (!SinglePlayer() && *bResponse == 0)
+    if (!SinglePlayer() && *response == 0)
     {
-        if (G_bServerDisconnected)
+        if (g_ServerDisconnected)
         {
-            Result = 0;
+            result = 0;
         }
-        else if (G_ConnectResult == 0)
+        else if (g_ConnectResult == 0)
         {
             // The NN_NetworkOperation wait.
-            NnNetworkOperationOpen(IDS_MP_PLEASE_WAIT); // FUN_00473ad0
-            int ExitCode = 0;              // FUN_005b0b60's out slot
-            while (*bResponse == 0)
+            NNNetworkOperationOpen(IDS_MP_PLEASE_WAIT); // FUN_00473ad0
+            int exitCode = 0;              // FUN_005b0b60's out slot
+            while (*response == 0)
             {
                 // A drop or a DirectPlay error ends the wait as it is.
-                if (G_bServerDisconnected || G_ConnectResult != 0)
+                if (g_ServerDisconnected || g_ConnectResult != 0)
                 {
                     break;
                 }
                 // The dialog was dismissed, or WM_QUIT.
-                if (!NnNetworkOperationIsOpen() || !PumpMessages(&ExitCode))
+                if (!NNNetworkOperationIsOpen() || !PumpMessages(&exitCode))
                 {
-                    Result = 2;
+                    result = 2;
                     break;
                 }
-                if (G_Server == nullptr)
+                if (g_Server == nullptr)
                 {
-                    Result = 0;
+                    result = 0;
                     break;
                 }
-                G_Server->Update(); // +0x2c
+                g_Server->Update(); // +0x2c
                 // x87, against the float start: equal or unordered goes on.
-                double const Elapsed = Timing::read() - (double)StartTime;
-                if ((double)SpTimeout < Elapsed)
+                double const elapsed = Timing::Read() - (double)startTime;
+                if ((double)spTimeout < elapsed)
                 {
-                    Result = 0;
+                    result = 0;
                     break;
                 }
                 Win3DUpdateAll(GetClientFrameTimeCapped()); // FUN_0059e080(FUN_0042d680())
@@ -108,34 +108,34 @@ int WaitForServerResponse(unsigned char* bResponse, float MpTimeout, float SpTim
                     EndClientRenderFrame(); // FUN_00425080 + FUN_00425140
                 }
             }
-            NnNetworkOperationClose(); // FUN_00473b60
-            if (G_bServerDisconnected)
+            NNNetworkOperationClose(); // FUN_00473b60
+            if (g_ServerDisconnected)
             {
-                Result = 0;
+                result = 0;
             }
         }
     }
-    else if (G_bServerDisconnected)
+    else if (g_ServerDisconnected)
     {
-        Result = 0;
+        result = 0;
     }
 
-    if (G_ConnectResult != 0)
+    if (g_ConnectResult != 0)
     {
         // DPNERR HRESULTs.
-        if (G_ConnectResult == DPNERR_INVALIDPASSWORD)
+        if (g_ConnectResult == DPNERR_INVALIDPASSWORD)
         {
-            Result = 6;
+            result = 6;
         }
         else
         {
-            Result = (G_ConnectResult != DPNERR_SESSIONFULL) ? 5 : 4;
+            result = (g_ConnectResult != DPNERR_SESSIONFULL) ? 5 : 4;
         }
-        G_bWaitingForServer = false;
-        return Result;
+        g_WaitingForServer = false;
+        return result;
     }
 
-    if (Result == 2 && !SinglePlayer())
+    if (result == 2 && !SinglePlayer())
     {
         // The player dismissed the NN_NetworkOperation wait. Unless the server-select page is
         // up (DAT_0067c204), drop the connection and send the menu back to mode 3.
@@ -143,10 +143,10 @@ int WaitForServerResponse(unsigned char* bResponse, float MpTimeout, float SpTim
         {
             ShutdownServerConnection();    // FUN_005a8260
             MenuNavSetIntroModeRequest(3); // FUN_00564b10(3)
-            HudPostCommand(USER_EXIT_GAME, 0);       // FUN_005763b0(0xc5, 0)
+            HUDPostCommand(USER_EXIT_GAME, 0);       // FUN_005763b0(0xc5, 0)
         }
     }
 
-    G_bWaitingForServer = false;
-    return Result;
+    g_WaitingForServer = false;
+    return result;
 }

@@ -36,8 +36,8 @@
 #include "Common/mouse.h"
 #include "NeuroNet/nn_modal.h"
 #include "NeuroNet/Controls/nn_static_control.h"
-#include "NeuroNet/Controls/nn_text_control.h"     // NnTextControl::SetNumberText (FUN_0058a580)
-#include "NeuroNet/Controls/nn_text_scratch.h"     // G_NnTextScratchA/B (DAT_0066dc60 / DAT_0066fc60), DAT_006119f8
+#include "NeuroNet/Controls/nn_text_control.h"     // CNNTextControl::SetNumberText (FUN_0058a580)
+#include "NeuroNet/Controls/nn_text_scratch.h"     // g_NNTextScratchA/B (DAT_0066dc60 / DAT_0066fc60), DAT_006119f8
 #include "NeuroNet/Controls/nn_ui_pulse.h"
 #include "Space/player_behavior.h"
 #include "Space/player_spawn.h"
@@ -68,58 +68,58 @@
 namespace
 {
     // DAT_00674950 (static initializer LAB_004d4b30); FUN_004d4b50 is its only reader.
-    unsigned const G_ShieldlessShipId = CreateID("Ku07_02");
+    unsigned const SHIELDLESS_SHIP_ID = CreateID("Ku07_02");
 }
 
-void HudSampleShieldHitPoints(CEqObj* Object, float* OutMax, float* OutCur, bool* OutAnyActive)
+void HUDSampleShieldHitPoints(CEqObj* object, float* outMax, float* outCur, bool* outAnyActive)
 {
     // FUN_004d4b50.
-    *OutMax = 0.0f;
-    *OutCur = 0.0f;
-    if (Object->Id == G_ShieldlessShipId)
+    *outMax = 0.0f;
+    *outCur = 0.0f;
+    if (object->m_ID == SHIELDLESS_SHIP_ID)
     {
         return;
     }
 
-    CEquipTraverser Walk(EquipTypeShield); // 0x100
-    CEquip* Item = Object->EquipManager.Traverse(Walk);
-    while (Item != nullptr)
+    EquipTraverser walk(EQUIP_TYPE_SHIELD); // 0x100
+    CEquip* item = object->m_EquipManager.Traverse(walk);
+    while (item != nullptr)
     {
-        CEShield* const Shield = CEShield::cast(Item);
-        if (Shield != nullptr)
+        CEShield* const shield = CEShield::Cast(item);
+        if (shield != nullptr)
         {
             // Cap stays on the FPU; the floor goes through ftol and is stored back as a float.
             // The product of two floats is exact in a double.
-            float const Cap = Shield->GetMaxHitPoints();
-            int const FloorInt = (int)((double)Shield->OfflineThreshold *
-                                                  (double)Cap);
-            float const Floor = (float)FloorInt;
+            float const cap = shield->GetMaxHitPoints();
+            int const floorInt = (int)((double)shield->m_OfflineThreshold *
+                                                  (double)cap);
+            float const floor = (float)floorInt;
 
             // A difference that is >= 0 or unordered is kept; anything below 0 becomes 0.
-            double Spare = (double)Cap - (double)Floor;
-            if (Spare < 0.0)
+            double spare = (double)cap - (double)floor;
+            if (spare < 0.0)
             {
-                Spare = 0.0;
+                spare = 0.0;
             }
-            *OutMax = (float)(Spare + (double)(*OutMax));
+            *outMax = (float)(spare + (double)(*outMax));
 
-            if (Shield->IsActive() && OutAnyActive != nullptr)
+            if (shield->IsActive() && outAnyActive != nullptr)
             {
-                *OutAnyActive = true;
+                *outAnyActive = true;
             }
 
-            if (Shield->IsFunctioning())
+            if (shield->IsFunctioning())
             {
-                double Left = (double)Shield->GetHitPoints() -
-                              (double)Floor;
-                if (Left < 0.0)
+                double left = (double)shield->GetHitPoints() -
+                              (double)floor;
+                if (left < 0.0)
                 {
-                    Left = 0.0;
+                    left = 0.0;
                 }
-                *OutCur = (float)(Left + (double)(*OutCur));
+                *outCur = (float)(left + (double)(*outCur));
             }
         }
-        Item = Object->EquipManager.Traverse(Walk);
+        item = object->m_EquipManager.Traverse(walk);
     }
 }
 
@@ -127,7 +127,7 @@ void HudSampleShieldHitPoints(CEqObj* Object, float* OutMax, float* OutCur, bool
 // Panel singletons
 // ---------------------------------------------------------------------------------------------
 
-HudTarget* G_HudTargetPanel = nullptr;
+CHUDTarget* g_HUDTargetPanel = nullptr;
 
 // ---------------------------------------------------------------------------------------------
 // HUD_Core
@@ -136,229 +136,229 @@ HudTarget* G_HudTargetPanel = nullptr;
 namespace
 {
     // FUN_004d5410 constants (.rdata).
-    double const kHalfThicknessPerLine = 0.005208333333333333; // 005d7e68 (1/192)
-    double const kSegmentWidthA = 0.08544921875;               // 005d7e60
-    double const kSegmentWidthB = 0.125;                        // 005d7e58
-    double const kFirstChipScale = 0.8;                         // 005d7e50
-    double const kHalf = 0.5;                                   // 005c75e8
-    double const kDesignLineToScreen = 0.0013020833333333333;   // 005d7e38 (1/768)
+    double const HALF_THICKNESS_PER_LINE = 0.005208333333333333; // 005d7e68 (1/192)
+    double const SEGMENT_WIDTH_A = 0.08544921875;               // 005d7e60
+    double const SEGMENT_WIDTH_B = 0.125;                        // 005d7e58
+    double const FIRST_CHIP_SCALE = 0.8;                         // 005d7e50
+    double const HALF = 0.5;                                   // 005c75e8
+    double const DESIGN_LINE_TO_SCREEN = 0.0013020833333333333;   // 005d7e38 (1/768)
 
     // DAT_00674980 -- the screen-quad list key FUN_004d5410 flushes; its static initializer
     // LAB_004d4af0 sets it to -1 and nothing else writes it. -1 equals FUN_00403ea0's "current
     // list" key DAT_0061648c, so the flush takes the container of the current material key, the
     // one the chips were just queued on.
-    unsigned long G_HudCoreListKey = 0xffffffff;
+    unsigned long g_HUDCoreListKey = 0xffffffff;
 }
 
-HUD_Core::HUD_Core(INI_Reader& /*Reader*/)
-    : HealthBar(nullptr)
-    , ShieldBar(nullptr)
-    , PowerBar(nullptr)
-    , VelocityText(nullptr)
-    , ThrustText(nullptr)
-    , LastVelocity(0)
-    , LastThrust(0)
-    , Background2(nullptr)
+CHUD_Core::CHUD_Core(INIReader& /*Reader*/)
+    : m_HealthBar(nullptr)
+    , m_ShieldBar(nullptr)
+    , m_PowerBar(nullptr)
+    , m_VelocityText(nullptr)
+    , m_ThrustText(nullptr)
+    , m_LastVelocity(0)
+    , m_LastThrust(0)
+    , m_Background2(nullptr)
 {
     // FUN_004d4db0. Create(0, 0) is a direct (non-virtual) call. Retail does not write the six
     // child pointers in the ctor; Create fills them before anything reads them.
-    HUDItem::Name = "Core";
-    HUD_Core::Create(nullptr, nullptr);
-    Win3D::SetName("HUD_Core");
-    ClassName = "HUD_Core";
-    LastVelocity = -999;
-    LastThrust = -1;
+    CHUDItem::m_Name = "Core";
+    CHUD_Core::Create(nullptr, nullptr);
+    CWin3D::SetName("HUD_Core");
+    m_ClassName = "HUD_Core";
+    m_LastVelocity = -999;
+    m_LastThrust = -1;
 }
 
-HUD_Core::~HUD_Core()
+CHUD_Core::~CHUD_Core()
 {
     // FUN_004d4f20: only the base destructors.
 }
 
-bool HUD_Core::Create(Win3D* NewParent, void* Data)
+bool CHUD_Core::Create(CWin3D* newParent, void* data)
 {
     // FUN_004d4fa0 (this = the WinControl face).
     SetMesh("Interface\\hud\\HUD_guagewindow.cmp", 0);
 
-    Vector const Zero = {0.0f, 0.0f, 0.0f};
+    Vector const zero = {0.0f, 0.0f, 0.0f};
 
-    Vector const BackgroundPos = {0.005f, -0.365f, -1.0f};
-    Background2 = CreateStaticControl("Background2", "Interface\\hud\\HUD_numberboxes.cmp",
-                                      &BackgroundPos, nullptr, &Zero, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0,
-                                      &Zero);
+    Vector const backgroundPos = {0.005f, -0.365f, -1.0f};
+    m_Background2 = CreateStaticControl("Background2", "Interface\\hud\\HUD_numberboxes.cmp",
+                                      &backgroundPos, nullptr, &zero, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0,
+                                      &zero);
 
-    Vector const BarHalf = {0.085f, 0.0055f, 0.0f};
+    Vector const barHalf = {0.085f, 0.0055f, 0.0f};
 
-    Vector const HealthPos = {0.005f, -0.376f, -1.0f};
-    HealthBar = CreateStaticControl("HealthBar", "Interface\\hud\\HUD_hullgauge.3db", &HealthPos,
-                                    nullptr, &BarHalf, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, &Zero);
-    HealthBar->SetProperty(kWinPropToolTip, 0x470, 0);
+    Vector const healthPos = {0.005f, -0.376f, -1.0f};
+    m_HealthBar = CreateStaticControl("HealthBar", "Interface\\hud\\HUD_hullgauge.3db", &healthPos,
+                                    nullptr, &barHalf, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, &zero);
+    m_HealthBar->SetProperty(WIN_PROP_TOOL_TIP, 0x470, 0);
 
-    Vector const ShieldPos = {0.005f, -0.366f, -1.0f};
-    ShieldBar = CreateStaticControl("ShieldBar", "Interface\\hud\\HUD_shieldgauge.3db", &ShieldPos,
-                                    nullptr, &BarHalf, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, &Zero);
-    ShieldBar->SetProperty(kWinPropToolTip, 0x471, 0);
+    Vector const shieldPos = {0.005f, -0.366f, -1.0f};
+    m_ShieldBar = CreateStaticControl("ShieldBar", "Interface\\hud\\HUD_shieldgauge.3db", &shieldPos,
+                                    nullptr, &barHalf, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, &zero);
+    m_ShieldBar->SetProperty(WIN_PROP_TOOL_TIP, 0x471, 0);
 
-    Vector const PowerPos = {0.005f, -0.355f, -1.0f};
-    PowerBar = CreateStaticControl("PowerBar", "Interface\\hud\\HUD_energygauge.3db", &PowerPos,
-                                   nullptr, &BarHalf, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, &Zero);
-    PowerBar->SetProperty(kWinPropToolTip, 0x3f2, 0);
+    Vector const powerPos = {0.005f, -0.355f, -1.0f};
+    m_PowerBar = CreateStaticControl("PowerBar", "Interface\\hud\\HUD_energygauge.3db", &powerPos,
+                                   nullptr, &barHalf, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, &zero);
+    m_PowerBar->SetProperty(WIN_PROP_TOOL_TIP, 0x3f2, 0);
 
-    Vector const VelocityPos = {0.108f, 0.008f, 0.0f};
-    VelocityText = CreateTextControl("VelocityText", "Normal", &VelocityPos, nullptr, 0.056f, 0.03f,
+    Vector const velocityPos = {0.108f, 0.008f, 0.0f};
+    m_VelocityText = CreateTextControl("VelocityText", "Normal", &velocityPos, nullptr, 0.056f, 0.03f,
                                      1.0f, 0, 1, 0, 1);
 
-    Vector const ThrustPos = {-0.16f, 0.008f, 0.0f};
-    ThrustText = CreateTextControl("ThrustText", "Normal", &ThrustPos, nullptr, 0.056f, 0.03f, 1.0f,
+    Vector const thrustPos = {-0.16f, 0.008f, 0.0f};
+    m_ThrustText = CreateTextControl("ThrustText", "Normal", &thrustPos, nullptr, 0.056f, 0.03f, 1.0f,
                                    0, 1, 0, 1);
 
-    HalfExtents = {0.1f, 0.02f, 0.0f};
-    HitOffset = {0.005f, 0.0f, 0.0f};
+    m_HalfExtents = {0.1f, 0.02f, 0.0f};
+    m_HitOffset = {0.005f, 0.0f, 0.0f};
 
     RegisterEvent(USER_MINIMIZE_HUD);
 
     SetOffset(0.005f, -0.365f, -1.0f);
-    SetPosition(&Position);
-    return Win3D::Create(NewParent, Data);
+    SetPosition(&position);
+    return CWin3D::Create(newParent, data);
 }
 
-bool HUD_Core::OnEvent(unsigned MsgId)
+bool CHUD_Core::OnEvent(unsigned msgID)
 {
     // LAB_004d5370.
-    if (HudIsMousePickBlocked())
+    if (HUDIsMousePickBlocked())
     {
         return false;
     }
-    if (MsgId != USER_MINIMIZE_HUD)
+    if (msgID != USER_MINIMIZE_HUD)
     {
         return false;
     }
 
-    HUD_Status* const Status = G_HudStatus;
-    HudTargetBase* Target = G_HudTargetPanel;
-    unsigned char const bStatusOpen = Status->bExpanded;
-    if (bStatusOpen == 0 && Target->bExpanded == 0)
+    CHUD_Status* const status = g_HUDStatus;
+    CHUDTargetBase* target = g_HUDTargetPanel;
+    unsigned char const statusOpen = status->m_Expanded;
+    if (statusOpen == 0 && target->m_Expanded == 0)
     {
         // Both closed -- both open, the target panel re-read from DAT_00674b04.
-        static_cast<EventHandler*>(Status)->OnEvent(USER_MINIMIZE_HUD);
-        static_cast<EventHandler*>(G_HudTargetPanel)->OnEvent(USER_MINIMIZE_HUD);
-        NnMainButtonOnModalOpen();
+        static_cast<CEventHandler*>(status)->OnEvent(USER_MINIMIZE_HUD);
+        static_cast<CEventHandler*>(g_HUDTargetPanel)->OnEvent(USER_MINIMIZE_HUD);
+        NNMainButtonOnModalOpen();
         return true;
     }
 
     // Close whichever is open (the target flag read after the status panel has handled the
     // command, from a fresh DAT_00674b04 when the status panel was open).
-    if (bStatusOpen != 0)
+    if (statusOpen != 0)
     {
-        static_cast<EventHandler*>(Status)->OnEvent(USER_MINIMIZE_HUD);
-        Target = G_HudTargetPanel;
+        static_cast<CEventHandler*>(status)->OnEvent(USER_MINIMIZE_HUD);
+        target = g_HUDTargetPanel;
     }
-    if (Target->bExpanded != 0)
+    if (target->m_Expanded != 0)
     {
-        static_cast<EventHandler*>(Target)->OnEvent(USER_MINIMIZE_HUD);
+        static_cast<CEventHandler*>(target)->OnEvent(USER_MINIMIZE_HUD);
     }
-    NnMainButtonOnModalOpen();
+    NNMainButtonOnModalOpen();
     return true;
 }
 
-void HUD_Core::DrawBars(float DesignY, unsigned long Color, float Ratio)
+void CHUD_Core::DrawBars(float designY, unsigned long color, float ratio)
 {
     // FUN_004d5410. The surface size is read as signed.
-    int const SurfaceWidth = (int)G_RenderSurfaceWidth;
-    int const SurfaceHeight = (int)G_RenderSurfaceHeight;
+    int const surfaceWidth = (int)g_RenderSurfaceWidth;
+    int const surfaceHeight = (int)g_RenderSurfaceHeight;
 
-    float const HalfThickness =
-        (float)((double)SurfaceHeight * kHalfThicknessPerLine);
+    float const halfThickness =
+        (float)((double)surfaceHeight * HALF_THICKNESS_PER_LINE);
     // Port-only Hor+: the bars keep their 4:3 size (height-scaled) and stay centred on the
     // full surface below (retail: the segment width from the surface width itself).
-    int const SegmentWidth = (int)(WidescreenEquivalentSurfaceWidth() * kSegmentWidthA *
-                                              kSegmentWidthB); // ftol
-    int const SpanInt = SegmentWidth << 4;
-    double const SegmentWidthD = (double)SegmentWidth;
-    float const FirstChip = (float)(SegmentWidthD * kFirstChipScale);
-    float const Span = (float)SpanInt;
-    float const HalfSpan = (float)((double)SpanInt * kHalf);
+    int const segmentWidth = (int)(WidescreenEquivalentSurfaceWidth() * SEGMENT_WIDTH_A *
+                                              SEGMENT_WIDTH_B); // ftol
+    int const spanInt = segmentWidth << 4;
+    double const segmentWidthD = (double)segmentWidth;
+    float const firstChip = (float)(segmentWidthD * FIRST_CHIP_SCALE);
+    float const span = (float)spanInt;
+    float const halfSpan = (float)((double)spanInt * HALF);
 
     // DAT_006101d8 is the constant {no texture, UV 0,0,1,1} descriptor (never written).
     ScreenQuadSetMaterialKey(DACOM_CRC::GetCRC32("core_bars"));
-    ScreenQuadBeginBatchFrame(G_ScreenQuadDefaultFrame, 0, false);
+    ScreenQuadBeginBatchFrame(g_ScreenQuadDefaultFrame, 0, false);
 
-    float Left = (float)(
-        ((double)(SurfaceWidth / 2) - (double)HalfSpan) +
-        SegmentWidthD * kHalf);
-    float const Y0 = (float)((double)DesignY * kDesignLineToScreen *
-                                        (double)SurfaceHeight);
-    float Right = (float)((double)Left + (double)FirstChip);
-    float const Y1 = (float)((double)HalfThickness * 2.0 +
-                                        (double)Y0);
-    float const FillEnd = (float)(
-        (double)Span * (double)Ratio + (double)Left);
+    float left = (float)(
+        ((double)(surfaceWidth / 2) - (double)halfSpan) +
+        segmentWidthD * HALF);
+    float const y0 = (float)((double)designY * DESIGN_LINE_TO_SCREEN *
+                                        (double)surfaceHeight);
+    float right = (float)((double)left + (double)firstChip);
+    float const y1 = (float)((double)halfThickness * 2.0 +
+                                        (double)y0);
+    float const fillEnd = (float)(
+        (double)span * (double)ratio + (double)left);
 
-    if (Right > FillEnd)
+    if (right > fillEnd)
     {
-        Right = FillEnd;
+        right = fillEnd;
     }
 
     // One record per chip, appended inline into the node FUN_00402e30 returned (growth to
     // count + 1 + 0x20 past the capacity), with no test of its extents: {old left, Y0, right,
     // Y1, 1.0f, 1.0f, 0, 0, 1, 1, the colour dword}.
-    float const Step = (float)SegmentWidth;
-    int Chip = 0;
+    float const step = (float)segmentWidth;
+    int chip = 0;
     do
     {
-        float const ChipLeft = Left;
-        double const NextLeft = (double)Step + (double)Left;
-        Left = (float)NextLeft;
-        FScreenQuadRecord Record;
-        Record.X0 = ChipLeft;
-        Record.Y0 = Y0;
-        Record.X1 = Right;
-        Record.Y1 = Y1;
-        Record.DepthA = 1.0f;
-        Record.DepthB = 1.0f;
-        BitCopy(Record.U0, G_ScreenQuadDefaultFrame[1]);
-        BitCopy(Record.V0, G_ScreenQuadDefaultFrame[2]);
-        BitCopy(Record.U1, G_ScreenQuadDefaultFrame[3]);
-        BitCopy(Record.V1, G_ScreenQuadDefaultFrame[4]);
-        Record.ColorBits = Color;
-        ScreenQuadAppendRecord(Record);
+        float const chipLeft = left;
+        double const nextLeft = (double)step + (double)left;
+        left = (float)nextLeft;
+        ScreenQuadRecord record;
+        record.x0 = chipLeft;
+        record.y0 = y0;
+        record.x1 = right;
+        record.y1 = y1;
+        record.depthA = 1.0f;
+        record.depthB = 1.0f;
+        BitCopy(record.u0, g_ScreenQuadDefaultFrame[1]);
+        BitCopy(record.v0, g_ScreenQuadDefaultFrame[2]);
+        BitCopy(record.u1, g_ScreenQuadDefaultFrame[3]);
+        BitCopy(record.v1, g_ScreenQuadDefaultFrame[4]);
+        record.colorBits = color;
+        ScreenQuadAppendRecord(record);
         // Only a strictly greater (ordered) next left edge ends the row.
-        if (NextLeft > (double)FillEnd)
+        if (nextLeft > (double)fillEnd)
         {
             break;
         }
-        double const NextRight = (double)Step + (double)Right;
-        Right = (float)NextRight;
-        if (NextRight > (double)FillEnd)
+        double const nextRight = (double)step + (double)right;
+        right = (float)nextRight;
+        if (nextRight > (double)fillEnd)
         {
-            Right = FillEnd;
+            right = fillEnd;
         }
-        ++Chip;
-    } while (Chip < 0x10);
+        ++chip;
+    } while (chip < 0x10);
 
     // ZFUNC saved, forced to 8 around the flush and put back, whatever GetRenderState returned.
     // (Retail reads the saved value even when the call fails; the port starts it at 0 instead of
     // stack garbage.)
-    IRenderPipeline* const Pipe = DALib::g_Pipeline;
-    int Saved = 0;
-    Pipe->GetRenderState(D3DRS_ZFUNC, &Saved);
-    Pipe->SetRenderState(D3DRS_ZFUNC, D3DCMP_ALWAYS);
-    ScreenQuadFlush(Pipe, G_HudCoreListKey); // FUN_00403ea0(Pipe, DAT_00674980)
-    Pipe->SetRenderState(D3DRS_ZFUNC, Saved);
+    IRenderPipeline* const pipe = DALib::g_Pipeline;
+    int saved = 0;
+    pipe->GetRenderState(D3DRS_ZFUNC, &saved);
+    pipe->SetRenderState(D3DRS_ZFUNC, D3DCMP_ALWAYS);
+    ScreenQuadFlush(pipe, g_HUDCoreListKey); // FUN_00403ea0(Pipe, DAT_00674980)
+    pipe->SetRenderState(D3DRS_ZFUNC, saved);
 }
 
-void HUD_Core::Draw()
+void CHUD_Core::Draw()
 {
     // LAB_004d56d0 (this = the WinControl face).
     if (IsSpaceInitInProgress())
     {
         return;
     }
-    if (GetGameOption(kGameOptInterfaceGroup) == 0)
+    if (GetGameOption(GAME_OPT_INTERFACE_GROUP) == 0)
     {
         return;
     }
-    if (GetGameOption(kGameOptHud) == 0)
+    if (GetGameOption(GAME_OPT_HUD) == 0)
     {
         return;
     }
@@ -375,151 +375,151 @@ void HUD_Core::Draw()
         return;
     }
 
-    Background2->Draw();
+    m_Background2->Draw();
     DrawStaticMesh();                                   // FUN_005a06a0
 
-    IObjRW* const Player = GetPlayerObjRW();
-    if (Player == nullptr)
+    IObjRW* const player = GetPlayerObjRW();
+    if (player == nullptr)
     {
         return;
     }
-    CObject* const Object = const_cast<CObject*>(Player->cobject());
-    if (Object == nullptr)
+    CObject* const object = const_cast<CObject*>(player->Cobject());
+    if (object == nullptr)
     {
         return;
     }
-    if (!IsObjectClass(Object, CObject::ClassShip))
+    if (!IsObjectClass(object, CObject::CLASS_SHIP))
     {
         return;
     }
-    CShip* const Ship = static_cast<CShip*>(Object);
+    CShip* const ship = static_cast<CShip*>(object);
 
-    // Power; divides when MaxPower is above 0 or NaN.
-    float PowerRatio = 0.0f;
-    if (!(Ship->MaxPower <= 0.0f))
+    // Power; divides when m_MaxPower is above 0 or NaN.
+    float powerRatio = 0.0f;
+    if (!(ship->m_MaxPower <= 0.0f))
     {
-        PowerRatio = (float)((double)Ship->Power /
-                                        (double)Ship->MaxPower);
+        powerRatio = (float)((double)ship->m_Power /
+                                        (double)ship->m_MaxPower);
     }
-    DrawBars(735.0f, 0xffa7a15e, PowerRatio);
+    DrawBars(735.0f, 0xffa7a15e, powerRatio);
 
     // Shield, through the IObjInspectImpl's CBase (+0xc) object.
-    CBase* const Base = static_cast<CBase*>(static_cast<IObjInspectImpl*>(Player));
-    float ShieldMax = 0.0f;
-    float ShieldCur = 0.0f;
-    if (Base != nullptr && Base->Object != nullptr &&
-        IsObjectClass(Base->Object, CObject::ClassEqObj))
+    CBase* const base = static_cast<CBase*>(static_cast<IObjInspectImpl*>(player));
+    float shieldMax = 0.0f;
+    float shieldCur = 0.0f;
+    if (base != nullptr && base->m_Object != nullptr &&
+        IsObjectClass(base->m_Object, CObject::CLASS_EQ_OBJ))
     {
-        HudSampleShieldHitPoints(static_cast<CEqObj*>(Base->Object), &ShieldMax, &ShieldCur,
+        HUDSampleShieldHitPoints(static_cast<CEqObj*>(base->m_Object), &shieldMax, &shieldCur,
                                  nullptr);
     }
-    float ShieldRatio = 0.0f;
-    if (ShieldMax > 0.0f)
+    float shieldRatio = 0.0f;
+    if (shieldMax > 0.0f)
     {
-        double const Quotient = (double)ShieldCur / (double)ShieldMax;
-        ShieldRatio = (float)Quotient;
-        if (Quotient > 1.0)
+        double const quotient = (double)shieldCur / (double)shieldMax;
+        shieldRatio = (float)quotient;
+        if (quotient > 1.0)
         {
-            ShieldRatio = 1.0f;
+            shieldRatio = 1.0f;
         }
     }
-    DrawBars(745.0f, 0xff3e3db5, ShieldRatio);
+    DrawBars(745.0f, 0xff3e3db5, shieldRatio);
 
     // Hull.
-    if (Base == nullptr)
+    if (base == nullptr)
     {
         return;
     }
-    CObject* const HullObject = Base->Object;
-    if (HullObject == nullptr)
+    CObject* const hullObject = base->m_Object;
+    if (hullObject == nullptr)
     {
         return;
     }
-    if (!IsObjectClass(HullObject, CObject::ClassEqObj))
+    if (!IsObjectClass(hullObject, CObject::CLASS_EQ_OBJ))
     {
         return;
     }
-    float const Hull = static_cast<CSimple*>(HullObject)->get_relative_health();
-    DrawBars(755.0f, 0xff782a33, Hull);
+    float const hull = static_cast<CSimple*>(hullObject)->GetRelativeHealth();
+    DrawBars(755.0f, 0xff782a33, hull);
 
     // Speed along the ship's forward axis (orientation column 2), the tradelane speed in a
     // lane, capped at 300 in cruise, then pushed away from 0 to +-1.
-    float Speed = 0.0f;
-    bool bSkipPositive = false;
-    if (Ship->is_using_tradelane())
+    float speed = 0.0f;
+    bool skipPositive = false;
+    if (ship->IsUsingTradelane())
     {
-        Speed = Ship->get_tradelane_speed();
+        speed = ship->GetTradelaneSpeed();
     }
     else
     {
-        float const AxisX = Ship->Orientation.E[0][2]; // +0x10
-        float const AxisY = Ship->Orientation.E[1][2]; // +0x1c
-        float const AxisZ = Ship->Orientation.E[2][2]; // +0x28
-        Vector const Velocity = Ship->get_velocity();
-        double Dot = (double)AxisZ * (double)Velocity.z +
-                     (double)AxisY * (double)Velocity.y;
-        Dot += (double)AxisX * (double)Velocity.x;
-        Speed = (float)(-Dot);
-        if (Ship->is_cruise_active() && Speed > 300.0f)
+        float const axisX = ship->m_Orientation.e[0][2]; // +0x10
+        float const axisY = ship->m_Orientation.e[1][2]; // +0x1c
+        float const axisZ = ship->m_Orientation.e[2][2]; // +0x28
+        Vector const velocity = ship->GetVelocity();
+        double dot = (double)axisZ * (double)velocity.z +
+                     (double)axisY * (double)velocity.y;
+        dot += (double)axisX * (double)velocity.x;
+        speed = (float)(-dot);
+        if (ship->IsCruiseActive() && speed > 300.0f)
         {
-            Speed = 300.0f;
-            bSkipPositive = true;
+            speed = 300.0f;
+            skipPositive = true;
         }
     }
 
-    bool bRounded = false;
-    if (!bSkipPositive && Speed > 1.0e-5f && Speed < 1.0f)
+    bool rounded = false;
+    if (!skipPositive && speed > 1.0e-5f && speed < 1.0f)
     {
-        Speed = 1.0f;
-        bRounded = true;
+        speed = 1.0f;
+        rounded = true;
     }
-    if (!bRounded && (double)Speed < -1.0e-5 && Speed > -1.0f)
+    if (!rounded && (double)speed < -1.0e-5 && speed > -1.0f)
     {
-        Speed = -1.0f;
+        speed = -1.0f;
     }
-    int const SpeedInt = (int)Speed; // ftol
+    int const speedInt = (int)speed; // ftol
 
-    char Text[32];
-    if (LastVelocity != SpeedInt)
+    char text[32];
+    if (m_LastVelocity != speedInt)
     {
-        LastVelocity = SpeedInt;
-        if (SpeedInt > 999)
+        m_LastVelocity = speedInt;
+        if (speedInt > 999)
         {
-            VelocityText->SetProperty(kTextPropSetIds, 0x526, 0);
+            m_VelocityText->SetProperty(TEXT_PROP_SET_IDS, 0x526, 0);
         }
         else
         {
-            sprintf(Text, "%d", SpeedInt);
+            sprintf(text, "%d", speedInt);
             // Text is used as a printf format by the NumberString child (FUN_004159a0).
-            VelocityText->SetNumberText(Text);
+            m_VelocityText->SetNumberText(text);
         }
     }
 
     // Thrust percentage (CShip +0x2a0 / +0x2a4).
-    double ThrustRatio = 0.0;
-    if (!(Ship->MaxThrustPower <= 0.0f))
+    double thrustRatio = 0.0;
+    if (!(ship->m_MaxThrustPower <= 0.0f))
     {
-        ThrustRatio = (double)Ship->ThrustPower / (double)Ship->MaxThrustPower;
+        thrustRatio = (double)ship->m_ThrustPower / (double)ship->m_MaxThrustPower;
     }
-    int const Thrust = (int)(ThrustRatio * 100.0); // ftol
-    if (LastThrust != Thrust)
+    int const thrust = (int)(thrustRatio * 100.0); // ftol
+    if (m_LastThrust != thrust)
     {
-        LastThrust = Thrust;
-        if (Thrust < 25)
+        m_LastThrust = thrust;
+        if (thrust < 25)
         {
-            ThrustText->SetProperty(kWinPropColour, reinterpret_cast<uintptr_t>(&G_NnPaletteRed), 1);
+            m_ThrustText->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&g_NNPaletteRed), 1);
         }
         else
         {
-            ThrustText->SetProperty(kWinPropColour, reinterpret_cast<uintptr_t>(&G_NnPaletteCyan), 1);
+            m_ThrustText->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&g_NNPaletteCyan), 1);
         }
-        sprintf(Text, "%d%%%%", Thrust);
+        sprintf(text, "%d%%%%", thrust);
         // "NN%%" prints as "NN%" through the NumberString's own printf.
-        ThrustText->SetNumberText(Text);
+        m_ThrustText->SetNumberText(text);
     }
 
-    VelocityText->Draw();
-    ThrustText->Draw();
+    m_VelocityText->Draw();
+    m_ThrustText->Draw();
     PostDraw();
 }
 
@@ -530,5 +530,5 @@ void HUD_Core::Draw()
 namespace
 {
     // DAT_00674954; Create FUN_004d5af0.
-    HUDFACTORY<HUD_Core> G_HudCoreFactory("Core");
+    CHudfactory<CHUD_Core> g_HUDCoreFactory("Core");
 }

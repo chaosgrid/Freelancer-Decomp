@@ -26,78 +26,78 @@ namespace
     // The log-channel node, sizeof 0xA0 (operator new(0xa0) in new_log and activate).
     struct LogEntry
     {
-        LogEntry* Next;   // +0x00
-        bool bEnabled;    // +0x04
-        int LogId;         // +0x08  FdumpHook matches it against (Flags >> 4) unless -1
-        int SeverityLimit; // +0x0C  FdumpHook drops a call whose severity nibble is
+        LogEntry* next;   // +0x00
+        bool enabled;    // +0x04
+        int logID;         // +0x08  FdumpHook matches it against (Flags >> 4) unless -1
+        int severityLimit; // +0x0C  FdumpHook drops a call whose severity nibble is
                            //        above it (unsigned compare); 100 by default, the exe
                            //        passes 7 (new_log(path, -1, 7, ..))
-        bool bActive;      // +0x10  cached bEnabled && (bText||bWindow||File.Handle);
+        bool active;      // +0x10  cached bEnabled && (bText||bWindow||File.Handle);
                            //        the gate FdumpHook reads
-        bool bText;        // +0x11  "$Text" virtual sink; FdumpHook upper-cases the line
+        bool text;        // +0x11  "$Text" virtual sink; FdumpHook upper-cases the line
                            //        for such a channel when severity <= 2
-        bool bWindow;      // +0x12  "$Window" virtual sink
-        ::File File;       // +0x14  the exported File class (common_misc.h);
+        bool window;      // +0x12  "$Window" virtual sink
+        ::File file;       // +0x14  the exported File class (common_misc.h);
                            //        File.Handle is node +0x94
     };
     static_assert(sizeof(LogEntry) == 0xA0, "ErrorHandler LogEntry sizeof 0xA0");
 
     // FUN_0630b0d0: default-reset a freshly allocated node.
-    void LogEntryResetDefaults(LogEntry* E)
+    void LogEntryResetDefaults(LogEntry* e)
     {
-        E->LogId = -1;
-        E->SeverityLimit = 100;
-        E->bActive = false;
-        E->bText = false;
-        E->bWindow = false;
-        E->bEnabled = true;
+        e->logID = -1;
+        e->severityLimit = 100;
+        e->active = false;
+        e->text = false;
+        e->window = false;
+        e->enabled = true;
     }
 
     // FUN_0630b0f0: (re)configure a node's name/routing. Name[0]=='$' selects a virtual sink
     // (DACOM stricmp) instead of opening a real file ("wb"). Deviation: retail copies Name into
     // the 0x80-byte buffer with an unbounded loop; the port stops at the buffer.
-    void LogEntryConfigure(LogEntry* E, char const* Name, int LogId, int SeverityLimit,
-                            bool bFlagText, bool bFlagWindow)
+    void LogEntryConfigure(LogEntry* e, char const* name, int logID, int severityLimit,
+                            bool flagText, bool flagWindow)
     {
-        E->LogId = LogId;
-        E->SeverityLimit = SeverityLimit;
-        E->bText = bFlagText;
-        E->bWindow = bFlagWindow;
-        E->File.close();
-        if (Name != nullptr)
+        e->logID = logID;
+        e->severityLimit = severityLimit;
+        e->text = flagText;
+        e->window = flagWindow;
+        e->file.Close();
+        if (name != nullptr)
         {
-            if (Name[0] == '$')
+            if (name[0] == '$')
             {
-                if (CallDacomStricmp(Name, "$Text") == 0)
-                    E->bText = true;
-                else if (CallDacomStricmp(Name, "$Window") == 0)
-                    E->bWindow = true;
+                if (CallDacomStricmp(name, "$Text") == 0)
+                    e->text = true;
+                else if (CallDacomStricmp(name, "$Window") == 0)
+                    e->window = true;
             }
             else
             {
-                if (E->File.Handle != nullptr)
-                    E->File.close();
-                if (Name[0] != '\0')
+                if (e->file.m_Handle != nullptr)
+                    e->file.Close();
+                if (name[0] != '\0')
                 {
-                    E->File.close();
-                    size_t Index = 0;
-                    for (; Index < sizeof(E->File.Name) - 1 && Name[Index] != '\0'; ++Index)
-                        E->File.Name[Index] = Name[Index];
-                    E->File.Name[Index] = '\0';
-                    E->File.Handle = fopen(E->File.Name, "wb");
-                    if (E->File.Handle != nullptr)
-                        E->File.get_info();
+                    e->file.Close();
+                    size_t index = 0;
+                    for (; index < sizeof(e->file.m_Name) - 1 && name[index] != '\0'; ++index)
+                        e->file.m_Name[index] = name[index];
+                    e->file.m_Name[index] = '\0';
+                    e->file.m_Handle = fopen(e->file.m_Name, "wb");
+                    if (e->file.m_Handle != nullptr)
+                        e->file.GetInfo();
                 }
             }
         }
-        E->bActive = E->bEnabled && (E->bText || E->bWindow || E->File.Handle != nullptr);
+        e->active = e->enabled && (e->text || e->window || e->file.m_Handle != nullptr);
     }
 
     // FUN_0630b220, the node destructor, plus operator delete at both call sites.
-    void LogEntryDestroy(LogEntry* E)
+    void LogEntryDestroy(LogEntry* e)
     {
-        E->File.close();
-        delete E;
+        e->file.Close();
+        delete e;
     }
 
     LogEntry* g_ErrorLogListHead = nullptr;  // DAT_063fcf28
@@ -110,165 +110,165 @@ namespace
 
     // LAB_0630ab90, the default AssertHandler: PTR_LAB_063ed214 is statically initialised to it
     // and activate() leaves it installed when given a null handler.
-    int __cdecl AssertHandlerDefault(char const* Text, char const* Caption, bool bIgnoreIcon)
+    int __cdecl AssertHandlerDefault(char const* text, char const* caption, bool ignoreIcon)
     {
-        UINT Style = bIgnoreIcon ? MB_ABORTRETRYIGNORE : (MB_ICONHAND | MB_ABORTRETRYIGNORE);
-        return MessageBoxA(nullptr, Text, Caption, Style);
+        UINT style = ignoreIcon ? MB_ABORTRETRYIGNORE : (MB_ICONHAND | MB_ABORTRETRYIGNORE);
+        return MessageBoxA(nullptr, text, caption, style);
     }
 
     int(__cdecl* g_ErrorAssertHandler)(char const*, char const*, bool) =
         &AssertHandlerDefault;  // PTR_LAB_063ed214
 
     // Recomputes and returns a node's cached "effectively active" flag.
-    bool LogEntryRefreshActive(LogEntry* E)
+    bool LogEntryRefreshActive(LogEntry* e)
     {
-        E->bActive = E->bEnabled && (E->bText || E->bWindow || E->File.Handle != nullptr);
-        return E->bActive;
+        e->active = e->enabled && (e->text || e->window || e->file.m_Handle != nullptr);
+        return e->active;
     }
 }
 
 namespace ErrorHandler
 {
-    void* __cdecl new_log(char const* Name, int LogId, int SeverityLimit, bool bText, bool bWindow)
+    void* __cdecl NewLog(char const* name, int logID, int severityLimit, bool text, bool window)
     {
         // 0xab320. Retail's operator new returns null on failure and the next read faults; the
         // port's throws, so there is no null branch.
-        LogEntry* E = new LogEntry;
-        E->Next = nullptr;
-        LogEntryResetDefaults(E);
-        LogEntryConfigure(E, Name, LogId, SeverityLimit, bText, bWindow);
+        LogEntry* e = new LogEntry;
+        e->next = nullptr;
+        LogEntryResetDefaults(e);
+        LogEntryConfigure(e, name, logID, severityLimit, text, window);
 
-        if (!LogEntryRefreshActive(E))
+        if (!LogEntryRefreshActive(e))
         {
-            LogEntryDestroy(E);
+            LogEntryDestroy(e);
             return nullptr;
         }
 
         // Retail's asymmetric insert: non-$Window channels are pushed to the front of
         // the list; $Window channels are appended at the back. First-ever node becomes
         // both head and tail either way.
-        if (!E->bWindow)
+        if (!e->window)
         {
-            E->Next = g_ErrorLogListHead;
+            e->next = g_ErrorLogListHead;
             if (g_ErrorLogListTail != nullptr)
             {
-                g_ErrorLogListHead = E;
-                return E;
+                g_ErrorLogListHead = e;
+                return e;
             }
         }
         else if (g_ErrorLogListTail != nullptr)
         {
-            g_ErrorLogListTail->Next = E;
+            g_ErrorLogListTail->next = e;
         }
         if (g_ErrorLogListTail == nullptr)
-            g_ErrorLogListHead = E;
-        g_ErrorLogListTail = E;
-        return E;
+            g_ErrorLogListHead = e;
+        g_ErrorLogListTail = e;
+        return e;
     }
 
-    void __cdecl log_enable(int LogId)
+    void __cdecl LogEnable(int logID)
     {
         // 0xab460
-        for (LogEntry* E = g_ErrorLogListHead; E != nullptr; E = E->Next)
+        for (LogEntry* e = g_ErrorLogListHead; e != nullptr; e = e->next)
         {
-            if (LogId == -1 || E->LogId == LogId)
+            if (logID == -1 || e->logID == logID)
             {
-                E->bEnabled = true;
-                LogEntryRefreshActive(E);
+                e->enabled = true;
+                LogEntryRefreshActive(e);
             }
         }
     }
 
-    void __cdecl log_disable(int LogId)
+    void __cdecl LogDisable(int logID)
     {
         // 0xab4b0
-        for (LogEntry* E = g_ErrorLogListHead; E != nullptr; E = E->Next)
+        for (LogEntry* e = g_ErrorLogListHead; e != nullptr; e = e->next)
         {
-            if (LogId == -1 || E->LogId == LogId)
+            if (logID == -1 || e->logID == logID)
             {
-                E->bEnabled = false;
-                E->bActive = false;
+                e->enabled = false;
+                e->active = false;
             }
         }
     }
 
-    bool __cdecl is_log_enabled(int LogId)
+    bool __cdecl IsLogEnabled(int logID)
     {
         // 0xab4e0. No -1 wildcard here, unlike log_enable/log_disable.
-        for (LogEntry* E = g_ErrorLogListHead; E != nullptr; E = E->Next)
+        for (LogEntry* e = g_ErrorLogListHead; e != nullptr; e = e->next)
         {
-            if (E->LogId == LogId)
-                return LogEntryRefreshActive(E);
+            if (e->logID == logID)
+                return LogEntryRefreshActive(e);
         }
         return false;
     }
 
-    void __cdecl log_comment(int LogId, char const* Format, ...)
+    void __cdecl LogComment(int logID, char const* format, ...)
     {
         // FUN_0630b540. Retail formats only while Buffer[0] is still 0 (an empty result is
         // re-formatted for the next node), appends "\n" through a 0x200-byte buffer, and writes
         // only to nodes with a FILE*. Deviation: retail's format buffer is 0x100 bytes with an
         // unbounded vsprintf; the port formats into 0x400 bytes, truncated, identical for lines
         // shorter than 0x100.
-        char Buffer[0x400];
-        Buffer[0] = '\0';
+        char buffer[0x400];
+        buffer[0] = '\0';
 
-        for (LogEntry* E = g_ErrorLogListHead; E != nullptr; E = E->Next)
+        for (LogEntry* e = g_ErrorLogListHead; e != nullptr; e = e->next)
         {
-            if (LogId != -1 && E->LogId != LogId)
+            if (logID != -1 && e->logID != logID)
                 continue;
-            if (!LogEntryRefreshActive(E))
+            if (!LogEntryRefreshActive(e))
                 continue;
 
-            if (Buffer[0] == '\0')
+            if (buffer[0] == '\0')
             {
-                va_list Args;
-                va_start(Args, Format);
-                _vsnprintf(Buffer, sizeof(Buffer), Format, Args);
-                va_end(Args);
-                Buffer[sizeof(Buffer) - 1] = '\0';
+                va_list args;
+                va_start(args, format);
+                _vsnprintf(buffer, sizeof(buffer), format, args);
+                va_end(args);
+                buffer[sizeof(buffer) - 1] = '\0';
             }
 
-            char const* Line = Buffer;
-            char LineWithNewline[0x200];
-            int const Len = (int)strlen(Buffer);
-            if (Len > 0 && Buffer[Len - 1] != '\n' &&
-                (unsigned)(Len + 1) < sizeof(LineWithNewline))
+            char const* line = buffer;
+            char lineWithNewline[0x200];
+            int const len = (int)strlen(buffer);
+            if (len > 0 && buffer[len - 1] != '\n' &&
+                (unsigned)(len + 1) < sizeof(lineWithNewline))
             {
-                memcpy(LineWithNewline, Buffer, Len);
-                LineWithNewline[Len] = '\n';
-                LineWithNewline[Len + 1] = '\0';
-                Line = LineWithNewline;
+                memcpy(lineWithNewline, buffer, len);
+                lineWithNewline[len] = '\n';
+                lineWithNewline[len + 1] = '\0';
+                line = lineWithNewline;
             }
 
-            if (E->File.Handle == nullptr)
+            if (e->file.m_Handle == nullptr)
                 continue;
-            fwrite(Line, 1, strlen(Line), E->File.Handle);
-            fflush(E->File.Handle);
+            fwrite(line, 1, strlen(line), e->file.m_Handle);
+            fflush(e->file.m_Handle);
         }
     }
 
-    void __cdecl deactivate()
+    void __cdecl Deactivate()
     {
         // FUN_0630b2a0. Retail disables the LogId 0x52 nodes before freeing every node.
-        FDUMP = g_PreviousFdump;
+        g_Fdump = g_PreviousFdump;
         g_PreviousFdump = nullptr;
 
-        for (LogEntry* E = g_ErrorLogListHead; E != nullptr; E = E->Next)
+        for (LogEntry* e = g_ErrorLogListHead; e != nullptr; e = e->next)
         {
-            if (E->LogId == 0x52)
+            if (e->logID == 0x52)
             {
-                E->bEnabled = false;
-                E->bActive = false;
+                e->enabled = false;
+                e->active = false;
             }
         }
 
-        LogEntry* E = g_ErrorLogListHead;
-        while (E != nullptr)
+        LogEntry* e = g_ErrorLogListHead;
+        while (e != nullptr)
         {
-            LogEntry* NextEntry = E->Next;
-            LogEntryDestroy(E);
-            E = NextEntry;
+            LogEntry* nextEntry = e->next;
+            LogEntryDestroy(e);
+            e = nextEntry;
         }
         g_ErrorLogListHead = nullptr;
         g_ErrorLogListTail = nullptr;
@@ -278,128 +278,128 @@ namespace ErrorHandler
     {
         // LAB_0630abd0, installed as FDUMP by activate. Retail returns 0 in EAX; the port's
         // FDUMP pointer type (dacom.h) is void.
-        void __cdecl FdumpHook(int Flags, char const* Format, ...)
+        void __cdecl FdumpHook(int flags, char const* format, ...)
         {
             // Severity is the signed low nibble of Flags; 2 counts a warning, 1 an error.
-            int const Severity = (int)((unsigned)Flags << 28) >> 28;
-            unsigned const SeverityBits = (unsigned)Severity;
-            if (SeverityBits <= 2)
+            int const severity = (int)((unsigned)flags << 28) >> 28;
+            unsigned const severityBits = (unsigned)severity;
+            if (severityBits <= 2)
             {
-                if (Severity == 2)
+                if (severity == 2)
                     ++g_FdumpWarningCount;
-                if (Severity == 1)
+                if (severity == 1)
                     ++g_FdumpErrorCount;
             }
 
-            for (LogEntry* E = g_ErrorLogListHead; E != nullptr; E = E->Next)
+            for (LogEntry* e = g_ErrorLogListHead; e != nullptr; e = e->next)
             {
                 // The LogId route (Flags >> 4, unless -1) and the unsigned severity limit.
-                if (!E->bActive)
+                if (!e->active)
                     continue;
-                if (E->LogId != -1 && (Flags >> 4) != E->LogId)
+                if (e->logID != -1 && (flags >> 4) != e->logID)
                     continue;
-                if (SeverityBits > (unsigned)E->SeverityLimit)
+                if (severityBits > (unsigned)e->severityLimit)
                     continue;
 
                 // Formatted per node into 0x400 bytes. Retail (0630ac52) calls an unbounded
                 // vsprintf into its 0x400-byte buffer; the port truncates (safety fix,
                 // docs/deviations.md "error log hook").
-                char Line[0x400];
-                va_list Args;
-                va_start(Args, Format);
-                _vsnprintf(Line, sizeof(Line), Format, Args);
-                va_end(Args);
-                Line[sizeof(Line) - 1] = '\0';
+                char line[0x400];
+                va_list args;
+                va_start(args, format);
+                _vsnprintf(line, sizeof(line), format, args);
+                va_end(args);
+                line[sizeof(line) - 1] = '\0';
 
-                if (E->bText && SeverityBits <= 2)
-                    _strupr(Line);
+                if (e->text && severityBits <= 2)
+                    _strupr(line);
 
                 // "\n" appended through a 0x200-byte buffer when it fits.
-                char const* Out = Line;
-                char LineWithNewline[0x200];
-                int const Len = (int)strlen(Line);
-                if (Len > 0 && Line[Len - 1] != '\n' &&
-                    (unsigned)(Len + 1) < sizeof(LineWithNewline))
+                char const* out = line;
+                char lineWithNewline[0x200];
+                int const len = (int)strlen(line);
+                if (len > 0 && line[len - 1] != '\n' &&
+                    (unsigned)(len + 1) < sizeof(lineWithNewline))
                 {
-                    memcpy(LineWithNewline, Line, Len);
-                    LineWithNewline[Len] = '\n';
-                    LineWithNewline[Len + 1] = '\0';
-                    Out = LineWithNewline;
+                    memcpy(lineWithNewline, line, len);
+                    lineWithNewline[len] = '\n';
+                    lineWithNewline[len + 1] = '\0';
+                    out = lineWithNewline;
                 }
 
                 // Only a node with a FILE* is written.
-                if (E->File.Handle == nullptr)
+                if (e->file.m_Handle == nullptr)
                     continue;
-                fwrite(Out, 1, strlen(Out), E->File.Handle);
-                fflush(E->File.Handle);
+                fwrite(out, 1, strlen(out), e->file.m_Handle);
+                fflush(e->file.m_Handle);
             }
         }
     }
 
-    void __cdecl activate(char const* IniPath,
-                           int (__cdecl* AssertHandler)(char const*, char const*, bool))
+    void __cdecl Activate(char const* iniPath,
+                           int (__cdecl* assertHandler)(char const*, char const*, bool))
     {
         // FUN_0630ad30. No null check of IniPath of its own.
-        g_PreviousFdump = FDUMP;
-        FDUMP = &FdumpHook;
-        if (AssertHandler != nullptr)
-            g_ErrorAssertHandler = AssertHandler;
+        g_PreviousFdump = g_Fdump;
+        g_Fdump = &FdumpHook;
+        if (assertHandler != nullptr)
+            g_ErrorAssertHandler = assertHandler;
         g_FdumpWarningCount = 0;
         g_FdumpErrorCount = 0;
 
-        INI_Reader Reader;
-        if (!Reader.open(IniPath, false) || !Reader.read_header())
+        INIReader reader;
+        if (!reader.Open(iniPath, false) || !reader.ReadHeader())
             return;
         do
         {
-            if (!Reader.is_header("Error") || !Reader.read_value())
+            if (!reader.IsHeader("Error") || !reader.ReadValue())
                 continue;
 
             do
             {
-                if (!Reader.is_value("log"))
+                if (!reader.IsValue("log"))
                     continue;
 
                 // get_value_string(0) returns a shared static buffer (DAT_06401350)
                 // that the get_value_float calls below overwrite, so retail copies
                 // the name into a local 128-byte buffer first.
-                char Name[0x80];
-                Name[0] = '\0';
-                char const* NameSource = Reader.get_value_string(0);
-                if (NameSource != nullptr)
+                char name[0x80];
+                name[0] = '\0';
+                char const* nameSource = reader.GetValueString(0);
+                if (nameSource != nullptr)
                 {
-                    size_t NameLen = strlen(NameSource);
-                    if (NameLen >= 0x80)
-                        NameLen = 0x7f;
-                    memcpy(Name, NameSource, NameLen);
-                    Name[NameLen] = '\0';
+                    size_t nameLen = strlen(nameSource);
+                    if (nameLen >= 0x80)
+                        nameLen = 0x7f;
+                    memcpy(name, nameSource, nameLen);
+                    name[nameLen] = '\0';
                 }
                 // Retail builds the node inline with the same steps new_log takes
                 // (FUN_0630b6e0 is the $Window append), so the port calls new_log.
-                int LogId = -1;
-                int SeverityLimit = 100;
-                if (!Reader.is_value_empty(1))
-                    LogId = (int)(long long)Reader.get_value_float(1);
-                if (!Reader.is_value_empty(2))
-                    SeverityLimit = (int)(long long)Reader.get_value_float(2);
-                new_log(Name, LogId, SeverityLimit, false, false);
-            } while (Reader.read_value());
-        } while (Reader.read_header());
+                int logID = -1;
+                int severityLimit = 100;
+                if (!reader.IsValueEmpty(1))
+                    logID = (int)(long long)reader.GetValueFloat(1);
+                if (!reader.IsValueEmpty(2))
+                    severityLimit = (int)(long long)reader.GetValueFloat(2);
+                NewLog(name, logID, severityLimit, false, false);
+            } while (reader.ReadValue());
+        } while (reader.ReadHeader());
     }
 
-    void __cdecl log_last_error(char const* Source, int Line, SeverityLevel Severity,
-                                 char* Format, unsigned long ErrorCode)
+    void __cdecl LogLastError(char const* source, int line, SeverityLevel severity,
+                                 char* format, unsigned long errorCode)
     {
         // FUN_0630b680. Format is the caller's; Source / Line / MsgBuf are its substitutions.
-        char* MsgBuf = nullptr;
+        char* msgBuf = nullptr;
         FormatMessageA(FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM |
                             FORMAT_MESSAGE_IGNORE_INSERTS,
-                        nullptr, ErrorCode, MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT),
-                        (LPSTR)&MsgBuf, 0, nullptr);
+                        nullptr, errorCode, MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT),
+                        (LPSTR)&msgBuf, 0, nullptr);
 
-        int Flags = (Severity & 0xf) | 0x100000;
-        FDUMP(Flags, Format, Source, Line, MsgBuf);
+        int flags = (severity & 0xf) | 0x100000;
+        g_Fdump(flags, format, source, line, msgBuf);
 
-        LocalFree(MsgBuf);
+        LocalFree(msgBuf);
     }
 }

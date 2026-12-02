@@ -6,7 +6,7 @@
 // Retail: Common.dll, class MPCritSec.
 
 #include "common_net.h"
-#include "common_misc.h" // GbSinglePlayer
+#include "common_misc.h" // g_SinglePlayer
 
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
@@ -17,48 +17,48 @@
 // ===========================================================================
 
 MPCritSec::MPCritSec()
-    : bInitialized(false)
+    : m_Initialized(false)
 {
     // FUN_06304750. Deviation: retail stores only the flag and leaves the section bytes
     // indeterminate until lock(); the port zeroes them.
-    memset(&CriticalSection, 0, sizeof(CriticalSection));
+    memset(&m_CriticalSection, 0, sizeof(m_CriticalSection));
 }
 
 MPCritSec::~MPCritSec()
 {
     // FUN_06304760
-    if (bInitialized)
+    if (m_Initialized)
     {
-        bInitialized = false;
-        DeleteCriticalSection(&CriticalSection);
+        m_Initialized = false;
+        DeleteCriticalSection(&m_CriticalSection);
     }
 }
 
-MPCritSec& MPCritSec::operator=(MPCritSec const& Other)
+MPCritSec& MPCritSec::operator=(MPCritSec const& other)
 {
     // FUN_06261d70: a raw copy of all 7 dwords, no self-assignment test (hence memmove). See
     // the header comment for the aliasing caveat this reproduces.
-    memmove(static_cast<void*>(this), &Other, sizeof(MPCritSec));
+    memmove(static_cast<void*>(this), &other, sizeof(MPCritSec));
     return *this;
 }
 
-void MPCritSec::lock()
+void MPCritSec::Lock()
 {
     // FUN_06304780: a no-op in single-player.
-    if (GbSinglePlayer)
+    if (g_SinglePlayer)
         return;
-    if (!bInitialized)
+    if (!m_Initialized)
     {
-        InitializeCriticalSection(&CriticalSection);
-        bInitialized = true;
+        InitializeCriticalSection(&m_CriticalSection);
+        m_Initialized = true;
     }
-    EnterCriticalSection(&CriticalSection);
+    EnterCriticalSection(&m_CriticalSection);
 }
 
-void MPCritSec::unlock()
+void MPCritSec::Unlock()
 {
-    // FUN_063047b0: no bInitialized check.
-    if (GbSinglePlayer)
+    // FUN_063047b0: no m_Initialized check.
+    if (g_SinglePlayer)
         return;
-    LeaveCriticalSection(&CriticalSection);
+    LeaveCriticalSection(&m_CriticalSection);
 }

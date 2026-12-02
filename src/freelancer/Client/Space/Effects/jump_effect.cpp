@@ -1,9 +1,9 @@
-// The JumpShipEffect and JumpGateEffect: the effects a ship and a jump gate play during a jump,
+// The JumpShipEffect and m_JumpGateEffect: the effects a ship and a jump gate play during a jump,
 // and the loader of their ini sections.
 //
-// The classes and the descriptors are declared in jump_effect.h.
+// The classes and the descriptors are declared in m_JumpEffect.h.
 //
-// Retail: freelancer.exe, Client\Space\JumpEffect.cpp.
+// Retail: freelancer.exe, Client\Space\m_JumpEffect.cpp.
 
 #include "Space/Effects/jump_effect.h"
 
@@ -14,7 +14,7 @@
 #include "common_ini.h"        // INI_Reader, StringAlloc
 #include "common_misc.h"       // GetFileSysPath
 #include "Space/Effects/gate_tunnel.h"
-#include "Core/globals.h"           // g_display (DAT_00679bc0), [Data] jump_effect at +0x770
+#include "Core/globals.h"           // g_Display (DAT_00679bc0), [Data] m_JumpEffect at +0x770
 #include "Space/Effects/particle_effect.h"   // the effect factories, FUN_00503f40 / FUN_00503070 / FUN_004f7d20
 #include "Space/player_behavior.h"   // GetPlayerObjRW (FUN_0054baf0)
 #include "Common/Graphics/vis_effect_arch.h"   // FindEffectArch (FUN_0040f080)
@@ -28,338 +28,338 @@
 namespace
 {
     // .rdata 0x005da80c.
-    char const* const kJumpEffectCpp = "E:\\FL\\Scratch\\Source\\Client\\Space\\JumpEffect.cpp";
+    char const* const g_JumpEffectCpp = "E:\\FL\\Scratch\\Source\\Client\\Space\\JumpEffect.cpp";
 
     // DAT_00674fd0 -- the loaded (or lazily defaulted) JumpShipEffectDesc. Freed by
     // FUN_00502aa0 (JumpEffectDescsClear) at space teardown.
-    JumpShipEffectDesc* G_JumpShipEffectDesc = nullptr;
+    JumpShipEffectDesc* g_JumpShipEffectDesc = nullptr;
 
-    // DAT_00674fd8 (sentinel) / DAT_00674fdc (count) -- the [JumpGateEffect] records, appended
-    // by JumpEffectIniLoad (FUN_005020a0) and emptied by JumpEffectDescsClear (FUN_00502aa0).
-    std::list<FJumpEffectDesc> G_JumpEffectDescs;
+    // DAT_00674fd8 (sentinel) / DAT_00674fdc (count) -- the [m_JumpGateEffect] records, appended
+    // by JumpEffectINILoad (FUN_005020a0) and emptied by JumpEffectDescsClear (FUN_00502aa0).
+    std::list<JumpEffectDesc> g_JumpEffectDescs;
 
     // DAT_005d1f04 -- the jump camera-shake amplitude.
-    constexpr float kJumpShakeAmplitude = 0.015f;
+    constexpr float JUMP_SHAKE_AMPLITUDE = 0.015f;
 
     // The inline CSolar fetch: the object when its class has all of 0x303, else null.
-    CSolar const* AsSolar(CObject const* Obj)
+    CSolar const* AsSolar(CObject const* obj)
     {
-        if (Obj == nullptr || !IsObjectClass(Obj, CObject::ClassSolar))
+        if (obj == nullptr || !IsObjectClass(obj, CObject::CLASS_SOLAR))
             return nullptr;
-        return static_cast<CSolar const*>(Obj);
+        return static_cast<CSolar const*>(obj);
     }
 }
 
-FJumpFxCompanion::~FJumpFxCompanion()
+JumpFXCompanion::~JumpFXCompanion()
 {
     // FUN_00502d90.
     CliEffectCompanionClear(this);
 }
 
-FJumpGateRingFx::FJumpGateRingFx()
+JumpGateRingFX::JumpGateRingFX()
 {
     // LAB_00502de0.
-    bCreated = 0;
-    CreateTime = 0.0f;
-    Position = {0.0f, 0.0f, 0.0f};
+    created = 0;
+    createTime = 0.0f;
+    position = {0.0f, 0.0f, 0.0f};
 }
 
-FJumpGateEffect::FJumpGateEffect(FClientSolarGameobj* InSolar)
+JumpGateEffect::JumpGateEffect(CClientSolarGameobj* inSolar)
 {
     // FUN_00502ba0. A null solar is reported but used.
-    Solar = InSolar;
-    if (InSolar == nullptr)
+    m_Solar = inSolar;
+    if (inSolar == nullptr)
     {
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: %s", kJumpEffectCpp, 0xe3,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_JumpEffectCpp, 0xe3,
               "null solar passed to JumpGateEffect constructor");
     }
 
     // The solar's +0x200 id, or "jump_effect_default" when it is empty.
-    Desc = nullptr;
-    ID_String Wanted = Solar->JumpEffectId;
-    if (Wanted.IsEmpty())
-        Wanted.Id = CreateID("jump_effect_default");
-    for (std::list<FJumpEffectDesc>::iterator It = G_JumpEffectDescs.begin();
-         It != G_JumpEffectDescs.end(); ++It)
+    m_Desc = nullptr;
+    IDString wanted = m_Solar->m_JumpEffectID;
+    if (wanted.IsEmpty())
+        wanted.m_ID = CreateID("jump_effect_default");
+    for (std::list<JumpEffectDesc>::iterator it = g_JumpEffectDescs.begin();
+         it != g_JumpEffectDescs.end(); ++it)
     {
-        if (Wanted.Id == It->Nickname.Id)
+        if (wanted.m_ID == it->nickname.m_ID)
         {
-            Desc = &*It;
+            m_Desc = &*it;
             break;
         }
     }
-    if (Desc == nullptr)
+    if (m_Desc == nullptr)
     {
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: Missing jump effect: %s\n", kJumpEffectCpp, 0xf8,
-              Wanted.get_string());
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Missing jump effect: %s\n", g_JumpEffectCpp, 0xf8,
+              wanted.GetString());
     }
 
-    Clock = 0.0f;
-    bFire = 0;
+    m_Clock = 0.0f;
+    m_Fire = 0;
 
-    // The JumpOutHp lookup's result is not tested, the position is copied either way. The
+    // The m_JumpOutHP lookup's result is not tested, the position is copied either way. The
     // archetype read has no test (a non-solar crashes).
-    CSolar const* const SolarObj = AsSolar(Solar != nullptr ? Solar->Object : nullptr);
-    Archetype::Solar const* const Arch = static_cast<Archetype::Solar const*>(SolarObj->Archetype);
-    HardpointInfo Info;
-    long HpHandle = 0;
-    FindHardpoint_PS(Solar->get_index(), Arch->JumpOutHp.Value, HpHandle, Info);
-    JumpOutPosition = Info.Position;
+    CSolar const* const solarObj = AsSolar(m_Solar != nullptr ? m_Solar->m_Object : nullptr);
+    Archetype::CSolarArchetype const* const arch = static_cast<Archetype::CSolarArchetype const*>(solarObj->m_Archetype);
+    HardpointInfo info;
+    long hpHandle = 0;
+    FindHardpointPS(m_Solar->GetIndex(), arch->m_JumpOutHP.m_Value, hpHandle, info);
+    m_JumpOutPosition = info.position;
 
     // Each descriptor ring (count re-read every lap, the descriptor used with no test).
-    for (int Ring = 0; Ring < Desc->RingCount; ++Ring)
+    for (int ring = 0; ring < m_Desc->ringCount; ++ring)
     {
-        FindHardpoint_PS(Solar->get_index(), Desc->Rings[Ring].Hp.Value, HpHandle, Info);
-        Rings[Ring].Position = Info.Position;
-        Rings[Ring].CreateTime = Desc->Rings[Ring].CreateTime;
+        FindHardpointPS(m_Solar->GetIndex(), m_Desc->rings[ring].hp.m_Value, hpHandle, info);
+        m_Rings[ring].position = info.position;
+        m_Rings[ring].createTime = m_Desc->rings[ring].createTime;
     }
 }
 
-FJumpGateEffect::~FJumpGateEffect()
+JumpGateEffect::~JumpGateEffect()
 {
     // FUN_00502e40. The descriptor is used with no test; the rings and companions follow as
     // member destruction.
-    if (Solar != nullptr)
+    if (m_Solar != nullptr)
     {
-        for (int Ring = 0; Ring < Desc->RingCount; ++Ring)
-            CliEffectListRemove(&Solar->EffectList, &Rings[Ring].Fx);
+        for (int ring = 0; ring < m_Desc->ringCount; ++ring)
+            CliEffectListRemove(&m_Solar->m_EffectList, &m_Rings[ring].fx);
     }
 }
 
-void FJumpGateEffect::Update(float Dt)
+void JumpGateEffect::Update(float dt)
 {
     // FUN_00502f00. The clock stops once fired.
-    if (bFire == 0)
-        Clock = Clock + Dt;
+    if (m_Fire == 0)
+        m_Clock = m_Clock + dt;
 
     // The count is re-read after each lap and the descriptor used with no test.
-    for (int Ring = 0; Ring < Desc->RingCount; ++Ring)
+    for (int ring = 0; ring < m_Desc->ringCount; ++ring)
     {
-        FJumpGateRingFx& RingFx = Rings[Ring];
+        JumpGateRingFX& ringFX = m_Rings[ring];
         // Once only, and only when the clock is above the ring's create time (NaN skips).
-        if (RingFx.bCreated != 0)
+        if (ringFX.created != 0)
             continue;
-        if (!(Clock > RingFx.CreateTime))
+        if (!(m_Clock > ringFX.createTime))
             continue;
-        RingFx.bCreated = 1;
+        ringFX.created = 1;
 
         // Identity orientation at the ring's hardpoint position, on the solar's own instance.
-        Transform Local;
-        for (int Row = 0; Row < 3; ++Row)
+        Transform local;
+        for (int row = 0; row < 3; ++row)
         {
-            for (int Col = 0; Col < 3; ++Col)
-                Local.Rotation.E[Row][Col] = (Row == Col) ? 1.0f : 0.0f;
+            for (int col = 0; col < 3; ++col)
+                local.rotation.e[row][col] = (row == col) ? 1.0f : 0.0f;
         }
-        Local.Translation = RingFx.Position;
-        int const Index = (int)Solar->get_index();
+        local.translation = ringFX.position;
+        int const index = (int)m_Solar->GetIndex();
 
         // The solar is the list owner.
-        ID_String const& Effect = Desc->Rings[Ring].Effect;
-        if (!Effect.IsEmpty() &&
-            CliCreateEffectOneShot(FindEffectArch(&Effect.Id), Solar, Index, &Local,
-                                   &RingFx.Fx) != 0)
+        IDString const& effect = m_Desc->rings[ring].effect;
+        if (!effect.IsEmpty() &&
+            CliCreateEffectOneShot(FindEffectArch(&effect.m_ID), m_Solar, index, &local,
+                                   &ringFX.fx) != 0)
             continue;
 
         // An empty name or a failed start warns.
-        FDUMP(kFdumpWarning,
+        g_Fdump(FDUMP_WARNING,
               "%s(%d) : *** WARNING: jump gate effect number (%d) named (%s) did not create.",
-              kJumpEffectCpp, 0x12c, Ring, Effect.get_string());
+              g_JumpEffectCpp, 0x12c, ring, effect.GetString());
     }
 }
 
-void FJumpGateEffect::Fire()
+void JumpGateEffect::Fire()
 {
     // FUN_00503380.
-    bFire = 1;
+    m_Fire = 1;
 }
 
 JumpShipEffectDesc* JumpShipEffectDescGet()
 {
     // FUN_00502b00: DAT_00674fd0 when set; otherwise a warning and a default (FUN_00503a50
     // inlined); a failed new stores and returns null.
-    if (G_JumpShipEffectDesc == nullptr)
+    if (g_JumpShipEffectDesc == nullptr)
     {
-        FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %s", kJumpEffectCpp, 0xd5,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_JumpEffectCpp, 0xd5,
               "no JumpShipEffectDesc was loaded, creating a default");
-        G_JumpShipEffectDesc = new (std::nothrow) JumpShipEffectDesc();
+        g_JumpShipEffectDesc = new (std::nothrow) JumpShipEffectDesc();
     }
-    return G_JumpShipEffectDesc;
+    return g_JumpShipEffectDesc;
 }
 
-void JumpEffectIniLoad()
+void JumpEffectINILoad()
 {
-    // FUN_005020a0. The [Data] jump_effect path (DAT_0067a334).
-    INI_Reader Reader;
-    char Path[MAX_PATH];
-    GetFileSysPath(Path, g_display.jump_effect.Text, nullptr);
-    bool const bOpened = Reader.open(Path, false);
+    // FUN_005020a0. The [Data] m_JumpEffect path (DAT_0067a334).
+    INIReader reader;
+    char path[MAX_PATH];
+    GetFileSysPath(path, g_Display.m_JumpEffect.m_Text, nullptr);
+    bool const opened = reader.Open(path, false);
 
     // The previous JumpShipEffectDesc is freed whether or not the file opened.
-    if (G_JumpShipEffectDesc != nullptr)
-        delete G_JumpShipEffectDesc;
-    G_JumpShipEffectDesc = nullptr;
+    if (g_JumpShipEffectDesc != nullptr)
+        delete g_JumpShipEffectDesc;
+    g_JumpShipEffectDesc = nullptr;
 
     // The three per-ring key counts are zeroed ONCE, and the record lives for the whole
-    // function: a later [JumpGateEffect] section that omits a key inherits the previous
+    // function: a later [m_JumpGateEffect] section that omits a key inherits the previous
     // section's value, as in retail. Only the ids are re-cleared per section. Retail leaves the
     // first section's unset fields as stack garbage; the port starts them at zero.
-    int EffectCount = 0;
-    int HpCount = 0;
-    int TimeCount = 0;
-    FJumpEffectDesc Record = FJumpEffectDesc();
+    int effectCount = 0;
+    int hpCount = 0;
+    int timeCount = 0;
+    JumpEffectDesc record = JumpEffectDesc();
 
-    if (!bOpened)
+    if (!opened)
         return;
-    while (Reader.read_header())
+    while (reader.ReadHeader())
     {
-        if (Reader.is_header("JumpGateEffect"))
+        if (reader.IsHeader("JumpGateEffect"))
         {
-            Record.Nickname.clear();
-            for (int Ring = 0; Ring < 5; ++Ring)
+            record.nickname.Clear();
+            for (int ring = 0; ring < 5; ++ring)
             {
                 // FUN_00502a80.
-                Record.Rings[Ring].Effect.clear();
-                Record.Rings[Ring].Hp.clear();
+                record.rings[ring].effect.Clear();
+                record.rings[ring].hp.Clear();
             }
-            Record.JumpTunnelEffect.clear();
-            Record.JumpTunnel.clear();
+            record.jumpTunnelEffect.Clear();
+            record.jumpTunnel.Clear();
 
-            while (Reader.read_value())
+            while (reader.ReadValue())
             {
-                if (Reader.is_value("nickname"))
+                if (reader.IsValue("nickname"))
                 {
-                    Record.Nickname.Id = CreateID(Reader.get_value_string());
+                    record.nickname.m_ID = CreateID(reader.GetValueString());
                 }
-                else if (Reader.is_value("glow_ring_effect"))
+                else if (reader.IsValue("glow_ring_effect"))
                 {
                     // Every non-empty value i of the five sets the count to i + 1.
-                    for (int Index = 0; Index < 5; ++Index)
+                    for (int index = 0; index < 5; ++index)
                     {
-                        if (!Reader.is_value_empty((unsigned)Index))
+                        if (!reader.IsValueEmpty((unsigned)index))
                         {
-                            EffectCount = Index + 1;
-                            Record.Rings[Index].Effect.Id =
-                                CreateID(Reader.get_value_string((unsigned)Index));
+                            effectCount = index + 1;
+                            record.rings[index].effect.m_ID =
+                                CreateID(reader.GetValueString((unsigned)index));
                         }
                     }
                 }
-                else if (Reader.is_value("glow_ring_hp"))
+                else if (reader.IsValue("glow_ring_hp"))
                 {
-                    for (int Index = 0; Index < 5; ++Index)
+                    for (int index = 0; index < 5; ++index)
                     {
-                        if (!Reader.is_value_empty((unsigned)Index))
+                        if (!reader.IsValueEmpty((unsigned)index))
                         {
-                            HpCount = Index + 1;
-                            Record.Rings[Index].Hp.Value = StringAlloc(
-                                Reader.get_value_string((unsigned)Index), false);
+                            hpCount = index + 1;
+                            record.rings[index].hp.m_Value = StringAlloc(
+                                reader.GetValueString((unsigned)index), false);
                         }
                     }
                 }
-                else if (Reader.is_value("glow_create_time"))
+                else if (reader.IsValue("glow_create_time"))
                 {
-                    for (int Index = 0; Index < 5; ++Index)
+                    for (int index = 0; index < 5; ++index)
                     {
-                        if (!Reader.is_value_empty((unsigned)Index))
+                        if (!reader.IsValueEmpty((unsigned)index))
                         {
-                            TimeCount = Index + 1;
-                            Record.Rings[Index].CreateTime =
-                                Reader.get_value_float((unsigned)Index);
+                            timeCount = index + 1;
+                            record.rings[index].createTime =
+                                reader.GetValueFloat((unsigned)index);
                         }
                     }
                 }
-                else if (Reader.is_value("jump_out_time"))
+                else if (reader.IsValue("jump_out_time"))
                 {
-                    Record.JumpOutTime = Reader.get_value_float(0);
+                    record.jumpOutTime = reader.GetValueFloat(0);
                 }
-                else if (Reader.is_value("jump_out_tunnel_time"))
+                else if (reader.IsValue("jump_out_tunnel_time"))
                 {
-                    Record.JumpOutTunnelTime = Reader.get_value_float(0);
+                    record.jumpOutTunnelTime = reader.GetValueFloat(0);
                 }
-                else if (Reader.is_value("jump_in_tunnel_time"))
+                else if (reader.IsValue("jump_in_tunnel_time"))
                 {
-                    Record.JumpInTunnelTime = Reader.get_value_float(0);
+                    record.jumpInTunnelTime = reader.GetValueFloat(0);
                 }
-                else if (Reader.is_value("jump_in_time"))
+                else if (reader.IsValue("jump_in_time"))
                 {
-                    Record.JumpInTime = Reader.get_value_float(0);
+                    record.jumpInTime = reader.GetValueFloat(0);
                 }
-                else if (Reader.is_value("kill_time_before_done"))
+                else if (reader.IsValue("kill_time_before_done"))
                 {
-                    Record.KillTimeBeforeDone = Reader.get_value_float(0);
+                    record.killTimeBeforeDone = reader.GetValueFloat(0);
                 }
-                else if (Reader.is_value("jump_tunnel_effect"))
+                else if (reader.IsValue("jump_tunnel_effect"))
                 {
-                    Record.JumpTunnelEffect.Id = CreateID(Reader.get_value_string());
+                    record.jumpTunnelEffect.m_ID = CreateID(reader.GetValueString());
                 }
-                else if (Reader.is_value("jump_tunnel"))
+                else if (reader.IsValue("jump_tunnel"))
                 {
-                    Record.JumpTunnel.Id = CreateID(Reader.get_value_string());
+                    record.jumpTunnel.m_ID = CreateID(reader.GetValueString());
                 }
-                else if (Reader.is_value("jump_ambient"))
+                else if (reader.IsValue("jump_ambient"))
                 {
                     // Each float truncated, low byte stored.
-                    for (int Index = 0; Index < 3; ++Index)
+                    for (int index = 0; index < 3; ++index)
                     {
-                        Record.JumpAmbient[Index] = (unsigned char)(
-                            (int)Reader.get_value_float((unsigned)Index));
+                        record.jumpAmbient[index] = (unsigned char)(
+                            (int)reader.GetValueFloat((unsigned)index));
                     }
                 }
-                else if (Reader.is_value("jump_background_color"))
+                else if (reader.IsValue("jump_background_color"))
                 {
-                    for (int Index = 0; Index < 3; ++Index)
+                    for (int index = 0; index < 3; ++index)
                     {
-                        Record.JumpBackgroundColor[Index] = (unsigned char)(
-                            (int)Reader.get_value_float((unsigned)Index));
+                        record.jumpBackgroundColor[index] = (unsigned char)(
+                            (int)reader.GetValueFloat((unsigned)index));
                     }
                 }
                 else
                 {
-                    FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %s", kJumpEffectCpp, 0x84,
+                    g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_JumpEffectCpp, 0x84,
                           "UNKNOWN jumpeffect parameter");
                 }
             }
 
             // The ring count is the smallest of the three key counts (signed).
-            int Count = (TimeCount < HpCount) ? TimeCount : HpCount;
-            if (EffectCount < Count)
-                Count = EffectCount;
-            Record.RingCount = Count;
+            int count = (timeCount < hpCount) ? timeCount : hpCount;
+            if (effectCount < count)
+                count = effectCount;
+            record.ringCount = count;
 
             // A plain memberwise copy (FUN_005048a0): the CacheString pointers are shared, not
             // duplicated.
-            G_JumpEffectDescs.push_back(Record);
+            g_JumpEffectDescs.push_back(record);
         }
-        else if (Reader.is_header("JumpShipEffect"))
+        else if (reader.IsHeader("JumpShipEffect"))
         {
-            if (G_JumpShipEffectDesc != nullptr)
+            if (g_JumpShipEffectDesc != nullptr)
             {
-                delete G_JumpShipEffectDesc;
-                G_JumpShipEffectDesc = nullptr;
+                delete g_JumpShipEffectDesc;
+                g_JumpShipEffectDesc = nullptr;
             }
-            G_JumpShipEffectDesc = new (std::nothrow) JumpShipEffectDesc();
+            g_JumpShipEffectDesc = new (std::nothrow) JumpShipEffectDesc();
 
             // Each key stores with no test of the descriptor; the id at +0 is never written here.
-            while (Reader.read_value())
+            while (reader.ReadValue())
             {
-                if (Reader.is_value("jump_out_effect"))
+                if (reader.IsValue("jump_out_effect"))
                 {
-                    G_JumpShipEffectDesc->Ids[1].Id = CreateID(Reader.get_value_string());
+                    g_JumpShipEffectDesc->ids[1].m_ID = CreateID(reader.GetValueString());
                 }
-                else if (Reader.is_value("jump_in_effect"))
+                else if (reader.IsValue("jump_in_effect"))
                 {
-                    G_JumpShipEffectDesc->Ids[2].Id = CreateID(Reader.get_value_string());
+                    g_JumpShipEffectDesc->ids[2].m_ID = CreateID(reader.GetValueString());
                 }
-                else if (Reader.is_value("jump_done_effect_player"))
+                else if (reader.IsValue("jump_done_effect_player"))
                 {
-                    G_JumpShipEffectDesc->Ids[3].Id = CreateID(Reader.get_value_string());
+                    g_JumpShipEffectDesc->ids[3].m_ID = CreateID(reader.GetValueString());
                 }
-                else if (Reader.is_value("jump_done_effect_nonplayer"))
+                else if (reader.IsValue("jump_done_effect_nonplayer"))
                 {
-                    G_JumpShipEffectDesc->Ids[4].Id = CreateID(Reader.get_value_string());
+                    g_JumpShipEffectDesc->ids[4].m_ID = CreateID(reader.GetValueString());
                 }
                 else
                 {
-                    FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %s", kJumpEffectCpp, 0xb1,
+                    g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_JumpEffectCpp, 0xb1,
                           "UNKNOWN jump ship effect parameter");
                 }
             }
@@ -370,193 +370,193 @@ void JumpEffectIniLoad()
 void JumpEffectDescsClear()
 {
     // FUN_00502aa0. No record destructor runs: the glow_ring_hp strings are not freed.
-    G_JumpEffectDescs.clear();
-    if (G_JumpShipEffectDesc != nullptr)
+    g_JumpEffectDescs.clear();
+    if (g_JumpShipEffectDesc != nullptr)
     {
-        delete G_JumpShipEffectDesc;
-        G_JumpShipEffectDesc = nullptr;
+        delete g_JumpShipEffectDesc;
+        g_JumpShipEffectDesc = nullptr;
     }
 }
 
-FJumpShipEffect::FJumpShipEffect(FClientShipGameobj* InShip)
+JumpShipEffect::JumpShipEffect(CClientShipGameobj* inShip)
 {
     // FUN_005038c0. The four companions are zeroed by their constructors.
-    TunnelEffect.clear();
+    m_TunnelEffect.Clear();
 
-    TransformSetIdentity(GateHardpointFrame);
+    TransformSetIdentity(m_GateHardpointFrame);
 
     // FUN_00502b00 inlined.
-    Desc = JumpShipEffectDescGet();
-    if (Desc == nullptr)
+    m_Desc = JumpShipEffectDescGet();
+    if (m_Desc == nullptr)
     {
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: %s", kJumpEffectCpp, 0x1d5,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_JumpEffectCpp, 0x1d5,
               "no JumpShipEffect descriptor found");
     }
 
-    JumpOutTunnelTime = 5.0f;
-    JumpInTunnelTime = 5.0f;
-    KillTimeBeforeDone = 0.5f;
-    JumpInTime = 0.5f;
-    Tunnel = nullptr;
+    m_JumpOutTunnelTime = 5.0f;
+    m_JumpInTunnelTime = 5.0f;
+    m_KillTimeBeforeDone = 0.5f;
+    m_JumpInTime = 0.5f;
+    m_Tunnel = nullptr;
     Field_0x6c = 0;
-    bTunnelEffectKilled = 0;
-    Clock = 0.0f;
-    bSkipFirstJumpInTick = 0;
-    JumpOutTime = 0.0f;
-    Ambient = nullptr;
-    Color = nullptr;
-    Ship = InShip;
+    m_TunnelEffectKilled = 0;
+    m_Clock = 0.0f;
+    m_SkipFirstJumpInTick = 0;
+    m_JumpOutTime = 0.0f;
+    m_Ambient = nullptr;
+    m_Color = nullptr;
+    m_Ship = inShip;
 }
 
-FJumpShipEffect::FJumpShipEffect(FClientShipGameobj* InShip, FClientSolarGameobj* GateSolar)
+JumpShipEffect::JumpShipEffect(CClientShipGameobj* inShip, CClientSolarGameobj* gateSolar)
 {
     // FUN_00503440.
-    TunnelEffect.clear();
-    TransformSetIdentity(GateHardpointFrame);
+    m_TunnelEffect.Clear();
+    TransformSetIdentity(m_GateHardpointFrame);
 
     // A null gate solar or ship returns at once, everything else as the member constructors
     // left it.
-    if (GateSolar == nullptr || InShip == nullptr)
+    if (gateSolar == nullptr || inShip == nullptr)
         return;
 
-    Desc = JumpShipEffectDescGet();
-    if (Desc == nullptr)
+    m_Desc = JumpShipEffectDescGet();
+    if (m_Desc == nullptr)
     {
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: %s", kJumpEffectCpp, 0x1d5,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_JumpEffectCpp, 0x1d5,
               "no JumpShipEffect descriptor found");
     }
 
-    Ship = InShip;
-    Tunnel = nullptr;
+    m_Ship = inShip;
+    m_Tunnel = nullptr;
     Field_0x6c = 0;
-    bTunnelEffectKilled = 0;
-    Clock = 0.0f;
-    bSkipFirstJumpInTick = 0;
-    JumpOutTime = 0.0f;
-    JumpOutTunnelTime = 5.0f;
-    JumpInTunnelTime = 5.0f;
-    JumpInTime = 0.0f;
-    KillTimeBeforeDone = 0.5f;
-    Ambient = nullptr;
-    Color = nullptr;
+    m_TunnelEffectKilled = 0;
+    m_Clock = 0.0f;
+    m_SkipFirstJumpInTick = 0;
+    m_JumpOutTime = 0.0f;
+    m_JumpOutTunnelTime = 5.0f;
+    m_JumpInTunnelTime = 5.0f;
+    m_JumpInTime = 0.0f;
+    m_KillTimeBeforeDone = 0.5f;
+    m_Ambient = nullptr;
+    m_Color = nullptr;
 
-    // The solar's +0x204 JumpGateEffect (FUN_00548890); without one a temporary is built, and a
+    // The solar's +0x204 m_JumpGateEffect (FUN_00548890); without one a temporary is built, and a
     // failed new skips to the hardpoint.
-    FJumpGateEffect* Gate = GateSolar->JumpGateEffect;
-    FJumpGateEffect* Temp = nullptr;
-    FJumpEffectDesc* GateDesc = nullptr;
-    bool bHaveGate = true;
-    if (Gate == nullptr)
+    JumpGateEffect* gate = gateSolar->m_JumpGateEffect;
+    JumpGateEffect* temp = nullptr;
+    JumpEffectDesc* gateDesc = nullptr;
+    bool haveGate = true;
+    if (gate == nullptr)
     {
-        Gate = new (std::nothrow) FJumpGateEffect(GateSolar);
-        Temp = Gate;
-        bHaveGate = Gate != nullptr;
+        gate = new (std::nothrow) JumpGateEffect(gateSolar);
+        temp = gate;
+        haveGate = gate != nullptr;
     }
 
-    if (bHaveGate)
+    if (haveGate)
     {
         // With the gate's descriptor, copy its ship parameters (JumpOutTime 0 when the solar's
         // type has bit 0x800).
-        unsigned Type = 0;
-        GateSolar->get_type(Type);
-        bool const bNoJumpOut = ((Type >> 11) & 1) != 0;
-        GateDesc = Gate->Desc;
-        if (GateDesc != nullptr)
+        unsigned type = 0;
+        gateSolar->GetType(type);
+        bool const noJumpOut = ((type >> 11) & 1) != 0;
+        gateDesc = gate->m_Desc;
+        if (gateDesc != nullptr)
         {
-            JumpOutTime = bNoJumpOut ? 0.0f : GateDesc->JumpOutTime;
-            JumpOutTunnelTime = GateDesc->JumpOutTunnelTime;
-            JumpInTunnelTime = GateDesc->JumpInTunnelTime;
-            JumpInTime = GateDesc->JumpInTime;
-            KillTimeBeforeDone = GateDesc->KillTimeBeforeDone;
-            TunnelEffect = GateDesc->JumpTunnelEffect;
-            Ambient = GateDesc->JumpAmbient;
-            Color = GateDesc->JumpBackgroundColor;
+            m_JumpOutTime = noJumpOut ? 0.0f : gateDesc->jumpOutTime;
+            m_JumpOutTunnelTime = gateDesc->jumpOutTunnelTime;
+            m_JumpInTunnelTime = gateDesc->jumpInTunnelTime;
+            m_JumpInTime = gateDesc->jumpInTime;
+            m_KillTimeBeforeDone = gateDesc->killTimeBeforeDone;
+            m_TunnelEffect = gateDesc->jumpTunnelEffect;
+            m_Ambient = gateDesc->jumpAmbient;
+            m_Color = gateDesc->jumpBackgroundColor;
         }
         else
         {
-            FDUMP(kFdumpError, "%s(%d) : *** ERROR: %s", kJumpEffectCpp, 0x181,
+            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_JumpEffectCpp, 0x181,
                   "no jump descriptor in JumpGateEffect");
         }
     }
 
-    // The gate solar's CSolar is used with no test; its archetype's JumpOutHp is looked up on
+    // The gate solar's CSolar is used with no test; its archetype's m_JumpOutHP is looked up on
     // its engine instance.
-    CSolar const* const SolarObj = AsSolar(GateSolar->cobject());
-    long const Instance = SolarObj->EngineInstanceId;
-    Archetype::Solar const* const Arch = static_cast<Archetype::Solar const*>(SolarObj->Archetype);
-    TransformSetIdentity(GateHardpointFrame);
-    HardpointInfo Info;
-    long HpHandle = 0;
-    if (FindHardpoint_PS(Instance, Arch->JumpOutHp.Value, HpHandle, Info))
+    CSolar const* const solarObj = AsSolar(gateSolar->Cobject());
+    long const instance = solarObj->m_EngineInstanceID;
+    Archetype::CSolarArchetype const* const arch = static_cast<Archetype::CSolarArchetype const*>(solarObj->m_Archetype);
+    TransformSetIdentity(m_GateHardpointFrame);
+    HardpointInfo info;
+    long hpHandle = 0;
+    if (FindHardpointPS(instance, arch->m_JumpOutHP.m_Value, hpHandle, info))
     {
-        HardpointToWorld(Instance, Info);
-        GateHardpointFrame.Rotation = Info.Orient;
-        GateHardpointFrame.Translation = Info.Position;
+        HardpointToWorld(instance, info);
+        m_GateHardpointFrame.rotation = info.orient;
+        m_GateHardpointFrame.translation = info.position;
     }
     else
     {
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: Hardpoint (%s) not found on jumpgate",
-              kJumpEffectCpp, 0x196, Arch->JumpOutHp.Value);
-        TransformSetIdentity(GateHardpointFrame);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Hardpoint (%s) not found on jumpgate",
+              g_JumpEffectCpp, 0x196, arch->m_JumpOutHP.m_Value);
+        TransformSetIdentity(m_GateHardpointFrame);
     }
 
     // For the player's ship, the gate descriptor's jump_tunnel.
-    if (static_cast<IObjRW*>(Ship) == GetPlayerObjRW())
+    if (static_cast<IObjRW*>(m_Ship) == GetPlayerObjRW())
     {
-        FGateTunnel* Found = nullptr;
-        if (GateDesc != nullptr)
+        CGateTunnel* found = nullptr;
+        if (gateDesc != nullptr)
         {
-            Found = GateTunnelFind(&GateDesc->JumpTunnel);
-            if (Found == nullptr)
+            found = GateTunnelFind(&gateDesc->jumpTunnel);
+            if (found == nullptr)
             {
                 // Retail (0050378b..00503791) pushes the id dword for this %s, so the formatter
                 // reads the hash as a pointer. Only the hash is kept; the port passes
                 // ID_String::get_string ("0x" + hex), as the sound archetype warnings do.
-                FDUMP(kFdumpError, "%s(%d) : *** ERROR: gate tunnel '%s' not found.",
-                      kJumpEffectCpp, 0x1a5, GateDesc->JumpTunnel.get_string());
+                g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: gate tunnel '%s' not found.",
+                      g_JumpEffectCpp, 0x1a5, gateDesc->jumpTunnel.GetString());
             }
         }
-        Tunnel = Found;
-        if (Found != nullptr)
+        m_Tunnel = found;
+        if (found != nullptr)
         {
-            Found->SetShip(Ship);
-            Found->Frame = GateHardpointFrame;
+            found->SetShip(m_Ship);
+            found->m_Frame = m_GateHardpointFrame;
         }
-        DestSystem = SolarObj->DestSystem;
+        m_DestSystem = solarObj->m_DestSystem;
     }
 
-    delete Temp;
+    delete temp;
 }
 
-FJumpShipEffect::~FJumpShipEffect()
+JumpShipEffect::~JumpShipEffect()
 {
     // FUN_00503a80. The order is A, C, D, B; the ship pointer is used with no test.
-    CliEffectCompanionArmStop(&FxA);
-    CliEffectCompanionClear(&FxA);
-    CliEffectCompanionArmStop(&FxC);
-    CliEffectCompanionClear(&FxC);
-    CliEffectListRemove(&Ship->EffectList, &FxD);
-    CliEffectCompanionArmStop(&FxB);
-    CliEffectCompanionClear(&FxB);
+    CliEffectCompanionArmStop(&m_FXA);
+    CliEffectCompanionClear(&m_FXA);
+    CliEffectCompanionArmStop(&m_FXC);
+    CliEffectCompanionClear(&m_FXC);
+    CliEffectListRemove(&m_Ship->m_EffectList, &m_FXD);
+    CliEffectCompanionArmStop(&m_FXB);
+    CliEffectCompanionClear(&m_FXB);
 }
 
-double FJumpShipEffect::ShakeAmplitude() const
+double JumpShipEffect::ShakeAmplitude() const
 {
     // FUN_00503e20: on the ship's +0x158 jump state.
-    switch (Ship->JumpState)
+    switch (m_Ship->m_JumpState)
     {
-    case kJumpStateJumpOut:
+    case JUMP_STATE_JUMP_OUT:
         // A JumpOutTime not above 0 (NaN included) returns the amplitude itself.
-        if (JumpOutTime > 0.0f)
-            return (double)kJumpShakeAmplitude / JumpOutTime * Clock;
-        return kJumpShakeAmplitude;
-    case kJumpStateJumpOutTunnel:
-    case kJumpStateJumpInTunnel:
-        return kJumpShakeAmplitude;
-    case kJumpStateJumpIn:
+        if (m_JumpOutTime > 0.0f)
+            return (double)JUMP_SHAKE_AMPLITUDE / m_JumpOutTime * m_Clock;
+        return JUMP_SHAKE_AMPLITUDE;
+    case JUMP_STATE_JUMP_OUT_TUNNEL:
+    case JUMP_STATE_JUMP_IN_TUNNEL:
+        return JUMP_SHAKE_AMPLITUDE;
+    case JUMP_STATE_JUMP_IN:
         // A JumpInTime not above 0 (NaN included) gives 0.
-        if (JumpInTime > 0.0f)
-            return (1.0 - (double)Clock / JumpInTime) * kJumpShakeAmplitude;
+        if (m_JumpInTime > 0.0f)
+            return (1.0 - (double)m_Clock / m_JumpInTime) * JUMP_SHAKE_AMPLITUDE;
         return 0.0;
     default:
         return 0.0;
@@ -566,179 +566,179 @@ double FJumpShipEffect::ShakeAmplitude() const
 namespace
 {
     // The identity-rotation local transform the four state hooks build.
-    Transform MakeLocalXform(float X, float Y, float Z)
+    Transform MakeLocalXform(float x, float y, float z)
     {
-        Transform Xform;
-        for (int Row = 0; Row < 3; ++Row)
+        Transform xform;
+        for (int row = 0; row < 3; ++row)
         {
-            for (int Col = 0; Col < 3; ++Col)
-                Xform.Rotation.E[Row][Col] = (Row == Col) ? 1.0f : 0.0f;
+            for (int col = 0; col < 3; ++col)
+                xform.rotation.e[row][col] = (row == col) ? 1.0f : 0.0f;
         }
-        Xform.Translation = {X, Y, Z};
-        return Xform;
+        xform.translation = {x, y, z};
+        return xform;
     }
 
     // One companion moved onto the ship (each part only when present).
-    void AttachCompanionToShip(FJumpFxCompanion& Fx, FClientShipGameobj* Ship, int Index,
-                               Transform const& Xform)
+    void AttachCompanionToShip(JumpFXCompanion& fx, CClientShipGameobj* ship, int index,
+                               Transform const& xform)
     {
-        if (Fx.Effect != nullptr)
-            Fx.Effect->Attach(Ship, Index, &Xform);
-        if (Fx.Sound != nullptr)
-            Fx.Sound->SetPose(Index, &Xform);
-        if (Fx.Light != nullptr)
-            CliExplosionAttachLocalXform(Fx.Light, Index, &Xform);
+        if (fx.effect != nullptr)
+            fx.effect->Attach(ship, index, &xform);
+        if (fx.sound != nullptr)
+            fx.sound->SetPose(index, &xform);
+        if (fx.light != nullptr)
+            CliExplosionAttachLocalXform(fx.light, index, &xform);
     }
 }
 
-void FJumpShipEffect::StartJumpOut()
+void JumpShipEffect::StartJumpOut()
 {
     // FUN_00503ea0. Nothing without a tunnel.
-    if (Tunnel == nullptr)
+    if (m_Tunnel == nullptr)
         return;
 
-    Tunnel->SetState(1);
+    m_Tunnel->SetState(1);
 
     // The tunnel effect starts at the gate hardpoint through the jump-effect factory
     // DAT_00674fcc. An empty name, or a start that fails, warns.
-    float const Velocity[3] = {0.0f, 0.0f, 0.0f};
-    bool bStarted = false;
-    if (!TunnelEffect.IsEmpty())
+    float const velocity[3] = {0.0f, 0.0f, 0.0f};
+    bool started = false;
+    if (!m_TunnelEffect.IsEmpty())
     {
-        bStarted = G_CliEffectFactoryJump.CreateEffectWorldOneShotOn(FindEffectArch(&TunnelEffect.Id),
-                       &GateHardpointFrame, Velocity, &FxB) != 0;
+        started = CLI_EFFECT_FACTORY_JUMP.CreateEffectWorldOneShotOn(FindEffectArch(&m_TunnelEffect.m_ID),
+                       &m_GateHardpointFrame, velocity, &m_FXB) != 0;
     }
-    if (!bStarted)
+    if (!started)
     {
-        FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: jump out effect (%s) did not create.",
-              kJumpEffectCpp, 0x246, TunnelEffect.get_string());
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: jump out effect (%s) did not create.",
+              g_JumpEffectCpp, 0x246, m_TunnelEffect.GetString());
     }
 
-    bTunnelEffectKilled = 0;
+    m_TunnelEffectKilled = 0;
 }
 
-void FJumpShipEffect::EnterTunnel()
+void JumpShipEffect::EnterTunnel()
 {
     // FUN_00504210.
-    if (Tunnel != nullptr)
-        Tunnel->SetState(2);
+    if (m_Tunnel != nullptr)
+        m_Tunnel->SetState(2);
 
     {
-        Transform const Local = MakeLocalXform(0.0f, 0.0f, 0.0f);
-        int const Index = (int)Ship->get_index();
-        AttachCompanionToShip(FxB, Ship, Index, Local);
+        Transform const local = MakeLocalXform(0.0f, 0.0f, 0.0f);
+        int const index = (int)m_Ship->GetIndex();
+        AttachCompanionToShip(m_FXB, m_Ship, index, local);
     }
 
-    Vector const& ShipPos = Ship->get_position();
-    Transform const World = MakeLocalXform(ShipPos.x, ShipPos.y, ShipPos.z);
-    float const Velocity[3] = {0.0f, 0.0f, 0.0f};
+    Vector const& shipPos = m_Ship->GetPosition();
+    Transform const world = MakeLocalXform(shipPos.x, shipPos.y, shipPos.z);
+    float const velocity[3] = {0.0f, 0.0f, 0.0f};
 
-    ID_String const& JumpOutEffect = Desc->Ids[1];
-    if (!JumpOutEffect.IsEmpty() &&
-        G_CliEffectFactoryJump.CreateEffectWorldOneShotOn(FindEffectArch(&JumpOutEffect.Id),
-                                                          &World, Velocity, &FxA) != 0)
+    IDString const& jumpOutEffect = m_Desc->ids[1];
+    if (!jumpOutEffect.IsEmpty() &&
+        CLI_EFFECT_FACTORY_JUMP.CreateEffectWorldOneShotOn(FindEffectArch(&jumpOutEffect.m_ID),
+                                                          &world, velocity, &m_FXA) != 0)
     {
-        Transform const Local = MakeLocalXform(0.0f, 0.0f, 0.0f);
-        int const Index = (int)Ship->get_index();
-        AttachCompanionToShip(FxA, Ship, Index, Local);
+        Transform const local = MakeLocalXform(0.0f, 0.0f, 0.0f);
+        int const index = (int)m_Ship->GetIndex();
+        AttachCompanionToShip(m_FXA, m_Ship, index, local);
         return;
     }
 
     // Retail quirk kept: the warning names the TUNNEL effect, not the one that failed.
-    FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: jump out effect (%s) did not create.",
-          kJumpEffectCpp, 0x25e, TunnelEffect.get_string());
+    g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: jump out effect (%s) did not create.",
+          g_JumpEffectCpp, 0x25e, m_TunnelEffect.GetString());
 }
 
-void FJumpShipEffect::StartJumpIn()
+void JumpShipEffect::StartJumpIn()
 {
     // FUN_00504470.
-    if (Tunnel != nullptr)
-        Tunnel->SetState(3);
+    if (m_Tunnel != nullptr)
+        m_Tunnel->SetState(3);
 
-    Vector const& ShipPos = Ship->get_position();
-    Transform const World = MakeLocalXform(ShipPos.x, ShipPos.y, ShipPos.z);
-    float const Velocity[3] = {0.0f, 0.0f, 0.0f};
+    Vector const& shipPos = m_Ship->GetPosition();
+    Transform const world = MakeLocalXform(shipPos.x, shipPos.y, shipPos.z);
+    float const velocity[3] = {0.0f, 0.0f, 0.0f};
 
-    ID_String const& JumpInEffect = Desc->Ids[2];
-    if (!JumpInEffect.IsEmpty() &&
-        G_CliEffectFactoryJump.CreateEffectWorldOneShotOn(FindEffectArch(&JumpInEffect.Id),
-                                                          &World, Velocity, &FxC) != 0)
+    IDString const& jumpInEffect = m_Desc->ids[2];
+    if (!jumpInEffect.IsEmpty() &&
+        CLI_EFFECT_FACTORY_JUMP.CreateEffectWorldOneShotOn(FindEffectArch(&jumpInEffect.m_ID),
+                                                          &world, velocity, &m_FXC) != 0)
     {
-        Transform const Local = MakeLocalXform(0.0f, 0.0f, 0.0f);
-        int const Index = (int)Ship->get_index();
-        AttachCompanionToShip(FxC, Ship, Index, Local);
+        Transform const local = MakeLocalXform(0.0f, 0.0f, 0.0f);
+        int const index = (int)m_Ship->GetIndex();
+        AttachCompanionToShip(m_FXC, m_Ship, index, local);
     }
     else
     {
-        FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: jump in effect (%s) did not create.",
-              kJumpEffectCpp, 0x277, JumpInEffect.get_string());
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: jump in effect (%s) did not create.",
+              g_JumpEffectCpp, 0x277, jumpInEffect.GetString());
     }
 
     // On every path.
-    bSkipFirstJumpInTick = 1;
+    m_SkipFirstJumpInTick = 1;
 }
 
-void FJumpShipEffect::FinishJump()
+void JumpShipEffect::FinishJump()
 {
     // FUN_00504640.
-    if (Tunnel != nullptr)
-        Tunnel->SetState(0);
+    if (m_Tunnel != nullptr)
+        m_Tunnel->SetState(0);
 
     // The player's ship takes jump_done_effect_player, any other jump_done_effect_nonplayer.
-    bool const bPlayer = static_cast<IObjRW*>(Ship) == GetPlayerObjRW();
-    ID_String const& DoneEffect = bPlayer ? Desc->Ids[3] : Desc->Ids[4];
+    bool const player = static_cast<IObjRW*>(m_Ship) == GetPlayerObjRW();
+    IDString const& doneEffect = player ? m_Desc->ids[3] : m_Desc->ids[4];
 
     // An empty name returns quietly.
-    if (DoneEffect.IsEmpty())
+    if (doneEffect.IsEmpty())
         return;
 
     // The name is tested a second time (retail); the ship is the list owner.
-    Transform const Local = MakeLocalXform(0.0f, 0.0f, 0.0f);
-    int const Index = (int)Ship->get_index();
-    if (!DoneEffect.IsEmpty() &&
-        CliCreateEffectOneShot(FindEffectArch(&DoneEffect.Id), Ship, Index, &Local, &FxD) != 0)
+    Transform const local = MakeLocalXform(0.0f, 0.0f, 0.0f);
+    int const index = (int)m_Ship->GetIndex();
+    if (!doneEffect.IsEmpty() &&
+        CliCreateEffectOneShot(FindEffectArch(&doneEffect.m_ID), m_Ship, index, &local, &m_FXD) != 0)
         return;
 
-    if (bPlayer)
+    if (player)
     {
-        FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: player jump done effect (%s) did not create.",
-              kJumpEffectCpp, 0x293, DoneEffect.get_string());
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: player jump done effect (%s) did not create.",
+              g_JumpEffectCpp, 0x293, doneEffect.GetString());
     }
     else
     {
-        FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: non-player jump done effect (%s) did not create.",
-              kJumpEffectCpp, 0x28b, DoneEffect.get_string());
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: non-player jump done effect (%s) did not create.",
+              g_JumpEffectCpp, 0x28b, doneEffect.GetString());
     }
 }
 
-void FJumpShipEffect::Update(float Dt)
+void JumpShipEffect::Update(float dt)
 {
     // FUN_00503cd0. The effect's clock (+0x70) is not advanced here.
-    int const State = Ship->JumpState;
-    if ((State == kJumpStateJumpOutTunnel || State == kJumpStateJumpInTunnel) && Tunnel != nullptr)
-        Tunnel->Update(Dt);
+    int const state = m_Ship->m_JumpState;
+    if ((state == JUMP_STATE_JUMP_OUT_TUNNEL || state == JUMP_STATE_JUMP_IN_TUNNEL) && m_Tunnel != nullptr)
+        m_Tunnel->Update(dt);
 
     // Everything else only in state 4 (jump in), re-read from the ship.
-    if (Ship->JumpState != kJumpStateJumpIn)
+    if (m_Ship->m_JumpState != JUMP_STATE_JUMP_IN)
         return;
 
     // The first update after StartJumpIn only clears the flag.
-    if (bSkipFirstJumpInTick != 0)
+    if (m_SkipFirstJumpInTick != 0)
     {
-        bSkipFirstJumpInTick = 0;
+        m_SkipFirstJumpInTick = 0;
         return;
     }
 
     // Once only, and only when JumpInTime - KillTimeBeforeDone < clock (ordered). The
     // difference is unrounded, hence the double arithmetic.
-    if (bTunnelEffectKilled != 0)
+    if (m_TunnelEffectKilled != 0)
         return;
-    if (!((double)JumpInTime - (double)KillTimeBeforeDone <
-          (double)Clock))
+    if (!((double)m_JumpInTime - (double)m_KillTimeBeforeDone <
+          (double)m_Clock))
         return;
 
     // The tunnel effect companion is stopped and released (both inlined in retail).
-    CliEffectCompanionArmStop(&FxB);
-    CliEffectCompanionClear(&FxB);
-    bTunnelEffectKilled = 1;
+    CliEffectCompanionArmStop(&m_FXB);
+    CliEffectCompanionClear(&m_FXB);
+    m_TunnelEffectKilled = 1;
 }

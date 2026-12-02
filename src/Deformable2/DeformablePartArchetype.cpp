@@ -1,4 +1,4 @@
-// The loading half of FMeshArchetype, the deformable mesh read from a part's UTF file: face
+// The loading half of CMeshArchetype, the deformable mesh read from a part's UTF file: face
 // groups, geometry (points, normals, UVs, bone weights), the UV deformation tables, and the
 // size and vertex stream queries. Skinning and drawing are in DeformablePart.cpp.
 //
@@ -21,838 +21,838 @@
 #include <new>
 #include <vector>
 
-static void ExpandTristrip(const unsigned short* Strip, int StripCount, unsigned short* Out,
-                           int* OutCount);
+static void ExpandTristrip(const unsigned short* strip, int stripCount, unsigned short* out,
+                           int* outCount);
 
-static void RebaseFaceIndices(FFaceGroup* Group);
-static void HoldFileSystem(IFileSystem** Slot, IFileSystem* Fs);
-static void ReleaseFaceGroupMaterialSlot(IMaterial** MaterialSlot);
-static void DropFileSystem(IFileSystem** Slot);
-static void BoneListPush(FBoneVertexList* List, unsigned short VertexIndex);
-static void DestroyVertexRemapList(FVertexRemapList* List);
+static void RebaseFaceIndices(FaceGroup* group);
+static void HoldFileSystem(IFileSystem** slot, IFileSystem* fs);
+static void ReleaseFaceGroupMaterialSlot(IMaterial** materialSlot);
+static void DropFileSystem(IFileSystem** slot);
+static void BoneListPush(BoneVertexList* list, unsigned short vertexIndex);
+static void DestroyVertexRemapList(VertexRemapList* list);
 
 // The 0x14-byte mapped node, two of which FUN_065f7760 keeps on its stack (Material_name,
 // Tristrip_indices): an open handle, its size, a file mapping and a view of it, and the
 // FileSystem they came from, AddRef'd (FUN_065f9150).
-struct FMappedFileNode
+struct MappedFileNode
 {
-    int Handle;         // +0x00 IFileSystem +0x7C, -1 none
-    unsigned long Size; // +0x04 IFileSystem +0x28
-    int Mapping;        // +0x08 IFileSystem +0x3C (h, 0, PAGE_READONLY, 0, 0, 0), -1 none
-    void* View;         // +0x0C IFileSystem +0x40 (mapping, FILE_MAP_READ, 0, 0, 0)
-    IFileSystem* Fs;    // +0x10
+    int m_Handle;         // +0x00 IFileSystem +0x7C, -1 none
+    unsigned long m_Size; // +0x04 IFileSystem +0x28
+    int m_Mapping;        // +0x08 IFileSystem +0x3C (h, 0, PAGE_READONLY, 0, 0, 0), -1 none
+    void* m_View;         // +0x0C IFileSystem +0x40 (mapping, FILE_MAP_READ, 0, 0, 0)
+    IFileSystem* m_Fs;    // +0x10
 
     // FUN_065f7d10.
     void Close();
 
     // FUN_065f8360.
-    void Init(IFileSystem* Fs);
+    void Init(IFileSystem* fs);
 
     // FUN_065f8390.
-    int Map(const char* NodeName, unsigned long FindHandle);
+    int Map(const char* nodeName, unsigned long findHandle);
 };
 
 // The open-and-map sequence FUN_065f7760 inlines twice.
-static void OpenMappedFileNode(FMappedFileNode* Node, const char* NodeName)
+static void OpenMappedFileNode(MappedFileNode* node, const char* nodeName)
 {
-    FFileSystemDesc Desc;
-    FillFileDesc(&Desc, NodeName);
-    Node->Handle = Node->Fs->OpenByDesc(&Desc);
-    if (Node->Handle == -1)
+    FileSystemDesc desc;
+    FillFileDesc(&desc, nodeName);
+    node->m_Handle = node->m_Fs->OpenByDesc(&desc);
+    if (node->m_Handle == -1)
         return;
-    Node->Size = Node->Fs->GetSize((unsigned long)Node->Handle, 0);
-    Node->Mapping = Node->Fs->CreateMapping((unsigned long)Node->Handle, 0, 2, 0, 0, 0);
-    if (Node->Mapping == -1)
+    node->m_Size = node->m_Fs->GetSize((unsigned long)node->m_Handle, 0);
+    node->m_Mapping = node->m_Fs->CreateMapping((unsigned long)node->m_Handle, 0, 2, 0, 0, 0);
+    if (node->m_Mapping == -1)
         return;
-    Node->View = (void*)((uintptr_t)((unsigned int)(
-        Node->Fs->MapFileView((unsigned long)Node->Mapping, 4, 0, 0, 0))));
+    node->m_View = (void*)((uintptr_t)((unsigned int)(
+        node->m_Fs->MapFileView((unsigned long)node->m_Mapping, 4, 0, 0, 0))));
 }
 
-static const char* const G_FdumpFileDeformablePartArchetype =
+static const char* const g_FdumpFileDeformablePartArchetype =
     "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Deformable2\\DeformablePartArchetype.cpp";
 
 // Return to the parent UTF node after loading a child.
-const char* const G_ParentNode = "..";
+const char* const g_ParentNode = "..";
 
 // FUN_065f7760 (thiscall on the mesh: Fs).
-bool FMeshArchetype::LoadFaceGroups(IFileSystem* Fs)
+bool CMeshArchetype::LoadFaceGroups(IFileSystem* fs)
 {
-    if (Fs->OpenNode("Face_groups") == 0)
+    if (fs->OpenNode("Face_groups") == 0)
         return false;
 
-    int Count = 0;
-    FFileSystemDesc CountDesc;
-    FillFileDesc(&CountDesc, "Count");
-    const int CountHandle = Fs->OpenByDesc(&CountDesc);
-    if (CountHandle != -1)
+    int count = 0;
+    FileSystemDesc countDesc;
+    FillFileDesc(&countDesc, "Count");
+    const int countHandle = fs->OpenByDesc(&countDesc);
+    if (countHandle != -1)
     {
-        int Value = 0;
-        unsigned long Got = 0;
-        if (Fs->Read((unsigned long)CountHandle, &Value, 4, &Got, 0) != 0 && Got == 4)
-            Count = Value;
-        Fs->CloseFile((unsigned long)CountHandle);
+        int value = 0;
+        unsigned long got = 0;
+        if (fs->Read((unsigned long)countHandle, &value, 4, &got, 0) != 0 && got == 4)
+            count = value;
+        fs->CloseFile((unsigned long)countHandle);
     }
-    int* Block = (int*)new unsigned char[(size_t)Count * sizeof(FFaceGroup) + 4];
-    *Block = Count;
-    FFaceGroup* Groups = reinterpret_cast<FFaceGroup*>((Block + 1));
-    int GroupIndex = 0;
-    while (GroupIndex < Count)
+    int* block = (int*)new unsigned char[(size_t)count * sizeof(FaceGroup) + 4];
+    *block = count;
+    FaceGroup* groups = reinterpret_cast<FaceGroup*>((block + 1));
+    int groupIndex = 0;
+    while (groupIndex < count)
     {
-        Groups[GroupIndex].Construct();
-        GroupIndex += 1;
+        groups[groupIndex].Construct();
+        groupIndex += 1;
     }
-    FaceGroups = Groups;
+    m_FaceGroups = groups;
 
-    WIN32_FIND_DATAA FindData;
-    const int Finder = FsFindFirst(Fs, "Group*", &FindData);
-    if (Finder != -1)
+    WIN32_FIND_DATAA findData;
+    const int finder = FsFindFirst(fs, "Group*", &findData);
+    if (finder != -1)
     {
         for (;;)
         {
-            FFaceGroup* Group = &FaceGroups[FaceGroupCount];
-            IFileSystem* Child = nullptr;
-            DropFileSystem(&Child);
-            FFileSystemDesc ChildDesc;
-            FillFileDesc(&ChildDesc, FindData.cFileName);
-            ChildDesc.FindHandle = (unsigned long)Finder;
-            if (Fs->CreateInstance(reinterpret_cast<AGGDESC*>(&ChildDesc),
-                                   (void**)(&Child)) < 0)
+            FaceGroup* group = &m_FaceGroups[m_FaceGroupCount];
+            IFileSystem* child = nullptr;
+            DropFileSystem(&child);
+            FileSystemDesc childDesc;
+            FillFileDesc(&childDesc, findData.cFileName);
+            childDesc.m_FindHandle = (unsigned long)finder;
+            if (fs->CreateInstance(reinterpret_cast<Aggdesc*>(&childDesc),
+                                   (void**)(&child)) < 0)
             {
-                char Message[0x2000];
-                FDUMP(kFdumpWarning, "%s(%d) : WARNING:General:%s", G_FdumpFileDeformablePartArchetype,
-                      0x37, FormatDeformMessage(Message, "couldnt open dfm face group"));
-                DropFileSystem(&Child);
+                char message[0x2000];
+                g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", g_FdumpFileDeformablePartArchetype,
+                      0x37, FormatDeformMessage(message, "couldnt open dfm face group"));
+                DropFileSystem(&child);
             }
             else
             {
-                FMappedFileNode MaterialNode;
-                HoldFileSystem(&MaterialNode.Fs, Child);
-                MaterialNode.Handle = -1;
-                MaterialNode.Size = 0;
-                MaterialNode.View = nullptr;
-                OpenMappedFileNode(&MaterialNode, "Material_name");
-                const char* MaterialName = (const char*)MaterialNode.View;
-                if (MaterialName == nullptr)
+                MappedFileNode materialNode;
+                HoldFileSystem(&materialNode.m_Fs, child);
+                materialNode.m_Handle = -1;
+                materialNode.m_Size = 0;
+                materialNode.m_View = nullptr;
+                OpenMappedFileNode(&materialNode, "Material_name");
+                const char* materialName = (const char*)materialNode.m_View;
+                if (materialName == nullptr)
                 {
-                    MaterialNode.Close();
-                    DropFileSystem(&MaterialNode.Fs);
-                    DropFileSystem(&Child);
+                    materialNode.Close();
+                    DropFileSystem(&materialNode.m_Fs);
+                    DropFileSystem(&child);
                 }
                 else
                 {
-                    Group->MaterialCrc = DACOM_CRC::GetCRC32(MaterialName);
-                    FEngineName Query;
-                    Query.Text = MaterialName;
-                    Query.Crc = DACOM_CRC::GetCRC32(MaterialName);
-                    if (G_MaterialLibrary
-                            ->FindMaterialByCrc(&Query, &Group->Material) < 0)
+                    group->m_MaterialCRC = DACOM_CRC::GetCRC32(materialName);
+                    EngineName query;
+                    query.text = materialName;
+                    query.crc = DACOM_CRC::GetCRC32(materialName);
+                    if (g_MaterialLibrary
+                            ->FindMaterialByCRC(&query, &group->m_Material) < 0)
                     {
-                        char Message[0x2000];
+                        char message[0x2000];
                         // Retail passes the literal "???" (066027E0) and an empty string
                         // (066031AC); the port logs the material name and the face group's node
                         // name (the mesh keeps only the CRC of its own name).
-                        FDUMP(kFdumpWarning, "%s(%d) : WARNING:General:%s",
-                              G_FdumpFileDeformablePartArchetype, 0x45,
-                              FormatDeformMessage(Message, "couldnt find material %s for %s",
-                                                  MaterialName, FindData.cFileName));
-                        MaterialNode.Close();
-                        DropFileSystem(&MaterialNode.Fs);
-                        DropFileSystem(&Child);
+                        g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
+                              g_FdumpFileDeformablePartArchetype, 0x45,
+                              FormatDeformMessage(message, "couldnt find material %s for %s",
+                                                  materialName, findData.cFileName));
+                        materialNode.Close();
+                        DropFileSystem(&materialNode.m_Fs);
+                        DropFileSystem(&child);
                     }
                     else
                     {
-                        FMappedFileNode IndexNode;
-                        HoldFileSystem(&IndexNode.Fs, Child);
-                        IndexNode.Handle = -1;
-                        IndexNode.Size = 0;
-                        IndexNode.View = nullptr;
-                        OpenMappedFileNode(&IndexNode, "Tristrip_indices");
-                        if (IndexNode.Size != 0)
+                        MappedFileNode indexNode;
+                        HoldFileSystem(&indexNode.m_Fs, child);
+                        indexNode.m_Handle = -1;
+                        indexNode.m_Size = 0;
+                        indexNode.m_View = nullptr;
+                        OpenMappedFileNode(&indexNode, "Tristrip_indices");
+                        if (indexNode.m_Size != 0)
                         {
-                            const int StripCount = (int)(IndexNode.Size >> 1);
-                            Group->Indices = (unsigned short*)new unsigned char[(size_t)(StripCount * 6 - 12)];
-                            ExpandTristrip((const unsigned short*)IndexNode.View,
-                                           StripCount, Group->Indices,
-                                           (int*)(&Group->IndexCount));
+                            const int stripCount = (int)(indexNode.m_Size >> 1);
+                            group->m_Indices = (unsigned short*)new unsigned char[(size_t)(stripCount * 6 - 12)];
+                            ExpandTristrip((const unsigned short*)indexNode.m_View,
+                                           stripCount, group->m_Indices,
+                                           (int*)(&group->m_IndexCount));
                         }
                         else
                         {
-                            FFileSystemDesc FaceDesc;
-                            FillFileDesc(&FaceDesc, "Face_indices");
-                            const int FaceHandle = Child->OpenByDesc(&FaceDesc);
-                            if (FaceHandle != -1)
+                            FileSystemDesc faceDesc;
+                            FillFileDesc(&faceDesc, "Face_indices");
+                            const int faceHandle = child->OpenByDesc(&faceDesc);
+                            if (faceHandle != -1)
                             {
-                                const unsigned long FaceBytes =
-                                    Child->GetSize((unsigned long)FaceHandle, 0);
-                                const unsigned long FaceCount = FaceBytes >> 1;
-                                unsigned short* Buffer = (unsigned short*)new unsigned char[(size_t)FaceCount * 2];
-                                unsigned long Got = 0;
-                                if (Child->Read((unsigned long)FaceHandle, Buffer,
-                                                FaceBytes, &Got, 0) != 0)
+                                const unsigned long faceBytes =
+                                    child->GetSize((unsigned long)faceHandle, 0);
+                                const unsigned long faceCount = faceBytes >> 1;
+                                unsigned short* buffer = (unsigned short*)new unsigned char[(size_t)faceCount * 2];
+                                unsigned long got = 0;
+                                if (child->Read((unsigned long)faceHandle, buffer,
+                                                faceBytes, &got, 0) != 0)
                                 {
-                                    Group->IndexCount = FaceCount;
-                                    Group->Indices = Buffer;
+                                    group->m_IndexCount = faceCount;
+                                    group->m_Indices = buffer;
                                 }
                                 else
                                 {
-                                    delete[] (unsigned char*)Buffer;
+                                    delete[] (unsigned char*)buffer;
                                 }
-                                Child->CloseFile((unsigned long)FaceHandle);
+                                child->CloseFile((unsigned long)faceHandle);
                             }
                         }
-                        Group->Kind = D3DPT_TRIANGLELIST;
-                        RebaseFaceIndices(Group);
-                        IndexNode.Close();
-                        MaterialNode.Close();
-                        DropFileSystem(&Child);
+                        group->m_Kind = D3DPT_TRIANGLELIST;
+                        RebaseFaceIndices(group);
+                        indexNode.Close();
+                        materialNode.Close();
+                        DropFileSystem(&child);
                     }
                 }
             }
 
-            FaceGroupCount += 1;
-            if (FaceGroupCount >= Count)
+            m_FaceGroupCount += 1;
+            if (m_FaceGroupCount >= count)
                 break;
-            if (FsFindNext(Fs, Finder, &FindData) == 0)
+            if (FsFindNext(fs, finder, &findData) == 0)
                 break;
         }
-        FsFindClose(Fs, Finder);
+        FsFindClose(fs, finder);
     }
-    Fs->OpenNode(G_ParentNode);
+    fs->OpenNode(g_ParentNode);
     return true;
 }
 
 // FUN_065f7c70. No tests.
-void FFaceGroup::Construct()
+void FaceGroup::Construct()
 {
-    Kind = D3DPT_TRIANGLELIST;
-    MaterialCrc = 0;
-    Material = nullptr;
-    UvBinding = nullptr;
-    IndexMin = 0;
-    IndexMax = 0;
-    Indices = nullptr;
-    IndexCount = 0;
-    UvBoneIndex = 0xFFFFFFFF;
+    m_Kind = D3DPT_TRIANGLELIST;
+    m_MaterialCRC = 0;
+    m_Material = nullptr;
+    m_UVBinding = nullptr;
+    m_IndexMin = 0;
+    m_IndexMax = 0;
+    m_Indices = nullptr;
+    m_IndexCount = 0;
+    m_UVBoneIndex = 0xFFFFFFFF;
 }
 
 // FUN_065f7d10 / FUN_065f7ca0, the node's dtor (7ca0 repeats the final release, a no-op after
 // the first).
-void FMappedFileNode::Close()
+void MappedFileNode::Close()
 {
-    if (Handle != -1)
+    if (m_Handle != -1)
     {
-        if (Mapping != -1)
+        if (m_Mapping != -1)
         {
-            if (View != nullptr)
+            if (m_View != nullptr)
             {
-                Fs->UnmapFileView((unsigned long)((uintptr_t)View));
-                View = nullptr;
+                m_Fs->UnmapFileView((unsigned long)((uintptr_t)m_View));
+                m_View = nullptr;
             }
-            Fs->CloseFile((unsigned long)Mapping);
+            m_Fs->CloseFile((unsigned long)m_Mapping);
         }
-        Fs->CloseFile((unsigned long)Handle);
-        Handle = -1;
+        m_Fs->CloseFile((unsigned long)m_Handle);
+        m_Handle = -1;
     }
-    DropFileSystem(&Fs);
+    DropFileSystem(&m_Fs);
 }
 
 // FUN_065f7d70: tristrip -> triangle list. Count - 2 is tested unsigned, so only 0 skips and a
 // Count below 2 wraps, as in retail; no pointer tests.
-static void ExpandTristrip(const unsigned short* Strip, int StripCount, unsigned short* Out,
-                           int* OutCount)
+static void ExpandTristrip(const unsigned short* strip, int stripCount, unsigned short* out,
+                           int* outCount)
 {
-    *OutCount = 0;
-    const unsigned int Limit = (unsigned int)(StripCount - 2);
-    if (Limit == 0)
+    *outCount = 0;
+    const unsigned int limit = (unsigned int)(stripCount - 2);
+    if (limit == 0)
         return;
-    unsigned int Walk = 0;
-    const unsigned short* Cursor = Strip + 2;
+    unsigned int walk = 0;
+    const unsigned short* cursor = strip + 2;
     do
     {
-        const unsigned short A = Cursor[-2];
-        const unsigned short B = Cursor[-1];
-        const unsigned short C = Cursor[0];
-        if (A != B && B != C && C != A)
+        const unsigned short a = cursor[-2];
+        const unsigned short b = cursor[-1];
+        const unsigned short c = cursor[0];
+        if (a != b && b != c && c != a)
         {
-            Out[*OutCount] = A;
-            if ((Walk & 1) == 0)
+            out[*outCount] = a;
+            if ((walk & 1) == 0)
             {
-                Out[*OutCount + 1] = B;
-                Out[*OutCount + 2] = C;
+                out[*outCount + 1] = b;
+                out[*outCount + 2] = c;
             }
             else
             {
-                Out[*OutCount + 1] = C;
-                Out[*OutCount + 2] = B;
+                out[*outCount + 1] = c;
+                out[*outCount + 2] = b;
             }
-            *OutCount += 3;
+            *outCount += 3;
         }
-        Walk += 1;
-        Cursor += 1;
-    } while (Walk < (unsigned int)(StripCount - 2));
+        walk += 1;
+        cursor += 1;
+    } while (walk < (unsigned int)(stripCount - 2));
 }
 
 // FUN_065f7e00: index min/max, then rebase to the min.
-static void RebaseFaceIndices(FFaceGroup* Group)
+static void RebaseFaceIndices(FaceGroup* group)
 {
-    unsigned short* Indices = Group->Indices;
-    const unsigned long Count = Group->IndexCount;
-    const unsigned short Last = Indices[Count - 1];
-    const unsigned short First = Indices[0];
-    Group->IndexMin = (First < Last) ? First : Last;
-    Group->IndexMax = (First >= Last) ? First : Last;
-    for (unsigned long Index = 0; Index < Count; ++Index)
+    unsigned short* indices = group->m_Indices;
+    const unsigned long count = group->m_IndexCount;
+    const unsigned short last = indices[count - 1];
+    const unsigned short first = indices[0];
+    group->m_IndexMin = (first < last) ? first : last;
+    group->m_IndexMax = (first >= last) ? first : last;
+    for (unsigned long index = 0; index < count; ++index)
     {
-        const unsigned long Value = Indices[Index];
-        if (Value < Group->IndexMin)
-            Group->IndexMin = Value;
-        else if (Value > Group->IndexMax)
-            Group->IndexMax = Value;
+        const unsigned long value = indices[index];
+        if (value < group->m_IndexMin)
+            group->m_IndexMin = value;
+        else if (value > group->m_IndexMax)
+            group->m_IndexMax = value;
     }
-    const unsigned short Base = (unsigned short)Group->IndexMin;
-    for (unsigned long Index = 0; Index < Count; ++Index)
-        Indices[Index] = (unsigned short)(Indices[Index] - Base);
+    const unsigned short base = (unsigned short)group->m_IndexMin;
+    for (unsigned long index = 0; index < count; ++index)
+        indices[index] = (unsigned short)(indices[index] - base);
 }
 
 // FUN_065f7e80 (thiscall on the mesh: Fs).
-bool FMeshArchetype::LoadGeometry(IFileSystem* Fs)
+bool CMeshArchetype::LoadGeometry(IFileSystem* fs)
 {
-    if (Fs->OpenNode("Geometry") == 0)
+    if (fs->OpenNode("Geometry") == 0)
         return false;
 
-    FFileSystemDesc Desc;
-    FillFileDesc(&Desc, "Point_indices");
-    const int IndexHandle = Fs->OpenByDesc(&Desc);
-    if (IndexHandle != -1)
+    FileSystemDesc desc;
+    FillFileDesc(&desc, "Point_indices");
+    const int indexHandle = fs->OpenByDesc(&desc);
+    if (indexHandle != -1)
     {
-        const unsigned long IndexBytes = Fs->GetSize((unsigned long)IndexHandle, 0);
-        const unsigned long IndexCount = IndexBytes >> 2;
-        unsigned char* Indices = new unsigned char[(size_t)IndexCount * 4];
-        unsigned long Got = 0;
-        if (Fs->Read((unsigned long)IndexHandle, Indices, IndexBytes, &Got, 0) != 0)
+        const unsigned long indexBytes = fs->GetSize((unsigned long)indexHandle, 0);
+        const unsigned long indexCount = indexBytes >> 2;
+        unsigned char* indices = new unsigned char[(size_t)indexCount * 4];
+        unsigned long got = 0;
+        if (fs->Read((unsigned long)indexHandle, indices, indexBytes, &got, 0) != 0)
         {
-            PointIndexCount = (int)IndexCount;
-            PointIndices = (unsigned long*)Indices;
+            m_PointIndexCount = (int)indexCount;
+            m_PointIndices = (unsigned long*)indices;
         }
         else
         {
-            delete[] Indices;
+            delete[] indices;
         }
-        Fs->CloseFile((unsigned long)IndexHandle);
+        fs->CloseFile((unsigned long)indexHandle);
     }
 
-    FMappedFileNode PointNode;
-    HoldFileSystem(&PointNode.Fs, Fs);
-    PointNode.Handle = -1;
-    PointNode.Size = 0;
-    PointNode.View = nullptr;
-    OpenMappedFileNode(&PointNode, "Points");
-    const unsigned long* PointView = (const unsigned long*)PointNode.View;
+    MappedFileNode pointNode;
+    HoldFileSystem(&pointNode.m_Fs, fs);
+    pointNode.m_Handle = -1;
+    pointNode.m_Size = 0;
+    pointNode.m_View = nullptr;
+    OpenMappedFileNode(&pointNode, "Points");
+    const unsigned long* pointView = (const unsigned long*)pointNode.m_View;
 
-    FMappedFileNode NormalNode;
-    HoldFileSystem(&NormalNode.Fs, Fs);
-    NormalNode.Handle = -1;
-    NormalNode.Size = 0;
-    NormalNode.View = nullptr;
-    OpenMappedFileNode(&NormalNode, "Vertex_normals");
-    const unsigned long* NormalView = (const unsigned long*)NormalNode.View;
+    MappedFileNode normalNode;
+    HoldFileSystem(&normalNode.m_Fs, fs);
+    normalNode.m_Handle = -1;
+    normalNode.m_Size = 0;
+    normalNode.m_View = nullptr;
+    OpenMappedFileNode(&normalNode, "Vertex_normals");
+    const unsigned long* normalView = (const unsigned long*)normalNode.m_View;
 
-    const unsigned int VertexCount = (unsigned int)(PointNode.Size / 12);
-    this->VertexCount = (int)VertexCount;
-    unsigned long* Vertices =
-        (unsigned long*)new unsigned char[(size_t)VertexCount * 0x18];
-    this->Vertices = Vertices;
-    for (unsigned int Index = 0; Index < (unsigned int)this->VertexCount; ++Index)
+    const unsigned int vertexCount = (unsigned int)(pointNode.m_Size / 12);
+    this->m_VertexCount = (int)vertexCount;
+    unsigned long* vertices =
+        (unsigned long*)new unsigned char[(size_t)vertexCount * 0x18];
+    this->m_Vertices = vertices;
+    for (unsigned int index = 0; index < (unsigned int)this->m_VertexCount; ++index)
     {
-        unsigned long* Out = Vertices + Index * 6;
-        Out[0] = PointView[Index * 3 + 0];
-        Out[1] = PointView[Index * 3 + 1];
-        Out[2] = PointView[Index * 3 + 2];
-        Out[3] = NormalView[Index * 3 + 0];
-        Out[4] = NormalView[Index * 3 + 1];
-        Out[5] = NormalView[Index * 3 + 2];
+        unsigned long* out = vertices + index * 6;
+        out[0] = pointView[index * 3 + 0];
+        out[1] = pointView[index * 3 + 1];
+        out[2] = pointView[index * 3 + 2];
+        out[3] = normalView[index * 3 + 0];
+        out[4] = normalView[index * 3 + 1];
+        out[5] = normalView[index * 3 + 2];
     }
-    NormalNode.Close();
-    DropFileSystem(&NormalNode.Fs);
-    PointNode.Close();
-    DropFileSystem(&PointNode.Fs);
+    normalNode.Close();
+    DropFileSystem(&normalNode.m_Fs);
+    pointNode.Close();
+    DropFileSystem(&pointNode.m_Fs);
 
-    FillFileDesc(&Desc, "UV0_indices");
-    const int UvIndexHandle = Fs->OpenByDesc(&Desc);
-    if (UvIndexHandle != -1)
+    FillFileDesc(&desc, "UV0_indices");
+    const int uvIndexHandle = fs->OpenByDesc(&desc);
+    if (uvIndexHandle != -1)
     {
-        const unsigned long UvIndexBytes =
-            Fs->GetSize((unsigned long)UvIndexHandle, 0);
-        unsigned char* UvIndices = new unsigned char[(size_t)((UvIndexBytes >> 2) << 2)];
-        unsigned long Got = 0;
-        if (Fs->Read((unsigned long)UvIndexHandle, UvIndices, UvIndexBytes, &Got,
+        const unsigned long uvIndexBytes =
+            fs->GetSize((unsigned long)uvIndexHandle, 0);
+        unsigned char* uvIndices = new unsigned char[(size_t)((uvIndexBytes >> 2) << 2)];
+        unsigned long got = 0;
+        if (fs->Read((unsigned long)uvIndexHandle, uvIndices, uvIndexBytes, &got,
                      0) != 0)
-            this->UvIndices = (unsigned long*)UvIndices;
+            this->m_UVIndices = (unsigned long*)uvIndices;
         else
-            delete[] UvIndices;
-        Fs->CloseFile((unsigned long)UvIndexHandle);
+            delete[] uvIndices;
+        fs->CloseFile((unsigned long)uvIndexHandle);
     }
 
-    FillFileDesc(&Desc, "UV0");
-    const int UvHandle = Fs->OpenByDesc(&Desc);
-    if (UvHandle != -1)
+    FillFileDesc(&desc, "UV0");
+    const int uvHandle = fs->OpenByDesc(&desc);
+    if (uvHandle != -1)
     {
-        const unsigned long UvBytes = Fs->GetSize((unsigned long)UvHandle, 0);
-        const unsigned long UvCount = UvBytes >> 3;
-        unsigned char* UvData = new unsigned char[(size_t)UvCount * 8];
-        unsigned long Got = 0;
-        if (Fs->Read((unsigned long)UvHandle, UvData, UvBytes, &Got, 0) != 0)
+        const unsigned long uvBytes = fs->GetSize((unsigned long)uvHandle, 0);
+        const unsigned long uvCount = uvBytes >> 3;
+        unsigned char* uvData = new unsigned char[(size_t)uvCount * 8];
+        unsigned long got = 0;
+        if (fs->Read((unsigned long)uvHandle, uvData, uvBytes, &got, 0) != 0)
         {
-            this->UvCount = (int)UvCount;
-            this->UvData = UvData;
+            this->m_UVCount = (int)uvCount;
+            this->m_UVData = uvData;
         }
         else
         {
-            delete[] UvData;
+            delete[] uvData;
         }
-        Fs->CloseFile((unsigned long)UvHandle);
+        fs->CloseFile((unsigned long)uvHandle);
     }
 
-    FMappedFileNode CountNode;
-    CountNode.Init(Fs);
-    CountNode.Map("Point_bone_count", 0xFFFFFFFF);
-    const unsigned long* BoneCounts = (const unsigned long*)CountNode.View;
+    MappedFileNode countNode;
+    countNode.Init(fs);
+    countNode.Map("Point_bone_count", 0xFFFFFFFF);
+    const unsigned long* boneCounts = (const unsigned long*)countNode.m_View;
 
-    FMappedFileNode IdNode;
-    IdNode.Init(Fs);
-    IdNode.Map("Bone_id_chain", 0xFFFFFFFF);
-    const unsigned long* BoneIds = (const unsigned long*)IdNode.View;
+    MappedFileNode idNode;
+    idNode.Init(fs);
+    idNode.Map("Bone_id_chain", 0xFFFFFFFF);
+    const unsigned long* boneIDs = (const unsigned long*)idNode.m_View;
 
-    FMappedFileNode WeightNode;
-    WeightNode.Init(Fs);
-    WeightNode.Map("Bone_weight_chain", 0xFFFFFFFF);
-    const unsigned long* Weights = (const unsigned long*)WeightNode.View;
+    MappedFileNode weightNode;
+    weightNode.Init(fs);
+    weightNode.Map("Bone_weight_chain", 0xFFFFFFFF);
+    const unsigned long* weights = (const unsigned long*)weightNode.m_View;
 
-    const unsigned int PairCount = (unsigned int)(IdNode.Size >> 2);
-    SkinPairs = reinterpret_cast<FSkinPair*>(new unsigned char[(size_t)PairCount * 8]);
-    for (unsigned int Index = 0; Index < PairCount; ++Index)
+    const unsigned int pairCount = (unsigned int)(idNode.m_Size >> 2);
+    m_SkinPairs = reinterpret_cast<SkinPair*>(new unsigned char[(size_t)pairCount * 8]);
+    for (unsigned int index = 0; index < pairCount; ++index)
     {
-        unsigned long* Pair = (unsigned long*)(&SkinPairs[Index]);
-        Pair[0] = BoneIds[Index];
-        Pair[1] = Weights[Index];
+        unsigned long* pair = (unsigned long*)(&m_SkinPairs[index]);
+        pair[0] = boneIDs[index];
+        pair[1] = weights[index];
     }
 
-    FSkinPair* Cursor = SkinPairs;
-    SkinTable = reinterpret_cast<FSkinVertex*>(new unsigned char[(size_t)(unsigned int)this->VertexCount * 8]);
-    for (unsigned int Index = 0; Index < (unsigned int)this->VertexCount; ++Index)
+    SkinPair* cursor = m_SkinPairs;
+    m_SkinTable = reinterpret_cast<SkinVertex*>(new unsigned char[(size_t)(unsigned int)this->m_VertexCount * 8]);
+    for (unsigned int index = 0; index < (unsigned int)this->m_VertexCount; ++index)
     {
-        const unsigned long Influence = BoneCounts[Index];
-        SkinTable[Index].BoneCount = (int)Influence;
-        SkinTable[Index].Pairs = Cursor;
-        Cursor += Influence;
+        const unsigned long influence = boneCounts[index];
+        m_SkinTable[index].boneCount = (int)influence;
+        m_SkinTable[index].pairs = cursor;
+        cursor += influence;
     }
 
-    WeightNode.Close();
-    IdNode.Close();
-    CountNode.Close();
-    Fs->OpenNode(G_ParentNode);
+    weightNode.Close();
+    idNode.Close();
+    countNode.Close();
+    fs->OpenNode(g_ParentNode);
     return true;
 }
 
 // FUN_065f8360. Mapping is not touched (every reader tests Handle first).
-void FMappedFileNode::Init(IFileSystem* Fs)
+void MappedFileNode::Init(IFileSystem* fs)
 {
-    HoldFileSystem(&this->Fs, Fs);
-    Handle = -1;
-    Size = 0;
-    View = nullptr;
+    HoldFileSystem(&this->m_Fs, fs);
+    m_Handle = -1;
+    m_Size = 0;
+    m_View = nullptr;
 }
 
 // FUN_065f8390 (name, find handle).
-int FMappedFileNode::Map(const char* NodeName, unsigned long FindHandle)
+int MappedFileNode::Map(const char* nodeName, unsigned long findHandle)
 {
-    FFileSystemDesc Desc;
-    FillFileDesc(&Desc, NodeName);
-    Desc.FindHandle = FindHandle;
-    Handle = Fs->OpenByDesc(&Desc);
-    if (Handle == -1)
+    FileSystemDesc desc;
+    FillFileDesc(&desc, nodeName);
+    desc.m_FindHandle = findHandle;
+    m_Handle = m_Fs->OpenByDesc(&desc);
+    if (m_Handle == -1)
         return -8;
-    Size = Fs->GetSize((unsigned long)Handle, 0);
-    Mapping = Fs->CreateMapping((unsigned long)Handle, 0, 2, 0, 0, 0);
-    if (Mapping == -1)
+    m_Size = m_Fs->GetSize((unsigned long)m_Handle, 0);
+    m_Mapping = m_Fs->CreateMapping((unsigned long)m_Handle, 0, 2, 0, 0, 0);
+    if (m_Mapping == -1)
         return -6;
-    View = (void*)((uintptr_t)((unsigned int)(
-        Fs->MapFileView((unsigned long)Mapping, 4, 0, 0, 0))));
-    if (View != nullptr)
+    m_View = (void*)((uintptr_t)((unsigned int)(
+        m_Fs->MapFileView((unsigned long)m_Mapping, 4, 0, 0, 0))));
+    if (m_View != nullptr)
         return 0;
     return -1;
 }
 
 // FUN_065f8480 (thiscall on the mesh: Fs).
-bool FMeshArchetype::LoadUvDeformTables(IFileSystem* Fs)
+bool CMeshArchetype::LoadUVDeformTables(IFileSystem* fs)
 {
-    if (Fs->OpenNode("Geometry") == 0)
+    if (fs->OpenNode("Geometry") == 0)
         return false;
 
-    FMappedFileNode BoneIdNode;
-    HoldFileSystem(&BoneIdNode.Fs, Fs);
-    BoneIdNode.Size = 0;
-    BoneIdNode.View = nullptr;
-    OpenMappedFileNode(&BoneIdNode, "UV_bone_id");
+    MappedFileNode boneIDNode;
+    HoldFileSystem(&boneIDNode.m_Fs, fs);
+    boneIDNode.m_Size = 0;
+    boneIDNode.m_View = nullptr;
+    OpenMappedFileNode(&boneIDNode, "UV_bone_id");
 
-    FMappedFileNode VertexCountNode;
-    HoldFileSystem(&VertexCountNode.Fs, Fs);
-    VertexCountNode.Handle = -1;
-    VertexCountNode.Size = 0;
-    VertexCountNode.View = nullptr;
-    OpenMappedFileNode(&VertexCountNode, "UV_vertex_count");
+    MappedFileNode vertexCountNode;
+    HoldFileSystem(&vertexCountNode.m_Fs, fs);
+    vertexCountNode.m_Handle = -1;
+    vertexCountNode.m_Size = 0;
+    vertexCountNode.m_View = nullptr;
+    OpenMappedFileNode(&vertexCountNode, "UV_vertex_count");
 
-    FMappedFileNode PlaneNode;
-    HoldFileSystem(&PlaneNode.Fs, Fs);
-    PlaneNode.Handle = -1;
-    PlaneNode.Size = 0;
-    PlaneNode.View = nullptr;
-    OpenMappedFileNode(&PlaneNode, "UV_plane_distance");
+    MappedFileNode planeNode;
+    HoldFileSystem(&planeNode.m_Fs, fs);
+    planeNode.m_Handle = -1;
+    planeNode.m_Size = 0;
+    planeNode.m_View = nullptr;
+    OpenMappedFileNode(&planeNode, "UV_plane_distance");
 
-    FMappedFileNode XToUNode;
-    HoldFileSystem(&XToUNode.Fs, Fs);
-    XToUNode.Handle = -1;
-    XToUNode.Size = 0;
-    XToUNode.View = nullptr;
-    OpenMappedFileNode(&XToUNode, "Bone_X_to_U_scale");
+    MappedFileNode xToUNode;
+    HoldFileSystem(&xToUNode.m_Fs, fs);
+    xToUNode.m_Handle = -1;
+    xToUNode.m_Size = 0;
+    xToUNode.m_View = nullptr;
+    OpenMappedFileNode(&xToUNode, "Bone_X_to_U_scale");
 
-    FMappedFileNode YToVNode;
-    HoldFileSystem(&YToVNode.Fs, Fs);
-    YToVNode.Handle = -1;
-    YToVNode.Size = 0;
-    YToVNode.View = nullptr;
-    YToVNode.Map("Bone_Y_to_V_scale", 0xFFFFFFFF);
+    MappedFileNode yToVNode;
+    HoldFileSystem(&yToVNode.m_Fs, fs);
+    yToVNode.m_Handle = -1;
+    yToVNode.m_Size = 0;
+    yToVNode.m_View = nullptr;
+    yToVNode.Map("Bone_Y_to_V_scale", 0xFFFFFFFF);
 
-    FMappedFileNode MinDuNode;
-    HoldFileSystem(&MinDuNode.Fs, Fs);
-    MinDuNode.Handle = -1;
-    MinDuNode.Size = 0;
-    MinDuNode.View = nullptr;
-    MinDuNode.Map("Min_du", 0xFFFFFFFF);
+    MappedFileNode minDuNode;
+    HoldFileSystem(&minDuNode.m_Fs, fs);
+    minDuNode.m_Handle = -1;
+    minDuNode.m_Size = 0;
+    minDuNode.m_View = nullptr;
+    minDuNode.Map("Min_du", 0xFFFFFFFF);
 
-    FMappedFileNode MaxDuNode;
-    HoldFileSystem(&MaxDuNode.Fs, Fs);
-    MaxDuNode.Handle = -1;
-    MaxDuNode.Size = 0;
-    MaxDuNode.View = nullptr;
-    MaxDuNode.Map("Max_du", 0xFFFFFFFF);
+    MappedFileNode maxDuNode;
+    HoldFileSystem(&maxDuNode.m_Fs, fs);
+    maxDuNode.m_Handle = -1;
+    maxDuNode.m_Size = 0;
+    maxDuNode.m_View = nullptr;
+    maxDuNode.Map("Max_du", 0xFFFFFFFF);
 
-    FMappedFileNode MinDvNode;
-    HoldFileSystem(&MinDvNode.Fs, Fs);
-    MinDvNode.Handle = -1;
-    MinDvNode.Size = 0;
-    MinDvNode.View = nullptr;
-    MinDvNode.Map("Min_dv", 0xFFFFFFFF);
+    MappedFileNode minDvNode;
+    HoldFileSystem(&minDvNode.m_Fs, fs);
+    minDvNode.m_Handle = -1;
+    minDvNode.m_Size = 0;
+    minDvNode.m_View = nullptr;
+    minDvNode.Map("Min_dv", 0xFFFFFFFF);
 
-    FMappedFileNode MaxDvNode;
-    MaxDvNode.Init(Fs);
-    MaxDvNode.Map("Max_dv", 0xFFFFFFFF);
+    MappedFileNode maxDvNode;
+    maxDvNode.Init(fs);
+    maxDvNode.Map("Max_dv", 0xFFFFFFFF);
 
-    const unsigned long* const Columns[9] = {
-        (const unsigned long*)BoneIdNode.View,
-        (const unsigned long*)VertexCountNode.View,
-        (const unsigned long*)PlaneNode.View,
-        (const unsigned long*)XToUNode.View,
-        (const unsigned long*)YToVNode.View,
-        (const unsigned long*)MinDuNode.View,
-        (const unsigned long*)MaxDuNode.View,
-        (const unsigned long*)MinDvNode.View,
-        (const unsigned long*)MaxDvNode.View,
+    const unsigned long* const columns[9] = {
+        (const unsigned long*)boneIDNode.m_View,
+        (const unsigned long*)vertexCountNode.m_View,
+        (const unsigned long*)planeNode.m_View,
+        (const unsigned long*)xToUNode.m_View,
+        (const unsigned long*)yToVNode.m_View,
+        (const unsigned long*)minDuNode.m_View,
+        (const unsigned long*)maxDuNode.m_View,
+        (const unsigned long*)minDvNode.m_View,
+        (const unsigned long*)maxDvNode.m_View,
     };
-    UvDeformCount = (int)(BoneIdNode.Size >> 2);
-    if (UvDeformCount != 0)
+    m_UVDeformCount = (int)(boneIDNode.m_Size >> 2);
+    if (m_UVDeformCount != 0)
     {
-        UvDeform = reinterpret_cast<FUvDeformRecord*>(new unsigned char[(size_t)(unsigned int)UvDeformCount * 0x24]);
-        for (unsigned int Index = 0; Index < (unsigned int)UvDeformCount; ++Index)
+        m_UVDeform = reinterpret_cast<UVDeformRecord*>(new unsigned char[(size_t)(unsigned int)m_UVDeformCount * 0x24]);
+        for (unsigned int index = 0; index < (unsigned int)m_UVDeformCount; ++index)
         {
-            unsigned long* Row = (unsigned long*)(&UvDeform[Index]);
-            for (int Column = 0; Column < 9; ++Column)
-                Row[Column] = Columns[Column][Index];
+            unsigned long* row = (unsigned long*)(&m_UVDeform[index]);
+            for (int column = 0; column < 9; ++column)
+                row[column] = columns[column][index];
         }
     }
 
-    MaxDvNode.Close();
-    MinDvNode.Close();
-    MaxDuNode.Close();
-    MinDuNode.Close();
-    YToVNode.Close();
-    XToUNode.Close();
-    PlaneNode.Close();
-    VertexCountNode.Close();
-    BoneIdNode.Close();
-    Fs->OpenNode(G_ParentNode);
+    maxDvNode.Close();
+    minDvNode.Close();
+    maxDuNode.Close();
+    minDuNode.Close();
+    yToVNode.Close();
+    xToUNode.Close();
+    planeNode.Close();
+    vertexCountNode.Close();
+    boneIDNode.Close();
+    fs->OpenNode(g_ParentNode);
     return true;
 }
 
 // FUN_065f89e0 tail: a counted array of Holder+8 (the bound bone count) vertex lists.
-static void BuildBoneVertexLists(FMeshArchetype* Arch, FLodHolder* Holder, IFileSystem* Fs)
+static void BuildBoneVertexLists(CMeshArchetype* arch, FLODHolder* holder, IFileSystem* fs)
 {
-    const int BoneCount = Holder->BindCursor;
-    const unsigned char AllocatorByte = (unsigned char)((uintptr_t)Fs);
-    unsigned char* Block = new unsigned char[(size_t)BoneCount * sizeof(FBoneVertexList) + sizeof(int)];
-    *(int*)Block = BoneCount;
-    FBoneVertexList* Lists = reinterpret_cast<FBoneVertexList*>((Block + sizeof(int)));
-    int ListIndex = 0;
-    while (ListIndex < BoneCount)
+    const int boneCount = holder->m_BindCursor;
+    const unsigned char allocatorByte = (unsigned char)((uintptr_t)fs);
+    unsigned char* block = new unsigned char[(size_t)boneCount * sizeof(BoneVertexList) + sizeof(int)];
+    *(int*)block = boneCount;
+    BoneVertexList* lists = reinterpret_cast<BoneVertexList*>((block + sizeof(int)));
+    int listIndex = 0;
+    while (listIndex < boneCount)
     {
-        Lists[ListIndex].Allocator = AllocatorByte;
-        Lists[ListIndex].Start = nullptr;
-        Lists[ListIndex].Finish = nullptr;
-        Lists[ListIndex].CapacityEnd = nullptr;
-        ListIndex += 1;
+        lists[listIndex].m_Allocator = allocatorByte;
+        lists[listIndex].m_Start = nullptr;
+        lists[listIndex].m_Finish = nullptr;
+        lists[listIndex].m_CapacityEnd = nullptr;
+        listIndex += 1;
     }
-    Arch->BoneVerts = Lists;
+    arch->m_BoneVerts = lists;
 
-    unsigned int Vertex = 0;
-    while (Vertex < (unsigned int)Arch->VertexCount)
+    unsigned int vertex = 0;
+    while (vertex < (unsigned int)arch->m_VertexCount)
     {
-        const FSkinVertex* Skin = &Arch->SkinTable[Vertex];
-        int Index = 0;
-        while (Index < Skin->BoneCount)
+        const SkinVertex* skin = &arch->m_SkinTable[vertex];
+        int index = 0;
+        while (index < skin->boneCount)
         {
-            BoneListPush(&Lists[Skin->Pairs[Index].BoneId], (unsigned short)Vertex);
-            Index += 1;
+            BoneListPush(&lists[skin->pairs[index].boneID], (unsigned short)vertex);
+            index += 1;
         }
-        Vertex += 1;
+        vertex += 1;
     }
 }
 
-static const unsigned long G_ParseTagUtf = D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_TEX1;
+static const unsigned long PARSE_TAG_UTF = D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_TEX1;
 
 // FUN_065f89e0 (thiscall on the mesh: Holder, Fs).
-bool FMeshArchetype::LoadTables(FLodHolder* Holder, IFileSystem* Fs)
+bool CMeshArchetype::LoadTables(FLODHolder* holder, IFileSystem* fs)
 {
-    if (!LoadFaceGroups(Fs))
+    if (!LoadFaceGroups(fs))
         return false;
-    if (!LoadGeometry(Fs))
+    if (!LoadGeometry(fs))
         return false;
-    if (!LoadUvDeformTables(Fs))
+    if (!LoadUVDeformTables(fs))
         return false;
-    BindUvBoneIdsToFaceGroups(this);
+    BindUVBoneIDsToFaceGroups(this);
     BuildVertexRemap(this);
-    BuildBoneVertexLists(this, Holder, Fs);
+    BuildBoneVertexLists(this, holder, fs);
 
-    FaceFlagCount = VertexCount;
-    FaceFlags = new unsigned char[(size_t)FaceFlagCount];
-    std::memset(FaceFlags, 0, (size_t)FaceFlagCount);
-    ParseTag = G_ParseTagUtf;
+    m_FaceFlagCount = m_VertexCount;
+    m_FaceFlags = new unsigned char[(size_t)m_FaceFlagCount];
+    std::memset(m_FaceFlags, 0, (size_t)m_FaceFlagCount);
+    m_ParseTag = PARSE_TAG_UTF;
     return true;
 }
 
 // FUN_065f8b00, on the calloc(1, 0x84) block of FUN_065f26f0.
-FMeshArchetype::FMeshArchetype(const char* Name)
-    : FDeformMesh(Name)
+CMeshArchetype::CMeshArchetype(const char* name)
+    : CDeformMesh(name)
 {
-    std::memset(&ParseTag, 0, sizeof(FMeshArchetype) - offsetof(FMeshArchetype, ParseTag));
-    RemapAllocator = (unsigned char)((uintptr_t)Name);
+    std::memset(&m_ParseTag, 0, sizeof(CMeshArchetype) - offsetof(CMeshArchetype, m_ParseTag));
+    m_RemapAllocator = (unsigned char)((uintptr_t)name);
 }
 
 // PTR_LAB_0660135c slot 0 (LAB_065f8b40) and slot 1 (LAB_065f8b60).
 // PTR_LAB_0660135c slot 0 LAB_065f8b40. Retail does not test the mesh or the group array for
 // null.
-int FMeshArchetype::GetIndexCount()
+int CMeshArchetype::GetIndexCount()
 {
-    int Total = 0;
-    for (int Index = 0; Index < FaceGroupCount; ++Index)
-        Total += (int)(FaceGroups[Index].IndexCount);
-    return Total;
+    int total = 0;
+    for (int index = 0; index < m_FaceGroupCount; ++index)
+        total += (int)(m_FaceGroups[index].m_IndexCount);
+    return total;
 }
 
 // PTR_LAB_0660135c slot 1 LAB_065f8b60: [this+0x20] + [this+0x10] (see Field_0x20). Retail
 // does not test the mesh for null.
-int FMeshArchetype::GetVertexCapacity()
+int CMeshArchetype::GetVertexCapacity()
 {
-    return (int)ExtraVertexCount + PointIndexCount;
+    return (int)m_ExtraVertexCount + m_PointIndexCount;
 }
 
 // FUN_065f8b90 (via FUN_065f8b70, vtable slot 6). The stream buffers are deleted unconditionally.
-FMeshArchetype::~FMeshArchetype()
+CMeshArchetype::~CMeshArchetype()
 {
-    if (FaceGroups != nullptr)
+    if (m_FaceGroups != nullptr)
     {
-        int* Header = (int*)FaceGroups - 1;
-        int Count = *Header;
-        int Index = Count - 1;
-        while (Index >= 0)
+        int* header = (int*)m_FaceGroups - 1;
+        int count = *header;
+        int index = count - 1;
+        while (index >= 0)
         {
-            FFaceGroup* Group = &FaceGroups[Index];
-            delete[] (unsigned char*)Group->Indices;
-            ReleaseFaceGroupMaterialSlot(&Group->Material);
-            Index -= 1;
+            FaceGroup* group = &m_FaceGroups[index];
+            delete[] (unsigned char*)group->m_Indices;
+            ReleaseFaceGroupMaterialSlot(&group->m_Material);
+            index -= 1;
         }
-        delete[] (unsigned char*)Header;
-        FaceGroups = nullptr;
-        FaceGroupCount = 0;
+        delete[] (unsigned char*)header;
+        m_FaceGroups = nullptr;
+        m_FaceGroupCount = 0;
     }
 
-    delete[] (unsigned char*)PointIndices;
-    delete[] (unsigned char*)Vertices;
-    delete[] (unsigned char*)SkinPairs;
-    delete[] (unsigned char*)SkinTable;
-    delete[] (unsigned char*)UvIndices;
-    delete[] (unsigned char*)UvData;
-    delete[] (unsigned char*)UvDeform;
+    delete[] (unsigned char*)m_PointIndices;
+    delete[] (unsigned char*)m_Vertices;
+    delete[] (unsigned char*)m_SkinPairs;
+    delete[] (unsigned char*)m_SkinTable;
+    delete[] (unsigned char*)m_UVIndices;
+    delete[] (unsigned char*)m_UVData;
+    delete[] (unsigned char*)m_UVDeform;
 
-    if (BoneVerts != nullptr)
+    if (m_BoneVerts != nullptr)
     {
-        int* Header = (int*)BoneVerts - 1;
-        int Count = *Header;
-        int Index = Count - 1;
-        while (Index >= 0)
+        int* header = (int*)m_BoneVerts - 1;
+        int count = *header;
+        int index = count - 1;
+        while (index >= 0)
         {
-            BoneVerts[Index].Destroy();
-            Index -= 1;
+            m_BoneVerts[index].Destroy();
+            index -= 1;
         }
-        delete[] (unsigned char*)Header;
-        BoneVerts = nullptr;
+        delete[] (unsigned char*)header;
+        m_BoneVerts = nullptr;
     }
 
-    FVertexRemapList* RemapCursor = RemapStart;
-    FVertexRemapList* RemapEnd = RemapFinish;
-    while (RemapCursor != RemapEnd)
+    VertexRemapList* remapCursor = m_RemapStart;
+    VertexRemapList* remapEnd = m_RemapFinish;
+    while (remapCursor != remapEnd)
     {
-        DestroyVertexRemapList(RemapCursor);
-        RemapCursor += 1;
+        DestroyVertexRemapList(remapCursor);
+        remapCursor += 1;
     }
-    delete[] (unsigned char*)RemapStart;
-    RemapStart = nullptr;
-    RemapFinish = nullptr;
-    RemapCapacity = nullptr;
+    delete[] (unsigned char*)m_RemapStart;
+    m_RemapStart = nullptr;
+    m_RemapFinish = nullptr;
+    m_RemapCapacity = nullptr;
 
-    delete[] FaceFlags;
-    FaceFlags = nullptr;
-    PointIndices = nullptr;
-    Vertices = nullptr;
-    SkinPairs = nullptr;
-    SkinTable = nullptr;
-    UvIndices = nullptr;
-    UvData = nullptr;
-    UvDeform = nullptr;
+    delete[] m_FaceFlags;
+    m_FaceFlags = nullptr;
+    m_PointIndices = nullptr;
+    m_Vertices = nullptr;
+    m_SkinPairs = nullptr;
+    m_SkinTable = nullptr;
+    m_UVIndices = nullptr;
+    m_UVData = nullptr;
+    m_UVDeform = nullptr;
 }
 
 // LAB_065f8ca0.
-int FDeformMesh::GetIndexCount()
+int CDeformMesh::GetIndexCount()
 {
     return 0;
 }
 
 // LAB_065f8ca0 (the same body in slot 1).
-int FDeformMesh::GetVertexCapacity()
+int CDeformMesh::GetVertexCapacity()
 {
     return 0;
 }
 
 // LAB_065f8cb0.
-unsigned char FDeformMesh::FillIndexBuffer(FDeformIbDesc* /*Ib*/)
+unsigned char CDeformMesh::FillIndexBuffer(DeformIBDesc* /*Ib*/)
 {
     return 0;
 }
 
 // LAB_065f8cc0: three arguments (RET 0xC), as FUN_065f69d0 pushes them.
-unsigned char FDeformMesh::Skin(FLodHolder* /*Holder*/, FDeformVbDesc* /*Vb*/,
+unsigned char CDeformMesh::Skin(FLODHolder* /*Holder*/, DeformVBDesc* /*Vb*/,
                                 unsigned char /*bForce*/)
 {
     return 0;
 }
 
 // LAB_065f8cd0.
-unsigned char FDeformMesh::GetBoundSphere(float* /*OutRadius*/, Vector* /*OutCenter*/)
+unsigned char CDeformMesh::GetBoundSphere(float* /*OutRadius*/, Vector* /*OutCenter*/)
 {
     return 0;
 }
 
 // FUN_065f8ce0: no fields to free.
-FDeformMesh::~FDeformMesh()
+CDeformMesh::~CDeformMesh()
 {
 }
 
 // Slot 4 (LAB_065f8d00).
 // LAB_065f8d00, the DFM mesh's slot 4.
-unsigned char FMeshArchetype::GetBoundSphere(float* OutRadius, Vector* OutCenter)
+unsigned char CMeshArchetype::GetBoundSphere(float* outRadius, Vector* outCenter)
 {
-    if (SphereReady == 0)
+    if (m_SphereReady == 0)
     {
-        const unsigned int Count = (unsigned int)VertexCount;
-        const float* const Points = (const float*)Vertices;
-        SphereCenter.z = 0.0f;
-        SphereCenter.y = 0.0f;
-        SphereCenter.x = 0.0f;
-        SphereRadius = 0.0f;
-        const unsigned char bNonEmpty = (Count != 0) ? 1 : 0;
-        if (bNonEmpty != 0)
+        const unsigned int count = (unsigned int)m_VertexCount;
+        const float* const points = (const float*)m_Vertices;
+        m_SphereCenter.z = 0.0f;
+        m_SphereCenter.y = 0.0f;
+        m_SphereCenter.x = 0.0f;
+        m_SphereRadius = 0.0f;
+        const unsigned char nonEmpty = (count != 0) ? 1 : 0;
+        if (nonEmpty != 0)
         {
-            unsigned int MinX = 0;
-            unsigned int MaxX = 0;
-            unsigned int MinY = 0;
-            unsigned int MaxY = 0;
-            unsigned int MinZ = 0;
-            unsigned int MaxZ = 0;
-            unsigned int Index = 1;
-            while (Index < Count)
+            unsigned int minX = 0;
+            unsigned int maxX = 0;
+            unsigned int minY = 0;
+            unsigned int maxY = 0;
+            unsigned int minZ = 0;
+            unsigned int maxZ = 0;
+            unsigned int index = 1;
+            while (index < count)
             {
-                const float* const P = Points + Index * 3;
-                if ((double)P[0] < Points[MinX * 3])
-                    MinX = Index;
-                else if ((double)P[0] > Points[MaxX * 3])
-                    MaxX = Index;
-                if ((double)P[1] < Points[MinY * 3 + 1])
-                    MinY = Index;
-                else if ((double)P[1] > Points[MaxY * 3 + 1])
-                    MaxY = Index;
-                if ((double)P[2] < Points[MinZ * 3 + 2])
-                    MinZ = Index;
-                else if ((double)P[2] > Points[MaxZ * 3 + 2])
-                    MaxZ = Index;
-                Index += 1;
+                const float* const p = points + index * 3;
+                if ((double)p[0] < points[minX * 3])
+                    minX = index;
+                else if ((double)p[0] > points[maxX * 3])
+                    maxX = index;
+                if ((double)p[1] < points[minY * 3 + 1])
+                    minY = index;
+                else if ((double)p[1] > points[maxY * 3 + 1])
+                    maxY = index;
+                if ((double)p[2] < points[minZ * 3 + 2])
+                    minZ = index;
+                else if ((double)p[2] > points[maxZ * 3 + 2])
+                    maxZ = index;
+                index += 1;
             }
-            const float Dx = Points[MaxX * 3] - Points[MinX * 3];
-            const float Dy = Points[MaxY * 3 + 1] - Points[MinY * 3 + 1];
-            const float Dz = Points[MaxZ * 3 + 2] - Points[MinZ * 3 + 2];
-            float Sum[3];
-            Sum[0] = Points[MinX * 3] + Points[MaxX * 3];
-            Sum[1] = Points[MaxY * 3 + 1] + Points[MinY * 3 + 1];
-            Sum[2] = Points[MaxZ * 3 + 2] + Points[MinZ * 3 + 2];
-            float Center[3];
-            ScaleVec3(Center, Sum, 0.5f);
-            SphereCenter = {Center[0], Center[1], Center[2]};
-            float Extent = (Dx > Dy) ? Dx : Dy;
-            if (!(Extent > Dz))
-                Extent = Dz;
-            const double Radius = (double)Extent * 0.5;
-            SphereRadius = (float)Radius;
-            float RadiusSq = (float)(Radius * Radius);
+            const float dx = points[maxX * 3] - points[minX * 3];
+            const float dy = points[maxY * 3 + 1] - points[minY * 3 + 1];
+            const float dz = points[maxZ * 3 + 2] - points[minZ * 3 + 2];
+            float sum[3];
+            sum[0] = points[minX * 3] + points[maxX * 3];
+            sum[1] = points[maxY * 3 + 1] + points[minY * 3 + 1];
+            sum[2] = points[maxZ * 3 + 2] + points[minZ * 3 + 2];
+            float center[3];
+            ScaleVec3(center, sum, 0.5f);
+            m_SphereCenter = {center[0], center[1], center[2]};
+            float extent = (dx > dy) ? dx : dy;
+            if (!(extent > dz))
+                extent = dz;
+            const double radius = (double)extent * 0.5;
+            m_SphereRadius = (float)radius;
+            float radiusSq = (float)(radius * radius);
 
-            Index = 0;
-            while (Index < Count)
+            index = 0;
+            while (index < count)
             {
-                const float* const P = Points + Index * 3;
-                float D[3];
-                SubVec3(D, P, &SphereCenter.x);
-                const double DistSq = ((double)D[1] * D[1] + (double)D[2] * D[2]) +
-                                      (double)D[0] * D[0];
-                if (DistSq > (double)RadiusSq)
+                const float* const p = points + index * 3;
+                float d[3];
+                SubVec3(d, p, &m_SphereCenter.x);
+                const double distSq = ((double)d[1] * d[1] + (double)d[2] * d[2]) +
+                                      (double)d[0] * d[0];
+                if (distSq > (double)radiusSq)
                 {
-                    const double Dist = std::sqrt(DistSq);
-                    const float DistF = (float)Dist;
-                    const double NewRadius =
-                        (Dist + (double)SphereRadius) * 0.5;
-                    SphereRadius = (float)NewRadius;
-                    RadiusSq = (float)(NewRadius * NewRadius);
-                    const float Shift = (float)((double)DistF - NewRadius);
-                    float Toward[3];
-                    ScaleVec3(Toward, P, Shift);
-                    float Kept[3];
-                    ScaleVec3(Kept, &SphereCenter.x, SphereRadius);
-                    float Blend[3];
-                    WriteVec3(Blend, Toward[0] + Kept[0], Toward[1] + Kept[1], Toward[2] + Kept[2]);
-                    const double Inv = 1.0 / (double)DistF;
-                    float NewCenter[3];
-                    WriteVec3(NewCenter, (float)((double)Blend[0] * Inv),
-                              (float)((double)Blend[1] * Inv),
-                              (float)((double)Blend[2] * Inv));
-                    SphereCenter = {NewCenter[0], NewCenter[1], NewCenter[2]};
+                    const double dist = std::sqrt(distSq);
+                    const float distF = (float)dist;
+                    const double newRadius =
+                        (dist + (double)m_SphereRadius) * 0.5;
+                    m_SphereRadius = (float)newRadius;
+                    radiusSq = (float)(newRadius * newRadius);
+                    const float shift = (float)((double)distF - newRadius);
+                    float toward[3];
+                    ScaleVec3(toward, p, shift);
+                    float kept[3];
+                    ScaleVec3(kept, &m_SphereCenter.x, m_SphereRadius);
+                    float blend[3];
+                    WriteVec3(blend, toward[0] + kept[0], toward[1] + kept[1], toward[2] + kept[2]);
+                    const double inv = 1.0 / (double)distF;
+                    float newCenter[3];
+                    WriteVec3(newCenter, (float)((double)blend[0] * inv),
+                              (float)((double)blend[1] * inv),
+                              (float)((double)blend[2] * inv));
+                    m_SphereCenter = {newCenter[0], newCenter[1], newCenter[2]};
                 }
-                Index += 1;
+                index += 1;
             }
 
             // Retail's passes above step through the 0x18-byte position+normal records with a
@@ -862,134 +862,134 @@ unsigned char FMeshArchetype::GetBoundSphere(float* OutRadius, Vector* OutCenter
             // port then enlarges the radius, centre unchanged, until every position lies inside,
             // so that nothing retail draws is culled by it. A sphere that already holds every
             // position is not touched.
-            double FarthestSq = 0.0;
-            for (unsigned int Record = 0; Record < Count; ++Record)
+            double farthestSq = 0.0;
+            for (unsigned int record = 0; record < count; ++record)
             {
-                const float* const Position = Points + Record * 6;
-                const double Ex = (double)Position[0] - SphereCenter.x;
-                const double Ey = (double)Position[1] - SphereCenter.y;
-                const double Ez = (double)Position[2] - SphereCenter.z;
-                const double DistSq = (Ex * Ex + Ey * Ey) + Ez * Ez;
-                if (DistSq > FarthestSq)
-                    FarthestSq = DistSq;
+                const float* const position = points + record * 6;
+                const double ex = (double)position[0] - m_SphereCenter.x;
+                const double ey = (double)position[1] - m_SphereCenter.y;
+                const double ez = (double)position[2] - m_SphereCenter.z;
+                const double distSq = (ex * ex + ey * ey) + ez * ez;
+                if (distSq > farthestSq)
+                    farthestSq = distSq;
             }
-            if (FarthestSq > (double)SphereRadius * (double)SphereRadius)
+            if (farthestSq > (double)m_SphereRadius * (double)m_SphereRadius)
             {
-                const double Farthest = std::sqrt(FarthestSq);
-                float Needed = (float)Farthest;
-                if ((double)Needed < Farthest)
-                    Needed = std::nextafter(Needed, FLT_MAX);
-                SphereRadius = Needed;
+                const double farthest = std::sqrt(farthestSq);
+                float needed = (float)farthest;
+                if ((double)needed < farthest)
+                    needed = std::nextafter(needed, FLT_MAX);
+                m_SphereRadius = needed;
             }
         }
-        SphereReady = bNonEmpty;
+        m_SphereReady = nonEmpty;
     }
-    *OutCenter = SphereCenter;
-    *OutRadius = SphereRadius;
+    *outCenter = m_SphereCenter;
+    *outRadius = m_SphereRadius;
     return 1;
 }
 
 // FUN_065f90c0. No tests.
-void FMeshArchetype::FillStreamDesc(FRpVertexSrcDesc* Out)
+void CMeshArchetype::FillStreamDesc(RpVertexSrcDesc* out)
 {
-    std::memset(Out, 0, sizeof(FRpVertexSrcDesc));
-    Out->SrcFvf = ParseTag;
-    Out->Flags = kRpVertexSrcInterleaved | kRpVertexSrcIndexed;
-    Out->SrcCount = PointIndexCount;
-    Out->Position.Base = (const unsigned char*)Vertices;
-    Out->Position.ByteSize = 0xC;
-    Out->Position.Stride = 0x18;
-    Out->Position.IndexArray = PointIndices;
-    Out->Position.Count = VertexCount;
-    Out->Normal.Base = (unsigned char*)Vertices + 0xC;
-    Out->Normal.ByteSize = 0xC;
-    Out->Normal.Stride = 0x18;
-    Out->Normal.IndexArray = PointIndices;
-    Out->Normal.Count = VertexCount;
-    if (UvData == nullptr)
+    std::memset(out, 0, sizeof(RpVertexSrcDesc));
+    out->srcFvf = m_ParseTag;
+    out->flags = RP_VERTEX_SRC_INTERLEAVED | RP_VERTEX_SRC_INDEXED;
+    out->srcCount = m_PointIndexCount;
+    out->position.base = (const unsigned char*)m_Vertices;
+    out->position.byteSize = 0xC;
+    out->position.stride = 0x18;
+    out->position.indexArray = m_PointIndices;
+    out->position.count = m_VertexCount;
+    out->normal.base = (unsigned char*)m_Vertices + 0xC;
+    out->normal.byteSize = 0xC;
+    out->normal.stride = 0x18;
+    out->normal.indexArray = m_PointIndices;
+    out->normal.count = m_VertexCount;
+    if (m_UVData == nullptr)
         return;
 
-    Out->Tex[0].Base = (const unsigned char*)UvData;
-    Out->Tex[0].ByteSize = 8;
-    Out->Tex[0].Stride = 8;
-    Out->Tex[0].IndexArray = UvIndices;
-    Out->Tex[0].Count = UvCount;
+    out->tex[0].base = (const unsigned char*)m_UVData;
+    out->tex[0].byteSize = 8;
+    out->tex[0].stride = 8;
+    out->tex[0].indexArray = m_UVIndices;
+    out->tex[0].count = m_UVCount;
 }
 
 // FUN_065f9150.
-static void HoldFileSystem(IFileSystem** Slot, IFileSystem* Fs)
+static void HoldFileSystem(IFileSystem** slot, IFileSystem* fs)
 {
-    *Slot = Fs;
-    if (Fs != nullptr)
-        Fs->AddRef();
+    *slot = fs;
+    if (fs != nullptr)
+        fs->AddRef();
 }
 
 // FUN_065f9170. Retail does not test the slot pointer itself for null.
-static void ReleaseFaceGroupMaterialSlot(IMaterial** MaterialSlot)
+static void ReleaseFaceGroupMaterialSlot(IMaterial** materialSlot)
 {
-    if (*MaterialSlot == nullptr)
+    if (*materialSlot == nullptr)
         return;
-    IMaterial* Material = *MaterialSlot;
-    Material->Release();
-    *MaterialSlot = nullptr;
+    IMaterial* material = *materialSlot;
+    material->Release();
+    *materialSlot = nullptr;
 }
 
 // FUN_065f9170.
-static void DropFileSystem(IFileSystem** Slot)
+static void DropFileSystem(IFileSystem** slot)
 {
-    if (*Slot != nullptr)
+    if (*slot != nullptr)
     {
-        (*Slot)->Release();
-        *Slot = nullptr;
+        (*slot)->Release();
+        *slot = nullptr;
     }
 }
 
 // FUN_065f9430. Retail does not test the list pointer for null.
-void FBoneVertexList::Destroy()
+void BoneVertexList::Destroy()
 {
-    delete[] (unsigned char*)Start;
-    Start = nullptr;
-    Finish = nullptr;
-    CapacityEnd = nullptr;
+    delete[] (unsigned char*)m_Start;
+    m_Start = nullptr;
+    m_Finish = nullptr;
+    m_CapacityEnd = nullptr;
 }
 
 // FUN_065f96b0 call-site in FUN_065f89e0: insert 1 ushort at vector finish (push_back).
-static void BoneListPush(FBoneVertexList* List, unsigned short VertexIndex)
+static void BoneListPush(BoneVertexList* list, unsigned short vertexIndex)
 {
-    if (List == nullptr)
+    if (list == nullptr)
         return;
-    int Used = 0;
-    int Cap = 0;
-    if (List->Start != nullptr && List->Finish != nullptr)
-        Used = (int)(List->Finish - List->Start);
-    if (List->Start != nullptr && List->CapacityEnd != nullptr)
-        Cap = (int)(List->CapacityEnd - List->Start);
-    if (Used >= Cap)
+    int used = 0;
+    int cap = 0;
+    if (list->m_Start != nullptr && list->m_Finish != nullptr)
+        used = (int)(list->m_Finish - list->m_Start);
+    if (list->m_Start != nullptr && list->m_CapacityEnd != nullptr)
+        cap = (int)(list->m_CapacityEnd - list->m_Start);
+    if (used >= cap)
     {
-        int NewCap = (Cap <= 0) ? 4 : Cap * 2;
-        unsigned short* NewBuf = (unsigned short*)new (std::nothrow) unsigned char[(size_t)NewCap * sizeof(unsigned short)];
-        if (NewBuf == nullptr)
+        int newCap = (cap <= 0) ? 4 : cap * 2;
+        unsigned short* newBuf = (unsigned short*)new (std::nothrow) unsigned char[(size_t)newCap * sizeof(unsigned short)];
+        if (newBuf == nullptr)
             return;
-        if (List->Start != nullptr && Used > 0)
-            std::memcpy(NewBuf, List->Start, (size_t)Used * sizeof(unsigned short));
-        if (List->Start != nullptr)
-            delete[] (unsigned char*)List->Start;
-        List->Start = NewBuf;
-        List->Finish = NewBuf + Used;
-        List->CapacityEnd = NewBuf + NewCap;
+        if (list->m_Start != nullptr && used > 0)
+            std::memcpy(newBuf, list->m_Start, (size_t)used * sizeof(unsigned short));
+        if (list->m_Start != nullptr)
+            delete[] (unsigned char*)list->m_Start;
+        list->m_Start = newBuf;
+        list->m_Finish = newBuf + used;
+        list->m_CapacityEnd = newBuf + newCap;
     }
-    if (List->Finish == nullptr)
+    if (list->m_Finish == nullptr)
         return;
-    *List->Finish = VertexIndex;
-    List->Finish += 1;
+    *list->m_Finish = vertexIndex;
+    list->m_Finish += 1;
 }
 
 // FUN_065f9ba0 with flags 0 (bit 0 would also delete the list). Retail does not test the list
 // pointer for null.
-static void DestroyVertexRemapList(FVertexRemapList* List)
+static void DestroyVertexRemapList(VertexRemapList* list)
 {
-    delete[] (unsigned char*)List->Start;
-    List->Start = nullptr;
-    List->Finish = nullptr;
-    List->CapacityEnd = nullptr;
+    delete[] (unsigned char*)list->start;
+    list->start = nullptr;
+    list->finish = nullptr;
+    list->capacityEnd = nullptr;
 }

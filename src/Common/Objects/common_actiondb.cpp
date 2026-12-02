@@ -1,7 +1,7 @@
 // IAction, the action interface, and ActionDB, the list of actions running on an object.
 //
 // IAction has its own operator new and delete. ActionDB adds, updates each frame, removes and
-// finds actions by name. The action classes (LaneAction, LaunchAction, JumpInAction) are declared
+// finds actions by name. The action classes (LaneAction, CLaunchAction, CJumpInAction) are declared
 // in common_cequip.h.
 //
 // Retail: Common.dll.
@@ -19,13 +19,13 @@
 IAction::IAction()
 {
     // FUN_06287720
-    Next = nullptr;
+    m_Next = nullptr;
 }
 
-IAction::IAction(IAction const& Other)
+IAction::IAction(IAction const& other)
 {
     // FUN_06287730
-    Next = Other.Next;
+    m_Next = other.m_Next;
 }
 
 IAction::~IAction()
@@ -33,26 +33,26 @@ IAction::~IAction()
     // FUN_0629ff20
 }
 
-IAction& IAction::operator=(IAction const& Other)
+IAction& IAction::operator=(IAction const& other)
 {
     // FUN_06287760. No self test.
-    Next = Other.Next;
+    m_Next = other.m_Next;
     return *this;
 }
 
-void* IAction::operator new(size_t Size)
+void* IAction::operator new(size_t size)
 {
     // FUN_062fd560, ICF-folded with FmtStr::Val::operator new
-    return malloc(Size);
+    return malloc(size);
 }
 
-void IAction::operator delete(void* Ptr)
+void IAction::operator delete(void* ptr)
 {
     // FUN_062fd570, ICF-folded with FmtStr::Val::operator delete
-    free(Ptr);
+    free(ptr);
 }
 
-char const* IAction::get_id() const
+char const* IAction::GetID() const
 {
     // FUN_0629ff10. Returns .rdata:063997b0 "".
     return "";
@@ -63,8 +63,8 @@ char const* IAction::get_id() const
 // ============================================================================
 
 ActionDB::ActionDB()
-    : Head(nullptr)
-    , Tail(nullptr)
+    : m_Head(nullptr)
+    , m_Tail(nullptr)
 {
     // FUN_062877e0
 }
@@ -72,123 +72,123 @@ ActionDB::ActionDB()
 ActionDB::~ActionDB()
 {
     // FUN_062a00c0
-    free();
+    Free();
 }
 
-ActionDB& ActionDB::operator=(ActionDB const& Other)
+ActionDB& ActionDB::operator=(ActionDB const& other)
 {
     // FUN_06280ee0, ICF-folded with the other 2-dword struct assignments (DamageObjInfo,
     // BaseWatcher, CFLIDMaker, ...). Retail quirk kept: a shallow copy that aliases both
     // ActionDBs onto one list, with no free() of the old actions (double-free hazard).
-    Head = Other.Head;
-    Tail = Other.Tail;
+    m_Head = other.m_Head;
+    m_Tail = other.m_Tail;
     return *this;
 }
 
-void ActionDB::add(IAction* Action)
+void ActionDB::Add(IAction* action)
 {
     // FUN_0629ff30. No null test; Action->Next (+4) is left as is (the ctor and remove() zero it).
-    if (Tail != nullptr)
+    if (m_Tail != nullptr)
     {
-        Tail->Next = Action;
-        Tail = Action;
+        m_Tail->m_Next = action;
+        m_Tail = action;
     }
     else
     {
-        Head = Action;
-        Tail = Action;
+        m_Head = action;
+        m_Tail = action;
     }
 }
 
-void ActionDB::update(float Dt)
+void ActionDB::Update(float dt)
 {
     // FUN_0629ff50. update() is vtable slot 1. Retail inlines remove()'s body when it returns
     // false. Next is read before update(Dt).
-    IAction* Current = Head;
-    while (Current != nullptr)
+    IAction* current = m_Head;
+    while (current != nullptr)
     {
-        IAction* Next = Current->Next;
-        bool bKeep = Current->update(Dt);
-        if (!bKeep)
+        IAction* next = current->m_Next;
+        bool keep = current->Update(dt);
+        if (!keep)
         {
-            remove(Current);
+            Remove(current);
         }
-        Current = Next;
+        current = next;
     }
 }
 
-bool ActionDB::remove(IAction* Action)
+bool ActionDB::Remove(IAction* action)
 {
     // FUN_0629ffd0. Retail deletes a non-null Action whether or not it was in the list.
     // remove(nullptr) scans to the end and returns true without deleting anything.
-    IAction* Prev = nullptr;
-    IAction* Curr = Head;
-    while (Curr != nullptr)
+    IAction* prev = nullptr;
+    IAction* curr = m_Head;
+    while (curr != nullptr)
     {
-        if (Curr == Action)
+        if (curr == action)
         {
-            IAction* const Next = Curr->Next;
-            if (Prev != nullptr)
+            IAction* const next = curr->m_Next;
+            if (prev != nullptr)
             {
-                Prev->Next = Next;
+                prev->m_Next = next;
             }
             else
             {
-                Head = Next;
+                m_Head = next;
             }
-            if (Curr == Tail)
+            if (curr == m_Tail)
             {
-                Tail = Prev;
+                m_Tail = prev;
             }
-            Action->Next = nullptr;
+            action->m_Next = nullptr;
             break;
         }
-        Prev = Curr;
-        Curr = Curr->Next;
+        prev = curr;
+        curr = curr->m_Next;
     }
-    bool const bResult = (Curr == Action);
-    if (Action != nullptr)
+    bool const result = (curr == action);
+    if (action != nullptr)
     {
-        delete Action;
+        delete action;
     }
-    return bResult;
+    return result;
 }
 
-IAction* ActionDB::find(char const* Name) const
+IAction* ActionDB::Find(char const* name) const
 {
     // FUN_062a0030. No null test on either string.
-    for (IAction* Curr = Head; Curr != nullptr; Curr = Curr->Next)
+    for (IAction* curr = m_Head; curr != nullptr; curr = curr->m_Next)
     {
-        char const* ActionId = Curr->get_id();
-        if (strcmp(Name, ActionId) == 0)
+        char const* actionID = curr->GetID();
+        if (strcmp(name, actionID) == 0)
         {
-            return Curr;
+            return curr;
         }
     }
     return nullptr;
 }
 
-int ActionDB::get_action_count() const
+int ActionDB::GetActionCount() const
 {
     // FUN_062a00a0
-    int Count = 0;
-    for (IAction* Curr = Head; Curr != nullptr; Curr = Curr->Next)
+    int count = 0;
+    for (IAction* curr = m_Head; curr != nullptr; curr = curr->m_Next)
     {
-        ++Count;
+        ++count;
     }
-    return Count;
+    return count;
 }
 
-void ActionDB::free()
+void ActionDB::Free()
 {
     // FUN_062a00c0
-    IAction* Curr = Head;
-    while (Curr != nullptr)
+    IAction* curr = m_Head;
+    while (curr != nullptr)
     {
-        IAction* Next = Curr->Next;
-        delete Curr;
-        Curr = Next;
+        IAction* next = curr->m_Next;
+        delete curr;
+        curr = next;
     }
-    Head = nullptr;
-    Tail = nullptr;
+    m_Head = nullptr;
+    m_Tail = nullptr;
 }

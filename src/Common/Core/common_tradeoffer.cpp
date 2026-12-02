@@ -10,35 +10,35 @@
 // Retail 0x0631d620 onwards, plus ICF-shared accessors.
 
 CPlayerTradeOffer::CPlayerTradeOffer()
-    : SourcePlayerId(0)
-    , TargetPlayerId(0)
-    , TargetOffer(nullptr)
-    , MoneyOffered(0)
-    , Accepted(false)
+    : m_SourcePlayerID(0)
+    , m_TargetPlayerID(0)
+    , m_TargetOffer(nullptr)
+    , m_MoneyOffered(0)
+    , m_Accepted(false)
 {
     // 0x0631d8a0
 }
 
-CPlayerTradeOffer::CPlayerTradeOffer(CPlayerTradeOffer const& Other)
-    : SourcePlayerId(Other.SourcePlayerId)
-    , TargetPlayerId(Other.TargetPlayerId)
-    , TargetOffer(Other.TargetOffer)
-    , List(Other.List)
-    , MoneyOffered(Other.MoneyOffered)
-    , Accepted(Other.Accepted)
+CPlayerTradeOffer::CPlayerTradeOffer(CPlayerTradeOffer const& other)
+    : m_SourcePlayerID(other.m_SourcePlayerID)
+    , m_TargetPlayerID(other.m_TargetPlayerID)
+    , m_TargetOffer(other.m_TargetOffer)
+    , m_List(other.m_List)
+    , m_MoneyOffered(other.m_MoneyOffered)
+    , m_Accepted(other.m_Accepted)
 {
     // 0x0631d630
 }
 
-CPlayerTradeOffer& CPlayerTradeOffer::operator=(CPlayerTradeOffer const& Other)
+CPlayerTradeOffer& CPlayerTradeOffer::operator=(CPlayerTradeOffer const& other)
 {
     // 0x0631d720. No self test beyond the list's own.
-    SourcePlayerId = Other.SourcePlayerId;
-    TargetPlayerId = Other.TargetPlayerId;
-    TargetOffer = Other.TargetOffer;
-    List = Other.List;
-    MoneyOffered = Other.MoneyOffered;
-    Accepted = Other.Accepted;
+    m_SourcePlayerID = other.m_SourcePlayerID;
+    m_TargetPlayerID = other.m_TargetPlayerID;
+    m_TargetOffer = other.m_TargetOffer;
+    m_List = other.m_List;
+    m_MoneyOffered = other.m_MoneyOffered;
+    m_Accepted = other.m_Accepted;
     return *this;
 }
 
@@ -49,59 +49,59 @@ CPlayerTradeOffer::~CPlayerTradeOffer()
 
 unsigned long CPlayerTradeOffer::GetMoneyOffered()
 {
-    return MoneyOffered;
+    return m_MoneyOffered;
 }
 
-void CPlayerTradeOffer::SetMoneyOffered(unsigned long Money)
+void CPlayerTradeOffer::SetMoneyOffered(unsigned long money)
 {
-    MoneyOffered = Money;
+    m_MoneyOffered = money;
 }
 
 bool CPlayerTradeOffer::GetAccepted()
 {
-    return Accepted;
+    return m_Accepted;
 }
 
-void CPlayerTradeOffer::SetAccepted(bool bAccepted)
+void CPlayerTradeOffer::SetAccepted(bool accepted)
 {
-    Accepted = bAccepted;
+    m_Accepted = accepted;
 }
 
-void CPlayerTradeOffer::SetSourcePlayerID(unsigned int Id)
+void CPlayerTradeOffer::SetSourcePlayerID(unsigned int id)
 {
-    SourcePlayerId = Id;
+    m_SourcePlayerID = id;
 }
 
 // +0x8
 unsigned int CPlayerTradeOffer::GetTargetPlayerID()
 {
-    return TargetPlayerId;
+    return m_TargetPlayerID;
 }
 
-void CPlayerTradeOffer::SetTargetPlayerID(unsigned int Id)
+void CPlayerTradeOffer::SetTargetPlayerID(unsigned int id)
 {
-    TargetPlayerId = Id;
+    m_TargetPlayerID = id;
 }
 
-void CPlayerTradeOffer::SetTargetOffer(CPlayerTradeOffer* Offer)
+void CPlayerTradeOffer::SetTargetOffer(CPlayerTradeOffer* offer)
 {
-    TargetOffer = Offer;
+    m_TargetOffer = offer;
 }
 
 // 0x06261dc0 (+0x10)
 EquipDescList& CPlayerTradeOffer::GetList()
 {
-    return List;
+    return m_List;
 }
 
 // 0x062d1ad0 (+0x4)
 unsigned int CPlayerTradeOffer::GetSourcePlayerID()
 {
-    return SourcePlayerId;
+    return m_SourcePlayerID;
 }
 
 // 0x0629fb90 (+0xc)
 CPlayerTradeOffer* CPlayerTradeOffer::GetTargetOffer()
 {
-    return TargetOffer;
+    return m_TargetOffer;
 }

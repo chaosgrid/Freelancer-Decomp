@@ -11,4 +11,4 @@
 
 #include "common_id.h"
 
-static unsigned int const GIdDefault = CreateID("default");
+static unsigned int const ID_DEFAULT = CreateID("default");

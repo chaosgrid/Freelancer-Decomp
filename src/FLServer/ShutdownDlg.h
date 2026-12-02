@@ -14,25 +14,25 @@ public:
 	enum { IDD = 0xa0 };
 
 	// Which app worker thread the timer waits for (the dword at +0x60).
-	enum EWaitThread
+	enum WaitThread
 	{
-		WaitStartupThread = 0,  // CFLServerApp::PollStartupThread
-		WaitShutdownThread = 1, // CFLServerApp::PollShutdownThread
+		WAIT_STARTUP_THREAD = 0,  // CFLServerApp::PollStartupThread
+		WAIT_SHUTDOWN_THREAD = 1, // CFLServerApp::PollShutdownThread
 	};
 
-	explicit CShutdownDlg(CWnd* Parent = nullptr);
+	explicit CShutdownDlg(CWnd* parent = nullptr);
 
 	// .text:00415ed0
-	void SetWaitThread(int Thread) { WaitThread = Thread; }
+	void SetWaitThread(int thread) { m_WaitThread = thread; }
 
 protected:
-	virtual void DoDataExchange(CDataExchange* DX);
+	virtual void DoDataExchange(CDataExchange* dx);
 	virtual BOOL OnInitDialog();
 
-	afx_msg void OnTCard(UINT Action, DWORD ActionData);
-	afx_msg void OnTimer(UINT_PTR IDEvent);
+	afx_msg void OnTCard(UINT action, DWORD actionData);
+	afx_msg void OnTimer(UINT_PTR idEvent);
 
 	DECLARE_MESSAGE_MAP()
 
-	int WaitThread; // +0x60
+	int m_WaitThread; // +0x60
 };

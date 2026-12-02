@@ -17,42 +17,42 @@
 #include <new>
 
 // Global state variables initialization
-int g_stateFlag = 0;
-FApproach2Player* g_playerObject = nullptr; // DAT_06ae092c
-IGraphBuilder* g_graphBuilder = nullptr; // DAT_06ae0940
-IMediaEventEx* g_mediaEventEx = nullptr; // DAT_06ae0934
-IMediaControl* g_mediaControl = nullptr; // DAT_06ae0938
-IBasicVideo* g_basicVideo = nullptr; // DAT_06ae0944
-IVideoWindow* g_videoWindow = nullptr; // DAT_06ae093c
-int g_initSuccess = 0;
-unsigned char g_playing = 0;
-HWND g_hwndParent = nullptr;
-WNDPROC g_originalWndProc = nullptr;
-IUnknown* g_serviceProvider = nullptr; // DAT_06ae0948
-HMODULE g_movieModule = nullptr; // DAT_06ae0904
+int g_StateFlag = 0;
+CApproach2Player* g_PlayerObject = nullptr; // DAT_06ae092c
+IGraphBuilder* g_GraphBuilder = nullptr; // DAT_06ae0940
+IMediaEventEx* g_MediaEventEx = nullptr; // DAT_06ae0934
+IMediaControl* g_MediaControl = nullptr; // DAT_06ae0938
+IBasicVideo* g_BasicVideo = nullptr; // DAT_06ae0944
+IVideoWindow* g_VideoWindow = nullptr; // DAT_06ae093c
+int g_InitSuccess = 0;
+unsigned char g_Playing = 0;
+HWND g_HwndParent = nullptr;
+WNDPROC g_OriginalWndProc = nullptr;
+IUnknown* g_ServiceProvider = nullptr; // DAT_06ae0948
+HMODULE g_MovieModule = nullptr; // DAT_06ae0904
 
 // 0x06ac16a0
-bool __cdecl Movie_LogNegativeCode(long Code, const char* File, int Line)
+bool __cdecl Movie_LogNegativeCode(long code, const char* file, int line)
 {
-    char Buffer[0x400];
-    if (Code >= 0)
-        return Code < 0;
+    char buffer[0x400];
+    if (code >= 0)
+        return code < 0;
 
-    wsprintfA(Buffer, "Error code = %08X, file=%s, line=%d", Code, File, Line);
-    char* End = Buffer;
-    while (*End != 0)
+    wsprintfA(buffer, "Error code = %08X, file=%s, line=%d", code, file, line);
+    char* end = buffer;
+    while (*end != 0)
     {
-        End++;
+        end++;
     }
-    *reinterpret_cast<unsigned short*>(End) = 0x000A;
-    OutputDebugStringA(Buffer);
-    return Code < 0;
+    *reinterpret_cast<unsigned short*>(end) = 0x000A;
+    OutputDebugStringA(buffer);
+    return code < 0;
 }
 
 // 0x06ac1bd0
 bool __cdecl Movie_IsPlaying()
 {
-    return g_playing != 0;
+    return g_Playing != 0;
 }
 
 // 0x06ac1ce0
@@ -62,101 +62,101 @@ void __cdecl Movie_Nop()
 
 static void ReleaseApproach2Object()
 {
-    FApproach2Player* Object = g_playerObject;
-    if (Object == nullptr)
+    CApproach2Player* object = g_PlayerObject;
+    if (object == nullptr)
     {
         return;
     }
 
-    Object->MciClose();
+    object->MciClose();
 
-    Object = g_playerObject;
-    if (Object == nullptr)
+    object = g_PlayerObject;
+    if (object == nullptr)
     {
         return;
     }
 
-    Object->DestroyWindows();
+    object->DestroyWindows();
 
-    Object = g_playerObject;
-    if (Object != nullptr)
+    object = g_PlayerObject;
+    if (object != nullptr)
     {
-        Object->ScalarDelete(1);
+        object->ScalarDelete(1);
     }
-    g_playerObject = nullptr;
+    g_PlayerObject = nullptr;
 }
 
 // 0x06ac1be0
 void __cdecl Movie_ReleaseComAndRestoreWndProc()
 {
-    IMediaEventEx* Video = g_mediaEventEx;
-    if (Video != nullptr)
+    IMediaEventEx* video = g_MediaEventEx;
+    if (video != nullptr)
     {
-        Video->SetNotifyWindow(0, 0, 0);
-        Video = g_mediaEventEx;
-        Video->Release();
-        g_mediaEventEx = nullptr;
+        video->SetNotifyWindow(0, 0, 0);
+        video = g_MediaEventEx;
+        video->Release();
+        g_MediaEventEx = nullptr;
     }
 
-    IMediaControl* Media = g_mediaControl;
-    if (Media != nullptr)
+    IMediaControl* media = g_MediaControl;
+    if (media != nullptr)
     {
-        Media->Stop();
-        Media = g_mediaControl;
+        media->Stop();
+        media = g_MediaControl;
     }
 
-    IVideoWindow* Window = g_videoWindow;
-    if (Window != nullptr)
+    IVideoWindow* window = g_VideoWindow;
+    if (window != nullptr)
     {
-        Window->put_Visible(OAFALSE);
-        Window = g_videoWindow;
-        Window->put_Owner(0);
-        Media = g_mediaControl;
-        Window = g_videoWindow;
+        window->put_Visible(OAFALSE);
+        window = g_VideoWindow;
+        window->put_Owner(0);
+        media = g_MediaControl;
+        window = g_VideoWindow;
     }
 
-    if (Media != nullptr)
+    if (media != nullptr)
     {
-        Media->Release();
-        Window = g_videoWindow;
-        g_mediaControl = nullptr;
+        media->Release();
+        window = g_VideoWindow;
+        g_MediaControl = nullptr;
     }
 
-    IBasicVideo* Basic = g_basicVideo;
-    if (Basic != nullptr)
+    IBasicVideo* basic = g_BasicVideo;
+    if (basic != nullptr)
     {
-        Basic->Release();
-        Window = g_videoWindow;
-        g_basicVideo = nullptr;
+        basic->Release();
+        window = g_VideoWindow;
+        g_BasicVideo = nullptr;
     }
 
-    if (Window != nullptr)
+    if (window != nullptr)
     {
-        Window->Release();
-        g_videoWindow = nullptr;
+        window->Release();
+        g_VideoWindow = nullptr;
     }
 
-    IGraphBuilder* Graph = g_graphBuilder;
-    if (Graph != nullptr)
+    IGraphBuilder* graph = g_GraphBuilder;
+    if (graph != nullptr)
     {
-        Graph->Release();
-        g_graphBuilder = nullptr;
+        graph->Release();
+        g_GraphBuilder = nullptr;
     }
 
-    IUnknown* Callback = g_serviceProvider;
-    if (Callback != nullptr)
+    IUnknown* callback = g_ServiceProvider;
+    if (callback != nullptr)
     {
-        Callback->Release();
-        g_serviceProvider = nullptr;
+        callback->Release();
+        g_ServiceProvider = nullptr;
     }
 
-    if (g_originalWndProc != nullptr)
+    if (g_OriginalWndProc != nullptr)
     {
-        SetWindowLongA(g_hwndParent, GWL_WNDPROC, (LONG)reinterpret_cast<LONG_PTR>(g_originalWndProc));
-        g_originalWndProc = nullptr;
+        SetWindowLongA(g_HwndParent, GWL_WNDPROC, (LONG)reinterpret_cast<LONG_PTR>(g_OriginalWndProc));
+        g_OriginalWndProc = nullptr;
     }
 
-    g_playing = 0;
+    g_Playing = 0;
 }
 
 // Exported function implementations
@@ -166,8 +166,8 @@ namespace MediaPlayer
 
 void __cdecl Startup()
 {
-    g_movieModule = GetModuleHandleA(nullptr);
-    if (g_stateFlag == 2)
+    g_MovieModule = GetModuleHandleA(nullptr);
+    if (g_StateFlag == 2)
     {
         Approach2RegisterParentClass();
     }
@@ -176,124 +176,124 @@ void __cdecl Startup()
 bool __cdecl UpdateMovie()
 {
     Sleep(0x12c);
-    if (g_stateFlag == 0)
+    if (g_StateFlag == 0)
     {
         return Movie_IsPlaying();
     }
 
-    FApproach2Player* Object = g_playerObject;
-    if (Object == nullptr)
+    CApproach2Player* object = g_PlayerObject;
+    if (object == nullptr)
         return false;
 
-    unsigned char Status = Object->GetError();
-    if (Status == 0)
+    unsigned char status = object->GetError();
+    if (status == 0)
     {
-        Object = g_playerObject;
-        return Object->IsPlaying();
+        object = g_PlayerObject;
+        return object->IsPlaying();
     }
     return false;
 }
 
 void __cdecl StopMovie()
 {
-    if (g_stateFlag == 0)
+    if (g_StateFlag == 0)
     {
         Movie_ReleaseComAndRestoreWndProc();
         return;
     }
 
-    FApproach2Player* Object = g_playerObject;
-    if (Object != nullptr)
+    CApproach2Player* object = g_PlayerObject;
+    if (object != nullptr)
     {
-        Object->MciClose();
+        object->MciClose();
     }
 }
 
 long __cdecl PlayMovie(HWND hwnd, bool fullscreen, const char* path)
 {
-    if (g_stateFlag == 0)
+    if (g_StateFlag == 0)
     {
         return BuildAndRunWmAsfGraph(hwnd, (int)fullscreen, path);
     }
 
-    const char* PathForPlay = path;
-    char PathBuf[0x208];
+    const char* pathForPlay = path;
+    char pathBuf[0x208];
     if (path[1] != ':')
     {
-        GetCurrentDirectoryA(MAX_PATH, PathBuf);
-        char* Term = PathBuf;
-        while (*Term != 0)
+        GetCurrentDirectoryA(MAX_PATH, pathBuf);
+        char* term = pathBuf;
+        while (*term != 0)
         {
-            Term++;
+            term++;
         }
-        *reinterpret_cast<unsigned short*>(Term) = 0x005C;
+        *reinterpret_cast<unsigned short*>(term) = 0x005C;
 
-        char* Dest = PathBuf;
-        const char* Src = path;
-        while (*Dest != 0)
+        char* dest = pathBuf;
+        const char* src = path;
+        while (*dest != 0)
         {
-            Dest++;
+            dest++;
         }
-        while (*Src != 0)
+        while (*src != 0)
         {
-            *Dest = *Src;
-            Dest++;
-            Src++;
+            *dest = *src;
+            dest++;
+            src++;
         }
-        *Dest = 0;
+        *dest = 0;
 
-        PathForPlay = PathBuf;
-        if (PathBuf[0] != 0)
+        pathForPlay = pathBuf;
+        if (pathBuf[0] != 0)
         {
-            char* Cursor = PathBuf;
+            char* cursor = pathBuf;
             for (;;)
             {
-                bool bAdvance = true;
-                if (Cursor[0] == '\\' && Cursor[1] == '.' && Cursor[2] == '.')
+                bool advance = true;
+                if (cursor[0] == '\\' && cursor[1] == '.' && cursor[2] == '.')
                 {
-                    char* Previous = Cursor - 1;
-                    if (Previous != PathBuf)
+                    char* previous = cursor - 1;
+                    if (previous != pathBuf)
                     {
-                        bool bCollapsed = false;
+                        bool collapsed = false;
                         for (;;)
                         {
-                            if (*Previous == '\\')
+                            if (*previous == '\\')
                             {
-                                const char* Tail = Cursor + 3;
-                                size_t Count = 0;
-                                const char* Scan = Tail;
-                                while (*Scan != 0)
+                                const char* tail = cursor + 3;
+                                size_t count = 0;
+                                const char* scan = tail;
+                                while (*scan != 0)
                                 {
-                                    Scan++;
-                                    Count++;
+                                    scan++;
+                                    count++;
                                 }
-                                Count = Count + 1;
-                                memmove(Previous, Tail, Count);
-                                Cursor = Previous;
-                                bCollapsed = true;
+                                count = count + 1;
+                                memmove(previous, tail, count);
+                                cursor = previous;
+                                collapsed = true;
                                 break;
                             }
-                            Previous--;
-                            if (Previous == PathBuf)
+                            previous--;
+                            if (previous == pathBuf)
                             {
                                 break;
                             }
                         }
-                        if (bCollapsed)
+                        if (collapsed)
                         {
-                            if (Cursor == PathBuf)
+                            if (cursor == pathBuf)
                             {
-                                Cursor++;
+                                cursor++;
                             }
-                            bAdvance = false;
+                            advance = false;
                         }
                     }
                 }
-                if (bAdvance)
+                if (advance)
                 {
-                    Cursor++;
+                    cursor++;
                 }
-                if (*Cursor == 0)
+                if (*cursor == 0)
                 {
                     break;
                 }
@@ -301,7 +301,7 @@ long __cdecl PlayMovie(HWND hwnd, bool fullscreen, const char* path)
         }
     }
 
-    if (g_stateFlag == 0)
+    if (g_StateFlag == 0)
     {
         Movie_Nop();
     }
@@ -310,49 +310,49 @@ long __cdecl PlayMovie(HWND hwnd, bool fullscreen, const char* path)
         ReleaseApproach2Object();
     }
 
-    RECT ClientRect;
-    GetClientRect(hwnd, &ClientRect);
-    char DebugBuf[0x400];
-    sprintf(DebugBuf, "Client rect: %d, %d, %d, %d\n",
-            ClientRect.left, ClientRect.top, ClientRect.right, ClientRect.bottom);
-    OutputDebugStringA(DebugBuf);
+    RECT clientRect;
+    GetClientRect(hwnd, &clientRect);
+    char debugBuf[0x400];
+    sprintf(debugBuf, "Client rect: %d, %d, %d, %d\n",
+            clientRect.left, clientRect.top, clientRect.right, clientRect.bottom);
+    OutputDebugStringA(debugBuf);
 
-    int Flag = g_stateFlag;
-    Flag = Flag - 1;
-    if (Flag == 0)
+    int flag = g_StateFlag;
+    flag = flag - 1;
+    if (flag == 0)
     {
         return 1;
     }
-    Flag = Flag - 1;
-    if (Flag != 0)
+    flag = flag - 1;
+    if (flag != 0)
     {
         return 1;
     }
 
-    FApproach2Player* Object = nullptr;
-    void* Allocated = MovieOperatorNew(sizeof(FApproach2Player));
-    if (Allocated != nullptr)
+    CApproach2Player* object = nullptr;
+    void* allocated = MovieOperatorNew(sizeof(CApproach2Player));
+    if (allocated != nullptr)
     {
         try
         {
-            Object = new (Allocated) FApproach2Player();
+            object = new (allocated) CApproach2Player();
         }
         catch (...)
         {
-            MovieOperatorDelete(Allocated);
+            MovieOperatorDelete(allocated);
             throw;
         }
     }
 
-    Object->Open(hwnd, reinterpret_cast<LONG*>(&ClientRect), PathForPlay);
-    g_playerObject = Object;
-    Object->Play((int)fullscreen);
+    object->Open(hwnd, reinterpret_cast<LONG*>(&clientRect), pathForPlay);
+    g_PlayerObject = object;
+    object->Play((int)fullscreen);
     return 0;
 }
 
 void __cdecl FreeMovie()
 {
-    if (g_stateFlag == 0)
+    if (g_StateFlag == 0)
     {
         Movie_Nop();
         return;
@@ -362,7 +362,7 @@ void __cdecl FreeMovie()
 
 void __cdecl Shutdown()
 {
-    if (g_stateFlag == 0)
+    if (g_StateFlag == 0)
     {
         Movie_Nop();
     }
@@ -371,12 +371,12 @@ void __cdecl Shutdown()
         ReleaseApproach2Object();
     }
 
-    if (g_stateFlag == 0)
+    if (g_StateFlag == 0)
     {
         Movie_Nop();
         return;
     }
-    if (g_stateFlag == 2)
+    if (g_StateFlag == 2)
     {
         Approach2UnregisterParentClass();
     }
@@ -384,7 +384,7 @@ void __cdecl Shutdown()
 
 void __cdecl SetApproach(Approach)
 {
-    g_stateFlag = 0;
+    g_StateFlag = 0;
 }
 
 } // namespace MediaPlayer

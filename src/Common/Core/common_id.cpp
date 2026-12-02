@@ -17,318 +17,318 @@
 #include <string.h>
 
 // Retail FLIDMaker CRC state, 0x41c bytes.
-struct FFlidCrcState
+struct FlidCRCState
 {
-    unsigned int Table[256];
-    unsigned int RegisterWidth;
-    unsigned int CrcWidth;
-    unsigned int Polynomial;
-    unsigned int XorIn;
-    unsigned int XorOut;
-    unsigned char bReflectIn;
-    unsigned char bUseTablePath;
-    unsigned char Pad[2];
-    unsigned int RunningCrc;
+    unsigned int table[256];
+    unsigned int registerWidth;
+    unsigned int crcWidth;
+    unsigned int polynomial;
+    unsigned int xorIn;
+    unsigned int xorOut;
+    unsigned char reflectIn;
+    unsigned char useTablePath;
+    unsigned char pad[2];
+    unsigned int runningCRC;
 };
 
-static_assert(sizeof(FFlidCrcState) == 0x41c, "CFLIDMaker CRC state must be 0x41c");
+static_assert(sizeof(FlidCRCState) == 0x41c, "CFLIDMaker CRC state must be 0x41c");
 
-CFLIDMaker* CFLIDMaker::m_pTheMaker = nullptr;
+FLIDMaker* FLIDMaker::s_TheMaker = nullptr;
 
 namespace
 {
-    const unsigned int NicknameCopyBytes = 256;
-    const unsigned int MakeIdCopyBytes = 128;
-    const unsigned int IdStringHexSlots = 4;
-    const unsigned int IdStringHexSlotBytes = 0x20;
-    const char FlidMakerSource[] = "E:\\FL\\Scratch\\Source\\Common\\FLIDMaker.cpp";
+    const unsigned int NICKNAME_COPY_BYTES = 256;
+    const unsigned int MAKE_ID_COPY_BYTES = 128;
+    const unsigned int ID_STRING_HEX_SLOTS = 4;
+    const unsigned int ID_STRING_HEX_SLOT_BYTES = 0x20;
+    const char g_FlidMakerSource[] = "E:\\FL\\Scratch\\Source\\Common\\FLIDMaker.cpp";
 
-    char GIdStringHexScratch[IdStringHexSlots * IdStringHexSlotBytes];
-    unsigned int GIdStringHexSlot = 0;
+    char g_IDStringHexScratch[ID_STRING_HEX_SLOTS * ID_STRING_HEX_SLOT_BYTES];
+    unsigned int g_IDStringHexSlot = 0;
 
-    unsigned short GMakeIdTable[256];
-    bool bMakeIdTableReady = false;
+    unsigned short g_MakeIDTable[256];
+    bool g_MakeIDTableReady = false;
 
-    void InitMakeIdTable()
+    void InitMakeIDTable()
     {
         // DAT_063ed230: CRC-16-CCITT poly 0x1021, MSB-first table.
-        if (bMakeIdTableReady)
+        if (g_MakeIDTableReady)
             return;
 
-        unsigned int ByteIndex = 0;
+        unsigned int byteIndex = 0;
         do
         {
-            unsigned int Work = ByteIndex << 8;
-            int Bit = 8;
+            unsigned int work = byteIndex << 8;
+            int bit = 8;
             do
             {
-                if ((Work & 0x8000) == 0)
-                    Work = Work << 1;
+                if ((work & 0x8000) == 0)
+                    work = work << 1;
                 else
-                    Work = (Work << 1) ^ 0x1021;
-                Work &= 0xFFFF;
-                Bit -= 1;
-            } while (Bit != 0);
-            GMakeIdTable[ByteIndex] = (unsigned short)Work;
-            ByteIndex += 1;
-        } while (ByteIndex < 256);
+                    work = (work << 1) ^ 0x1021;
+                work &= 0xFFFF;
+                bit -= 1;
+            } while (bit != 0);
+            g_MakeIDTable[byteIndex] = (unsigned short)work;
+            byteIndex += 1;
+        } while (byteIndex < 256);
 
-        bMakeIdTableReady = true;
+        g_MakeIDTableReady = true;
     }
 
-    unsigned int ReflectBits(unsigned int Value, int BitCount)
+    unsigned int ReflectBits(unsigned int value, int bitCount)
     {
         // Overwrites the low BitCount bits with Value's bits reversed (inlined twice in
         // Initialize in retail).
-        unsigned int Result = Value;
-        unsigned int Source = Value;
-        int BitIndex = 0;
-        while (BitIndex < BitCount)
+        unsigned int result = value;
+        unsigned int source = value;
+        int bitIndex = 0;
+        while (bitIndex < bitCount)
         {
-            unsigned int Mask = 1u << ((BitCount - BitIndex) - 1);
-            if ((Source & 1) == 0)
-                Result = Result & ~Mask;
+            unsigned int mask = 1u << ((bitCount - bitIndex) - 1);
+            if ((source & 1) == 0)
+                result = result & ~mask;
             else
-                Result = Result | Mask;
-            Source >>= 1;
-            BitIndex += 1;
+                result = result | mask;
+            source >>= 1;
+            bitIndex += 1;
         }
-        return Result;
+        return result;
     }
 
-    void AsciiToLower(char* Text, unsigned int Length)
+    void AsciiToLower(char* text, unsigned int length)
     {
-        unsigned int Index = 0;
-        while (Index < Length)
+        unsigned int index = 0;
+        while (index < length)
         {
-            unsigned char Char = (unsigned char)Text[Index];
-            if (Char >= 'A' && Char <= 'Z')
-                Text[Index] = (char)(Char + 32);
-            Index += 1;
+            unsigned char charValue = (unsigned char)text[index];
+            if (charValue >= 'A' && charValue <= 'Z')
+                text[index] = (char)(charValue + 32);
+            index += 1;
         }
     }
 
-    void UpdateCrc(FFlidCrcState* State, unsigned char Byte)
+    void UpdateCRC(FlidCRCState* state, unsigned char byte)
     {
         // FUN_0630d330, thiscall on the CRC state.
-        if (State->bReflectIn != 0)
+        if (state->reflectIn != 0)
         {
-            if (State->bUseTablePath != 0)
+            if (state->useTablePath != 0)
             {
-                unsigned int Crc = State->RunningCrc;
-                State->RunningCrc = State->Table[(Crc & 0xFF) ^ Byte] ^ (Crc >> 8);
+                unsigned int crc = state->runningCRC;
+                state->runningCRC = state->table[(crc & 0xFF) ^ byte] ^ (crc >> 8);
                 return;
             }
-            unsigned int Shift = State->CrcWidth - 8;
-            State->RunningCrc =
-                ((unsigned int)Byte << Shift) ^
-                State->Table[State->RunningCrc & 0xFF] ^
-                (State->RunningCrc >> 8);
+            unsigned int shift = state->crcWidth - 8;
+            state->runningCRC =
+                ((unsigned int)byte << shift) ^
+                state->table[state->runningCRC & 0xFF] ^
+                (state->runningCRC >> 8);
             return;
         }
 
-        unsigned int Crc = State->RunningCrc;
-        unsigned int Shift = State->CrcWidth - 8;
-        if (State->bUseTablePath != 0)
+        unsigned int crc = state->runningCRC;
+        unsigned int shift = state->crcWidth - 8;
+        if (state->useTablePath != 0)
         {
-            State->RunningCrc = State->Table[((Crc >> Shift) & 0xFF) ^ Byte] ^ (Crc << 8);
+            state->runningCRC = state->table[((crc >> shift) & 0xFF) ^ byte] ^ (crc << 8);
             return;
         }
-        State->RunningCrc = State->Table[(Crc >> Shift) & 0xFF] ^ (Crc << 8) ^ Byte;
+        state->runningCRC = state->table[(crc >> shift) & 0xFF] ^ (crc << 8) ^ byte;
     }
 
-    unsigned int FinalizeStaticId(FFlidCrcState* State)
+    unsigned int FinalizeStaticID(FlidCRCState* state)
     {
         // The tail of CreateStaticID; bit 31 marks a static id.
-        unsigned int Width32 = State->RegisterWidth;
-        unsigned int CrcWidth = State->CrcWidth;
-        unsigned int Msb = 1u << (CrcWidth - 1);
-        unsigned int Mask = (Msb * 2 - 1u) | 1u;
-        unsigned int Xored = Mask & (State->RunningCrc ^ State->XorOut);
+        unsigned int width32 = state->registerWidth;
+        unsigned int crcWidth = state->crcWidth;
+        unsigned int msb = 1u << (crcWidth - 1);
+        unsigned int mask = (msb * 2 - 1u) | 1u;
+        unsigned int xored = mask & (state->runningCRC ^ state->xorOut);
 
-        unsigned int Folded = 0;
-        if (State->bReflectIn == 0)
+        unsigned int folded = 0;
+        if (state->reflectIn == 0)
         {
-            Folded = Xored << (Width32 - CrcWidth);
+            folded = xored << (width32 - crcWidth);
         }
         else
         {
-            unsigned int ShiftPos = 8;
-            unsigned int Remain = Xored;
-            if (Width32 > 7)
+            unsigned int shiftPos = 8;
+            unsigned int remain = xored;
+            if (width32 > 7)
             {
                 do
                 {
-                    unsigned int Byte = Remain & 0xFF;
-                    Folded = Folded | (Byte << (Width32 - ShiftPos));
-                    ShiftPos += 8;
-                    Remain >>= 8;
-                } while (ShiftPos <= Width32);
+                    unsigned int byte = remain & 0xFF;
+                    folded = folded | (byte << (width32 - shiftPos));
+                    shiftPos += 8;
+                    remain >>= 8;
+                } while (shiftPos <= width32);
             }
         }
 
-        return (Folded >> (Width32 - CrcWidth)) | 0x80000000;
+        return (folded >> (width32 - crcWidth)) | 0x80000000;
     }
 }
 
-CFLIDMaker::CFLIDMaker()
-    : CrcState(nullptr)
-    , NextDynamicId(1)
+FLIDMaker::FLIDMaker()
+    : m_CRCState(nullptr)
+    , m_NextDynamicID(1)
 {
 }
 
-CFLIDMaker::~CFLIDMaker()
+FLIDMaker::~FLIDMaker()
 {
     // FUN_0630d030
-    if (CrcState != nullptr)
-        ::operator delete(CrcState);
+    if (m_CRCState != nullptr)
+        ::operator delete(m_CRCState);
 }
 
-CFLIDMaker* __cdecl CFLIDMaker::GetInstance()
+FLIDMaker* __cdecl FLIDMaker::GetInstance()
 {
     // VC6 operator new returns null; nothrow here.
-    if (m_pTheMaker == nullptr)
+    if (s_TheMaker == nullptr)
     {
-        m_pTheMaker = new (std::nothrow) CFLIDMaker();
-        if (m_pTheMaker == nullptr)
+        s_TheMaker = new (std::nothrow) FLIDMaker();
+        if (s_TheMaker == nullptr)
             return nullptr;
     }
-    return m_pTheMaker;
+    return s_TheMaker;
 }
 
-void __cdecl CFLIDMaker::Shutdown()
+void __cdecl FLIDMaker::Shutdown()
 {
-    if (m_pTheMaker != nullptr)
+    if (s_TheMaker != nullptr)
     {
-        delete m_pTheMaker;
-        m_pTheMaker = nullptr;
+        delete s_TheMaker;
+        s_TheMaker = nullptr;
     }
 }
 
-int CFLIDMaker::Initialize()
+int FLIDMaker::Initialize()
 {
-    if (CrcState != nullptr)
+    if (m_CRCState != nullptr)
         return 1;
 
-    FFlidCrcState* State = (FFlidCrcState*)::operator new(sizeof(FFlidCrcState), std::nothrow);
-    if (State == nullptr)
+    FlidCRCState* state = (FlidCRCState*)::operator new(sizeof(FlidCRCState), std::nothrow);
+    if (state == nullptr)
     {
-        CrcState = nullptr;
+        m_CRCState = nullptr;
         return 0;
     }
 
-    State->RegisterWidth = 0x20;
-    State->CrcWidth = 0x1e;
-    State->Polynomial = 0x8005;
-    State->XorIn = 0;
-    State->XorOut = 0;
-    State->bReflectIn = 1;
-    State->bUseTablePath = 1;
-    State->RunningCrc = 0; // the two pad bytes +0x416/+0x417 are not written
+    state->registerWidth = 0x20;
+    state->crcWidth = 0x1e;
+    state->polynomial = 0x8005;
+    state->xorIn = 0;
+    state->xorOut = 0;
+    state->reflectIn = 1;
+    state->useTablePath = 1;
+    state->runningCRC = 0; // the two pad bytes +0x416/+0x417 are not written
 
-    unsigned int ByteIndex = 0;
+    unsigned int byteIndex = 0;
     do
     {
-        unsigned int Work = ByteIndex;
-        if (State->bReflectIn != 0)
-            Work = ReflectBits(ByteIndex, 8);
+        unsigned int work = byteIndex;
+        if (state->reflectIn != 0)
+            work = ReflectBits(byteIndex, 8);
 
-        unsigned int Msb = 1u << (State->CrcWidth - 1);
-        Work = Work << (State->CrcWidth - 8);
-        int Bit = 8;
+        unsigned int msb = 1u << (state->crcWidth - 1);
+        work = work << (state->crcWidth - 8);
+        int bit = 8;
         do
         {
-            if ((Msb & Work) == 0)
-                Work = Work << 1;
+            if ((msb & work) == 0)
+                work = work << 1;
             else
-                Work = (Work * 2) ^ State->Polynomial;
-            Bit -= 1;
-        } while (Bit != 0);
+                work = (work * 2) ^ state->polynomial;
+            bit -= 1;
+        } while (bit != 0);
 
-        if (State->bReflectIn != 0 && (int)State->CrcWidth > 0)
-            Work = ReflectBits(Work, (int)State->CrcWidth);
+        if (state->reflectIn != 0 && (int)state->crcWidth > 0)
+            work = ReflectBits(work, (int)state->crcWidth);
 
-        unsigned int Mask = (Msb * 2 - 1u) | 1u;
-        State->Table[ByteIndex] = Mask & Work;
-        ByteIndex += 1;
-    } while (ByteIndex < 0x100);
+        unsigned int mask = (msb * 2 - 1u) | 1u;
+        state->table[byteIndex] = mask & work;
+        byteIndex += 1;
+    } while (byteIndex < 0x100);
 
-    CrcState = State;
+    m_CRCState = state;
     return 1;
 }
 
-unsigned int CFLIDMaker::CreateStaticID(char const* Name)
+unsigned int FLIDMaker::CreateStaticID(char const* name)
 {
     // FUN_0630d1f0. Initialize's result is not checked (a failed allocation faults on the next
     // read, as in retail). Deviation: retail copies the name into a 0x100-byte stack buffer
     // unbounded; the port copies at most 0xff bytes and hashes what it copied.
-    if (CrcState == nullptr)
+    if (m_CRCState == nullptr)
         Initialize();
 
-    if (Name == nullptr)
+    if (name == nullptr)
         return 0;
 
-    unsigned int Length = (unsigned int)strlen(Name);
-    if (Length > NicknameCopyBytes - 1)
-        Length = NicknameCopyBytes - 1;
+    unsigned int length = (unsigned int)strlen(name);
+    if (length > NICKNAME_COPY_BYTES - 1)
+        length = NICKNAME_COPY_BYTES - 1;
 
-    char Local[NicknameCopyBytes];
-    memcpy(Local, Name, Length);
-    Local[Length] = '\0';
-    AsciiToLower(Local, Length);
+    char local[NICKNAME_COPY_BYTES];
+    memcpy(local, name, length);
+    local[length] = '\0';
+    AsciiToLower(local, length);
 
-    CrcState->RunningCrc = CrcState->XorIn;
-    unsigned int Remain = Length;
-    char const* Ptr = Local;
-    while (Remain > 0)
+    m_CRCState->runningCRC = m_CRCState->xorIn;
+    unsigned int remain = length;
+    char const* ptr = local;
+    while (remain > 0)
     {
-        UpdateCrc(CrcState, (unsigned char)*Ptr);
-        Ptr += 1;
-        Remain -= 1;
+        UpdateCRC(m_CRCState, (unsigned char)*ptr);
+        ptr += 1;
+        remain -= 1;
     }
 
-    return FinalizeStaticId(CrcState);
+    return FinalizeStaticID(m_CRCState);
 }
 
-unsigned int CFLIDMaker::AllocateObjectID()
+unsigned int FLIDMaker::AllocateObjectID()
 {
-    unsigned int Id = NextDynamicId;
-    NextDynamicId = Id + 1;
-    return Id & 0x3FFFFFFF;
+    unsigned int id = m_NextDynamicID;
+    m_NextDynamicID = id + 1;
+    return id & 0x3FFFFFFF;
 }
 
-unsigned int __cdecl CreateID(char const* Name)
+unsigned int __cdecl CreateID(char const* name)
 {
-    CFLIDMaker* Maker = CFLIDMaker::GetInstance();
-    if (Maker == nullptr)
+    FLIDMaker* maker = FLIDMaker::GetInstance();
+    if (maker == nullptr)
     {
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: %s", FlidMakerSource, 0x88,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_FlidMakerSource, 0x88,
               "Failed to get pointer to global ID maker instance.\n");
         return 0;
     }
-    return Maker->CreateStaticID(Name);
+    return maker->CreateStaticID(name);
 }
 
-void ID_String::clear()
+void IDString::Clear()
 {
-    Id = 0;
+    m_ID = 0;
 }
 
-bool ID_String::IsEmpty() const
+bool IDString::IsEmpty() const
 {
-    return Id == 0;
+    return m_ID == 0;
 }
 
-char const* ID_String::get_string() const
+char const* IDString::GetString() const
 {
     // Four rotating 0x20-byte slots at DAT_0640a780 (counter DAT_0658a818); "0x" + hex.
-    unsigned int SlotOffset = (GIdStringHexSlot & 3) * IdStringHexSlotBytes;
-    GIdStringHexSlot += 1;
-    char* Slot = GIdStringHexScratch + SlotOffset;
-    Slot[0] = '0';
-    Slot[1] = 'x';
-    _itoa((int)Id, Slot + 2, 16);
-    return Slot;
+    unsigned int slotOffset = (g_IDStringHexSlot & 3) * ID_STRING_HEX_SLOT_BYTES;
+    g_IDStringHexSlot += 1;
+    char* slot = g_IDStringHexScratch + slotOffset;
+    slot[0] = '0';
+    slot[1] = 'x';
+    _itoa((int)m_ID, slot + 2, 16);
+    return slot;
 }
 
 // ---------------------------------------------------------------------------
@@ -337,85 +337,85 @@ char const* ID_String::get_string() const
 // so all seven must have exactly one out-of-line definition, here.
 // ---------------------------------------------------------------------------
 
-CHARACTER_ID::CHARACTER_ID()
+CharacterID::CharacterID()
 {
     // RVA 0x1030. Deviation: retail writes only Buffer[0]; the port zeroes the whole buffer
     // (nothing reads past the terminator).
-    memset(Buffer, 0, sizeof(Buffer));
+    memset(m_Buffer, 0, sizeof(m_Buffer));
 }
 
-bool CHARACTER_ID::is_valid() const
+bool CharacterID::IsValid() const
 {
     // RVA 0x1040
-    return Buffer[0] != '\0';
+    return m_Buffer[0] != '\0';
 }
 
-void CHARACTER_ID::invalidate()
+void CharacterID::Invalidate()
 {
     // RVA 0x1050: one byte only.
-    Buffer[0] = '\0';
+    m_Buffer[0] = '\0';
 }
 
-CHARACTER_ID const& CHARACTER_ID::operator=(CHARACTER_ID const& other)
+CharacterID const& CharacterID::operator=(CharacterID const& other)
 {
     // RVA 0xce720: a strcpy loop, not a full-buffer copy.
-    strcpy(Buffer, other.Buffer);
+    strcpy(m_Buffer, other.m_Buffer);
     return *this;
 }
 
 // The comparisons (0632e740 / 0632e760 / 0632e780) use DACOM.DLL stricmp.
-bool operator<(CHARACTER_ID const& lhs, CHARACTER_ID const& rhs)
+bool operator<(CharacterID const& lhs, CharacterID const& rhs)
 {
-    return CallDacomStricmp(lhs.Buffer, rhs.Buffer) < 0;
+    return CallDacomStricmp(lhs.m_Buffer, rhs.m_Buffer) < 0;
 }
 
-bool operator==(CHARACTER_ID const& lhs, CHARACTER_ID const& rhs)
+bool operator==(CharacterID const& lhs, CharacterID const& rhs)
 {
-    return CallDacomStricmp(lhs.Buffer, rhs.Buffer) == 0;
+    return CallDacomStricmp(lhs.m_Buffer, rhs.m_Buffer) == 0;
 }
 
-bool operator!=(CHARACTER_ID const& lhs, CHARACTER_ID const& rhs)
+bool operator!=(CharacterID const& lhs, CharacterID const& rhs)
 {
-    return CallDacomStricmp(lhs.Buffer, rhs.Buffer) != 0;
+    return CallDacomStricmp(lhs.m_Buffer, rhs.m_Buffer) != 0;
 }
 
-unsigned int __cdecl MakeLocationID(unsigned int BaseId, char const* Name)
+unsigned int __cdecl MakeLocationID(unsigned int baseID, char const* name)
 {
     // FUN_062662d0. No null or length checks (a null Name prints "(null)" in both CRTs).
     // Deviation: retail's sprintf is unbounded; the port truncates at the 0x100 buffer.
-    char Local[0x100];
-    _snprintf(Local, sizeof(Local), "%X_%s", BaseId, Name);
-    Local[sizeof(Local) - 1] = '\0';
-    return CreateID(Local);
+    char local[0x100];
+    _snprintf(local, sizeof(local), "%X_%s", baseID, name);
+    local[sizeof(local) - 1] = '\0';
+    return CreateID(local);
 }
 
-unsigned short __cdecl MakeId(char const* Name)
+unsigned short __cdecl MakeID(char const* name)
 {
     // FUN_0630e510: lower-cased, CRC from 0xFFFF through DAT_063ed230. No null check.
     // Deviation: retail's copy into the 0x80-byte buffer is unbounded; the port copies at most
     // 0x7f bytes. DAT_063ed230 is initialised data in retail; the port computes the same table
     // on first use.
-    InitMakeIdTable();
+    InitMakeIDTable();
 
-    char Local[MakeIdCopyBytes];
-    unsigned int Length = 0;
-    while (Length < MakeIdCopyBytes - 1 && Name[Length] != '\0')
+    char local[MAKE_ID_COPY_BYTES];
+    unsigned int length = 0;
+    while (length < MAKE_ID_COPY_BYTES - 1 && name[length] != '\0')
     {
-        Local[Length] = Name[Length];
-        Length += 1;
+        local[length] = name[length];
+        length += 1;
     }
-    Local[Length] = '\0';
-    AsciiToLower(Local, Length);
+    local[length] = '\0';
+    AsciiToLower(local, length);
 
-    unsigned short Crc = 0xFFFF;
-    unsigned int Remain = Length;
-    char const* Ptr = Local;
-    while (Remain > 0)
+    unsigned short crc = 0xFFFF;
+    unsigned int remain = length;
+    char const* ptr = local;
+    while (remain > 0)
     {
-        unsigned int Index = (Crc & 0xFFu) ^ (unsigned char)*Ptr;
-        Crc = (unsigned short)(GMakeIdTable[Index] ^ (Crc >> 8));
-        Ptr += 1;
-        Remain -= 1;
+        unsigned int index = (crc & 0xFFu) ^ (unsigned char)*ptr;
+        crc = (unsigned short)(g_MakeIDTable[index] ^ (crc >> 8));
+        ptr += 1;
+        remain -= 1;
     }
-    return Crc;
+    return crc;
 }

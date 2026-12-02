@@ -10,16 +10,16 @@
 #include "server_pub.h"      // IServer
 #include "common_text.h"        // RenderDisplayList, StyleNode, JustifyNode
 #include "Core/globals.h"            // PumpMessages, UpdateClientTiming, GetClientFrameTimeCapped
-#include "Common/Fonts/ids_rdl.h"            // LoadIdsIntoRdl (FUN_0057da40), RdlAppendNode
+#include "Common/Fonts/ids_rdl.h"            // LoadIDsIntoRdl (FUN_0057da40), RdlAppendNode
 #include "Common/mouse.h"      // MouseSetCursor (FUN_0041dde0)
-#include "Network/login_mgr.h"          // G_Server (DAT_0067ecd0)
-#include "NeuroNet/nn_modal.h"           // NnFloatBits
+#include "Network/login_mgr.h"          // g_Server (DAT_0067ecd0)
+#include "NeuroNet/nn_modal.h"           // NNFloatBits
 #include "Interface/rich_text_win.h"
 #include "Interface/win3d.h"
 #include "Interface/win3d_renderables.h"  // Win3DFlushBeforeOverlayDraw (FUN_0045a9f0)
 #include "Interface/win_factory.h"
 #include "Interface/wire_controls.h"
-#include "NeuroNet/Chat/chat_init.h"        // EChatTextStyle
+#include "NeuroNet/Chat/chat_init.h"        // ChatTextStyle
 #include "NeuroNet/Controls/nn_button_control.h"
 #include "string_ids.h"
 
@@ -28,157 +28,157 @@
 
 // Retail DAT_0066db44 -- WINFACTORY<NN_Prompt> static (LAB_004729d0 -> FUN_004749c0; Create
 // FUN_00474a30; atexit LAB_004729f0 -> FUN_00579380).
-WINFACTORY<NnPrompt> G_NnPromptFactory("NN_Prompt");
+CWinfactory<CNNPrompt> g_NNPromptFactory("NN_Prompt");
 
 namespace
 {
-    char const kPromptFrameMesh[] = "Interface\\NeuroNet\\errorexplanation.cmp";
-    char const kPromptExitMesh[] = "Interface\\NeuroNet\\Inventory\\X.3db"; // 005cf1f4
-    wchar_t const kPromptEditSeed[] = L" ";                                  // DAT_005d0514
+    char const g_PromptFrameMesh[] = "Interface\\NeuroNet\\errorexplanation.cmp";
+    char const g_PromptExitMesh[] = "Interface\\NeuroNet\\Inventory\\X.3db"; // 005cf1f4
+    wchar_t const g_PromptEditSeed[] = L" ";                                  // DAT_005d0514
 }
 
-NnPrompt::NnPrompt()
-    : Byte330(0)
-    , Byte331(0)
-    , Result(nullptr)
-    , EditText(nullptr)
-    , Mode(0)
-    , PromptText(nullptr)
-    , PromptEdit(nullptr)
-    , PromptExit(nullptr)
-    , PromptNo(nullptr)
-    , PromptYes(nullptr)
+CNNPrompt::CNNPrompt()
+    : m_Byte330(0)
+    , m_Byte331(0)
+    , m_Result(nullptr)
+    , m_EditText(nullptr)
+    , m_Mode(0)
+    , m_PromptText(nullptr)
+    , m_PromptEdit(nullptr)
+    , m_PromptExit(nullptr)
+    , m_PromptNo(nullptr)
+    , m_PromptYes(nullptr)
 {
     // Inlined into FUN_00474a30 (0x00474a68). Retail does not write +0x330; the port zeroes it.
     Pad332[0] = 0;
     Pad332[1] = 0;
-    G_ModalCaptureCount = G_ModalCaptureCount + 1;
+    g_ModalCaptureCount = g_ModalCaptureCount + 1;
 }
 
-NnPrompt::~NnPrompt()
+CNNPrompt::~CNNPrompt()
 {
     // FUN_00472a20.
-    G_ModalCaptureCount = G_ModalCaptureCount - 1;
+    g_ModalCaptureCount = g_ModalCaptureCount - 1;
     Win3DSetKeyFocus(nullptr);
 }
 
-bool NnPrompt::Create(Win3D* NewParent, void* Data)
+bool CNNPrompt::Create(CWin3D* newParent, void* data)
 {
     // FUN_00472ab0 (RET 8). Win3D's Create runs first, with a null payload.
-    if (!Win3D::Create(NewParent, nullptr))
+    if (!CWin3D::Create(newParent, nullptr))
         return false;
 
     MouseSetCursor("Arrow", false);
 
-    FNnPromptPayload const* const Payload = static_cast<FNnPromptPayload const*>(Data);
+    NNPromptPayload const* const payload = static_cast<NNPromptPayload const*>(data);
     // The payload is not null-tested.
-    Mode = Payload->Mode;
+    m_Mode = payload->mode;
 
     // (0, 0, -1.7), NN_Error's frame mesh and argument list.
-    Vector const Zero = {0.0f, 0.0f, 0.0f};
-    Vector FramePosition = {0.0f, 0.0f, NnFloatBits(0xbfd9999a)};
-    CreateStaticControl("PromptFrame", kPromptFrameMesh, &FramePosition, nullptr, &Zero, 0, 0, 0, 1,
-                        1, 0, 1, 0, 0, 0, &Zero);
+    Vector const zero = {0.0f, 0.0f, 0.0f};
+    Vector framePosition = {0.0f, 0.0f, NNFloatBits(0xbfd9999a)};
+    CreateStaticControl("PromptFrame", g_PromptFrameMesh, &framePosition, nullptr, &zero, 0, 0, 0, 1,
+                        1, 0, 1, 0, 0, 0, &zero);
 
     // 0.7 x 0.15 at {-0.35, 0.12, -1}.
-    Vector TextOffset = {NnFloatBits(0xbeb33333), NnFloatBits(0x3df5c28f), -1.0f};
-    PromptText = CreateRichTextWin("PromptText", NnFloatBits(0x3f333333),
-                                   NnFloatBits(0x3e19999a), &TextOffset, true);
+    Vector textOffset = {NNFloatBits(0xbeb33333), NNFloatBits(0x3df5c28f), -1.0f};
+    m_PromptText = CreateRichTextWin("PromptText", NNFloatBits(0x3f333333),
+                                   NNFloatBits(0x3e19999a), &textOffset, true);
 
-    if (Mode == 0)
-        PromptEdit = static_cast<RichTextEditWin*>(
+    if (m_Mode == 0)
+        m_PromptEdit = static_cast<CRichTextEditWin*>(
             WinFactoryCreate("PromptEdit", "RichTextEditWin", this, nullptr));
     else
-        PromptEdit = nullptr;
+        m_PromptEdit = nullptr;
 
-    if (PromptEdit != nullptr)
+    if (m_PromptEdit != nullptr)
     {
         // Offset {-0.3, -0.015, -1}.
-        PromptEdit->SetNormSize(NnFloatBits(0x3f19999a), NnFloatBits(0x3cf5c28f));
-        Vector EditOffset = {NnFloatBits(0xbe99999a), NnFloatBits(0xbc75c28f), -1.0f};
-        PromptEdit->SetAttachOffset(&EditOffset);
-        PromptEdit->SetDrawFrame(false);
-        PromptEdit->SetPasswordMode(true);   // FUN_0057be00(1)
-        PromptEdit->SetFixedStyle(true);     // FUN_0057bdd0(1)
-        PromptEdit->SetImeEnabled(false);    // FUN_0057be30(0)
+        m_PromptEdit->SetNormSize(NNFloatBits(0x3f19999a), NNFloatBits(0x3cf5c28f));
+        Vector editOffset = {NNFloatBits(0xbe99999a), NNFloatBits(0xbc75c28f), -1.0f};
+        m_PromptEdit->SetAttachOffset(&editOffset);
+        m_PromptEdit->SetDrawFrame(false);
+        m_PromptEdit->SetPasswordMode(true);   // FUN_0057be00(1)
+        m_PromptEdit->SetFixedStyle(true);     // FUN_0057bdd0(1)
+        m_PromptEdit->SetIMEEnabled(false);    // FUN_0057be30(0)
 
         // Retail's clone-into-list idiom (FUN_0046c800 clones again; the first clone is
         // deleted), onto the +0x4fc fixed-style list.
         {
-            StyleNode const Style(kTextStyleBody);
-            RDLNode* const Temp = Style.Clone();
-            RdlAppendNode(PromptEdit->FixedStyle, Temp->Clone());
-            delete Temp;
+            CStyleNode const style(TEXT_STYLE_BODY);
+            CRDLNode* const temp = style.Clone();
+            RdlAppendNode(m_PromptEdit->m_FixedStyle, temp->Clone());
+            delete temp;
         }
 
         // The +0x4dc prefix list.
-        RdlClear(PromptEdit->Prefix);
+        RdlClear(m_PromptEdit->m_Prefix);
 
         {
-            JustifyNode const Justify(TextJustifyCenter);
-            RDLNode* const Temp = Justify.Clone();
-            RdlAppendNode(PromptEdit->Prefix, Temp->Clone());
-            delete Temp;
+            CJustifyNode const justify(TEXT_JUSTIFY_CENTER);
+            CRDLNode* const temp = justify.Clone();
+            RdlAppendNode(m_PromptEdit->m_Prefix, temp->Clone());
+            delete temp;
         }
 
         {
-            TextPtrNode const Space(kPromptEditSeed, -1);
-            RDLNode* const Temp = Space.Clone();
-            RdlAppendNode(PromptEdit->Prefix, Temp->Clone());
-            delete Temp;
+            CTextPtrNode const space(g_PromptEditSeed, -1);
+            CRDLNode* const temp = space.Clone();
+            RdlAppendNode(m_PromptEdit->m_Prefix, temp->Clone());
+            delete temp;
         }
 
-        PromptEdit->RebuildDisplay();        // FUN_0057d330
-        PromptEdit->Activate();              // FUN_0057c750
+        m_PromptEdit->RebuildDisplay();        // FUN_0057d330
+        m_PromptEdit->Activate();              // FUN_0057c750
     }
 
     // A non-zero payload[0] replaces the default OK / Yes tool tip.
-    int YesToolTip = (Mode == 0) ? 0xd48 : 0;
-    if (Payload->YesToolTipIds != 0)
-        YesToolTip = Payload->YesToolTipIds;
-    int const NoToolTip = Payload->NoToolTipIds;
+    int yesToolTip = (m_Mode == 0) ? 0xd48 : 0;
+    if (payload->yesToolTipIDs != 0)
+        yesToolTip = payload->yesToolTipIDs;
+    int const noToolTip = payload->noToolTipIDs;
 
     // The boxes (FUN_005a1950), half extents {0.05, 0.017, 0}.
-    Vector const ButtonExtents = {NnFloatBits(0x3d4ccccd), NnFloatBits(0x3c8b4396), 0.0f};
-    if (Mode == 0)
+    Vector const buttonExtents = {NNFloatBits(0x3d4ccccd), NNFloatBits(0x3c8b4396), 0.0f};
+    if (m_Mode == 0)
     {
-        Vector OkPosition = {0.0f, NnFloatBits(0xbd851eb8), -1.0f};
-        PromptYes = CreateRichTextWireButtonControl(
-            "PromptOk", "ui_select_item", &OkPosition, &ButtonExtents, 0, 0, YesToolTip, IDS_OK, 0,
+        Vector okPosition = {0.0f, NNFloatBits(0xbd851eb8), -1.0f};
+        m_PromptYes = CreateRichTextWireButtonControl(
+            "PromptOk", "ui_select_item", &okPosition, &buttonExtents, 0, 0, yesToolTip, IDS_OK, 0,
             0);
     }
-    else if (Mode == 1 || Mode == 2)
+    else if (m_Mode == 1 || m_Mode == 2)
     {
-        Vector YesPosition = {NnFloatBits(0xbd8f5c29), NnFloatBits(0xbd851eb8), -1.0f};
-        unsigned const YesCaption = (Mode == 1) ? 0x4dcu : 0u;
-        PromptYes = CreateRichTextWireButtonControl(
-            "PromptYes", "ui_select_item", &YesPosition, &ButtonExtents, 0, 0, YesToolTip,
-            YesCaption, 0, 0);
+        Vector yesPosition = {NNFloatBits(0xbd8f5c29), NNFloatBits(0xbd851eb8), -1.0f};
+        unsigned const yesCaption = (m_Mode == 1) ? 0x4dcu : 0u;
+        m_PromptYes = CreateRichTextWireButtonControl(
+            "PromptYes", "ui_select_item", &yesPosition, &buttonExtents, 0, 0, yesToolTip,
+            yesCaption, 0, 0);
 
-        Vector NoPosition = {NnFloatBits(0x3d8f5c29), NnFloatBits(0xbd851eb8), -1.0f};
-        unsigned const NoCaption = (Mode == 1) ? 0x4ddu : 0u;
-        PromptNo = CreateRichTextWireButtonControl(
-            "PromptNo", "ui_select_item", &NoPosition, &ButtonExtents, 0, 0, NoToolTip, NoCaption,
+        Vector noPosition = {NNFloatBits(0x3d8f5c29), NNFloatBits(0xbd851eb8), -1.0f};
+        unsigned const noCaption = (m_Mode == 1) ? 0x4ddu : 0u;
+        m_PromptNo = CreateRichTextWireButtonControl(
+            "PromptNo", "ui_select_item", &noPosition, &buttonExtents, 0, 0, noToolTip, noCaption,
             0, 0);
     }
 
     // (0.345, 0.105, -1), half extents (0.02, 0.02, 0).
-    Vector ExitPosition = {NnFloatBits(0x3eb0a3d7), NnFloatBits(0x3dd70a3d), -1.0f};
-    Vector ExitExtents = {NnFloatBits(0x3ca3d70a), NnFloatBits(0x3ca3d70a), 0.0f};
-    PromptExit = CreateButtonControl("PromptExit", kPromptExitMesh, nullptr, "ui_select_item",
-                                     nullptr, &ExitPosition, nullptr, &ExitExtents, 0, 0, 0, 0, 0,
+    Vector exitPosition = {NNFloatBits(0x3eb0a3d7), NNFloatBits(0x3dd70a3d), -1.0f};
+    Vector exitExtents = {NNFloatBits(0x3ca3d70a), NNFloatBits(0x3ca3d70a), 0.0f};
+    m_PromptExit = CreateButtonControl("PromptExit", g_PromptExitMesh, nullptr, "ui_select_item",
+                                     nullptr, &exitPosition, nullptr, &exitExtents, 0, 0, 0, 0, 0,
                                      0, 0);
 
-    DrawLayer = 0x6e;
-    DrawSubLayer = 6;
+    m_DrawLayer = 0x6e;
+    m_DrawSubLayer = 6;
 
-    if (Mode == 1)
+    if (m_Mode == 1)
     {
         RegisterEvent(USER_YES);
         RegisterEvent(USER_NO);
         RegisterEvent(USER_CANCEL);
     }
-    else if (Mode == 2)
+    else if (m_Mode == 2)
     {
         RegisterEvent(USER_CANCEL);
     }
@@ -187,104 +187,104 @@ bool NnPrompt::Create(Win3D* NewParent, void* Data)
     return true;
 }
 
-void NnPrompt::Draw()
+void CNNPrompt::Draw()
 {
     // FUN_00488960.
     Win3DFlushBeforeOverlayDraw(); // FUN_0045a9f0
-    WinControl::Draw();            // tail call FUN_005a0760
+    CWinControl::Draw();            // tail call FUN_005a0760
 }
 
-void NnPrompt::CopyEditText()
+void CNNPrompt::CopyEditText()
 {
     // Port-only helper for the copy retail inlines at six sites (e.g. 0x004730a4), in three
-    // spellings that all make *EditText the buffer.
-    if (PromptEdit == nullptr || EditText == nullptr)
+    // spellings that all make *m_EditText the buffer.
+    if (m_PromptEdit == nullptr || m_EditText == nullptr)
         return;
-    wchar_t Buffer[0x400];
-    PromptEdit->GetText(Buffer, 0x400);
-    EditText->assign(Buffer, wcslen(Buffer));
+    wchar_t buffer[0x400];
+    m_PromptEdit->GetText(buffer, 0x400);
+    m_EditText->assign(buffer, wcslen(buffer));
 }
 
-void NnPrompt::Close()
+void CNNPrompt::Close()
 {
     ReleaseMouse(); // slot 33 (+0x84)
     Win3DDeleteTree(this); // FUN_0043d2a0, inlined in retail
 }
 
-bool NnPrompt::OnEvent(unsigned MsgId)
+bool CNNPrompt::OnEvent(unsigned msgID)
 {
     // LAB_00473070 (RET 4).
-    int Answer = 0;
-    if (MsgId == USER_YES)
-        Answer = 1;
-    else if (MsgId != USER_CANCEL && MsgId != USER_NO)
+    int answer = 0;
+    if (msgID == USER_YES)
+        answer = 1;
+    else if (msgID != USER_CANCEL && msgID != USER_NO)
         return false;
 
     CopyEditText();
-    if (Result != nullptr)
-        *Result = Answer;
+    if (m_Result != nullptr)
+        *m_Result = answer;
     Close();
     return true;
 }
 
-bool NnPrompt::ProcessMessage(unsigned Msg, unsigned A, unsigned B)
+bool CNNPrompt::ProcessMessage(unsigned msg, unsigned a, unsigned b)
 {
     // LAB_00473240 (RET 0xc).
-    int Answer = 0;
-    if (Msg == kWinMsgEnter)
-        Answer = 1;
-    else if (Msg != kWinMsgEscape)
-        return WinControl::ProcessMessage(Msg, A, B);
+    int answer = 0;
+    if (msg == WIN_MSG_ENTER)
+        answer = 1;
+    else if (msg != WIN_MSG_ESCAPE)
+        return CWinControl::ProcessMessage(msg, a, b);
 
     CopyEditText();
-    if (Result != nullptr)
-        *Result = Answer;
+    if (m_Result != nullptr)
+        *m_Result = answer;
     Close();
     return true;
 }
 
-intptr_t NnPrompt::SetProperty(int Msg, uintptr_t A, uintptr_t B)
+intptr_t CNNPrompt::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
     // LAB_00473420 (RET 0xc): every path returns 0 and none reaches WinControl's switch.
-    (void)B;
-    if (Msg == kWinPropPlaceAtOffset)
+    (void)b;
+    if (msg == WIN_PROP_PLACE_AT_OFFSET)
     {
-        float const* const Offset3 = reinterpret_cast<float const*>(A);
-        SetOffset(Offset3[0], Offset3[1], Offset3[2]);
-        SetPosition(&Position);
+        float const* const offset3 = reinterpret_cast<float const*>(a);
+        SetOffset(offset3[0], offset3[1], offset3[2]);
+        SetPosition(&position);
         return 0;
     }
-    if (Msg != kWinNotifyClick)
+    if (msg != WIN_NOTIFY_CLICK)
         return 0;
 
-    if (A == reinterpret_cast<uintptr_t>(PromptExit))
+    if (a == reinterpret_cast<uintptr_t>(m_PromptExit))
     {
         CopyEditText();
-        if (Result != nullptr)
-            *Result = 0;
+        if (m_Result != nullptr)
+            *m_Result = 0;
         Close();
         return 0;
     }
 
-    if (A == reinterpret_cast<uintptr_t>(PromptNo))
+    if (a == reinterpret_cast<uintptr_t>(m_PromptNo))
     {
         CopyEditText();
-        if (Result != nullptr)
-            *Result = (Mode == 2) ? 3 : 0;
+        if (m_Result != nullptr)
+            *m_Result = (m_Mode == 2) ? 3 : 0;
     }
-    else if (A == reinterpret_cast<uintptr_t>(PromptYes))
+    else if (a == reinterpret_cast<uintptr_t>(m_PromptYes))
     {
         // In mode 2 Yes closes like the X box.
         CopyEditText();
-        if (Mode == 2)
+        if (m_Mode == 2)
         {
-            if (Result != nullptr)
-                *Result = 2;
+            if (m_Result != nullptr)
+                *m_Result = 2;
             Close();
             return 0;
         }
-        if (Result != nullptr)
-            *Result = 1;
+        if (m_Result != nullptr)
+            *m_Result = 1;
     }
     else
     {
@@ -297,174 +297,174 @@ intptr_t NnPrompt::SetProperty(int Msg, uintptr_t A, uintptr_t B)
     return 0;
 }
 
-void NnPrompt::SetPromptIds(unsigned Ids, unsigned short StyleId)
+void CNNPrompt::SetPromptIDs(unsigned ids, unsigned short styleID)
 {
     // FUN_00473770 (RET 8).
-    if (PromptText == nullptr || Ids == 0)
+    if (m_PromptText == nullptr || ids == 0)
         return;
 
-    RenderDisplayList Text;
-    StyleNode Style(StyleId);
-    RdlAppendNode(Text, Style.Clone());
+    RenderDisplayList text;
+    CStyleNode style(styleID);
+    RdlAppendNode(text, style.Clone());
 
     // No trailing-paragraph trim.
-    if (LoadIdsIntoRdl(Ids, Text))
+    if (LoadIDsIntoRdl(ids, text))
     {
-        PromptText->ClearContent();
-        PromptText->AppendContent(Text);
+        m_PromptText->ClearContent();
+        m_PromptText->AppendContent(text);
     }
 }
 
-void NnPrompt::SetPromptRdl(RenderDisplayList const* Text, unsigned short StyleId)
+void CNNPrompt::SetPromptRdl(RenderDisplayList const* text, unsigned short styleID)
 {
     // FUN_004738e0 (RET 8). Text is not null-tested.
-    if (PromptText == nullptr)
+    if (m_PromptText == nullptr)
         return;
-    PromptText->ClearContent();      // FUN_0057b370
-    StyleNode Style(StyleId);
-    PromptText->AppendNode(Style);   // FUN_0057b470
-    PromptText->AppendContent(*Text); // FUN_0057b3e0
+    m_PromptText->ClearContent();      // FUN_0057b370
+    CStyleNode style(styleID);
+    m_PromptText->AppendNode(style);   // FUN_0057b470
+    m_PromptText->AppendContent(*text); // FUN_0057b3e0
 }
 
-void NnPrompt::SetButtonRdl(int Which, RenderDisplayList const* Caption)
+void CNNPrompt::SetButtonRdl(int which, RenderDisplayList const* caption)
 {
     // FUN_00473970 (RET 8). Neither the box nor its caption window (*(box + 0x394)) is
     // null-tested.
-    RichTextWireButtonControl* Button = nullptr;
-    if (Which == 0)
-        Button = PromptYes;
-    else if (Which == 1)
-        Button = PromptNo;
+    CRichTextWireButtonControl* button = nullptr;
+    if (which == 0)
+        button = m_PromptYes;
+    else if (which == 1)
+        button = m_PromptNo;
     else
         return;
 
-    RichTextWin* const CaptionWin = *Button->TextWinRef;
-    CaptionWin->ClearContent();                   // FUN_0057b370
-    StyleNode Style(kTextStyleButton);
-    CaptionWin->AppendNode(Style);                // FUN_0057b470
-    JustifyNode Justify(TextJustifyCenter);       // JustifyNode(1)
-    CaptionWin->AppendNode(Justify);              // FUN_0057b470
-    CaptionWin->AppendContent(*Caption);          // FUN_0057b3e0
+    CRichTextWin* const captionWin = *button->m_TextWinRef;
+    captionWin->ClearContent();                   // FUN_0057b370
+    CStyleNode style(TEXT_STYLE_BUTTON);
+    captionWin->AppendNode(style);                // FUN_0057b470
+    CJustifyNode justify(TEXT_JUSTIFY_CENTER);       // JustifyNode(1)
+    captionWin->AppendNode(justify);              // FUN_0057b470
+    captionWin->AppendContent(*caption);          // FUN_0057b3e0
 }
 
 namespace
 {
     // Port-only helper for the head the three entry points inline (e.g. 0x00473f7c). A prompt
     // that is already up is reused as it is; the payload then goes nowhere.
-    NnPrompt* RaisePrompt(FNnPromptPayload* Payload)
+    CNNPrompt* RaisePrompt(NNPromptPayload* payload)
     {
-        Win3D* Found = Win3DFindByClassName("NN_Prompt");
-        if (Found == nullptr)
-            Found = WinFactoryCreate("NN_Prompt", "NN_Prompt", nullptr, Payload);
-        return static_cast<NnPrompt*>(Found);
+        CWin3D* found = Win3DFindByClassName("NN_Prompt");
+        if (found == nullptr)
+            found = WinFactoryCreate("NN_Prompt", "NN_Prompt", nullptr, payload);
+        return static_cast<CNNPrompt*>(found);
     }
 
-    void CentrePrompt(NnPrompt* Dialog)
+    void CentrePrompt(CNNPrompt* dialog)
     {
-        Vector const Zero = {0.0f, 0.0f, 0.0f};
-        Dialog->SetProperty(kWinPropPlaceAtOffset, reinterpret_cast<uintptr_t>(&Zero), 0);
+        Vector const zero = {0.0f, 0.0f, 0.0f};
+        dialog->SetProperty(WIN_PROP_PLACE_AT_OFFSET, reinterpret_cast<uintptr_t>(&zero), 0);
     }
 
     // Port-only helper for the modal pump the three entry points inline (e.g. 0x00474034).
-    bool PumpWhilePromptUp(bool bUpdateServer)
+    bool PumpWhilePromptUp(bool updateServer)
     {
-        int ExitCode = 0;
+        int exitCode = 0;
         if (Win3DFindByClassName("NN_Prompt") == nullptr)
             return true;
         do
         {
             Sleep(10);
             UpdateClientTiming(); // FUN_005b2360
-            if (!PumpMessages(&ExitCode))
+            if (!PumpMessages(&exitCode))
                 return false;
-            if (bUpdateServer)
-                G_Server->Update(); // +0x2c, no null test
+            if (updateServer)
+                g_Server->Update(); // +0x2c, no null test
             else
                 WaitForClientRunPermission();
-            double const Delta = GetClientFrameTimeCapped(); // FUN_0042d680
-            Win3DUpdateAll(Delta);                           // FUN_0059e080
-            CallClientStateUpdateSlot((float)Delta);
-            if (!bUpdateServer)
+            double const delta = GetClientFrameTimeCapped(); // FUN_0042d680
+            Win3DUpdateAll(delta);                           // FUN_0059e080
+            CallClientStateUpdateSlot((float)delta);
+            if (!updateServer)
                 GiveServerRunPermission();
         } while (Win3DFindByClassName("NN_Prompt") != nullptr);
         return true;
     }
 }
 
-bool NnPromptRunTextEntry(unsigned Ids, std::wstring* Text, bool bUpdateServer,
-                          int OkToolTipIds)
+bool NNPromptRunTextEntry(unsigned ids, std::wstring* text, bool updateServer,
+                          int okToolTipIDs)
 {
     // FUN_00473f70.
-    FNnPromptPayload Payload = {OkToolTipIds, 0, 0};
-    NnPrompt* const Dialog = RaisePrompt(&Payload);
-    int Result = 0;
-    if (Dialog != nullptr)
+    NNPromptPayload payload = {okToolTipIDs, 0, 0};
+    CNNPrompt* const dialog = RaisePrompt(&payload);
+    int result = 0;
+    if (dialog != nullptr)
     {
-        CentrePrompt(Dialog);
-        Dialog->SetPromptIds(Ids, 0x5c12); // FUN_00473770
+        CentrePrompt(dialog);
+        dialog->SetPromptIDs(ids, 0x5c12); // FUN_00473770
         // Text is not null-tested.
-        wchar_t const* const Seed = Text->c_str();
-        if (Dialog->PromptEdit != nullptr)
-            Dialog->PromptEdit->SetText(Seed, nullptr);
-        Dialog->EditText = Text;
-        Dialog->Result = &Result;
-        Dialog->CaptureMouse(); // slot 32
+        wchar_t const* const seed = text->c_str();
+        if (dialog->m_PromptEdit != nullptr)
+            dialog->m_PromptEdit->SetText(seed, nullptr);
+        dialog->m_EditText = text;
+        dialog->m_Result = &result;
+        dialog->CaptureMouse(); // slot 32
     }
 
-    if (!PumpWhilePromptUp(bUpdateServer))
+    if (!PumpWhilePromptUp(updateServer))
         return false;
-    return Result == 1;
+    return result == 1;
 }
 
-bool NnPromptRunYesNo(unsigned Ids, unsigned short StyleId, bool bUpdateServer,
-                      int YesToolTipIds, int NoToolTipIds)
+bool NNPromptRunYesNo(unsigned ids, unsigned short styleID, bool updateServer,
+                      int yesToolTipIDs, int noToolTipIDs)
 {
     // FUN_004740f0.
-    FNnPromptPayload Payload = {YesToolTipIds, NoToolTipIds, 1};
-    NnPrompt* const Dialog = RaisePrompt(&Payload);
-    int Result = 0;
-    if (Dialog != nullptr)
+    NNPromptPayload payload = {yesToolTipIDs, noToolTipIDs, 1};
+    CNNPrompt* const dialog = RaisePrompt(&payload);
+    int result = 0;
+    if (dialog != nullptr)
     {
-        CentrePrompt(Dialog);
-        Dialog->SetPromptIds(Ids, StyleId); // FUN_00473770
-        Dialog->Result = &Result;
-        Dialog->CaptureMouse();
+        CentrePrompt(dialog);
+        dialog->SetPromptIDs(ids, styleID); // FUN_00473770
+        dialog->m_Result = &result;
+        dialog->CaptureMouse();
     }
 
-    if (!PumpWhilePromptUp(bUpdateServer))
+    if (!PumpWhilePromptUp(updateServer))
         return false;
-    return Result == 1;
+    return result == 1;
 }
 
-bool NnPromptRunChoice(RenderDisplayList const* Text, unsigned short StyleId,
-                       RenderDisplayList const* YesCaption, RenderDisplayList const* NoCaption,
-                       int* OutChoice, bool bUpdateServer)
+bool NNPromptRunChoice(RenderDisplayList const* text, unsigned short styleID,
+                       RenderDisplayList const* yesCaption, RenderDisplayList const* noCaption,
+                       int* outChoice, bool updateServer)
 {
     // FUN_00474260.
-    FNnPromptPayload Payload = {0, 0, 2};
-    NnPrompt* const Dialog = RaisePrompt(&Payload);
-    int Result = 0;
-    if (Dialog != nullptr)
+    NNPromptPayload payload = {0, 0, 2};
+    CNNPrompt* const dialog = RaisePrompt(&payload);
+    int result = 0;
+    if (dialog != nullptr)
     {
-        CentrePrompt(Dialog);
-        Dialog->SetPromptRdl(Text, StyleId);     // FUN_004738e0
-        Dialog->Result = &Result;
-        Dialog->SetButtonRdl(0, YesCaption);     // FUN_00473970
-        Dialog->SetButtonRdl(1, NoCaption);
-        Dialog->CaptureMouse();
+        CentrePrompt(dialog);
+        dialog->SetPromptRdl(text, styleID);     // FUN_004738e0
+        dialog->m_Result = &result;
+        dialog->SetButtonRdl(0, yesCaption);     // FUN_00473970
+        dialog->SetButtonRdl(1, noCaption);
+        dialog->CaptureMouse();
     }
 
-    if (!PumpWhilePromptUp(bUpdateServer))
+    if (!PumpWhilePromptUp(updateServer))
         return false;
 
-    if (Result == 0)
+    if (result == 0)
         return false;
-    if (Result == 2)
+    if (result == 2)
     {
-        *OutChoice = 0;
+        *outChoice = 0;
         return true;
     }
-    if (Result == 3)
-        *OutChoice = 1;
+    if (result == 3)
+        *outChoice = 1;
     return true;
 }

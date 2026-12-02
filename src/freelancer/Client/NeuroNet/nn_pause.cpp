@@ -6,20 +6,20 @@
 #include "NeuroNet/nn_pause.h"
 
 #include "Core/globals.h"               // IsClientServerTickPaused (FUN_0042d730), SetClientServerTickPause
-#include "GameFlow/Thorn/gf_script.h"      // G_GfScriptManager (DAT_0066d2d0), CanSkipAll (FUN_004568a0)
-#include "Interface/event_handler.h"  // HudPushInputFocus / HudPopInputFocus / HudPostCommand
+#include "GameFlow/Thorn/gf_script.h"      // g_GFScriptManager (DAT_0066d2d0), CanSkipAll (FUN_004568a0)
+#include "Interface/event_handler.h"  // HUDPushInputFocus / HUDPopInputFocus / HUDPostCommand
 #include "Space/HUD/hud_target.h"
-#include "Common/Fonts/ids_strings.h"           // GetIdsStringWWithRawFallback (FUN_004347e0)
+#include "Common/Fonts/ids_strings.h"           // GetIDsStringWWithRawFallback (FUN_004347e0)
 #include "Common/mouse.h"         // MouseSetCursor, Get/SetClientMouseCursorDrawFlag
-#include "Interface/wire_controls.h"          // WireButtonControl::WireState2 (+0x35d)
+#include "Interface/wire_controls.h"          // WireButtonControl::m_WireState2 (+0x35d)
 #include "Interface/Pages/intro_focus.h"      // MenuNavSetIntroModeRequest (FUN_00564b10, DAT_0067c200)
-#include "NeuroNet/nn_load_save.h"           // OpenNnLoadSave (FUN_00488970)
+#include "NeuroNet/nn_load_save.h"           // OpenNNLoadSave (FUN_00488970)
 #include "GameFlow/location_controller.h"    // GetClientLocationCurrentBase (DAT_0066873c)
 #include "GameFlow/nav_bar.h"               // NavBarCloseService (FUN_004424f0)
-#include "NeuroNet/Dialogs/nn_confirm.h"            // NnConfirmOpen (FUN_004889e0)
+#include "NeuroNet/Dialogs/nn_confirm.h"            // NNConfirmOpen (FUN_004889e0)
 #include "NeuroNet/Economy/nn_inventory.h"          // IsPlayerDockedRetail (FUN_004c4810)
-#include "NeuroNet/nn_modal.h"              // G_bNnScreenUp, NnMainButtonOnModalOpen, NnFloatBits
-#include "NeuroNet/Controls/nn_rollover.h"           // NnRolloverHideGlobal (FUN_004b65a0)
+#include "NeuroNet/nn_modal.h"              // g_NNScreenUp, NNMainButtonOnModalOpen, NNFloatBits
+#include "NeuroNet/Controls/nn_rollover.h"           // NNRolloverHideGlobal (FUN_004b65a0)
 #include "NeuroNet/Controls/nn_text_control.h"
 #include "Space/player_behavior.h"       // GetPlayerObjRW (FUN_0054baf0)
 #include "Interface/win3d.h"
@@ -35,250 +35,250 @@
 
 // Retail DAT_00672144 -- WINFACTORY<NN_Pause> static (LAB_004a6ad0 -> FUN_004a76b0; Create
 // FUN_004a7720; atexit LAB_004a6af0 -> FUN_00579380).
-WINFACTORY<NnPause> G_NnPauseFactory("NN_Pause");
+CWinfactory<CNNPause> g_NNPauseFactory("NN_Pause");
 
 namespace
 {
-    char const kPauseBlackPlaneMesh[] = "Interface\\NeuroNet\\MISC_bigblackplane.3db"; // 005d21b0
-    char const kPauseFrameMesh[] = "Interface\\NeuroNet\\Options\\escapewindow2.cmp";  // 005d4720
+    char const g_PauseBlackPlaneMesh[] = "Interface\\NeuroNet\\MISC_bigblackplane.3db"; // 005d21b0
+    char const g_PauseFrameMesh[] = "Interface\\NeuroNet\\Options\\escapewindow2.cmp";  // 005d4720
 }
 
-NnPause::NnPause()
-    : bCursorDrawFlag(0)
-    , bClosePending(0)
-    , Title(nullptr)
+CNNPause::CNNPause()
+    : m_CursorDrawFlag(0)
+    , m_ClosePending(0)
+    , m_Title(nullptr)
 {
     // Inlined into FUN_004a7720 (0x004a7759). Retail leaves the other members to Create, which
     // writes them before anything reads them; the port zeroes them here.
     Pad332[0] = 0;
     Pad332[1] = 0;
-    for (int Index = 0; Index < 5; ++Index)
+    for (int index = 0; index < 5; ++index)
     {
-        ButtonBox[Index] = nullptr;
-        ButtonText[Index] = nullptr;
-        ButtonAction[Index] = 0;
+        m_ButtonBox[index] = nullptr;
+        m_ButtonText[index] = nullptr;
+        m_ButtonAction[index] = 0;
     }
 }
 
-NnPause::~NnPause()
+CNNPause::~CNNPause()
 {
     // FUN_004a6b20.
-    HudPopInputFocus(AsHudCmdHandler());
+    HUDPopInputFocus(AsHUDCmdHandler());
 }
 
-bool NnPause::Create(Win3D* NewParent, void* Data)
+bool CNNPause::Create(CWin3D* newParent, void* data)
 {
     // FUN_004a6ba0 (RET 8).
     // No DAT_0066d359 test before closing NN_MainButton's panel here, unlike NN_Exit.
-    NnMainButtonOnModalOpen();
+    NNMainButtonOnModalOpen();
     NavBarCloseService(true); // FUN_004424f0(1)
-    NnRolloverHideGlobal();
+    NNRolloverHideGlobal();
     MouseSetCursor("arrow", false);
 
-    Vector const Zero = {0.0f, 0.0f, 0.0f};
+    Vector const zero = {0.0f, 0.0f, 0.0f};
 
     // Flags: NoZEnable 0, ZClear 0, NoMeshRender 0, NoWireRender 1, NoColoring 1,
     // RenderToWindow 0, NoClearRender 1.
-    Vector const PlanePosition = {0.0f, 0.0f, -1.0f};
-    CreateStaticControl("Pause_BlackPlane", kPauseBlackPlaneMesh, &PlanePosition, nullptr, &Zero, 0,
-                        0, 0, 1, 1, 0, 1, 0, 0, 0, &Zero);
+    Vector const planePosition = {0.0f, 0.0f, -1.0f};
+    CreateStaticControl("Pause_BlackPlane", g_PauseBlackPlaneMesh, &planePosition, nullptr, &zero, 0,
+                        0, 0, 1, 1, 0, 1, 0, 0, 0, &zero);
 
     // {0, 0.009, -1}
-    Vector const FramePosition = {0.0f, NnFloatBits(0x3c1374c0), -1.0f};
-    CreateStaticControl("PauseFrame", kPauseFrameMesh, &FramePosition, nullptr, &Zero, 0, 0, 0, 1, 1,
-                        0, 1, 0, 0, 0, &Zero);
+    Vector const framePosition = {0.0f, NNFloatBits(0x3c1374c0), -1.0f};
+    CreateStaticControl("PauseFrame", g_PauseFrameMesh, &framePosition, nullptr, &zero, 0, 0, 0, 1, 1,
+                        0, 1, 0, 0, 0, &zero);
 
     // {-1.49e-8 (0xb2800000), 0.22, -1}, 0.35 x 0.03, 2.7.
-    Vector const TitlePosition = {NnFloatBits(0xb2800000), NnFloatBits(0x3e6147af), -1.0f};
-    Title = CreateTextControl("PauseTitle", "PageHeader", &TitlePosition, nullptr,
-                              NnFloatBits(0x3eb33333), NnFloatBits(0x3cf5c28f),
-                              NnFloatBits(0x402ccccd), 0, 1, 0, 0);
+    Vector const titlePosition = {NNFloatBits(0xb2800000), NNFloatBits(0x3e6147af), -1.0f};
+    m_Title = CreateTextControl("PauseTitle", "PageHeader", &titlePosition, nullptr,
+                              NNFloatBits(0x3eb33333), NNFloatBits(0x3cf5c28f),
+                              NNFloatBits(0x402ccccd), 0, 1, 0, 0);
 
     // The button actions; the first is always 1 (resume). FUN_004568a0 (CanSkipAll) is asked
     // before the docked byte is tested (0x004a6ce2).
-    int Count = 0;
+    int count = 0;
     if (SinglePlayer())
     {
-        bool const bDocked = GetClientLocationCurrentBase() != 0;
-        bool const bCanSkip = G_GfScriptManager.CanSkipAll();
-        if (bCanSkip && bDocked)
+        bool const docked = GetClientLocationCurrentBase() != 0;
+        bool const canSkip = g_GFScriptManager.CanSkipAll();
+        if (canSkip && docked)
         {
-            ButtonAction[1] = kPauseActionSave;
-            ButtonAction[2] = kPauseActionLoad;
-            ButtonAction[3] = kPauseActionOptions;
-            ButtonAction[4] = kPauseActionMainMenu;
-            Count = 5;
+            m_ButtonAction[1] = PAUSE_ACTION_SAVE;
+            m_ButtonAction[2] = PAUSE_ACTION_LOAD;
+            m_ButtonAction[3] = PAUSE_ACTION_OPTIONS;
+            m_ButtonAction[4] = PAUSE_ACTION_MAIN_MENU;
+            count = 5;
         }
         else
         {
-            ButtonAction[1] = kPauseActionLoad;
-            ButtonAction[2] = kPauseActionOptions;
-            ButtonAction[3] = kPauseActionMainMenu;
-            Count = 4;
+            m_ButtonAction[1] = PAUSE_ACTION_LOAD;
+            m_ButtonAction[2] = PAUSE_ACTION_OPTIONS;
+            m_ButtonAction[3] = PAUSE_ACTION_MAIN_MENU;
+            count = 4;
         }
     }
     else
     {
-        ButtonAction[1] = kPauseActionExitGame;
-        ButtonAction[2] = 7;
-        ButtonAction[3] = kPauseActionOptions;
-        ButtonAction[4] = kPauseActionMainMenu;
-        Count = 5;
+        m_ButtonAction[1] = PAUSE_ACTION_EXIT_GAME;
+        m_ButtonAction[2] = 7;
+        m_ButtonAction[3] = PAUSE_ACTION_OPTIONS;
+        m_ButtonAction[4] = PAUSE_ACTION_MAIN_MENU;
+        count = 5;
     }
-    ButtonAction[0] = kPauseActionResume;
+    m_ButtonAction[0] = PAUSE_ACTION_RESUME;
 
     // Row origin / step: 0.149 / 0.0825, or 0.128375 / 0.09625 for four rows.
-    float RowOrigin = NnFloatBits(0x3e189375);
-    float RowStep = NnFloatBits(0x3da8f5c3);
-    if (Count == 4)
+    float rowOrigin = NNFloatBits(0x3e189375);
+    float rowStep = NNFloatBits(0x3da8f5c3);
+    if (count == 4)
     {
-        RowOrigin = NnFloatBits(0x3e0374bd);
-        RowStep = NnFloatBits(0x3dc51eb9);
+        rowOrigin = NNFloatBits(0x3e0374bd);
+        rowStep = NNFloatBits(0x3dc51eb9);
     }
 
     // Y = origin - i * step, kept in the x87 registers and stored once as float.
-    for (int Index = 0; Index < Count; ++Index)
+    for (int index = 0; index < count; ++index)
     {
-        float const RowY = (float)((double)RowOrigin -
-                                              (double)Index *
-                                                  (double)RowStep);
-        char Name[0x100];
+        float const rowY = (float)((double)rowOrigin -
+                                              (double)index *
+                                                  (double)rowStep);
+        char name[0x100];
 
         // Half extents {0.175, 0.028, 0}.
-        sprintf(Name, "PauseButtonBox%d", Index);
-        Vector const BoxPosition = {0.0f, RowY, -1.0f};
-        Vector const BoxExtents = {NnFloatBits(0x3e333333), NnFloatBits(0x3ce56042), 0.0f};
-        ButtonBox[Index] = CreateWireButtonControl(Name, nullptr, &BoxPosition, &BoxExtents, 0, 0, 0,
+        sprintf(name, "PauseButtonBox%d", index);
+        Vector const boxPosition = {0.0f, rowY, -1.0f};
+        Vector const boxExtents = {NNFloatBits(0x3e333333), NNFloatBits(0x3ce56042), 0.0f};
+        m_ButtonBox[index] = CreateWireButtonControl(name, nullptr, &boxPosition, &boxExtents, 0, 0, 0,
                                                    0, 0);
         // The last box flushes the line batchers after its Draw (+0x35d |= 1, no null test).
-        if (Index == Count - 1)
+        if (index == count - 1)
         {
-            WireButtonControl* const Wire = ButtonBox[Index];
-            Wire->WireState2 = (unsigned char)(Wire->WireState2 | kWire2FlushBatchers);
+            CWireButtonControl* const wire = m_ButtonBox[index];
+            wire->m_WireState2 = (unsigned char)(wire->m_WireState2 | WIRE2_FLUSH_BATCHERS);
         }
 
         // The 0.005 is DAT_005d3e44.
-        sprintf(Name, "PauseButtonText%d", Index);
-        float const TextY = (float)((double)RowY +
-                                               (double)NnFloatBits(0x3ba3d70a));
-        Vector const TextPosition = {NnFloatBits(0x32300000), TextY, -1.0f};
-        ButtonText[Index] = CreateTextControl(Name, "ButtonText", &TextPosition, nullptr,
-                                              NnFloatBits(0x3e8a3d71), NnFloatBits(0x3cf5c28f),
-                                              NnFloatBits(0x3fc00000), 0, 1, 0, 0);
+        sprintf(name, "PauseButtonText%d", index);
+        float const textY = (float)((double)rowY +
+                                               (double)NNFloatBits(0x3ba3d70a));
+        Vector const textPosition = {NNFloatBits(0x32300000), textY, -1.0f};
+        m_ButtonText[index] = CreateTextControl(name, "ButtonText", &textPosition, nullptr,
+                                              NNFloatBits(0x3e8a3d71), NNFloatBits(0x3cf5c28f),
+                                              NNFloatBits(0x3fc00000), 0, 1, 0, 0);
     }
 
-    for (int Index = Count; Index < 5; ++Index)
+    for (int index = count; index < 5; ++index)
     {
-        ButtonBox[Index] = nullptr;
-        ButtonText[Index] = nullptr;
-        ButtonAction[Index] = 0;
+        m_ButtonBox[index] = nullptr;
+        m_ButtonText[index] = nullptr;
+        m_ButtonAction[index] = 0;
     }
 
     // No null test on the title.
     if (SinglePlayer())
-        Title->SetProperty(kTextPropSetIds, 0x71c, 0);
+        m_Title->SetProperty(TEXT_PROP_SET_IDS, 0x71c, 0);
     else
-        Title->SetProperty(kTextPropSetIds, 0x724, 0);
+        m_Title->SetProperty(TEXT_PROP_SET_IDS, 0x724, 0);
 
     // Each row's caption and tooltip by its action.
-    for (int Index = 0; Index < Count; ++Index)
+    for (int index = 0; index < count; ++index)
     {
-        unsigned CaptionIds = 0;
-        unsigned ToolTipIds = 0;
-        switch (ButtonAction[Index])
+        unsigned captionIDs = 0;
+        unsigned toolTipIDs = 0;
+        switch (m_ButtonAction[index])
         {
-        case kPauseActionResume: CaptionIds = 0x71d; ToolTipIds = 0x33a; break;
-        case kPauseActionSave: CaptionIds = 0x71e; ToolTipIds = 0x33b; break;
-        case kPauseActionLoad: CaptionIds = 0x71f; ToolTipIds = 0x33c; break;
-        case kPauseActionOptions: CaptionIds = 0x720; ToolTipIds = 0x33d; break;
-        case kPauseActionMainMenu: CaptionIds = 0x721; ToolTipIds = 0x33e; break;
-        case kPauseActionExitGame: CaptionIds = 0x752; ToolTipIds = 0x33f; break;
-        case 7: CaptionIds = 0x725; ToolTipIds = 0x340; break;
+        case PAUSE_ACTION_RESUME: captionIDs = 0x71d; toolTipIDs = 0x33a; break;
+        case PAUSE_ACTION_SAVE: captionIDs = 0x71e; toolTipIDs = 0x33b; break;
+        case PAUSE_ACTION_LOAD: captionIDs = 0x71f; toolTipIDs = 0x33c; break;
+        case PAUSE_ACTION_OPTIONS: captionIDs = 0x720; toolTipIDs = 0x33d; break;
+        case PAUSE_ACTION_MAIN_MENU: captionIDs = 0x721; toolTipIDs = 0x33e; break;
+        case PAUSE_ACTION_EXIT_GAME: captionIDs = 0x752; toolTipIDs = 0x33f; break;
+        case 7: captionIDs = 0x725; toolTipIDs = 0x340; break;
         default: continue;
         }
-        ButtonText[Index]->SetProperty(kTextPropSetIds, CaptionIds, 0);
-        ButtonBox[Index]->SetProperty(kWinPropToolTip, ToolTipIds, 0);
+        m_ButtonText[index]->SetProperty(TEXT_PROP_SET_IDS, captionIDs, 0);
+        m_ButtonBox[index]->SetProperty(WIN_PROP_TOOL_TIP, toolTipIDs, 0);
     }
 
-    DrawLayer = 0x64;
-    DrawSubLayer = 6;
+    m_DrawLayer = 0x64;
+    m_DrawSubLayer = 6;
     // FUN_004a7670's body, inlined in retail.
-    bCursorDrawFlag = NnModalPauseGame();
-    HudPushInputFocus(AsHudCmdHandler()); // FUN_00577b40
+    m_CursorDrawFlag = NNModalPauseGame();
+    HUDPushInputFocus(AsHUDCmdHandler()); // FUN_00577b40
     RegisterEvent(USER_ENTER);
     RegisterEvent(USER_CANCEL);
     RegisterEvent(USER_PAUSE);
 
-    return Win3D::Create(NewParent, Data); // FUN_004b5060
+    return CWin3D::Create(newParent, data); // FUN_004b5060
 }
 
-void NnPause::Update()
+void CNNPause::Update()
 {
     // LAB_004a70d0: the software cursor is forced on, then a pending close deletes the window.
-    WinControl::Update();
+    CWinControl::Update();
     if (GetClientMouseCursorDrawFlag() == 0)
         SetClientMouseCursorDrawFlag(1);
-    if (bClosePending == 0)
+    if (m_ClosePending == 0)
         return;
     Win3DDeleteTree(this); // FUN_0043d2a0, inlined in retail
 }
 
-void NnPause::Draw()
+void CNNPause::Draw()
 {
     // FUN_00488960.
     Win3DFlushBeforeOverlayDraw(); // FUN_0045a9f0
-    WinControl::Draw();            // tail call FUN_005a0760
+    CWinControl::Draw();            // tail call FUN_005a0760
 }
 
-bool NnPause::ProcessMessage(unsigned Msg, unsigned A, unsigned B)
+bool CNNPause::ProcessMessage(unsigned msg, unsigned a, unsigned b)
 {
     // LAB_004a70a0 (RET 0xc): NN_Confirm's answer (0x3006) goes on to slot 42.
-    if (Msg == kWinMsgConfirmAnswer)
-        SetProperty(kWinMsgConfirmAnswer, A, B);
+    if (msg == WIN_MSG_CONFIRM_ANSWER)
+        SetProperty(WIN_MSG_CONFIRM_ANSWER, a, b);
     return false;
 }
 
-intptr_t NnPause::SetProperty(int Msg, uintptr_t A, uintptr_t B)
+intptr_t CNNPause::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
     // LAB_004a7130 (RET 0xc). Nothing reaches WinControl's switch: every path returns 0 here.
-    (void)B;
-    if (Msg == kWinNotifyClick)
+    (void)b;
+    if (msg == WIN_NOTIFY_CLICK)
     {
-        int Index = 0;
-        while (Index < 5)
+        int index = 0;
+        while (index < 5)
         {
-            if (A == reinterpret_cast<uintptr_t>(ButtonBox[Index]))
+            if (a == reinterpret_cast<uintptr_t>(m_ButtonBox[index]))
                 break;
-            Index = Index + 1;
+            index = index + 1;
         }
-        if (Index == 5)
+        if (index == 5)
             return 0;
         // Retail's -1 test (0x004a71f4) cannot hold here.
-        DoAction(ButtonAction[Index]);
+        DoAction(m_ButtonAction[index]);
         return 0;
     }
-    if (Msg == kWinPropPlaceAtOffset)
+    if (msg == WIN_PROP_PLACE_AT_OFFSET)
     {
-        float const* const Offset3 = reinterpret_cast<float const*>(A);
-        SetOffset(Offset3[0], Offset3[1], Offset3[2]);
-        SetPosition(&Position);
+        float const* const offset3 = reinterpret_cast<float const*>(a);
+        SetOffset(offset3[0], offset3[1], offset3[2]);
+        SetPosition(&position);
         return 0;
     }
-    if (Msg != kWinMsgConfirmAnswer || A != 1)
+    if (msg != WIN_MSG_CONFIRM_ANSWER || a != 1)
         return 0;
 
     // NN_Confirm said yes: USER_EXIT_GAME (0xc5); the window goes at the next Update.
-    HudPostCommand(USER_EXIT_GAME, 0);
-    NnModalResumeGame(bCursorDrawFlag);
+    HUDPostCommand(USER_EXIT_GAME, 0);
+    NNModalResumeGame(m_CursorDrawFlag);
     ReleaseMouse();
-    bClosePending = 1;
+    m_ClosePending = 1;
     return 0;
 }
 
-bool NnPause::OnEvent(unsigned MsgId)
+bool CNNPause::OnEvent(unsigned msgID)
 {
     // LAB_004a7070 (RET 4).
-    if (MsgId == USER_CANCEL || MsgId == USER_ENTER || MsgId == USER_PAUSE)
+    if (msgID == USER_CANCEL || msgID == USER_ENTER || msgID == USER_PAUSE)
     {
         DoAction(1);
         return true;
@@ -286,74 +286,74 @@ bool NnPause::OnEvent(unsigned MsgId)
     return false;
 }
 
-void NnPause::ResumeAndDelete()
+void CNNPause::ResumeAndDelete()
 {
-    NnModalResumeGame(bCursorDrawFlag);
+    NNModalResumeGame(m_CursorDrawFlag);
     ReleaseMouse();
     Win3DDeleteTree(this); // FUN_0043d2a0, inlined in retail
 }
 
-void NnPause::DoAction(int Action)
+void CNNPause::DoAction(int action)
 {
     // FUN_004a7210 (thiscall, RET 4).
-    wchar_t Text[0x400];
-    switch (Action)
+    wchar_t text[0x400];
+    switch (action)
     {
     case 0:
-    case kPauseActionResume:
+    case PAUSE_ACTION_RESUME:
         ResumeAndDelete();
         return;
-    case kPauseActionSave:
-    case kPauseActionLoad:
+    case PAUSE_ACTION_SAVE:
+    case PAUSE_ACTION_LOAD:
     {
         // Save / load. The window is deleted before the load/save one opens.
         SetClientServerTickPause(true);
         ResumeAndDelete();
-        OpenNnLoadSave(Action == kPauseActionSave ? kNnLoadSaveModeSave : kNnLoadSaveModeLoad);
+        OpenNNLoadSave(action == PAUSE_ACTION_SAVE ? NN_LOAD_SAVE_MODE_SAVE : NN_LOAD_SAVE_MODE_LOAD);
         SetClientServerTickPause(false);
         return;
     }
-    case kPauseActionOptions:
+    case PAUSE_ACTION_OPTIONS:
     {
         SetClientServerTickPause(true);
         ResumeAndDelete();
-        Win3D* const Preferences = WinFactoryCreate("NN_Preferences", "NN_Preferences", nullptr,
+        CWin3D* const preferences = WinFactoryCreate("NN_Preferences", "NN_Preferences", nullptr,
                                                     nullptr);
-        if (Preferences != nullptr)
-            static_cast<WinControl*>(Preferences)->CaptureMouse();
+        if (preferences != nullptr)
+            static_cast<CWinControl*>(preferences)->CaptureMouse();
         SetClientServerTickPause(false);
         return;
     }
-    case kPauseActionMainMenu:
+    case PAUSE_ACTION_MAIN_MENU:
         // "Quit?"; the answer comes back through slot 23 (0x3006).
-        GetIdsStringWWithRawFallback(IDS_QUIT_TO_MAIN_MENU, Text, 0x400);
-        NnConfirmOpen(this, Text, nullptr);
+        GetIDsStringWWithRawFallback(IDS_QUIT_TO_MAIN_MENU, text, 0x400);
+        NNConfirmOpen(this, text, nullptr);
         return;
-    case kPauseActionExitGame:
+    case PAUSE_ACTION_EXIT_GAME:
         MenuNavSetIntroModeRequest(2); // DAT_0067c200
-        HudPostCommand(USER_EXIT_GAME, 0);
+        HUDPostCommand(USER_EXIT_GAME, 0);
         ResumeAndDelete();
         return;
     case 7:
         MenuNavSetIntroModeRequest(3);
-        GetIdsStringWWithRawFallback(IDS_CONFIRM_LEAVE_SERVER, Text, 0x400);
-        NnConfirmOpen(this, Text, nullptr);
+        GetIDsStringWWithRawFallback(IDS_CONFIRM_LEAVE_SERVER, text, 0x400);
+        NNConfirmOpen(this, text, nullptr);
         return;
     default:
         return;
     }
 }
 
-void NnPause::CloseNow()
+void CNNPause::CloseNow()
 {
     // FUN_004a7560.
     ResumeAndDelete();
 }
 
-void NnPauseOpen()
+void NNPauseOpen()
 {
     // FUN_004a75c0.
-    if (G_bNnScreenUp)
+    if (g_NNScreenUp)
         return;
     if (IsClientServerTickPaused())
         return;
@@ -366,11 +366,11 @@ void NnPauseOpen()
     }
     if (Win3DFindByClassName("NN_Pause") != nullptr)
         return;
-    Win3D* const Created = WinFactoryCreate("NN_Pause", "NN_Pause", nullptr, nullptr);
-    if (Created == nullptr)
+    CWin3D* const created = WinFactoryCreate("NN_Pause", "NN_Pause", nullptr, nullptr);
+    if (created == nullptr)
         return;
-    NnPause* const Pause = static_cast<NnPause*>(Created);
-    Vector const Zero = {0.0f, 0.0f, 0.0f};
-    Pause->SetProperty(kWinPropPlaceAtOffset, reinterpret_cast<uintptr_t>(&Zero), 0);
-    Pause->CaptureMouse();
+    CNNPause* const pause = static_cast<CNNPause*>(created);
+    Vector const zero = {0.0f, 0.0f, 0.0f};
+    pause->SetProperty(WIN_PROP_PLACE_AT_OFFSET, reinterpret_cast<uintptr_t>(&zero), 0);
+    pause->CaptureMouse();
 }

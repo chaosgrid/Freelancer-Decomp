@@ -13,40 +13,40 @@
 // created in that order).
 CFLListBox::CFLListBox()
 {
-	HDC ScreenDC = ::GetDC(nullptr);
-	LOGFONTA Font;
-	Font.lfHeight = -MulDiv(12, GetDeviceCaps(ScreenDC, LOGPIXELSY), 72);
-	Font.lfWidth = 0;
-	Font.lfEscapement = 0;
-	Font.lfOrientation = 0;
-	Font.lfWeight = FW_NORMAL;
-	Font.lfItalic = FALSE;
-	Font.lfUnderline = FALSE;
-	Font.lfStrikeOut = FALSE;
-	Font.lfCharSet = DEFAULT_CHARSET;
-	Font.lfOutPrecision = OUT_DEFAULT_PRECIS;
-	Font.lfClipPrecision = CLIP_DEFAULT_PRECIS;
-	Font.lfQuality = DEFAULT_QUALITY;
-	Font.lfPitchAndFamily = DEFAULT_PITCH | FF_DONTCARE;
-	strcpy_s(Font.lfFaceName, "Arial Unicode MS");
+	HDC screenDC = ::GetDC(nullptr);
+	LOGFONTA font;
+	font.lfHeight = -MulDiv(12, GetDeviceCaps(screenDC, LOGPIXELSY), 72);
+	font.lfWidth = 0;
+	font.lfEscapement = 0;
+	font.lfOrientation = 0;
+	font.lfWeight = FW_NORMAL;
+	font.lfItalic = FALSE;
+	font.lfUnderline = FALSE;
+	font.lfStrikeOut = FALSE;
+	font.lfCharSet = DEFAULT_CHARSET;
+	font.lfOutPrecision = OUT_DEFAULT_PRECIS;
+	font.lfClipPrecision = CLIP_DEFAULT_PRECIS;
+	font.lfQuality = DEFAULT_QUALITY;
+	font.lfPitchAndFamily = DEFAULT_PITCH | FF_DONTCARE;
+	strcpy_s(font.lfFaceName, "Arial Unicode MS");
 
-	RegularFont.Attach(CreateFontIndirectA(&Font));
-	Font.lfWeight = FW_BOLD;
-	BoldFont.Attach(CreateFontIndirectA(&Font));
-	Font.lfItalic = TRUE;
-	BoldItalicFont.Attach(CreateFontIndirectA(&Font));
-	Font.lfWeight = FW_NORMAL;
-	ItalicFont.Attach(CreateFontIndirectA(&Font));
-	::ReleaseDC(nullptr, ScreenDC);
+	m_RegularFont.Attach(CreateFontIndirectA(&font));
+	font.lfWeight = FW_BOLD;
+	m_BoldFont.Attach(CreateFontIndirectA(&font));
+	font.lfItalic = TRUE;
+	m_BoldItalicFont.Attach(CreateFontIndirectA(&font));
+	font.lfWeight = FW_NORMAL;
+	m_ItalicFont.Attach(CreateFontIndirectA(&font));
+	::ReleaseDC(nullptr, screenDC);
 }
 
 // .text:0040fe50
 CFLListBox::~CFLListBox()
 {
-	RegularFont.DeleteObject();
-	BoldFont.DeleteObject();
-	ItalicFont.DeleteObject();
-	BoldItalicFont.DeleteObject();
+	m_RegularFont.DeleteObject();
+	m_BoldFont.DeleteObject();
+	m_ItalicFont.DeleteObject();
+	m_BoldItalicFont.DeleteObject();
 }
 
 // Message map .rdata:0041dac4: WM_DRAWITEM reflection -> DrawItem through a vcall thunk
@@ -59,144 +59,144 @@ BEGIN_MESSAGE_MAP(CFLListBox, CListBox)
 END_MESSAGE_MAP()
 
 // .text:00410040
-void CFLListBox::AddItem(const wchar_t* Text, DWORD_PTR Data)
+void CFLListBox::AddItem(const wchar_t* text, DWORD_PTR data)
 {
-	char Hex[0x400];
-	WideToHex(Text, Hex);
-	const LRESULT Index = ::SendMessageA(m_hWnd, LB_ADDSTRING, 0, (LPARAM)Hex);
-	::SendMessageA(m_hWnd, LB_SETITEMDATA, (WPARAM)Index, (LPARAM)Data);
+	char hex[0x400];
+	WideToHex(text, hex);
+	const LRESULT index = ::SendMessageA(m_hWnd, LB_ADDSTRING, 0, (LPARAM)hex);
+	::SendMessageA(m_hWnd, LB_SETITEMDATA, (WPARAM)index, (LPARAM)data);
 }
 
 // .text:00410520
-void CFLListBox::GetItemText(int Index, CiWString& OutText)
+void CFLListBox::GetItemText(int index, CiWString& outText)
 {
-	CString HexText;
-	GetText(Index, HexText);
-	wchar_t Text[0x400];
-	HexToWide(HexText, Text);
-	OutText.assign(Text, wcslen(Text));
+	CString hexText;
+	GetText(index, hexText);
+	wchar_t text[0x400];
+	HexToWide(hexText, text);
+	outText.assign(text, wcslen(text));
 }
 
 // .text:00410650
-int CFLListBox::SelectItem(const wchar_t* Text)
+int CFLListBox::SelectItem(const wchar_t* text)
 {
-	char Hex[0x400];
-	WideToHex(Text, Hex);
-	return (int)::SendMessageA(m_hWnd, LB_SELECTSTRING, 0, (LPARAM)Hex);
+	char hex[0x400];
+	WideToHex(text, hex);
+	return (int)::SendMessageA(m_hWnd, LB_SELECTSTRING, 0, (LPARAM)hex);
 }
 
 // .text:004100a0
-void CFLListBox::SetItemColor(DWORD_PTR Data, COLORREF Color)
+void CFLListBox::SetItemColor(DWORD_PTR data, COLORREF color)
 {
-	ItemColors[Data] = Color;
+	m_ItemColors[data] = color;
 }
 
 // .text:00410240
-void CFLListBox::RemoveItemColor(DWORD_PTR Data)
+void CFLListBox::RemoveItemColor(DWORD_PTR data)
 {
-	ItemColors.erase(Data);
+	m_ItemColors.erase(data);
 }
 
 // .text:004101e0
-COLORREF CFLListBox::GetItemColor(DWORD_PTR Data)
+COLORREF CFLListBox::GetItemColor(DWORD_PTR data)
 {
-	std::map<DWORD_PTR, COLORREF>::iterator It = ItemColors.find(Data);
-	if (It == ItemColors.end())
+	std::map<DWORD_PTR, COLORREF>::iterator it = m_ItemColors.find(data);
+	if (it == m_ItemColors.end())
 	{
 		return GetSysColor(COLOR_WINDOWTEXT);
 	}
-	return It->second;
+	return it->second;
 }
 
 // .text:00410340
-void CFLListBox::SetItemItalic(DWORD_PTR Data, bool bItalic)
+void CFLListBox::SetItemItalic(DWORD_PTR data, bool italic)
 {
-	if (!bItalic)
+	if (!italic)
 	{
-		ItalicItems.erase(Data);
+		m_ItalicItems.erase(data);
 		return;
 	}
-	ItalicItems[Data] = true;
+	m_ItalicItems[data] = true;
 }
 
 // .text:004103d0 — presence only; the stored bool is never read.
-bool CFLListBox::IsItemItalic(DWORD_PTR Data)
+bool CFLListBox::IsItemItalic(DWORD_PTR data)
 {
-	return ItalicItems.find(Data) != ItalicItems.end();
+	return m_ItalicItems.find(data) != m_ItalicItems.end();
 }
 
 // .text:00410430
-void CFLListBox::SetItemBold(DWORD_PTR Data, bool bBold)
+void CFLListBox::SetItemBold(DWORD_PTR data, bool bold)
 {
-	if (!bBold)
+	if (!bold)
 	{
-		BoldItems.erase(Data);
+		m_BoldItems.erase(data);
 		return;
 	}
-	BoldItems[Data] = true;
+	m_BoldItems[data] = true;
 }
 
 // .text:004104c0
-bool CFLListBox::IsItemBold(DWORD_PTR Data)
+bool CFLListBox::IsItemBold(DWORD_PTR data)
 {
-	return BoldItems.find(Data) != BoldItems.end();
+	return m_BoldItems.find(data) != m_BoldItems.end();
 }
 
 // .text:004106b0
-void CFLListBox::DrawItem(LPDRAWITEMSTRUCT DrawInfo)
+void CFLListBox::DrawItem(LPDRAWITEMSTRUCT drawInfo)
 {
-	CDC* DC = CDC::FromHandle(DrawInfo->hDC);
-	RECT ItemRect;
-	CopyRect(&ItemRect, &DrawInfo->rcItem);
-	const UINT bSelected = DrawInfo->itemState & ODS_SELECTED;
+	CDC* dc = CDC::FromHandle(drawInfo->hDC);
+	RECT itemRect;
+	CopyRect(&itemRect, &drawInfo->rcItem);
+	const UINT selected = drawInfo->itemState & ODS_SELECTED;
 	{
-		CBrush Background(GetSysColor(bSelected ? COLOR_HIGHLIGHT : COLOR_WINDOW));
-		FillRect(DC->m_hDC, &ItemRect, (HBRUSH)Background.m_hObject);
+		CBrush background(GetSysColor(selected ? COLOR_HIGHLIGHT : COLOR_WINDOW));
+		FillRect(dc->m_hDC, &itemRect, (HBRUSH)background.m_hObject);
 	}
 
-	if (DrawInfo->itemID == (UINT)-1)
+	if (drawInfo->itemID == (UINT)-1)
 	{
 		return;
 	}
 
-	CString HexText;
-	GetText(DrawInfo->itemID, HexText);
-	wchar_t Text[0x400];
-	HexToWide(HexText, Text);
+	CString hexText;
+	GetText(drawInfo->itemID, hexText);
+	wchar_t text[0x400];
+	HexToWide(hexText, text);
 
-	const DWORD_PTR Data = DrawInfo->itemData;
-	const bool bBold = IsItemBold(Data);
-	const bool bItalic = IsItemItalic(Data);
-	CFont* Font;
-	if (bBold)
+	const DWORD_PTR data = drawInfo->itemData;
+	const bool bold = IsItemBold(data);
+	const bool italic = IsItemItalic(data);
+	CFont* font;
+	if (bold)
 	{
-		Font = bItalic ? &BoldItalicFont : &BoldFont;
+		font = italic ? &m_BoldItalicFont : &m_BoldFont;
 	}
 	else
 	{
-		Font = bItalic ? &ItalicFont : &RegularFont;
+		font = italic ? &m_ItalicFont : &m_RegularFont;
 	}
-	CFont* OldFont = DC->SelectObject(Font);
-	DC->SetBkMode(TRANSPARENT);
+	CFont* oldFont = dc->SelectObject(font);
+	dc->SetBkMode(TRANSPARENT);
 
-	const COLORREF Color = GetItemColor(Data);
-	ItemRect.left += 4;
-	if (Color == GetSysColor(COLOR_WINDOWTEXT))
+	const COLORREF color = GetItemColor(data);
+	itemRect.left += 4;
+	if (color == GetSysColor(COLOR_WINDOWTEXT))
 	{
-		DC->SetTextColor(GetSysColor(bSelected ? COLOR_HIGHLIGHTTEXT : COLOR_WINDOWTEXT));
+		dc->SetTextColor(GetSysColor(selected ? COLOR_HIGHLIGHTTEXT : COLOR_WINDOWTEXT));
 	}
 	else
 	{
-		DC->SetTextColor(Color);
+		dc->SetTextColor(color);
 	}
-	DC->SetBkColor(GetSysColor(bSelected ? COLOR_HIGHLIGHT : COLOR_WINDOW));
-	TextOutW(DC->m_hDC, ItemRect.left, ItemRect.top, Text, (int)wcslen(Text));
-	DC->SelectObject(OldFont);
+	dc->SetBkColor(GetSysColor(selected ? COLOR_HIGHLIGHT : COLOR_WINDOW));
+	TextOutW(dc->m_hDC, itemRect.left, itemRect.top, text, (int)wcslen(text));
+	dc->SelectObject(oldFont);
 }
 
 // .text:004108f0
-void CFLListBox::DeleteItem(LPDELETEITEMSTRUCT DeleteInfo)
+void CFLListBox::DeleteItem(LPDELETEITEMSTRUCT deleteInfo)
 {
-	RemoveItemColor(DeleteInfo->itemData);
-	CListBox::DeleteItem(DeleteInfo);
+	RemoveItemColor(deleteInfo->itemData);
+	CListBox::DeleteItem(deleteInfo);
 }

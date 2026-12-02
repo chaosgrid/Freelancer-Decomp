@@ -13,48 +13,48 @@
 // Common.dll CFLIDMaker / CreateID / ID_String — Common.dll.c:143988–144269, :180414–180449, FLIDMaker.cpp.
 // Decorated exports match retail Common.dll (linked into freelancer.exe, not a Common.dll project).
 
-struct FFlidCrcState;
+struct FlidCRCState;
 
-class COMMON_API CFLIDMaker
+class COMMON_API FLIDMaker
 {
 public:
-    static CFLIDMaker* __cdecl GetInstance();
+    static FLIDMaker* __cdecl GetInstance();
     static void __cdecl Shutdown();
 
     int Initialize();
-    unsigned int CreateStaticID(char const* Name);
+    unsigned int CreateStaticID(char const* name);
     unsigned int AllocateObjectID();
 
     // Retail export ?m_pTheMaker@CFLIDMaker@@2PAV1@A (public static, data 0x063fcf68).
-    static CFLIDMaker* m_pTheMaker;
+    static FLIDMaker* s_TheMaker;
 
 protected:
-    CFLIDMaker();
-    ~CFLIDMaker();
+    FLIDMaker();
+    ~FLIDMaker();
 
     // Copy ctor / operator= stay implicit: retail exports the compiler-generated
     // ??4CFLIDMaker@@QAEAAV0@ABV0@@Z (ICF-folded two-dword copy at 0x06280ee0) and no copy ctor.
 
 private:
-    FFlidCrcState* CrcState;
-    unsigned int NextDynamicId;
+    FlidCRCState* m_CRCState;
+    unsigned int m_NextDynamicID;
 };
 
-COMMON_API unsigned int __cdecl CreateID(char const* Name);
+COMMON_API unsigned int __cdecl CreateID(char const* name);
 
 // 4-byte nickname-id holder. Not a string: get_string formats Id as "0x"+hex into a rotating scratch.
 // Retail exports only these three members (no class-level export: no operator=).
-struct ID_String
+struct IDString
 {
 public:
-    unsigned int Id;
+    unsigned int m_ID;
 
-    COMMON_API void clear();
+    COMMON_API void Clear();
     COMMON_API bool IsEmpty() const;
-    COMMON_API char const* get_string() const;
+    COMMON_API char const* GetString() const;
 };
 
-static_assert(sizeof(ID_String) == 4, "ID_String is a single uint");
+static_assert(sizeof(IDString) == 4, "IDString is a single uint");
 
-COMMON_API unsigned int __cdecl MakeLocationID(unsigned int BaseId, char const* Name);
-COMMON_API unsigned short __cdecl MakeId(char const* Name);
+COMMON_API unsigned int __cdecl MakeLocationID(unsigned int baseID, char const* name);
+COMMON_API unsigned short __cdecl MakeID(char const* name);

@@ -25,7 +25,7 @@
 //
 // Layout: retail's, except that the std::vector at +0x330 is the current CRT's (retail's VC6
 // vector is 0x10 bytes: allocator byte, first, last, end); every later member sits
-// RepairVectorDelta bytes away. The comments give retail offsets.
+// g_RepairVectorDelta bytes away. The comments give retail offsets.
 
 #include "Interface/event_handler.h"
 #include "Interface/wincontrol_base.h"
@@ -34,46 +34,46 @@
 #include <stdint.h>
 #include <vector>
 
-class UiScroll;
+class CUIScroll;
 
-// FRepairItem::Kind.
-enum ERepairItemKind
+// RepairItem::Kind.
+enum RepairItemKind
 {
-    kRepairItemHull = 0,
-    kRepairItemCollisionGroup = 1,
-    kRepairItemEquipment = 2
+    REPAIR_ITEM_HULL = 0,
+    REPAIR_ITEM_COLLISION_GROUP = 1,
+    REPAIR_ITEM_EQUIPMENT = 2
 };
 
 // One row of the list, 0x20 bytes (the vector's stride; PopulateList builds it on the stack).
-struct FRepairItem
+struct RepairItem
 {
-    int Kind;                   // +0x00 0 hull, 1 collision group, 2 equipment
-    unsigned short Id;          // +0x04 CollisionGroupDesc::Id / EquipDesc::Id (0 for the hull)
+    int kind;                   // +0x00 0 hull, 1 collision group, 2 equipment
+    unsigned short id;          // +0x04 CollisionGroupDesc::Id / EquipDesc::Id (0 for the hull)
     unsigned short Pad06;       //       not written
-    int NameIds;                // +0x08
-    int Cost;                   // +0x0c credits
-    int HealthPercent;          // +0x10 ftol(health * 100)
-    char const* IconMesh;       // +0x14 equipment only
-    char const* IconMaterial;   // +0x18 equipment only
-    unsigned char bSelected;    // +0x1c
+    int nameIDs;                // +0x08
+    int cost;                   // +0x0c credits
+    int healthPercent;          // +0x10 ftol(health * 100)
+    char const* iconMesh;       // +0x14 equipment only
+    char const* iconMaterial;   // +0x18 equipment only
+    unsigned char selected;    // +0x1c
     unsigned char Pad1d[3];     //       not written
 };
 
-static_assert(sizeof(FRepairItem) == 0x20, "NN_Repair list element stride 0x20");
-static_assert(offsetof(FRepairItem, Cost) == 0x0c, "FRepairItem +0x0c");
-static_assert(offsetof(FRepairItem, bSelected) == 0x1c, "FRepairItem +0x1c");
+static_assert(sizeof(RepairItem) == 0x20, "NN_Repair list element stride 0x20");
+static_assert(offsetof(RepairItem, cost) == 0x0c, "FRepairItem +0x0c");
+static_assert(offsetof(RepairItem, selected) == 0x1c, "FRepairItem +0x1c");
 
-class NnRepair : public WinControl, public EventHandler
+class CNNRepair : public CWinControl, public CEventHandler
 {
 public:
     // Inlined into FUN_004b48a0 (0x004b48dc).
-    NnRepair();
+    CNNRepair();
     // FUN_004b2c10 (FUN_004b2bf0 the scalar deleting wrapper).
-    ~NnRepair() override;
+    ~CNNRepair() override;
 
     // slot 9 FUN_004b2c90 (RET 8) -- every control, then Win3D's Create. The list is filled by
     // the first Update (the revisions start at -1).
-    bool Create(Win3D* NewParent, void* Data) override;
+    bool Create(CWin3D* newParent, void* data) override;
     // slot 11 LAB_004b4670 -- closes without a base; otherwise Win3D's Update and, when the
     // player's equipment, collision groups or hull moved, the list rebuilt.
     void Update() override;
@@ -82,45 +82,45 @@ public:
     void Draw() override;
     // slot 42 LAB_004b3530 (RET 0xc) -- clicks (0x26), hover (0x2c / 0x2d), a check box (0x30),
     // scroll (0x3e), a move (0x42), close (0x4e); returns 0.
-    intptr_t SetProperty(int Msg, uintptr_t A, uintptr_t B) override;
+    intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
 
     // Event::Handler face LAB_004b47c0 (RET 4) -- USER_STACKABLE_CANCEL (0x10) closes the window.
-    bool OnEvent(unsigned MsgId) override;
+    bool OnEvent(unsigned msgID) override;
 
     // FUN_004b4510 (cdecl) -- whether anything of the player's ship is damaged: the hull, a
     // collision group, or an item (other than hp class 1) whose health is not 1. Callers: the
     // NavBar (0x0043e0c8, 0x0043e1b0, 0x0043e59d; nav_bar.cpp).
     static bool PlayerNeedsRepair();
 
-    std::vector<FRepairItem> Items;      // +0x330 (retail: allocator byte, +0x334 first,
+    std::vector<RepairItem> m_Items;      // +0x330 (retail: allocator byte, +0x334 first,
                                          //         +0x338 last, +0x33c end)
-    int ScrollOffset;                    // +0x340 first item in row 0
-    WinControl* OkButton;                // +0x344 "RepairOkButton"
-    WinControl* CancelButton;            // +0x348 "RepairCancelButton"
-    WinControl* CheckBoxes[9];           // +0x34c "RepairCheckBox%d"
-    WinControl* CheckBoxFrames[9];       // +0x370 "RepairCheckBoxFrame%d"
-    WinControl* IconFrames[9];           // +0x394 "RepairIconFrames%d"
-    WinControl* SmallIcons[9];           // +0x3b8 "RepairSmallIcons%d"
-    WinControl* TextAreas[9];            // +0x3dc "RepairTextArea%d"
-    WinControl* ItemNames[9];            // +0x400 "RepairItemName%d"
-    WinControl* ItemPrices[9];           // +0x424 "RepairItemPrice%d"
-    WinControl* ItemDamages[9];          // +0x448 "RepairItemDamage%d"
-    UiScroll* Scroll;                    // +0x46c "RepairScroll"
-    WinControl* ToggleChecks;            // +0x470 "RepairToggleChecks"
-    WinControl* TotalCost;               // +0x474 "RepairTotalCost"
-    WinControl* RepairText;              // +0x478 "RepairText"
-    WinControl* PlayerCash;              // +0x47c "RepairPlayerCash"
-    WinControl* NotEnoughCash;           // +0x480 "RepairNotEnoughCash"
-    int Hovered;                         // +0x484 row under the mouse, -1 none
-    unsigned EquipRevision;              // +0x488 FUN_004c4f90 when the list was built
-    unsigned CollisionRevision;          // +0x48c FUN_004c4fa0 when the list was built
-    float HealthScale;                   // +0x490 FUN_004c4f70 when the list was built
+    int m_ScrollOffset;                    // +0x340 first item in row 0
+    CWinControl* m_OkButton;                // +0x344 "RepairOkButton"
+    CWinControl* m_CancelButton;            // +0x348 "RepairCancelButton"
+    CWinControl* m_CheckBoxes[9];           // +0x34c "RepairCheckBox%d"
+    CWinControl* m_CheckBoxFrames[9];       // +0x370 "RepairCheckBoxFrame%d"
+    CWinControl* m_IconFrames[9];           // +0x394 "RepairIconFrames%d"
+    CWinControl* m_SmallIcons[9];           // +0x3b8 "RepairSmallIcons%d"
+    CWinControl* m_TextAreas[9];            // +0x3dc "RepairTextArea%d"
+    CWinControl* m_ItemNames[9];            // +0x400 "RepairItemName%d"
+    CWinControl* m_ItemPrices[9];           // +0x424 "RepairItemPrice%d"
+    CWinControl* m_ItemDamages[9];          // +0x448 "RepairItemDamage%d"
+    CUIScroll* m_Scroll;                    // +0x46c "RepairScroll"
+    CWinControl* m_ToggleChecks;            // +0x470 "RepairToggleChecks"
+    CWinControl* m_TotalCost;               // +0x474 "RepairTotalCost"
+    CWinControl* m_RepairText;              // +0x478 "m_RepairText"
+    CWinControl* m_PlayerCash;              // +0x47c "RepairPlayerCash"
+    CWinControl* m_NotEnoughCash;           // +0x480 "RepairNotEnoughCash"
+    int m_Hovered;                         // +0x484 row under the mouse, -1 none
+    unsigned m_EquipRevision;              // +0x488 FUN_004c4f90 when the list was built
+    unsigned m_CollisionRevision;          // +0x48c FUN_004c4fa0 when the list was built
+    float m_HealthScale;                   // +0x490 FUN_004c4f70 when the list was built
 
 private:
     // FUN_004b39b0 -- the list rebuilt from the player's hull, collision groups and equipment,
     // and the scroll range.
     void PopulateList();
-    // FUN_004b3dd0 -- the nine rows filled from ScrollOffset.
+    // FUN_004b3dd0 -- the nine rows filled from m_ScrollOffset.
     void RefreshRows();
     // FUN_004b40d0 -- pay for the checked items and ask the server to repair them.
     void DoRepair();
@@ -132,19 +132,19 @@ private:
     // Port-only helper, inlined at 0x004b34c2, 0x004b42b7 and 0x004b474d.
     void ShowPlayerCash();
 
-    NnRepair(NnRepair const&) = delete;
-    NnRepair& operator=(NnRepair const&) = delete;
+    CNNRepair(CNNRepair const&) = delete;
+    CNNRepair& operator=(CNNRepair const&) = delete;
 };
 
 // Retail's VC6 std::vector is 0x10 bytes; everything after +0x330 moves by the difference
 // (negative when the current CRT's vector is smaller).
-constexpr ptrdiff_t RepairVectorDelta = (ptrdiff_t)sizeof(std::vector<FRepairItem>) - 0x10;
+constexpr ptrdiff_t g_RepairVectorDelta = (ptrdiff_t)sizeof(std::vector<RepairItem>) - 0x10;
 
-static_assert(offsetof(NnRepair, Items) == 0x330, "NN_Repair +0x330");
-static_assert((ptrdiff_t)(offsetof(NnRepair, ScrollOffset)) == 0x340 + RepairVectorDelta, "NN_Repair +0x340");
-static_assert((ptrdiff_t)(offsetof(NnRepair, CheckBoxes)) == 0x34c + RepairVectorDelta, "NN_Repair +0x34c");
-static_assert((ptrdiff_t)(offsetof(NnRepair, ItemDamages)) == 0x448 + RepairVectorDelta, "NN_Repair +0x448");
-static_assert((ptrdiff_t)(offsetof(NnRepair, Scroll)) == 0x46c + RepairVectorDelta, "NN_Repair +0x46c");
-static_assert((ptrdiff_t)(offsetof(NnRepair, Hovered)) == 0x484 + RepairVectorDelta, "NN_Repair +0x484");
-static_assert((ptrdiff_t)(offsetof(NnRepair, HealthScale)) == 0x490 + RepairVectorDelta, "NN_Repair +0x490");
-static_assert((ptrdiff_t)sizeof(NnRepair) == 0x494 + RepairVectorDelta, "retail NN_Repair is 0x494 bytes (operator_new 0x004b48ba)");
+static_assert(offsetof(CNNRepair, m_Items) == 0x330, "NN_Repair +0x330");
+static_assert((ptrdiff_t)(offsetof(CNNRepair, m_ScrollOffset)) == 0x340 + g_RepairVectorDelta, "NN_Repair +0x340");
+static_assert((ptrdiff_t)(offsetof(CNNRepair, m_CheckBoxes)) == 0x34c + g_RepairVectorDelta, "NN_Repair +0x34c");
+static_assert((ptrdiff_t)(offsetof(CNNRepair, m_ItemDamages)) == 0x448 + g_RepairVectorDelta, "NN_Repair +0x448");
+static_assert((ptrdiff_t)(offsetof(CNNRepair, m_Scroll)) == 0x46c + g_RepairVectorDelta, "NN_Repair +0x46c");
+static_assert((ptrdiff_t)(offsetof(CNNRepair, m_Hovered)) == 0x484 + g_RepairVectorDelta, "NN_Repair +0x484");
+static_assert((ptrdiff_t)(offsetof(CNNRepair, m_HealthScale)) == 0x490 + g_RepairVectorDelta, "NN_Repair +0x490");
+static_assert((ptrdiff_t)sizeof(CNNRepair) == 0x494 + g_RepairVectorDelta, "retail NN_Repair is 0x494 bytes (operator_new 0x004b48ba)");

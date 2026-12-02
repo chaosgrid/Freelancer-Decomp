@@ -83,12 +83,12 @@
 struct ISave {
 public:
     virtual FILE* GetFile() const = 0;                                  // +0x00
-    virtual void WriteSection(char const* Name) = 0;                    // +0x04
-    virtual void WriteFloat(char const* Key, float Value) = 0;          // +0x08
-    virtual void WriteUInt(char const* Key, unsigned int Value) = 0;    // +0x0c
-    virtual void WriteInt(char const* Key, int Value) = 0;              // +0x10
-    virtual void WriteString(char const* Key, char const* Value) = 0;   // +0x14
-    virtual void WriteLine(char const* Text) = 0;                       // +0x18
+    virtual void WriteSection(char const* name) = 0;                    // +0x04
+    virtual void WriteFloat(char const* key, float value) = 0;          // +0x08
+    virtual void WriteUInt(char const* key, unsigned int value) = 0;    // +0x0c
+    virtual void WriteInt(char const* key, int value) = 0;              // +0x10
+    virtual void WriteString(char const* key, char const* value) = 0;   // +0x14
+    virtual void WriteLine(char const* text) = 0;                       // +0x18
 
 protected:
     ~ISave() {}   // non-virtual and protected: retail has no destructor slot.
@@ -108,7 +108,7 @@ protected:
 //   FUN_06d48b60  Encode
 //
 // NO USER DESTRUCTOR. Retail tears the SaveGame part of a writer down with the
-// string destructor only: the open-failure exit of PlayerData::serialize_to_file
+// string destructor only: the open-failure exit of PlayerData::SerializeToFile
 // runs the writer's destructor inline -- .text:06d4cfb6 concrete vptr,
 // .text:06d4cfcd CALL FUN_06d4eb00, .text:06d4cfe0 _Tidy of the path,
 // .text:06d4cff7 _Tidy of the buffer -- and there is no FILE* test after the
@@ -117,13 +117,13 @@ protected:
 // (.text:06d5372d) is Unwind@06d63920 -> FUN_06d3cd20 on EBP-0x554 = writer+4,
 // and FUN_06d3cd20 is only the _Tidy of the std::string at +4 (ICF-shared by
 // every { dword, std::string } type). The closing destructor FUN_06d48c20
-// belongs to FSaveFileBuffer below, not to SaveGame.
+// belongs to CSaveFileBuffer below, not to SaveGame.
 // ---------------------------------------------------------------------------
-struct SaveGame {
+struct CSaveGame {
     // FUN_06d4eac0 (.text:06d4eac0 .. .text:06d4ead8, plain RET): the string's
     // allocator byte at +4 (the `MOV CL,[ESP+3]` uninitialised-byte idiom),
     // _Ptr/_Len/_Res = 0 at +8/+0xc/+0x10, then FILE* = 0 at +0.
-    SaveGame();
+    CSaveGame();
 
     // FUN_06d4eae0 (.text:06d4eae0 .. .text:06d4eafa, plain RET):
     // `if (File) { fclose(File); File = 0; }`. Callers .text:06d4e02c,
@@ -133,15 +133,15 @@ struct SaveGame {
     // FUN_06d48960 (.text:06d48960 .. .text:06d48b50, RET 4): fseek end, size =
     // ftell - Offset, fseek(Offset), resize(size), fread through the writable
     // pointer, resize(read). 17 call sites.
-    void ReadTail(long Offset);
+    void ReadTail(long offset);
 
     // FUN_06d48b60 (.text:06d48b60 .. .text:06d48c10, plain RET): length read
     // first (.text:06d48b65 `MOV EBP,[ECX + 0xc]`), the buffer unshared, then the
     // FLS1 cipher loop over it (Server_FLS1Transform). 13 call sites.
     void Encode();
 
-    FILE* File;              // +0x00
-    std::string Contents;    // +0x04
+    FILE* m_File;              // +0x00
+    std::string m_Contents;    // +0x04
 };
 
 // ---------------------------------------------------------------------------
@@ -150,21 +150,21 @@ struct SaveGame {
 //
 // Open() is retail's .text:06d4cf7a fopen; Close() is retail's .text:06d4eb00.
 // ---------------------------------------------------------------------------
-struct SaveGame_Writer : public SaveGame, public ISave {
+struct CSaveGameWriter : public CSaveGame, public ISave {
 public:
-    SaveGame_Writer();
+    CSaveGameWriter();
 
     // Retail FUN_06d4c310 (plain RET, own EH frame): concrete vptr, then the
     // FUN_06d4eb00 body (the inline copy at .text:06d4cfb6 .. 06d4cfcd CALLs it),
     // then the path and the SaveGame part.
-    ~SaveGame_Writer();
+    ~CSaveGameWriter();
 
     // .text:06d4cf7a .. .text:06d4cf86 -- fopen(path, "w+t"). The mode operand is
     // .rdata:DAT_06d6b598, which the listing prints as `;= 77h  w` because it
     // shows only the first byte. The real bytes there are `77 2b 74 00`, i.e.
     // "w+t" -- read/write text. It has to be readable: Close() reads the file
     // back through this same handle before encoding it.
-    bool Open(char const* InPath);
+    bool Open(char const* inPath);
 
     // .text:06d4eb00 -- read the whole file back, encode it in place, then
     // rewrite the same path as "FLS1" + ciphertext. Idempotent: a second call
@@ -197,19 +197,19 @@ public:
     bool HadWriteError() const;
 
     FILE* GetFile() const override;                                         // +0x00
-    void WriteSection(char const* Name) override;                           // +0x04
-    void WriteFloat(char const* Key, float Value) override;                 // +0x08
-    void WriteUInt(char const* Key, unsigned int Value) override;           // +0x0c
-    void WriteInt(char const* Key, int Value) override;                     // +0x10
-    void WriteString(char const* Key, char const* Value) override;          // +0x14
-    void WriteLine(char const* Text) override;                              // +0x18
+    void WriteSection(char const* name) override;                           // +0x04
+    void WriteFloat(char const* key, float value) override;                 // +0x08
+    void WriteUInt(char const* key, unsigned int value) override;           // +0x0c
+    void WriteInt(char const* key, int value) override;                     // +0x10
+    void WriteString(char const* key, char const* value) override;          // +0x14
+    void WriteLine(char const* text) override;                              // +0x18
 
     // +0x04 .. +0x18 is the SaveGame base (File, Contents).
-    std::string Path;        // +0x18
+    std::string m_Path;        // +0x18
 
 private:
-    SaveGame_Writer(SaveGame_Writer const&);
-    SaveGame_Writer& operator=(SaveGame_Writer const&);
+    CSaveGameWriter(CSaveGameWriter const&);
+    CSaveGameWriter& operator=(CSaveGameWriter const&);
 };
 
 // ---------------------------------------------------------------------------
@@ -221,7 +221,7 @@ private:
 // .rdata:DAT_06d6b30c is the four bytes "FLS1". Retail passes it to fprintf as the whole
 // format string, with no arguments (.text:06d4df8f).
 // ---------------------------------------------------------------------------
-extern char const Server_FLS1Magic[5];   // "FLS1"
+extern char const g_Server_FLS1Magic[5];   // "FLS1"
 
 // The stand-alone reading pair: FUN_06d47120 builds one at ESP+0x34,
 // PlayerDB::ReadCharacterName (.text:06d52fe0) at ESP+0xc, FUN_06d4a5d0 at S+0x4c,
@@ -236,15 +236,15 @@ extern char const Server_FLS1Magic[5];   // "FLS1"
 // (.text:06d537f6 CALL FUN_06d4eac0 on the template), and ReadTail / Encode /
 // CloseFile are called on it with the same ECX, so it is a SaveGame plus a
 // closing destructor. It is non-polymorphic and never a base of a polymorphic
-// class, so it leaves no RTTI and its retail name is unknown; FSaveFileBuffer is
+// class, so it leaves no RTTI and its retail name is unknown; CSaveFileBuffer is
 // the port's name for it.
-struct FSaveFileBuffer : public SaveGame {
+struct CSaveFileBuffer : public CSaveGame {
     // FUN_06d48c20 (.text:06d48c20 .. .text:06d48c72, plain RET):
     // `if (File) { fclose(File); File = 0; }` (.text:06d48c23 .. .text:06d48c33,
     // CloseFile's body inlined), then the string's _Tidy -- here the base's own
     // member destructor. FUN_06d47120, FUN_06d4a5d0, FUN_06d4b790 and
     // PlayerDB::ReadCharacterName inline the same sequence at their exits.
-    ~FSaveFileBuffer() {
+    ~CSaveFileBuffer() {
         CloseFile();
     }
 };
@@ -264,8 +264,8 @@ struct FSaveFileBuffer : public SaveGame {
 // .text:06d48bf8 really is a memory load: its bytes are `8a 91 18 b3 d6 06`,
 // opcode 0x8a with mod=10/rm=001, i.e. base ECX plus disp32. That check matters,
 // because the sibling instruction at .text:06d4ceee looks like the same thing in
-// Ghidra's output and is not -- see PlayerData::serialize_to_file.
-void Server_FLS1Transform(char* Data, int Length);
+// Ghidra's output and is not -- see PlayerData::SerializeToFile.
+void Server_FLS1Transform(char* data, int length);
 
 // ---------------------------------------------------------------------------
 // The account-path helpers and the last-written-path global, shared by the
@@ -277,17 +277,17 @@ void Server_FLS1Transform(char* Data, int Length);
 char const* Server_GetAccountsRoot();
 
 // Retail FUN_06d46370: the MP account directory name, "%02x-%08x".
-void Server_AccountDirName(char* Out, wchar_t const* AccountName);
+void Server_AccountDirName(char* out, wchar_t const* accountName);
 
 // Retail CRC engine DAT_06d8fd38 as configured by LAB_06d46250 (width 31, poly
 // 0x8005, reflected, XorIn/XorOut 0): reset, FUN_06d46850 over ByteCount bytes,
 // FUN_06d467b0. Used for account directory names, character-ID file names and
 // the account/password file XOR keys (low 16 bits of the result).
-unsigned int Server_AccountCrc(unsigned char const* Bytes, unsigned int ByteCount);
+unsigned int Server_AccountCRC(unsigned char const* bytes, unsigned int byteCount);
 
 // Retail DAT_06d902f8 (0x104 bytes): the path FUN_06d4ccd0 last opened for
 // writing (safe_strcpy at .text:06d4d016); FUN_06d4c600 copies it to
 // AutoSave.fl (.text:06d4c7e4).
-extern char GServerLastSavePath[0x104];
+extern char g_ServerLastSavePath[0x104];
 
 #endif // SERVER_SAVEFILE_H

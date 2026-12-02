@@ -92,29 +92,29 @@ static bool DeliverUpdateObject(const CCommonUpdateObjectPacket& packet, IClient
 // ===========================================================================
 static bool MarshalFireWeapon(CCommonFireWeaponPacket& packet, const unsigned int* args,
                               unsigned int argCount) {
-    const XFireWeaponInfo* info = reinterpret_cast<const XFireWeaponInfo*>(args[1]);
+    const FireWeaponInfo* info = reinterpret_cast<const FireWeaponInfo*>(args[1]);
     PayloadCommonFireWeapon wire;
-    wire.objectID = info->ObjectId;
-    wire.targetPos = info->TargetPos;
-    wire.hardpoints.AllocPad = 0;
+    wire.objectID = info->objectID;
+    wire.targetPos = info->targetPos;
+    wire.hardpoints.m_AllocPad = 0;
     wire.hardpoints.Pad_0x01[0] = 0;
     wire.hardpoints.Pad_0x01[1] = 0;
     wire.hardpoints.Pad_0x01[2] = 0;
-    wire.hardpoints.Begin = nullptr;
-    wire.hardpoints.End = nullptr;
-    wire.hardpoints.Cap = nullptr;
+    wire.hardpoints.m_Begin = nullptr;
+    wire.hardpoints.m_End = nullptr;
+    wire.hardpoints.m_Cap = nullptr;
 
     // Retail's `(last - first) >> 1` element count, then a word-by-word copy into a block
     // the packet keeps. std::vector::size() is the same arithmetic, data() its _First.
-    const unsigned int count = (unsigned int)info->Hardpoints.size();
+    const unsigned int count = (unsigned int)info->hardpoints.size();
     if (count != 0) {
         // The inlined vector operator=: an empty destination gets an untested allocation
         // and the elements copied in.
         unsigned short* block = static_cast<unsigned short*>(
-            RPCCopyIntoPacketBlock(info->Hardpoints.data(), count * 2));
-        wire.hardpoints.Begin = block;
-        wire.hardpoints.End = block + count;
-        wire.hardpoints.Cap = block + count;
+            RPCCopyIntoPacketBlock(info->hardpoints.data(), count * 2));
+        wire.hardpoints.m_Begin = block;
+        wire.hardpoints.m_End = block + count;
+        wire.hardpoints.m_Cap = block + count;
     }
     return RPCPayloadWrite(packet.m_Wire, wire);
 }
@@ -126,12 +126,12 @@ static bool MarshalFireWeapon(CCommonFireWeaponPacket& packet, const unsigned in
 static bool DeliverFireWeapon(const CCommonFireWeaponPacket& packet, IClient* client,
                               IChatClient*) {
     const PayloadCommonFireWeapon& wire = packet.m_Wire;
-    XFireWeaponInfo info;
-    info.ObjectId = wire.objectID;
-    info.TargetPos = wire.targetPos;
+    FireWeaponInfo info;
+    info.objectID = wire.objectID;
+    info.targetPos = wire.targetPos;
     const unsigned int count = wire.hardpoints.Count();
     if (count != 0) {
-        info.Hardpoints.assign(wire.hardpoints.Begin, wire.hardpoints.Begin + count);
+        info.hardpoints.assign(wire.hardpoints.m_Begin, wire.hardpoints.m_Begin + count);
     }
     client->SendCommonFireWeapon(1, info);
     return true;
@@ -144,24 +144,24 @@ static bool DeliverFireWeapon(const CCommonFireWeaponPacket& packet, IClient* cl
 // ===========================================================================
 static bool MarshalSetTarget(CCommonSetTargetPacket& packet, const unsigned int* args,
                              unsigned int argCount) {
-    const XSetTarget* info = reinterpret_cast<const XSetTarget*>(args[1]);
+    const SetTargetInfo* info = reinterpret_cast<const SetTargetInfo*>(args[1]);
     PayloadCommonSetTarget wire;
-    wire.objectID = info->ObjectId;
-    wire.targetObjectID = info->TargetObjectId;
-    wire.subObjID = info->SubObjId;
-    wire.targetSubObjID = info->TargetSubObjId;
+    wire.objectID = info->objectID;
+    wire.targetObjectID = info->targetObjectID;
+    wire.subObjID = info->subObjID;
+    wire.targetSubObjID = info->targetSubObjID;
     return RPCPayloadWrite(packet.m_Wire, wire);
 }
 
 static bool DeliverSetTarget(const CCommonSetTargetPacket& packet, IClient* client,
                              IChatClient*) {
     const PayloadCommonSetTarget& wire = packet.m_Wire;
-    XSetTarget info;
-    info.ObjectId = wire.objectID;
-    info.SubObjId = wire.subObjID;
+    SetTargetInfo info;
+    info.objectID = wire.objectID;
+    info.subObjID = wire.subObjID;
     info.Pad_0x06 = 0;
-    info.TargetObjectId = wire.targetObjectID;
-    info.TargetSubObjId = wire.targetSubObjID;
+    info.targetObjectID = wire.targetObjectID;
+    info.targetSubObjID = wire.targetSubObjID;
     info.Pad_0x0e = 0;
     client->SendCommonSetTarget(1, info);
     return true;
@@ -196,7 +196,7 @@ static bool DeliverChatMsg(const CCommonChatMsgPacket& packet, IClient*,
     const PayloadCommonChatMsg& wire = packet.m_Wire;
     // Retail pushes the payload's +0x04, +0x08 and +0x0c and a literal 1 -- payload+0x00
     // is written by the sender and then never read.
-    chatClient->SendCommonChatMsg(CHAT_ID(1), CHAT_ID(wire.senderID), wire.size, wire.buffer);
+    chatClient->SendCommonChatMsg(ChatID(1), ChatID(wire.senderID), wire.size, wire.buffer);
     return true;
 }
 
@@ -206,22 +206,22 @@ static bool DeliverChatMsg(const CCommonChatMsgPacket& packet, IClient*,
 // ===========================================================================
 static bool MarshalActivateEquip(CCommonActivateEquipPacket& packet,
                                  const unsigned int* args, unsigned int argCount) {
-    const XActivateEquip* info = reinterpret_cast<const XActivateEquip*>(args[1]);
+    const ActivateEquipInfo* info = reinterpret_cast<const ActivateEquipInfo*>(args[1]);
     PayloadCommonActivateEquip wire;
-    wire.objectID = info->ObjectId;
-    wire.activate = info->bActivate ? 1u : 0u;
+    wire.objectID = info->objectID;
+    wire.activate = info->activate ? 1u : 0u;
     wire.Pad_0x05 = 0;
-    wire.equipID = info->EquipId;
+    wire.equipID = info->equipID;
     return RPCPayloadWrite(packet.m_Wire, wire);
 }
 
 static bool DeliverActivateEquip(const CCommonActivateEquipPacket& packet,
                                  IClient* client, IChatClient*) {
     const PayloadCommonActivateEquip& wire = packet.m_Wire;
-    XActivateEquip info;
-    info.ObjectId = wire.objectID;
-    info.EquipId = wire.equipID;
-    info.bActivate = (wire.activate != 0);   // retail: `param_1[0x24] != 0`
+    ActivateEquipInfo info;
+    info.objectID = wire.objectID;
+    info.equipID = wire.equipID;
+    info.activate = (wire.activate != 0);   // retail: `param_1[0x24] != 0`
     info.Pad_0x07 = 0;
     client->SendCommonActivateEquip(1, info);
     return true;
@@ -233,11 +233,11 @@ static bool DeliverActivateEquip(const CCommonActivateEquipPacket& packet,
 // ===========================================================================
 static bool MarshalActivateCruise(CCommonActivateCruisePacket& packet,
                                   const unsigned int* args, unsigned int argCount) {
-    const XActivateCruise* info = reinterpret_cast<const XActivateCruise*>(args[1]);
+    const ActivateCruiseInfo* info = reinterpret_cast<const ActivateCruiseInfo*>(args[1]);
     PayloadCommonActivateCruise wire;
-    wire.objectID = info->ObjectId;
-    wire.activate = info->bActivate ? 1u : 0u;
-    wire.disruptCruise = info->bDisruptCruise;
+    wire.objectID = info->objectID;
+    wire.activate = info->activate ? 1u : 0u;
+    wire.disruptCruise = info->disruptCruise;
     wire.Pad_0x06[0] = 0;
     wire.Pad_0x06[1] = 0;
     return RPCPayloadWrite(packet.m_Wire, wire);
@@ -246,10 +246,10 @@ static bool MarshalActivateCruise(CCommonActivateCruisePacket& packet,
 static bool DeliverActivateCruise(const CCommonActivateCruisePacket& packet,
                                   IClient* client, IChatClient*) {
     const PayloadCommonActivateCruise& wire = packet.m_Wire;
-    XActivateCruise info;
-    info.ObjectId = wire.objectID;
-    info.bActivate = (wire.activate != 0);
-    info.bDisruptCruise = (wire.disruptCruise != 0) ? 1u : 0u;   // retail: `param_1[0x25] != 0`
+    ActivateCruiseInfo info;
+    info.objectID = wire.objectID;
+    info.activate = (wire.activate != 0);
+    info.disruptCruise = (wire.disruptCruise != 0) ? 1u : 0u;   // retail: `param_1[0x25] != 0`
     info.Pad_0x06[0] = 0;
     info.Pad_0x06[1] = 0;
     client->SendCommonActivateCruise(1, info);
@@ -262,12 +262,12 @@ static bool DeliverActivateCruise(const CCommonActivateCruisePacket& packet,
 // ===========================================================================
 static bool MarshalGoTradelane(CCommonGoTradeLanePacket& packet,
                                const unsigned int* args, unsigned int argCount) {
-    const XGoTradelane* info = reinterpret_cast<const XGoTradelane*>(args[1]);
+    const GoTradelaneInfo* info = reinterpret_cast<const GoTradelaneInfo*>(args[1]);
     PayloadCommonGoTradelane wire;
-    wire.objectID = info->ObjectId;
-    wire.tradelaneRing1 = info->TradelaneRing1;
-    wire.tradelaneRing2 = info->TradelaneRing2;
-    wire.midLane = info->bMidLane ? 1u : 0u;
+    wire.objectID = info->objectID;
+    wire.tradelaneRing1 = info->tradelaneRing1;
+    wire.tradelaneRing2 = info->tradelaneRing2;
+    wire.midLane = info->midLane ? 1u : 0u;
     wire.Pad_0x0d[0] = 0;
     wire.Pad_0x0d[1] = 0;
     wire.Pad_0x0d[2] = 0;
@@ -277,11 +277,11 @@ static bool MarshalGoTradelane(CCommonGoTradeLanePacket& packet,
 static bool DeliverGoTradelane(const CCommonGoTradeLanePacket& packet, IClient* client,
                                IChatClient*) {
     const PayloadCommonGoTradelane& wire = packet.m_Wire;
-    XGoTradelane info;
-    info.ObjectId = wire.objectID;
-    info.TradelaneRing1 = wire.tradelaneRing1;
-    info.TradelaneRing2 = wire.tradelaneRing2;
-    info.bMidLane = (wire.midLane != 0);
+    GoTradelaneInfo info;
+    info.objectID = wire.objectID;
+    info.tradelaneRing1 = wire.tradelaneRing1;
+    info.tradelaneRing2 = wire.tradelaneRing2;
+    info.midLane = (wire.midLane != 0);
     info.Pad_0x0d[0] = 0;
     info.Pad_0x0d[1] = 0;
     info.Pad_0x0d[2] = 0;
@@ -486,11 +486,11 @@ static bool MarshalPlayerTrade(CCommonPlayerTradePacket& packet,
         // 0x10 skips the float.
         wire.shipID = a1;
         const EquipDesc* desc = reinterpret_cast<const EquipDesc*>(a2);
-        wire.equipArchID = desc->ArchId;
-        wire.equipCount = (unsigned int)desc->Count;
-        wire.equipID = desc->Id;
+        wire.equipArchID = desc->m_ArchID;
+        wire.equipCount = (unsigned int)desc->m_Count;
+        wire.equipID = desc->m_ID;
         if (wire.subType == PLAYER_TRADE_ADD_TRADE_EQUIP) {
-            wire.equipStatus = desc->Health;
+            wire.equipStatus = desc->m_Health;
         }
         break;
     }
@@ -517,10 +517,10 @@ static bool DeliverPlayerTrade(const CCommonPlayerTradePacket& packet, IClient* 
         // caseD_8 0x06d837df: EquipDesc::EquipDesc(), then set_arch_id(+0x34),
         // set_count(+0x38), set_status(+0x3c), set_id(word +0x40), then IClient+0x1a4.
         EquipDesc desc;
-        desc.set_arch_id(wire.equipArchID);
-        desc.set_count((int)wire.equipCount);
-        desc.set_status(wire.equipStatus);
-        desc.set_id(wire.equipID);
+        desc.SetArchID(wire.equipArchID);
+        desc.SetCount((int)wire.equipCount);
+        desc.SetStatus(wire.equipStatus);
+        desc.SetID(wire.equipID);
         client->SendCommonPlayerTradeAddTradeEquip(1, wire.shipID, desc);
         return true;
     }
@@ -528,9 +528,9 @@ static bool DeliverPlayerTrade(const CCommonPlayerTradePacket& packet, IClient* 
         // caseD_10 0x06d83842: the same without set_status, so Health keeps the ctor's
         // default; then IClient+0x1a8.
         EquipDesc desc;
-        desc.set_arch_id(wire.equipArchID);
-        desc.set_count((int)wire.equipCount);
-        desc.set_id(wire.equipID);
+        desc.SetArchID(wire.equipArchID);
+        desc.SetCount((int)wire.equipCount);
+        desc.SetID(wire.equipID);
         client->SendCommonPlayerTradeDelTradeEquip(1, wire.shipID, desc);
         return true;
     }
@@ -556,23 +556,23 @@ static bool DeliverPlayerTrade(const CCommonPlayerTradePacket& packet, IClient* 
 // ===========================================================================
 static bool MarshalJettisonCargo(CCommonJettisonCargoPacket& packet,
                                  const unsigned int* args, unsigned int argCount) {
-    const XJettisonCargo* info = reinterpret_cast<const XJettisonCargo*>(args[1]);
+    const JettisonCargoInfo* info = reinterpret_cast<const JettisonCargoInfo*>(args[1]);
     PayloadCommonJettisonCargo wire;
-    wire.objectID = info->ObjectId;
-    wire.itemID = info->ItemId;
+    wire.objectID = info->objectID;
+    wire.itemID = info->itemID;
     wire.Pad_0x06 = 0;
-    wire.count = info->Count;
+    wire.count = info->count;
     return RPCPayloadWrite(packet.m_Wire, wire);
 }
 
 static bool DeliverJettisonCargo(const CCommonJettisonCargoPacket& packet,
                                  IClient* client, IChatClient*) {
     const PayloadCommonJettisonCargo& wire = packet.m_Wire;
-    XJettisonCargo info;
-    info.ObjectId = wire.objectID;
-    info.ItemId = wire.itemID;
+    JettisonCargoInfo info;
+    info.objectID = wire.objectID;
+    info.itemID = wire.itemID;
     info.Pad_0x06 = 0;
-    info.Count = wire.count;
+    info.count = wire.count;
     client->SendCommonJettisonCargo(1, info);
     return true;
 }
@@ -583,10 +583,10 @@ static bool DeliverJettisonCargo(const CCommonJettisonCargoPacket& packet,
 // ===========================================================================
 static bool MarshalActivateThrusters(CCommonActivateThrustersPacket& packet,
                                      const unsigned int* args, unsigned int argCount) {
-    const XActivateThrusters* info = reinterpret_cast<const XActivateThrusters*>(args[1]);
+    const ActivateThrustersInfo* info = reinterpret_cast<const ActivateThrustersInfo*>(args[1]);
     PayloadCommonActivateThrusters wire;
-    wire.objectID = info->ObjectId;
-    wire.activate = info->bActivate ? 1u : 0u;
+    wire.objectID = info->objectID;
+    wire.activate = info->activate ? 1u : 0u;
     wire.Pad_0x05[0] = 0;
     wire.Pad_0x05[1] = 0;
     wire.Pad_0x05[2] = 0;
@@ -596,9 +596,9 @@ static bool MarshalActivateThrusters(CCommonActivateThrustersPacket& packet,
 static bool DeliverActivateThrusters(const CCommonActivateThrustersPacket& packet,
                                      IClient* client, IChatClient*) {
     const PayloadCommonActivateThrusters& wire = packet.m_Wire;
-    XActivateThrusters info;
-    info.ObjectId = wire.objectID;
-    info.bActivate = (wire.activate != 0);   // retail: SETNZ on packet+0x24
+    ActivateThrustersInfo info;
+    info.objectID = wire.objectID;
+    info.activate = (wire.activate != 0);   // retail: SETNZ on packet+0x24
     info.Pad_0x05[0] = 0;
     info.Pad_0x05[1] = 0;
     info.Pad_0x05[2] = 0;
@@ -647,27 +647,27 @@ static bool DeliverPopUpDialog(const CCommonPopUpDialogPacket& packet, IClient* 
 // ===========================================================================
 static bool MarshalTractorObjects(CCommonTractorObjectsPacket& packet,
                                   const unsigned int* args, unsigned int argCount) {
-    const XTractorObjects* info = reinterpret_cast<const XTractorObjects*>(args[1]);
+    const TractorObjectsInfo* info = reinterpret_cast<const TractorObjectsInfo*>(args[1]);
     PayloadCommonTractorObjects wire;
-    wire.objectID = info->ObjectId;
-    wire.tractorEquipID = info->TractorEquipId;
+    wire.objectID = info->objectID;
+    wire.tractorEquipID = info->tractorEquipID;
     wire.Pad_0x06 = 0;
-    wire.targetIDs.AllocPad = 0;
+    wire.targetIDs.m_AllocPad = 0;
     wire.targetIDs.Pad_0x01[0] = 0;
     wire.targetIDs.Pad_0x01[1] = 0;
     wire.targetIDs.Pad_0x01[2] = 0;
-    wire.targetIDs.Begin = nullptr;
-    wire.targetIDs.End = nullptr;
-    wire.targetIDs.Cap = nullptr;
+    wire.targetIDs.m_Begin = nullptr;
+    wire.targetIDs.m_End = nullptr;
+    wire.targetIDs.m_Cap = nullptr;
 
-    const unsigned int count = (unsigned int)info->TargetIds.size();
+    const unsigned int count = (unsigned int)info->targetIDs.size();
     if (count != 0) {
         // The inlined vector operator=: an untested allocation.
         unsigned int* block = static_cast<unsigned int*>(
-            RPCCopyIntoPacketBlock(info->TargetIds.data(), count * 4));
-        wire.targetIDs.Begin = block;
-        wire.targetIDs.End = block + count;
-        wire.targetIDs.Cap = block + count;
+            RPCCopyIntoPacketBlock(info->targetIDs.data(), count * 4));
+        wire.targetIDs.m_Begin = block;
+        wire.targetIDs.m_End = block + count;
+        wire.targetIDs.m_Cap = block + count;
     }
     return RPCPayloadWrite(packet.m_Wire, wire);
 }
@@ -679,13 +679,13 @@ static bool MarshalTractorObjects(CCommonTractorObjectsPacket& packet,
 static bool DeliverTractorObjects(const CCommonTractorObjectsPacket& packet,
                                   IClient* client, IChatClient*) {
     const PayloadCommonTractorObjects& wire = packet.m_Wire;
-    XTractorObjects info;
-    info.ObjectId = wire.objectID;
-    info.TractorEquipId = wire.tractorEquipID;
+    TractorObjectsInfo info;
+    info.objectID = wire.objectID;
+    info.tractorEquipID = wire.tractorEquipID;
     info.Pad_0x06 = 0;
     const unsigned int count = wire.targetIDs.Count();
     if (count != 0) {
-        info.TargetIds.assign(wire.targetIDs.Begin, wire.targetIDs.End);
+        info.targetIDs.assign(wire.targetIDs.m_Begin, wire.targetIDs.m_End);
     }
     client->SendCommonTractorObjects(1, info);
     return true;

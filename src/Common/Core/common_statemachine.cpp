@@ -16,37 +16,37 @@
 // SMEventData
 // ===========================================================================
 
-SMEventData::SMEventData(STATE_MACHINE_EVENT_TYPE Type)
-    : EventType(Type)
+CSMEventData::CSMEventData(StateMachineEventType type)
+    : m_EventType(type)
 {
 }
 
-STATE_MACHINE_EVENT_TYPE SMEventData::get_event_type() const
+StateMachineEventType CSMEventData::GetEventType() const
 {
     // 0x062d1ad0 (ICF-shared).
-    return EventType;
+    return m_EventType;
 }
 
-bool SMEventData::is_sm_event() const
+bool CSMEventData::IsSmEvent() const
 {
     // 0x06333060, through the virtual get_event_type.
-    return get_event_type() < 4;
+    return GetEventType() < 4;
 }
 
-bool SMEventData::is_user_event() const
+bool CSMEventData::IsUserEvent() const
 {
     // 0x06333070
-    return get_event_type() >= 4;
+    return GetEventType() >= 4;
 }
 
 // ===========================================================================
 // SMControllerEvent
 // ===========================================================================
 
-SMControllerEvent::SMControllerEvent(int Id, const void* Data)
-    : SMEventData(SMET_Controller)
-    , ControllerId(Id)
-    , DataPtr(Data)
+CSMControllerEvent::CSMControllerEvent(int id, const void* data)
+    : CSMEventData(SMET_CONTROLLER)
+    , m_ControllerID(id)
+    , m_DataPtr(data)
 {
 }
 
@@ -54,9 +54,9 @@ SMControllerEvent::SMControllerEvent(int Id, const void* Data)
 // SMMessage
 // ===========================================================================
 
-SMMessage::SMMessage(StateMachineMessage* Msg)
-    : SMEventData(SMET_Message)
-    , Message(Msg)
+CSMMessage::CSMMessage(CStateMachineMessage* msg)
+    : CSMEventData(SMET_MESSAGE)
+    , m_Message(msg)
 {
 }
 
@@ -64,251 +64,251 @@ SMMessage::SMMessage(StateMachineMessage* Msg)
 // StateMachineMessage
 // ===========================================================================
 
-unsigned int StateMachineMessage::s_unique_message_type_generator = 0;
+unsigned int CStateMachineMessage::s_UniqueMessageTypeGenerator = 0;
 
-StateMachineMessage::StateMachineMessage()
-    : MessageType(0)
-    , Sender(0)
-    , Receiver(0)
-    , DeliveryState(-1)
-    , DeliveryTime(0.0f)
-    , bDelivered(0)
+CStateMachineMessage::CStateMachineMessage()
+    : m_MessageType(0)
+    , m_Sender(0)
+    , m_Receiver(0)
+    , m_DeliveryState(-1)
+    , m_DeliveryTime(0.0f)
+    , m_Delivered(0)
 {
 }
 
-StateMachineMessage::StateMachineMessage(unsigned int Type)
-    : MessageType(Type)
-    , Sender(0)
-    , Receiver(0)
-    , DeliveryState(-1)
-    , DeliveryTime(0.0f)
-    , bDelivered(0)
+CStateMachineMessage::CStateMachineMessage(unsigned int type)
+    : m_MessageType(type)
+    , m_Sender(0)
+    , m_Receiver(0)
+    , m_DeliveryState(-1)
+    , m_DeliveryTime(0.0f)
+    , m_Delivered(0)
 {
 }
 
-StateMachineMessage::StateMachineMessage(float Time, unsigned int Type, unsigned int InSender,
-                                         unsigned int InReceiver, int State)
-    : MessageType(Type)
-    , Sender(InSender)
-    , Receiver(InReceiver)
-    , DeliveryState(State)
-    , DeliveryTime(Time)
-    , bDelivered(0)
+CStateMachineMessage::CStateMachineMessage(float time, unsigned int type, unsigned int inSender,
+                                         unsigned int inReceiver, int state)
+    : m_MessageType(type)
+    , m_Sender(inSender)
+    , m_Receiver(inReceiver)
+    , m_DeliveryState(state)
+    , m_DeliveryTime(time)
+    , m_Delivered(0)
 {
-    // RVA 0xd32f0. Retail hardcodes bDelivered = 0 (there is no Delivered parameter).
+    // RVA 0xd32f0. Retail hardcodes m_Delivered = 0 (there is no Delivered parameter).
 }
 
-StateMachineMessage::StateMachineMessage(const StateMachineMessage& Other)
-    : MessageType(Other.MessageType)
-    , Sender(Other.Sender)
-    , Receiver(Other.Receiver)
-    , DeliveryState(Other.DeliveryState)
-    , DeliveryTime(Other.DeliveryTime)
-    , bDelivered(Other.bDelivered)
-{
-}
-
-StateMachineMessage::~StateMachineMessage()
+CStateMachineMessage::CStateMachineMessage(const CStateMachineMessage& other)
+    : m_MessageType(other.m_MessageType)
+    , m_Sender(other.m_Sender)
+    , m_Receiver(other.m_Receiver)
+    , m_DeliveryState(other.m_DeliveryState)
+    , m_DeliveryTime(other.m_DeliveryTime)
+    , m_Delivered(other.m_Delivered)
 {
 }
 
-StateMachineMessage* StateMachineMessage::clone() const
+CStateMachineMessage::~CStateMachineMessage()
+{
+}
+
+CStateMachineMessage* CStateMachineMessage::Clone() const
 {
     // RVA 0xd2ef0 (class operator new, i.e. malloc(0x1c), and the copy ctor inlined).
-    return new StateMachineMessage(*this);
+    return new CStateMachineMessage(*this);
 }
 
-void StateMachineMessage::set_delivery_options(float Time, unsigned int InSender,
-                                              unsigned int InReceiver, int State)
+void CStateMachineMessage::SetDeliveryOptions(float time, unsigned int inSender,
+                                              unsigned int inReceiver, int state)
 {
-    DeliveryTime  = Time;
-    Sender        = InSender;
-    Receiver      = InReceiver;
-    DeliveryState = State;
-    bDelivered    = 0;
+    m_DeliveryTime  = time;
+    m_Sender        = inSender;
+    m_Receiver      = inReceiver;
+    m_DeliveryState = state;
+    m_Delivered    = 0;
 }
 
-void* StateMachineMessage::operator new(size_t Size) noexcept
+void* CStateMachineMessage::operator new(size_t size) noexcept
 {
     // 0x062fd560: msvcrt malloc
-    return malloc(Size);
+    return malloc(size);
 }
 
-void StateMachineMessage::operator delete(void* Ptr)
+void CStateMachineMessage::operator delete(void* ptr)
 {
     // 0x062fd570: msvcrt free
-    free(Ptr);
+    free(ptr);
 }
 
 // The accessors below are ICF-shared one-line bodies.
-unsigned int StateMachineMessage::get_message_type() const
+unsigned int CStateMachineMessage::GetMessageType() const
 {
     // 0x062d1ad0
-    return MessageType;
+    return m_MessageType;
 }
 
-void StateMachineMessage::set_message_type(unsigned int Type)
+void CStateMachineMessage::SetMessageType(unsigned int type)
 {
     // 0x06309b30
-    MessageType = Type;
+    m_MessageType = type;
 }
 
-unsigned int StateMachineMessage::get_sender() const
+unsigned int CStateMachineMessage::GetSender() const
 {
     // 0x062a66a0
-    return Sender;
+    return m_Sender;
 }
 
-void StateMachineMessage::set_sender(unsigned int InSender)
+void CStateMachineMessage::SetSender(unsigned int inSender)
 {
     // 0x0631d940
-    Sender = InSender;
+    m_Sender = inSender;
 }
 
-unsigned int StateMachineMessage::get_receiver() const
+unsigned int CStateMachineMessage::GetReceiver() const
 {
     // 0x0629fb90
-    return Receiver;
+    return m_Receiver;
 }
 
-void StateMachineMessage::set_receiver(unsigned int InReceiver)
+void CStateMachineMessage::SetReceiver(unsigned int inReceiver)
 {
     // 0x06332f40
-    Receiver = InReceiver;
+    m_Receiver = inReceiver;
 }
 
-int StateMachineMessage::get_delivery_state() const
+int CStateMachineMessage::GetDeliveryState() const
 {
     // 0x06263a70
-    return DeliveryState;
+    return m_DeliveryState;
 }
 
-void StateMachineMessage::set_delivery_state(int State)
+void CStateMachineMessage::SetDeliveryState(int state)
 {
     // 0x06332f50
-    DeliveryState = State;
+    m_DeliveryState = state;
 }
 
-float StateMachineMessage::get_delivery_time() const
+float CStateMachineMessage::GetDeliveryTime() const
 {
     // 0x06332f60
-    return DeliveryTime;
+    return m_DeliveryTime;
 }
 
-void StateMachineMessage::set_delivery_time(float Time)
+void CStateMachineMessage::SetDeliveryTime(float time)
 {
     // 0x0633bad0 (raw dword copy)
-    DeliveryTime = Time;
+    m_DeliveryTime = time;
 }
 
-bool StateMachineMessage::is_delivered() const
+bool CStateMachineMessage::IsDelivered() const
 {
     // 0x06263bc0
-    return bDelivered != 0;
+    return m_Delivered != 0;
 }
 
-void StateMachineMessage::set_delivered(bool bInDelivered)
+void CStateMachineMessage::SetDelivered(bool inDelivered)
 {
     // 0x06263bd0
-    bDelivered = bInDelivered ? 1 : 0;
+    m_Delivered = inDelivered ? 1 : 0;
 }
 
-unsigned int StateMachineMessage::GenerateUniqueMessageType()
+unsigned int CStateMachineMessage::GenerateUniqueMessageType()
 {
-    s_unique_message_type_generator++;
-    return s_unique_message_type_generator;
+    s_UniqueMessageTypeGenerator++;
+    return s_UniqueMessageTypeGenerator;
 }
 
 // ===========================================================================
 // SMMChangeState
 // ===========================================================================
 
-SMMChangeState::SMMChangeState(int NewStateVal)
-    : StateMachineMessage()
-    , NewState(NewStateVal)
+CSMMChangeState::CSMMChangeState(int newStateVal)
+    : CStateMachineMessage()
+    , m_NewState(newStateVal)
 {
     // Retail loads the global SMM_CHANGE_STATE (a runtime-assigned id, see common_misc.cpp),
     // not a literal.
-    MessageType = SMM_CHANGE_STATE;
+    m_MessageType = SMM_CHANGE_STATE;
 }
 
-StateMachineMessage* SMMChangeState::clone() const
+CStateMachineMessage* CSMMChangeState::Clone() const
 {
     // RVA 0xd2fd0 (malloc(0x20) and the copy ctor inlined).
-    return new SMMChangeState(*this);
+    return new CSMMChangeState(*this);
 }
 
 // ===========================================================================
 // StateMachine
 // ===========================================================================
 
-StateMachine::StateMachine()
-    : CurrentState(0)
-    , PendingState(0)
-    , bPendingChange(0)
-    , bProcessing(0)
+CStateMachine::CStateMachine()
+    : m_CurrentState(0)
+    , m_PendingState(0)
+    , m_PendingChange(0)
+    , m_Processing(0)
 {
 }
 
-StateMachine::~StateMachine()
+CStateMachine::~CStateMachine()
 {
 }
 
-int StateMachine::get_state() const
+int CStateMachine::GetState() const
 {
     // 0x062d1ad0 (ICF-shared).
-    return CurrentState;
+    return m_CurrentState;
 }
 
-void StateMachine::start()
+void CStateMachine::Start()
 {
-    // RVA 0xd3230: a virtual process() of a stack SMET_Enter event. Vtable: 0 dtor,
+    // RVA 0xd3230: a virtual process() of a stack SMET_ENTER event. Vtable: 0 dtor,
     // 1 process, 2 pure (OnStateEvent), 3 handle_state_change.
-    SMEventData EnterEvent(SMET_Enter);
-    process(&EnterEvent);
+    CSMEventData enterEvent(SMET_ENTER);
+    Process(&enterEvent);
 }
 
-void StateMachine::reset()
+void CStateMachine::Reset()
 {
-    CurrentState = 0;
-    PendingState = 0;
+    m_CurrentState = 0;
+    m_PendingState = 0;
 }
 
-void StateMachine::set_state(int NewState)
+void CStateMachine::SetState(int newState)
 {
-    if (NewState != CurrentState)
+    if (newState != m_CurrentState)
     {
-        PendingState = NewState;
-        bPendingChange = 1;
+        m_PendingState = newState;
+        m_PendingChange = 1;
     }
 }
 
 // .rdata:063a4978 -- the -1 "any state" value process() offers slot 2 when the current state
 // did not take the event.
-static const int GStateMachineAnyState = -1;
+static const int STATE_MACHINE_ANY_STATE = -1;
 
-void StateMachine::process(const SMEventData* Event)
+void CStateMachine::Process(const CSMEventData* event)
 {
     // FUN_063339c0
-    bProcessing = 1;
-    if (!OnStateEvent(Event, CurrentState))
-        OnStateEvent(Event, GStateMachineAnyState);
-    handle_state_change();
-    bProcessing = 0;
+    m_Processing = 1;
+    if (!OnStateEvent(event, m_CurrentState))
+        OnStateEvent(event, STATE_MACHINE_ANY_STATE);
+    HandleStateChange();
+    m_Processing = 0;
 }
 
-void StateMachine::handle_state_change()
+void CStateMachine::HandleStateChange()
 {
     // FUN_06333a00: Exit against the old state, commit, then Enter against the new state. A
     // handler that calls set_state again re-arms the loop.
-    while (bPendingChange != 0)
+    while (m_PendingChange != 0)
     {
-        SMEventData Event(SMET_Exit);
-        OnStateEvent(&Event, CurrentState);
-        CurrentState = PendingState;
-        bPendingChange = 0;
-        Event.EventType = SMET_Enter;
-        OnStateEvent(&Event, CurrentState);
+        CSMEventData event(SMET_EXIT);
+        OnStateEvent(&event, m_CurrentState);
+        m_CurrentState = m_PendingState;
+        m_PendingChange = 0;
+        event.m_EventType = SMET_ENTER;
+        OnStateEvent(&event, m_CurrentState);
     }
 }
 
@@ -316,76 +316,76 @@ void StateMachine::handle_state_change()
 // MessageHandler
 // ===========================================================================
 
-MessageHandler::MessageHandler(IMessageRouter* InRouter)
-    : Router(InRouter)
+CMessageHandler::CMessageHandler(IMessageRouter* inRouter)
+    : m_Router(inRouter)
 {
     // FUN_063333a0. No null check in retail.
-    HandlerId = Router->RegisterHandler(this);
+    m_HandlerID = m_Router->RegisterHandler(this);
 }
 
-MessageHandler::~MessageHandler()
+CMessageHandler::~CMessageHandler()
 {
     // FUN_063333f0. No null check in retail.
-    Router->UnregisterHandler(this);
+    m_Router->UnregisterHandler(this);
 }
 
-unsigned int MessageHandler::get_id() const
+unsigned int CMessageHandler::GetID() const
 {
     // 0x062a66a0 (ICF-shared).
-    return HandlerId;
+    return m_HandlerID;
 }
 
-void MessageHandler::send_immediate_message(StateMachineMessage* Msg, unsigned int Target)
+void CMessageHandler::SendImmediateMessage(CStateMachineMessage* msg, unsigned int target)
 {
     // FUN_06333410
-    Router->RouteMessage(Msg, 0.0f, Target, HandlerId, -1);
+    m_Router->RouteMessage(msg, 0.0f, target, m_HandlerID, -1);
 }
 
-void MessageHandler::send_delayed_message(StateMachineMessage* Msg, float Delay, unsigned int Target)
+void CMessageHandler::SendDelayedMessage(CStateMachineMessage* msg, float delay, unsigned int target)
 {
     // FUN_06333430
-    Router->RouteMessage(Msg, Delay, Target, HandlerId, -1);
+    m_Router->RouteMessage(msg, delay, target, m_HandlerID, -1);
 }
 
-void MessageHandler::send_delayed_message_to_me(StateMachineMessage* Msg, float Delay, int Scope)
+void CMessageHandler::SendDelayedMessageToMe(CStateMachineMessage* msg, float delay, int scope)
 {
     // FUN_06333460
-    Router->RouteMessage(Msg, Delay, HandlerId, HandlerId, Scope);
+    m_Router->RouteMessage(msg, delay, m_HandlerID, m_HandlerID, scope);
 }
 
 // ===========================================================================
 // StateMachineMessageHandler
 // ===========================================================================
 
-StateMachineMessageHandler::StateMachineMessageHandler(IMessageRouter* InRouter)
-    : StateMachine()
-    , MessageHandler(InRouter)
+CStateMachineMessageHandler::CStateMachineMessageHandler(IMessageRouter* inRouter)
+    : CStateMachine()
+    , CMessageHandler(inRouter)
 {
     // RVA 0xd3080: the MessageHandler sub-object (+0x10) registers itself in its own ctor.
 }
 
-void StateMachineMessageHandler::receive_message(StateMachineMessage* Msg)
+void CStateMachineMessageHandler::ReceiveMessage(CStateMachineMessage* msg)
 {
     // RVA 0xd3480: a stack SMMessage through the virtual process(). No null check on Msg.
-    SMMessage Event(Msg);
-    process(&Event);
+    CSMMessage event(msg);
+    Process(&event);
 }
 
-void StateMachineMessageHandler::send_delayed_message_to_me(
-    StateMachineMessage* Msg, float Delay, SM_MESSAGE_SCOPE Scope, int TargetId)
+void CStateMachineMessageHandler::SendDelayedMessageToMe(
+    CStateMachineMessage* msg, float delay, SmMessageScope scope, int targetID)
 {
     // FUN_063334b0. No null check on the router; a scope outside 0..2 does nothing.
-    switch (Scope)
+    switch (scope)
     {
-    case SMMS_Self:
-        // The StateMachine base's CurrentState.
-        Router->RouteMessage(Msg, Delay, HandlerId, HandlerId, CurrentState);
+    case SMMS_SELF:
+        // The StateMachine base's m_CurrentState.
+        m_Router->RouteMessage(msg, delay, m_HandlerID, m_HandlerID, m_CurrentState);
         break;
-    case SMMS_Broadcast:
-        Router->RouteMessage(Msg, Delay, HandlerId, HandlerId, -1);
+    case SMMS_BROADCAST:
+        m_Router->RouteMessage(msg, delay, m_HandlerID, m_HandlerID, -1);
         break;
-    case SMMS_Target:
-        Router->RouteMessage(Msg, Delay, HandlerId, HandlerId, TargetId);
+    case SMMS_TARGET:
+        m_Router->RouteMessage(msg, delay, m_HandlerID, m_HandlerID, targetID);
         break;
     }
 }
@@ -394,85 +394,85 @@ void StateMachineMessageHandler::send_delayed_message_to_me(
 // StateMachineGroup
 // ===========================================================================
 
-StateMachineGroup::StateMachineGroup(IMessageRouter* InRouter)
-    : StateMachineMessageHandler(InRouter)
+CStateMachineGroup::CStateMachineGroup(IMessageRouter* inRouter)
+    : CStateMachineMessageHandler(inRouter)
 {
     // FUN_06333530: the base, then two empty std::lists. The 1 / 2 bytes stored near them are
     // the lists' allocator bytes (from the EH state counter's stack slots), not fields.
 }
 
-StateMachineGroup::~StateMachineGroup()
+CStateMachineGroup::~CStateMachineGroup()
 {
     // FUN_06333610: front to back, delete each machine (null-tested) and erase its node; then
     // the members and the MessageHandler base (which unregisters).
-    FMachineList::iterator It = Machines.begin();
-    while (It != Machines.end())
+    MachineList::iterator it = m_Machines.begin();
+    while (it != m_Machines.end())
     {
-        delete *It;
-        It = Machines.erase(It);
+        delete *it;
+        it = m_Machines.erase(it);
     }
 }
 
-void StateMachineGroup::process(const SMEventData* Event)
+void CStateMachineGroup::Process(const CSMEventData* event)
 {
     // FUN_06333840: StateMachine::process inlined, a dying-machine pass, then -- unless the
     // event is a user event -- every machine processes it and a second pass follows. No null
     // checks on the event or the machines.
-    bProcessing = 1;
-    if (!OnStateEvent(Event, CurrentState))
-        OnStateEvent(Event, GStateMachineAnyState);
-    handle_state_change();
-    bProcessing = 0;
+    m_Processing = 1;
+    if (!OnStateEvent(event, m_CurrentState))
+        OnStateEvent(event, STATE_MACHINE_ANY_STATE);
+    HandleStateChange();
+    m_Processing = 0;
 
-    remove_dying_machines();
+    RemoveDyingMachines();
 
-    if (Event->get_event_type() == SMET_Message)
+    if (event->GetEventType() == SMET_MESSAGE)
         return;
 
-    for (FMachineList::iterator It = Machines.begin(); It != Machines.end(); ++It)
-        (*It)->process(Event);
+    for (MachineList::iterator it = m_Machines.begin(); it != m_Machines.end(); ++it)
+        (*it)->Process(event);
 
-    remove_dying_machines();
+    RemoveDyingMachines();
 }
 
-void StateMachineGroup::add_state_machine(StateMachineMessageHandler* Handler)
+void CStateMachineGroup::AddStateMachine(CStateMachineMessageHandler* handler)
 {
     // FUN_06333730. No null test of Handler.
-    Machines.push_back(Handler);
-    SMEventData EnterEvent(SMET_Enter);
-    Handler->process(&EnterEvent);
+    m_Machines.push_back(handler);
+    CSMEventData enterEvent(SMET_ENTER);
+    handler->Process(&enterEvent);
 }
 
-void StateMachineGroup::remove_state_machine(const StateMachineMessageHandler* Handler)
+void CStateMachineGroup::RemoveStateMachine(const CStateMachineMessageHandler* handler)
 {
     // FUN_063337a0: only marks the machine; remove_dying_machines deletes it, so a marked
     // machine can still run in this tick's pass.
-    for (FMachineList::iterator It = Machines.begin(); It != Machines.end(); ++It)
+    for (MachineList::iterator it = m_Machines.begin(); it != m_Machines.end(); ++it)
     {
-        if (*It == Handler)
+        if (*it == handler)
         {
-            DyingMachines.push_back(It);
+            m_DyingMachines.push_back(it);
             return;
         }
     }
 }
 
-void StateMachineGroup::remove_state_machine(unsigned int Id)
+void CStateMachineGroup::RemoveStateMachine(unsigned int id)
 {
     // FUN_06333800: the null-preserving down-cast from the MessageHandler sub-object (+0x10);
     // the virtual call is made even for null. No null test of the router.
-    MessageHandler* const Registered = Router->LookupHandlerById(Id);
-    remove_state_machine(static_cast<const StateMachineMessageHandler*>(Registered));
+    CMessageHandler* const registered = m_Router->LookupHandlerByID(id);
+    RemoveStateMachine(static_cast<const CStateMachineMessageHandler*>(registered));
 }
 
-void StateMachineGroup::remove_dying_machines()
+void CStateMachineGroup::RemoveDyingMachines()
 {
     // FUN_06333950, also inlined twice in process.
-    std::list<FMachineList::iterator>::iterator It = DyingMachines.begin();
-    while (It != DyingMachines.end())
+    std::list<MachineList::iterator>::iterator it = m_DyingMachines.begin();
+    while (it != m_DyingMachines.end())
     {
-        delete **It;
-        Machines.erase(*It);
-        It = DyingMachines.erase(It);
+        delete **it;
+        m_Machines.erase(*it);
+        it = m_DyingMachines.erase(it);
     }
 }

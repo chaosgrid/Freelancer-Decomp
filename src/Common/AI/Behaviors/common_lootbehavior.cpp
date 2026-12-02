@@ -8,13 +8,13 @@
 #include "AI/Behaviors/common_lootbehavior.h"
 
 #include "bit_cast.h"  // BitCast
-#include "common_aisteer.h"        // FAiTarget
-#include "common_archetype.h"      // Archetype::Ship::HoldSize, Archetype::Root::get_class_type
+#include "common_aisteer.h"        // AITarget
+#include "common_archetype.h"      // Archetype::Ship::m_HoldSize, Archetype::Root::get_class_type
 #include "common_cequip.h"         // ScanList
 #include "common_cobject.h"        // CObject, CShip, CLoot, CEqObj::get_behavior_interface
 #include "common_iface.h"          // IObjInspect, IObjAffect, IObjRW, IBehaviorManager, EquipmentVal
 #include "common_misc.h"           // SUBOBJ_ID_NONE
-#include "common_systemmanager.h"  // SystemManager -- what SysMgr points at
+#include "common_systemmanager.h"  // SystemManager -- what m_SysMgr points at
 #include "optional_fixes.h"        // FL_FIX_NPC_LOOT_SCAN
 
 #include <cstring>
@@ -22,221 +22,221 @@
 namespace
 {
     // `MOV EAX,[Sys+8]; ... LEA ECX,[EAX-8]` -- the owner ship, null arm included.
-    IObjRW* OwnShip(SystemManager* Sys)
+    IObjRW* OwnShip(SystemManager* sys)
     {
-        return WatchedObject(Sys->Watcher);
+        return WatchedObject(sys->m_Watcher);
     }
 
     // The inlined `cobject(); (+0x4c & Mask) == Mask ? obj : 0` filter.
-    CObject const* CObjectOfClass(IObjInspect const* Obj, unsigned Mask)
+    CObject const* CObjectOfClass(IObjInspect const* obj, unsigned mask)
     {
-        CObject const* const C = Obj->cobject();
-        if (C != nullptr && ((unsigned)C->ObjectClass & Mask) == Mask)
-            return C;
+        CObject const* const c = obj->Cobject();
+        if (c != nullptr && ((unsigned)c->m_ObjectClass & mask) == mask)
+            return c;
         return nullptr;
     }
 
     // The cargo-hold check retail inlines twice (062ce8a4, 062ceb9e). The own ship's CShip is
     // null when it is not one, and retail then faults on [ECX+0x88]. True when the free
     // fraction exceeds 0.2 (double .rdata:0639fa50).
-    bool OwnHoldHasRoom(SystemManager* Sys)
+    bool OwnHoldHasRoom(SystemManager* sys)
     {
-        CShip const* const Ship = static_cast<CShip const*>(CObjectOfClass(OwnShip(Sys), CObject::ClassShip));
-        Archetype::Ship const* const Arch = static_cast<Archetype::Ship const*>(Ship->Archetype);
-        double Fraction = 0.0;
-        if ((double)Arch->HoldSize > 0.0)
-            Fraction = (double)Ship->get_cargo_hold_remaining() / Arch->HoldSize;
-        return Fraction > 0.2;
+        CShip const* const ship = static_cast<CShip const*>(CObjectOfClass(OwnShip(sys), CObject::CLASS_SHIP));
+        Archetype::CShipArchetype const* const arch = static_cast<Archetype::CShipArchetype const*>(ship->m_Archetype);
+        double fraction = 0.0;
+        if ((double)arch->m_HoldSize > 0.0)
+            fraction = (double)ship->GetCargoHoldRemaining() / arch->m_HoldSize;
+        return fraction > 0.2;
     }
 
     // The inlined 0x5f3759df distance (062cea9b, 062cec90): (dz*dz + dx*dx) + dy*dy kept on the
     // x87 stack, only its float image seeding the magic.
-    double FastDistance(Vector const& A, Vector const& B)
+    double FastDistance(Vector const& a, Vector const& b)
     {
-        double const Dx = (double)A.x - B.x;
-        double const Dy = (double)A.y - B.y;
-        double const Dz = (double)A.z - B.z;
-        double const DistSq = (Dz * Dz + Dx * Dx) + Dy * Dy;
-        float const DistSqF = (float)DistSq;
-        int const Bits = BitCast<int>(DistSqF);
-        int const SeedBits = 0x5f3759df - (Bits >> 1);
-        float const Seed = BitCast<float>(SeedBits);
-        return ((1.5f - (((double)Seed * Seed) * DistSq) * 0.5f) * Seed) * DistSq;
+        double const dx = (double)a.x - b.x;
+        double const dy = (double)a.y - b.y;
+        double const dz = (double)a.z - b.z;
+        double const distSq = (dz * dz + dx * dx) + dy * dy;
+        float const distSqF = (float)distSq;
+        int const bits = BitCast<int>(distSqF);
+        int const seedBits = 0x5f3759df - (bits >> 1);
+        float const seed = BitCast<float>(seedBits);
+        return ((1.5f - (((double)seed * seed) * distSq) * 0.5f) * seed) * distSq;
     }
 
-    // FUN_062ecd90: `this` is the SystemManager+0x1498 tractor record {TractorOwner, TractorTargetWatcher,
+    // FUN_062ecd90: `this` is the SystemManager+0x1498 tractor record {m_TractorOwner, m_TractorTargetWatcher,
     // TractorEquipId = tractor equipment id}. Points the tractor at Target through the owner
-    // ship's IObjAffect::tractor_single (slot 0x40).
-    bool TractorActivate(SystemManager* Sys, IObjRW* Target)
+    // ship's IObjAffect::TractorSingle (slot 0x40).
+    bool TractorActivate(SystemManager* sys, IObjRW* target)
     {
-        if (Target == nullptr)
+        if (target == nullptr)
             return false;
-        unsigned short const* const Id = &Sys->TractorEquipId;
-        if (*Id == SUBOBJ_ID_NONE)
+        unsigned short const* const id = &sys->m_TractorEquipID;
+        if (*id == SUBOBJ_ID_NONE)
             return false;
-        IObjRW* const Current = WatchedObject(Sys->TractorTargetWatcher);
-        if (Current != nullptr && Current->get_id() == Target->get_id())
+        IObjRW* const current = WatchedObject(sys->m_TractorTargetWatcher);
+        if (current != nullptr && current->GetID() == target->GetID())
             return false;
-        Sys->TractorTargetWatcher.set(reinterpret_cast<Watchable const*>(reinterpret_cast<char*>(Target) + 8));
-        IObjRW* const Owner = WatchedObject(Sys->TractorOwner->Watcher);
-        int const Result = static_cast<IObjAffect*>(Owner)->tractor_single(Id, WatchedObject(Sys->TractorTargetWatcher), -1);
-        return Result == 0;
+        sys->m_TractorTargetWatcher.Set(reinterpret_cast<CWatchable const*>(reinterpret_cast<char*>(target) + 8));
+        IObjRW* const owner = WatchedObject(sys->m_TractorOwner->m_Watcher);
+        int const result = static_cast<IObjAffect*>(owner)->TractorSingle(id, WatchedObject(sys->m_TractorTargetWatcher), -1);
+        return result == 0;
     }
 
-    // FUN_062ece40: releases the tractor through IObjAffect::toggle_item (slot 0x4c).
-    bool TractorRelease(SystemManager* Sys)
+    // FUN_062ece40: releases the tractor through IObjAffect::ToggleItem (slot 0x4c).
+    bool TractorRelease(SystemManager* sys)
     {
-        if (WatchedObject(Sys->TractorTargetWatcher) == nullptr)
+        if (WatchedObject(sys->m_TractorTargetWatcher) == nullptr)
             return false;
-        unsigned short const* const Id = &Sys->TractorEquipId;
-        if (*Id == SUBOBJ_ID_NONE)
+        unsigned short const* const id = &sys->m_TractorEquipID;
+        if (*id == SUBOBJ_ID_NONE)
             return false;
-        Sys->TractorTargetWatcher.set(nullptr);
-        IObjRW* const Owner = WatchedObject(Sys->TractorOwner->Watcher);
-        return static_cast<IObjAffect*>(Owner)->toggle_item(Id, false, -1) == 0;
+        sys->m_TractorTargetWatcher.Set(nullptr);
+        IObjRW* const owner = WatchedObject(sys->m_TractorOwner->m_Watcher);
+        return static_cast<IObjAffect*>(owner)->ToggleItem(id, false, -1) == 0;
     }
 }
 
 // ----------------------------------------------------------------------------
 // FUN_062ce400.
 // ----------------------------------------------------------------------------
-LootBehavior::LootBehavior(int InTypeId)
-    : Behavior(InTypeId)
-    , Move()                        // FUN_062d4e60
-    , Face()                        // FUN_062d6750
-    , bHasTractor164(0)             // not written by retail's ctor; SetContext writes it
+CLootBehavior::CLootBehavior(int inTypeID)
+    : CBehavior(inTypeID)
+    , m_Move()                        // FUN_062d4e60
+    , m_Face()                        // FUN_062d6750
+    , m_HasTractor164(0)             // not written by retail's ctor; SetContext writes it
     , Pad165{}
-    , TractorReach168(0.0f)         // not written by retail's ctor; SetContext writes it
-    , Flag16c(1)
+    , m_TractorReach168(0.0f)         // not written by retail's ctor; SetContext writes it
+    , m_Flag16c(1)
     , Pad16d{}
-    , Field170(13.0f)
-    , Target{}
+    , m_Field170(13.0f)
+    , m_Target{}
 {
 }
 
 // FUN_062ce4c0 (scalar deleting FUN_062ce4a0).
-LootBehavior::~LootBehavior()
+CLootBehavior::~CLootBehavior()
 {
 }
 
 // ----------------------------------------------------------------------------
 // Slot 1, LAB_062ce550.
 // ----------------------------------------------------------------------------
-bool LootBehavior::SetContext(IObjRW* Owner, IBehaviorManager* Manager, SystemManager* Sys)
+bool CLootBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys)
 {
-    bool const bOk = BindContext(Owner, Manager, Sys);              // FUN_062d2090
-    if (bOk)
+    bool const ok = BindContext(owner, manager, sys);              // FUN_062d2090
+    if (ok)
     {
-        Move.SetContext(OwnerContext, SysMgr, Manager);
-        Face.SetContext(OwnerContext, SysMgr, Manager);
+        m_Move.SetContext(m_OwnerContext, m_SysMgr, manager);
+        m_Face.SetContext(m_OwnerContext, m_SysMgr, manager);
     }
 
     // The rest runs whether or not the binder accepted the context.
-    Target.Watcher.set(nullptr);
-    Target.bDirected = 0;
-    bHasTractor164 = 0;
-    TractorReach168 = 0.0f;
+    m_Target.watcher.Set(nullptr);
+    m_Target.directed = 0;
+    m_HasTractor164 = 0;
+    m_TractorReach168 = 0.0f;
 
     // Retail reuses its own two argument slots as one EquipmentVal{Value, EquipId}, the id
     // seeded with SUBOBJ_ID_NONE.
-    EquipmentVal Tractor;
-    Tractor.Value = 0.0f;
-    Tractor.EquipId = SUBOBJ_ID_NONE;
-    Tractor.Pad = 0;
-    IObjRW* const Ship = OwnShip(SysMgr);
-    if (Ship->find_equipment(&Tractor.EquipId, 1, EquipTypeTractor) == 0)  // tractor class
+    EquipmentVal tractor;
+    tractor.value = 0.0f;
+    tractor.equipID = SUBOBJ_ID_NONE;
+    tractor.pad = 0;
+    IObjRW* const ship = OwnShip(m_SysMgr);
+    if (ship->FindEquipment(&tractor.equipID, 1, EQUIP_TYPE_TRACTOR) == 0)  // tractor class
     {
-        bHasTractor164 = 1;
-        if (OwnShip(SysMgr)->get_equipment_val(Tractor, Tractor.EquipId,
-                                                  EquipValRange, 0.0f) == 0)
+        m_HasTractor164 = 1;
+        if (OwnShip(m_SysMgr)->GetEquipmentVal(tractor, tractor.equipID,
+                                                  EQUIP_VAL_RANGE, 0.0f) == 0)
         {
             // Double 0.75 (.rdata:0639fe28), rounded once.
-            TractorReach168 = (float)((double)Tractor.Value * 0.75);
+            m_TractorReach168 = (float)((double)tractor.value * 0.75);
         }
     }
-    return bOk;
+    return ok;
 }
 
 // ----------------------------------------------------------------------------
 // Slot 3, LAB_062cd5d0: jumps to Behavior's slot 3.
 // ----------------------------------------------------------------------------
-void LootBehavior::OnEngage()
+void CLootBehavior::OnEngage()
 {
-    Behavior::OnEngage();
+    CBehavior::OnEngage();
 }
 
 // ----------------------------------------------------------------------------
 // Slot 4, FUN_062ce660.
 // ----------------------------------------------------------------------------
-void LootBehavior::OnDisengage()
+void CLootBehavior::OnDisengage()
 {
-    Target.Watcher.set(nullptr);
-    Target.bDirected = 0;
-    Move.Commit();
-    Face.Commit();
-    (void)TractorRelease(SysMgr);
-    Behavior::OnDisengage();
+    m_Target.watcher.Set(nullptr);
+    m_Target.directed = 0;
+    m_Move.Commit();
+    m_Face.Commit();
+    (void)TractorRelease(m_SysMgr);
+    CBehavior::OnDisengage();
 }
 
 // ----------------------------------------------------------------------------
 // Slot 5, FUN_062ce6b0.
 // ----------------------------------------------------------------------------
-int LootBehavior::OnEvaluateReadiness(float Unused)
+int CLootBehavior::OnEvaluateReadiness(float unused)
 {
-    (void)Unused;
+    (void)unused;
     // Only with a tractor and the TargetManager in attack state 2.
-    if (bHasTractor164 != 0 && SysMgr->Targeting.AttackState == TargetManager::kAttackStateCombatOver)
+    if (m_HasTractor164 != 0 && m_SysMgr->m_Targeting.m_AttackState == CTargetManager::ATTACK_STATE_COMBAT_OVER)
     {
-        if (WatchedObject(Target.Watcher) == nullptr)
-            (void)AcquireLootTarget(&Target);
-        if (WatchedObject(Target.Watcher) != nullptr)
+        if (WatchedObject(m_Target.watcher) == nullptr)
+            (void)AcquireLootTarget(&m_Target);
+        if (WatchedObject(m_Target.watcher) != nullptr)
         {
-            Readiness = bDisabled ? 3 : 0;
-            return Readiness;
+            m_Readiness = m_Disabled ? 3 : 0;
+            return m_Readiness;
         }
     }
-    Readiness = bDisabled ? 3 : 2;
-    return Readiness;
+    m_Readiness = m_Disabled ? 3 : 2;
+    return m_Readiness;
 }
 
 // ----------------------------------------------------------------------------
 // FUN_062ce740: false when another ship is currently looting this same loot.
 // ----------------------------------------------------------------------------
-bool LootBehavior::IsLootUnclaimed(IObjRW* Loot)
+bool CLootBehavior::IsLootUnclaimed(IObjRW* loot)
 {
     // The CLoot is null when the object is not loot, and retail then reads [0+0xf0]. More
     // than one unit is never contested.
-    CLoot const* const LootObj = static_cast<CLoot const*>(CObjectOfClass(Loot, CObject::ClassLoot));
-    if (LootObj->Units > 1)
+    CLoot const* const lootObj = static_cast<CLoot const*>(CObjectOfClass(loot, CObject::CLASS_LOOT));
+    if (lootObj->m_Units > 1)
         return true;
 
     // Every ship-class object in the owner's scan list (FUN_062e74e0).
-    ScanList const* List = nullptr;
-    (void)SysMgr->Timers.GetOwnScanList(List, OBJ_SHIP_MASK);
-    if (List == nullptr)
+    ScanList const* list = nullptr;
+    (void)m_SysMgr->m_Timers.GetOwnScanList(list, OBJ_SHIP_MASK);
+    if (list == nullptr)
         return false;
 
-    for (int Index = 0; (unsigned)Index < (unsigned)List->Count; ++Index)   // unsigned compare
+    for (int index = 0; (unsigned)index < (unsigned)list->m_Count; ++index)   // unsigned compare
     {
-        IObjRW* const Other = WatchedObject(List->Entries[Index]);
-        if (Other == OwnShip(SysMgr))
+        IObjRW* const other = WatchedObject(list->m_Entries[index]);
+        if (other == OwnShip(m_SysMgr))
             continue;
-        unsigned OtherType = 0;                                     // not pre-set in retail
-        Other->get_type(OtherType);                                 // result unread
-        if ((OtherType & OBJ_SHIP_MASK) == 0)
+        unsigned otherType = 0;                                     // not pre-set in retail
+        other->GetType(otherType);                                 // result unread
+        if ((otherType & OBJ_SHIP_MASK) == 0)
             continue;
-        CObject const* const OtherShip = CObjectOfClass(Other, CObject::ClassShip);
-        if (OtherShip == nullptr)
+        CObject const* const otherShip = CObjectOfClass(other, CObject::CLASS_SHIP);
+        if (otherShip == nullptr)
             continue;
-        IBehaviorManager* const Manager =
-            const_cast<CEqObj*>(static_cast<CEqObj const*>(OtherShip))->get_behavior_interface();
-        if (Manager == nullptr)
+        IBehaviorManager* const manager =
+            const_cast<CEqObj*>(static_cast<CEqObj const*>(otherShip))->GetBehaviorInterface();
+        if (manager == nullptr)
             continue;
-        if (Manager->CurrentBehaviorIndex != BEHAVIOR_LOOT)                  // currently looting
+        if (manager->m_CurrentBehaviorIndex != BEHAVIOR_LOOT)                  // currently looting
             continue;
         // Its LootBehavior (dispatch slot 16, +0x1b4) chases this loot.
-        LootBehavior const* const OtherLoot = static_cast<LootBehavior const*>(Manager->BehaviorDispatchTable[16]);
-        if (WatchedObject(OtherLoot->Target.Watcher) == Loot)
+        CLootBehavior const* const otherLoot = static_cast<CLootBehavior const*>(manager->m_BehaviorDispatchTable[16]);
+        if (WatchedObject(otherLoot->m_Target.watcher) == loot)
             return false;
     }
     return true;
@@ -245,30 +245,30 @@ bool LootBehavior::IsLootUnclaimed(IObjRW* Loot)
 // ----------------------------------------------------------------------------
 // FUN_062ce870: pick the nearest unclaimed loot the personality wants.
 // ----------------------------------------------------------------------------
-bool LootBehavior::AcquireLootTarget(FLootTarget* Slot)
+bool CLootBehavior::AcquireLootTarget(FLootTarget* slot)
 {
-    SystemManager* const Sys = SysMgr;
-    pub::AI::Personality::JobStruct const& Job = Sys->PersonalityData.JobParams;
-    if (Job.LootPreference == 0)                                    // Sys+0x18fc
+    SystemManager* const sys = m_SysMgr;
+    pub::AI::Personality::JobStruct const& job = sys->m_PersonalityData.m_JobParams;
+    if (job.lootPreference == 0)                                    // Sys+0x18fc
         return false;
-    if (!OwnHoldHasRoom(Sys))
-        return false;
-
-    Vector const& OwnPos = Sys->SelfTarget.Iface->get_transform().Translation;
-
-    IObjRW* Best = nullptr;
-    float BestDistance = 3.40282347e+38f;                           // 0x7f7fffff
-    ScanList const* List = nullptr;
-    (void)Sys->Timers.GetOwnScanList(List, OBJ_LOOT);   // loot class
-    if (List == nullptr)
+    if (!OwnHoldHasRoom(sys))
         return false;
 
-    for (int Index = 0; (unsigned)Index < (unsigned)List->Count; ++Index)
+    Vector const& ownPos = sys->m_SelfTarget.m_Iface->GetTransform().translation;
+
+    IObjRW* best = nullptr;
+    float bestDistance = 3.40282347e+38f;                           // 0x7f7fffff
+    ScanList const* list = nullptr;
+    (void)sys->m_Timers.GetOwnScanList(list, OBJ_LOOT);   // loot class
+    if (list == nullptr)
+        return false;
+
+    for (int index = 0; (unsigned)index < (unsigned)list->m_Count; ++index)
     {
-        IObjRW* const Candidate = WatchedObject(List->Entries[Index]);
-        unsigned CandidateType = 0;                                 // not pre-set in retail
-        Candidate->get_type(CandidateType);
-        if ((CandidateType & OBJ_LOOT) == 0)
+        IObjRW* const candidate = WatchedObject(list->m_Entries[index]);
+        unsigned candidateType = 0;                                 // not pre-set in retail
+        candidate->GetType(candidateType);
+        if ((candidateType & OBJ_LOOT) == 0)
             continue;
 
 #if FL_FIX_NPC_LOOT_SCAN
@@ -279,30 +279,30 @@ bool LootBehavior::AcquireLootTarget(FLootTarget* Slot)
         // Retail: each failed test below ends the whole scan (`JE 062ceb0f`, past the loop),
         // not just this candidate.
 #endif
-        CLoot const* const Loot = static_cast<CLoot const*>(CObjectOfClass(Candidate, CObject::ClassLoot));
-        if (Loot->bCanAiTractor == 0)                               // +0xfc
+        CLoot const* const loot = static_cast<CLoot const*>(CObjectOfClass(candidate, CObject::CLASS_LOOT));
+        if (loot->m_CanAITractor == 0)                               // +0xfc
 #if FL_FIX_NPC_LOOT_SCAN
             continue;
 #else
             break;
 #endif
 
-        int const Kind = (int)Loot->ContentsArch->get_class_type();
-        if (Kind == Archetype::AClassCommodity)
+        int const kind = (int)loot->m_ContentsArch->GetClassType();
+        if (kind == Archetype::A_CLASS_COMMODITY)
         {
             // Commodities need loot flag bit 0 and, when the personality lists goods
             // (+0x1904 count, +0x1908 ids), the candidate's good among them.
-            if ((Job.LootPreference & pub::AI::Personality::JobStruct::kLootPrefCommodities) == 0)
+            if ((job.lootPreference & pub::AI::Personality::JobStruct::LOOT_PREF_COMMODITIES) == 0)
 #if FL_FIX_NPC_LOOT_SCAN
                 continue;
 #else
                 break;
 #endif
-            int const ListCount = Job.ScanForCargoCount;
-            if (ListCount > 0)
+            int const listCount = job.scanForCargoCount;
+            if (listCount > 0)
             {
-                unsigned GoodId = 0;
-                if (Candidate->get_good_id(GoodId) == 0)
+                unsigned goodID = 0;
+                if (candidate->GetGoodID(goodID) == 0)
                 {
 #if FL_FIX_NPC_LOOT_SCAN
                     int GoodIndex = 0;
@@ -311,20 +311,20 @@ bool LootBehavior::AcquireLootTarget(FLootTarget* Slot)
                     if (GoodIndex >= ListCount)
                         continue;
 #else
-                    int GoodIndex = 0;
-                    while (Job.ScanForCargo[GoodIndex] != GoodId)
+                    int goodIndex = 0;
+                    while (job.scanForCargo[goodIndex] != goodID)
                     {
-                        ++GoodIndex;
-                        if (GoodIndex >= ListCount)
+                        ++goodIndex;
+                        if (goodIndex >= listCount)
                             goto Done;
                     }
 #endif
                 }
             }
         }
-        else if (Kind == Archetype::AClassRepairKit || Kind == Archetype::AClassShieldBattery)
+        else if (kind == Archetype::A_CLASS_REPAIR_KIT || kind == Archetype::A_CLASS_SHIELD_BATTERY)
         {
-            if ((Job.LootPreference & pub::AI::Personality::JobStruct::kLootPrefPotions) == 0)
+            if ((job.lootPreference & pub::AI::Personality::JobStruct::LOOT_PREF_POTIONS) == 0)
 #if FL_FIX_NPC_LOOT_SCAN
                 continue;
 #else
@@ -332,22 +332,22 @@ bool LootBehavior::AcquireLootTarget(FLootTarget* Slot)
 #endif
         }
 
-        if (Loot->Units == 0)                                       // +0xf0
+        if (loot->m_Units == 0)                                       // +0xf0
 #if FL_FIX_NPC_LOOT_SCAN
             continue;
 #else
             break;
 #endif
-        if (!IsLootUnclaimed(Candidate))
+        if (!IsLootUnclaimed(candidate))
             continue;
 
         // The nearest wins; a tie keeps the earlier one.
-        Vector const& LootPos = Candidate->get_transform().Translation;
-        double const Distance = FastDistance(LootPos, OwnPos);
-        if (Distance < BestDistance)
+        Vector const& lootPos = candidate->GetTransform().translation;
+        double const distance = FastDistance(lootPos, ownPos);
+        if (distance < bestDistance)
         {
-            BestDistance = (float)Distance;
-            Best = Candidate;
+            bestDistance = (float)distance;
+            best = candidate;
         }
     }
 
@@ -355,103 +355,103 @@ bool LootBehavior::AcquireLootTarget(FLootTarget* Slot)
 Done:
 #endif
     // The slot watches the winner (or nothing), undirected.
-    Slot->Watcher.set(Best != nullptr ? reinterpret_cast<Watchable const*>(reinterpret_cast<char*>(Best) + 8)
+    slot->watcher.Set(best != nullptr ? reinterpret_cast<CWatchable const*>(reinterpret_cast<char*>(best) + 8)
                                       : nullptr);
-    Slot->bDirected = 0;
-    return Best != nullptr;
+    slot->directed = 0;
+    return best != nullptr;
 }
 
 // ----------------------------------------------------------------------------
 // Slot 7, LAB_062ceb50.
 // ----------------------------------------------------------------------------
-int LootBehavior::OnUpdate()
+int CLootBehavior::OnUpdate()
 {
-    if (OwnerContext == nullptr)
+    if (m_OwnerContext == nullptr)
     {
-        UpdateResult = kBehaviorUpdateAborted;
-        return kBehaviorUpdateAborted;
+        m_UpdateResult = BEHAVIOR_UPDATE_ABORTED;
+        return BEHAVIOR_UPDATE_ABORTED;
     }
-    IObjRW* const Loot = WatchedObject(Target.Watcher);
-    if (Loot == nullptr)
+    IObjRW* const loot = WatchedObject(m_Target.watcher);
+    if (loot == nullptr)
     {
-        UpdateResult = kBehaviorUpdateFinished;
-        return kBehaviorUpdateFinished;
-    }
-
-    SystemManager* const Sys = SysMgr;
-    if (!OwnHoldHasRoom(Sys))
-    {
-        Target.Watcher.set(nullptr);
-        Target.bDirected = 0;
-        UpdateResult = kBehaviorUpdateFinished;
-        return kBehaviorUpdateFinished;
+        m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
+        return BEHAVIOR_UPDATE_FINISHED;
     }
 
-    // The FAiTarget type refresh (guard set after the call).
-    FAiTarget* const Nav = &Sys->SelfTarget;
-    if (Nav->bFlagsValid == 0)
+    SystemManager* const sys = m_SysMgr;
+    if (!OwnHoldHasRoom(sys))
     {
-        Nav->Iface->get_type(Nav->CachedFlags);
-        Nav->bFlagsValid = 1;
+        m_Target.watcher.Set(nullptr);
+        m_Target.directed = 0;
+        m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
+        return BEHAVIOR_UPDATE_FINISHED;
+    }
+
+    // The AITarget type refresh (guard set after the call).
+    AITarget* const nav = &sys->m_SelfTarget;
+    if (nav->m_FlagsValid == 0)
+    {
+        nav->m_Iface->GetType(nav->m_CachedFlags);
+        nav->m_FlagsValid = 1;
     }
     // `(x & 0x10000) | 0x20000` is never zero, so the block below (a distance gate on
-    // TractorReach168, then Move.Commit and FUN_062ecd90, or the release exit) is unreachable
+    // m_TractorReach168, then Move.Commit and FUN_062ecd90, or the release exit) is unreachable
     // in retail; it is kept behind the same constant test.
-    if ((((Nav->CachedFlags & OBJ_FIGHTER) | OBJ_FREIGHTER)) == 0)
+    if ((((nav->m_CachedFlags & OBJ_FIGHTER) | OBJ_FREIGHTER)) == 0)
     {
-        IObjRW* const Ship = OwnShip(Sys);
-        double const Distance = FastDistance(Ship->get_position(), Loot->get_position());
-        if (Distance < TractorReach168)
+        IObjRW* const ship = OwnShip(sys);
+        double const distance = FastDistance(ship->GetPosition(), loot->GetPosition());
+        if (distance < m_TractorReach168)
         {
-            Move.Commit();
-            if (!TractorActivate(Sys, Loot))
+            m_Move.Commit();
+            if (!TractorActivate(sys, loot))
             {
-                UpdateResult = kBehaviorUpdateRunning;
-                return kBehaviorUpdateRunning;
+                m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
+                return BEHAVIOR_UPDATE_RUNNING;
             }
         }
-        Target.Watcher.set(nullptr);
-        Target.bDirected = 0;
-        UpdateResult = kBehaviorUpdateFinished;
-        return kBehaviorUpdateFinished;
+        m_Target.watcher.Set(nullptr);
+        m_Target.directed = 0;
+        m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
+        return BEHAVIOR_UPDATE_FINISHED;
     }
 
     // Fly within tractor reach, then face the loot and tractor it in.
-    Move.SetWatchObject(Loot);                                      // FUN_062d5760
-    Move.SetField58(true);                                          // FUN_062d5a10
-    Move.SetRange3c(TractorReach168);                               // ICF fold 062a66b0
-    if (Move.Update(DeltaTime) == 1)
+    m_Move.SetWatchObject(loot);                                      // FUN_062d5760
+    m_Move.SetField58(true);                                          // FUN_062d5a10
+    m_Move.SetRange3c(m_TractorReach168);                               // ICF fold 062a66b0
+    if (m_Move.Update(m_DeltaTime) == 1)
     {
-        Move.Commit();
-        Face.SetWatchObject(Loot);                                  // FUN_062d7510
-        if (Face.Update(DeltaTime) == 1 && TractorActivate(Sys, Loot))
-            return kBehaviorUpdateFinished;                                               // UpdateResult not written
+        m_Move.Commit();
+        m_Face.SetWatchObject(loot);                                  // FUN_062d7510
+        if (m_Face.Update(m_DeltaTime) == 1 && TractorActivate(sys, loot))
+            return BEHAVIOR_UPDATE_FINISHED;                                               // m_UpdateResult not written
     }
     else
     {
-        Face.SetWatchObject(Loot);
-        Face.Update(DeltaTime);
+        m_Face.SetWatchObject(loot);
+        m_Face.Update(m_DeltaTime);
     }
-    UpdateResult = kBehaviorUpdateRunning;
-    return kBehaviorUpdateRunning;
+    m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
+    return BEHAVIOR_UPDATE_RUNNING;
 }
 
 // ----------------------------------------------------------------------------
 // Slot 10, FUN_062cedd0.
 // ----------------------------------------------------------------------------
-bool LootBehavior::OnApplyDirective(void* DirectiveOp)
+bool CLootBehavior::OnApplyDirective(void* directiveOp)
 {
-    pub::AI::DirectiveTractorBeamOp const* const Op = static_cast<pub::AI::DirectiveTractorBeamOp const*>(DirectiveOp);
-    void* const Found = SysMgr->Timers.FindVerifiedObject(&Op->TargetId);   // FUN_062e74a0
-    Target.Watcher.set(Found != nullptr ? reinterpret_cast<Watchable const*>(static_cast<char*>(Found) + 8)
+    pub::AI::CDirectiveTractorBeamOp const* const op = static_cast<pub::AI::CDirectiveTractorBeamOp const*>(directiveOp);
+    void* const found = m_SysMgr->m_Timers.FindVerifiedObject(&op->m_TargetID);   // FUN_062e74a0
+    m_Target.watcher.Set(found != nullptr ? reinterpret_cast<CWatchable const*>(static_cast<char*>(found) + 8)
                                         : nullptr);
-    if (WatchedObject(Target.Watcher) != nullptr)
+    if (WatchedObject(m_Target.watcher) != nullptr)
     {
-        Target.bDirected = 1;
-        StateFlags = (unsigned char)(StateFlags | kBehaviorFlagDirectiveAccepted);
+        m_Target.directed = 1;
+        m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
         return true;
     }
-    StateFlags = (unsigned char)(StateFlags & ~kBehaviorFlagDirectiveAccepted);
-    Flag16c = Op->Field_10;
+    m_StateFlags = (unsigned char)(m_StateFlags & ~BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
+    m_Flag16c = op->m_Field10;
     return false;
 }

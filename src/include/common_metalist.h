@@ -2,7 +2,7 @@
 //
 // Common.dll exports the GoodDesc instantiations; Common.dll, Server.dll and freelancer.exe each
 // export OwnerList<pub::SpaceObj::CargoDesc>. Layout of every instantiation: vptr +0x00, Head
-// +0x04, Tail +0x08, bUseHeap +0x0C, FreeList +0x10; sizeof 0x14. A node is {Next, Prev, Data}.
+// +0x04, Tail +0x08, m_UseHeap +0x0C, FreeList +0x10; sizeof 0x14. A node is {Next, Prev, Data}.
 // The member bodies below were traced from MetaList<GoodDesc> in Common.dll.
 //
 // Retail: Common.dll, templates MetaList and OwnerList (0627c5c0..0627ca17).
@@ -16,10 +16,10 @@
 // list templates (Common.dll exports the GoodDesc instantiations; Common.dll,
 // Server.dll and freelancer.exe each export OwnerList<pub::SpaceObj::CargoDesc>).
 //
-// Layout (all instantiations): vptr +0x00, Head +0x04, Tail +0x08, bUseHeap
+// Layout (all instantiations): vptr +0x00, Head +0x04, Tail +0x08, m_UseHeap
 // (a byte) +0x0C, FreeList +0x10; sizeof 0x14. A node is {Next +0x00, Prev
-// +0x04, Data +0x08}, allocated with operator new(0xc). With bUseHeap set, freed
-// nodes are pushed on FreeList and reused by alloc_node; otherwise they are
+// +0x04, Data +0x08}, allocated with operator new(0xc). With m_UseHeap set, freed
+// nodes are pushed on FreeList and reused by AllocNode; otherwise they are
 // deleted.
 //
 // Member bodies below are traced from the MetaList<GoodDesc> instantiation in
@@ -31,247 +31,247 @@ template <typename T>
 class MetaNode
 {
 public:
-    MetaNode* Next; // +0x00
-    MetaNode* Prev; // +0x04
-    T* Data;        // +0x08
+    MetaNode* next; // +0x00
+    MetaNode* prev; // +0x04
+    T* data;        // +0x08
 };
 
 template <typename T>
-class MetaList
+class CMetaList
 {
 public:
-    // .text:0627c670: Head, Tail, FreeList = 0; bUseHeap = the argument. The
+    // .text:0627c670: Head, Tail, FreeList = 0; m_UseHeap = the argument. The
     // default argument is what makes MSVC emit the exported default constructor
     // closure ??_F (.text:0627bde0, the same stores with 0).
-    MetaList(bool bInUseHeap = false)
-        : Head(nullptr), Tail(nullptr), bUseHeap(bInUseHeap), FreeList(nullptr)
+    CMetaList(bool inUseHeap = false)
+        : m_Head(nullptr), m_Tail(nullptr), m_UseHeap(inUseHeap), m_FreeList(nullptr)
     {
     }
 
-    // .text:0627c930: the free() walk, then the free_heap() walk, inlined.
-    virtual ~MetaList()
+    // .text:0627c930: the free() walk, then the FreeHeap() walk, inlined.
+    virtual ~CMetaList()
     {
-        free();
-        free_heap();
+        Free();
+        FreeHeap();
     }
 
     // .text:0627c6e0
-    void prepend(T* Item)
+    void Prepend(T* item)
     {
-        MetaNode<T>* Node = alloc_node();
-        Node->Next = Head;
-        Node->Prev = nullptr;
-        Node->Data = Item;
-        if (Head != nullptr)
+        MetaNode<T>* node = AllocNode();
+        node->next = m_Head;
+        node->prev = nullptr;
+        node->data = item;
+        if (m_Head != nullptr)
         {
-            Head->Prev = Node;
-            Head = Node;
+            m_Head->prev = node;
+            m_Head = node;
             return;
         }
-        Tail = Node;
-        Head = Node;
+        m_Tail = node;
+        m_Head = node;
     }
 
     // .text:0627c720: splice Other's chain after Tail, then empty Other (its
     // FreeList is left alone).
-    void append(MetaList& Other)
+    void Append(CMetaList& other)
     {
-        MetaNode<T>* OtherHead = Other.Head;
-        if (OtherHead == nullptr)
+        MetaNode<T>* otherHead = other.m_Head;
+        if (otherHead == nullptr)
             return;
-        if (Tail != nullptr)
+        if (m_Tail != nullptr)
         {
-            Tail->Next = OtherHead;
-            Other.Head->Prev = Tail;
+            m_Tail->next = otherHead;
+            other.m_Head->prev = m_Tail;
         }
         else
         {
-            Head = OtherHead;
+            m_Head = otherHead;
         }
-        Tail = Other.Tail;
-        Other.Tail = nullptr;
-        Other.Head = nullptr;
+        m_Tail = other.m_Tail;
+        other.m_Tail = nullptr;
+        other.m_Head = nullptr;
     }
 
     // .text:0627c760
-    void append(T* Item)
+    void Append(T* item)
     {
-        MetaNode<T>* Node = alloc_node();
-        Node->Prev = Tail;
-        Node->Next = nullptr;
-        Node->Data = Item;
-        if (Tail != nullptr)
+        MetaNode<T>* node = AllocNode();
+        node->prev = m_Tail;
+        node->next = nullptr;
+        node->data = item;
+        if (m_Tail != nullptr)
         {
-            Tail->Next = Node;
-            Tail = Node;
+            m_Tail->next = node;
+            m_Tail = node;
             return;
         }
-        Head = Node;
-        Tail = Node;
+        m_Head = node;
+        m_Tail = node;
     }
 
     // .text:0627c7a0: After == 0 prepends, After == Tail appends (both inlined
     // there), anything else links the new node between After and After->Next.
-    void insert_after(MetaNode<T>* After, T* Item)
+    void InsertAfter(MetaNode<T>* after, T* item)
     {
-        if (After == nullptr)
+        if (after == nullptr)
         {
-            prepend(Item);
+            Prepend(item);
             return;
         }
-        if (Tail == After)
+        if (m_Tail == after)
         {
-            append(Item);
+            Append(item);
             return;
         }
-        MetaNode<T>* Node = alloc_node();
-        Node->Data = Item;
-        Node->Prev = After;
-        Node->Next = After->Next;
-        After->Next = Node;
-        Node->Next->Prev = Node;
+        MetaNode<T>* node = AllocNode();
+        node->data = item;
+        node->prev = after;
+        node->next = after->next;
+        after->next = node;
+        node->next->prev = node;
     }
 
-    // .text:0627c840: unlink, free_node (inlined), and leave Node pointing at the
+    // .text:0627c840: unlink, FreeNode (inlined), and leave Node pointing at the
     // removed node's old Prev. A null Node is a no-op.
-    void remove(MetaNode<T>*& Node)
+    void Remove(MetaNode<T>*& node)
     {
-        if (Node == nullptr)
+        if (node == nullptr)
             return;
-        if (Head == Node)
+        if (m_Head == node)
         {
-            Head = Node->Next;
-            if (Head == nullptr)
-                Tail = nullptr;
+            m_Head = node->next;
+            if (m_Head == nullptr)
+                m_Tail = nullptr;
             else
-                Head->Prev = nullptr;
+                m_Head->prev = nullptr;
         }
-        else if (Tail == Node)
+        else if (m_Tail == node)
         {
-            Tail = Tail->Prev;
-            if (Tail == nullptr)
-                Head = nullptr;
+            m_Tail = m_Tail->prev;
+            if (m_Tail == nullptr)
+                m_Head = nullptr;
             else
-                Tail->Next = nullptr;
+                m_Tail->next = nullptr;
         }
         else
         {
-            Node->Prev->Next = Node->Next;
-            Node->Next->Prev = Node->Prev;
+            node->prev->next = node->next;
+            node->next->prev = node->prev;
         }
-        MetaNode<T>* OldPrev = Node->Prev;
-        free_node(Node);
-        Node = OldPrev;
+        MetaNode<T>* oldPrev = node->prev;
+        FreeNode(node);
+        node = oldPrev;
     }
 
     // .text:0627c8d0: a null Node starts at Head (forward) or Tail (backward);
     // otherwise it steps to Next or Prev. True while Node is non-null.
-    bool traverse(MetaNode<T>*& Node, bool bForward) const
+    bool Traverse(MetaNode<T>*& node, bool forward) const
     {
-        if (Node == nullptr)
-            Node = bForward ? Head : Tail;
+        if (node == nullptr)
+            node = forward ? m_Head : m_Tail;
         else
-            Node = bForward ? Node->Next : Node->Prev;
-        return Node != nullptr;
+            node = forward ? node->next : node->prev;
+        return node != nullptr;
     }
 
-    // .text:0627c990: every node goes to FreeList (bUseHeap) or is deleted; the
+    // .text:0627c990: every node goes to FreeList (m_UseHeap) or is deleted; the
     // data pointers are not touched. Then Tail = Head = 0.
-    void free()
+    void Free()
     {
-        MetaNode<T>* Current = Head;
-        while (Current != nullptr)
+        MetaNode<T>* current = m_Head;
+        while (current != nullptr)
         {
-            MetaNode<T>* Node = Current;
-            Current = Current->Next;
-            if (bUseHeap)
+            MetaNode<T>* node = current;
+            current = current->next;
+            if (m_UseHeap)
             {
-                Node->Next = FreeList;
-                FreeList = Node;
+                node->next = m_FreeList;
+                m_FreeList = node;
             }
             else
             {
-                delete Node;
+                delete node;
             }
         }
-        Tail = nullptr;
-        Head = nullptr;
+        m_Tail = nullptr;
+        m_Head = nullptr;
     }
 
     // .text:0627c9d0: delete every node on FreeList, then FreeList = 0.
-    void free_heap()
+    void FreeHeap()
     {
-        MetaNode<T>* Current = FreeList;
-        while (Current != nullptr)
+        MetaNode<T>* current = m_FreeList;
+        while (current != nullptr)
         {
-            MetaNode<T>* Node = Current;
-            Current = Current->Next;
-            delete Node;
+            MetaNode<T>* node = current;
+            current = current->next;
+            delete node;
         }
-        FreeList = nullptr;
+        m_FreeList = nullptr;
     }
 
     // .text:0627ca00
-    unsigned int count() const
+    unsigned int Count() const
     {
-        unsigned int Result = 0;
-        for (MetaNode<T>* Node = Head; Node != nullptr; Node = Node->Next)
-            ++Result;
-        return Result;
+        unsigned int result = 0;
+        for (MetaNode<T>* node = m_Head; node != nullptr; node = node->next)
+            ++result;
+        return result;
     }
 
     // .text:062d1ad0 (`MOV EAX,[ECX+4]; RET`, ICF-shared).
-    MetaNode<T>* get_head() const { return Head; }
+    MetaNode<T>* GetHead() const { return m_Head; }
 
     // .text:062a66a0 (`MOV EAX,[ECX+8]; RET`, ICF-shared).
-    MetaNode<T>* get_tail() const { return Tail; }
+    MetaNode<T>* GetTail() const { return m_Tail; }
 
 protected:
     // .text:0627c5c0: only the vptr is stored; nothing is copied or initialised.
-    MetaList(MetaList const& Other)
+    CMetaList(CMetaList const& other)
     {
-        (void)Other;
+        (void)other;
     }
 
     // .text:062ed730: empty (`RET 4`, ICF-shared); returns void.
-    void operator=(MetaList const& Other)
+    void operator=(CMetaList const& other)
     {
-        (void)Other;
+        (void)other;
     }
 
-    // .text:0627c690: pop FreeList when bUseHeap and it is not empty, otherwise
+    // .text:0627c690: pop FreeList when m_UseHeap and it is not empty, otherwise
     // operator new(0xc) (the node is not initialised).
-    MetaNode<T>* alloc_node()
+    MetaNode<T>* AllocNode()
     {
-        if (bUseHeap && FreeList != nullptr)
+        if (m_UseHeap && m_FreeList != nullptr)
         {
-            MetaNode<T>* Node = FreeList;
-            FreeList = Node->Next;
-            return Node;
+            MetaNode<T>* node = m_FreeList;
+            m_FreeList = node->next;
+            return node;
         }
         return new MetaNode<T>;
     }
 
-    // .text:0627c6b0: with bUseHeap a non-null node is pushed on FreeList,
+    // .text:0627c6b0: with m_UseHeap a non-null node is pushed on FreeList,
     // otherwise it is deleted.
-    void free_node(MetaNode<T>* Node)
+    void FreeNode(MetaNode<T>* node)
     {
-        if (bUseHeap)
+        if (m_UseHeap)
         {
-            if (Node != nullptr)
+            if (node != nullptr)
             {
-                Node->Next = FreeList;
-                FreeList = Node;
+                node->next = m_FreeList;
+                m_FreeList = node;
             }
             return;
         }
-        delete Node;
+        delete node;
     }
 
-    MetaNode<T>* Head;     // +0x04
-    MetaNode<T>* Tail;     // +0x08
-    bool bUseHeap;         // +0x0C byte
-    MetaNode<T>* FreeList; // +0x10
+    MetaNode<T>* m_Head;     // +0x04
+    MetaNode<T>* m_Tail;     // +0x08
+    bool m_UseHeap;         // +0x0C byte
+    MetaNode<T>* m_FreeList; // +0x10
 };
 
 // How OwnerList<T>::free releases one element. Retail's free() is `delete Data`
@@ -282,9 +282,9 @@ protected:
 // instantiated with CargoDesc incomplete; an element type with its own operator
 // delete specialises this next to its definition.
 template <typename T>
-inline void OwnerListDeleteData(T* Data)
+inline void OwnerListDeleteData(T* data)
 {
-    ::operator delete(Data);
+    ::operator delete(data);
 }
 
 // ============================================================================
@@ -301,68 +301,68 @@ inline void OwnerListDeleteData(T* Data)
 // (CargoDesc: 004c9770, 004c9790, 004ced60, 0041c1a0, 004cecf0).
 // ============================================================================
 template <typename T>
-class OwnerList : public MetaList<T>
+class COwnerList : public CMetaList<T>
 {
 public:
     // MetaList<T>(false) inlined, then the OwnerList vptr.
-    OwnerList()
-        : MetaList<T>(false)
+    COwnerList()
+        : CMetaList<T>(false)
     {
     }
 
     // Only the vptr: MetaList<T>'s protected copy constructor is empty.
-    OwnerList(OwnerList const& Other)
-        : MetaList<T>(Other)
+    COwnerList(COwnerList const& other)
+        : CMetaList<T>(other)
     {
     }
 
     // free() inlined, then MetaList<T>'s destructor (the base runs it).
-    virtual ~OwnerList()
+    virtual ~COwnerList()
     {
-        free();
+        Free();
     }
 
     // `MOV EAX,this; RET 0x4`: MetaList<T>::operator= is empty.
-    OwnerList& operator=(OwnerList const& Other)
+    COwnerList& operator=(COwnerList const& other)
     {
-        MetaList<T>::operator=(Other);
+        CMetaList<T>::operator=(other);
         return *this;
     }
 
-    // Phase 1: release each node's Data (OwnerListDeleteData) and null the slot. Phase 2: every node to FreeList (bUseHeap) or deleted.
+    // Phase 1: release each node's Data (OwnerListDeleteData) and null the slot. Phase 2: every node to FreeList (m_UseHeap) or deleted.
     // Then Tail = Head = 0; FreeList is kept.
-    void free()
+    void Free()
     {
-        MetaNode<T>* Current = nullptr;
+        MetaNode<T>* current = nullptr;
         for (;;)
         {
-            if (Current == nullptr)
-                Current = this->Head;
+            if (current == nullptr)
+                current = this->m_Head;
             else
-                Current = Current->Next;
-            if (Current == nullptr)
+                current = current->next;
+            if (current == nullptr)
                 break;
-            OwnerListDeleteData<T>(Current->Data);
-            Current->Data = nullptr;
+            OwnerListDeleteData<T>(current->data);
+            current->data = nullptr;
         }
 
-        Current = this->Head;
-        while (Current != nullptr)
+        current = this->m_Head;
+        while (current != nullptr)
         {
-            MetaNode<T>* Node = Current;
-            Current = Current->Next;
-            if (this->bUseHeap)
+            MetaNode<T>* node = current;
+            current = current->next;
+            if (this->m_UseHeap)
             {
-                Node->Next = this->FreeList;
-                this->FreeList = Node;
+                node->next = this->m_FreeList;
+                this->m_FreeList = node;
             }
             else
             {
-                delete Node;
+                delete node;
             }
         }
 
-        this->Tail = nullptr;
-        this->Head = nullptr;
+        this->m_Tail = nullptr;
+        this->m_Head = nullptr;
     }
 };

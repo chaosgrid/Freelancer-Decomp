@@ -21,99 +21,99 @@
 namespace
 {
     // Inlined twice in FUN_06ed4010: the value of the first
-    // GContentStageNames entry whose name matches (all 43 entries, null names skipped);
+    // g_ContentStageNames entry whose name matches (all 43 entries, null names skipped);
     // Default when none does.
-    int FindStageValue(char const* Name, int Default)
+    int FindStageValue(char const* name, int defaultValue)
     {
-        for (int Index = 0; Index < 43; ++Index)
+        for (int index = 0; index < 43; ++index)
         {
-            if (GContentStageNames[Index].Name != nullptr &&
-                _stricmp(Name, GContentStageNames[Index].Name) == 0)
+            if (g_ContentStageNames[index].name != nullptr &&
+                _stricmp(name, g_ContentStageNames[index].name) == 0)
             {
-                return GContentStageNames[Index].Value;
+                return g_ContentStageNames[index].value;
             }
         }
-        return Default;
+        return defaultValue;
     }
 }
 
 // DAT_06fce350 (read only by FUN_06ed3f90 06ed3f97 and FUN_06ed4100 06ed411d).
-float const GBaseNpcRepThresholds[4] = { 0.0f, 0.2f, 0.4f, 0.6f };
+float const g_BaseNpcRepThresholds[4] = { 0.0f, 0.2f, 0.4f, 0.6f };
 
 // FUN_06ed41c0 (06ed41c0-06ed4215).
-bool FBaseNpcBribe::Parse(INI_Reader* Reader)
+bool BaseNpcBribe::Parse(INIReader* reader)
 {
-    if (pub::Reputation::GetReputationGroup(Group, Reader->get_value_string(0)) != 0)
+    if (pub::Reputation::GetReputationGroup(m_Group, reader->GetValueString(0)) != 0)
         return false;
-    Cost = Reader->get_value_int(1);
-    if (Cost == 0)
+    m_Cost = reader->GetValueInt(1);
+    if (m_Cost == 0)
         return false;
-    TextIds = Reader->get_value_int(2);
+    m_TextIDs = reader->GetValueInt(2);
     return true;
 }
 
 // FUN_06ed4160 (06ed4160-06ed41ae). The GetReputation result is ignored; 0.6 is
 // DAT_06fb60ac, and an unordered feeling is not offered.
-bool FBaseNpcBribe::IsOffered(FContentPlayerStateBase const* Player) const
+bool BaseNpcBribe::IsOffered(CContentPlayerStateBase const* player) const
 {
-    float Feeling = 0.0f;
-    int Reputation = Player->GetReputation();
-    pub::Reputation::GetReputation(Reputation, Group, Feeling);
-    return Feeling < 0.6f;
+    float feeling = 0.0f;
+    int reputation = player->GetReputation();
+    pub::Reputation::GetReputation(reputation, m_Group, feeling);
+    return feeling < 0.6f;
 }
 
 // FUN_06ed3f90 (06ed3f90-06ed3fc0). An unordered feeling is not offered.
-bool FBaseNpcKnow::IsOffered(FContentPlayerState const* Player, float Feeling) const
+bool BaseNpcKnow::IsOffered(CContentPlayerState const* player, float feeling) const
 {
-    if (!(Feeling >= GBaseNpcRepThresholds[RepLevel]))
+    if (!(feeling >= g_BaseNpcRepThresholds[m_RepLevel]))
         return false;
-    return Player->FindRumor((unsigned int)InfoIds) == 0;
+    return player->FindRumor((unsigned int)m_InfoIDs) == 0;
 }
 
 // FUN_06ed3fd0 (06ed3fd0-06ed400b).
-bool FBaseNpcKnow::Parse(INI_Reader* Reader)
+bool BaseNpcKnow::Parse(INIReader* reader)
 {
-    OfferIds = Reader->get_value_int(0);
-    InfoIds = Reader->get_value_int(1);
-    Price = Reader->get_value_int(2);
-    RepLevel = (unsigned int)Reader->get_value_int(3);
-    return RepLevel < 4;
+    m_OfferIDs = reader->GetValueInt(0);
+    m_InfoIDs = reader->GetValueInt(1);
+    m_Price = reader->GetValueInt(2);
+    m_RepLevel = (unsigned int)reader->GetValueInt(3);
+    return m_RepLevel < 4;
 }
 
 // FUN_06ed4010 (06ed4010-06ed40f5).
-bool FBaseNpcRumor::Parse(INI_Reader* Reader)
+bool BaseNpcRumor::Parse(INIReader* reader)
 {
     // Retail keeps the stage in the stack slot of the Reader argument, never
     // initialised: a name missing from the table leaves the Reader pointer bits, and a
     // missing second name repeats the first result.
-    int Stage = (int)reinterpret_cast<intptr_t>(Reader);
-    Stage = FindStageValue(Reader->get_value_string(0), Stage);
-    FromStage = Stage;
-    Stage = FindStageValue(Reader->get_value_string(1), Stage);
-    ToStage = Stage;
-    RepLevel = Reader->get_value_int(2);
+    int stage = (int)reinterpret_cast<intptr_t>(reader);
+    stage = FindStageValue(reader->GetValueString(0), stage);
+    m_FromStage = stage;
+    stage = FindStageValue(reader->GetValueString(1), stage);
+    m_ToStage = stage;
+    m_RepLevel = reader->GetValueInt(2);
 
     // Retail has no bound on the 8 slots; missions\mbases.ini never gives more than one id.
-    unsigned int Index = 3;
-    while (!Reader->is_value_empty(Index))
+    unsigned int index = 3;
+    while (!reader->IsValueEmpty(index))
     {
-        Ids[Index - 3] = Reader->get_value_int(Index);
-        ++Index;
+        m_IDs[index - 3] = reader->GetValueInt(index);
+        ++index;
     }
     return true;
 }
 
 // FUN_06ed4100 (06ed4100-06ed415b). Stage bounds are signed; the rumor test is unsigned.
-int FBaseNpcRumor::GetWeight(FContentPlayerState const* Player, float Feeling) const
+int BaseNpcRumor::GetWeight(CContentPlayerState const* player, float feeling) const
 {
-    int Stage = (int)Player->MissionNumber;
-    if (Stage < FromStage || Stage > ToStage)
+    int stage = (int)player->m_MissionNumber;
+    if (stage < m_FromStage || stage > m_ToStage)
         return 0;
-    if (!(Feeling >= GBaseNpcRepThresholds[RepLevel]))
+    if (!(feeling >= g_BaseNpcRepThresholds[m_RepLevel]))
         return 0;
-    if (Player->FindRumor((unsigned int)Ids[0]) >= 1)
+    if (player->FindRumor((unsigned int)m_IDs[0]) >= 1)
         return 0;
-    if (FromStage > 0 && ToStage < 0x2a)
+    if (m_FromStage > 0 && m_ToStage < 0x2a)
         return 0x40;
-    return (RepLevel + 1) * 5;
+    return (m_RepLevel + 1) * 5;
 }

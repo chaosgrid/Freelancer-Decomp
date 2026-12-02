@@ -12,93 +12,93 @@
 namespace
 {
     // .data 0x1005152c: {AD27F0E2-CCB6-4A1D-B0C3-879DF73F8C0F}.
-    const GUID GunAllocatorIid = {0xad27f0e2, 0xccb6, 0x4a1d, {0xb0, 0xc3, 0x87, 0x9d, 0xf7, 0x3f, 0x8c, 0x0f}};
+    const GUID GUN_ALLOCATOR_IID = {0xad27f0e2, 0xccb6, 0x4a1d, {0xb0, 0xc3, 0x87, 0x9d, 0xf7, 0x3f, 0x8c, 0x0f}};
 }
 
-CGunAllocator* GGunAllocator = nullptr;
+CGunAllocator* g_GunAllocator = nullptr;
 
 // 0x1002f650. The object is built in place: the original stores the reference count, the vtable
 // and the heap into the new block without a constructor call.
-HRESULT __stdcall CGunAllocator::Create(CGunAllocator** Allocator)
+HRESULT __stdcall CGunAllocator::Create(CGunAllocator** allocator)
 {
-    if (Allocator == nullptr)
+    if (allocator == nullptr)
         return E_INVALIDARG;
-    void* const Block = GunAlloc(sizeof(CGunAllocator));
-    CGunAllocator* NewAllocator = nullptr;
-    if (Block != nullptr)
+    void* const block = GunAlloc(sizeof(CGunAllocator));
+    CGunAllocator* newAllocator = nullptr;
+    if (block != nullptr)
     {
-        NewAllocator = new (Block) CGunAllocator;
-        NewAllocator->RefCount = 1;
-        NewAllocator->Heap = GetProcessHeap();
+        newAllocator = new (block) CGunAllocator;
+        newAllocator->m_RefCount = 1;
+        newAllocator->m_Heap = GetProcessHeap();
     }
-    *Allocator = NewAllocator;
-    return NewAllocator != nullptr ? S_OK : E_OUTOFMEMORY;
+    *allocator = newAllocator;
+    return newAllocator != nullptr ? S_OK : E_OUTOFMEMORY;
 }
 
 // 0x1002f6c0. On a match the object is AddRef'ed and stored; otherwise *Object is cleared.
-HRESULT __stdcall CGunAllocator::QueryInterface(REFIID Iid, void** Object)
+HRESULT __stdcall CGunAllocator::QueryInterface(REFIID iid, void** object)
 {
-    if (std::memcmp(&Iid, &GunAllocatorIid, sizeof(GUID)) != 0 && std::memcmp(&Iid, &IID_IUnknown, sizeof(GUID)) != 0)
+    if (std::memcmp(&iid, &GUN_ALLOCATOR_IID, sizeof(GUID)) != 0 && std::memcmp(&iid, &IID_IUnknown, sizeof(GUID)) != 0)
     {
-        *Object = nullptr;
+        *object = nullptr;
         return E_NOINTERFACE;
     }
     AddRef();
-    *Object = this;
+    *object = this;
     return S_OK;
 }
 
 // 0x1002f720
 ULONG __stdcall CGunAllocator::AddRef()
 {
-    return (ULONG)InterlockedIncrement(&RefCount);
+    return (ULONG)InterlockedIncrement(&m_RefCount);
 }
 
 // 0x1002f740: operator delete of the block, no destructor.
 ULONG __stdcall CGunAllocator::Release()
 {
-    const long Count = InterlockedDecrement(&RefCount);
-    if (Count == 0)
+    const long count = InterlockedDecrement(&m_RefCount);
+    if (count == 0)
         GunFree(this);
-    return (ULONG)Count;
+    return (ULONG)count;
 }
 
 // 0x1002f780
-void* __stdcall CGunAllocator::Alloc(SIZE_T Size)
+void* __stdcall CGunAllocator::Alloc(SIZE_T size)
 {
-    return HeapAlloc(Heap, 0, Size);
+    return HeapAlloc(m_Heap, 0, size);
 }
 
 // 0x1002f7a0. The copy takes the old block's size, also when the new block is smaller (no
 // caller shrinks a block).
-void* __stdcall CGunAllocator::Realloc(void* Block, SIZE_T Size)
+void* __stdcall CGunAllocator::Realloc(void* block, SIZE_T size)
 {
-    const SIZE_T OldSize = GetSize(Block);
-    void* const NewBlock = Alloc(Size);
-    if (NewBlock != nullptr)
+    const SIZE_T oldSize = GetSize(block);
+    void* const newBlock = Alloc(size);
+    if (newBlock != nullptr)
     {
-        std::memcpy(NewBlock, Block, OldSize);
-        Free(Block);
+        std::memcpy(newBlock, block, oldSize);
+        Free(block);
     }
-    return NewBlock;
+    return newBlock;
 }
 
 // 0x1002f810
-void __stdcall CGunAllocator::Free(void* Block)
+void __stdcall CGunAllocator::Free(void* block)
 {
-    HeapFree(Heap, 0, Block);
+    HeapFree(m_Heap, 0, block);
 }
 
 // 0x1002f7f0
-SIZE_T __stdcall CGunAllocator::GetSize(void* Block)
+SIZE_T __stdcall CGunAllocator::GetSize(void* block)
 {
-    return HeapSize(Heap, 0, Block);
+    return HeapSize(m_Heap, 0, block);
 }
 
 // 0x1002f830
-int __stdcall CGunAllocator::DidAlloc(void* Block)
+int __stdcall CGunAllocator::DidAlloc(void* block)
 {
-    (void)Block;
+    (void)block;
     return -1;
 }
 
@@ -108,15 +108,15 @@ void __stdcall CGunAllocator::HeapMinimize()
 }
 
 // 0x1002f770
-void __stdcall CGunAllocator::Slot_0x24(void* Argument)
+void __stdcall CGunAllocator::Slot_0x24(void* argument)
 {
-    (void)Argument;
+    (void)argument;
 }
 
 // 0x10008dc0
 CGunAllocator* GunCreateGlobalAllocator()
 {
-    if (GGunAllocator == nullptr)
-        CGunAllocator::Create(&GGunAllocator);
-    return GGunAllocator;
+    if (g_GunAllocator == nullptr)
+        CGunAllocator::Create(&g_GunAllocator);
+    return g_GunAllocator;
 }

@@ -136,13 +136,13 @@ const char* RPCHardpointCodeToName(unsigned int code) {
 // (packet+0x8c..0x98) are NOT touched; only the node chain and the Size at packet+0x88 travel.
 //
 // Both take three stack arguments that they never read; they run entirely off the packet's
-// four marshalling dwords, so the port passes only the CRPCMarshalStream view.
+// four marshalling dwords, so the port passes only the RPCMarshalStream view.
 //
 // RETURN: 0, or the direction's sticky error (0x16 encode, 0x17 decode).
 // ===========================================================================
 
 // 06da3ba0 -- one equipment record.
-static void RPCEncodeCreateObjectEquip(CRPCMarshalStream& stream,
+static void RPCEncodeCreateObjectEquip(RPCMarshalStream& stream,
                                        const RPCEquipWireRecord* record) {
     unsigned char flags = 0;
     if (record->equipped != 0) {
@@ -190,7 +190,7 @@ static void RPCEncodeCreateObjectEquip(CRPCMarshalStream& stream,
     }
     if ((flags & EQUIP_RECORD_FULL_HEALTH) == 0) {
         // status * 255.0 (DAT_06db60f0), ftol, one byte.
-        stream.PutQuantized(record->status, CRPCMarshalStream::PERCENT_SCALE);
+        stream.PutQuantized(record->status, RPCMarshalStream::PERCENT_SCALE);
     }
     stream.PutWord(Archetype::LargeIDToSmallID(record->archID));
     if ((flags & EQUIP_RECORD_WIDE_ID) != 0) {
@@ -213,7 +213,7 @@ static void RPCEncodeCreateObjectEquip(CRPCMarshalStream& stream,
 }
 
 // 06da4421 -- the same record, read back.
-static bool RPCDecodeCreateObjectEquip(CRPCMarshalStream& stream,
+static bool RPCDecodeCreateObjectEquip(RPCMarshalStream& stream,
                                        RPCEquipWireRecord* record) {
     unsigned char flags = 0;
     if (!stream.GetByte(flags)) {
@@ -243,7 +243,7 @@ static bool RPCDecodeCreateObjectEquip(CRPCMarshalStream& stream,
         // Exactly 1.0f, the constant the encoder compared against.
         record->status = 1.0f;
     } else if (!stream.GetQuantizedUnsigned(record->status,
-                                            CRPCMarshalStream::PERCENT_INV_SCALE)) {
+                                            RPCMarshalStream::PERCENT_INV_SCALE)) {
         return false;
     }
 
@@ -313,41 +313,41 @@ static bool RPCDecodeCreateObjectEquip(CRPCMarshalStream& stream,
 
 // The decoder's collision-group node splice (06da4764) is RPCCollisionGroupListPushBack above.
 
-unsigned int RPCEncodeCreateObjectHeader(CRPCMarshalStream& stream,
+unsigned int RPCEncodeCreateObjectHeader(RPCMarshalStream& stream,
                                          const RPCCreateObjectWire* wire) {
-    stream.PutDword(wire->m_ObjID);
+    stream.PutDword(wire->objID);
     // The archetype id goes out narrowed to 16 bits and comes back through SmallIDToLargeID.
-    stream.PutWord(Archetype::LargeIDToSmallID(wire->m_ArchetypeNickname));
-    stream.PutDword(wire->m_DockingBaseID);
-    stream.PutDword((unsigned int)wire->m_VibeGroupID);
+    stream.PutWord(Archetype::LargeIDToSmallID(wire->archetypeNickname));
+    stream.PutDword(wire->dockingBaseID);
+    stream.PutDword((unsigned int)wire->vibeGroupID);
     // The swap is retail's: packet+0x34 (Wire+0x14) goes out BEFORE packet+0x30.
-    stream.PutDword(wire->m_CostumeBody);
-    stream.PutDword(wire->m_CostumeHead);
+    stream.PutDword(wire->costumeBody);
+    stream.PutDword(wire->costumeHead);
     // The count goes as a BYTE off the int field.
     stream.PutByte((unsigned char)(
-        (unsigned int)wire->m_IDCount & 0xff));
+        (unsigned int)wire->idCount & 0xff));
     // m_IDCount DWORDS, checked and copied as m_IDCount*4 bytes.
-    stream.PutBytes(wire->m_IDs, (unsigned int)wire->m_IDCount * 4);
-    stream.PutDword(wire->m_VoiceID);
+    stream.PutBytes(wire->ids, (unsigned int)wire->idCount * 4);
+    stream.PutDword(wire->voiceID);
     // One 12-byte check, then a plain three-dword copy (FUN_06d8f510), not a quantizer.
-    stream.PutBytes(&wire->m_PosX, 12);
+    stream.PutBytes(&wire->posX, 12);
     // Four ftol(f * 127.0) bytes. Memory order is w,x,y,z but the wire order is x,y,z,w --
-    // m_OrientW goes LAST.
-    stream.PutQuantized(wire->m_OrientX, CRPCMarshalStream::ORIENTATION_SCALE);
-    stream.PutQuantized(wire->m_OrientY, CRPCMarshalStream::ORIENTATION_SCALE);
-    stream.PutQuantized(wire->m_OrientZ, CRPCMarshalStream::ORIENTATION_SCALE);
-    stream.PutQuantized(wire->m_OrientW, CRPCMarshalStream::ORIENTATION_SCALE);
+    // orientW goes LAST.
+    stream.PutQuantized(wire->orientX, RPCMarshalStream::ORIENTATION_SCALE);
+    stream.PutQuantized(wire->orientY, RPCMarshalStream::ORIENTATION_SCALE);
+    stream.PutQuantized(wire->orientZ, RPCMarshalStream::ORIENTATION_SCALE);
+    stream.PutQuantized(wire->orientW, RPCMarshalStream::ORIENTATION_SCALE);
     {
-        // 06da3a9c, the hull fraction: m_HitPts read as a SIGNED int and rounded to float
+        // 06da3a9c, the hull fraction: hitPts read as a SIGNED int and rounded to float
         // before the divide by GetArchMaxHitPts(m_ArchetypeNickname), then * 255.0, ftol, one
         // byte.
-        const float hullPoints = (float)(int)wire->m_HitPts;
-        const int maxHitPts = Archetype::GetArchMaxHitPts(wire->m_ArchetypeNickname);
+        const float hullPoints = (float)(int)wire->hitPts;
+        const int maxHitPts = Archetype::GetArchMaxHitPts(wire->archetypeNickname);
         unsigned char percent = 0;
         if (maxHitPts != 0) {
             const double scaled = ((double)hullPoints /
                                    (double)maxHitPts) *
-                                  CRPCMarshalStream::PERCENT_SCALE;
+                                  RPCMarshalStream::PERCENT_SCALE;
             percent = (unsigned char)(
                 (unsigned long)(long)scaled & 0xff);
         }
@@ -358,11 +358,11 @@ unsigned int RPCEncodeCreateObjectHeader(CRPCMarshalStream& stream,
         stream.PutByte(percent);
     }
     if (SinglePlayer()) {
-        stream.PutDword(wire->m_LoadoutID);
+        stream.PutDword(wire->loadoutID);
     }
     // The handle's list pointer is null until the first push_back. A null list ships a zero
     // COUNT and no records, which is not the same code path as a present-but-empty list.
-    const RPCEquipWireListHeader* equip = wire->m_Equipment.GetList();
+    const RPCEquipWireListHeader* equip = wire->equipment.GetList();
     if (equip == nullptr) {
         stream.PutWord(0);
     } else {
@@ -382,73 +382,73 @@ unsigned int RPCEncodeCreateObjectHeader(CRPCMarshalStream& stream,
     for (std::list<CollisionGroupDesc>::const_iterator group = wire->collisionGroups.begin();
          group != wire->collisionGroups.end() && !stream.Failed(); ++group) {
         // One byte of the Id, where CHARACTERINFO sends a word.
-        stream.PutByte((unsigned char)(group->Id & 0xff));
+        stream.PutByte((unsigned char)(group->id & 0xff));
         // Health, a FLOAT in [0,1], quantized * 255 (CHARACTERINFO sends it raw).
-        stream.PutQuantized(group->Health, CRPCMarshalStream::PERCENT_SCALE);
+        stream.PutQuantized(group->health, RPCMarshalStream::PERCENT_SCALE);
     }
     if (!SinglePlayer()) {
         return stream.GetError();
     }
     // The DamageList's size (packet+0x88) as a whole dword.
-    stream.PutDword((unsigned int)wire->damage.Entries.size());
-    for (std::list<DamageEntry>::const_iterator entry = wire->damage.Entries.begin();
-         entry != wire->damage.Entries.end() && !stream.Failed(); ++entry) {
+    stream.PutDword((unsigned int)wire->damage.m_Entries.size());
+    for (std::list<DamageEntry>::const_iterator entry = wire->damage.m_Entries.begin();
+         entry != wire->damage.m_Entries.end() && !stream.Failed(); ++entry) {
         // SubObjId (value+0x00), Fate (value+0x08), HitPts (value+0x04) -- the middle field
         // goes out LAST.
-        stream.PutWord(entry->SubObjId);
-        stream.PutDword((unsigned int)entry->Fate);
-        stream.PutFloat(entry->HitPts);
+        stream.PutWord(entry->m_SubObjID);
+        stream.PutDword((unsigned int)entry->m_Fate);
+        stream.PutFloat(entry->m_HitPts);
     }
     return stream.GetError();
 }
 
-unsigned int RPCDecodeCreateObjectHeader(CRPCMarshalStream& stream,
+unsigned int RPCDecodeCreateObjectHeader(RPCMarshalStream& stream,
                                          RPCCreateObjectWire* wire) {
-    if (!stream.GetDword(wire->m_ObjID)) {
+    if (!stream.GetDword(wire->objID)) {
         return stream.GetError();
     }
     unsigned short smallValue = 0;
     if (!stream.GetWord(smallValue)) {
         return stream.GetError();
     }
-    wire->m_ArchetypeNickname = Archetype::SmallIDToLargeID(smallValue);
-    if (!stream.GetDword(wire->m_DockingBaseID)) {
+    wire->archetypeNickname = Archetype::SmallIDToLargeID(smallValue);
+    if (!stream.GetDword(wire->dockingBaseID)) {
         return stream.GetError();
     }
     unsigned int scratch = 0;
     if (!stream.GetDword(scratch)) {
         return stream.GetError();
     }
-    wire->m_VibeGroupID = (int)scratch;
-    if (!stream.GetDword(wire->m_CostumeBody)) {
+    wire->vibeGroupID = (int)scratch;
+    if (!stream.GetDword(wire->costumeBody)) {
         return stream.GetError();
     }
-    if (!stream.GetDword(wire->m_CostumeHead)) {
+    if (!stream.GetDword(wire->costumeHead)) {
         return stream.GetError();
     }
     // The two fields the encoder never sends are cleared here, the only thing in either
     // direction that touches packet+0x38 / +0x3c.
-    wire->m_CostumeLeftHand = 0;
-    wire->m_CostumeRightHand = 0;
+    wire->costumeLeftHand = 0;
+    wire->costumeRightHand = 0;
 
     unsigned char narrow = 0;
     if (!stream.GetByte(narrow)) {
         return stream.GetError();
     }
-    wire->m_IDCount = (int)narrow;                            // zero-extended
-    if (wire->m_IDCount != 0) {
+    wire->idCount = (int)narrow;                            // zero-extended
+    if (wire->idCount != 0) {
         // Untested allocation, stored at once.
-        wire->m_IDs = static_cast<unsigned int*>(
-            ::operator new((unsigned int)wire->m_IDCount * 4, std::nothrow));
-        if (!stream.GetBytes(wire->m_IDs, (unsigned int)wire->m_IDCount * 4)) {
+        wire->ids = static_cast<unsigned int*>(
+            ::operator new((unsigned int)wire->idCount * 4, std::nothrow));
+        if (!stream.GetBytes(wire->ids, (unsigned int)wire->idCount * 4)) {
             return stream.GetError();
         }
     }
-    if (!stream.GetDword(wire->m_VoiceID)) {
+    if (!stream.GetDword(wire->voiceID)) {
         return stream.GetError();
     }
     // One 12-byte check, then the plain three-dword copy (FUN_06d8f510), mirrored.
-    if (!stream.GetBytes(&wire->m_PosX, 12)) {
+    if (!stream.GetBytes(&wire->posX, 12)) {
         return stream.GetError();
     }
     {
@@ -461,18 +461,18 @@ unsigned int RPCDecodeCreateObjectHeader(CRPCMarshalStream& stream,
             }
         }
         // Sign-extended, then * (1/127).
-        wire->m_OrientX = static_cast<float>(
+        wire->orientX = static_cast<float>(
             static_cast<double>((signed char)raw[0]) *
-            CRPCMarshalStream::ORIENTATION_INV_SCALE);
-        wire->m_OrientY = static_cast<float>(
+            RPCMarshalStream::ORIENTATION_INV_SCALE);
+        wire->orientY = static_cast<float>(
             static_cast<double>((signed char)raw[1]) *
-            CRPCMarshalStream::ORIENTATION_INV_SCALE);
-        wire->m_OrientZ = static_cast<float>(
+            RPCMarshalStream::ORIENTATION_INV_SCALE);
+        wire->orientZ = static_cast<float>(
             static_cast<double>((signed char)raw[2]) *
-            CRPCMarshalStream::ORIENTATION_INV_SCALE);
-        wire->m_OrientW = static_cast<float>(
+            RPCMarshalStream::ORIENTATION_INV_SCALE);
+        wire->orientW = static_cast<float>(
             static_cast<double>((signed char)raw[3]) *
-            CRPCMarshalStream::ORIENTATION_INV_SCALE);
+            RPCMarshalStream::ORIENTATION_INV_SCALE);
     }
     {
         // 06da435d, the hull fraction back to absolute hit points: GetArchMaxHitPts *
@@ -484,14 +484,14 @@ unsigned int RPCDecodeCreateObjectHeader(CRPCMarshalStream& stream,
             return stream.GetError();
         }
         const double maxHitPts =
-            static_cast<double>(Archetype::GetArchMaxHitPts(wire->m_ArchetypeNickname));
+            static_cast<double>(Archetype::GetArchMaxHitPts(wire->archetypeNickname));
         const double fraction = static_cast<double>((unsigned int)percent) *
-                                CRPCMarshalStream::PERCENT_INV_SCALE;
-        wire->m_HitPts = (unsigned int)(
+                                RPCMarshalStream::PERCENT_INV_SCALE;
+        wire->hitPts = (unsigned int)(
             static_cast<long>(maxHitPts * fraction));
     }
     if (SinglePlayer()) {
-        if (!stream.GetDword(wire->m_LoadoutID)) {
+        if (!stream.GetDword(wire->loadoutID)) {
             return stream.GetError();
         }
     }
@@ -514,7 +514,7 @@ unsigned int RPCDecodeCreateObjectHeader(CRPCMarshalStream& stream,
             // and so it is here.
             return stream.GetError();
         }
-        wire->m_Equipment.PushBack(record);
+        wire->equipment.PushBack(record);
     }
 
     unsigned char groupCount = 0;
@@ -532,13 +532,13 @@ unsigned int RPCDecodeCreateObjectHeader(CRPCMarshalStream& stream,
             return stream.GetError();
         }
         // Only the Id WORD is written (a zero-extended byte).
-        group.Id = (unsigned short)groupID;
+        group.id = (unsigned short)groupID;
         float health = 0.0f;
         if (!stream.GetQuantizedUnsigned(health,
-                                         CRPCMarshalStream::PERCENT_INV_SCALE)) {
+                                         RPCMarshalStream::PERCENT_INV_SCALE)) {
             return stream.GetError();
         }
-        group.Health = health;
+        group.health = health;
     }
 
     if (!SinglePlayer()) {
@@ -556,19 +556,19 @@ unsigned int RPCDecodeCreateObjectHeader(CRPCMarshalStream& stream,
         // Retail appends a default DamageEntry { SUBOBJ_ID_NONE, -1.0f, 0 } (untested 0x14
         // node) and bumps the list's size (packet+0x88, the port's Count) first; the reads
         // then fill the node in place, so a short stream leaves the defaults in it.
-        wire->damage.Entries.push_back(DamageEntry());
-        ++wire->damage.Count;
-        DamageEntry& entry = wire->damage.Entries.back();
-        if (!stream.GetWord(entry.SubObjId)) {
+        wire->damage.m_Entries.push_back(DamageEntry());
+        ++wire->damage.m_Count;
+        DamageEntry& entry = wire->damage.m_Entries.back();
+        if (!stream.GetWord(entry.m_SubObjID)) {
             return stream.GetError();
         }
         unsigned int fate = 0;
         if (!stream.GetDword(fate)) {
             return stream.GetError();
         }
-        entry.Fate = (DamageEntry::SubObjFate)fate;
+        entry.m_Fate = (DamageEntry::SubObjFate)fate;
         // Four raw bytes into value+0x04, the float HitPts.
-        if (!stream.GetFloat(entry.HitPts)) {
+        if (!stream.GetFloat(entry.m_HitPts)) {
             return stream.GetError();
         }
     }
@@ -590,7 +590,7 @@ unsigned int RPCDecodeCreateObjectHeader(CRPCMarshalStream& stream,
 //   5. FUN_06da13c0 again as the trailer hook, in BOTH directions;
 //   6. *arg3 = the cursor, then the per-type statistics record.
 //
-// The DamageList's four tail members (packet+0x8c..0x98: bDestroyed, cause, inflictor id and
+// The DamageList's four tail members (packet+0x8c..0x98: m_Destroyed, cause, inflictor id and
 // inflictor owner) do NOT travel: no slot touches payload below +0x7c, and the shared codec
 // stops at packet+0x88. They exist only on the in-process FUN_06d8c830 / FUN_06d84ed0 path.
 //
@@ -643,7 +643,7 @@ static_assert(sizeof(PayloadServerCreateSolar) -
 
 // The create-object encoders inline this pair twice each (CREATESHIP 06d9803b / 06d980d8,
 // CREATESOLAR 06dac923 / 06dac9aa).
-bool RPCPutSizedBlock(CRPCMarshalStream& stream, unsigned int size,
+bool RPCPutSizedBlock(RPCMarshalStream& stream, unsigned int size,
                       const void* buffer) {
     if (!stream.PutDword(size)) {
         return false;
@@ -654,7 +654,7 @@ bool RPCPutSizedBlock(CRPCMarshalStream& stream, unsigned int size,
 // FUN_06da1620, the decode-side counterpart, called with a pointer to the CONTIGUOUS
 // {Size, Buffer} pair. Retail allocates BEFORE the second bounds check, so the pointer is
 // stored even when the read then fails -- the packet's destructor frees it either way.
-bool RPCGetSizedBlock(CRPCMarshalStream& stream, unsigned int& outSize,
+bool RPCGetSizedBlock(RPCMarshalStream& stream, unsigned int& outSize,
                       void*& outBuffer) {
     if (!stream.GetDword(outSize)) {
         return false;
@@ -685,7 +685,7 @@ bool RPCGetSizedBlock(CRPCMarshalStream& stream, unsigned int& outSize,
 unsigned int CServerCreateShipPacket::Encode(unsigned char** bufferHolder,
                                                         unsigned int capacity,
                                                         unsigned int* outLength) {
-    CRPCMarshalStream stream(*this, *bufferHolder, capacity);
+    RPCMarshalStream stream(*this, *bufferHolder, capacity);
     // The two routing bytes; the cursor starts at 2.
     stream.PutHeaderUnchecked(RPCPacketHeaderWord(m_PacketID));
     // Retail DISCARDS the shared header's return value and lets the sticky error stop the
@@ -714,7 +714,7 @@ unsigned int CServerCreateShipPacket::Encode(unsigned char** bufferHolder,
         return stream.GetError();
     }
     // m_Wire.throttle * 127.0 (DAT_06db3fd8), ftol, one byte.
-    if (!stream.PutQuantized(m_Wire.throttle, CRPCMarshalStream::ORIENTATION_SCALE)) {
+    if (!stream.PutQuantized(m_Wire.throttle, RPCMarshalStream::ORIENTATION_SCALE)) {
         return stream.GetError();
     }
     if (!stream.PutWord(m_Wire.groupNameID)) {
@@ -760,7 +760,7 @@ unsigned int CServerCreateShipPacket::Encode(unsigned char** bufferHolder,
             return stream.GetError();
         }
         // The attitude, [-1,+1], * 127.0.
-        if (!stream.PutQuantized(m_Wire.attitude, CRPCMarshalStream::ORIENTATION_SCALE)) {
+        if (!stream.PutQuantized(m_Wire.attitude, RPCMarshalStream::ORIENTATION_SCALE)) {
             return stream.GetError();
         }
     }
@@ -774,7 +774,7 @@ unsigned int CServerCreateShipPacket::Encode(unsigned char** bufferHolder,
 unsigned int CServerCreateShipPacket::Decode(const unsigned char* buffer,
                                                         unsigned int size, unsigned int* outLength) {
     // The buffer pointer is taken with no dereference; the header hook reads nothing.
-    CRPCMarshalStream stream(*this, const_cast<unsigned char*>(buffer), size);
+    RPCMarshalStream stream(*this, const_cast<unsigned char*>(buffer), size);
     // The shared header's return value is discarded, as on the encode side.
     RPCDecodeCreateObjectHeader(stream, &m_Wire.header);
 
@@ -797,7 +797,7 @@ unsigned int CServerCreateShipPacket::Decode(const unsigned char* buffer,
     }
     // SIGNED * 1/127 (DAT_06db3fe0), which is what makes the byte cover [-1,+1].
     if (!stream.GetQuantizedSigned(m_Wire.throttle,
-                                   CRPCMarshalStream::ORIENTATION_INV_SCALE)) {
+                                   RPCMarshalStream::ORIENTATION_INV_SCALE)) {
         return stream.GetError();
     }
     if (!stream.GetWord(m_Wire.groupNameID)) {
@@ -850,7 +850,7 @@ unsigned int CServerCreateShipPacket::Decode(const unsigned char* buffer,
         }
         // Signed * 1/127, same as m_Wire.throttle.
         if (!stream.GetQuantizedSigned(m_Wire.attitude,
-                                       CRPCMarshalStream::ORIENTATION_INV_SCALE)) {
+                                       RPCMarshalStream::ORIENTATION_INV_SCALE)) {
             return stream.GetError();
         }
     }
@@ -866,7 +866,7 @@ unsigned int CServerCreateShipPacket::Decode(const unsigned char* buffer,
 unsigned int CServerCreateSolarPacket::Encode(unsigned char** bufferHolder,
                                                          unsigned int capacity,
                                                          unsigned int* outLength) {
-    CRPCMarshalStream stream(*this, *bufferHolder, capacity);
+    RPCMarshalStream stream(*this, *bufferHolder, capacity);
     stream.PutHeaderUnchecked(RPCPacketHeaderWord(m_PacketID));
     RPCEncodeCreateObjectHeader(stream, &m_Wire.header);
     if (!stream.PutByte(m_Wire.destructible)) {
@@ -880,7 +880,7 @@ unsigned int CServerCreateSolarPacket::Encode(unsigned char** bufferHolder,
             return stream.GetError();
         }
         // m_Wire.attitude * 127.0.
-        if (!stream.PutQuantized(m_Wire.attitude, CRPCMarshalStream::ORIENTATION_SCALE)) {
+        if (!stream.PutQuantized(m_Wire.attitude, RPCMarshalStream::ORIENTATION_SCALE)) {
             return stream.GetError();
         }
         if (!RPCPutSizedBlock(stream, m_Wire.nameASize, m_Wire.nameABuffer)) {
@@ -899,7 +899,7 @@ unsigned int CServerCreateSolarPacket::Encode(unsigned char** bufferHolder,
 // 0x06daca80 -- CREATESOLAR, packet vtable +0x08.
 unsigned int CServerCreateSolarPacket::Decode(const unsigned char* buffer,
                                                          unsigned int size, unsigned int* outLength) {
-    CRPCMarshalStream stream(*this, const_cast<unsigned char*>(buffer), size);
+    RPCMarshalStream stream(*this, const_cast<unsigned char*>(buffer), size);
     // The shared header's result is discarded.
     RPCDecodeCreateObjectHeader(stream, &m_Wire.header);
     if (!stream.GetByte(m_Wire.destructible)) {
@@ -915,7 +915,7 @@ unsigned int CServerCreateSolarPacket::Decode(const unsigned char* buffer,
         // Signed * 1/127, like every quantized field in these tails (the 255.0 pair belongs
         // to the shared header codec).
         if (!stream.GetQuantizedSigned(m_Wire.attitude,
-                                       CRPCMarshalStream::ORIENTATION_INV_SCALE)) {
+                                       RPCMarshalStream::ORIENTATION_INV_SCALE)) {
             return stream.GetError();
         }
         if (!RPCGetSizedBlock(stream, m_Wire.nameASize, m_Wire.nameABuffer)) {

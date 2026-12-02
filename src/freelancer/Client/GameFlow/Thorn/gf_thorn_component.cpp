@@ -17,88 +17,88 @@
 
 namespace
 {
-    char const* const GScriptBaseFile = "E:\\FL\\Scratch\\Source\\Client\\Gf\\ScriptBase.cpp";
+    char const* const g_ScriptBaseFile = "E:\\FL\\Scratch\\Source\\Client\\Gf\\ScriptBase.cpp";
 
     // The QueryInterface table at 0x005cca20: {IID, facet offset}, null-terminated. An offset
     // with the high bit set would name a field holding the facet pointer; none of retail's nine
     // entries uses it.
-    struct FThornFacetEntry
+    struct ThornFacetEntry
     {
-        char const* Iid;
-        unsigned long Offset;
+        char const* iid;
+        unsigned long offset;
     };
 
-    FThornFacetEntry const G_ThornFacetTable[] = {
-        {Iids::CompoundControl, 0x00},     {Iids::SoundControl, 0x04},
-        {Iids::IKControl, 0x08},           {Iids::GeoTransformControl, 0x0c},
-        {Iids::CameraControl, 0x10},       {Iids::D3DLightControl, 0x14},
-        {Iids::PSysControl, 0x18},         {Iids::FogControl, 0x1c},
-        {Iids::ReverbControl, 0x20},       {nullptr, 0},
+    ThornFacetEntry const g_ThornFacetTable[] = {
+        {Iids::g_CompoundControl, 0x00},     {Iids::g_SoundControl, 0x04},
+        {Iids::g_IKControl, 0x08},           {Iids::g_GeoTransformControl, 0x0c},
+        {Iids::g_CameraControl, 0x10},       {Iids::D3DLightControl, 0x14},
+        {Iids::g_PSysControl, 0x18},         {Iids::g_FogControl, 0x1c},
+        {Iids::g_ReverbControl, 0x20},       {nullptr, 0},
     };
 
 }
 
 // FUN_0044fbe0. Name is not cleared first: malloc_strcpy overwrites it.
-FThornComponent::FThornComponent(Csys const& ScriptFrame, FGfScript* InOwner,
-                                 FThornEntitySnap const* Desc)
-    : EntityIndex(-1),
-      RefCount(1),
-      Frame(ScriptFrame),
-      Owner(InOwner),
-      Type(Desc->Type)
+CThornComponent::CThornComponent(Csys const& scriptFrame, GFScript* inOwner,
+                                 ThornEntitySnap const* desc)
+    : m_EntityIndex(-1),
+      m_RefCount(1),
+      m_Frame(scriptFrame),
+      m_Owner(inOwner),
+      m_Type(desc->type)
 {
-    malloc_strcpy(&Name, Desc->Name);
-    bReference = (unsigned char)(Desc->Flags & 1);
+    MallocStrcpy(&m_Name, desc->name);
+    m_Reference = (unsigned char)(desc->flags & 1);
 }
 
 // FUN_0044fd80 / FUN_0044fd10.
-FThornComponent::~FThornComponent()
+CThornComponent::~CThornComponent()
 {
-    malloc_strfree(&Name);
+    MallocStrfree(&m_Name);
 }
 
 // LAB_004500d0 (RET 0xc).
-GENRESULT DACOM_API FThornComponent::QueryInterface(const char* Iid, void** Out)
+Genresult DACOM_API CThornComponent::QueryInterface(const char* iid, void** out)
 {
-    unsigned char* Base = reinterpret_cast<unsigned char*>(static_cast<ICompoundControl*>(this));
-    int Index = 0;
-    for (; G_ThornFacetTable[Index].Iid != nullptr; ++Index)
+    unsigned char* base = reinterpret_cast<unsigned char*>(static_cast<ICompoundControl*>(this));
+    int index = 0;
+    for (; g_ThornFacetTable[index].iid != nullptr; ++index)
     {
-        if (std::strcmp(G_ThornFacetTable[Index].Iid, Iid) != 0)
+        if (std::strcmp(g_ThornFacetTable[index].iid, iid) != 0)
             continue;
 
-        unsigned long const Offset = G_ThornFacetTable[Index].Offset;
-        IDAComponent* Facet = nullptr;
-        if ((Offset & 0x80000000) != 0)
-            Facet = *reinterpret_cast<IDAComponent**>(Base + (Offset & 0x7fffffff));
+        unsigned long const offset = g_ThornFacetTable[index].offset;
+        IDAComponent* facet = nullptr;
+        if ((offset & 0x80000000) != 0)
+            facet = *reinterpret_cast<IDAComponent**>(base + (offset & 0x7fffffff));
         else
-            Facet = reinterpret_cast<IDAComponent*>(Base + Offset);
-        Facet->AddRef();
-        *Out = Facet;
+            facet = reinterpret_cast<IDAComponent*>(base + offset);
+        facet->AddRef();
+        *out = facet;
         return GR_OK;
     }
-    *Out = nullptr;
+    *out = nullptr;
     return GR_INTERFACE_UNSUPPORTED;
 }
 
 // LAB_00450180.
-unsigned long DACOM_API FThornComponent::AddRef()
+unsigned long DACOM_API CThornComponent::AddRef()
 {
-    ++RefCount;
-    return RefCount;
+    ++m_RefCount;
+    return m_RefCount;
 }
 
 // LAB_00450190. A count of 0 is not decremented. At zero the count goes back to 1 and
 // FUN_005b7e1d (operator delete) frees the block: the destructor does NOT run, so the name copy
 // (and a derived class's resources) is never released on this path. The scalar deleting
 // destructor (slot 13) is the path that does run it.
-unsigned long DACOM_API FThornComponent::Release()
+unsigned long DACOM_API CThornComponent::Release()
 {
-    if (RefCount > 0)
-        --RefCount;
-    if (RefCount != 0)
-        return RefCount;
-    RefCount = 1;
+    if (m_RefCount > 0)
+        --m_RefCount;
+    if (m_RefCount != 0)
+        return m_RefCount;
+    m_RefCount = 1;
     ::operator delete(static_cast<void*>(this));
     return 0;
 }
@@ -106,175 +106,175 @@ unsigned long DACOM_API FThornComponent::Release()
 // --- defaults -------------------------------------------------------------------------------
 // LAB_00454190 and LAB_0044fcc0 / fcd0 / fce0 / fcf0 answer 0xfffffff9; LAB_00451370 answers 0.
 
-GENRESULT DACOM_API FThornComponent::StartMotion(void*) { return kThornSlotNotImplemented; }
-GENRESULT DACOM_API FThornComponent::StopMotion(void*) { return kThornSlotNotImplemented; }
-GENRESULT DACOM_API FThornComponent::SetFloorHeight(float) { return GR_OK; }
-GENRESULT DACOM_API FThornComponent::AdvanceTime(int) { return GR_OK; }
-GENRESULT DACOM_API FThornComponent::ConnectHardpoints(void*) { return kThornSlotNotImplemented; }
-GENRESULT DACOM_API FThornComponent::DisconnectHardpoints(void*) { return kThornSlotNotImplemented; }
-GENRESULT DACOM_API FThornComponent::GetHardpointXform(int, char const*, Transform*)
+Genresult DACOM_API CThornComponent::StartMotion(void*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+Genresult DACOM_API CThornComponent::StopMotion(void*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+Genresult DACOM_API CThornComponent::SetFloorHeight(float) { return GR_OK; }
+Genresult DACOM_API CThornComponent::AdvanceTime(int) { return GR_OK; }
+Genresult DACOM_API CThornComponent::ConnectHardpoints(void*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+Genresult DACOM_API CThornComponent::DisconnectHardpoints(void*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+Genresult DACOM_API CThornComponent::GetHardpointXform(int, char const*, Transform*)
 {
-    return kThornSlotNotImplemented;
+    return THORN_SLOT_NOT_IMPLEMENTED;
 }
 
 // LAB_0044fcb0.
-GENRESULT DACOM_API FThornComponent::GetFloorHeight(float* OutHeight)
+Genresult DACOM_API CThornComponent::GetFloorHeight(float* outHeight)
 {
-    *OutHeight = 0.0f;
+    *outHeight = 0.0f;
     return GR_OK;
 }
 
-GENRESULT DACOM_API FThornComponent::SetTransform(const Transform*) { return kThornSlotNotImplemented; }
-GENRESULT DACOM_API FThornComponent::GetTransform(Transform*) { return kThornSlotNotImplemented; }
+Genresult DACOM_API CThornComponent::SetTransform(const Transform*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+Genresult DACOM_API CThornComponent::GetTransform(Transform*) { return THORN_SLOT_NOT_IMPLEMENTED; }
 
-GENRESULT DACOM_API FThornComponent::StartSound(void*, int) { return kThornSlotNotImplemented; }
-GENRESULT DACOM_API FThornComponent::StopSound(void*) { return kThornSlotNotImplemented; }
-GENRESULT DACOM_API FThornComponent::SetAttenuation(float) { return kThornSlotNotImplemented; }
-GENRESULT DACOM_API FThornComponent::SetPan(float) { return kThornSlotNotImplemented; }
-GENRESULT DACOM_API FThornComponent::GetAttenuation(float*) { return kThornSlotNotImplemented; }
-GENRESULT DACOM_API FThornComponent::GetPan(float*) { return kThornSlotNotImplemented; }
-GENRESULT DACOM_API FThornComponent::SetAudioProps(float const*, int) { return kThornSlotNotImplemented; }
-GENRESULT DACOM_API FThornComponent::GetAudioProps(float*, int) { return kThornSlotNotImplemented; }
+Genresult DACOM_API CThornComponent::StartSound(void*, int) { return THORN_SLOT_NOT_IMPLEMENTED; }
+Genresult DACOM_API CThornComponent::StopSound(void*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+Genresult DACOM_API CThornComponent::SetAttenuation(float) { return THORN_SLOT_NOT_IMPLEMENTED; }
+Genresult DACOM_API CThornComponent::SetPan(float) { return THORN_SLOT_NOT_IMPLEMENTED; }
+Genresult DACOM_API CThornComponent::GetAttenuation(float*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+Genresult DACOM_API CThornComponent::GetPan(float*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+Genresult DACOM_API CThornComponent::SetAudioProps(float const*, int) { return THORN_SLOT_NOT_IMPLEMENTED; }
+Genresult DACOM_API CThornComponent::GetAudioProps(float*, int) { return THORN_SLOT_NOT_IMPLEMENTED; }
 
-GENRESULT DACOM_API FThornComponent::StartIk(void*, Vector*, Matrix*) { return kThornSlotNotImplemented; }
-GENRESULT DACOM_API FThornComponent::StopIk(void*) { return kThornSlotNotImplemented; }
-GENRESULT DACOM_API FThornComponent::UpdateIk(void*, Vector*, Matrix*) { return kThornSlotNotImplemented; }
+Genresult DACOM_API CThornComponent::StartIk(void*, Vector*, Matrix*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+Genresult DACOM_API CThornComponent::StopIk(void*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+Genresult DACOM_API CThornComponent::UpdateIk(void*, Vector*, Matrix*) { return THORN_SLOT_NOT_IMPLEMENTED; }
 
-GENRESULT DACOM_API FThornComponent::SetPosition(const Vector*) { return kThornSlotNotImplemented; }
-GENRESULT DACOM_API FThornComponent::SetOrientation(const Matrix*) { return kThornSlotNotImplemented; }
-GENRESULT DACOM_API FThornComponent::GetPosition(Vector*) { return kThornSlotNotImplemented; }
-GENRESULT DACOM_API FThornComponent::GetOrientation(Matrix*) { return kThornSlotNotImplemented; }
+Genresult DACOM_API CThornComponent::SetPosition(const Vector*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+Genresult DACOM_API CThornComponent::SetOrientation(const Matrix*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+Genresult DACOM_API CThornComponent::GetPosition(Vector*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+Genresult DACOM_API CThornComponent::GetOrientation(Matrix*) { return THORN_SLOT_NOT_IMPLEMENTED; }
 
-GENRESULT DACOM_API FThornComponent::SetFov(const float*) { return kThornSlotNotImplemented; }
-GENRESULT DACOM_API FThornComponent::CameraSlot4(void*) { return kThornSlotNotImplemented; }
-GENRESULT DACOM_API FThornComponent::SetAspect(const float*) { return kThornSlotNotImplemented; }
-GENRESULT DACOM_API FThornComponent::SetNear(const float*) { return kThornSlotNotImplemented; }
-GENRESULT DACOM_API FThornComponent::SetFar(const float*) { return kThornSlotNotImplemented; }
-GENRESULT DACOM_API FThornComponent::GetFov(float*) { return kThornSlotNotImplemented; }
-GENRESULT DACOM_API FThornComponent::CameraSlot9(void*) { return kThornSlotNotImplemented; }
-GENRESULT DACOM_API FThornComponent::GetAspect(float*) { return kThornSlotNotImplemented; }
-GENRESULT DACOM_API FThornComponent::GetNear(float*) { return kThornSlotNotImplemented; }
-GENRESULT DACOM_API FThornComponent::GetFar(float*) { return kThornSlotNotImplemented; }
+Genresult DACOM_API CThornComponent::SetFov(const float*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+Genresult DACOM_API CThornComponent::CameraSlot4(void*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+Genresult DACOM_API CThornComponent::SetAspect(const float*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+Genresult DACOM_API CThornComponent::SetNear(const float*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+Genresult DACOM_API CThornComponent::SetFar(const float*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+Genresult DACOM_API CThornComponent::GetFov(float*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+Genresult DACOM_API CThornComponent::CameraSlot9(void*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+Genresult DACOM_API CThornComponent::GetAspect(float*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+Genresult DACOM_API CThornComponent::GetNear(float*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+Genresult DACOM_API CThornComponent::GetFar(float*) { return THORN_SLOT_NOT_IMPLEMENTED; }
 
-GENRESULT DACOM_API FThornComponent::SetOn(int) { return kThornSlotNotImplemented; }
-GENRESULT DACOM_API FThornComponent::SetLight(void const*) { return kThornSlotNotImplemented; }
-GENRESULT DACOM_API FThornComponent::SetDirection(Vector*) { return kThornSlotNotImplemented; }
-GENRESULT DACOM_API FThornComponent::GetOn(int*) { return kThornSlotNotImplemented; }
-GENRESULT DACOM_API FThornComponent::GetLight(void*) { return kThornSlotNotImplemented; }
-GENRESULT DACOM_API FThornComponent::GetDirection(Vector*) { return kThornSlotNotImplemented; }
+Genresult DACOM_API CThornComponent::SetOn(int) { return THORN_SLOT_NOT_IMPLEMENTED; }
+Genresult DACOM_API CThornComponent::SetLight(void const*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+Genresult DACOM_API CThornComponent::SetDirection(Vector*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+Genresult DACOM_API CThornComponent::GetOn(int*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+Genresult DACOM_API CThornComponent::GetLight(void*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+Genresult DACOM_API CThornComponent::GetDirection(Vector*) { return THORN_SLOT_NOT_IMPLEMENTED; }
 
-GENRESULT DACOM_API FThornComponent::Start() { return kThornSlotNotImplemented; }
-GENRESULT DACOM_API FThornComponent::StopEffect() { return kThornSlotNotImplemented; }
-GENRESULT DACOM_API FThornComponent::Tick(int) { return kThornSlotNotImplemented; }
-GENRESULT DACOM_API FThornComponent::SetSparam(float) { return kThornSlotNotImplemented; }
-GENRESULT DACOM_API FThornComponent::GetSparam(float*) { return kThornSlotNotImplemented; }
+Genresult DACOM_API CThornComponent::Start() { return THORN_SLOT_NOT_IMPLEMENTED; }
+Genresult DACOM_API CThornComponent::StopEffect() { return THORN_SLOT_NOT_IMPLEMENTED; }
+Genresult DACOM_API CThornComponent::Tick(int) { return THORN_SLOT_NOT_IMPLEMENTED; }
+Genresult DACOM_API CThornComponent::SetSparam(float) { return THORN_SLOT_NOT_IMPLEMENTED; }
+Genresult DACOM_API CThornComponent::GetSparam(float*) { return THORN_SLOT_NOT_IMPLEMENTED; }
 
-GENRESULT DACOM_API FThornComponent::SetOn(unsigned char) { return kThornSlotNotImplemented; }
-GENRESULT DACOM_API FThornComponent::GetOn(unsigned char*) { return kThornSlotNotImplemented; }
-GENRESULT DACOM_API FThornComponent::SetColor(int const*) { return kThornSlotNotImplemented; }
-GENRESULT DACOM_API FThornComponent::GetColor(int*) { return kThornSlotNotImplemented; }
-GENRESULT DACOM_API FThornComponent::SetRange(float, float, float) { return kThornSlotNotImplemented; }
-GENRESULT DACOM_API FThornComponent::SetRangeValue(const float*, const float*, const float*) { return kThornSlotNotImplemented; }
-GENRESULT DACOM_API FThornComponent::GetRange(float*, float*, float*) { return kThornSlotNotImplemented; }
-GENRESULT DACOM_API FThornComponent::SetTableMode(unsigned char, unsigned int)
+Genresult DACOM_API CThornComponent::SetOn(unsigned char) { return THORN_SLOT_NOT_IMPLEMENTED; }
+Genresult DACOM_API CThornComponent::GetOn(unsigned char*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+Genresult DACOM_API CThornComponent::SetColor(int const*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+Genresult DACOM_API CThornComponent::GetColor(int*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+Genresult DACOM_API CThornComponent::SetRange(float, float, float) { return THORN_SLOT_NOT_IMPLEMENTED; }
+Genresult DACOM_API CThornComponent::SetRangeValue(const float*, const float*, const float*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+Genresult DACOM_API CThornComponent::GetRange(float*, float*, float*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+Genresult DACOM_API CThornComponent::SetTableMode(unsigned char, unsigned int)
 {
-    return kThornSlotNotImplemented;
+    return THORN_SLOT_NOT_IMPLEMENTED;
 }
-GENRESULT DACOM_API FThornComponent::GetTableMode(unsigned char*, unsigned int*) { return kThornSlotNotImplemented; }
-GENRESULT DACOM_API FThornComponent::SetPacked(FThornFog8 const*) { return kThornSlotNotImplemented; }
-GENRESULT DACOM_API FThornComponent::GetPacked(FThornFog8*) { return kThornSlotNotImplemented; }
+Genresult DACOM_API CThornComponent::GetTableMode(unsigned char*, unsigned int*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+Genresult DACOM_API CThornComponent::SetPacked(ThornFog8 const*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+Genresult DACOM_API CThornComponent::GetPacked(ThornFog8*) { return THORN_SLOT_NOT_IMPLEMENTED; }
 
-GENRESULT DACOM_API FThornComponent::SetReverb(unsigned int, float, float, float)
+Genresult DACOM_API CThornComponent::SetReverb(unsigned int, float, float, float)
 {
-    return kThornSlotNotImplemented;
+    return THORN_SLOT_NOT_IMPLEMENTED;
 }
-GENRESULT DACOM_API FThornComponent::GetReverb(float*, float*, float*, float*)
+Genresult DACOM_API CThornComponent::GetReverb(float*, float*, float*, float*)
 {
-    return kThornSlotNotImplemented;
+    return THORN_SLOT_NOT_IMPLEMENTED;
 }
 
 // --- the identity tail's base bodies --------------------------------------------------------
-void FThornComponent::Stop() {}
-void FThornComponent::SetSpawnTable(FThornComponent**, int) {}
-bool FThornComponent::FindActor(char const*, void**, FCharacterObject**) { return false; }
-void FThornComponent::DrawEffects(ICamera*) {}
-void FThornComponent::SetScene(void*) {}
-void FThornComponent::SetFlags(unsigned char, unsigned char, unsigned char, unsigned char) {}
-void FThornComponent::RefreshSound() {}
-bool FThornComponent::IsBackgroundSound() { return false; }
+void CThornComponent::Stop() {}
+void CThornComponent::SetSpawnTable(CThornComponent**, int) {}
+bool CThornComponent::FindActor(char const*, void**, CCharacterObject**) { return false; }
+void CThornComponent::DrawEffects(ICamera*) {}
+void CThornComponent::SetScene(void*) {}
+void CThornComponent::SetFlags(unsigned char, unsigned char, unsigned char, unsigned char) {}
+void CThornComponent::RefreshSound() {}
+bool CThornComponent::IsBackgroundSound() { return false; }
 
 // FUN_00450070.
-bool FThornComponent::MatchesEntity(int InType, char const* InName) const
+bool CThornComponent::MatchesEntity(int inType, char const* inName) const
 {
-    if (bReference != 0)
+    if (m_Reference != 0)
         return false;
-    if (Type != InType)
+    if (m_Type != inType)
         return false;
-    return std::strcmp(Name, InName) == 0;
+    return std::strcmp(m_Name, inName) == 0;
 }
 
 // FUN_0044fdd0. The two summaries are destroy()ed A then B before their destructors run (B,
 // then A).
-void FThornComponent::ConnectEntityHardpoints(int IndexA, char const* HpA, int IndexB,
-                                              char const* HpB)
+void CThornComponent::ConnectEntityHardpoints(int indexA, char const* hpA, int indexB,
+                                              char const* hpB)
 {
-    FThornComponent* EntityA = Owner->Spawned[IndexA];
-    FThornComponent* EntityB = Owner->Spawned[IndexB];
-    if (EntityA == nullptr || EntityB == nullptr)
+    CThornComponent* entityA = m_Owner->m_Spawned[indexA];
+    CThornComponent* entityB = m_Owner->m_Spawned[indexB];
+    if (entityA == nullptr || entityB == nullptr)
         return;
 
-    HardpointSummary SummaryA;
-    HardpointSummary SummaryB;
-    SummaryA.analyze_instance(EntityA->GetEngineInstance());
-    SummaryB.analyze_instance(EntityB->GetEngineInstance());
+    CHardpointSummary summaryA;
+    CHardpointSummary summaryB;
+    summaryA.AnalyzeInstance(entityA->GetEngineInstance());
+    summaryB.AnalyzeInstance(entityB->GetEngineInstance());
 
-    FHardpointKey KeyA;
-    KeyA.Name = HpA;
-    KeyA.Crc = DACOM_CRC::GetCRC32(HpA);
-    FHardpointKey KeyB;
-    KeyB.Name = HpB;
-    KeyB.Crc = DACOM_CRC::GetCRC32(HpB);
+    HardpointKey keyA;
+    keyA.name = hpA;
+    keyA.crc = DACOM_CRC::GetCRC32(hpA);
+    HardpointKey keyB;
+    keyB.name = hpB;
+    keyB.crc = DACOM_CRC::GetCRC32(hpB);
 
-    long const InstanceA = SummaryA.find_name_instance(HpA);
-    long const InstanceB = SummaryB.find_name_instance(HpB);
-    if (DALib::g_Hardpoint->ConnectHardpoints(InstanceB, &KeyB,
-                                            InstanceA, &KeyA) != 0)
+    long const instanceA = summaryA.FindNameInstance(hpA);
+    long const instanceB = summaryB.FindNameInstance(hpB);
+    if (DALib::g_Hardpoint->ConnectHardpoints(instanceB, &keyB,
+                                            instanceA, &keyA) != 0)
     {
-        FDUMP(kFdumpError,
+        g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Cannot connect hardpoint %s on entity %s to hardpoint %s on "
               "entity %s",
-              GScriptBaseFile, 0x5e, HpB, EntityB->Name, HpA, EntityA->Name);
+              g_ScriptBaseFile, 0x5e, hpB, entityB->m_Name, hpA, entityA->m_Name);
     }
 
-    SummaryA.destroy();
-    SummaryB.destroy();
+    summaryA.Destroy();
+    summaryB.Destroy();
 }
 
 // FUN_0044ff30. Same shape; the joint goes away through DALib::g_Engine slot 48 (+0xc0) with
 // (instance B, instance A), and anything but 1 is reported.
-void FThornComponent::DisconnectEntityHardpoints(int IndexA, char const* HpA, int IndexB,
-                                                 char const* HpB)
+void CThornComponent::DisconnectEntityHardpoints(int indexA, char const* hpA, int indexB,
+                                                 char const* hpB)
 {
-    FThornComponent* EntityA = Owner->Spawned[IndexA];
-    FThornComponent* EntityB = Owner->Spawned[IndexB];
-    if (EntityA == nullptr || EntityB == nullptr)
+    CThornComponent* entityA = m_Owner->m_Spawned[indexA];
+    CThornComponent* entityB = m_Owner->m_Spawned[indexB];
+    if (entityA == nullptr || entityB == nullptr)
         return;
 
-    HardpointSummary SummaryA;
-    HardpointSummary SummaryB;
-    SummaryA.analyze_instance(EntityA->GetEngineInstance());
-    SummaryB.analyze_instance(EntityB->GetEngineInstance());
+    CHardpointSummary summaryA;
+    CHardpointSummary summaryB;
+    summaryA.AnalyzeInstance(entityA->GetEngineInstance());
+    summaryB.AnalyzeInstance(entityB->GetEngineInstance());
 
-    long const InstanceA = SummaryA.find_name_instance(HpA);
-    long const InstanceB = SummaryB.find_name_instance(HpB);
-    if (DALib::g_Engine->DestroyJoint(InstanceB, InstanceA) != 1)
+    long const instanceA = summaryA.FindNameInstance(hpA);
+    long const instanceB = summaryB.FindNameInstance(hpB);
+    if (DALib::g_Engine->DestroyJoint(instanceB, instanceA) != 1)
     {
-        FDUMP(kFdumpError,
+        g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Cannot disconnect hardpoint %s on entity %s from hardpoint %s "
               "on entity %s",
-              GScriptBaseFile, 0x81, HpB, EntityB->Name, HpA, EntityA->Name);
+              g_ScriptBaseFile, 0x81, hpB, entityB->m_Name, hpA, entityA->m_Name);
     }
 
-    SummaryA.destroy();
-    SummaryB.destroy();
+    summaryA.Destroy();
+    summaryB.Destroy();
 }

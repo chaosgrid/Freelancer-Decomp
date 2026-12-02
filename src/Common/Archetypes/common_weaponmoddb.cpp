@@ -20,80 +20,80 @@
 
 extern "C"
 {
-    __declspec(dllimport) extern void(__cdecl* FDUMP)(int flags, const char* fmt, ...);
+    __declspec(dllimport) extern void(__cdecl* g_Fdump)(int flags, const char* fmt, ...);
 }
 
 namespace
 {
-    const char kWeaponModSource[] = "E:\\FL\\Scratch\\Source\\Common\\WeaponModDB.cpp";
+    const char g_WeaponModSource[] = "E:\\FL\\Scratch\\Source\\Common\\WeaponModDB.cpp";
 
-    const float kDefaultShieldMod = 1.0f;
+    const float DEFAULT_SHIELD_MOD = 1.0f;
 
-    std::map<unsigned, FWeaponType> GWeaponTypes;
+    std::map<unsigned, WeaponType> g_WeaponTypes;
 }
 
 // FUN_06341790 (called from DataConfig::startup with the resolved path). The path is opened as
-// given. Each [WeaponType] starts with no current type;
+// given. Each [m_WeaponType] starts with no current type;
 // "nickname" inserts {id, empty map} (an existing entry is kept) and makes it current;
 // "shield_mod" with a current type inserts CreateID(value 0) -> value 1 (first one stays).
-void __cdecl WeaponModDB_load(char const* Path)
+void __cdecl WeaponModDBLoad(char const* path)
 {
-    INI_Reader Reader;
-    if (!Reader.open(Path, false))
+    INIReader reader;
+    if (!reader.Open(path, false))
     {
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: Failed to open WeaponMod file %s.", kWeaponModSource,
-              0x48, Path);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Failed to open WeaponMod file %s.", g_WeaponModSource,
+              0x48, path);
         return;
     }
 
-    FWeaponType* Current = nullptr;
-    while (Reader.read_header())
+    WeaponType* current = nullptr;
+    while (reader.ReadHeader())
     {
-        if (!Reader.is_header("WeaponType"))
+        if (!reader.IsHeader("WeaponType"))
             continue;
-        Current = nullptr;
-        if (!Reader.read_value())
+        current = nullptr;
+        if (!reader.ReadValue())
             continue;
 
         do
         {
-            if (Reader.is_value("nickname"))
+            if (reader.IsValue("nickname"))
             {
-                unsigned NicknameId = CreateID(Reader.get_value_string());
-                std::map<unsigned, FWeaponType>::iterator It = GWeaponTypes.find(NicknameId);
-                if (It == GWeaponTypes.end())
+                unsigned nicknameID = CreateID(reader.GetValueString());
+                std::map<unsigned, WeaponType>::iterator it = g_WeaponTypes.find(nicknameID);
+                if (it == g_WeaponTypes.end())
                 {
-                    FWeaponType Type;
-                    Type.NicknameId = NicknameId;
-                    It = GWeaponTypes.insert(std::pair<unsigned, FWeaponType>(NicknameId, Type))
+                    WeaponType type;
+                    type.nicknameID = nicknameID;
+                    it = g_WeaponTypes.insert(std::pair<unsigned, WeaponType>(nicknameID, type))
                              .first;
                 }
-                Current = &It->second;
+                current = &it->second;
             }
-            else if (Reader.is_value("shield_mod") && Current != nullptr)
+            else if (reader.IsValue("shield_mod") && current != nullptr)
             {
-                unsigned ShieldId = CreateID(Reader.get_value_string(0));
-                float Modifier = Reader.get_value_float(1);
-                if (Current->ShieldMods.find(ShieldId) == Current->ShieldMods.end())
-                    Current->ShieldMods[ShieldId] = Modifier;
+                unsigned shieldID = CreateID(reader.GetValueString(0));
+                float modifier = reader.GetValueFloat(1);
+                if (current->shieldMods.find(shieldID) == current->shieldMods.end())
+                    current->shieldMods[shieldID] = modifier;
             }
-        } while (Reader.read_value());
+        } while (reader.ReadValue());
     }
 }
 
-void __cdecl WeaponModDB_destroy()
+void __cdecl WeaponModDBDestroy()
 {
-    GWeaponTypes.clear();
+    g_WeaponTypes.clear();
 }
 
-float __cdecl WeaponModDB_GetShieldMod(unsigned WeaponTypeId, unsigned ShieldTypeId)
+float __cdecl WeaponModDBGetShieldMod(unsigned weaponTypeID, unsigned shieldTypeID)
 {
-    std::map<unsigned, FWeaponType>::const_iterator WeaponIt = GWeaponTypes.find(WeaponTypeId);
-    if (WeaponIt == GWeaponTypes.end())
-        return kDefaultShieldMod;
+    std::map<unsigned, WeaponType>::const_iterator weaponIt = g_WeaponTypes.find(weaponTypeID);
+    if (weaponIt == g_WeaponTypes.end())
+        return DEFAULT_SHIELD_MOD;
 
-    std::map<unsigned, float>::const_iterator ModIt = WeaponIt->second.ShieldMods.find(ShieldTypeId);
-    if (ModIt == WeaponIt->second.ShieldMods.end())
-        return kDefaultShieldMod;
-    return ModIt->second;
+    std::map<unsigned, float>::const_iterator modIt = weaponIt->second.shieldMods.find(shieldTypeID);
+    if (modIt == weaponIt->second.shieldMods.end())
+        return DEFAULT_SHIELD_MOD;
+    return modIt->second;
 }

@@ -6,7 +6,7 @@
 #include "Space/Cameras/space_camera_rear.h"
 #include "Space/space_scene_obj_draw.h"
 
-#include "Space/Cameras/space_camera_first.h"  // G_FirstPersonMathEngine (DAT_00675220, shared Cockpit.cpp cache)
+#include "Space/Cameras/space_camera_first.h"  // g_FirstPersonMathEngine (DAT_00675220, shared Cockpit.cpp cache)
 
 #include "common_cobject.h"
 #include "common_csys.h"         // Acquire3DMathEngine (FUN_005b73e0)
@@ -22,19 +22,19 @@
 
 namespace
 {
-    const char kCockpitCpp[] = "E:\\FL\\Scratch\\Source\\Client\\space\\Cockpit.cpp";
+    const char g_CockpitCpp[] = "E:\\FL\\Scratch\\Source\\Client\\space\\Cockpit.cpp";
 
     // .rdata 0x005dbf48: (double)(float)pi -- the yaw the rear view turns the ship's
     // orientation by.
-    const double kRearViewYaw = 3.1415927410125732;
+    const double REAR_VIEW_YAW = 3.1415927410125732;
 }
 
-void FRearViewCamera::Construct()
+void CRearViewCamera::Construct()
 {
     // FUN_0051ad30.
-    FHudCamera::Construct();
+    CHUDCamera::Construct();
 
-    ViewPosition = {0.0f, 5.0f, 20.0f};
+    m_ViewPosition = {0.0f, 5.0f, 20.0f};
 
     // Retail's face table 0x005dbe18 has the same one slot as HUDCamera's 0x005dc084
     // (FUN_0051d7f0); the port shares it.
@@ -46,113 +46,113 @@ const char* RearViewCameraGetName()
     return "RearView";
 }
 
-void FRearViewCamera::Update(float DeltaSeconds)
+void CRearViewCamera::Update(float deltaSeconds)
 {
     // LAB_0051b0d0 (slot 0x6c).
-    FHudCamera* const Hud = this;
-    FSpaceCamera* const Space = SpaceCameraOf(Hud);
+    CHUDCamera* const hud = this;
+    CSpaceCamera* const space = SpaceCameraOf(hud);
 
     // Only with a watched client ship (CObject mask 0x503); HUDCamera's update runs either way.
-    if (GameCameraWatchedShip(Hud) != nullptr)
+    if (GameCameraWatchedShip(hud) != nullptr)
     {
-        IObjRW* const Object = GameCameraGetTarget(Hud);
+        IObjRW* const object = GameCameraGetTarget(hud);
 
-        Matrix Orientation;
-        Orientation = Object->get_transform().Rotation;
+        Matrix orientation;
+        orientation = object->GetTransform().rotation;
 
         // cos/sin kept double; per row, x' and z' both from the row's original x and z.
         // Column 1 is untouched.
-        const double Cos = cos(kRearViewYaw);
-        const double Sin = sin(kRearViewYaw);
-        for (int Row = 0; Row < 3; ++Row)
+        const double cosValue = cos(REAR_VIEW_YAW);
+        const double sinValue = sin(REAR_VIEW_YAW);
+        for (int row = 0; row < 3; ++row)
         {
-            const double X = Orientation.E[Row][0];
-            Orientation.E[Row][0] =
-                (float)(X * Cos - Sin * (double)Orientation.E[Row][2]);
-            Orientation.E[Row][2] =
-                (float)(X * Sin + Cos * (double)Orientation.E[Row][2]);
+            const double x = orientation.e[row][0];
+            orientation.e[row][0] =
+                (float)(x * cosValue - sinValue * (double)orientation.e[row][2]);
+            orientation.e[row][2] =
+                (float)(x * sinValue + cosValue * (double)orientation.e[row][2]);
         }
 
-        Hud->ApplyShake(&Orientation);
+        hud->ApplyShake(&orientation);
 
         // The view position (+0x100) through the shaken orientation, using Cockpit.cpp's shared
         // math engine cache DAT_00675220.
-        if (G_FirstPersonMathEngine == nullptr)
-            G_FirstPersonMathEngine = Acquire3DMathEngine();
-        Vector Offset;
-        G_FirstPersonMathEngine->TransformMatrix(
-            Offset, Orientation,
-            ViewPosition);
+        if (g_FirstPersonMathEngine == nullptr)
+            g_FirstPersonMathEngine = Acquire3DMathEngine();
+        Vector offset;
+        g_FirstPersonMathEngine->TransformMatrix(
+            offset, orientation,
+            m_ViewPosition);
 
-        Vector const& ShipPos = Object->get_position();
-        Vector Position;
-        Position.x = Offset.x + ShipPos.x;
-        Position.y = Offset.y + ShipPos.y;
-        Position.z = Offset.z + ShipPos.z;
+        Vector const& shipPos = object->GetPosition();
+        Vector position;
+        position.x = offset.x + shipPos.x;
+        position.y = offset.y + shipPos.y;
+        position.z = offset.z + shipPos.z;
 
-        Space->World = Orientation;
-        Space->WorldPos = Position;
-        Space->bViewDirty = 1;
+        space->world = orientation;
+        space->worldPos = position;
+        space->m_ViewDirty = 1;
     }
 
-    Hud->FHudCamera::Update(DeltaSeconds);
+    hud->CHUDCamera::Update(deltaSeconds);
 }
 
-bool FRearViewCamera::Load(const char* CockpitIniPath)
+bool CRearViewCamera::Load(const char* cockpitINIPath)
 {
     // FUN_0051ad80, in retail's order. The warnings carry retail's Cockpit.cpp line numbers.
-    bool bOk = true;
+    bool ok = true;
 
-    INI_Reader Reader;
-    if (!Reader.open(CockpitIniPath, false))
+    INIReader reader;
+    if (!reader.Open(cockpitINIPath, false))
     {
-        FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: rearview camera file not found '%s'\n",
-              kCockpitCpp, 0x6e3, CockpitIniPath);
-        bOk = false;
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: rearview camera file not found '%s'\n",
+              g_CockpitCpp, 0x6e3, cockpitINIPath);
+        ok = false;
     }
 
-    while (Reader.read_header())
+    while (reader.ReadHeader())
     {
-        // [RearView] is recognised only to warn about it; no key is read from it.
-        if (Reader.is_header("RearView"))
+        // [m_RearView] is recognised only to warn about it; no key is read from it.
+        if (reader.IsHeader("RearView"))
         {
-            FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: [RearView] is obsolete in file %s\n",
-                  kCockpitCpp, 0x6ea, CockpitIniPath);
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: [RearView] is obsolete in file %s\n",
+                  g_CockpitCpp, 0x6ea, cockpitINIPath);
             continue;
         }
 
-        if (!Reader.is_header("RearViewCamera"))
+        if (!reader.IsHeader("RearViewCamera"))
             continue;
 
-        while (Reader.read_value())
+        while (reader.ReadValue())
         {
-            if (!Reader.is_value("view_position"))
+            if (!reader.IsValue("view_position"))
                 continue;
 
             // Retail reads the components in the order 1, 0, 2 (FPU stack juggling); reading
             // them straight through is equivalent.
-            const float X = Reader.get_value_float(0);
-            const float Y = Reader.get_value_float(1);
-            const float Z = Reader.get_value_float(2);
+            const float x = reader.GetValueFloat(0);
+            const float y = reader.GetValueFloat(1);
+            const float z = reader.GetValueFloat(2);
 
-            ViewPosition = {X, Y, Z};
+            m_ViewPosition = {x, y, z};
         }
     }
 
-    return bOk;
+    return ok;
 }
 
-char const* FRearViewCamera::GetName()
+char const* CRearViewCamera::GetName()
 {
     return RearViewCameraGetName();
 }
 
-void FRearViewCamera::Deactivate()
+void CRearViewCamera::Deactivate()
 {
     DerivedDeactivate();
 }
 
-void FRearViewCamera::DrawScene(unsigned LayerFlags, unsigned Param2)
+void CRearViewCamera::DrawScene(unsigned layerFlags, unsigned param2)
 {
-    SpaceCameraRenderSlot78(this, LayerFlags, Param2);
+    SpaceCameraRenderSlot78(this, layerFlags, param2);
 }

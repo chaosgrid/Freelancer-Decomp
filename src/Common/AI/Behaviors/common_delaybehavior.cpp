@@ -10,90 +10,90 @@
 // DelayBehavior; layout notes are in common_delaybehavior.h.
 
 // FUN_062d0a10. FUN_062d2020 (Behavior's ctor), then the IdleIdea member.
-DelayBehavior::DelayBehavior(int InTypeId)
-    : Behavior(InTypeId)
-    , Watcher2c()   // FUN_062d9b10 (IdleIdea's ctor)
-    , DelayDuration(0.0f)
-    , DelayElapsed(0.0f)
+CDelayBehavior::CDelayBehavior(int inTypeID)
+    : CBehavior(inTypeID)
+    , m_Watcher2c()   // FUN_062d9b10 (IdleIdea's ctor)
+    , m_DelayDuration(0.0f)
+    , m_DelayElapsed(0.0f)
 {
 }
 
 // Slot 0 is FUN_062c7090, the scalar-deleting-dtor thunk shared by 7 vtables; no own cleanup.
-DelayBehavior::~DelayBehavior()
+CDelayBehavior::~CDelayBehavior()
 {
 }
 
 // Slot 1, LAB_062d0a70.
-bool DelayBehavior::SetContext(IObjRW* Param1, IBehaviorManager* Param2, SystemManager* Param3)
+bool CDelayBehavior::SetContext(IObjRW* param1, IBehaviorManager* param2, SystemManager* param3)
 {
-    bool const bOk = BindContext(Param1, Param2, Param3);   // FUN_062d2090
-    if (bOk)
+    bool const ok = BindContext(param1, param2, param3);   // FUN_062d2090
+    if (ok)
     {
-        Watcher2c.SetContext(OwnerContext, SysMgr, Param2);
-        DelayDuration = 0.0f;
-        DelayElapsed = 0.0f;
+        m_Watcher2c.SetContext(m_OwnerContext, m_SysMgr, param2);
+        m_DelayDuration = 0.0f;
+        m_DelayElapsed = 0.0f;
     }
-    return bOk;
+    return ok;
 }
 
 // Slot 3, FUN_062d0ac0.
-void DelayBehavior::ResetTickState()
+void CDelayBehavior::ResetTickState()
 {
-    Behavior::OnEngage();      // FUN_062d20d0
-    DelayElapsed = 0.0f;
+    CBehavior::OnEngage();      // FUN_062d20d0
+    m_DelayElapsed = 0.0f;
 }
 
 // Slot 4, FUN_062cd5e0; ICF-shared with IdleBehavior::Disengage().
-void DelayBehavior::Disengage()
+void CDelayBehavior::Disengage()
 {
-    Watcher2c.Commit();     // IdleIdea, bare RET
-    Behavior::OnDisengage();      // FUN_062d20f0
+    m_Watcher2c.Commit();     // IdleIdea, bare RET
+    CBehavior::OnDisengage();      // FUN_062d20f0
 }
 
 // Slot 5; ICF-shared with CruiseBehavior/IdleBehavior::SetModeFromFlags().
-int DelayBehavior::SetModeFromFlags()
+int CDelayBehavior::SetModeFromFlags()
 {
-    int const Mode = (bDisabled != 0) ? 3 : 1;
-    Readiness = Mode;
-    return Mode;
+    int const mode = (m_Disabled != 0) ? 3 : 1;
+    m_Readiness = mode;
+    return mode;
 }
 
 // Slot 7, FUN_062d0ae0.
-int DelayBehavior::Update()
+int CDelayBehavior::Update()
 {
-    if (OwnerContext == nullptr)
+    if (m_OwnerContext == nullptr)
     {
-        UpdateResult = kBehaviorUpdateAborted;
-        return UpdateResult;
+        m_UpdateResult = BEHAVIOR_UPDATE_ABORTED;
+        return m_UpdateResult;
     }
 
-    Watcher2c.Update(DeltaTime);   // result discarded
+    m_Watcher2c.Update(m_DeltaTime);   // result discarded
 
     // Retail compares the unrounded x87 sum; strictly greater.
-    double const Sum = (double)DelayElapsed + DeltaTime;
-    DelayElapsed = (float)Sum;
-    if (Sum > DelayDuration)
+    double const sum = (double)m_DelayElapsed + m_DeltaTime;
+    m_DelayElapsed = (float)sum;
+    if (sum > m_DelayDuration)
     {
         // Fixed sentinel/reset bit-pattern retail writes verbatim (0xccbebc20).
-        unsigned int SentinelBits = 0xccbebc20;
-        DelayElapsed = *reinterpret_cast<float*>(&SentinelBits);
+        unsigned int sentinelBits = 0xccbebc20;
+        m_DelayElapsed = *reinterpret_cast<float*>(&sentinelBits);
 
-        // 0x14 is DelayBehavior's own index in the BehaviorDispatchTable (GuideBehavior uses 0xe).
-        BehaviorMgr->SetDirectiveResult(BEHAVIOR_DELAY, 0);   // FUN_062d29a0
+        // 0x14 is DelayBehavior's own index in the m_BehaviorDispatchTable (GuideBehavior uses 0xe).
+        m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_DELAY, 0);   // FUN_062d29a0
     }
 
-    UpdateResult = kBehaviorUpdateRunning;
-    return UpdateResult;
+    m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
+    return m_UpdateResult;
 }
 
 // Slot 10, LAB_062d0b40.
-bool DelayBehavior::ApplyDirective(void const* Param)
+bool CDelayBehavior::ApplyDirective(void const* param)
 {
-    float Value = static_cast<pub::AI::DirectiveDelayOp const*>(Param)->DelaySeconds;
+    float value = static_cast<pub::AI::CDirectiveDelayOp const*>(param)->m_DelaySeconds;
 
-    DelayDuration = Value;
-    StateFlags = (unsigned char)(StateFlags | kBehaviorFlagDirectiveAccepted);
-    DelayElapsed = Value; // retail writes the same value to both fields
+    m_DelayDuration = value;
+    m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
+    m_DelayElapsed = value; // retail writes the same value to both fields
 
     return true;
 }

@@ -6,14 +6,14 @@
 
 #include "AreYouSureDlg.h"
 
-CAreYouSureDlg::CAreYouSureDlg(CWnd* Parent)
-	: CDialog(CAreYouSureDlg::IDD, Parent)
+CAreYouSureDlg::CAreYouSureDlg(CWnd* parent)
+	: CDialog(CAreYouSureDlg::IDD, parent)
 {
 }
 
-void CAreYouSureDlg::DoDataExchange(CDataExchange* DX)
+void CAreYouSureDlg::DoDataExchange(CDataExchange* dx)
 {
-	CDialog::DoDataExchange(DX);
+	CDialog::DoDataExchange(dx);
 }
 
 // .rdata:0041c094: no entries.

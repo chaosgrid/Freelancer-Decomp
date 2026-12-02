@@ -7,15 +7,15 @@
 #include "OperationCompleteDlg.h"
 
 // .text:00413d50
-COperationCompleteDlg::COperationCompleteDlg(CWnd* Parent)
-	: CDialog(IDD, Parent)
+COperationCompleteDlg::COperationCompleteDlg(CWnd* parent)
+	: CDialog(IDD, parent)
 {
 }
 
 // .text:00413da0 — empty in retail.
-void COperationCompleteDlg::DoDataExchange(CDataExchange* DX)
+void COperationCompleteDlg::DoDataExchange(CDataExchange* dx)
 {
-	CDialog::DoDataExchange(DX);
+	CDialog::DoDataExchange(dx);
 }
 
 // .rdata:0041e188: no entries.

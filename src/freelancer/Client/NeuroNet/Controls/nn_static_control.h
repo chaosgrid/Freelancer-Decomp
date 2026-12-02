@@ -40,72 +40,72 @@
 #include <stdint.h>
 #include <windows.h>
 
-class NnStaticControl : public WinControl
+class CNNStaticControl : public CWinControl
 {
 public:
     // FUN_00587e40
-    NnStaticControl();
+    CNNStaticControl();
     // FUN_00587f60 (slot 0 FUN_00587f40 is its scalar deleting wrapper)
-    ~NnStaticControl() override;
+    ~CNNStaticControl() override;
 
     // slot 5 LAB_005896b0 (RET 4)
-    void SetPosition(Vector const* NewPosition) override;
+    void SetPosition(Vector const* newPosition) override;
     // slot 7 LAB_00588d00 (RET 4)
-    void SetOrientation(Matrix const* NewOrientation) override;
+    void SetOrientation(Matrix const* newOrientation) override;
     // slot 9 LAB_00587fc0 (RET 8) -- Data is the INI_Reader positioned on this control's section
-    bool Create(Win3D* NewParent, void* Data) override;
+    bool Create(CWin3D* newParent, void* data) override;
     // slot 11 LAB_00588e80
     void Update() override;
     // slot 13 LAB_00588770
     void Draw() override;
     // slot 19 FUN_00588fe0 (RET 4)
-    bool MouseEvent(FWin3DMouseEvent const* Event) override;
+    bool MouseEvent(Win3DMouseEvent const* event) override;
     // slot 34 FUN_005897d0
     void ShowToolTip() override;
     // slot 42 LAB_00589050 (RET 0xc)
-    intptr_t SetProperty(int Msg, uintptr_t A, uintptr_t B) override;
+    intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
 
     // FUN_00588540 (RET 0x3c). Callers: WinControl::CreateStaticControl FUN_005a0db0
     // (0x005a0e19) and LAB_0043d170 (0x0043d222, the briefing window, mission_briefing.cpp).
-    // ForceRadius / RotationSpeed arrive as ints and are stored as floats.
-    void Init(char const* NewMeshPath, Vector const* NewOffset, char const* Hardpoint,
-              Vector const* NewHalfExtents, unsigned char bNewNoZEnable, unsigned char bNewZClear,
-              unsigned char bNewNoMeshRender, unsigned char bNewNoWireRender,
-              unsigned char bNewNoColoring, unsigned char bNewRenderToWindow,
-              unsigned char bNewNoClearRender, int NewForceRadius, int NewRotationSpeed,
-              unsigned char bNewEnableRotation, Vector const* NewStartYpr);
+    // m_ForceRadius / m_RotationSpeed arrive as ints and are stored as floats.
+    void Init(char const* newMeshPath, Vector const* newOffset, char const* hardpoint,
+              Vector const* newHalfExtents, unsigned char newNoZEnable, unsigned char newZClear,
+              unsigned char newNoMeshRender, unsigned char newNoWireRender,
+              unsigned char newNoColoring, unsigned char newRenderToWindow,
+              unsigned char newNoClearRender, int newForceRadius, int newRotationSpeed,
+              unsigned char newEnableRotation, Vector const* newStartYpr);
 
-    float CurRoll;                 // +0x32c
-    float CurPitch;                // +0x330
-    float CurYaw;                  // +0x334
-    Vector StartYpr;             // +0x338 yaw, +0x33c pitch, +0x340 roll
-    unsigned char bNoMeshRender;   // +0x344
-    unsigned char bNoWireRender;   // +0x345
-    unsigned char bNoColoring;     // +0x346
+    float m_CurRoll;                 // +0x32c
+    float m_CurPitch;                // +0x330
+    float m_CurYaw;                  // +0x334
+    Vector m_StartYpr;             // +0x338 yaw, +0x33c pitch, +0x340 roll
+    unsigned char m_NoMeshRender;   // +0x344
+    unsigned char m_NoWireRender;   // +0x345
+    unsigned char m_NoColoring;     // +0x346
     unsigned char Field_0x347;     // +0x347 -- ctor 0; property 0xc (lit) stores A != 0; nothing in StaticControl reads
                                    // it
-    unsigned char bUseColours;     // +0x348
-    unsigned char bEnableRotation; // +0x349
-    unsigned char bNoClearRender;  // +0x34a
-    unsigned char bRenderToWindow; // +0x34b
-    unsigned char bZClear;         // +0x34c
+    unsigned char m_UseColours;     // +0x348
+    unsigned char m_EnableRotation; // +0x349
+    unsigned char m_NoClearRender;  // +0x34a
+    unsigned char m_RenderToWindow; // +0x34b
+    unsigned char m_ZClear;         // +0x34c
     unsigned char Pad34d[3];       // +0x34d
-    FSpaceCamera Camera;           // +0x350
-    unsigned char MeshColour[4];   // +0x410
-    unsigned char WireColour[4];   // +0x414
-    float ForceRadius;             // +0x418
-    float RotationSpeed;           // +0x41c
+    CSpaceCamera m_Camera;           // +0x350
+    unsigned char m_MeshColour[4];   // +0x410
+    unsigned char m_WireColour[4];   // +0x414
+    float m_ForceRadius;             // +0x418
+    float m_RotationSpeed;           // +0x41c
 
 private:
-    NnStaticControl(NnStaticControl const&) = delete;
-    NnStaticControl& operator=(NnStaticControl const&) = delete;
+    CNNStaticControl(CNNStaticControl const&) = delete;
+    CNNStaticControl& operator=(CNNStaticControl const&) = delete;
 };
 
-static_assert(offsetof(NnStaticControl, CurRoll) == 0x32c, "StaticControl +0x32c");
-static_assert(offsetof(NnStaticControl, StartYpr) == 0x338, "StaticControl +0x338");
-static_assert(offsetof(NnStaticControl, bNoMeshRender) == 0x344, "StaticControl +0x344");
-static_assert(offsetof(NnStaticControl, bZClear) == 0x34c, "StaticControl +0x34c");
-static_assert(offsetof(NnStaticControl, Camera) == 0x350, "StaticControl +0x350");
-static_assert(offsetof(NnStaticControl, MeshColour) == 0x410, "StaticControl +0x410");
-static_assert(offsetof(NnStaticControl, ForceRadius) == 0x418, "StaticControl +0x418");
-static_assert(offsetof(NnStaticControl, RotationSpeed) == 0x41c, "StaticControl +0x41c");
+static_assert(offsetof(CNNStaticControl, m_CurRoll) == 0x32c, "StaticControl +0x32c");
+static_assert(offsetof(CNNStaticControl, m_StartYpr) == 0x338, "StaticControl +0x338");
+static_assert(offsetof(CNNStaticControl, m_NoMeshRender) == 0x344, "StaticControl +0x344");
+static_assert(offsetof(CNNStaticControl, m_ZClear) == 0x34c, "StaticControl +0x34c");
+static_assert(offsetof(CNNStaticControl, m_Camera) == 0x350, "StaticControl +0x350");
+static_assert(offsetof(CNNStaticControl, m_MeshColour) == 0x410, "StaticControl +0x410");
+static_assert(offsetof(CNNStaticControl, m_ForceRadius) == 0x418, "StaticControl +0x418");
+static_assert(offsetof(CNNStaticControl, m_RotationSpeed) == 0x41c, "StaticControl +0x41c");

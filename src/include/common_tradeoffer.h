@@ -1,7 +1,7 @@
 // CPlayerTradeOffer: one player's side of a trade in progress.
 //
 // Retail sizeof 0x24; Server.dll allocates two per trade in IServerImpl::InitiateTrade and keeps
-// them in PlayerData::trade_offer (+0x3CC). +0x10 is a VC6 std::list<EquipDesc> in retail; the
+// them in PlayerData::m_TradeOffer (+0x3CC). +0x10 is a VC6 std::list<EquipDesc> in retail; the
 // port's EquipDescList uses the current CRT's std::list, so the size differs, which is harmless
 // because all access goes through named members.
 //
@@ -14,7 +14,7 @@
 
 // CPlayerTradeOffer -- retail sizeof 0x24, one per player while a trade is in progress.
 // Server.dll allocates two per trade in IServerImpl::InitiateTrade and keeps them in
-// PlayerData::trade_offer (+0x3CC). Layout from the copy ctor (0x0631d630), operator=
+// PlayerData::m_TradeOffer (+0x3CC). Layout from the copy ctor (0x0631d630), operator=
 // (0x0631d720), the default ctor (0x0631d8a0) and the dtor (0x0631d8e0); the vftable's sole
 // slot is the deleting destructor. +0x10 is a VC6 std::list<EquipDesc> in retail; the port's
 // EquipDescList uses the current CRT's std::list, so the port's size differs. Harmless:
@@ -23,30 +23,30 @@ class COMMON_API CPlayerTradeOffer
 {
 public:
     CPlayerTradeOffer();
-    CPlayerTradeOffer(CPlayerTradeOffer const& Other);
-    CPlayerTradeOffer& operator=(CPlayerTradeOffer const& Other);
+    CPlayerTradeOffer(CPlayerTradeOffer const& other);
+    CPlayerTradeOffer& operator=(CPlayerTradeOffer const& other);
     virtual ~CPlayerTradeOffer();
 
     unsigned int GetTargetPlayerID();
     unsigned long GetMoneyOffered();
 
     // Common.dll 0xbd950 (ICF-folded setter).
-    void SetMoneyOffered(unsigned long Money);
+    void SetMoneyOffered(unsigned long money);
 
     // Common.dll 0xbd620.
     bool GetAccepted();
 
     // Common.dll 0xbd960. IServerImpl::AcceptTrade reads the flag for its mutual-accept check.
-    void SetAccepted(bool bAccepted);
+    void SetAccepted(bool accepted);
 
     // Common.dll 0xa9b30 (ICF-folded setter).
-    void SetSourcePlayerID(unsigned int Id);
+    void SetSourcePlayerID(unsigned int id);
 
     // Common.dll 0xbd940 (ICF-folded setter).
-    void SetTargetPlayerID(unsigned int Id);
+    void SetTargetPlayerID(unsigned int id);
 
     // Common.dll 0xd2f40 (ICF-folded setter).
-    void SetTargetOffer(CPlayerTradeOffer* Offer);
+    void SetTargetOffer(CPlayerTradeOffer* offer);
 
     // 0x06261dc0: the offered items, embedded at +0x10.
     EquipDescList& GetList();
@@ -56,12 +56,12 @@ public:
     CPlayerTradeOffer* GetTargetOffer();
 
 private:
-    unsigned int SourcePlayerId;        // +0x04
-    unsigned int TargetPlayerId;        // +0x08
-    CPlayerTradeOffer* TargetOffer;     // +0x0c
+    unsigned int m_SourcePlayerID;        // +0x04
+    unsigned int m_TargetPlayerID;        // +0x08
+    CPlayerTradeOffer* m_TargetOffer;     // +0x0c
     // +0x10. Its allocator byte is copied by the copy ctor and not by operator=, as VC6's
     // std::list does.
-    EquipDescList List;                 // +0x10
-    unsigned long MoneyOffered;         // +0x1c
-    bool Accepted;                      // +0x20
+    EquipDescList m_List;                 // +0x10
+    unsigned long m_MoneyOffered;         // +0x1c
+    bool m_Accepted;                      // +0x20
 };

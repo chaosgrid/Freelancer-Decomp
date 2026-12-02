@@ -13,9 +13,9 @@ struct CShip; // common_cobject.h
 
 namespace CmnBehavior
 {
-    // IObjInspect::is_player on the owner (Sys->SelfTarget.Iface); no null tests, as retail.
-    bool OwnerIsPlayer(SystemManager* Sys);
+    // IObjInspect::is_player on the owner (Sys->m_SelfTarget.Iface); no null tests, as retail.
+    bool OwnerIsPlayer(SystemManager* sys);
 
     // `[obj+0x4c] & 0x503 == 0x503` -- the object as a CShip if it is a ship, else null.
-    CShip const* ShipOrNull(CObject const* Object);
+    CShip const* ShipOrNull(CObject const* object);
 }

@@ -27,198 +27,198 @@ namespace
 {
     // Defined next to ComputeBankedSteeringFrame: FUN_062c47a0's x87 dot and the
     // FUN_06347e60 / float length / 0.01f / FUN_062dc410-or-zero normalize idiom.
-    double BankDot(Vector const& A, Vector const& B);
-    void BankNormalizeOrZero(Vector& V);
+    double BankDot(Vector const& a, Vector const& b);
+    void BankNormalizeOrZero(Vector& v);
 
     // The dot-and-clamp the Reference-column fallback runs twice. Retail tests the unrounded
     // dot against 1.0f and the rounded one against -1.0f; a value above 1.0 unrounded
     // rounds to >= 1.0, so this is the clamp of the float image. NaN survives both tests.
-    float ClampedFloatDot(Vector const& A, Vector const& B)
+    float ClampedFloatDot(Vector const& a, Vector const& b)
     {
-        float const D = (float)BankDot(A, B);
-        if (D > 1.0f)
+        float const d = (float)BankDot(a, b);
+        if (d > 1.0f)
             return 1.0f;
-        if (D < -1.0f)
+        if (d < -1.0f)
             return -1.0f;
-        return D;
+        return d;
     }
 }
 
-void BuildOrientationBasis(Matrix& Out, Matrix const& Reference, Vector const& Forward, Vector const* UpHint)
+void BuildOrientationBasis(Matrix& out, Matrix const& reference, Vector const& forward, Vector const* upHint)
 {
     // Retail builds the basis in a zero-filled 9-dword local and copies it whole into Out on
     // every path, returning Out in EAX.
-    Matrix Result;
+    Matrix result;
 
     // FUN_062c5a70.
-    Vector ZRaw;
-    ZRaw = -Forward;
+    Vector zRaw;
+    zRaw = -forward;
 
     // Double 0.0001 at DAT_0639c2b8; leaves on less only (NaN goes on). The degenerate exit
     // copies the all-zero local.
-    double const ZRawSq = ((double)ZRaw.y * ZRaw.y + (double)ZRaw.z * ZRaw.z) + (double)ZRaw.x * ZRaw.x;
-    if (ZRawSq < 0.0001)
+    double const zRawSq = ((double)zRaw.y * zRaw.y + (double)zRaw.z * zRaw.z) + (double)zRaw.x * zRaw.x;
+    if (zRawSq < 0.0001)
     {
-        Out = Result;
+        out = result;
         return;
     }
 
-    Vector Z = ZRaw;
-    BankNormalizeOrZero(Z);
+    Vector z = zRaw;
+    BankNormalizeOrZero(z);
 
     // Retail computes and discards dot(Z, column 2 of Reference); both callees are pure.
 
-    if (UpHint != nullptr)
+    if (upHint != nullptr)
     {
         // D stays in ST0, clamped in place; double 0.999 at DAT_0639fd40. Not-less (and NaN)
         // goes to the fallback.
-        double D = BankDot(*UpHint, Z);
-        if (D > 1.0f)
-            D = 1.0f;
-        else if (D < -1.0f)
-            D = -1.0f;
-        if (std::fabs(D) < 0.999)
+        double d = BankDot(*upHint, z);
+        if (d > 1.0f)
+            d = 1.0f;
+        else if (d < -1.0f)
+            d = -1.0f;
+        if (std::fabs(d) < 0.999)
         {
-            Vector Right;
-            VecCross3(&Right, UpHint, &Z);
-            BankNormalizeOrZero(Right);
+            Vector right;
+            VecCross3(&right, upHint, &z);
+            BankNormalizeOrZero(right);
             // Not renormalised.
-            Vector Up;
-            VecCross3(&Up, &Z, &Right);
+            Vector up;
+            VecCross3(&up, &z, &right);
 
             // Columns [Right | Up | Z].
-            Result.E[0][0] = Right.x; Result.E[1][0] = Right.y; Result.E[2][0] = Right.z;
-            Result.E[0][1] = Up.x;    Result.E[1][1] = Up.y;    Result.E[2][1] = Up.z;
-            Result.E[0][2] = Z.x;     Result.E[1][2] = Z.y;     Result.E[2][2] = Z.z;
-            Out = Result;
+            result.e[0][0] = right.x; result.e[1][0] = right.y; result.e[2][0] = right.z;
+            result.e[0][1] = up.x;    result.e[1][1] = up.y;    result.e[2][1] = up.z;
+            result.e[0][2] = z.x;     result.e[1][2] = z.y;     result.e[2][2] = z.z;
+            out = result;
             return;
         }
     }
 
     // Fallback: columns 0 / 1 of Reference and their clamped float dots with Z, D0 first.
-    Vector Right = MatrixColumn0(Reference);
-    Vector Up = MatrixColumn1(Reference);
-    float const D0 = ClampedFloatDot(Right, Z);
-    float const D1 = ClampedFloatDot(Up, Z);
+    Vector right = MatrixColumn0(reference);
+    Vector up = MatrixColumn1(reference);
+    float const d0 = ClampedFloatDot(right, z);
+    float const d1 = ClampedFloatDot(up, z);
 
     // The double at DAT_063a04e0 is (double)0.9999f; not-less (and NaN) takes the C0 arm.
-    if (std::fabs((double)D1) < (double)0.9999f)
+    if (std::fabs((double)d1) < (double)0.9999f)
     {
         // Normalised with the inline idiom, not FUN_062e1680.
-        Vector ZScaled;
-        ZScaled.x = D1 * Z.x;
-        ZScaled.y = D1 * Z.y;
-        ZScaled.z = D1 * Z.z;
-        Up -= ZScaled;
-        BankNormalizeOrZero(Up);
-        Vector Cross;
-        VecCross3(&Cross, &Up, &Z);
-        VecNormalize3(&Cross, &Right);
+        Vector zScaled;
+        zScaled.x = d1 * z.x;
+        zScaled.y = d1 * z.y;
+        zScaled.z = d1 * z.z;
+        up -= zScaled;
+        BankNormalizeOrZero(up);
+        Vector cross;
+        VecCross3(&cross, &up, &z);
+        VecNormalize3(&cross, &right);
         // FUN_062e0480; NaN keeps. Negate both, then recompute Up.
-        if (BankDot(Right, MatrixColumn0(Reference)) < 0.0)
+        if (BankDot(right, MatrixColumn0(reference)) < 0.0)
         {
-            Right *= -1.0f;
-            Up *= -1.0f;
-            VecCross3(&Cross, &Z, &Right);
-            VecNormalize3(&Cross, &Up);
+            right *= -1.0f;
+            up *= -1.0f;
+            VecCross3(&cross, &z, &right);
+            VecNormalize3(&cross, &up);
         }
     }
     else
     {
-        Vector ZScaled;
-        ZScaled.x = D0 * Z.x;
-        ZScaled.y = D0 * Z.y;
-        ZScaled.z = D0 * Z.z;
-        Right -= ZScaled;
-        Vector Normalized;
-        VecNormalize3(&Right, &Normalized);
-        Right = Normalized;
-        Vector Cross;
-        VecCross3(&Cross, &Z, &Right);
-        VecNormalize3(&Cross, &Up);
+        Vector zScaled;
+        zScaled.x = d0 * z.x;
+        zScaled.y = d0 * z.y;
+        zScaled.z = d0 * z.z;
+        right -= zScaled;
+        Vector normalized;
+        VecNormalize3(&right, &normalized);
+        right = normalized;
+        Vector cross;
+        VecCross3(&cross, &z, &right);
+        VecNormalize3(&cross, &up);
         // FUN_062e04a0; negate both, no recompute.
-        if (BankDot(Up, MatrixColumn1(Reference)) < 0.0)
+        if (BankDot(up, MatrixColumn1(reference)) < 0.0)
         {
-            Right *= -1.0f;
-            Up *= -1.0f;
+            right *= -1.0f;
+            up *= -1.0f;
         }
     }
 
     // FUN_06275ee0 packs columns [Right | Up | Z].
-    Result.E[0][0] = Right.x; Result.E[1][0] = Right.y; Result.E[2][0] = Right.z;
-    Result.E[0][1] = Up.x;    Result.E[1][1] = Up.y;    Result.E[2][1] = Up.z;
-    Result.E[0][2] = Z.x;     Result.E[1][2] = Z.y;     Result.E[2][2] = Z.z;
-    Out = Result;
+    result.e[0][0] = right.x; result.e[1][0] = right.y; result.e[2][0] = right.z;
+    result.e[0][1] = up.x;    result.e[1][1] = up.y;    result.e[2][1] = up.z;
+    result.e[0][2] = z.x;     result.e[1][2] = z.y;     result.e[2][2] = z.z;
+    out = result;
 }
 
 // FUN_062e3460. x87 terms are kept in double: every sum, square root, clamp and compare
 // happens on the FPU stack; only the float stores round.
-bool BuildPerpendicularFrame(Vector const& Direction, Matrix* OutFrame, float DotThreshold, Vector const* Reference)
+bool BuildPerpendicularFrame(Vector const& direction, Matrix* outFrame, float dotThreshold, Vector const* reference)
 {
     // Leaves on less only.
-    double const LenSqDir = ((double)(Direction.x) * Direction.x +
-                             (double)(Direction.y) * Direction.y) +
-                            (double)(Direction.z) * Direction.z;
-    if (LenSqDir < 1e-05)
+    double const lenSqDir = ((double)(direction.x) * direction.x +
+                             (double)(direction.y) * direction.y) +
+                            (double)(direction.z) * direction.z;
+    if (lenSqDir < 1e-05)
         return false;
 
     // Normalized by the float-rounded length when the unrounded length is above 0.01f;
     // not-greater takes the zero arm.
-    Vector NegDir{ -Direction.x, -Direction.y, -Direction.z };
-    double const NegDirLen = std::sqrt(((double)(NegDir.x) * NegDir.x +
-                                        (double)(NegDir.y) * NegDir.y) +
-                                       (double)(NegDir.z) * NegDir.z);
-    if (NegDirLen > (double)(0.01f))
-        NegDir /= (float)(NegDirLen);
+    Vector negDir{ -direction.x, -direction.y, -direction.z };
+    double const negDirLen = std::sqrt(((double)(negDir.x) * negDir.x +
+                                        (double)(negDir.y) * negDir.y) +
+                                       (double)(negDir.z) * negDir.z);
+    if (negDirLen > (double)(0.01f))
+        negDir /= (float)(negDirLen);
     else
-        NegDir = Vector{ 0.0f, 0.0f, 0.0f };
+        negDir = Vector{ 0.0f, 0.0f, 0.0f };
 
     // Reference defaults to (0, 1, 0); the null OutFrame test comes after the normalise.
-    Vector const Column2 = NegDir;
-    Vector Ref{ 0.0f, 1.0f, 0.0f };
-    if (Reference != nullptr)
-        Ref = *Reference;
-    if (OutFrame == nullptr)
+    Vector const column2 = negDir;
+    Vector ref{ 0.0f, 1.0f, 0.0f };
+    if (reference != nullptr)
+        ref = *reference;
+    if (outFrame == nullptr)
         return false;
 
     // Rejects unless DotThreshold > |Dot| (NaN rejects).
-    double Dot = ((double)(NegDir.z) * Ref.z + (double)(NegDir.y) * Ref.y) +
-                 (double)(Ref.x) * NegDir.x;
-    if (Dot > 1.0)
-        Dot = 1.0;
-    else if (Dot < -1.0)
-        Dot = -1.0;
-    if (!((double)(DotThreshold) > std::fabs(Dot)))
+    double dot = ((double)(negDir.z) * ref.z + (double)(negDir.y) * ref.y) +
+                 (double)(ref.x) * negDir.x;
+    if (dot > 1.0)
+        dot = 1.0;
+    else if (dot < -1.0)
+        dot = -1.0;
+    if (!((double)(dotThreshold) > std::fabs(dot)))
         return false;
 
     // Right = cross(Reference, NegDir), normalized above 0.01f, zeroed otherwise.
-    Vector Right;
-    Right.x = (float)((double)(NegDir.z) * Ref.y - (double)(NegDir.y) * Ref.z);
-    Right.y = (float)((double)(Ref.z) * NegDir.x - (double)(NegDir.z) * Ref.x);
-    Right.z = (float)((double)(NegDir.y) * Ref.x - (double)(Ref.y) * NegDir.x);
-    double const RightLen = std::sqrt(((double)(Right.z) * Right.z +
-                                       (double)(Right.y) * Right.y) +
-                                      (double)(Right.x) * Right.x);
-    if (RightLen > (double)(0.01f))
-        Right /= (float)(RightLen);
+    Vector right;
+    right.x = (float)((double)(negDir.z) * ref.y - (double)(negDir.y) * ref.z);
+    right.y = (float)((double)(ref.z) * negDir.x - (double)(negDir.z) * ref.x);
+    right.z = (float)((double)(negDir.y) * ref.x - (double)(ref.y) * negDir.x);
+    double const rightLen = std::sqrt(((double)(right.z) * right.z +
+                                       (double)(right.y) * right.y) +
+                                      (double)(right.x) * right.x);
+    if (rightLen > (double)(0.01f))
+        right /= (float)(rightLen);
     else
-        Right = Vector{ 0.0f, 0.0f, 0.0f };
+        right = Vector{ 0.0f, 0.0f, 0.0f };
 
     // Up = cross(NegDir, Right).
-    Vector Up;
-    Up.x = (float)((double)(Right.z) * NegDir.y - (double)(Right.y) * NegDir.z);
-    Up.y = (float)((double)(NegDir.z) * Right.x - (double)(Right.z) * NegDir.x);
-    Up.z = (float)((double)(Right.y) * NegDir.x - (double)(NegDir.y) * Right.x);
+    Vector up;
+    up.x = (float)((double)(right.z) * negDir.y - (double)(right.y) * negDir.z);
+    up.y = (float)((double)(negDir.z) * right.x - (double)(right.z) * negDir.x);
+    up.z = (float)((double)(right.y) * negDir.x - (double)(negDir.y) * right.x);
 
     // Column 0 = Right, column 1 = Up, column 2 = NegDir (FUN_062e3710), in retail's store
     // order.
-    OutFrame->E[0][0] = Right.x;
-    OutFrame->E[2][0] = Right.z;
-    OutFrame->E[0][1] = Up.x;
-    OutFrame->E[1][0] = Right.y;
-    OutFrame->E[2][1] = Up.z;
-    OutFrame->E[1][1] = Up.y;
-    MatrixSetColumn2(*OutFrame, Column2);
+    outFrame->e[0][0] = right.x;
+    outFrame->e[2][0] = right.z;
+    outFrame->e[0][1] = up.x;
+    outFrame->e[1][0] = right.y;
+    outFrame->e[2][1] = up.z;
+    outFrame->e[1][1] = up.y;
+    MatrixSetColumn2(*outFrame, column2);
     return true;
 }
 
@@ -227,76 +227,76 @@ bool BuildPerpendicularFrame(Vector const& Direction, Matrix* OutFrame, float Do
 // pointer, returned again in EAX; Reference is held in EBX for the whole body (Ghidra's
 // `unaff_EBX`); SpreadAngle is the float Ghidra shows as `unaff_retaddr`; BankAngle is a
 // fourth float parameter Ghidra misses.
-Matrix* BuildRandomSpreadFrame(Matrix& Out, Matrix const& Reference,
-                                          float SpreadAngle, float BankAngle)
+Matrix* BuildRandomSpreadFrame(Matrix& out, Matrix const& reference,
+                                          float spreadAngle, float bankAngle)
 {
     // The prologue zeroes a 9-float scratch. Dead in practice -- Working is always
     // overwritten by the Frame copy below -- but reproduced for fidelity.
-    Matrix Working;
-    Matrix Frame;
-    Matrix Result;
-    for (int Row = 0; Row < 3; ++Row)
+    Matrix working;
+    Matrix frame;
+    Matrix result;
+    for (int row = 0; row < 3; ++row)
     {
-        for (int Col = 0; Col < 3; ++Col)
+        for (int col = 0; col < 3; ++col)
         {
-            Working.E[Row][Col] = 0.0f;
-            Frame.E[Row][Col] = 0.0f;
-            Result.E[Row][Col] = 0.0f;
+            working.e[row][col] = 0.0f;
+            frame.e[row][col] = 0.0f;
+            result.e[row][col] = 0.0f;
         }
     }
 
     // MatrixToQuaternion is engine slot +0x50; the engine is created lazily with no null test.
-    Quaternion Quat0;
-    Acquire3DMathEngine()->MatrixToQuaternion(Quat0, Reference);
+    Quaternion quat0;
+    Acquire3DMathEngine()->MatrixToQuaternion(quat0, reference);
 
     // The spread quaternion: W = FCOS(Half), K = FSIN(Half) / |RandomAxis|, both rounded to
     // float; XYZ = RandomAxis * K through FUN_06288830 (one float product each).
-    Vector const RandomAxis = RandomVector(1.0f);
-    double const HalfAngle = (double)(SpreadAngle) * 0.5f;
-    Quaternion Quat1;
-    Quat1.w = X87CosF(HalfAngle);
-    double const AxisLen = std::sqrt(((double)(RandomAxis.y) * RandomAxis.y +
-                                      (double)(RandomAxis.z) * RandomAxis.z) +
-                                     (double)(RandomAxis.x) * RandomAxis.x);
-    float const AxisScale = (float)(X87Sin(HalfAngle) / AxisLen);
-    Quat1.x = RandomAxis.x * AxisScale;
-    Quat1.y = RandomAxis.y * AxisScale;
-    Quat1.z = RandomAxis.z * AxisScale;
+    Vector const randomAxis = RandomVector(1.0f);
+    double const halfAngle = (double)(spreadAngle) * 0.5f;
+    Quaternion quat1;
+    quat1.w = X87CosF(halfAngle);
+    double const axisLen = std::sqrt(((double)(randomAxis.y) * randomAxis.y +
+                                      (double)(randomAxis.z) * randomAxis.z) +
+                                     (double)(randomAxis.x) * randomAxis.x);
+    float const axisScale = (float)(X87Sin(halfAngle) / axisLen);
+    quat1.x = randomAxis.x * axisScale;
+    quat1.y = randomAxis.y * axisScale;
+    quat1.z = randomAxis.z * axisScale;
 
     // MulQuat is engine slot +0x18.
-    Quaternion Combined;
-    Acquire3DMathEngine()->MulQuat(Combined, Quat0, Quat1);
+    Quaternion combined;
+    Acquire3DMathEngine()->MulQuat(combined, quat0, quat1);
 
     // QuaternionToMatrix is engine slot +0x54.
-    Acquire3DMathEngine()->QuaternionToMatrix(Frame, Combined);
+    Acquire3DMathEngine()->QuaternionToMatrix(frame, combined);
 
     // Unconditional copy before the branch. Working is what BuildOrientationBasis receives as
     // its Reference, because retail aims its Out at Frame's own storage.
-    Working = Frame;
+    working = frame;
 
     // The gate is BankAngle itself (NaN takes the world-up arm).
-    bool const bUseReferenceUp = BankAngle > 0.0f;
+    bool const useReferenceUp = bankAngle > 0.0f;
 
     // Both branches derive Forward the same way: the negated column 2 of Frame.
-    Vector const Forward{ -Frame.E[0][2], -Frame.E[1][2], -Frame.E[2][2] };
+    Vector const forward{ -frame.e[0][2], -frame.e[1][2], -frame.e[2][2] };
 
-    Vector UpHint;
-    if (bUseReferenceUp)
+    Vector upHint;
+    if (useReferenceUp)
     {
         // Reference's own column 1.
-        UpHint = Vector{ Reference.E[0][1], Reference.E[1][1], Reference.E[2][1] };
+        upHint = Vector{ reference.e[0][1], reference.e[1][1], reference.e[2][1] };
     }
     else
     {
-        UpHint = Vector{ 0.0f, 1.0f, 0.0f };
+        upHint = Vector{ 0.0f, 1.0f, 0.0f };
     }
 
     // Retail copies the returned basis back over Working. Both branches pass a real UpHint
     // pointer; retail never passes null here.
-    BuildOrientationBasis(Result, Working, Forward, &UpHint);
-    Working = Result;
+    BuildOrientationBasis(result, working, forward, &upHint);
+    working = result;
 
-    if (bUseReferenceUp)
+    if (useReferenceUp)
     {
         // A random-signed roll of BankAngle applied to each row of Working in its local X/Y
         // plane (column 2 untouched).
@@ -305,38 +305,38 @@ Matrix* BuildRandomSpreadFrame(Matrix& Out, Matrix const& Reference,
         // `if (rand() * (1/32768) < 0.0f) BankAngle = -BankAngle` (DAT_063997d0, and 0.0f at
         // DAT_06399408). rand() is never negative, so the roll is always positive. Kept literal
         // rather than "fixed" to 0.5f, since guessing retail's intent would change behaviour.
-        double RollAngle = BankAngle;
-        double const RandFrac = (double)(std::rand()) * 3.0517578e-05f;
-        if (RandFrac < 0.0)
-            RollAngle = -RollAngle;
+        double rollAngle = bankAngle;
+        double const randFrac = (double)(std::rand()) * 3.0517578e-05f;
+        if (randFrac < 0.0)
+            rollAngle = -rollAngle;
 
         // cos is rounded to float, sin stays on the FPU.
-        float const CosRoll = X87CosF(RollAngle);
-        double const SinRoll = X87Sin(RollAngle);
-        for (int Row = 0; Row < 3; ++Row)
+        float const cosRoll = X87CosF(rollAngle);
+        double const sinRoll = X87Sin(rollAngle);
+        for (int row = 0; row < 3; ++row)
         {
-            double const Col0 = Working.E[Row][0];
-            double const Col1 = Working.E[Row][1];
-            Working.E[Row][0] = (float)(SinRoll * Col1 + Col0 * CosRoll);
-            Working.E[Row][1] = (float)(CosRoll * Col1 - Col0 * SinRoll);
+            double const col0 = working.e[row][0];
+            double const col1 = working.e[row][1];
+            working.e[row][0] = (float)(sinRoll * col1 + col0 * cosRoll);
+            working.e[row][1] = (float)(cosRoll * col1 - col0 * sinRoll);
         }
     }
 
     // Every call site consumes the EAX == Out return.
-    Out = Working;
-    return &Out;
+    out = working;
+    return &out;
 }
 
 // FUN_062e2c00, cdecl (Out, Matrix*, x, y, z): the by-value vector is copied to a local and
 // the lazily created 3DMathEngine (DAT_063fca48 / FUN_06391cf0) is called through +0x2c.
-Vector TransformVectorByMatrix(Matrix const& M, Vector const& V)
+Vector TransformVectorByMatrix(Matrix const& m, Vector const& v)
 {
-    Vector const Src = V;
-    Vector Result;
-    Acquire3DMathEngine()->TransformMatrix(Result,
-                                           M,
-                                           Src); // +0x2C
-    return Result;
+    Vector const src = v;
+    Vector result;
+    Acquire3DMathEngine()->TransformMatrix(result,
+                                           m,
+                                           src); // +0x2C
+    return result;
 }
 
 namespace
@@ -345,36 +345,36 @@ namespace
     // source and of the column, FUN_062e1630 (ClampedDot3) rounded to float, the source's
     // FUN_06347e60 length times that, and the normalised column scaled by it through
     // FUN_06288830. This is not FUN_062e1730 (VecCosineProject3), which rounds differently.
-    Vector LimitProjectOntoColumn(Vector const& Source, Vector const& Column)
+    Vector LimitProjectOntoColumn(Vector const& source, Vector const& column)
     {
-        Vector SourceDir;
-        VecNormalize3(&Source, &SourceDir);
-        Vector ColumnDir;
-        VecNormalize3(&Column, &ColumnDir);
-        float const Cosine = (float)(ClampedDot3(SourceDir, ColumnDir));
-        double const Length = std::sqrt(((double)(Source.x) * Source.x +
-                                         (double)(Source.y) * Source.y) +
-                                        (double)(Source.z) * Source.z);
-        float const Scale = (float)(Length * Cosine);
-        Vector Projected;
-        Projected.x = ColumnDir.x * Scale;
-        Projected.y = ColumnDir.y * Scale;
-        Projected.z = ColumnDir.z * Scale;
-        return Projected;
+        Vector sourceDir;
+        VecNormalize3(&source, &sourceDir);
+        Vector columnDir;
+        VecNormalize3(&column, &columnDir);
+        float const cosine = (float)(ClampedDot3(sourceDir, columnDir));
+        double const length = std::sqrt(((double)(source.x) * source.x +
+                                         (double)(source.y) * source.y) +
+                                        (double)(source.z) * source.z);
+        float const scale = (float)(length * cosine);
+        Vector projected;
+        projected.x = columnDir.x * scale;
+        projected.y = columnDir.y * scale;
+        projected.z = columnDir.z * scale;
+        return projected;
     }
 
     // LimitAxisThrottleForTurn's two angle blocks: the FUN_062c47a0 dot is stored as float;
     // the unrounded dot is tested against 1.0f, the stored float against -1.0f.
-    float LimitClampedAcos(Vector const& A, Vector const& B)
+    float LimitClampedAcos(Vector const& a, Vector const& b)
     {
-        double const Dot = ((double)(A.z) * B.z + (double)(A.y) * B.y) +
-                           (double)(A.x) * B.x;
-        float Clamped = (float)(Dot);
-        if (Dot > 1.0)
-            Clamped = 1.0f;
-        else if (Clamped < -1.0f)
-            Clamped = -1.0f;
-        return (float)(std::acos((double)(Clamped)));
+        double const dot = ((double)(a.z) * b.z + (double)(a.y) * b.y) +
+                           (double)(a.x) * b.x;
+        float clamped = (float)(dot);
+        if (dot > 1.0)
+            clamped = 1.0f;
+        else if (clamped < -1.0f)
+            clamped = -1.0f;
+        return (float)(std::acos((double)(clamped)));
     }
 }
 
@@ -408,482 +408,482 @@ namespace
 //   DAT_0639f5d0 = 0.3926991f (pi/8), DAT_063a076c = 2.5464792f (8/pi), DAT_0639c13c = 0.5f,
 //   DAT_0639e2d8 = 1.5707964 (pi/2, double), DAT_0639a1d0 = 1.0f, DAT_06399404 = -1.0f,
 //   DAT_06399408 = 0.0f.
-Vector* LimitAxisThrottleForTurn(Vector& Out, IObjInspect const* Obj, Vector Command,
-                                            Matrix const* TargetFrame, float TurnAngle,
-                                            float ReferenceAngle, bool bBankBlend)
+Vector* LimitAxisThrottleForTurn(Vector& out, IObjInspect const* obj, Vector command,
+                                            Matrix const* targetFrame, float turnAngle,
+                                            float referenceAngle, bool bankBlend)
 {
-    if (Obj == nullptr)
+    if (obj == nullptr)
     {
-        Out = Command;
-        return &Out;
+        out = command;
+        return &out;
     }
 
     // Only the 3x3 rotation is copied out, not the 12-dword Transform.
-    Matrix const Frame = Obj->get_transform().Rotation;
+    Matrix const frame = obj->GetTransform().rotation;
 
-    Vector const Col0 = MatrixColumn0(Frame);
-    Vector const Col1 = MatrixColumn1(Frame);
-    Vector const Col2 = MatrixColumn2(Frame);
+    Vector const col0 = MatrixColumn0(frame);
+    Vector const col1 = MatrixColumn1(frame);
+    Vector const col2 = MatrixColumn2(frame);
 
-    Vector P0 = LimitProjectOntoColumn(Command, Col0);
-    Vector P1 = LimitProjectOntoColumn(Command, Col1);
-    Vector P2 = LimitProjectOntoColumn(Command, Col2);
+    Vector p0 = LimitProjectOntoColumn(command, col0);
+    Vector p1 = LimitProjectOntoColumn(command, col1);
+    Vector p2 = LimitProjectOntoColumn(command, col2);
 
     // Angle between target column k and own column k (k = 2, then 1).
-    float const AngleZ = LimitClampedAcos(MatrixColumn2(*TargetFrame), Col2);
-    float const AngleY = LimitClampedAcos(MatrixColumn1(*TargetFrame), Col1);
+    float const angleZ = LimitClampedAcos(MatrixColumn2(*targetFrame), col2);
+    float const angleY = LimitClampedAcos(MatrixColumn1(*targetFrame), col1);
 
     // TransposeTransform is engine slot +0x38; the engine is created lazily with no null test.
-    Vector const AngularVelocity = Obj->get_angular_velocity();
-    Vector LocalAngularVelocity;
-    Acquire3DMathEngine()->TransposeTransform(LocalAngularVelocity, Frame, AngularVelocity);
+    Vector const angularVelocity = obj->GetAngularVelocity();
+    Vector localAngularVelocity;
+    Acquire3DMathEngine()->TransposeTransform(localAngularVelocity, frame, angularVelocity);
 
     // The unrounded value is tested; only less stores 0.
-    double const AngularSpeedXYD = std::sqrt((double)(LocalAngularVelocity.x) * LocalAngularVelocity.x +
-                                             (double)(LocalAngularVelocity.y) * LocalAngularVelocity.y);
-    float AngularSpeedXY = (float)(AngularSpeedXYD);
-    if (AngularSpeedXYD < (double)(0.01f))
-        AngularSpeedXY = 0.0f;
+    double const angularSpeedXYD = std::sqrt((double)(localAngularVelocity.x) * localAngularVelocity.x +
+                                             (double)(localAngularVelocity.y) * localAngularVelocity.y);
+    float angularSpeedXY = (float)(angularSpeedXYD);
+    if (angularSpeedXYD < (double)(0.01f))
+        angularSpeedXY = 0.0f;
 
-    float const AngleForCall = (TurnAngle < 0.0f) ? 0.0f : TurnAngle;
-    float const SpeedForTime = ((double)(AngularSpeedXY) < 0.001) ? 0.0f : AngularSpeedXY;
-    float const TimeToTurn = Obj->get_time_to_accelerate_angularly(0.0f, 0.0f, SpeedForTime, AngleForCall);
+    float const angleForCall = (turnAngle < 0.0f) ? 0.0f : turnAngle;
+    float const speedForTime = ((double)(angularSpeedXY) < 0.001) ? 0.0f : angularSpeedXY;
+    float const timeToTurn = obj->GetTimeToAccelerateAngularly(0.0f, 0.0f, speedForTime, angleForCall);
 
     // Less-or-equal gives 0; greater and unordered call get_angular_distance_travelled.
-    double Reach;
-    if (TimeToTurn < 0.0f || TimeToTurn == 0.0f)
+    double reach;
+    if (timeToTurn < 0.0f || timeToTurn == 0.0f)
     {
-        Reach = 0.0;
+        reach = 0.0;
     }
     else
     {
-        float const SpeedForDistance = ((double)(AngularSpeedXY) < 0.001) ? 0.0f : AngularSpeedXY;
-        Reach = Obj->get_angular_distance_travelled(0.0f, 0.0f, SpeedForDistance, TimeToTurn);
+        float const speedForDistance = ((double)(angularSpeedXY) < 0.001) ? 0.0f : angularSpeedXY;
+        reach = obj->GetAngularDistanceTravelled(0.0f, 0.0f, speedForDistance, timeToTurn);
     }
 
-    double Gate = Reach * 0.98;
-    if (Gate < (double)(0.001f))
-        Gate = (double)(0.001f);
+    double gate = reach * 0.98;
+    if (gate < (double)(0.001f))
+        gate = (double)(0.001f);
 
-    float PlaneLimit = 1.0f;
-    if ((double)(AngleZ) < Gate)
+    float planeLimit = 1.0f;
+    if ((double)(angleZ) < gate)
     {
-        if (TurnAngle == 0.0f)
-            PlaneLimit = 0.0f;
+        if (turnAngle == 0.0f)
+            planeLimit = 0.0f;
         else
-            PlaneLimit = Obj->get_projected_axis_throttle_XY(TurnAngle);
+            planeLimit = obj->GetProjectedAxisThrottleXY(turnAngle);
     }
 
-    float Ratio = 1.0f;
-    if (AngleZ < ReferenceAngle)
-        Ratio = (float)((double)(AngleZ) / ReferenceAngle);
+    float ratio = 1.0f;
+    if (angleZ < referenceAngle)
+        ratio = (float)((double)(angleZ) / referenceAngle);
 
-    Vector AxisThrottle{ 0.0f, 0.0f, 0.0f };
-    Obj->get_axis_throttle(AxisThrottle);
+    Vector axisThrottle{ 0.0f, 0.0f, 0.0f };
+    obj->GetAxisThrottle(axisThrottle);
 
-    Vector const Q0 = LimitProjectOntoColumn(AxisThrottle, Col0);
-    Vector const Q1 = LimitProjectOntoColumn(AxisThrottle, Col1);
+    Vector const q0 = LimitProjectOntoColumn(axisThrottle, col0);
+    Vector const q1 = LimitProjectOntoColumn(axisThrottle, col1);
 
     // FUN_062887d0, float adds.
-    Vector CommandPlane;
-    CommandPlane.x = P0.x + P1.x;
-    CommandPlane.y = P0.y + P1.y;
-    CommandPlane.z = P0.z + P1.z;
-    Vector ThrottlePlane;
-    ThrottlePlane.x = Q0.x + Q1.x;
-    ThrottlePlane.y = Q0.y + Q1.y;
-    ThrottlePlane.z = Q0.z + Q1.z;
+    Vector commandPlane;
+    commandPlane.x = p0.x + p1.x;
+    commandPlane.y = p0.y + p1.y;
+    commandPlane.z = p0.z + p1.z;
+    Vector throttlePlane;
+    throttlePlane.x = q0.x + q1.x;
+    throttlePlane.y = q0.y + q1.y;
+    throttlePlane.z = q0.z + q1.z;
 
     // The two lengths sum in different orders (FUN_06347e60 for the throttle plane).
-    double const ThrottlePlaneLen = std::sqrt(((double)(ThrottlePlane.x) * ThrottlePlane.x +
-                                               (double)(ThrottlePlane.y) * ThrottlePlane.y) +
-                                              (double)(ThrottlePlane.z) * ThrottlePlane.z);
-    double const CommandPlaneLen = std::sqrt(((double)(CommandPlane.z) * CommandPlane.z +
-                                              (double)(CommandPlane.y) * CommandPlane.y) +
-                                             (double)(CommandPlane.x) * CommandPlane.x);
-    if (CommandPlaneLen + 0.4f > ThrottlePlaneLen)
+    double const throttlePlaneLen = std::sqrt(((double)(throttlePlane.x) * throttlePlane.x +
+                                               (double)(throttlePlane.y) * throttlePlane.y) +
+                                              (double)(throttlePlane.z) * throttlePlane.z);
+    double const commandPlaneLen = std::sqrt(((double)(commandPlane.z) * commandPlane.z +
+                                              (double)(commandPlane.y) * commandPlane.y) +
+                                             (double)(commandPlane.x) * commandPlane.x);
+    if (commandPlaneLen + 0.4f > throttlePlaneLen)
     {
-        double const Limit = ThrottlePlaneLen + 0.4f;
-        if ((double)(Ratio) > Limit)
-            Ratio = (float)(Limit);
+        double const limit = throttlePlaneLen + 0.4f;
+        if ((double)(ratio) > limit)
+            ratio = (float)(limit);
     }
 
-    if (Ratio > PlaneLimit)
-        Ratio = PlaneLimit;
+    if (ratio > planeLimit)
+        ratio = planeLimit;
 
     // P2 is re-normalised (FUN_062e1680) when FUN_062c4780's squared length exceeds 0.01. NaN
     // AngleY takes 1.0f.
-    float ZFactor = 1.0f;
-    if (bBankBlend)
+    float zFactor = 1.0f;
+    if (bankBlend)
     {
-        double const P2LenSq = ((double)(P2.x) * P2.x + (double)(P2.y) * P2.y) +
-                               (double)(P2.z) * P2.z;
-        if (P2LenSq > 0.01)
+        double const p2LenSq = ((double)(p2.x) * p2.x + (double)(p2.y) * p2.y) +
+                               (double)(p2.z) * p2.z;
+        if (p2LenSq > 0.01)
         {
-            Vector Normalized;
-            VecNormalize3(&P2, &Normalized);
-            P2 = Normalized;
+            Vector normalized;
+            VecNormalize3(&p2, &normalized);
+            p2 = normalized;
         }
 
-        if (AngleY < 0.39269909f)
+        if (angleY < 0.39269909f)
         {
-            double const T = (double)(AngleY) * 2.54647923f;
-            ZFactor = (float)(T * T * 0.5f);
+            double const t = (double)(angleY) * 2.54647923f;
+            zFactor = (float)(t * t * 0.5f);
         }
         else
         {
-            ZFactor = 0.5f;
-            if (!((double)(AngleY) < 1.5707963705062866))
-                ZFactor = 1.0f;
+            zFactor = 0.5f;
+            if (!((double)(angleY) < 1.5707963705062866))
+                zFactor = 1.0f;
         }
     }
 
     // Each step a float op (FUN_06288830 / FUN_062887d0); retail also builds a dead zero
     // vector here.
-    Vector BankPart;
-    BankPart.x = P2.x * ZFactor;
-    BankPart.y = P2.y * ZFactor;
-    BankPart.z = P2.z * ZFactor;
-    Vector Plane;
-    Plane.x = P0.x + P1.x;
-    Plane.y = P0.y + P1.y;
-    Plane.z = P0.z + P1.z;
-    Vector PlanePart;
-    PlanePart.x = Plane.x * Ratio;
-    PlanePart.y = Plane.y * Ratio;
-    PlanePart.z = Plane.z * Ratio;
-    Out.x = PlanePart.x + BankPart.x;
-    Out.y = PlanePart.y + BankPart.y;
-    Out.z = PlanePart.z + BankPart.z;
-    return &Out;
+    Vector bankPart;
+    bankPart.x = p2.x * zFactor;
+    bankPart.y = p2.y * zFactor;
+    bankPart.z = p2.z * zFactor;
+    Vector plane;
+    plane.x = p0.x + p1.x;
+    plane.y = p0.y + p1.y;
+    plane.z = p0.z + p1.z;
+    Vector planePart;
+    planePart.x = plane.x * ratio;
+    planePart.y = plane.y * ratio;
+    planePart.z = plane.z * ratio;
+    out.x = planePart.x + bankPart.x;
+    out.y = planePart.y + bankPart.y;
+    out.z = planePart.z + bankPart.z;
+    return &out;
 }
 
 namespace
 {
     // FUN_062c47a0, cdecl, result left in ST0.
-    double BankDot(Vector const& A, Vector const& B)
+    double BankDot(Vector const& a, Vector const& b)
     {
-        return ((double)(A.z) * B.z + (double)(A.y) * B.y) +
-               (double)(A.x) * B.x;
+        return ((double)(a.z) * b.z + (double)(a.y) * b.y) +
+               (double)(a.x) * b.x;
     }
 
     // The normalize-or-zero idiom ComputeBankedSteeringFrame inlines six times: FUN_06347e60
     // length; greater than 0.01f normalizes through FUN_062dc410 with the float-rounded length,
     // not-greater (and unordered) zeroes through FUN_0636cf40(0, 0, 0).
-    void BankNormalizeOrZero(Vector& V)
+    void BankNormalizeOrZero(Vector& v)
     {
-        double const Length = std::sqrt(((double)(V.x) * V.x + (double)(V.y) * V.y) +
-                                        (double)(V.z) * V.z);
-        if (Length > (double)(0.01f))
-            V /= (float)(Length);
+        double const length = std::sqrt(((double)(v.x) * v.x + (double)(v.y) * v.y) +
+                                        (double)(v.z) * v.z);
+        if (length > (double)(0.01f))
+            v /= (float)(length);
         else
-            V = Vector{ 0.0f, 0.0f, 0.0f };
+            v = Vector{ 0.0f, 0.0f, 0.0f };
     }
 }
 
 // FUN_062e37e0. Every x87 sum, product, FSQRT / FCOS / FSIN and compare is kept in double;
 // a value is rounded to float only where retail stores a float.
-bool ComputeBankedSteeringFrame(FAiTarget* Elem, Vector const& TargetDir, Matrix& WorkingFrame, Vector& BankVector, unsigned char Mode)
+bool ComputeBankedSteeringFrame(AITarget* elem, Vector const& targetDir, Matrix& workingFrame, Vector& bankVector, unsigned char mode)
 {
-    // FAiTarget::GetFlags inlined; bit 0x30000 required.
-    if ((Elem->GetFlags() & (OBJ_FIGHTER | OBJ_FREIGHTER)) == 0)
+    // AITarget::GetFlags inlined; bit 0x30000 required.
+    if ((elem->GetFlags() & (OBJ_FIGHTER | OBJ_FREIGHTER)) == 0)
         return false;
 
-    bool bSteered = false;
+    bool steered = false;
 
-    Vector const FrameForward = MatrixColumn2(WorkingFrame);
-    Vector const IfaceForward = MatrixColumn2(Elem->Iface->get_transform().Rotation);
+    Vector const frameForward = MatrixColumn2(workingFrame);
+    Vector const ifaceForward = MatrixColumn2(elem->m_Iface->GetTransform().rotation);
 
     // Mode != 0: 0.98f at DAT_063a0784; greater, equal or unordered returns false, else
     // BankVector is taken into the iface's local frame (engine slot +0x38).
-    Vector BankLocal;
-    if (Mode != 0)
+    Vector bankLocal;
+    if (mode != 0)
     {
-        double const Aligned = ((double)(FrameForward.x) * IfaceForward.x +
-                                (double)(FrameForward.z) * IfaceForward.z) +
-                               (double)(FrameForward.y) * IfaceForward.y;
-        if (!(Aligned < (double)(0.98f)))
+        double const aligned = ((double)(frameForward.x) * ifaceForward.x +
+                                (double)(frameForward.z) * ifaceForward.z) +
+                               (double)(frameForward.y) * ifaceForward.y;
+        if (!(aligned < (double)(0.98f)))
             return false;
-        Transform const& Xform = Elem->Iface->get_transform();
-        Vector Local;
-        Acquire3DMathEngine()->TransposeTransform(Local, Xform.Rotation, BankVector);
-        BankLocal = Local;
+        Transform const& xform = elem->m_Iface->GetTransform();
+        Vector local;
+        Acquire3DMathEngine()->TransposeTransform(local, xform.rotation, bankVector);
+        bankLocal = local;
     }
     else
     {
-        BankLocal = BankVector;
+        bankLocal = bankVector;
     }
 
-    Matrix NewFrame = WorkingFrame;
+    Matrix newFrame = workingFrame;
 
     // Retail re-reads the iface transform for every column it uses.
-    Vector const IfaceForward2 = MatrixColumn2(Elem->Iface->get_transform().Rotation);
-    float const AbsTargetAlign = (float)(std::fabs(
-        ((double)(IfaceForward2.x) * TargetDir.x + (double)(IfaceForward2.z) * TargetDir.z) +
-        (double)(IfaceForward2.y) * TargetDir.y));
-    Vector const IfaceUp = MatrixColumn1(Elem->Iface->get_transform().Rotation);
+    Vector const ifaceForward2 = MatrixColumn2(elem->m_Iface->GetTransform().rotation);
+    float const absTargetAlign = (float)(std::fabs(
+        ((double)(ifaceForward2.x) * targetDir.x + (double)(ifaceForward2.z) * targetDir.z) +
+        (double)(ifaceForward2.y) * targetDir.y));
+    Vector const ifaceUp = MatrixColumn1(elem->m_Iface->GetTransform().rotation);
 
     // 0.999f at DAT_063a0780; greater goes to the tail. An up-dot that is not less than 0
     // (including unordered) steers; less asks is_player (+0xbc).
-    bool bSteer = false;
-    if (!(AbsTargetAlign > 0.999f))
+    bool steer = false;
+    if (!(absTargetAlign > 0.999f))
     {
-        double const UpDot = ((double)(IfaceUp.x) * TargetDir.x + (double)(IfaceUp.z) * TargetDir.z) +
-                             (double)(IfaceUp.y) * TargetDir.y;
-        bSteer = !(UpDot < 0.0) || Elem->Iface->is_player();
+        double const upDot = ((double)(ifaceUp.x) * targetDir.x + (double)(ifaceUp.z) * targetDir.z) +
+                             (double)(ifaceUp.y) * targetDir.y;
+        steer = !(upDot < 0.0) || elem->m_Iface->IsPlayer();
     }
 
-    if (bSteer)
+    if (steer)
     {
         // RollDirSign is seeded with BankLocal.y; it survives into the blend when the angle
         // test below sets the sign flag.
-        bSteered = true;
-        float RollDirSign = BankLocal.y;
-        float RollScale = 0.0f;
+        steered = true;
+        float rollDirSign = bankLocal.y;
+        float rollScale = 0.0f;
 
         // 0.707f at DAT_063a0768; FUN_062c5a70 negates exactly.
-        Vector const IfaceForward3 = MatrixColumn2(Elem->Iface->get_transform().Rotation);
-        Vector const NegForward3{ -IfaceForward3.x, -IfaceForward3.y, -IfaceForward3.z };
-        Matrix PerpFrame;
-        if (BuildPerpendicularFrame(NegForward3, &PerpFrame, 0.707f, &TargetDir))
+        Vector const ifaceForward3 = MatrixColumn2(elem->m_Iface->GetTransform().rotation);
+        Vector const negForward3{ -ifaceForward3.x, -ifaceForward3.y, -ifaceForward3.z };
+        Matrix perpFrame;
+        if (BuildPerpendicularFrame(negForward3, &perpFrame, 0.707f, &targetDir))
         {
-            Vector const PerpRight = MatrixColumn0(PerpFrame);
-            Transform const& Xform = Elem->Iface->get_transform();
-            Vector LocalRight;
-            Acquire3DMathEngine()->TransposeTransform(LocalRight, Xform.Rotation, PerpRight);
+            Vector const perpRight = MatrixColumn0(perpFrame);
+            Transform const& xform = elem->m_Iface->GetTransform();
+            Vector localRight;
+            Acquire3DMathEngine()->TransposeTransform(localRight, xform.rotation, perpRight);
 
-            Vector RollAxis{ -BankLocal.y, BankLocal.x, 0.0f };
-            BankNormalizeOrZero(RollAxis);
+            Vector rollAxis{ -bankLocal.y, bankLocal.x, 0.0f };
+            BankNormalizeOrZero(rollAxis);
 
             // Clamped on the FPU, unrounded.
-            double Dot = BankDot(LocalRight, RollAxis);
-            if (Dot > 1.0)
-                Dot = 1.0;
-            else if (Dot < -1.0)
-                Dot = -1.0;
+            double dot = BankDot(localRight, rollAxis);
+            if (dot > 1.0)
+                dot = 1.0;
+            else if (dot < -1.0)
+                dot = -1.0;
 
             // The unrounded value is tested against -1.0, then the stored float against 1.0.
-            double const BankLength = std::sqrt(((double)(BankLocal.z) * BankLocal.z +
-                                                 (double)(BankLocal.x) * BankLocal.x) +
-                                                (double)(BankLocal.y) * BankLocal.y);
-            double const Scaled = -Dot * BankLength;
-            RollScale = (float)(Scaled);
-            if (Scaled < -1.0)
-                RollScale = -1.0f;
-            if ((double)(RollScale) > 1.0)
-                RollScale = 1.0f;
+            double const bankLength = std::sqrt(((double)(bankLocal.z) * bankLocal.z +
+                                                 (double)(bankLocal.x) * bankLocal.x) +
+                                                (double)(bankLocal.y) * bankLocal.y);
+            double const scaled = -dot * bankLength;
+            rollScale = (float)(scaled);
+            if (scaled < -1.0)
+                rollScale = -1.0f;
+            if ((double)(rollScale) > 1.0)
+                rollScale = 1.0f;
         }
 
         // 0.01f at DAT_0639e6c0. |get_throttle (+0x4c)| floored to 0.4f, times
         // get_max_bank_angle (+0x100) and |RollScale| on the FPU.
-        bool bRollSignSet = false;
-        float BankAngle = 0.0f;
-        double const AbsRollScale = std::fabs((double)(RollScale));
-        if (AbsRollScale > (double)(0.01f))
+        bool rollSignSet = false;
+        float bankAngle = 0.0f;
+        double const absRollScale = std::fabs((double)(rollScale));
+        if (absRollScale > (double)(0.01f))
         {
-            BankAngle = 0.0f;
-            Elem->Iface->get_throttle(BankAngle);
-            BankAngle = std::fabs(BankAngle);
-            if (BankAngle < 0.4f)
-                BankAngle = 0.4f;
-            double const MaxBank = Elem->Iface->get_max_bank_angle();
-            BankAngle = (float)(MaxBank * BankAngle * AbsRollScale);
-            if (RollScale < 0.0f)
-                BankAngle = -BankAngle;
+            bankAngle = 0.0f;
+            elem->m_Iface->GetThrottle(bankAngle);
+            bankAngle = std::fabs(bankAngle);
+            if (bankAngle < 0.4f)
+                bankAngle = 0.4f;
+            double const maxBank = elem->m_Iface->GetMaxBankAngle();
+            bankAngle = (float)(maxBank * bankAngle * absRollScale);
+            if (rollScale < 0.0f)
+                bankAngle = -bankAngle;
         }
 
-        float const CosAbsBank = X87CosF(std::fabs((double)(BankAngle)));
+        float const cosAbsBank = X87CosF(std::fabs((double)(bankAngle)));
 
         // (double)0.9999f at DAT_063a04e0.
-        Vector const IfaceForward4 = MatrixColumn2(Elem->Iface->get_transform().Rotation);
-        double const AbsForwardDot = std::fabs(
-            ((double)(IfaceForward4.z) * TargetDir.z + (double)(IfaceForward4.y) * TargetDir.y) +
-            (double)(IfaceForward4.x) * TargetDir.x);
-        if (AbsForwardDot < (double)(0.9999f) && AbsRollScale > (double)(0.01f))
+        Vector const ifaceForward4 = MatrixColumn2(elem->m_Iface->GetTransform().rotation);
+        double const absForwardDot = std::fabs(
+            ((double)(ifaceForward4.z) * targetDir.z + (double)(ifaceForward4.y) * targetDir.y) +
+            (double)(ifaceForward4.x) * targetDir.x);
+        if (absForwardDot < (double)(0.9999f) && absRollScale > (double)(0.01f))
         {
             // Right = cross(F, T).
-            Vector const F5 = MatrixColumn2(Elem->Iface->get_transform().Rotation);
-            Vector Right;
-            Right.x = (float)((double)(F5.z) * TargetDir.y - (double)(F5.y) * TargetDir.z);
-            Right.y = (float)((double)(F5.x) * TargetDir.z - (double)(F5.z) * TargetDir.x);
-            Right.z = (float)((double)(F5.y) * TargetDir.x - (double)(F5.x) * TargetDir.y);
+            Vector const f5 = MatrixColumn2(elem->m_Iface->GetTransform().rotation);
+            Vector right;
+            right.x = (float)((double)(f5.z) * targetDir.y - (double)(f5.y) * targetDir.z);
+            right.y = (float)((double)(f5.x) * targetDir.z - (double)(f5.z) * targetDir.x);
+            right.z = (float)((double)(f5.y) * targetDir.x - (double)(f5.x) * targetDir.y);
 
-            BankNormalizeOrZero(Right);
+            BankNormalizeOrZero(right);
 
             // Retail normalizes Right a second time into a separate local.
-            Vector const IfaceRight = MatrixColumn0(Elem->Iface->get_transform().Rotation);
-            Vector RightAgain = Right;
-            BankNormalizeOrZero(RightAgain);
+            Vector const ifaceRight = MatrixColumn0(elem->m_Iface->GetTransform().rotation);
+            Vector rightAgain = right;
+            BankNormalizeOrZero(rightAgain);
 
             // Unrounded dot tested against 1.0f, the stored float against -1.0f.
-            double const AngleDot = BankDot(RightAgain, IfaceRight);
-            float AngleCos = (float)(AngleDot);
-            if (AngleDot > 1.0)
-                AngleCos = 1.0f;
-            else if (AngleCos < -1.0f)
-                AngleCos = -1.0f;
+            double const angleDot = BankDot(rightAgain, ifaceRight);
+            float angleCos = (float)(angleDot);
+            if (angleDot > 1.0)
+                angleCos = 1.0f;
+            else if (angleCos < -1.0f)
+                angleCos = -1.0f;
 
-            NewFrame.E[0][0] = Right.x;
-            NewFrame.E[1][0] = Right.y;
-            NewFrame.E[2][0] = Right.z;
+            newFrame.e[0][0] = right.x;
+            newFrame.e[1][0] = right.y;
+            newFrame.e[2][0] = right.z;
 
             // Up = cross(Right, F).
-            Vector const F6 = MatrixColumn2(Elem->Iface->get_transform().Rotation);
-            Vector Up;
-            Up.x = (float)((double)(Right.z) * F6.y - (double)(Right.y) * F6.z);
-            Up.y = (float)((double)(Right.x) * F6.z - (double)(Right.z) * F6.x);
-            Up.z = (float)((double)(Right.y) * F6.x - (double)(Right.x) * F6.y);
-            BankNormalizeOrZero(Up);
+            Vector const f6 = MatrixColumn2(elem->m_Iface->GetTransform().rotation);
+            Vector up;
+            up.x = (float)((double)(right.z) * f6.y - (double)(right.y) * f6.z);
+            up.y = (float)((double)(right.x) * f6.z - (double)(right.z) * f6.x);
+            up.z = (float)((double)(right.y) * f6.x - (double)(right.x) * f6.y);
+            BankNormalizeOrZero(up);
 
-            NewFrame.E[0][1] = Up.x;
-            NewFrame.E[1][1] = Up.y;
-            NewFrame.E[2][1] = Up.z;
-            Vector const F7 = MatrixColumn2(Elem->Iface->get_transform().Rotation);
-            NewFrame.E[0][2] = F7.x;
-            NewFrame.E[1][2] = F7.y;
-            NewFrame.E[2][2] = F7.z;
+            newFrame.e[0][1] = up.x;
+            newFrame.e[1][1] = up.y;
+            newFrame.e[2][1] = up.z;
+            Vector const f7 = MatrixColumn2(elem->m_Iface->GetTransform().rotation);
+            newFrame.e[0][2] = f7.x;
+            newFrame.e[1][2] = f7.y;
+            newFrame.e[2][2] = f7.z;
 
             // FCOS / FSIN of BankAngle stay on the FPU; old1 is read before column 1 is stored.
-            double const CosBank = X87Cos((double)(BankAngle));
-            double const SinBank = X87Sin((double)(BankAngle));
-            for (int Row = 0; Row < 3; ++Row)
+            double const cosBank = X87Cos((double)(bankAngle));
+            double const sinBank = X87Sin((double)(bankAngle));
+            for (int row = 0; row < 3; ++row)
             {
-                double const Old0 = NewFrame.E[Row][0];
-                double const Old1 = NewFrame.E[Row][1];
-                NewFrame.E[Row][0] = (float)(Old0 * CosBank + SinBank * Old1);
-                NewFrame.E[Row][1] = (float)(CosBank * Old1 - Old0 * SinBank);
+                double const old0 = newFrame.e[row][0];
+                double const old1 = newFrame.e[row][1];
+                newFrame.e[row][0] = (float)(old0 * cosBank + sinBank * old1);
+                newFrame.e[row][1] = (float)(cosBank * old1 - old0 * sinBank);
             }
 
             // Clamped as AngleCos above.
-            Vector const IfaceRight2 = MatrixColumn0(Elem->Iface->get_transform().Rotation);
-            Vector const NewRight = MatrixColumn0(NewFrame);
-            double const RotDot = BankDot(NewRight, IfaceRight2);
-            float RotCos = (float)(RotDot);
-            if (RotDot > 1.0)
-                RotCos = 1.0f;
-            else if (RotCos < -1.0f)
-                RotCos = -1.0f;
-            float const RotatedAngle = (float)(std::acos((double)(RotCos)));
+            Vector const ifaceRight2 = MatrixColumn0(elem->m_Iface->GetTransform().rotation);
+            Vector const newRight = MatrixColumn0(newFrame);
+            double const rotDot = BankDot(newRight, ifaceRight2);
+            float rotCos = (float)(rotDot);
+            if (rotDot > 1.0)
+                rotCos = 1.0f;
+            else if (rotCos < -1.0f)
+                rotCos = -1.0f;
+            float const rotatedAngle = (float)(std::acos((double)(rotCos)));
 
             // Not-less (including unordered) goes straight to the angle test.
-            float SignProbe = 0.0f;
-            bool bAngleTest = true;
-            Vector const IfaceUp2 = MatrixColumn1(Elem->Iface->get_transform().Rotation);
-            double const AbsUpDot = std::fabs(
-                ((double)(IfaceUp2.z) * TargetDir.z + (double)(IfaceUp2.y) * TargetDir.y) +
-                (double)(IfaceUp2.x) * TargetDir.x);
-            if (AbsUpDot < (double)(0.9999f))
+            float signProbe = 0.0f;
+            bool angleTest = true;
+            Vector const ifaceUp2 = MatrixColumn1(elem->m_Iface->GetTransform().rotation);
+            double const absUpDot = std::fabs(
+                ((double)(ifaceUp2.z) * targetDir.z + (double)(ifaceUp2.y) * targetDir.y) +
+                (double)(ifaceUp2.x) * targetDir.x);
+            if (absUpDot < (double)(0.9999f))
             {
-                Vector const U3 = MatrixColumn1(Elem->Iface->get_transform().Rotation);
-                Vector UpCross;
-                UpCross.x = (float)((double)(U3.y) * TargetDir.z - (double)(U3.z) * TargetDir.y);
-                UpCross.y = (float)((double)(U3.z) * TargetDir.x - (double)(U3.x) * TargetDir.z);
-                UpCross.z = (float)((double)(U3.x) * TargetDir.y - (double)(U3.y) * TargetDir.x);
+                Vector const u3 = MatrixColumn1(elem->m_Iface->GetTransform().rotation);
+                Vector upCross;
+                upCross.x = (float)((double)(u3.y) * targetDir.z - (double)(u3.z) * targetDir.y);
+                upCross.y = (float)((double)(u3.z) * targetDir.x - (double)(u3.x) * targetDir.z);
+                upCross.z = (float)((double)(u3.x) * targetDir.y - (double)(u3.y) * targetDir.x);
 
-                Vector const F8 = MatrixColumn2(Elem->Iface->get_transform().Rotation);
-                double const SignDot = ((double)(F8.z) * UpCross.z + (double)(F8.y) * UpCross.y) +
-                                       (double)(F8.x) * UpCross.x;
-                SignProbe = (float)(SignDot);
+                Vector const f8 = MatrixColumn2(elem->m_Iface->GetTransform().rotation);
+                double const signDot = ((double)(f8.z) * upCross.z + (double)(f8.y) * upCross.y) +
+                                       (double)(f8.x) * upCross.x;
+                signProbe = (float)(signDot);
 
                 // The positive test uses the unrounded SignDot, the negative test the stored
                 // SignProbe. Anything else falls to the angle test.
-                if (SignDot > 0.0 && RollScale > 0.0f)
+                if (signDot > 0.0 && rollScale > 0.0f)
                 {
-                    bRollSignSet = true;
-                    RollDirSign = 1.0f;
-                    bAngleTest = false;
+                    rollSignSet = true;
+                    rollDirSign = 1.0f;
+                    angleTest = false;
                 }
-                else if (SignProbe < 0.0f && RollScale < 0.0f)
+                else if (signProbe < 0.0f && rollScale < 0.0f)
                 {
-                    bRollSignSet = true;
-                    RollDirSign = -1.0f;
-                    bAngleTest = false;
+                    rollSignSet = true;
+                    rollDirSign = -1.0f;
+                    angleTest = false;
                 }
             }
 
-            if (bAngleTest)
+            if (angleTest)
             {
                 // Greater sets the flag and keeps the seeded RollDirSign; otherwise the flag
                 // stays clear.
-                if (AngleCos > CosAbsBank)
+                if (angleCos > cosAbsBank)
                 {
-                    bRollSignSet = true;
+                    rollSignSet = true;
                 }
                 else
                 {
-                    RollDirSign = -1.0f;
-                    if (!(SignProbe > 0.0f))
-                        RollDirSign = 1.0f;
+                    rollDirSign = -1.0f;
+                    if (!(signProbe > 0.0f))
+                        rollDirSign = 1.0f;
                 }
             }
 
             // get_angular_speed_Z is +0xf4, the 3-arg get_angular_distance_travelled +0xe8;
             // 1000.0f at DAT_063a0760, the double 0.3141592741012573 at DAT_063a0778.
-            float const AngularSpeed = Elem->Iface->get_angular_speed_Z(1.0f);
-            double const Denom =
-                (double)(Elem->Iface->get_angular_distance_travelled(0.0f, AngularSpeed, 1000.0f)) +
+            float const angularSpeed = elem->m_Iface->GetAngularSpeedZ(1.0f);
+            double const denom =
+                (double)(elem->m_Iface->GetAngularDistanceTravelled(0.0f, angularSpeed, 1000.0f)) +
                 0.3141592741012573;
 
             // Unordered gives 1.0; 0.005f at DAT_063a0770.
-            double Blend;
-            if (!((double)(RotatedAngle) < Denom))
+            double blend;
+            if (!((double)(rotatedAngle) < denom))
             {
-                Blend = 1.0;
+                blend = 1.0;
             }
             else
             {
-                Blend = (double)(RotatedAngle) / Denom;
-                Blend = Blend * Blend;
-                if (Blend < (double)(0.005f))
-                    Blend = 0.0;
+                blend = (double)(rotatedAngle) / denom;
+                blend = blend * blend;
+                if (blend < (double)(0.005f))
+                    blend = 0.0;
             }
-            double const Signed = Blend * RollDirSign;
-            BankLocal.z = bRollSignSet ? (float)(Signed) : (float)(-Signed);
+            double const signedValue = blend * rollDirSign;
+            bankLocal.z = rollSignSet ? (float)(signedValue) : (float)(-signedValue);
         }
         else
         {
             // BuildPerpendicularFrame's result is ignored.
-            Vector const IfaceRightF = MatrixColumn0(Elem->Iface->get_transform().Rotation);
-            BankLocal.z = (float)(-BankDot(IfaceRightF, TargetDir));
-            Vector const IfaceForwardF = MatrixColumn2(Elem->Iface->get_transform().Rotation);
-            Vector const NegForwardF{ -IfaceForwardF.x, -IfaceForwardF.y, -IfaceForwardF.z };
-            BuildPerpendicularFrame(NegForwardF, &NewFrame, 0.707f, &TargetDir);
+            Vector const ifaceRightF = MatrixColumn0(elem->m_Iface->GetTransform().rotation);
+            bankLocal.z = (float)(-BankDot(ifaceRightF, targetDir));
+            Vector const ifaceForwardF = MatrixColumn2(elem->m_Iface->GetTransform().rotation);
+            Vector const negForwardF{ -ifaceForwardF.x, -ifaceForwardF.y, -ifaceForwardF.z };
+            BuildPerpendicularFrame(negForwardF, &newFrame, 0.707f, &targetDir);
         }
     }
 
     // WorkingFrame is still the caller's, unmodified, at this point.
-    Vector const TailForward = MatrixColumn2(WorkingFrame);
-    Vector const NegTailForward{ -TailForward.x, -TailForward.y, -TailForward.z };
-    Transform const& TailXform = Elem->Iface->get_transform();
-    Vector const TailUp = MatrixColumn1(NewFrame);
-    Matrix FinalFrame;
-    BuildOrientationBasis(FinalFrame, TailXform.Rotation, NegTailForward, &TailUp);
-    WorkingFrame = FinalFrame;
+    Vector const tailForward = MatrixColumn2(workingFrame);
+    Vector const negTailForward{ -tailForward.x, -tailForward.y, -tailForward.z };
+    Transform const& tailXform = elem->m_Iface->GetTransform();
+    Vector const tailUp = MatrixColumn1(newFrame);
+    Matrix finalFrame;
+    BuildOrientationBasis(finalFrame, tailXform.rotation, negTailForward, &tailUp);
+    workingFrame = finalFrame;
 
-    BankVector = TransformVectorByMatrix(Elem->Iface->get_transform().Rotation, BankLocal);
+    bankVector = TransformVectorByMatrix(elem->m_Iface->GetTransform().rotation, bankLocal);
 
-    return bSteered;
+    return steered;
 }
 
 namespace CmnAiSteer
 {
-    // The own ship's position cache: retail inlines FAiTarget::RefreshPos on Sys+0x14fc.
-    void RefreshCachedIfacePosition(SystemManager* Sys)
+    // The own ship's position cache: retail inlines AITarget::RefreshPos on Sys+0x14fc.
+    void RefreshCachedIfacePosition(SystemManager* sys)
     {
-        Sys->SelfTarget.RefreshPos();
+        sys->m_SelfTarget.RefreshPos();
     }
 
-    Vector CachedIfacePosition(SystemManager* Sys)
+    Vector CachedIfacePosition(SystemManager* sys)
     {
-        RefreshCachedIfacePosition(Sys);
-        return Sys->SelfTarget.CachedPos;
+        RefreshCachedIfacePosition(sys);
+        return sys->m_SelfTarget.m_CachedPos;
     }
 
-    // SelfTarget.Iface slot 0xc (get_transform), whose Transform opens with the orientation
+    // m_SelfTarget.Iface slot 0xc (get_transform), whose Transform opens with the orientation
     // Matrix. Retail has no null test.
-    Matrix const* IfaceOrientation(SystemManager* Sys)
+    Matrix const* IfaceOrientation(SystemManager* sys)
     {
-        return &Sys->SelfTarget.Iface->get_transform().Rotation;
+        return &sys->m_SelfTarget.m_Iface->GetTransform().rotation;
     }
 
     // Iface slot 0xc is IObjInspect::get_transform() everywhere and takes no arguments. At
@@ -897,117 +897,117 @@ namespace CmnAiSteer
     // FUN_062e3730, cdecl (Out, Reference, RelDir, UpHint), the same order as
     // BuildOrientationBasis. Retail returns Out in EAX; the three call sites only use it to
     // copy Out, so the port returns nothing.
-    void SteeringFrameFromRelativeDir(Matrix& Out, Matrix const& Reference, Vector const& RelDir, Vector const& UpHint)
+    void SteeringFrameFromRelativeDir(Matrix& out, Matrix const& reference, Vector const& relDir, Vector const& upHint)
     {
-        Vector Hint = UpHint;
-        Matrix Frame;
-        Matrix Basis;
-        if (BuildPerpendicularFrame(RelDir, &Frame, 0.999f, &Hint)) // 0x3f7fbe77
+        Vector hint = upHint;
+        Matrix frame;
+        Matrix basis;
+        if (BuildPerpendicularFrame(relDir, &frame, 0.999f, &hint)) // 0x3f7fbe77
         {
             // Column 1 of Frame becomes the UpHint.
-            Hint.x = Frame.E[0][1];
-            Hint.y = Frame.E[1][1];
-            Hint.z = Frame.E[2][1];
-            BuildOrientationBasis(Basis, Reference, RelDir, &Hint);
+            hint.x = frame.e[0][1];
+            hint.y = frame.e[1][1];
+            hint.z = frame.e[2][1];
+            BuildOrientationBasis(basis, reference, relDir, &hint);
         }
         else
         {
-            BuildOrientationBasis(Basis, Reference, RelDir, nullptr);
+            BuildOrientationBasis(basis, reference, relDir, nullptr);
         }
-        Out = Basis;
+        out = basis;
     }
 }
 
 // TurnHelper::get_angular_throttle, retail 0x062e28f0. See common_aisteer.h for the
 // signature and constants.
-Vector TurnHelper::get_angular_throttle(Matrix const& A, Matrix const& B, float* OutAngle)
+Vector TurnHelper::GetAngularThrottle(Matrix const& a, Matrix const& b, float* outAngle)
 {
     // Transpose via the Matrix 9-float ctor (FUN_06284f70).
-    Matrix const TransposedA(A.E[0][0], A.E[1][0], A.E[2][0],
-                              A.E[0][1], A.E[1][1], A.E[2][1],
-                              A.E[0][2], A.E[1][2], A.E[2][2]);
+    Matrix const transposedA(a.e[0][0], a.e[1][0], a.e[2][0],
+                              a.e[0][1], a.e[1][1], a.e[2][1],
+                              a.e[0][2], a.e[1][2], a.e[2][2]);
 
     // MulMatrix is engine slot +0x20; the engine is created lazily with no null test.
-    Matrix RelativeMat;
-    Acquire3DMathEngine()->MulMatrix(RelativeMat, B, TransposedA);
+    Matrix relativeMat;
+    Acquire3DMathEngine()->MulMatrix(relativeMat, b, transposedA);
 
     // MatrixToQuaternion is engine slot +0x50.
-    Quaternion Quat;
-    Acquire3DMathEngine()->MatrixToQuaternion(Quat, RelativeMat);
+    Quaternion quat;
+    Acquire3DMathEngine()->MatrixToQuaternion(quat, relativeMat);
 
     // Retail tests -1 first, then 1.
-    float ClampedW = Quat.w;
-    if (Quat.w < -1.0f)
-        ClampedW = -1.0f;
-    else if (Quat.w > 1.0f)
-        ClampedW = 1.0f;
-    float Angle2 = (float)(std::acos((double)(ClampedW)) * 2.0);
+    float clampedW = quat.w;
+    if (quat.w < -1.0f)
+        clampedW = -1.0f;
+    else if (quat.w > 1.0f)
+        clampedW = 1.0f;
+    float angle2 = (float)(std::acos((double)(clampedW)) * 2.0);
 
     // asin Z is stored rounded but its unrounded value feeds the length; 1e-5f at DAT_0639b984.
-    Vector Axis;
-    Axis.x = (float)(std::asin((double)(Quat.x)));
-    Axis.y = (float)(std::asin((double)(Quat.y)));
-    double const AsinZ = std::asin((double)(Quat.z));
-    Axis.z = (float)(AsinZ);
-    double const AxisLenSq = (AsinZ * Axis.z + (double)(Axis.x) * Axis.x) +
-                             (double)(Axis.y) * Axis.y;
-    if (AxisLenSq > (double)(9.99999975e-06f))
+    Vector axis;
+    axis.x = (float)(std::asin((double)(quat.x)));
+    axis.y = (float)(std::asin((double)(quat.y)));
+    double const asinZ = std::asin((double)(quat.z));
+    axis.z = (float)(asinZ);
+    double const axisLenSq = (asinZ * axis.z + (double)(axis.x) * axis.x) +
+                             (double)(axis.y) * axis.y;
+    if (axisLenSq > (double)(9.99999975e-06f))
     {
-        double const Inv = 1.0 / std::sqrt(AxisLenSq);
-        Axis.x = (float)(Axis.x * Inv);
-        Axis.y = (float)(Axis.y * Inv);
-        Axis.z = (float)(Inv * Axis.z);
+        double const inv = 1.0 / std::sqrt(axisLenSq);
+        axis.x = (float)(axis.x * inv);
+        axis.y = (float)(axis.y * inv);
+        axis.z = (float)(inv * axis.z);
     }
 
     // TransposeTransform is engine slot +0x38.
-    Vector LocalAxis;
-    Acquire3DMathEngine()->TransposeTransform(LocalAxis, A, Axis);
+    Vector localAxis;
+    Acquire3DMathEngine()->TransposeTransform(localAxis, a, axis);
 
     // Scale x/y so the larger of the two is 1.
-    Vector Scaled = LocalAxis;
-    double const AbsX = std::fabs((double)(LocalAxis.x));
-    double const AbsY = std::fabs((double)(LocalAxis.y));
-    double const MaxXY = (AbsX > AbsY) ? AbsX : AbsY;
-    if (MaxXY > 0.001)
+    Vector scaled = localAxis;
+    double const absX = std::fabs((double)(localAxis.x));
+    double const absY = std::fabs((double)(localAxis.y));
+    double const maxXY = (absX > absY) ? absX : absY;
+    if (maxXY > 0.001)
     {
-        double const InvMax = 1.0 / MaxXY;
-        Scaled.x = (float)(LocalAxis.x * InvMax);
-        Scaled.y = (float)(InvMax * LocalAxis.y);
+        double const invMax = 1.0 / maxXY;
+        scaled.x = (float)(localAxis.x * invMax);
+        scaled.y = (float)(invMax * localAxis.y);
     }
 
     // |z| above 0.1 snaps z to +/-1.
-    if (std::fabs((double)(LocalAxis.z)) > 0.1)
+    if (std::fabs((double)(localAxis.z)) > 0.1)
     {
-        Scaled.z = 1.0f;
-        if (!((double)(LocalAxis.z) > 0.0))
-            Scaled.z = -1.0f;
+        scaled.z = 1.0f;
+        if (!((double)(localAxis.z) > 0.0))
+            scaled.z = -1.0f;
     }
 
     // TransformMatrix is engine slot +0x2c.
-    Vector WorldThrottle;
-    Acquire3DMathEngine()->TransformMatrix(WorldThrottle, A, Scaled);
+    Vector worldThrottle;
+    Acquire3DMathEngine()->TransformMatrix(worldThrottle, a, scaled);
 
     // pi at DAT_0639d208, 2pi at DAT_0639c9e8, -pi at DAT_0639d2a0.
-    float const Pi = 3.14159274f;
-    float const TwoPi = 6.28318548f;
-    if (Angle2 > Pi)
+    float const pi = 3.14159274f;
+    float const twoPi = 6.28318548f;
+    if (angle2 > pi)
     {
-        WorldThrottle.x = -WorldThrottle.x;
-        WorldThrottle.y = -WorldThrottle.y;
-        WorldThrottle.z = -WorldThrottle.z;
-        Angle2 = TwoPi - Angle2;
+        worldThrottle.x = -worldThrottle.x;
+        worldThrottle.y = -worldThrottle.y;
+        worldThrottle.z = -worldThrottle.z;
+        angle2 = twoPi - angle2;
     }
-    else if (Angle2 < -Pi)
+    else if (angle2 < -pi)
     {
-        WorldThrottle.x = -WorldThrottle.x;
-        WorldThrottle.y = -WorldThrottle.y;
-        WorldThrottle.z = -WorldThrottle.z;
-        Angle2 = Angle2 + TwoPi;
+        worldThrottle.x = -worldThrottle.x;
+        worldThrottle.y = -worldThrottle.y;
+        worldThrottle.z = -worldThrottle.z;
+        angle2 = angle2 + twoPi;
     }
 
     // Optional angle out-param: retail's 4th stack dword, which Ghidra drops.
-    if (OutAngle != nullptr)
-        *OutAngle = Angle2;
+    if (outAngle != nullptr)
+        *outAngle = angle2;
 
-    return WorldThrottle;
+    return worldThrottle;
 }

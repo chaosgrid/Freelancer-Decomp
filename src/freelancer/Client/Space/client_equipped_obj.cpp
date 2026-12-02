@@ -1,5 +1,5 @@
-// The game object of equipped things (FClientEquippedObj: fuse and equipment effect lists,
-// damage, explosion and tractor handling) and the solar game object (FClientSolarGameobj).
+// The game object of equipped things (CClientEquippedObj: fuse and equipment effect lists,
+// damage, explosion and tractor handling) and the solar game object (CClientSolarGameobj).
 //
 // The classes are declared in client_gameobj.h; the base class is in client_gameobj.cpp.
 //
@@ -10,17 +10,17 @@
 #include "Space/client_gameobj_internal.h"
 
 #include "DALib.h"
-#include "Space/Effects/cli_launcher.h"   // CliEffectListClear / FCliEquipFirePacket / fire-host ports
+#include "Space/Effects/cli_launcher.h"   // CliEffectListClear / CliEquipFirePacket / fire-host ports
 #include "Common/client_cliobj.h"       // Archetype::CliShipBayDoorSound (CliShip +0x58 / +0x5c)
 #include "Space/client_debris.h"       // FindDebrisArch / CreateDebrisGameobjForObject (FUN_00533d10)
-#include "Space/Effects/client_equip_fx.h"     // FClientGameobj::RebuildEquipFx / FClientGameobj::ClearEquipFx
+#include "Space/Effects/client_equip_fx.h"     // CClientGameobj::RebuildEquipFX / CClientGameobj::ClearEquipFX
 #include "Space/Effects/client_explosion.h"    // Action_Explode (FUN_005361e0)
-#include "Space/Effects/client_fuse.h"         // FFuseBurnNode
-#include "Space/client_objdb.h"        // GetClientObjDb (DAT_00678a2c)
+#include "Space/Effects/client_fuse.h"         // FuseBurnNode
+#include "Space/client_objdb.h"        // GetClientObjDB (DAT_00678a2c)
 #include "common_csys.h"         // Transform (the launch camera's Csys)
 #include "common_id.h"           // CreateID
-#include "common_ini.h"          // INI_Reader (Solar ReadIni, FUN_005485c0)
-#include "common_newchar.h"      // pub::StateGraph::get_state_graph
+#include "common_ini.h"          // INI_Reader (Solar ReadINI, FUN_005485c0)
+#include "common_newchar.h"      // pub::m_StateGraph::get_state_graph
 #include "server_pub.h"       // IServer (DAT_0067ecd0)
 #include "server_cobject.h"      // DestroyType
 #include "common_misc.h"         // SinglePlayer, GetFileSysPath (Common exports)
@@ -30,38 +30,38 @@
 #include "Space/Effects/effect_type_info.h"    // EffectTypeWithinPerf (FUN_004fd570)
 #include "engine/engbase.h"
 #include "Common/Graphics/fade_to_black.h"       // SetFadeImmediate (FUN_00412070)
-#include "Common/Graphics/engine_light.h"        // FGameLight, EngineLight setters (FUN_00544230)
+#include "Common/Graphics/engine_light.h"        // CGameLight, m_EngineLight setters (FUN_00544230)
 #include "Core/game_options.h"        // GetGameOption (FUN_005792b0)
-#include "Core/globals.h"             // G_RenderSurfaceWidth (DAT_00610850)
+#include "Core/globals.h"             // g_RenderSurfaceWidth (DAT_00610850)
 #include "Common/Audio/sound_arch.h"     // LookupClientSoundArch (FUN_0042ae40), Source3D factory
-#include "NeuroNet/nn_messaging.h"        // NnVoiceEnqueue (FUN_00489e80)
-#include "NeuroNet/nn_modal.h"            // G_bNnScreenUp (DAT_0067dcc8), NnArrivalTextShow (FUN_0045b310)
-#include "Interface/event_handler.h" // HudPostCommand (FUN_005763b0)
-#include "Space/HUD/hud_damage_indicator.h" // GetHudDamageIndicator (DAT_00674a10), FUN_004d6d40 / 004d6cd0
-#include "Space/HUD/hud_status_core.h"     // GetHudStatus (DAT_00674aa0)
-#include "Space/Effects/jump_effect.h"         // FJumpShipEffect (Ship +0x188, dtor FUN_00503a80)
-#include "Space/Effects/gate_tunnel.h"         // FGateTunnel::Light (+0x2a8, Ship slot 97 LAB_00546480)
+#include "NeuroNet/nn_messaging.h"        // NNVoiceEnqueue (FUN_00489e80)
+#include "NeuroNet/nn_modal.h"            // g_NNScreenUp (DAT_0067dcc8), NNArrivalTextShow (FUN_0045b310)
+#include "Interface/event_handler.h" // HUDPostCommand (FUN_005763b0)
+#include "Space/HUD/hud_damage_indicator.h" // GetHUDDamageIndicator (DAT_00674a10), FUN_004d6d40 / 004d6cd0
+#include "Space/HUD/hud_status_core.h"     // GetHUDStatus (DAT_00674aa0)
+#include "Space/Effects/jump_effect.h"         // JumpShipEffect (Ship +0x188, dtor FUN_00503a80)
+#include "Space/Effects/gate_tunnel.h"         // CGateTunnel::Light (+0x2a8, Ship slot 97 LAB_00546480)
 #include "Common/Graphics/part_cache.h"          // CopyTransform12 (FUN_00406880)
 #include "render/IFLAppearance.h" // FUN_005462d0 / 00546380 / 00546400
-#include "Space/HUD/hud_waypoint.h"        // GetHudWaypoint (DAT_00674bc8), FUN_004f4d20 / 004f4ca0
+#include "Space/HUD/hud_waypoint.h"        // GetHUDWaypoint (DAT_00674bc8), FUN_004f4d20 / 004f4ca0
 #include "Common/mouse.h"       // GetClientMouseCursorDrawFlag (FUN_0041dd90)
-#include "NeuroNet/Controls/nn_ui_pulse.h"         // G_NnPaletteViolet (DAT_00679b80)
+#include "NeuroNet/Controls/nn_ui_pulse.h"         // g_NNPaletteViolet (DAT_00679b80)
 #include "Interface/win3d_engine_submit.h" // FUN_00433f40 / FUN_00434630 (Solar waypoint marker)
 #include "Space/client_land_action.h"  // Action_Land (FUN_00542b70)
-#include "Space/Effects/particle_effect.h"     // FParticleEffect, FParticleEffect::Kill / Release
+#include "Space/Effects/particle_effect.h"     // CParticleEffect, CParticleEffect::Kill / Release
 #include "Space/player_behavior.h"     // GetPlayerObjRW (FUN_0054baf0)
-#include "Space/player_spawn.h"        // GetPlayerCharacterId (DAT_00673378), GetPlayerConnectionId
+#include "Space/player_spawn.h"        // GetPlayerCharacterID (DAT_00673378), GetPlayerConnectionID
 #include "render/rendcomp.h"     // IRenderer2 (Guided slot 112's extents / centre)
 #include "Network/server_connect.h"      // GetLocalServerInterface (DAT_0067ecd0)
 #include "soundmanager.h"        // ISoundSource
 #include "Space/Cameras/space_camera.h"        // SetDockingCameraTransform / RequestSpaceCameraMode
-#include "Space/space_scene_obj_draw.h" // FClientGameobj::PickLod (FUN_00539820)
+#include "Space/space_scene_obj_draw.h" // CClientGameobj::PickLOD (FUN_00539820)
 #include "Space/space_app.h"         // SetPendingLandBase (FUN_00548ef0)
-#include "Space/Environment/star_sphere.h"         // FStarSphere (Solar +0xe4)
+#include "Space/Environment/star_sphere.h"         // CStarSphere (Solar +0xe4)
 #include "Space/Environment/star_sys.h"            // StarSysSuppressPlayerCollisions, GetAttitudeClass
 #include "Space/Environment/texture_panels.h"      // TexturePanelsCreate / Load (Solar "ring", FUN_005485c0)
 #include "Space/Effects/tradelane_fx.h"        // TradeLaneShipGoHandler (the LAB_00546e90 tail)
-#include "Common/Graphics/vis_effect_arch.h"     // FindEffectArch / FEffectArch::AddRef / FEffectArch::Release
+#include "Common/Graphics/vis_effect_arch.h"     // FindEffectArch / EffectArch::AddRef / EffectArch::Release
 
 #include <cmath>
 #include <cstdio>
@@ -75,7 +75,7 @@
 namespace
 {
     // .rdata:005de4c4 -- FUN_00533d10's FDUMP file argument.
-    char const kEquippedObjSourceFile[] =
+    char const g_EquippedObjSourceFile[] =
         "E:\\FL\\Scratch\\Source\\Client\\Space\\EquippedObj.cpp";
 }
 
@@ -83,179 +83,179 @@ namespace
 // EquippedObj
 // ===========================================================================
 
-FEquippedFuseList::FEquippedFuseList(unsigned char InAllocatorByte)
+EquippedFuseList::EquippedFuseList(unsigned char inAllocatorByte)
 {
     // Inlined in FUN_00532bc0. Only the head's links are written; its ClientFuse payload stays
     // raw memory.
-    AllocatorByte = InAllocatorByte;
-    FFuseBurnNode* const NewHead = static_cast<FFuseBurnNode*>(::operator new(sizeof(FFuseBurnNode)));
-    NewHead->Next = NewHead;
-    NewHead->Prev = NewHead;
-    Head = NewHead;
-    Count = 0;
+    allocatorByte = inAllocatorByte;
+    FuseBurnNode* const newHead = static_cast<FuseBurnNode*>(::operator new(sizeof(FuseBurnNode)));
+    newHead->next = newHead;
+    newHead->prev = newHead;
+    head = newHead;
+    count = 0;
 }
 
-FEquippedFuseList::~FEquippedFuseList()
+EquippedFuseList::~EquippedFuseList()
 {
     // FUN_005359c0. Retail calls the fuse's destructor (vt+0 with 0) and frees the node;
     // `delete Node` does the same two steps.
-    FFuseBurnNode* const ListHead = Head;
-    FFuseBurnNode* Node = ListHead->Next;
-    while (Node != ListHead)
+    FuseBurnNode* const listHead = head;
+    FuseBurnNode* node = listHead->next;
+    while (node != listHead)
     {
-        FFuseBurnNode* const Next = Node->Next;
-        Node->Prev->Next = Node->Next;
-        Node->Next->Prev = Node->Prev;
-        delete Node;
-        Count = Count - 1;
-        Node = Next;
+        FuseBurnNode* const next = node->next;
+        node->prev->next = node->next;
+        node->next->prev = node->prev;
+        delete node;
+        count = count - 1;
+        node = next;
     }
-    ::operator delete(Head);
-    Head = nullptr;
-    Count = 0;
+    ::operator delete(head);
+    head = nullptr;
+    count = 0;
 }
 
-FEquipFxList::FEquipFxList(unsigned char InAllocatorByte)
+EquipFXList::EquipFXList(unsigned char inAllocatorByte)
 {
     // Inlined in FUN_00532bc0.
-    AllocatorByte = InAllocatorByte;
-    FEquipFxListNode* const NewHead = static_cast<FEquipFxListNode*>(::operator new(sizeof(FEquipFxListNode)));
-    NewHead->Next = NewHead;
-    NewHead->Prev = NewHead;
-    Head = NewHead;
-    Count = 0;
+    allocatorByte = inAllocatorByte;
+    EquipFXListNode* const newHead = static_cast<EquipFXListNode*>(::operator new(sizeof(EquipFXListNode)));
+    newHead->next = newHead;
+    newHead->prev = newHead;
+    head = newHead;
+    count = 0;
 }
 
-FEquipFxList::~FEquipFxList()
+EquipFXList::~EquipFXList()
 {
     // FUN_004a2d30, the shared pointer-list destructor: the wrappers are not touched.
-    FEquipFxListNode* const ListHead = Head;
-    FEquipFxListNode* Node = ListHead->Next;
-    while (Node != ListHead)
+    EquipFXListNode* const listHead = head;
+    EquipFXListNode* node = listHead->next;
+    while (node != listHead)
     {
-        FEquipFxListNode* const Next = Node->Next;
-        Node->Prev->Next = Node->Next;
-        Node->Next->Prev = Node->Prev;
-        ::operator delete(Node);
-        Count = Count - 1;
-        Node = Next;
+        EquipFXListNode* const next = node->next;
+        node->prev->next = node->next;
+        node->next->prev = node->prev;
+        ::operator delete(node);
+        count = count - 1;
+        node = next;
     }
-    ::operator delete(Head);
-    Head = nullptr;
-    Count = 0;
+    ::operator delete(head);
+    head = nullptr;
+    count = 0;
 }
 
-FClientEquippedObj::FClientEquippedObj(EClientGameobjKind Kind)
-    : FClientSimpleGameobj(Kind)
+CClientEquippedObj::CClientEquippedObj(ClientGameobjKind kind)
+    : CClientSimpleGameobj(kind)
     // EH state 0 -> 1 (unwind FUN_004a2d30).
-    , EquipFx((unsigned char)(int)Kind)
+    , m_EquipFX((unsigned char)(int)kind)
     // EH state 1 -> 2 (unwind FUN_005359c0).
-    , Fuses((unsigned char)(int)Kind)
+    , m_Fuses((unsigned char)(int)kind)
 {
     // FUN_00532bc0. Retail's flag store sits before the two list builds; nobody reads the
     // byte while they run.
-    EquipFlags = (unsigned char)(EquipFlags & 0xfe);
+    m_EquipFlags = (unsigned char)(m_EquipFlags & 0xfe);
 
-    // The sub-target map at +0xcc is SubTargets' own constructor in the port.
-    bCloakOverrideActive = 0;
+    // The sub-target map at +0xcc is m_SubTargets' own constructor in the port.
+    m_CloakOverrideActive = 0;
 }
 
-FClientEquippedObj::~FClientEquippedObj()
+CClientEquippedObj::~CClientEquippedObj()
 {
     // FUN_00532d40 (this = the CBase sub-object). The equip-FX wrappers are deleted first
     // (FUN_00533080's body, client_equip_fx.cpp).
-    ClearEquipFx();
+    ClearEquipFX();
 
     // No null test on the narrowed object.
-    CEqObj* const EqObj = ObjectCast<CEqObj>(Object, CObject::ClassEqObj);
+    CEqObj* const eqObj = ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
     // Every fuse of the archetype's fuse list (arch +0x78; the port's Archetype::EqObj keeps a
     // vector* there, null for an empty list) found in the fuse DB is UnLoad'ed.
-    Archetype::EqObj const* const EqArch = static_cast<Archetype::EqObj const*>(EqObj->Archetype);
-    if (EqArch->Fuses != nullptr)
+    Archetype::CEqObjArchetype const* const eqArch = static_cast<Archetype::CEqObjArchetype const*>(eqObj->m_Archetype);
+    if (eqArch->m_Fuses != nullptr)
     {
-        std::vector<Archetype::FGroupFuse> const& ArchFuses = *EqArch->Fuses;
-        size_t FuseIndex = 0;
-        for (FuseIndex = 0; FuseIndex < ArchFuses.size(); ++FuseIndex)
+        std::vector<Archetype::GroupFuse> const& archFuses = *eqArch->m_Fuses;
+        size_t fuseIndex = 0;
+        for (fuseIndex = 0; fuseIndex < archFuses.size(); ++fuseIndex)
         {
-            ClientFuse* const Proto = ClientFuseDB::Find(ArchFuses[FuseIndex].Fuse.Id);
-            if (Proto != nullptr)
-                Proto->UnLoad();
+            CClientFuse* const proto = ClientFuseDB::Find(archFuses[fuseIndex].fuse.m_ID);
+            if (proto != nullptr)
+                proto->UnLoad();
         }
     }
     // The same for every archgroup's fuse ignitions.
-    CArchGrpTraverser GroupCursor;
-    CArchGroup* Group = EqObj->ArchGroups.Traverse(GroupCursor);
-    while (Group != nullptr)
+    ArchGrpTraverser groupCursor;
+    ArchGroup* group = eqObj->m_ArchGroups.Traverse(groupCursor);
+    while (group != nullptr)
     {
-        Archetype::FuseIgnitionList const& Ignitions = Group->FuseIgnitions();
-        if (Ignitions.Items != nullptr)
+        Archetype::FuseIgnitionList const& ignitions = group->FuseIgnitions();
+        if (ignitions.items != nullptr)
         {
-            std::vector<Archetype::FGroupFuse> const& GroupFuses = *Ignitions.Items;
-            size_t GroupFuseIndex = 0;
-            for (GroupFuseIndex = 0; GroupFuseIndex < GroupFuses.size(); ++GroupFuseIndex)
+            std::vector<Archetype::GroupFuse> const& groupFuses = *ignitions.items;
+            size_t groupFuseIndex = 0;
+            for (groupFuseIndex = 0; groupFuseIndex < groupFuses.size(); ++groupFuseIndex)
             {
-                ClientFuse* const Proto = ClientFuseDB::Find(GroupFuses[GroupFuseIndex].Fuse.Id);
-                if (Proto != nullptr)
-                    Proto->UnLoad();
+                CClientFuse* const proto = ClientFuseDB::Find(groupFuses[groupFuseIndex].fuse.m_ID);
+                if (proto != nullptr)
+                    proto->UnLoad();
             }
         }
-        Group = EqObj->ArchGroups.Traverse(GroupCursor);
+        group = eqObj->m_ArchGroups.Traverse(groupCursor);
     }
 
-    // Emptied here (FUN_00535ad0), in retail's order; SubTargets' own destructor frees the
+    // Emptied here (FUN_00535ad0), in retail's order; m_SubTargets' own destructor frees the
     // rest after the body.
-    SubTargets.clear();
+    m_SubTargets.clear();
 
     // Retail then inlines the fuse list's and the equip-FX list's destructors: here
-    // ~FEquippedFuseList (+0xc0) and ~FEquipFxList (+0xb4) run as members after ~SubTargets
+    // ~EquippedFuseList (+0xc0) and ~EquipFXList (+0xb4) run as members after ~m_SubTargets
     // (+0xcc), in that order, then GameObject's destructor FUN_005394b0.
 }
 
-void FClientEquippedObj::notify(Event Code, void* Param)
+void CClientEquippedObj::Notify(Event code, void* param)
 {
     // FUN_00534730 (INotify slot 0 on the +0xac sub-object).
-    switch ((int)Code)
+    switch ((int)code)
     {
-    case INotify::EquipSeparated:
+    case INotify::EQUIP_SEPARATED:
     {
         // An attached part came off. Its debris object is taken over before the slot-85
         // test; AttachedEquipArch is fetched for SeparationExplosion first.
-        CAttachedEquip* const Attached = static_cast<CAttachedEquip*>(Param);
-        CObject* const PartObject = Attached->RetrieveDebrisObject();
+        CAttachedEquip* const attached = static_cast<CAttachedEquip*>(param);
+        CObject* const partObject = attached->RetrieveDebrisObject();
         if (IsExploding())
         {
-            SpawnPartDebris(PartObject, &Attached->AttachedEquipArch()->DebrisType, nullptr);
+            SpawnPartDebris(partObject, &attached->AttachedEquipArch()->m_DebrisType, nullptr);
         }
         else
         {
-            ID_String const* const Explosion = &Attached->AttachedEquipArch()->SeparationExplosion;
-            SpawnPartDebris(PartObject, &Attached->AttachedEquipArch()->DebrisType, Explosion);
+            IDString const* const explosion = &attached->AttachedEquipArch()->m_SeparationExplosion;
+            SpawnPartDebris(partObject, &attached->AttachedEquipArch()->m_DebrisType, explosion);
         }
         break;
     }
-    case INotify::EquipDetachedInPlace:
+    case INotify::EQUIP_DETACHED_IN_PLACE:
         // The part's effects stop (FUN_004fd230, no new owner).
-        CliEffectListDetachPart(&EffectList,
-                                static_cast<CAttachedEquip*>(Param)->GetRootIndex(), nullptr);
+        CliEffectListDetachPart(&m_EffectList,
+                                static_cast<CAttachedEquip*>(param)->GetRootIndex(), nullptr);
         break;
-    case INotify::ArchGroupSeparated:
+    case INotify::ARCH_GROUP_SEPARATED:
     {
-        // A CArchGroup was destroyed; as EquipSeparated (ExplosionTypeName is fetched first).
-        CArchGroup* const Group = static_cast<CArchGroup*>(Param);
-        CObject* const PartObject = Group->RetreiveDestroyedObj();
+        // A CArchGroup was destroyed; as EQUIP_SEPARATED (ExplosionTypeName is fetched first).
+        ArchGroup* const group = static_cast<ArchGroup*>(param);
+        CObject* const partObject = group->RetreiveDestroyedObj();
         if (IsExploding())
         {
-            SpawnPartDebris(PartObject, &Group->DebrisTypeName(), nullptr);
+            SpawnPartDebris(partObject, &group->DebrisTypeName(), nullptr);
         }
         else
         {
-            ID_String const* const Explosion = &Group->ExplosionTypeName();
-            SpawnPartDebris(PartObject, &Group->DebrisTypeName(), Explosion);
+            IDString const* const explosion = &group->ExplosionTypeName();
+            SpawnPartDebris(partObject, &group->DebrisTypeName(), explosion);
         }
         break;
     }
-    case INotify::ArchGroupDetachedInPlace:
-        CliEffectListDetachPart(&EffectList, static_cast<CArchGroup*>(Param)->GetRootIndex(),
+    case INotify::ARCH_GROUP_DETACHED_IN_PLACE:
+        CliEffectListDetachPart(&m_EffectList, static_cast<ArchGroup*>(param)->GetRootIndex(),
                                 nullptr);
         break;
     default:
@@ -263,227 +263,227 @@ void FClientEquippedObj::notify(Event Code, void* Param)
     }
 }
 
-void FClientEquippedObj::SpawnPartDebris(CObject* PartObject, ID_String const* DebrisType,
-                                         ID_String const* Explosion)
+void CClientEquippedObj::SpawnPartDebris(CObject* partObject, IDString const* debrisType,
+                                         IDString const* explosion)
 {
     // FUN_00533d10. A missing [Debris] record warns and takes the default.
-    FDebrisArch* DebrisArch = FindDebrisArch(DebrisType);
-    if (DebrisArch == nullptr)
+    DebrisArch* debrisArch = FindDebrisArch(debrisType);
+    if (debrisArch == nullptr)
     {
-        char const* const ArchName = PartObject->get_archetype()->Nickname.get_string();
-        char const* const TypeName = DebrisType->get_string();
-        FDUMP(kFdumpWarning,
+        char const* const archName = partObject->GetArchetype()->m_Nickname.GetString();
+        char const* const typeName = debrisType->GetString();
+        g_Fdump(FDUMP_WARNING,
               "%s(%d) : *** WARNING: ID(0x%X) Exploding: Couldn't find debris_type[%s] with "
               "archetype[%s], using default.",
-              kEquippedObjSourceFile, 0x1e8, get_id(), TypeName, ArchName);
-        DebrisArch = GetDefaultDebrisArch();
+              g_EquippedObjSourceFile, 0x1e8, GetID(), typeName, archName);
+        debrisArch = GetDefaultDebrisArch();
     }
 
     // The part's effects move to the debris.
-    FClientDebrisGameobj* const Debris = CreateDebrisGameobjForObject(PartObject, DebrisArch);
-    CliEffectListDetachPart(&EffectList, PartObject->EngineInstanceId, Debris);
+    CClientDebrisGameobj* const debris = CreateDebrisGameobjForObject(partObject, debrisArch);
+    CliEffectListDetachPart(&m_EffectList, partObject->m_EngineInstanceID, debris);
 
     // A named explosion starts on the Debris gameobj at this Gameobj's position; an unknown
     // one warns.
-    if (Explosion == nullptr || Explosion->IsEmpty())
+    if (explosion == nullptr || explosion->IsEmpty())
         return;
-    Archetype::Explosion* const Expl = Archetype::GetExplosion(*Explosion);
-    if (Expl != nullptr)
+    Archetype::Explosion* const expl = Archetype::GetExplosion(*explosion);
+    if (expl != nullptr)
     {
-        Debris->Actions.add(Action_Explode::Create(Expl, Debris, &get_position()));
+        debris->m_Actions.Add(CAction_Explode::Create(expl, debris, &GetPosition()));
         return;
     }
-    FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: Couldn't find separation_explosion[%s], skipping.",
-          kEquippedObjSourceFile, 0x202, Explosion->get_string());
+    g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Couldn't find separation_explosion[%s], skipping.",
+          g_EquippedObjSourceFile, 0x202, explosion->GetString());
 }
 
-void FClientEquippedObj::PostCreateInit()
+void CClientEquippedObj::PostCreateInit()
 {
-    // FUN_00533e10 -- ported as FClientGameobj::RebuildEquipFx (client_equip_fx.cpp).
-    RebuildEquipFx();
+    // FUN_00533e10 -- ported as CClientGameobj::RebuildEquipFX (client_equip_fx.cpp).
+    RebuildEquipFX();
 }
 
-void FClientEquippedObj::update(float Dt)
+void CClientEquippedObj::Update(float dt)
 {
     // FUN_00534010. Also called directly by the ship and solar updates.
-    FClientGameobj::update(Dt);
+    CClientGameobj::Update(dt);
 
-    // The equip-FX list (FEquipFxListNode, client_equip_fx.h), the head re-read at every loop
+    // The equip-FX list (EquipFXListNode, client_equip_fx.h), the head re-read at every loop
     // test. A wrapper whose Update answers false is deleted and its node freed; the walk goes
     // on from the old Next.
-    FEquipFxListNode* Node = EquipFx.Head->Next;
-    while (Node != EquipFx.Head)
+    EquipFXListNode* node = m_EquipFX.head->next;
+    while (node != m_EquipFX.head)
     {
-        if (Node->Wrapper->Update(Dt))
+        if (node->wrapper->Update(dt))
         {
-            Node = Node->Next;
+            node = node->next;
             continue;
         }
-        delete Node->Wrapper;
-        FEquipFxListNode* const Next = Node->Next;
-        Node->Prev->Next = Next;
-        Next->Prev = Node->Prev;
-        ::operator delete(Node);
-        EquipFx.Count = EquipFx.Count - 1;
-        Node = Next;
+        delete node->wrapper;
+        EquipFXListNode* const next = node->next;
+        node->prev->next = next;
+        next->prev = node->prev;
+        ::operator delete(node);
+        m_EquipFX.count = m_EquipFX.count - 1;
+        node = next;
     }
 
-    FFuseBurnNode* const FuseListHead = Fuses.Head;
-    for (FFuseBurnNode* Node = FuseListHead->Next; Node != FuseListHead; Node = Node->Next)
-        Node->Live.Burn(Dt);
+    FuseBurnNode* const fuseListHead = m_Fuses.head;
+    for (FuseBurnNode* node = fuseListHead->next; node != fuseListHead; node = node->next)
+        node->live.Burn(dt);
 }
 
-unsigned* FClientEquippedObj::PickLod(unsigned* OutLod, FSpaceCamera* Camera, unsigned const* CachedLod)
+unsigned* CClientEquippedObj::PickLOD(unsigned* outLOD, CSpaceCamera* camera, unsigned const* cachedLOD)
 {
     // FUN_00533710. The narrowed CEqObj is read with no null test. A fully cloaked object
     // (>= 1.0f; below and unordered draw) gets LOD {1, 0xffff}, i.e. not drawn.
-    CEqObj const* const EqObj = ObjectCast<CEqObj>(Object, CObject::ClassEqObj);
-    if (EqObj->CloakPercent >= 1.0f)
+    CEqObj const* const eqObj = ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
+    if (eqObj->m_CloakPercent >= 1.0f)
     {
-        *OutLod = 0xffff0001;
-        return OutLod;
+        *outLOD = 0xffff0001;
+        return outLOD;
     }
-    return FClientGameobj::PickLod(OutLod, Camera, CachedLod);
+    return CClientGameobj::PickLOD(outLOD, camera, cachedLOD);
 }
 
-void FClientEquippedObj::PreSubmitDraw()
+void CClientEquippedObj::PreSubmitDraw()
 {
     // LAB_0051b480: a jump to the empty LAB_00401e90 -- the same body as GameObject's slot 96.
 }
 
-void FClientEquippedObj::ApplyDamageList(DamageList const& Damage)
+void CClientEquippedObj::ApplyDamageList(DamageList const& damage)
 {
     // FUN_005339e0: multiplayer only. Each arm narrows the object by 0x103 again and uses it
     // with no null test.
     if (!SinglePlayer())
     {
-        for (std::list<DamageEntry>::const_iterator It = Damage.Entries.begin();
-             It != Damage.Entries.end(); ++It)
+        for (std::list<DamageEntry>::const_iterator it = damage.m_Entries.begin();
+             it != damage.m_Entries.end(); ++it)
         {
-            DamageEntry const& Entry = *It;
-            if (Entry.SubObjId == SUBOBJ_ID_ROOT)
+            DamageEntry const& entry = *it;
+            if (entry.m_SubObjID == SUBOBJ_ID_ROOT)
             {
-                ObjectCast<CEqObj>(Object, CObject::ClassEqObj)->set_hit_pts(Entry.HitPts);
+                ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ)->SetHitPts(entry.m_HitPts);
             }
-            else if (Entry.SubObjId == SUBOBJ_ID_POWER)
+            else if (entry.m_SubObjID == SUBOBJ_ID_POWER)
             {
                 // Written directly (+0x198).
-                ObjectCast<CEqObj>(Object, CObject::ClassEqObj)->Power = Entry.HitPts;
+                ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ)->m_Power = entry.m_HitPts;
             }
-            else if (SubObjectID::IsEquipID(Entry.SubObjId))
+            else if (SubObjectID::IsEquipID(entry.m_SubObjID))
             {
                 // No equipment with that id -> the next entry.
-                CEqObj* const EqObj = ObjectCast<CEqObj>(Object, CObject::ClassEqObj);
-                CEquip* const Equip = EqObj->EquipManager.FindByID(Entry.SubObjId);
-                if (Equip == nullptr)
+                CEqObj* const eqObj = ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
+                CEquip* const equip = eqObj->m_EquipManager.FindByID(entry.m_SubObjID);
+                if (equip == nullptr)
                     continue;
-                if ((int)Damage.Cause == 0x13)
+                if ((int)damage.m_Cause == 0x13)
                 {
                     // Cause 0x13 (shield battery). Retail casts to CEShield with no type test
                     // (00533af1); the port skips an entry that names no shield.
-                    CEShield* const Shield = CEShield::cast(Equip);
-                    if (Shield == nullptr)
+                    CEShield* const shield = CEShield::Cast(equip);
+                    if (shield == nullptr)
                         continue;
-                    Shield->ShieldBatteryBoost(Entry.HitPts);
+                    shield->ShieldBatteryBoost(entry.m_HitPts);
                 }
-                else if (Equip->Type == EquipTypeCargo &&
-                         static_cast<CECargo*>(Equip)->Count > 1 && Entry.HitPts == 0.0f)
+                else if (equip->m_Type == EQUIP_TYPE_CARGO &&
+                         static_cast<CECargo*>(equip)->m_Count > 1 && entry.m_HitPts == 0.0f)
                 {
                     // Stacked cargo whose entry is exactly 0 loses one unit.
-                    static_cast<CECargo*>(Equip)->RemoveFromStack(1);
+                    static_cast<CECargo*>(equip)->RemoveFromStack(1);
                 }
                 else
                 {
-                    Equip->SetHitPoints(Entry.HitPts);
+                    equip->SetHitPoints(entry.m_HitPts);
                 }
             }
             else
             {
                 // A collision group.
-                ObjectCast<CEqObj>(Object, CObject::ClassEqObj)
-                    ->set_sub_obj_hit_pts(Entry.SubObjId, Entry.HitPts);
+                ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ)
+                    ->SetSubObjHitPts(entry.m_SubObjID, entry.m_HitPts);
             }
         }
     }
 
     // In single player too.
-    ObjectCast<CEqObj>(Object, CObject::ClassEqObj)->destroy_sub_objs(Damage, true);
-    ObjectCast<CEqObj>(Object, CObject::ClassEqObj)->EquipManager.CleanUp();
+    ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ)->DestroySubObjs(damage, true);
+    ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ)->m_EquipManager.CleanUp();
 }
 
-void FClientEquippedObj::OnSurfaceCollisionHit(FClientCollisionRecord const* Contact, void const* B, FClientGameobj* Other,
-                                 void const* D)
+void CClientEquippedObj::OnSurfaceCollisionHit(ClientCollisionRecord const* contact, void const* b, CClientGameobj* other,
+                                 void const* d)
 {
     // FUN_005340b0. B is the hit sub-object id (its low word).
-    unsigned short const SubObj = (unsigned short)reinterpret_cast<uintptr_t>(B);
-    if (SubObjectID::IsShieldEquipID(SubObj))
+    unsigned short const subObj = (unsigned short)reinterpret_cast<uintptr_t>(b);
+    if (SubObjectID::IsShieldEquipID(subObj))
     {
         // FUN_00533100 inlined.
-        FClientEquip* const Wrapper = FindEquipFx(SubObj);
+        CClientEquip* const wrapper = FindEquipFX(subObj);
         // A shield wrapper (equipment type 0x100; the equipment is not null-tested).
-        if (Wrapper != nullptr && Wrapper->Equip->Type == EquipTypeShield)
+        if (wrapper != nullptr && wrapper->m_Equip->m_Type == EQUIP_TYPE_SHIELD)
         {
             // Fetched and dropped -- leftovers of the inlined body.
-            (void)get_velocity();
-            (void)Other->get_velocity();
-            (void)Other->get_mass();
-            CliShieldEquipFxCollisionHit(Wrapper, Contact, Other, D);
+            (void)GetVelocity();
+            (void)other->GetVelocity();
+            (void)other->GetMass();
+            CliShieldEquipFXCollisionHit(wrapper, contact, other, d);
             return;
         }
     }
-    FClientGameobj::OnSurfaceCollisionHit(Contact, B, Other, D);
+    CClientGameobj::OnSurfaceCollisionHit(contact, b, other, d);
 }
 
-void FClientEquippedObj::OnMunitionHit(FClientCollisionRecord const* A, void const* B, FClientGameobj* Munition)
+void CClientEquippedObj::OnMunitionHit(ClientCollisionRecord const* a, void const* b, CClientGameobj* munition)
 {
     // FUN_00534190. B is the hit sub-object id (its low word).
-    unsigned short const SubObj = (unsigned short)reinterpret_cast<uintptr_t>(B);
-    if (SubObjectID::IsShieldEquipID(SubObj))
+    unsigned short const subObj = (unsigned short)reinterpret_cast<uintptr_t>(b);
+    if (SubObjectID::IsShieldEquipID(subObj))
     {
         // FUN_00533100 inlined, as in slot 104.
-        FClientEquip* const Wrapper = FindEquipFx(SubObj);
-        if (Wrapper != nullptr && Wrapper->Equip->Type == EquipTypeShield)
+        CClientEquip* const wrapper = FindEquipFX(subObj);
+        if (wrapper != nullptr && wrapper->m_Equip->m_Type == EQUIP_TYPE_SHIELD)
         {
-            CliShieldEquipFxMunitionHit(Wrapper, A, Munition);
+            CliShieldEquipFXMunitionHit(wrapper, a, munition);
             return;
         }
     }
-    FClientGameobj::OnMunitionHit(A, B, Munition);
+    CClientGameobj::OnMunitionHit(a, b, munition);
 }
 
-void FClientEquippedObj::SetSubTarget(unsigned short SubObj, unsigned TargetId, unsigned short TargetSubObj)
+void CClientEquippedObj::SetSubTarget(unsigned short subObj, unsigned targetID, unsigned short targetSubObj)
 {
     // LAB_005356c0: the map's operator[] (insert FUN_00535dd0).
-    FEquipSubTarget& Entry = SubTargets[SubObj];
-    Entry.TargetId = TargetId;
-    Entry.TargetSubObj = TargetSubObj;
+    EquipSubTarget& entry = m_SubTargets[subObj];
+    entry.targetID = targetID;
+    entry.targetSubObj = targetSubObj;
 }
 
-void FClientEquippedObj::ApplySubTarget(unsigned short SubObj)
+void CClientEquippedObj::ApplySubTarget(unsigned short subObj)
 {
     // FUN_005357f0. Insert without replace (FUN_00535b80).
-    std::pair<std::map<unsigned short, FEquipSubTarget>::iterator, bool> const Inserted =
-        SubTargets.insert(std::make_pair(SubObj, FEquipSubTarget()));
-    FEquipSubTarget const& Entry = Inserted.first->second;
+    std::pair<std::map<unsigned short, EquipSubTarget>::iterator, bool> const inserted =
+        m_SubTargets.insert(std::make_pair(subObj, EquipSubTarget()));
+    EquipSubTarget const& entry = inserted.first->second;
 
-    if (Entry.TargetId == 0)
+    if (entry.targetID == 0)
         return;
-    FClientGameobj* const Target = ClientObjDb_FindObject(Entry.TargetId, 0);
-    if (Target == nullptr)
+    CClientGameobj* const target = ClientObjDB_FindObject(entry.targetID, 0);
+    if (target == nullptr)
         return;
 
-    if (SubObj == SUBOBJ_ID_NONE)
+    if (subObj == SUBOBJ_ID_NONE)
     {
         // Unchanged when this object already targets the same object on the same sub-object.
-        IObjRW* Current = nullptr;
-        unsigned short CurrentSub = SUBOBJ_ID_NONE;
-        get_target(Current);
-        get_subtarget(CurrentSub);
-        if (Current != nullptr)
+        IObjRW* current = nullptr;
+        unsigned short currentSub = SUBOBJ_ID_NONE;
+        GetTarget(current);
+        GetSubtarget(currentSub);
+        if (current != nullptr)
         {
-            unsigned const CurrentId = Current->get_id();
-            unsigned const TargetGoId = Target->get_id();
-            if (CurrentId == TargetGoId && CurrentSub == Entry.TargetSubObj)
+            unsigned const currentID = current->GetID();
+            unsigned const targetGoID = target->GetID();
+            if (currentID == targetGoID && currentSub == entry.targetSubObj)
                 return;
         }
     }
@@ -491,274 +491,274 @@ void FClientEquippedObj::ApplySubTarget(unsigned short SubObj)
     {
         // The gun at SubObj (no null test on the narrowed object); unchanged when it already
         // targets the Gameobj's object on the same sub-object.
-        CEqObj* const EqObj = ObjectCast<CEqObj>(Object, CObject::ClassEqObj);
-        CEquip* const Equip = EqObj->EquipManager.FindByID(SubObj);
-        if (Equip == nullptr)
+        CEqObj* const eqObj = ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
+        CEquip* const equip = eqObj->m_EquipManager.FindByID(subObj);
+        if (equip == nullptr)
             return;
-        CEGun* const Gun = CEGun::cast(Equip);
-        if (Gun == nullptr)
+        CEGun* const gun = CEGun::Cast(equip);
+        if (gun == nullptr)
             return;
-        CSimple* GunTarget = nullptr;
-        unsigned short GunSub = SUBOBJ_ID_NONE;
-        Gun->GetTarget(GunTarget, GunSub);
-        if (GunTarget != nullptr)
+        CSimple* gunTarget = nullptr;
+        unsigned short gunSub = SUBOBJ_ID_NONE;
+        gun->GetTarget(gunTarget, gunSub);
+        if (gunTarget != nullptr)
         {
-            unsigned const TargetGoId = Target->get_id();
-            if (GunTarget->Id == TargetGoId && GunSub == Entry.TargetSubObj)
+            unsigned const targetGoID = target->GetID();
+            if (gunTarget->m_ID == targetGoID && gunSub == entry.targetSubObj)
                 return;
         }
     }
 
     // IObjAffect slot 17.
-    static_cast<IObjAffect*>(this)->set_gun_target(&SubObj, static_cast<IObjRW*>(Target),
-                                            Entry.TargetSubObj, 0);
+    static_cast<IObjAffect*>(this)->SetGunTarget(&subObj, static_cast<IObjRW*>(target),
+                                            entry.targetSubObj, 0);
 }
 
-void FClientEquippedObj::Explode(Vector const* Pos)
+void CClientEquippedObj::Explode(Vector const* pos)
 {
     // FUN_00533be0 -- the explosion of an equipped object. Every attached piece that is not a
     // shield (type 0x100) separates; every piece is then destroyed. No null test on the
     // narrowed object.
-    CEquipTraverser Walk;
+    EquipTraverser walk;
     for (;;)
     {
-        CEqObj* const EqObj = ObjectCast<CEqObj>(Object, CObject::ClassEqObj);
-        CEquip* const Equip = EqObj->EquipManager.Traverse(Walk);
-        if (Equip == nullptr)
+        CEqObj* const eqObj = ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
+        CEquip* const equip = eqObj->m_EquipManager.Traverse(walk);
+        if (equip == nullptr)
             break;
-        CAttachedEquip* const Attached = CAttachedEquip::cast(Equip);
-        if (Attached != nullptr && Equip->Type != EquipTypeShield)
-            Attached->SetFate(DamageEntry::SubObjFate::Separated);
-        Equip->Destroy();
+        CAttachedEquip* const attached = CAttachedEquip::Cast(equip);
+        if (attached != nullptr && equip->m_Type != EQUIP_TYPE_SHIELD)
+            attached->SetFate(DamageEntry::SubObjFate::SEPARATED);
+        equip->Destroy();
     }
 
     // Every collision group not already destroyed (State 3) is killed.
-    CArchGrpTraverser Groups;
+    ArchGrpTraverser groups;
     for (;;)
     {
-        CEqObj* const EqObj = ObjectCast<CEqObj>(Object, CObject::ClassEqObj);
-        CArchGroup* const Group = EqObj->ArchGroups.Traverse(Groups);
-        if (Group == nullptr)
+        CEqObj* const eqObj = ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
+        ArchGroup* const group = eqObj->m_ArchGroups.Traverse(groups);
+        if (group == nullptr)
             break;
-        if (Group->State == CArchGroup::STATE_DESTROYED)
+        if (group->m_State == ArchGroup::STATE_DESTROYED)
             continue;
-        Group->Kill(DamageEntry::SubObjFate::Destroyed);
+        group->Kill(DamageEntry::SubObjFate::DESTROYED);
     }
 
-    ObjectCast<CEqObj>(Object, CObject::ClassEqObj)->ArchGroups.DestroyDeadGroups();
-    FClientGameobj::Explode(Pos);
+    ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ)->m_ArchGroups.DestroyDeadGroups();
+    CClientGameobj::Explode(pos);
 }
 
-bool FClientEquippedObj::UnLightFuse(ID_String const* FuseId, unsigned short SubObjId, float AtT)
+bool CClientEquippedObj::UnLightFuse(IDString const* fuseID, unsigned short subObjID, float atT)
 {
     // FUN_005343d0
-    FFuseBurnNode* const Sentinel = Fuses.Head;
-    bool bFound = false;
-    for (FFuseBurnNode* Node = Sentinel->Next; Node != Sentinel && !bFound; Node = Node->Next)
+    FuseBurnNode* const sentinel = m_Fuses.head;
+    bool found = false;
+    for (FuseBurnNode* node = sentinel->next; node != sentinel && !found; node = node->next)
     {
-        if (Node->Live.Name().Id == FuseId->Id)
+        if (node->live.Name().m_ID == fuseID->m_ID)
         {
-            bFound = true;
-            Node->Live.UnBurn(SubObjId, AtT);
+            found = true;
+            node->live.UnBurn(subObjID, atT);
         }
     }
-    return bFound;
+    return found;
 }
 
-bool FClientEquippedObj::IsDeathFuseBurning()
+bool CClientEquippedObj::IsDeathFuseBurning()
 {
     // FUN_00534420
-    FFuseBurnNode* const Sentinel = Fuses.Head;
-    for (FFuseBurnNode* Node = Sentinel->Next; Node != Sentinel; Node = Node->Next)
+    FuseBurnNode* const sentinel = m_Fuses.head;
+    for (FuseBurnNode* node = sentinel->next; node != sentinel; node = node->next)
     {
-        if (Node->Live.IsDeathFuse() && !Node->Live.IsSpent())
+        if (node->live.IsDeathFuse() && !node->live.IsSpent())
             return true;
     }
     return false;
 }
 
-bool FClientEquippedObj::is_dying() const
+bool CClientEquippedObj::IsDying() const
 {
     // LAB_00534860: a tail jump through this object's own vtable +0x1c8 (slot 114).
-    return const_cast<FClientEquippedObj*>(this)->IsDeathFuseBurning();
+    return const_cast<CClientEquippedObj*>(this)->IsDeathFuseBurning();
 }
 
-int FClientEquippedObj::scan_cargo(IObjRW* Scanned, EquipDescVector& OutCargo) const
+int CClientEquippedObj::ScanCargo(IObjRW* scanned, EquipDescVector& outCargo) const
 {
     // LAB_00535650. The base result is returned unchanged.
-    int const Result = IObjInspectImpl::scan_cargo(Scanned, OutCargo);
-    if (IsPlayerShipId(get_id()))
+    int const result = IObjInspectImpl::ScanCargo(scanned, outCargo);
+    if (IsPlayerShipID(GetID()))
     {
         // The scanned id is read first.
-        unsigned const ScannedId = Scanned->get_id();
-        unsigned const SelfId = get_id();
-        LocalServer()->SPScanCargo(SelfId, ScannedId, GetPlayerConnectionId());
+        unsigned const scannedID = scanned->GetID();
+        unsigned const selfID = GetID();
+        LocalServer()->SPScanCargo(selfID, scannedID, GetPlayerConnectionID());
     }
-    return Result;
+    return result;
 }
 
-int FClientEquippedObj::fire_weapons(unsigned short const* EquipIds, unsigned Count,
-                                Vector const* TargetPos, int SourceClient)
+int CClientEquippedObj::FireWeapons(unsigned short const* equipIDs, unsigned count,
+                                Vector const* targetPos, int sourceClient)
 {
     // FUN_00534870 -- ported as CliShipFireWeapons (cli_launcher.cpp), which takes the
     // IObjAffect sub-object (this + 4) as retail's adjustor this.
-    return (int)CliShipFireWeapons(this, EquipIds, Count,
-                                               TargetPos, SourceClient);
+    return (int)CliShipFireWeapons(this, equipIDs, count,
+                                               targetPos, sourceClient);
 }
 
 namespace
 {
     // The tractor slots' target narrowing: the cobject, kept only when its class carries all of
     // 0x803 (CLoot), null otherwise.
-    CLoot* TractorLootOf(IObjRW* Target)
+    CLoot* TractorLootOf(IObjRW* target)
     {
-        CObject* const Obj = const_cast<CObject*>(Target->cobject());
-        if (Obj == nullptr || !IsObjectClass(Obj, CObject::ClassLoot))
+        CObject* const obj = const_cast<CObject*>(target->Cobject());
+        if (obj == nullptr || !IsObjectClass(obj, CObject::CLASS_LOOT))
             return nullptr;
-        return static_cast<CLoot*>(Obj);
+        return static_cast<CLoot*>(obj);
     }
 
     // The IObjAffect slots' "local request" test: SourceClient -1, or the player's own
     // connection (DAT_00673344).
-    bool IsLocalRequest(int SourceClient)
+    bool IsLocalRequest(int sourceClient)
     {
-        return SourceClient == -1 ||
-               (unsigned)SourceClient == GetPlayerConnectionId();
+        return sourceClient == -1 ||
+               (unsigned)sourceClient == GetPlayerConnectionID();
     }
 }
 
-int FClientEquippedObj::tractor_all(unsigned short const* EquipId,
-                                std::vector<IObjRW*> const& Targets, int SourceClient)
+int CClientEquippedObj::TractorAll(unsigned short const* equipID,
+                                std::vector<IObjRW*> const& targets, int sourceClient)
 {
     // LAB_00535010 (on the IObjAffect sub-object; Ghidra left the body as data).
-    const bool bLocal = IsLocalRequest(SourceClient);
-    if (SinglePlayer() && !bLocal)
+    const bool local = IsLocalRequest(sourceClient);
+    if (SinglePlayer() && !local)
         return -5;
 
     // No null test on the narrowed object.
-    CEqObj* const EqObj = ObjectCast<CEqObj>(Object, CObject::ClassEqObj);
-    CEquip* const Equip = EqObj->EquipManager.FindByID(*EquipId);
-    if (Equip == nullptr)
+    CEqObj* const eqObj = ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
+    CEquip* const equip = eqObj->m_EquipManager.FindByID(*equipID);
+    if (equip == nullptr)
         return -2;
 
     // The targets are not null-tested; no destroyed test. Retail calls CETractor::AddTarget on
     // whatever equipment the id names (005350e8); the port takes an id that names no tractor as
     // a missing one.
-    CETractor* const Tractor = CETractor::cast(Equip);
-    if (Tractor == nullptr)
+    CETractor* const tractor = CETractor::Cast(equip);
+    if (tractor == nullptr)
         return -2;
-    int Accepted = 0;
-    for (std::vector<IObjRW*>::const_iterator It = Targets.begin(); It != Targets.end(); ++It)
+    int accepted = 0;
+    for (std::vector<IObjRW*>::const_iterator it = targets.begin(); it != targets.end(); ++it)
     {
-        if (Tractor->AddTarget(TractorLootOf(*It)) == TractorOk)
-            Accepted = Accepted + 1;
+        if (tractor->AddTarget(TractorLootOf(*it)) == TRACTOR_OK)
+            accepted = accepted + 1;
     }
-    if (Accepted <= 0)
+    if (accepted <= 0)
         return -4;
 
-    if (!bLocal)
+    if (!local)
         return 0;
 
     // The server hears the id of EVERY target, accepted or not (IServer slot 5).
-    XTractorObjects Info;
-    Info.ObjectId = get_id();
-    Info.TractorEquipId = *EquipId;
-    Info.Pad_0x06 = 0;
-    for (std::vector<IObjRW*>::const_iterator It = Targets.begin(); It != Targets.end(); ++It)
-        Info.TargetIds.push_back((*It)->get_id());
-    LocalServer()->TractorObjects(GetPlayerConnectionId(), Info);
+    TractorObjectsInfo info;
+    info.objectID = GetID();
+    info.tractorEquipID = *equipID;
+    info.Pad_0x06 = 0;
+    for (std::vector<IObjRW*>::const_iterator it = targets.begin(); it != targets.end(); ++it)
+        info.targetIDs.push_back((*it)->GetID());
+    LocalServer()->TractorObjects(GetPlayerConnectionID(), info);
     return 0;
 }
 
-int FClientEquippedObj::tractor_single(unsigned short const* EquipId, IObjRW* Target, int SourceClient)
+int CClientEquippedObj::TractorSingle(unsigned short const* equipID, IObjRW* target, int sourceClient)
 {
     // FUN_00534e60 (on the IObjAffect sub-object; Ghidra left it undisassembled). The
     // single-target form of slot 15.
-    const bool bLocal = IsLocalRequest(SourceClient);
-    if (SinglePlayer() && !bLocal)
+    const bool local = IsLocalRequest(sourceClient);
+    if (SinglePlayer() && !local)
         return -5;
 
-    if (Target == nullptr)
+    if (target == nullptr)
         return -4;
 
-    CEqObj* const EqObj = ObjectCast<CEqObj>(Object, CObject::ClassEqObj);
-    CEquip* const Equip = EqObj->EquipManager.FindByID(*EquipId);
-    if (Equip == nullptr)
+    CEqObj* const eqObj = ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
+    CEquip* const equip = eqObj->m_EquipManager.FindByID(*equipID);
+    if (equip == nullptr)
         return -2;
 
     // The equipment is used as found; any failure code -> -5.
-    if (static_cast<CETractor*>(Equip)->AddTarget(TractorLootOf(Target)) != TractorOk)
+    if (static_cast<CETractor*>(equip)->AddTarget(TractorLootOf(target)) != TRACTOR_OK)
         return -5;
 
-    if (!bLocal)
+    if (!local)
         return 0;
 
-    XTractorObjects Info;
-    Info.ObjectId = get_id();
-    Info.TractorEquipId = *EquipId;
-    Info.Pad_0x06 = 0;
-    Info.TargetIds.push_back(Target->get_id());
-    LocalServer()->TractorObjects(GetPlayerConnectionId(), Info);
+    TractorObjectsInfo info;
+    info.objectID = GetID();
+    info.tractorEquipID = *equipID;
+    info.Pad_0x06 = 0;
+    info.targetIDs.push_back(target->GetID());
+    LocalServer()->TractorObjects(GetPlayerConnectionID(), info);
     return 0;
 }
 
-int FClientEquippedObj::set_gun_target(unsigned short const* EquipId, IObjRW* Target,
-                                unsigned short SubTarget, int SourceClient)
+int CClientEquippedObj::SetGunTarget(unsigned short const* equipID, IObjRW* target,
+                                unsigned short subTarget, int sourceClient)
 {
     // FUN_005351d0 -- ported as CliEquippedObjSetGunTarget (cli_launcher.cpp).
-    return CliEquippedObjSetGunTarget(this, EquipId, Target, SubTarget,
-                                      SourceClient);
+    return CliEquippedObjSetGunTarget(this, equipID, target, subTarget,
+                                      sourceClient);
 }
 
-int FClientEquippedObj::toggle_item(unsigned short const* EquipId, bool bActivate, int SourceClient)
+int CClientEquippedObj::ToggleItem(unsigned short const* equipID, bool activate, int sourceClient)
 {
     // LAB_00535330 -- ported as CliShipActivateEquip (cli_launcher.cpp); 0 on every path.
-    return CliShipActivateEquip(this, EquipId,
-                                (unsigned char)bActivate, SourceClient);
+    return CliShipActivateEquip(this, equipID,
+                                (unsigned char)activate, sourceClient);
 }
 
-int FClientEquippedObj::use_item(unsigned short EquipId, unsigned Count, int SourceClient)
+int CClientEquippedObj::UseItem(unsigned short equipID, unsigned count, int sourceClient)
 {
     // LAB_00535470 (on the IObjAffect sub-object): use a repair kit / shield battery from the
     // cargo hold. There is no single-player test here.
-    if (!IsLocalRequest(SourceClient))
+    if (!IsLocalRequest(sourceClient))
         return -5;
 
     // No null test on the narrowed object.
-    CEqObj* const EqObj = ObjectCast<CEqObj>(Object, CObject::ClassEqObj);
-    CECargo* const Cargo = CECargo::cast(EqObj->EquipManager.FindByID(EquipId));
-    if (Cargo == nullptr)
+    CEqObj* const eqObj = ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
+    CECargo* const cargo = CECargo::Cast(eqObj->m_EquipManager.FindByID(equipID));
+    if (cargo == nullptr)
     {
-        FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %s",
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s",
               "E:\\FL\\Scratch\\Source\\Client\\Space\\EquippedObj.cpp", 0x540,
               "EqObj::use_item() couldn't find target item on Client request.");
         return -2;
     }
 
-    const unsigned UseCount = (Cargo->Count < Count) ? Cargo->Count : Count;
+    const unsigned useCount = (cargo->m_Count < count) ? cargo->m_Count : count;
 
-    const Archetype::AClassType ClassType = Cargo->Arch->get_class_type();
-    if (ClassType == Archetype::AClassRepairKit)
+    const Archetype::AClassType classType = cargo->m_Arch->GetClassType();
+    if (classType == Archetype::A_CLASS_REPAIR_KIT)
     {
         // Only while the hull is below full (equal, above or unordered skip).
-        CEqObj* const Hull = ObjectCast<CEqObj>(Object, CObject::ClassEqObj);
-        if (!(Hull->get_relative_health() < 1.0f))
+        CEqObj* const hull = ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
+        if (!(hull->GetRelativeHealth() < 1.0f))
             return 0;
     }
-    else if (ClassType == Archetype::AClassShieldBattery)
+    else if (classType == Archetype::A_CLASS_SHIELD_BATTERY)
     {
         // A shield battery only while some shield is below full and has hit points at all.
         // The object is re-narrowed on every step, as retail does.
-        CEquipTraverser Walk((int)EquipTypeShield);
+        EquipTraverser walk((int)EQUIP_TYPE_SHIELD);
         for (;;)
         {
-            CEqObj* const Owner = ObjectCast<CEqObj>(Object, CObject::ClassEqObj);
-            CEquip* const Shield = Owner->EquipManager.Traverse(Walk);
-            if (Shield == nullptr)
+            CEqObj* const owner = ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
+            CEquip* const shield = owner->m_EquipManager.Traverse(walk);
+            if (shield == nullptr)
                 return 0;
-            if (!(Shield->GetRelativeHealth() < 1.0f))
+            if (!(shield->GetRelativeHealth() < 1.0f))
                 continue;
-            if (Shield->GetMaxHitPoints() > 0.0f)
+            if (shield->GetMaxHitPoints() > 0.0f)
                 break;
         }
     }
@@ -768,11 +768,11 @@ int FClientEquippedObj::use_item(unsigned short EquipId, unsigned Count, int Sou
     }
 
     // IServer slot 56, no null test.
-    SSPUseItem Info;
-    Info.ObjectId = get_id();
-    Info.ItemId = EquipId;
-    Info.Count = (unsigned short)UseCount;
-    LocalServer()->SPRequestUseItem(Info, GetPlayerConnectionId());
+    SPUseItem info;
+    info.objectID = GetID();
+    info.itemID = equipID;
+    info.count = (unsigned short)useCount;
+    LocalServer()->SPRequestUseItem(info, GetPlayerConnectionID());
     return 0;
 }
 
@@ -780,333 +780,333 @@ int FClientEquippedObj::use_item(unsigned short EquipId, unsigned Count, int Sou
 // Solar
 // ===========================================================================
 
-FClientSolarGameobj::FClientSolarGameobj()
-    : FClientEquippedObj(EClientGameobjKind::Solar)
+CClientSolarGameobj::CClientSolarGameobj()
+    : CClientEquippedObj(ClientGameobjKind::SOLAR)
 {
-    // FUN_005475b0. DockScript's buffer past the first char is not written.
-    StarSphere = 0;
-    DockScript.Length = 0;
-    DockScript.Data[0] = '\0';
-    bTradeLaneIdle = 1;
-    BurnColor.r = 1.0f;
-    BurnColor.g = 1.0f;
-    BurnColor.b = 1.0f;
-    JumpEffectId.clear();
-    JumpGateEffect = nullptr;
+    // FUN_005475b0. m_DockScript's buffer past the first char is not written.
+    m_StarSphere = 0;
+    m_DockScript.length = 0;
+    m_DockScript.data[0] = '\0';
+    m_TradeLaneIdle = 1;
+    m_BurnColor.r = 1.0f;
+    m_BurnColor.g = 1.0f;
+    m_BurnColor.b = 1.0f;
+    m_JumpEffectID.Clear();
+    m_JumpGateEffect = nullptr;
 }
 
-FClientSolarGameobj::~FClientSolarGameobj()
+CClientSolarGameobj::~CClientSolarGameobj()
 {
-    // FUN_00547680. The JumpGateEffect field (dtor FUN_00502e40) is not written back.
-    if (JumpGateEffect != nullptr)
-        delete JumpGateEffect;
+    // FUN_00547680. The m_JumpGateEffect field (dtor FUN_00502e40) is not written back.
+    if (m_JumpGateEffect != nullptr)
+        delete m_JumpGateEffect;
     // Disconnect from the ObjDB (DAT_00678a2c) and from this INotify; no null test on the
     // narrowed object.
-    if (Object != nullptr)
+    if (m_Object != nullptr)
     {
-        CEqObj* const EqObj = ObjectCast<CEqObj>(Object, CObject::ClassEqObj);
-        EqObj->disconnect(GetClientObjDb());
-        ObjectCast<CEqObj>(Object, CObject::ClassEqObj)->disconnect(static_cast<INotify*>(this));
+        CEqObj* const eqObj = ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
+        eqObj->Disconnect(GetClientObjDB());
+        ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ)->Disconnect(static_cast<INotify*>(this));
     }
 }
 
-// FClientSolarGameobj::notify (FUN_005478f0) is defined after the ship's, next to the
+// CClientSolarGameobj::notify (FUN_005478f0) is defined after the ship's, next to the
 // createeffect helpers both use.
 
-void FClientSolarGameobj::create(Archetype::Root* Arch)
+void CClientSolarGameobj::Create(Archetype::CRootArchetype* arch)
 {
     // FUN_005477d0
-    CreateOpenConnect(this, CObject::ClassSolar, Arch);
+    CreateOpenConnect(this, CObject::CLASS_SOLAR, arch);
 }
 
-bool FClientSolarGameobj::find(unsigned const& Id)
+bool CClientSolarGameobj::Find(unsigned const& id)
 {
     // FUN_00547760
-    return FindAndConnect(this, CObject::ClassSolar, Id);
+    return FindAndConnect(this, CObject::CLASS_SOLAR, id);
 }
 
-void FClientSolarGameobj::PostCreateInit()
+void CClientSolarGameobj::PostCreateInit()
 {
     // FUN_00547850: then the nebula at the position into +0x38, its fog factor into +0x3c
     // (FUN_005553b0).
-    FClientEquippedObj::PostCreateInit();
-    FNebulaEffect* const Nebula =
-        StarSysFindNebula(&get_position(), &NebulaFogFactor, nullptr);
-    CurrentNebula = Nebula;
+    CClientEquippedObj::PostCreateInit();
+    CNebulaEffect* const nebula =
+        StarSysFindNebula(&GetPosition(), &m_NebulaFogFactor, nullptr);
+    m_CurrentNebula = nebula;
 }
 
-void FClientSolarGameobj::update(float Dt)
+void CClientSolarGameobj::Update(float dt)
 {
     // FUN_00547880. In multiplayer the CSolar (no null test) runs the dumb update.
     if (!SinglePlayer())
-        ObjectCast<CObject>(Object, CObject::ClassSolar)->update(Dt, CObject::UPDATE_DUMB);
+        ObjectCast<CObject>(m_Object, CObject::CLASS_SOLAR)->Update(dt, CObject::UPDATE_DUMB);
 
-    FClientEquippedObj::update(Dt);
+    CClientEquippedObj::Update(dt);
 
-    if (JumpGateEffect != nullptr)
-        JumpGateEffect->Update(Dt); // FUN_00502f00
+    if (m_JumpGateEffect != nullptr)
+        m_JumpGateEffect->Update(dt); // FUN_00502f00
 
     // The star's slot 2 (LAB_00511690).
-    if (StarSphere != nullptr)
+    if (m_StarSphere != nullptr)
     {
-        StarSphere->UpdateIntensity(Dt);
+        m_StarSphere->UpdateIntensity(dt);
     }
 }
 
 namespace
 {
     // DAT_00678b88 -- solar.cpp's 3DMathEngine, acquired on first use by the radius slot.
-    I3DMathEngine* G_SolarMath = nullptr;
+    CI3DMathEngine* g_SolarMath = nullptr;
 }
 
-float FClientSolarGameobj::GetPhysicalRadius(Vector& Center)
+float CClientSolarGameobj::GetPhysicalRadiusAndCenter(Vector& center)
 {
     // LAB_00548110 -- the solar's radius about Center. A star gives its owner's position and
     // its glow extent.
-    if (StarSphere != nullptr)
+    if (m_StarSphere != nullptr)
     {
-        Vector StarPos;
-        StarSphere->GetOwnerPosition(&StarPos);
-        Center = StarPos;
-        return StarSphere->MaxGlowScale();
+        Vector starPos;
+        m_StarSphere->GetOwnerPosition(&starPos);
+        center = starPos;
+        return m_StarSphere->MaxGlowScale();
     }
 
     // A planet / star / moon type (TypeBits & 7; no null test on the narrowed object) -> the
     // engine instance's extent, Center taken to world space.
-    CSimple* const Simple = ObjectCast<CSimple>(Object, CObject::ClassSolar);
-    if ((Simple->TypeBits & (OBJ_MOON | OBJ_PLANET | OBJ_SUN)) != 0)
+    CSimple* const simple = ObjectCast<CSimple>(m_Object, CObject::CLASS_SOLAR);
+    if ((simple->m_TypeBits & (OBJ_MOON | OBJ_PLANET | OBJ_SUN)) != 0)
     {
-        float Radius = 0.0f;
-        long const Inst = get_index();
-        DALib::g_Engine->GetInstanceExtent(Inst, 0,
-                                         &Radius, &Center);
-        Transform const& Xform = reinterpret_cast<Transform const&>(get_orientation());
-        if (G_SolarMath == nullptr)
-            G_SolarMath = Acquire3DMathEngine();
-        Vector World;
-        G_SolarMath->TransformXform(World, Xform, Center);
-        Center = World;
-        return Radius;
+        float radius = 0.0f;
+        long const inst = GetIndex();
+        DALib::g_Engine->GetInstanceExtent(inst, 0,
+                                         &radius, &center);
+        Transform const& xform = reinterpret_cast<Transform const&>(GetOrientation());
+        if (g_SolarMath == nullptr)
+            g_SolarMath = Acquire3DMathEngine();
+        Vector world;
+        g_SolarMath->TransformXform(world, xform, center);
+        center = world;
+        return radius;
     }
 
-    return FClientGameobj::GetPhysicalRadius(Center);
+    return CClientGameobj::GetPhysicalRadiusAndCenter(center);
 }
 
-unsigned* FClientSolarGameobj::SubmitDraw(unsigned* OutLod, FSpaceCamera* Camera, unsigned CachedLod,
-                                       Transform const* Xform, void* Extra)
+unsigned* CClientSolarGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera, unsigned cachedLOD,
+                                       Transform const* xform, void* extra)
 {
     // LAB_00548220 -- the solar draw. Every path that draws nothing returns LOD {0, 0xffff}.
-    unsigned Lod = 0xffff0000;
-    CSimple* const Simple = ObjectCast<CSimple>(Object, CObject::ClassSolar);
+    unsigned lod = 0xffff0000;
+    CSimple* const simple = ObjectCast<CSimple>(m_Object, CObject::CLASS_SOLAR);
 
     // A star is drawn only with option 0x24 on, and gives {4, 0xffff}.
-    if (StarSphere != nullptr)
+    if (m_StarSphere != nullptr)
     {
-        if (GetGameOption(kGameOptSun) == 0)
+        if (GetGameOption(GAME_OPT_SUN) == 0)
         {
-            *OutLod = Lod;
-            return OutLod;
+            *outLOD = lod;
+            return outLOD;
         }
-        StarSphere->DrawSimple(Camera);
-        *OutLod = 0xffff0004;
-        return OutLod;
+        m_StarSphere->DrawSimple(camera);
+        *outLOD = 0xffff0004;
+        return outLOD;
     }
 
-    unsigned const TypeBits = Simple->TypeBits;
-    bool bSubmit = false;
-    if ((TypeBits & (OBJ_MOON | OBJ_PLANET | OBJ_SUN)) != 0)
+    unsigned const typeBits = simple->m_TypeBits;
+    bool submit = false;
+    if ((typeBits & (OBJ_MOON | OBJ_PLANET | OBJ_SUN)) != 0)
     {
         // Planet / star / moon -> drawn only with option 0x23 on.
-        if (GetGameOption(kGameOptPlanets) == 0)
+        if (GetGameOption(GAME_OPT_PLANETS) == 0)
         {
-            *OutLod = Lod;
-            return OutLod;
+            *outLOD = lod;
+            return outLOD;
         }
-        bSubmit = true;
+        submit = true;
     }
-    else if ((TypeBits & OBJ_BLACKHOLE) != 0)
+    else if ((typeBits & OBJ_BLACKHOLE) != 0)
     {
-        *OutLod = Lod;
-        return OutLod;
+        *outLOD = lod;
+        return outLOD;
     }
-    else if (((TypeBits >> 9) & 1) == 0)
+    else if (((typeBits >> 9) & 1) == 0)
     {
         // Not a waypoint solar (bit 9) -> the ordinary draw.
-        bSubmit = true;
+        submit = true;
     }
 
-    if (bSubmit)
+    if (submit)
     {
         // EquippedObj's draw FUN_00533780 into a temporary.
-        unsigned Temp = 0;
-        unsigned* const Result =
-            FClientEquippedObj::SubmitDraw(&Temp, Camera, CachedLod, Xform, Extra);
-        *OutLod = *Result;
-        return OutLod;
+        unsigned temp = 0;
+        unsigned* const result =
+            CClientEquippedObj::SubmitDraw(&temp, camera, cachedLOD, xform, extra);
+        *outLOD = *result;
+        return outLOD;
     }
 
     // The waypoint marker -- only while the software cursor is drawn and the HUD_Waypoint
     // exists and is active; its fade is fetched before the active test.
     if (GetClientMouseCursorDrawFlag() == 0)
     {
-        *OutLod = Lod;
-        return OutLod;
+        *outLOD = lod;
+        return outLOD;
     }
-    HUD_Waypoint* const Waypoint = GetHudWaypoint();
-    if (Waypoint == nullptr)
+    CHUD_Waypoint* const waypoint = GetHUDWaypoint();
+    if (waypoint == nullptr)
     {
-        *OutLod = Lod;
-        return OutLod;
+        *outLOD = lod;
+        return outLOD;
     }
-    bool const bActive = GetHudWaypoint()->IsActive();
-    float const Fade = GetHudWaypoint()->GetScale();
-    if (!bActive)
+    bool const active = GetHUDWaypoint()->IsActive();
+    float const fade = GetHUDWaypoint()->GetScale();
+    if (!active)
     {
-        *OutLod = Lod;
-        return OutLod;
+        *outLOD = lod;
+        return outLOD;
     }
 
     // Size: distance beyond 2500 (DAT_005db7d8) * 0.0005 (DAT_005e04d8), capped at 99
     // (DAT_005e04d4).
-    unsigned long Color = G_NnPaletteViolet;
-    float Size = 1.0f;
-    IObjRW* const Player = GetPlayerObjRW();
-    if (Player != nullptr)
+    unsigned long color = g_NNPaletteViolet;
+    float size = 1.0f;
+    IObjRW* const player = GetPlayerObjRW();
+    if (player != nullptr)
     {
-        Vector const& PlayerPos = Player->get_position();
-        Vector const& Pos = get_position();
-        double const Dx = (double)Pos.x - PlayerPos.x;
-        double const Dy = (double)Pos.y - PlayerPos.y;
-        double const Dz = (double)Pos.z - PlayerPos.z;
-        double const Distance = std::sqrt((Dy * Dy + Dx * Dx) + Dz * Dz);
-        if (Distance > 2500.0)
+        Vector const& playerPos = player->GetPosition();
+        Vector const& pos = GetPosition();
+        double const dx = (double)pos.x - playerPos.x;
+        double const dy = (double)pos.y - playerPos.y;
+        double const dz = (double)pos.z - playerPos.z;
+        double const distance = std::sqrt((dy * dy + dx * dx) + dz * dz);
+        if (distance > 2500.0)
         {
-            double const Scaled = Distance * (double)0.0005f;
-            Size = (float)Scaled;
-            if (Scaled > 99.0)
-                Size = 99.0f;
+            double const scaled = distance * (double)0.0005f;
+            size = (float)scaled;
+            if (scaled > 99.0)
+                size = 99.0f;
         }
     }
 
     // FUN_00433f40's answer is the new LOD {answer, 0xffff}.
-    unsigned char ColorBytes[4];
-    std::memcpy(ColorBytes, &Color, sizeof(ColorBytes));
-    ColorBytes[3] = (unsigned char)(
-        (long)((double)ColorBytes[3] * Fade));
-    long const Inst = get_index();
-    int const Answer = SubmitWin3DMaterialEngineInstance(
-        Camera, (intptr_t)Inst, 1, ColorBytes, 0, Size, 0,
+    unsigned char colorBytes[4];
+    std::memcpy(colorBytes, &color, sizeof(colorBytes));
+    colorBytes[3] = (unsigned char)(
+        (long)((double)colorBytes[3] * fade));
+    long const inst = GetIndex();
+    int const answer = SubmitWin3DMaterialEngineInstance(
+        camera, (intptr_t)inst, 1, colorBytes, 0, size, 0,
         0);
-    Lod = 0xffff0000 | (unsigned short)Answer;
+    lod = 0xffff0000 | (unsigned short)answer;
 
     // Bit 9 is re-read.
-    if ((unsigned short)Answer < 3 ||
-        ((ObjectCast<CSimple>(Object, CObject::ClassSolar)->TypeBits >> 9) & 1) == 0)
+    if ((unsigned short)answer < 3 ||
+        ((ObjectCast<CSimple>(m_Object, CObject::CLASS_SOLAR)->m_TypeBits >> 9) & 1) == 0)
     {
-        *OutLod = Lod;
-        return OutLod;
+        *outLOD = lod;
+        return outLOD;
     }
 
     // The outline pass (FUN_00434630); 255.0f is DAT_005c75d8.
-    unsigned char Outline[4];
-    Outline[0] = 0xff;
-    Outline[1] = 0x80;
-    Outline[2] = 0xff;
-    Outline[3] = (unsigned char)(long)((double)Fade * 255.0f);
-    long const OutlineInst = get_index();
+    unsigned char outline[4];
+    outline[0] = 0xff;
+    outline[1] = 0x80;
+    outline[2] = 0xff;
+    outline[3] = (unsigned char)(long)((double)fade * 255.0f);
+    long const outlineInst = GetIndex();
     SubmitWin3DTintedEngineInstanceWrapped(
-        Camera, (intptr_t)OutlineInst, 1, Outline, 0, Size,
+        camera, (intptr_t)outlineInst, 1, outline, 0, size,
         0);
-    *OutLod = Lod;
-    return OutLod;
+    *outLOD = lod;
+    return outLOD;
 }
 
-void FClientSolarGameobj::OnSurfaceCollisionHit(FClientCollisionRecord const* Contact, void const* B, FClientGameobj* Other,
-                                  void const* D)
+void CClientSolarGameobj::OnSurfaceCollisionHit(ClientCollisionRecord const* contact, void const* b, CClientGameobj* other,
+                                  void const* d)
 {
     // LAB_00548520: a solar of type bits 0..3 ignores the hit (no null test on the narrowed
     // object).
-    if ((ObjectCast<CSimple>(Object, CObject::ClassSolar)->TypeBits & (OBJ_MOON | OBJ_PLANET | OBJ_SUN | OBJ_BLACKHOLE)) != 0)
+    if ((ObjectCast<CSimple>(m_Object, CObject::CLASS_SOLAR)->m_TypeBits & (OBJ_MOON | OBJ_PLANET | OBJ_SUN | OBJ_BLACKHOLE)) != 0)
         return;
-    FClientEquippedObj::OnSurfaceCollisionHit(Contact, B, Other, D);
+    CClientEquippedObj::OnSurfaceCollisionHit(contact, b, other, d);
 }
 
-void FClientSolarGameobj::OnMunitionHit(FClientCollisionRecord const* A, void const* B, FClientGameobj* Munition)
+void CClientSolarGameobj::OnMunitionHit(ClientCollisionRecord const* a, void const* b, CClientGameobj* munition)
 {
     // LAB_00548570: the same test.
-    if ((ObjectCast<CSimple>(Object, CObject::ClassSolar)->TypeBits & (OBJ_MOON | OBJ_PLANET | OBJ_SUN | OBJ_BLACKHOLE)) != 0)
+    if ((ObjectCast<CSimple>(m_Object, CObject::CLASS_SOLAR)->m_TypeBits & (OBJ_MOON | OBJ_PLANET | OBJ_SUN | OBJ_BLACKHOLE)) != 0)
         return;
-    FClientEquippedObj::OnMunitionHit(A, B, Munition);
+    CClientEquippedObj::OnMunitionHit(a, b, munition);
 }
 
-void FClientSolarGameobj::Explode(Vector const* Pos)
+void CClientSolarGameobj::Explode(Vector const* pos)
 {
     // LAB_005485b0
-    FClientEquippedObj::Explode(Pos);
+    CClientEquippedObj::Explode(pos);
 }
 
-void FClientSolarGameobj::ReadIni(INI_Reader& Reader)
+void CClientSolarGameobj::ReadINI(INIReader& reader)
 {
     // FUN_005485c0. The EquippedObj body FUN_00533e10 is called directly (not the solar's own
     // slot 92).
-    FClientEquippedObj::PostCreateInit();
+    CClientEquippedObj::PostCreateInit();
 
-    while (Reader.read_value())
+    while (reader.ReadValue())
     {
-        if (Reader.is_value("ring"))
+        if (reader.IsValue("ring"))
         {
             // A new TexturePanels (FUN_0050bfa0); nothing keeps the pointer but the panels'
             // global list.
-            TString<0x20> Zone;
-            Zone = Reader.get_value_string(0);
-            TString<0x104> File;
-            File = Reader.get_value_string(1);
-            TexturePanelsCreate()->Load(File.Data, Zone.Data);
+            FixedString<0x20> zone;
+            zone = reader.GetValueString(0);
+            FixedString<0x104> file;
+            file = reader.GetValueString(1);
+            TexturePanelsCreate()->Load(file.data, zone.data);
         }
-        else if (Reader.is_value("burn_color"))
+        else if (reader.IsValue("burn_color"))
         {
             // Retail tests "burn_color" a second time (always true) and reads value 1, value 0,
             // value 2.
-            float const Green = Reader.get_value_float(1);
-            float const Red = Reader.get_value_float(0);
-            float const Blue = Reader.get_value_float(2);
-            float const kInv255 = 1.0f / 255.0f; // DAT_005c7f68
-            BurnColor.r = Red * kInv255;
-            BurnColor.g = Green * kInv255;
-            BurnColor.b = Blue * kInv255;
+            float const green = reader.GetValueFloat(1);
+            float const red = reader.GetValueFloat(0);
+            float const blue = reader.GetValueFloat(2);
+            float const INV255 = 1.0f / 255.0f; // DAT_005c7f68
+            m_BurnColor.r = red * INV255;
+            m_BurnColor.g = green * INV255;
+            m_BurnColor.b = blue * INV255;
         }
-        else if (Reader.is_value("dock_script"))
+        else if (reader.IsValue("dock_script"))
         {
-            DockScript = Reader.get_value_string();
+            m_DockScript = reader.GetValueString();
         }
-        else if (Reader.is_value("voice"))
+        else if (reader.IsValue("voice"))
         {
             // No null test on the narrowed object.
-            char const* const Voice = Reader.get_value_string();
-            CSolar* const Solar = ObjectCast<CSolar>(Object, CObject::ClassSolar);
-            Solar->VoiceId = CreateID(Voice);
+            char const* const voice = reader.GetValueString();
+            CSolar* const solar = ObjectCast<CSolar>(m_Object, CObject::CLASS_SOLAR);
+            solar->m_VoiceID = CreateID(voice);
         }
-        else if (Reader.is_value("jump_effect"))
+        else if (reader.IsValue("jump_effect"))
         {
-            JumpEffectId.Id = CreateID(Reader.get_value_string());
+            m_JumpEffectID.m_ID = CreateID(reader.GetValueString());
         }
-        else if (Reader.is_value("star"))
+        else if (reader.IsValue("star"))
         {
             // FUN_0050c630 (a listed star).
-            StarSphere = StarSphereCreateListed(this);
-            char Path[0x104];
-            GetFileSysPath(Path, "solar\\stararch.ini", DALib::g_Data);
-            StarSphere->Load(Path, Reader.get_value_string());
+            m_StarSphere = StarSphereCreateListed(this);
+            char path[0x104];
+            GetFileSysPath(path, "solar\\stararch.ini", DALib::g_Data);
+            m_StarSphere->Load(path, reader.GetValueString());
         }
     }
 
     // The nebula into +0x38, its fog factor into +0x3c (FUN_005553b0).
-    FNebulaEffect* const Nebula =
-        StarSysFindNebula(&get_position(), &NebulaFogFactor, nullptr);
-    CurrentNebula = Nebula;
+    CNebulaEffect* const nebula =
+        StarSysFindNebula(&GetPosition(), &m_NebulaFogFactor, nullptr);
+    m_CurrentNebula = nebula;
 }
 
-FClientGameobj* ClientGameobj_CreateSolar()
+CClientGameobj* ClientGameobjCreateSolar()
 {
-    return new FClientSolarGameobj();
+    return new CClientSolarGameobj();
 }

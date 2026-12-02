@@ -23,36 +23,36 @@
 // viewport spans the full surface width and the surface is wider than 4:3, otherwise 1. A
 // letterboxed viewport keeps the full width, so the bars crop height and never change the
 // horizontal angle; a sub-viewport (HUD target view, comm window, nav map) keeps retail's maths.
-inline double WidescreenHorPlusScale(long long ViewportWidth)
+inline double WidescreenHorPlusScale(long long viewportWidth)
 {
-    long long const SurfaceWidth = (long long)G_RenderSurfaceWidth;
-    long long const SurfaceHeight = (long long)G_RenderSurfaceHeight;
-    if (SurfaceHeight <= 0 || ViewportWidth != SurfaceWidth)
+    long long const surfaceWidth = (long long)g_RenderSurfaceWidth;
+    long long const surfaceHeight = (long long)g_RenderSurfaceHeight;
+    if (surfaceHeight <= 0 || viewportWidth != surfaceWidth)
         return 1.0;
-    if (SurfaceWidth * 3 <= SurfaceHeight * 4)
+    if (surfaceWidth * 3 <= surfaceHeight * 4)
         return 1.0;
-    return ((double)SurfaceWidth * 3.0) / ((double)SurfaceHeight * 4.0);
+    return ((double)surfaceWidth * 3.0) / ((double)surfaceHeight * 4.0);
 }
 
 // The surface width a 4:3 screen of the same height would have: the full surface width divided
 // by its Hor+ factor. For code that relates a 4:3 angle to a pixel width.
 inline double WidescreenEquivalentSurfaceWidth()
 {
-    double const SurfaceWidth = static_cast<double>(G_RenderSurfaceWidth);
-    return SurfaceWidth / WidescreenHorPlusScale((long long)G_RenderSurfaceWidth);
+    double const surfaceWidth = static_cast<double>(g_RenderSurfaceWidth);
+    return surfaceWidth / WidescreenHorPlusScale((long long)g_RenderSurfaceWidth);
 }
 
 // The desktop mode as the registry holds it (not the mode the game may have switched to).
-inline bool WidescreenGetDesktopSize(int* OutWidth, int* OutHeight)
+inline bool WidescreenGetDesktopSize(int* outWidth, int* outHeight)
 {
-    DEVMODEA Desktop;
-    memset(&Desktop, 0, sizeof(Desktop));
-    Desktop.dmSize = sizeof(Desktop);
-    if (!EnumDisplaySettingsA(nullptr, ENUM_REGISTRY_SETTINGS, &Desktop))
+    DEVMODEA desktop;
+    memset(&desktop, 0, sizeof(desktop));
+    desktop.dmSize = sizeof(desktop);
+    if (!EnumDisplaySettingsA(nullptr, ENUM_REGISTRY_SETTINGS, &desktop))
         return false;
-    if (Desktop.dmPelsWidth == 0 || Desktop.dmPelsHeight == 0)
+    if (desktop.dmPelsWidth == 0 || desktop.dmPelsHeight == 0)
         return false;
-    *OutWidth = (int)Desktop.dmPelsWidth;
-    *OutHeight = (int)Desktop.dmPelsHeight;
+    *outWidth = (int)desktop.dmPelsWidth;
+    *outHeight = (int)desktop.dmPelsHeight;
     return true;
 }

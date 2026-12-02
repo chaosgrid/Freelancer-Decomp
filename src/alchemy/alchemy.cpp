@@ -18,15 +18,15 @@
 
 // FUN_06203b60: CPU selection precedes ordered factory/INI/pool startup.
 
-BOOL WINAPI DllMain(HINSTANCE Instance, DWORD Reason, LPVOID /*Reserved*/)
+BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID /*Reserved*/)
 {
-    if (Reason == DLL_PROCESS_ATTACH)
+    if (reason == DLL_PROCESS_ATTACH)
     {
-        DisableThreadLibraryCalls(Instance);
+        DisableThreadLibraryCalls(instance);
         AlchemyImpl::SelectAlchemyMathImplementation();
         AlchemyImpl::InitializeAlchemyModule();
     }
-    else if (Reason == DLL_PROCESS_DETACH)
+    else if (reason == DLL_PROCESS_DETACH)
     {
         AlchemyImpl::FreeAllAppearancePools();
     }

@@ -2,7 +2,7 @@
 // scanned ship's cargo instead of the player's, with the player cash, jettison button, ship-view
 // toggle, cargo label and full cargo bar hidden.
 //
-// Opened by HUD_Target (FUN_004e54c0 -> FUN_004b6b60). NnScanner derives from NnInventory.
+// Opened by HUD_Target (FUN_004e54c0 -> FUN_004b6b60). CNNScanner derives from CNNInventory.
 //
 // Retail: freelancer.exe, class NN_Scanner.
 
@@ -27,39 +27,39 @@
 
 #include "common_goods.h"
 
-class NnScanner : public NnInventory, public EventHandler
+class CNNScanner : public CNNInventory, public CEventHandler
 {
 public:
     // Inlined in FUN_004b7270 (0x004b72af), after the NN_Inventory ctor FUN_00477cf0.
-    NnScanner();
+    CNNScanner();
     // FUN_004b6c80 -- the list, the handler (FUN_00576010), then FUN_00477da0.
-    ~NnScanner() override;
+    ~CNNScanner() override;
 
     // slot 9 FUN_004b6d40 (RET 8) -- NN_Inventory's Create, then (on success) bind the
     // controls, the title ids 0xbcb, hide the controls a scan does not use and switch to the
     // commodity filter; RegisterEvent(0xf) either way.
-    bool Create(Win3D* NewParent, void* Data) override;
+    bool Create(CWin3D* newParent, void* data) override;
     // slot 11 LAB_004b6e30 -- close when the scan can no longer stand, otherwise the child walk
     // and the rows of the scanned cargo.
     void Update() override;
     // slot 23 LAB_004b7180 (RET 0xc) -- 0xef02: UI sound 0xe and FUN_0047ad20; else NN_Inventory.
-    bool ProcessMessage(unsigned Msg, unsigned A, unsigned B) override;
+    bool ProcessMessage(unsigned msg, unsigned a, unsigned b) override;
     // slot 42 LAB_004b7050 (RET 0xc) -- 0x26 on the close button, 0x49 (A = the cargo list,
     // B = the scanned ship's archetype), 0x4a (show); then NN_Inventory's SetProperty.
-    intptr_t SetProperty(int Msg, uintptr_t A, uintptr_t B) override;
+    intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
     // slot 46 FUN_004b6c50 -- true (read by NN_Inventory at 0x0047f6bf).
     bool IsScanner() override;
 
     // Event::Handler slot 0 FUN_004b71c0 (RET 4) -- command 0xf closes the window.
-    bool OnEvent(unsigned MsgId) override;
+    bool OnEvent(unsigned msgID) override;
 
-    EquipDescList ScannedCargo;  // +0x978
+    EquipDescList m_ScannedCargo;  // +0x978
 
 private:
-    NnScanner(NnScanner const&) = delete;
-    NnScanner& operator=(NnScanner const&) = delete;
+    CNNScanner(CNNScanner const&) = delete;
+    CNNScanner& operator=(CNNScanner const&) = delete;
 };
 
 // FUN_004b6b60 (cdecl) -- open the NN_Scanner window on Cargo, the cargo of the ship whose
 // archetype is ShipArchId. Caller: HUD_Target FUN_004e54c0 (0x004e55b1).
-void OpenNnScanner(EquipDescList const* Cargo, unsigned ShipArchId);
+void OpenNNScanner(EquipDescList const* cargo, unsigned shipArchID);

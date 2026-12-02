@@ -11,7 +11,7 @@
 #include "common_goods.h"      // ReadConstants, Loadout, GoodList_*, BaseDataList_*
 #include "common_ini.h"        // INI_Reader
 #include "common_misc.h"       // GetFileSysPath
-#include "common_newchar.h"    // NewChar::TheDB, RtcSlider, pub::StateGraph
+#include "common_newchar.h"    // NewChar::TheDB, RtcSlider, pub::m_StateGraph
 #include "common_reputation.h" // Reputation::Startup / Shutdown, costume descriptions
 #include "common_universe.h"   // Universe::Startup / Shutdown
 #include "DALib.h"             // DALib::g_Data
@@ -19,210 +19,210 @@
 
 namespace
 {
-    const char kDataConfigSource[] = "E:\\FL\\Scratch\\Source\\Common\\DataConfig.cpp";
-    const unsigned long kPathChars = 0x104;
+    const char g_DataConfigSource[] = "E:\\FL\\Scratch\\Source\\Common\\DataConfig.cpp";
+    const unsigned long PATH_CHARS = 0x104;
 
     // DAT_063fcee8, the startup refcount.
-    int GDataConfigRefCount = 0;
+    int g_DataConfigRefCount = 0;
 
-    const char kFmtEquipmentEmpty[] =
+    const char g_FmtEquipmentEmpty[] =
         "%s(%d) : *** WARNING: EQUIPMENT file '%s' contains no new definitions.\n";
-    const char kFmtSolarEmpty[] =
+    const char g_FmtSolarEmpty[] =
         "%s(%d) : *** WARNING: SOLAR file '%s' contains no new definitions.\n";
-    const char kFmtShipsEmpty[] =
+    const char g_FmtShipsEmpty[] =
         "%s(%d) : *** WARNING: SHIPS file '%s' contains no new definitions.\n";
-    const char kFmtAsteroidsEmpty[] =
+    const char g_FmtAsteroidsEmpty[] =
         "%s(%d) : *** WARNING: ASTEROIDS file '%s' contains no new definitions.\n";
-    const char kFmtExplosionsEmpty[] =
+    const char g_FmtExplosionsEmpty[] =
         "%s(%d) : *** WARNING: Explosion file '%s' contains no new definitions.\n";
-    const char kFmtLoadoutsEmpty[] =
+    const char g_FmtLoadoutsEmpty[] =
         "%s(%d) : *** WARNING: LOADOUTS file '%s' contains no new definitions.\n";
 
-    int CallProgressCb(DataConfig::ProgressCB* Progress, char const* ValueString)
+    int CallProgressCb(DataConfig::CProgressCB* progress, char const* valueString)
     {
         // Vtable slot 0.
-        return Progress->OnProgress(ValueString);
+        return progress->OnProgress(valueString);
     }
 
-    void DispatchDataValue(INI_Reader& Reader, Archetype::ICliObjFactory* Factory)
+    void DispatchDataValue(INIReader& reader, Archetype::ICliObjFactory* factory)
     {
-        char FullPath[kPathChars];
+        char fullPath[PATH_CHARS];
 
-        if (Reader.is_value("universe"))
+        if (reader.IsValue("universe"))
         {
             // Relative path — Universe::Startup does GetFileSysPath internally.
-            Universe::Startup(Reader.get_value_string());
+            Universe::Startup(reader.GetValueString());
         }
-        else if (Reader.is_value("constants"))
+        else if (reader.IsValue("constants"))
         {
-            ReadConstants(Reader.get_value_string());
+            ReadConstants(reader.GetValueString());
         }
-        else if (Reader.is_value("equipment"))
+        else if (reader.IsValue("equipment"))
         {
-            GetFileSysPath(FullPath, Reader.get_value_string(), nullptr);
-            if (Archetype::LoadEquipment(FullPath, false, Factory) == 0)
+            GetFileSysPath(fullPath, reader.GetValueString(), nullptr);
+            if (Archetype::LoadEquipment(fullPath, false, factory) == 0)
             {
-                FDUMP(kFdumpWarning, kFmtEquipmentEmpty, kDataConfigSource, 0x5c, FullPath);
+                g_Fdump(FDUMP_WARNING, g_FmtEquipmentEmpty, g_DataConfigSource, 0x5c, fullPath);
             }
         }
-        else if (Reader.is_value("solar"))
+        else if (reader.IsValue("solar"))
         {
-            GetFileSysPath(FullPath, Reader.get_value_string(), nullptr);
-            if (Archetype::LoadSolar(FullPath, false, Factory) == 0)
+            GetFileSysPath(fullPath, reader.GetValueString(), nullptr);
+            if (Archetype::LoadSolar(fullPath, false, factory) == 0)
             {
-                FDUMP(kFdumpWarning, kFmtSolarEmpty, kDataConfigSource, 0x68, FullPath);
+                g_Fdump(FDUMP_WARNING, g_FmtSolarEmpty, g_DataConfigSource, 0x68, fullPath);
             }
         }
-        else if (Reader.is_value("ships"))
+        else if (reader.IsValue("ships"))
         {
-            GetFileSysPath(FullPath, Reader.get_value_string(), nullptr);
-            if (Archetype::LoadShips(FullPath, false, Factory) == 0)
+            GetFileSysPath(fullPath, reader.GetValueString(), nullptr);
+            if (Archetype::LoadShips(fullPath, false, factory) == 0)
             {
-                FDUMP(kFdumpWarning, kFmtShipsEmpty, kDataConfigSource, 0x75, FullPath);
+                g_Fdump(FDUMP_WARNING, g_FmtShipsEmpty, g_DataConfigSource, 0x75, fullPath);
             }
         }
-        else if (Reader.is_value("asteroids"))
+        else if (reader.IsValue("asteroids"))
         {
-            GetFileSysPath(FullPath, Reader.get_value_string(), nullptr);
-            if (Archetype::LoadAsteroids(FullPath, Factory) == 0)
+            GetFileSysPath(fullPath, reader.GetValueString(), nullptr);
+            if (Archetype::LoadAsteroids(fullPath, factory) == 0)
             {
-                FDUMP(kFdumpWarning, kFmtAsteroidsEmpty, kDataConfigSource, 0x82, FullPath);
+                g_Fdump(FDUMP_WARNING, g_FmtAsteroidsEmpty, g_DataConfigSource, 0x82, fullPath);
             }
         }
-        else if (Reader.is_value("loadouts"))
+        else if (reader.IsValue("loadouts"))
         {
-            GetFileSysPath(FullPath, Reader.get_value_string(), nullptr);
-            if (Loadout::Load(FullPath, false) == 0)
+            GetFileSysPath(fullPath, reader.GetValueString(), nullptr);
+            if (Loadout::Load(fullPath, false) == 0)
             {
                 // Called through the FDUMP pointer with no test.
-                FDUMP(kFdumpWarning, kFmtLoadoutsEmpty, kDataConfigSource, 0x8e, FullPath);
+                g_Fdump(FDUMP_WARNING, g_FmtLoadoutsEmpty, g_DataConfigSource, 0x8e, fullPath);
             }
         }
-        else if (Reader.is_value("bodyparts"))
+        else if (reader.IsValue("bodyparts"))
         {
-            GetFileSysPath(FullPath, Reader.get_value_string(), nullptr);
-            LoadBodypartDescriptions(FullPath);
+            GetFileSysPath(fullPath, reader.GetValueString(), nullptr);
+            LoadBodypartDescriptions(fullPath);
         }
-        else if (Reader.is_value("costumes"))
+        else if (reader.IsValue("costumes"))
         {
-            GetFileSysPath(FullPath, Reader.get_value_string(), nullptr);
-            LoadCostumeDescriptions(FullPath);
+            GetFileSysPath(fullPath, reader.GetValueString(), nullptr);
+            LoadCostumeDescriptions(fullPath);
         }
-        else if (Reader.is_value("bases"))
+        else if (reader.IsValue("bases"))
         {
-            BaseDataList_load();
+            BaseDataListLoad();
         }
-        else if (Reader.is_value("goods"))
+        else if (reader.IsValue("goods"))
         {
-            GoodList_load(Reader.get_value_string());
+            GoodListLoad(reader.GetValueString());
         }
-        else if (Reader.is_value("markets"))
+        else if (reader.IsValue("markets"))
         {
-            BaseDataList_load_market_data(Reader.get_value_string());
+            BaseDataListLoadMarketData(reader.GetValueString());
         }
-        else if (Reader.is_value("PetalDB"))
+        else if (reader.IsValue("PetalDB"))
         {
-            PetalDB_load(Reader.get_value_string());
+            PetalDBLoad(reader.GetValueString());
         }
-        else if (Reader.is_value("Groups"))
+        else if (reader.IsValue("Groups"))
         {
-            GetFileSysPath(FullPath, Reader.get_value_string(), nullptr);
-            Reputation::Startup(FullPath);
+            GetFileSysPath(fullPath, reader.GetValueString(), nullptr);
+            Reputation::Startup(fullPath);
         }
-        else if (Reader.is_value("explosions"))
+        else if (reader.IsValue("explosions"))
         {
-            GetFileSysPath(FullPath, Reader.get_value_string(), nullptr);
-            if (Archetype::LoadSimples(FullPath, false, Factory) == 0)
+            GetFileSysPath(fullPath, reader.GetValueString(), nullptr);
+            if (Archetype::LoadSimples(fullPath, false, factory) == 0)
             {
-                FDUMP(kFdumpWarning, kFmtExplosionsEmpty, kDataConfigSource, 0xd3, FullPath);
+                g_Fdump(FDUMP_WARNING, g_FmtExplosionsEmpty, g_DataConfigSource, 0xd3, fullPath);
             }
         }
-        else if (Reader.is_value("fuses"))
+        else if (reader.IsValue("fuses"))
         {
-            GetFileSysPath(FullPath, Reader.get_value_string(), nullptr);
-            FuseDB::AddFuseINIFile(FullPath);
+            GetFileSysPath(fullPath, reader.GetValueString(), nullptr);
+            FuseDB::AddFuseINIFile(fullPath);
         }
-        else if (Reader.is_value("WeaponModDB"))
+        else if (reader.IsValue("WeaponModDB"))
         {
-            GetFileSysPath(FullPath, Reader.get_value_string(), nullptr);
-            WeaponModDB_load(FullPath);
+            GetFileSysPath(fullPath, reader.GetValueString(), nullptr);
+            WeaponModDBLoad(fullPath);
         }
-        else if (Reader.is_value("NewCharDB"))
+        else if (reader.IsValue("NewCharDB"))
         {
-            GetFileSysPath(FullPath, Reader.get_value_string(), nullptr);
+            GetFileSysPath(fullPath, reader.GetValueString(), nullptr);
             // No null test.
-            NewChar::TheDB->Load(FullPath);
+            NewChar::g_TheDB->Load(fullPath);
         }
-        else if (Reader.is_value("RtcSlider"))
+        else if (reader.IsValue("RtcSlider"))
         {
-            GetFileSysPath(FullPath, Reader.get_value_string(), nullptr);
-            RtcSlider::load(FullPath);
+            GetFileSysPath(fullPath, reader.GetValueString(), nullptr);
+            RtcSlider::Load(fullPath);
         }
     }
 }
 
-int __cdecl DataConfig::startup(char const* IniPath, Archetype::ICliObjFactory* Factory,
-                                ProgressCB* Progress)
+int __cdecl DataConfig::Startup(char const* iniPath, Archetype::ICliObjFactory* factory,
+                                CProgressCB* progress)
 {
     // FUN_06308e60. No DALib::g_Data test.
-    if (GDataConfigRefCount != 0)
+    if (g_DataConfigRefCount != 0)
     {
-        GDataConfigRefCount += 1;
+        g_DataConfigRefCount += 1;
         return 0;
     }
 
     // Incremented before the open (a failed open still counts).
-    GDataConfigRefCount = 1;
+    g_DataConfigRefCount = 1;
 
-    INI_Reader Reader;
-    bool bAbort = false;
-    if (Reader.open(IniPath, false))
+    INIReader reader;
+    bool abort = false;
+    if (reader.Open(iniPath, false))
     {
-        if (Reader.read_header())
+        if (reader.ReadHeader())
         {
             do
             {
                 // The abort byte is tested before each section.
-                if (bAbort)
+                if (abort)
                     break;
 
-                if (!Reader.is_header("Data") || !Reader.read_value())
+                if (!reader.IsHeader("Data") || !reader.ReadValue())
                     continue;
 
                 do
                 {
                     // And before each value.
-                    if (bAbort)
+                    if (abort)
                         break;
 
                     // A non-zero callback answer aborts: the value is not dispatched, but
                     // the reader still advances once more before the loops leave.
-                    if (Progress != nullptr &&
-                        CallProgressCb(Progress, Reader.get_value_string()) != 0)
+                    if (progress != nullptr &&
+                        CallProgressCb(progress, reader.GetValueString()) != 0)
                     {
-                        bAbort = true;
+                        abort = true;
                         continue;
                     }
 
-                    DispatchDataValue(Reader, Factory);
-                } while (Reader.read_value());
-            } while (Reader.read_header());
+                    DispatchDataValue(reader, factory);
+                } while (reader.ReadValue());
+            } while (reader.ReadHeader());
         }
 
         // After successful open (even on ProgressCB abort): state_graph binary.
-        char StateGraphPath[kPathChars];
-        GetFileSysPath(StateGraphPath, "AI\\state_graph.db", nullptr);
-        pub::StateGraph::LoadFromFile(StateGraphPath);
+        char stateGraphPath[PATH_CHARS];
+        GetFileSysPath(stateGraphPath, "AI\\state_graph.db", nullptr);
+        pub::StateGraph::LoadFromFile(stateGraphPath);
     }
 
-    return bAbort ? 1 : 0;
+    return abort ? 1 : 0;
 }
 
-void __cdecl DataConfig::shutdown()
+void __cdecl DataConfig::Shutdown()
 {
     // FUN_06309850. Shutdown without startup goes to -1 and skips the teardown.
-    GDataConfigRefCount -= 1;
-    if (GDataConfigRefCount != 0)
+    g_DataConfigRefCount -= 1;
+    if (g_DataConfigRefCount != 0)
         return;
 
     pub::StateGraph::Free();
@@ -230,13 +230,13 @@ void __cdecl DataConfig::shutdown()
     Archetype::Free();
     Archetype::FreeExplosions();
     FreeCostumeDescriptions();
-    GoodList_destroy();
-    PetalDB_destroy();
-    BaseDataList_destroy();
+    GoodListDestroy();
+    PetalDBDestroy();
+    BaseDataListDestroy();
     Universe::Shutdown();
     Reputation::Shutdown();
     FuseDB::Shutdown();
-    WeaponModDB_destroy();
+    WeaponModDBDestroy();
     // No null test.
-    NewChar::TheDB->Shutdown();
+    NewChar::g_TheDB->Shutdown();
 }

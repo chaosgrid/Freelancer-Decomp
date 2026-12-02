@@ -14,19 +14,19 @@
 #include <vector>
 
 class CEqObj;
-class INI_Reader;
+class INIReader;
 
-class HUD_Status;
-class NnTextControl;
+class CHUD_Status;
+class CNNTextControl;
 
 // DAT_00674aa0 -- the one HUD_Status, set by its ctor and cleared by its dtor. Readers do not
 // test it for null.
-HUD_Status* GetHudStatus();
+CHUD_Status* GetHUDStatus();
 
 // The bytes +0x5b9 / +0x5ba of DAT_00674aa0 (HUD_Steer::Render, the camera code at
 // 0x00549e30..), read without a null test, as retail does.
-bool HudStatusIsTurretView();
-bool HudStatusIsRearView();
+bool HUDStatusIsTurretView();
+bool HUDStatusIsRearView();
 
 // -------------------------------------------------------------------------------------------
 // HUD_Status / [Status] -- Client\Space\HUD_Status.cpp. The player-status panel.
@@ -48,60 +48,60 @@ bool HudStatusIsRearView();
 //   Handler   0 LAB_004dba50 OnEvent
 // -------------------------------------------------------------------------------------------
 
-// The heap caption at HUD_Status +0x5d0 (FHudWideText, the type HudBuildObjectCaption fills),
+// The heap caption at HUD_Status +0x5d0 (HUDWideText, the type HUDBuildObjectCaption fills),
 // grown by FUN_004142a0. The ctor zeroes both words; the dtor frees the text and zeroes them
 // again.
-struct FHudStatusCaption : FHudWideText
+struct HUDStatusCaption : HUDWideText
 {
-    FHudStatusCaption();
-    ~FHudStatusCaption();
+    HUDStatusCaption();
+    ~HUDStatusCaption();
 
 private:
-    FHudStatusCaption(FHudStatusCaption const&) = delete;
-    FHudStatusCaption& operator=(FHudStatusCaption const&) = delete;
+    HUDStatusCaption(HUDStatusCaption const&) = delete;
+    HUDStatusCaption& operator=(HUDStatusCaption const&) = delete;
 };
 
 // One row of the status panel's weapon list (retail element 0x24 bytes, FUN_004dd9e0).
-struct FHudStatusWeapon
+struct HUDStatusWeapon
 {
-    unsigned short SubId;   // +0x00 CEquip +0x08
-    int AmmoCount;          // +0x04 CELauncher::GetAmmoCount (slot +0xa0)
-    int IdsName;            // +0x08 the launcher archetype's ids_name (Root +0x14)
-    unsigned char bActive;  // +0x0c CEquip::IsActive (slot +0x04)
-    std::string Hardpoint;  // +0x10 EquipDesc +0x08 (VC6 std::string, 0x10 bytes)
-    int SortKey;            // +0x20 FUN_004dd730(Hardpoint): the DAT_00615240 row
+    unsigned short subID;   // +0x00 CEquip +0x08
+    int ammoCount;          // +0x04 CELauncher::GetAmmoCount (slot +0xa0)
+    int idsName;            // +0x08 the launcher archetype's ids_name (Root +0x14)
+    unsigned char active;  // +0x0c CEquip::IsActive (slot +0x04)
+    std::string hardpoint;  // +0x10 EquipDesc +0x08 (VC6 std::string, 0x10 bytes)
+    int sortKey;            // +0x20 FUN_004dd730(Hardpoint): the DAT_00615240 row
 };
 
 // One entry of the hardpoint -> hp-type-row cache (retail element 0x14 bytes, FUN_004dd730).
-struct FHudStatusHpRow
+struct HUDStatusHPRow
 {
-    std::string Hardpoint;  // +0x00 (VC6 std::string)
-    int Row;                // +0x10
+    std::string hardpoint;  // +0x00 (VC6 std::string)
+    int row;                // +0x10
 };
 
-class HUD_Status : public HudTargetBase, public ButtonScaler
+class CHUD_Status : public CHUDTargetBase, public CButtonScaler
 {
 public:
     // FUN_004da170 (thiscall, RET 4) -- the reader is not read.
-    explicit HUD_Status(INI_Reader& Reader);
+    explicit CHUD_Status(INIReader& reader);
     // FUN_004da740 (scalar deleting FUN_004da610)
-    ~HUD_Status() override;
+    ~CHUD_Status() override;
 
     // HUDItem slot 5 LAB_004db0d0 (RET 4) -- HUDItem::SetTarget, the view object, and the
     // weapon groups' ship (DAT_00674c0c).
-    void SetTarget(IObjRW* NewTarget) override;
+    void SetTarget(IObjRW* newTarget) override;
     // HUDItem slot 12 LAB_004dccf0 -- open (mover, then scaler) or close (scaler, then mover).
     void ToggleExpanded() override;
     // HUDItem slot 13 LAB_004db120 (RET 4) -- SetProperty(1, bHide, 0) on the weapon rows and
-    // the scroll bar (while bShowWeaponList), then on ViewPanel and CloseButton.
-    void HideExpandedControls(bool bHide) override;
+    // the scroll bar (while m_ShowWeaponList), then on m_ViewPanel and m_CloseButton.
+    void HideExpandedControls(bool hide) override;
 
     // WinControl slot 19 LAB_004db8f0 (RET 4) -- a right click (-1, 2) on a sub-target toggles
     // that launcher.
-    bool MouseEvent(FWin3DMouseEvent const* Event) override;
+    bool MouseEvent(Win3DMouseEvent const* event) override;
     // WinControl slot 42 FUN_004db1c0 (RET 0xc) -- close button, weapon-row clicks, the scroll
     // bar; everything goes on to HUD_Target_Base's FUN_004e7950 except the close button.
-    intptr_t SetProperty(int Msg, uintptr_t A, uintptr_t B) override;
+    intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
 
     // ButtonMover slot 0 LAB_004dcf80 / ButtonScaler slot 0 LAB_004dd080 -- the second and the
     // last stage of ToggleExpanded's open / close.
@@ -110,14 +110,14 @@ public:
 
     // FUN_004db930 (thiscall, RET 4) -- toggle launcher SubId of the target (command 0x19), aim
     // it when it is an active gun, then store the current weapon group.
-    void ToggleLauncher(unsigned short SubId);
+    void ToggleLauncher(unsigned short subID);
 
     // WinControl slot 9 FUN_004da930 (RET 8) -- build the panel's controls.
-    bool Create(Win3D* NewParent, void* Data) override;
+    bool Create(CWin3D* newParent, void* data) override;
     // WinControl slot 13 FUN_004db2c0
     void Draw() override;
 
-    // FUN_004de0a0 (thiscall) -- rebuild Weapons, clamp WeaponTopRow and colour the visible
+    // FUN_004de0a0 (thiscall) -- rebuild Weapons, clamp m_WeaponTopRow and colour the visible
     // rows (the active launcher's colour, pulsed under the cursor). Called by Draw.
     void RefreshWeaponRows();
 
@@ -131,7 +131,7 @@ public:
     void UpdateSpecialModeCaptions();
 
     // FUN_004de2f0 (thiscall) -- the nanobot and shield-battery counts of the player's
-    // DAT_00672960 list, capped at 999, into RepairCountText / BatteryCountText. Callers:
+    // DAT_00672960 list, capped at 999, into m_RepairCountText / m_BatteryCountText. Callers:
     // Update, OnEvent.
     void UpdateRepairBatteryCounts();
 
@@ -140,7 +140,7 @@ public:
     // that it has cargo room for. Called by Update.
     bool IsLootInReach();
 
-    // FUN_004ddeb0 (thiscall) -- RebuildWeaponList, clamp WeaponTopRow, fill and show up to 10
+    // FUN_004ddeb0 (thiscall) -- RebuildWeaponList, clamp m_WeaponTopRow, fill and show up to 10
     // rows from it, size the scroll bar, hide the rest. Callers: Update, OnEvent.
     void ShowWeaponRows();
 
@@ -150,25 +150,25 @@ public:
     // disruptors, mines, countermeasures, nanobots, batteries and tractor-all. False while
     // there is no server, the HUD may not pick, or the player is not a ship; true otherwise
     // for every id of its switch.
-    bool OnEvent(unsigned MsgId) override;
+    bool OnEvent(unsigned msgID) override;
 
     // The Mode of FireSeekerGuns.
-    enum ESeekerKind
+    enum SeekerKind
     {
-        kSeekerMissile = 0,
-        kSeekerTorpedo = 1,
-        kSeekerCruiseDisruptor = 2
+        SEEKER_MISSILE = 0,
+        SEEKER_TORPEDO = 1,
+        SEEKER_CRUISE_DISRUPTOR = 2
     };
     // FUN_004dd4e0 (thiscall, RET 4) -- fire the player's seeker-munition guns of one kind in a
     // single slot_34 call at the targetable-objects aim point: Mode 0 missiles (neither of the
     // others), 1 torpedoes (mounted on an hp of type 0x0a / 0x23 / 0x24), 2 cruise disruptors.
     // Callers: OnEvent 0xbc / 0xc0 / 0xc1.
-    void FireSeekerGuns(int Mode);
+    void FireSeekerGuns(int mode);
 
     // FUN_004dcc60 (thiscall, RET 4) -- fire weapon group Group at the aim point: every active
-    // launcher (null id list) when Group is ActiveWeaponGroup, else the group's launchers.
+    // launcher (null id list) when Group is m_ActiveWeaponGroup, else the group's launchers.
     // Callers: OnEvent 0xac..0xb0.
-    void FireWeaponGroup(int Group);
+    void FireWeaponGroup(int group);
 
     // FUN_004de4c0 (thiscall; this is not read) -- every loot within 1000 m, ordered by value
     // (volume 0 first, then nanobots / batteries, then by good price), handed to the ship's
@@ -176,57 +176,57 @@ public:
     void TractorInAllLoot();
 
     // FUN_004dd9e0 (thiscall) -- rebuild Weapons from the player ship's launchers (mask 0xe0),
-    // ordered by SortKey, then by hardpoint name (DACOM stricmp). Callers: Create,
+    // ordered by sortKey, then by hardpoint name (DACOM stricmp). Callers: Create,
     // ShowWeaponRows, RefreshWeaponRows.
     void RebuildWeaponList();
 
     // FUN_004dd730 (thiscall, RET 4) -- the DAT_00615240 row of the highest hp type the player
-    // ship's archetype allows on Hardpoint; cached per name in HpRowCache. 0 when nothing fits.
-    int FindHardpointRow(char const* Hardpoint);
+    // ship's archetype allows on Hardpoint; cached per name in m_HPRowCache. 0 when nothing fits.
+    int FindHardpointRow(char const* hardpoint);
 
-    unsigned char bPendingWeaponGroupInit;         // +0x500 ctor 1
+    unsigned char m_PendingWeaponGroupInit;         // +0x500 ctor 1
     unsigned char Pad501[3];
     // +0x504 ctor 0: the weapon group OnEvent 0x91..0x96 selected last. Firing that group
     // (FireWeaponGroup, OnEvent 0xab) fires every active launcher instead of the group's list.
-    int ActiveWeaponGroup;
-    WinControl* WeaponText[10];        // +0x508 "WeaponText%d" (Create)
-    NnTextControl* WeaponNumberText[10]; // +0x530 "WeaponNumberText%d"
-    NnTextControl* AmmoText[10];       // +0x558 "AmmoText%d"
-    WinControl* CloseButton;       // +0x580 "StatusCloseButton"
-    unsigned char bThrustersOn;         // +0x584 ctor 0
-    unsigned char bHasThruster;         // +0x585 ctor 0
-    unsigned char bCruiseActive;         // +0x586 ctor 0
+    int m_ActiveWeaponGroup;
+    CWinControl* m_WeaponText[10];        // +0x508 "m_WeaponText%d" (Create)
+    CNNTextControl* m_WeaponNumberText[10]; // +0x530 "m_WeaponNumberText%d"
+    CNNTextControl* m_AmmoText[10];       // +0x558 "m_AmmoText%d"
+    CWinControl* m_CloseButton;       // +0x580 "StatusCloseButton"
+    unsigned char m_ThrustersOn;         // +0x584 ctor 0
+    unsigned char m_HasThruster;         // +0x585 ctor 0
+    unsigned char m_CruiseActive;         // +0x586 ctor 0
     unsigned char Pad587;
-    float RefreshTimer;                // +0x588 ctor 1.0f (DAT_005d8484)
-    std::vector<FHudStatusWeapon> Weapons; // +0x58c (retail VC6 vector, 0x10 bytes)
-    WinControl* MinimizedFrame;    // +0x59c "StatusMinimizedFrame"
-    int bShowWeaponList;                  // +0x5a0 ctor 1 -- HideExpandedControls touches the weapon rows while set
-    int bLastShowWeaponList;                  // +0x5a4 ctor 1
-    WinControl* RepairButton;      // +0x5a8 "HudRepairButton"
-    WinControl* RepairCountText;   // +0x5ac "RepairCountText"
-    WinControl* UseBatteryButton;  // +0x5b0 "UseBatteryButton"
-    WinControl* BatteryCountText;  // +0x5b4 "BatteryCountText"
-    unsigned char bUsingTradeLane;         // +0x5b8 ctor 0
+    float m_RefreshTimer;                // +0x588 ctor 1.0f (DAT_005d8484)
+    std::vector<HUDStatusWeapon> m_Weapons; // +0x58c (retail VC6 vector, 0x10 bytes)
+    CWinControl* m_MinimizedFrame;    // +0x59c "StatusMinimizedFrame"
+    int m_ShowWeaponList;                  // +0x5a0 ctor 1 -- HideExpandedControls touches the weapon rows while set
+    int m_LastShowWeaponList;                  // +0x5a4 ctor 1
+    CWinControl* m_RepairButton;      // +0x5a8 "HudRepairButton"
+    CWinControl* m_RepairCountText;   // +0x5ac "m_RepairCountText"
+    CWinControl* m_UseBatteryButton;  // +0x5b0 "m_UseBatteryButton"
+    CWinControl* m_BatteryCountText;  // +0x5b4 "m_BatteryCountText"
+    unsigned char m_UsingTradeLane;         // +0x5b8 ctor 0
     // +0x5b9: the turret view is up. Flipped by the space state's command switch (0x0054a655),
     // not by OnEvent. Read by HUD_Steer::Render, client_gameobj, UpdateSpecialModeCaptions and
     // OnEvent 0xb7..0xba.
-    unsigned char bTurretView;
+    unsigned char m_TurretView;
     // +0x5ba: the rear view is up -- the key-down byte of the command record, cleared by
     // command 0x39 (the same switch).
-    unsigned char bRearView;
+    unsigned char m_RearView;
     unsigned char Pad5bb;
-    WinControl* SpecialModeText;       // +0x5bc "SpecialModeText"
-    WinControl* SpecialModeTextCancel; // +0x5c0 "SpecialModeTextCancel"
-    UiScroll* WeaponListScroll;    // +0x5c4 "WeaponListScroll"
-    int WeaponTopRow;              // +0x5c8 ctor 0 -- first Weapons row shown (FUN_004de0a0)
-    unsigned char bPendingExpandedSync;         // +0x5cc ctor 1
-    unsigned char bDockingOrTradeLaneCaption;         // +0x5cd ctor 0
+    CWinControl* m_SpecialModeText;       // +0x5bc "m_SpecialModeText"
+    CWinControl* m_SpecialModeTextCancel; // +0x5c0 "m_SpecialModeTextCancel"
+    CUIScroll* m_WeaponListScroll;    // +0x5c4 "m_WeaponListScroll"
+    int m_WeaponTopRow;              // +0x5c8 ctor 0 -- first Weapons row shown (FUN_004de0a0)
+    unsigned char m_PendingExpandedSync;         // +0x5cc ctor 1
+    unsigned char m_DockingOrTradeLaneCaption;         // +0x5cd ctor 0
     unsigned char Pad5ce[2];
-    FHudStatusCaption Caption;     // +0x5d0 filled by HudBuildObjectCaption (Update)
-    WinControl* LootButton;        // +0x5d8 "LootButton"
-    std::vector<FHudStatusHpRow> HpRowCache; // +0x5dc (retail VC6 vector)
+    HUDStatusCaption m_Caption;     // +0x5d0 filled by HUDBuildObjectCaption (Update)
+    CWinControl* m_LootButton;        // +0x5d8 "m_LootButton"
+    std::vector<HUDStatusHPRow> m_HPRowCache; // +0x5dc (retail VC6 vector)
 
 private:
-    HUD_Status(HUD_Status const&) = delete;
-    HUD_Status& operator=(HUD_Status const&) = delete;
+    CHUD_Status(CHUD_Status const&) = delete;
+    CHUD_Status& operator=(CHUD_Status const&) = delete;
 };

@@ -16,15 +16,15 @@
 #include <cstddef>
 
 // PathfindManager::UserZone::Mode (+0x00), what UserZoneContainsPoint (FUN_062db830) tests
-// against, takes pub::AI::SetZoneBehaviorParams::EZoneMode.
+// against, takes pub::AI::SetZoneBehaviorParams::ZoneMode.
 
-// PathfindManager::AvoidRecordKind (+0x214), the kind of avoidance record RefreshAvoidance built. Bit 0
+// PathfindManager::m_AvoidRecordKind (+0x214), the kind of avoidance record RefreshAvoidance built. Bit 0
 // marks a nudge record and bit 1 a point record (callers test the bits as well as comparing).
-enum EAvoidRecordKind
+enum AvoidRecordKind
 {
-    kAvoidRecordNone = 0,
-    kAvoidRecordNudge = 1,   // AvoidNudgeDirection, handed to the ThrustManager
-    kAvoidRecordPoint = 2,   // AvoidTargetPoint / AvoidPointScale, steered at by DodgeIdea and FaceIdea
+    AVOID_RECORD_NONE = 0,
+    AVOID_RECORD_NUDGE = 1,   // m_AvoidNudgeDirection, handed to the ThrustManager
+    AVOID_RECORD_POINT = 2,   // m_AvoidTargetPoint / m_AvoidPointScale, steered at by DodgeIdea and FaceIdea
 };
 
 // ============================================================================
@@ -63,7 +63,7 @@ public:
     //   Mode       0 = sphere at TargetPoint / Radius, 1 = oriented box, 2 = live target,
     //              anything else = no test;
     //   Invert     the probe's answer is flipped when non-zero (tested as a whole dword);
-    //   TargetKey  an object id; mode 2 looks it up with Owner->ObjectDb->FindById(&TargetKey).
+    //   targetKey  an object id; mode 2 looks it up with Owner->ObjectDb->FindByID(&targetKey).
     // Its one builder, Server.dll pub::AI::SubmitState (.text:06d5c957..06d5cb56), fills
     // exactly these fields from SetZoneBehaviorParams (see server_pub.cpp).
     struct UserZone
@@ -71,107 +71,107 @@ public:
         // Not exported: every module compiles its own copy. Common's is FUN_062db740
         // (called on PathfindManager+0x24 == Zone+0x18 at .text:062db3da): the matrix at
         // +0x00..+0x20 of the record set to identity (+0x00/+0x10/+0x20 = 1.0f, the other
-        // six words 0) and the Vector at +0x24..+0x2C zeroed -- i.e. BoxRotation = identity,
-        // BoxCenter = 0. Server's copy is FUN_06d0a850 (identity matrix at S+0x6c) followed by
+        // six words 0) and the Vector at +0x24..+0x2C zeroed -- i.e. boxRotation = identity,
+        // boxCenter = 0. Server's copy is FUN_06d0a850 (identity matrix at S+0x6c) followed by
         // three inline zero stores to the Vector (.text:06d5c969..06d5c97f). No other field
         // is initialised.
         UserZone()
         {
-            MatrixSetIdentity(BoxRotation);
-            BoxCenter = {0.0f, 0.0f, 0.0f};
+            MatrixSetIdentity(boxRotation);
+            boxCenter = {0.0f, 0.0f, 0.0f};
         }
 
-        int Mode;                // +0x00  0 sphere / 1 box / 2 live target
-        int Invert;              // +0x04  non-zero flips the probe result
-        Vector TargetPoint;      // +0x08  mode 0 centre (mode 2 caches the live position here)
-        float Radius;            // +0x14  sphere radius (modes 0 and 2)
-        Matrix BoxRotation;      // +0x18  mode 1 box orientation
-        Vector BoxCenter;        // +0x3C  mode 1 box centre
-        Vector BoxHalfExtent;    // +0x48  mode 1 box half extents
-        unsigned int TargetKey;  // +0x54  mode 2 object id (IObjDB::FindById(&TargetKey) via Owner+0xEC)
+        int mode;                // +0x00  0 sphere / 1 box / 2 live target
+        int invert;              // +0x04  non-zero flips the probe result
+        Vector targetPoint;      // +0x08  mode 0 centre (mode 2 caches the live position here)
+        float radius;            // +0x14  sphere radius (modes 0 and 2)
+        Matrix boxRotation;      // +0x18  mode 1 box orientation
+        Vector boxCenter;        // +0x3C  mode 1 box centre
+        Vector boxHalfExtent;    // +0x48  mode 1 box half extents
+        unsigned int targetKey;  // +0x54  mode 2 object id (IObjDB::FindByID(&targetKey) via Owner+0xEC)
     };
 
     // FUN_062db3b0. Not exported.
-    explicit PathfindManager(IBehaviorManager* NewOwner);
+    explicit PathfindManager(IBehaviorManager* newOwner);
 
     // 0x062db820 ?clear_user_zone@PathfindManager@@QAEXXZ
-    COMMON_API void clear_user_zone();
+    COMMON_API void ClearUserZone();
     // 0x062db800 ?submit_user_zone@PathfindManager@@QAEXABUUserZone@1@@Z
-    COMMON_API void submit_user_zone(UserZone const& Zone);
+    COMMON_API void SubmitUserZone(UserZone const& zone);
     // 0x062c5ac0 ?get_user_zone@PathfindManager@@QAE_NAAUUserZone@1@@Z (non-const: QAE)
-    COMMON_API bool get_user_zone(UserZone& OutZone);
+    COMMON_API bool GetUserZone(UserZone& outZone);
 
     // FUN_062de160, not exported, fastcall on `this`, 16 instructions:
-    //   AL = (byte [ECX+0x574] == 1);                        // Avoidance.HasContact
-    //   if ([ECX+0x16c] != 3 && byte [ECX+0x180] != 0) AL = 1; // Reaction.State / bInReaction
+    //   AL = (byte [ECX+0x574] == 1);                        // Avoidance.m_HasContact
+    //   if ([ECX+0x16c] != 3 && byte [ECX+0x180] != 0) AL = 1; // Reaction.State / m_InReaction
     //   return AL == 0;                                       // SETZ
     // True while the obstacle avoidance has no contact and no obstacle reaction is running.
-    // Callers: SystemManager's tick (.text:062e677e) stores it in ThrustManager::bCruiseUnobstructed,
+    // Callers: SystemManager's tick (.text:062e677e) stores it in ThrustManager::m_CruiseUnobstructed,
     // the gate engage_cruise checks; .text:062d3c01 and .text:062fe296. Retail name unknown.
     bool IsCruiseUnobstructed() const
     {
-        bool bObstructed = (Avoidance.HasContact == 1);
-        if (Reaction.State != 3 && Reaction.bInReaction)
-            bObstructed = true;
-        return !bObstructed;
+        bool obstructed = (m_Avoidance.m_HasContact == 1);
+        if (m_Reaction.m_State != 3 && m_Reaction.m_InReaction)
+            obstructed = true;
+        return !obstructed;
     }
 
     // FUN_062dd3d0, not exported, thiscall, `RET 8`, 108 instructions. Reached only through Behavior::SetAvoidanceAllowed
     // (FUN_062d21d0, 20 call sites across the Behavior family), which tail-jumps here with
     // this = Behavior+0x20 (IBehaviorManager) -> +0x0C. Only the low byte of Value is read
-    // (`MOV CL,byte ptr [ESP+param_1]`). Mask bit 1 latches it into bAvoidPointAllowed, bit 0 into
-    // bObstacleNudgeAllowed; a zero Value then resets the +0x214..+0x243 record (after notifying the
-    // ThrustManager with a zero vector when bit 0 was given and AvoidRecordKind bit 0 was set).
+    // (`MOV CL,byte ptr [ESP+param_1]`). Mask bit 1 latches it into m_AvoidPointAllowed, bit 0 into
+    // m_ObstacleNudgeAllowed; a zero Value then resets the +0x214..+0x243 record (after notifying the
+    // ThrustManager with a zero vector when bit 0 was given and m_AvoidRecordKind bit 0 was set).
     // Retail name unknown; the port name follows the Behavior-side callers.
-    void SetAvoidanceAllowed(int Value, unsigned int Mask);
+    void SetAvoidanceAllowed(int value, unsigned int mask);
 
     // FUN_062dd760, not exported, __thiscall, RET 4. The per-tick update; its one caller is
     // IBehaviorManager::UpdateBehaviorTick (.text:062d2d00) with the tick's Dt. Only for an
-    // owner type in 0x7f0000: a 1 s zone-property probe (ZoneStatusFlags / ZoneProperties), a reset
+    // owner type in 0x7f0000: a 1 s zone-property probe (m_ZoneStatusFlags / m_ZoneProperties), a reset
     // of the obstacle state while behaviour 6 / 8 / 0x13 / -1 runs, the 0.1 s
-    // RefreshAvoidance and the nudge hand-off to the ThrustManager, then (with bObstacleAvoidanceEnabled and
-    // bAvoidPointAllowed set) UpdateShipHeadingBlend and the ObstacleAvoidance tick on its own period.
-    void Update(float Dt);
+    // RefreshAvoidance and the nudge hand-off to the ThrustManager, then (with m_ObstacleAvoidanceEnabled and
+    // m_AvoidPointAllowed set) UpdateShipHeadingBlend and the ObstacleAvoidance tick on its own period.
+    void Update(float dt);
 
     // FUN_062dd580, not exported, __thiscall, RET 0. Rebuilds the +0x214 record: a point
-    // from SelectAvoidancePoint (AvoidRecordKind = 2), else for owner types in 0x130000 a nudge
-    // direction from SelectObstacleDirection (AvoidRecordKind = 1, the obstacle watched in
-    // AvoidObstacleWatcher), else nothing (AvoidRecordKind = 0).
+    // from SelectAvoidancePoint (m_AvoidRecordKind = 2), else for owner types in 0x130000 a nudge
+    // direction from SelectObstacleDirection (m_AvoidRecordKind = 1, the obstacle watched in
+    // m_AvoidObstacleWatcher), else nothing (m_AvoidRecordKind = 0).
     void RefreshAvoidance();
 
     // FUN_062dda10, not exported, __thiscall, RET 0xc. 0 with *OutPoint / *OutScale /
     // *OutKind filled (kind 2 = user-zone exit, 3 = obstacle reaction, 1 = avoidance
     // point), 2 when nothing applies (*OutKind then 0 on the avoidance path).
-    int SelectAvoidancePoint(Vector* OutPoint, float* OutScale, int* OutKind);
+    int SelectAvoidancePoint(Vector* outPoint, float* outScale, int* outKind);
 
     // FUN_062de050, not exported, __thiscall, RET 0xc. 0 with a nudge direction and the
-    // obstacle it avoids (bNudgeObstacleFound = 1, NudgeObstacleId = its id), 2 otherwise.
-    int SelectObstacleDirection(Vector* OutDirection, IObjRW** OutObstacle, unsigned ExcludeId);
+    // obstacle it avoids (m_NudgeObstacleFound = 1, m_NudgeObstacleID = its id), 2 otherwise.
+    int SelectObstacleDirection(Vector* outDirection, IObjRW** outObstacle, unsigned excludeID);
 
     // FUN_062db830, not exported, __thiscall, RET 8 (the second stack argument is a float*
     // the body never reads; dropped). Is ProbePoint inside the user zone? A zone that is not
-    // active (bUserZoneActive clear) admits everything; Invert flips the answer.
-    bool UserZoneContainsPoint(Vector const* ProbePoint);
+    // active (m_UserZoneActive clear) admits everything; Invert flips the answer.
+    bool UserZoneContainsPoint(Vector const* probePoint);
 
     // FUN_062ddcd0 (also reached through the thunk 0x062de040), not exported, __thiscall,
     // RET 4. 0 with the unit direction from the owner towards the user zone (away from it when
     // Invert is set) in *OutDir, 2 when the zone is inactive or does not apply.
-    int GetUserZoneApproachDirection(Vector* OutDir);
+    int GetUserZoneApproachDirection(Vector* outDir);
 
     // FUN_062dc840, not exported, __thiscall. Resets Reaction, then picks the obstacle whose deflection capsule
-    // (padded by 750 / 250 and CoastDistanceFrom300) holds the ship and lies closest to the target from
+    // (padded by 750 / 250 and m_CoastDistanceFrom300) holds the ship and lies closest to the target from
     // the own scan list and a 20000-radius spatial query; commits a State 1 escape or asks
     // NudgeObstaclePathPoint for a deflection point (State 0). 4 = nothing reacts, 0 = a commit,
     // otherwise NudgeObstaclePathPoint's non-zero result. Definition: common_obstacleavoidance.cpp.
     int ClassifyObstaclePhase();
 
     // FUN_062dc590, RET 4.
-    // Phase 0 latches Reaction.Heading into BlendStart and restarts the 4 s BlendTimer; phase 1,
-    // an expired timer or a clear bBlendEnabled reset Reaction (State 3, Heading 0); otherwise
-    // Reaction.Heading turns from BlendStart towards TargetPosition by the elapsed fraction of
+    // Phase 0 latches Reaction.Heading into m_BlendStart and restarts the 4 s m_BlendTimer; phase 1,
+    // an expired timer or a clear m_BlendEnabled reset Reaction (State 3, Heading 0); otherwise
+    // Reaction.Heading turns from m_BlendStart towards TargetPosition by the elapsed fraction of
     // the blend (snapping when within acos(0.999)), State 2. Definition:
     // common_obstacleavoidance.cpp.
-    void UpdateHeadingBlend(float Dt);
+    void UpdateHeadingBlend(float dt);
 
     // The sub-record at +0x16C. Its ctor is inlined into PathfindManager's: the member at
     // record+0x1C gets the ICF-folded empty ctor 0x06261260 (`MOV EAX,ECX; RET`), then
@@ -180,155 +180,155 @@ public:
     // ClassifyObstaclePhase / UpdateHeadingBlend, PathfindManager+0x16C..+0x19F).
     struct ObstacleReaction
     {
-        // FUN_062db7a0: State = 3, LastObstacleTag = 0, Heading = 0 (stored +0x10, +0x0C,
-        // +0x08), bInReaction = 0, bCloseEncounter = 0. ActiveSlot is not touched.
+        // FUN_062db7a0: State = 3, m_LastObstacleTag = 0, Heading = 0 (stored +0x10, +0x0C,
+        // +0x08), m_InReaction = 0, m_CloseEncounter = 0. m_ActiveSlot is not touched.
         void ResetState();
 
-        int State;                             // +0x00  (PathfindManager+0x16C) 3 = idle
-        unsigned int LastObstacleTag;          // +0x04  (+0x170)
-        Vector Heading;                        // +0x08  (+0x174)
-        bool bInReaction;                      // +0x14  (+0x180)
-        bool bCloseEncounter;                  // +0x15  (+0x181)
+        int m_State;                             // +0x00  (PathfindManager+0x16C) 3 = idle
+        unsigned int m_LastObstacleTag;          // +0x04  (+0x170)
+        Vector m_Heading;                        // +0x08  (+0x174)
+        bool m_InReaction;                      // +0x14  (+0x180)
+        bool m_CloseEncounter;                  // +0x15  (+0x181)
         unsigned char Pad16[2];
-        ObstacleAvoidance::Slot ActiveSlot;    // +0x18  (+0x184) never written by the ctor
+        ObstacleAvoidance::Slot m_ActiveSlot;    // +0x18  (+0x184) never written by the ctor
     };
 
     // +0x000: rebuilt by Update's zone probe: 1 when the probe sphere's zone properties have a
     // bit of 0x7000, | 8 while Avoidance has a contact. ctor: 0 (.text:062db54c).
-    int ZoneStatusFlags;                       // +0x000
-    int ZoneProperties;                        // +0x004 Update's GetSphereProperties result; ctor: 0 (.text:062db644)
-    bool bUserZoneActive;                      // +0x008 submit_user_zone sets, clear_user_zone clears
+    int m_ZoneStatusFlags;                       // +0x000
+    int m_ZoneProperties;                        // +0x004 Update's GetSphereProperties result; ctor: 0 (.text:062db644)
+    bool m_UserZoneActive;                      // +0x008 submit_user_zone sets, clear_user_zone clears
     unsigned char Pad009[3];
-    UserZone Zone;                             // +0x00C
+    UserZone m_Zone;                             // +0x00C
     // +0x064: an object id the avoidance ignores (SelectAvoidancePoint skips an avoidance
     // contact with this id; RefreshAvoidance passes it to SelectObstacleDirection). Written by
     // BaseIdea::PublishTargetId, cleared by Behavior::OnDisengage. ctor: 0 (.text:062db519).
-    int AvoidExcludeId;                        // +0x064
-    unsigned int NextDeflectionSlot;           // +0x068 round-robin cursor into DeflectionSlots
-    unsigned int RecentObstacleIds[8];         // +0x06C ctor: REP STOSD 8 x 0 (.text:062db3f4)
+    int m_AvoidExcludeID;                        // +0x064
+    unsigned int m_NextDeflectionSlot;           // +0x068 round-robin cursor into m_DeflectionSlots
+    unsigned int m_RecentObstacleIDs[8];         // +0x06C ctor: REP STOSD 8 x 0 (.text:062db3f4)
     // Built with `eh vector constructor iterator(this+0x8c, 0x1c, 8, 0x06261260)`: the
     // element ctor is the ICF-folded empty body, so nothing in the array is initialised.
-    ObstacleAvoidance::Slot DeflectionSlots[8]; // +0x08C
-    ObstacleReaction Reaction;                 // +0x16C
-    float BlendTimer;                          // +0x1A0 ctor: 0
-    Vector BlendStart;                         // +0x1A4 ctor: (0, 1, 0) (.text:062db711-062db71d)
-    bool bBlendEnabled;                        // +0x1B0 ctor: 0
+    ObstacleAvoidance::Slot m_DeflectionSlots[8]; // +0x08C
+    ObstacleReaction m_Reaction;                 // +0x16C
+    float m_BlendTimer;                          // +0x1A0 ctor: 0
+    Vector m_BlendStart;                         // +0x1A4 ctor: (0, 1, 0) (.text:062db711-062db71d)
+    bool m_BlendEnabled;                        // +0x1B0 ctor: 0
     unsigned char Pad1B1[3];
-    Vector TargetPosition;                     // +0x1B4 never written by the ctor
-    IBehaviorManager* Owner;                   // +0x1C0
-    unsigned int OwnerType;                    // +0x1C4 Owner object's IObjInspect::get_type (.text:062db57a)
-    BaseWatcher Watcher1C8;                    // +0x1C8 destroyed by FUN_062d2530 (.text:062d259b)
-    Vector Field_1D0;                          // +0x1D0 ctor: 0 (stored z, y, x); no reader
-    int Field_1DC;                             // +0x1DC ctor: 0; no reader
+    Vector m_TargetPosition;                     // +0x1B4 never written by the ctor
+    IBehaviorManager* m_Owner;                   // +0x1C0
+    unsigned int m_OwnerType;                    // +0x1C4 Owner object's IObjInspect::get_type (.text:062db57a)
+    BaseWatcher m_Watcher1C8;                    // +0x1C8 destroyed by FUN_062d2530 (.text:062d259b)
+    Vector m_Field1D0;                          // +0x1D0 ctor: 0 (stored z, y, x); no reader
+    int m_Field1DC;                             // +0x1DC ctor: 0; no reader
     // Three phase-offset clocks of Update (each ctor-seeded to rand() / 32768 * its period):
     // the zone probe (1 s), the ObstacleAvoidance tick (0.5 s, 0.1 s while it is active or has
     // a contact) and the RefreshAvoidance rebuild of the +0x214 record (0.1 s).
-    float ZoneProbeTimer;                      // +0x1E0
-    float ZoneProbePeriod;                     // +0x1E4 1.0f
-    float AvoidanceTickTimer;                  // +0x1E8
-    float AvoidanceTickPeriod;                 // +0x1EC 0.5f / 0.1f
-    int Field_1F0;                             // +0x1F0 ctor: 0; no reader
-    float MaxEngineSpeed;                      // +0x1F4 Owner get_speed(1.0f, Engine) (seeded 80.0f first)
+    float m_ZoneProbeTimer;                      // +0x1E0
+    float m_ZoneProbePeriod;                     // +0x1E4 1.0f
+    float m_AvoidanceTickTimer;                  // +0x1E8
+    float m_AvoidanceTickPeriod;                 // +0x1EC 0.5f / 0.1f
+    int m_Field1F0;                             // +0x1F0 ctor: 0; no reader
+    float m_MaxEngineSpeed;                      // +0x1F4 Owner get_speed(1.0f, Engine) (seeded 80.0f first)
     // get_distance_travelled(throttle 0, from speed, 1000, Engine): the coasting distance from
-    // MaxEngineSpeed and from 300. 0 when get_speed answered -1. ClassifyObstaclePhase pads
-    // its capsules by half of CoastDistanceFrom300.
-    float MaxSpeedCoastDistance;               // +0x1F8
-    float CoastDistanceFrom300;                // +0x1FC
-    Vector CachedTargetPosition;               // +0x200 ctor: 0; ClassifyShipObstaclePhase reads it
-    float AvoidRecordTimer;                    // +0x20C
-    float AvoidRecordPeriod;                   // +0x210 0.1f
+    // m_MaxEngineSpeed and from 300. 0 when get_speed answered -1. ClassifyObstaclePhase pads
+    // its capsules by half of m_CoastDistanceFrom300.
+    float m_MaxSpeedCoastDistance;               // +0x1F8
+    float m_CoastDistanceFrom300;                // +0x1FC
+    Vector m_CachedTargetPosition;               // +0x200 ctor: 0; ClassifyShipObstaclePhase reads it
+    float m_AvoidRecordTimer;                    // +0x20C
+    float m_AvoidRecordPeriod;                   // +0x210 0.1f
     // +0x214..+0x243: the avoidance record RefreshAvoidance rebuilds and the Ideas read.
-    // Kind: 0 none, 1 a nudge direction (AvoidNudgeDirection, handed to the ThrustManager),
-    // 2 a point to steer at (AvoidTargetPoint / AvoidPointScale; DodgeIdea and FaceIdea).
-    int AvoidRecordKind;                       // +0x214 ctor: 0
-    BaseWatcher AvoidObstacleWatcher;          // +0x218 the nudged-around obstacle; ctor FUN_062de190(nullptr); destroyed by FUN_062d2530 (.text:062d2580)
-    Vector AvoidNudgeDirection;                // +0x220 ctor: 0 (stored z, y, x)
-    Vector AvoidTargetPoint;                   // +0x22C ctor: 0 (stored z, y, x)
-    unsigned char AvoidPointContact;           // +0x238 ctor: 0; RefreshAvoidance copies Avoidance.HasContact's raw byte
+    // Kind: 0 none, 1 a nudge direction (m_AvoidNudgeDirection, handed to the ThrustManager),
+    // 2 a point to steer at (m_AvoidTargetPoint / m_AvoidPointScale; DodgeIdea and FaceIdea).
+    int m_AvoidRecordKind;                       // +0x214 ctor: 0
+    BaseWatcher m_AvoidObstacleWatcher;          // +0x218 the nudged-around obstacle; ctor FUN_062de190(nullptr); destroyed by FUN_062d2530 (.text:062d2580)
+    Vector m_AvoidNudgeDirection;                // +0x220 ctor: 0 (stored z, y, x)
+    Vector m_AvoidTargetPoint;                   // +0x22C ctor: 0 (stored z, y, x)
+    unsigned char m_AvoidPointContact;           // +0x238 ctor: 0; RefreshAvoidance copies Avoidance.m_HasContact's raw byte
     unsigned char Pad239[3];
-    float AvoidPointScale;                     // +0x23C ctor: 1.0f
+    float m_AvoidPointScale;                     // +0x23C ctor: 1.0f
     // +0x240: where the record came from: SelectAvoidancePoint's kind (1 avoidance point,
     // 2 user-zone exit, 3 obstacle reaction) or 4 for a nudge. ctor: 0.
-    int AvoidRecordSource;                     // +0x240
-    bool bBlendAvoidNudge;                     // +0x244 nudge blended in by Update (else set once directly); ctor: 0
-    // +0x245: pub::AI::SubmitState's SetFlagParams FlagId 0 stores the raw uint8_t there
+    int m_AvoidRecordSource;                     // +0x240
+    bool m_BlendAvoidNudge;                     // +0x244 nudge blended in by Update (else set once directly); ctor: 0
+    // +0x245: pub::AI::SubmitState's SetFlagParams m_FlagID 0 stores the raw uint8_t there
     // (Server .text:06d5c93c); Common tests it as a byte (TEST AL,AL at .text:062dd937,
     // 062dda17, 062de058). Clear, it stops the avoidance point, the obstacle nudge, the
     // heading blend and the ObstacleAvoidance tick. ctor: 1.
-    unsigned char bObstacleAvoidanceEnabled;   // +0x245
+    unsigned char m_ObstacleAvoidanceEnabled;   // +0x245
     unsigned char Pad246[2];
-    int NudgeObstacleTypeMask;                 // +0x248 SystemManagerTimerTable::FindClosestObstacleToAvoid's type mask; ctor: -1
+    int m_NudgeObstacleTypeMask;                 // +0x248 SystemManagerTimerTable::FindClosestObstacleToAvoid's type mask; ctor: -1
     // SetAvoidanceAllowed's two latches (raw bytes, ctor: 1): mask bit 0 gates
     // SelectObstacleDirection, bit 1 SelectAvoidancePoint and Update's heading blend / avoidance tick.
-    unsigned char bObstacleNudgeAllowed;       // +0x24C
+    unsigned char m_ObstacleNudgeAllowed;       // +0x24C
     unsigned char Pad24D[3];
-    int Field_250;                             // +0x250 ctor: 0x7f0000 (OBJ_SHIP_MASK); no reader
-    unsigned char bAvoidPointAllowed;          // +0x254
-    bool bNudgeObstacleFound;                  // +0x255 SelectObstacleDirection found one; ctor: 0
+    int m_Field250;                             // +0x250 ctor: 0x7f0000 (OBJ_SHIP_MASK); no reader
+    unsigned char m_AvoidPointAllowed;          // +0x254
+    bool m_NudgeObstacleFound;                  // +0x255 SelectObstacleDirection found one; ctor: 0
     unsigned char Pad256[2];
-    int NudgeObstacleId;                       // +0x258 its id; ctor: 0
-    int LastAvoidPointKind;                    // +0x25C SelectAvoidancePoint's last *OutKind; ctor: 0
-    unsigned int CachedObstacleId;             // +0x260 ctor: 0
-    bool bHasCachedObstacle;                   // +0x264 ctor: 0
+    int m_NudgeObstacleID;                       // +0x258 its id; ctor: 0
+    int m_LastAvoidPointKind;                    // +0x25C SelectAvoidancePoint's last *OutKind; ctor: 0
+    unsigned int m_CachedObstacleID;             // +0x260 ctor: 0
+    bool m_HasCachedObstacle;                   // +0x264 ctor: 0
     unsigned char Pad265[3];
-    ObstacleAvoidance Avoidance;               // +0x268 (0x318 bytes -- ends exactly at 0x580)
+    ObstacleAvoidance m_Avoidance;               // +0x268 (0x318 bytes -- ends exactly at 0x580)
 
-    void SetObjectDb(IObjDB* ObjectDb);
+    void SetObjectDB(IObjDB* objectDB);
 };
 
-static_assert(offsetof(PathfindManager::UserZone, Invert) == 0x04, "UserZone+0x04 Invert");
-static_assert(offsetof(PathfindManager::UserZone, TargetPoint) == 0x08, "UserZone+0x08 TargetPoint");
-static_assert(offsetof(PathfindManager::UserZone, Radius) == 0x14, "UserZone+0x14 Radius");
-static_assert(offsetof(PathfindManager::UserZone, BoxRotation) == 0x18, "UserZone+0x18 BoxRotation");
-static_assert(offsetof(PathfindManager::UserZone, BoxCenter) == 0x3C, "UserZone+0x3C BoxCenter");
-static_assert(offsetof(PathfindManager::UserZone, BoxHalfExtent) == 0x48, "UserZone+0x48 BoxHalfExtent");
-static_assert(offsetof(PathfindManager::UserZone, TargetKey) == 0x54, "UserZone+0x54 TargetKey");
+static_assert(offsetof(PathfindManager::UserZone, invert) == 0x04, "UserZone+0x04 Invert");
+static_assert(offsetof(PathfindManager::UserZone, targetPoint) == 0x08, "UserZone+0x08 TargetPoint");
+static_assert(offsetof(PathfindManager::UserZone, radius) == 0x14, "UserZone+0x14 Radius");
+static_assert(offsetof(PathfindManager::UserZone, boxRotation) == 0x18, "UserZone+0x18 BoxRotation");
+static_assert(offsetof(PathfindManager::UserZone, boxCenter) == 0x3C, "UserZone+0x3C BoxCenter");
+static_assert(offsetof(PathfindManager::UserZone, boxHalfExtent) == 0x48, "UserZone+0x48 BoxHalfExtent");
+static_assert(offsetof(PathfindManager::UserZone, targetKey) == 0x54, "UserZone+0x54 TargetKey");
 static_assert(sizeof(PathfindManager::UserZone) == 0x58, "UserZone sizeof 0x58 (22-dword copy)");
 
-static_assert(offsetof(PathfindManager::ObstacleReaction, Heading) == 0x08, "ObstacleReaction+0x08 Heading");
-static_assert(offsetof(PathfindManager::ObstacleReaction, bInReaction) == 0x14, "ObstacleReaction+0x14");
-static_assert(offsetof(PathfindManager::ObstacleReaction, ActiveSlot) == 0x18, "ObstacleReaction+0x18 ActiveSlot");
+static_assert(offsetof(PathfindManager::ObstacleReaction, m_Heading) == 0x08, "ObstacleReaction+0x08 Heading");
+static_assert(offsetof(PathfindManager::ObstacleReaction, m_InReaction) == 0x14, "ObstacleReaction+0x14");
+static_assert(offsetof(PathfindManager::ObstacleReaction, m_ActiveSlot) == 0x18, "ObstacleReaction+0x18 ActiveSlot");
 static_assert(sizeof(PathfindManager::ObstacleReaction) == 0x34, "ObstacleReaction sizeof 0x34");
 
-static_assert(offsetof(PathfindManager, bUserZoneActive) == 0x008, "PathfindManager+0x008 bUserZoneActive");
-static_assert(offsetof(PathfindManager, Zone) == 0x00C, "PathfindManager+0x00C Zone");
-static_assert(offsetof(PathfindManager, AvoidExcludeId) == 0x064, "PathfindManager+0x064");
-static_assert(offsetof(PathfindManager, NextDeflectionSlot) == 0x068, "PathfindManager+0x068");
-static_assert(offsetof(PathfindManager, RecentObstacleIds) == 0x06C, "PathfindManager+0x06C");
-static_assert(offsetof(PathfindManager, DeflectionSlots) == 0x08C, "PathfindManager+0x08C");
-static_assert(offsetof(PathfindManager, Reaction) == 0x16C, "PathfindManager+0x16C");
-static_assert(offsetof(PathfindManager, BlendTimer) == 0x1A0, "PathfindManager+0x1A0");
-static_assert(offsetof(PathfindManager, BlendStart) == 0x1A4, "PathfindManager+0x1A4");
-static_assert(offsetof(PathfindManager, bBlendEnabled) == 0x1B0, "PathfindManager+0x1B0");
-static_assert(offsetof(PathfindManager, TargetPosition) == 0x1B4, "PathfindManager+0x1B4");
-static_assert(offsetof(PathfindManager, Owner) == 0x1C0, "PathfindManager+0x1C0 Owner");
-static_assert(offsetof(PathfindManager, OwnerType) == 0x1C4, "PathfindManager+0x1C4");
-static_assert(offsetof(PathfindManager, Watcher1C8) == 0x1C8, "PathfindManager+0x1C8");
-static_assert(offsetof(PathfindManager, Field_1D0) == 0x1D0, "PathfindManager+0x1D0");
-static_assert(offsetof(PathfindManager, ZoneProbeTimer) == 0x1E0, "PathfindManager+0x1E0");
-static_assert(offsetof(PathfindManager, MaxEngineSpeed) == 0x1F4, "PathfindManager+0x1F4");
-static_assert(offsetof(PathfindManager, CachedTargetPosition) == 0x200, "PathfindManager+0x200");
-static_assert(offsetof(PathfindManager, AvoidRecordTimer) == 0x20C, "PathfindManager+0x20C");
-static_assert(offsetof(PathfindManager, AvoidRecordKind) == 0x214, "PathfindManager+0x214");
-static_assert(offsetof(PathfindManager, AvoidObstacleWatcher) == 0x218, "PathfindManager+0x218");
-static_assert(offsetof(PathfindManager, AvoidPointContact) == 0x238, "PathfindManager+0x238");
-static_assert(offsetof(PathfindManager, bBlendAvoidNudge) == 0x244, "PathfindManager+0x244");
-static_assert(offsetof(PathfindManager, bObstacleAvoidanceEnabled) == 0x245, "PathfindManager+0x245");
-static_assert(offsetof(PathfindManager, NudgeObstacleTypeMask) == 0x248, "PathfindManager+0x248");
-static_assert(offsetof(PathfindManager, Field_250) == 0x250, "PathfindManager+0x250");
-static_assert(offsetof(PathfindManager, bNudgeObstacleFound) == 0x255, "PathfindManager+0x255");
-static_assert(offsetof(PathfindManager, CachedObstacleId) == 0x260, "PathfindManager+0x260");
-static_assert(offsetof(PathfindManager, bHasCachedObstacle) == 0x264, "PathfindManager+0x264");
-static_assert(offsetof(PathfindManager, Avoidance) == 0x268, "PathfindManager+0x268 Avoidance");
-static_assert(offsetof(PathfindManager, Avoidance) + offsetof(ObstacleAvoidance, HasContact) == 0x574,
+static_assert(offsetof(PathfindManager, m_UserZoneActive) == 0x008, "PathfindManager+0x008 bUserZoneActive");
+static_assert(offsetof(PathfindManager, m_Zone) == 0x00C, "PathfindManager+0x00C Zone");
+static_assert(offsetof(PathfindManager, m_AvoidExcludeID) == 0x064, "PathfindManager+0x064");
+static_assert(offsetof(PathfindManager, m_NextDeflectionSlot) == 0x068, "PathfindManager+0x068");
+static_assert(offsetof(PathfindManager, m_RecentObstacleIDs) == 0x06C, "PathfindManager+0x06C");
+static_assert(offsetof(PathfindManager, m_DeflectionSlots) == 0x08C, "PathfindManager+0x08C");
+static_assert(offsetof(PathfindManager, m_Reaction) == 0x16C, "PathfindManager+0x16C");
+static_assert(offsetof(PathfindManager, m_BlendTimer) == 0x1A0, "PathfindManager+0x1A0");
+static_assert(offsetof(PathfindManager, m_BlendStart) == 0x1A4, "PathfindManager+0x1A4");
+static_assert(offsetof(PathfindManager, m_BlendEnabled) == 0x1B0, "PathfindManager+0x1B0");
+static_assert(offsetof(PathfindManager, m_TargetPosition) == 0x1B4, "PathfindManager+0x1B4");
+static_assert(offsetof(PathfindManager, m_Owner) == 0x1C0, "PathfindManager+0x1C0 Owner");
+static_assert(offsetof(PathfindManager, m_OwnerType) == 0x1C4, "PathfindManager+0x1C4");
+static_assert(offsetof(PathfindManager, m_Watcher1C8) == 0x1C8, "PathfindManager+0x1C8");
+static_assert(offsetof(PathfindManager, m_Field1D0) == 0x1D0, "PathfindManager+0x1D0");
+static_assert(offsetof(PathfindManager, m_ZoneProbeTimer) == 0x1E0, "PathfindManager+0x1E0");
+static_assert(offsetof(PathfindManager, m_MaxEngineSpeed) == 0x1F4, "PathfindManager+0x1F4");
+static_assert(offsetof(PathfindManager, m_CachedTargetPosition) == 0x200, "PathfindManager+0x200");
+static_assert(offsetof(PathfindManager, m_AvoidRecordTimer) == 0x20C, "PathfindManager+0x20C");
+static_assert(offsetof(PathfindManager, m_AvoidRecordKind) == 0x214, "PathfindManager+0x214");
+static_assert(offsetof(PathfindManager, m_AvoidObstacleWatcher) == 0x218, "PathfindManager+0x218");
+static_assert(offsetof(PathfindManager, m_AvoidPointContact) == 0x238, "PathfindManager+0x238");
+static_assert(offsetof(PathfindManager, m_BlendAvoidNudge) == 0x244, "PathfindManager+0x244");
+static_assert(offsetof(PathfindManager, m_ObstacleAvoidanceEnabled) == 0x245, "PathfindManager+0x245");
+static_assert(offsetof(PathfindManager, m_NudgeObstacleTypeMask) == 0x248, "PathfindManager+0x248");
+static_assert(offsetof(PathfindManager, m_Field250) == 0x250, "PathfindManager+0x250");
+static_assert(offsetof(PathfindManager, m_NudgeObstacleFound) == 0x255, "PathfindManager+0x255");
+static_assert(offsetof(PathfindManager, m_CachedObstacleID) == 0x260, "PathfindManager+0x260");
+static_assert(offsetof(PathfindManager, m_HasCachedObstacle) == 0x264, "PathfindManager+0x264");
+static_assert(offsetof(PathfindManager, m_Avoidance) == 0x268, "PathfindManager+0x268 Avoidance");
+static_assert(offsetof(PathfindManager, m_Avoidance) + offsetof(ObstacleAvoidance, m_HasContact) == 0x574,
               "PathfindManager+0x574 Avoidance.HasContact (FUN_062de160)");
 static_assert(sizeof(PathfindManager) == 0x580,
     "PathfindManager must match retail's operator_new(0x580) at .text:062d2327");
 
 // FUN_062db7c0 (sole caller FUN_062d2830 at .text:062d2879), thiscall on the
-// PathfindManager, `RET 4`. With a database: Avoidance.PhysSystemId (+0x26C) =
-// ObjectDb->GetZoneDb()->slot 0() -- retail makes the GetZoneDb / slot-0 pair twice and keeps
-// the second result (.text:062db7cc-062db7e6). Without one: PhysSystemId = 0. The zone
+// PathfindManager, `RET 4`. With a database: Avoidance.m_PhysSystemID (+0x26C) =
+// ObjectDb->GetZoneDB()->slot 0() -- retail makes the GetZoneDB / slot-0 pair twice and keeps
+// the second result (.text:062db7cc-062db7e6). Without one: m_PhysSystemID = 0. The zone
 // database's type has no published interface; its slot 0 is the PhySys system id getter the
 // launcher line-of-fire probe also calls (common_aifirecontrol.cpp).
 struct IObjDB;

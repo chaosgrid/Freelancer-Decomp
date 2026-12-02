@@ -14,14 +14,14 @@ namespace
 {
     // FUN_00547760 (solar, 0x303) / FUN_005465d0 (ship, 0x503). No null test on the narrowed
     // object before connect.
-    bool FindAndConnect(FClientEquippedObj* Self, CObject::Class ObjectClass, unsigned const& Id)
+    bool FindAndConnect(CClientEquippedObj* self, CObject::Class objectClass, unsigned const& id)
     {
         // The reference overload ?Find@CObject@@SAPAU1@ABIW4Class@1@@Z, as the exe imports.
-        Self->Object = CObject::Find(Id, ObjectClass);
-        Self->advise(true);
-        ObjectCast<CEqObj>(Self->Object, ObjectClass)
-            ->connect(static_cast<INotify*>(Self));
-        return Self->Object != nullptr;
+        self->m_Object = CObject::Find(id, objectClass);
+        self->Advise(true);
+        ObjectCast<CEqObj>(self->m_Object, objectClass)
+            ->Connect(static_cast<INotify*>(self));
+        return self->m_Object != nullptr;
     }
 
     // The server interface every multiplayer path talks to: DAT_0067ecd0.
@@ -33,4 +33,4 @@ namespace
 
 // The create tail FUN_005477d0 (solar, 0x303) and LAB_00546550 (ship, 0x503) share. No
 // null test on the narrowed object. Defined in client_gameobj.cpp, one function for both callers.
-void CreateOpenConnect(FClientEquippedObj* Self, CObject::Class ObjectClass, Archetype::Root* Arch);
+void CreateOpenConnect(CClientEquippedObj* self, CObject::Class objectClass, Archetype::CRootArchetype* arch);

@@ -14,8 +14,8 @@
 #include "common_goods.h"
 #include "bit_cast.h"
 
-static SLoginInfo g_StaticLoginInfo = {};
-static SCreateCharacterInfo g_StaticCreateCharacterInfo = {};
+static LoginInfo g_StaticLoginInfo = {};
+static CreateCharacterInfo g_StaticCreateCharacterInfo = {};
 
 static void DispatchClientPacket(unsigned int clientID, CDAPacket* packet)
 {
@@ -29,36 +29,36 @@ static void DispatchClientPacket(unsigned int clientID, CDAPacket* packet)
         case FLPacketOpcode(FLPACKET_COMMON_UPDATEOBJECT):
         {
             const CUpdateObjectPacket* wire = static_cast<const CUpdateObjectPacket*>(packet);
-            SSPObjUpdateInfo info;
-            info.ObjectId = wire->m_ObjectID;
-            info.Orientation = wire->m_Orientation;
-            info.Position = wire->m_Position;
-            info.State = wire->m_State;
+            SPObjUpdateInfo info;
+            info.objectID = wire->m_ObjectID;
+            info.orientation = wire->m_Orientation;
+            info.position = wire->m_Position;
+            info.state = wire->m_State;
             // Retail moves both floats through the x87 stack; the time is widened to double
             // (exact), the throttle stored as float bits.
-            info.Timestamp = wire->m_UpdateTime;
-            *reinterpret_cast<float*>(&info.ThrottleBits) = wire->m_Throttle;
+            info.timestamp = wire->m_UpdateTime;
+            *reinterpret_cast<float*>(&info.throttleBits) = wire->m_Throttle;
             server->SPObjUpdate(info, clientID);
             break;
         }
         case FLPacketOpcode(FLPACKET_COMMON_FIREWEAPON):
         {
             const CFireWeaponPacket* wire = static_cast<const CFireWeaponPacket*>(packet);
-            XFireWeaponInfo info;
-            info.ObjectId = wire->m_ObjectID;
-            info.TargetPos = wire->m_TargetPos;
-            info.Hardpoints = wire->m_Hardpoints;
+            FireWeaponInfo info;
+            info.objectID = wire->m_ObjectID;
+            info.targetPos = wire->m_TargetPos;
+            info.hardpoints = wire->m_Hardpoints;
             server->FireWeapon(clientID, info);
             break;
         }
         case FLPacketOpcode(FLPACKET_COMMON_SETTARGET):
         {
             const CSetTargetPacket* wire = static_cast<const CSetTargetPacket*>(packet);
-            XSetTarget info;
-            info.ObjectId = wire->m_ObjectID;
-            info.SubObjId = wire->m_SubObjID;
-            info.TargetObjectId = wire->m_TargetID;
-            info.TargetSubObjId = wire->m_TargetSubObjID;
+            SetTargetInfo info;
+            info.objectID = wire->m_ObjectID;
+            info.subObjID = wire->m_SubObjID;
+            info.targetObjectID = wire->m_TargetID;
+            info.targetSubObjID = wire->m_TargetSubObjID;
             server->SetTarget(clientID, info);
             break;
         }
@@ -66,38 +66,38 @@ static void DispatchClientPacket(unsigned int clientID, CDAPacket* packet)
         {
             const CChatMsgPacket* wire = static_cast<const CChatMsgPacket*>(packet);
             RemoteClientGetChatServer()->SubmitChat(
-                CHAT_ID((unsigned short)clientID), wire->m_DataSize,
-                wire->m_Data, CHAT_ID(wire->m_TargetID), -1);
+                ChatID((unsigned short)clientID), wire->m_DataSize,
+                wire->m_Data, ChatID(wire->m_TargetID), -1);
             break;
         }
         case FLPacketOpcode(FLPACKET_COMMON_ACTIVATEEQUIP):
         {
             const CActivateEquipPacket* wire = static_cast<const CActivateEquipPacket*>(packet);
-            XActivateEquip info;
-            info.ObjectId = wire->m_ObjectID;
-            info.EquipId = wire->m_EquipID;
-            info.bActivate = (wire->m_Active != 0);
+            ActivateEquipInfo info;
+            info.objectID = wire->m_ObjectID;
+            info.equipID = wire->m_EquipID;
+            info.activate = (wire->m_Active != 0);
             server->ActivateEquip(clientID, info);
             break;
         }
         case FLPacketOpcode(FLPACKET_COMMON_ACTIVATECRUISE):
         {
             const CActivateCruisePacket* wire = static_cast<const CActivateCruisePacket*>(packet);
-            XActivateCruise info;
-            info.ObjectId = wire->m_ObjectID;
-            info.bActivate = (wire->m_Active != 0);
-            info.bDisruptCruise = (wire->m_DisruptCruise != 0) ? 1u : 0u;
+            ActivateCruiseInfo info;
+            info.objectID = wire->m_ObjectID;
+            info.activate = (wire->m_Active != 0);
+            info.disruptCruise = (wire->m_DisruptCruise != 0) ? 1u : 0u;
             server->ActivateCruise(clientID, info);
             break;
         }
         case FLPacketOpcode(FLPACKET_COMMON_GOTRADELANE):
         {
             const CGoTradeLanePacket* wire = static_cast<const CGoTradeLanePacket*>(packet);
-            XGoTradelane info;
-            info.ObjectId = wire->m_ObjectID;
-            info.TradelaneRing1 = wire->m_TradelaneRing1;
-            info.TradelaneRing2 = wire->m_TradelaneRing2;
-            info.bMidLane = (wire->m_MidLane != 0);
+            GoTradelaneInfo info;
+            info.objectID = wire->m_ObjectID;
+            info.tradelaneRing1 = wire->m_TradelaneRing1;
+            info.tradelaneRing2 = wire->m_TradelaneRing2;
+            info.midLane = (wire->m_MidLane != 0);
             server->GoTradelane(clientID, info);
             break;
         }
@@ -130,19 +130,19 @@ static void DispatchClientPacket(unsigned int clientID, CDAPacket* packet)
             case PLAYER_TRADE_ADD_TRADE_EQUIP:
             {
                 EquipDesc equip;
-                equip.set_arch_id(wire->m_EquipArchID);
-                equip.set_count(wire->m_EquipCount);
-                equip.set_status(wire->m_EquipHealth);
-                equip.set_id(wire->m_EquipID);
+                equip.SetArchID(wire->m_EquipArchID);
+                equip.SetCount(wire->m_EquipCount);
+                equip.SetStatus(wire->m_EquipHealth);
+                equip.SetID(wire->m_EquipID);
                 server->AddTradeEquip(clientID, equip);
                 break;
             }
             case PLAYER_TRADE_DEL_TRADE_EQUIP:
             {
                 EquipDesc equip;
-                equip.set_arch_id(wire->m_EquipArchID);
-                equip.set_count(wire->m_EquipCount);
-                equip.set_id(wire->m_EquipID);
+                equip.SetArchID(wire->m_EquipArchID);
+                equip.SetCount(wire->m_EquipCount);
+                equip.SetID(wire->m_EquipID);
                 server->DelTradeEquip(clientID, equip);
                 break;
             }
@@ -174,19 +174,19 @@ static void DispatchClientPacket(unsigned int clientID, CDAPacket* packet)
         case FLPacketOpcode(FLPACKET_COMMON_JETTISONCARGO):
         {
             const CJettisonCargoPacket* wire = static_cast<const CJettisonCargoPacket*>(packet);
-            XJettisonCargo info;
-            info.ObjectId = wire->m_ObjectID;
-            info.ItemId = wire->m_ItemID;
-            info.Count = wire->m_Count;
+            JettisonCargoInfo info;
+            info.objectID = wire->m_ObjectID;
+            info.itemID = wire->m_ItemID;
+            info.count = wire->m_Count;
             server->JettisonCargo(clientID, info);
             break;
         }
         case FLPacketOpcode(FLPACKET_COMMON_ACTIVATETHRUSTERS):
         {
             const CActivateThrustersPacket* wire = static_cast<const CActivateThrustersPacket*>(packet);
-            XActivateThrusters info;
-            info.ObjectId = wire->m_ObjectID;
-            info.bActivate = (wire->m_Active != 0);
+            ActivateThrustersInfo info;
+            info.objectID = wire->m_ObjectID;
+            info.activate = (wire->m_Active != 0);
             server->ActivateThrusters(clientID, info);
             break;
         }
@@ -235,10 +235,10 @@ static void DispatchClientPacket(unsigned int clientID, CDAPacket* packet)
         case FLPacketOpcode(FLPACKET_COMMON_TRACTOROBJECTS):
         {
             const CTractorObjectsPacket* wire = static_cast<const CTractorObjectsPacket*>(packet);
-            XTractorObjects info;
-            info.ObjectId = wire->m_ObjectID;
-            info.TractorEquipId = wire->m_TractorEquipID;
-            info.TargetIds = wire->m_TargetIDs;
+            TractorObjectsInfo info;
+            info.objectID = wire->m_ObjectID;
+            info.tractorEquipID = wire->m_TractorEquipID;
+            info.targetIDs = wire->m_TargetIDs;
             server->TractorObjects(clientID, info);
             break;
         }
@@ -256,11 +256,11 @@ static void DispatchClientPacket(unsigned int clientID, CDAPacket* packet)
                 memcpy(accountName, wire->m_AccountName, sizeof(accountName));
                 memcpy(password, wire->m_Password, sizeof(password));
                 const unsigned char createFlag = wire->m_CreateFlag;
-                wcsncpy(g_StaticLoginInfo.AccountName, accountName, 0x28);
-                wcsncpy(g_StaticLoginInfo.Password, password, 0x10);
-                *reinterpret_cast<unsigned char*>(&g_StaticLoginInfo.CreateFlag) = createFlag;
-                g_StaticLoginInfo.AccountName[39] = L'\0';
-                g_StaticLoginInfo.Password[15] = L'\0';
+                wcsncpy(g_StaticLoginInfo.accountName, accountName, 0x28);
+                wcsncpy(g_StaticLoginInfo.password, password, 0x10);
+                *reinterpret_cast<unsigned char*>(&g_StaticLoginInfo.createFlag) = createFlag;
+                g_StaticLoginInfo.accountName[39] = L'\0';
+                g_StaticLoginInfo.password[15] = L'\0';
                 server->Login(g_StaticLoginInfo, clientID);
             }
             break;
@@ -268,14 +268,14 @@ static void DispatchClientPacket(unsigned int clientID, CDAPacket* packet)
             // Slot 53 - SPMunitionCollision
             {
                 const CMunitionCollisionPacket* wire = static_cast<const CMunitionCollisionPacket*>(packet);
-                SSPMunitionCollisionInfo info;
-                info.ProjectileArchId = wire->m_ProjectileArchID;
-                info.AttackerId = wire->m_AttackerID;
-                info.ObjectId = wire->m_ObjectID;
-                info.SubObjId = wire->m_SubObjID;
-                info.HitPosX = BitCast<unsigned int>(wire->m_HitPosition.x);
-                info.HitPosY = BitCast<unsigned int>(wire->m_HitPosition.y);
-                info.HitPosZ = BitCast<unsigned int>(wire->m_HitPosition.z);
+                SPMunitionCollisionInfo info;
+                info.projectileArchID = wire->m_ProjectileArchID;
+                info.attackerID = wire->m_AttackerID;
+                info.objectID = wire->m_ObjectID;
+                info.subObjID = wire->m_SubObjID;
+                info.hitPosX = BitCast<unsigned int>(wire->m_HitPosition.x);
+                info.hitPosY = BitCast<unsigned int>(wire->m_HitPosition.y);
+                info.hitPosZ = BitCast<unsigned int>(wire->m_HitPosition.z);
                 server->SPMunitionCollision(info, clientID);
             }
             break;
@@ -332,13 +332,13 @@ static void DispatchClientPacket(unsigned int clientID, CDAPacket* packet)
             // Slot 55 - SPObjCollision
             {
                 const CObjectCollisionPacket* wire = static_cast<const CObjectCollisionPacket*>(packet);
-                SSPObjCollisionInfo info;
-                info.TargetObjectId = wire->m_TargetObjectID;
-                info.TargetSubObjId = wire->m_TargetSubObjID;
+                SPObjCollisionInfo info;
+                info.targetObjectID = wire->m_TargetObjectID;
+                info.targetSubObjID = wire->m_TargetSubObjID;
                 info.Pad_0x06 = 0;
-                info.ObjectId = wire->m_ObjectID;
-                info.SubObjId = wire->m_SubObjID;
-                info.DamageBits = BitCast<unsigned int>(wire->m_Damage);
+                info.objectID = wire->m_ObjectID;
+                info.subObjID = wire->m_SubObjID;
+                info.damageBits = BitCast<unsigned int>(wire->m_Damage);
                 server->SPObjCollision(info, clientID);
             }
             break;
@@ -370,21 +370,21 @@ static void DispatchClientPacket(unsigned int clientID, CDAPacket* packet)
         case FLPacketOpcode(FLPACKET_CLIENT_GFGOODSELL):
         {
             const CGFGoodSellPacket* wire = static_cast<const CGFGoodSellPacket*>(packet);
-            SGFGoodSellInfo info;
-            info.BaseId = wire->Field_0x00;
-            info.GoodId = wire->Field_0x04;
-            info.Count = wire->Field_0x08;
+            GFGoodSellInfo info;
+            info.baseID = wire->Field_0x00;
+            info.goodID = wire->Field_0x04;
+            info.count = wire->Field_0x08;
             server->GFGoodSell(info, clientID);
             break;
         }
         case FLPacketOpcode(FLPACKET_CLIENT_GFGOODBUY):
         {
             const CGFGoodBuyPacket* wire = static_cast<const CGFGoodBuyPacket*>(packet);
-            SGFGoodBuyInfo info;
-            info.BaseId = wire->Field_0x00;
-            info.Null04 = wire->Field_0x04;
-            info.GoodId = wire->Field_0x08;
-            info.Count = wire->Field_0x0c;
+            GFGoodBuyInfo info;
+            info.baseID = wire->Field_0x00;
+            info.null04 = wire->Field_0x04;
+            info.goodID = wire->Field_0x08;
+            info.count = wire->Field_0x0c;
             server->GFGoodBuy(info, clientID);
             break;
         }
@@ -409,7 +409,7 @@ static void DispatchClientPacket(unsigned int clientID, CDAPacket* packet)
         case FLPacketOpcode(FLPACKET_CLIENT_REQEQUIPMENT):
         {
             EquipDescList list;
-            CRPCServerEquipHandle snapshot;
+            RPCServerEquipHandle snapshot;
             const CRequestEquipmentPacket* wire = static_cast<const CRequestEquipmentPacket*>(packet);
             wire->ExtractEquipment(&snapshot);
             if (snapshot.m_Records != nullptr)
@@ -419,23 +419,23 @@ static void DispatchClientPacket(unsigned int clientID, CDAPacket* packet)
                 {
                     const RPCServerEquipRecord* record = *it;
                     const EquipDesc blankEquip;
-                    list.Items.push_back(blankEquip);
-                    EquipDesc& desc = list.Items.back();
-                    desc.set_arch_id(record->archID);
-                    desc.set_count(record->count);
-                    desc.set_status(record->health);
-                    desc.set_id(record->id);
-                    desc.set_equipped(record->equipped);
+                    list.m_Items.push_back(blankEquip);
+                    EquipDesc& desc = list.m_Items.back();
+                    desc.SetArchID(record->archID);
+                    desc.SetCount(record->count);
+                    desc.SetStatus(record->health);
+                    desc.SetID(record->id);
+                    desc.SetEquipped(record->equipped);
                     // Native ignores the record's mission byte here.
                     if (record->hardpointSize != 0)
                     {
                         CacheString hardpoint;
-                        hardpoint.Value = StringAlloc(record->hardpoint, false);
-                        desc.set_hardpoint(hardpoint);
+                        hardpoint.m_Value = StringAlloc(record->hardpoint, false);
+                        desc.SetHardpoint(hardpoint);
                     }
                     else
                     {
-                        desc.make_internal();
+                        desc.MakeInternal();
                     }
                 }
             }
@@ -445,7 +445,7 @@ static void DispatchClientPacket(unsigned int clientID, CDAPacket* packet)
         case FLPacketOpcode(FLPACKET_CLIENT_REQCARGO):
         {
             EquipDescList list;
-            CRPCServerEquipHandle snapshot;
+            RPCServerEquipHandle snapshot;
             const CRequestCargoPacket* wire = static_cast<const CRequestCargoPacket*>(packet);
             wire->ExtractEquipment(&snapshot);
             if (snapshot.m_Records != nullptr)
@@ -455,23 +455,23 @@ static void DispatchClientPacket(unsigned int clientID, CDAPacket* packet)
                 {
                     const RPCServerEquipRecord* record = *it;
                     const EquipDesc blankEquip;
-                    list.Items.push_back(blankEquip);
-                    EquipDesc& desc = list.Items.back();
-                    desc.set_arch_id(record->archID);
-                    desc.set_count(record->count);
-                    desc.set_status(record->health);
-                    desc.set_id(record->id);
-                    desc.set_equipped(record->equipped);
+                    list.m_Items.push_back(blankEquip);
+                    EquipDesc& desc = list.m_Items.back();
+                    desc.SetArchID(record->archID);
+                    desc.SetCount(record->count);
+                    desc.SetStatus(record->health);
+                    desc.SetID(record->id);
+                    desc.SetEquipped(record->equipped);
                     // Native ignores the record's mission byte here.
                     if (record->hardpointSize != 0)
                     {
                         CacheString hardpoint;
-                        hardpoint.Value = StringAlloc(record->hardpoint, false);
-                        desc.set_hardpoint(hardpoint);
+                        hardpoint.m_Value = StringAlloc(record->hardpoint, false);
+                        desc.SetHardpoint(hardpoint);
                     }
                     else
                     {
-                        desc.make_internal();
+                        desc.MakeInternal();
                     }
                 }
             }
@@ -528,12 +528,12 @@ static void DispatchClientPacket(unsigned int clientID, CDAPacket* packet)
             break;
         }
         case FLPacketOpcode(FLPACKET_CLIENT_DBGCREATESHIP):
-            FDUMP(kFdumpError, "%s(%d) : *** ERROR: %s",
+            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
                   "E:\\FL\\Scratch\\Source\\Network\\FLServerPacketHandler.cpp", 0x26a,
                   "FLPACKET_CLIENT_DBGCREATESHIP encountered in release mode");
             break;
         case FLPacketOpcode(FLPACKET_CLIENT_DBGLOADSYSTEM):
-            FDUMP(kFdumpError, "%s(%d) : *** ERROR: %s",
+            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
                   "E:\\FL\\Scratch\\Source\\Network\\FLServerPacketHandler.cpp", 0x217,
                   "FLPACKET_CLIENT_DBGLOADSYSTEM encountered in release mode");
             break;
@@ -544,7 +544,7 @@ static void DispatchClientPacket(unsigned int clientID, CDAPacket* packet)
             break;
         }
         case FLPacketOpcode(FLPACKET_CLIENT_DBGDESTROYOBJECT):
-            FDUMP(kFdumpError, "%s(%d) : *** ERROR: %s",
+            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
                   "E:\\FL\\Scratch\\Source\\Network\\FLServerPacketHandler.cpp", 0x1e4,
                   "FLPACKET_CLIENT_DBGDESTROYOBJECT encountered in Final Release mode");
             break;
@@ -561,27 +561,27 @@ static void DispatchClientPacket(unsigned int clientID, CDAPacket* packet)
             break;
         }
         case FLPacketOpcode(FLPACKET_CLIENT_DBGCONSOLE):
-            FDUMP(kFdumpError, "%s(%d) : *** ERROR: %s",
+            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
                   "E:\\FL\\Scratch\\Source\\Network\\FLServerPacketHandler.cpp", 0x204,
                   "FLPACKET_CLIENT_DBGCONSOLE encountered in release mode");
             break;
         case FLPacketOpcode(FLPACKET_CLIENT_DBGFREESYSTEM):
-            FDUMP(kFdumpError, "%s(%d) : *** ERROR: %s",
+            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
                   "E:\\FL\\Scratch\\Source\\Network\\FLServerPacketHandler.cpp", 0x227,
                   "FLPACKET_CLIENT_DBGFREESYSTEM encountered in release mode");
             break;
         case FLPacketOpcode(FLPACKET_CLIENT_SETMANEUVER):
         {
             const CSetManeuverPacket* wire = static_cast<const CSetManeuverPacket*>(packet);
-            XSetManeuver info;
-            info.ShipFrom = wire->m_ShipFrom;
-            info.ObjectId = wire->m_ObjectID;
-            info.Flag = wire->m_Flag;
+            SetManeuverInfo info;
+            info.shipFrom = wire->m_ShipFrom;
+            info.objectID = wire->m_ObjectID;
+            info.flag = wire->m_Flag;
             server->SetManeuver(clientID, info);
             break;
         }
         case FLPacketOpcode(FLPACKET_CLIENT_DBGRELOCATE_SHIP):
-            FDUMP(kFdumpError, "%s(%d) : *** ERROR: %s",
+            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
                   "E:\\FL\\Scratch\\Source\\Network\\FLServerPacketHandler.cpp", 0x1f5,
                   "FLPACKET_CLIENT_DBGRELOCATE_SHIP encountered in Final Release mode");
             break;
@@ -626,11 +626,11 @@ static void DispatchClientPacket(unsigned int clientID, CDAPacket* packet)
         case FLPacketOpcode(FLPACKET_CLIENT_CREATENEWCHAR):
         {
             const CCreateNewCharacterPacket* wire = static_cast<const CCreateNewCharacterPacket*>(packet);
-            wcscpy(g_StaticCreateCharacterInfo.Name, wire->m_Name);
-            g_StaticCreateCharacterInfo.FactionId = wire->m_FactionID;
-            g_StaticCreateCharacterInfo.BaseId = wire->m_BaseID;
-            g_StaticCreateCharacterInfo.PackageId = wire->m_PackageID;
-            g_StaticCreateCharacterInfo.PilotId = wire->m_PilotID;
+            wcscpy(g_StaticCreateCharacterInfo.name, wire->m_Name);
+            g_StaticCreateCharacterInfo.factionID = wire->m_FactionID;
+            g_StaticCreateCharacterInfo.baseID = wire->m_BaseID;
+            g_StaticCreateCharacterInfo.packageID = wire->m_PackageID;
+            g_StaticCreateCharacterInfo.pilotID = wire->m_PilotID;
             server->CreateNewCharacter(g_StaticCreateCharacterInfo, clientID);
             break;
         }
@@ -649,7 +649,7 @@ static void DispatchClientPacket(unsigned int clientID, CDAPacket* packet)
         case FLPacketOpcode(FLPACKET_CLIENT_GFGOODVAPORIZED):
         {
             const CGFGoodVaporizedPacket* wire = static_cast<const CGFGoodVaporizedPacket*>(packet);
-            SGFGoodVaporizedInfo info;
+            GFGoodVaporizedInfo info;
             info.Field_0x00 = wire->Field_0x00;
             info.Field_0x04 = wire->Field_0x04;
             info.Field_0x08 = wire->Field_0x08;
@@ -659,10 +659,10 @@ static void DispatchClientPacket(unsigned int clientID, CDAPacket* packet)
         case FLPacketOpcode(FLPACKET_CLIENT_BADLANDSOBJCOLLISION):
         {
             const CBadlandsObjectCollisionPacket* wire = static_cast<const CBadlandsObjectCollisionPacket*>(packet);
-            SSPBadLandsObjCollisionInfo info;
-            info.BadLandsObjId = wire->m_BadLandsObjID;
-            info.ObjectId = wire->m_ObjectID;
-            info.SubObjId = wire->m_SubObjID;
+            SPBadLandsObjCollisionInfo info;
+            info.badLandsObjID = wire->m_BadLandsObjID;
+            info.objectID = wire->m_ObjectID;
+            info.subObjID = wire->m_SubObjID;
             server->SPBadLandsObjCollision(info, clientID);
         }
             break;
@@ -682,10 +682,10 @@ static void DispatchClientPacket(unsigned int clientID, CDAPacket* packet)
         case FLPacketOpcode(FLPACKET_CLIENT_REQUEST_USE_ITEM):
         {
             const CRequestUseItemPacket* wire = static_cast<const CRequestUseItemPacket*>(packet);
-            SSPUseItem info;
-            info.ObjectId = wire->m_ObjectID;
-            info.ItemId = wire->m_ItemID;
-            info.Count = wire->m_Count;
+            SPUseItem info;
+            info.objectID = wire->m_ObjectID;
+            info.itemID = wire->m_ItemID;
+            info.count = wire->m_Count;
             server->SPRequestUseItem(info, clientID);
             break;
         }

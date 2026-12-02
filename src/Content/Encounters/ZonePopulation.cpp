@@ -1,4 +1,4 @@
-// The zone population block of a system zone (FZonePopulation, declared in SystemInfo.h):
+// The zone population block of a system zone (ZonePopulation, declared in m_SystemInfo.h):
 // parsing a zone's "encounter" lines, validating them and spawning the encounters around a ship.
 //
 // Retail: Content.dll, TU30 (06ef8d40-06efb550).
@@ -15,7 +15,7 @@
 #include "NPCs/FactionProps.h"
 #include "NPCs/PilotPersonalities.h"
 #include "NPCs/NpcArchetypes.h"
-#include "SpaceSupport/SpacePop.h"         // FSpawnRequest
+#include "SpaceSupport/SpacePop.h"         // SpawnRequest
 #include "RandomMissions/RandomMissionDB.h"
 #include "RandomMissions/RandomMissionGen.h"
 #include "Universe/SystemInfo.h"
@@ -28,278 +28,278 @@
 #include <vector>
 
 // ---------------------------------------------------------------------------------------
-// TU30 -- the zone population block (SystemInfo.h). The ctor FUN_06ef8f90 is the member
-// initialisers of FZonePopulation.
+// TU30 -- the zone population block (m_SystemInfo.h). The ctor FUN_06ef8f90 is the member
+// initialisers of ZonePopulation.
 // ---------------------------------------------------------------------------------------
 
 // FUN_06ef9000.
-bool FZonePopulation::ParseValue(INI_Reader* Reader, FSystemInfo* InSystem, FSystemZone* Zone)
+bool ZonePopulation::ParseValue(INIReader* reader, CSystemInfo* inSystem, SystemZone* zone)
 {
-    System = InSystem;
-    if (Reader->is_value("encounter"))
+    m_System = inSystem;
+    if (reader->IsValue("encounter"))
     {
         // "encounter = id, level, chance".
-        unsigned int const EncounterId = CreateID(Reader->get_value_string(0));
-        int const Level = (int)Reader->get_value_float(1);     // ftol
-        float const Chance = Reader->get_value_float(2);
+        unsigned int const encounterID = CreateID(reader->GetValueString(0));
+        int const level = (int)reader->GetValueFloat(1);     // ftol
+        float const chance = reader->GetValueFloat(2);
 
         // The system's parameters for that id, bound to this zone and tagged with the level.
-        FEncounterParameters Parameters;                                    // FUN_06ef3950
-        InSystem->GetEncounterParameters(EncounterId, &Parameters);         // FUN_06f78ef0
-        Parameters.ZoneId = Zone->ZoneId;
-        Parameters.ApplyDifficulty(Level);                                  // FUN_06ef39a0
+        EncounterParameters parameters;                                    // FUN_06ef3950
+        inSystem->GetEncounterParameters(encounterID, &parameters);         // FUN_06f78ef0
+        parameters.m_ZoneID = zone->m_ZoneID;
+        parameters.ApplyDifficulty(level);                                  // FUN_06ef39a0
 
         // Parameters without faction weights take the "faction = name, weight" lines that
         // follow; the first other line is put back (set_state).
-        if (Parameters.Factions.Items.empty())
+        if (parameters.m_Factions.m_Items.empty())
         {
-            weighted_vector<unsigned int> Factions;
+            WeightedVector<unsigned int> factions;
             for (;;)
             {
-                INI_Reader::State Saved;
-                Reader->get_state(Saved);
-                if (!Reader->read_value())
+                INIReader::State saved;
+                reader->GetState(saved);
+                if (!reader->ReadValue())
                     break;
-                if (!Reader->is_value("faction"))
+                if (!reader->IsValue("faction"))
                 {
-                    Reader->set_state(Saved);
+                    reader->SetState(saved);
                     break;
                 }
-                unsigned int Faction;
-                pub::Reputation::GetReputationGroup(Faction, Reader->get_value_string(0));
-                float const Weight = Reader->get_value_float(1);
-                Factions.Items.insert(Factions.Items.end(), 1,
-                                      std::pair<unsigned int, float>(Faction, Weight));  // FUN_06f96770
+                unsigned int faction;
+                pub::Reputation::GetReputationGroup(faction, reader->GetValueString(0));
+                float const weight = reader->GetValueFloat(1);
+                factions.m_Items.insert(factions.m_Items.end(), 1,
+                                      std::pair<unsigned int, float>(faction, weight));  // FUN_06f96770
             }
-            Parameters.Factions = Factions;
+            parameters.m_Factions = factions;
         }
 
         // The copy (FUN_06ef9e50) with its chance goes at the end.
-        FZoneEncounter Encounter(Parameters, Chance);
-        Encounters.insert(Encounters.end(), 1, Encounter);                  // FUN_06efa050
+        ZoneEncounter encounter(parameters, chance);
+        m_Encounters.insert(m_Encounters.end(), 1, encounter);                  // FUN_06efa050
     }
-    else if (Reader->is_value("density_restriction"))
+    else if (reader->IsValue("density_restriction"))
     {
-        FDensityRestriction Restriction;
-        Restriction.Type.clear();
-        Restriction.MaxCount = Reader->get_value_int(0);
-        Restriction.Type.Id = CreateID(Reader->get_value_string(1));
-        DensityRestrictions.push_back(Restriction);
+        DensityRestriction restriction;
+        restriction.type.Clear();
+        restriction.maxCount = reader->GetValueInt(0);
+        restriction.type.m_ID = CreateID(reader->GetValueString(1));
+        m_DensityRestrictions.push_back(restriction);
     }
-    else if (Reader->is_value("population_additive"))
+    else if (reader->IsValue("population_additive"))
     {
-        bPopulationAdditive = Reader->get_value_bool(0);
+        m_PopulationAdditive = reader->GetValueBool(0);
     }
-    else if (Reader->is_value("tradelane_attack"))
+    else if (reader->IsValue("tradelane_attack"))
     {
         // Double 0.01 (DAT_06fb7a88), then stored as float.
-        TradelaneAttack = (float)((double)Reader->get_value_float(0) * 0.01);
+        m_TradelaneAttack = (float)((double)reader->GetValueFloat(0) * 0.01);
     }
-    else if (Reader->is_value("max_battle_size"))
+    else if (reader->IsValue("max_battle_size"))
     {
-        MaxBattleSize = Reader->get_value_int(0);
+        m_MaxBattleSize = reader->GetValueInt(0);
     }
-    else if (Reader->is_value("relief_time"))
+    else if (reader->IsValue("relief_time"))
     {
-        // Retail tests RepopTime (not ReliefTime): a negative repop time zeroes the relief
+        // Retail tests m_RepopTime (not m_ReliefTime): a negative repop time zeroes the relief
         // time just read.
-        ReliefTime = Reader->get_value_float(0);
-        if (RepopTime < 0.0f)
-            ReliefTime = 0.0f;
+        m_ReliefTime = reader->GetValueFloat(0);
+        if (m_RepopTime < 0.0f)
+            m_ReliefTime = 0.0f;
     }
     else
     {
         return false;
     }
-    bHasPopulationKeys = true;
+    m_HasPopulationKeys = true;
     return true;
 }
 
 // FUN_06ef9dd0.
-bool FZonePopulation::Validate()
+bool ZonePopulation::Validate()
 {
     // Every encounter must refresh at time 0.
-    for (std::vector<FZoneEncounter>::iterator It = Encounters.begin(); It != Encounters.end(); ++It)
+    for (std::vector<ZoneEncounter>::iterator it = m_Encounters.begin(); it != m_Encounters.end(); ++it)
     {
-        if (!It->Refresh(0.0f))                                             // FUN_06ef52d0
+        if (!it->Refresh(0.0f))                                             // FUN_06ef52d0
         {
-            bValid = false;
+            m_Valid = false;
             return false;
         }
     }
-    bValid = true;
+    m_Valid = true;
     return true;
 }
 
 // TU30 static initialisers.
-float GEncounterDensityRadiusSP = 3750.0f;                                  // LAB_06ef8f40
+float g_EncounterDensityRadiusSP = 3750.0f;                                  // LAB_06ef8f40
 // LAB_06ef8f50: 850.0f (DAT_06fb7a60) doubled, plus 7500.0f (DAT_06fb7a68).
-float GEncounterDensityRadiusMP = (float)(850.0 + 850.0 + 7500.0);
-float GEncounterRestrictionCone = 3750.0f;                                  // LAB_06ef8f70
-float GEncounterPlacementRange = 2700.0f;                                   // LAB_06ef8f80
+float g_EncounterDensityRadiusMP = (float)(850.0 + 850.0 + 7500.0);
+float g_EncounterRestrictionCone = 3750.0f;                                  // LAB_06ef8f70
+float g_EncounterPlacementRange = 2700.0f;                                   // LAB_06ef8f80
 
 namespace
 {
     // DAT_06fd1c7c: FUN_06ef9940 writes -0.01f and then the clamped chance; nothing in
     // Content reads it.
-    float GZoneSpawnChance;
+    float g_ZoneSpawnChance;
 
-    typedef std::vector<std::pair<unsigned int, float>> FEncounterPool;
+    typedef std::vector<std::pair<unsigned int, float>> EncounterPool;
 
     // Shared head of FUN_06ef95d0 / FUN_06ef9a60: every encounter refreshes at *Time; the
     // ones that fail are erased (bValid drops when the list becomes empty), the others spawn
     // their starred formations. Returns the ships created.
-    int RefreshAndSpawnStarred(FZonePopulation* Population, FSpawnRequest const* Request,
-                               float const* Time)
+    int RefreshAndSpawnStarred(ZonePopulation* population, SpawnRequest const* request,
+                               float const* time)
     {
-        int Created = 0;
-        std::vector<FZoneEncounter>::iterator It = Population->Encounters.begin();
-        while (It != Population->Encounters.end())
+        int created = 0;
+        std::vector<ZoneEncounter>::iterator it = population->m_Encounters.begin();
+        while (it != population->m_Encounters.end())
         {
-            if (It->Refresh(*Time))                                         // FUN_06ef52d0
+            if (it->Refresh(*time))                                         // FUN_06ef52d0
             {
-                bool const bStarred = true;
-                Created += It->Spawn(Request, &bStarred, &Population->DensityRestrictions);
-                ++It;
+                bool const starred = true;
+                created += it->Spawn(request, &starred, &population->m_DensityRestrictions);
+                ++it;
                 continue;
             }
-            It = Population->Encounters.erase(It);                          // FUN_06efa4f0 / FUN_06efa020
-            if (Population->Encounters.empty())
-                Population->bValid = false;
+            it = population->m_Encounters.erase(it);                          // FUN_06efa4f0 / FUN_06efa020
+            if (population->m_Encounters.empty())
+                population->m_Valid = false;
         }
-        return Created;
+        return created;
     }
 
     // {encounter index, chance} for every encounter (capacity = count).
-    void BuildEncounterPool(FZonePopulation const* Population, FEncounterPool* Pool)
+    void BuildEncounterPool(ZonePopulation const* population, EncounterPool* pool)
     {
-        Pool->reserve(Population->Encounters.size());
-        for (std::vector<FZoneEncounter>::size_type Index = 0; Index < Population->Encounters.size(); ++Index)
+        pool->reserve(population->m_Encounters.size());
+        for (std::vector<ZoneEncounter>::size_type index = 0; index < population->m_Encounters.size(); ++index)
         {
-            Pool->insert(Pool->end(), 1,
-                         std::pair<unsigned int, float>((unsigned int)Index,
-                                                        Population->Encounters[Index].Chance));   // FUN_06f96770
+            pool->insert(pool->end(), 1,
+                         std::pair<unsigned int, float>((unsigned int)index,
+                                                        population->m_Encounters[index].chance));   // FUN_06f96770
         }
     }
 
     // A weighted pick; *bEmpty when the weights sum to 0 (no rand then).
     // The sum and the running total stay on the x87 stack; the sum and the scaled roll are
     // stored as floats. Returns Pool->size() when nothing is picked.
-    FEncounterPool::size_type PickFromPool(FEncounterPool const* Pool, bool* bEmpty)
+    EncounterPool::size_type PickFromPool(EncounterPool const* pool, bool* empty)
     {
-        double Sum = 0.0;
-        for (FEncounterPool::const_iterator It = Pool->begin(); It != Pool->end(); ++It)
-            Sum += (double)It->second;
-        float const SumStored = (float)Sum;
+        double sum = 0.0;
+        for (EncounterPool::const_iterator it = pool->begin(); it != pool->end(); ++it)
+            sum += (double)it->second;
+        float const sumStored = (float)sum;
         // Only an exactly zero sum stops the draw (a NaN sum does not).
-        *bEmpty = Sum == 0.0;
-        if (*bEmpty)
-            return Pool->size();
-        float const Roll = (float)((double)rand() *
+        *empty = sum == 0.0;
+        if (*empty)
+            return pool->size();
+        float const roll = (float)((double)rand() *
                                               (double)(1.0f / 32768.0f) *
-                                              (double)SumStored);  // DAT_06fb4448
-        double Running = 0.0;
-        for (FEncounterPool::size_type Index = 0; Index < Pool->size(); ++Index)
+                                              (double)sumStored);  // DAT_06fb4448
+        double running = 0.0;
+        for (EncounterPool::size_type index = 0; index < pool->size(); ++index)
         {
-            Running += (double)(*Pool)[Index].second;
-            if ((double)Roll <= Running)
-                return Index;
+            running += (double)(*pool)[index].second;
+            if ((double)roll <= running)
+                return index;
         }
-        return Pool->size();
+        return pool->size();
     }
 }
 
 // FUN_06ef95d0.
-int FZonePopulation::Populate(FSpawnRequest const* Request, float const* Time,
-                              float const* DensityScale, unsigned int const* MaxDensity)
+int ZonePopulation::Populate(SpawnRequest const* request, float const* time,
+                              float const* densityScale, unsigned int const* maxDensity)
 {
-    int const StarredCount = RefreshAndSpawnStarred(this, Request, Time);
+    int const starredCount = RefreshAndSpawnStarred(this, request, time);
 
-    int DrawnCount = 0;
-    if (!RollSpawnChance(&Request->Placement, DensityScale, MaxDensity))  // FUN_06ef9940
-        return StarredCount + DrawnCount;
+    int drawnCount = 0;
+    if (!RollSpawnChance(&request->placement, densityScale, maxDensity))  // FUN_06ef9940
+        return starredCount + drawnCount;
 
-    FEncounterPool Pool;
-    BuildEncounterPool(this, &Pool);
+    EncounterPool pool;
+    BuildEncounterPool(this, &pool);
     for (;;)
     {
-        bool bEmpty;
-        FEncounterPool::size_type const Picked = PickFromPool(&Pool, &bEmpty);
+        bool empty;
+        EncounterPool::size_type const picked = PickFromPool(&pool, &empty);
         // The loop ends on no pick or once an encounter has spawned (the roll of that extra
         // round is still drawn).
-        if (bEmpty || Picked == Pool.size() || DrawnCount != 0)
+        if (empty || picked == pool.size() || drawnCount != 0)
             break;
-        bool const bStarred = false;
-        DrawnCount = Encounters[Pool[Picked].first].Spawn(Request, &bStarred, &DensityRestrictions);
-        Pool.erase(Pool.begin() + Picked);
+        bool const starred = false;
+        drawnCount = m_Encounters[pool[picked].first].Spawn(request, &starred, &m_DensityRestrictions);
+        pool.erase(pool.begin() + picked);
     }
-    return StarredCount + DrawnCount;
+    return starredCount + drawnCount;
 }
 
 // FUN_06ef9940.
-bool FZonePopulation::RollSpawnChance(FSpaceObjPlacement const* Placement,
-                                      float const* DensityScale, unsigned int const* MaxDensity)
+bool ZonePopulation::RollSpawnChance(SpaceObjPlacement const* placement,
+                                      float const* densityScale, unsigned int const* maxDensity)
 {
-    GZoneSpawnChance = -0.01f;
-    unsigned int Limit = *MaxDensity;
-    if (Limit == 0xffffffff)
-        Limit = (unsigned int)Density;
-    float const* Radius = pub::SinglePlayer() ? &GEncounterDensityRadiusSP : &GEncounterDensityRadiusMP;
-    int const Ships = CountNpcShipsNear(System, Placement, Radius, &GEncounterRestrictionCone,
+    g_ZoneSpawnChance = -0.01f;
+    unsigned int limit = *maxDensity;
+    if (limit == 0xffffffff)
+        limit = (unsigned int)m_Density;
+    float const* radius = pub::SinglePlayer() ? &g_EncounterDensityRadiusSP : &g_EncounterDensityRadiusMP;
+    int const ships = CountNpcShipsNear(m_System, placement, radius, &g_EncounterRestrictionCone,
                                         nullptr);                            // FUN_06f67440
-    if ((unsigned int)Ships >= Limit)                          // unsigned compare
+    if ((unsigned int)ships >= limit)                          // unsigned compare
         return false;
 
     // Limit is loaded as a 64-bit integer (unsigned); 1/3 = DAT_06fb7ad8. All in x87 precision.
-    double const Third = (double)(1.0f / 3.0f);
-    double const Numerator = ((double)Limit * (double)(*DensityScale) -
-                              (double)Ships) * Third;
-    double const Denominator = (double)RepopTime / (double)(*DensityScale) * Third;
-    float Chance = (float)(Numerator / Denominator);
-    if (Chance > 0.0f)
+    double const third = (double)(1.0f / 3.0f);
+    double const numerator = ((double)limit * (double)(*densityScale) -
+                              (double)ships) * third;
+    double const denominator = (double)m_RepopTime / (double)(*densityScale) * third;
+    float chance = (float)(numerator / denominator);
+    if (chance > 0.0f)
     {
-        if (!(Chance < 1.0f))
-            Chance = 1.0f;
+        if (!(chance < 1.0f))
+            chance = 1.0f;
     }
     else
     {
-        Chance = 0.0f;
+        chance = 0.0f;
     }
-    GZoneSpawnChance = Chance;
+    g_ZoneSpawnChance = chance;
     // A roll at or above the chance fails.
     return (double)rand() * (double)(1.0f / 32768.0f) <
-           (double)Chance;
+           (double)chance;
 }
 
 // FUN_06ef9a60.
-int FZonePopulation::PopulateUpTo(FSpawnRequest const* Request, float const* Time,
-                                  unsigned int const* MaxCount)
+int ZonePopulation::PopulateUpTo(SpawnRequest const* request, float const* time,
+                                  unsigned int const* maxCount)
 {
-    int const StarredCount = RefreshAndSpawnStarred(this, Request, Time);
+    int const starredCount = RefreshAndSpawnStarred(this, request, time);
 
-    int DrawnCount = 0;
-    FEncounterPool Pool;
-    BuildEncounterPool(this, &Pool);
+    int drawnCount = 0;
+    EncounterPool pool;
+    BuildEncounterPool(this, &pool);
     for (;;)
     {
-        bool bEmpty;
-        FEncounterPool::size_type const Picked = PickFromPool(&Pool, &bEmpty);
-        if (bEmpty || Picked == Pool.size())
+        bool empty;
+        EncounterPool::size_type const picked = PickFromPool(&pool, &empty);
+        if (empty || picked == pool.size())
             break;
         // The total compares unsigned.
-        if ((unsigned int)(DrawnCount + StarredCount) >= *MaxCount)
+        if ((unsigned int)(drawnCount + starredCount) >= *maxCount)
             break;
-        FZoneEncounter& Encounter = Encounters[Pool[Picked].first];
-        Encounter.Refresh(*Time);                                           // result ignored
-        bool const bStarred = false;
-        int const Created = Encounter.Spawn(Request, &bStarred, &DensityRestrictions);
-        if (Created != 0)
+        ZoneEncounter& encounter = m_Encounters[pool[picked].first];
+        encounter.Refresh(*time);                                           // result ignored
+        bool const starred = false;
+        int const created = encounter.Spawn(request, &starred, &m_DensityRestrictions);
+        if (created != 0)
         {
             // A successful encounter stays in the pool.
-            DrawnCount += Created;
+            drawnCount += created;
             continue;
         }
-        Pool.erase(Pool.begin() + Picked);
+        pool.erase(pool.begin() + picked);
     }
-    return StarredCount + DrawnCount;
+    return starredCount + drawnCount;
 }

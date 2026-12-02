@@ -20,22 +20,22 @@
 // The TU's data (the scan table DAT_06fd1d58 and DAT_06fd1d50) is private to
 // CombatReputation.cpp.
 
-class FContentSpaceObj;          // NpcBase.h (TU20)
-struct FSubObjDamageEvent;       // server_gameobject.h (message 0xd)
+class CContentSpaceObj;          // NpcBase.h (TU20)
+struct SubObjDamageEvent;       // server_gameobject.h (message 0xd)
 
 // FUN_06f6ff90.
-void __cdecl HandleDamageReputation(FSubObjDamageEvent const* Event);
+void __cdecl HandleDamageReputation(SubObjDamageEvent const* event);
 
 // FUN_06f70490: a thiscall member of the SpaceSupport controller in retail (this not read).
 // FSpaceSupport is private to SpaceSupport.cpp, so the port has it as a free function.
-void __cdecl OnDamageReputation(FSubObjDamageEvent const* Event);
+void __cdecl OnDamageReputation(SubObjDamageEvent const* event);
 
 // FUN_06f704a0: a thiscall member of the SpaceSupport controller in retail (this not read).
 // KillerId is the killer (or the top damaging player) chosen by the caller.
-void __cdecl ApplyKillReputation(FContentSpaceObj const* Ship, unsigned int const* KillerId);
+void __cdecl ApplyKillReputation(CContentSpaceObj const* ship, unsigned int const* killerID);
 
 // FUN_06f70580: the argument is not read.
-void __cdecl UpdateNpcReputations(float Unused);
+void __cdecl UpdateNpcReputations(float unused);
 
 // FUN_06f70480: a tail jump to FUN_06f70580 (called with the heartbeat period DAT_06fce770).
-void __cdecl OnHeartbeatReputation(float HeartbeatPeriod);
+void __cdecl OnHeartbeatReputation(float heartbeatPeriod);

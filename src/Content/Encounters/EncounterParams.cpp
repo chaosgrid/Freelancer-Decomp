@@ -8,16 +8,16 @@
 #include "NPCs/Cargo.h"      // TU44 GetShipLineFactions / GetNpcArchFactions / GetFactionFeelingMask
 #include "Core/ContentStaticIds.h"   // TU29's 16 static-init thunks
 #include "Core/ContentInternal.h"    // GetContentGameTime
-#include "Core/ContentPlayerState.h" // FContentPlayerShip, FindContentPlayerStateByShip (TU46)
+#include "Core/ContentPlayerState.h" // CContentPlayerShip, FindContentPlayerStateByShip (TU46)
 #include "SpaceSupport/DockQueues.h"         // CountNpcShipsNear, PlaceFormationBlocks (TU53)
 #include "Encounters/Formations.h"         // FindFormation (TU31)
 #include "NPCs/FactionProps.h"       // GetFactionProps (TU48)
-#include "Comms/Gcs.h"                // GetGcsHandler, FGcsDockHailHandler (TU25)
+#include "Comms/Gcs.h"                // GetGcsHandler, CGcsDockHailHandler (TU25)
 #include "Guides/Guides.h"
 #include "NPCs/NpcNames.h"           // TU42 name generation
-#include "NPCs/NpcShip.h"            // FContentNpcShip, FContentNpcShipParams (TU43)
-#include "NPCs/NpcArchetypes.h"           // FindNpcShipArch, GNpcShipArchs (TU42)
-#include "SpaceSupport/SpacePop.h"         // FSpawnRequest, SpacePopClampBlockAttitudes (TU52)
+#include "NPCs/NpcShip.h"            // CContentNpcShip, CContentNpcShipParams (TU43)
+#include "NPCs/NpcArchetypes.h"           // FindNpcShipArch, g_NpcShipArchs (TU42)
+#include "SpaceSupport/SpacePop.h"         // SpawnRequest, SpacePopClampBlockAttitudes (TU52)
 #include "SpaceSupport/SpaceSupport.h"       // PlaceSpawnFormation (TU53 FUN_06f65f10)
 #include "Universe/SystemInfo.h"
 #include "common_ini.h"
@@ -35,915 +35,915 @@ namespace
     // The unique insert of FUN_06ef5ca0 / FUN_06ef39a0: a linear find, then insert(end);
     // retail re-finds the id afterwards and discards the result (FUN_06eb5f30 +
     // FUN_06fa6e80).
-    void AddUniqueId(std::vector<unsigned int>* Ids, unsigned int Id)
+    void AddUniqueID(std::vector<unsigned int>* ids, unsigned int id)
     {
-        for (std::vector<unsigned int>::iterator It = Ids->begin(); It != Ids->end(); ++It)
+        for (std::vector<unsigned int>::iterator it = ids->begin(); it != ids->end(); ++it)
         {
-            if (*It == Id)
+            if (*it == id)
                 return;
         }
-        Ids->insert(Ids->end(), Id);                                        // FUN_06eae440
+        ids->insert(ids->end(), id);                                        // FUN_06eae440
     }
 
     // FUN_06ef7430 (cdecl, hidden return): the ids of A that are also in B, each once, in
     // A's order; the result's capacity equals its size.
-    std::vector<unsigned int> IntersectIds(std::vector<unsigned int> const& A,
-                                           std::vector<unsigned int> const& B)
+    std::vector<unsigned int> IntersectIDs(std::vector<unsigned int> const& a,
+                                           std::vector<unsigned int> const& b)
     {
-        std::vector<unsigned int> Result;
-        for (std::vector<unsigned int>::const_iterator It = A.begin(); It != A.end(); ++It)
+        std::vector<unsigned int> result;
+        for (std::vector<unsigned int>::const_iterator it = a.begin(); it != a.end(); ++it)
         {
-            bool bInB = false;
-            for (std::vector<unsigned int>::const_iterator Other = B.begin(); Other != B.end(); ++Other)
+            bool inB = false;
+            for (std::vector<unsigned int>::const_iterator other = b.begin(); other != b.end(); ++other)
             {
-                if (*Other == *It)
+                if (*other == *it)
                 {
-                    bInB = true;
+                    inB = true;
                     break;
                 }
             }
-            if (!bInB)
+            if (!inB)
                 continue;
-            bool bKnown = false;
-            for (std::vector<unsigned int>::iterator Kept = Result.begin(); Kept != Result.end(); ++Kept)
+            bool known = false;
+            for (std::vector<unsigned int>::iterator kept = result.begin(); kept != result.end(); ++kept)
             {
-                if (*Kept == *It)
+                if (*kept == *it)
                 {
-                    bKnown = true;
+                    known = true;
                     break;
                 }
             }
-            if (!bKnown)
-                Result.push_back(*It);                                      // FUN_06eb5770
+            if (!known)
+                result.push_back(*it);                                      // FUN_06eb5770
         }
-        return std::vector<unsigned int>(Result.begin(), Result.end());
+        return std::vector<unsigned int>(result.begin(), result.end());
     }
 }
 
 // The ship locals of FUN_06ef5ca0 (inlined twice).
-FEncounterShip::FEncounterShip()
-    : Arch(nullptr)
-    , MinCount(1)
-    , MaxCount(1)
-    , DifficultyOffset(0)
+EncounterShip::EncounterShip()
+    : arch(nullptr)
+    , minCount(1)
+    , maxCount(1)
+    , difficultyOffset(0)
 {
-    NpcArch.clear();
-    PilotJob.clear();
+    npcArch.Clear();
+    pilotJob.Clear();
 }
 
 // FUN_06ef5b50.
-FEncounterFormation::FEncounterFormation(INI_Reader* Reader)
-    : bFeelingToFormation(0)
-    , RerollFrequency(kEncounterRerollEvery)
-    , FeelingMask(kEncounterFeelingAny)
+EncounterFormation::EncounterFormation(INIReader* reader)
+    : m_FeelingToFormation(0)
+    , m_RerollFrequency(ENCOUNTER_REROLL_EVERY)
+    , m_FeelingMask(ENCOUNTER_FEELING_ANY)
     , Field_0x0c(-1)
-    , FeelingValue(-1)
-    , Faction(0xffffffff)
-    , Behavior(0)
-    , ZoneCreationDistance(1500.0)                  // 0x4097700000000000
-    , TimesToCreate(-1)
-    , bAllowSimultaneousCreation(true)
-    , TimesCreated(0)
-    , Longevity(0x18)
+    , m_FeelingValue(-1)
+    , m_Faction(0xffffffff)
+    , m_Behavior(0)
+    , m_ZoneCreationDistance(1500.0)                  // 0x4097700000000000
+    , m_TimesToCreate(-1)
+    , m_AllowSimultaneousCreation(true)
+    , m_TimesCreated(0)
+    , m_Longevity(0x18)
 {
-    Formation.clear();
-    FormationByClass.clear();
-    Arrival.resize(9, 1);
-    ParseSection(Reader);                           // the result is dropped
+    m_Formation.Clear();
+    m_FormationByClass.Clear();
+    m_Arrival.resize(9, 1);
+    ParseSection(reader);                           // the result is dropped
 }
 
 // FUN_06ef5ca0.
-bool FEncounterFormation::ParseSection(INI_Reader* Reader)
+bool EncounterFormation::ParseSection(INIReader* reader)
 {
-    while (Reader->read_value())
+    while (reader->ReadValue())
     {
-        if (Reader->is_value("ship_by_class"))
+        if (reader->IsValue("ship_by_class"))
         {
-            FEncounterShip Ship;
-            Ship.MinCount = Reader->get_value_int(0);
-            Ship.MaxCount = Reader->get_value_int(1);
-            AddUniqueId(&Ship.ShipClasses, CreateID(Reader->get_value_string(2)));
-            if (!Reader->is_value_empty(3))
-                Ship.DifficultyOffset = Reader->get_value_int(3);
-            Ships.insert(Ships.end(), 1, Ship);                             // FUN_06ef6d60
+            EncounterShip ship;
+            ship.minCount = reader->GetValueInt(0);
+            ship.maxCount = reader->GetValueInt(1);
+            AddUniqueID(&ship.shipClasses, CreateID(reader->GetValueString(2)));
+            if (!reader->IsValueEmpty(3))
+                ship.difficultyOffset = reader->GetValueInt(3);
+            m_Ships.insert(m_Ships.end(), 1, ship);                             // FUN_06ef6d60
         }
-        else if (Reader->is_value("ship_by_npc_arch"))
+        else if (reader->IsValue("ship_by_npc_arch"))
         {
-            FEncounterShip Ship;
-            Ship.MinCount = Reader->get_value_int(0);
-            Ship.MaxCount = Reader->get_value_int(1);
-            Ship.NpcArch.Id = CreateID(Reader->get_value_string(2));
-            Ships.insert(Ships.end(), 1, Ship);                             // FUN_06ef6d60
+            EncounterShip ship;
+            ship.minCount = reader->GetValueInt(0);
+            ship.maxCount = reader->GetValueInt(1);
+            ship.npcArch.m_ID = CreateID(reader->GetValueString(2));
+            m_Ships.insert(m_Ships.end(), 1, ship);                             // FUN_06ef6d60
         }
-        else if (Reader->is_value("make_class"))
+        else if (reader->IsValue("make_class"))
         {
             // Every value, into the last ship line.
-            if (Ships.empty())
+            if (m_Ships.empty())
                 continue;
-            FEncounterShip& Ship = Ships.back();
-            unsigned int Index = 0;
-            if (Reader->is_value_empty(0))
+            EncounterShip& ship = m_Ships.back();
+            unsigned int index = 0;
+            if (reader->IsValueEmpty(0))
                 continue;
             do
             {
-                AddUniqueId(&Ship.MakeClasses, CreateID(Reader->get_value_string(Index)));
-                ++Index;
-            } while (!Reader->is_value_empty(Index));
+                AddUniqueID(&ship.makeClasses, CreateID(reader->GetValueString(index)));
+                ++index;
+            } while (!reader->IsValueEmpty(index));
         }
-        else if (Reader->is_value("pilot"))
+        else if (reader->IsValue("pilot"))
         {
             // Recognised and ignored.
         }
-        else if (Reader->is_value("pilot_job"))
+        else if (reader->IsValue("pilot_job"))
         {
             // Retail also calls IsEmpty on the last line's id and discards the result.
-            if (Ships.empty())
+            if (m_Ships.empty())
                 continue;
-            Ships.back().PilotJob.Id = CreateID(Reader->get_value_string());
+            m_Ships.back().pilotJob.m_ID = CreateID(reader->GetValueString());
         }
-        else if (Reader->is_value("formation"))
+        else if (reader->IsValue("formation"))
         {
-            if (Formation.IsEmpty() && FormationByClass.IsEmpty())
-                Formation.Id = CreateID(Reader->get_value_string());
+            if (m_Formation.IsEmpty() && m_FormationByClass.IsEmpty())
+                m_Formation.m_ID = CreateID(reader->GetValueString());
         }
-        else if (Reader->is_value("formation_by_class"))
+        else if (reader->IsValue("formation_by_class"))
         {
-            if (FormationByClass.IsEmpty() && Formation.IsEmpty())
-                FormationByClass.Id = CreateID(Reader->get_value_string());
+            if (m_FormationByClass.IsEmpty() && m_Formation.IsEmpty())
+                m_FormationByClass.m_ID = CreateID(reader->GetValueString());
         }
-        else if (Reader->is_value("behavior"))
+        else if (reader->IsValue("behavior"))
         {
-            Behavior = ParseGuideBehavior(Reader->get_value_string());       // FUN_06f07a80
+            m_Behavior = ParseGuideBehavior(reader->GetValueString());       // FUN_06f07a80
         }
-        else if (Reader->is_value("arrival"))
+        else if (reader->IsValue("arrival"))
         {
-            ParseArrival(Reader);                                           // FUN_06ef6360
+            ParseArrival(reader);                                           // FUN_06ef6360
         }
-        else if (Reader->is_value("longevity"))
+        else if (reader->IsValue("longevity"))
         {
-            Longevity = Reader->get_value_int(0);
+            m_Longevity = reader->GetValueInt(0);
         }
-        else if (Reader->is_value("allow_simultaneous_creation"))
+        else if (reader->IsValue("allow_simultaneous_creation"))
         {
             // Exact compares; any other value leaves the flag.
-            if (strcmp(Reader->get_value_string(), "yes") == 0 ||
-                strcmp(Reader->get_value_string(), "true") == 0)
-                bAllowSimultaneousCreation = true;
-            else if (strcmp(Reader->get_value_string(), "no") == 0 ||
-                     strcmp(Reader->get_value_string(), "false") == 0)
-                bAllowSimultaneousCreation = false;
+            if (strcmp(reader->GetValueString(), "yes") == 0 ||
+                strcmp(reader->GetValueString(), "true") == 0)
+                m_AllowSimultaneousCreation = true;
+            else if (strcmp(reader->GetValueString(), "no") == 0 ||
+                     strcmp(reader->GetValueString(), "false") == 0)
+                m_AllowSimultaneousCreation = false;
         }
-        else if (Reader->is_value("zone_creation_distance"))
+        else if (reader->IsValue("zone_creation_distance"))
         {
-            ZoneCreationDistance = (double)Reader->get_value_int(0);
+            m_ZoneCreationDistance = (double)reader->GetValueInt(0);
         }
-        else if (Reader->is_value("times_to_create"))
+        else if (reader->IsValue("times_to_create"))
         {
-            if (strcmp(Reader->get_value_string(), "infinite") == 0)
-                TimesToCreate = -1;
+            if (strcmp(reader->GetValueString(), "infinite") == 0)
+                m_TimesToCreate = -1;
             else
-                TimesToCreate = Reader->get_value_int(0);
+                m_TimesToCreate = reader->GetValueInt(0);
         }
-        else if (Reader->is_value("feeling_to_local") || Reader->is_value("feeling_to_group") ||
-                 Reader->is_value("feeling_to_formation") || Reader->is_value("explicit_group"))
+        else if (reader->IsValue("feeling_to_local") || reader->IsValue("feeling_to_group") ||
+                 reader->IsValue("feeling_to_formation") || reader->IsValue("explicit_group"))
         {
-            if (bFeelingToFormation == 0)
-                ParseFeeling(Reader);                                       // FUN_06ef3cf0
+            if (m_FeelingToFormation == 0)
+                ParseFeeling(reader);                                       // FUN_06ef3cf0
         }
     }
 
-    return !Ships.empty();
+    return !m_Ships.empty();
 }
 
 // FUN_06ef3cf0. Its only caller passes the four feeling_* /
 // explicit_group keys, so the group_reroll_frequency branch is unreachable there; every
-// call first resets FeelingValue.
-void FEncounterFormation::ParseFeeling(INI_Reader* Reader)
+// call first resets m_FeelingValue.
+void EncounterFormation::ParseFeeling(INIReader* reader)
 {
-    FeelingValue = -1;
-    if (Reader->is_value("group_reroll_frequency"))
+    m_FeelingValue = -1;
+    if (reader->IsValue("group_reroll_frequency"))
     {
         // A null value counts as "every"; an unknown one changes nothing.
-        char const* Value = Reader->get_value_string(0);
-        if (Value == nullptr)
-            RerollFrequency = kEncounterRerollEvery;
-        else if (strcmp(Value, "synch") == 0)
-            RerollFrequency = kEncounterRerollSynch;
-        else if (strcmp(Value, "every") == 0)
-            RerollFrequency = kEncounterRerollEvery;
-        else if (strcmp(Value, "once") == 0)
-            RerollFrequency = kEncounterRerollOnce;
+        char const* value = reader->GetValueString(0);
+        if (value == nullptr)
+            m_RerollFrequency = ENCOUNTER_REROLL_EVERY;
+        else if (strcmp(value, "synch") == 0)
+            m_RerollFrequency = ENCOUNTER_REROLL_SYNCH;
+        else if (strcmp(value, "every") == 0)
+            m_RerollFrequency = ENCOUNTER_REROLL_EVERY;
+        else if (strcmp(value, "once") == 0)
+            m_RerollFrequency = ENCOUNTER_REROLL_ONCE;
         return;
     }
-    if (!Reader->is_value("feeling_to_formation"))
+    if (!reader->IsValue("feeling_to_formation"))
         return;
 
-    bFeelingToFormation = 1;
-    char const* Feeling = Reader->get_value_string(0);
-    if (strcmp(Feeling, "friendly") == 0)
-        FeelingMask = kEncounterFeelingFriendly;
-    else if (strcmp(Feeling, "hostile") == 0)
-        FeelingMask = kEncounterFeelingHostile;
-    else if (strcmp(Feeling, "same") == 0)
-        FeelingMask = kEncounterFeelingSame;
-    else if (strcmp(Feeling, "any") == 0)
-        FeelingMask = kEncounterFeelingAny;
-    RerollFrequency = kEncounterRerollEvery;
-    FeelingValue = Reader->get_value_int(1);
+    m_FeelingToFormation = 1;
+    char const* feeling = reader->GetValueString(0);
+    if (strcmp(feeling, "friendly") == 0)
+        m_FeelingMask = ENCOUNTER_FEELING_FRIENDLY;
+    else if (strcmp(feeling, "hostile") == 0)
+        m_FeelingMask = ENCOUNTER_FEELING_HOSTILE;
+    else if (strcmp(feeling, "same") == 0)
+        m_FeelingMask = ENCOUNTER_FEELING_SAME;
+    else if (strcmp(feeling, "any") == 0)
+        m_FeelingMask = ENCOUNTER_FEELING_ANY;
+    m_RerollFrequency = ENCOUNTER_REROLL_EVERY;
+    m_FeelingValue = reader->GetValueInt(1);
 }
 
 // FUN_06ef6360.
-void FEncounterFormation::ParseArrival(INI_Reader* Reader)
+void EncounterFormation::ParseArrival(INIReader* reader)
 {
-    Arrival.clear();
-    Arrival.resize(9, 0);
+    m_Arrival.clear();
+    m_Arrival.resize(9, 0);
 
-    unsigned int Index = 0;
-    if (Reader->is_value_empty(0))
+    unsigned int index = 0;
+    if (reader->IsValueEmpty(0))
         return;
-    char Name[0x34];
+    char name[0x34];
     do
     {
         // A leading '-' clears the flags instead of setting them; the rest is copied into a
         // 50-byte local, at most 49 chars.
-        char const* Value = Reader->get_value_string(Index);
-        ++Index;
-        unsigned char bSet = 1;
-        if (Value[0] == '-')
+        char const* value = reader->GetValueString(index);
+        ++index;
+        unsigned char set = 1;
+        if (value[0] == '-')
         {
-            bSet = 0;
-            ++Value;
+            set = 0;
+            ++value;
         }
-        size_t Length = strlen(Value);
-        if (Length >= 0x32)
-            Length = 0x31;
-        memcpy(Name, Value, Length);
-        Name[Length] = '\0';
+        size_t length = strlen(value);
+        if (length >= 0x32)
+            length = 0x31;
+        memcpy(name, value, length);
+        name[length] = '\0';
 
         // DACOM stricmp.
-        if (_stricmp(Name, "all") == 0)
+        if (_stricmp(name, "all") == 0)
         {
-            Arrival[ARRIVAL_TRADELANE] = bSet;
-            Arrival[ARRIVAL_UNNAMED_2] = bSet;
-            Arrival[ARRIVAL_OBJECT_STATION] = bSet;
-            Arrival[ARRIVAL_OBJECT_DOCKING_RING] = bSet;
-            Arrival[ARRIVAL_OBJECT_JUMP_GATE] = bSet;
-            Arrival[ARRIVAL_OBJECT_CAPITAL] = bSet;
-            Arrival[ARRIVAL_CRUISE] = bSet;
-            Arrival[ARRIVAL_BUZZ] = bSet;
+            m_Arrival[ARRIVAL_TRADELANE] = set;
+            m_Arrival[ARRIVAL_UNNAMED_2] = set;
+            m_Arrival[ARRIVAL_OBJECT_STATION] = set;
+            m_Arrival[ARRIVAL_OBJECT_DOCKING_RING] = set;
+            m_Arrival[ARRIVAL_OBJECT_JUMP_GATE] = set;
+            m_Arrival[ARRIVAL_OBJECT_CAPITAL] = set;
+            m_Arrival[ARRIVAL_CRUISE] = set;
+            m_Arrival[ARRIVAL_BUZZ] = set;
         }
-        else if (_stricmp(Name, "tradelane") == 0)
+        else if (_stricmp(name, "tradelane") == 0)
         {
-            Arrival[ARRIVAL_TRADELANE] = bSet;
+            m_Arrival[ARRIVAL_TRADELANE] = set;
         }
-        else if (_stricmp(Name, "object_all") == 0)
+        else if (_stricmp(name, "object_all") == 0)
         {
-            Arrival[ARRIVAL_OBJECT_STATION] = bSet;
-            Arrival[ARRIVAL_OBJECT_DOCKING_RING] = bSet;
-            Arrival[ARRIVAL_OBJECT_JUMP_GATE] = bSet;
-            Arrival[ARRIVAL_OBJECT_CAPITAL] = bSet;
+            m_Arrival[ARRIVAL_OBJECT_STATION] = set;
+            m_Arrival[ARRIVAL_OBJECT_DOCKING_RING] = set;
+            m_Arrival[ARRIVAL_OBJECT_JUMP_GATE] = set;
+            m_Arrival[ARRIVAL_OBJECT_CAPITAL] = set;
         }
-        else if (_stricmp(Name, "object_docking_ring") == 0)
+        else if (_stricmp(name, "object_docking_ring") == 0)
         {
-            Arrival[ARRIVAL_OBJECT_DOCKING_RING] = bSet;
+            m_Arrival[ARRIVAL_OBJECT_DOCKING_RING] = set;
         }
-        else if (_stricmp(Name, "object_capital") == 0)
+        else if (_stricmp(name, "object_capital") == 0)
         {
-            Arrival[ARRIVAL_OBJECT_CAPITAL] = bSet;
+            m_Arrival[ARRIVAL_OBJECT_CAPITAL] = set;
         }
-        else if (_stricmp(Name, "object_jump_gate") == 0)
+        else if (_stricmp(name, "object_jump_gate") == 0)
         {
-            Arrival[ARRIVAL_OBJECT_JUMP_GATE] = bSet;
+            m_Arrival[ARRIVAL_OBJECT_JUMP_GATE] = set;
         }
-        else if (_stricmp(Name, "object_station") == 0)
+        else if (_stricmp(name, "object_station") == 0)
         {
-            Arrival[ARRIVAL_OBJECT_STATION] = bSet;
+            m_Arrival[ARRIVAL_OBJECT_STATION] = set;
         }
-        else if (_stricmp(Name, "cruise") == 0)
+        else if (_stricmp(name, "cruise") == 0)
         {
-            Arrival[ARRIVAL_CRUISE] = bSet;
+            m_Arrival[ARRIVAL_CRUISE] = set;
         }
-        else if (_stricmp(Name, "buzz") == 0)
+        else if (_stricmp(name, "buzz") == 0)
         {
-            Arrival[ARRIVAL_BUZZ] = bSet;
+            m_Arrival[ARRIVAL_BUZZ] = set;
         }
-    } while (!Reader->is_value_empty(Index));
+    } while (!reader->IsValueEmpty(index));
 }
 
 // FUN_06ef3950.
-FEncounterParameters::FEncounterParameters()
-    : SystemId(0)
-    , ZoneId(0)
-    , RerollInterval(0.0f)
-    , LastRerollTime(0.0f)
-    , Difficulty(0)
-    , CurrentPermutation(nullptr)
+EncounterParameters::EncounterParameters()
+    : m_SystemID(0)
+    , m_ZoneID(0)
+    , m_RerollInterval(0.0f)
+    , m_LastRerollTime(0.0f)
+    , m_Difficulty(0)
+    , m_CurrentPermutation(nullptr)
 {
-    Nickname.clear();
+    m_Nickname.Clear();
 }
 
 // FUN_06ef3830.
-FEncounterParameters::FEncounterParameters(INI_Reader* Reader, unsigned int const* Id,
-                                           unsigned int const* InSystemId)
-    : SystemId(*InSystemId)
-    , ZoneId(0)
-    , RerollInterval(0.0f)
-    , LastRerollTime(-1.0f)
-    , Difficulty(-1)
-    , CurrentPermutation(nullptr)                   // retail copies +0x20 (null) into +0x28
+EncounterParameters::EncounterParameters(INIReader* reader, unsigned int const* id,
+                                           unsigned int const* inSystemID)
+    : m_SystemID(*inSystemID)
+    , m_ZoneID(0)
+    , m_RerollInterval(0.0f)
+    , m_LastRerollTime(-1.0f)
+    , m_Difficulty(-1)
+    , m_CurrentPermutation(nullptr)                   // retail copies +0x20 (null) into +0x28
 {
-    Nickname.Id = *Id;
-    Load(Reader);                                   // the result is dropped
+    m_Nickname.m_ID = *id;
+    Load(reader);                                   // the result is dropped
 }
 
 // FUN_06ef3ab0.
-bool FEncounterParameters::Load(INI_Reader* Reader)
+bool EncounterParameters::Load(INIReader* reader)
 {
-    while (Reader->read_header())
+    while (reader->ReadHeader())
     {
-        if (Reader->is_header("EncounterFormation"))
+        if (reader->IsHeader("EncounterFormation"))
         {
             // Inserted at the end (FUN_06ef69a0).
-            FEncounterFormation Formation(Reader);
-            Formations.insert(Formations.end(), Formation);
+            EncounterFormation formation(reader);
+            m_Formations.insert(m_Formations.end(), formation);
         }
-        else if (Reader->is_header("Creation"))
+        else if (reader->IsHeader("Creation"))
         {
-            ParseCreation(Reader);                                          // FUN_06ef3ef0
+            ParseCreation(reader);                                          // FUN_06ef3ef0
         }
     }
 
     // Retail reads the first formation's ship vector through the begin pointer without
     // testing it, so a file with no [EncounterFormation] faults there; operator[] on the
     // empty vector fails the same way.
-    bool const bHasShips = !Formations[0].Ships.empty();
+    bool const hasShips = !m_Formations[0].m_Ships.empty();
 
     // No permutation -> one permutation {0, 1, ..., n-1}, weight 1.0. EH map 06fc0dd4:
     // state 4 is the local entry list, state 5 the permutation copied from it.
-    if (Permutations.empty())
+    if (m_Permutations.empty())
     {
-        std::vector<FEncounterPermutationEntry> Entries;
-        for (unsigned int Index = 0; Index < Formations.size(); ++Index)
+        std::vector<EncounterPermutationEntry> entries;
+        for (unsigned int index = 0; index < m_Formations.size(); ++index)
         {
-            FEncounterPermutationEntry Entry;
-            Entry.FormationIndex = static_cast<int>(Index);
-            Entry.bStar = false;
-            Entries.insert(Entries.end(), 1, Entry);                        // FUN_06f96770
+            EncounterPermutationEntry entry;
+            entry.formationIndex = static_cast<int>(index);
+            entry.star = false;
+            entries.insert(entries.end(), 1, entry);                        // FUN_06f96770
         }
-        FEncounterPermutation Permutation;
-        Permutation.Entries = Entries;                                      // FUN_06ed2700
-        Permutation.Weight = 1.0f;
-        Permutations.insert(Permutations.end(), 1, Permutation);            // FUN_06ef70c0
+        EncounterPermutation permutation;
+        permutation.entries = entries;                                      // FUN_06ed2700
+        permutation.weight = 1.0f;
+        m_Permutations.insert(m_Permutations.end(), 1, permutation);            // FUN_06ef70c0
     }
-    return bHasShips;
+    return hasShips;
 }
 
 // FUN_06ef3ef0.
-void FEncounterParameters::ParseCreation(INI_Reader* Reader)
+void EncounterParameters::ParseCreation(INIReader* reader)
 {
-    std::vector<FEncounterPermutationEntry> Entries;
-    while (Reader->read_value())
+    std::vector<EncounterPermutationEntry> entries;
+    while (reader->ReadValue())
     {
         // The local list is emptied at the top of every line.
-        Entries.clear();
-        if (!Reader->is_value("permutation"))
+        entries.clear();
+        if (!reader->IsValue("permutation"))
             continue;
 
         // Skip leading spaces; the first number always goes in.
-        char const* Text = Reader->get_value_string(0);
-        int const Length = (int)strlen(Text);
-        int Position = 0;
-        while (Position < Length && Text[Position] == ' ')
-            ++Position;
-        FEncounterPermutationEntry Entry;
-        Entry.FormationIndex = (int)ParseNumber(Text + Position);   // ftol
-        Entry.bStar = false;
-        Entries.insert(Entries.end(), 1, Entry);                            // FUN_06f96770
+        char const* text = reader->GetValueString(0);
+        int const length = (int)strlen(text);
+        int position = 0;
+        while (position < length && text[position] == ' ')
+            ++position;
+        EncounterPermutationEntry entry;
+        entry.formationIndex = (int)ParseNumber(text + position);   // ftol
+        entry.star = false;
+        entries.insert(entries.end(), 1, entry);                            // FUN_06f96770
 
         // Skip the digits, then ' ' and '+'; '*' marks the last entry, any other char
         // starts the next number (its digits skipped after it).
-        while (Position < Length && Text[Position] >= '0' && Text[Position] <= '9')
-            ++Position;
-        while (Position < Length)
+        while (position < length && text[position] >= '0' && text[position] <= '9')
+            ++position;
+        while (position < length)
         {
-            while (Position < Length && (Text[Position] == ' ' || Text[Position] == '+'))
-                ++Position;
-            if (Position == Length)
+            while (position < length && (text[position] == ' ' || text[position] == '+'))
+                ++position;
+            if (position == length)
                 break;
-            if (Text[Position] == '*')
+            if (text[position] == '*')
             {
-                Entries.back().bStar = true;
-                ++Position;
+                entries.back().star = true;
+                ++position;
                 continue;
             }
-            Entry.FormationIndex = (int)ParseNumber(Text + Position);
-            Entry.bStar = false;
-            Entries.insert(Entries.end(), 1, Entry);
-            while (Position < Length && Text[Position] >= '0' && Text[Position] <= '9')
-                ++Position;
+            entry.formationIndex = (int)ParseNumber(text + position);
+            entry.star = false;
+            entries.insert(entries.end(), 1, entry);
+            while (position < length && text[position] >= '0' && text[position] <= '9')
+                ++position;
         }
 
-        FEncounterPermutation Permutation;
-        Permutation.Weight = (float)Reader->get_value_int(1);
-        Permutation.Entries = Entries;                                      // FUN_06ed2700
-        Permutations.insert(Permutations.end(), 1, Permutation);            // FUN_06ef70c0
+        EncounterPermutation permutation;
+        permutation.weight = (float)reader->GetValueInt(1);
+        permutation.entries = entries;                                      // FUN_06ed2700
+        m_Permutations.insert(m_Permutations.end(), 1, permutation);            // FUN_06ef70c0
 
-        if (!Reader->is_value_empty(2))
-            RerollInterval = (float)Reader->get_value_int(2);
+        if (!reader->IsValueEmpty(2))
+            m_RerollInterval = (float)reader->GetValueInt(2);
     }
 }
 
 // FUN_06ef39a0.
-void FEncounterParameters::ApplyDifficulty(int Level)
+void EncounterParameters::ApplyDifficulty(int level)
 {
-    if (Difficulty != -1)
+    if (m_Difficulty != -1)
         return;
-    Difficulty = Level;
-    for (std::vector<FEncounterFormation>::iterator Formation = Formations.begin();
-         Formation != Formations.end(); ++Formation)
+    m_Difficulty = level;
+    for (std::vector<EncounterFormation>::iterator formation = m_Formations.begin();
+         formation != m_Formations.end(); ++formation)
     {
-        for (std::vector<FEncounterShip>::iterator Ship = Formation->Ships.begin();
-             Ship != Formation->Ships.end(); ++Ship)
+        for (std::vector<EncounterShip>::iterator ship = formation->m_Ships.begin();
+             ship != formation->m_Ships.end(); ++ship)
         {
-            if (Ship->ShipClasses.empty())
+            if (ship->shipClasses.empty())
                 continue;
             // TString<10> sprintf (FUN_06ef66e0: vsprintf into a local, at most 9 chars kept).
-            int Tag = Ship->DifficultyOffset + Difficulty;
-            if (Tag < 1)
-                Tag = 1;
-            char Buffer[0x20];
-            sprintf_s(Buffer, sizeof(Buffer), "diff%d", Tag);
-            TString<0xa> Name;
-            Name = Buffer;
-            AddUniqueId(&Ship->ShipClasses, CreateID(Name.Data));
+            int tag = ship->difficultyOffset + m_Difficulty;
+            if (tag < 1)
+                tag = 1;
+            char buffer[0x20];
+            sprintf_s(buffer, sizeof(buffer), "diff%d", tag);
+            FixedString<0xa> name;
+            name = buffer;
+            AddUniqueID(&ship->shipClasses, CreateID(name.data));
         }
     }
 }
 
 // FUN_06ef4180.
-bool FEncounterParameters::BuildFormationFactions(FEncounterFormation* Formation)
+bool EncounterParameters::BuildFormationFactions(EncounterFormation* formation)
 {
-    Formation->Factions.Items.clear();
+    formation->m_Factions.m_Items.clear();
 
-    std::vector<unsigned int> ClassFactions;
-    std::vector<unsigned int> ArchFactions;
-    std::vector<unsigned int> Allowed;
-    std::vector<unsigned int> NpcArchs;
-    bool bHaveClassFactions = false;
-    bool bHaveNpcArch = false;
+    std::vector<unsigned int> classFactions;
+    std::vector<unsigned int> archFactions;
+    std::vector<unsigned int> allowed;
+    std::vector<unsigned int> npcArchs;
+    bool haveClassFactions = false;
+    bool haveNpcArch = false;
 
     // Ship lines with an npc_arch are collected; the others narrow ClassFactions to the
     // factions that fit every such line.
-    for (std::vector<FEncounterShip>::iterator Ship = Formation->Ships.begin();
-         Ship != Formation->Ships.end(); ++Ship)
+    for (std::vector<EncounterShip>::iterator ship = formation->m_Ships.begin();
+         ship != formation->m_Ships.end(); ++ship)
     {
-        if (Ship->NpcArch.Id != 0)
+        if (ship->npcArch.m_ID != 0)
         {
-            NpcArchs.insert(NpcArchs.end(), Ship->NpcArch.Id);              // FUN_06eae440
-            bHaveNpcArch = true;
+            npcArchs.insert(npcArchs.end(), ship->npcArch.m_ID);              // FUN_06eae440
+            haveNpcArch = true;
             continue;
         }
-        std::vector<unsigned int> ShipFactions;
-        GetShipLineFactions(&*Ship, &ShipFactions);                         // FUN_06f35540
-        if (!bHaveClassFactions)
+        std::vector<unsigned int> shipFactions;
+        GetShipLineFactions(&*ship, &shipFactions);                         // FUN_06f35540
+        if (!haveClassFactions)
         {
-            ClassFactions = ShipFactions;                                   // FUN_06eb6560
-            bHaveClassFactions = true;
+            classFactions = shipFactions;                                   // FUN_06eb6560
+            haveClassFactions = true;
         }
         else
         {
-            ClassFactions = IntersectIds(ClassFactions, ShipFactions);      // FUN_06ef7430
+            classFactions = IntersectIDs(classFactions, shipFactions);      // FUN_06ef7430
         }
     }
 
-    if (bHaveNpcArch)
+    if (haveNpcArch)
     {
-        GetNpcArchFactions(&NpcArchs, &ArchFactions);                       // FUN_06f35310
-        if (bHaveClassFactions)
-            Allowed = IntersectIds(ClassFactions, ArchFactions);
+        GetNpcArchFactions(&npcArchs, &archFactions);                       // FUN_06f35310
+        if (haveClassFactions)
+            allowed = IntersectIDs(classFactions, archFactions);
         else
-            Allowed = ArchFactions;
+            allowed = archFactions;
     }
     else
     {
-        Allowed = ClassFactions;
+        allowed = classFactions;
     }
 
-    if (Allowed.empty())
+    if (allowed.empty())
         return false;
     // reserve(min(Allowed, Factions)) -- Factions' size when it is not larger than
     // Allowed's, 0 when it is empty.
-    size_t Reserve = Factions.Items.size();
-    if (!Factions.Items.empty() && Allowed.size() < Factions.Items.size())
-        Reserve = Allowed.size();
-    Formation->Factions.Items.reserve(Reserve);
+    size_t reserve = m_Factions.m_Items.size();
+    if (!m_Factions.m_Items.empty() && allowed.size() < m_Factions.m_Items.size())
+        reserve = allowed.size();
+    formation->m_Factions.m_Items.reserve(reserve);
     // FUN_06ef75a0 over a by-value copy of Factions: every pair whose faction is allowed,
     // in order.
-    weighted_vector<unsigned int> const Copy(Factions);
-    for (std::vector<std::pair<unsigned int, float>>::const_iterator It = Copy.Items.begin();
-         It != Copy.Items.end(); ++It)
+    WeightedVector<unsigned int> const copy(m_Factions);
+    for (std::vector<std::pair<unsigned int, float>>::const_iterator it = copy.m_Items.begin();
+         it != copy.m_Items.end(); ++it)
     {
-        for (std::vector<unsigned int>::iterator Faction = Allowed.begin(); Faction != Allowed.end(); ++Faction)
+        for (std::vector<unsigned int>::iterator faction = allowed.begin(); faction != allowed.end(); ++faction)
         {
-            if (*Faction == It->first)
+            if (*faction == it->first)
             {
-                Formation->Factions.Items.insert(Formation->Factions.Items.end(), 1, *It);  // FUN_06f96770
+                formation->m_Factions.m_Items.insert(formation->m_Factions.m_Items.end(), 1, *it);  // FUN_06f96770
                 break;
             }
         }
     }
-    return !Formation->Factions.Items.empty();
+    return !formation->m_Factions.m_Items.empty();
 }
 
 // FUN_06ef44b0. Both picks are weighted_vector::Pick inlined (sum; 0 -> none;
 // rand() * 2^-15 * sum; first running total >= it).
-bool FEncounterParameters::PickFaction(FEncounterFormation* Formation)
+bool EncounterParameters::PickFaction(EncounterFormation* formation)
 {
-    if (Formation->Factions.Items.empty())
+    if (formation->m_Factions.m_Items.empty())
         return false;
 
-    if (Formation->bFeelingToFormation != 1)
+    if (formation->m_FeelingToFormation != 1)
     {
-        std::pair<unsigned int, float>* Picked = Formation->Factions.Pick();
-        if (Picked == Formation->Factions.Items.data() + Formation->Factions.Items.size())
+        std::pair<unsigned int, float>* picked = formation->m_Factions.Pick();
+        if (picked == formation->m_Factions.m_Items.data() + formation->m_Factions.m_Items.size())
             return false;
-        Formation->Faction = Picked->first;
+        formation->m_Faction = picked->first;
         return true;
     }
 
-    // The faction picked for formation FeelingValue (index read unchecked). EH map
+    // The faction picked for formation m_FeelingValue (index read unchecked). EH map
     // 06fc0eac: the output list is state 0, the by-value copy of the choices state 1; the
     // copy dies right after the filter.
-    weighted_vector<unsigned int> Matching;
-    unsigned int const OtherFaction = Formations.data()[Formation->FeelingValue].Faction;
-    unsigned int const Mask = Formation->FeelingMask;
+    WeightedVector<unsigned int> matching;
+    unsigned int const otherFaction = m_Formations.data()[formation->m_FeelingValue].m_Faction;
+    unsigned int const mask = formation->m_FeelingMask;
     {
-        weighted_vector<unsigned int> const Choices(Formation->Factions);
-        for (std::vector<std::pair<unsigned int, float>>::const_iterator It = Choices.Items.begin();
-             It != Choices.Items.end(); ++It)
+        WeightedVector<unsigned int> const choices(formation->m_Factions);
+        for (std::vector<std::pair<unsigned int, float>>::const_iterator it = choices.m_Items.begin();
+             it != choices.m_Items.end(); ++it)
         {
-            bool bMatch;
-            if (Mask == kEncounterFeelingSame)
-                bMatch = It->first == OtherFaction;                         // "same"
+            bool match;
+            if (mask == ENCOUNTER_FEELING_SAME)
+                match = it->first == otherFaction;                         // "same"
             else
-                bMatch = (Mask & GetFactionFeelingMask(It->first, OtherFaction)) != 0;   // FUN_06f350f0
-            if (bMatch)
-                Matching.Items.insert(Matching.Items.end(), *It);           // FUN_06ef6bb0
+                match = (mask & GetFactionFeelingMask(it->first, otherFaction)) != 0;   // FUN_06f350f0
+            if (match)
+                matching.m_Items.insert(matching.m_Items.end(), *it);           // FUN_06ef6bb0
         }
     }
-    if (Matching.Items.empty())
+    if (matching.m_Items.empty())
         return false;
 
-    std::pair<unsigned int, float>* Picked = Matching.Pick();
-    if (Picked == Matching.Items.data() + Matching.Items.size())
+    std::pair<unsigned int, float>* picked = matching.Pick();
+    if (picked == matching.m_Items.data() + matching.m_Items.size())
         return false;
-    Formation->Faction = Picked->first;
+    formation->m_Faction = picked->first;
     return true;
 }
 
 // FUN_06ef52d0.
-bool FEncounterParameters::Refresh(float Time)
+bool EncounterParameters::Refresh(float time)
 {
     // The -1.0f tests compare the raw bits (0xbf800000). A reroll is due unless
-    // Time - LastRerollTime < RerollInterval (x87 C0 test).
-    unsigned int const LastBits = BitCast<unsigned int>(LastRerollTime);
-    bool const bFirst = LastBits == 0xbf800000;
-    bool bReroll;
-    if (bFirst)
-        bReroll = true;
+    // Time - m_LastRerollTime < m_RerollInterval (x87 C0 test).
+    unsigned int const lastBits = BitCast<unsigned int>(m_LastRerollTime);
+    bool const first = lastBits == 0xbf800000;
+    bool reroll;
+    if (first)
+        reroll = true;
     else
-        bReroll = (Time - LastRerollTime) >= RerollInterval;
+        reroll = (time - m_LastRerollTime) >= m_RerollInterval;
 
-    FSystemInfo* System = FindSystemInfo(&SystemId);                         // FUN_06f75f30
+    CSystemInfo* system = FindSystemInfo(&m_SystemID);                         // FUN_06f75f30
 
     // The first call builds every formation's faction choices.
-    if (bFirst)
+    if (first)
     {
-        for (std::vector<FEncounterFormation>::iterator Formation = Formations.begin();
-             Formation != Formations.end(); ++Formation)
-            BuildFormationFactions(&*Formation);                            // result dropped
+        for (std::vector<EncounterFormation>::iterator formation = m_Formations.begin();
+             formation != m_Formations.end(); ++formation)
+            BuildFormationFactions(&*formation);                            // result dropped
     }
 
-    for (std::vector<FEncounterFormation>::iterator Formation = Formations.begin();
-         Formation != Formations.end(); ++Formation)
+    for (std::vector<EncounterFormation>::iterator formation = m_Formations.begin();
+         formation != m_Formations.end(); ++formation)
     {
         // Forget the created objects the system no longer knows.
-        std::vector<unsigned int>::iterator Object = Formation->CreatedObjects.begin();
-        while (Object != Formation->CreatedObjects.end())
+        std::vector<unsigned int>::iterator object = formation->m_CreatedObjects.begin();
+        while (object != formation->m_CreatedObjects.end())
         {
-            if (System->FindShip(*Object) == nullptr)                       // FUN_06f73930
-                Object = Formation->CreatedObjects.erase(Object);
+            if (system->FindShip(*object) == nullptr)                       // FUN_06f73930
+                object = formation->m_CreatedObjects.erase(object);
             else
-                ++Object;
+                ++object;
         }
-        if (bReroll)
-            Formation->TimesCreated = 0;
+        if (reroll)
+            formation->m_TimesCreated = 0;
 
-        bool bPick;
-        switch (Formation->RerollFrequency)
+        bool pick;
+        switch (formation->m_RerollFrequency)
         {
-        case kEncounterRerollOnce:
-            bPick = bFirst;
+        case ENCOUNTER_REROLL_ONCE:
+            pick = first;
             break;
-        case kEncounterRerollSynch:
-            bPick = bReroll;
+        case ENCOUNTER_REROLL_SYNCH:
+            pick = reroll;
             break;
-        case kEncounterRerollEvery:
-            bPick = true;
+        case ENCOUNTER_REROLL_EVERY:
+            pick = true;
             break;
         default:
-            bPick = false;
+            pick = false;
             break;
         }
         // Formations tied to another formation's faction wait for the second pass.
-        if (bPick && Formation->bFeelingToFormation != 1 && !PickFaction(&*Formation))
+        if (pick && formation->m_FeelingToFormation != 1 && !PickFaction(&*formation))
             return false;
     }
 
-    for (std::vector<FEncounterFormation>::iterator Formation = Formations.begin();
-         Formation != Formations.end(); ++Formation)
+    for (std::vector<EncounterFormation>::iterator formation = m_Formations.begin();
+         formation != m_Formations.end(); ++formation)
     {
-        bool bPick;
-        switch (Formation->RerollFrequency)
+        bool pick;
+        switch (formation->m_RerollFrequency)
         {
-        case kEncounterRerollOnce:
-            bPick = bFirst;
+        case ENCOUNTER_REROLL_ONCE:
+            pick = first;
             break;
-        case kEncounterRerollSynch:
-            bPick = bReroll;
+        case ENCOUNTER_REROLL_SYNCH:
+            pick = reroll;
             break;
-        case kEncounterRerollEvery:
-            bPick = true;
+        case ENCOUNTER_REROLL_EVERY:
+            pick = true;
             break;
         default:
-            bPick = false;
+            pick = false;
             break;
         }
-        if (bPick && Formation->bFeelingToFormation == 1 && !PickFaction(&*Formation))
+        if (pick && formation->m_FeelingToFormation == 1 && !PickFaction(&*formation))
             return false;
     }
 
     // The weighted pick of a permutation; none -> end.
-    if (bReroll)
+    if (reroll)
     {
-        FEncounterPermutation* const End = Permutations.data() + Permutations.size();
-        FEncounterPermutation* Picked = End;
-        float Sum = 0.0f;
-        for (std::vector<FEncounterPermutation>::iterator It = Permutations.begin();
-             It != Permutations.end(); ++It)
-            Sum += It->Weight;
-        if (!Permutations.empty() && Sum != 0.0f)
+        EncounterPermutation* const end = m_Permutations.data() + m_Permutations.size();
+        EncounterPermutation* picked = end;
+        float sum = 0.0f;
+        for (std::vector<EncounterPermutation>::iterator it = m_Permutations.begin();
+             it != m_Permutations.end(); ++it)
+            sum += it->weight;
+        if (!m_Permutations.empty() && sum != 0.0f)
         {
             // 2^-15 = DAT_06fb4448.
-            float const Target = (float)rand() * 3.0517578125e-05f * Sum;
-            float Running = 0.0f;
-            for (std::vector<FEncounterPermutation>::iterator It = Permutations.begin();
-                 It != Permutations.end(); ++It)
+            float const target = (float)rand() * 3.0517578125e-05f * sum;
+            float running = 0.0f;
+            for (std::vector<EncounterPermutation>::iterator it = m_Permutations.begin();
+                 it != m_Permutations.end(); ++it)
             {
-                Running += It->Weight;
-                if (Target <= Running)
+                running += it->weight;
+                if (target <= running)
                 {
-                    Picked = &*It;
+                    picked = &*it;
                     break;
                 }
             }
         }
-        CurrentPermutation = Picked;
+        m_CurrentPermutation = picked;
     }
 
-    LastRerollTime = Time;
+    m_LastRerollTime = time;
     return true;
 }
 
 namespace
 {
     // The linear finds of FUN_06ef5a20 / FUN_06ef4eb0 (FUN_06eb5f30): Id in Ids.
-    bool ContainsId(std::vector<unsigned int> const* Ids, unsigned int Id)
+    bool ContainsID(std::vector<unsigned int> const* ids, unsigned int id)
     {
-        for (std::vector<unsigned int>::const_iterator It = Ids->begin(); It != Ids->end(); ++It)
+        for (std::vector<unsigned int>::const_iterator it = ids->begin(); it != ids->end(); ++it)
         {
-            if (*It == Id)
+            if (*it == id)
                 return true;
         }
         return false;
     }
 
     // FUN_06ef4eb0: 0xe dwords of the plan into the guide description's +0x10..+0x47 block.
-    void CopyPlanToGuideDesc(FSpawnPlan const* Plan, FGuideDesc* Desc)
+    void CopyPlanToGuideDesc(SpawnPlan const* plan, CGuideDesc* desc)
     {
-        Desc->Plan = *Plan;
+        desc->m_Plan = *plan;
     }
 }
 
 // FUN_06ef54e0.
-int FEncounterParameters::Spawn(FSpawnRequest const* Request, bool const* bStarred,
-                                std::list<FDensityRestriction> const* Restrictions)
+int EncounterParameters::Spawn(SpawnRequest const* request, bool const* starred,
+                                std::list<DensityRestriction> const* restrictions)
 {
-    int Result = 0;
-    // CurrentPermutation is dereferenced as is (Refresh leaves it at the end of the list
+    int result = 0;
+    // m_CurrentPermutation is dereferenced as is (Refresh leaves it at the end of the list
     // only when every weight is 0).
-    std::vector<FEncounterPermutationEntry> const& Entries = CurrentPermutation->Entries;
-    for (std::vector<FEncounterPermutationEntry>::const_iterator Entry = Entries.begin();
-         Entry != Entries.end(); ++Entry)
+    std::vector<EncounterPermutationEntry> const& entries = m_CurrentPermutation->entries;
+    for (std::vector<EncounterPermutationEntry>::const_iterator entry = entries.begin();
+         entry != entries.end(); ++entry)
     {
-        FEncounterFormation* Formation = &Formations[Entry->FormationIndex];
-        FContentPlayerShip* PlayerShip = Request->PlayerShip;
+        EncounterFormation* formation = &m_Formations[entry->formationIndex];
+        CContentPlayerShip* playerShip = request->playerShip;
 
-        int const PlayerRep = PlayerShip->ReputationHandle->GetReputation();  // FUN_06f33f80
-        float Standing;
-        pub::Reputation::GetReputation(PlayerRep, Formation->Faction, Standing);
+        int const playerRep = playerShip->m_ReputationHandle->GetReputation();  // FUN_06f33f80
+        float standing;
+        pub::Reputation::GetReputation(playerRep, formation->m_Faction, standing);
         // In single player a hostile faction (<= -0.6f, DAT_06fb7830) needs the hostile
         // clamp flag.
-        if (pub::SinglePlayer() && Standing <= -0.6f && SpacePopGetHostileClamp() == 0)
+        if (pub::SinglePlayer() && standing <= -0.6f && SpacePopGetHostileClamp() == 0)
             continue;
         // The player's flags refuse hostile factions or the others
         // (both tests are skipped for a NaN standing).
-        unsigned int const ShipId = PlayerShip->SpaceObjId;
-        unsigned int const Flags = FindContentPlayerStateByShip(&ShipId)->GetFlags();   // FUN_06f49bc0
-        if ((Flags & PLAYER_FLAG_NO_HOSTILE_ENCOUNTERS) != 0 && Standing <= -0.6f)
+        unsigned int const shipID = playerShip->m_SpaceObjID;
+        unsigned int const flags = FindContentPlayerStateByShip(&shipID)->GetFlags();   // FUN_06f49bc0
+        if ((flags & PLAYER_FLAG_NO_HOSTILE_ENCOUNTERS) != 0 && standing <= -0.6f)
             continue;
-        if ((Flags & PLAYER_FLAG_NO_FRIENDLY_ENCOUNTERS) != 0 && Standing > -0.6f)
+        if ((flags & PLAYER_FLAG_NO_FRIENDLY_ENCOUNTERS) != 0 && standing > -0.6f)
             continue;
 
         // A ship in combat (slot 2, +0x11c) takes new ships only below the zone's
         // max_battle_size; otherwise relief_time must have passed since combat ended.
-        if (PlayerShip->IsInCombat())
+        if (playerShip->IsInCombat())
         {
-            FSystemZone* Zone = FindSystemInfo(&SystemId)->FindZone(ZoneId);
-            if ((unsigned int)PlayerShip->GetHostileContactCount() >=
-                (unsigned int)Zone->Population.MaxBattleSize)  // unsigned compare
+            SystemZone* zone = FindSystemInfo(&m_SystemID)->FindZone(m_ZoneID);
+            if ((unsigned int)playerShip->GetHostileContactCount() >=
+                (unsigned int)zone->m_Population.m_MaxBattleSize)  // unsigned compare
                 continue;
         }
         else
         {
-            double Elapsed = -1.0;                                          // DAT_06fb78f0
-            if (PlayerShip->GetCalmSince() != -1.0)
-                Elapsed = GetContentGameTime() - PlayerShip->GetCalmSince();   // FUN_06efec10
-            float const ElapsedStored = (float)Elapsed;
-            if (Elapsed > 0.0)
+            double elapsed = -1.0;                                          // DAT_06fb78f0
+            if (playerShip->GetCalmSince() != -1.0)
+                elapsed = GetContentGameTime() - playerShip->GetCalmSince();   // FUN_06efec10
+            float const elapsedStored = (float)elapsed;
+            if (elapsed > 0.0)
             {
-                FSystemZone* Zone = FindSystemInfo(&SystemId)->FindZone(ZoneId);
+                SystemZone* zone = FindSystemInfo(&m_SystemID)->FindZone(m_ZoneID);
                 // Only a stored (float) time below relief_time refuses; unordered passes.
-                if (ElapsedStored < Zone->Population.ReliefTime)
+                if (elapsedStored < zone->m_Population.m_ReliefTime)
                     continue;
             }
-            else if (PlayerShip->GetCalmSince() != -1.0)
+            else if (playerShip->GetCalmSince() != -1.0)
             {
                 continue;
             }
         }
 
         // The formation itself must be available.
-        bool bSpawned = false;
-        if (Entry->bStar == *bStarred &&
-            (Formation->bAllowSimultaneousCreation || Formation->CreatedObjects.empty()) &&
-            (Formation->TimesToCreate == -1 || Formation->TimesCreated < Formation->TimesToCreate) &&
-            Formation->Faction != 0xffffffff && !Formation->Ships.empty())
+        bool spawned = false;
+        if (entry->star == *starred &&
+            (formation->m_AllowSimultaneousCreation || formation->m_CreatedObjects.empty()) &&
+            (formation->m_TimesToCreate == -1 || formation->m_TimesCreated < formation->m_TimesToCreate) &&
+            formation->m_Faction != 0xffffffff && !formation->m_Ships.empty())
         {
             // Every ship line needs an arch -- its npc arch, else a pick for the faction
             // (FUN_06f35890 with level -1).
-            bool bArchs = true;
-            for (std::vector<FEncounterShip>::iterator Ship = Formation->Ships.begin();
-                 Ship != Formation->Ships.end(); ++Ship)
+            bool archs = true;
+            for (std::vector<EncounterShip>::iterator ship = formation->m_Ships.begin();
+                 ship != formation->m_Ships.end(); ++ship)
             {
-                if (Ship->NpcArch.Id == 0)
-                    Ship->Arch = PickFactionShipLineArch(Formation->Faction, &*Ship, -1);
+                if (ship->npcArch.m_ID == 0)
+                    ship->arch = PickFactionShipLineArch(formation->m_Faction, &*ship, -1);
                 else
-                    Ship->Arch = FindNpcShipArch(&Ship->NpcArch.Id, &GNpcShipArchs);   // FUN_06f32480
-                if (Ship->Arch == nullptr)
+                    ship->arch = FindNpcShipArch(&ship->npcArch.m_ID, &g_NpcShipArchs);   // FUN_06f32480
+                if (ship->arch == nullptr)
                 {
-                    bArchs = false;
+                    archs = false;
                     break;
                 }
             }
-            if (bArchs)
+            if (archs)
             {
-                ++Formation->TimesCreated;
+                ++formation->m_TimesCreated;
                 // Unstarred spawns must pass the density restrictions.
-                if (*bStarred ||
-                    CheckDensityRestrictions(&Request->Placement, Restrictions, Formation))
-                    bSpawned = true;
+                if (*starred ||
+                    CheckDensityRestrictions(&request->placement, restrictions, formation))
+                    spawned = true;
             }
         }
 
-        if (bSpawned)
+        if (spawned)
         {
             // The blocks, the ships created from them and the plan.
-            std::list<FContentNpcShipParams> Blocks;
-            std::list<FContentNpcShip*> Ships;
-            FSpawnPlan Plan;
-            SpawnFormation(Request, &Plan, Formation, &Blocks);             // FUN_06ef4eb0
-            if (!Blocks.empty())
+            std::list<CContentNpcShipParams> blocks;
+            std::list<CContentNpcShip*> ships;
+            SpawnPlan plan;
+            SpawnFormation(request, &plan, formation, &blocks);             // FUN_06ef4eb0
+            if (!blocks.empty())
             {
-                FSystemInfo* System = FindSystemInfo(&SystemId);
-                System->FindZone(ZoneId);                                   // result unused
-                if (Plan.Kind == SPAWN_PLAN_DOCK)
+                CSystemInfo* system = FindSystemInfo(&m_SystemID);
+                system->FindZone(m_ZoneID);                                   // result unused
+                if (plan.kind == SPAWN_PLAN_DOCK)
                 {
-                    System->CreateNpcShips(&Blocks, Plan.DockTarget, &Ships);   // FUN_06f73810
+                    system->CreateNpcShips(&blocks, plan.dockTarget, &ships);   // FUN_06f73810
                 }
                 else
                 {
-                    System->CreateNpcShips(&Blocks, 0, &Ships);
-                    if (Request->bArrival)
+                    system->CreateNpcShips(&blocks, 0, &ships);
+                    if (request->arrival)
                     {
                         // The dock hail handler keeps quiet about each new ship for 30 s.
-                        int const HandlerType = kGcsHandlerDockHail;
-                        void* const AnyPhantom = nullptr;                   // DAT_06fb7834
-                        FGcsDockHailHandler* Handler =
-                            static_cast<FGcsDockHailHandler*>(GetGcsHandler(&HandlerType));   // FUN_06ee93f0
-                        for (std::list<FContentNpcShip*>::iterator It = Ships.begin(); It != Ships.end(); ++It)
+                        int const handlerType = GCS_HANDLER_DOCK_HAIL;
+                        void* const anyPhantom = nullptr;                   // DAT_06fb7834
+                        CGcsDockHailHandler* handler =
+                            static_cast<CGcsDockHailHandler*>(GetGcsHandler(&handlerType));   // FUN_06ee93f0
+                        for (std::list<CContentNpcShip*>::iterator it = ships.begin(); it != ships.end(); ++it)
                         {
-                            unsigned int const NewShipId = (*It)->SpaceObjId;
-                            Handler->SuppressHail(&NewShipId, &AnyPhantom, 0x1e);   // FUN_06ee9b70
+                            unsigned int const newShipID = (*it)->m_SpaceObjID;
+                            handler->SuppressHail(&newShipID, &anyPhantom, 0x1e);   // FUN_06ee9b70
                         }
                     }
                 }
                 // Each ship remembers the encounter (+0x5ac).
-                for (std::list<FContentNpcShip*>::iterator It = Ships.begin(); It != Ships.end(); ++It)
-                    (*It)->EncounterParamsId.Id = Nickname.Id;
-                for (std::list<FContentNpcShip*>::iterator It = Ships.begin(); It != Ships.end(); ++It)
+                for (std::list<CContentNpcShip*>::iterator it = ships.begin(); it != ships.end(); ++it)
+                    (*it)->m_EncounterParamsID.m_ID = m_Nickname.m_ID;
+                for (std::list<CContentNpcShip*>::iterator it = ships.begin(); it != ships.end(); ++it)
                 {
-                    unsigned int const NewShipId = (*It)->SpaceObjId;
-                    Formation->CreatedObjects.insert(Formation->CreatedObjects.end(), 1, NewShipId);   // FUN_06f937c0
+                    unsigned int const newShipID = (*it)->m_SpaceObjID;
+                    formation->m_CreatedObjects.insert(formation->m_CreatedObjects.end(), 1, newShipID);   // FUN_06f937c0
                 }
             }
             // The result is the number of blocks (not of created ships).
-            Result = (int)Blocks.size();
+            result = (int)blocks.size();
         }
 
         // An unstarred pass stops at the first spawn.
-        if (Result != 0 && !*bStarred)
-            return Result;
+        if (result != 0 && !*starred)
+            return result;
     }
-    return Result;
+    return result;
 }
 
 // FUN_06ef5a20.
-bool FEncounterParameters::CheckDensityRestrictions(FSpaceObjPlacement const* Placement,
-                                                    std::list<FDensityRestriction> const* Restrictions,
-                                                    FEncounterFormation const* Formation)
+bool EncounterParameters::CheckDensityRestrictions(SpaceObjPlacement const* placement,
+                                                    std::list<DensityRestriction> const* restrictions,
+                                                    EncounterFormation const* formation)
 {
-    for (std::list<FDensityRestriction>::const_iterator Restriction = Restrictions->begin();
-         Restriction != Restrictions->end(); ++Restriction)
+    for (std::list<DensityRestriction>::const_iterator restriction = restrictions->begin();
+         restriction != restrictions->end(); ++restriction)
     {
-        unsigned int const Type = Restriction->Type.Id;
-        int Count = 0;
-        for (std::vector<FEncounterShip>::const_iterator Ship = Formation->Ships.begin();
-             Ship != Formation->Ships.end(); ++Ship)
+        unsigned int const type = restriction->type.m_ID;
+        int count = 0;
+        for (std::vector<EncounterShip>::const_iterator ship = formation->m_Ships.begin();
+             ship != formation->m_Ships.end(); ++ship)
         {
-            if (ContainsId(&Ship->ShipClasses, Type) || ContainsId(&Ship->MakeClasses, Type))
+            if (ContainsID(&ship->shipClasses, type) || ContainsID(&ship->makeClasses, type))
             {
-                ++Count;
+                ++count;
                 continue;
             }
-            if (Ship->NpcArch.Id == 0)
+            if (ship->npcArch.m_ID == 0)
                 continue;
             // The arch record is not null-tested.
-            FNpcShipArch const* Arch = FindNpcShipArch(&Ship->NpcArch.Id, &GNpcShipArchs);
-            if (ContainsId(&Arch->NpcClasses, Type))
-                ++Count;
+            NpcShipArch const* arch = FindNpcShipArch(&ship->npcArch.m_ID, &g_NpcShipArchs);
+            if (ContainsID(&arch->m_NpcClasses, type))
+                ++count;
         }
         // Counted for every restriction; signed compares.
-        int const Near = CountNpcShipsNear(FindSystemInfo(&SystemId), Placement,
-                                           &GEncounterDensityRadiusSP, &GEncounterRestrictionCone,
-                                           &Type);                           // FUN_06f67440
-        if (Count >= 1 && Near + Count > Restriction->MaxCount)
+        int const nearValue = CountNpcShipsNear(FindSystemInfo(&m_SystemID), placement,
+                                           &g_EncounterDensityRadiusSP, &g_EncounterRestrictionCone,
+                                           &type);                           // FUN_06f67440
+        if (count >= 1 && nearValue + count > restriction->maxCount)
             return false;
     }
     return true;
 }
 
 // FUN_06ef4eb0.
-void FEncounterParameters::SpawnFormation(FSpawnRequest const* Request, FSpawnPlan* Plan,
-                                          FEncounterFormation* Formation,
-                                          std::list<FContentNpcShipParams>* Blocks)
+void EncounterParameters::SpawnFormation(SpawnRequest const* request, SpawnPlan* plan,
+                                          EncounterFormation* formation,
+                                          std::list<CContentNpcShipParams>* blocks)
 {
-    FSystemInfo* System = FindSystemInfo(&SystemId);
-    FSystemZone* Zone = System->FindZone(ZoneId);
-    BuildFormationBlocks(Formation, Blocks, Zone, Request->ControllerId);   // FUN_06ef4780
+    CSystemInfo* system = FindSystemInfo(&m_SystemID);
+    SystemZone* zone = system->FindZone(m_ZoneID);
+    BuildFormationBlocks(formation, blocks, zone, request->controllerID);   // FUN_06ef4780
     // Arrivals in single player: the first block's +0x108 = 76.0f.
-    if (pub::SinglePlayer() && Request->bArrival && !Blocks->empty())
-        Blocks->front().InitialLifeTime = 76.0f;
+    if (pub::SinglePlayer() && request->arrival && !blocks->empty())
+        blocks->front().m_InitialLifeTime = 76.0f;
 
     // TU53 places the blocks and fills the plan.
-    bool const bPlaced = PlaceSpawnFormation(Request, System, Zone,
-                                             &Formation->ZoneCreationDistance, Formation->Arrival,
-                                             Plan, &Formation->Faction, Blocks);    // FUN_06f65f10
-    if (!bPlaced)
+    bool const placed = PlaceSpawnFormation(request, system, zone,
+                                             &formation->m_ZoneCreationDistance, formation->m_Arrival,
+                                             plan, &formation->m_Faction, blocks);    // FUN_06f65f10
+    if (!placed)
     {
-        Blocks->clear();
+        blocks->clear();
         return;
     }
 
-    NameFormationBlocks(Blocks, Formation);                                 // FUN_06ef4cf0
-    SetLeaderGuideTargets(System, Plan, &Blocks->front());                  // FUN_06f63cc0
-    FContentNpcShipParams& Leader = Blocks->front();
-    // The encounter path always gives the leader an FGuideDesc (BuildFormationBlocks).
-    FGuideDesc* Desc = static_cast<FGuideDesc*>(Leader.GuideDesc.Pointer);
-    if (Desc != nullptr)
+    NameFormationBlocks(blocks, formation);                                 // FUN_06ef4cf0
+    SetLeaderGuideTargets(system, plan, &blocks->front());                  // FUN_06f63cc0
+    CContentNpcShipParams& leader = blocks->front();
+    // The encounter path always gives the leader an CGuideDesc (BuildFormationBlocks).
+    CGuideDesc* desc = static_cast<CGuideDesc*>(leader.m_GuideDesc.pointer);
+    if (desc != nullptr)
     {
-        CopyPlanToGuideDesc(Plan, Desc);
-        if (Desc->Type == GUIDE_TYPE_TRADE)
+        CopyPlanToGuideDesc(plan, desc);
+        if (desc->m_Type == GUIDE_TYPE_TRADE)
         {
             // A trade guide -- the leader's cargo pick, one unit fitted to each freighter /
             // transport of the formation BEHIND the leader. GenerateCargo has already appended
@@ -952,22 +952,22 @@ void FEncounterParameters::SpawnFormation(FSpawnRequest const* Request, FSpawnPl
             // CargoDesc, which Server SpaceObj_BuildTransportLoadout (06d5f990) turns into a
             // second pod + stack per cargo hardpoint, and later an FLServer crash in
             // CECargo::GetEquipDesc (stacks pointing at freed pods).
-            std::vector<FCargoPick> Cargo;
-            GenerateCargo(System, &Leader, &Cargo);                         // FUN_06f36050
-            if (!Cargo.empty())
+            std::vector<CargoPick> cargo;
+            GenerateCargo(system, &leader, &cargo);                         // FUN_06f36050
+            if (!cargo.empty())
             {
-                std::list<FContentNpcShipParams>::iterator Block = Blocks->begin();
-                for (++Block; Block != Blocks->end(); ++Block)
+                std::list<CContentNpcShipParams>::iterator block = blocks->begin();
+                for (++block; block != blocks->end(); ++block)
                 {
-                    if (!ContainsId(&Block->ClassIds, CreateID("class_freighter")) &&
-                        !ContainsId(&Block->ClassIds, CreateID("class_transport")))
+                    if (!ContainsID(&block->m_ClassIDs, CreateID("class_freighter")) &&
+                        !ContainsID(&block->m_ClassIDs, CreateID("class_transport")))
                         continue;
-                    Cargo.front().Count = 1;
-                    FitCargoToHold(Block->ShipArchId, &Cargo);             // FUN_06f35bf0
-                    for (std::vector<FCargoPick>::const_iterator Pick = Cargo.begin(); Pick != Cargo.end(); ++Pick)
+                    cargo.front().count = 1;
+                    FitCargoToHold(block->m_ShipArchID, &cargo);             // FUN_06f35bf0
+                    for (std::vector<CargoPick>::const_iterator pick = cargo.begin(); pick != cargo.end(); ++pick)
                     {
-                        pub::SpaceObj::CargoDesc const Entry = {Pick->GoodId, Pick->Count};
-                        Block->Cargo.insert(Block->Cargo.end(), 1, Entry); // FUN_06f96770
+                        pub::SpaceObj::CargoDesc const entry = {pick->goodID, pick->count};
+                        block->m_Cargo.insert(block->m_Cargo.end(), 1, entry); // FUN_06f96770
                     }
                 }
             }
@@ -975,111 +975,111 @@ void FEncounterParameters::SpawnFormation(FSpawnRequest const* Request, FSpawnPl
     }
 
     // The leader's placement (+0x90 orientation, +0xb4 position).
-    Transform Placement;
-    for (int Row = 0; Row < 3; ++Row)
+    Transform placement;
+    for (int row = 0; row < 3; ++row)
     {
-        for (int Column = 0; Column < 3; ++Column)
-            Placement.Rotation.E[Row][Column] = Leader.Orientation.E[Row][Column];
+        for (int column = 0; column < 3; ++column)
+            placement.rotation.e[row][column] = leader.m_Orientation.e[row][column];
     }
-    Placement.Translation = Leader.Position;
+    placement.translation = leader.m_Position;
 
     // formation_by_class through the faction's formations, else formation.
-    ID_String FormationId;
-    FormationId.clear();
-    if (!Formation->FormationByClass.IsEmpty())
-        GetFactionProps(&Formation->Faction)->GetFormation(&Formation->FormationByClass.Id,
-                                                           &FormationId.Id);   // FUN_06f50650 / FUN_06f4f3d0
-    else if (!Formation->Formation.IsEmpty())
-        FormationId.Id = Formation->Formation.Id;
-    if (!FormationId.IsEmpty() && Blocks->size() > 1)
-        PlaceFormationBlocks(Blocks, FindFormation(&FormationId.Id), &Placement);   // FUN_06f66c80
+    IDString formationID;
+    formationID.Clear();
+    if (!formation->m_FormationByClass.IsEmpty())
+        GetFactionProps(&formation->m_Faction)->GetFormation(&formation->m_FormationByClass.m_ID,
+                                                           &formationID.m_ID);   // FUN_06f50650 / FUN_06f4f3d0
+    else if (!formation->m_Formation.IsEmpty())
+        formationID.m_ID = formation->m_Formation.m_ID;
+    if (!formationID.IsEmpty() && blocks->size() > 1)
+        PlaceFormationBlocks(blocks, FindFormation(&formationID.m_ID), &placement);   // FUN_06f66c80
 
-    for (std::list<FContentNpcShipParams>::iterator Block = Blocks->begin(); Block != Blocks->end(); ++Block)
-        SpacePopClampBlockAttitudes(Request->PlayerShip, &*Block);          // FUN_06f5a5d0
+    for (std::list<CContentNpcShipParams>::iterator block = blocks->begin(); block != blocks->end(); ++block)
+        SpacePopClampBlockAttitudes(request->playerShip, &*block);          // FUN_06f5a5d0
 }
 
 // FUN_06ef4780.
-void BuildFormationBlocks(FEncounterFormation const* Formation,
-                          std::list<FContentNpcShipParams>* Blocks, FSystemZone* Zone,
-                          unsigned int ControllerId)
+void BuildFormationBlocks(EncounterFormation const* formation,
+                          std::list<CContentNpcShipParams>* blocks, SystemZone* zone,
+                          unsigned int controllerID)
 {
-    int LineIndex = 0;
-    for (std::vector<FEncounterShip>::const_iterator Line = Formation->Ships.begin();
-         Line != Formation->Ships.end(); ++Line, ++LineIndex)
+    int lineIndex = 0;
+    for (std::vector<EncounterShip>::const_iterator line = formation->m_Ships.begin();
+         line != formation->m_Ships.end(); ++line, ++lineIndex)
     {
         // A fresh block with a new guide description (held once).
-        FContentNpcShipParams Params;                                       // FUN_06f33500
-        Params.ControllerId = ControllerId;
-        FGuideDesc* Desc = new FGuideDesc();                                // FUN_06f061b0
-        Params.GuideDesc = Desc;
-        FNpcShipArch* Arch = Line->Arch;
-        Params.Level = Arch->Level;
-        if (LineIndex == 0)
+        CContentNpcShipParams params;                                       // FUN_06f33500
+        params.m_ControllerID = controllerID;
+        CGuideDesc* desc = new CGuideDesc();                                // FUN_06f061b0
+        params.m_GuideDesc = desc;
+        NpcShipArch* arch = line->arch;
+        params.m_Level = arch->m_Level;
+        if (lineIndex == 0)
         {
             // The leader's guide wanders in the zone with the behavior.
-            Desc->WanderZone = &Zone->ZoneId;
-            Desc->Type = Formation->Behavior;
+            desc->m_WanderZone = &zone->m_ZoneID;
+            desc->m_Type = formation->m_Behavior;
         }
-        else if (Params.GuideDesc != nullptr)
+        else if (params.m_GuideDesc != nullptr)
         {
-            Params.GuideDesc->Release();
-            Params.GuideDesc = nullptr;
+            params.m_GuideDesc->Release();
+            params.m_GuideDesc = nullptr;
         }
         // The doubled lifetime is computed in x87 precision before the float store.
-        Params.Longevity = (float)Formation->Longevity;
-        Params.InitialLifeTime = (float)((double)Formation->Longevity * 2.0);
+        params.m_Longevity = (float)formation->m_Longevity;
+        params.m_InitialLifeTime = (float)((double)formation->m_Longevity * 2.0);
 
-        int const Count = rand() * (Line->MaxCount - Line->MinCount + 1) / 0x8000 + Line->MinCount;
-        for (int ShipIndex = 0; ShipIndex < Count; ++ShipIndex)
+        int const count = rand() * (line->maxCount - line->minCount + 1) / 0x8000 + line->minCount;
+        for (int shipIndex = 0; shipIndex < count; ++shipIndex)
         {
-            ApplyNpcShipArch(&Params, Arch, nullptr,
-                             Line->PilotJob.IsEmpty() ? nullptr : &Line->PilotJob);   // FUN_06f348f0
-            if (ShipIndex > 0 && Params.GuideDesc != nullptr)
+            ApplyNpcShipArch(&params, arch, nullptr,
+                             line->pilotJob.IsEmpty() ? nullptr : &line->pilotJob);   // FUN_06f348f0
+            if (shipIndex > 0 && params.m_GuideDesc != nullptr)
             {
-                Params.GuideDesc->Release();
-                Params.GuideDesc = nullptr;
+                params.m_GuideDesc->Release();
+                params.m_GuideDesc = nullptr;
             }
             // make_class ids join the block's classes uniquely.
-            for (std::vector<unsigned int>::const_iterator Class = Line->MakeClasses.begin();
-                 Class != Line->MakeClasses.end(); ++Class)
+            for (std::vector<unsigned int>::const_iterator classObject = line->makeClasses.begin();
+                 classObject != line->makeClasses.end(); ++classObject)
             {
-                if (!ContainsId(&Params.ClassIds, *Class))
-                    Params.ClassIds.insert(Params.ClassIds.end(), *Class);  // FUN_06eae440
+                if (!ContainsID(&params.m_ClassIDs, *classObject))
+                    params.m_ClassIDs.insert(params.m_ClassIDs.end(), *classObject);  // FUN_06eae440
             }
-            Blocks->push_back(Params);                                      // FUN_06ef6b80 + FUN_06ef7bd0
+            blocks->push_back(params);                                      // FUN_06ef6b80 + FUN_06ef7bd0
         }
     }
 }
 
 // FUN_06ef4cf0.
-void __cdecl NameFormationBlocks(std::list<FContentNpcShipParams>* Blocks,
-                                 FEncounterFormation const* Formation)
+void __cdecl NameFormationBlocks(std::list<CContentNpcShipParams>* blocks,
+                                 EncounterFormation const* formation)
 {
     // The leader's guide type and the block count; the guide is not null-tested.
-    FNpcNameRequest Request(Blocks->front().GuideDesc->Type, (int)Blocks->size(),
+    NpcNameRequest request(blocks->front().m_GuideDesc->m_Type, (int)blocks->size(),
                             0, 0, 0);                                        // FUN_06f31670
-    for (std::list<FContentNpcShipParams>::iterator Block = Blocks->begin(); Block != Blocks->end(); ++Block)
+    for (std::list<CContentNpcShipParams>::iterator block = blocks->begin(); block != blocks->end(); ++block)
     {
-        Request.RankLevel = Block->Level;                                   // +0x500
-        Request.ShipArchId = Block->ShipArchId;                             // +0x74
-        FNpcNameParams Name;
-        PickNpcNameGender(Formation->Faction, &Name);                       // FUN_06f319b0
-        if (BuildNpcName(Formation->Faction, &Request, &Name, true))        // FUN_06f319d0
+        request.rankLevel = block->m_Level;                                   // +0x500
+        request.shipArchID = block->m_ShipArchID;                             // +0x74
+        NpcNameParams name;
+        PickNpcNameGender(formation->m_Faction, &name);                       // FUN_06f319b0
+        if (BuildNpcName(formation->m_Faction, &request, &name, true))        // FUN_06f319d0
         {
-            ApplyNpcShipFaction(Formation->Faction, Name.Gender, &*Block);  // FUN_06f34a80
-            if (Block->ReputationHandle != nullptr)
+            ApplyNpcShipFaction(formation->m_Faction, name.gender, &*block);  // FUN_06f34a80
+            if (block->m_ReputationHandle != nullptr)
             {
-                Block->ReputationHandle->Release();
-                Block->ReputationHandle = nullptr;
+                block->m_ReputationHandle->Release();
+                block->m_ReputationHandle = nullptr;
             }
-            CreateNpcNameReputation(&Name, &Block->ReputationHandle);       // FUN_06f31910
+            CreateNpcNameReputation(&name, &block->m_ReputationHandle);       // FUN_06f31910
         }
         // The leader's name fixes the designation of the others.
-        if (Block == Blocks->begin())
+        if (block == blocks->begin())
         {
-            GetFirstNameValue(&Name.First, &Name.Second, &Request.Desig);   // FUN_06f32350
-            GetFirstNameLastValue(&Name.First, &Name.Second, &Request.DesigNumber);   // FUN_06f323c0
+            GetFirstNameValue(&name.first, &name.second, &request.desig);   // FUN_06f32350
+            GetFirstNameLastValue(&name.first, &name.second, &request.desigNumber);   // FUN_06f323c0
         }
-        ++Request.EscortNumber;
+        ++request.escortNumber;
     }
 }

@@ -14,9 +14,9 @@ namespace CmnSysMgr
     // The module-wide "watcher holds a live object" test: retail reads the watched pointer,
     // tests it for 0, subtracts 8 (the Watchable -> IObjRW downcast) and tests again, so the
     // literal 8 counts as empty as well.
-    inline bool IsWatcherLive(BaseWatcher const& Watcher)
+    inline bool IsWatcherLive(BaseWatcher const& watcher)
     {
-        Watchable const* const Target = Watcher.target();
-        return Target != nullptr && reinterpret_cast<std::uintptr_t>(Target) != 8;
+        CWatchable const* const target = watcher.Target();
+        return target != nullptr && reinterpret_cast<std::uintptr_t>(target) != 8;
     }
 }

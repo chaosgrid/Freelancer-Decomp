@@ -1,5 +1,5 @@
 // Inverse kinematics for characters: the small SVD and pseudo-inverse matrix routines, and the
-// FIkEvent joint chain with its damped-least-squares solvers.
+// CIkEvent joint chain with its damped-least-squares solvers.
 //
 // Retail: Deformable2.dll, Src\Deformable2\deformIK.cpp.
 
@@ -20,877 +20,877 @@
 #include <new>
 #include <vector>
 
-static double IkLen3(const Vector* Vec);
-static void IkCross3(Vector* Dest, const Vector* Left, const Vector* Right);
-static void IkColsToMat(Matrix* Out, const Vector* Col0, const Vector* Col1, const Vector* Col2);
-static Matrix* IkEulerClamp(Matrix* Out, const FEngineJointBlock* Bone, const Matrix* Mat);
+static double IkLen3(const Vector* vec);
+static void IkCross3(Vector* dest, const Vector* left, const Vector* right);
+static void IkColsToMat(Matrix* out, const Vector* col0, const Vector* col1, const Vector* col2);
+static Matrix* IkEulerClamp(Matrix* out, const EngineJointBlock* bone, const Matrix* mat);
 
-static void IkEulerExtract(float* OutYaw, float* OutPitch, float* OutRoll, const Matrix* Mat,
-                           bool bAlt);
+static void IkEulerExtract(float* outYaw, float* outPitch, float* outRoll, const Matrix* mat,
+                           bool alt);
 
-static void IkMathMulMatrix(Matrix* Out, const Matrix* Left, const Matrix* Right);
+static void IkMathMulMatrix(Matrix* out, const Matrix* left, const Matrix* right);
 
 
 // IK current and trial poses; row zero holds the start joint.
-static Matrix G_IkCurRot[G_IkMaxJoints + 1];
-static Vector G_IkCurPos[G_IkMaxJoints + 1];
-static Vector G_IkNewPos[G_IkMaxJoints + 1];
-static Matrix G_IkNewRot[G_IkMaxJoints + 1];
+static Matrix g_IkCurRot[IK_MAX_JOINTS + 1];
+static Vector g_IkCurPos[IK_MAX_JOINTS + 1];
+static Vector g_IkNewPos[IK_MAX_JOINTS + 1];
+static Matrix g_IkNewRot[IK_MAX_JOINTS + 1];
 
 // FUN_065f9d70 transpose; FUN_065faef0 A*B; FUN_065fafc0 A*x.
-void FSvdMatrix::Transpose(FSvdMatrix* Out) const
+void SvdMatrix::Transpose(SvdMatrix* out) const
 {
-    Out->RowCount = ColCount;
-    Out->ColCount = RowCount;
-    const int Rows = RowCount;
-    const int Cols = ColCount;
-    for (int Row = 0; Row < Rows; ++Row)
+    out->m_RowCount = m_ColCount;
+    out->m_ColCount = m_RowCount;
+    const int rows = m_RowCount;
+    const int cols = m_ColCount;
+    for (int row = 0; row < rows; ++row)
     {
-        for (int Col = 0; Col < Cols; ++Col)
-            Out->Cell[Col][Row] = Cell[Row][Col];
+        for (int col = 0; col < cols; ++col)
+            out->m_Cell[col][row] = m_Cell[row][col];
     }
 }
 
 // Shared helpers for the two damped-least-squares solvers.
 
-// FSvdMatrix-shaped vectors (FUN_065fafc0 writes its row count into the thirteenth dword).
-struct FIkVec
+// SvdMatrix-shaped vectors (FUN_065fafc0 writes its row count into the thirteenth dword).
+struct IkVec
 {
-    float Cell[12];
-    int Count;
+    float cell[12];
+    int count;
 };
 
-static_assert(sizeof(FIkVec) == 0x34, "IK vector is 13 dwords");
+static_assert(sizeof(IkVec) == 0x34, "IK vector is 13 dwords");
 
 // Keep Rest9 adjacent: a locked first joint writes into the preceding cells.
-struct FIkDlsJacobian
+struct IkDlsJacobian
 {
-    Matrix Rest9;
-    FSvdMatrix J;
+    Matrix rest9;
+    SvdMatrix j;
 };
 
-static_assert(offsetof(FIkDlsJacobian, J) == 0x24, "the Jacobian sits right after the scratch");
+static_assert(offsetof(IkDlsJacobian, j) == 0x24, "the Jacobian sits right after the scratch");
 
 // The locals both solvers share, by their frame slots (FUN_065fc000 / FUN_065fce60). Nothing
-// in the frame is cleared: J, the vectors, TargetPos / TargetMat when their flag is clear and
+// in the frame is cleared: J, the vectors, TargetPos / targetMat when their flag is clear and
 // Held3 before the first unlocked joint hold whatever was there, as in retail.
-struct FIkDlsFrame
+struct IkDlsFrame
 {
-    bool bPos;               // [0x13] / [0x13]  AimFlags bit 5
-    bool bOri;               // [0x11] / [0x12]  AimFlags bit 6
-    int PosDim;              // [0x48] / [0x54]  bPos ? 3 : 0
-    int TaskDim;             // [0x58] / [0x58]  PosDim + (bOri ? 3 : 0)
-    int Dof;                 // [0x38] / [0x40]
-    int JointIters;          // [0x30] / [0x44]
-    int EndIndex;            // [0x64] / [0x70]  JointCount, the chain end's scratch row
-    int Counter;             // [0x24] / [0x20]
-    int CounterFloor;        // [0xa8] / [0x9c]
-    float Alpha;             // [0x20] / [0x28]
-    float Accum;             // [0x1c] / [0x24]
-    Vector TargetPos;        // [0x68] / [0x5c]  TargetA, copied when bPos
-    Matrix TargetMat;        // [0x2d0] / [0x2c4] TargetB, copied when bOri
-    Quaternion TargetQ;      // [0x124] / [0x118]
-    Vector Held3;            // [0xac] / [0xac]
-    FIkDlsJacobian Block;    // [0x2f4] / [0x2e8]
-    FSvdMatrix JtJ;          // [0x560] / [0x554]
-    FSvdMatrix Jt;           // [0x7a8] / [0x79c]
-    FSvdMatrix Pinv;         // [0x9f0] / [0x9e4]
-    FIkVec Error;            // [0x134] / [0x128]
-    FIkVec Achieved;         // [0x168] / [0x15c]
-    FIkVec JtE;              // [0x19c] / [0x190]
-    FIkVec Delta;            // [0x268] / [0x25c]
-    FIkVec Pull;             // [0x29c] / [0x290]
+    bool pos;               // [0x13] / [0x13]  m_AimFlags bit 5
+    bool ori;               // [0x11] / [0x12]  m_AimFlags bit 6
+    int posDim;              // [0x48] / [0x54]  pos ? 3 : 0
+    int taskDim;             // [0x58] / [0x58]  posDim + (ori ? 3 : 0)
+    int dof;                 // [0x38] / [0x40]
+    int jointIters;          // [0x30] / [0x44]
+    int endIndex;            // [0x64] / [0x70]  JointCount, the chain end's scratch row
+    int counter;             // [0x24] / [0x20]
+    int counterFloor;        // [0xa8] / [0x9c]
+    float alpha;             // [0x20] / [0x28]
+    float accum;             // [0x1c] / [0x24]
+    Vector targetPos;        // [0x68] / [0x5c]  m_TargetA, copied when pos
+    Matrix targetMat;        // [0x2d0] / [0x2c4] m_TargetB, copied when ori
+    Quaternion targetQ;      // [0x124] / [0x118]
+    Vector held3;            // [0xac] / [0xac]
+    IkDlsJacobian block;    // [0x2f4] / [0x2e8]
+    SvdMatrix jtJ;          // [0x560] / [0x554]
+    SvdMatrix jt;           // [0x7a8] / [0x79c]
+    SvdMatrix pinv;         // [0x9f0] / [0x9e4]
+    IkVec error;            // [0x134] / [0x128]
+    IkVec achieved;         // [0x168] / [0x15c]
+    IkVec jtE;              // [0x19c] / [0x190]
+    IkVec delta;            // [0x268] / [0x25c]
+    IkVec pull;             // [0x29c] / [0x290]
 };
 
 // The dimension stores before the first round. The J counts are the only ones read as stored;
 // FUN_065f9d70, FUN_065faef0 and FUN_065fafc0 rewrite the others.
-static void IkDlsSetup(FIkDlsFrame* Frame)
+static void IkDlsSetup(IkDlsFrame* frame)
 {
-    Frame->Block.J.RowCount = Frame->TaskDim;
-    Frame->Block.J.ColCount = Frame->Dof;
-    Frame->Jt.RowCount = Frame->Dof;
-    Frame->Jt.ColCount = Frame->TaskDim;
-    Frame->JtJ.RowCount = Frame->TaskDim + Frame->Dof;
-    Frame->JtJ.ColCount = Frame->Dof;
-    Frame->Delta.Count = Frame->Dof;
-    Frame->Achieved.Count = Frame->TaskDim;
-    Frame->Counter = 1;
-    Frame->CounterFloor = 1;
-    Frame->Alpha = 1.0f;
-    Frame->Accum = 0.0f;
+    frame->block.j.m_RowCount = frame->taskDim;
+    frame->block.j.m_ColCount = frame->dof;
+    frame->jt.m_RowCount = frame->dof;
+    frame->jt.m_ColCount = frame->taskDim;
+    frame->jtJ.m_RowCount = frame->taskDim + frame->dof;
+    frame->jtJ.m_ColCount = frame->dof;
+    frame->delta.count = frame->dof;
+    frame->achieved.count = frame->taskDim;
+    frame->counter = 1;
+    frame->counterFloor = 1;
+    frame->alpha = 1.0f;
+    frame->accum = 0.0f;
 }
 
 // Shared scratch used by the SVD scalar operations.
-static float G_SvdSqrArg = 0.0f;
+static float g_SvdSqrArg = 0.0f;
 
 // FUN_065f9e00 (two floats; ECX unused).
-static double SvdPythag(float Left, float Right)
+static double SvdPythag(float left, float right)
 {
-    const double AbsLeft = std::fabs((double)Left);
-    const float AbsRight = std::fabs(Right);
-    if (AbsLeft > (double)AbsRight)
+    const double absLeft = std::fabs((double)left);
+    const float absRight = std::fabs(right);
+    if (absLeft > (double)absRight)
     {
-        const double Ratio = (double)AbsRight / AbsLeft;
-        G_SvdSqrArg = (float)Ratio;
-        if (Ratio == 0.0)
-            return AbsLeft * std::sqrt(0.0 + 1.0);
-        const double RatioF = (double)G_SvdSqrArg;
-        return AbsLeft * std::sqrt(RatioF * RatioF + 1.0);
+        const double ratio = (double)absRight / absLeft;
+        g_SvdSqrArg = (float)ratio;
+        if (ratio == 0.0)
+            return absLeft * std::sqrt(0.0 + 1.0);
+        const double ratioF = (double)g_SvdSqrArg;
+        return absLeft * std::sqrt(ratioF * ratioF + 1.0);
     }
-    if ((double)AbsRight == 0.0)
+    if ((double)absRight == 0.0)
         return 0.0;
-    const double Ratio = AbsLeft / (double)AbsRight;
-    G_SvdSqrArg = (float)Ratio;
-    if (Ratio == 0.0)
-        return std::sqrt(0.0 + 1.0) * (double)AbsRight;
-    const double RatioF = (double)G_SvdSqrArg;
-    return std::sqrt(RatioF * RatioF + 1.0) * (double)AbsRight;
+    const double ratio = absLeft / (double)absRight;
+    g_SvdSqrArg = (float)ratio;
+    if (ratio == 0.0)
+        return std::sqrt(0.0 + 1.0) * (double)absRight;
+    const double ratioF = (double)g_SvdSqrArg;
+    return std::sqrt(ratioF * ratioF + 1.0) * (double)absRight;
 }
 
 // FUN_065f9ed0. Retail rounds the sum to float once before the compare, as SSE float addition
 // does.
-static bool SvdIsNegligible(float Value, float Anorm)
+static bool SvdIsNegligible(float value, float anorm)
 {
-    return (Value + Anorm) == Anorm;
+    return (value + anorm) == anorm;
 }
 
-static float SvdAbs(float Value)
+static float SvdAbs(float value)
 {
-    return (Value < 0.0f) ? -Value : Value;
+    return (value < 0.0f) ? -value : value;
 }
 
-static float G_SvdMaxArg1 = 0.0f;
-static float G_SvdMaxArg2 = 0.0f;
-static int G_SvdMinArg1 = 0;
-static int G_SvdMinArg2 = 0;
+static float g_SvdMaxArg1 = 0.0f;
+static float g_SvdMaxArg2 = 0.0f;
+static int g_SvdMinArg1 = 0;
+static int g_SvdMinArg2 = 0;
 
-static float& SvdCell(float* Base, int Row, int Col)
+static float& SvdCell(float* base, int row, int col)
 {
-    return Base[Row * G_SvdMaxDim + Col];
+    return base[row * SVD_MAX_DIM + col];
 }
 
 // Retail's sign test before each FSQRT / FABS sets C0 when below zero OR unordered (a NaN
 // counts as negative).
-static bool SvdSignC0(float Value)
+static bool SvdSignC0(float value)
 {
-    return !((double)Value >= 0.0);
+    return !((double)value >= 0.0);
 }
 
 // |Value| negated unless the sign test set C0: the FABS / (C0 ? FCHS) / FCHS tail both
 // Householder halves use.
-static double SvdNegSignOf(double Value, bool bSignNegative)
+static double SvdNegSignOf(double value, bool signNegative)
 {
-    double Magnitude = std::fabs(Value);
-    if (bSignNegative)
-        Magnitude = -Magnitude;
-    return -Magnitude;
+    double magnitude = std::fabs(value);
+    if (signNegative)
+        magnitude = -magnitude;
+    return -magnitude;
 }
 
 // FUN_065f9f00 (thiscall on the source matrix: A, W, V): Golub-Reinsch SVD.
-unsigned char FSvdMatrix::SvdCmp(float* A, float* W, float* V)
+unsigned char SvdMatrix::SvdCmp(float* a, float* w, float* v)
 {
-    float Rv1[12];
-    float G = 0.0f;
-    float Anorm = 0.0f;
-    double Scale = 0.0;
-    int L = 0;
-    int I = 0;
-    while (I < ColCount)
+    float rv1[12];
+    float g = 0.0f;
+    float anorm = 0.0f;
+    double scale = 0.0;
+    int l = 0;
+    int i = 0;
+    while (i < m_ColCount)
     {
-        L = I + 1;
-        Rv1[I] = (float)(Scale * (double)G);
-        G = 0.0f;
-        Scale = 0.0;
-        double Sum = 0.0;
-        if (I < RowCount)
+        l = i + 1;
+        rv1[i] = (float)(scale * (double)g);
+        g = 0.0f;
+        scale = 0.0;
+        double sum = 0.0;
+        if (i < m_RowCount)
         {
-            for (int K = I; K < RowCount; ++K)
-                Scale += std::fabs((double)(SvdCell(A, K, I)));
-            if (Scale != 0.0)
+            for (int k = i; k < m_RowCount; ++k)
+                scale += std::fabs((double)(SvdCell(a, k, i)));
+            if (scale != 0.0)
             {
-                const double Inv = 1.0 / Scale;
-                for (int K = I; K < RowCount; ++K)
+                const double inv = 1.0 / scale;
+                for (int k = i; k < m_RowCount; ++k)
                 {
-                    const double Scaled = Inv * (double)(SvdCell(A, K, I));
-                    SvdCell(A, K, I) = (float)Scaled;
-                    Sum += Scaled * Scaled;
+                    const double scaled = inv * (double)(SvdCell(a, k, i));
+                    SvdCell(a, k, i) = (float)scaled;
+                    sum += scaled * scaled;
                 }
-                const float F = SvdCell(A, I, I);
-                G = (float)(SvdNegSignOf(std::sqrt(Sum), SvdSignC0(F)));
-                const double H = (double)F * (double)G - Sum;
-                SvdCell(A, I, I) = (float)((double)F - (double)G);
-                if (L < ColCount)
+                const float f = SvdCell(a, i, i);
+                g = (float)(SvdNegSignOf(std::sqrt(sum), SvdSignC0(f)));
+                const double h = (double)f * (double)g - sum;
+                SvdCell(a, i, i) = (float)((double)f - (double)g);
+                if (l < m_ColCount)
                 {
-                    const double HInv = 1.0 / H;
-                    for (int J = L; J < ColCount; ++J)
+                    const double hInv = 1.0 / h;
+                    for (int j = l; j < m_ColCount; ++j)
                     {
-                        double Dot = 0.0;
-                        if (I < RowCount)
+                        double dot = 0.0;
+                        if (i < m_RowCount)
                         {
-                            for (int K = I; K < RowCount; ++K)
-                                Dot += (double)(SvdCell(A, K, J)) *
-                                       (double)(SvdCell(A, K, I));
+                            for (int k = i; k < m_RowCount; ++k)
+                                dot += (double)(SvdCell(a, k, j)) *
+                                       (double)(SvdCell(a, k, i));
                         }
-                        const float Factor = (float)(HInv * Dot);
-                        if (I >= RowCount)
+                        const float factor = (float)(hInv * dot);
+                        if (i >= m_RowCount)
                             continue;
 
-                        for (int K = I; K < RowCount; ++K)
-                            SvdCell(A, K, J) = (float)(
-                                (double)Factor * SvdCell(A, K, I) +
-                                (double)(SvdCell(A, K, J)));
+                        for (int k = i; k < m_RowCount; ++k)
+                            SvdCell(a, k, j) = (float)(
+                                (double)factor * SvdCell(a, k, i) +
+                                (double)(SvdCell(a, k, j)));
                     }
                 }
-                for (int K = I; K < RowCount; ++K)
-                    SvdCell(A, K, I) = (float)(Scale * (double)(SvdCell(A, K, I)));
+                for (int k = i; k < m_RowCount; ++k)
+                    SvdCell(a, k, i) = (float)(scale * (double)(SvdCell(a, k, i)));
             }
         }
-        W[I] = (float)(Scale * (double)G);
+        w[i] = (float)(scale * (double)g);
 
-        G = 0.0f;
-        Scale = 0.0;
-        Sum = 0.0;
-        if (I < RowCount && I != ColCount && L < ColCount)
+        g = 0.0f;
+        scale = 0.0;
+        sum = 0.0;
+        if (i < m_RowCount && i != m_ColCount && l < m_ColCount)
         {
-            for (int K = L; K < ColCount; ++K)
-                Scale += std::fabs((double)(SvdCell(A, I, K)));
-            if (Scale != 0.0)
+            for (int k = l; k < m_ColCount; ++k)
+                scale += std::fabs((double)(SvdCell(a, i, k)));
+            if (scale != 0.0)
             {
-                const double Inv = 1.0 / Scale;
-                for (int K = L; K < ColCount; ++K)
+                const double inv = 1.0 / scale;
+                for (int k = l; k < m_ColCount; ++k)
                 {
-                    const double Scaled = Inv * (double)(SvdCell(A, I, K));
-                    SvdCell(A, I, K) = (float)Scaled;
-                    Sum += Scaled * Scaled;
+                    const double scaled = inv * (double)(SvdCell(a, i, k));
+                    SvdCell(a, i, k) = (float)scaled;
+                    sum += scaled * scaled;
                 }
-                const float SumF = (float)Sum;
-                const float F = SvdCell(A, I, L);
-                const double Gd = SvdNegSignOf(std::sqrt((double)SumF), SvdSignC0(F));
-                G = (float)Gd;
-                const float H = (float)(Gd * (double)F -
-                                                   (double)SumF);
-                SvdCell(A, I, L) = (float)((double)F - (double)G);
-                if (L < ColCount)
+                const float sumF = (float)sum;
+                const float f = SvdCell(a, i, l);
+                const double gd = SvdNegSignOf(std::sqrt((double)sumF), SvdSignC0(f));
+                g = (float)gd;
+                const float h = (float)(gd * (double)f -
+                                                   (double)sumF);
+                SvdCell(a, i, l) = (float)((double)f - (double)g);
+                if (l < m_ColCount)
                 {
-                    const double HInv = 1.0 / (double)H;
-                    for (int K = L; K < ColCount; ++K)
-                        Rv1[K] = (float)(HInv * (double)(SvdCell(A, I, K)));
+                    const double hInv = 1.0 / (double)h;
+                    for (int k = l; k < m_ColCount; ++k)
+                        rv1[k] = (float)(hInv * (double)(SvdCell(a, i, k)));
                 }
-                if (L < RowCount)
+                if (l < m_RowCount)
                 {
-                    for (int J = L; J < RowCount; ++J)
+                    for (int j = l; j < m_RowCount; ++j)
                     {
-                        double Dot = 0.0;
-                        if (L < ColCount)
+                        double dot = 0.0;
+                        if (l < m_ColCount)
                         {
-                            for (int K = L; K < ColCount; ++K)
-                                Dot += (double)(SvdCell(A, I, K)) *
-                                       (double)(SvdCell(A, J, K));
+                            for (int k = l; k < m_ColCount; ++k)
+                                dot += (double)(SvdCell(a, i, k)) *
+                                       (double)(SvdCell(a, j, k));
                         }
-                        if (L >= ColCount)
+                        if (l >= m_ColCount)
                             continue;
 
-                        for (int K = L; K < ColCount; ++K)
-                            SvdCell(A, J, K) = (float)(
-                                Dot * (double)Rv1[K] +
-                                (double)(SvdCell(A, J, K)));
+                        for (int k = l; k < m_ColCount; ++k)
+                            SvdCell(a, j, k) = (float)(
+                                dot * (double)rv1[k] +
+                                (double)(SvdCell(a, j, k)));
                     }
                 }
-                if (L < ColCount)
+                if (l < m_ColCount)
                 {
-                    for (int K = L; K < ColCount; ++K)
-                        SvdCell(A, I, K) = (float)(Scale * (double)(SvdCell(A, I, K)));
+                    for (int k = l; k < m_ColCount; ++k)
+                        SvdCell(a, i, k) = (float)(scale * (double)(SvdCell(a, i, k)));
                 }
             }
         }
-        G_SvdMaxArg1 = Anorm;
-        G_SvdMaxArg2 = (float)(std::fabs((double)W[I]) +
-                                          std::fabs((double)Rv1[I]));
-        if (!(Anorm > G_SvdMaxArg2))
-            Anorm = G_SvdMaxArg2;
-        I = L;
+        g_SvdMaxArg1 = anorm;
+        g_SvdMaxArg2 = (float)(std::fabs((double)w[i]) +
+                                          std::fabs((double)rv1[i]));
+        if (!(anorm > g_SvdMaxArg2))
+            anorm = g_SvdMaxArg2;
+        i = l;
     }
 
     // Right-hand transforms into V, i from n-1 down; g (float) and l carry.
-    I = ColCount - 1;
-    while (I >= 0)
+    i = m_ColCount - 1;
+    while (i >= 0)
     {
-        if (I < ColCount)
+        if (i < m_ColCount)
         {
-            if (G != 0.0f)
+            if (g != 0.0f)
             {
-                if (L < ColCount)
+                if (l < m_ColCount)
                 {
-                    const double GInv = 1.0 / (double)G;
-                    for (int J = L; J < ColCount; ++J)
-                        SvdCell(V, J, I) = (float)(
-                            (double)(SvdCell(A, I, J)) /
-                            (double)(SvdCell(A, I, L)) * GInv);
+                    const double gInv = 1.0 / (double)g;
+                    for (int j = l; j < m_ColCount; ++j)
+                        SvdCell(v, j, i) = (float)(
+                            (double)(SvdCell(a, i, j)) /
+                            (double)(SvdCell(a, i, l)) * gInv);
                 }
-                if (L < ColCount)
+                if (l < m_ColCount)
                 {
-                    for (int J = L; J < ColCount; ++J)
+                    for (int j = l; j < m_ColCount; ++j)
                     {
-                        double Dot = 0.0;
-                        if (L < ColCount)
+                        double dot = 0.0;
+                        if (l < m_ColCount)
                         {
-                            for (int K = L; K < ColCount; ++K)
-                                Dot += (double)(SvdCell(V, K, J)) *
-                                       (double)(SvdCell(A, I, K));
+                            for (int k = l; k < m_ColCount; ++k)
+                                dot += (double)(SvdCell(v, k, j)) *
+                                       (double)(SvdCell(a, i, k));
                         }
-                        if (L >= ColCount)
+                        if (l >= m_ColCount)
                             continue;
 
-                        for (int K = L; K < ColCount; ++K)
-                            SvdCell(V, K, J) = (float)(
-                                Dot * (double)(SvdCell(V, K, I)) +
-                                (double)(SvdCell(V, K, J)));
+                        for (int k = l; k < m_ColCount; ++k)
+                            SvdCell(v, k, j) = (float)(
+                                dot * (double)(SvdCell(v, k, i)) +
+                                (double)(SvdCell(v, k, j)));
                     }
                 }
             }
-            if (L < ColCount)
+            if (l < m_ColCount)
             {
-                for (int J = L; J < ColCount; ++J)
+                for (int j = l; j < m_ColCount; ++j)
                 {
-                    SvdCell(V, J, I) = 0.0f;
-                    SvdCell(V, I, J) = 0.0f;
+                    SvdCell(v, j, i) = 0.0f;
+                    SvdCell(v, i, j) = 0.0f;
                 }
             }
         }
-        SvdCell(V, I, I) = 1.0f;
-        G = Rv1[I];
-        L = I;
-        I -= 1;
+        SvdCell(v, i, i) = 1.0f;
+        g = rv1[i];
+        l = i;
+        i -= 1;
     }
 
     // Left-hand transforms into A, i from min(m, n)-1 down (IMIN through DAT_066032a4 /
     // DAT_066032a0).
-    G_SvdMinArg1 = RowCount;
-    G_SvdMinArg2 = ColCount;
-    const int MinDim = (G_SvdMinArg1 < G_SvdMinArg2) ? G_SvdMinArg1 : G_SvdMinArg2;
-    I = MinDim - 1;
-    while (I >= 0)
+    g_SvdMinArg1 = m_RowCount;
+    g_SvdMinArg2 = m_ColCount;
+    const int minDim = (g_SvdMinArg1 < g_SvdMinArg2) ? g_SvdMinArg1 : g_SvdMinArg2;
+    i = minDim - 1;
+    while (i >= 0)
     {
-        L = I + 1;
-        const float WVal = W[I];
-        if (L < ColCount)
+        l = i + 1;
+        const float wVal = w[i];
+        if (l < m_ColCount)
         {
-            for (int J = L; J < ColCount; ++J)
-                SvdCell(A, I, J) = 0.0f;
+            for (int j = l; j < m_ColCount; ++j)
+                SvdCell(a, i, j) = 0.0f;
         }
-        if (WVal != 0.0f)
+        if (wVal != 0.0f)
         {
-            const float GInv = (float)(1.0 / (double)WVal);
-            if (L < ColCount)
+            const float gInv = (float)(1.0 / (double)wVal);
+            if (l < m_ColCount)
             {
-                for (int J = L; J < ColCount; ++J)
+                for (int j = l; j < m_ColCount; ++j)
                 {
-                    double Dot = 0.0;
-                    if (L < RowCount)
+                    double dot = 0.0;
+                    if (l < m_RowCount)
                     {
-                        for (int K = L; K < RowCount; ++K)
-                            Dot += (double)(SvdCell(A, K, I)) *
-                                   (double)(SvdCell(A, K, J));
+                        for (int k = l; k < m_RowCount; ++k)
+                            dot += (double)(SvdCell(a, k, i)) *
+                                   (double)(SvdCell(a, k, j));
                     }
-                    const float Factor = (float)(
-                        Dot / (double)(SvdCell(A, I, I)) * (double)GInv);
-                    if (I >= RowCount)
+                    const float factor = (float)(
+                        dot / (double)(SvdCell(a, i, i)) * (double)gInv);
+                    if (i >= m_RowCount)
                         continue;
 
-                    for (int K = I; K < RowCount; ++K)
-                        SvdCell(A, K, J) = (float)(
-                            (double)Factor * SvdCell(A, K, I) +
-                            (double)(SvdCell(A, K, J)));
+                    for (int k = i; k < m_RowCount; ++k)
+                        SvdCell(a, k, j) = (float)(
+                            (double)factor * SvdCell(a, k, i) +
+                            (double)(SvdCell(a, k, j)));
                 }
             }
-            if (I < RowCount)
+            if (i < m_RowCount)
             {
-                for (int K = I; K < RowCount; ++K)
-                    SvdCell(A, K, I) = (float)((double)GInv *
-                                                          (double)(SvdCell(A, K, I)));
+                for (int k = i; k < m_RowCount; ++k)
+                    SvdCell(a, k, i) = (float)((double)gInv *
+                                                          (double)(SvdCell(a, k, i)));
             }
         }
         else
         {
-            if (I < RowCount)
+            if (i < m_RowCount)
             {
-                for (int K = I; K < RowCount; ++K)
-                    SvdCell(A, K, I) = 0.0f;
+                for (int k = i; k < m_RowCount; ++k)
+                    SvdCell(a, k, i) = 0.0f;
             }
         }
-        SvdCell(A, I, I) = (float)((double)(SvdCell(A, I, I)) + 1.0);
-        I -= 1;
+        SvdCell(a, i, i) = (float)((double)(SvdCell(a, i, i)) + 1.0);
+        i -= 1;
     }
 
     // Diagonalisation, k from n-1 down, its from 1.
-    int K = ColCount - 1;
-    while (K >= 0)
+    int k = m_ColCount - 1;
+    while (k >= 0)
     {
-        int Its = 1;
+        int its = 1;
         for (;;)
         {
             // l from k down. |rv1[l]| negligible -> no cancellation;
             // |W[l-1]| negligible (or l ran below 0) -> cancellation with this l.
-            bool bCancel = true;
-            int Nm = K - 1;
-            L = K;
-            while (L >= 0)
+            bool cancel = true;
+            int nm = k - 1;
+            l = k;
+            while (l >= 0)
             {
-                Nm = L - 1;
-                if (SvdIsNegligible(SvdAbs(Rv1[L]), Anorm))
+                nm = l - 1;
+                if (SvdIsNegligible(SvdAbs(rv1[l]), anorm))
                 {
-                    bCancel = false;
+                    cancel = false;
                     break;
                 }
-                if (SvdIsNegligible(SvdAbs(W[Nm]), Anorm))
+                if (SvdIsNegligible(SvdAbs(w[nm]), anorm))
                     break;
-                L = Nm;
+                l = nm;
             }
-            if (bCancel && L <= K)
+            if (cancel && l <= k)
             {
                 // c is stored as float, s stays double on the FPU.
-                float Cos = 0.0f;
-                double Sin = 1.0;
-                for (int Row = L; Row <= K; ++Row)
+                float cosValue = 0.0f;
+                double sinValue = 1.0;
+                for (int row = l; row <= k; ++row)
                 {
-                    const float F = (float)(Sin * (double)Rv1[Row]);
-                    Rv1[Row] = (float)((double)Cos * Rv1[Row]);
-                    if (SvdIsNegligible(SvdAbs(F), Anorm))
+                    const float f = (float)(sinValue * (double)rv1[row]);
+                    rv1[row] = (float)((double)cosValue * rv1[row]);
+                    if (SvdIsNegligible(SvdAbs(f), anorm))
                         break;
-                    const float Gw = W[Row];
-                    const double Hyp = SvdPythag(F, Gw);
-                    W[Row] = (float)Hyp;
-                    const double HInv = 1.0 / Hyp;
-                    Cos = (float)((double)Gw * HInv);
-                    Sin = -(HInv * (double)F);
-                    for (int J = 0; J < RowCount; ++J)
+                    const float gw = w[row];
+                    const double hyp = SvdPythag(f, gw);
+                    w[row] = (float)hyp;
+                    const double hInv = 1.0 / hyp;
+                    cosValue = (float)((double)gw * hInv);
+                    sinValue = -(hInv * (double)f);
+                    for (int j = 0; j < m_RowCount; ++j)
                     {
-                        const double Y = (double)(SvdCell(A, J, Nm));
-                        const double Z = (double)(SvdCell(A, J, Row));
-                        SvdCell(A, J, Nm) = (float)(Y * Cos + Z * Sin);
-                        SvdCell(A, J, Row) = (float)(Z * Cos - Y * Sin);
+                        const double y = (double)(SvdCell(a, j, nm));
+                        const double z = (double)(SvdCell(a, j, row));
+                        SvdCell(a, j, nm) = (float)(y * cosValue + z * sinValue);
+                        SvdCell(a, j, row) = (float)(z * cosValue - y * sinValue);
                     }
                 }
             }
 
-            const float Z = W[K];
-            if (L == K)
+            const float z = w[k];
+            if (l == k)
             {
                 // Only "below zero" flips; an unordered compare (NaN) does not.
-                if ((double)Z < 0.0)
+                if ((double)z < 0.0)
                 {
-                    W[K] = -Z;
-                    for (int J = 0; J < ColCount; ++J)
-                        SvdCell(V, J, K) = -SvdCell(V, J, K);
+                    w[k] = -z;
+                    for (int j = 0; j < m_ColCount; ++j)
+                        SvdCell(v, j, k) = -SvdCell(v, j, k);
                 }
                 break;
             }
-            if (Its == G_SvdMaxIter)
+            if (its == SVD_MAX_ITER)
                 return 0;
 
             // Shift from the bottom 2x2 minor.
-            float X = W[L];
-            Nm = K - 1;
-            float Y = W[Nm];
-            float Gv = Rv1[Nm];
-            float H = Rv1[K];
-            float F = (float)(
-                (((double)Y - Z) * ((double)Z + Y) +
-                 ((double)Gv - H) * ((double)H + Gv)) /
-                ((double)Y * H + (double)Y * H));
-            const double GSigned = SvdSignC0(F) ? -std::fabs(SvdPythag(F, 1.0f))
-                                                : std::fabs(SvdPythag(F, 1.0f));
-            F = (float)(
-                (((double)Y / ((double)F + GSigned) - H) * H +
-                 ((double)X - Z) * ((double)X + Z)) /
-                (double)X);
-            float Cos = 1.0f;
-            float Sin = 1.0f;
+            float x = w[l];
+            nm = k - 1;
+            float y = w[nm];
+            float gv = rv1[nm];
+            float h = rv1[k];
+            float f = (float)(
+                (((double)y - z) * ((double)z + y) +
+                 ((double)gv - h) * ((double)h + gv)) /
+                ((double)y * h + (double)y * h));
+            const double gSigned = SvdSignC0(f) ? -std::fabs(SvdPythag(f, 1.0f))
+                                                : std::fabs(SvdPythag(f, 1.0f));
+            f = (float)(
+                (((double)y / ((double)f + gSigned) - h) * h +
+                 ((double)x - z) * ((double)x + z)) /
+                (double)x);
+            float cosValue = 1.0f;
+            float sinValue = 1.0f;
 
             // The QR sweep; every quantity is stored as float between steps.
-            for (int J = L; J <= Nm; ++J)
+            for (int j = l; j <= nm; ++j)
             {
-                const int Next = J + 1;
-                const float GNext = Rv1[Next];
-                Y = W[Next];
-                H = (float)((double)Sin * GNext);
-                Gv = (float)((double)Cos * GNext);
-                double Zd = SvdPythag(F, H);
-                Rv1[J] = (float)Zd;
-                double ZInv = 1.0 / Zd;
-                Cos = (float)((double)F * ZInv);
-                Sin = (float)(ZInv * (double)H);
-                F = (float)((double)X * Cos + (double)Gv * Sin);
-                Gv = (float)((double)Cos * Gv - (double)X * Sin);
-                H = (float)((double)Y * Sin);
-                Y = (float)((double)Y * Cos);
-                for (int Jj = 0; Jj < ColCount; ++Jj)
+                const int next = j + 1;
+                const float gNext = rv1[next];
+                y = w[next];
+                h = (float)((double)sinValue * gNext);
+                gv = (float)((double)cosValue * gNext);
+                double zd = SvdPythag(f, h);
+                rv1[j] = (float)zd;
+                double zInv = 1.0 / zd;
+                cosValue = (float)((double)f * zInv);
+                sinValue = (float)(zInv * (double)h);
+                f = (float)((double)x * cosValue + (double)gv * sinValue);
+                gv = (float)((double)cosValue * gv - (double)x * sinValue);
+                h = (float)((double)y * sinValue);
+                y = (float)((double)y * cosValue);
+                for (int jj = 0; jj < m_ColCount; ++jj)
                 {
-                    const double Vx = (double)(SvdCell(V, Jj, J));
-                    const double Vz = (double)(SvdCell(V, Jj, Next));
-                    SvdCell(V, Jj, J) = (float)(Vx * Cos + Vz * Sin);
-                    SvdCell(V, Jj, Next) = (float)(Vz * Cos - Vx * Sin);
+                    const double vx = (double)(SvdCell(v, jj, j));
+                    const double vz = (double)(SvdCell(v, jj, next));
+                    SvdCell(v, jj, j) = (float)(vx * cosValue + vz * sinValue);
+                    SvdCell(v, jj, next) = (float)(vz * cosValue - vx * sinValue);
                 }
-                Zd = SvdPythag(F, H);
-                W[J] = (float)Zd;
-                if (Zd != 0.0)
+                zd = SvdPythag(f, h);
+                w[j] = (float)zd;
+                if (zd != 0.0)
                 {
-                    ZInv = 1.0 / Zd;
-                    Cos = (float)((double)F * ZInv);
-                    Sin = (float)(ZInv * (double)H);
+                    zInv = 1.0 / zd;
+                    cosValue = (float)((double)f * zInv);
+                    sinValue = (float)(zInv * (double)h);
                 }
-                F = (float)((double)Y * Sin + (double)Cos * Gv);
-                X = (float)((double)Y * Cos - (double)Sin * Gv);
-                for (int Jj = 0; Jj < RowCount; ++Jj)
+                f = (float)((double)y * sinValue + (double)cosValue * gv);
+                x = (float)((double)y * cosValue - (double)sinValue * gv);
+                for (int jj = 0; jj < m_RowCount; ++jj)
                 {
-                    const double Ay = (double)(SvdCell(A, Jj, J));
-                    const double Az = (double)(SvdCell(A, Jj, Next));
-                    SvdCell(A, Jj, J) = (float)(Ay * Cos + Az * Sin);
-                    SvdCell(A, Jj, Next) = (float)(Az * Cos - Ay * Sin);
+                    const double ay = (double)(SvdCell(a, jj, j));
+                    const double az = (double)(SvdCell(a, jj, next));
+                    SvdCell(a, jj, j) = (float)(ay * cosValue + az * sinValue);
+                    SvdCell(a, jj, next) = (float)(az * cosValue - ay * sinValue);
                 }
             }
-            W[K] = X;
-            Rv1[L] = 0.0f;
-            Rv1[K] = F;
-            Its += 1;
-            if (Its > G_SvdMaxIter)
+            w[k] = x;
+            rv1[l] = 0.0f;
+            rv1[k] = f;
+            its += 1;
+            if (its > SVD_MAX_ITER)
                 break;
         }
-        K -= 1;
+        k -= 1;
     }
     return 1;
 }
 
-static const char* const G_FdumpFileMat =
+static const char* const g_FdumpFileMat =
     "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Deformable2\\Mat.h";
 
-static void SvdScaleColumns(const FSvdMatrix* V, const float* W, FSvdMatrix* Out)
+static void SvdScaleColumns(const SvdMatrix* v, const float* w, SvdMatrix* out)
 {
-    Out->RowCount = V->RowCount;
-    Out->ColCount = V->ColCount;
-    const int Rows = V->RowCount;
-    const int Cols = V->ColCount;
-    for (int Row = 0; Row < Rows; ++Row)
+    out->m_RowCount = v->m_RowCount;
+    out->m_ColCount = v->m_ColCount;
+    const int rows = v->m_RowCount;
+    const int cols = v->m_ColCount;
+    for (int row = 0; row < rows; ++row)
     {
-        for (int Col = 0; Col < Cols; ++Col)
-            Out->Cell[Row][Col] = W[Col] * V->Cell[Row][Col];
+        for (int col = 0; col < cols; ++col)
+            out->m_Cell[row][col] = w[col] * v->m_Cell[row][col];
     }
 }
 
-static void SvdMulABt(const FSvdMatrix* Left, const FSvdMatrix* Right, FSvdMatrix* Out)
+static void SvdMulABt(const SvdMatrix* left, const SvdMatrix* right, SvdMatrix* out)
 {
-    Out->RowCount = Left->RowCount;
-    Out->ColCount = Right->RowCount;
-    const int Rows = Left->RowCount;
+    out->m_RowCount = left->m_RowCount;
+    out->m_ColCount = right->m_RowCount;
+    const int rows = left->m_RowCount;
     // Retail quirk: Out.n = Right.m, but the loop bound is Right.n (+0x244).
-    const int OutCols = Right->ColCount;
-    const int Inner = Left->ColCount;
+    const int outCols = right->m_ColCount;
+    const int inner = left->m_ColCount;
     // The cell is accumulated in place, so each step rounds to float once (the product never
     // does on its own).
-    for (int Row = 0; Row < Rows; ++Row)
+    for (int row = 0; row < rows; ++row)
     {
-        for (int Col = 0; Col < OutCols; ++Col)
+        for (int col = 0; col < outCols; ++col)
         {
-            float Sum = 0.0f;
-            for (int K = 0; K < Inner; ++K)
-                Sum = (float)((double)Right->Cell[Col][K] *
-                                             (double)Left->Cell[Row][K] +
-                                         (double)Sum);
-            Out->Cell[Row][Col] = Sum;
+            float sum = 0.0f;
+            for (int k = 0; k < inner; ++k)
+                sum = (float)((double)right->m_Cell[col][k] *
+                                             (double)left->m_Cell[row][k] +
+                                         (double)sum);
+            out->m_Cell[row][col] = sum;
         }
     }
 }
 
 // FUN_065fadb0 (thiscall on the source matrix: Out).
-void FSvdMatrix::PseudoInverse(FSvdMatrix* Out)
+void SvdMatrix::PseudoInverse(SvdMatrix* out)
 {
-    Out->RowCount = ColCount;
-    Out->ColCount = RowCount;
-    const int N = ColCount;
-    float W[12];
-    int Index = 0;
-    while (Index < N)
+    out->m_RowCount = m_ColCount;
+    out->m_ColCount = m_RowCount;
+    const int n = m_ColCount;
+    float w[12];
+    int index = 0;
+    while (index < n)
     {
-        W[Index] = 0.0f;
-        Index += 1;
+        w[index] = 0.0f;
+        index += 1;
     }
-    FSvdMatrix V;
-    V.RowCount = ColCount;
-    V.ColCount = ColCount;
-    FSvdMatrix Work = *this;
+    SvdMatrix v;
+    v.m_RowCount = m_ColCount;
+    v.m_ColCount = m_ColCount;
+    SvdMatrix work = *this;
 
-    if (SvdCmp(&Work.Cell[0][0], W, &V.Cell[0][0]) == 0)
-        FDUMP(kFdumpWarning, "%s(%d) : WARNING:General:%s", G_FdumpFileMat, 0x2E8,
+    if (SvdCmp(&work.m_Cell[0][0], w, &v.m_Cell[0][0]) == 0)
+        g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", g_FdumpFileMat, 0x2E8,
               "svdcmp: didnt approach a finite soln.");
 
-    Index = 0;
-    while (Index < N)
+    index = 0;
+    while (index < n)
     {
-        if ((double)W[Index] < 1.0e-6)
-            W[Index] = 0.0f;
+        if ((double)w[index] < 1.0e-6)
+            w[index] = 0.0f;
         else
-            W[Index] = (float)(1.0 / (double)W[Index]);
-        Index += 1;
+            w[index] = (float)(1.0 / (double)w[index]);
+        index += 1;
     }
 
-    FSvdMatrix Scaled;
-    Scaled.RowCount = V.RowCount;
-    Scaled.ColCount = V.ColCount;
-    SvdScaleColumns(&V, W, &Scaled);
-    SvdMulABt(&Scaled, &Work, Out);
+    SvdMatrix scaled;
+    scaled.m_RowCount = v.m_RowCount;
+    scaled.m_ColCount = v.m_ColCount;
+    SvdScaleColumns(&v, w, &scaled);
+    SvdMulABt(&scaled, &work, out);
 }
 
 // .data:066029e8: the __FILE__ FUN_065fb030 pushes at line 0x15.
-static const char* const G_FdumpFileDeformIk =
+static const char* const g_FdumpFileDeformIk =
     "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Deformable2\\deformIK.cpp";
 
 // FUN_065fb030 (thiscall on the event: JointCount).
-bool FIkEvent::SetJointCount(unsigned int JointCount)
+bool CIkEvent::SetJointCount(unsigned int jointCount)
 {
-    if (JointCount > (unsigned int)G_IkMaxJoints)
+    if (jointCount > (unsigned int)IK_MAX_JOINTS)
     {
-        char Message[0x2000];
-        FDUMP(kFdumpWarning, "%s(%d) : WARNING:General:%s", G_FdumpFileDeformIk, 0x15,
-              FormatDeformMessage(Message, "too many joints specified for ik event. %d / %d",
-                                  (int)JointCount, G_IkMaxJoints));
+        char message[0x2000];
+        g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", g_FdumpFileDeformIk, 0x15,
+              FormatDeformMessage(message, "too many joints specified for ik event. %d / %d",
+                                  (int)jointCount, IK_MAX_JOINTS));
         return false;
     }
-    this->JointCount = (int)JointCount;
+    this->m_JointCount = (int)jointCount;
     return true;
 }
 
 // FUN_065fb090: count of yaw/pitch/roll outside [min,max] on Relative.
-static int IkEulerOutOfRange(const FEngineJointBlock* Bone, float Yaw, float Pitch, float Roll)
+static int IkEulerOutOfRange(const EngineJointBlock* bone, float yaw, float pitch, float roll)
 {
-    int Count = 0;
-    if (Yaw < Bone->YawMin || Bone->YawMax < Yaw)
-        Count += 1;
-    if (Pitch < Bone->PitchMin || Bone->PitchMax < Pitch)
-        Count += 1;
-    if (Roll < Bone->RollMin || Bone->RollMax < Roll)
-        Count += 1;
-    return Count;
+    int count = 0;
+    if (yaw < bone->yawMin || bone->yawMax < yaw)
+        count += 1;
+    if (pitch < bone->pitchMin || bone->pitchMax < pitch)
+        count += 1;
+    if (roll < bone->rollMin || bone->rollMax < roll)
+        count += 1;
+    return count;
 }
 
-static void IkCopy3(Vector* Dest, const Vector* Src)
+static void IkCopy3(Vector* dest, const Vector* src)
 {
-    *Dest = *Src;
+    *dest = *src;
 }
 
 // FUN_065fb100 (Out, Dir, Parent 3x3, flags byte).
-static void IkLookAt(Matrix* Out, const Vector* Dir, const Matrix* Parent, unsigned char Flags)
+static void IkLookAt(Matrix* out, const Vector* dir, const Matrix* parent, unsigned char flags)
 {
-    Vector Col0 = {0.0f, 0.0f, 0.0f};
-    Vector Col1 = {0.0f, 0.0f, 0.0f};
-    Vector Col2 = {0.0f, 0.0f, 0.0f};
-    if ((Flags & kIkAimAxisX) != 0)
+    Vector col0 = {0.0f, 0.0f, 0.0f};
+    Vector col1 = {0.0f, 0.0f, 0.0f};
+    Vector col2 = {0.0f, 0.0f, 0.0f};
+    if ((flags & IK_AIM_AXIS_X) != 0)
     {
-        IkCopy3(&Col0, Dir);
-        const double P2 = (double)Parent->E[0][2];
-        const double P5 = (double)Parent->E[1][2];
-        const double P8 = (double)Parent->E[2][2];
-        Col2.x = (float)((double)Col0.z * P5 - (double)Col0.y * P8);
-        Col2.y = (float)(P8 * (double)Col0.x - (double)Col0.z * P2);
-        Col2.z = (float)((double)Col0.y * P2 - P5 * (double)Col0.x);
-        const double Y0 = (double)Col2.x;
-        const double Y1 = (double)Col2.y;
-        const double Y2 = (double)Col2.z;
-        const double Inv = 1.0 / std::sqrt(Y2 * Y2 + Y1 * Y1 + Y0 * Y0);
-        Col1 = {(float)(Y0 * Inv), (float)(Y1 * Inv), (float)(Y2 * Inv)};
-        IkCross3(&Col2, &Col0, &Col1);
+        IkCopy3(&col0, dir);
+        const double p2 = (double)parent->e[0][2];
+        const double p5 = (double)parent->e[1][2];
+        const double p8 = (double)parent->e[2][2];
+        col2.x = (float)((double)col0.z * p5 - (double)col0.y * p8);
+        col2.y = (float)(p8 * (double)col0.x - (double)col0.z * p2);
+        col2.z = (float)((double)col0.y * p2 - p5 * (double)col0.x);
+        const double y0 = (double)col2.x;
+        const double y1 = (double)col2.y;
+        const double y2 = (double)col2.z;
+        const double inv = 1.0 / std::sqrt(y2 * y2 + y1 * y1 + y0 * y0);
+        col1 = {(float)(y0 * inv), (float)(y1 * inv), (float)(y2 * inv)};
+        IkCross3(&col2, &col0, &col1);
     }
-    else if ((Flags & kIkAimAxisY) != 0)
+    else if ((flags & IK_AIM_AXIS_Y) != 0)
     {
-        IkCopy3(&Col1, Dir);
-        Vector Temp = {Parent->E[0][0], Parent->E[1][0], Parent->E[2][0]};
-        IkCross3(&Col2, &Temp, &Col1);
-        const double Inv = 1.0 / IkLen3(&Col2);
-        Col2.x = (float)((double)Col2.x * Inv);
-        Col2.y = (float)((double)Col2.y * Inv);
-        Col2.z = (float)((double)Col2.z * Inv);
-        IkCross3(&Col0, &Col1, &Col2);
+        IkCopy3(&col1, dir);
+        Vector temp = {parent->e[0][0], parent->e[1][0], parent->e[2][0]};
+        IkCross3(&col2, &temp, &col1);
+        const double inv = 1.0 / IkLen3(&col2);
+        col2.x = (float)((double)col2.x * inv);
+        col2.y = (float)((double)col2.y * inv);
+        col2.z = (float)((double)col2.z * inv);
+        IkCross3(&col0, &col1, &col2);
     }
-    else if ((Flags & kIkAimAxisZ) != 0)
+    else if ((flags & IK_AIM_AXIS_Z) != 0)
     {
-        IkCopy3(&Col2, Dir);
-        Col1 = {Parent->E[0][1], Parent->E[1][1], Parent->E[2][1]};
-        IkCross3(&Col0, &Col1, &Col2);
-        const double Inv = 1.0 / IkLen3(&Col0);
-        Col0.x = (float)((double)Col0.x * Inv);
-        Col0.y = (float)((double)Col0.y * Inv);
-        Col0.z = (float)((double)Col0.z * Inv);
-        IkCross3(&Col1, &Col2, &Col0);
+        IkCopy3(&col2, dir);
+        col1 = {parent->e[0][1], parent->e[1][1], parent->e[2][1]};
+        IkCross3(&col0, &col1, &col2);
+        const double inv = 1.0 / IkLen3(&col0);
+        col0.x = (float)((double)col0.x * inv);
+        col0.y = (float)((double)col0.y * inv);
+        col0.z = (float)((double)col0.z * inv);
+        IkCross3(&col1, &col2, &col0);
     }
-    IkColsToMat(Out, &Col0, &Col1, &Col2);
+    IkColsToMat(out, &col0, &col1, &col2);
 }
 
 // FUN_065fb480 (ECX = vec): returned in ST0 as a double, never rounded to float.
-static double IkLen3(const Vector* Vec)
+static double IkLen3(const Vector* vec)
 {
-    const double X = (double)Vec->x;
-    const double Y = (double)Vec->y;
-    const double Z = (double)Vec->z;
-    return std::sqrt(X * X + Y * Y + Z * Z);
+    const double x = (double)vec->x;
+    const double y = (double)vec->y;
+    const double z = (double)vec->z;
+    return std::sqrt(x * x + y * y + z * z);
 }
 
 // FUN_065fb4b0: each component is a difference of two double products, stored once as float.
-static void IkCross3(Vector* Dest, const Vector* Left, const Vector* Right)
+static void IkCross3(Vector* dest, const Vector* left, const Vector* right)
 {
-    const double Z = (double)Left->x * Right->y - (double)Left->y * Right->x;
-    const double Y = (double)Left->z * Right->x - (double)Right->z * Left->x;
-    const double X = (double)Left->y * Right->z - (double)Left->z * Right->y;
-    *Dest = {(float)X, (float)Y, (float)Z};
+    const double z = (double)left->x * right->y - (double)left->y * right->x;
+    const double y = (double)left->z * right->x - (double)right->z * left->x;
+    const double x = (double)left->y * right->z - (double)left->z * right->y;
+    *dest = {(float)x, (float)y, (float)z};
 }
 
 // FUN_065fb4f0: columns → 3×3.
-static void IkColsToMat(Matrix* Out, const Vector* Col0, const Vector* Col1, const Vector* Col2)
+static void IkColsToMat(Matrix* out, const Vector* col0, const Vector* col1, const Vector* col2)
 {
-    Out->E[0][0] = Col0->x;
-    Out->E[1][0] = Col0->y;
-    Out->E[2][0] = Col0->z;
-    Out->E[0][1] = Col1->x;
-    Out->E[1][1] = Col1->y;
-    Out->E[2][1] = Col1->z;
-    Out->E[0][2] = Col2->x;
-    Out->E[1][2] = Col2->y;
-    Out->E[2][2] = Col2->z;
+    out->e[0][0] = col0->x;
+    out->e[1][0] = col0->y;
+    out->e[2][0] = col0->z;
+    out->e[0][1] = col1->x;
+    out->e[1][1] = col1->y;
+    out->e[2][1] = col1->z;
+    out->e[0][2] = col2->x;
+    out->e[1][2] = col2->y;
+    out->e[2][2] = col2->z;
 }
 
-static void IkCopy4(Quaternion* Dest, const Quaternion* Src)
+static void IkCopy4(Quaternion* dest, const Quaternion* src)
 {
-    *Dest = *Src;
+    *dest = *src;
 }
 
-static void IkCopy9(Matrix* Dest, const Matrix* Src)
+static void IkCopy9(Matrix* dest, const Matrix* src)
 {
-    float* const DestFloats = &Dest->E[0][0];
-    const float* const SrcFloats = &Src->E[0][0];
-    int Index = 0;
-    while (Index < 9)
+    float* const destFloats = &dest->e[0][0];
+    const float* const srcFloats = &src->e[0][0];
+    int index = 0;
+    while (index < 9)
     {
-        DestFloats[Index] = SrcFloats[Index];
-        Index += 1;
+        destFloats[index] = srcFloats[index];
+        index += 1;
     }
 }
 
 // The single-joint body LAB_065fb540 inlines; Bone is the IEngine +0xC4 result.
-static void IkSolveSingleJoint(FIkEvent* Event, FIkApplyGate* Gate, const FEngineJointBlock* Bone)
+static void IkSolveSingleJoint(CIkEvent* event, IkApplyGate* gate, const EngineJointBlock* bone)
 {
-    const InstanceIndex Joint = Gate->Joint;
-    const Matrix* ParentRot = G_Engine->GetInstanceOrientation(G_Engine->GetInstanceParent(Joint));
-    Matrix Local;
-    IkCopy9(&Local, ParentRot);
-    Matrix Trans;
-    if ((Event->AimFlags & kIkAimOrientationTarget) != 0)
+    const InstanceIndex joint = gate->joint;
+    const Matrix* parentRot = g_Engine->GetInstanceOrientation(g_Engine->GetInstanceParent(joint));
+    Matrix local;
+    IkCopy9(&local, parentRot);
+    Matrix trans;
+    if ((event->m_AimFlags & IK_AIM_ORIENTATION_TARGET) != 0)
     {
-        Trans.E[0][0] = Local.E[0][0];
-        Trans.E[0][1] = Local.E[1][0];
-        Trans.E[0][2] = Local.E[2][0];
-        Trans.E[1][0] = Local.E[0][1];
-        Trans.E[1][1] = Local.E[1][1];
-        Trans.E[1][2] = Local.E[2][1];
-        Trans.E[2][0] = Local.E[0][2];
-        Trans.E[2][1] = Local.E[1][2];
-        Trans.E[2][2] = Local.E[2][2];
-        AcquireMathEngine()->MulMatrix(Local,
-                                       Trans,
-                                       *Event->TargetB);
+        trans.e[0][0] = local.e[0][0];
+        trans.e[0][1] = local.e[1][0];
+        trans.e[0][2] = local.e[2][0];
+        trans.e[1][0] = local.e[0][1];
+        trans.e[1][1] = local.e[1][1];
+        trans.e[1][2] = local.e[2][1];
+        trans.e[2][0] = local.e[0][2];
+        trans.e[2][1] = local.e[1][2];
+        trans.e[2][2] = local.e[2][2];
+        AcquireMathEngine()->MulMatrix(local,
+                                       trans,
+                                       *event->m_TargetB);
     }
     else
     {
-        const Vector* Pos = G_Engine->GetInstancePosition(Joint);
-        Vector P;
-        IkCopy3(&P, Pos);
-        const Vector* Target = Event->TargetA;
-        Vector Diff;
-        const Vector* Src = Target;
-        if ((Event->AimFlags & kIkAimTargetIsPoint) != 0)
+        const Vector* pos = g_Engine->GetInstancePosition(joint);
+        Vector p;
+        IkCopy3(&p, pos);
+        const Vector* target = event->m_TargetA;
+        Vector diff;
+        const Vector* src = target;
+        if ((event->m_AimFlags & IK_AIM_TARGET_IS_POINT) != 0)
         {
-            Diff.x = (float)((double)Target->x - (double)P.x);
-            Diff.y = (float)((double)Target->y - (double)P.y);
-            Diff.z = (float)((double)Target->z - (double)P.z);
-            Src = &Diff;
+            diff.x = (float)((double)target->x - (double)p.x);
+            diff.y = (float)((double)target->y - (double)p.y);
+            diff.z = (float)((double)target->z - (double)p.z);
+            src = &diff;
         }
-        Vector Dir;
-        IkCopy3(&Dir, Src);
-        const double X = (double)Dir.x;
-        const double Y = (double)Dir.y;
-        const double Z = (double)Dir.z;
-        const double Inv = 1.0 / std::sqrt(Y * Y + Z * Z + X * X);
-        Dir = {(float)(X * Inv), (float)(Y * Inv), (float)(Z * Inv)};
-        Matrix Look;
-        IkLookAt(&Look, &Dir, &Local, (unsigned char)Event->AimFlags);
-        Trans.E[0][0] = Local.E[0][0];
-        Trans.E[0][1] = Local.E[1][0];
-        Trans.E[0][2] = Local.E[2][0];
-        Trans.E[1][0] = Local.E[0][1];
-        Trans.E[1][1] = Local.E[1][1];
-        Trans.E[1][2] = Local.E[2][1];
-        Trans.E[2][0] = Local.E[0][2];
-        Trans.E[2][1] = Local.E[1][2];
-        Trans.E[2][2] = Local.E[2][2];
-        AcquireMathEngine()->MulMatrix(Local,
-                                       Trans,
-                                       Look);
+        Vector dir;
+        IkCopy3(&dir, src);
+        const double x = (double)dir.x;
+        const double y = (double)dir.y;
+        const double z = (double)dir.z;
+        const double inv = 1.0 / std::sqrt(y * y + z * z + x * x);
+        dir = {(float)(x * inv), (float)(y * inv), (float)(z * inv)};
+        Matrix look;
+        IkLookAt(&look, &dir, &local, (unsigned char)event->m_AimFlags);
+        trans.e[0][0] = local.e[0][0];
+        trans.e[0][1] = local.e[1][0];
+        trans.e[0][2] = local.e[2][0];
+        trans.e[1][0] = local.e[0][1];
+        trans.e[1][1] = local.e[1][1];
+        trans.e[1][2] = local.e[2][1];
+        trans.e[2][0] = local.e[0][2];
+        trans.e[2][1] = local.e[1][2];
+        trans.e[2][2] = local.e[2][2];
+        AcquireMathEngine()->MulMatrix(local,
+                                       trans,
+                                       look);
     }
-    Matrix Result;
-    IkCopy9(&Result, &Local);
-    if ((Event->AimFlags & kIkAimNoClamp) == 0)
+    Matrix result;
+    IkCopy9(&result, &local);
+    if ((event->m_AimFlags & IK_AIM_NO_CLAMP) == 0)
     {
-        Matrix Clamp;
-        const Matrix* Clamped = IkEulerClamp(&Clamp, Bone, &Result);
-        IkCopy9(&Result, Clamped);
+        Matrix clamp;
+        const Matrix* clamped = IkEulerClamp(&clamp, bone, &result);
+        IkCopy9(&result, clamped);
     }
-    Quaternion Q;
-    AcquireMathEngine()->MatrixToQuaternion(Q,
-                                            Result); // +0x50
-    IkCopy4(Event->Quats, &Q);
+    Quaternion q;
+    AcquireMathEngine()->MatrixToQuaternion(q,
+                                            result); // +0x50
+    IkCopy4(event->m_Quats, &q);
 }
 
 // LAB_065fb540, the IK event's only table slot (06601340): EngBase's FUN_0661b420 calls it on
 // the channel owner with (sampled value, channel key, bind descriptor, time).
 // LAB_065fb540 (IK event vtable slot 0: OutQuat, MatchId, Gate, Time).
-int DACOM_API FIkEvent::Apply(float* OutQuat, unsigned long ChannelKey, void* BindDesc, float Time)
+int DACOM_API CIkEvent::Apply(float* outQuat, unsigned long channelKey, void* bindDesc, float time)
 {
-    int MatchId = (int)ChannelKey;
-    FIkApplyGate* Gate = static_cast<FIkApplyGate*>(BindDesc);
-    (void)Time;
-    if ((StateFlags & kIkStateStopped) != 0)
+    int matchID = (int)channelKey;
+    IkApplyGate* gate = static_cast<IkApplyGate*>(bindDesc);
+    (void)time;
+    if ((m_StateFlags & IK_STATE_STOPPED) != 0)
     {
-        for (int Index = 0; Index < JointCount; ++Index)
+        for (int index = 0; index < m_JointCount; ++index)
         {
-            if ((int)Channels[Index] != MatchId)
+            if ((int)m_Channels[index] != matchID)
                 continue;
 
-            G_Engine->GetJointParams(
-                JointIds[Index], 0,
-                OutQuat);
+            g_Engine->GetJointParams(
+                m_JointIDs[index], 0,
+                outQuat);
             return 1;
         }
         return 1;
     }
 
-    const int OldTick = ApplyTick;
-    ApplyTick = OldTick + 1;
-    if (OldTick == 0 && Gate->SkipFlag == 0)
+    const int oldTick = m_ApplyTick;
+    m_ApplyTick = oldTick + 1;
+    if (oldTick == 0 && gate->skipFlag == 0)
     {
-        const FEngineJointBlock* Bone = G_Engine->GetInstanceRelative(Gate->Joint);
-        if (JointCount == 1)
-            IkSolveSingleJoint(this, Gate, Bone);
-        else if ((StateFlags & kIkStateSphereAxis) != 0)
+        const EngineJointBlock* bone = g_Engine->GetInstanceRelative(gate->joint);
+        if (m_JointCount == 1)
+            IkSolveSingleJoint(this, gate, bone);
+        else if ((m_StateFlags & IK_STATE_SPHERE_AXIS) != 0)
             SolveDlsAlt();
         else
             SolveDls();
     }
 
-    if (ApplyTick == JointCount)
-        ApplyTick = 0;
+    if (m_ApplyTick == m_JointCount)
+        m_ApplyTick = 0;
 
-    for (int Index = 0; Index < JointCount; ++Index)
+    for (int index = 0; index < m_JointCount; ++index)
     {
-        if ((int)Channels[Index] == MatchId)
+        if ((int)m_Channels[index] == matchID)
         {
-            IkCopy4(reinterpret_cast<Quaternion*>(OutQuat), &Quats[Index]);
+            IkCopy4(reinterpret_cast<Quaternion*>(outQuat), &m_Quats[index]);
             return 0;
         }
     }
@@ -898,749 +898,749 @@ int DACOM_API FIkEvent::Apply(float* OutQuat, unsigned long ChannelKey, void* Bi
 }
 
 // FUN_065fb900 (Out9, Bone, Mat9). Returns Out9.
-static Matrix* IkEulerClamp(Matrix* Out, const FEngineJointBlock* Bone, const Matrix* Mat)
+static Matrix* IkEulerClamp(Matrix* out, const EngineJointBlock* bone, const Matrix* mat)
 {
-    float Yaw = 0.0f;
-    float Pitch = 0.0f;
-    float Roll = 0.0f;
-    IkEulerExtract(&Yaw, &Pitch, &Roll, Mat, false);
-    const int Score = IkEulerOutOfRange(Bone, Yaw, Pitch, Roll);
-    if (Score != 0)
+    float yaw = 0.0f;
+    float pitch = 0.0f;
+    float roll = 0.0f;
+    IkEulerExtract(&yaw, &pitch, &roll, mat, false);
+    const int score = IkEulerOutOfRange(bone, yaw, pitch, roll);
+    if (score != 0)
     {
-        float AltYaw = 0.0f;
-        float AltPitch = 0.0f;
-        float AltRoll = 0.0f;
-        IkEulerExtract(&AltYaw, &AltPitch, &AltRoll, Mat, true);
-        if (!(IkEulerOutOfRange(Bone, AltYaw, AltPitch, AltRoll) > Score))
+        float altYaw = 0.0f;
+        float altPitch = 0.0f;
+        float altRoll = 0.0f;
+        IkEulerExtract(&altYaw, &altPitch, &altRoll, mat, true);
+        if (!(IkEulerOutOfRange(bone, altYaw, altPitch, altRoll) > score))
         {
-            Yaw = AltYaw;
-            Pitch = AltPitch;
-            Roll = AltRoll;
+            yaw = altYaw;
+            pitch = altPitch;
+            roll = altRoll;
         }
     }
 
-    bool bChanged = false;
-    if (Yaw < Bone->YawMin)
+    bool changed = false;
+    if (yaw < bone->yawMin)
     {
-        Yaw = Bone->YawMin;
-        bChanged = true;
+        yaw = bone->yawMin;
+        changed = true;
     }
-    if (Yaw > Bone->YawMax)
+    if (yaw > bone->yawMax)
     {
-        Yaw = Bone->YawMax;
-        bChanged = true;
+        yaw = bone->yawMax;
+        changed = true;
     }
-    if (Pitch < Bone->PitchMin)
+    if (pitch < bone->pitchMin)
     {
-        Pitch = Bone->PitchMin;
-        bChanged = true;
+        pitch = bone->pitchMin;
+        changed = true;
     }
-    if (Pitch > Bone->PitchMax)
+    if (pitch > bone->pitchMax)
     {
-        Pitch = Bone->PitchMax;
-        bChanged = true;
+        pitch = bone->pitchMax;
+        changed = true;
     }
-    if (Roll < Bone->RollMin)
+    if (roll < bone->rollMin)
     {
-        Roll = Bone->RollMin;
-        bChanged = true;
+        roll = bone->rollMin;
+        changed = true;
     }
-    if (Roll > Bone->RollMax)
+    if (roll > bone->rollMax)
     {
-        Roll = Bone->RollMax;
-        bChanged = true;
+        roll = bone->rollMax;
+        changed = true;
     }
 
-    Matrix Local;
-    if (!bChanged)
-        IkCopy9(&Local, Mat);
+    Matrix local;
+    if (!changed)
+        IkCopy9(&local, mat);
     else
-        IkEulerRebuild(&Local, Yaw, Pitch, Roll);
-    IkCopy9(Out, &Local);
-    return Out;
+        IkEulerRebuild(&local, yaw, pitch, roll);
+    IkCopy9(out, &local);
+    return out;
 }
 
 // DAT_066013a8: the float 0x36000000 = 2^-19, written out exactly.
-static const float G_IkGimbalEps = 1.9073486328125e-06f;
+static const float IK_GIMBAL_EPS = 1.9073486328125e-06f;
 
 // FUN_065fbb90 (OutYaw, OutPitch, OutRoll, Mat9, bAlt byte).
-static void IkEulerExtract(float* OutYaw, float* OutPitch, float* OutRoll, const Matrix* Mat,
-                           bool bAlt)
+static void IkEulerExtract(float* outYaw, float* outPitch, float* outRoll, const Matrix* mat,
+                           bool alt)
 {
-    const double M0 = (double)Mat->E[0][0];
-    const double M3 = (double)Mat->E[1][0];
-    const double M6 = (double)Mat->E[2][0];
-    const double Hyp = std::sqrt(M0 * M0 + M3 * M3);
-    if (!(Hyp > (double)G_IkGimbalEps))
+    const double m0 = (double)mat->e[0][0];
+    const double m3 = (double)mat->e[1][0];
+    const double m6 = (double)mat->e[2][0];
+    const double hyp = std::sqrt(m0 * m0 + m3 * m3);
+    if (!(hyp > (double)IK_GIMBAL_EPS))
     {
-        if (bAlt)
+        if (alt)
         {
-            *OutYaw = (float)(std::atan2((double)Mat->E[1][2], -(double)Mat->E[1][1]));
-            *OutPitch = (float)(std::atan2(M6, -Hyp));
+            *outYaw = (float)(std::atan2((double)mat->e[1][2], -(double)mat->e[1][1]));
+            *outPitch = (float)(std::atan2(m6, -hyp));
         }
         else
         {
-            *OutYaw = (float)(std::atan2(-(double)Mat->E[1][2], (double)Mat->E[1][1]));
-            *OutPitch = (float)(std::atan2(-M6, Hyp));
+            *outYaw = (float)(std::atan2(-(double)mat->e[1][2], (double)mat->e[1][1]));
+            *outPitch = (float)(std::atan2(-m6, hyp));
         }
-        *OutRoll = 0.0f;
+        *outRoll = 0.0f;
         return;
     }
-    if (bAlt)
+    if (alt)
     {
-        *OutYaw = (float)(std::atan2((double)Mat->E[2][1], -(double)Mat->E[2][2]));
-        *OutPitch = (float)(std::atan2(-M6, -Hyp));
-        *OutRoll = (float)(std::atan2(M3, -M0));
+        *outYaw = (float)(std::atan2((double)mat->e[2][1], -(double)mat->e[2][2]));
+        *outPitch = (float)(std::atan2(-m6, -hyp));
+        *outRoll = (float)(std::atan2(m3, -m0));
         return;
     }
-    *OutYaw = (float)(std::atan2((double)Mat->E[2][1], (double)Mat->E[2][2]));
-    *OutPitch = (float)(std::atan2(-M6, Hyp));
-    *OutRoll = (float)(std::atan2(M3, M0));
+    *outYaw = (float)(std::atan2((double)mat->e[2][1], (double)mat->e[2][2]));
+    *outPitch = (float)(std::atan2(-m6, hyp));
+    *outRoll = (float)(std::atan2(m3, m0));
 }
 
 // DAT_066013b0: the double widening of 1e-5f (bytes 00000080b5f8e43e).
-static const double G_IkLogEps = (double)1.0e-5f;
+static const double IK_LOG_EPS = (double)1.0e-5f;
 
 // FUN_065fbc90 (Out3, Quat wxyz): quat -> log axis (acos / sin).
-static void IkQuatLogVec(Vector* Out, const Quaternion* Quat)
+static void IkQuatLogVec(Vector* out, const Quaternion* quat)
 {
-    const double W = (double)Quat->w;
-    if (std::fabs(1.0 - W) < G_IkLogEps)
+    const double w = (double)quat->w;
+    if (std::fabs(1.0 - w) < IK_LOG_EPS)
     {
-        *Out = {0.0f, 0.0f, 0.0f};
+        *out = {0.0f, 0.0f, 0.0f};
         return;
     }
-    const double Scale = std::acos(W) / std::sqrt(1.0 - W * W);
-    Out->x = (float)(Scale * (double)Quat->x);
-    Out->y = (float)(Scale * (double)Quat->y);
-    Out->z = (float)(Scale * (double)Quat->z);
+    const double scale = std::acos(w) / std::sqrt(1.0 - w * w);
+    out->x = (float)(scale * (double)quat->x);
+    out->y = (float)(scale * (double)quat->y);
+    out->z = (float)(scale * (double)quat->z);
 }
 
 // DAT_06601348: the double 1e-5 (bytes f168e388b5f8e43e).
-static const double G_IkExpEps = 1.0e-5;
+static const double IK_EXP_EPS = 1.0e-5;
 
 // FUN_065fbd30 (Out4 wxyz, Axis).
-static void IkQuatExp(Quaternion* Out, const Vector* Axis)
+static void IkQuatExp(Quaternion* out, const Vector* axis)
 {
-    const double Len = IkLen3(Axis);
-    if (!(Len > G_IkExpEps))
+    const double len = IkLen3(axis);
+    if (!(len > IK_EXP_EPS))
     {
-        *Out = {1.0f, 0.0f, 0.0f, 0.0f};
+        *out = {1.0f, 0.0f, 0.0f, 0.0f};
         return;
     }
-    const float W = (float)(std::cos(Len));
-    const double Scale = std::sin(Len) / Len;
-    Out->w = W;
-    Out->x = (float)(Scale * (double)Axis->x);
-    Out->y = (float)(Scale * (double)Axis->y);
-    Out->z = (float)(Scale * (double)Axis->z);
+    const float w = (float)(std::cos(len));
+    const double scale = std::sin(len) / len;
+    out->w = w;
+    out->x = (float)(scale * (double)axis->x);
+    out->y = (float)(scale * (double)axis->y);
+    out->z = (float)(scale * (double)axis->z);
 }
 
 // FUN_065fbdf0 (Out3, A, B -- wxyz).
-static void IkQuatLog(Vector* Out, const Quaternion* QuatA, const Quaternion* QuatB)
+static void IkQuatLog(Vector* out, const Quaternion* quatA, const Quaternion* quatB)
 {
-    const double Dot = (double)QuatA->z * QuatB->z +
-                       (double)QuatA->y * QuatB->y +
-                       (double)QuatA->x * QuatB->x +
-                       (double)QuatA->w * QuatB->w;
-    Quaternion UseB;
-    if (!(Dot >= 0.0))
+    const double dot = (double)quatA->z * quatB->z +
+                       (double)quatA->y * quatB->y +
+                       (double)quatA->x * quatB->x +
+                       (double)quatA->w * quatB->w;
+    Quaternion useB;
+    if (!(dot >= 0.0))
     {
-        UseB.w = -QuatB->w;
-        UseB.x = -QuatB->x;
-        UseB.y = -QuatB->y;
-        UseB.z = -QuatB->z;
+        useB.w = -quatB->w;
+        useB.x = -quatB->x;
+        useB.y = -quatB->y;
+        useB.z = -quatB->z;
     }
     else
     {
-        IkCopy4(&UseB, QuatB);
+        IkCopy4(&useB, quatB);
     }
-    Quaternion ConjA;
-    ConjA.w = QuatA->w;
-    ConjA.x = -QuatA->x;
-    ConjA.y = -QuatA->y;
-    ConjA.z = -QuatA->z;
-    Quaternion Prod;
-    AcquireMathEngine()->MulQuat(Prod,
-                                 UseB,
-                                 ConjA); // +0x18
-    Vector Log3;
-    IkQuatLogVec(&Log3, &Prod);
-    Out->x = Log3.x + Log3.x;
-    Out->y = Log3.y + Log3.y;
-    Out->z = Log3.z + Log3.z;
+    Quaternion conjA;
+    conjA.w = quatA->w;
+    conjA.x = -quatA->x;
+    conjA.y = -quatA->y;
+    conjA.z = -quatA->z;
+    Quaternion prod;
+    AcquireMathEngine()->MulQuat(prod,
+                                 useB,
+                                 conjA); // +0x18
+    Vector log3;
+    IkQuatLogVec(&log3, &prod);
+    out->x = log3.x + log3.x;
+    out->y = log3.y + log3.y;
+    out->z = log3.z + log3.z;
 }
 
 
 // FUN_065fbf40; vtable 06601340.
-FIkEvent::~FIkEvent()
+CIkEvent::~CIkEvent()
 {
-    int Index = 0;
-    while (Index < JointCount)
+    int index = 0;
+    while (index < m_JointCount)
     {
-        G_Channel->Destroy(
-            (unsigned long)((ptrdiff_t)Channels[Index]));
-        Index += 1;
+        g_Channel->Destroy(
+            (unsigned long)((ptrdiff_t)m_Channels[index]));
+        index += 1;
     }
-    JointCount = 0;
-    delete[] (unsigned char*)JointIds;
-    JointIds = nullptr;
-    delete[] (unsigned char*)Channels;
-    Channels = nullptr;
-    delete[] (unsigned char*)Quats;
-    Quats = nullptr;
-    delete[] (unsigned char*)BindMats;
-    BindMats = nullptr;
-    delete[] LockBytes;
-    LockBytes = nullptr;
+    m_JointCount = 0;
+    delete[] (unsigned char*)m_JointIDs;
+    m_JointIDs = nullptr;
+    delete[] (unsigned char*)m_Channels;
+    m_Channels = nullptr;
+    delete[] (unsigned char*)m_Quats;
+    m_Quats = nullptr;
+    delete[] (unsigned char*)m_BindMats;
+    m_BindMats = nullptr;
+    delete[] m_LockBytes;
+    m_LockBytes = nullptr;
 }
 
 // The Jacobian's cells as the listing addresses them: flat, 12 per row, from Cell[0][0].
-static float* IkDlsCells(FIkDlsJacobian* Block)
+static float* IkDlsCells(IkDlsJacobian* block)
 {
-    return (float*)Block + 9;
+    return (float*)block + 9;
 }
 
 // An unlocked joint's position rows: the skew matrix of the joint's lever arm (X, Y, Z) in columns Col..Col+2 of rows 0..2.
-static void IkDlsWriteSkew(float* Cells, int Col, float AxisX, float AxisY, float AxisZ)
+static void IkDlsWriteSkew(float* cells, int col, float axisX, float axisY, float axisZ)
 {
-    Cells[Col] = 0.0f;
-    Cells[Col + 1] = AxisZ;
-    Cells[Col + 2] = -AxisY;
-    Cells[Col + 12] = -AxisZ;
-    Cells[Col + 13] = 0.0f;
-    Cells[Col + 14] = AxisX;
-    Cells[Col + 24] = AxisY;
-    Cells[Col + 25] = -AxisX;
-    Cells[Col + 26] = 0.0f;
+    cells[col] = 0.0f;
+    cells[col + 1] = axisZ;
+    cells[col + 2] = -axisY;
+    cells[col + 12] = -axisZ;
+    cells[col + 13] = 0.0f;
+    cells[col + 14] = axisX;
+    cells[col + 24] = axisY;
+    cells[col + 25] = -axisX;
+    cells[col + 26] = 0.0f;
 }
 
 // A locked joint's position rows: its skew terms are ADDED into the previous three columns (the
 // joint moves with the last unlocked one). Each add rounds to float once. No test of Col.
-static void IkDlsAddSkew(float* Cells, int Col, float AxisX, float AxisY, float AxisZ)
+static void IkDlsAddSkew(float* cells, int col, float axisX, float axisY, float axisZ)
 {
-    Cells[Col - 2] = AxisZ + Cells[Col - 2];
-    Cells[Col - 1] = Cells[Col - 1] - AxisY;
-    Cells[Col + 9] = Cells[Col + 9] - AxisZ;
-    Cells[Col + 11] = AxisX + Cells[Col + 11];
-    Cells[Col + 21] = AxisY + Cells[Col + 21];
-    Cells[Col + 22] = Cells[Col + 22] - AxisX;
+    cells[col - 2] = axisZ + cells[col - 2];
+    cells[col - 1] = cells[col - 1] - axisY;
+    cells[col + 9] = cells[col + 9] - axisZ;
+    cells[col + 11] = axisX + cells[col + 11];
+    cells[col + 21] = axisY + cells[col + 21];
+    cells[col + 22] = cells[col + 22] - axisX;
 }
 
 // An unlocked joint's orientation rows: identity in the 3x3
-// block at row PosDim, column Col (First = Col + 12 * PosDim).
-static void IkDlsWriteIdentity(float* Cells, int First)
+// block at row posDim, column Col (First = Col + 12 * posDim).
+static void IkDlsWriteIdentity(float* cells, int first)
 {
-    Cells[First] = 1.0f;
-    Cells[First + 1] = 0.0f;
-    Cells[First + 2] = 0.0f;
-    Cells[First + 12] = 0.0f;
-    Cells[First + 13] = 1.0f;
-    Cells[First + 14] = 0.0f;
-    Cells[First + 24] = 0.0f;
-    Cells[First + 25] = 0.0f;
-    Cells[First + 26] = 1.0f;
+    cells[first] = 1.0f;
+    cells[first + 1] = 0.0f;
+    cells[first + 2] = 0.0f;
+    cells[first + 12] = 0.0f;
+    cells[first + 13] = 1.0f;
+    cells[first + 14] = 0.0f;
+    cells[first + 24] = 0.0f;
+    cells[first + 25] = 0.0f;
+    cells[first + 26] = 1.0f;
 }
 
-static void IkMathMatrixToQuat(Quaternion* Out, const Matrix* Mat)
+static void IkMathMatrixToQuat(Quaternion* out, const Matrix* mat)
 {
-    AcquireMathEngine()->MatrixToQuaternion(*Out,
-                                            *Mat); // +0x50
+    AcquireMathEngine()->MatrixToQuaternion(*out,
+                                            *mat); // +0x50
 }
 
 // The write-back: for each unlocked joint among the first JointIters, the local rotation
 // transpose(NewRot[i]) x NewRot[i + 1] goes to Quats[i].
-static void IkDlsWriteQuats(FIkEvent* Event, int JointIters)
+static void IkDlsWriteQuats(CIkEvent* event, int jointIters)
 {
-    int Joint = 0;
-    while (Joint < JointIters)
+    int joint = 0;
+    while (joint < jointIters)
     {
-        if (Event->LockBytes[Joint] == 0)
+        if (event->m_LockBytes[joint] == 0)
         {
-            const Matrix* Parent = &G_IkNewRot[Joint];
-            Matrix ParentT;
-            ParentT.E[0][0] = Parent->E[0][0];
-            ParentT.E[0][1] = Parent->E[1][0];
-            ParentT.E[0][2] = Parent->E[2][0];
-            ParentT.E[1][0] = Parent->E[0][1];
-            ParentT.E[1][1] = Parent->E[1][1];
-            ParentT.E[1][2] = Parent->E[2][1];
-            ParentT.E[2][0] = Parent->E[0][2];
-            ParentT.E[2][1] = Parent->E[1][2];
-            ParentT.E[2][2] = Parent->E[2][2];
-            Matrix Product;
-            IkMathMulMatrix(&Product, &ParentT, &G_IkNewRot[Joint + 1]);
-            Matrix Local;
-            IkCopy9(&Local, &Product);
-            Quaternion Q;
-            IkMathMatrixToQuat(&Q, &Local);
-            IkCopy4(&Event->Quats[Joint], &Q);
+            const Matrix* parent = &g_IkNewRot[joint];
+            Matrix parentT;
+            parentT.e[0][0] = parent->e[0][0];
+            parentT.e[0][1] = parent->e[1][0];
+            parentT.e[0][2] = parent->e[2][0];
+            parentT.e[1][0] = parent->e[0][1];
+            parentT.e[1][1] = parent->e[1][1];
+            parentT.e[1][2] = parent->e[2][1];
+            parentT.e[2][0] = parent->e[0][2];
+            parentT.e[2][1] = parent->e[1][2];
+            parentT.e[2][2] = parent->e[2][2];
+            Matrix product;
+            IkMathMulMatrix(&product, &parentT, &g_IkNewRot[joint + 1]);
+            Matrix local;
+            IkCopy9(&local, &product);
+            Quaternion q;
+            IkMathMatrixToQuat(&q, &local);
+            IkCopy4(&event->m_Quats[joint], &q);
         }
-        Joint += 1;
+        joint += 1;
     }
 }
 
 // The entry reads of the chain's start: IEngine +0x90 (position) and +0x98 (orientation).
-static void IkDlsReadStart(FIkEvent* Event)
+static void IkDlsReadStart(CIkEvent* event)
 {
-    const Vector* StartPos = G_Engine->GetInstancePosition(Event->StartJoint);
-    IkCopy3(&G_IkNewPos[0], StartPos);
-    IkCopy3(&G_IkCurPos[0], StartPos);
-    IkCopy9(&G_IkNewRot[0], G_Engine->GetInstanceOrientation(Event->StartJoint));
-    IkCopy9(&G_IkCurRot[0], &G_IkNewRot[0]);
+    const Vector* startPos = g_Engine->GetInstancePosition(event->m_StartJoint);
+    IkCopy3(&g_IkNewPos[0], startPos);
+    IkCopy3(&g_IkCurPos[0], startPos);
+    IkCopy9(&g_IkNewRot[0], g_Engine->GetInstanceOrientation(event->m_StartJoint));
+    IkCopy9(&g_IkCurRot[0], &g_IkNewRot[0]);
 }
 
 // Whether the chain end's orientation is off target.
-static bool IkDlsOriOff(const FIkDlsFrame* Frame)
+static bool IkDlsOriOff(const IkDlsFrame* frame)
 {
-    Quaternion CurQ;
-    IkMathMatrixToQuat(&CurQ, &G_IkCurRot[Frame->EndIndex]);
-    Vector Log3;
-    IkQuatLog(&Log3, &CurQ, &Frame->TargetQ);
-    const double X = (double)Log3.x;
-    const double Y = (double)Log3.y;
-    const double Z = (double)Log3.z;
-    return std::sqrt((Y * Y + Z * Z) + X * X) > 0.01;
+    Quaternion curQ;
+    IkMathMatrixToQuat(&curQ, &g_IkCurRot[frame->endIndex]);
+    Vector log3;
+    IkQuatLog(&log3, &curQ, &frame->targetQ);
+    const double x = (double)log3.x;
+    const double y = (double)log3.y;
+    const double z = (double)log3.z;
+    return std::sqrt((y * y + z * z) + x * x) > 0.01;
 }
 
-static void SvdMulAB(const FSvdMatrix* Left, const FSvdMatrix* Right, FSvdMatrix* Out)
+static void SvdMulAB(const SvdMatrix* left, const SvdMatrix* right, SvdMatrix* out)
 {
-    Out->RowCount = Left->RowCount;
-    Out->ColCount = Right->ColCount;
-    const int Rows = Left->RowCount;
-    const int Cols = Right->ColCount;
-    const int Inner = Left->ColCount;
-    for (int Row = 0; Row < Rows; ++Row)
+    out->m_RowCount = left->m_RowCount;
+    out->m_ColCount = right->m_ColCount;
+    const int rows = left->m_RowCount;
+    const int cols = right->m_ColCount;
+    const int inner = left->m_ColCount;
+    for (int row = 0; row < rows; ++row)
     {
-        for (int Col = 0; Col < Cols; ++Col)
+        for (int col = 0; col < cols; ++col)
         {
             // Each step rounds to float once.
-            float Sum = 0.0f;
-            for (int K = 0; K < Inner; ++K)
-                Sum = (float)((double)Left->Cell[Row][K] *
-                                             (double)Right->Cell[K][Col] +
-                                         (double)Sum);
-            Out->Cell[Row][Col] = Sum;
+            float sum = 0.0f;
+            for (int k = 0; k < inner; ++k)
+                sum = (float)((double)left->m_Cell[row][k] *
+                                             (double)right->m_Cell[k][col] +
+                                         (double)sum);
+            out->m_Cell[row][col] = sum;
         }
     }
 }
 
-static void SvdMulVec(const FSvdMatrix* Left, const float* Vec, float* Out)
+static void SvdMulVec(const SvdMatrix* left, const float* vec, float* out)
 {
-    const int Rows = Left->RowCount;
-    const int Cols = Left->ColCount;
+    const int rows = left->m_RowCount;
+    const int cols = left->m_ColCount;
     // Retail stores the integer m bits, not float(m).
-    *(int*)(Out + 12) = Rows;
-    for (int Row = 0; Row < Rows; ++Row)
+    *(int*)(out + 12) = rows;
+    for (int row = 0; row < rows; ++row)
     {
         // Each step rounds to float once.
-        float Sum = 0.0f;
-        for (int Col = 0; Col < Cols; ++Col)
-            Sum = (float)((double)Vec[Col] *
-                                         (double)Left->Cell[Row][Col] +
-                                     (double)Sum);
-        Out[Row] = Sum;
+        float sum = 0.0f;
+        for (int col = 0; col < cols; ++col)
+            sum = (float)((double)vec[col] *
+                                         (double)left->m_Cell[row][col] +
+                                     (double)sum);
+        out[row] = sum;
     }
 }
 
 // The damping: Lam2 = float(Damping * Damping); every diagonal cell of JtJ becomes
 // float(Lam2 + cell).
-static void IkDlsDamp(FSvdMatrix* JtJ, float Damp)
+static void IkDlsDamp(SvdMatrix* jtJ, float damp)
 {
-    const float Lam2 = (float)((double)Damp * (double)Damp);
-    int Row = 0;
-    while (Row < JtJ->RowCount)
+    const float lam2 = (float)((double)damp * (double)damp);
+    int row = 0;
+    while (row < jtJ->m_RowCount)
     {
-        int Col = 0;
-        while (Col < JtJ->ColCount)
+        int col = 0;
+        while (col < jtJ->m_ColCount)
         {
-            if (Row == Col)
-                JtJ->Cell[Row][Col] = (float)((double)Lam2 +
-                                                         (double)JtJ->Cell[Row][Col]);
-            Col += 1;
+            if (row == col)
+                jtJ->m_Cell[row][col] = (float)((double)lam2 +
+                                                         (double)jtJ->m_Cell[row][col]);
+            col += 1;
         }
-        Row += 1;
+        row += 1;
     }
 }
 
-// The rest pull, run when AimFlags bit 7 is clear.
-static void IkDlsFillRestPull(FIkEvent* Event, int JointIters, Matrix* Rest9, float* Pull)
+// The rest pull, run when m_AimFlags bit 7 is clear.
+static void IkDlsFillRestPull(CIkEvent* event, int jointIters, Matrix* rest9, float* pull)
 {
-    float* Cursor = Pull + 1;
-    int Joint = 0;
-    while (Joint < JointIters)
+    float* cursor = pull + 1;
+    int joint = 0;
+    while (joint < jointIters)
     {
-        if (Event->LockBytes[Joint] == 0)
+        if (event->m_LockBytes[joint] == 0)
         {
-            Matrix Product;
-            IkMathMulMatrix(&Product, &G_IkCurRot[Joint], &Event->BindMats[Joint]);
-            IkCopy9(Rest9, &Product);
-            Quaternion CurQ;
-            IkMathMatrixToQuat(&CurQ, &G_IkCurRot[Joint + 1]);
-            Quaternion RestQ;
-            IkMathMatrixToQuat(&RestQ, Rest9);
-            Vector Log3;
-            IkQuatLog(&Log3, &CurQ, &RestQ);
-            Cursor[-1] = Log3.x;
-            Cursor[0] = Log3.y;
-            Cursor[1] = Log3.z;
-            Cursor += 3;
+            Matrix product;
+            IkMathMulMatrix(&product, &g_IkCurRot[joint], &event->m_BindMats[joint]);
+            IkCopy9(rest9, &product);
+            Quaternion curQ;
+            IkMathMatrixToQuat(&curQ, &g_IkCurRot[joint + 1]);
+            Quaternion restQ;
+            IkMathMatrixToQuat(&restQ, rest9);
+            Vector log3;
+            IkQuatLog(&log3, &curQ, &restQ);
+            cursor[-1] = log3.x;
+            cursor[0] = log3.y;
+            cursor[1] = log3.z;
+            cursor += 3;
         }
-        Joint += 1;
+        joint += 1;
     }
 }
 
-static void IkMathTransform(Vector* Out, const Matrix* Mat, const Vector* Vec)
+static void IkMathTransform(Vector* out, const Matrix* mat, const Vector* vec)
 {
-    AcquireMathEngine()->TransformMatrix(*Out,
-                                         *Mat,
-                                         *Vec); // +0x2C
+    AcquireMathEngine()->TransformMatrix(*out,
+                                         *mat,
+                                         *vec); // +0x2C
 }
 
 // The trial step over the first JointIters joints.
-static void IkDlsStepJoints(FIkEvent* Event, int JointIters, const float* Delta, Vector* Held3)
+static void IkDlsStepJoints(CIkEvent* event, int jointIters, const float* delta, Vector* held3)
 {
-    const float* Cursor = Delta + 2;
-    int Joint = 0;
-    while (Joint < JointIters)
+    const float* cursor = delta + 2;
+    int joint = 0;
+    while (joint < jointIters)
     {
-        const FEngineJointBlock* Bone = G_Engine->GetInstanceRelative(Event->JointIds[Joint]);
-        if (Event->LockBytes[Joint] == 0)
+        const EngineJointBlock* bone = g_Engine->GetInstanceRelative(event->m_JointIDs[joint]);
+        if (event->m_LockBytes[joint] == 0)
         {
-            *Held3 = {Cursor[-2], Cursor[-1], Cursor[0]};
-            Cursor += 3;
+            *held3 = {cursor[-2], cursor[-1], cursor[0]};
+            cursor += 3;
         }
-        Vector Axis;
-        Axis.x = (float)((double)Held3->x * 0.5);
-        Axis.y = (float)((double)Held3->y * 0.5);
-        Axis.z = (float)((double)Held3->z * 0.5);
-        Quaternion StepQ;
-        IkQuatExp(&StepQ, &Axis);
-        Matrix StepM;
-        IkMathQuatToMatrix(&StepM, &StepQ);
-        Matrix Rotated;
-        IkMathMulMatrix(&Rotated, &StepM, &G_IkCurRot[Joint + 1]);
-        IkCopy9(&G_IkNewRot[Joint + 1], &Rotated);
-        Vector Arm;
-        IkMathTransform(&Arm, &G_IkNewRot[Joint], &Bone->ParentPos);
-        G_IkNewPos[Joint + 1].x = (float)((double)Arm.x +
-                                                      (double)G_IkNewPos[Joint].x);
-        G_IkNewPos[Joint + 1].y = (float)((double)Arm.y +
-                                                      (double)G_IkNewPos[Joint].y);
-        G_IkNewPos[Joint + 1].z = (float)((double)Arm.z +
-                                                      (double)G_IkNewPos[Joint].z);
-        Joint += 1;
+        Vector axis;
+        axis.x = (float)((double)held3->x * 0.5);
+        axis.y = (float)((double)held3->y * 0.5);
+        axis.z = (float)((double)held3->z * 0.5);
+        Quaternion stepQ;
+        IkQuatExp(&stepQ, &axis);
+        Matrix stepM;
+        IkMathQuatToMatrix(&stepM, &stepQ);
+        Matrix rotated;
+        IkMathMulMatrix(&rotated, &stepM, &g_IkCurRot[joint + 1]);
+        IkCopy9(&g_IkNewRot[joint + 1], &rotated);
+        Vector arm;
+        IkMathTransform(&arm, &g_IkNewRot[joint], &bone->parentPos);
+        g_IkNewPos[joint + 1].x = (float)((double)arm.x +
+                                                      (double)g_IkNewPos[joint].x);
+        g_IkNewPos[joint + 1].y = (float)((double)arm.y +
+                                                      (double)g_IkNewPos[joint].y);
+        g_IkNewPos[joint + 1].z = (float)((double)arm.z +
+                                                      (double)g_IkNewPos[joint].z);
+        joint += 1;
     }
 }
 
 // The squared residual, the difference and its square in double (0.0 is DAT_06601318).
-static double IkDlsResidual(const FIkVec* Error, const FIkVec* Achieved, int TaskDim)
+static double IkDlsResidual(const IkVec* error, const IkVec* achieved, int taskDim)
 {
-    double Sum = 0.0;
-    int Index = 0;
-    while (Index < TaskDim)
+    double sum = 0.0;
+    int index = 0;
+    while (index < taskDim)
     {
-        const double Diff = (double)Error->Cell[Index] -
-                            (double)Achieved->Cell[Index];
-        Sum = Sum + Diff * Diff;
-        Index += 1;
+        const double diff = (double)error->cell[index] -
+                            (double)achieved->cell[index];
+        sum = sum + diff * diff;
+        index += 1;
     }
-    return Sum;
+    return sum;
 }
 
 // One round after the Jacobian is built; returns whether to run another.
-static bool IkDlsRound(FIkDlsFrame* Frame, FIkEvent* Event)
+static bool IkDlsRound(IkDlsFrame* frame, CIkEvent* event)
 {
-    Frame->Block.J.Transpose(&Frame->Jt);
-    SvdMulAB(&Frame->Jt, &Frame->Block.J, &Frame->JtJ);
-    IkDlsDamp(&Frame->JtJ, Event->Damping);
-    Frame->Pinv.RowCount = Frame->JtJ.ColCount;
-    Frame->Pinv.ColCount = Frame->JtJ.RowCount;
-    Frame->JtJ.PseudoInverse(&Frame->Pinv);
+    frame->block.j.Transpose(&frame->jt);
+    SvdMulAB(&frame->jt, &frame->block.j, &frame->jtJ);
+    IkDlsDamp(&frame->jtJ, event->m_Damping);
+    frame->pinv.m_RowCount = frame->jtJ.m_ColCount;
+    frame->pinv.m_ColCount = frame->jtJ.m_RowCount;
+    frame->jtJ.PseudoInverse(&frame->pinv);
 
-    const bool bPull = ((Event->AimFlags >> 7) & 1) == 0;
-    Frame->Pull.Count = Frame->Dof;
-    if (bPull)
-        IkDlsFillRestPull(Event, Frame->JointIters, &Frame->Block.Rest9, Frame->Pull.Cell);
+    const bool pull = ((event->m_AimFlags >> 7) & 1) == 0;
+    frame->pull.count = frame->dof;
+    if (pull)
+        IkDlsFillRestPull(event, frame->jointIters, &frame->block.rest9, frame->pull.cell);
 
-    float Step = 2.0f;
-    float PrevErr = FLT_MAX;
-    float ErrDelta = 0.0f;
+    float step = 2.0f;
+    float prevErr = FLT_MAX;
+    float errDelta = 0.0f;
     for (;;)
     {
-        Step = (float)((double)Step * 0.5);
-        const Vector* const End = &G_IkCurPos[Frame->EndIndex];
-        Vector Diff;
-        Diff.x = (float)((double)Frame->TargetPos.x - (double)End->x);
-        Diff.y = (float)((double)Frame->TargetPos.y - (double)End->y);
-        Diff.z = (float)((double)Frame->TargetPos.z - (double)End->z);
-        const int Divisor = Frame->Counter >= 1 ? Frame->Counter : Frame->CounterFloor;
-        const double Scale = 1.0 / (double)Divisor;
-        Frame->Counter -= 1;
-        Frame->Error.Count = Frame->TaskDim;
-        const float ScaledX = (float)((double)Diff.x * Scale);
-        const float ScaledY = (float)((double)Diff.y * Scale);
-        const double ScaledZ = Scale * (double)Diff.z;
-        if (Frame->bPos)
+        step = (float)((double)step * 0.5);
+        const Vector* const end = &g_IkCurPos[frame->endIndex];
+        Vector diff;
+        diff.x = (float)((double)frame->targetPos.x - (double)end->x);
+        diff.y = (float)((double)frame->targetPos.y - (double)end->y);
+        diff.z = (float)((double)frame->targetPos.z - (double)end->z);
+        const int divisor = frame->counter >= 1 ? frame->counter : frame->counterFloor;
+        const double scale = 1.0 / (double)divisor;
+        frame->counter -= 1;
+        frame->error.count = frame->taskDim;
+        const float scaledX = (float)((double)diff.x * scale);
+        const float scaledY = (float)((double)diff.y * scale);
+        const double scaledZ = scale * (double)diff.z;
+        if (frame->pos)
         {
-            Frame->Error.Cell[0] = ScaledX;
-            Frame->Error.Cell[1] = ScaledY;
-            Frame->Error.Cell[2] = (float)ScaledZ;
+            frame->error.cell[0] = scaledX;
+            frame->error.cell[1] = scaledY;
+            frame->error.cell[2] = (float)scaledZ;
         }
-        if (Frame->bOri)
+        if (frame->ori)
         {
-            Quaternion CurQ;
-            IkMathMatrixToQuat(&CurQ, &G_IkCurRot[Frame->EndIndex]);
-            Vector Log3;
-            IkQuatLog(&Log3, &CurQ, &Frame->TargetQ);
-            Frame->Error.Cell[Frame->PosDim] = Log3.x;
-            Frame->Error.Cell[Frame->PosDim + 1] = Log3.y;
-            Frame->Error.Cell[Frame->PosDim + 2] = Log3.z;
+            Quaternion curQ;
+            IkMathMatrixToQuat(&curQ, &g_IkCurRot[frame->endIndex]);
+            Vector log3;
+            IkQuatLog(&log3, &curQ, &frame->targetQ);
+            frame->error.cell[frame->posDim] = log3.x;
+            frame->error.cell[frame->posDim + 1] = log3.y;
+            frame->error.cell[frame->posDim + 2] = log3.z;
         }
 
-        Frame->JtE.Count = Frame->Error.Count;
-        SvdMulVec(&Frame->Jt, Frame->Error.Cell, Frame->JtE.Cell);
-        if (bPull)
+        frame->jtE.count = frame->error.count;
+        SvdMulVec(&frame->jt, frame->error.cell, frame->jtE.cell);
+        if (pull)
         {
-            const float Gain = (float)((double)Event->Damping * 0.25);
-            int Index = 0;
-            while (Index < Frame->JtE.Count)
+            const float gain = (float)((double)event->m_Damping * 0.25);
+            int index = 0;
+            while (index < frame->jtE.count)
             {
-                Frame->JtE.Cell[Index] = (float)(
-                    (double)Gain * (double)(Frame->Pull.Cell[Index]) +
-                    (double)(Frame->JtE.Cell[Index]));
-                Index += 1;
+                frame->jtE.cell[index] = (float)(
+                    (double)gain * (double)(frame->pull.cell[index]) +
+                    (double)(frame->jtE.cell[index]));
+                index += 1;
             }
         }
-        SvdMulVec(&Frame->Pinv, Frame->JtE.Cell, Frame->Delta.Cell);
+        SvdMulVec(&frame->pinv, frame->jtE.cell, frame->delta.cell);
 
-        Vector OldEnd;
-        IkCopy3(&OldEnd, End);
-        IkDlsStepJoints(Event, Frame->JointIters, Frame->Delta.Cell, &Frame->Held3);
-        if (Frame->bPos)
+        Vector oldEnd;
+        IkCopy3(&oldEnd, end);
+        IkDlsStepJoints(event, frame->jointIters, frame->delta.cell, &frame->held3);
+        if (frame->pos)
         {
-            const Vector* const NewEnd = &G_IkNewPos[Frame->EndIndex];
-            Frame->Achieved.Cell[0] = (float)((double)NewEnd->x - (double)OldEnd.x);
-            Frame->Achieved.Cell[1] = (float)((double)NewEnd->y - (double)OldEnd.y);
-            Frame->Achieved.Cell[2] = (float)((double)NewEnd->z - (double)OldEnd.z);
+            const Vector* const newEnd = &g_IkNewPos[frame->endIndex];
+            frame->achieved.cell[0] = (float)((double)newEnd->x - (double)oldEnd.x);
+            frame->achieved.cell[1] = (float)((double)newEnd->y - (double)oldEnd.y);
+            frame->achieved.cell[2] = (float)((double)newEnd->z - (double)oldEnd.z);
         }
-        if (Frame->bOri)
+        if (frame->ori)
         {
-            Quaternion NewQ;
-            IkMathMatrixToQuat(&NewQ, &G_IkNewRot[Frame->EndIndex]);
-            Vector Log3;
-            IkQuatLog(&Log3, &NewQ, &Frame->TargetQ);
-            Frame->Achieved.Cell[Frame->PosDim] = Log3.x;
-            Frame->Achieved.Cell[Frame->PosDim + 1] = Log3.y;
-            Frame->Achieved.Cell[Frame->PosDim + 2] = Log3.z;
+            Quaternion newQ;
+            IkMathMatrixToQuat(&newQ, &g_IkNewRot[frame->endIndex]);
+            Vector log3;
+            IkQuatLog(&log3, &newQ, &frame->targetQ);
+            frame->achieved.cell[frame->posDim] = log3.x;
+            frame->achieved.cell[frame->posDim + 1] = log3.y;
+            frame->achieved.cell[frame->posDim + 2] = log3.z;
         }
 
-        const double Sum = IkDlsResidual(&Frame->Error, &Frame->Achieved, Frame->TaskDim);
-        ErrDelta = (float)(Sum - (double)PrevErr);
-        PrevErr = (float)Sum;
-        if (!(Sum > 0.01))
+        const double sum = IkDlsResidual(&frame->error, &frame->achieved, frame->taskDim);
+        errDelta = (float)(sum - (double)prevErr);
+        prevErr = (float)sum;
+        if (!(sum > 0.01))
             break;
-        if (!((double)ErrDelta < -1.0e-5))
+        if (!((double)errDelta < -1.0e-5))
             break;
     }
 
-    Frame->Accum = (float)((double)Step * (double)Frame->Alpha +
-                                      (double)Frame->Accum);
-    const double Remain = 1.0 - (double)Frame->Accum;
-    const float RemainF = (float)Remain;
-    if (Remain < (double)Frame->Alpha)
-        Frame->Alpha = RemainF;
-    if (std::fabs((double)Frame->Accum - 1.0) <= 0.01)
+    frame->accum = (float)((double)step * (double)frame->alpha +
+                                      (double)frame->accum);
+    const double remain = 1.0 - (double)frame->accum;
+    const float remainF = (float)remain;
+    if (remain < (double)frame->alpha)
+        frame->alpha = remainF;
+    if (std::fabs((double)frame->accum - 1.0) <= 0.01)
         return false;
-    return !(ErrDelta >= 0.0f);
+    return !(errDelta >= 0.0f);
 }
 
 // FUN_065fc000 (thiscall on the event): LAB_065fb540 calls it for a chain of two or more joints
 // when StateFlags bit 1 is clear.
-void FIkEvent::SolveDls()
+void CIkEvent::SolveDls()
 {
-    FIkDlsFrame Frame;
-    const unsigned long Flags = AimFlags;
-    Frame.bPos = ((Flags >> 5) & 1) != 0;
-    Frame.bOri = ((Flags >> 6) & 1) != 0;
-    const int Count = JointCount;
-    Frame.Dof = (Frame.bOri ? Count : Count - 1) * 3;
-    Frame.PosDim = Frame.bPos ? 3 : 0;
-    Frame.TaskDim = Frame.PosDim + (Frame.bOri ? 3 : 0);
-    if (Frame.bOri)
-        Frame.Dof += LockCount * -3;
-    else if (Frame.bPos)
+    IkDlsFrame frame;
+    const unsigned long flags = m_AimFlags;
+    frame.pos = ((flags >> 5) & 1) != 0;
+    frame.ori = ((flags >> 6) & 1) != 0;
+    const int count = m_JointCount;
+    frame.dof = (frame.ori ? count : count - 1) * 3;
+    frame.posDim = frame.pos ? 3 : 0;
+    frame.taskDim = frame.posDim + (frame.ori ? 3 : 0);
+    if (frame.ori)
+        frame.dof += m_LockCount * -3;
+    else if (frame.pos)
     {
-        int Locked = LockCount;
-        if (Locked > 0 && LockBytes[Count - 1] != 0)
-            Locked -= 1;
-        Frame.Dof += Locked * -3;
+        int locked = m_LockCount;
+        if (locked > 0 && m_LockBytes[count - 1] != 0)
+            locked -= 1;
+        frame.dof += locked * -3;
     }
 
     IkDlsReadStart(this);
-    int Joint = 0;
-    while (Joint < JointCount)
+    int joint = 0;
+    while (joint < m_JointCount)
     {
-        G_Engine->GetJointParams(JointIds[Joint], 0, &Quats[Joint].w);
-        G_Engine->GetInstanceRelative(JointIds[Joint]);
-        IkCopy3(&G_IkCurPos[Joint + 1],
-                G_Engine->GetInstancePosition(JointIds[Joint]));
-        IkCopy9(&G_IkCurRot[Joint + 1],
-                G_Engine->GetInstanceOrientation(JointIds[Joint]));
-        Joint += 1;
+        g_Engine->GetJointParams(m_JointIDs[joint], 0, &m_Quats[joint].w);
+        g_Engine->GetInstanceRelative(m_JointIDs[joint]);
+        IkCopy3(&g_IkCurPos[joint + 1],
+                g_Engine->GetInstancePosition(m_JointIDs[joint]));
+        IkCopy9(&g_IkCurRot[joint + 1],
+                g_Engine->GetInstanceOrientation(m_JointIDs[joint]));
+        joint += 1;
     }
 
-    Frame.EndIndex = JointCount;
-    if (Frame.bPos)
-        IkCopy3(&Frame.TargetPos, TargetA);
-    if (Frame.bOri)
-        IkCopy9(&Frame.TargetMat, TargetB);
-    bool bNeed = false;
-    if (Frame.bPos)
+    frame.endIndex = m_JointCount;
+    if (frame.pos)
+        IkCopy3(&frame.targetPos, m_TargetA);
+    if (frame.ori)
+        IkCopy9(&frame.targetMat, m_TargetB);
+    bool need = false;
+    if (frame.pos)
     {
-        const Vector* const End = &G_IkCurPos[Frame.EndIndex];
-        const double Dx = (double)Frame.TargetPos.x - (double)End->x;
-        const double Dy = (double)Frame.TargetPos.y - (double)End->y;
-        const double Dz = (double)Frame.TargetPos.z - (double)End->z;
-        bNeed = std::sqrt((Dz * Dz + Dy * Dy) + Dx * Dx) > 0.001;
+        const Vector* const end = &g_IkCurPos[frame.endIndex];
+        const double dx = (double)frame.targetPos.x - (double)end->x;
+        const double dy = (double)frame.targetPos.y - (double)end->y;
+        const double dz = (double)frame.targetPos.z - (double)end->z;
+        need = std::sqrt((dz * dz + dy * dy) + dx * dx) > 0.001;
     }
-    IkMathMatrixToQuat(&Frame.TargetQ, &Frame.TargetMat);
-    if (!bNeed)
+    IkMathMatrixToQuat(&frame.targetQ, &frame.targetMat);
+    if (!need)
     {
-        if (!Frame.bOri)
+        if (!frame.ori)
             return;
-        if (!IkDlsOriOff(&Frame))
+        if (!IkDlsOriOff(&frame))
             return;
     }
 
-    IkDlsSetup(&Frame);
-    Frame.JointIters = Frame.bOri ? JointCount : JointCount - 1;
+    IkDlsSetup(&frame);
+    frame.jointIters = frame.ori ? m_JointCount : m_JointCount - 1;
     do
     {
-        float* const Cells = IkDlsCells(&Frame.Block);
-        int Limit = JointCount;
-        if (Frame.bOri)
-            Limit += 1;
-        int Col = 0;
-        int Link = 1;
-        while (Link < Limit)
+        float* const cells = IkDlsCells(&frame.block);
+        int limit = m_JointCount;
+        if (frame.ori)
+            limit += 1;
+        int col = 0;
+        int link = 1;
+        while (link < limit)
         {
-            if (Frame.bPos)
+            if (frame.pos)
             {
-                Vector Arm;
-                if (Link == JointCount)
+                Vector arm;
+                if (link == m_JointCount)
                 {
-                    Arm = {0.0f, 0.0f, 0.0f};
+                    arm = {0.0f, 0.0f, 0.0f};
                 }
                 else
                 {
-                    const FEngineJointBlock* Bone = G_Engine->GetInstanceRelative(JointIds[Link]);
-                    IkMathTransform(&Arm, &G_IkCurRot[Link], &Bone->ParentPos);
+                    const EngineJointBlock* bone = g_Engine->GetInstanceRelative(m_JointIDs[link]);
+                    IkMathTransform(&arm, &g_IkCurRot[link], &bone->parentPos);
                 }
-                if (LockBytes[Link - 1] != 0)
-                    IkDlsAddSkew(Cells, Col, Arm.x, Arm.y, Arm.z);
+                if (m_LockBytes[link - 1] != 0)
+                    IkDlsAddSkew(cells, col, arm.x, arm.y, arm.z);
                 else
-                    IkDlsWriteSkew(Cells, Col, Arm.x, Arm.y, Arm.z);
+                    IkDlsWriteSkew(cells, col, arm.x, arm.y, arm.z);
             }
-            if (Frame.bOri && LockBytes[Link - 1] == 0)
-                IkDlsWriteIdentity(Cells, Col + 12 * Frame.PosDim);
-            if (LockBytes[Link - 1] == 0)
-                Col += 3;
-            Link += 1;
+            if (frame.ori && m_LockBytes[link - 1] == 0)
+                IkDlsWriteIdentity(cells, col + 12 * frame.posDim);
+            if (m_LockBytes[link - 1] == 0)
+                col += 3;
+            link += 1;
         }
-    } while (IkDlsRound(&Frame, this));
-    IkDlsWriteQuats(this, Frame.JointIters);
+    } while (IkDlsRound(&frame, this));
+    IkDlsWriteQuats(this, frame.jointIters);
 }
 
 // FUN_065fce60 (thiscall on the event): LAB_065fb540 calls it for a chain of two or more joints
 // when StateFlags bit 1 is set.
-void FIkEvent::SolveDlsAlt()
+void CIkEvent::SolveDlsAlt()
 {
-    FIkDlsFrame Frame;
-    const unsigned long Flags = AimFlags;
-    Frame.bPos = ((Flags >> 5) & 1) != 0;
-    Frame.bOri = ((Flags >> 6) & 1) != 0;
-    Frame.Dof = JointCount * 3;
-    Frame.PosDim = Frame.bPos ? 3 : 0;
-    Frame.TaskDim = Frame.PosDim + (Frame.bOri ? 3 : 0);
-    if (Frame.bOri)
-        Frame.Dof += LockCount * -3;
-    else if (Frame.bPos)
-        Frame.Dof += LockCount * -3;
+    IkDlsFrame frame;
+    const unsigned long flags = m_AimFlags;
+    frame.pos = ((flags >> 5) & 1) != 0;
+    frame.ori = ((flags >> 6) & 1) != 0;
+    frame.dof = m_JointCount * 3;
+    frame.posDim = frame.pos ? 3 : 0;
+    frame.taskDim = frame.posDim + (frame.ori ? 3 : 0);
+    if (frame.ori)
+        frame.dof += m_LockCount * -3;
+    else if (frame.pos)
+        frame.dof += m_LockCount * -3;
 
     IkDlsReadStart(this);
-    int Joint = 0;
-    while (Joint < JointCount)
+    int joint = 0;
+    while (joint < m_JointCount)
     {
-        G_Engine->GetJointParams(JointIds[Joint], 0, &Quats[Joint].w);
-        IkCopy3(&G_IkCurPos[Joint + 1],
-                G_Engine->GetInstancePosition(JointIds[Joint]));
-        IkCopy9(&G_IkCurRot[Joint + 1],
-                G_Engine->GetInstanceOrientation(JointIds[Joint]));
-        Joint += 1;
+        g_Engine->GetJointParams(m_JointIDs[joint], 0, &m_Quats[joint].w);
+        IkCopy3(&g_IkCurPos[joint + 1],
+                g_Engine->GetInstancePosition(m_JointIDs[joint]));
+        IkCopy9(&g_IkCurRot[joint + 1],
+                g_Engine->GetInstanceOrientation(m_JointIDs[joint]));
+        joint += 1;
     }
 
-    Frame.EndIndex = JointCount;
-    if (Frame.bPos)
-        IkCopy3(&Frame.TargetPos, TargetA);
-    if (Frame.bOri)
-        IkCopy9(&Frame.TargetMat, TargetB);
-    bool bNeed = false;
-    if (Frame.bPos)
+    frame.endIndex = m_JointCount;
+    if (frame.pos)
+        IkCopy3(&frame.targetPos, m_TargetA);
+    if (frame.ori)
+        IkCopy9(&frame.targetMat, m_TargetB);
+    bool need = false;
+    if (frame.pos)
     {
-        const Vector* const End = &G_IkCurPos[Frame.EndIndex];
-        const float Fx = (float)((double)Frame.TargetPos.x - (double)End->x);
-        const float Fy = (float)((double)Frame.TargetPos.y - (double)End->y);
-        const float Fz = (float)((double)Frame.TargetPos.z - (double)End->z);
-        const double X = (double)Fx;
-        const double Y = (double)Fy;
-        const double Z = (double)Fz;
-        bNeed = std::sqrt((Y * Y + Z * Z) + X * X) > 0.001;
+        const Vector* const end = &g_IkCurPos[frame.endIndex];
+        const float fx = (float)((double)frame.targetPos.x - (double)end->x);
+        const float fy = (float)((double)frame.targetPos.y - (double)end->y);
+        const float fz = (float)((double)frame.targetPos.z - (double)end->z);
+        const double x = (double)fx;
+        const double y = (double)fy;
+        const double z = (double)fz;
+        need = std::sqrt((y * y + z * z) + x * x) > 0.001;
     }
-    IkMathMatrixToQuat(&Frame.TargetQ, &Frame.TargetMat);
-    if (!bNeed)
+    IkMathMatrixToQuat(&frame.targetQ, &frame.targetMat);
+    if (!need)
     {
-        if (!Frame.bOri)
+        if (!frame.ori)
             return;
-        if (!IkDlsOriOff(&Frame))
+        if (!IkDlsOriOff(&frame))
             return;
     }
 
-    IkDlsSetup(&Frame);
-    Frame.JointIters = JointCount;
+    IkDlsSetup(&frame);
+    frame.jointIters = m_JointCount;
     do
     {
-        float* const Cells = IkDlsCells(&Frame.Block);
-        const int Limit = JointCount + 1;
-        int Col = 0;
-        int Link = 1;
-        while (Link < Limit)
+        float* const cells = IkDlsCells(&frame.block);
+        const int limit = m_JointCount + 1;
+        int col = 0;
+        int link = 1;
+        while (link < limit)
         {
-            if (Frame.bPos)
+            if (frame.pos)
             {
-                const FEngineJointBlock* Bone = G_Engine->GetInstanceRelative(JointIds[Link]);
-                Vector Arm;
-                IkMathTransform(&Arm, &G_IkCurRot[Link], &Bone->ParentPos);
-                if (LockBytes[Link - 1] != 0)
-                    IkDlsAddSkew(Cells, Col, Arm.x, Arm.y, Arm.z);
+                const EngineJointBlock* bone = g_Engine->GetInstanceRelative(m_JointIDs[link]);
+                Vector arm;
+                IkMathTransform(&arm, &g_IkCurRot[link], &bone->parentPos);
+                if (m_LockBytes[link - 1] != 0)
+                    IkDlsAddSkew(cells, col, arm.x, arm.y, arm.z);
                 else
-                    IkDlsWriteSkew(Cells, Col, Arm.x, Arm.y, Arm.z);
+                    IkDlsWriteSkew(cells, col, arm.x, arm.y, arm.z);
             }
-            if (Frame.bOri && LockBytes[Link - 1] == 0)
-                IkDlsWriteIdentity(Cells, Col + 12 * Frame.PosDim);
-            if (LockBytes[Link - 1] == 0)
-                Col += 3;
-            Link += 1;
+            if (frame.ori && m_LockBytes[link - 1] == 0)
+                IkDlsWriteIdentity(cells, col + 12 * frame.posDim);
+            if (m_LockBytes[link - 1] == 0)
+                col += 3;
+            link += 1;
         }
-    } while (IkDlsRound(&Frame, this));
-    IkDlsWriteQuats(this, Frame.JointIters);
+    } while (IkDlsRound(&frame, this));
+    IkDlsWriteQuats(this, frame.jointIters);
 }
 
 // Float-array views of the math engine slots the IK solvers call (retail: DAT_066033a8, filled
 // by FUN_06600de0 on first use). They add no checks.
-static void IkMathMulMatrix(Matrix* Out, const Matrix* Left, const Matrix* Right)
+static void IkMathMulMatrix(Matrix* out, const Matrix* left, const Matrix* right)
 {
-    AcquireMathEngine()->MulMatrix(*Out,
-                                   *Left,
-                                   *Right); // +0x20
+    AcquireMathEngine()->MulMatrix(*out,
+                                   *left,
+                                   *right); // +0x20
 }

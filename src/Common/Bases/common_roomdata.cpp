@@ -7,7 +7,7 @@
 // Retail: Common.dll, Common\RoomData.cpp.
 
 #include "common_goods.h"
-#include "Archetypes/common_goods_internal.h" // kPathChars, MallocCopy
+#include "Archetypes/common_goods_internal.h" // PATH_CHARS, MallocCopy
 #include "bit_cast.h"
 #include "msvcrt_compat.h"         // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
 #include "Core/msvcrt_atof.h"      // MsvcrtAtof
@@ -21,100 +21,100 @@
 #include "dacom.h"
 #include "Core/common_dacom_stricmp.h"
 #include <d3d9types.h>   // D3DLIGHT_DIRECTIONAL (the light blob embeds a D3DLIGHT8)
-#include "x86math.h"        // I3DMathEngine::TransformMatrix (RoomData set_script lights)
+#include "x86math.h"        // CI3DMathEngine::TransformMatrix (RoomData set_script lights)
 
 #include <cmath>
 #include <cstring>
 #include <vector>
 
-using CmnGoods::kPathChars;
+using CmnGoods::PATH_CHARS;
 using CmnGoods::MallocCopy;
 
 namespace
 {
-    const char kRoomDataSource[] = "E:\\FL\\Scratch\\Source\\Common\\RoomData.cpp";
+    const char g_RoomDataSource[] = "E:\\FL\\Scratch\\Source\\Common\\RoomData.cpp";
 
     // The %s argument of read_Hotspot_block's zoom_in / zoom_out errors: retail pushes the
     // ADDRESS of INI_Reader::get_name (06263450), not its result, so the message prints that
     // function's code bytes. Retail bug kept: the port passes the code address of its own
     // INI_Reader::get_name the same way.
-    char const* IniReaderGetNameCode()
+    char const* INIReaderGetNameCode()
     {
-        char const* (INI_Reader::*Method)() const = &INI_Reader::get_name;
-        static_assert(sizeof(Method) == sizeof(char const*),
-                      "INI_Reader member pointer is a plain code address");
-        char const* Code = nullptr;
-        std::memcpy(&Code, &Method, sizeof(Code));
-        return Code;
+        char const* (INIReader::*method)() const = &INIReader::GetName;
+        static_assert(sizeof(method) == sizeof(char const*),
+                      "INIReader member pointer is a plain code address");
+        char const* code = nullptr;
+        std::memcpy(&code, &method, sizeof(code));
+        return code;
     }
 
     // Shared body of RoomData::read_FlashLightSet_block (0x06276c00) and
     // read_FlashLightLine_block (0x06276df0), which differ only in the Mode they stamp and in
     // whether they accept the "numlights" key.
-    void ReadFlashLightKeys(INI_Reader& Reader, FlashLightSetInfo& Set, bool bAcceptNumLights)
+    void ReadFlashLightKeys(INIReader& reader, FlashLightSetInfo& set, bool acceptNumLights)
     {
         // 1.0f/255.0f, the .rdata float at 0639ac78.
-        const float kByteToUnit = 0.003921568859368563f;
+        const float BYTE_TO_UNIT = 0.003921568859368563f;
 
-        if (!Reader.read_value())
+        if (!reader.ReadValue())
             return;
 
         do
         {
-            if (Reader.is_value("color"))
+            if (reader.IsValue("color"))
             {
-                Set.ColorR = Reader.get_value_float(0);
-                Set.ColorG = Reader.get_value_float(1);
-                Set.ColorB = Reader.get_value_float(2);
+                set.m_ColorR = reader.GetValueFloat(0);
+                set.m_ColorG = reader.GetValueFloat(1);
+                set.m_ColorB = reader.GetValueFloat(2);
             }
-            else if (Reader.is_value("icolor"))
+            else if (reader.IsValue("icolor"))
             {
                 // Values 0 and 1 are rounded to float before the multiply; value 2 is still
                 // the unrounded x87 result when its multiply runs (value_num).
-                Set.ColorR = Reader.get_value_float(0) * kByteToUnit;
-                Set.ColorG = Reader.get_value_float(1) * kByteToUnit;
-                Set.ColorB = (float)(Reader.value_num(2) * (double)kByteToUnit);
+                set.m_ColorR = reader.GetValueFloat(0) * BYTE_TO_UNIT;
+                set.m_ColorG = reader.GetValueFloat(1) * BYTE_TO_UNIT;
+                set.m_ColorB = (float)(reader.ValueNum(2) * (double)BYTE_TO_UNIT);
             }
-            else if (Reader.is_value("scale"))
+            else if (reader.IsValue("scale"))
             {
-                Set.Scale = Reader.get_value_float(0);   // +0x0c
+                set.m_Scale = reader.GetValueFloat(0);   // +0x0c
             }
-            else if (Reader.is_value("gap"))
+            else if (reader.IsValue("gap"))
             {
-                Set.Gap = Reader.get_value_float(0);   // +0x10
+                set.m_Gap = reader.GetValueFloat(0);   // +0x10
             }
-            else if (Reader.is_value("blink"))
+            else if (reader.IsValue("blink"))
             {
-                Set.Blink = Reader.get_value_float(0);   // +0x14
+                set.m_Blink = reader.GetValueFloat(0);   // +0x14
             }
-            else if (Reader.is_value("endpause"))
+            else if (reader.IsValue("endpause"))
             {
-                Set.EndPause = Reader.get_value_float(0);   // +0x18
+                set.m_EndPause = reader.GetValueFloat(0);   // +0x18
             }
-            else if (Reader.is_value("hardpoint"))
+            else if (reader.IsValue("hardpoint"))
             {
                 // Retail quirk: "hardpoint" and "setpoint" share ONE counter at +0xe20, so they
                 // advance the same slot index. The 64-slot arrays are not bound-checked: a 65th
                 // name runs on into the next bank, reproduced as is.
-                malloc_strcpy(const_cast<char**>(&Set.HardpointNames[Set.NumLights]),
-                              Reader.get_value_string());
-                Set.NumLights += 1;
+                MallocStrcpy(const_cast<char**>(&set.m_HardpointNames[set.m_NumLights]),
+                              reader.GetValueString());
+                set.m_NumLights += 1;
             }
-            else if (Reader.is_value("setpoint"))
+            else if (reader.IsValue("setpoint"))
             {
-                // SetpointNames at +0x120.
-                malloc_strcpy(const_cast<char**>(&Set.SetpointNames[Set.NumLights]),
-                              Reader.get_value_string());
-                Set.NumLights += 1;
+                // m_SetpointNames at +0x120.
+                MallocStrcpy(const_cast<char**>(&set.m_SetpointNames[set.m_NumLights]),
+                              reader.GetValueString());
+                set.m_NumLights += 1;
             }
-            else if (bAcceptNumLights && Reader.is_value("numlights"))
+            else if (acceptNumLights && reader.IsValue("numlights"))
             {
                 // Line blocks only. +0xe24, truncated from the unrounded x87 value.
-                Set.NumLineLights = (long)Reader.value_num(0);
+                set.m_NumLineLights = (long)reader.ValueNum(0);
             }
             // Retail's final else calls get_file_name and discards the result (a gutted
             // diagnostic).
-        } while (Reader.read_value());
+        } while (reader.ReadValue());
     }
 }
 
@@ -123,49 +123,49 @@ namespace
     // The record allocators FUN_062783e0 (+0x134), FUN_06278640 (+0x144), FUN_062788b0
     // (+0x154), FUN_06278b30 (+0x164), FUN_06278e20 (+0x174), FUN_06279120 (+0x184),
     // FUN_06279400 (+0x194), FUN_06279670 (+0x1a4) and FUN_06279920 (+0x1b4) are one shape.
-    template <class TRecord>
-    TRecord* AppendRoomRecord(std::vector<TRecord*>& Records)
+    template <class RecordType>
+    RecordType* AppendRoomRecord(std::vector<RecordType*>& records)
     {
-        TRecord* const Record = new TRecord();
-        Records.push_back(Record);
-        return Record;
+        RecordType* const record = new RecordType();
+        records.push_back(record);
+        return record;
     }
 
     // The per-vector purges ~RoomData runs after destroy() (FUN_06278300 +0x134, 062785e0
     // +0x144, 06278830 +0x154, 06278ac0 +0x164, 06278d30 +0x174, 06279020 +0x184, 06279310
     // +0x194, 062795d0 +0x1a4, 062798b0 +0x1b4).
-    template <class TRecord>
-    void PurgeRoomRecords(std::vector<TRecord*>& Records)
+    template <class RecordType>
+    void PurgeRoomRecords(std::vector<RecordType*>& records)
     {
-        size_t Index = 0;
-        for (; Index < Records.size(); ++Index)
+        size_t index = 0;
+        for (; index < records.size(); ++index)
         {
-            delete Records[Index];
-            Records[Index] = nullptr;
+            delete records[index];
+            records[index] = nullptr;
         }
-        Records.clear();
+        records.clear();
     }
 
     // Identity frame at the origin, as FUN_0628b030(0,0,0) + FUN_062748a0 build at +0x1cc /
     // +0x1d8.
-    void ResetRoomCamera(RoomCameraInfo& Camera)
+    void ResetRoomCamera(RoomCameraInfo& camera)
     {
-        Camera.Frame.Pos.x = 0.0f;
-        Camera.Frame.Pos.y = 0.0f;
-        Camera.Frame.Pos.z = 0.0f;
-        MatrixSetIdentity(Camera.Frame.Orient);
-        Camera.Fov = 35.0f;
-        Camera.NearPlane = 0.25f;
-        Camera.FarPlane = 1000000.0f;
+        camera.m_Frame.m_Pos.x = 0.0f;
+        camera.m_Frame.m_Pos.y = 0.0f;
+        camera.m_Frame.m_Pos.z = 0.0f;
+        MatrixSetIdentity(camera.m_Frame.m_Orient);
+        camera.m_Fov = 35.0f;
+        camera.m_NearPlane = 0.25f;
+        camera.m_FarPlane = 1000000.0f;
     }
 }
 
 // 06274150. +0x08 is not written (see the header).
 RoomData::RoomData()
 {
-    Music.clear();
-    Ambient.clear();
-    clear();
+    m_Music.Clear();
+    m_Ambient.Clear();
+    Clear();
 }
 
 // 06274300. The vectors are already empty after destroy(), so the purges find nothing, as in
@@ -173,427 +173,427 @@ RoomData::RoomData()
 // member dtor (disjoint members).
 RoomData::~RoomData()
 {
-    destroy();
-    PurgeRoomRecords(AmbientScripts);
-    PurgeRoomRecords(FlashLightSets);
-    PurgeRoomRecords(Hotspots);
-    PurgeRoomRecords(ShipPlacements);
-    PurgeRoomRecords(CharacterPlacements);
-    PurgeRoomRecords(Setpoints);
-    PurgeRoomRecords(Props);
-    PurgeRoomRecords(Lights);
-    PurgeRoomRecords(Cameras);
+    Destroy();
+    PurgeRoomRecords(m_AmbientScripts);
+    PurgeRoomRecords(m_FlashLightSets);
+    PurgeRoomRecords(m_Hotspots);
+    PurgeRoomRecords(m_ShipPlacements);
+    PurgeRoomRecords(m_CharacterPlacements);
+    PurgeRoomRecords(m_Setpoints);
+    PurgeRoomRecords(m_Props);
+    PurgeRoomRecords(m_Lights);
+    PurgeRoomRecords(m_Cameras);
 }
 
 namespace
 {
     // 1/255 as the double at .rdata 0639a1b8.
-    double const kInv255Double = 0.00392156862745098;
+    double const INV255_DOUBLE = 0.00392156862745098;
 
     // One channel of the scene entity's ambient colour: the dword read as a signed int.
-    float AmbientChannel(unsigned int Raw)
+    float AmbientChannel(unsigned int raw)
     {
-        int const Value = (int)Raw;
-        return (float)(Value * kInv255Double);
+        int const value = (int)raw;
+        return (float)(value * INV255_DOUBLE);
     }
 
     // Shadow / glare blob direction turned by the entity's 3x3 through the 3DMathEngine (lazy
     // DAT_063fbbc0) and normalised. No zero-length test, as in retail. The x87 sum is kept in
     // double here.
-    void TurnLightDirection(Csys const& Frame, Vector const& BlobDirection, Vector& Out)
+    void TurnLightDirection(Csys const& frame, Vector const& blobDirection, Vector& out)
     {
-        Vector Turned;
-        I3DMathEngine* const Math = Acquire3DMathEngine();
-        Math->TransformMatrix(Turned, Frame.Orient, BlobDirection);
-        double const LengthSq = (double)Turned.x * Turned.x +
-                                (double)Turned.y * Turned.y +
-                                (double)Turned.z * Turned.z;
-        double const InvLength = 1.0 / sqrt(LengthSq);
-        Out.x = (float)(Turned.x * InvLength);
-        Out.y = (float)(Turned.y * InvLength);
-        Out.z = (float)(Turned.z * InvLength);
+        Vector turned;
+        CI3DMathEngine* const math = Acquire3DMathEngine();
+        math->TransformMatrix(turned, frame.m_Orient, blobDirection);
+        double const lengthSq = (double)turned.x * turned.x +
+                                (double)turned.y * turned.y +
+                                (double)turned.z * turned.z;
+        double const invLength = 1.0 / sqrt(lengthSq);
+        out.x = (float)(turned.x * invLength);
+        out.y = (float)(turned.y * invLength);
+        out.z = (float)(turned.z * invLength);
     }
 }
 
 // 06274b40. Files every entity of the set script by type; add_set_script_Prop / _Camera /
 // _Setpoint / _light are inlined in retail. Then one CharPlaceInfo per setpoint whose name
 // follows the zs/zg convention.
-void RoomData::read_set_script(char const* RelPath)
+void RoomData::ReadSetScript(char const* relPath)
 {
     // No script -> nothing at all (not even the placement pass).
-    IScriptEngine* Engine = ThornScriptLoad(RelPath);
-    if (Engine == nullptr)
+    IScriptEngine* engine = ThornScriptLoad(relPath);
+    if (engine == nullptr)
         return;
 
-    int const EntityCount = (int)Engine->GetEntityCount();
-    int Index = 0;
-    for (Index = 0; Index < EntityCount; ++Index)
+    int const entityCount = (int)engine->GetEntityCount();
+    int index = 0;
+    for (index = 0; index < entityCount; ++index)
     {
-        ThornEntity const* const Entity = static_cast<ThornEntity const*>(Engine->GetEntityDesc(Index));
-        Csys Frame;
-        CsysFromPosOrient(Frame, Entity->Pos, Entity->Orient);
-        char const* const Template = Entity->TemplateName;
-        char const* const Name = Entity->Name;
-        unsigned char const LightGroup = Entity->LtGrp;
-        signed char const Layer = (signed char)Entity->SrtGrp;
-        int const Type = Entity->Type;
-        unsigned const Flags = (unsigned)Entity->Flags;
-        unsigned long const RenderType = ThornGetRenderType(Entity, RelPath);
+        ThornEntity const* const entity = static_cast<ThornEntity const*>(engine->GetEntityDesc(index));
+        Csys frame;
+        CsysFromPosOrient(frame, entity->pos, entity->orient);
+        char const* const templateObject = entity->templateName;
+        char const* const name = entity->name;
+        unsigned char const lightGroup = entity->ltGrp;
+        signed char const layer = (signed char)entity->srtGrp;
+        int const type = entity->type;
+        unsigned const flags = (unsigned)entity->flags;
+        unsigned long const renderType = ThornGetRenderType(entity, relPath);
         // Read for every entity before the type test.
-        bool const bLit = ((Flags >> 2) & 1) != 0;
-        bool const bVisible = ((Flags >> 1) & 1) != 0;
-        char const* const CategoryName = ThornGetUserString(Engine, Index, "category");
+        bool const lit = ((flags >> 2) & 1) != 0;
+        bool const visible = ((flags >> 1) & 1) != 0;
+        char const* const categoryName = ThornGetUserString(engine, index, "category");
 
-        if (Type == kThornEntityCompound)
+        if (type == THORN_ENTITY_COMPOUND)
         {
-            bool bFog = true;
-            if (ThornGetUserString(Engine, Index, "nofog") != nullptr)
-                bFog = false;
-            bool bRoomMain = false;
-            if (ThornGetUserString(Engine, Index, "hardpoint") != nullptr)
-                bRoomMain = true;
-            if (CategoryName == nullptr)
+            bool fog = true;
+            if (ThornGetUserString(engine, index, "nofog") != nullptr)
+                fog = false;
+            bool roomMain = false;
+            if (ThornGetUserString(engine, index, "hardpoint") != nullptr)
+                roomMain = true;
+            if (categoryName == nullptr)
             {
-                FDUMP(kFdumpError,
+                g_Fdump(FDUMP_ERROR,
                       "%s(%d) : *** ERROR: Entity %s in hardpoint script %s does not have a "
                       "category.\nIt might be incorrectly marked as a reference.",
-                      kRoomDataSource, 0x293, Name, RelPath);
+                      g_RoomDataSource, 0x293, name, relPath);
                 continue;
             }
             // Category 0 is the room's main prop as well.
-            int const Category = PetalInterfaceDatabase::get_category(CategoryName);
-            if (Category == 0)
-                bRoomMain = true;
+            int const category = PetalInterfaceDatabase::GetCategory(categoryName);
+            if (category == 0)
+                roomMain = true;
             // "" is .rdata 063997b0.
-            char const* Loadout = ThornGetUserString(Engine, Index, "loadout");
-            if (Loadout == nullptr)
-                Loadout = "";
+            char const* loadout = ThornGetUserString(engine, index, "loadout");
+            if (loadout == nullptr)
+                loadout = "";
             // RtcSlider::validate_setting is 0x0627a710 (labelled AttachedEquipment::is_attached
             // by ICF).
-            unsigned long PriorityId = 0;
-            char const* const PriorityText = ThornGetUserString(Engine, Index, "priority");
-            if (PriorityText != nullptr)
+            unsigned long priorityID = 0;
+            char const* const priorityText = ThornGetUserString(engine, index, "priority");
+            if (priorityText != nullptr)
             {
-                RtcSlider::validate_setting(PriorityText, RelPath);
-                PriorityId = CreateID(PriorityText);
+                RtcSlider::ValidateSetting(priorityText, relPath);
+                priorityID = CreateID(priorityText);
             }
-            bool bRunningLights = false;
-            if (ThornGetUserString(Engine, Index, "running_lights") != nullptr)
-                bRunningLights = true;
-            add_set_script_Prop(Template, Name, Category, Frame, bVisible, bLit, bFog, bRoomMain,
-                                LightGroup, Layer, RenderType, Loadout, PriorityId,
-                                bRunningLights);
+            bool runningLights = false;
+            if (ThornGetUserString(engine, index, "running_lights") != nullptr)
+                runningLights = true;
+            AddSetScriptProp(templateObject, name, category, frame, visible, lit, fog, roomMain,
+                                lightGroup, layer, renderType, loadout, priorityID,
+                                runningLights);
         }
-        else if (Type == kThornEntityCamera)
+        else if (type == THORN_ENTITY_CAMERA)
         {
             // The camera (props at +0x44: fov, near, far) and a setpoint of the same name and
-            // frame. The tail sits in FThornEntitySnap's anonymous union, so its address is
+            // frame. The tail sits in ThornEntitySnap's anonymous union, so its address is
             // taken from its first member.
-            add_set_script_Camera(0, Frame, Name,
-                                  reinterpret_cast<ThornCameraProperties const*>(&Entity->Fovh));
-            add_set_script_Setpoint(0, Frame, Name, Entity);
+            AddSetScriptCamera(0, frame, name,
+                                  reinterpret_cast<ThornCameraProperties const*>(&entity->fovh));
+            AddSetScriptSetpoint(0, frame, name, entity);
         }
-        else if (Type == kThornEntityLight)
+        else if (type == THORN_ENTITY_LIGHT)
         {
             // The 0x90-byte light blob at +0x44. +0x0c direction, +0x20 the light's on flag,
             // +0x28 a D3DLIGHT8 (its type at +0x28, the diffuse colour at +0x2c).
-            FThornLightProps const& Blob = Entity->Light;
-            Vector BlobDirection;
-            BlobDirection.x = Blob.Direction.x;
-            BlobDirection.y = Blob.Direction.y;
-            BlobDirection.z = Blob.Direction.z;
-            int const LightType = Blob.Type;
-            Vector BlobColor;
-            BlobColor.x = Blob.Diffuse[0];
-            BlobColor.y = Blob.Diffuse[1];
-            BlobColor.z = Blob.Diffuse[2];
-            if (CallDacomStricmp(Name, "LtShadowSource") == 0)
+            ThornLightProps const& blob = entity->light;
+            Vector blobDirection;
+            blobDirection.x = blob.direction.x;
+            blobDirection.y = blob.direction.y;
+            blobDirection.z = blob.direction.z;
+            int const lightType = blob.type;
+            Vector blobColor;
+            blobColor.x = blob.diffuse[0];
+            blobColor.y = blob.diffuse[1];
+            blobColor.z = blob.diffuse[2];
+            if (CallDacomStricmp(name, "LtShadowSource") == 0)
             {
-                bShadowLight = true;
-                if (LightType == D3DLIGHT_DIRECTIONAL)
+                m_ShadowLight = true;
+                if (lightType == D3DLIGHT_DIRECTIONAL)
                 {
-                    TurnLightDirection(Frame, BlobDirection, ShadowLightDirection);
-                    bShadowLightWorldSpaceDir = true;
+                    TurnLightDirection(frame, blobDirection, m_ShadowLightDirection);
+                    m_ShadowLightWorldSpaceDir = true;
                 }
                 else
                 {
-                    ShadowLightPosition = Frame.Pos;
-                    bShadowLightWorldSpaceDir = false;
+                    m_ShadowLightPosition = frame.m_Pos;
+                    m_ShadowLightWorldSpaceDir = false;
                 }
-                ShadowLightColor = BlobColor;
+                m_ShadowLightColor = blobColor;
             }
-            else if (CallDacomStricmp(Name, "LtGlareSource") == 0)
+            else if (CallDacomStricmp(name, "LtGlareSource") == 0)
             {
-                bGlareLight = true;
-                if (LightType == D3DLIGHT_DIRECTIONAL)
+                m_GlareLight = true;
+                if (lightType == D3DLIGHT_DIRECTIONAL)
                 {
-                    TurnLightDirection(Frame, BlobDirection, GlareLightDirection);
-                    bGlareLightWorldSpaceDir = true;
+                    TurnLightDirection(frame, blobDirection, m_GlareLightDirection);
+                    m_GlareLightWorldSpaceDir = true;
                 }
                 else
                 {
-                    GlareLightPosition = Frame.Pos;
-                    bGlareLightWorldSpaceDir = false;
+                    m_GlareLightPosition = frame.m_Pos;
+                    m_GlareLightWorldSpaceDir = false;
                 }
-                GlareLightColor = BlobColor;
+                m_GlareLightColor = blobColor;
             }
-            else if (Blob.On != 0)
+            else if (blob.on != 0)
             {
-                add_set_script_light(0, Frame, static_cast<ThornLightProperties const*>(&Blob),
-                                     LightGroup);
+                AddSetScriptLight(0, frame, static_cast<ThornLightProperties const*>(&blob),
+                                     lightGroup);
             }
         }
-        else if (Type == kThornEntityMarker)
+        else if (type == THORN_ENTITY_MARKER)
         {
-            add_set_script_Setpoint(0, Frame, Name, Entity);
+            AddSetScriptSetpoint(0, frame, name, entity);
         }
-        else if (Type == kThornEntityScene)
+        else if (type == THORN_ENTITY_SCENE)
         {
             // Three ints at the head of the scene blob (+0x44) into +0xd8..+0xe0.
-            AmbientColor.x = AmbientChannel(Entity->SceneBlob[0]);
-            AmbientColor.y = AmbientChannel(Entity->SceneBlob[1]);
-            AmbientColor.z = AmbientChannel(Entity->SceneBlob[2]);
+            m_AmbientColor.x = AmbientChannel(entity->sceneBlob[0]);
+            m_AmbientColor.y = AmbientChannel(entity->sceneBlob[1]);
+            m_AmbientColor.z = AmbientChannel(entity->sceneBlob[2]);
         }
     }
 
     // Retail calls DAEngine_release_filesystem here, the same folded body.
-    ThornScriptDestroy(&Engine);
+    ThornScriptDestroy(&engine);
 
     // Every setpoint whose name follows the zs/zg convention gets a placement (FUN_06278e20).
-    size_t SetpointIndex = 0;
-    for (SetpointIndex = 0; SetpointIndex < Setpoints.size(); ++SetpointIndex)
+    size_t setpointIndex = 0;
+    for (setpointIndex = 0; setpointIndex < m_Setpoints.size(); ++setpointIndex)
     {
-        SetpointInfo const* const Setpoint = Setpoints[SetpointIndex];
-        if (!Setpoint->Props.bValid)
+        SetpointInfo const* const setpoint = m_Setpoints[setpointIndex];
+        if (!setpoint->m_Props.m_Valid)
             continue;
-        CharPlaceInfo* const Place = AppendRoomRecord(CharacterPlacements);
-        malloc_strcpy(const_cast<char**>(&Place->Name), Setpoint->Name);
-        Place->Frame = Setpoint->Frame;
-        Place->CharType = Setpoint->Props.CharType;
-        Place->Posture = Setpoint->Props.Posture;
-        Place->bZoneScript = Setpoint->Props.bZoneScript;
+        CharPlaceInfo* const place = AppendRoomRecord(m_CharacterPlacements);
+        MallocStrcpy(const_cast<char**>(&place->m_Name), setpoint->m_Name);
+        place->m_Frame = setpoint->m_Frame;
+        place->m_CharType = setpoint->m_Props.m_CharType;
+        place->m_Posture = setpoint->m_Props.m_Posture;
+        place->m_ZoneScript = setpoint->m_Props.m_ZoneScript;
     }
 }
 
 // 062770a0. An unopenable file is silently nothing; the headers are tested in retail order and
 // an unknown header is passed over.
-void RoomData::read_from_ini(char const* RelPath)
+void RoomData::ReadFromINI(char const* relPath)
 {
-    char FullPath[kPathChars];
-    GetFileSysPath(FullPath, RelPath, DALib::g_Data);
+    char fullPath[PATH_CHARS];
+    GetFileSysPath(fullPath, relPath, DALib::g_Data);
 
-    INI_Reader Reader;
-    if (!Reader.open(FullPath, false))
+    INIReader reader;
+    if (!reader.Open(fullPath, false))
         return;
 
-    while (Reader.read_header())
+    while (reader.ReadHeader())
     {
-        if (Reader.is_header("Room") || Reader.is_header("Room_Info"))
+        if (reader.IsHeader("Room") || reader.IsHeader("Room_Info"))
         {
-            read_RoomInfo_block(&Reader);
+            ReadRoomInfoBlock(&reader);
         }
-        else if (Reader.is_header("Cloud"))
+        else if (reader.IsHeader("Cloud"))
         {
-            FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: [Cloud] is obsolete in %s", kRoomDataSource,
-                  0x7fe, FullPath);
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: [Cloud] is obsolete in %s", g_RoomDataSource,
+                  0x7fe, fullPath);
         }
-        else if (Reader.is_header("Room_Sound") || Reader.is_header("Sound"))
+        else if (reader.IsHeader("Room_Sound") || reader.IsHeader("Sound"))
         {
-            read_Sound_block(&Reader);
+            ReadSoundBlock(&reader);
         }
-        else if (Reader.is_header("Fog"))
+        else if (reader.IsHeader("Fog"))
         {
-            FDUMP(kFdumpWarning,
+            g_Fdump(FDUMP_WARNING,
                   "%s(%d) : *** WARNING: [Fog] is obsolete in %s, fog settings should be in scripts",
-                  kRoomDataSource, 0x807, FullPath);
+                  g_RoomDataSource, 0x807, fullPath);
         }
-        else if (Reader.is_header("Camera"))
+        else if (reader.IsHeader("Camera"))
         {
-            read_Camera_block(&Reader);
+            ReadCameraBlock(&reader);
         }
-        else if (Reader.is_header("CharacterPlacement"))
+        else if (reader.IsHeader("CharacterPlacement"))
         {
-            read_CharacterPlacement_block(&Reader);
+            ReadCharacterPlacementBlock(&reader);
         }
-        else if (Reader.is_header("GoodsCartPlacement"))
+        else if (reader.IsHeader("GoodsCartPlacement"))
         {
-            FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: [GoodsCartPlacement] is obsolete in %s",
-                  kRoomDataSource, 0x813, FullPath);
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: [GoodsCartPlacement] is obsolete in %s",
+                  g_RoomDataSource, 0x813, fullPath);
         }
-        else if (Reader.is_header("RepairRobotPlacement"))
+        else if (reader.IsHeader("RepairRobotPlacement"))
         {
-            FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: [RepairRobotPlacement] is obsolete in %s",
-                  kRoomDataSource, 0x817, FullPath);
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: [RepairRobotPlacement] is obsolete in %s",
+                  g_RoomDataSource, 0x817, fullPath);
         }
-        else if (Reader.is_header("GoodsPilePlacement"))
+        else if (reader.IsHeader("GoodsPilePlacement"))
         {
-            FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: [GoodsPilePlacement] is obsolete in %s",
-                  kRoomDataSource, 0x81b, FullPath);
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: [GoodsPilePlacement] is obsolete in %s",
+                  g_RoomDataSource, 0x81b, fullPath);
         }
-        else if (Reader.is_header("ShipPlacement"))
+        else if (reader.IsHeader("ShipPlacement"))
         {
-            FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %s", kRoomDataSource, 0x81f,
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_RoomDataSource, 0x81f,
                   "[ShipPlacement] is obsolete");
         }
-        else if (Reader.is_header("PlayerShipPlacement"))
+        else if (reader.IsHeader("PlayerShipPlacement"))
         {
-            read_PlayerShipPlacement_block(&Reader);
+            ReadPlayerShipPlacementBlock(&reader);
         }
-        else if (Reader.is_header("ForSaleShipPlacement"))
+        else if (reader.IsHeader("ForSaleShipPlacement"))
         {
             // Inlined in retail.
-            read_ForSaleShipPlacement_block(&Reader);
+            ReadForSaleShipPlacementBlock(&reader);
         }
-        else if (Reader.is_header("MonitorPlacement"))
+        else if (reader.IsHeader("MonitorPlacement"))
         {
-            FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %s", kRoomDataSource, 0x82b,
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_RoomDataSource, 0x82b,
                   "[MonitorPlacement] is obsolete");
         }
-        else if (Reader.is_header("Effect"))
+        else if (reader.IsHeader("Effect"))
         {
-            FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %s", kRoomDataSource, 0x82f,
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_RoomDataSource, 0x82f,
                   "[Effect] is obsolete");
         }
-        else if (Reader.is_header("AvailableShip"))
+        else if (reader.IsHeader("AvailableShip"))
         {
-            FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %s", kRoomDataSource, 0x833,
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_RoomDataSource, 0x833,
                   "[AvailableShip] is obsolete");
         }
-        else if (Reader.is_header("Hotspot"))
+        else if (reader.IsHeader("Hotspot"))
         {
-            read_Hotspot_block(&Reader);
+            ReadHotspotBlock(&reader);
         }
-        else if (Reader.is_header("FlashlightSet"))
+        else if (reader.IsHeader("FlashlightSet"))
         {
-            read_FlashLightSet_block(&Reader);
+            ReadFlashLightSetBlock(&reader);
         }
-        else if (Reader.is_header("FlashlightLine"))
+        else if (reader.IsHeader("FlashlightLine"))
         {
-            read_FlashLightLine_block(&Reader);
+            ReadFlashLightLineBlock(&reader);
         }
-        else if (Reader.is_header("Billboard"))
+        else if (reader.IsHeader("Billboard"))
         {
-            FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %s", kRoomDataSource, 0x843,
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_RoomDataSource, 0x843,
                   "[Billboard] is obsolete");
         }
-        else if (Reader.is_header("Light"))
+        else if (reader.IsHeader("Light"))
         {
-            FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %s", kRoomDataSource, 0x847,
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_RoomDataSource, 0x847,
                   "[Light] is obsolete");
         }
-        else if (Reader.is_header("Lighting"))
+        else if (reader.IsHeader("Lighting"))
         {
-            FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %s", kRoomDataSource, 0x84b,
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_RoomDataSource, 0x84b,
                   "[Lighting] is obsolete");
         }
     }
-    Reader.close();
+    reader.Close();
 }
 
 // 06277c50
-void RoomData::load()
+void RoomData::Load()
 {
-    if (!bLoaded)
-        read_from_ini(File);
-    bLoaded = true;
+    if (!m_Loaded)
+        ReadFromINI(m_File);
+    m_Loaded = true;
 }
 
 // 06275bb0. The camera's name pointer is zeroed WITHOUT a free (a name left by an earlier
 // setup_Camera with no unsetup_Camera in between leaks, as in retail). The three debug names
 // install a fixed pose (retail immediates); any other name takes the FIRST camera of +0x134
 // with that name.
-void RoomData::setup_Camera()
+void RoomData::SetupCamera()
 {
-    Camera.Name = nullptr;
-    ResetRoomCamera(Camera);
+    m_Camera.m_Name = nullptr;
+    ResetRoomCamera(m_Camera);
 
-    if (CameraName == nullptr)
+    if (m_CameraName == nullptr)
     {
         // The defaults are written once more.
-        ResetRoomCamera(Camera);
+        ResetRoomCamera(m_Camera);
         return;
     }
 
-    if (CallDacomStricmp(CameraName, "debug_detailtest") == 0)
+    if (CallDacomStricmp(m_CameraName, "debug_detailtest") == 0)
     {
-        Camera.Frame.Pos.x = BitCast<float>(0xbf804189);
-        Camera.Frame.Pos.y = BitCast<float>(0x3fb58106u);
-        Camera.Frame.Pos.z = BitCast<float>(0x4033a5e3u);
-        Camera.Frame.Orient.E[0][0] = BitCast<float>(0x3f7c28f6u);
-        Camera.Frame.Orient.E[0][1] = BitCast<float>(0xbcfc5048);
-        Camera.Frame.Orient.E[0][2] = BitCast<float>(0x3e2dab9fu);
-        Camera.Frame.Orient.E[1][0] = BitCast<float>(0xbaaa64c3);
-        Camera.Frame.Orient.E[1][1] = BitCast<float>(0x3f7b8bacu);
-        Camera.Frame.Orient.E[1][2] = BitCast<float>(0x3e3dbf48u);
-        Camera.Frame.Orient.E[2][0] = BitCast<float>(0xbe3089a0);
-        Camera.Frame.Orient.E[2][1] = BitCast<float>(0xbe3b2fec);
-        Camera.Frame.Orient.E[2][2] = BitCast<float>(0x3f77c84bu);
-        Camera.Fov = 35.0f;
-        Camera.NearPlane = 0.25f;
-        Camera.FarPlane = 1000000.0f;
+        m_Camera.m_Frame.m_Pos.x = BitCast<float>(0xbf804189);
+        m_Camera.m_Frame.m_Pos.y = BitCast<float>(0x3fb58106u);
+        m_Camera.m_Frame.m_Pos.z = BitCast<float>(0x4033a5e3u);
+        m_Camera.m_Frame.m_Orient.e[0][0] = BitCast<float>(0x3f7c28f6u);
+        m_Camera.m_Frame.m_Orient.e[0][1] = BitCast<float>(0xbcfc5048);
+        m_Camera.m_Frame.m_Orient.e[0][2] = BitCast<float>(0x3e2dab9fu);
+        m_Camera.m_Frame.m_Orient.e[1][0] = BitCast<float>(0xbaaa64c3);
+        m_Camera.m_Frame.m_Orient.e[1][1] = BitCast<float>(0x3f7b8bacu);
+        m_Camera.m_Frame.m_Orient.e[1][2] = BitCast<float>(0x3e3dbf48u);
+        m_Camera.m_Frame.m_Orient.e[2][0] = BitCast<float>(0xbe3089a0);
+        m_Camera.m_Frame.m_Orient.e[2][1] = BitCast<float>(0xbe3b2fec);
+        m_Camera.m_Frame.m_Orient.e[2][2] = BitCast<float>(0x3f77c84bu);
+        m_Camera.m_Fov = 35.0f;
+        m_Camera.m_NearPlane = 0.25f;
+        m_Camera.m_FarPlane = 1000000.0f;
         return;
     }
 
-    if (CallDacomStricmp(CameraName, "debug_straight_up") == 0)
+    if (CallDacomStricmp(m_CameraName, "debug_straight_up") == 0)
     {
-        Camera.Frame.Pos.x = 0.0f;
-        Camera.Frame.Pos.y = 0.0f;
-        Camera.Frame.Pos.z = 0.0f;
-        Camera.Frame.Orient.E[0][0] = 1.0f;
-        Camera.Frame.Orient.E[0][1] = 0.0f;
-        Camera.Frame.Orient.E[0][2] = 0.0f;
-        Camera.Frame.Orient.E[1][0] = 0.0f;
-        Camera.Frame.Orient.E[1][1] = 0.0f;
-        Camera.Frame.Orient.E[1][2] = -1.0f;
-        Camera.Frame.Orient.E[2][0] = 0.0f;
-        Camera.Frame.Orient.E[2][1] = 1.0f;
-        Camera.Frame.Orient.E[2][2] = 0.0f;
-        Camera.Fov = 35.0f;
-        Camera.NearPlane = 0.25f;
-        Camera.FarPlane = 1000000.0f;
+        m_Camera.m_Frame.m_Pos.x = 0.0f;
+        m_Camera.m_Frame.m_Pos.y = 0.0f;
+        m_Camera.m_Frame.m_Pos.z = 0.0f;
+        m_Camera.m_Frame.m_Orient.e[0][0] = 1.0f;
+        m_Camera.m_Frame.m_Orient.e[0][1] = 0.0f;
+        m_Camera.m_Frame.m_Orient.e[0][2] = 0.0f;
+        m_Camera.m_Frame.m_Orient.e[1][0] = 0.0f;
+        m_Camera.m_Frame.m_Orient.e[1][1] = 0.0f;
+        m_Camera.m_Frame.m_Orient.e[1][2] = -1.0f;
+        m_Camera.m_Frame.m_Orient.e[2][0] = 0.0f;
+        m_Camera.m_Frame.m_Orient.e[2][1] = 1.0f;
+        m_Camera.m_Frame.m_Orient.e[2][2] = 0.0f;
+        m_Camera.m_Fov = 35.0f;
+        m_Camera.m_NearPlane = 0.25f;
+        m_Camera.m_FarPlane = 1000000.0f;
         return;
     }
 
-    if (CallDacomStricmp(CameraName, "debug_anim") == 0)
+    if (CallDacomStricmp(m_CameraName, "debug_anim") == 0)
     {
         // FUN_06275ee0 builds the 3x3 from three COLUMN vectors.
-        Camera.Frame.Pos.x = BitCast<float>(0xc0343958);
-        Camera.Frame.Pos.y = BitCast<float>(0x3f9851ecu);
-        Camera.Frame.Pos.z = BitCast<float>(0x409ff7cfu);
-        Camera.Frame.Orient.E[0][0] = BitCast<float>(0x3d252157u);
-        Camera.Frame.Orient.E[1][0] = BitCast<float>(0xbdd2dcb1);
-        Camera.Frame.Orient.E[2][0] = BitCast<float>(0xbf7e6e44);
-        Camera.Frame.Orient.E[0][1] = BitCast<float>(0xbe333db0);
-        Camera.Frame.Orient.E[1][1] = BitCast<float>(0x3f7a8390u);
-        Camera.Frame.Orient.E[2][1] = BitCast<float>(0xbdde2ac3);
-        Camera.Frame.Orient.E[0][2] = BitCast<float>(0x3f7bd662u);
-        Camera.Frame.Orient.E[1][2] = BitCast<float>(0x3e369ec3u);
-        Camera.Frame.Orient.E[2][2] = BitCast<float>(0x3caf8bdfu);
-        Camera.Fov = 35.0f;
-        Camera.NearPlane = 0.25f;
-        Camera.FarPlane = 1000000.0f;
+        m_Camera.m_Frame.m_Pos.x = BitCast<float>(0xc0343958);
+        m_Camera.m_Frame.m_Pos.y = BitCast<float>(0x3f9851ecu);
+        m_Camera.m_Frame.m_Pos.z = BitCast<float>(0x409ff7cfu);
+        m_Camera.m_Frame.m_Orient.e[0][0] = BitCast<float>(0x3d252157u);
+        m_Camera.m_Frame.m_Orient.e[1][0] = BitCast<float>(0xbdd2dcb1);
+        m_Camera.m_Frame.m_Orient.e[2][0] = BitCast<float>(0xbf7e6e44);
+        m_Camera.m_Frame.m_Orient.e[0][1] = BitCast<float>(0xbe333db0);
+        m_Camera.m_Frame.m_Orient.e[1][1] = BitCast<float>(0x3f7a8390u);
+        m_Camera.m_Frame.m_Orient.e[2][1] = BitCast<float>(0xbdde2ac3);
+        m_Camera.m_Frame.m_Orient.e[0][2] = BitCast<float>(0x3f7bd662u);
+        m_Camera.m_Frame.m_Orient.e[1][2] = BitCast<float>(0x3e369ec3u);
+        m_Camera.m_Frame.m_Orient.e[2][2] = BitCast<float>(0x3caf8bdfu);
+        m_Camera.m_Fov = 35.0f;
+        m_Camera.m_NearPlane = 0.25f;
+        m_Camera.m_FarPlane = 1000000.0f;
         return;
     }
 
     // RoomCameraInfo::operator= (06273370) inlined.
-    size_t Index = 0;
-    for (Index = 0; Index < Cameras.size(); ++Index)
+    size_t index = 0;
+    for (index = 0; index < m_Cameras.size(); ++index)
     {
-        RoomCameraInfo const* const Candidate = Cameras[Index];
-        if (CallDacomStricmp(CameraName, Candidate->Name) == 0)
+        RoomCameraInfo const* const candidate = m_Cameras[index];
+        if (CallDacomStricmp(m_CameraName, candidate->m_Name) == 0)
         {
-            Camera = *Candidate;
+            m_Camera = *candidate;
             return;
         }
     }
 }
 
 // Ordinal 3777 at .text:062a8920, ICF-folded with other empty void() members. Retail's unload
-// does nothing: it neither clears bLoaded nor frees the room contents, so a later load() does
+// does nothing: it neither clears m_Loaded nor frees the room contents, so a later load() does
 // not re-read the INI. The contents are freed only by destroy(), which ~RoomData runs when
 // BaseData tears its Rooms list down. Callers: freelancer.exe FUN_00439b50 (per room on leaving
 // a base) and Server.dll's BaseDB leave-base walk.
-void RoomData::unload()
+void RoomData::Unload()
 {
 }
 
@@ -603,794 +603,794 @@ void RoomData::unload()
 
 // 06277c10. The previous strings are not freed. read_Room_block passes the base id first and
 // the room id second.
-void RoomData::init(unsigned NewBaseId, unsigned NewRoomId,
-                    char const* NewNickname, char const* NewFile)
+void RoomData::Init(unsigned newBaseID, unsigned newRoomID,
+                    char const* newNickname, char const* newFile)
 {
-    BaseId = NewBaseId;
-    RoomId = NewRoomId;
-    malloc_strcpy(&Nickname, NewNickname);
-    malloc_strcpy(&File, NewFile);
-    bLoaded = false;
+    m_BaseID = newBaseID;
+    m_RoomID = newRoomID;
+    MallocStrcpy(&m_Nickname, newNickname);
+    MallocStrcpy(&m_File, newFile);
+    m_Loaded = false;
 }
 
 // 06274540. Resets every field except +0x08 and frees NOTHING: the strings are dropped and the
 // record vectors emptied with their records still allocated -- destroy() is the freeing path.
-void RoomData::clear()
+void RoomData::Clear()
 {
-    BaseId = 0;
-    RoomId = 0;
-    Nickname = nullptr;
-    File = nullptr;
-    int Slot = 0;
-    for (Slot = 0; Slot < 0x20; ++Slot)
+    m_BaseID = 0;
+    m_RoomID = 0;
+    m_Nickname = nullptr;
+    m_File = nullptr;
+    int slot = 0;
+    for (slot = 0; slot < 0x20; ++slot)
     {
-        Animations[Slot] = nullptr;
-        AnimationLoop[Slot] = false;
+        m_Animations[slot] = nullptr;
+        m_AnimationLoop[slot] = false;
     }
-    AnimationCount = 0;
-    GoodscartScript = nullptr;
-    GoodscartPriorityId = 0;
-    bCutoffShadowZ = false;
-    CutoffShadowZ = 0.0f;
-    ExtraShadowHeightOffset = 0.0f;
-    Music.clear();
-    bMusicLoop = true;
-    Ambient.clear();
-    AmbientColor.x = 1.0f;
-    AmbientColor.y = 1.0f;
-    AmbientColor.z = 1.0f;
-    ShadowLightPosition.x = 0.0f;
-    ShadowLightPosition.y = 0.0f;
-    ShadowLightPosition.z = 0.0f;
-    ShadowLightDirection.x = 0.0f;
-    ShadowLightDirection.y = 1.0f;
-    ShadowLightDirection.z = 0.0f;
-    ShadowLightColor.x = 0.0f;
-    ShadowLightColor.y = 0.0f;
-    ShadowLightColor.z = 0.0f;
-    GlareLightPosition.x = 0.0f;
-    GlareLightPosition.y = 0.0f;
-    GlareLightPosition.z = 0.0f;
-    GlareLightDirection.x = 0.0f;
-    GlareLightDirection.y = 1.0f;
-    GlareLightDirection.z = 0.0f;
-    bAmbientLoop = true;
-    bShadowLight = false;
-    bShadowLightWorldSpaceDir = true;
-    bGlareLight = false;
-    bGlareLightWorldSpaceDir = true;
-    GlareLightColor.x = 0.0f;
-    GlareLightColor.y = 0.0f;
-    GlareLightColor.z = 0.0f;
-    CameraName = nullptr;
-    Camera.Name = nullptr;
-    ResetRoomCamera(Camera);
+    m_AnimationCount = 0;
+    m_GoodscartScript = nullptr;
+    m_GoodscartPriorityID = 0;
+    m_CutoffShadowZFlag = false;
+    m_CutoffShadowZ = 0.0f;
+    m_ExtraShadowHeightOffset = 0.0f;
+    m_Music.Clear();
+    m_MusicLoop = true;
+    m_Ambient.Clear();
+    m_AmbientColor.x = 1.0f;
+    m_AmbientColor.y = 1.0f;
+    m_AmbientColor.z = 1.0f;
+    m_ShadowLightPosition.x = 0.0f;
+    m_ShadowLightPosition.y = 0.0f;
+    m_ShadowLightPosition.z = 0.0f;
+    m_ShadowLightDirection.x = 0.0f;
+    m_ShadowLightDirection.y = 1.0f;
+    m_ShadowLightDirection.z = 0.0f;
+    m_ShadowLightColor.x = 0.0f;
+    m_ShadowLightColor.y = 0.0f;
+    m_ShadowLightColor.z = 0.0f;
+    m_GlareLightPosition.x = 0.0f;
+    m_GlareLightPosition.y = 0.0f;
+    m_GlareLightPosition.z = 0.0f;
+    m_GlareLightDirection.x = 0.0f;
+    m_GlareLightDirection.y = 1.0f;
+    m_GlareLightDirection.z = 0.0f;
+    m_AmbientLoop = true;
+    m_ShadowLight = false;
+    m_ShadowLightWorldSpaceDir = true;
+    m_GlareLight = false;
+    m_GlareLightWorldSpaceDir = true;
+    m_GlareLightColor.x = 0.0f;
+    m_GlareLightColor.y = 0.0f;
+    m_GlareLightColor.z = 0.0f;
+    m_CameraName = nullptr;
+    m_Camera.m_Name = nullptr;
+    ResetRoomCamera(m_Camera);
     // The records are kept (leaked unless destroy() purged them first).
-    Cameras.clear();
-    Lights.clear();
-    Props.clear();
-    Setpoints.clear();
-    CharacterPlacements.clear();
-    ShipPlacements.clear();
-    Hotspots.clear();
-    FlashLightSets.clear();
-    AmbientScripts.clear();
+    m_Cameras.clear();
+    m_Lights.clear();
+    m_Props.clear();
+    m_Setpoints.clear();
+    m_CharacterPlacements.clear();
+    m_ShipPlacements.clear();
+    m_Hotspots.clear();
+    m_FlashLightSets.clear();
+    m_AmbientScripts.clear();
 }
 
 // 062748d0
-void RoomData::destroy()
+void RoomData::Destroy()
 {
-    malloc_strfree(&Nickname);
-    malloc_strfree(&File);
-    int Slot = 0;
-    for (Slot = 0; Slot < AnimationCount; ++Slot)
-        malloc_strfree(&Animations[Slot]);
-    malloc_strfree(&GoodscartScript);
-    Music.clear();
-    Ambient.clear();
-    malloc_strfree(&CameraName);
-    Camera.destroy();
-    PurgeRoomRecords(Cameras);
-    PurgeRoomRecords(Lights);
-    PurgeRoomRecords(Props);
-    PurgeRoomRecords(Setpoints);
-    PurgeRoomRecords(CharacterPlacements);
-    PurgeRoomRecords(ShipPlacements);
-    PurgeRoomRecords(Hotspots);
-    PurgeRoomRecords(FlashLightSets);
-    PurgeRoomRecords(AmbientScripts);
-    clear();
+    MallocStrfree(&m_Nickname);
+    MallocStrfree(&m_File);
+    int slot = 0;
+    for (slot = 0; slot < m_AnimationCount; ++slot)
+        MallocStrfree(&m_Animations[slot]);
+    MallocStrfree(&m_GoodscartScript);
+    m_Music.Clear();
+    m_Ambient.Clear();
+    MallocStrfree(&m_CameraName);
+    m_Camera.Destroy();
+    PurgeRoomRecords(m_Cameras);
+    PurgeRoomRecords(m_Lights);
+    PurgeRoomRecords(m_Props);
+    PurgeRoomRecords(m_Setpoints);
+    PurgeRoomRecords(m_CharacterPlacements);
+    PurgeRoomRecords(m_ShipPlacements);
+    PurgeRoomRecords(m_Hotspots);
+    PurgeRoomRecords(m_FlashLightSets);
+    PurgeRoomRecords(m_AmbientScripts);
+    Clear();
 }
 
-void RoomData::warn(INI_Reader* Reader, bool bError)
+void RoomData::Warn(INIReader* reader, bool error)
 {
     // 06277090: the diagnostic was compiled out; only get_file_name is called.
-    (void)bError;
-    Reader->get_file_name();
+    (void)error;
+    reader->GetFileName();
 }
 
 // 06277c70
-void RoomData::fixup(long Instance)
+void RoomData::Fixup(long instance)
 {
-    setup_Camera();
-    HardpointSummary HpSum;
-    if (Instance != -1)
-        HpSum.analyze_instance(Instance);
-    fixup_FlashLight_list(Instance, &HpSum);
-    HpSum.destroy();
+    SetupCamera();
+    CHardpointSummary hpSum;
+    if (instance != -1)
+        hpSum.AnalyzeInstance(instance);
+    FixupFlashLightList(instance, &hpSum);
+    hpSum.Destroy();
 }
 
 // 06277d20
-void RoomData::unfixup()
+void RoomData::Unfixup()
 {
-    unsetup_Camera();
-    unfixup_FlashLight_list();
+    UnsetupCamera();
+    UnfixupFlashLightList();
 }
 
 // 06277000. No null test.
-void RoomData::fixup_FlashLight_list(long Instance, HardpointSummary const* HpSum)
+void RoomData::FixupFlashLightList(long instance, CHardpointSummary const* hpSum)
 {
-    size_t SetIndex = 0;
-    for (SetIndex = 0; SetIndex < FlashLightSets.size(); ++SetIndex)
-        FlashLightSets[SetIndex]->fixup(Instance, HpSum, this);
+    size_t setIndex = 0;
+    for (setIndex = 0; setIndex < m_FlashLightSets.size(); ++setIndex)
+        m_FlashLightSets[setIndex]->Fixup(instance, hpSum, this);
 }
 
 // 06277050. No null test.
-void RoomData::unfixup_FlashLight_list()
+void RoomData::UnfixupFlashLightList()
 {
-    size_t SetIndex = 0;
-    for (SetIndex = 0; SetIndex < FlashLightSets.size(); ++SetIndex)
-        FlashLightSets[SetIndex]->unfixup();
+    size_t setIndex = 0;
+    for (setIndex = 0; setIndex < m_FlashLightSets.size(); ++setIndex)
+        m_FlashLightSets[setIndex]->Unfixup();
 }
 
 // 06277960. Re-opens the room ini; the index counts only [CharacterPlacement] blocks.
-void RoomData::enumerate_CharacterPlacement_ini(
-    void(__cdecl* Callback)(int, INI_Reader*, void*), void* Context) const
+void RoomData::EnumerateCharacterPlacementINI(
+    void(__cdecl* callback)(int, INIReader*, void*), void* context) const
 {
-    char FullPath[kPathChars];
-    GetFileSysPath(FullPath, File, DALib::g_Data);
+    char fullPath[PATH_CHARS];
+    GetFileSysPath(fullPath, m_File, DALib::g_Data);
 
-    INI_Reader Reader;
-    if (!Reader.open(FullPath, false))
+    INIReader reader;
+    if (!reader.Open(fullPath, false))
         return;
 
-    int BlockIndex = 0;
-    while (Reader.read_header())
+    int blockIndex = 0;
+    while (reader.ReadHeader())
     {
-        if (Reader.is_header("CharacterPlacement"))
+        if (reader.IsHeader("CharacterPlacement"))
         {
-            Callback(BlockIndex, &Reader, Context);
-            ++BlockIndex;
+            callback(blockIndex, &reader, context);
+            ++blockIndex;
         }
     }
-    Reader.close();
+    reader.Close();
 }
 
-RoomCameraInfo const* RoomData::get_camera_info() const
+RoomCameraInfo const* RoomData::GetCameraInfo() const
 {
-    return &Camera;
+    return &m_Camera;
 }
 
 // 06275490 -- [Room] / [Room_Info]. An unknown key calls get_file_name and drops the result.
-void RoomData::read_RoomInfo_block(INI_Reader* Reader)
+void RoomData::ReadRoomInfoBlock(INIReader* reader)
 {
-    while (Reader->read_value())
+    while (reader->ReadValue())
     {
-        if (Reader->is_value("set_script"))
+        if (reader->IsValue("set_script"))
         {
             // Nothing is kept of the path.
-            read_set_script(Reader->get_value_string());
+            ReadSetScript(reader->GetValueString());
         }
-        else if (Reader->is_value("mesh"))
+        else if (reader->IsValue("mesh"))
         {
-            FDUMP(kFdumpWarning,
+            g_Fdump(FDUMP_WARNING,
                   "%s(%d) : *** WARNING: mesh is obsolete in %s, use the setscript to specify the "
                   "room mesh\n",
-                  kRoomDataSource, 0x3d7, Reader->get_file_name());
+                  g_RoomDataSource, 0x3d7, reader->GetFileName());
         }
-        else if (Reader->is_value("animation"))
+        else if (reader->IsValue("animation"))
         {
             // No bound check: a 33rd name runs into the loop-flag array, as in retail.
-            malloc_strcpy(&Animations[AnimationCount], Reader->get_value_string());
-            AnimationLoop[AnimationCount] = true;
-            ++AnimationCount;
+            MallocStrcpy(&m_Animations[m_AnimationCount], reader->GetValueString());
+            m_AnimationLoop[m_AnimationCount] = true;
+            ++m_AnimationCount;
         }
-        else if (Reader->is_value("animation_oneshot"))
+        else if (reader->IsValue("animation_oneshot"))
         {
-            malloc_strcpy(&Animations[AnimationCount], Reader->get_value_string());
-            AnimationLoop[AnimationCount] = false;
-            ++AnimationCount;
+            MallocStrcpy(&m_Animations[m_AnimationCount], reader->GetValueString());
+            m_AnimationLoop[m_AnimationCount] = false;
+            ++m_AnimationCount;
         }
-        else if (Reader->is_value("background_script"))
+        else if (reader->IsValue("background_script"))
         {
-            FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: background_script is obsolete in %s, use scene\n",
-                  kRoomDataSource, 0x3f5, Reader->get_file_name());
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: background_script is obsolete in %s, use scene\n",
+                  g_RoomDataSource, 0x3f5, reader->GetFileName());
         }
-        else if (Reader->is_value("background_script_oneshot"))
+        else if (reader->IsValue("background_script_oneshot"))
         {
-            FDUMP(kFdumpWarning,
+            g_Fdump(FDUMP_WARNING,
                   "%s(%d) : *** WARNING: background_script_oneshot is obsolete in %s, use scene\n",
-                  kRoomDataSource, 0x3f9, Reader->get_file_name());
+                  g_RoomDataSource, 0x3f9, reader->GetFileName());
         }
-        else if (Reader->is_value("mission_vendor_type"))
+        else if (reader->IsValue("mission_vendor_type"))
         {
-            FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: mission_vendor_type is obsolete in %s\n",
-                  kRoomDataSource, 0x3fd, Reader->get_file_name());
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: mission_vendor_type is obsolete in %s\n",
+                  g_RoomDataSource, 0x3fd, reader->GetFileName());
         }
-        else if (Reader->is_value("goodscart_script"))
+        else if (reader->IsValue("goodscart_script"))
         {
-            malloc_strcpy(&GoodscartScript, Reader->get_value_string());
-            GoodscartPriorityId = 0;
-            if (!Reader->is_value_empty(1))
+            MallocStrcpy(&m_GoodscartScript, reader->GetValueString());
+            m_GoodscartPriorityID = 0;
+            if (!reader->IsValueEmpty(1))
             {
-                char const* const PriorityName = Reader->get_value_string(1);
-                RtcSlider::validate_setting(PriorityName, Reader->get_file_name());
-                GoodscartPriorityId = CreateID(PriorityName);
+                char const* const priorityName = reader->GetValueString(1);
+                RtcSlider::ValidateSetting(priorityName, reader->GetFileName());
+                m_GoodscartPriorityID = CreateID(priorityName);
             }
         }
-        else if (Reader->is_value("goodscart_script_fighter"))
+        else if (reader->IsValue("goodscart_script_fighter"))
         {
-            FDUMP(kFdumpWarning,
+            g_Fdump(FDUMP_WARNING,
                   "%s(%d) : *** WARNING: goodscart_script_fighter is obsolete in %s, use "
                   "goodscart_script\n",
-                  kRoomDataSource, 0x410, Reader->get_file_name());
+                  g_RoomDataSource, 0x410, reader->GetFileName());
         }
-        else if (Reader->is_value("goodscart_script_elite"))
+        else if (reader->IsValue("goodscart_script_elite"))
         {
-            FDUMP(kFdumpWarning,
+            g_Fdump(FDUMP_WARNING,
                   "%s(%d) : *** WARNING: goodscart_script_elite is obsolete in %s, use "
                   "goodscart_script\n",
-                  kRoomDataSource, 0x414, Reader->get_file_name());
+                  g_RoomDataSource, 0x414, reader->GetFileName());
         }
-        else if (Reader->is_value("goodscart_script_freighter"))
+        else if (reader->IsValue("goodscart_script_freighter"))
         {
-            FDUMP(kFdumpWarning,
+            g_Fdump(FDUMP_WARNING,
                   "%s(%d) : *** WARNING: goodscart_script_freighter is obsolete in %s, use "
                   "goodscart_script\n",
-                  kRoomDataSource, 0x418, Reader->get_file_name());
+                  g_RoomDataSource, 0x418, reader->GetFileName());
         }
-        else if (Reader->is_value("cutoff_shadow_z"))
+        else if (reader->IsValue("cutoff_shadow_z"))
         {
-            bCutoffShadowZ = true;
-            CutoffShadowZ = Reader->get_value_float(0);
+            m_CutoffShadowZFlag = true;
+            m_CutoffShadowZ = reader->GetValueFloat(0);
         }
-        else if (Reader->is_value("extra_shadow_height_offset"))
+        else if (reader->IsValue("extra_shadow_height_offset"))
         {
-            ExtraShadowHeightOffset = Reader->get_value_float(0);
+            m_ExtraShadowHeightOffset = reader->GetValueFloat(0);
         }
-        else if (Reader->is_value("news_material"))
+        else if (reader->IsValue("news_material"))
         {
-            FDUMP(kFdumpError, "%s(%d) : *** ERROR: news_material is obsolete in %s\n",
-                  kRoomDataSource, 0x427, Reader->get_file_name());
+            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: news_material is obsolete in %s\n",
+                  g_RoomDataSource, 0x427, reader->GetFileName());
         }
-        else if (Reader->is_value("is_outside"))
+        else if (reader->IsValue("is_outside"))
         {
-            FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: is_outside is obsolete in %s\n",
-                  kRoomDataSource, 0x42b, Reader->get_file_name());
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: is_outside is obsolete in %s\n",
+                  g_RoomDataSource, 0x42b, reader->GetFileName());
         }
-        else if (Reader->is_value("scene"))
+        else if (reader->IsValue("scene"))
         {
-            read_ambient_script(Reader);
+            ReadAmbientScript(reader);
         }
         else
         {
-            Reader->get_file_name();
+            reader->GetFileName();
         }
     }
 }
 
 // 062752b0 -- one "scene = [all,] ambient|traffic|once, script.thn [, priority]" line.
-void RoomData::read_ambient_script(INI_Reader* Reader)
+void RoomData::ReadAmbientScript(INIReader* reader)
 {
     // Unbounded strcpy: a value over 0x100 bytes overruns the next slot, as in retail.
-    char Values[4][0x100];
-    int ValueCount = 0;
-    while (ValueCount < 4 && !Reader->is_value_empty(ValueCount))
+    char values[4][0x100];
+    int valueCount = 0;
+    while (valueCount < 4 && !reader->IsValueEmpty(valueCount))
     {
-        strcpy(Values[ValueCount], Reader->get_value_string(ValueCount));
-        ++ValueCount;
+        strcpy(values[valueCount], reader->GetValueString(valueCount));
+        ++valueCount;
     }
 
-    int First = 0;
-    if (ValueCount >= 1 && CallDacomStricmp(Values[0], "all") == 0)
-        First = 1;
-    ValueCount -= First;
-    if (ValueCount != 2 && ValueCount != 3)
+    int first = 0;
+    if (valueCount >= 1 && CallDacomStricmp(values[0], "all") == 0)
+        first = 1;
+    valueCount -= first;
+    if (valueCount != 2 && valueCount != 3)
     {
-        FDUMP(kFdumpError,
+        g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Invalid scene = specification in [Room] block in file %s\n"
               "Expecting: scene = ambient|traffic|once, script.thn, [priority]\n",
-              kRoomDataSource, 0x38a, Reader->get_file_name());
+              g_RoomDataSource, 0x38a, reader->GetFileName());
         return;
     }
 
-    char const* const TypeName = Values[First];
-    char const* const ScriptPath = Values[First + 1];
-    char const* PriorityName = nullptr;
-    if (ValueCount == 3)
-        PriorityName = Values[First + 2];
+    char const* const typeName = values[first];
+    char const* const scriptPath = values[first + 1];
+    char const* priorityName = nullptr;
+    if (valueCount == 3)
+        priorityName = values[first + 2];
 
-    int Type = 0;
-    if (CallDacomStricmp(TypeName, "ambient") == 0)
+    int type = 0;
+    if (CallDacomStricmp(typeName, "ambient") == 0)
     {
-        Type = kAmbientScriptAmbient;
+        type = AMBIENT_SCRIPT_AMBIENT;
     }
-    else if (CallDacomStricmp(TypeName, "traffic") == 0)
+    else if (CallDacomStricmp(typeName, "traffic") == 0)
     {
-        Type = kAmbientScriptTraffic;
-        FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: traffic ambient is obsolete in room .ini %s\n",
-              kRoomDataSource, 0x3a3, Reader->get_file_name());
+        type = AMBIENT_SCRIPT_TRAFFIC;
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: traffic ambient is obsolete in room .ini %s\n",
+              g_RoomDataSource, 0x3a3, reader->GetFileName());
     }
-    else if (CallDacomStricmp(TypeName, "once") == 0)
+    else if (CallDacomStricmp(typeName, "once") == 0)
     {
-        Type = kAmbientScriptOnce;
+        type = AMBIENT_SCRIPT_ONCE;
     }
     else
     {
-        FDUMP(kFdumpError,
+        g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Invalid scene = specification in [Room] block in file %s\n"
               "Expecting: scene = ambient|traffic|once, script.thn\n",
-              kRoomDataSource, 0x3ad, Reader->get_file_name());
+              g_RoomDataSource, 0x3ad, reader->GetFileName());
         return;
     }
 
-    unsigned Priority = 0;
-    if (PriorityName != nullptr)
+    unsigned priority = 0;
+    if (priorityName != nullptr)
     {
-        RtcSlider::validate_setting(PriorityName, Reader->get_file_name());
-        Priority = CreateID(PriorityName);
+        RtcSlider::ValidateSetting(priorityName, reader->GetFileName());
+        priority = CreateID(priorityName);
     }
 
-    AmbientScriptInfo* const Script = AppendRoomRecord(AmbientScripts);
-    Script->Type = Type;
-    malloc_strcpy(&Script->Path, ScriptPath);
-    Script->Priority = Priority;
+    AmbientScriptInfo* const script = AppendRoomRecord(m_AmbientScripts);
+    script->m_Type = type;
+    MallocStrcpy(&script->m_Path, scriptPath);
+    script->m_Priority = priority;
 }
 
 // 06275aa0 -- [Camera]. The name goes into +0x1c4 without freeing the previous one.
-void RoomData::read_Camera_block(INI_Reader* Reader)
+void RoomData::ReadCameraBlock(INIReader* reader)
 {
-    while (Reader->read_value())
+    while (reader->ReadValue())
     {
-        if (Reader->is_value("name"))
-            malloc_strcpy(&CameraName, Reader->get_value_string());
-        else if (Reader->is_value("index"))
-            FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: index is obsolete in %s, use a camera name\n",
-                  kRoomDataSource, 0x4d7, Reader->get_file_name());
-        else if (Reader->is_value("near_plane"))
-            FDUMP(kFdumpWarning,
+        if (reader->IsValue("name"))
+            MallocStrcpy(&m_CameraName, reader->GetValueString());
+        else if (reader->IsValue("index"))
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: index is obsolete in %s, use a camera name\n",
+                  g_RoomDataSource, 0x4d7, reader->GetFileName());
+        else if (reader->IsValue("near_plane"))
+            g_Fdump(FDUMP_WARNING,
                   "%s(%d) : *** WARNING: near_plane is obsolete in %s, use a camera name\n",
-                  kRoomDataSource, 0x4db, Reader->get_file_name());
-        else if (Reader->is_value("far_plane"))
-            FDUMP(kFdumpWarning,
+                  g_RoomDataSource, 0x4db, reader->GetFileName());
+        else if (reader->IsValue("far_plane"))
+            g_Fdump(FDUMP_WARNING,
                   "%s(%d) : *** WARNING: far_plane is obsolete in %s, use a camera name\n",
-                  kRoomDataSource, 0x4df, Reader->get_file_name());
+                  g_RoomDataSource, 0x4df, reader->GetFileName());
         else
-            Reader->get_file_name();
+            reader->GetFileName();
     }
 }
 
 // 06275860 -- [Sound] / [Room_Sound]: "music" / "ambient" = id [, oneshot].
-void RoomData::read_Sound_block(INI_Reader* Reader)
+void RoomData::ReadSoundBlock(INIReader* reader)
 {
-    while (Reader->read_value())
+    while (reader->ReadValue())
     {
-        if (Reader->is_value("music"))
+        if (reader->IsValue("music"))
         {
-            Music.Id = CreateID(Reader->get_value_string(0));
-            bMusicLoop = true;
-            if (!Reader->is_value_empty(1) &&
-                CallDacomStricmp(Reader->get_value_string(1), "oneshot") == 0)
-                bMusicLoop = false;
+            m_Music.m_ID = CreateID(reader->GetValueString(0));
+            m_MusicLoop = true;
+            if (!reader->IsValueEmpty(1) &&
+                CallDacomStricmp(reader->GetValueString(1), "oneshot") == 0)
+                m_MusicLoop = false;
         }
-        else if (Reader->is_value("ambient"))
+        else if (reader->IsValue("ambient"))
         {
-            Ambient.Id = CreateID(Reader->get_value_string(0));
-            bAmbientLoop = true;
-            if (!Reader->is_value_empty(1) &&
-                CallDacomStricmp(Reader->get_value_string(1), "oneshot") == 0)
-                bAmbientLoop = false;
+            m_Ambient.m_ID = CreateID(reader->GetValueString(0));
+            m_AmbientLoop = true;
+            if (!reader->IsValueEmpty(1) &&
+                CallDacomStricmp(reader->GetValueString(1), "oneshot") == 0)
+                m_AmbientLoop = false;
         }
         else
         {
-            Reader->get_file_name();
+            reader->GetFileName();
         }
     }
 }
 
-void RoomData::read_CharacterPlacement_block(INI_Reader* Reader)
+void RoomData::ReadCharacterPlacementBlock(INIReader* reader)
 {
     // 06276540. The block does not create a placement (read_set_script makes them from the
     // setpoints); it only gives an existing one its start script.
-    char* Name = nullptr;
-    char* StartScript = nullptr;
-    while (Reader->read_value())
+    char* name = nullptr;
+    char* startScript = nullptr;
+    while (reader->ReadValue())
     {
         // A repeated key overwrites the local without freeing it (retail).
-        if (Reader->is_value("name"))
-            malloc_strcpy(&Name, Reader->get_value_string());
-        else if (Reader->is_value("start_script"))
-            malloc_strcpy(&StartScript, Reader->get_value_string());
-        else if (Reader->is_value("zoom_in"))
-            FDUMP(kFdumpError, "%s(%d) : *** ERROR: zoom_in in file %s is obsolete\n",
-                  kRoomDataSource, 0x635, Reader->get_file_name());
-        else if (Reader->is_value("zoom_out"))
-            FDUMP(kFdumpError, "%s(%d) : *** ERROR: zoom_out in file %s is obsolete\n",
-                  kRoomDataSource, 0x639, Reader->get_file_name());
+        if (reader->IsValue("name"))
+            MallocStrcpy(&name, reader->GetValueString());
+        else if (reader->IsValue("start_script"))
+            MallocStrcpy(&startScript, reader->GetValueString());
+        else if (reader->IsValue("zoom_in"))
+            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: zoom_in in file %s is obsolete\n",
+                  g_RoomDataSource, 0x635, reader->GetFileName());
+        else if (reader->IsValue("zoom_out"))
+            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: zoom_out in file %s is obsolete\n",
+                  g_RoomDataSource, 0x639, reader->GetFileName());
         else
-            Reader->get_file_name(); // called, result unused
+            reader->GetFileName(); // called, result unused
     }
 
     // Reported, not a stop -- the lookup below still runs with the null name.
-    if (Name == nullptr)
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: [CharacterPlacement] in file %s did not supply name\n",
-              kRoomDataSource, 0x647, Reader->get_file_name());
+    if (name == nullptr)
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: [CharacterPlacement] in file %s did not supply name\n",
+              g_RoomDataSource, 0x647, reader->GetFileName());
 
     // The last match wins.
-    CharPlaceInfo* Found = nullptr;
-    size_t Index = 0;
-    for (Index = 0; Index < CharacterPlacements.size(); ++Index)
+    CharPlaceInfo* found = nullptr;
+    size_t index = 0;
+    for (index = 0; index < m_CharacterPlacements.size(); ++index)
     {
-        if (CallDacomStricmp(Name, CharacterPlacements[Index]->Name) == 0)
-            Found = CharacterPlacements[Index];
+        if (CallDacomStricmp(name, m_CharacterPlacements[index]->m_Name) == 0)
+            found = m_CharacterPlacements[index];
     }
 
     // +0x40; the previous start script is not freed.
-    if (Found != nullptr)
-        malloc_strcpy(const_cast<char**>(&Found->StartScript), StartScript);
+    if (found != nullptr)
+        MallocStrcpy(const_cast<char**>(&found->m_StartScript), startScript);
     else
-        FDUMP(kFdumpError,
+        g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: [CharacterPlacement] in file %s refers to setpoint %s which does "
               "not exist\n",
-              kRoomDataSource, 0x656, Reader->get_file_name(), Name);
+              g_RoomDataSource, 0x656, reader->GetFileName(), name);
 
-    malloc_strfree(&Name);
-    malloc_strfree(&StartScript);
+    MallocStrfree(&name);
+    MallocStrfree(&startScript);
 }
 
 // 06276730. The placement is appended first (FUN_06279120), so even an empty block adds one.
 // "name" names a room setpoint (find_setpoint inlined, last match wins): its name fills an
 // unset +0x00 and its frame +0x04.
-void RoomData::read_PlayerShipPlacement_block(INI_Reader* Reader)
+void RoomData::ReadPlayerShipPlacementBlock(INIReader* reader)
 {
-    ShipPlaceInfo* const Place = AppendRoomRecord(ShipPlacements);
-    Place->bIsPlayerShip = true;
-    Place->bIsForSale = false;
+    ShipPlaceInfo* const place = AppendRoomRecord(m_ShipPlacements);
+    place->m_IsPlayerShip = true;
+    place->m_IsForSale = false;
 
-    while (Reader->read_value())
+    while (reader->ReadValue())
     {
-        if (Reader->is_value("name"))
+        if (reader->IsValue("name"))
         {
-            char const* const FileName = Reader->get_file_name();
-            char const* const SetpointName = Reader->get_value_string();
-            SetpointInfo const* const Setpoint = find_setpoint(SetpointName, FileName);
-            if (Setpoint != nullptr)
+            char const* const fileName = reader->GetFileName();
+            char const* const setpointName = reader->GetValueString();
+            SetpointInfo const* const setpoint = FindSetpoint(setpointName, fileName);
+            if (setpoint != nullptr)
             {
-                if (Place->Nickname == nullptr)
-                    malloc_strcpy(const_cast<char**>(&Place->Nickname), Setpoint->Name);
-                Place->Frame = Setpoint->Frame;
+                if (place->m_Nickname == nullptr)
+                    MallocStrcpy(const_cast<char**>(&place->m_Nickname), setpoint->m_Name);
+                place->m_Frame = setpoint->m_Frame;
             }
         }
-        else if (Reader->is_value("landing_script"))
+        else if (reader->IsValue("landing_script"))
         {
-            malloc_strcpy(const_cast<char**>(&Place->LandingScript), Reader->get_value_string());
+            MallocStrcpy(const_cast<char**>(&place->m_LandingScript), reader->GetValueString());
         }
-        else if (Reader->is_value("launching_script"))
+        else if (reader->IsValue("launching_script"))
         {
-            malloc_strcpy(const_cast<char**>(&Place->LaunchingScript),
-                          Reader->get_value_string());
+            MallocStrcpy(const_cast<char**>(&place->m_LaunchingScript),
+                          reader->GetValueString());
         }
         else
         {
-            Reader->get_file_name();
+            reader->GetFileName();
         }
     }
 }
 
 // 062768b0 (also inlined in read_from_ini). As the player placement with only the "name" key.
-void RoomData::read_ForSaleShipPlacement_block(INI_Reader* Reader)
+void RoomData::ReadForSaleShipPlacementBlock(INIReader* reader)
 {
-    ShipPlaceInfo* const Place = AppendRoomRecord(ShipPlacements);
-    Place->bIsPlayerShip = false;
-    Place->bIsForSale = true;
+    ShipPlaceInfo* const place = AppendRoomRecord(m_ShipPlacements);
+    place->m_IsPlayerShip = false;
+    place->m_IsForSale = true;
 
-    while (Reader->read_value())
+    while (reader->ReadValue())
     {
-        if (Reader->is_value("name"))
+        if (reader->IsValue("name"))
         {
-            char const* const FileName = Reader->get_file_name();
-            char const* const SetpointName = Reader->get_value_string();
-            SetpointInfo const* const Setpoint = find_setpoint(SetpointName, FileName);
-            if (Setpoint != nullptr)
+            char const* const fileName = reader->GetFileName();
+            char const* const setpointName = reader->GetValueString();
+            SetpointInfo const* const setpoint = FindSetpoint(setpointName, fileName);
+            if (setpoint != nullptr)
             {
-                if (Place->Nickname == nullptr)
-                    malloc_strcpy(const_cast<char**>(&Place->Nickname), Setpoint->Name);
-                Place->Frame = Setpoint->Frame;
+                if (place->m_Nickname == nullptr)
+                    MallocStrcpy(const_cast<char**>(&place->m_Nickname), setpoint->m_Name);
+                place->m_Frame = setpoint->m_Frame;
             }
         }
         else
         {
-            Reader->get_file_name();
+            reader->GetFileName();
         }
     }
 }
 
-void RoomData::read_Hotspot_block(INI_Reader* Reader)
+void RoomData::ReadHotspotBlock(INIReader* reader)
 {
     // RVA 0x169d0. The "behavior=" option table, .data:063eabc8 in table order; no match gives
     // -1.
-    static const option_spec kExitDoorBehaviors[] = {
-        {"ExitDoor", kHotspotExitDoor},                 {"NewsVendor", kHotspotNewsVendor},
-        {"MissionVendor", kHotspotMissionVendor},       {"Launch", kHotspotLaunch},
-        {"StartDealer", kHotspotStartDealer},           {"StartShipDealer", kHotspotStartShipDealer},
-        {"FrontDesk", kHotspotFrontDesk},               {"StartEquipDealer", kHotspotStartEquipDealer},
-        {"MoveRight", kHotspotMoveRight},               {"MoveLeft", kHotspotMoveLeft},
-        {"VirtualRoom", kHotspotVirtualRoom},           {"Repair", kHotspotRepair},
+    static const OptionSpec EXIT_DOOR_BEHAVIORS[] = {
+        {"ExitDoor", HOTSPOT_EXIT_DOOR},                 {"NewsVendor", HOTSPOT_NEWS_VENDOR},
+        {"MissionVendor", HOTSPOT_MISSION_VENDOR},       {"Launch", HOTSPOT_LAUNCH},
+        {"StartDealer", HOTSPOT_START_DEALER},           {"StartShipDealer", HOTSPOT_START_SHIP_DEALER},
+        {"FrontDesk", HOTSPOT_FRONT_DESK},               {"StartEquipDealer", HOTSPOT_START_EQUIP_DEALER},
+        {"MoveRight", HOTSPOT_MOVE_RIGHT},               {"MoveLeft", HOTSPOT_MOVE_LEFT},
+        {"VirtualRoom", HOTSPOT_VIRTUAL_ROOM},           {"Repair", HOTSPOT_REPAIR},
     };
 
     // Appended before the keys are read (FUN_06279400), so every [Hotspot] block adds an entry,
     // even an empty one.
-    RoomButtonInfo& Button = *AppendRoomRecord(Hotspots);
+    RoomButtonInfo& button = *AppendRoomRecord(m_Hotspots);
 
-    while (Reader->read_value())
+    while (reader->ReadValue())
     {
-        if (Reader->is_value("name"))
-            Button.Name = MallocCopy(Reader->get_value_string());
-        else if (Reader->is_value("behavior"))
+        if (reader->IsValue("name"))
+            button.m_Name = MallocCopy(reader->GetValueString());
+        else if (reader->IsValue("behavior"))
         {
-            char const* Text = MallocCopy(Reader->get_value_string());
-            Button.Behavior = (int)select_option_from_string(
-                const_cast<char*>(Text), kExitDoorBehaviors,
-                (int)(sizeof(kExitDoorBehaviors) / sizeof(kExitDoorBehaviors[0])),
-                Reader->get_file_name());
-            malloc_strfree(const_cast<char**>(&Text));
+            char const* text = MallocCopy(reader->GetValueString());
+            button.m_Behavior = (int)SelectOptionFromString(
+                const_cast<char*>(text), EXIT_DOOR_BEHAVIORS,
+                (int)(sizeof(EXIT_DOOR_BEHAVIORS) / sizeof(EXIT_DOOR_BEHAVIORS[0])),
+                reader->GetFileName());
+            MallocStrfree(const_cast<char**>(&text));
         }
-        // %s is the ADDRESS of INI_Reader::get_name (see IniReaderGetNameCode), as in retail.
-        else if (Reader->is_value("zoom_in"))
-            FDUMP(kFdumpError, "%s(%d) : *** ERROR: zoom_in is obsolete in ini file %s\n",
-                  kRoomDataSource, 0x6e7, IniReaderGetNameCode());
-        else if (Reader->is_value("zoom_out"))
-            FDUMP(kFdumpError, "%s(%d) : *** ERROR: zoom_out is obsolete in ini file %s\n",
-                  kRoomDataSource, 0x6eb, IniReaderGetNameCode());
-        else if (Reader->is_value("room_switch"))
-            Button.RoomSwitch = MallocCopy(Reader->get_value_string());
-        else if (Reader->is_value("virtual_room"))
-            Button.VirtualRoom = MallocCopy(Reader->get_value_string());
-        else if (Reader->is_value("set_virtual_room"))
-            Button.SetVirtualRoom = MallocCopy(Reader->get_value_string());
+        // %s is the ADDRESS of INI_Reader::get_name (see INIReaderGetNameCode), as in retail.
+        else if (reader->IsValue("zoom_in"))
+            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: zoom_in is obsolete in ini file %s\n",
+                  g_RoomDataSource, 0x6e7, INIReaderGetNameCode());
+        else if (reader->IsValue("zoom_out"))
+            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: zoom_out is obsolete in ini file %s\n",
+                  g_RoomDataSource, 0x6eb, INIReaderGetNameCode());
+        else if (reader->IsValue("room_switch"))
+            button.m_RoomSwitch = MallocCopy(reader->GetValueString());
+        else if (reader->IsValue("virtual_room"))
+            button.m_VirtualRoom = MallocCopy(reader->GetValueString());
+        else if (reader->IsValue("set_virtual_room"))
+            button.m_SetVirtualRoom = MallocCopy(reader->GetValueString());
         // _ftol (64-bit truncation, low dword kept) on the unrounded x87 value, OR'ed in.
-        else if (Reader->is_value("state_send"))
-            Button.StateSend |= (unsigned int)(__int64)Reader->value_num(0);
-        else if (Reader->is_value("state_read"))
-            Button.StateRead |= (unsigned int)(__int64)Reader->value_num(0);
-        else if (Reader->is_value("state_transition"))
+        else if (reader->IsValue("state_send"))
+            button.m_StateSend |= (unsigned int)(__int64)reader->ValueNum(0);
+        else if (reader->IsValue("state_read"))
+            button.m_StateRead |= (unsigned int)(__int64)reader->ValueNum(0);
+        else if (reader->IsValue("state_transition"))
         {
             // All four slots in use -> the value is dropped.
-            int Slot = 0;
-            for (Slot = 0; Slot < 4; ++Slot)
+            int slot = 0;
+            for (slot = 0; slot < 4; ++slot)
             {
-                if (Button.StateTransition[Slot] == nullptr)
+                if (button.m_StateTransition[slot] == nullptr)
                 {
-                    Button.StateTransition[Slot] = MallocCopy(Reader->get_value_string());
+                    button.m_StateTransition[slot] = MallocCopy(reader->GetValueString());
                     break;
                 }
             }
         }
         else
-            Reader->get_file_name(); // called, result unused
+            reader->GetFileName(); // called, result unused
     }
 }
 
-void RoomData::read_FlashLightSet_block(INI_Reader* Reader)
+void RoomData::ReadFlashLightSetBlock(INIReader* reader)
 {
     // 0x06276c00 (append FUN_06279670, Mode at +0x1c).
-    FlashLightSetInfo* const Set = AppendRoomRecord(FlashLightSets);
-    Set->Mode = kFlashLightModeSet;
-    ReadFlashLightKeys(*Reader, *Set, false);
+    FlashLightSetInfo* const set = AppendRoomRecord(m_FlashLightSets);
+    set->m_Mode = FLASH_LIGHT_MODE_SET;
+    ReadFlashLightKeys(*reader, *set, false);
 }
 
-void RoomData::read_FlashLightLine_block(INI_Reader* Reader)
+void RoomData::ReadFlashLightLineBlock(INIReader* reader)
 {
     // 0x06276df0
-    FlashLightSetInfo* const Set = AppendRoomRecord(FlashLightSets);
-    Set->Mode = kFlashLightModeLine;
-    ReadFlashLightKeys(*Reader, *Set, true);
+    FlashLightSetInfo* const set = AppendRoomRecord(m_FlashLightSets);
+    set->m_Mode = FLASH_LIGHT_MODE_LINE;
+    ReadFlashLightKeys(*reader, *set, true);
 }
 
 // 06275960. Direction into +0x30, the D3DLIGHT8 into +0x3c, Type into +0xa4. Id is never read.
-void RoomData::add_set_script_light(unsigned long Id, Csys const& Frame,
-                                    ThornLightProperties const* Props, unsigned char Type)
+void RoomData::AddSetScriptLight(unsigned long id, Csys const& frame,
+                                    ThornLightProperties const* props, unsigned char type)
 {
-    (void)Id;
-    RoomLightInfo* const Light = AppendRoomRecord(Lights);
-    Light->Frame = Frame;
-    Light->Direction = Props->Direction;
+    (void)id;
+    RoomLightInfo* const light = AppendRoomRecord(m_Lights);
+    light->m_Frame = frame;
+    light->m_Direction = props->direction;
     // The blob from its +0x28 (Type) to its end: the 0x1a dwords of the D3DLIGHT8.
-    static_assert(sizeof(FThornLightProps) - offsetof(FThornLightProps, Type) == 0x1a * sizeof(unsigned),
+    static_assert(sizeof(ThornLightProps) - offsetof(ThornLightProps, type) == 0x1a * sizeof(unsigned),
                   "the light blob's D3DLIGHT8 tail is 0x1a dwords");
-    memcpy(&Light->Mode, &Props->Type, 0x1a * sizeof(unsigned));
-    Light->Type = Type;
+    memcpy(&light->m_Mode, &props->type, 0x1a * sizeof(unsigned));
+    light->m_Type = type;
 }
 
 // 062759b0
-void RoomData::add_set_script_Prop(char const* Template, char const* Name, int Category,
-                                   Csys const& Frame, bool bVisible, bool bLit, bool bFog,
-                                   bool bRoomMain, unsigned char LightGroup, signed char Layer,
-                                   unsigned long RenderType, char const* Loadout,
-                                   unsigned long PriorityId, bool bRunningLights)
+void RoomData::AddSetScriptProp(char const* templateObject, char const* name, int category,
+                                   Csys const& frame, bool visible, bool lit, bool fog,
+                                   bool roomMain, unsigned char lightGroup, signed char layer,
+                                   unsigned long renderType, char const* loadout,
+                                   unsigned long priorityID, bool runningLights)
 {
-    RoomPropInfo* const Prop = AppendRoomRecord(Props);
-    malloc_strcpy(const_cast<char**>(&Prop->Template), Template);
-    malloc_strcpy(const_cast<char**>(&Prop->Name), Name);
-    Prop->Category = Category;
-    Prop->Frame = Frame;
-    Prop->bVisible = bVisible;
-    Prop->bLit = bLit;
-    Prop->bFog = bFog;
-    Prop->bRoomMain = bRoomMain;
-    Prop->LightGroup = LightGroup;
-    Prop->Layer = (unsigned char)Layer;
-    Prop->RenderType = RenderType;
-    malloc_strcpy(const_cast<char**>(&Prop->Loadout), Loadout);
-    Prop->PriorityId = PriorityId;
-    Prop->bRunningLights = bRunningLights;
+    RoomPropInfo* const prop = AppendRoomRecord(m_Props);
+    MallocStrcpy(const_cast<char**>(&prop->m_Template), templateObject);
+    MallocStrcpy(const_cast<char**>(&prop->m_Name), name);
+    prop->m_Category = category;
+    prop->m_Frame = frame;
+    prop->m_Visible = visible;
+    prop->m_Lit = lit;
+    prop->m_Fog = fog;
+    prop->m_RoomMain = roomMain;
+    prop->m_LightGroup = lightGroup;
+    prop->m_Layer = (unsigned char)layer;
+    prop->m_RenderType = renderType;
+    MallocStrcpy(const_cast<char**>(&prop->m_Loadout), loadout);
+    prop->m_PriorityID = priorityID;
+    prop->m_RunningLights = runningLights;
 }
 
 // 06275a50. No null test on the properties.
-void RoomData::add_set_script_Camera(unsigned long Id, Csys const& Frame, char const* Name,
-                                     ThornCameraProperties const* CamProps)
+void RoomData::AddSetScriptCamera(unsigned long id, Csys const& frame, char const* name,
+                                     ThornCameraProperties const* camProps)
 {
-    (void)Id;
-    RoomCameraInfo* const Info = AppendRoomRecord(Cameras);
-    malloc_strcpy(const_cast<char**>(&Info->Name), Name);
-    Info->Frame = Frame;
-    Info->Fov = CamProps->Fovh;
-    Info->NearPlane = CamProps->NearPlane;
-    Info->FarPlane = CamProps->FarPlane;
+    (void)id;
+    RoomCameraInfo* const info = AppendRoomRecord(m_Cameras);
+    MallocStrcpy(const_cast<char**>(&info->m_Name), name);
+    info->m_Frame = frame;
+    info->m_Fov = camProps->fovh;
+    info->m_NearPlane = camProps->nearPlane;
+    info->m_FarPlane = camProps->farPlane;
 }
 
 // 06276180. The id and the entity are not read.
-void RoomData::add_set_script_Setpoint(unsigned long Id, Csys const& Frame, char const* Name,
-                                       ThornEntity const* Entity)
+void RoomData::AddSetScriptSetpoint(unsigned long id, Csys const& frame, char const* name,
+                                       ThornEntity const* entity)
 {
-    (void)Id;
-    (void)Entity;
-    SetpointInfo* const Setpoint = AppendRoomRecord(Setpoints);
-    malloc_strcpy(const_cast<char**>(&Setpoint->Name), Name);
-    Setpoint->Frame = Frame;
-    Setpoint->Props.extract_from_name(Name);
+    (void)id;
+    (void)entity;
+    SetpointInfo* const setpoint = AppendRoomRecord(m_Setpoints);
+    MallocStrcpy(const_cast<char**>(&setpoint->m_Name), name);
+    setpoint->m_Frame = frame;
+    setpoint->m_Props.ExtractFromName(name);
 }
 
 // 06275f30
-void RoomData::unsetup_Camera()
+void RoomData::UnsetupCamera()
 {
-    Camera.destroy();
+    m_Camera.Destroy();
 }
 
 // 06275fa0. The LAST match wins.
-RoomCameraInfo const* RoomData::find_camera(char const* Name, char const* ScriptName) const
+RoomCameraInfo const* RoomData::FindCamera(char const* name, char const* scriptName) const
 {
-    RoomCameraInfo const* Found = nullptr;
-    size_t Index = 0;
-    for (Index = 0; Index < Cameras.size(); ++Index)
+    RoomCameraInfo const* found = nullptr;
+    size_t index = 0;
+    for (index = 0; index < m_Cameras.size(); ++index)
     {
-        if (CallDacomStricmp(Name, Cameras[Index]->Name) == 0)
-            Found = Cameras[Index];
+        if (CallDacomStricmp(name, m_Cameras[index]->m_Name) == 0)
+            found = m_Cameras[index];
     }
-    if (Found == nullptr)
-        FDUMP(kFdumpWarning,
+    if (found == nullptr)
+        g_Fdump(FDUMP_WARNING,
               "%s(%d) : *** WARNING: script %s calls for camera %s which does not exist in room "
               ".ini = %s\n",
-              kRoomDataSource, 0x557, ScriptName, Name, File);
-    return Found;
+              g_RoomDataSource, 0x557, scriptName, name, m_File);
+    return found;
 }
 
 // 06276030 (make_setpoint_name_generic inlined). The LAST match wins; the miss error names the
 // reduced pattern.
-RoomCameraInfo const* RoomData::find_camera_generic(char const* Pattern, char const* ScriptName) const
+RoomCameraInfo const* RoomData::FindCameraGeneric(char const* pattern, char const* scriptName) const
 {
-    char Generic[0x400];
-    make_setpoint_name_generic(Pattern, Generic);
+    char generic[0x400];
+    MakeSetpointNameGeneric(pattern, generic);
 
-    RoomCameraInfo const* Found = nullptr;
-    size_t Index = 0;
-    for (Index = 0; Index < Cameras.size(); ++Index)
+    RoomCameraInfo const* found = nullptr;
+    size_t index = 0;
+    for (index = 0; index < m_Cameras.size(); ++index)
     {
-        char Candidate[0x400];
-        make_setpoint_name_generic(Cameras[Index]->Name, Candidate);
-        if (CallDacomStricmp(Generic, Candidate) == 0)
-            Found = Cameras[Index];
+        char candidate[0x400];
+        MakeSetpointNameGeneric(m_Cameras[index]->m_Name, candidate);
+        if (CallDacomStricmp(generic, candidate) == 0)
+            found = m_Cameras[index];
     }
-    if (Found == nullptr)
-        FDUMP(kFdumpError,
+    if (found == nullptr)
+        g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: script %s calls for a camera name matching */%s/*, but none "
               "exist in room .ini = %s\n",
-              kRoomDataSource, 0x578, ScriptName, Generic, File);
-    return Found;
+              g_RoomDataSource, 0x578, scriptName, generic, m_File);
+    return found;
 }
 
 // 062761c0. The LAST match wins.
-SetpointInfo const* RoomData::find_setpoint(char const* Name, char const* ScriptName) const
+SetpointInfo const* RoomData::FindSetpoint(char const* name, char const* scriptName) const
 {
-    SetpointInfo const* Found = nullptr;
-    size_t Index = 0;
-    for (Index = 0; Index < Setpoints.size(); ++Index)
+    SetpointInfo const* found = nullptr;
+    size_t index = 0;
+    for (index = 0; index < m_Setpoints.size(); ++index)
     {
-        if (CallDacomStricmp(Name, Setpoints[Index]->Name) == 0)
-            Found = Setpoints[Index];
+        if (CallDacomStricmp(name, m_Setpoints[index]->m_Name) == 0)
+            found = m_Setpoints[index];
     }
-    if (Found == nullptr)
-        FDUMP(kFdumpError,
+    if (found == nullptr)
+        g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: script %s calls for setpoint %s which does not exist in room "
               ".ini = %s\n",
-              kRoomDataSource, 0x5a8, ScriptName, Name, File);
-    return Found;
+              g_RoomDataSource, 0x5a8, scriptName, name, m_File);
+    return found;
 }
 
 // 06276250. As find_camera_generic, but the miss error names the pattern as given, not its
 // reduction.
-SetpointInfo const* RoomData::find_setpoint_generic(char const* Pattern, char const* ScriptName) const
+SetpointInfo const* RoomData::FindSetpointGeneric(char const* pattern, char const* scriptName) const
 {
-    char Generic[0x400];
-    make_setpoint_name_generic(Pattern, Generic);
+    char generic[0x400];
+    MakeSetpointNameGeneric(pattern, generic);
 
-    SetpointInfo const* Found = nullptr;
-    size_t Index = 0;
-    for (Index = 0; Index < Setpoints.size(); ++Index)
+    SetpointInfo const* found = nullptr;
+    size_t index = 0;
+    for (index = 0; index < m_Setpoints.size(); ++index)
     {
-        char Candidate[0x400];
-        make_setpoint_name_generic(Setpoints[Index]->Name, Candidate);
-        if (CallDacomStricmp(Generic, Candidate) == 0)
-            Found = Setpoints[Index];
+        char candidate[0x400];
+        MakeSetpointNameGeneric(m_Setpoints[index]->m_Name, candidate);
+        if (CallDacomStricmp(generic, candidate) == 0)
+            found = m_Setpoints[index];
     }
-    if (Found == nullptr)
-        FDUMP(kFdumpError,
+    if (found == nullptr)
+        g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: script %s calls for setpoint %s which does not exist in room "
               ".ini = %s\n",
-              kRoomDataSource, 0x5c8, ScriptName, Pattern, File);
-    return Found;
+              g_RoomDataSource, 0x5c8, scriptName, pattern, m_File);
+    return found;
 }
 
 // 062763b0. The LAST match wins, no message.
-CharPlaceInfo* RoomData::find_CharacterPlacement(char const* Name)
+CharPlaceInfo* RoomData::FindCharacterPlacement(char const* name)
 {
-    CharPlaceInfo* Found = nullptr;
-    size_t Index = 0;
-    for (Index = 0; Index < CharacterPlacements.size(); ++Index)
+    CharPlaceInfo* found = nullptr;
+    size_t index = 0;
+    for (index = 0; index < m_CharacterPlacements.size(); ++index)
     {
-        if (CallDacomStricmp(Name, CharacterPlacements[Index]->Name) == 0)
-            Found = CharacterPlacements[Index];
+        if (CallDacomStricmp(name, m_CharacterPlacements[index]->m_Name) == 0)
+            found = m_CharacterPlacements[index];
     }
-    return Found;
+    return found;
 }
 
 // 06276420 (find_setpoint inlined). No null test on OutFrame.
-SetpointInfo const* RoomData::apply_setpoint(char const* Name, char** OutName,
-                                             Csys* OutFrame, char const* ScriptName)
+SetpointInfo const* RoomData::ApplySetpoint(char const* name, char** outName,
+                                             Csys* outFrame, char const* scriptName)
 {
-    SetpointInfo const* const Setpoint = find_setpoint(Name, ScriptName);
-    if (Setpoint == nullptr)
+    SetpointInfo const* const setpoint = FindSetpoint(name, scriptName);
+    if (setpoint == nullptr)
         return nullptr;
-    if (OutName != nullptr && *OutName == nullptr)
-        malloc_strcpy(OutName, Setpoint->Name);
-    *OutFrame = Setpoint->Frame;
-    return Setpoint;
+    if (outName != nullptr && *outName == nullptr)
+        MallocStrcpy(outName, setpoint->m_Name);
+    *outFrame = setpoint->m_Frame;
+    return setpoint;
 }
 
 // 062764e0. The part between the first and the last '/' (unbounded strcpy); fewer than two
 // slashes yield "".
-void __cdecl RoomData::make_setpoint_name_generic(char const* Name, char* OutGeneric)
+void __cdecl RoomData::MakeSetpointNameGeneric(char const* name, char* outGeneric)
 {
-    char const* const FirstSlash = strchr(Name, '/');
-    if (FirstSlash != nullptr)
+    char const* const firstSlash = strchr(name, '/');
+    if (firstSlash != nullptr)
     {
-        strcpy(OutGeneric, FirstSlash + 1);
-        char* const LastSlash = strrchr(OutGeneric, '/');
-        if (LastSlash != nullptr)
+        strcpy(outGeneric, firstSlash + 1);
+        char* const lastSlash = strrchr(outGeneric, '/');
+        if (lastSlash != nullptr)
         {
-            *LastSlash = '\0';
+            *lastSlash = '\0';
             return;
         }
     }
-    strcpy(OutGeneric, "");
+    strcpy(outGeneric, "");
 }

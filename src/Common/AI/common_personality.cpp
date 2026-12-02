@@ -22,10 +22,10 @@ GSplinePath::GSplinePath()
     // .text:06261260: nothing is initialised.
 }
 
-GSplinePath& GSplinePath::operator=(GSplinePath const& Other)
+GSplinePath& GSplinePath::operator=(GSplinePath const& other)
 {
     // .text:06274100: 12 dwords, no self-check.
-    std::memcpy(this, &Other, sizeof(GSplinePath));
+    std::memcpy(this, &other, sizeof(GSplinePath));
     return *this;
 }
 
@@ -37,371 +37,371 @@ GSplinePath& GSplinePath::operator=(GSplinePath const& Other)
 // operator= is a raw copy, as retail's dword-copy loops (all plain data, no pointers).
 
 Personality::EvadeDodgeUseStruct::EvadeDodgeUseStruct()
-    : EvadeActivateRange(500.0f)
-    , EvadeDodgeStyleWeightWaggle(0.0f)
-    , EvadeDodgeStyleWeightWaggleRandom(0.0f)
-    , EvadeDodgeStyleWeightSlide(0.0f)
-    , EvadeDodgeStyleWeightCorkscrew(0.0f)
-    , EvadeDodgeConeAngle(0.7853981852531433f)
-    , EvadeDodgeConeAngleVariancePercent(0.0f)
-    , EvadeDodgeWaggleAxisConeAngle(0.0f)
-    , EvadeDodgeRollAngle(0.0f)
-    , EvadeDodgeIntervalTime(1.0f)
-    , EvadeDodgeIntervalTimeVariancePercent(0.0f)
-    , EvadeDodgeDistance(100.0f)
-    , EvadeDodgeTime(10.0f)
-    , EvadeDodgeSlideThrottle(0.6f)
-    , EvadeDodgeTurnThrottle(0.6f)
-    , EvadeDodgeCorkscrewTurnThrottle(0.15f)
-    , EvadeDodgeCorkscrewRollThrottle(1.0f)
-    , bEvadeDodgeCorkscrewRollFlipDirection(0)
-    , EvadeDodgeDirectionWeightLeft(0.0f)
-    , EvadeDodgeDirectionWeightRight(0.0f)
-    , EvadeDodgeDirectionWeightUp(0.0f)
-    , EvadeDodgeDirectionWeightDown(0.0f)
+    : evadeActivateRange(500.0f)
+    , evadeDodgeStyleWeightWaggle(0.0f)
+    , evadeDodgeStyleWeightWaggleRandom(0.0f)
+    , evadeDodgeStyleWeightSlide(0.0f)
+    , evadeDodgeStyleWeightCorkscrew(0.0f)
+    , evadeDodgeConeAngle(0.7853981852531433f)
+    , evadeDodgeConeAngleVariancePercent(0.0f)
+    , evadeDodgeWaggleAxisConeAngle(0.0f)
+    , evadeDodgeRollAngle(0.0f)
+    , evadeDodgeIntervalTime(1.0f)
+    , evadeDodgeIntervalTimeVariancePercent(0.0f)
+    , evadeDodgeDistance(100.0f)
+    , evadeDodgeTime(10.0f)
+    , evadeDodgeSlideThrottle(0.6f)
+    , evadeDodgeTurnThrottle(0.6f)
+    , evadeDodgeCorkscrewTurnThrottle(0.15f)
+    , evadeDodgeCorkscrewRollThrottle(1.0f)
+    , evadeDodgeCorkscrewRollFlipDirection(0)
+    , evadeDodgeDirectionWeightLeft(0.0f)
+    , evadeDodgeDirectionWeightRight(0.0f)
+    , evadeDodgeDirectionWeightUp(0.0f)
+    , evadeDodgeDirectionWeightDown(0.0f)
 {
 }
 
-Personality::EvadeDodgeUseStruct& Personality::EvadeDodgeUseStruct::operator=(EvadeDodgeUseStruct const& Other)
+Personality::EvadeDodgeUseStruct& Personality::EvadeDodgeUseStruct::operator=(EvadeDodgeUseStruct const& other)
 {
-    std::memcpy(this, &Other, sizeof(*this));
+    std::memcpy(this, &other, sizeof(*this));
     return *this;
 }
 
 Personality::EvadeBreakUseStruct::EvadeBreakUseStruct()
-    : EvadeBreakTime(3.0f)
-    , EvadeBreakIntervalTime(100000.0f)
-    , EvadeBreakAfterburnerDelay(0.0f)
-    , EvadeBreakAfterburnerDelayVariancePercent(0.0f)
-    , EvadeBreakDirectionWeightLeft(0.0f)
-    , EvadeBreakDirectionWeightRight(0.0f)
-    , EvadeBreakDirectionWeightUp(0.0f)
-    , EvadeBreakDirectionWeightDown(0.0f)
-    , EvadeBreakRollThrottle(0.0f)
-    , EvadeBreakTurnThrottle(1.0f)
-    , EvadeBreakStyleWeightSideways(0.0f)
-    , EvadeBreakStyleWeightOutrun(0.0f)
-    , EvadeBreakStyleWeightReverse(0.0f)
-    , EvadeBreakAttemptReverseTime(4.0f)
-    , EvadeBreakReverseDistance(150.0f)
+    : evadeBreakTime(3.0f)
+    , evadeBreakIntervalTime(100000.0f)
+    , evadeBreakAfterburnerDelay(0.0f)
+    , evadeBreakAfterburnerDelayVariancePercent(0.0f)
+    , evadeBreakDirectionWeightLeft(0.0f)
+    , evadeBreakDirectionWeightRight(0.0f)
+    , evadeBreakDirectionWeightUp(0.0f)
+    , evadeBreakDirectionWeightDown(0.0f)
+    , evadeBreakRollThrottle(0.0f)
+    , evadeBreakTurnThrottle(1.0f)
+    , evadeBreakStyleWeightSideways(0.0f)
+    , evadeBreakStyleWeightOutrun(0.0f)
+    , evadeBreakStyleWeightReverse(0.0f)
+    , evadeBreakAttemptReverseTime(4.0f)
+    , evadeBreakReverseDistance(150.0f)
 {
 }
 
-Personality::EvadeBreakUseStruct& Personality::EvadeBreakUseStruct::operator=(EvadeBreakUseStruct const& Other)
+Personality::EvadeBreakUseStruct& Personality::EvadeBreakUseStruct::operator=(EvadeBreakUseStruct const& other)
 {
-    std::memcpy(this, &Other, sizeof(*this));
+    std::memcpy(this, &other, sizeof(*this));
     return *this;
 }
 
 Personality::BuzzHeadTowardUseStruct::BuzzHeadTowardUseStruct()
-    : BuzzMaxTimeToHeadAway(4.0f)
-    , BuzzHeadTowardStyleWeightStraightTo(0.0f)
-    , BuzzHeadTowardStyleWeightSlide(0.0f)
-    , BuzzHeadTowardStyleWeightWaggle(0.0f)
-    , BuzzMinDistanceToHeadToward(200.0f)
-    , BuzzMinDistanceToHeadTowardVariancePercent(1.0f)
-    , BuzzHeadTowardEngineThrottle(1.0f)
-    , BuzzHeadTowardTurnThrottle(1.0f)
-    , BuzzHeadTowardRollThrottle(0.0f)
-    , bBuzzHeadTowardRollFlipDirection(0)
-    , BuzzDodgeDirectionWeightLeft(0.0f)
-    , BuzzDodgeDirectionWeightRight(0.0f)
-    , BuzzDodgeDirectionWeightUp(0.0f)
-    , BuzzDodgeDirectionWeightDown(0.0f)
-    , BuzzDodgeTurnThrottle(1.0f)
-    , BuzzDodgeConeAngle(0.7853981852531433f)
-    , BuzzDodgeConeAngleVariancePercent(0.0f)
-    , BuzzDodgeWaggleAxisConeAngle(0.0f)
-    , BuzzDodgeRollAngle(0.0f)
-    , BuzzDodgeIntervalTime(2.0f)
-    , BuzzDodgeIntervalTimeVariancePercent(0.0f)
-    , BuzzSlideThrottle(1.0f)
-    , BuzzSlideIntervalTime(2.0f)
-    , BuzzSlideIntervalTimeVariancePercent(0.4000000059604645f)
+    : buzzMaxTimeToHeadAway(4.0f)
+    , buzzHeadTowardStyleWeightStraightTo(0.0f)
+    , buzzHeadTowardStyleWeightSlide(0.0f)
+    , buzzHeadTowardStyleWeightWaggle(0.0f)
+    , buzzMinDistanceToHeadToward(200.0f)
+    , buzzMinDistanceToHeadTowardVariancePercent(1.0f)
+    , buzzHeadTowardEngineThrottle(1.0f)
+    , buzzHeadTowardTurnThrottle(1.0f)
+    , buzzHeadTowardRollThrottle(0.0f)
+    , buzzHeadTowardRollFlipDirection(0)
+    , buzzDodgeDirectionWeightLeft(0.0f)
+    , buzzDodgeDirectionWeightRight(0.0f)
+    , buzzDodgeDirectionWeightUp(0.0f)
+    , buzzDodgeDirectionWeightDown(0.0f)
+    , buzzDodgeTurnThrottle(1.0f)
+    , buzzDodgeConeAngle(0.7853981852531433f)
+    , buzzDodgeConeAngleVariancePercent(0.0f)
+    , buzzDodgeWaggleAxisConeAngle(0.0f)
+    , buzzDodgeRollAngle(0.0f)
+    , buzzDodgeIntervalTime(2.0f)
+    , buzzDodgeIntervalTimeVariancePercent(0.0f)
+    , buzzSlideThrottle(1.0f)
+    , buzzSlideIntervalTime(2.0f)
+    , buzzSlideIntervalTimeVariancePercent(0.4000000059604645f)
 {
 }
 
-Personality::BuzzHeadTowardUseStruct& Personality::BuzzHeadTowardUseStruct::operator=(BuzzHeadTowardUseStruct const& Other)
+Personality::BuzzHeadTowardUseStruct& Personality::BuzzHeadTowardUseStruct::operator=(BuzzHeadTowardUseStruct const& other)
 {
-    std::memcpy(this, &Other, sizeof(*this));
+    std::memcpy(this, &other, sizeof(*this));
     return *this;
 }
 
 Personality::BuzzPassByUseStruct::BuzzPassByUseStruct()
-    : BuzzPassByStyleWeightStraightBy(0.0f)
-    , BuzzPassByStyleWeightBreakAway(0.0f)
-    , BuzzPassByStyleWeightEngineKill(0.0f)
-    , BuzzDistanceToPassBy(100.0f)
-    , BuzzPassByTime(3.0f)
-    , bBuzzDropBombOnPassBy(0)
-    , BuzzBreakDirectionWeightLeft(0.0f)
-    , BuzzBreakDirectionWeightRight(0.0f)
-    , BuzzBreakDirectionWeightUp(0.0f)
-    , BuzzBreakDirectionWeightDown(0.0f)
-    , BuzzBreakDirectionConeAngle(0.0f)
-    , BuzzBreakTurnThrottle(1.0f)
-    , BuzzPassByRollThrottle(0.0f)
+    : buzzPassByStyleWeightStraightBy(0.0f)
+    , buzzPassByStyleWeightBreakAway(0.0f)
+    , buzzPassByStyleWeightEngineKill(0.0f)
+    , buzzDistanceToPassBy(100.0f)
+    , buzzPassByTime(3.0f)
+    , buzzDropBombOnPassBy(0)
+    , buzzBreakDirectionWeightLeft(0.0f)
+    , buzzBreakDirectionWeightRight(0.0f)
+    , buzzBreakDirectionWeightUp(0.0f)
+    , buzzBreakDirectionWeightDown(0.0f)
+    , buzzBreakDirectionConeAngle(0.0f)
+    , buzzBreakTurnThrottle(1.0f)
+    , buzzPassByRollThrottle(0.0f)
 {
 }
 
-Personality::BuzzPassByUseStruct& Personality::BuzzPassByUseStruct::operator=(BuzzPassByUseStruct const& Other)
+Personality::BuzzPassByUseStruct& Personality::BuzzPassByUseStruct::operator=(BuzzPassByUseStruct const& other)
 {
-    std::memcpy(this, &Other, sizeof(*this));
+    std::memcpy(this, &other, sizeof(*this));
     return *this;
 }
 
 Personality::TrailUseStruct::TrailUseStruct()
-    : TrailLockConeAngle(0.5235987901687622f)
-    , TrailBreakTime(2.5f)
-    , TrailMinNoLockTime(4.0f)
-    , TrailBreakRollThrottle(0.0f)
-    , bTrailBreakAfterburner(0)
-    , TrailMaxTurnThrottle(1.0f)
-    , TrailDistance(150.0f)
+    : trailLockConeAngle(0.5235987901687622f)
+    , trailBreakTime(2.5f)
+    , trailMinNoLockTime(4.0f)
+    , trailBreakRollThrottle(0.0f)
+    , trailBreakAfterburner(0)
+    , trailMaxTurnThrottle(1.0f)
+    , trailDistance(150.0f)
 {
 }
 
-Personality::TrailUseStruct& Personality::TrailUseStruct::operator=(TrailUseStruct const& Other)
+Personality::TrailUseStruct& Personality::TrailUseStruct::operator=(TrailUseStruct const& other)
 {
-    std::memcpy(this, &Other, sizeof(*this));
+    std::memcpy(this, &other, sizeof(*this));
     return *this;
 }
 
 Personality::StrafeUseStruct::StrafeUseStruct()
-    : StrafeRunAwayDistance(150.0f)
-    , StrafeAttackThrottle(1.0f)
-    , StrafeTurnThrottle(1.0f)
+    : strafeRunAwayDistance(150.0f)
+    , strafeAttackThrottle(1.0f)
+    , strafeTurnThrottle(1.0f)
 {
 }
 
-Personality::StrafeUseStruct& Personality::StrafeUseStruct::operator=(StrafeUseStruct const& Other)
+Personality::StrafeUseStruct& Personality::StrafeUseStruct::operator=(StrafeUseStruct const& other)
 {
-    std::memcpy(this, &Other, sizeof(*this));
+    std::memcpy(this, &other, sizeof(*this));
     return *this;
 }
 
 Personality::EngineKillUseStruct::EngineKillUseStruct()
-    : EngineKillSearchTime(6.0f)
-    , EngineKillFaceTime(3.0f)
-    , EngineKillUseAfterburner(0.0f)
-    , EngineKillAfterburnerTime(0.5f)
-    , EngineKillMaxTargetDistance(700.0f)
+    : engineKillSearchTime(6.0f)
+    , engineKillFaceTime(3.0f)
+    , engineKillUseAfterburner(0.0f)
+    , engineKillAfterburnerTime(0.5f)
+    , engineKillMaxTargetDistance(700.0f)
 {
 }
 
-Personality::EngineKillUseStruct& Personality::EngineKillUseStruct::operator=(EngineKillUseStruct const& Other)
+Personality::EngineKillUseStruct& Personality::EngineKillUseStruct::operator=(EngineKillUseStruct const& other)
 {
-    std::memcpy(this, &Other, sizeof(*this));
+    std::memcpy(this, &other, sizeof(*this));
     return *this;
 }
 
 Personality::RepairUseStruct::RepairUseStruct()
-    : UseShieldRepairPreDelay(2.0f)
-    , UseShieldRepairAtDamagePercent(0.5f)
-    , UseShieldRepairPostDelay(3.0f)
-    , UseHullRepairPreDelay(1.0f)
-    , UseHullRepairAtDamagePercent(0.5f)
-    , UseHullRepairPostDelay(1.0f)
+    : useShieldRepairPreDelay(2.0f)
+    , useShieldRepairAtDamagePercent(0.5f)
+    , useShieldRepairPostDelay(3.0f)
+    , useHullRepairPreDelay(1.0f)
+    , useHullRepairAtDamagePercent(0.5f)
+    , useHullRepairPostDelay(1.0f)
 {
 }
 
-Personality::RepairUseStruct& Personality::RepairUseStruct::operator=(RepairUseStruct const& Other)
+Personality::RepairUseStruct& Personality::RepairUseStruct::operator=(RepairUseStruct const& other)
 {
     // FUN_06263b40 (ICF-shared with MarshalBuffer::operator=), no self test.
-    UseShieldRepairPreDelay = Other.UseShieldRepairPreDelay;
-    UseShieldRepairAtDamagePercent = Other.UseShieldRepairAtDamagePercent;
-    UseShieldRepairPostDelay = Other.UseShieldRepairPostDelay;
-    UseHullRepairPreDelay = Other.UseHullRepairPreDelay;
-    UseHullRepairAtDamagePercent = Other.UseHullRepairAtDamagePercent;
-    UseHullRepairPostDelay = Other.UseHullRepairPostDelay;
+    useShieldRepairPreDelay = other.useShieldRepairPreDelay;
+    useShieldRepairAtDamagePercent = other.useShieldRepairAtDamagePercent;
+    useShieldRepairPostDelay = other.useShieldRepairPostDelay;
+    useHullRepairPreDelay = other.useHullRepairPreDelay;
+    useHullRepairAtDamagePercent = other.useHullRepairAtDamagePercent;
+    useHullRepairPostDelay = other.useHullRepairPostDelay;
     return *this;
 }
 
 Personality::GunUseStruct::GunUseStruct()
-    : FireStyle(kFireStyleMultiple)
-    , GunFireIntervalTime(0.0f)
-    , GunFireIntervalVariancePercent(0.5f)
-    , GunFireBurstIntervalTime(1.5f)
-    , GunFireBurstIntervalVariancePercent(0.1f)
-    , GunFireNoBurstIntervalTime(0.1f)
-    , GunFireAccuracyConeAngle(0.0f)
-    , GunFireAccuracyPower(1.0f)
-    , GunFireAccuracyPowerNpc(6.0f)
-    , GunRangeThreshold(1.0f)
-    , GunRangeThresholdVariancePercent(0.20000000298023224f)
-    , GunTargetPointSwitchTime(1.5f)
-    , AutoTurretIntervalTime(0.0f)
-    , AutoTurretBurstIntervalTime(1.0f)
-    , AutoTurretNoBurstIntervalTime(0.0f)
-    , AutoTurretBurstIntervalVariancePercent(0.1f)
+    : fireStyle(FIRE_STYLE_MULTIPLE)
+    , gunFireIntervalTime(0.0f)
+    , gunFireIntervalVariancePercent(0.5f)
+    , gunFireBurstIntervalTime(1.5f)
+    , gunFireBurstIntervalVariancePercent(0.1f)
+    , gunFireNoBurstIntervalTime(0.1f)
+    , gunFireAccuracyConeAngle(0.0f)
+    , gunFireAccuracyPower(1.0f)
+    , gunFireAccuracyPowerNpc(6.0f)
+    , gunRangeThreshold(1.0f)
+    , gunRangeThresholdVariancePercent(0.20000000298023224f)
+    , gunTargetPointSwitchTime(1.5f)
+    , autoTurretIntervalTime(0.0f)
+    , autoTurretBurstIntervalTime(1.0f)
+    , autoTurretNoBurstIntervalTime(0.0f)
+    , autoTurretBurstIntervalVariancePercent(0.1f)
 {
 }
 
-Personality::GunUseStruct& Personality::GunUseStruct::operator=(GunUseStruct const& Other)
+Personality::GunUseStruct& Personality::GunUseStruct::operator=(GunUseStruct const& other)
 {
-    std::memcpy(this, &Other, sizeof(*this));
+    std::memcpy(this, &other, sizeof(*this));
     return *this;
 }
 
 Personality::MineUseStruct::MineUseStruct()
-    : MineLaunchInterval(0.0f)
-    , MineLaunchConeAngle(0.39269909262657166f)
-    , MineLaunchRange(400.0f)
+    : mineLaunchInterval(0.0f)
+    , mineLaunchConeAngle(0.39269909262657166f)
+    , mineLaunchRange(400.0f)
 {
 }
 
-Personality::MineUseStruct& Personality::MineUseStruct::operator=(MineUseStruct const& Other)
+Personality::MineUseStruct& Personality::MineUseStruct::operator=(MineUseStruct const& other)
 {
-    std::memcpy(this, &Other, sizeof(*this));
+    std::memcpy(this, &other, sizeof(*this));
     return *this;
 }
 
 Personality::MissileUseStruct::MissileUseStruct()
-    : MissileLaunchRange(-1.0f)
-    , bMissileLaunchAllowOutOfRange(0)
-    , MissileLaunchIntervalTime(5.0f)
-    , MissileLaunchIntervalVariancePercent(0.4000000059604645f)
-    , MissileLaunchConeAngle(0.39269909262657166f)
-    , AntiCruiseMissileMinDistance(150.0f)
-    , AntiCruiseMissileMaxDistance(2500.0f)
-    , AntiCruiseMissilePreFireDelay(2.0f)
-    , AntiCruiseMissileIntervalTime(5.0f)
+    : missileLaunchRange(-1.0f)
+    , missileLaunchAllowOutOfRange(0)
+    , missileLaunchIntervalTime(5.0f)
+    , missileLaunchIntervalVariancePercent(0.4000000059604645f)
+    , missileLaunchConeAngle(0.39269909262657166f)
+    , antiCruiseMissileMinDistance(150.0f)
+    , antiCruiseMissileMaxDistance(2500.0f)
+    , antiCruiseMissilePreFireDelay(2.0f)
+    , antiCruiseMissileIntervalTime(5.0f)
 {
 }
 
-Personality::MissileUseStruct& Personality::MissileUseStruct::operator=(MissileUseStruct const& Other)
+Personality::MissileUseStruct& Personality::MissileUseStruct::operator=(MissileUseStruct const& other)
 {
-    std::memcpy(this, &Other, sizeof(*this));
+    std::memcpy(this, &other, sizeof(*this));
     return *this;
 }
 
 Personality::DamageReactionStruct::DamageReactionStruct()
-    : EvadeBreakDamageTriggerPercent(1.0f)
-    , EvadeDodgeMoreDamageTriggerPercent(0.20000000298023224f)
-    , DropMinesDamageTriggerPercent(1.0f)
-    , DropMinesDamageTriggerTime(1.0f)
-    , EngineKillFaceDamageTriggerPercent(1.0f)
-    , EngineKillFaceDamageTriggerTime(2.0f)
-    , RollDamageTriggerPercent(1.0f)
-    , RollDamageTriggerTime(1.0f)
-    , AfterburnerDamageTriggerPercent(1.0f)
-    , AfterburnerDamageTriggerTime(1.5f)
-    , BrakeReverseDamageTriggerPercent(1.0f)
-    , FireMissilesDamageTriggerPercent(1.0f)
-    , FireMissilesDamageTriggerTime(0.5f)
-    , FireGunsDamageTriggerPercent(1.0f)
-    , FireGunsDamageTriggerTime(1.0f)
-    , Field_3C(0.0f) // not written by retail ctor
-    , Field_40(0.0f) // not written by retail ctor
+    : evadeBreakDamageTriggerPercent(1.0f)
+    , evadeDodgeMoreDamageTriggerPercent(0.20000000298023224f)
+    , dropMinesDamageTriggerPercent(1.0f)
+    , dropMinesDamageTriggerTime(1.0f)
+    , engineKillFaceDamageTriggerPercent(1.0f)
+    , engineKillFaceDamageTriggerTime(2.0f)
+    , rollDamageTriggerPercent(1.0f)
+    , rollDamageTriggerTime(1.0f)
+    , afterburnerDamageTriggerPercent(1.0f)
+    , afterburnerDamageTriggerTime(1.5f)
+    , brakeReverseDamageTriggerPercent(1.0f)
+    , fireMissilesDamageTriggerPercent(1.0f)
+    , fireMissilesDamageTriggerTime(0.5f)
+    , fireGunsDamageTriggerPercent(1.0f)
+    , fireGunsDamageTriggerTime(1.0f)
+    , field3C(0.0f) // not written by retail ctor
+    , field40(0.0f) // not written by retail ctor
 {
 }
 
-Personality::DamageReactionStruct& Personality::DamageReactionStruct::operator=(DamageReactionStruct const& Other)
+Personality::DamageReactionStruct& Personality::DamageReactionStruct::operator=(DamageReactionStruct const& other)
 {
-    std::memcpy(this, &Other, sizeof(*this));
+    std::memcpy(this, &other, sizeof(*this));
     return *this;
 }
 
 Personality::MissileReactionStruct::MissileReactionStruct()
-    : EvadeBreakMissileReactionTime(0.0f)
-    , EvadeSlideMissileReactionTime(0.0f)
-    , EvadeAfterburnMissileReactionTime(0.0f)
-    , EvadeMissileDistance(250.0f)
+    : evadeBreakMissileReactionTime(0.0f)
+    , evadeSlideMissileReactionTime(0.0f)
+    , evadeAfterburnMissileReactionTime(0.0f)
+    , evadeMissileDistance(250.0f)
 {
 }
 
-Personality::MissileReactionStruct& Personality::MissileReactionStruct::operator=(MissileReactionStruct const& Other)
+Personality::MissileReactionStruct& Personality::MissileReactionStruct::operator=(MissileReactionStruct const& other)
 {
-    std::memcpy(this, &Other, sizeof(*this));
+    std::memcpy(this, &other, sizeof(*this));
     return *this;
 }
 
 Personality::CountermeasureUseStruct::CountermeasureUseStruct()
-    : CountermeasureActiveTime(1.0f)
-    , CountermeasureUnactiveTime(0.0f)
+    : countermeasureActiveTime(1.0f)
+    , countermeasureUnactiveTime(0.0f)
 {
 }
 
-Personality::CountermeasureUseStruct& Personality::CountermeasureUseStruct::operator=(CountermeasureUseStruct const& Other)
+Personality::CountermeasureUseStruct& Personality::CountermeasureUseStruct::operator=(CountermeasureUseStruct const& other)
 {
-    std::memcpy(this, &Other, sizeof(*this));
+    std::memcpy(this, &other, sizeof(*this));
     return *this;
 }
 
 Personality::FormationUseStruct::FormationUseStruct()
-    : ForceAttackFormationActiveTime(1.0f)
-    , ForceAttackFormationUnactiveTime(0.0f)
-    , BreakFormationDamageTriggerPercent(1.0f)
-    , BreakFormationDamageTriggerTime(4.0f)
-    , BreakApartFormationDamageTriggerPercent(1.0f)
-    , BreakApartFormationDamageTriggerTime(4.0f)
-    , BreakFormationMissileReactionTime(0.0f)
-    , BreakApartFormationMissileReactionTime(4.0f)
-    , bBreakApartFormationOnBuzzHeadToward(0)
-    , BreakFormationOnBuzzHeadTowardTime(4.0f)
-    , bRegroupFormationOnBuzzHeadToward(0)
-    , bBreakApartFormationOnBuzzPassBy(0)
-    , BreakFormationOnBuzzPassByTime(4.0f)
-    , bRegroupFormationOnBuzzPassBy(0)
-    , bBreakApartFormationOnEvadeDodge(0)
-    , BreakFormationOnEvadeDodgeTime(4.0f)
-    , bRegroupFormationOnEvadeDodge(0)
-    , bBreakApartFormationOnEvadeBreak(0)
-    , BreakFormationOnEvadeBreakTime(4.0f)
-    , bRegroupFormationOnEvadeBreak(0)
-    , FormationExitMode(5)
-    , FormationExitTopTurnBreakAwayThrottle(1.0f)
-    , FormationExitRollOutrunThrottle(0.0f)
-    , FormationExitMaxTime(0.0f)
-    , bLeaderMakesMeTougher(0)
+    : forceAttackFormationActiveTime(1.0f)
+    , forceAttackFormationUnactiveTime(0.0f)
+    , breakFormationDamageTriggerPercent(1.0f)
+    , breakFormationDamageTriggerTime(4.0f)
+    , breakApartFormationDamageTriggerPercent(1.0f)
+    , breakApartFormationDamageTriggerTime(4.0f)
+    , breakFormationMissileReactionTime(0.0f)
+    , breakApartFormationMissileReactionTime(4.0f)
+    , breakApartFormationOnBuzzHeadToward(0)
+    , breakFormationOnBuzzHeadTowardTime(4.0f)
+    , regroupFormationOnBuzzHeadToward(0)
+    , breakApartFormationOnBuzzPassBy(0)
+    , breakFormationOnBuzzPassByTime(4.0f)
+    , regroupFormationOnBuzzPassBy(0)
+    , breakApartFormationOnEvadeDodge(0)
+    , breakFormationOnEvadeDodgeTime(4.0f)
+    , regroupFormationOnEvadeDodge(0)
+    , breakApartFormationOnEvadeBreak(0)
+    , breakFormationOnEvadeBreakTime(4.0f)
+    , regroupFormationOnEvadeBreak(0)
+    , formationExitMode(5)
+    , formationExitTopTurnBreakAwayThrottle(1.0f)
+    , formationExitRollOutrunThrottle(0.0f)
+    , formationExitMaxTime(0.0f)
+    , leaderMakesMeTougher(0)
 {
 }
 
-Personality::FormationUseStruct& Personality::FormationUseStruct::operator=(FormationUseStruct const& Other)
+Personality::FormationUseStruct& Personality::FormationUseStruct::operator=(FormationUseStruct const& other)
 {
-    std::memcpy(this, &Other, sizeof(*this));
+    std::memcpy(this, &other, sizeof(*this));
     return *this;
 }
 
-// .text:062da980. Retail writes AttackPreferences[0], AttackPreferences[1].ShipClass and
-// AttackSubtargetOrder[0..1] only; the rest of both arrays, bWaitForLeaderTarget and
+// .text:062da980. Retail writes attackPreferences[0], attackPreferences[1].ShipClass and
+// attackSubtargetOrder[0..1] only; the rest of both arrays, waitForLeaderTarget and
 // ScanForCargo are left as they were. The port zeroes them (over-initialisation).
 Personality::JobStruct::JobStruct()
-    : RangeThreshold(0)
-    , SceneToughnessThreshold(2)
-    , TargetToughnessPreference(2)
-    , CombatDriftDistance(10000.0f)
-    , AttackPreferences()
-    , AttackSubtargetOrder()
-    , bWaitForLeaderTarget(0)
-    , MaximumLeaderTargetDistance(5000.0f)
-    , FieldTargeting(3)
-    , LootPreference(0)
-    , LootFleeThreshold(2)
-    , ScanForCargoCount(0)
-    , ScanForCargo()
-    , FleeSceneThreatStyle(3)
-    , FleeWhenHullDamagedPercent(0.0f)
-    , bFleeWhenLeaderFleesStyle(1)
-    , bFleeNoWeaponsStyle(1)
-    , bAllowPlayerTargeting(1)
-    , ScanChance(SCAN_CHANCE_DEFAULT)
-    , bForceAttackFormation(0)
-    , bForceAttackFormationSet(0)
+    : rangeThreshold(0)
+    , sceneToughnessThreshold(2)
+    , targetToughnessPreference(2)
+    , combatDriftDistance(10000.0f)
+    , attackPreferences()
+    , attackSubtargetOrder()
+    , waitForLeaderTarget(0)
+    , maximumLeaderTargetDistance(5000.0f)
+    , fieldTargeting(3)
+    , lootPreference(0)
+    , lootFleeThreshold(2)
+    , scanForCargoCount(0)
+    , scanForCargo()
+    , fleeSceneThreatStyle(3)
+    , fleeWhenHullDamagedPercent(0.0f)
+    , fleeWhenLeaderFleesStyle(1)
+    , fleeNoWeaponsStyle(1)
+    , allowPlayerTargeting(1)
+    , scanChance(SCAN_CHANCE_DEFAULT)
+    , forceAttackFormation(0)
+    , forceAttackFormationSet(0)
 {
-    AttackPreferences[0].ShipClass = kAttackClassAnything;
-    AttackPreferences[0].Range = 5000.0f;
-    AttackPreferences[0].WeaponFlags =
-        kAttackWeaponGuns | kAttackWeaponGuided | kAttackWeaponUnguided | kAttackWeaponTorpedo;
-    AttackPreferences[1].ShipClass = kAttackClassEnd;
-    AttackSubtargetOrder[0] = kAttackSubtargetAnything;
-    AttackSubtargetOrder[1] = kAttackSubtargetEnd;
+    attackPreferences[0].shipClass = ATTACK_CLASS_ANYTHING;
+    attackPreferences[0].range = 5000.0f;
+    attackPreferences[0].weaponFlags =
+        ATTACK_WEAPON_GUNS | ATTACK_WEAPON_GUIDED | ATTACK_WEAPON_UNGUIDED | ATTACK_WEAPON_TORPEDO;
+    attackPreferences[1].shipClass = ATTACK_CLASS_END;
+    attackSubtargetOrder[0] = ATTACK_SUBTARGET_ANYTHING;
+    attackSubtargetOrder[1] = ATTACK_SUBTARGET_END;
 }
 
-Personality::JobStruct& Personality::JobStruct::operator=(JobStruct const& Other)
+Personality::JobStruct& Personality::JobStruct::operator=(JobStruct const& other)
 {
     // .text:062a8890: REP MOVSD of 0x4E dwords, no self test.
-    std::memcpy(this, &Other, sizeof(*this));
+    std::memcpy(this, &other, sizeof(*this));
     return *this;
 }
 
@@ -414,58 +414,58 @@ Personality::JobStruct& Personality::JobStruct::operator=(JobStruct const& Other
 float const Personality::SCAN_CHANCE_DEFAULT = -1.0f;
 
 Personality::Personality()
-    : EvadeDodgeParams()
-    , EvadeBreakParams()
-    , BuzzHeadParams()
-    , BuzzPassParams()
-    , TrailParams()
-    , StrafeParams()
-    , EngineKillParams()
-    , RepairParams()
-    , GunParams()
-    , MineParams()
-    , MissileParams()
-    , DamageReaction()
-    , MissileReaction()
-    , CMParams()
-    , FormationParams()
-    , JobParams()
+    : m_EvadeDodgeParams()
+    , m_EvadeBreakParams()
+    , m_BuzzHeadParams()
+    , m_BuzzPassParams()
+    , m_TrailParams()
+    , m_StrafeParams()
+    , m_EngineKillParams()
+    , m_RepairParams()
+    , m_GunParams()
+    , m_MineParams()
+    , m_MissileParams()
+    , m_DamageReaction()
+    , m_MissileReaction()
+    , m_CMParams()
+    , m_FormationParams()
+    , m_JobParams()
 {
 }
 
 // No user copy constructor: retail exports none (see common_pubai.h); the implicit one is the
 // same bitwise copy.
 
-Personality& Personality::operator=(Personality const& Other)
+Personality& Personality::operator=(Personality const& other)
 {
-    std::memcpy(this, &Other, sizeof(*this));
+    std::memcpy(this, &other, sizeof(*this));
     return *this;
 }
 
-float Personality::get_toughness_ratio(TOUGHNESS_TYPE Type)
+float Personality::GetToughnessRatio(ToughnessType type)
 {
     // RVA 0x48780: a hardcoded switch, not a table lookup.
-    switch (Type)
+    switch (type)
     {
-    case ToughnessEasiest: return 0.15f;
-    case ToughnessEasy:    return 0.35f;
-    case ToughnessEqual:   return 0.65f;
-    case ToughnessHard:    return 0.85f;
-    case ToughnessHardest: return 1.0f;
+    case TOUGHNESS_EASIEST: return 0.15f;
+    case TOUGHNESS_EASY:    return 0.35f;
+    case TOUGHNESS_EQUAL:   return 0.65f;
+    case TOUGHNESS_HARD:    return 0.85f;
+    case TOUGHNESS_HARDEST: return 1.0f;
     default:               return 0.5f;
     }
 }
 
-float Personality::get_range_threshold_value()
+float Personality::GetRangeThresholdValue()
 {
     // .text:062a87e0: 5000.0f (DAT_0639e0c8) times the doubles 2/3 (DAT_0639e0f0) / 1/3
     // (DAT_0639e0e8). Retail leaves the product on the x87 stack without rounding it to float;
     // the current compiler rounds it to float on return. No module calls this function.
-    double const Base = 5000.0f;
-    if (JobParams.RangeThreshold == 1)
-        return (float)(Base * 0.66666666666666663);
-    if (JobParams.RangeThreshold == 2)
-        return (float)(Base * 0.33333333333333331);
+    double const base = 5000.0f;
+    if (m_JobParams.rangeThreshold == 1)
+        return (float)(base * 0.66666666666666663);
+    if (m_JobParams.rangeThreshold == 2)
+        return (float)(base * 0.33333333333333331);
     return 5000.0f;
 }
 

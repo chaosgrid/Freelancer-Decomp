@@ -1,7 +1,7 @@
 ﻿// The Async work-item service: AddWork runs an Action on the calling thread at once, so the
 // "asynchronous" queue never holds anything.
 //
-// Startup and Shutdown only count references. Without bDeleteWhenDone the Action keeps an event
+// Startup and Shutdown only count references. Without m_DeleteWhenDone the Action keeps an event
 // that AddWork signals after the run, for a caller that waits on it. DumpWorkQueue and
 // WorkQueueSize are empty stubs. The declarations are in common_async.h.
 //
@@ -14,7 +14,7 @@
 
 namespace
 {
-    int g_async_refcount = 0;
+    int g_AsyncRefcount = 0;
 }
 
 namespace Async
@@ -22,62 +22,62 @@ namespace Async
     void __cdecl Startup()
     {
         // 0x9d5d0
-        ++g_async_refcount;
+        ++g_AsyncRefcount;
     }
 
     void __cdecl Shutdown()
     {
-        --g_async_refcount;
+        --g_AsyncRefcount;
     }
 
-    Action::Action(bool bInDeleteWhenDone)
+    CAction::CAction(bool inDeleteWhenDone)
     {
         // 0x062fd400
-        bDeleteWhenDone = bInDeleteWhenDone;
-        hEvent = nullptr;
+        m_DeleteWhenDone = inDeleteWhenDone;
+        m_Event = nullptr;
     }
 
-    Action::Action(Action const& Other)
+    CAction::CAction(CAction const& other)
     {
         // 0x062fd420: copies both fields, the event handle included.
-        bDeleteWhenDone = Other.bDeleteWhenDone;
-        hEvent = Other.hEvent;
+        m_DeleteWhenDone = other.m_DeleteWhenDone;
+        m_Event = other.m_Event;
     }
 
-    Action::~Action()
+    CAction::~CAction()
     {
         // 0x062fd540
-        if (hEvent != nullptr)
-            CloseHandle(hEvent);
+        if (m_Event != nullptr)
+            CloseHandle(m_Event);
     }
 
-    void* Action::operator new(size_t Size)
+    void* CAction::operator new(size_t size)
     {
         // 0x062fd560: msvcrt malloc
-        return malloc(Size);
+        return malloc(size);
     }
 
-    void Action::operator delete(void* Ptr)
+    void CAction::operator delete(void* ptr)
     {
         // 0x062fd570: msvcrt free
-        free(Ptr);
+        free(ptr);
     }
 
-    bool __cdecl AddWork(Action* Work)
+    bool __cdecl AddWork(CAction* work)
     {
         // 0x062fd580
-        if (!Work->bDeleteWhenDone)
-            Work->hEvent = CreateEventA(nullptr, FALSE, FALSE, nullptr);
+        if (!work->m_DeleteWhenDone)
+            work->m_Event = CreateEventA(nullptr, FALSE, FALSE, nullptr);
 
-        Work->Run();
+        work->Run();
 
-        if (Work->bDeleteWhenDone)
+        if (work->m_DeleteWhenDone)
         {
-            delete Work;
+            delete work;
             return true;
         }
 
-        SetEvent(Work->hEvent);
+        SetEvent(work->m_Event);
         return true;
     }
 

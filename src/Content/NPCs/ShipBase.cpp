@@ -5,164 +5,164 @@
 
 #include "NPCs/ShipBase.h"
 #include "SpaceSupport/DockQueues.h"        // GetShipDockingTarget (FollowDirectivesOf)
-#include "Missions/MissionObjList.h"    // FObjListDock (FollowDirectivesOf)
+#include "Missions/MissionObjList.h"    // CObjListDock (FollowDirectivesOf)
 #include "Missions/ObjListDirective.h"
-#include "Core/ContentRef.h"          // TRefHandle (AdvanceDirective's Next)
+#include "Core/ContentRef.h"          // RefHandle (AdvanceDirective's Next)
 #include "Core/ContentPlayerState.h"
 #include "RandomMissions/RandomMissionDB.h"   // FindShipClass (TU51 FUN_06f58080)
 #include "Core/ContentStaticIds.h"  // TU50's 16 static-init thunks 06f56f50-06f57130
-#include "Core/ContentInternal.h"     // GIdValueMask
+#include "Core/ContentInternal.h"     // ID_VALUE_MASK
 #include "server_pub.h"
 
 // FUN_06f571a0. Retail does not write +0x164 (see ShipBase.h).
-FContentShipBase::FContentShipBase(FContentShipParams const* Params)
-    : FContentSpaceObj(Params)
-    , ClassIds(Params->ClassIds)
-    , ShipArchId(Params->ShipArchId)
-    , FormationSlot(Params->FormationSlot)
-    , Formation(Params->Formation)
-    , FormationId(Params->FormationId)
-    , Priority(Params->Priority)
-    , ControllerId(Params->ControllerId)
+CContentShipBase::CContentShipBase(CContentShipParams const* params)
+    : CContentSpaceObj(params)
+    , m_ClassIDs(params->m_ClassIDs)
+    , m_ShipArchID(params->m_ShipArchID)
+    , m_FormationSlot(params->m_FormationSlot)
+    , m_Formation(params->m_Formation)
+    , m_FormationID(params->m_FormationID)
+    , m_Priority(params->m_Priority)
+    , m_ControllerID(params->m_ControllerID)
 {
-    CurrentDirective = Directives.Items.end();
+    m_CurrentDirective = m_Directives.m_Items.end();
 }
 
 // FUN_06f33d20; the members (queued directives released without a null check), then the TU20
 // dtor FUN_06eb7230, follow.
-FContentShipBase::~FContentShipBase()
+CContentShipBase::~CContentShipBase()
 {
-    if (ActiveDirective != nullptr)
+    if (m_ActiveDirective != nullptr)
     {
-        ActiveDirective->Release();
-        ActiveDirective = nullptr;
+        m_ActiveDirective->Release();
+        m_ActiveDirective = nullptr;
     }
 }
 
 // 06ea1480.
-bool FContentShipBase::IsNpcShip()
+bool CContentShipBase::IsNpcShip()
 {
     return false;
 }
 
 // 06f33cf0.
-bool FContentShipBase::IsInCombat()
+bool CContentShipBase::IsInCombat()
 {
-    return bInCombat != 0;
+    return m_InCombat != 0;
 }
 
 // 06f57c30.
-FObjListDirective** FContentShipBase::GetActiveDirectiveSlot()
+CObjListDirective** CContentShipBase::GetActiveDirectiveSlot()
 {
-    return &ActiveDirective;
+    return &m_ActiveDirective;
 }
 
 // 06f57c40.
-void FContentShipBase::ReleaseActiveDirective()
+void CContentShipBase::ReleaseActiveDirective()
 {
-    if (ActiveDirective != nullptr)
+    if (m_ActiveDirective != nullptr)
     {
-        ActiveDirective->Release();
-        ActiveDirective = nullptr;
+        m_ActiveDirective->Release();
+        m_ActiveDirective = nullptr;
     }
 }
 
 // FUN_06f57820; both arguments unused.
-void FContentShipBase::OnDirectiveComplete(int CompletedBehavior, int DirectiveResult)
+void CContentShipBase::OnDirectiveComplete(int completedBehavior, int directiveResult)
 {
-    (void)CompletedBehavior;
-    (void)DirectiveResult;
-    if (!Directives.Items.empty())
+    (void)completedBehavior;
+    (void)directiveResult;
+    if (!m_Directives.m_Items.empty())
         AdvanceDirective();
 }
 
 // FUN_06f33e40. The handle is not null-tested; a failed GetRank leaves Rank uninitialised.
-int FContentShipBase::GetReputationRank() const
+int CContentShipBase::GetReputationRank() const
 {
-    int Rep = ReputationHandle->GetReputation();
-    float Rank;
-    pub::Reputation::GetRank(Rep, Rank);
-    return (int)Rank;
+    int rep = m_ReputationHandle->GetReputation();
+    float rank;
+    pub::Reputation::GetRank(rep, rank);
+    return (int)rank;
 }
 
 // FUN_06f57150. Retail's local is uninitialised; the Server export writes it.
-unsigned int FContentShipBase::GetCargoHoldSize() const
+unsigned int CContentShipBase::GetCargoHoldSize() const
 {
-    unsigned int Size = 0;
-    pub::GetCargoHoldSize(ShipArchId, Size);
-    return Size;
+    unsigned int size = 0;
+    pub::GetCargoHoldSize(m_ShipArchID, size);
+    return size;
 }
 
 // FUN_06f57170.
-unsigned int FContentShipBase::GetCargoSpaceOccupied() const
+unsigned int CContentShipBase::GetCargoSpaceOccupied() const
 {
-    unsigned int Occupied = 0;
-    unsigned int Id = SpaceObjId;
-    pub::SpaceObj::GetCargoSpaceOccupied(Id, Occupied);
-    return Occupied;
+    unsigned int occupied = 0;
+    unsigned int id = m_SpaceObjID;
+    pub::SpaceObj::GetCargoSpaceOccupied(id, occupied);
+    return occupied;
 }
 
 // FUN_06f57310.
-void FContentShipBase::AddDamage(unsigned int const* AttackerId, float Amount)
+void CContentShipBase::AddDamage(unsigned int const* attackerID, float amount)
 {
-    unsigned int Id = *AttackerId;
-    if ((Id & GIdValueMask) == 0)
+    unsigned int id = *attackerID;
+    if ((id & ID_VALUE_MASK) == 0)
         return;
-    for (std::vector<std::pair<unsigned int, float>>::iterator It = Damage.begin(); It != Damage.end(); ++It)
+    for (std::vector<std::pair<unsigned int, float>>::iterator it = m_Damage.begin(); it != m_Damage.end(); ++it)
     {
-        if (It->first == Id)
+        if (it->first == id)
         {
-            It->second = Amount + It->second;
+            it->second = amount + it->second;
             return;
         }
     }
-    Damage.push_back(std::pair<unsigned int, float>(Id, Amount));
+    m_Damage.push_back(std::pair<unsigned int, float>(id, amount));
 }
 
 // FUN_06f57500. The last entry with damage >= the current maximum wins (x87: unordered skips).
-void FContentShipBase::GetTopDamagers(unsigned int* OutTopPlayer, unsigned int* OutTopAny) const
+void CContentShipBase::GetTopDamagers(unsigned int* outTopPlayer, unsigned int* outTopAny) const
 {
-    unsigned int TopAny = 0;
-    unsigned int TopPlayer = 0;
-    float MaxAny = 0.0f;
-    float MaxPlayer = 0.0f;
-    for (std::vector<std::pair<unsigned int, float>>::const_iterator It = Damage.begin(); It != Damage.end(); ++It)
+    unsigned int topAny = 0;
+    unsigned int topPlayer = 0;
+    float maxAny = 0.0f;
+    float maxPlayer = 0.0f;
+    for (std::vector<std::pair<unsigned int, float>>::const_iterator it = m_Damage.begin(); it != m_Damage.end(); ++it)
     {
-        if (FindContentPlayerStateByShip(&It->first) != nullptr && It->second >= MaxPlayer)
+        if (FindContentPlayerStateByShip(&it->first) != nullptr && it->second >= maxPlayer)
         {
-            MaxPlayer = It->second;
-            TopPlayer = It->first;
+            maxPlayer = it->second;
+            topPlayer = it->first;
         }
-        if (It->second >= MaxAny)
+        if (it->second >= maxAny)
         {
-            MaxAny = It->second;
-            TopAny = It->first;
+            maxAny = it->second;
+            topAny = it->first;
         }
     }
-    *OutTopPlayer = TopPlayer;
-    *OutTopAny = TopAny;
+    *outTopPlayer = topPlayer;
+    *outTopAny = topAny;
 }
 
 // FUN_06f575a0.
-bool FContentShipBase::HasClassId(unsigned int const* ClassId) const
+bool CContentShipBase::HasClassID(unsigned int const* classID) const
 {
-    for (std::vector<unsigned int>::const_iterator It = ClassIds.begin(); It != ClassIds.end(); ++It)
+    for (std::vector<unsigned int>::const_iterator it = m_ClassIDs.begin(); it != m_ClassIDs.end(); ++it)
     {
-        if (*It == *ClassId)
+        if (*it == *classID)
             return true;
     }
     return false;
 }
 
 // FUN_06f575d0 (FindShipClass = FUN_06f58080; the FUN_06f575a0 loop is inlined).
-bool FContentShipBase::IsInShipClass(unsigned int const* ShipClassId) const
+bool CContentShipBase::IsInShipClass(unsigned int const* shipClassID) const
 {
-    std::vector<unsigned int>* Members = FindShipClass(ShipClassId);
-    if (Members == nullptr)
+    std::vector<unsigned int>* members = FindShipClass(shipClassID);
+    if (members == nullptr)
         return false;
-    for (std::vector<unsigned int>::const_iterator It = Members->begin(); It != Members->end(); ++It)
+    for (std::vector<unsigned int>::const_iterator it = members->begin(); it != members->end(); ++it)
     {
-        if (HasClassId(&*It))
+        if (HasClassID(&*it))
             return true;
     }
     return false;
@@ -170,132 +170,132 @@ bool FContentShipBase::IsInShipClass(unsigned int const* ShipClassId) const
 
 // FUN_06f57640 (used by the GCS combat conversation). The first member is read without a size
 // test.
-FContentShipBase* FContentShipBase::GetFormationLeader()
+CContentShipBase* CContentShipBase::GetFormationLeader()
 {
-    if (FormationSlot == 0 || FormationId == GNoFormationId)
+    if (m_FormationSlot == 0 || m_FormationID == NO_FORMATION_ID)
         return this;
-    std::vector<FContentShipBase*> Members;
-    CollectFormationMembers(&Members, FormationId);
-    return Members.front();
+    std::vector<CContentShipBase*> members;
+    CollectFormationMembers(&members, m_FormationID);
+    return members.front();
 }
 
 // FUN_06f576c0.
-void FContentShipBase::SetFormation(unsigned int InFormationId, unsigned int InFormationSlot,
-                                    FFormation* InFormation)
+void CContentShipBase::SetFormation(unsigned int inFormationID, unsigned int inFormationSlot,
+                                    Formation* inFormation)
 {
-    FormationId = InFormationId;
-    FormationSlot = InFormationSlot;
-    Formation = InFormation;
+    m_FormationID = inFormationID;
+    m_FormationSlot = inFormationSlot;
+    m_Formation = inFormation;
 }
 
 // FUN_06f576f0.
-void FContentShipBase::SetTradeLaneRings(unsigned int const* Value120, unsigned int const* Value124)
+void CContentShipBase::SetTradeLaneRings(unsigned int const* value120, unsigned int const* value124)
 {
-    TradeLaneEntryRing = *Value120;
-    TradeLaneEndRing = *Value124;
+    m_TradeLaneEntryRing = *value120;
+    m_TradeLaneEndRing = *value124;
 }
 
 // FUN_06f57710.
-bool FContentShipBase::IsInTradeLane() const
+bool CContentShipBase::IsInTradeLane() const
 {
-    return TradeLaneEntryRing != 0;
+    return m_TradeLaneEntryRing != 0;
 }
 
 // FUN_06f57720.
-void FContentShipBase::GetTradeLaneRings(unsigned int* Out120, unsigned int* Out124) const
+void CContentShipBase::GetTradeLaneRings(unsigned int* out120, unsigned int* out124) const
 {
-    *Out120 = TradeLaneEntryRing;
-    *Out124 = TradeLaneEndRing;
+    *out120 = m_TradeLaneEntryRing;
+    *out124 = m_TradeLaneEndRing;
 }
 
 // FUN_06f57740. No null check on the released directives.
-void FContentShipBase::CancelDirectives()
+void CContentShipBase::CancelDirectives()
 {
-    pub::AI::DirectiveCancelOp Op;
-    pub::AI::SubmitDirective(SpaceObjId, &Op);
-    std::list<FObjListDirective*>& Items = Directives.Items;
-    for (std::list<FObjListDirective*>::iterator It = Items.begin(); It != Items.end(); ++It)
-        (*It)->Release();
-    std::list<FObjListDirective*>::iterator Node = Items.begin();
-    while (Node != Items.end())
-        Node = Items.erase(Node);
-    CurrentDirective = Items.end();
+    pub::AI::CDirectiveCancelOp op;
+    pub::AI::SubmitDirective(m_SpaceObjID, &op);
+    std::list<CObjListDirective*>& items = m_Directives.m_Items;
+    for (std::list<CObjListDirective*>::iterator it = items.begin(); it != items.end(); ++it)
+        (*it)->Release();
+    std::list<CObjListDirective*>::iterator node = items.begin();
+    while (node != items.end())
+        node = items.erase(node);
+    m_CurrentDirective = items.end();
 }
 
 // FUN_06f577d0 (no null check).
-void FContentShipBase::AddDirective(FObjListDirective* Directive)
+void CContentShipBase::AddDirective(CObjListDirective* directive)
 {
-    Directives.Items.push_back(Directive);
-    Directive->AddRef();
+    m_Directives.m_Items.push_back(directive);
+    directive->AddRef();
 }
 
 // FUN_06f57840. No set_directive_priority here. The second release + clear pass over the now
 // empty list is retail's, kept.
-void FContentShipBase::SetDirectives(std::list<FObjListDirective*> const* NewList, int InPriority)
+void CContentShipBase::SetDirectives(std::list<CObjListDirective*> const* newList, int inPriority)
 {
-    Priority = InPriority;
-    pub::AI::DirectiveCancelOp Op;
-    pub::AI::SubmitDirective(SpaceObjId, &Op);
+    m_Priority = inPriority;
+    pub::AI::CDirectiveCancelOp op;
+    pub::AI::SubmitDirective(m_SpaceObjID, &op);
 
-    std::list<FObjListDirective*>& Items = Directives.Items;
-    for (std::list<FObjListDirective*>::iterator It = Items.begin(); It != Items.end(); ++It)
-        (*It)->Release();
-    Items.clear();
-    CurrentDirective = Items.end();
-    for (std::list<FObjListDirective*>::iterator It = Items.begin(); It != Items.end(); ++It)
-        (*It)->Release();
-    Items.clear();
+    std::list<CObjListDirective*>& items = m_Directives.m_Items;
+    for (std::list<CObjListDirective*>::iterator it = items.begin(); it != items.end(); ++it)
+        (*it)->Release();
+    items.clear();
+    m_CurrentDirective = items.end();
+    for (std::list<CObjListDirective*>::iterator it = items.begin(); it != items.end(); ++it)
+        (*it)->Release();
+    items.clear();
 
-    if (NewList != &Items)
-        Items = *NewList;
+    if (newList != &items)
+        items = *newList;
 
-    for (std::list<FObjListDirective*>::iterator It = Items.begin(); It != Items.end(); ++It)
-        (*It)->AddRef();
-    CurrentDirective = Items.end();
+    for (std::list<CObjListDirective*>::iterator it = items.begin(); it != items.end(); ++it)
+        (*it)->AddRef();
+    m_CurrentDirective = items.end();
     AdvanceDirective();
 }
 
 // FUN_06f57b00. Next is a ref-holding local, released on every exit.
-void FContentShipBase::AdvanceDirective()
+void CContentShipBase::AdvanceDirective()
 {
-    TRefHandle<FObjListDirective> Next;
-    std::list<FObjListDirective*>& Items = Directives.Items;
-    if (CurrentDirective != Items.end())
+    RefHandle<CObjListDirective> next;
+    std::list<CObjListDirective*>& items = m_Directives.m_Items;
+    if (m_CurrentDirective != items.end())
     {
-        if (*CurrentDirective != nullptr)
-            (*CurrentDirective)->Release();
-        CurrentDirective = Items.erase(CurrentDirective);
-        if (CurrentDirective == Items.end() || *CurrentDirective == nullptr)
+        if (*m_CurrentDirective != nullptr)
+            (*m_CurrentDirective)->Release();
+        m_CurrentDirective = items.erase(m_CurrentDirective);
+        if (m_CurrentDirective == items.end() || *m_CurrentDirective == nullptr)
             return;
-        Next = *CurrentDirective;
-        Next->AddRef();
+        next = *m_CurrentDirective;
+        next->AddRef();
     }
     else
     {
-        if (Items.empty())
+        if (items.empty())
             return;
-        CurrentDirective = Items.begin();
-        if (*CurrentDirective == nullptr)
+        m_CurrentDirective = items.begin();
+        if (*m_CurrentDirective == nullptr)
             return;
-        Next = *CurrentDirective;
-        Next->AddRef();
+        next = *m_CurrentDirective;
+        next->AddRef();
     }
 
-    if (ActiveDirective != nullptr)
+    if (m_ActiveDirective != nullptr)
     {
-        ActiveDirective->Release();
-        ActiveDirective = nullptr;
+        m_ActiveDirective->Release();
+        m_ActiveDirective = nullptr;
     }
-    ActiveDirective = Next;
-    Next->AddRef();
-    if (!Next->Execute(this))
+    m_ActiveDirective = next;
+    next->AddRef();
+    if (!next->Execute(this))
         AdvanceDirective();
 }
 
 // FUN_06f57c00.
-void FContentShipBase::RestartDirectives()
+void CContentShipBase::RestartDirectives()
 {
-    CurrentDirective = Directives.Items.end();
+    m_CurrentDirective = m_Directives.m_Items.end();
     AdvanceDirective();
 }
 
@@ -306,80 +306,80 @@ void FContentShipBase::RestartDirectives()
 // InstantTradelane vtable 06fb8fd4), and retail writes raw offsets +0x118/+0x120/+0x124. For an
 // InstantTradelane +0x124 lies past the 0x124-byte object. Deviation: the port does not
 // reproduce that heap write.
-void FContentShipBase::FollowDirectivesOf(FContentShipBase* Leader)
+void CContentShipBase::FollowDirectivesOf(CContentShipBase* leader)
 {
-    pub::AI::DirectiveCancelOp Op;
-    pub::AI::SubmitDirective(SpaceObjId, &Op);
+    pub::AI::CDirectiveCancelOp op;
+    pub::AI::SubmitDirective(m_SpaceObjID, &op);
 
-    std::list<FObjListDirective*>& Items = Directives.Items;
-    for (std::list<FObjListDirective*>::iterator It = Items.begin(); It != Items.end(); ++It)
-        (*It)->Release();
-    Items.clear();
-    CurrentDirective = Items.end();
-    for (std::list<FObjListDirective*>::iterator It = Items.begin(); It != Items.end(); ++It)
-        (*It)->Release();
-    Items.clear();
+    std::list<CObjListDirective*>& items = m_Directives.m_Items;
+    for (std::list<CObjListDirective*>::iterator it = items.begin(); it != items.end(); ++it)
+        (*it)->Release();
+    items.clear();
+    m_CurrentDirective = items.end();
+    for (std::list<CObjListDirective*>::iterator it = items.begin(); it != items.end(); ++it)
+        (*it)->Release();
+    items.clear();
 
-    Items = Leader->Directives.Items;
-    for (std::list<FObjListDirective*>::iterator It = Items.begin(); It != Items.end(); ++It)
-        (*It)->AddRef();
+    items = leader->m_Directives.m_Items;
+    for (std::list<CObjListDirective*>::iterator it = items.begin(); it != items.end(); ++it)
+        (*it)->AddRef();
 
-    if (!Items.empty() && Items.front()->GetType() == OBJLIST_DOCK)
+    if (!items.empty() && items.front()->GetType() == OBJLIST_DOCK)
     {
-        unsigned int OwnId = SpaceObjId;
-        int DockIndex = 0;
-        FObjListDock* Dock = dynamic_cast<FObjListDock*>(Items.front());
-        if (Dock != nullptr)
+        unsigned int ownID = m_SpaceObjID;
+        int dockIndex = 0;
+        CObjListDock* dock = dynamic_cast<CObjListDock*>(items.front());
+        if (dock != nullptr)
         {
-            if (GetShipDockingTarget(&OwnId, &Dock->Op.DockObjectId, &DockIndex, nullptr))
+            if (GetShipDockingTarget(&ownID, &dock->m_Op.m_DockObjectID, &dockIndex, nullptr))
             {
-                Dock->Op.bHasDockPortIndex = 1;
-                Dock->Op.DockPortIndex = DockIndex;
+                dock->m_Op.m_HasDockPortIndex = 1;
+                dock->m_Op.m_DockPortIndex = dockIndex;
             }
         }
         else
         {
-            FObjListInstantTradelane* Lane =
-                static_cast<FObjListInstantTradelane*>(Items.front());
-            if (GetShipDockingTarget(&OwnId, &Lane->Op.TradeLaneId, &DockIndex, nullptr))
-                reinterpret_cast<unsigned char*>(&Lane->Op.LaneSpeed)[0] = 1;
+            CObjListInstantTradelane* lane =
+                static_cast<CObjListInstantTradelane*>(items.front());
+            if (GetShipDockingTarget(&ownID, &lane->m_Op.m_TradeLaneID, &dockIndex, nullptr))
+                reinterpret_cast<unsigned char*>(&lane->m_Op.m_LaneSpeed)[0] = 1;
         }
     }
 
-    CurrentDirective = Items.end();
+    m_CurrentDirective = items.end();
     AdvanceDirective();
 }
 
 // FUN_06f14400.
-std::list<FObjListDirective*> FContentShipBase::CopyDirectives() const
+std::list<CObjListDirective*> CContentShipBase::CopyDirectives() const
 {
-    std::list<FObjListDirective*> Copy = Directives.Items;
-    for (std::list<FObjListDirective*>::iterator It = Copy.begin(); It != Copy.end(); ++It)
-        (*It)->AddRef();
-    return Copy;
+    std::list<CObjListDirective*> copy = m_Directives.m_Items;
+    for (std::list<CObjListDirective*>::iterator it = copy.begin(); it != copy.end(); ++it)
+        (*it)->AddRef();
+    return copy;
 }
 
 // FUN_06f57c20.
-bool FContentShipBase::HasNoDirectives() const
+bool CContentShipBase::HasNoDirectives() const
 {
-    return Directives.Items.empty();
+    return m_Directives.m_Items.empty();
 }
 
 // FUN_06f57c60.
-bool FContentShipBase::SubmitDirective(pub::AI::BaseOp* Op)
+bool CContentShipBase::SubmitDirective(pub::AI::CBaseOp* op)
 {
-    return pub::AI::SubmitDirective(SpaceObjId, Op) == 1;
+    return pub::AI::SubmitDirective(m_SpaceObjID, op) == 1;
 }
 
 // FUN_06f57c80.
-int FContentShipBase::GetPriority() const
+int CContentShipBase::GetPriority() const
 {
-    return Priority;
+    return m_Priority;
 }
 
 // FUN_06f57c90.
-void FContentShipBase::SetPriority(int const* InPriority)
+void CContentShipBase::SetPriority(int const* inPriority)
 {
-    Priority = *InPriority;
-    pub::AI::set_directive_priority(SpaceObjId, (pub::AI::DirectivePriority)(*InPriority));
+    m_Priority = *inPriority;
+    pub::AI::SetDirectivePriority(m_SpaceObjID, (pub::AI::DirectivePriority)(*inPriority));
 }

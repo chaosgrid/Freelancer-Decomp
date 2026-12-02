@@ -27,501 +27,501 @@ namespace
 {
     // DAT_0067d9fc -- UIScroll's own lazily acquired 3DMathEngine, not the UI_PAGE widgets'
     // DAT_0067dbc0.
-    I3DMathEngine* G_UiScrollMath = nullptr;
+    CI3DMathEngine* g_UIScrollMath = nullptr;
 
-    I3DMathEngine* UiScrollMath()
+    CI3DMathEngine* UIScrollMath()
     {
-        if (G_UiScrollMath == nullptr)
-            G_UiScrollMath = Acquire3DMathEngine();
-        return G_UiScrollMath;
+        if (g_UIScrollMath == nullptr)
+            g_UIScrollMath = Acquire3DMathEngine();
+        return g_UIScrollMath;
     }
 
     // DAT_0067d9e0 — the one-time UITextures.ini load latch in the ctor.
-    bool G_bScrollShapesLoaded = false;
+    bool g_ScrollShapesLoaded = false;
     // DAT_0067d9e4 / DAT_0067d9e8 / DAT_0067d9ec.
-    FTexShape const* G_ScrollArrowShape = nullptr;
-    FTexShape const* G_ScrollTopBottomShape = nullptr;
-    FTexShape const* G_ScrollMidShape = nullptr;
+    TexShape const* g_ScrollArrowShape = nullptr;
+    TexShape const* g_ScrollTopBottomShape = nullptr;
+    TexShape const* g_ScrollMidShape = nullptr;
 
     // FUN_00595730 — ShapeDB::Find on DAT_0067d9c8: the named shape, or a warning and null.
-    FTexShape const* ScrollShapeFind(char const* Name)
+    TexShape const* ScrollShapeFind(char const* name)
     {
-        return G_UiShapeDB.Find(Name, kShapeDbHeaderLower);
+        return g_UIShapeDB.Find(name, g_ShapeDBHeaderLower);
     }
 
     // The thumb placement Relayout shares between both orientations. x87: Track is a float,
     // Pos stays double.
-    void ScrollThumbSpan(float Track, float RangeMin, float RangeMax, float Value, float Page,
-                         bool bStepMode, double* OutPos, float* OutThumb)
+    void ScrollThumbSpan(float track, float rangeMin, float rangeMax, float value, float page,
+                         bool stepMode, double* outPos, float* outThumb)
     {
         // Equal: thumb = whole track, position 0.
-        if (RangeMax == RangeMin)
+        if (rangeMax == rangeMin)
         {
-            *OutPos = 0.0;
-            *OutThumb = Track;
+            *outPos = 0.0;
+            *outThumb = track;
             return;
         }
-        float const Range = (float)((double)RangeMax - RangeMin);
-        double Pos = ((double)Value - RangeMin) * Track / Range;
-        float Thumb = (float)((double)Track * Page / Range);
-        if (Thumb < 0.01f)
-            Thumb = 0.01f;
-        if (bStepMode)
-            Thumb = 0.0f;
+        float const range = (float)((double)rangeMax - rangeMin);
+        double pos = ((double)value - rangeMin) * track / range;
+        float thumb = (float)((double)track * page / range);
+        if (thumb < 0.01f)
+            thumb = 0.01f;
+        if (stepMode)
+            thumb = 0.0f;
         // Pos is kept when Thumb + Pos <= Track (or unordered).
-        if ((double)Thumb + Pos > (double)Track)
-            Pos = (double)Track - Thumb;
-        *OutPos = Pos;
-        *OutThumb = Thumb;
+        if ((double)thumb + pos > (double)track)
+            pos = (double)track - thumb;
+        *outPos = pos;
+        *outThumb = thumb;
     }
 
     // DAT_005d3e94 -- the thumb's end-cap length along the track.
-    float const kScrollThumbCap = 0.002f;
+    float const SCROLL_THUMB_CAP = 0.002f;
     // The auto-repeat delay both MouseEvents arm after an arrow press.
-    float const kScrollRepeatDelay = 0.3f;
+    float const SCROLL_REPEAT_DELAY = 0.3f;
     // UICycle's auto-repeat interval.
-    float const kCycleRepeatInterval = 0.1f;
+    float const CYCLE_REPEAT_INTERVAL = 0.1f;
     // DAT_005d3ee0 -- the step-mode track click moves a tenth of the range.
-    float const kScrollTrackStepFraction = 0.1f;
+    float const SCROLL_TRACK_STEP_FRACTION = 0.1f;
 
-    // A point inside a part rect: X0 <= X <= X1 and Y1 <= Y <= Y0, false when unordered.
-    bool ScrollRectContains(FScrollHitRect const& Rect, float X, float Y)
+    // A point inside a part rect: x0 <= X <= x1 and y1 <= Y <= y0, false when unordered.
+    bool ScrollRectContains(ScrollHitRect const& rect, float x, float y)
     {
-        return X >= Rect.X0 && X <= Rect.X1 && Y <= Rect.Y0 && Y >= Rect.Y1;
+        return x >= rect.x0 && x <= rect.x1 && y <= rect.y0 && y >= rect.y1;
     }
 
     // The control's own box: 0 <= X < Width and -Height < Y <= 0.
-    bool ScrollInsideBox(float X, float Y, float Width, float Height)
+    bool ScrollInsideBox(float x, float y, float width, float height)
     {
-        if (!(X >= 0.0f))
+        if (!(x >= 0.0f))
             return false;
-        if (!(X < Width))
+        if (!(x < width))
             return false;
-        if (!(Y <= 0.0f))
+        if (!(y <= 0.0f))
             return false;
-        return -Height < Y;
+        return -height < y;
     }
 }
 
 // FUN_00595400 -- called at WinMain shutdown. The latch itself is left set, as in retail.
-void UiScrollClearShapes()
+void UIScrollClearShapes()
 {
-    if (G_bScrollShapesLoaded)
-        G_UiShapeDB.Clear();
+    if (g_ScrollShapesLoaded)
+        g_UIShapeDB.Clear();
 }
 
-UiScroll::UiScroll()
-    : bActive_(true)
-    , bCustomColor_(false)
-    , Width_(0.0f)
-    , Height_(0.0f)
-    , ArrowSize_(0.0f)
-    , bStepMode_(false)
-    , DragPart_(-1)
-    , RepeatTimer_(0.0f)
-    , RangeMin_(0.0f)
-    , RangeMax_(0.0f)
-    , Value_(0.0f)
-    , Page_(0.0f)
-    , Step_(0.0f)
-    , bDragging_(false)
-    , DragOffset_(0.0f)
-    , DefaultPage_(0.0f)
-    , bHorizontal_(false)
+CUIScroll::CUIScroll()
+    : m_Active(true)
+    , m_CustomColorFlag(false)
+    , m_Width(0.0f)
+    , m_Height(0.0f)
+    , m_ArrowSize(0.0f)
+    , m_StepMode(false)
+    , m_DragPart(-1)
+    , m_RepeatTimer(0.0f)
+    , m_RangeMin(0.0f)
+    , m_RangeMax(0.0f)
+    , m_Value(0.0f)
+    , m_Page(0.0f)
+    , m_Step(0.0f)
+    , m_Dragging(false)
+    , m_DragOffset(0.0f)
+    , m_DefaultPage(0.0f)
+    , m_Horizontal(false)
 {
     // FUN_00595420.
-    memcpy(CustomColor_, &G_NnPaletteGrey, sizeof(CustomColor_));
-    FScrollHitRect* const Rects[5] = { &TopArrow_, &BottomArrow_, &TrackBefore_, &TrackAfter_,
-                                       &Thumb_ };
-    for (int Index = 0; Index < 5; ++Index)
+    memcpy(m_CustomColor, &g_NNPaletteGrey, sizeof(m_CustomColor));
+    ScrollHitRect* const rects[5] = { &m_TopArrow, &m_BottomArrow, &m_TrackBefore, &m_TrackAfter,
+                                       &m_Thumb };
+    for (int index = 0; index < 5; ++index)
     {
-        Rects[Index]->X0 = 0.0f;
-        Rects[Index]->Y0 = 0.0f;
-        Rects[Index]->X1 = 0.0f;
-        Rects[Index]->Y1 = 0.0f;
-        Rects[Index]->bHot = false;
+        rects[index]->x0 = 0.0f;
+        rects[index]->y0 = 0.0f;
+        rects[index]->x1 = 0.0f;
+        rects[index]->y1 = 0.0f;
+        rects[index]->hot = false;
     }
-    for (int Index = 0; Index < 12; ++Index)
-        (&InverseLayout_.Rotation.E[0][0])[Index] = 0.0f;
-    InverseLayout_.Rotation.E[0][0] = 1.0f;
-    InverseLayout_.Rotation.E[1][1] = 1.0f;
-    InverseLayout_.Rotation.E[2][2] = 1.0f;
-    ScrollOffset_ = {0.0f, 0.0f, 0.0f};
-    DefaultPage_ = Page_;
+    for (int index = 0; index < 12; ++index)
+        (&m_InverseLayout.rotation.e[0][0])[index] = 0.0f;
+    m_InverseLayout.rotation.e[0][0] = 1.0f;
+    m_InverseLayout.rotation.e[1][1] = 1.0f;
+    m_InverseLayout.rotation.e[2][2] = 1.0f;
+    m_ScrollOffset = {0.0f, 0.0f, 0.0f};
+    m_DefaultPage = m_Page;
 
-    if (!G_bScrollShapesLoaded)
+    if (!g_ScrollShapesLoaded)
     {
-        G_bScrollShapesLoaded = true;
-        G_UiShapeDB.Load("Interface\\UI\\UITextures.ini", DALib::g_Data);
-        G_ScrollArrowShape = ScrollShapeFind("HUD_sliderarrow");
-        G_ScrollTopBottomShape = ScrollShapeFind("HUD_slidertextopbottom");
-        G_ScrollMidShape = ScrollShapeFind("HUD_slidertexmid");
+        g_ScrollShapesLoaded = true;
+        g_UIShapeDB.Load("Interface\\UI\\UITextures.ini", DALib::g_Data);
+        g_ScrollArrowShape = ScrollShapeFind("HUD_sliderarrow");
+        g_ScrollTopBottomShape = ScrollShapeFind("HUD_slidertextopbottom");
+        g_ScrollMidShape = ScrollShapeFind("HUD_slidertexmid");
     }
 
-    unsigned long const IdleColor = G_NnPaletteCyan;
-    ArrowIdleColor_ = IdleColor;
-    ArrowHotColor_ = IdleColor;
-    BarIdleColor_ = IdleColor;
-    BarHotColor_ = IdleColor;
+    unsigned long const idleColor = g_NNPaletteCyan;
+    m_ArrowIdleColor = idleColor;
+    m_ArrowHotColor = idleColor;
+    m_BarIdleColor = idleColor;
+    m_BarHotColor = idleColor;
 
-    HitRects_.reserve(5);
-    HitRects_.push_back(&TopArrow_);
-    HitRects_.insert(HitRects_.end(), 1, &BottomArrow_);
-    HitRects_.insert(HitRects_.end(), 1, &Thumb_);
+    m_HitRects.reserve(5);
+    m_HitRects.push_back(&m_TopArrow);
+    m_HitRects.insert(m_HitRects.end(), 1, &m_BottomArrow);
+    m_HitRects.insert(m_HitRects.end(), 1, &m_Thumb);
 }
 
-UiScroll::~UiScroll()
+CUIScroll::~CUIScroll()
 {
     // FUN_00595800.
 }
 
-void UiScroll::SetPosition(Vector const* NewPosition)
+void CUIScroll::SetPosition(Vector const* newPosition)
 {
     // LAB_00595f90 (RET 4): NewPosition + (offset + scroll offset), then the inverse into
     // +0x3dc. x87: the X and Y sums stay double; Z's sum is rounded to float first.
-    double const SumX = (double)Offset.x + ScrollOffset_.x;
-    double const SumY = (double)Offset.y + ScrollOffset_.y;
-    float const SumZ = (float)((double)Offset.z + ScrollOffset_.z);
-    Vector Local;
-    Local.x = (float)(SumX + NewPosition->x);
-    Local.y = (float)((double)NewPosition->y + SumY);
-    Local.z = (float)((double)NewPosition->z + SumZ);
-    WinControl::SetPosition(&Local);
+    double const sumX = (double)m_Offset.x + m_ScrollOffset.x;
+    double const sumY = (double)m_Offset.y + m_ScrollOffset.y;
+    float const sumZ = (float)((double)m_Offset.z + m_ScrollOffset.z);
+    Vector local;
+    local.x = (float)(sumX + newPosition->x);
+    local.y = (float)((double)newPosition->y + sumY);
+    local.z = (float)((double)newPosition->z + sumZ);
+    CWinControl::SetPosition(&local);
 
-    Transform Inverse;
-    float Scratch = 0.0f;
-    UiScrollMath()->GeneralInverse(Inverse, Scratch,
-                                   Placement);
-    InverseLayout_ = Inverse;
+    Transform inverse;
+    float scratch = 0.0f;
+    UIScrollMath()->GeneralInverse(inverse, scratch,
+                                   placement);
+    m_InverseLayout = inverse;
 }
 
-bool UiScroll::Create(Win3D* NewParent, void* Payload)
+bool CUIScroll::Create(CWin3D* newParent, void* payload)
 {
     // FUN_00595e90 (RET 8).
-    bool const bResult = Win3D::Create(NewParent, nullptr);
-    if (Payload != nullptr)
+    bool const result = CWin3D::Create(newParent, nullptr);
+    if (payload != nullptr)
     {
-        FUiPayloadScrollCycle const* Desc = static_cast<FUiPayloadScrollCycle const*>(Payload);
-        Width_ = Desc->Right;
-        Height_ = Desc->Bottom;
-        RangeMin_ = Desc->Extra0;
-        RangeMax_ = Desc->Extra1;
-        Page_ = Desc->Extra2;
-        Step_ = Desc->Extra3;
-        bHorizontal_ = Desc->Flag != 0;
-        DefaultPage_ = Desc->Extra2;
+        UIPayloadScrollCycle const* desc = static_cast<UIPayloadScrollCycle const*>(payload);
+        m_Width = desc->right;
+        m_Height = desc->bottom;
+        m_RangeMin = desc->extra0;
+        m_RangeMax = desc->extra1;
+        m_Page = desc->extra2;
+        m_Step = desc->extra3;
+        m_Horizontal = desc->flag != 0;
+        m_DefaultPage = desc->extra2;
     }
 
     // Height when Height <= Width (or unordered), else Width; times 0.2 in double.
-    float const Shorter = (Height_ > Width_) ? Width_ : Height_;
-    ArrowSize_ = (float)((double)Shorter * 0.2);
+    float const shorter = (m_Height > m_Width) ? m_Width : m_Height;
+    m_ArrowSize = (float)((double)shorter * 0.2);
     Relayout();
-    return bResult;
+    return result;
 }
 
-void UiScroll::Relayout()
+void CUIScroll::Relayout()
 {
     // FUN_00595840. Step mode shrinks the range by one while the thumb is placed and restores
     // it at the end.
-    bool const bStep = bStepMode_;
-    if (bHorizontal_)
+    bool const step = m_StepMode;
+    if (m_Horizontal)
     {
         // Arrows at both ends along X.
-        float const Lead = static_cast<float>(static_cast<double>(Height_) + ArrowSize_);
-        double const Tail = static_cast<double>(Width_) - Height_ - ArrowSize_;
-        double Arrows;
-        if (bStep)
+        float const lead = static_cast<float>(static_cast<double>(m_Height) + m_ArrowSize);
+        double const tail = static_cast<double>(m_Width) - m_Height - m_ArrowSize;
+        double arrows;
+        if (step)
         {
-            RangeMax_ = static_cast<float>(static_cast<double>(RangeMax_) - 1.0);
-            Arrows = static_cast<double>(Height_) * 4.0;
+            m_RangeMax = static_cast<float>(static_cast<double>(m_RangeMax) - 1.0);
+            arrows = static_cast<double>(m_Height) * 4.0;
         }
         else
         {
-            Arrows = static_cast<double>(Height_) + Height_;
+            arrows = static_cast<double>(m_Height) + m_Height;
         }
-        float const Track = static_cast<float>((Width_ - Arrows) -
-                                               (static_cast<double>(ArrowSize_) + ArrowSize_));
-        double Pos = 0.0;
-        float Thumb = 0.0f;
-        ScrollThumbSpan(Track, RangeMin_, RangeMax_, Value_, Page_, bStep, &Pos, &Thumb);
+        float const track = static_cast<float>((m_Width - arrows) -
+                                               (static_cast<double>(m_ArrowSize) + m_ArrowSize));
+        double pos = 0.0;
+        float thumb = 0.0f;
+        ScrollThumbSpan(track, m_RangeMin, m_RangeMax, m_Value, m_Page, step, &pos, &thumb);
 
-        if (bStep)
+        if (step)
         {
-            Thumb_.X1 = static_cast<float>(static_cast<double>(Height_) + Height_ + Pos + Lead);
-            Thumb_.X0 = static_cast<float>(Pos + Lead);
+            m_Thumb.x1 = static_cast<float>(static_cast<double>(m_Height) + m_Height + pos + lead);
+            m_Thumb.x0 = static_cast<float>(pos + lead);
         }
         else
         {
-            Thumb_.X0 = static_cast<float>(Lead + Pos);
-            Thumb_.X1 = static_cast<float>(Thumb + Pos + Lead);
+            m_Thumb.x0 = static_cast<float>(lead + pos);
+            m_Thumb.x1 = static_cast<float>(thumb + pos + lead);
         }
-        Thumb_.Y0 = 0.0f;
-        Thumb_.Y1 = -Height_;
+        m_Thumb.y0 = 0.0f;
+        m_Thumb.y1 = -m_Height;
 
-        TopArrow_.X0 = 0.0f;
-        TopArrow_.X1 = Height_;
-        TopArrow_.Y0 = 0.0f;
-        TopArrow_.Y1 = -Height_;
+        m_TopArrow.x0 = 0.0f;
+        m_TopArrow.x1 = m_Height;
+        m_TopArrow.y0 = 0.0f;
+        m_TopArrow.y1 = -m_Height;
 
-        BottomArrow_.Y0 = 0.0f;
-        BottomArrow_.X0 = static_cast<float>(static_cast<double>(Width_) - Height_);
-        BottomArrow_.X1 = Width_;
-        BottomArrow_.Y1 = -Height_;
+        m_BottomArrow.y0 = 0.0f;
+        m_BottomArrow.x0 = static_cast<float>(static_cast<double>(m_Width) - m_Height);
+        m_BottomArrow.x1 = m_Width;
+        m_BottomArrow.y1 = -m_Height;
 
-        TrackBefore_.X0 = Lead;
-        TrackBefore_.X1 = Thumb_.X0;
-        TrackBefore_.Y0 = 0.0f;
-        TrackBefore_.Y1 = -Height_;
+        m_TrackBefore.x0 = lead;
+        m_TrackBefore.x1 = m_Thumb.x0;
+        m_TrackBefore.y0 = 0.0f;
+        m_TrackBefore.y1 = -m_Height;
 
-        TrackAfter_.Y0 = 0.0f;
-        TrackAfter_.X0 = Thumb_.X1;
-        TrackAfter_.X1 = static_cast<float>(Tail);
-        TrackAfter_.Y1 = -Height_;
+        m_TrackAfter.y0 = 0.0f;
+        m_TrackAfter.x0 = m_Thumb.x1;
+        m_TrackAfter.x1 = static_cast<float>(tail);
+        m_TrackAfter.y1 = -m_Height;
     }
     else
     {
         // Arrows at both ends along -Y.
-        float const Lead = static_cast<float>(static_cast<double>(Width_) + ArrowSize_);
-        double const Tail = static_cast<double>(Height_) - Width_ - ArrowSize_;
-        double Arrows;
-        if (bStep)
+        float const lead = static_cast<float>(static_cast<double>(m_Width) + m_ArrowSize);
+        double const tail = static_cast<double>(m_Height) - m_Width - m_ArrowSize;
+        double arrows;
+        if (step)
         {
-            RangeMax_ = static_cast<float>(static_cast<double>(RangeMax_) - 1.0);
-            Arrows = static_cast<double>(Width_) * 4.0;
+            m_RangeMax = static_cast<float>(static_cast<double>(m_RangeMax) - 1.0);
+            arrows = static_cast<double>(m_Width) * 4.0;
         }
         else
         {
-            Arrows = static_cast<double>(Width_) + Width_;
+            arrows = static_cast<double>(m_Width) + m_Width;
         }
-        float const Track = static_cast<float>((Height_ - Arrows) -
-                                               (static_cast<double>(ArrowSize_) + ArrowSize_));
-        double Pos = 0.0;
-        float Thumb = 0.0f;
-        ScrollThumbSpan(Track, RangeMin_, RangeMax_, Value_, Page_, bStep, &Pos, &Thumb);
+        float const track = static_cast<float>((m_Height - arrows) -
+                                               (static_cast<double>(m_ArrowSize) + m_ArrowSize));
+        double pos = 0.0;
+        float thumb = 0.0f;
+        ScrollThumbSpan(track, m_RangeMin, m_RangeMax, m_Value, m_Page, step, &pos, &thumb);
 
-        if (bStep)
+        if (step)
         {
-            Thumb_.X1 = Width_;
-            Thumb_.Y1 = static_cast<float>(-(static_cast<double>(Width_) + Width_ + Pos + Lead));
-            Thumb_.Y0 = static_cast<float>(-(Pos + Lead));
+            m_Thumb.x1 = m_Width;
+            m_Thumb.y1 = static_cast<float>(-(static_cast<double>(m_Width) + m_Width + pos + lead));
+            m_Thumb.y0 = static_cast<float>(-(pos + lead));
         }
         else
         {
-            Thumb_.Y0 = static_cast<float>(-(Pos + Lead));
-            Thumb_.X1 = Width_;
-            Thumb_.Y1 = static_cast<float>(-(Thumb + Pos + Lead));
+            m_Thumb.y0 = static_cast<float>(-(pos + lead));
+            m_Thumb.x1 = m_Width;
+            m_Thumb.y1 = static_cast<float>(-(thumb + pos + lead));
         }
-        Thumb_.X0 = 0.0f;
+        m_Thumb.x0 = 0.0f;
 
-        TopArrow_.X0 = 0.0f;
-        TopArrow_.X1 = Width_;
-        TopArrow_.Y0 = 0.0f;
-        TopArrow_.Y1 = -Width_;
+        m_TopArrow.x0 = 0.0f;
+        m_TopArrow.x1 = m_Width;
+        m_TopArrow.y0 = 0.0f;
+        m_TopArrow.y1 = -m_Width;
 
-        BottomArrow_.X0 = 0.0f;
-        BottomArrow_.Y0 = static_cast<float>(-(static_cast<double>(Height_) - Width_));
-        BottomArrow_.X1 = Width_;
-        BottomArrow_.Y1 = -Height_;
+        m_BottomArrow.x0 = 0.0f;
+        m_BottomArrow.y0 = static_cast<float>(-(static_cast<double>(m_Height) - m_Width));
+        m_BottomArrow.x1 = m_Width;
+        m_BottomArrow.y1 = -m_Height;
 
-        TrackBefore_.X0 = 0.0f;
-        TrackBefore_.Y0 = -Lead;
-        TrackBefore_.X1 = Width_;
-        TrackBefore_.Y1 = Thumb_.Y0;
+        m_TrackBefore.x0 = 0.0f;
+        m_TrackBefore.y0 = -lead;
+        m_TrackBefore.x1 = m_Width;
+        m_TrackBefore.y1 = m_Thumb.y0;
 
-        TrackAfter_.X0 = 0.0f;
-        TrackAfter_.Y0 = Thumb_.Y1;
-        TrackAfter_.X1 = Width_;
-        TrackAfter_.Y1 = static_cast<float>(-Tail);
+        m_TrackAfter.x0 = 0.0f;
+        m_TrackAfter.y0 = m_Thumb.y1;
+        m_TrackAfter.x1 = m_Width;
+        m_TrackAfter.y1 = static_cast<float>(-tail);
     }
 
-    if (bStepMode_)
-        RangeMax_ = static_cast<float>(static_cast<double>(RangeMax_) + 1.0);
+    if (m_StepMode)
+        m_RangeMax = static_cast<float>(static_cast<double>(m_RangeMax) + 1.0);
 }
 
-void UiScroll::ClampValues()
+void CUIScroll::ClampValues()
 {
     // FUN_00595ca0.
-    if (RangeMin_ > RangeMax_)
-        RangeMin_ = RangeMax_;
-    double const Span = static_cast<double>(RangeMax_) - RangeMin_;
-    if (Span < Page_)
+    if (m_RangeMin > m_RangeMax)
+        m_RangeMin = m_RangeMax;
+    double const span = static_cast<double>(m_RangeMax) - m_RangeMin;
+    if (span < m_Page)
     {
-        if (bStepMode_)
-            Page_ = 1.0f;
+        if (m_StepMode)
+            m_Page = 1.0f;
         else
-            Page_ = static_cast<float>(Span);
+            m_Page = static_cast<float>(span);
     }
-    if (Page_ < 0.0f)
-        Page_ = 0.0f;
-    if (Value_ < RangeMin_)
-        Value_ = RangeMin_;
-    double const Last = static_cast<double>(RangeMax_) - Page_;
-    if (Last < Value_)
-        Value_ = static_cast<float>(Last);
+    if (m_Page < 0.0f)
+        m_Page = 0.0f;
+    if (m_Value < m_RangeMin)
+        m_Value = m_RangeMin;
+    double const last = static_cast<double>(m_RangeMax) - m_Page;
+    if (last < m_Value)
+        m_Value = static_cast<float>(last);
 }
 
-void UiScroll::SetRange(float Min, float Max)
+void CUIScroll::SetRange(float minimum, float maximum)
 {
     // FUN_00595d60.
-    RangeMin_ = Min;
-    RangeMax_ = Max;
+    m_RangeMin = minimum;
+    m_RangeMax = maximum;
     ClampValues();
     Relayout();
 }
 
-void UiScroll::GetRange(float* OutMin, float* OutMax) const
+void CUIScroll::GetRange(float* outMin, float* outMax) const
 {
     // FUN_00595d90.
-    *OutMin = RangeMin_;
-    *OutMax = RangeMax_;
+    *outMin = m_RangeMin;
+    *outMax = m_RangeMax;
 }
 
-bool UiScroll::SetValue(float Value)
+bool CUIScroll::SetValue(float value)
 {
     // FUN_00595db0.
-    Value_ = Value;
+    m_Value = value;
     ClampValues();
     Relayout();
     return true;
 }
 
-bool UiScroll::SetPage(float Page)
+bool CUIScroll::SetPage(float page)
 {
     // FUN_00595de0.
-    Page_ = Page;
-    DefaultPage_ = Page;
+    m_Page = page;
+    m_DefaultPage = page;
     ClampValues();
     Relayout();
     return true;
 }
 
-bool UiScroll::SetStep(float Step)
+bool CUIScroll::SetStep(float step)
 {
     // FUN_00595e10.
-    Step_ = Step;
+    m_Step = step;
     ClampValues();
     Relayout();
     return true;
 }
 
-void UiScroll::SetSize(float Width, float Height)
+void CUIScroll::SetSize(float width, float height)
 {
     // FUN_00595e30.
-    Width_ = Width;
-    Height_ = Height;
-    if (Height > Width)
-        ArrowSize_ = static_cast<float>(static_cast<double>(Width) * 0.2);
+    m_Width = width;
+    m_Height = height;
+    if (height > width)
+        m_ArrowSize = static_cast<float>(static_cast<double>(width) * 0.2);
     else
-        ArrowSize_ = static_cast<float>(static_cast<double>(Height) * 0.2);
+        m_ArrowSize = static_cast<float>(static_cast<double>(height) * 0.2);
     Relayout();
 }
 
-void UiScroll::SetArrowColors(unsigned long const* Idle, unsigned long const* Hot)
+void CUIScroll::SetArrowColors(unsigned long const* idle, unsigned long const* hot)
 {
     // FUN_00595f30.
-    ArrowIdleColor_ = *Idle;
-    ArrowHotColor_ = *Hot;
+    m_ArrowIdleColor = *idle;
+    m_ArrowHotColor = *hot;
 }
 
-void UiScroll::SetBarColors(unsigned long const* Idle, unsigned long const* Hot)
+void CUIScroll::SetBarColors(unsigned long const* idle, unsigned long const* hot)
 {
     // FUN_00595f50.
-    BarIdleColor_ = *Idle;
-    BarHotColor_ = *Hot;
+    m_BarIdleColor = *idle;
+    m_BarHotColor = *hot;
 }
 
-void UiScroll::SetScrollOffset(Vector const* Offset)
+void CUIScroll::SetScrollOffset(Vector const* offset)
 {
     // FUN_005972d0: old position - old offset + new offset, handed to WinControl::SetPosition
     // directly (not through the vftable). x87: Z's difference is rounded to float first; X and
     // Y stay double.
-    float const OldX = ScrollOffset_.x;
-    float const OldY = ScrollOffset_.y;
-    float const OldZ = ScrollOffset_.z;
-    ScrollOffset_ = *Offset;
-    float const DeltaZ = (float)((double)Position.z - OldZ);
-    Vector Moved;
-    Moved.x = (float)((double)Position.x - OldX + ScrollOffset_.x);
-    Moved.y = (float)((double)Position.y - OldY + ScrollOffset_.y);
-    Moved.z = (float)((double)DeltaZ + ScrollOffset_.z);
-    WinControl::SetPosition(&Moved);
+    float const oldX = m_ScrollOffset.x;
+    float const oldY = m_ScrollOffset.y;
+    float const oldZ = m_ScrollOffset.z;
+    m_ScrollOffset = *offset;
+    float const deltaZ = (float)((double)position.z - oldZ);
+    Vector moved;
+    moved.x = (float)((double)position.x - oldX + m_ScrollOffset.x);
+    moved.y = (float)((double)position.y - oldY + m_ScrollOffset.y);
+    moved.z = (float)((double)deltaZ + m_ScrollOffset.z);
+    CWinControl::SetPosition(&moved);
 }
 
-Vector UiScroll::RayToLocal(Vector const* Ray) const
+Vector CUIScroll::RayToLocal(Vector const* ray) const
 {
     // The ray scaled onto the z = Position.z plane (the quotient stays double), then through the
     // +0x3dc inverse.
-    double const Scale = (double)Position.z / Ray->z;
-    Vector Scaled;
-    Scaled.x = (float)(Ray->x * Scale);
-    Scaled.y = (float)(Ray->y * Scale);
-    Scaled.z = (float)(Ray->z * Scale);
-    Vector Local;
-    UiScrollMath()->TransformXform(Local, InverseLayout_, Scaled);
-    return Local;
+    double const scale = (double)position.z / ray->z;
+    Vector scaled;
+    scaled.x = (float)(ray->x * scale);
+    scaled.y = (float)(ray->y * scale);
+    scaled.z = (float)(ray->z * scale);
+    Vector local;
+    UIScrollMath()->TransformXform(local, m_InverseLayout, scaled);
+    return local;
 }
 
-Vector UiScroll::RayToLocalViaHud(Vector const* Ray) const
+Vector CUIScroll::RayToLocalViaHUD(Vector const* ray) const
 {
     // As RayToLocal, but the transform goes through HUD_Target_Base's math engine
     // (DAT_00674b1c), not DAT_0067d9fc.
-    double const Scale = (double)Position.z / Ray->z;
-    Vector Scaled;
-    Scaled.x = (float)(Ray->x * Scale);
-    Scaled.y = (float)(Ray->y * Scale);
-    Scaled.z = (float)(Ray->z * Scale);
-    Vector Local;
-    HudTransformPoint(&InverseLayout_, &Local, &Scaled);
-    return Local;
+    double const scale = (double)position.z / ray->z;
+    Vector scaled;
+    scaled.x = (float)(ray->x * scale);
+    scaled.y = (float)(ray->y * scale);
+    scaled.z = (float)(ray->z * scale);
+    Vector local;
+    HUDTransformPoint(&m_InverseLayout, &local, &scaled);
+    return local;
 }
 
-void UiScroll::NotifyParent()
+void CUIScroll::NotifyParent()
 {
     // Inlined at every site in retail.
-    if (Parent == nullptr)
+    if (parent == nullptr)
         return;
-    Parent->ProcessMessage(kWinMsgScroll, (unsigned)reinterpret_cast<uintptr_t>(this), 0);
-    WinControl* const Owner = Parent->AsWinControl();
-    if (Owner == nullptr)
+    parent->ProcessMessage(WIN_MSG_SCROLL, (unsigned)reinterpret_cast<uintptr_t>(this), 0);
+    CWinControl* const owner = parent->AsWinControl();
+    if (owner == nullptr)
         return;
-    Owner->SetProperty(kWinNotifyScrollValue, reinterpret_cast<uintptr_t>(this),
-                       (uintptr_t)static_cast<int>(Value_));
+    owner->SetProperty(WIN_NOTIFY_SCROLL_VALUE, reinterpret_cast<uintptr_t>(this),
+                       (uintptr_t)static_cast<int>(m_Value));
 }
 
-bool UiScroll::HitTest(Vector const* Ray)
+bool CUIScroll::HitTest(Vector const* ray)
 {
     // LAB_005971e0 (RET 4).
-    Vector const Local = RayToLocal(Ray);
-    if (!ScrollInsideBox(Local.x, Local.y, Width_, Height_))
+    Vector const local = RayToLocal(ray);
+    if (!ScrollInsideBox(local.x, local.y, m_Width, m_Height))
         return false;
-    if (Parent != nullptr)
+    if (parent != nullptr)
     {
-        WinControl* const Owner = Parent->AsWinControl();
-        if (Owner != nullptr)
-            Owner->SetProperty(kWinNotifyHover, reinterpret_cast<uintptr_t>(AsWinControl()), 0);
+        CWinControl* const owner = parent->AsWinControl();
+        if (owner != nullptr)
+            owner->SetProperty(WIN_NOTIFY_HOVER, reinterpret_cast<uintptr_t>(AsWinControl()), 0);
     }
     return true;
 }
 
-void UiScroll::Update()
+void CUIScroll::Update()
 {
     // LAB_00596050. A dragged thumb stays hot.
-    Win3D::Update();
-    Vector Ray;
-    Win3DGetMouseRay(&Ray);
-    Vector const Local = RayToLocal(&Ray);
-    for (size_t Index = 0; Index < HitRects_.size(); ++Index)
+    CWin3D::Update();
+    Vector ray;
+    Win3DGetMouseRay(&ray);
+    Vector const local = RayToLocal(&ray);
+    for (size_t index = 0; index < m_HitRects.size(); ++index)
     {
-        FScrollHitRect* const Rect = HitRects_[Index];
-        Rect->bHot = ScrollRectContains(*Rect, Local.x, Local.y);
+        ScrollHitRect* const rect = m_HitRects[index];
+        rect->hot = ScrollRectContains(*rect, local.x, local.y);
     }
-    if (bDragging_)
-        Thumb_.bHot = true;
+    if (m_Dragging)
+        m_Thumb.hot = true;
 }
 
-void UiScroll::BeginDraw()
+void CUIScroll::BeginDraw()
 {
-    Win3DBindModelview(nullptr, &Placement);
+    Win3DBindModelview(nullptr, &placement);
     DALib::g_Pipeline->SetRenderState(D3DRS_ZENABLE, 0);
     DALib::g_Pipeline->SetRenderState(D3DRS_ZWRITEENABLE, 0);
     DALib::g_Pipeline->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
@@ -531,575 +531,575 @@ void UiScroll::BeginDraw()
     DALib::g_Pipeline->SetRenderState(D3DRS_ALPHABLENDENABLE, 1);
 }
 
-void UiScroll::DrawArrowVertical(FScrollHitRect const* Rect, bool bDraw, bool bUp)
+void CUIScroll::DrawArrowVertical(ScrollHitRect const* rect, bool draw, bool up)
 {
     // FUN_00596140 (RET 0xc).
-    Win3DBindTexture(G_ScrollArrowShape->GetGpuHandle(0));
-    if (bDraw)
+    Win3DBindTexture(g_ScrollArrowShape->GetGPUHandle(0));
+    if (draw)
     {
-        if (Rect->bHot)
+        if (rect->hot)
         {
-            unsigned long Pulse = BarHotColor_;
-            NnUiPulseBlendFromArgb(&Pulse, Pulse);
-            Win3DColor4ubv(reinterpret_cast<unsigned char const*>(&Pulse));
+            unsigned long pulse = m_BarHotColor;
+            NNUIPulseBlendFromARGB(&pulse, pulse);
+            Win3DColor4Ubv(reinterpret_cast<unsigned char const*>(&pulse));
         }
         else
         {
-            Win3DColor4ubv(reinterpret_cast<unsigned char const*>(&ArrowHotColor_));
+            Win3DColor4Ubv(reinterpret_cast<unsigned char const*>(&m_ArrowHotColor));
         }
-        Win3DBegin(kWin3DTriangles);
-        float const MidX = (float)(((double)Rect->X1 + Rect->X0) * 0.5);
-        if (bUp)
+        Win3DBegin(WIN3D_TRIANGLES);
+        float const midX = (float)(((double)rect->x1 + rect->x0) * 0.5);
+        if (up)
         {
             Win3DTexCoord2f(1.0f, 1.0f);
-            Win3DVertex3f(Rect->X1, Rect->Y1, 0.0f);
+            Win3DVertex3f(rect->x1, rect->y1, 0.0f);
             Win3DTexCoord2f(0.0f, 1.0f);
-            Win3DVertex3f(Rect->X0, Rect->Y1, 0.0f);
+            Win3DVertex3f(rect->x0, rect->y1, 0.0f);
             Win3DTexCoord2f(1.0f, 0.0f);
-            Win3DVertex3f(MidX, Rect->Y0, 0.0f);
+            Win3DVertex3f(midX, rect->y0, 0.0f);
         }
         else
         {
             Win3DTexCoord2f(0.0f, 1.0f);
-            Win3DVertex3f(Rect->X0, Rect->Y0, 0.0f);
+            Win3DVertex3f(rect->x0, rect->y0, 0.0f);
             Win3DTexCoord2f(1.0f, 0.0f);
-            Win3DVertex3f(Rect->X1, Rect->Y0, 0.0f);
+            Win3DVertex3f(rect->x1, rect->y0, 0.0f);
             Win3DTexCoord2f(1.0f, 1.0f);
-            Win3DVertex3f(MidX, Rect->Y1, 0.0f);
+            Win3DVertex3f(midX, rect->y1, 0.0f);
         }
         Win3DEnd();
     }
-    Win3DColor4ubv(reinterpret_cast<unsigned char const*>(Rect->bHot ? &BarIdleColor_
-                                                                     : &ArrowIdleColor_));
+    Win3DColor4Ubv(reinterpret_cast<unsigned char const*>(rect->hot ? &m_BarIdleColor
+                                                                     : &m_ArrowIdleColor));
 }
 
-void UiScroll::DrawArrowHorizontal(FScrollHitRect const* Rect, bool bDraw, bool bLeft)
+void CUIScroll::DrawArrowHorizontal(ScrollHitRect const* rect, bool draw, bool left)
 {
     // FUN_005962c0 (RET 0xc).
-    Win3DBindTexture(G_ScrollArrowShape->GetGpuHandle(0));
-    if (bDraw)
+    Win3DBindTexture(g_ScrollArrowShape->GetGPUHandle(0));
+    if (draw)
     {
-        if (Rect->bHot)
+        if (rect->hot)
         {
-            unsigned long Pulse = BarHotColor_;
-            NnUiPulseBlendFromArgb(&Pulse, Pulse);
-            Win3DColor4ubv(reinterpret_cast<unsigned char const*>(&Pulse));
+            unsigned long pulse = m_BarHotColor;
+            NNUIPulseBlendFromARGB(&pulse, pulse);
+            Win3DColor4Ubv(reinterpret_cast<unsigned char const*>(&pulse));
         }
         else
         {
-            Win3DColor4ubv(reinterpret_cast<unsigned char const*>(&ArrowHotColor_));
+            Win3DColor4Ubv(reinterpret_cast<unsigned char const*>(&m_ArrowHotColor));
         }
-        Win3DBegin(kWin3DTriangles);
-        float const MidY = (float)(((double)Rect->Y0 + Rect->Y1) * 0.5);
-        if (bLeft)
+        Win3DBegin(WIN3D_TRIANGLES);
+        float const midY = (float)(((double)rect->y0 + rect->y1) * 0.5);
+        if (left)
         {
             Win3DTexCoord2f(1.0f, 1.0f);
-            Win3DVertex3f(Rect->X1, Rect->Y0, 0.0f);
+            Win3DVertex3f(rect->x1, rect->y0, 0.0f);
             Win3DTexCoord2f(0.0f, 1.0f);
-            Win3DVertex3f(Rect->X1, Rect->Y1, 0.0f);
+            Win3DVertex3f(rect->x1, rect->y1, 0.0f);
             Win3DTexCoord2f(1.0f, 0.0f);
-            Win3DVertex3f(Rect->X0, MidY, 0.0f);
+            Win3DVertex3f(rect->x0, midY, 0.0f);
         }
         else
         {
             Win3DTexCoord2f(1.0f, 0.0f);
-            Win3DVertex3f(Rect->X0, Rect->Y0, 0.0f);
+            Win3DVertex3f(rect->x0, rect->y0, 0.0f);
             Win3DTexCoord2f(1.0f, 1.0f);
-            Win3DVertex3f(Rect->X0, Rect->Y1, 0.0f);
+            Win3DVertex3f(rect->x0, rect->y1, 0.0f);
             Win3DTexCoord2f(0.0f, 1.0f);
-            Win3DVertex3f(Rect->X1, MidY, 0.0f);
+            Win3DVertex3f(rect->x1, midY, 0.0f);
         }
         Win3DEnd();
     }
-    Win3DColor4ubv(reinterpret_cast<unsigned char const*>(Rect->bHot ? &BarIdleColor_
-                                                                     : &ArrowIdleColor_));
+    Win3DColor4Ubv(reinterpret_cast<unsigned char const*>(rect->hot ? &m_BarIdleColor
+                                                                     : &m_ArrowIdleColor));
 }
 
-void UiScroll::Draw()
+void CUIScroll::Draw()
 {
     // LAB_00596450. Nothing with display option 0x16 off.
-    if (GetGameOption(kGameOptDrawScrollBarControls) == 0)
+    if (GetGameOption(GAME_OPT_DRAW_SCROLL_BAR_CONTROLS) == 0)
         return;
 
     // The four colours are rewritten every frame: the custom colour, or DAT_00679bb0 (read four
     // times, as retail does).
-    if (bCustomColor_)
+    if (m_CustomColorFlag)
     {
-        unsigned long Custom = 0;
-        memcpy(&Custom, CustomColor_, sizeof(Custom));
-        ArrowIdleColor_ = Custom;
-        ArrowHotColor_ = Custom;
-        BarIdleColor_ = Custom;
-        BarHotColor_ = Custom;
+        unsigned long custom = 0;
+        memcpy(&custom, m_CustomColor, sizeof(custom));
+        m_ArrowIdleColor = custom;
+        m_ArrowHotColor = custom;
+        m_BarIdleColor = custom;
+        m_BarHotColor = custom;
     }
     else
     {
-        ArrowIdleColor_ = G_NnPaletteCyan;
-        ArrowHotColor_ = G_NnPaletteCyan;
-        BarIdleColor_ = G_NnPaletteCyan;
-        BarHotColor_ = G_NnPaletteCyan;
+        m_ArrowIdleColor = g_NNPaletteCyan;
+        m_ArrowHotColor = g_NNPaletteCyan;
+        m_BarIdleColor = g_NNPaletteCyan;
+        m_BarHotColor = g_NNPaletteCyan;
     }
     BeginDraw();
 
-    FScrollHitRect const* const Frame0 = &TrackBefore_;
-    FScrollHitRect const* const Frame1 = &TrackAfter_;
-    if (bHorizontal_)
+    ScrollHitRect const* const frame0 = &m_TrackBefore;
+    ScrollHitRect const* const frame1 = &m_TrackAfter;
+    if (m_Horizontal)
     {
-        DrawArrowHorizontal(&BottomArrow_, true, false);
-        DrawArrowHorizontal(&TopArrow_, true, true);
+        DrawArrowHorizontal(&m_BottomArrow, true, false);
+        DrawArrowHorizontal(&m_TopArrow, true, true);
     }
     else
     {
-        DrawArrowVertical(&BottomArrow_, true, false);
-        DrawArrowVertical(&TopArrow_, true, true);
+        DrawArrowVertical(&m_BottomArrow, true, false);
+        DrawArrowVertical(&m_TopArrow, true, true);
         // The track frame, drawn before the thumb in the vertical layout.
-        Win3DColor4ubv(reinterpret_cast<unsigned char const*>(&ArrowIdleColor_));
-        Win3DBegin(kWin3DLineLoop);
-        Win3DVertex3f(Frame1->X0, Frame0->Y0, 0.0f);
-        Win3DVertex3f(Frame1->X1, Frame0->Y0, 0.0f);
-        Win3DVertex3f(Frame1->X1, Frame1->Y1, 0.0f);
-        Win3DVertex3f(Frame1->X0, Frame1->Y1, 0.0f);
+        Win3DColor4Ubv(reinterpret_cast<unsigned char const*>(&m_ArrowIdleColor));
+        Win3DBegin(WIN3D_LINE_LOOP);
+        Win3DVertex3f(frame1->x0, frame0->y0, 0.0f);
+        Win3DVertex3f(frame1->x1, frame0->y0, 0.0f);
+        Win3DVertex3f(frame1->x1, frame1->y1, 0.0f);
+        Win3DVertex3f(frame1->x0, frame1->y1, 0.0f);
         Win3DEnd();
     }
 
     // The thumb: +0x418 pulsed while hot and active, else +0x410.
-    if (Thumb_.bHot && bActive_)
+    if (m_Thumb.hot && m_Active)
     {
-        unsigned long Pulse = BarHotColor_;
-        NnUiPulseBlendFromArgb(&Pulse, Pulse);
-        Win3DColor4ubv(reinterpret_cast<unsigned char const*>(&Pulse));
+        unsigned long pulse = m_BarHotColor;
+        NNUIPulseBlendFromARGB(&pulse, pulse);
+        Win3DColor4Ubv(reinterpret_cast<unsigned char const*>(&pulse));
     }
     else
     {
-        Win3DColor4ubv(reinterpret_cast<unsigned char const*>(&ArrowHotColor_));
+        Win3DColor4Ubv(reinterpret_cast<unsigned char const*>(&m_ArrowHotColor));
     }
-    FScrollHitRect const Thumb = Thumb_;
-    if (bHorizontal_)
+    ScrollHitRect const thumb = m_Thumb;
+    if (m_Horizontal)
     {
-        // The middle between the two caps, then a cap at each end, each kScrollThumbCap long.
-        float const Lead = static_cast<float>(static_cast<double>(Thumb.X0) + kScrollThumbCap);
-        float const Tail = static_cast<float>(static_cast<double>(Thumb.X1) - kScrollThumbCap);
+        // The middle between the two caps, then a cap at each end, each SCROLL_THUMB_CAP long.
+        float const lead = static_cast<float>(static_cast<double>(thumb.x0) + SCROLL_THUMB_CAP);
+        float const tail = static_cast<float>(static_cast<double>(thumb.x1) - SCROLL_THUMB_CAP);
 
-        Win3DBindTexture(G_ScrollMidShape->GetGpuHandle(0));
-        Win3DBegin(kWin3DQuads);
+        Win3DBindTexture(g_ScrollMidShape->GetGPUHandle(0));
+        Win3DBegin(WIN3D_QUADS);
         Win3DTexCoord2f(1.0f, 0.0f);
-        Win3DVertex3f(Lead, Thumb.Y0, 0.0f);
+        Win3DVertex3f(lead, thumb.y0, 0.0f);
         Win3DTexCoord2f(1.0f, 1.0f);
-        Win3DVertex3f(Tail, Thumb.Y0, 0.0f);
+        Win3DVertex3f(tail, thumb.y0, 0.0f);
         Win3DTexCoord2f(0.0f, 1.0f);
-        Win3DVertex3f(Tail, Thumb.Y1, 0.0f);
+        Win3DVertex3f(tail, thumb.y1, 0.0f);
         Win3DTexCoord2f(0.0f, 0.0f);
-        Win3DVertex3f(Lead, Thumb.Y1, 0.0f);
+        Win3DVertex3f(lead, thumb.y1, 0.0f);
         Win3DEnd();
 
-        Win3DBindTexture(G_ScrollTopBottomShape->GetGpuHandle(0));
-        Win3DBegin(kWin3DQuads);
+        Win3DBindTexture(g_ScrollTopBottomShape->GetGPUHandle(0));
+        Win3DBegin(WIN3D_QUADS);
         Win3DTexCoord2f(1.0f, 1.0f);
-        Win3DVertex3f(Lead, Thumb.Y0, 0.0f);
+        Win3DVertex3f(lead, thumb.y0, 0.0f);
         Win3DTexCoord2f(1.0f, 1.0f);
-        Win3DVertex3f(Thumb.X0, Thumb.Y0, 0.0f);
+        Win3DVertex3f(thumb.x0, thumb.y0, 0.0f);
         Win3DTexCoord2f(1.0f, 0.75f);
-        Win3DVertex3f(Thumb.X0, Thumb.Y1, 0.0f);
+        Win3DVertex3f(thumb.x0, thumb.y1, 0.0f);
         Win3DTexCoord2f(1.0f, 0.75f);
-        Win3DVertex3f(Lead, Thumb.Y1, 0.0f);
+        Win3DVertex3f(lead, thumb.y1, 0.0f);
         Win3DEnd();
 
-        Win3DBindTexture(G_ScrollTopBottomShape->GetGpuHandle(0));
-        Win3DBegin(kWin3DQuads);
+        Win3DBindTexture(g_ScrollTopBottomShape->GetGPUHandle(0));
+        Win3DBegin(WIN3D_QUADS);
         Win3DTexCoord2f(0.0f, 0.25f);
-        Win3DVertex3f(Tail, Thumb.Y0, 0.0f);
+        Win3DVertex3f(tail, thumb.y0, 0.0f);
         Win3DTexCoord2f(1.0f, 0.25f);
-        Win3DVertex3f(Thumb.X1, Thumb.Y0, 0.0f);
+        Win3DVertex3f(thumb.x1, thumb.y0, 0.0f);
         Win3DTexCoord2f(1.0f, 0.0f);
-        Win3DVertex3f(Thumb.X1, Thumb.Y1, 0.0f);
+        Win3DVertex3f(thumb.x1, thumb.y1, 0.0f);
         Win3DTexCoord2f(0.0f, 0.0f);
-        Win3DVertex3f(Tail, Thumb.Y1, 0.0f);
+        Win3DVertex3f(tail, thumb.y1, 0.0f);
         Win3DEnd();
 
         // The track frame, drawn after the thumb in the horizontal layout.
-        Win3DColor4ubv(reinterpret_cast<unsigned char const*>(&ArrowIdleColor_));
-        Win3DBegin(kWin3DLineLoop);
-        Win3DVertex3f(Frame0->X0, Frame1->Y0, 0.0f);
-        Win3DVertex3f(Frame1->X1, Frame1->Y0, 0.0f);
-        Win3DVertex3f(Frame1->X1, Frame1->Y1, 0.0f);
-        Win3DVertex3f(Frame0->X0, Frame1->Y1, 0.0f);
+        Win3DColor4Ubv(reinterpret_cast<unsigned char const*>(&m_ArrowIdleColor));
+        Win3DBegin(WIN3D_LINE_LOOP);
+        Win3DVertex3f(frame0->x0, frame1->y0, 0.0f);
+        Win3DVertex3f(frame1->x1, frame1->y0, 0.0f);
+        Win3DVertex3f(frame1->x1, frame1->y1, 0.0f);
+        Win3DVertex3f(frame0->x0, frame1->y1, 0.0f);
         Win3DEnd();
     }
     else
     {
         // The same three quads along -Y.
-        float const Lead = static_cast<float>(static_cast<double>(Thumb.Y0) - kScrollThumbCap);
-        float const Tail = static_cast<float>(static_cast<double>(Thumb.Y1) + kScrollThumbCap);
+        float const lead = static_cast<float>(static_cast<double>(thumb.y0) - SCROLL_THUMB_CAP);
+        float const tail = static_cast<float>(static_cast<double>(thumb.y1) + SCROLL_THUMB_CAP);
 
-        Win3DBindTexture(G_ScrollMidShape->GetGpuHandle(0));
-        Win3DBegin(kWin3DQuads);
+        Win3DBindTexture(g_ScrollMidShape->GetGPUHandle(0));
+        Win3DBegin(WIN3D_QUADS);
         Win3DTexCoord2f(0.0f, 0.0f);
-        Win3DVertex3f(Thumb.X0, Lead, 0.0f);
+        Win3DVertex3f(thumb.x0, lead, 0.0f);
         Win3DTexCoord2f(1.0f, 0.0f);
-        Win3DVertex3f(Thumb.X1, Lead, 0.0f);
+        Win3DVertex3f(thumb.x1, lead, 0.0f);
         Win3DTexCoord2f(1.0f, 1.0f);
-        Win3DVertex3f(Thumb.X1, Tail, 0.0f);
+        Win3DVertex3f(thumb.x1, tail, 0.0f);
         Win3DTexCoord2f(0.0f, 1.0f);
-        Win3DVertex3f(Thumb.X0, Tail, 0.0f);
+        Win3DVertex3f(thumb.x0, tail, 0.0f);
         Win3DEnd();
 
-        Win3DBindTexture(G_ScrollTopBottomShape->GetGpuHandle(0));
-        Win3DBegin(kWin3DQuads);
+        Win3DBindTexture(g_ScrollTopBottomShape->GetGPUHandle(0));
+        Win3DBegin(WIN3D_QUADS);
         Win3DTexCoord2f(1.0f, 1.0f);
-        Win3DVertex3f(Thumb.X0, Lead, 0.0f);
+        Win3DVertex3f(thumb.x0, lead, 0.0f);
         Win3DTexCoord2f(1.0f, 1.0f);
-        Win3DVertex3f(Thumb.X1, Lead, 0.0f);
+        Win3DVertex3f(thumb.x1, lead, 0.0f);
         Win3DTexCoord2f(1.0f, 0.75f);
-        Win3DVertex3f(Thumb.X1, Thumb.Y0, 0.0f);
+        Win3DVertex3f(thumb.x1, thumb.y0, 0.0f);
         Win3DTexCoord2f(1.0f, 0.75f);
-        Win3DVertex3f(Thumb.X0, Thumb.Y0, 0.0f);
+        Win3DVertex3f(thumb.x0, thumb.y0, 0.0f);
         Win3DEnd();
 
-        Win3DBindTexture(G_ScrollTopBottomShape->GetGpuHandle(0));
-        Win3DBegin(kWin3DQuads);
+        Win3DBindTexture(g_ScrollTopBottomShape->GetGPUHandle(0));
+        Win3DBegin(WIN3D_QUADS);
         Win3DTexCoord2f(0.0f, 0.25f);
-        Win3DVertex3f(Thumb.X0, Thumb.Y1, 0.0f);
+        Win3DVertex3f(thumb.x0, thumb.y1, 0.0f);
         Win3DTexCoord2f(1.0f, 0.25f);
-        Win3DVertex3f(Thumb.X1, Thumb.Y1, 0.0f);
+        Win3DVertex3f(thumb.x1, thumb.y1, 0.0f);
         Win3DTexCoord2f(1.0f, 0.0f);
-        Win3DVertex3f(Thumb.X1, Tail, 0.0f);
+        Win3DVertex3f(thumb.x1, tail, 0.0f);
         Win3DTexCoord2f(0.0f, 0.0f);
-        Win3DVertex3f(Thumb.X0, Tail, 0.0f);
+        Win3DVertex3f(thumb.x0, tail, 0.0f);
         Win3DEnd();
     }
 
     // Auto-repeat of a held arrow. Below zero the timer steps the value once per
     // frame (it is never re-armed here); it counts down by the frame time either way.
-    if (DragPart_ == -1)
+    if (m_DragPart == -1)
         return;
-    if (RepeatTimer_ < 0.0f)
+    if (m_RepeatTimer < 0.0f)
     {
-        bool bStepped = true;
-        if (DragPart_ == 0)
-            Value_ = static_cast<float>(static_cast<double>(Value_) - Step_);
-        else if (DragPart_ == 1)
-            Value_ = static_cast<float>(static_cast<double>(Step_) + Value_);
+        bool stepped = true;
+        if (m_DragPart == 0)
+            m_Value = static_cast<float>(static_cast<double>(m_Value) - m_Step);
+        else if (m_DragPart == 1)
+            m_Value = static_cast<float>(static_cast<double>(m_Step) + m_Value);
         else
-            bStepped = false;
-        if (bStepped)
+            stepped = false;
+        if (stepped)
         {
             ClampValues();
             Relayout();
             NotifyParent();
         }
     }
-    RepeatTimer_ = static_cast<float>(static_cast<double>(RepeatTimer_) -
+    m_RepeatTimer = static_cast<float>(static_cast<double>(m_RepeatTimer) -
                                       GetClientFrameTimeCapped());
 }
 
-void UiScroll::MouseOver(Vector const* Ray)
+void CUIScroll::MouseOver(Vector const* ray)
 {
     // LAB_00596b90 (RET 4): while the thumb is dragged, map the mouse along the track to a
     // value (step mode: no grab offset and a truncated value), and on a change apply and notify.
-    if (!bDragging_ || !bActive_)
+    if (!m_Dragging || !m_Active)
         return;
-    Vector const Local = RayToLocal(Ray);
-    double const Range = static_cast<double>(RangeMax_) - RangeMin_;
-    double Numerator = 0.0;
-    double Denominator = 0.0;
-    if (bHorizontal_)
+    Vector const local = RayToLocal(ray);
+    double const range = static_cast<double>(m_RangeMax) - m_RangeMin;
+    double numerator = 0.0;
+    double denominator = 0.0;
+    if (m_Horizontal)
     {
-        double const Along = bStepMode_ ? static_cast<double>(Local.x)
-                                        : static_cast<double>(Local.x) + DragOffset_;
-        Numerator = Range * (static_cast<double>(TrackBefore_.X0) - Along);
-        Denominator = static_cast<double>(TrackBefore_.X0) - TrackAfter_.X1;
+        double const along = m_StepMode ? static_cast<double>(local.x)
+                                        : static_cast<double>(local.x) + m_DragOffset;
+        numerator = range * (static_cast<double>(m_TrackBefore.x0) - along);
+        denominator = static_cast<double>(m_TrackBefore.x0) - m_TrackAfter.x1;
     }
     else
     {
-        double const Along = bStepMode_ ? static_cast<double>(Local.y)
-                                        : static_cast<double>(Local.y) + DragOffset_;
-        Numerator = Range * (static_cast<double>(TrackBefore_.Y0) - Along);
-        Denominator = static_cast<double>(TrackBefore_.Y0) - TrackAfter_.Y1;
+        double const along = m_StepMode ? static_cast<double>(local.y)
+                                        : static_cast<double>(local.y) + m_DragOffset;
+        numerator = range * (static_cast<double>(m_TrackBefore.y0) - along);
+        denominator = static_cast<double>(m_TrackBefore.y0) - m_TrackAfter.y1;
     }
-    double NewValue = Numerator / Denominator + RangeMin_;
-    if (bStepMode_)
-        NewValue = static_cast<double>(static_cast<int>(NewValue));
-    if (NewValue == static_cast<double>(Value_))
+    double newValue = numerator / denominator + m_RangeMin;
+    if (m_StepMode)
+        newValue = static_cast<double>(static_cast<int>(newValue));
+    if (newValue == static_cast<double>(m_Value))
         return;
-    Value_ = static_cast<float>(NewValue);
+    m_Value = static_cast<float>(newValue);
     ClampValues();
     Relayout();
     NotifyParent();
 }
 
-void UiScroll::MouseLeave(Vector const* Ray)
+void CUIScroll::MouseLeave(Vector const* ray)
 {
     // LAB_00596d20 (RET 4).
-    (void)Ray;
-    DragPart_ = -1;
+    (void)ray;
+    m_DragPart = -1;
 }
 
-bool UiScroll::MouseEvent(FWin3DMouseEvent const* Event)
+bool CUIScroll::MouseEvent(Win3DMouseEvent const* event)
 {
     // LAB_00596d30 (RET 4).
-    if (!bActive_)
+    if (!m_Active)
         return false;
-    if (Event->Button != kWin3DMouseLeft)
+    if (event->button != WIN3D_MOUSE_LEFT)
         return false;
 
-    bool bHandled = false;
-    Vector Ray;
-    Win3DGetMouseRay(&Ray);
-    Vector const Local = RayToLocalViaHud(&Ray);
-    DragPart_ = -1;
-    int const Kind = Event->Action;
-    bool const bPress = Kind == kWin3DMousePress || Kind == kWin3DMouseDoubleClick;
-    if (!bPress && Parent != nullptr)
+    bool handled = false;
+    Vector ray;
+    Win3DGetMouseRay(&ray);
+    Vector const local = RayToLocalViaHUD(&ray);
+    m_DragPart = -1;
+    int const kind = event->action;
+    bool const press = kind == WIN3D_MOUSE_PRESS || kind == WIN3D_MOUSE_DOUBLE_CLICK;
+    if (!press && parent != nullptr)
     {
-        WinControl* const Owner = Parent->AsWinControl();
-        if (Owner != nullptr)
-            Owner->SetProperty(kWinNotifyRelease, reinterpret_cast<uintptr_t>(AsWinControl()), 0);
+        CWinControl* const owner = parent->AsWinControl();
+        if (owner != nullptr)
+            owner->SetProperty(WIN_NOTIFY_RELEASE, reinterpret_cast<uintptr_t>(AsWinControl()), 0);
     }
 
-    if (ScrollInsideBox(Local.x, Local.y, Width_, Height_))
+    if (ScrollInsideBox(local.x, local.y, m_Width, m_Height))
     {
-        if (ScrollRectContains(Thumb_, Local.x, Local.y))
+        if (ScrollRectContains(m_Thumb, local.x, local.y))
         {
             // Press on the thumb: start dragging it, keeping the grab offset.
-            if (bPress)
+            if (press)
             {
-                bDragging_ = true;
-                DragOffset_ = bHorizontal_ ? Thumb_.X0 - Local.x : Thumb_.Y0 - Local.y;
+                m_Dragging = true;
+                m_DragOffset = m_Horizontal ? m_Thumb.x0 - local.x : m_Thumb.y0 - local.y;
                 if (Win3DGetCapture() != this)
                     Win3DPushCapture(this);
             }
         }
-        else if (bPress)
+        else if (press)
         {
-            bool bChanged = true;
-            double NewValue = 0.0;
-            if (ScrollRectContains(TopArrow_, Local.x, Local.y))
+            bool changed = true;
+            double newValue = 0.0;
+            if (ScrollRectContains(m_TopArrow, local.x, local.y))
             {
-                DragPart_ = 0;
-                NewValue = (double)Value_ - Step_;
-                RepeatTimer_ = kScrollRepeatDelay;
+                m_DragPart = 0;
+                newValue = (double)m_Value - m_Step;
+                m_RepeatTimer = SCROLL_REPEAT_DELAY;
             }
-            else if (ScrollRectContains(BottomArrow_, Local.x, Local.y))
+            else if (ScrollRectContains(m_BottomArrow, local.x, local.y))
             {
-                NewValue = (double)Step_ + Value_;
-                DragPart_ = 1;
-                RepeatTimer_ = kScrollRepeatDelay;
+                newValue = (double)m_Step + m_Value;
+                m_DragPart = 1;
+                m_RepeatTimer = SCROLL_REPEAT_DELAY;
             }
-            else if (ScrollRectContains(TrackBefore_, Local.x, Local.y))
+            else if (ScrollRectContains(m_TrackBefore, local.x, local.y))
             {
-                if (bStepMode_)
+                if (m_StepMode)
                 {
                     // A tenth of the range down, truncated; one step when that is no change.
-                    double const Jump = (double)(int)(
-                        (double)Value_ -
-                        ((double)RangeMax_ - RangeMin_) * kScrollTrackStepFraction);
-                    if (Jump != (double)Value_)
-                        NewValue = Jump;
+                    double const jump = (double)(int)(
+                        (double)m_Value -
+                        ((double)m_RangeMax - m_RangeMin) * SCROLL_TRACK_STEP_FRACTION);
+                    if (jump != (double)m_Value)
+                        newValue = jump;
                     else
-                        NewValue = (double)Value_ - 1.0;
+                        newValue = (double)m_Value - 1.0;
                 }
                 else
                 {
-                    NewValue = (double)Value_ - Page_;
+                    newValue = (double)m_Value - m_Page;
                 }
             }
-            else if (ScrollRectContains(TrackAfter_, Local.x, Local.y))
+            else if (ScrollRectContains(m_TrackAfter, local.x, local.y))
             {
-                if (bStepMode_)
+                if (m_StepMode)
                 {
-                    double const Jump = (double)(int)(
-                        ((double)RangeMax_ - RangeMin_) * kScrollTrackStepFraction +
-                        Value_);
-                    if (Jump != (double)Value_)
-                        NewValue = Jump;
+                    double const jump = (double)(int)(
+                        ((double)m_RangeMax - m_RangeMin) * SCROLL_TRACK_STEP_FRACTION +
+                        m_Value);
+                    if (jump != (double)m_Value)
+                        newValue = jump;
                     else
-                        NewValue = (double)Value_ + 1.0;
+                        newValue = (double)m_Value + 1.0;
                 }
                 else
                 {
-                    NewValue = (double)Page_ + Value_;
+                    newValue = (double)m_Page + m_Value;
                 }
             }
             else
             {
-                bChanged = false;
+                changed = false;
             }
-            if (bChanged)
+            if (changed)
             {
-                Value_ = (float)NewValue;
+                m_Value = (float)newValue;
                 ClampValues();
                 Relayout();
                 NotifyParent();
             }
         }
-        bHandled = true;
+        handled = true;
     }
 
     // A release ends a thumb drag.
-    if (!bPress && bDragging_)
+    if (!press && m_Dragging)
     {
-        bDragging_ = false;
+        m_Dragging = false;
         if (Win3DGetCapture() == this)
             Win3DRemoveCapture(this);
         return true;
     }
-    if (bHandled)
+    if (handled)
         return true;
-    return WinControl::MouseEvent(Event);
+    return CWinControl::MouseEvent(event);
 }
 
-intptr_t UiScroll::SetProperty(int Msg, uintptr_t A, uintptr_t B)
+intptr_t CUIScroll::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
     // LAB_00597350 (RET 0xc).
-    switch (Msg)
+    switch (msg)
     {
-    case kWinPropOffset:
+    case WIN_PROP_OFFSET:
     {
         // A -> float[3], the new scroll offset: move by its change (each difference and sum
         // rounded to float), then the inverse.
-        float const* const NewOffset = reinterpret_cast<float const*>(A);
-        Vector Old;
-        Old = ScrollOffset_;
-        ScrollOffset_ = {NewOffset[0], NewOffset[1], NewOffset[2]};
-        Vector Base;
-        Base.x = (float)((double)Position.x - Old.x);
-        Base.y = (float)((double)Position.y - Old.y);
-        Base.z = (float)((double)Position.z - Old.z);
-        Vector Moved;
-        Moved.x = (float)((double)Base.x + ScrollOffset_.x);
-        Moved.y = (float)((double)Base.y + ScrollOffset_.y);
-        Moved.z = (float)((double)Base.z + ScrollOffset_.z);
-        WinControl::SetPosition(&Moved);
-        Transform Inverse;
-        float Scratch = 0.0f;
-        UiScrollMath()->GeneralInverse(Inverse, Scratch,
-                                       Placement);
-        InverseLayout_ = Inverse;
+        float const* const newOffset = reinterpret_cast<float const*>(a);
+        Vector old;
+        old = m_ScrollOffset;
+        m_ScrollOffset = {newOffset[0], newOffset[1], newOffset[2]};
+        Vector base;
+        base.x = (float)((double)position.x - old.x);
+        base.y = (float)((double)position.y - old.y);
+        base.z = (float)((double)position.z - old.z);
+        Vector moved;
+        moved.x = (float)((double)base.x + m_ScrollOffset.x);
+        moved.y = (float)((double)base.y + m_ScrollOffset.y);
+        moved.z = (float)((double)base.z + m_ScrollOffset.z);
+        CWinControl::SetPosition(&moved);
+        Transform inverse;
+        float scratch = 0.0f;
+        UIScrollMath()->GeneralInverse(inverse, scratch,
+                                       placement);
+        m_InverseLayout = inverse;
         return 1;
     }
-    case kScrollPropSetRange:
+    case SCROLL_PROP_SET_RANGE:
     {
         // (A, B) = the integer range. The page goes back to +0x428; a range shorter than the
         // page hides the bar (flags &= 0xfc), otherwise it is shown and the top grows by one.
-        int const Min = (int)A;
-        int Max = (int)B;
-        Page_ = DefaultPage_;
-        if ((double)(Max - Min) < (double)Page_)
+        int const minimum = (int)a;
+        int maximum = (int)b;
+        m_Page = m_DefaultPage;
+        if ((double)(maximum - minimum) < (double)m_Page)
         {
-            Flags = (unsigned char)(Flags & ~(kWin3DActive | kWin3DVisible));
+            m_Flags = (unsigned char)(m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
         }
         else
         {
-            Flags = (unsigned char)(Flags | kWin3DActive | kWin3DVisible);
-            Max = (int)((double)Max + 1.0);
+            m_Flags = (unsigned char)(m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
+            maximum = (int)((double)maximum + 1.0);
         }
-        RangeMin_ = (float)Min;
-        RangeMax_ = (float)Max;
+        m_RangeMin = (float)minimum;
+        m_RangeMax = (float)maximum;
         ClampValues();
         Relayout();
         return 1;
     }
-    case kScrollPropSetValue:
-        Value_ = (float)(int)A;
+    case SCROLL_PROP_SET_VALUE:
+        m_Value = (float)(int)a;
         ClampValues();
         Relayout();
         return 1;
-    case kScrollPropGetValue:
-        return (int)Value_;
+    case SCROLL_PROP_GET_VALUE:
+        return (int)m_Value;
     default:
-        return WinControl::SetProperty(Msg, A, B);
+        return CWinControl::SetProperty(msg, a, b);
     }
 }
 
-void UiCycle::Draw()
+void CUICycle::Draw()
 {
     // LAB_00597560: the two arrows only (no option gate, no colour refresh), then the held-arrow
-    // auto-repeat every kCycleRepeatInterval. Step mode drops the top by one around the clamp.
+    // auto-repeat every CYCLE_REPEAT_INTERVAL. Step mode drops the top by one around the clamp.
     BeginDraw();
-    if (bHorizontal_)
+    if (m_Horizontal)
     {
-        DrawArrowHorizontal(&BottomArrow_, true, false);
-        DrawArrowHorizontal(&TopArrow_, true, true);
+        DrawArrowHorizontal(&m_BottomArrow, true, false);
+        DrawArrowHorizontal(&m_TopArrow, true, true);
     }
     else
     {
-        DrawArrowVertical(&BottomArrow_, true, false);
-        DrawArrowVertical(&TopArrow_, true, true);
+        DrawArrowVertical(&m_BottomArrow, true, false);
+        DrawArrowVertical(&m_TopArrow, true, true);
     }
-    if (DragPart_ == -1)
+    if (m_DragPart == -1)
         return;
-    if (!(RepeatTimer_ < 0.0f))
+    if (!(m_RepeatTimer < 0.0f))
     {
-        RepeatTimer_ = static_cast<float>(static_cast<double>(RepeatTimer_) -
+        m_RepeatTimer = static_cast<float>(static_cast<double>(m_RepeatTimer) -
                                           GetClientFrameTimeCapped());
         return;
     }
-    if (DragPart_ == 0)
+    if (m_DragPart == 0)
     {
-        Value_ = static_cast<float>(static_cast<double>(Value_) - Step_);
+        m_Value = static_cast<float>(static_cast<double>(m_Value) - m_Step);
     }
-    else if (DragPart_ == 1)
+    else if (m_DragPart == 1)
     {
-        Value_ = static_cast<float>(static_cast<double>(Step_) + Value_);
+        m_Value = static_cast<float>(static_cast<double>(m_Step) + m_Value);
     }
     else
     {
-        RepeatTimer_ = kCycleRepeatInterval;
+        m_RepeatTimer = CYCLE_REPEAT_INTERVAL;
         return;
     }
-    if (bStepMode_)
-        RangeMax_ = static_cast<float>(static_cast<double>(RangeMax_) - 1.0);
+    if (m_StepMode)
+        m_RangeMax = static_cast<float>(static_cast<double>(m_RangeMax) - 1.0);
     ClampValues();
-    if (bStepMode_)
-        RangeMax_ = static_cast<float>(static_cast<double>(RangeMax_) + 1.0);
+    if (m_StepMode)
+        m_RangeMax = static_cast<float>(static_cast<double>(m_RangeMax) + 1.0);
     Relayout();
     NotifyParent();
-    RepeatTimer_ = kCycleRepeatInterval;
+    m_RepeatTimer = CYCLE_REPEAT_INTERVAL;
 }
 
-bool UiCycle::MouseEvent(FWin3DMouseEvent const* Event)
+bool CUICycle::MouseEvent(Win3DMouseEvent const* event)
 {
     // LAB_00597760 (RET 4): a press (kind 2) on an arrow steps by +0x3d0 and arms the
     // auto-repeat; anything else inside is swallowed.
-    if (!bActive_)
+    if (!m_Active)
         return false;
-    if (Event->Button != kWin3DMouseLeft)
+    if (event->button != WIN3D_MOUSE_LEFT)
         return false;
-    Vector Ray;
-    Win3DGetMouseRay(&Ray);
-    Vector const Local = RayToLocal(&Ray);
-    DragPart_ = -1;
-    if (!ScrollInsideBox(Local.x, Local.y, Width_, Height_))
-        return WinControl::MouseEvent(Event);
-    if (Event->Action != kWin3DMousePress)
+    Vector ray;
+    Win3DGetMouseRay(&ray);
+    Vector const local = RayToLocal(&ray);
+    m_DragPart = -1;
+    if (!ScrollInsideBox(local.x, local.y, m_Width, m_Height))
+        return CWinControl::MouseEvent(event);
+    if (event->action != WIN3D_MOUSE_PRESS)
         return true;
-    if (ScrollRectContains(TopArrow_, Local.x, Local.y))
+    if (ScrollRectContains(m_TopArrow, local.x, local.y))
     {
-        DragPart_ = 0;
-        Value_ = static_cast<float>(static_cast<double>(Value_) - Step_);
+        m_DragPart = 0;
+        m_Value = static_cast<float>(static_cast<double>(m_Value) - m_Step);
     }
-    else if (ScrollRectContains(BottomArrow_, Local.x, Local.y))
+    else if (ScrollRectContains(m_BottomArrow, local.x, local.y))
     {
-        DragPart_ = 1;
-        Value_ = static_cast<float>(static_cast<double>(Step_) + Value_);
+        m_DragPart = 1;
+        m_Value = static_cast<float>(static_cast<double>(m_Step) + m_Value);
     }
     else
     {
         return true;
     }
-    RepeatTimer_ = kScrollRepeatDelay;
-    if (bStepMode_)
-        RangeMax_ = static_cast<float>(static_cast<double>(RangeMax_) - 1.0);
+    m_RepeatTimer = SCROLL_REPEAT_DELAY;
+    if (m_StepMode)
+        m_RangeMax = static_cast<float>(static_cast<double>(m_RangeMax) - 1.0);
     ClampValues();
-    if (bStepMode_)
-        RangeMax_ = static_cast<float>(static_cast<double>(RangeMax_) + 1.0);
+    if (m_StepMode)
+        m_RangeMax = static_cast<float>(static_cast<double>(m_RangeMax) + 1.0);
     Relayout();
     NotifyParent();
     return true;
 }
 
 // DAT_0067d99c.
-WINFACTORY<UiScroll> G_UIScrollFactory("UIScroll");
+CWinfactory<CUIScroll> g_UIScrollFactory("UIScroll");
 
 // DAT_0067d970.
-WINFACTORY<UiCycle> G_UICycleFactory("UICycle");
+CWinfactory<CUICycle> g_UICycleFactory("UICycle");

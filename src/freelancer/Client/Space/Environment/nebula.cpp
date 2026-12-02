@@ -17,7 +17,7 @@
 #include "common_misc.h"
 #include "common_net.h"
 #include "common_universe.h"
-#include "Space/Effects/effect_base.h"    // FEffectBase (the effect at Nebula +0xec)
+#include "Space/Effects/effect_base.h"    // CEffectBase (the effect at Nebula +0xec)
 #include "Common/Graphics/engine_light.h"
 #include "Common/Graphics/pixel_format.h"   // PixelFormatFromD3D / PixelFormatGetDesc (FUN_005b7010 / 005b7030)
 #include "Space/Cameras/space_camera.h"
@@ -32,7 +32,7 @@
 #include "render/IRenderPipeline.h"
 #include "render/rendcomp.h"
 #include "render/shading.h"
-#include "render/slots.h"      // Render::EDeviceAbility
+#include "render/slots.h"      // Render::DeviceAbility
 #include "x86math.h"
 
 #include <list>
@@ -46,7 +46,7 @@
 #include <string.h>
 #include <windows.h>
 
-I3DMathEngine* G_CloudsMath = nullptr; // DAT_00679860 (nebula.h)
+CI3DMathEngine* g_CloudsMath = nullptr; // DAT_00679860 (nebula.h)
 
 // The zone_shell mesh an [Exclusion Zones] section loads (operator new(0x38)).
 // +0x00 the ObjectHandle (FUN_00420d40); the seven floats +0x10..+0x28 start at 1.0f;
@@ -54,74 +54,74 @@ I3DMathEngine* G_CloudsMath = nullptr; // DAT_00679860 (nebula.h)
 // copies the tint into +0x10..+0x18 and the faded alpha into +0x20. +0x24 shell_scalar
 // (raised to 1), +0x28 max_alpha (capped at 1), +0x2c..+0x34 exclusion_tint (each capped at
 // 1) -- the tint is never initialised when the key is absent, as in retail.
-struct FNebulaZoneShell
+struct NebulaZoneShell
 {
-    FMeshHolder Handle;   // +0x00
-    float UserData[5];    // +0x10 colour r, g, b; +0x1c; +0x20 alpha
-    float ShellScalar;    // +0x24
-    float MaxAlpha;       // +0x28
-    FColorRGB Tint;        // +0x2c
+    CMeshHolder handle;   // +0x00
+    float userData[5];    // +0x10 colour r, g, b; +0x1c; +0x20 alpha
+    float shellScalar;    // +0x24
+    float maxAlpha;       // +0x28
+    ColorRGB tint;        // +0x2c
 };
-static_assert(sizeof(FNebulaZoneShell) == 0x38, "zone_shell mesh is 0x38");
-static_assert(offsetof(FNebulaZoneShell, ShellScalar) == 0x24, "zone_shell +0x24");
-static_assert(offsetof(FNebulaZoneShell, Tint) == 0x2c, "zone_shell +0x2c");
+static_assert(sizeof(NebulaZoneShell) == 0x38, "zone_shell mesh is 0x38");
+static_assert(offsetof(NebulaZoneShell, shellScalar) == 0x24, "zone_shell +0x24");
+static_assert(offsetof(NebulaZoneShell, tint) == 0x2c, "zone_shell +0x2c");
 
 namespace
 {
     // .data defaults.
-    float G_NebulaDetail = 1.0f;         // DAT_006132dc
-    float G_NebulaDetailEase = 0.707f;   // DAT_006132e0
-    float G_NebulaDetailMix = 0.35f;     // DAT_006132e4
-    float G_NebulaDetailFog = 0.5f;      // DAT_006132e8
+    float g_NebulaDetail = 1.0f;         // DAT_006132dc
+    float g_NebulaDetailEase = 0.707f;   // DAT_006132e0
+    float g_NebulaDetailMix = 0.35f;     // DAT_006132e4
+    float g_NebulaDetailFog = 0.5f;      // DAT_006132e8
 
     // The "color" keys of FUN_00504e60 and FUN_00550240: three values, each * 1/255 (float
     // 0x005c7f68) and stored as float, into Out[0..2].
-    void ReadColor255(INI_Reader& Reader, float* Out)
+    void ReadColor255(INIReader& reader, float* out)
     {
-        float const R = Reader.get_value_float(0);
-        float const G = Reader.get_value_float(1);
-        float const Bl = Reader.get_value_float(2);
-        Out[0] = R * (1.0f / 255.0f);
-        Out[1] = G * (1.0f / 255.0f);
-        Out[2] = Bl * (1.0f / 255.0f);
+        float const r = reader.GetValueFloat(0);
+        float const g = reader.GetValueFloat(1);
+        float const bl = reader.GetValueFloat(2);
+        out[0] = r * (1.0f / 255.0f);
+        out[1] = g * (1.0f / 255.0f);
+        out[2] = bl * (1.0f / 255.0f);
     }
 
-    I3DMathEngine* AcquireNebulaMath()
+    CI3DMathEngine* AcquireNebulaMath()
     {
         // DAT_00675000 — lazy 3DMathEngine (FUN_005b73e0).
-        static I3DMathEngine* G_NebulaMath = nullptr;
-        if (G_NebulaMath == nullptr)
-            G_NebulaMath = Acquire3DMathEngine();
-        return G_NebulaMath;
+        static CI3DMathEngine* gNebulaMath = nullptr;
+        if (gNebulaMath == nullptr)
+            gNebulaMath = Acquire3DMathEngine();
+        return gNebulaMath;
     }
 
     // The two-step find every reader inlines: lower_bound, then end unless !(Key < node key).
-    FNebulaZoneShellMap::iterator NebulaFindZoneShell(FNebulaZoneShellMap& Map, unsigned Key)
+    NebulaZoneShellMap::iterator NebulaFindZoneShell(NebulaZoneShellMap& map, unsigned key)
     {
-        FNebulaZoneShellMap::iterator It = Map.lower_bound(Key);
-        if (It == Map.end() || Key < It->first)
-            return Map.end();
-        return It;
+        NebulaZoneShellMap::iterator it = map.lower_bound(key);
+        if (it == map.end() || key < it->first)
+            return map.end();
+        return it;
     }
 
     // FUN_00506eb0 -- the zone_shell's destructor: FUN_00420f70 (instance and both material
     // slots released), then ~ObjectHandle FUN_00420d10 (vptr reset only). The caller frees the
     // memory.
-    void NebulaZoneShellDestroy(FNebulaZoneShell* Shell)
+    void NebulaZoneShellDestroy(NebulaZoneShell* shell)
     {
-        Shell->Handle.Release();
+        shell->handle.Release();
     }
 
     // DAT_0067505c/60/64 is the TexturePanels instance list, not a nebula list; it and its
     // walks (FUN_00509f30 / FUN_00509f60) live in texture_panels.cpp.
 
-    int ClampByte255(int V)
+    int ClampByte255(int v)
     {
-        if (V < 0)
+        if (v < 0)
             return 0;
-        if (V > 255)
+        if (v > 255)
             return 255;
-        return V;
+        return v;
     }
 
 } // namespace
@@ -129,29 +129,29 @@ namespace
 // FUN_00422440 (cdecl). Each colour channel * 255.0f (DAT_005c75d8), truncated and clamped
 // to [0,0xff]; the float*float product is exact in double, as in the x87 register. No null
 // tests: retail dereferences Rgb3 and DALib::g_Pipeline directly.
-void FogApplyColorAndRange(float const* Rgb3, float FogStart, float FogEnd)
+void FogApplyColorAndRange(float const* rgb3, float fogStart, float fogEnd)
 {
-    int R = (int)((double)Rgb3[0] * 255.0);
-    if (R < 0)
-        R = 0;
-    else if (R > 0xff)
-        R = 0xff;
-    int G = (int)((double)Rgb3[1] * 255.0);
-    if (G < 0)
-        G = 0;
-    else if (G > 0xff)
-        G = 0xff;
-    int B = (int)((double)Rgb3[2] * 255.0);
-    if (B < 0)
-        B = 0;
-    else if (B > 0xff)
-        B = 0xff;
+    int r = (int)((double)rgb3[0] * 255.0);
+    if (r < 0)
+        r = 0;
+    else if (r > 0xff)
+        r = 0xff;
+    int g = (int)((double)rgb3[1] * 255.0);
+    if (g < 0)
+        g = 0;
+    else if (g > 0xff)
+        g = 0xff;
+    int b = (int)((double)rgb3[2] * 255.0);
+    if (b < 0)
+        b = 0;
+    else if (b > 0xff)
+        b = 0xff;
 
     // Pipeline vt+0x20 queries device ability 0xd (W-fog), preset to 0. (GetPipelineState,
     // vt+0x18, reads an unrelated setting.)
-    unsigned long WFogAbility = 0;
-    DALib::g_Pipeline->QueryDeviceAbility(Render::FogW, &WFogAbility);
-    if (WFogAbility == 0)
+    unsigned long wFogAbility = 0;
+    DALib::g_Pipeline->QueryDeviceAbility(Render::DEVICE_ABILITY_FOG_W, &wFogAbility);
+    if (wFogAbility == 0)
     {
         DALib::g_Pipeline->SetRenderState(D3DRS_FOGTABLEMODE, D3DFOG_NONE);
         DALib::g_Pipeline->SetRenderState(D3DRS_FOGVERTEXMODE, D3DFOG_LINEAR);
@@ -163,13 +163,13 @@ void FogApplyColorAndRange(float const* Rgb3, float FogStart, float FogEnd)
         DALib::g_Pipeline->SetRenderState(D3DRS_RANGEFOGENABLE, 0);
     }
 
-    unsigned Packed = (unsigned)R | 0xffffff00;
-    Packed = (Packed << 8) | (unsigned)G;
-    Packed = (Packed << 8) | (unsigned)B;
-    DALib::g_Pipeline->SetRenderState(D3DRS_FOGCOLOR, (int)Packed);
+    unsigned packed = (unsigned)r | 0xffffff00;
+    packed = (packed << 8) | (unsigned)g;
+    packed = (packed << 8) | (unsigned)b;
+    DALib::g_Pipeline->SetRenderState(D3DRS_FOGCOLOR, (int)packed);
 
-    DALib::g_Pipeline->SetRenderState(D3DRS_FOGSTART, BitCast<int>(FogStart));
-    DALib::g_Pipeline->SetRenderState(D3DRS_FOGEND, BitCast<int>(FogEnd));
+    DALib::g_Pipeline->SetRenderState(D3DRS_FOGSTART, BitCast<int>(fogStart));
+    DALib::g_Pipeline->SetRenderState(D3DRS_FOGEND, BitCast<int>(fogEnd));
     DALib::g_Pipeline->SetRenderState(D3DRS_FOGENABLE, 1);
 }
 
@@ -177,1081 +177,1081 @@ namespace
 {
 
     // DALib::g_MaterialBatcher slot +0x20. Retail calls through the import with no null test.
-    void SetMaterialBatchBinOrder(unsigned long Index, long Key)
+    void SetMaterialBatchBinOrder(unsigned long index, long key)
     {
-        DALib::g_MaterialBatcher->SetBinOrder(Index, Key);
+        DALib::g_MaterialBatcher->SetBinOrder(index, key);
     }
 
 } // namespace
 
 // FUN_005097c0 — ambient GameLight at +0x270: SetPosition, flicker accum, colour/enable.
-// Called from FNebulaEffect::Update. No test of `this` or of the position pointer.
-void FNebulaEffect::AmbientTick(Vector const* CamPos3)
+// Called from CNebulaEffect::Update. No test of `this` or of the position pointer.
+void CNebulaEffect::AmbientTick(Vector const* camPos3)
 {
     // The light at +0x270 is the one pointer retail tests.
-    FGameLight* const GLight = DynamicLight;
-    if (GLight == nullptr)
+    CGameLight* const gLight = m_DynamicLight;
+    if (gLight == nullptr)
         return;
-    FEngineLight* const Light = GLight;
+    CEngineLight* const light = gLight;
     // Return when the period is <= 0; a NaN period goes on.
-    float const Period = DynLightningDuration;
-    if (Period <= 0.0f)
+    float const period = m_DynLightningDuration;
+    if (period <= 0.0f)
         return;
 
-    Light->SetPosition(CamPos3);
+    light->SetPosition(camPos3);
 
     // The sum is stored as float but the unrounded value is compared below.
-    float const Dt = FrameDelta;
-    float const AccPrev = DynLightningTimer;
-    double const Acc = (double)Dt + AccPrev;
-    DynLightningTimer = (float)Acc;
+    float const dt = m_FrameDelta;
+    float const accPrev = m_DynLightningTimer;
+    double const acc = (double)dt + accPrev;
+    m_DynLightningTimer = (float)acc;
 
     // An old value not above 0 returns unless the new sum is above 0.
-    if (!(AccPrev > 0.0f))
+    if (!(accPrev > 0.0f))
     {
-        if (!(Acc > 0.0))
+        if (!(acc > 0.0))
             return;
     }
     // Only a sum strictly above the period re-arms; anything else takes the colour path.
-    else if (Acc > Period)
+    else if (acc > period)
     {
-        int const RArm = rand();
-        DynLightningTimer = (float)(
-            ((double)RArm * 3.0517578125e-05f * (double)0.7f - 1.5) *
-            DynLightningGap);
+        int const rArm = rand();
+        m_DynLightningTimer = (float)(
+            ((double)rArm * 3.0517578125e-05f * (double)0.7f - 1.5) *
+            m_DynLightningGap);
 
-        double const First = (double)rand() * 3.0517578125e-05f;
-        double const Second = (double)rand() * 3.0517578125e-05f;
-        double const Third = (double)rand() * 3.0517578125e-05f;
-        double const Z = (Third + Third) - 1.0;
-        double const Y = (Second + Second) - 1.0;
-        double const X = (First + First) - 1.0;
+        double const first = (double)rand() * 3.0517578125e-05f;
+        double const second = (double)rand() * 3.0517578125e-05f;
+        double const third = (double)rand() * 3.0517578125e-05f;
+        double const z = (third + third) - 1.0;
+        double const y = (second + second) - 1.0;
+        double const x = (first + first) - 1.0;
         // No zero-length test.
-        float const Inv = (float)(1.0f / sqrt(X * X + Y * Y + Z * Z));
+        float const inv = (float)(1.0f / sqrt(x * x + y * y + z * z));
         // The THIRD rand lands in [0], the first in [2].
-        Vector Dir;
-        Dir.x = (float)(Z * Inv);
-        Dir.y = (float)(Y * Inv);
-        Dir.z = (float)((float)X * (double)Inv);
-        Light->SetDirection(&Dir);
+        Vector dir;
+        dir.x = (float)(z * inv);
+        dir.y = (float)(y * inv);
+        dir.z = (float)((float)x * (double)inv);
+        light->SetDirection(&dir);
         // Lit (+0xb4 bit 3) -> GameLight vt+8 (disable).
-        if ((Light->Flags & kLightFlagEnabled) != 0)
-            GameLightVirtualDisable(GLight);
+        if ((light->m_Flags & LIGHT_FLAG_ENABLED) != 0)
+            GameLightVirtualDisable(gLight);
         return;
     }
 
-    float Intensity = DynAmbientIntensity;
-    if (bBackLightningFlash != 0)
-        Intensity = Intensity + DynIntensityIncrease;
+    float intensity = m_DynAmbientIntensity;
+    if (m_BackLightningFlash != 0)
+        intensity = intensity + m_DynIntensityIncrease;
 
     // Flick stays unrounded (x87).
-    float const U0 = (float)((double)rand() * 3.0517578125e-05f);
-    int const RFlick = rand();
-    double const Flick =
-        (double)RFlick * U0 * Intensity * 3.0517578125e-05f;
+    float const u0 = (float)((double)rand() * 3.0517578125e-05f);
+    int const rFlick = rand();
+    double const flick =
+        (double)rFlick * u0 * intensity * 3.0517578125e-05f;
     // Red and green are stored as float, blue stays on the FPU.
-    float Cr = (float)(Flick * DynLightningColor.r);
-    float Cg = (float)(Flick * DynLightningColor.g);
-    double Cb = Flick * DynLightningColor.b;
+    float cr = (float)(flick * m_DynLightningColor.r);
+    float cg = (float)(flick * m_DynLightningColor.g);
+    double cb = flick * m_DynLightningColor.b;
     // Keep only a value below 1.0; anything else (>=, NaN) becomes 1.0.
-    if (!(Cr < 1.0f))
-        Cr = 1.0f;
-    if (!(Cg < 1.0f))
-        Cg = 1.0f;
-    if (!(Cb < 1.0))
-        Cb = 1.0;
+    if (!(cr < 1.0f))
+        cr = 1.0f;
+    if (!(cg < 1.0f))
+        cg = 1.0f;
+    if (!(cb < 1.0))
+        cb = 1.0;
 
     // Red and green * 255.0f are rounded to float before truncation; blue is truncated
     // from the FPU.
-    float const Red255 = Cr * 255.0f;
-    float const Green255 = Cg * 255.0f;
-    int const Blue = ClampByte255((int)(Cb * 255.0f));
-    int const Green = ClampByte255((int)Green255);
-    int const Red = ClampByte255((int)Red255);
+    float const red255 = cr * 255.0f;
+    float const green255 = cg * 255.0f;
+    int const blue = ClampByte255((int)(cb * 255.0f));
+    int const green = ClampByte255((int)green255);
+    int const red = ClampByte255((int)red255);
 
-    unsigned char Rgba[4];
-    Rgba[0] = (unsigned char)Red;
-    Rgba[1] = (unsigned char)Green;
-    Rgba[2] = (unsigned char)Blue;
-    Rgba[3] = 0xff;
-    Light->SetColorBytes(Rgba);
+    unsigned char rgba[4];
+    rgba[0] = (unsigned char)red;
+    rgba[1] = (unsigned char)green;
+    rgba[2] = (unsigned char)blue;
+    rgba[3] = 0xff;
+    light->SetColorBytes(rgba);
     // Not lit -> GameLight vt+4 (enable).
-    if ((Light->Flags & kLightFlagEnabled) == 0)
-        static_cast<FGameLight*>(Light)->FGameLight::Enable();
+    if ((light->m_Flags & LIGHT_FLAG_ENABLED) == 0)
+        static_cast<CGameLight*>(light)->CGameLight::Enable();
 }
 
 namespace
 {
 
-    float const kCloudsRandScale = 3.0517578125e-05f; // DAT_005caeec = 1/32768
+    float const CLOUDS_RAND_SCALE = 3.0517578125e-05f; // DAT_005caeec = 1/32768
 
     // FUN_00550180: only these fields; the rest of the 0x12c block keeps what operator new
     // left there until the [Clouds] parse.
-    void LocalNebulaCloudsConstruct(FNebulaClouds* Clouds)
+    void LocalNebulaCloudsConstruct(NebulaClouds* clouds)
     {
-        Clouds->DetailCountScale = 1.0f;
-        Clouds->DetailRadiusScale = 1.0f;
-        Clouds->Centre[0] = 0.0f;
-        Clouds->Centre[1] = 0.0f;
-        Clouds->Centre[2] = 0.0f;
-        Clouds->PuffTable = nullptr;
-        Clouds->PuffCountIni = 0;
-        Clouds->PuffCount = 0;
-        Clouds->Owner = nullptr;
-        Clouds->bLoaded = 0;
-        Clouds->DisableBatcher = 0;
+        clouds->m_DetailCountScale = 1.0f;
+        clouds->m_DetailRadiusScale = 1.0f;
+        clouds->m_Centre[0] = 0.0f;
+        clouds->m_Centre[1] = 0.0f;
+        clouds->m_Centre[2] = 0.0f;
+        clouds->m_PuffTable = nullptr;
+        clouds->m_PuffCountINI = 0;
+        clouds->m_PuffCount = 0;
+        clouds->m_Owner = nullptr;
+        clouds->m_Loaded = 0;
+        clouds->m_DisableBatcher = 0;
     }
 
     // The detail pair both FUN_00552530 and FUN_005524a0 compute, on the FPU: a = 1.0f - d;
     // +0x08 = float(0.5f * a + d); +0xac = float((1.0f - e) * 0.707f + e), e = 1.0f - a * a
     // (0.707f is DAT_005e0e10).
-    void CloudsDetailFactors(FNebulaClouds* Clouds, float Detail)
+    void CloudsDetailFactors(NebulaClouds* clouds, float detail)
     {
-        double const A = 1.0f - (double)Detail;
-        Clouds->DetailCountScale = (float)(0.5f * A + Detail);
-        double const Ease = 1.0f - A * A;
-        Clouds->DetailRadiusScale = (float)((1.0f - Ease) * 0.707f + Ease);
+        double const a = 1.0f - (double)detail;
+        clouds->m_DetailCountScale = (float)(0.5f * a + detail);
+        double const ease = 1.0f - a * a;
+        clouds->m_DetailRadiusScale = (float)((1.0f - ease) * 0.707f + ease);
     }
 
     // FUN_00552530. No test of `this`.
-    void LocalNebulaCloudsSetDetail(FNebulaClouds* Clouds, float Detail)
+    void LocalNebulaCloudsSetDetail(NebulaClouds* clouds, float detail)
     {
-        CloudsDetailFactors(Clouds, Detail);
+        CloudsDetailFactors(clouds, detail);
     }
 
     // FUN_00550cf0: free every non-null puff of the table (+0x00, count +0x0c re-read each
     // step) and null its slot, then free the table. No test of the table pointer; +0x04 /
     // +0xec are left alone.
-    void LocalNebulaCloudsFreePuffTable(FNebulaClouds* Clouds)
+    void LocalNebulaCloudsFreePuffTable(NebulaClouds* clouds)
     {
-        for (int I = 0; I < Clouds->PuffCount; ++I)
+        for (int i = 0; i < clouds->m_PuffCount; ++i)
         {
-            if (Clouds->PuffTable[I] != nullptr)
-                operator delete(Clouds->PuffTable[I]);
-            Clouds->PuffTable[I] = nullptr;
+            if (clouds->m_PuffTable[i] != nullptr)
+                operator delete(clouds->m_PuffTable[i]);
+            clouds->m_PuffTable[i] = nullptr;
         }
-        operator delete(Clouds->PuffTable);
-        Clouds->PuffTable = nullptr;
+        operator delete(clouds->m_PuffTable);
+        clouds->m_PuffTable = nullptr;
     }
 
     // FUN_005501e0
-    void LocalNebulaCloudsReleaseBits(FNebulaClouds* Clouds)
+    void LocalNebulaCloudsReleaseBits(NebulaClouds* clouds)
     {
-        if (Clouds->bLoaded == 0)
+        if (clouds->m_Loaded == 0)
             return;
-        LocalNebulaCloudsFreePuffTable(Clouds);
-        Clouds->PuffCountIni = 0;
-        Clouds->bLoaded = 0;
+        LocalNebulaCloudsFreePuffTable(clouds);
+        clouds->m_PuffCountINI = 0;
+        clouds->m_Loaded = 0;
     }
 
     // FUN_00550040 (thiscall on the puff).
-    void LocalNebulaCloudsFillPuff(FNebulaCloudPuff* Puff, Vector const& Sample, float Scale,
-                                   Vector const& MinCorner, Vector const& MaxCorner,
-                                   float const* Weights, int WeightCount)
+    void LocalNebulaCloudsFillPuff(NebulaCloudPuff* puff, Vector const& sample, float scale,
+                                   Vector const& minCorner, Vector const& maxCorner,
+                                   float const* weights, int weightCount)
     {
-        Puff->Position = Sample;
+        puff->position = sample;
 
         // Constants: double 0x005e0bd8, double(0.8f) 0x005e0bd0.
-        int const RSize = rand();
-        Puff->Size = (float)(
-            ((double)RSize * kCloudsRandScale * 0.40000003576278687 +
+        int const rSize = rand();
+        puff->size = (float)(
+            ((double)rSize * CLOUDS_RAND_SCALE * 0.40000003576278687 +
              0.800000011920929) *
-            Scale);
+            scale);
 
         // x is rounded once after the add; y and z add Min to the rounded product.
-        float const Dx = MaxCorner.x - MinCorner.x;
-        float const Dy = MaxCorner.y - MinCorner.y;
-        float const Dz = MaxCorner.z - MinCorner.z;
-        int const RTint = rand();
-        double const T = (double)RTint * kCloudsRandScale;
-        float const Py = (float)(Dy * T);
-        float const Pz = (float)(Dz * T);
-        Puff->Color.r = (float)(Dx * T + MinCorner.x);
-        Puff->Color.g = Py + MinCorner.y;
-        Puff->Color.b = Pz + MinCorner.z;
+        float const dx = maxCorner.x - minCorner.x;
+        float const dy = maxCorner.y - minCorner.y;
+        float const dz = maxCorner.z - minCorner.z;
+        int const rTint = rand();
+        double const t = (double)rTint * CLOUDS_RAND_SCALE;
+        float const py = (float)(dy * t);
+        float const pz = (float)(dz * t);
+        puff->color.r = (float)(dx * t + minCorner.x);
+        puff->color.g = py + minCorner.y;
+        puff->color.b = pz + minCorner.z;
 
-        int const RIndex = rand();
-        Puff->ShapeIndex = (RIndex * WeightCount) / 32768;
+        int const rIndex = rand();
+        puff->shapeIndex = (rIndex * weightCount) / 32768;
 
         // The weights accumulate on the FPU; the first running sum strictly above the pick
         // replaces +0x1c.
-        int const RPick = rand();
-        float const Pick = (float)((double)RPick * kCloudsRandScale);
-        double Running = 0.0f;
-        for (int I = 0; I < WeightCount; ++I)
+        int const rPick = rand();
+        float const pick = (float)((double)rPick * CLOUDS_RAND_SCALE);
+        double running = 0.0f;
+        for (int i = 0; i < weightCount; ++i)
         {
-            Running += Weights[I];
-            if (Pick < Running)
+            running += weights[i];
+            if (pick < running)
             {
-                Puff->ShapeIndex = I;
+                puff->shapeIndex = i;
                 break;
             }
         }
 
-        Puff->ViewDepth = 0.0f;
-        Puff->LightningTimer = -1.0f;
+        puff->viewDepth = 0.0f;
+        puff->lightningTimer = -1.0f;
     }
 
     // FUN_00550b60: rebuild the puff table while +0xec is set.
-    void LocalNebulaCloudsRebuildBits(FNebulaClouds* Clouds)
+    void LocalNebulaCloudsRebuildBits(NebulaClouds* clouds)
     {
-        if (Clouds->bLoaded == 0)
+        if (clouds->m_Loaded == 0)
             return;
 
         // The table is the one pointer tested here.
-        if (Clouds->PuffTable != nullptr)
-            LocalNebulaCloudsFreePuffTable(Clouds);
+        if (clouds->m_PuffTable != nullptr)
+            LocalNebulaCloudsFreePuffTable(clouds);
 
         // The new table is not tested for null.
-        int const Count = (int)(
-            (double)Clouds->PuffCountIni * Clouds->DetailCountScale +
+        int const count = (int)(
+            (double)clouds->m_PuffCountINI * clouds->m_DetailCountScale +
             0.5f);
-        Clouds->PuffCount = Count;
-        FNebulaCloudPuff** const Table =
-            static_cast<FNebulaCloudPuff**>(operator new((unsigned)Count << 2));
-        Clouds->PuffTable = Table;
+        clouds->m_PuffCount = count;
+        NebulaCloudPuff** const table =
+            static_cast<NebulaCloudPuff**>(operator new((unsigned)count << 2));
+        clouds->m_PuffTable = table;
 
-        for (int I = 0; I < Clouds->PuffCount; ++I)
+        for (int i = 0; i < clouds->m_PuffCount; ++i)
         {
-            FNebulaCloudPuff* Puff = static_cast<FNebulaCloudPuff*>(operator new(sizeof(FNebulaCloudPuff)));
-            if (Puff != nullptr)
+            NebulaCloudPuff* puff = static_cast<NebulaCloudPuff*>(operator new(sizeof(NebulaCloudPuff)));
+            if (puff != nullptr)
             {
-                Puff->bActive = 0;
-                Puff->bHidden = 0;
+                puff->active = 0;
+                puff->hidden = 0;
             }
-            Table[I] = Puff;
+            table[i] = puff;
 
             // Box +0x78 / +0x84, weights +0x48, count +0x68.
-            Vector const Sample = random_inside_sphere(Clouds->CloudRadius);
-            float const Scale = Clouds->PuffRadius * Clouds->DetailRadiusScale;
-            LocalNebulaCloudsFillPuff(Puff, Sample, Scale,
-                                      Clouds->PuffColorA,
-                                      Clouds->PuffColorB,
-                                      Clouds->PuffWeights, Clouds->PuffShapeCount);
+            Vector const sample = RandomInsideSphere(clouds->m_CloudRadius);
+            float const scale = clouds->m_PuffRadius * clouds->m_DetailRadiusScale;
+            LocalNebulaCloudsFillPuff(puff, sample, scale,
+                                      clouds->m_PuffColorA,
+                                      clouds->m_PuffColorB,
+                                      clouds->m_PuffWeights, clouds->m_PuffShapeCount);
 
-            Vector const Drift = random_inside_sphere(Clouds->PuffDrift);
-            Puff->Velocity[0] = Drift.x;
-            Puff->Velocity[1] = Drift.y;
-            Puff->Velocity[2] = Drift.z;
+            Vector const drift = RandomInsideSphere(clouds->m_PuffDrift);
+            puff->velocity[0] = drift.x;
+            puff->velocity[1] = drift.y;
+            puff->velocity[2] = drift.z;
 
             // A lightning duration <= 0 or unordered gives timer -1.0f. Constants 0x005e0df8 /
             // 0x005db0b8.
-            if (!(Clouds->LightningDuration > 0.0f))
+            if (!(clouds->m_LightningDuration > 0.0f))
             {
-                Puff->LightningTimer = -1.0f;
+                puff->lightningTimer = -1.0f;
             }
             else
             {
-                int const RPhase = rand();
-                Puff->LightningTimer = (float)(
+                int const rPhase = rand();
+                puff->lightningTimer = (float)(
                     (-0.800000011920929 -
-                     (double)RPhase * kCloudsRandScale * 0.699999988079071) *
-                    Clouds->LightningGap);
+                     (double)rPhase * CLOUDS_RAND_SCALE * 0.699999988079071) *
+                    clouds->m_LightningGap);
             }
-            Puff->bActive = 1;
+            puff->active = 1;
         }
     }
 
     // FUN_005524a0: frees the table without the +0xec test, then the FUN_00552530 factors and
     // FUN_00550b60 (which tests +0xec itself). No test of `this`.
-    void LocalNebulaCloudsApplyDetail(FNebulaClouds* Clouds, float Detail)
+    void LocalNebulaCloudsApplyDetail(NebulaClouds* clouds, float detail)
     {
-        LocalNebulaCloudsFreePuffTable(Clouds);
-        CloudsDetailFactors(Clouds, Detail);
-        LocalNebulaCloudsRebuildBits(Clouds);
+        LocalNebulaCloudsFreePuffTable(clouds);
+        CloudsDetailFactors(clouds, detail);
+        LocalNebulaCloudsRebuildBits(clouds);
     }
 
     // DAT_006140b0 (.data, initialised 1, read only by FUN_00550d40): puff sort direction.
     // Non-zero sorts the table by descending +0x54, zero by ascending.
-    int G_CloudsSortDescending = 1;
+    int g_CloudsSortDescending = 1;
 
-    // G_CloudsMath (DAT_00679860), see nebula.h.
-    I3DMathEngine* AcquireCloudsMath()
+    // g_CloudsMath (DAT_00679860), see nebula.h.
+    CI3DMathEngine* AcquireCloudsMath()
     {
-        if (G_CloudsMath == nullptr)
-            G_CloudsMath = Acquire3DMathEngine();
-        return G_CloudsMath;
+        if (g_CloudsMath == nullptr)
+            g_CloudsMath = Acquire3DMathEngine();
+        return g_CloudsMath;
     }
 
     // .rdata constants read by FUN_00550d40.
-    float const kCloudsCullSlack = 1.0199999809265137f;    // DAT_005e0e04
-    float const kCloudsExclusionDepth = 0.8999999761581421f; // DAT_005e0e00
-    double const kCloudsDriftSpan = 0.699999988079071;     // DAT_005db0b8
-    double const kCloudsDriftBase = -0.800000011920929;    // DAT_005e0df8
-    double const kCloudsTwoPi = 6.2831854820251465;        // DAT_005c97f8
-    float const kCloudsDriftSpeed = 5.0f;                  // DAT_005d8464
+    float const CLOUDS_CULL_SLACK = 1.0199999809265137f;    // DAT_005e0e04
+    float const CLOUDS_EXCLUSION_DEPTH = 0.8999999761581421f; // DAT_005e0e00
+    double const CLOUDS_DRIFT_SPAN = 0.699999988079071;     // DAT_005db0b8
+    double const CLOUDS_DRIFT_BASE = -0.800000011920929;    // DAT_005e0df8
+    double const CLOUDS_TWO_PI = 6.2831854820251465;        // DAT_005c97f8
+    float const CLOUDS_DRIFT_SPEED = 5.0f;                  // DAT_005d8464
 
     // FUN_00550d40. Callers: the nebula update (visibility = nebula +0x294, manager = nebula
     // +0x34) and the TexturePanels update (visibility = panels +0x70, manager = null).
     // Each puff drifts by its velocity; its lightning timer runs while lightning_duration is
-    // positive (FNebulaCloudPuff).
-    void LocalNebulaCloudsUpdate(FNebulaClouds* Clouds, ICamera* Camera, float Dt, float Visibility,
-                                 Exclusion::NebulaExclusionZoneMgr* ExclusionMgr)
+    // positive (NebulaCloudPuff).
+    void LocalNebulaCloudsUpdate(NebulaClouds* clouds, ICamera* camera, float dt, float visibility,
+                                 Exclusion::CNebulaExclusionZoneMgr* exclusionMgr)
     {
-        if (Clouds->bLoaded == 0)
+        if (clouds->m_Loaded == 0)
             return;
 
-        int const PuffCount = Clouds->PuffCount;
-        int Budget = (int)((double)Visibility /
-                                      (double)Clouds->BudgetVisibility *
-                                      (double)PuffCount);
-        Clouds->PuffBudget = Budget;
-        if (Budget < 0)
-            Clouds->PuffBudget = 0;
-        else if (Budget > PuffCount)
-            Clouds->PuffBudget = PuffCount;
+        int const puffCount = clouds->m_PuffCount;
+        int budget = (int)((double)visibility /
+                                      (double)clouds->m_BudgetVisibility *
+                                      (double)puffCount);
+        clouds->m_PuffBudget = budget;
+        if (budget < 0)
+            clouds->m_PuffBudget = 0;
+        else if (budget > puffCount)
+            clouds->m_PuffBudget = puffCount;
 
         // Fade: an ordered visibility <= 0 gives 0.0; everything else below the full value
         // (including unordered) divides.
-        float const FullVisibility = Clouds->FullVisibility;
-        if (Visibility > FullVisibility)
-            Clouds->Fade = 1.0f;
-        else if (Visibility <= 0.0f)
-            Clouds->Fade = 0.0f;
+        float const fullVisibility = clouds->m_FullVisibility;
+        if (visibility > fullVisibility)
+            clouds->m_Fade = 1.0f;
+        else if (visibility <= 0.0f)
+            clouds->m_Fade = 0.0f;
         else
-            Clouds->Fade = Visibility / FullVisibility;
+            clouds->m_Fade = visibility / fullVisibility;
 
-        ICamera* const Cam = Camera;
-        float const Radius = Clouds->CloudRadius;
-        float const Ahead = Clouds->NearFadeReach + Radius;
-        Clouds->CentreAhead = Ahead;
-        float CullDistSq = (float)((double)Radius * Radius *
-                                              (double)kCloudsCullSlack);
-        Vector AheadLocal;
-        AheadLocal = {0.0f, 0.0f, -Ahead};
+        ICamera* const cam = camera;
+        float const radius = clouds->m_CloudRadius;
+        float const ahead = clouds->m_NearFadeReach + radius;
+        clouds->m_CentreAhead = ahead;
+        float cullDistSq = (float)((double)radius * radius *
+                                              (double)CLOUDS_CULL_SLACK);
+        Vector aheadLocal;
+        aheadLocal = {0.0f, 0.0f, -ahead};
 
         // Cloud centre +0xf4 = the camera transform applied to that vector.
-        Transform const* const CamXf = reinterpret_cast<Transform const*>(Cam->GetOrientation());
-        Vector Centre;
-        AcquireCloudsMath()->TransformXform(Centre, *CamXf, AheadLocal);
-        Clouds->Centre[0] = Centre.x;
-        Clouds->Centre[1] = Centre.y;
-        Clouds->Centre[2] = Centre.z;
+        Transform const* const camXf = reinterpret_cast<Transform const*>(cam->GetOrientation());
+        Vector centre;
+        AcquireCloudsMath()->TransformXform(centre, *camXf, aheadLocal);
+        clouds->m_Centre[0] = centre.x;
+        clouds->m_Centre[1] = centre.y;
+        clouds->m_Centre[2] = centre.z;
 
-        FNebulaCloudPuff** const Table = Clouds->PuffTable;
+        NebulaCloudPuff** const table = clouds->m_PuffTable;
 
         // Pass 1: cull.
-        int Active = 0;
-        for (int I = 0; I < Clouds->PuffCount; ++I)
+        int active = 0;
+        for (int i = 0; i < clouds->m_PuffCount; ++i)
         {
-            FNebulaCloudPuff* const Puff = Table[I];
+            NebulaCloudPuff* const puff = table[i];
             // An ordered fade <= 0 deactivates every puff.
-            if (Clouds->Fade <= 0.0f)
+            if (clouds->m_Fade <= 0.0f)
             {
-                Puff->bActive = 0;
-                Puff->bHidden = 1;
+                puff->active = 0;
+                puff->hidden = 1;
             }
-            if (Puff->bActive == 0)
+            if (puff->active == 0)
                 continue;
             // <= and unordered distances stay active.
-            double const Dx = (double)Clouds->Centre[0] - Puff->Position.x;
-            double const Dy = (double)Clouds->Centre[1] - Puff->Position.y;
-            double const Dz = (double)Clouds->Centre[2] - Puff->Position.z;
-            double const DistSq = Dz * Dz + Dy * Dy + Dx * Dx;
-            if (DistSq > CullDistSq)
+            double const dx = (double)clouds->m_Centre[0] - puff->position.x;
+            double const dy = (double)clouds->m_Centre[1] - puff->position.y;
+            double const dz = (double)clouds->m_Centre[2] - puff->position.z;
+            double const distSq = dz * dz + dy * dy + dx * dx;
+            if (distSq > cullDistSq)
             {
-                Puff->bActive = 0;
-                Puff->bHidden = 1;
+                puff->active = 0;
+                puff->hidden = 1;
             }
             else
-                ++Active;
+                ++active;
         }
 
         // The second pass lowers this to the nearest lightning anchor distance; nothing reads
         // the result.
-        float NearestDistSq = (float)((double)Clouds->LLightRange *
-                                                 Clouds->LLightRange);
+        float nearestDistSq = (float)((double)clouds->m_LLightRange *
+                                                 clouds->m_LLightRange);
 
         // Bubble sort by +0x54 until a pass makes no swap; unordered pairs never swap.
         for (;;)
         {
-            if (Clouds->PuffCount <= 1)
+            if (clouds->m_PuffCount <= 1)
                 break;
-            int Swaps = 0;
-            for (int J = 1; J < Clouds->PuffCount; ++J)
+            int swaps = 0;
+            for (int j = 1; j < clouds->m_PuffCount; ++j)
             {
-                FNebulaCloudPuff* const Left = Table[J - 1];
-                FNebulaCloudPuff* const Right = Table[J];
-                float const L = Left->ViewDepth;
-                float const R = Right->ViewDepth;
-                bool const bSwap = G_CloudsSortDescending != 0 ? (L < R) : (L > R);
-                if (bSwap)
+                NebulaCloudPuff* const left = table[j - 1];
+                NebulaCloudPuff* const right = table[j];
+                float const l = left->viewDepth;
+                float const r = right->viewDepth;
+                bool const swap = g_CloudsSortDescending != 0 ? (l < r) : (l > r);
+                if (swap)
                 {
-                    Table[J - 1] = Right;
-                    ++Swaps;
-                    Table[J] = Left;
+                    table[j - 1] = right;
+                    ++swaps;
+                    table[j] = left;
                 }
             }
-            if (Swaps <= 0)
+            if (swaps <= 0)
                 break;
         }
 
         // Pass 2: respawn, lightning, move.
-        for (int I = 0; I < Clouds->PuffCount; ++I)
+        for (int i = 0; i < clouds->m_PuffCount; ++i)
         {
             // An inactive puff respawns while fewer than the budget are active.
-            if (Table[I]->bActive == 0 && Active < Clouds->PuffBudget)
+            if (table[i]->active == 0 && active < clouds->m_PuffBudget)
             {
                 // On the sphere of radius R around the centre.
-                float const SpawnRadius = Clouds->CloudRadius;
-                Vector const OnSphere = random_on_unit_sphere();
-                float const Sz = (float)((double)SpawnRadius * OnSphere.z);
-                float* const Pos = &Table[I]->Position.x;
-                Pos[0] = (float)((double)SpawnRadius * OnSphere.x +
-                                            Clouds->Centre[0]);
-                Pos[1] = (float)((double)SpawnRadius * OnSphere.y +
-                                            Clouds->Centre[1]);
-                Pos[2] = (float)((double)Sz + Clouds->Centre[2]);
+                float const spawnRadius = clouds->m_CloudRadius;
+                Vector const onSphere = RandomOnUnitSphere();
+                float const sz = (float)((double)spawnRadius * onSphere.z);
+                float* const pos = &table[i]->position.x;
+                pos[0] = (float)((double)spawnRadius * onSphere.x +
+                                            clouds->m_Centre[0]);
+                pos[1] = (float)((double)spawnRadius * onSphere.y +
+                                            clouds->m_Centre[1]);
+                pos[2] = (float)((double)sz + clouds->m_Centre[2]);
 
-                Vector const Vel = random_inside_sphere(Clouds->PuffDrift);
-                Table[I]->Velocity[0] = Vel.x;
-                Table[I]->Velocity[1] = Vel.y;
-                Table[I]->Velocity[2] = Vel.z;
+                Vector const vel = RandomInsideSphere(clouds->m_PuffDrift);
+                table[i]->velocity[0] = vel.x;
+                table[i]->velocity[1] = vel.y;
+                table[i]->velocity[2] = vel.z;
 
                 // Visibility not below +0x10c accepts outright; otherwise the owner zone
                 // (+0xc4, null rejects) must report a density above 0 at the new position.
-                bool bAccept = true;
-                if (!(Visibility >= Clouds->AcceptVisibility))
+                bool accept = true;
+                if (!(visibility >= clouds->m_AcceptVisibility))
                 {
-                    Universe::IZoneImmersion const* const Owner = Clouds->Owner;
-                    if (Owner == nullptr)
-                        bAccept = false;
+                    Universe::IZoneImmersion const* const owner = clouds->m_Owner;
+                    if (owner == nullptr)
+                        accept = false;
                     else
                     {
-                        float const Density =
-                            (float)Owner->GetImmersion(*reinterpret_cast<Vector const*>(Pos));
-                        if (!((double)Density > 0.0))
-                            bAccept = false;
+                        float const density =
+                            (float)owner->GetImmersion(*reinterpret_cast<Vector const*>(pos));
+                        if (!((double)density > 0.0))
+                            accept = false;
                     }
                 }
 
-                if (bAccept)
+                if (accept)
                 {
                     // Inside an exclusion zone deeper than 0.9 it stays hidden.
-                    ++Active;
-                    Table[I]->bActive = 1;
-                    Table[I]->bHidden = 0;
-                    if (ExclusionMgr != nullptr)
+                    ++active;
+                    table[i]->active = 1;
+                    table[i]->hidden = 0;
+                    if (exclusionMgr != nullptr)
                     {
-                        Exclusion::NebulaExclusionZone* HitZone;
-                        float Depth = -1.0f;
-                        if (ExclusionMgr->is_in_exclusion_zone(
-                                Table[I]->Position, &HitZone, &Depth,
+                        Exclusion::NebulaExclusionZone* hitZone;
+                        float depth = -1.0f;
+                        if (exclusionMgr->IsInExclusionZone(
+                                table[i]->position, &hitZone, &depth,
                                 true) &&
-                            Depth > kCloudsExclusionDepth)
-                            Table[I]->bHidden = 1;
+                            depth > CLOUDS_EXCLUSION_DEPTH)
+                            table[i]->hidden = 1;
                     }
                 }
             }
 
             // Only active, visible puffs flash and move.
-            FNebulaCloudPuff* const Puff = Table[I];
-            if (Puff->bActive == 0 || Puff->bHidden != 0)
+            NebulaCloudPuff* const puff = table[i];
+            if (puff->active == 0 || puff->hidden != 0)
                 continue;
 
-            float* const Timer = &Puff->LightningTimer;
-            float const Period = Clouds->LightningDuration;
-            if (Period > 0.0f)
+            float* const timer = &puff->lightningTimer;
+            float const period = clouds->m_LightningDuration;
+            if (period > 0.0f)
             {
                 // The branch is taken on the OLD timer value; < 0 and unordered go to the
                 // zero-crossing test.
-                float const OldTimer = *Timer;
-                *Timer = (float)((double)Dt + OldTimer);
-                if (OldTimer >= 0.0f)
+                float const oldTimer = *timer;
+                *timer = (float)((double)dt + oldTimer);
+                if (oldTimer >= 0.0f)
                 {
                     // Lightning anchor +0x20.
-                    if (Clouds->LLightRange > 0.0f)
+                    if (clouds->m_LLightRange > 0.0f)
                     {
-                        const float* const CamPos = (const float*)Cam->GetPosition();
-                        double const Ax = (double)Puff->LightningAnchor[0] - CamPos[0];
-                        double const Ay = (double)Puff->LightningAnchor[1] - CamPos[1];
-                        double const Az = (double)Puff->LightningAnchor[2] - CamPos[2];
-                        double const AnchorDistSq = Az * Az + Ay * Ay + Ax * Ax;
-                        if (AnchorDistSq < NearestDistSq)
-                            NearestDistSq = (float)AnchorDistSq;
+                        const float* const camPos = (const float*)cam->GetPosition();
+                        double const ax = (double)puff->lightningAnchor[0] - camPos[0];
+                        double const ay = (double)puff->lightningAnchor[1] - camPos[1];
+                        double const az = (double)puff->lightningAnchor[2] - camPos[2];
+                        double const anchorDistSq = az * az + ay * ay + ax * ax;
+                        if (anchorDistSq < nearestDistSq)
+                            nearestDistSq = (float)anchorDistSq;
                     }
                     // Past the period the timer restarts negative.
-                    if (*Timer > Period)
+                    if (*timer > period)
                     {
-                        int const R = rand();
-                        *Timer = (float)(
-                            (kCloudsDriftBase -
-                             (double)R * kCloudsRandScale * kCloudsDriftSpan) *
-                            Clouds->LightningGap);
+                        int const r = rand();
+                        *timer = (float)(
+                            (CLOUDS_DRIFT_BASE -
+                             (double)r * CLOUDS_RAND_SCALE * CLOUDS_DRIFT_SPAN) *
+                            clouds->m_LightningGap);
                     }
                 }
-                else if (*Timer >= 0.0f)
+                else if (*timer >= 0.0f)
                 {
                     // The timer just crossed zero: anchor = position; the lightning direction is
                     // a random in-plane direction of LookMatrix(anchor - camera), length 5.0.
-                    Puff->LightningAnchor[0] = Puff->Position.x;
-                    Puff->LightningAnchor[1] = Puff->Position.y;
-                    Puff->LightningAnchor[2] = Puff->Position.z;
-                    const Vector* const CamPos = Cam->GetPosition();
-                    Vector ToAnchor;
-                    ToAnchor.x = Puff->LightningAnchor[0] - CamPos->x;
-                    ToAnchor.y = Puff->LightningAnchor[1] - CamPos->y;
-                    ToAnchor.z = Puff->LightningAnchor[2] - CamPos->z;
-                    Matrix const Look = LookMatrix(ToAnchor);
+                    puff->lightningAnchor[0] = puff->position.x;
+                    puff->lightningAnchor[1] = puff->position.y;
+                    puff->lightningAnchor[2] = puff->position.z;
+                    const Vector* const camPos = cam->GetPosition();
+                    Vector toAnchor;
+                    toAnchor.x = puff->lightningAnchor[0] - camPos->x;
+                    toAnchor.y = puff->lightningAnchor[1] - camPos->y;
+                    toAnchor.z = puff->lightningAnchor[2] - camPos->z;
+                    Matrix const look = LookMatrix(toAnchor);
 
-                    int const RAngle = rand();
-                    double const Angle = (double)RAngle * kCloudsRandScale * kCloudsTwoPi;
-                    Vector InPlane;
-                    InPlane.x = (float)cos(Angle);
-                    InPlane.y = (float)sin(Angle);
-                    InPlane.z = 0.0f;
-                    Vector Dir;
+                    int const rAngle = rand();
+                    double const angle = (double)rAngle * CLOUDS_RAND_SCALE * CLOUDS_TWO_PI;
+                    Vector inPlane;
+                    inPlane.x = (float)cos(angle);
+                    inPlane.y = (float)sin(angle);
+                    inPlane.z = 0.0f;
+                    Vector dir;
                     AcquireCloudsMath()->TransformMatrix(
-                        Dir, Look, InPlane);
-                    float* const DriftDir = Puff->LightningDir;
-                    DriftDir[0] = Dir.x;
-                    DriftDir[1] = Dir.y;
-                    DriftDir[2] = Dir.z;
-                    double const Len = sqrt((double)DriftDir[0] * DriftDir[0] +
-                                            (double)DriftDir[1] * DriftDir[1] +
-                                            (double)DriftDir[2] * DriftDir[2]);
-                    double const Scale = (double)kCloudsDriftSpeed / Len;
-                    DriftDir[0] = (float)(Scale * DriftDir[0]);
-                    DriftDir[1] = (float)(Scale * DriftDir[1]);
-                    DriftDir[2] = (float)(Scale * DriftDir[2]);
+                        dir, look, inPlane);
+                    float* const driftDir = puff->lightningDir;
+                    driftDir[0] = dir.x;
+                    driftDir[1] = dir.y;
+                    driftDir[2] = dir.z;
+                    double const len = sqrt((double)driftDir[0] * driftDir[0] +
+                                            (double)driftDir[1] * driftDir[1] +
+                                            (double)driftDir[2] * driftDir[2]);
+                    double const scale = (double)CLOUDS_DRIFT_SPEED / len;
+                    driftDir[0] = (float)(scale * driftDir[0]);
+                    driftDir[1] = (float)(scale * driftDir[1]);
+                    driftDir[2] = (float)(scale * driftDir[2]);
 
-                    int const RPhase = rand();
-                    Puff->LightningPhase =
-                        (float)((double)RPhase * kCloudsRandScale);
+                    int const rPhase = rand();
+                    puff->lightningPhase =
+                        (float)((double)rPhase * CLOUDS_RAND_SCALE);
                 }
 
                 // < 0 and unordered skip.
-                if (*Timer >= 0.0f)
+                if (*timer >= 0.0f)
                 {
                     int const RA = rand();
-                    float const A = (float)((double)RA * kCloudsRandScale);
+                    float const a = (float)((double)RA * CLOUDS_RAND_SCALE);
                     int const RB = rand();
-                    Puff->LightningFlash = (float)(
-                        (double)RB * A * kCloudsRandScale);
+                    puff->lightningFlash = (float)(
+                        (double)RB * a * CLOUDS_RAND_SCALE);
                 }
             }
 
-            float* const Pos = &Puff->Position.x;
-            float const StepZ = (float)((double)Dt * Puff->Velocity[2]);
-            Pos[0] = (float)((double)Dt * Puff->Velocity[0] + Pos[0]);
-            Pos[1] = (float)((double)Dt * Puff->Velocity[1] + Pos[1]);
-            Pos[2] = (float)((double)StepZ + Pos[2]);
+            float* const pos = &puff->position.x;
+            float const stepZ = (float)((double)dt * puff->velocity[2]);
+            pos[0] = (float)((double)dt * puff->velocity[0] + pos[0]);
+            pos[1] = (float)((double)dt * puff->velocity[1] + pos[1]);
+            pos[2] = (float)((double)stepZ + pos[2]);
         }
 
-        Clouds->ActiveCount = Active;
+        clouds->m_ActiveCount = active;
     }
 
     // FUN_005513b0 (arg the nebula's exclusion manager): re-seed every puff of the table
     // around the clouds centre (+0xf4..+0xfc). No test of `this`, the table or a puff.
-    void LocalNebulaCloudsRegenExcluded(FNebulaClouds* Clouds, void* ExclusionCtx)
+    void LocalNebulaCloudsRegenExcluded(NebulaClouds* clouds, void* exclusionCtx)
     {
-        Exclusion::NebulaExclusionZoneMgr* const ExclMgr =
-            static_cast<Exclusion::NebulaExclusionZoneMgr*>(ExclusionCtx);
-        for (int I = 0; I < Clouds->PuffCount; ++I)
+        Exclusion::CNebulaExclusionZoneMgr* const exclMgr =
+            static_cast<Exclusion::CNebulaExclusionZoneMgr*>(exclusionCtx);
+        for (int i = 0; i < clouds->m_PuffCount; ++i)
         {
-            FNebulaCloudPuff* const Puff = Clouds->PuffTable[I];
+            NebulaCloudPuff* const puff = clouds->m_PuffTable[i];
             // Past the budget (+0x10) -> hidden.
-            if (I >= Clouds->PuffBudget)
+            if (i >= clouds->m_PuffBudget)
             {
-                Puff->bActive = 0;
-                Puff->bHidden = 1;
+                puff->active = 0;
+                puff->hidden = 1;
                 continue;
             }
 
-            Vector const Sample = random_inside_sphere(Clouds->CloudRadius);
-            Puff->Position.x = Clouds->Centre[0] + Sample.x;
-            Puff->Position.y = Clouds->Centre[1] + Sample.y;
-            Puff->Position.z = Clouds->Centre[2] + Sample.z;
-            Vector const Drift = random_inside_sphere(Clouds->PuffDrift);
-            Puff->Velocity[0] = Drift.x;
-            Puff->Velocity[1] = Drift.y;
-            Puff->Velocity[2] = Drift.z;
+            Vector const sample = RandomInsideSphere(clouds->m_CloudRadius);
+            puff->position.x = clouds->m_Centre[0] + sample.x;
+            puff->position.y = clouds->m_Centre[1] + sample.y;
+            puff->position.z = clouds->m_Centre[2] + sample.z;
+            Vector const drift = RandomInsideSphere(clouds->m_PuffDrift);
+            puff->velocity[0] = drift.x;
+            puff->velocity[1] = drift.y;
+            puff->velocity[2] = drift.z;
 
             // A null zone (+0xc4) counts as outside; only an immersion strictly above 0 is in.
-            Universe::IZoneImmersion const* const Zone = Clouds->Owner;
-            if (Zone == nullptr ||
-                !(Zone->GetImmersion(Puff->Position) > 0.0))
+            Universe::IZoneImmersion const* const zone = clouds->m_Owner;
+            if (zone == nullptr ||
+                !(zone->GetImmersion(puff->position) > 0.0))
             {
-                Puff->bActive = 0;
-                Puff->bHidden = 1;
+                puff->active = 0;
+                puff->hidden = 1;
                 continue;
             }
 
             // An exclusion hit deeper than 0.9f (0x005e0e00) hides it again.
-            Puff->bActive = 1;
-            Puff->bHidden = 0;
-            if (ExclMgr == nullptr)
+            puff->active = 1;
+            puff->hidden = 0;
+            if (exclMgr == nullptr)
                 continue;
 
-            Exclusion::NebulaExclusionZone* HitZone = nullptr;
-            float HitDist = -1.0f;
-            if (ExclMgr->is_in_exclusion_zone(Puff->Position, &HitZone,
-                                              &HitDist, true) &&
-                HitDist > 0.9f)
+            Exclusion::NebulaExclusionZone* hitZone = nullptr;
+            float hitDist = -1.0f;
+            if (exclMgr->IsInExclusionZone(puff->position, &hitZone,
+                                              &hitDist, true) &&
+                hitDist > 0.9f)
             {
-                Puff->bHidden = 1;
+                puff->hidden = 1;
             }
         }
     }
 
     // FUN_00506f00. No test of `this`.
-    void LocalNebulaCloudsDestroy(FNebulaClouds* Clouds, unsigned char Flags)
+    void LocalNebulaCloudsDestroy(NebulaClouds* clouds, unsigned char flags)
     {
-        LocalNebulaCloudsReleaseBits(Clouds);
-        if ((Flags & 1) != 0)
-            operator delete(Clouds);
+        LocalNebulaCloudsReleaseBits(clouds);
+        if ((flags & 1) != 0)
+            operator delete(clouds);
     }
 
     // FUN_00550240 -- the [Clouds] section. Shapes is the owner's ShapeDB (nebula or
     // TexturePanels +0x04). No test of `this`.
-    void LocalNebulaCloudsParseIni(FNebulaClouds* Clouds, INI_Reader& Reader, FShapeDB* Shapes)
+    void LocalNebulaCloudsParseINI(NebulaClouds* clouds, INIReader& reader, ShapeDB* shapes)
     {
-        if (Clouds->bLoaded != 0)
+        if (clouds->m_Loaded != 0)
         {
-            LocalNebulaCloudsFreePuffTable(Clouds);
-            Clouds->PuffCountIni = 0;
-            Clouds->bLoaded = 0;
+            LocalNebulaCloudsFreePuffTable(clouds);
+            clouds->m_PuffCountINI = 0;
+            clouds->m_Loaded = 0;
         }
 
         // Defaults; +0x11c, +0x128, +0x90..+0x98 and +0x18..+0x44 are left as they are.
-        Clouds->ZWriteClouds = 0;
-        Clouds->NoCloudBlend = 0;
-        Clouds->DisableLightningFlash = 0;
-        Clouds->DisableLightningBolts = 0;
-        Clouds->DisableClouds = 0;
-        Clouds->Up.z = 0.0f;
-        Clouds->Up.x = 1.0f;
-        Clouds->Up.y = 1.0f;
+        clouds->m_ZWriteClouds = 0;
+        clouds->m_NoCloudBlend = 0;
+        clouds->m_DisableLightningFlash = 0;
+        clouds->m_DisableLightningBolts = 0;
+        clouds->m_DisableClouds = 0;
+        clouds->m_Up.z = 0.0f;
+        clouds->m_Up.x = 1.0f;
+        clouds->m_Up.y = 1.0f;
         {
             // Normalised on the FPU, no zero test.
-            float* const N = &Clouds->Up.x;
-            double const Inv = 1.0f / sqrt(((double)N[0] * N[0] +
-                                            (double)N[1] * N[1]) +
-                                           (double)N[2] * N[2]);
-            N[0] = (float)(Inv * N[0]);
-            N[1] = (float)(Inv * N[1]);
-            N[2] = (float)(Inv * N[2]);
+            float* const n = &clouds->m_Up.x;
+            double const inv = 1.0f / sqrt(((double)n[0] * n[0] +
+                                            (double)n[1] * n[1]) +
+                                           (double)n[2] * n[2]);
+            n[0] = (float)(inv * n[0]);
+            n[1] = (float)(inv * n[1]);
+            n[2] = (float)(inv * n[2]);
         }
-        Clouds->LightningSize = 1.0f;
-        Clouds->LightningIntensity = 1.0f;
-        Clouds->PuffRadius = 50.0f;
-        Clouds->PuffMaxAlpha = 0.75f;
-        Clouds->LightningDuration = 0.0f;
-        Clouds->PuffDrift = 0.0f;
-        Clouds->MaxDistance = 1500.0f;
-        Clouds->LLightRange = 0.0f;
-        Clouds->PuffShapeCount = 0;
-        for (int I = 0; I < 8; ++I)
-            Clouds->PuffWeights[I] = 1.0f;
-        Clouds->NearFadeStart = 50.0f;
-        Clouds->NearFadeEnd = 100.0f;
-        Clouds->FullVisibility = BitCast<float>(0x3dcccccdu);
-        Clouds->BudgetVisibility = BitCast<float>(0x3e99999au);
-        Clouds->AcceptVisibility = BitCast<float>(0x3e99999au);
-        Clouds->Unknown_0xf0 = 0;
+        clouds->m_LightningSize = 1.0f;
+        clouds->m_LightningIntensity = 1.0f;
+        clouds->m_PuffRadius = 50.0f;
+        clouds->m_PuffMaxAlpha = 0.75f;
+        clouds->m_LightningDuration = 0.0f;
+        clouds->m_PuffDrift = 0.0f;
+        clouds->m_MaxDistance = 1500.0f;
+        clouds->m_LLightRange = 0.0f;
+        clouds->m_PuffShapeCount = 0;
+        for (int i = 0; i < 8; ++i)
+            clouds->m_PuffWeights[i] = 1.0f;
+        clouds->m_NearFadeStart = 50.0f;
+        clouds->m_NearFadeEnd = 100.0f;
+        clouds->m_FullVisibility = BitCast<float>(0x3dcccccdu);
+        clouds->m_BudgetVisibility = BitCast<float>(0x3e99999au);
+        clouds->m_AcceptVisibility = BitCast<float>(0x3e99999au);
+        clouds->Unknown_0xf0 = 0;
 
         // How many puff_colora / puff_colorb keys were taken (at most two).
-        int ColorCount = 0;
-        while (Reader.read_value())
+        int colorCount = 0;
+        while (reader.ReadValue())
         {
-            if (Reader.is_value("puff_count"))
+            if (reader.IsValue("puff_count"))
             {
-                Clouds->PuffCountIni = (int)Reader.get_value_float(0);
+                clouds->m_PuffCountINI = (int)reader.GetValueFloat(0);
             }
-            else if (Reader.is_value("puff_radius"))
+            else if (reader.IsValue("puff_radius"))
             {
-                Clouds->PuffRadius = Reader.get_value_float(0);
+                clouds->m_PuffRadius = reader.GetValueFloat(0);
             }
-            else if (Reader.is_value("puff_colora") || Reader.is_value("puff_colorb"))
+            else if (reader.IsValue("puff_colora") || reader.IsValue("puff_colorb"))
             {
                 // Either name fills the next of the two colour slots (+0x78, +0x84) in the
                 // order the keys come; the first one also seeds the second slot. A third is
                 // ignored.
-                if (ColorCount < 2)
+                if (colorCount < 2)
                 {
-                    FColorRGB Color;
-                    ReadColor255(Reader, &Color.r);
-                    float* const Dest = ColorCount == 0 ? &Clouds->PuffColorA.x : &Clouds->PuffColorB.x;
-                    Dest[0] = Color.r;
-                    Dest[1] = Color.g;
-                    Dest[2] = Color.b;
-                    if (ColorCount == 0)
+                    ColorRGB color;
+                    ReadColor255(reader, &color.r);
+                    float* const dest = colorCount == 0 ? &clouds->m_PuffColorA.x : &clouds->m_PuffColorB.x;
+                    dest[0] = color.r;
+                    dest[1] = color.g;
+                    dest[2] = color.b;
+                    if (colorCount == 0)
                     {
-                        float* const Second = &Clouds->PuffColorB.x;
-                        Second[0] = Dest[0];
-                        Second[1] = Dest[1];
-                        Second[2] = Dest[2];
+                        float* const second = &clouds->m_PuffColorB.x;
+                        second[0] = dest[0];
+                        second[1] = dest[1];
+                        second[2] = dest[2];
                     }
-                    ++ColorCount;
+                    ++colorCount;
                 }
             }
-            else if (Reader.is_value("puff_shape"))
+            else if (reader.IsValue("puff_shape"))
             {
                 // At most eight (+0x68). A miss is the ShapeDB warning and then this file's own
                 // error; the null shape is stored anyway.
-                if (Clouds->PuffShapeCount < 8)
+                if (clouds->m_PuffShapeCount < 8)
                 {
-                    char const* const Name = Reader.get_value_string();
-                    FTexShape* const Shape = Shapes->Find(Name);
-                    if (Shape == nullptr)
+                    char const* const name = reader.GetValueString();
+                    TexShape* const shape = shapes->Find(name);
+                    if (shape == nullptr)
                     {
-                        char const* const File = Reader.get_file_name();
-                        FDUMP(kFdumpError,
+                        char const* const file = reader.GetFileName();
+                        g_Fdump(FDUMP_ERROR,
                               "%s(%d) : *** ERROR: Texture Shape (%s) not found for [Clouds] in "
                               "file (%s)",
                               "E:\\FL\\Scratch\\Source\\Client\\Space\\SpaceTerrainRenderComp.cpp",
-                              0x523, Reader.get_value_string(), File);
+                              0x523, reader.GetValueString(), file);
                     }
-                    Clouds->PuffShapes[Clouds->PuffShapeCount] = Shape;
-                    ++Clouds->PuffShapeCount;
+                    clouds->m_PuffShapes[clouds->m_PuffShapeCount] = shape;
+                    ++clouds->m_PuffShapeCount;
                 }
             }
-            else if (Reader.is_value("puff_weights"))
+            else if (reader.IsValue("puff_weights"))
             {
-                for (int I = 0; I < Clouds->PuffShapeCount; ++I)
-                    Clouds->PuffWeights[I] = Reader.get_value_float(I);
+                for (int i = 0; i < clouds->m_PuffShapeCount; ++i)
+                    clouds->m_PuffWeights[i] = reader.GetValueFloat(i);
             }
-            else if (Reader.is_value("puff_opacity"))
+            else if (reader.IsValue("puff_opacity"))
             {
                 // Recognised and ignored.
             }
-            else if (Reader.is_value("puff_max_alpha"))
+            else if (reader.IsValue("puff_max_alpha"))
             {
-                Clouds->PuffMaxAlpha = Reader.get_value_float(0);
+                clouds->m_PuffMaxAlpha = reader.GetValueFloat(0);
             }
-            else if (Reader.is_value("puff_drift"))
+            else if (reader.IsValue("puff_drift"))
             {
-                Clouds->PuffDrift = Reader.get_value_float(0);
+                clouds->m_PuffDrift = reader.GetValueFloat(0);
             }
-            else if (Reader.is_value("lightning_shape"))
+            else if (reader.IsValue("lightning_shape"))
             {
                 // Four shapes (+0x18..+0x24); each value is copied into a 32-byte buffer
                 // (FUN_00417c50, at most 31 characters) before the find; a miss stores null.
-                for (int I = 0; I < 4; ++I)
+                for (int i = 0; i < 4; ++i)
                 {
-                    char Buf[0x20];
-                    Buf[0] = '\0';
-                    char const* const Src = Reader.get_value_string((unsigned)I);
-                    if (Src != nullptr)
+                    char buf[0x20];
+                    buf[0] = '\0';
+                    char const* const src = reader.GetValueString((unsigned)i);
+                    if (src != nullptr)
                     {
-                        size_t Len = strlen(Src);
-                        if (Len >= sizeof(Buf))
-                            Len = sizeof(Buf) - 1;
-                        memcpy(Buf, Src, Len);
-                        Buf[Len] = '\0';
+                        size_t len = strlen(src);
+                        if (len >= sizeof(buf))
+                            len = sizeof(buf) - 1;
+                        memcpy(buf, src, len);
+                        buf[len] = '\0';
                     }
-                    Clouds->LightningShapes[I] = Shapes->Find(Buf);
+                    clouds->m_LightningShapes[i] = shapes->Find(buf);
                 }
             }
-            else if (Reader.is_value("lightning_color"))
+            else if (reader.IsValue("lightning_color"))
             {
-                ReadColor255(Reader, &Clouds->LightningColor.r);
+                ReadColor255(reader, &clouds->m_LightningColor.r);
             }
-            else if (Reader.is_value("lightning_gap"))
+            else if (reader.IsValue("lightning_gap"))
             {
-                Clouds->LightningGap = Reader.get_value_float(0);
+                clouds->m_LightningGap = reader.GetValueFloat(0);
             }
-            else if (Reader.is_value("lightning_duration"))
+            else if (reader.IsValue("lightning_duration"))
             {
-                Clouds->LightningDuration = Reader.get_value_float(0);
+                clouds->m_LightningDuration = reader.GetValueFloat(0);
             }
-            else if (Reader.is_value("lightning_size"))
+            else if (reader.IsValue("lightning_size"))
             {
-                Clouds->LightningSize = Reader.get_value_float(0);
+                clouds->m_LightningSize = reader.GetValueFloat(0);
             }
-            else if (Reader.is_value("llight_range"))
+            else if (reader.IsValue("llight_range"))
             {
-                Clouds->LLightRange = Reader.get_value_float(0);
+                clouds->m_LLightRange = reader.GetValueFloat(0);
             }
-            else if (Reader.is_value("llight_color"))
+            else if (reader.IsValue("llight_color"))
             {
-                ReadColor255(Reader, &Clouds->LLightColor.r);
+                ReadColor255(reader, &clouds->m_LLightColor.r);
             }
-            else if (Reader.is_value("lightning_intensity"))
+            else if (reader.IsValue("lightning_intensity"))
             {
-                Clouds->LightningIntensity = Reader.get_value_float(0);
+                clouds->m_LightningIntensity = reader.GetValueFloat(0);
             }
-            else if (Reader.is_value("max_distance"))
+            else if (reader.IsValue("max_distance"))
             {
-                Clouds->MaxDistance = Reader.get_value_float(0);
+                clouds->m_MaxDistance = reader.GetValueFloat(0);
             }
-            else if (Reader.is_value("near_fade_distance"))
+            else if (reader.IsValue("near_fade_distance"))
             {
                 // A second value strictly below the first warns and swaps the two.
-                Clouds->NearFadeStart = Reader.get_value_float(0);
-                Clouds->NearFadeEnd = Reader.get_value_float(1);
-                if (Clouds->NearFadeEnd < Clouds->NearFadeStart)
+                clouds->m_NearFadeStart = reader.GetValueFloat(0);
+                clouds->m_NearFadeEnd = reader.GetValueFloat(1);
+                if (clouds->m_NearFadeEnd < clouds->m_NearFadeStart)
                 {
-                    FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %s",
+                    g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s",
                           "E:\\FL\\Scratch\\Source\\Client\\Space\\SpaceTerrainRenderComp.cpp",
                           0x555, "near_fade_distances are flipped");
-                    float const Far = Clouds->NearFadeEnd;
-                    Clouds->NearFadeEnd = Clouds->NearFadeStart;
-                    Clouds->NearFadeStart = Far;
+                    float const farValue = clouds->m_NearFadeEnd;
+                    clouds->m_NearFadeEnd = clouds->m_NearFadeStart;
+                    clouds->m_NearFadeStart = farValue;
                 }
             }
-            else if (Reader.is_value("no_cloud_blend"))
+            else if (reader.IsValue("no_cloud_blend"))
             {
-                Clouds->NoCloudBlend = (int)Reader.get_value_float(0);
+                clouds->m_NoCloudBlend = (int)reader.GetValueFloat(0);
             }
-            else if (Reader.is_value("zwrite_clouds"))
+            else if (reader.IsValue("zwrite_clouds"))
             {
-                Clouds->ZWriteClouds = (int)Reader.get_value_float(0);
+                clouds->m_ZWriteClouds = (int)reader.GetValueFloat(0);
             }
-            else if (Reader.is_value("disable_clouds"))
+            else if (reader.IsValue("disable_clouds"))
             {
-                Clouds->DisableClouds = (int)Reader.get_value_float(0);
+                clouds->m_DisableClouds = (int)reader.GetValueFloat(0);
             }
-            else if (Reader.is_value("disable_wisps"))
+            else if (reader.IsValue("disable_wisps"))
             {
-                Clouds->DisableWisps = (int)Reader.get_value_float(0);
+                clouds->m_DisableWisps = (int)reader.GetValueFloat(0);
             }
-            else if (Reader.is_value("disable_lightning_flash"))
+            else if (reader.IsValue("disable_lightning_flash"))
             {
-                Clouds->DisableLightningFlash = (int)Reader.get_value_float(0);
+                clouds->m_DisableLightningFlash = (int)reader.GetValueFloat(0);
             }
-            else if (Reader.is_value("disable_lightning_bolts"))
+            else if (reader.IsValue("disable_lightning_bolts"))
             {
-                Clouds->DisableLightningBolts = (int)Reader.get_value_float(0);
+                clouds->m_DisableLightningBolts = (int)reader.GetValueFloat(0);
             }
-            else if (Reader.is_value("disable_batcher"))
+            else if (reader.IsValue("disable_batcher"))
             {
-                Clouds->DisableBatcher = (int)Reader.get_value_float(0);
+                clouds->m_DisableBatcher = (int)reader.GetValueFloat(0);
             }
         }
 
         // Weights normalised; the sum stays on the FPU, no zero test.
-        Clouds->bLoaded = 1;
+        clouds->m_Loaded = 1;
         {
-            float* const Weights = Clouds->PuffWeights;
-            int const WeightCount = Clouds->PuffShapeCount;
-            double Sum = 0.0f;
-            for (int I = 0; I < WeightCount; ++I)
-                Sum += Weights[I];
-            if (WeightCount > 0)
+            float* const weights = clouds->m_PuffWeights;
+            int const weightCount = clouds->m_PuffShapeCount;
+            double sum = 0.0f;
+            for (int i = 0; i < weightCount; ++i)
+                sum += weights[i];
+            if (weightCount > 0)
             {
-                double const InvSum = 1.0f / Sum;
-                for (int I = 0; I < Clouds->PuffShapeCount; ++I)
-                    Weights[I] = (float)(InvSum * Weights[I]);
+                double const invSum = 1.0f / sum;
+                for (int i = 0; i < clouds->m_PuffShapeCount; ++i)
+                    weights[i] = (float)(invSum * weights[i]);
             }
         }
 
-        Clouds->PuffCount = Clouds->PuffCountIni;
-        Clouds->PuffBudget = Clouds->PuffCountIni;
-        Clouds->CloudRadius =
-            (float)((double)Clouds->MaxDistance * 0.5f + Clouds->PuffRadius);
-        LocalNebulaCloudsRebuildBits(Clouds);
+        clouds->m_PuffCount = clouds->m_PuffCountINI;
+        clouds->m_PuffBudget = clouds->m_PuffCountINI;
+        clouds->m_CloudRadius =
+            (float)((double)clouds->m_MaxDistance * 0.5f + clouds->m_PuffRadius);
+        LocalNebulaCloudsRebuildBits(clouds);
 
         // +0xbc, the near-fade reach; only a +0xe4 strictly above 0 computes it.
-        float const NearFade = Clouds->NearFadeStart;
-        if (!(NearFade > 0.0f))
+        float const nearFade = clouds->m_NearFadeStart;
+        if (!(nearFade > 0.0f))
         {
-            Clouds->NearFadeReach = 0.0f;
+            clouds->m_NearFadeReach = 0.0f;
             return;
         }
         // Tangent constant: double 0x005e0be0. A is rounded to float, BReach stays on the FPU.
-        double const Tan = tan(0.6108652551968893);
-        double const Reach = Clouds->CloudRadius;
-        float const A = (float)(Reach * 0.8f / Tan - NearFade);
-        double const BReach =
-            (Tan * NearFade + (double)Clouds->PuffRadius * 1.2f) * 1.25f;
-        double X;
-        if (BReach > Reach)
-            X = A;
+        double const tanValue = tan(0.6108652551968893);
+        double const reach = clouds->m_CloudRadius;
+        float const a = (float)(reach * 0.8f / tanValue - nearFade);
+        double const bReach =
+            (tanValue * nearFade + (double)clouds->m_PuffRadius * 1.2f) * 1.25f;
+        double x;
+        if (bReach > reach)
+            x = a;
         else
-            X = sqrt(Reach * Reach - BReach * BReach);
-        if (X > A)
-            X = A;
+            x = sqrt(reach * reach - bReach * bReach);
+        if (x > a)
+            x = a;
         // Only an ordered "less" becomes 0.
-        double const Result = (X + NearFade) - Reach;
-        Clouds->NearFadeReach = (float)Result;
-        if (Result < 0.0)
-            Clouds->NearFadeReach = 0.0f;
+        double const result = (x + nearFade) - reach;
+        clouds->m_NearFadeReach = (float)result;
+        if (result < 0.0)
+            clouds->m_NearFadeReach = 0.0f;
     }
 
 } // namespace
 
 // FUN_00504e60's clouds-list insert (node FUN_0042a7e0, value FUN_005999b0): push_back
 // before the sentinel (+0xf8). No tests.
-void FNebulaEffect::PushClouds(FNebulaClouds* Clouds)
+void CNebulaEffect::PushClouds(NebulaClouds* clouds)
 {
-    FNebulaCloudsListNode* const Sentinel = this->Clouds.Sentinel;
-    FNebulaCloudsListNode* const Node =
-        static_cast<FNebulaCloudsListNode*>(operator new(sizeof(FNebulaCloudsListNode)));
-    Node->Next = Sentinel;
-    Node->Prev = Sentinel->Prev;
-    Sentinel->Prev = Node;
-    Node->Prev->Next = Node;
-    Node->Clouds = Clouds;
-    ++this->Clouds.Count;
+    NebulaCloudsListNode* const sentinel = this->m_Clouds.sentinel;
+    NebulaCloudsListNode* const node =
+        static_cast<NebulaCloudsListNode*>(operator new(sizeof(NebulaCloudsListNode)));
+    node->next = sentinel;
+    node->prev = sentinel->prev;
+    sentinel->prev = node;
+    node->prev->next = node;
+    node->clouds = clouds;
+    ++this->m_Clouds.count;
 }
 
 // FUN_00504e60's [Exterior] section.
-void FNebulaEffect::ParseExteriorSection(INI_Reader& Reader)
+void CNebulaEffect::ParseExteriorSection(INIReader& reader)
 {
-    while (Reader.read_value())
+    while (reader.ReadValue())
     {
-        if (Reader.is_value("bit_radius"))
+        if (reader.IsValue("bit_radius"))
         {
-            BitRadius = Reader.get_value_float(0);
+            m_BitRadius = reader.GetValueFloat(0);
         }
-        else if (Reader.is_value("color"))
+        else if (reader.IsValue("color"))
         {
-            ReadColor255(Reader, &ExteriorColor.r);
+            ReadColor255(reader, &m_ExteriorColor.r);
         }
-        else if (Reader.is_value("shape"))
+        else if (reader.IsValue("shape"))
         {
             // At most eight shapes (+0x60[+0xa0]); a miss warns and stores null, the count
             // goes up either way.
-            if (ExteriorShapeCount < 8)
+            if (m_ExteriorShapeCount < 8)
             {
-                char const* const Name = Reader.get_value_string();
-                FTexShape* const Shape = Shapes.Find(Name);
-                ExteriorShapes[ExteriorShapeCount] =
-                    Shape;
-                ++ExteriorShapeCount;
+                char const* const name = reader.GetValueString();
+                TexShape* const shape = m_Shapes.Find(name);
+                m_ExteriorShapes[m_ExteriorShapeCount] =
+                    shape;
+                ++m_ExteriorShapeCount;
             }
         }
-        else if (Reader.is_value("shape_weights"))
+        else if (reader.IsValue("shape_weights"))
         {
             // One weight per shape read so far.
-            for (int I = 0; I < ExteriorShapeCount; ++I)
-                ExteriorShapeWeights[I] = Reader.get_value_float(I);
+            for (int i = 0; i < m_ExteriorShapeCount; ++i)
+                m_ExteriorShapeWeights[i] = reader.GetValueFloat(i);
         }
-        else if (Reader.is_value("fill_shape"))
+        else if (reader.IsValue("fill_shape"))
         {
-            char const* const Name = Reader.get_value_string();
-            FillShape = Shapes.Find(Name);
+            char const* const name = reader.GetValueString();
+            m_FillShape = m_Shapes.Find(name);
         }
-        else if (Reader.is_value("plane_slices"))
+        else if (reader.IsValue("plane_slices"))
         {
-            PlaneSlices = (int)Reader.get_value_float(0);
+            m_PlaneSlices = (int)reader.GetValueFloat(0);
         }
-        else if (Reader.is_value("min_bits"))
+        else if (reader.IsValue("min_bits"))
         {
-            MinBits = (int)Reader.get_value_float(0);
+            m_MinBits = (int)reader.GetValueFloat(0);
         }
-        else if (Reader.is_value("max_bits"))
+        else if (reader.IsValue("max_bits"))
         {
-            MaxBits = (int)Reader.get_value_float(0);
+            m_MaxBits = (int)reader.GetValueFloat(0);
         }
-        else if (Reader.is_value("bit_radius_random_variation"))
+        else if (reader.IsValue("bit_radius_random_variation"))
         {
             // Compared against double 0.9999 (0x005dafa8), clamped to float 0.9999f
             // (0x005dafa4); a NaN passes both clamps.
-            float V = Reader.get_value_float(0);
-            if ((double)V > 0.9999)
-                V = 0.9999f;
-            if ((double)V < 0.0)
-                V = 0.0f;
-            BitRadiusMin = 1.0f - V;
-            BitRadiusMax = V + 1.0f;
+            float v = reader.GetValueFloat(0);
+            if ((double)v > 0.9999)
+                v = 0.9999f;
+            if ((double)v < 0.0)
+                v = 0.0f;
+            m_BitRadiusMin = 1.0f - v;
+            m_BitRadiusMax = v + 1.0f;
         }
-        else if (Reader.is_value("equator_bias"))
+        else if (reader.IsValue("equator_bias"))
         {
-            EquatorBias =
-                (float)(1.0 - (double)Reader.get_value_float(0));
+            m_EquatorBias =
+                (float)(1.0 - (double)reader.GetValueFloat(0));
         }
-        else if (Reader.is_value("move_bit_percent"))
+        else if (reader.IsValue("move_bit_percent"))
         {
-            MoveBitPercent = Reader.get_value_float(0);
+            m_MoveBitPercent = reader.GetValueFloat(0);
         }
-        else if (Reader.is_value("opacity"))
+        else if (reader.IsValue("opacity"))
         {
-            float const V = Reader.get_value_float(0);
-            Opacity = V;
-            BitAlpha = V;
+            float const v = reader.GetValueFloat(0);
+            m_Opacity = v;
+            m_BitAlpha = v;
         }
     }
 }
 
 // FUN_00504e60's [Fog] section.
-void FNebulaEffect::ParseFogSection(INI_Reader& Reader)
+void CNebulaEffect::ParseFogSection(INIReader& reader)
 {
-    while (Reader.read_value())
+    while (reader.ReadValue())
     {
-        if (Reader.is_value("distance"))
+        if (reader.IsValue("distance"))
         {
-            FogDistance = Reader.get_value_float(0);
+            m_FogDistance = reader.GetValueFloat(0);
         }
-        else if (Reader.is_value("near"))
+        else if (reader.IsValue("near"))
         {
-            FogNear = Reader.get_value_float(0);
+            m_FogNear = reader.GetValueFloat(0);
         }
-        else if (Reader.is_value("color"))
+        else if (reader.IsValue("color"))
         {
             // Only a value below 1.0 is kept; anything else (>=, NaN) becomes 1.0f.
-            float* const Color = &FogColor.r;
-            ReadColor255(Reader, Color);
-            for (int I = 0; I < 3; ++I)
-                Color[I] = (Color[I] < 1.0f) ? Color[I] : 1.0f;
+            float* const color = &m_FogColor.r;
+            ReadColor255(reader, color);
+            for (int i = 0; i < 3; ++i)
+                color[i] = (color[i] < 1.0f) ? color[i] : 1.0f;
         }
     }
 }
 
 // FUN_00504e60's [BackgroundLightning] section.
-void FNebulaEffect::ParseBackgroundLightningSection(INI_Reader& Reader)
+void CNebulaEffect::ParseBackgroundLightningSection(INIReader& reader)
 {
-    while (Reader.read_value())
+    while (reader.ReadValue())
     {
-        if (Reader.is_value("gap"))
+        if (reader.IsValue("gap"))
         {
-            float const Gap = Reader.get_value_float(0);
-            BackLightningGap = Gap;
-            BackLightningTimer = -Gap;
+            float const gap = reader.GetValueFloat(0);
+            m_BackLightningGap = gap;
+            m_BackLightningTimer = -gap;
         }
-        else if (Reader.is_value("duration"))
+        else if (reader.IsValue("duration"))
         {
-            BackLightningDuration = Reader.get_value_float(0);
+            m_BackLightningDuration = reader.GetValueFloat(0);
         }
-        else if (Reader.is_value("color"))
+        else if (reader.IsValue("color"))
         {
-            ReadColor255(Reader, &BackLightningColor.r);
+            ReadColor255(reader, &m_BackLightningColor.r);
         }
-        else if (Reader.is_value("intensity"))
+        else if (reader.IsValue("intensity"))
         {
-            BackLightningIntensity = Reader.get_value_float(0);
+            m_BackLightningIntensity = reader.GetValueFloat(0);
         }
     }
 }
 
 // FUN_00504e60's [DynamicLightning] section.
-void FNebulaEffect::ParseDynamicLightningSection(INI_Reader& Reader)
+void CNebulaEffect::ParseDynamicLightningSection(INIReader& reader)
 {
-    while (Reader.read_value())
+    while (reader.ReadValue())
     {
-        if (Reader.is_value("gap"))
-            DynLightningGap = Reader.get_value_float(0);
-        else if (Reader.is_value("duration"))
-            DynLightningDuration = Reader.get_value_float(0);
-        else if (Reader.is_value("color"))
-            ReadColor255(Reader, &DynLightningColor.r);
-        else if (Reader.is_value("ambient_intensity"))
-            DynAmbientIntensity = Reader.get_value_float(0);
-        else if (Reader.is_value("intensity_increase"))
-            DynIntensityIncrease = Reader.get_value_float(0);
+        if (reader.IsValue("gap"))
+            m_DynLightningGap = reader.GetValueFloat(0);
+        else if (reader.IsValue("duration"))
+            m_DynLightningDuration = reader.GetValueFloat(0);
+        else if (reader.IsValue("color"))
+            ReadColor255(reader, &m_DynLightningColor.r);
+        else if (reader.IsValue("ambient_intensity"))
+            m_DynAmbientIntensity = reader.GetValueFloat(0);
+        else if (reader.IsValue("intensity_increase"))
+            m_DynIntensityIncrease = reader.GetValueFloat(0);
     }
 }
 
 // FUN_00504e60's [NebulaLight] section.
-void FNebulaEffect::ParseNebulaLightSection(INI_Reader& Reader)
+void CNebulaEffect::ParseNebulaLightSection(INIReader& reader)
 {
-    while (Reader.read_value())
+    while (reader.ReadValue())
     {
-        if (Reader.is_value("ambient"))
+        if (reader.IsValue("ambient"))
         {
-            bHasAmbient = 1;
-            Ambient[0] = (unsigned char)(int)Reader.get_value_float(0);
-            Ambient[1] = (unsigned char)(int)Reader.get_value_float(1);
-            Ambient[2] = (unsigned char)(int)Reader.get_value_float(2);
+            m_HasAmbient = 1;
+            m_Ambient[0] = (unsigned char)(int)reader.GetValueFloat(0);
+            m_Ambient[1] = (unsigned char)(int)reader.GetValueFloat(1);
+            m_Ambient[2] = (unsigned char)(int)reader.GetValueFloat(2);
         }
-        else if (Reader.is_value("sun_burnthrough_intensity"))
+        else if (reader.IsValue("sun_burnthrough_intensity"))
         {
-            SunBurnthroughIntensity = Reader.get_value_float(0);
+            m_SunBurnthroughIntensity = reader.GetValueFloat(0);
         }
-        else if (Reader.is_value("sun_burnthrough_scaler"))
+        else if (reader.IsValue("sun_burnthrough_scaler"))
         {
-            SunBurnthroughScaler = Reader.get_value_float(0);
+            m_SunBurnthroughScaler = reader.GetValueFloat(0);
         }
     }
 }
@@ -1259,117 +1259,117 @@ void FNebulaEffect::ParseNebulaLightSection(INI_Reader& Reader)
 // FUN_00504e60's [Exclusion Zones] section. Two locals carry across the keys: the number of
 // zones this section added gates every key but "exclusion", and the current zone_shell
 // receives shell_scalar / max_alpha / exclusion_tint.
-void FNebulaEffect::ParseExclusionZonesSection(INI_Reader& Reader, unsigned SystemId)
+void CNebulaEffect::ParseExclusionZonesSection(INIReader& reader, unsigned systemID)
 {
     // The manager is created once per nebula.
-    if (ExclusionMgr == nullptr)
-        ExclusionMgr = new Exclusion::NebulaExclusionZoneMgr();
+    if (m_ExclusionMgr == nullptr)
+        m_ExclusionMgr = new Exclusion::CNebulaExclusionZoneMgr();
 
-    int ZonesAdded = 0;
-    FNebulaZoneShell* Shell = nullptr;
-    while (Reader.read_value())
+    int zonesAdded = 0;
+    NebulaZoneShell* shell = nullptr;
+    while (reader.ReadValue())
     {
-        if (Reader.is_value("exclusion"))
+        if (reader.IsValue("exclusion"))
         {
             // An unknown zone is an FDUMP and nothing else.
-            char const* const Nick = Reader.get_value_string();
-            Universe::IZone const* const Z = Universe::get_zone(SystemId, Nick);
-            if (Z == nullptr)
+            char const* const nick = reader.GetValueString();
+            Universe::IZone const* const z = Universe::GetZone(systemID, nick);
+            if (z == nullptr)
             {
-                FDUMP(kFdumpError,
+                g_Fdump(FDUMP_ERROR,
                       "%s(%d) : *** ERROR: AsteroidField linked to missing Exclusion Zone (%s)",
-                      "E:\\FL\\Scratch\\Source\\Client\\Space\\Nebula.cpp", 0x2b2, Nick);
+                      "E:\\FL\\Scratch\\Source\\Client\\Space\\Nebula.cpp", 0x2b2, nick);
                 continue;
             }
-            ExclusionMgr->push_back(Z, Zone);
-            ++ZonesAdded;
+            m_ExclusionMgr->push_back(z, m_Zone);
+            ++zonesAdded;
         }
-        else if (Reader.is_value("fog_far"))
+        else if (reader.IsValue("fog_far"))
         {
-            if (ZonesAdded == 0)
+            if (zonesAdded == 0)
                 continue;
-            Exclusion::NebulaExclusionZone* const Back = ExclusionMgr->back();
-            Back->FogFar = Reader.get_value_float(0);
+            Exclusion::NebulaExclusionZone* const back = m_ExclusionMgr->back();
+            back->m_FogFar = reader.GetValueFloat(0);
         }
-        else if (Reader.is_value("zone_shell"))
+        else if (reader.IsValue("zone_shell"))
         {
             // The current shell is dropped first, whatever follows.
-            Shell = nullptr;
-            if (ZonesAdded == 0)
+            shell = nullptr;
+            if (zonesAdded == 0)
                 continue;
-            Exclusion::NebulaExclusionZone* const Back = ExclusionMgr->back();
-            char const* const Name = Reader.get_value_string();
-            Back->set_zone_shell_name(Name);
-            unsigned const Key = CreateID(Name);
+            Exclusion::NebulaExclusionZone* const back = m_ExclusionMgr->back();
+            char const* const name = reader.GetValueString();
+            back->SetZoneShellName(name);
+            unsigned const key = CreateID(name);
 
             // A mesh this nebula already loaded is reused.
-            FNebulaZoneShellMap& Shells = ZoneShells;
-            FNebulaZoneShellMap::iterator const Found = NebulaFindZoneShell(Shells, Key);
-            if (Found != Shells.end())
+            NebulaZoneShellMap& shells = m_ZoneShells;
+            NebulaZoneShellMap::iterator const found = NebulaFindZoneShell(shells, key);
+            if (found != shells.end())
             {
-                Shell = Found->second;
+                shell = found->second;
                 continue;
             }
 
-            FNebulaZoneShell* const NewShell = new FNebulaZoneShell;
-            for (int I = 0; I < 5; ++I)
-                NewShell->UserData[I] = 1.0f;
-            NewShell->ShellScalar = 1.0f;
-            NewShell->MaxAlpha = 1.0f;
+            NebulaZoneShell* const newShell = new NebulaZoneShell;
+            for (int i = 0; i < 5; ++i)
+                newShell->userData[i] = 1.0f;
+            newShell->shellScalar = 1.0f;
+            newShell->maxAlpha = 1.0f;
 
             // FUN_00420dd0; on failure there is no current shell.
-            if (!NewShell->Handle.Load(Name, nullptr))
+            if (!newShell->handle.Load(name, nullptr))
             {
-                NebulaZoneShellDestroy(NewShell);
-                delete NewShell;
+                NebulaZoneShellDestroy(newShell);
+                delete newShell;
                 continue;
             }
 
             // The first three floats are set to 1.0f again after the user-data hand-off.
-            DALib::g_Engine->SetInstanceUserData(NewShell->Handle.EngineInstance,
-                                               &NewShell->UserData[0]);
-            NewShell->UserData[0] = 1.0f;
-            NewShell->UserData[1] = 1.0f;
-            NewShell->UserData[2] = 1.0f;
+            DALib::g_Engine->SetInstanceUserData(newShell->handle.m_EngineInstance,
+                                               &newShell->userData[0]);
+            newShell->userData[0] = 1.0f;
+            newShell->userData[1] = 1.0f;
+            newShell->userData[2] = 1.0f;
 
             // Unique insert keyed by the zone's shell id (the same CreateID), result
             // discarded.
-            Shells.insert(FNebulaZoneShellMap::value_type(Back->ZoneShellName.Id, NewShell));
-            Shell = NewShell;
+            shells.insert(NebulaZoneShellMap::value_type(back->m_ZoneShellName.m_ID, newShell));
+            shell = newShell;
         }
-        else if (Reader.is_value("shell_scalar"))
+        else if (reader.IsValue("shell_scalar"))
         {
             // Raised to 1.0 only on an ordered "less".
-            if (ZonesAdded == 0 || Shell == nullptr)
+            if (zonesAdded == 0 || shell == nullptr)
                 continue;
-            Shell->ShellScalar = Reader.get_value_float(0);
-            if (Shell->ShellScalar < 1.0f)
-                Shell->ShellScalar = 1.0f;
+            shell->shellScalar = reader.GetValueFloat(0);
+            if (shell->shellScalar < 1.0f)
+                shell->shellScalar = 1.0f;
         }
-        else if (Reader.is_value("max_alpha"))
+        else if (reader.IsValue("max_alpha"))
         {
             // Capped only when strictly greater.
-            if (ZonesAdded == 0 || Shell == nullptr)
+            if (zonesAdded == 0 || shell == nullptr)
                 continue;
-            Shell->MaxAlpha = Reader.get_value_float(0);
-            if (Shell->MaxAlpha > 1.0f)
-                Shell->MaxAlpha = 1.0f;
+            shell->maxAlpha = reader.GetValueFloat(0);
+            if (shell->maxAlpha > 1.0f)
+                shell->maxAlpha = 1.0f;
         }
-        else if (Reader.is_value("exclusion_tint"))
+        else if (reader.IsValue("exclusion_tint"))
         {
             // / 255 (DAT_005c7f68); each is kept only on an ordered "less" than 1.0,
             // anything else is 1.0.
-            if (ZonesAdded == 0 || Shell == nullptr)
+            if (zonesAdded == 0 || shell == nullptr)
                 continue;
-            float const R = Reader.get_value_float(0);
-            float const G = Reader.get_value_float(1);
-            float const Bl = Reader.get_value_float(2);
-            float const ScaledB = (float)(Bl * (1.0f / 255.0f));
-            float const ScaledG = (float)(G * (1.0f / 255.0f));
-            float const ScaledR = (float)(R * (1.0f / 255.0f));
-            Shell->Tint.r = (ScaledR < 1.0f) ? ScaledR : 1.0f;
-            Shell->Tint.g = (ScaledG < 1.0f) ? ScaledG : 1.0f;
-            Shell->Tint.b = (ScaledB < 1.0f) ? ScaledB : 1.0f;
+            float const r = reader.GetValueFloat(0);
+            float const g = reader.GetValueFloat(1);
+            float const bl = reader.GetValueFloat(2);
+            float const scaledB = (float)(bl * (1.0f / 255.0f));
+            float const scaledG = (float)(g * (1.0f / 255.0f));
+            float const scaledR = (float)(r * (1.0f / 255.0f));
+            shell->tint.r = (scaledR < 1.0f) ? scaledR : 1.0f;
+            shell->tint.g = (scaledG < 1.0f) ? scaledG : 1.0f;
+            shell->tint.b = (scaledB < 1.0f) ? scaledB : 1.0f;
         }
     }
 }
@@ -1378,126 +1378,126 @@ namespace
 {
 
     // FUN_00552570 — [Lightning] INI into the member at Nebula+0x100; no test of `this`.
-    void LightningLoadIni(FNebulaLightning* Lightning, INI_Reader& Reader)
+    void LightningLoadINI(NebulaLightning* lightning, INIReader& reader)
     {
-        if (Lightning->bActive != 0)
-            Lightning->bActive = 0;
-        Lightning->Zone = nullptr;
-        while (Reader.read_value())
+        if (lightning->active != 0)
+            lightning->active = 0;
+        lightning->zone = nullptr;
+        while (reader.ReadValue())
         {
-            if (Reader.is_value("gap"))
-                Lightning->Gap = Reader.get_value_float(0);
-            else if (Reader.is_value("color"))
+            if (reader.IsValue("gap"))
+                lightning->gap = reader.GetValueFloat(0);
+            else if (reader.IsValue("color"))
             {
-                Lightning->Color.r = Reader.get_value_float(0) * (1.0f / 255.0f);
-                Lightning->Color.g = Reader.get_value_float(1) * (1.0f / 255.0f);
-                Lightning->Color.b = Reader.get_value_float(2) * (1.0f / 255.0f);
+                lightning->color.r = reader.GetValueFloat(0) * (1.0f / 255.0f);
+                lightning->color.g = reader.GetValueFloat(1) * (1.0f / 255.0f);
+                lightning->color.b = reader.GetValueFloat(2) * (1.0f / 255.0f);
             }
-            else if (Reader.is_value("size"))
-                Lightning->Size = Reader.get_value_float(0);
-            else if (Reader.is_value("duration"))
-                Lightning->Duration = Reader.get_value_float(0);
+            else if (reader.IsValue("size"))
+                lightning->size = reader.GetValueFloat(0);
+            else if (reader.IsValue("duration"))
+                lightning->duration = reader.GetValueFloat(0);
         }
-        Lightning->Unknown_0x18 = 0.0f;
-        Lightning->Texture = nullptr;
-        Lightning->Unknown_0x3c[0] = 0.0f;
-        Lightning->Unknown_0x3c[1] = 0.0f;
-        Lightning->Unknown_0x3c[2] = 0.0f;
+        lightning->Unknown_0x18 = 0.0f;
+        lightning->texture = nullptr;
+        lightning->Unknown_0x3c[0] = 0.0f;
+        lightning->Unknown_0x3c[1] = 0.0f;
+        lightning->Unknown_0x3c[2] = 0.0f;
         // The first flash is a negative countdown (DAT_005e0df8 = double(-0.8f),
         // DAT_005db0b8 = double(0.7f)). This is the only write of +0x00 in Freelancer.exe, so
         // the draw's "+0x00 >= 0" test keeps a lightning with a positive gap dark for good.
-        int const R = rand();
-        Lightning->bActive = 1;
-        Lightning->Timer = (float)(
+        int const r = rand();
+        lightning->active = 1;
+        lightning->timer = (float)(
             ((double)(-0.8f) -
-             (double)R * 3.0517578125e-05f * (double)0.7f) *
-            Lightning->Gap);
+             (double)r * 3.0517578125e-05f * (double)0.7f) *
+            lightning->gap);
     }
 
     // FUN_005526d0 — clear the lightning's active flag (+0x14c).
-    void LightningDisable(FNebulaLightning* Lightning)
+    void LightningDisable(NebulaLightning* lightning)
     {
-        if (Lightning->bActive != 0)
-            Lightning->bActive = 0;
+        if (lightning->active != 0)
+            lightning->active = 0;
     }
 
     // FUN_005526f0 (stdcall) — one lightning bolt segment as a camera-facing quad. The
     // inlined vector helpers (FUN_00423b60, FUN_00423b30, FUN_00411d60) each store float.
-    void LightningDrawSegment(FNebulaLightningSegment const* Seg, float const* Eye)
+    void LightningDrawSegment(NebulaLightningSegment const* seg, float const* eye)
     {
-        Vector const* const A = &Seg->A;
-        Vector const* const B = &Seg->B;
+        Vector const* const a = &seg->a;
+        Vector const* const b = &seg->b;
 
-        Vector EyeMinusA;
-        EyeMinusA.x = Eye[0] - A->x;
-        EyeMinusA.y = Eye[1] - A->y;
-        EyeMinusA.z = Eye[2] - A->z;
+        Vector eyeMinusA;
+        eyeMinusA.x = eye[0] - a->x;
+        eyeMinusA.y = eye[1] - a->y;
+        eyeMinusA.z = eye[2] - a->z;
 
-        Vector BA;
-        BA.x = B->x - A->x;
-        BA.y = B->y - A->y;
-        BA.z = B->z - A->z;
+        Vector ba;
+        ba.x = b->x - a->x;
+        ba.y = b->y - a->y;
+        ba.z = b->z - a->z;
 
         // Both products and the difference stay on the FPU, one float store (a float*float
         // product is exact in double).
-        Vector Cross;
-        Cross.x = (float)((double)EyeMinusA.z * BA.y -
-                                      (double)BA.z * EyeMinusA.y);
-        Cross.y = (float)((double)BA.z * EyeMinusA.x -
-                                      (double)EyeMinusA.z * BA.x);
-        Cross.z = (float)((double)EyeMinusA.y * BA.x -
-                                      (double)BA.y * EyeMinusA.x);
+        Vector cross;
+        cross.x = (float)((double)eyeMinusA.z * ba.y -
+                                      (double)ba.z * eyeMinusA.y);
+        cross.y = (float)((double)ba.z * eyeMinusA.x -
+                                      (double)eyeMinusA.z * ba.x);
+        cross.z = (float)((double)eyeMinusA.y * ba.x -
+                                      (double)ba.y * eyeMinusA.x);
 
         // The sum is stored to float first.
-        Vector Mid;
-        Mid.x = (A->x + B->x) * 0.5f;
-        Mid.y = (A->y + B->y) * 0.5f;
-        Mid.z = (A->z + B->z) * 0.5f;
+        Vector mid;
+        mid.x = (a->x + b->x) * 0.5f;
+        mid.y = (a->y + b->y) * 0.5f;
+        mid.z = (a->z + b->z) * 0.5f;
 
-        Vector HalfChord;
-        HalfChord.x = Mid.x - A->x;
-        HalfChord.y = Mid.y - A->y;
-        HalfChord.z = Mid.z - A->z;
+        Vector halfChord;
+        halfChord.x = mid.x - a->x;
+        halfChord.y = mid.y - a->y;
+        halfChord.z = mid.z - a->z;
 
         // Both lengths and the quotient stay on the FPU; no zero test in retail.
-        double const LenHalf = sqrt((double)HalfChord.x * HalfChord.x +
-                                    (double)HalfChord.y * HalfChord.y +
-                                    (double)HalfChord.z * HalfChord.z);
-        double const LenCross = sqrt((double)Cross.x * Cross.x +
-                                     (double)Cross.y * Cross.y +
-                                     (double)Cross.z * Cross.z);
-        double const Scale = LenHalf / LenCross;
-        Cross.x = (float)(Cross.x * Scale);
-        Cross.y = (float)(Cross.y * Scale);
-        Cross.z = (float)(Cross.z * Scale);
+        double const lenHalf = sqrt((double)halfChord.x * halfChord.x +
+                                    (double)halfChord.y * halfChord.y +
+                                    (double)halfChord.z * halfChord.z);
+        double const lenCross = sqrt((double)cross.x * cross.x +
+                                     (double)cross.y * cross.y +
+                                     (double)cross.z * cross.z);
+        double const scale = lenHalf / lenCross;
+        cross.x = (float)(cross.x * scale);
+        cross.y = (float)(cross.y * scale);
+        cross.z = (float)(cross.z * scale);
 
-        float const K = 1.15f; // DAT_005db09c
-        Vector Edge;
-        Edge.x = A->x - Mid.x;
-        Edge.y = A->y - Mid.y;
-        Edge.z = A->z - Mid.z;
-        Edge.x *= K;
-        Edge.y *= K;
-        Edge.z *= K;
-        Cross.x *= K;
-        Cross.y *= K;
-        Cross.z *= K;
+        float const k = 1.15f; // DAT_005db09c
+        Vector edge;
+        edge.x = a->x - mid.x;
+        edge.y = a->y - mid.y;
+        edge.z = a->z - mid.z;
+        edge.x *= k;
+        edge.y *= k;
+        edge.z *= k;
+        cross.x *= k;
+        cross.y *= k;
+        cross.z *= k;
 
         // The UV block (+0x18) is read without a null test.
-        float const* const UvBase = Seg->Uvs;
+        float const* const uvBase = seg->uvs;
 
-        Win3DTexCoord2f(UvBase[2], UvBase[3]); // +8, +0xc
-        Win3DVertex3f(Mid.x + Edge.x, Mid.y + Edge.y, Mid.z + Edge.z);
-        Win3DTexCoord2f(UvBase[4], UvBase[3]); // +0x10, +0xc
-        Win3DVertex3f(Mid.x + Cross.x, Mid.y + Cross.y, Mid.z + Cross.z);
-        Win3DTexCoord2f(UvBase[4], UvBase[5]); // +0x10, +0x14
-        Win3DVertex3f(Mid.x - Edge.x, Mid.y - Edge.y, Mid.z - Edge.z);
-        Win3DTexCoord2f(UvBase[2], UvBase[5]); // +8, +0x14
-        Win3DVertex3f(Mid.x - Cross.x, Mid.y - Cross.y, Mid.z - Cross.z);
+        Win3DTexCoord2f(uvBase[2], uvBase[3]); // +8, +0xc
+        Win3DVertex3f(mid.x + edge.x, mid.y + edge.y, mid.z + edge.z);
+        Win3DTexCoord2f(uvBase[4], uvBase[3]); // +0x10, +0xc
+        Win3DVertex3f(mid.x + cross.x, mid.y + cross.y, mid.z + cross.z);
+        Win3DTexCoord2f(uvBase[4], uvBase[5]); // +0x10, +0x14
+        Win3DVertex3f(mid.x - edge.x, mid.y - edge.y, mid.z - edge.z);
+        Win3DTexCoord2f(uvBase[2], uvBase[5]); // +8, +0x14
+        Win3DVertex3f(mid.x - cross.x, mid.y - cross.y, mid.z - cross.z);
     }
 
     // FUN_005529b0 — the lightning flash draw.
-    void LightningDraw(FNebulaLightning* Lightning, ICamera* Camera)
+    void LightningDraw(NebulaLightning* lightning, ICamera* camera)
     {
         // Nothing unless active (+0x14c) and the countdown +0x00 is not below zero (only an
         // ordered "less" returns). Retail FUN_005529b0 tests only these two. Nothing in
@@ -1505,180 +1505,180 @@ namespace
         // or advances the countdown, so with gap <= 0, NaN or no gap key retail goes on and
         // faults reading the null texture in FUN_00425640 (0x00425640). The port also
         // returns while the texture is null, before any render state is touched.
-        if (Lightning->bActive == 0 || Lightning->Timer < 0.0f || Lightning->Texture == nullptr)
+        if (lightning->active == 0 || lightning->timer < 0.0f || lightning->texture == nullptr)
             return;
 
-        Win3DDisable(kWin3DCullFace);
-        Win3DEnable(kWin3DBlend);
-        Win3DSetBlendFunc(kWin3DBlendOne, kWin3DBlendOne);
+        Win3DDisable(WIN3D_CULL_FACE);
+        Win3DEnable(WIN3D_BLEND);
+        Win3DSetBlendFunc(WIN3D_BLEND_ONE, WIN3D_BLEND_ONE);
         Win3DSetDepthWrite(0);
 
         // The red product stays on the FPU between the two multiplies; green and blue are
         // rounded to float after the first.
-        double const Jitter = (double)rand() * 3.0517578125e-05f;
-        float const Intensity = Lightning->Intensity;
-        float const Red =
-            (float)((double)Lightning->Color.r * Jitter * Intensity);
-        float const Green = (float)(
-            (double)(float)(Lightning->Color.g * Jitter) * Intensity);
-        float const Blue = (float)(
-            (double)(float)(Lightning->Color.b * Jitter) * Intensity);
+        double const jitter = (double)rand() * 3.0517578125e-05f;
+        float const intensity = lightning->intensity;
+        float const red =
+            (float)((double)lightning->color.r * jitter * intensity);
+        float const green = (float)(
+            (double)(float)(lightning->color.g * jitter) * intensity);
+        float const blue = (float)(
+            (double)(float)(lightning->color.b * jitter) * intensity);
 
-        Win3DApplyCamera(Camera);
+        Win3DApplyCamera(camera);
 
-        Win3DBindTexture(Lightning->Texture->GetGpuHandle(0));
+        Win3DBindTexture(lightning->texture->GetGPUHandle(0));
 
-        Win3DColor3f(Red, Green, Blue);
-        Win3DBegin(kWin3DQuads);
+        Win3DColor3f(red, green, blue);
+        Win3DBegin(WIN3D_QUADS);
 
         // Each of the eight segments draws while its age is below 3; the eye is re-read per
         // segment.
-        for (int I = 0; I < 8; ++I)
+        for (int i = 0; i < 8; ++i)
         {
-            if (Lightning->SegmentAge[I] < 3)
-                LightningDrawSegment(&Lightning->Segments[I], (const float*)Camera->GetPosition());
+            if (lightning->segmentAge[i] < 3)
+                LightningDrawSegment(&lightning->segments[i], (const float*)camera->GetPosition());
         }
 
         Win3DEnd();
         Win3DSetDepthWrite(1);
-        Win3DDisable(kWin3DBlend);
-        Win3DEnable(kWin3DCullFace);
+        Win3DDisable(WIN3D_BLEND);
+        Win3DEnable(WIN3D_CULL_FACE);
     }
 
 } // anonymous namespace
 
-void FNebulaClouds::Construct()
+void NebulaClouds::Construct()
 {
     LocalNebulaCloudsConstruct(this);
 }
 
-void FNebulaClouds::ApplyDetail(float Detail)
+void NebulaClouds::ApplyDetail(float detail)
 {
-    LocalNebulaCloudsApplyDetail(this, Detail);
+    LocalNebulaCloudsApplyDetail(this, detail);
 }
 
-void FNebulaClouds::ReleaseBits()
+void NebulaClouds::ReleaseBits()
 {
     LocalNebulaCloudsReleaseBits(this);
 }
 
-void FNebulaClouds::RegenExcluded(void* ExclusionCtx)
+void NebulaClouds::RegenExcluded(void* exclusionCtx)
 {
-    LocalNebulaCloudsRegenExcluded(this, ExclusionCtx);
+    LocalNebulaCloudsRegenExcluded(this, exclusionCtx);
 }
 
-void FNebulaClouds::Update(ICamera* Camera, float Dt, float Visibility,
-                           Exclusion::NebulaExclusionZoneMgr* ExclusionMgr)
+void NebulaClouds::Update(ICamera* camera, float dt, float visibility,
+                           Exclusion::CNebulaExclusionZoneMgr* exclusionMgr)
 {
-    LocalNebulaCloudsUpdate(this, Camera, Dt, Visibility, ExclusionMgr);
+    LocalNebulaCloudsUpdate(this, camera, dt, visibility, exclusionMgr);
 }
 
-void FNebulaClouds::ParseIni(INI_Reader& Reader, FShapeDB* Shapes)
+void NebulaClouds::ParseINI(INIReader& reader, ShapeDB* shapes)
 {
-    LocalNebulaCloudsParseIni(this, Reader, Shapes);
+    LocalNebulaCloudsParseINI(this, reader, shapes);
 }
 
-// FUN_00504e60 -- vt+0x00. Caller: StarSysLoadIni's [Nebula] block. No test of `this` or of
+// FUN_00504e60 -- vt+0x00. Caller: StarSysLoadINI's [Nebula] block. No test of `this` or of
 // either string.
-void FNebulaEffect::Load(char const* FilePath, char const* ZoneName)
+void CNebulaEffect::Load(char const* filePath, char const* zoneName)
 {
-    if (FlagLoaded != 0)
+    if (m_FlagLoaded != 0)
         Shutdown();
-    bReachPending = 1;
+    m_ReachPending = 1;
 
     // A missing zone is an FDUMP error and nothing else -- the zone's GetShape is called
     // regardless.
-    unsigned const SystemId = StarSysGetActiveSystemId();
-    Zone = const_cast<Universe::IZone*>(Universe::get_zone(SystemId, ZoneName));
-    if (Zone == nullptr)
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: Nebula linked to missing Zone (%s)",
-              "E:\\FL\\Scratch\\Source\\Client\\Space\\Nebula.cpp", 0x1ee, ZoneName);
-    (void)Zone->GetShape();
+    unsigned const systemID = StarSysGetActiveSystemID();
+    m_Zone = const_cast<Universe::IZone*>(Universe::GetZone(systemID, zoneName));
+    if (m_Zone == nullptr)
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Nebula linked to missing Zone (%s)",
+              "E:\\FL\\Scratch\\Source\\Client\\Space\\Nebula.cpp", 0x1ee, zoneName);
+    (void)m_Zone->GetShape();
 
-    BitAlpha = 0.75f;
-    Opacity = 0.75f;
-    ExteriorShapeCount = 0;
-    for (int I = 0; I < 8; ++I)
-        ExteriorShapeWeights[I] = 1.0f;
-    FogDistance = 10000.0f;
-    FogNear = 0.0f;
-    ActiveExclusionZone = nullptr;
-    ExclusionImmersion = 0.0f;
-    bHasExclusionShell = 0;
-    ActiveExclusionShell = nullptr;
-    BackLightningTimer = -1.0f;
-    PlaneSlices = 1;
+    m_BitAlpha = 0.75f;
+    m_Opacity = 0.75f;
+    m_ExteriorShapeCount = 0;
+    for (int i = 0; i < 8; ++i)
+        m_ExteriorShapeWeights[i] = 1.0f;
+    m_FogDistance = 10000.0f;
+    m_FogNear = 0.0f;
+    m_ActiveExclusionZone = nullptr;
+    m_ExclusionImmersion = 0.0f;
+    m_HasExclusionShell = 0;
+    m_ActiveExclusionShell = nullptr;
+    m_BackLightningTimer = -1.0f;
+    m_PlaneSlices = 1;
 
-    INI_Reader Reader;
-    char FullPath[MAX_PATH];
-    GetFileSysPath(FullPath, FilePath, DALib::g_Data);
-    if (!Reader.open(FullPath, false))
+    INIReader reader;
+    char fullPath[MAX_PATH];
+    GetFileSysPath(fullPath, filePath, DALib::g_Data);
+    if (!reader.Open(fullPath, false))
     {
         // An error, then the rebuild and the light as usual.
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: unable to open nebula file %s",
-              "E:\\FL\\Scratch\\Source\\Client\\Space\\Nebula.cpp", 0x312, FullPath);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: unable to open nebula file %s",
+              "E:\\FL\\Scratch\\Source\\Client\\Space\\Nebula.cpp", 0x312, fullPath);
     }
     else
     {
         // A header nobody names is skipped.
-        while (Reader.read_header())
+        while (reader.ReadHeader())
         {
-            if (Reader.is_header("Exterior"))
+            if (reader.IsHeader("Exterior"))
             {
-                ParseExteriorSection(Reader);
+                ParseExteriorSection(reader);
             }
-            else if (Reader.is_header("Clouds"))
+            else if (reader.IsHeader("Clouds"))
             {
                 // Only the ctor is guarded by the null test.
-                void* const Mem = operator new(sizeof(FNebulaClouds));
-                FNebulaClouds* Clouds = nullptr;
-                if (Mem != nullptr)
+                void* const mem = operator new(sizeof(NebulaClouds));
+                NebulaClouds* clouds = nullptr;
+                if (mem != nullptr)
                 {
-                    Clouds = static_cast<FNebulaClouds*>(Mem);
-                    LocalNebulaCloudsConstruct(Clouds);
+                    clouds = static_cast<NebulaClouds*>(mem);
+                    LocalNebulaCloudsConstruct(clouds);
                 }
-                LocalNebulaCloudsSetDetail(Clouds, G_NebulaDetail);
-                LocalNebulaCloudsParseIni(Clouds, Reader, &Shapes);
-                Clouds->Owner = Zone;
-                PushClouds(Clouds);
+                LocalNebulaCloudsSetDetail(clouds, g_NebulaDetail);
+                LocalNebulaCloudsParseINI(clouds, reader, &m_Shapes);
+                clouds->m_Owner = m_Zone;
+                PushClouds(clouds);
             }
-            else if (Reader.is_header("ObjectFog"))
+            else if (reader.IsHeader("ObjectFog"))
             {
                 // Recognised and skipped -- its keys are never read.
             }
-            else if (Reader.is_header("Fog"))
+            else if (reader.IsHeader("Fog"))
             {
-                ParseFogSection(Reader);
+                ParseFogSection(reader);
             }
-            else if (Reader.is_header("TexturePanels"))
+            else if (reader.IsHeader("TexturePanels"))
             {
                 // FUN_00425b30 with no base directory.
-                while (Reader.read_value())
+                while (reader.ReadValue())
                 {
-                    if (Reader.is_value("file"))
-                        Shapes.Load(GetFullFilename(Reader.get_value_string()), nullptr);
+                    if (reader.IsValue("file"))
+                        m_Shapes.Load(GetFullFilename(reader.GetValueString()), nullptr);
                 }
             }
-            else if (Reader.is_header("Lightning"))
+            else if (reader.IsHeader("Lightning"))
             {
-                LightningLoadIni(&Lightning, Reader);
-                Lightning.Zone = Zone;
+                LightningLoadINI(&m_Lightning, reader);
+                m_Lightning.zone = m_Zone;
             }
-            else if (Reader.is_header("BackgroundLightning"))
+            else if (reader.IsHeader("BackgroundLightning"))
             {
-                ParseBackgroundLightningSection(Reader);
+                ParseBackgroundLightningSection(reader);
             }
-            else if (Reader.is_header("DynamicLightning"))
+            else if (reader.IsHeader("DynamicLightning"))
             {
-                ParseDynamicLightningSection(Reader);
+                ParseDynamicLightningSection(reader);
             }
-            else if (Reader.is_header("NebulaLight"))
+            else if (reader.IsHeader("NebulaLight"))
             {
-                ParseNebulaLightSection(Reader);
+                ParseNebulaLightSection(reader);
             }
-            else if (Reader.is_header("Exclusion Zones"))
+            else if (reader.IsHeader("Exclusion Zones"))
             {
-                ParseExclusionZonesSection(Reader, SystemId);
+                ParseExclusionZonesSection(reader, systemID);
             }
         }
     }
@@ -1690,1006 +1690,1006 @@ void FNebulaEffect::Load(char const* FilePath, char const* ZoneName)
         // Only a strictly positive period builds the light. There is no else: +0x270 keeps
         // whatever it held (null from the ctor, or the pointer the last Shutdown released --
         // retail never clears it there).
-        float const Period = DynLightningDuration;
-        if (Period > 0.0f)
+        float const period = m_DynLightningDuration;
+        if (period > 0.0f)
         {
             // FUN_00537a90(0x12c); the result is used with no null test.
-            void* Mem = GameLightHeapAlloc(sizeof(FGameLight));
-            FGameLight* Light = nullptr;
-            if (Mem != nullptr)
-                Light = GameLightConstruct(static_cast<FGameLight*>(Mem));
-            DynamicLight = Light;
+            void* mem = GameLightHeapAlloc(sizeof(CGameLight));
+            CGameLight* light = nullptr;
+            if (mem != nullptr)
+                light = GameLightConstruct(static_cast<CGameLight*>(mem));
+            m_DynamicLight = light;
             // Type 3 = directional.
-            Light->SetType(kLightDirectional, false);
-            Vector Zero = {0.0f, 0.0f, 0.0f};
-            Light->SetPosition(&Zero);
-            unsigned char White[3] = {0xff, 0xff, 0xff};
-            Light->SetColorBytesAlt(White);
-            Light->SetRangeRaw(500000.0f);
+            light->SetType(LIGHT_DIRECTIONAL, false);
+            Vector zero = {0.0f, 0.0f, 0.0f};
+            light->SetPosition(&zero);
+            unsigned char white[3] = {0xff, 0xff, 0xff};
+            light->SetColorBytesAlt(white);
+            light->SetRangeRaw(500000.0f);
             // Success turns it straight off again when its flag bit 3 is set (FUN_005097c0's
             // flicker enables it).
-            if (!Light->FGameLight::Enable())
+            if (!light->CGameLight::Enable())
             {
-                Light->Release();
+                light->Release();
                 // Retail passes the double 500000.0 to a "%d".
-                FDUMP(kFdumpWarning,
+                g_Fdump(FDUMP_WARNING,
                       "%s(%d) : *** WARNING: Could not create nebula light of range %d",
                       "E:\\FL\\Scratch\\Source\\Client\\Space\\Nebula.cpp", 0x32a, 500000.0);
-                DynamicLight = nullptr;
+                m_DynamicLight = nullptr;
             }
-            else if ((Light->Flags & kLightFlagEnabled) != 0)
+            else if ((light->m_Flags & LIGHT_FLAG_ENABLED) != 0)
             {
-                GameLightVirtualDisable(Light);
+                GameLightVirtualDisable(light);
             }
         }
     }
 
-    FlagLoaded = 1;
+    m_FlagLoaded = 1;
 }
 
 // LAB_00508b00 — screen fog fade overlay, then the lightning (+0x100). No test of `this` or
 // Camera.
-void FNebulaEffect::DrawFogOverlay(FSpaceCamera* Camera)
+void CNebulaEffect::DrawFogOverlay(CSpaceCamera* camera)
 {
-    if (FlagLoaded == 0)
+    if (m_FlagLoaded == 0)
         return;
-    ICamera* const Cam = Camera;
+    ICamera* const cam = camera;
 
     // Both are called and their results dropped.
-    (void)Zone->GetPos();
-    (void)Cam->GetOrientation();
+    (void)m_Zone->GetPos();
+    (void)cam->GetOrientation();
 
-    float const* const FadePtr = &InsideFade;
-    bool bDrawOverlay = true;
+    float const* const fadePtr = &m_InsideFade;
+    bool drawOverlay = true;
     // Only an ordered "less" clears +0x2b8.
-    if (*FadePtr < 1.0f)
-        bFullOverlayDrawn = 0;
+    if (*fadePtr < 1.0f)
+        m_FullOverlayDrawn = 0;
     // Otherwise a set +0x2b8 goes straight to the lightning.
-    if (!(*FadePtr < 1.0f) && bFullOverlayDrawn != 0)
-        bDrawOverlay = false;
+    if (!(*fadePtr < 1.0f) && m_FullOverlayDrawn != 0)
+        drawOverlay = false;
     // <= 0 or unordered skips to the lightning.
-    else if (!(*FadePtr > 0.0f))
-        bDrawOverlay = false;
+    else if (!(*fadePtr > 0.0f))
+        drawOverlay = false;
 
-    if (bDrawOverlay)
+    if (drawOverlay)
     {
-        if (*FadePtr >= 1.0f)
-            bFullOverlayDrawn = 1;
+        if (*fadePtr >= 1.0f)
+            m_FullOverlayDrawn = 1;
     }
 
-    if (bDrawOverlay)
+    if (drawOverlay)
     {
         // Copied before the state calls.
-        float const Alpha = *FadePtr;
-        Win3DSetOrtho2DForCamera(Camera);
-        Win3DDisable(kWin3DLightingCap);
+        float const alpha = *fadePtr;
+        Win3DSetOrtho2DForCamera(camera);
+        Win3DDisable(WIN3D_LIGHTING_CAP);
         Win3DSetDepthWrite(0);
-        Win3DDisable(kWin3DDepthTest);
-        Win3DDisable(kWin3DTexture2D); // GL_TEXTURE_2D
-        Win3DEnable(kWin3DBlend);
-        Win3DDisable(kWin3DCullFace);
-        Win3DSetBlendFunc(kWin3DBlendSrcAlpha, kWin3DBlendInvSrcAlpha);
-        Win3DBegin(kWin3DQuads);
-        FColorRGB const* Rgb = &FogColor;
-        Win3DColor4f(Rgb->r, Rgb->g, Rgb->b, Alpha);
+        Win3DDisable(WIN3D_DEPTH_TEST);
+        Win3DDisable(WIN3D_TEXTURE2D); // GL_TEXTURE_2D
+        Win3DEnable(WIN3D_BLEND);
+        Win3DDisable(WIN3D_CULL_FACE);
+        Win3DSetBlendFunc(WIN3D_BLEND_SRC_ALPHA, WIN3D_BLEND_INV_SRC_ALPHA);
+        Win3DBegin(WIN3D_QUADS);
+        ColorRGB const* rgb = &m_FogColor;
+        Win3DColor4f(rgb->r, rgb->g, rgb->b, alpha);
         // The viewport rect is used with no null test.
-        int const* const Vp = Cam->GetViewport();
+        int const* const vp = cam->GetViewport();
         Win3DVertex3f(0.0f, 0.0f, 0.0f);
-        Win3DVertex3f((float)(Vp[2] - Vp[0]), 0.0f, 0.0f);
-        Win3DVertex3f((float)(Vp[2] - Vp[0]), (float)(Vp[3] - Vp[1]),
+        Win3DVertex3f((float)(vp[2] - vp[0]), 0.0f, 0.0f);
+        Win3DVertex3f((float)(vp[2] - vp[0]), (float)(vp[3] - vp[1]),
                       0.0f);
-        Win3DVertex3f(0.0f, (float)(Vp[3] - Vp[1]), 0.0f);
+        Win3DVertex3f(0.0f, (float)(vp[3] - vp[1]), 0.0f);
         Win3DEnd();
         Win3DSetDepthWrite(1);
-        Win3DEnable(kWin3DDepthTest);
-        Win3DDisable(kWin3DBlend);
-        Win3DEnable(kWin3DCullFace);
-        Win3DApplyCameraPerspective(Cam);
+        Win3DEnable(WIN3D_DEPTH_TEST);
+        Win3DDisable(WIN3D_BLEND);
+        Win3DEnable(WIN3D_CULL_FACE);
+        Win3DApplyCameraPerspective(cam);
     }
 
     // +0x294 is re-read; only a value strictly above 0 draws the lightning.
-    if (*FadePtr > 0.0f)
-        LightningDraw(&Lightning, Camera);
+    if (*fadePtr > 0.0f)
+        LightningDraw(&m_Lightning, camera);
 }
 
-// LAB_00508cf0 — fog shell (fill sheets) under the MaterialBatcher / depth gate. No test of
-// `this`, Camera, the MaterialBatcher or the Pipeline.
-void FNebulaEffect::DrawFogShell(FSpaceCamera* Camera)
+// LAB_00508cf0 — fog shell (fill sheets) under the g_MaterialBatcher / depth gate. No test of
+// `this`, Camera, the g_MaterialBatcher or the Pipeline.
+void CNebulaEffect::DrawFogShell(CSpaceCamera* camera)
 {
-    if (FlagLoaded == 0)
+    if (m_FlagLoaded == 0)
         return;
     // Only an ordered "less" goes on.
-    float const Fade = InsideFade;
-    if (!(Fade < 1.0f))
+    float const fade = m_InsideFade;
+    if (!(fade < 1.0f))
         return;
 
     SetMaterialBatchBinOrder(1, -1);
     DALib::g_Pipeline->SetRenderState(D3DRS_LIGHTING, 0);
     Win3DSetDepthWrite(0);
-    Win3DDisable(kWin3DDepthTest);
+    Win3DDisable(WIN3D_DEPTH_TEST);
     EngineLightClearRegisteredList();
     DALib::g_Pipeline->SetRenderState(D3DRS_AMBIENT, -1);
 
     // 12 dwords: the 3x3 axes and, at +0x24, the position.
-    ICamera* const Cam = Camera;
-    Transform Xform;
-    memcpy(&Xform, Cam->GetOrientation(), sizeof(Xform));
+    ICamera* const cam = camera;
+    Transform xform;
+    memcpy(&xform, cam->GetOrientation(), sizeof(xform));
     // The passed camera, not the active space camera.
-    Win3DApplyCamera(Cam);
-    DrawFillSheets(Xform.Translation.x, Xform.Translation.y, Xform.Translation.z);
+    Win3DApplyCamera(cam);
+    DrawFillSheets(xform.translation.x, xform.translation.y, xform.translation.z);
 
     SetMaterialBatchBinOrder(1, 1);
     DALib::g_Pipeline->SetRenderState(D3DRS_LIGHTING, 1);
     Win3DSetDepthWrite(1);
-    Win3DEnable(kWin3DDepthTest);
+    Win3DEnable(WIN3D_DEPTH_TEST);
 }
 
-// FUN_00508e00 — fog render states + FNebulaEffect::DrawExteriorBits under the MaterialBatcher / depth gate.
-// No null tests on `this`, the Pipeline or the MaterialBatcher, and no guard on a zero +0x298
+// FUN_00508e00 — fog render states + CNebulaEffect::DrawExteriorBits under the g_MaterialBatcher / depth gate.
+// No null tests on `this`, the Pipeline or the g_MaterialBatcher, and no guard on a zero +0x298
 // (retail divides straight through).
-void FNebulaEffect::DrawExteriorBitsPass(FSpaceCamera* Camera)
+void CNebulaEffect::DrawExteriorBitsPass(CSpaceCamera* camera)
 {
-    if (FlagLoaded == 0)
+    if (m_FlagLoaded == 0)
         return;
-    float const FarZ = FogStart;
-    float const Near = FogNear;
-    float const FogDist = FogDistance;
-    double T = ((double)FarZ - Near) * 20.0 / FogDist;
-    if (T < 0.0)
-        T = 0.0;
-    float const FogEnd = (float)((T + 1.0) * FogDist + FarZ);
-    FogApplyColorAndRange(&FogColor.r, FarZ, FogEnd);
+    float const farZ = m_FogStart;
+    float const nearValue = m_FogNear;
+    float const fogDist = m_FogDistance;
+    double t = ((double)farZ - nearValue) * 20.0 / fogDist;
+    if (t < 0.0)
+        t = 0.0;
+    float const fogEnd = (float)((t + 1.0) * fogDist + farZ);
+    FogApplyColorAndRange(&m_FogColor.r, farZ, fogEnd);
 
     SetMaterialBatchBinOrder(1, -1);
     DALib::g_Pipeline->SetRenderState(D3DRS_LIGHTING, 0);
     Win3DSetDepthWrite(0);
-    Win3DDisable(kWin3DDepthTest);
+    Win3DDisable(WIN3D_DEPTH_TEST);
     EngineLightClearRegisteredList();
     DALib::g_Pipeline->SetRenderState(D3DRS_AMBIENT, -1);
 
-    DrawExteriorBits(Camera);
+    DrawExteriorBits(camera);
 
     SetMaterialBatchBinOrder(1, 1);
     DALib::g_Pipeline->SetRenderState(D3DRS_LIGHTING, 1);
     Win3DSetDepthWrite(1);
-    Win3DEnable(kWin3DDepthTest);
-    Win3DDisable(kWin3DFog); // GL_FOG
+    Win3DEnable(WIN3D_DEPTH_TEST);
+    Win3DDisable(WIN3D_FOG); // GL_FOG
 }
 
 // LAB_00508f20 — exclusion-shell mesh draw, only while Update found a shell for the current
 // exclusion zone (+0x2c / +0x30).
-void FNebulaEffect::DrawExclusionShell(FSpaceCamera* Camera)
+void CNebulaEffect::DrawExclusionShell(CSpaceCamera* camera)
 {
-    if (FlagLoaded == 0)
+    if (m_FlagLoaded == 0)
         return;
-    if (bHasExclusionShell == 0)
+    if (m_HasExclusionShell == 0)
         return;
 
     // Depth test and culling are left alone.
     SetMaterialBatchBinOrder(1, -1);
     DALib::g_Pipeline->SetRenderState(D3DRS_LIGHTING, 0);
     EngineLightClearRegisteredList();
-    int SavedRs8b = 0;
-    DALib::g_Pipeline->GetRenderState(D3DRS_AMBIENT, &SavedRs8b);
+    int savedRs8b = 0;
+    DALib::g_Pipeline->GetRenderState(D3DRS_AMBIENT, &savedRs8b);
     DALib::g_Pipeline->SetRenderState(D3DRS_AMBIENT, -1);
     Win3DSetDepthWrite(0);
-    Win3DDisable(kWin3DFog);
+    Win3DDisable(WIN3D_FOG);
 
     // Kept on the FPU.
-    double Alpha = ((double)ExclusionImmersion - 0.2f) * 1.25f;
-    if (Alpha < 0.0)
-        Alpha = 0.0f;
-    else if (Alpha > 1.0)
-        Alpha = 1.0f;
+    double alpha = ((double)m_ExclusionImmersion - 0.2f) * 1.25f;
+    if (alpha < 0.0)
+        alpha = 0.0f;
+    else if (alpha > 1.0)
+        alpha = 1.0f;
 
-    FNebulaZoneShell* const Shell = ActiveExclusionShell;
-    Shell->UserData[0] = Shell->Tint.r;
-    Shell->UserData[1] = Shell->Tint.g;
-    Shell->UserData[2] = Shell->Tint.b;
-    Shell->UserData[4] = (float)(Alpha * Shell->MaxAlpha);
+    NebulaZoneShell* const shell = m_ActiveExclusionShell;
+    shell->userData[0] = shell->tint.r;
+    shell->userData[1] = shell->tint.g;
+    shell->userData[2] = shell->tint.b;
+    shell->userData[4] = (float)(alpha * shell->maxAlpha);
 
-    Exclusion::NebulaExclusionZone* const Excl = ActiveExclusionZone;
-    Universe::IZone const& Zone = *Excl->ZonePtr;
-    float const Scale = (float)(
-        (double)Zone.GetRadius() * Shell->ShellScalar * 0.001f);
-    Transform ScaleXf;
-    memset(&ScaleXf, 0, sizeof(ScaleXf));
-    ScaleXf.Rotation.E[0][0] = Scale;
-    ScaleXf.Rotation.E[1][1] = Scale;
-    ScaleXf.Rotation.E[2][2] = Scale;
+    Exclusion::NebulaExclusionZone* const excl = m_ActiveExclusionZone;
+    Universe::IZone const& zone = *excl->m_ZonePtr;
+    float const scale = (float)(
+        (double)zone.GetRadius() * shell->shellScalar * 0.001f);
+    Transform scaleXf;
+    memset(&scaleXf, 0, sizeof(scaleXf));
+    scaleXf.rotation.e[0][0] = scale;
+    scaleXf.rotation.e[1][1] = scale;
+    scaleXf.rotation.e[2][2] = scale;
 
-    Transform const& ZoneXf = Zone.GetTransform();
-    Transform Scaled;
-    AcquireNebulaMath()->MulTransform(Scaled, ZoneXf, ScaleXf);
-    DALib::g_Engine->SetInstanceMatrix(Shell->Handle.EngineInstance, &Scaled);
+    Transform const& zoneXf = zone.GetTransform();
+    Transform scaled;
+    AcquireNebulaMath()->MulTransform(scaled, zoneXf, scaleXf);
+    DALib::g_Engine->SetInstanceMatrix(shell->handle.m_EngineInstance, &scaled);
 
-    if (Shell->Handle.EngineInstance != InvalidInstanceIndex)
+    if (shell->handle.m_EngineInstance != INVALID_INSTANCE_INDEX)
     {
-        DALib::g_Renderer->RenderInstance(Camera, Shell->Handle.EngineInstance, 1.0f, kDrawNoCull | kDrawPickSwitch, nullptr,
+        DALib::g_Renderer->RenderInstance(camera, shell->handle.m_EngineInstance, 1.0f, DRAW_NO_CULL | DRAW_PICK_SWITCH, nullptr,
                               nullptr);
     }
 
     SetMaterialBatchBinOrder(1, 1);
     DALib::g_Pipeline->SetRenderState(D3DRS_CULLMODE, D3DCULL_CW);
     DALib::g_Pipeline->SetRenderState(D3DRS_LIGHTING, 1);
-    DALib::g_Pipeline->SetRenderState(D3DRS_AMBIENT, SavedRs8b);
+    DALib::g_Pipeline->SetRenderState(D3DRS_AMBIENT, savedRs8b);
     Win3DSetDepthWrite(1);
 }
 
 // LAB_00509340 — exterior distance factor against the zone (+0x20, not the exclusion +0x24).
-float FNebulaEffect::ZoneExteriorFactor(float const* CamPos3)
+float CNebulaEffect::ZoneExteriorFactor(float const* camPos3)
 {
-    Universe::IZone const& Zone = *this->Zone;
-    Vector const& ZonePos = Zone.GetPos();
-    Vector Dir;
-    Dir.x = CamPos3[0] - ZonePos.x;
-    Dir.y = CamPos3[1] - ZonePos.y;
-    Dir.z = CamPos3[2] - ZonePos.z;
+    Universe::IZone const& zone = *this->m_Zone;
+    Vector const& zonePos = zone.GetPos();
+    Vector dir;
+    dir.x = camPos3[0] - zonePos.x;
+    dir.y = camPos3[1] - zonePos.y;
+    dir.z = camPos3[2] - zonePos.z;
 
     // The squared distance is rounded to float, the squared radius is not; <= or unordered
     // goes on.
-    double const Radius = Zone.GetRadius();
-    float const DistSq = (float)(
-        ((double)Dir.x * Dir.x + (double)Dir.z * Dir.z) +
-        (double)Dir.y * Dir.y);
-    if (DistSq > Radius * Radius)
+    double const radius = zone.GetRadius();
+    float const distSq = (float)(
+        ((double)dir.x * dir.x + (double)dir.z * dir.z) +
+        (double)dir.y * dir.y);
+    if (distSq > radius * radius)
         return 0.0f;
 
     // double .rdata:005c7720; >= or unordered goes on.
-    if (DistSq < 0.1)
+    if (distSq < 0.1)
         return 1.0f;
 
-    double const Dist = sqrt((double)DistSq);
-    float const DistF = (float)Dist;
-    double const Inv = 1.0 / Dist;
-    Dir.x = (float)(Dir.x * Inv);
-    Dir.y = (float)(Dir.y * Inv);
-    Dir.z = (float)(Dir.z * Inv);
+    double const dist = sqrt((double)distSq);
+    float const distF = (float)dist;
+    double const inv = 1.0 / dist;
+    dir.x = (float)(dir.x * inv);
+    dir.y = (float)(dir.y * inv);
+    dir.z = (float)(dir.z * inv);
 
     // The unrounded edge is tested, the float edge divided.
-    double const Edge = (double)Zone.GetRadiusAlong(Dir) - DistF;
-    float const EdgeF = (float)Edge;
-    if (Edge < 0.0)
+    double const edge = (double)zone.GetRadiusAlong(dir) - distF;
+    float const edgeF = (float)edge;
+    if (edge < 0.0)
         return 0.0f;
 
-    float const FogDist = FogDistance;
-    if (EdgeF > FogDist)
+    float const fogDist = m_FogDistance;
+    if (edgeF > fogDist)
         return 1.0f;
-    return EdgeF / FogDist;
+    return edgeF / fogDist;
 }
 
 // LAB_00504bf0 / LAB_00504c00 / LAB_00509470 / LAB_00509660 / LAB_00509670: plain float
 // getters, no test of `this`.
-float FNebulaEffect::GetInsideFade()
+float CNebulaEffect::GetInsideFade()
 {
-    return InsideFade;
+    return m_InsideFade;
 }
 
-float FNebulaEffect::GetSunBurnthroughIntensity()
+float CNebulaEffect::GetSunBurnthroughIntensity()
 {
-    return SunBurnthroughIntensity;
+    return m_SunBurnthroughIntensity;
 }
 
-float FNebulaEffect::GetSunBurnthroughScaler()
+float CNebulaEffect::GetSunBurnthroughScaler()
 {
-    return SunBurnthroughScaler;
+    return m_SunBurnthroughScaler;
 }
 
 // LAB_00509480 — copy the fog RGB (+0x2a0); no tests. Returns Out, which the space scene's
 // lighting pass uses.
-float* FNebulaEffect::CopyFogRgb(float* OutRgb3)
+float* CNebulaEffect::CopyFogRGB(float* outRGB3)
 {
-    FColorRGB const* Src = &FogColor;
-    OutRgb3[0] = Src->r;
-    OutRgb3[1] = Src->g;
-    OutRgb3[2] = Src->b;
-    return OutRgb3;
+    ColorRGB const* src = &m_FogColor;
+    outRGB3[0] = src->r;
+    outRGB3[1] = src->g;
+    outRGB3[2] = src->b;
+    return outRGB3;
 }
 
 // LAB_005094b0 — fog RGB with the background-lightning flicker (or a plain copy of +0x2a0
 // when idle). No test of `this` or of the out pointer; every exit returns Out.
-FColorRGB* FNebulaEffect::FillFogRgb(FColorRGB* OutRgb3)
+ColorRGB* CNebulaEffect::FillFogRGB(ColorRGB* outRGB3)
 {
     // Copy when the period is <= 0; a NaN period goes on.
-    float const Period = BackLightningDuration;
-    if (Period <= 0.0f)
+    float const period = m_BackLightningDuration;
+    if (period <= 0.0f)
     {
-        FColorRGB const* Src = &FogColor;
-        OutRgb3->r = Src->r;
-        OutRgb3->g = Src->g;
-        OutRgb3->b = Src->b;
-        return OutRgb3;
+        ColorRGB const* src = &m_FogColor;
+        outRGB3->r = src->r;
+        outRGB3->g = src->g;
+        outRGB3->b = src->b;
+        return outRGB3;
     }
 
     // The sum is stored as float; the unrounded value is compared below.
-    float const AccPrev = BackLightningTimer;
-    bBackLightningFlash = 0;
-    float const Dt = FrameDelta;
-    double const Acc = (double)Dt + AccPrev;
-    BackLightningTimer = (float)Acc;
+    float const accPrev = m_BackLightningTimer;
+    m_BackLightningFlash = 0;
+    float const dt = m_FrameDelta;
+    double const acc = (double)dt + accPrev;
+    m_BackLightningTimer = (float)acc;
 
-    if (AccPrev > 0.0f)
+    if (accPrev > 0.0f)
     {
         // A sum strictly above the period re-arms the countdown.
-        bBackLightningFlash = 1;
-        if (Acc > Period)
+        m_BackLightningFlash = 1;
+        if (acc > period)
         {
-            int const R = rand();
-            BackLightningTimer = (float)(
-                ((double)R * 3.0517578125e-05f * (double)0.7f - 1.5) *
-                BackLightningGap);
+            int const r = rand();
+            m_BackLightningTimer = (float)(
+                ((double)r * 3.0517578125e-05f * (double)0.7f - 1.5) *
+                m_BackLightningGap);
         }
     }
-    else if (Acc > 0.0)
+    else if (acc > 0.0)
     {
-        bBackLightningFlash = 1;
+        m_BackLightningFlash = 1;
     }
 
-    if (bBackLightningFlash == 0)
+    if (m_BackLightningFlash == 0)
     {
-        FColorRGB const* Src = &FogColor;
-        OutRgb3->r = Src->r;
-        OutRgb3->g = Src->g;
-        OutRgb3->b = Src->b;
-        return OutRgb3;
+        ColorRGB const* src = &m_FogColor;
+        outRGB3->r = src->r;
+        outRGB3->g = src->g;
+        outRGB3->b = src->b;
+        return outRGB3;
     }
 
     // Scale stays on the FPU.
-    float const U0 = (float)((double)rand() * 3.0517578125e-05f);
-    int const Rand2 = rand();
-    double const Scale = (double)Rand2 * BackLightningIntensity * U0 *
+    float const u0 = (float)((double)rand() * 3.0517578125e-05f);
+    int const rand2 = rand();
+    double const scale = (double)rand2 * m_BackLightningIntensity * u0 *
                          3.0517578125e-05f;
     // The green and blue products are stored as float before the base is added; the red
     // product stays on the FPU. (Retail compares green's unrounded sum below, which clamps
     // to the same value.)
-    float const GreenProduct = (float)(Scale * BackLightningColor.g);
-    float const BlueProduct = (float)(Scale * BackLightningColor.b);
-    float R = (float)(Scale * BackLightningColor.r + FogColor.r);
-    float G = GreenProduct + FogColor.g;
-    float Bv = BlueProduct + FogColor.b;
+    float const greenProduct = (float)(scale * m_BackLightningColor.g);
+    float const blueProduct = (float)(scale * m_BackLightningColor.b);
+    float r = (float)(scale * m_BackLightningColor.r + m_FogColor.r);
+    float g = greenProduct + m_FogColor.g;
+    float bv = blueProduct + m_FogColor.b;
     // Keep only a value below 1.0; anything else (>=, NaN) becomes 1.0f.
-    if (!(R < 1.0f))
-        R = 1.0f;
-    if (!(G < 1.0f))
-        G = 1.0f;
-    if (!(Bv < 1.0f))
-        Bv = 1.0f;
-    OutRgb3->r = R;
-    OutRgb3->g = G;
-    OutRgb3->b = Bv;
-    return OutRgb3;
+    if (!(r < 1.0f))
+        r = 1.0f;
+    if (!(g < 1.0f))
+        g = 1.0f;
+    if (!(bv < 1.0f))
+        bv = 1.0f;
+    outRGB3->r = r;
+    outRGB3->g = g;
+    outRGB3->b = bv;
+    return outRGB3;
 }
 
-float FNebulaEffect::GetFogStart()
+float CNebulaEffect::GetFogStart()
 {
-    return FogStart;
+    return m_FogStart;
 }
 
 // FUN_00509680 — fog factor; +0x24 is the active NebulaExclusionZone*.
-float FNebulaEffect::FogFactor(float const* CamPos3)
+float CNebulaEffect::FogFactor(float const* camPos3)
 {
-    float const FarZ = FogEnd;
-    Exclusion::NebulaExclusionZone* const Excl = ActiveExclusionZone;
-    if (Excl != nullptr)
+    float const farZ = m_FogEnd;
+    Exclusion::NebulaExclusionZone* const excl = m_ActiveExclusionZone;
+    if (excl != nullptr)
     {
-        // Blended between FarZ and FogNear + FogDistance by the immersion.
-        double const Inside = Excl->ZonePtr->GetImmersion(*reinterpret_cast<Vector const*>(CamPos3));
-        float const Span = FogNear + FogDistance;
-        return (float)((1.0f - Inside) * Span + Inside * FarZ);
+        // Blended between FarZ and m_FogNear + m_FogDistance by the immersion.
+        double const inside = excl->m_ZonePtr->GetImmersion(*reinterpret_cast<Vector const*>(camPos3));
+        float const span = m_FogNear + m_FogDistance;
+        return (float)((1.0f - inside) * span + inside * farZ);
     }
 
     // FarZ when F >= 1 or unordered.
-    double F = ZoneExteriorFactor(CamPos3);
-    if (!(F < 1.0f))
-        return FarZ;
-    F = F * F;
-    if (F < 0.0001f)
-        F = 0.0001f;
-    return (float)(FarZ / F);
+    double f = ZoneExteriorFactor(camPos3);
+    if (!(f < 1.0f))
+        return farZ;
+    f = f * f;
+    if (f < 0.0001f)
+        f = 0.0001f;
+    return (float)(farZ / f);
 }
 
-float FNebulaEffect::GetFogEnd()
+float CNebulaEffect::GetFogEnd()
 {
-    return FogEnd;
+    return m_FogEnd;
 }
 
 // LAB_00509710. The one stack argument is never read; the draw pass pushes DAT_006164d4
 // there. No test of `this` in retail.
-float FNebulaEffect::FogFarClamp(float Unused)
+float CNebulaEffect::FogFarClamp(float unused)
 {
-    (void)Unused;
+    (void)unused;
     // 500.0f is .rdata 0x005d9668. The compare below uses the unrounded sum.
-    const double Sum = (double)GetFogEnd() + 500.0f;
-    float V = (float)Sum;
+    const double sum = (double)GetFogEnd() + 500.0f;
+    float v = (float)sum;
     // An unordered sum is kept.
-    const float Floor = FogFarMin;
-    if (Sum < Floor)
-        V = Floor;
+    const float floorValue = m_FogFarMin;
+    if (sum < floorValue)
+        v = floorValue;
     // Only the exclusion pointer is tested; 500.0 is double .rdata 0x005db0c0. V <= R or
     // unordered returns R.
-    Exclusion::NebulaExclusionZone* const Excl = ActiveExclusionZone;
-    if (Excl == nullptr)
-        return V;
+    Exclusion::NebulaExclusionZone* const excl = m_ActiveExclusionZone;
+    if (excl == nullptr)
+        return v;
 
-    const double Radius = (double)Excl->ZonePtr->GetRadius();
-    const double R = (Radius + Radius) + 500.0;
-    if (!(V > R))
-        return (float)R;
-    return V;
+    const double radius = (double)excl->m_ZonePtr->GetRadius();
+    const double r = (radius + radius) + 500.0;
+    if (!(v > r))
+        return (float)r;
+    return v;
 }
 
 // LAB_00509770 — the [NebulaLight] ambient bytes (+0x2cd..+0x2cf) when their flag +0x2cc is
 // set, else null; no test of `this`. Reader: the space scene's ambient lerp.
-unsigned char const* FNebulaEffect::GetAmbientBytes()
+unsigned char const* CNebulaEffect::GetAmbientBytes()
 {
-    if (bHasAmbient == 0)
+    if (m_HasAmbient == 0)
         return nullptr;
-    return Ambient;
+    return m_Ambient;
 }
 
 // FUN_00504880, shared with the JumpShipEffect colour getter (JumpShipEffectColor,
 // space_scene_obj_draw.cpp). No test of `this`.
-Universe::IZone* FNebulaEffect::GetZone()
+Universe::IZone* CNebulaEffect::GetZone()
 {
-    return Zone;
+    return m_Zone;
 }
 
 // FUN_00509790. No tests of `this`, the out pointer or the zone.
-float FNebulaEffect::GetZoneCenterRadius(float* OutPos3)
+float CNebulaEffect::GetZoneCenterRadius(float* outPos3)
 {
-    Vector const& Pos = Zone->GetPos();
-    OutPos3[0] = Pos.x;
-    OutPos3[1] = Pos.y;
-    OutPos3[2] = Pos.z;
-    return Zone->GetRadius();
+    Vector const& pos = m_Zone->GetPos();
+    outPos3[0] = pos.x;
+    outPos3[1] = pos.y;
+    outPos3[2] = pos.z;
+    return m_Zone->GetRadius();
 }
 
-FNebulaEffectCompanion::FNebulaEffectCompanion()
+NebulaEffectCompanion::NebulaEffectCompanion()
 {
-    EffectArch = nullptr;
-    Sound = nullptr;
-    Effect = nullptr;
-    Light = nullptr;
+    effectArch = nullptr;
+    sound = nullptr;
+    effect = nullptr;
+    light = nullptr;
 }
 
-FNebulaEffectCompanion::~FNebulaEffectCompanion()
+NebulaEffectCompanion::~NebulaEffectCompanion()
 {
     CliEffectCompanionClear(this);
 }
 
-FNebulaCloudsListStorage::FNebulaCloudsListStorage()
+NebulaCloudsListStorage::NebulaCloudsListStorage()
 {
-    FNebulaCloudsListNode* ListSent = static_cast<FNebulaCloudsListNode*>(operator new(0xc));
-    ListSent->Next = ListSent;
-    ListSent->Prev = ListSent;
-    Sentinel = ListSent;
-    Count = 0;
+    NebulaCloudsListNode* listSent = static_cast<NebulaCloudsListNode*>(operator new(0xc));
+    listSent->next = listSent;
+    listSent->prev = listSent;
+    sentinel = listSent;
+    count = 0;
 }
 
-FNebulaCloudsListStorage::~FNebulaCloudsListStorage()
+NebulaCloudsListStorage::~NebulaCloudsListStorage()
 {
-    FNebulaCloudsListNode* Node = Sentinel->Next;
-    while (Node != Sentinel)
+    NebulaCloudsListNode* node = sentinel->next;
+    while (node != sentinel)
     {
-        FNebulaCloudsListNode* const Next = Node->Next;
-        operator delete(Node);
-        Node = Next;
+        NebulaCloudsListNode* const next = node->next;
+        operator delete(node);
+        node = next;
     }
-    operator delete(Sentinel);
-    Sentinel = nullptr;
-    Count = 0;
+    operator delete(sentinel);
+    sentinel = nullptr;
+    count = 0;
 }
 
-FNebulaEffect::FNebulaEffect()
-    : ActiveExclusionZone(nullptr), ExclusionImmersion(0), bHasExclusionShell(0),
-      ActiveExclusionShell(nullptr)
+CNebulaEffect::CNebulaEffect()
+    : m_ActiveExclusionZone(nullptr), m_ExclusionImmersion(0), m_HasExclusionShell(0),
+      m_ActiveExclusionShell(nullptr)
 {
     // FUN_00504970. Bytes not stored below are deliberately left untouched.
-    Lightning.bActive = 0;
+    m_Lightning.active = 0;
 
-    ExteriorShapeCount = 0;
-    ExteriorBitCount = 0;
-    ExteriorBits = nullptr;
-    Zone = nullptr;
-    FlagLoaded = 0;
-    bHasAmbient = 0;
-    EquatorBias = 0.0f;
-    InsideFade = 0.0f;
-    MaxCloudsReach = 0.0f;
-    FillShape = nullptr;
-    ExclusionMgr = nullptr;
+    m_ExteriorShapeCount = 0;
+    m_ExteriorBitCount = 0;
+    m_ExteriorBits = nullptr;
+    m_Zone = nullptr;
+    m_FlagLoaded = 0;
+    m_HasAmbient = 0;
+    m_EquatorBias = 0.0f;
+    m_InsideFade = 0.0f;
+    m_MaxCloudsReach = 0.0f;
+    m_FillShape = nullptr;
+    m_ExclusionMgr = nullptr;
 
     // Retail erases the (empty) zone_shell map here (FUN_00509d60).
-    ZoneShells.clear();
+    m_ZoneShells.clear();
 
-    bBackLightningFlash = 0;
-    DynamicLight = nullptr;
-    FrameDelta = 0.0f;
+    m_BackLightningFlash = 0;
+    m_DynamicLight = nullptr;
+    m_FrameDelta = 0.0f;
 
-    MinBits = 4;
-    MaxBits = 8;
-    BitRadiusMin = 1.0f;
-    BitRadiusMax = 1.0f;
-    MoveBitPercent = 0.75f; // 0x3f400000
-    bCullBackBits = 1;
+    m_MinBits = 4;
+    m_MaxBits = 8;
+    m_BitRadiusMin = 1.0f;
+    m_BitRadiusMax = 1.0f;
+    m_MoveBitPercent = 0.75f; // 0x3f400000
+    m_CullBackBits = 1;
 
-    ExclusionSortTimer = 0.1f;   // 0x3dcccccd
-    ExteriorSortTimer = 10.0f;   // 0x41200000
-    ExteriorOrientTimer = 0.2f;  // 0x3e4ccccd
+    m_ExclusionSortTimer = 0.1f;   // 0x3dcccccd
+    m_ExteriorSortTimer = 10.0f;   // 0x41200000
+    m_ExteriorOrientTimer = 0.2f;  // 0x3e4ccccd
 
-    BackLightningGap = 10.0f;      // 0x41200000
-    BackLightningDuration = 0.5f;  // 0x3f000000
-    BackLightningTimer = -1.0f;    // 0xbf800000
-    BackLightningColor.r = 0.25f; // 0x3e800000
-    BackLightningColor.g = 0.25f;
-    BackLightningColor.b = 0.25f;
-    BackLightningIntensity = 1.0f;
+    m_BackLightningGap = 10.0f;      // 0x41200000
+    m_BackLightningDuration = 0.5f;  // 0x3f000000
+    m_BackLightningTimer = -1.0f;    // 0xbf800000
+    m_BackLightningColor.r = 0.25f; // 0x3e800000
+    m_BackLightningColor.g = 0.25f;
+    m_BackLightningColor.b = 0.25f;
+    m_BackLightningIntensity = 1.0f;
 
-    DynLightningGap = 3.0f;       // 0x40400000
-    DynLightningDuration = 0.5f;  // 0x3f000000
-    DynLightningTimer = -1.0f;    // 0xbf800000
-    DynLightningColor.r = 1.0f;
-    DynLightningColor.g = 1.0f;
-    DynLightningColor.b = 1.0f;
-    DynAmbientIntensity = 0.25f;  // 0x3e800000
-    DynIntensityIncrease = 0.75f; // 0x3f400000
+    m_DynLightningGap = 3.0f;       // 0x40400000
+    m_DynLightningDuration = 0.5f;  // 0x3f000000
+    m_DynLightningTimer = -1.0f;    // 0xbf800000
+    m_DynLightningColor.r = 1.0f;
+    m_DynLightningColor.g = 1.0f;
+    m_DynLightningColor.b = 1.0f;
+    m_DynAmbientIntensity = 0.25f;  // 0x3e800000
+    m_DynIntensityIncrease = 0.75f; // 0x3f400000
 
-    SunBurnthroughIntensity = 0.5f; // 0x3f000000
-    SunBurnthroughScaler = 1.75f;   // 0x3fe00000
-    FogFarMin = 5000.0f;            // 0x459c4000
+    m_SunBurnthroughIntensity = 0.5f; // 0x3f000000
+    m_SunBurnthroughScaler = 1.75f;   // 0x3fe00000
+    m_FogFarMin = 5000.0f;            // 0x459c4000
 }
 
-FNebulaEffect* NebulaCreate()
+CNebulaEffect* NebulaCreate()
 {
-    FNebulaEffect* const Nebula = new FNebulaEffect;
-    Nebula->Detail(G_NebulaDetail);
-    return Nebula;
+    CNebulaEffect* const nebula = new CNebulaEffect;
+    nebula->Detail(g_NebulaDetail);
+    return nebula;
 }
 
-void NebulaDestroy(FNebulaEffect* Nebula)
+void NebulaDestroy(CNebulaEffect* nebula)
 {
     // FUN_00509b70: a non-null nebula gets the deleting dtor (vt+0x58).
-    if (Nebula == nullptr)
+    if (nebula == nullptr)
         return;
-    delete Nebula;
+    delete nebula;
 }
 
-void FNebulaEffect::Detail(float Detail)
+void CNebulaEffect::Detail(float detail)
 {
     // LAB_00509ac0 -- vt+0x54. The global detail is not written here (the options callback
     // FUN_00509b80 does that); no test of `this` or of a node.
-    FNebulaCloudsListNode* const Sentinel = Clouds.Sentinel;
-    for (FNebulaCloudsListNode* N = Sentinel->Next; N != Sentinel; N = N->Next)
-        LocalNebulaCloudsApplyDetail(N->Clouds, Detail);
+    NebulaCloudsListNode* const sentinel = m_Clouds.sentinel;
+    for (NebulaCloudsListNode* n = sentinel->next; n != sentinel; n = n->next)
+        LocalNebulaCloudsApplyDetail(n->clouds, detail);
     Rebuild();
 }
 
-void NebulaApplyGlobalDetail(float Detail)
+void NebulaApplyGlobalDetail(float detail)
 {
     // FUN_00509b80 — PerfOptions Nebula callback.
     RaiseActiveSpaceCameraCut(); // FUN_0054bd50, before the store
-    G_NebulaDetail = Detail;
-    std::list<FNebulaEffect*>& Nebulae = StarSysNebulaList();
-    for (std::list<FNebulaEffect*>::iterator It = Nebulae.begin(); It != Nebulae.end(); ++It)
+    g_NebulaDetail = detail;
+    std::list<CNebulaEffect*>& nebulae = StarSysNebulaList();
+    for (std::list<CNebulaEffect*>::iterator it = nebulae.begin(); it != nebulae.end(); ++it)
     {
-        FNebulaEffect* const Nebula = *It;
-        Nebula->Detail(Detail);
+        CNebulaEffect* const nebula = *it;
+        nebula->Detail(detail);
 
     }
-    TexturePanelsApplyDetailAll(Detail); // FUN_00509f60
+    TexturePanelsApplyDetailAll(detail); // FUN_00509f60
 }
 
-void FNebulaEffect::OrientExteriorBits(float Tx, float Ty, float Tz)
+void CNebulaEffect::OrientExteriorBits(float tx, float ty, float tz)
 {
     // FUN_00507340: re-aim each exterior bit's axis (+0x14..+0x1c) square to the direction from
     // the bit to the target. No test of `this`, the zone or the buffer; no zero-length test.
-    Vector const ZonePos = Zone->GetPos();
-    float const RelX = Tx - ZonePos.x;
-    float const RelY = Ty - ZonePos.y;
-    float const RelZ = Tz - ZonePos.z;
+    Vector const zonePos = m_Zone->GetPos();
+    float const relX = tx - zonePos.x;
+    float const relY = ty - zonePos.y;
+    float const relZ = tz - zonePos.z;
 
-    for (int I = 0; I < ExteriorBitCount; ++I)
+    for (int i = 0; i < m_ExteriorBitCount; ++i)
     {
-        FNebulaExteriorBit* const Bit = &ExteriorBits[I];
+        NebulaExteriorBit* const bit = &m_ExteriorBits[i];
         // D = normalize(Rel - anchor). The z difference is squared as unrounded * float. Dx and
         // Dz are stored as floats, Dy stays on the FPU; the dot below uses the unrounded Dz, the
         // cross the stored one.
-        double const A = static_cast<double>(RelX) - Bit->Offset.x;
-        double const Bv = static_cast<double>(RelY) - Bit->Offset.y;
-        double const C = static_cast<double>(RelZ) - Bit->Offset.z;
-        float const CF = static_cast<float>(C);
-        float const Inv = static_cast<float>(1.0f / sqrt((C * CF + Bv * Bv) + A * A));
-        float const Dx = static_cast<float>(A * Inv);
-        double const Dy = Bv * Inv;
-        double const DzExt = static_cast<double>(CF) * Inv;
-        float const DzF = static_cast<float>(DzExt);
+        double const a = static_cast<double>(relX) - bit->offset.x;
+        double const bv = static_cast<double>(relY) - bit->offset.y;
+        double const c = static_cast<double>(relZ) - bit->offset.z;
+        float const CF = static_cast<float>(c);
+        float const inv = static_cast<float>(1.0f / sqrt((c * CF + bv * bv) + a * a));
+        float const dx = static_cast<float>(a * inv);
+        double const dy = bv * inv;
+        double const dzExt = static_cast<double>(CF) * inv;
+        float const dzF = static_cast<float>(dzExt);
 
         // Only strictly above 0.25 re-aims.
-        double const Dot =
-            fabs((DzExt * Bit->Axis.z + Dy * Bit->Axis.y) + static_cast<double>(Dx) * Bit->Axis.x);
-        if (!(Dot > 0.25))
+        double const dot =
+            fabs((dzExt * bit->axis.z + dy * bit->axis.y) + static_cast<double>(dx) * bit->axis.x);
+        if (!(dot > 0.25))
             continue;
 
         // N = D x O, on the FPU.
-        double const Cx = Dy * Bit->Axis.z - static_cast<double>(DzF) * Bit->Axis.y;
-        double const Cy = static_cast<double>(DzF) * Bit->Axis.x - static_cast<double>(Dx) * Bit->Axis.z;
-        double const Cz = static_cast<double>(Dx) * Bit->Axis.y - Dy * Bit->Axis.x;
-        float const CzF = static_cast<float>(Cz);
-        float const CInv = static_cast<float>(1.0f / sqrt((Cz * CzF + Cy * Cy) + Cx * Cx));
-        float const Ncx = static_cast<float>(Cx * CInv);
-        double const Ncy = Cy * CInv;
-        double const Ncz = static_cast<double>(CzF) * CInv;
+        double const cx = dy * bit->axis.z - static_cast<double>(dzF) * bit->axis.y;
+        double const cy = static_cast<double>(dzF) * bit->axis.x - static_cast<double>(dx) * bit->axis.z;
+        double const cz = static_cast<double>(dx) * bit->axis.y - dy * bit->axis.x;
+        float const czF = static_cast<float>(cz);
+        float const cInv = static_cast<float>(1.0f / sqrt((cz * czF + cy * cy) + cx * cx));
+        float const ncx = static_cast<float>(cx * cInv);
+        double const ncy = cy * cInv;
+        double const ncz = static_cast<double>(czF) * cInv;
         // O = N x D.
-        Bit->Axis.x = static_cast<float>(Ncy * DzF - Ncz * Dy);
-        Bit->Axis.y = static_cast<float>(Ncz * Dx - static_cast<double>(DzF) * Ncx);
-        Bit->Axis.z = static_cast<float>(Dy * Ncx - Ncy * Dx);
+        bit->axis.x = static_cast<float>(ncy * dzF - ncz * dy);
+        bit->axis.y = static_cast<float>(ncz * dx - static_cast<double>(dzF) * ncx);
+        bit->axis.z = static_cast<float>(dy * ncx - ncy * dx);
     }
 }
 
 namespace
 {
     // FUN_00506600's projection step (rings and the two caps).
-    void NebulaBitProject(Universe::IZone* Zone, Vector const& Point, Vector const& ZonePos,
-                          FNebulaExteriorBit* Bit)
+    void NebulaBitProject(Universe::IZone* zone, Vector const& point, Vector const& zonePos,
+                          NebulaExteriorBit* bit)
     {
-        Vector const Surface = Zone->GetSurfacePoint(Point);
-        Bit->Offset.x = Surface.x - ZonePos.x;
-        Bit->Offset.y = Surface.y - ZonePos.y;
-        Bit->Offset.z = Surface.z - ZonePos.z;
+        Vector const surface = zone->GetSurfacePoint(point);
+        bit->offset.x = surface.x - zonePos.x;
+        bit->offset.y = surface.y - zonePos.y;
+        bit->offset.z = surface.z - zonePos.z;
     }
 
 } // namespace
 
 // FUN_00506600's pull-in step: the factor on the FPU, no zero test. Len is the caller's
 // sqrt; the sites differ in their summation order.
-void FNebulaEffect::BitShrink(FNebulaExteriorBit* Bit, double Len)
+void CNebulaEffect::BitShrink(NebulaExteriorBit* bit, double len)
 {
-    double const Margin = (double)MoveBitPercent * BitRadius;
-    double const Shrink = (Len - Margin) / Len;
-    Bit->Offset.x = (float)(Shrink * Bit->Offset.x);
-    Bit->Offset.y = (float)(Shrink * Bit->Offset.y);
-    Bit->Offset.z = (float)(Shrink * Bit->Offset.z);
+    double const margin = (double)m_MoveBitPercent * m_BitRadius;
+    double const shrink = (len - margin) / len;
+    bit->offset.x = (float)(shrink * bit->offset.x);
+    bit->offset.y = (float)(shrink * bit->offset.y);
+    bit->offset.z = (float)(shrink * bit->offset.z);
 }
 
-void FNebulaEffect::Rebuild()
+void CNebulaEffect::Rebuild()
 {
     // FUN_00506600: the exterior bits (+0xe0, count +0xdc) rebuilt on the zone's surface. No
     // test of `this`.
-    operator delete(ExteriorBits);
-    ExteriorBits = nullptr;
-    ExteriorBitCount = 0;
+    operator delete(m_ExteriorBits);
+    m_ExteriorBits = nullptr;
+    m_ExteriorBitCount = 0;
 
     // double 0.05 (0x005d5b58); only an ordered "less" returns. The zone is the one pointer
     // tested.
-    if ((double)G_NebulaDetail < 0.05 || Zone == nullptr)
+    if ((double)g_NebulaDetail < 0.05 || m_Zone == nullptr)
         return;
 
-    Vector const ZonePos = Zone->GetPos();
+    Vector const zonePos = m_Zone->GetPos();
 
     // Intermediates stay on the FPU.
-    double const OneMinusDetail = 1.0 - (double)G_NebulaDetail;
-    double const Ease = 1.0f - OneMinusDetail * OneMinusDetail;
-    double const OneMinusEase = 1.0f - Ease;
-    float const Scale = (float)((G_NebulaDetailEase * OneMinusEase + Ease) *
-                                           BitRadius);
-    float const Density = (float)(
-        (1.0 - (double)G_NebulaDetail) * G_NebulaDetailMix + G_NebulaDetail);
-    BitAlpha =
-        (float)((OneMinusEase * G_NebulaDetailFog + Ease) * Opacity);
+    double const oneMinusDetail = 1.0 - (double)g_NebulaDetail;
+    double const ease = 1.0f - oneMinusDetail * oneMinusDetail;
+    double const oneMinusEase = 1.0f - ease;
+    float const scale = (float)((g_NebulaDetailEase * oneMinusEase + ease) *
+                                           m_BitRadius);
+    float const density = (float)(
+        (1.0 - (double)g_NebulaDetail) * g_NebulaDetailMix + g_NebulaDetail);
+    m_BitAlpha =
+        (float)((oneMinusEase * g_NebulaDetailFog + ease) * m_Opacity);
 
     // Per-slice bit counts: max_bits at the middle slice, min_bits at the ends.
-    int const MidCount = (int)((double)MaxBits * Density + 0.5f);
-    int const EndCount = (int)((double)MinBits * Density + 0.5f);
+    int const midCount = (int)((double)m_MaxBits * density + 0.5f);
+    int const endCount = (int)((double)m_MinBits * density + 0.5f);
 
-    int const PlaneSlices = this->PlaneSlices;
-    if (PlaneSlices <= 0)
+    int const planeSlices = this->m_PlaneSlices;
+    if (planeSlices <= 0)
         return;
 
     // Shape weights normalised; the sum on the FPU, no zero test.
     {
-        float* const Weights = ExteriorShapeWeights;
-        int const WeightCount = ExteriorShapeCount;
-        double Sum = 0.0f;
-        for (int I = 0; I < WeightCount; ++I)
-            Sum += Weights[I];
-        if (WeightCount > 0)
+        float* const weights = m_ExteriorShapeWeights;
+        int const weightCount = m_ExteriorShapeCount;
+        double sum = 0.0f;
+        for (int i = 0; i < weightCount; ++i)
+            sum += weights[i];
+        if (weightCount > 0)
         {
-            double const InvSum = 1.0f / Sum;
-            for (int I = 0; I < ExteriorShapeCount; ++I)
-                Weights[I] = (float)(InvSum * Weights[I]);
+            double const invSum = 1.0f / sum;
+            for (int i = 0; i < m_ExteriorShapeCount; ++i)
+                weights[i] = (float)(invSum * weights[i]);
         }
     }
 
     // Total bit count: W rises to the middle slice and falls after it. This pass multiplies by
     // a float 1.0f / Mid; the ring pass below divides by Mid.
-    float const Mid = (float)((double)(PlaneSlices - 1) * 0.5);
-    int BitTotal = 0;
-    if (PlaneSlices == 1)
+    float const mid = (float)((double)(planeSlices - 1) * 0.5);
+    int bitTotal = 0;
+    if (planeSlices == 1)
     {
-        BitTotal = MidCount;
+        bitTotal = midCount;
     }
     else
     {
-        float const InvMid = (float)(1.0f / (double)Mid);
-        double const EndCountD = EndCount;
-        float const MidCountF = (float)MidCount;
-        for (int I = 0; I < PlaneSlices; ++I)
+        float const invMid = (float)(1.0f / (double)mid);
+        double const endCountD = endCount;
+        float const midCountF = (float)midCount;
+        for (int i = 0; i < planeSlices; ++i)
         {
-            double const T = I;
-            double W;
-            if (T > Mid)
-                W = 1.0f - (T - Mid) * InvMid;
+            double const t = i;
+            double w;
+            if (t > mid)
+                w = 1.0f - (t - mid) * invMid;
             else
-                W = T * InvMid;
-            BitTotal += (int)floor((1.0 - W) * EndCountD + MidCountF * W + 0.5);
+                w = t * invMid;
+            bitTotal += (int)floor((1.0 - w) * endCountD + midCountF * w + 0.5);
         }
     }
 
     // + 2 for the two polar caps; the buffer is neither tested nor cleared.
-    int const BitCount = BitTotal + 2;
-    ExteriorBitCount = BitCount;
-    FNebulaExteriorBit* const Bits =
-        static_cast<FNebulaExteriorBit*>(operator new((unsigned)BitCount << 5));
-    ExteriorBits = Bits;
+    int const bitCount = bitTotal + 2;
+    m_ExteriorBitCount = bitCount;
+    NebulaExteriorBit* const bits =
+        static_cast<NebulaExteriorBit*>(operator new((unsigned)bitCount << 5));
+    m_ExteriorBits = bits;
 
     // Per bit: a random radius, the axis sin/cos of a random angle and 0, a weighted random
     // shape.
 
-    for (int I = 0; I < ExteriorBitCount; ++I)
+    for (int i = 0; i < m_ExteriorBitCount; ++i)
     {
-        FNebulaExteriorBit* const Bit = &Bits[I];
-        float const RadiusLo = BitRadiusMin;
-        float const RadiusHi = BitRadiusMax;
-        int const RRadius = rand();
-        Bit->Radius = (float)(
-            ((double)RRadius * 3.0517578125e-05f *
-                 ((double)RadiusHi - RadiusLo) +
-             RadiusLo) *
-            Scale);
+        NebulaExteriorBit* const bit = &bits[i];
+        float const radiusLo = m_BitRadiusMin;
+        float const radiusHi = m_BitRadiusMax;
+        int const rRadius = rand();
+        bit->radius = (float)(
+            ((double)rRadius * 3.0517578125e-05f *
+                 ((double)radiusHi - radiusLo) +
+             radiusLo) *
+            scale);
         // 2pi is double 0x005c97f8.
-        int const RAngle = rand();
-        double const Angle =
-            (double)RAngle * 3.0517578125e-05f * 6.2831854820251465;
-        Bit->Axis.x = (float)sin(Angle);
-        Bit->Axis.y = (float)cos(Angle);
-        Bit->Axis.z = 0.0f;
+        int const rAngle = rand();
+        double const angle =
+            (double)rAngle * 3.0517578125e-05f * 6.2831854820251465;
+        bit->axis.x = (float)sin(angle);
+        bit->axis.y = (float)cos(angle);
+        bit->axis.z = 0.0f;
         // The weights accumulate on the FPU. No match leaves +0x10 as it was.
-        int const RPick = rand();
-        float const Pick = (float)((double)RPick * 3.0517578125e-05f);
-        int const WeightCount = ExteriorShapeCount;
-        double Running = 0.0f;
-        for (int J = 0; J < WeightCount; ++J)
+        int const rPick = rand();
+        float const pick = (float)((double)rPick * 3.0517578125e-05f);
+        int const weightCount = m_ExteriorShapeCount;
+        double running = 0.0f;
+        for (int j = 0; j < weightCount; ++j)
         {
-            Running += ExteriorShapeWeights[J];
-            if (Pick < Running)
+            running += m_ExteriorShapeWeights[j];
+            if (pick < running)
             {
-                Bit->Shape = ExteriorShapes[J];
+                bit->shape = m_ExteriorShapes[j];
                 break;
             }
         }
     }
 
     // The latitude rings. The phase carries over between slices.
-    FNebulaExteriorBit* Bit = Bits;
-    float Phase = 0.0f;
-    for (int Slice = 0; Slice < this->PlaneSlices; ++Slice)
+    NebulaExteriorBit* bit = bits;
+    float phase = 0.0f;
+    for (int slice = 0; slice < this->m_PlaneSlices; ++slice)
     {
-        int const Slices = this->PlaneSlices;
-        int SliceBits;
-        if (Slices == 1)
+        int const slices = this->m_PlaneSlices;
+        int sliceBits;
+        if (slices == 1)
         {
-            SliceBits = MidCount;
+            sliceBits = midCount;
         }
         else
         {
             // Past the middle the phase becomes pi (0x005c8a5c) / SliceBits, no zero test.
-            float const T = (float)Slice;
-            double W;
-            if (T > Mid)
-                W = 1.0f - ((double)T - Mid) / Mid;
+            float const t = (float)slice;
+            double w;
+            if (t > mid)
+                w = 1.0f - ((double)t - mid) / mid;
             else
-                W = (double)T / Mid;
-            SliceBits = (int)(
-                floor((1.0 - W) * EndCount + (double)MidCount * W + 0.5));
-            if (T > Mid)
-                Phase = (float)(3.1415927f / (double)SliceBits);
+                w = (double)t / mid;
+            sliceBits = (int)(
+                floor((1.0 - w) * endCount + (double)midCount * w + 0.5));
+            if (t > mid)
+                phase = (float)(3.1415927f / (double)sliceBits);
         }
 
-        double const Lat =
-            acos(((((double)Slice + 1.0f) / ((double)Slices + 1.0f)) *
+        double const lat =
+            acos(((((double)slice + 1.0f) / ((double)slices + 1.0f)) *
                       2.0 -
                   1.0f) *
-                 EquatorBias);
+                 m_EquatorBias);
 
-        if (SliceBits <= 0)
+        if (sliceBits <= 0)
             continue;
 
         // cos(Lat) is stored as float, sin(Lat) stays double.
-        double const BitsD = SliceBits;
-        float const CosLat = (float)cos(Lat);
-        double const SinLat = sin(Lat);
-        float const PointY = ZonePos.y + CosLat;
-        for (int BitIndex = 0; BitIndex < SliceBits; ++BitIndex)
+        double const bitsD = sliceBits;
+        float const cosLat = (float)cos(lat);
+        double const sinLat = sin(lat);
+        float const pointY = zonePos.y + cosLat;
+        for (int bitIndex = 0; bitIndex < sliceBits; ++bitIndex)
         {
             // x is kept unrounded for the point; the offset is overwritten by the projection.
-            Bit->Offset.y = CosLat;
-            double const Angle =
-                (double)BitIndex * 6.2831854820251465 / BitsD + Phase;
-            double const DirX = cos(Angle) * SinLat;
-            Bit->Offset.x = (float)DirX;
-            float const DirZ = (float)(sin(Angle) * SinLat);
-            Bit->Offset.z = DirZ;
-            Vector Point;
-            Point.x = (float)(ZonePos.x + DirX);
-            Point.y = PointY;
-            Point.z = ZonePos.z + DirZ;
-            NebulaBitProject(Zone, Point, ZonePos, Bit);
-            double const Len = sqrt(((double)Bit->Offset.z * Bit->Offset.z +
-                                     (double)Bit->Offset.y * Bit->Offset.y) +
-                                    (double)Bit->Offset.x * Bit->Offset.x);
-            BitShrink(Bit, Len);
-            ++Bit;
+            bit->offset.y = cosLat;
+            double const angle =
+                (double)bitIndex * 6.2831854820251465 / bitsD + phase;
+            double const dirX = cos(angle) * sinLat;
+            bit->offset.x = (float)dirX;
+            float const dirZ = (float)(sin(angle) * sinLat);
+            bit->offset.z = dirZ;
+            Vector point;
+            point.x = (float)(zonePos.x + dirX);
+            point.y = pointY;
+            point.z = zonePos.z + dirZ;
+            NebulaBitProject(m_Zone, point, zonePos, bit);
+            double const len = sqrt(((double)bit->offset.z * bit->offset.z +
+                                     (double)bit->offset.y * bit->offset.y) +
+                                    (double)bit->offset.x * bit->offset.x);
+            BitShrink(bit, len);
+            ++bit;
         }
     }
 
     // The +Y cap; same length order.
-    Vector Point;
-    Point.x = ZonePos.x;
-    Point.y = ZonePos.y + 1.0f;
-    Point.z = ZonePos.z;
-    NebulaBitProject(Zone, Point, ZonePos, Bit);
-    double const TopLen = sqrt(((double)Bit->Offset.z * Bit->Offset.z +
-                                (double)Bit->Offset.y * Bit->Offset.y) +
-                               (double)Bit->Offset.x * Bit->Offset.x);
-    BitShrink(Bit, TopLen);
-    ++Bit;
+    Vector point;
+    point.x = zonePos.x;
+    point.y = zonePos.y + 1.0f;
+    point.z = zonePos.z;
+    NebulaBitProject(m_Zone, point, zonePos, bit);
+    double const topLen = sqrt(((double)bit->offset.z * bit->offset.z +
+                                (double)bit->offset.y * bit->offset.y) +
+                               (double)bit->offset.x * bit->offset.x);
+    BitShrink(bit, topLen);
+    ++bit;
 
     // The -Y cap; this length sums (x^2 + y^2) + z^2.
-    Point.y = ZonePos.y - 1.0f;
-    NebulaBitProject(Zone, Point, ZonePos, Bit);
-    double const BottomLen = sqrt(((double)Bit->Offset.x * Bit->Offset.x +
-                                   (double)Bit->Offset.y * Bit->Offset.y) +
-                                  (double)Bit->Offset.z * Bit->Offset.z);
-    BitShrink(Bit, BottomLen);
+    point.y = zonePos.y - 1.0f;
+    NebulaBitProject(m_Zone, point, zonePos, bit);
+    double const bottomLen = sqrt(((double)bit->offset.x * bit->offset.x +
+                                   (double)bit->offset.y * bit->offset.y) +
+                                  (double)bit->offset.z * bit->offset.z);
+    BitShrink(bit, bottomLen);
 }
 
-void FNebulaEffect::Update(FSpaceCamera* Camera, float Dt)
+void CNebulaEffect::Update(CSpaceCamera* camera, float dt)
 {
     // LAB_00506f20 — vtable +0x08.
-    FrameDelta = Dt;
+    m_FrameDelta = dt;
 
     // After a (re)load (+0x4c), +0x2b4 = the largest clouds reach. Retail inlines
     // NebulaExclusionZoneMgr::set_max_distance (Common .text:06242b70).
-    if (bReachPending != 0)
+    if (m_ReachPending != 0)
     {
-        MaxCloudsReach = 0.0f;
-        FNebulaCloudsListNode* const Sentinel = this->Clouds.Sentinel;
-        for (FNebulaCloudsListNode* N = Sentinel->Next; N != Sentinel; N = N->Next)
+        m_MaxCloudsReach = 0.0f;
+        NebulaCloudsListNode* const sentinel = this->m_Clouds.sentinel;
+        for (NebulaCloudsListNode* n = sentinel->next; n != sentinel; n = n->next)
         {
-            FNebulaClouds const* const Clouds = N->Clouds;
-            double const Reach =
-                (double)Clouds->MaxDistance * 0.5f + Clouds->PuffRadius;
-            if (Reach > MaxCloudsReach)
-                MaxCloudsReach = (float)Reach;
+            NebulaClouds const* const clouds = n->clouds;
+            double const reach =
+                (double)clouds->m_MaxDistance * 0.5f + clouds->m_PuffRadius;
+            if (reach > m_MaxCloudsReach)
+                m_MaxCloudsReach = (float)reach;
         }
-        if (ExclusionMgr != nullptr)
-            ExclusionMgr->set_max_distance(MaxCloudsReach);
-        bReachPending = 0;
+        if (m_ExclusionMgr != nullptr)
+            m_ExclusionMgr->SetMaxDistance(m_MaxCloudsReach);
+        m_ReachPending = 0;
     }
 
-    ICamera* const Cam = Camera;
-    const Vector* const CamPosPtr = Cam->GetPosition();
-    Vector CamPos;
-    CamPos = *CamPosPtr;
-    // The camera's cut flag, byte +0xbc of the camera object (FSpaceCamera::bCut, raised by
+    ICamera* const cam = camera;
+    const Vector* const camPosPtr = cam->GetPosition();
+    Vector camPos;
+    camPos = *camPosPtr;
+    // The camera's cut flag, byte +0xbc of the camera object (CSpaceCamera::m_Cut, raised by
     // FUN_0054bd50 when the view jumps); retail reads it raw.
-    unsigned char const CameraCut = Camera->bCut;
+    unsigned char const cameraCut = camera->m_Cut;
 
     // Not yet fully inside (>= and unordered skip): re-orient the exterior bits when the +0x58
     // timer is above 1.0 or the camera cut, then restart that timer.
-    if (InsideFade < 1.0)
+    if (m_InsideFade < 1.0)
     {
-        if (ExteriorOrientTimer > 1.0f || CameraCut != 0)
+        if (m_ExteriorOrientTimer > 1.0f || cameraCut != 0)
         {
-            OrientExteriorBits(CamPos.x, CamPos.y, CamPos.z);
-            ExteriorOrientTimer = 0.0f;
+            OrientExteriorBits(camPos.x, camPos.y, camPos.z);
+            m_ExteriorOrientTimer = 0.0f;
         }
     }
 
     // Partly inside: the exclusion manager is sorted around the camera on a camera cut, or
     // when +0x50 is above 0.25 and +0x58 is not zero (only an ordered equal skips).
-    if (InsideFade > 0.0)
+    if (m_InsideFade > 0.0)
     {
-        bool bSort = CameraCut != 0;
-        if (!bSort)
-            bSort = InsideFade > 0.0 && ExclusionSortTimer > 0.25f &&
-                    !(ExteriorOrientTimer == 0.0f);
-        if (bSort && ExclusionMgr != nullptr)
-            ExclusionMgr->sort(&CamPos);
+        bool sort = cameraCut != 0;
+        if (!sort)
+            sort = m_InsideFade > 0.0 && m_ExclusionSortTimer > 0.25f &&
+                    !(m_ExteriorOrientTimer == 0.0f);
+        if (sort && m_ExclusionMgr != nullptr)
+            m_ExclusionMgr->Sort(&camPos);
     }
 
     // Depth into the zone: D = |camera - zone| minus the surface distance along that
     // direction, positive outside. GetRadius is called and its result dropped. <= and
     // unordered divide.
-    Universe::IZone const* const Zone = this->Zone;
-    Vector const& ZonePos = Zone->GetPos();
-    Vector Dir;
-    Dir.x = CamPos.x - ZonePos.x;
-    Dir.y = CamPos.y - ZonePos.y;
-    Dir.z = CamPos.z - ZonePos.z;
-    (void)Zone->GetRadius();
-    float const Len = (float)sqrt((double)Dir.y * Dir.y +
-                                              (double)Dir.z * Dir.z +
-                                              (double)Dir.x * Dir.x);
-    float const FogSpan = FogDistance + FogNear;
-    double const InvLen = 1.0 / Len;
-    Dir.x = (float)(Dir.x * InvLen);
-    Dir.y = (float)(Dir.y * InvLen);
-    Dir.z = (float)(Dir.z * InvLen);
-    float const Depth = (float)((double)Len - Zone->GetRadiusAlong(Dir));
-    if (Depth > 0.0f)
-        InsideFade = 0.0f;
+    Universe::IZone const* const zone = this->m_Zone;
+    Vector const& zonePos = zone->GetPos();
+    Vector dir;
+    dir.x = camPos.x - zonePos.x;
+    dir.y = camPos.y - zonePos.y;
+    dir.z = camPos.z - zonePos.z;
+    (void)zone->GetRadius();
+    float const len = (float)sqrt((double)dir.y * dir.y +
+                                              (double)dir.z * dir.z +
+                                              (double)dir.x * dir.x);
+    float const fogSpan = m_FogDistance + m_FogNear;
+    double const invLen = 1.0 / len;
+    dir.x = (float)(dir.x * invLen);
+    dir.y = (float)(dir.y * invLen);
+    dir.z = (float)(dir.z * invLen);
+    float const depth = (float)((double)len - zone->GetRadiusAlong(dir));
+    if (depth > 0.0f)
+        m_InsideFade = 0.0f;
     else
     {
-        double const Inside = -(double)Depth;
-        if (Inside > FogSpan)
-            InsideFade = 1.0f;
+        double const inside = -(double)depth;
+        if (inside > fogSpan)
+            m_InsideFade = 1.0f;
         else
-            InsideFade = (float)(Inside / FogSpan);
+            m_InsideFade = (float)(inside / fogSpan);
     }
 
-    if (InsideFade > 0.0)
+    if (m_InsideFade > 0.0)
     {
-        FogEnd = FogDistance + FogNear;
-        FogStart = FogNear;
+        m_FogEnd = m_FogDistance + m_FogNear;
+        m_FogStart = m_FogNear;
 
         // The current exclusion zone (+0x24) is dropped when the camera's immersion falls below
         // 1e-4 (>= and unordered keep it); +0x28 keeps that immersion.
-        Exclusion::NebulaExclusionZone** const ExclSlot = &ActiveExclusionZone;
-        if (*ExclSlot != nullptr)
+        Exclusion::NebulaExclusionZone** const exclSlot = &m_ActiveExclusionZone;
+        if (*exclSlot != nullptr)
         {
-            float const Immersion = (*ExclSlot)->ZonePtr->GetImmersion(CamPos);
-            ExclusionImmersion = Immersion;
-            if (Immersion < 9.999999747378752e-05f) // DAT_005db098
+            float const immersion = (*exclSlot)->m_ZonePtr->GetImmersion(camPos);
+            m_ExclusionImmersion = immersion;
+            if (immersion < 9.999999747378752e-05f) // DAT_005db098
             {
-                *ExclSlot = nullptr;
-                ExclusionImmersion = 0.0f;
-                bHasExclusionShell = 0;
-                ActiveExclusionShell = nullptr;
+                *exclSlot = nullptr;
+                m_ExclusionImmersion = 0.0f;
+                m_HasExclusionShell = 0;
+                m_ActiveExclusionShell = nullptr;
             }
         }
 
         // With none, ask the manager straight into +0x24/+0x28 (its bool is ignored); a zone
         // found there looks its shell up in the +0x38 map.
-        if (*ExclSlot == nullptr && ExclusionMgr != nullptr)
+        if (*exclSlot == nullptr && m_ExclusionMgr != nullptr)
         {
-            ExclusionMgr->is_in_exclusion_zone(
-                CamPos, ExclSlot, &ExclusionImmersion, true);
-            if (*ExclSlot != nullptr)
+            m_ExclusionMgr->IsInExclusionZone(
+                camPos, exclSlot, &m_ExclusionImmersion, true);
+            if (*exclSlot != nullptr)
             {
-                unsigned const Key = (*ExclSlot)->ZoneShellName.Id;
-                FNebulaZoneShellMap& Shells = ZoneShells;
-                FNebulaZoneShellMap::iterator const Found = NebulaFindZoneShell(Shells, Key);
-                if (Found != Shells.end())
+                unsigned const key = (*exclSlot)->m_ZoneShellName.m_ID;
+                NebulaZoneShellMap& shells = m_ZoneShells;
+                NebulaZoneShellMap::iterator const found = NebulaFindZoneShell(shells, key);
+                if (found != shells.end())
                 {
-                    bHasExclusionShell = 1;
-                    ActiveExclusionShell = Found->second;
+                    m_HasExclusionShell = 1;
+                    m_ActiveExclusionShell = found->second;
                 }
             }
         }
 
         // Inside a zone whose fog_far is beyond the near value, the far distance blends toward
         // it by the immersion.
-        Exclusion::NebulaExclusionZone* const Excl = *ExclSlot;
-        if (Excl != nullptr && ExclusionImmersion > 0.0f)
+        Exclusion::NebulaExclusionZone* const excl = *exclSlot;
+        if (excl != nullptr && m_ExclusionImmersion > 0.0f)
         {
-            float const FogFar = Excl->FogFar;
-            if (FogFar > FogStart)
+            float const fogFar = excl->m_FogFar;
+            if (fogFar > m_FogStart)
             {
-                float const F = ExclusionImmersion;
-                FogEnd = (float)(
-                    (1.0f - (double)F) * FogEnd +
-                    (double)FogFar * F);
+                float const f = m_ExclusionImmersion;
+                m_FogEnd = (float)(
+                    (1.0f - (double)f) * m_FogEnd +
+                    (double)fogFar * f);
             }
         }
     }
@@ -2697,274 +2697,274 @@ void FNebulaEffect::Update(FSpaceCamera* Camera, float Dt)
     {
         // Outside, the fog range follows the depth; an enabled ambient light is switched off
         // (GameLight vt+0x08, FUN_005376f0).
-        double const Near = (double)Depth + FogNear;
-        FogStart = (float)Near;
-        FogEnd = (float)(Near + FogDistance);
-        FGameLight* const Light = DynamicLight;
-        if (Light != nullptr && (Light->Flags & kLightFlagEnabled) != 0)
-            GameLightVirtualDisable(Light);
+        double const nearValue = (double)depth + m_FogNear;
+        m_FogStart = (float)nearValue;
+        m_FogEnd = (float)(nearValue + m_FogDistance);
+        CGameLight* const light = m_DynamicLight;
+        if (light != nullptr && (light->m_Flags & LIGHT_FLAG_ENABLED) != 0)
+            GameLightVirtualDisable(light);
     }
 
     // Within 300 of the surface (>= and unordered skip).
-    if (Depth < 300.0)
+    if (depth < 300.0)
     {
-        FNebulaCloudsListNode* const CloudSent = this->Clouds.Sentinel;
-        for (FNebulaCloudsListNode* N = CloudSent->Next; N != CloudSent; N = N->Next)
-            N->Clouds->Update(Camera, Dt, InsideFade, ExclusionMgr);
+        NebulaCloudsListNode* const cloudSent = this->m_Clouds.sentinel;
+        for (NebulaCloudsListNode* n = cloudSent->next; n != cloudSent; n = n->next)
+            n->clouds->Update(camera, dt, m_InsideFade, m_ExclusionMgr);
 
     }
 
     // Fully inside (< and unordered skip).
-    if (InsideFade >= 1.0f)
+    if (m_InsideFade >= 1.0f)
     {
-        Vector const CamCopy = {CamPos.x, CamPos.y, CamPos.z};
-        AmbientTick(&CamCopy);
+        Vector const camCopy = {camPos.x, camPos.y, camPos.z};
+        AmbientTick(&camCopy);
     }
 
-    ExteriorOrientTimer = Dt + ExteriorOrientTimer;
-    ExclusionSortTimer = Dt + ExclusionSortTimer;
-    ExteriorSortTimer = Dt + ExteriorSortTimer;
+    m_ExteriorOrientTimer = dt + m_ExteriorOrientTimer;
+    m_ExclusionSortTimer = dt + m_ExclusionSortTimer;
+    m_ExteriorSortTimer = dt + m_ExteriorSortTimer;
 }
 
 namespace
 {
     // FUN_00507e70: fast inverse square root, one Newton step, returned on the FPU.
     // FUN_005074e0 also inlines the same sequence twice.
-    double NebulaInvSqrt(float X)
+    double NebulaInvSqrt(float x)
     {
-        int XBits = BitCast<int>(X);
-        int const YBits = 0x5f3759df - (XBits >> 1);
-        float Y = BitCast<float>(YBits);
-        return (1.5f - (double)Y * Y * X * 0.5f) * Y;
+        int xBits = BitCast<int>(x);
+        int const yBits = 0x5f3759df - (xBits >> 1);
+        float y = BitCast<float>(yBits);
+        return (1.5f - (double)y * y * x * 0.5f) * y;
     }
 
     // FUN_00507ea0 (thiscall on the vector).
-    void NebulaScaleVec3(Vector* V, float S)
+    void NebulaScaleVec3(Vector* v, float s)
     {
-        V->x = S * V->x;
-        V->y = S * V->y;
-        V->z = S * V->z;
+        v->x = s * v->x;
+        v->y = s * v->y;
+        v->z = s * v->z;
     }
 
     // The FUN_005074e0 fog-sheet edge: normalize, then scale to the zone's reach * 1.15f
     // (Vec3Length is FUN_00410190); both factors on the FPU.
-    void NebulaSheetEdge(Universe::IZone* Zone, Vector* Edge)
+    void NebulaSheetEdge(Universe::IZone* zone, Vector* edge)
     {
-        float const LenSq = (float)(
-            ((double)Edge->x * Edge->x + (double)Edge->z * Edge->z) +
-            (double)Edge->y * Edge->y);
-        double const Inv = NebulaInvSqrt(LenSq);
-        Edge->x = (float)(Edge->x * Inv);
-        Edge->y = (float)(Edge->y * Inv);
-        Edge->z = (float)(Edge->z * Inv);
-        Vector Dir;
-        Dir = *Edge;
-        float const Reach = Zone->GetRadiusAlong(Dir) * 1.15f;
-        double const Scale = Reach / Vec3Length(Edge);
-        Edge->x = (float)(Edge->x * Scale);
-        Edge->y = (float)(Edge->y * Scale);
-        Edge->z = (float)(Edge->z * Scale);
+        float const lenSq = (float)(
+            ((double)edge->x * edge->x + (double)edge->z * edge->z) +
+            (double)edge->y * edge->y);
+        double const inv = NebulaInvSqrt(lenSq);
+        edge->x = (float)(edge->x * inv);
+        edge->y = (float)(edge->y * inv);
+        edge->z = (float)(edge->z * inv);
+        Vector dir;
+        dir = *edge;
+        float const reach = zone->GetRadiusAlong(dir) * 1.15f;
+        double const scale = reach / Vec3Length(edge);
+        edge->x = (float)(edge->x * scale);
+        edge->y = (float)(edge->y * scale);
+        edge->z = (float)(edge->z * scale);
     }
 }
 
-void FNebulaEffect::DrawFillSheets(float CamX, float CamY, float CamZ)
+void CNebulaEffect::DrawFillSheets(float camX, float camY, float camZ)
 {
     // FUN_005074e0: two crossing fog sheets through the zone, textured with the fill shape
     // (+0x5c). Only +0x5c is tested; the arguments are the camera position.
 
-    FTexShape* const Shape = FillShape;
-    if (Shape == nullptr)
+    TexShape* const shape = m_FillShape;
+    if (shape == nullptr)
         return;
 
-    Universe::IZone* const Zone = this->Zone;
-    Vector const Size = Zone->GetSize();
-    Vector const ZonePos = Zone->GetPos();
-    Matrix const Orient = Zone->GetOrientation();
-    Vector Col0 = {Orient.E[0][0], Orient.E[1][0], Orient.E[2][0]};
-    Vector Col1 = {Orient.E[0][1], Orient.E[1][1], Orient.E[2][1]};
-    Vector Col2 = {Orient.E[0][2], Orient.E[1][2], Orient.E[2][2]};
+    Universe::IZone* const zone = this->m_Zone;
+    Vector const size = zone->GetSize();
+    Vector const zonePos = zone->GetPos();
+    Matrix const orient = zone->GetOrientation();
+    Vector col0 = {orient.e[0][0], orient.e[1][0], orient.e[2][0]};
+    Vector col1 = {orient.e[0][1], orient.e[1][1], orient.e[2][1]};
+    Vector col2 = {orient.e[0][2], orient.e[1][2], orient.e[2][2]};
 
     // The longer of columns 0 / 2 is axis A; the other is B, used only for the second sheet's
     // fade.
-    Vector AxisA;
-    Vector AxisB;
-    float ExtA;
-    if (Size.x > Size.z)
+    Vector axisA;
+    Vector axisB;
+    float extA;
+    if (size.x > size.z)
     {
-        AxisA = Col0;
-        ExtA = Size.x;
-        AxisB = Col2;
+        axisA = col0;
+        extA = size.x;
+        axisB = col2;
     }
     else
     {
-        AxisA = Col2;
-        ExtA = Size.z;
-        AxisB = Col0;
+        axisA = col2;
+        extA = size.z;
+        axisB = col0;
     }
 
-    Vector Look;
-    Look.x = CamX - ZonePos.x;
-    Look.y = CamY - ZonePos.y;
-    Look.z = CamZ - ZonePos.z;
-    float const LookLenSq = (float)(
-        ((double)Look.y * Look.y + (double)Look.x * Look.x) +
-        (double)Look.z * Look.z);
-    double const LookInv = NebulaInvSqrt(LookLenSq);
-    Look.x = (float)(Look.x * LookInv);
-    Look.y = (float)(Look.y * LookInv);
-    Look.z = (float)(Look.z * LookInv);
+    Vector look;
+    look.x = camX - zonePos.x;
+    look.y = camY - zonePos.y;
+    look.z = camZ - zonePos.z;
+    float const lookLenSq = (float)(
+        ((double)look.y * look.y + (double)look.x * look.x) +
+        (double)look.z * look.z);
+    double const lookInv = NebulaInvSqrt(lookLenSq);
+    look.x = (float)(look.x * lookInv);
+    look.y = (float)(look.y * lookInv);
+    look.z = (float)(look.z * lookInv);
 
     // The upper clamp tests the unrounded value, the lower one the stored float.
-    double const DotA = fabs(((double)AxisA.y * Look.y +
-                              (double)AxisA.x * Look.x) +
-                             (double)AxisA.z * Look.z);
-    double const FaceARaw = ((1.0 - DotA) - (double)0.0001f) * 204.08163f;
-    float FaceA = (float)FaceARaw;
-    if (FaceARaw > 1.0)
-        FaceA = 1.0f;
-    else if (FaceA < 0.0)
-        FaceA = 0.0f;
+    double const dotA = fabs(((double)axisA.y * look.y +
+                              (double)axisA.x * look.x) +
+                             (double)axisA.z * look.z);
+    double const faceARaw = ((1.0 - dotA) - (double)0.0001f) * 204.08163f;
+    float faceA = (float)faceARaw;
+    if (faceARaw > 1.0)
+        faceA = 1.0f;
+    else if (faceA < 0.0)
+        faceA = 0.0f;
 
-    Vector EdgeA;
-    EdgeA.x = (float)((double)AxisA.z * Look.y -
-                                  (double)Look.z * AxisA.y);
-    EdgeA.y = (float)((double)Look.z * AxisA.x -
-                                  (double)AxisA.z * Look.x);
-    EdgeA.z = (float)((double)AxisA.y * Look.x -
-                                  (double)Look.y * AxisA.x);
-    NebulaSheetEdge(Zone, &EdgeA);
+    Vector edgeA;
+    edgeA.x = (float)((double)axisA.z * look.y -
+                                  (double)look.z * axisA.y);
+    edgeA.y = (float)((double)look.z * axisA.x -
+                                  (double)axisA.z * look.x);
+    edgeA.z = (float)((double)axisA.y * look.x -
+                                  (double)look.y * axisA.x);
+    NebulaSheetEdge(zone, &edgeA);
 
-    double const AxisScale = (double)ExtA * 1.15f;
-    AxisA.x = (float)(AxisA.x * AxisScale);
-    AxisA.y = (float)(AxisA.y * AxisScale);
-    AxisA.z = (float)(AxisA.z * AxisScale);
+    double const axisScale = (double)extA * 1.15f;
+    axisA.x = (float)(axisA.x * axisScale);
+    axisA.y = (float)(axisA.y * axisScale);
+    axisA.z = (float)(axisA.z * axisScale);
 
     // FaceB from column 1, the same two clamps.
-    double const DotY = fabs(((double)Col1.y * Look.y +
-                              (double)Col1.x * Look.x) +
-                             (double)Col1.z * Look.z);
-    double const FaceBRaw = ((1.0 - DotY) - (double)0.2f) * 5.0f;
-    float FaceB = (float)FaceBRaw;
-    if (FaceBRaw > 1.0)
-        FaceB = 1.0f;
-    else if (FaceB < 0.0)
-        FaceB = 0.0f;
+    double const dotY = fabs(((double)col1.y * look.y +
+                              (double)col1.x * look.x) +
+                             (double)col1.z * look.z);
+    double const faceBRaw = ((1.0 - dotY) - (double)0.2f) * 5.0f;
+    float faceB = (float)faceBRaw;
+    if (faceBRaw > 1.0)
+        faceB = 1.0f;
+    else if (faceB < 0.0)
+        faceB = 0.0f;
     // Refined by axis B; the unrounded value is clamped at 0.
-    if (FaceB > 0.0)
+    if (faceB > 0.0)
     {
-        double const DotB = fabs(((double)AxisB.y * Look.y +
-                                  (double)AxisB.x * Look.x) +
-                                 (double)AxisB.z * Look.z);
-        double const Refined = ((1.0 - DotB) - (double)0.2f) * FaceB * 5.0f;
-        FaceB = (float)Refined;
-        if (Refined < 0.0)
-            FaceB = 0.0f;
+        double const dotB = fabs(((double)axisB.y * look.y +
+                                  (double)axisB.x * look.x) +
+                                 (double)axisB.z * look.z);
+        double const refined = ((1.0 - dotB) - (double)0.2f) * faceB * 5.0f;
+        faceB = (float)refined;
+        if (refined < 0.0)
+            faceB = 0.0f;
     }
 
-    Vector EdgeB;
-    EdgeB.x = (float)((double)Col1.z * Look.y -
-                                  (double)Col1.y * Look.z);
-    EdgeB.y = (float)((double)Look.z * Col1.x -
-                                  (double)Col1.z * Look.x);
-    EdgeB.z = (float)((double)Col1.y * Look.x -
-                                  (double)Look.y * Col1.x);
-    NebulaSheetEdge(Zone, &EdgeB);
-    NebulaScaleVec3(&Col1, Size.y * 1.15f);
+    Vector edgeB;
+    edgeB.x = (float)((double)col1.z * look.y -
+                                  (double)col1.y * look.z);
+    edgeB.y = (float)((double)look.z * col1.x -
+                                  (double)col1.z * look.x);
+    edgeB.z = (float)((double)col1.y * look.x -
+                                  (double)look.y * col1.x);
+    NebulaSheetEdge(zone, &edgeB);
+    NebulaScaleVec3(&col1, size.y * 1.15f);
 
-    Win3DDisable(kWin3DLightingCap);
-    Win3DDisable(kWin3DCullFace);
+    Win3DDisable(WIN3D_LIGHTING_CAP);
+    Win3DDisable(WIN3D_CULL_FACE);
     Win3DSetDepthWrite(0);
-    Win3DDisable(kWin3DDepthTest);
-    Win3DEnable(kWin3DBlend);
-    Win3DBindTexture(Shape->GetGpuHandle(0));
-    Win3DSetBlendFunc(kWin3DBlendSrcAlpha, kWin3DBlendInvSrcAlpha);
-    Win3DBegin(kWin3DQuads);
+    Win3DDisable(WIN3D_DEPTH_TEST);
+    Win3DEnable(WIN3D_BLEND);
+    Win3DBindTexture(shape->GetGPUHandle(0));
+    Win3DSetBlendFunc(WIN3D_BLEND_SRC_ALPHA, WIN3D_BLEND_INV_SRC_ALPHA);
+    Win3DBegin(WIN3D_QUADS);
 
-    FColorRGB const* const Fog = &FogColor;
-    Vector V;
-    Vector T;
+    ColorRGB const* const fog = &m_FogColor;
+    Vector v;
+    Vector t;
 
     // Sheet A.
-    if (FaceA > 0.0)
+    if (faceA > 0.0)
     {
-        Win3DColor4f(Fog->r, Fog->g, Fog->b, FaceA);
-        Win3DTexCoord2f(Shape->U0, Shape->V0);
-        T.x = ZonePos.x + EdgeA.x;
-        T.y = ZonePos.y + EdgeA.y;
-        T.z = ZonePos.z + EdgeA.z;
-        Win3DVertex3f(T.x - AxisA.x, T.y - AxisA.y, T.z - AxisA.z);
-        Win3DTexCoord2f(Shape->U1, Shape->V0);
-        Win3DVertex3f(T.x + AxisA.x, T.y + AxisA.y, T.z + AxisA.z);
-        Win3DTexCoord2f(Shape->U1, Shape->V1);
-        T.x = ZonePos.x - EdgeA.x;
-        T.y = ZonePos.y - EdgeA.y;
-        T.z = ZonePos.z - EdgeA.z;
-        Win3DVertex3f(T.x + AxisA.x, T.y + AxisA.y, T.z + AxisA.z);
-        Win3DTexCoord2f(Shape->U0, Shape->V1);
-        Win3DVertex3f(T.x - AxisA.x, T.y - AxisA.y, T.z - AxisA.z);
+        Win3DColor4f(fog->r, fog->g, fog->b, faceA);
+        Win3DTexCoord2f(shape->m_U0, shape->m_V0);
+        t.x = zonePos.x + edgeA.x;
+        t.y = zonePos.y + edgeA.y;
+        t.z = zonePos.z + edgeA.z;
+        Win3DVertex3f(t.x - axisA.x, t.y - axisA.y, t.z - axisA.z);
+        Win3DTexCoord2f(shape->m_U1, shape->m_V0);
+        Win3DVertex3f(t.x + axisA.x, t.y + axisA.y, t.z + axisA.z);
+        Win3DTexCoord2f(shape->m_U1, shape->m_V1);
+        t.x = zonePos.x - edgeA.x;
+        t.y = zonePos.y - edgeA.y;
+        t.z = zonePos.z - edgeA.z;
+        Win3DVertex3f(t.x + axisA.x, t.y + axisA.y, t.z + axisA.z);
+        Win3DTexCoord2f(shape->m_U0, shape->m_V1);
+        Win3DVertex3f(t.x - axisA.x, t.y - axisA.y, t.z - axisA.z);
     }
 
     // Sheet B. The last corner keeps x and y on the FPU across both subtractions; its z is
     // rounded in between.
-    if (FaceB > 0.0)
+    if (faceB > 0.0)
     {
-        Win3DColor4f(Fog->r, Fog->g, Fog->b, FaceB);
-        Win3DTexCoord2f(Shape->U0, Shape->V0);
-        T.x = ZonePos.x + EdgeB.x;
-        T.y = EdgeB.y + ZonePos.y;
-        T.z = EdgeB.z + ZonePos.z;
-        Win3DVertex3f(T.x - Col1.x, T.y - Col1.y, T.z - Col1.z);
-        Win3DTexCoord2f(Shape->U1, Shape->V0);
-        Win3DVertex3f(T.x + Col1.x, T.y + Col1.y, T.z + Col1.z);
-        Win3DTexCoord2f(Shape->U1, Shape->V1);
-        T.x = ZonePos.x - EdgeB.x;
-        T.y = ZonePos.y - EdgeB.y;
-        T.z = ZonePos.z - EdgeB.z;
-        V.x = T.x + Col1.x;
-        V.y = T.y + Col1.y;
-        V.z = T.z + Col1.z;
-        Win3DVertex3f(V.x, V.y, V.z);
-        Win3DTexCoord2f(Shape->U0, Shape->V1);
-        V.x = (float)(
-            ((double)ZonePos.x - EdgeB.x) - (double)Col1.x);
-        V.y = (float)(
-            ((double)ZonePos.y - EdgeB.y) - (double)Col1.y);
-        V.z = (ZonePos.z - EdgeB.z) - Col1.z;
-        Win3DVertex3f(V.x, V.y, V.z);
+        Win3DColor4f(fog->r, fog->g, fog->b, faceB);
+        Win3DTexCoord2f(shape->m_U0, shape->m_V0);
+        t.x = zonePos.x + edgeB.x;
+        t.y = edgeB.y + zonePos.y;
+        t.z = edgeB.z + zonePos.z;
+        Win3DVertex3f(t.x - col1.x, t.y - col1.y, t.z - col1.z);
+        Win3DTexCoord2f(shape->m_U1, shape->m_V0);
+        Win3DVertex3f(t.x + col1.x, t.y + col1.y, t.z + col1.z);
+        Win3DTexCoord2f(shape->m_U1, shape->m_V1);
+        t.x = zonePos.x - edgeB.x;
+        t.y = zonePos.y - edgeB.y;
+        t.z = zonePos.z - edgeB.z;
+        v.x = t.x + col1.x;
+        v.y = t.y + col1.y;
+        v.z = t.z + col1.z;
+        Win3DVertex3f(v.x, v.y, v.z);
+        Win3DTexCoord2f(shape->m_U0, shape->m_V1);
+        v.x = (float)(
+            ((double)zonePos.x - edgeB.x) - (double)col1.x);
+        v.y = (float)(
+            ((double)zonePos.y - edgeB.y) - (double)col1.y);
+        v.z = (zonePos.z - edgeB.z) - col1.z;
+        Win3DVertex3f(v.x, v.y, v.z);
     }
 
     // Lighting is left off.
     Win3DEnd();
-    Win3DEnable(kWin3DDepthTest);
+    Win3DEnable(WIN3D_DEPTH_TEST);
     Win3DSetDepthWrite(1);
-    Win3DDisable(kWin3DBlend);
-    Win3DEnable(kWin3DCullFace);
+    Win3DDisable(WIN3D_BLEND);
+    Win3DEnable(WIN3D_CULL_FACE);
 }
 
-void FNebulaEffect::DrawExteriorBits(FSpaceCamera* Camera)
+void CNebulaEffect::DrawExteriorBits(CSpaceCamera* camera)
 {
     // FUN_00507ed0 — the exterior bit billboards. Nothing once +0x294 is not below 1.0
     // (unordered also exits).
-    if (ExteriorBitCount <= 0)
+    if (m_ExteriorBitCount <= 0)
         return;
-    if (!(InsideFade < 1.0))
+    if (!(m_InsideFade < 1.0))
         return;
 
-    ICamera* const Cam = Camera;
-    Transform View;
-    memcpy(&View, Cam->GetOrientation(), sizeof(View));
-    Vector const CamPos = { View.Translation.x, View.Translation.y, View.Translation.z };
-    Vector const ZonePos = Zone->GetPos();
+    ICamera* const cam = camera;
+    Transform view;
+    memcpy(&view, cam->GetOrientation(), sizeof(view));
+    Vector const camPos = { view.translation.x, view.translation.y, view.translation.z };
+    Vector const zonePos = m_Zone->GetPos();
 
     // Zone sphere in view space; a ClassifySphere result below 3 draws nothing.
     {
-        Vector ZoneWorld;
-        ZoneWorld = ZonePos;
-        Vector ZoneView = {};
-        AcquireNebulaMath()->InverseTransform(ZoneView, View, ZoneWorld);
-        float const Center[3] = { ZoneView.x, ZoneView.y, ZoneView.z };
-        float const ZoneRadius = Zone->GetRadius();
-        if ((unsigned short)Cam->ClassifySphere(reinterpret_cast<const Vector*>(Center), ZoneRadius) < kSphereStraddling)
+        Vector zoneWorld;
+        zoneWorld = zonePos;
+        Vector zoneView = {};
+        AcquireNebulaMath()->InverseTransform(zoneView, view, zoneWorld);
+        float const center[3] = { zoneView.x, zoneView.y, zoneView.z };
+        float const zoneRadius = m_Zone->GetRadius();
+        if ((unsigned short)cam->ClassifySphere(reinterpret_cast<const Vector*>(center), zoneRadius) < SPHERE_STRADDLING)
             return;
     }
 
@@ -2973,305 +2973,305 @@ void FNebulaEffect::DrawExteriorBits(FSpaceCamera* Camera)
     // is cached only right after a swap -- the swapped-down record keeps its value; a pair left
     // alone inside the 10 band keeps the flag as it was (retail quirk, kept). +0x54 is zeroed
     // after the sort, including when there is only one bit.
-    if (ExteriorSortTimer > 1.15f)
+    if (m_ExteriorSortTimer > 1.15f)
     {
-        int Swapped = 0;
+        int swapped = 0;
         do
         {
-            Swapped = 0;
-            if (ExteriorBitCount <= 1)
+            swapped = 0;
+            if (m_ExteriorBitCount <= 1)
                 break;
-            bool bPrevCached = false;
-            double PrevDistSq = 0.0;
-            for (int I = 1; I < ExteriorBitCount; ++I)
+            bool prevCached = false;
+            double prevDistSq = 0.0;
+            for (int i = 1; i < m_ExteriorBitCount; ++i)
             {
-                FNebulaExteriorBit* const Prev = &ExteriorBits[I - 1];
-                FNebulaExteriorBit* const Cur = &ExteriorBits[I];
-                if (!bPrevCached)
+                NebulaExteriorBit* const prev = &m_ExteriorBits[i - 1];
+                NebulaExteriorBit* const cur = &m_ExteriorBits[i];
+                if (!prevCached)
                 {
-                    float const Dx = (ZonePos.x + Prev->Offset.x) - CamPos.x;
-                    float const Dy = (ZonePos.y + Prev->Offset.y) - CamPos.y;
-                    float const Dz = (ZonePos.z + Prev->Offset.z) - CamPos.z;
-                    PrevDistSq = (double)Dx * Dx + (double)Dy * Dy +
-                                 (double)Dz * Dz;
+                    float const dx = (zonePos.x + prev->offset.x) - camPos.x;
+                    float const dy = (zonePos.y + prev->offset.y) - camPos.y;
+                    float const dz = (zonePos.z + prev->offset.z) - camPos.z;
+                    prevDistSq = (double)dx * dx + (double)dy * dy +
+                                 (double)dz * dz;
                 }
-                float const Cx = (ZonePos.x + Cur->Offset.x) - CamPos.x;
-                float const Cy = (ZonePos.y + Cur->Offset.y) - CamPos.y;
-                float const Cz = (ZonePos.z + Cur->Offset.z) - CamPos.z;
-                double const CurDistSq = (double)Cx * Cx +
-                                         (double)Cy * Cy +
-                                         (double)Cz * Cz;
-                if (!(PrevDistSq < CurDistSq))
+                float const cx = (zonePos.x + cur->offset.x) - camPos.x;
+                float const cy = (zonePos.y + cur->offset.y) - camPos.y;
+                float const cz = (zonePos.z + cur->offset.z) - camPos.z;
+                double const curDistSq = (double)cx * cx +
+                                         (double)cy * cy +
+                                         (double)cz * cz;
+                if (!(prevDistSq < curDistSq))
                 {
-                    bPrevCached = false;
+                    prevCached = false;
                     continue;
                 }
-                if (!(fabs(PrevDistSq - CurDistSq) > 10.0))
+                if (!(fabs(prevDistSq - curDistSq) > 10.0))
                     continue;
-                ++Swapped;
-                FNebulaExteriorBit const Tmp = *Prev;
-                *Prev = *Cur;
-                *Cur = Tmp;
+                ++swapped;
+                NebulaExteriorBit const tmp = *prev;
+                *prev = *cur;
+                *cur = tmp;
 
-                bPrevCached = true;
+                prevCached = true;
             }
-        } while (Swapped > 0);
-        ExteriorSortTimer = 0.0f;
+        } while (swapped > 0);
+        m_ExteriorSortTimer = 0.0f;
     }
 
-    Win3DDisable(kWin3DLightingCap);
-    Win3DDisable(kWin3DCullFace);
+    Win3DDisable(WIN3D_LIGHTING_CAP);
+    Win3DDisable(WIN3D_CULL_FACE);
     Win3DSetDepthWrite(0);
-    Win3DDisable(kWin3DDepthTest);
-    Win3DEnable(kWin3DBlend);
-    Win3DApplyCamera(Cam);
+    Win3DDisable(WIN3D_DEPTH_TEST);
+    Win3DEnable(WIN3D_BLEND);
+    Win3DApplyCamera(cam);
     // The first shape (+0x60) is bound for every bit.
-    FTexShape* const BoundShape = ExteriorShapes[0];
-    Win3DBindTexture(BoundShape->GetGpuHandle(0));
+    TexShape* const boundShape = m_ExteriorShapes[0];
+    Win3DBindTexture(boundShape->GetGPUHandle(0));
     // The shape's alpha cache (+0x04) is probed while negative (FUN_00552420 inline): format
     // ids 10..14 have alpha, any other id takes its descriptor's +0x48 byte.
-    if (BoundShape->AlphaCache < 0)
+    if (boundShape->m_AlphaCache < 0)
     {
-        int Format = PixelFormatFromD3D(0);
-        DALib::g_TextureLib->GetGroupPixelFormat(BoundShape->Texture, nullptr, &Format);
-        unsigned char bHasAlpha = 1;
-        if (Format < 10 || Format > 14)
-            bHasAlpha = (unsigned char)(PixelFormatGetDesc(Format)->HasAlpha & 0xff);
-        BoundShape->AlphaCache = bHasAlpha;
+        int format = PixelFormatFromD3D(0);
+        DALib::g_TextureLib->GetGroupPixelFormat(boundShape->m_Texture, nullptr, &format);
+        unsigned char hasAlpha = 1;
+        if (format < 10 || format > 14)
+            hasAlpha = (unsigned char)(PixelFormatGetDesc(format)->hasAlpha & 0xff);
+        boundShape->m_AlphaCache = hasAlpha;
     }
     // Also picks the colour call per bit below.
-    bool const bHasAlpha = BoundShape->AlphaCache != 0;
-    if (bHasAlpha)
-        Win3DSetBlendFunc(kWin3DBlendSrcAlpha, kWin3DBlendInvSrcAlpha);
+    bool const hasAlpha = boundShape->m_AlphaCache != 0;
+    if (hasAlpha)
+        Win3DSetBlendFunc(WIN3D_BLEND_SRC_ALPHA, WIN3D_BLEND_INV_SRC_ALPHA);
     else
-        Win3DSetBlendFunc(kWin3DBlendOne, kWin3DBlendOne);
+        Win3DSetBlendFunc(WIN3D_BLEND_ONE, WIN3D_BLEND_ONE);
 
     // No null test on the Pipeline.
-    int SavedRs18 = 0;
-    DALib::g_Pipeline->GetRenderState(D3DRS_ALPHAREF, &SavedRs18);
+    int savedRs18 = 0;
+    DALib::g_Pipeline->GetRenderState(D3DRS_ALPHAREF, &savedRs18);
     DALib::g_Pipeline->SetRenderState(D3DRS_ALPHAREF, 4);
 
     // Base alpha +0xb8, faded out over the second half of +0x294.
-    float const Fade = InsideFade;
-    float BaseAlpha = BitAlpha;
-    if (Fade > 0.5f)
-        BaseAlpha = (float)((1.0 - (((double)Fade - 0.5) +
-                                               ((double)Fade - 0.5))) * BaseAlpha);
+    float const fade = m_InsideFade;
+    float baseAlpha = m_BitAlpha;
+    if (fade > 0.5f)
+        baseAlpha = (float)((1.0 - (((double)fade - 0.5) +
+                                               ((double)fade - 0.5))) * baseAlpha);
 
     // Edge fade: a +0x294 above zero (or unordered) gives 0; only a non-positive one gets the
     // span ramp (below 7000 -> 0, from 10000 up -> 1, linear in between).
-    float EdgeFade = 1.0f;
-    if (!(Fade <= 0.0f))
-        EdgeFade = 0.0f;
+    float edgeFade = 1.0f;
+    if (!(fade <= 0.0f))
+        edgeFade = 0.0f;
     else
     {
-        float const Span = FogStart - FogNear;
-        if (Span < 7000.0f)
-            EdgeFade = 0.0f;
-        else if (Span < 10000.0f)
-            EdgeFade = (float)(1.0 - (10000.0f - Span) * 0.00033333333f);
+        float const span = m_FogStart - m_FogNear;
+        if (span < 7000.0f)
+            edgeFade = 0.0f;
+        else if (span < 10000.0f)
+            edgeFade = (float)(1.0 - (10000.0f - span) * 0.00033333333f);
     }
 
-    Win3DBegin(kWin3DQuads);
+    Win3DBegin(WIN3D_QUADS);
 
-    Vector ToCam = { CamPos.x - ZonePos.x, CamPos.y - ZonePos.y, CamPos.z - ZonePos.z };
+    Vector toCam = { camPos.x - zonePos.x, camPos.y - zonePos.y, camPos.z - zonePos.z };
     {
-        float const InvLen =
-            1.0f / sqrtf(ToCam.x * ToCam.x + ToCam.z * ToCam.z + ToCam.y * ToCam.y);
-        ToCam.x *= InvLen;
-        ToCam.y *= InvLen;
-        ToCam.z *= InvLen;
+        float const invLen =
+            1.0f / sqrtf(toCam.x * toCam.x + toCam.z * toCam.z + toCam.y * toCam.y);
+        toCam.x *= invLen;
+        toCam.y *= invLen;
+        toCam.z *= invLen;
     }
 
     // The count is re-read per iteration.
-    FNebulaExteriorBit* Bit = ExteriorBits;
-    for (int I = 0; I < ExteriorBitCount; ++I, ++Bit)
+    NebulaExteriorBit* bit = m_ExteriorBits;
+    for (int i = 0; i < m_ExteriorBitCount; ++i, ++bit)
     {
-        float A = BaseAlpha;
+        float a = baseAlpha;
 
-        float const P[3] = {ZonePos.x + Bit->Offset.x, ZonePos.y + Bit->Offset.y,
-                            ZonePos.z + Bit->Offset.z};
-        float const V[3] = { P[0] - CamPos.x, P[1] - CamPos.y, P[2] - CamPos.z };
+        float const p[3] = {zonePos.x + bit->offset.x, zonePos.y + bit->offset.y,
+                            zonePos.z + bit->offset.z};
+        float const v[3] = { p[0] - camPos.x, p[1] - camPos.y, p[2] - camPos.z };
 
         // A point on or behind the eye plane is skipped.
-        Vector PWorld;
-        PWorld = {P[0], P[1], P[2]};
-        Vector PView = {};
-        AcquireNebulaMath()->InverseTransform(PView, View, PWorld);
-        float const Depth = -PView.z;
-        if (Depth <= 0.0f)
+        Vector pWorld;
+        pWorld = {p[0], p[1], p[2]};
+        Vector pView = {};
+        AcquireNebulaMath()->InverseTransform(pView, view, pWorld);
+        float const depth = -pView.z;
+        if (depth <= 0.0f)
             continue;
 
         // Facing fade. Dot uses the bit's offset from the zone centre, not its axis.
 
-        int const Mode = bCullBackBits;
-        if (Mode != 0 || EdgeFade < 1.0f)
+        int const mode = m_CullBackBits;
+        if (mode != 0 || edgeFade < 1.0f)
         {
-            float const Sx = Bit->Offset.x;
-            float const Sy = Bit->Offset.y;
-            float const Sz = Bit->Offset.z;
-            float const Inv = 1.0f / sqrtf(Sx * Sx + Sz * Sz + Sy * Sy);
-            float const Dot = ToCam.x * (Sx * Inv) + ToCam.z * (Sz * Inv) + ToCam.y * (Sy * Inv);
-            if (Mode == 0)
+            float const sx = bit->offset.x;
+            float const sy = bit->offset.y;
+            float const sz = bit->offset.z;
+            float const inv = 1.0f / sqrtf(sx * sx + sz * sz + sy * sy);
+            float const dot = toCam.x * (sx * inv) + toCam.z * (sz * inv) + toCam.y * (sy * inv);
+            if (mode == 0)
             {
-                if (Dot < 0.1f)
-                    A = EdgeFade * BaseAlpha;
+                if (dot < 0.1f)
+                    a = edgeFade * baseAlpha;
             }
             else
             {
-                if (Dot < 0.0f)
+                if (dot < 0.0f)
                     continue;
-                if (Dot < 0.05)
-                    A = (float)(Dot * BaseAlpha * 20.0);
+                if (dot < 0.05)
+                    a = (float)(dot * baseAlpha * 20.0);
             }
         }
 
         // Q = V x axis and H = Q x V, each scaled to the radius.
-        float const R = Bit->Radius;
-        Vector const* const Axis = &Bit->Axis;
-        float Qx = V[1] * Axis->z - V[2] * Axis->y;
-        float Qy = V[2] * Axis->x - V[0] * Axis->z;
-        float Qz = V[0] * Axis->y - V[1] * Axis->x;
-        float const QScale = R / sqrtf(Qx * Qx + Qz * Qz + Qy * Qy);
-        Qx *= QScale;
-        Qy *= QScale;
-        Qz *= QScale;
-        float Hx = Qy * V[2] - Qz * V[1];
-        float Hy = Qz * V[0] - V[2] * Qx;
-        float Hz = V[1] * Qx - Qy * V[0];
-        float const HScale = R / sqrtf(Hz * Hz + Hy * Hy + Hx * Hx);
-        Hx *= HScale;
-        Hy *= HScale;
-        Hz *= HScale;
+        float const r = bit->radius;
+        Vector const* const axis = &bit->axis;
+        float qx = v[1] * axis->z - v[2] * axis->y;
+        float qy = v[2] * axis->x - v[0] * axis->z;
+        float qz = v[0] * axis->y - v[1] * axis->x;
+        float const qScale = r / sqrtf(qx * qx + qz * qz + qy * qy);
+        qx *= qScale;
+        qy *= qScale;
+        qz *= qScale;
+        float hx = qy * v[2] - qz * v[1];
+        float hy = qz * v[0] - v[2] * qx;
+        float hz = v[1] * qx - qy * v[0];
+        float const hScale = r / sqrtf(hz * hz + hy * hy + hx * hx);
+        hx *= hScale;
+        hy *= hScale;
+        hz *= hScale;
 
-        if (Depth < R)
-            A = (Depth / R) * A;
-        if (A < 0.01)
+        if (depth < r)
+            a = (depth / r) * a;
+        if (a < 0.01)
             continue;
 
         // The additive path premultiplies the colour.
-        float const Cr = ExteriorColor.r;
-        float const Cg = ExteriorColor.g;
-        float const Cb = ExteriorColor.b;
-        if (bHasAlpha)
-            Win3DColor4f(Cr, Cg, Cb, A);
+        float const cr = m_ExteriorColor.r;
+        float const cg = m_ExteriorColor.g;
+        float const cb = m_ExteriorColor.b;
+        if (hasAlpha)
+            Win3DColor4f(cr, cg, cb, a);
         else
-            Win3DColor3f(Cr * A, Cg * A, Cb * A);
+            Win3DColor3f(cr * a, cg * a, cb * a);
 
-        FTexShape const* const Shape = Bit->Shape;
+        TexShape const* const shape = bit->shape;
 
-        Win3DTexCoord2f(Shape->U0, Shape->V0);
-        Win3DVertex3f((P[0] + Qx) + Hx, (P[1] + Qy) + Hy, (P[2] + Qz) + Hz);
-        Win3DTexCoord2f(Shape->U1, Shape->V0);
-        Win3DVertex3f((P[0] + Qx) - Hx, (P[1] + Qy) - Hy, (P[2] + Qz) - Hz);
-        Win3DTexCoord2f(Shape->U1, Shape->V1);
-        Win3DVertex3f((P[0] - Qx) - Hx, (P[1] - Qy) - Hy, (P[2] - Qz) - Hz);
-        Win3DTexCoord2f(Shape->U0, Shape->V1);
-        Win3DVertex3f((P[0] - Qx) + Hx, (P[1] - Qy) + Hy, (P[2] - Qz) + Hz);
+        Win3DTexCoord2f(shape->m_U0, shape->m_V0);
+        Win3DVertex3f((p[0] + qx) + hx, (p[1] + qy) + hy, (p[2] + qz) + hz);
+        Win3DTexCoord2f(shape->m_U1, shape->m_V0);
+        Win3DVertex3f((p[0] + qx) - hx, (p[1] + qy) - hy, (p[2] + qz) - hz);
+        Win3DTexCoord2f(shape->m_U1, shape->m_V1);
+        Win3DVertex3f((p[0] - qx) - hx, (p[1] - qy) - hy, (p[2] - qz) - hz);
+        Win3DTexCoord2f(shape->m_U0, shape->m_V1);
+        Win3DVertex3f((p[0] - qx) + hx, (p[1] - qy) + hy, (p[2] - qz) + hz);
     }
 
     Win3DEnd();
-    DALib::g_Pipeline->SetRenderState(D3DRS_ALPHAREF, SavedRs18);
-    Win3DEnable(kWin3DDepthTest);
+    DALib::g_Pipeline->SetRenderState(D3DRS_ALPHAREF, savedRs18);
+    Win3DEnable(WIN3D_DEPTH_TEST);
     Win3DSetDepthWrite(1);
-    Win3DDisable(kWin3DBlend);
-    Win3DEnable(kWin3DCullFace);
+    Win3DDisable(WIN3D_BLEND);
+    Win3DEnable(WIN3D_CULL_FACE);
 
     // The effect at +0xec (the companion's, released by Shutdown).
-    FEffectBase* const Effect = Companion.Effect;
-    if (Effect != nullptr)
+    CEffectBase* const effect = m_Companion.effect;
+    if (effect != nullptr)
     {
-        Effect->SetIntensity((float)(1.0 - InsideFade));
+        effect->SetIntensity((float)(1.0 - m_InsideFade));
     }
 }
 
-void FNebulaEffect::Shutdown()
+void CNebulaEffect::Shutdown()
 {
     // FUN_00506cc0
-    if (FlagLoaded == 0)
+    if (m_FlagLoaded == 0)
         return;
 
-    ExteriorShapeCount = 0;
+    m_ExteriorShapeCount = 0;
 
-    if (ExteriorBits != nullptr)
-        operator delete(ExteriorBits);
+    if (m_ExteriorBits != nullptr)
+        operator delete(m_ExteriorBits);
 
-    ExteriorBits = nullptr;
-    ExteriorBitCount = 0;
+    m_ExteriorBits = nullptr;
+    m_ExteriorBitCount = 0;
 
     // Every Clouds is destroyed, then the list is cleared (FUN_00535980).
-    FNebulaCloudsListNode* const Sentinel = Clouds.Sentinel;
-    FNebulaCloudsListNode* N = Sentinel->Next;
-    while (N != Sentinel)
+    NebulaCloudsListNode* const sentinel = m_Clouds.sentinel;
+    NebulaCloudsListNode* n = sentinel->next;
+    while (n != sentinel)
     {
-        if (N->Clouds != nullptr)
-            LocalNebulaCloudsDestroy(N->Clouds, 1);
-        N = N->Next;
+        if (n->clouds != nullptr)
+            LocalNebulaCloudsDestroy(n->clouds, 1);
+        n = n->next;
     }
-    N = Sentinel->Next;
-    while (N != Sentinel)
+    n = sentinel->next;
+    while (n != sentinel)
     {
-        FNebulaCloudsListNode* const Next = N->Next;
-        N->Prev->Next = N->Next;
-        N->Next->Prev = N->Prev;
-        operator delete(N);
-        --Clouds.Count;
-        N = Next;
-    }
-
-    if (ExclusionMgr != nullptr)
-    {
-        delete ExclusionMgr;
-        ExclusionMgr = nullptr;
+        NebulaCloudsListNode* const next = n->next;
+        n->prev->next = n->next;
+        n->next->prev = n->prev;
+        operator delete(n);
+        --m_Clouds.count;
+        n = next;
     }
 
+    if (m_ExclusionMgr != nullptr)
     {
-        FNebulaZoneShellMap& Shells = ZoneShells;
-        for (FNebulaZoneShellMap::iterator It = Shells.begin(); It != Shells.end(); ++It)
+        delete m_ExclusionMgr;
+        m_ExclusionMgr = nullptr;
+    }
+
+    {
+        NebulaZoneShellMap& shells = m_ZoneShells;
+        for (NebulaZoneShellMap::iterator it = shells.begin(); it != shells.end(); ++it)
         {
-            FNebulaZoneShell* const Shell = It->second;
-            if (Shell != nullptr)
+            NebulaZoneShell* const shell = it->second;
+            if (shell != nullptr)
             {
-                NebulaZoneShellDestroy(Shell);
-                delete Shell;
+                NebulaZoneShellDestroy(shell);
+                delete shell;
             }
         }
-        Shells.clear();
+        shells.clear();
     }
 
-    LightningDisable(&Lightning);
+    LightningDisable(&m_Lightning);
 
     // The effect / sound / light companion at +0xe4 is stopped (FUN_004fcef0 prelude inlined)
     // and released (FUN_00502d90 inlined). Nothing in Nebula.cpp ever fills it.
-    CliEffectCompanionArmStop(&Companion);
-    CliEffectCompanionClear(&Companion);
+    CliEffectCompanionArmStop(&m_Companion);
+    CliEffectCompanionClear(&m_Companion);
 
     // +0x270 is NOT cleared -- only a later Load with a positive period rewrites it.
-    FGameLight* const Ambient = DynamicLight;
-    if (Ambient != nullptr)
+    CGameLight* const ambient = m_DynamicLight;
+    if (ambient != nullptr)
     {
-        if ((Ambient->Flags & kLightFlagEnabled) != 0)
-            GameLightVirtualDisable(Ambient);
-        DynamicLight->Release();
+        if ((ambient->m_Flags & LIGHT_FLAG_ENABLED) != 0)
+            GameLightVirtualDisable(ambient);
+        m_DynamicLight->Release();
     }
 
-    Shapes.Clear();
-    Zone = nullptr;
-    FlagLoaded = 0;
+    m_Shapes.Clear();
+    m_Zone = nullptr;
+    m_FlagLoaded = 0;
 }
 
-FNebulaEffect::~FNebulaEffect()
+CNebulaEffect::~CNebulaEffect()
 {
     // FUN_00504cf0
-    FNebulaEffect::Shutdown();
+    CNebulaEffect::Shutdown();
 
     // ~lightning (+0x100) is FUN_005526d0.
-    LightningDisable(&Lightning);
+    LightningDisable(&m_Lightning);
 
     // Clouds, companion, zone-shell map and ShapeDB unwind in reverse member order.
 }
 
-void NebulaDestruct(FNebulaEffect* Nebula)
+void NebulaDestruct(CNebulaEffect* nebula)
 {
-    Nebula->FNebulaEffect::~FNebulaEffect();
+    nebula->CNebulaEffect::~CNebulaEffect();
 }

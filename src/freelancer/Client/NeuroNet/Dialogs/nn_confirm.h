@@ -30,63 +30,63 @@
 
 #include <stddef.h>
 
-class NnTextControl;
+class CNNTextControl;
 
 // The slot 9 payload FUN_004889e0 / FUN_00488a80 build on their stacks: the question and the
 // text style (never null by the time Create reads it).
-struct FNnConfirmPayload
+struct NNConfirmPayload
 {
-    wchar_t const* Text; // +0x00, handed to the text as property 0x1d
-    char const* Style;   // +0x04, the text control's style
+    wchar_t const* text; // +0x00, handed to the text as property 0x1d
+    char const* style;   // +0x04, the text control's style
 };
 
-class NnConfirm : public WinControl, public EventHandler
+class CNNConfirm : public CWinControl, public CEventHandler
 {
 public:
     // Inlined into FUN_00488e20: WinControl ctor and the vptrs, nothing else.
-    NnConfirm();
+    CNNConfirm();
     // FUN_00488320
-    ~NnConfirm() override;
+    ~CNNConfirm() override;
 
-    // slot 9 FUN_004883b0 (RET 8); Data is an FNnConfirmPayload.
-    bool Create(Win3D* NewParent, void* Data) override;
+    // slot 9 FUN_004883b0 (RET 8); Data is an NNConfirmPayload.
+    bool Create(CWin3D* newParent, void* data) override;
     // slot 13 FUN_00488960
     void Draw() override;
     // slot 23 LAB_004887d0 (RET 0xc)
-    bool ProcessMessage(unsigned Msg, unsigned A, unsigned B) override;
+    bool ProcessMessage(unsigned msg, unsigned a, unsigned b) override;
     // slot 42 LAB_00488800 (RET 0xc)
-    intptr_t SetProperty(int Msg, uintptr_t A, uintptr_t B) override;
+    intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
 
     // Event::Handler face, LAB_00488700 (RET 4)
-    bool OnEvent(unsigned MsgId) override;
+    bool OnEvent(unsigned msgID) override;
 
-    WinControl* Frame;   // +0x330
-    NnTextControl* Text; // +0x334
-    WinControl* YesBox;  // +0x338
-    WinControl* NoBox;   // +0x33c
-    WinControl* YesText; // +0x340
-    WinControl* NoText;  // +0x344
+    CWinControl* m_Frame;   // +0x330
+    CNNTextControl* m_Text; // +0x334
+    CWinControl* m_YesBox;  // +0x338
+    CWinControl* m_NoBox;   // +0x33c
+    CWinControl* m_YesText; // +0x340
+    CWinControl* m_NoText;  // +0x344
 
 private:
     // The answer sequence retail inlines four times: the
     // parent's slot 23 with (0x3006, bYes, 0) when there is a parent, slot 33 ReleaseMouse,
     // FUN_0043d2a0 on every child, slot 10 Destroy, the scalar deleting dtor.
-    void Answer(unsigned bYes);
+    void Answer(unsigned yes);
 };
 
-static_assert(sizeof(void*) != 4 || sizeof(NnConfirm) == 0x348,
+static_assert(sizeof(void*) != 4 || sizeof(CNNConfirm) == 0x348,
               "retail NN_Confirm is 0x348 bytes (operator_new 00488e3f)");
-static_assert(sizeof(void*) != 4 || offsetof(NnConfirm, Frame) == 0x330, "NN_Confirm +0x330");
-static_assert(sizeof(void*) != 4 || offsetof(NnConfirm, YesBox) == 0x338, "NN_Confirm +0x338");
-static_assert(sizeof(void*) != 4 || offsetof(NnConfirm, NoText) == 0x344, "NN_Confirm +0x344");
+static_assert(sizeof(void*) != 4 || offsetof(CNNConfirm, m_Frame) == 0x330, "NN_Confirm +0x330");
+static_assert(sizeof(void*) != 4 || offsetof(CNNConfirm, m_YesBox) == 0x338, "NN_Confirm +0x338");
+static_assert(sizeof(void*) != 4 || offsetof(CNNConfirm, m_NoText) == 0x344, "NN_Confirm +0x344");
 
 // FUN_004889e0 (cdecl) -- unless an NN_Confirm is up (FUN_0059d9c0), build one under Parent with
 // Text and Style (null Style -> "ConfirmText"), centre it (slot 42 (0x42, &{0,0,0}, 0)) and
 // capture the mouse; returns it, or null when none was made. Callers: NN_LoadSave,
 // NN_Pause::DoAction; NN_LoadSave::SaveGame inlines the same body (style "ConfirmText"), ported
 // as a call.
-Win3D* NnConfirmOpen(Win3D* Parent, wchar_t const* Text, char const* Style);
+CWin3D* NNConfirmOpen(CWin3D* parent, wchar_t const* text, char const* style);
 
 // FUN_00488a80 (cdecl) -- the same box with ids 0x75c formatted (swprintf) with Name, and Style
 // defaulting to "ConfirmPlayerText". Returns nothing.
-void NnConfirmOpenFormatted(Win3D* Parent, wchar_t const* Name, char const* Style);
+void NNConfirmOpenFormatted(CWin3D* parent, wchar_t const* name, char const* style);

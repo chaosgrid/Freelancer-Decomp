@@ -13,25 +13,25 @@
 using namespace CmnPhySys;
 
 // ---- Collision globals (defined here, declared in common_goods.h) ----
-extern float COLLISION_DAMAGE_FACTOR;
+extern float g_CollisionDamageFactor;
 
 namespace CmnPhySys
 {
     // DAT_063fc0bc: the game's single IVP material. PhySys::Startup creates it once; Shutdown
     // deletes it when the world map is empty. The construction templates' default material.
-    IVP_Material* G_PhySysMaterial = nullptr;
+    IVP_Material* g_PhySysMaterial = nullptr;
 }
 
 namespace
 {
     // ---- Collision damage table ----
     // DAT_063fcc58, a std::map<unsigned, float> (not multi): DecodeType(name) -> damage.
-    std::map<unsigned, float> G_CollisionDamage;
+    std::map<unsigned, float> g_CollisionDamage;
     // DAT_063ed178; written only by Collision::Load.
-    float G_CollisionMaxImpactSpeed = 250.0f;
+    float g_CollisionMaxImpactSpeed = 250.0f;
 
     // ---- Default Part: DAT_063fc02c, see GetDefaultPart ----
-    PhyArch::Part G_DefaultPartStorage;
+    PhyArch::Part g_DefaultPartStorage;
 }
 
 // ============================================================================
@@ -39,32 +39,32 @@ namespace
 // ============================================================================
 namespace PhySys
 {
-    float BULLET_LENGTH_FUDGE = 0.0f;
-    FCollisionFilter m_pCollisionFilter = nullptr;
+    float g_BulletLengthFudge = 0.0f;
+    CollisionFilterFn g_CollisionFilter = nullptr;
 
     // Retail defaults: the scalars from .data (063eb360..063eb38c); the vectors are seeded by
     // the static initializers LAB_062908d0 / LAB_062908f0 / LAB_06290910.
-    float DEFAULT_LINEAR_DAMPING = 1.0f;
-    Vector DEFAULT_ANGULAR_DAMPING = {2.0f, 2.0f, 2.0f};
-    float GOLEM_CHILD_MASS = 100000.0f;
-    float GOLEM_CHILD_LINEAR_DAMP = 1.0f;
-    Vector GOLEM_CHILD_ANGULAR_DAMP = {1.0f, 1.0f, 1.0f};
-    float GOLEM_MAX_DELTA_POSITION = 10.0f;
-    float GOLEM_DELTA_ORIENTATION = 1.5707964f;
-    Vector GOLEM_MAX_TRANSLATION_FORCE = {1.0e12f, 1.0e12f, 1.0e12f};
-    float GOLEM_MAX_TORQUE = 1.0E+12f;
-    float GOLEM_FORCE_FACTOR = 0.8f;
-    float GOLEM_DAMP_FACTOR = 1.0f;
-    float GOLEM_TORQUE_FACTOR = 0.8f;
-    float GOLEM_ANGULAR_DAMP_FACTOR = 1.0f;
-    float RC_MAX_DELTA_POSITION = 50.0f;
-    float RC_MAX_DELTA_ORIENTATION = 5.0f;
+    float g_DefaultLinearDamping = 1.0f;
+    Vector g_DefaultAngularDamping = {2.0f, 2.0f, 2.0f};
+    float g_GolemChildMass = 100000.0f;
+    float g_GolemChildLinearDamp = 1.0f;
+    Vector g_GolemChildAngularDamp = {1.0f, 1.0f, 1.0f};
+    float g_GolemMaxDeltaPosition = 10.0f;
+    float g_GolemDeltaOrientation = 1.5707964f;
+    Vector g_GolemMaxTranslationForce = {1.0e12f, 1.0e12f, 1.0e12f};
+    float g_GolemMaxTorque = 1.0E+12f;
+    float g_GolemForceFactor = 0.8f;
+    float g_GolemDampFactor = 1.0f;
+    float g_GolemTorqueFactor = 0.8f;
+    float g_GolemAngularDampFactor = 1.0f;
+    float g_RcMaxDeltaPosition = 50.0f;
+    float g_RcMaxDeltaOrientation = 5.0f;
 }
 
 namespace CmnPhySys
 {
     // DAT_063fc098: the world map (PhySys::AnyActive tests its size).
-    std::map<unsigned, PhysicalSystem> G_PhysicalSystems;
+    std::map<unsigned, CPhysicalSystem> g_PhysicalSystems;
 }
 
 namespace
@@ -72,27 +72,27 @@ namespace
     static_assert(sizeof(Transform) == 0x30, "the engine instance transform is 12 floats");
 
     // FUN_06288860 (thiscall on M): M = M * B through the math engine.
-    void PhySys_MatrixMulInPlace(Matrix& M, Matrix const& B)
+    void PhySys_MatrixMulInPlace(Matrix& m, Matrix const& b)
     {
-        Matrix Product;
-        Acquire3DMathEngine()->MulMatrix(Product, M, B);
-        M = Product;
+        Matrix product;
+        Acquire3DMathEngine()->MulMatrix(product, m, b);
+        m = product;
     }
 
     // FUN_06288900 (cdecl): Out = A * B (+0x20).
-    Matrix PhySys_MatrixMul(Matrix const& A, Matrix const& B)
+    Matrix PhySys_MatrixMul(Matrix const& a, Matrix const& b)
     {
-        Matrix Product;
-        Acquire3DMathEngine()->MulMatrix(Product, A, B);
-        return Product;
+        Matrix product;
+        Acquire3DMathEngine()->MulMatrix(product, a, b);
+        return product;
     }
 
     // FUN_062888b0 (cdecl): Out = M * V (TransformMatrix, +0x2c).
-    Vector PhySys_MatrixTransform(Matrix const& M, Vector const& V)
+    Vector PhySys_MatrixTransform(Matrix const& m, Vector const& v)
     {
-        Vector Out;
-        Acquire3DMathEngine()->TransformMatrix(Out, M, V);
-        return Out;
+        Vector out;
+        Acquire3DMathEngine()->TransformMatrix(out, m, v);
+        return out;
     }
 }
 
@@ -101,117 +101,117 @@ namespace CmnPhySys
     // FUN_062883c0 (cdecl): re-pose every child instance of Instance whose user data is Object
     // from the child's joint block and joint parameter, then recurse into it. The vector
     // helpers are plain float arithmetic (one rounding per component).
-    void PhySys_UpdateJointedChildren(long Instance, CObject* Object)
+    void PhySys_UpdateJointedChildren(long instance, CObject* object)
     {
-        if (Instance == -1)
+        if (instance == -1)
             return;
 
-        IEngine* const Engine = DALib::g_Engine;
+        IEngine* const engine = DALib::g_Engine;
 
         // engbase.h types the result float*; it is the instance's 12-float Transform.
-        Transform const* const ParentTransform =
-            Engine->GetInstanceTransform(Instance);
+        Transform const* const parentTransform =
+            engine->GetInstanceTransform(instance);
 
-        for (long Child = PhySys_RelatedInstance(Instance, 1, -1); Child != -1;
-             Child = PhySys_RelatedInstance(Instance, 1, Child))
+        for (long child = PhySys_RelatedInstance(instance, 1, -1); child != -1;
+             child = PhySys_RelatedInstance(instance, 1, child))
         {
-            if (PhySys_InstanceObject(Child) != Object)
+            if (PhySys_InstanceObject(child) != object)
                 continue;
 
             // Called once with the result unused, as in retail.
-            Engine->GetInstanceRelative(Child);
+            engine->GetInstanceRelative(child);
 
             // GetInstanceRelative hands back the child's joint block; FUN_062883c0 acts on
             // Type 0, 1 or 2 (anything else: the pose is left as the parent's).
-            Transform Local = *ParentTransform;
-            FEngineJointBlock const* const Joint = Engine->GetInstanceRelative(Child);
-            Matrix const ParentRotation = Local.Rotation;
+            Transform local = *parentTransform;
+            EngineJointBlock const* const joint = engine->GetInstanceRelative(child);
+            Matrix const parentRotation = local.rotation;
 
-            if (Joint->Type == kJointTypeFix)
+            if (joint->type == JOINT_TYPE_FIX)
             {
                 // R = R * Orient; T += ParentR * ChildPoint.
-                PhySys_MatrixMulInPlace(Local.Rotation, Joint->Orient);
-                Vector const Offset = PhySys_MatrixTransform(ParentRotation, Joint->ChildPos);
-                Local.Translation.x = Local.Translation.x + Offset.x;
-                Local.Translation.y = Local.Translation.y + Offset.y;
-                Local.Translation.z = Local.Translation.z + Offset.z;
+                PhySys_MatrixMulInPlace(local.rotation, joint->orient);
+                Vector const offset = PhySys_MatrixTransform(parentRotation, joint->childPos);
+                local.translation.x = local.translation.x + offset.x;
+                local.translation.y = local.translation.y + offset.y;
+                local.translation.z = local.translation.z + offset.z;
             }
-            else if (Joint->Type == kJointTypePris)
+            else if (joint->type == JOINT_TYPE_PRIS)
             {
                 // Prismatic: the joint parameter slides along Axis.
-                float Parameter;
-                Engine->GetJointParams(Child, 0, &Parameter);
+                float parameter;
+                engine->GetJointParams(child, 0, &parameter);
 
-                PhySys_MatrixMulInPlace(Local.Rotation, Joint->Orient);
-                Vector const ChildOffset = PhySys_MatrixTransform(Local.Rotation, Joint->ChildPos);
+                PhySys_MatrixMulInPlace(local.rotation, joint->orient);
+                Vector const childOffset = PhySys_MatrixTransform(local.rotation, joint->childPos);
 
                 // Slid = ParentPoint + Axis * Parameter, each product rounded first.
-                Vector Scaled;
-                Scaled.x = Joint->Axis.x * Parameter;
-                Scaled.y = Joint->Axis.y * Parameter;
-                Scaled.z = Joint->Axis.z * Parameter;
-                Vector Slid;
-                Slid.x = Joint->ParentPos.x + Scaled.x;
-                Slid.y = Joint->ParentPos.y + Scaled.y;
-                Slid.z = Joint->ParentPos.z + Scaled.z;
+                Vector scaled;
+                scaled.x = joint->axis.x * parameter;
+                scaled.y = joint->axis.y * parameter;
+                scaled.z = joint->axis.z * parameter;
+                Vector slid;
+                slid.x = joint->parentPos.x + scaled.x;
+                slid.y = joint->parentPos.y + scaled.y;
+                slid.z = joint->parentPos.z + scaled.z;
 
                 // T += (ParentR * Slid) - ChildOffset.
-                Vector const ParentOffset = PhySys_MatrixTransform(ParentRotation, Slid);
-                Vector Delta;
-                Delta.x = ParentOffset.x - ChildOffset.x;
-                Delta.y = ParentOffset.y - ChildOffset.y;
-                Delta.z = ParentOffset.z - ChildOffset.z;
-                Local.Translation.x = Local.Translation.x + Delta.x;
-                Local.Translation.y = Local.Translation.y + Delta.y;
-                Local.Translation.z = Local.Translation.z + Delta.z;
+                Vector const parentOffset = PhySys_MatrixTransform(parentRotation, slid);
+                Vector delta;
+                delta.x = parentOffset.x - childOffset.x;
+                delta.y = parentOffset.y - childOffset.y;
+                delta.z = parentOffset.z - childOffset.z;
+                local.translation.x = local.translation.x + delta.x;
+                local.translation.y = local.translation.y + delta.y;
+                local.translation.z = local.translation.z + delta.z;
             }
-            else if (Joint->Type == kJointTypeRev)
+            else if (joint->type == JOINT_TYPE_REV)
             {
                 // Revolute: the joint angle about Axis. x87: sin of the half angle is stored as
                 // a float, divided by the unrounded axis length.
-                float Angle;
-                Engine->GetJointParams(Child, 0, &Angle);
+                float angle;
+                engine->GetJointParams(child, 0, &angle);
 
-                float const HalfAngle = Angle * 0.5f;
-                float const SinHalf = X87SinF(HalfAngle);
-                double const AxisLength = sqrt((double)(Joint->Axis.x) * Joint->Axis.x +
-                                               (double)(Joint->Axis.y) * Joint->Axis.y +
-                                               (double)(Joint->Axis.z) * Joint->Axis.z);
-                float const AxisScale = (float)((double)(SinHalf) / AxisLength);
+                float const halfAngle = angle * 0.5f;
+                float const sinHalf = X87SinF(halfAngle);
+                double const axisLength = sqrt((double)(joint->axis.x) * joint->axis.x +
+                                               (double)(joint->axis.y) * joint->axis.y +
+                                               (double)(joint->axis.z) * joint->axis.z);
+                float const axisScale = (float)((double)(sinHalf) / axisLength);
 
-                Quaternion Rotation;
-                Rotation.w = X87CosF(HalfAngle);
-                Rotation.x = Joint->Axis.x * AxisScale;
-                Rotation.y = Joint->Axis.y * AxisScale;
-                Rotation.z = Joint->Axis.z * AxisScale;
+                Quaternion rotation;
+                rotation.w = X87CosF(halfAngle);
+                rotation.x = joint->axis.x * axisScale;
+                rotation.y = joint->axis.y * axisScale;
+                rotation.z = joint->axis.z * axisScale;
 
                 // R = R * (JointR * Orient).
-                Matrix JointRotation;
-                Acquire3DMathEngine()->QuaternionToMatrix(JointRotation, Rotation);
-                PhySys_MatrixMulInPlace(Local.Rotation, PhySys_MatrixMul(JointRotation, Joint->Orient));
+                Matrix jointRotation;
+                Acquire3DMathEngine()->QuaternionToMatrix(jointRotation, rotation);
+                PhySys_MatrixMulInPlace(local.rotation, PhySys_MatrixMul(jointRotation, joint->orient));
 
                 // T += (ParentR * ParentPoint) - (R * ChildPoint).
-                Vector const ChildOffset = PhySys_MatrixTransform(Local.Rotation, Joint->ChildPos);
-                Vector const ParentOffset = PhySys_MatrixTransform(ParentRotation, Joint->ParentPos);
-                Vector Delta;
-                Delta.x = ParentOffset.x - ChildOffset.x;
-                Delta.y = ParentOffset.y - ChildOffset.y;
-                Delta.z = ParentOffset.z - ChildOffset.z;
-                Local.Translation.x = Local.Translation.x + Delta.x;
-                Local.Translation.y = Local.Translation.y + Delta.y;
-                Local.Translation.z = Local.Translation.z + Delta.z;
+                Vector const childOffset = PhySys_MatrixTransform(local.rotation, joint->childPos);
+                Vector const parentOffset = PhySys_MatrixTransform(parentRotation, joint->parentPos);
+                Vector delta;
+                delta.x = parentOffset.x - childOffset.x;
+                delta.y = parentOffset.y - childOffset.y;
+                delta.z = parentOffset.z - childOffset.z;
+                local.translation.x = local.translation.x + delta.x;
+                local.translation.y = local.translation.y + delta.y;
+                local.translation.z = local.translation.z + delta.z;
             }
 
             // Other joint types keep the parent's pose.
-            Engine->SetInstanceMatrix(Child, &Local);
+            engine->SetInstanceMatrix(child, &local);
 
             // Read the instance extent (flags 1) and write it back.
-            float Extent;
-            Vector ExtentVector;
-            Engine->GetInstanceExtent(Child, 1, &Extent, &ExtentVector);
-            Engine->SetInstanceExtent(Child, 1, Extent, &ExtentVector);
+            float extent;
+            Vector extentVector;
+            engine->GetInstanceExtent(child, 1, &extent, &extentVector);
+            engine->SetInstanceExtent(child, 1, extent, &extentVector);
 
-            PhySys_UpdateJointedChildren(Child, Object);
+            PhySys_UpdateJointedChildren(child, object);
         }
     }
 }
@@ -222,26 +222,26 @@ namespace CmnPhySys
 
 // FUN_06302940. Not [CollisionConsts] -> false. A repeated "damage" type keeps its first
 // value (map insert semantics). Returns true.
-bool __cdecl Collision::Load(INI_Reader& Reader)
+bool __cdecl Collision::Load(INIReader& reader)
 {
-    if (!Reader.is_header("CollisionConsts"))
+    if (!reader.IsHeader("CollisionConsts"))
         return false;
 
-    while (Reader.read_value())
+    while (reader.ReadValue())
     {
-        if (Reader.is_value("damage"))
+        if (reader.IsValue("damage"))
         {
             // The amount is read before the TypeId test.
-            unsigned TypeId = DecodeType(Reader.get_value_string(0));
-            float Amount = Reader.get_value_float(1);
-            if (TypeId != 0)
+            unsigned typeID = DecodeType(reader.GetValueString(0));
+            float amount = reader.GetValueFloat(1);
+            if (typeID != 0)
             {
-                G_CollisionDamage.insert(std::pair<const unsigned, float>(TypeId, Amount));
+                g_CollisionDamage.insert(std::pair<const unsigned, float>(typeID, amount));
             }
         }
-        else if (Reader.is_value("max_impact_speed"))
+        else if (reader.IsValue("max_impact_speed"))
         {
-            G_CollisionMaxImpactSpeed = Reader.get_value_float(0);
+            g_CollisionMaxImpactSpeed = reader.GetValueFloat(0);
         }
     }
     return true;
@@ -250,16 +250,16 @@ bool __cdecl Collision::Load(INI_Reader& Reader)
 // FUN_06302aa0. max_impact_speed is not touched.
 void __cdecl Collision::Free()
 {
-    G_CollisionDamage.clear();
+    g_CollisionDamage.clear();
 }
 
 // FUN_06302b50: a miss gives 0.0f.
-float __cdecl Collision::GetImpactDamageFromType(unsigned TypeId)
+float __cdecl Collision::GetImpactDamageFromType(unsigned typeID)
 {
-    std::map<unsigned, float>::const_iterator Found = G_CollisionDamage.find(TypeId);
-    if (Found != G_CollisionDamage.end())
+    std::map<unsigned, float>::const_iterator found = g_CollisionDamage.find(typeID);
+    if (found != g_CollisionDamage.end())
     {
-        return Found->second;
+        return found->second;
     }
     return 0.0f;
 }
@@ -268,45 +268,45 @@ float __cdecl Collision::GetImpactDamageFromType(unsigned TypeId)
 // retail binary calls it; the third argument is the velocity (its length is the one divided by
 // max_impact_speed). x87: the length stays unrounded; AbsDot and Ratio are stored as floats.
 // Returns 0 for a zero or NaN RelVel length.
-float __cdecl Collision::CalcCollisionDamage(unsigned TypeId, Vector const& Normal,
-                                              Vector const& RelVel)
+float __cdecl Collision::CalcCollisionDamage(unsigned typeID, Vector const& normal,
+                                              Vector const& relVel)
 {
-    const double RelVelX = (double)(RelVel.x);
-    const double RelVelY = (double)(RelVel.y);
-    const double RelVelZ = (double)(RelVel.z);
-    const double Len = sqrt((RelVelX * RelVelX + RelVelY * RelVelY) + RelVelZ * RelVelZ);
-    if (!(Len > 0.0))
+    const double relVelX = (double)(relVel.x);
+    const double relVelY = (double)(relVel.y);
+    const double relVelZ = (double)(relVel.z);
+    const double len = sqrt((relVelX * relVelX + relVelY * relVelY) + relVelZ * relVelZ);
+    if (!(len > 0.0))
     {
         return 0.0f;
     }
 
-    const double Inv = 1.0 / Len;
-    const double Dot = ((RelVelZ * Inv) * (double)(Normal.z) +
-                        (RelVelY * Inv) * (double)(Normal.y)) +
-                       (RelVelX * Inv) * (double)(Normal.x);
-    const float AbsDot = (float)(fabs(Dot));
-    const float Ratio = (float)(Len / (double)(G_CollisionMaxImpactSpeed));
+    const double inv = 1.0 / len;
+    const double dot = ((relVelZ * inv) * (double)(normal.z) +
+                        (relVelY * inv) * (double)(normal.y)) +
+                       (relVelX * inv) * (double)(normal.x);
+    const float absDot = (float)(fabs(dot));
+    const float ratio = (float)(len / (double)(g_CollisionMaxImpactSpeed));
 
-    double Damage = 0.0;
-    std::map<unsigned, float>::const_iterator Found = G_CollisionDamage.find(TypeId);
-    if (Found != G_CollisionDamage.end())
+    double damage = 0.0;
+    std::map<unsigned, float>::const_iterator found = g_CollisionDamage.find(typeID);
+    if (found != g_CollisionDamage.end())
     {
-        Damage = (double)(Found->second);
+        damage = (double)(found->second);
     }
-    return (float)(Damage * ((double)(Ratio) * (double)(AbsDot)));
+    return (float)(damage * ((double)(ratio) * (double)(absDot)));
 }
 
 // FUN_06302cb0: COLLISION_DAMAGE_FACTOR * Speed, scaled by OtherMass / Mass only when
 // Mass > OtherMass (NaN takes 1.0). Every retail caller passes the relative speed and two
 // get_mass results. x87: Scaled stays unrounded.
-float __cdecl Collision::CalcCollisionDamage(float Speed, float Mass, float OtherMass)
+float __cdecl Collision::CalcCollisionDamage(float speed, float mass, float otherMass)
 {
-    const double Scaled = (double)(COLLISION_DAMAGE_FACTOR) * (double)(Speed);
-    if (Mass > OtherMass)
+    const double scaled = (double)(g_CollisionDamageFactor) * (double)(speed);
+    if (mass > otherMass)
     {
-        return (float)(Scaled * ((double)(OtherMass) / (double)(Mass)));
+        return (float)(scaled * ((double)(otherMass) / (double)(mass)));
     }
-    return (float)(Scaled * 1.0);
+    return (float)(scaled * 1.0);
 }
 
 // ============================================================================
@@ -326,37 +326,37 @@ float __cdecl Collision::CalcCollisionDamage(float Speed, float Mass, float Othe
 // pointer itself, there is no separate "initialised" flag.
 PhyArch::Part const* __cdecl PhyArch::GetDefaultPart()
 {
-    if (G_DefaultPartStorage.Surface == nullptr)
+    if (g_DefaultPartStorage.m_Surface == nullptr)
     {
-        IVP_SurfaceBuilder_Ledge_Soup Soup;
-        IVP_U_Vector<IVP_U_Float_Point> Points;
+        IVP_SurfaceBuilder_Ledge_Soup soup;
+        IVP_U_Vector<IVP_U_Float_Point> points;
 
         // A pyramid: the four corners of the z = +0.5 face and the apex (0, 0, -0.5). Retail
         // leaves the fourth floats as stack garbage; the port stores 0.
-        IVP_U_Float_Point Pyramid[5] = {
+        IVP_U_Float_Point pyramid[5] = {
             { -0.5f, -0.5f,  0.5f, 0.0f },
             {  0.5f, -0.5f,  0.5f, 0.0f },
             {  0.5f,  0.5f,  0.5f, 0.0f },
             { -0.5f,  0.5f,  0.5f, 0.0f },
             {  0.0f,  0.0f, -0.5f, 0.0f },
         };
-        for (int Index = 0; Index < 5; ++Index)
-            Points.Add(&Pyramid[Index]);
+        for (int index = 0; index < 5; ++index)
+            points.Add(&pyramid[index]);
 
         // Compiled with options {0, 1, 0, 1}.
-        IVP_Compact_Ledge* const Hull = IVP_SurfaceBuilder_Pointsoup::convert_pointsoup_to_compact_ledge(&Points);
-        Soup.InsertLedge(Hull);
-        const int32_t CompileOptions[4] = { 0, 1, 0, 1 };
-        G_DefaultPartStorage.Surface = static_cast<IVP_Compact_Surface*>(Soup.Compile(CompileOptions));
+        IVP_Compact_Ledge* const hull = IVP_SurfaceBuilder_Pointsoup::convert_pointsoup_to_compact_ledge(&points);
+        soup.InsertLedge(hull);
+        const int32_t compileOptions[4] = { 0, 1, 0, 1 };
+        g_DefaultPartStorage.m_Surface = static_cast<IVP_Compact_Surface*>(soup.Compile(compileOptions));
 
-        // bNotFixed keeps the constructor's 1; the hardpoint list stays empty.
-        G_DefaultPartStorage.ExtentsMin.x = -0.5f;
-        G_DefaultPartStorage.ExtentsMin.y = -0.5f;
-        G_DefaultPartStorage.ExtentsMin.z = -0.5f;
-        G_DefaultPartStorage.ExtentsMax.x = 0.5f;
-        G_DefaultPartStorage.ExtentsMax.y = 0.5f;
-        G_DefaultPartStorage.ExtentsMax.z = 0.5f;
+        // m_NotFixed keeps the constructor's 1; the hardpoint list stays empty.
+        g_DefaultPartStorage.m_ExtentsMin.x = -0.5f;
+        g_DefaultPartStorage.m_ExtentsMin.y = -0.5f;
+        g_DefaultPartStorage.m_ExtentsMin.z = -0.5f;
+        g_DefaultPartStorage.m_ExtentsMax.x = 0.5f;
+        g_DefaultPartStorage.m_ExtentsMax.y = 0.5f;
+        g_DefaultPartStorage.m_ExtentsMax.z = 0.5f;
     }
-    return &G_DefaultPartStorage;
+    return &g_DefaultPartStorage;
 }
 

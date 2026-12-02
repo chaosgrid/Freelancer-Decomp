@@ -16,38 +16,38 @@ class CChatSystemDlg : public CDialog
 public:
 	enum { IDD = 0x95 };
 	// Control ids of the dialog template.
-	enum EControl
+	enum Control
 	{
-		kControlInput = 1047,
-		kControlLog = 1048,
-		kControlTitle = 1049,
-		kControlClose = 1053,
+		CONTROL_INPUT = 1047,
+		CONTROL_LOG = 1048,
+		CONTROL_TITLE = 1049,
+		CONTROL_CLOSE = 1053,
 	};
 
-	explicit CChatSystemDlg(CWnd* Parent = nullptr);
+	explicit CChatSystemDlg(CWnd* parent = nullptr);
 	virtual ~CChatSystemDlg();
 
 	// The open chat window of a system, or null.
-	static CChatSystemDlg* FindBySystem(unsigned int SystemId);
+	static CChatSystemDlg* FindBySystem(unsigned int systemID);
 
-	unsigned int SystemId;       // +0x60, 0xffffffff until the creator sets it
+	unsigned int m_SystemID;       // +0x60, 0xffffffff until the creator sets it
 
 protected:
-	virtual void DoDataExchange(CDataExchange* DX);
+	virtual void DoDataExchange(CDataExchange* dx);
 	virtual BOOL OnInitDialog();
 	virtual void OnOK();
 	virtual void OnCancel();
 
-	afx_msg void OnMsgFilterInput(NMHDR* Header, LRESULT* Result);
+	afx_msg void OnMsgFilterInput(NMHDR* header, LRESULT* result);
 	afx_msg void OnCloseButton();
 
 	// Server.dll's g_pSystemChatHook, installed by OnInitDialog:
 	// appends a system's chat to the log of that system's chat window, if open.
-	static void __cdecl OnSystemChat(wchar_t* Text, int SystemId);
+	static void __cdecl OnSystemChat(wchar_t* text, int systemID);
 
 	DECLARE_MESSAGE_MAP()
 
-	CRichEditCtrl InputEdit;     // +0x64, control 1047
-	CRichEditCtrl LogEdit;       // +0xa4, control 1048
-	CRichEditCtrl TitleEdit;     // +0xe4, control 1049
+	CRichEditCtrl m_InputEdit;     // +0x64, control 1047
+	CRichEditCtrl m_LogEdit;       // +0xa4, control 1048
+	CRichEditCtrl m_TitleEdit;     // +0xe4, control 1049
 };

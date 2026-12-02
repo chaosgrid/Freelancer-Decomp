@@ -11,9 +11,9 @@
 
 enum StrafeDir
 {
-    StrafeNone = 0,
-    StrafeLeft = 1,
-    StrafeRight = 2,
-    StrafeUp = 3,
-    StrafeDown = 4
+    STRAFE_NONE = 0,
+    STRAFE_LEFT = 1,
+    STRAFE_RIGHT = 2,
+    STRAFE_UP = 3,
+    STRAFE_DOWN = 4
 };

@@ -6,104 +6,104 @@
 #include "Core/ContentInternal.h"
 #include "Core/ContentStaticIds.h" // TU36 static IDs 06f056d0..06f058b0 (DAT_06fd0638..DAT_06fd05fc)
 
-FContentMessageRouter* GMessageRouter = nullptr;
+CContentMessageRouter* g_MessageRouter = nullptr;
 
-FContentMessageRouterBase::FContentMessageRouterBase()
+CContentMessageRouterBase::CContentMessageRouterBase()
 {
-    GMessageRouter = static_cast<FContentMessageRouter*>(this);
+    g_MessageRouter = static_cast<CContentMessageRouter*>(this);
 }
 
 // FUN_06f05cf0.
-FContentMessageRouterBase::~FContentMessageRouterBase()
+CContentMessageRouterBase::~CContentMessageRouterBase()
 {
-    GMessageRouter = nullptr;
+    g_MessageRouter = nullptr;
 }
 
 // FUN_06f058d0 (06f058d0-06f05968).
-FContentMessageRouter::FContentMessageRouter()
-    : TimerId(GContentNextUniqueId++)
-    , LastHandlerId(0)
+CContentMessageRouter::CContentMessageRouter()
+    : m_TimerID(g_ContentNextUniqueID++)
+    , m_LastHandlerID(0)
 {
 }
 
 // FUN_06f05990 (06f05990-06f05a6f). The handlers themselves are not deleted.
-FContentMessageRouter::~FContentMessageRouter()
+CContentMessageRouter::~CContentMessageRouter()
 {
-    std::list<StateMachineMessage*>::iterator It = PendingMessages.begin();
-    for (; It != PendingMessages.end(); ++It)
+    std::list<CStateMachineMessage*>::iterator it = m_PendingMessages.begin();
+    for (; it != m_PendingMessages.end(); ++it)
     {
-        StateMachineMessage* Pending = *It;
-        if (Pending != nullptr)
-            delete Pending;
+        CStateMachineMessage* pending = *it;
+        if (pending != nullptr)
+            delete pending;
     }
 }
 
 // LAB_06f05a70 (06f05a70-06f05b85). Delay <= 0.0f (DAT_06fb444c): deliver now. Otherwise
 // (greater or unordered) queue a clone and arm a timer.
-void FContentMessageRouter::RouteMessage(StateMachineMessage* Msg, float Delay,
-                                         unsigned int Target, unsigned int Sender, int Scope)
+void CContentMessageRouter::RouteMessage(CStateMachineMessage* msg, float delay,
+                                         unsigned int target, unsigned int sender, int scope)
 {
-    if (Delay <= 0.0f)
+    if (delay <= 0.0f)
     {
-        Msg->set_delivery_options(0.0f, Sender, Target, Scope);
-        MessageHandler* Handler = LookupHandlerById(Msg->Receiver);
-        if (Handler == nullptr)
+        msg->SetDeliveryOptions(0.0f, sender, target, scope);
+        CMessageHandler* handler = LookupHandlerByID(msg->m_Receiver);
+        if (handler == nullptr)
             return;
-        Msg->bDelivered = 1;
-        Handler->receive_message(Msg);
+        msg->m_Delivered = 1;
+        handler->ReceiveMessage(msg);
         return;
     }
 
-    float DeliveryTime = (float)(GetContentGameTime() + Delay);
+    float deliveryTime = (float)(GetContentGameTime() + delay);
 
     // Insert before the first queued message whose time is greater.
-    std::list<StateMachineMessage*>::iterator Where = PendingMessages.begin();
-    for (; Where != PendingMessages.end(); ++Where)
+    std::list<CStateMachineMessage*>::iterator where = m_PendingMessages.begin();
+    for (; where != m_PendingMessages.end(); ++where)
     {
-        if ((*Where)->DeliveryTime > DeliveryTime)
+        if ((*where)->m_DeliveryTime > deliveryTime)
             break;
     }
 
-    StateMachineMessage* Copy = Msg->clone();
-    Copy->set_delivery_options(DeliveryTime, Sender, Target, Scope);
-    PendingMessages.insert(Where, Copy);
+    CStateMachineMessage* copy = msg->Clone();
+    copy->SetDeliveryOptions(deliveryTime, sender, target, scope);
+    m_PendingMessages.insert(where, copy);
 
-    pub::Controller::TimerExpired Timer;
-    Timer.Param1 = TimerId;
-    Timer.Param2 = 0;
-    pub::SetTimer(GSpaceSupportControllerId, Timer, Delay);
+    pub::Controller::TimerExpired timer;
+    timer.param1 = m_TimerID;
+    timer.param2 = 0;
+    pub::SetTimer(g_SpaceSupportControllerID, timer, delay);
 }
 
 // FUN_06f05c00 (06f05c00-06f05c42).
-unsigned int FContentMessageRouter::RegisterHandler(MessageHandler* Handler)
+unsigned int CContentMessageRouter::RegisterHandler(CMessageHandler* handler)
 {
-    Handlers.push_back(Handler);
-    ++LastHandlerId;
-    return LastHandlerId;
+    m_Handlers.push_back(handler);
+    ++m_LastHandlerID;
+    return m_LastHandlerID;
 }
 
 // FUN_06f05c50 (06f05c50-06f05c8f).
-void FContentMessageRouter::UnregisterHandler(MessageHandler* Handler)
+void CContentMessageRouter::UnregisterHandler(CMessageHandler* handler)
 {
-    std::list<MessageHandler*>::iterator It = Handlers.begin();
-    for (; It != Handlers.end(); ++It)
+    std::list<CMessageHandler*>::iterator it = m_Handlers.begin();
+    for (; it != m_Handlers.end(); ++it)
     {
-        if (*It == Handler)
+        if (*it == handler)
         {
-            Handlers.erase(It);
+            m_Handlers.erase(it);
             return;
         }
     }
 }
 
 // FUN_06f05ca0 (06f05ca0-06f05ce0).
-MessageHandler* FContentMessageRouter::LookupHandlerById(unsigned int Id)
+CMessageHandler* CContentMessageRouter::LookupHandlerByID(unsigned int id)
 {
-    std::list<MessageHandler*>::iterator It = Handlers.begin();
-    for (; It != Handlers.end(); ++It)
+    std::list<CMessageHandler*>::iterator it = m_Handlers.begin();
+    for (; it != m_Handlers.end(); ++it)
     {
-        if ((*It)->get_id() == Id)
-            return *It;
+        if ((*it)->GetID() == id)
+            return *it;
     }
     return nullptr;
 }
@@ -112,20 +112,20 @@ MessageHandler* FContentMessageRouter::LookupHandlerById(unsigned int Id)
 // is handled: the earliest queued message is delivered like an immediate one, then
 // deleted. Retail takes the first node without an emptiness test: every queued message armed
 // exactly one timer.
-void FContentMessageRouter::OnTimerExpired(pub::Controller::TimerExpired const* Timer)
+void CContentMessageRouter::OnTimerExpired(pub::Controller::TimerExpired const* timer)
 {
-    if (Timer->Param1 != TimerId)
+    if (timer->param1 != m_TimerID)
         return;
 
-    std::list<StateMachineMessage*>::iterator First = PendingMessages.begin();
-    StateMachineMessage* Msg = *First;
-    MessageHandler* Handler = LookupHandlerById(Msg->Receiver);
-    if (Handler != nullptr)
+    std::list<CStateMachineMessage*>::iterator first = m_PendingMessages.begin();
+    CStateMachineMessage* msg = *first;
+    CMessageHandler* handler = LookupHandlerByID(msg->m_Receiver);
+    if (handler != nullptr)
     {
-        Msg->bDelivered = 1;
-        Handler->receive_message(Msg);
+        msg->m_Delivered = 1;
+        handler->ReceiveMessage(msg);
     }
-    if (Msg != nullptr)
-        delete Msg;
-    PendingMessages.erase(First);
+    if (msg != nullptr)
+        delete msg;
+    m_PendingMessages.erase(first);
 }

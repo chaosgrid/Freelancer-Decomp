@@ -1,18 +1,18 @@
 // Compression codec for network messages: independent reusable zlib deflate and inflate
 // streams, one single-shot call per message. Messages under 0x20 bytes are not compressed.
 //
-// Retail: DALib.dll, class CDPNetCodec.
+// Retail: DALib.dll, class DPNetCodec.
 
 #pragma once
 
 #include <zlib.h>
 
 // Independent reusable deflate/inflate streams; each operation resets its stream.
-class CDPNetCodec
+class DPNetCodec
 {
 public:
-    CDPNetCodec();
-    ~CDPNetCodec();
+    DPNetCodec();
+    ~DPNetCodec();
 
     // Retail FUN_065c10b0: single-shot deflate. Returns false for inputSize < 0x20 (too small to
     // bother compressing).

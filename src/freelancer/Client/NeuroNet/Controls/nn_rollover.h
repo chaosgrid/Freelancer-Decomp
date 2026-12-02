@@ -17,9 +17,9 @@
 // 23 LAB_004b5700. Everything else is TextWin's / Win3D's.
 //
 // Layout past TextWin (0xec):
-//   +0x0ec the shown hover record (FToolTipHoverInfo, 0x64; its dtor is FUN_00444ee0)
+//   +0x0ec the shown hover record (ToolTipHoverInfo, 0x64; its dtor is FUN_00444ee0)
 //   +0x150 the RolloverTable map (VC6 std::map<int, int>, ctor FUN_004b6800, filled by
-//          FUN_004b59b0 from interface\Rollover.ini, key = a hover's IdsAlt, value = the ids shown)
+//          FUN_004b59b0 from interface\Rollover.ini, key = a hover's m_IDsAlt, value = the ids shown)
 //   +0x164 hold time left, +0x16c anchor (3 floats, the SetPosition argument),
 //   +0x178 "was visible" latch, +0x17c hidden grace time, +0x180 cursor-still time,
 //   +0x184 anchor X outside the intro menu (-0.51f), +0x188 anchor X in the intro menu (0.2f).
@@ -31,22 +31,22 @@
 
 #include <map>
 
-class NnRolloverControl : public TextWin
+class CNNRolloverControl : public CTextWin
 {
 public:
     // FUN_004b6630's inlined part, ending in FUN_004b4f10.
-    NnRolloverControl();
+    CNNRolloverControl();
     // FUN_004b5340.
-    ~NnRolloverControl() override;
+    ~CNNRolloverControl() override;
 
     // slot 4 FUN_0053f330 -- always false.
-    bool HitTest(Vector const* Ray) override;
+    bool HitTest(Vector const* ray) override;
     // slot 9 FUN_004b54d0.
-    bool Create(Win3D* NewParent, void* Data) override;
+    bool Create(CWin3D* newParent, void* data) override;
     // slot 13 LAB_004b5720.
     void Draw() override;
     // slot 23 LAB_004b5700 -- message 0xef02 hides the rollover.
-    bool ProcessMessage(unsigned Msg, unsigned A, unsigned B) override;
+    bool ProcessMessage(unsigned msg, unsigned a, unsigned b) override;
 
     // FUN_004b4f10 -- the post-vtable part of the factory constructor.
     void InitRolloverDefaults();
@@ -55,66 +55,66 @@ public:
     void LoadRolloverTable();
 
     // FUN_004b5600 (thiscall, double dt).
-    void TickRollover(double DeltaSeconds);
+    void TickRollover(double deltaSeconds);
 
     // FUN_004b5ca0 (RET 4) -- the ToolTip's hover mapped through the table.
-    void FeedHover(FToolTipHoverInfo const* Info);
+    void FeedHover(ToolTipHoverInfo const* info);
 
     // FUN_004b5fd0 (RET 8) -- show a record for HoldSeconds at the environment's anchor.
-    void ShowHover(FToolTipHoverInfo const* Info, float HoldSeconds);
+    void ShowHover(ToolTipHoverInfo const* info, float holdSeconds);
 
     // FUN_004b6130 (RET 0xc) -- the same with an explicit anchor X.
-    void ShowHoverAt(FToolTipHoverInfo const* Info, float HoldSeconds, float AnchorX);
+    void ShowHoverAt(ToolTipHoverInfo const* info, float holdSeconds, float anchorX);
 
     // FUN_004b65a0's body on the singleton.
     void HideRollover();
 
 private:
-    FToolTipHoverInfo Entry;      // +0x0ec
-    std::map<int, int> Table;     // +0x150
-    float HoldSeconds;            // +0x164
-    Vector Anchor;                // +0x16c
-    unsigned char bWasVisible;    // +0x178
-    float HiddenGrace;            // +0x17c
-    float CursorStillSeconds;     // +0x180
-    float AnchorXSpace;           // +0x184 = -0.51f
-    float AnchorXIntro;           // +0x188 = 0.2f
+    ToolTipHoverInfo m_Entry;      // +0x0ec
+    std::map<int, int> m_Table;     // +0x150
+    float m_HoldSeconds;            // +0x164
+    Vector m_Anchor;                // +0x16c
+    unsigned char m_WasVisible;    // +0x178
+    float m_HiddenGrace;            // +0x17c
+    float m_CursorStillSeconds;     // +0x180
+    float m_AnchorXSpace;           // +0x184 = -0.51f
+    float m_AnchorXIntro;           // +0x188 = 0.2f
 };
 
 // WINFACTORY<Rollover> (DAT_0067224c). The ctor is FUN_004b65c0 (the WinFactory head, then
 // vftable 0x005d55f4); its one slot is FUN_004b6630.
-class RolloverFactory : public WinFactory
+class CRolloverFactory : public CWinFactory
 {
 public:
-    explicit RolloverFactory(char const* Name)
-        : WinFactory(Name)
+    explicit CRolloverFactory(char const* name)
+        : CWinFactory(name)
     {
     }
 
     // FUN_004b6630.
-    Win3D* Create(Win3D* Parent, void* Payload) override;
+    CWin3D* Create(CWin3D* parent, void* payload) override;
 };
 
 // FUN_004b6290 (cdecl, double) -- tick the singleton when there is one.
-void NnRolloverTickGlobal(double DeltaSeconds);
+void NNRolloverTickGlobal(double deltaSeconds);
 // FUN_004b62b0 (cdecl) -- FeedHover on the singleton when there is one. Caller: the ToolTip's
 // FUN_004bdea0 (0x004bdecd).
-void NnRolloverFeedHoverGlobal(FToolTipHoverInfo const* Info);
+void NNRolloverFeedHoverGlobal(ToolTipHoverInfo const* info);
 // FUN_004b62d0 (cdecl) -- ShowHover on the singleton when there is one. Caller 0x0045a379.
-void NnRolloverShowHoverGlobal(FToolTipHoverInfo const* Info, float HoldSeconds);
+void NNRolloverShowHoverGlobal(ToolTipHoverInfo const* info, float holdSeconds);
 // FUN_004b62f0 (cdecl) -- with the singleton: a record {Ids, Ids, empty caption} through
 // ShowHover. Callers: the NavBar 0x0044235d / 0x004423c4 / 0x0044242f.
-void NnRolloverShowIdsGlobal(int Ids, float HoldSeconds);
+void NNRolloverShowIDsGlobal(int ids, float holdSeconds);
 // FUN_004b6420 (cdecl) -- ShowHoverAt on the singleton when there is one. Callers: NN_Preferences
 // FUN_004b2130 (0x004b2254, 0x004b2396).
-void NnRolloverShowHoverAtGlobal(FToolTipHoverInfo const* Info, float HoldSeconds,
-                                 float AnchorX);
+void NNRolloverShowHoverAtGlobal(ToolTipHoverInfo const* info, float holdSeconds,
+                                 float anchorX);
 // FUN_004b6440 (cdecl) -- with the singleton: a record {Ids, Ids, empty caption} through
 // ShowHoverAt. Caller: NN_Preferences::SetProperty 0x004ac1b4 (0x68c, 0, 0.2f).
-void NnRolloverShowIdsAtGlobal(int Ids, float HoldSeconds, float AnchorX);
+void NNRolloverShowIDsAtGlobal(int ids, float holdSeconds, float anchorX);
 // FUN_004b65a0 (cdecl) -- with the singleton up, its hold time (+0x164) = 0 and its visible bit
 // cleared (+0x6c &= 0xfd). Caller: NN_Pause::Create 0x004a6bb8.
-void NnRolloverHideGlobal();
+void NNRolloverHideGlobal();
 // FUN_004b6580 (cdecl) -- the singleton's slot 10 (Destroy), then, re-read, its deleting dtor.
 // Caller: the client shutdown 0x005b2228.
-void NnRolloverDestroyGlobal();
+void NNRolloverDestroyGlobal();

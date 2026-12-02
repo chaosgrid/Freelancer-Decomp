@@ -4,7 +4,7 @@
 // DllUnregisterServer deletes HKCR\CLSID\{class id}\InprocServer32 and HKCR\CLSID\{class id} of
 // every class of the table; DllCanUnloadNow always answers S_FALSE; DllGetClassObject hands out
 // the class factory. The original's registration helper 0x100012d0 (InprocServer32 and
-// ThreadingModel values) is called by nothing and has no counterpart here.
+// threadingModel values) is called by nothing and has no counterpart here.
 //
 // Retail: gundll.dll, DllMain and exports (0x10001000..0x1000117f), registry removal
 // (0x10001450..0x10001511).
@@ -19,14 +19,14 @@
 #include <string.h>
 
 // .data 0x10055020: the module handle, written on DLL_PROCESS_ATTACH.
-HINSTANCE GGunModule = nullptr;
+HINSTANCE g_GunModule = nullptr;
 
 // 0x10001000
-BOOL WINAPI DllMain(HINSTANCE Instance, DWORD Reason, LPVOID Reserved)
+BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID Reserved)
 {
     (void)Reserved;
-    if (Reason == DLL_PROCESS_ATTACH)
-        GGunModule = Instance;
+    if (reason == DLL_PROCESS_ATTACH)
+        g_GunModule = instance;
     return TRUE;
 }
 
@@ -39,26 +39,26 @@ STDAPI DllRegisterServer()
 // 0x10001450: under HKEY_CLASSES_ROOT\CLSID (opened with RegCreateKeyExA, KEY_WRITE), deletes
 // ClassText\InprocServer32 (its result is not tested) and then ClassText. S_OK when the second
 // deletion succeeds, otherwise E_FAIL.
-static HRESULT __stdcall GunUnregisterInprocServer(const char* ClassText)
+static HRESULT __stdcall GunUnregisterInprocServer(const char* classText)
 {
-    HKEY Key = nullptr;
-    DWORD Disposition = 0;
-    HRESULT Result = E_FAIL;
-    if (RegCreateKeyExA(HKEY_CLASSES_ROOT, "CLSID", 0, nullptr, 0, KEY_WRITE, nullptr, &Key, &Disposition) ==
+    HKEY key = nullptr;
+    DWORD disposition = 0;
+    HRESULT result = E_FAIL;
+    if (RegCreateKeyExA(HKEY_CLASSES_ROOT, "CLSID", 0, nullptr, 0, KEY_WRITE, nullptr, &key, &disposition) ==
         ERROR_SUCCESS)
     {
-        if (Key == nullptr)
+        if (key == nullptr)
             return E_FAIL;
-        char SubKey[80];
-        strcpy(SubKey, ClassText);
-        strcat(SubKey, "\\InprocServer32");
-        RegDeleteKeyA(Key, SubKey);
-        if (RegDeleteKeyA(Key, ClassText) == ERROR_SUCCESS)
-            Result = S_OK;
+        char subKey[80];
+        strcpy(subKey, classText);
+        strcat(subKey, "\\InprocServer32");
+        RegDeleteKeyA(key, subKey);
+        if (RegDeleteKeyA(key, classText) == ERROR_SUCCESS)
+            result = S_OK;
     }
-    if (Key != nullptr)
-        RegCloseKey(Key);
-    return Result;
+    if (key != nullptr)
+        RegCloseKey(key);
+    return result;
 }
 
 // 0x10001030 (export 2): every class of the table in turn; E_OUTOFMEMORY when the class id's
@@ -66,16 +66,16 @@ static HRESULT __stdcall GunUnregisterInprocServer(const char* ClassText)
 // otherwise.
 STDAPI DllUnregisterServer()
 {
-    for (unsigned long Index = 0; Index < sizeof(GGunClasses) / sizeof(GGunClasses[0]); ++Index)
+    for (unsigned long index = 0; index < sizeof(g_GunClasses) / sizeof(g_GunClasses[0]); ++index)
     {
-        char* ClassText = nullptr;
-        GunGuidToAnsiAlloc(GGunClasses[Index].ClassId, &ClassText);
-        if (ClassText == nullptr)
+        char* classText = nullptr;
+        GunGUIDToAnsiAlloc(g_GunClasses[index].classID, &classText);
+        if (classText == nullptr)
             return E_OUTOFMEMORY;
-        const HRESULT Result = GunUnregisterInprocServer(ClassText);
-        GunFree(ClassText);
-        if (Result < 0)
-            return Result;
+        const HRESULT result = GunUnregisterInprocServer(classText);
+        GunFree(classText);
+        if (result < 0)
+            return result;
     }
     return S_OK;
 }
@@ -89,23 +89,23 @@ STDAPI DllCanUnloadNow()
 // 0x100010b0 (export 4): a new class factory for a class of the table, asked for InterfaceId
 // (IClassFactory or IUnknown), then its creation reference released. Object is not written on a
 // failure.
-STDAPI DllGetClassObject(REFCLSID ClassId, REFIID InterfaceId, LPVOID* Object)
+STDAPI DllGetClassObject(REFCLSID classID, REFIID interfaceID, LPVOID* object)
 {
-    if (Object == nullptr)
+    if (object == nullptr)
         return E_INVALIDARG;
-    if (InterfaceId != IID_IClassFactory && InterfaceId != IID_IUnknown)
+    if (interfaceID != IID_IClassFactory && interfaceID != IID_IUnknown)
         return E_NOINTERFACE;
-    unsigned long Index = 0;
-    while (ClassId != *GGunClasses[Index].ClassId)
+    unsigned long index = 0;
+    while (classID != *g_GunClasses[index].classID)
     {
-        ++Index;
-        if (Index >= sizeof(GGunClasses) / sizeof(GGunClasses[0]))
+        ++index;
+        if (index >= sizeof(g_GunClasses) / sizeof(g_GunClasses[0]))
             return CLASS_E_CLASSNOTAVAILABLE;
     }
-    CGunClassFactory* const Factory = new (std::nothrow) CGunClassFactory(Index);
-    if (Factory == nullptr)
+    CGunClassFactory* const factory = new (std::nothrow) CGunClassFactory(index);
+    if (factory == nullptr)
         return E_OUTOFMEMORY;
-    const HRESULT Result = Factory->QueryInterface(InterfaceId, Object);
-    Factory->Release();
-    return Result;
+    const HRESULT result = factory->QueryInterface(interfaceID, object);
+    factory->Release();
+    return result;
 }

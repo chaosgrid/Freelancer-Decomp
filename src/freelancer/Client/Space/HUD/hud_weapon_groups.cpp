@@ -7,10 +7,10 @@
 
 #include "Space/HUD/hud_weapon_groups.h"
 
-#include "Interface/event_handler.h" // FSpaceCommand, SpaceSendCommand (FUN_0054bcb0)
+#include "Interface/event_handler.h" // SpaceCommand, SpaceSendCommand (FUN_0054bcb0)
 #include "Space/HUD/hud_element_list.h"     // USER_ACTIVATE_ITEM
-#include "Network/login_mgr.h"            // G_Server (DAT_0067ecd0)
-#include "Space/player_spawn.h"         // GetPlayerConnectionId (DAT_00673344)
+#include "Network/login_mgr.h"            // g_Server (DAT_0067ecd0)
+#include "Space/player_spawn.h"         // GetPlayerConnectionID (DAT_00673344)
 
 #include "common_cequip.h"
 #include "common_cobject.h"
@@ -21,146 +21,146 @@
 #include <cstring>
 #include <string.h>
 
-FWeaponGroups G_WeaponGroups;
+WeaponGroups g_WeaponGroups;
 
 namespace
 {
     // The toggle record (command 0x19), through FUN_0054bcb0.
-    void SendToggleCommand(unsigned short EquipId)
+    void SendToggleCommand(unsigned short equipID)
     {
-        FSpaceCommand Command;
-        memset(&Command, 0, sizeof(Command));
-        Command.Byte26 = 1;
-        Command.Id = USER_ACTIVATE_ITEM;
-        Command.ObjectId = EquipId;
-        Command.SubObjectId = 2;
-        SpaceSendCommand(&Command);
+        SpaceCommand command;
+        memset(&command, 0, sizeof(command));
+        command.byte26 = 1;
+        command.id = USER_ACTIVATE_ITEM;
+        command.objectID = equipID;
+        command.subObjectID = 2;
+        SpaceSendCommand(&command);
     }
 
     // SendToServer's line buffer (004f5c20: 0x1f0 bytes at esp+0x28).
-    const size_t kWeaponGroupLineSize = 0x1f0;
+    const size_t WEAPON_GROUP_LINE_SIZE = 0x1f0;
 
     // True when SendToServer's line "wg = %d, %s\n" for Id and a name of NameLength characters,
     // with its terminator, fits that buffer.
-    bool WeaponGroupLineFits(int Id, size_t NameLength)
+    bool WeaponGroupLineFits(int id, size_t nameLength)
     {
-        char Number[16];
-        int const NumberLength = sprintf(Number, "%d", Id);
-        return 5 + (size_t)NumberLength + 2 + NameLength + 1 + 1 <= kWeaponGroupLineSize;
+        char number[16];
+        int const numberLength = sprintf(number, "%d", id);
+        return 5 + (size_t)numberLength + 2 + nameLength + 1 + 1 <= WEAPON_GROUP_LINE_SIZE;
     }
 }
 
-FWeaponGroups::FWeaponGroups()
-    : Current(0)
+WeaponGroups::WeaponGroups()
+    : m_Current(0)
 {
     // FUN_004f53b0.
 }
 
-FWeaponGroups::~FWeaponGroups()
+WeaponGroups::~WeaponGroups()
 {
     // FUN_004f5410; then the member destructors.
     DeleteGroups();
 }
 
-void FWeaponGroups::DeleteGroups()
+void WeaponGroups::DeleteGroups()
 {
-    int const Count = (int)Groups.size();
-    for (int Index = 0; Index < Count; ++Index)
+    int const count = (int)m_Groups.size();
+    for (int index = 0; index < count; ++index)
     {
-        FWeaponGroup* const Group = Groups[Index];
-        if (Group != nullptr)
+        WeaponGroup* const group = m_Groups[index];
+        if (group != nullptr)
         {
-            delete Group;
+            delete group;
         }
     }
-    Groups.erase(Groups.begin(), Groups.end());
+    m_Groups.erase(m_Groups.begin(), m_Groups.end());
 }
 
-CObject* FWeaponGroups::GetShipObject() const
+CObject* WeaponGroups::GetShipObject() const
 {
-    Watchable const* const Watched = Ship.target();
-    if (Watched == nullptr)
+    CWatchable const* const watched = m_Ship.Target();
+    if (watched == nullptr)
     {
         return nullptr;
     }
-    IObjRW* const Rw = ObjRwFromWatchable(Watched);
-    if (Rw == nullptr)
+    IObjRW* const rw = ObjRwFromWatchable(watched);
+    if (rw == nullptr)
     {
         return nullptr;
     }
-    CBase* const Base = static_cast<IObjInspectImpl*>(Rw);
-    if (Base == nullptr)
+    CBase* const base = static_cast<IObjInspectImpl*>(rw);
+    if (base == nullptr)
     {
         return nullptr;
     }
-    return Base->Object;
+    return base->m_Object;
 }
 
-void FWeaponGroups::SetShip(IObjRW* NewShip)
+void WeaponGroups::SetShip(IObjRW* newShip)
 {
     // FUN_004f5520.
-    Watchable const* const Watched = (NewShip == nullptr)
+    CWatchable const* const watched = (newShip == nullptr)
         ? nullptr
-        : reinterpret_cast<Watchable const*>(reinterpret_cast<unsigned char const*>(NewShip) + 8);
-    Ship.set(Watched);
+        : reinterpret_cast<CWatchable const*>(reinterpret_cast<unsigned char const*>(newShip) + 8);
+    m_Ship.Set(watched);
 }
 
-int FWeaponGroups::FindGroupIndex(int Id) const
+int WeaponGroups::FindGroupIndex(int id) const
 {
     // FUN_004f5540.
-    int const Count = (int)Groups.size();
-    for (int Index = 0; Index < Count; ++Index)
+    int const count = (int)m_Groups.size();
+    for (int index = 0; index < count; ++index)
     {
-        if (Groups[Index]->Id == Id)
+        if (m_Groups[index]->id == id)
         {
-            return Index;
+            return index;
         }
     }
     return -1;
 }
 
-void FWeaponGroups::StoreActive(int Id)
+void WeaponGroups::StoreActive(int id)
 {
     // FUN_004f5580. The group, or a new one appended.
-    FWeaponGroup* Group = nullptr;
-    int const Count = (int)Groups.size();
-    for (int Index = 0; Index < Count; ++Index)
+    WeaponGroup* group = nullptr;
+    int const count = (int)m_Groups.size();
+    for (int index = 0; index < count; ++index)
     {
-        if (Groups[Index]->Id == Id)
+        if (m_Groups[index]->id == id)
         {
-            Group = Groups[Index];
+            group = m_Groups[index];
             break;
         }
     }
-    if (Group != nullptr)
+    if (group != nullptr)
     {
-        Group->Hardpoints.erase(Group->Hardpoints.begin(), Group->Hardpoints.end());
+        group->hardpoints.erase(group->hardpoints.begin(), group->hardpoints.end());
     }
     else
     {
-        Group = new FWeaponGroup;
-        Group->Id = Id;
-        Groups.insert(Groups.end(), Group);
+        group = new WeaponGroup;
+        group->id = id;
+        m_Groups.insert(m_Groups.end(), group);
     }
 
     // The watched CEqObj's launchers (mask 0xe0); the hardpoint is read before IsActive; an
     // active one's name is appended.
-    CObject* const Object = GetShipObject();
-    if (Object != nullptr && IsObjectClass(Object, CObject::ClassEqObj))
+    CObject* const object = GetShipObject();
+    if (object != nullptr && IsObjectClass(object, CObject::CLASS_EQ_OBJ))
     {
-        CEqObj* const EqObj = static_cast<CEqObj*>(Object);
-        CEquipTraverser Walk(EquipTypeMineDropper | EquipTypeCmDropper | EquipTypeGun);
-        CEquip* Equip = EqObj->EquipManager.Traverse(Walk);
-        while (Equip != nullptr)
+        CEqObj* const eqObj = static_cast<CEqObj*>(object);
+        EquipTraverser walk(EQUIP_TYPE_MINE_DROPPER | EQUIP_TYPE_CM_DROPPER | EQUIP_TYPE_GUN);
+        CEquip* equip = eqObj->m_EquipManager.Traverse(walk);
+        while (equip != nullptr)
         {
-            char const* const Hardpoint =
-                static_cast<CExternalEquip*>(Equip)->GetParentHPName().Value;
-            if (Equip->IsActive())
+            char const* const hardpoint =
+                static_cast<CExternalEquip*>(equip)->GetParentHPName().m_Value;
+            if (equip->IsActive())
             {
-                Group->Hardpoints.insert(Group->Hardpoints.end(), 1,
-                                         std::string(Hardpoint, std::strlen(Hardpoint)));
+                group->hardpoints.insert(group->hardpoints.end(), 1,
+                                         std::string(hardpoint, std::strlen(hardpoint)));
             }
-            Equip = EqObj->EquipManager.Traverse(Walk);
+            equip = eqObj->m_EquipManager.Traverse(walk);
         }
     }
 
@@ -168,160 +168,160 @@ void FWeaponGroups::StoreActive(int Id)
     SendToServer();
 }
 
-int FWeaponGroups::GetGroupEquipIds(int Id, unsigned short* OutIds, int MaxIds)
+int WeaponGroups::GetGroupEquipIDs(int id, unsigned short* outIDs, int maxIDs)
 {
     // FUN_004f5790.
-    int const Index = FindGroupIndex(Id);
-    if (Index == -1)
+    int const index = FindGroupIndex(id);
+    if (index == -1)
     {
         return 0;
     }
-    FWeaponGroup const* const Group = Groups[Index];
-    int const NameCount = (int)Group->Hardpoints.size();
+    WeaponGroup const* const group = m_Groups[index];
+    int const nameCount = (int)group->hardpoints.size();
 
-    int Found = 0;
-    CObject* const Object = GetShipObject();
-    if (Object == nullptr || !IsObjectClass(Object, CObject::ClassEqObj))
+    int found = 0;
+    CObject* const object = GetShipObject();
+    if (object == nullptr || !IsObjectClass(object, CObject::CLASS_EQ_OBJ))
     {
-        return Found;
+        return found;
     }
-    CEqObj* const EqObj = static_cast<CEqObj*>(Object);
-    CEquipTraverser Walk(EquipTypeMineDropper | EquipTypeCmDropper | EquipTypeGun);
-    CEquip* Equip = EqObj->EquipManager.Traverse(Walk);
-    while (Equip != nullptr)
+    CEqObj* const eqObj = static_cast<CEqObj*>(object);
+    EquipTraverser walk(EQUIP_TYPE_MINE_DROPPER | EQUIP_TYPE_CM_DROPPER | EQUIP_TYPE_GUN);
+    CEquip* equip = eqObj->m_EquipManager.Traverse(walk);
+    while (equip != nullptr)
     {
-        char const* const Hardpoint =
-            static_cast<CExternalEquip*>(Equip)->GetParentHPName().Value;
+        char const* const hardpoint =
+            static_cast<CExternalEquip*>(equip)->GetParentHPName().m_Value;
         // The first matching name stores the id; a mismatch with the output already full moves
         // on to the next launcher (the port also bounds a match; retail does not).
-        for (int NameIndex = 0; NameIndex < NameCount; ++NameIndex)
+        for (int nameIndex = 0; nameIndex < nameCount; ++nameIndex)
         {
-            if (_stricmp(Group->Hardpoints[NameIndex].c_str(), Hardpoint) == 0) // DACOM stricmp
+            if (_stricmp(group->hardpoints[nameIndex].c_str(), hardpoint) == 0) // DACOM stricmp
             {
                 // Retail (0x004f58e8) stores a match without testing Found against MaxIds (only a
                 // mismatch tests it, 0x004f58c8); the port stores at most MaxIds.
-                if (Found < MaxIds)
+                if (found < maxIDs)
                 {
-                    OutIds[Found] = Equip->Id;
-                    ++Found;
+                    outIDs[found] = equip->m_ID;
+                    ++found;
                 }
                 break;
             }
-            if (Found >= MaxIds)
+            if (found >= maxIDs)
             {
                 break;
             }
         }
-        Equip = EqObj->EquipManager.Traverse(Walk);
+        equip = eqObj->m_EquipManager.Traverse(walk);
     }
-    return Found;
+    return found;
 }
 
-void FWeaponGroups::Activate(int Id)
+void WeaponGroups::Activate(int id)
 {
     // FUN_004f5920.
-    int const Index = FindGroupIndex(Id);
-    CObject* const Object = GetShipObject();
-    if (Object == nullptr || !IsObjectClass(Object, CObject::ClassEqObj))
+    int const index = FindGroupIndex(id);
+    CObject* const object = GetShipObject();
+    if (object == nullptr || !IsObjectClass(object, CObject::CLASS_EQ_OBJ))
     {
         return;
     }
-    CEqObj* const EqObj = static_cast<CEqObj*>(Object);
-    CEquipTraverser Walk(EquipTypeMineDropper | EquipTypeCmDropper | EquipTypeGun);
+    CEqObj* const eqObj = static_cast<CEqObj*>(object);
+    EquipTraverser walk(EQUIP_TYPE_MINE_DROPPER | EQUIP_TYPE_CM_DROPPER | EQUIP_TYPE_GUN);
 
-    if (Index == -1)
+    if (index == -1)
     {
         // No such group -- toggle every active launcher off. The hardpoint is fetched and not
         // used.
-        CEquip* Equip = EqObj->EquipManager.Traverse(Walk);
-        while (Equip != nullptr)
+        CEquip* equip = eqObj->m_EquipManager.Traverse(walk);
+        while (equip != nullptr)
         {
-            static_cast<CExternalEquip*>(Equip)->GetParentHPName();
-            if (Equip->IsActive())
+            static_cast<CExternalEquip*>(equip)->GetParentHPName();
+            if (equip->IsActive())
             {
-                SendToggleCommand(Equip->Id);
+                SendToggleCommand(equip->m_ID);
             }
-            Equip = EqObj->EquipManager.Traverse(Walk);
+            equip = eqObj->m_EquipManager.Traverse(walk);
         }
         return;
     }
 
-    FWeaponGroup const* const Group = Groups[Index];
-    int const NameCount = (int)Group->Hardpoints.size();
-    CEquip* Equip = EqObj->EquipManager.Traverse(Walk);
-    while (Equip != nullptr)
+    WeaponGroup const* const group = m_Groups[index];
+    int const nameCount = (int)group->hardpoints.size();
+    CEquip* equip = eqObj->m_EquipManager.Traverse(walk);
+    while (equip != nullptr)
     {
-        char const* const Hardpoint =
-            static_cast<CExternalEquip*>(Equip)->GetParentHPName().Value;
-        bool const bWasActive = Equip->IsActive();
-        bool bInGroup = false;
-        for (int NameIndex = 0; NameIndex < NameCount; ++NameIndex)
+        char const* const hardpoint =
+            static_cast<CExternalEquip*>(equip)->GetParentHPName().m_Value;
+        bool const wasActive = equip->IsActive();
+        bool inGroup = false;
+        for (int nameIndex = 0; nameIndex < nameCount; ++nameIndex)
         {
-            if (_stricmp(Group->Hardpoints[NameIndex].c_str(), Hardpoint) == 0) // DACOM stricmp
+            if (_stricmp(group->hardpoints[nameIndex].c_str(), hardpoint) == 0) // DACOM stricmp
             {
-                bInGroup = true;
+                inGroup = true;
                 break;
             }
         }
-        if (bWasActive != bInGroup)
+        if (wasActive != inGroup)
         {
-            SendToggleCommand(Equip->Id);
+            SendToggleCommand(equip->m_ID);
 
             // The watched ship, not tested for null before use; a launcher that is active now
             // and is a gun is aimed at the ship's target (IObjAffect slot 17).
-            CShip* ShipObject = nullptr;
-            CObject* const Watched = GetShipObject();
-            if (Watched != nullptr &&
-                IsObjectClass(Watched, CObject::ClassShip))
+            CShip* shipObject = nullptr;
+            CObject* const watched = GetShipObject();
+            if (watched != nullptr &&
+                IsObjectClass(watched, CObject::CLASS_SHIP))
             {
-                ShipObject = static_cast<CShip*>(Watched);
+                shipObject = static_cast<CShip*>(watched);
             }
-            if (Equip->IsActive() && CEGun::cast(Equip) != nullptr && Ship.target() != nullptr)
+            if (equip->IsActive() && CEGun::Cast(equip) != nullptr && m_Ship.Target() != nullptr)
             {
-                IObjRW* const Rw = WatchedObject(Ship);
-                if (Rw != nullptr)
+                IObjRW* const rw = WatchedObject(m_Ship);
+                if (rw != nullptr)
                 {
-                    unsigned EquipId = Equip->Id; // retail widens it into a dword local
-                    IObjAffect* const Affect = static_cast<IObjAffect*>(Rw);
-                    unsigned short const SubTarget = ShipObject->get_sub_target();
-                    IObjRW* const Target = ShipObject->get_target();
-                    Affect->set_gun_target(reinterpret_cast<unsigned short const*>(&EquipId), Target,
-                                    SubTarget, (int)GetPlayerConnectionId());
+                    unsigned equipID = equip->m_ID; // retail widens it into a dword local
+                    IObjAffect* const affect = static_cast<IObjAffect*>(rw);
+                    unsigned short const subTarget = shipObject->GetSubTarget();
+                    IObjRW* const target = shipObject->GetTarget();
+                    affect->SetGunTarget(reinterpret_cast<unsigned short const*>(&equipID), target,
+                                    subTarget, (int)GetPlayerConnectionID());
                 }
             }
         }
-        Equip = EqObj->EquipManager.Traverse(Walk);
+        equip = eqObj->m_EquipManager.Traverse(walk);
     }
 }
 
-void FWeaponGroups::SendToServer()
+void WeaponGroups::SendToServer()
 {
     // FUN_004f5c20.
-    Text.erase(0, std::string::npos);
+    m_Text.erase(0, std::string::npos);
 
     // One line per hardpoint, groups in list order.
-    int const Count = (int)Groups.size();
-    for (int Index = 0; Index < Count; ++Index)
+    int const count = (int)m_Groups.size();
+    for (int index = 0; index < count; ++index)
     {
-        FWeaponGroup const* const Group = Groups[Index];
-        int const NameCount = (int)Group->Hardpoints.size();
-        for (int NameIndex = 0; NameIndex < NameCount; ++NameIndex)
+        WeaponGroup const* const group = m_Groups[index];
+        int const nameCount = (int)group->hardpoints.size();
+        for (int nameIndex = 0; nameIndex < nameCount; ++nameIndex)
         {
-            char Line[kWeaponGroupLineSize];
-            sprintf(Line, "wg = %d, %s\n", Group->Id, Group->Hardpoints[NameIndex].c_str());
-            Text.append(Line, std::strlen(Line));
+            char line[WEAPON_GROUP_LINE_SIZE];
+            sprintf(line, "wg = %d, %s\n", group->id, group->hardpoints[nameIndex].c_str());
+            m_Text.append(line, std::strlen(line));
         }
     }
-    Text.append("\n", 1); // DAT_005cb7d0
+    m_Text.append("\n", 1); // DAT_005cb7d0
 
-    // IServer slot 70 with the player connection and strlen(c_str()).
-    char const* const Data = Text.c_str();
-    G_Server->SetWeaponGroup(GetPlayerConnectionId(),
-                             reinterpret_cast<unsigned char*>(const_cast<char*>(Data)),
-                             (int)std::strlen(Data));
+    // IServer slot 70 with the player connection and strlen(CStr()).
+    char const* const data = m_Text.c_str();
+    g_Server->SetWeaponGroup(GetPlayerConnectionID(),
+                             reinterpret_cast<unsigned char*>(const_cast<char*>(data)),
+                             (int)std::strlen(data));
 }
 
-void FWeaponGroups::ReadFromServer(char const* Data, int Size)
+void WeaponGroups::ReadFromServer(char const* data, int size)
 {
     // FUN_004f5e50.
     DeleteGroups();
@@ -329,197 +329,197 @@ void FWeaponGroups::ReadFromServer(char const* Data, int Size)
     // Lines "<digits> , <name>" -- every compare is unsigned; a control character (< 0x20)
     // where a digit or a comma is expected ends the parse, and one inside a name ends that name
     // (the control run after it is skipped).
-    unsigned char const* Cursor = reinterpret_cast<unsigned char const*>(Data);
-    int Left = Size;
-    while (Left > 0)
+    unsigned char const* cursor = reinterpret_cast<unsigned char const*>(data);
+    int left = size;
+    while (left > 0)
     {
         // To the first digit.
-        while (Left > 0)
+        while (left > 0)
         {
-            unsigned char const Char = *Cursor;
-            if (Char >= '0' && Char <= '9')
+            unsigned char const charValue = *cursor;
+            if (charValue >= '0' && charValue <= '9')
             {
                 break;
             }
-            if (Char < 0x20)
+            if (charValue < 0x20)
             {
                 return;
             }
-            ++Cursor;
-            --Left;
+            ++cursor;
+            --left;
         }
 
-        int Id = 0;
-        bool bStoppedOnDigitEnd = false;
-        while (Left > 0)
+        int id = 0;
+        bool stoppedOnDigitEnd = false;
+        while (left > 0)
         {
-            unsigned char const Char = *Cursor;
-            if (Char < '0' || Char > '9')
+            unsigned char const charValue = *cursor;
+            if (charValue < '0' || charValue > '9')
             {
-                bStoppedOnDigitEnd = true;
+                stoppedOnDigitEnd = true;
                 break;
             }
-            Id = Id * 10 + (Char - '0');
-            ++Cursor;
-            --Left;
+            id = id * 10 + (charValue - '0');
+            ++cursor;
+            --left;
         }
 
-        if (bStoppedOnDigitEnd)
+        if (stoppedOnDigitEnd)
         {
             // To the comma.
-            bool bAtComma = false;
-            while (Left > 0)
+            bool atComma = false;
+            while (left > 0)
             {
-                unsigned char const Char = *Cursor;
-                if (Char == ',')
+                unsigned char const charValue = *cursor;
+                if (charValue == ',')
                 {
-                    bAtComma = true;
+                    atComma = true;
                     break;
                 }
-                if (Char < 0x20)
+                if (charValue < 0x20)
                 {
                     return;
                 }
-                ++Cursor;
-                --Left;
+                ++cursor;
+                --left;
             }
-            if (bAtComma)
+            if (atComma)
             {
                 // Past the commas and spaces.
-                while (Left > 0)
+                while (left > 0)
                 {
-                    unsigned char const Char = *Cursor;
-                    if (Char != ',' && Char != ' ')
+                    unsigned char const charValue = *cursor;
+                    if (charValue != ',' && charValue != ' ')
                     {
                         break;
                     }
-                    ++Cursor;
-                    --Left;
+                    ++cursor;
+                    --left;
                 }
             }
         }
 
         // The name, spaces dropped, up to a control character; then past the control run.
-        std::string Name;
-        while (Left > 0)
+        std::string name;
+        while (left > 0)
         {
-            unsigned char const Char = *Cursor;
-            if (Char < 0x20)
+            unsigned char const charValue = *cursor;
+            if (charValue < 0x20)
             {
                 // Retail's first loop stops at once here (the character is <= 0x20); the
                 // second skips while below 0x20.
-                while (Left > 0 && *Cursor > 0x20)
+                while (left > 0 && *cursor > 0x20)
                 {
-                    ++Cursor;
-                    --Left;
+                    ++cursor;
+                    --left;
                 }
-                while (Left > 0 && *Cursor < 0x20)
+                while (left > 0 && *cursor < 0x20)
                 {
-                    ++Cursor;
-                    --Left;
+                    ++cursor;
+                    --left;
                 }
                 break;
             }
-            if (Char != ' ')
+            if (charValue != ' ')
             {
-                Name.append(1, (char)Char);
+                name.append(1, (char)charValue);
             }
-            ++Cursor;
-            --Left;
+            ++cursor;
+            --left;
         }
 
         // The group with this id (appended when missing) gets the name (a copy through
-        // c_str()). Retail stores the name whatever its length (004f604d..004f60c1), and
+        // CStr()). Retail stores the name whatever its length (004f604d..004f60c1), and
         // SendToServer formats every stored name into its 0x1f0-byte line with no length test
         // (004f5d03); the port does not store a name whose line would not fit there.
-        FWeaponGroup* Group = nullptr;
-        int const Count = (int)Groups.size();
-        for (int Index = 0; Index < Count; ++Index)
+        WeaponGroup* group = nullptr;
+        int const count = (int)m_Groups.size();
+        for (int index = 0; index < count; ++index)
         {
-            if (Groups[Index]->Id == Id)
+            if (m_Groups[index]->id == id)
             {
-                Group = Groups[Index];
+                group = m_Groups[index];
                 break;
             }
         }
-        if (Group == nullptr)
+        if (group == nullptr)
         {
-            Group = new FWeaponGroup;
-            Group->Id = Id;
-            Groups.insert(Groups.end(), Group);
+            group = new WeaponGroup;
+            group->id = id;
+            m_Groups.insert(m_Groups.end(), group);
         }
-        if (WeaponGroupLineFits(Id, Name.size()))
+        if (WeaponGroupLineFits(id, name.size()))
         {
-            char const* const NameText = Name.c_str();
-            Group->Hardpoints.insert(Group->Hardpoints.end(), 1,
-                                     std::string(NameText, std::strlen(NameText)));
+            char const* const nameText = name.c_str();
+            group->hardpoints.insert(group->hardpoints.end(), 1,
+                                     std::string(nameText, std::strlen(nameText)));
         }
     }
 }
 
-int FWeaponGroups::GetCurrent() const
+int WeaponGroups::GetCurrent() const
 {
     // FUN_004f6170.
-    return Current;
+    return m_Current;
 }
 
-void FWeaponGroups::SetCurrent(int Group)
+void WeaponGroups::SetCurrent(int group)
 {
     // FUN_004f6180.
-    Current = Group;
+    m_Current = group;
 }
 
-void FWeaponGroups::Clear()
+void WeaponGroups::Clear()
 {
     // FUN_004f6190.
     DeleteGroups();
     SendToServer();
 }
 
-void FWeaponGroups::AddHardpoint(int Id, char const* Hardpoint)
+void WeaponGroups::AddHardpoint(int id, char const* hardpoint)
 {
     // FUN_004f6200.
-    int const Index = FindGroupIndex(Id);
-    if (Index == -1)
+    int const index = FindGroupIndex(id);
+    if (index == -1)
     {
         return;
     }
-    FWeaponGroup* const Group = Groups[Index];
-    int const NameCount = (int)Group->Hardpoints.size();
-    for (int NameIndex = 0; NameIndex < NameCount; ++NameIndex)
+    WeaponGroup* const group = m_Groups[index];
+    int const nameCount = (int)group->hardpoints.size();
+    for (int nameIndex = 0; nameIndex < nameCount; ++nameIndex)
     {
-        if (_stricmp(Group->Hardpoints[NameIndex].c_str(), Hardpoint) == 0) // DACOM stricmp
+        if (_stricmp(group->hardpoints[nameIndex].c_str(), hardpoint) == 0) // DACOM stricmp
         {
             return;
         }
     }
-    Group->Hardpoints.insert(Group->Hardpoints.end(), 1,
-                             std::string(Hardpoint, std::strlen(Hardpoint)));
+    group->hardpoints.insert(group->hardpoints.end(), 1,
+                             std::string(hardpoint, std::strlen(hardpoint)));
     SendToServer();
 }
 
-void FWeaponGroups::RemoveHardpoint(char const* Hardpoint)
+void WeaponGroups::RemoveHardpoint(char const* hardpoint)
 {
     // FUN_004f6380. The group count is read once; ids 0 .. Count - 1 are looked up afresh.
-    int const Count = (int)Groups.size();
-    for (int GroupId = 0; GroupId < Count; ++GroupId)
+    int const count = (int)m_Groups.size();
+    for (int groupID = 0; groupID < count; ++groupID)
     {
-        int const Index = FindGroupIndex(GroupId);
-        if (Index == -1)
+        int const index = FindGroupIndex(groupID);
+        if (index == -1)
         {
             continue;
         }
-        FWeaponGroup* const Group = Groups[Index];
-        int NameCount = (int)Group->Hardpoints.size();
-        for (int NameIndex = 0; NameIndex < NameCount; ++NameIndex)
+        WeaponGroup* const group = m_Groups[index];
+        int nameCount = (int)group->hardpoints.size();
+        for (int nameIndex = 0; nameIndex < nameCount; ++nameIndex)
         {
-            if (_stricmp(Group->Hardpoints[NameIndex].c_str(), Hardpoint) != 0) // DACOM stricmp
+            if (_stricmp(group->hardpoints[nameIndex].c_str(), hardpoint) != 0) // DACOM stricmp
                 continue;
 
             // The same index is looked at again.
-            Group->Hardpoints.erase(Group->Hardpoints.begin() + NameIndex);
-            --NameCount;
-            --NameIndex;
+            group->hardpoints.erase(group->hardpoints.begin() + nameIndex);
+            --nameCount;
+            --nameIndex;
         }
     }
     SendToServer();

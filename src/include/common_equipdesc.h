@@ -18,7 +18,7 @@
 #include <list>
 #include <vector>
 
-class INI_Reader;
+class INIReader;
 class EquipDescList;
 
 // ---------------------------------------------------------------------------
@@ -30,10 +30,10 @@ struct COMMON_API EquipDesc
     // 06263c60 -- a plain member-by-member copy. Worth having explicitly because retail
     // exports it, and because the copy reads +0x00 as a BYTE and +0x02 as a WORD, which is
     // how we know Cached is one byte with a pad behind it rather than a short.
-    EquipDesc(EquipDesc const& Other);
+    EquipDesc(EquipDesc const& other);
     // 06263ca0 -- retail exports an explicit operator= too, but it's the same plain
     // member-by-member copy as the copy ctor (no owned resources here to worry about).
-    EquipDesc& operator=(EquipDesc const& Other) = default;
+    EquipDesc& operator=(EquipDesc const& other) = default;
 
     // ?CARGO_BAY_HP_NAME@EquipDesc@@2UCacheString@@B (.data:063fcf0c): the hardpoint name
     // of the internal cargo bay. Set by the static initialiser at .text:06309bc0
@@ -43,13 +43,13 @@ struct COMMON_API EquipDesc
 
     // 06263be0/06263c00/06263c20/06263c40 -- retail compares only the Id field for all
     // four relational operators.
-    bool operator==(EquipDesc const& Other) const { return Id == Other.Id; }
-    bool operator!=(EquipDesc const& Other) const { return Id != Other.Id; }
-    bool operator<(EquipDesc const& Other) const { return Id < Other.Id; }
-    bool operator>(EquipDesc const& Other) const { return Id > Other.Id; }
+    bool operator==(EquipDesc const& other) const { return m_ID == other.m_ID; }
+    bool operator!=(EquipDesc const& other) const { return m_ID != other.m_ID; }
+    bool operator<(EquipDesc const& other) const { return m_ID < other.m_ID; }
+    bool operator>(EquipDesc const& other) const { return m_ID > other.m_ID; }
 
-    unsigned short get_id() const;
-    CacheString const& get_hardpoint() const;
+    unsigned short GetID() const;
+    CacheString const& GetHardpoint() const;
     // Retail exports these by name; each is a single load or store at the offset given:
     //   ?get_arch_id@EquipDesc@@QBEIXZ    0xa9ad0 -> [this+0x04]
     //   ?is_equipped@EquipDesc@@QBE_NXZ   0x3b90  -> [this+0x0c] (byte)
@@ -58,43 +58,43 @@ struct COMMON_API EquipDesc
     //   ?get_owner@EquipDesc@@QBEHXZ      0x29e0  -> [this+0x1c]
     //   ?set_owner@EquipDesc@@QAEXH@Z     (same one-line shape)
     // Several addresses are /OPT:ICF folds; the mangled name binds each to EquipDesc.
-    unsigned get_arch_id() const;
-    unsigned char is_equipped() const;
-    int get_count() const;
-    void set_temporary(bool bOn);
-    int get_owner() const;
-    void set_owner(int NewOwner);
-    void set_id(unsigned short NewId);
-    void set_arch_id(unsigned Arch);
+    unsigned GetArchID() const;
+    unsigned char IsEquipped() const;
+    int GetCount() const;
+    void SetTemporary(bool on);
+    int GetOwner() const;
+    void SetOwner(int newOwner);
+    void SetID(unsigned short newID);
+    void SetArchID(unsigned arch);
     // 0xdbad0 ?set_count@EquipDesc@@QAEXH@Z -- `MOV EAX,[ESP+4] ; MOV [ECX+0x14],EAX ;
     // RET 4`, ICF-folded onto several other one-line "[this+0x14] = arg" setters.
     // rpclocal.dll imports it for ch2 op 0x55 FLPACKET_SERVER_OBJECTCARGOUPDATE (IAT
     // .rdata:06db3084).
-    void set_count(int NewCount);
-    void set_hardpoint(CacheString const& Hp);
-    void set_equipped(unsigned char bOn);
-    float get_status() const;
-    void set_status(float HealthValue);
-    void make_internal();
-    bool is_internal() const;
-    bool get_temporary() const;
+    void SetCount(int newCount);
+    void SetHardpoint(CacheString const& hp);
+    void SetEquipped(unsigned char on);
+    float GetStatus() const;
+    void SetStatus(float healthValue);
+    void MakeInternal();
+    bool IsInternal() const;
+    bool GetTemporary() const;
     // 0xa9b90 ?get_cargo_space_occupied@EquipDesc@@QBEMXZ (Common.dll). Only counts
     // toward cargo space when the item sits in the internal cargo-bay hardpoint;
     // externally-mounted equipment (guns, shields, etc.) always returns 0. Returns double
     // (retail mangling M = float): the FILD Count * FMUL Volume product is left unrounded
     // in ST0 and freelancer.exe's callers consume it there (0x0047dd88 ftol, 0x004c1ca7
     // FSTP double).
-    double get_cargo_space_occupied() const;
+    double GetCargoSpaceOccupied() const;
 
-    unsigned short Cached;          // +0x00
-    unsigned short Id;              // +0x02
-    unsigned ArchId;                // +0x04
-    char const* Hardpoint;          // +0x08  CacheString
-    unsigned char bEquipped;        // +0x0C; native raw BYTE, preserved by RPC
-    float Health;                   // +0x10  default 1
-    int Count;                      // +0x14  default 1
-    bool bMission;                  // +0x18
-    unsigned Owner;                 // +0x1C
+    unsigned short m_Cached;          // +0x00
+    unsigned short m_ID;              // +0x02
+    unsigned m_ArchID;                // +0x04
+    char const* m_Hardpoint;          // +0x08  CacheString
+    unsigned char m_Equipped;        // +0x0C; native raw BYTE, preserved by RPC
+    float m_Health;                   // +0x10  default 1
+    int m_Count;                      // +0x14  default 1
+    bool m_Mission;                  // +0x18
+    unsigned m_Owner;                 // +0x1C
 };
 
 static_assert(sizeof(EquipDesc) == 0x20, "EquipDesc sizeof 0x20");
@@ -125,7 +125,7 @@ struct COMMON_API EquipDescVector
     EquipDescVector();
     // 06263cf0 -- deep copy: allocates a buffer sized to Other's element count and copies
     // each EquipDesc by value.
-    EquipDescVector(EquipDescVector const& Other);
+    EquipDescVector(EquipDescVector const& other);
 
     // 0x06269110 ??1EquipDescVector@@QAE@XZ (ICF-shared with the VC6 vector dtors and
     // ??1?$weighted_vector@I@@QAE@XZ): operator delete(Begin), then Begin/End/Cap = 0.
@@ -135,41 +135,41 @@ struct COMMON_API EquipDescVector
 
     // 0x06263d90 -- VC6 vector assignment: reuses the buffer when Other fits in size()
     // or capacity() (element copy, End = Begin + n), otherwise frees it and copies into
-    // an exactly-sized new buffer. AllocPad (+0) is not copied.
-    EquipDescVector& operator=(EquipDescVector const& Other);
+    // an exactly-sized new buffer. m_AllocPad (+0) is not copied.
+    EquipDescVector& operator=(EquipDescVector const& other);
 
     // 0xa9e40 -- builds a vector holding a copy of every item in a List, in the
     // List's own (insertion) order.
-    explicit EquipDescVector(EquipDescList const& Other);
+    explicit EquipDescVector(EquipDescList const& other);
 
     // 0xa9be0 -- appends a copy of every element of Other after this vector's
     // existing elements (reallocating if needed).
-    void append(EquipDescVector const& Other);
+    void Append(EquipDescVector const& other);
 
     // 0xaa0b0. When bCombinable and an existing element matches Desc's
-    // ArchId+bMission+Owner+Hardpoint, folds Desc into it (Health-aware: a
+    // m_ArchID+bMission+Owner+Hardpoint, folds Desc into it (Health-aware: a
     // full-health existing element just absorbs Desc's Count and takes Desc's
     // Health; otherwise Health/Count are summed, rolling over into "-1 count,
     // -Health 1.0" once combined Health reaches 1.0) and returns 1. Otherwise
     // appends Desc as a new element and returns 0.
-    int add_equipment_item(EquipDesc const& Desc, bool bCombinable);
+    int AddEquipmentItem(EquipDesc const& desc, bool combinable);
 
     // 0xaa350 ?traverse_equipment_type@EquipDescVector@@QAEPAUEquipDesc@@IPBU2@@Z.
-    // Linear scan for the element whose ArchId == Type. Pass Prev == nullptr to get
+    // Linear scan for the element whose m_ArchID == Type. Pass Prev == nullptr to get
     // the first match; pass a previously-returned pointer as Prev to get the NEXT
     // match after it (retail: once the scan reaches the element == Prev, it clears
     // its internal "looking for this one" flag and keeps scanning for the next hit).
     // Returns nullptr once no further match exists.
-    EquipDesc* traverse_equipment_type(unsigned Type, EquipDesc const* Prev);
+    EquipDesc* TraverseEquipmentType(unsigned type, EquipDesc const* prev);
 
-    unsigned AllocPad;   // +0x00
-    EquipDesc* Begin;    // +0x04
-    EquipDesc* End;      // +0x08
-    EquipDesc* Cap;      // +0x0C
+    unsigned m_AllocPad;   // +0x00
+    EquipDesc* m_Begin;    // +0x04
+    EquipDesc* m_End;      // +0x08
+    EquipDesc* m_Cap;      // +0x0C
 };
 
 static_assert(sizeof(EquipDescVector) == 0x10, "EquipDescVector sizeof 0x10");
-static_assert(offsetof(EquipDescVector, Begin) == 4, "EquipDescVector+4 begin");
+static_assert(offsetof(EquipDescVector, m_Begin) == 4, "EquipDescVector+4 begin");
 
 // ---------------------------------------------------------------------------
 // EquipDescList — retail Common.dll class, imported by freelancer.exe as a
@@ -193,7 +193,7 @@ public:
     // node-by-node. std::list<EquipDesc>'s own copy ctor does the same deep copy in
     // the same order, so the implicit memberwise copy matches; declared `= default` explicitly
     // since EquipDescList also declares a destructor.
-    EquipDescList(EquipDescList const& Other) = default;
+    EquipDescList(EquipDescList const& other) = default;
     ~EquipDescList();
 
     // Retail exports no clear(): callers empty the list with inlined std::list code
@@ -201,29 +201,29 @@ public:
 
     // 0xaa4d0 ?add_equipment_item@EquipDescList@@QAEHABUEquipDesc@@_N@Z. When
     // bCombinable and an existing element matches Desc's
-    // ArchId+bMission+Owner+Hardpoint, folds Desc into it (same Health-aware
+    // m_ArchID+bMission+Owner+Hardpoint, folds Desc into it (same Health-aware
     // rule as EquipDescVector::add_equipment_item) and returns 1; otherwise
     // appends a copy of Desc verbatim (retail does NOT assign it a fresh Id
-    // here -- Desc.Id is copied as-is) and returns 0. Does not touch NextId.
-    int add_equipment_item(EquipDesc const& Desc, bool bCombinable);
+    // here -- Desc.Id is copied as-is) and returns 0. Does not touch m_NextID.
+    int AddEquipmentItem(EquipDesc const& desc, bool combinable);
 
     // Linear search by Id; returns nullptr if not found.
-    EquipDesc* find_equipment_item(unsigned short Id);
-    EquipDesc const* find_equipment_item(unsigned short Id) const;
+    EquipDesc* FindEquipmentItem(unsigned short id);
+    EquipDesc const* FindEquipmentItem(unsigned short id) const;
 
     // 0xaa6e0 ?find_equipment_item@EquipDescList@@Q[AB]EP[AB]UEquipDesc@@ABUCacheString@@@Z
     // (const/non-const overloads ICF-folded onto one retail body). Linear search by
     // Hardpoint identity: retail compares the node's Hardpoint pointer directly
     // against Hp.Value (CacheString values are interned), unlike add_equipment_item's
     // _stricmp match.
-    EquipDesc* find_equipment_item(CacheString const& Hp);
-    EquipDesc const* find_equipment_item(CacheString const& Hp) const;
+    EquipDesc* FindEquipmentItem(CacheString const& hp);
+    EquipDesc const* FindEquipmentItem(CacheString const& hp) const;
 
     // 0xaa710 (non-const) / 0xaa750 (const) ?traverse_equipment_type@EquipDescList@@...
     // Same "first match, or next match after Prev" semantics as
     // EquipDescVector::traverse_equipment_type, over Items instead of a raw buffer.
-    EquipDesc* traverse_equipment_type(unsigned Type, EquipDesc const* Prev);
-    EquipDesc const* traverse_equipment_type(unsigned Type, EquipDesc const* Prev) const;
+    EquipDesc* TraverseEquipmentType(unsigned type, EquipDesc const* prev);
+    EquipDesc const* TraverseEquipmentType(unsigned type, EquipDesc const* prev) const;
 
     // 0xaa790 ?find_matching_cargo@EquipDescList@@QBEPBUEquipDesc@@IHM@Z. Looks for
     // an existing cargo item of Type to combine into (or repair-match against):
@@ -232,28 +232,28 @@ public:
     //  - otherwise: returns the non-mission, non-equipped item of Type whose Health
     //    is closest to (but not over) TargetHealth (smallest TargetHealth - Health,
     //    capped at retail's 2.0f "nothing found yet" sentinel), or nullptr.
-    EquipDesc const* find_matching_cargo(unsigned Type, int NeedCount, float TargetHealth) const;
+    EquipDesc const* FindMatchingCargo(unsigned type, int needCount, float targetHealth) const;
 
     // 0xaa660 ?remove_equipment_item@EquipDescList@@QAEHGH@Z. CountToRemove == -1
     // removes the whole item; otherwise Count -= CountToRemove and Health resets
     // to a full 1.0. Returns -1 if Id isn't found, 0 if Count reached 0 (item
     // erased), 1 if the item still has Count left.
-    int remove_equipment_item(unsigned short Id, int CountToRemove);
+    int RemoveEquipmentItem(unsigned short id, int countToRemove);
 
     // 0xaa8e0 ?get_cargo_space_occupied@EquipDescList@@QBEMXZ (Common.dll). Sum of
     // EquipDesc::get_cargo_space_occupied() over every item (retail walks its VC6
     // list inline; the port just folds over Items).
-    float get_cargo_space_occupied() const;
+    float GetCargoSpaceOccupied() const;
 
     // 0xaa460 -- appends a copy of every element of Other, in Other's order.
-    void append(EquipDescList const& Other);
+    void Append(EquipDescList const& other);
 
     // 0xaa380 -- builds a list holding a copy of every item in a Vector, in the
     // vector's order.
-    explicit EquipDescList(EquipDescVector const& Other);
+    explicit EquipDescList(EquipDescVector const& other);
 
     // Retail's only member is a VC6 std::list<EquipDesc> (0x0c bytes: allocator byte,
     // head, size -- freelancer.exe DAT_00672960/64/68). There is no id counter.
     // Walk it with iterators; element pointers stay valid until that element is erased.
-    std::list<EquipDesc> Items;
+    std::list<EquipDesc> m_Items;
 };

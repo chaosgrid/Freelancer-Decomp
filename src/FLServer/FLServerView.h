@@ -21,20 +21,20 @@ protected:
 public:
 	CFLServerDoc* GetDocument() { return (CFLServerDoc*)m_pDocument; }
 
-	virtual BOOL PreCreateWindow(CREATESTRUCT& Cs);
+	virtual BOOL PreCreateWindow(CREATESTRUCT& cs);
 	virtual void OnInitialUpdate();
-	virtual BOOL OnPreparePrinting(CPrintInfo* Info);
+	virtual BOOL OnPreparePrinting(CPrintInfo* info);
 
 	virtual ~CFLServerView();
 
-	// Deletes the oldest ServerControl.ConsoleTrimLines lines.
+	// Deletes the oldest m_ServerControl.m_ConsoleTrimLines lines.
 	bool TrimLines();
 
-	unsigned int LineCount;   // +0x184: lines appended by ServerLogf since the last trim
+	unsigned int m_LineCount;   // +0x184: lines appended by ServerLogf since the last trim
 
 protected:
 	afx_msg void OnDestroy();
-	afx_msg void OnKeyDown(UINT Char, UINT RepCnt, UINT Flags);
+	afx_msg void OnKeyDown(UINT charValue, UINT repCnt, UINT flags);
 
 	DECLARE_MESSAGE_MAP()
 };
@@ -42,4 +42,4 @@ protected:
 // Exported @57 through FLServer.def; also DACOM's FDUMP while the view lives
 // and RemoteClient's log function (SetServerLogFunction). Must stay
 // ?ServerLogf@@YAHUErrorCode@@PBDZZ.
-int __cdecl ServerLogf(ErrorCode Code, const char* Format, ...);
+int __cdecl ServerLogf(ErrorCode code, const char* format, ...);

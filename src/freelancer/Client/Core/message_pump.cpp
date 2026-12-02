@@ -15,26 +15,26 @@
 // GetMessage. A hot key IMEFocus claims, or a message the menu accelerator router
 // (FUN_00577850) consumes, skips Translate/Dispatch. WM_QUIT stores its wParam through ExitCode
 // (no null check) and returns false.
-bool PumpMessages(int* exit_code)
+bool PumpMessages(int* exitCode)
 {
     // FUN_0041ef20 drains the DirectInput mouse queue first.
     MouseDispatchEvents();
-    MSG Msg;
-    while (PeekMessageA(&Msg, nullptr, 0, 0, PM_NOREMOVE))
+    MSG msg;
+    while (PeekMessageA(&msg, nullptr, 0, 0, PM_NOREMOVE))
     {
-        if (!GetMessageA(&Msg, nullptr, 0, 0))
+        if (!GetMessageA(&msg, nullptr, 0, 0))
         {
-            *exit_code = (int)Msg.wParam;
+            *exitCode = (int)msg.wParam;
             return false;
         }
 
-        IMEFocus* const Ime = IMEFocus::GetSingleton();
-        if ((Ime == nullptr || !Ime->IgnoreHotKey(&Msg)) &&
-            !KeyMapRouteInputMessage(Msg.message, (unsigned)Msg.wParam,
-                                     (unsigned)Msg.lParam))
+        IMEFocus* const ime = IMEFocus::GetSingleton();
+        if ((ime == nullptr || !ime->IgnoreHotKey(&msg)) &&
+            !KeyMapRouteInputMessage(msg.message, (unsigned)msg.wParam,
+                                     (unsigned)msg.lParam))
         {
-            TranslateMessage(&Msg);
-            DispatchMessageA(&Msg);
+            TranslateMessage(&msg);
+            DispatchMessageA(&msg);
         }
     }
     return true;

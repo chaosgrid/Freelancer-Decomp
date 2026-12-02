@@ -1,4 +1,4 @@
-// PageCharacterCreate: the multiplayer "new character" page. Declared in
+// CPageCharacterCreate: the multiplayer "new character" page. Declared in
 // page_character_create.h.
 //
 // Retail: freelancer.exe, Client\Interface\CharCreate.cpp.
@@ -6,17 +6,17 @@
 #include "Interface/Pages/page_character_create.h"
 
 #include "NeuroNet/Chat/chat_init.h"            // ChatGetBaseName (FUN_0046b890), ChatGetShipArchName (FUN_0046b6c0)
-#include "Common/Graphics/engine_character.h"     // FEngineCharacterBody
+#include "Common/Graphics/engine_character.h"     // EngineCharacterBody
 #include "Core/globals.h"              // GetClientFrameTimeCapped (FUN_0042d680)
-#include "Common/Fonts/ids_rdl.h"              // RdlClear, LoadIdsIntoRdl (FUN_0057da40), RdlRemoveLastParagraph
+#include "Common/Fonts/ids_rdl.h"              // RdlClear, LoadIDsIntoRdl (FUN_0057da40), RdlRemoveLastParagraph
 #include "Interface/Pages/intro_page_util.h"
-#include "Network/login_mgr.h"            // G_LoginMgr (DAT_0067e7b8)
-#include "Interface/ui_sounds.h"         // PlayUiSoundSlot (FUN_00564570), PlayOrRewindUiSoundSlot (5645c0)
-#include "NeuroNet/Dialogs/nn_error.h"             // NnErrorRunModal (FUN_00473cb0)
-#include "Interface/Pages/page_character_select.h" // G_CharacterCreateSelection (DAT_0067bcf8)
-#include "Space/Cameras/space_camera.h"         // AsCamera, FSpaceCamera::SetHalfFovX (FUN_0040f8c0)
-#include "Space/space_scene_obj_draw.h" // FSpaceCamera::SetNearFar (FUN_0040fb60)
-#include "Interface/tooltip_hover.h"        // FToolTipHoverInfo
+#include "Network/login_mgr.h"            // g_LoginMgr (DAT_0067e7b8)
+#include "Interface/ui_sounds.h"         // PlayUISoundSlot (FUN_00564570), PlayOrRewindUISoundSlot (5645c0)
+#include "NeuroNet/Dialogs/nn_error.h"             // NNErrorRunModal (FUN_00473cb0)
+#include "Interface/Pages/page_character_select.h" // g_CharacterCreateSelection (DAT_0067bcf8)
+#include "Space/Cameras/space_camera.h"         // AsCamera, CSpaceCamera::SetHalfFovX (FUN_0040f8c0)
+#include "Space/space_scene_obj_draw.h" // CSpaceCamera::SetNearFar (FUN_0040fb60)
+#include "Interface/tooltip_hover.h"        // ToolTipHoverInfo
 #include "Interface/UIPage/ui_rich_text_win.h"
 #include "Interface/UIPage/ui_text_edit.h"
 #include "Interface/UIPage/ui_text_msg_button.h"
@@ -27,7 +27,7 @@
 #include "Interface/Pages/intro_focus.h"
 
 #include "common_id.h"            // CreateID, ID_String
-#include "common_newchar.h"       // NewChar::TheDB, FNewCharPackage, FNewCharPilot
+#include "common_newchar.h"       // NewChar::TheDB, NewCharPackage, NewCharPilot
 #include "server_types.h"  // SCreateCharacterInfo
 #include "common_text.h"
 #include "common_universe.h"      // Archetype::GetShipID
@@ -46,395 +46,395 @@ using namespace IntroPageUtil;
 namespace
 {
     // DAT_0067a890.
-    PageCharacterCreate G_PageCharacterCreate(&G_CharacterCreateSelection.Info);
+    CPageCharacterCreate g_PageCharacterCreate(&g_CharacterCreateSelection.info);
 
     // .rdata 0x005e1b1c -- the FDUMP source name.
-    char const kCharCreateCpp[] = "E:\\FL\\Scratch\\Source\\Client\\Interface\\CharCreate.cpp";
+    char const g_CharCreateCpp[] = "E:\\FL\\Scratch\\Source\\Client\\Interface\\CharCreate.cpp";
 
     // .rdata 0x005e1b7c.
-    wchar_t const kHigeneko[] = L"higeneko";
+    wchar_t const g_Higeneko[] = L"higeneko";
     // .data 0x00614344 -- the same word in hiragana (U+3072 U+3052 U+306D U+3053).
-    wchar_t const kHigenekoKana[] = L"\x3072\x3052\x306d\x3053";
+    wchar_t const g_HigenekoKana[] = L"\x3072\x3052\x306d\x3053";
 
     // .data 0x00614338 -- the characters the name box refuses. Create passes a count of 5, so
     // the terminator is in the set too.
-    wchar_t const kNameFilter[] = L" \t\r\n";
+    wchar_t const g_NameFilter[] = L" \t\r\n";
 
     // .rdata 0x005cef90 -- the name box's prefix text.
-    wchar_t const kSpace[] = L" ";
+    wchar_t const g_Space[] = L" ";
 
     // The eight caption loads of Create: the load's result is not tested, the trailing paragraph
     // is cut whatever the load did.
-    void LoadIdsAlwaysCut(RenderDisplayList& Rdl, unsigned Ids)
+    void LoadIDsAlwaysCut(RenderDisplayList& rdl, unsigned ids)
     {
-        RdlClear(Rdl);
-        LoadIdsIntoRdl(Ids, Rdl);
-        RdlRemoveLastParagraph(Rdl);
+        RdlClear(rdl);
+        LoadIDsIntoRdl(ids, rdl);
+        RdlRemoveLastParagraph(rdl);
     }
 
-    void AppendStyle(UiRichTextWin* Win, unsigned short Style)
+    void AppendStyle(CUIRichTextWin* win, unsigned short style)
     {
-        StyleNode const Node(Style);
-        Win->AppendNode(Node);
+        CStyleNode const node(style);
+        win->AppendNode(node);
     }
 
-    void AppendJustify(UiRichTextWin* Win, TextJustify Mode)
+    void AppendJustify(CUIRichTextWin* win, TextJustify mode)
     {
-        JustifyNode const Node(Mode);
-        Win->AppendNode(Node);
+        CJustifyNode const node(mode);
+        win->AppendNode(node);
     }
 
-    void AppendRef(UiRichTextWin* Win, RenderDisplayList& Rdl)
+    void AppendRef(CUIRichTextWin* win, RenderDisplayList& rdl)
     {
-        RDLRefNode const Node(Rdl);
-        Win->AppendNode(Node);
+        CRDLRefNode const node(rdl);
+        win->AppendNode(node);
     }
 
-    void AppendParagraph(UiRichTextWin* Win)
+    void AppendParagraph(CUIRichTextWin* win)
     {
-        ParagraphNode const Node;
-        Win->AppendNode(Node);
+        CParagraphNode const node;
+        win->AppendNode(node);
     }
 
-    void SetButtonOffset(UiTextMsgButton* Button, Vector const* Offset)
+    void SetButtonOffset(CUITextMsgButton* button, Vector const* offset)
     {
-        Button->SetProperty(kWinPropOffset, reinterpret_cast<uintptr_t>(Offset), 0);
+        button->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(offset), 0);
     }
 }
 
-PageCharacterCreate& GetPageCharacterCreate()
+CPageCharacterCreate& GetPageCharacterCreate()
 {
-    return G_PageCharacterCreate;
+    return g_PageCharacterCreate;
 }
 
 // ---------------------------------------------------------------------------------------------
 
-PageCharacterCreate::PageCharacterCreate(SCreateCharacterInfo* NewSelection)
-    : UIPage::MasterWin(Desc.GetPageData())
-    , Result(0)
-    , Selection(NewSelection)
-    , SelectionFactionIndex(&G_CharacterCreateSelection.FactionIndex)
-    , SlideT(0.0)
-    , bLeaving(0)
-    , LeaveDirection(0)
-    , DataFrameHome{0.0f, 0.0f, 0.0f}
-    , DataFrame(nullptr)
-    , BaseCostume(nullptr)
-    , Back(nullptr)
-    , SelectShip(nullptr)
-    , CharacterName(nullptr)
-    , StartingDesc(nullptr)
-    , Title(nullptr)
-    , NameLabel(nullptr)
+CPageCharacterCreate::CPageCharacterCreate(CreateCharacterInfo* newSelection)
+    : UIPage::CMasterWin(m_Desc.GetPageData())
+    , m_Result(0)
+    , m_Selection(newSelection)
+    , m_SelectionFactionIndex(&g_CharacterCreateSelection.factionIndex)
+    , m_SlideT(0.0)
+    , m_Leaving(0)
+    , m_LeaveDirection(0)
+    , m_DataFrameHome{0.0f, 0.0f, 0.0f}
+    , m_DataFrame(nullptr)
+    , m_BaseCostume(nullptr)
+    , m_Back(nullptr)
+    , m_SelectShip(nullptr)
+    , m_CharacterName(nullptr)
+    , m_StartingDesc(nullptr)
+    , m_Title(nullptr)
+    , m_NameLabel(nullptr)
 {
     // FUN_0055fea0. Retail leaves +0xd8..+0xfc unwritten; the static object starts zeroed, which
     // is what the initialisers above reproduce.
 }
 
-PageCharacterCreate::~PageCharacterCreate()
+CPageCharacterCreate::~CPageCharacterCreate()
 {
     // FUN_005600c0.
 }
 
-int PageCharacterCreate::GetResult() const
+int CPageCharacterCreate::GetResult() const
 {
-    return Result;
+    return m_Result;
 }
 
-bool PageCharacterCreate::Load(char const* FullPath)
+bool CPageCharacterCreate::Load(char const* fullPath)
 {
-    if (!Desc.LoadFromFile(FullPath))
+    if (!m_Desc.LoadFromFile(fullPath))
         return false;
     Create(nullptr, nullptr);
     return true;
 }
 
-bool PageCharacterCreate::HasResult() const
+bool CPageCharacterCreate::HasResult() const
 {
-    return Result != 0;
+    return m_Result != 0;
 }
 
-void PageCharacterCreate::Destroy()
+void CPageCharacterCreate::Destroy()
 {
     // FUN_005602f0.
     UnregisterEvent(USER_CANCEL);
-    UIPage::MasterWin::Destroy();
+    UIPage::CMasterWin::Destroy();
 }
 
-bool PageCharacterCreate::Create(Win3D* NewParent, void* /*Payload*/)
+bool CPageCharacterCreate::Create(CWin3D* newParent, void* /*Payload*/)
 {
     // FUN_00560310. MasterWin::Create with no payload; its result is not tested.
-    UIPage::MasterWin::Create(NewParent, nullptr);
-    Result = 0;
+    UIPage::CMasterWin::Create(newParent, nullptr);
+    m_Result = 0;
 
     // In retail's lookup order.
-    DataFrame = static_cast<UiWinObject*>(FindWidget("DataFrame"));
-    BaseCostume = static_cast<UiWinDeform*>(FindWidget("BaseCostume"));
-    Back = static_cast<UiTextMsgButton*>(FindWidget("Back"));
-    SelectShip = static_cast<UiTextMsgButton*>(FindWidget("SelectShip"));
-    CharacterName = static_cast<UiTextEdit*>(FindWidget("CharacterName"));
-    StartingDesc = static_cast<UiRichTextWin*>(FindWidget("StartingDesc"));
-    Title = static_cast<UiRichTextWin*>(FindWidget("Title"));
-    NameLabel = static_cast<UiRichTextWin*>(FindWidget("NameLabel"));
+    m_DataFrame = static_cast<CUIWinObject*>(FindWidget("DataFrame"));
+    m_BaseCostume = static_cast<CUIWinDeform*>(FindWidget("BaseCostume"));
+    m_Back = static_cast<CUITextMsgButton*>(FindWidget("Back"));
+    m_SelectShip = static_cast<CUITextMsgButton*>(FindWidget("SelectShip"));
+    m_CharacterName = static_cast<CUITextEdit*>(FindWidget("CharacterName"));
+    m_StartingDesc = static_cast<CUIRichTextWin*>(FindWidget("StartingDesc"));
+    m_Title = static_cast<CUIRichTextWin*>(FindWidget("Title"));
+    m_NameLabel = static_cast<CUIRichTextWin*>(FindWidget("NameLabel"));
 
     RegisterEvent(USER_CANCEL);
 
-    CharacterName->GetToolTipHoverInfo()->IdsAlt = 0xad8;
-    Back->GetToolTipHoverInfo()->IdsAlt = 0xadc;
-    SelectShip->GetToolTipHoverInfo()->IdsAlt = 0xadd;
+    m_CharacterName->GetToolTipHoverInfo()->m_IDsAlt = 0xad8;
+    m_Back->GetToolTipHoverInfo()->m_IDsAlt = 0xadc;
+    m_SelectShip->GetToolTipHoverInfo()->m_IDsAlt = 0xadd;
 
-    LoadIdsAlwaysCut(BackText, IDS_MP_CANCEL);
-    LoadIdsAlwaysCut(SelectAnotherAccountText, IDS_SELECT_ANOTHER_ACCOUNT);
-    LoadIdsAlwaysCut(NameLabelText, IDS_ENTER_NAME);
-    LoadIdsAlwaysCut(BaseLabelText, IDS_STARTING_LOCATION);
-    LoadIdsAlwaysCut(ShipLabelText, IDS_MP_SHIP_COLON);
-    LoadIdsAlwaysCut(LoadoutLabelText, IDS_LOADOUT);
-    LoadIdsAlwaysCut(MoneyLabelText, IDS_STARTING_FUNDS);
-    LoadIdsAlwaysCut(TitleText, IDS_CREATE_A_NEW_CHARACTER);
+    LoadIDsAlwaysCut(m_BackText, IDS_MP_CANCEL);
+    LoadIDsAlwaysCut(m_SelectAnotherAccountText, IDS_SELECT_ANOTHER_ACCOUNT);
+    LoadIDsAlwaysCut(m_NameLabelText, IDS_ENTER_NAME);
+    LoadIDsAlwaysCut(m_BaseLabelText, IDS_STARTING_LOCATION);
+    LoadIDsAlwaysCut(m_ShipLabelText, IDS_MP_SHIP_COLON);
+    LoadIDsAlwaysCut(m_LoadoutLabelText, IDS_LOADOUT);
+    LoadIDsAlwaysCut(m_MoneyLabelText, IDS_STARTING_FUNDS);
+    LoadIDsAlwaysCut(m_TitleText, IDS_CREATE_A_NEW_CHARACTER);
 
-    // NameLabel is not emptied first.
-    AppendJustify(NameLabel, TextJustifyCenter);
-    AppendStyle(NameLabel, kTextStyleBody);
-    AppendRef(NameLabel, NameLabelText);
+    // m_NameLabel is not emptied first.
+    AppendJustify(m_NameLabel, TEXT_JUSTIFY_CENTER);
+    AppendStyle(m_NameLabel, TEXT_STYLE_BODY);
+    AppendRef(m_NameLabel, m_NameLabelText);
 
-    Title->ClearContent();
-    AppendStyle(Title, kTextStyleScreenTitle);
-    AppendRef(Title, TitleText);
+    m_Title->ClearContent();
+    AppendStyle(m_Title, TEXT_STYLE_SCREEN_TITLE);
+    AppendRef(m_Title, m_TitleText);
 
-    BaseCostume->PoseZ = -6.0f;
-    BaseCostume->PoseHeight = -0.9f;
+    m_BaseCostume->m_PoseZ = -6.0f;
+    m_BaseCostume->m_PoseHeight = -0.9f;
 
     // The preview camera's half horizontal fov is the scene camera's (DAT_0067dc90) scaled by the
     // ratio of the viewport widths, computed in double and stored as float.
-    FSpaceCamera* const Scene = Win3DGetCamera();
-    int const SceneWidth = Scene->Viewport[2] - Scene->Viewport[0];
-    FSpaceCamera* const Preview = &BaseCostume->Camera;
-    int const* const PreviewRect = AsCamera(Preview)->GetViewport();
-    int const PreviewWidth = PreviewRect[2] - PreviewRect[0];
+    CSpaceCamera* const scene = Win3DGetCamera();
+    int const sceneWidth = scene->m_Viewport[2] - scene->m_Viewport[0];
+    CSpaceCamera* const preview = &m_BaseCostume->m_Camera;
+    int const* const previewRect = AsCamera(preview)->GetViewport();
+    int const previewWidth = previewRect[2] - previewRect[0];
     // Port-only Hor+: the scene's +0x98 is its angle on a 4:3 surface, so the width it spans
     // is the scene width over the Hor+ factor (retail divides by the scene width itself).
-    Preview->SetHalfFovX((float)((double)PreviewWidth *
-                                    (double)Scene->HalfFovXDeg /
-                                    ((double)SceneWidth / SpaceCameraHorPlusScale(Scene))));
-    Preview->SetNearFar(1.0f, 100.0f);
+    preview->SetHalfFovX((float)((double)previewWidth *
+                                    (double)scene->m_HalfFovXDeg /
+                                    ((double)sceneWidth / SpaceCameraHorPlusScale(scene))));
+    preview->SetNearFar(1.0f, 100.0f);
 
-    RdlClear(Back->TextBodyList);
+    RdlClear(m_Back->m_TextBodyList);
     {
-        RDLRefNode const Node(BackText);
-        AppendNodeClone(Back->TextBodyList, Node);
+        CRDLRefNode const node(m_BackText);
+        AppendNodeClone(m_Back->m_TextBodyList, node);
     }
-    Back->ApplyCaptionLayout();
+    m_Back->ApplyCaptionLayout();
 
-    StartingDesc->SetAutoScrollbar(true);
+    m_StartingDesc->SetAutoScrollbar(true);
 
     ShowSelection(true);
 
-    CharacterName->Activate();
-    CharacterName->SetMaxLength(0x17);
-    CharacterName->AddFilterChars(kNameFilter, 5);
-    CharacterName->SetFixedStyle(true);
+    m_CharacterName->Activate();
+    m_CharacterName->SetMaxLength(0x17);
+    m_CharacterName->AddFilterChars(g_NameFilter, 5);
+    m_CharacterName->SetFixedStyle(true);
 
     {
-        StyleNode const Node(kTextStyleBody);
-        AppendNodeClone(CharacterName->FixedStyle, Node);
+        CStyleNode const node(TEXT_STYLE_BODY);
+        AppendNodeClone(m_CharacterName->m_FixedStyle, node);
     }
     {
-        JustifyNode const Node(TextJustifyCenter);
-        AppendNodeClone(CharacterName->Prefix, Node);
+        CJustifyNode const node(TEXT_JUSTIFY_CENTER);
+        AppendNodeClone(m_CharacterName->m_Prefix, node);
     }
     {
-        TextNode const Node(kSpace, -1);
-        AppendNodeClone(CharacterName->Prefix, Node);
+        CTextNode const node(g_Space, -1);
+        AppendNodeClone(m_CharacterName->m_Prefix, node);
     }
 
-    CharacterName->SetDrawFrame(true);
-    CharacterName->SetFrameColor(ChromeColor());
-    CharacterName->SetAlignMode(kRichAlignMiddle);
-    CharacterName->SetLayoutFlag(false);
+    m_CharacterName->SetDrawFrame(true);
+    m_CharacterName->SetFrameColor(ChromeColor());
+    m_CharacterName->SetAlignMode(RICH_ALIGN_MIDDLE);
+    m_CharacterName->SetLayoutFlag(false);
 
-    SlideT = -1.0;
-    LeaveDirection = 0;
-    bLeaving = 0;
-    DataFrameHome = DataFrame->Position;
+    m_SlideT = -1.0;
+    m_LeaveDirection = 0;
+    m_Leaving = 0;
+    m_DataFrameHome = m_DataFrame->position;
 
     // Hidden until the slide ends.
-    HideWin3D(CharacterName);
-    HideWin3D(BaseCostume);
-    HideWin3D(NameLabel);
-    HideWin3D(StartingDesc);
-    HideWin3D(Title);
+    HideWin3D(m_CharacterName);
+    HideWin3D(m_BaseCostume);
+    HideWin3D(m_NameLabel);
+    HideWin3D(m_StartingDesc);
+    HideWin3D(m_Title);
 
-    Back->SetSkipUpload(true);
-    SelectShip->SetSkipUpload(true);
+    m_Back->SetSkipUpload(true);
+    m_SelectShip->SetSkipUpload(true);
     return true;
 }
 
-void PageCharacterCreate::ShowSelection(bool bWithCostume)
+void CPageCharacterCreate::ShowSelection(bool withCostume)
 {
     // FUN_00560c00 (RET 4).
-    CharacterName->ClearText();
-    CharacterName->SetText(Selection->Name, nullptr);
+    m_CharacterName->ClearText();
+    m_CharacterName->SetText(m_Selection->name, nullptr);
 
-    StartingDesc->ClearContent();
-    AppendStyle(StartingDesc, kTextStyleList);
-    AppendRef(StartingDesc, BaseLabelText);
-    AppendParagraph(StartingDesc);
-    AppendStyle(StartingDesc, kTextStyleBody);
-    AppendJustify(StartingDesc, TextJustifyCenter);
-    AppendRef(StartingDesc, *ChatGetBaseName(Selection->BaseId));
-    AppendParagraph(StartingDesc);
-    AppendParagraph(StartingDesc);
+    m_StartingDesc->ClearContent();
+    AppendStyle(m_StartingDesc, TEXT_STYLE_LIST);
+    AppendRef(m_StartingDesc, m_BaseLabelText);
+    AppendParagraph(m_StartingDesc);
+    AppendStyle(m_StartingDesc, TEXT_STYLE_BODY);
+    AppendJustify(m_StartingDesc, TEXT_JUSTIFY_CENTER);
+    AppendRef(m_StartingDesc, *ChatGetBaseName(m_Selection->baseID));
+    AppendParagraph(m_StartingDesc);
+    AppendParagraph(m_StartingDesc);
 
-    FNewCharPackage const* const Package = NewChar::TheDB->FindPackage(Selection->PackageId);
-    if (Package != nullptr)
+    NewCharPackage const* const package = NewChar::g_TheDB->FindPackage(m_Selection->packageID);
+    if (package != nullptr)
     {
         // Retail formats the money through a basic_stringstream<unsigned short>.
-        AppendStyle(StartingDesc, kTextStyleList);
-        AppendRef(StartingDesc, MoneyLabelText);
-        AppendParagraph(StartingDesc);
-        AppendStyle(StartingDesc, kTextStyleBody);
-        AppendJustify(StartingDesc, TextJustifyCenter);
+        AppendStyle(m_StartingDesc, TEXT_STYLE_LIST);
+        AppendRef(m_StartingDesc, m_MoneyLabelText);
+        AppendParagraph(m_StartingDesc);
+        AppendStyle(m_StartingDesc, TEXT_STYLE_BODY);
+        AppendJustify(m_StartingDesc, TEXT_JUSTIFY_CENTER);
         {
-            std::wstringstream Money;
-            Money << Package->Money << std::ends;
+            std::wstringstream money;
+            money << package->money << std::ends;
             {
-                std::wstring const Text = Money.str();
-                TextNode const Node(Text.c_str(), -1);
-                StartingDesc->AppendNode(Node);
+                std::wstring const text = money.str();
+                CTextNode const node(text.c_str(), -1);
+                m_StartingDesc->AppendNode(node);
             }
-            AppendParagraph(StartingDesc);
-            AppendParagraph(StartingDesc);
+            AppendParagraph(m_StartingDesc);
+            AppendParagraph(m_StartingDesc);
         }
 
-        AppendStyle(StartingDesc, kTextStyleList);
-        AppendRef(StartingDesc, ShipLabelText);
-        AppendParagraph(StartingDesc);
-        AppendStyle(StartingDesc, kTextStyleBody);
-        AppendJustify(StartingDesc, TextJustifyCenter);
-        ID_String ShipNickname;
-        ShipNickname.Id = CreateID(Package->Ship.c_str());
-        AppendRef(StartingDesc, *ChatGetShipArchName(Archetype::GetShipID(ShipNickname)));
-        AppendParagraph(StartingDesc);
-        AppendParagraph(StartingDesc);
+        AppendStyle(m_StartingDesc, TEXT_STYLE_LIST);
+        AppendRef(m_StartingDesc, m_ShipLabelText);
+        AppendParagraph(m_StartingDesc);
+        AppendStyle(m_StartingDesc, TEXT_STYLE_BODY);
+        AppendJustify(m_StartingDesc, TEXT_JUSTIFY_CENTER);
+        IDString shipNickname;
+        shipNickname.m_ID = CreateID(package->ship.c_str());
+        AppendRef(m_StartingDesc, *ChatGetShipArchName(Archetype::GetShipID(shipNickname)));
+        AppendParagraph(m_StartingDesc);
+        AppendParagraph(m_StartingDesc);
 
         // A failed load ends the text here.
-        RdlClear(PackageDescText);
-        if (LoadIdsIntoRdl(static_cast<unsigned>(Package->StridDesc), PackageDescText))
+        RdlClear(m_PackageDescText);
+        if (LoadIDsIntoRdl(static_cast<unsigned>(package->stridDesc), m_PackageDescText))
         {
-            AppendStyle(StartingDesc, kTextStyleBody);
-            AppendJustify(StartingDesc, TextJustifyLeft);
-            AppendRef(StartingDesc, PackageDescText);
+            AppendStyle(m_StartingDesc, TEXT_STYLE_BODY);
+            AppendJustify(m_StartingDesc, TEXT_JUSTIFY_LEFT);
+            AppendRef(m_StartingDesc, m_PackageDescText);
         }
     }
 
-    if (!bWithCostume)
+    if (!withCostume)
         return;
 
-    FNewCharPilot const* const Pilot = NewChar::TheDB->FindPilot(Selection->PilotId);
-    if (Pilot == nullptr)
+    NewCharPilot const* const pilot = NewChar::g_TheDB->FindPilot(m_Selection->pilotID);
+    if (pilot == nullptr)
     {
-        FDUMP(kFdumpWarning, "%s(%d) : WARNING:General:%s", kCharCreateCpp, 0x19d,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", g_CharCreateCpp, 0x19d,
               "Failed to retrieve pilot information.\n");
         return;
     }
 
-    BaseCostume->SetCostume(Pilot->Body.c_str());
+    m_BaseCostume->SetCostume(pilot->body.c_str());
 
-    FEngineCharacterBody& Body = BaseCostume->Body;
-    for (std::vector<std::string>::const_iterator It = Pilot->BodyAnims.begin();
-         It != Pilot->BodyAnims.end(); ++It)
+    EngineCharacterBody& body = m_BaseCostume->m_Body;
+    for (std::vector<std::string>::const_iterator it = pilot->bodyAnims.begin();
+         it != pilot->bodyAnims.end(); ++it)
     {
-        Body.PlayAnimation(It->c_str(), 0, 0.0f, 1.0f, 2);
+        body.PlayAnimation(it->c_str(), 0, 0.0f, 1.0f, 2);
     }
 
     // 0.1 s of animation in steps of at most 0.2f (DAT_005d043c; 0.2f when unordered). The step
     // body is FUN_004cba60's. The loop tests the double difference, before it is rounded to float.
-    float Remaining = 0.1f;
+    float remaining = 0.1f;
     for (;;)
     {
-        float const Step = (Remaining < 0.2f) ? Remaining : 0.2f;
-        Body.Advance(Step);
-        double const Left = (double)Remaining - (double)Step;
-        Remaining = (float)Left;
-        if (!(Left > 0.0))
+        float const step = (remaining < 0.2f) ? remaining : 0.2f;
+        body.Advance(step);
+        double const left = (double)remaining - (double)step;
+        remaining = (float)left;
+        if (!(left > 0.0))
             break;
     }
 
     // FUN_004c9a30's body.
-    Body.StopAnimations();
+    body.StopAnimations();
 
-    for (std::vector<std::string>::const_iterator It = Pilot->BodyAnims.begin();
-         It != Pilot->BodyAnims.end(); ++It)
+    for (std::vector<std::string>::const_iterator it = pilot->bodyAnims.begin();
+         it != pilot->bodyAnims.end(); ++it)
     {
-        Body.PlayAnimation(It->c_str(), 0, 0.0f, 1.0f, 2);
+        body.PlayAnimation(it->c_str(), 0, 0.0f, 1.0f, 2);
     }
 }
 
-void PageCharacterCreate::ReadNameIntoSelection()
+void CPageCharacterCreate::ReadNameIntoSelection()
 {
-    CharacterName->GetText(Selection->Name, 0x18);
+    m_CharacterName->GetText(m_Selection->name, 0x18);
     // Easter egg: "higeneko" becomes its hiragana and the box is refilled.
-    if (wcscmp(Selection->Name, kHigeneko) == 0)
+    if (wcscmp(m_Selection->name, g_Higeneko) == 0)
     {
-        wcscpy(Selection->Name, kHigenekoKana);
-        CharacterName->ClearText();
-        CharacterName->SetText(Selection->Name, nullptr);
+        wcscpy(m_Selection->name, g_HigenekoKana);
+        m_CharacterName->ClearText();
+        m_CharacterName->SetText(m_Selection->name, nullptr);
     }
 }
 
-void PageCharacterCreate::Confirm()
+void CPageCharacterCreate::Confirm()
 {
     // FUN_00561560.
     ReadNameIntoSelection();
 
-    if (Selection->Name[0] == L'\0')
+    if (m_Selection->name[0] == L'\0')
         return;
 
-    int const Code = G_LoginMgr.CreateNewCharacter(*Selection);
-    if (Code == 1)
+    int const code = g_LoginMgr.CreateNewCharacter(*m_Selection);
+    if (code == 1)
     {
-        LeaveDirection = 1;
-        bLeaving = 1;
+        m_LeaveDirection = 1;
+        m_Leaving = 1;
         BeginLeave();
         return;
     }
-    if (Code == 4)
+    if (code == 4)
     {
         // Refused: the page stays.
-        NnErrorRunModal(IDS_ERR_CHARACTER_NAME_IN_USE, false, nullptr);
+        NNErrorRunModal(IDS_ERR_CHARACTER_NAME_IN_USE, false, nullptr);
         return;
     }
-    LeaveDirection = 2;
-    bLeaving = 1;
+    m_LeaveDirection = 2;
+    m_Leaving = 1;
     BeginLeave();
 }
 
-bool PageCharacterCreate::ProcessMessage(unsigned Msg, unsigned A, unsigned /*B*/)
+bool CPageCharacterCreate::ProcessMessage(unsigned msg, unsigned a, unsigned /*B*/)
 {
     // LAB_00561630 (RET 0xc).
-    bool bBack = false;
-    bool bConfirm = false;
-    if (Msg == kWinMsgCommand)
+    bool back = false;
+    bool confirm = false;
+    if (msg == WIN_MSG_COMMAND)
     {
         // A button click; the name is read back whichever button it was.
-        PlayOrRewindUiSoundSlot(kUiSoundSelectItem);
+        PlayOrRewindUISoundSlot(UI_SOUND_SELECT_ITEM);
         ReadNameIntoSelection();
-        bBack = (A == kCharCreateCmdBack);
-        bConfirm = (A == kCharCreateCmdSelectShip);
+        back = (a == CHAR_CREATE_CMD_BACK);
+        confirm = (a == CHAR_CREATE_CMD_SELECT_SHIP);
     }
     else
     {
-        bBack = (Msg == kWinMsgEscape);
-        bConfirm = (Msg == kWinMsgEnter);
+        back = (msg == WIN_MSG_ESCAPE);
+        confirm = (msg == WIN_MSG_ENTER);
     }
 
-    if (bBack)
+    if (back)
     {
-        LeaveDirection = -1;
+        m_LeaveDirection = -1;
         BeginLeave();
         return true;
     }
-    if (bConfirm)
+    if (confirm)
     {
         Confirm();
         return true;
@@ -442,158 +442,158 @@ bool PageCharacterCreate::ProcessMessage(unsigned Msg, unsigned A, unsigned /*B*
     return false;
 }
 
-bool PageCharacterCreate::OnEvent(unsigned MsgId)
+bool CPageCharacterCreate::OnEvent(unsigned msgID)
 {
     // LAB_00561700 (RET 4, this = the +0x80 face).
-    if (MsgId == USER_CANCEL)
+    if (msgID == USER_CANCEL)
     {
-        LeaveDirection = -1;
+        m_LeaveDirection = -1;
         BeginLeave();
         return true;
     }
     return false;
 }
 
-bool PageCharacterCreate::MouseEvent(FWin3DMouseEvent const* Event)
+bool CPageCharacterCreate::MouseEvent(Win3DMouseEvent const* event)
 {
     // LAB_00561730 (RET 4): a single press (any button) drops the name box's focus and gives it back
     // when the mouse ray hits the box. Always false.
-    if (Event->Action != kWin3DMousePress)
+    if (event->action != WIN3D_MOUSE_PRESS)
         return false;
 
-    CharacterName->Deactivate(false);
-    Vector Ray;
-    if (CharacterName->HitTest(Win3DGetMouseRay(&Ray)))
-        CharacterName->Activate();
+    m_CharacterName->Deactivate(false);
+    Vector ray;
+    if (m_CharacterName->HitTest(Win3DGetMouseRay(&ray)))
+        m_CharacterName->Activate();
     return false;
 }
 
-void PageCharacterCreate::BeginLeave()
+void CPageCharacterCreate::BeginLeave()
 {
     // FUN_00561b20.
-    bLeaving = 1;
-    SlideT = 0.0;
+    m_Leaving = 1;
+    m_SlideT = 0.0;
 
-    HideWin3D(CharacterName);
-    HideWin3D(BaseCostume);
-    HideWin3D(NameLabel);
-    HideWin3D(StartingDesc);
-    HideWin3D(Title);
+    HideWin3D(m_CharacterName);
+    HideWin3D(m_BaseCostume);
+    HideWin3D(m_NameLabel);
+    HideWin3D(m_StartingDesc);
+    HideWin3D(m_Title);
 
-    Back->bInteractive = 0;
-    SelectShip->bInteractive = 0;
+    m_Back->m_Interactive = 0;
+    m_SelectShip->m_Interactive = 0;
 
-    Back->SetSkipUpload(true);
-    SelectShip->SetSkipUpload(true);
-    CharacterName->SetToolTipEnabled(false);
-    Back->SetToolTipEnabled(false);
-    SelectShip->SetToolTipEnabled(false);
+    m_Back->SetSkipUpload(true);
+    m_SelectShip->SetSkipUpload(true);
+    m_CharacterName->SetToolTipEnabled(false);
+    m_Back->SetToolTipEnabled(false);
+    m_SelectShip->SetToolTipEnabled(false);
 
-    PlayUiSoundSlot(kUiSoundMotionSwish);
+    PlayUISoundSlot(UI_SOUND_MOTION_SWISH);
 }
 
-void PageCharacterCreate::Update()
+void CPageCharacterCreate::Update()
 {
     // LAB_00561790.
-    // SelectShip is enabled only while the name box holds text.
-    unsigned char const OldFlags = SelectShip->Flags;
-    unsigned char const bHasName = (CharacterName->TextDisplay.get_element_count() != 0) ? 1 : 0;
-    SelectShip->Flags = (unsigned char)((OldFlags & ~kWin3DActive) | bHasName);
-    SelectShip->bInteractive = (unsigned char)(SelectShip->Flags & kWin3DActive);
+    // m_SelectShip is enabled only while the name box holds text.
+    unsigned char const oldFlags = m_SelectShip->m_Flags;
+    unsigned char const hasName = (m_CharacterName->m_TextDisplay.GetElementCount() != 0) ? 1 : 0;
+    m_SelectShip->m_Flags = (unsigned char)((oldFlags & ~WIN3D_ACTIVE) | hasName);
+    m_SelectShip->m_Interactive = (unsigned char)(m_SelectShip->m_Flags & WIN3D_ACTIVE);
 
-    // The compares below follow retail's x87 tests: an unordered SlideT skips the slide-in
+    // The compares below follow retail's x87 tests: an unordered m_SlideT skips the slide-in
     // (1.0, DAT_005c89b8), counts as arrived (0.0) and plays no sound.
-    if (SlideT <= 1.0 && bLeaving == 0)
+    if (m_SlideT <= 1.0 && m_Leaving == 0)
     {
         // A frame time of 0.5 or more (DAT_005c75e8) does not advance the slide; rate DAT_005d3c48.
-        double const Dt = GetClientFrameTimeCapped();
-        if (Dt < 0.5)
-            SlideT = Dt * 1.5 + SlideT;
+        double const dt = GetClientFrameTimeCapped();
+        if (dt < 0.5)
+            m_SlideT = dt * 1.5 + m_SlideT;
 
-        if (SlideT < 0.0)
+        if (m_SlideT < 0.0)
         {
-            Vector const BackOffset = {(float)SlideT, 0.0f, 0.0f};
-            SetButtonOffset(Back, &BackOffset);
-            Vector const ShipOffset = {(float)(-SlideT), 0.0f, 0.0f};
-            SetButtonOffset(SelectShip, &ShipOffset);
-            Vector const FrameOffset = {0.0f, (float)SlideT, 0.0f};
-            Vector FramePosition;
-            Win3DVec3Add(&FramePosition, &DataFrameHome, &FrameOffset);
-            DataFrame->SetPosition(&FramePosition);
+            Vector const backOffset = {(float)m_SlideT, 0.0f, 0.0f};
+            SetButtonOffset(m_Back, &backOffset);
+            Vector const shipOffset = {(float)(-m_SlideT), 0.0f, 0.0f};
+            SetButtonOffset(m_SelectShip, &shipOffset);
+            Vector const frameOffset = {0.0f, (float)m_SlideT, 0.0f};
+            Vector framePosition;
+            Win3DVec3Add(&framePosition, &m_DataFrameHome, &frameOffset);
+            m_DataFrame->SetPosition(&framePosition);
         }
         else
         {
-            Vector const Zero = {0.0f, 0.0f, 0.0f};
-            SetButtonOffset(Back, &Zero);
-            SetButtonOffset(SelectShip, &Zero);
-            DataFrame->SetPosition(&DataFrameHome);
-            ShowWin3D(CharacterName);
-            ShowWin3D(BaseCostume);
-            ShowWin3D(NameLabel);
-            ShowWin3D(StartingDesc);
-            ShowWin3D(Title);
-            Back->SetSkipUpload(false);
-            SelectShip->SetSkipUpload(false);
-            CharacterName->SetToolTipEnabled(true);
-            Back->SetToolTipEnabled(true);
-            SelectShip->SetToolTipEnabled(true);
-            SlideT = 2.0;
+            Vector const zero = {0.0f, 0.0f, 0.0f};
+            SetButtonOffset(m_Back, &zero);
+            SetButtonOffset(m_SelectShip, &zero);
+            m_DataFrame->SetPosition(&m_DataFrameHome);
+            ShowWin3D(m_CharacterName);
+            ShowWin3D(m_BaseCostume);
+            ShowWin3D(m_NameLabel);
+            ShowWin3D(m_StartingDesc);
+            ShowWin3D(m_Title);
+            m_Back->SetSkipUpload(false);
+            m_SelectShip->SetSkipUpload(false);
+            m_CharacterName->SetToolTipEnabled(true);
+            m_Back->SetToolTipEnabled(true);
+            m_SelectShip->SetToolTipEnabled(true);
+            m_SlideT = 2.0;
         }
 
         // Sound strictly between -0.8 (DAT_005d5078) and -0.1 (DAT_005d5070).
-        if (SlideT > -0.8 && SlideT < -0.1)
-            PlayUiSoundSlot(kUiSoundMotionSwish);
+        if (m_SlideT > -0.8 && m_SlideT < -0.1)
+            PlayUISoundSlot(UI_SOUND_MOTION_SWISH);
     }
 
-    if (bLeaving != 0 && LeaveDirection != 0)
+    if (m_Leaving != 0 && m_LeaveDirection != 0)
     {
-        double const Dt = GetClientFrameTimeCapped();
-        SlideT = SlideT - Dt * 1.5;
-        float const Slide = (float)SlideT;
+        double const dt = GetClientFrameTimeCapped();
+        m_SlideT = m_SlideT - dt * 1.5;
+        float const slide = (float)m_SlideT;
 
-        Vector const BackOffset = {Slide, 0.0f, 0.0f};
-        SetButtonOffset(Back, &BackOffset);
-        Vector const ShipOffset = {(float)(-SlideT), 0.0f, 0.0f};
-        SetButtonOffset(SelectShip, &ShipOffset);
+        Vector const backOffset = {slide, 0.0f, 0.0f};
+        SetButtonOffset(m_Back, &backOffset);
+        Vector const shipOffset = {(float)(-m_SlideT), 0.0f, 0.0f};
+        SetButtonOffset(m_SelectShip, &shipOffset);
 
-        Vector const FramePosition = {DataFrameHome.x, Slide + DataFrameHome.y,
-                                      DataFrameHome.z};
-        DataFrame->SetPosition(&FramePosition);
+        Vector const framePosition = {m_DataFrameHome.x, slide + m_DataFrameHome.y,
+                                      m_DataFrameHome.z};
+        m_DataFrame->SetPosition(&framePosition);
 
         // -0.9 is DAT_005e1b90; unordered keeps sliding.
-        if (SlideT <= -0.9)
+        if (m_SlideT <= -0.9)
         {
             // Retail's unsigned switch: -1 -> state 8, other values above 3 -> none;
             // 3 -> NN_Error 0x738 then state 8; 1 -> state 8; 2 -> state 5.
-            unsigned const Direction = (unsigned)LeaveDirection;
-            if (Direction > 3)
+            unsigned const direction = (unsigned)m_LeaveDirection;
+            if (direction > 3)
             {
-                if (LeaveDirection == -1)
-                    Result = 8;
+                if (m_LeaveDirection == -1)
+                    m_Result = 8;
             }
-            else if (Direction == 3)
+            else if (direction == 3)
             {
-                NnErrorRunModal(IDS_ERR_CHARACTER_NAME_IN_USE, false, nullptr);
-                Result = 8;
+                NNErrorRunModal(IDS_ERR_CHARACTER_NAME_IN_USE, false, nullptr);
+                m_Result = 8;
             }
-            else if (Direction == 1)
+            else if (direction == 1)
             {
-                Result = 8;
+                m_Result = 8;
             }
-            else if (Direction == 2)
+            else if (direction == 2)
             {
-                Result = kMenuStateServerSelect;
+                m_Result = MENU_STATE_SERVER_SELECT;
             }
-            bLeaving = 0;
+            m_Leaving = 0;
         }
     }
 
     // Retail inlines Win3D's Update here.
-    Win3D::Update();
+    CWin3D::Update();
 }
 
-void PageCharacterCreate::Draw()
+void CPageCharacterCreate::Draw()
 {
     // FUN_00566500.
-    Win3D::Draw();
+    CWin3D::Draw();
 }

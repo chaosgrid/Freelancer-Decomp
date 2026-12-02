@@ -1,4 +1,4 @@
-// The in-flight camera base class (FSpaceCamera), the camera mode dispatcher and the camera
+// The in-flight camera base class (CSpaceCamera), the camera mode dispatcher and the camera
 // install.
 //
 // What is here: the object layout, all twenty interface slots, the mode dispatch and the camera
@@ -18,13 +18,13 @@
 #include "Space/Cameras/space_camera_static.h"
 #include "Space/Cameras/space_camera_docking.h"
 #include "Space/Cameras/space_camera_death.h"
-#include "Space/space_app.h"       // G_SpaceApp (DAT_00678b98)
+#include "Space/space_app.h"       // g_SpaceApp (DAT_00678b98)
 #include "Space/player_spawn.h"
 #include "Space/client_gameobj.h" // CloseRearAndTurretViewsForDocking (FUN_00549e30)
 #include "Network/server_connect.h"
 #include "Common/Audio/sound_arch.h"
 #include "Common/mouse.h"
-#include "Core/globals.h"         // g_client.window (DAT_0067eca0), G_RenderSurfaceWidth/Height
+#include "Core/globals.h"         // g_Client.window (DAT_0067eca0), g_RenderSurfaceWidth/Height
 #include "Space/player_behavior.h" // GetPlayerObjRW (the DAT_00679744 - 8 read, FUN_0054baf0)
 #include "Space/Environment/star_sys.h"        // StarSysGetFogColor (FUN_005552e0)
 #include "Core/widescreen.h"      // port-only (Hor+)
@@ -33,7 +33,7 @@
 #include "common_csys.h"     // Acquire3DMathEngine (FUN_005b73e0)
 #include "common_iface.h"    // IObjRW (NotifyCinematicView)
 #include "server_pub.h"   // IServer::SPRequestInvincibility (DAT_0067ecd0 slot 57)
-#include "x86math.h"         // I3DMathEngine::InverseTransform (slot 0x3c)
+#include "x86math.h"         // CI3DMathEngine::InverseTransform (slot 0x3c)
 
 #include <math.h>
 #include <stdlib.h>
@@ -43,123 +43,123 @@
 
 // DAT_00614028 -- set to 1 by every FUN_00549e70 call, including the ones that select nothing.
 // .data ships 1; nothing in the PE reads it.
-unsigned char G_SpaceCameraSwitched = 1;
+unsigned char g_SpaceCameraSwitched = 1;
 
 namespace
 {
     // The base ctor's literals.
-    const double kHalfFovXRadians = 0.6108652334660292; // DAT_005c8938
-    const float  kInverseAspect = 0.75f;                // DAT_005c8930
-    const double kRadiansToDegrees = 57.29577791868205; // DAT_005c8928
-    const float  kHalfFovXDegrees = 35.0f;
-    const float  kDefaultAspect = 1.3333334f;
-    const float  kDefaultZNear = 3.0f;                  // DAT_00610530
-    const float  kDefaultZFar = 250000.0f;              // DAT_00610534
-    const float  kDefaultHalfWidth = 320.0f;
-    const float  kDefaultHalfHeight = 240.0f;
+    const double HALF_FOV_X_RADIANS = 0.6108652334660292; // DAT_005c8938
+    const float  INVERSE_ASPECT = 0.75f;                // DAT_005c8930
+    const double RADIANS_TO_DEGREES = 57.29577791868205; // DAT_005c8928
+    const float  HALF_FOV_X_DEGREES = 35.0f;
+    const float  DEFAULT_ASPECT = 1.3333334f;
+    const float  DEFAULT_Z_NEAR = 3.0f;                  // DAT_00610530
+    const float  DEFAULT_Z_FAR = 250000.0f;              // DAT_00610534
+    const float  DEFAULT_HALF_WIDTH = 320.0f;
+    const float  DEFAULT_HALF_HEIGHT = 240.0f;
 
     // FUN_0040f5f0's "fovx" branch: DAT_005c75e8 = 0.5 (the INI carries the FULL angle) and
     // DAT_005c77f4 = 0.01745329238474369f (degrees to radians).
-    const double kFullFovToHalf = 0.5;
-    const float  kDegreesToRadians = 0.01745329238474369f;
+    const double FULL_FOV_TO_HALF = 0.5;
+    const float  DEGREES_TO_RADIANS = 0.01745329238474369f;
 
     // A frustum plane normalised as every projection rebuild does it (FUN_00410190, or its body
     // inlined), at full precision with the same association. No zero guard: one component is
     // always exactly 1.0f.
-    void NormalizePlane(Vector* V)
+    void NormalizePlane(Vector* v)
     {
-        const double Len = sqrt((double)V->x * V->x + (double)V->y * V->y +
-                                (double)V->z * V->z);
-        const double Inv = 1.0 / Len;
-        V->x = (float)(Inv * V->x);
-        V->y = (float)(Inv * V->y);
-        V->z = (float)(Inv * V->z);
+        const double len = sqrt((double)v->x * v->x + (double)v->y * v->y +
+                                (double)v->z * v->z);
+        const double inv = 1.0 / len;
+        v->x = (float)(inv * v->x);
+        v->y = (float)(inv * v->y);
+        v->z = (float)(inv * v->z);
     }
 
-    // The X frustum plane and XScale, as all six rebuilds inline them. XScale is skipped unless
+    // The X frustum plane and m_XScale, as all six rebuilds inline them. m_XScale is skipped unless
     // TanX > 0.0f (DAT_005c7474; less, equal and unordered skip). TanX is the unrounded tangent
     // in five of them and the float the "fovy" property stored in the sixth.
-    void RebuildPlaneX(FSpaceCamera* Cam, double TanX)
+    void RebuildPlaneX(CSpaceCamera* cam, double tanX)
     {
-        Cam->PlaneX.x = 1.0f;
-        Cam->PlaneX.y = 0.0f;
-        Cam->PlaneX.z = (float)TanX;
-        NormalizePlane(&Cam->PlaneX);
-        if (TanX > 0.0)
-            Cam->XScale = (float)((double)Cam->HalfWidth / TanX);
+        cam->m_PlaneX.x = 1.0f;
+        cam->m_PlaneX.y = 0.0f;
+        cam->m_PlaneX.z = (float)tanX;
+        NormalizePlane(&cam->m_PlaneX);
+        if (tanX > 0.0)
+            cam->m_XScale = (float)((double)cam->m_HalfWidth / tanX);
     }
 
     // The Y plane and YScale, the same guard. FUN_0040fa10 divides by the unrounded tangent;
     // every other rebuild by the float it stored.
-    void RebuildPlaneY(FSpaceCamera* Cam, double TanY)
+    void RebuildPlaneY(CSpaceCamera* cam, double tanY)
     {
-        Cam->PlaneY.x = 0.0f;
-        Cam->PlaneY.y = 1.0f;
-        Cam->PlaneY.z = (float)TanY;
-        NormalizePlane(&Cam->PlaneY);
-        if (TanY > 0.0)
-            Cam->YScale = (float)(-((double)Cam->HalfHeight / TanY));
+        cam->m_PlaneY.x = 0.0f;
+        cam->m_PlaneY.y = 1.0f;
+        cam->m_PlaneY.z = (float)tanY;
+        NormalizePlane(&cam->m_PlaneY);
+        if (tanY > 0.0)
+            cam->m_YScale = (float)(-((double)cam->m_HalfHeight / tanY));
     }
 
     // atan times DAT_005c8928 (180 / PI).
-    float TangentToDegrees(double Tangent)
+    float TangentToDegrees(double tangent)
     {
-        return (float)(atan2(Tangent, 1.0) * kRadiansToDegrees);
+        return (float)(atan2(tangent, 1.0) * RADIANS_TO_DEGREES);
     }
 
     // DAT_006164d8 -- the camera code's lazily acquired 3DMathEngine (FUN_005b73e0 on first use).
-    I3DMathEngine* G_CameraMathEngine = nullptr;
+    CI3DMathEngine* g_CameraMathEngine = nullptr;
 
     // FUN_0040f5f0's body. No null checks: the key goes straight to stricmp.
-    int SetPropertyImpl(FSpaceCamera* Cam, const char* Key, const char* Value)
+    int SetPropertyImpl(CSpaceCamera* cam, const char* key, const char* value)
     {
-        if (_stricmp(Key, "fovx") == 0)
+        if (_stricmp(key, "fovx") == 0)
         {
             // The INI carries the FULL angle. The tangent is taken of the unrounded half-angle;
-            // the X plane and XScale use the unrounded tangent, the Y plane and YScale the
+            // the X plane and m_XScale use the unrounded tangent, the Y plane and YScale the
             // stored float.
-            const double HalfFovX = atof(Value) * kFullFovToHalf;
-            Cam->HalfFovXDeg = (float)HalfFovX;
-            double TanX = tan(HalfFovX * (double)kDegreesToRadians);
+            const double halfFovX = atof(value) * FULL_FOV_TO_HALF;
+            cam->m_HalfFovXDeg = (float)halfFovX;
+            double tanX = tan(halfFovX * (double)DEGREES_TO_RADIANS);
             // Port-only Hor+: +0x98 keeps the 4:3 angle, the frustum takes the widened one.
-            TanX *= SpaceCameraHorPlusScale(Cam);
-            const double TanY = TanX / (double)Cam->Aspect;
-            const float TanYStored = (float)TanY;
-            Cam->FovYDeg = TangentToDegrees(TanY);
-            RebuildPlaneX(Cam, TanX);
-            RebuildPlaneY(Cam, TanYStored);
+            tanX *= SpaceCameraHorPlusScale(cam);
+            const double tanY = tanX / (double)cam->m_Aspect;
+            const float tanYStored = (float)tanY;
+            cam->m_FovYDeg = TangentToDegrees(tanY);
+            RebuildPlaneX(cam, tanX);
+            RebuildPlaneY(cam, tanYStored);
             // Retail does NOT raise +0x34 here: changing the projection does not invalidate
             // the cached VIEW matrix.
             return 1;
         }
 
-        if (_stricmp(Key, "fovy") == 0)
+        if (_stricmp(key, "fovy") == 0)
         {
             // The mirror image of "fovx". This branch alone compares and divides with the
-            // STORED floats for both XScale and YScale. The planes go through FUN_00410190.
-            const double FovY = atof(Value) * kFullFovToHalf;
-            Cam->FovYDeg = (float)FovY;
-            const double TanY = tan(FovY * (double)kDegreesToRadians);
-            const float TanYStored = (float)TanY;
-            const double TanX = TanY * (double)Cam->Aspect;
-            const float TanXStored = (float)TanX;
+            // STORED floats for both m_XScale and YScale. The planes go through FUN_00410190.
+            const double fovY = atof(value) * FULL_FOV_TO_HALF;
+            cam->m_FovYDeg = (float)fovY;
+            const double tanY = tan(fovY * (double)DEGREES_TO_RADIANS);
+            const float tanYStored = (float)tanY;
+            const double tanX = tanY * (double)cam->m_Aspect;
+            const float tanXStored = (float)tanX;
             // Port-only Hor+: +0x98 is the 4:3 angle the widened tangent came from (retail: the
             // angle of that tangent itself).
-            Cam->HalfFovXDeg = TangentToDegrees(TanX / SpaceCameraHorPlusScale(Cam));
-            RebuildPlaneX(Cam, TanXStored);
-            RebuildPlaneY(Cam, TanYStored);
+            cam->m_HalfFovXDeg = TangentToDegrees(tanX / SpaceCameraHorPlusScale(cam));
+            RebuildPlaneX(cam, tanXStored);
+            RebuildPlaneY(cam, tanYStored);
             return 1;
         }
 
         // No rebuild: neither near nor far takes part in the plane maths.
-        if (_stricmp(Key, "znear") == 0)
+        if (_stricmp(key, "znear") == 0)
         {
-            Cam->ZNear = (float)atof(Value);
+            cam->m_ZNear = (float)atof(value);
             return 1;
         }
-        if (_stricmp(Key, "zfar") == 0)
+        if (_stricmp(key, "zfar") == 0)
         {
-            Cam->ZFar = (float)atof(Value);
+            cam->m_ZFar = (float)atof(value);
             return 1;
         }
 
@@ -170,360 +170,360 @@ namespace
     // Retail carries all of it on the in-flight controller SpaceApp (DAT_00678b98, the `this`
     // of FUN_00549e70 / FUN_00549bc0): the eight cameras at +0x00c .. +0xa9c, the active camera
     // at +0xba0, the preference at +0xba4, the bytes at +0x08 / +0x0b / +0xba8. The port's
-    // object is G_SpaceApp (space_app.h), built at static init as retail's is.
-    bool         G_LastModeWasScript = false;  // FUN_00549e70's local_28
+    // object is g_SpaceApp (space_app.h), built at static init as retail's is.
+    bool         g_LastModeWasScript = false;  // FUN_00549e70's local_28
 
     // The camera for one of FUN_00549e70's names.
-    FGameCamera* CameraForSlot(int Slot)
+    CGameCamera* CameraForSlot(int slot)
     {
-        switch (Slot)
+        switch (slot)
         {
-        case kSpaceCameraFirstPerson: return &G_SpaceApp.FirstPerson;
-        case kSpaceCameraThirdPerson: return &G_SpaceApp.ThirdPerson;
-        case kSpaceCameraTurret:      return &G_SpaceApp.Turret;
-        case kSpaceCameraRearview:    return &G_SpaceApp.RearView;
-        case kSpaceCameraScript:      return &G_SpaceApp.Script;
-        case kSpaceCameraStatic:      return &G_SpaceApp.Static;
-        case kSpaceCameraDocking:     return &G_SpaceApp.Docking;
-        case kSpaceCameraDeath:       return &G_SpaceApp.Death;
+        case SPACE_CAMERA_FIRST_PERSON: return &g_SpaceApp.m_FirstPerson;
+        case SPACE_CAMERA_THIRD_PERSON: return &g_SpaceApp.m_ThirdPerson;
+        case SPACE_CAMERA_TURRET:      return &g_SpaceApp.m_Turret;
+        case SPACE_CAMERA_REARVIEW:    return &g_SpaceApp.m_RearView;
+        case SPACE_CAMERA_SCRIPT:      return &g_SpaceApp.m_Script;
+        case SPACE_CAMERA_STATIC:      return &g_SpaceApp.m_Static;
+        case SPACE_CAMERA_DOCKING:     return &g_SpaceApp.m_Docking;
+        case SPACE_CAMERA_DEATH:       return &g_SpaceApp.m_Death;
         default:                      return nullptr;
         }
     }
 }
 
-double SpaceCameraHorPlusScale(const FSpaceCamera* Cam)
+double SpaceCameraHorPlusScale(const CSpaceCamera* cam)
 {
     // Inclusive edges, as FUN_0040fd60 counts them.
-    return WidescreenHorPlusScale((long long)Cam->Viewport[2] - Cam->Viewport[0] + 1);
+    return WidescreenHorPlusScale((long long)cam->m_Viewport[2] - cam->m_Viewport[0] + 1);
 }
 
-void FSpaceCamera::SetHalfFovX(float HalfFovXDeg)
+void CSpaceCamera::SetHalfFovX(float halfFovXDeg)
 {
     // FUN_0040f8c0. A NON-virtual method (RET 4) that owns the whole projection derivation;
     // the ctor and the "fovx" property branch are inlined copies of it, and the GameCamera ctor
-    // calls it directly with 35.0f. X plane / XScale with the unrounded tangent, Y plane /
+    // calls it directly with 35.0f. X plane / m_XScale with the unrounded tangent, Y plane /
     // YScale with the stored float.
-    this->HalfFovXDeg = HalfFovXDeg;
+    this->m_HalfFovXDeg = halfFovXDeg;
 
-    double TanX = tan((double)HalfFovXDeg * (double)kDegreesToRadians);
+    double tanX = tan((double)halfFovXDeg * (double)DEGREES_TO_RADIANS);
     // Port-only Hor+: +0x98 keeps the 4:3 angle, the frustum takes the widened one.
-    TanX *= SpaceCameraHorPlusScale(this);
-    const double TanY = TanX / (double)Aspect;
-    const float TanYStored = (float)TanY;
-    FovYDeg = TangentToDegrees(TanY);
+    tanX *= SpaceCameraHorPlusScale(this);
+    const double tanY = tanX / (double)m_Aspect;
+    const float tanYStored = (float)tanY;
+    m_FovYDeg = TangentToDegrees(tanY);
 
-    RebuildPlaneX(this, TanX);
-    RebuildPlaneY(this, TanYStored);
+    RebuildPlaneX(this, tanX);
+    RebuildPlaneY(this, tanYStored);
 }
 
-void FSpaceCamera::SetFovY(float FovYDeg)
+void CSpaceCamera::SetFovY(float fovYDeg)
 {
     // FUN_0040fa10. Both plane rebuilds use the UNROUNDED tangents.
-    this->FovYDeg = FovYDeg;
-    const double TanY = tan((double)FovYDeg * (double)kDegreesToRadians);
-    const double TanX = TanY * (double)Aspect;
+    this->m_FovYDeg = fovYDeg;
+    const double tanY = tan((double)fovYDeg * (double)DEGREES_TO_RADIANS);
+    const double tanX = tanY * (double)m_Aspect;
     // Port-only Hor+: +0x98 is the 4:3 angle the widened tangent came from (retail: the angle
     // of that tangent itself).
-    HalfFovXDeg = TangentToDegrees(TanX / SpaceCameraHorPlusScale(this));
-    RebuildPlaneX(this, TanX);
-    RebuildPlaneY(this, TanY);
+    m_HalfFovXDeg = TangentToDegrees(tanX / SpaceCameraHorPlusScale(this));
+    RebuildPlaneX(this, tanX);
+    RebuildPlaneY(this, tanY);
 }
 
-bool FSpaceCamera::SetViewport(const int* ViewRect4)
+bool CSpaceCamera::SetViewport(const int* viewRect4)
 {
     // FUN_0040fd60 (thiscall, RET 4).
-    Viewport[0] = ViewRect4[0];
-    Viewport[1] = ViewRect4[1];
-    Viewport[2] = ViewRect4[2];
-    Viewport[3] = ViewRect4[3];
+    m_Viewport[0] = viewRect4[0];
+    m_Viewport[1] = viewRect4[1];
+    m_Viewport[2] = viewRect4[2];
+    m_Viewport[3] = viewRect4[3];
 
     // Both extents are the difference PLUS ONE (inclusive edges).
-    const int Width = Viewport[2] - Viewport[0] + 1;
-    const int Height = Viewport[3] - Viewport[1] + 1;
+    const int width = m_Viewport[2] - m_Viewport[0] + 1;
+    const int height = m_Viewport[3] - m_Viewport[1] + 1;
 
     // The centre x adds the float half-width, the centre y the unrounded half-height (0.5 is
     // the double DAT_005c75e8).
-    const float AspectStored = (float)((double)Width / (double)Height);
-    Aspect = AspectStored;
-    const float HalfWidthStored = (float)((double)Width * 0.5);
-    HalfWidth = HalfWidthStored;
-    const double HalfHeight = (double)Height * 0.5;
-    this->HalfHeight = (float)HalfHeight;
-    ScreenCenterX = (float)((double)Viewport[0] + HalfWidthStored);
-    ScreenCenterY = (float)((double)Viewport[1] + HalfHeight);
+    const float aspectStored = (float)((double)width / (double)height);
+    m_Aspect = aspectStored;
+    const float halfWidthStored = (float)((double)width * 0.5);
+    m_HalfWidth = halfWidthStored;
+    const double halfHeight = (double)height * 0.5;
+    this->m_HalfHeight = (float)halfHeight;
+    m_ScreenCenterX = (float)((double)m_Viewport[0] + halfWidthStored);
+    m_ScreenCenterY = (float)((double)m_Viewport[1] + halfHeight);
 
-    // Divided by the stored float aspect. X plane / XScale with the unrounded tangent, Y plane /
+    // Divided by the stored float aspect. X plane / m_XScale with the unrounded tangent, Y plane /
     // YScale with the stored float.
-    double TanX = tan((double)HalfFovXDeg * (double)kDegreesToRadians);
+    double tanX = tan((double)m_HalfFovXDeg * (double)DEGREES_TO_RADIANS);
     // Port-only Hor+: the 4:3 angle at +0x98 widened for the viewport just stored.
-    TanX *= SpaceCameraHorPlusScale(this);
-    const double TanY = TanX / (double)AspectStored;
-    const float TanYStored = (float)TanY;
-    FovYDeg = TangentToDegrees(TanY);
+    tanX *= SpaceCameraHorPlusScale(this);
+    const double tanY = tanX / (double)aspectStored;
+    const float tanYStored = (float)tanY;
+    m_FovYDeg = TangentToDegrees(tanY);
 
-    RebuildPlaneX(this, TanX);
-    RebuildPlaneY(this, TanYStored);
+    RebuildPlaneX(this, tanX);
+    RebuildPlaneY(this, tanYStored);
     return true;
 }
 
-void FSpaceCamera::SetViewportEx(const int* ViewRect4, int UnusedFlag)
+void CSpaceCamera::SetViewportEx(const int* viewRect4, int unusedFlag)
 {
     // FUN_0040fb80. See the header: the flag really is dead in the shipped build.
-    (void)UnusedFlag;
-    SetViewport(ViewRect4);
+    (void)unusedFlag;
+    SetViewport(viewRect4);
 }
 
-void FSpaceCamera::Construct()
+void CSpaceCamera::Construct()
 {
-    // FUN_0040f150. No memset: retail writes exactly the fields below and leaves ScreenCenterX/Y
+    // FUN_0040f150. No memset: retail writes exactly the fields below and leaves m_ScreenCenterX/Y
     // (+0x68/+0x6c), the viewport (+0xac..+0xbb) and the pad bytes (+0x35..+0x37,
     // +0xbd..+0xbf) as the storage held them -- SetViewport (FUN_0040fd60) fills those in.
-    for (int Index = 0; Index < 9; ++Index)
+    for (int index = 0; index < 9; ++index)
     {
-        (&World.E[0][0])[Index] = 0.0f;
-        (&View.E[0][0])[Index] = 0.0f;
+        (&world.e[0][0])[index] = 0.0f;
+        (&view.e[0][0])[index] = 0.0f;
     }
-    World.E[0][0] = 1.0f;
-    World.E[1][1] = 1.0f;
-    World.E[2][2] = 1.0f;
-    View.E[0][0] = 1.0f;
-    View.E[1][1] = 1.0f;
-    View.E[2][2] = 1.0f;
-    for (int Index = 0; Index < 3; ++Index)
+    world.e[0][0] = 1.0f;
+    world.e[1][1] = 1.0f;
+    world.e[2][2] = 1.0f;
+    view.e[0][0] = 1.0f;
+    view.e[1][1] = 1.0f;
+    view.e[2][2] = 1.0f;
+    for (int index = 0; index < 3; ++index)
     {
-        (&WorldPos.x)[Index] = 0.0f;
-        (&ViewPos.x)[Index] = 0.0f;
+        (&worldPos.x)[index] = 0.0f;
+        (&viewPos.x)[index] = 0.0f;
     }
 
-    bViewDirty = 1;
-    bCut = 0;
+    m_ViewDirty = 1;
+    m_Cut = 0;
 
-    Aspect = kDefaultAspect;
-    HalfWidth = kDefaultHalfWidth;
-    ZNear = kDefaultZNear;           // DAT_00610530
-    HalfHeight = kDefaultHalfHeight;
-    ZFar = kDefaultZFar;             // DAT_00610534
-    HalfFovXDeg = kHalfFovXDegrees;
+    m_Aspect = DEFAULT_ASPECT;
+    m_HalfWidth = DEFAULT_HALF_WIDTH;
+    m_ZNear = DEFAULT_Z_NEAR;           // DAT_00610530
+    m_HalfHeight = DEFAULT_HALF_HEIGHT;
+    m_ZFar = DEFAULT_Z_FAR;             // DAT_00610534
+    m_HalfFovXDeg = HALF_FOV_X_DEGREES;
 
-    // X plane and XScale against the unrounded tangent; the Y plane and YScale against the
+    // X plane and m_XScale against the unrounded tangent; the Y plane and YScale against the
     // skew rounded to a float.
-    const double TanX = tan(kHalfFovXRadians);
-    const double Skew = (double)kInverseAspect * TanX;
-    const float SkewStored = (float)Skew;
-    FovYDeg = TangentToDegrees(Skew);
-    RebuildPlaneX(this, TanX);
-    RebuildPlaneY(this, SkewStored);
+    const double tanX = tan(HALF_FOV_X_RADIANS);
+    const double skew = (double)INVERSE_ASPECT * tanX;
+    const float skewStored = (float)skew;
+    m_FovYDeg = TangentToDegrees(skew);
+    RebuildPlaneX(this, tanX);
+    RebuildPlaneY(this, skewStored);
 }
 
-const float kSpaceCameraCutCosine = 0.95f;      // .data 0x0061402c
+const float SPACE_CAMERA_CUT_COSINE = 0.95f;      // .data 0x0061402c
 
-bool SpaceCameraIsHardCut(const float* OldOrientation, const float* NewOrientation,
-                          bool bHadNoPreviousCamera)
+bool SpaceCameraIsHardCut(const float* oldOrientation, const float* newOrientation,
+                          bool hadNoPreviousCamera)
 {
     // 0x00549da8: the dot of the two column-2 axes, with retail's association.
-    const double Dot =
-        ((double)NewOrientation[8] * OldOrientation[8] +
-         (double)NewOrientation[5] * OldOrientation[5]) +
-        (double)NewOrientation[2] * OldOrientation[2];
+    const double dot =
+        ((double)newOrientation[8] * oldOrientation[8] +
+         (double)newOrientation[5] * oldOrientation[5]) +
+        (double)newOrientation[2] * oldOrientation[2];
 
     // A strict, ORDERED "less than": equal does not cut, and neither does an unordered compare
     // (a NaN in either matrix).
-    if (Dot < (double)kSpaceCameraCutCosine)
+    if (dot < (double)SPACE_CAMERA_CUT_COSINE)
         return true;
 
     // No camera at all before this one always counts as a cut, whatever the dot said.
-    return bHadNoPreviousCamera;
+    return hadNoPreviousCamera;
 }
 
-void InstallSpaceCamera(FGameCamera* NewCam, bool bForce)
+void InstallSpaceCamera(CGameCamera* newCam, bool force)
 {
-    // FUN_00549bc0 (thiscall on the in-flight controller G_SpaceApp, RET 8).
-    if (G_SpaceApp.ActiveCamera == NewCam && !bForce)
+    // FUN_00549bc0 (thiscall on the in-flight controller g_SpaceApp, RET 8).
+    if (g_SpaceApp.m_ActiveCamera == newCam && !force)
         return;
 
     // The outgoing camera's transform, read through slot 0x10 BEFORE anything is torn down;
     // without one an identity (FUN_004215b0). Only the 3x3 part is read again, by the cut test.
-    float Saved[12];
-    if (G_SpaceApp.ActiveCamera != nullptr)
+    float saved[12];
+    if (g_SpaceApp.m_ActiveCamera != nullptr)
     {
-        const float* const Src = (const float*)AsCamera(G_SpaceApp.ActiveCamera)->GetOrientation();
-        for (int I = 0; I < 12; ++I)
-            Saved[I] = Src[I];
+        const float* const src = (const float*)AsCamera(g_SpaceApp.m_ActiveCamera)->GetOrientation();
+        for (int i = 0; i < 12; ++i)
+            saved[i] = src[i];
     }
     else
     {
-        for (int I = 0; I < 12; ++I)
-            Saved[I] = 0.0f;
-        Saved[0] = 1.0f;
-        Saved[4] = 1.0f;
-        Saved[8] = 1.0f;
+        for (int i = 0; i < 12; ++i)
+            saved[i] = 0.0f;
+        saved[0] = 1.0f;
+        saved[4] = 1.0f;
+        saved[8] = 1.0f;
     }
 
     // Slot 0x68 deactivates; FUN_0040f140(0) drops the sound listener.
-    bool bWasNone = false;
-    if (G_SpaceApp.ActiveCamera != nullptr)
+    bool wasNone = false;
+    if (g_SpaceApp.m_ActiveCamera != nullptr)
     {
-        G_SpaceApp.ActiveCamera->Deactivate();
-        G_SpaceApp.ActiveCamera = nullptr;
+        g_SpaceApp.m_ActiveCamera->Deactivate();
+        g_SpaceApp.m_ActiveCamera = nullptr;
         SetClientSoundListenerObject(nullptr);
     }
     else
     {
-        bWasNone = true;
+        wasNone = true;
     }
 
-    if (NewCam != nullptr)
+    if (newCam != nullptr)
     {
         // The game window's client rect (DAT_0067eca0) as an inclusive view rect.
-        RECT Client;
-        GetClientRect(g_client.window, &Client);
-        int View[4];
-        View[0] = 0;
-        View[1] = 0;
-        View[2] = Client.right - 1;
-        View[3] = Client.bottom - 1;
+        RECT client;
+        GetClientRect(g_Client.window, &client);
+        int view[4];
+        view[0] = 0;
+        view[1] = 0;
+        view[2] = client.right - 1;
+        view[3] = client.bottom - 1;
 
         // Slot 0x58; the result is not read.
-        NewCam->Attach(GetPlayerObjRW());
+        newCam->Attach(GetPlayerObjRW());
 
         // Slot 0x64 with that rect when both extents are positive (signed), else with the
         // surface's (DAT_00610850 / DAT_00610854). The result is not read.
-        if (View[2] <= 0 || View[3] <= 0)
+        if (view[2] <= 0 || view[3] <= 0)
         {
-            View[2] = (int)G_RenderSurfaceWidth - 1;
-            View[3] = (int)G_RenderSurfaceHeight - 1;
+            view[2] = (int)g_RenderSurfaceWidth - 1;
+            view[3] = (int)g_RenderSurfaceHeight - 1;
         }
-        NewCam->Activate(View);
+        newCam->Activate(view);
 
         // The fog colour at the camera's position (FUN_005552e0) becomes the clear colour
         // (colour and depth clear), then FUN_0051b500 clears now. Every camera the controller
         // installs is a GameCamera.
-        unsigned char Fog[4];
-        StarSysGetFogColor(AsCamera(NewCam)->GetPosition(), Fog);
-        FGameCamera* const Game = NewCam;
-        Game->ClearColor[0] = Fog[0];
-        Game->ClearColor[1] = Fog[1];
-        Game->ClearColor[2] = Fog[2];
-        Game->Flags = (unsigned char)(Game->Flags | kGameCameraClearColour | kGameCameraClearDepth);
-        Game->Clear();
+        unsigned char fog[4];
+        StarSysGetFogColor(AsCamera(newCam)->GetPosition(), fog);
+        CGameCamera* const game = newCam;
+        game->m_ClearColor[0] = fog[0];
+        game->m_ClearColor[1] = fog[1];
+        game->m_ClearColor[2] = fog[2];
+        game->m_Flags = (unsigned char)(game->m_Flags | GAME_CAMERA_CLEAR_COLOUR | GAME_CAMERA_CLEAR_DEPTH);
+        game->Clear();
     }
 
-    G_SpaceApp.ActiveCamera = NewCam;
-    SetClientSoundListenerObject(NewCam); // FUN_0040f140
+    g_SpaceApp.m_ActiveCamera = newCam;
+    SetClientSoundListenerObject(newCam); // FUN_0040f140
 
-    float Current[12];
-    if (NewCam != nullptr)
+    float current[12];
+    if (newCam != nullptr)
     {
-        const float* const Src = (const float*)AsCamera(NewCam)->GetOrientation();
-        for (int I = 0; I < 12; ++I)
-            Current[I] = Src[I];
+        const float* const src = (const float*)AsCamera(newCam)->GetOrientation();
+        for (int i = 0; i < 12; ++i)
+            current[i] = src[i];
     }
     else
     {
-        for (int I = 0; I < 12; ++I)
-            Current[I] = 0.0f;
-        Current[0] = 1.0f;
-        Current[4] = 1.0f;
-        Current[8] = 1.0f;
+        for (int i = 0; i < 12; ++i)
+            current[i] = 0.0f;
+        current[0] = 1.0f;
+        current[4] = 1.0f;
+        current[8] = 1.0f;
     }
 
     // A cut raises +0xbc on the active camera, re-read from the controller -- null after a
     // switch to nothing, so no flag then.
-    if (SpaceCameraIsHardCut(Saved, Current, bWasNone) && G_SpaceApp.ActiveCamera != nullptr)
-        G_SpaceApp.ActiveCamera->bCut = 1;
+    if (SpaceCameraIsHardCut(saved, current, wasNone) && g_SpaceApp.m_ActiveCamera != nullptr)
+        g_SpaceApp.m_ActiveCamera->m_Cut = 1;
 }
 
-bool SpaceCameraLoadCockpit(const char* CockpitIniPath)
+bool SpaceCameraLoadCockpit(const char* cockpitINIPath)
 {
     // 0x0054ad25: the in-flight init hands the SAME path to all four cockpit cameras, in this
     // order. Retail ignores every return value; the port folds them into its own result,
     // which its one caller ignores (cockpit_load.cpp).
-    bool bOk = true;
-    G_SpaceApp.FirstPerson.Load(CockpitIniPath);
-    bOk = G_SpaceApp.ThirdPerson.Load(CockpitIniPath) && bOk;
-    bOk = G_SpaceApp.Turret.Load(CockpitIniPath) && bOk;
-    bOk = G_SpaceApp.RearView.Load(CockpitIniPath) && bOk;
-    return bOk;
+    bool ok = true;
+    g_SpaceApp.m_FirstPerson.Load(cockpitINIPath);
+    ok = g_SpaceApp.m_ThirdPerson.Load(cockpitINIPath) && ok;
+    ok = g_SpaceApp.m_Turret.Load(cockpitINIPath) && ok;
+    ok = g_SpaceApp.m_RearView.Load(cockpitINIPath) && ok;
+    return ok;
 }
 
-FGameCamera* SwitchSpaceCameraMode(const char* ModeName, IObjRW* AttachTarget)
+CGameCamera* SwitchSpaceCameraMode(const char* modeName, IObjRW* attachTarget)
 {
     // FUN_00549e70. Retail copies the name into a 0x20-byte stack buffer via FUN_00417c50
     // first, so a name longer than 31 characters is silently truncated before the comparisons;
     // that truncation is reproduced because it decides which mode a long string lands in.
-    char Name[0x20];
-    Name[0] = 0;
-    if (ModeName != nullptr)
+    char name[0x20];
+    name[0] = 0;
+    if (modeName != nullptr)
     {
         unsigned i = 0;
-        while (i + 1 < sizeof(Name) && ModeName[i] != 0)
+        while (i + 1 < sizeof(name) && modeName[i] != 0)
         {
-            Name[i] = ModeName[i];
+            name[i] = modeName[i];
             ++i;
         }
-        Name[i] = 0;
+        name[i] = 0;
     }
 
     // DAT_00614028 = 1 unconditionally, before any name test.
-    G_SpaceCameraSwitched = 1;
+    g_SpaceCameraSwitched = 1;
 
-    G_LastModeWasScript = false;
+    g_LastModeWasScript = false;
 
-    int Selected = -1;
-    bool bCrosshair = false;
+    int selected = -1;
+    bool crosshair = false;
 
-    if (strcmp(Name, "player") == 0)
+    if (strcmp(name, "player") == 0)
     {
         // The rear and turret views of DAT_00674aa0 are closed (FUN_00549e30's body, inlined
         // here and in the next two branches).
         CloseRearAndTurretViewsForDocking();
-        if (G_SpaceApp.PlayerPreference == 0)
-            Selected = kSpaceCameraFirstPerson;
-        else if (G_SpaceApp.PlayerPreference == 1)
-            Selected = kSpaceCameraThirdPerson;
+        if (g_SpaceApp.m_PlayerPreference == 0)
+            selected = SPACE_CAMERA_FIRST_PERSON;
+        else if (g_SpaceApp.m_PlayerPreference == 1)
+            selected = SPACE_CAMERA_THIRD_PERSON;
         // Any other stored value selects nothing at all, but still reaches the crosshair branch.
-        bCrosshair = true;
+        crosshair = true;
     }
-    else if (strcmp(Name, "first_person") == 0)
+    else if (strcmp(name, "first_person") == 0)
     {
         CloseRearAndTurretViewsForDocking();
-        G_SpaceApp.PlayerPreference = 0;
-        Selected = kSpaceCameraFirstPerson;
-        bCrosshair = true;
+        g_SpaceApp.m_PlayerPreference = 0;
+        selected = SPACE_CAMERA_FIRST_PERSON;
+        crosshair = true;
     }
-    else if (strcmp(Name, "third_person") == 0)
+    else if (strcmp(name, "third_person") == 0)
     {
         CloseRearAndTurretViewsForDocking();
-        G_SpaceApp.PlayerPreference = 1;
-        Selected = kSpaceCameraThirdPerson;
-        bCrosshair = true;
+        g_SpaceApp.m_PlayerPreference = 1;
+        selected = SPACE_CAMERA_THIRD_PERSON;
+        crosshair = true;
     }
-    else if (strcmp(Name, "turret") == 0)
+    else if (strcmp(name, "turret") == 0)
     {
-        Selected = kSpaceCameraTurret;
-        bCrosshair = true;
+        selected = SPACE_CAMERA_TURRET;
+        crosshair = true;
     }
-    else if (strcmp(Name, "rearview") == 0)
+    else if (strcmp(name, "rearview") == 0)
     {
-        Selected = kSpaceCameraRearview;
-        bCrosshair = true;
+        selected = SPACE_CAMERA_REARVIEW;
+        crosshair = true;
     }
-    else if (strcmp(Name, "death") == 0)
+    else if (strcmp(name, "death") == 0)
     {
-        Selected = kSpaceCameraDeath;
+        selected = SPACE_CAMERA_DEATH;
     }
-    else if (strcmp(Name, "script") == 0)
+    else if (strcmp(name, "script") == 0)
     {
-        G_LastModeWasScript = true;
-        Selected = kSpaceCameraScript;
+        g_LastModeWasScript = true;
+        selected = SPACE_CAMERA_SCRIPT;
     }
-    else if (strcmp(Name, "static") == 0)
+    else if (strcmp(name, "static") == 0)
     {
-        Selected = kSpaceCameraStatic;
+        selected = SPACE_CAMERA_STATIC;
     }
-    else if (strcmp(Name, "docking") == 0)
+    else if (strcmp(name, "docking") == 0)
     {
-        Selected = kSpaceCameraDocking;
+        selected = SPACE_CAMERA_DOCKING;
     }
     else
     {
@@ -531,7 +531,7 @@ FGameCamera* SwitchSpaceCameraMode(const char* ModeName, IObjRW* AttachTarget)
         return nullptr;
     }
 
-    if (bCrosshair)
+    if (crosshair)
     {
         // The five piloting modes select the "Cross" cursor (FUN_0041dde0) and turn the
         // software-cursor draw latch on (FUN_0041dda0). Reached even when "player" selected
@@ -546,72 +546,72 @@ FGameCamera* SwitchSpaceCameraMode(const char* ModeName, IObjRW* AttachTarget)
     }
 
     // "player" with a stored preference other than 0/1 installs nothing and returns null.
-    if (Selected < 0)
+    if (selected < 0)
         return nullptr;
 
-    FGameCamera* Cam = CameraForSlot(Selected);
+    CGameCamera* cam = CameraForSlot(selected);
 
     // The "script" flag is the force argument.
-    InstallSpaceCamera(Cam, G_LastModeWasScript);
+    InstallSpaceCamera(cam, g_LastModeWasScript);
 
-    if (AttachTarget != nullptr)
+    if (attachTarget != nullptr)
     {
         // The SELECTED camera's slot 0x58 (attach). Every camera CameraForSlot hands out is a
         // GameCamera. Retail discards the result.
-        Cam->Attach(AttachTarget);
+        cam->Attach(attachTarget);
     }
 
-    return Cam;
+    return cam;
 }
 
 void ReleaseSpaceCameraControllerParts()
 {
     // 0x0054aef4: FUN_00518410 on controller + 0x00c.
-    G_SpaceApp.FirstPerson.ReleaseMesh();
+    g_SpaceApp.m_FirstPerson.ReleaseMesh();
     // Retail's calls on + 0x1b0, + 0x3c8 and + 0x500 are the ICF-folded bare RET 0x00401e90.
 }
 
-FGameCamera* GetActiveSpaceCamera()
+CGameCamera* GetActiveSpaceCamera()
 {
-    return G_SpaceApp.ActiveCamera;
+    return g_SpaceApp.m_ActiveCamera;
 }
 
 void RaiseActiveSpaceCameraCut()
 {
     // FUN_0054bd50.
-    if (G_SpaceApp.ActiveCamera != nullptr)
-        G_SpaceApp.ActiveCamera->bCut = 1;
+    if (g_SpaceApp.m_ActiveCamera != nullptr)
+        g_SpaceApp.m_ActiveCamera->m_Cut = 1;
 }
 
 bool IsSpaceCameraControllerReady()
 {
     // DAT_00678ba0 = SpaceApp + 0x08 (read at 0x0054bcb0); written only by the space init
     // (0x0054ab8e) and teardown (0x0054af8d), both in space_app.cpp.
-    return G_SpaceApp.bCameraReady != 0;
+    return g_SpaceApp.m_CameraReady != 0;
 }
 
 bool IsSpaceInitInProgress()
 {
     // FUN_0054bd40: DAT_00678ba3 (SpaceApp + 0x0b), written only by the space init.
-    return G_SpaceApp.bInitInProgress != 0;
+    return g_SpaceApp.m_InitInProgress != 0;
 }
 
-FGameCamera* GetFirstPersonSpaceCamera()
+CGameCamera* GetFirstPersonSpaceCamera()
 {
     // FUN_0054bc30: 0x00678ba4.
-    return CameraForSlot(kSpaceCameraFirstPerson);
+    return CameraForSlot(SPACE_CAMERA_FIRST_PERSON);
 }
 
-FGameCamera* GetThirdPersonSpaceCamera()
+CGameCamera* GetThirdPersonSpaceCamera()
 {
     // FUN_0054bc40: 0x00678d48.
-    return CameraForSlot(kSpaceCameraThirdPerson);
+    return CameraForSlot(SPACE_CAMERA_THIRD_PERSON);
 }
 
-FGameCamera* GetTurretSpaceCamera()
+CGameCamera* GetTurretSpaceCamera()
 {
     // FUN_0054bc50: 0x00678f60.
-    return CameraForSlot(kSpaceCameraTurret);
+    return CameraForSlot(SPACE_CAMERA_TURRET);
 }
 
 bool IsFirstPersonCameraCurrent()
@@ -619,187 +619,187 @@ bool IsFirstPersonCameraCurrent()
     // FUN_0054bc80: whether the sound listener (FUN_0040f130, DAT_006164dc) is the
     // first-person camera (0x00678ba4). No null test, as in retail.
     return GetClientSoundListenerObject() ==
-           static_cast<ICamera*>(CameraForSlot(kSpaceCameraFirstPerson));
+           static_cast<ICamera*>(CameraForSlot(SPACE_CAMERA_FIRST_PERSON));
 }
 
 bool IsDockingCameraCurrent()
 {
     // FUN_0054bca0: the same against the docking camera (0x00679634). No null test, as in
     // retail.
-    return GetClientSoundListenerObject() == static_cast<ICamera*>(&G_SpaceApp.Docking);
+    return GetClientSoundListenerObject() == static_cast<ICamera*>(&g_SpaceApp.m_Docking);
 }
 
-void NotifyCinematicView(bool bActive)
+void NotifyCinematicView(bool active)
 {
     // Port-only helper for 0x0051e615 / 0x0051e6f1 (script camera) and 0x0051e93f / 0x0051e985
     // (static camera).
-    IObjRW* const Ship = GetPlayerObjRW(); // FUN_0054baf0
-    if (Ship == nullptr)
+    IObjRW* const ship = GetPlayerObjRW(); // FUN_0054baf0
+    if (ship == nullptr)
         return;
 
     // IServer slot 57; DAT_0067ecd0 is used with no null test.
-    const unsigned Connection = GetPlayerConnectionId();
-    const unsigned ShipId = Ship->get_id();
+    const unsigned connection = GetPlayerConnectionID();
+    const unsigned shipID = ship->GetID();
     GetLocalServerInterface()
-        ->SPRequestInvincibility(ShipId, bActive, INVINCIBILITY_CAMERA, Connection);
+        ->SPRequestInvincibility(shipID, active, INVINCIBILITY_CAMERA, connection);
 }
 
-void SetDockingCameraTransform(const Transform* Csys)
+void SetDockingCameraTransform(const Transform* csys)
 {
     // FUN_0054bb90 (cdecl). The docking camera's Csys and view-dirty byte are written BEFORE
     // the guard, so they land even when no controller exists.
-    FSpaceCamera* const Docking = &G_SpaceApp.Docking;
-    Docking->World = Csys->Rotation;
-    Docking->WorldPos = Csys->Translation;
-    Docking->bViewDirty = 1;
+    CSpaceCamera* const docking = &g_SpaceApp.m_Docking;
+    docking->world = csys->rotation;
+    docking->worldPos = csys->translation;
+    docking->m_ViewDirty = 1;
 
     // DAT_00678ba0, the "controller exists" byte.
-    if (G_SpaceApp.bCameraReady)
+    if (g_SpaceApp.m_CameraReady)
         SwitchSpaceCameraMode("docking", nullptr);
 }
 
-void BeginDockingCameraSequence(float Seconds)
+void BeginDockingCameraSequence(float seconds)
 {
     // FUN_0054bbd0 (cdecl). The active camera must be the docking camera, or retail complains
     // -- and arms it anyway.
-    if (G_SpaceApp.ActiveCamera != &G_SpaceApp.Docking)
+    if (g_SpaceApp.m_ActiveCamera != &g_SpaceApp.m_Docking)
     {
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: %s",
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
               "E:\\FL\\Scratch\\Source\\Client\\space\\space.cpp", 0x8ad,
               "static docking camera must be the active camera before setting the fade out "
               "timer");
     }
-    G_SpaceApp.Docking.BeginSequence(Seconds);
+    g_SpaceApp.m_Docking.BeginSequence(seconds);
 }
 
-void SetupSpaceScriptCamera(IObjRW* Object, const float* Transform12, const char* ScriptName)
+void SetupSpaceScriptCamera(IObjRW* object, const float* transform12, const char* scriptName)
 {
     // FUN_0054bb10 (cdecl). FUN_0051e3b0 with the arguments reordered, before the guard like
     // FUN_0054bb90.
-    G_SpaceApp.Script.Setup(ScriptName, Object, Transform12);
+    g_SpaceApp.m_Script.Setup(scriptName, object, transform12);
 
-    if (G_SpaceApp.bCameraReady)
+    if (g_SpaceApp.m_CameraReady)
         SwitchSpaceCameraMode("script", nullptr);
 
     // Raised on both paths. DAT_00679740 (SpaceApp + 0xba8) is dropped by the frame at
     // 0x0054b1fa and the teardown at 0x0054af2e.
-    G_SpaceApp.bScriptCameraLatch = 1;
+    g_SpaceApp.m_ScriptCameraLatch = 1;
 }
 
 bool GetSpaceScriptCameraLatch()
 {
     // FUN_0054bc90.
-    return G_SpaceApp.bScriptCameraLatch != 0;
+    return g_SpaceApp.m_ScriptCameraLatch != 0;
 }
 
-void RequestSpaceCameraMode(const char* ModeName)
+void RequestSpaceCameraMode(const char* modeName)
 {
     // FUN_0054bc10.
-    if (!G_SpaceApp.bCameraReady)
+    if (!g_SpaceApp.m_CameraReady)
         return;
-    SwitchSpaceCameraMode(ModeName, nullptr);
+    SwitchSpaceCameraMode(modeName, nullptr);
 }
 
-GENRESULT DACOM_API FSpaceCamera::QueryInterface(char const* Iid, void** Out)
+Genresult DACOM_API CSpaceCamera::QueryInterface(char const* iid, void** out)
 {
     // LAB_0040f350 (no null test).
-    *Out = nullptr;
+    *out = nullptr;
     return -1;
 }
 
-unsigned long DACOM_API FSpaceCamera::AddRef()
+unsigned long DACOM_API CSpaceCamera::AddRef()
 {
     // LAB_0040f360, both slot 0x04 and slot 0x08.
     return 1;
 }
 
-unsigned long DACOM_API FSpaceCamera::Release()
+unsigned long DACOM_API CSpaceCamera::Release()
 {
     return 1;
 }
 
-const Vector* DACOM_API FSpaceCamera::GetPosition()
+const Vector* DACOM_API CSpaceCamera::GetPosition()
 {
-    return &this->WorldPos;                    // LAB_0040f370: this + 0x28
+    return &this->worldPos;                    // LAB_0040f370: this + 0x28
 }
 
-const Matrix* DACOM_API FSpaceCamera::GetOrientation()
+const Matrix* DACOM_API CSpaceCamera::GetOrientation()
 {
-    return &this->World;                 // LAB_0040f380: this + 0x04
+    return &this->world;                 // LAB_0040f380: this + 0x04
 }
 
-int const* DACOM_API FSpaceCamera::GetViewport()
+int const* DACOM_API CSpaceCamera::GetViewport()
 {
-    return Viewport;                       // LAB_0040f470: this + 0xac
+    return m_Viewport;                       // LAB_0040f470: this + 0xac
 }
 
-float DACOM_API FSpaceCamera::GetHalfFovXDeg()
-{ return HalfFovXDeg; }
+float DACOM_API CSpaceCamera::GetHalfFovXDeg()
+{ return m_HalfFovXDeg; }
 
-float DACOM_API FSpaceCamera::GetFovYDeg()
-{ return FovYDeg; }
+float DACOM_API CSpaceCamera::GetFovYDeg()
+{ return m_FovYDeg; }
 
-float DACOM_API FSpaceCamera::GetZNear()
-{ return ZNear; }
+float DACOM_API CSpaceCamera::GetZNear()
+{ return m_ZNear; }
 
-float DACOM_API FSpaceCamera::GetZFar()
-{ return ZFar; }
+float DACOM_API CSpaceCamera::GetZFar()
+{ return m_ZFar; }
 
-float DACOM_API FSpaceCamera::GetAspect()
-{ return Aspect; }
+float DACOM_API CSpaceCamera::GetAspect()
+{ return m_Aspect; }
 
-double DACOM_API FSpaceCamera::GetXScaleOverNear()
+double DACOM_API CSpaceCamera::GetXScaleOverNear()
 {
-    return (double)XScale / ZNear; // LAB_0040f4d0
+    return (double)m_XScale / m_ZNear; // LAB_0040f4d0
 }
 
-double DACOM_API FSpaceCamera::GetYScaleOverNear()
+double DACOM_API CSpaceCamera::GetYScaleOverNear()
 {
-    return (double)YScale / ZNear; // LAB_0040f4e0
+    return (double)m_YScale / m_ZNear; // LAB_0040f4e0
 }
 
-int DACOM_API FSpaceCamera::Project(float* OutX, float* OutY, float* OutZ, const Vector* World)
+int DACOM_API CSpaceCamera::Project(float* outX, float* outY, float* outZ, const Vector* world)
 {
     // FUN_0040ff50 (explicit this, RET 0x14).
-    if (G_CameraMathEngine == nullptr)
-        G_CameraMathEngine = Acquire3DMathEngine();
-    Vector Local;
-    G_CameraMathEngine->InverseTransform(Local, WorldXform,
-                                         *World);
+    if (g_CameraMathEngine == nullptr)
+        g_CameraMathEngine = Acquire3DMathEngine();
+    Vector local;
+    g_CameraMathEngine->InverseTransform(local, worldXform,
+                                         *world);
 
     // Only -ZNear >= z (ordered) projects; a point exactly on the near plane does.
-    if (!(-ZNear >= Local.z))
+    if (!(-m_ZNear >= local.z))
         return 0;
 
     // InvZ (-1.0f is .rdata 0x005c7500) stays unrounded; each coordinate is rounded once.
-    const double InvZ = -1.0 / (double)Local.z;
-    *OutX = (float)((double)Local.x * XScale * InvZ +
-                               ScreenCenterX);
-    *OutY = (float)((double)Local.y * YScale * InvZ +
-                               ScreenCenterY);
-    *OutZ = -Local.z;
+    const double invZ = -1.0 / (double)local.z;
+    *outX = (float)((double)local.x * m_XScale * invZ +
+                               m_ScreenCenterX);
+    *outY = (float)((double)local.y * m_YScale * invZ +
+                               m_ScreenCenterY);
+    *outZ = -local.z;
     return 1;
 }
 
-void DACOM_API FSpaceCamera::Unproject(Vector* OutDir, float ScreenX, float ScreenY)
+void DACOM_API CSpaceCamera::Unproject(Vector* outDir, float screenX, float screenY)
 {
     // LAB_0040f520. Screen point -> a direction in world space (math engine slot 0x2c).
-    Vector Local;
-    Local.x = (ScreenX - ScreenCenterX) * (ZNear / XScale);
-    Local.y = (ScreenY - ScreenCenterY) * (ZNear / YScale);
-    Local.z = -ZNear;
-    Matrix Rotation;
-    Rotation = this->World;
-    if (G_CameraMathEngine == nullptr)
-        G_CameraMathEngine = Acquire3DMathEngine();
-    Vector Dir;
-    G_CameraMathEngine->TransformMatrix(Dir, Rotation, Local);
-    OutDir->x = Dir.x;
-    OutDir->y = Dir.y;
-    OutDir->z = Dir.z;
+    Vector local;
+    local.x = (screenX - m_ScreenCenterX) * (m_ZNear / m_XScale);
+    local.y = (screenY - m_ScreenCenterY) * (m_ZNear / m_YScale);
+    local.z = -m_ZNear;
+    Matrix rotation;
+    rotation = this->world;
+    if (g_CameraMathEngine == nullptr)
+        g_CameraMathEngine = Acquire3DMathEngine();
+    Vector dir;
+    g_CameraMathEngine->TransformMatrix(dir, rotation, local);
+    outDir->x = dir.x;
+    outDir->y = dir.y;
+    outDir->z = dir.z;
 }
 
-int DACOM_API FSpaceCamera::ClassifySphere(const Vector* Center, float Radius)
+int DACOM_API CSpaceCamera::ClassifySphere(const Vector* center, float radius)
 {
     // FUN_0040ffe0. Classifies a sphere against the frustum and returns a CODE, not a
     // boolean: 1 = outside, 3 = straddling a plane, 4 = fully inside. The result starts at
@@ -808,83 +808,83 @@ int DACOM_API FSpaceCamera::ClassifySphere(const Vector* Center, float Radius)
     //
     // The camera looks down -Z, so the distance along the view axis is -z, and the sphere
     // spans [-z - Radius, -z + Radius].
-    const float NearEdge = -Center->z - Radius;
-    const float FarEdge = Radius - Center->z;
+    const float nearEdge = -center->z - radius;
+    const float farEdge = radius - center->z;
 
-    int Result = kSphereInside;
+    int result = SPHERE_INSIDE;
 
-    if (FarEdge < ZNear)
-        return kSphereOutside;
-    if (NearEdge < ZNear)
-        Result = kSphereStraddling;
+    if (farEdge < m_ZNear)
+        return SPHERE_OUTSIDE;
+    if (nearEdge < m_ZNear)
+        result = SPHERE_STRADDLING;
 
     // The left/right pair, folded into one test by taking |x|. The distance is never rounded
     // to float.
-    const double DistX = (double)fabsf(Center->x) * PlaneX.x +
-                         (double)PlaneX.z * Center->z;
-    if (DistX > Radius)
-        return kSphereOutside;
-    if (DistX > -Radius)
-        Result = kSphereStraddling;
+    const double distX = (double)fabsf(center->x) * m_PlaneX.x +
+                         (double)m_PlaneX.z * center->z;
+    if (distX > radius)
+        return SPHERE_OUTSIDE;
+    if (distX > -radius)
+        result = SPHERE_STRADDLING;
 
     // The top/bottom pair, same shape.
-    const double DistY = (double)fabsf(Center->y) * PlaneY.y +
-                         (double)PlaneY.z * Center->z;
-    if (DistY > Radius)
-        return kSphereOutside;
-    if (DistY > -Radius)
-        Result = kSphereStraddling;
+    const double distY = (double)fabsf(center->y) * m_PlaneY.y +
+                         (double)m_PlaneY.z * center->z;
+    if (distY > radius)
+        return SPHERE_OUTSIDE;
+    if (distY > -radius)
+        result = SPHERE_STRADDLING;
 
-    if (NearEdge > ZFar)
-        return kSphereOutside;
-    if (FarEdge > ZFar)
-        Result = kSphereStraddling;
+    if (nearEdge > m_ZFar)
+        return SPHERE_OUTSIDE;
+    if (farEdge > m_ZFar)
+        result = SPHERE_STRADDLING;
 
-    return Result;
+    return result;
 }
 
-const Transform* DACOM_API FSpaceCamera::GetViewTransform()
+const Transform* DACOM_API CSpaceCamera::GetViewTransform()
 {
     // LAB_0040f390. Lazily rebuilds the cached view transform {transpose(World), -R^T * p}.
-    if (bViewDirty == 0)
-        return &ViewXform;
+    if (m_ViewDirty == 0)
+        return &viewXform;
 
-    if (G_CameraMathEngine == nullptr)
-        G_CameraMathEngine = Acquire3DMathEngine();
-    Vector Out;
-    G_CameraMathEngine->TransposeTransform(Out, this->World, this->WorldPos);
+    if (g_CameraMathEngine == nullptr)
+        g_CameraMathEngine = Acquire3DMathEngine();
+    Vector out;
+    g_CameraMathEngine->TransposeTransform(out, this->world, this->worldPos);
 
-    const float* R = &this->World.E[0][0];
-    float* V = &this->View.E[0][0];
-    V[0] = R[0]; V[1] = R[3]; V[2] = R[6];
-    V[3] = R[1]; V[4] = R[4]; V[5] = R[7];
-    V[6] = R[2]; V[7] = R[5]; V[8] = R[8];
-    this->ViewPos.x = -Out.x;
-    this->ViewPos.y = -Out.y;
-    this->ViewPos.z = -Out.z;
+    const float* r = &this->world.e[0][0];
+    float* v = &this->view.e[0][0];
+    v[0] = r[0]; v[1] = r[3]; v[2] = r[6];
+    v[3] = r[1]; v[4] = r[4]; v[5] = r[7];
+    v[6] = r[2]; v[7] = r[5]; v[8] = r[8];
+    this->viewPos.x = -out.x;
+    this->viewPos.y = -out.y;
+    this->viewPos.z = -out.z;
 
-    bViewDirty = 0;
-    return &ViewXform;
+    m_ViewDirty = 0;
+    return &viewXform;
 }
 
-int DACOM_API FSpaceCamera::ProjectVec(Vector* OutXYZ, const Vector* World)
+int DACOM_API CSpaceCamera::ProjectVec(Vector* outXYZ, const Vector* world)
 {
     // LAB_0040f4f0: slot 0x34 through the vtable.
-    return Project(&OutXYZ->x, &OutXYZ->y, &OutXYZ->z, World);
+    return Project(&outXYZ->x, &outXYZ->y, &outXYZ->z, world);
 }
 
-void FSpaceCamera::GetVelocity(Vector* Out)
+void CSpaceCamera::GetVelocity(Vector* out)
 {
     // LAB_0040f5d0.
-    Out->x = 0.0f;
-    Out->y = 0.0f;
-    Out->z = 0.0f;
+    out->x = 0.0f;
+    out->y = 0.0f;
+    out->z = 0.0f;
 }
 
 // FUN_0040f5f0 -- the base SetProperty ("fovx" / "fovy" / "znear" / "zfar"; nonzero when the key
 // was one of them), called DIRECTLY, not through slot 0x4c: the GameCamera override
 // (0x0051b3fe) calls the base body this way. Through the vtable it is ICamera::SetProperty.
-int FSpaceCamera::SetProperty(char const* Key, char const* Value)
+int CSpaceCamera::SetProperty(char const* key, char const* value)
 {
-    return SetPropertyImpl(this, Key, Value);
+    return SetPropertyImpl(this, key, value);
 }

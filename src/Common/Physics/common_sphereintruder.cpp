@@ -15,70 +15,70 @@ using namespace CmnPhySys;
 // ============================================================================
 
 // FUN_06332470
-SphereIntruderChecker::SphereIntruderChecker()
+CSphereIntruderChecker::CSphereIntruderChecker()
 {
 }
 
 // FUN_063324a0
-SphereIntruderChecker::SphereIntruderChecker(SphereIntruderChecker const& Other)
-    : Intruders(Other.Intruders)
+CSphereIntruderChecker::CSphereIntruderChecker(CSphereIntruderChecker const& other)
+    : m_Intruders(other.m_Intruders)
 {
 }
 
 // FUN_06332610
-SphereIntruderChecker::~SphereIntruderChecker()
+CSphereIntruderChecker::~CSphereIntruderChecker()
 {
 }
 
 // FUN_06332530: the list assignment, skipped for self-assignment.
-SphereIntruderChecker& SphereIntruderChecker::operator=(SphereIntruderChecker const& Other)
+CSphereIntruderChecker& CSphereIntruderChecker::operator=(CSphereIntruderChecker const& other)
 {
-    if (&Intruders != &Other.Intruders)
+    if (&m_Intruders != &other.m_Intruders)
     {
-        Intruders = Other.Intruders;
+        m_Intruders = other.m_Intruders;
     }
     return *this;
 }
 
 // FUN_06332420: push_back.
-void SphereIntruderChecker::added(CObject* Object)
+void CSphereIntruderChecker::Added(CObject* object)
 {
-    Intruders.push_back(Object);
+    m_Intruders.push_back(object);
 }
 
 // Slot 1, an ICF-shared no-op.
-void SphereIntruderChecker::deleted(CObject* /*Object*/)
+void CSphereIntruderChecker::Deleted(CObject* /*Object*/)
 {
 }
 
 // FUN_06332660. A ball phantom with this as its listener: switching its collision state on
 // reports each intruder through added(), then it is destroyed. Adjacent duplicates are removed
 // (list::unique) and the result copied to Out. The result of CreatePhantom is not tested.
-void SphereIntruderChecker::check_sphere(unsigned SystemId, Vector const& Center, float Radius,
-                                         std::list<CObject*>& Out)
+void CSphereIntruderChecker::CheckSphere(unsigned systemID, Vector const& center, float radius,
+                                         std::list<CObject*>& out)
 {
-    Intruders.clear();
+    m_Intruders.clear();
 
-    PhySys::PhantomParms Parms;
-    memset(&Parms, 0, sizeof(Parms));  // +0x07..+0x0f are uninitialised in retail; never read
-    Parms.SystemId = SystemId;
-    Parms.bPhysicalUnmoveable = 0;
-    Parms.bResolveCompoundMindists = 0;
-    Parms.Name[0] = '\0';
-    Parms.Position = Center;
-    MatrixSetIdentity(Parms.Orientation);
-    Parms.Listener = this;
+    PhySys::PhantomParms parms;
+    memset(&parms, 0, sizeof(parms));  // +0x07..+0x0f are uninitialised in retail; never read
+    parms.systemID = systemID;
+    parms.physicalUnmoveable = 0;
+    parms.resolveCompoundMindists = 0;
+    parms.name[0] = '\0';
+    parms.position = center;
+    MatrixSetIdentity(parms.orientation);
+    parms.listener = this;
 
-    void* Handle = nullptr;  // CreatePhantom writes it on every path
-    PhySys::CreatePhantom(Parms, Radius, Handle);
-    PhySys::SetCollisionStatePhantom(Handle, true);
-    PhySys::DestroyPhantom(Handle);
+    void* handle = nullptr;  // CreatePhantom writes it on every path
+    PhySys::CreatePhantom(parms, radius, handle);
+    PhySys::SetCollisionStatePhantom(handle, true);
+    PhySys::DestroyPhantom(handle);
 
-    Intruders.unique();
+    m_Intruders.unique();
 
-    if (&Out != &Intruders)
+    if (&out != &m_Intruders)
     {
-        Out = Intruders;
+        out = m_Intruders;
     }
 }
 

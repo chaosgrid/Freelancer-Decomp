@@ -10,173 +10,173 @@
 #include "server_cobject.h"     // pub::SpaceObj::Destroy, DestroyType
 
 // FUN_06eb7260. Nickname chars past [0] are left as they are.
-FContentSpaceObjParams::FContentSpaceObjParams()
+CContentSpaceObjParams::CContentSpaceObjParams()
 {
-    Nickname.Length = 0;
-    Nickname.Data[0] = '\0';
+    m_Nickname.length = 0;
+    m_Nickname.data[0] = '\0';
 }
 
 // FUN_06f28e10 (ICF-shared releasing-handle dtor) on +0.
-FContentSpaceObjParams::~FContentSpaceObjParams()
+CContentSpaceObjParams::~CContentSpaceObjParams()
 {
-    if (ReputationHandle != nullptr)
+    if (m_ReputationHandle != nullptr)
     {
-        ReputationHandle->Release();
-        ReputationHandle = nullptr;
+        m_ReputationHandle->Release();
+        m_ReputationHandle = nullptr;
     }
 }
 
 // Inlined in FUN_06f73680.
-FContentSpaceObjParams::FContentSpaceObjParams(FContentSpaceObjParams const& Other)
-    : ReputationHandle(Other.ReputationHandle)
-    , Base(Other.Base)
-    , Nickname(Other.Nickname)
-    , System(Other.System)
-    , HitPoints(Other.HitPoints)
+CContentSpaceObjParams::CContentSpaceObjParams(CContentSpaceObjParams const& other)
+    : m_ReputationHandle(other.m_ReputationHandle)
+    , m_Base(other.m_Base)
+    , m_Nickname(other.m_Nickname)
+    , m_System(other.m_System)
+    , m_HitPoints(other.m_HitPoints)
 {
-    if (ReputationHandle != nullptr)
-        ReputationHandle->AddRef();
+    if (m_ReputationHandle != nullptr)
+        m_ReputationHandle->AddRef();
 }
 
 // FUN_06eb7190. The attacker loop leaves each slot's padding unwritten.
-FContentSpaceObj::FContentSpaceObj(FContentSpaceObjParams const* Params)
-    : SpaceObjId(0)
-    , ReputationHandle(Params->ReputationHandle)
-    , Base(Params->Base)
-    , System(Params->System)
-    , Nickname(Params->Nickname)
+CContentSpaceObj::CContentSpaceObj(CContentSpaceObjParams const* params)
+    : m_SpaceObjID(0)
+    , m_ReputationHandle(params->m_ReputationHandle)
+    , m_Base(params->m_Base)
+    , m_System(params->m_System)
+    , m_Nickname(params->m_Nickname)
 {
-    for (int Index = 0; Index < 8; ++Index)
+    for (int index = 0; index < 8; ++index)
     {
-        FSpaceObjAttacker& Slot = Attackers[Index];
-        Slot.VictimId = 0;
-        Slot.Hostility = 0.0f;
-        Slot.FirstTime = 0.0f;
-        Slot.LastTime = 0.0f;
-        Slot.HostilityTime = 0.0f;
-        Slot.bWarned = 0;
-        Slot.bProvoked = 0;
+        SpaceObjAttacker& slot = m_Attackers[index];
+        slot.victimID = 0;
+        slot.hostility = 0.0f;
+        slot.firstTime = 0.0f;
+        slot.lastTime = 0.0f;
+        slot.hostilityTime = 0.0f;
+        slot.warned = 0;
+        slot.provoked = 0;
     }
 }
 
-// FUN_06eb7230. ReputationHandle is not released here.
-FContentSpaceObj::~FContentSpaceObj() = default;
+// FUN_06eb7230. m_ReputationHandle is not released here.
+CContentSpaceObj::~CContentSpaceObj() = default;
 
 // FUN_06eb6e00. Only the first match is sent and erased.
-void FContentSpaceObj::SendPendingComm(unsigned int Unused1, unsigned int Key, unsigned int Unused3)
+void CContentSpaceObj::SendPendingComm(unsigned int unused1, unsigned int key, unsigned int unused3)
 {
-    (void)Unused1;
-    (void)Unused3;
-    for (std::vector<FSpaceObjPendingComm>::iterator It = PendingComms.begin();
-         It != PendingComms.end(); ++It)
+    (void)unused1;
+    (void)unused3;
+    for (std::vector<SpaceObjPendingComm>::iterator it = m_PendingComms.begin();
+         it != m_PendingComms.end(); ++it)
     {
-        if (It->Key != Key)
+        if (it->key != key)
             continue;
 
         // SendComm = FUN_06f72930.
-        System->SendComm(SpaceObjId, It->TargetId, It->TextId, 0, 0, nullptr, 0.5f);
-        PendingComms.erase(It);
+        m_System->SendComm(m_SpaceObjID, it->targetID, it->textID, 0, 0, nullptr, 0.5f);
+        m_PendingComms.erase(it);
         return;
     }
 }
 
 // FUN_06eb7070.
-unsigned int FContentSpaceObj::GetAffiliation() const
+unsigned int CContentSpaceObj::GetAffiliation() const
 {
-    if (ReputationHandle != nullptr)
-        return ReputationHandle->GetAffiliation();
+    if (m_ReputationHandle != nullptr)
+        return m_ReputationHandle->GetAffiliation();
     return 0xffffffff;
 }
 
 // FUN_06eb7080.
-int FContentSpaceObj::GetReputation() const
+int CContentSpaceObj::GetReputation() const
 {
-    if (ReputationHandle != nullptr)
-        return ReputationHandle->GetReputation();
+    if (m_ReputationHandle != nullptr)
+        return m_ReputationHandle->GetReputation();
     return -1;
 }
 
 // FUN_06eb7090.
-void FContentSpaceObj::SetSystem(FSystemInfo* InSystem)
+void CContentSpaceObj::SetSystem(CSystemInfo* inSystem)
 {
-    System = InSystem;
+    m_System = inSystem;
 }
 
 // FUN_06eb70a0. GetLocation's status is ignored here and in the two getters below.
-void FContentSpaceObj::GetPlacement(FSpaceObjPlacement* Out) const
+void CContentSpaceObj::GetPlacement(SpaceObjPlacement* out) const
 {
-    Vector Position;
-    Matrix Orientation;
-    pub::SpaceObj::GetLocation(SpaceObjId, Position, Orientation);
-    Out->Orientation = Orientation;
-    Out->Position = Position;
+    Vector position;
+    Matrix orientation;
+    pub::SpaceObj::GetLocation(m_SpaceObjID, position, orientation);
+    out->orientation = orientation;
+    out->position = position;
 }
 
 // FUN_06eb70f0.
-void FContentSpaceObj::GetPosition(Vector* Out) const
+void CContentSpaceObj::GetPosition(Vector* out) const
 {
-    Vector Position;
-    Matrix Orientation;
-    pub::SpaceObj::GetLocation(SpaceObjId, Position, Orientation);
-    *Out = Position;
+    Vector position;
+    Matrix orientation;
+    pub::SpaceObj::GetLocation(m_SpaceObjID, position, orientation);
+    *out = position;
 }
 
 // FUN_06eb7130.
-void FContentSpaceObj::GetOrientation(Matrix* Out) const
+void CContentSpaceObj::GetOrientation(Matrix* out) const
 {
-    Vector Position;
-    Matrix Orientation;
-    pub::SpaceObj::GetLocation(SpaceObjId, Position, Orientation);
-    *Out = Orientation;
+    Vector position;
+    Matrix orientation;
+    pub::SpaceObj::GetLocation(m_SpaceObjID, position, orientation);
+    *out = orientation;
 }
 
 // FUN_06eb7170 (status dropped).
-void FContentSpaceObj::GetMotion(Vector& OutLinear, Vector& OutAngular) const
+void CContentSpaceObj::GetMotion(Vector& outLinear, Vector& outAngular) const
 {
-    pub::SpaceObj::GetMotion(SpaceObjId, OutLinear, OutAngular);
+    pub::SpaceObj::GetMotion(m_SpaceObjID, outLinear, outAngular);
 }
 
 // FUN_06eb7280 (FLT_MAX = DAT_06fb4650). The last free slot wins over the oldest; x87:
 // unordered times are skipped.
-bool FContentSpaceObj::FindOrAllocAttacker(unsigned int VictimId, FSpaceObjAttacker** Out)
+bool CContentSpaceObj::FindOrAllocAttacker(unsigned int victimID, SpaceObjAttacker** out)
 {
-    float MinTime = 3.40282347e+38f;
-    int OldestIndex = -1;
-    int EmptyIndex = -1;
-    for (int Index = 0; Index < 8; ++Index)
+    float minTime = 3.40282347e+38f;
+    int oldestIndex = -1;
+    int emptyIndex = -1;
+    for (int index = 0; index < 8; ++index)
     {
-        FSpaceObjAttacker& Slot = Attackers[Index];
-        if (Slot.VictimId == VictimId)
+        SpaceObjAttacker& slot = m_Attackers[index];
+        if (slot.victimID == victimID)
         {
-            *Out = &Slot;
+            *out = &slot;
             return true;
         }
-        if (Slot.VictimId == 0)
-            EmptyIndex = Index;
-        if (MinTime > Slot.LastTime)
+        if (slot.victimID == 0)
+            emptyIndex = index;
+        if (minTime > slot.lastTime)
         {
-            OldestIndex = Index;
-            MinTime = Slot.LastTime;
+            oldestIndex = index;
+            minTime = slot.lastTime;
         }
     }
 
-    int Chosen = EmptyIndex;
-    if (Chosen == -1)
-        Chosen = OldestIndex;
-    FSpaceObjAttacker* Slot = &Attackers[0] + Chosen;
-    *Out = Slot;
-    Slot->VictimId = 0;
-    Slot->Hostility = 0.0f;
-    Slot->FirstTime = 0.0f;
-    Slot->LastTime = 0.0f;
-    Slot->HostilityTime = 0.0f;
-    Slot->bWarned = 0;
-    Slot->bProvoked = 0;
+    int chosen = emptyIndex;
+    if (chosen == -1)
+        chosen = oldestIndex;
+    SpaceObjAttacker* slot = &m_Attackers[0] + chosen;
+    *out = slot;
+    slot->victimID = 0;
+    slot->hostility = 0.0f;
+    slot->firstTime = 0.0f;
+    slot->lastTime = 0.0f;
+    slot->hostilityTime = 0.0f;
+    slot->warned = 0;
+    slot->provoked = 0;
     return true;
 }
 
 // FUN_06f34670 (result dropped).
-void FContentSpaceObj::DestroySpaceObj()
+void CContentSpaceObj::DestroySpaceObj()
 {
-    pub::SpaceObj::Destroy(SpaceObjId, DESTROY_VANISH);
+    pub::SpaceObj::Destroy(m_SpaceObjID, DESTROY_VANISH);
 }

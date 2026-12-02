@@ -1,6 +1,6 @@
 // The ref-counted base of Content.dll's reference-held objects and the ref-holding pointer to it.
 //
-// FContentRefObject is the AddRef / Release base; TRefHandle is the pointer that holds one. The
+// CContentRefObject is the AddRef / Release base; RefHandle is the pointer that holds one. The
 // retail layout and vtable detail is on the class below.
 //
 // Retail: Content.dll, vtable 06fb43f8 (no RTTI, so the class name is the port's).
@@ -11,22 +11,22 @@
 // FUN_06eacd40 AddRef, FUN_06eacd50 Release, LAB_06eacd20 scalar deleting dtor). Its dtor
 // body FUN_06ea8cc0 only resets the vptr to 06fb43f8; the shared scalar deleting dtor
 // FUN_06f06eb0 (base dtor, then free when bit 0 is set) is slot 2 of about twenty derived
-// vtables (FBaseFixture 06fb4498, FContentPlayerStateBase 06fb4640, the bar offers, the
+// vtables (FBaseFixture 06fb4498, CContentPlayerStateBase 06fb4640, the bar offers, the
 // guide descriptions, the ObjList directives, ...). Content.dll carries no RTTI (the dword
 // before each vtable is the previous vtable's last slot), so the retail class name is
 // unknown; the port name is ours.
-class FContentRefObject
+class CContentRefObject
 {
 public:
-    FContentRefObject() = default;
+    CContentRefObject() = default;
     // Slot 0, FUN_06eacd40: ++count, returns it.
     virtual unsigned int AddRef();
     // Slot 1, FUN_06eacd50: --count; at 0 delete this (slot 2); returns the count.
     virtual unsigned int Release();
     // Slot 2 (FUN_06ea8cc0 body; LAB_06eacd20 / FUN_06f06eb0 deleting forms).
-    virtual ~FContentRefObject() = default;
+    virtual ~CContentRefObject() = default;
 
-    unsigned int ReferenceCount = 1;        // +0x04 1 after new
+    unsigned int m_ReferenceCount = 1;        // +0x04 1 after new
 };
 
 // The ref-holding pointer retail keeps for its refcounted objects (directives, guides, guide
@@ -39,39 +39,39 @@ public:
 // around the handle does its own AddRef / Release, and the port's callers keep doing the same.
 
 template <typename T>
-class TRefHandle
+class RefHandle
 {
 public:
-    TRefHandle() = default;
+    RefHandle() = default;
     // Copy + AddRef when set (FUN_06f21fd0 pattern).
-    TRefHandle(TRefHandle const& Other)
-        : Pointer(Other.Pointer)
+    RefHandle(RefHandle const& other)
+        : pointer(other.pointer)
     {
-        if (Pointer != nullptr)
-            Pointer->AddRef();
+        if (pointer != nullptr)
+            pointer->AddRef();
     }
-    TRefHandle& operator=(TRefHandle const&) = delete;
+    RefHandle& operator=(RefHandle const&) = delete;
     // Release when set (FUN_06f28e10 pattern).
-    ~TRefHandle()
+    ~RefHandle()
     {
-        if (Pointer != nullptr)
-            Pointer->Release();
+        if (pointer != nullptr)
+            pointer->Release();
     }
 
     // Raw store, no reference change.
-    TRefHandle& operator=(T* Raw)
+    RefHandle& operator=(T* raw)
     {
-        Pointer = Raw;
+        pointer = raw;
         return *this;
     }
     T* operator->() const
     {
-        return Pointer;
+        return pointer;
     }
     operator T*() const
     {
-        return Pointer;
+        return pointer;
     }
 
-    T* Pointer = nullptr;
+    T* pointer = nullptr;
 };

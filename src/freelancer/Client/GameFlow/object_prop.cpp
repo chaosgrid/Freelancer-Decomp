@@ -26,341 +26,341 @@
 namespace
 {
     // .rdata 0x005cbc74 -- the source path ObjectProp.cpp hands FDUMP.
-    char const kObjectPropCpp[] = "E:\\FL\\Scratch\\Source\\Client\\Gf\\ObjectProp.cpp";
+    char const g_ObjectPropCpp[] = "E:\\FL\\Scratch\\Source\\Client\\Gf\\ObjectProp.cpp";
 
     // The HardpointSummary FUN_004467e0 allocates (operator new(0x20), then the Common
     // constructor, then vptr 0x005cbd68). That vtable's only slot is FUN_004468d0, the scalar
     // deleting destructor: ~HardpointSummary, then operator delete on flag bit 0.
-    class FObjectPropHardpoints : public HardpointSummary
+    class CObjectPropHardpoints : public CHardpointSummary
     {
     public:
-        ~FObjectPropHardpoints() override {}
+        ~CObjectPropHardpoints() override {}
     };
 
     // FUN_005595a0 (cdecl) -- FUN_00406cd0(Handle, 0, 0) on the companion unless Handle is -1.
-    void RecomputeCompanionLod(Archetype::ICliObj* Companion, long Handle)
+    void RecomputeCompanionLOD(Archetype::ICliObj* companion, long handle)
     {
-        if (Handle == -1)
+        if (handle == -1)
             return;
-        Archetype::CliObjRecomputeLodPickExplicit(Companion, Handle, nullptr, false);
+        Archetype::CliObjRecomputeLODPickExplicit(companion, handle, nullptr, false);
     }
 
     // The 0x30-byte frame FUN_004464f0 builds for Engine +0x9c: the 9-dword orientation first,
     // then the position (+0x24..+0x2c).
     // Inlined in FUN_00446ac0 / FUN_00446b40: which options show a prop of Type.
-    bool IsPropTypeShown(int Type)
+    bool IsPropTypeShown(int type)
     {
-        if (Type == PetalCategoryRoom)
-            return GetGameOption(kGameOptBackgroundGroup) >= 1;
-        if (Type == PetalCategorySpaceship)
-            return GetGameOption(kGameOptObjectsGroup) != 0 && GetGameOption(kGameOptShips) != 0;
-        return GetGameOption(kGameOptObjectsGroup) != 0;
+        if (type == PETAL_CATEGORY_ROOM)
+            return GetGameOption(GAME_OPT_BACKGROUND_GROUP) >= 1;
+        if (type == PETAL_CATEGORY_SPACESHIP)
+            return GetGameOption(GAME_OPT_OBJECTS_GROUP) != 0 && GetGameOption(GAME_OPT_SHIPS) != 0;
+        return GetGameOption(GAME_OPT_OBJECTS_GROUP) != 0;
     }
 }
 
-FPropData::FPropData()
-    : Type(-1)
+PropData::PropData()
+    : type(-1)
 {
     // FUN_00445e20.
-    Pos = {0.0f, 0.0f, 0.0f};
-    MatrixSetIdentity(Orient);
+    pos = {0.0f, 0.0f, 0.0f};
+    MatrixSetIdentity(orient);
 }
 
-FObjectProp::FObjectProp(FRoomRuntime* InOwner, FPropData const& Data)
-    : FRoomObject(InOwner)
-    , Instance(kRoomObjectNoInstance)
-    , Type(0)
-    , bDetached(0)
-    , bRoomMain(0)
-    , Hardpoints(nullptr)
+CObjectProp::CObjectProp(CRoomRuntime* inOwner, PropData const& data)
+    : CRoomObject(inOwner)
+    , m_Instance(ROOM_OBJECT_NO_INSTANCE)
+    , m_Type(0)
+    , m_Detached(0)
+    , m_RoomMain(0)
+    , m_Hardpoints(nullptr)
 {
     // FUN_00445f40. Retail runs both FUN_00555a40 and FUN_00555a70 on +0x4c.
-    Scripts.Init();
-    Scripts.Reset();
-    Load(Data);
+    m_Scripts.Init();
+    m_Scripts.Reset();
+    Load(data);
 }
 
-FObjectProp::~FObjectProp()
+CObjectProp::~CObjectProp()
 {
     // FUN_00446020. A detached prop leaves its instances alone.
-    if (bDetached == 0 && Instance != kRoomObjectNoInstance)
+    if (m_Detached == 0 && m_Instance != ROOM_OBJECT_NO_INSTANCE)
     {
-        std::list<InstanceIndex>::iterator It = Attached.begin();
-        for (; It != Attached.end(); ++It)
-            DALib::g_Engine->DestroyInstance(*It);
-        DALib::g_Engine->DestroyInstance(Instance);
+        std::list<InstanceIndex>::iterator it = m_Attached.begin();
+        for (; it != m_Attached.end(); ++it)
+            DALib::g_Engine->DestroyInstance(*it);
+        DALib::g_Engine->DestroyInstance(m_Instance);
     }
-    Scripts.Destroy(); // FUN_00555a90
-    if (Hardpoints != nullptr)
+    m_Scripts.Destroy(); // FUN_00555a90
+    if (m_Hardpoints != nullptr)
     {
-        delete Hardpoints;
-        Hardpoints = nullptr;
+        delete m_Hardpoints;
+        m_Hardpoints = nullptr;
     }
     // The member destructors follow (retail runs FUN_00555a90 a second time, on the already
-    // empty table), then ~FRoomObject (FUN_005594b0).
+    // empty table), then ~CRoomObject (FUN_005594b0).
 }
 
-void FObjectProp::Update(double DeltaSeconds)
+void CObjectProp::Update(double deltaSeconds)
 {
     // FUN_00446a60. Flashlights.Update is FUN_00558470.
-    float const Delta = (float)DeltaSeconds;
-    if (bRunningLights != 0)
-        Flashlights.Update(Hardpoints, Delta);
-    DALib::g_Anim->MixerWalk((unsigned long)Instance, Delta);
-    DALib::g_Engine->UpdateInstance(Instance, 2, AsOpaqueDword(Delta));
+    float const delta = (float)deltaSeconds;
+    if (m_RunningLights != 0)
+        m_Flashlights.Update(m_Hardpoints, delta);
+    DALib::g_Anim->MixerWalk((unsigned long)m_Instance, delta);
+    DALib::g_Engine->UpdateInstance(m_Instance, 2, AsOpaqueDword(delta));
 }
 
-InstanceIndex FObjectProp::GetEngineInstance()
+InstanceIndex CObjectProp::GetEngineInstance()
 {
     // LAB_00443870.
-    return Instance;
+    return m_Instance;
 }
 
-void FObjectProp::DrawOpaque(ICamera* /*Camera*/)
+void CObjectProp::DrawOpaque(ICamera* /*Camera*/)
 {
     // FUN_00446ac0.
-    if (!IsPropTypeShown(Type))
+    if (!IsPropTypeShown(m_Type))
         return;
-    if (bDetached != 0)
+    if (m_Detached != 0)
         return;
     // A type-5 prop first casts its shadow (FUN_0044b370).
-    if (Type == PetalCategoryEquipmentCart)
+    if (m_Type == PETAL_CATEGORY_EQUIPMENT_CART)
     {
-        Owner->DrawShadow((unsigned long)GetEngineInstance(), 0.0f,
+        m_Owner->DrawShadow((unsigned long)GetEngineInstance(), 0.0f,
                           0);
     }
-    Owner->DrawObject(this); // FUN_0044af60
+    m_Owner->DrawObject(this); // FUN_0044af60
 }
 
-void FObjectProp::DrawTranslucent(ICamera* Camera)
+void CObjectProp::DrawTranslucent(ICamera* camera)
 {
     // FUN_00446b40. Flashlights.Draw is FUN_00558580.
-    if (!IsPropTypeShown(Type))
+    if (!IsPropTypeShown(m_Type))
         return;
-    if (bDetached != 0)
+    if (m_Detached != 0)
         return;
-    if (bRunningLights == 0)
+    if (m_RunningLights == 0)
         return;
-    Flashlights.Draw(Camera);
+    m_Flashlights.Draw(camera);
 }
 
-void FObjectProp::Load(FPropData const& Data)
+void CObjectProp::Load(PropData const& data)
 {
     // FUN_004464f0.
-    Name = Data.Name;
-    Type = Data.Type;
-    char const* Template = Data.Template.c_str();
+    m_Name = data.name;
+    m_Type = data.type;
+    char const* templateObject = data.templateObject.c_str();
 
-    Archetype::Root* Arch = nullptr;
-    switch (Data.Type)
+    Archetype::CRootArchetype* arch = nullptr;
+    switch (data.type)
     {
-    case PetalCategoryRoom:
-    case PetalCategoryEquipmentCart:
-    case PetalCategoryProp:
+    case PETAL_CATEGORY_ROOM:
+    case PETAL_CATEGORY_EQUIPMENT_CART:
+    case PETAL_CATEGORY_PROP:
     {
         // The PetalDB record of that category.
-        unsigned const Id = ResolveTemplate(Template);
-        PetalInterfaceDatabase::petal_record const* Record =
-            PetalDB_get()->find_record(Data.Type, Id);
-        LoadPetal(Record, Template);
+        unsigned const id = ResolveTemplate(templateObject);
+        PetalInterfaceDatabase::PetalRecord const* record =
+            PetalDBGet()->FindRecord(data.type, id);
+        LoadPetal(record, templateObject);
         break;
     }
-    case PetalCategorySpaceship:
-        Arch = Archetype::GetShip(ResolveTemplate(Template));
+    case PETAL_CATEGORY_SPACESHIP:
+        arch = Archetype::GetShip(ResolveTemplate(templateObject));
         break;
-    case PetalCategorySolar:
-        Arch = Archetype::GetSolar(ResolveTemplate(Template));
+    case PETAL_CATEGORY_SOLAR:
+        arch = Archetype::GetSolar(ResolveTemplate(templateObject));
         break;
-    case PetalCategoryAsteroid:
-        Arch = Archetype::GetAsteroid(ResolveTemplate(Template));
+    case PETAL_CATEGORY_ASTEROID:
+        arch = Archetype::GetAsteroid(ResolveTemplate(templateObject));
         break;
-    case PetalCategoryEquipment:
-        Arch = Archetype::GetEquipment(ResolveTemplate(Template));
+    case PETAL_CATEGORY_EQUIPMENT:
+        arch = Archetype::GetEquipment(ResolveTemplate(templateObject));
         break;
     default:
         break;
     }
 
-    if (Data.Type >= PetalCategorySpaceship && Data.Type <= PetalCategoryEquipment)
+    if (data.type >= PETAL_CATEGORY_SPACESHIP && data.type <= PETAL_CATEGORY_EQUIPMENT)
     {
-        if (Arch == nullptr)
+        if (arch == nullptr)
         {
             // The equipment case builds the severity with FUN_00411c50(0x10000, 1), the others
             // pass 0x100001 directly -- the same value.
-            unsigned Severity = 0x100001;
-            if (Data.Type == PetalCategoryEquipment)
-                PackNibbleByte(&Severity, 0x10000, 1);
-            FDUMP(Severity, "%s(%d) : *** ERROR: No valid archetype for prop %s\n",
-                  kObjectPropCpp, 0x69, Template);
+            unsigned severity = 0x100001;
+            if (data.type == PETAL_CATEGORY_EQUIPMENT)
+                PackNibbleByte(&severity, 0x10000, 1);
+            g_Fdump(severity, "%s(%d) : *** ERROR: No valid archetype for prop %s\n",
+                  g_ObjectPropCpp, 0x69, templateObject);
         }
         else
         {
             // +0x13 = the companion's envmap material is not empty; FUN_0041c540, FUN_005595a0.
-            Archetype::ICliObj* Companion = Arch->Companion;
-            bEnvMap = Archetype::CliObjEnvmapMaterial(Companion)[0] != '\0' ? 1 : 0;
-            long Handle = -1;
-            Instance = MiscUtilLoadEngineInstance(Arch->DaArchetype.Value, DALib::g_Data, &Scripts,
-                                                  nullptr, Archetype::CliObjMaterialPaths(Companion),
-                                                  &MaterialEntries, &Handle);
-            RecomputeCompanionLod(Companion, Handle);
+            Archetype::ICliObj* companion = arch->m_Companion;
+            m_EnvMap = Archetype::CliObjEnvmapMaterial(companion)[0] != '\0' ? 1 : 0;
+            long handle = -1;
+            m_Instance = MiscUtilLoadEngineInstance(arch->m_DAArchetype.m_Value, DALib::g_Data, &m_Scripts,
+                                                  nullptr, Archetype::CliObjMaterialPaths(companion),
+                                                  &m_MaterialEntries, &handle);
+            RecomputeCompanionLOD(companion, handle);
         }
     }
 
-    if (Data.Type == PetalCategorySpaceship && Data.Loadout.length() != 0 && RtcSlider::is_enabled("ship_loadouts"))
-        LoadLoadout(Data.Loadout.c_str());
+    if (data.type == PETAL_CATEGORY_SPACESHIP && data.loadout.length() != 0 && RtcSlider::IsEnabled("ship_loadouts"))
+        LoadLoadout(data.loadout.c_str());
 
-    Transform Xform;
-    Xform.Rotation = Data.Orient;
-    Xform.Translation = Data.Pos;
-    DALib::g_Engine->SetInstanceMatrix(Instance, &Xform);
-    DALib::g_Engine->UpdateInstance(Instance, 0, nullptr);
+    Transform xform;
+    xform.rotation = data.orient;
+    xform.translation = data.pos;
+    DALib::g_Engine->SetInstanceMatrix(m_Instance, &xform);
+    DALib::g_Engine->UpdateInstance(m_Instance, 0, nullptr);
 }
 
-void FObjectProp::LoadPetal(void const* RecordPtr, char const* Template)
+void CObjectProp::LoadPetal(void const* recordPtr, char const* templateObject)
 {
     // FUN_00446160.
-    PetalInterfaceDatabase::petal_record const* Record =
-        static_cast<PetalInterfaceDatabase::petal_record const*>(RecordPtr);
-    if (Record == nullptr)
+    PetalInterfaceDatabase::PetalRecord const* record =
+        static_cast<PetalInterfaceDatabase::PetalRecord const*>(recordPtr);
+    if (record == nullptr)
     {
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: No valid PetalDB archetype for prop %s\n",
-              kObjectPropCpp, 0x86, Template);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: No valid PetalDB archetype for prop %s\n",
+              g_ObjectPropCpp, 0x86, templateObject);
         return;
     }
 
     // The record's extra material names as {name, -1} pairs (FUN_0040d830).
-    Archetype::FCliVc6Vector<Archetype::FCliMaterialPathPair> Extras;
-    Extras.Cookie = 0;
-    Extras.Begin = nullptr;
-    Extras.End = nullptr;
-    Extras.Capacity = nullptr;
-    std::vector<char const*>::const_iterator It = Record->Extras.begin();
-    for (; It != Record->Extras.end(); ++It)
+    Archetype::CliVc6Vector<Archetype::CliMaterialPathPair> extras;
+    extras.cookie = 0;
+    extras.begin = nullptr;
+    extras.end = nullptr;
+    extras.capacity = nullptr;
+    std::vector<char const*>::const_iterator it = record->extras.begin();
+    for (; it != record->extras.end(); ++it)
     {
-        CacheString Path;
-        Path.clear();
-        Path.Value = *It;
-        Archetype::PushMaterialPathPair(&Extras, Path.Value, 0xffffffff);
+        CacheString path;
+        path.Clear();
+        path.m_Value = *it;
+        Archetype::PushMaterialPathPair(&extras, path.m_Value, 0xffffffff);
     }
 
-    char const* Mesh = Record->Mesh.c_str();
-    Instance = MiscUtilLoadEngineInstance(Mesh, DALib::g_Data, &Scripts, nullptr, &Extras,
-                                          &MaterialEntries, nullptr);
-    delete[] Extras.Begin;
+    char const* mesh = record->mesh.c_str();
+    m_Instance = MiscUtilLoadEngineInstance(mesh, DALib::g_Data, &m_Scripts, nullptr, &extras,
+                                          &m_MaterialEntries, nullptr);
+    delete[] extras.begin;
 }
 
-unsigned FObjectProp::ResolveTemplate(char const* Template)
+unsigned CObjectProp::ResolveTemplate(char const* templateObject)
 {
     // FUN_00446280.
-    if (Template[0] != '$')
-        return CreateID(Template);
+    if (templateObject[0] != '$')
+        return CreateID(templateObject);
 
     // The current base's slot for the indirection. Retail reads each through IBase's vtable
     // (+0x18 .. +0x50, getters of +0x30 .. +0x68); the port's Universe::IBase publishes the same
     // fields directly.
-    Universe::IBase* Base = Universe::get_base(GetRoomRuntimeBaseId(Owner));
-    if (_stricmp(Template, "$ship_sml_01") == 0)
-        return Base->ShipSml[0];
-    if (_stricmp(Template, "$ship_sml_02") == 0)
-        return Base->ShipSml[1];
-    if (_stricmp(Template, "$ship_sml_03") == 0)
-        return Base->ShipSml[2];
-    if (_stricmp(Template, "$ship_mdm_01") == 0)
-        return Base->ShipMdm[0];
-    if (_stricmp(Template, "$ship_mdm_02") == 0)
-        return Base->ShipMdm[1];
-    if (_stricmp(Template, "$ship_mdm_03") == 0)
-        return Base->ShipMdm[2];
-    if (_stricmp(Template, "$ship_lrg_01") == 0)
-        return Base->ShipLrg[0];
-    if (_stricmp(Template, "$ship_lrg_02") == 0)
-        return Base->ShipLrg[1];
-    if (_stricmp(Template, "$ship_lrg_03") == 0)
-        return Base->ShipLrg[2];
-    if (_stricmp(Template, "$terrain_tiny") == 0)
-        return Base->TerrainTiny;
-    if (_stricmp(Template, "$terrain_sml") == 0)
-        return Base->TerrainSml;
-    if (_stricmp(Template, "$terrain_mdm") == 0)
-        return Base->TerrainMdm;
-    if (_stricmp(Template, "$terrain_lrg") == 0)
-        return Base->TerrainLrg;
-    if (_stricmp(Template, "$terrain_dyna_01") == 0)
-        return Base->TerrainDyna01;
-    if (_stricmp(Template, "$terrain_dyna_02") == 0)
-        return Base->TerrainDyna02;
+    Universe::IBase* base = Universe::GetBase(GetRoomRuntimeBaseID(m_Owner));
+    if (_stricmp(templateObject, "$ship_sml_01") == 0)
+        return base->m_ShipSml[0];
+    if (_stricmp(templateObject, "$ship_sml_02") == 0)
+        return base->m_ShipSml[1];
+    if (_stricmp(templateObject, "$ship_sml_03") == 0)
+        return base->m_ShipSml[2];
+    if (_stricmp(templateObject, "$ship_mdm_01") == 0)
+        return base->m_ShipMdm[0];
+    if (_stricmp(templateObject, "$ship_mdm_02") == 0)
+        return base->m_ShipMdm[1];
+    if (_stricmp(templateObject, "$ship_mdm_03") == 0)
+        return base->m_ShipMdm[2];
+    if (_stricmp(templateObject, "$ship_lrg_01") == 0)
+        return base->m_ShipLrg[0];
+    if (_stricmp(templateObject, "$ship_lrg_02") == 0)
+        return base->m_ShipLrg[1];
+    if (_stricmp(templateObject, "$ship_lrg_03") == 0)
+        return base->m_ShipLrg[2];
+    if (_stricmp(templateObject, "$terrain_tiny") == 0)
+        return base->m_TerrainTiny;
+    if (_stricmp(templateObject, "$terrain_sml") == 0)
+        return base->m_TerrainSml;
+    if (_stricmp(templateObject, "$terrain_mdm") == 0)
+        return base->m_TerrainMdm;
+    if (_stricmp(templateObject, "$terrain_lrg") == 0)
+        return base->m_TerrainLrg;
+    if (_stricmp(templateObject, "$terrain_dyna_01") == 0)
+        return base->m_TerrainDyna01;
+    if (_stricmp(templateObject, "$terrain_dyna_02") == 0)
+        return base->m_TerrainDyna02;
 
-    FDUMP(kFdumpError, "%s(%d) : *** ERROR: Invalid indirection template name %s in prop\n",
-          kObjectPropCpp, 0xd8, Template);
+    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Invalid indirection template name %s in prop\n",
+          g_ObjectPropCpp, 0xd8, templateObject);
     return 0;
 }
 
-void FObjectProp::LoadLoadout(char const* LoadoutName)
+void CObjectProp::LoadLoadout(char const* loadoutName)
 {
     // FUN_004467e0.
-    Loadout::Map const* LoadoutMap = Loadout::Get(CreateID(LoadoutName));
-    if (LoadoutMap == nullptr)
+    Loadout::Map const* loadoutMap = Loadout::Get(CreateID(loadoutName));
+    if (loadoutMap == nullptr)
     {
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: Failed to find loadout %s\n", kObjectPropCpp, 0x158,
-              LoadoutName);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Failed to find loadout %s\n", g_ObjectPropCpp, 0x158,
+              loadoutName);
         return;
     }
 
-    Hardpoints = new FObjectPropHardpoints();
-    Hardpoints->analyze_instance(reinterpret_cast<long>(Instance));
+    m_Hardpoints = new CObjectPropHardpoints();
+    m_Hardpoints->AnalyzeInstance(reinterpret_cast<long>(m_Instance));
 
-    std::vector<EquipDesc>::const_iterator It = LoadoutMap->Items.begin();
-    for (; It != LoadoutMap->Items.end(); ++It)
-        AttachEquipment(&*It, Hardpoints);
+    std::vector<EquipDesc>::const_iterator it = loadoutMap->items.begin();
+    for (; it != loadoutMap->items.end(); ++it)
+        AttachEquipment(&*it, m_Hardpoints);
 }
 
-void FObjectProp::AttachEquipment(void const* ItemPtr, HardpointSummary* Summary)
+void CObjectProp::AttachEquipment(void const* itemPtr, CHardpointSummary* summary)
 {
     // FUN_004468f0.
-    EquipDesc const* Item = static_cast<EquipDesc const*>(ItemPtr);
-    Archetype::Equipment* Arch = Archetype::GetEquipment(Item->get_arch_id());
-    Archetype::ICliObj* Companion = Arch->Companion;
+    EquipDesc const* item = static_cast<EquipDesc const*>(itemPtr);
+    Archetype::CEquipmentArchetype* arch = Archetype::GetEquipment(item->GetArchID());
+    Archetype::ICliObj* companion = arch->m_Companion;
 
     // A light that is always on blinks on its hardpoint.
-    if (Arch->get_class_type() == Archetype::AClassLight)
+    if (arch->GetClassType() == Archetype::A_CLASS_LIGHT)
     {
-        if (!static_cast<Archetype::Light*>(Arch)->bAlwaysOn)
+        if (!static_cast<Archetype::CLightArchetype*>(arch)->m_AlwaysOn)
             return;
-        int const Index = Summary->find_name(Item->get_hardpoint().Value);
-        if (Index == -1)
+        int const index = summary->FindName(item->GetHardpoint().m_Value);
+        if (index == -1)
             return;
-        Flashlights.Add(Companion, Index);
+        m_Flashlights.Add(companion, index);
         return;
     }
 
-    if (!Arch->is_attached())
+    if (!arch->IsAttached())
         return;
 
-    InstanceIndex Child = MiscUtilLoadEngineInstance(Arch->DaArchetype.Value, DALib::g_Data, nullptr,
-                                             nullptr, Archetype::CliObjMaterialPaths(Companion),
-                                             &MaterialEntries, nullptr);
-    Attached.push_back(Child);
+    InstanceIndex child = MiscUtilLoadEngineInstance(arch->m_DAArchetype.m_Value, DALib::g_Data, nullptr,
+                                             nullptr, Archetype::CliObjMaterialPaths(companion),
+                                             &m_MaterialEntries, nullptr);
+    m_Attached.push_back(child);
 
     // FUN_00406cd0.
-    ArchetypeIndex ArchHandle = DALib::g_Engine->GetInstanceArchetype(Child);
-    Archetype::CliObjRecomputeLodPickExplicit(Companion, reinterpret_cast<long>(ArchHandle),
+    ArchetypeIndex archHandle = DALib::g_Engine->GetInstanceArchetype(child);
+    Archetype::CliObjRecomputeLODPickExplicit(companion, reinterpret_cast<long>(archHandle),
                                               nullptr, false);
-    DALib::g_Engine->ReleaseHandle(ArchHandle);
+    DALib::g_Engine->ReleaseHandle(archHandle);
 
     // The item's HP_child goes to the loadout hardpoint (Hardpoint +0x18).
-    char const* HpName = Item->get_hardpoint().Value;
-    char const* HpChild = static_cast<Archetype::AttachedEquipment*>(Arch)->HpChild.Value;
-    if (HpName == nullptr || HpChild == nullptr)
+    char const* hpName = item->GetHardpoint().m_Value;
+    char const* hpChild = static_cast<Archetype::CAttachedEquipmentArchetype*>(arch)->m_HPChild.m_Value;
+    if (hpName == nullptr || hpChild == nullptr)
         return;
-    long const Parent = Summary->find_name_instance(HpName);
-    if (Parent == -1)
+    long const parent = summary->FindNameInstance(hpName);
+    if (parent == -1)
         return;
-    FHardpointKey ChildKey;
-    ChildKey.Name = HpChild;
-    ChildKey.Crc = DACOM_CRC::GetCRC32(HpChild);
-    FHardpointKey ParentKey;
-    ParentKey.Name = HpName;
-    ParentKey.Crc = DACOM_CRC::GetCRC32(HpName);
-    DALib::g_Hardpoint->ConnectHardpoints(Parent, &ParentKey, Child,
-                                        &ChildKey);
+    HardpointKey childKey;
+    childKey.name = hpChild;
+    childKey.crc = DACOM_CRC::GetCRC32(hpChild);
+    HardpointKey parentKey;
+    parentKey.name = hpName;
+    parentKey.crc = DACOM_CRC::GetCRC32(hpName);
+    DALib::g_Hardpoint->ConnectHardpoints(parent, &parentKey, child,
+                                        &childKey);
 }

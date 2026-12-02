@@ -24,33 +24,33 @@
 #include <string.h>
 #include <wchar.h>
 
-const wchar_t GunProtocolVersion[] = L"3.3";
+const wchar_t g_GunProtocolVersion[] = L"3.3";
 
 // 0x10008070
-FGunComInit* GunComInitConstruct(FGunComInit* ComInit)
+GunComInit* GunComInitConstruct(GunComInit* comInit)
 {
-    ComInit->bAllocatorReady = 0;
-    ComInit->bComInitialized = 0;
-    ComInit->Field_0x02 = 0;
-    return ComInit;
+    comInit->allocatorReady = 0;
+    comInit->comInitialized = 0;
+    comInit->Field_0x02 = 0;
+    return comInit;
 }
 
 // 0x10008080
-void GunComInitDestroy(FGunComInit* ComInit)
+void GunComInitDestroy(GunComInit* comInit)
 {
-    if (ComInit->bComInitialized)
+    if (comInit->comInitialized)
         CoUninitialize();
 }
 
 // 0x10008090. A failing CoInitializeEx (e.g. the thread is in a single-threaded apartment) is
 // not an error; the flag stays clear and the destructor does not uninitialise.
-HRESULT __stdcall GunComInitStart(FGunComInit* ComInit)
+HRESULT __stdcall GunComInitStart(GunComInit* comInit)
 {
     if (CoInitializeEx(nullptr, COINIT_MULTITHREADED) >= 0)
-        ComInit->bComInitialized = 1;
+        comInit->comInitialized = 1;
     if (GunCreateGlobalAllocator() == nullptr)
         return E_OUTOFMEMORY;
-    ComInit->bAllocatorReady = 1;
+    comInit->allocatorReady = 1;
     return S_OK;
 }
 
@@ -60,33 +60,33 @@ namespace
     // like its abstract base table (0x10049478). The compiler makes a table of 13 for the 13
     // methods; the first object copies it once, with the word in front of it (the run-time type
     // information), into a table with a 14th entry of zero.
-    void* const* GunFriendsTable(const IGunFriends* Friends)
+    void* const* GunFriendsTable(const IGunFriends* friends)
     {
-        static void* Table[1 + 14];
-        static const bool bFilled = [Friends]() {
-            const void* const* const Compiled = *reinterpret_cast<const void* const* const*>(Friends);
-            memcpy(Table, Compiled - 1, (1 + 13) * sizeof(void*));
-            Table[1 + 13] = nullptr;
+        static void* table[1 + 14];
+        static const bool filled = [friends]() {
+            const void* const* const compiled = *reinterpret_cast<const void* const* const*>(friends);
+            memcpy(table, compiled - 1, (1 + 13) * sizeof(void*));
+            table[1 + 13] = nullptr;
             return true;
         }();
-        (void)bFilled;
-        return Table + 1;
+        (void)filled;
+        return table + 1;
     }
 
     // Port-only: the transport event {GUN_TRANSPORT_SINK_RELEASED, sink, S_OK}, posted as the
     // sink's own events are ({0, 0, 0, 0x0c, &event}, copied by the queue).
     void PostSinkRelease(CGunEventQueue* queue, CNetSinkBase* sink)
     {
-        FGunTransportEvent event;
-        event.Kind = GUN_TRANSPORT_SINK_RELEASED;
-        event.Sink = sink;
-        event.Result = S_OK;
+        GunTransportEvent event;
+        event.kind = GUN_TRANSPORT_SINK_RELEASED;
+        event.sink = sink;
+        event.result = S_OK;
         Gun2::GUNQueueMessage item;
         item.Field_0x00 = 0;
-        item.Kind = 0;
+        item.kind = 0;
         item.Field_0x08 = 0;
-        item.Size = sizeof(FGunTransportEvent);
-        item.Body = reinterpret_cast<Gun2::GUNMessage*>(&event);
+        item.size = sizeof(GunTransportEvent);
+        item.body = reinterpret_cast<Gun2::GUNMessage*>(&event);
         queue->Post(&item);
     }
 
@@ -97,56 +97,56 @@ namespace
     public:
         HRESULT __stdcall OnQueueItem(Gun2::GUNQueueMessage* item) override
         {
-            const FGunTransportEvent* const event = reinterpret_cast<const FGunTransportEvent*>(item->Body);
-            if (item->Kind == 0 && event->Kind == GUN_TRANSPORT_SINK_RELEASED)
-                delete event->Sink;
+            const GunTransportEvent* const event = reinterpret_cast<const GunTransportEvent*>(item->body);
+            if (item->kind == 0 && event->kind == GUN_TRANSPORT_SINK_RELEASED)
+                delete event->sink;
             return S_OK;
         }
     };
 }
 
 // 0x10001560
-HRESULT __stdcall CGunConnection::CreateInstance(IUnknown** Object)
+HRESULT __stdcall CGunConnection::CreateInstance(IUnknown** object)
 {
-    IUnknown* Interface = nullptr;
-    CGunConnection* const Connection = new (std::nothrow) CGunConnection;
-    if (Connection == nullptr)
+    IUnknown* interfaceObject = nullptr;
+    CGunConnection* const connection = new (std::nothrow) CGunConnection;
+    if (connection == nullptr)
         return E_OUTOFMEMORY;
-    const HRESULT Result = Connection->QueryInterface(IID_IUnknown, reinterpret_cast<void**>(&Interface));
-    if (Result < 0)
-        return Result;
-    Connection->Release();
-    *Object = Interface;
+    const HRESULT result = connection->QueryInterface(IID_IUnknown, reinterpret_cast<void**>(&interfaceObject));
+    if (result < 0)
+        return result;
+    connection->Release();
+    *object = interfaceObject;
     return S_OK;
 }
 
-// 0x100015c0. AppGuid (+0x48) and the padding are not initialised.
+// 0x100015c0. m_AppGUID (+0x48) and the padding are not initialised.
 CGunConnection::CGunConnection()
 {
-    RefCount = 1;
-    bInitialized = 0;
-    Allocator = nullptr;
-    EventQueue = nullptr;
-    Reader = nullptr;
-    ComInit = nullptr;
-    Sink = nullptr;
-    Status = IGunConnection::StatusNone;
-    LastError = S_OK;
-    GameVersion = nullptr;
-    AppGuidText = nullptr;
-    Locale = 0;
-    KeyName = nullptr;
-    CryptContext = nullptr;
-    SessionKey = nullptr;
-    InitializeCriticalSection(&Lock);
-    bHostDataDirty = 0;
-    bFlushPosted = 0;
-    ConnectionAttributes = nullptr;
-    SessionItems = nullptr;
-    LastSentItems = nullptr;
-    bHttpBusy = 0;
-    IGunFriends* const Friends = this;
-    *reinterpret_cast<void* const**>(Friends) = GunFriendsTable(Friends);
+    m_RefCount = 1;
+    m_Initialized = 0;
+    m_Allocator = nullptr;
+    m_EventQueue = nullptr;
+    m_Reader = nullptr;
+    m_ComInit = nullptr;
+    m_Sink = nullptr;
+    m_Status = IGunConnection::STATUS_NONE;
+    m_LastError = S_OK;
+    m_GameVersion = nullptr;
+    m_AppGUIDText = nullptr;
+    m_Locale = 0;
+    m_KeyName = nullptr;
+    m_CryptContext = nullptr;
+    m_SessionKey = nullptr;
+    InitializeCriticalSection(&m_Lock);
+    m_HostDataDirty = 0;
+    m_FlushPosted = 0;
+    m_ConnectionAttributes = nullptr;
+    m_SessionItems = nullptr;
+    m_LastSentItems = nullptr;
+    m_HTTPBusy = 0;
+    IGunFriends* const friends = this;
+    *reinterpret_cast<void* const**>(friends) = GunFriendsTable(friends);
 }
 
 // 0x100016c0. Disconnect is called directly (0x10001703). The context is released before the
@@ -155,169 +155,169 @@ CGunConnection::CGunConnection()
 CGunConnection::~CGunConnection()
 {
     CGunConnection::Disconnect();
-    if (EventQueue != nullptr)
+    if (m_EventQueue != nullptr)
     {
         // The queue is released without dispatching; the sinks of its release events are deleted
         // first (the original does not free them).
         CSinkReleaseDrain drain;
-        while (EventQueue->Pop(&drain) != E_PENDING)
+        while (m_EventQueue->Pop(&drain) != E_PENDING)
         {
         }
-        EventQueue->Release();
+        m_EventQueue->Release();
     }
-    if (Allocator != nullptr)
-        Allocator->Release();
-    if (ComInit != nullptr)
+    if (m_Allocator != nullptr)
+        m_Allocator->Release();
+    if (m_ComInit != nullptr)
     {
-        GunComInitDestroy(ComInit);
-        GunFree(ComInit);
+        GunComInitDestroy(m_ComInit);
+        GunFree(m_ComInit);
     }
-    if (Sink != nullptr)
-        delete Sink;
-    GunFree(GameVersion);
-    GunFree(AppGuidText);
-    GunFree(KeyName);
-    if (CryptContext != nullptr)
-        delete CryptContext;
-    if (SessionKey != nullptr)
-        delete SessionKey;
+    if (m_Sink != nullptr)
+        delete m_Sink;
+    GunFree(m_GameVersion);
+    GunFree(m_AppGUIDText);
+    GunFree(m_KeyName);
+    if (m_CryptContext != nullptr)
+        delete m_CryptContext;
+    if (m_SessionKey != nullptr)
+        delete m_SessionKey;
     // The host tables (+0x8c, +0x90), freed as DestroySession (0x10004b40) frees them; the
     // original's destructor does not free them.
-    if (SessionItems != nullptr)
+    if (m_SessionItems != nullptr)
     {
-        GunDestroyItemList(SessionItems);
-        GunFree(SessionItems);
+        GunDestroyItemList(m_SessionItems);
+        GunFree(m_SessionItems);
     }
-    if (ConnectionAttributes != nullptr)
-        delete ConnectionAttributes;
-    DeleteCriticalSection(&Lock);
+    if (m_ConnectionAttributes != nullptr)
+        delete m_ConnectionAttributes;
+    DeleteCriticalSection(&m_Lock);
 }
 
 // 0x10001810. The ids are compared in this order; the secondary interfaces are the object's
 // base subobjects (+0x04..+0x1c).
-HRESULT __stdcall CGunConnection::QueryInterface(REFIID Iid, void** Object)
+HRESULT __stdcall CGunConnection::QueryInterface(REFIID iid, void** object)
 {
-    if (Object == nullptr)
+    if (object == nullptr)
         return E_INVALIDARG;
-    IUnknown* Interface;
-    if (Iid == IID_IUnknown)
-        Interface = static_cast<IGunConnection*>(this);
-    else if (Iid == IID_IGunConnection)
-        Interface = static_cast<IGunConnection*>(this);
-    else if (Iid == IID_IGunHttp)
-        Interface = static_cast<IGunHttp*>(this);
-    else if (Iid == IID_IGunAccount)
-        Interface = static_cast<IGunAccount*>(this);
-    else if (Iid == IID_IGunChat)
-        Interface = static_cast<IGunChat*>(this);
-    else if (Iid == IID_IGunFriends)
-        Interface = static_cast<IGunFriends*>(this);
-    else if (Iid == IID_IGunHost)
-        Interface = static_cast<IGunHost*>(this);
-    else if (Iid == IID_IGunBrowser)
-        Interface = static_cast<IGunBrowser*>(this);
-    else if (Iid == IID_IGunXml)
-        Interface = static_cast<IGunXml*>(this);
+    IUnknown* interfaceObject;
+    if (iid == IID_IUnknown)
+        interfaceObject = static_cast<IGunConnection*>(this);
+    else if (iid == IID_IGunConnection)
+        interfaceObject = static_cast<IGunConnection*>(this);
+    else if (iid == IID_IGunHttp)
+        interfaceObject = static_cast<IGunHttp*>(this);
+    else if (iid == IID_IGunAccount)
+        interfaceObject = static_cast<IGunAccount*>(this);
+    else if (iid == IID_IGunChat)
+        interfaceObject = static_cast<IGunChat*>(this);
+    else if (iid == IID_IGunFriends)
+        interfaceObject = static_cast<IGunFriends*>(this);
+    else if (iid == IID_IGunHost)
+        interfaceObject = static_cast<IGunHost*>(this);
+    else if (iid == IID_IGunBrowser)
+        interfaceObject = static_cast<IGunBrowser*>(this);
+    else if (iid == IID_IGunXml)
+        interfaceObject = static_cast<IGunXml*>(this);
     else
         return E_NOINTERFACE;
     AddRef();
-    *Object = Interface;
+    *object = interfaceObject;
     return S_OK;
 }
 
 // 0x100017c0
 ULONG __stdcall CGunConnection::AddRef()
 {
-    InterlockedIncrement(&RefCount);
-    return RefCount;
+    InterlockedIncrement(&m_RefCount);
+    return m_RefCount;
 }
 
 // 0x100017e0
 ULONG __stdcall CGunConnection::Release()
 {
-    const long Count = InterlockedDecrement(&RefCount);
-    if (Count == 0)
+    const long count = InterlockedDecrement(&m_RefCount);
+    if (count == 0)
         delete this;
-    return Count;
+    return count;
 }
 
 // 0x100019e0
 HRESULT __stdcall CGunConnection::CreateQueue()
 {
-    CGunAllocator* NewAllocator = nullptr;
-    CGunQueue* NewQueue = nullptr;
-    HRESULT Result = CGunAllocator::Create(&NewAllocator);
-    if (Result >= 0)
+    CGunAllocator* newAllocator = nullptr;
+    CGunQueue* newQueue = nullptr;
+    HRESULT result = CGunAllocator::Create(&newAllocator);
+    if (result >= 0)
     {
-        Result = CGunQueue::Create(&NewQueue, NewAllocator);
-        if (Result >= 0)
+        result = CGunQueue::Create(&newQueue, newAllocator);
+        if (result >= 0)
         {
-            Allocator = NewAllocator;
-            EventQueue = NewQueue;
-            return Result;
+            m_Allocator = newAllocator;
+            m_EventQueue = newQueue;
+            return result;
         }
     }
-    if (NewAllocator != nullptr)
-        GunFree(NewAllocator);
-    if (NewQueue != nullptr)
-        GunFree(NewQueue);
-    return Result;
+    if (newAllocator != nullptr)
+        GunFree(newAllocator);
+    if (newQueue != nullptr)
+        GunFree(newQueue);
+    return result;
 }
 
 // 0x10001a70
 HRESULT __stdcall CGunConnection::InitCom()
 {
-    FGunComInit* const NewComInit = static_cast<FGunComInit*>(GunAlloc(sizeof(FGunComInit)));
-    if (NewComInit == nullptr)
+    GunComInit* const newComInit = static_cast<GunComInit*>(GunAlloc(sizeof(GunComInit)));
+    if (newComInit == nullptr)
         return E_OUTOFMEMORY;
-    GunComInitConstruct(NewComInit);
-    const HRESULT Result = GunComInitStart(NewComInit);
-    if (Result >= 0)
+    GunComInitConstruct(newComInit);
+    const HRESULT result = GunComInitStart(newComInit);
+    if (result >= 0)
     {
-        ComInit = NewComInit;
+        m_ComInit = newComInit;
     }
     else
     {
-        GunComInitDestroy(NewComInit);
-        GunFree(NewComInit);
+        GunComInitDestroy(newComInit);
+        GunFree(newComInit);
     }
-    return Result;
+    return result;
 }
 
 // 0x10002880. AppGuidIn is not checked. A failure after the queue or the COM init object was
 // made leaves them in place (a further call makes new ones).
-long __stdcall CGunConnection::Initialize(GUID* AppGuidIn, const wchar_t* GameVersionIn, unsigned long LocaleIn,
-                                          const wchar_t* KeyNameIn)
+long __stdcall CGunConnection::Initialize(GUID* appGUIDIn, const wchar_t* gameVersionIn, unsigned long localeIn,
+                                          const wchar_t* keyNameIn)
 {
-    wchar_t* GuidText = nullptr;
-    if (bInitialized)
+    wchar_t* guidText = nullptr;
+    if (m_Initialized)
         return GUN_E_ALREADYINITIALIZED;
-    if (GameVersionIn == nullptr || KeyNameIn == nullptr)
+    if (gameVersionIn == nullptr || keyNameIn == nullptr)
         return E_INVALIDARG;
-    HRESULT Result = CreateQueue();
-    if (Result >= 0)
-        Result = InitCom();
-    if (Result >= 0)
-        Result = GunGuidToWideAlloc(AppGuidIn, &GuidText);
-    if (Result >= 0)
+    HRESULT result = CreateQueue();
+    if (result >= 0)
+        result = InitCom();
+    if (result >= 0)
+        result = GunGUIDToWideAlloc(appGUIDIn, &guidText);
+    if (result >= 0)
     {
-        wchar_t* const VersionCopy = GunStrDupW(GameVersionIn);
-        wchar_t* const KeyNameCopy = VersionCopy != nullptr ? GunStrDupW(KeyNameIn) : nullptr;
-        if (KeyNameCopy != nullptr)
+        wchar_t* const versionCopy = GunStrDupW(gameVersionIn);
+        wchar_t* const keyNameCopy = versionCopy != nullptr ? GunStrDupW(keyNameIn) : nullptr;
+        if (keyNameCopy != nullptr)
         {
-            bInitialized = 1;
-            AppGuid = *AppGuidIn;
-            GameVersion = VersionCopy;
-            KeyName = KeyNameCopy;
-            AppGuidText = GuidText;
-            Locale = LocaleIn;
-            return Result;
+            m_Initialized = 1;
+            m_AppGUID = *appGUIDIn;
+            m_GameVersion = versionCopy;
+            m_KeyName = keyNameCopy;
+            m_AppGUIDText = guidText;
+            m_Locale = localeIn;
+            return result;
         }
-        Result = E_OUTOFMEMORY;
-        GunFree(VersionCopy);
+        result = E_OUTOFMEMORY;
+        GunFree(versionCopy);
     }
-    GunFree(GuidText);
-    return Result;
+    GunFree(guidText);
+    return result;
 }
 
 // 0x10002980. A live sink is disconnected first, through the interface (0x100029c6), before Host
@@ -325,120 +325,120 @@ long __stdcall CGunConnection::Initialize(GUID* AppGuidIn, const wchar_t* GameVe
 // 3 with a DisconnectEv while the new connection is under way (0x10006ee0 uses the sink only to
 // decide whether to delete it). The new sink is kept at +0x3c also when the transport could not
 // be created (0x10002a80); a connect that fails later is reported by the transport as an event.
-long __stdcall CGunConnection::Connect(const char* Host, unsigned short Port)
+long __stdcall CGunConnection::Connect(const char* host, unsigned short port)
 {
-    if (!bInitialized)
+    if (!m_Initialized)
         return GUN_E_NOTINITIALIZED;
-    if (Sink != nullptr)
+    if (m_Sink != nullptr)
         Disconnect();
-    if (Host == nullptr)
+    if (host == nullptr)
         return E_INVALIDARG;
-    CNetSink* const NewSink = new (std::nothrow) CNetSink(EventQueue);
-    HRESULT Result;
-    if (NewSink == nullptr)
+    CNetSink* const newSink = new (std::nothrow) CNetSink(m_EventQueue);
+    HRESULT result;
+    if (newSink == nullptr)
     {
-        Result = E_OUTOFMEMORY;
-        Status = IGunConnection::StatusFailed;
-        LastError = Result;
+        result = E_OUTOFMEMORY;
+        m_Status = IGunConnection::STATUS_FAILED;
+        m_LastError = result;
     }
     else
     {
-        Result = CNetClientGlue::Create(ComInit, Host, Port, AppGuid, NewSink);
-        if (Result < 0)
+        result = CNetClientGlue::Create(m_ComInit, host, port, m_AppGUID, newSink);
+        if (result < 0)
         {
-            Status = IGunConnection::StatusFailed;
-            LastError = Result;
+            m_Status = IGunConnection::STATUS_FAILED;
+            m_LastError = result;
         }
         else
         {
-            Status = IGunConnection::StatusConnecting;
-            Result = E_PENDING;
+            m_Status = IGunConnection::STATUS_CONNECTING;
+            result = E_PENDING;
         }
     }
-    Sink = NewSink;
-    return Result;
+    m_Sink = newSink;
+    return result;
 }
 
-// 0x10002aa0. The transport is closed at once (DirectPlay's Close, then the drain): every message
+// 0x10002aa0. The transport is closed at once (m_DirectPlay's Close, then the drain): every message
 // still kept and then its end ({2, sink, 0xC112040D}) are posted to the event queue and reach the
 // next DispatchQueue, where the end sets status 3 again and posts a DisconnectEv. Those items
 // carry the sink's address, and the transport events are matched to the current sink by address
 // (0x10006f62), so the sink is not deleted here.
-// The host session (+0x90) stays; the copy last sent (+0x94) is freed, so the next HostData
+// The host session (+0x90) stays; the copy last sent (+0x94) is freed, so the next m_HostData
 // reports every item as new. The crypto context and the session key stay.
 long __stdcall CGunConnection::Disconnect()
 {
-    if (!bInitialized)
+    if (!m_Initialized)
         return GUN_E_NOTINITIALIZED;
-    if (Sink == nullptr)
+    if (m_Sink == nullptr)
         return GUN_E_CLOSED;
-    Sink->Close();
+    m_Sink->Close();
     // Close has freed the glue and the client. Their end event normally clears these pointers;
     // when it could not be queued the sink would keep them, and its destructor frees Field_0x04.
-    Sink->Field_0x04 = nullptr;
-    Sink->Endpoint = nullptr;
-    Sink->Field_0x0c = nullptr;
+    m_Sink->Field_0x04 = nullptr;
+    m_Sink->m_Endpoint = nullptr;
+    m_Sink->Field_0x0c = nullptr;
     // The closed sink gets a release event behind its last event; OnTransportEvent deletes it
     // there. The original does not free the sink.
-    PostSinkRelease(EventQueue, Sink);
-    Sink = nullptr;
+    PostSinkRelease(m_EventQueue, m_Sink);
+    m_Sink = nullptr;
     FreeLastSentHostData();
-    Status = IGunConnection::StatusDisconnected;
+    m_Status = IGunConnection::STATUS_DISCONNECTED;
     return S_OK;
 }
 
 // 0x10002af0
-long __stdcall CGunConnection::GetStatus(ConnectStatus* StatusOut)
+long __stdcall CGunConnection::GetStatus(ConnectStatus* statusOut)
 {
-    if (!bInitialized)
+    if (!m_Initialized)
         return GUN_E_NOTINITIALIZED;
-    if (StatusOut == nullptr)
+    if (statusOut == nullptr)
         return E_INVALIDARG;
-    *StatusOut = Status;
+    *statusOut = m_Status;
     return S_OK;
 }
 
 // 0x10002b20
 long __stdcall CGunConnection::GetLastError()
 {
-    if (!bInitialized)
+    if (!m_Initialized)
         return GUN_E_NOTINITIALIZED;
-    return Status == IGunConnection::StatusFailed ? LastError : S_OK;
+    return m_Status == IGunConnection::STATUS_FAILED ? m_LastError : S_OK;
 }
 
 // 0x10002b50. The sink's Pump result is not used. Pop returns S_OK after each item handled,
 // S_FALSE when the handler failed and E_PENDING when the queue is empty; the loop stops at the
 // first result other than S_OK.
-long __stdcall CGunConnection::DispatchQueue(Gun2::IGUNQueueRead* ReaderIn)
+long __stdcall CGunConnection::DispatchQueue(Gun2::IGUNQueueRead* readerIn)
 {
-    if (!bInitialized)
+    if (!m_Initialized)
     {
-        Reader = nullptr;
+        m_Reader = nullptr;
         return GUN_E_NOTINITIALIZED;
     }
-    Reader = ReaderIn;
-    if (Sink != nullptr)
-        Sink->Pump();
-    HRESULT Result;
+    m_Reader = readerIn;
+    if (m_Sink != nullptr)
+        m_Sink->Pump();
+    HRESULT result;
     do
     {
-        Result = EventQueue->Pop(static_cast<CGunQueueHandler*>(this));
-    } while (Result == S_OK);
-    if (Result == E_PENDING)
-        Result = S_OK;
-    Reader = nullptr;
-    return Result;
+        result = m_EventQueue->Pop(static_cast<CGunQueueHandler*>(this));
+    } while (result == S_OK);
+    if (result == E_PENDING)
+        result = S_OK;
+    m_Reader = nullptr;
+    return result;
 }
 
 // 0x10006e90
-HRESULT __stdcall CGunConnection::OnQueueItem(Gun2::GUNQueueMessage* Item)
+HRESULT __stdcall CGunConnection::OnQueueItem(Gun2::GUNQueueMessage* item)
 {
-    switch (Item->Kind)
+    switch (item->kind)
     {
     case 0:
-        return OnTransportEvent(reinterpret_cast<const FGunTransportEvent*>(Item->Body));
+        return OnTransportEvent(reinterpret_cast<const GunTransportEvent*>(item->body));
     case 1:
-        return OnMessage(Item);
+        return OnMessage(item);
     case 2:
         return OnHostDataFlush();
     default:
@@ -449,34 +449,34 @@ HRESULT __stdcall CGunConnection::OnQueueItem(Gun2::GUNQueueMessage* Item)
 // 0x100073d0. ConnectRes and ConInfoRes are acted on in any status, also when no handshake runs
 // (a repeated ConnectRes repeats the key exchange and sends ConInfo again; a ConInfoRes without
 // a ConnectRes gives status 2). HostDataRes is dropped whatever its HR.
-HRESULT __stdcall CGunConnection::OnMessage(Gun2::GUNQueueMessage* Item)
+HRESULT __stdcall CGunConnection::OnMessage(Gun2::GUNQueueMessage* item)
 {
-    CGunMessage* const Message = reinterpret_cast<CGunMessage*>(Item->Body);
-    HRESULT Result = S_OK;
-    switch (Message->Type)
+    CGunMessage* const message = reinterpret_cast<CGunMessage*>(item->body);
+    HRESULT result = S_OK;
+    switch (message->m_Type)
     {
-    case GunType_ConnectRes:
-        Result = OnConnectRes(static_cast<CGunConnectResMsg*>(Message));
+    case GUN_TYPE_CONNECT_RES:
+        result = OnConnectRes(static_cast<CGunConnectResMsg*>(message));
         break;
-    case GunType_ConInfoRes:
-        Result = OnConInfoRes(static_cast<CGunConInfoResMsg*>(Message));
+    case GUN_TYPE_CON_INFO_RES:
+        result = OnConInfoRes(static_cast<CGunConInfoResMsg*>(message));
         break;
-    case GunType_HostDataRes:
+    case GUN_TYPE_HOST_DATA_RES:
         break;
     default:
-        if (Reader != nullptr)
-            Result = Reader->Read(Item);
+        if (m_Reader != nullptr)
+            result = m_Reader->Read(item);
         break;
     }
-    delete Message;
-    return Result;
+    delete message;
+    return result;
 }
 
 // 0x10007450
 HRESULT __stdcall CGunConnection::OnHostDataFlush()
 {
-    bFlushPosted = 0;
-    if (bHostDataDirty)
+    m_FlushPosted = 0;
+    if (m_HostDataDirty)
         SendHostData();
     return S_OK;
 }
@@ -486,130 +486,130 @@ namespace
     // Port-only helper: the queue item that hands a message to the reader, {4, 1, 0, 0, message},
     // which the original builds inline (0x10006f90, 0x1000735c); flag 4 makes the queue keep the
     // pointer.
-    Gun2::GUNQueueMessage MessageItem(CGunMessage* Message)
+    Gun2::GUNQueueMessage MessageItem(CGunMessage* message)
     {
-        Gun2::GUNQueueMessage Item;
-        Item.Field_0x00 = 4;
-        Item.Kind = 1;
-        Item.Field_0x08 = 0;
-        Item.Size = 0;
-        Item.Body = reinterpret_cast<Gun2::GUNMessage*>(Message);
-        return Item;
+        Gun2::GUNQueueMessage item;
+        item.Field_0x00 = 4;
+        item.kind = 1;
+        item.Field_0x08 = 0;
+        item.size = 0;
+        item.body = reinterpret_cast<Gun2::GUNMessage*>(message);
+        return item;
     }
 }
 
 // 0x10001970
-HRESULT __stdcall CGunConnection::SendGunMessage(CGunMessage* Message)
+HRESULT __stdcall CGunConnection::SendGunMessage(CGunMessage* message)
 {
-    char* Bytes = nullptr;
-    unsigned long Length = 0;
-    HRESULT Result = GunSerializeMessage(Message, &Bytes, &Length);
-    if (Result >= 0)
-        Result = Sink->Send(Bytes, Length);
-    if (Bytes != nullptr)
-        GunFree(Bytes);
-    return Result;
+    char* bytes = nullptr;
+    unsigned long length = 0;
+    HRESULT result = GunSerializeMessage(message, &bytes, &length);
+    if (result >= 0)
+        result = m_Sink->Send(bytes, length);
+    if (bytes != nullptr)
+        GunFree(bytes);
+    return result;
 }
 
 // 0x10001b10. The buffer is on the stack, 4 bytes per character and 12 more (_alloca, rounded up
 // to 4 by the original): always enough for the UTF-8 text, which RC4 does not lengthen. The
 // original keeps the length in one variable (the Text argument's slot) that Encrypt overwrites,
 // so an encryption that fails with last error 0 - a success - sends the plain text.
-HRESULT __stdcall CGunConnection::EncryptString(FGunBlob** Blob, const wchar_t* Text)
+HRESULT __stdcall CGunConnection::EncryptString(GunBlob** blob, const wchar_t* text)
 {
-    FGunBlob* NewBlob = nullptr;
-    const int Size = (int)wcslen(Text) * 4 + 0xc;
-    BYTE* const Buffer = static_cast<BYTE*>(_alloca((Size + 3) & ~3));
-    HRESULT Result;
-    if (Buffer == nullptr)
+    GunBlob* newBlob = nullptr;
+    const int size = (int)wcslen(text) * 4 + 0xc;
+    BYTE* const buffer = static_cast<BYTE*>(_alloca((size + 3) & ~3));
+    HRESULT result;
+    if (buffer == nullptr)
     {
-        Result = E_OUTOFMEMORY;
+        result = E_OUTOFMEMORY;
     }
     else
     {
         // The length lives in the Text argument's slot (0x10001b4b): when the conversion fails
         // without a last error, which counts as success, the slot still holds the text pointer
         // and Encrypt is given that value as the length.
-        int Length = (int)reinterpret_cast<uintptr_t>(Text);
-        Result = GunWideToUtf8(Text, reinterpret_cast<char*>(Buffer), Size, &Length);
-        if (Result >= 0)
+        int length = (int)reinterpret_cast<uintptr_t>(text);
+        result = GunWideToUTF8(text, reinterpret_cast<char*>(buffer), size, &length);
+        if (result >= 0)
         {
-            if (SessionKey == nullptr)
+            if (m_SessionKey == nullptr)
             {
-                Result = GUN_E_NOTCONNECTED;
+                result = GUN_E_NOTCONNECTED;
             }
             else
             {
-                DWORD Written = (DWORD)Length;
-                Result = SessionKey->Encrypt(Buffer, Written, (DWORD)Size, &Written);
-                if (Result >= 0)
+                DWORD written = (DWORD)length;
+                result = m_SessionKey->Encrypt(buffer, written, (DWORD)size, &written);
+                if (result >= 0)
                 {
-                    Result = GunCreateBlob(&NewBlob, Written, Buffer);
-                    if (Result >= 0)
+                    result = GunCreateBlob(&newBlob, written, buffer);
+                    if (result >= 0)
                     {
-                        *Blob = NewBlob;
-                        NewBlob = nullptr;
+                        *blob = newBlob;
+                        newBlob = nullptr;
                     }
                 }
             }
         }
     }
-    GunFree(NewBlob);
-    return Result;
+    GunFree(newBlob);
+    return result;
 }
 
 // 0x10006ee0. The Cx of Connect is the object's own address. The local event message is null
 // when memory runs out; the original calls its Init all the same (0x10006f59, 0x10006fe8).
 // Results of the event's Init and of the post are not used.
-HRESULT __stdcall CGunConnection::OnTransportEvent(const FGunTransportEvent* Event)
+HRESULT __stdcall CGunConnection::OnTransportEvent(const GunTransportEvent* event)
 {
-    CGunConnectMsg Request;
-    CNetSinkBase* const EventSink = Event->Sink;
-    switch (Event->Kind)
+    CGunConnectMsg request;
+    CNetSinkBase* const eventSink = event->sink;
+    switch (event->kind)
     {
-    case GunTransport_Connected:
+    case GUN_TRANSPORT_CONNECTED:
     {
-        HRESULT Result = Request.Init((unsigned long)reinterpret_cast<uintptr_t>(this), GunProtocolVersion);
-        if (Result < 0)
-            return Result;
-        Result = SendGunMessage(&Request);
-        if (Result < 0)
-            return Result;
+        HRESULT result = request.Init((unsigned long)reinterpret_cast<uintptr_t>(this), g_GunProtocolVersion);
+        if (result < 0)
+            return result;
+        result = SendGunMessage(&request);
+        if (result < 0)
+            return result;
         break;
     }
-    case GunTransport_ConnectFailed:
+    case GUN_TRANSPORT_CONNECT_FAILED:
     {
-        CGunConnectFailedEvMsg* const Failed = new (std::nothrow) CGunConnectFailedEvMsg;
-        Failed->Init(0);
-        if (Sink != nullptr && EventSink == Sink)
+        CGunConnectFailedEvMsg* const failed = new (std::nothrow) CGunConnectFailedEvMsg;
+        failed->Init(0);
+        if (m_Sink != nullptr && eventSink == m_Sink)
         {
-            delete EventSink;
-            Sink = nullptr;
+            delete eventSink;
+            m_Sink = nullptr;
         }
-        const Gun2::GUNQueueMessage Item = MessageItem(Failed);
-        EventQueue->Post(&Item);
-        LastError = Event->Result;
-        Status = IGunConnection::StatusFailed;
+        const Gun2::GUNQueueMessage item = MessageItem(failed);
+        m_EventQueue->Post(&item);
+        m_LastError = event->result;
+        m_Status = IGunConnection::STATUS_FAILED;
         break;
     }
-    case GunTransport_Disconnected:
+    case GUN_TRANSPORT_DISCONNECTED:
     {
-        CGunDisconnectEvMsg* const Disconnected = new (std::nothrow) CGunDisconnectEvMsg;
-        Disconnected->Init(0);
-        if (Sink != nullptr && EventSink == Sink)
+        CGunDisconnectEvMsg* const disconnected = new (std::nothrow) CGunDisconnectEvMsg;
+        disconnected->Init(0);
+        if (m_Sink != nullptr && eventSink == m_Sink)
         {
-            delete EventSink;
-            Sink = nullptr;
+            delete eventSink;
+            m_Sink = nullptr;
         }
-        const Gun2::GUNQueueMessage Item = MessageItem(Disconnected);
-        EventQueue->Post(&Item);
-        Status = IGunConnection::StatusDisconnected;
+        const Gun2::GUNQueueMessage item = MessageItem(disconnected);
+        m_EventQueue->Post(&item);
+        m_Status = IGunConnection::STATUS_DISCONNECTED;
         break;
     }
     case GUN_TRANSPORT_SINK_RELEASED:
         // A sink closed by Disconnect: every event it posted has been handled, nothing refers to
         // it any more. The original does not free it.
-        delete EventSink;
+        delete eventSink;
         break;
     default:
         break;
@@ -626,117 +626,117 @@ HRESULT __stdcall CGunConnection::OnTransportEvent(const FGunTransportEvent* Eve
 //      the server's Random as four little-endian bytes;
 //   5. the session key as a SIMPLEBLOB under the server's key;
 //   6. the session key kept at +0x6c, the key name encrypted with it (EncryptString);
-//   7. ConInfo {Cx of the ConnectRes, Locale, CdKey = the encrypted name, AppGuid text,
+//   7. ConInfo {Cx of the ConnectRes, Locale, CdKey = the encrypted name, m_AppGUID text,
 //      Random = the SIMPLEBLOB} sent.
 // On a failure after step 4 the new session key is destroyed and +0x6c cleared (0x1000716f).
-HRESULT __stdcall CGunConnection::OnConnectRes(CGunConnectResMsg* Message)
+HRESULT __stdcall CGunConnection::OnConnectRes(CGunConnectResMsg* message)
 {
-    CGunConInfoMsg Reply;
-    DWORD ClientRandom = 0;
-    FGunBlob* WrappedKey = nullptr;
-    FGunBlob* CdKey = nullptr;
-    CCryptKey* NewKey = nullptr;
-    HRESULT Result;
-    if (!Message->bReady)
+    CGunConInfoMsg reply;
+    DWORD clientRandom = 0;
+    GunBlob* wrappedKey = nullptr;
+    GunBlob* cdKey = nullptr;
+    CryptKey* newKey = nullptr;
+    HRESULT result;
+    if (!message->m_Ready)
     {
-        Result = GUN_E_NOTINITIALIZED;
+        result = GUN_E_NOTINITIALIZED;
         goto Done;
     }
     {
-        Result = Message->HR;
-        const unsigned long Cx = Message->Cx;
-        const DWORD ServerRandom = (DWORD)Message->Random;
-        const FGunBlob* const ServerKey = Message->RsaKey;
-        if (Result < 0)
+        result = message->m_HR;
+        const unsigned long cx = message->m_Cx;
+        const DWORD serverRandom = (DWORD)message->m_Random;
+        const GunBlob* const serverKey = message->m_RsaKey;
+        if (result < 0)
         {
-            Status = IGunConnection::StatusFailed;
-            LastError = Result;
+            m_Status = IGunConnection::STATUS_FAILED;
+            m_LastError = result;
             goto Done;
         }
-        if (CryptContext == nullptr)
+        if (m_CryptContext == nullptr)
         {
-            CryptContext = new (std::nothrow) CCryptContext;
-            if (CryptContext == nullptr)
+            m_CryptContext = new (std::nothrow) CryptContext;
+            if (m_CryptContext == nullptr)
             {
-                Result = E_OUTOFMEMORY;
-                goto Failed;
+                result = E_OUTOFMEMORY;
+                goto failed;
             }
-            Result = CryptContext->SetContainer(GunCryptContainerName, true);
-            if (Result < 0)
-                goto Failed;
+            result = m_CryptContext->SetContainer(g_GunCryptContainerName, true);
+            if (result < 0)
+                goto failed;
         }
-        Result = CryptContext->ImportPublicKey(ServerKey);
-        if (Result < 0)
-            goto Failed;
-        Result = CryptContext->GenRandom(sizeof(ClientRandom), reinterpret_cast<BYTE*>(&ClientRandom));
-        if (Result < 0)
-            goto Failed;
-        Result = CryptContext->DeriveSessionKey(&NewKey, ClientRandom, ServerRandom);
-        if (Result < 0)
-            goto Failed;
+        result = m_CryptContext->ImportPublicKey(serverKey);
+        if (result < 0)
+            goto failed;
+        result = m_CryptContext->GenRandom(sizeof(clientRandom), reinterpret_cast<BYTE*>(&clientRandom));
+        if (result < 0)
+            goto failed;
+        result = m_CryptContext->DeriveSessionKey(&newKey, clientRandom, serverRandom);
+        if (result < 0)
+            goto failed;
         // The original keeps the session key of an earlier ConnectRes at +0x6c until it is
         // overwritten (0x10007249) or cleared (0x1000716f) below, and never destroys it: every
         // further key exchange of the object (a reconnect, or a server repeating ConnectRes) leaks
         // one key. The port destroys it here.
-        if (SessionKey != nullptr)
+        if (m_SessionKey != nullptr)
         {
-            delete SessionKey;
-            SessionKey = nullptr;
+            delete m_SessionKey;
+            m_SessionKey = nullptr;
         }
-        Result = NewKey->ExportSimpleBlob(&WrappedKey);
-        if (Result < 0)
-            goto Failed;
-        SessionKey = NewKey;
-        Result = EncryptString(&CdKey, KeyName);
-        if (Result < 0)
-            goto Failed;
-        Result = Reply.Init(Cx, (int)Locale, CdKey, AppGuidText, WrappedKey);
-        if (Result < 0)
-            goto Failed;
-        Result = SendGunMessage(&Reply);
-        if (Result < 0)
-            goto Failed;
-        NewKey = nullptr;
+        result = newKey->ExportSimpleBlob(&wrappedKey);
+        if (result < 0)
+            goto failed;
+        m_SessionKey = newKey;
+        result = EncryptString(&cdKey, m_KeyName);
+        if (result < 0)
+            goto failed;
+        result = reply.Init(cx, (int)m_Locale, cdKey, m_AppGUIDText, wrappedKey);
+        if (result < 0)
+            goto failed;
+        result = SendGunMessage(&reply);
+        if (result < 0)
+            goto failed;
+        newKey = nullptr;
         goto Done;
     }
-Failed:
-    if (NewKey != nullptr)
+failed:
+    if (newKey != nullptr)
     {
-        SessionKey = nullptr;
-        delete NewKey;
+        m_SessionKey = nullptr;
+        delete newKey;
     }
 Done:
-    GunFree(WrappedKey);
-    GunFree(CdKey);
-    return Result;
+    GunFree(wrappedKey);
+    GunFree(cdKey);
+    return result;
 }
 
 // 0x100072b0
-HRESULT __stdcall CGunConnection::OnConInfoRes(CGunConInfoResMsg* Message)
+HRESULT __stdcall CGunConnection::OnConInfoRes(CGunConInfoResMsg* message)
 {
-    if (!Message->bReady)
+    if (!message->m_Ready)
         return GUN_E_NOTINITIALIZED;
-    HRESULT Result = Message->HR;
-    const int Time = Message->Time;
-    if (Result < 0)
+    HRESULT result = message->m_HR;
+    const int time = message->m_Time;
+    if (result < 0)
     {
-        Status = IGunConnection::StatusFailed;
-        LastError = Result;
-        return Result;
+        m_Status = IGunConnection::STATUS_FAILED;
+        m_LastError = result;
+        return result;
     }
-    CGunConnectEvMsg* const Connected = new (std::nothrow) CGunConnectEvMsg;
-    Connected->Init(0, Time);
-    const Gun2::GUNQueueMessage Item = MessageItem(Connected);
-    Result = EventQueue->Post(&Item);
-    if (Result < 0)
+    CGunConnectEvMsg* const connected = new (std::nothrow) CGunConnectEvMsg;
+    connected->Init(0, time);
+    const Gun2::GUNQueueMessage item = MessageItem(connected);
+    result = m_EventQueue->Post(&item);
+    if (result < 0)
     {
-        Status = IGunConnection::StatusFailed;
+        m_Status = IGunConnection::STATUS_FAILED;
     }
     else
     {
-        Status = IGunConnection::StatusConnected;
-        if (SessionItems != nullptr)
+        m_Status = IGunConnection::STATUS_CONNECTED;
+        if (m_SessionItems != nullptr)
             ScheduleHostDataFlush();
     }
-    return Result;
+    return result;
 }

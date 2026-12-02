@@ -18,18 +18,18 @@ namespace AnimDB {
 // Add(VChannel*) calls slot 1 (.text:0627d4df). No virtual destructor: retail never deletes a channel through this type. Known derived
 // classes: CEGun::JointChannel (Common, vftable .rdata:0639d200); freelancer.exe carries one
 // more (its RTTI base list at .rdata:005eda74).
-struct VChannel
+struct CVChannel
 {
-    virtual void Tick(float Dt) = 0;   // slot 0 (+0x00)
-    virtual int GetId() const = 0;     // slot 1 (+0x04): engine instance, -1 when unbound
+    virtual void Tick(float dt) = 0;   // slot 0 (+0x00)
+    virtual int GetID() const = 0;     // slot 1 (+0x04): engine instance, -1 when unbound
 };
 
-COMMON_API void __cdecl Add(int PlaybackId);                 // 0x0627d8a0 ?Add@AnimDB@@YAXH@Z
-COMMON_API void __cdecl Add(VChannel* Chan);                 // 0x0627d4a0 ?Add@AnimDB@@YAXPAUVChannel@1@@Z
-COMMON_API void __cdecl Rem(int PlaybackId);                 // 0x0627dc80 ?Rem@AnimDB@@YAXH@Z
-COMMON_API void __cdecl Rem(VChannel const* Chan);           // 0x0627d680 ?Rem@AnimDB@@YAXPBUVChannel@1@@Z
+COMMON_API void __cdecl Add(int playbackID);                 // 0x0627d8a0 ?Add@AnimDB@@YAXH@Z
+COMMON_API void __cdecl Add(CVChannel* chan);                 // 0x0627d4a0 ?Add@AnimDB@@YAXPAUVChannel@1@@Z
+COMMON_API void __cdecl Rem(int playbackID);                 // 0x0627dc80 ?Rem@AnimDB@@YAXH@Z
+COMMON_API void __cdecl Rem(CVChannel const* chan);           // 0x0627d680 ?Rem@AnimDB@@YAXPBUVChannel@1@@Z
 COMMON_API unsigned int __cdecl Count();                     // 0x0627e480 ?Count@AnimDB@@YAIXZ
 COMMON_API void __cdecl Shutdown();                          // 0x0627d470 ?Shutdown@AnimDB@@YAXXZ
-COMMON_API void __cdecl Update(float Dt);                    // 0x0627dda0 ?Update@AnimDB@@YAXM@Z
+COMMON_API void __cdecl Update(float dt);                    // 0x0627dda0 ?Update@AnimDB@@YAXM@Z
 
 } // namespace AnimDB

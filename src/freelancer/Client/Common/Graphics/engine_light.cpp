@@ -1,4 +1,4 @@
-// The client light object (FEngineLight) and the lights built on it: the D3D light setup and
+// The client light object (CEngineLight) and the lights built on it: the D3D light setup and
 // the [LightSource] reader, curve-driven attenuation and colour, per-point sampling, the
 // registered light list, game lights, and the light animations.
 //
@@ -12,12 +12,12 @@
 #include "common_ini.h"
 #include "common_misc.h"
 #include "Core/game_options.h"
-#include "render/slots.h"          // Render::EPipelineState
+#include "render/slots.h"          // Render::PipelineState
 #include "DALib.h"
 #include "dacom.h"
 #include "Core/globals.h"
 #include "GameFlow/room_camera.h" // LightsCameraMath (DAT_006799bc)
-#include "thorn_iface.h"          // FThornLightProps
+#include "thorn_iface.h"          // ThornLightProps
 #include "x86math.h"
 
 #include <stddef.h>
@@ -32,1051 +32,1051 @@
 
 namespace
 {
-    char const* const kEngineLightCpp = "E:\\FL\\Scratch\\Source\\Client\\cmn\\EngineLight.cpp";
+    char const* const g_EngineLightCpp = "E:\\FL\\Scratch\\Source\\Client\\cmn\\EngineLight.cpp";
 
-    float const kPi = 3.1415927f;
+    float const PI = 3.1415927f;
 
     // DAT_00610588 — pipeline state 7, latched once on the first light. -1 means "not asked
     // yet"; retail pre-sets 1 so a failed query leaves the "no hardware lights" answer.
-    int G_PipelineLightState = -1;
+    int g_PipelineLightState = -1;
 
     void QueryPipelineLightState()
     {
         // No test of the pipeline.
-        if (G_PipelineLightState != -1)
+        if (g_PipelineLightState != -1)
             return;
-        G_PipelineLightState = 1;
-        DALib::g_Pipeline->GetPipelineState(Render::PipelineStateViewspaceLights, &G_PipelineLightState);
+        g_PipelineLightState = 1;
+        DALib::g_Pipeline->GetPipelineState(Render::PIPELINE_STATE_VIEWSPACE_LIGHTS, &g_PipelineLightState);
     }
 
     // The tail every setter shares: when the pipeline owns hardware lights and this one is
     // already registered (Flags bit 2), push the D3DLIGHT8 through slot 75. Retail tests
     // nothing else.
-    void PushLightUpdate(FEngineLight* Light)
+    void PushLightUpdate(CEngineLight* light)
     {
-        if (G_PipelineLightState != 0 || (Light->Flags & kLightFlagRegistered) == 0)
+        if (g_PipelineLightState != 0 || (light->m_Flags & LIGHT_FLAG_REGISTERED) == 0)
             return;
-        DALib::g_Pipeline->UpdateLight(&Light->D3d);
+        DALib::g_Pipeline->UpdateLight(&light->m_D3d);
     }
 
-    void StoreType(FEngineLight* Light, int LightType, bool bAlsoD3dType)
+    void StoreType(CEngineLight* light, int lightType, bool alsoD3DType)
     {
         // switchD_00410d14: 1/2/3 also write the D3DLIGHT8 type; -2 keeps itself; the rest
         // collapse to -1.
-        switch (LightType)
+        switch (lightType)
         {
-        case kLightPoint:
-        case kLightSpot:
-        case kLightDirectional:
-            if (bAlsoD3dType)
-                Light->D3d.Type = (unsigned long)LightType;
-            Light->Type = LightType;
+        case LIGHT_POINT:
+        case LIGHT_SPOT:
+        case LIGHT_DIRECTIONAL:
+            if (alsoD3DType)
+                light->m_D3d.type = (unsigned long)lightType;
+            light->m_Type = lightType;
             break;
-        case kLightAmbient:
-            Light->Type = LightType;
+        case LIGHT_AMBIENT:
+            light->m_Type = lightType;
             break;
         default:
-            Light->Type = kLightNone;
+            light->m_Type = LIGHT_NONE;
             break;
         }
     }
 
     // DAT_006164e0/e4/e8 — global intrusive list of registered lights (head/tail/count),
-    // linked through FEngineLight::RegListNext (next) / RegListPrev (prev). Insert via
+    // linked through CEngineLight::m_RegListNext (next) / m_RegListPrev (prev). Insert via
     // LinkIntoRegisteredList (FUN_004104e0 bit4 arm).
-    FEngineLight* G_LightListHead = nullptr;
-    FEngineLight* G_LightListTail = nullptr;
-    int G_LightListCount = 0;
+    CEngineLight* g_LightListHead = nullptr;
+    CEngineLight* g_LightListTail = nullptr;
+    int g_LightListCount = 0;
 
     // DAT_006164ec — soft-light 3DMathEngine cache (FUN_005b73e0).
-    I3DMathEngine* G_SoftLightMath = nullptr;
+    CI3DMathEngine* g_SoftLightMath = nullptr;
 
-    FEngineLight* ListNext(FEngineLight const* L) { return reinterpret_cast<FEngineLight*>((uintptr_t)L->RegListNext); }
-    FEngineLight* ListPrev(FEngineLight const* L) { return reinterpret_cast<FEngineLight*>((uintptr_t)L->RegListPrev); }
-    void SetListNext(FEngineLight* L, FEngineLight* V) { L->RegListNext = (unsigned)reinterpret_cast<uintptr_t>(V); }
-    void SetListPrev(FEngineLight* L, FEngineLight* V) { L->RegListPrev = (unsigned)reinterpret_cast<uintptr_t>(V); }
+    CEngineLight* ListNext(CEngineLight const* l) { return reinterpret_cast<CEngineLight*>((uintptr_t)l->m_RegListNext); }
+    CEngineLight* ListPrev(CEngineLight const* l) { return reinterpret_cast<CEngineLight*>((uintptr_t)l->m_RegListPrev); }
+    void SetListNext(CEngineLight* l, CEngineLight* v) { l->m_RegListNext = (unsigned)reinterpret_cast<uintptr_t>(v); }
+    void SetListPrev(CEngineLight* l, CEngineLight* v) { l->m_RegListPrev = (unsigned)reinterpret_cast<uintptr_t>(v); }
 
-    I3DMathEngine* AcquireSoftLightMath()
+    CI3DMathEngine* AcquireSoftLightMath()
     {
-        if (G_SoftLightMath == nullptr)
-            G_SoftLightMath = Acquire3DMathEngine();
-        return G_SoftLightMath;
+        if (g_SoftLightMath == nullptr)
+            g_SoftLightMath = Acquire3DMathEngine();
+        return g_SoftLightMath;
     }
 
-    void SoftCameraRewriteLight(FEngineLight* Light, ICamera* Camera, Vector const* DirWorld)
+    void SoftCameraRewriteLight(CEngineLight* light, ICamera* camera, Vector const* dirWorld)
     {
         // FUN_004104e0's soft arm (DAT_00610588 != 0). Nothing is tested but the type; each arm
         // fetches the view transform and then DAT_006164ec.
         // Not directional -> the D3D position is the light position in camera space, z negated.
-        if (Light->Type != kLightDirectional)
+        if (light->m_Type != LIGHT_DIRECTIONAL)
         {
-            Transform const* const View =
-                Camera->GetViewTransform();
-            I3DMathEngine* const Math = AcquireSoftLightMath();
-            Vector CamSpace;
-            Math->TransformXform(CamSpace, *View,
-                                 Light->Position);
-            Light->D3d.Position.x = CamSpace.x;
-            Light->D3d.Position.y = CamSpace.y;
-            Light->D3d.Position.z = -CamSpace.z;
+            Transform const* const view =
+                camera->GetViewTransform();
+            CI3DMathEngine* const math = AcquireSoftLightMath();
+            Vector camSpace;
+            math->TransformXform(camSpace, *view,
+                                 light->m_Position);
+            light->m_D3d.position.x = camSpace.x;
+            light->m_D3d.position.y = camSpace.y;
+            light->m_D3d.position.z = -camSpace.z;
         }
 
         // Not a point light -> the D3D direction is the world direction rotated into camera
         // space, z negated.
-        if (Light->Type != kLightPoint)
+        if (light->m_Type != LIGHT_POINT)
         {
-            Transform const* const View =
-                Camera->GetViewTransform();
-            I3DMathEngine* const Math = AcquireSoftLightMath();
-            Vector CamDir;
-            Math->Rotate(CamDir, *View, *reinterpret_cast<Vector const*>(DirWorld));
-            Light->D3d.Direction.x = CamDir.x;
-            Light->D3d.Direction.y = CamDir.y;
-            Light->D3d.Direction.z = -CamDir.z;
+            Transform const* const view =
+                camera->GetViewTransform();
+            CI3DMathEngine* const math = AcquireSoftLightMath();
+            Vector camDir;
+            math->Rotate(camDir, *view, *reinterpret_cast<Vector const*>(dirWorld));
+            light->m_D3d.direction.x = camDir.x;
+            light->m_D3d.direction.y = camDir.y;
+            light->m_D3d.direction.z = -camDir.z;
         }
 
-        DALib::g_Pipeline->SetLight(&Light->D3d, (const D3DLIGHT8*)&Light->D3d);
+        DALib::g_Pipeline->SetLight(&light->m_D3d, (const D3DLIGHT8*)&light->m_D3d);
     }
 
-    // Shared by the destructor (FUN_00410ab0/ba0) and FEngineLight::Disable (FUN_00410e20):
+    // Shared by the destructor (FUN_00410ab0/ba0) and CEngineLight::Disable (FUN_00410e20):
     // unlink from the global light list and notify the pipeline (vtable slot 41 — a
     // RemoveLight-shaped call taking the D3DLIGHT8 pointer plus a trailing 0).
-    void UnlinkFromList(FEngineLight* Light)
+    void UnlinkFromList(CEngineLight* light)
     {
-        FEngineLight* const Next = ListNext(Light);
-        FEngineLight* const Prev = ListPrev(Light);
-        if (Prev == nullptr) G_LightListHead = Next; else SetListNext(Prev, Next);
-        if (Next == nullptr) G_LightListTail = Prev; else SetListPrev(Next, Prev);
-        --G_LightListCount;
+        CEngineLight* const next = ListNext(light);
+        CEngineLight* const prev = ListPrev(light);
+        if (prev == nullptr) g_LightListHead = next; else SetListNext(prev, next);
+        if (next == nullptr) g_LightListTail = prev; else SetListPrev(next, prev);
+        --g_LightListCount;
 
         // Unconditional in retail: no pipeline null test.
-        DALib::g_Pipeline->SetLightEnable(&Light->D3d, 0);
+        DALib::g_Pipeline->SetLightEnable(&light->m_D3d, 0);
     }
 
     // Shared body of FUN_00410ab0 (base dtor) and FUN_00410ba0 (scalar deleting dtor, which is
     // this plus an optional operator-delete on a flag bit the port doesn't need since callers
     // always go through EngineLightDestroy).
-    void DestructLightBody(FEngineLight* Light)
+    void DestructLightBody(CEngineLight* light)
     {
-        unsigned char const Was = Light->Flags;
-        if ((Was & kLightFlagRegistered) != 0) // registered
+        unsigned char const was = light->m_Flags;
+        if ((was & LIGHT_FLAG_REGISTERED) != 0) // registered
         {
-            if ((Was & kLightFlagLinked) != 0) // linked into the global list
+            if ((was & LIGHT_FLAG_LINKED) != 0) // linked into the global list
             {
-                Light->Flags = (unsigned char)(Light->Flags & ~kLightFlagLinked);
-                UnlinkFromList(Light);
+                light->m_Flags = (unsigned char)(light->m_Flags & ~LIGHT_FLAG_LINKED);
+                UnlinkFromList(light);
             }
 
             // Slot 74 or slot 39, both with the D3DLIGHT8. No test of the pipeline.
-            if (G_PipelineLightState == 0)
-                DALib::g_Pipeline->RemoveLight(&Light->D3d);
+            if (g_PipelineLightState == 0)
+                DALib::g_Pipeline->RemoveLight(&light->m_D3d);
             else
-                DALib::g_Pipeline->DestroyLight(&Light->D3d);
+                DALib::g_Pipeline->DestroyLight(&light->m_D3d);
             // Clear "registered".
-            Light->Flags = (unsigned char)(Light->Flags & ~kLightFlagRegistered);
+            light->m_Flags = (unsigned char)(light->m_Flags & ~LIGHT_FLAG_REGISTERED);
         }
     }
 
-    void SetColorFromBytes(FEngineLight* Light, unsigned char const RGB[3])
+    void SetColorFromBytes(CEngineLight* light, unsigned char const rgb[3])
     {
         // FUN_004114f0 / FUN_004115b0 — byte-identical bodies in retail.
-        Light->D3d.Diffuse[3] = 1.f;
-        Light->Color.r = (float)RGB[0] * (1.f / 255.f);
-        Light->Color.g = (float)RGB[1] * (1.f / 255.f);
-        Light->Color.b = (float)RGB[2] * (1.f / 255.f);
-        Light->D3d.Diffuse[0] = Light->Color.r;
-        Light->D3d.Diffuse[1] = Light->Color.g;
-        Light->D3d.Diffuse[2] = Light->Color.b;
-        PushLightUpdate(Light);
+        light->m_D3d.diffuse[3] = 1.f;
+        light->m_Color.r = (float)rgb[0] * (1.f / 255.f);
+        light->m_Color.g = (float)rgb[1] * (1.f / 255.f);
+        light->m_Color.b = (float)rgb[2] * (1.f / 255.f);
+        light->m_D3d.diffuse[0] = light->m_Color.r;
+        light->m_D3d.diffuse[1] = light->m_Color.g;
+        light->m_D3d.diffuse[2] = light->m_Color.b;
+        PushLightUpdate(light);
     }
 }
 
-void EngineLightInit(FEngineLight* Light, int LightType)
+void EngineLightInit(CEngineLight* light, int lightType)
 {
-    ::new (Light) FEngineLight(LightType);
+    ::new (light) CEngineLight(lightType);
 }
 
-FEngineLight::FEngineLight(int LightType)
+CEngineLight::CEngineLight(int lightType)
 {
     // FUN_00410ca0 (thiscall, RET 4). No null test, and only the fields below are written:
     // +0x04 / +0x08 (the list links) are left as they are. The stores after the identity are in
     // retail order.
-    MatrixSetIdentity(Orient);
-    Position.z = 0.f;
-    Position.y = 0.f;
-    Position.x = 0.f;
-    Flags = 0;
-    PadB5[0] = 0;
-    PadB5[1] = 0;
-    PadB5[2] = 0;
-    // Retail quirk: the type switch (types 1..3 also write D3d.Type) runs before the D3DLIGHT8
+    MatrixSetIdentity(m_Orient);
+    m_Position.z = 0.f;
+    m_Position.y = 0.f;
+    m_Position.x = 0.f;
+    m_Flags = 0;
+    m_PadB5[0] = 0;
+    m_PadB5[1] = 0;
+    m_PadB5[2] = 0;
+    // Retail quirk: the type switch (types 1..3 also write m_D3d.Type) runs before the D3DLIGHT8
     // is zeroed, so only +0xB0 survives.
-    StoreType(this, LightType, true);
+    StoreType(this, lightType, true);
 
     QueryPipelineLightState();
 
-    memset(&D3d, 0, sizeof(D3d));
-    Color.r = 1.f;
-    Color.g = 1.f;
-    Color.b = 1.f;
-    D3d.Attenuation1 = 1.f;
-    AmbientCurve = nullptr;
-    ZoneCurve = nullptr;
-    ColorCurve = nullptr;
-    ColorCurvePeriod = 0.f;
+    memset(&m_D3d, 0, sizeof(m_D3d));
+    m_Color.r = 1.f;
+    m_Color.g = 1.f;
+    m_Color.b = 1.f;
+    m_D3d.attenuation1 = 1.f;
+    m_AmbientCurve = nullptr;
+    m_ZoneCurve = nullptr;
+    m_ColorCurve = nullptr;
+    m_ColorCurvePeriod = 0.f;
 }
 
-void FEngineLight::SetLight(FD3dLight8 const* Source)
+void CEngineLight::SetLight(D3DLight8 const* source)
 {
     // FUN_00411120 (thiscall, RET 4). No null tests.
-    unsigned char const Was = Flags;
-    Flags = (unsigned char)(Was | kLightFlagHasD3d);
-    if ((Was & kLightFlagRegistered) == 0)
+    unsigned char const was = m_Flags;
+    m_Flags = (unsigned char)(was | LIGHT_FLAG_HAS_D3D);
+    if ((was & LIGHT_FLAG_REGISTERED) == 0)
     {
         // Not registered yet: the incoming type still gets to set both fields.
-        Flags = (unsigned char)((Was & ~kLightFlagDynamic) | kLightFlagHasD3d);
-        StoreType(this, (int)Source->Type, true);
+        m_Flags = (unsigned char)((was & ~LIGHT_FLAG_DYNAMIC) | LIGHT_FLAG_HAS_D3D);
+        StoreType(this, (int)source->type, true);
     }
 
-    memcpy(D3d.Diffuse, Source->Diffuse, sizeof(D3d.Diffuse));
-    memcpy(D3d.Specular, Source->Specular, sizeof(D3d.Specular));
-    memcpy(D3d.Ambient, Source->Ambient, sizeof(D3d.Ambient));
+    memcpy(m_D3d.diffuse, source->diffuse, sizeof(m_D3d.diffuse));
+    memcpy(m_D3d.specular, source->specular, sizeof(m_D3d.specular));
+    memcpy(m_D3d.ambient, source->ambient, sizeof(m_D3d.ambient));
     // Position / Direction are skipped — FUN_00410ef0 and FUN_00410f60 own them.
-    D3d.Range = Source->Range;
-    D3d.Falloff = Source->Falloff;
-    D3d.Attenuation0 = Source->Attenuation0;
-    D3d.Attenuation1 = Source->Attenuation1;
-    D3d.Attenuation2 = Source->Attenuation2;
-    D3d.Theta = Source->Theta;
-    D3d.Phi = Source->Phi;
+    m_D3d.range = source->range;
+    m_D3d.falloff = source->falloff;
+    m_D3d.attenuation0 = source->attenuation0;
+    m_D3d.attenuation1 = source->attenuation1;
+    m_D3d.attenuation2 = source->attenuation2;
+    m_D3d.theta = source->theta;
+    m_D3d.phi = source->phi;
 
-    Color.b = D3d.Diffuse[2];
-    Color.r = D3d.Diffuse[0];
-    Color.g = D3d.Diffuse[1];
+    m_Color.b = m_D3d.diffuse[2];
+    m_Color.r = m_D3d.diffuse[0];
+    m_Color.g = m_D3d.diffuse[1];
 
-    if (D3d.Type != kLightDirectional)
+    if (m_D3d.type != LIGHT_DIRECTIONAL)
     {
         // Unordered does not warn.
-        if (D3d.Phi > kPi)
+        if (m_D3d.phi > PI)
         {
-            FDUMP(kFdumpWarning, "%s(%d) : WARNING:General:%s", kEngineLightCpp, 0x23b,
+            g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", g_EngineLightCpp, 0x23b,
                   "invalid light detected: phi > pi");
-            D3d.Phi = kPi;
+            m_D3d.phi = PI;
         }
         // Retail quirk: the warning fires when all three are <= 0 (ordered), not only when all
         // three are exactly zero.
-        if (D3d.Attenuation0 <= 0.f && D3d.Attenuation1 <= 0.f &&
-            D3d.Attenuation2 <= 0.f)
+        if (m_D3d.attenuation0 <= 0.f && m_D3d.attenuation1 <= 0.f &&
+            m_D3d.attenuation2 <= 0.f)
         {
-            FDUMP(kFdumpWarning, "%s(%d) : WARNING:General:%s", kEngineLightCpp, 0x241,
+            g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", g_EngineLightCpp, 0x241,
                   "invalid light detected: atten all zero");
-            D3d.Attenuation0 = 0.1f;
+            m_D3d.attenuation0 = 0.1f;
         }
     }
 
     PushLightUpdate(this);
 }
 
-void FEngineLight::SetPosition(Vector const* Pos3)
+void CEngineLight::SetPosition(Vector const* pos3)
 {
     // FUN_00410ef0 (thiscall, RET 4). No null tests.
-    Position = *Pos3;
+    m_Position = *pos3;
 
     // A directional light has no position; everything else gets it with Z negated.
-    if (Type != kLightDirectional)
+    if (m_Type != LIGHT_DIRECTIONAL)
     {
-        D3d.Position.x = Position.x;
-        D3d.Position.y = Position.y;
-        D3d.Position.z = -Position.z;
+        m_D3d.position.x = m_Position.x;
+        m_D3d.position.y = m_Position.y;
+        m_D3d.position.z = -m_Position.z;
     }
 
     PushLightUpdate(this);
 }
 
-void FEngineLight::SetOrientation(float const* Orient9)
+void CEngineLight::SetOrientation(float const* orient9)
 {
     // FUN_00410f60 (thiscall, RET 4): anything but a point light also gets the D3D direction
     // from FUN_00411370, z negated. No null tests.
-    memcpy(&Orient, Orient9, sizeof(float) * 9);
+    memcpy(&m_Orient, orient9, sizeof(float) * 9);
 
-    if (Type != kLightPoint)
+    if (m_Type != LIGHT_POINT)
     {
-        Vector Dir;
-        ComputeDirection(&Dir, nullptr, nullptr);
-        D3d.Direction.x = Dir.x;
-        D3d.Direction.y = Dir.y;
-        D3d.Direction.z = -Dir.z;
+        Vector dir;
+        ComputeDirection(&dir, nullptr, nullptr);
+        m_D3d.direction.x = dir.x;
+        m_D3d.direction.y = dir.y;
+        m_D3d.direction.z = -dir.z;
     }
 
     PushLightUpdate(this);
 }
 
-bool FEngineLight::Enable()
+bool CEngineLight::Enable()
 {
     // FUN_00410dd0 (thiscall): bit 3 is set and returned (always 1). No test of the light or
     // the pipeline.
-    unsigned char const Was = Flags;
-    if ((Was & kLightFlagRegistered) == 0)
+    unsigned char const was = m_Flags;
+    if ((was & LIGHT_FLAG_REGISTERED) == 0)
     {
-        Flags = (unsigned char)(Was | kLightFlagRegistered);
-        if (G_PipelineLightState == 0)
-            DALib::g_Pipeline->AddLight(&D3d);
+        m_Flags = (unsigned char)(was | LIGHT_FLAG_REGISTERED);
+        if (g_PipelineLightState == 0)
+            DALib::g_Pipeline->AddLight(&m_D3d);
     }
-    Flags = (unsigned char)(Flags | kLightFlagEnabled);
-    return ((Flags >> 3) & 1) != 0;
+    m_Flags = (unsigned char)(m_Flags | LIGHT_FLAG_ENABLED);
+    return ((m_Flags >> 3) & 1) != 0;
 }
 
-FEngineLight* EngineLightCreate(Csys const* Frame12, FD3dLight8 const* Source,
-                                Vector const* Direction)
+CEngineLight* EngineLightCreate(Csys const* frame12, D3DLight8 const* source,
+                                Vector const* direction)
 {
     // The light part of FUN_00556fd0. The ctor always gets -1, never the source type. No test
     // of any argument anywhere below.
-    FEngineLight* Light = static_cast<FEngineLight*>(::operator new(sizeof(FEngineLight)));
-    EngineLightInit(Light, kLightNone);
+    CEngineLight* light = static_cast<CEngineLight*>(::operator new(sizeof(CEngineLight)));
+    EngineLightInit(light, LIGHT_NONE);
 
     // A local copy; a point light has theta and phi forced to pi before FUN_00411120 sees them.
-    FD3dLight8 Local = *Source;
-    if (Local.Type == kLightPoint)
+    D3DLight8 local = *source;
+    if (local.type == LIGHT_POINT)
     {
-        Local.Theta = kPi;
-        Local.Phi = kPi;
+        local.theta = PI;
+        local.phi = PI;
     }
 
-    Light->SetLight(&Local);
-    Light->SetPosition(&Frame12->Pos);
+    light->SetLight(&local);
+    light->SetPosition(&frame12->m_Pos);
 
     // Direction turned by the frame's orientation (the 3x3 after the position), then
     // LookMatrixYup on that vector.
-    I3DMathEngine* const Math = LightsCameraMath();
-    Vector Rotated;
-    Math->TransformMatrix(Rotated, Frame12->Orient, *Direction);
-    Vector Dir;
-    Dir = Rotated;
-    const Matrix Look = LookMatrixYup(Dir);
-    Light->SetOrientation(&Look.E[0][0]);
+    CI3DMathEngine* const math = LightsCameraMath();
+    Vector rotated;
+    math->TransformMatrix(rotated, frame12->m_Orient, *direction);
+    Vector dir;
+    dir = rotated;
+    const Matrix look = LookMatrixYup(dir);
+    light->SetOrientation(&look.e[0][0]);
 
     // Vtable slot 1 of the plain EngineLight table, i.e. FUN_00410dd0. This is not a
     // GameLight: it is never on the DAT_00675570 list and has no +0xc8..+0xd0 fields.
-    Light->Enable();
-    return Light;
+    light->Enable();
+    return light;
 }
 
 // The two address computations FUN_00452fa0 inlines; no test.
-FD3dLight8 const* ThornLightPropsD3d(FThornLightProps const* Props)
+D3DLight8 const* ThornLightPropsD3d(ThornLightProps const* props)
 {
-    return reinterpret_cast<FD3dLight8 const*>(&Props->Type); // +0x28
+    return reinterpret_cast<D3DLight8 const*>(&props->type); // +0x28
 }
 
-Vector const* ThornLightPropsTarget(FThornLightProps const* Props)
+Vector const* ThornLightPropsTarget(ThornLightProps const* props)
 {
-    return &Props->Direction; // +0x0C
+    return &props->direction; // +0x0C
 }
 
-void EngineLightDestroy(FEngineLight* Light)
+void EngineLightDestroy(CEngineLight* light)
 {
     // FUN_00557130 calls vtable slot 0 with 1 (the deleting destructor, FUN_00410ba0); its
     // null test lives in the caller GfLightWrapperDestroy.
-    EngineLightDelete(Light);
+    EngineLightDelete(light);
 }
 
-void EngineLightDelete(FEngineLight* Light)
+void EngineLightDelete(CEngineLight* light)
 {
     // FUN_00410ba0 via vtable slot 0, with the scalar-delete flag.
-    delete Light;
+    delete light;
 }
 
-void FEngineLight::Disable()
+void CEngineLight::Disable()
 {
     // FUN_00410e20 (thiscall). Retail's relink arm after the unlink is dead (the bit was just
     // cleared). No null test.
-    unsigned char const Was = Flags;
-    Flags = (unsigned char)(Was & ~kLightFlagEnabled); // clear "enabled"
-    if ((Was & kLightFlagLinked) != 0)
+    unsigned char const was = m_Flags;
+    m_Flags = (unsigned char)(was & ~LIGHT_FLAG_ENABLED); // clear "enabled"
+    if ((was & LIGHT_FLAG_LINKED) != 0)
     {
-        Flags = (unsigned char)(Flags & ~kLightFlagLinked);
+        m_Flags = (unsigned char)(m_Flags & ~LIGHT_FLAG_LINKED);
         UnlinkFromList(this);
     }
 }
 
-void FEngineLight::PushUpdate()
+void CEngineLight::PushUpdate()
 {
     // FUN_00410ec0 (thiscall). No null test.
     PushLightUpdate(this);
 }
 
-void EngineLightSetTransform(FEngineLight* Light, float const* Orient9, Vector const* Pos3)
+void EngineLightSetTransform(CEngineLight* light, float const* orient9, Vector const* pos3)
 {
     // FUN_00410fe0 (thiscall, RET 4) on one {Orient[9], Pos[3]} block: FUN_00410ef0's body,
     // then FUN_00410f60's, inlined. Same order, same two pushes. No null tests.
-    Light->SetPosition(Pos3);
-    Light->SetOrientation(Orient9);
+    light->SetPosition(pos3);
+    light->SetOrientation(orient9);
 }
 
-void FEngineLight::SetType(int LightType, bool bDynamic)
+void CEngineLight::SetType(int lightType, bool dynamic)
 {
     // FUN_004110c0 (thiscall, RET 8): the argument's bit 0 into Flags bit 0, then the type
     // switch. No null test.
-    Flags = (unsigned char)((Flags & ~kLightFlagDynamic) |
-                                              (bDynamic ? kLightFlagDynamic : 0u));
-    StoreType(this, LightType, true);
+    m_Flags = (unsigned char)((m_Flags & ~LIGHT_FLAG_DYNAMIC) |
+                                              (dynamic ? LIGHT_FLAG_DYNAMIC : 0u));
+    StoreType(this, lightType, true);
 }
 
-void FEngineLight::SetRangeRaw(float Range)
+void CEngineLight::SetRangeRaw(float range)
 {
-    D3d.Range = Range; // FUN_004112f0. No push, no null test.
+    m_D3d.range = range; // FUN_004112f0. No push, no null test.
 }
 
-void FEngineLight::SetRadius(float Radius)
+void CEngineLight::SetRadius(float radius)
 {
     // FUN_00411300 (thiscall, RET 4). r*r stays on the x87 stack (double here), one float
     // store at the end. No null test.
-    D3d.Range = Radius;
-    D3d.Attenuation0 = 1.f;
-    D3d.Attenuation1 = 0.f;
-    double const RadiusSq = (double)Radius * (double)Radius;
-    D3d.Attenuation2 = (float)(16.0 / RadiusSq);
+    m_D3d.range = radius;
+    m_D3d.attenuation0 = 1.f;
+    m_D3d.attenuation1 = 0.f;
+    double const radiusSq = (double)radius * (double)radius;
+    m_D3d.attenuation2 = (float)(16.0 / radiusSq);
     PushLightUpdate(this);
 }
 
-void FEngineLight::SetDirection(Vector const* Dir3)
+void CEngineLight::SetDirection(Vector const* dir3)
 {
     // FUN_00411470 (thiscall, RET 4). No null test.
-    if (Type != kLightPoint)
+    if (m_Type != LIGHT_POINT)
     {
-        D3d.Direction.x = Dir3->x;
-        D3d.Direction.y = Dir3->y;
-        D3d.Direction.z = -Dir3->z;
+        m_D3d.direction.x = dir3->x;
+        m_D3d.direction.y = dir3->y;
+        m_D3d.direction.z = -dir3->z;
     }
-    Orient.E[0][2] = -Dir3->x;
-    Orient.E[1][2] = -Dir3->y;
-    Orient.E[2][2] = -Dir3->z;
+    m_Orient.e[0][2] = -dir3->x;
+    m_Orient.e[1][2] = -dir3->y;
+    m_Orient.e[2][2] = -dir3->z;
 
     PushLightUpdate(this);
 }
 
-void FEngineLight::SetColorBytes(unsigned char const RGB[3])
+void CEngineLight::SetColorBytes(unsigned char const rgb[3])
 {
     // FUN_004114f0 (thiscall, RET 4): no test of the light or the byte pointer.
-    SetColorFromBytes(this, RGB);
+    SetColorFromBytes(this, rgb);
 }
 
-void FEngineLight::SetColorBytesAlt(unsigned char const RGB[3])
+void CEngineLight::SetColorBytesAlt(unsigned char const rgb[3])
 {
     // FUN_004115b0 (thiscall, RET 4): the same body; no tests.
-    SetColorFromBytes(this, RGB);
+    SetColorFromBytes(this, rgb);
 }
 
-void FEngineLight::SetConeAngle(float DegreesFullAngle)
+void CEngineLight::SetConeAngle(float degreesFullAngle)
 {
     // FUN_00411670 (thiscall, RET 4) — no test of the light, and deliberately no
     // PushLightUpdate call, matching retail. Theta = Phi * 0.5 is exact either way.
-    D3d.Falloff = 1.f;
-    D3d.Phi = DegreesFullAngle * (kPi / 180.f);
-    D3d.Theta = D3d.Phi * 0.5f;
+    m_D3d.falloff = 1.f;
+    m_D3d.phi = degreesFullAngle * (PI / 180.f);
+    m_D3d.theta = m_D3d.phi * 0.5f;
 }
 
-double Vec3Length(Vector const* V)
+double Vec3Length(Vector const* v)
 {
     // FUN_00410190: the result stays on the x87 stack (returned as double).
-    return sqrt(((double)V->x * V->x + (double)V->y * V->y) +
-                (double)V->z * V->z);
+    return sqrt(((double)v->x * v->x + (double)v->y * v->y) +
+                (double)v->z * v->z);
 }
 
-void Vec3Negate(Vector* Out, Vector const* In)
+void Vec3Negate(Vector* out, Vector const* in)
 {
     // FUN_00411350 (thiscall on In): all loads happen before the stores; no null tests.
-    Out->x = -In->x;
-    Out->y = -In->y;
-    Out->z = -In->z;
+    out->x = -in->x;
+    out->y = -in->y;
+    out->z = -in->z;
 }
 
-void ScaleVec3(float* Out, float const* V, float Scalar)
+void ScaleVec3(float* out, float const* v, float scalar)
 {
     // FUN_00411d60, no null test. Out may alias V, as texture_panels.cpp's second call does.
-    Out[0] = Scalar * V[0];
-    Out[1] = Scalar * V[1];
-    Out[2] = Scalar * V[2];
+    out[0] = scalar * v[0];
+    out[1] = scalar * v[1];
+    out[2] = scalar * v[2];
 }
 
-void PackNibbleByte(unsigned int* Out, int Hi, unsigned int Lo)
+void PackNibbleByte(unsigned int* out, int hi, unsigned int lo)
 {
     // FUN_00411c50 (thiscall on Out, RET 8): (Lo & 0xf) | (Hi << 4). No null test.
-    unsigned int const Shifted = (unsigned int)Hi << 4;
-    *Out = ((Shifted ^ Lo) & 0xf) ^ Shifted;
+    unsigned int const shifted = (unsigned int)hi << 4;
+    *out = ((shifted ^ lo) & 0xf) ^ shifted;
 }
 
-unsigned char* EngineLightPackColorBytes(unsigned char* Out4, FColorRGB const* Rgb3)
+unsigned char* EngineLightPackColorBytes(unsigned char* out4, ColorRGB const* rgb3)
 {
     // FUN_00411bc0 — __thiscall on the 4-byte output, RET 4. Each channel is _ftol'd and clamped
     // to [0, 0xFF]; retail converts index 2, then 1, then 0, and stores them back in place, so
     // Out4[i] comes from Rgb3[i]. Alpha is 0xFF.
-    int Blue = (int)Rgb3->b;
-    if (Blue < 0)
-        Blue = 0;
-    else if (Blue > 0xff)
-        Blue = 0xff;
-    int Green = (int)Rgb3->g;
-    if (Green < 0)
-        Green = 0;
-    else if (Green > 0xff)
-        Green = 0xff;
-    int Red = (int)Rgb3->r;
-    if (Red < 0)
-        Red = 0;
-    else if (Red > 0xff)
-        Red = 0xff;
-    Out4[0] = (unsigned char)Red;
-    Out4[2] = (unsigned char)Blue;
-    Out4[1] = (unsigned char)Green;
-    Out4[3] = 0xff;
-    return Out4;
+    int blue = (int)rgb3->b;
+    if (blue < 0)
+        blue = 0;
+    else if (blue > 0xff)
+        blue = 0xff;
+    int green = (int)rgb3->g;
+    if (green < 0)
+        green = 0;
+    else if (green > 0xff)
+        green = 0xff;
+    int red = (int)rgb3->r;
+    if (red < 0)
+        red = 0;
+    else if (red > 0xff)
+        red = 0xff;
+    out4[0] = (unsigned char)red;
+    out4[2] = (unsigned char)blue;
+    out4[1] = (unsigned char)green;
+    out4[3] = 0xff;
+    return out4;
 }
 
-float* EngineLightUnpackColorBytes(unsigned char const* Bytes3, float* OutRgb3)
+float* EngineLightUnpackColorBytes(unsigned char const* bytes3, float* outRGB3)
 {
     // FUN_00411c80 — __thiscall on the bytes, RET 4.
-    OutRgb3[0] = (float)Bytes3[0] * (1.f / 255.f);
-    OutRgb3[1] = (float)Bytes3[1] * (1.f / 255.f);
-    OutRgb3[2] = (float)Bytes3[2] * (1.f / 255.f);
-    return OutRgb3;
+    outRGB3[0] = (float)bytes3[0] * (1.f / 255.f);
+    outRGB3[1] = (float)bytes3[1] * (1.f / 255.f);
+    outRGB3[2] = (float)bytes3[2] * (1.f / 255.f);
+    return outRGB3;
 }
 
-int EngineLightParseType(char const* Text)
+int EngineLightParseType(char const* text)
 {
     // FUN_00411cd0.
-    if (_stricmp(Text, "AMBIENT") == 0)
-        return kLightAmbient;
-    if (_stricmp(Text, "POINT") == 0)
-        return kLightPoint;
-    if (_stricmp(Text, "CONE") == 0)
-        return kLightSpot;
-    if (_stricmp(Text, "DIRECTIONAL") == 0)
-        return kLightDirectional;
+    if (_stricmp(text, "AMBIENT") == 0)
+        return LIGHT_AMBIENT;
+    if (_stricmp(text, "POINT") == 0)
+        return LIGHT_POINT;
+    if (_stricmp(text, "CONE") == 0)
+        return LIGHT_SPOT;
+    if (_stricmp(text, "DIRECTIONAL") == 0)
+        return LIGHT_DIRECTIONAL;
 
-    FDUMP(kFdumpError, "%s(%d) : *** ERROR: invalid [LightSource] type = '%s'", kEngineLightCpp, 0x2ec,
-          Text);
-    return kLightNone;
+    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: invalid [LightSource] type = '%s'", g_EngineLightCpp, 0x2ec,
+          text);
+    return LIGHT_NONE;
 }
 
-void MatrixSetColumn2(Matrix* Matrix9, Vector const* Vec3)
+void MatrixSetColumn2(Matrix* matrix9, Vector const* vec3)
 {
     // FUN_00411f70 — __thiscall on the 3x3, RET 4.
-    Matrix9->E[0][2] = Vec3->x;
-    Matrix9->E[1][2] = Vec3->y;
-    Matrix9->E[2][2] = Vec3->z;
+    matrix9->e[0][2] = vec3->x;
+    matrix9->e[1][2] = vec3->y;
+    matrix9->e[2][2] = vec3->z;
 }
 
-FLightCurveName* FLightCurveName::Init(char const* Source)
+FLightCurveName* FLightCurveName::Init(char const* source)
 {
     // FUN_00411f00 — __thiscall, RET 4.
-    this->Len = 0;
-    Text[0] = '\0';
-    if (Source == nullptr)
+    this->m_Len = 0;
+    m_Text[0] = '\0';
+    if (source == nullptr)
     {
-        this->Len = 0;
-        Text[0] = '\0';
+        this->m_Len = 0;
+        m_Text[0] = '\0';
         return this;
     }
-    unsigned Len = (unsigned)strlen(Source);
-    if (Len >= 0x80)
-        Len = 0x7f;
-    memcpy(Text, Source, Len);
-    Text[Len] = '\0';
-    this->Len = Len;
+    unsigned len = (unsigned)strlen(source);
+    if (len >= 0x80)
+        len = 0x7f;
+    memcpy(m_Text, source, len);
+    m_Text[len] = '\0';
+    this->m_Len = len;
     return this;
 }
 
-void FEngineLight::SetAttenCurve(char const* GraphName)
+void CEngineLight::SetAttenCurve(char const* graphName)
 {
     // FUN_00411d90 — __thiscall, RET 4.
-    if (Type == kLightAmbient)
+    if (m_Type == LIGHT_AMBIENT)
     {
         // An ambient light takes the graph as its ambient curve instead.
-        if (AmbientCurve != nullptr)
+        if (m_AmbientCurve != nullptr)
         {
-            AmbientCurve->Release();
-            AmbientCurve = nullptr;
+            m_AmbientCurve->Release();
+            m_AmbientCurve = nullptr;
         }
-        IGraph* const Graph = GraphLibraryFind(GraphName);
-        if (Graph != nullptr)
+        IGraph* const graph = GraphLibraryFind(graphName);
+        if (graph != nullptr)
         {
-            AmbientCurve = Graph;
-            Flags = (unsigned char)(Flags | kLightFlagHasCurve);
+            m_AmbientCurve = graph;
+            m_Flags = (unsigned char)(m_Flags | LIGHT_FLAG_HAS_CURVE);
             return;
         }
-        MessageBoxA(nullptr, GraphName, "Error: unknown graph name", 0);
+        MessageBoxA(nullptr, graphName, "Error: unknown graph name", 0);
         return;
     }
 
-    if (ZoneCurve != nullptr)
+    if (m_ZoneCurve != nullptr)
     {
-        ZoneCurve->Release();
-        ZoneCurve = nullptr;
+        m_ZoneCurve->Release();
+        m_ZoneCurve = nullptr;
     }
-    IGraph* const Graph = GraphLibraryFind(GraphName);
-    if (Graph == nullptr)
+    IGraph* const graph = GraphLibraryFind(graphName);
+    if (graph == nullptr)
     {
-        MessageBoxA(nullptr, GraphName, "Error: unknown graph name", 0);
+        MessageBoxA(nullptr, graphName, "Error: unknown graph name", 0);
         return;
     }
-    if (Type != kLightPoint && Type != kLightSpot && Type != kLightDirectional)
+    if (m_Type != LIGHT_POINT && m_Type != LIGHT_SPOT && m_Type != LIGHT_DIRECTIONAL)
     {
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: Invalid dynamic light type (%s)", kEngineLightCpp,
-              0x360, GraphName);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Invalid dynamic light type (%s)", g_EngineLightCpp,
+              0x360, graphName);
     }
-    ZoneCurve = Graph;
-    Flags = (unsigned char)(Flags | kLightFlagHasCurve);
+    m_ZoneCurve = graph;
+    m_Flags = (unsigned char)(m_Flags | LIGHT_FLAG_HAS_CURVE);
 }
 
-void FEngineLight::SetColorCurve(char const* GraphName, float Period)
+void CEngineLight::SetColorCurve(char const* graphName, float period)
 {
     // FUN_00411e90 — __thiscall, RET 8.
-    if (ColorCurve != nullptr)
+    if (m_ColorCurve != nullptr)
     {
-        ColorCurve->Release();
-        ColorCurve = nullptr;
+        m_ColorCurve->Release();
+        m_ColorCurve = nullptr;
     }
-    IGraph* const Graph = GraphLibraryFind(GraphName);
-    if (Graph == nullptr)
+    IGraph* const graph = GraphLibraryFind(graphName);
+    if (graph == nullptr)
     {
-        MessageBoxA(nullptr, GraphName, "Error: unknown graph name", 0);
+        MessageBoxA(nullptr, graphName, "Error: unknown graph name", 0);
         return;
     }
-    ColorCurve = Graph;
-    ColorCurvePeriod = Period;
-    Flags = (unsigned char)(Flags | kLightFlagHasCurve);
+    m_ColorCurve = graph;
+    m_ColorCurvePeriod = period;
+    m_Flags = (unsigned char)(m_Flags | LIGHT_FLAG_HAS_CURVE);
 }
 
-bool FEngineLight::ReadValue(char const* Name, char const* Value)
+bool CEngineLight::ReadValue(char const* name, char const* value)
 {
     // FUN_00411690 — __thiscall, RET 8. Every recognised key returns true; ValueNum fields are
     // read highest index first, as retail does.
-    if (_stricmp(Name, "pos") == 0)
+    if (_stricmp(name, "pos") == 0)
     {
-        Vector Pos;
-        Pos.z = (float)ValueNum(Value, 2);
-        Pos.y = (float)ValueNum(Value, 1);
-        Pos.x = (float)ValueNum(Value, 0);
-        Position = Pos;
-        if (Type != kLightDirectional)
+        Vector pos;
+        pos.z = (float)ValueNum(value, 2);
+        pos.y = (float)ValueNum(value, 1);
+        pos.x = (float)ValueNum(value, 0);
+        m_Position = pos;
+        if (m_Type != LIGHT_DIRECTIONAL)
         {
-            D3d.Position.x = Position.x;
-            D3d.Position.y = Position.y;
-            D3d.Position.z = -Position.z;
+            m_D3d.position.x = m_Position.x;
+            m_D3d.position.y = m_Position.y;
+            m_D3d.position.z = -m_Position.z;
         }
         PushLightUpdate(this); // FUN_00410ec0
         return true;
     }
 
-    if (_stricmp(Name, "range") == 0)
+    if (_stricmp(name, "range") == 0)
     {
-        D3d.Range = (float)ValueNum(Value, 0);
+        m_D3d.range = (float)ValueNum(value, 0);
         return true;
     }
 
-    if (_stricmp(Name, "color") == 0)
+    if (_stricmp(name, "color") == 0)
     {
-        FColorRGB Rgb;
-        Rgb.b = (float)ValueNum(Value, 2);
-        Rgb.g = (float)ValueNum(Value, 1);
-        Rgb.r = (float)ValueNum(Value, 0);
+        ColorRGB rgb;
+        rgb.b = (float)ValueNum(value, 2);
+        rgb.g = (float)ValueNum(value, 1);
+        rgb.r = (float)ValueNum(value, 0);
         // Through a clamped byte quad and back, so the colour is quantised to 1/255 steps.
-        unsigned char Packed[4];
-        EngineLightPackColorBytes(Packed, &Rgb);
-        float Color[3];
-        float const* const Unpacked = EngineLightUnpackColorBytes(Packed, Color);
-        this->Color.r = Unpacked[0];
-        this->Color.g = Unpacked[1];
-        this->Color.b = Unpacked[2];
-        D3d.Diffuse[0] = this->Color.r;
-        D3d.Diffuse[1] = this->Color.g;
-        D3d.Diffuse[2] = this->Color.b;
-        D3d.Diffuse[3] = 1.0f;
+        unsigned char packed[4];
+        EngineLightPackColorBytes(packed, &rgb);
+        float color[3];
+        float const* const unpacked = EngineLightUnpackColorBytes(packed, color);
+        this->m_Color.r = unpacked[0];
+        this->m_Color.g = unpacked[1];
+        this->m_Color.b = unpacked[2];
+        m_D3d.diffuse[0] = this->m_Color.r;
+        m_D3d.diffuse[1] = this->m_Color.g;
+        m_D3d.diffuse[2] = this->m_Color.b;
+        m_D3d.diffuse[3] = 1.0f;
         PushLightUpdate(this);
         return true;
     }
 
-    if (_stricmp(Name, "type") == 0)
+    if (_stricmp(name, "type") == 0)
     {
         // FUN_00411cd0 and FUN_004110c0(type, false) inlined; the FDUMP flag word there comes
         // out of FUN_00411c50(0x10000, 1) = 0x100001, the same constant.
-        SetType(EngineLightParseType(Value), false);
+        SetType(EngineLightParseType(value), false);
         return true;
     }
 
-    if (_stricmp(Name, "attenuation") == 0)
+    if (_stricmp(name, "attenuation") == 0)
     {
-        float const Atten2 = (float)ValueNum(Value, 2);
-        float const Atten1 = (float)ValueNum(Value, 1);
-        D3d.Attenuation0 = (float)ValueNum(Value, 0);
-        D3d.Attenuation1 = Atten1;
-        D3d.Attenuation2 = Atten2;
+        float const atten2 = (float)ValueNum(value, 2);
+        float const atten1 = (float)ValueNum(value, 1);
+        m_D3d.attenuation0 = (float)ValueNum(value, 0);
+        m_D3d.attenuation1 = atten1;
+        m_D3d.attenuation2 = atten2;
         return true;
     }
 
-    if (_stricmp(Name, "direction") == 0)
+    if (_stricmp(name, "direction") == 0)
     {
-        Vector Dir;
-        Dir.z = (float)ValueNum(Value, 2);
-        Dir.y = (float)ValueNum(Value, 1);
-        Dir.x = (float)ValueNum(Value, 0);
+        Vector dir;
+        dir.z = (float)ValueNum(value, 2);
+        dir.y = (float)ValueNum(value, 1);
+        dir.x = (float)ValueNum(value, 0);
         // FUN_00410190's length, unrounded; no zero test.
-        double const Length = sqrt((double)Dir.x * Dir.x +
-                                   (double)Dir.y * Dir.y +
-                                   (double)Dir.z * Dir.z);
-        double const InvLength = 1.0 / Length;
-        Dir.x = (float)(Dir.x * InvLength);
-        Dir.y = (float)(Dir.y * InvLength);
-        Dir.z = (float)(Dir.z * InvLength);
-        if (Type != kLightPoint)
+        double const length = sqrt((double)dir.x * dir.x +
+                                   (double)dir.y * dir.y +
+                                   (double)dir.z * dir.z);
+        double const invLength = 1.0 / length;
+        dir.x = (float)(dir.x * invLength);
+        dir.y = (float)(dir.y * invLength);
+        dir.z = (float)(dir.z * invLength);
+        if (m_Type != LIGHT_POINT)
         {
-            D3d.Direction.x = Dir.x;
-            D3d.Direction.y = Dir.y;
-            D3d.Direction.z = -Dir.z;
+            m_D3d.direction.x = dir.x;
+            m_D3d.direction.y = dir.y;
+            m_D3d.direction.z = -dir.z;
         }
-        Vector Negated;
-        Vec3Negate(&Negated, &Dir);                  // FUN_00411350
-        MatrixSetColumn2(&Orient, &Negated);  // FUN_00411f70 on light +0x74
+        Vector negated;
+        Vec3Negate(&negated, &dir);                  // FUN_00411350
+        MatrixSetColumn2(&m_Orient, &negated);  // FUN_00411f70 on light +0x74
         PushLightUpdate(this);
         return true;
     }
 
-    if (_stricmp(Name, "ambient_curve") == 0)
+    if (_stricmp(name, "ambient_curve") == 0)
     {
-        if (AmbientCurve != nullptr)
+        if (m_AmbientCurve != nullptr)
         {
-            AmbientCurve->Release();
-            AmbientCurve = nullptr;
+            m_AmbientCurve->Release();
+            m_AmbientCurve = nullptr;
         }
-        IGraph* const Graph = GraphLibraryFind(Value);
-        if (Graph != nullptr)
+        IGraph* const graph = GraphLibraryFind(value);
+        if (graph != nullptr)
         {
-            AmbientCurve = Graph;
-            Flags = (unsigned char)(Flags | kLightFlagHasCurve);
+            m_AmbientCurve = graph;
+            m_Flags = (unsigned char)(m_Flags | LIGHT_FLAG_HAS_CURVE);
             return true;
         }
-        MessageBoxA(nullptr, Value, "Error: unknown graph name", 0);
+        MessageBoxA(nullptr, value, "Error: unknown graph name", 0);
         return true;
     }
 
-    if (_stricmp(Name, "atten_curve") == 0)
+    if (_stricmp(name, "atten_curve") == 0)
     {
         // "atten_curve = graph[, type]": an optional light type first, then the graph.
-        char const* const TypeName = StringIndex(Value, 1);
-        if (TypeName != nullptr && TypeName[0] != '\0')
-            SetType(EngineLightParseType(TypeName), false);
-        SetAttenCurve(StringIndex(Value, 0));
+        char const* const typeName = StringIndex(value, 1);
+        if (typeName != nullptr && typeName[0] != '\0')
+            SetType(EngineLightParseType(typeName), false);
+        SetAttenCurve(StringIndex(value, 0));
         return true;
     }
 
-    if (_stricmp(Name, "color_curve") != 0)
+    if (_stricmp(name, "color_curve") != 0)
         return false;
 
-    FLightCurveName CurveName;
-    CurveName.Init(StringIndex(Value, 0));
-    float const Period = (float)ValueNum(Value, 1);
-    SetColorCurve(CurveName.Text, Period);
+    FLightCurveName curveName;
+    curveName.Init(StringIndex(value, 0));
+    float const period = (float)ValueNum(value, 1);
+    SetColorCurve(curveName.m_Text, period);
     return true;
 }
 
-bool FEngineLight::AffectsPoint(float const* Point3, float ExtraRadius) const
+bool CEngineLight::AffectsPoint(float const* point3, float extraRadius) const
 {
     // FUN_00410a40 (thiscall, RET 8). No null test.
-    if ((Flags & kLightFlagEnabled) == 0)
+    if ((m_Flags & LIGHT_FLAG_ENABLED) == 0)
         return false;
 
-    if (Type == kLightDirectional && (Flags & kLightFlagHasCurve) == 0)
+    if (m_Type == LIGHT_DIRECTIONAL && (m_Flags & LIGHT_FLAG_HAS_CURVE) == 0)
         return true;
 
     // Kept on the x87 stack (double here); true only when strictly greater (ordered).
-    double const Dx = (double)Point3[0] - Position.x;
-    double const Dy = (double)Point3[1] - Position.y;
-    double const Dz = (double)Point3[2] - Position.z;
-    double const Reach = (double)D3d.Range + ExtraRadius;
-    double const DistSq = (Dx * Dx + Dz * Dz) + Dy * Dy;
-    return Reach * Reach > DistSq;
+    double const dx = (double)point3[0] - m_Position.x;
+    double const dy = (double)point3[1] - m_Position.y;
+    double const dz = (double)point3[2] - m_Position.z;
+    double const reach = (double)m_D3d.range + extraRadius;
+    double const distSq = (dx * dx + dz * dz) + dy * dy;
+    return reach * reach > distSq;
 }
 
-bool FEngineLight::GetEffectiveColor(float Dist, float* OutColor3)
+bool CEngineLight::GetEffectiveColor(float dist, float* outColor3)
 {
     // DAT_005c89c8, a double.
-    double const kInv255 = 1.0 / 255.0;
+    double const INV255 = 1.0 / 255.0;
 
-    OutColor3[0] = Color.r;
-    OutColor3[1] = Color.g;
-    OutColor3[2] = Color.b;
+    outColor3[0] = m_Color.r;
+    outColor3[1] = m_Color.g;
+    outColor3[2] = m_Color.b;
 
-    bool bModified = false;
-    if (ColorCurve != nullptr)
+    bool modified = false;
+    if (m_ColorCurve != nullptr)
     {
-        // Range {wrap, 0, ColorCurvePeriod}; retail writes only the flag byte of bClamp's dword.
-        FGraphRange Period;
-        Period.bClamp = 0;
-        Period.Min = 0.0f;
-        Period.Max = ColorCurvePeriod;
-        float const Now = (float)GetClientElapsedTime(); // FUN_0042d660
-        unsigned const Packed = ColorCurve->EvaluateColor(Now, &Period);
+        // Range {wrap, 0, m_ColorCurvePeriod}; retail writes only the flag byte of m_Clamp's dword.
+        GraphRange period;
+        period.m_Clamp = 0;
+        period.m_Min = 0.0f;
+        period.m_Max = m_ColorCurvePeriod;
+        float const now = (float)GetClientElapsedTime(); // FUN_0042d660
+        unsigned const packed = m_ColorCurve->EvaluateColor(now, &period);
         // Double-precision products, one float store each.
-        OutColor3[0] = (float)(((Packed >> 0x10) & 0xff) * kInv255 * OutColor3[0]);
-        OutColor3[1] = (float)(((Packed >> 8) & 0xff) * kInv255 * OutColor3[1]);
-        OutColor3[2] = (float)((Packed & 0xff) * kInv255 * OutColor3[2]);
-        bModified = true;
+        outColor3[0] = (float)(((packed >> 0x10) & 0xff) * INV255 * outColor3[0]);
+        outColor3[1] = (float)(((packed >> 8) & 0xff) * INV255 * outColor3[1]);
+        outColor3[2] = (float)((packed & 0xff) * INV255 * outColor3[2]);
+        modified = true;
     }
 
-    if (ZoneCurve == nullptr)
-        return bModified;
+    if (m_ZoneCurve == nullptr)
+        return modified;
 
-    FGraphRange Reach;
-    Reach.bClamp = 1;
-    Reach.Min = 0.0f;
-    Reach.Max = D3d.Range;
+    GraphRange reach;
+    reach.m_Clamp = 1;
+    reach.m_Min = 0.0f;
+    reach.m_Max = m_D3d.range;
     // The unrounded result multiplies each channel.
-    double const Scale = ZoneCurve->Evaluate(Dist, &Reach);
-    OutColor3[0] = (float)(Scale * OutColor3[0]);
-    OutColor3[1] = (float)(Scale * OutColor3[1]);
-    OutColor3[2] = (float)(Scale * OutColor3[2]);
-    bModified = true;
+    double const scale = m_ZoneCurve->Evaluate(dist, &reach);
+    outColor3[0] = (float)(scale * outColor3[0]);
+    outColor3[1] = (float)(scale * outColor3[1]);
+    outColor3[2] = (float)(scale * outColor3[2]);
+    modified = true;
 
-    return bModified;
+    return modified;
 }
 
-Vector* FEngineLight::ComputeDirection(Vector* OutDir3, float const* Point, float* OutDist)
+Vector* CEngineLight::ComputeDirection(Vector* outDir3, float const* point, float* outDist)
 {
     // FUN_00411370 (thiscall, RET 0xc). No null tests.
-    int const Type = this->Type;
-    bool const bTowardPoint =
-        (Type == kLightPoint) ||
-        (((Flags & kLightFlagHasCurve) != 0) && (Type == kLightDirectional || Type == kLightSpot));
+    int const type = this->m_Type;
+    bool const towardPoint =
+        (type == LIGHT_POINT) ||
+        (((m_Flags & LIGHT_FLAG_HAS_CURVE) != 0) && (type == LIGHT_DIRECTIONAL || type == LIGHT_SPOT));
 
-    if (Point != nullptr && (bTowardPoint || OutDist != nullptr))
+    if (point != nullptr && (towardPoint || outDist != nullptr))
     {
         // x87 precision: dx and dz stay on the stack, dy is rounded to a float.
-        double const Dx = static_cast<double>(Point[0]) - Position.x;
-        float const Dy = Point[1] - Position.y;
-        double const Dz = static_cast<double>(Point[2]) - Position.z;
-        double const Len = sqrt((Dz * Dz + Dx * Dx) + static_cast<double>(Dy) * Dy);
-        if (OutDist != nullptr)
-            *OutDist = static_cast<float>(Len);
-        if (bTowardPoint)
+        double const dx = static_cast<double>(point[0]) - m_Position.x;
+        float const dy = point[1] - m_Position.y;
+        double const dz = static_cast<double>(point[2]) - m_Position.z;
+        double const len = sqrt((dz * dz + dx * dx) + static_cast<double>(dy) * dy);
+        if (outDist != nullptr)
+            *outDist = static_cast<float>(len);
+        if (towardPoint)
         {
             // No zero test.
-            double const Inv = 1.0 / Len;
-            OutDir3->x = static_cast<float>(Dx * Inv);
-            OutDir3->y = static_cast<float>(static_cast<double>(Dy) * Inv);
-            OutDir3->z = static_cast<float>(Dz * Inv);
-            return OutDir3;
+            double const inv = 1.0 / len;
+            outDir3->x = static_cast<float>(dx * inv);
+            outDir3->y = static_cast<float>(static_cast<double>(dy) * inv);
+            outDir3->z = static_cast<float>(dz * inv);
+            return outDir3;
         }
     }
 
     // Default: negate Orient column 2.
-    OutDir3->x = -Orient.E[0][2];
-    OutDir3->y = -Orient.E[1][2];
-    OutDir3->z = -Orient.E[2][2];
-    return OutDir3;
+    outDir3->x = -m_Orient.e[0][2];
+    outDir3->y = -m_Orient.e[1][2];
+    outDir3->z = -m_Orient.e[2][2];
+    return outDir3;
 }
 
-bool FEngineLight::Sample(float const* Point, float* OutDir3, float* InOutAmbient3,
-                          float* OutColor3)
+bool CEngineLight::Sample(float const* point, float* outDir3, float* inOutAmbient3,
+                          float* outColor3)
 {
     // FUN_00410960.
-    if ((Flags & kLightFlagEnabled) == 0)
+    if ((m_Flags & LIGHT_FLAG_ENABLED) == 0)
         return false;
 
     // Retail reuses the Point argument slot for the distance.
-    Vector Dir;
-    float Dist;
-    Vector const* const Result = ComputeDirection(&Dir, Point, &Dist);
-    OutDir3[0] = Result->x;
-    OutDir3[1] = Result->y;
-    OutDir3[2] = Result->z;
+    Vector dir;
+    float dist;
+    Vector const* const result = ComputeDirection(&dir, point, &dist);
+    outDir3[0] = result->x;
+    outDir3[1] = result->y;
+    outDir3[2] = result->z;
 
     // The return value is not read.
-    GetEffectiveColor(Dist, OutColor3);
+    GetEffectiveColor(dist, outColor3);
 
-    if (Type != kLightAmbient)
+    if (m_Type != LIGHT_AMBIENT)
         return true;
 
     // The unrounded curve result is kept on the x87 stack.
-    double Scale = 1.0;
-    if (AmbientCurve != nullptr)
+    double scale = 1.0;
+    if (m_AmbientCurve != nullptr)
     {
-        FGraphRange Reach;
-        Reach.bClamp = 1;
-        Reach.Min = 0.0f;
-        Reach.Max = D3d.Range;
-        Scale = AmbientCurve->Evaluate(Dist, &Reach);
+        GraphRange reach;
+        reach.m_Clamp = 1;
+        reach.m_Min = 0.0f;
+        reach.m_Max = m_D3d.range;
+        scale = m_AmbientCurve->Evaluate(dist, &reach);
     }
     // Each product rounded to a float before the add.
-    float const AddR = static_cast<float>(Scale * OutColor3[0]);
-    float const AddG = static_cast<float>(Scale * OutColor3[1]);
-    float const AddB = static_cast<float>(Scale * OutColor3[2]);
-    InOutAmbient3[0] = AddR + InOutAmbient3[0];
-    InOutAmbient3[1] = AddG + InOutAmbient3[1];
-    InOutAmbient3[2] = AddB + InOutAmbient3[2];
+    float const addR = static_cast<float>(scale * outColor3[0]);
+    float const addG = static_cast<float>(scale * outColor3[1]);
+    float const addB = static_cast<float>(scale * outColor3[2]);
+    inOutAmbient3[0] = addR + inOutAmbient3[0];
+    inOutAmbient3[1] = addG + inOutAmbient3[1];
+    inOutAmbient3[2] = addB + inOutAmbient3[2];
     return true;
 }
 
-void EngineLightGetAmbientRgbBytes(unsigned char* OutRgb)
+void EngineLightGetAmbientRGBBytes(unsigned char* outRGB)
 {
     // FUN_00410280.
-    if (OutRgb == nullptr)
+    if (outRGB == nullptr)
         return;
-    int Packed;
-    DALib::g_Pipeline->GetRenderState(D3DRS_AMBIENT, &Packed);
-    unsigned const Bits = (unsigned)Packed;
-    OutRgb[0] = (unsigned char)(Bits >> 0x10);
-    OutRgb[1] = (unsigned char)(Bits >> 8);
-    OutRgb[2] = (unsigned char)Bits;
+    int packed;
+    DALib::g_Pipeline->GetRenderState(D3DRS_AMBIENT, &packed);
+    unsigned const bits = (unsigned)packed;
+    outRGB[0] = (unsigned char)(bits >> 0x10);
+    outRGB[1] = (unsigned char)(bits >> 8);
+    outRGB[2] = (unsigned char)bits;
 }
 
 namespace
 {
-    void LinkIntoRegisteredList(FEngineLight* Light)
+    void LinkIntoRegisteredList(CEngineLight* light)
     {
         // FUN_004104e0's list-insert arm: append at tail.
-        FEngineLight* const OldTail = G_LightListTail;
-        if (OldTail != nullptr)
-            SetListNext(OldTail, Light);
+        CEngineLight* const oldTail = g_LightListTail;
+        if (oldTail != nullptr)
+            SetListNext(oldTail, light);
         else
-            G_LightListHead = Light;
-        G_LightListTail = Light;
-        SetListPrev(Light, OldTail);
-        SetListNext(Light, nullptr);
-        ++G_LightListCount;
+            g_LightListHead = light;
+        g_LightListTail = light;
+        SetListPrev(light, oldTail);
+        SetListNext(light, nullptr);
+        ++g_LightListCount;
 
         // Unconditional in retail.
-        DALib::g_Pipeline->SetLightEnable(&Light->D3d, 1);
+        DALib::g_Pipeline->SetLightEnable(&light->m_D3d, 1);
     }
 }
 
-bool FEngineLight::ApplyNearby(ICamera* Camera, float const* Pos3, FColorRGB* InOutAmbient)
+bool CEngineLight::ApplyNearby(ICamera* camera, float const* pos3, ColorRGB* inOutAmbient)
 {
     // FUN_004104e0 (thiscall, RET 0xc). No argument is tested.
-    bool bLit = false;
-    Vector Dir = {};
-    if ((Flags & kLightFlagEnabled) != 0)
+    bool lit = false;
+    Vector dir = {};
+    if ((m_Flags & LIGHT_FLAG_ENABLED) != 0)
     {
-        if ((Flags & kLightFlagHasD3d) != 0)
+        if ((m_Flags & LIGHT_FLAG_HAS_D3D) != 0)
         {
-            ComputeDirection(&Dir, nullptr, nullptr);
-            bLit = true;
+            ComputeDirection(&dir, nullptr, nullptr);
+            lit = true;
         }
         else
         {
-            float Dist = -1.0f;
-            ComputeDirection(&Dir, Pos3, &Dist);
+            float dist = -1.0f;
+            ComputeDirection(&dir, pos3, &dist);
 
-            if ((Flags & kLightFlagHasCurve) != 0 &&
-                (Type == kLightDirectional || Type == kLightSpot))
+            if ((m_Flags & LIGHT_FLAG_HAS_CURVE) != 0 &&
+                (m_Type == LIGHT_DIRECTIONAL || m_Type == LIGHT_SPOT))
             {
-                if (Type != kLightPoint)
+                if (m_Type != LIGHT_POINT)
                 {
-                    D3d.Direction.x = Dir.x;
-                    D3d.Direction.y = Dir.y;
-                    D3d.Direction.z = -Dir.z;
+                    m_D3d.direction.x = dir.x;
+                    m_D3d.direction.y = dir.y;
+                    m_D3d.direction.z = -dir.z;
                 }
-                Vector Neg;
-                Vec3Negate(&Neg, &Dir);
-                Orient.E[0][2] = Neg.x;
-                Orient.E[1][2] = Neg.y;
-                Orient.E[2][2] = Neg.z;
+                Vector neg;
+                Vec3Negate(&neg, &dir);
+                m_Orient.e[0][2] = neg.x;
+                m_Orient.e[1][2] = neg.y;
+                m_Orient.e[2][2] = neg.z;
                 PushUpdate();
             }
 
             // FUN_00410850 always writes the colour; a modified one becomes the diffuse.
-            float Color[3];
-            bool const bColorMod = GetEffectiveColor(Dist, Color);
-            if (bColorMod)
+            float color[3];
+            bool const colorMod = GetEffectiveColor(dist, color);
+            if (colorMod)
             {
-                D3d.Diffuse[0] = Color[0];
-                D3d.Diffuse[1] = Color[1];
-                D3d.Diffuse[2] = Color[2];
-                D3d.Diffuse[3] = 1.0f;
+                m_D3d.diffuse[0] = color[0];
+                m_D3d.diffuse[1] = color[1];
+                m_D3d.diffuse[2] = color[2];
+                m_D3d.diffuse[3] = 1.0f;
                 PushLightUpdate(this);
             }
 
             // An ambient light adds its colour, scaled by its ambient curve at Dist when it has
             // one, to the accumulator.
-            if (Type == kLightAmbient)
+            if (m_Type == LIGHT_AMBIENT)
             {
-                float Scale = 1.0f;
-                if (AmbientCurve != nullptr)
+                float scale = 1.0f;
+                if (m_AmbientCurve != nullptr)
                 {
-                    FGraphRange Reach;
-                    Reach.bClamp = 1;
-                    Reach.Min = 0.0f;
-                    Reach.Max = D3d.Range;
-                    Scale = (float)AmbientCurve->Evaluate(Dist, &Reach);
+                    GraphRange reach;
+                    reach.m_Clamp = 1;
+                    reach.m_Min = 0.0f;
+                    reach.m_Max = m_D3d.range;
+                    scale = (float)m_AmbientCurve->Evaluate(dist, &reach);
                 }
-                FColorRGB Scaled;
-                ScaleVec3(&Scaled.r, Color, Scale);
-                InOutAmbient->r += Scaled.r;
-                InOutAmbient->g += Scaled.g;
-                InOutAmbient->b += Scaled.b;
+                ColorRGB scaled;
+                ScaleVec3(&scaled.r, color, scale);
+                inOutAmbient->r += scaled.r;
+                inOutAmbient->g += scaled.g;
+                inOutAmbient->b += scaled.b;
             }
 
             // Only an ordered "less" is unlit; unordered is lit.
-            double const Sum = ((double)Color[2] + Color[1]) + Color[0];
-            bLit = !(Sum < (double)(1.0f / 255.0f));
+            double const sum = ((double)color[2] + color[1]) + color[0];
+            lit = !(sum < (double)(1.0f / 255.0f));
         }
 
         // DAT_00610588 as it is (no query here) -- non-zero goes soft.
-        if (G_PipelineLightState != 0)
-            SoftCameraRewriteLight(this, Camera, &Dir);
+        if (g_PipelineLightState != 0)
+            SoftCameraRewriteLight(this, camera, &dir);
     }
 
     // Bit 4 (list link) follows bLit.
-    unsigned char const OldFlags = Flags;
-    bool const bWasLinked = (OldFlags & kLightFlagLinked) != 0;
-    if (bWasLinked == bLit)
-        return bLit;
+    unsigned char const oldFlags = m_Flags;
+    bool const wasLinked = (oldFlags & LIGHT_FLAG_LINKED) != 0;
+    if (wasLinked == lit)
+        return lit;
 
-    unsigned char const NewFlags = (unsigned char)(
-        ((((unsigned)bLit << 4) ^ OldFlags) & kLightFlagLinked) ^ OldFlags);
-    Flags = NewFlags;
-    if ((NewFlags & kLightFlagLinked) != 0)
+    unsigned char const newFlags = (unsigned char)(
+        ((((unsigned)lit << 4) ^ oldFlags) & LIGHT_FLAG_LINKED) ^ oldFlags);
+    m_Flags = newFlags;
+    if ((newFlags & LIGHT_FLAG_LINKED) != 0)
     {
         LinkIntoRegisteredList(this);
-        return bLit;
+        return lit;
     }
     UnlinkFromList(this);
-    return bLit;
+    return lit;
 }
 
 void EngineLightClearRegisteredList()
 {
     // FUN_004101e0.
-    FEngineLight* Light = G_LightListHead;
-    while (Light != nullptr)
+    CEngineLight* light = g_LightListHead;
+    while (light != nullptr)
     {
         // Unconditional in retail.
-        DALib::g_Pipeline->SetLightEnable(&Light->D3d, 0);
-        Light->Flags = (unsigned char)(Light->Flags & ~kLightFlagLinked);
-        Light = ListNext(Light);
+        DALib::g_Pipeline->SetLightEnable(&light->m_D3d, 0);
+        light->m_Flags = (unsigned char)(light->m_Flags & ~LIGHT_FLAG_LINKED);
+        light = ListNext(light);
     }
-    G_LightListHead = nullptr;
-    G_LightListTail = nullptr;
-    G_LightListCount = 0;
+    g_LightListHead = nullptr;
+    g_LightListTail = nullptr;
+    g_LightListCount = 0;
 }
 
 namespace
 {
     // FUN_004104c0 (cdecl): clamp an int to [0, 0xff].
-    int ClampColorByte(int Value)
+    int ClampColorByte(int value)
     {
-        if (Value < 0)
+        if (value < 0)
             return 0;
-        if (Value > 0xff)
+        if (value > 0xff)
             return 0xff;
-        return Value;
+        return value;
     }
 }
 
-void EngineLightApplyList(FEngineLight* const* Lights, unsigned Count, ICamera* Camera,
-                          float const* Pos3)
+void EngineLightApplyList(CEngineLight* const* lights, unsigned count, ICamera* camera,
+                          float const* pos3)
 {
     // FUN_004102c0.
-    if (GetGameOption(kGameOptLighting) == 0)
+    if (GetGameOption(GAME_OPT_LIGHTING) == 0)
     {
         // FUN_004101e0's walk, inlined in retail.
         EngineLightClearRegisteredList();
@@ -1084,648 +1084,648 @@ void EngineLightApplyList(FEngineLight* const* Lights, unsigned Count, ICamera* 
         return;
     }
 
-    int Packed = 0;
-    DALib::g_Pipeline->GetRenderState(D3DRS_AMBIENT, &Packed);
-    const float kInv255 = 1.0f / 255.0f;
-    FColorRGB Ambient;
-    Ambient.r = (float)(((unsigned)Packed >> 16) & 0xff) * kInv255;
-    Ambient.g = (float)(((unsigned)Packed >> 8) & 0xff) * kInv255;
-    Ambient.b = (float)((unsigned)Packed & 0xff) * kInv255;
+    int packed = 0;
+    DALib::g_Pipeline->GetRenderState(D3DRS_AMBIENT, &packed);
+    const float INV255 = 1.0f / 255.0f;
+    ColorRGB ambient;
+    ambient.r = (float)(((unsigned)packed >> 16) & 0xff) * INV255;
+    ambient.g = (float)(((unsigned)packed >> 8) & 0xff) * INV255;
+    ambient.b = (float)((unsigned)packed & 0xff) * INV255;
 
     EngineLightClearRegisteredList();
 
-    unsigned Index = 0;
-    for (Index = 0; Index < Count; ++Index)
-        Lights[Index]->ApplyNearby(Camera, Pos3, &Ambient);
+    unsigned index = 0;
+    for (index = 0; index < count; ++index)
+        lights[index]->ApplyNearby(camera, pos3, &ambient);
 
     // Each float * 255.0 in double, truncated and clamped (G and B through FUN_004104c0).
-    int const R = ClampColorByte((int)((double)Ambient.r * 255.0));
-    int const G = ClampColorByte((int)((double)Ambient.g * 255.0));
-    int const B = ClampColorByte((int)((double)Ambient.b * 255.0));
-    unsigned Out = (unsigned)R | 0xffffff00;
-    Out = (Out << 8) | (unsigned)G;
-    Out = (Out << 8) | (unsigned)B;
-    DALib::g_Pipeline->SetRenderState(D3DRS_AMBIENT, (int)Out);
+    int const r = ClampColorByte((int)((double)ambient.r * 255.0));
+    int const g = ClampColorByte((int)((double)ambient.g * 255.0));
+    int const b = ClampColorByte((int)((double)ambient.b * 255.0));
+    unsigned out = (unsigned)r | 0xffffff00;
+    out = (out << 8) | (unsigned)g;
+    out = (out << 8) | (unsigned)b;
+    DALib::g_Pipeline->SetRenderState(D3DRS_AMBIENT, (int)out);
 }
 
 namespace
 {
     // DAT_0067556c / DAT_00675570 / DAT_00675574 -- the gamelit enable list: count, head, tail,
-    // chained through FGameLight::ListNext (+0xc8) / ListPrev (+0xcc).
-    int G_GameLightCount = 0;
-    FGameLight* G_GameLightHead = nullptr;
-    FGameLight* G_GameLightTail = nullptr;
+    // chained through CGameLight::ListNext (+0xc8) / ListPrev (+0xcc).
+    int g_GameLightCount = 0;
+    CGameLight* g_GameLightHead = nullptr;
+    CGameLight* g_GameLightTail = nullptr;
 
     // GameLight vtable slots 0 / 1 / 2, as retail dispatches them.
 
-    void GameLightCallDestroy(FGameLight* Light)
+    void GameLightCallDestroy(CGameLight* light)
     {
-        delete Light;
+        delete light;
     }
 
-    bool GameLightCallEnable(FGameLight* Light)
+    bool GameLightCallEnable(CGameLight* light)
     {
-        return Light->Enable();
+        return light->Enable();
     }
 
-    void GameLightCallDisable(FGameLight* Light)
+    void GameLightCallDisable(CGameLight* light)
     {
-        Light->Disable();
+        light->Disable();
     }
 }
 
 // The GameLight base subobject is at +0; null remains null.
-FEngineLight* EngineLightGameListHead()
+CEngineLight* EngineLightGameListHead()
 {
-    return G_GameLightHead;
+    return g_GameLightHead;
 }
 
-FEngineLight* EngineLightGameListNext(FEngineLight* Light)
+CEngineLight* EngineLightGameListNext(CEngineLight* light)
 {
     // +0xc8 of the GameLight containing this EngineLight base.
-    return static_cast<FGameLight*>(Light)->ListNext;
+    return static_cast<CGameLight*>(light)->m_ListNext;
 }
 
 // FUN_00537690, thiscall on a GameLight.
-bool FGameLight::Enable()
+bool CGameLight::Enable()
 {
-    if (((Flags >> 3) & 1) != 0)
+    if (((m_Flags >> 3) & 1) != 0)
         return true;
-    if (!FEngineLight::Enable())
+    if (!CEngineLight::Enable())
         return false;
     // Append at the tail, count and reference.
-    ListPrev = G_GameLightTail;
-    if (G_GameLightTail != nullptr)
-        G_GameLightTail->ListNext = this;
+    m_ListPrev = g_GameLightTail;
+    if (g_GameLightTail != nullptr)
+        g_GameLightTail->m_ListNext = this;
     else
-        G_GameLightHead = this;
-    G_GameLightTail = this;
-    ListNext = nullptr;
-    ++G_GameLightCount;
-    ++RefCount;
+        g_GameLightHead = this;
+    g_GameLightTail = this;
+    m_ListNext = nullptr;
+    ++g_GameLightCount;
+    ++m_RefCount;
     return true;
 }
 
 // FUN_005376f0, thiscall on a GameLight.
-void FGameLight::Disable()
+void CGameLight::Disable()
 {
-    if ((Flags & kLightFlagEnabled) == 0)
+    if ((m_Flags & LIGHT_FLAG_ENABLED) == 0)
         return;
-    FEngineLight::Disable();
-    FGameLight* const Prev = ListPrev;
-    if (Prev == nullptr)
+    CEngineLight::Disable();
+    CGameLight* const prev = m_ListPrev;
+    if (prev == nullptr)
     {
-        G_GameLightHead = ListNext;
-        if (G_GameLightHead != nullptr)
-            G_GameLightHead->ListPrev = nullptr;
+        g_GameLightHead = m_ListNext;
+        if (g_GameLightHead != nullptr)
+            g_GameLightHead->m_ListPrev = nullptr;
         else
-            G_GameLightTail = nullptr;
+            g_GameLightTail = nullptr;
     }
-    else if (ListNext == nullptr)
+    else if (m_ListNext == nullptr)
     {
-        G_GameLightTail = Prev;
-        Prev->ListNext = nullptr;
+        g_GameLightTail = prev;
+        prev->m_ListNext = nullptr;
     }
     else
     {
-        Prev->ListNext = ListNext;
-        ListNext->ListPrev = ListPrev;
+        prev->m_ListNext = m_ListNext;
+        m_ListNext->m_ListPrev = m_ListPrev;
     }
     // Clear the links, count and reference; slot 0 (1) at <= 0.
-    ListPrev = nullptr;
-    ListNext = nullptr;
-    --G_GameLightCount;
-    int const Remaining = --RefCount;
-    if (Remaining <= 0)
+    m_ListPrev = nullptr;
+    m_ListNext = nullptr;
+    --g_GameLightCount;
+    int const remaining = --m_RefCount;
+    if (remaining <= 0)
         GameLightCallDestroy(this);
 }
 
-void EngineLightSetAmbientRgbBytes(unsigned char const Rgb[3])
+void EngineLightSetAmbientRGBBytes(unsigned char const rgb[3])
 {
     // FUN_00410240. Retail does not test Rgb or DALib::g_Pipeline for null.
-    unsigned Packed = (unsigned)Rgb[0] | 0xffffff00;
-    Packed = (Packed << 8) | (unsigned)Rgb[1];
-    Packed = (Packed << 8) | (unsigned)Rgb[2];
-    DALib::g_Pipeline->SetRenderState(D3DRS_AMBIENT, (int)Packed);
+    unsigned packed = (unsigned)rgb[0] | 0xffffff00;
+    packed = (packed << 8) | (unsigned)rgb[1];
+    packed = (packed << 8) | (unsigned)rgb[2];
+    DALib::g_Pipeline->SetRenderState(D3DRS_AMBIENT, (int)packed);
 }
 
 namespace
 {
     // DAT_00675558. LAB_00538a40 constructs it (FUN_00538a70) and registers FUN_00539000 with
     // atexit -- this object's static constructor and destructor.
-    OwnerList<Light::AnimationArch> G_LightAnimations;
+    COwnerList<Light::CAnimationArch> g_LightAnimations;
 
-    // DAT_006789a4 -- the GameLight block pool {ElementSize 0x12C, FreeList 0, MaxFreeCount -1,
-    // CurrentFreeCount 0}, stored by the static initializer LAB_005374b0. FUN_00537a90 and
+    // DAT_006789a4 -- the GameLight block pool {m_ElementSize 0x12C, FreeList 0, m_MaxFreeCount -1,
+    // m_CurrentFreeCount 0}, stored by the static initializer LAB_005374b0. FUN_00537a90 and
     // FUN_00537af0 allocate from it, FUN_005375a0 returns every deleted GameLight to it, and
     // FUN_00537ab0 shrinks it.
-    Heap G_GameLightHeap(0x12c, -1);
+    Heap g_GameLightHeap(0x12c, -1);
 
 }
 
-FGameLight* GameLightConstruct(FGameLight* Light)
+CGameLight* GameLightConstruct(CGameLight* light)
 {
-    return ::new (Light) FGameLight;
+    return ::new (light) CGameLight;
 }
 
-FGameLight::FGameLight() : FEngineLight(kLightNone)
+CGameLight::CGameLight() : CEngineLight(LIGHT_NONE)
 {
     // FUN_005374e0 (thiscall). No null test; the list links +0xc8 / +0xcc are not written
-    // (FGameLight::Enable sets them).
-    RefCount = 1;
-    memset(&Anim, 0, sizeof(Anim));
-    Anim.CurrentIndex = -1;
-    Anim.Elapsed = -1.0f;
-    EngineIndex = 0xffffffff;
-    TransformSetIdentity(LocalXform);
-    VelocityX = 0.0f;
-    VelocityY = 0.0f;
-    VelocityZ = 0.0f;
+    // (CGameLight::Enable sets them).
+    m_RefCount = 1;
+    memset(&m_Anim, 0, sizeof(m_Anim));
+    m_Anim.m_CurrentIndex = -1;
+    m_Anim.m_Elapsed = -1.0f;
+    m_EngineIndex = 0xffffffff;
+    TransformSetIdentity(m_LocalXform);
+    m_VelocityX = 0.0f;
+    m_VelocityY = 0.0f;
+    m_VelocityZ = 0.0f;
 }
 
-FGameLight* GameLightCreatePoint(Vector const* Pos3, unsigned char const Rgb[3], float Range)
+CGameLight* GameLightCreatePoint(Vector const* pos3, unsigned char const rgb[3], float range)
 {
     // FUN_00537af0 — __cdecl. The block comes straight from the pool (not through
     // FUN_00537a90).
-    void* const Mem = G_GameLightHeap.Malloc();
+    void* const mem = g_GameLightHeap.Malloc();
     // Retail (00537afe..00537b0b) skips only the constructor on a null block and then calls the
     // setters and Enable on null. The port returns null at once, as it does when the light
     // cannot be enabled; the caller (CLauncher muzzle flash, cli_launcher.cpp) tests for null.
-    if (Mem == nullptr)
+    if (mem == nullptr)
         return nullptr;
-    FGameLight* const Light = GameLightConstruct(static_cast<FGameLight*>(Mem));
-    Light->SetType(kLightPoint, true);           // FUN_004110c0(1, 1)
-    Light->SetPosition(Pos3);          // FUN_00410ef0
-    Light->SetColorBytesAlt(Rgb);      // FUN_004115b0
-    Light->SetRadius(Range);           // FUN_00411300
-    if (Light->Enable()) // vtable slot 1
-        return Light;
+    CGameLight* const light = GameLightConstruct(static_cast<CGameLight*>(mem));
+    light->SetType(LIGHT_POINT, true);           // FUN_004110c0(1, 1)
+    light->SetPosition(pos3);          // FUN_00410ef0
+    light->SetColorBytesAlt(rgb);      // FUN_004115b0
+    light->SetRadius(range);           // FUN_00411300
+    if (light->Enable()) // vtable slot 1
+        return light;
 
-    int const Remaining = --Light->RefCount;
-    if (Remaining <= 0)
+    int const remaining = --light->m_RefCount;
+    if (remaining <= 0)
     {
-        delete Light;
+        delete light;
     }
     // Retail (00537b62..00537b69) pushes the range as a double for this %d; the port passes it
-    // as an int (truncated). Not reached: Enable always succeeds (FEngineLight::Enable).
-    FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: Could not load light of range %d",
+    // as an int (truncated). Not reached: Enable always succeeds (CEngineLight::Enable).
+    g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Could not load light of range %d",
           "E:\\FL\\Scratch\\Source\\Client\\space\\gamelit.cpp", 0x203,
-          (int)Range);
+          (int)range);
     return nullptr;
 }
 
-Light::AnimationArch::AnimationArch()
-    : OwnerList<AnimFrame>(), NameLen(0), KeyBuffers(true)
+Light::CAnimationArch::CAnimationArch()
+    : COwnerList<AnimFrame>(), m_NameLen(0), m_KeyBuffers(true)
 {
-    Name[0] = '\0';
+    m_Name[0] = '\0';
 }
 
-Light::AnimationArch::~AnimationArch()
+Light::CAnimationArch::~CAnimationArch()
 {
     // FUN_00538560: free() each spare copy and clear the slot; the member's and base's
     // destructors then run as in retail.
-    for (MetaNode<void>* Node = KeyBuffers.get_head(); Node != nullptr; Node = Node->Next)
+    for (MetaNode<void>* node = m_KeyBuffers.GetHead(); node != nullptr; node = node->next)
     {
-        ::free(Node->Data);
-        Node->Data = nullptr;
+        ::free(node->data);
+        node->data = nullptr;
     }
 }
 
-void LightAnimationLoad(char const* Path)
+void LightAnimationLoad(char const* path)
 {
-    INI_Reader Reader;
-    if (!Reader.open(Path, false) || !Reader.read_header())
+    INIReader reader;
+    if (!reader.Open(path, false) || !reader.ReadHeader())
         return;
 
     do
     {
-        if (!Reader.is_header("LightAnim"))
+        if (!reader.IsHeader("LightAnim"))
             continue;
 
-        Light::AnimationArch* const Anim = new Light::AnimationArch();
-        Light::AnimFrame* LastFrame = nullptr; // cleared per section
-        if (Reader.read_value())
+        Light::CAnimationArch* const anim = new Light::CAnimationArch();
+        Light::AnimFrame* lastFrame = nullptr; // cleared per section
+        if (reader.ReadValue())
         {
             do
             {
-                if (Reader.is_value("name"))
+                if (reader.IsValue("name"))
                 {
-                    char const* const Value = Reader.get_value_string();
-                    if (Value == nullptr)
+                    char const* const value = reader.GetValueString();
+                    if (value == nullptr)
                     {
-                        Anim->NameLen = 0;
-                        Anim->Name[0] = '\0';
+                        anim->m_NameLen = 0;
+                        anim->m_Name[0] = '\0';
                     }
                     else
                     {
-                        Anim->NameLen = CopyBoundedString(Anim->Name, 0x20, Value);
+                        anim->m_NameLen = CopyBoundedString(anim->m_Name, 0x20, value);
                     }
                 }
-                else if (Reader.is_value("frame"))
+                else if (reader.IsValue("frame"))
                 {
-                    LastFrame = new Light::AnimFrame;
-                    LastFrame->Time = Reader.get_value_float(0);
-                    LastFrame->Rgb[0] = (unsigned char)(
-                        (int)Reader.get_value_float(1));
-                    LastFrame->Rgb[1] = (unsigned char)(
-                        (int)Reader.get_value_float(2));
-                    LastFrame->Rgb[2] = (unsigned char)(
-                        (int)Reader.get_value_float(3));
-                    LastFrame->Intensity = Reader.get_value_float(4);
+                    lastFrame = new Light::AnimFrame;
+                    lastFrame->time = reader.GetValueFloat(0);
+                    lastFrame->rgb[0] = (unsigned char)(
+                        (int)reader.GetValueFloat(1));
+                    lastFrame->rgb[1] = (unsigned char)(
+                        (int)reader.GetValueFloat(2));
+                    lastFrame->rgb[2] = (unsigned char)(
+                        (int)reader.GetValueFloat(3));
+                    lastFrame->intensity = reader.GetValueFloat(4);
                     // Only a positive (or unordered) intensity is kept.
-                    if (LastFrame->Intensity <= 0.0f)
-                        LastFrame->Intensity = 0.01f;
-                    LastFrame->EndMarker = 0;
-                    Anim->append(LastFrame);
+                    if (lastFrame->intensity <= 0.0f)
+                        lastFrame->intensity = 0.01f;
+                    lastFrame->endMarker = 0;
+                    anim->Append(lastFrame);
                 }
-            } while (Reader.read_value());
+            } while (reader.ReadValue());
         }
 
-        if (LastFrame != nullptr)
-            LastFrame->EndMarker = -1;
-        G_LightAnimations.append(Anim);
-    } while (Reader.read_header());
+        if (lastFrame != nullptr)
+            lastFrame->endMarker = -1;
+        g_LightAnimations.Append(anim);
+    } while (reader.ReadHeader());
 }
 
 void LightAnimationFreeAll()
 {
     // FUN_00538ab0.
-    G_LightAnimations.free();
+    g_LightAnimations.Free();
 }
 
-Light::AnimationArch* GameLightFindAnimByName(char const* Name)
+Light::CAnimationArch* GameLightFindAnimByName(char const* name)
 {
     // FUN_00538e80.
-    for (MetaNode<Light::AnimationArch>* Node = G_LightAnimations.get_head(); Node != nullptr;
-         Node = Node->Next)
+    for (MetaNode<Light::CAnimationArch>* node = g_LightAnimations.GetHead(); node != nullptr;
+         node = node->next)
     {
-        if (_stricmp(Node->Data->Name, Name) == 0)
-            return Node->Data;
+        if (_stricmp(node->data->m_Name, name) == 0)
+            return node->data;
     }
     return nullptr;
 }
 
-void FGameLightAnimSlot::BindAnimKeys(Light::AnimationArch* Anim, float RangeScale,
-                                      float IntensityScale, float TimeScale, float StartTime)
+void GameLightAnimSlot::BindAnimKeys(Light::CAnimationArch* anim, float rangeScale,
+                                      float intensityScale, float timeScale, float startTime)
 {
     // FUN_005388e0 — thiscall on the slot, RET 0x14.
-    if (Def != nullptr)
+    if (m_Def != nullptr)
     {
-        Def->KeyBuffers.append(static_cast<void*>(this->Keys));
-        this->Keys = nullptr;
-        Def = nullptr;
+        m_Def->m_KeyBuffers.Append(static_cast<void*>(this->m_Keys));
+        this->m_Keys = nullptr;
+        m_Def = nullptr;
     }
 
-    Def = Anim;
-    MetaNode<void>* Spare = Anim->KeyBuffers.get_head();
-    Light::AnimFrame* Buffer;
-    if (Spare != nullptr)
-        Buffer = static_cast<Light::AnimFrame*>(Spare->Data);
+    m_Def = anim;
+    MetaNode<void>* spare = anim->m_KeyBuffers.GetHead();
+    Light::AnimFrame* buffer;
+    if (spare != nullptr)
+        buffer = static_cast<Light::AnimFrame*>(spare->data);
     else
-        Buffer = static_cast<Light::AnimFrame*>(malloc(Anim->count() * sizeof(Light::AnimFrame)));
-    Anim->KeyBuffers.remove(Spare); // FUN_0043cf80; a null node is a no-op
-    this->Keys = Buffer;
-    KeyCount = (int)Def->count();
+        buffer = static_cast<Light::AnimFrame*>(malloc(anim->Count() * sizeof(Light::AnimFrame)));
+    anim->m_KeyBuffers.Remove(spare); // FUN_0043cf80; a null node is a no-op
+    this->m_Keys = buffer;
+    m_KeyCount = (int)m_Def->Count();
 
-    int Index = 0;
-    for (MetaNode<Light::AnimFrame>* Node = Def->get_head(); Node != nullptr;
-         Node = Node->Next)
+    int index = 0;
+    for (MetaNode<Light::AnimFrame>* node = m_Def->GetHead(); node != nullptr;
+         node = node->next)
     {
-        this->Keys[Index] = *Node->Data;
-        this->Keys[Index].Time *= TimeScale;
-        this->Keys[Index].Intensity *= IntensityScale;
-        ++Index;
+        this->m_Keys[index] = *node->data;
+        this->m_Keys[index].time *= timeScale;
+        this->m_Keys[index].intensity *= intensityScale;
+        ++index;
     }
 
-    Elapsed = StartTime;
-    this->RangeScale = RangeScale;
-    CurrentIndex = 0;
+    m_Elapsed = startTime;
+    this->m_RangeScale = rangeScale;
+    m_CurrentIndex = 0;
 
-    int const Count = KeyCount;
-    Light::AnimFrame const* const Keys = this->Keys;
+    int const count = m_KeyCount;
+    Light::AnimFrame const* const keys = this->m_Keys;
     // A last key at or before the start time (ordered) ends it here.
-    if (Keys[Count - 1].Time <= StartTime)
+    if (keys[count - 1].time <= startTime)
     {
-        CurrentIndex = -1;
+        m_CurrentIndex = -1;
         return;
     }
-    for (int Key = 0; Key < Count; ++Key)
+    for (int key = 0; key < count; ++key)
     {
         // Keys at or after the start time (and unordered ones) are skipped.
-        if (Keys[Key].Time < StartTime)
-            CurrentIndex = Key;
+        if (keys[key].time < startTime)
+            m_CurrentIndex = key;
     }
 }
 
-bool FGameLight::AttachAnim(Light::AnimationArch* Anim, float IntensityScale, float TimeScale,
-                            float StartTime)
+bool CGameLight::AttachAnim(Light::CAnimationArch* anim, float intensityScale, float timeScale,
+                            float startTime)
 {
     // FUN_00537960.
-    this->Anim.BindAnimKeys(Anim, D3d.Range, IntensityScale, TimeScale,
-                            StartTime);
-    bool const bBound = this->Anim.Keys != nullptr;
-    if (bBound)
-        ++RefCount;
-    return bBound;
+    this->m_Anim.BindAnimKeys(anim, m_D3d.range, intensityScale, timeScale,
+                            startTime);
+    bool const bound = this->m_Anim.m_Keys != nullptr;
+    if (bound)
+        ++m_RefCount;
+    return bound;
 }
 
-void FGameLightAnimSlot::TickAnim(float Dt, FGameLight* Light)
+void GameLightAnimSlot::TickAnim(float dt, CGameLight* light)
 {
     // FUN_005386d0 — thiscall on the slot, RET 8.
-    Light::AnimFrame* const Keys = this->Keys;
-    if (Keys == nullptr)
+    Light::AnimFrame* const keys = this->m_Keys;
+    if (keys == nullptr)
         return;
-    if (CurrentIndex < 0)
+    if (m_CurrentIndex < 0)
         return;
 
-    int const Count = KeyCount;
-    Light::AnimFrame const* const Last = &Keys[Count - 1];
+    int const count = m_KeyCount;
+    Light::AnimFrame const* const last = &keys[count - 1];
     // The sum stays unrounded on the x87 stack for the compares.
-    double const Elapsed = (double)Dt + this->Elapsed;
-    this->Elapsed = (float)Elapsed;
+    double const elapsed = (double)dt + this->m_Elapsed;
+    this->m_Elapsed = (float)elapsed;
 
     // Before the last key (or unordered) scans forward.
-    if (!(Elapsed >= Last->Time))
+    if (!(elapsed >= last->time))
     {
-        for (int Index = CurrentIndex; Index < Count; ++Index)
+        for (int index = m_CurrentIndex; index < count; ++index)
         {
             // Only a key strictly before Elapsed moves the index.
-            if (Elapsed > Keys[Index].Time)
-                CurrentIndex = Index;
+            if (elapsed > keys[index].time)
+                m_CurrentIndex = index;
         }
     }
     else
     {
-        CurrentIndex = -1;
+        m_CurrentIndex = -1;
     }
 
-    int const Current = CurrentIndex;
-    if (Current != -1)
+    int const current = m_CurrentIndex;
+    if (current != -1)
     {
-        Light::AnimFrame const& From = Keys[Current];
-        Light::AnimFrame const& To = Keys[Current + 1];
+        Light::AnimFrame const& from = keys[current];
+        Light::AnimFrame const& to = keys[current + 1];
         // The blend is rounded to float before use.
-        float const Blend = (float)((Elapsed - From.Time) /
-                                               ((double)To.Time - From.Time));
+        float const blend = (float)((elapsed - from.time) /
+                                               ((double)to.time - from.time));
 
         // Per channel in double, truncated, low byte kept.
-        unsigned char Rgb[3];
-        for (int Channel = 0; Channel < 3; ++Channel)
+        unsigned char rgb[3];
+        for (int channel = 0; channel < 3; ++channel)
         {
-            int const Delta =
-                (int)To.Rgb[Channel] - (int)From.Rgb[Channel];
-            Rgb[Channel] = (unsigned char)(
-                (int)(Delta * (double)Blend + From.Rgb[Channel]));
+            int const delta =
+                (int)to.rgb[channel] - (int)from.rgb[channel];
+            rgb[channel] = (unsigned char)(
+                (int)(delta * (double)blend + from.rgb[channel]));
         }
-        Light->SetColorBytesAlt(Rgb); // FUN_004115b0
+        light->SetColorBytesAlt(rgb); // FUN_004115b0
 
-        double const Intensity =
-            ((double)To.Intensity - From.Intensity) * Blend + From.Intensity;
-        Light->SetRadius((float)(Intensity * RangeScale));
+        double const intensity =
+            ((double)to.intensity - from.intensity) * blend + from.intensity;
+        light->SetRadius((float)(intensity * m_RangeScale));
         return;
     }
 
-    if (Last->EndMarker == -1)
+    if (last->endMarker == -1)
     {
         // FUN_005379b0, inlined in retail.
-        Light->AnimDetach();
+        light->AnimDetach();
         return;
     }
 
-    Light->SetColorBytesAlt(Last->Rgb);
-    Light->SetRadius(Last->Intensity * RangeScale);
+    light->SetColorBytesAlt(last->rgb);
+    light->SetRadius(last->intensity * m_RangeScale);
 }
 
-I3DMathEngine* G_GameLightMath = nullptr; // DAT_006789c0
+CI3DMathEngine* g_GameLightMath = nullptr; // DAT_006789c0
 
-void FGameLight::Tick(float Dt)
+void CGameLight::Tick(float dt)
 {
     // FUN_00537860 (thiscall, RET 4). No null test on the light: both callers (the list walk
     // FUN_00538390 through vtable slot 3 and the equip light's tick) hand a live one.
-    if ((Flags & kLightFlagEnabled) == 0)
+    if ((m_Flags & LIGHT_FLAG_ENABLED) == 0)
         return;
-    if (EngineIndex == 0xffffffff)
+    if (m_EngineIndex == 0xffffffff)
     {
         // x87 precision: the z product is rounded to a float before its add; x and y are
         // rounded once, after theirs.
-        double const Xv = (double)Dt * (double)VelocityX;
-        double const Yv = (double)Dt * (double)VelocityY;
-        float const Zv = (float)((double)Dt * (double)VelocityZ);
-        Vector Pos;
-        Pos.x = (float)(Xv + (double)Position.x);
-        Pos.y = (float)(Yv + (double)Position.y);
-        Pos.z = (float)((double)Zv + (double)Position.z);
-        this->SetPosition(&Pos);
+        double const xv = (double)dt * (double)m_VelocityX;
+        double const yv = (double)dt * (double)m_VelocityY;
+        float const zv = (float)((double)dt * (double)m_VelocityZ);
+        Vector pos;
+        pos.x = (float)(xv + (double)m_Position.x);
+        pos.y = (float)(yv + (double)m_Position.y);
+        pos.z = (float)((double)zv + (double)m_Position.z);
+        this->SetPosition(&pos);
     }
     else
     {
         // No null test on the engine or the result.
-        const float* const InstRaw = (const float*)DALib::g_Engine->GetInstanceTransform(
-            EngineIndex);
-        if (G_GameLightMath == nullptr)
-            G_GameLightMath = Acquire3DMathEngine();
-        Transform World;
-        G_GameLightMath->MulTransform(World, *reinterpret_cast<Transform const*>(InstRaw),
-                                      LocalXform);
-        Transform const Copy = World;
-        EngineLightSetTransform(this, &Copy.Rotation.E[0][0], &Copy.Translation);
+        const float* const instRaw = (const float*)DALib::g_Engine->GetInstanceTransform(
+            m_EngineIndex);
+        if (g_GameLightMath == nullptr)
+            g_GameLightMath = Acquire3DMathEngine();
+        Transform world;
+        g_GameLightMath->MulTransform(world, *reinterpret_cast<Transform const*>(instRaw),
+                                      m_LocalXform);
+        Transform const copy = world;
+        EngineLightSetTransform(this, &copy.rotation.e[0][0], &copy.translation);
     }
-    if (Anim.Keys != nullptr)
-        Anim.TickAnim(Dt, this);
+    if (m_Anim.m_Keys != nullptr)
+        m_Anim.TickAnim(dt, this);
 }
 
-void GameLightTickAll(float Dt)
+void GameLightTickAll(float dt)
 {
     // FUN_00538390: each light's next is read before its vtable slot 3 runs.
-    FGameLight* Light = G_GameLightHead;
-    while (Light != nullptr)
+    CGameLight* light = g_GameLightHead;
+    while (light != nullptr)
     {
-        FGameLight* const Next = Light->ListNext;
-        Light->Tick(Dt);
-        Light = Next;
+        CGameLight* const next = light->m_ListNext;
+        light->Tick(dt);
+        light = next;
     }
 }
 
 void GameLightLeaveSystem()
 {
     // FUN_005383c0.
-    FGameLight* LocalHead = nullptr;
-    FGameLight* LocalTail = nullptr;
-    int LocalCount = 0;              // never read
-    FGameLight* Light = G_GameLightHead;
-    while (Light != nullptr)
+    CGameLight* localHead = nullptr;
+    CGameLight* localTail = nullptr;
+    int localCount = 0;              // never read
+    CGameLight* light = g_GameLightHead;
+    while (light != nullptr)
     {
-        FGameLight* const Next = Light->ListNext;
-        ++Light->RefCount;
+        CGameLight* const next = light->m_ListNext;
+        ++light->m_RefCount;
         // FUN_005379b0, inlined in retail.
-        if (Light->Anim.Keys != nullptr)
+        if (light->m_Anim.m_Keys != nullptr)
         {
-            if (Light->Anim.Def != nullptr)
+            if (light->m_Anim.m_Def != nullptr)
             {
                 // FUN_005ae700 on Def+0x38 with Keys.
-                Light->Anim.Def->KeyBuffers.append(static_cast<void*>(Light->Anim.Keys));
-                Light->Anim.Keys = nullptr;
-                Light->Anim.Def = nullptr;
+                light->m_Anim.m_Def->m_KeyBuffers.Append(static_cast<void*>(light->m_Anim.m_Keys));
+                light->m_Anim.m_Keys = nullptr;
+                light->m_Anim.m_Def = nullptr;
             }
-            GameLightCallDisable(Light);
-            int const AfterDetach = --Light->RefCount;
-            if (AfterDetach <= 0)
+            GameLightCallDisable(light);
+            int const afterDetach = --light->m_RefCount;
+            if (afterDetach <= 0)
             {
-                GameLightCallDestroy(Light);
+                GameLightCallDestroy(light);
                 // Retail (0x00538441) goes on with the destroyed light: it disables it again,
                 // releases it a second time and may relink and re-enable it. The port moves on
                 // to the next light.
-                Light = Next;
+                light = next;
                 continue;
             }
         }
-        GameLightCallDisable(Light);
-        int const Remaining = --Light->RefCount;
-        if (Remaining <= 0)
+        GameLightCallDisable(light);
+        int const remaining = --light->m_RefCount;
+        if (remaining <= 0)
         {
-            GameLightCallDestroy(Light);
+            GameLightCallDestroy(light);
             // Retail (0x0053846d) skips the relink only for exactly 0 and relinks a light whose
             // count went negative after destroying it. The port relinks no destroyed light.
-            Light = Next;
+            light = next;
             continue;
         }
-        Light->ListPrev = LocalTail;
-        if (LocalTail != nullptr)
-            LocalTail->ListNext = Light;
+        light->m_ListPrev = localTail;
+        if (localTail != nullptr)
+            localTail->m_ListNext = light;
         else
-            LocalHead = Light;
-        ++LocalCount;
-        LocalTail = Light;
-        Light->ListNext = nullptr;
-        Light = Next;
+            localHead = light;
+        ++localCount;
+        localTail = light;
+        light->m_ListNext = nullptr;
+        light = next;
     }
-    (void)LocalCount;
+    (void)localCount;
 
     // Each local entry unlinked from its neighbours, its links cleared, then re-enabled.
-    Light = LocalHead;
-    while (Light != nullptr)
+    light = localHead;
+    while (light != nullptr)
     {
-        FGameLight* const Prev = Light->ListPrev;
-        FGameLight* const Next = Light->ListNext;
-        if (Prev == nullptr)
+        CGameLight* const prev = light->m_ListPrev;
+        CGameLight* const next = light->m_ListNext;
+        if (prev == nullptr)
         {
-            if (Next != nullptr)
-                Next->ListPrev = nullptr;
+            if (next != nullptr)
+                next->m_ListPrev = nullptr;
         }
-        else if (Next == nullptr)
+        else if (next == nullptr)
         {
-            Prev->ListNext = nullptr;
+            prev->m_ListNext = nullptr;
         }
         else
         {
-            Prev->ListNext = Next;
-            Next->ListPrev = Light->ListPrev;
+            prev->m_ListNext = next;
+            next->m_ListPrev = light->m_ListPrev;
         }
-        Light->ListPrev = nullptr;
-        Light->ListNext = nullptr;
-        GameLightCallEnable(Light);
-        Light = Next;
+        light->m_ListPrev = nullptr;
+        light->m_ListNext = nullptr;
+        GameLightCallEnable(light);
+        light = next;
     }
 }
 
 void GameLightReleaseAll()
 {
     // FUN_00538520. The list itself is not touched.
-    FGameLight* Light = G_GameLightHead;
-    while (Light != nullptr)
+    CGameLight* light = g_GameLightHead;
+    while (light != nullptr)
     {
-        FGameLight* const Next = Light->ListNext;
-        int const Remaining = --Light->RefCount;
-        if (Remaining <= 0)
-            GameLightCallDestroy(Light);
-        Light = Next;
+        CGameLight* const next = light->m_ListNext;
+        int const remaining = --light->m_RefCount;
+        if (remaining <= 0)
+            GameLightCallDestroy(light);
+        light = next;
     }
 }
 
-void* GameLightHeapAlloc(size_t Size)
+void* GameLightHeapAlloc(size_t size)
 {
     // FUN_00537a90 — GameLight::operator new.
-    if (Size != 0x12c)
-        return malloc(Size);
-    return G_GameLightHeap.Malloc();
+    if (size != 0x12c)
+        return malloc(size);
+    return g_GameLightHeap.Malloc();
 }
 
 void GameLightHeapShrink()
 {
     // FUN_00537ab0.
-    G_GameLightHeap.Shrink();
+    g_GameLightHeap.Shrink();
 }
 
-void FGameLight::AddRef()
+void CGameLight::AddRef()
 {
     // FUN_00537ac0 (thiscall). No null test (every caller tests or dereferences the light
     // first).
-    RefCount = RefCount + 1;
+    m_RefCount = m_RefCount + 1;
 }
 
-int FGameLight::Release()
+int CGameLight::Release()
 {
     // FUN_00537ad0 (thiscall): at <= 0 the deleting destructor (vtable slot 0); the new count
     // returned. No null test.
-    int const Next = RefCount - 1;
-    RefCount = Next;
-    if (Next <= 0)
+    int const next = m_RefCount - 1;
+    m_RefCount = next;
+    if (next <= 0)
     {
         delete this;
     }
-    return Next;
+    return next;
 }
 
-void FGameLight::AnimDetach()
+void CGameLight::AnimDetach()
 {
     // FUN_005379b0.
-    if (Anim.Keys == nullptr)
+    if (m_Anim.m_Keys == nullptr)
         return;
-    if (Anim.Def != nullptr)
+    if (m_Anim.m_Def != nullptr)
     {
-        Anim.Def->KeyBuffers.append(static_cast<void*>(Anim.Keys));
-        Anim.Keys = nullptr;
-        Anim.Def = nullptr;
+        m_Anim.m_Def->m_KeyBuffers.Append(static_cast<void*>(m_Anim.m_Keys));
+        m_Anim.m_Keys = nullptr;
+        m_Anim.m_Def = nullptr;
     }
 
     Disable(); // vtable slot 2
-    int const Remaining = --RefCount;
-    if (Remaining <= 0)
+    int const remaining = --m_RefCount;
+    if (remaining <= 0)
         delete this; // vtable slot 0
 }
 
-void FGameLight::Load(INI_Reader* Reader)
+void CGameLight::Load(INIReader* reader)
 {
     // FUN_00537a40 — __thiscall, RET 4: every value of the [LightSource] section goes to
     // FUN_00411690 (value string fetched before the key name, as retail does), then vtable
     // slot 1 (enable).
-    while (Reader->read_value())
+    while (reader->ReadValue())
     {
-        char const* const Value = Reader->get_value_string();
-        char const* const Name = Reader->get_name_ptr();
-        this->ReadValue(Name, Value);
+        char const* const value = reader->GetValueString();
+        char const* const name = reader->GetNamePtr();
+        this->ReadValue(name, value);
     }
     Enable(); // vtable slot 1
 }
 
-FEngineLight::~FEngineLight()
+CEngineLight::~CEngineLight()
 {
     DestructLightBody(this);
 }
 
-FGameLight::~FGameLight()
+CGameLight::~CGameLight()
 {
-    Light::AnimationArch* const Def = Anim.Def;
-    if (Def != nullptr)
+    Light::CAnimationArch* const def = m_Anim.m_Def;
+    if (def != nullptr)
     {
-        Def->KeyBuffers.append(static_cast<void*>(Anim.Keys));
-        Anim.Keys = nullptr;
-        Anim.Def = nullptr;
+        def->m_KeyBuffers.Append(static_cast<void*>(m_Anim.m_Keys));
+        m_Anim.m_Keys = nullptr;
+        m_Anim.m_Def = nullptr;
     }
 }
 
-void FGameLight::operator delete(void* Memory)
+void CGameLight::operator delete(void* memory)
 {
-    G_GameLightHeap.Free(Memory);
+    g_GameLightHeap.Free(memory);
 }
 

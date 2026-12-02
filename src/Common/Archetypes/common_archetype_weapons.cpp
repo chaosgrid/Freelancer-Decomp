@@ -30,933 +30,933 @@ namespace Archetype
 {
     namespace
     {
-        unsigned LookupHpType(char const* Name)
+        unsigned LookupHPType(char const* name)
         {
-            unsigned Value = HpTypeGun;
-            if (TryLookupHpType(Name, &Value))
-                return Value;
-            return HpTypeGun;
+            unsigned value = HP_TYPE_GUN;
+            if (TryLookupHPType(name, &value))
+                return value;
+            return HP_TYPE_GUN;
         }
     }
 
     // 0x062f6f90 (+0x7c).
-    Equipment* Projectile::get_loot_appearance()
+    CEquipmentArchetype* CProjectileArchetype::GetLootAppearance()
     {
-        if (LootAppearance != nullptr)
-            return LootAppearance;
+        if (m_LootAppearance != nullptr)
+            return m_LootAppearance;
         return this;
     }
 
-    Launcher::Launcher(ICliObj* InCompanion)
-        : AttachedEquipment(InCompanion)
-        , DamagePerFire(0.0f)
-        , PowerUsage(0.0f)
-        , RefireDelay(0.0f)
-        , MuzzleVelocity(0.0f)
+    CLauncherArchetype::CLauncherArchetype(ICliObj* inCompanion)
+        : CAttachedEquipmentArchetype(inCompanion)
+        , m_DamagePerFire(0.0f)
+        , m_PowerUsage(0.0f)
+        , m_RefireDelay(0.0f)
+        , m_MuzzleVelocity(0.0f)
     {
-        ProjectileArchetype.clear();
-        UseAnimation.clear();
+        m_ProjectileArchetype.Clear();
+        m_UseAnimation.Clear();
     }
 
-    bool Launcher::read(INI_Reader& Reader)
+    bool CLauncherArchetype::Read(INIReader& reader)
     {
-        if (AttachedEquipment::read(Reader))
+        if (CAttachedEquipmentArchetype::Read(reader))
             return true;
 
-        if (Reader.is_value("damage_per_fire"))
+        if (reader.IsValue("damage_per_fire"))
         {
-            DamagePerFire = Reader.get_value_float(0);
-            return true;
-        }
-
-        if (Reader.is_value("power_usage"))
-        {
-            PowerUsage = Reader.get_value_float(0);
+            m_DamagePerFire = reader.GetValueFloat(0);
             return true;
         }
 
-        if (Reader.is_value("refire_delay"))
+        if (reader.IsValue("power_usage"))
         {
-            RefireDelay = Reader.get_value_float(0);
+            m_PowerUsage = reader.GetValueFloat(0);
             return true;
         }
 
-        if (Reader.is_value("muzzle_velocity"))
+        if (reader.IsValue("refire_delay"))
         {
-            MuzzleVelocity = Reader.get_value_float(0);
+            m_RefireDelay = reader.GetValueFloat(0);
             return true;
         }
 
-        if (Reader.is_value("projectile_archetype"))
+        if (reader.IsValue("muzzle_velocity"))
         {
-            ProjectileArchetype.Id = CreateID(Reader.get_value_string());
+            m_MuzzleVelocity = reader.GetValueFloat(0);
             return true;
         }
 
-        if (Reader.is_value("use_animation"))
+        if (reader.IsValue("projectile_archetype"))
         {
-            UseAnimation.Value = StringAlloc(Reader.get_value_string(), false);
+            m_ProjectileArchetype.m_ID = CreateID(reader.GetValueString());
+            return true;
+        }
+
+        if (reader.IsValue("use_animation"))
+        {
+            m_UseAnimation.m_Value = StringAlloc(reader.GetValueString(), false);
             return true;
         }
 
         return false;
     }
 
-    void Launcher::redefine(Root const& Other)
+    void CLauncherArchetype::Redefine(CRootArchetype const& other)
     {
-        AttachedEquipment::redefine(Other);
-        Launcher const* Donor = static_cast<Launcher const*>(&Other);
-        if (Donor->PowerUsage != PowerUsage)
-            PowerUsage = Donor->PowerUsage;
-        if (Donor->MuzzleVelocity != MuzzleVelocity)
-            MuzzleVelocity = Donor->MuzzleVelocity;
-        if (Donor->ProjectileArchetype.Id != ProjectileArchetype.Id)
-            ProjectileArchetype.Id = Donor->ProjectileArchetype.Id;
-        if (Donor->RefireDelay != RefireDelay)
-            RefireDelay = Donor->RefireDelay;
+        CAttachedEquipmentArchetype::Redefine(other);
+        CLauncherArchetype const* donor = static_cast<CLauncherArchetype const*>(&other);
+        if (donor->m_PowerUsage != m_PowerUsage)
+            m_PowerUsage = donor->m_PowerUsage;
+        if (donor->m_MuzzleVelocity != m_MuzzleVelocity)
+            m_MuzzleVelocity = donor->m_MuzzleVelocity;
+        if (donor->m_ProjectileArchetype.m_ID != m_ProjectileArchetype.m_ID)
+            m_ProjectileArchetype.m_ID = donor->m_ProjectileArchetype.m_ID;
+        if (donor->m_RefireDelay != m_RefireDelay)
+            m_RefireDelay = donor->m_RefireDelay;
     }
 
-    AClassType Launcher::get_class_type() const
+    AClassType CLauncherArchetype::GetClassType() const
     {
-        return AClassLauncher;
+        return A_CLASS_LAUNCHER;
     }
 
     // Retail 0626e8d0. No self test.
-    Launcher& Launcher::operator=(Launcher const& Other)
+    CLauncherArchetype& CLauncherArchetype::operator=(CLauncherArchetype const& other)
     {
-        AttachedEquipment::operator=(Other);
-        DamagePerFire = Other.DamagePerFire;
-        PowerUsage = Other.PowerUsage;
-        RefireDelay = Other.RefireDelay;
-        MuzzleVelocity = Other.MuzzleVelocity;
-        ProjectileArchetype = Other.ProjectileArchetype;
-        UseAnimation = Other.UseAnimation;
+        CAttachedEquipmentArchetype::operator=(other);
+        m_DamagePerFire = other.m_DamagePerFire;
+        m_PowerUsage = other.m_PowerUsage;
+        m_RefireDelay = other.m_RefireDelay;
+        m_MuzzleVelocity = other.m_MuzzleVelocity;
+        m_ProjectileArchetype = other.m_ProjectileArchetype;
+        m_UseAnimation = other.m_UseAnimation;
         return *this;
     }
 
-    Gun::Gun(ICliObj* InCompanion)
-        : Launcher(InCompanion)
-        , DispersionAngle(0.0f)
-        , TurnRate(0.2617994f)  // 0x3e860a92, 15 degrees in radians
-        , AzimuthMin(0.0f)
-        , AzimuthMax(0.0f)
-        , ElevationMin(0.0f)
-        , ElevationMax(0.0f)
-        , bAzimuthValid(false)
-        , bElevationValid(false)
-        , bAutoTurret(false)
-        , PadBb(0)
-        , HpGunTypesBegin(nullptr)
-        , HpGunTypesEnd(nullptr)
-        , HpGunTypesCap(nullptr)
-        , bRangeCached(false)
-        , CachedMunitionRange(0.0f)
+    CGunArchetype::CGunArchetype(ICliObj* inCompanion)
+        : CLauncherArchetype(inCompanion)
+        , m_DispersionAngle(0.0f)
+        , m_TurnRate(0.2617994f)  // 0x3e860a92, 15 degrees in radians
+        , m_AzimuthMin(0.0f)
+        , m_AzimuthMax(0.0f)
+        , m_ElevationMin(0.0f)
+        , m_ElevationMax(0.0f)
+        , m_AzimuthValid(false)
+        , m_ElevationValid(false)
+        , m_AutoTurret(false)
+        , m_PadBb(0)
+        , m_HPGunTypesBegin(nullptr)
+        , m_HPGunTypesEnd(nullptr)
+        , m_HPGunTypesCap(nullptr)
+        , m_RangeCached(false)
+        , m_CachedMunitionRange(0.0f)
     {
-        memset(PadBc, 0, sizeof(PadBc));
-        PadCd[0] = 0;
-        PadCd[1] = 0;
-        PadCd[2] = 0;
+        memset(m_PadBc, 0, sizeof(m_PadBc));
+        m_PadCD[0] = 0;
+        m_PadCD[1] = 0;
+        m_PadCD[2] = 0;
     }
 
-    Gun::Gun(Gun const& Other)
-        : Launcher(Other)
-        , DispersionAngle(Other.DispersionAngle)
-        , TurnRate(Other.TurnRate)
-        , AzimuthMin(Other.AzimuthMin)
-        , AzimuthMax(Other.AzimuthMax)
-        , ElevationMin(Other.ElevationMin)
-        , ElevationMax(Other.ElevationMax)
-        , bAzimuthValid(Other.bAzimuthValid)
-        , bElevationValid(Other.bElevationValid)
-        , bAutoTurret(Other.bAutoTurret)
-        , PadBb(0)
-        , bRangeCached(Other.bRangeCached)
-        , CachedMunitionRange(Other.CachedMunitionRange)
+    CGunArchetype::CGunArchetype(CGunArchetype const& other)
+        : CLauncherArchetype(other)
+        , m_DispersionAngle(other.m_DispersionAngle)
+        , m_TurnRate(other.m_TurnRate)
+        , m_AzimuthMin(other.m_AzimuthMin)
+        , m_AzimuthMax(other.m_AzimuthMax)
+        , m_ElevationMin(other.m_ElevationMin)
+        , m_ElevationMax(other.m_ElevationMax)
+        , m_AzimuthValid(other.m_AzimuthValid)
+        , m_ElevationValid(other.m_ElevationValid)
+        , m_AutoTurret(other.m_AutoTurret)
+        , m_PadBb(0)
+        , m_RangeCached(other.m_RangeCached)
+        , m_CachedMunitionRange(other.m_CachedMunitionRange)
     {
         // Retail 0x0626ea00; +0xbb is not copied, the allocator byte at +0xbc is.
-        memset(PadBc, 0, sizeof(PadBc));
-        PadBc[0] = Other.PadBc[0];
-        CopyConstructHpTypes(HpGunTypesBegin, HpGunTypesEnd, HpGunTypesCap,
-                             Other.HpGunTypesBegin, Other.HpGunTypesEnd);
-        PadCd[0] = 0;
-        PadCd[1] = 0;
-        PadCd[2] = 0;
+        memset(m_PadBc, 0, sizeof(m_PadBc));
+        m_PadBc[0] = other.m_PadBc[0];
+        CopyConstructHPTypes(m_HPGunTypesBegin, m_HPGunTypesEnd, m_HPGunTypesCap,
+                             other.m_HPGunTypesBegin, other.m_HPGunTypesEnd);
+        m_PadCD[0] = 0;
+        m_PadCD[1] = 0;
+        m_PadCD[2] = 0;
     }
 
-    Gun& Gun::operator=(Gun const& Other)
+    CGunArchetype& CGunArchetype::operator=(CGunArchetype const& other)
     {
         // Retail 0x0626ebe0: no self test except around the array; the allocator byte at +0xbc
         // is not copied.
-        Equipment::operator=(Other);
-        SeparationExplosion = Other.SeparationExplosion;
-        DebrisType = Other.DebrisType;
-        ChildImpulse = Other.ChildImpulse;
-        ParentImpulse = Other.ParentImpulse;
-        HpChild = Other.HpChild;
-        Toughness = Other.Toughness;
-        DamagePerFire = Other.DamagePerFire;
-        PowerUsage = Other.PowerUsage;
-        RefireDelay = Other.RefireDelay;
-        MuzzleVelocity = Other.MuzzleVelocity;
-        ProjectileArchetype = Other.ProjectileArchetype;
-        UseAnimation = Other.UseAnimation;
-        DispersionAngle = Other.DispersionAngle;
-        TurnRate = Other.TurnRate;
-        AzimuthMin = Other.AzimuthMin;
-        AzimuthMax = Other.AzimuthMax;
-        ElevationMin = Other.ElevationMin;
-        ElevationMax = Other.ElevationMax;
-        bAzimuthValid = Other.bAzimuthValid;
-        bElevationValid = Other.bElevationValid;
-        bAutoTurret = Other.bAutoTurret;
-        if (this != &Other)
+        CEquipmentArchetype::operator=(other);
+        m_SeparationExplosion = other.m_SeparationExplosion;
+        m_DebrisType = other.m_DebrisType;
+        m_ChildImpulse = other.m_ChildImpulse;
+        m_ParentImpulse = other.m_ParentImpulse;
+        m_HPChild = other.m_HPChild;
+        m_Toughness = other.m_Toughness;
+        m_DamagePerFire = other.m_DamagePerFire;
+        m_PowerUsage = other.m_PowerUsage;
+        m_RefireDelay = other.m_RefireDelay;
+        m_MuzzleVelocity = other.m_MuzzleVelocity;
+        m_ProjectileArchetype = other.m_ProjectileArchetype;
+        m_UseAnimation = other.m_UseAnimation;
+        m_DispersionAngle = other.m_DispersionAngle;
+        m_TurnRate = other.m_TurnRate;
+        m_AzimuthMin = other.m_AzimuthMin;
+        m_AzimuthMax = other.m_AzimuthMax;
+        m_ElevationMin = other.m_ElevationMin;
+        m_ElevationMax = other.m_ElevationMax;
+        m_AzimuthValid = other.m_AzimuthValid;
+        m_ElevationValid = other.m_ElevationValid;
+        m_AutoTurret = other.m_AutoTurret;
+        if (this != &other)
         {
-            AssignHpTypes(HpGunTypesBegin, HpGunTypesEnd, HpGunTypesCap,
-                          Other.HpGunTypesBegin, Other.HpGunTypesEnd);
+            AssignHPTypes(m_HPGunTypesBegin, m_HPGunTypesEnd, m_HPGunTypesCap,
+                          other.m_HPGunTypesBegin, other.m_HPGunTypesEnd);
         }
-        bRangeCached = Other.bRangeCached;
-        CachedMunitionRange = Other.CachedMunitionRange;
+        m_RangeCached = other.m_RangeCached;
+        m_CachedMunitionRange = other.m_CachedMunitionRange;
         return *this;
     }
 
-    Gun::~Gun()
+    CGunArchetype::~CGunArchetype()
     {
         // Common.dll.c 0xee50: free the dynamic array living at +0xc0 before Root's base
         // destructor runs.
-        free(HpGunTypesBegin);
-        HpGunTypesBegin = nullptr;
-        HpGunTypesEnd = nullptr;
-        HpGunTypesCap = nullptr;
+        free(m_HPGunTypesBegin);
+        m_HPGunTypesBegin = nullptr;
+        m_HPGunTypesEnd = nullptr;
+        m_HPGunTypesCap = nullptr;
     }
 
     namespace
     {
         // Common.dll.c 0x96550 hp_gun_type push. VC6 vector<unsigned> push_back: grow by
         // doubling (1 if empty/size<2) when full, else append in place. Mirrors
-        // PushShieldHpType for ShieldGenerator::HpShieldTypes* above.
-        void PushGunHpType(Gun& Weapon, unsigned Value)
+        // PushShieldHPType for ShieldGenerator::HpShieldTypes* above.
+        void PushGunHPType(CGunArchetype& weapon, unsigned value)
         {
-            if (Weapon.HpGunTypesEnd == Weapon.HpGunTypesCap)
+            if (weapon.m_HPGunTypesEnd == weapon.m_HPGunTypesCap)
             {
-                unsigned OldSize = Weapon.HpGunTypesBegin != nullptr
-                                       ? (unsigned)(Weapon.HpGunTypesEnd - Weapon.HpGunTypesBegin)
+                unsigned oldSize = weapon.m_HPGunTypesBegin != nullptr
+                                       ? (unsigned)(weapon.m_HPGunTypesEnd - weapon.m_HPGunTypesBegin)
                                        : 0;
-                unsigned Growth = (Weapon.HpGunTypesBegin == nullptr || OldSize < 2) ? 1 : OldSize;
-                unsigned NewCount = OldSize + Growth;
-                unsigned* NewBuf = static_cast<unsigned*>(malloc(NewCount * sizeof(unsigned)));
-                if (Weapon.HpGunTypesBegin != nullptr)
-                    memcpy(NewBuf, Weapon.HpGunTypesBegin, OldSize * sizeof(unsigned));
-                NewBuf[OldSize] = Value;
-                free(Weapon.HpGunTypesBegin);
-                Weapon.HpGunTypesBegin = NewBuf;
-                Weapon.HpGunTypesEnd = NewBuf + OldSize + 1;
-                Weapon.HpGunTypesCap = NewBuf + NewCount;
+                unsigned growth = (weapon.m_HPGunTypesBegin == nullptr || oldSize < 2) ? 1 : oldSize;
+                unsigned newCount = oldSize + growth;
+                unsigned* newBuf = static_cast<unsigned*>(malloc(newCount * sizeof(unsigned)));
+                if (weapon.m_HPGunTypesBegin != nullptr)
+                    memcpy(newBuf, weapon.m_HPGunTypesBegin, oldSize * sizeof(unsigned));
+                newBuf[oldSize] = value;
+                free(weapon.m_HPGunTypesBegin);
+                weapon.m_HPGunTypesBegin = newBuf;
+                weapon.m_HPGunTypesEnd = newBuf + oldSize + 1;
+                weapon.m_HPGunTypesCap = newBuf + newCount;
             }
             else
             {
-                *Weapon.HpGunTypesEnd = Value;
-                Weapon.HpGunTypesEnd += 1;
+                *weapon.m_HPGunTypesEnd = value;
+                weapon.m_HPGunTypesEnd += 1;
             }
         }
     }
 
-    bool Gun::read(INI_Reader& Reader)
+    bool CGunArchetype::Read(INIReader& reader)
     {
-        if (Launcher::read(Reader))
+        if (CLauncherArchetype::Read(reader))
             return true;
 
-        if (Reader.is_value("dispersion_angle"))
+        if (reader.IsValue("dispersion_angle"))
         {
             // DAT_0639d210 times the unrounded value, rounded once.
-            DispersionAngle = (float)(Reader.value_num(0) * (double)0.017453292f);
+            m_DispersionAngle = (float)(reader.ValueNum(0) * (double)0.017453292f);
             return true;
         }
 
-        if (Reader.is_value("auto_turret"))
+        if (reader.IsValue("auto_turret"))
         {
-            bAutoTurret = Reader.get_value_bool(0);
+            m_AutoTurret = reader.GetValueBool(0);
             return true;
         }
 
-        if (Reader.is_value("turn_rate"))
+        if (reader.IsValue("turn_rate"))
         {
             // Same as dispersion_angle.
-            TurnRate = (float)(Reader.value_num(0) * (double)0.017453292f);
+            m_TurnRate = (float)(reader.ValueNum(0) * (double)0.017453292f);
             return true;
         }
 
-        if (Reader.is_value("gun_azimuth"))
+        if (reader.IsValue("gun_azimuth"))
         {
             // The stored max is rounded, but the difference is taken on the unrounded value and
             // stays unrounded; a span in [1, 360] (unordered included) sets the flag.
-            AzimuthMin = Reader.get_value_float(0);
-            double const MaxRaw = Reader.value_num(1);
-            AzimuthMax = (float)MaxRaw;
-            double Delta = MaxRaw - AzimuthMin;
-            if (!(Delta < 0.0) && !(Delta > 360.0) && !(Delta < 1.0))
-                bAzimuthValid = true;
+            m_AzimuthMin = reader.GetValueFloat(0);
+            double const maxRaw = reader.ValueNum(1);
+            m_AzimuthMax = (float)maxRaw;
+            double delta = maxRaw - m_AzimuthMin;
+            if (!(delta < 0.0) && !(delta > 360.0) && !(delta < 1.0))
+                m_AzimuthValid = true;
             return true;
         }
 
-        if (Reader.is_value("gun_elevation"))
+        if (reader.IsValue("gun_elevation"))
         {
             // Same tests as gun_azimuth.
-            ElevationMin = Reader.get_value_float(0);
-            double const MaxRaw = Reader.value_num(1);
-            ElevationMax = (float)MaxRaw;
-            double Delta = MaxRaw - ElevationMin;
-            if (!(Delta < 0.0) && !(Delta > 360.0) && !(Delta < 1.0))
-                bElevationValid = true;
+            m_ElevationMin = reader.GetValueFloat(0);
+            double const maxRaw = reader.ValueNum(1);
+            m_ElevationMax = (float)maxRaw;
+            double delta = maxRaw - m_ElevationMin;
+            if (!(delta < 0.0) && !(delta > 360.0) && !(delta < 1.0))
+                m_ElevationValid = true;
             return true;
         }
 
-        if (!Reader.is_value("hp_gun_type"))
+        if (!reader.IsValue("hp_gun_type"))
             return false;
 
-        unsigned Index = 0;
-        while (!Reader.is_value_empty(Index))
+        unsigned index = 0;
+        while (!reader.IsValueEmpty(index))
         {
-            unsigned HpType = 0;
-            if (TryLookupHpType(Reader.get_value_string(Index), &HpType))
-                PushGunHpType(*this, HpType);
-            Index += 1;
+            unsigned hpType = 0;
+            if (TryLookupHPType(reader.GetValueString(index), &hpType))
+                PushGunHPType(*this, hpType);
+            index += 1;
         }
         return true;
 
     }
 
-    void Gun::redefine(Root const& Other)
+    void CGunArchetype::Redefine(CRootArchetype const& other)
     {
-        Launcher::redefine(Other);
-        Gun const* Donor = static_cast<Gun const*>(&Other);
-        if (Donor->DispersionAngle != DispersionAngle)
-            DispersionAngle = Donor->DispersionAngle;
-        if (Donor->TurnRate != TurnRate)
-            TurnRate = Donor->TurnRate;
+        CLauncherArchetype::Redefine(other);
+        CGunArchetype const* donor = static_cast<CGunArchetype const*>(&other);
+        if (donor->m_DispersionAngle != m_DispersionAngle)
+            m_DispersionAngle = donor->m_DispersionAngle;
+        if (donor->m_TurnRate != m_TurnRate)
+            m_TurnRate = donor->m_TurnRate;
     }
 
-    // Retail 0x967f0. Turret guns report HpTypeTurret; otherwise, if a projectile archetype
-    // is linked, look it up in GEquipmentDb and return the linked Munition's own HpType field
+    // Retail 0x967f0. Turret guns report HP_TYPE_TURRET; otherwise, if a projectile archetype
+    // is linked, look it up in g_EquipmentDB and return the linked Munition's own HpType field
     // (+0xa8) -- a direct field read, not a vcall to Munition::get_hp_type().
-    HpAttachmentType Gun::get_hp_type() const
+    HPAttachmentType CGunArchetype::GetHPType() const
     {
-        if (bAutoTurret)
-            return HpTypeTurret;
-        if (ProjectileArchetype.IsEmpty())
-            return HpTypeNone;
+        if (m_AutoTurret)
+            return HP_TYPE_TURRET;
+        if (m_ProjectileArchetype.IsEmpty())
+            return HP_TYPE_NONE;
         // ArchDB::Get inlined. A miss reads +0xa8 through null in retail (a deterministic
         // fault); reproduced, no null test.
-        Equipment* Found = GEquipmentDb.Get(ProjectileArchetype.Id);
-        return (HpAttachmentType)(static_cast<Munition*>(Found))->HpType;
+        CEquipmentArchetype* found = g_EquipmentDB.Get(m_ProjectileArchetype.m_ID);
+        return (HPAttachmentType)(static_cast<CMunitionArchetype*>(found))->m_HPType;
     }
 
-    HpAttachmentType Gun::get_hp_type_by_index(int Index) const
+    HPAttachmentType CGunArchetype::GetHPTypeByIndex(int index) const
     {
         // DAT_063ecc38, 24 dwords, used only when the list is empty.
-        static HpAttachmentType const kEmptyGunHpTypes[24] = {
-            HpTypeGun,            HpTypeGunSpecial1,    HpTypeGunSpecial2,    HpTypeGunSpecial3,
-            HpTypeGunSpecial4,    HpTypeGunSpecial5,    HpTypeGunSpecial6,    HpTypeGunSpecial7,
-            HpTypeGunSpecial8,    HpTypeGunSpecial9,    HpTypeGunSpecial10,   HpTypeTurretSpecial1,
-            HpTypeTurretSpecial2, HpTypeTurretSpecial3, HpTypeTurretSpecial4, HpTypeTurretSpecial5,
-            HpTypeTurretSpecial6, HpTypeTurretSpecial7, HpTypeTurretSpecial8, HpTypeTurretSpecial9,
-            HpTypeTurretSpecial10, HpTypeTorpedoSpecial1, HpTypeTorpedoSpecial2,
-            HpTypeNone};
+        static HPAttachmentType const EMPTY_GUN_HP_TYPES[24] = {
+            HP_TYPE_GUN,            HP_TYPE_GUN_SPECIAL1,    HP_TYPE_GUN_SPECIAL2,    HP_TYPE_GUN_SPECIAL3,
+            HP_TYPE_GUN_SPECIAL4,    HP_TYPE_GUN_SPECIAL5,    HP_TYPE_GUN_SPECIAL6,    HP_TYPE_GUN_SPECIAL7,
+            HP_TYPE_GUN_SPECIAL8,    HP_TYPE_GUN_SPECIAL9,    HP_TYPE_GUN_SPECIAL10,   HP_TYPE_TURRET_SPECIAL1,
+            HP_TYPE_TURRET_SPECIAL2, HP_TYPE_TURRET_SPECIAL3, HP_TYPE_TURRET_SPECIAL4, HP_TYPE_TURRET_SPECIAL5,
+            HP_TYPE_TURRET_SPECIAL6, HP_TYPE_TURRET_SPECIAL7, HP_TYPE_TURRET_SPECIAL8, HP_TYPE_TURRET_SPECIAL9,
+            HP_TYPE_TURRET_SPECIAL10, HP_TYPE_TORPEDO_SPECIAL1, HP_TYPE_TORPEDO_SPECIAL2,
+            HP_TYPE_NONE};
 
-        unsigned Count = (HpGunTypesBegin != nullptr)
-                             ? (unsigned)(HpGunTypesEnd - HpGunTypesBegin)
+        unsigned count = (m_HPGunTypesBegin != nullptr)
+                             ? (unsigned)(m_HPGunTypesEnd - m_HPGunTypesBegin)
                              : 0;
-        if (Count == 0)
+        if (count == 0)
         {
-            if (Index >= 0 && Index < 24)
-                return kEmptyGunHpTypes[Index];
-            return HpTypeNone;
+            if (index >= 0 && index < 24)
+                return EMPTY_GUN_HP_TYPES[index];
+            return HP_TYPE_NONE;
         }
         // Deviation: retail also accepts Index == Count and reads the dword past the end; the
         // port answers 0 for it, as for every other out-of-range index.
-        if (Index >= 0 && (unsigned)Index < Count)
-            return (HpAttachmentType)HpGunTypesBegin[Index];
-        return HpTypeNone;
+        if (index >= 0 && (unsigned)index < count)
+            return (HPAttachmentType)m_HPGunTypesBegin[index];
+        return HP_TYPE_NONE;
     }
 
-    AClassType Gun::get_class_type() const
+    AClassType CGunArchetype::GetClassType() const
     {
-        return AClassGun;
+        return A_CLASS_GUN;
     }
 
-    MineDropper::MineDropper(ICliObj* InCompanion)
-        : Launcher(InCompanion)
+    CMineDropperArchetype::CMineDropperArchetype(ICliObj* inCompanion)
+        : CLauncherArchetype(inCompanion)
     {
     }
 
-    AClassType MineDropper::get_class_type() const
+    AClassType CMineDropperArchetype::GetClassType() const
     {
-        return AClassMineDropper;
+        return A_CLASS_MINE_DROPPER;
     }
 
     // Retail 0xd450, folded with Power::get_class_type.
-    HpAttachmentType MineDropper::get_hp_type() const
+    HPAttachmentType CMineDropperArchetype::GetHPType() const
     {
-        return HpTypeMineDropper;
+        return HP_TYPE_MINE_DROPPER;
     }
 
-    CounterMeasureDropper::CounterMeasureDropper(ICliObj* InCompanion)
-        : Launcher(InCompanion)
-        , AiRangeSq(0.0f)
+    CCounterMeasureDropperArchetype::CCounterMeasureDropperArchetype(ICliObj* inCompanion)
+        : CLauncherArchetype(inCompanion)
+        , m_AIRangeSq(0.0f)
     {
     }
 
     // Common.dll.c 0x96cd0.
-    bool CounterMeasureDropper::read(INI_Reader& Reader)
+    bool CCounterMeasureDropperArchetype::Read(INIReader& reader)
     {
-        if (Launcher::read(Reader))
+        if (CLauncherArchetype::Read(reader))
             return true;
 
-        if (!Reader.is_value("ai_range"))
+        if (!reader.IsValue("ai_range"))
             return false;
 
         // The unrounded value is squared, then rounded once.
-        double Range = Reader.value_num(0);
-        AiRangeSq = (float)(Range * Range);
+        double range = reader.ValueNum(0);
+        m_AIRangeSq = (float)(range * range);
         return true;
     }
 
     // Common.dll.c 0x96d20.
-    void CounterMeasureDropper::redefine(Root const& Other)
+    void CCounterMeasureDropperArchetype::Redefine(CRootArchetype const& other)
     {
-        Launcher::redefine(Other);
-        CounterMeasureDropper const* Donor = static_cast<CounterMeasureDropper const*>(&Other);
-        if (Donor->AiRangeSq != AiRangeSq)
-            AiRangeSq = Donor->AiRangeSq;
+        CLauncherArchetype::Redefine(other);
+        CCounterMeasureDropperArchetype const* donor = static_cast<CCounterMeasureDropperArchetype const*>(&other);
+        if (donor->m_AIRangeSq != m_AIRangeSq)
+            m_AIRangeSq = donor->m_AIRangeSq;
     }
 
-    AClassType CounterMeasureDropper::get_class_type() const
+    AClassType CCounterMeasureDropperArchetype::GetClassType() const
     {
-        return AClassCounterMeasureDropper;
+        return A_CLASS_COUNTER_MEASURE_DROPPER;
     }
 
     // Retail 0xdb50, folded with Engine::get_class_type.
-    HpAttachmentType CounterMeasureDropper::get_hp_type() const
+    HPAttachmentType CCounterMeasureDropperArchetype::GetHPType() const
     {
-        return HpTypeCountermeasureDropper;
+        return HP_TYPE_COUNTERMEASURE_DROPPER;
     }
 
-    Projectile::Projectile(ICliObj* InCompanion)
-        : Equipment(InCompanion)
-        , Lifetime(0.0f)
-        , OwnerSafeTime(-1.0f)
-        , bRequiresAmmo(false)
-        , bForceGunOri(false)
-        , LootAppearance(nullptr)
+    CProjectileArchetype::CProjectileArchetype(ICliObj* inCompanion)
+        : CEquipmentArchetype(inCompanion)
+        , m_Lifetime(0.0f)
+        , m_OwnerSafeTime(-1.0f)
+        , m_RequiresAmmo(false)
+        , m_ForceGunOri(false)
+        , m_LootAppearance(nullptr)
     {
         Pad7a[0] = 0;
         Pad7a[1] = 0;
     }
 
-    bool Projectile::read(INI_Reader& Reader)
+    bool CProjectileArchetype::Read(INIReader& reader)
     {
-        if (Equipment::read(Reader))
+        if (CEquipmentArchetype::Read(reader))
             return true;
 
-        if (Reader.is_value("lifetime"))
+        if (reader.IsValue("lifetime"))
         {
-            Lifetime = Reader.get_value_float(0);
+            m_Lifetime = reader.GetValueFloat(0);
             return true;
         }
 
-        if (Reader.is_value("owner_safe_time"))
+        if (reader.IsValue("owner_safe_time"))
         {
-            OwnerSafeTime = Reader.get_value_float(0);
+            m_OwnerSafeTime = reader.GetValueFloat(0);
             return true;
         }
 
-        if (Reader.is_value("requires_ammo"))
+        if (reader.IsValue("requires_ammo"))
         {
-            bRequiresAmmo = Reader.get_value_bool(0);
+            m_RequiresAmmo = reader.GetValueBool(0);
             return true;
         }
 
-        if (Reader.is_value("force_gun_ori"))
+        if (reader.IsValue("force_gun_ori"))
         {
-            bForceGunOri = Reader.get_value_bool(0);
+            m_ForceGunOri = reader.GetValueBool(0);
             return true;
         }
 
-        return ReadLootAppearance(Reader, LootAppearance);
+        return ReadLootAppearance(reader, m_LootAppearance);
     }
 
-    void Projectile::redefine(Root const& Other)
+    void CProjectileArchetype::Redefine(CRootArchetype const& other)
     {
-        Equipment::redefine(Other);
-        Projectile const* Donor = static_cast<Projectile const*>(&Other);
-        if (Donor->Lifetime != Lifetime)
-            Lifetime = Donor->Lifetime;
-        if (Donor->OwnerSafeTime != OwnerSafeTime)
-            OwnerSafeTime = Donor->OwnerSafeTime;
-        if (Donor->bRequiresAmmo != bRequiresAmmo)
-            bRequiresAmmo = Donor->bRequiresAmmo;
-        if (Donor->bForceGunOri != bForceGunOri)
-            bForceGunOri = Donor->bForceGunOri;
+        CEquipmentArchetype::Redefine(other);
+        CProjectileArchetype const* donor = static_cast<CProjectileArchetype const*>(&other);
+        if (donor->m_Lifetime != m_Lifetime)
+            m_Lifetime = donor->m_Lifetime;
+        if (donor->m_OwnerSafeTime != m_OwnerSafeTime)
+            m_OwnerSafeTime = donor->m_OwnerSafeTime;
+        if (donor->m_RequiresAmmo != m_RequiresAmmo)
+            m_RequiresAmmo = donor->m_RequiresAmmo;
+        if (donor->m_ForceGunOri != m_ForceGunOri)
+            m_ForceGunOri = donor->m_ForceGunOri;
     }
 
-    AClassType Projectile::get_class_type() const
+    AClassType CProjectileArchetype::GetClassType() const
     {
-        return AClassProjectile;
+        return A_CLASS_PROJECTILE;
     }
 
     // Retail 0626f250. The "inherit=" donor copy never calls it directly (the Munition / Mine /
     // CounterMeasure operator= inline the same copy). No self test.
-    Projectile& Projectile::operator=(Projectile const& Other)
+    CProjectileArchetype& CProjectileArchetype::operator=(CProjectileArchetype const& other)
     {
-        Equipment::operator=(Other);
-        Lifetime = Other.Lifetime;
-        OwnerSafeTime = Other.OwnerSafeTime;
-        bRequiresAmmo = Other.bRequiresAmmo;
-        bForceGunOri = Other.bForceGunOri;
-        LootAppearance = Other.LootAppearance;
+        CEquipmentArchetype::operator=(other);
+        m_Lifetime = other.m_Lifetime;
+        m_OwnerSafeTime = other.m_OwnerSafeTime;
+        m_RequiresAmmo = other.m_RequiresAmmo;
+        m_ForceGunOri = other.m_ForceGunOri;
+        m_LootAppearance = other.m_LootAppearance;
         return *this;
     }
 
-    Munition::Munition(ICliObj* InCompanion)
-        : Projectile(InCompanion)
-        , HullDamage(0.0f)
-        , EnergyDamage(0.0f)
-        , Seeker(SeekerNone)
-        , TimeToLock(0.0f)
-        , SeekerRange(0.0f)
-        , SeekerFovCos(1.0f)
-        , MaxAngularVelocity(100.0f)
-        , DetonationDistSq(0.0f)
-        , HpType(HpTypeGun)
-        , bCruiseDisruptor(false)
+    CMunitionArchetype::CMunitionArchetype(ICliObj* inCompanion)
+        : CProjectileArchetype(inCompanion)
+        , m_HullDamage(0.0f)
+        , m_EnergyDamage(0.0f)
+        , m_Seeker(SEEKER_NONE)
+        , m_TimeToLock(0.0f)
+        , m_SeekerRange(0.0f)
+        , m_SeekerFovCos(1.0f)
+        , m_MaxAngularVelocity(100.0f)
+        , m_DetonationDistSq(0.0f)
+        , m_HPType(HP_TYPE_GUN)
+        , m_CruiseDisruptor(false)
     {
-        WeaponType.clear();
-        Motor.clear();
-        PadAd[0] = 0;
-        PadAd[1] = 0;
-        PadAd[2] = 0;
-        ObjectType = OBJ_BULLET;
+        m_WeaponType.Clear();
+        m_Motor.Clear();
+        m_PadAd[0] = 0;
+        m_PadAd[1] = 0;
+        m_PadAd[2] = 0;
+        m_ObjectType = OBJ_BULLET;
     }
 
-    bool Munition::read(INI_Reader& Reader)
+    bool CMunitionArchetype::Read(INIReader& reader)
     {
-        if (Projectile::read(Reader))
+        if (CProjectileArchetype::Read(reader))
             return true;
 
-        if (Reader.is_value("damage") || Reader.is_value("hull_damage"))
+        if (reader.IsValue("damage") || reader.IsValue("hull_damage"))
         {
-            HullDamage = Reader.get_value_float(0);
+            m_HullDamage = reader.GetValueFloat(0);
             return true;
         }
 
-        if (Reader.is_value("energy_damage"))
+        if (reader.IsValue("energy_damage"))
         {
-            EnergyDamage = Reader.get_value_float(0);
+            m_EnergyDamage = reader.GetValueFloat(0);
             return true;
         }
 
-        if (Reader.is_value("weapon_type"))
+        if (reader.IsValue("weapon_type"))
         {
-            WeaponType.Id = CreateID(Reader.get_value_string());
+            m_WeaponType.m_ID = CreateID(reader.GetValueString());
             return true;
         }
 
-        if (Reader.is_value("motor"))
+        if (reader.IsValue("motor"))
         {
-            Motor.Id = CreateID(Reader.get_value_string());
+            m_Motor.m_ID = CreateID(reader.GetValueString());
             return true;
         }
 
-        if (Reader.is_value("seeker"))
+        if (reader.IsValue("seeker"))
         {
             // DACOM.DLL stricmp.
-            char const* Kind = Reader.get_value_string();
-            if (CallDacomStricmp("dumb", Kind) == 0)
-                Seeker = SeekerDumb;
-            else if (CallDacomStricmp("lock", Kind) == 0)
-                Seeker = SeekerLock;
+            char const* kind = reader.GetValueString();
+            if (CallDacomStricmp("dumb", kind) == 0)
+                m_Seeker = SEEKER_DUMB;
+            else if (CallDacomStricmp("lock", kind) == 0)
+                m_Seeker = SEEKER_LOCK;
             else
-                Seeker = SeekerNone;
+                m_Seeker = SEEKER_NONE;
 
-            if (Seeker != SeekerNone)
-                ObjectType = OBJ_GUIDED;
+            if (m_Seeker != SEEKER_NONE)
+                m_ObjectType = OBJ_GUIDED;
             else
-                ObjectType = OBJ_BULLET;
+                m_ObjectType = OBJ_BULLET;
             return true;
         }
 
-        if (Reader.is_value("time_to_lock"))
+        if (reader.IsValue("time_to_lock"))
         {
-            TimeToLock = Reader.get_value_float(0);
+            m_TimeToLock = reader.GetValueFloat(0);
             return true;
         }
 
-        if (Reader.is_value("seeker_range"))
+        if (reader.IsValue("seeker_range"))
         {
-            SeekerRange = Reader.get_value_float(0);
+            m_SeekerRange = reader.GetValueFloat(0);
             return true;
         }
 
-        if (Reader.is_value("seeker_fov_deg"))
+        if (reader.IsValue("seeker_fov_deg"))
         {
             // DAT_0639d210 times the unrounded value, retail's inline FCOS, rounded once.
-            double Deg = Reader.value_num(0);
-            SeekerFovCos = X87CosF(Deg * (double)0.017453292f);
+            double deg = reader.ValueNum(0);
+            m_SeekerFovCos = X87CosF(deg * (double)0.017453292f);
             return true;
         }
 
-        if (Reader.is_value("max_angular_velocity"))
+        if (reader.IsValue("max_angular_velocity"))
         {
-            MaxAngularVelocity = Reader.get_value_float(0);
+            m_MaxAngularVelocity = reader.GetValueFloat(0);
             return true;
         }
 
-        if (Reader.is_value("detonation_dist"))
+        if (reader.IsValue("detonation_dist"))
         {
             // The unrounded value squared.
-            double Dist = Reader.value_num(0);
-            DetonationDistSq = (float)(Dist * Dist);
+            double dist = reader.ValueNum(0);
+            m_DetonationDistSq = (float)(dist * dist);
             return true;
         }
 
-        if (Reader.is_value("hp_type"))
+        if (reader.IsValue("hp_type"))
         {
-            HpType = LookupHpType(Reader.get_value_string());
+            m_HPType = LookupHPType(reader.GetValueString());
             return true;
         }
 
-        if (Reader.is_value("cruise_disruptor"))
+        if (reader.IsValue("cruise_disruptor"))
         {
-            bCruiseDisruptor = Reader.get_value_bool(0);
+            m_CruiseDisruptor = reader.GetValueBool(0);
             return true;
         }
 
         return false;
     }
 
-    long Munition::BEAM_ARCH_INDEX = -1;
+    long CMunitionArchetype::s_BeamArchIndex = -1;
 
     // Port-only names for code retail inlines into its two callers (they need the protected
     // static): the LoadEquipment tail (062f930e) and Archetype::Free (062fab7f).
-    void Munition::LoadBeamArchIdx()
+    void CMunitionArchetype::LoadBeamArchIdx()
     {
         // The result is stored as is. No engine test.
-        if (BEAM_ARCH_INDEX != -1)
+        if (s_BeamArchIndex != -1)
             return;
 
-        FEngineArchetypeName Name;
-        Name.Text = "BEAM_ARCH";
-        Name.Crc = DACOM_CRC::GetCRC32("BEAM_ARCH");
-        BEAM_ARCH_INDEX = (long)DALib::g_Engine->CreateCompoundArchetype(&Name);
+        EngineArchetypeName name;
+        name.text = "BEAM_ARCH";
+        name.crc = DACOM_CRC::GetCRC32("BEAM_ARCH");
+        s_BeamArchIndex = (long)DALib::g_Engine->CreateCompoundArchetype(&name);
     }
 
-    void Munition::FreeBeamArchIdx()
+    void CMunitionArchetype::FreeBeamArchIdx()
     {
         // No engine test.
-        if (BEAM_ARCH_INDEX == -1)
+        if (s_BeamArchIndex == -1)
             return;
-        DALib::g_Engine->ReleaseHandle(BEAM_ARCH_INDEX);
-        BEAM_ARCH_INDEX = -1;
+        DALib::g_Engine->ReleaseHandle(s_BeamArchIndex);
+        s_BeamArchIndex = -1;
     }
 
-    bool Munition::load()
+    bool CMunitionArchetype::Load()
     {
         // FUN_062f7450: without a DA_archetype take the shared BEAM_ARCH handle and AddRef it
         // unconditionally (even while it is still -1). Otherwise Root::load, inlined in retail.
-        if (DaArchetype.Value[0] == '\0')
+        if (m_DAArchetype.m_Value[0] == '\0')
         {
-            EngineIndex = BEAM_ARCH_INDEX;
-            DALib::g_Engine->AddRefHandle(EngineIndex);
-            LoadCount += 1;
+            m_EngineIndex = s_BeamArchIndex;
+            DALib::g_Engine->AddRefHandle(m_EngineIndex);
+            m_LoadCount += 1;
             return true;
         }
-        return Root::load();
+        return CRootArchetype::Load();
     }
 
-    void Munition::free_resources()
+    void CMunitionArchetype::FreeResources()
     {
         // FUN_062f7580: without a DA_archetype release the BEAM_ARCH reference when held.
         // Otherwise Root::free_resources, inlined in retail.
-        if (DaArchetype.Value[0] == '\0')
+        if (m_DAArchetype.m_Value[0] == '\0')
         {
-            if (EngineIndex != -1)
+            if (m_EngineIndex != -1)
             {
-                DALib::g_Engine->ReleaseHandle(EngineIndex);
-                EngineIndex = -1;
+                DALib::g_Engine->ReleaseHandle(m_EngineIndex);
+                m_EngineIndex = -1;
             }
-            CliObjFreeResources(Companion);
+            CliObjFreeResources(m_Companion);
             return;
         }
-        Root::free_resources();
+        CRootArchetype::FreeResources();
     }
 
-    void Munition::redefine(Root const& Other)
+    void CMunitionArchetype::Redefine(CRootArchetype const& other)
     {
-        Projectile::redefine(Other);
-        Munition const* Donor = static_cast<Munition const*>(&Other);
-        if (Donor->HullDamage != HullDamage)
-            HullDamage = Donor->HullDamage;
-        if (Donor->EnergyDamage != EnergyDamage)
-            EnergyDamage = Donor->EnergyDamage;
-        if (Donor->WeaponType.Id != WeaponType.Id)
-            WeaponType.Id = Donor->WeaponType.Id;
-        if (Donor->Motor.Id != Motor.Id)
-            Motor.Id = Donor->Motor.Id;
-        if (Donor->TimeToLock != TimeToLock)
-            TimeToLock = Donor->TimeToLock;
-        if (Donor->SeekerRange != SeekerRange)
-            SeekerRange = Donor->SeekerRange;
-        if (Donor->SeekerFovCos != SeekerFovCos)
-            SeekerFovCos = Donor->SeekerFovCos;
-        if (Donor->MaxAngularVelocity != MaxAngularVelocity)
-            MaxAngularVelocity = Donor->MaxAngularVelocity;
+        CProjectileArchetype::Redefine(other);
+        CMunitionArchetype const* donor = static_cast<CMunitionArchetype const*>(&other);
+        if (donor->m_HullDamage != m_HullDamage)
+            m_HullDamage = donor->m_HullDamage;
+        if (donor->m_EnergyDamage != m_EnergyDamage)
+            m_EnergyDamage = donor->m_EnergyDamage;
+        if (donor->m_WeaponType.m_ID != m_WeaponType.m_ID)
+            m_WeaponType.m_ID = donor->m_WeaponType.m_ID;
+        if (donor->m_Motor.m_ID != m_Motor.m_ID)
+            m_Motor.m_ID = donor->m_Motor.m_ID;
+        if (donor->m_TimeToLock != m_TimeToLock)
+            m_TimeToLock = donor->m_TimeToLock;
+        if (donor->m_SeekerRange != m_SeekerRange)
+            m_SeekerRange = donor->m_SeekerRange;
+        if (donor->m_SeekerFovCos != m_SeekerFovCos)
+            m_SeekerFovCos = donor->m_SeekerFovCos;
+        if (donor->m_MaxAngularVelocity != m_MaxAngularVelocity)
+            m_MaxAngularVelocity = donor->m_MaxAngularVelocity;
     }
 
-    AClassType Munition::get_class_type() const
+    AClassType CMunitionArchetype::GetClassType() const
     {
-        return AClassMunition;
+        return A_CLASS_MUNITION;
     }
 
     // Retail 0xc9a0, folded with Ship::get_class_type / Mine::get_hp_type /
     // CounterMeasure::get_hp_type. Distinct from the HpType field (+0xa8), which
     // Gun::get_hp_type() reads directly off a linked Munition record.
-    HpAttachmentType Munition::get_hp_type() const
+    HPAttachmentType CMunitionArchetype::GetHPType() const
     {
-        return HpTypeMunition;
+        return HP_TYPE_MUNITION;
     }
 
     // Retail 0626f3e0, used by the "inherit=" donor copy. No self test.
-    Munition& Munition::operator=(Munition const& Other)
+    CMunitionArchetype& CMunitionArchetype::operator=(CMunitionArchetype const& other)
     {
-        Projectile::operator=(Other);
-        HullDamage = Other.HullDamage;
-        EnergyDamage = Other.EnergyDamage;
-        WeaponType = Other.WeaponType;
-        Motor = Other.Motor;
-        Seeker = Other.Seeker;
-        TimeToLock = Other.TimeToLock;
-        SeekerRange = Other.SeekerRange;
-        SeekerFovCos = Other.SeekerFovCos;
-        MaxAngularVelocity = Other.MaxAngularVelocity;
-        DetonationDistSq = Other.DetonationDistSq;
-        HpType = Other.HpType;
-        bCruiseDisruptor = Other.bCruiseDisruptor;
+        CProjectileArchetype::operator=(other);
+        m_HullDamage = other.m_HullDamage;
+        m_EnergyDamage = other.m_EnergyDamage;
+        m_WeaponType = other.m_WeaponType;
+        m_Motor = other.m_Motor;
+        m_Seeker = other.m_Seeker;
+        m_TimeToLock = other.m_TimeToLock;
+        m_SeekerRange = other.m_SeekerRange;
+        m_SeekerFovCos = other.m_SeekerFovCos;
+        m_MaxAngularVelocity = other.m_MaxAngularVelocity;
+        m_DetonationDistSq = other.m_DetonationDistSq;
+        m_HPType = other.m_HPType;
+        m_CruiseDisruptor = other.m_CruiseDisruptor;
         return *this;
     }
 
-    Mine::Mine(ICliObj* InCompanion)
-        : Projectile(InCompanion)
-        , LinearDrag(0.0f)
-        , DetonationDist(0.0f)
-        , SeekDist(0.0f)
-        , Acceleration(-1.0f)
-        , TopSpeed(40.0f)
+    CMineArchetype::CMineArchetype(ICliObj* inCompanion)
+        : CProjectileArchetype(inCompanion)
+        , m_LinearDrag(0.0f)
+        , m_DetonationDist(0.0f)
+        , m_SeekDist(0.0f)
+        , m_Acceleration(-1.0f)
+        , m_TopSpeed(40.0f)
     {
-        bRequiresAmmo = true;
-        ObjectType = OBJ_MINE;
+        m_RequiresAmmo = true;
+        m_ObjectType = OBJ_MINE;
     }
 
-    bool Mine::read(INI_Reader& Reader)
+    bool CMineArchetype::Read(INIReader& reader)
     {
-        if (Projectile::read(Reader))
+        if (CProjectileArchetype::Read(reader))
             return true;
 
-        if (Reader.is_value("linear_drag"))
+        if (reader.IsValue("linear_drag"))
         {
-            LinearDrag = Reader.get_value_float(0);
-            return true;
-        }
-
-        if (Reader.is_value("detonation_dist"))
-        {
-            DetonationDist = Reader.get_value_float(0);
+            m_LinearDrag = reader.GetValueFloat(0);
             return true;
         }
 
-        if (Reader.is_value("seek_dist"))
+        if (reader.IsValue("detonation_dist"))
         {
-            SeekDist = Reader.get_value_float(0);
+            m_DetonationDist = reader.GetValueFloat(0);
             return true;
         }
 
-        if (Reader.is_value("acceleration"))
+        if (reader.IsValue("seek_dist"))
         {
-            Acceleration = Reader.get_value_float(0);
+            m_SeekDist = reader.GetValueFloat(0);
             return true;
         }
 
-        if (Reader.is_value("top_speed"))
+        if (reader.IsValue("acceleration"))
         {
-            TopSpeed = Reader.get_value_float(0);
+            m_Acceleration = reader.GetValueFloat(0);
+            return true;
+        }
+
+        if (reader.IsValue("top_speed"))
+        {
+            m_TopSpeed = reader.GetValueFloat(0);
             return true;
         }
 
         return false;
     }
 
-    void Mine::redefine(Root const& Other)
+    void CMineArchetype::Redefine(CRootArchetype const& other)
     {
-        Projectile::redefine(Other);
-        Mine const* Donor = static_cast<Mine const*>(&Other);
-        if (Donor->LinearDrag != LinearDrag)
-            LinearDrag = Donor->LinearDrag;
-        if (Donor->DetonationDist != DetonationDist)
-            DetonationDist = Donor->DetonationDist;
-        if (Donor->SeekDist != SeekDist)
-            SeekDist = Donor->SeekDist;
-        if (Donor->TopSpeed != TopSpeed)
-            TopSpeed = Donor->TopSpeed;
-        if (Donor->Acceleration != Acceleration)
-            Acceleration = Donor->Acceleration;
+        CProjectileArchetype::Redefine(other);
+        CMineArchetype const* donor = static_cast<CMineArchetype const*>(&other);
+        if (donor->m_LinearDrag != m_LinearDrag)
+            m_LinearDrag = donor->m_LinearDrag;
+        if (donor->m_DetonationDist != m_DetonationDist)
+            m_DetonationDist = donor->m_DetonationDist;
+        if (donor->m_SeekDist != m_SeekDist)
+            m_SeekDist = donor->m_SeekDist;
+        if (donor->m_TopSpeed != m_TopSpeed)
+            m_TopSpeed = donor->m_TopSpeed;
+        if (donor->m_Acceleration != m_Acceleration)
+            m_Acceleration = donor->m_Acceleration;
     }
 
-    AClassType Mine::get_class_type() const
+    AClassType CMineArchetype::GetClassType() const
     {
-        return AClassMine;
+        return A_CLASS_MINE;
     }
 
-    HpAttachmentType Mine::get_hp_type() const
+    HPAttachmentType CMineArchetype::GetHPType() const
     {
-        return HpTypeMunition;
+        return HP_TYPE_MUNITION;
     }
 
     // Retail 0626f5f0, used by the "inherit=" donor copy. No self test.
-    Mine& Mine::operator=(Mine const& Other)
+    CMineArchetype& CMineArchetype::operator=(CMineArchetype const& other)
     {
-        Projectile::operator=(Other);
-        LinearDrag = Other.LinearDrag;
-        DetonationDist = Other.DetonationDist;
-        SeekDist = Other.SeekDist;
-        Acceleration = Other.Acceleration;
-        TopSpeed = Other.TopSpeed;
+        CProjectileArchetype::operator=(other);
+        m_LinearDrag = other.m_LinearDrag;
+        m_DetonationDist = other.m_DetonationDist;
+        m_SeekDist = other.m_SeekDist;
+        m_Acceleration = other.m_Acceleration;
+        m_TopSpeed = other.m_TopSpeed;
         return *this;
     }
 
-    CounterMeasure::CounterMeasure(ICliObj* InCompanion)
-        : Projectile(InCompanion)
-        , LinearDrag(0.0f)
-        , Range(0.0f)
-        , DiversionPctg(0)
+    CCounterMeasureArchetype::CCounterMeasureArchetype(ICliObj* inCompanion)
+        : CProjectileArchetype(inCompanion)
+        , m_LinearDrag(0.0f)
+        , m_Range(0.0f)
+        , m_DiversionPctg(0)
     {
-        bRequiresAmmo = true;
+        m_RequiresAmmo = true;
     }
 
-    bool CounterMeasure::read(INI_Reader& Reader)
+    bool CCounterMeasureArchetype::Read(INIReader& reader)
     {
-        if (Projectile::read(Reader))
+        if (CProjectileArchetype::Read(reader))
             return true;
 
-        if (Reader.is_value("linear_drag"))
+        if (reader.IsValue("linear_drag"))
         {
-            LinearDrag = Reader.get_value_float(0);
+            m_LinearDrag = reader.GetValueFloat(0);
             return true;
         }
 
-        if (Reader.is_value("range"))
+        if (reader.IsValue("range"))
         {
-            Range = Reader.get_value_float(0);
+            m_Range = reader.GetValueFloat(0);
             return true;
         }
 
-        if (Reader.is_value("diversion_pctg"))
+        if (reader.IsValue("diversion_pctg"))
         {
             // _ftol on the unrounded value.
-            DiversionPctg = (int)Reader.value_num(0);
+            m_DiversionPctg = (int)reader.ValueNum(0);
             return true;
         }
 
         return false;
     }
 
-    void CounterMeasure::redefine(Root const& Other)
+    void CCounterMeasureArchetype::Redefine(CRootArchetype const& other)
     {
-        Projectile::redefine(Other);
-        CounterMeasure const* Donor = static_cast<CounterMeasure const*>(&Other);
-        if (Donor->LinearDrag != LinearDrag)
-            LinearDrag = Donor->LinearDrag;
-        if (Donor->Range != Range)
-            Range = Donor->Range;
-        if (Donor->DiversionPctg != DiversionPctg)
-            DiversionPctg = Donor->DiversionPctg;
+        CProjectileArchetype::Redefine(other);
+        CCounterMeasureArchetype const* donor = static_cast<CCounterMeasureArchetype const*>(&other);
+        if (donor->m_LinearDrag != m_LinearDrag)
+            m_LinearDrag = donor->m_LinearDrag;
+        if (donor->m_Range != m_Range)
+            m_Range = donor->m_Range;
+        if (donor->m_DiversionPctg != m_DiversionPctg)
+            m_DiversionPctg = donor->m_DiversionPctg;
     }
 
-    AClassType CounterMeasure::get_class_type() const
+    AClassType CCounterMeasureArchetype::GetClassType() const
     {
-        return AClassCounterMeasure;
+        return A_CLASS_COUNTER_MEASURE;
     }
 
     // Retail 0626f790, used by the "inherit=" donor copy. No self test.
-    CounterMeasure& CounterMeasure::operator=(CounterMeasure const& Other)
+    CCounterMeasureArchetype& CCounterMeasureArchetype::operator=(CCounterMeasureArchetype const& other)
     {
-        Projectile::operator=(Other);
-        LinearDrag = Other.LinearDrag;
-        Range = Other.Range;
-        DiversionPctg = Other.DiversionPctg;
+        CProjectileArchetype::operator=(other);
+        m_LinearDrag = other.m_LinearDrag;
+        m_Range = other.m_Range;
+        m_DiversionPctg = other.m_DiversionPctg;
         return *this;
     }
 
-    HpAttachmentType CounterMeasure::get_hp_type() const
+    HPAttachmentType CCounterMeasureArchetype::GetHPType() const
     {
-        return HpTypeMunition;
+        return HP_TYPE_MUNITION;
     }
 
-    // Common.dll.c 0x96910. Memoized in bRangeCached/CachedMunitionRange (Gun+0xcc/+0xd0).
-    // No motor: range = Munition::Lifetime * MuzzleVelocity. With a motor: delay-phase coast
+    // Common.dll.c 0x96910. Memoized in m_RangeCached/m_CachedMunitionRange (Gun+0xcc/+0xd0).
+    // No motor: range = Munition::Lifetime * m_MuzzleVelocity. With a motor: delay-phase coast
     // + accelerated burn distance + post-burn coast at the burned-up-to velocity.
-    float Gun::get_munition_range() const
+    float CGunArchetype::GetMunitionRange() const
     {
-        if (bRangeCached)
-            return CachedMunitionRange;
+        if (m_RangeCached)
+            return m_CachedMunitionRange;
 
-        CachedMunitionRange = 0.0f;
+        m_CachedMunitionRange = 0.0f;
 
-        Equipment* Found = GEquipmentDb.Get(ProjectileArchetype.Id);
-        if (Found == nullptr)
+        CEquipmentArchetype* found = g_EquipmentDB.Get(m_ProjectileArchetype.m_ID);
+        if (found == nullptr)
         {
-            FDUMP(kFdumpError,
+            g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: Gun::get_munition_range() failed: Couldn't find [Munition] %s for [Gun] %s",
-                  ArchetypeSource, 0xd2d, ProjectileArchetype.get_string(), Nickname.get_string());
-            return CachedMunitionRange;
+                  g_ArchetypeSource, 0xd2d, m_ProjectileArchetype.GetString(), m_Nickname.GetString());
+            return m_CachedMunitionRange;
         }
 
-        Munition* Muni = static_cast<Munition*>(Found);
-        if (Muni->Motor.IsEmpty())
+        CMunitionArchetype* muni = static_cast<CMunitionArchetype*>(found);
+        if (muni->m_Motor.IsEmpty())
         {
-            CachedMunitionRange = Muni->Lifetime * MuzzleVelocity;
-            bRangeCached = true;
-            return CachedMunitionRange;
+            m_CachedMunitionRange = muni->m_Lifetime * m_MuzzleVelocity;
+            m_RangeCached = true;
+            return m_CachedMunitionRange;
         }
 
-        MotorData const* Motor = GMotorDb.Get(Muni->Motor.Id);
-        if (Motor == nullptr)
+        MotorData const* motor = g_MotorDB.Get(muni->m_Motor.m_ID);
+        if (motor == nullptr)
         {
-            FDUMP(kFdumpError,
+            g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: Gun::get_munition_range() failed: Couldn't find [Motor] %s for [Munition] %s for [Gun] %s",
-                  ArchetypeSource, 0xd25, Muni->Motor.get_string(), ProjectileArchetype.get_string(),
-                  Nickname.get_string());
-            return CachedMunitionRange;
+                  g_ArchetypeSource, 0xd25, muni->m_Motor.GetString(), m_ProjectileArchetype.GetString(),
+                  m_Nickname.GetString());
+            return m_CachedMunitionRange;
         }
 
         // The whole sum stays unrounded in retail's operation order (the intermediate stores
         // into +0xd0 are overwritten); only the final value is rounded.
-        double const Mv = MuzzleVelocity;
-        double const BurnTime = Motor->Lifetime;
-        double const Accel = Motor->Accel;
-        double Sum = Motor->Delay * Mv;
-        Sum = Sum + BurnTime * BurnTime * Accel * 0.5;
-        Sum = Sum + Mv * BurnTime;
-        double const PostBurn = (Muni->Lifetime - BurnTime) * (BurnTime * Accel + Mv);
-        CachedMunitionRange = (float)(PostBurn + Sum);
-        bRangeCached = true;
-        return CachedMunitionRange;
+        double const mv = m_MuzzleVelocity;
+        double const burnTime = motor->m_Lifetime;
+        double const accel = motor->m_Accel;
+        double sum = motor->m_Delay * mv;
+        sum = sum + burnTime * burnTime * accel * 0.5;
+        sum = sum + mv * burnTime;
+        double const postBurn = (muni->m_Lifetime - burnTime) * (burnTime * accel + mv);
+        m_CachedMunitionRange = (float)(postBurn + sum);
+        m_RangeCached = true;
+        return m_CachedMunitionRange;
     }
 
-    int Gun::get_number_of_hp_types() const
+    int CGunArchetype::GetNumberOfHPTypes() const
     {
         // 0x968a0: falls back to 0x17 (the built-in table's real entries) when the custom
         // hp_gun_type list is empty.
-        int Count = (HpGunTypesBegin != nullptr)
-                        ? (int)(HpGunTypesEnd - HpGunTypesBegin)
+        int count = (m_HPGunTypesBegin != nullptr)
+                        ? (int)(m_HPGunTypesEnd - m_HPGunTypesBegin)
                         : 0;
-        return Count != 0 ? Count : 0x17;
+        return count != 0 ? count : 0x17;
     }
 }

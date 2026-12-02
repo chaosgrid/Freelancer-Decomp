@@ -38,54 +38,54 @@ using namespace CmnCequip;
 
 namespace
 {
-// Owner ship's world Transform (EngineObject Orientation @ +0x08 followed by WorldPosition @
-// +0x2c) composed with the hardpoint-local HpXform via I3DMathEngine::MulTransform (slot 0x1c).
+// Owner ship's world Transform (EngineObject Orientation @ +0x08 followed by m_WorldPosition @
+// +0x2c) composed with the hardpoint-local m_HPXform via CI3DMathEngine::MulTransform (slot 0x1c).
 // FUN_0629de50 and the identical inline code in FUN_0629e730/0629e660/0629df20. Shared by
 // CETractor::GetSourcePos/CanSeeTarget/VerifyTarget and, via GetSourcePos, TractorArm
-// (which cannot reach the protected HpXform). Retail tests neither the owner nor the engine.
-Transform ResolveTractorSourceXform(CEqObj const* Owner, Transform const& LocalXform)
+// (which cannot reach the protected m_HPXform). Retail tests neither the owner nor the engine.
+Transform ResolveTractorSourceXform(CEqObj const* owner, Transform const& localXform)
 {
-    Transform const* OwnerXform =
-        reinterpret_cast<Transform const*>((reinterpret_cast<unsigned char const*>(Owner) + offsetof(EngineObject, Orientation)));
+    Transform const* ownerXform =
+        reinterpret_cast<Transform const*>((reinterpret_cast<unsigned char const*>(owner) + offsetof(CEngineObject, m_Orientation)));
 
-    Transform Result;
-    Acquire3DMathEngine()->MulTransform(Result, *OwnerXform,
-                                        LocalXform);   // +0x1C
-    return Result;
+    Transform result;
+    Acquire3DMathEngine()->MulTransform(result, *ownerXform,
+                                        localXform);   // +0x1C
+    return result;
 }
 }  // namespace
 
-CETractor::CETractor(CShip* OwnerObj, unsigned short EquipId, Archetype::Tractor const* ArchObj,
-                     bool bMissionFlagIn)
-    : CInternalEquip(EquipTypeTractor, OwnerObj, EquipId, ArchObj, bMissionFlagIn)
-    , Arms()
+CETractor::CETractor(CShip* ownerObj, unsigned short equipID, Archetype::CTractorArchetype const* archObj,
+                     bool missionFlagIn)
+    : CInternalEquip(EQUIP_TYPE_TRACTOR, ownerObj, equipID, archObj, missionFlagIn)
+    , m_Arms()
 {
-    static_assert(offsetof(CETractor, Arms) == 0x50, "CETractor+0x50 arm vector");
+    static_assert(offsetof(CETractor, m_Arms) == 0x50, "CETractor+0x50 arm vector");
 
-    // FUN_0629e030. Identity unless Owner is a ship (ObjectClass & 0x503) with a HpTractorSource
+    // FUN_0629e030. Identity unless Owner is a ship (m_ObjectClass & 0x503) with a m_HPTractorSource
     // hardpoint, which then supplies the ship-space Transform. Retail does not test the archetype
     // or hardpoint name; on failure it rewrites the same identity.
-    HpXform.Rotation = Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
-    HpXform.Translation = Vector{0.0f, 0.0f, 0.0f};
+    m_HPXform.rotation = Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
+    m_HPXform.translation = Vector{0.0f, 0.0f, 0.0f};
 
-    if (OwnerObj == nullptr || !IsObjectClass(OwnerObj, CObject::ClassShip))
+    if (ownerObj == nullptr || !IsObjectClass(ownerObj, CObject::CLASS_SHIP))
         return;
 
-    Archetype::Ship const* ShipArch = static_cast<Archetype::Ship const*>(OwnerObj->Archetype);
-    long DiscardHandle = 0;
-    HardpointInfo Info;
-    if (FindHardpoint_PS(OwnerObj->EngineInstanceId, ShipArch->HpTractorSource.Value,
-                         DiscardHandle, Info))
+    Archetype::CShipArchetype const* shipArch = static_cast<Archetype::CShipArchetype const*>(ownerObj->m_Archetype);
+    long discardHandle = 0;
+    HardpointInfo info;
+    if (FindHardpointPS(ownerObj->m_EngineInstanceID, shipArch->m_HPTractorSource.m_Value,
+                         discardHandle, info))
     {
-        HpXform.Rotation = Info.Orient;
-        HpXform.Translation = Info.Position;
+        m_HPXform.rotation = info.orient;
+        m_HPXform.translation = info.position;
     }
 }
 
-CETractor::CETractor(CETractor const& Other)
-    : CInternalEquip(Other)
-    , HpXform(Other.HpXform)
-    , Arms(Other.Arms)
+CETractor::CETractor(CETractor const& other)
+    : CInternalEquip(other)
+    , m_HPXform(other.m_HPXform)
+    , m_Arms(other.m_Arms)
 {
     // FUN_0629d9a0. Retail's inlined vector<TractorArm> copy is TractorArm(TractorArm const&)
     // per arm. Quirk kept: each copied arm's Owner still points at the source CETractor.
@@ -99,196 +99,196 @@ CETractor::~CETractor()
 }
 
 // FUN_0629e440. IsFunctioning is vtable+0xc, Activate vtable+0x30.
-bool CETractor::Update(float Dt, unsigned Flags)
+bool CETractor::Update(float dt, unsigned flags)
 {
     if (IsFunctioning())
     {
-        int ActiveCount = 0;
-        for (std::vector<TractorArm>::iterator It = Arms.begin(); It != Arms.end(); ++It)
+        int activeCount = 0;
+        for (std::vector<TractorArm>::iterator it = m_Arms.begin(); it != m_Arms.end(); ++it)
         {
-            It->Update(Dt);
-            if (It->GetMode() != TractorArm::MODE_OFF)
-                ++ActiveCount;
+            it->Update(dt);
+            if (it->GetMode() != TractorArm::MODE_OFF)
+                ++activeCount;
         }
-        if (ActiveCount == 0)
+        if (activeCount == 0)
             Activate(false);
     }
-    return CEquip::Update(Dt, Flags);
+    return CEquip::Update(dt, flags);
 }
 
 // FUN_0629e790
 float CETractor::GetRange() const
 {
-    return static_cast<Archetype::Tractor const*>(EquipArch())->MaxLength;
+    return static_cast<Archetype::CTractorArchetype const*>(EquipArch())->m_MaxLength;
 }
 
 int CETractor::CountActiveArms() const
 {
     // FUN_0629e240
-    int Count = 0;
-    for (std::vector<TractorArm>::const_iterator It = Arms.begin(); It != Arms.end(); ++It)
-        if (It->GetMode() != TractorArm::MODE_OFF)
-            ++Count;
-    return Count;
+    int count = 0;
+    for (std::vector<TractorArm>::const_iterator it = m_Arms.begin(); it != m_Arms.end(); ++it)
+        if (it->GetMode() != TractorArm::MODE_OFF)
+            ++count;
+    return count;
 }
 
-TractorFailureCode CETractor::AddTarget(CLoot* Target)
+TractorFailureCode CETractor::AddTarget(CLoot* target)
 {
-    // FUN_0629e270. On a verify failure Notify(TractorTargetRejected) gets the address of the
+    // FUN_0629e270. On a verify failure Notify(TRACTOR_TARGET_REJECTED) gets the address of the
     // failure code (retail reuses the dead param_1 slot for it), not the CLoot.
-    TractorFailureCode Code = VerifyTarget(Target);
-    if (Code != TractorOk)
+    TractorFailureCode code = VerifyTarget(target);
+    if (code != TRACTOR_OK)
     {
-        Notify(INotify::TractorTargetRejected, &Code);
-        return Code;
+        Notify(INotify::TRACTOR_TARGET_REJECTED, &code);
+        return code;
     }
 
-    TractorArm* Slot = nullptr;
-    for (std::vector<TractorArm>::iterator It = Arms.begin(); It != Arms.end(); ++It)
+    TractorArm* slot = nullptr;
+    for (std::vector<TractorArm>::iterator it = m_Arms.begin(); it != m_Arms.end(); ++it)
     {
-        if (It->GetMode() == TractorArm::MODE_OFF)
+        if (it->GetMode() == TractorArm::MODE_OFF)
         {
-            Slot = &*It;
+            slot = &*it;
             break;
         }
     }
 
-    if (Slot == nullptr)
+    if (slot == nullptr)
     {
         // Retail's VC6 vector insert helper FUN_0629e840.
-        Arms.insert(Arms.end(), 1, TractorArm(this));
-        Slot = &Arms.back();
+        m_Arms.insert(m_Arms.end(), 1, TractorArm(this));
+        slot = &m_Arms.back();
     }
 
-    Slot->SetTarget(Target);
+    slot->SetTarget(target);
 
     if (!IsActive())
         Activate(true);
 
-    return TractorOk;
+    return TRACTOR_OK;
 }
 
-void CETractor::RemoveTarget(unsigned TargetId)
+void CETractor::RemoveTarget(unsigned targetID)
 {
     // FUN_0629e3d0
-    int RemainingActive = 0;
-    for (std::vector<TractorArm>::iterator It = Arms.begin(); It != Arms.end(); ++It)
+    int remainingActive = 0;
+    for (std::vector<TractorArm>::iterator it = m_Arms.begin(); it != m_Arms.end(); ++it)
     {
-        if (It->GetMode() == TractorArm::MODE_OFF)
+        if (it->GetMode() == TractorArm::MODE_OFF)
             continue;
-        CLoot* Target = It->GetTarget();
-        if (Target == nullptr || Target->get_id() != TargetId)
+        CLoot* target = it->GetTarget();
+        if (target == nullptr || target->GetID() != targetID)
         {
-            ++RemainingActive;
+            ++remainingActive;
         }
         else
         {
-            It->TurnOff();
+            it->TurnOff();
         }
     }
-    if (RemainingActive == 0)
+    if (remainingActive == 0)
         Activate(false);
 }
 
-TractorFailureCode CETractor::VerifyTarget(CLoot const* Target) const
+TractorFailureCode CETractor::VerifyTarget(CLoot const* target) const
 {
     // FUN_0629e4a0
-    if (Target == nullptr || Target->Units == 0)
-        return TractorNoContents;
+    if (target == nullptr || target->m_Units == 0)
+        return TRACTOR_NO_CONTENTS;
 
-    Vector const SourcePos = GetSourcePos();
-    Vector const Delta{Target->WorldPosition.x - SourcePos.x, Target->WorldPosition.y - SourcePos.y,
-                        Target->WorldPosition.z - SourcePos.z};
+    Vector const sourcePos = GetSourcePos();
+    Vector const delta{target->m_WorldPosition.x - sourcePos.x, target->m_WorldPosition.y - sourcePos.y,
+                        target->m_WorldPosition.z - sourcePos.z};
     // Range 0 means unlimited. Float deltas, x87 sum order (y^2 + z^2) + x^2; out of range only
     // when Range^2 is strictly below (unordered passes).
-    float const Range = GetRange();
-    if (Range != 0.0f)
+    float const range = GetRange();
+    if (range != 0.0f)
     {
-        double const DistSq = (double)Delta.y * Delta.y + (double)Delta.z * Delta.z +
-                              (double)Delta.x * Delta.x;
-        if ((double)Range * Range < DistSq)
-            return TractorOutOfRange;
+        double const distSq = (double)delta.y * delta.y + (double)delta.z * delta.z +
+                              (double)delta.x * delta.x;
+        if ((double)range * range < distSq)
+            return TRACTOR_OUT_OF_RANGE;
     }
 
     // Retail calls the accessors below on ShipOwner and reads the contents archetype with no
     // null test.
-    CShip* const ShipOwner = ObjectCast<CShip>(Owner, CObject::ClassShip);
+    CShip* const shipOwner = ObjectCast<CShip>(m_Owner, CObject::CLASS_SHIP);
 
-    Archetype::Equipment const* ContentsArch = Target->contents_arch();   // [Target+0xec]
+    Archetype::CEquipmentArchetype const* contentsArch = target->ContentsArch();   // [Target+0xec]
     // Only a positive volume is tested; full only when the unrounded remainder is strictly below.
-    float const Volume = ContentsArch->Volume;
-    if (Volume > 0.0f && ShipOwner->get_cargo_hold_remaining() < Volume)
-        return TractorCargoFull;
+    float const volume = contentsArch->m_Volume;
+    if (volume > 0.0f && shipOwner->GetCargoHoldRemaining() < volume)
+        return TRACTOR_CARGO_FULL;
 
-    switch (ContentsArch->get_class_type())
+    switch (contentsArch->GetClassType())
     {
-    case Archetype::AClassRepairKit:
-        if (ShipOwner->get_repair_kit_capacity_remaining() == 0)
-            return TractorRepairKitFull;
+    case Archetype::A_CLASS_REPAIR_KIT:
+        if (shipOwner->GetRepairKitCapacityRemaining() == 0)
+            return TRACTOR_REPAIR_KIT_FULL;
         break;
-    case Archetype::AClassShieldBattery:
-        if (ShipOwner->get_shield_battery_capacity_remaining() == 0)
-            return TractorShieldBattFull;
+    case Archetype::A_CLASS_SHIELD_BATTERY:
+        if (shipOwner->GetShieldBatteryCapacityRemaining() == 0)
+            return TRACTOR_SHIELD_BATT_FULL;
         break;
-    case Archetype::AClassMunition:
-    case Archetype::AClassMine:
-    case Archetype::AClassCounterMeasure:
-        if (ShipOwner->get_ammo_capacity_remaining(ContentsArch) == 0)
-            return TractorAmmoFull;
+    case Archetype::A_CLASS_MUNITION:
+    case Archetype::A_CLASS_MINE:
+    case Archetype::A_CLASS_COUNTER_MEASURE:
+        if (shipOwner->GetAmmoCapacityRemaining(contentsArch) == 0)
+            return TRACTOR_AMMO_FULL;
         break;
     default:
         break;
     }
 
-    return TractorOk;
+    return TRACTOR_OK;
 }
 
 Vector CETractor::GetSourcePos() const
 {
     // FUN_0629e730
-    return ResolveTractorSourceXform(Owner, HpXform).Translation;
+    return ResolveTractorSourceXform(m_Owner, m_HPXform).translation;
 }
 
-bool CETractor::CanSeeTarget(CLoot const* Target) const
+bool CETractor::CanSeeTarget(CLoot const* target) const
 {
     // FUN_0629e660. A range check only, no line-of-sight raycast. Unlike VerifyTarget the
     // differences stay unrounded in double and the sum order is (dz^2 + dy^2) + dx^2.
-    Vector const SourcePos = GetSourcePos();
-    double const Dx = (double)Target->WorldPosition.x - SourcePos.x;
-    double const Dy = (double)Target->WorldPosition.y - SourcePos.y;
-    double const Dz = (double)Target->WorldPosition.z - SourcePos.z;
-    float const Range = GetRange();
-    if (Range != 0.0f && (double)Range * Range < Dz * Dz + Dy * Dy + Dx * Dx)
+    Vector const sourcePos = GetSourcePos();
+    double const dx = (double)target->m_WorldPosition.x - sourcePos.x;
+    double const dy = (double)target->m_WorldPosition.y - sourcePos.y;
+    double const dz = (double)target->m_WorldPosition.z - sourcePos.z;
+    float const range = GetRange();
+    if (range != 0.0f && (double)range * range < dz * dz + dy * dy + dx * dx)
         return false;
     return true;
 }
 
-TractorArm const* CETractor::GetTractorArm(unsigned TargetId) const
+TractorArm const* CETractor::GetTractorArm(unsigned targetID) const
 {
     // FUN_0629e7a0
-    for (std::vector<TractorArm>::const_iterator It = Arms.begin(); It != Arms.end(); ++It)
+    for (std::vector<TractorArm>::const_iterator it = m_Arms.begin(); it != m_Arms.end(); ++it)
     {
-        CLoot* Target = It->GetTarget();
-        if (Target != nullptr && Target->get_id() == TargetId)
-            return &*It;
+        CLoot* target = it->GetTarget();
+        if (target != nullptr && target->GetID() == targetID)
+            return &*it;
     }
     return nullptr;
 }
 
-Archetype::Tractor const* CETractor::TractorArch() const
+Archetype::CTractorArchetype const* CETractor::TractorArch() const
 {
-    return static_cast<Archetype::Tractor const*>(Arch);
+    return static_cast<Archetype::CTractorArchetype const*>(m_Arch);
 }
 
-CETractor* __cdecl CETractor::cast(CEquip* Equip)
+CETractor* __cdecl CETractor::Cast(CEquip* equip)
 {
     // FUN_0629e7e0
-    if (Equip == nullptr || Equip->GetType() != EquipTypeTractor)
+    if (equip == nullptr || equip->GetType() != EQUIP_TYPE_TRACTOR)
         return nullptr;
-    return static_cast<CETractor*>(Equip);
+    return static_cast<CETractor*>(equip);
 }
 
-CETractor const* __cdecl CETractor::cast(CEquip const* Equip)
+CETractor const* __cdecl CETractor::Cast(CEquip const* equip)
 {
-    return cast(const_cast<CEquip*>(Equip));
+    return Cast(const_cast<CEquip*>(equip));
 }

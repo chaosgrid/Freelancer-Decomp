@@ -6,14 +6,14 @@
 
 #include "ErrorDlg.h"
 
-CErrorDlg::CErrorDlg(CWnd* Parent)
-	: CDialog(CErrorDlg::IDD, Parent)
+CErrorDlg::CErrorDlg(CWnd* parent)
+	: CDialog(CErrorDlg::IDD, parent)
 {
 }
 
-void CErrorDlg::DoDataExchange(CDataExchange* DX)
+void CErrorDlg::DoDataExchange(CDataExchange* dx)
 {
-	CDialog::DoDataExchange(DX);
+	CDialog::DoDataExchange(dx);
 }
 
 // .rdata:0041bc68: no entries.

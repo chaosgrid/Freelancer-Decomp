@@ -28,13 +28,13 @@
 // Slot 6 (LAB_062d1730) is `return 1`, shared with 0639f5f4 and 063a0258.
 // ============================================================================
 
-class CruiseBehavior : public Behavior
+class CCruiseBehavior : public CBehavior
 {
 public:
     // Retail's ctor argument is the behavior type id (12, "Cruise"), pushed by the factory out of
     // the descriptor's +0x04 -- see Behavior::TypeId in common_behavior.h.
-    explicit CruiseBehavior(int InTypeId);
-    ~CruiseBehavior() override;
+    explicit CCruiseBehavior(int inTypeID);
+    ~CCruiseBehavior() override;
 
     // ------------------------------------------------------------------
     // Vtable (.rdata:0x0639fd4c, 27 slots):
@@ -49,20 +49,20 @@ public:
     // ------------------------------------------------------------------
 
     // Slot 1, LAB_062cf3e0: the binder FUN_062d2090 (Behavior::BindContext).
-    bool SetContext(IObjRW* Param1, IBehaviorManager* Param2, SystemManager* Param3);
+    bool SetContext(IObjRW* param1, IBehaviorManager* param2, SystemManager* param3);
 
     // Slot 3, FUN_062ce380: FUN_062d20d0 (Behavior::OnEngage), then
-    // ThrustManager::engage_cruise(SysMgr+0x18, true).
+    // ThrustManager::engage_cruise(m_SysMgr+0x18, true).
     void Engage();
 
-    // Slot 4, FUN_062ce3a0: ThrustManager::engage_cruise(SysMgr+0x18, false), then
+    // Slot 4, FUN_062ce3a0: ThrustManager::engage_cruise(m_SysMgr+0x18, false), then
     // FUN_062d20f0 (Behavior::OnDisengage).
     void Disengage();
 
     // Slot 5, LAB_062ce3c0: `Readiness = Flag29 ? 3 : 1`, returned. RET 4.
     int SetModeFromFlags();
 
-    // Slot 7, LAB_062ce3e0: `UpdateResult = OwnerContext ? 1 : 3`, returned.
+    // Slot 7, LAB_062ce3e0: `m_UpdateResult = m_OwnerContext ? 1 : 3`, returned.
     int Update();
 
     // Slot 7: IBehaviorManager::UpdateBehaviorTick dispatches through vtable +0x1c.
@@ -73,11 +73,11 @@ public:
     void OnEngage() override { Engage(); }                              // 3 FUN_062ce380
     void OnDisengage() override { Disengage(); }                           // 4 FUN_062ce3a0
     int OnEvaluateReadiness(float) override { return SetModeFromFlags(); }         // 5 LAB_062ce3c0
-    EvaluateResult evaluate(unsigned int) override { return (EvaluateResult)1; } // 6
+    EvaluateResult Evaluate(unsigned int) override { return (EvaluateResult)1; } // 6
 
     // No fields of its own: Behavior's +0x04..+0x29 only; retail size 0x2c.
 };
 
 
 // Retail object size from the factory's `PUSH 0x2c` before operator_new.
-static_assert(sizeof(CruiseBehavior) == 0x2c, "CruiseBehavior size == retail operator_new argument");
+static_assert(sizeof(CCruiseBehavior) == 0x2c, "CCruiseBehavior size == retail operator_new argument");

@@ -20,174 +20,174 @@ namespace
     // final xor. Retail keeps it in a 32-bit register and replaces only the low word, so the
     // upper half accumulates bits from the << 12 -- they never reach the low word, and
     // StyleCollection::set_style takes an unsigned short.
-    unsigned int HashStyleName(char const* Name)
+    unsigned int HashStyleName(char const* name)
     {
-        unsigned int Crc = 0xffff;
-        size_t Length = strlen(Name);
-        unsigned char const* Cursor = reinterpret_cast<unsigned char const*>(Name);
-        while (Length != 0)
+        unsigned int crc = 0xffff;
+        size_t length = strlen(name);
+        unsigned char const* cursor = reinterpret_cast<unsigned char const*>(name);
+        while (length != 0)
         {
-            unsigned int const Swapped = ((Crc & 0xff) << 8) | ((Crc >> 8) & 0xff);
-            Crc = (Crc & 0xffff0000) | *Cursor;
-            Crc ^= Swapped;
-            Crc ^= (Crc & 0xff) >> 4;
-            Crc ^= Crc << 12;
-            Crc ^= (Crc & 0xff) << 5;
-            ++Cursor;
-            --Length;
+            unsigned int const swapped = ((crc & 0xff) << 8) | ((crc >> 8) & 0xff);
+            crc = (crc & 0xffff0000) | *cursor;
+            crc ^= swapped;
+            crc ^= (crc & 0xff) >> 4;
+            crc ^= crc << 12;
+            crc ^= (crc & 0xff) << 5;
+            ++cursor;
+            --length;
         }
-        return Crc;
+        return crc;
     }
 
-    void AppendJustify(RenderDisplayList& StyleList, TextJustify Mode)
+    void AppendJustify(RenderDisplayList& styleList, TextJustify mode)
     {
-        JustifyNode Node(Mode);
-        RdlAppendNode(StyleList, Node.Clone());
+        CJustifyNode node(mode);
+        RdlAppendNode(styleList, node.Clone());
     }
 }
 
-void LoadRichFontsFromIni(char const* RelPath, IFileSystem* Filesys)
+void LoadRichFontsFromINI(char const* relPath, IFileSystem* filesys)
 {
     // FUN_0057e310.
-    char FullPath[MAX_PATH];
-    GetFileSysPath(FullPath, RelPath, Filesys);
+    char fullPath[MAX_PATH];
+    GetFileSysPath(fullPath, relPath, filesys);
 
-    INI_Reader Reader;
-    if (!Reader.open(FullPath, false))
+    INIReader reader;
+    if (!reader.Open(fullPath, false))
         return;
-    if (!Reader.read_header())
+    if (!reader.ReadHeader())
         return;
 
     // The face name as a length-prefixed 0x80-byte string; the length is never read again.
-    unsigned int FaceLength = 0;
-    char FaceName[0x80];
+    unsigned int faceLength = 0;
+    char faceName[0x80];
 
     // The style id. Written only by a "name" line and never reset per section.
     // Deviation: before the first "name" retail reads whatever the stack slot holds (a [Style]
     // with no "name" registers under the previous section's id, or under garbage if it is the
     // first); the port starts it at 0.
-    unsigned int StyleId = 0;
+    unsigned int styleID = 0;
 
     do
     {
-        if (Reader.is_header("TrueType"))
+        if (reader.IsHeader("TrueType"))
         {
-            FaceLength = 0;
-            FaceName[0] = '\0';
-            if (!Reader.read_value())
+            faceLength = 0;
+            faceName[0] = '\0';
+            if (!reader.ReadValue())
                 continue;
             do
             {
-                if (!Reader.is_value("font"))
+                if (!reader.IsValue("font"))
                     continue;
 
-                unsigned int const Index = (unsigned int)Reader.get_value_int(0);
-                char const* const Face = Reader.get_value_string(1);
-                if (Face == nullptr)
+                unsigned int const index = (unsigned int)reader.GetValueInt(0);
+                char const* const face = reader.GetValueString(1);
+                if (face == nullptr)
                 {
-                    FaceLength = 0;
-                    FaceName[0] = '\0';
+                    faceLength = 0;
+                    faceName[0] = '\0';
                 }
                 else
                 {
-                    FaceLength = CopyBoundedString(FaceName, 0x80, Face);  // FUN_00417c50
+                    faceLength = CopyBoundedString(faceName, 0x80, face);  // FUN_00417c50
                 }
 
                 // The three style bytes are always 0.
-                TextRenderContext::FontDesc Desc = {};
-                Desc.Name = FaceName;
-                Desc.Size = (unsigned long)Reader.get_value_int(2);
-                Desc.bBold = 0;
-                Desc.bItalic = 0;
-                Desc.bUnderline = 0;
-                if (Index < 0x20)                                // unsigned
-                    SetStandardFont((int)Index, Desc);
-            } while (Reader.read_value());
-            (void)FaceLength;
+                CTextRenderContext::FontDesc desc = {};
+                desc.name = faceName;
+                desc.size = (unsigned long)reader.GetValueInt(2);
+                desc.bold = 0;
+                desc.italic = 0;
+                desc.underline = 0;
+                if (index < 0x20)                                // unsigned
+                    SetStandardFont((int)index, desc);
+            } while (reader.ReadValue());
+            (void)faceLength;
         }
-        else if (Reader.is_header("Style"))
+        else if (reader.IsHeader("Style"))
         {
             // Attributes {flags 0, R/G/B 0xff}, the "given" mask 0.
-            unsigned int Packed = 0xffffff00;
-            unsigned int Mask = 0;
-            RenderDisplayList StyleList;
+            unsigned int packed = 0xffffff00;
+            unsigned int mask = 0;
+            RenderDisplayList styleList;
 
-            if (Reader.read_value())
+            if (reader.ReadValue())
             {
                 do
                 {
-                    if (Reader.is_value("name"))
+                    if (reader.IsValue("name"))
                     {
-                        StyleId = HashStyleName(Reader.get_value_string());
+                        styleID = HashStyleName(reader.GetValueString());
                     }
-                    else if (Reader.is_value("font"))
+                    else if (reader.IsValue("font"))
                     {
                         // The font index goes into bits 3..7 of the flag byte.
-                        unsigned char const Font = (unsigned char)Reader.get_value_int(0);
-                        unsigned char const Flags = (unsigned char)Packed;
-                        unsigned char const NewFlags =
-                            (unsigned char)((Font << 3) ^ (Flags & kTextAttrStyleMask));
-                        Packed = (Packed & kTextAttrColorMask) | NewFlags;
-                        Mask |= kTextAttrFontMask;
+                        unsigned char const font = (unsigned char)reader.GetValueInt(0);
+                        unsigned char const flags = (unsigned char)packed;
+                        unsigned char const newFlags =
+                            (unsigned char)((font << 3) ^ (flags & TEXT_ATTR_STYLE_MASK));
+                        packed = (packed & TEXT_ATTR_COLOR_MASK) | newFlags;
+                        mask |= TEXT_ATTR_FONT_MASK;
                     }
-                    else if (Reader.is_value("bold"))
+                    else if (reader.IsValue("bold"))
                     {
-                        unsigned char const Value = (unsigned char)Reader.get_value_bool(0);
-                        unsigned char const Flags = (unsigned char)Packed;
-                        unsigned char const NewFlags =
-                            (unsigned char)(Flags ^ ((Value ^ Flags) & kTextAttrBold));
-                        Packed = (Packed & kTextAttrColorMask) | NewFlags;
-                        Mask |= kTextAttrBold;
+                        unsigned char const value = (unsigned char)reader.GetValueBool(0);
+                        unsigned char const flags = (unsigned char)packed;
+                        unsigned char const newFlags =
+                            (unsigned char)(flags ^ ((value ^ flags) & TEXT_ATTR_BOLD));
+                        packed = (packed & TEXT_ATTR_COLOR_MASK) | newFlags;
+                        mask |= TEXT_ATTR_BOLD;
                     }
-                    else if (Reader.is_value("italic"))
+                    else if (reader.IsValue("italic"))
                     {
-                        unsigned char const Value = (unsigned char)Reader.get_value_bool(0);
-                        unsigned char const Flags = (unsigned char)Packed;
-                        unsigned char const NewFlags =
-                            (unsigned char)(Flags ^ (((Value << 1) ^ Flags) & kTextAttrItalic));
-                        Packed = (Packed & kTextAttrColorMask) | NewFlags;
-                        Mask |= kTextAttrItalic;
+                        unsigned char const value = (unsigned char)reader.GetValueBool(0);
+                        unsigned char const flags = (unsigned char)packed;
+                        unsigned char const newFlags =
+                            (unsigned char)(flags ^ (((value << 1) ^ flags) & TEXT_ATTR_ITALIC));
+                        packed = (packed & TEXT_ATTR_COLOR_MASK) | newFlags;
+                        mask |= TEXT_ATTR_ITALIC;
                     }
-                    else if (Reader.is_value("underline"))
+                    else if (reader.IsValue("underline"))
                     {
-                        unsigned char const Value = (unsigned char)Reader.get_value_bool(0);
-                        unsigned char const Flags = (unsigned char)Packed;
-                        unsigned char const NewFlags =
-                            (unsigned char)(Flags ^ (((Value << 2) ^ Flags) & kTextAttrUnderline));
-                        Packed = (Packed & kTextAttrColorMask) | NewFlags;
-                        Mask |= kTextAttrUnderline;
+                        unsigned char const value = (unsigned char)reader.GetValueBool(0);
+                        unsigned char const flags = (unsigned char)packed;
+                        unsigned char const newFlags =
+                            (unsigned char)(flags ^ (((value << 2) ^ flags) & TEXT_ATTR_UNDERLINE));
+                        packed = (packed & TEXT_ATTR_COLOR_MASK) | newFlags;
+                        mask |= TEXT_ATTR_UNDERLINE;
                     }
-                    else if (Reader.is_value("color"))
+                    else if (reader.IsValue("color"))
                     {
-                        unsigned int const Red = (unsigned char)Reader.get_value_int(0);
-                        unsigned int const Green = (unsigned char)Reader.get_value_int(1);
-                        unsigned int const Blue = (unsigned char)Reader.get_value_int(2);
-                        Packed = (Packed & 0xff) | (Red << 8) | (Green << 16) | (Blue << 24);
-                        Mask |= kTextAttrColorMask;
+                        unsigned int const red = (unsigned char)reader.GetValueInt(0);
+                        unsigned int const green = (unsigned char)reader.GetValueInt(1);
+                        unsigned int const blue = (unsigned char)reader.GetValueInt(2);
+                        packed = (packed & 0xff) | (red << 8) | (green << 16) | (blue << 24);
+                        mask |= TEXT_ATTR_COLOR_MASK;
                     }
-                    else if (Reader.is_value("justify"))
+                    else if (reader.IsValue("justify"))
                     {
-                        char const* const Justify = Reader.get_value_string();
-                        if (_stricmp(Justify, "left") == 0)
-                            AppendJustify(StyleList, TextJustifyLeft);
-                        else if (_stricmp(Justify, "center") == 0)
-                            AppendJustify(StyleList, TextJustifyCenter);
-                        else if (_stricmp(Justify, "right") == 0)
-                            AppendJustify(StyleList, TextJustifyRight);
+                        char const* const justify = reader.GetValueString();
+                        if (_stricmp(justify, "left") == 0)
+                            AppendJustify(styleList, TEXT_JUSTIFY_LEFT);
+                        else if (_stricmp(justify, "center") == 0)
+                            AppendJustify(styleList, TEXT_JUSTIFY_CENTER);
+                        else if (_stricmp(justify, "right") == 0)
+                            AppendJustify(styleList, TEXT_JUSTIFY_RIGHT);
                     }
-                } while (Reader.read_value());
+                } while (reader.ReadValue());
             }
 
             // The TRANode goes after any justify nodes.
             {
-                TextRenderAttributes Attrs;
-                Attrs.Packed = Packed;
-                TRANode Node(Attrs, Mask, 0);
-                RdlAppendNode(StyleList, Node.Clone());
+                TextRenderAttributes attrs;
+                attrs.packed = packed;
+                CTRANode node(attrs, mask, 0);
+                RdlAppendNode(styleList, node.Clone());
             }
 
             // The list is copied into the registry.
-            StyleCollection::set_style((unsigned short)StyleId, StyleList);
+            StyleCollection::SetStyle((unsigned short)styleID, styleList);
         }
-    } while (Reader.read_header());
+    } while (reader.ReadHeader());
 }

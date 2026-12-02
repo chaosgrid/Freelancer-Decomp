@@ -9,16 +9,16 @@
 
 #include "Space/Effects/cli_launcher.h" // CliEffectListRemove (FUN_004fcef0), CliEffectCompanionClear
 #include "Space/Effects/client_explosion.h" // Action_Explode::Create (FUN_005361e0)
-#include "Space/client_gameobj.h"   // FClientGameobj, ExplosionArchAddRef / Release
-#include "Space/client_objdb.h"     // ClientObjDb_GetKindHead (FUN_00540fc0)
+#include "Space/client_gameobj.h"   // CClientGameobj, ExplosionArchAddRef / Release
+#include "Space/client_objdb.h"     // ClientObjDB_GetKindHead (FUN_00540fc0)
 #include "common_goods.h"     // FindHardpoint_OS / _PS / HardpointToWorld / HardpointInfo
 #include "common_physys.h"    // PhySys::LinearImpulse
 #include "Space/Effects/particle_effect.h"  // CliCreateEffectOneShot / CliCreateEffectWorldOneShot(On)
-#include "Common/Graphics/vis_effect_arch.h"  // FindEffectArch / FEffectArch::AddRef / FEffectArch::Release
+#include "Common/Graphics/vis_effect_arch.h"  // FindEffectArch / EffectArch::AddRef / EffectArch::Release
 #include "common_ini.h"
 #include "DALib.h"
 #include "engine/engbase.h"   // IEngine::GetInstanceTransform (vt+0xa0)
-#include "x86math.h"          // I3DMathEngine
+#include "x86math.h"          // CI3DMathEngine
 
 #include <algorithm>
 #include <cmath>
@@ -29,42 +29,42 @@
 namespace
 {
     // DAT_00675430 -- this file's 3DMathEngine, acquired on first use.
-    I3DMathEngine* G_FuseMath = nullptr;
+    CI3DMathEngine* g_FuseMath = nullptr;
 
-    I3DMathEngine* FuseMath()
+    CI3DMathEngine* FuseMath()
     {
-        if (G_FuseMath == nullptr)
-            G_FuseMath = Acquire3DMathEngine();
-        return G_FuseMath;
+        if (g_FuseMath == nullptr)
+            g_FuseMath = Acquire3DMathEngine();
+        return g_FuseMath;
     }
 
     // .rdata:005c77f4 -- pi/180 as a float (0x3c8efa35).
-    float const kDegToRad = 0.01745329238474369f;
+    float const DEG_TO_RAD = 0.01745329238474369f;
 
     // .rdata:005dbc98 -- double 0.0001: ClientImpulseAction::Trigger's minimum radius / force
     // and its "on top of the point" distance.
-    double const kImpulseMinimum = 0.0001;
+    double const IMPULSE_MINIMUM = 0.0001;
 
     // DAT_00675420 -- StartEffectAction::Trigger's "ROOT" hardpoint name, StringAlloc'd (not
     // temporary) by the static initializer LAB_0052b4f0.
-    char* G_FuseRootHardpoint = StringAlloc("ROOT", false);
+    char* g_FuseRootHardpoint = StringAlloc("ROOT", false);
 
     // One pass of the row rotation StartEffectAction::Slot08 runs for "ori_offset". The angle is
     // in double; its cosine is rounded to float, its sine stays double. For each column:
     // A = cos*A - sin*B, B = sin*A + cos*B (both from the old A and B).
-    void RotateRowPair(float* RowA, float* RowB, float Degrees)
+    void RotateRowPair(float* rowA, float* rowB, float degrees)
     {
-        double const Angle = (double)Degrees * (double)kDegToRad;
-        float const Cos = (float)std::cos(Angle);
-        double const Sin = std::sin(Angle);
-        for (int Column = 0; Column < 3; ++Column)
+        double const angle = (double)degrees * (double)DEG_TO_RAD;
+        float const cosValue = (float)std::cos(angle);
+        double const sinValue = std::sin(angle);
+        for (int column = 0; column < 3; ++column)
         {
-            float const A = RowA[Column];
-            float const B = RowB[Column];
-            RowA[Column] = (float)((double)Cos * (double)A -
-                                              Sin * (double)B);
-            RowB[Column] = (float)(Sin * (double)A +
-                                              (double)Cos * (double)B);
+            float const a = rowA[column];
+            float const b = rowB[column];
+            rowA[column] = (float)((double)cosValue * (double)a -
+                                              sinValue * (double)b);
+            rowB[column] = (float)(sinValue * (double)a +
+                                              (double)cosValue * (double)b);
         }
     }
 }
@@ -73,765 +73,765 @@ namespace
 // ClientFuse
 // ---------------------------------------------------------------------------
 
-ClientFuse::ClientFuse(ID_String const& Nickname, float Lifetime)
-    : Fuse(Nickname, Lifetime)
-    , Host(nullptr)
+CClientFuse::CClientFuse(IDString const& nickname, float lifetime)
+    : CFuse(nickname, lifetime)
+    , m_Host(nullptr)
 {
 }
 
-ClientFuse::ClientFuse(ClientFuse const& Other)
-    : Fuse(Other)
-    , Host(Other.Host)
+CClientFuse::CClientFuse(CClientFuse const& other)
+    : CFuse(other)
+    , m_Host(other.m_Host)
 {
 }
 
-ClientFuse::~ClientFuse()
+CClientFuse::~CClientFuse()
 {
     // FUN_0052aab0: Fuse::~Fuse, then operator delete when bit 0 of the flag is set.
 }
 
-bool ClientFuse::Read(INI_Reader& Reader)
+bool CClientFuse::Read(INIReader& reader)
 {
     // FUN_00529e10.
-    if (!ReadFuseValues(Reader))
+    if (!ReadFuseValues(reader))
         return false;
-    if (!Reader.read_header())
+    if (!reader.ReadHeader())
         return true;
 
     for (;;)
     {
-        ClientFuseAction* Action = nullptr;
-        if (Reader.is_header("start_explosion"))
-            Action = new StartExplosionAction();
-        else if (Reader.is_header("start_cam_particles"))
-            Action = new StartCameraParticlesAction();
-        else if (Reader.is_header("start_effect"))
-            Action = new StartEffectAction();
-        else if (Reader.is_header("impulse"))
-            Action = new ClientImpulseAction();
-        else if (Reader.is_header("ignite_fuse"))
-            Action = new ClientIgniteFuseAction();
-        else if (Reader.is_header("fuse"))
+        CClientFuseAction* action = nullptr;
+        if (reader.IsHeader("start_explosion"))
+            action = new CStartExplosionAction();
+        else if (reader.IsHeader("start_cam_particles"))
+            action = new CStartCameraParticlesAction();
+        else if (reader.IsHeader("start_effect"))
+            action = new CStartEffectAction();
+        else if (reader.IsHeader("impulse"))
+            action = new CClientImpulseAction();
+        else if (reader.IsHeader("ignite_fuse"))
+            action = new CClientIgniteFuseAction();
+        else if (reader.IsHeader("fuse"))
             return true; // the next fuse starts here; the caller reads it
 
-        if (Action != nullptr)
+        if (action != nullptr)
         {
             // A failed read returns false and leaks the action (retail).
-            if (!Action->Read(Reader))
+            if (!action->Read(reader))
                 return false;
             // Keyed by trigger time (FUN_0052aae0 multimap insert).
-            Actions.insert(std::multimap<float, FuseAction*>::value_type(
-                Action->GetTriggerTime(), Action));
-            if (Action->ShouldRandomize())
-                bNeedsRandomize = true;
+            m_Actions.insert(std::multimap<float, CFuseAction*>::value_type(
+                action->GetTriggerTime(), action));
+            if (action->ShouldRandomize())
+                m_NeedsRandomize = true;
         }
 
-        if (!Reader.read_header())
+        if (!reader.ReadHeader())
             return true;
     }
 }
 
-void ClientFuse::BindHost(FClientGameobj* NewHost)
+void CClientFuse::BindHost(CClientGameobj* newHost)
 {
     // FUN_0052a4d0: +0x34 = host, then every action's +0x24 = host (walks the action tree).
-    Host = NewHost;
-    for (std::multimap<float, FuseAction*>::iterator It = Actions.begin(); It != Actions.end(); ++It)
-        static_cast<ClientFuseAction*>(It->second)->Host = NewHost;
+    m_Host = newHost;
+    for (std::multimap<float, CFuseAction*>::iterator it = m_Actions.begin(); it != m_Actions.end(); ++it)
+        static_cast<CClientFuseAction*>(it->second)->m_Host = newHost;
 }
 
 // ---------------------------------------------------------------------------
 // ClientFuseAction
 // ---------------------------------------------------------------------------
 
-ClientFuseAction::ClientFuseAction()
-    : Host(nullptr)
+CClientFuseAction::CClientFuseAction()
+    : m_Host(nullptr)
 {
 }
 
-ClientFuseAction::~ClientFuseAction()
+CClientFuseAction::~CClientFuseAction()
 {
 }
 
-void ClientFuseAction::UnTriggerAndSettle(unsigned short SubObjId)
+void CClientFuseAction::UnTriggerAndSettle(unsigned short subObjID)
 {
     // LAB_0052b430.
-    std::vector<unsigned short>::iterator It =
-        std::find(TriggeredSubObjs.begin(), TriggeredSubObjs.end(), SubObjId);
-    if (It != TriggeredSubObjs.end())
-        TriggeredSubObjs.erase(It);
-    if (TriggeredSubObjs.empty())
-        bTriggered = false;
+    std::vector<unsigned short>::iterator it =
+        std::find(m_TriggeredSubObjs.begin(), m_TriggeredSubObjs.end(), subObjID);
+    if (it != m_TriggeredSubObjs.end())
+        m_TriggeredSubObjs.erase(it);
+    if (m_TriggeredSubObjs.empty())
+        m_Triggered = false;
 }
 
 // ---------------------------------------------------------------------------
 // StartExplosionAction
 // ---------------------------------------------------------------------------
 
-StartExplosionAction::StartExplosionAction()
-    : ExplosionArch(nullptr)
+CStartExplosionAction::CStartExplosionAction()
+    : m_ExplosionArch(nullptr)
 {
-    Explosion.clear();
-    Hardpoint.clear();
-    PosOffset = {0.0f, 0.0f, 0.0f};
+    m_Explosion.Clear();
+    m_Hardpoint.Clear();
+    m_PosOffset = {0.0f, 0.0f, 0.0f};
 }
 
-FuseAction* StartExplosionAction::Clone() const
+CFuseAction* CStartExplosionAction::Clone() const
 {
     // FUN_0052a0f0: new 0x40 object, then its slot 12 copies *this.
-    StartExplosionAction* Copy = new StartExplosionAction();
-    Copy->CopyArchProperties(*this);
-    return Copy;
+    CStartExplosionAction* copy = new CStartExplosionAction();
+    copy->CopyArchProperties(*this);
+    return copy;
 }
 
-bool StartExplosionAction::Read(INI_Reader& Reader)
+bool CStartExplosionAction::Read(INIReader& reader)
 {
     // FUN_0052b020.
-    while (Reader.read_value())
+    while (reader.ReadValue())
     {
-        if (ReadFuseActionValue(Reader))
+        if (ReadFuseActionValue(reader))
             continue;
-        if (Reader.is_value("explosion"))
+        if (reader.IsValue("explosion"))
         {
-            Explosion.Id = CreateID(Reader.get_value_string());
+            m_Explosion.m_ID = CreateID(reader.GetValueString());
         }
-        else if (Reader.is_value("hardpoint"))
+        else if (reader.IsValue("hardpoint"))
         {
-            Hardpoint.Value = StringAlloc(Reader.get_value_string(), false);
+            m_Hardpoint.m_Value = StringAlloc(reader.GetValueString(), false);
         }
-        else if (Reader.is_value("pos_offset"))
+        else if (reader.IsValue("pos_offset"))
         {
-            float const X = Reader.get_value_float(0);
-            float const Y = Reader.get_value_float(1);
-            float const Z = Reader.get_value_float(2);
-            PosOffset = {X, Y, Z};
+            float const x = reader.GetValueFloat(0);
+            float const y = reader.GetValueFloat(1);
+            float const z = reader.GetValueFloat(2);
+            m_PosOffset = {x, y, z};
         }
     }
     return true;
 }
 
-int StartExplosionAction::Load()
+int CStartExplosionAction::Load()
 {
     // FUN_0052b290.
-    ExplosionArch = Archetype::GetExplosion(Explosion);
-    if (ExplosionArch != nullptr)
-        ExplosionArchAddRef(ExplosionArch);
-    return FuseAction::Load();
+    m_ExplosionArch = Archetype::GetExplosion(m_Explosion);
+    if (m_ExplosionArch != nullptr)
+        ExplosionArchAddRef(m_ExplosionArch);
+    return CFuseAction::Load();
 }
 
-int StartExplosionAction::UnLoad()
+int CStartExplosionAction::UnLoad()
 {
     // FUN_0052b2c0: the pointer is left as it is after the release.
-    if (ExplosionArch != nullptr)
-        ExplosionArchRelease(ExplosionArch);
-    return FuseAction::UnLoad();
+    if (m_ExplosionArch != nullptr)
+        ExplosionArchRelease(m_ExplosionArch);
+    return CFuseAction::UnLoad();
 }
 
-void StartExplosionAction::Trigger(unsigned SourceId, unsigned short SubObjId)
+void CStartExplosionAction::Trigger(unsigned sourceID, unsigned short subObjID)
 {
     // LAB_0052b150.
     if (!IsTriggered())
     {
         // The explosion is looked up again by name (not +0x3c); only one whose process (+0x14)
         // is 2 starts.
-        Archetype::Explosion* const Arch = Archetype::GetExplosion(Explosion);
-        if (Arch != nullptr && Arch->Process == Archetype::Explosion::ProcessNone)
+        Archetype::Explosion* const arch = Archetype::GetExplosion(m_Explosion);
+        if (arch != nullptr && arch->m_Process == Archetype::Explosion::PROCESS_NONE)
         {
-            long HpHandle = 0;
-            HardpointInfo Info;
-            if (FindHardpoint_OS((long)Host->get_index(), Hardpoint.Value, HpHandle,
-                                 Info))
+            long hpHandle = 0;
+            HardpointInfo info;
+            if (FindHardpointOS((long)m_Host->GetIndex(), m_Hardpoint.m_Value, hpHandle,
+                                 info))
             {
                 // Into world space on the handle it came back with.
-                HardpointToWorld(HpHandle, Info);
+                HardpointToWorld(hpHandle, info);
 
                 // pos_offset turned by the hardpoint's orientation, added to its position.
-                Vector Turned;
-                FuseMath()->TransformMatrix(Turned, Info.Orient,
-                                            PosOffset);
-                Vector Pos;
-                Pos.x = Turned.x + Info.Position.x;
-                Pos.y = Turned.y + Info.Position.y;
-                Pos.z = Turned.z + Info.Position.z;
+                Vector turned;
+                FuseMath()->TransformMatrix(turned, info.orient,
+                                            m_PosOffset);
+                Vector pos;
+                pos.x = turned.x + info.position.x;
+                pos.y = turned.y + info.position.y;
+                pos.z = turned.z + info.position.z;
 
-                Action_Explode* const Explode = Action_Explode::Create(Arch, Host, &Pos);
-                if (Explode != nullptr)
-                    Host->Actions.add(Explode);
+                CAction_Explode* const explode = CAction_Explode::Create(arch, m_Host, &pos);
+                if (explode != nullptr)
+                    m_Host->m_Actions.Add(explode);
             }
         }
     }
 
     // FuseAction::Trigger's body, inlined in retail.
-    FuseAction::Trigger(SourceId, SubObjId);
+    CFuseAction::Trigger(sourceID, subObjID);
 }
 
-void StartExplosionAction::UnTrigger(unsigned short SubObjId)
+void CStartExplosionAction::UnTrigger(unsigned short subObjID)
 {
-    UnTriggerAndSettle(SubObjId);
+    UnTriggerAndSettle(subObjID);
 }
 
-void StartExplosionAction::CopyArchProperties(StartExplosionAction const& Other)
+void CStartExplosionAction::CopyArchProperties(CStartExplosionAction const& other)
 {
     // FUN_0052b110. +0x3c (the loaded arch) is not copied.
-    FuseAction::CopyArchProperties(Other);
-    Explosion = Other.Explosion;
-    Hardpoint = Other.Hardpoint;
-    PosOffset = Other.PosOffset;
+    CFuseAction::CopyArchProperties(other);
+    m_Explosion = other.m_Explosion;
+    m_Hardpoint = other.m_Hardpoint;
+    m_PosOffset = other.m_PosOffset;
 }
 
 // ---------------------------------------------------------------------------
 // StartCameraParticlesAction
 // ---------------------------------------------------------------------------
 
-StartCameraParticlesAction::StartCameraParticlesAction()
-    : EffectArch(nullptr)
+CStartCameraParticlesAction::CStartCameraParticlesAction()
+    : m_EffectArch(nullptr)
 {
-    Effect.clear();
+    m_Effect.Clear();
 }
 
-FuseAction* StartCameraParticlesAction::Clone() const
+CFuseAction* CStartCameraParticlesAction::Clone() const
 {
     // FUN_0052a1b0.
-    StartCameraParticlesAction* Copy = new StartCameraParticlesAction();
-    Copy->CopyArchProperties(*this);
-    return Copy;
+    CStartCameraParticlesAction* copy = new CStartCameraParticlesAction();
+    copy->CopyArchProperties(*this);
+    return copy;
 }
 
-bool StartCameraParticlesAction::Read(INI_Reader& Reader)
+bool CStartCameraParticlesAction::Read(INIReader& reader)
 {
     // FUN_0052b2e0.
-    while (Reader.read_value())
+    while (reader.ReadValue())
     {
-        if (ReadFuseActionValue(Reader))
+        if (ReadFuseActionValue(reader))
             continue;
-        if (Reader.is_value("effect"))
-            Effect.Id = CreateID(Reader.get_value_string());
+        if (reader.IsValue("effect"))
+            m_Effect.m_ID = CreateID(reader.GetValueString());
     }
     return true;
 }
 
-int StartCameraParticlesAction::Load()
+int CStartCameraParticlesAction::Load()
 {
     // FUN_0052b4a0.
-    EffectArch = FindEffectArch(&Effect.Id);
-    if (EffectArch != nullptr)
-        EffectArch->AddRef(0);
-    return FuseAction::Load();
+    m_EffectArch = FindEffectArch(&m_Effect.m_ID);
+    if (m_EffectArch != nullptr)
+        m_EffectArch->AddRef(0);
+    return CFuseAction::Load();
 }
 
-int StartCameraParticlesAction::UnLoad()
+int CStartCameraParticlesAction::UnLoad()
 {
     // FUN_0052b4d0: the pointer is not cleared after the release.
-    if (EffectArch != nullptr)
-        EffectArch->Release();
-    return FuseAction::UnLoad();
+    if (m_EffectArch != nullptr)
+        m_EffectArch->Release();
+    return CFuseAction::UnLoad();
 }
 
-void StartCameraParticlesAction::Trigger(unsigned SourceId, unsigned short SubObjId)
+void CStartCameraParticlesAction::Trigger(unsigned sourceID, unsigned short subObjID)
 {
     // LAB_0052b370.
     if (!IsTriggered())
     {
         // get_orientation is folded with get_transform (the object's whole Transform); it is
         // called before the id is tested.
-        float const Pos3[3] = {0.0f, 0.0f, 0.0f};
-        Matrix const& HostOrient = Host->get_orientation();
+        float const pos3[3] = {0.0f, 0.0f, 0.0f};
+        Matrix const& hostOrient = m_Host->GetOrientation();
 
         // A non-empty +0x28 is looked up again (not +0x2c) and started on DAT_00674c5c with no
         // companion out.
-        if (!Effect.IsEmpty())
+        if (!m_Effect.IsEmpty())
         {
-            G_CliEffectFactoryCameraParticles.CreateEffectWorldOneShotOn(FindEffectArch(&Effect.Id),
-                                                                         reinterpret_cast<Transform const*>(&HostOrient), Pos3,
+            CLI_EFFECT_FACTORY_CAMERA_PARTICLES.CreateEffectWorldOneShotOn(FindEffectArch(&m_Effect.m_ID),
+                                                                         reinterpret_cast<Transform const*>(&hostOrient), pos3,
                                                                          nullptr);
         }
     }
 
     // FuseAction::Trigger's body, inlined in retail.
-    FuseAction::Trigger(SourceId, SubObjId);
+    CFuseAction::Trigger(sourceID, subObjID);
 }
 
-void StartCameraParticlesAction::UnTrigger(unsigned short SubObjId)
+void CStartCameraParticlesAction::UnTrigger(unsigned short subObjID)
 {
-    UnTriggerAndSettle(SubObjId);
+    UnTriggerAndSettle(subObjID);
 }
 
-void StartCameraParticlesAction::CopyArchProperties(StartCameraParticlesAction const& Other)
+void CStartCameraParticlesAction::CopyArchProperties(CStartCameraParticlesAction const& other)
 {
     // FUN_0052b350.
-    FuseAction::CopyArchProperties(Other);
-    Effect = Other.Effect;
+    CFuseAction::CopyArchProperties(other);
+    m_Effect = other.m_Effect;
 }
 
 // ---------------------------------------------------------------------------
 // StartEffectAction
 // ---------------------------------------------------------------------------
 
-StartEffectAction::StartEffectAction()
-    : bAttached(false)
-    , EffectArch(nullptr)
+CStartEffectAction::CStartEffectAction()
+    : m_Attached(false)
+    , m_EffectArch(nullptr)
 {
     // The companion via FUN_005154a0(0,0,0,0).
-    Effect.clear();
-    Companion.EffectArch = nullptr;
-    Companion.Sound = nullptr;
-    Companion.Effect = nullptr;
-    Companion.Light = nullptr;
+    m_Effect.Clear();
+    m_Companion.effectArch = nullptr;
+    m_Companion.sound = nullptr;
+    m_Companion.effect = nullptr;
+    m_Companion.light = nullptr;
 }
 
-StartEffectAction::~StartEffectAction()
+CStartEffectAction::~CStartEffectAction()
 {
     // FUN_0052b510. Retail runs the FUN_00502d90 release twice -- the class body's, then the
     // companion member's destructor, which finds everything null. Then the hardpoint vector and
     // ~FuseAction.
-    CliEffectCompanionClear(&Companion);
-    CliEffectCompanionClear(&Companion);
+    CliEffectCompanionClear(&m_Companion);
+    CliEffectCompanionClear(&m_Companion);
 }
 
-FuseAction* StartEffectAction::Clone() const
+CFuseAction* CStartEffectAction::Clone() const
 {
     // FUN_0052a280.
-    StartEffectAction* Copy = new StartEffectAction();
-    Copy->CopyArchProperties(*this);
-    return Copy;
+    CStartEffectAction* copy = new CStartEffectAction();
+    copy->CopyArchProperties(*this);
+    return copy;
 }
 
-bool StartEffectAction::Read(INI_Reader& Reader)
+bool CStartEffectAction::Read(INIReader& reader)
 {
     // FUN_0052b5f0.
-    while (Reader.read_value())
+    while (reader.ReadValue())
     {
-        if (ReadFuseActionValue(Reader))
+        if (ReadFuseActionValue(reader))
             continue;
-        if (Reader.is_value("effect"))
+        if (reader.IsValue("effect"))
         {
-            Effect.Id = CreateID(Reader.get_value_string());
+            m_Effect.m_ID = CreateID(reader.GetValueString());
         }
-        else if (Reader.is_value("attached"))
+        else if (reader.IsValue("attached"))
         {
-            bAttached = Reader.get_value_bool(0);
+            m_Attached = reader.GetValueBool(0);
         }
-        else if (Reader.is_value("hardpoint"))
+        else if (reader.IsValue("hardpoint"))
         {
             // {name, identity matrix, zero offset}, appended (FUN_0052c4d0).
-            FStartEffectHardpoint Entry;
-            Entry.Hardpoint.clear();
-            Entry.Orientation = Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
-            Entry.PosOffset = {0.0f, 0.0f, 0.0f};
-            Entry.Hardpoint.Value = StringAlloc(Reader.get_value_string(), false);
-            Hardpoints.insert(Hardpoints.end(), 1, Entry);
+            StartEffectHardpoint entry;
+            entry.hardpoint.Clear();
+            entry.orientation = Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
+            entry.posOffset = {0.0f, 0.0f, 0.0f};
+            entry.hardpoint.m_Value = StringAlloc(reader.GetValueString(), false);
+            m_Hardpoints.insert(m_Hardpoints.end(), 1, entry);
         }
-        else if (Reader.is_value("pos_offset"))
+        else if (reader.IsValue("pos_offset"))
         {
-            if (Hardpoints.empty())
+            if (m_Hardpoints.empty())
             {
-                Reader.log_link("StartEffectAction::Read() pos_offset precedes any hardpoint.  Ignored.");
+                reader.LogLink("StartEffectAction::Read() pos_offset precedes any hardpoint.  Ignored.");
             }
             else
             {
-                float const X = Reader.get_value_float(0);
-                float const Y = Reader.get_value_float(1);
-                float const Z = Reader.get_value_float(2);
-                FStartEffectHardpoint& Last = Hardpoints.back();
-                Last.PosOffset = {X, Y, Z};
+                float const x = reader.GetValueFloat(0);
+                float const y = reader.GetValueFloat(1);
+                float const z = reader.GetValueFloat(2);
+                StartEffectHardpoint& last = m_Hardpoints.back();
+                last.posOffset = {x, y, z};
             }
         }
-        else if (Reader.is_value("ori_offset"))
+        else if (reader.IsValue("ori_offset"))
         {
-            if (Hardpoints.empty())
+            if (m_Hardpoints.empty())
             {
-                Reader.log_link("StartEffectAction::Read() ori_offset precedes any hardpoint.  Ignored.");
+                reader.LogLink("StartEffectAction::Read() ori_offset precedes any hardpoint.  Ignored.");
             }
             else
             {
                 // Value 2 builds a rotation about Y; value 0 then rotates rows 1/2, value 1
                 // rows 0/1. The Y angle's cosine comes from the unrounded product, its sine from
                 // the product rounded to float.
-                float const RotRows12 = Reader.get_value_float(0);
-                float const RotRows01 = Reader.get_value_float(1);
-                double const AngleY =
-                    (double)Reader.get_value_float(2) * (double)kDegToRad;
-                float const AngleYStored = (float)AngleY;
-                Matrix& M = Hardpoints.back().Orientation;
-                double const CosY = std::cos(AngleY);
-                M.E[0][1] = 0.0f;
-                M.E[1][1] = 1.0f;
-                M.E[1][2] = 0.0f;
-                M.E[2][1] = 0.0f;
-                M.E[1][0] = 0.0f;
-                double const SinY = std::sin((double)AngleYStored);
-                M.E[0][0] = (float)CosY;
-                M.E[0][2] = (float)SinY;
-                M.E[2][0] = (float)(-SinY);
-                M.E[2][2] = (float)CosY;
-                RotateRowPair(M.E[1], M.E[2], RotRows12);
-                RotateRowPair(M.E[0], M.E[1], RotRows01);
+                float const rotRows12 = reader.GetValueFloat(0);
+                float const rotRows01 = reader.GetValueFloat(1);
+                double const angleY =
+                    (double)reader.GetValueFloat(2) * (double)DEG_TO_RAD;
+                float const angleYStored = (float)angleY;
+                Matrix& m = m_Hardpoints.back().orientation;
+                double const cosY = std::cos(angleY);
+                m.e[0][1] = 0.0f;
+                m.e[1][1] = 1.0f;
+                m.e[1][2] = 0.0f;
+                m.e[2][1] = 0.0f;
+                m.e[1][0] = 0.0f;
+                double const sinY = std::sin((double)angleYStored);
+                m.e[0][0] = (float)cosY;
+                m.e[0][2] = (float)sinY;
+                m.e[2][0] = (float)(-sinY);
+                m.e[2][2] = (float)cosY;
+                RotateRowPair(m.e[1], m.e[2], rotRows12);
+                RotateRowPair(m.e[0], m.e[1], rotRows01);
             }
         }
     }
     return true;
 }
 
-int StartEffectAction::Load()
+int CStartEffectAction::Load()
 {
     // FUN_0052bf40.
-    EffectArch = FindEffectArch(&Effect.Id);
-    if (EffectArch != nullptr)
-        EffectArch->AddRef(0);
-    return FuseAction::Load();
+    m_EffectArch = FindEffectArch(&m_Effect.m_ID);
+    if (m_EffectArch != nullptr)
+        m_EffectArch->AddRef(0);
+    return CFuseAction::Load();
 }
 
-int StartEffectAction::UnLoad()
+int CStartEffectAction::UnLoad()
 {
     // FUN_0052bf70: the pointer is not cleared after the release.
-    if (EffectArch != nullptr)
-        EffectArch->Release();
-    return FuseAction::UnLoad();
+    if (m_EffectArch != nullptr)
+        m_EffectArch->Release();
+    return CFuseAction::UnLoad();
 }
 
-void StartEffectAction::Trigger(unsigned SourceId, unsigned short SubObjId)
+void CStartEffectAction::Trigger(unsigned sourceID, unsigned short subObjID)
 {
     // LAB_0052bb00.
     if (!IsTriggered())
     {
-        long EngineIndex = -1;
-        Transform Local;
-        Local.Rotation =
+        long engineIndex = -1;
+        Transform local;
+        local.rotation =
             Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
-        Local.Translation = {0.0f, 0.0f, 0.0f};
-        bool bFound = false;
+        local.translation = {0.0f, 0.0f, 0.0f};
+        bool found = false;
 
         // No hardpoints -> the host's root.
-        int const Count = (int)Hardpoints.size();
-        if (Count == 0)
+        int const count = (int)m_Hardpoints.size();
+        if (count == 0)
         {
-            EngineIndex = Host->get_index();
-            bFound = true;
+            engineIndex = m_Host->GetIndex();
+            found = true;
         }
         else
         {
             // A random start, rand() * count / 32768 (signed division rounding toward zero).
-            int const Start = (std::rand() * Count) / 32768;
-            int Index = Start;
+            int const start = (std::rand() * count) / 32768;
+            int index = start;
             for (;;)
             {
-                FStartEffectHardpoint const& Entry = Hardpoints[Index];
-                if (_stricmp(Entry.Hardpoint.Value, G_FuseRootHardpoint) == 0) // DACOM stricmp
+                StartEffectHardpoint const& entry = m_Hardpoints[index];
+                if (_stricmp(entry.hardpoint.m_Value, g_FuseRootHardpoint) == 0) // DACOM stricmp
                 {
                     // "ROOT": the host's own index, the entry's frame as the local transform.
-                    EngineIndex = Host->get_index();
-                    Local.Rotation = Entry.Orientation;
-                    Local.Translation = Entry.PosOffset;
-                    bFound = true;
+                    engineIndex = m_Host->GetIndex();
+                    local.rotation = entry.orientation;
+                    local.translation = entry.posOffset;
+                    found = true;
                 }
                 else
                 {
                     // The handle FindHardpoint_OS returns becomes the engine index.
-                    HardpointInfo Info;
-                    if (FindHardpoint_OS(Host->get_index(), Entry.Hardpoint.Value, EngineIndex,
-                                         Info))
+                    HardpointInfo info;
+                    if (FindHardpointOS(m_Host->GetIndex(), entry.hardpoint.m_Value, engineIndex,
+                                         info))
                     {
                         // The offset turned by the hardpoint's orientation, plus its position.
-                        Vector Turned;
-                        FuseMath()->TransformMatrix(Turned,
-                                                    Info.Orient,
-                                                    Entry.PosOffset);
-                        Local.Translation.x = Turned.x + Info.Position.x;
-                        Local.Translation.y = Turned.y + Info.Position.y;
-                        Local.Translation.z = Turned.z + Info.Position.z;
+                        Vector turned;
+                        FuseMath()->TransformMatrix(turned,
+                                                    info.orient,
+                                                    entry.posOffset);
+                        local.translation.x = turned.x + info.position.x;
+                        local.translation.y = turned.y + info.position.y;
+                        local.translation.z = turned.z + info.position.z;
                         // Rotation = hardpoint orientation * entry orientation.
-                        Matrix Rotation;
-                        FuseMath()->MulMatrix(Rotation,
-                                              Info.Orient,
-                                              Entry.Orientation);
-                        Local.Rotation = Rotation;
-                        bFound = true;
+                        Matrix rotation;
+                        FuseMath()->MulMatrix(rotation,
+                                              info.orient,
+                                              entry.orientation);
+                        local.rotation = rotation;
+                        found = true;
                     }
                 }
 
                 // Back at the start with nothing found goes straight to the tail; otherwise a
                 // found entry ends the search.
-                ++Index;
-                if (Index == Count)
-                    Index = 0;
-                if (Index == Start)
+                ++index;
+                if (index == count)
+                    index = 0;
+                if (index == start)
                 {
-                    if (!bFound)
+                    if (!found)
                     {
-                        FuseAction::Trigger(SourceId, SubObjId);
+                        CFuseAction::Trigger(sourceID, subObjID);
                         return;
                     }
                     break;
                 }
-                if (bFound)
+                if (found)
                     break;
             }
         }
 
-        if (bAttached && EngineIndex != -1)
+        if (m_Attached && engineIndex != -1)
         {
             // Attached: a non-empty +0x28 is looked up again (not +0x40) and started on the
             // host's effect list with the companion at +0x44; the result is unused.
-            if (!Effect.IsEmpty())
+            if (!m_Effect.IsEmpty())
             {
-                CliCreateEffectOneShot(FindEffectArch(&Effect.Id), Host,
-                                       (int)EngineIndex, &Local, &Companion);
+                CliCreateEffectOneShot(FindEffectArch(&m_Effect.m_ID), m_Host,
+                                       (int)engineIndex, &local, &m_Companion);
             }
         }
-        else if (bFound)
+        else if (found)
         {
-            const float* const InstanceRaw = (const float*)DALib::g_Engine->GetInstanceTransform(
-                EngineIndex);
-            Transform World;
-            FuseMath()->MulTransform(World, *reinterpret_cast<Transform const*>(InstanceRaw),
-                                     Local);
+            const float* const instanceRaw = (const float*)DALib::g_Engine->GetInstanceTransform(
+                engineIndex);
+            Transform world;
+            FuseMath()->MulTransform(world, *reinterpret_cast<Transform const*>(instanceRaw),
+                                     local);
             // Taken before the id test.
-            Vector const Velocity = Host->get_velocity();
+            Vector const velocity = m_Host->GetVelocity();
             // A world one-shot moving with the host, no companion out.
-            if (!Effect.IsEmpty())
+            if (!m_Effect.IsEmpty())
             {
-                CliCreateEffectWorldOneShot(FindEffectArch(&Effect.Id), &World, &Velocity.x,
+                CliCreateEffectWorldOneShot(FindEffectArch(&m_Effect.m_ID), &world, &velocity.x,
                                             nullptr);
             }
         }
     }
 
     // FuseAction::Trigger's body, inlined in retail.
-    FuseAction::Trigger(SourceId, SubObjId);
+    CFuseAction::Trigger(sourceID, subObjID);
 }
 
-void StartEffectAction::UnTrigger(unsigned short SubObjId)
+void CStartEffectAction::UnTrigger(unsigned short subObjID)
 {
     // FUN_0052be90.
-    std::vector<unsigned short>::iterator It =
-        std::find(TriggeredSubObjs.begin(), TriggeredSubObjs.end(), SubObjId);
-    if (It != TriggeredSubObjs.end())
-        TriggeredSubObjs.erase(It);
+    std::vector<unsigned short>::iterator it =
+        std::find(m_TriggeredSubObjs.begin(), m_TriggeredSubObjs.end(), subObjID);
+    if (it != m_TriggeredSubObjs.end())
+        m_TriggeredSubObjs.erase(it);
     // Only once the list is empty.
-    if (!TriggeredSubObjs.empty())
+    if (!m_TriggeredSubObjs.empty())
         return;
     // The companion comes off the host's effect list; when it was not on it, it is released
     // right here (the FUN_00502d90 sequence inlined).
-    if (!CliEffectListRemove(&Host->EffectList, &Companion))
-        CliEffectCompanionClear(&Companion);
-    bTriggered = false;
+    if (!CliEffectListRemove(&m_Host->m_EffectList, &m_Companion))
+        CliEffectCompanionClear(&m_Companion);
+    m_Triggered = false;
 }
 
-void StartEffectAction::CopyArchProperties(StartEffectAction const& Other)
+void CStartEffectAction::CopyArchProperties(CStartEffectAction const& other)
 {
     // FUN_0052b8c0. The vector copy is skipped for self-assignment; elements are copied bitwise
     // (FUN_0052c7d0).
-    FuseAction::CopyArchProperties(Other);
-    Effect = Other.Effect;
-    bAttached = Other.bAttached;
-    if (&Hardpoints != &Other.Hardpoints)
-        Hardpoints = Other.Hardpoints;
+    CFuseAction::CopyArchProperties(other);
+    m_Effect = other.m_Effect;
+    m_Attached = other.m_Attached;
+    if (&m_Hardpoints != &other.m_Hardpoints)
+        m_Hardpoints = other.m_Hardpoints;
 }
 
 // ---------------------------------------------------------------------------
 // ClientImpulseAction
 // ---------------------------------------------------------------------------
 
-ClientImpulseAction::ClientImpulseAction()
-    : Force(0.0f)
-    , Radius(0.0f)
+CClientImpulseAction::CClientImpulseAction()
+    : m_Force(0.0f)
+    , m_Radius(0.0f)
 {
-    Hardpoint.clear();
-    PosOffset = {0.0f, 0.0f, 0.0f};
+    m_Hardpoint.Clear();
+    m_PosOffset = {0.0f, 0.0f, 0.0f};
 }
 
-FuseAction* ClientImpulseAction::Clone() const
+CFuseAction* CClientImpulseAction::Clone() const
 {
     // FUN_0052a360.
-    ClientImpulseAction* Copy = new ClientImpulseAction();
-    Copy->CopyArchProperties(*this);
-    return Copy;
+    CClientImpulseAction* copy = new CClientImpulseAction();
+    copy->CopyArchProperties(*this);
+    return copy;
 }
 
-bool ClientImpulseAction::Read(INI_Reader& Reader)
+bool CClientImpulseAction::Read(INIReader& reader)
 {
     // FUN_0052bf90.
-    while (Reader.read_value())
+    while (reader.ReadValue())
     {
-        if (ReadFuseActionValue(Reader))
+        if (ReadFuseActionValue(reader))
             continue;
-        if (Reader.is_value("hardpoint"))
+        if (reader.IsValue("hardpoint"))
         {
-            Hardpoint.Value = StringAlloc(Reader.get_value_string(), false);
+            m_Hardpoint.m_Value = StringAlloc(reader.GetValueString(), false);
         }
-        else if (Reader.is_value("force"))
+        else if (reader.IsValue("force"))
         {
-            Force = Reader.get_value_float(0);
+            m_Force = reader.GetValueFloat(0);
         }
-        else if (Reader.is_value("radius"))
+        else if (reader.IsValue("radius"))
         {
-            Radius = Reader.get_value_float(0);
+            m_Radius = reader.GetValueFloat(0);
         }
-        else if (Reader.is_value("pos_offset"))
+        else if (reader.IsValue("pos_offset"))
         {
             // Values read in the order 2, 1, 0.
-            float const Z = Reader.get_value_float(2);
-            float const Y = Reader.get_value_float(1);
-            float const X = Reader.get_value_float(0);
-            PosOffset = {X, Y, Z};
+            float const z = reader.GetValueFloat(2);
+            float const y = reader.GetValueFloat(1);
+            float const x = reader.GetValueFloat(0);
+            m_PosOffset = {x, y, z};
         }
     }
     return true;
 }
 
-void ClientImpulseAction::Trigger(unsigned SourceId, unsigned short SubObjId)
+void CClientImpulseAction::Trigger(unsigned sourceID, unsigned short subObjID)
 {
     // LAB_0052c0c0.
     if (!IsTriggered())
     {
         // FindHardpoint_PS here, not _OS.
-        long HpHandle = -1;
-        HardpointInfo Info;
-        if (FindHardpoint_PS(Host->get_index(), Hardpoint.Value, HpHandle, Info))
+        long hpHandle = -1;
+        HardpointInfo info;
+        if (FindHardpointPS(m_Host->GetIndex(), m_Hardpoint.m_Value, hpHandle, info))
         {
             // Into world space on the host's index (not the handle).
-            HardpointToWorld(Host->get_index(), Info);
+            HardpointToWorld(m_Host->GetIndex(), info);
 
             // pos_offset through the TRANSPOSED hardpoint orientation, plus its position.
-            Vector Turned;
-            FuseMath()->TransposeTransform(Turned, Info.Orient,
-                                           PosOffset);
-            Vector Pos;
-            Pos.x = Turned.x + Info.Position.x;
-            Pos.y = Turned.y + Info.Position.y;
-            Pos.z = Turned.z + Info.Position.z;
+            Vector turned;
+            FuseMath()->TransposeTransform(turned, info.orient,
+                                           m_PosOffset);
+            Vector pos;
+            pos.x = turned.x + info.position.x;
+            pos.y = turned.y + info.position.y;
+            pos.z = turned.z + info.position.z;
 
             // Radius and force must both be strictly above 1e-4 (NaN fails).
-            if ((double)Radius > kImpulseMinimum &&
-                (double)Force > kImpulseMinimum)
+            if ((double)m_Radius > IMPULSE_MINIMUM &&
+                (double)m_Force > IMPULSE_MINIMUM)
             {
                 // The ObjDB kind-10 bucket.
-                int Kind = (int)EClientGameobjKind::Debris;
-                FClientGameobj* Go = ClientObjDb_GetKindHead(&Kind);
-                while (Go != nullptr)
+                int kind = (int)ClientGameobjKind::DEBRIS;
+                CClientGameobj* go = ClientObjDB_GetKindHead(&kind);
+                while (go != nullptr)
                 {
                     // Null unless its class has bit 0 set -- and read without a null test
                     // (retail).
-                    CObject* Obj = Go->Object;
-                    if (Obj == nullptr || !IsObjectClass(Obj, CObject::ClassObject))
-                        Obj = nullptr;
+                    CObject* obj = go->m_Object;
+                    if (obj == nullptr || !IsObjectClass(obj, CObject::CLASS_OBJECT))
+                        obj = nullptr;
 
                     // The offset from the impulse point in floats; its length summed in double,
                     // rounded to float.
-                    float const Dz = Obj->WorldPosition.z - Pos.z;
-                    float const Dy = Obj->WorldPosition.y - Pos.y;
-                    float const Dx = Obj->WorldPosition.x - Pos.x;
-                    Vector Impulse;
-                    Impulse = {Dx, Dy, Dz};
-                    float const Distance = (float)(
-                        std::sqrt((double)Dx * (double)Dx +
-                                  (double)Dy * (double)Dy +
-                                  (double)Dz * (double)Dz));
+                    float const dz = obj->m_WorldPosition.z - pos.z;
+                    float const dy = obj->m_WorldPosition.y - pos.y;
+                    float const dx = obj->m_WorldPosition.x - pos.x;
+                    Vector impulse;
+                    impulse = {dx, dy, dz};
+                    float const distance = (float)(
+                        std::sqrt((double)dx * (double)dx +
+                                  (double)dy * (double)dy +
+                                  (double)dz * (double)dz));
 
-                    if (Force > 0.0f && Distance < Radius)
+                    if (m_Force > 0.0f && distance < m_Radius)
                     {
                         // A distance below 1e-4 pushes straight up by the force.
-                        if ((double)Distance < kImpulseMinimum)
+                        if ((double)distance < IMPULSE_MINIMUM)
                         {
-                            Impulse = {0.0f, Force, 0.0f};
+                            impulse = {0.0f, m_Force, 0.0f};
                         }
                         else
                         {
                             // (1 - d / radius) * force / d, kept double.
-                            double const Scale =
-                                (1.0 - (double)Distance / (double)Radius) *
-                                (double)Force / (double)Distance;
-                            Impulse.x = (float)((double)Dx * Scale);
-                            Impulse.y = (float)((double)Dy * Scale);
-                            Impulse.z = (float)((double)Dz * Scale);
+                            double const scale =
+                                (1.0 - (double)distance / (double)m_Radius) *
+                                (double)m_Force / (double)distance;
+                            impulse.x = (float)((double)dx * scale);
+                            impulse.y = (float)((double)dy * scale);
+                            impulse.z = (float)((double)dz * scale);
                         }
                         // Only an object with a physics body (+0x54).
-                        if (Obj->BodyPtr != nullptr)
-                            PhySys::LinearImpulse(Obj, Impulse, 1.0f);
+                        if (obj->m_BodyPtr != nullptr)
+                            PhySys::LinearImpulse(obj, impulse, 1.0f);
                     }
 
-                    Go = Go->ListNext;
+                    go = go->m_ListNext;
                 }
             }
         }
     }
 
     // FuseAction::Trigger's body, inlined in retail.
-    FuseAction::Trigger(SourceId, SubObjId);
+    CFuseAction::Trigger(sourceID, subObjID);
 }
 
-void ClientImpulseAction::CopyArchProperties(ClientImpulseAction const& Other)
+void CClientImpulseAction::CopyArchProperties(CClientImpulseAction const& other)
 {
     // FUN_0052c080. The hardpoint at +0x28 is NOT copied, so a clone keeps the cleared
     // CacheString of its constructor (retail).
-    FuseAction::CopyArchProperties(Other);
-    Force = Other.Force;
-    Radius = Other.Radius;
-    PosOffset = Other.PosOffset;
+    CFuseAction::CopyArchProperties(other);
+    m_Force = other.m_Force;
+    m_Radius = other.m_Radius;
+    m_PosOffset = other.m_PosOffset;
 }
 
 // ---------------------------------------------------------------------------
 // ClientIgniteFuseAction
 // ---------------------------------------------------------------------------
 
-ClientIgniteFuseAction::ClientIgniteFuseAction()
-    : bFuseLoaded(false)
+CClientIgniteFuseAction::CClientIgniteFuseAction()
+    : m_FuseLoaded(false)
 {
-    FuseId.clear();
+    m_FuseID.Clear();
 }
 
-FuseAction* ClientIgniteFuseAction::Clone() const
+CFuseAction* CClientIgniteFuseAction::Clone() const
 {
     // FUN_0052a430.
-    ClientIgniteFuseAction* Copy = new ClientIgniteFuseAction();
-    Copy->CopyArchProperties(*this);
-    return Copy;
+    CClientIgniteFuseAction* copy = new CClientIgniteFuseAction();
+    copy->CopyArchProperties(*this);
+    return copy;
 }
 
-bool ClientIgniteFuseAction::Read(INI_Reader& Reader)
+bool CClientIgniteFuseAction::Read(INIReader& reader)
 {
     // FUN_0052c340.
-    while (Reader.read_value())
+    while (reader.ReadValue())
     {
-        if (ReadFuseActionValue(Reader))
+        if (ReadFuseActionValue(reader))
             continue;
-        if (Reader.is_value("fuse"))
-            FuseId.Id = CreateID(Reader.get_value_string());
+        if (reader.IsValue("fuse"))
+            m_FuseID.m_ID = CreateID(reader.GetValueString());
     }
     return true;
 }
 
-int ClientIgniteFuseAction::Load()
+int CClientIgniteFuseAction::Load()
 {
     // LAB_0052c3b0: first time only, Fuse::Load on the target fuse in the exe database; always
     // FuseAction::Load, whose result is returned.
-    if (!bFuseLoaded)
+    if (!m_FuseLoaded)
     {
-        bFuseLoaded = true;
-        ClientFuse* Target = ClientFuseDB::Find(FuseId.Id);
-        if (Target != nullptr)
-            Target->Load();
+        m_FuseLoaded = true;
+        CClientFuse* target = ClientFuseDB::Find(m_FuseID.m_ID);
+        if (target != nullptr)
+            target->Load();
     }
-    return FuseAction::Load();
+    return CFuseAction::Load();
 }
 
-int ClientIgniteFuseAction::UnLoad()
+int CClientIgniteFuseAction::UnLoad()
 {
     // LAB_0052c420: mirror of Load.
-    if (bFuseLoaded)
+    if (m_FuseLoaded)
     {
-        bFuseLoaded = false;
-        ClientFuse* Target = ClientFuseDB::Find(FuseId.Id);
-        if (Target != nullptr)
-            Target->UnLoad();
+        m_FuseLoaded = false;
+        CClientFuse* target = ClientFuseDB::Find(m_FuseID.m_ID);
+        if (target != nullptr)
+            target->UnLoad();
     }
-    return FuseAction::UnLoad();
+    return CFuseAction::UnLoad();
 }
 
-void ClientIgniteFuseAction::CopyArchProperties(ClientIgniteFuseAction const& Other)
+void CClientIgniteFuseAction::CopyArchProperties(CClientIgniteFuseAction const& other)
 {
-    // FUN_0052b350 (the same body as StartCameraParticlesAction's). bFuseLoaded is not copied.
-    FuseAction::CopyArchProperties(Other);
-    FuseId = Other.FuseId;
+    // FUN_0052b350 (the same body as StartCameraParticlesAction's). m_FuseLoaded is not copied.
+    CFuseAction::CopyArchProperties(other);
+    m_FuseID = other.m_FuseID;
 }
 
 // ---------------------------------------------------------------------------
@@ -840,60 +840,60 @@ void ClientIgniteFuseAction::CopyArchProperties(ClientIgniteFuseAction const& Ot
 
 // DAT_00675400. Its dynamic initializer (LAB_0052a510 -> FUN_0052a610 tree ctor, atexit
 // LAB_0052a530 tree dtor) is the std::map's own construction/destruction.
-std::map<unsigned, ClientFuse*> ClientFuseDB::Fuses;
+std::map<unsigned, CClientFuse*> ClientFuseDB::s_Fuses;
 
-std::map<unsigned, ClientFuse*>& ClientFuseDB::Get()
+std::map<unsigned, CClientFuse*>& ClientFuseDB::Get()
 {
     // FUN_0052a680.
-    return Fuses;
+    return s_Fuses;
 }
 
-ClientFuse* ClientFuseDB::Find(unsigned FuseId)
+CClientFuse* ClientFuseDB::Find(unsigned fuseID)
 {
-    std::map<unsigned, ClientFuse*>::iterator It = Fuses.find(FuseId);
-    if (It == Fuses.end())
+    std::map<unsigned, CClientFuse*>::iterator it = s_Fuses.find(fuseID);
+    if (it == s_Fuses.end())
         return nullptr;
-    return It->second;
+    return it->second;
 }
 
 void ClientFuseDB::Clear()
 {
     // FUN_0052a690: virtual-delete every non-null prototype, then erase all nodes.
-    for (std::map<unsigned, ClientFuse*>::iterator It = Fuses.begin(); It != Fuses.end(); ++It)
+    for (std::map<unsigned, CClientFuse*>::iterator it = s_Fuses.begin(); it != s_Fuses.end(); ++it)
     {
-        if (It->second != nullptr)
-            delete It->second;
+        if (it->second != nullptr)
+            delete it->second;
     }
-    Fuses.clear();
+    s_Fuses.clear();
 }
 
 void ClientFuseDB::LoadAll()
 {
     // FUN_0052a7a0: one FUN_0052a7d0 per path in FuseDB::m_FuseINIFiles (node+0xc = the
     // TString's characters).
-    for (std::list<TString<260>>::iterator It = m_FuseINIFiles.begin(); It != m_FuseINIFiles.end(); ++It)
-        LoadFile(It->Data);
+    for (std::list<FixedString<260>>::iterator it = s_FuseINIFiles.begin(); it != s_FuseINIFiles.end(); ++it)
+        LoadFile(it->data);
 }
 
-void ClientFuseDB::LoadFile(char const* Path)
+void ClientFuseDB::LoadFile(char const* path)
 {
     // FUN_0052a7d0.
-    INI_Reader Reader;
-    if (!Reader.open(Path, false))
+    INIReader reader;
+    if (!reader.Open(path, false))
         return;
-    Reader.read_header(); // result unused
-    while (!Reader.is_end())
+    reader.ReadHeader(); // result unused
+    while (!reader.IsEnd())
     {
-        if (Reader.is_header("fuse"))
+        if (reader.IsHeader("fuse"))
         {
-            ClientFuse* NewFuse = new ClientFuse(ID_String{CreateID("")}, -1.0f);
+            CClientFuse* newFuse = new CClientFuse(IDString{CreateID("")}, -1.0f);
             // A failed Read, or a nickname already in the map, leaks NewFuse (retail).
-            if (NewFuse->Read(Reader))
-                Fuses.insert(std::map<unsigned, ClientFuse*>::value_type(NewFuse->Name().Id, NewFuse));
+            if (newFuse->Read(reader))
+                s_Fuses.insert(std::map<unsigned, CClientFuse*>::value_type(newFuse->Name().m_ID, newFuse));
         }
         else
         {
-            Reader.read_header();
+            reader.ReadHeader();
         }
     }
 }

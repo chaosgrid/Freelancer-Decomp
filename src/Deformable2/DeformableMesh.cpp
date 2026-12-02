@@ -1,4 +1,4 @@
-// FDeformMesh, the reference-counted base of deformable meshes, and the mesh cache that maps
+// CDeformMesh, the reference-counted base of deformable meshes, and the mesh cache that maps
 // the CRC of a mesh name to the shared mesh.
 //
 // Retail: Deformable2.dll, Src\Deformable2\DeformableMesh.cpp.
@@ -22,102 +22,102 @@
 
 
 // Source paths used by diagnostics.
-static const char* const G_FdumpFileDeformableMesh =
+static const char* const g_FdumpFileDeformableMesh =
     "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Deformable2\\DeformableMesh.cpp";
 
 
 // DAT_06603158: the mesh cache -- an STL map from CRC32(name) to the mesh (FUN_065f2a40 find,
-// FUN_065f2ab0 insert, FUN_065f3440/3320 + FUN_065f2cc0 erase). Both kinds of FDeformMesh
+// FUN_065f2ab0 insert, FUN_065f3440/3320 + FUN_065f2cc0 erase). Both kinds of CDeformMesh
 // live in it. The port uses the current std::map; no VC6 layout is kept.
-static std::map<unsigned long, FDeformMesh*> G_MeshCache;
+static std::map<unsigned long, CDeformMesh*> g_MeshCache;
 
 // FUN_065f26f0.
-FDeformMesh* LoadDeformMesh(FLodHolder* Holder, IFileSystem* MeshFs, const char* Name,
-                            unsigned char bSkinned)
+CDeformMesh* LoadDeformMesh(FLODHolder* holder, IFileSystem* meshFs, const char* name,
+                            unsigned char skinned)
 {
-    const unsigned long Key = DACOM_CRC::GetCRC32(Name);
-    std::map<unsigned long, FDeformMesh*>::iterator Found = G_MeshCache.find(Key);
-    if (Found != G_MeshCache.end())
+    const unsigned long key = DACOM_CRC::GetCRC32(name);
+    std::map<unsigned long, CDeformMesh*>::iterator found = g_MeshCache.find(key);
+    if (found != g_MeshCache.end())
     {
-        FDeformMesh* Cached = Found->second;
-        Cached->AddRef();
-        return Cached;
+        CDeformMesh* cached = found->second;
+        cached->AddRef();
+        return cached;
     }
 
-    FDeformMesh* Result = nullptr;
-    FMeshArchetype* Mesh = new FMeshArchetype(Name);
-    if (Mesh->LoadTables(Holder, MeshFs))
+    CDeformMesh* result = nullptr;
+    CMeshArchetype* mesh = new CMeshArchetype(name);
+    if (mesh->LoadTables(holder, meshFs))
     {
-        Mesh->bSkinned = bSkinned;
-        Result = Mesh;
+        mesh->m_Skinned = skinned;
+        result = mesh;
     }
     else
     {
-        Mesh->Release();
-        FEngineName ArchName;
-        ArchName.Text = Name;
-        ArchName.Crc = DACOM_CRC::GetCRC32(Name);
-        ArchetypeIndex Handle = G_Engine->CreateArchetypeHandle(&ArchName, MeshFs);
-        IVMeshPart* Library = nullptr;
+        mesh->Release();
+        EngineName archName;
+        archName.text = name;
+        archName.crc = DACOM_CRC::GetCRC32(name);
+        ArchetypeIndex handle = g_Engine->CreateArchetypeHandle(&archName, meshFs);
+        IVMeshPart* library = nullptr;
         // This query ABI accepts the const IID as an opaque mutable token.
-        if (G_Engine->QueryEngineComponent((int)((intptr_t)Handle),
-                                           Iids::VMeshLibrary,
-                                           (void**)(&Library)) < 0)
+        if (g_Engine->QueryEngineComponent((int)((intptr_t)handle),
+                                           Iids::g_VMeshLibrary,
+                                           (void**)(&library)) < 0)
         {
-            G_Engine->ReleaseHandle(Handle);
+            g_Engine->ReleaseHandle(handle);
         }
         else
         {
-            Result = new FVmeshWrapper(Name, Handle, Library);
+            result = new CVmeshWrapper(name, handle, library);
         }
-        if (Library != nullptr)
-            Library->Release();
+        if (library != nullptr)
+            library->Release();
     }
 
-    if (Result == nullptr)
+    if (result == nullptr)
     {
-        char Message[0x2000];
-        FDUMP(kFdumpWarning, "%s(%d) : WARNING:General:%s", G_FdumpFileDeformableMesh, 0x39,
-              FormatDeformMessage(Message, "Deformable: Could not load mesh %s", Name));
+        char message[0x2000];
+        g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", g_FdumpFileDeformableMesh, 0x39,
+              FormatDeformMessage(message, "Deformable: Could not load mesh %s", name));
         return nullptr;
     }
-    G_MeshCache[Key] = Result;
-    return Result;
+    g_MeshCache[key] = result;
+    return result;
 }
 
 // PTR_LAB_06601378 -- the base's slots.
-FDeformMesh::FDeformMesh(const char* Name)
-    : RefCount(1)
-    , NameCrc(DACOM_CRC::GetCRC32(Name))
+CDeformMesh::CDeformMesh(const char* name)
+    : m_RefCount(1)
+    , m_NameCRC(DACOM_CRC::GetCRC32(name))
 {
 }
 
 // FUN_065f28b0 (cdecl): _vsnprintf(Buffer, 0x2000, Format, ...) and return Buffer. Every
 // caller hands it a 0x2000-byte stack buffer.
-char* FormatDeformMessage(char* Buffer, const char* Format, ...)
+char* FormatDeformMessage(char* buffer, const char* format, ...)
 {
-    va_list Args;
-    va_start(Args, Format);
-    _vsnprintf(Buffer, 0x2000, Format, Args);
-    va_end(Args);
-    return Buffer;
+    va_list args;
+    va_start(args, format);
+    _vsnprintf(buffer, 0x2000, format, args);
+    va_end(args);
+    return buffer;
 }
 
 
 // FUN_065f28e0.
-void FDeformMesh::AddRef()
+void CDeformMesh::AddRef()
 {
-    RefCount += 1;
+    m_RefCount += 1;
 }
 
 // FUN_065f28f0.
-int FDeformMesh::Release()
+int CDeformMesh::Release()
 {
-    RefCount -= 1;
-    const int Remaining = RefCount;
-    if (Remaining > 0)
-        return Remaining;
-    G_MeshCache.erase(NameCrc);
+    m_RefCount -= 1;
+    const int remaining = m_RefCount;
+    if (remaining > 0)
+        return remaining;
+    g_MeshCache.erase(m_NameCRC);
     delete this;
-    return Remaining;
+    return remaining;
 }

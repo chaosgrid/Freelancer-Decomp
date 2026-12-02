@@ -19,38 +19,38 @@ class CChatAccountDlg : public CDialog
 public:
 	enum { IDD = 0x94 };
 	// Control ids of the dialog template.
-	enum EControl
+	enum Control
 	{
-		kControlInput = 1047,
-		kControlLog = 1048,
-		kControlTitle = 1049,
-		kControlClose = 1053,
+		CONTROL_INPUT = 1047,
+		CONTROL_LOG = 1048,
+		CONTROL_TITLE = 1049,
+		CONTROL_CLOSE = 1053,
 	};
 
-	explicit CChatAccountDlg(CWnd* Parent = nullptr);
+	explicit CChatAccountDlg(CWnd* parent = nullptr);
 	virtual ~CChatAccountDlg();
 
 	// The open chat window of an account, or null.
-	static CChatAccountDlg* FindByName(CiWString& Name);
+	static CChatAccountDlg* FindByName(CiWString& name);
 
-	CiWString AccountName;       // +0x60
+	CiWString m_AccountName;       // +0x60
 
 protected:
-	virtual void DoDataExchange(CDataExchange* DX);
+	virtual void DoDataExchange(CDataExchange* dx);
 	virtual BOOL OnInitDialog();
 	virtual void OnOK();
 	virtual void OnCancel();
 
-	afx_msg void OnMsgFilterInput(NMHDR* Header, LRESULT* Result);
+	afx_msg void OnMsgFilterInput(NMHDR* header, LRESULT* result);
 	afx_msg void OnCloseButton();
 
 	// Server.dll's g_pPrivateChatHook, installed by OnInitDialog:
 	// appends a player's private chat to the log of that account's chat window, if open.
-	static void __cdecl OnPrivateChat(wchar_t* Text, int ClientId);
+	static void __cdecl OnPrivateChat(wchar_t* text, int clientID);
 
 	DECLARE_MESSAGE_MAP()
 
-	CRichEditCtrl InputEdit;     // +0x70, control 1047
-	CRichEditCtrl LogEdit;       // +0xb0, control 1048
-	CRichEditCtrl TitleEdit;     // +0xf0, control 1049
+	CRichEditCtrl m_InputEdit;     // +0x70, control 1047
+	CRichEditCtrl m_LogEdit;       // +0xb0, control 1048
+	CRichEditCtrl m_TitleEdit;     // +0xf0, control 1049
 };

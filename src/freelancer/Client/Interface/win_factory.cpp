@@ -13,85 +13,85 @@ namespace
 {
     // DAT_0067dcec. Zero-initialised before any dynamic initializer runs, so WINFACTORY<T>
     // globals may register from their own static constructors in any order.
-    WinFactory* G_WinFactoryHead = nullptr;
+    CWinFactory* g_WinFactoryHead = nullptr;
 }
 
-WinFactory::WinFactory(char const* Name)
-    : Next(nullptr)
-    , NameLength(0)
+CWinFactory::CWinFactory(char const* name)
+    : m_Next(nullptr)
+    , m_NameLength(0)
 {
     // FUN_0059c360-shaped.
-    ClassName[0] = '\0';
-    unsigned Length = 0;
-    if (Name != nullptr)
+    m_ClassName[0] = '\0';
+    unsigned length = 0;
+    if (name != nullptr)
     {
-        Length = (unsigned)strlen(Name);
-        if (Length >= 0x20)
-            Length = 0x1f;
-        memcpy(ClassName, Name, Length);
-        ClassName[Length] = '\0';
+        length = (unsigned)strlen(name);
+        if (length >= 0x20)
+            length = 0x1f;
+        memcpy(m_ClassName, name, length);
+        m_ClassName[length] = '\0';
     }
-    NameLength = Length;
+    m_NameLength = length;
     WinFactoryRegister(this);
 }
 
-WinFactory::~WinFactory()
+CWinFactory::~CWinFactory()
 {
     // FUN_00579380
     WinFactoryUnregister(this);
 }
 
-void WinFactoryRegister(WinFactory* Factory)
+void WinFactoryRegister(CWinFactory* factory)
 {
     // FUN_0059dab0
-    Factory->Next = G_WinFactoryHead;
-    G_WinFactoryHead = Factory;
+    factory->m_Next = g_WinFactoryHead;
+    g_WinFactoryHead = factory;
 }
 
-void WinFactoryUnregister(WinFactory* Factory)
+void WinFactoryUnregister(CWinFactory* factory)
 {
     // FUN_0059dad0
-    WinFactory* Prev = nullptr;
-    WinFactory* Walk = G_WinFactoryHead;
-    while (Walk != nullptr)
+    CWinFactory* prev = nullptr;
+    CWinFactory* walk = g_WinFactoryHead;
+    while (walk != nullptr)
     {
-        if (Walk == Factory)
+        if (walk == factory)
             break;
-        Prev = Walk;
-        Walk = Walk->Next;
+        prev = walk;
+        walk = walk->m_Next;
     }
-    if (Walk == nullptr)
+    if (walk == nullptr)
         return;
-    if (Prev != nullptr)
-        Prev->Next = Walk->Next;
+    if (prev != nullptr)
+        prev->m_Next = walk->m_Next;
     else
-        G_WinFactoryHead = Walk->Next;
-    Factory->Next = nullptr;
+        g_WinFactoryHead = walk->m_Next;
+    factory->m_Next = nullptr;
 }
 
-Win3D* WinFactoryCreate(char const* Nickname, char const* ClassName, Win3D* Parent,
-                        void* Payload)
+CWin3D* WinFactoryCreate(char const* nickname, char const* className, CWin3D* parent,
+                        void* payload)
 {
     // FUN_0059db20
-    if (ClassName == nullptr)
+    if (className == nullptr)
         return nullptr;
 
-    WinFactory* Factory = G_WinFactoryHead;
-    while (Factory != nullptr)
+    CWinFactory* factory = g_WinFactoryHead;
+    while (factory != nullptr)
     {
-        if (strcmp(Factory->ClassName, ClassName) == 0)
+        if (strcmp(factory->m_ClassName, className) == 0)
             break;
-        Factory = Factory->Next;
+        factory = factory->m_Next;
     }
-    if (Factory == nullptr)
+    if (factory == nullptr)
         return nullptr;
 
-    Win3D* Widget = Factory->Create(Parent, Payload);
-    if (Widget == nullptr)
+    CWin3D* widget = factory->Create(parent, payload);
+    if (widget == nullptr)
         return nullptr;
 
     // Win3D::SetName is retail's inline copy.
-    Widget->SetName(Nickname);
-    return Widget;
+    widget->SetName(nickname);
+    return widget;
 }
 

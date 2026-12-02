@@ -42,12 +42,12 @@ using namespace CmnCequip;
 
 namespace
 {
-    const float kScannerOne = 1.0f;
+    const float SCANNER_ONE = 1.0f;
 
     // IObjRW's Watchable base lives at +8; every ScanList member converts null-preservingly.
-    Watchable const* ScannerWatchableOf(IObjRW* Obj)
+    CWatchable const* ScannerWatchableOf(IObjRW* obj)
     {
-        return Obj;   // the IObjRW -> Watchable base conversion keeps null as null
+        return obj;   // the IObjRW -> Watchable base conversion keeps null as null
     }
 }
 
@@ -57,77 +57,77 @@ namespace
 
 // FUN_062c2610 (entries by FUN_062c2920(0)).
 ScanList::ScanList()
-    : Count(0)
-    , Capacity(0x100)
+    : m_Count(0)
+    , m_Capacity(0x100)
 {
 }
 
 // FUN_062948b0: the BaseWatcher copy ctor inlined per entry. A target of 8 (a null IObjRW
 // + 8) counts as none.
-ScanList::ScanList(ScanList const& Other)
-    : Count(Other.Count)
-    , Capacity(Other.Capacity)
+ScanList::ScanList(ScanList const& other)
+    : m_Count(other.m_Count)
+    , m_Capacity(other.m_Capacity)
 {
-    for (int Index = 0; Index < 256; ++Index)
+    for (int index = 0; index < 256; ++index)
     {
-        Watchable const* SrcWatched = Other.Entries[Index].target();
-        if (SrcWatched != nullptr && SrcWatched != reinterpret_cast<Watchable const*>(8))
-            Entries[Index].set(SrcWatched);
+        CWatchable const* srcWatched = other.m_Entries[index].Target();
+        if (srcWatched != nullptr && srcWatched != reinterpret_cast<CWatchable const*>(8))
+            m_Entries[index].Set(srcWatched);
     }
 }
 
 // FUN_06294960. Not BaseWatcher::operator= (0x06280ee0, a raw two-dword copy with no chain
 // maintenance), which retail does not call here.
-ScanList& ScanList::operator=(ScanList const& Other)
+ScanList& ScanList::operator=(ScanList const& other)
 {
-    for (int Index = 0; Index < 256; ++Index)
+    for (int index = 0; index < 256; ++index)
     {
-        Watchable const* SrcWatched = Other.Entries[Index].target();
-        if (SrcWatched == reinterpret_cast<Watchable const*>(8))
-            SrcWatched = nullptr;
-        Entries[Index].set(SrcWatched);
+        CWatchable const* srcWatched = other.m_Entries[index].Target();
+        if (srcWatched == reinterpret_cast<CWatchable const*>(8))
+            srcWatched = nullptr;
+        m_Entries[index].Set(srcWatched);
     }
-    Count = Other.Count;
-    Capacity = Other.Capacity;
+    m_Count = other.m_Count;
+    m_Capacity = other.m_Capacity;
     return *this;
 }
 
 // FUN_062c2660: only the bookkeeping; the entries keep their watch links until overwritten.
-void ScanList::reset()
+void ScanList::Reset()
 {
-    Count = 0;
-    Capacity = 0x100;
+    m_Count = 0;
+    m_Capacity = 0x100;
 }
 
 // FUN_062c2680
-bool ScanList::add(IObjRW* Obj)
+bool ScanList::Add(IObjRW* obj)
 {
-    if (Count >= Capacity)
+    if (m_Count >= m_Capacity)
         return false;
-    int Index = Count;
-    ++Count;
-    Entries[Index].set(ScannerWatchableOf(Obj));
+    int index = m_Count;
+    ++m_Count;
+    m_Entries[index].Set(ScannerWatchableOf(obj));
     return true;
 }
 
 // FUN_062c26c0: erase-remove compaction over [0, Count); entries beyond keep their old links.
-void ScanList::remove(IObjRW* Obj)
+void ScanList::Remove(IObjRW* obj)
 {
-    int WriteIndex = 0;
-    for (int ReadIndex = 0; ReadIndex < Count; ++ReadIndex)
+    int writeIndex = 0;
+    for (int readIndex = 0; readIndex < m_Count; ++readIndex)
     {
-        Watchable const* Watched = Entries[ReadIndex].target();
-        IObjRW* WatchedOwner = (Watched != nullptr)
-            ? const_cast<IObjRW*>(static_cast<IObjRW const*>(Watched))
+        CWatchable const* watched = m_Entries[readIndex].Target();
+        IObjRW* watchedOwner = (watched != nullptr)
+            ? const_cast<IObjRW*>(static_cast<IObjRW const*>(watched))
             : nullptr;
-        if (WatchedOwner != Obj)
+        if (watchedOwner != obj)
         {
             // Rebuilt from the owner, so a watcher on 8 (owner null) is written back as null.
-            Entries[WriteIndex].set(ScannerWatchableOf(WatchedOwner));
-            ++WriteIndex;
+            m_Entries[writeIndex].Set(ScannerWatchableOf(watchedOwner));
+            ++writeIndex;
         }
     }
-    Count = WriteIndex;
+    m_Count = writeIndex;
 }
 
 // FUN_062c2720 (follows the listing; Ghidra's output is wrecked by the __chkstk probe of the
@@ -135,121 +135,121 @@ void ScanList::remove(IObjRW* Obj)
 // Filt): a spatial-bucket sphere query of up to 0x800 hits for the 0xfdff types, then a
 // get-next walk for the 0xffff0200 types tested strictly closer than Range. A full list ends
 // phase 1 but returns from phase 2. Returns the number appended.
-int ScanList::add_in_range(Vector const& Pos, float Range, IObjDB* Db, unsigned TypeMask,
-                           Filter* Filt)
+int ScanList::AddInRange(Vector const& pos, float range, IObjDB* db, unsigned typeMask,
+                           CFilter* filt)
 {
-    float RangeSq = Range * Range;
-    int Added = 0;
+    float rangeSq = range * range;
+    int added = 0;
 
-    if (TypeMask & OBJ_SOLAR_NO_WAYPOINT_MASK)
+    if (typeMask & OBJ_SOLAR_NO_WAYPOINT_MASK)
     {
-        ISpatialPartition* Bucket = Db->GetBucket(OBJ_SOLAR_NO_WAYPOINT_MASK);
-        if (Bucket != nullptr)
+        ISpatialPartition* bucket = db->GetBucket(OBJ_SOLAR_NO_WAYPOINT_MASK);
+        if (bucket != nullptr)
         {
-            Geometry::Sphere Sphere;
-            Sphere.Center = Pos;
-            Sphere.Radius = Range;
-            FSpatialQueryResult Query;
-            Query.Capacity = 0x800;
-            Query.Count = 0;
+            Geometry::Sphere sphere;
+            sphere.center = pos;
+            sphere.radius = range;
+            SpatialQueryResult query;
+            query.capacity = 0x800;
+            query.count = 0;
 
-            int Result = Bucket->QuerySphere(&Sphere, &Query);
-            if (Result != 0 && Query.Count != 0)
+            int result = bucket->QuerySphere(&sphere, &query);
+            if (result != 0 && query.count != 0)
             {
-                for (unsigned Index = 0; Index < Query.Count; ++Index)
+                for (unsigned index = 0; index < query.count; ++index)
                 {
-                    IObjRW* Candidate = static_cast<IObjRW*>(Query.Items[Index]);
-                    if (Count >= Capacity)
+                    IObjRW* candidate = static_cast<IObjRW*>(query.items[index]);
+                    if (m_Count >= m_Capacity)
                         break;
-                    if (Filt->add_obj(Candidate))
+                    if (filt->AddObj(candidate))
                     {
-                        add(Candidate);
-                        ++Added;
+                        Add(candidate);
+                        ++added;
                     }
                 }
             }
         }
     }
 
-    struct FIterState
+    struct IterState
     {
-        unsigned Unused0;
-        unsigned Unused1;
-        unsigned Mask;
-    } IterState = { 0, 0, TypeMask & ~OBJ_SOLAR_NO_WAYPOINT_MASK };
+        unsigned unused0;
+        unsigned unused1;
+        unsigned mask;
+    } iterState = { 0, 0, typeMask & ~OBJ_SOLAR_NO_WAYPOINT_MASK };
 
-    IObjRW* Candidate = Db->GetNext(&IterState);
-    while (Candidate != nullptr)
+    IObjRW* candidate = db->GetNext(&iterState);
+    while (candidate != nullptr)
     {
-        Vector const* CandPos = &Candidate->get_position();
+        Vector const* candPos = &candidate->GetPosition();
 
         // Unrounded, summed (x^2 + y^2) + z^2; NaN is skipped.
-        double Dx = (double)CandPos->x - Pos.x;
-        double Dy = (double)CandPos->y - Pos.y;
-        double Dz = (double)CandPos->z - Pos.z;
-        double DistSq = (Dx * Dx + Dy * Dy) + Dz * Dz;
-        if (DistSq < RangeSq)
+        double dx = (double)candPos->x - pos.x;
+        double dy = (double)candPos->y - pos.y;
+        double dz = (double)candPos->z - pos.z;
+        double distSq = (dx * dx + dy * dy) + dz * dz;
+        if (distSq < rangeSq)
         {
-            if (Count >= Capacity)
-                return Added;
-            if (Filt->add_obj(Candidate))
+            if (m_Count >= m_Capacity)
+                return added;
+            if (filt->AddObj(candidate))
             {
-                add(Candidate);
-                ++Added;
+                Add(candidate);
+                ++added;
             }
         }
 
-        Candidate = Db->GetNext(&IterState);
+        candidate = db->GetNext(&iterState);
     }
 
-    return Added;
+    return added;
 }
 
 namespace
 {
     // Inlined twice: a static CSolar gets the restricted mask.
-    bool OwnerIsStaticSolar(CEqObj const* Owner)
+    bool OwnerIsStaticSolar(CEqObj const* owner)
     {
-        if (Owner == nullptr)
+        if (owner == nullptr)
             return false;
-        if (!IsObjectClass(Owner, CObject::ClassSolar))
+        if (!IsObjectClass(owner, CObject::CLASS_SOLAR))
             return false;
-        return !static_cast<CSolar const*>(Owner)->bDynamic;
+        return !static_cast<CSolar const*>(owner)->m_Dynamic;
     }
 }
 
 // FUN_0629f4e0
-CEScanner::CEScanner(CEqObj* OwnerObj, unsigned short EquipId, Archetype::Scanner const* ArchObj,
-                     bool bMissionFlag)
-    : CInternalEquip(EquipTypeScanner, OwnerObj, EquipId, ArchObj, bMissionFlag)
+CEScanner::CEScanner(CEqObj* ownerObj, unsigned short equipID, Archetype::CScannerArchetype const* archObj,
+                     bool missionFlag)
+    : CInternalEquip(EQUIP_TYPE_SCANNER, ownerObj, equipID, archObj, missionFlag)
 {
-    this->bMissionFlag = bMissionFlag;
-    CargoVecBegin = nullptr;
-    CargoVecEnd = nullptr;
-    CargoVecCapacityEnd = nullptr;
-    CachedTypeMask = 0;
+    this->m_MissionFlag = missionFlag;
+    m_CargoVecBegin = nullptr;
+    m_CargoVecEnd = nullptr;
+    m_CargoVecCapacityEnd = nullptr;
+    m_CachedTypeMask = 0;
     CEquip::Activate(true);
 }
 
 // FUN_06294be0
-CEScanner::CEScanner(CEScanner const& Other)
-    : CInternalEquip(Other)
-    , ScanList::Filter(Other)
-    , Scans(Other.Scans)
-    , bMissionFlag(Other.bMissionFlag)
+CEScanner::CEScanner(CEScanner const& other)
+    : CInternalEquip(other)
+    , ScanList::CFilter(other)
+    , m_Scans(other.m_Scans)
+    , m_MissionFlag(other.m_MissionFlag)
 {
     // The VC6 vector<EquipDesc> copy: exact-fit, allocated even for an empty source.
-    int SrcSize = (Other.CargoVecBegin == nullptr) ? 0 : (int)(Other.CargoVecEnd - Other.CargoVecBegin);
-    if (SrcSize < 0)
-        SrcSize = 0;
-    CargoVecBegin = new EquipDesc[(unsigned)SrcSize];
-    EquipDesc* Dest = CargoVecBegin;
-    for (EquipDesc const* Src = Other.CargoVecBegin; Src != Other.CargoVecEnd; ++Src, ++Dest)
-        *Dest = *Src;
-    CargoVecEnd = Dest;
-    CargoVecCapacityEnd = Dest;
+    int srcSize = (other.m_CargoVecBegin == nullptr) ? 0 : (int)(other.m_CargoVecEnd - other.m_CargoVecBegin);
+    if (srcSize < 0)
+        srcSize = 0;
+    m_CargoVecBegin = new EquipDesc[(unsigned)srcSize];
+    EquipDesc* dest = m_CargoVecBegin;
+    for (EquipDesc const* src = other.m_CargoVecBegin; src != other.m_CargoVecEnd; ++src, ++dest)
+        *dest = *src;
+    m_CargoVecEnd = dest;
+    m_CargoVecCapacityEnd = dest;
 
-    CachedTypeMask = Other.CachedTypeMask;
+    m_CachedTypeMask = other.m_CachedTypeMask;
 }
 
 // RVA 0x3f590
@@ -257,214 +257,214 @@ CEScanner::~CEScanner()
 {
     CEquip::Destroy();
 
-    delete[] CargoVecBegin;
-    CargoVecBegin = nullptr;
-    CargoVecEnd = nullptr;
-    CargoVecCapacityEnd = nullptr;
+    delete[] m_CargoVecBegin;
+    m_CargoVecBegin = nullptr;
+    m_CargoVecEnd = nullptr;
+    m_CargoVecCapacityEnd = nullptr;
 }
 
 // FUN_0629f630
-void CEScanner::scan_for_types(unsigned TypeMask)
+void CEScanner::ScanForTypes(unsigned typeMask)
 {
     if (!IsFunctioning())
         return;
-    if (Owner->ObjectDb == nullptr)
+    if (m_Owner->m_ObjectDB == nullptr)
         return;
 
-    unsigned EffectiveMask = TypeMask;
-    if (OwnerIsStaticSolar(Owner))
-        EffectiveMask = TypeMask & ~OBJ_SOLAR_NO_WAYPOINT_MASK & ~OBJ_ASTEROID;
+    unsigned effectiveMask = typeMask;
+    if (OwnerIsStaticSolar(m_Owner))
+        effectiveMask = typeMask & ~OBJ_SOLAR_NO_WAYPOINT_MASK & ~OBJ_ASTEROID;
 
-    unsigned const NewTypes = EffectiveMask & ~CachedTypeMask;
+    unsigned const newTypes = effectiveMask & ~m_CachedTypeMask;
 
     // Unrounded until the float range. Even a zero type mask queries Db.
-    double const Interference = Owner->get_scanner_interference();
-    float const Range = (float)((kScannerOne - Interference) * ScannerArch()->RadarRange);
+    double const interference = m_Owner->GetScannerInterference();
+    float const range = (float)((SCANNER_ONE - interference) * ScannerArch()->m_RadarRange);
 
-    Vector const& OwnerPos = Owner->WorldPosition;
+    Vector const& ownerPos = m_Owner->m_WorldPosition;
 
-    Scans.add_in_range(OwnerPos, Range, Owner->ObjectDb, NewTypes, this);
+    m_Scans.AddInRange(ownerPos, range, m_Owner->m_ObjectDB, newTypes, this);
 
-    CachedTypeMask |= NewTypes;
+    m_CachedTypeMask |= newTypes;
 }
 
 // FUN_0629f6d0
-void CEScanner::clear_cache()
+void CEScanner::ClearCache()
 {
-    Scans.reset();
-    CachedTypeMask = 0;
+    m_Scans.Reset();
+    m_CachedTypeMask = 0;
 }
 
 // RVA 0x3f6f0: the scan is redone every tick; Flags & CObject::NO_SCANNER skips it. Retail loads
 // the bit from the exported constant (0629f719 `test [0639e52ch],ecx`); the volatile read keeps
 // the load, which link-time optimisation would otherwise replace by the constant's value.
 // IsFunctioning is tested twice, as in retail.
-bool CEScanner::Update(float Dt, unsigned Flags)
+bool CEScanner::Update(float dt, unsigned flags)
 {
-    Scans.reset();
-    CachedTypeMask = 0;
+    m_Scans.Reset();
+    m_CachedTypeMask = 0;
 
     if (!IsFunctioning())
         goto Done;
 
-    if ((Flags & *reinterpret_cast<unsigned int const volatile*>(&CObject::NO_SCANNER)) != 0)
+    if ((flags & *reinterpret_cast<unsigned int const volatile*>(&CObject::NO_SCANNER)) != 0)
         goto Done;
 
     if (!IsFunctioning())
         goto Done;
 
-    if (Owner->ObjectDb == nullptr)
+    if (m_Owner->m_ObjectDB == nullptr)
         goto Done;
 
     {
-        unsigned EffectiveMask = 0x357ffdff;
-        if (OwnerIsStaticSolar(Owner))
-            EffectiveMask = 0x157f0000;
+        unsigned effectiveMask = 0x357ffdff;
+        if (OwnerIsStaticSolar(m_Owner))
+            effectiveMask = 0x157f0000;
 
-        unsigned NewTypes = EffectiveMask & ~CachedTypeMask;
+        unsigned newTypes = effectiveMask & ~m_CachedTypeMask;
 
-        double const Interference = Owner->get_scanner_interference();
-        float const Range = (float)((kScannerOne - Interference) * ScannerArch()->RadarRange);
+        double const interference = m_Owner->GetScannerInterference();
+        float const range = (float)((SCANNER_ONE - interference) * ScannerArch()->m_RadarRange);
 
-        Vector const& OwnerPos = Owner->WorldPosition;
+        Vector const& ownerPos = m_Owner->m_WorldPosition;
 
-        Scans.add_in_range(OwnerPos, Range, Owner->ObjectDb, NewTypes, this);
+        m_Scans.AddInRange(ownerPos, range, m_Owner->m_ObjectDB, newTypes, this);
 
-        CachedTypeMask |= NewTypes;
+        m_CachedTypeMask |= newTypes;
     }
 
 Done:
-    return CEquip::Update(Dt, Flags);
+    return CEquip::Update(dt, flags);
 }
 
 // FUN_0629f7c0 (the Filter base at +0x20). Distance is re-checked only when the target has
 // stronger interference than the owner.
-bool CEScanner::add_obj(IObjRW* Obj)
+bool CEScanner::AddObj(IObjRW* obj)
 {
-    if (Obj->get_id() == Owner->Id)
+    if (obj->GetID() == m_Owner->m_ID)
         return false;
-    if (!Obj->is_targetable())
+    if (!obj->IsTargetable())
         return false;
 
-    float const TargetInterference = Obj->get_scanner_interference();
-    double const OwnerInterference = Owner->get_scanner_interference();
+    float const targetInterference = obj->GetScannerInterference();
+    double const ownerInterference = m_Owner->GetScannerInterference();
     // NaN accepts; add_in_range already applied the owner's range.
-    if (!(OwnerInterference < TargetInterference))
+    if (!(ownerInterference < targetInterference))
         return true;
 
-    float const Range = (float)(((double)(kScannerOne) - TargetInterference) *
-                                          ScannerArch()->RadarRange);
-    Vector const& ObjPos = Obj->get_position();
-    Vector const& OwnerPos = Owner->WorldPosition;
-    double const Dx = (double)(ObjPos.x) - OwnerPos.x;
-    double const Dy = (double)(ObjPos.y) - OwnerPos.y;
-    double const Dz = (double)(ObjPos.z) - OwnerPos.z;
-    double const DistSq = (Dx * Dx + Dz * Dz) + Dy * Dy;
+    float const range = (float)(((double)(SCANNER_ONE) - targetInterference) *
+                                          ScannerArch()->m_RadarRange);
+    Vector const& objPos = obj->GetPosition();
+    Vector const& ownerPos = m_Owner->m_WorldPosition;
+    double const dx = (double)(objPos.x) - ownerPos.x;
+    double const dy = (double)(objPos.y) - ownerPos.y;
+    double const dz = (double)(objPos.z) - ownerPos.z;
+    double const distSq = (dx * dx + dz * dz) + dy * dy;
     // NaN accepts.
-    return !((double)(Range) * Range < DistSq);
+    return !((double)(range) * range < distSq);
 }
 
 // FUN_0629f880
 float CEScanner::GetRadarRange() const
 {
-    double const Interference = Owner->get_scanner_interference();
-    return (float)((kScannerOne - Interference) * ScannerArch()->RadarRange);
+    double const interference = m_Owner->GetScannerInterference();
+    return (float)((SCANNER_ONE - interference) * ScannerArch()->m_RadarRange);
 }
 
 // FUN_0629f8a0
 float CEScanner::GetCargoScanRange() const
 {
-    double const Interference = Owner->get_scanner_interference();
-    return (float)((kScannerOne - Interference) * ScannerArch()->CargoScanRange);
+    double const interference = m_Owner->GetScannerInterference();
+    return (float)((SCANNER_ONE - interference) * ScannerArch()->m_CargoScanRange);
 }
 
 // FUN_0629f8c0: the target's equipment descriptors, verbatim.
-CEScanner::ScanResult CEScanner::ScanCargo(CEqObj* Target)
+CEScanner::ScanResult CEScanner::ScanCargo(CEqObj* target)
 {
     // The previous result is cleared first; capacity is kept even on failure.
-    CargoVecEnd = CargoVecBegin;
-    if (Target == nullptr)
-        return ScanNoTarget;
+    m_CargoVecEnd = m_CargoVecBegin;
+    if (target == nullptr)
+        return SCAN_NO_TARGET;
 
     // The stronger interference wins (the target's rounded to float, the owner's not).
-    float const TargetInterference = Target->get_scanner_interference();
-    double Interference = (double)(Owner->get_scanner_interference());
-    if (TargetInterference > Interference)
-        Interference = TargetInterference;
+    float const targetInterference = target->GetScannerInterference();
+    double interference = (double)(m_Owner->GetScannerInterference());
+    if (targetInterference > interference)
+        interference = targetInterference;
 
-    Archetype::Scanner const* const Scanner = ScannerArch();
-    double const Range = (kScannerOne - Interference) * Scanner->CargoScanRange;
-    Vector const& TargetPos = Target->WorldPosition;
-    Vector const& OwnerPos = Owner->WorldPosition;
-    double const Dx = (double)(TargetPos.x) - OwnerPos.x;
-    double const Dy = (double)(TargetPos.y) - OwnerPos.y;
-    double const Dz = (double)(TargetPos.z) - OwnerPos.z;
-    double const DistSq = (Dy * Dy + Dz * Dz) + Dx * Dx;
+    Archetype::CScannerArchetype const* const scanner = ScannerArch();
+    double const range = (SCANNER_ONE - interference) * scanner->m_CargoScanRange;
+    Vector const& targetPos = target->m_WorldPosition;
+    Vector const& ownerPos = m_Owner->m_WorldPosition;
+    double const dx = (double)(targetPos.x) - ownerPos.x;
+    double const dy = (double)(targetPos.y) - ownerPos.y;
+    double const dz = (double)(targetPos.z) - ownerPos.z;
+    double const distSq = (dy * dy + dz * dz) + dx * dx;
     // NaN continues.
-    if (Range * Range < DistSq)
-        return ScanTooFar;
+    if (range * range < distSq)
+        return SCAN_TOO_FAR;
 
     // NaN fails.
-    float const Threshold = Scanner->PowerThreshold;
-    if (!(Threshold <= Owner->Power))
-        return ScanNotEnoughPower;
-    Owner->Power = (float)((double)(Owner->Power) - Threshold);
+    float const threshold = scanner->m_PowerThreshold;
+    if (!(threshold <= m_Owner->m_Power))
+        return SCAN_NOT_ENOUGH_POWER;
+    m_Owner->m_Power = (float)((double)(m_Owner->m_Power) - threshold);
 
-    CEquipTraverser Walk(-1);
-    CEquip* Equip = Target->EquipManager.Traverse(Walk);
-    while (Equip != nullptr)
+    EquipTraverser walk(-1);
+    CEquip* equip = target->m_EquipManager.Traverse(walk);
+    while (equip != nullptr)
     {
-        EquipDesc Desc;
-        if (!Equip->GetEquipDesc(Desc))
+        EquipDesc desc;
+        if (!equip->GetEquipDesc(desc))
         {
-            Equip = Target->EquipManager.Traverse(Walk);
+            equip = target->m_EquipManager.Traverse(walk);
             continue;
         }
 
         // The inlined VC6 vector insert at End; growth is size + max(size, 1).
-        if (CargoVecEnd == CargoVecCapacityEnd)
+        if (m_CargoVecEnd == m_CargoVecCapacityEnd)
         {
-            unsigned const CurSize = CargoVecBegin == nullptr ? 0 :
-                (unsigned)(CargoVecEnd - CargoVecBegin);
-            unsigned const NewCapacity = CurSize + (CurSize > 1 ? CurSize : 1);
-            EquipDesc* const NewBuf = new EquipDesc[NewCapacity];
-            for (unsigned Index = 0; Index < CurSize; ++Index)
-                NewBuf[Index] = CargoVecBegin[Index];
-            NewBuf[CurSize] = Desc;
-            delete[] CargoVecBegin;
-            CargoVecBegin = NewBuf;
-            CargoVecEnd = NewBuf + CurSize + 1;
-            CargoVecCapacityEnd = NewBuf + NewCapacity;
+            unsigned const curSize = m_CargoVecBegin == nullptr ? 0 :
+                (unsigned)(m_CargoVecEnd - m_CargoVecBegin);
+            unsigned const newCapacity = curSize + (curSize > 1 ? curSize : 1);
+            EquipDesc* const newBuf = new EquipDesc[newCapacity];
+            for (unsigned index = 0; index < curSize; ++index)
+                newBuf[index] = m_CargoVecBegin[index];
+            newBuf[curSize] = desc;
+            delete[] m_CargoVecBegin;
+            m_CargoVecBegin = newBuf;
+            m_CargoVecEnd = newBuf + curSize + 1;
+            m_CargoVecCapacityEnd = newBuf + newCapacity;
         }
         else
         {
-            *CargoVecEnd = Desc;
-            ++CargoVecEnd;
+            *m_CargoVecEnd = desc;
+            ++m_CargoVecEnd;
         }
 
-        Equip = Target->EquipManager.Traverse(Walk);
+        equip = target->m_EquipManager.Traverse(walk);
     }
 
-    return ScanComplete;
+    return SCAN_COMPLETE;
 }
 
 // RVA 0x3fb90 (ICF-shared).
-Archetype::Scanner const* CEScanner::ScannerArch() const
+Archetype::CScannerArchetype const* CEScanner::ScannerArch() const
 {
-    return static_cast<Archetype::Scanner const*>(Arch);
+    return static_cast<Archetype::CScannerArchetype const*>(m_Arch);
 }
 
 // RVA 0x3fba0, shared by both overloads.
-CEScanner* __cdecl CEScanner::cast(CEquip* Equip)
+CEScanner* __cdecl CEScanner::Cast(CEquip* equip)
 {
-    if (Equip == nullptr || Equip->GetType() != EquipTypeScanner)
+    if (equip == nullptr || equip->GetType() != EQUIP_TYPE_SCANNER)
         return nullptr;
-    return static_cast<CEScanner*>(Equip);
+    return static_cast<CEScanner*>(equip);
 }
 
-CEScanner const* __cdecl CEScanner::cast(CEquip const* Equip)
+CEScanner const* __cdecl CEScanner::Cast(CEquip const* equip)
 {
-    if (Equip == nullptr || Equip->GetType() != EquipTypeScanner)
+    if (equip == nullptr || equip->GetType() != EQUIP_TYPE_SCANNER)
         return nullptr;
-    return static_cast<CEScanner const*>(Equip);
+    return static_cast<CEScanner const*>(equip);
 }

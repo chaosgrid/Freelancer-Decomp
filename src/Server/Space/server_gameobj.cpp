@@ -8,17 +8,17 @@
 // Retail: Server.dll, class GameObject.
 
 #include "../../include/server_gameobject.h"
-#include "../../include/server_sysdb.h"   // StarSystem::on_object_destroyed (GameObject::destroy)
-#include "../../include/common_misc.h"    // SUBOBJ_ID_NONE (Ship::allocate_equip_id)
-#include "../../include/common_cequip.h"  // CEquipTraverser / CEquip (get_damage_list)
+#include "../../include/server_sysdb.h"   // StarSystem::OnObjectDestroyed (GameObject::destroy)
+#include "../../include/common_misc.h"    // SUBOBJ_ID_NONE (Ship::AllocateEquipID)
+#include "../../include/common_cequip.h"  // CEquipTraverser / CEquip (GetDamageList)
 #include "../../include/server_createinfo.h" // Server_Acquire3DMathEngine (DAT_06d8d71c)
-#include "../../include/x86math.h"          // I3DMathEngine::MatrixToQuaternion
+#include "../../include/x86math.h"          // CI3DMathEngine::MatrixToQuaternion
 #include "../../include/common_physys.h"   // PhySys::RCBegin/RCEnd, Collision::CalcCollisionDamage
 #include <cmath>
 #include <windows.h>
-#include "../../include/rpc_iclient.h"   // IClient (Ship::request_returned / set_formation_*)
+#include "../../include/rpc_iclient.h"   // IClient (Ship::RequestReturned / set_formation_*)
 #include "../../include/DALib.h"         // DALib::g_Engine (Ship::create / Solar::create, IEngine +0x6c)
-#include "../../include/common_ini.h"              // StringAlloc (EqObj::*_by_name / dump_cargo)
+#include "../../include/common_ini.h"              // StringAlloc (EqObj::*_by_name / DumpCargo)
 #include "../../include/server_pub.h"           // Players, Server_BroadcastGroupControl (EqObj::destroy)
 #include "../server_internal.h"
 
@@ -27,20 +27,20 @@
 // ---------------------------------------------------------------------------
 
 // .text:06cee360. The IObjRW / IObjInspectImpl prefix is built by the base
-// initialiser; this sets GameObject's own state: MarkedByPlayers (+0x14),
-// LastDamageTime (+0x20) = 0, OwnerSystem (+0x28) = 0, Invincibilities (+0x2c),
-// +0x38 / +0x39 = 0, +0x3c = 1.0f, bDestroyed (+0x40) / bInDamageCallback
-// (+0x41) = 0, PendingDamage (+0x44) with Cause (+0x54) = 0x18.
-GameObject::GameObject()
-    : LastDamageTime(0.0)
-    , bInvincible(0)
-    , bInvincibleFlag(0)
-    , MaxHpLoss(1.0f)
-    , bDestroyed(0)
-    , bInDamageCallback(0)
-    , OwnerSystem(nullptr)
+// initialiser; this sets GameObject's own state: m_MarkedByPlayers (+0x14),
+// m_LastDamageTime (+0x20) = 0, m_OwnerSystem (+0x28) = 0, Invincibilities (+0x2c),
+// +0x38 / +0x39 = 0, +0x3c = 1.0f, m_Destroyed (+0x40) / m_InDamageCallback
+// (+0x41) = 0, m_PendingDamage (+0x44) with Cause (+0x54) = 0x18.
+CSrvGameObject::CSrvGameObject()
+    : m_LastDamageTime(0.0)
+    , m_Invincible(0)
+    , m_InvincibleFlag(0)
+    , m_MaxHPLoss(1.0f)
+    , m_Destroyed(0)
+    , m_InDamageCallback(0)
+    , m_OwnerSystem(nullptr)
 {
-    PendingDamage.Cause = DamageCause::Pending;
+    m_PendingDamage.m_Cause = DamageCause::PENDING;
 }
 
 // FUN_06cee4a0, entered with ECX on the CBase sub-object at +0x0c (the scalar
@@ -49,51 +49,51 @@ GameObject::GameObject()
 // The reference released is the one the wrapper took when bound: CObject::Alloc
 // returns a count of 1 and CObject::Find adds one, so create() and find() both
 // leave the wrapper owning exactly one reference that only this destructor gives
-// back. The compiler then destroys PendingDamage (+0x44), Invincibilities (+0x2c)
-// and MarkedByPlayers (+0x14) and the bases in the same order as retail.
-GameObject::~GameObject()
+// back. The compiler then destroys m_PendingDamage (+0x44), Invincibilities (+0x2c)
+// and m_MarkedByPlayers (+0x14) and the bases in the same order as retail.
+CSrvGameObject::~CSrvGameObject()
 {
-    advise(false);
-    Object->Release();
+    Advise(false);
+    m_Object->Release();
 }
 
 // +0x158 -- .text:06cee630
-bool GameObject::destroy(int Kind, unsigned int ObjId)
+bool CSrvGameObject::Destroy(int kind, unsigned int objID)
 {
     // No null test on the guarded CSimple in retail.
-    csimple()->set_hit_pts(0.0f);
+    Csimple()->SetHitPts(0.0f);
 
-    // FUN_06d0b160 (StarSystem::on_object_destroyed). Only Kind is passed on;
-    // ObjId is unused. OwnerSystem is not null-tested.
-    OwnerSystem->on_object_destroyed(this, Kind);
-    (void)ObjId;
+    // FUN_06d0b160 (StarSystem::OnObjectDestroyed). Only Kind is passed on;
+    // ObjId is unused. m_OwnerSystem is not null-tested.
+    m_OwnerSystem->OnObjectDestroyed(this, kind);
+    (void)objID;
 
-    destroy_notify();   // own vtable +0x15c
+    DestroyNotify();   // own vtable +0x15c
     return true;
 }
 
 // +0x15c -- .text:06cee670
-void GameObject::destroy_notify()
+void CSrvGameObject::DestroyNotify()
 {
-    bDestroyed = 1;
+    m_Destroyed = 1;
 
     // In single player an object owned by a player (CSimple+0xb4) stays
     // connected. The guarded CSimple is read without a null test.
     if (SinglePlayer())
     {
-        if (csimple()->OwnerPlayer != 0)
+        if (Csimple()->m_OwnerPlayer != 0)
             return;
     }
 
-    // CSimple::disconnect (CObject vt +0x94) with OwnerSystem as the IObjDB*;
+    // CSimple::disconnect (CObject vt +0x94) with m_OwnerSystem as the IObjDB*;
     // no null test on either.
-    csimple()->disconnect(OwnerSystem);
+    Csimple()->Disconnect(m_OwnerSystem);
 }
 
 // +0x160 -- .text:06cee6d0
-bool GameObject::is_destroyed() const
+bool CSrvGameObject::IsDestroyed() const
 {
-    return bDestroyed != 0;
+    return m_Destroyed != 0;
 }
 
 // ---------------------------------------------------------------------------
@@ -102,277 +102,277 @@ bool GameObject::is_destroyed() const
 // ---------------------------------------------------------------------------
 
 // +0x170 -- .text:06cee6e0.
-void GameObject::enter_system(StarSystem* Sys, PhySys::CreateParms const* Parms)
+void CSrvGameObject::EnterSystem(CStarSystem* sys, PhySys::CreateParms const* parms)
 {
-    OwnerSystem = Sys;
+    m_OwnerSystem = sys;
 
     // Uses the raw CBase Object (no class guard).
-    if (Parms != nullptr)
-        Object->remake_physical(*Parms, 0.0f);
+    if (parms != nullptr)
+        m_Object->RemakePhysical(*parms, 0.0f);
 
     // Outside single player a player-owned object is put under remote
     // correction. The owner test reads the guarded CSimple without a null test.
-    if (!SinglePlayer() && csimple()->OwnerPlayer != 0)
+    if (!SinglePlayer() && Csimple()->m_OwnerPlayer != 0)
     {
-        Quaternion Orientation;
-        Server_MathEngine()->MatrixToQuaternion(Orientation, Object->Orientation);
+        Quaternion orientation;
+        Server_MathEngine()->MatrixToQuaternion(orientation, m_Object->m_Orientation);
 
         // Angular velocity is fetched before velocity, both from the raw Object.
-        CSimple* const Simple = csimple();
-        Vector const AngularVelocity = Object->get_angular_velocity();
-        Vector const Velocity = Object->get_velocity();
-        PhySys::RCBegin(Simple, Object->WorldPosition, Velocity, Orientation, AngularVelocity);
+        CSimple* const simple = Csimple();
+        Vector const angularVelocity = m_Object->GetAngularVelocity();
+        Vector const velocity = m_Object->GetVelocity();
+        PhySys::RCBegin(simple, m_Object->m_WorldPosition, velocity, orientation, angularVelocity);
     }
 
     // connect(Sys) unless a player's object in single player. Retail's
     // null-guard arm calls through a null pointer; there is no extra test.
-    if (SinglePlayer() && csimple()->OwnerPlayer != 0)
+    if (SinglePlayer() && Csimple()->m_OwnerPlayer != 0)
         return;
-    csimple()->connect(Sys);
+    Csimple()->Connect(sys);
 }
 
 // +0x174 -- .text:06cee810.
-void GameObject::leave_system(PhySys::CreateParms* OutParms)
+void CSrvGameObject::LeaveSystem(PhySys::CreateParms* outParms)
 {
     // Every physics read below goes through the raw Object (no guard).
-    CObject* const Raw = Object;
+    CObject* const raw = m_Object;
 
     // FUN_06d0cfa0: every ship and solar of the system hears that this object
     // is leaving (their +0x178).
-    OwnerSystem->notify_object_left(csimple()->Id);
+    m_OwnerSystem->NotifyObjectLeft(Csimple()->m_ID);
 
-    if (!SinglePlayer() && csimple()->OwnerPlayer != 0)
-        PhySys::RCEnd(csimple());
+    if (!SinglePlayer() && Csimple()->m_OwnerPlayer != 0)
+        PhySys::RCEnd(Csimple());
 
     // The caller's CreateParms, from the live body.
-    if (OutParms != nullptr)
+    if (outParms != nullptr)
     {
-        OutParms->Mass = Raw->get_mass();
-        OutParms->bHasInertia = 1;
-        // BodyPtr (+0x54) picks the IVP moment of inertia or a zero vector.
-        Vector Inertia;
-        if (Raw->BodyPtr != nullptr)
-            Inertia = PhySys::GetMomentOfInertia(Raw);
+        outParms->mass = raw->GetMass();
+        outParms->hasInertia = 1;
+        // m_BodyPtr (+0x54) picks the IVP moment of inertia or a zero vector.
+        Vector inertia;
+        if (raw->m_BodyPtr != nullptr)
+            inertia = PhySys::GetMomentOfInertia(raw);
         else
         {
-            Inertia = {0.0f, 0.0f, 0.0f};
+            inertia = {0.0f, 0.0f, 0.0f};
         }
-        OutParms->Inertia = Inertia;
-        OutParms->bEnableCollisions = PhySys::GetCollisionState(Raw) ? 1 : 0;
-        PhySys::GetDamping(Raw, OutParms->LinearDamping,
-                           OutParms->AngularDamping);
+        outParms->inertia = inertia;
+        outParms->enableCollisions = PhySys::GetCollisionState(raw) ? 1 : 0;
+        PhySys::GetDamping(raw, outParms->linearDamping,
+                           outParms->angularDamping);
         // Unbounded byte copy of the collision group name into +0x1e, terminator
         // included (retail's inlined strcpy).
-        char const* Src = PhySys::GetCollisionGroup(Raw);
-        char* Dst = OutParms->Name;
-        char Ch;
+        char const* src = PhySys::GetCollisionGroup(raw);
+        char* dst = outParms->name;
+        char ch;
         do
         {
-            Ch = *Src++;
-            *Dst++ = Ch;
-        } while (Ch != 0);
+            ch = *src++;
+            *dst++ = ch;
+        } while (ch != 0);
     }
 
-    Raw->unmake_physical();
+    raw->UnmakePhysical();
 
-    // disconnect unless a player's object in single player; OwnerSystem is
+    // disconnect unless a player's object in single player; m_OwnerSystem is
     // cleared either way.
-    if (!(SinglePlayer() && csimple()->OwnerPlayer != 0))
-        csimple()->disconnect(OwnerSystem);
-    OwnerSystem = nullptr;
+    if (!(SinglePlayer() && Csimple()->m_OwnerPlayer != 0))
+        Csimple()->Disconnect(m_OwnerSystem);
+    m_OwnerSystem = nullptr;
 }
 
 // +0x178 -- .text:06cee980.
-void GameObject::on_object_left_system(unsigned int ObjId)
+void CSrvGameObject::OnObjectLeftSystem(unsigned int objID)
 {
     // Only a CEqObj (class mask 0x103) does anything.
-    CObject* const Obj = Object;
-    if (Obj == nullptr)
+    CObject* const obj = m_Object;
+    if (obj == nullptr)
         return;
-    if (!IsObjectClass(Obj, CObject::ClassEqObj))
+    if (!IsObjectClass(obj, CObject::CLASS_EQ_OBJ))
         return;
-    IBehaviorManager* const Behavior = static_cast<CEqObj*>(Obj)->get_behavior_interface();
-    if (Behavior == nullptr)
+    IBehaviorManager* const behavior = static_cast<CEqObj*>(obj)->GetBehaviorInterface();
+    if (behavior == nullptr)
         return;
 
     // IBehaviorManager vt slot 0 (Common LAB_062d3f90, the notification
     // switch); event type 3 is "an object left the system".
-    FBehaviorLeftSystemEvent Payload;
-    Payload.GateId = 0;
-    Payload.GateType = 0;
-    Payload.ShipId = ObjId;
-    FBehaviorManagerEvent Event;
-    Event.Type = FBehaviorManagerEvent::kEventObjectLeftSystem;
-    Event.Data = &Payload;
-    Behavior->OnEvent(&Event);
+    BehaviorLeftSystemEvent payload;
+    payload.gateID = 0;
+    payload.gateType = 0;
+    payload.shipID = objID;
+    BehaviorManagerEvent event;
+    event.type = BehaviorManagerEvent::EVENT_OBJECT_LEFT_SYSTEM;
+    event.data = &payload;
+    behavior->OnEvent(&event);
 }
 
 // FUN_06cee9e0. The float argument is ignored.
-bool GameObject::update(float Dt)
+bool CSrvGameObject::Update(float dt)
 {
-    (void)Dt;
-    return !is_destroyed();
+    (void)dt;
+    return !IsDestroyed();
 }
 
 // +0x1a4 -- .text:06cee9f0.
-void GameObject::on_collision(FCollisionEvent const& Hit)
+void CSrvGameObject::OnCollision(CollisionEvent const& hit)
 {
     // Nothing for an id-less partner or a player-owned partner (its CSimple
     // read without a null test).
-    if (Hit.Other->get_id() == 0)
+    if (hit.other->GetID() == 0)
         return;
-    if (Hit.Other->csimple()->OwnerPlayer != 0)
+    if (hit.other->Csimple()->m_OwnerPlayer != 0)
         return;
 
     // The partner's velocity is fetched first.
-    Vector const OtherVelocity = Hit.Other->get_velocity();
-    Vector const OwnVelocity = get_velocity();
-    float const Rx = OwnVelocity.x - OtherVelocity.x;
-    float const Ry = OwnVelocity.y - OtherVelocity.y;
-    float const Rz = OwnVelocity.z - OtherVelocity.z;
+    Vector const otherVelocity = hit.other->GetVelocity();
+    Vector const ownVelocity = GetVelocity();
+    float const rx = ownVelocity.x - otherVelocity.x;
+    float const ry = ownVelocity.y - otherVelocity.y;
+    float const rz = ownVelocity.z - otherVelocity.z;
 
-    float const OwnMass = get_mass();
-    float const OtherMass = Hit.Other->get_mass();
+    float const ownMass = GetMass();
+    float const otherMass = hit.other->GetMass();
     // Squares, sum and FSQRT stay on the x87 stack; one rounding to float.
-    float const Speed = (float)sqrt(((double)Rx * Rx
-                                                 + (double)Rz * Rz)
-                                                + (double)Ry * Ry);
-    float const Amount = Collision::CalcCollisionDamage(Speed, OtherMass, OwnMass);
+    float const speed = (float)sqrt(((double)rx * rx
+                                                 + (double)rz * rz)
+                                                + (double)ry * ry);
+    float const amount = Collision::CalcCollisionDamage(speed, otherMass, ownMass);
 
     // The record FUN_06d0d730 reads.
-    FCollisionDamage Record;
-    Record.SourceId = get_id();
-    Record.SourceSubObjId = Hit.SubObjId;
-    Record.TargetId = Hit.Other->get_id();
-    Record.TargetSubObjId = Hit.OtherSubObjId;
-    Record.Pad0e = 0;
-    Record.Damage = Amount;
-    OwnerSystem->collision_damage(Record, Hit.Other);
+    CollisionDamageInfo record;
+    record.sourceID = GetID();
+    record.sourceSubObjID = hit.subObjID;
+    record.targetID = hit.other->GetID();
+    record.targetSubObjID = hit.otherSubObjID;
+    record.Pad0e = 0;
+    record.damage = amount;
+    m_OwnerSystem->CollisionDamage(record, hit.other);
 }
 
 // +0x17c -- .text:06ceeb00.
-void GameObject::damage_sub_obj(FSubObjDamage const& Hit, DamageList& Damage)
+void CSrvGameObject::DamageSubObj(SubObjDamage const& hit, DamageList& damage)
 {
-    if (Hit.SubObjId == SUBOBJ_ID_ROOT || Hit.SubObjId == SUBOBJ_ID_NONE)
-        damage_hull(Hit.Damage, Damage);
+    if (hit.subObjID == SUBOBJ_ID_ROOT || hit.subObjID == SUBOBJ_ID_NONE)
+        DamageHull(hit.damage, damage);
 }
 
 // +0x180 -- .text:06ceeb40.
-void GameObject::munition_hit(FMunitionImpact const& Hit, DamageList& Damage)
+void CSrvGameObject::MunitionHit(MunitionImpact const& hit, DamageList& damage)
 {
-    if (Hit.SubObjId == SUBOBJ_ID_ROOT || Hit.SubObjId == SUBOBJ_ID_NONE)
-        damage_hull(Hit.Munition->HullDamage, Damage);     // Munition+0x80
+    if (hit.subObjID == SUBOBJ_ID_ROOT || hit.subObjID == SUBOBJ_ID_NONE)
+        DamageHull(hit.munition->m_HullDamage, damage);     // Munition+0x80
 }
 
 // +0x184 -- .text:06ceeb80.
-void GameObject::explosion_hit(ExplosionDamageEvent const& Blast, DamageList& Damage)
+void CSrvGameObject::ExplosionHit(ExplosionDamageEvent const& blast, DamageList& damage)
 {
     // Inner bands are the squares of 2/3 and 1/3 of the radius
     // (DAT_06d655d4 = 4/9, DAT_06d655d0 = 1/9).
-    float const Radius = Blast.Explosion->Radius;
-    float const Radius2 = Radius * Radius;
-    float const Band2 = Radius2 * (4.0f / 9.0f);
-    float const Band3 = Radius2 * (1.0f / 9.0f);
+    float const radius = blast.explosion->m_Radius;
+    float const radius2 = radius * radius;
+    float const band2 = radius2 * (4.0f / 9.0f);
+    float const band3 = radius2 * (1.0f / 9.0f);
 
-    Vector Center;
-    float const ObjRadius = Object->get_physical_radius_r(Center);
+    Vector center;
+    float const objRadius = m_Object->GetPhysicalRadiusR(center);
 
     // The differences and the result never leave the x87 stack, so they are
     // doubles here; retail's summation order is kept.
-    double const Dx = (double)Blast.Position.x - Center.x;
-    double const Dy = (double)Blast.Position.y - Center.y;
-    double const Dz = (double)Blast.Position.z - Center.z;
-    double Dist2 = ((Dz * Dz + Dx * Dx) + Dy * Dy) - (double)ObjRadius * ObjRadius;
-    if (!(Dist2 > 0.0))
-        Dist2 = 0.0;
+    double const dx = (double)blast.position.x - center.x;
+    double const dy = (double)blast.position.y - center.y;
+    double const dz = (double)blast.position.z - center.z;
+    double dist2 = ((dz * dz + dx * dx) + dy * dy) - (double)objRadius * objRadius;
+    if (!(dist2 > 0.0))
+        dist2 = 0.0;
 
     // Each band is a strict "<" (>= and unordered skip).
-    int Factor;
-    if (Dist2 < Band3)
-        Factor = 3;
-    else if (Dist2 < Band2)
-        Factor = 2;
-    else if (Dist2 < Radius2)
-        Factor = 1;
+    int factor;
+    if (dist2 < band3)
+        factor = 3;
+    else if (dist2 < band2)
+        factor = 2;
+    else if (dist2 < radius2)
+        factor = 1;
     else
         return;
 
     // 1/3f is DAT_06d655cc; ExplosionResistance is Root+0x28. One rounding to
     // float at the end.
-    float const Resistance = Object->get_archetype()->ExplosionResistance;
-    float const Amount = (float)(
-        (((double)Factor * (1.0f / 3.0f)) * Blast.Explosion->HullDamage) * Resistance);
-    damage_hull(Amount, Damage);
+    float const resistance = m_Object->GetArchetype()->m_ExplosionResistance;
+    float const amount = (float)(
+        (((double)factor * (1.0f / 3.0f)) * blast.explosion->m_HullDamage) * resistance);
+    DamageHull(amount, damage);
 }
 
 // +0x1b0 -- .text:06ceec90.
-bool GameObject::damage_hull(float Amount, DamageList& Damage)
+bool CSrvGameObject::DamageHull(float amount, DamageList& damage)
 {
-    if (Amount == 0.0f)
+    if (amount == 0.0f)
         return false;
 
     // What the list already says, else the hull.
-    float Current = Damage.get_hit_pts_left(SUBOBJ_ID_ROOT);
-    if (Current < 0.0f)
-        Current = csimple()->get_hit_pts();
+    float current = damage.GetHitPtsLeft(SUBOBJ_ID_ROOT);
+    if (current < 0.0f)
+        current = Csimple()->GetHitPts();
 
-    float NewHitPts = Current;
-    if (Amount > 0.0f)
+    float newHitPts = current;
+    if (amount > 0.0f)
     {
-        float const Left = Current - Amount;
-        NewHitPts = (Left > 0.0f) ? Left : 0.0f;
+        float const left = current - amount;
+        newHitPts = (left > 0.0f) ? left : 0.0f;
     }
-    else if (Amount < 0.0f)
+    else if (amount < 0.0f)
     {
         // Retail quirk: a negative amount zeroes the hull.
-        NewHitPts = 0.0f;
+        newHitPts = 0.0f;
     }
 
     // Invincibility floor: the hull may not go below (1 - MaxHpLoss) of
     // its maximum. Already below it -> unchanged; crossing it -> clamped onto it.
-    if (is_damage_blocked(Damage))
+    if (IsDamageBlocked(damage))
     {
         // Max and Floor are stored floats; 1/Max stays on the x87 stack for both
         // products, so it is a double here.
-        float const MaxHitPts = csimple()->get_max_hit_pts();
-        float const Floor = 1.0f - get_max_hp_loss();
-        double const InvMax = 1.0 / (double)MaxHitPts;
-        if (Current * InvMax < Floor)
-            NewHitPts = Current;
-        else if (NewHitPts * InvMax < Floor)
-            NewHitPts = Floor * MaxHitPts;
+        float const maxHitPts = Csimple()->GetMaxHitPts();
+        float const floor = 1.0f - GetMaxHPLoss();
+        double const invMax = 1.0 / (double)maxHitPts;
+        if (current * invMax < floor)
+            newHitPts = current;
+        else if (newHitPts * invMax < floor)
+            newHitPts = floor * maxHitPts;
     }
 
-    if (NewHitPts == Current)
+    if (newHitPts == current)
         return false;
 
-    Damage.add_damage_entry(SUBOBJ_ID_ROOT, NewHitPts, DamageEntry::SubObjFate::None);
-    if (NewHitPts <= 0.0f)
+    damage.AddDamageEntry(SUBOBJ_ID_ROOT, newHitPts, DamageEntry::SubObjFate::NONE);
+    if (newHitPts <= 0.0f)
     {
-        Damage.bDestroyed = true;
+        damage.m_Destroyed = true;
         return true;
     }
     return false;
 }
 
-CSimple* GameObject::csimple() const
+CSimple* CSrvGameObject::Csimple() const
 {
-    return static_cast<CSimple*>(cobj());
+    return static_cast<CSimple*>(Cobj());
 }
 
-unsigned char GameObject::get_invincible_flag() const
+unsigned char CSrvGameObject::GetInvincibleFlag() const
 {
-    return bInvincibleFlag;
+    return m_InvincibleFlag;
 }
 
-unsigned char GameObject::is_invincible() const
+unsigned char CSrvGameObject::IsInvincible() const
 {
-    return bInvincible;
+    return m_Invincible;
 }
 
-float GameObject::get_max_hp_loss() const
+float CSrvGameObject::GetMaxHPLoss() const
 {
-    return MaxHpLoss;
+    return m_MaxHPLoss;
 }
 
 // ---------------------------------------------------------------------------
@@ -386,146 +386,146 @@ float GameObject::get_max_hp_loss() const
 // x87 predicate (FCOMP / TEST AH,0x5 / JP): the entry is added only when health
 // is strictly below the ceiling; equal and unordered both skip. That is why the
 // observer's 2.0f means "everything".
-void GameObject::get_damage_list(DamageList& Out, float StatusCeiling) const
+void CSrvGameObject::GetDamageList(DamageList& out, float statusCeiling) const
 {
-    CSimple* const Simple = csimple();
-    if (Simple == nullptr)
+    CSimple* const simple = Csimple();
+    if (simple == nullptr)
         return;
-    if (!(Simple->get_relative_health() < StatusCeiling))
+    if (!(simple->GetRelativeHealth() < statusCeiling))
         return;
-    Out.add_damage_entry(SUBOBJ_ID_ROOT, Simple->get_hit_pts(),
-                         DamageEntry::SubObjFate::None);
+    out.AddDamageEntry(SUBOBJ_ID_ROOT, simple->GetHitPts(),
+                         DamageEntry::SubObjFate::NONE);
 }
 
 // +0x188 -- .text:06ceee70.
-void GameObject::apply_damage_list(DamageList& Damage)
+void CSrvGameObject::ApplyDamageList(DamageList& damage)
 {
     // Re-entry is reported, not refused.
-    if (is_in_damage_callback())
+    if (IsInDamageCallback())
     {
-        FDUMP(kFdumpError,
+        g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: ID(0x%X) Arch(%s): Tried to apply damage of type %s within another damage callback.",
               "E:\\FL\\Scratch\\Source\\Server\\space\\Gameobj.cpp", 0x1cf,
-              get_id(), Object->get_archetype()->Nickname.get_string(),
-              DamageList::DmgCauseToString(Damage.Cause));
+              GetID(), m_Object->GetArchetype()->m_Nickname.GetString(),
+              DamageList::DmgCauseToString(damage.m_Cause));
     }
 
-    set_in_damage_callback(true);
+    SetInDamageCallback(true);
 
     // Only a non-empty list: every ROOT entry goes through vt +0x1b4, then the
     // system broadcast (FUN_06d0b800).
-    if (Damage.Count != 0)
+    if (damage.m_Count != 0)
     {
-        for (std::list<DamageEntry>::iterator It = Damage.Entries.begin();
-             It != Damage.Entries.end(); ++It)
+        for (std::list<DamageEntry>::iterator it = damage.m_Entries.begin();
+             it != damage.m_Entries.end(); ++it)
         {
-            if (It->SubObjId == SUBOBJ_ID_ROOT)
-                apply_root_damage(*It);
+            if (it->m_SubObjID == SUBOBJ_ID_ROOT)
+                ApplyRootDamage(*it);
         }
-        OwnerSystem->damage_object(this, &Damage);
+        m_OwnerSystem->DamageObject(this, &damage);
     }
 
-    if (Damage.bDestroyed && !is_destroyed() && !is_damage_blocked(Damage))
-        destroy(DESTROY_FUSE, Damage.InflictorId);
+    if (damage.m_Destroyed && !IsDestroyed() && !IsDamageBlocked(damage))
+        Destroy(DESTROY_FUSE, damage.m_InflictorID);
 
-    set_in_damage_callback(false);
+    SetInDamageCallback(false);
 }
 
 // +0x1b4 -- .text:06ceef70: tail-jump into CSimple vt +0x98.
-void GameObject::apply_root_damage(DamageEntry const& Entry)
+void CSrvGameObject::ApplyRootDamage(DamageEntry const& entry)
 {
-    csimple()->set_hit_pts(Entry.HitPts);
+    Csimple()->SetHitPts(entry.m_HitPts);
 }
 
 // +0x18c -- .text:06ce6190.
-bool GameObject::is_in_damage_callback() const
+bool CSrvGameObject::IsInDamageCallback() const
 {
-    return bInDamageCallback != 0;
+    return m_InDamageCallback != 0;
 }
 
-// The flush that set_in_damage_callback (+0x190) and set_relative_health (+0x1ac)
-// both inline: a fresh DamageList gets a copy of PendingDamage's entries and its
-// four scalars; PendingDamage's entries are erased (Count back to 0, bDestroyed
-// NOT reset), and the copy goes through apply_damage_list (vt +0x188).
-void GameObject::flush_pending_damage(DamageList& Pending)
+// The flush that SetInDamageCallback (+0x190) and SetRelativeHealth (+0x1ac)
+// both inline: a fresh DamageList gets a copy of m_PendingDamage's entries and its
+// four scalars; m_PendingDamage's entries are erased (Count back to 0, m_Destroyed
+// NOT reset), and the copy goes through ApplyDamageList (vt +0x188).
+void CSrvGameObject::FlushPendingDamage(DamageList& pending)
 {
-    DamageList Local;
-    Local.Entries.insert(Local.Entries.begin(), Pending.Entries.begin(), Pending.Entries.end());
-    Local.Count = Pending.Count;
-    Local.bDestroyed = Pending.bDestroyed;
-    Local.Cause = Pending.Cause;
-    Local.InflictorId = Pending.InflictorId;
-    Local.InflictorOwner = Pending.InflictorOwner;
-    Pending.Entries.clear();
-    Pending.Count = 0;
-    apply_damage_list(Local);
+    DamageList local;
+    local.m_Entries.insert(local.m_Entries.begin(), pending.m_Entries.begin(), pending.m_Entries.end());
+    local.m_Count = pending.m_Count;
+    local.m_Destroyed = pending.m_Destroyed;
+    local.m_Cause = pending.m_Cause;
+    local.m_InflictorID = pending.m_InflictorID;
+    local.m_InflictorOwner = pending.m_InflictorOwner;
+    pending.m_Entries.clear();
+    pending.m_Count = 0;
+    ApplyDamageList(local);
 }
 
 // +0x190 -- .text:06ceefa0.
-void GameObject::set_in_damage_callback(bool bIn)
+void CSrvGameObject::SetInDamageCallback(bool in)
 {
-    bInDamageCallback = bIn ? 1 : 0;
-    // Flush only when clearing, and only with a non-empty PendingDamage.
-    if (bIn || PendingDamage.Count == 0)
+    m_InDamageCallback = in ? 1 : 0;
+    // Flush only when clearing, and only with a non-empty m_PendingDamage.
+    if (in || m_PendingDamage.m_Count == 0)
         return;
-    flush_pending_damage(PendingDamage);
+    FlushPendingDamage(m_PendingDamage);
 }
 
 // +0x1b8 -- .text:06cef0b0.
-bool GameObject::is_damage_blocked(DamageList const& Damage) const
+bool CSrvGameObject::IsDamageBlocked(DamageList const& damage) const
 {
     // Signed compare of the cause (JGE).
-    if ((int)Damage.Cause >= 0x10)
+    if ((int)damage.m_Cause >= 0x10)
         return false;
-    if (Damage.InflictorOwner != 0)
-        return get_invincible_flag();
-    return is_invincible();
+    if (damage.m_InflictorOwner != 0)
+        return GetInvincibleFlag();
+    return IsInvincible();
 }
 
 // +0x194 -- .text:06cef0f0.
-void GameObject::set_invincible(FInvincibility const& Cmd)
+void CSrvGameObject::SetInvincible(Invincibility const& cmd)
 {
     // The command's own values start the reduction.
-    bInvincible = Cmd.bProtect;
-    bInvincibleFlag = Cmd.bFromPlayers;
-    MaxHpLoss = Cmd.MaxHpLoss;
+    m_Invincible = cmd.protect;
+    m_InvincibleFlag = cmd.fromPlayers;
+    m_MaxHPLoss = cmd.maxHPLoss;
 
     // One pass over every node, no early exit.
-    bool bNew = true;
-    for (std::list<FInvincibility>::iterator It = Invincibilities.begin();
-         It != Invincibilities.end(); ++It)
+    bool newFlag = true;
+    for (std::list<Invincibility>::iterator it = m_Invincibilities.begin();
+         it != m_Invincibilities.end(); ++it)
     {
-        if (It->Type == Cmd.Type)
+        if (it->type == cmd.type)
         {
             // Replaced, not folded (its new values already are).
-            *It = Cmd;
-            bNew = false;
+            *it = cmd;
+            newFlag = false;
             continue;
         }
-        if (bInvincible == 0)
-            bInvincible = It->bProtect;
-        if (bInvincibleFlag == 0)
-            bInvincibleFlag = It->bFromPlayers;
+        if (m_Invincible == 0)
+            m_Invincible = it->protect;
+        if (m_InvincibleFlag == 0)
+            m_InvincibleFlag = it->fromPlayers;
         // Takes the node's value on <= or unordered: the minimum.
-        float const Current = MaxHpLoss;
-        float const Node = It->MaxHpLoss;
-        MaxHpLoss = (Node > Current) ? Current : Node;
+        float const current = m_MaxHPLoss;
+        float const node = it->maxHPLoss;
+        m_MaxHPLoss = (node > current) ? current : node;
     }
 
-    if (bNew)
-        Invincibilities.push_back(Cmd);
+    if (newFlag)
+        m_Invincibilities.push_back(cmd);
 }
 
 // Retail inlines this guard at every call site: load CBase::Object and null it
 // unless (ObjectClass & 3) == 3 (e.g. .text:06cef1c0, .text:06cf9069).
-CObject* GameObject::cobj() const
+CObject* CSrvGameObject::Cobj() const
 {
-    CObject* Obj = Object;
-    if (Obj == nullptr)
+    CObject* obj = m_Object;
+    if (obj == nullptr)
         return nullptr;
-    if (!IsObjectClass(Obj, CObject::ClassSimple))
+    if (!IsObjectClass(obj, CObject::CLASS_SIMPLE))
         return nullptr;
-    return Obj;
+    return obj;
 }
 
 // ---------------------------------------------------------------------------
@@ -534,102 +534,102 @@ CObject* GameObject::cobj() const
 // ---------------------------------------------------------------------------
 
 // +0x154 -- .text:06cef1c0
-unsigned int GameObject::get_type_bits() const
+unsigned int CSrvGameObject::GetTypeBits() const
 {
     // Retail reads through the guarded pointer with no null test or default.
-    return csimple()->TypeBits;
+    return Csimple()->m_TypeBits;
 }
 
 // +0x1ac -- .text:06cef1e0.
-void GameObject::set_relative_health(float Relative)
+void CSrvGameObject::SetRelativeHealth(float relative)
 {
-    PendingDamage.add_damage_entry(SUBOBJ_ID_ROOT, csimple()->get_max_hit_pts() * Relative,
-                                   DamageEntry::SubObjFate::None);
+    m_PendingDamage.AddDamageEntry(SUBOBJ_ID_ROOT, Csimple()->GetMaxHitPts() * relative,
+                                   DamageEntry::SubObjFate::NONE);
     // > and unordered skip.
-    if (Relative <= 0.0f)
-        PendingDamage.bDestroyed = true;
+    if (relative <= 0.0f)
+        m_PendingDamage.m_Destroyed = true;
     // Applied at once unless inside a callback.
-    if (is_in_damage_callback())
+    if (IsInDamageCallback())
         return;
-    flush_pending_damage(PendingDamage);
+    FlushPendingDamage(m_PendingDamage);
 }
 
-int GameObject::set_formation_leader(IObjRW*) { return -8; }                         // 06cef340
+int CSrvGameObject::SetFormationLeader(IObjRW*) { return -8; }                         // 06cef340
 
-int GameObject::set_formation_offset(Vector const&) { return -8; }                   // 06cef340
+int CSrvGameObject::SetFormationOffset(Vector const&) { return -8; }                   // 06cef340
 
-int GameObject::add_formation_follower(IObjRW*) { return -8; }                       // 06cef340
+int CSrvGameObject::AddFormationFollower(IObjRW*) { return -8; }                       // 06cef340
 
-int GameObject::remove_formation_follower(IObjRW*) { return -8; }                    // 06cef340
+int CSrvGameObject::RemoveFormationFollower(IObjRW*) { return -8; }                    // 06cef340
 
-int GameObject::set_follow_leader(IObjRW*) { return -8; }                            // 06cef340
+int CSrvGameObject::SetFollowLeader(IObjRW*) { return -8; }                            // 06cef340
 
-int GameObject::set_follow_offset(Vector const&) { return -8; }                      // 06cef340
+int CSrvGameObject::SetFollowOffset(Vector const&) { return -8; }                      // 06cef340
 
-int GameObject::add_follow_follower(IObjRW*) { return -8; }                          // 06cef340
+int CSrvGameObject::AddFollowFollower(IObjRW*) { return -8; }                          // 06cef340
 
-int GameObject::remove_follow_follower(IObjRW*) { return -8; }                       // 06cef340
+int CSrvGameObject::RemoveFollowFollower(IObjRW*) { return -8; }                       // 06cef340
 
-int GameObject::get_formation_follower_count() { return 0; }                         // 06d567c0
+int CSrvGameObject::GetFormationFollowerCount() { return 0; }                         // 06d567c0
 
-int GameObject::toggle_thrusters(bool, int) { return -3; }                                    // 06cef350
+int CSrvGameObject::ToggleThrusters(bool, int) { return -3; }                                    // 06cef350
 
-int GameObject::slot_6c(int, int) { return -3; }                                     // 06cef350
+int CSrvGameObject::Slot6C(int, int) { return -3; }                                     // 06cef350
 
-int GameObject::request_event(int, unsigned const*, unsigned const*, int, RequestCB*) { return -3; }  // 06cef360
+int CSrvGameObject::RequestEvent(int, unsigned const*, unsigned const*, int, CRequestCB*) { return -3; }  // 06cef360
 
-int GameObject::jettison_cargo(unsigned short, int, int) { return -3; }                     // 06cef370
+int CSrvGameObject::JettisonCargo(unsigned short, int, int) { return -3; }                     // 06cef370
 
-int GameObject::tractor_all(unsigned short const*, std::vector<IObjRW*> const&, int) { return -3; }  // 06cef370
+int CSrvGameObject::TractorAll(unsigned short const*, std::vector<IObjRW*> const&, int) { return -3; }  // 06cef370
 
-int GameObject::tractor_single(unsigned short const*, IObjRW*, int) { return -3; }          // 06cef370
+int CSrvGameObject::TractorSingle(unsigned short const*, IObjRW*, int) { return -3; }          // 06cef370
 
-int GameObject::set_target(IObjRW*, unsigned short, int) { return -3; }              // 06cef370
+int CSrvGameObject::SetTarget(IObjRW*, unsigned short, int) { return -3; }              // 06cef370
 
-int GameObject::toggle_item(unsigned short const*, bool, int) { return -3; }             // 06cef370
+int CSrvGameObject::ToggleItem(unsigned short const*, bool, int) { return -3; }             // 06cef370
 
-int GameObject::toggle_cruise(bool, bool, int) { return -3; }                              // 06cef370
+int CSrvGameObject::ToggleCruise(bool, bool, int) { return -3; }                              // 06cef370
 
-int GameObject::use_item(unsigned short, unsigned, int) { return -3; }                // 06cef370
+int CSrvGameObject::UseItem(unsigned short, unsigned, int) { return -3; }                // 06cef370
 
-int GameObject::request_cancel(int, unsigned const*, int) { return -3; }                    // 06cef370
+int CSrvGameObject::RequestCancel(int, unsigned const*, int) { return -3; }                    // 06cef370
 
-int GameObject::fire_weapons(unsigned short const*, unsigned, Vector const*, int) { return -3; }  // 06cef380
+int CSrvGameObject::FireWeapons(unsigned short const*, unsigned, Vector const*, int) { return -3; }  // 06cef380
 
-int GameObject::set_gun_target(unsigned short const*, IObjRW*, unsigned short, int) { return -3; }  // 06cef380
+int CSrvGameObject::SetGunTarget(unsigned short const*, IObjRW*, unsigned short, int) { return -3; }  // 06cef380
 
-int GameObject::go_tradelane(IObjInspect const*, IObjInspect const*, bool, float) { return -3; }  // 06cef380
+int CSrvGameObject::GoTradelane(IObjInspect const*, IObjInspect const*, bool, float) { return -3; }  // 06cef380
 
-int GameObject::stop_tradelane() { return -3; }                                      // 06cef390
+int CSrvGameObject::StopTradelane() { return -3; }                                      // 06cef390
 
 // Ship::create's body (.text:06d01040). Only Ship uses it: Solar::create opens
 // before it advises and Loot::create has a different order and return value, so
 // those two spell their own sequence out below. The import at .rdata:06d6418c
 // is Root::create_instance (one argument), not Root::AddRef. No null checks:
 // retail dereferences Arch and Object unconditionally.
-bool GameObject::CreateOfClass(CObject::Class ObjectClass, Archetype::Root* Arch)
+bool CSrvGameObject::CreateOfClass(CObject::Class objectClass, Archetype::CRootArchetype* arch)
 {
-    Object = CObject::Alloc(ObjectClass);
+    m_Object = CObject::Alloc(objectClass);
 
-    Arch->create_instance(static_cast<IEngineInstance*>(Object));
+    arch->CreateInstance(static_cast<IEngineInstance*>(m_Object));
 
     // IEngine::UpdateInstance (DALib::g_Engine vt +0x6c), as in Loot/Mine::create.
-    DALib::g_Engine->UpdateInstance(Object->EngineInstanceId, 0, nullptr);
+    DALib::g_Engine->UpdateInstance(m_Object->m_EngineInstanceID, 0, nullptr);
 
-    advise(true);
+    Advise(true);
 
-    Object->open(Arch);
+    m_Object->Open(arch);
 
-    return Object != nullptr;
+    return m_Object != nullptr;
 }
 
 // Ship::find at .text:06d010a0 -- the same shape with CObject::Find instead of
 // CObject::Alloc, no archetype and no engine touch.
-bool GameObject::FindOfClass(CObject::Class ObjectClass, unsigned int const& Id)
+bool CSrvGameObject::FindOfClass(CObject::Class objectClass, unsigned int const& id)
 {
-    Object = CObject::Find(Id, ObjectClass);
-    advise(true);
-    return Object != nullptr;
+    m_Object = CObject::Find(id, objectClass);
+    Advise(true);
+    return m_Object != nullptr;
 }
 
 // ---------------------------------------------------------------------------
@@ -641,45 +641,45 @@ bool GameObject::FindOfClass(CObject::Class ObjectClass, unsigned int const& Id)
 // .rdata:06d673ec) overrides: EqObj::slot_34/3c/40/44/4c/58 below and the Ship
 // items .text:06d01f30..06d02ad0.
 // ---------------------------------------------------------------------------
-int GameObject::set_throttle(float) { return -3; }                                   // 06cef3a0
+int CSrvGameObject::SetThrottle(float) { return -3; }                                   // 06cef3a0
 
-int GameObject::set_axis_throttle(Vector const&) { return -3; }                      // 06cef3a0
+int CSrvGameObject::SetAxisThrottle(Vector const&) { return -3; }                      // 06cef3a0
 
-int GameObject::set_nudge_vec(Vector const&) { return -3; }                          // 06cef3a0
+int CSrvGameObject::SetNudgeVec(Vector const&) { return -3; }                          // 06cef3a0
 
-int GameObject::set_strafe_dir(StrafeDir) { return -3; }                             // 06cef3a0
+int CSrvGameObject::SetStrafeDir(StrafeDir) { return -3; }                             // 06cef3a0
 
-int GameObject::launch_complete(unsigned) { return -3; }                             // 06cef3a0
+int CSrvGameObject::LaunchComplete(unsigned) { return -3; }                             // 06cef3a0
 
-int GameObject::jump_in_complete(unsigned) { return -3; }                            // 06cef3a0
+int CSrvGameObject::JumpInComplete(unsigned) { return -3; }                            // 06cef3a0
 
 // FUN_06cef3b0. See the declaration for why the element is a player id.
-void GameObject::mark_for_player(unsigned int PlayerId, int MarkType)
+void CSrvGameObject::MarkForPlayer(unsigned int playerID, int markType)
 {
     // The search runs before MarkType is looked at and stops on the first match.
-    std::list<unsigned int>::iterator It = MarkedByPlayers.begin();
-    while (It != MarkedByPlayers.end() && *It != PlayerId)
-        ++It;
+    std::list<unsigned int>::iterator it = m_MarkedByPlayers.begin();
+    while (it != m_MarkedByPlayers.end() && *it != playerID)
+        ++it;
 
     // Retail compares against the literals 1 and 0; any other MarkType does
     // nothing. Do not turn this into a bool.
-    if (MarkType == 1) {
-        if (It == MarkedByPlayers.end())
-            MarkedByPlayers.push_back(PlayerId);
+    if (markType == 1) {
+        if (it == m_MarkedByPlayers.end())
+            m_MarkedByPlayers.push_back(playerID);
         return;
     }
-    if (MarkType == 0) {
-        if (It != MarkedByPlayers.end())
-            MarkedByPlayers.erase(It);
+    if (markType == 0) {
+        if (it != m_MarkedByPlayers.end())
+            m_MarkedByPlayers.erase(it);
     }
 }
 
 // FUN_06cef450.
-bool GameObject::is_marked_by(unsigned int PlayerId) const
+bool CSrvGameObject::IsMarkedBy(unsigned int playerID) const
 {
-    for (std::list<unsigned int>::const_iterator It = MarkedByPlayers.begin();
-         It != MarkedByPlayers.end(); ++It) {
-        if (*It == PlayerId)
+    for (std::list<unsigned int>::const_iterator it = m_MarkedByPlayers.begin();
+         it != m_MarkedByPlayers.end(); ++it) {
+        if (*it == playerID)
             return true;
     }
     return false;

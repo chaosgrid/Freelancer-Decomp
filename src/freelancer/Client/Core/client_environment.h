@@ -43,28 +43,28 @@ struct IInputEvent
 {
     // +0x00, RET 0x10 -- a key message (A, Message, B, C). GF LAB_00437150, SpaceApp
     // LAB_0054a0e0, IntroFocus 0x0043d8f0, MissionBriefing LAB_0043d130.
-    virtual bool OnKeyMessage(unsigned A, unsigned Message, unsigned B, unsigned C) = 0;
+    virtual bool OnKeyMessage(unsigned a, unsigned message, unsigned b, unsigned c) = 0;
     // +0x04, RET 0xc. GF LAB_004371e0, SpaceApp / IntroFocus 0x004b50e0, MissionBriefing
     // LAB_0043d160.
-    virtual bool Slot01(unsigned A, unsigned B, unsigned C) = 0;
+    virtual bool Slot01(unsigned a, unsigned b, unsigned c) = 0;
     // +0x08, RET 0xc -- a mouse move (A, B, packed lParam). GF LAB_00437200, SpaceApp
     // LAB_0054a210, IntroFocus 0x004b50e0, MissionBriefing LAB_0043d160.
-    virtual bool OnMouseMove(unsigned A, unsigned B, unsigned long Packed) = 0;
+    virtual bool OnMouseMove(unsigned a, unsigned b, unsigned long packed) = 0;
     // +0x0c, RET 0x10 -- a mouse button (A, Message, B, packed lParam). GF LAB_00437230,
     // SpaceApp LAB_0054a2e0, IntroFocus 0x0043d8f0, MissionBriefing LAB_0043d150.
-    virtual bool OnMouseButton(unsigned A, unsigned Message, unsigned B, unsigned long Packed) = 0;
+    virtual bool OnMouseButton(unsigned a, unsigned message, unsigned b, unsigned long packed) = 0;
     // +0x10, RET 0xc. GF / MissionBriefing LAB_0043d160, SpaceApp LAB_0054a450, IntroFocus
     // 0x004b50e0.
-    virtual bool Slot04(unsigned A, unsigned B, unsigned C) = 0;
+    virtual bool Slot04(unsigned a, unsigned b, unsigned c) = 0;
 };
 
 // IEnvironment::GetEnvironmentType's answers.
-enum EEnvironmentType : int
+enum EnvironmentType : int
 {
-    kEnvironmentSpace = 0,            // SpaceApp (0x004b5010)
-    kEnvironmentGameflow = 1,         // GF, the base (LAB_0051ca40)
-    kEnvironmentIntro = 2,            // IntroFocus (LAB_00517320)
-    kEnvironmentMissionBriefing = 3,  // MissionBriefing (LAB_0043d2e0)
+    ENVIRONMENT_SPACE = 0,            // SpaceApp (0x004b5010)
+    ENVIRONMENT_GAMEFLOW = 1,         // GF, the base (LAB_0051ca40)
+    ENVIRONMENT_INTRO = 2,            // IntroFocus (LAB_00517320)
+    ENVIRONMENT_MISSION_BRIEFING = 3,  // MissionBriefing (LAB_0043d2e0)
 };
 
 struct IEnvironment : public IInputEvent
@@ -72,7 +72,7 @@ struct IEnvironment : public IInputEvent
     // +0x14, RET 0. GF LAB_00437260 (JMP FUN_00558e90); the others 0x00401e90 (a bare RET).
     virtual void Slot05() = 0;
     // +0x18, RET 4. 0x0053e4a0 (a bare RET 4) in all four tables.
-    virtual void Slot06(unsigned A) = 0;
+    virtual void Slot06(unsigned a) = 0;
     // +0x1c -- the environment type: SpaceApp 0 (0x004b5010), GF 1 (LAB_0051ca40), IntroFocus 2
     // (LAB_00517320), MissionBriefing 3 (LAB_0043d2e0).
     virtual int GetEnvironmentType() = 0;
@@ -86,11 +86,11 @@ struct IEnvironment : public IInputEvent
     virtual void Slot10() = 0;
     // +0x2c, RET 8 -- the render surface size. GF / IntroFocus LAB_00437400, SpaceApp
     // LAB_0054a540, MissionBriefing 0x0053aaa0 (a bare RET 8).
-    virtual void Resize(int Width, int Height) = 0;
+    virtual void Resize(int width, int height) = 0;
     // +0x30, RET 4 -- enter the state; false refuses it (FUN_005b2a30 then returns null).
-    virtual bool Init(int Param) = 0;
+    virtual bool Init(int param) = 0;
     // +0x34 -- leave the state.
     virtual void Destroy() = 0;
     // +0x38, RET 4 -- one frame; the answer is the next state id (0 = stay).
-    virtual int Update(float DeltaSeconds) = 0;
+    virtual int Update(float deltaSeconds) = 0;
 };

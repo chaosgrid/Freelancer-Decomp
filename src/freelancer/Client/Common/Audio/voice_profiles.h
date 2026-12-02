@@ -24,25 +24,25 @@
 #include "common_id.h"
 #include "Common/Audio/sound_archetype.h"
 
-struct FVoiceProfile;
+struct CVoiceProfile;
 
 // VoiceMsg — retail object 0x14 bytes, vtable 005cabfc (the 15 slots of Archetype::ISound, via
 // Archetype::IVoiceMsg; RTTI in sound_archetype.h). It IS a sound archetype: HUD_Comm hands it
 // to the sound heap FUN_00428680 directly.
 // FUN_004311d0 is the default ctor; FUN_00431690 copies +4..+0x13.
-struct FVoiceMsg : Archetype::IVoiceMsg
+struct CVoiceMsg : Archetype::IVoiceMsg
 {
-    ID_String Id;            // +0x04 CreateID(msg)
-    int SmArchId;            // +0x08 ISoundManager archetype, -1 when not created
-    FVoiceProfile* Owner;    // +0x0C
-    signed char Priority;    // +0x10 `Priority =`
-    signed char Attenuation; // +0x11 `attenuation =`
-    short RefCount;          // +0x12
+    IDString m_ID;            // +0x04 CreateID(msg)
+    int m_SmArchID;            // +0x08 ISoundManager archetype, -1 when not created
+    CVoiceProfile* m_Owner;    // +0x0C
+    signed char m_Priority;    // +0x10 `Priority =`
+    signed char m_Attenuation; // +0x11 `attenuation =`
+    short m_RefCount;          // +0x12
 
-    FVoiceMsg();
+    CVoiceMsg();
 
     // slot 0 LAB_0042adc0.
-    int GetSmArchId() override { return SmArchId; }
+    int GetSmArchID() override { return m_SmArchID; }
     // slot 1 LAB_00431200 — Owner->GetSoundFile(Id).
     char const* GetFileName() override;
     // slot 2 LAB_00517320.
@@ -52,9 +52,9 @@ struct FVoiceMsg : Archetype::IVoiceMsg
     // slot 4 FUN_00431260 — --RefCount, destroy archetype at 0; returns the signed count.
     int Release() override;
     // slot 5 LAB_004312a0.
-    int GetUseCount() override { return RefCount; }
+    int GetUseCount() override { return m_RefCount; }
     // slot 6 LAB_004312b0.
-    int GetAttenuation() override { return Attenuation; }
+    int GetAttenuation() override { return m_Attenuation; }
     // slots 7/8 LAB_004312c0 (DAT_005c7500).
     float GetRangeMin() override { return -1.f; }
     float GetRangeMax() override { return -1.f; }
@@ -69,49 +69,49 @@ struct FVoiceMsg : Archetype::IVoiceMsg
     // slot 13 FUN_0044fd00.
     unsigned char IsPitchBendable() override { return 0; }
     // slot 14 LAB_00431210.
-    int GetPriority() override { return Priority; }
+    int GetPriority() override { return m_Priority; }
 };
 
 // VoiceProfile — retail object 0x50 bytes, vtable 005cacec (the 8 slots of Archetype::IVoice,
 // sound_archetype.h). Retail callers reach every method through that table (e.g. VoiceMsg
 // slot 1 LAB_00431200 calls the owner's slot 1, slot 3 FUN_00431220 its slot 2).
-struct FVoiceProfile : Archetype::IVoice
+struct CVoiceProfile : Archetype::IVoice
 {
-    ID_String Id;                                  // +0x04 CreateID(nickname)
-    char* Name;                                    // +0x08 StringAlloc(nickname)
-    std::map<unsigned int, FVoiceMsg> Messages;    // +0x0C
-    std::list<std::string> Scripts;                // +0x20 `script =`
-    std::string UtfPath;                           // +0x2C DATA\AUDIO\<nickname>.utf
-    std::map<unsigned int, std::string> SoundFiles; // +0x3C `file =` per msg
+    IDString m_ID;                                  // +0x04 CreateID(nickname)
+    char* m_Name;                                    // +0x08 StringAlloc(nickname)
+    std::map<unsigned int, CVoiceMsg> m_Messages;    // +0x0C
+    std::list<std::string> m_Scripts;                // +0x20 `script =`
+    std::string m_UTFPath;                           // +0x2C DATA\AUDIO\<nickname>.utf
+    std::map<unsigned int, std::string> m_SoundFiles; // +0x3C `file =` per msg
 
-    FVoiceProfile();
+    CVoiceProfile();
 
-    // slot 0 LAB_00431410 — ignored while UtfPath is set.
-    void SetSoundFile(unsigned int MsgId, char const* File) override;
+    // slot 0 LAB_00431410 — ignored while m_UTFPath is set.
+    void SetSoundFile(unsigned int msgID, char const* file) override;
     // slot 1 LAB_004314e0 — "0x%X" of the msg id when the profile has a .utf.
-    char const* GetSoundFile(unsigned int MsgId) override;
-    // slot 2 LAB_00431590 — DALib::g_Data CreateInstance("FileSystem"/"UTF", UtfPath).
+    char const* GetSoundFile(unsigned int msgID) override;
+    // slot 2 LAB_00431590 — DALib::g_Data CreateInstance("FileSystem"/"UTF", m_UTFPath).
     IFileSystem* OpenScriptFileSystem() override;
     // slot 3 LAB_004313f0.
-    unsigned int GetId() const override { return Id.Id; }
+    unsigned int GetID() const override { return m_ID.m_ID; }
     // slot 4 LAB_00431400 — ID_String::get_string, i.e. the hex id, not Name.
-    char const* GetName() const override { return Id.get_string(); }
+    char const* GetName() const override { return m_ID.GetString(); }
     // slot 5 LAB_00431630.
-    FVoiceMsg* FindMessage(unsigned int MsgId) override;
+    CVoiceMsg* FindMessage(unsigned int msgID) override;
     // slot 6 LAB_00431680 — &Scripts.
-    std::list<std::string>& GetScripts() override { return Scripts; }
+    std::list<std::string>& GetScripts() override { return m_Scripts; }
     // slot 7 LAB_00431580 — always ""; RET 4, the one argument is not read.
     char const* GetUnusedString(void* /*Unused*/) const override { return ""; }
 
-    // FUN_004312e0 — resolve DATA\AUDIO\<Name>.utf into UtfPath when it exists.
+    // FUN_004312e0 — resolve DATA\AUDIO\<Name>.utf into m_UTFPath when it exists.
     void ResolveScriptFile();
 };
 
 // FUN_00430b00 — parse one `voices =` file. Returns the number of profiles added.
-int LoadClientVoicesIni(char const* FullPath);
+int LoadClientVoicesINI(char const* fullPath);
 
 // FUN_00430ab0 — profile by CreateID(nickname), null when unknown.
-FVoiceProfile* LookupClientVoice(unsigned int VoiceId);
+CVoiceProfile* LookupClientVoice(unsigned int voiceID);
 
 // FUN_00431850 — drop every profile (WinMain teardown).
 void ClearClientVoices();

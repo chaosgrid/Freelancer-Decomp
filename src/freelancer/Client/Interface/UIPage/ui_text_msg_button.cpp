@@ -25,207 +25,207 @@ namespace
 {
     // DAT_0067dbac (static init LAB_00599da0) -- the idle caption attributes (the hover colour
     // is computed per frame).
-    TextRenderAttributes const G_UiTextMsgButtonIdleAttrs = {0xe0c38708ul};
+    TextRenderAttributes const UI_TEXT_MSG_BUTTON_IDLE_ATTRS = {0xe0c38708ul};
 
     // DAT_0067dba4 (LAB_00599dc0) -- the caption of a non-interactive button.
-    TextRenderAttributes const G_UiTextMsgButtonInactiveAttrs = {0x80808008ul};
+    TextRenderAttributes const UI_TEXT_MSG_BUTTON_INACTIVE_ATTRS = {0x80808008ul};
 
     // .rdata 0x005d4f58, the "<default>" style mesh.
-    char const kUiTextMsgButtonDefaultStyle[] = "Interface\\NeuroNet\\Inventory\\FRONT_button.cmp";
+    char const g_UITextMsgButtonDefaultStyle[] = "Interface\\NeuroNet\\Inventory\\FRONT_button.cmp";
 
 }
 
-UiTextMsgButton::UiTextMsgButton()
-    : bInteractive(0)
-    , LocalWidth(0.0f)
-    , LocalHeight(0.0f)
-    , MessageArg(0)
-    , Field4c4(0)
+CUITextMsgButton::CUITextMsgButton()
+    : m_Interactive(0)
+    , m_LocalWidth(0.0f)
+    , m_LocalHeight(0.0f)
+    , m_MessageArg(0)
+    , m_Field4c4(0)
 {
     // Inlined into FUN_0059c580. Retail leaves +0x498..+0x4a4 and +0x4c0 to Create.
-    CaptionAttrs.Packed = 0;
+    m_CaptionAttrs.packed = 0;
     Pad499[0] = 0;
     Pad499[1] = 0;
     Pad499[2] = 0;
 }
 
-UiTextMsgButton::~UiTextMsgButton()
+CUITextMsgButton::~CUITextMsgButton()
 {
     // FUN_0059ce50.
 }
 
-void UiTextMsgButton::SetPosition(Vector const* NewPosition)
+void CUITextMsgButton::SetPosition(Vector const* newPosition)
 {
     // LAB_00599eb0 (RET 4). The style mesh sits at the button's centre: half the payload size
     // along the control's axes, scaled onto the z = -1 plane and written straight into the
     // WinControl offset +0xa8..+0xb0.
-    I3DMathEngine* const Math = UiWidgetMathEngine();
-    Vector Half;
-    Half.x = LocalWidth * 0.5f;
-    Half.y = LocalHeight * -0.5f;
-    Half.z = 0.0f;
-    Vector Centre;
-    Math->TransformMatrix(Centre, Orientation, Half);
-    double const SumX = (double)Centre.x + NewPosition->x;
-    double const SumY = (double)Centre.y + NewPosition->y;
-    double const Scale = -1.0 / NewPosition->z;
-    Offset.x = (float)(SumX * Scale - NewPosition->x);
-    Offset.y = (float)(SumY * Scale - NewPosition->y);
-    Offset.z = -1.0f - NewPosition->z;
-    BaseRichTextWin::SetPosition(NewPosition);
+    CI3DMathEngine* const math = UIWidgetMathEngine();
+    Vector half;
+    half.x = m_LocalWidth * 0.5f;
+    half.y = m_LocalHeight * -0.5f;
+    half.z = 0.0f;
+    Vector centre;
+    math->TransformMatrix(centre, orientation, half);
+    double const sumX = (double)centre.x + newPosition->x;
+    double const sumY = (double)centre.y + newPosition->y;
+    double const scale = -1.0 / newPosition->z;
+    m_Offset.x = (float)(sumX * scale - newPosition->x);
+    m_Offset.y = (float)(sumY * scale - newPosition->y);
+    m_Offset.z = -1.0f - newPosition->z;
+    CBaseRichTextWin::SetPosition(newPosition);
 }
 
-void UiTextMsgButton::SetOrientation(Matrix const* NewOrientation)
+void CUITextMsgButton::SetOrientation(Matrix const* newOrientation)
 {
     // LAB_00599e00 (RET 4): with a style mesh bound, the instance is reset to the identity
     // orientation and updated.
-    WinControl::SetOrientation(NewOrientation);
-    if (!MeshHolder.HasInstance())
+    CWinControl::SetOrientation(newOrientation);
+    if (!m_MeshHolder.HasInstance())
         return;
-    Matrix Identity;
-    MatrixSetIdentity(Identity);
-    DALib::g_Engine->SetInstanceOrientation(MeshHolder.EngineInstance, &Identity);
-    DALib::g_Engine->UpdateInstance(MeshHolder.EngineInstance, 0, nullptr);
+    Matrix identity;
+    MatrixSetIdentity(identity);
+    DALib::g_Engine->SetInstanceOrientation(m_MeshHolder.m_EngineInstance, &identity);
+    DALib::g_Engine->UpdateInstance(m_MeshHolder.m_EngineInstance, 0, nullptr);
 }
 
-void UiTextMsgButton::ApplyCaptionLayout()
+void CUITextMsgButton::ApplyCaptionLayout()
 {
     // FUN_0059a110.
     ClearContent();
 
-    JustifyNode Justify(TextJustifyCenter);
-    AppendNode(Justify);
+    CJustifyNode justify(TEXT_JUSTIFY_CENTER);
+    AppendNode(justify);
 
-    RDLRefNode CaptionRef(CaptionBodyList);
-    AppendNode(CaptionRef);
+    CRDLRefNode captionRef(m_CaptionBodyList);
+    AppendNode(captionRef);
 
-    StyleNode Style(kTextStyleButton);
-    AppendNode(Style);
+    CStyleNode style(TEXT_STYLE_BUTTON);
+    AppendNode(style);
 
-    TRANode Tra(CaptionAttrs, 0xffffff00, 0);
-    AppendNode(Tra);
+    CTRANode tra(m_CaptionAttrs, 0xffffff00, 0);
+    AppendNode(tra);
 
-    RDLRefNode TextRef(TextBodyList);
-    AppendNode(TextRef);
+    CRDLRefNode textRef(m_TextBodyList);
+    AppendNode(textRef);
 }
 
-bool UiTextMsgButton::Create(Win3D* NewParent, void* Data)
+bool CUITextMsgButton::Create(CWin3D* newParent, void* data)
 {
     // FUN_00599f60 (RET 8).
-    bool const bResult = RichTextWin::Create(NewParent, nullptr);
-    bInteractive = 1;
-    CaptionAttrs = G_UiTextMsgButtonIdleAttrs;
+    bool const result = CRichTextWin::Create(newParent, nullptr);
+    m_Interactive = 1;
+    m_CaptionAttrs = UI_TEXT_MSG_BUTTON_IDLE_ATTRS;
 
-    FUiPayloadTextMsgButton const* const Payload =
-        static_cast<FUiPayloadTextMsgButton const*>(Data);
-    if (Payload != nullptr)
+    UIPayloadTextMsgButton const* const payload =
+        static_cast<UIPayloadTextMsgButton const*>(data);
+    if (payload != nullptr)
     {
-        LocalWidth = Payload->Right;
-        NormWidth = Payload->Right;
-        LocalHeight = Payload->Bottom;
-        NormHeight = Payload->Bottom;
+        m_LocalWidth = payload->right;
+        m_NormWidth = payload->right;
+        m_LocalHeight = payload->bottom;
+        m_NormHeight = payload->bottom;
 
-        if (Payload->ExtraId != 0)
+        if (payload->extraID != 0)
         {
             // Appends, with no trailing-paragraph trim here.
-            LoadIdsIntoRdl((unsigned)Payload->ExtraId, TextBodyList);
+            LoadIDsIntoRdl((unsigned)payload->extraID, m_TextBodyList);
         }
         else
         {
-            TextNode Text(Payload->CaptionUtf16, -1);
-            RdlAppendNode(TextBodyList, Text.Clone());
+            CTextNode text(payload->captionUTF16, -1);
+            RdlAppendNode(m_TextBodyList, text.Clone());
         }
-        MessageArg = Payload->ExtraInt;
+        m_MessageArg = payload->extraInt;
     }
 
-    SetAlignMode(kRichAlignMiddle);
+    SetAlignMode(RICH_ALIGN_MIDDLE);
 
     // Retail (0x0059a098 `mov eax,[edi+14h]`) reads the style name from the payload even when
     // it skipped the null payload above (0x00599fa6). The port reads it only with a payload;
     // without one the button gets no mesh, as for the style "<none>".
-    char const* const StyleName = (Payload != nullptr) ? Payload->StyleName : nullptr;
-    if (StyleName != nullptr && strcmp(StyleName, "<none>") != 0)
+    char const* const styleName = (payload != nullptr) ? payload->styleName : nullptr;
+    if (styleName != nullptr && strcmp(styleName, "<none>") != 0)
     {
-        if (strcmp(StyleName, "<default>") == 0)
-            SetMesh(kUiTextMsgButtonDefaultStyle, 0);
+        if (strcmp(styleName, "<default>") == 0)
+            SetMesh(g_UITextMsgButtonDefaultStyle, 0);
         else
-            SetMesh(StyleName, 0);
-        Field2d2 = 1;
+            SetMesh(styleName, 0);
+        m_Field2d2 = 1;
     }
 
     ApplyCaptionLayout();
-    return bResult;
+    return result;
 }
 
-void UiTextMsgButton::Draw()
+void CUITextMsgButton::Draw()
 {
     // LAB_0059a260. The caption follows three states: hovered (the pulse around the amber),
     // idle and non-interactive. Only the colour bytes +0x4c1..+0x4c3 are compared; a change
     // rebuilds the content.
-    bool const bHovered = Win3DGetHover() == this;
-    unsigned long PulseArgb = 0;
-    NnUiPulseBlendFromArgb(&PulseArgb, G_NnPaletteAmber);
-    unsigned char* const Attrs = reinterpret_cast<unsigned char*>(&CaptionAttrs.Packed);
+    bool const hovered = Win3DGetHover() == this;
+    unsigned long pulseARGB = 0;
+    NNUIPulseBlendFromARGB(&pulseARGB, g_NNPaletteAmber);
+    unsigned char* const attrs = reinterpret_cast<unsigned char*>(&m_CaptionAttrs.packed);
 
-    bool bRelayout = false;
-    if (bInteractive != 0)
+    bool relayout = false;
+    if (m_Interactive != 0)
     {
-        if (bHovered)
+        if (hovered)
         {
-            unsigned char const R = (unsigned char)(PulseArgb & 0xff);
-            unsigned char const G = (unsigned char)((PulseArgb >> 8) & 0xff);
-            unsigned char const B = (unsigned char)((PulseArgb >> 16) & 0xff);
-            if (Attrs[1] != R || Attrs[2] != G || Attrs[3] != B)
+            unsigned char const r = (unsigned char)(pulseARGB & 0xff);
+            unsigned char const g = (unsigned char)((pulseARGB >> 8) & 0xff);
+            unsigned char const b = (unsigned char)((pulseARGB >> 16) & 0xff);
+            if (attrs[1] != r || attrs[2] != g || attrs[3] != b)
             {
-                Attrs[1] = R;
-                Attrs[2] = G;
-                Attrs[3] = B;
-                bRelayout = true;
+                attrs[1] = r;
+                attrs[2] = g;
+                attrs[3] = b;
+                relayout = true;
             }
         }
-        else if (((CaptionAttrs.Packed ^ G_UiTextMsgButtonIdleAttrs.Packed) & 0xffffff00) != 0)
+        else if (((m_CaptionAttrs.packed ^ UI_TEXT_MSG_BUTTON_IDLE_ATTRS.packed) & 0xffffff00) != 0)
         {
-            CaptionAttrs = G_UiTextMsgButtonIdleAttrs;
-            bRelayout = true;
+            m_CaptionAttrs = UI_TEXT_MSG_BUTTON_IDLE_ATTRS;
+            relayout = true;
         }
     }
-    else if (((CaptionAttrs.Packed ^ G_UiTextMsgButtonInactiveAttrs.Packed) & 0xffffff00) != 0)
+    else if (((m_CaptionAttrs.packed ^ UI_TEXT_MSG_BUTTON_INACTIVE_ATTRS.packed) & 0xffffff00) != 0)
     {
-        CaptionAttrs = G_UiTextMsgButtonInactiveAttrs;
-        bRelayout = true;
+        m_CaptionAttrs = UI_TEXT_MSG_BUTTON_INACTIVE_ATTRS;
+        relayout = true;
     }
-    if (bRelayout)
+    if (relayout)
         ApplyCaptionLayout();
 
-    // 0x0059a310: the layout frame (0, 0)..(LocalWidth, -LocalHeight) at the placement while
+    // 0x0059a310: the layout frame (0, 0)..(m_LocalWidth, -m_LocalHeight) at the placement while
     // DAT_0067dbc4 is set.
-    if (G_bUiPageLayoutFrames != 0)
-        UiPageDrawLayoutFrame(&Placement, 0.0f, 0.0f, LocalWidth, -LocalHeight);
+    if (g_UIPageLayoutFrames != 0)
+        UIPageDrawLayoutFrame(&placement, 0.0f, 0.0f, m_LocalWidth, -m_LocalHeight);
 
-    BaseRichTextWin::Draw();
+    CBaseRichTextWin::Draw();
 }
 
-void UiTextMsgButton::MouseEnter(Vector const* /*Ray*/)
+void CUITextMsgButton::MouseEnter(Vector const* /*Ray*/)
 {
     // LAB_0059a240 (RET 4).
-    if (bInteractive != 0)
-        PlayUiRolloverSound();
+    if (m_Interactive != 0)
+        PlayUIRolloverSound();
 }
 
-bool UiTextMsgButton::MouseEvent(FWin3DMouseEvent const* Event)
+bool CUITextMsgButton::MouseEvent(Win3DMouseEvent const* event)
 {
     // LAB_0059a3d0 (RET 4): a single left press on an interactive button tells the parent and
     // is consumed.
-    if (Event->Action != kWin3DMousePress)
+    if (event->action != WIN3D_MOUSE_PRESS)
         return false;
-    if (Event->Button != kWin3DMouseLeft)
+    if (event->button != WIN3D_MOUSE_LEFT)
         return false;
-    if (bInteractive == 0)
+    if (m_Interactive == 0)
         return false;
-    if (Parent != nullptr)
-        Parent->ProcessMessage(kWinMsgCommand, (unsigned)MessageArg, 0);
+    if (parent != nullptr)
+        parent->ProcessMessage(WIN_MSG_COMMAND, (unsigned)m_MessageArg, 0);
     return true;
 }
 
 // DAT_0067db44.
-WINFACTORY<UiTextMsgButton> G_UITextMsgButtonFactory("UITextMsgButton");
+CWinfactory<CUITextMsgButton> g_UITextMsgButtonFactory("UITextMsgButton");

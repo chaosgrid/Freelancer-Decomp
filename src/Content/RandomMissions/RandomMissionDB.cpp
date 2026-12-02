@@ -3,7 +3,7 @@
 // classes, ship mission properties and solar formations.
 //
 // Declared in RandomMissionDB.h and RandomMission.h. The bonus loot, killable solar and
-// critical loot tables are in RandomMissionLoot.cpp, FRandomMissionObject in
+// critical loot tables are in RandomMissionLoot.cpp, CRandomMissionObject in
 // RandomMissionObject.cpp.
 //
 // Retail: Content.dll, TU47 (06f4a780-06f4ed80) and TU51 (06f57cb0-06f5a2e0).
@@ -21,17 +21,17 @@
 #include "Core/ContentStaticIds.h"
 #include "NPCs/Cargo.h"              // PickFactionShipLineArch (TU44)
 #include "SpaceSupport/DockQueues.h"         // PlaceFormationBlocks (TU53)
-#include "Encounters/EncounterParams.h"    // FEncounterShip
+#include "Encounters/EncounterParams.h"    // EncounterShip
 #include "Encounters/Formations.h"         // SetMatrixIdentity
 #include "NPCs/FactionProps.h"
-#include "Missions/MissionObjList.h"     // CreateObjListDirective, FObjListGotoShip (TU40)
-#include "NPCs/NpcNames.h"           // FNpcNameRequest / BuildNpcName (TU42)
-#include "NPCs/NpcShip.h"            // FContentNpcShipParams (TU43)
-#include "NPCs/NpcArchetypes.h"           // FNpcShipArch
+#include "Missions/MissionObjList.h"     // CreateObjListDirective, CObjListGotoShip (TU40)
+#include "NPCs/NpcNames.h"           // NpcNameRequest / BuildNpcName (TU42)
+#include "NPCs/NpcShip.h"            // CContentNpcShipParams (TU43)
+#include "NPCs/NpcArchetypes.h"           // NpcShipArch
 #include "Missions/ObjListDirective.h"
 #include "Encounters/RandomEncounters.h"   // TU31 classes
-#include "Core/ContentRef.h"          // TRefHandle (FUN_06f28e10 holders)
-#include "SpaceSupport/SpacePaths.h"         // BuildNnPath (FUN_06f5ea40)
+#include "Core/ContentRef.h"          // RefHandle (FUN_06f28e10 holders)
+#include "SpaceSupport/SpacePaths.h"         // BuildNNPath (FUN_06f5ea40)
 #include "Universe/SystemConnections.h"
 #include "Universe/SystemInfo.h"
 #include "common_id.h"
@@ -55,7 +55,7 @@
 // ---------------------------------------------------------------------------------------
 // Story stage names -- retail .data PTR_s_base_0_rank_06fce5d0 (see ContentStageNames.h).
 // ---------------------------------------------------------------------------------------
-FContentStageName const GContentStageNames[43] = {
+ContentStageName const g_ContentStageNames[43] = {
     { "base_0_rank", 0x00 },
     { "mission_01a_loaded", 0x01 },
     { "mission_01a_accepted", 0x02 },
@@ -106,86 +106,86 @@ FContentStageName const GContentStageNames[43] = {
 // =======================================================================================
 
 // DAT_06fd0c38 (static init LAB_06f4a9a0, atexit FUN_06f4a9d0).
-std::vector<FRmRankDifficulty> GRmRankDifficulties;
+std::vector<RmRankDifficulty> g_RmRankDifficulties;
 
 // FUN_06f4a9f0. [RankDiffDB] rank_diff = <stage name>, <difficulty>.
-void __cdecl LoadRankDifficulties(INI_Reader* Reader)
+void __cdecl LoadRankDifficulties(INIReader* reader)
 {
     // Retail keeps the matched stage in the stack slot of the Reader argument: a name
     // missing from the table reuses the previous line's stage, and the very first line
     // reuses the INI_Reader pointer bits.
-    int LastStage = (int)reinterpret_cast<intptr_t>(Reader);
+    int lastStage = (int)reinterpret_cast<intptr_t>(reader);
 
-    while (Reader->read_header())
+    while (reader->ReadHeader())
     {
-        if (!Reader->is_header("RankDiffDB") || !Reader->read_value())
+        if (!reader->IsHeader("RankDiffDB") || !reader->ReadValue())
             continue;
 
         do
         {
-            if (!Reader->is_value("rank_diff"))
+            if (!reader->IsValue("rank_diff"))
                 continue;
 
-            FRmRankDifficulty Record;
-            Record.Stage = 0;
-            Record.Difficulty = 0.0f;
+            RmRankDifficulty record;
+            record.stage = 0;
+            record.difficulty = 0.0f;
 
-            char const* StageName = Reader->get_value_string(0);
+            char const* stageName = reader->GetValueString(0);
             // All 43 entries, null names skipped.
-            for (int Index = 0; Index < 43; ++Index)
+            for (int index = 0; index < 43; ++index)
             {
-                if (GContentStageNames[Index].Name != nullptr &&
-                    _stricmp(StageName, GContentStageNames[Index].Name) == 0)
+                if (g_ContentStageNames[index].name != nullptr &&
+                    _stricmp(stageName, g_ContentStageNames[index].name) == 0)
                 {
-                    LastStage = GContentStageNames[Index].Value;
+                    lastStage = g_ContentStageNames[index].value;
                     break;
                 }
             }
-            Record.Stage = LastStage;
+            record.stage = lastStage;
 
             // x87 compare order: 100.0 when the floored value is not below 100 (NaN
             // included); else 0.0 when v < 0, else v.
-            float const Value = Reader->get_value_float(1);
-            float const Floor = (Value < 0.0f) ? 0.0f : Value;
-            if (!(Floor < 100.0f))
-                Record.Difficulty = 100.0f;
-            else if (Value < 0.0f)
-                Record.Difficulty = 0.0f;
+            float const value = reader->GetValueFloat(1);
+            float const floor = (value < 0.0f) ? 0.0f : value;
+            if (!(floor < 100.0f))
+                record.difficulty = 100.0f;
+            else if (value < 0.0f)
+                record.difficulty = 0.0f;
             else
-                Record.Difficulty = Value;
+                record.difficulty = value;
 
-            GRmRankDifficulties.push_back(Record);
-        } while (Reader->read_value());
+            g_RmRankDifficulties.push_back(record);
+        } while (reader->ReadValue());
     }
 
     // VC6 std::sort (_Median FUN_06f4ece0, _Sort FUN_06f4eb70, _Unguarded_insert
     // FUN_06f4eca0), ordered by Stage only. ContentSort runs the same steps, so records with
     // an equal Stage keep retail's order.
-    FRmRankDifficulty* const First = GRmRankDifficulties.data();
-    ContentSort(First, First + GRmRankDifficulties.size(),
-                [](FRmRankDifficulty const& Left, FRmRankDifficulty const& Right)
+    RmRankDifficulty* const first = g_RmRankDifficulties.data();
+    ContentSort(first, first + g_RmRankDifficulties.size(),
+                [](RmRankDifficulty const& left, RmRankDifficulty const& right)
                 {
-                    return Left.Stage < Right.Stage;
+                    return left.stage < right.stage;
                 });
 }
 
 // FUN_06f4ad30.
 void __cdecl ClearRankDifficulties()
 {
-    GRmRankDifficulties.clear();
+    g_RmRankDifficulties.clear();
 }
 
 namespace
 {
     // The clamp inlined three times in FUN_06f4ad60; !(Low < 100) includes unordered.
-    float ClampRmDifficulty(double Value)
+    float ClampRmDifficulty(double value)
     {
-        double const Low = (0.0 > Value) ? 0.0 : Value;         // DAT_06fbb228 = 0.0f
-        if (!(Low < 100.0))                                     // DAT_06fbb22c = 100.0f
+        double const low = (0.0 > value) ? 0.0 : value;         // DAT_06fbb228 = 0.0f
+        if (!(low < 100.0))                                     // DAT_06fbb22c = 100.0f
             return 100.0f;
-        if (0.0 > Value)
+        if (0.0 > value)
             return 0.0f;
-        return (float)Value;
+        return (float)value;
     }
 
     // cos(rand() * 2^-15 (DAT_06fb4448) * DAT_06fb74e8), the double constant being
@@ -199,79 +199,79 @@ namespace
 
 // FUN_06f4ad60. The result stays on the x87 stack; callers store it as a float. 0.0 (DAT_06fbb224) means "no mission in this range" (single
 // player only; TU35 FUN_06f041c0 tests it).
-float __cdecl PickRmMissionDifficulty(FContentPlayerState const* Player, float MinDifficulty,
-                                      float MaxDifficulty)
+float __cdecl PickRmMissionDifficulty(CContentPlayerState const* player, float minDifficulty,
+                                      float maxDifficulty)
 {
-    double const RankStep = (double)1.3689f;        // DAT_06fbb230
+    double const rankStep = (double)1.3689f;        // DAT_06fbb230
     if (!pub::SinglePlayer())
     {
         // Two times out of three the top grows by RankStep^(2, 4 or 6).
         if (rand() % 3 != 0)
         {
-            int const Exponent = (rand() % 3) * 2 + 2;
-            MaxDifficulty = (float)(pow(RankStep, (double)Exponent) *
-                                               (double)MaxDifficulty);
+            int const exponent = (rand() % 3) * 2 + 2;
+            maxDifficulty = (float)(pow(rankStep, (double)exponent) *
+                                               (double)maxDifficulty);
         }
-        MaxDifficulty = ClampRmDifficulty(MaxDifficulty);
+        maxDifficulty = ClampRmDifficulty(maxDifficulty);
         // Min is not clamped.
-        double const Spread = RandomRmDifficultySpread();
-        return (float)((double)MaxDifficulty -
-                                  Spread * ((double)MaxDifficulty -
-                                            (double)MinDifficulty));
+        double const spread = RandomRmDifficultySpread();
+        return (float)((double)maxDifficulty -
+                                  spread * ((double)maxDifficulty -
+                                            (double)minDifficulty));
     }
 
     // The difficulty of the player's stage -- the exact record, else the last one below it
     // (signed compare), else the first; an empty table reads begin() (retail does not test
     // it).
-    int const Stage = (int)Player->MissionNumber;
-    std::vector<FRmRankDifficulty>::const_iterator Previous = GRmRankDifficulties.begin();
-    float StageDifficulty = 0.0f;
-    bool bFound = false;
-    for (std::vector<FRmRankDifficulty>::const_iterator It = GRmRankDifficulties.begin();
-         It != GRmRankDifficulties.end(); ++It)
+    int const stage = (int)player->m_MissionNumber;
+    std::vector<RmRankDifficulty>::const_iterator previous = g_RmRankDifficulties.begin();
+    float stageDifficulty = 0.0f;
+    bool found = false;
+    for (std::vector<RmRankDifficulty>::const_iterator it = g_RmRankDifficulties.begin();
+         it != g_RmRankDifficulties.end(); ++it)
     {
-        if (It->Stage == Stage)
+        if (it->stage == stage)
         {
-            StageDifficulty = It->Difficulty;
-            bFound = true;
+            stageDifficulty = it->difficulty;
+            found = true;
             break;
         }
-        if (It->Stage > Stage)
+        if (it->stage > stage)
             break;
-        Previous = It;
+        previous = it;
     }
-    if (!bFound)
-        StageDifficulty = Previous->Difficulty;
+    if (!found)
+        stageDifficulty = previous->difficulty;
 
     // A window [stage / step^3, stage * step^3], each end clamped.
-    double const Window = pow(RankStep, 3.0);                   // DAT_06fbb234 = 3.0f
-    float const WindowLow = ClampRmDifficulty((double)StageDifficulty / Window);
-    float const WindowHigh = ClampRmDifficulty((double)StageDifficulty * Window);
+    double const window = pow(rankStep, 3.0);                   // DAT_06fbb234 = 3.0f
+    float const windowLow = ClampRmDifficulty((double)stageDifficulty / window);
+    float const windowHigh = ClampRmDifficulty((double)stageDifficulty * window);
 
     // Unordered goes on.
-    if (WindowHigh < MinDifficulty || WindowHigh == MinDifficulty)
+    if (windowHigh < minDifficulty || windowHigh == minDifficulty)
         return 0.0f;
 
-    if (WindowHigh >= MaxDifficulty)
+    if (windowHigh >= maxDifficulty)
     {
         // Ordered and not below Max: [max(Min, Max / step^3), Max].
-        float Low = (float)((double)MaxDifficulty / Window);
-        if (MinDifficulty > Low)
-            Low = MinDifficulty;
-        double const Spread = RandomRmDifficultySpread();
-        return (float)((double)MaxDifficulty -
-                                  Spread * ((double)MaxDifficulty -
-                                            (double)Low));
+        float low = (float)((double)maxDifficulty / window);
+        if (minDifficulty > low)
+            low = minDifficulty;
+        double const spread = RandomRmDifficultySpread();
+        return (float)((double)maxDifficulty -
+                                  spread * ((double)maxDifficulty -
+                                            (double)low));
     }
 
     // [max(Min, window low), window high]; only an ordered Low < Min takes Min.
-    float Low = WindowLow;
-    if (Low < MinDifficulty)
-        Low = MinDifficulty;
-    double const Spread = RandomRmDifficultySpread();
-    return (float)((double)WindowHigh -
-                              Spread * ((double)WindowHigh -
-                                        (double)Low));
+    float low = windowLow;
+    if (low < minDifficulty)
+        low = minDifficulty;
+    double const spread = RandomRmDifficultySpread();
+    return (float)((double)windowHigh -
+                              spread * ((double)windowHigh -
+                                        (double)low));
 }
 
 // =======================================================================================
@@ -281,63 +281,63 @@ float __cdecl PickRmMissionDifficulty(FContentPlayerState const* Player, float M
 // FUN_06ef0570 (TU27 COMDAT): ~FmtStr at +0x24, then the base dtors (vptrs 06fb43f8 /
 // 06fb4338). The deleting dtor FUN_06f4d370 and the this-4 thunk FUN_06f4ed50 are the
 // compiler's.
-FRmMissionDataBase::~FRmMissionDataBase()
+CRmMissionDataBase::~CRmMissionDataBase()
 {
 }
 
 // FUN_06f4d390.
-void FRmMissionDataBase::Save(FILE* File)
+void CRmMissionDataBase::Save(FILE* file)
 {
-    fprintf(File, "offer_group = %d\n", OfferGroup);
-    fprintf(File, "offer_base = %u\n", OfferBase);
-    fprintf(File, "offer_ids = %d\n", OfferIds);
-    fprintf(File, "reward = %d\n", Reward);
-    fprintf(File, "rep_reward = %g\n", (double)RepReward);
-    fprintf(File, "rep_hit = %g\n", (double)RepHit);
-    fprintf(File, "difficulty = %g\n", (double)Difficulty);
-    fprintf(File, "jump_pref = %d\n", JumpPref);
+    fprintf(file, "offer_group = %d\n", m_OfferGroup);
+    fprintf(file, "offer_base = %u\n", m_OfferBase);
+    fprintf(file, "offer_ids = %d\n", m_OfferIDs);
+    fprintf(file, "reward = %d\n", m_Reward);
+    fprintf(file, "rep_reward = %g\n", (double)m_RepReward);
+    fprintf(file, "rep_hit = %g\n", (double)m_RepHit);
+    fprintf(file, "difficulty = %g\n", (double)m_Difficulty);
+    fprintf(file, "jump_pref = %d\n", m_JumpPref);
 }
 
 // FUN_06f4d420.
-void FRmMissionDataBase::LoadValue(INI_Reader* Reader)
+void CRmMissionDataBase::LoadValue(INIReader* reader)
 {
-    if (Reader->is_value("offer_group"))
+    if (reader->IsValue("offer_group"))
     {
-        OfferGroup = Reader->get_value_int(0);
+        m_OfferGroup = reader->GetValueInt(0);
         return;
     }
-    if (Reader->is_value("offer_base"))
+    if (reader->IsValue("offer_base"))
     {
-        OfferBase = (unsigned int)Reader->get_value_int(0);
+        m_OfferBase = (unsigned int)reader->GetValueInt(0);
         return;
     }
-    if (Reader->is_value("offer_ids"))
+    if (reader->IsValue("offer_ids"))
     {
-        OfferIds = Reader->get_value_int(0);
+        m_OfferIDs = reader->GetValueInt(0);
         return;
     }
-    if (Reader->is_value("reward"))
+    if (reader->IsValue("reward"))
     {
-        Reward = Reader->get_value_int(0);
+        m_Reward = reader->GetValueInt(0);
         return;
     }
-    if (Reader->is_value("rep_reward"))
+    if (reader->IsValue("rep_reward"))
     {
-        RepReward = Reader->get_value_float(0);
+        m_RepReward = reader->GetValueFloat(0);
         return;
     }
-    if (Reader->is_value("rep_hit"))
+    if (reader->IsValue("rep_hit"))
     {
-        RepHit = Reader->get_value_float(0);
+        m_RepHit = reader->GetValueFloat(0);
         return;
     }
-    if (Reader->is_value("difficulty"))
+    if (reader->IsValue("difficulty"))
     {
-        Difficulty = Reader->get_value_float(0);
+        m_Difficulty = reader->GetValueFloat(0);
         return;
     }
-    if (Reader->is_value("jump_pref"))
-        JumpPref = Reader->get_value_int(0);
+    if (reader->IsValue("jump_pref"))
+        m_JumpPref = reader->GetValueInt(0);
 }
 
 // =======================================================================================
@@ -346,25 +346,25 @@ void FRmMissionDataBase::LoadValue(INI_Reader* Reader)
 
 // FUN_06f4d220: operator new(0xc); returns 1 even when new fails.
 bool __cdecl CreateRandomMissionLoader(char const* /*MissionType*/,
-                                       FRandomMissionLoader** OutLoader)
+                                       CRandomMissionLoader** outLoader)
 {
-    *OutLoader = new (std::nothrow) FRandomMissionLoader();
+    *outLoader = new (std::nothrow) CRandomMissionLoader();
     return true;
 }
 
 // FUN_06f4d280: the mission is released through its interface at +0x04. The deleting dtor
 // FUN_06f4d260 is the compiler's.
-FRandomMissionLoader::~FRandomMissionLoader()
+CRandomMissionLoader::~CRandomMissionLoader()
 {
-    if (Mission != nullptr)
+    if (m_Mission != nullptr)
     {
-        Mission->Release();
-        Mission = nullptr;
+        m_Mission->Release();
+        m_Mission = nullptr;
     }
 }
 
 // FUN_06ebf6f0: empty (ICF-shared slot).
-void FRandomMissionLoader::ReleaseMission(FRandomMissionData* /*Mission*/)
+void CRandomMissionLoader::ReleaseMission(CRandomMissionData* /*Mission*/)
 {
 }
 
@@ -372,29 +372,29 @@ void FRandomMissionLoader::ReleaseMission(FRandomMissionData* /*Mission*/)
 // TU47 -- systems loaded for random missions
 // =======================================================================================
 
-std::list<unsigned int> GRmDestSystems;   // DAT_06fd0c2c (head) / DAT_06fd0c30 (size)
+std::list<unsigned int> g_RmDestSystems;   // DAT_06fd0c2c (head) / DAT_06fd0c30 (size)
 
 // FUN_06f4d5e0; callers in TU27, TU34 and TU63. No null check on FindSystemInfo.
-void __cdecl RegisterRmDestSystem(unsigned int SystemId)
+void __cdecl RegisterRmDestSystem(unsigned int systemID)
 {
-    for (std::list<unsigned int>::iterator It = GRmDestSystems.begin();
-         It != GRmDestSystems.end(); ++It)
+    for (std::list<unsigned int>::iterator it = g_RmDestSystems.begin();
+         it != g_RmDestSystems.end(); ++it)
     {
-        if (*It == SystemId)
+        if (*it == systemID)
             return;
     }
-    GRmDestSystems.push_back(SystemId);
-    FindSystemInfo(&SystemId)->Load(false);
+    g_RmDestSystems.push_back(systemID);
+    FindSystemInfo(&systemID)->Load(false);
 }
 
 // FUN_06f4d650; callers BasePop and TU34.
 void __cdecl ReleaseRmDestSystems()
 {
-    std::list<unsigned int>::iterator It = GRmDestSystems.begin();
-    while (It != GRmDestSystems.end())
+    std::list<unsigned int>::iterator it = g_RmDestSystems.begin();
+    while (it != g_RmDestSystems.end())
     {
-        FindSystemInfo(&*It)->Unload();
-        It = GRmDestSystems.erase(It);
+        FindSystemInfo(&*it)->Unload();
+        it = g_RmDestSystems.erase(it);
     }
 }
 
@@ -404,25 +404,25 @@ void __cdecl ReleaseRmDestSystems()
 
 // .data PTR_s_big_solar_06fce748 (4 entries): read by TU51 FUN_06f58f30 (through
 // FUN_06f59550) and inline by TU62 FUN_06f95040.
-FRmNamedValue const GRmSolarTypes[4] = {
-    { "big_solar", kRmSolarBig },
-    { "defensive_solar", kRmSolarDefensive },
-    { "killable_neutral", kRmSolarKillableNeutral },
-    { "background_solar", kRmSolarBackground },
+RmNamedValue const g_RmSolarTypes[4] = {
+    { "big_solar", RM_SOLAR_BIG },
+    { "defensive_solar", RM_SOLAR_DEFENSIVE },
+    { "killable_neutral", RM_SOLAR_KILLABLE_NEUTRAL },
+    { "background_solar", RM_SOLAR_BACKGROUND },
 };
 
 namespace
 {
     // FUN_06f59550 (thiscall on a {char const*, int} table): stricmp over Count entries,
     // null names skipped; on a hit writes the value and returns true, else leaves *OutValue.
-    bool LookupNamedValue(FRmNamedValue const* Table, char const* Name, int* OutValue,
-                          unsigned int Count)
+    bool LookupNamedValue(RmNamedValue const* table, char const* name, int* outValue,
+                          unsigned int count)
     {
-        for (unsigned int Index = 0; Index < Count; ++Index)
+        for (unsigned int index = 0; index < count; ++index)
         {
-            if (Table[Index].Name != nullptr && _stricmp(Name, Table[Index].Name) == 0)
+            if (table[index].name != nullptr && _stricmp(name, table[index].name) == 0)
             {
-                *OutValue = Table[Index].Value;
+                *outValue = table[index].value;
                 return true;
             }
         }
@@ -430,7 +430,7 @@ namespace
     }
 
     // .data PTR_s_big_solar_formation_06fce728 (4 entries).
-    FRmNamedValue const GRmSolarFormationTypes[4] = {
+    RmNamedValue const g_RmSolarFormationTypes[4] = {
         { "big_solar_formation", 0 },
         { "battle_background_formation", 1 },
         { "defensive_outpost_formation", 2 },
@@ -438,93 +438,93 @@ namespace
     };
 
     // DAT_06fd0e30 -- ships\shiparch.ini is read once.
-    bool GbRmShipMissionPropertiesLoaded = false;
+    bool g_RmShipMissionPropertiesLoaded = false;
 
     // DAT_06fd0e34 (static init LAB_06f58e10, atexit FUN_06f58e40).
-    std::map<unsigned int, FRmSolarFormation> GRmSolarFormations;
+    std::map<unsigned int, RmSolarFormation> g_RmSolarFormations;
 
 }
 
 // DAT_06fd0ddc (static init LAB_06f57eb0, atexit FUN_06f57ee0).
-std::map<unsigned int, std::vector<unsigned int>> GRmShipClasses;
+std::map<unsigned int, std::vector<unsigned int>> g_RmShipClasses;
 
 // DAT_06fd0dc8 (static init LAB_06f583c0, atexit FUN_06f583f0).
-std::map<unsigned int, std::vector<unsigned int>> GRmShipMissionProperties;
+std::map<unsigned int, std::vector<unsigned int>> g_RmShipMissionProperties;
 
 // FUN_06f58190. [ShipClass] nickname / member.
-void __cdecl LoadShipClasses(INI_Reader* Reader)
+void __cdecl LoadShipClasses(INIReader* reader)
 {
-    while (Reader->read_header())
+    while (reader->ReadHeader())
     {
-        if (!Reader->is_header("ShipClass"))
+        if (!reader->IsHeader("ShipClass"))
             continue;
 
-        std::vector<unsigned int> Members;
-        ID_String ClassId;
-        ClassId.clear();
+        std::vector<unsigned int> members;
+        IDString classID;
+        classID.Clear();
 
-        while (Reader->read_value())
+        while (reader->ReadValue())
         {
-            if (Reader->is_value("nickname"))
+            if (reader->IsValue("nickname"))
             {
-                ClassId.Id = CreateID(Reader->get_value_string());
+                classID.m_ID = CreateID(reader->GetValueString());
             }
-            else if (Reader->is_value("member"))
+            else if (reader->IsValue("member"))
             {
-                unsigned int MemberId = CreateID(Reader->get_value_string());
-                std::map<unsigned int, std::vector<unsigned int>>::iterator Found =
-                    GRmShipClasses.find(MemberId);
-                if (Found != GRmShipClasses.end())
+                unsigned int memberID = CreateID(reader->GetValueString());
+                std::map<unsigned int, std::vector<unsigned int>>::iterator found =
+                    g_RmShipClasses.find(memberID);
+                if (found != g_RmShipClasses.end())
                 {
                     // A member naming an earlier class expands to its members.
-                    std::vector<unsigned int> const& Nested = Found->second;
-                    for (std::vector<unsigned int>::const_iterator It = Nested.begin();
-                         It != Nested.end(); ++It)
+                    std::vector<unsigned int> const& nested = found->second;
+                    for (std::vector<unsigned int>::const_iterator it = nested.begin();
+                         it != nested.end(); ++it)
                     {
-                        AppendUnique(&Members, *It);
+                        AppendUnique(&members, *it);
                     }
                 }
                 else
                 {
-                    AppendUnique(&Members, CreateID(Reader->get_value_string()));
+                    AppendUnique(&members, CreateID(reader->GetValueString()));
                 }
             }
         }
 
         // FUN_06f58870 is insert-unique: an existing class keeps its first definition.
-        GRmShipClasses.insert(
-            std::map<unsigned int, std::vector<unsigned int>>::value_type(ClassId.Id, Members));
+        g_RmShipClasses.insert(
+            std::map<unsigned int, std::vector<unsigned int>>::value_type(classID.m_ID, members));
     }
 }
 
 // FUN_06f57fc0 (called from FUN_06efe870).
 void __cdecl ClearShipClasses()
 {
-    GRmShipClasses.clear();
+    g_RmShipClasses.clear();
 }
 
 // FUN_06f58080.
-std::vector<unsigned int>* __cdecl FindShipClass(unsigned int const* ShipClassId)
+std::vector<unsigned int>* __cdecl FindShipClass(unsigned int const* shipClassID)
 {
-    std::map<unsigned int, std::vector<unsigned int>>::iterator It =
-        GRmShipClasses.find(*ShipClassId);
-    if (It == GRmShipClasses.end())
+    std::map<unsigned int, std::vector<unsigned int>>::iterator it =
+        g_RmShipClasses.find(*shipClassID);
+    if (it == g_RmShipClasses.end())
         return nullptr;
-    return &It->second;
+    return &it->second;
 }
 
 // FUN_06f580d0: the first class, in key order, whose member list equals Members (same
 // order).
-bool __cdecl FindShipClassByMembers(unsigned int* OutShipClassId,
-                                    std::vector<unsigned int> const& Members)
+bool __cdecl FindShipClassByMembers(unsigned int* outShipClassID,
+                                    std::vector<unsigned int> const& members)
 {
-    for (std::map<unsigned int, std::vector<unsigned int>>::const_iterator It =
-             GRmShipClasses.begin();
-         It != GRmShipClasses.end(); ++It)
+    for (std::map<unsigned int, std::vector<unsigned int>>::const_iterator it =
+             g_RmShipClasses.begin();
+         it != g_RmShipClasses.end(); ++it)
     {
-        if (It->second == Members)
+        if (it->second == members)
         {
-            *OutShipClassId = It->first;
+            *outShipClassID = it->first;
             return true;
         }
     }
@@ -532,194 +532,194 @@ bool __cdecl FindShipClassByMembers(unsigned int* OutShipClassId,
 }
 
 // FUN_06f584d0. [Ship] nickname / mission_property; runs once.
-void __cdecl LoadShipMissionProperties(INI_Reader* Reader)
+void __cdecl LoadShipMissionProperties(INIReader* reader)
 {
-    if (GbRmShipMissionPropertiesLoaded)
+    if (g_RmShipMissionPropertiesLoaded)
         return;
 
-    while (Reader->read_header())
+    while (reader->ReadHeader())
     {
-        if (!Reader->is_header("Ship"))
+        if (!reader->IsHeader("Ship"))
             continue;
 
-        std::vector<unsigned int> Properties;
-        unsigned int ShipArchId = 0;
+        std::vector<unsigned int> properties;
+        unsigned int shipArchID = 0;
 
-        while (Reader->read_value())
+        while (reader->ReadValue())
         {
-            if (Reader->is_value("nickname"))
+            if (reader->IsValue("nickname"))
             {
-                pub::GetShipID(ShipArchId, Reader->get_value_string());
+                pub::GetShipID(shipArchID, reader->GetValueString());
             }
-            else if (Reader->is_value("mission_property"))
+            else if (reader->IsValue("mission_property"))
             {
                 // Retail keys: "can_use_berths", "can_use_med_moors" (stored as the
                 // can_use_medium_moors id), "can_use_large_moors"; anything else ignored.
-                if (_stricmp(Reader->get_value_string(), "can_use_berths") == 0)
-                    AppendUnique(&Properties, GIdCanUseBerths);
-                else if (_stricmp(Reader->get_value_string(), "can_use_med_moors") == 0)
-                    AppendUnique(&Properties, GIdCanUseMediumMoors);
-                else if (_stricmp(Reader->get_value_string(), "can_use_large_moors") == 0)
-                    AppendUnique(&Properties, GIdCanUseLargeMoors);
+                if (_stricmp(reader->GetValueString(), "can_use_berths") == 0)
+                    AppendUnique(&properties, ID_CAN_USE_BERTHS);
+                else if (_stricmp(reader->GetValueString(), "can_use_med_moors") == 0)
+                    AppendUnique(&properties, ID_CAN_USE_MEDIUM_MOORS);
+                else if (_stricmp(reader->GetValueString(), "can_use_large_moors") == 0)
+                    AppendUnique(&properties, ID_CAN_USE_LARGE_MOORS);
             }
         }
 
-        GRmShipMissionProperties.insert(
-            std::map<unsigned int, std::vector<unsigned int>>::value_type(ShipArchId, Properties));
+        g_RmShipMissionProperties.insert(
+            std::map<unsigned int, std::vector<unsigned int>>::value_type(shipArchID, properties));
     }
 
     // Set also when the file had no header at all.
-    GbRmShipMissionPropertiesLoaded = true;
+    g_RmShipMissionPropertiesLoaded = true;
 }
 
 // FUN_06f587d0.
-bool __cdecl GetShipMissionProperties(unsigned int ShipArchId,
-                                      std::vector<unsigned int>* InOutProperties)
+bool __cdecl GetShipMissionProperties(unsigned int shipArchID,
+                                      std::vector<unsigned int>* inOutProperties)
 {
-    std::map<unsigned int, std::vector<unsigned int>>::iterator Found =
-        GRmShipMissionProperties.find(ShipArchId);
-    if (Found == GRmShipMissionProperties.end())
+    std::map<unsigned int, std::vector<unsigned int>>::iterator found =
+        g_RmShipMissionProperties.find(shipArchID);
+    if (found == g_RmShipMissionProperties.end())
         return false;
 
-    std::vector<unsigned int> const& Properties = Found->second;
-    for (std::vector<unsigned int>::const_iterator It = Properties.begin();
-         It != Properties.end(); ++It)
+    std::vector<unsigned int> const& properties = found->second;
+    for (std::vector<unsigned int>::const_iterator it = properties.begin();
+         it != properties.end(); ++it)
     {
-        AppendUnique(InOutProperties, *It);
+        AppendUnique(inOutProperties, *it);
     }
     return true;
 }
 
 // FUN_06f58f20.
-std::map<unsigned int, FRmSolarFormation>* __cdecl GetSolarFormations()
+std::map<unsigned int, RmSolarFormation>* __cdecl GetSolarFormations()
 {
-    return &GRmSolarFormations;
+    return &g_RmSolarFormations;
 }
 
 // FUN_06f58f30. [SolarFormation] nickname / type / pos.
-void __cdecl LoadSolarFormations(INI_Reader* Reader)
+void __cdecl LoadSolarFormations(INIReader* reader)
 {
     // These live for the whole call: a "pos" line whose first value is neither "mandatory"
     // nor "optional", or whose solar type is unknown, reuses the value of the previous "pos"
     // line. Retail starts both uninitialized; the port starts at 0.
-    unsigned char bMandatory = 0;
-    int SolarType = 0;
+    unsigned char mandatory = 0;
+    int solarType = 0;
 
-    while (Reader->read_header())
+    while (reader->ReadHeader())
     {
-        if (!Reader->is_header("SolarFormation"))
+        if (!reader->IsHeader("SolarFormation"))
             continue;
 
         // The section record is the one local with a dtor (FUN_06eb7d10); the slots are
         // appended to it directly, the nickname is copied in before the insert.
-        ID_String Nickname;
-        Nickname.clear();
-        FRmSolarFormation Formation;
-        Formation.Nickname = 0;
-        Formation.Type = -1;
-        std::vector<FRmSolarFormationSlot>& Slots = Formation.Slots;
+        IDString nickname;
+        nickname.Clear();
+        RmSolarFormation formation;
+        formation.m_Nickname = 0;
+        formation.m_Type = -1;
+        std::vector<RmSolarFormationSlot>& slots = formation.m_Slots;
 
-        while (Reader->read_value())
+        while (reader->ReadValue())
         {
-            if (Reader->is_value("nickname"))
+            if (reader->IsValue("nickname"))
             {
-                Nickname.Id = CreateID(Reader->get_value_string());
+                nickname.m_ID = CreateID(reader->GetValueString());
             }
-            else if (Reader->is_value("type"))
+            else if (reader->IsValue("type"))
             {
-                int Type = 0;
-                if (LookupNamedValue(GRmSolarFormationTypes, Reader->get_value_string(), &Type, 4))
-                    Formation.Type = Type;
+                int type = 0;
+                if (LookupNamedValue(g_RmSolarFormationTypes, reader->GetValueString(), &type, 4))
+                    formation.m_Type = type;
             }
-            else if (Reader->is_value("pos"))
+            else if (reader->IsValue("pos"))
             {
-                FRmSolarFormationSlot Slot;
+                RmSolarFormationSlot slot;
                 // FUN_06efc7a0: identity.
-                MatrixSetIdentity(Slot.Orientation);
-                Slot.Position = {0.0f, 0.0f, 0.0f};
+                MatrixSetIdentity(slot.orientation);
+                slot.position = {0.0f, 0.0f, 0.0f};
 
-                if (_stricmp(Reader->get_value_string(0), "mandatory") == 0)
-                    bMandatory = 1;
-                else if (_stricmp(Reader->get_value_string(0), "optional") == 0)
-                    bMandatory = 0;
+                if (_stricmp(reader->GetValueString(0), "mandatory") == 0)
+                    mandatory = 1;
+                else if (_stricmp(reader->GetValueString(0), "optional") == 0)
+                    mandatory = 0;
 
-                LookupNamedValue(GRmSolarTypes, Reader->get_value_string(1), &SolarType, 4);
+                LookupNamedValue(g_RmSolarTypes, reader->GetValueString(1), &solarType, 4);
 
-                float const X = Reader->get_value_float(2);
-                float const Y = Reader->get_value_float(3);
-                float const Z = Reader->get_value_float(4);
-                Slot.Position = {X, Y, Z};
+                float const x = reader->GetValueFloat(2);
+                float const y = reader->GetValueFloat(3);
+                float const z = reader->GetValueFloat(4);
+                slot.position = {x, y, z};
 
-                if (!Reader->is_value_empty(5))
+                if (!reader->IsValueEmpty(5))
                 {
                     // Quaternion (W, X, Y, Z) = values 5..8, normalized on x87 (sum of
                     // squares in order v8,v7,v6,v5 and 1/sqrt kept unrounded; each product
                     // rounded to float).
-                    Quaternion Quat;
-                    Quat.w = Reader->get_value_float(5);
-                    Quat.x = Reader->get_value_float(6);
-                    Quat.y = Reader->get_value_float(7);
-                    float const LastZ = Reader->get_value_float(8);
-                    double const Sum = (double)LastZ * LastZ +
-                                       (double)Quat.y * Quat.y +
-                                       (double)Quat.x * Quat.x +
-                                       (double)Quat.w * Quat.w;
-                    double const InvLength = 1.0 / std::sqrt(Sum);
-                    Quat.w = (float)(Quat.w * InvLength);
-                    Quat.x = (float)(Quat.x * InvLength);
-                    Quat.y = (float)(Quat.y * InvLength);
-                    Quat.z = (float)(InvLength * LastZ);
+                    Quaternion quat;
+                    quat.w = reader->GetValueFloat(5);
+                    quat.x = reader->GetValueFloat(6);
+                    quat.y = reader->GetValueFloat(7);
+                    float const lastZ = reader->GetValueFloat(8);
+                    double const sum = (double)lastZ * lastZ +
+                                       (double)quat.y * quat.y +
+                                       (double)quat.x * quat.x +
+                                       (double)quat.w * quat.w;
+                    double const invLength = 1.0 / std::sqrt(sum);
+                    quat.w = (float)(quat.w * invLength);
+                    quat.x = (float)(quat.x * invLength);
+                    quat.y = (float)(quat.y * invLength);
+                    quat.z = (float)(invLength * lastZ);
 
-                    Matrix Rotation;
-                    ContentMathEngine()->QuaternionToMatrix(Rotation, Quat);
-                    Slot.Orientation = Rotation;
+                    Matrix rotation;
+                    ContentMathEngine()->QuaternionToMatrix(rotation, quat);
+                    slot.orientation = rotation;
                 }
 
-                Slot.bMandatory = bMandatory;
-                Slot.SolarType = SolarType;
-                Slots.push_back(Slot);
+                slot.mandatory = mandatory;
+                slot.solarType = solarType;
+                slots.push_back(slot);
             }
         }
 
-        Formation.Nickname = Nickname.Id;
+        formation.m_Nickname = nickname.m_ID;
         // FUN_06f59620 is insert-unique; the pair dies before the record.
-        GRmSolarFormations.insert(
-            std::map<unsigned int, FRmSolarFormation>::value_type(Nickname.Id, Formation));
+        g_RmSolarFormations.insert(
+            std::map<unsigned int, RmSolarFormation>::value_type(nickname.m_ID, formation));
     }
 }
 
 // FUN_06f592f0.
-void FRmSolarFormation::CollectOptionalSlotTypes(std::vector<int>* InOutTypes) const
+void RmSolarFormation::CollectOptionalSlotTypes(std::vector<int>* inOutTypes) const
 {
-    int Count = (int)Slots.size();
-    for (int Index = 0; Index < Count; ++Index)
+    int count = (int)m_Slots.size();
+    for (int index = 0; index < count; ++index)
     {
-        if (Slots[Index].bMandatory == 0)
-            AppendUniqueInt(InOutTypes, Slots[Index].SolarType);
+        if (m_Slots[index].mandatory == 0)
+            AppendUniqueInt(inOutTypes, m_Slots[index].solarType);
     }
 }
 
 // FUN_06f593a0.
-void FRmSolarFormation::CollectMandatorySlotTypes(std::vector<int>* InOutTypes) const
+void RmSolarFormation::CollectMandatorySlotTypes(std::vector<int>* inOutTypes) const
 {
-    int Count = (int)Slots.size();
-    for (int Index = 0; Index < Count; ++Index)
+    int count = (int)m_Slots.size();
+    for (int index = 0; index < count; ++index)
     {
-        if (Slots[Index].bMandatory != 0)
-            AppendUniqueInt(InOutTypes, Slots[Index].SolarType);
+        if (m_Slots[index].mandatory != 0)
+            AppendUniqueInt(inOutTypes, m_Slots[index].solarType);
     }
 }
 
 // FUN_06f59450.
-int FRmSolarFormation::GetSlotCount() const
+int RmSolarFormation::GetSlotCount() const
 {
-    return (int)Slots.size();
+    return (int)m_Slots.size();
 }
 
 // FUN_06f59480.
-FRmSolarFormationSlot* FRmSolarFormation::GetSlot(unsigned int Index)
+RmSolarFormationSlot* RmSolarFormation::GetSlot(unsigned int index)
 {
-    if (Index < (unsigned int)Slots.size())
-        return &Slots[Index];
+    if (index < (unsigned int)m_Slots.size())
+        return &m_Slots[index];
     return nullptr;
 }

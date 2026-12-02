@@ -14,46 +14,46 @@
 #include "engine/engine_instance.h" // InstanceIndex / ArchetypeIndex
 #include "GameFlow/Thorn/gf_thorn_component.h"
 
-struct FThornMarker : FThornComponent
+struct CThornMarker : CThornComponent
 {
     // FUN_00453690 (thiscall, RET 0xc) -- base ctor, Pos 0, Orient identity.
-    FThornMarker(Csys const& ScriptFrame, FGfScript* InOwner, FThornEntitySnap const* Desc);
+    CThornMarker(Csys const& scriptFrame, GFScript* inOwner, ThornEntitySnap const* desc);
 
     // ICompoundControl (0x005cd908 / 0x005cd90c)
-    GENRESULT DACOM_API SetTransform(const Transform* Transform12) override; // 11 LAB_004537d0
-    GENRESULT DACOM_API GetTransform(Transform* OutTransform12) override;    // 12 LAB_004538b0
+    Genresult DACOM_API SetTransform(const Transform* transform12) override; // 11 LAB_004537d0
+    Genresult DACOM_API GetTransform(Transform* outTransform12) override;    // 12 LAB_004538b0
 
     // IGeoTransformControl (0x005cd87c..0x005cd888)
-    GENRESULT DACOM_API SetPosition(const Vector* Position) override;           // 3  LAB_00453750
-    GENRESULT DACOM_API SetOrientation(const Matrix* Orient9) override;         // 4  LAB_00453790
-    GENRESULT DACOM_API GetPosition(Vector* OutPosition) override;        // 5  LAB_00453830
-    GENRESULT DACOM_API GetOrientation(Matrix* OutOrient9) override;      // 6  LAB_00453870
+    Genresult DACOM_API SetPosition(const Vector* position) override;           // 3  LAB_00453750
+    Genresult DACOM_API SetOrientation(const Matrix* orient9) override;         // 4  LAB_00453790
+    Genresult DACOM_API GetPosition(Vector* outPosition) override;        // 5  LAB_00453830
+    Genresult DACOM_API GetOrientation(Matrix* outOrient9) override;      // 6  LAB_00453870
 
     // identity tail
     InstanceIndex GetEngineInstance() override;                                  // 17 FUN_00450870
 
-    Csys World; // +0x6c the marker in world space (position +0x6c, orientation +0x78)
+    Csys m_World; // +0x6c the marker in world space (position +0x6c, orientation +0x78)
 };
 
-struct FThornMarkerReference : FThornComponent
+struct CThornMarkerReference : CThornComponent
 {
     // FUN_00453910 (thiscall, RET 0xc) -- base ctor, +0x6c = 0.
-    FThornMarkerReference(Csys const& ScriptFrame, FGfScript* InOwner,
-                          FThornEntitySnap const* Desc);
+    CThornMarkerReference(Csys const& scriptFrame, GFScript* inOwner,
+                          ThornEntitySnap const* desc);
 
     // ICompoundControl
-    GENRESULT DACOM_API SetTransform(const Transform* Transform12) override; // 11 LAB_00457c00
-    GENRESULT DACOM_API GetTransform(Transform* OutTransform12) override;    // 12 LAB_00457c20
+    Genresult DACOM_API SetTransform(const Transform* transform12) override; // 11 LAB_00457c00
+    Genresult DACOM_API GetTransform(Transform* outTransform12) override;    // 12 LAB_00457c20
 
     // IGeoTransformControl
-    GENRESULT DACOM_API SetPosition(const Vector* Position) override;           // 3  LAB_00457bc0
-    GENRESULT DACOM_API SetOrientation(const Matrix* Orient9) override;         // 4  LAB_00457be0
-    GENRESULT DACOM_API GetPosition(Vector* OutPosition) override;        // 5  LAB_00453560
-    GENRESULT DACOM_API GetOrientation(Matrix* OutOrient9) override;      // 6  LAB_00453580
+    Genresult DACOM_API SetPosition(const Vector* position) override;           // 3  LAB_00457bc0
+    Genresult DACOM_API SetOrientation(const Matrix* orient9) override;         // 4  LAB_00457be0
+    Genresult DACOM_API GetPosition(Vector* outPosition) override;        // 5  LAB_00453560
+    Genresult DACOM_API GetOrientation(Matrix* outOrient9) override;      // 6  LAB_00453580
 
     // identity tail
     void Stop() override;                                                // 14 LAB_00450cd0
     InstanceIndex GetEngineInstance() override;                                  // 17 LAB_00453550
 
-    FThornComponent* Target; // +0x6c the created marker, or null
+    CThornComponent* m_Target; // +0x6c the created marker, or null
 };

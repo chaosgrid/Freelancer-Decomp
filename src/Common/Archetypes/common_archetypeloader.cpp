@@ -8,7 +8,7 @@
 // 062f1000..062fbe10; LoadExplosion and FreeExplosions, 0630bd60..0630c080).
 
 #include "common_archetype.h"
-#include "Archetypes/common_archetype_internal.h" // ArchetypeSource
+#include "Archetypes/common_archetype_internal.h" // g_ArchetypeSource
 #include "common_cliobj.h" // Archetype::ICliObjFactory
 #include "common_id.h"     // ID_String, CreateID
 #include "common_ini.h"    // INI_Reader
@@ -22,83 +22,83 @@ namespace
 {
     // LoadEquipment's equipment sections, in retail's is_header order. FactoryTypeId is the
     // ICliObjFactory kind of each branch and also the record's get_class_type value.
-    struct FEquipmentKind
+    struct EquipmentKind
     {
-        char const* Name;
-        int FactoryTypeId;
+        char const* name;
+        int factoryTypeID;
     };
 
-    FEquipmentKind const kEquipmentKinds[] = {
-        { "LootCrate", Archetype::AClassLootCrate },
-        { "Commodity", Archetype::AClassCommodity },
-        { "Power", Archetype::AClassPower },
-        { "Engine", Archetype::AClassEngine },
-        { "Armor", Archetype::AClassArmor },
-        { "Shield", Archetype::AClassShield },
-        { "ShieldGenerator", Archetype::AClassShieldGenerator },
-        { "Thruster", Archetype::AClassThruster },
-        { "Gun", Archetype::AClassGun },
-        { "MineDropper", Archetype::AClassMineDropper },
-        { "CounterMeasureDropper", Archetype::AClassCounterMeasureDropper },
-        { "Scanner", Archetype::AClassScanner },
-        { "Light", Archetype::AClassLight },
-        { "Tractor", Archetype::AClassTractor },
-        { "CargoPod", Archetype::AClassCargoPod },
-        { "AttachedFX", Archetype::AClassAttachedFX },
-        { "InternalFX", Archetype::AClassInternalFX },
-        { "TradeLane", Archetype::AClassTradeLane },
-        { "RepairDroid", Archetype::AClassRepairDroid },
-        { "RepairKit", Archetype::AClassRepairKit },
-        { "ShieldBattery", Archetype::AClassShieldBattery },
-        { "CloakingDevice", Archetype::AClassCloakingDevice },
-        { "Munition", Archetype::AClassMunition },
-        { "Mine", Archetype::AClassMine },
-        { "CounterMeasure", Archetype::AClassCounterMeasure },
+    EquipmentKind const g_EquipmentKinds[] = {
+        { "LootCrate", Archetype::A_CLASS_LOOT_CRATE },
+        { "Commodity", Archetype::A_CLASS_COMMODITY },
+        { "Power", Archetype::A_CLASS_POWER },
+        { "Engine", Archetype::A_CLASS_ENGINE },
+        { "Armor", Archetype::A_CLASS_ARMOR },
+        { "Shield", Archetype::A_CLASS_SHIELD },
+        { "ShieldGenerator", Archetype::A_CLASS_SHIELD_GENERATOR },
+        { "Thruster", Archetype::A_CLASS_THRUSTER },
+        { "Gun", Archetype::A_CLASS_GUN },
+        { "MineDropper", Archetype::A_CLASS_MINE_DROPPER },
+        { "CounterMeasureDropper", Archetype::A_CLASS_COUNTER_MEASURE_DROPPER },
+        { "Scanner", Archetype::A_CLASS_SCANNER },
+        { "Light", Archetype::A_CLASS_LIGHT },
+        { "Tractor", Archetype::A_CLASS_TRACTOR },
+        { "CargoPod", Archetype::A_CLASS_CARGO_POD },
+        { "AttachedFX", Archetype::A_CLASS_ATTACHED_FX },
+        { "InternalFX", Archetype::A_CLASS_INTERNAL_FX },
+        { "TradeLane", Archetype::A_CLASS_TRADE_LANE },
+        { "RepairDroid", Archetype::A_CLASS_REPAIR_DROID },
+        { "RepairKit", Archetype::A_CLASS_REPAIR_KIT },
+        { "ShieldBattery", Archetype::A_CLASS_SHIELD_BATTERY },
+        { "CloakingDevice", Archetype::A_CLASS_CLOAKING_DEVICE },
+        { "Munition", Archetype::A_CLASS_MUNITION },
+        { "Mine", Archetype::A_CLASS_MINE },
+        { "CounterMeasure", Archetype::A_CLASS_COUNTER_MEASURE },
     };
 
-    FEquipmentKind const* MatchEquipmentKind(INI_Reader& Reader)
+    EquipmentKind const* MatchEquipmentKind(INIReader& reader)
     {
-        unsigned Count = sizeof(kEquipmentKinds) / sizeof(kEquipmentKinds[0]);
-        for (unsigned Index = 0; Index < Count; ++Index)
+        unsigned count = sizeof(g_EquipmentKinds) / sizeof(g_EquipmentKinds[0]);
+        for (unsigned index = 0; index < count; ++index)
         {
-            if (Reader.is_header(kEquipmentKinds[Index].Name))
-                return &kEquipmentKinds[Index];
+            if (reader.IsHeader(g_EquipmentKinds[index].name))
+                return &g_EquipmentKinds[index];
         }
         return nullptr;
     }
 
     // operator new + the inlined constructor of each LoadEquipment branch, keyed by the factory
     // kind (unique per section).
-    Archetype::Equipment* MakeEquipmentRecord(int FactoryTypeId, Archetype::ICliObj* Companion)
+    Archetype::CEquipmentArchetype* MakeEquipmentRecord(int factoryTypeID, Archetype::ICliObj* companion)
     {
-        switch (FactoryTypeId)
+        switch (factoryTypeID)
         {
-        case Archetype::AClassLootCrate: return new Archetype::LootCrate(Companion);
-        case Archetype::AClassCommodity: return new Archetype::Commodity(Companion);
-        case Archetype::AClassPower: return new Archetype::Power(Companion);
-        case Archetype::AClassEngine: return new Archetype::Engine(Companion);
-        case Archetype::AClassArmor: return new Archetype::Armor(Companion);
-        case Archetype::AClassShield: return new Archetype::Shield(Companion);
-        case Archetype::AClassShieldGenerator: return new Archetype::ShieldGenerator(Companion);
-        case Archetype::AClassThruster: return new Archetype::Thruster(Companion);
-        case Archetype::AClassGun: return new Archetype::Gun(Companion);
-        case Archetype::AClassMineDropper: return new Archetype::MineDropper(Companion);
-        case Archetype::AClassCounterMeasureDropper: return new Archetype::CounterMeasureDropper(Companion);
-        case Archetype::AClassScanner: return new Archetype::Scanner(Companion);
-        case Archetype::AClassLight: return new Archetype::Light(Companion);
-        case Archetype::AClassTractor: return new Archetype::Tractor(Companion);
-        case Archetype::AClassCargoPod: return new Archetype::CargoPod(Companion);
-        case Archetype::AClassAttachedFX: return new Archetype::AttachedFXEquip(Companion);
-        case Archetype::AClassInternalFX: return new Archetype::InternalFXEquip(Companion);
-        case Archetype::AClassTradeLane: return new Archetype::TradeLaneEquip(Companion);
-        case Archetype::AClassRepairDroid: return new Archetype::RepairDroid(Companion);
-        case Archetype::AClassRepairKit: return new Archetype::RepairKit(Companion);
-        case Archetype::AClassShieldBattery: return new Archetype::ShieldBattery(Companion);
-        case Archetype::AClassCloakingDevice: return new Archetype::CloakingDevice(Companion);
-        case Archetype::AClassMunition: return new Archetype::Munition(Companion);
-        case Archetype::AClassMine: return new Archetype::Mine(Companion);
-        case Archetype::AClassCounterMeasure:
-        default:   return new Archetype::CounterMeasure(Companion); // the table holds no other id
+        case Archetype::A_CLASS_LOOT_CRATE: return new Archetype::CLootCrateArchetype(companion);
+        case Archetype::A_CLASS_COMMODITY: return new Archetype::CCommodityArchetype(companion);
+        case Archetype::A_CLASS_POWER: return new Archetype::CPowerArchetype(companion);
+        case Archetype::A_CLASS_ENGINE: return new Archetype::CEngineArchetype(companion);
+        case Archetype::A_CLASS_ARMOR: return new Archetype::CArmorArchetype(companion);
+        case Archetype::A_CLASS_SHIELD: return new Archetype::CShieldArchetype(companion);
+        case Archetype::A_CLASS_SHIELD_GENERATOR: return new Archetype::CShieldGeneratorArchetype(companion);
+        case Archetype::A_CLASS_THRUSTER: return new Archetype::CThrusterArchetype(companion);
+        case Archetype::A_CLASS_GUN: return new Archetype::CGunArchetype(companion);
+        case Archetype::A_CLASS_MINE_DROPPER: return new Archetype::CMineDropperArchetype(companion);
+        case Archetype::A_CLASS_COUNTER_MEASURE_DROPPER: return new Archetype::CCounterMeasureDropperArchetype(companion);
+        case Archetype::A_CLASS_SCANNER: return new Archetype::CScannerArchetype(companion);
+        case Archetype::A_CLASS_LIGHT: return new Archetype::CLightArchetype(companion);
+        case Archetype::A_CLASS_TRACTOR: return new Archetype::CTractorArchetype(companion);
+        case Archetype::A_CLASS_CARGO_POD: return new Archetype::CCargoPodArchetype(companion);
+        case Archetype::A_CLASS_ATTACHED_FX: return new Archetype::CAttachedFXEquipArchetype(companion);
+        case Archetype::A_CLASS_INTERNAL_FX: return new Archetype::CInternalFXEquipArchetype(companion);
+        case Archetype::A_CLASS_TRADE_LANE: return new Archetype::CTradeLaneEquipArchetype(companion);
+        case Archetype::A_CLASS_REPAIR_DROID: return new Archetype::CRepairDroidArchetype(companion);
+        case Archetype::A_CLASS_REPAIR_KIT: return new Archetype::CRepairKitArchetype(companion);
+        case Archetype::A_CLASS_SHIELD_BATTERY: return new Archetype::CShieldBatteryArchetype(companion);
+        case Archetype::A_CLASS_CLOAKING_DEVICE: return new Archetype::CCloakingDeviceArchetype(companion);
+        case Archetype::A_CLASS_MUNITION: return new Archetype::CMunitionArchetype(companion);
+        case Archetype::A_CLASS_MINE: return new Archetype::CMineArchetype(companion);
+        case Archetype::A_CLASS_COUNTER_MEASURE:
+        default:   return new Archetype::CCounterMeasureArchetype(companion); // the table holds no other id
         }
     }
 
@@ -106,20 +106,20 @@ namespace
     // SinglePlayer() with its result discarded. Equipment::read handles "inherit" itself and
     // [Simple] has none. Ships, Solars and Asteroids use their own loops below;
     // DynamicAsteroid's loop ignores read()'s result.
-    void ReadRootValues(INI_Reader& Reader, Archetype::Root* Record)
+    void ReadRootValues(INIReader& reader, Archetype::CRootArchetype* record)
     {
-        while (Reader.read_value())
+        while (reader.ReadValue())
         {
-            if (!Record->read(Reader))
+            if (!record->Read(reader))
                 SinglePlayer();
         }
     }
 
     // Insert success tail shared by the loaders: the companion is bound to the record.
-    void BindInsertedRecord(Archetype::Root* Record)
+    void BindInsertedRecord(Archetype::CRootArchetype* record)
     {
-        if (Record->Companion != nullptr)
-            Record->Companion->Bind(Record);
+        if (record->m_Companion != nullptr)
+            record->m_Companion->Bind(record);
     }
 
     // Duplicate tail: the live record is fetched the way ArchDB::Get does (dump at line 0x49 on
@@ -127,135 +127,135 @@ namespace
     // the insert rejected -- retail dumps and then calls through a null pointer; the port makes
     // the same call, no null test.
     template <typename T>
-    void RedefineLiveRecord(Archetype::ArchDB<T>& Db, T* Record)
+    void RedefineLiveRecord(Archetype::ArchDB<T>& db, T* record)
     {
-        T* Live = Db.Get(Record->Nickname);
-        Live->redefine(*Record);
+        T* live = db.Get(record->m_Nickname);
+        live->Redefine(*record);
     }
 
     // [Motor] in LoadEquipment: read() results ignored, then the inline insert into DAT_063fca70
     // (same shape as FUN_062fbeb0). Not inserted: there is no reload test -- the live motor is
     // redefined and the new one freed. On a miss (nickname 0) retail calls through a null
     // pointer; the port makes the same call, no null test.
-    void LoadMotorSection(INI_Reader& Reader)
+    void LoadMotorSection(INIReader& reader)
     {
-        Archetype::MotorData* Record = new Archetype::MotorData();
-        while (Reader.read_value())
-            Record->read(Reader);
+        Archetype::MotorData* record = new Archetype::MotorData();
+        while (reader.ReadValue())
+            record->Read(reader);
 
-        if (Archetype::GMotorDb.Insert(Record, Record->Nickname, "Motor"))
+        if (Archetype::g_MotorDB.Insert(record, record->m_Nickname, "Motor"))
             return;
 
-        Archetype::MotorData* Live = Archetype::GMotorDb.Get(Record->Nickname);
-        Live->redefine(*Record);
-        delete Record;
+        Archetype::MotorData* live = Archetype::g_MotorDB.Get(record->m_Nickname);
+        live->Redefine(*record);
+        delete record;
     }
 
     // FUN_062f0dc0, the [Simple] section shared by LoadSimples and LoadShips: companion kind 0,
     // inline insert into DAT_063fcae8. Not inserted: reload redefines the live record and
     // answers true, otherwise a warning and false; the new record is deleted either way.
-    bool LoadSimpleSection(INI_Reader& Reader, bool bReload, Archetype::ICliObjFactory* Factory)
+    bool LoadSimpleSection(INIReader& reader, bool reload, Archetype::ICliObjFactory* factory)
     {
-        Archetype::ICliObj* Companion = nullptr;
-        if (Factory != nullptr)
-            Factory->Create(0, &Companion);
-        Archetype::Root* Record = new Archetype::Root(Companion);
+        Archetype::ICliObj* companion = nullptr;
+        if (factory != nullptr)
+            factory->Create(0, &companion);
+        Archetype::CRootArchetype* record = new Archetype::CRootArchetype(companion);
 
-        ReadRootValues(Reader, Record);
+        ReadRootValues(reader, record);
 
-        if (Archetype::GSimpleDb.Insert(Record, Record->Nickname, "Simple"))
+        if (Archetype::g_SimpleDB.Insert(record, record->m_Nickname, "Simple"))
         {
-            BindInsertedRecord(Record);
+            BindInsertedRecord(record);
             return true;
         }
 
-        bool bResult = false;
-        if (bReload)
+        bool result = false;
+        if (reload)
         {
-            RedefineLiveRecord(Archetype::GSimpleDb, Record);
-            bResult = true;
+            RedefineLiveRecord(Archetype::g_SimpleDB, record);
+            result = true;
         }
         else
         {
-            FDUMP(kFdumpWarning,
+            g_Fdump(FDUMP_WARNING,
                   "%s(%d) : *** WARNING: [Simple] nickname = %s value is not unique. Aborted second version.",
-                  Archetype::ArchetypeSource, 0x364, Record->Nickname.get_string());
+                  Archetype::g_ArchetypeSource, 0x364, record->m_Nickname.GetString());
         }
-        delete Record;
-        return bResult;
+        delete record;
+        return result;
     }
 
     // Archetype::Free's per-record teardown, inlined for every Root map (also FUN_062fabb0 /
     // FUN_062fae00): release while still loaded, counting the turns; a non-zero count is
     // dumped with the nickname; then the scalar deleting dtor.
-    void FreeRootRecord(Archetype::Root* Record, char const* Format, int Line)
+    void FreeRootRecord(Archetype::CRootArchetype* record, char const* format, int line)
     {
-        if (Record == nullptr)
+        if (record == nullptr)
             return;
 
-        int Dangling = 0;
-        if (Record->EngineIndex != -1)
+        int dangling = 0;
+        if (record->m_EngineIndex != -1)
         {
             do
             {
-                Record->Release();
-                ++Dangling;
-            } while (Record->EngineIndex != -1);
+                record->Release();
+                ++dangling;
+            } while (record->m_EngineIndex != -1);
 
-            if (Dangling != 0)
-                FDUMP(kFdumpWarning, Format, Archetype::ArchetypeSource, Line, Record->Nickname.get_string(), Dangling);
+            if (dangling != 0)
+                g_Fdump(FDUMP_WARNING, format, Archetype::g_ArchetypeSource, line, record->m_Nickname.GetString(), dangling);
         }
-        delete Record;
+        delete record;
     }
 
-    void FreeSolarRecord(Archetype::Solar* Entry)
+    void FreeSolarRecord(Archetype::CSolarArchetype* entry)
     {
-        FreeRootRecord(Entry,
+        FreeRootRecord(entry,
                        "%s(%d) : *** WARNING: Archetype::Solar %s has %d dangling references.\n",
                        0x7ce);
     }
 
-    void FreeShipRecord(Archetype::Ship* Entry)
+    void FreeShipRecord(Archetype::CShipArchetype* entry)
     {
         // Retail format really has %x for the nickname string (and no newline); reproduced.
-        FreeRootRecord(Entry,
+        FreeRootRecord(entry,
                        "%s(%d) : *** WARNING: Archetype::Ship %x has %d dangling references.",
                        0x6d8);
     }
 
-    void FreeEquipmentRecord(Archetype::Equipment* Entry)
+    void FreeEquipmentRecord(Archetype::CEquipmentArchetype* entry)
     {
-        FreeRootRecord(Entry,
+        FreeRootRecord(entry,
                        "%s(%d) : *** WARNING: Archetype::Equipment %s has %d dangling references.\n",
                        0x112a);
     }
 
-    void FreeSimpleRecord(Archetype::Root* Entry)
+    void FreeSimpleRecord(Archetype::CRootArchetype* entry)
     {
-        FreeRootRecord(Entry,
+        FreeRootRecord(entry,
                        "%s(%d) : *** WARNING: Archetype::SimpleDB %s has %d dangling references.\n",
                        0x3c4);
     }
 
-    void FreeAsteroidRecord(Archetype::Asteroid* Entry)
+    void FreeAsteroidRecord(Archetype::CAsteroidArchetype* entry)
     {
-        FreeRootRecord(Entry,
+        FreeRootRecord(entry,
                        "%s(%d) : *** WARNING: Archetype::Asteroid %s has %d dangling references.",
                        0x12a8);
     }
 
-    void FreeDynamicAsteroidRecord(Archetype::DynamicAsteroid* Entry)
+    void FreeDynamicAsteroidRecord(Archetype::CDynamicAsteroidArchetype* entry)
     {
-        FreeRootRecord(Entry,
+        FreeRootRecord(entry,
                        "%s(%d) : *** WARNING: Archetype::DynamicAsteroid %s has %d dangling references.",
                        0x12bc);
     }
 
     // FUN_062facf0: every non-null MotorData is released with plain operator delete (MotorData
     // has a trivial destructor), then the map is emptied.
-    void FreeMotorRecord(Archetype::MotorData* Entry)
+    void FreeMotorRecord(Archetype::MotorData* entry)
     {
-        delete Entry;
+        delete entry;
     }
 
     // The "inherit =" donor copy is inline in the [Ship], [Solar] and [Asteroid] value loops.
@@ -278,484 +278,484 @@ namespace
     // LoadShips' value loop (062f2ae0). The donor lookup is ArchDB::Get(unsigned) inlined; no
     // donor -> the 'inherit' warning. Any other key goes to Ship::read, and on false to
     // SinglePlayer() with the result discarded.
-    void ReadShipValues(INI_Reader& Reader, Archetype::Ship* Record, Archetype::ICliObj* Companion)
+    void ReadShipValues(INIReader& reader, Archetype::CShipArchetype* record, Archetype::ICliObj* companion)
     {
-        while (Reader.read_value())
+        while (reader.ReadValue())
         {
-            if (!Reader.is_value("inherit"))
+            if (!reader.IsValue("inherit"))
             {
-                if (!Record->read(Reader))
+                if (!record->Read(reader))
                     SinglePlayer();
                 continue;
             }
 
-            ID_String DonorId;
-            DonorId.Id = CreateID(Reader.get_value_string());
-            Archetype::Ship* Donor = Archetype::GShipDb.Get(DonorId.Id);
-            if (Donor == nullptr)
+            IDString donorID;
+            donorID.m_ID = CreateID(reader.GetValueString());
+            Archetype::CShipArchetype* donor = Archetype::g_ShipDB.Get(donorID.m_ID);
+            if (donor == nullptr)
             {
-                FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: 'inherit' failed. couldn't find %s",
-                      Archetype::ArchetypeSource, 0x649, DonorId.get_string());
+                g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: 'inherit' failed. couldn't find %s",
+                      Archetype::g_ArchetypeSource, 0x649, donorID.GetString());
                 continue;
             }
 
-            ID_String const SavedNickname = Record->Nickname;
-            if (Companion != nullptr)
+            IDString const savedNickname = record->m_Nickname;
+            if (companion != nullptr)
             {
-                Companion->AddRef();
-                Companion->Inherit(Donor->Companion);
+                companion->AddRef();
+                companion->Inherit(donor->m_Companion);
             }
 
-            Record->EqObj::operator=(*Donor);
-            Record->MsgIdPrefix = Donor->MsgIdPrefix.Data;         // FUN_062fb910
-            Record->BayDoorAnim = Donor->BayDoorAnim;              // +0xdc..+0x12c
-            Record->HpBaySurface = Donor->HpBaySurface;
-            Record->HpBayExternal = Donor->HpBayExternal;
-            Record->HpTractorSource = Donor->HpTractorSource;
-            Record->IdsInfo1 = Donor->IdsInfo1;
-            Record->IdsInfo2 = Donor->IdsInfo2;
-            Record->IdsInfo3 = Donor->IdsInfo3;
-            Record->ShipClass = Donor->ShipClass;
-            Record->NumExhaustNozzles = Donor->NumExhaustNozzles;
-            Record->HoldSize = Donor->HoldSize;
-            Record->LinearDrag = Donor->LinearDrag;
-            Record->AngularDragX = Donor->AngularDragX;
-            Record->AngularDragY = Donor->AngularDragY;
-            Record->AngularDragZ = Donor->AngularDragZ;
-            Record->SteeringTorqueX = Donor->SteeringTorqueX;
-            Record->SteeringTorqueY = Donor->SteeringTorqueY;
-            Record->SteeringTorqueZ = Donor->SteeringTorqueZ;
-            Record->NudgeForce = Donor->NudgeForce;
-            Record->StrafeForce = Donor->StrafeForce;
-            Record->StrafePowerUsage = Donor->StrafePowerUsage;
-            Record->MaxBankAngle = Donor->MaxBankAngle;
+            record->CEqObjArchetype::operator=(*donor);
+            record->m_MsgIDPrefix = donor->m_MsgIDPrefix.data;         // FUN_062fb910
+            record->m_BayDoorAnim = donor->m_BayDoorAnim;              // +0xdc..+0x12c
+            record->m_HPBaySurface = donor->m_HPBaySurface;
+            record->m_HPBayExternal = donor->m_HPBayExternal;
+            record->m_HPTractorSource = donor->m_HPTractorSource;
+            record->m_IDsInfo1 = donor->m_IDsInfo1;
+            record->m_IDsInfo2 = donor->m_IDsInfo2;
+            record->m_IDsInfo3 = donor->m_IDsInfo3;
+            record->m_ShipClass = donor->m_ShipClass;
+            record->m_NumExhaustNozzles = donor->m_NumExhaustNozzles;
+            record->m_HoldSize = donor->m_HoldSize;
+            record->m_LinearDrag = donor->m_LinearDrag;
+            record->m_AngularDragX = donor->m_AngularDragX;
+            record->m_AngularDragY = donor->m_AngularDragY;
+            record->m_AngularDragZ = donor->m_AngularDragZ;
+            record->m_SteeringTorqueX = donor->m_SteeringTorqueX;
+            record->m_SteeringTorqueY = donor->m_SteeringTorqueY;
+            record->m_SteeringTorqueZ = donor->m_SteeringTorqueZ;
+            record->m_NudgeForce = donor->m_NudgeForce;
+            record->m_StrafeForce = donor->m_StrafeForce;
+            record->m_StrafePowerUsage = donor->m_StrafePowerUsage;
+            record->m_MaxBankAngle = donor->m_MaxBankAngle;
             // +0x130: retail copies through the temp (FUN_062fb1e0 / FUN_062fb2a0).
-            Record->LegalHps = Donor->LegalHps;
-            Record->NanobotLimit = Donor->NanobotLimit;
-            Record->ShieldBatteryLimit = Donor->ShieldBatteryLimit;
+            record->m_LegalHps = donor->m_LegalHps;
+            record->m_NanobotLimit = donor->m_NanobotLimit;
+            record->m_ShieldBatteryLimit = donor->m_ShieldBatteryLimit;
 
-            if (Record->Companion != nullptr)
-                Record->Companion->Release();
-            Record->Companion = Companion;
-            Record->Nickname = SavedNickname;
+            if (record->m_Companion != nullptr)
+                record->m_Companion->Release();
+            record->m_Companion = companion;
+            record->m_Nickname = savedNickname;
         }
     }
 
     // LoadSolar's value loop (062f3705). The lookup is ArchDB::Get(ID_String) inlined; no warning
     // follows its miss dump.
-    void ReadSolarValues(INI_Reader& Reader, Archetype::Solar* Record, Archetype::ICliObj* Companion)
+    void ReadSolarValues(INIReader& reader, Archetype::CSolarArchetype* record, Archetype::ICliObj* companion)
     {
-        while (Reader.read_value())
+        while (reader.ReadValue())
         {
-            if (!Reader.is_value("inherit"))
+            if (!reader.IsValue("inherit"))
             {
-                if (!Record->read(Reader))
+                if (!record->Read(reader))
                     SinglePlayer();
                 continue;
             }
 
-            ID_String DonorId;
-            DonorId.Id = CreateID(Reader.get_value_string());
-            Archetype::Solar* Donor = Archetype::GSolarDb.Get(DonorId);
-            if (Donor == nullptr)
+            IDString donorID;
+            donorID.m_ID = CreateID(reader.GetValueString());
+            Archetype::CSolarArchetype* donor = Archetype::g_SolarDB.Get(donorID);
+            if (donor == nullptr)
                 continue;
 
-            ID_String const SavedNickname = Record->Nickname;
-            if (Companion != nullptr)
+            IDString const savedNickname = record->m_Nickname;
+            if (companion != nullptr)
             {
-                Companion->AddRef();
-                if (Donor->Companion != nullptr)
-                    Companion->Inherit(Donor->Companion);
+                companion->AddRef();
+                if (donor->m_Companion != nullptr)
+                    companion->Inherit(donor->m_Companion);
             }
 
-            Record->EqObj::operator=(*Donor);
-            Record->bDestructible = Donor->bDestructible;          // +0x94..+0xa8
-            Record->SolarRadius = Donor->SolarRadius;
-            Record->Toughness = Donor->Toughness;
-            Record->OpenAnim = Donor->OpenAnim;
-            Record->JumpOutHp = Donor->JumpOutHp;
-            Record->Loadout = Donor->Loadout;
+            record->CEqObjArchetype::operator=(*donor);
+            record->m_Destructible = donor->m_Destructible;          // +0x94..+0xa8
+            record->m_SolarRadius = donor->m_SolarRadius;
+            record->m_Toughness = donor->m_Toughness;
+            record->m_OpenAnim = donor->m_OpenAnim;
+            record->m_JumpOutHP = donor->m_JumpOutHP;
+            record->m_Loadout = donor->m_Loadout;
 
-            if (Record->Companion != nullptr)
-                Record->Companion->Release();
-            Record->Nickname = SavedNickname;
-            Record->Companion = Companion;
+            if (record->m_Companion != nullptr)
+                record->m_Companion->Release();
+            record->m_Nickname = savedNickname;
+            record->m_Companion = companion;
         }
     }
 
     // LoadAsteroids' [Asteroid] / [AsteroidMine] value loop (062fa2c0). Lookup and miss as
     // LoadShips. Any other key goes to Asteroid::read with the result ignored (no SinglePlayer).
-    void ReadAsteroidValues(INI_Reader& Reader, Archetype::Asteroid* Record, Archetype::ICliObj* Companion)
+    void ReadAsteroidValues(INIReader& reader, Archetype::CAsteroidArchetype* record, Archetype::ICliObj* companion)
     {
-        while (Reader.read_value())
+        while (reader.ReadValue())
         {
-            if (!Reader.is_value("inherit"))
+            if (!reader.IsValue("inherit"))
             {
-                Record->read(Reader);
+                record->Read(reader);
                 continue;
             }
 
-            ID_String DonorId;
-            DonorId.Id = CreateID(Reader.get_value_string());
-            Archetype::Asteroid* Donor = Archetype::GAsteroidDb.Get(DonorId.Id);
-            if (Donor == nullptr)
+            IDString donorID;
+            donorID.m_ID = CreateID(reader.GetValueString());
+            Archetype::CAsteroidArchetype* donor = Archetype::g_AsteroidDB.Get(donorID.m_ID);
+            if (donor == nullptr)
             {
-                FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: 'inherit' failed. couldn't find %s",
-                      Archetype::ArchetypeSource, 0x125b, DonorId.get_string());
+                g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: 'inherit' failed. couldn't find %s",
+                      Archetype::g_ArchetypeSource, 0x125b, donorID.GetString());
                 continue;
             }
 
-            ID_String const SavedNickname = Record->Nickname;
-            if (Companion != nullptr)
+            IDString const savedNickname = record->m_Nickname;
+            if (companion != nullptr)
             {
-                Companion->AddRef();
-                Companion->Inherit(Donor->Companion);
+                companion->AddRef();
+                companion->Inherit(donor->m_Companion);
             }
 
-            Record->Root::operator=(*Donor);
-            Record->DetectRadius = Donor->DetectRadius;            // +0x5c..+0x64
-            Record->ExplosionOffset = Donor->ExplosionOffset;
-            Record->RechargeTime = Donor->RechargeTime;
+            record->CRootArchetype::operator=(*donor);
+            record->m_DetectRadius = donor->m_DetectRadius;            // +0x5c..+0x64
+            record->m_ExplosionOffset = donor->m_ExplosionOffset;
+            record->m_RechargeTime = donor->m_RechargeTime;
 
-            if (Record->Companion != nullptr)
-                Record->Companion->Release();
-            Record->Nickname = SavedNickname;
-            Record->Companion = Companion;
+            if (record->m_Companion != nullptr)
+                record->m_Companion->Release();
+            record->m_Nickname = savedNickname;
+            record->m_Companion = companion;
         }
     }
 
     // [LOD] in every loader: the last inserted record's companion gets Lod(reader).
-    void ApplyLodHeader(INI_Reader& Reader, Archetype::Root* Current)
+    void ApplyLODHeader(INIReader& reader, Archetype::CRootArchetype* current)
     {
-        if (Current == nullptr || Current->Companion == nullptr)
+        if (current == nullptr || current->m_Companion == nullptr)
             return;
-        Current->Companion->Lod(&Reader);
+        current->m_Companion->LOD(&reader);
     }
 }
 
-int __cdecl Archetype::LoadEquipment(char const* Path, bool bReload, ICliObjFactory* Factory)
+int __cdecl Archetype::LoadEquipment(char const* path, bool reload, ICliObjFactory* factory)
 {
     // FUN_062f7c50. Returns the (motors + equipment) growth; the BEAM_ARCH handle is created at
     // the end even when the file did not open.
-    unsigned Saved = GEquipmentDb.Size() + GMotorDb.Size();
+    unsigned saved = g_EquipmentDB.Size() + g_MotorDB.Size();
 
-    INI_Reader Reader;
-    if (Reader.open(Path, false))
+    INIReader reader;
+    if (reader.Open(path, false))
     {
-        Root* Current = nullptr;
-        while (Reader.read_header())
+        CRootArchetype* current = nullptr;
+        while (reader.ReadHeader())
         {
-            if (Reader.is_header("Motor"))
+            if (reader.IsHeader("Motor"))
             {
-                Current = nullptr;
-                LoadMotorSection(Reader);
+                current = nullptr;
+                LoadMotorSection(reader);
             }
-            else if (Reader.is_header("Explosion"))
+            else if (reader.IsHeader("Explosion"))
             {
-                Current = nullptr;
-                LoadExplosion(Reader, bReload);
+                current = nullptr;
+                LoadExplosion(reader, reload);
             }
             else
             {
-                FEquipmentKind const* Kind = MatchEquipmentKind(Reader);
-                if (Kind != nullptr)
+                EquipmentKind const* kind = MatchEquipmentKind(reader);
+                if (kind != nullptr)
                 {
-                    ICliObj* Companion = nullptr;
-                    if (Factory != nullptr)
-                        Factory->Create(Kind->FactoryTypeId, &Companion);
+                    ICliObj* companion = nullptr;
+                    if (factory != nullptr)
+                        factory->Create(kind->factoryTypeID, &companion);
 
-                    Equipment* Record = MakeEquipmentRecord(Kind->FactoryTypeId, Companion);
-                    ReadRootValues(Reader, Record);
+                    CEquipmentArchetype* record = MakeEquipmentRecord(kind->factoryTypeID, companion);
+                    ReadRootValues(reader, record);
 
                     // FUN_062fbbe0 with the literal "Equipment" for every section.
-                    if (GEquipmentDb.Insert(Record, Record->Nickname, "Equipment"))
+                    if (g_EquipmentDB.Insert(record, record->m_Nickname, "Equipment"))
                     {
-                        BindInsertedRecord(Record);
-                        Current = Record;
+                        BindInsertedRecord(record);
+                        current = record;
                     }
                     else
                     {
                         // Only a reload redefines; no warning on a duplicate.
-                        if (bReload)
-                            RedefineLiveRecord(GEquipmentDb, Record);
-                        delete Record;
-                        Current = nullptr;
+                        if (reload)
+                            RedefineLiveRecord(g_EquipmentDB, record);
+                        delete record;
+                        current = nullptr;
                     }
                 }
-                else if (Reader.is_header("LOD"))
+                else if (reader.IsHeader("LOD"))
                 {
-                    ApplyLodHeader(Reader, Current);
+                    ApplyLODHeader(reader, current);
                 }
             }
         }
     }
 
-    Munition::LoadBeamArchIdx();
-    return (int)(GEquipmentDb.Size() + GMotorDb.Size() - Saved);
+    CMunitionArchetype::LoadBeamArchIdx();
+    return (int)(g_EquipmentDB.Size() + g_MotorDB.Size() - saved);
 }
 
-int __cdecl Archetype::LoadSolar(char const* Path, bool bReload, ICliObjFactory* Factory)
+int __cdecl Archetype::LoadSolar(char const* path, bool reload, ICliObjFactory* factory)
 {
     // FUN_062f35b0. Returns the Solar map growth (0 when the file does not open). Header order:
     // Solar, CollisionGroup, Explosion, LOD.
-    unsigned Saved = GSolarDb.Size();
+    unsigned saved = g_SolarDB.Size();
 
-    INI_Reader Reader;
-    if (!Reader.open(Path, false))
+    INIReader reader;
+    if (!reader.Open(path, false))
         return 0;
 
-    SubObjectID::CollGroupIdMaker GroupIds;
-    Solar* Current = nullptr;
-    while (Reader.read_header())
+    SubObjectID::CollGroupIDMaker groupIDs;
+    CSolarArchetype* current = nullptr;
+    while (reader.ReadHeader())
     {
-        if (Reader.is_header("Solar"))
+        if (reader.IsHeader("Solar"))
         {
-            ICliObj* Companion = nullptr;
-            if (Factory != nullptr)
-                Factory->Create(2, &Companion);
+            ICliObj* companion = nullptr;
+            if (factory != nullptr)
+                factory->Create(2, &companion);
 
-            Solar* Record = new Solar(Companion);              // inline ctor in retail
-            GroupIds.Reset();
-            ReadSolarValues(Reader, Record, Companion);
-            if (GSolarDb.Insert(Record, Record->Nickname, "Solar"))
+            CSolarArchetype* record = new CSolarArchetype(companion);              // inline ctor in retail
+            groupIDs.Reset();
+            ReadSolarValues(reader, record, companion);
+            if (g_SolarDB.Insert(record, record->m_Nickname, "Solar"))
             {
-                BindInsertedRecord(Record);
-                Current = Record;
+                BindInsertedRecord(record);
+                current = record;
             }
             else
             {
                 // No reload test and no warning: a duplicate always redefines.
-                RedefineLiveRecord(GSolarDb, Record);
-                delete Record;
-                Current = nullptr;
+                RedefineLiveRecord(g_SolarDB, record);
+                delete record;
+                current = nullptr;
             }
         }
-        else if (Reader.is_header("CollisionGroup"))
+        else if (reader.IsHeader("CollisionGroup"))
         {
             // No SUBOBJ_ID_NONE test on the group id here, unlike Ships.
-            if (Current == nullptr)
+            if (current == nullptr)
             {
-                FDUMP(kFdumpError, "%s(%d) : *** ERROR: %s", Archetype::ArchetypeSource, 0x780,
+                g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", Archetype::g_ArchetypeSource, 0x780,
                       "Attempt to load a solar group into a solar that wasn't loaded.\n");
             }
             else
             {
-                unsigned short const GroupId = GroupIds.CreateGroupID();
-                ReadCollisionGroup(Reader, Current, GroupId);
+                unsigned short const groupID = groupIDs.CreateGroupID();
+                ReadCollisionGroup(reader, current, groupID);
             }
         }
-        else if (Reader.is_header("Explosion"))
+        else if (reader.IsHeader("Explosion"))
         {
-            LoadExplosion(Reader, bReload);
+            LoadExplosion(reader, reload);
         }
-        else if (Reader.is_header("LOD"))
+        else if (reader.IsHeader("LOD"))
         {
-            ApplyLodHeader(Reader, Current);
+            ApplyLODHeader(reader, current);
         }
     }
 
-    return (int)(GSolarDb.Size() - Saved);
+    return (int)(g_SolarDB.Size() - saved);
 }
 
-int __cdecl Archetype::LoadShips(char const* Path, bool bReload, ICliObjFactory* Factory)
+int __cdecl Archetype::LoadShips(char const* path, bool reload, ICliObjFactory* factory)
 {
     // FUN_062f29d0. Returns the Ship map growth (0 when the file does not open). Header order:
     // Ship, CollisionGroup, LOD, Simple, Explosion.
-    unsigned Saved = GShipDb.Size();
+    unsigned saved = g_ShipDB.Size();
 
-    INI_Reader Reader;
-    if (!Reader.open(Path, false))
+    INIReader reader;
+    if (!reader.Open(path, false))
         return 0;
 
-    SubObjectID::CollGroupIdMaker GroupIds;
-    Ship* Current = nullptr;
-    while (Reader.read_header())
+    SubObjectID::CollGroupIDMaker groupIDs;
+    CShipArchetype* current = nullptr;
+    while (reader.ReadHeader())
     {
-        if (Reader.is_header("Ship"))
+        if (reader.IsHeader("Ship"))
         {
-            ICliObj* Companion = nullptr;
-            if (Factory != nullptr)
-                Factory->Create(3, &Companion);
+            ICliObj* companion = nullptr;
+            if (factory != nullptr)
+                factory->Create(3, &companion);
 
-            Ship* Record = new Ship(Companion);
-            GroupIds.Reset();
-            ReadShipValues(Reader, Record, Companion);
-            if (GShipDb.Insert(Record, Record->Nickname, "Ship"))
+            CShipArchetype* record = new CShipArchetype(companion);
+            groupIDs.Reset();
+            ReadShipValues(reader, record, companion);
+            if (g_ShipDB.Insert(record, record->m_Nickname, "Ship"))
             {
-                BindInsertedRecord(Record);
-                Current = Record;
+                BindInsertedRecord(record);
+                current = record;
             }
             else
             {
-                if (bReload)
-                    RedefineLiveRecord(GShipDb, Record);
+                if (reload)
+                    RedefineLiveRecord(g_ShipDB, record);
                 else
-                    FDUMP(kFdumpWarning,
+                    g_Fdump(FDUMP_WARNING,
                           "%s(%d) : *** WARNING: [Ship] nickname = %s value is not unique. Aborted second version.",
-                          Archetype::ArchetypeSource, 0x66b, Record->Nickname.get_string());
-                delete Record;
-                Current = nullptr;
+                          Archetype::g_ArchetypeSource, 0x66b, record->m_Nickname.GetString());
+                delete record;
+                current = nullptr;
             }
         }
-        else if (Reader.is_header("CollisionGroup"))
+        else if (reader.IsHeader("CollisionGroup"))
         {
             // Skipped without a current ship; SUBOBJ_ID_NONE (the 16-bit counter wrapped) warns
             // instead of making a group.
-            if (Current != nullptr)
+            if (current != nullptr)
             {
-                unsigned short const GroupId = GroupIds.CreateGroupID();
-                if (GroupId == SUBOBJ_ID_NONE)
+                unsigned short const groupID = groupIDs.CreateGroupID();
+                if (groupID == SUBOBJ_ID_NONE)
                 {
-                    FDUMP(kFdumpWarning,
+                    g_Fdump(FDUMP_WARNING,
                           "%s(%d) : *** WARNING: [Ship] nickname = %s: Exceeds maximum collision group",
-                          Archetype::ArchetypeSource, 0x67d, Current->Nickname.get_string());
+                          Archetype::g_ArchetypeSource, 0x67d, current->m_Nickname.GetString());
                 }
                 else
-                    ReadCollisionGroup(Reader, Current, GroupId);
+                    ReadCollisionGroup(reader, current, groupID);
             }
         }
-        else if (Reader.is_header("LOD"))
+        else if (reader.IsHeader("LOD"))
         {
-            ApplyLodHeader(Reader, Current);
+            ApplyLODHeader(reader, current);
         }
-        else if (Reader.is_header("Simple"))
+        else if (reader.IsHeader("Simple"))
         {
-            LoadSimpleSection(Reader, bReload, Factory);
+            LoadSimpleSection(reader, reload, factory);
         }
-        else if (Reader.is_header("Explosion"))
+        else if (reader.IsHeader("Explosion"))
         {
-            LoadExplosion(Reader, bReload);
+            LoadExplosion(reader, reload);
         }
     }
 
-    return (int)(GShipDb.Size() - Saved);
+    return (int)(g_ShipDB.Size() - saved);
 }
 
-int __cdecl Archetype::LoadAsteroids(char const* Path, ICliObjFactory* Factory)
+int __cdecl Archetype::LoadAsteroids(char const* path, ICliObjFactory* factory)
 {
-    unsigned SavedAsteroids = GAsteroidDb.Size();
-    unsigned SavedDynamic = GDynamicAsteroidDb.Size();
+    unsigned savedAsteroids = g_AsteroidDB.Size();
+    unsigned savedDynamic = g_DynamicAsteroidDB.Size();
 
-    INI_Reader Reader;
-    if (!Reader.open(Path, false))
+    INIReader reader;
+    if (!reader.Open(path, false))
         return 0;
 
     // FUN_062fa0d0. Any other header is skipped. A record not inserted is deleted, nothing else.
-    while (Reader.read_header())
+    while (reader.ReadHeader())
     {
-        if (Reader.is_header("Asteroid") || Reader.is_header("AsteroidMine"))
+        if (reader.IsHeader("Asteroid") || reader.IsHeader("AsteroidMine"))
         {
-            ICliObj* Companion = nullptr;
-            if (Factory != nullptr)
-                Factory->Create(4, &Companion);
+            ICliObj* companion = nullptr;
+            if (factory != nullptr)
+                factory->Create(4, &companion);
 
-            Asteroid* Record = new Asteroid(Companion);        // inline ctor in retail
-            ReadAsteroidValues(Reader, Record, Companion);
+            CAsteroidArchetype* record = new CAsteroidArchetype(companion);        // inline ctor in retail
+            ReadAsteroidValues(reader, record, companion);
             // "Asteroid" for both headers.
-            if (GAsteroidDb.Insert(Record, Record->Nickname, "Asteroid"))
-                BindInsertedRecord(Record);
+            if (g_AsteroidDB.Insert(record, record->m_Nickname, "Asteroid"))
+                BindInsertedRecord(record);
             else
-                delete Record;
+                delete record;
         }
-        else if (Reader.is_header("DynamicAsteroid"))
+        else if (reader.IsHeader("DynamicAsteroid"))
         {
-            ICliObj* Companion = nullptr;
-            if (Factory != nullptr)
-                Factory->Create(5, &Companion);
+            ICliObj* companion = nullptr;
+            if (factory != nullptr)
+                factory->Create(5, &companion);
 
-            DynamicAsteroid* Record = new DynamicAsteroid(Companion);
-            while (Reader.read_value())                        // result ignored
-                Record->read(Reader);
-            if (GDynamicAsteroidDb.Insert(Record, Record->Nickname, "DynamicAsteroid"))
-                BindInsertedRecord(Record);
+            CDynamicAsteroidArchetype* record = new CDynamicAsteroidArchetype(companion);
+            while (reader.ReadValue())                        // result ignored
+                record->Read(reader);
+            if (g_DynamicAsteroidDB.Insert(record, record->m_Nickname, "DynamicAsteroid"))
+                BindInsertedRecord(record);
             else
-                delete Record;
+                delete record;
         }
     }
 
-    return (int)((GAsteroidDb.Size() - SavedAsteroids) +
-                 (GDynamicAsteroidDb.Size() - SavedDynamic));
+    return (int)((g_AsteroidDB.Size() - savedAsteroids) +
+                 (g_DynamicAsteroidDB.Size() - savedDynamic));
 }
 
-int __cdecl Archetype::LoadSimples(char const* Path, bool bReload, ICliObjFactory* Factory)
+int __cdecl Archetype::LoadSimples(char const* path, bool reload, ICliObjFactory* factory)
 {
     // FUN_062f1000. Returns the Simple map growth; anything but [Simple] / [Explosion] is
     // skipped.
-    unsigned Saved = GSimpleDb.Size();
+    unsigned saved = g_SimpleDB.Size();
 
-    INI_Reader Reader;
-    if (Reader.open(Path, false))
+    INIReader reader;
+    if (reader.Open(path, false))
     {
-        while (Reader.read_header())
+        while (reader.ReadHeader())
         {
-            if (Reader.is_header("Simple"))
-                LoadSimpleSection(Reader, bReload, Factory);
-            else if (Reader.is_header("Explosion"))
-                LoadExplosion(Reader, bReload);
+            if (reader.IsHeader("Simple"))
+                LoadSimpleSection(reader, reload, factory);
+            else if (reader.IsHeader("Explosion"))
+                LoadExplosion(reader, reload);
         }
     }
 
-    return (int)(GSimpleDb.Size() - Saved);
+    return (int)(g_SimpleDB.Size() - saved);
 }
 
-bool __cdecl Archetype::LoadExplosion(INI_Reader& Reader, bool bReload)
+bool __cdecl Archetype::LoadExplosion(INIReader& reader, bool reload)
 {
     // FUN_0630bd60. Only the first "nickname" counts (no zero test on the id); the record is
     // the map node's value whether or not the key was new. An existing key under reload is
     // reset. Every other key, once a record is held, goes to Explosion::read (result ignored).
-    Explosion* Live = nullptr;
-    while (Reader.read_value())
+    Explosion* live = nullptr;
+    while (reader.ReadValue())
     {
-        if (Reader.is_value("nickname"))
+        if (reader.IsValue("nickname"))
         {
-            if (Live != nullptr)
+            if (live != nullptr)
                 continue;
 
-            ID_String RecordNickname;
-            RecordNickname.Id = CreateID(Reader.get_value_string());
-            std::pair<std::map<unsigned, Explosion>::iterator, bool> Inserted =
-                GExplosionDb.insert(std::pair<unsigned const, Explosion>(
-                    RecordNickname.Id, Explosion(RecordNickname)));
-            Live = &Inserted.first->second;
+            IDString recordNickname;
+            recordNickname.m_ID = CreateID(reader.GetValueString());
+            std::pair<std::map<unsigned, Explosion>::iterator, bool> inserted =
+                g_ExplosionDB.insert(std::pair<unsigned const, Explosion>(
+                    recordNickname.m_ID, Explosion(recordNickname)));
+            live = &inserted.first->second;
 
-            if (!Inserted.second && bReload)
+            if (!inserted.second && reload)
             {
-                Live->reset();
-                Live->Nickname = RecordNickname;
+                live->Reset();
+                live->m_Nickname = recordNickname;
             }
         }
-        else if (Live != nullptr)
+        else if (live != nullptr)
         {
-            Live->read(Reader);
+            live->Read(reader);
         }
     }
 
-    return Live != nullptr;
+    return live != nullptr;
 }
 
 void __cdecl Archetype::Free()
 {
     // FUN_062fa980, then FUN_062facf0, FUN_062fabb0 and FUN_062fae00. The explosion map is left
     // to FreeExplosions.
-    GSolarDb.ForEach(FreeSolarRecord);
-    GSolarDb.Clear();
-    GShipDb.ForEach(FreeShipRecord);
-    GShipDb.Clear();
-    GEquipmentDb.ForEach(FreeEquipmentRecord);
-    GEquipmentDb.Clear();
-    GMotorDb.ForEach(FreeMotorRecord);
-    GMotorDb.Clear();
-    Munition::FreeBeamArchIdx();
-    GSimpleDb.ForEach(FreeSimpleRecord);
-    GSimpleDb.Clear();
-    GAsteroidDb.ForEach(FreeAsteroidRecord);
-    GDynamicAsteroidDb.ForEach(FreeDynamicAsteroidRecord);
-    GAsteroidDb.Clear();
-    GDynamicAsteroidDb.Clear();
+    g_SolarDB.ForEach(FreeSolarRecord);
+    g_SolarDB.Clear();
+    g_ShipDB.ForEach(FreeShipRecord);
+    g_ShipDB.Clear();
+    g_EquipmentDB.ForEach(FreeEquipmentRecord);
+    g_EquipmentDB.Clear();
+    g_MotorDB.ForEach(FreeMotorRecord);
+    g_MotorDB.Clear();
+    CMunitionArchetype::FreeBeamArchIdx();
+    g_SimpleDB.ForEach(FreeSimpleRecord);
+    g_SimpleDB.Clear();
+    g_AsteroidDB.ForEach(FreeAsteroidRecord);
+    g_DynamicAsteroidDB.ForEach(FreeDynamicAsteroidRecord);
+    g_AsteroidDB.Clear();
+    g_DynamicAsteroidDB.Clear();
 }
 
 void __cdecl Archetype::FreeExplosions()
 {
     // FUN_0630c080 (DAT_063fcf3c).
-    GExplosionDb.clear();
+    g_ExplosionDB.clear();
 }

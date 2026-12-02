@@ -9,90 +9,90 @@
 #include "MovieCrypto.h"
 
 
-static unsigned int Movie_SignificantLimbs(unsigned int* Limbs, unsigned int Count)
+static unsigned int Movie_SignificantLimbs(unsigned int* limbs, unsigned int count)
 {
-    while (Count != 0)
+    while (count != 0)
     {
-        if (Limbs[Count - 1] != 0)
+        if (limbs[count - 1] != 0)
         {
-            return Count;
+            return count;
         }
-        Count = Count - 1;
+        count = count - 1;
     }
     return 0;
 }
 
-static void Movie_CopyLimbs(unsigned int* Dest, unsigned int* Source, unsigned int Count)
+static void Movie_CopyLimbs(unsigned int* dest, unsigned int* source, unsigned int count)
 {
-    unsigned int Index;
-    for (Index = 0; Index < Count; Index = Index + 1)
+    unsigned int index;
+    for (index = 0; index < count; index = index + 1)
     {
-        Dest[Index] = Source[Index];
+        dest[index] = source[index];
     }
 }
 
-static void Movie_ZeroBytes(void* Dest, unsigned int ByteCount)
+static void Movie_ZeroBytes(void* dest, unsigned int byteCount)
 {
-    unsigned int Words = ByteCount >> 2;
-    unsigned int Tail = ByteCount & 3;
-    unsigned int* Dwords = (unsigned int*)Dest;
-    unsigned char* Bytes;
-    unsigned int Index;
-    for (Index = 0; Index < Words; Index = Index + 1)
+    unsigned int words = byteCount >> 2;
+    unsigned int tail = byteCount & 3;
+    unsigned int* dwords = (unsigned int*)dest;
+    unsigned char* bytes;
+    unsigned int index;
+    for (index = 0; index < words; index = index + 1)
     {
-        Dwords[Index] = 0;
+        dwords[index] = 0;
     }
-    Bytes = (unsigned char*)Dest + (Words * 4);
-    for (Index = 0; Index < Tail; Index = Index + 1)
+    bytes = (unsigned char*)dest + (words * 4);
+    for (index = 0; index < tail; index = index + 1)
     {
-        Bytes[Index] = 0;
+        bytes[index] = 0;
     }
 }
 
-static unsigned int* Movie_BlockAt(unsigned int* Block, unsigned int ByteOffset)
+static unsigned int* Movie_BlockAt(unsigned int* block, unsigned int byteOffset)
 {
-    return (unsigned int*)((unsigned char*)Block + ByteOffset);
+    return (unsigned int*)((unsigned char*)block + byteOffset);
 }
 
-static unsigned int* Movie_BlockSlot(unsigned int* Block, unsigned int Slot)
+static unsigned int* Movie_BlockSlot(unsigned int* block, unsigned int slot)
 {
-    return Movie_BlockAt(Block, Slot << 8);
+    return Movie_BlockAt(block, slot << 8);
 }
 
-static unsigned int Movie_FrameWord(unsigned int* Frame, unsigned int ByteOffset)
+static unsigned int Movie_FrameWord(unsigned int* frame, unsigned int byteOffset)
 {
-    return Frame[ByteOffset >> 2];
+    return frame[byteOffset >> 2];
 }
 
-static unsigned int Movie_SubBorrow(unsigned int Minuend, unsigned int Subtrahend, unsigned int Borrow, unsigned int* Difference)
+static unsigned int Movie_SubBorrow(unsigned int minuend, unsigned int subtrahend, unsigned int borrow, unsigned int* difference)
 {
-    unsigned long long Need = (unsigned long long)Subtrahend + Borrow;
-    *Difference = Minuend - (unsigned int)Need;
-    return (Minuend < Need) ? 1u : 0u;
+    unsigned long long need = (unsigned long long)subtrahend + borrow;
+    *difference = minuend - (unsigned int)need;
+    return (minuend < need) ? 1u : 0u;
 }
 
 // 0x06ac86a0
 // MUL, then ADD the running carry. The high half is the next carry. Count 0 returns 0.
-unsigned int __stdcall Movie_StoreScaledLimbs(int Source, unsigned int Digit, unsigned int* Dest, int Count)
+unsigned int __stdcall Movie_StoreScaledLimbs(int source, unsigned int digit, unsigned int* dest, int count)
 {
-    unsigned int* Limbs = (unsigned int*)Source;
-    unsigned int Carry = 0;
-    int Left = Count;
-    int Index = 0;
-    if (Count == 0)
+    unsigned int* limbs = (unsigned int*)source;
+    unsigned int carry = 0;
+    int left = count;
+    int index = 0;
+    if (count == 0)
     {
         return 0;
     }
     do
     {
-        unsigned long long Wide = (unsigned long long)Limbs[Index] * (unsigned long long)Digit + Carry;
-        Dest[Index] = (unsigned int)Wide;
-        Carry = (unsigned int)(Wide >> 32);
-        Index = Index + 1;
-        Left = Left - 1;
+        unsigned long long wide = (unsigned long long)limbs[index] * (unsigned long long)digit + carry;
+        dest[index] = (unsigned int)wide;
+        carry = (unsigned int)(wide >> 32);
+        index = index + 1;
+        left = left - 1;
     }
-    while (Left != 0);
-    return Carry;
+    while (left != 0);
+    return carry;
 }
 
 // 0x06ac86f0
@@ -100,307 +100,307 @@ unsigned int __stdcall Movie_StoreScaledLimbs(int Source, unsigned int Digit, un
 // Count >= 3 fills the 0x428-byte stack image: diagonal products at ESP+0x10, limb copies
 // at ESP+0x220 and ESP+0x324. Cross terms are |Li-L0|*|Rj-R0| added at a sign-adjusted index.
 // The odd and even epilogues subtract adjacent buffer limbs into Count outputs.
-void __stdcall Movie_MultiplyLowLimbs(unsigned int* Left, unsigned int* Right, unsigned int* Dest, unsigned int Count)
+void __stdcall Movie_MultiplyLowLimbs(unsigned int* left, unsigned int* right, unsigned int* dest, unsigned int count)
 {
-    unsigned long long Wide;
-    unsigned int Lo;
-    unsigned int Hi;
-    if (Count == 0)
+    unsigned long long wide;
+    unsigned int lo;
+    unsigned int hi;
+    if (count == 0)
     {
         return;
     }
-    Wide = (unsigned long long)Left[0] * (unsigned long long)Right[0];
-    if ((int)Count <= 2)
+    wide = (unsigned long long)left[0] * (unsigned long long)right[0];
+    if ((int)count <= 2)
     {
-        Dest[0] = (unsigned int)Wide;
-        if (Count != 2)
+        dest[0] = (unsigned int)wide;
+        if (count != 2)
             return;
 
-        unsigned int High = (unsigned int)(Wide >> 32);
-        High = High + (Left[1] * Right[0]);
-        High = High + (Left[0] * Right[1]);
-        Dest[1] = High;
+        unsigned int high = (unsigned int)(wide >> 32);
+        high = high + (left[1] * right[0]);
+        high = high + (left[0] * right[1]);
+        dest[1] = high;
         return;
     }
 
-    unsigned int Frame[0x10a] = {};
-    unsigned int Index = 1;
-    unsigned int LeftBase;
-    unsigned int RightBase;
-    unsigned int HighPos;
-    unsigned int LowPos;
-    Frame[0x88] = Left[0];
-    Frame[0xc9] = Right[0];
-    Lo = (unsigned int)Wide;
-    Hi = (unsigned int)(Wide >> 32);
-    while (Index != Count)
+    unsigned int frame[0x10a] = {};
+    unsigned int index = 1;
+    unsigned int leftBase;
+    unsigned int rightBase;
+    unsigned int highPos;
+    unsigned int lowPos;
+    frame[0x88] = left[0];
+    frame[0xc9] = right[0];
+    lo = (unsigned int)wide;
+    hi = (unsigned int)(wide >> 32);
+    while (index != count)
     {
-        unsigned int Sum = Lo + Hi;
-        unsigned int CarryBit = (Sum < Lo) ? 1u : 0u;
-        unsigned int LimbL = Left[Index];
-        unsigned int LimbR = Right[Index];
-        unsigned int ProdLo;
-        unsigned int ProdHi;
-        unsigned int Sum2;
-        unsigned int Carry2;
-        Frame[Index * 2 + 4u] = Lo;
-        Frame[Index * 2 + 5u] = 0;
-        Frame[0x88 + Index] = LimbL;
-        Frame[0xc9 + Index] = LimbR;
-        Index = Index + 1;
-        Wide = (unsigned long long)LimbL * (unsigned long long)LimbR;
-        ProdLo = (unsigned int)Wide;
-        ProdHi = (unsigned int)(Wide >> 32);
-        Sum2 = Sum + ProdLo;
-        Carry2 = (Sum2 < Sum) ? 1u : 0u;
-        Lo = Sum2;
-        Hi = CarryBit + ProdHi;
-        Hi = Hi + Carry2;
+        unsigned int sum = lo + hi;
+        unsigned int carryBit = (sum < lo) ? 1u : 0u;
+        unsigned int limbL = left[index];
+        unsigned int limbR = right[index];
+        unsigned int prodLo;
+        unsigned int prodHi;
+        unsigned int sum2;
+        unsigned int carry2;
+        frame[index * 2 + 4u] = lo;
+        frame[index * 2 + 5u] = 0;
+        frame[0x88 + index] = limbL;
+        frame[0xc9 + index] = limbR;
+        index = index + 1;
+        wide = (unsigned long long)limbL * (unsigned long long)limbR;
+        prodLo = (unsigned int)wide;
+        prodHi = (unsigned int)(wide >> 32);
+        sum2 = sum + prodLo;
+        carry2 = (sum2 < sum) ? 1u : 0u;
+        lo = sum2;
+        hi = carryBit + prodHi;
+        hi = hi + carry2;
     }
-    Frame[Count * 2 + 4u] = Lo;
-    Frame[Count * 2 + 5u] = 0;
-    Frame[Count * 2 + 6u] = 0;
-    Frame[Count * 2 + 7u] = 0;
+    frame[count * 2 + 4u] = lo;
+    frame[count * 2 + 5u] = 0;
+    frame[count * 2 + 6u] = 0;
+    frame[count * 2 + 7u] = 0;
 
-    LeftBase = Frame[0x88];
-    RightBase = Frame[0xc9];
-    HighPos = Count * 2 - 2u;
-    LowPos = 0;
+    leftBase = frame[0x88];
+    rightBase = frame[0xc9];
+    highPos = count * 2 - 2u;
+    lowPos = 0;
     for (;;)
     {
-        unsigned int TermL = Movie_FrameWord(Frame, 0x220u + HighPos * 2);
-        unsigned int TermR = Movie_FrameWord(Frame, 0x324u + HighPos * 2);
-        unsigned int Cross = (TermL - LeftBase) * (TermR - RightBase);
-        unsigned int Next;
-        Frame[Count * 2 + 5u] = Frame[Count * 2 + 5u] + Cross;
-        LowPos = LowPos + 2;
+        unsigned int termL = Movie_FrameWord(frame, 0x220u + highPos * 2);
+        unsigned int termR = Movie_FrameWord(frame, 0x324u + highPos * 2);
+        unsigned int cross = (termL - leftBase) * (termR - rightBase);
+        unsigned int next;
+        frame[count * 2 + 5u] = frame[count * 2 + 5u] + cross;
+        lowPos = lowPos + 2;
         for (;;)
         {
-            unsigned int RawL = Movie_FrameWord(Frame, 0x21cu + HighPos * 2);
-            unsigned int RawR = Movie_FrameWord(Frame, 0x320u + HighPos * 2);
-            unsigned int LeftDelta = RawL - LeftBase;
-            unsigned int LeftMask = (RawL < LeftBase) ? 0xffffffff : 0;
-            unsigned int RightDelta = RawR - RightBase;
-            unsigned int RightMask = (RawR < RightBase) ? 0xffffffff : 0;
-            unsigned int AbsL = (LeftDelta + LeftMask) ^ LeftMask;
-            unsigned int AbsR = (RightDelta + RightMask) ^ RightMask;
-            unsigned int Pos = HighPos + LowPos - 3 + (LeftMask ^ RightMask);
-            unsigned int ProdLo;
-            unsigned int ProdHi;
-            unsigned int Cur;
-            unsigned int NextLimb;
-            unsigned int Sum;
-            unsigned int Carry;
-            Wide = (unsigned long long)AbsL * (unsigned long long)AbsR;
-            ProdLo = (unsigned int)Wide;
-            ProdHi = (unsigned int)(Wide >> 32);
-            Cur = Frame[Pos + 6];
-            NextLimb = Frame[Pos + 8];
-            Sum = Cur + ProdLo;
-            Carry = (Sum < Cur) ? 1u : 0u;
-            Frame[Pos + 6] = Sum;
-            HighPos = HighPos - 2;
+            unsigned int rawL = Movie_FrameWord(frame, 0x21cu + highPos * 2);
+            unsigned int rawR = Movie_FrameWord(frame, 0x320u + highPos * 2);
+            unsigned int leftDelta = rawL - leftBase;
+            unsigned int leftMask = (rawL < leftBase) ? 0xffffffff : 0;
+            unsigned int rightDelta = rawR - rightBase;
+            unsigned int rightMask = (rawR < rightBase) ? 0xffffffff : 0;
+            unsigned int absL = (leftDelta + leftMask) ^ leftMask;
+            unsigned int absR = (rightDelta + rightMask) ^ rightMask;
+            unsigned int pos = highPos + lowPos - 3 + (leftMask ^ rightMask);
+            unsigned int prodLo;
+            unsigned int prodHi;
+            unsigned int cur;
+            unsigned int nextLimb;
+            unsigned int sum;
+            unsigned int carry;
+            wide = (unsigned long long)absL * (unsigned long long)absR;
+            prodLo = (unsigned int)wide;
+            prodHi = (unsigned int)(wide >> 32);
+            cur = frame[pos + 6];
+            nextLimb = frame[pos + 8];
+            sum = cur + prodLo;
+            carry = (sum < cur) ? 1u : 0u;
+            frame[pos + 6] = sum;
+            highPos = highPos - 2;
             do
             {
-                unsigned long long Step;
-                Pos = Pos + 2;
-                Step = (unsigned long long)NextLimb + ProdHi + Carry;
-                Frame[Pos + 6] = (unsigned int)Step;
-                Carry = (unsigned int)(Step >> 32);
-                ProdHi = 0;
-                NextLimb = Frame[Pos + 8];
+                unsigned long long step;
+                pos = pos + 2;
+                step = (unsigned long long)nextLimb + prodHi + carry;
+                frame[pos + 6] = (unsigned int)step;
+                carry = (unsigned int)(step >> 32);
+                prodHi = 0;
+                nextLimb = frame[pos + 8];
             }
-            while (Carry != 0);
-            if (LowPos == HighPos)
+            while (carry != 0);
+            if (lowPos == highPos)
             {
                 break;
             }
-            LeftBase = Movie_FrameWord(Frame, 0x21cu + LowPos * 2);
-            RightBase = Movie_FrameWord(Frame, 0x320u + LowPos * 2);
+            leftBase = Movie_FrameWord(frame, 0x21cu + lowPos * 2);
+            rightBase = Movie_FrameWord(frame, 0x320u + lowPos * 2);
         }
-        LeftBase = Movie_FrameWord(Frame, 0x220u + LowPos * 2);
-        RightBase = Movie_FrameWord(Frame, 0x324u + LowPos * 2);
-        Next = LowPos + 2;
-        HighPos = (HighPos ^ 0xfffffffe) + Count * 2;
-        if ((int)Next >= (int)HighPos)
+        leftBase = Movie_FrameWord(frame, 0x220u + lowPos * 2);
+        rightBase = Movie_FrameWord(frame, 0x324u + lowPos * 2);
+        next = lowPos + 2;
+        highPos = (highPos ^ 0xfffffffe) + count * 2;
+        if ((int)next >= (int)highPos)
         {
             break;
         }
     }
 
-    if ((Count & 1) != 0)
+    if ((count & 1) != 0)
     {
-        unsigned int Half = Count >> 1;
-        unsigned int At = 6;
-        unsigned int Borrow = 0;
-        unsigned int Diff;
-        unsigned int* Out = Dest;
-        Borrow = Movie_SubBorrow(Frame[At], Frame[At + 1], 0, &Diff);
+        unsigned int half = count >> 1;
+        unsigned int at = 6;
+        unsigned int borrow = 0;
+        unsigned int diff;
+        unsigned int* out = dest;
+        borrow = Movie_SubBorrow(frame[at], frame[at + 1], 0, &diff);
         do
         {
-            unsigned int Low;
-            unsigned int High;
-            unsigned int Pair0 = Frame[At + 2];
-            unsigned int Pair1 = Frame[At + 3];
-            unsigned int Next0 = Frame[At + 4];
-            unsigned int Next1 = Frame[At + 5];
-            Out[0] = Diff;
-            Out = Out + 2;
-            Borrow = Movie_SubBorrow(Pair0, Pair1, Borrow, &Low);
-            Borrow = Movie_SubBorrow(Next0, Next1, Borrow, &High);
-            At = At + 4;
-            Half = Half - 1;
-            Out[-1] = Low;
-            Diff = High;
+            unsigned int low;
+            unsigned int high;
+            unsigned int pair0 = frame[at + 2];
+            unsigned int pair1 = frame[at + 3];
+            unsigned int next0 = frame[at + 4];
+            unsigned int next1 = frame[at + 5];
+            out[0] = diff;
+            out = out + 2;
+            borrow = Movie_SubBorrow(pair0, pair1, borrow, &low);
+            borrow = Movie_SubBorrow(next0, next1, borrow, &high);
+            at = at + 4;
+            half = half - 1;
+            out[-1] = low;
+            diff = high;
         }
-        while (Half != 0);
-        Out[0] = Diff;
+        while (half != 0);
+        out[0] = diff;
         return;
     }
 
     {
-        unsigned int Half = Count >> 1;
-        unsigned int Fold = (Frame[0x88 + Half] - LeftBase) * (Frame[0xc9 + Half] - RightBase);
-        unsigned int At = 6;
-        unsigned int Borrow = 0;
-        unsigned int First;
-        unsigned int Second;
-        unsigned int* Out = Dest;
-        Borrow = Movie_SubBorrow(Frame[At], Frame[At + 1], 0, &First);
-        Borrow = Movie_SubBorrow(Frame[At + 2], Frame[At + 3], Borrow, &Second);
-        Half = Half - 1;
-        Out[0] = First;
+        unsigned int half = count >> 1;
+        unsigned int fold = (frame[0x88 + half] - leftBase) * (frame[0xc9 + half] - rightBase);
+        unsigned int at = 6;
+        unsigned int borrow = 0;
+        unsigned int first;
+        unsigned int second;
+        unsigned int* out = dest;
+        borrow = Movie_SubBorrow(frame[at], frame[at + 1], 0, &first);
+        borrow = Movie_SubBorrow(frame[at + 2], frame[at + 3], borrow, &second);
+        half = half - 1;
+        out[0] = first;
         do
         {
-            unsigned int Low;
-            unsigned int High;
-            unsigned int Pair0 = Frame[At + 4];
-            unsigned int Pair1 = Frame[At + 5];
-            unsigned int Next0 = Frame[At + 6];
-            unsigned int Next1 = Frame[At + 7];
-            Out[1] = Second;
-            Out = Out + 2;
-            Borrow = Movie_SubBorrow(Pair0, Pair1, Borrow, &Low);
-            Borrow = Movie_SubBorrow(Next0, Next1, Borrow, &High);
-            At = At + 4;
-            Half = Half - 1;
-            Out[0] = Low;
-            Second = High;
+            unsigned int low;
+            unsigned int high;
+            unsigned int pair0 = frame[at + 4];
+            unsigned int pair1 = frame[at + 5];
+            unsigned int next0 = frame[at + 6];
+            unsigned int next1 = frame[at + 7];
+            out[1] = second;
+            out = out + 2;
+            borrow = Movie_SubBorrow(pair0, pair1, borrow, &low);
+            borrow = Movie_SubBorrow(next0, next1, borrow, &high);
+            at = at + 4;
+            half = half - 1;
+            out[0] = low;
+            second = high;
         }
-        while (Half != 0);
-        Out[1] = Second - Fold;
+        while (half != 0);
+        out[1] = second - fold;
     }
 }
 
 // 0x06ac8910
 // Retail pairs limbs with SBB, then propagates the borrow. A cleared borrow copies
 // the untouched tail when Dest is not Left. The final borrow is 0 or 1.
-long __stdcall Movie_SubtractLimbsWide(unsigned int* Left, int LeftCount, unsigned int* Right, int RightCount, int Sum)
+long __stdcall Movie_SubtractLimbsWide(unsigned int* left, int leftCount, unsigned int* right, int rightCount, int sum)
 {
-    unsigned int* Diff = (unsigned int*)Sum;
-    unsigned int Borrow = 0;
-    int Index = 0;
-    int Remain;
-    if (RightCount != 0)
+    unsigned int* diff = (unsigned int*)sum;
+    unsigned int borrow = 0;
+    int index = 0;
+    int remain;
+    if (rightCount != 0)
     {
-        for (Index = 0; Index < RightCount; Index = Index + 1)
+        for (index = 0; index < rightCount; index = index + 1)
         {
-            unsigned long long Need = (unsigned long long)Right[Index] + Borrow;
-            unsigned int Limb = Left[Index];
-            Diff[Index] = Limb - (unsigned int)Need;
-            Borrow = (Limb < Need) ? 1u : 0u;
+            unsigned long long need = (unsigned long long)right[index] + borrow;
+            unsigned int limb = left[index];
+            diff[index] = limb - (unsigned int)need;
+            borrow = (limb < need) ? 1u : 0u;
         }
     }
-    Remain = LeftCount - RightCount;
-    while (Remain != 0)
+    remain = leftCount - rightCount;
+    while (remain != 0)
     {
-        unsigned int Limb = Left[Index];
-        Diff[Index] = Limb - Borrow;
-        Borrow = (Limb < Borrow) ? 1u : 0u;
-        Index = Index + 1;
-        Remain = Remain - 1;
-        if (Borrow == 0 && Remain != 0)
+        unsigned int limb = left[index];
+        diff[index] = limb - borrow;
+        borrow = (limb < borrow) ? 1u : 0u;
+        index = index + 1;
+        remain = remain - 1;
+        if (borrow == 0 && remain != 0)
         {
             break;
         }
     }
-    if (Remain == 0)
+    if (remain == 0)
     {
-        return (long)Borrow;
+        return (long)borrow;
     }
-    if (Diff == Left)
+    if (diff == left)
         return 0;
 
-    while (Remain != 0)
+    while (remain != 0)
     {
-        Diff[Index] = Left[Index];
-        Index = Index + 1;
-        Remain = Remain - 1;
+        diff[index] = left[index];
+        index = index + 1;
+        remain = remain - 1;
     }
     return 0;
 }
 
 // 0x06ac8a40
 // The longer vector is the left operand of AddLimbs. A nonzero carry becomes one more limb.
-unsigned int __stdcall Movie_AddLimbsLength(unsigned int* Left, unsigned int LeftCount, unsigned int* Right, unsigned int RightCount, int Dest)
+unsigned int __stdcall Movie_AddLimbsLength(unsigned int* left, unsigned int leftCount, unsigned int* right, unsigned int rightCount, int dest)
 {
-    long Carry;
-    unsigned int Length;
-    if (LeftCount < RightCount)
+    long carry;
+    unsigned int length;
+    if (leftCount < rightCount)
     {
-        Carry = AddLimbs(Right, (int)RightCount, Left, (int)LeftCount, Dest);
-        Length = RightCount;
+        carry = AddLimbs(right, (int)rightCount, left, (int)leftCount, dest);
+        length = rightCount;
     }
     else
     {
-        Carry = AddLimbs(Left, (int)LeftCount, Right, (int)RightCount, Dest);
-        Length = LeftCount;
+        carry = AddLimbs(left, (int)leftCount, right, (int)rightCount, dest);
+        length = leftCount;
     }
-    if (Carry != 0)
+    if (carry != 0)
     {
-        ((unsigned int*)Dest)[Length] = (unsigned int)Carry;
-        Length = Length + 1;
+        ((unsigned int*)dest)[length] = (unsigned int)carry;
+        length = length + 1;
     }
-    return Length;
+    return length;
 }
 
 // 0x06ac8d90
 // The longer vector is scaled once per limb of the shorter. Carries land at Dest[LongCount + k].
-void __stdcall Movie_MultiplySchoolbook(unsigned int* Left, unsigned int LeftCount, unsigned int* Right, unsigned int RightCount, unsigned int* Dest)
+void __stdcall Movie_MultiplySchoolbook(unsigned int* left, unsigned int leftCount, unsigned int* right, unsigned int rightCount, unsigned int* dest)
 {
-    unsigned int* ShortLimbs;
-    unsigned int* LongLimbs;
-    unsigned int ShortCount;
-    unsigned int LongCount;
-    unsigned int Index;
-    if (LeftCount > RightCount)
+    unsigned int* shortLimbs;
+    unsigned int* longLimbs;
+    unsigned int shortCount;
+    unsigned int longCount;
+    unsigned int index;
+    if (leftCount > rightCount)
     {
-        LongLimbs = Left;
-        ShortLimbs = Right;
-        ShortCount = RightCount;
-        LongCount = LeftCount;
+        longLimbs = left;
+        shortLimbs = right;
+        shortCount = rightCount;
+        longCount = leftCount;
     }
     else
     {
-        ShortLimbs = Left;
-        LongLimbs = Right;
-        ShortCount = LeftCount;
-        LongCount = RightCount;
+        shortLimbs = left;
+        longLimbs = right;
+        shortCount = leftCount;
+        longCount = rightCount;
     }
-    if (ShortCount == 0)
+    if (shortCount == 0)
     {
-        for (Index = 0; Index < LongCount; Index = Index + 1)
+        for (index = 0; index < longCount; index = index + 1)
         {
-            Dest[Index] = 0;
+            dest[index] = 0;
         }
         return;
     }
-    Dest[LongCount] = Movie_StoreScaledLimbs((int)LongLimbs, ShortLimbs[0], Dest, (int)LongCount);
-    Index = 1;
-    while (Index != ShortCount)
+    dest[longCount] = Movie_StoreScaledLimbs((int)longLimbs, shortLimbs[0], dest, (int)longCount);
+    index = 1;
+    while (index != shortCount)
     {
-        Dest[Index + LongCount] = Movie_AddScaledLimbs((int)LongLimbs, ShortLimbs[Index], Dest + Index, (int)LongCount);
-        Index = Index + 1;
+        dest[index + longCount] = Movie_AddScaledLimbs((int)longLimbs, shortLimbs[index], dest + index, (int)longCount);
+        index = index + 1;
     }
 }
 
@@ -408,159 +408,159 @@ void __stdcall Movie_MultiplySchoolbook(unsigned int* Left, unsigned int LeftCou
 // Workspace is 0x808 bytes: slots of 0x100 hold the two operands and the two coefficients,
 // the quotient sits at +0x400, and the remainder at +0x608. Status 0x27, 0x25, or 0x26.
 // 0x06ac91ab returns the gcd length without freeing the block.
-unsigned int __stdcall Movie_ExtendedEuclidLimbs(unsigned int* OperandA, unsigned int CountA, unsigned int* OperandB, unsigned int CountB, unsigned int* Coefficient, unsigned int* QuotientOut, unsigned int* Gcd, unsigned int* Product)
+unsigned int __stdcall Movie_ExtendedEuclidLimbs(unsigned int* operandA, unsigned int countA, unsigned int* operandB, unsigned int countB, unsigned int* coefficient, unsigned int* quotientOut, unsigned int* gcd, unsigned int* product)
 {
-    unsigned int SigA;
-    unsigned int SigB;
-    unsigned int* Block;
-    unsigned int Lens[4];
-    unsigned int Selector;
-    unsigned int ResultCount;
-    unsigned int* Saved;
-    SigA = Movie_SignificantLimbs(OperandA, CountA);
-    SigB = Movie_SignificantLimbs(OperandB, CountB);
-    Block = (unsigned int*)Movie_AllocateBlock(0x808);
-    if (GMovieGraphCode != 0 || Block == 0)
+    unsigned int sigA;
+    unsigned int sigB;
+    unsigned int* block;
+    unsigned int lens[4];
+    unsigned int selector;
+    unsigned int resultCount;
+    unsigned int* saved;
+    sigA = Movie_SignificantLimbs(operandA, countA);
+    sigB = Movie_SignificantLimbs(operandB, countB);
+    block = (unsigned int*)Movie_AllocateBlock(0x808);
+    if (g_MovieGraphCode != 0 || block == 0)
     {
-        if (Coefficient != 0)
+        if (coefficient != 0)
         {
-            Movie_ZeroBytes(Coefficient, CountB << 2);
+            Movie_ZeroBytes(coefficient, countB << 2);
         }
-        if (QuotientOut != 0)
+        if (quotientOut != 0)
         {
-            Movie_ZeroBytes(QuotientOut, CountA << 2);
+            Movie_ZeroBytes(quotientOut, countA << 2);
         }
-        if (Product != 0)
+        if (product != 0)
         {
-            Movie_ZeroBytes(Product, (CountA + CountB) << 2);
+            Movie_ZeroBytes(product, (countA + countB) << 2);
         }
-        if (Block != 0)
+        if (block != 0)
         {
-            Movie_FreeBlock(Block);
+            Movie_FreeBlock(block);
         }
         return 0;
     }
 
-    Movie_CopyLimbs(Block, OperandA, SigA);
-    Movie_CopyLimbs(Movie_BlockAt(Block, 0x100), OperandB, SigB);
-    Lens[0] = SigA;
-    Lens[1] = SigB;
-    if (SigA == 0 || SigB == 0)
+    Movie_CopyLimbs(block, operandA, sigA);
+    Movie_CopyLimbs(Movie_BlockAt(block, 0x100), operandB, sigB);
+    lens[0] = sigA;
+    lens[1] = sigB;
+    if (sigA == 0 || sigB == 0)
     {
-        GMovieGraphCode = 0x27;
-        ResultCount = Movie_AddLimbsLength(OperandA, SigA, OperandB, SigB, (int)Gcd);
-        Movie_FreeBlock(Block);
-        return ResultCount;
+        g_MovieGraphCode = 0x27;
+        resultCount = Movie_AddLimbsLength(operandA, sigA, operandB, sigB, (int)gcd);
+        Movie_FreeBlock(block);
+        return resultCount;
     }
 
-    Movie_BlockAt(Block, 0x200)[0] = 1;
-    Lens[2] = 1;
-    Lens[3] = 0;
-    Selector = (CompareLimbs((int)Movie_BlockAt(Block, 0x100), SigB, (int)Block, SigA) > 0) ? 1u : 0u;
-    if (Lens[1 - Selector] != 0)
+    Movie_BlockAt(block, 0x200)[0] = 1;
+    lens[2] = 1;
+    lens[3] = 0;
+    selector = (CompareLimbs((int)Movie_BlockAt(block, 0x100), sigB, (int)block, sigA) > 0) ? 1u : 0u;
+    if (lens[1 - selector] != 0)
     {
         do
         {
-            unsigned int Other;
-            unsigned int QuotientWidth;
-            unsigned int* Dividend;
-            unsigned int* Divisor;
-            int RemainderLen;
-            unsigned int QuotientLen;
-            unsigned int ProductWidth;
-            unsigned int ProductLen;
-            if (GMovieGraphCode != 0)
+            unsigned int other;
+            unsigned int quotientWidth;
+            unsigned int* dividend;
+            unsigned int* divisor;
+            int remainderLen;
+            unsigned int quotientLen;
+            unsigned int productWidth;
+            unsigned int productLen;
+            if (g_MovieGraphCode != 0)
             {
                 break;
             }
-            Other = 1 - Selector;
-            QuotientWidth = Lens[Selector] - Lens[Other] + 1;
-            Dividend = Movie_BlockSlot(Block, Selector);
-            Divisor = Movie_BlockSlot(Block, Other);
-            RemainderLen = Movie_DivideLimbs(
-                Dividend,
-                Lens[Selector],
-                Divisor,
-                (int)Lens[Other],
+            other = 1 - selector;
+            quotientWidth = lens[selector] - lens[other] + 1;
+            dividend = Movie_BlockSlot(block, selector);
+            divisor = Movie_BlockSlot(block, other);
+            remainderLen = Movie_DivideLimbs(
+                dividend,
+                lens[selector],
+                divisor,
+                (int)lens[other],
                 0,
-                (unsigned int)Movie_BlockAt(Block, 0x400),
-                Movie_BlockAt(Block, 0x608));
-            Lens[Selector] = (unsigned int)RemainderLen;
-            Movie_CopyLimbs(Dividend, Movie_BlockAt(Block, 0x608), (unsigned int)RemainderLen);
-            QuotientLen = Movie_SignificantLimbs(Movie_BlockAt(Block, 0x400), QuotientWidth);
+                (unsigned int)Movie_BlockAt(block, 0x400),
+                Movie_BlockAt(block, 0x608));
+            lens[selector] = (unsigned int)remainderLen;
+            Movie_CopyLimbs(dividend, Movie_BlockAt(block, 0x608), (unsigned int)remainderLen);
+            quotientLen = Movie_SignificantLimbs(Movie_BlockAt(block, 0x400), quotientWidth);
             Movie_MultiplySchoolbook(
-                Movie_BlockAt(Block, 0x400),
-                QuotientLen,
-                Movie_BlockSlot(Block, Other + 2),
-                Lens[Other + 2],
-                Movie_BlockAt(Block, 0x608));
-            ProductWidth = Lens[Other + 2] + QuotientLen;
-            ProductLen = Movie_SignificantLimbs(Movie_BlockAt(Block, 0x608), ProductWidth);
-            Lens[Selector + 2] = Movie_AddLimbsLength(
-                Movie_BlockAt(Block, 0x608),
-                ProductLen,
-                Movie_BlockSlot(Block, Selector + 2),
-                Lens[Selector + 2],
-                (int)Movie_BlockSlot(Block, Selector + 2));
-            Selector = Other;
+                Movie_BlockAt(block, 0x400),
+                quotientLen,
+                Movie_BlockSlot(block, other + 2),
+                lens[other + 2],
+                Movie_BlockAt(block, 0x608));
+            productWidth = lens[other + 2] + quotientLen;
+            productLen = Movie_SignificantLimbs(Movie_BlockAt(block, 0x608), productWidth);
+            lens[selector + 2] = Movie_AddLimbsLength(
+                Movie_BlockAt(block, 0x608),
+                productLen,
+                Movie_BlockSlot(block, selector + 2),
+                lens[selector + 2],
+                (int)Movie_BlockSlot(block, selector + 2));
+            selector = other;
         }
-        while (Lens[1 - Selector] != 0);
+        while (lens[1 - selector] != 0);
     }
 
-    ResultCount = Lens[Selector];
-    Movie_CopyLimbs(Gcd, Movie_BlockSlot(Block, Selector), ResultCount);
-    Saved = Movie_BlockSlot(Block, 3 - Selector);
-    if (CompareLimbs((int)OperandB, CountB, (int)Saved, (int)Lens[3 - Selector]) < 0)
+    resultCount = lens[selector];
+    Movie_CopyLimbs(gcd, Movie_BlockSlot(block, selector), resultCount);
+    saved = Movie_BlockSlot(block, 3 - selector);
+    if (CompareLimbs((int)operandB, countB, (int)saved, (int)lens[3 - selector]) < 0)
     {
-        GMovieGraphCode = 0x25;
-        return ResultCount;
+        g_MovieGraphCode = 0x25;
+        return resultCount;
     }
-    if (CompareLimbs((int)Saved, Lens[3 - Selector], (int)Movie_BlockSlot(Block, Selector + 2), (int)Lens[Selector + 2]) < 0)
+    if (CompareLimbs((int)saved, lens[3 - selector], (int)Movie_BlockSlot(block, selector + 2), (int)lens[selector + 2]) < 0)
     {
-        GMovieGraphCode = 0x25;
-        return ResultCount;
+        g_MovieGraphCode = 0x25;
+        return resultCount;
     }
 
-    Movie_ZeroBytes(Movie_BlockAt(Block, 0x200u + Lens[2] * 4), (CountB - Lens[2]) << 2);
-    Movie_ZeroBytes(Movie_BlockAt(Block, 0x300u + Lens[3] * 4), (CountB - Lens[3]) << 2);
-    if (Selector == 0)
+    Movie_ZeroBytes(Movie_BlockAt(block, 0x200u + lens[2] * 4), (countB - lens[2]) << 2);
+    Movie_ZeroBytes(Movie_BlockAt(block, 0x300u + lens[3] * 4), (countB - lens[3]) << 2);
+    if (selector == 0)
     {
-        Movie_CopyLimbs(Coefficient, Movie_BlockAt(Block, 0x200), CountB);
+        Movie_CopyLimbs(coefficient, Movie_BlockAt(block, 0x200), countB);
     }
     else
     {
-        SubtractLimbs(Movie_BlockAt(Block, 0x200), Movie_BlockAt(Block, 0x300), (int)Coefficient, (int)CountB);
+        SubtractLimbs(Movie_BlockAt(block, 0x200), Movie_BlockAt(block, 0x300), (int)coefficient, (int)countB);
     }
-    if (Product != 0)
+    if (product != 0)
     {
-        Movie_MultiplySchoolbook(OperandA, CountA, Saved, CountB, Product);
+        Movie_MultiplySchoolbook(operandA, countA, saved, countB, product);
     }
-    if (QuotientOut == 0)
+    if (quotientOut == 0)
     {
-        Movie_FreeBlock(Block);
-        return ResultCount;
+        Movie_FreeBlock(block);
+        return resultCount;
     }
 
-    SubtractLimbs(Saved, Coefficient, (int)Saved, (int)CountB);
-    Movie_MultiplySchoolbook(OperandA, CountA, Saved, CountB, Movie_BlockAt(Block, 0x608));
+    SubtractLimbs(saved, coefficient, (int)saved, (int)countB);
+    Movie_MultiplySchoolbook(operandA, countA, saved, countB, Movie_BlockAt(block, 0x608));
     AddLimbs(
-        Movie_BlockAt(Block, 0x608),
-        (int)(CountA + CountB),
-        Gcd,
-        (int)ResultCount,
-        (int)Movie_BlockAt(Block, 0x608));
+        Movie_BlockAt(block, 0x608),
+        (int)(countA + countB),
+        gcd,
+        (int)resultCount,
+        (int)Movie_BlockAt(block, 0x608));
     if (Movie_DivideLimbs(
-            Movie_BlockAt(Block, 0x608),
-            SigB + CountA,
-            OperandB,
-            (int)SigB,
+            Movie_BlockAt(block, 0x608),
+            sigB + countA,
+            operandB,
+            (int)sigB,
             0,
-            (unsigned int)Movie_BlockAt(Block, 0x400),
-            Saved) != 0)
+            (unsigned int)Movie_BlockAt(block, 0x400),
+            saved) != 0)
     {
-        GMovieGraphCode = 0x26;
+        g_MovieGraphCode = 0x26;
     }
-    Movie_CopyLimbs(QuotientOut, Movie_BlockAt(Block, 0x400), CountA);
-    Movie_FreeBlock(Block);
-    return ResultCount;
+    Movie_CopyLimbs(quotientOut, Movie_BlockAt(block, 0x400), countA);
+    Movie_FreeBlock(block);
+    return resultCount;
 }

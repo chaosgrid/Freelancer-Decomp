@@ -1,6 +1,6 @@
 // The CryptoAPI wrappers: key container context and derived symmetric key.
 //
-// Retail: gundll.dll, CCryptContext and CCryptKey (0x10007470..0x1000806f).
+// Retail: gundll.dll, CryptContext and CryptKey (0x10007470..0x1000806f).
 
 #include "GunCrypto.h"
 
@@ -10,213 +10,213 @@
 
 #include <new>
 
-const char GunCryptProviderBase[] = "Microsoft Base Cryptographic Provider v1.0";
-const char GunCryptProviderStrong[] = "Microsoft Strong Cryptographic Provider";
-const char* const GunCryptContainerName = "Gun2Key";
+const char g_GunCryptProviderBase[] = "Microsoft Base Cryptographic Provider v1.0";
+const char g_GunCryptProviderStrong[] = "Microsoft Strong Cryptographic Provider";
+const char* const g_GunCryptContainerName = "Gun2Key";
 
 // ---------------------------------------------------------------------------------------------
-// CCryptContext
+// CryptContext
 // ---------------------------------------------------------------------------------------------
 
 // 0x10007470
-CCryptContext::CCryptContext()
+CryptContext::CryptContext()
 {
-    bContainerSet = 0;
-    bBaseProvider = 1;
-    ContainerName = nullptr;
-    Provider = 0;
-    ExchangeKey = 0;
+    m_ContainerSet = 0;
+    m_BaseProvider = 1;
+    m_ContainerName = nullptr;
+    m_Provider = 0;
+    m_ExchangeKey = 0;
 }
 
 // 0x10007490
-CCryptContext::~CCryptContext()
+CryptContext::~CryptContext()
 {
-    if (ExchangeKey != 0)
-        CryptDestroyKey(ExchangeKey);
-    if (Provider != 0)
-        CryptReleaseContext(Provider, 0);
-    GunFree(ContainerName);
+    if (m_ExchangeKey != 0)
+        CryptDestroyKey(m_ExchangeKey);
+    if (m_Provider != 0)
+        CryptReleaseContext(m_Provider, 0);
+    GunFree(m_ContainerName);
 }
 
 // 0x100074c0
-HRESULT __stdcall CCryptContext::SetContainer(const char* Name, bool bBase)
+HRESULT __stdcall CryptContext::SetContainer(const char* name, bool base)
 {
-    if (ContainerName != nullptr)
+    if (m_ContainerName != nullptr)
         return GUN_E_ALREADYINITIALIZED;
-    bBaseProvider = bBase;
-    ContainerName = GunStrDupA(Name);
-    if (ContainerName == nullptr)
+    m_BaseProvider = base;
+    m_ContainerName = GunStrDupA(name);
+    if (m_ContainerName == nullptr)
         return E_OUTOFMEMORY;
-    bContainerSet = 1;
+    m_ContainerSet = 1;
     return S_OK;
 }
 
 // 0x10007ac0. Both calls ask for a PROV_RSA_FULL provider; flags 0, then CRYPT_NEWKEYSET.
-HRESULT __stdcall CCryptContext::Acquire(bool bCreate)
+HRESULT __stdcall CryptContext::Acquire(bool create)
 {
-    if (!bContainerSet)
+    if (!m_ContainerSet)
         return GUN_E_NOTINITIALIZED;
-    if (Provider != 0)
+    if (m_Provider != 0)
         return S_OK;
-    const char* const ProviderName = bBaseProvider ? GunCryptProviderBase : GunCryptProviderStrong;
-    HCRYPTPROV NewProvider = 0;
-    if (!CryptAcquireContextA(&NewProvider, ContainerName, ProviderName, PROV_RSA_FULL, 0))
+    const char* const providerName = m_BaseProvider ? g_GunCryptProviderBase : g_GunCryptProviderStrong;
+    HCRYPTPROV newProvider = 0;
+    if (!CryptAcquireContextA(&newProvider, m_ContainerName, providerName, PROV_RSA_FULL, 0))
     {
-        const DWORD Error = GetLastError();
-        if (!bCreate || Error != (DWORD)NTE_BAD_KEYSET)
-            return (HRESULT)Error;
-        if (!CryptAcquireContextA(&NewProvider, ContainerName, ProviderName, PROV_RSA_FULL, CRYPT_NEWKEYSET))
+        const DWORD error = GetLastError();
+        if (!create || error != (DWORD)NTE_BAD_KEYSET)
+            return (HRESULT)error;
+        if (!CryptAcquireContextA(&newProvider, m_ContainerName, providerName, PROV_RSA_FULL, CRYPT_NEWKEYSET))
             return HRESULT_FROM_WIN32(GetLastError());
     }
-    Provider = NewProvider;
+    m_Provider = newProvider;
     return S_OK;
 }
 
 // 0x10007b90
-HRESULT __stdcall CCryptContext::GetExchangeKey()
+HRESULT __stdcall CryptContext::GetExchangeKey()
 {
-    HRESULT Result = S_OK;
-    if (Provider == 0)
+    HRESULT result = S_OK;
+    if (m_Provider == 0)
     {
-        Result = Acquire(false);
-        if (Result < 0)
-            return Result;
+        result = Acquire(false);
+        if (result < 0)
+            return result;
     }
-    if (ExchangeKey != 0)
-        return Result;
+    if (m_ExchangeKey != 0)
+        return result;
 
-    HCRYPTKEY UserKey = 0;
-    if (!CryptGetUserKey(Provider, AT_KEYEXCHANGE, &UserKey))
+    HCRYPTKEY userKey = 0;
+    if (!CryptGetUserKey(m_Provider, AT_KEYEXCHANGE, &userKey))
         return HRESULT_FROM_WIN32(GetLastError());
-    ExchangeKey = UserKey;
-    return Result;
+    m_ExchangeKey = userKey;
+    return result;
 }
 
 // 0x10007730. Blob must not be null; a received ConnectRes always carries one (a missing RSAKey
 // child fails its Parse with 0xC1121C04).
-HRESULT __stdcall CCryptContext::ImportPublicKey(const FGunBlob* Blob)
+HRESULT __stdcall CryptContext::ImportPublicKey(const GunBlob* blob)
 {
-    const HRESULT Result = Acquire(true);
-    if (Result < 0)
-        return Result;
-    HCRYPTKEY NewKey = 0;
-    if (!CryptImportKey(Provider, Blob->Bytes, Blob->Length, 0, 0, &NewKey))
+    const HRESULT result = Acquire(true);
+    if (result < 0)
+        return result;
+    HCRYPTKEY newKey = 0;
+    if (!CryptImportKey(m_Provider, blob->bytes, blob->length, 0, 0, &newKey))
         return HRESULT_FROM_WIN32(GetLastError());
-    if (ExchangeKey != 0)
-        CryptDestroyKey(ExchangeKey);
-    ExchangeKey = NewKey;
-    return Result;
+    if (m_ExchangeKey != 0)
+        CryptDestroyKey(m_ExchangeKey);
+    m_ExchangeKey = newKey;
+    return result;
 }
 
 // 0x10007830
-HRESULT __stdcall CCryptContext::GenRandom(DWORD Length, BYTE* Buffer)
+HRESULT __stdcall CryptContext::GenRandom(DWORD length, BYTE* buffer)
 {
-    const HRESULT Result = Acquire(true);
-    if (Result < 0 || CryptGenRandom(Provider, Length, Buffer))
-        return Result;
+    const HRESULT result = Acquire(true);
+    if (result < 0 || CryptGenRandom(m_Provider, length, buffer))
+        return result;
     return HRESULT_FROM_WIN32(GetLastError());
 }
 
 // 0x10007920
-HRESULT __stdcall CCryptContext::DeriveSessionKey(CCryptKey** Key, DWORD ClientRandom, DWORD ServerRandom)
+HRESULT __stdcall CryptContext::DeriveSessionKey(CryptKey** key, DWORD clientRandom, DWORD serverRandom)
 {
-    DWORD Data[2];
-    Data[0] = ClientRandom;
-    Data[1] = ServerRandom;
-    return DeriveKeyFromData(Key, sizeof(Data), reinterpret_cast<const BYTE*>(Data));
+    DWORD data[2];
+    data[0] = clientRandom;
+    data[1] = serverRandom;
+    return DeriveKeyFromData(key, sizeof(data), reinterpret_cast<const BYTE*>(data));
 }
 
 // 0x10007950
-HRESULT __stdcall CCryptContext::DeriveKeyFromData(CCryptKey** Key, DWORD Length, const BYTE* Data)
+HRESULT __stdcall CryptContext::DeriveKeyFromData(CryptKey** key, DWORD length, const BYTE* data)
 {
-    HRESULT Result = Acquire(true);
-    if (Result < 0)
-        return Result;
-    CCryptKey* const NewKey = new (std::nothrow) CCryptKey(this);
-    if (NewKey == nullptr)
+    HRESULT result = Acquire(true);
+    if (result < 0)
+        return result;
+    CryptKey* const newKey = new (std::nothrow) CryptKey(this);
+    if (newKey == nullptr)
         return E_OUTOFMEMORY;
-    Result = NewKey->DeriveFromData(Data, Length);
-    if (Result >= 0)
+    result = newKey->DeriveFromData(data, length);
+    if (result >= 0)
     {
-        *Key = NewKey;
-        return Result;
+        *key = newKey;
+        return result;
     }
-    delete NewKey;
-    return Result;
+    delete newKey;
+    return result;
 }
 
 // ---------------------------------------------------------------------------------------------
-// CCryptKey
+// CryptKey
 // ---------------------------------------------------------------------------------------------
 
 // 0x10007d70
-CCryptKey::CCryptKey(CCryptContext* ContextIn)
+CryptKey::CryptKey(CryptContext* contextIn)
 {
-    Context = ContextIn;
-    Key = 0;
+    m_Context = contextIn;
+    m_Key = 0;
 }
 
 // 0x10007d90
-CCryptKey::~CCryptKey()
+CryptKey::~CryptKey()
 {
-    if (Key != 0)
-        CryptDestroyKey(Key);
+    if (m_Key != 0)
+        CryptDestroyKey(m_Key);
 }
 
 // 0x10007da0. No salt flag: the Base provider gives a 40-bit RC4 key 11 zero salt bytes.
-HRESULT __stdcall CCryptKey::DeriveFromData(const BYTE* Data, DWORD Length)
+HRESULT __stdcall CryptKey::DeriveFromData(const BYTE* data, DWORD length)
 {
-    HRESULT Result = S_OK;
-    HCRYPTHASH Hash = 0;
-    HCRYPTKEY NewKey = 0;
-    const HCRYPTPROV Provider = Context->Provider;
-    if (CryptCreateHash(Provider, CALG_MD5, 0, 0, &Hash) && CryptHashData(Hash, Data, Length, 0) &&
-        CryptDeriveKey(Provider, CALG_RC4, Hash, GunSessionKeyFlags, &NewKey))
+    HRESULT result = S_OK;
+    HCRYPTHASH hash = 0;
+    HCRYPTKEY newKey = 0;
+    const HCRYPTPROV provider = m_Context->m_Provider;
+    if (CryptCreateHash(provider, CALG_MD5, 0, 0, &hash) && CryptHashData(hash, data, length, 0) &&
+        CryptDeriveKey(provider, CALG_RC4, hash, GUN_SESSION_KEY_FLAGS, &newKey))
     {
-        Key = NewKey;
+        m_Key = newKey;
     }
     else
     {
-        Result = HRESULT_FROM_WIN32(GetLastError());
-        if (NewKey != 0)
-            CryptDestroyKey(NewKey);
+        result = HRESULT_FROM_WIN32(GetLastError());
+        if (newKey != 0)
+            CryptDestroyKey(newKey);
     }
-    if (Hash != 0)
-        CryptDestroyHash(Hash);
-    return Result;
+    if (hash != 0)
+        CryptDestroyHash(hash);
+    return result;
 }
 
 // 0x10007ef0. GetExchangeKey's result is not used (0x10007f0a); the exchange key is read after it.
-HRESULT __stdcall CCryptKey::ExportSimpleBlob(FGunBlob** Blob)
+HRESULT __stdcall CryptKey::ExportSimpleBlob(GunBlob** blob)
 {
-    CCryptContext* const Owner = Context;
-    FGunBlob* NewBlob = nullptr;
-    Owner->GetExchangeKey();
-    BYTE Buffer[0x400];
-    DWORD Length = sizeof(Buffer);
-    HRESULT Result;
-    if (!CryptExportKey(Key, Owner->ExchangeKey, SIMPLEBLOB, 0, Buffer, &Length))
+    CryptContext* const owner = m_Context;
+    GunBlob* newBlob = nullptr;
+    owner->GetExchangeKey();
+    BYTE buffer[0x400];
+    DWORD length = sizeof(buffer);
+    HRESULT result;
+    if (!CryptExportKey(m_Key, owner->m_ExchangeKey, SIMPLEBLOB, 0, buffer, &length))
     {
-        Result = HRESULT_FROM_WIN32(GetLastError());
+        result = HRESULT_FROM_WIN32(GetLastError());
     }
     else
     {
-        Result = GunCreateBlob(&NewBlob, Length, Buffer);
-        if (Result >= 0)
+        result = GunCreateBlob(&newBlob, length, buffer);
+        if (result >= 0)
         {
-            *Blob = NewBlob;
-            NewBlob = nullptr;
+            *blob = newBlob;
+            newBlob = nullptr;
         }
     }
-    GunFree(NewBlob);
-    return Result;
+    GunFree(newBlob);
+    return result;
 }
 
 // 0x10007fb0
-HRESULT __stdcall CCryptKey::Encrypt(BYTE* Data, DWORD Length, DWORD BufferSize, DWORD* Written)
+HRESULT __stdcall CryptKey::Encrypt(BYTE* data, DWORD length, DWORD bufferSize, DWORD* written)
 {
-    if (!CryptEncrypt(Key, 0, TRUE, 0, Data, &Length, BufferSize))
+    if (!CryptEncrypt(m_Key, 0, TRUE, 0, data, &length, bufferSize))
         return HRESULT_FROM_WIN32(GetLastError());
-    *Written = Length;
+    *written = length;
     return S_OK;
 }

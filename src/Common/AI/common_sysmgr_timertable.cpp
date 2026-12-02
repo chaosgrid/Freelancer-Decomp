@@ -10,7 +10,7 @@
 #include "common_systemmanager.h"
 #include "AI/common_behavior.h" // SystemManagerTimerTable::MissileWithinReaction00/04/08 declarations
 #include "common_iface.h"   // IObjRW, IObjInspect::get_id
-#include "common_cobjdb.h"  // IObjDB::FindById
+#include "common_cobjdb.h"  // IObjDB::FindByID
 #include "common_aisteer.h" // SustainedThresholdTimer
 #include "common_misc.h"
 #include "common_cobject.h"
@@ -35,57 +35,57 @@
 // FUN_062e8810 ([ECX+0x28])
 bool SystemManagerTimerTable::IsTimer0Active() const
 {
-    return Timers[0].Active != 0;
+    return m_Timers[0].m_Active != 0;
 }
 
 // FUN_062e8820 ([ECX+0x38])
 bool SystemManagerTimerTable::IsTimer1Active() const
 {
-    return Timers[1].Active != 0;
+    return m_Timers[1].m_Active != 0;
 }
 
 // FUN_062e8860 ([ECX+0x48])
 bool SystemManagerTimerTable::IsTimer2Active() const
 {
-    return Timers[2].Active != 0;
+    return m_Timers[2].m_Active != 0;
 }
 
 // FUN_062e8830 ([ECX+0x58])
 bool SystemManagerTimerTable::IsTimer3Active() const
 {
-    return Timers[3].Active != 0;
+    return m_Timers[3].m_Active != 0;
 }
 
 // FUN_062e8850 ([ECX+0x68])
 bool SystemManagerTimerTable::IsTimer4Active() const
 {
-    return Timers[4].Active != 0;
+    return m_Timers[4].m_Active != 0;
 }
 
 // FUN_062e8840 ([ECX+0x78])
 bool SystemManagerTimerTable::IsTimer5Active() const
 {
-    return Timers[5].Active != 0;
+    return m_Timers[5].m_Active != 0;
 }
 
 // FUN_062e74a0. Guard order as retail. 18 callers in the behaviours.
-IObjRW* SystemManagerTimerTable::FindVerifiedObject(unsigned const* Id) const
+IObjRW* SystemManagerTimerTable::FindVerifiedObject(unsigned const* id) const
 {
-    if (*Id == 0)
+    if (*id == 0)
         return nullptr;
 
-    IObjDB* const Db = ObjectDb;
-    if (Db == nullptr)
+    IObjDB* const db = m_ObjectDB;
+    if (db == nullptr)
         return nullptr;
 
-    IObjRW* const Found = Db->FindById(Id);
-    if (Found == nullptr)
+    IObjRW* const found = db->FindByID(id);
+    if (found == nullptr)
         return nullptr;
 
-    if (Found->get_id() != *Id)
+    if (found->GetID() != *id)
         return nullptr;
 
-    return Found;
+    return found;
 }
 
 
@@ -93,26 +93,26 @@ IObjRW* SystemManagerTimerTable::FindVerifiedObject(unsigned const* Id) const
 // true on less or equal (false on greater or unordered).
 bool SystemManagerTimerTable::MissileWithinReaction00() const
 {
-    float const Best = BestValueSoFar;
-    if (!(Best > 0.0f))
+    float const best = m_BestValueSoFar;
+    if (!(best > 0.0f))
         return false;
-    return Best <= Owner->PersonalityData.MissileReaction.EvadeBreakMissileReactionTime;   // +0x17b4
+    return best <= m_Owner->m_PersonalityData.m_MissileReaction.evadeBreakMissileReactionTime;   // +0x17b4
 }
 
 bool SystemManagerTimerTable::MissileWithinReaction04() const
 {
-    float const Best = BestValueSoFar;
-    if (!(Best > 0.0f))
+    float const best = m_BestValueSoFar;
+    if (!(best > 0.0f))
         return false;
-    return Best <= Owner->PersonalityData.MissileReaction.EvadeSlideMissileReactionTime;   // +0x17b8
+    return best <= m_Owner->m_PersonalityData.m_MissileReaction.evadeSlideMissileReactionTime;   // +0x17b8
 }
 
 bool SystemManagerTimerTable::MissileWithinReaction08() const
 {
-    float const Best = BestValueSoFar;
-    if (!(Best > 0.0f))
+    float const best = m_BestValueSoFar;
+    if (!(best > 0.0f))
         return false;
-    return Best <= Owner->PersonalityData.MissileReaction.EvadeAfterburnMissileReactionTime;   // +0x17bc
+    return best <= m_Owner->m_PersonalityData.m_MissileReaction.evadeAfterburnMissileReactionTime;   // +0x17bc
 }
 
 // ============================================================================
@@ -122,128 +122,128 @@ void SystemManagerTimerTable::Construct()
 {
     std::memset(this, 0, sizeof(*this));
 
-    SustainedThresholdTimer* const Timers = this->Timers;
+    SustainedThresholdTimer* const timers = this->m_Timers;
     for (int i = 0; i < 11; ++i)
     {
-        Timers[i].Active = 0;
-        Timers[i].TriggerThreshold = 100.0f;
-        Timers[i].Duration = 1.0f;
-        Timers[i].Accumulator = 0.0f;
+        timers[i].m_Active = 0;
+        timers[i].m_TriggerThreshold = 100.0f;
+        timers[i].m_Duration = 1.0f;
+        timers[i].m_Accumulator = 0.0f;
     }
 
-    DecayScale = 0.5f;
+    m_DecayScale = 0.5f;
 
     // An empty, self-referential circular-list sentinel head (operator new(0x10)).
-    SystemManagerTimerListNode* const Node =
+    SystemManagerTimerListNode* const node =
         static_cast<SystemManagerTimerListNode*>(::operator new(0x10));
-    Node->Next = Node;
-    Node->Prev = Node;
-    ListHeadNode = Node;
-    ListCount = 0;
+    node->next = node;
+    node->prev = node;
+    m_ListHeadNode = node;
+    m_ListCount = 0;
 
-    BestValueSoFar = 3.402823466e38f; // FLT_MAX
+    m_BestValueSoFar = 3.402823466e38f; // FLT_MAX
 }
 
 namespace
 {
     // FUN_062d4c90, applied by IBehaviorManager's dtor to Timers+0xDC: a std::list whose node
     // is {Next, Prev, BaseWatcher}.
-    void DestroySystemManagerTimerList(SystemManagerTimerTable* Self)
+    void DestroySystemManagerTimerList(SystemManagerTimerTable* self)
     {
-        SystemManagerTimerListNode* const Head = Self->ListHeadNode;
-        SystemManagerTimerListNode* Node = Head->Next;
-        while (Node != Head)
+        SystemManagerTimerListNode* const head = self->m_ListHeadNode;
+        SystemManagerTimerListNode* node = head->next;
+        while (node != head)
         {
-            SystemManagerTimerListNode* const Next = Node->Next;
-            SystemManagerTimerListNode* const Prev = Node->Prev;
-            Prev->Next = Next;
-            Next->Prev = Prev;
-            reinterpret_cast<BaseWatcher*>(Node->Watcher)->~BaseWatcher();
-            ::operator delete(Node);
-            --Self->ListCount;
-            Node = Next;
+            SystemManagerTimerListNode* const next = node->next;
+            SystemManagerTimerListNode* const prev = node->prev;
+            prev->next = next;
+            next->prev = prev;
+            reinterpret_cast<BaseWatcher*>(node->watcher)->~BaseWatcher();
+            ::operator delete(node);
+            --self->m_ListCount;
+            node = next;
         }
-        ::operator delete(Head);
-        Self->ListHeadNode = nullptr;
-        Self->ListCount = 0;
+        ::operator delete(head);
+        self->m_ListHeadNode = nullptr;
+        self->m_ListCount = 0;
     }
 }
 
 // FUN_062d2700
 SystemManagerTimerTable::~SystemManagerTimerTable()
 {
-    reinterpret_cast<BaseWatcher*>(BestCandidateWatcherBytes)->set(nullptr);
+    reinterpret_cast<BaseWatcher*>(m_BestCandidateWatcherBytes)->Set(nullptr);
     DestroySystemManagerTimerList(this);
-    ::operator delete(Targets.Begin);
-    Targets.Begin = nullptr;
-    Targets.End = nullptr;
-    Targets.Cap = nullptr;
+    ::operator delete(m_Targets.m_Begin);
+    m_Targets.m_Begin = nullptr;
+    m_Targets.m_End = nullptr;
+    m_Targets.m_Cap = nullptr;
 }
 
 // FUN_062e8720, thiscall (this = SystemManager+0x34), RET 4. Sole caller: IBehaviorManager::
 // Slot00 case 6, with the event's Data -- the {OwnerId, missile id} block Server's
-// StarSystem::create_guided sends. Data is not an object: the missile is looked up by id.
+// StarSystem::CreateGuided sends. Data is not an object: the missile is looked up by id.
 // Retail's SEH frame only tears down the scratch watcher on an exception; RAII does the same.
-void SystemManagerTimerTable::AppendTimerListEntry(void* Source)
+void SystemManagerTimerTable::AppendTimerListEntry(void* source)
 {
-    if (Source == nullptr)
+    if (source == nullptr)
         return;
 
-    // The ObjectDb set by SystemManager::SetSharedListHead (FUN_062e68e0); not null-tested, as
+    // The m_ObjectDB set by SystemManager::SetSharedListHead (FUN_062e68e0); not null-tested, as
     // in retail.
-    FBehaviorMissileLaunchedEvent const* const Launch = static_cast<FBehaviorMissileLaunchedEvent const*>(Source);
-    IObjRW* const Candidate = ObjectDb->FindById(&Launch->MissileId);
+    BehaviorMissileLaunchedEvent const* const launch = static_cast<BehaviorMissileLaunchedEvent const*>(source);
+    IObjRW* const candidate = m_ObjectDB->FindByID(&launch->missileID);
 
     // Retail tests both Candidate and Candidate+8.
-    BaseWatcher Scratch;
-    if (Candidate != nullptr)
+    BaseWatcher scratch;
+    if (candidate != nullptr)
     {
-        Watchable* const Target =
-            reinterpret_cast<Watchable*>(reinterpret_cast<unsigned char*>(Candidate) + 8);
-        if (Target != nullptr)
-            Scratch.set(Target);
+        CWatchable* const target =
+            reinterpret_cast<CWatchable*>(reinterpret_cast<unsigned char*>(candidate) + 8);
+        if (target != nullptr)
+            scratch.Set(target);
     }
 
     // std::list _Buynode(Head, Head->Prev): a null Prev means the new node itself.
-    SystemManagerTimerListNode* const Head = ListHeadNode;
-    SystemManagerTimerListNode* Prev = Head->Prev;
+    SystemManagerTimerListNode* const head = m_ListHeadNode;
+    SystemManagerTimerListNode* prev = head->prev;
 
-    SystemManagerTimerListNode* const NewNode =
+    SystemManagerTimerListNode* const newNode =
         static_cast<SystemManagerTimerListNode*>(::operator new(sizeof(SystemManagerTimerListNode)));
-    NewNode->Next = Head;
-    if (Prev == nullptr)
-        Prev = NewNode;
-    NewNode->Prev = Prev;
-    Head->Prev = NewNode;
-    NewNode->Prev->Next = NewNode;
+    newNode->next = head;
+    if (prev == nullptr)
+        prev = newNode;
+    newNode->prev = prev;
+    head->prev = newNode;
+    newNode->prev->next = newNode;
 
     // FUN_062ed070, the watcher copy-ctor overload reading Scratch's watched pointer.
-    Watchable* ScratchTarget = const_cast<Watchable*>(Scratch.target());
-    new (NewNode->Watcher) BaseWatcher(&ScratchTarget);
+    CWatchable* scratchTarget = const_cast<CWatchable*>(scratch.Target());
+    new (newNode->watcher) BaseWatcher(&scratchTarget);
 
-    ++ListCount;
+    ++m_ListCount;
 
-    Scratch.set(nullptr);
+    scratch.Set(nullptr);
 }
 
-// FUN_062e86d0. Candidate is the FBehaviorDamageEvent of IBehaviorManager::Slot00 case 0.
-void SystemManagerTimerTable::AccumulateTimerLevel(void* Candidate)
+// FUN_062e86d0. Candidate is the BehaviorDamageEvent of IBehaviorManager::Slot00 case 0.
+void SystemManagerTimerTable::AccumulateTimerLevel(void* candidate)
 {
-    // Only the param is tested; Owner and its SelfTarget.Iface are dereferenced blind.
-    if (Candidate == nullptr)
+    // Only the param is tested; Owner and its m_SelfTarget.Iface are dereferenced blind.
+    if (candidate == nullptr)
         return;
-    FBehaviorDamageEvent const* const Damage = static_cast<FBehaviorDamageEvent const*>(Candidate);
+    BehaviorDamageEvent const* const damage = static_cast<BehaviorDamageEvent const*>(candidate);
 
-    int const CurrentId = (int)Owner->SelfTarget.Iface->get_id();
+    int const currentID = (int)m_Owner->m_SelfTarget.m_Iface->GetID();
 
-    int const CandidateId = (int)Damage->ObjId;
-    int const CandidateState = Damage->Cause;
+    int const candidateID = (int)damage->objID;
+    int const candidateState = damage->cause;
 
-    if (CandidateId == CurrentId && 1 < CandidateState && CandidateState < 8)
+    if (candidateID == currentID && 1 < candidateState && candidateState < 8)
     {
-        float Value;
-        Value = Damage->Damage;
-        Level += Value;
+        float value;
+        value = damage->damage;
+        m_Level += value;
     }
 }
 
@@ -252,44 +252,44 @@ void SystemManagerTimerTable::AccumulateTimerLevel(void* Candidate)
 // a check.
 bool SystemManagerTimerTable::HasMissileReactionTarget() const
 {
-    float const Best = BestValueSoFar;
-    if (!(Best > 0.0f))
+    float const best = m_BestValueSoFar;
+    if (!(best > 0.0f))
         return false;
 
-    pub::AI::Personality::MissileReactionStruct const& Reaction = Owner->PersonalityData.MissileReaction;
-    return Best <= Reaction.EvadeBreakMissileReactionTime || Best <= Reaction.EvadeSlideMissileReactionTime ||
-           Best <= Reaction.EvadeAfterburnMissileReactionTime;
+    pub::AI::Personality::MissileReactionStruct const& reaction = m_Owner->m_PersonalityData.m_MissileReaction;
+    return best <= reaction.evadeBreakMissileReactionTime || best <= reaction.evadeSlideMissileReactionTime ||
+           best <= reaction.evadeAfterburnMissileReactionTime;
 }
 
-// FUN_062e6c60, RET 4; this = &Sys->Timers. DecayRate is MaxShield + MaxHitPts.
-bool SystemManagerTimerTable::Arm(SystemManager* Owner)
+// FUN_062e6c60, RET 4; this = &Sys->Timers. m_DecayRate is MaxShield + MaxHitPts.
+bool SystemManagerTimerTable::Arm(SystemManager* owner)
 {
-    if (Owner == nullptr)
+    if (owner == nullptr)
         return false;
 
-    Watchable const* const WatcherTarget = Owner->Watcher.target();
-    if (WatcherTarget == nullptr || reinterpret_cast<std::uintptr_t>(WatcherTarget) == 8)
+    CWatchable const* const watcherTarget = owner->m_Watcher.Target();
+    if (watcherTarget == nullptr || reinterpret_cast<std::uintptr_t>(watcherTarget) == 8)
         return false;
 
-    this->Owner = Owner;
+    this->m_Owner = owner;
 
     // Retail re-reads the watcher here.
-    IObjRW* const Object = WatchedObject(Owner->Watcher);
+    IObjRW* const object = WatchedObject(owner->m_Watcher);
     // The scanner equipment id the AI target list rebuild is gated on.
-    if (Object->find_equipment(&ScannerEquipId, 1, EquipTypeScanner) != 0)
+    if (object->FindEquipment(&m_ScannerEquipID, 1, EQUIP_TYPE_SCANNER) != 0)
         return false;
 
-    float HitPts = 0.0f;
-    float MaxHitPts = 0.0f;
-    (void)Object->get_status(HitPts, MaxHitPts);
+    float hitPts = 0.0f;
+    float maxHitPts = 0.0f;
+    (void)object->GetStatus(hitPts, maxHitPts);
 
-    float MaxShield = 0.0f;
-    bool bShieldActive = false;
-    (void)Object->get_shield_status(HitPts, MaxShield, bShieldActive);
+    float maxShield = 0.0f;
+    bool shieldActive = false;
+    (void)object->GetShieldStatus(hitPts, maxShield, shieldActive);
 
-    bBuilt = 0;
-    bKeepCache = 0;
-    DecayRate = MaxShield + MaxHitPts;
+    m_Built = 0;
+    m_KeepCache = 0;
+    m_DecayRate = maxShield + maxHitPts;
 
     return true;
 }
@@ -297,76 +297,76 @@ bool SystemManagerTimerTable::Arm(SystemManager* Owner)
 // ============================================================================
 // FUN_062e72d0 -- rebuild the timer thresholds from Personality. `this` is
 // &SystemManager::Timers, not the ThrustManager (see common_systemmanager.h).
-// Each slot gets TriggerThreshold = <percent> * DecayRate and Duration = <time>
+// Each slot gets m_TriggerThreshold = <percent> * m_DecayRate and Duration = <time>
 // (1.0f for slots 0-2); the slot index follows from the write offset.
 // ============================================================================
 bool SystemManagerTimerTable::RefreshTimerThresholdsFromPersonality()
 {
-    SystemManager* const Sys = Owner;
-    if (Sys == nullptr)
+    SystemManager* const sys = m_Owner;
+    if (sys == nullptr)
         return true;
 
-    pub::AI::Personality const& P = Sys->PersonalityData;
-    pub::AI::Personality::DamageReactionStruct const& D = P.DamageReaction;
-    pub::AI::Personality::FormationUseStruct const& F = P.FormationParams;
+    pub::AI::Personality const& p = sys->m_PersonalityData;
+    pub::AI::Personality::DamageReactionStruct const& d = p.m_DamageReaction;
+    pub::AI::Personality::FormationUseStruct const& f = p.m_FormationParams;
 
-    float const Scale = DecayRate;
+    float const scale = m_DecayRate;
 
-    SustainedThresholdTimer* const Timers = this->Timers;
+    SustainedThresholdTimer* const timers = this->m_Timers;
 
     // Slot 0 (Personality +0x1770)
-    Timers[0].TriggerThreshold = D.EvadeBreakDamageTriggerPercent * Scale;
-    Timers[0].Duration = 1.0f;
+    timers[0].m_TriggerThreshold = d.evadeBreakDamageTriggerPercent * scale;
+    timers[0].m_Duration = 1.0f;
 
     // Slot 1 (+0x1774)
-    Timers[1].TriggerThreshold = D.EvadeDodgeMoreDamageTriggerPercent * Scale;
-    Timers[1].Duration = 1.0f;
+    timers[1].m_TriggerThreshold = d.evadeDodgeMoreDamageTriggerPercent * scale;
+    timers[1].m_Duration = 1.0f;
 
     // Slot 2 (+0x1798)
-    Timers[2].TriggerThreshold = D.BrakeReverseDamageTriggerPercent * Scale;
-    Timers[2].Duration = 1.0f;
+    timers[2].m_TriggerThreshold = d.brakeReverseDamageTriggerPercent * scale;
+    timers[2].m_Duration = 1.0f;
 
     // Slot 3 (+0x1780 / +0x1784)
-    Timers[3].TriggerThreshold = D.EngineKillFaceDamageTriggerPercent * Scale;
-    Timers[3].Duration = D.EngineKillFaceDamageTriggerTime;
+    timers[3].m_TriggerThreshold = d.engineKillFaceDamageTriggerPercent * scale;
+    timers[3].m_Duration = d.engineKillFaceDamageTriggerTime;
 
     // Slot 4 (+0x1790 / +0x1794)
-    Timers[4].TriggerThreshold = D.AfterburnerDamageTriggerPercent * Scale;
-    Timers[4].Duration = D.AfterburnerDamageTriggerTime;
+    timers[4].m_TriggerThreshold = d.afterburnerDamageTriggerPercent * scale;
+    timers[4].m_Duration = d.afterburnerDamageTriggerTime;
 
     // Slot 5 (+0x1788 / +0x178c)
-    Timers[5].TriggerThreshold = D.RollDamageTriggerPercent * Scale;
-    Timers[5].Duration = D.RollDamageTriggerTime;
+    timers[5].m_TriggerThreshold = d.rollDamageTriggerPercent * scale;
+    timers[5].m_Duration = d.rollDamageTriggerTime;
 
     // Slot 6 (+0x17a4 / +0x17a8)
-    Timers[6].TriggerThreshold = D.FireGunsDamageTriggerPercent * Scale;
-    Timers[6].Duration = D.FireGunsDamageTriggerTime;
+    timers[6].m_TriggerThreshold = d.fireGunsDamageTriggerPercent * scale;
+    timers[6].m_Duration = d.fireGunsDamageTriggerTime;
 
     // Slot 7 (+0x1778 / +0x177c)
-    Timers[7].TriggerThreshold = D.DropMinesDamageTriggerPercent * Scale;
-    Timers[7].Duration = D.DropMinesDamageTriggerTime;
+    timers[7].m_TriggerThreshold = d.dropMinesDamageTriggerPercent * scale;
+    timers[7].m_Duration = d.dropMinesDamageTriggerTime;
 
     // Slot 8 (+0x179c / +0x17a0)
-    Timers[8].TriggerThreshold = D.FireMissilesDamageTriggerPercent * Scale;
-    Timers[8].Duration = D.FireMissilesDamageTriggerTime;
+    timers[8].m_TriggerThreshold = d.fireMissilesDamageTriggerPercent * scale;
+    timers[8].m_Duration = d.fireMissilesDamageTriggerTime;
 
     // Slot 9 (+0x17d4 / +0x17d8)
-    Timers[9].TriggerThreshold = F.BreakFormationDamageTriggerPercent * Scale;
-    Timers[9].Duration = F.BreakFormationDamageTriggerTime;
+    timers[9].m_TriggerThreshold = f.breakFormationDamageTriggerPercent * scale;
+    timers[9].m_Duration = f.breakFormationDamageTriggerTime;
 
     // Slot 10 (+0x17dc / +0x17e0)
-    Timers[10].TriggerThreshold = F.BreakApartFormationDamageTriggerPercent * Scale;
-    Timers[10].Duration = F.BreakApartFormationDamageTriggerTime;
+    timers[10].m_TriggerThreshold = f.breakApartFormationDamageTriggerPercent * scale;
+    timers[10].m_Duration = f.breakApartFormationDamageTriggerTime;
 
     return true;
 }
 
 // ============================================================================
 // FUN_062e6d40 -- the missile-reaction candidate scan; `this` is &Timers.
-// The nearest closing candidate within EvadeMissileDistance wins; the tail then
+// The nearest closing candidate within evadeMissileDistance wins; the tail then
 // computes a time-to-impact estimate:
 //     BestDistance / (|CandidateVel| - |OwnerVel| * dot(norm OwnerVel, norm CandidateVel))
-// kept unrounded, and commits it to BestValueSoFar only when strictly less than
+// kept unrounded, and commits it to m_BestValueSoFar only when strictly less than
 // the previous value and strictly greater than zero (unordered fails both).
 // SystemManagerTimerTable::HasMissileReactionTarget compares that against three
 // MissileReaction time thresholds. Retail calls get_velocity on the owner twice
@@ -374,168 +374,168 @@ bool SystemManagerTimerTable::RefreshTimerThresholdsFromPersonality()
 // ============================================================================
 void SystemManagerTimerTable::UpdateCandidateScan(float /*UnusedArg*/)
 {
-    BaseWatcher* const BestWatcher =
-        reinterpret_cast<BaseWatcher*>(BestCandidateWatcherBytes);
+    BaseWatcher* const bestWatcher =
+        reinterpret_cast<BaseWatcher*>(m_BestCandidateWatcherBytes);
 
-    BestWatcher->set(nullptr);
+    bestWatcher->Set(nullptr);
 
-    float const kNoCandidate = 3.402823466e38f;      // FLT_MAX
+    float const NO_CANDIDATE = 3.402823466e38f;      // FLT_MAX
 
     // Only ListCount is tested; Owner is dereferenced unguarded inside the loop.
-    if (ListCount == 0)
+    if (m_ListCount == 0)
     {
-        BestValueSoFar = kNoCandidate;
+        m_BestValueSoFar = NO_CANDIDATE;
         return;
     }
 
-    SystemManagerTimerListNode* const Head = ListHeadNode;
-    SystemManagerTimerListNode* Cur = Head->Next;
-    if (Cur == Head)
+    SystemManagerTimerListNode* const head = m_ListHeadNode;
+    SystemManagerTimerListNode* cur = head->next;
+    if (cur == head)
     {
-        BestValueSoFar = kNoCandidate;
+        m_BestValueSoFar = NO_CANDIDATE;
         return;
     }
 
-    bool bFound = false;
-    float BestDistance = kNoCandidate;
-    Vector BestCandidateVelocity = { 0.0f, 0.0f, 0.0f };
+    bool found = false;
+    float bestDistance = NO_CANDIDATE;
+    Vector bestCandidateVelocity = { 0.0f, 0.0f, 0.0f };
 
     while (true)
     {
-        BaseWatcher* const NodeWatcher = reinterpret_cast<BaseWatcher*>(Cur->Watcher);
-        Watchable const* const Watched = NodeWatcher->target();
+        BaseWatcher* const nodeWatcher = reinterpret_cast<BaseWatcher*>(cur->watcher);
+        CWatchable const* const watched = nodeWatcher->Target();
 
         // A null (or literal 8) target is gone: unlink, destroy, free and keep walking --
         // the list's garbage collector.
-        if (Watched == nullptr || reinterpret_cast<std::uintptr_t>(Watched) == 8)
+        if (watched == nullptr || reinterpret_cast<std::uintptr_t>(watched) == 8)
         {
-            SystemManagerTimerListNode* const Next = Cur->Next;
-            SystemManagerTimerListNode* const Prev = Cur->Prev;
-            Prev->Next = Next;
-            Next->Prev = Prev;
-            NodeWatcher->~BaseWatcher();             // FUN_062b57e0 with flag 0
-            ::operator delete(Cur);
-            --ListCount;
-            Cur = Next;
+            SystemManagerTimerListNode* const next = cur->next;
+            SystemManagerTimerListNode* const prev = cur->prev;
+            prev->next = next;
+            next->prev = prev;
+            nodeWatcher->~BaseWatcher();             // FUN_062b57e0 with flag 0
+            ::operator delete(cur);
+            --m_ListCount;
+            cur = next;
         }
         else
         {
-            IObjRW* const Candidate =
-                ObjRwFromWatchable(Watched);
+            IObjRW* const candidate =
+                ObjRwFromWatchable(watched);
 
-            SystemManager* const Owner = this->Owner;
+            SystemManager* const owner = this->m_Owner;
 
             // Lazily cached centre/radius; Iface is not null-tested.
-            if (Owner->SelfTarget.bPosValid == 0)
+            if (owner->m_SelfTarget.m_PosValid == 0)
             {
-                Owner->SelfTarget.bPosValid = 1;
-                (void)Owner->SelfTarget.Iface->get_physical_radius(
-                    Owner->SelfTarget.CachedRadius, Owner->SelfTarget.CachedPos);
+                owner->m_SelfTarget.m_PosValid = 1;
+                (void)owner->m_SelfTarget.m_Iface->GetPhysicalRadius(
+                    owner->m_SelfTarget.m_CachedRadius, owner->m_SelfTarget.m_CachedPos);
             }
 
-            Vector const& CandidatePos = Candidate->get_position();
-            Vector Delta;
-            Vec3Assign(&Delta,
-                Owner->SelfTarget.CachedPos.x - CandidatePos.x,
-                Owner->SelfTarget.CachedPos.y - CandidatePos.y,
-                Owner->SelfTarget.CachedPos.z - CandidatePos.z);
+            Vector const& candidatePos = candidate->GetPosition();
+            Vector delta;
+            Vec3Assign(&delta,
+                owner->m_SelfTarget.m_CachedPos.x - candidatePos.x,
+                owner->m_SelfTarget.m_CachedPos.y - candidatePos.y,
+                owner->m_SelfTarget.m_CachedPos.z - candidatePos.z);
 
             // Keep only candidates closing on the owner (strictly positive, unrounded dot).
-            Vector const CandidateVelocity = Candidate->get_velocity();
-            double const Along = ((double)Delta.z * CandidateVelocity.z +
-                                  (double)Delta.y * CandidateVelocity.y) +
-                                 (double)Delta.x * CandidateVelocity.x;
+            Vector const candidateVelocity = candidate->GetVelocity();
+            double const along = ((double)delta.z * candidateVelocity.z +
+                                  (double)delta.y * candidateVelocity.y) +
+                                 (double)delta.x * candidateVelocity.x;
 
-            if (Along > 0.0)
+            if (along > 0.0)
             {
                 // Unrounded for both strict compares.
-                double const Distance = std::sqrt(
-                    ((double)Delta.z * Delta.z + (double)Delta.y * Delta.y) +
-                    (double)Delta.x * Delta.x);
+                double const distance = std::sqrt(
+                    ((double)delta.z * delta.z + (double)delta.y * delta.y) +
+                    (double)delta.x * delta.x);
 
                 // Personality+0x23C.
-                float const MaxRange = Owner->PersonalityData.MissileReaction.EvadeMissileDistance;
+                float const maxRange = owner->m_PersonalityData.m_MissileReaction.evadeMissileDistance;
 
-                if (Distance < MaxRange && Distance < BestDistance)
+                if (distance < maxRange && distance < bestDistance)
                 {
-                    BestDistance = (float)Distance;
-                    BestCandidateVelocity = Candidate->get_velocity();
-                    BestWatcher->set(Watched);
-                    bFound = true;
+                    bestDistance = (float)distance;
+                    bestCandidateVelocity = candidate->GetVelocity();
+                    bestWatcher->Set(watched);
+                    found = true;
                 }
             }
 
-            Cur = Cur->Next;
+            cur = cur->next;
         }
 
-        if (ListCount == 0 || Cur == Head)
+        if (m_ListCount == 0 || cur == head)
             break;
     }
 
     // Owner and its Iface are dereferenced blind below.
-    if (!bFound)
+    if (!found)
     {
-        BestValueSoFar = kNoCandidate;
+        m_BestValueSoFar = NO_CANDIDATE;
         return;
     }
 
     // ---- the x87 tail (see the header comment) ----
-    Vector OwnerVelocity = this->Owner->SelfTarget.Iface->get_velocity();
+    Vector ownerVelocity = this->m_Owner->m_SelfTarget.m_Iface->GetVelocity();
 
-    Vector OwnerDirection;
-    Vector CandidateDirection;
-    (void)VecNormalize3(&OwnerVelocity, &OwnerDirection);
-    (void)VecNormalize3(&BestCandidateVelocity, &CandidateDirection);
-    float const Dot = ClampedDot3(OwnerDirection, CandidateDirection);
+    Vector ownerDirection;
+    Vector candidateDirection;
+    (void)VecNormalize3(&ownerVelocity, &ownerDirection);
+    (void)VecNormalize3(&bestCandidateVelocity, &candidateDirection);
+    float const dot = ClampedDot3(ownerDirection, candidateDirection);
 
     // Retail calls get_velocity() a second time into the same slot.
-    OwnerVelocity = this->Owner->SelfTarget.Iface->get_velocity();
+    ownerVelocity = this->m_Owner->m_SelfTarget.m_Iface->GetVelocity();
 
     // Everything below stays on the x87 stack until the final store.
-    double const CandidateSpeed = std::sqrt(
-        ((double)BestCandidateVelocity.y * BestCandidateVelocity.y +
-         (double)BestCandidateVelocity.z * BestCandidateVelocity.z) +
-        (double)BestCandidateVelocity.x * BestCandidateVelocity.x);
-    double const OwnerSpeed = std::sqrt(
-        ((double)OwnerVelocity.z * OwnerVelocity.z +
-         (double)OwnerVelocity.y * OwnerVelocity.y) +
-        (double)OwnerVelocity.x * OwnerVelocity.x);
+    double const candidateSpeed = std::sqrt(
+        ((double)bestCandidateVelocity.y * bestCandidateVelocity.y +
+         (double)bestCandidateVelocity.z * bestCandidateVelocity.z) +
+        (double)bestCandidateVelocity.x * bestCandidateVelocity.x);
+    double const ownerSpeed = std::sqrt(
+        ((double)ownerVelocity.z * ownerVelocity.z +
+         (double)ownerVelocity.y * ownerVelocity.y) +
+        (double)ownerVelocity.x * ownerVelocity.x);
 
-    double const ClosingRate = CandidateSpeed - OwnerSpeed * Dot;
-    double const Estimate = BestDistance / ClosingRate;
+    double const closingRate = candidateSpeed - ownerSpeed * dot;
+    double const estimate = bestDistance / closingRate;
 
-    if (Estimate < BestValueSoFar && Estimate > 0.0)
-        BestValueSoFar = (float)Estimate;
+    if (estimate < m_BestValueSoFar && estimate > 0.0)
+        m_BestValueSoFar = (float)estimate;
 }
 
 // ============================================================================
 // FUN_062e7010; `this` is &Timers. DeltaTime is passed through to the candidate
 // scan, which does not read it.
 // ============================================================================
-void SystemManagerTimerTable::Update(float DeltaTime)
+void SystemManagerTimerTable::Update(float deltaTime)
 {
-    UpdateCandidateScan(DeltaTime);
+    UpdateCandidateScan(deltaTime);
 
     // FUN_062e6a20 eleven times: slots 0-7 inlined, 8-10 as real calls; identical bodies.
-    for (int Slot = 0; Slot < 11; ++Slot)
-        (void)Timers[Slot].Update(DeltaTime, Level);
+    for (int slot = 0; slot < 11; ++slot)
+        (void)m_Timers[slot].Update(deltaTime, m_Level);
 
     // Decay only while the old Level is positive. The unrounded difference is tested, so
     // only a strictly negative result clamps to 0.
-    if (!(Level > 0.0f))
+    if (!(m_Level > 0.0f))
         return;
 
-    double const NewLevel = Level -
-        (double)DecayScale * DecayRate * DeltaTime;
-    Level = (float)NewLevel;
-    if (NewLevel < 0.0)
-        Level = 0.0f;
+    double const newLevel = m_Level -
+        (double)m_DecayScale * m_DecayRate * deltaTime;
+    m_Level = (float)newLevel;
+    if (newLevel < 0.0)
+        m_Level = 0.0f;
 }
 
 using namespace CmnAiSteer;
 
 // ============================================================================
-// FAiTarget's two out-of-line methods, and the "pick the obstacle worth
+// AITarget's two out-of-line methods, and the "pick the obstacle worth
 // dodging" scan that uses them.
 // ============================================================================
 
@@ -544,86 +544,86 @@ namespace
 {
     // .data:DAT_063ec6b0 == 1.0f. Never written; read only by SystemManagerTimerTable::FindClosestObstacleToAvoid,
     // twice, to scale a radius before a collision test -- a tuning knob shipped at default.
-    float const g_AiObstacleRadiusScale = 1.0f;
+    float const AI_OBSTACLE_RADIUS_SCALE = 1.0f;
 
     // get_scanlist's `Type` and the per-candidate type re-test; retail spells it twice.
-    unsigned const kAvoidScanTypeMask = 0x207f8010;
+    unsigned const AVOID_SCAN_TYPE_MASK = 0x207f8010;
 
-    // SystemManager+0x14FC -- the owner's own FAiTarget. Duplicates common_aitargetlist.cpp's
+    // SystemManager+0x14FC -- the owner's own AITarget. Duplicates common_aitargetlist.cpp's
     // OwnerElementOf(), which has internal linkage there.
-    FAiTarget* AiTargetOwnerElementOf(SystemManager* Sys)
+    AITarget* AITargetOwnerElementOf(SystemManager* sys)
     {
-        return &Sys->SelfTarget;
+        return &sys->m_SelfTarget;
     }
 
     // SystemManagerTimerTable::FindClosestObstacleToAvoid re-derives this nine times (once per candidate in the loop)
     // rather than caching it; reproduced, since the watcher target can go null in between.
-    IObjRW* AiOwnerObjectOf(SystemManager* Sys)
+    IObjRW* AIOwnerObjectOf(SystemManager* sys)
     {
-        return WatchedObject(Sys->Watcher);
+        return WatchedObject(sys->m_Watcher);
     }
 
     // Lazily cached type flags, inlined three times in SystemManagerTimerTable::FindClosestObstacleToAvoid. Unlike
-    // FAiTarget::RefreshPos, the guard is raised after the vcall (as in the copies in
+    // AITarget::RefreshPos, the guard is raised after the vcall (as in the copies in
     // common_largeshipbehavior.cpp and common_aitargetlist.cpp). No null test on Iface.
-    void RefreshAiTargetFlags(FAiTarget& Self)
+    void RefreshAITargetFlags(AITarget& self)
     {
-        if (Self.bFlagsValid != 0)
+        if (self.m_FlagsValid != 0)
             return;
-        Self.Iface->get_type(Self.CachedFlags);
-        Self.bFlagsValid = 1;
+        self.m_Iface->GetType(self.m_CachedFlags);
+        self.m_FlagsValid = 1;
     }
 }
 
 // FUN_062e7a30. See common_aisteer.h for the receiver identification, the inverted reject
 // tests and the swapped geometry arms.
-IObjInspect* SystemManagerTimerTable::FindClosestObstacleToAvoid(unsigned ExcludeId,
-                                                                 unsigned TypeMask)
+IObjInspect* SystemManagerTimerTable::FindClosestObstacleToAvoid(unsigned excludeID,
+                                                                 unsigned typeMask)
 {
-    SystemManager* const Sys = Owner;
-    FAiTarget* const OwnerElem = AiTargetOwnerElementOf(Sys);
+    SystemManager* const sys = m_Owner;
+    AITarget* const ownerElem = AITargetOwnerElementOf(sys);
 
     // ---- too slow to need to dodge anything ----
-    Vector const OwnerVelocity = OwnerElem->Iface->get_velocity();
+    Vector const ownerVelocity = ownerElem->m_Iface->GetVelocity();
     // The rounded Speed is used later, but the test compares the unrounded length
     // (unordered continues).
-    double const SpeedExact = VectorLengthX87(OwnerVelocity);
-    float const Speed = (float)(SpeedExact);
-    if (SpeedExact < 5.0) // .rdata:063a078c
+    double const speedExact = VectorLengthX87(ownerVelocity);
+    float const speed = (float)(speedExact);
+    if (speedExact < 5.0) // .rdata:063a078c
         return nullptr;
 
     // ---- the owner's frame and swept radius ----
     // Retail calls slot 4 (get_orientation), an /OPT:ICF fold of get_transform (see
     // common_iface.h), and reads the Transform off it.
-    Transform const& OwnerXform = OwnerElem->Iface->get_transform();
-    OwnerElem->RefreshPos(); // FUN_062c47c0
-    float const OwnerRadiusScaled = OwnerElem->CachedRadius * g_AiObstacleRadiusScale;
+    Transform const& ownerXform = ownerElem->m_Iface->GetTransform();
+    ownerElem->RefreshPos(); // FUN_062c47c0
+    float const ownerRadiusScaled = ownerElem->m_CachedRadius * AI_OBSTACLE_RADIUS_SCALE;
 
     // FUN_062e6150 returns the negated column 2 of the rotation -- this module's "forward",
     // so the dot test below reads as "is the candidate ahead".
-    Vector Heading{ 0.0f, 0.0f, 0.0f };
-    GetNegatedIfaceDirection(&Heading, AiOwnerObjectOf(Sys));
+    Vector heading{ 0.0f, 0.0f, 0.0f };
+    GetNegatedIfaceDirection(&heading, AIOwnerObjectOf(sys));
 
     // ---- engine-readiness gate ----
     // 0.5 is the double at .rdata:0639df88, so the product is evaluated in double; a NaN
     // readiness goes on.
-    double const Readiness =
-        (double)(Behavior_GetSpeed(AiOwnerObjectOf(Sys), 1.0f,
-                                                         ThrustEquipTradelane)) * 0.5;
-    if (Readiness <= 1.0) // .rdata:0639a1d0
+    double const readiness =
+        (double)(Behavior_GetSpeed(AIOwnerObjectOf(sys), 1.0f,
+                                                         THRUST_EQUIP_TRADELANE)) * 0.5;
+    if (readiness <= 1.0) // .rdata:0639a1d0
         return nullptr;
 
     // ---- the look-ahead horizon ----
     // FUN_062e59b0. `stopping distance / speed + 6 seconds` is a time; Reach is how far the
     // ship travels in it. LookAheadTime is the rounded image, but ReachSq is built from the
     // unrounded time and rounded once.
-    double const LookAheadTimeExact =
-        (double)(Behavior_QueryChainedRadiusEffect(AiOwnerObjectOf(Sys), 0.0f,
-                                                              ThrustEquipTradelane)) / Speed
+    double const lookAheadTimeExact =
+        (double)(Behavior_QueryChainedRadiusEffect(AIOwnerObjectOf(sys), 0.0f,
+                                                              THRUST_EQUIP_TRADELANE)) / speed
         + 6.0; // .rdata:063a07e0
-    float const LookAheadTime = (float)(LookAheadTimeExact);
-    double const Reach = LookAheadTimeExact * Speed;
-    float const ReachSq = (float)(Reach * Reach);
+    float const lookAheadTime = (float)(lookAheadTimeExact);
+    double const reach = lookAheadTimeExact * speed;
+    float const reachSq = (float)(reach * reach);
 
     // ---- the owner's own archetype box, inflated ----
     // Interleaved {MinX, MaxX, MinY, MaxY, MinZ, MaxZ}, the Aabb layout
@@ -631,225 +631,225 @@ IObjInspect* SystemManagerTimerTable::FindClosestObstacleToAvoid(unsigned Exclud
     // Deviation: retail leaves the six slots uninitialised when get_archetype_extents fails
     // (-5 without SurfaceExtentsPtr) and still uses them; the port zero-fills them. The
     // watcher target is not null-tested, as in retail.
-    float OwnerBox[6] = { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
+    float ownerBox[6] = { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
     {
-        Vector OwnerMin{ 0.0f, 0.0f, 0.0f };
-        Vector OwnerMax{ 0.0f, 0.0f, 0.0f };
-        if (AiOwnerObjectOf(Sys)->get_archetype_extents(OwnerMin, OwnerMax) == 0)
+        Vector ownerMin{ 0.0f, 0.0f, 0.0f };
+        Vector ownerMax{ 0.0f, 0.0f, 0.0f };
+        if (AIOwnerObjectOf(sys)->GetArchetypeExtents(ownerMin, ownerMax) == 0)
         {
-            OwnerBox[0] = OwnerMin.x * 1.5f;
-            OwnerBox[1] = OwnerMax.x * 1.5f;
-            OwnerBox[2] = OwnerMin.y * 1.5f;
-            OwnerBox[3] = OwnerMax.y * 1.5f;
-            OwnerBox[4] = OwnerMin.z * 1.5f;
-            OwnerBox[5] = OwnerMax.z * 1.5f;
+            ownerBox[0] = ownerMin.x * 1.5f;
+            ownerBox[1] = ownerMax.x * 1.5f;
+            ownerBox[2] = ownerMin.y * 1.5f;
+            ownerBox[3] = ownerMax.y * 1.5f;
+            ownerBox[4] = ownerMin.z * 1.5f;
+            ownerBox[5] = ownerMax.z * 1.5f;
         }
     }
 
     // ---- who the owner is flying formation with ----
     // No null test on the watcher target, as in retail.
-    IObjRW* OwnerFormationLeader = nullptr;
-    AiOwnerObjectOf(Sys)->get_formation_leader(OwnerFormationLeader);
+    IObjRW* ownerFormationLeader = nullptr;
+    AIOwnerObjectOf(sys)->GetFormationLeader(ownerFormationLeader);
 
     // ---- the scanner, and its scan list ----
     // The one watcher read retail guards.
-    IObjRW* const Scanner = AiOwnerObjectOf(Sys);
-    if (Scanner == nullptr)
+    IObjRW* const scanner = AIOwnerObjectOf(sys);
+    if (scanner == nullptr)
         return nullptr;
 
     // FUN_062e8270 (EquipStatus's inlined ctor) only masks bitfields of an uninitialised
     // local; only bit 0x02 of Flags is read and that mask clears it, so zero-init is
-    // equivalent (as in SystemManagerTimerTable::BuildAiTargetList).
-    EquipStatus Status = {};
+    // equivalent (as in SystemManagerTimerTable::BuildAITargetList).
+    EquipStatus status = {};
 
-    ScanList const* List = nullptr;
-    Scanner->get_equipment_status(Status, ScannerEquipId);
-    if ((Status.Flags & EquipStatusFlagDestroyed) == 0)
+    ScanList const* list = nullptr;
+    scanner->GetEquipmentStatus(status, m_ScannerEquipID);
+    if ((status.flags & EQUIP_STATUS_FLAG_DESTROYED) == 0)
     {
         // A destroyed scanner leaves List null: "no obstacle". No null test on the watcher
         // target, as in retail.
-        AiOwnerObjectOf(Sys)->get_scanlist(List, kAvoidScanTypeMask, bKeepCache != 0);
+        AIOwnerObjectOf(sys)->GetScanlist(list, AVOID_SCAN_TYPE_MASK, m_KeepCache != 0);
     }
-    if (List == nullptr)
+    if (list == nullptr)
         return nullptr;
 
     // ---- one pass over the scanner's contacts ----
     // Count is compared unsigned and re-read every iteration, as in retail.
-    IObjInspect* Result = nullptr;
-    float BestDistance = 1.0e12f;                   // 0x5368d4a5
+    IObjInspect* result = nullptr;
+    float bestDistance = 1.0e12f;                   // 0x5368d4a5
 
     // Retail keeps one 0x88-byte scratch record on its frame and re-Init()s it per
-    // candidate; zero-filled once here, as SystemManagerTimerTable::BuildAiTargetList does.
-    FAiTarget Candidate;
-    std::memset(&Candidate, 0, sizeof(Candidate));
+    // candidate; zero-filled once here, as SystemManagerTimerTable::BuildAITargetList does.
+    AITarget candidate;
+    std::memset(&candidate, 0, sizeof(candidate));
 
-    for (unsigned Index = 0; Index < (unsigned)List->Count; ++Index)
+    for (unsigned index = 0; index < (unsigned)list->m_Count; ++index)
     {
         // Retail also re-tests the adjusted pointer (dead: only a literal 0x8 entry hits it).
-        IObjRW* const CandidateObj =
-            WatchedObject(List->Entries[Index]);
-        if (CandidateObj == nullptr)
+        IObjRW* const candidateObj =
+            WatchedObject(list->m_Entries[index]);
+        if (candidateObj == nullptr)
             continue;
 
         // The owner is the attitude reference (+0x80), the contact goes in +0x84.
-        Candidate.Init(AiOwnerObjectOf(Sys), CandidateObj);
+        candidate.Init(AIOwnerObjectOf(sys), candidateObj);
 
         // The caller's own type filter.
-        RefreshAiTargetFlags(Candidate);
-        if ((Candidate.CachedFlags & TypeMask) == 0)
+        RefreshAITargetFlags(candidate);
+        if ((candidate.m_CachedFlags & typeMask) == 0)
             continue;
 
-        Candidate.RefreshPos();
+        candidate.RefreshPos();
 
         // Is it ahead? Kept when in the forward half-space (reject on a strict dot < 0). The
         // sum stays unrounded in retail's operand order.
-        Vector const ToCandidate = Sub(Candidate.CachedPos, OwnerXform.Translation);
-        double const AheadDot =
-            ((double)(Heading.x) * ToCandidate.x + (double)(Heading.z) * ToCandidate.z) +
-            (double)(Heading.y) * ToCandidate.y;
-        if (AheadDot < 0.0) // .rdata:06399408
+        Vector const toCandidate = Sub(candidate.m_CachedPos, ownerXform.translation);
+        double const aheadDot =
+            ((double)(heading.x) * toCandidate.x + (double)(heading.z) * toCandidate.z) +
+            (double)(heading.y) * toCandidate.y;
+        if (aheadDot < 0.0) // .rdata:06399408
             continue;
 
         // Inside the look-ahead? Reject on a strict LenSq > ReachSq (unrounded vs float).
-        double const ToCandidateLenSq =
-            ((double)(ToCandidate.x) * ToCandidate.x + (double)(ToCandidate.z) * ToCandidate.z) +
-            (double)(ToCandidate.y) * ToCandidate.y;
-        if (ToCandidateLenSq > ReachSq)
+        double const toCandidateLenSq =
+            ((double)(toCandidate.x) * toCandidate.x + (double)(toCandidate.z) * toCandidate.z) +
+            (double)(toCandidate.y) * toCandidate.y;
+        if (toCandidateLenSq > reachSq)
             continue;
 
-        if (Candidate.Iface->get_id() == ExcludeId)
+        if (candidate.m_Iface->GetID() == excludeID)
             continue;
 
         // Never dodge yourself. Retail asks the owner first, then the candidate; order kept
         // because both are virtual calls.
         {
-            unsigned const OwnerId = OwnerElem->Iface->get_id();
-            unsigned const CandidateId = Candidate.Iface->get_id();
-            if (CandidateId == OwnerId)
+            unsigned const ownerID = ownerElem->m_Iface->GetID();
+            unsigned const candidateID = candidate.m_Iface->GetID();
+            if (candidateID == ownerID)
                 continue;
         }
 
         // The scan-list mask re-applied; the scanner can return contacts outside it.
-        RefreshAiTargetFlags(Candidate);
-        if ((Candidate.CachedFlags & kAvoidScanTypeMask) == 0)
+        RefreshAITargetFlags(candidate);
+        if ((candidate.m_CachedFlags & AVOID_SCAN_TYPE_MASK) == 0)
             continue;
 
         // Too big to dodge (planets, stations): reject on a strict radius > 1000.
-        Candidate.RefreshPos();
-        if (Candidate.CachedRadius > 1000.0f) // .rdata:063a0608
+        candidate.RefreshPos();
+        if (candidate.m_CachedRadius > 1000.0f) // .rdata:063a0608
             continue;
 
         // ---- pick the geometry arm and the horizon ----
-        RefreshAiTargetFlags(Candidate);
-        float EffectiveTime = LookAheadTime;
+        RefreshAITargetFlags(candidate);
+        float effectiveTime = lookAheadTime;
         // Bit 29 of the type flags.
-        bool bUseBoxTest = ((Candidate.CachedFlags >> 29) & 1) != 0;
+        bool useBoxTest = ((candidate.m_CachedFlags >> 29) & 1) != 0;
 
-        IObjRW* CandidateLeader = nullptr;
-        Candidate.Iface->get_formation_leader(CandidateLeader);
-        if (CandidateLeader != nullptr && OwnerFormationLeader != nullptr)
+        IObjRW* candidateLeader = nullptr;
+        candidate.m_Iface->GetFormationLeader(candidateLeader);
+        if (candidateLeader != nullptr && ownerFormationLeader != nullptr)
         {
             // Retail asks the candidate's leader first.
-            unsigned const CandidateLeaderId = CandidateLeader->get_id();
-            unsigned const OwnerLeaderId = OwnerFormationLeader->get_id();
-            if (CandidateLeaderId == OwnerLeaderId)
+            unsigned const candidateLeaderID = candidateLeader->GetID();
+            unsigned const ownerLeaderID = ownerFormationLeader->GetID();
+            if (candidateLeaderID == ownerLeaderID)
             {
                 // A wingman in the same formation gets the tight box test over
                 // a much shorter horizon -- you are supposed to fly close to it.
-                bUseBoxTest = true;
-                EffectiveTime = 0.3f; // 0x3e99999a
+                useBoxTest = true;
+                effectiveTime = 0.3f; // 0x3e99999a
             }
         }
 
         // ---- both bodies' travel over the horizon ----
-        Candidate.RefreshPos();
-        Vector const CandidatePos = Candidate.CachedPos;
-        Vector const CandidateVelocity = Candidate.Iface->get_velocity();
-        float const OwnerTravel = EffectiveTime * Speed;
+        candidate.RefreshPos();
+        Vector const candidatePos = candidate.m_CachedPos;
+        Vector const candidateVelocity = candidate.m_Iface->GetVelocity();
+        float const ownerTravel = effectiveTime * speed;
         // The unrounded length times EffT, rounded once.
-        float const CandidateTravel =
-            (float)(VectorLengthX87(CandidateVelocity) * EffectiveTime);
+        float const candidateTravel =
+            (float)(VectorLengthX87(candidateVelocity) * effectiveTime);
         // Retail stores both travels negated; kept positive here with the sign moved to the
         // use sites.
 
-        bool bWouldCollide = false;
-        if (bUseBoxTest)
+        bool wouldCollide = false;
+        if (useBoxTest)
         {
             // ---- oriented-box sweep ----
-            Vector CandidateMin{ 0.0f, 0.0f, 0.0f };
-            Vector CandidateMax{ 0.0f, 0.0f, 0.0f };
+            Vector candidateMin{ 0.0f, 0.0f, 0.0f };
+            Vector candidateMax{ 0.0f, 0.0f, 0.0f };
             // Unlike the owner's extents, a failing query here rejects the candidate.
-            if (Candidate.Iface->get_archetype_extents(CandidateMin, CandidateMax) != 0)
+            if (candidate.m_Iface->GetArchetypeExtents(candidateMin, candidateMax) != 0)
                 continue;
 
             // The box swept along its own local -Z. Retail does not apply the 1.5f inflation to
             // the candidate, only to the owner.
-            float const CandidateBox[6] = {
-                CandidateMin.x, CandidateMax.x,
-                CandidateMin.y, CandidateMax.y,
-                CandidateMin.z - CandidateTravel, CandidateMax.z
+            float const candidateBox[6] = {
+                candidateMin.x, candidateMax.x,
+                candidateMin.y, candidateMax.y,
+                candidateMin.z - candidateTravel, candidateMax.z
             };
 
             // The owner's swept Z minimum changes per candidate; retail saves and restores it.
-            float const SavedOwnerMinZ = OwnerBox[4];
-            OwnerBox[4] = SavedOwnerMinZ - OwnerTravel;
+            float const savedOwnerMinZ = ownerBox[4];
+            ownerBox[4] = savedOwnerMinZ - ownerTravel;
 
             // Slot 4 again (folded with get_transform).
-            Transform const& CandidateXform = Candidate.Iface->get_transform();
+            Transform const& candidateXform = candidate.m_Iface->GetTransform();
             // Retail tests the result "== 1"; same thing for a bool.
-            bWouldCollide = TransformedBoxesIntersect(OwnerXform, OwnerBox,
-                                                      CandidateXform, CandidateBox);
+            wouldCollide = TransformedBoxesIntersect(ownerXform, ownerBox,
+                                                      candidateXform, candidateBox);
 
-            OwnerBox[4] = SavedOwnerMinZ;
+            ownerBox[4] = savedOwnerMinZ;
         }
         else
         {
             // ---- swept-sphere time of impact ----
             // FUN_062e6070; its only call site in the module.
-            float const CandidateRadiusScaled =
-                GetAiTargetEffectiveRadius(&Candidate) * g_AiObstacleRadiusScale;
+            float const candidateRadiusScaled =
+                GetAITargetEffectiveRadius(&candidate) * AI_OBSTACLE_RADIUS_SCALE;
 
             // The candidate's forward (negated column 2, FUN_062c5a70), as for the owner.
-            Transform const& CandidateXform = Candidate.Iface->get_transform();
-            Vector const CandidateForward{ -CandidateXform.Rotation.E[0][2],
-                                           -CandidateXform.Rotation.E[1][2],
-                                           -CandidateXform.Rotation.E[2][2] };
+            Transform const& candidateXform = candidate.m_Iface->GetTransform();
+            Vector const candidateForward{ -candidateXform.rotation.e[0][2],
+                                           -candidateXform.rotation.e[1][2],
+                                           -candidateXform.rotation.e[2][2] };
 
             // Where each body ends up after EffectiveTime on its current heading. CandidateEnd
             // rounds twice (FUN_0628b030 builds the scaled forward first); OwnerEnd keeps each
             // product unrounded and rounds the sum once.
-            Vector const CandidateEnd = Add(CandidatePos, Scale(CandidateForward, CandidateTravel));
-            Vector const OwnerEnd{
-                (float)((double)(Heading.x) * OwnerTravel + OwnerXform.Translation.x),
-                (float)((double)(Heading.y) * OwnerTravel + OwnerXform.Translation.y),
-                (float)((double)(Heading.z) * OwnerTravel + OwnerXform.Translation.z) };
+            Vector const candidateEnd = Add(candidatePos, Scale(candidateForward, candidateTravel));
+            Vector const ownerEnd{
+                (float)((double)(heading.x) * ownerTravel + ownerXform.translation.x),
+                (float)((double)(heading.y) * ownerTravel + ownerXform.translation.y),
+                (float)((double)(heading.z) * ownerTravel + ownerXform.translation.z) };
 
             // ImpactTime is never read; retail wants only the boolean.
-            float ImpactTime = 0.0f;
-            bWouldCollide = SweptSphereCollisionTime(OwnerRadiusScaled,
-                                                     OwnerXform.Translation, OwnerEnd,
-                                                     CandidateRadiusScaled,
-                                                     CandidatePos, CandidateEnd,
-                                                     &ImpactTime);
+            float impactTime = 0.0f;
+            wouldCollide = SweptSphereCollisionTime(ownerRadiusScaled,
+                                                     ownerXform.translation, ownerEnd,
+                                                     candidateRadiusScaled,
+                                                     candidatePos, candidateEnd,
+                                                     &impactTime);
         }
 
-        if (!bWouldCollide)
+        if (!wouldCollide)
             continue;
 
         // ---- nearest wins ----
         // Retail's inlined fast length (CmnAiSteer::InlineFastLength). The new best must be
         // strictly nearer; ties and NaN keep the earlier candidate.
-        double const Dx = (double)(CandidatePos.x) - OwnerXform.Translation.x;
-        double const Dy = (double)(CandidatePos.y) - OwnerXform.Translation.y;
-        double const Dz = (double)(CandidatePos.z) - OwnerXform.Translation.z;
-        double const SeparationSq = (Dz * Dz + Dy * Dy) + Dx * Dx;
-        double const Distance = InlineFastLength(SeparationSq);
-        if (Distance < BestDistance)
+        double const dx = (double)(candidatePos.x) - ownerXform.translation.x;
+        double const dy = (double)(candidatePos.y) - ownerXform.translation.y;
+        double const dz = (double)(candidatePos.z) - ownerXform.translation.z;
+        double const separationSq = (dz * dz + dy * dy) + dx * dx;
+        double const distance = InlineFastLength(separationSq);
+        if (distance < bestDistance)
         {
-            BestDistance = (float)(Distance);
-            Result = Candidate.Iface;
+            bestDistance = (float)(distance);
+            result = candidate.m_Iface;
         }
     }
 
-    return Result;
+    return result;
 }

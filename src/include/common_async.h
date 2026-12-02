@@ -26,35 +26,35 @@ namespace Async
     // default false per the default constructor closure 0x062fd440) makes AddWork delete the
     // action when it is done; +0x08 is the Win32 event AddWork signals otherwise, closed by
     // the destructor (0x062fd540).
-    struct COMMON_API Action
+    struct COMMON_API CAction
     {
     public:
-        Action(bool bInDeleteWhenDone = false); // 0x062fd400 ??0Action@Async@@QAE@_N@Z
-        Action(Action const& Other);             // 0x062fd420 ??0Action@Async@@QAE@ABU01@@Z
+        CAction(bool inDeleteWhenDone = false); // 0x062fd400 ??0Action@Async@@QAE@_N@Z
+        CAction(CAction const& other);             // 0x062fd420 ??0Action@Async@@QAE@ABU01@@Z
 
         // Retail exports no copy assignment (VC6 never generated one); deleting it keeps the
         // compiler from generating and exporting one, and from declaring move members.
-        Action& operator=(Action const&) = delete;
+        CAction& operator=(CAction const&) = delete;
 
         virtual void Run() = 0;    // +0x00  formerly Slot00: the work body AddWork runs
-        virtual ~Action();         // +0x04  0x062fd540 ??1Action@Async@@UAE@XZ
+        virtual ~CAction();         // +0x04  0x062fd540 ??1Action@Async@@UAE@XZ
 
         // ??2/??3Action@Async: a bare jump to msvcrt malloc / free (0x062fd560 / 0x062fd570,
         // ICF-shared with GoodDesc, IAction, StateMachineMessage, FmtStr::Val).
-        static void* operator new(size_t Size);
-        static void operator delete(void* Ptr);
+        static void* operator new(size_t size);
+        static void operator delete(void* ptr);
 
-        bool bDeleteWhenDone; // +0x04
-        HANDLE hEvent;        // +0x08
+        bool m_DeleteWhenDone; // +0x04
+        HANDLE m_Event;        // +0x08
     };
-    static_assert(sizeof(Action) == 0x0C, "Async::Action sizeof 0x0C");
+    static_assert(sizeof(CAction) == 0x0C, "Async::Action sizeof 0x0C");
 
     // 0x062fd580 ?AddWork@Async@@YA_NPAUAction@1@@Z. Unless the action deletes itself when
-    // done, creates a fresh auto-reset, unsignaled event into Work->hEvent (unconditionally --
+    // done, creates a fresh auto-reset, unsignaled event into Work->m_Event (unconditionally --
     // retail does not look at the old handle). Runs the work body synchronously, then either
     // deletes the action (vtable+4, the scalar deleting destructor, flag 1) or signals the
     // event. Always returns true.
-    COMMON_API bool __cdecl AddWork(Action* Work);
+    COMMON_API bool __cdecl AddWork(CAction* work);
 
     // 0x062a8920 ?DumpWorkQueue@Async@@YAXXZ: a bare RET (ICF-shared with a dozen empty bodies).
     COMMON_API void __cdecl DumpWorkQueue();

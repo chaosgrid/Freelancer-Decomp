@@ -24,7 +24,7 @@
 #include "../include/common_misc.h"
 #include "../include/common_net.h"      // IsMPServer (AdjustCash's gate)
 #include "../include/common_newchar.h"   // RtcSlider::get_slider (pub::GF::GetRtcPerformanceSlider)
-#include "../include/x86math.h"      // I3DMathEngine::MatrixToQuaternion (pub::Player::SetCamera)
+#include "../include/x86math.h"      // CI3DMathEngine::MatrixToQuaternion (pub::Player::SetCamera)
 #include "../include/server_createinfo.h" // Server_Acquire3DMathEngine (FUN_06d5ff70)
 #include "../include/rpc_iclient.h"
 #include "../include/rpc_iclient_args.h" // PayloadServerSetDirective (pub::AI::SubmitDirective)
@@ -51,7 +51,7 @@
 // PhantomParms+0x40 listener. The pub::Phantom handle IS that record. Layout:
 //   +0x00 vtable          +0x04 std::list<unsigned> of ids that entered (alloc byte,
 //   +0x08 head, +0x0c size)  +0x10 the same for ids that left (+0x14 head, +0x18 size)
-//   +0x1c TypeMask (tested against CSimple::TypeBits)  +0x20 the PhySys phantom handle
+//   +0x1c TypeMask (tested against CSimple::m_TypeBits)  +0x20 the PhySys phantom handle
 //   +0x24 the system id.
 // Every live record sits on the global std::list at .data:DAT_06d8d8f8 (size
 // DAT_06d8d8fc), built by the static initializer LAB_06cffd20 and torn down by the atexit
@@ -61,49 +61,49 @@
 // ===========================================================================
 namespace {
 
-class ServerPhantom : public PhySys::CObjectCB
+class CServerPhantom : public PhySys::CObjectCB
 {
 public:
-    // LAB_06cffed0 (vtable +0x00, RET 4): a CSimple (class & 3) whose TypeBits (+0xe0)
+    // LAB_06cffed0 (vtable +0x00, RET 4): a CSimple (class & 3) whose m_TypeBits (+0xe0)
     // share a bit with TypeMask has its id (+0xb0) appended to Entered.
-    void added(CObject* Obj) override;
+    void Added(CObject* obj) override;
     // LAB_06cfff30 (vtable +0x04): the same test, onto Left.
-    void deleted(CObject* Obj) override;
+    void Deleted(CObject* obj) override;
 
-    std::list<unsigned int> Entered;   // +0x04 .. +0x0f
-    std::list<unsigned int> Left;      // +0x10 .. +0x1b
-    unsigned int TypeMask = 0;         // +0x1c
-    void* PhyHandle = nullptr;         // +0x20
-    unsigned int SystemId = 0;         // +0x24
+    std::list<unsigned int> m_Entered;   // +0x04 .. +0x0f
+    std::list<unsigned int> m_Left;      // +0x10 .. +0x1b
+    unsigned int m_TypeMask = 0;         // +0x1c
+    void* m_PhyHandle = nullptr;         // +0x20
+    unsigned int m_SystemID = 0;         // +0x24
     // FUN_06cfbd60 is the destructor (Left, then Entered: member destruction order).
 };
 
-void ServerPhantom::added(CObject* Obj)
+void CServerPhantom::Added(CObject* obj)
 {
-    if (Obj == nullptr) return;
-    if (!IsObjectClass(Obj, CObject::ClassSimple)) return;
-    if ((static_cast<CSimple*>(Obj)->TypeBits & TypeMask) == 0) return;
-    Entered.push_back(static_cast<CSimple*>(Obj)->Id);
+    if (obj == nullptr) return;
+    if (!IsObjectClass(obj, CObject::CLASS_SIMPLE)) return;
+    if ((static_cast<CSimple*>(obj)->m_TypeBits & m_TypeMask) == 0) return;
+    m_Entered.push_back(static_cast<CSimple*>(obj)->m_ID);
 }
 
-void ServerPhantom::deleted(CObject* Obj)
+void CServerPhantom::Deleted(CObject* obj)
 {
-    if (Obj == nullptr) return;
-    if (!IsObjectClass(Obj, CObject::ClassSimple)) return;
-    if ((static_cast<CSimple*>(Obj)->TypeBits & TypeMask) == 0) return;
-    Left.push_back(static_cast<CSimple*>(Obj)->Id);
+    if (obj == nullptr) return;
+    if (!IsObjectClass(obj, CObject::CLASS_SIMPLE)) return;
+    if ((static_cast<CSimple*>(obj)->m_TypeBits & m_TypeMask) == 0) return;
+    m_Left.push_back(static_cast<CSimple*>(obj)->m_ID);
 }
 
-std::list<ServerPhantom*> GPhantoms;   // .data:DAT_06d8d8f8 / DAT_06d8d8fc
-bool GbPhantomPumpBusy = false;        // .data:DAT_06d8d928
+std::list<CServerPhantom*> g_Phantoms;   // .data:DAT_06d8d8f8 / DAT_06d8d8fc
+bool g_PhantomPumpBusy = false;        // .data:DAT_06d8d928
 
 // The linear search every export opens with (e.g. .text:06cfbce1).
-std::list<ServerPhantom*>::iterator FindPhantom(void* Handle)
+std::list<CServerPhantom*>::iterator FindPhantom(void* handle)
 {
-    std::list<ServerPhantom*>::iterator It = GPhantoms.begin();
-    while (It != GPhantoms.end() && *It != Handle)
-        ++It;
-    return It;
+    std::list<CServerPhantom*>::iterator it = g_Phantoms.begin();
+    while (it != g_Phantoms.end() && *it != handle)
+        ++it;
+    return it;
 }
 
 } // namespace
@@ -113,29 +113,29 @@ std::list<ServerPhantom*>::iterator FindPhantom(void* Handle)
 // {id, phantom, SystemId} for every queued id, emptying both lists.
 void Server_PumpPhantomEvents()
 {
-    GbPhantomPumpBusy = true;
-    for (std::list<ServerPhantom*>::iterator It = GPhantoms.begin(); It != GPhantoms.end(); ++It) {
-        ServerPhantom* const Ph = *It;
-        for (std::list<unsigned int>::iterator Id = Ph->Entered.begin();
-             Id != Ph->Entered.end(); ++Id) {
-            unsigned int Event[3];
-            Event[0] = *Id;
-            Event[1] = (unsigned int)reinterpret_cast<uintptr_t>(Ph);
-            Event[2] = Ph->SystemId;
-            Server_ControllerDispatch(0, pub::Controller::EMessage::PhantomEnter, Event);
+    g_PhantomPumpBusy = true;
+    for (std::list<CServerPhantom*>::iterator it = g_Phantoms.begin(); it != g_Phantoms.end(); ++it) {
+        CServerPhantom* const ph = *it;
+        for (std::list<unsigned int>::iterator id = ph->m_Entered.begin();
+             id != ph->m_Entered.end(); ++id) {
+            unsigned int event[3];
+            event[0] = *id;
+            event[1] = (unsigned int)reinterpret_cast<uintptr_t>(ph);
+            event[2] = ph->m_SystemID;
+            Server_ControllerDispatch(0, pub::Controller::Message::PHANTOM_ENTER, event);
         }
-        Ph->Entered.clear();
-        for (std::list<unsigned int>::iterator Id = Ph->Left.begin();
-             Id != Ph->Left.end(); ++Id) {
-            unsigned int Event[3];
-            Event[0] = *Id;
-            Event[1] = (unsigned int)reinterpret_cast<uintptr_t>(Ph);
-            Event[2] = Ph->SystemId;
-            Server_ControllerDispatch(0, pub::Controller::EMessage::PhantomExit, Event);
+        ph->m_Entered.clear();
+        for (std::list<unsigned int>::iterator id = ph->m_Left.begin();
+             id != ph->m_Left.end(); ++id) {
+            unsigned int event[3];
+            event[0] = *id;
+            event[1] = (unsigned int)reinterpret_cast<uintptr_t>(ph);
+            event[2] = ph->m_SystemID;
+            Server_ControllerDispatch(0, pub::Controller::Message::PHANTOM_EXIT, event);
         }
-        Ph->Left.clear();
+        ph->m_Left.clear();
     }
-    GbPhantomPumpBusy = false;
+    g_PhantomPumpBusy = false;
 }
 
 namespace pub {
@@ -147,101 +147,101 @@ namespace Phantom {
 // pub::Phantom::Create (box) -- retail .text:06cfbe20. Size components must be > 0 (NaN
 // rejected). CreatePhantom's result is not tested. Deviation: PhantomParms bytes retail
 // leaves unwritten (+0x07 .. +0x0f) are zeroed here.
-SERVER_API int __cdecl Create(unsigned int SystemId, const Vector& Size, const Vector& Pos,
-                              const Matrix& Orient, unsigned int TypeMask, void*& OutHandle) {
-    if (GbPhantomPumpBusy) return -5;
-    if (!(Size.x > 0.0f)) return -4;
-    if (!(Size.y > 0.0f)) return -4;
-    if (!(Size.z > 0.0f)) return -4;
-    if ((SystemId & 0x3fffffff) == 0) return -4;
+SERVER_API int __cdecl Create(unsigned int systemID, const Vector& size, const Vector& pos,
+                              const Matrix& orient, unsigned int typeMask, void*& outHandle) {
+    if (g_PhantomPumpBusy) return -5;
+    if (!(size.x > 0.0f)) return -4;
+    if (!(size.y > 0.0f)) return -4;
+    if (!(size.z > 0.0f)) return -4;
+    if ((systemID & 0x3fffffff) == 0) return -4;
 
-    ServerPhantom* const Ph = new ServerPhantom();                       // operator new(0x28)
-    PhySys::PhantomParms Parms;
-    memset(&Parms, 0, sizeof(Parms));
-    Parms.SystemId = SystemId;
-    Parms.bPhysicalUnmoveable = 1;
-    Parms.bResolveCompoundMindists = 0;
-    Parms.Name[0] = 0;
-    Parms.Position = Pos;
-    Parms.Orientation = Orient;
-    Parms.Listener = Ph;
-    Ph->TypeMask = TypeMask;
-    Ph->SystemId = SystemId;
-    PhySys::CreatePhantom(Parms, Size, Ph->PhyHandle);
-    OutHandle = Ph;
-    GPhantoms.push_back(Ph);
+    CServerPhantom* const ph = new CServerPhantom();                       // operator new(0x28)
+    PhySys::PhantomParms parms;
+    memset(&parms, 0, sizeof(parms));
+    parms.systemID = systemID;
+    parms.physicalUnmoveable = 1;
+    parms.resolveCompoundMindists = 0;
+    parms.name[0] = 0;
+    parms.position = pos;
+    parms.orientation = orient;
+    parms.listener = ph;
+    ph->m_TypeMask = typeMask;
+    ph->m_SystemID = systemID;
+    PhySys::CreatePhantom(parms, size, ph->m_PhyHandle);
+    outHandle = ph;
+    g_Phantoms.push_back(ph);
     return 0;
 }
 
 // pub::Phantom::Create (sphere) -- retail .text:06cfc020. As the box version with an
 // identity orientation; radius must be > 0 (NaN rejected).
-SERVER_API int __cdecl Create(unsigned int SystemId, float Radius, const Vector& Center,
-                              unsigned int TypeMask, void*& OutHandle) {
-    if (GbPhantomPumpBusy) return -5;
-    if (!(Radius > 0.0f)) return -4;
-    if ((SystemId & 0x3fffffff) == 0) return -4;
+SERVER_API int __cdecl Create(unsigned int systemID, float radius, const Vector& center,
+                              unsigned int typeMask, void*& outHandle) {
+    if (g_PhantomPumpBusy) return -5;
+    if (!(radius > 0.0f)) return -4;
+    if ((systemID & 0x3fffffff) == 0) return -4;
 
-    ServerPhantom* const Ph = new ServerPhantom();
-    PhySys::PhantomParms Parms;
-    memset(&Parms, 0, sizeof(Parms));
-    Parms.SystemId = SystemId;
-    Parms.bPhysicalUnmoveable = 1;
-    Parms.bResolveCompoundMindists = 0;
-    Parms.Name[0] = 0;
-    Parms.Position = Center;
-    Parms.Orientation = Matrix(1.0f, 0.0f, 0.0f,
+    CServerPhantom* const ph = new CServerPhantom();
+    PhySys::PhantomParms parms;
+    memset(&parms, 0, sizeof(parms));
+    parms.systemID = systemID;
+    parms.physicalUnmoveable = 1;
+    parms.resolveCompoundMindists = 0;
+    parms.name[0] = 0;
+    parms.position = center;
+    parms.orientation = Matrix(1.0f, 0.0f, 0.0f,
                                0.0f, 1.0f, 0.0f,
                                0.0f, 0.0f, 1.0f);
-    Parms.Listener = Ph;
-    Ph->TypeMask = TypeMask;
-    Ph->SystemId = SystemId;
-    PhySys::CreatePhantom(Parms, Radius, Ph->PhyHandle);
-    OutHandle = Ph;
-    GPhantoms.push_back(Ph);
+    parms.listener = ph;
+    ph->m_TypeMask = typeMask;
+    ph->m_SystemID = systemID;
+    PhySys::CreatePhantom(parms, radius, ph->m_PhyHandle);
+    outHandle = ph;
+    g_Phantoms.push_back(ph);
     return 0;
 }
 
 // pub::Phantom::Destroy -- retail .text:06cfbcd0. A handle not on the global list -> -2.
-SERVER_API int __cdecl Destroy(void* Handle) {
-    if (GbPhantomPumpBusy) return -5;
-    std::list<ServerPhantom*>::iterator It = FindPhantom(Handle);
-    if (It == GPhantoms.end()) return -2;
-    PhySys::DestroyPhantom((*It)->PhyHandle);
-    delete *It;                                                          // FUN_06cfbd60
-    GPhantoms.erase(It);
+SERVER_API int __cdecl Destroy(void* handle) {
+    if (g_PhantomPumpBusy) return -5;
+    std::list<CServerPhantom*>::iterator it = FindPhantom(handle);
+    if (it == g_Phantoms.end()) return -2;
+    PhySys::DestroyPhantom((*it)->m_PhyHandle);
+    delete *it;                                                          // FUN_06cfbd60
+    g_Phantoms.erase(it);
     return 0;
 }
 
 // pub::Phantom::SetActive -- retail .text:06cfbfd0.
-SERVER_API int __cdecl SetActive(void* Handle, bool bActive) {
-    if (GbPhantomPumpBusy) return -5;
-    std::list<ServerPhantom*>::iterator It = FindPhantom(Handle);
-    if (It == GPhantoms.end()) return -2;
-    PhySys::SetCollisionStatePhantom((*It)->PhyHandle, bActive);
+SERVER_API int __cdecl SetActive(void* handle, bool active) {
+    if (g_PhantomPumpBusy) return -5;
+    std::list<CServerPhantom*>::iterator it = FindPhantom(handle);
+    if (it == g_Phantoms.end()) return -2;
+    PhySys::SetCollisionStatePhantom((*it)->m_PhyHandle, active);
     return 0;
 }
 
 // pub::Phantom::Attach -- retail .text:06cfc1e0. A missing object is -2, a missing handle
 // -3. The CObject is taken under the (& 1) test, not null-tested after.
-SERVER_API int __cdecl Attach(const unsigned int& ObjId, void* Handle) {
-    if (GbPhantomPumpBusy) return -5;
-    GameObject* const Obj = Server_LookupLiveObject(ObjId);
-    if (Obj == nullptr) return -2;
-    std::list<ServerPhantom*>::iterator It = FindPhantom(Handle);
-    if (It == GPhantoms.end()) return -3;
-    CObject* Raw = Obj->Object;
-    if (Raw != nullptr && !IsObjectClass(Raw, CObject::ClassObject))
-        Raw = nullptr;
-    if (PhySys::AttachPhantom(Raw, (*It)->PhyHandle) != 0) return -1;
+SERVER_API int __cdecl Attach(const unsigned int& objID, void* handle) {
+    if (g_PhantomPumpBusy) return -5;
+    CSrvGameObject* const obj = Server_LookupLiveObject(objID);
+    if (obj == nullptr) return -2;
+    std::list<CServerPhantom*>::iterator it = FindPhantom(handle);
+    if (it == g_Phantoms.end()) return -3;
+    CObject* raw = obj->m_Object;
+    if (raw != nullptr && !IsObjectClass(raw, CObject::CLASS_OBJECT))
+        raw = nullptr;
+    if (PhySys::AttachPhantom(raw, (*it)->m_PhyHandle) != 0) return -1;
     return 0;
 }
 
 // pub::Phantom::Detach -- retail .text:06cfc270.
-SERVER_API int __cdecl Detach(void* Handle) {
-    if (GbPhantomPumpBusy) return -5;
-    std::list<ServerPhantom*>::iterator It = FindPhantom(Handle);
-    if (It == GPhantoms.end()) return -2;
-    if (PhySys::DetachPhantom((*It)->PhyHandle) != 0) return -1;
+SERVER_API int __cdecl Detach(void* handle) {
+    if (g_PhantomPumpBusy) return -5;
+    std::list<CServerPhantom*>::iterator it = FindPhantom(handle);
+    if (it == g_Phantoms.end()) return -2;
+    if (PhySys::DetachPhantom((*it)->m_PhyHandle) != 0) return -1;
     return 0;
 }
 

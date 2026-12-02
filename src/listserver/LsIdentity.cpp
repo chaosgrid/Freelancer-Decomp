@@ -37,12 +37,12 @@ bool ServerIdentityOf(const std::string& gameOpts, ServerIdentity* identity)
     return true;
 }
 
-CIdentityTable::CIdentityTable(const ServerSettings& settings, std::map<unsigned long long, HostEntry>* entries)
+IdentityTable::IdentityTable(const ServerSettings& settings, std::map<unsigned long long, HostEntry>* entries)
     : m_Settings(settings), m_Entries(entries)
 {
 }
 
-void CIdentityTable::SetListed(HostEntry& entry, bool listed)
+void IdentityTable::SetListed(HostEntry& entry, bool listed)
 {
     if (entry.listed == listed)
         return;
@@ -53,7 +53,7 @@ void CIdentityTable::SetListed(HostEntry& entry, bool listed)
         ++m_Withheld;
 }
 
-bool CIdentityTable::HoldRanOut(const Record& record, DWORD now) const
+bool IdentityTable::HoldRanOut(const Record& record, DWORD now) const
 {
     return now - record.releasedAt >= m_Settings.identityHoldSeconds * 1000;
 }
@@ -61,7 +61,7 @@ bool CIdentityTable::HoldRanOut(const Record& record, DWORD now) const
 // The holder's last entry with the identity went: the hold starts. A hold without an entry is kept
 // only while its address has fewer than max_entries_per_address of them and the table fewer than
 // max_entries; otherwise the identity passes at once. Holds are never pushed out by newer ones.
-void CIdentityTable::StartHold(RecordIterator record)
+void IdentityTable::StartHold(RecordIterator record)
 {
     Record& data = record->second;
     const auto found = m_AddressHolds.find(data.holder);
@@ -77,7 +77,7 @@ void CIdentityTable::StartHold(RecordIterator record)
     data.releasedAt = GetTickCount();
 }
 
-void CIdentityTable::EndHold(Record& data)
+void IdentityTable::EndHold(Record& data)
 {
     if (!data.held)
         return;
@@ -90,7 +90,7 @@ void CIdentityTable::EndHold(Record& data)
 
 // The identity passes to the address of the oldest entry with it, whose entries are listed; the
 // record ends when no entry has the identity.
-void CIdentityTable::Pass(RecordIterator record)
+void IdentityTable::Pass(RecordIterator record)
 {
     Record& data = record->second;
     EndHold(data);
@@ -116,7 +116,7 @@ void CIdentityTable::Pass(RecordIterator record)
              previous.c_str(), data.holder.c_str(), oldest.serial);
 }
 
-void CIdentityTable::Attach(HostEntry& entry, unsigned long connectionNumber)
+void IdentityTable::Attach(HostEntry& entry, unsigned long connectionNumber)
 {
     entry.listed = true;
     if (m_Settings.identityHoldSeconds == 0 || !entry.hasIdentity)
@@ -148,7 +148,7 @@ void CIdentityTable::Attach(HostEntry& entry, unsigned long connectionNumber)
     LogEvent("entry %llu of connection %lu not listed: its server identity is held by %s", entry.serial, connectionNumber, data.holder.c_str());
 }
 
-void CIdentityTable::Detach(const HostEntry& entry)
+void IdentityTable::Detach(const HostEntry& entry)
 {
     if (!entry.listed)
         --m_Withheld;
@@ -162,7 +162,7 @@ void CIdentityTable::Detach(const HostEntry& entry)
         StartHold(record);
 }
 
-void CIdentityTable::Tick()
+void IdentityTable::Tick()
 {
     if (m_Holds == 0)
         return;

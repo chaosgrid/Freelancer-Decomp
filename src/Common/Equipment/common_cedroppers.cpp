@@ -35,14 +35,14 @@
 
 using namespace CmnCequip;
 
-CEMineDropper::CEMineDropper(CEqObj* OwnerObj, unsigned short EquipId,
-                             Archetype::MineDropper const* ArchObj, bool bMissionFlag)
-    : CELauncher(EquipTypeMineDropper, OwnerObj, EquipId, ArchObj, bMissionFlag)
+CEMineDropper::CEMineDropper(CEqObj* ownerObj, unsigned short equipID,
+                             Archetype::CMineDropperArchetype const* archObj, bool missionFlag)
+    : CELauncher(EQUIP_TYPE_MINE_DROPPER, ownerObj, equipID, archObj, missionFlag)
 {
 }
 
-CEMineDropper::CEMineDropper(CEMineDropper const& Other)
-    : CELauncher(Other)
+CEMineDropper::CEMineDropper(CEMineDropper const& other)
+    : CELauncher(other)
 {
 }
 
@@ -51,43 +51,43 @@ CEMineDropper::~CEMineDropper()
     // ICF-folded with ~CECounterMeasureDropper; the work is in ~CELauncher.
 }
 
-FireResult CEMineDropper::CanFire(Vector const& Target) const
+FireResult CEMineDropper::CanFire(Vector const& target) const
 {
     // RVA 0x3a270: no mine drops while the owning ship cruises.
-    FireResult Result = CELauncher::CanFire(Target);
-    if (Result == FireOk && Owner != nullptr &&
-        IsObjectClass(Owner, CObject::ClassShip))
+    FireResult result = CELauncher::CanFire(target);
+    if (result == FIRE_OK && m_Owner != nullptr &&
+        IsObjectClass(m_Owner, CObject::CLASS_SHIP))
     {
-        CShip* Ship = static_cast<CShip*>(Owner);
-        if (Ship->is_cruise_active())
-            return FireCruise;
+        CShip* ship = static_cast<CShip*>(m_Owner);
+        if (ship->IsCruiseActive())
+            return FIRE_CRUISE;
     }
-    return Result;
+    return result;
 }
 
-CEMineDropper* __cdecl CEMineDropper::cast(CEquip* Equip)
+CEMineDropper* __cdecl CEMineDropper::Cast(CEquip* equip)
 {
     // RVA 0x3a2d0
-    if (Equip == nullptr || Equip->GetType() != EquipTypeMineDropper)
+    if (equip == nullptr || equip->GetType() != EQUIP_TYPE_MINE_DROPPER)
         return nullptr;
-    return static_cast<CEMineDropper*>(Equip);
+    return static_cast<CEMineDropper*>(equip);
 }
 
-CEMineDropper const* __cdecl CEMineDropper::cast(CEquip const* Equip)
+CEMineDropper const* __cdecl CEMineDropper::Cast(CEquip const* equip)
 {
     // Retail folds the const overload onto the same body as the non-const one.
-    return cast((CEquip*)Equip);
+    return Cast((CEquip*)equip);
 }
 
-CECounterMeasureDropper::CECounterMeasureDropper(CEqObj* OwnerObj, unsigned short EquipId,
-                                                 Archetype::CounterMeasureDropper const* ArchObj,
-                                                 bool bMissionFlag)
-    : CELauncher(EquipTypeCmDropper, OwnerObj, EquipId, ArchObj, bMissionFlag)
+CECounterMeasureDropper::CECounterMeasureDropper(CEqObj* ownerObj, unsigned short equipID,
+                                                 Archetype::CCounterMeasureDropperArchetype const* archObj,
+                                                 bool missionFlag)
+    : CELauncher(EQUIP_TYPE_CM_DROPPER, ownerObj, equipID, archObj, missionFlag)
 {
 }
 
-CECounterMeasureDropper::CECounterMeasureDropper(CECounterMeasureDropper const& Other)
-    : CELauncher(Other)
+CECounterMeasureDropper::CECounterMeasureDropper(CECounterMeasureDropper const& other)
+    : CELauncher(other)
 {
 }
 
@@ -95,95 +95,95 @@ CECounterMeasureDropper::~CECounterMeasureDropper()
 {
 }
 
-bool CECounterMeasureDropper::Update(float Dt, unsigned Flags)
+bool CECounterMeasureDropper::Update(float dt, unsigned flags)
 {
-    // FUN_0629a320: the first scanned missile targeting the owner within AiRangeSq fires
-    // Notify(IncomingMissileDetected) and ends the walk. The tail is CELauncher::Update inlined.
+    // FUN_0629a320: the first scanned missile targeting the owner within m_AIRangeSq fires
+    // Notify(INCOMING_MISSILE_DETECTED) and ends the walk. The tail is CELauncher::Update inlined.
     // Retail loads the bit from the exported constant CObject::NO_COUNTERMEASURE_AI (0629a33a
     // `test [0639e538h],ecx`); the volatile read keeps the load, which link-time optimisation
     // would otherwise replace by the constant's value.
     if (IsFunctioning() &&
-        (Flags & *reinterpret_cast<unsigned int const volatile*>(&CObject::NO_COUNTERMEASURE_AI)) == 0)
+        (flags & *reinterpret_cast<unsigned int const volatile*>(&CObject::NO_COUNTERMEASURE_AI)) == 0)
     {
-        Archetype::CounterMeasureDropper const* CmArch = static_cast<Archetype::CounterMeasureDropper const*>(Arch);
-        if (CmArch->AiRangeSq > 0.0f)
+        Archetype::CCounterMeasureDropperArchetype const* cmArch = static_cast<Archetype::CCounterMeasureDropperArchetype const*>(m_Arch);
+        if (cmArch->m_AIRangeSq > 0.0f)
         {
             // FindFirst's result is used as the scanner with no cast and no null test.
-            CEScanner const* Scanner = static_cast<CEScanner const*>(Owner->EquipManager.FindFirst(EquipTypeScanner));
-            for (int Index = 0; Index < Scanner->Scans.Count; ++Index)
+            CEScanner const* scanner = static_cast<CEScanner const*>(m_Owner->m_EquipManager.FindFirst(EQUIP_TYPE_SCANNER));
+            for (int index = 0; index < scanner->m_Scans.m_Count; ++index)
             {
-                Watchable const* Watched = Scanner->Scans.Entries[Index].target();
-                if (Watched == nullptr)
+                CWatchable const* watched = scanner->m_Scans.m_Entries[index].Target();
+                if (watched == nullptr)
                     continue;
                 // Retail tests the adjusted pointer (IObjRW's Watchable base is at +8).
-                IObjRW* Tracked = reinterpret_cast<IObjRW*>(((char*)Watched - 8));
-                if (Tracked == nullptr)
+                IObjRW* tracked = reinterpret_cast<IObjRW*>(((char*)watched - 8));
+                if (tracked == nullptr)
                     continue;
 
-                unsigned Kind = 0;                  // retail leaves the slot unset before the call
-                Tracked->get_type(Kind);
-                if (Kind != OBJ_GUIDED)
+                unsigned kind = 0;                  // retail leaves the slot unset before the call
+                tracked->GetType(kind);
+                if (kind != OBJ_GUIDED)
                     continue;
 
-                IObjRW* SubObj = nullptr;
-                Tracked->get_target(SubObj);
-                if (SubObj == nullptr)
+                IObjRW* subObj = nullptr;
+                tracked->GetTarget(subObj);
+                if (subObj == nullptr)
                     continue;
-                if (SubObj->get_id() != Owner->Id)
+                if (subObj->GetID() != m_Owner->m_ID)
                     continue;
 
-                Vector ShipPos;
-                GetCenterOfMass(ShipPos);
-                Vector const& TrackedPos = Tracked->get_position();
+                Vector shipPos;
+                GetCenterOfMass(shipPos);
+                Vector const& trackedPos = tracked->GetPosition();
 
                 // Kept on the x87 stack, summed as (dz^2 + dy^2) + dx^2.
-                double const Dx = (double)TrackedPos.x - ShipPos.x;
-                double const Dy = (double)TrackedPos.y - ShipPos.y;
-                double const Dz = (double)TrackedPos.z - ShipPos.z;
-                if (Dz * Dz + Dy * Dy + Dx * Dx < CmArch->AiRangeSq)
+                double const dx = (double)trackedPos.x - shipPos.x;
+                double const dy = (double)trackedPos.y - shipPos.y;
+                double const dz = (double)trackedPos.z - shipPos.z;
+                if (dz * dz + dy * dy + dx * dx < cmArch->m_AIRangeSq)
                 {
-                    Notify(INotify::IncomingMissileDetected, nullptr);
+                    Notify(INotify::INCOMING_MISSILE_DETECTED, nullptr);
                     break;
                 }
             }
         }
     }
 
-    return CELauncher::Update(Dt, Flags);
+    return CELauncher::Update(dt, flags);
 }
 
-CECounterMeasureDropper* __cdecl CECounterMeasureDropper::cast(CEquip* Equip)
+CECounterMeasureDropper* __cdecl CECounterMeasureDropper::Cast(CEquip* equip)
 {
     // RVA 0x3a4a0
-    if (Equip == nullptr || Equip->GetType() != EquipTypeCmDropper)
+    if (equip == nullptr || equip->GetType() != EQUIP_TYPE_CM_DROPPER)
         return nullptr;
-    return static_cast<CECounterMeasureDropper*>(Equip);
+    return static_cast<CECounterMeasureDropper*>(equip);
 }
 
-CECounterMeasureDropper const* __cdecl CECounterMeasureDropper::cast(CEquip const* Equip)
+CECounterMeasureDropper const* __cdecl CECounterMeasureDropper::Cast(CEquip const* equip)
 {
     // Retail folds the const overload onto the same body as the non-const one.
-    return cast((CEquip*)Equip);
+    return Cast((CEquip*)equip);
 }
 
-Archetype::MineDropper const* CEMineDropper::MineDropperArch()
+Archetype::CMineDropperArchetype const* CEMineDropper::MineDropperArch()
 {
-    return static_cast<Archetype::MineDropper const*>(Arch);
+    return static_cast<Archetype::CMineDropperArchetype const*>(m_Arch);
 }
 
-Archetype::Mine const* CEMineDropper::MineArch()
-{
-    // RVA 0x369c0 (ICF-shared).
-    return static_cast<Archetype::Mine const*>(Projectile);
-}
-
-Archetype::CounterMeasureDropper const* CECounterMeasureDropper::CounterMeasureDropperArch()
-{
-    return static_cast<Archetype::CounterMeasureDropper const*>(Arch);
-}
-
-Archetype::CounterMeasure const* CECounterMeasureDropper::CounterMeasureArch()
+Archetype::CMineArchetype const* CEMineDropper::MineArch()
 {
     // RVA 0x369c0 (ICF-shared).
-    return static_cast<Archetype::CounterMeasure const*>(Projectile);
+    return static_cast<Archetype::CMineArchetype const*>(m_Projectile);
+}
+
+Archetype::CCounterMeasureDropperArchetype const* CECounterMeasureDropper::CounterMeasureDropperArch()
+{
+    return static_cast<Archetype::CCounterMeasureDropperArchetype const*>(m_Arch);
+}
+
+Archetype::CCounterMeasureArchetype const* CECounterMeasureDropper::CounterMeasureArch()
+{
+    // RVA 0x369c0 (ICF-shared).
+    return static_cast<Archetype::CCounterMeasureArchetype const*>(m_Projectile);
 }

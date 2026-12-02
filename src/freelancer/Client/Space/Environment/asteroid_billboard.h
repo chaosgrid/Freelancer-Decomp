@@ -6,8 +6,8 @@
 
 #pragma once
 
-// Call path: the per-field tick (FCliAsteroid::Tick, FUN_005225d0) -> (bHasBillboards,
-// ASTEROID_EXT > 1, [EFFECTS], FAsteroidBillboardBlock::NearCamera) -> the ambient pass -> FAsteroidBillboardBlock::Draw.
+// Call path: the per-field tick (FCliAsteroid::Tick, FUN_005225d0) -> (m_HasBillboards,
+// ASTEROID_EXT > 1, [EFFECTS], AsteroidBillboardBlock::NearCamera) -> the ambient pass -> AsteroidBillboardBlock::Draw.
 //
 // The batch is one static object, DAT_006797d0 (static init LAB_0054dad0 = FUN_0054daf0(0x142),
 // atexit LAB_0054db50 -> FUN_0054db70). It is an immediate-mode writer over
@@ -18,94 +18,94 @@
 #include "Space/Environment/cli_asteroid.h"
 #include "render/IRenderPipeline.h"
 
-struct FSpaceCamera;
+struct CSpaceCamera;
 struct IVertexBufferManager;
 
 namespace Exclusion
 {
-    class AsteroidExclusionZoneMgr;
+    class CAsteroidExclusionZoneMgr;
 }
 
 // A {write pointer, stride} pair inside the batch (+0x6c / +0x74 / +0x7c). The retail batch
 // dtor (FUN_0054db70) zeroes both fields of each in reverse member order, which is what three
 // member destructors produce.
-struct FBillboardVertexCursor
+struct BillboardVertexCursor
 {
-    explicit FBillboardVertexCursor(int InStride);
-    ~FBillboardVertexCursor();
+    explicit BillboardVertexCursor(int inStride);
+    ~BillboardVertexCursor();
 
     // FUN_00552b10: Ptr += Stride. The argument is never read.
-    void Advance(int Unused);
+    void Advance(int unused);
 
-    unsigned char* Ptr; // +0x00
-    int Stride;         // +0x04
+    unsigned char* m_Ptr; // +0x00
+    int m_Stride;         // +0x04
 };
 
 // One saved vertex, 0x18 bytes (batch +0x28 and +0x40).
-struct FBillboardSavedVertex
+struct BillboardSavedVertex
 {
-    Vector Pos;         // +0x00
-    unsigned Color;     // +0x0c
-    float U;            // +0x10
-    float V;            // +0x14
+    Vector pos;         // +0x00
+    unsigned color;     // +0x0c
+    float u;            // +0x10
+    float v;            // +0x14
 };
 
-static_assert(sizeof(FBillboardSavedVertex) == 0x18, "saved vertex 0x18");
+static_assert(sizeof(BillboardSavedVertex) == 0x18, "saved vertex 0x18");
 
 // DAT_006797d0, 0x84 bytes.
-// FAsteroidBillboardBatch::Flags (+0x58).
-enum EBillboardBatchFlag
+// AsteroidBillboardBatch::Flags (+0x58).
+enum BillboardBatchFlag
 {
-    kBillboardFlagSaveFirst = 0x1, // the next vertex is kept as the loop's first (Saved[0])
-    kBillboardFlagCloseLoop = 0x2, // flush writes the saved first vertex once more
-    kBillboardFlagQuads = 0x4      // vertices 0 and 2 of each four are saved and rewritten, turning the quad into two triangles
+    BILLBOARD_FLAG_SAVE_FIRST = 0x1, // the next vertex is kept as the loop's first (Saved[0])
+    BILLBOARD_FLAG_CLOSE_LOOP = 0x2, // flush writes the saved first vertex once more
+    BILLBOARD_FLAG_QUADS = 0x4      // vertices 0 and 2 of each four are saved and rewritten, turning the quad into two triangles
 };
 
-class FAsteroidBillboardBatch
+class AsteroidBillboardBatch
 {
 public:
     // FUN_0054daf0.
-    explicit FAsteroidBillboardBatch(unsigned InFvf);
+    explicit AsteroidBillboardBatch(unsigned inFvf);
     // FUN_0054db70.
-    ~FAsteroidBillboardBatch();
+    ~AsteroidBillboardBatch();
 
     // FUN_0054f960: release the held pipeline (+0x0c) and vertex-buffer manager (+0x10), then
     // hold and AddRef the new ones that are not null.
-    void SetInterfaces(IRenderPipeline* InPipeline, IVertexBufferManager* InVbMgr);
+    void SetInterfaces(IRenderPipeline* inPipeline, IVertexBufferManager* inVBMgr);
     // FUN_0054f9c0: flags bits 0..2, the counters, colour -1, UV 0, primitive 0x7fffffff.
     void Reset();
     // FUN_0054f830: the three cursors from the locked vertex pointer. The strides come from
     // the batch's own lock FVF (+0x18); the offsets from InFvf.
-    void BindCursors(unsigned char* Base, unsigned InFvf);
+    void BindCursors(unsigned char* base, unsigned inFvf);
     // FUN_0054fd30: one vertex at the current colour and UV.
-    void Vertex(float X, float Y, float Z);
+    void Vertex(float x, float y, float z);
 
-    unsigned Prim;                  // +0x00 0x7fffffff when idle, 4 (triangle list) in use
-    int Count;                      // +0x04 vertices written
-    unsigned Fvf;                   // +0x08 ctor argument, 0x142
-    IRenderPipeline* Pipeline;      // +0x0c AddRef'd
-    IVertexBufferManager* VbMgr;    // +0x10 AddRef'd
-    FVertexMemoryLock Lock;         // +0x14 borrowed listing and locked vertices
-    int LockedCount;                // +0x24
-    FBillboardSavedVertex Saved[2]; // +0x28
-    unsigned char Flags;            // +0x58 bit 0 save-first, bit 1 close-loop, bit 2 quads
+    unsigned m_Prim;                  // +0x00 0x7fffffff when idle, 4 (triangle list) in use
+    int m_Count;                      // +0x04 vertices written
+    unsigned m_Fvf;                   // +0x08 ctor argument, 0x142
+    IRenderPipeline* m_Pipeline;      // +0x0c AddRef'd
+    IVertexBufferManager* m_VBMgr;    // +0x10 AddRef'd
+    VertexMemoryLock m_Lock;         // +0x14 borrowed listing and locked vertices
+    int m_LockedCount;                // +0x24
+    BillboardSavedVertex m_Saved[2]; // +0x28
+    unsigned char m_Flags;            // +0x58 bit 0 save-first, bit 1 close-loop, bit 2 quads
     unsigned char Pad59[3];
-    unsigned QuadCounter;           // +0x5c
-    float U;                        // +0x60
-    float V;                        // +0x64
-    unsigned Color;                 // +0x68 D3DCOLOR
-    FBillboardVertexCursor PosCursor;   // +0x6c
-    FBillboardVertexCursor ColorCursor; // +0x74
-    FBillboardVertexCursor UvCursor;    // +0x7c
+    unsigned m_QuadCounter;           // +0x5c
+    float m_U;                        // +0x60
+    float m_V;                        // +0x64
+    unsigned m_Color;                 // +0x68 D3DCOLOR
+    BillboardVertexCursor m_PosCursor;   // +0x6c
+    BillboardVertexCursor m_ColorCursor; // +0x74
+    BillboardVertexCursor m_UVCursor;    // +0x7c
 
 private:
-    FAsteroidBillboardBatch(FAsteroidBillboardBatch const&) = delete;
-    FAsteroidBillboardBatch& operator=(FAsteroidBillboardBatch const&) = delete;
+    AsteroidBillboardBatch(AsteroidBillboardBatch const&) = delete;
+    AsteroidBillboardBatch& operator=(AsteroidBillboardBatch const&) = delete;
 };
 
 // DAT_006797d0.
-extern FAsteroidBillboardBatch G_AsteroidBillboardBatch;
+extern AsteroidBillboardBatch g_AsteroidBillboardBatch;
 
 // FUN_0054f800 (cdecl): SetRenderState for each {state, value} pair up to a zero state.
-void BillboardApplyRenderStates(IRenderPipeline* Pipeline, unsigned const* Table);
+void BillboardApplyRenderStates(IRenderPipeline* pipeline, unsigned const* table);
 

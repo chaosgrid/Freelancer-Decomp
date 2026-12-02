@@ -39,238 +39,238 @@ namespace Archetype
         // later Release of the donor Companion only balances because of that AddRef (a raw
         // copy destroys the donor's companion, e.g. light_equip.ini White -> SmallWhite ->
         // MediumWhite). No self test.
-        void CopyEquipmentFields(Equipment& Dst, Equipment const& Src)
+        void CopyEquipmentFields(CEquipmentArchetype& dst, CEquipmentArchetype const& src)
         {
-            Dst.Equipment::operator=(Src);
+            dst.CEquipmentArchetype::operator=(src);
         }
     }
 
-    Equipment::Equipment(ICliObj* InCompanion)
-        : Root(InCompanion)
-        , Volume(0.0f)
-        , bUseCount(true)
-        , UnitsPerContainer(1)
-        , bLootable(true)
+    CEquipmentArchetype::CEquipmentArchetype(ICliObj* inCompanion)
+        : CRootArchetype(inCompanion)
+        , m_Volume(0.0f)
+        , m_UseCount(true)
+        , m_UnitsPerContainer(1)
+        , m_Lootable(true)
     {
-        TractoredExplosion.clear();
-        HitPts = 1.0f;
+        m_TractoredExplosion.Clear();
+        m_HitPts = 1.0f;
     }
 
-    bool Equipment::read(INI_Reader& Reader)
+    bool CEquipmentArchetype::Read(INIReader& reader)
     {
-        if (Root::read(Reader))
+        if (CRootArchetype::Read(reader))
             return true;
 
-        if (Reader.is_value("inherit"))
+        if (reader.IsValue("inherit"))
         {
-            unsigned NicknameId = CreateID(Reader.get_value_string());
-            Equipment* Donor = GEquipmentDb.Get(NicknameId);
-            if (Donor != nullptr)
+            unsigned nicknameID = CreateID(reader.GetValueString());
+            CEquipmentArchetype* donor = g_EquipmentDB.Get(nicknameID);
+            if (donor != nullptr)
             {
                 // FUN_062f3ea0, the donor copy; an immediately-invoked lambda so the port exports
                 // no invented name. A dispatch on get_class_type() grouped by memory shape: retail
                 // reuses one leaf's operator= for siblings of the same layout. Classes with no
                 // case (Root/EqObj/Solar/Ship/Asteroid/DynamicAsteroid, bare Equipment/
                 // AttachedEquipment/Projectile, and Armor, 0x22) copy no fields at all, as retail.
-                [&](Equipment const& Src)
+                [&](CEquipmentArchetype const& src)
                 {
-                    if (get_class_type() != Src.get_class_type())
+                    if (GetClassType() != src.GetClassType())
                         return;
 
                     // AddRef + Inherit the own companion from the donor's, with the pre-copy
                     // pointers.
-                    ICliObj* OwnCompanion = Companion;
-                    if (OwnCompanion != nullptr)
+                    ICliObj* ownCompanion = m_Companion;
+                    if (ownCompanion != nullptr)
                     {
-                        CliObjAddRef(OwnCompanion);
-                        CliObjInherit(OwnCompanion, Src.Companion);
+                        CliObjAddRef(ownCompanion);
+                        CliObjInherit(ownCompanion, src.m_Companion);
                     }
-                    ID_String SavedNickname = Nickname;
+                    IDString savedNickname = m_Nickname;
 
-                    switch (get_class_type())
+                    switch (GetClassType())
                     {
-                    case AClassLootCrate:
-                    case AClassAttachedFX:
-                        CopyEquipmentFields(*this, Src);
+                    case A_CLASS_LOOT_CRATE:
+                    case A_CLASS_ATTACHED_FX:
+                        CopyEquipmentFields(*this, src);
                         break;
 
-                    case AClassCargoPod:
-                    case AClassShield:
-                        (AttachedEquipment&)*this = (AttachedEquipment const&)Src;
+                    case A_CLASS_CARGO_POD:
+                    case A_CLASS_SHIELD:
+                        (CAttachedEquipmentArchetype&)*this = (CAttachedEquipmentArchetype const&)src;
                         break;
 
-                    case AClassCommodity:
+                    case A_CLASS_COMMODITY:
                     {
-                        CopyEquipmentFields(*this, Src);
-                        Commodity& Dst = (Commodity&)*this;
-                        Commodity const& LeafSrc = (Commodity const&)Src;
-                        Dst.DecayPerSecond = LeafSrc.DecayPerSecond;
-                        Dst.LootAppearance = LeafSrc.LootAppearance;
-                        Dst.PodAppearance = LeafSrc.PodAppearance;
-                        break;
-                    }
-
-                    case AClassPower:
-                    {
-                        CopyEquipmentFields(*this, Src);
-                        Power& Dst = (Power&)*this;
-                        Power const& LeafSrc = (Power const&)Src;
-                        Dst.Capacity = LeafSrc.Capacity;
-                        Dst.ChargeRate = LeafSrc.ChargeRate;
-                        Dst.ThrustCapacity = LeafSrc.ThrustCapacity;
-                        Dst.ThrustChargeRate = LeafSrc.ThrustChargeRate;
+                        CopyEquipmentFields(*this, src);
+                        CCommodityArchetype& dst = (CCommodityArchetype&)*this;
+                        CCommodityArchetype const& leafSrc = (CCommodityArchetype const&)src;
+                        dst.m_DecayPerSecond = leafSrc.m_DecayPerSecond;
+                        dst.m_LootAppearance = leafSrc.m_LootAppearance;
+                        dst.m_PodAppearance = leafSrc.m_PodAppearance;
                         break;
                     }
 
-                    case AClassEngine:
+                    case A_CLASS_POWER:
                     {
-                        CopyEquipmentFields(*this, Src);
-                        Engine& Dst = (Engine&)*this;
-                        Engine const& LeafSrc = (Engine const&)Src;
-                        Dst.ThrustMultiplier = LeafSrc.ThrustMultiplier;
-                        Dst.LinearDrag = LeafSrc.LinearDrag;
-                        Dst.PowerDrawFactor = LeafSrc.PowerDrawFactor;
-                        Dst.CruisePowerUsage = LeafSrc.CruisePowerUsage;
-                        Dst.CruiseChargeTime = LeafSrc.CruiseChargeTime;
-                        Dst.bIndestructible = LeafSrc.bIndestructible;
-                        Dst.ReverseFraction = LeafSrc.ReverseFraction;
+                        CopyEquipmentFields(*this, src);
+                        CPowerArchetype& dst = (CPowerArchetype&)*this;
+                        CPowerArchetype const& leafSrc = (CPowerArchetype const&)src;
+                        dst.m_Capacity = leafSrc.m_Capacity;
+                        dst.m_ChargeRate = leafSrc.m_ChargeRate;
+                        dst.m_ThrustCapacity = leafSrc.m_ThrustCapacity;
+                        dst.m_ThrustChargeRate = leafSrc.m_ThrustChargeRate;
                         break;
                     }
 
-                    case AClassShieldGenerator:
+                    case A_CLASS_ENGINE:
+                    {
+                        CopyEquipmentFields(*this, src);
+                        CEngineArchetype& dst = (CEngineArchetype&)*this;
+                        CEngineArchetype const& leafSrc = (CEngineArchetype const&)src;
+                        dst.m_ThrustMultiplier = leafSrc.m_ThrustMultiplier;
+                        dst.m_LinearDrag = leafSrc.m_LinearDrag;
+                        dst.m_PowerDrawFactor = leafSrc.m_PowerDrawFactor;
+                        dst.m_CruisePowerUsage = leafSrc.m_CruisePowerUsage;
+                        dst.m_CruiseChargeTime = leafSrc.m_CruiseChargeTime;
+                        dst.m_Indestructible = leafSrc.m_Indestructible;
+                        dst.m_ReverseFraction = leafSrc.m_ReverseFraction;
+                        break;
+                    }
+
+                    case A_CLASS_SHIELD_GENERATOR:
                         // ShieldGenerator::operator='s body, inlined in retail.
-                        (ShieldGenerator&)*this = (ShieldGenerator const&)Src;
+                        (CShieldGeneratorArchetype&)*this = (CShieldGeneratorArchetype const&)src;
                         break;
 
-                    case AClassThruster:
+                    case A_CLASS_THRUSTER:
                     {
-                        (AttachedEquipment&)*this = (AttachedEquipment const&)Src;
-                        Thruster& Dst = (Thruster&)*this;
-                        Thruster const& LeafSrc = (Thruster const&)Src;
-                        Dst.PowerUsage = LeafSrc.PowerUsage;
-                        Dst.MaxThrust = LeafSrc.MaxThrust;
+                        (CAttachedEquipmentArchetype&)*this = (CAttachedEquipmentArchetype const&)src;
+                        CThrusterArchetype& dst = (CThrusterArchetype&)*this;
+                        CThrusterArchetype const& leafSrc = (CThrusterArchetype const&)src;
+                        dst.m_PowerUsage = leafSrc.m_PowerUsage;
+                        dst.m_MaxThrust = leafSrc.m_MaxThrust;
                         break;
                     }
 
-                    case AClassLauncher:
+                    case A_CLASS_LAUNCHER:
                     {
                         // Retail's case 0x10 inlines the copy rather than calling Launcher::operator=;
                         // same result.
-                        (AttachedEquipment&)*this = (AttachedEquipment const&)Src;
-                        Launcher& Dst = (Launcher&)*this;
-                        Launcher const& LeafSrc = (Launcher const&)Src;
-                        Dst.DamagePerFire = LeafSrc.DamagePerFire;
-                        Dst.PowerUsage = LeafSrc.PowerUsage;
-                        Dst.RefireDelay = LeafSrc.RefireDelay;
-                        Dst.MuzzleVelocity = LeafSrc.MuzzleVelocity;
-                        Dst.ProjectileArchetype = LeafSrc.ProjectileArchetype;
-                        Dst.UseAnimation = LeafSrc.UseAnimation;
+                        (CAttachedEquipmentArchetype&)*this = (CAttachedEquipmentArchetype const&)src;
+                        CLauncherArchetype& dst = (CLauncherArchetype&)*this;
+                        CLauncherArchetype const& leafSrc = (CLauncherArchetype const&)src;
+                        dst.m_DamagePerFire = leafSrc.m_DamagePerFire;
+                        dst.m_PowerUsage = leafSrc.m_PowerUsage;
+                        dst.m_RefireDelay = leafSrc.m_RefireDelay;
+                        dst.m_MuzzleVelocity = leafSrc.m_MuzzleVelocity;
+                        dst.m_ProjectileArchetype = leafSrc.m_ProjectileArchetype;
+                        dst.m_UseAnimation = leafSrc.m_UseAnimation;
                         break;
                     }
 
-                    case AClassGun:
+                    case A_CLASS_GUN:
                         // Gun::operator='s body, inlined in retail.
-                        (Gun&)*this = (Gun const&)Src;
+                        (CGunArchetype&)*this = (CGunArchetype const&)src;
                         break;
 
-                    case AClassMineDropper:
-                        (Launcher&)*this = (Launcher const&)Src;
+                    case A_CLASS_MINE_DROPPER:
+                        (CLauncherArchetype&)*this = (CLauncherArchetype const&)src;
                         break;
 
-                    case AClassCounterMeasureDropper:
+                    case A_CLASS_COUNTER_MEASURE_DROPPER:
                     {
-                        (Launcher&)*this = (Launcher const&)Src;
-                        CounterMeasureDropper& Dst = (CounterMeasureDropper&)*this;
-                        CounterMeasureDropper const& LeafSrc = (CounterMeasureDropper const&)Src;
-                        Dst.AiRangeSq = LeafSrc.AiRangeSq;
+                        (CLauncherArchetype&)*this = (CLauncherArchetype const&)src;
+                        CCounterMeasureDropperArchetype& dst = (CCounterMeasureDropperArchetype&)*this;
+                        CCounterMeasureDropperArchetype const& leafSrc = (CCounterMeasureDropperArchetype const&)src;
+                        dst.m_AIRangeSq = leafSrc.m_AIRangeSq;
                         break;
                     }
 
-                    case AClassScanner:
+                    case A_CLASS_SCANNER:
                     {
-                        CopyEquipmentFields(*this, Src);
-                        Scanner& Dst = (Scanner&)*this;
-                        Scanner const& LeafSrc = (Scanner const&)Src;
-                        Dst.PowerThreshold = LeafSrc.PowerThreshold;
-                        Dst.RadarRange = LeafSrc.RadarRange;
-                        Dst.CargoScanRange = LeafSrc.CargoScanRange;
+                        CopyEquipmentFields(*this, src);
+                        CScannerArchetype& dst = (CScannerArchetype&)*this;
+                        CScannerArchetype const& leafSrc = (CScannerArchetype const&)src;
+                        dst.m_PowerThreshold = leafSrc.m_PowerThreshold;
+                        dst.m_RadarRange = leafSrc.m_RadarRange;
+                        dst.m_CargoScanRange = leafSrc.m_CargoScanRange;
                         break;
                     }
 
-                    case AClassLight:
+                    case A_CLASS_LIGHT:
                     {
-                        CopyEquipmentFields(*this, Src);
-                        Light& Dst = (Light&)*this;
-                        Light const& LeafSrc = (Light const&)Src;
-                        Dst.bAlwaysOn = LeafSrc.bAlwaysOn;
-                        Dst.bDockingLight = LeafSrc.bDockingLight;
+                        CopyEquipmentFields(*this, src);
+                        CLightArchetype& dst = (CLightArchetype&)*this;
+                        CLightArchetype const& leafSrc = (CLightArchetype const&)src;
+                        dst.m_AlwaysOn = leafSrc.m_AlwaysOn;
+                        dst.m_DockingLight = leafSrc.m_DockingLight;
                         break;
                     }
 
-                    case AClassTractor:
+                    case A_CLASS_TRACTOR:
                     {
-                        CopyEquipmentFields(*this, Src);
-                        Tractor& Dst = (Tractor&)*this;
-                        Tractor const& LeafSrc = (Tractor const&)Src;
-                        Dst.MaxLength = LeafSrc.MaxLength;
-                        Dst.ReachSpeed = LeafSrc.ReachSpeed;
+                        CopyEquipmentFields(*this, src);
+                        CTractorArchetype& dst = (CTractorArchetype&)*this;
+                        CTractorArchetype const& leafSrc = (CTractorArchetype const&)src;
+                        dst.m_MaxLength = leafSrc.m_MaxLength;
+                        dst.m_ReachSpeed = leafSrc.m_ReachSpeed;
                         break;
                     }
 
-                    case AClassInternalFX:
+                    case A_CLASS_INTERNAL_FX:
                     {
-                        CopyEquipmentFields(*this, Src);
-                        InternalFXEquip& Dst = (InternalFXEquip&)*this;
-                        InternalFXEquip const& LeafSrc = (InternalFXEquip const&)Src;
-                        Dst.UseAnimation = LeafSrc.UseAnimation;
+                        CopyEquipmentFields(*this, src);
+                        CInternalFXEquipArchetype& dst = (CInternalFXEquipArchetype&)*this;
+                        CInternalFXEquipArchetype const& leafSrc = (CInternalFXEquipArchetype const&)src;
+                        dst.m_UseAnimation = leafSrc.m_UseAnimation;
                         break;
                     }
 
-                    case AClassRepairDroid:
+                    case A_CLASS_REPAIR_DROID:
                     {
-                        CopyEquipmentFields(*this, Src);
-                        RepairDroid& Dst = (RepairDroid&)*this;
-                        RepairDroid const& LeafSrc = (RepairDroid const&)Src;
-                        Dst.RepairRate = LeafSrc.RepairRate;
+                        CopyEquipmentFields(*this, src);
+                        CRepairDroidArchetype& dst = (CRepairDroidArchetype&)*this;
+                        CRepairDroidArchetype const& leafSrc = (CRepairDroidArchetype const&)src;
+                        dst.m_RepairRate = leafSrc.m_RepairRate;
                         break;
                     }
 
-                    case AClassRepairKit:
+                    case A_CLASS_REPAIR_KIT:
                     {
-                        CopyEquipmentFields(*this, Src);
-                        RepairKit& Dst = (RepairKit&)*this;
-                        RepairKit const& LeafSrc = (RepairKit const&)Src;
-                        Dst.LootAppearance = LeafSrc.LootAppearance;
+                        CopyEquipmentFields(*this, src);
+                        CRepairKitArchetype& dst = (CRepairKitArchetype&)*this;
+                        CRepairKitArchetype const& leafSrc = (CRepairKitArchetype const&)src;
+                        dst.m_LootAppearance = leafSrc.m_LootAppearance;
                         break;
                     }
 
-                    case AClassShieldBattery:
+                    case A_CLASS_SHIELD_BATTERY:
                     {
-                        CopyEquipmentFields(*this, Src);
-                        ShieldBattery& Dst = (ShieldBattery&)*this;
-                        ShieldBattery const& LeafSrc = (ShieldBattery const&)Src;
-                        Dst.LootAppearance = LeafSrc.LootAppearance;
+                        CopyEquipmentFields(*this, src);
+                        CShieldBatteryArchetype& dst = (CShieldBatteryArchetype&)*this;
+                        CShieldBatteryArchetype const& leafSrc = (CShieldBatteryArchetype const&)src;
+                        dst.m_LootAppearance = leafSrc.m_LootAppearance;
                         break;
                     }
 
-                    case AClassCloakingDevice:
-                        (CloakingDevice&)*this = (CloakingDevice const&)Src;
+                    case A_CLASS_CLOAKING_DEVICE:
+                        (CCloakingDeviceArchetype&)*this = (CCloakingDeviceArchetype const&)src;
                         break;
 
-                    case AClassTradeLane:
-                        CopyEquipmentFields(*this, Src);
+                    case A_CLASS_TRADE_LANE:
+                        CopyEquipmentFields(*this, src);
                         break;
 
-                    case AClassMunition:
-                        (Munition&)*this = (Munition const&)Src;
+                    case A_CLASS_MUNITION:
+                        (CMunitionArchetype&)*this = (CMunitionArchetype const&)src;
                         break;
 
-                    case AClassMine:
-                        (Mine&)*this = (Mine const&)Src;
+                    case A_CLASS_MINE:
+                        (CMineArchetype&)*this = (CMineArchetype const&)src;
                         break;
 
-                    case AClassCounterMeasure:
-                        (CounterMeasure&)*this = (CounterMeasure const&)Src;
+                    case A_CLASS_COUNTER_MEASURE:
+                        (CCounterMeasureArchetype&)*this = (CCounterMeasureArchetype const&)src;
                         break;
 
                     default:
@@ -279,317 +279,317 @@ namespace Archetype
 
                     // The shape copy left Companion as the donor with one extra AddRef: drop it
                     // and restore OwnCompanion (whose AddRef above balanced the copy's Release).
-                    Nickname = SavedNickname;
-                    CliObjRelease(Companion);
-                    Companion = OwnCompanion;
-                }(*Donor);
+                    m_Nickname = savedNickname;
+                    CliObjRelease(m_Companion);
+                    m_Companion = ownCompanion;
+                }(*donor);
                 return true;
             }
 
             // ArchDB::Get() has already dumped an ERROR; retail warns as well.
-            FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: 'inherit' failed. couldn't find %s",
-                  ArchetypeSource, 0x828, Reader.get_value_string());
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: 'inherit' failed. couldn't find %s",
+                  g_ArchetypeSource, 0x828, reader.GetValueString());
             return true;
         }
 
-        if (Reader.is_value("use_count"))
+        if (reader.IsValue("use_count"))
         {
-            bUseCount = Reader.get_value_bool(0);
+            m_UseCount = reader.GetValueBool(0);
             return true;
         }
 
-        if (Reader.is_value("units_per_container"))
+        if (reader.IsValue("units_per_container"))
         {
-            UnitsPerContainer = Reader.get_value_int(0);
+            m_UnitsPerContainer = reader.GetValueInt(0);
             return true;
         }
 
         // Dead in retail too: Root::read already takes "hit_pts".
-        if (Reader.is_value("hit_pts"))
+        if (reader.IsValue("hit_pts"))
         {
-            HitPts = Reader.get_value_float(0);
+            m_HitPts = reader.GetValueFloat(0);
             return true;
         }
 
-        if (Reader.is_value("volume"))
+        if (reader.IsValue("volume"))
         {
-            Volume = Reader.get_value_float(0);
+            m_Volume = reader.GetValueFloat(0);
             return true;
         }
 
         // The no-argument get_value_string (the whole value).
-        if (Reader.is_value("tractored_explosion"))
+        if (reader.IsValue("tractored_explosion"))
         {
-            TractoredExplosion.Id = CreateID(Reader.get_value_string());
+            m_TractoredExplosion.m_ID = CreateID(reader.GetValueString());
             return true;
         }
 
-        if (Reader.is_value("lootable"))
+        if (reader.IsValue("lootable"))
         {
-            bLootable = Reader.get_value_bool(0);
+            m_Lootable = reader.GetValueBool(0);
             return true;
         }
 
         return false;
     }
 
-    void Equipment::redefine(Root const& Other)
+    void CEquipmentArchetype::Redefine(CRootArchetype const& other)
     {
-        Root::redefine(Other);
-        Equipment const* Donor = static_cast<Equipment const*>(&Other);
-        if (Donor->bUseCount != bUseCount)
-            bUseCount = Donor->bUseCount;
-        if (Donor->UnitsPerContainer != UnitsPerContainer)
-            UnitsPerContainer = Donor->UnitsPerContainer;
-        if (Donor->Volume != Volume)
-            Volume = Donor->Volume;
-        if (Donor->bLootable != bLootable)
-            bLootable = Donor->bLootable;
+        CRootArchetype::Redefine(other);
+        CEquipmentArchetype const* donor = static_cast<CEquipmentArchetype const*>(&other);
+        if (donor->m_UseCount != m_UseCount)
+            m_UseCount = donor->m_UseCount;
+        if (donor->m_UnitsPerContainer != m_UnitsPerContainer)
+            m_UnitsPerContainer = donor->m_UnitsPerContainer;
+        if (donor->m_Volume != m_Volume)
+            m_Volume = donor->m_Volume;
+        if (donor->m_Lootable != m_Lootable)
+            m_Lootable = donor->m_Lootable;
     }
 
-    AClassType Equipment::get_class_type() const
+    AClassType CEquipmentArchetype::GetClassType() const
     {
-        return AClassEquipment;
+        return A_CLASS_EQUIPMENT;
     }
 
     // Base default (retail 0xc5390, folded with unrelated "return 0" accessors).
     // Overridden by many leaves; see each subclass for its own constant/logic.
-    HpAttachmentType Equipment::get_hp_type() const
+    HPAttachmentType CEquipmentArchetype::GetHPType() const
     {
-        return HpTypeNone;
+        return HP_TYPE_NONE;
     }
 
     // 0x06261260 (ICF-shared).
-    Equipment* Equipment::get_loot_appearance()
+    CEquipmentArchetype* CEquipmentArchetype::GetLootAppearance()
     {
         return this;
     }
 
     // 0x06325390 (ICF-shared).
-    CargoPod* Equipment::get_pod_appearance()
+    CCargoPodArchetype* CEquipmentArchetype::GetPodAppearance()
     {
         return nullptr;
     }
 
     // 0x0629ba00 (ICF-shared).
-    bool Equipment::is_attached() const
+    bool CEquipmentArchetype::IsAttached() const
     {
         return false;
     }
 
     // 0x062f4720 (+0x74).
-    Equipment* Commodity::get_loot_appearance()
+    CEquipmentArchetype* CCommodityArchetype::GetLootAppearance()
     {
-        if (LootAppearance != nullptr)
-            return LootAppearance;
+        if (m_LootAppearance != nullptr)
+            return m_LootAppearance;
         return this;
     }
 
     // 0x062f4730 (+0x78).
-    CargoPod* Commodity::get_pod_appearance()
+    CCargoPodArchetype* CCommodityArchetype::GetPodAppearance()
     {
-        return PodAppearance;
+        return m_PodAppearance;
     }
 
     // 0x062f4e30, one body for both classes (both keep the pointer at +0x70).
-    Equipment* RepairKit::get_loot_appearance()
+    CEquipmentArchetype* CRepairKitArchetype::GetLootAppearance()
     {
-        if (LootAppearance != nullptr)
-            return LootAppearance;
+        if (m_LootAppearance != nullptr)
+            return m_LootAppearance;
         return this;
     }
 
-    Equipment* ShieldBattery::get_loot_appearance()
+    CEquipmentArchetype* CShieldBatteryArchetype::GetLootAppearance()
     {
-        if (LootAppearance != nullptr)
-            return LootAppearance;
+        if (m_LootAppearance != nullptr)
+            return m_LootAppearance;
         return this;
     }
 
-    LootCrate::LootCrate(ICliObj* InCompanion)
-        : Equipment(InCompanion)
+    CLootCrateArchetype::CLootCrateArchetype(ICliObj* inCompanion)
+        : CEquipmentArchetype(inCompanion)
     {
-        // Listing 0x94460: ObjectType LOOT. LoadEquipment inlines this ctor.
-        ObjectType = OBJ_LOOT;
+        // Listing 0x94460: m_ObjectType LOOT. LoadEquipment inlines this ctor.
+        m_ObjectType = OBJ_LOOT;
     }
 
-    AClassType LootCrate::get_class_type() const
+    AClassType CLootCrateArchetype::GetClassType() const
     {
-        return AClassLootCrate;
+        return A_CLASS_LOOT_CRATE;
     }
 
-    AttachedEquipment::AttachedEquipment(ICliObj* InCompanion)
-        : Equipment(InCompanion)
-        , ChildImpulse(0.0f)
-        , ParentImpulse(0.0f)
-        , Toughness(0)
+    CAttachedEquipmentArchetype::CAttachedEquipmentArchetype(ICliObj* inCompanion)
+        : CEquipmentArchetype(inCompanion)
+        , m_ChildImpulse(0.0f)
+        , m_ParentImpulse(0.0f)
+        , m_Toughness(0)
     {
-        SeparationExplosion.clear();
-        DebrisType.clear();
-        HpChild.clear();
+        m_SeparationExplosion.Clear();
+        m_DebrisType.Clear();
+        m_HPChild.Clear();
     }
 
-    bool AttachedEquipment::read(INI_Reader& Reader)
+    bool CAttachedEquipmentArchetype::Read(INIReader& reader)
     {
-        if (Equipment::read(Reader))
+        if (CEquipmentArchetype::Read(reader))
             return true;
 
-        if (Reader.is_value("separation_explosion"))
+        if (reader.IsValue("separation_explosion"))
         {
-            SeparationExplosion.Id = CreateID(Reader.get_value_string(0));
-            return true;
-        }
-
-        if (Reader.is_value("debris_type"))
-        {
-            DebrisType.Id = CreateID(Reader.get_value_string(0));
+            m_SeparationExplosion.m_ID = CreateID(reader.GetValueString(0));
             return true;
         }
 
-        if (Reader.is_value("child_impulse"))
+        if (reader.IsValue("debris_type"))
         {
-            ChildImpulse = Reader.get_value_float(0);
+            m_DebrisType.m_ID = CreateID(reader.GetValueString(0));
             return true;
         }
 
-        if (Reader.is_value("parent_impulse"))
+        if (reader.IsValue("child_impulse"))
         {
-            ParentImpulse = Reader.get_value_float(0);
+            m_ChildImpulse = reader.GetValueFloat(0);
             return true;
         }
 
-        if (Reader.is_value("HP_child"))
+        if (reader.IsValue("parent_impulse"))
         {
-            HpChild.Value = StringAlloc(Reader.get_value_string(0), false);
+            m_ParentImpulse = reader.GetValueFloat(0);
             return true;
         }
 
-        if (Reader.is_value("toughness"))
+        if (reader.IsValue("HP_child"))
         {
-            Toughness = Reader.get_value_int(0);
+            m_HPChild.m_Value = StringAlloc(reader.GetValueString(0), false);
+            return true;
+        }
+
+        if (reader.IsValue("toughness"))
+        {
+            m_Toughness = reader.GetValueInt(0);
             return true;
         }
 
         return false;
     }
 
-    void AttachedEquipment::redefine(Root const& Other)
+    void CAttachedEquipmentArchetype::Redefine(CRootArchetype const& other)
     {
-        Equipment::redefine(Other);
-        AttachedEquipment const* Donor = static_cast<AttachedEquipment const*>(&Other);
-        if (Donor->SeparationExplosion.Id != SeparationExplosion.Id)
-            SeparationExplosion.Id = Donor->SeparationExplosion.Id;
-        if (Donor->DebrisType.Id != DebrisType.Id)
-            DebrisType.Id = Donor->DebrisType.Id;
-        if (Donor->ChildImpulse != ChildImpulse)
-            ChildImpulse = Donor->ChildImpulse;
-        if (Donor->ParentImpulse != ParentImpulse)
-            ParentImpulse = Donor->ParentImpulse;
-        if (Donor->HpChild.Value != HpChild.Value)
-            HpChild.Value = Donor->HpChild.Value;
+        CEquipmentArchetype::Redefine(other);
+        CAttachedEquipmentArchetype const* donor = static_cast<CAttachedEquipmentArchetype const*>(&other);
+        if (donor->m_SeparationExplosion.m_ID != m_SeparationExplosion.m_ID)
+            m_SeparationExplosion.m_ID = donor->m_SeparationExplosion.m_ID;
+        if (donor->m_DebrisType.m_ID != m_DebrisType.m_ID)
+            m_DebrisType.m_ID = donor->m_DebrisType.m_ID;
+        if (donor->m_ChildImpulse != m_ChildImpulse)
+            m_ChildImpulse = donor->m_ChildImpulse;
+        if (donor->m_ParentImpulse != m_ParentImpulse)
+            m_ParentImpulse = donor->m_ParentImpulse;
+        if (donor->m_HPChild.m_Value != m_HPChild.m_Value)
+            m_HPChild.m_Value = donor->m_HPChild.m_Value;
     }
 
-    AClassType AttachedEquipment::get_class_type() const
+    AClassType CAttachedEquipmentArchetype::GetClassType() const
     {
-        return AClassAttachedEquipment;
+        return A_CLASS_ATTACHED_EQUIPMENT;
     }
 
-    bool AttachedEquipment::is_attached() const
+    bool CAttachedEquipmentArchetype::IsAttached() const
     {
         return true;
     }
 
     // Retail 0626df50 (also exported as CargoPod / Shield::operator=): Root::operator=, the
     // Equipment shape +0x5c..+0x6c, then dwords +0x70..+0x84. No self test.
-    AttachedEquipment& AttachedEquipment::operator=(AttachedEquipment const& Other)
+    CAttachedEquipmentArchetype& CAttachedEquipmentArchetype::operator=(CAttachedEquipmentArchetype const& other)
     {
-        Equipment::operator=(Other);
-        SeparationExplosion = Other.SeparationExplosion;
-        DebrisType = Other.DebrisType;
-        ChildImpulse = Other.ChildImpulse;
-        ParentImpulse = Other.ParentImpulse;
-        HpChild = Other.HpChild;
-        Toughness = Other.Toughness;
+        CEquipmentArchetype::operator=(other);
+        m_SeparationExplosion = other.m_SeparationExplosion;
+        m_DebrisType = other.m_DebrisType;
+        m_ChildImpulse = other.m_ChildImpulse;
+        m_ParentImpulse = other.m_ParentImpulse;
+        m_HPChild = other.m_HPChild;
+        m_Toughness = other.m_Toughness;
         return *this;
     }
 
 
-    Power::Power(ICliObj* InCompanion)
-        : Equipment(InCompanion)
-        , Capacity(0.0f)
-        , ChargeRate(0.0f)
-        , ThrustCapacity(0.0f)
-        , ThrustChargeRate(0.0f)
+    CPowerArchetype::CPowerArchetype(ICliObj* inCompanion)
+        : CEquipmentArchetype(inCompanion)
+        , m_Capacity(0.0f)
+        , m_ChargeRate(0.0f)
+        , m_ThrustCapacity(0.0f)
+        , m_ThrustChargeRate(0.0f)
     {
     }
 
-    bool Power::read(INI_Reader& Reader)
+    bool CPowerArchetype::Read(INIReader& reader)
     {
-        if (Equipment::read(Reader))
+        if (CEquipmentArchetype::Read(reader))
             return true;
 
-        if (Reader.is_value("capacity"))
+        if (reader.IsValue("capacity"))
         {
-            Capacity = Reader.get_value_float(0);
-            return true;
-        }
-
-        if (Reader.is_value("charge_rate"))
-        {
-            ChargeRate = Reader.get_value_float(0);
+            m_Capacity = reader.GetValueFloat(0);
             return true;
         }
 
-        if (Reader.is_value("thrust_capacity"))
+        if (reader.IsValue("charge_rate"))
         {
-            ThrustCapacity = Reader.get_value_float(0);
+            m_ChargeRate = reader.GetValueFloat(0);
             return true;
         }
 
-        if (Reader.is_value("thrust_charge_rate"))
+        if (reader.IsValue("thrust_capacity"))
         {
-            ThrustChargeRate = Reader.get_value_float(0);
+            m_ThrustCapacity = reader.GetValueFloat(0);
+            return true;
+        }
+
+        if (reader.IsValue("thrust_charge_rate"))
+        {
+            m_ThrustChargeRate = reader.GetValueFloat(0);
             return true;
         }
 
         return false;
     }
 
-    void Power::redefine(Root const& Other)
+    void CPowerArchetype::Redefine(CRootArchetype const& other)
     {
-        Equipment::redefine(Other);
-        Power const* Donor = static_cast<Power const*>(&Other);
-        if (Donor->Capacity != Capacity)
-            Capacity = Donor->Capacity;
-        if (Donor->ChargeRate != ChargeRate)
-            ChargeRate = Donor->ChargeRate;
-        if (Donor->ThrustCapacity != ThrustCapacity)
-            ThrustCapacity = Donor->ThrustCapacity;
-        if (Donor->ThrustChargeRate != ThrustChargeRate)
-            ThrustChargeRate = Donor->ThrustChargeRate;
+        CEquipmentArchetype::Redefine(other);
+        CPowerArchetype const* donor = static_cast<CPowerArchetype const*>(&other);
+        if (donor->m_Capacity != m_Capacity)
+            m_Capacity = donor->m_Capacity;
+        if (donor->m_ChargeRate != m_ChargeRate)
+            m_ChargeRate = donor->m_ChargeRate;
+        if (donor->m_ThrustCapacity != m_ThrustCapacity)
+            m_ThrustCapacity = donor->m_ThrustCapacity;
+        if (donor->m_ThrustChargeRate != m_ThrustChargeRate)
+            m_ThrustChargeRate = donor->m_ThrustChargeRate;
     }
 
-    AClassType Power::get_class_type() const
+    AClassType CPowerArchetype::GetClassType() const
     {
-        return AClassPower;
+        return A_CLASS_POWER;
     }
 
     // Retail 0x71740, folded with Solar::get_class_type and other generic-equipment
     // get_hp_type overrides -- all return the same unnamed constant 2.
-    HpAttachmentType Power::get_hp_type() const
+    HPAttachmentType CPowerArchetype::GetHPType() const
     {
-        return HpTypeInternal;
+        return HP_TYPE_INTERNAL;
     }
 
-    Engine::Engine(ICliObj* InCompanion)
-        : Equipment(InCompanion)
-        , ThrustMultiplier(0.0f)
-        , LinearDrag(0.0f)
-        , PowerDrawFactor(0.0f)
-        , CruisePowerUsage(0.0f)
-        , CruiseChargeTime(0.0f)
-        , bIndestructible(false)
-        , ReverseFraction(0.0f)
+    CEngineArchetype::CEngineArchetype(ICliObj* inCompanion)
+        : CEquipmentArchetype(inCompanion)
+        , m_ThrustMultiplier(0.0f)
+        , m_LinearDrag(0.0f)
+        , m_PowerDrawFactor(0.0f)
+        , m_CruisePowerUsage(0.0f)
+        , m_CruiseChargeTime(0.0f)
+        , m_Indestructible(false)
+        , m_ReverseFraction(0.0f)
     {
         Pad85[0] = 0;
         Pad85[1] = 0;
@@ -597,211 +597,211 @@ namespace Archetype
     }
 
     // Common.dll.c 0x950b0.
-    bool Engine::read(INI_Reader& Reader)
+    bool CEngineArchetype::Read(INIReader& reader)
     {
-        if (Equipment::read(Reader))
+        if (CEquipmentArchetype::Read(reader))
             return true;
 
-        if (Reader.is_value("power_usage"))
+        if (reader.IsValue("power_usage"))
         {
-            PowerDrawFactor = Reader.get_value_float(0);
+            m_PowerDrawFactor = reader.GetValueFloat(0);
             return true;
         }
 
-        if (Reader.is_value("cruise_power_usage"))
+        if (reader.IsValue("cruise_power_usage"))
         {
-            CruisePowerUsage = Reader.get_value_float(0);
+            m_CruisePowerUsage = reader.GetValueFloat(0);
             return true;
         }
 
-        if (Reader.is_value("cruise_charge_time"))
+        if (reader.IsValue("cruise_charge_time"))
         {
-            CruiseChargeTime = Reader.get_value_float(0);
+            m_CruiseChargeTime = reader.GetValueFloat(0);
             return true;
         }
 
-        if (Reader.is_value("max_force"))
+        if (reader.IsValue("max_force"))
         {
-            ThrustMultiplier = Reader.get_value_float(0);
+            m_ThrustMultiplier = reader.GetValueFloat(0);
             return true;
         }
 
-        if (Reader.is_value("linear_drag"))
+        if (reader.IsValue("linear_drag"))
         {
-            LinearDrag = Reader.get_value_float(0);
+            m_LinearDrag = reader.GetValueFloat(0);
             return true;
         }
 
-        if (Reader.is_value("indestructible"))
+        if (reader.IsValue("indestructible"))
         {
-            bIndestructible = Reader.get_value_bool(0);
+            m_Indestructible = reader.GetValueBool(0);
             return true;
         }
 
-        if (!Reader.is_value("reverse_fraction"))
+        if (!reader.IsValue("reverse_fraction"))
             return false;
 
-        ReverseFraction = Reader.get_value_float(0);
+        m_ReverseFraction = reader.GetValueFloat(0);
         return true;
     }
 
     // Common.dll.c 0x951c0.
-    void Engine::redefine(Root const& Other)
+    void CEngineArchetype::Redefine(CRootArchetype const& other)
     {
-        Equipment::redefine(Other);
-        Engine const* Donor = static_cast<Engine const*>(&Other);
-        if (Donor->PowerDrawFactor != PowerDrawFactor)
-            PowerDrawFactor = Donor->PowerDrawFactor;
-        if (Donor->CruisePowerUsage != CruisePowerUsage)
-            CruisePowerUsage = Donor->CruisePowerUsage;
-        if (Donor->CruiseChargeTime != CruiseChargeTime)
-            CruiseChargeTime = Donor->CruiseChargeTime;
-        if (Donor->ThrustMultiplier != ThrustMultiplier)
-            ThrustMultiplier = Donor->ThrustMultiplier;
-        if (Donor->LinearDrag != LinearDrag)
-            LinearDrag = Donor->LinearDrag;
-        if (Donor->ReverseFraction != ReverseFraction)
-            ReverseFraction = Donor->ReverseFraction;
+        CEquipmentArchetype::Redefine(other);
+        CEngineArchetype const* donor = static_cast<CEngineArchetype const*>(&other);
+        if (donor->m_PowerDrawFactor != m_PowerDrawFactor)
+            m_PowerDrawFactor = donor->m_PowerDrawFactor;
+        if (donor->m_CruisePowerUsage != m_CruisePowerUsage)
+            m_CruisePowerUsage = donor->m_CruisePowerUsage;
+        if (donor->m_CruiseChargeTime != m_CruiseChargeTime)
+            m_CruiseChargeTime = donor->m_CruiseChargeTime;
+        if (donor->m_ThrustMultiplier != m_ThrustMultiplier)
+            m_ThrustMultiplier = donor->m_ThrustMultiplier;
+        if (donor->m_LinearDrag != m_LinearDrag)
+            m_LinearDrag = donor->m_LinearDrag;
+        if (donor->m_ReverseFraction != m_ReverseFraction)
+            m_ReverseFraction = donor->m_ReverseFraction;
     }
 
-    AClassType Engine::get_class_type() const
+    AClassType CEngineArchetype::GetClassType() const
     {
-        return AClassEngine;
+        return A_CLASS_ENGINE;
     }
 
-    HpAttachmentType Engine::get_hp_type() const
+    HPAttachmentType CEngineArchetype::GetHPType() const
     {
-        return HpTypeInternal;
+        return HP_TYPE_INTERNAL;
     }
 
-    Armor::Armor(ICliObj* InCompanion)
-        : Equipment(InCompanion)
-        , HitPtsScale(1.0f)
+    CArmorArchetype::CArmorArchetype(ICliObj* inCompanion)
+        : CEquipmentArchetype(inCompanion)
+        , m_HitPtsScale(1.0f)
     {
     }
 
     // Common.dll.c 0x952d0.
-    bool Armor::read(INI_Reader& Reader)
+    bool CArmorArchetype::Read(INIReader& reader)
     {
-        if (Equipment::read(Reader))
+        if (CEquipmentArchetype::Read(reader))
             return true;
 
-        if (!Reader.is_value("hit_pts_scale"))
+        if (!reader.IsValue("hit_pts_scale"))
             return false;
 
-        HitPtsScale = Reader.get_value_float(0);
+        m_HitPtsScale = reader.GetValueFloat(0);
         return true;
     }
 
     // Common.dll.c 0x946f0 -- shared code (Ghidra folds Armor/Commodity/RepairDroid::redefine
     // into one COMDAT since they all just compare-and-copy the float at +0x70).
-    void Armor::redefine(Root const& Other)
+    void CArmorArchetype::Redefine(CRootArchetype const& other)
     {
-        Equipment::redefine(Other);
-        Armor const* Donor = static_cast<Armor const*>(&Other);
-        if (Donor->HitPtsScale != HitPtsScale)
-            HitPtsScale = Donor->HitPtsScale;
+        CEquipmentArchetype::Redefine(other);
+        CArmorArchetype const* donor = static_cast<CArmorArchetype const*>(&other);
+        if (donor->m_HitPtsScale != m_HitPtsScale)
+            m_HitPtsScale = donor->m_HitPtsScale;
     }
 
-    AClassType Armor::get_class_type() const
+    AClassType CArmorArchetype::GetClassType() const
     {
-        return AClassArmor;
+        return A_CLASS_ARMOR;
     }
 
-    HpAttachmentType Armor::get_hp_type() const
+    HPAttachmentType CArmorArchetype::GetHPType() const
     {
-        return HpTypeInternal;
+        return HP_TYPE_INTERNAL;
     }
 
     // Retail 0626dd20, also used by the "inherit=" donor copy for RepairDroid/RepairKit/
     // ShieldBattery (same Equipment + one-field shape). No self test.
-    Armor& Armor::operator=(Armor const& Other)
+    CArmorArchetype& CArmorArchetype::operator=(CArmorArchetype const& other)
     {
-        Equipment::operator=(Other);
-        HitPtsScale = Other.HitPtsScale;
+        CEquipmentArchetype::operator=(other);
+        m_HitPtsScale = other.m_HitPtsScale;
         return *this;
     }
 
-    Shield::Shield(ICliObj* InCompanion)
-        : AttachedEquipment(InCompanion)
+    CShieldArchetype::CShieldArchetype(ICliObj* inCompanion)
+        : CAttachedEquipmentArchetype(inCompanion)
     {
-        HitPts = 0.0f;
+        m_HitPts = 0.0f;
     }
 
-    AClassType Shield::get_class_type() const
+    AClassType CShieldArchetype::GetClassType() const
     {
-        return AClassShield;
+        return A_CLASS_SHIELD;
     }
 
-    ShieldGenerator::ShieldGenerator(ICliObj* InCompanion)
-        : AttachedEquipment(InCompanion)
-        , HpType(HpTypeShieldGenerator)
-        , RegenerationRate(0.0f)
-        , MaxCapacity(0.0f)
-        , ConstantPowerDraw(0.0f)
-        , RebuildPowerDraw(0.0f)
-        , OfflineThreshold(0.0f)
-        , OfflineRebuildTime(0.0f)
-        , HpShieldTypesBegin(nullptr)
-        , HpShieldTypesEnd(nullptr)
-        , HpShieldTypesCap(nullptr)
+    CShieldGeneratorArchetype::CShieldGeneratorArchetype(ICliObj* inCompanion)
+        : CAttachedEquipmentArchetype(inCompanion)
+        , m_HPType(HP_TYPE_SHIELD_GENERATOR)
+        , m_RegenerationRate(0.0f)
+        , m_MaxCapacity(0.0f)
+        , m_ConstantPowerDraw(0.0f)
+        , m_RebuildPowerDraw(0.0f)
+        , m_OfflineThreshold(0.0f)
+        , m_OfflineRebuildTime(0.0f)
+        , m_HPShieldTypesBegin(nullptr)
+        , m_HPShieldTypesEnd(nullptr)
+        , m_HPShieldTypesCap(nullptr)
     {
-        ShieldType.clear();
-        memset(PadA8, 0, sizeof(PadA8));
+        m_ShieldType.Clear();
+        memset(m_PadA8, 0, sizeof(m_PadA8));
     }
 
-    ShieldGenerator::~ShieldGenerator()
+    CShieldGeneratorArchetype::~CShieldGeneratorArchetype()
     {
         // Common.dll.c 0xe5d0: free the dynamic array living at +0xac before Root's base
         // destructor runs.
-        free(HpShieldTypesBegin);
-        HpShieldTypesBegin = nullptr;
-        HpShieldTypesEnd = nullptr;
-        HpShieldTypesCap = nullptr;
+        free(m_HPShieldTypesBegin);
+        m_HPShieldTypesBegin = nullptr;
+        m_HPShieldTypesEnd = nullptr;
+        m_HPShieldTypesCap = nullptr;
     }
 
 
-    ShieldGenerator::ShieldGenerator(ShieldGenerator const& Other)
-        : AttachedEquipment(Other)
-        , HpType(Other.HpType)
-        , ShieldType(Other.ShieldType)
-        , RegenerationRate(Other.RegenerationRate)
-        , MaxCapacity(Other.MaxCapacity)
-        , ConstantPowerDraw(Other.ConstantPowerDraw)
-        , RebuildPowerDraw(Other.RebuildPowerDraw)
-        , OfflineThreshold(Other.OfflineThreshold)
-        , OfflineRebuildTime(Other.OfflineRebuildTime)
+    CShieldGeneratorArchetype::CShieldGeneratorArchetype(CShieldGeneratorArchetype const& other)
+        : CAttachedEquipmentArchetype(other)
+        , m_HPType(other.m_HPType)
+        , m_ShieldType(other.m_ShieldType)
+        , m_RegenerationRate(other.m_RegenerationRate)
+        , m_MaxCapacity(other.m_MaxCapacity)
+        , m_ConstantPowerDraw(other.m_ConstantPowerDraw)
+        , m_RebuildPowerDraw(other.m_RebuildPowerDraw)
+        , m_OfflineThreshold(other.m_OfflineThreshold)
+        , m_OfflineRebuildTime(other.m_OfflineRebuildTime)
     {
         // Retail 0x0626e240: Root::Root(Other), the Equipment / AttachedEquipment / own
         // scalars (+0x5c..+0xa4) and the allocator byte at +0xa8 copied, then the array.
-        memset(PadA8, 0, sizeof(PadA8));
-        PadA8[0] = Other.PadA8[0];
-        CopyConstructHpTypes(HpShieldTypesBegin, HpShieldTypesEnd, HpShieldTypesCap,
-                             Other.HpShieldTypesBegin, Other.HpShieldTypesEnd);
+        memset(m_PadA8, 0, sizeof(m_PadA8));
+        m_PadA8[0] = other.m_PadA8[0];
+        CopyConstructHPTypes(m_HPShieldTypesBegin, m_HPShieldTypesEnd, m_HPShieldTypesCap,
+                             other.m_HPShieldTypesBegin, other.m_HPShieldTypesEnd);
     }
 
-    ShieldGenerator& ShieldGenerator::operator=(ShieldGenerator const& Other)
+    CShieldGeneratorArchetype& CShieldGeneratorArchetype::operator=(CShieldGeneratorArchetype const& other)
     {
         // Retail 0x0626e3c0: no self test except around the array; +0xa8 is not copied.
-        Equipment::operator=(Other);
-        SeparationExplosion = Other.SeparationExplosion;
-        DebrisType = Other.DebrisType;
-        ChildImpulse = Other.ChildImpulse;
-        ParentImpulse = Other.ParentImpulse;
-        HpChild = Other.HpChild;
-        Toughness = Other.Toughness;
-        HpType = Other.HpType;
-        ShieldType = Other.ShieldType;
-        RegenerationRate = Other.RegenerationRate;
-        MaxCapacity = Other.MaxCapacity;
-        ConstantPowerDraw = Other.ConstantPowerDraw;
-        RebuildPowerDraw = Other.RebuildPowerDraw;
-        OfflineThreshold = Other.OfflineThreshold;
-        OfflineRebuildTime = Other.OfflineRebuildTime;
-        if (this != &Other)
+        CEquipmentArchetype::operator=(other);
+        m_SeparationExplosion = other.m_SeparationExplosion;
+        m_DebrisType = other.m_DebrisType;
+        m_ChildImpulse = other.m_ChildImpulse;
+        m_ParentImpulse = other.m_ParentImpulse;
+        m_HPChild = other.m_HPChild;
+        m_Toughness = other.m_Toughness;
+        m_HPType = other.m_HPType;
+        m_ShieldType = other.m_ShieldType;
+        m_RegenerationRate = other.m_RegenerationRate;
+        m_MaxCapacity = other.m_MaxCapacity;
+        m_ConstantPowerDraw = other.m_ConstantPowerDraw;
+        m_RebuildPowerDraw = other.m_RebuildPowerDraw;
+        m_OfflineThreshold = other.m_OfflineThreshold;
+        m_OfflineRebuildTime = other.m_OfflineRebuildTime;
+        if (this != &other)
         {
-            AssignHpTypes(HpShieldTypesBegin, HpShieldTypesEnd, HpShieldTypesCap,
-                          Other.HpShieldTypesBegin, Other.HpShieldTypesEnd);
+            AssignHPTypes(m_HPShieldTypesBegin, m_HPShieldTypesEnd, m_HPShieldTypesCap,
+                          other.m_HPShieldTypesBegin, other.m_HPShieldTypesEnd);
         }
         return *this;
     }
@@ -810,667 +810,667 @@ namespace Archetype
     {
         // Common.dll.c 0x95980 hp_shield_type push. VC6 vector<unsigned> push_back: grow by
         // doubling (1 if empty/size<2) when full, else append in place.
-        void PushShieldHpType(ShieldGenerator& Gen, unsigned Value)
+        void PushShieldHPType(CShieldGeneratorArchetype& gen, unsigned value)
         {
-            if (Gen.HpShieldTypesEnd == Gen.HpShieldTypesCap)
+            if (gen.m_HPShieldTypesEnd == gen.m_HPShieldTypesCap)
             {
-                unsigned OldSize = Gen.HpShieldTypesBegin != nullptr
-                                       ? (unsigned)(Gen.HpShieldTypesEnd - Gen.HpShieldTypesBegin)
+                unsigned oldSize = gen.m_HPShieldTypesBegin != nullptr
+                                       ? (unsigned)(gen.m_HPShieldTypesEnd - gen.m_HPShieldTypesBegin)
                                        : 0;
-                unsigned Growth = (Gen.HpShieldTypesBegin == nullptr || OldSize < 2) ? 1 : OldSize;
-                unsigned NewCount = OldSize + Growth;
-                unsigned* NewBuf = static_cast<unsigned*>(malloc(NewCount * sizeof(unsigned)));
-                if (Gen.HpShieldTypesBegin != nullptr)
-                    memcpy(NewBuf, Gen.HpShieldTypesBegin, OldSize * sizeof(unsigned));
-                NewBuf[OldSize] = Value;
-                free(Gen.HpShieldTypesBegin);
-                Gen.HpShieldTypesBegin = NewBuf;
-                Gen.HpShieldTypesEnd = NewBuf + OldSize + 1;
-                Gen.HpShieldTypesCap = NewBuf + NewCount;
+                unsigned growth = (gen.m_HPShieldTypesBegin == nullptr || oldSize < 2) ? 1 : oldSize;
+                unsigned newCount = oldSize + growth;
+                unsigned* newBuf = static_cast<unsigned*>(malloc(newCount * sizeof(unsigned)));
+                if (gen.m_HPShieldTypesBegin != nullptr)
+                    memcpy(newBuf, gen.m_HPShieldTypesBegin, oldSize * sizeof(unsigned));
+                newBuf[oldSize] = value;
+                free(gen.m_HPShieldTypesBegin);
+                gen.m_HPShieldTypesBegin = newBuf;
+                gen.m_HPShieldTypesEnd = newBuf + oldSize + 1;
+                gen.m_HPShieldTypesCap = newBuf + newCount;
             }
             else
             {
-                *Gen.HpShieldTypesEnd = Value;
-                Gen.HpShieldTypesEnd += 1;
+                *gen.m_HPShieldTypesEnd = value;
+                gen.m_HPShieldTypesEnd += 1;
             }
         }
     }
 
     // Common.dll.c 0x95980.
-    bool ShieldGenerator::read(INI_Reader& Reader)
+    bool CShieldGeneratorArchetype::Read(INIReader& reader)
     {
-        if (AttachedEquipment::read(Reader))
+        if (CAttachedEquipmentArchetype::Read(reader))
             return true;
 
-        if (Reader.is_value("hp_type"))
+        if (reader.IsValue("hp_type"))
         {
-            unsigned Value = 0;
-            if (!TryLookupHpType(Reader.get_value_string(0), &Value))
+            unsigned value = 0;
+            if (!TryLookupHPType(reader.GetValueString(0), &value))
             {
-                HpType = HpTypeEliteShieldGenerator;
+                m_HPType = HP_TYPE_ELITE_SHIELD_GENERATOR;
                 return true;
             }
-            HpType = Value;
+            m_HPType = value;
             return true;
         }
 
-        if (Reader.is_value("shield_type"))
+        if (reader.IsValue("shield_type"))
         {
-            ShieldType.Id = CreateID(Reader.get_value_string(0));
+            m_ShieldType.m_ID = CreateID(reader.GetValueString(0));
             return true;
         }
 
-        if (Reader.is_value("regeneration_rate"))
+        if (reader.IsValue("regeneration_rate"))
         {
-            RegenerationRate = Reader.get_value_float(0);
+            m_RegenerationRate = reader.GetValueFloat(0);
             return true;
         }
 
-        if (Reader.is_value("max_capacity"))
+        if (reader.IsValue("max_capacity"))
         {
-            MaxCapacity = Reader.get_value_float(0);
+            m_MaxCapacity = reader.GetValueFloat(0);
             return true;
         }
 
-        if (Reader.is_value("constant_power_draw"))
+        if (reader.IsValue("constant_power_draw"))
         {
-            ConstantPowerDraw = Reader.get_value_float(0);
+            m_ConstantPowerDraw = reader.GetValueFloat(0);
             return true;
         }
 
-        if (Reader.is_value("rebuild_power_draw"))
+        if (reader.IsValue("rebuild_power_draw"))
         {
-            RebuildPowerDraw = Reader.get_value_float(0);
+            m_RebuildPowerDraw = reader.GetValueFloat(0);
             return true;
         }
 
-        if (Reader.is_value("offline_rebuild_time"))
+        if (reader.IsValue("offline_rebuild_time"))
         {
-            OfflineRebuildTime = Reader.get_value_float(0);
+            m_OfflineRebuildTime = reader.GetValueFloat(0);
             return true;
         }
 
-        if (Reader.is_value("offline_threshold"))
+        if (reader.IsValue("offline_threshold"))
         {
-            OfflineThreshold = Reader.get_value_float(0);
+            m_OfflineThreshold = reader.GetValueFloat(0);
             return true;
         }
 
-        if (!Reader.is_value("hp_shield_type"))
+        if (!reader.IsValue("hp_shield_type"))
             return false;
 
-        unsigned Index = 0;
-        while (!Reader.is_value_empty(Index))
+        unsigned index = 0;
+        while (!reader.IsValueEmpty(index))
         {
-            unsigned Value = 0;
-            if (TryLookupHpType(Reader.get_value_string(Index), &Value))
-                PushShieldHpType(*this, Value);
-            Index += 1;
+            unsigned value = 0;
+            if (TryLookupHPType(reader.GetValueString(index), &value))
+                PushShieldHPType(*this, value);
+            index += 1;
         }
         return true;
     }
 
-    // Common.dll.c 0x95d50. Notably HpType (+0x88) and MaxCapacity (+0x94) are NOT redefined.
-    void ShieldGenerator::redefine(Root const& Other)
+    // Common.dll.c 0x95d50. Notably HpType (+0x88) and m_MaxCapacity (+0x94) are NOT redefined.
+    void CShieldGeneratorArchetype::Redefine(CRootArchetype const& other)
     {
-        AttachedEquipment::redefine(Other);
-        ShieldGenerator const* Donor = static_cast<ShieldGenerator const*>(&Other);
-        if (Donor->ShieldType.Id != ShieldType.Id)
-            ShieldType.Id = Donor->ShieldType.Id;
-        if (Donor->RegenerationRate != RegenerationRate)
-            RegenerationRate = Donor->RegenerationRate;
-        if (Donor->ConstantPowerDraw != ConstantPowerDraw)
-            ConstantPowerDraw = Donor->ConstantPowerDraw;
-        if (Donor->RebuildPowerDraw != RebuildPowerDraw)
-            RebuildPowerDraw = Donor->RebuildPowerDraw;
-        if (Donor->OfflineRebuildTime != OfflineRebuildTime)
-            OfflineRebuildTime = Donor->OfflineRebuildTime;
-        if (Donor->OfflineThreshold != OfflineThreshold)
-            OfflineThreshold = Donor->OfflineThreshold;
+        CAttachedEquipmentArchetype::Redefine(other);
+        CShieldGeneratorArchetype const* donor = static_cast<CShieldGeneratorArchetype const*>(&other);
+        if (donor->m_ShieldType.m_ID != m_ShieldType.m_ID)
+            m_ShieldType.m_ID = donor->m_ShieldType.m_ID;
+        if (donor->m_RegenerationRate != m_RegenerationRate)
+            m_RegenerationRate = donor->m_RegenerationRate;
+        if (donor->m_ConstantPowerDraw != m_ConstantPowerDraw)
+            m_ConstantPowerDraw = donor->m_ConstantPowerDraw;
+        if (donor->m_RebuildPowerDraw != m_RebuildPowerDraw)
+            m_RebuildPowerDraw = donor->m_RebuildPowerDraw;
+        if (donor->m_OfflineRebuildTime != m_OfflineRebuildTime)
+            m_OfflineRebuildTime = donor->m_OfflineRebuildTime;
+        if (donor->m_OfflineThreshold != m_OfflineThreshold)
+            m_OfflineThreshold = donor->m_OfflineThreshold;
     }
 
-    AClassType ShieldGenerator::get_class_type() const
+    AClassType CShieldGeneratorArchetype::GetClassType() const
     {
-        return AClassShieldGenerator;
+        return A_CLASS_SHIELD_GENERATOR;
     }
 
     // Retail 0x2d50: return *(this+0x88) -- reads the (single) HpType field directly,
     // unlike get_hp_type_by_index which walks the dynamic HpShieldTypes array.
-    HpAttachmentType ShieldGenerator::get_hp_type() const
+    HPAttachmentType CShieldGeneratorArchetype::GetHPType() const
     {
-        return (HpAttachmentType)HpType;
+        return (HPAttachmentType)m_HPType;
     }
 
-    Thruster::Thruster(ICliObj* InCompanion)
-        : AttachedEquipment(InCompanion)
-        , PowerUsage(0.0f)
-        , MaxThrust(0.0f)
+    CThrusterArchetype::CThrusterArchetype(ICliObj* inCompanion)
+        : CAttachedEquipmentArchetype(inCompanion)
+        , m_PowerUsage(0.0f)
+        , m_MaxThrust(0.0f)
     {
     }
 
-    AClassType Thruster::get_class_type() const
+    AClassType CThrusterArchetype::GetClassType() const
     {
-        return AClassThruster;
+        return A_CLASS_THRUSTER;
     }
 
     // Retail 0xdec0, folded with CargoPod::get_class_type.
-    HpAttachmentType Thruster::get_hp_type() const
+    HPAttachmentType CThrusterArchetype::GetHPType() const
     {
-        return HpTypeThruster;
+        return HP_TYPE_THRUSTER;
     }
 
-    bool Thruster::read(INI_Reader& Reader)
+    bool CThrusterArchetype::Read(INIReader& reader)
     {
         // Common.dll.c 0x95f40
-        if (AttachedEquipment::read(Reader))
+        if (CAttachedEquipmentArchetype::Read(reader))
             return true;
 
-        if (Reader.is_value("power_usage"))
+        if (reader.IsValue("power_usage"))
         {
-            PowerUsage = Reader.get_value_float(0);
+            m_PowerUsage = reader.GetValueFloat(0);
             return true;
         }
 
-        if (Reader.is_value("max_force"))
+        if (reader.IsValue("max_force"))
         {
-            MaxThrust = Reader.get_value_float(0);
+            m_MaxThrust = reader.GetValueFloat(0);
             return true;
         }
 
         return false;
     }
 
-    void Thruster::redefine(Root const& Other)
+    void CThrusterArchetype::Redefine(CRootArchetype const& other)
     {
         // Common.dll.c 0x95fb0
-        AttachedEquipment::redefine(Other);
-        Thruster const* Donor = static_cast<Thruster const*>(&Other);
-        if (Donor->PowerUsage != PowerUsage)
-            PowerUsage = Donor->PowerUsage;
-        if (Donor->MaxThrust != MaxThrust)
-            MaxThrust = Donor->MaxThrust;
+        CAttachedEquipmentArchetype::Redefine(other);
+        CThrusterArchetype const* donor = static_cast<CThrusterArchetype const*>(&other);
+        if (donor->m_PowerUsage != m_PowerUsage)
+            m_PowerUsage = donor->m_PowerUsage;
+        if (donor->m_MaxThrust != m_MaxThrust)
+            m_MaxThrust = donor->m_MaxThrust;
     }
 
-    Scanner::Scanner(ICliObj* InCompanion)
-        : Equipment(InCompanion)
+    CScannerArchetype::CScannerArchetype(ICliObj* inCompanion)
+        : CEquipmentArchetype(inCompanion)
     {
         // Retail 062f48e0.
-        PowerThreshold = 0.0f;
-        RadarRange = 1000.0f;
-        CargoScanRange = 0.0f;
+        m_PowerThreshold = 0.0f;
+        m_RadarRange = 1000.0f;
+        m_CargoScanRange = 0.0f;
     }
 
     // Common.dll.c 0x94960.
-    bool Scanner::read(INI_Reader& Reader)
+    bool CScannerArchetype::Read(INIReader& reader)
     {
-        if (Equipment::read(Reader))
+        if (CEquipmentArchetype::Read(reader))
             return true;
 
-        if (Reader.is_value("power_usage"))
+        if (reader.IsValue("power_usage"))
         {
-            PowerThreshold = Reader.get_value_float(0);
+            m_PowerThreshold = reader.GetValueFloat(0);
             return true;
         }
 
-        if (Reader.is_value("range"))
+        if (reader.IsValue("range"))
         {
-            RadarRange = Reader.get_value_float(0);
+            m_RadarRange = reader.GetValueFloat(0);
             return true;
         }
 
-        if (!Reader.is_value("cargo_scan_range"))
+        if (!reader.IsValue("cargo_scan_range"))
             return false;
 
-        CargoScanRange = Reader.get_value_float(0);
+        m_CargoScanRange = reader.GetValueFloat(0);
         return true;
     }
 
     // Common.dll.c 0x949e0.
-    void Scanner::redefine(Root const& Other)
+    void CScannerArchetype::Redefine(CRootArchetype const& other)
     {
-        Equipment::redefine(Other);
-        Scanner const* Donor = static_cast<Scanner const*>(&Other);
-        if (Donor->PowerThreshold != PowerThreshold)
-            PowerThreshold = Donor->PowerThreshold;
-        if (Donor->RadarRange != RadarRange)
-            RadarRange = Donor->RadarRange;
-        if (Donor->CargoScanRange != CargoScanRange)
-            CargoScanRange = Donor->CargoScanRange;
+        CEquipmentArchetype::Redefine(other);
+        CScannerArchetype const* donor = static_cast<CScannerArchetype const*>(&other);
+        if (donor->m_PowerThreshold != m_PowerThreshold)
+            m_PowerThreshold = donor->m_PowerThreshold;
+        if (donor->m_RadarRange != m_RadarRange)
+            m_RadarRange = donor->m_RadarRange;
+        if (donor->m_CargoScanRange != m_CargoScanRange)
+            m_CargoScanRange = donor->m_CargoScanRange;
     }
 
-    AClassType Scanner::get_class_type() const
+    AClassType CScannerArchetype::GetClassType() const
     {
-        return AClassScanner;
+        return A_CLASS_SCANNER;
     }
 
-    HpAttachmentType Scanner::get_hp_type() const
+    HPAttachmentType CScannerArchetype::GetHPType() const
     {
-        return HpTypeInternal;
+        return HP_TYPE_INTERNAL;
     }
 
-    Light::Light(ICliObj* InCompanion)
-        : Equipment(InCompanion)
-        , bAlwaysOn(true)
-        , bDockingLight(false)
+    CLightArchetype::CLightArchetype(ICliObj* inCompanion)
+        : CEquipmentArchetype(inCompanion)
+        , m_AlwaysOn(true)
+        , m_DockingLight(false)
     {
         Pad72[0] = 0;
         Pad72[1] = 0;
     }
 
     // Common.dll.c 0x94aa0.
-    bool Light::read(INI_Reader& Reader)
+    bool CLightArchetype::Read(INIReader& reader)
     {
-        if (Equipment::read(Reader))
+        if (CEquipmentArchetype::Read(reader))
             return true;
 
-        if (Reader.is_value("always_on"))
+        if (reader.IsValue("always_on"))
         {
-            bAlwaysOn = Reader.get_value_bool(0);
+            m_AlwaysOn = reader.GetValueBool(0);
             return true;
         }
 
-        if (!Reader.is_value("docking_light"))
+        if (!reader.IsValue("docking_light"))
             return false;
 
-        bDockingLight = Reader.get_value_bool(0);
+        m_DockingLight = reader.GetValueBool(0);
         return true;
     }
 
-    AClassType Light::get_class_type() const
+    AClassType CLightArchetype::GetClassType() const
     {
-        return AClassLight;
+        return A_CLASS_LIGHT;
     }
 
-    Tractor::Tractor(ICliObj* InCompanion)
-        : Equipment(InCompanion)
+    CTractorArchetype::CTractorArchetype(ICliObj* inCompanion)
+        : CEquipmentArchetype(inCompanion)
     {
-        MaxLength = 0.0f;
-        ReachSpeed = 100.0f;
+        m_MaxLength = 0.0f;
+        m_ReachSpeed = 100.0f;
     }
 
     // Common.dll.c 0x94b80
-    bool Tractor::read(INI_Reader& Reader)
+    bool CTractorArchetype::Read(INIReader& reader)
     {
-        if (Equipment::read(Reader))
+        if (CEquipmentArchetype::Read(reader))
             return true;
-        if (Reader.is_value("max_length"))
+        if (reader.IsValue("max_length"))
         {
-            MaxLength = Reader.get_value_float(0);
+            m_MaxLength = reader.GetValueFloat(0);
             return true;
         }
-        if (!Reader.is_value("reach_speed"))
+        if (!reader.IsValue("reach_speed"))
             return false;
-        ReachSpeed = Reader.get_value_float(0);
+        m_ReachSpeed = reader.GetValueFloat(0);
         return true;
     }
 
     // Common.dll.c 0x94be0
-    void Tractor::redefine(Root const& Other)
+    void CTractorArchetype::Redefine(CRootArchetype const& other)
     {
-        Equipment::redefine(Other);
-        Tractor const* Donor = static_cast<Tractor const*>(&Other);
-        if (Donor->MaxLength != MaxLength)
-            MaxLength = Donor->MaxLength;
-        if (Donor->ReachSpeed != ReachSpeed)
-            ReachSpeed = Donor->ReachSpeed;
+        CEquipmentArchetype::Redefine(other);
+        CTractorArchetype const* donor = static_cast<CTractorArchetype const*>(&other);
+        if (donor->m_MaxLength != m_MaxLength)
+            m_MaxLength = donor->m_MaxLength;
+        if (donor->m_ReachSpeed != m_ReachSpeed)
+            m_ReachSpeed = donor->m_ReachSpeed;
     }
 
-    AClassType Tractor::get_class_type() const
+    AClassType CTractorArchetype::GetClassType() const
     {
-        return AClassTractor;
+        return A_CLASS_TRACTOR;
     }
 
-    HpAttachmentType Tractor::get_hp_type() const
+    HPAttachmentType CTractorArchetype::GetHPType() const
     {
-        return HpTypeInternal;
+        return HP_TYPE_INTERNAL;
     }
 
-    CargoPod::CargoPod(ICliObj* InCompanion)
-        : AttachedEquipment(InCompanion)
+    CCargoPodArchetype::CCargoPodArchetype(ICliObj* inCompanion)
+        : CAttachedEquipmentArchetype(inCompanion)
     {
     }
 
-    AClassType CargoPod::get_class_type() const
+    AClassType CCargoPodArchetype::GetClassType() const
     {
-        return AClassCargoPod;
+        return A_CLASS_CARGO_POD;
     }
 
     // Retail 0xded0, folded with ShieldGenerator::get_class_type.
-    HpAttachmentType CargoPod::get_hp_type() const
+    HPAttachmentType CCargoPodArchetype::GetHPType() const
     {
-        return HpTypeCargoPod;
+        return HP_TYPE_CARGO_POD;
     }
 
-    AttachedFXEquip::AttachedFXEquip(ICliObj* InCompanion)
-        : Equipment(InCompanion)
+    CAttachedFXEquipArchetype::CAttachedFXEquipArchetype(ICliObj* inCompanion)
+        : CEquipmentArchetype(inCompanion)
     {
     }
 
-    AClassType AttachedFXEquip::get_class_type() const
+    AClassType CAttachedFXEquipArchetype::GetClassType() const
     {
-        return AClassAttachedFX;
+        return A_CLASS_ATTACHED_FX;
     }
 
     // Retail 0626daa0, also used by the "inherit=" donor copy for LootCrate (same bare
     // Equipment shape). No self test.
-    AttachedFXEquip& AttachedFXEquip::operator=(AttachedFXEquip const& Other)
+    CAttachedFXEquipArchetype& CAttachedFXEquipArchetype::operator=(CAttachedFXEquipArchetype const& other)
     {
-        Equipment::operator=(Other);
+        CEquipmentArchetype::operator=(other);
         return *this;
     }
 
-    InternalFXEquip::InternalFXEquip(ICliObj* InCompanion)
-        : Equipment(InCompanion)
+    CInternalFXEquipArchetype::CInternalFXEquipArchetype(ICliObj* inCompanion)
+        : CEquipmentArchetype(inCompanion)
     {
-        UseAnimation.clear();
+        m_UseAnimation.Clear();
     }
 
     // Common.dll.c 0x94fb0.
-    bool InternalFXEquip::read(INI_Reader& Reader)
+    bool CInternalFXEquipArchetype::Read(INIReader& reader)
     {
-        if (Equipment::read(Reader))
+        if (CEquipmentArchetype::Read(reader))
             return true;
 
-        if (!Reader.is_value("use_animation"))
+        if (!reader.IsValue("use_animation"))
             return false;
 
-        UseAnimation.Value = StringAlloc(Reader.get_value_string(), false);
+        m_UseAnimation.m_Value = StringAlloc(reader.GetValueString(), false);
         return true;
     }
 
     // Common.dll.c 0x95000.
-    void InternalFXEquip::redefine(Root const& Other)
+    void CInternalFXEquipArchetype::Redefine(CRootArchetype const& other)
     {
-        Equipment::redefine(Other);
-        InternalFXEquip const* Donor = static_cast<InternalFXEquip const*>(&Other);
-        if (Donor->UseAnimation.Value != UseAnimation.Value)
-            UseAnimation.Value = Donor->UseAnimation.Value;
+        CEquipmentArchetype::Redefine(other);
+        CInternalFXEquipArchetype const* donor = static_cast<CInternalFXEquipArchetype const*>(&other);
+        if (donor->m_UseAnimation.m_Value != m_UseAnimation.m_Value)
+            m_UseAnimation.m_Value = donor->m_UseAnimation.m_Value;
     }
 
-    AClassType InternalFXEquip::get_class_type() const
+    AClassType CInternalFXEquipArchetype::GetClassType() const
     {
-        return AClassInternalFX;
+        return A_CLASS_INTERNAL_FX;
     }
 
-    RepairDroid::RepairDroid(ICliObj* InCompanion)
-        : Equipment(InCompanion)
-        , RepairRate(0.0f)
+    CRepairDroidArchetype::CRepairDroidArchetype(ICliObj* inCompanion)
+        : CEquipmentArchetype(inCompanion)
+        , m_RepairRate(0.0f)
     {
     }
 
     // Common.dll.c 0x94ca0.
-    bool RepairDroid::read(INI_Reader& Reader)
+    bool CRepairDroidArchetype::Read(INIReader& reader)
     {
-        if (Equipment::read(Reader))
+        if (CEquipmentArchetype::Read(reader))
             return true;
 
-        if (!Reader.is_value("repair_rate"))
+        if (!reader.IsValue("repair_rate"))
             return false;
 
-        RepairRate = Reader.get_value_float(0);
+        m_RepairRate = reader.GetValueFloat(0);
         return true;
     }
 
     // Common.dll.c 0x946f0 -- shared COMDAT with Armor::redefine/Commodity::redefine.
-    void RepairDroid::redefine(Root const& Other)
+    void CRepairDroidArchetype::Redefine(CRootArchetype const& other)
     {
-        Equipment::redefine(Other);
-        RepairDroid const* Donor = static_cast<RepairDroid const*>(&Other);
-        if (Donor->RepairRate != RepairRate)
-            RepairRate = Donor->RepairRate;
+        CEquipmentArchetype::Redefine(other);
+        CRepairDroidArchetype const* donor = static_cast<CRepairDroidArchetype const*>(&other);
+        if (donor->m_RepairRate != m_RepairRate)
+            m_RepairRate = donor->m_RepairRate;
     }
 
-    AClassType RepairDroid::get_class_type() const
+    AClassType CRepairDroidArchetype::GetClassType() const
     {
-        return AClassRepairDroid;
+        return A_CLASS_REPAIR_DROID;
     }
 
-    HpAttachmentType RepairDroid::get_hp_type() const
+    HPAttachmentType CRepairDroidArchetype::GetHPType() const
     {
-        return HpTypeInternal;
+        return HP_TYPE_INTERNAL;
     }
 
-    CloakingDevice::CloakingDevice(ICliObj* InCompanion)
-        : AttachedEquipment(InCompanion)
-        , PowerUsage(0.0f)
-        , CloakInTime(0.0f)
-        , CloakOutTime(0.0f)
-        , CloakInFx(0)
-        , CloakOutFx(0)
+    CCloakingDeviceArchetype::CCloakingDeviceArchetype(ICliObj* inCompanion)
+        : CAttachedEquipmentArchetype(inCompanion)
+        , m_PowerUsage(0.0f)
+        , m_CloakInTime(0.0f)
+        , m_CloakOutTime(0.0f)
+        , m_CloakInFX(0)
+        , m_CloakOutFX(0)
     {
     }
 
     // Common.dll.c 0x956b0.
-    bool CloakingDevice::read(INI_Reader& Reader)
+    bool CCloakingDeviceArchetype::Read(INIReader& reader)
     {
-        if (AttachedEquipment::read(Reader))
+        if (CAttachedEquipmentArchetype::Read(reader))
             return true;
 
-        if (Reader.is_value("power_usage"))
+        if (reader.IsValue("power_usage"))
         {
-            PowerUsage = Reader.get_value_float(0);
+            m_PowerUsage = reader.GetValueFloat(0);
             return true;
         }
 
-        if (Reader.is_value("cloakin_time"))
+        if (reader.IsValue("cloakin_time"))
         {
-            CloakInTime = Reader.get_value_float(0);
+            m_CloakInTime = reader.GetValueFloat(0);
             return true;
         }
 
-        if (Reader.is_value("cloakout_time"))
+        if (reader.IsValue("cloakout_time"))
         {
-            CloakOutTime = Reader.get_value_float(0);
+            m_CloakOutTime = reader.GetValueFloat(0);
             return true;
         }
 
-        if (Reader.is_value("cloakin_fx"))
+        if (reader.IsValue("cloakin_fx"))
         {
-            CloakInFx = CreateID(Reader.get_value_string());
+            m_CloakInFX = CreateID(reader.GetValueString());
             return true;
         }
 
-        if (!Reader.is_value("cloakout_fx"))
+        if (!reader.IsValue("cloakout_fx"))
             return false;
 
-        CloakOutFx = CreateID(Reader.get_value_string());
+        m_CloakOutFX = CreateID(reader.GetValueString());
         return true;
     }
 
-    // Common.dll.c 0x957a0. Only PowerUsage is redefined; the other cloak fields are not.
-    void CloakingDevice::redefine(Root const& Other)
+    // Common.dll.c 0x957a0. Only m_PowerUsage is redefined; the other cloak fields are not.
+    void CCloakingDeviceArchetype::Redefine(CRootArchetype const& other)
     {
-        AttachedEquipment::redefine(Other);
-        CloakingDevice const* Donor = static_cast<CloakingDevice const*>(&Other);
-        if (Donor->PowerUsage != PowerUsage)
-            PowerUsage = Donor->PowerUsage;
+        CAttachedEquipmentArchetype::Redefine(other);
+        CCloakingDeviceArchetype const* donor = static_cast<CCloakingDeviceArchetype const*>(&other);
+        if (donor->m_PowerUsage != m_PowerUsage)
+            m_PowerUsage = donor->m_PowerUsage;
     }
 
-    AClassType CloakingDevice::get_class_type() const
+    AClassType CCloakingDeviceArchetype::GetClassType() const
     {
-        return AClassCloakingDevice;
+        return A_CLASS_CLOAKING_DEVICE;
     }
 
     // Retail 0626e0a0, used by the "inherit=" donor copy. No self test.
-    CloakingDevice& CloakingDevice::operator=(CloakingDevice const& Other)
+    CCloakingDeviceArchetype& CCloakingDeviceArchetype::operator=(CCloakingDeviceArchetype const& other)
     {
-        AttachedEquipment::operator=(Other);
-        PowerUsage = Other.PowerUsage;
-        CloakInTime = Other.CloakInTime;
-        CloakOutTime = Other.CloakOutTime;
-        CloakInFx = Other.CloakInFx;
-        CloakOutFx = Other.CloakOutFx;
+        CAttachedEquipmentArchetype::operator=(other);
+        m_PowerUsage = other.m_PowerUsage;
+        m_CloakInTime = other.m_CloakInTime;
+        m_CloakOutTime = other.m_CloakOutTime;
+        m_CloakInFX = other.m_CloakInFX;
+        m_CloakOutFX = other.m_CloakOutFX;
         return *this;
     }
 
-    Commodity::Commodity(ICliObj* InCompanion)
-        : Equipment(InCompanion)
-        , DecayPerSecond(0.0f)
-        , LootAppearance(nullptr)
-        , PodAppearance(nullptr)
+    CCommodityArchetype::CCommodityArchetype(ICliObj* inCompanion)
+        : CEquipmentArchetype(inCompanion)
+        , m_DecayPerSecond(0.0f)
+        , m_LootAppearance(nullptr)
+        , m_PodAppearance(nullptr)
     {
-        ObjectType = OBJ_LOOT;
+        m_ObjectType = OBJ_LOOT;
     }
 
-    bool Commodity::read(INI_Reader& Reader)
+    bool CCommodityArchetype::Read(INIReader& reader)
     {
-        if (Equipment::read(Reader))
+        if (CEquipmentArchetype::Read(reader))
             return true;
 
-        if (Reader.is_value("decay_per_second"))
+        if (reader.IsValue("decay_per_second"))
         {
-            DecayPerSecond = Reader.get_value_float(0);
+            m_DecayPerSecond = reader.GetValueFloat(0);
             return true;
         }
 
-        if (ReadLootAppearance(Reader, LootAppearance))
+        if (ReadLootAppearance(reader, m_LootAppearance))
             return true;
 
-        if (!Reader.is_value("pod_appearance"))
+        if (!reader.IsValue("pod_appearance"))
             return false;
 
-        Equipment* Found = LookupLootAppearance(Reader.get_value_string());
-        if (Found != nullptr && Found->get_class_type() == AClassCargoPod)
-            PodAppearance = static_cast<CargoPod*>(Found);
+        CEquipmentArchetype* found = LookupLootAppearance(reader.GetValueString());
+        if (found != nullptr && found->GetClassType() == A_CLASS_CARGO_POD)
+            m_PodAppearance = static_cast<CCargoPodArchetype*>(found);
         return true;
 
     }
 
-    void Commodity::redefine(Root const& Other)
+    void CCommodityArchetype::Redefine(CRootArchetype const& other)
     {
-        Equipment::redefine(Other);
-        Commodity const* Donor = static_cast<Commodity const*>(&Other);
-        if (Donor->DecayPerSecond != DecayPerSecond)
-            DecayPerSecond = Donor->DecayPerSecond;
+        CEquipmentArchetype::Redefine(other);
+        CCommodityArchetype const* donor = static_cast<CCommodityArchetype const*>(&other);
+        if (donor->m_DecayPerSecond != m_DecayPerSecond)
+            m_DecayPerSecond = donor->m_DecayPerSecond;
     }
 
-    AClassType Commodity::get_class_type() const
+    AClassType CCommodityArchetype::GetClassType() const
     {
-        return AClassCommodity;
+        return A_CLASS_COMMODITY;
     }
 
     // Retail 0x1024b0, folded with EqObj::get_class_type.
-    HpAttachmentType Commodity::get_hp_type() const
+    HPAttachmentType CCommodityArchetype::GetHPType() const
     {
-        return HpTypeCommodity;
+        return HP_TYPE_COMMODITY;
     }
 
-    float Commodity::get_decay_per_second() const
+    float CCommodityArchetype::GetDecayPerSecond() const
     {
-        float Cap = HitPts * 0.25f;
-        if (DecayPerSecond < Cap)
-            return DecayPerSecond;
-        return Cap;
+        float cap = m_HitPts * 0.25f;
+        if (m_DecayPerSecond < cap)
+            return m_DecayPerSecond;
+        return cap;
     }
 
-    RepairKit::RepairKit(ICliObj* InCompanion)
-        : Equipment(InCompanion)
-        , LootAppearance(nullptr)
+    CRepairKitArchetype::CRepairKitArchetype(ICliObj* inCompanion)
+        : CEquipmentArchetype(inCompanion)
+        , m_LootAppearance(nullptr)
     {
     }
 
-    bool RepairKit::read(INI_Reader& Reader)
+    bool CRepairKitArchetype::Read(INIReader& reader)
     {
-        if (Equipment::read(Reader))
+        if (CEquipmentArchetype::Read(reader))
             return true;
 
-        return ReadLootAppearance(Reader, LootAppearance);
+        return ReadLootAppearance(reader, m_LootAppearance);
     }
 
-    AClassType RepairKit::get_class_type() const
+    AClassType CRepairKitArchetype::GetClassType() const
     {
-        return AClassRepairKit;
+        return A_CLASS_REPAIR_KIT;
     }
 
-    HpAttachmentType RepairKit::get_hp_type() const
+    HPAttachmentType CRepairKitArchetype::GetHPType() const
     {
-        return HpTypeInternal;
+        return HP_TYPE_INTERNAL;
     }
 
-    ShieldBattery::ShieldBattery(ICliObj* InCompanion)
-        : Equipment(InCompanion)
-        , LootAppearance(nullptr)
+    CShieldBatteryArchetype::CShieldBatteryArchetype(ICliObj* inCompanion)
+        : CEquipmentArchetype(inCompanion)
+        , m_LootAppearance(nullptr)
     {
     }
 
-    bool ShieldBattery::read(INI_Reader& Reader)
+    bool CShieldBatteryArchetype::Read(INIReader& reader)
     {
-        if (Equipment::read(Reader))
+        if (CEquipmentArchetype::Read(reader))
             return true;
 
-        return ReadLootAppearance(Reader, LootAppearance);
+        return ReadLootAppearance(reader, m_LootAppearance);
     }
 
-    AClassType ShieldBattery::get_class_type() const
+    AClassType CShieldBatteryArchetype::GetClassType() const
     {
-        return AClassShieldBattery;
+        return A_CLASS_SHIELD_BATTERY;
     }
 
-    HpAttachmentType ShieldBattery::get_hp_type() const
+    HPAttachmentType CShieldBatteryArchetype::GetHPType() const
     {
-        return HpTypeInternal;
+        return HP_TYPE_INTERNAL;
     }
 
-    TradeLaneEquip::TradeLaneEquip(ICliObj* InCompanion)
-        : Equipment(InCompanion)
+    CTradeLaneEquipArchetype::CTradeLaneEquipArchetype(ICliObj* inCompanion)
+        : CEquipmentArchetype(inCompanion)
     {
     }
 
-    AClassType TradeLaneEquip::get_class_type() const
+    AClassType CTradeLaneEquipArchetype::GetClassType() const
     {
-        return AClassTradeLane;
+        return A_CLASS_TRADE_LANE;
     }
 
 
-    int ShieldGenerator::get_number_of_hp_types() const
+    int CShieldGeneratorArchetype::GetNumberOfHPTypes() const
     {
         // 0x95e20: falls back to 0x22 (34) when the custom hp_shield_type list is empty.
-        if (HpShieldTypesBegin == nullptr)
+        if (m_HPShieldTypesBegin == nullptr)
             return 0x22;
-        int Count = (int)(HpShieldTypesEnd - HpShieldTypesBegin);
-        return Count != 0 ? Count : 0x22;
+        int count = (int)(m_HPShieldTypesEnd - m_HPShieldTypesBegin);
+        return count != 0 ? count : 0x22;
     }
 
-    HpAttachmentType ShieldGenerator::get_hp_type_by_index(int Index) const
+    HPAttachmentType CShieldGeneratorArchetype::GetHPTypeByIndex(int index) const
     {
         // DAT_063ecc98, 34 dwords: the default hp-type table used when the shield generator
         // has no custom hp_type list (0x95e40).
-        static HpAttachmentType const kDefaultShieldHpTypes[34] = {
-            HpTypeShieldGenerator,          HpTypeFighterShieldGenerator,
-            HpTypeEliteShieldGenerator,     HpTypeFreighterShieldGenerator,
-            HpTypeFighterShieldSpecial1,    HpTypeFighterShieldSpecial2,
-            HpTypeFighterShieldSpecial3,    HpTypeFighterShieldSpecial4,
-            HpTypeFighterShieldSpecial5,    HpTypeFighterShieldSpecial6,
-            HpTypeFighterShieldSpecial7,    HpTypeFighterShieldSpecial8,
-            HpTypeFighterShieldSpecial9,    HpTypeFighterShieldSpecial10,
-            HpTypeEliteShieldSpecial1,      HpTypeEliteShieldSpecial2,
-            HpTypeEliteShieldSpecial3,      HpTypeEliteShieldSpecial4,
-            HpTypeEliteShieldSpecial5,      HpTypeEliteShieldSpecial6,
-            HpTypeEliteShieldSpecial7,      HpTypeEliteShieldSpecial8,
-            HpTypeEliteShieldSpecial9,      HpTypeEliteShieldSpecial10,
-            HpTypeFreighterShieldSpecial1,  HpTypeFreighterShieldSpecial2,
-            HpTypeFreighterShieldSpecial3,  HpTypeFreighterShieldSpecial4,
-            HpTypeFreighterShieldSpecial5,  HpTypeFreighterShieldSpecial6,
-            HpTypeFreighterShieldSpecial7,  HpTypeFreighterShieldSpecial8,
-            HpTypeFreighterShieldSpecial9,  HpTypeFreighterShieldSpecial10};
+        static HPAttachmentType const DEFAULT_SHIELD_HP_TYPES[34] = {
+            HP_TYPE_SHIELD_GENERATOR,          HP_TYPE_FIGHTER_SHIELD_GENERATOR,
+            HP_TYPE_ELITE_SHIELD_GENERATOR,     HP_TYPE_FREIGHTER_SHIELD_GENERATOR,
+            HP_TYPE_FIGHTER_SHIELD_SPECIAL1,    HP_TYPE_FIGHTER_SHIELD_SPECIAL2,
+            HP_TYPE_FIGHTER_SHIELD_SPECIAL3,    HP_TYPE_FIGHTER_SHIELD_SPECIAL4,
+            HP_TYPE_FIGHTER_SHIELD_SPECIAL5,    HP_TYPE_FIGHTER_SHIELD_SPECIAL6,
+            HP_TYPE_FIGHTER_SHIELD_SPECIAL7,    HP_TYPE_FIGHTER_SHIELD_SPECIAL8,
+            HP_TYPE_FIGHTER_SHIELD_SPECIAL9,    HP_TYPE_FIGHTER_SHIELD_SPECIAL10,
+            HP_TYPE_ELITE_SHIELD_SPECIAL1,      HP_TYPE_ELITE_SHIELD_SPECIAL2,
+            HP_TYPE_ELITE_SHIELD_SPECIAL3,      HP_TYPE_ELITE_SHIELD_SPECIAL4,
+            HP_TYPE_ELITE_SHIELD_SPECIAL5,      HP_TYPE_ELITE_SHIELD_SPECIAL6,
+            HP_TYPE_ELITE_SHIELD_SPECIAL7,      HP_TYPE_ELITE_SHIELD_SPECIAL8,
+            HP_TYPE_ELITE_SHIELD_SPECIAL9,      HP_TYPE_ELITE_SHIELD_SPECIAL10,
+            HP_TYPE_FREIGHTER_SHIELD_SPECIAL1,  HP_TYPE_FREIGHTER_SHIELD_SPECIAL2,
+            HP_TYPE_FREIGHTER_SHIELD_SPECIAL3,  HP_TYPE_FREIGHTER_SHIELD_SPECIAL4,
+            HP_TYPE_FREIGHTER_SHIELD_SPECIAL5,  HP_TYPE_FREIGHTER_SHIELD_SPECIAL6,
+            HP_TYPE_FREIGHTER_SHIELD_SPECIAL7,  HP_TYPE_FREIGHTER_SHIELD_SPECIAL8,
+            HP_TYPE_FREIGHTER_SHIELD_SPECIAL9,  HP_TYPE_FREIGHTER_SHIELD_SPECIAL10};
 
-        unsigned Count = (HpShieldTypesBegin != nullptr)
-                             ? (unsigned)(HpShieldTypesEnd - HpShieldTypesBegin)
+        unsigned count = (m_HPShieldTypesBegin != nullptr)
+                             ? (unsigned)(m_HPShieldTypesEnd - m_HPShieldTypesBegin)
                              : 0;
-        if (Count == 0)
+        if (count == 0)
         {
             // Retail accepts 0..0x22; index 0x22 is one past the table and reads the next .data
             // dword, Munition::BEAM_ARCH_INDEX (063ecd20) -- reproduced.
-            if (Index >= 0 && Index < 34)
-                return kDefaultShieldHpTypes[Index];
-            if (Index == 0x22)
-                return (HpAttachmentType)Munition::BEAM_ARCH_INDEX;
-            return HpTypeNone;
+            if (index >= 0 && index < 34)
+                return DEFAULT_SHIELD_HP_TYPES[index];
+            if (index == 0x22)
+                return (HPAttachmentType)CMunitionArchetype::s_BeamArchIndex;
+            return HP_TYPE_NONE;
         }
         // Retail also accepts Index == Count (one past the end); the port stops at Count like
         // Gun::get_hp_type_by_index (safety fix, docs/deviations.md).
-        if (Index >= 0 && (unsigned)Index < Count)
-            return (HpAttachmentType)HpShieldTypesBegin[Index];
-        return HpTypeNone;
+        if (index >= 0 && (unsigned)index < count)
+            return (HPAttachmentType)m_HPShieldTypesBegin[index];
+        return HP_TYPE_NONE;
     }
 }

@@ -13,169 +13,169 @@
 // Private Thorn arithmetic. FUN_06f21000 and its vector helpers.
 namespace ThornSplineMath
 {
-    inline void Scale(float* Dst, const float* Src, float Factor)
+    inline void Scale(float* dst, const float* src, float factor)
     {
-        Dst[0] = Factor * Src[0];
-        Dst[1] = Factor * Src[1];
-        Dst[2] = Factor * Src[2];
+        dst[0] = factor * src[0];
+        dst[1] = factor * src[1];
+        dst[2] = factor * src[2];
     }
 
-    inline void Add(float* Dst, const float* A, const float* B)
+    inline void Add(float* dst, const float* a, const float* b)
     {
-        Dst[0] = A[0] + B[0];
-        Dst[1] = A[1] + B[1];
-        Dst[2] = A[2] + B[2];
+        dst[0] = a[0] + b[0];
+        dst[1] = a[1] + b[1];
+        dst[2] = a[2] + b[2];
     }
 
-    inline void SubtractVector(float* Dst, const float* A, const float* B)
+    inline void SubtractVector(float* dst, const float* a, const float* b)
     {
-        Dst[0] = A[0] - B[0];
-        Dst[1] = A[1] - B[1];
-        Dst[2] = A[2] - B[2];
+        dst[0] = a[0] - b[0];
+        dst[1] = a[1] - b[1];
+        dst[2] = a[2] - b[2];
     }
 
-    inline void DoubleStored(float* Dst, const float* Src)
+    inline void DoubleStored(float* dst, const float* src)
     {
-        Dst[2] = Src[2] + Src[2];
-        Dst[1] = Src[1] + Src[1];
-        Dst[0] = Src[0] + Src[0];
+        dst[2] = src[2] + src[2];
+        dst[1] = src[1] + src[1];
+        dst[0] = src[0] + src[0];
     }
 
     // Inlined operations in FUN_06f21000 evaluate/store Z, Y, X in that order.
-    inline void Subtract(float* Dst, const float* A, const float* B)
+    inline void Subtract(float* dst, const float* a, const float* b)
     {
-        Dst[2] = A[2] - B[2];
-        Dst[1] = A[1] - B[1];
-        Dst[0] = A[0] - B[0];
+        dst[2] = a[2] - b[2];
+        dst[1] = a[1] - b[1];
+        dst[0] = a[0] - b[0];
     }
 
-    inline void AddStored(float* Dst, const float* A, const float* B)
+    inline void AddStored(float* dst, const float* a, const float* b)
     {
-        Dst[2] = A[2] + B[2];
-        Dst[1] = A[1] + B[1];
-        Dst[0] = A[0] + B[0];
+        dst[2] = a[2] + b[2];
+        dst[1] = a[1] + b[1];
+        dst[0] = a[0] + b[0];
     }
 
-    inline void Negate(float* Dst, const float* Src)
+    inline void Negate(float* dst, const float* src)
     {
-        Dst[0] = -Src[0];
-        Dst[1] = -Src[1];
-        Dst[2] = -Src[2];
+        dst[0] = -src[0];
+        dst[1] = -src[1];
+        dst[2] = -src[2];
     }
 
-    inline void ScaleStored(float* Dst, const float* Src, float Factor)
+    inline void ScaleStored(float* dst, const float* src, float factor)
     {
-        Dst[2] = Src[2] * Factor;
-        Dst[1] = Src[1] * Factor;
-        Dst[0] = Src[0] * Factor;
+        dst[2] = src[2] * factor;
+        dst[1] = src[1] * factor;
+        dst[0] = src[0] * factor;
     }
 
-    inline void NegateStored(float* Dst, const float* Src)
+    inline void NegateStored(float* dst, const float* src)
     {
-        Dst[2] = -Src[2];
-        Dst[1] = -Src[1];
-        Dst[0] = -Src[0];
+        dst[2] = -src[2];
+        dst[1] = -src[1];
+        dst[0] = -src[0];
     }
 
-    inline void CatmullRom3D(const float* P0, const float* P1, const float* P2,
-                             const float* P3, float U, float* ResultVector)
+    inline void CatmullRom3D(const float* p0, const float* p1, const float* p2,
+                             const float* p3, float u, float* resultVector)
     {
         // U * U * U multiplies the unrounded square by U; only the stored U2 is rounded.
-        const float U2 = U * U;
-        const float U3 = U * U * U;
-        float TwiceP1[3], MinusP0[3], Delta[3], Linear[3];
-        float FourP2[3], FiveP1[3], TwiceP0[3], Quadratic[3];
-        float ThreeP2[3], ThreeP1[3], Cubic[3], Sum[3];
+        const float u2 = u * u;
+        const float u3 = u * u * u;
+        float twiceP1[3], minusP0[3], delta[3], linear[3];
+        float fourP2[3], fiveP1[3], twiceP0[3], quadratic[3];
+        float threeP2[3], threeP1[3], cubic[3], sum[3];
         // Steps in retail order (06f21039..06f21352); helper calls are FUN_06f235a0 (scale),
         // FUN_06f23090 (negate), FUN_06f23540 (add), FUN_06f23570 (subtract), the rest inline.
-        Scale(TwiceP1, P1, 2.0f);
-        Negate(MinusP0, P0);
-        Add(Delta, MinusP0, P2);
-        Scale(Linear, Delta, U);
-        Scale(FourP2, P2, 4.0f);
-        Scale(FiveP1, P1, 5.0f);
-        DoubleStored(TwiceP0, P0);
-        SubtractVector(Quadratic, TwiceP0, FiveP1);
-        Add(Quadratic, Quadratic, FourP2);
-        Subtract(Quadratic, Quadratic, P3);
-        ScaleStored(Quadratic, Quadratic, U2);
-        ScaleStored(ThreeP2, P2, 3.0f);
-        ScaleStored(ThreeP1, P1, 3.0f);
-        NegateStored(MinusP0, P0);
-        AddStored(Cubic, ThreeP1, MinusP0);
-        Subtract(Cubic, Cubic, ThreeP2);
-        AddStored(Cubic, Cubic, P3);
-        ScaleStored(Cubic, Cubic, U3);
-        AddStored(Sum, Quadratic, Cubic);
-        AddStored(Sum, Linear, Sum);
-        const float Half = 0.5f;
+        Scale(twiceP1, p1, 2.0f);
+        Negate(minusP0, p0);
+        Add(delta, minusP0, p2);
+        Scale(linear, delta, u);
+        Scale(fourP2, p2, 4.0f);
+        Scale(fiveP1, p1, 5.0f);
+        DoubleStored(twiceP0, p0);
+        SubtractVector(quadratic, twiceP0, fiveP1);
+        Add(quadratic, quadratic, fourP2);
+        Subtract(quadratic, quadratic, p3);
+        ScaleStored(quadratic, quadratic, u2);
+        ScaleStored(threeP2, p2, 3.0f);
+        ScaleStored(threeP1, p1, 3.0f);
+        NegateStored(minusP0, p0);
+        AddStored(cubic, threeP1, minusP0);
+        Subtract(cubic, cubic, threeP2);
+        AddStored(cubic, cubic, p3);
+        ScaleStored(cubic, cubic, u3);
+        AddStored(sum, quadratic, cubic);
+        AddStored(sum, linear, sum);
+        const float half = 0.5f;
         // X and Y halve the unrounded sums; Z halves the sum rounded to float.
-        const float RoundedZ = TwiceP1[2] + Sum[2];
-        ResultVector[0] = (TwiceP1[0] + Sum[0]) * Half;
-        ResultVector[1] = (TwiceP1[1] + Sum[1]) * Half;
-        ResultVector[2] = RoundedZ * Half;
+        const float roundedZ = twiceP1[2] + sum[2];
+        resultVector[0] = (twiceP1[0] + sum[0]) * half;
+        resultVector[1] = (twiceP1[1] + sum[1]) * half;
+        resultVector[2] = roundedZ * half;
     }
 
     // Six retail sites zero-extend the sample index to a qword before the multiply, then
     // store the float product.
-    inline float SampleParameter(int Index, float Step)
+    inline float SampleParameter(int index, float step)
     {
-        const long long UnsignedIndex = (unsigned int)Index;
-        return (float)((double)UnsignedIndex * Step);
+        const long long unsignedIndex = (unsigned int)index;
+        return (float)((double)unsignedIndex * step);
     }
 
     // The identical interpolation tails of FUN_06f230b0 and FUN_06f23230. X rounds its product,
     // Z its difference, Y neither.
-    inline void Lerp3D(const float* A, const float* B, float Fraction, float* ResultVector)
+    inline void Lerp3D(const float* a, const float* b, float fraction, float* resultVector)
     {
-        const float XProduct = (B[0] - A[0]) * Fraction;
-        const float ZDifference = B[2] - A[2];
-        ResultVector[0] = A[0] + XProduct;
-        ResultVector[1] = A[1] + (B[1] - A[1]) * Fraction;
-        ResultVector[2] = A[2] + ZDifference * Fraction;
+        const float xProduct = (b[0] - a[0]) * fraction;
+        const float zDifference = b[2] - a[2];
+        resultVector[0] = a[0] + xProduct;
+        resultVector[1] = a[1] + (b[1] - a[1]) * fraction;
+        resultVector[2] = a[2] + zDifference * fraction;
     }
 
-    inline void CatmullRomTangent3D(const float* P0, const float* P1, const float* P2,
-                                    const float* P3, float U, float* ResultVector)
+    inline void CatmullRomTangent3D(const float* p0, const float* p1, const float* p2,
+                                    const float* p3, float u, float* resultVector)
     {
-        float MinusP0[3], Delta[3], FourP2[3], FiveP1[3], TwiceP0[3];
-        float Quadratic[3], ThreeP2[3], ThreeP1[3], Cubic[3], Sum[3];
+        float minusP0[3], delta[3], fourP2[3], fiveP1[3], twiceP0[3];
+        float quadratic[3], threeP2[3], threeP1[3], cubic[3], sum[3];
         // Steps in FUN_06f213d0's order (06f213eb..06f216d8).
-        Negate(MinusP0, P0);
-        Add(Delta, MinusP0, P2);
-        Scale(FourP2, P2, 4.0f);
-        Scale(FiveP1, P1, 5.0f);
-        DoubleStored(TwiceP0, P0);
-        SubtractVector(Quadratic, TwiceP0, FiveP1);
-        Add(Quadratic, Quadratic, FourP2);
-        Subtract(Quadratic, Quadratic, P3);
+        Negate(minusP0, p0);
+        Add(delta, minusP0, p2);
+        Scale(fourP2, p2, 4.0f);
+        Scale(fiveP1, p1, 5.0f);
+        DoubleStored(twiceP0, p0);
+        SubtractVector(quadratic, twiceP0, fiveP1);
+        Add(quadratic, quadratic, fourP2);
+        Subtract(quadratic, quadratic, p3);
         // 2U is not rounded before the three products.
-        Quadratic[2] = Quadratic[2] * (U + U);
-        Quadratic[1] = Quadratic[1] * (U + U);
-        Quadratic[0] = Quadratic[0] * (U + U);
-        ScaleStored(ThreeP2, P2, 3.0f);
-        ScaleStored(ThreeP1, P1, 3.0f);
-        NegateStored(MinusP0, P0);
-        AddStored(Cubic, ThreeP1, MinusP0);
-        Subtract(Cubic, Cubic, ThreeP2);
-        AddStored(Cubic, Cubic, P3);
-        const float Three = 3.0f;
+        quadratic[2] = quadratic[2] * (u + u);
+        quadratic[1] = quadratic[1] * (u + u);
+        quadratic[0] = quadratic[0] * (u + u);
+        ScaleStored(threeP2, p2, 3.0f);
+        ScaleStored(threeP1, p1, 3.0f);
+        NegateStored(minusP0, p0);
+        AddStored(cubic, threeP1, minusP0);
+        Subtract(cubic, cubic, threeP2);
+        AddStored(cubic, cubic, p3);
+        const float three = 3.0f;
         // U^2 and 3U^2 are not rounded before the multiplications.
-        Cubic[2] = Cubic[2] * (U * U * Three);
-        Cubic[1] = Cubic[1] * (U * U * Three);
-        Cubic[0] = Cubic[0] * (U * U * Three);
-        AddStored(Sum, Quadratic, Cubic);
-        AddStored(Sum, Delta, Sum);
-        const float Half = 0.5f;
-        const float One = 1.0f;
-        ResultVector[0] = Sum[0] * Half;
-        ResultVector[1] = Sum[1] * Half;
-        ResultVector[2] = Sum[2] * Half;
+        cubic[2] = cubic[2] * (u * u * three);
+        cubic[1] = cubic[1] * (u * u * three);
+        cubic[0] = cubic[0] * (u * u * three);
+        AddStored(sum, quadratic, cubic);
+        AddStored(sum, delta, sum);
+        const float half = 0.5f;
+        const float one = 1.0f;
+        resultVector[0] = sum[0] * half;
+        resultVector[1] = sum[1] * half;
+        resultVector[2] = sum[2] * half;
         // The squared length, its square root and the reciprocal stay in x87 registers across
         // the three products.
         __asm
         {
-            mov eax, ResultVector
+            mov eax, resultVector
             // Extended (X^2+Y^2)+Z^2 and extended sqrt.
             fld dword ptr [eax + 8]
             fld dword ptr [eax + 4]
@@ -193,7 +193,7 @@ namespace ThornSplineMath
             fstp st(0)
             fstp st(0)
             // Retail unconditionally divides, including a zero norm.
-            fdivr One
+            fdivr one
             fld st(0)
             fmul dword ptr [eax]
             fstp dword ptr [eax]

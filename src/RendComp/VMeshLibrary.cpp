@@ -1,7 +1,7 @@
-// The VMeshLibrary component (IVMeshLibrary): loads VMeshData for the caller and packs them
-// into shared vertex/index buffer groups (FVmeshGroup) that are created on demand.
+// The g_VMeshLibrary component (IVMeshLibrary): loads VMeshData for the caller and packs them
+// into shared vertex/index buffer groups (VmeshGroup) that are created on demand.
 //
-// Retail: RendComp.dll, Src\RendComp\VMesh\VMeshLibrary.cpp.
+// Retail: RendComp.dll, Src\RendComp\VMesh\g_VMeshLibrary.cpp.
 
 #include "RendComp.h"
 
@@ -16,433 +16,433 @@
 // Shared vertex/index buffer group (0x28).
 // ---------------------------------------------------------------------------------------
 
-// FUN_06c2d480: DestroyVb(&group->VertexBuffer).
-void FVmeshGroup::DestroyVb()
+// FUN_06c2d480: DestroyVB(&group->VertexBuffer).
+void VmeshGroup::DestroyVB()
 {
-    G_VertexBuffer->DestroyVb(&VertexBuffer);
+    g_VertexBuffer->DestroyVB(&m_VertexBuffer);
 }
 
-// FUN_06c2d490: DestroyIb(&group->IndexBuffer).
-void FVmeshGroup::DestroyIb()
+// FUN_06c2d490: DestroyIB(&group->IndexBuffer).
+void VmeshGroup::DestroyIB()
 {
-    G_IndexBuffer->DestroyIb(&IndexBuffer);
+    g_IndexBuffer->DestroyIB(&m_IndexBuffer);
 }
 
 // FUN_06c2d460: Fvf = 0, then both buffers.
-void FVmeshGroup::ReleaseBuffers()
+void VmeshGroup::ReleaseBuffers()
 {
-    Fvf = 0;
-    DestroyVb();
-    DestroyIb();
+    m_Fvf = 0;
+    DestroyVB();
+    DestroyIB();
 }
 
 // FUN_06c2d330 (thiscall on the group). Already a member -> true. The first member
 // fixes the FVF; a different FVF -> false. Totals grow before the old group lets go.
-bool FVmeshGroup::Add(FVmeshData* Data)
+bool VmeshGroup::Add(VmeshData* data)
 {
-    if (Data->Group == this)
+    if (data->m_Group == this)
         return true;
-    const FVmeshDataHeader* Header = Data->Header;
-    if (Fvf == 0)
-        Fvf = Header->Fvf;
-    const bool bSameFvf = Fvf == Header->Fvf;
-    if (!bSameFvf)
-        return bSameFvf;
-    VertexTotal += Header->Vertices;
-    IndexTotal += Header->Indices;
-    if (Data->Group != nullptr)
-        VMeshGroupRemove(Data->Group, Data);
-    Data->Group = this;
-    FVmeshData* Last = this->Last;
-    this->Last = Data;
-    if (Last == nullptr)
-        First = Data;
+    const VmeshDataHeader* header = data->m_Header;
+    if (m_Fvf == 0)
+        m_Fvf = header->fvf;
+    const bool sameFvf = m_Fvf == header->fvf;
+    if (!sameFvf)
+        return sameFvf;
+    m_VertexTotal += header->vertices;
+    m_IndexTotal += header->indices;
+    if (data->m_Group != nullptr)
+        VMeshGroupRemove(data->m_Group, data);
+    data->m_Group = this;
+    VmeshData* last = this->m_Last;
+    this->m_Last = data;
+    if (last == nullptr)
+        m_First = data;
     else
-        Last->Next = Data;
-    Data->Prev = Last;
-    Data->Next = nullptr;
-    Count += 1;
-    return bSameFvf;
+        last->m_Next = data;
+    data->m_Prev = last;
+    data->m_Next = nullptr;
+    m_Count += 1;
+    return sameFvf;
 }
 
-int VMeshGroupRemove(FVmeshGroup* Group, FVmeshData* Data)
+int VMeshGroupRemove(VmeshGroup* group, VmeshData* data)
 {
-    int Result = -1;
-    if (Data->Group != Group)
-        return Result;
-    const FVmeshDataHeader* Header = Data->Header;
-    Group->VertexTotal -= Header->Vertices;
-    Group->IndexTotal -= Header->Indices;
-    FVmeshData* Node = nullptr;
+    int result = -1;
+    if (data->m_Group != group)
+        return result;
+    const VmeshDataHeader* header = data->m_Header;
+    group->m_VertexTotal -= header->vertices;
+    group->m_IndexTotal -= header->indices;
+    VmeshData* node = nullptr;
     while (true)
     {
-        if (Node == nullptr)
-            Node = Group->First;
+        if (node == nullptr)
+            node = group->m_First;
         else
-            Node = Node->Next;
-        if (Node == nullptr)
+            node = node->m_Next;
+        if (node == nullptr)
             break;
-        if (Node != Data)
+        if (node != data)
             continue;
-        Node->Group = nullptr;
-        if (Node->Prev == nullptr)
-            Group->First = Node->Next;
+        node->m_Group = nullptr;
+        if (node->m_Prev == nullptr)
+            group->m_First = node->m_Next;
         else
-            Node->Prev->Next = Node->Next;
-        if (Node->Next == nullptr)
-            Group->Last = Node->Prev;
+            node->m_Prev->m_Next = node->m_Next;
+        if (node->m_Next == nullptr)
+            group->m_Last = node->m_Prev;
         else
-            Node->Next->Prev = Node->Prev;
-        Group->Count -= 1;
-        const int Count = Group->Count;
-        if (Count == 0)
+            node->m_Next->m_Prev = node->m_Prev;
+        group->m_Count -= 1;
+        const int count = group->m_Count;
+        if (count == 0)
         {
-            Group->ReleaseBuffers();
-            delete Group;
+            group->ReleaseBuffers();
+            delete group;
         }
-        Result = Count;
+        result = count;
     }
-    return Result;
+    return result;
 }
 
 // FUN_06c2d4a0 (ECX = group). A VB that still selects is kept. Otherwise it is rebuilt for
-// VertexTotal vertices and every member copies its vertices in at a running base; a failed
+// m_VertexTotal vertices and every member copies its vertices in at a running base; a failed
 // copy stops the walk. Returns the final select_vb result (or the create failure).
-int FVmeshGroup::EnsureVb()
+int VmeshGroup::EnsureVB()
 {
-    int Result = G_VertexBuffer->SelectVb(VertexBuffer);
-    if (Result >= 0)
-        return Result;
-    G_VertexBuffer->DestroyVb(&VertexBuffer);
-    Result = G_VertexBuffer->CreateVb(Fvf, VertexTotal,
-                                      (unsigned int**)(&VertexBuffer), 0);
-    if (Result < 0)
-        return Result;
-    unsigned int LockOffset = 0;
-    void* LockBits = nullptr;
-    if (G_VertexBuffer->LockVb(VertexBuffer, &LockOffset, &LockBits, VertexTotal) >= 0)
+    int result = g_VertexBuffer->SelectVB(m_VertexBuffer);
+    if (result >= 0)
+        return result;
+    g_VertexBuffer->DestroyVB(&m_VertexBuffer);
+    result = g_VertexBuffer->CreateVB(m_Fvf, m_VertexTotal,
+                                      (unsigned int**)(&m_VertexBuffer), 0);
+    if (result < 0)
+        return result;
+    unsigned int lockOffset = 0;
+    void* lockBits = nullptr;
+    if (g_VertexBuffer->LockVB(m_VertexBuffer, &lockOffset, &lockBits, m_VertexTotal) >= 0)
     {
-        unsigned long Base = 0;
-        FVmeshData* Data = nullptr;
+        unsigned long base = 0;
+        VmeshData* data = nullptr;
         while (true)
         {
-            if (Data == nullptr)
-                Data = First;
+            if (data == nullptr)
+                data = m_First;
             else
-                Data = Data->Next;
-            if (Data == nullptr)
+                data = data->m_Next;
+            if (data == nullptr)
                 break;
-            FRpVertexSrcDesc Desc;
-            VMeshBuildVertexDesc(Data->Header, 0, Data->Header->Vertices, &Desc);
-            unsigned int OutBase = Base;
-            if (G_VertexBuffer->CopyVertices(VertexBuffer, &OutBase, &Desc, 0,
-                                             Desc.SrcCount) < 0)
+            RpVertexSrcDesc desc;
+            VMeshBuildVertexDesc(data->m_Header, 0, data->m_Header->vertices, &desc);
+            unsigned int outBase = base;
+            if (g_VertexBuffer->CopyVertices(m_VertexBuffer, &outBase, &desc, 0,
+                                             desc.srcCount) < 0)
                 break;
-            Data->VertexBuffer = VertexBuffer;
-            Data->Fvf = Fvf;
-            Data->BaseVertex = OutBase;
-            Base += Data->Header->Vertices;
+            data->m_VertexBuffer = m_VertexBuffer;
+            data->m_Fvf = m_Fvf;
+            data->m_BaseVertex = outBase;
+            base += data->m_Header->vertices;
         }
-        G_VertexBuffer->UnlockVb(VertexBuffer);
+        g_VertexBuffer->UnlockVB(m_VertexBuffer);
     }
-    return G_VertexBuffer->SelectVb(VertexBuffer);
+    return g_VertexBuffer->SelectVB(m_VertexBuffer);
 }
 
-int FVmeshGroup::EnsureIb(unsigned long BaseVertex)
+int VmeshGroup::EnsureIB(unsigned long baseVertex)
 {
-    int Result = G_IndexBuffer->SelectIb(IndexBuffer, BaseVertex, 0, 0);
-    if (Result >= 0)
-        return Result;
-    G_IndexBuffer->DestroyIb(&IndexBuffer);
-    Result = G_IndexBuffer->CreateIb(IndexTotal,
-                                     (unsigned int**)(&IndexBuffer), 0);
-    if (Result < 0)
-        return Result;
-    unsigned int LockOffset = 0;
-    void* LockBits = nullptr;
-    if (G_IndexBuffer->LockIb(IndexBuffer, &LockOffset, &LockBits, IndexTotal) >= 0)
+    int result = g_IndexBuffer->SelectIB(m_IndexBuffer, baseVertex, 0, 0);
+    if (result >= 0)
+        return result;
+    g_IndexBuffer->DestroyIB(&m_IndexBuffer);
+    result = g_IndexBuffer->CreateIB(m_IndexTotal,
+                                     (unsigned int**)(&m_IndexBuffer), 0);
+    if (result < 0)
+        return result;
+    unsigned int lockOffset = 0;
+    void* lockBits = nullptr;
+    if (g_IndexBuffer->LockIB(m_IndexBuffer, &lockOffset, &lockBits, m_IndexTotal) >= 0)
     {
-        unsigned short* Dest = (unsigned short*)LockBits;
-        unsigned long Start = 0;
-        FVmeshData* Data = nullptr;
+        unsigned short* dest = (unsigned short*)lockBits;
+        unsigned long start = 0;
+        VmeshData* data = nullptr;
         while (true)
         {
-            if (Data == nullptr)
-                Data = First;
+            if (data == nullptr)
+                data = m_First;
             else
-                Data = Data->Next;
-            if (Data == nullptr)
+                data = data->m_Next;
+            if (data == nullptr)
                 break;
-            const FVmeshDataHeader* Header = Data->Header;
-            const FVmeshFacegroup* Facegroups = reinterpret_cast<const FVmeshFacegroup*>(
-                Header + 1);
-            const unsigned short* Source = (const unsigned short*)(
-                Facegroups + Header->FaceGroups);
-            if ((Header->Flags & 1) != 0)
+            const VmeshDataHeader* header = data->m_Header;
+            const VmeshFacegroup* facegroups = reinterpret_cast<const VmeshFacegroup*>(
+                header + 1);
+            const unsigned short* source = (const unsigned short*)(
+                facegroups + header->faceGroups);
+            if ((header->flags & 1) != 0)
             {
-                for (int GroupIndex = 0; GroupIndex < (int)Header->FaceGroups;
-                     ++GroupIndex)
+                for (int groupIndex = 0; groupIndex < (int)header->faceGroups;
+                     ++groupIndex)
                 {
-                    const FVmeshFacegroup* Facegroup = &Facegroups[GroupIndex];
-                    for (int Index = 0; Index < (int)Facegroup->IndexCount; ++Index)
+                    const VmeshFacegroup* facegroup = &facegroups[groupIndex];
+                    for (int index = 0; index < (int)facegroup->indexCount; ++index)
                     {
-                        *Dest = (unsigned short)(Facegroup->VertexBegin + *Source);
-                        Dest += 1;
-                        Source += 1;
+                        *dest = (unsigned short)(facegroup->vertexBegin + *source);
+                        dest += 1;
+                        source += 1;
                     }
                 }
             }
             else
             {
-                std::memcpy(Dest, Source, (size_t)Header->Indices * 2);
-                Dest += Header->Indices;
+                std::memcpy(dest, source, (size_t)header->indices * 2);
+                dest += header->indices;
             }
-            Data->IndexBuffer = IndexBuffer;
-            Data->StartIndex = Start;
-            Start += Header->Indices;
+            data->m_IndexBuffer = m_IndexBuffer;
+            data->m_StartIndex = start;
+            start += header->indices;
         }
-        G_IndexBuffer->UnlockIb(IndexBuffer);
+        g_IndexBuffer->UnlockIB(m_IndexBuffer);
     }
-    return G_IndexBuffer->SelectIb(IndexBuffer, BaseVertex, 0, 0);
+    return g_IndexBuffer->SelectIB(m_IndexBuffer, baseVertex, 0, 0);
 }
 
 // ---------------------------------------------------------------------------------------
-// VMeshLibrary aggregate (0x18).
+// g_VMeshLibrary aggregate (0x18).
 // ---------------------------------------------------------------------------------------
 
 // The handle Load returns: retail news a 0xC VC6 std::list<smart ptr to VMeshData>
 // (FUN_06c2f2b0 head, FUN_06c2f250 push_back with AddRef, FUN_06c2f2e0 / FUN_06c2f230 erase
 // with Release, FUN_06c2f330 iterator step).
-typedef std::list<FVmeshData*> FVmeshDataList;
+typedef std::list<VmeshData*> VmeshDataList;
 
-class FVMeshLibrary : public IAggregateComponent, public IVMeshLibrary
+class CFVMeshLibrary : public IAggregateComponent, public IVMeshLibrary
 {
 public:
     // +0xC: non-delegating unknown (vtable PTR_LAB_06c364f8).
-    struct FInner : public IDAComponent
+    struct CInner : public IDAComponent
     {
-        unsigned long RefCount; // +0x10
-        FVMeshLibrary* Owner;   // +0x14
+        unsigned long m_RefCount; // +0x10
+        CFVMeshLibrary* m_Owner;   // +0x14
 
-        GENRESULT DACOM_API QueryInterface(const char* Iid, void** Out) override;
+        Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
         unsigned long DACOM_API AddRef() override;
         unsigned long DACOM_API Release() override;
     };
 
-    IDAComponent* Outer;        // +0x08 AGGDESC+8, or &Inner when not aggregated
-    FInner Inner;
+    IDAComponent* m_Outer;        // +0x08 AGGDESC+8, or &Inner when not aggregated
+    CInner m_Inner;
 
     // LAB_06c2f430 / 440 / 450 (and the -4 thunks 06c2f460 / 470 / 480 for the IVMeshLibrary
     // face): everything goes to the controlling unknown.
-    GENRESULT DACOM_API QueryInterface(const char* Iid, void** Out) override
+    Genresult DACOM_API QueryInterface(const char* iid, void** out) override
     {
-        return Outer->QueryInterface(Iid, Out);
+        return m_Outer->QueryInterface(iid, out);
     }
 
     unsigned long DACOM_API AddRef() override
     {
-        return Outer->AddRef();
+        return m_Outer->AddRef();
     }
 
     unsigned long DACOM_API Release() override
     {
-        return Outer->Release();
+        return m_Outer->Release();
     }
 
     // FUN_06c2f5e0.
-    GENRESULT DACOM_API Initialize() override
+    Genresult DACOM_API Initialize() override
     {
         return 0;
     }
 
-    void* DACOM_API Load(IFileSystem* File, int LodFilter) override;
-    void DACOM_API Unload(void* Handle) override;
+    void* DACOM_API Load(IFileSystem* file, int lodFilter) override;
+    void DACOM_API Unload(void* handle) override;
 };
 
 // LAB_06c2f340: table {"1.11_IVMeshLibrary", 4}, {"1.11_IAggregateComponent", 0}; a hit hands
 // out owner + offset AddRef'd through that face; a miss writes 0 and returns -3.
-GENRESULT DACOM_API FVMeshLibrary::FInner::QueryInterface(const char* Iid, void** Out)
+Genresult DACOM_API CFVMeshLibrary::CInner::QueryInterface(const char* iid, void** out)
 {
-    IDAComponent* Face = nullptr;
-    if (std::strcmp(Iids::VMeshLibrary, Iid) == 0)
-        Face = static_cast<IVMeshLibrary*>(Owner);
-    else if (std::strcmp(Iids::AggregateComponent, Iid) == 0)
-        Face = static_cast<IAggregateComponent*>(Owner);
-    if (Face == nullptr)
+    IDAComponent* face = nullptr;
+    if (std::strcmp(Iids::g_VMeshLibrary, iid) == 0)
+        face = static_cast<IVMeshLibrary*>(m_Owner);
+    else if (std::strcmp(Iids::g_AggregateComponent, iid) == 0)
+        face = static_cast<IAggregateComponent*>(m_Owner);
+    if (face == nullptr)
     {
-        *Out = nullptr;
+        *out = nullptr;
         return GR_INTERFACE_UNSUPPORTED;
     }
-    Face->AddRef();
-    *Out = Face;
+    face->AddRef();
+    *out = face;
     return GR_OK;
 }
 
 // LAB_06c306b0.
-unsigned long DACOM_API FVMeshLibrary::FInner::AddRef()
+unsigned long DACOM_API CFVMeshLibrary::CInner::AddRef()
 {
-    RefCount += 1;
-    return RefCount;
+    m_RefCount += 1;
+    return m_RefCount;
 }
 
 // LAB_06c2f400: decrement when above 0; at 0 pin the count at 1 and free the owner (the
 // object has no destructor), return 0.
-unsigned long DACOM_API FVMeshLibrary::FInner::Release()
+unsigned long DACOM_API CFVMeshLibrary::CInner::Release()
 {
-    if (RefCount > 0)
-        RefCount -= 1;
-    if (RefCount != 0)
-        return RefCount;
-    RefCount = 1;
-    delete Owner;
+    if (m_RefCount > 0)
+        m_RefCount -= 1;
+    if (m_RefCount != 0)
+        return m_RefCount;
+    m_RefCount = 1;
+    delete m_Owner;
     return 0;
 }
 
-void* DACOM_API FVMeshLibrary::Load(IFileSystem* FileArg, int LodFilter)
+void* DACOM_API CFVMeshLibrary::Load(IFileSystem* fileArg, int lodFilter)
 {
-    IFileSystem* File = FileArg;
-    FVmeshDataList* List = nullptr;
-    FVmeshGroup* Group = nullptr;
-    if (File->OpenNode("VMeshLibrary") == 0)
-        return List;
+    IFileSystem* file = fileArg;
+    VmeshDataList* list = nullptr;
+    VmeshGroup* group = nullptr;
+    if (file->OpenNode("VMeshLibrary") == 0)
+        return list;
 
-    WIN32_FIND_DATAA FindData;
-    const int Find = File->FindFirst("*.*", &FindData);
-    if (Find != -1)
+    WIN32_FIND_DATAA findData;
+    const int find = file->FindFirst("*.*", &findData);
+    if (find != -1)
     {
-        IFileSystem* Child = nullptr;
+        IFileSystem* child = nullptr;
         do
         {
-            if ((FindData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0 || FindData.cFileName[0] == '.')
+            if ((findData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0 || findData.cFileName[0] == '.')
                 continue;
-            FFileSystemDesc Desc;
-            std::memset(&Desc, 0, sizeof(Desc));
-            Desc.ComponentName = "FileSystem";
-            Child = nullptr;
-            Desc.Access = GENERIC_READ;
-            Desc.ShareMode = FILE_SHARE_READ;
-            Desc.Creation = OPEN_EXISTING;
-            Desc.Flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
-            Desc.Path = FindData.cFileName;
-            Desc.Size = offsetof(FFileSystemDesc, MemBuffer);
-            Desc.FindHandle = (unsigned long)Find;
-            if (LodFilter >= 0)
+            FileSystemDesc desc;
+            std::memset(&desc, 0, sizeof(desc));
+            desc.m_ComponentName = "FileSystem";
+            child = nullptr;
+            desc.m_Access = GENERIC_READ;
+            desc.m_ShareMode = FILE_SHARE_READ;
+            desc.m_Creation = OPEN_EXISTING;
+            desc.m_Flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
+            desc.m_Path = findData.cFileName;
+            desc.m_Size = offsetof(FileSystemDesc, m_MemBuffer);
+            desc.m_FindHandle = (unsigned long)find;
+            if (lodFilter >= 0)
             {
-                const char* Lod = std::strstr(FindData.cFileName, ".lod");
-                if (Lod != nullptr && !((Lod[4] - '0') >= LodFilter))
+                const char* lod = std::strstr(findData.cFileName, ".lod");
+                if (lod != nullptr && !((lod[4] - '0') >= lodFilter))
                     goto NextEntry;
-                if (Child != nullptr)
+                if (child != nullptr)
                 {
-                    Child->Release();
-                    Child = nullptr;
+                    child->Release();
+                    child = nullptr;
                 }
             }
-            if (File->CreateInstance(reinterpret_cast<AGGDESC*>(&Desc),
-                                     (void**)(&Child)) < 0)
+            if (file->CreateInstance(reinterpret_cast<Aggdesc*>(&desc),
+                                     (void**)(&child)) < 0)
                 goto NextEntry;
             {
-                FVmeshData* Data = VMeshDataLoad(Child, FindData.cFileName);
-                if (Data == nullptr)
+                VmeshData* data = VMeshDataLoad(child, findData.cFileName);
+                if (data == nullptr)
                 {
-                    char Message[0x2000];
-                    std::sprintf(Message, "couldnt load %s", FindData.cFileName);
-                    RendCompFdumpAt(kFdumpWarning, G_FileVMeshLibrary, 0x8B, Message);
+                    char message[0x2000];
+                    std::sprintf(message, "couldnt load %s", findData.cFileName);
+                    RendCompFdumpAt(FDUMP_WARNING, g_FileVMeshLibrary, 0x8B, message);
                     goto NextEntry;
                 }
-                if (List == nullptr)
-                    List = new FVmeshDataList();
-                VMeshDataAddRef(Data);
-                List->push_back(Data);
-                if (Group == nullptr)
-                    Group = new FVmeshGroup();
-                if (!Group->Add(Data))
+                if (list == nullptr)
+                    list = new VmeshDataList();
+                VMeshDataAddRef(data);
+                list->push_back(data);
+                if (group == nullptr)
+                    group = new VmeshGroup();
+                if (!group->Add(data))
                 {
-                    if (Group->Count == 0)
+                    if (group->m_Count == 0)
                     {
-                        Group->ReleaseBuffers();
-                        delete Group;
+                        group->ReleaseBuffers();
+                        delete group;
                     }
-                    Group = new FVmeshGroup();
-                    if (!Group->Add(Data))
+                    group = new VmeshGroup();
+                    if (!group->Add(data))
                     {
-                        char Message[0x2000];
-                        std::sprintf(Message, "couldnt add vmesh to vmeshlibrary? %s",
-                                     FindData.cFileName);
-                        RendCompFdumpAt(kFdumpWarning, G_FileVMeshLibrary, 0xA5, Message);
+                        char message[0x2000];
+                        std::sprintf(message, "couldnt add vmesh to vmeshlibrary? %s",
+                                     findData.cFileName);
+                        RendCompFdumpAt(FDUMP_WARNING, g_FileVMeshLibrary, 0xA5, message);
                     }
                 }
-                Data->Release();
+                data->Release();
             }
         NextEntry:
-            if (Child != nullptr)
+            if (child != nullptr)
             {
-                Child->Release();
-                Child = nullptr;
+                child->Release();
+                child = nullptr;
             }
-        } while (File->FindNext((unsigned long)Find, &FindData) != 0);
+        } while (file->FindNext((unsigned long)find, &findData) != 0);
     }
 
-    File->OpenNode(".."); // DAT_06c37250
-    if (List != nullptr && List->empty())
+    file->OpenNode(".."); // DAT_06c37250
+    if (list != nullptr && list->empty())
     {
-        delete List;
-        List = nullptr;
+        delete list;
+        list = nullptr;
     }
-    if (Group != nullptr && Group->Count == 0)
+    if (group != nullptr && group->m_Count == 0)
     {
-        Group->ReleaseBuffers();
-        delete Group;
+        group->ReleaseBuffers();
+        delete group;
     }
-    return List;
+    return list;
 }
 
 // FUN_06c2f1c0 (thiscall).
-void DACOM_API FVMeshLibrary::Unload(void* Handle)
+void DACOM_API CFVMeshLibrary::Unload(void* handle)
 {
-    FVmeshDataList* List = static_cast<FVmeshDataList*>(Handle);
-    if (List == nullptr)
+    VmeshDataList* list = static_cast<VmeshDataList*>(handle);
+    if (list == nullptr)
         return;
-    while (!List->empty())
+    while (!list->empty())
     {
-        FVmeshData* Data = List->front();
-        List->pop_front();
-        if (Data != nullptr)
-            Data->Release();
+        VmeshData* data = list->front();
+        list->pop_front();
+        if (data != nullptr)
+            data->Release();
     }
-    delete List;
+    delete list;
 }
 
 struct FVMeshAggDesc
 {
-    unsigned long Size;
-    const char* Name;
-    IDAComponent* Outer;
-    IDAComponent** InnerOut;
-    const char* Extra;
+    unsigned long size;
+    const char* name;
+    IDAComponent* outer;
+    IDAComponent** innerOut;
+    const char* extra;
 };
 
 // LAB_06c2ed50 (factory table 06c364ac slot 3).
-GENRESULT DACOM_API CVMeshLibraryFactory::CreateInstance(AGGDESC* Desc, void** Out)
+Genresult DACOM_API CVMeshLibraryFactory::CreateInstance(Aggdesc* desc, void** out)
 {
-    FVMeshAggDesc* Extended = reinterpret_cast<FVMeshAggDesc*>(Desc);
-    if (Extended->Size != 0x14 || std::strcmp(Extended->Name, Name) != 0)
+    FVMeshAggDesc* extended = reinterpret_cast<FVMeshAggDesc*>(desc);
+    if (extended->size != 0x14 || std::strcmp(extended->name, m_Name) != 0)
     {
-        *Out = nullptr;
+        *out = nullptr;
         return GR_INTERFACE_UNSUPPORTED;
     }
-    FVMeshLibrary* Object = new (std::nothrow) FVMeshLibrary();
-    if (Object == nullptr)
+    CFVMeshLibrary* object = new (std::nothrow) CFVMeshLibrary();
+    if (object == nullptr)
     {
-        *Out = nullptr;
+        *out = nullptr;
         return GR_OUT_OF_MEMORY;
     }
-    Object->Inner.RefCount = 1;
-    Object->Inner.Owner = Object;
-    Object->Outer = Extended->Outer;
-    if (Object->Outer == nullptr)
-        Object->Outer = &Object->Inner;
+    object->m_Inner.m_RefCount = 1;
+    object->m_Inner.m_Owner = object;
+    object->m_Outer = extended->outer;
+    if (object->m_Outer == nullptr)
+        object->m_Outer = &object->m_Inner;
     else
-        *Extended->InnerOut = &Object->Inner;
-    *Out = static_cast<IAggregateComponent*>(Object);
+        *extended->innerOut = &object->m_Inner;
+    *out = static_cast<IAggregateComponent*>(object);
     return GR_OK;
 }

@@ -5,4 +5,4 @@
 
 #pragma once
 
-double MsvcrtAtof(char const* Text);
+double MsvcrtAtof(char const* text);

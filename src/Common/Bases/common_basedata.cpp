@@ -7,7 +7,7 @@
 // Retail: Common.dll, Common\BaseData.cpp.
 
 #include "common_goods.h"
-#include "Archetypes/common_goods_internal.h" // kPathChars
+#include "Archetypes/common_goods_internal.h" // PATH_CHARS
 #include "common_id.h"
 #include "common_ini.h"
 #include "common_misc.h" // GetFileSysPath
@@ -21,11 +21,11 @@
 #include <new>
 #include <string>
 
-using CmnGoods::kPathChars;
+using CmnGoods::PATH_CHARS;
 
 namespace
 {
-    const char kBaseDataSource[] = "E:\\FL\\Scratch\\Source\\Common\\BaseData.cpp";
+    const char g_BaseDataSource[] = "E:\\FL\\Scratch\\Source\\Common\\BaseData.cpp";
 }
 
 // ---------------------------------------------------------------------------
@@ -36,208 +36,208 @@ namespace
 // multiplier's default leaking into the field it feeds; not a plausible price, but what retail
 // stores.
 MarketGoodInfo::MarketGoodInfo()
-    : GoodId(0)
-    , Price(1.0f)
-    , MinInventory(0)
-    , MaxInventory(0)
-    , Type(TransactionBuyAndSell)
-    , MinLevel(0.0f)
-    , MinRep(-1.0f)
+    : goodID(0)
+    , price(1.0f)
+    , minInventory(0)
+    , maxInventory(0)
+    , type(TRANSACTION_BUY_AND_SELL)
+    , minLevel(0.0f)
+    , minRep(-1.0f)
 {
 }
 
 // 06264980. The copy ctor (06261de0) and operator= (06261f20) are defaulted in the header.
 BaseData::BaseData()
-    : BaseId(0)
-    , StartRoomId(0)
-    , PriceVariance(0.0f)
-    , ShipRepairCost(0.33f)
+    : m_BaseID(0)
+    , m_StartRoomID(0)
+    , m_PriceVariance(0.0f)
+    , m_ShipRepairCost(0.33f)
 {
 }
 
 // 06264a40
 BaseData::~BaseData()
 {
-    for (std::list<RoomData*>::iterator It = Rooms.begin(); It != Rooms.end(); ++It)
-        delete *It;
-    Rooms.clear();
+    for (std::list<RoomData*>::iterator it = m_Rooms.begin(); it != m_Rooms.end(); ++it)
+        delete *it;
+    m_Rooms.clear();
 }
 
-unsigned BaseData::get_base_id() const
+unsigned BaseData::GetBaseID() const
 {
-    return BaseId;
+    return m_BaseID;
 }
 
-float BaseData::get_price_variance() const
+float BaseData::GetPriceVariance() const
 {
-    return PriceVariance;
+    return m_PriceVariance;
 }
 
-float BaseData::get_ship_repair_cost() const
+float BaseData::GetShipRepairCost() const
 {
-    return ShipRepairCost;
+    return m_ShipRepairCost;
 }
 
-unsigned BaseData::get_start_location() const
+unsigned BaseData::GetStartLocation() const
 {
-    return StartRoomId;
+    return m_StartRoomID;
 }
 
-std::map<unsigned, MarketGoodInfo> const* BaseData::get_market() const
+std::map<unsigned, MarketGoodInfo> const* BaseData::GetMarket() const
 {
     // .text:06261dc0 (+0x10)
-    return &Market;
+    return &m_Market;
 }
 
-std::list<RoomData*>* BaseData::get_room_data_list()
+std::list<RoomData*>* BaseData::GetRoomDataList()
 {
     // .text:06261dd0 (+0x24)
-    return &Rooms;
+    return &m_Rooms;
 }
 
-std::list<RoomData*> const* BaseData::get_const_room_data_list() const
+std::list<RoomData*> const* BaseData::GetConstRoomDataList() const
 {
     // .text:06261dd0 (the same body as get_room_data_list).
-    return &Rooms;
+    return &m_Rooms;
 }
 
 // 0x06264b60 (ordinal 3623). An all-default line (constants .rdata:06399410 / 06399408 /
 // 06399404) is a no-op: it does NOT erase an existing entry. Otherwise the entry is
 // overwritten whether or not the key was already there.
-void BaseData::set_market_good(unsigned GoodId, int MinInventory, int MaxInventory,
-                               TransactionType Type, float PriceMult, float MinLevel,
-                               float MinRep)
+void BaseData::SetMarketGood(unsigned goodID, int minInventory, int maxInventory,
+                               TransactionType type, float priceMult, float minLevel,
+                               float minRep)
 {
-    if (MinInventory == 0 && MaxInventory == 0 && Type == TransactionBuyAndSell &&
-        PriceMult == 1.0f && MinLevel == 0.0f && MinRep == -1.0f)
+    if (minInventory == 0 && maxInventory == 0 && type == TRANSACTION_BUY_AND_SELL &&
+        priceMult == 1.0f && minLevel == 0.0f && minRep == -1.0f)
     {
         return;
     }
 
-    MarketGoodInfo Entry;
-    Entry.GoodId = GoodId;
+    MarketGoodInfo entry;
+    entry.goodID = goodID;
     // No null test of the good. The product is exact in a double, so it truncates as the x87
     // one does.
-    Entry.Price = (float)(int)((double)GoodList::find_by_id(GoodId)->Price * PriceMult);
-    Entry.MinInventory = MinInventory;
-    Entry.MaxInventory = MaxInventory;
-    Entry.Type = Type;
-    Entry.MinLevel = MinLevel;
-    Entry.MinRep = MinRep;
+    entry.price = (float)(int)((double)GoodList::FindByID(goodID)->m_Price * priceMult);
+    entry.minInventory = minInventory;
+    entry.maxInventory = maxInventory;
+    entry.type = type;
+    entry.minLevel = minLevel;
+    entry.minRep = minRep;
 
-    Market[GoodId] = Entry;
+    m_Market[goodID] = entry;
 }
 
 // 0x06264d80 -- [Base]/[BaseInfo] block.
-void BaseData::read_Base_block(INI_Reader* Reader)
+void BaseData::ReadBaseBlock(INIReader* reader)
 {
-    while (Reader->read_value())
+    while (reader->ReadValue())
     {
-        if (Reader->is_value("nickname"))
+        if (reader->IsValue("nickname"))
             continue;
-        if (Reader->is_value("start_room"))
+        if (reader->IsValue("start_room"))
         {
-            char Combined[0x100];
-            sprintf(Combined, "%X_%s", BaseId, Reader->get_value_string());
-            StartRoomId = CreateID(Combined);
+            char combined[0x100];
+            sprintf(combined, "%X_%s", m_BaseID, reader->GetValueString());
+            m_StartRoomID = CreateID(combined);
         }
-        else if (Reader->is_value("price_variance"))
+        else if (reader->IsValue("price_variance"))
         {
-            PriceVariance = Reader->get_value_float(0);
+            m_PriceVariance = reader->GetValueFloat(0);
         }
-        else if (Reader->is_value("ship_repair_cost"))
+        else if (reader->IsValue("ship_repair_cost"))
         {
-            ShipRepairCost = Reader->get_value_float(0);
+            m_ShipRepairCost = reader->GetValueFloat(0);
         }
         else
         {
-            FDUMP(kFdumpError, "%s(%d) : *** ERROR: Invalid ini data in file %s\n",
-                  kBaseDataSource, 0x89, Reader->get_file_name());
+            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Invalid ini data in file %s\n",
+                  g_BaseDataSource, 0x89, reader->GetFileName());
         }
     }
-    if (StartRoomId == 0)
+    if (m_StartRoomID == 0)
     {
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: No start room in base ini file %s\n",
-              kBaseDataSource, 0x90, Reader->get_file_name());
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: No start room in base ini file %s\n",
+              g_BaseDataSource, 0x90, reader->GetFileName());
     }
 }
 
 // 0x06264ea0 -- [Room] block. The RoomData is new-ed and appended BEFORE the keys are read; when
 // the block lacks a nickname or a file the never-initialised RoomData stays in the list, its
-// BaseId / RoomId / bLoaded whatever the heap held (RoomData's ctor does not write them), as in
+// BaseId / RoomId / m_Loaded whatever the heap held (RoomData's ctor does not write them), as in
 // retail.
-void BaseData::read_Room_block(INI_Reader* Reader)
+void BaseData::ReadRoomBlock(INIReader* reader)
 {
     // VC6 new: a (possibly null) pointer is appended either way.
-    RoomData* Room = new (std::nothrow) RoomData();
-    Rooms.push_back(Room);
+    RoomData* room = new (std::nothrow) RoomData();
+    m_Rooms.push_back(room);
 
-    std::string Nickname;
-    std::string File;
-    while (Reader->read_value())
+    std::string nickname;
+    std::string file;
+    while (reader->ReadValue())
     {
-        if (Reader->is_value("nickname"))
-            Nickname = Reader->get_value_string();
-        else if (Reader->is_value("file"))
-            File = Reader->get_value_string();
+        if (reader->IsValue("nickname"))
+            nickname = reader->GetValueString();
+        else if (reader->IsValue("file"))
+            file = reader->GetValueString();
         else
         {
-            FDUMP(kFdumpError, "%s(%d) : *** ERROR: Invalid ini data in file %s\n",
-                  kBaseDataSource, 0xb5, Reader->get_file_name());
+            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Invalid ini data in file %s\n",
+                  g_BaseDataSource, 0xb5, reader->GetFileName());
         }
     }
-    if (Nickname.length() != 0 && File.length() != 0)
+    if (nickname.length() != 0 && file.length() != 0)
     {
         // init malloc_strcpy's both strings; RoomData::destroy frees them.
-        char Combined[0x100];
-        sprintf(Combined, "%X_%s", BaseId, Nickname.c_str());
-        Room->init(BaseId, CreateID(Combined), Nickname.c_str(), File.c_str());
+        char combined[0x100];
+        sprintf(combined, "%X_%s", m_BaseID, nickname.c_str());
+        room->Init(m_BaseID, CreateID(combined), nickname.c_str(), file.c_str());
     }
     else
     {
-        FDUMP(kFdumpError,
+        g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Invalid [Room] entry in ini file %s, nickname or file is missing\n",
-              kBaseDataSource, 0xc1, Reader->get_file_name());
+              g_BaseDataSource, 0xc1, reader->GetFileName());
     }
 }
 
 // 0x06265100. BaseId is stored before the open.
-void BaseData::read_from_ini(char const* RelPath, unsigned NewBaseId)
+void BaseData::ReadFromINI(char const* relPath, unsigned newBaseID)
 {
-    BaseId = NewBaseId;
+    m_BaseID = newBaseID;
 
-    char FullPath[kPathChars];
-    GetFileSysPath(FullPath, RelPath, DALib::g_Data);
+    char fullPath[PATH_CHARS];
+    GetFileSysPath(fullPath, relPath, DALib::g_Data);
 
-    INI_Reader Reader;
-    if (Reader.open(FullPath, false))
+    INIReader reader;
+    if (reader.Open(fullPath, false))
     {
-        while (Reader.read_header())
+        while (reader.ReadHeader())
         {
-            if (Reader.is_header("Base") || Reader.is_header("BaseInfo"))
+            if (reader.IsHeader("Base") || reader.IsHeader("BaseInfo"))
             {
-                read_Base_block(&Reader);
+                ReadBaseBlock(&reader);
             }
-            else if (Reader.is_header("Room"))
+            else if (reader.IsHeader("Room"))
             {
-                read_Room_block(&Reader);
+                ReadRoomBlock(&reader);
             }
             else
             {
-                FDUMP(kFdumpError, "%s(%d) : *** ERROR: Invalid ini block in file %s\n",
-                      kBaseDataSource, 0xe2, Reader.get_file_name());
+                g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Invalid ini block in file %s\n",
+                      g_BaseDataSource, 0xe2, reader.GetFileName());
             }
         }
-        Reader.close();
+        reader.Close();
     }
     else
     {
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: Cannot open base .ini file %s\n",
-              kBaseDataSource, 0xea, FullPath);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Cannot open base .ini file %s\n",
+              g_BaseDataSource, 0xea, fullPath);
     }
 }
 
-static BaseDataList* GBaseDataList = nullptr;
+static BaseDataList* g_BaseDataList = nullptr;
 
 // 06265450. Copy ctor / operator= are defaulted.
 BaseDataList::BaseDataList()
@@ -247,226 +247,226 @@ BaseDataList::BaseDataList()
 // 06265560
 BaseDataList::~BaseDataList()
 {
-    for (std::list<BaseData*>::iterator It = Bases.begin(); It != Bases.end(); ++It)
-        delete *It;
+    for (std::list<BaseData*>::iterator it = m_Bases.begin(); it != m_Bases.end(); ++it)
+        delete *it;
 }
 
 // 06265f80 (map at +0x0c)
-BaseData* BaseDataList::get_base_data(unsigned BaseId) const
+BaseData* BaseDataList::GetBaseData(unsigned baseID) const
 {
-    std::map<unsigned, BaseData*>::const_iterator Found = ById.find(BaseId);
-    if (Found != ById.end())
-        return Found->second;
-    FDUMP(kFdumpError, "%s(%d) : *** ERROR: Could not find base %u\n", kBaseDataSource, 0x1e8,
-          BaseId);
+    std::map<unsigned, BaseData*>::const_iterator found = m_ByID.find(baseID);
+    if (found != m_ByID.end())
+        return found->second;
+    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find base %u\n", g_BaseDataSource, 0x1e8,
+          baseID);
     return nullptr;
 }
 
-std::list<BaseData*>* BaseDataList::get_base_data_list()
+std::list<BaseData*>* BaseDataList::GetBaseDataList()
 {
     // .text:06261260 (the list is the first member)
-    return &Bases;
+    return &m_Bases;
 }
 
-std::list<BaseData*> const* BaseDataList::get_const_base_data_list() const
+std::list<BaseData*> const* BaseDataList::GetConstBaseDataList() const
 {
     // .text:06261260 (the same body as get_base_data_list).
-    return &Bases;
+    return &m_Bases;
 }
 
 // 06266080: the same body as get_unloaded_room_data (map at +0x20). It does not load the room.
-RoomData* BaseDataList::get_room_data(unsigned RoomId) const
+RoomData* BaseDataList::GetRoomData(unsigned roomID) const
 {
-    std::map<unsigned, RoomData*>::const_iterator Found = RoomById.find(RoomId);
-    if (Found != RoomById.end())
-        return Found->second;
-    FDUMP(kFdumpError, "%s(%d) : *** ERROR: Could not find room %u\n", kBaseDataSource, 0x1fc,
-          RoomId);
+    std::map<unsigned, RoomData*>::const_iterator found = m_RoomByID.find(roomID);
+    if (found != m_RoomByID.end())
+        return found->second;
+    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find room %u\n", g_BaseDataSource, 0x1fc,
+          roomID);
     return nullptr;
 }
 
 // 06266000
-RoomData* BaseDataList::get_unloaded_room_data(unsigned RoomId) const
+RoomData* BaseDataList::GetUnloadedRoomData(unsigned roomID) const
 {
-    std::map<unsigned, RoomData*>::const_iterator Found = RoomById.find(RoomId);
-    if (Found != RoomById.end())
-        return Found->second;
-    FDUMP(kFdumpError, "%s(%d) : *** ERROR: Could not find room %u\n", kBaseDataSource, 0x1fc,
-          RoomId);
+    std::map<unsigned, RoomData*>::const_iterator found = m_RoomByID.find(roomID);
+    if (found != m_RoomByID.end())
+        return found->second;
+    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find room %u\n", g_BaseDataSource, 0x1fc,
+          roomID);
     return nullptr;
 }
 
 // 06265780. A base without an ini keeps BaseId 0 (read_from_ini is what stores it). The two
 // maps are filled only after the whole walk, by insert, so the first of two equal keys wins
 // (FUN_063222f0).
-void BaseDataList::load()
+void BaseDataList::Load()
 {
-    Universe::IBase* Base = Universe::GetFirstBase();
-    while (Base != nullptr)
+    Universe::IBase* base = Universe::GetFirstBase();
+    while (base != nullptr)
     {
-        BaseData* Data = new BaseData();
-        Bases.push_back(Data);
+        BaseData* data = new BaseData();
+        m_Bases.push_back(data);
 
-        char const* File = Base->GetFile();
-        if (File != nullptr && File[0] != '\0')
+        char const* file = base->GetFile();
+        if (file != nullptr && file[0] != '\0')
         {
-            Data->read_from_ini(File, Base->GetId());
+            data->ReadFromINI(file, base->GetID());
         }
         else
         {
-            FDUMP(kFdumpError, "%s(%d) : *** ERROR: No ini file for base %u\n", kBaseDataSource,
-                  0x11b, Base->GetId());
+            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: No ini file for base %u\n", g_BaseDataSource,
+                  0x11b, base->GetID());
         }
 
-        Base = Universe::GetNextBase();
+        base = Universe::GetNextBase();
     }
 
-    for (std::list<BaseData*>::iterator BaseIt = Bases.begin(); BaseIt != Bases.end(); ++BaseIt)
+    for (std::list<BaseData*>::iterator baseIt = m_Bases.begin(); baseIt != m_Bases.end(); ++baseIt)
     {
-        BaseData* Data = *BaseIt;
-        ById.insert(std::pair<unsigned const, BaseData*>(Data->BaseId, Data));
-        for (std::list<RoomData*>::iterator RoomIt = Data->Rooms.begin();
-             RoomIt != Data->Rooms.end(); ++RoomIt)
+        BaseData* data = *baseIt;
+        m_ByID.insert(std::pair<unsigned const, BaseData*>(data->m_BaseID, data));
+        for (std::list<RoomData*>::iterator roomIt = data->m_Rooms.begin();
+             roomIt != data->m_Rooms.end(); ++roomIt)
         {
-            RoomById.insert(std::pair<unsigned const, RoomData*>((*RoomIt)->RoomId, *RoomIt));
+            m_RoomByID.insert(std::pair<unsigned const, RoomData*>((*roomIt)->m_RoomID, *roomIt));
         }
     }
 }
 
 // 06265900. An unknown "base" name only warns and leaves the current base as it was.
-void BaseDataList::load_market_data(char const* RelPath)
+void BaseDataList::LoadMarketData(char const* relPath)
 {
-    char FullPath[kPathChars];
-    GetFileSysPath(FullPath, RelPath, DALib::g_Data);
+    char fullPath[PATH_CHARS];
+    GetFileSysPath(fullPath, relPath, DALib::g_Data);
 
-    INI_Reader Reader;
-    if (!Reader.open(FullPath, false))
+    INIReader reader;
+    if (!reader.Open(fullPath, false))
     {
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: Cannot open market .ini file %s\n",
-              kBaseDataSource, 0x1d2, FullPath);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Cannot open market .ini file %s\n",
+              g_BaseDataSource, 0x1d2, fullPath);
         return;
     }
 
-    while (Reader.read_header())
+    while (reader.ReadHeader())
     {
-        if (!Reader.is_header("BaseGood"))
+        if (!reader.IsHeader("BaseGood"))
         {
-            FDUMP(kFdumpWarning,
+            g_Fdump(FDUMP_WARNING,
                   "%s(%d) : *** WARNING: Unknown ini block [%s] in market .ini file %s - ignoring\n",
-                  kBaseDataSource, 0x1ca, Reader.get_header_ptr(), FullPath);
+                  g_BaseDataSource, 0x1ca, reader.GetHeaderPtr(), fullPath);
             continue;
         }
 
-        BaseData* Current = nullptr;
-        while (Reader.read_value())
+        BaseData* current = nullptr;
+        while (reader.ReadValue())
         {
-            if (Reader.is_value("base"))
+            if (reader.IsValue("base"))
             {
-                char const* Nickname = Reader.get_value_string();
-                unsigned BaseId = Universe::get_base_id(Nickname);
-                if (BaseId == 0)
+                char const* nickname = reader.GetValueString();
+                unsigned baseID = Universe::GetBaseID(nickname);
+                if (baseID == 0)
                 {
-                    FDUMP(kFdumpWarning,
+                    g_Fdump(FDUMP_WARNING,
                           "%s(%d) : *** WARNING: base name %s is unknown in market data file %s",
-                          kBaseDataSource, 0x153, Nickname, FullPath);
+                          g_BaseDataSource, 0x153, nickname, fullPath);
                 }
                 else
                 {
-                    Current = get_base_data(BaseId);
+                    current = GetBaseData(baseID);
                 }
             }
-            else if (Reader.is_value("MarketGood"))
+            else if (reader.IsValue("MarketGood"))
             {
-                unsigned GoodId = 0;
-                GoodInfo const* Info = GoodList::find_by_nickname(Reader.get_value_string(0));
-                if (Info != nullptr)
-                    GoodId = Info->Id;
+                unsigned goodID = 0;
+                CGoodInfo const* info = GoodList::FindByNickname(reader.GetValueString(0));
+                if (info != nullptr)
+                    goodID = info->m_ID;
 
                 // Retail assembles the record only once it has decided to keep the line.
-                float ValueLevel = 0.0f;        // index 1  -> record+0x14
-                float ValueRep = -1.0f;         // index 2  -> record+0x18
-                int ValueMinInventory = 0;      // index 3  -> record+0x08
-                int ValueMaxInventory = 0;         // index 4  -> record+0x0c
-                int ValueType = 0;              // index 5  -> record+0x10
-                float ValuePriceMult = 1.0f;    // index 6  -> feeds record+0x04
+                float valueLevel = 0.0f;        // index 1  -> record+0x14
+                float valueRep = -1.0f;         // index 2  -> record+0x18
+                int valueMinInventory = 0;      // index 3  -> record+0x08
+                int valueMaxInventory = 0;         // index 4  -> record+0x0c
+                int valueType = 0;              // index 5  -> record+0x10
+                float valuePriceMult = 1.0f;    // index 6  -> feeds record+0x04
 
-                if (!Reader.is_value_empty(1))
-                    ValueLevel = Reader.get_value_float(1);
-                if (!Reader.is_value_empty(2))
-                    ValueRep = Reader.get_value_float(2);
-                if (!Reader.is_value_empty(3))
-                    ValueMinInventory = Reader.get_value_int(3);
-                if (!Reader.is_value_empty(4))
-                    ValueMaxInventory = Reader.get_value_int(4);
-                if (!Reader.is_value_empty(5))
-                    ValueType = Reader.get_value_int(5);
-                if (!Reader.is_value_empty(6))
-                    ValuePriceMult = Reader.get_value_float(6);
+                if (!reader.IsValueEmpty(1))
+                    valueLevel = reader.GetValueFloat(1);
+                if (!reader.IsValueEmpty(2))
+                    valueRep = reader.GetValueFloat(2);
+                if (!reader.IsValueEmpty(3))
+                    valueMinInventory = reader.GetValueInt(3);
+                if (!reader.IsValueEmpty(4))
+                    valueMaxInventory = reader.GetValueInt(4);
+                if (!reader.IsValueEmpty(5))
+                    valueType = reader.GetValueInt(5);
+                if (!reader.IsValueEmpty(6))
+                    valuePriceMult = reader.GetValueFloat(6);
                 // Index 7 is read and discarded.
-                if (!Reader.is_value_empty(7))
-                    Reader.get_value_float(7);
+                if (!reader.IsValueEmpty(7))
+                    reader.GetValueFloat(7);
 
-                bool bKeep = false;
-                if (GoodId != 0 && Current != nullptr)
+                bool keep = false;
+                if (goodID != 0 && current != nullptr)
                 {
-                    if (ValueMinInventory != 0 || ValueMaxInventory != 0 || ValueType != 0 ||
-                        ValuePriceMult != 1.0f || ValueLevel != 0.0f || ValueRep != -1.0f)
+                    if (valueMinInventory != 0 || valueMaxInventory != 0 || valueType != 0 ||
+                        valuePriceMult != 1.0f || valueLevel != 0.0f || valueRep != -1.0f)
                     {
-                        bKeep = true;
+                        keep = true;
                     }
                 }
 
-                if (bKeep)
+                if (keep)
                 {
-                    MarketGoodInfo Market;
-                    Market.GoodId = GoodId;
+                    MarketGoodInfo market;
+                    market.goodID = goodID;
                     // No null test of the good; the product of two floats is exact in a
                     // double, so it truncates as the x87 one does.
-                    double const Product =
-                        (double)GoodList::find_by_id(GoodId)->Price * ValuePriceMult;
-                    Market.Price = (float)(int)Product;
-                    Market.MinInventory = ValueMinInventory;
-                    Market.MaxInventory = ValueMaxInventory;
-                    Market.Type = (TransactionType)ValueType;
-                    Market.MinLevel = ValueLevel;
-                    Market.MinRep = ValueRep;
+                    double const product =
+                        (double)GoodList::FindByID(goodID)->m_Price * valuePriceMult;
+                    market.price = (float)(int)product;
+                    market.minInventory = valueMinInventory;
+                    market.maxInventory = valueMaxInventory;
+                    market.type = (TransactionType)valueType;
+                    market.minLevel = valueLevel;
+                    market.minRep = valueRep;
 
                     // Assign-over-existing, not insert-if-absent.
-                    Current->Market[GoodId] = Market;
+                    current->m_Market[goodID] = market;
                 }
             }
             else
             {
-                FDUMP(kFdumpWarning,
+                g_Fdump(FDUMP_WARNING,
                       "%s(%d) : *** WARNING: Unknown ini data: [%s]  %s = %s in market .ini file - ignoring\n",
-                      kBaseDataSource, 0x1c2, Reader.get_header_ptr(), Reader.get_name_ptr(),
-                      Reader.get_value_string());
+                      g_BaseDataSource, 0x1c2, reader.GetHeaderPtr(), reader.GetNamePtr(),
+                      reader.GetValueString());
             }
         }
     }
-    Reader.close();
+    reader.Close();
 }
 
 // 06266110. The previous list is not destroyed -- it is simply overwritten, as in retail.
-void __cdecl BaseDataList_load()
+void __cdecl BaseDataListLoad()
 {
-    GBaseDataList = new BaseDataList();
-    GBaseDataList->load();
+    g_BaseDataList = new BaseDataList();
+    g_BaseDataList->Load();
 }
 
 // 06266270: no null test of the global.
-void __cdecl BaseDataList_load_market_data(char const* RelPath)
+void __cdecl BaseDataListLoadMarketData(char const* relPath)
 {
-    GBaseDataList->load_market_data(RelPath);
+    g_BaseDataList->LoadMarketData(relPath);
 }
 
-void __cdecl BaseDataList_destroy()
+void __cdecl BaseDataListDestroy()
 {
-    delete GBaseDataList;
-    GBaseDataList = nullptr;
+    delete g_BaseDataList;
+    g_BaseDataList = nullptr;
 }
 
-BaseDataList* __cdecl BaseDataList_get()
+BaseDataList* __cdecl BaseDataListGet()
 {
-    return GBaseDataList;
+    return g_BaseDataList;
 }

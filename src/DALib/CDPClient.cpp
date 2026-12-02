@@ -553,7 +553,7 @@ long __stdcall CDPClient::HandleClientMsg(void* userContext, unsigned long messa
 // codec lifetime is lazy and ends at process teardown.
 void CDPClient::DispatchMsgs(unsigned long timeoutMs)
 {
-    static CDPNetCodec codec;
+    static DPNetCodec codec;
 
     if (m_Connected && s_PingSendCount == s_PingReceiveCount)
     {

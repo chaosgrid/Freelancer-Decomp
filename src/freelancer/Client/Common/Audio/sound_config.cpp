@@ -21,242 +21,242 @@ namespace
 {
     // Defaults are the initialized .data values in retail (see docs/re/audio.md);
     // keys missing from audio\SoundCFG.ini keep them.
-    float GMusicFadeTime = 3.f;             // DAT_006108d0
-    float GCrossFadeSilence = -96.f;        // DAT_006108d4
-    float GDuckingRtcDownBy = -10.f;        // DAT_006108d8
-    float GDuckingRtcDownTime = 0.25f;      // DAT_006108dc
-    float GDuckingRtcUpTime = 1.f;          // DAT_006108e0
-    float GDuckingSpaceDownBy = -6.f;       // DAT_006108e4
-    float GDuckingSpaceDownTime = 0.2f;     // DAT_006108e8
-    float GDuckingSpaceUpTime = 0.75f;      // DAT_006108ec
-    float GDuckingCommDownBy = -6.f;        // DAT_006108f0
-    float GDuckingCommDownTime = 0.25f;     // DAT_006108f4
-    float GDuckingCommUpTime = 0.25f;       // DAT_006108f8
-    float GDialoguePanRange = 90.f;         // DAT_006108fc
-    float GDialoguePanFactor = 20.f;        // DAT_00610900
-    float GCockpitAttenuation = 0.f;        // DAT_00667c9c
-    int GAudioMode = 0;                     // DAT_00667cac
+    float g_MusicFadeTime = 3.f;             // DAT_006108d0
+    float g_CrossFadeSilence = -96.f;        // DAT_006108d4
+    float g_DuckingRTCDownBy = -10.f;        // DAT_006108d8
+    float g_DuckingRTCDownTime = 0.25f;      // DAT_006108dc
+    float g_DuckingRTCUpTime = 1.f;          // DAT_006108e0
+    float g_DuckingSpaceDownBy = -6.f;       // DAT_006108e4
+    float g_DuckingSpaceDownTime = 0.2f;     // DAT_006108e8
+    float g_DuckingSpaceUpTime = 0.75f;      // DAT_006108ec
+    float g_DuckingCommDownBy = -6.f;        // DAT_006108f0
+    float g_DuckingCommDownTime = 0.25f;     // DAT_006108f4
+    float g_DuckingCommUpTime = 0.25f;       // DAT_006108f8
+    float g_DialoguePanRange = 90.f;         // DAT_006108fc
+    float g_DialoguePanFactor = 20.f;        // DAT_00610900
+    float g_CockpitAttenuation = 0.f;        // DAT_00667c9c
+    int g_AudioMode = 0;                     // DAT_00667cac
 
     // DAT_0066d2d0 — retail object fields +0x10 (current), +0x14 (last reported),
     // +0x18 (target), +0x1c (rate per second), +0x20 (dirty).
-    struct FAudioFade
+    struct AudioFade
     {
-        float Current;
-        float Last;
-        float Target;
-        float Rate;
-        unsigned char bDirty;
+        float current;
+        float last;
+        float target;
+        float rate;
+        unsigned char dirty;
     };
 
-    FAudioFade GAudioFade = {0.f, 0.f, 0.f, 0.f, 0};
+    AudioFade g_AudioFade = {0.f, 0.f, 0.f, 0.f, 0};
 
 }
 
-void LoadClientSoundCfgIni(char const* FullPath)
+void LoadClientSoundCfgINI(char const* fullPath)
 {
     // FUN_00427a70 (cdecl path). The path itself is not tested. Only the "CFG" header is read;
     // `[reverb]` blocks in the same file are not.
-    INI_Reader Reader;
-    if (!Reader.open(FullPath, false) || !Reader.read_header())
+    INIReader reader;
+    if (!reader.Open(fullPath, false) || !reader.ReadHeader())
     {
         return;
     }
 
     do
     {
-        if (!Reader.is_header("CFG"))
+        if (!reader.IsHeader("CFG"))
             continue;
-        if (!Reader.read_value())
+        if (!reader.ReadValue())
             continue;
         do
         {
-            if (Reader.is_value("COCKPIT_ATTENUATION"))
-                GCockpitAttenuation = Reader.get_value_float(0);
-            else if (Reader.is_value("ducking_rtc_down_by"))
-                GDuckingRtcDownBy = Reader.get_value_float(0);
-            else if (Reader.is_value("ducking_rtc_down_time"))
-                GDuckingRtcDownTime = Reader.get_value_float(0);
-            else if (Reader.is_value("ducking_rtc_up_time"))
-                GDuckingRtcUpTime = Reader.get_value_float(0);
-            else if (Reader.is_value("ducking_spaceflight_down_by"))
-                GDuckingSpaceDownBy = Reader.get_value_float(0);
-            else if (Reader.is_value("ducking_spaceflight_down_time"))
-                GDuckingSpaceDownTime = Reader.get_value_float(0);
-            else if (Reader.is_value("ducking_spaceflight_up_time"))
-                GDuckingSpaceUpTime = Reader.get_value_float(0);
-            else if (Reader.is_value("ducking_comm_down_by"))
-                GDuckingCommDownBy = Reader.get_value_float(0);
-            else if (Reader.is_value("ducking_comm_down_time"))
-                GDuckingCommDownTime = Reader.get_value_float(0);
-            else if (Reader.is_value("ducking_comm_up_time"))
-                GDuckingCommUpTime = Reader.get_value_float(0);
-            else if (Reader.is_value("music_fade_time"))
-                GMusicFadeTime = Reader.get_value_float(0);
-            else if (Reader.is_value("cross_fade_silence"))
-                GCrossFadeSilence = Reader.get_value_float(0);
-            else if (Reader.is_value("spaceflight_dialogue_pan_range"))
-                GDialoguePanRange = Reader.get_value_float(0);
-            else if (Reader.is_value("spaceflight_dialogue_pan_factor"))
-                GDialoguePanFactor = Reader.get_value_float(0);
-            else if (Reader.is_value("ear_doppler_factor"))
+            if (reader.IsValue("COCKPIT_ATTENUATION"))
+                g_CockpitAttenuation = reader.GetValueFloat(0);
+            else if (reader.IsValue("ducking_rtc_down_by"))
+                g_DuckingRTCDownBy = reader.GetValueFloat(0);
+            else if (reader.IsValue("ducking_rtc_down_time"))
+                g_DuckingRTCDownTime = reader.GetValueFloat(0);
+            else if (reader.IsValue("ducking_rtc_up_time"))
+                g_DuckingRTCUpTime = reader.GetValueFloat(0);
+            else if (reader.IsValue("ducking_spaceflight_down_by"))
+                g_DuckingSpaceDownBy = reader.GetValueFloat(0);
+            else if (reader.IsValue("ducking_spaceflight_down_time"))
+                g_DuckingSpaceDownTime = reader.GetValueFloat(0);
+            else if (reader.IsValue("ducking_spaceflight_up_time"))
+                g_DuckingSpaceUpTime = reader.GetValueFloat(0);
+            else if (reader.IsValue("ducking_comm_down_by"))
+                g_DuckingCommDownBy = reader.GetValueFloat(0);
+            else if (reader.IsValue("ducking_comm_down_time"))
+                g_DuckingCommDownTime = reader.GetValueFloat(0);
+            else if (reader.IsValue("ducking_comm_up_time"))
+                g_DuckingCommUpTime = reader.GetValueFloat(0);
+            else if (reader.IsValue("music_fade_time"))
+                g_MusicFadeTime = reader.GetValueFloat(0);
+            else if (reader.IsValue("cross_fade_silence"))
+                g_CrossFadeSilence = reader.GetValueFloat(0);
+            else if (reader.IsValue("spaceflight_dialogue_pan_range"))
+                g_DialoguePanRange = reader.GetValueFloat(0);
+            else if (reader.IsValue("spaceflight_dialogue_pan_factor"))
+                g_DialoguePanFactor = reader.GetValueFloat(0);
+            else if (reader.IsValue("ear_doppler_factor"))
             {
                 // Retail's own null test comes before the value is read.
                 if (DALib::g_Sound != nullptr)
-                    DALib::g_Sound->SetDopplerFactor(Reader.get_value_float(0)); // +0x48
+                    DALib::g_Sound->SetDopplerFactor(reader.GetValueFloat(0)); // +0x48
             }
-            else if (Reader.is_value("ear_rolloff_factor"))
+            else if (reader.IsValue("ear_rolloff_factor"))
             {
                 if (DALib::g_Sound != nullptr)
-                    DALib::g_Sound->SetRolloffFactor(Reader.get_value_float(0)); // +0x4c
+                    DALib::g_Sound->SetRolloffFactor(reader.GetValueFloat(0)); // +0x4c
             }
-        } while (Reader.read_value());
-    } while (Reader.read_header());
+        } while (reader.ReadValue());
+    } while (reader.ReadHeader());
 }
 
-void SetClientAudioMode(int Mode)
+void SetClientAudioMode(int mode)
 {
-    GAudioMode = Mode;
+    g_AudioMode = mode;
 }
 
 int GetClientAudioMode()
 {
-    return GAudioMode;
+    return g_AudioMode;
 }
 
-void GetClientDuckingConfig(float* OutDownBy, float* OutDownTime, float* OutMusicFadeTime)
+void GetClientDuckingConfig(float* outDownBy, float* outDownTime, float* outMusicFadeTime)
 {
     // FUN_00428be0.
-    float const DownBy = GAudioMode == kClientAudioModeRtc ? GDuckingRtcDownBy : GDuckingSpaceDownBy;
-    float const DownTime = GAudioMode == kClientAudioModeRtc ? GDuckingRtcDownTime : GDuckingSpaceDownTime;
-    if (OutDownBy != nullptr)
-        *OutDownBy = DownBy;
-    if (OutDownTime != nullptr)
-        *OutDownTime = DownTime;
-    if (OutMusicFadeTime != nullptr)
-        *OutMusicFadeTime = GMusicFadeTime;
+    float const downBy = g_AudioMode == CLIENT_AUDIO_MODE_RTC ? g_DuckingRTCDownBy : g_DuckingSpaceDownBy;
+    float const downTime = g_AudioMode == CLIENT_AUDIO_MODE_RTC ? g_DuckingRTCDownTime : g_DuckingSpaceDownTime;
+    if (outDownBy != nullptr)
+        *outDownBy = downBy;
+    if (outDownTime != nullptr)
+        *outDownTime = downTime;
+    if (outMusicFadeTime != nullptr)
+        *outMusicFadeTime = g_MusicFadeTime;
 }
 
 float GetClientMusicFadeTime()
 {
-    return GMusicFadeTime;
+    return g_MusicFadeTime;
 }
 
 float GetClientCrossFadeSilence()
 {
-    return GCrossFadeSilence;
+    return g_CrossFadeSilence;
 }
 
 float GetClientCockpitAttenuation()
 {
-    return GCockpitAttenuation;
+    return g_CockpitAttenuation;
 }
 
 float GetClientSpaceflightDuckDownBy()
 {
-    return GDuckingSpaceDownBy;
+    return g_DuckingSpaceDownBy;
 }
 
 float GetClientSpaceflightDuckDownTime()
 {
-    return GDuckingSpaceDownTime;
+    return g_DuckingSpaceDownTime;
 }
 
 float GetClientSpaceflightDuckUpTime()
 {
-    return GDuckingSpaceUpTime;
+    return g_DuckingSpaceUpTime;
 }
 
 float GetClientCommDuckDownBy()
 {
-    return GDuckingCommDownBy;
+    return g_DuckingCommDownBy;
 }
 
 float GetClientCommDuckDownTime()
 {
-    return GDuckingCommDownTime;
+    return g_DuckingCommDownTime;
 }
 
 float GetClientCommDuckUpTime()
 {
-    return GDuckingCommUpTime;
+    return g_DuckingCommUpTime;
 }
 
 float GetClientDialoguePanRange()
 {
-    return GDialoguePanRange;
+    return g_DialoguePanRange;
 }
 
 float GetClientDialoguePanFactor()
 {
-    return GDialoguePanFactor;
+    return g_DialoguePanFactor;
 }
 
-void SnapClientAudioFade(float Value)
+void SnapClientAudioFade(float value)
 {
     // FUN_004569b0 — +0x14 (last) is deliberately left alone, as in retail.
-    GAudioFade.Current = Value;
-    GAudioFade.Target = Value;
-    GAudioFade.Rate = 0.f;
-    GAudioFade.bDirty = 1;
+    g_AudioFade.current = value;
+    g_AudioFade.target = value;
+    g_AudioFade.rate = 0.f;
+    g_AudioFade.dirty = 1;
 }
 
-void SetClientAudioFade(float Target, float Seconds)
+void SetClientAudioFade(float target, float seconds)
 {
     // FUN_004569d0 (thiscall on DAT_0066d2d0, RET 8). A negative Seconds takes the ducking
     // down_time; NaN keeps Seconds.
-    if (Seconds < 0.f)
-        GetClientDuckingConfig(nullptr, &Seconds, nullptr);
+    if (seconds < 0.f)
+        GetClientDuckingConfig(nullptr, &seconds, nullptr);
 
-    GAudioFade.Target = Target;
+    g_AudioFade.target = target;
     // At or below 0, or unordered, the rate is 1e6; otherwise computed on the x87 and stored
     // as a float once.
-    if (!(Seconds > 0.f))
-        GAudioFade.Rate = 1000000.f;
+    if (!(seconds > 0.f))
+        g_AudioFade.rate = 1000000.f;
     else
-        GAudioFade.Rate = (float)(
-            fabs((double)Target - (double)GAudioFade.Current) /
-            (double)Seconds);
+        g_AudioFade.rate = (float)(
+            fabs((double)target - (double)g_AudioFade.current) /
+            (double)seconds);
 }
 
-void SetClientAudioFadeTargetRate(float Target, float Rate)
+void SetClientAudioFadeTargetRate(float target, float rate)
 {
-    GAudioFade.Target = Target;
-    GAudioFade.Rate = Rate;
+    g_AudioFade.target = target;
+    g_AudioFade.rate = rate;
 }
 
-bool TickClientAudioFade(float DeltaSeconds)
+bool TickClientAudioFade(float deltaSeconds)
 {
     // FUN_00456a40 (thiscall on DAT_0066d2d0, RET 4). Unordered compares go on. Retail compares
     // the extended step with Target -- the same outcome as comparing the stored float, since
     // Target is a float itself.
-    if (GAudioFade.Current != GAudioFade.Target && GAudioFade.Rate != 0.f)
+    if (g_AudioFade.current != g_AudioFade.target && g_AudioFade.rate != 0.f)
     {
-        if (GAudioFade.Target < GAudioFade.Current)
+        if (g_AudioFade.target < g_AudioFade.current)
         {
-            GAudioFade.Current = (float)(
-                (double)GAudioFade.Current -
-                (double)DeltaSeconds * (double)GAudioFade.Rate);
-            if (GAudioFade.Current < GAudioFade.Target)
-                GAudioFade.Current = GAudioFade.Target;
+            g_AudioFade.current = (float)(
+                (double)g_AudioFade.current -
+                (double)deltaSeconds * (double)g_AudioFade.rate);
+            if (g_AudioFade.current < g_AudioFade.target)
+                g_AudioFade.current = g_AudioFade.target;
         }
-        else if (GAudioFade.Target > GAudioFade.Current)
+        else if (g_AudioFade.target > g_AudioFade.current)
         {
-            GAudioFade.Current = (float)(
-                (double)DeltaSeconds * (double)GAudioFade.Rate +
-                (double)GAudioFade.Current);
-            if (GAudioFade.Target < GAudioFade.Current)
-                GAudioFade.Current = GAudioFade.Target;
+            g_AudioFade.current = (float)(
+                (double)deltaSeconds * (double)g_AudioFade.rate +
+                (double)g_AudioFade.current);
+            if (g_AudioFade.target < g_AudioFade.current)
+                g_AudioFade.current = g_AudioFade.target;
         }
     }
 
-    bool const bChanged = GAudioFade.Current != GAudioFade.Last;
-    unsigned char const bWasDirty = GAudioFade.bDirty;
-    GAudioFade.Last = GAudioFade.Current;
-    GAudioFade.bDirty = 0;
-    return bChanged || bWasDirty != 0;
+    bool const changed = g_AudioFade.current != g_AudioFade.last;
+    unsigned char const wasDirty = g_AudioFade.dirty;
+    g_AudioFade.last = g_AudioFade.current;
+    g_AudioFade.dirty = 0;
+    return changed || wasDirty != 0;
 }
 
 float GetClientAudioFade()
 {
-    return GAudioFade.Current;
+    return g_AudioFade.current;
 }

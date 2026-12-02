@@ -12,10 +12,10 @@ class CErrorDlg : public CDialog
 public:
 	enum { IDD = 145 };
 
-	CErrorDlg(CWnd* Parent = NULL);   // .text:00401290
+	CErrorDlg(CWnd* parent = NULL);   // .text:00401290
 
 protected:
-	virtual void DoDataExchange(CDataExchange* DX);   // .text:00401330 (empty in retail)
+	virtual void DoDataExchange(CDataExchange* dx);   // .text:00401330 (empty in retail)
 
 	DECLARE_MESSAGE_MAP()
 };

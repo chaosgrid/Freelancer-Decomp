@@ -9,116 +9,116 @@
 #include <string>
 #include <vector>
 
-enum EKeyCmdState : unsigned
+enum KeyCmdState : unsigned
 {
-    kKeyCmdStateKeyDown = 1,
-    kKeyCmdStateKeyUp = 2,
-    kKeyCmdStateRepeat = 4,
-    kKeyCmdStateShiftIgnore = 8,
+    KEY_CMD_STATE_KEY_DOWN = 1,
+    KEY_CMD_STATE_KEY_UP = 2,
+    KEY_CMD_STATE_REPEAT = 4,
+    KEY_CMD_STATE_SHIFT_IGNORE = 8,
 };
 
-enum EKeyModifier : unsigned
+enum KeyModifier : unsigned
 {
-    kKeyModNone = 0,
-    kKeyModShift = 1,
-    kKeyModControl = 4,
-    kKeyModAlt = 0x10,
+    KEY_MOD_NONE = 0,
+    KEY_MOD_SHIFT = 1,
+    KEY_MOD_CONTROL = 4,
+    KEY_MOD_ALT = 0x10,
 };
 
-struct FKeyBinding
+struct KeyBinding
 {
-    int VirtualKey;
-    unsigned Modifiers;
+    int virtualKey;
+    unsigned modifiers;
 };
 
 // One [KeyCmd]: the 0x20-byte payload of a DAT_0067c258 list node. New entries are copies of
-// the lazily built template DAT_0067c230, whose only non-zero field is StateMask = 1.
-struct FKeyCmd
+// the lazily built template DAT_0067c230, whose only non-zero field is stateMask = 1.
+struct KeyCmd
 {
-    unsigned NicknameId;               // +0x00 index into PTR_s_USER_NONE_00614dd8
-    unsigned IdsName;                  // +0x04 ids_name
-    unsigned IdsInfo;                  // +0x08 ids_info
-    unsigned StateMask;                // +0x0c EKeyCmdState bits
-    std::vector<FKeyBinding> Bindings; // +0x10
+    unsigned nicknameID;               // +0x00 index into PTR_s_USER_NONE_00614dd8
+    unsigned idsName;                  // +0x04 ids_name
+    unsigned idsInfo;                  // +0x08 ids_info
+    unsigned stateMask;                // +0x0c KeyCmdState bits
+    std::vector<KeyBinding> bindings; // +0x10
 };
 
 // One [KeyMap] group: the 0x1c-byte payload of a DAT_0067c228 list node.
-struct FKeyMapGroup
+struct KeyMapGroup
 {
-    std::string Nickname;
-    std::list<FKeyCmd*> Commands;
+    std::string nickname;
+    std::list<KeyCmd*> commands;
 };
 
 // FUN_00576bb0 -- load interface/KeyMap.ini. Returns the group count (>0 = ok).
-int LoadKeyMapIni(char const* RelPath, bool bFatal);
+int LoadKeyMapINI(char const* relPath, bool fatal);
 
 // FUN_00576f40 -- load the UserKeyMap.ini override (clears existing bindings, re-applies).
-int LoadUserKeyMapIni(char const* FullPath);
+int LoadUserKeyMapINI(char const* fullPath);
 
 // FUN_005772d0 -- write the live bindings to UserKeyMap.ini (options Controls OK/Apply).
-int SaveUserKeyMapIni(char const* FullPath);
+int SaveUserKeyMapINI(char const* fullPath);
 
 // FUN_00575d60 -- "interface/KeyMap.ini".
-char const* GetKeyMapIniRelPath();
+char const* GetKeyMapINIRelPath();
 
 // FUN_00575d70 -- ensure DAT_0067c2a0 holds "<user data>/UserKeyMap.ini"; return that buffer.
 char const* EnsureUserKeyMapPath();
 
 // FUN_00577ef0 -- USER_* nickname -> KeyCmd (nullptr if unknown / unloaded).
-FKeyCmd* FindKeyCmdByNickname(char const* Nickname);
+KeyCmd* FindKeyCmdByNickname(char const* nickname);
 
 // FUN_00578220 -- update / erase / insert one binding on the KeyCmd with NicknameId.
 // NewVirtualKey == 0 erases the (OldVirtualKey, OldModifiers) pair; otherwise replaces or
 // appends.
-bool UpdateKeyCmdBinding(unsigned NicknameId, int NewVirtualKey, unsigned NewModifiers,
-                         int OldVirtualKey, unsigned OldModifiers);
+bool UpdateKeyCmdBinding(unsigned nicknameID, int newVirtualKey, unsigned newModifiers,
+                         int oldVirtualKey, unsigned oldModifiers);
 
 // FUN_00576b60 -- accelerator group by nickname (nullptr if missing).
-FKeyMapGroup* FindKeyMapGroup(char const* GroupNickname);
+KeyMapGroup* FindKeyMapGroup(char const* groupNickname);
 
 // FUN_00577490 -- the first call loads KeyMap + UserKeyMap; always activates the named group.
-bool RegisterAcceleratorGroup(char const* GroupNickname);
+bool RegisterAcceleratorGroup(char const* groupNickname);
 
 // FUN_00577590 -- remove the named group from the active list.
-void UnregisterAcceleratorGroup(char const* GroupNickname);
+void UnregisterAcceleratorGroup(char const* groupNickname);
 
 // FUN_00577850 -- route one pumped message: WM_KEYDOWN/KEYUP/SYSKEY*/CHAR fill the event record
 // DAT_0067c278, go to the handler tree as kind 1 (key) or 2 (char), then through the held-key
 // list and the active accelerator groups. True = consumed (skip TranslateMessage /
 // DispatchMessage).
-bool KeyMapRouteInputMessage(unsigned Message, unsigned Wparam, unsigned Lparam);
+bool KeyMapRouteInputMessage(unsigned message, unsigned wparam, unsigned lparam);
 
-struct FHudCmdRecord;
+struct HUDCmdRecord;
 // FUN_00577680 (cdecl) -- route one queued mouse event: the event kind (key -1..-8 -> 6..0xd,
 // -9 wheel -> 4, else 0) in mode 2, then the active accelerator groups' bindings on that key.
 // True = consumed.
-bool KeyMapRouteMouseEvent(FHudCmdRecord const* Event);
+bool KeyMapRouteMouseEvent(HUDCmdRecord const* event);
 
 // Out-blob filled by FUN_00577dd0 / FUN_00577d60 (NicknameId + first binding).
-struct FKeyBindingLookup
+struct KeyBindingLookup
 {
-    unsigned NicknameId; // +0x00
-    int VirtualKey;      // +0x04
-    unsigned Modifiers;  // +0x08
+    unsigned nicknameID; // +0x00
+    int virtualKey;      // +0x04
+    unsigned modifiers;  // +0x08
 };
 
 // FUN_00577e10 (cdecl) -- over every KeyCmd with NicknameId: the first whose binding list has
 // BindingIndex fills VK / modifiers (true).
-bool KeyMapFindCommandBinding(unsigned NicknameId, FKeyBindingLookup* Out, unsigned BindingIndex);
+bool KeyMapFindCommandBinding(unsigned nicknameID, KeyBindingLookup* out, unsigned bindingIndex);
 // FUN_00577e80 / FUN_00577ea0 -- BindingIndex 0 / 1. Callers: NN_Preferences::AddKeyRow.
-bool KeyMapFindPrimaryBinding(unsigned NicknameId, FKeyBindingLookup* Out);
-bool KeyMapFindAltBinding(unsigned NicknameId, FKeyBindingLookup* Out);
+bool KeyMapFindPrimaryBinding(unsigned nicknameID, KeyBindingLookup* out);
+bool KeyMapFindAltBinding(unsigned nicknameID, KeyBindingLookup* out);
 // FUN_00577ec0 (cdecl) -- the first KeyCmd with NicknameId, or null.
-struct FKeyCmd* FindKeyCmdById(unsigned NicknameId);
+struct KeyCmd* FindKeyCmdByID(unsigned nicknameID);
 // FUN_00575dc0 (cdecl) -- GetKeyState: Shift 1 | Ctrl 4 | Alt 0x10.
 unsigned KeyMapGetModifierState();
 
 // FUN_00577dd0 -- walk the active accelerator groups; the first binding of NicknameId.
-bool KeyMapFindActiveBinding(unsigned NicknameId, FKeyBindingLookup* Out);
+bool KeyMapFindActiveBinding(unsigned nicknameID, KeyBindingLookup* out);
 
 // FUN_005784a0 -- is any binding of NicknameId held right now: its modifiers all down and its
 // key down, or for a mouse key -1/-2/-3 the matching bit of DAT_00616850.
-bool KeyMapIsCommandHeld(unsigned NicknameId);
+bool KeyMapIsCommandHeld(unsigned nicknameID);
 
-// FUN_00577f50 -- format VirtualKey + Modifiers into Dest (GetKeyNameText / IDS fallbacks).
-void KeyMapFormatBindingName(FKeyBindingLookup const* Binding, wchar_t* Dest, unsigned DestChars);
+// FUN_00577f50 -- format virtualKey + Modifiers into Dest (GetKeyNameText / IDS fallbacks).
+void KeyMapFormatBindingName(KeyBindingLookup const* binding, wchar_t* dest, unsigned destChars);

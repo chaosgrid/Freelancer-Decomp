@@ -13,41 +13,41 @@
 // calls Create(0, 0) and makes this the active page (+0x228). Create builds the NN_Preferences
 // WinControl; IntroFocus::Update watches +0xb8 / +0xb4 to leave the state.
 //
-// Retail layout: MasterWin (+0x00..+0x8b, no page data), the FUiPageDesc at +0x8c (never
+// Retail layout: MasterWin (+0x00..+0x8b, no page data), the UIPageDesc at +0x8c (never
 // loaded), +0xb4 Result, +0xb8 Preferences. The port's MasterWin does not reproduce retail's
 // byte layout, so the members of this and the other intro pages keep only retail's order.
 
 #include "Interface/UIPage/ui_page.h"
 #include "Interface/UIPage/ui_page_desc.h"
 
-class WinControl;
+class CWinControl;
 
-// The button command PageOptions::ProcessMessage answers with kWinMsgCommand: back to the main
+// The button command PageOptions::ProcessMessage answers with WIN_MSG_COMMAND: back to the main
 // menu state.
-enum EOptionsCommand
+enum OptionsCommand
 {
-    kOptionsCmdMainMenu = 0x300c
+    OPTIONS_CMD_MAIN_MENU = 0x300c
 };
 
-class PageOptions : public UIPage::MasterWin
+class CPageOptions : public UIPage::CMasterWin
 {
 public:
     // FUN_005735d0.
-    PageOptions();
+    CPageOptions();
     // FUN_00573710.
-    ~PageOptions() override;
+    ~CPageOptions() override;
 
     // slot 9 FUN_00573650 (RET 8).
-    bool Create(Win3D* NewParent, void* Payload) override;
+    bool Create(CWin3D* newParent, void* payload) override;
     // slot 10 is LAB_00573640, a jump to MasterWin::Destroy: not overridden.
 
     // slot 23 FUN_005736a0 (RET 0xc).
-    bool ProcessMessage(unsigned Msg, unsigned A, unsigned B) override;
+    bool ProcessMessage(unsigned msg, unsigned a, unsigned b) override;
 
-    FUiPageDesc Desc;        // retail +0x8c
-    int Result;              // retail +0xb4 -- DAT_0067a884
-    WinControl* Preferences; // retail +0xb8 -- DAT_0067a888
+    UIPageDesc m_Desc;        // retail +0x8c
+    int m_Result;              // retail +0xb4 -- DAT_0067a884
+    CWinControl* m_Preferences; // retail +0xb8 -- DAT_0067a888
 };
 
 // DAT_0067a7d0.
-PageOptions& GetPageOptions();
+CPageOptions& GetPageOptions();

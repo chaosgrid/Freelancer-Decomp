@@ -17,18 +17,18 @@ namespace CmnReputation
     // A record of the group registry DAT_064018ec (std::map keyed by the 16-bit MakeId value;
     // record = node+0x10): +0x00 nickname TString<16>, +0x14 ids_name, +0x18 ids_info,
     // +0x1c ids_short_name, +0x20 feelings map.
-    struct FGroup
+    struct Group
     {
-        TString<16> Nickname;
-        int IdsName;
-        int IdsInfo;
-        int IdsShortName;
-        std::map<unsigned, float> Feelings;
+        FixedString<16> nickname;
+        int idsName;
+        int idsInfo;
+        int idsShortName;
+        std::map<unsigned, float> feelings;
     };
 
-    // The story-faction ids, filled lazily by EnsureStoryFactionIds.
-    extern std::vector<unsigned> GStoryFactionIds;
+    // The story-faction ids, filled lazily by EnsureStoryFactionIDs.
+    extern std::vector<unsigned> g_StoryFactionIDs;
 
-    FGroup const* FindGroupConst(unsigned GroupId);
-    void EnsureStoryFactionIds();
+    Group const* FindGroupConst(unsigned groupID);
+    void EnsureStoryFactionIDs();
 }

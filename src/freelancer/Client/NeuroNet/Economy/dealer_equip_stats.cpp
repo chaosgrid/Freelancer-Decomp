@@ -20,433 +20,433 @@ namespace
 {
     // The line and unit-suffix scratch are retail's shared DAT_0066fc60 / DAT_0066dc60
     // (nn_text_scratch.h). FUN_00484090 itself only ever writes 0xff chars into them.
-    wchar_t* const G_DealerStatLine = G_NnTextScratchB; // DAT_0066fc60
-    wchar_t* const G_DealerStatUnit = G_NnTextScratchA; // DAT_0066dc60
+    wchar_t* const g_DealerStatLine = g_NNTextScratchB; // DAT_0066fc60
+    wchar_t* const g_DealerStatUnit = g_NNTextScratchA; // DAT_0066dc60
 
     // .rdata:DAT_005d1d00 / DAT_005d1cfc — thruster speed estimate.
-    const float kThrusterSpeedBias = 48000.0f;
-    const float kThrusterSpeedScale = 0.0016666667f; // 1/600
+    const float THRUSTER_SPEED_BIAS = 48000.0f;
+    const float THRUSTER_SPEED_SCALE = 0.0016666667f; // 1/600
 
-    int FtolTrunc(float Value)
+    int FtolTrunc(float value)
     {
         // MSVCRT _ftol: convert toward zero.
-        return (int)Value;
+        return (int)value;
     }
 
     void ClearLine()
     {
-        G_DealerStatLine[0] = L'\0';
+        g_DealerStatLine[0] = L'\0';
     }
 
-    void FlushLine(RenderDisplayList& OutRdl)
+    void FlushLine(RenderDisplayList& outRdl)
     {
-        const size_t Len = wcslen(G_DealerStatLine);
-        AppendTextMaybeXmlRdl(G_DealerStatLine, (unsigned int)Len, OutRdl, false);
+        const size_t len = wcslen(g_DealerStatLine);
+        AppendTextMaybeXMLRdl(g_DealerStatLine, (unsigned int)len, outRdl, false);
         ClearLine();
     }
 
-    void EmitLabel(unsigned Ids, bool bEmitLabels)
+    void EmitLabel(unsigned ids, bool emitLabels)
     {
-        if (!bEmitLabels)
+        if (!emitLabels)
             return;
-        GetIdsStringWWithRawFallback(Ids, G_DealerStatLine, 0xff);
+        GetIDsStringWWithRawFallback(ids, g_DealerStatLine, 0xff);
     }
 
-    void EmitNewlineOnly(wchar_t* Dest)
+    void EmitNewlineOnly(wchar_t* dest)
     {
-        wcscpy(Dest, L"\n");
+        wcscpy(dest, L"\n");
     }
 
-    void EmitIntNewline(wchar_t* Dest, int Value)
+    void EmitIntNewline(wchar_t* dest, int value)
     {
-        _snwprintf(Dest, 255, L"%d\n", Value);
-        Dest[255] = L'\0';
+        _snwprintf(dest, 255, L"%d\n", value);
+        dest[255] = L'\0';
     }
 
-    void EmitFloat2Newline(wchar_t* Dest, float Value)
+    void EmitFloat2Newline(wchar_t* dest, float value)
     {
-        _snwprintf(Dest, 255, L"%0.2f\n", (double)Value);
-        Dest[255] = L'\0';
+        _snwprintf(dest, 255, L"%0.2f\n", (double)value);
+        dest[255] = L'\0';
     }
 
-    void EmitIntNoNewline(wchar_t* Dest, int Value)
+    void EmitIntNoNewline(wchar_t* dest, int value)
     {
-        _snwprintf(Dest, 255, L"%d", Value);
-        Dest[255] = L'\0';
+        _snwprintf(dest, 255, L"%d", value);
+        dest[255] = L'\0';
     }
 
-    void EmitPercentNewline(wchar_t* Dest, int Value)
+    void EmitPercentNewline(wchar_t* dest, int value)
     {
-        _snwprintf(Dest, 255, L"%d%%\n", Value);
-        Dest[255] = L'\0';
+        _snwprintf(dest, 255, L"%d%%\n", value);
+        dest[255] = L'\0';
     }
 
-    void AppendUnitSuffix(wchar_t* Dest, unsigned UnitIds)
+    void AppendUnitSuffix(wchar_t* dest, unsigned unitIDs)
     {
-        GetIdsStringWWithRawFallback(UnitIds, G_DealerStatUnit, 0xff);
-        wcscat(Dest, G_DealerStatUnit);
-        wcscat(Dest, L"\n");
+        GetIDsStringWWithRawFallback(unitIDs, g_DealerStatUnit, 0xff);
+        wcscat(dest, g_DealerStatUnit);
+        wcscat(dest, L"\n");
     }
 
     // HpAttachmentType band → class IDS; returns 0 if outside the five special bands.
-    unsigned ClassIdsForHpType(HpAttachmentType Hp)
+    unsigned ClassIDsForHPType(HPAttachmentType hp)
     {
-        const int Value = (int)Hp;
-        if (Value >= 0x0f && Value <= 0x18)
+        const int value = (int)hp;
+        if (value >= 0x0f && value <= 0x18)
             return 0x395;
-        if (Value >= 0x19 && Value <= 0x22)
+        if (value >= 0x19 && value <= 0x22)
             return 0x396;
-        if (Value >= 0x25 && Value <= 0x2e)
+        if (value >= 0x25 && value <= 0x2e)
             return 0x397;
-        if (Value >= 0x2f && Value <= 0x38)
+        if (value >= 0x2f && value <= 0x38)
             return 0x398;
-        if (Value >= 0x39 && Value <= 0x42)
+        if (value >= 0x39 && value <= 0x42)
             return 0x399;
         return 0;
     }
 
     // Tech level 1..10 inside a special band; 0 if unknown (matches jumptable case 10).
-    int TechLevelForHpType(HpAttachmentType Hp)
+    int TechLevelForHPType(HPAttachmentType hp)
     {
-        const int Value = (int)Hp;
-        int BandStart = 0;
-        if (Value >= 0x0f && Value <= 0x18)
-            BandStart = 0x0f;
-        else if (Value >= 0x19 && Value <= 0x22)
-            BandStart = 0x19;
-        else if (Value >= 0x25 && Value <= 0x2e)
-            BandStart = 0x25;
-        else if (Value >= 0x2f && Value <= 0x38)
-            BandStart = 0x2f;
-        else if (Value >= 0x39 && Value <= 0x42)
-            BandStart = 0x39;
+        const int value = (int)hp;
+        int bandStart = 0;
+        if (value >= 0x0f && value <= 0x18)
+            bandStart = 0x0f;
+        else if (value >= 0x19 && value <= 0x22)
+            bandStart = 0x19;
+        else if (value >= 0x25 && value <= 0x2e)
+            bandStart = 0x25;
+        else if (value >= 0x2f && value <= 0x38)
+            bandStart = 0x2f;
+        else if (value >= 0x39 && value <= 0x42)
+            bandStart = 0x39;
         else
             return 0;
-        return (Value - BandStart) + 1;
+        return (value - bandStart) + 1;
     }
 
-    void EmitClassAndLevel(RenderDisplayList& OutRdl, HpAttachmentType Hp, bool bEmitLabels,
-                           bool bEmitValues)
+    void EmitClassAndLevel(RenderDisplayList& outRdl, HPAttachmentType hp, bool emitLabels,
+                           bool emitValues)
     {
-        const unsigned ClassIds = ClassIdsForHpType(Hp);
-        if (ClassIds == 0)
+        const unsigned classIDs = ClassIDsForHPType(hp);
+        if (classIDs == 0)
             return;
 
-        EmitLabel(ClassIds, bEmitLabels);
+        EmitLabel(classIDs, emitLabels);
 
-        wchar_t ValueBuf[256];
-        if (!bEmitValues)
-            EmitNewlineOnly(ValueBuf);
+        wchar_t valueBuf[256];
+        if (!emitValues)
+            EmitNewlineOnly(valueBuf);
         else
-            EmitIntNewline(ValueBuf, TechLevelForHpType(Hp));
+            EmitIntNewline(valueBuf, TechLevelForHPType(hp));
 
-        wcscat(G_DealerStatLine, ValueBuf);
-        FlushLine(OutRdl);
+        wcscat(g_DealerStatLine, valueBuf);
+        FlushLine(outRdl);
     }
 
-    void EmitIntStat(RenderDisplayList& OutRdl, unsigned LabelIds, float Value, bool bEmitLabels,
-                     bool bEmitValues)
+    void EmitIntStat(RenderDisplayList& outRdl, unsigned labelIDs, float value, bool emitLabels,
+                     bool emitValues)
     {
-        EmitLabel(LabelIds, bEmitLabels);
-        wchar_t ValueBuf[256];
-        if (!bEmitValues)
-            EmitNewlineOnly(ValueBuf);
+        EmitLabel(labelIDs, emitLabels);
+        wchar_t valueBuf[256];
+        if (!emitValues)
+            EmitNewlineOnly(valueBuf);
         else
-            EmitIntNewline(ValueBuf, FtolTrunc(Value));
-        wcscat(G_DealerStatLine, ValueBuf);
-        FlushLine(OutRdl);
+            EmitIntNewline(valueBuf, FtolTrunc(value));
+        wcscat(g_DealerStatLine, valueBuf);
+        FlushLine(outRdl);
     }
 
-    void EmitIntStatWithUnit(RenderDisplayList& OutRdl, unsigned LabelIds, float Value,
-                             unsigned UnitIds, bool bEmitLabels, bool bEmitValues)
+    void EmitIntStatWithUnit(RenderDisplayList& outRdl, unsigned labelIDs, float value,
+                             unsigned unitIDs, bool emitLabels, bool emitValues)
     {
-        EmitLabel(LabelIds, bEmitLabels);
-        wchar_t ValueBuf[256];
-        if (!bEmitValues)
+        EmitLabel(labelIDs, emitLabels);
+        wchar_t valueBuf[256];
+        if (!emitValues)
         {
-            EmitNewlineOnly(ValueBuf);
+            EmitNewlineOnly(valueBuf);
         }
         else
         {
-            EmitIntNoNewline(ValueBuf, FtolTrunc(Value));
-            AppendUnitSuffix(ValueBuf, UnitIds);
+            EmitIntNoNewline(valueBuf, FtolTrunc(value));
+            AppendUnitSuffix(valueBuf, unitIDs);
         }
-        wcscat(G_DealerStatLine, ValueBuf);
-        FlushLine(OutRdl);
+        wcscat(g_DealerStatLine, valueBuf);
+        FlushLine(outRdl);
     }
 
-    void EmitFloatStat(RenderDisplayList& OutRdl, unsigned LabelIds, float Value, bool bEmitLabels,
-                       bool bEmitValues)
+    void EmitFloatStat(RenderDisplayList& outRdl, unsigned labelIDs, float value, bool emitLabels,
+                       bool emitValues)
     {
-        EmitLabel(LabelIds, bEmitLabels);
-        wchar_t ValueBuf[256];
-        if (!bEmitValues)
-            EmitNewlineOnly(ValueBuf);
+        EmitLabel(labelIDs, emitLabels);
+        wchar_t valueBuf[256];
+        if (!emitValues)
+            EmitNewlineOnly(valueBuf);
         else
-            EmitFloat2Newline(ValueBuf, Value);
-        wcscat(G_DealerStatLine, ValueBuf);
-        FlushLine(OutRdl);
+            EmitFloat2Newline(valueBuf, value);
+        wcscat(g_DealerStatLine, valueBuf);
+        FlushLine(outRdl);
     }
 
-    void EmitPercentStat(RenderDisplayList& OutRdl, unsigned LabelIds, int Value, bool bEmitLabels,
-                         bool bEmitValues)
+    void EmitPercentStat(RenderDisplayList& outRdl, unsigned labelIDs, int value, bool emitLabels,
+                         bool emitValues)
     {
-        EmitLabel(LabelIds, bEmitLabels);
-        wchar_t ValueBuf[256];
-        if (!bEmitValues)
-            EmitNewlineOnly(ValueBuf);
+        EmitLabel(labelIDs, emitLabels);
+        wchar_t valueBuf[256];
+        if (!emitValues)
+            EmitNewlineOnly(valueBuf);
         else
-            EmitPercentNewline(ValueBuf, Value);
-        wcscat(G_DealerStatLine, ValueBuf);
-        FlushLine(OutRdl);
+            EmitPercentNewline(valueBuf, value);
+        wcscat(g_DealerStatLine, valueBuf);
+        FlushLine(outRdl);
     }
 
-    void LoadExplosionDamage(const ID_String& ExplosionName, float& OutHull, float& OutEnergy)
+    void LoadExplosionDamage(const IDString& explosionName, float& outHull, float& outEnergy)
     {
-        OutHull = 0.0f;
-        OutEnergy = 0.0f;
-        if (ExplosionName.IsEmpty())
+        outHull = 0.0f;
+        outEnergy = 0.0f;
+        if (explosionName.IsEmpty())
             return;
-        Archetype::Explosion* Explosion = Archetype::GetExplosion(ExplosionName);
-        if (Explosion == nullptr)
+        Archetype::Explosion* explosion = Archetype::GetExplosion(explosionName);
+        if (explosion == nullptr)
             return;
-        OutHull = Explosion->HullDamage;
-        OutEnergy = Explosion->EnergyDamage;
+        outHull = explosion->m_HullDamage;
+        outEnergy = explosion->m_EnergyDamage;
     }
 
-    float EnergyFromHullAndEnergy(float Hull, float Energy)
+    float EnergyFromHullAndEnergy(float hull, float energy)
     {
-        return Hull * ShieldEquipConsts::HULL_DAMAGE_FACTOR + Energy;
+        return hull * ShieldEquipConsts::g_HullDamageFactor + energy;
     }
 
-    void BuildShieldGenerator(RenderDisplayList& OutRdl, Archetype::ShieldGenerator* Gen,
-                              bool bEmitLabels, bool bEmitValues)
+    void BuildShieldGenerator(RenderDisplayList& outRdl, Archetype::CShieldGeneratorArchetype* gen,
+                              bool emitLabels, bool emitValues)
     {
-        const HpAttachmentType Hp = Gen->get_hp_type();
-        EmitClassAndLevel(OutRdl, Hp, bEmitLabels, bEmitValues);
+        const HPAttachmentType hp = gen->GetHPType();
+        EmitClassAndLevel(outRdl, hp, emitLabels, emitValues);
 
-        EmitIntStat(OutRdl, IDS_SHIELD_CAPACITY, Gen->MaxCapacity, bEmitLabels, bEmitValues);
-        EmitIntStat(OutRdl, IDS_REGENERATION_RATE, Gen->RegenerationRate, bEmitLabels, bEmitValues);
-        EmitIntStat(OutRdl, IDS_REGEN_POWER_DRAIN, Gen->RebuildPowerDraw, bEmitLabels, bEmitValues);
+        EmitIntStat(outRdl, IDS_SHIELD_CAPACITY, gen->m_MaxCapacity, emitLabels, emitValues);
+        EmitIntStat(outRdl, IDS_REGENERATION_RATE, gen->m_RegenerationRate, emitLabels, emitValues);
+        EmitIntStat(outRdl, IDS_REGEN_POWER_DRAIN, gen->m_RebuildPowerDraw, emitLabels, emitValues);
     }
 
-    void BuildThruster(RenderDisplayList& OutRdl, Archetype::Thruster* Thruster, bool bEmitLabels,
-                       bool bEmitValues)
+    void BuildThruster(RenderDisplayList& outRdl, Archetype::CThrusterArchetype* thruster, bool emitLabels,
+                       bool emitValues)
     {
-        EmitIntStat(OutRdl, IDS_THRUSTER_DRAIN, Thruster->PowerUsage, bEmitLabels, bEmitValues);
+        EmitIntStat(outRdl, IDS_THRUSTER_DRAIN, thruster->m_PowerUsage, emitLabels, emitValues);
 
-        EmitLabel(IDS_THRUSTER_TOP_SPEED, bEmitLabels);
-        wchar_t ValueBuf[256];
-        if (!bEmitValues)
+        EmitLabel(IDS_THRUSTER_TOP_SPEED, emitLabels);
+        wchar_t valueBuf[256];
+        if (!emitValues)
         {
-            EmitNewlineOnly(ValueBuf);
+            EmitNewlineOnly(valueBuf);
         }
         else
         {
-            const float Speed =
-                (Thruster->MaxThrust + kThrusterSpeedBias) * kThrusterSpeedScale;
-            EmitFloat2Newline(ValueBuf, Speed);
+            const float speed =
+                (thruster->m_MaxThrust + THRUSTER_SPEED_BIAS) * THRUSTER_SPEED_SCALE;
+            EmitFloat2Newline(valueBuf, speed);
         }
-        wcscat(G_DealerStatLine, ValueBuf);
-        FlushLine(OutRdl);
+        wcscat(g_DealerStatLine, valueBuf);
+        FlushLine(outRdl);
     }
 
-    HpAttachmentType MaxGunHpType(Archetype::Gun* Gun)
+    HPAttachmentType MaxGunHPType(Archetype::CGunArchetype* gun)
     {
-        HpAttachmentType Best = (HpAttachmentType)0;
-        const int Count = Gun->get_number_of_hp_types();
-        for (int Index = 0; Index < Count; ++Index)
+        HPAttachmentType best = (HPAttachmentType)0;
+        const int count = gun->GetNumberOfHPTypes();
+        for (int index = 0; index < count; ++index)
         {
-            const HpAttachmentType Hp = Gun->get_hp_type_by_index(Index);
-            if ((int)Best < (int)Hp)
-                Best = Hp;
+            const HPAttachmentType hp = gun->GetHPTypeByIndex(index);
+            if ((int)best < (int)hp)
+                best = hp;
         }
-        return Best;
+        return best;
     }
 
-    void BuildGun(RenderDisplayList& OutRdl, Archetype::Gun* Gun, bool bEmitLabels,
-                  bool bEmitValues)
+    void BuildGun(RenderDisplayList& outRdl, Archetype::CGunArchetype* gun, bool emitLabels,
+                  bool emitValues)
     {
-        EmitClassAndLevel(OutRdl, MaxGunHpType(Gun), bEmitLabels, bEmitValues);
+        EmitClassAndLevel(outRdl, MaxGunHPType(gun), emitLabels, emitValues);
 
-        if (Gun->ProjectileArchetype.IsEmpty())
+        if (gun->m_ProjectileArchetype.IsEmpty())
             return;
-        Archetype::Equipment* ProjEquip = Archetype::GetEquipmentByName(Gun->ProjectileArchetype);
-        if (ProjEquip == nullptr)
+        Archetype::CEquipmentArchetype* projEquip = Archetype::GetEquipmentByName(gun->m_ProjectileArchetype);
+        if (projEquip == nullptr)
             return;
-        if (ProjEquip->get_class_type() != Archetype::AClassMunition)
+        if (projEquip->GetClassType() != Archetype::A_CLASS_MUNITION)
             return;
 
-        Archetype::Munition* Mun = static_cast<Archetype::Munition*>(ProjEquip);
+        Archetype::CMunitionArchetype* mun = static_cast<Archetype::CMunitionArchetype*>(projEquip);
 
-        float ExplHull = 0.0f;
-        float ExplEnergy = 0.0f;
-        LoadExplosionDamage(Mun->ExplosionArch, ExplHull, ExplEnergy);
+        float explHull = 0.0f;
+        float explEnergy = 0.0f;
+        LoadExplosionDamage(mun->m_ExplosionArch, explHull, explEnergy);
 
         // Retail adds munition hull into the explosion-hull scratch before energy uses it.
-        const float HullTotal = ExplHull + Mun->HullDamage;
-        const float EnergyTotal =
-            EnergyFromHullAndEnergy(HullTotal, ExplEnergy + Mun->EnergyDamage);
+        const float hullTotal = explHull + mun->m_HullDamage;
+        const float energyTotal =
+            EnergyFromHullAndEnergy(hullTotal, explEnergy + mun->m_EnergyDamage);
 
-        EmitIntStat(OutRdl, IDS_HULL_DAMAGE_PER_SHOT, HullTotal, bEmitLabels, bEmitValues);
-        EmitIntStat(OutRdl, IDS_SHIELD_DAMAGE_PER_SHOT, EnergyTotal, bEmitLabels, bEmitValues);
+        EmitIntStat(outRdl, IDS_HULL_DAMAGE_PER_SHOT, hullTotal, emitLabels, emitValues);
+        EmitIntStat(outRdl, IDS_SHIELD_DAMAGE_PER_SHOT, energyTotal, emitLabels, emitValues);
 
-        // Range lines. MuzzleVelocity kept separately; guided path leaves SeekerRange on the
+        // Range lines. MuzzleVelocity kept separately; guided path leaves m_SeekerRange on the
         // FPU for the first displayed value.
-        const float MuzzleVelocity = Gun->MuzzleVelocity;
-        const float SimpleRange = Mun->Lifetime * MuzzleVelocity;
+        const float muzzleVelocity = gun->m_MuzzleVelocity;
+        const float simpleRange = mun->m_Lifetime * muzzleVelocity;
 
-        float FirstRange = SimpleRange;
-        float SecondRange = MuzzleVelocity;
+        float firstRange = simpleRange;
+        float secondRange = muzzleVelocity;
 
-        if (bEmitValues && !Mun->Motor.IsEmpty())
+        if (emitValues && !mun->m_Motor.IsEmpty())
         {
-            Archetype::MotorData const* Motor = Archetype::GetMotor(Mun->Motor.Id);
-            if (Motor != nullptr && Motor->Lifetime > 0.0f)
+            Archetype::MotorData const* motor = Archetype::GetMotor(mun->m_Motor.m_ID);
+            if (motor != nullptr && motor->m_Lifetime > 0.0f)
             {
-                const float Guided = Mun->SeekerRange
-                                     + (Motor->Lifetime - Motor->Delay) * Motor->Accel
-                                     + MuzzleVelocity;
-                FirstRange = Mun->SeekerRange;
-                SecondRange = Guided;
+                const float guided = mun->m_SeekerRange
+                                     + (motor->m_Lifetime - motor->m_Delay) * motor->m_Accel
+                                     + muzzleVelocity;
+                firstRange = mun->m_SeekerRange;
+                secondRange = guided;
             }
         }
 
-        EmitIntStatWithUnit(OutRdl, IDS_STAT_RANGE, FirstRange, IDS_UNIT_METERS, bEmitLabels, bEmitValues);
-        EmitIntStatWithUnit(OutRdl, IDS_PROJECTILE_SPEED, SecondRange, IDS_UNIT_METERS_PER_SECOND, bEmitLabels, bEmitValues);
+        EmitIntStatWithUnit(outRdl, IDS_STAT_RANGE, firstRange, IDS_UNIT_METERS, emitLabels, emitValues);
+        EmitIntStatWithUnit(outRdl, IDS_PROJECTILE_SPEED, secondRange, IDS_UNIT_METERS_PER_SECOND, emitLabels, emitValues);
 
-        float Refire = 0.0f;
-        if (Gun->RefireDelay > 0.0f)
-            Refire = 1.0f / Gun->RefireDelay;
-        EmitFloatStat(OutRdl, IDS_REFIRE_RATE, Refire, bEmitLabels, bEmitValues);
+        float refire = 0.0f;
+        if (gun->m_RefireDelay > 0.0f)
+            refire = 1.0f / gun->m_RefireDelay;
+        EmitFloatStat(outRdl, IDS_REFIRE_RATE, refire, emitLabels, emitValues);
 
-        if (Mun->Seeker == 0)
+        if (mun->m_Seeker == 0)
         {
-            EmitIntStat(OutRdl, IDS_ENERGY_USAGE, Gun->PowerUsage, bEmitLabels, bEmitValues);
+            EmitIntStat(outRdl, IDS_ENERGY_USAGE, gun->m_PowerUsage, emitLabels, emitValues);
         }
         else
         {
-            EmitFloatStat(OutRdl, IDS_TURN_RATE, Mun->MaxAngularVelocity, bEmitLabels, bEmitValues);
+            EmitFloatStat(outRdl, IDS_TURN_RATE, mun->m_MaxAngularVelocity, emitLabels, emitValues);
         }
     }
 
-    void BuildMineDropper(RenderDisplayList& OutRdl, Archetype::MineDropper* Dropper,
-                          bool bEmitLabels, bool bEmitValues)
+    void BuildMineDropper(RenderDisplayList& outRdl, Archetype::CMineDropperArchetype* dropper,
+                          bool emitLabels, bool emitValues)
     {
-        if (Dropper->ProjectileArchetype.IsEmpty())
+        if (dropper->m_ProjectileArchetype.IsEmpty())
             return;
-        Archetype::Equipment* ProjEquip = Archetype::GetEquipmentByName(Dropper->ProjectileArchetype);
-        if (ProjEquip == nullptr)
+        Archetype::CEquipmentArchetype* projEquip = Archetype::GetEquipmentByName(dropper->m_ProjectileArchetype);
+        if (projEquip == nullptr)
             return;
-        if (ProjEquip->get_class_type() != Archetype::AClassMine)
+        if (projEquip->GetClassType() != Archetype::A_CLASS_MINE)
             return;
 
-        Archetype::Mine* Mine = static_cast<Archetype::Mine*>(ProjEquip);
+        Archetype::CMineArchetype* mine = static_cast<Archetype::CMineArchetype*>(projEquip);
 
-        float ExplHull = 0.0f;
-        float ExplEnergy = 0.0f;
-        LoadExplosionDamage(Mine->ExplosionArch, ExplHull, ExplEnergy);
+        float explHull = 0.0f;
+        float explEnergy = 0.0f;
+        LoadExplosionDamage(mine->m_ExplosionArch, explHull, explEnergy);
 
-        EmitIntStat(OutRdl, IDS_HULL_DAMAGE_PER_SHOT, ExplHull, bEmitLabels, bEmitValues);
-        EmitIntStat(OutRdl, IDS_SHIELD_DAMAGE_PER_SHOT, EnergyFromHullAndEnergy(ExplHull, ExplEnergy), bEmitLabels,
-                    bEmitValues);
-        EmitIntStatWithUnit(OutRdl, IDS_TOP_SPEED, Mine->TopSpeed, IDS_UNIT_METERS_PER_SECOND, bEmitLabels, bEmitValues);
+        EmitIntStat(outRdl, IDS_HULL_DAMAGE_PER_SHOT, explHull, emitLabels, emitValues);
+        EmitIntStat(outRdl, IDS_SHIELD_DAMAGE_PER_SHOT, EnergyFromHullAndEnergy(explHull, explEnergy), emitLabels,
+                    emitValues);
+        EmitIntStatWithUnit(outRdl, IDS_TOP_SPEED, mine->m_TopSpeed, IDS_UNIT_METERS_PER_SECOND, emitLabels, emitValues);
     }
 
-    void BuildCounterMeasureStats(RenderDisplayList& OutRdl, Archetype::CounterMeasure* Cm,
-                                  bool bEmitLabels, bool bEmitValues)
+    void BuildCounterMeasureStats(RenderDisplayList& outRdl, Archetype::CCounterMeasureArchetype* cm,
+                                  bool emitLabels, bool emitValues)
     {
-        EmitIntStatWithUnit(OutRdl, IDS_DECOY_RANGE, Cm->Range, IDS_UNIT_METERS, bEmitLabels, bEmitValues);
-        EmitPercentStat(OutRdl, IDS_DECOY_EFFECTIVENESS, Cm->DiversionPctg, bEmitLabels, bEmitValues);
+        EmitIntStatWithUnit(outRdl, IDS_DECOY_RANGE, cm->m_Range, IDS_UNIT_METERS, emitLabels, emitValues);
+        EmitPercentStat(outRdl, IDS_DECOY_EFFECTIVENESS, cm->m_DiversionPctg, emitLabels, emitValues);
     }
 
-    void BuildCmDropper(RenderDisplayList& OutRdl, Archetype::CounterMeasureDropper* Dropper,
-                        bool bEmitLabels, bool bEmitValues)
+    void BuildCmDropper(RenderDisplayList& outRdl, Archetype::CCounterMeasureDropperArchetype* dropper,
+                        bool emitLabels, bool emitValues)
     {
-        Archetype::Equipment* ProjEquip = Archetype::GetEquipmentByName(Dropper->ProjectileArchetype);
-        if (ProjEquip == nullptr)
+        Archetype::CEquipmentArchetype* projEquip = Archetype::GetEquipmentByName(dropper->m_ProjectileArchetype);
+        if (projEquip == nullptr)
             return;
-        if (ProjEquip->get_class_type() != Archetype::AClassCounterMeasure)
+        if (projEquip->GetClassType() != Archetype::A_CLASS_COUNTER_MEASURE)
             return;
-        BuildCounterMeasureStats(OutRdl, static_cast<Archetype::CounterMeasure*>(ProjEquip),
-                                 bEmitLabels, bEmitValues);
+        BuildCounterMeasureStats(outRdl, static_cast<Archetype::CCounterMeasureArchetype*>(projEquip),
+                                 emitLabels, emitValues);
     }
 
-    void BuildHitPtsConsumable(RenderDisplayList& OutRdl, Archetype::Equipment* Equip,
-                               unsigned LabelIds, bool bEmitLabels, bool bEmitValues)
+    void BuildHitPtsConsumable(RenderDisplayList& outRdl, Archetype::CEquipmentArchetype* equip,
+                               unsigned labelIDs, bool emitLabels, bool emitValues)
     {
-        EmitIntStat(OutRdl, LabelIds, Equip->HitPts, bEmitLabels, bEmitValues);
+        EmitIntStat(outRdl, labelIDs, equip->m_HitPts, emitLabels, emitValues);
     }
 
-    void BuildExplosionProjectile(RenderDisplayList& OutRdl, Archetype::Equipment* Equip,
-                                  bool bEmitLabels, bool bEmitValues)
+    void BuildExplosionProjectile(RenderDisplayList& outRdl, Archetype::CEquipmentArchetype* equip,
+                                  bool emitLabels, bool emitValues)
     {
-        if (Equip->ExplosionArch.IsEmpty())
+        if (equip->m_ExplosionArch.IsEmpty())
             return;
-        Archetype::Explosion* Explosion = Archetype::GetExplosion(Equip->ExplosionArch);
-        if (Explosion == nullptr)
+        Archetype::Explosion* explosion = Archetype::GetExplosion(equip->m_ExplosionArch);
+        if (explosion == nullptr)
             return;
 
-        EmitIntStat(OutRdl, IDS_HULL_DAMAGE_PER_SHOT, Explosion->HullDamage, bEmitLabels, bEmitValues);
-        EmitIntStat(OutRdl, IDS_SHIELD_DAMAGE_PER_SHOT,
-                    EnergyFromHullAndEnergy(Explosion->HullDamage, Explosion->EnergyDamage),
-                    bEmitLabels, bEmitValues);
-        EmitIntStatWithUnit(OutRdl, IDS_EXPLOSION_RANGE, Explosion->Radius, IDS_UNIT_METERS, bEmitLabels, bEmitValues);
+        EmitIntStat(outRdl, IDS_HULL_DAMAGE_PER_SHOT, explosion->m_HullDamage, emitLabels, emitValues);
+        EmitIntStat(outRdl, IDS_SHIELD_DAMAGE_PER_SHOT,
+                    EnergyFromHullAndEnergy(explosion->m_HullDamage, explosion->m_EnergyDamage),
+                    emitLabels, emitValues);
+        EmitIntStatWithUnit(outRdl, IDS_EXPLOSION_RANGE, explosion->m_Radius, IDS_UNIT_METERS, emitLabels, emitValues);
     }
 
-    void BuildDefaultNewline(RenderDisplayList& OutRdl)
+    void BuildDefaultNewline(RenderDisplayList& outRdl)
     {
-        wcscpy(G_DealerStatLine, L"\n");
-        FlushLine(OutRdl);
+        wcscpy(g_DealerStatLine, L"\n");
+        FlushLine(outRdl);
     }
 }
 
-void BuildDealerEquipmentStatText(RenderDisplayList& OutRdl, unsigned ArchId, bool bEmitLabels,
-                                  bool bEmitValues)
+void BuildDealerEquipmentStatText(RenderDisplayList& outRdl, unsigned archID, bool emitLabels,
+                                  bool emitValues)
 {
-    Archetype::Equipment* Equip = Archetype::GetEquipment(ArchId);
-    if (Equip == nullptr)
+    Archetype::CEquipmentArchetype* equip = Archetype::GetEquipment(archID);
+    if (equip == nullptr)
         return;
 
     ClearLine();
 
-    const Archetype::AClassType ClassType = Equip->get_class_type();
-    switch (ClassType)
+    const Archetype::AClassType classType = equip->GetClassType();
+    switch (classType)
     {
-    case Archetype::AClassShieldGenerator:
-        BuildShieldGenerator(OutRdl, static_cast<Archetype::ShieldGenerator*>(Equip), bEmitLabels,
-                             bEmitValues);
+    case Archetype::A_CLASS_SHIELD_GENERATOR:
+        BuildShieldGenerator(outRdl, static_cast<Archetype::CShieldGeneratorArchetype*>(equip), emitLabels,
+                             emitValues);
         break;
-    case Archetype::AClassThruster:
-        BuildThruster(OutRdl, static_cast<Archetype::Thruster*>(Equip), bEmitLabels, bEmitValues);
+    case Archetype::A_CLASS_THRUSTER:
+        BuildThruster(outRdl, static_cast<Archetype::CThrusterArchetype*>(equip), emitLabels, emitValues);
         break;
-    case Archetype::AClassGun:
-        BuildGun(OutRdl, static_cast<Archetype::Gun*>(Equip), bEmitLabels, bEmitValues);
+    case Archetype::A_CLASS_GUN:
+        BuildGun(outRdl, static_cast<Archetype::CGunArchetype*>(equip), emitLabels, emitValues);
         break;
-    case Archetype::AClassMineDropper:
-        BuildMineDropper(OutRdl, static_cast<Archetype::MineDropper*>(Equip), bEmitLabels,
-                         bEmitValues);
+    case Archetype::A_CLASS_MINE_DROPPER:
+        BuildMineDropper(outRdl, static_cast<Archetype::CMineDropperArchetype*>(equip), emitLabels,
+                         emitValues);
         break;
-    case Archetype::AClassCounterMeasureDropper:
-        BuildCmDropper(OutRdl, static_cast<Archetype::CounterMeasureDropper*>(Equip), bEmitLabels,
-                       bEmitValues);
+    case Archetype::A_CLASS_COUNTER_MEASURE_DROPPER:
+        BuildCmDropper(outRdl, static_cast<Archetype::CCounterMeasureDropperArchetype*>(equip), emitLabels,
+                       emitValues);
         break;
-    case Archetype::AClassRepairKit:
-        BuildHitPtsConsumable(OutRdl, Equip, IDS_REPAIR_CAPACITY, bEmitLabels, bEmitValues);
+    case Archetype::A_CLASS_REPAIR_KIT:
+        BuildHitPtsConsumable(outRdl, equip, IDS_REPAIR_CAPACITY, emitLabels, emitValues);
         break;
-    case Archetype::AClassShieldBattery:
-        BuildHitPtsConsumable(OutRdl, Equip, IDS_ENERGY_CAPACITY, bEmitLabels, bEmitValues);
+    case Archetype::A_CLASS_SHIELD_BATTERY:
+        BuildHitPtsConsumable(outRdl, equip, IDS_ENERGY_CAPACITY, emitLabels, emitValues);
         break;
-    case Archetype::AClassMunition:
-    case Archetype::AClassMine:
-        BuildExplosionProjectile(OutRdl, Equip, bEmitLabels, bEmitValues);
+    case Archetype::A_CLASS_MUNITION:
+    case Archetype::A_CLASS_MINE:
+        BuildExplosionProjectile(outRdl, equip, emitLabels, emitValues);
         break;
-    case Archetype::AClassCounterMeasure:
-        BuildCounterMeasureStats(OutRdl, static_cast<Archetype::CounterMeasure*>(Equip),
-                                 bEmitLabels, bEmitValues);
+    case Archetype::A_CLASS_COUNTER_MEASURE:
+        BuildCounterMeasureStats(outRdl, static_cast<Archetype::CCounterMeasureArchetype*>(equip),
+                                 emitLabels, emitValues);
         break;
     default:
-        BuildDefaultNewline(OutRdl);
+        BuildDefaultNewline(outRdl);
         break;
     }
 }

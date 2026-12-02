@@ -18,76 +18,76 @@
 namespace
 {
     // The four literals the controller writes after the base ctor.
-    const float kDeathDriftSpeed = 1.0f;        // 0x3f800000
-    const float kDeathShakeDuration = 1.5f;     // 0x3fc00000
-    const float kDeathDriftDamping = 0.85f;     // 0x3f59999a
-    const float kDeathMaxDriftSpeed = 100.0f;   // 0x42c80000
+    const float DEATH_DRIFT_SPEED = 1.0f;        // 0x3f800000
+    const float DEATH_SHAKE_DURATION = 1.5f;     // 0x3fc00000
+    const float DEATH_DRIFT_DAMPING = 0.85f;     // 0x3f59999a
+    const float DEATH_MAX_DRIFT_SPEED = 100.0f;   // 0x42c80000
 
     // The attach slot's override for a live ship: half the speed cap, and the same damping the
     // controller already wrote -- retail rewrites it anyway.
-    const float kDeathShipMaxDriftSpeed = 50.0f;   // 0x42480000
+    const float DEATH_SHIP_MAX_DRIFT_SPEED = 50.0f;   // 0x42480000
 
     // The no-object drift direction: straight along -X.
-    const float kDeathFallbackDirectionX = -1.0f;  // 0xbf800000
+    const float DEATH_FALLBACK_DIRECTION_X = -1.0f;  // 0xbf800000
 
     // The shake lives inside a two-second window (.rdata 0x005d55b4).
-    const float kShakeWindowSeconds = 2.0f;
+    const float SHAKE_WINDOW_SECONDS = 2.0f;
 
     // .rdata 0x005c75e0.
-    const float kShakeTimeScale = 0.5f;
+    const float SHAKE_TIME_SCALE = 0.5f;
 
     // .rdata 0x005d4c88, a DOUBLE. The amplitude is quadratic in the time left.
-    const double kShakeAmplitudeScale = 0.03;
+    const double SHAKE_AMPLITUDE_SCALE = 0.03;
 
     // .rdata 0x005caeec = 1/32768, one over RAND_MAX+1. Retail scales rand() by this, not by
     // 1/RAND_MAX; on this CRT they differ by one.
-    const float kRandToUnit = 3.0517578125e-05f;
+    const float RAND_TO_UNIT = 3.0517578125e-05f;
 
     // The CEqObj type mask the attach slot tests. Both bits must be set.
-    const unsigned kEqObjShipTypeMask = CObject::ClassShip;
+    const unsigned EQ_OBJ_SHIP_TYPE_MASK = CObject::CLASS_SHIP;
 
-    const int kWatchableOffset = 8;
+    const int WATCHABLE_OFFSET = 8;
 
     // An angle uniformly in [-Amplitude, +Amplitude], spelled `frac * (hi - lo) + lo` with
     // lo = -hi held as a float. The angle itself is never stored: it stays on the x87 stack for
     // FCOS / FSIN.
-    double RandomShakeAngle(float Amplitude)
+    double RandomShakeAngle(float amplitude)
     {
-        const float Low = -Amplitude;
-        const double Fraction = (double)rand() * (double)kRandToUnit;
-        return Fraction * ((double)Amplitude - (double)Low) +
-               (double)Low;
+        const float low = -amplitude;
+        const double fraction = (double)rand() * (double)RAND_TO_UNIT;
+        return fraction * ((double)amplitude - (double)low) +
+               (double)low;
     }
 
     // The two shake loops: the same three-iteration rotation over a different pair of rows. The
     // cosine is rounded to a float temporary; the sine stays double on the x87 stack.
     //
     // Rows 0 and 2 -- a rotation about Y: row0 = sin*B + A*cos, row2 = cos*B - A*sin.
-    void RotateRowsAboutY(Matrix& M, float Cosine, double Sine)
+    void RotateRowsAboutY(Matrix& m, float cosine, double sine)
     {
-        for (int I = 0; I < 3; ++I)
+        for (int i = 0; i < 3; ++i)
         {
-            const float A = M.E[0][I];
-            const float B = M.E[2][I];
-            M.E[0][I] = (float)(Sine * (double)B +
-                                           (double)A * (double)Cosine);
-            M.E[2][I] = (float)((double)Cosine * (double)B -
-                                           (double)A * Sine);
+            const float a = m.e[0][i];
+            const float b = m.e[2][i];
+            m.e[0][i] = (float)(sine * (double)b +
+                                           (double)a * (double)cosine);
+            m.e[2][i] = (float)((double)cosine * (double)b -
+                                           (double)a * sine);
         }
     }
 
     // Rows 0 and 1 -- a rotation about Z, signs mirrored from the loop above:
     // row0 = cos*A - sin*B, row1 = cos*B + A*sin.
-    void RotateRowsAboutZ(Matrix& M, float Cosine, double Sine)
+    void RotateRowsAboutZ(Matrix& m, float cosine, double sine)
     {
-        for (int I = 0; I < 3; ++I)
+        for (int i = 0; i < 3; ++i)
         {
-            const float A = M.E[0][I];
-            const float B = M.E[1][I];
-            M.E[0][I] = (float)((double)Cosine * (double)A -
-                                           Sine * (double)B);
-            M.E[1][I] = (float)((double)Cosine * (double)B +
-                                           (double)A * Sine);
+            const float a = m.e[0][i];
+            const float b = m.e[1][i];
+            m.e[0][i] = (float)((double)cosine * (double)a -
+                                           sine * (double)b);
+            m.e[1][i] = (float)((double)cosine * (double)b +
+                                           (double)a * sine);
         }
     }
 
@@ -95,152 +95,152 @@ namespace
     // Slot 0x54 stays GameCamera's own name (LAB_0051b3b0).
 }
 
-void DeathCameraConstruct(FDeathCamera* Cam)
+void DeathCameraConstruct(CDeathCamera* cam)
 {
     // Inlined into the controller ctor on ESI + 0x60c (0x00549364): no null test in retail.
-    Cam->FGameCamera::Construct();
+    cam->CGameCamera::Construct();
 
     // Four floats and nothing else; the header says what stays uninitialised.
-    Cam->DriftSpeed = kDeathDriftSpeed;
-    Cam->ShakeDuration = kDeathShakeDuration;
-    Cam->DriftDamping = kDeathDriftDamping;
-    Cam->MaxDriftSpeed = kDeathMaxDriftSpeed;
+    cam->m_DriftSpeed = DEATH_DRIFT_SPEED;
+    cam->m_ShakeDuration = DEATH_SHAKE_DURATION;
+    cam->m_DriftDamping = DEATH_DRIFT_DAMPING;
+    cam->m_MaxDriftSpeed = DEATH_MAX_DRIFT_SPEED;
 
     // Retail then sets the vptr to PTR_LAB_005e061c.
 }
 
-void FDeathCamera::Attach(IObjRW* Object)
+void CDeathCamera::Attach(IObjRW* object)
 {
     // No null test on `this` in retail.
-    Watchable const* const Target =
-        (Object != nullptr) ? static_cast<Watchable const*>(Object) : nullptr;
+    CWatchable const* const target =
+        (object != nullptr) ? static_cast<CWatchable const*>(object) : nullptr;
 
-    if (Target != this->Watched.target())
-        this->Watched.set(Target);
+    if (target != this->m_Watched.Target())
+        this->m_Watched.Set(target);
 
     // With nothing watched, everything is zeroed and the drift points along -X. Retail tests the
     // stored pointer AND the pointer minus eight (inlined Watchable::get()).
-    unsigned char* const Watched =
+    unsigned char* const watched =
         const_cast<unsigned char*>(
-            reinterpret_cast<const unsigned char*>(this->Watched.target()));
-    if (Watched == nullptr || (Watched - kWatchableOffset) == nullptr)
+            reinterpret_cast<const unsigned char*>(this->m_Watched.Target()));
+    if (watched == nullptr || (watched - WATCHABLE_OFFSET) == nullptr)
     {
-        BasePosition = {0.0f, 0.0f, 0.0f};
-        DriftDirection = {kDeathFallbackDirectionX, 0.0f, 0.0f};
+        m_BasePosition = {0.0f, 0.0f, 0.0f};
+        m_DriftDirection = {DEATH_FALLBACK_DIRECTION_X, 0.0f, 0.0f};
         return;
     }
 
-    IObjRW* const Watchee = reinterpret_cast<IObjRW*>(Watched - kWatchableOffset);
+    IObjRW* const watchee = reinterpret_cast<IObjRW*>(watched - WATCHABLE_OFFSET);
 
     // A live SHIP gets a lower speed cap: the IObjRW's CObject, its class
     // masked with 0x503, and a non-null CShip::AtmosphereSolar (read before the class test).
     // Any link missing leaves the controller's 100.0f.
-    CShip const* const EqObj =
-        static_cast<CShip const*>(static_cast<IObjInspectImpl*>(Watchee)->Object);
-    if (EqObj != nullptr)
+    CShip const* const eqObj =
+        static_cast<CShip const*>(static_cast<IObjInspectImpl*>(watchee)->m_Object);
+    if (eqObj != nullptr)
     {
-        const unsigned TypeWord = (unsigned)EqObj->ObjectClass;
-        CSolar const* const AtmosphereSolar = EqObj->AtmosphereSolar;
-        if ((TypeWord & kEqObjShipTypeMask) == kEqObjShipTypeMask && AtmosphereSolar != nullptr)
+        const unsigned typeWord = (unsigned)eqObj->m_ObjectClass;
+        CSolar const* const atmosphereSolar = eqObj->m_AtmosphereSolar;
+        if ((typeWord & EQ_OBJ_SHIP_TYPE_MASK) == EQ_OBJ_SHIP_TYPE_MASK && atmosphereSolar != nullptr)
         {
-            MaxDriftSpeed = kDeathShipMaxDriftSpeed;
-            DriftDamping = kDeathDriftDamping;
+            m_MaxDriftSpeed = DEATH_SHIP_MAX_DRIFT_SPEED;
+            m_DriftDamping = DEATH_DRIFT_DAMPING;
         }
     }
 
-    IObjInspect* const Inspect = Watchee;
-    const Vector& World = Inspect->get_position();
-    BasePosition = World;
+    IObjInspect* const inspect = watchee;
+    const Vector& world = inspect->GetPosition();
+    m_BasePosition = world;
 
-    const Vector Velocity = Inspect->get_velocity();
-    DriftDirection = Velocity;
+    const Vector velocity = inspect->GetVelocity();
+    m_DriftDirection = velocity;
 
     // The drift is CLAMPED, not normalised: a slow wreck drifts slowly, a fast one is capped.
     // The length stays double; only strictly above the cap is clamped (equal/unordered are not).
-    const double X = DriftDirection.x;
-    const double Y = DriftDirection.y;
-    const double Z = DriftDirection.z;
-    const double Length = sqrt((X * X + Y * Y) + Z * Z);
-    if (!(Length > (double)MaxDriftSpeed))
+    const double x = m_DriftDirection.x;
+    const double y = m_DriftDirection.y;
+    const double z = m_DriftDirection.z;
+    const double length = sqrt((x * x + y * y) + z * z);
+    if (!(length > (double)m_MaxDriftSpeed))
         return;
 
     // inv*y and inv*z are rounded through float temporaries; inv*x is not.
-    const double Inv = 1.0 / Length;
-    const double Cap = MaxDriftSpeed;
-    const float InvY = (float)(Inv * Y);
-    const float InvZ = (float)(Inv * Z);
-    DriftDirection.x = (float)(Inv * X * Cap);
-    DriftDirection.y = (float)((double)InvY * Cap);
-    DriftDirection.z = (float)((double)InvZ * Cap);
+    const double inv = 1.0 / length;
+    const double cap = m_MaxDriftSpeed;
+    const float invY = (float)(inv * y);
+    const float invZ = (float)(inv * z);
+    m_DriftDirection.x = (float)(inv * x * cap);
+    m_DriftDirection.y = (float)((double)invY * cap);
+    m_DriftDirection.z = (float)((double)invZ * cap);
 }
 
-bool FDeathCamera::IsFinished()
+bool CDeathCamera::IsFinished()
 {
     // No null test on `this`. Exact equality with 0.0 only (NaN is false).
-    return ShakeTimer == 0.0f;
+    return m_ShakeTimer == 0.0f;
 }
 
-void FDeathCamera::Update(float DeltaSeconds)
+void CDeathCamera::Update(float deltaSeconds)
 {
     // No null test on `this`. Retail asks its own slot 0x60 first; a finished camera does
     // nothing, not even copy its orientation out.
-    if (FDeathCamera::IsFinished())
+    if (CDeathCamera::IsFinished())
         return;
 
     // The timer runs down and is clamped at zero, which keeps the equality test above
     // reachable. The UNROUNDED difference is what is compared with zero.
-    if (ShakeTimer > 0.0f)
+    if (m_ShakeTimer > 0.0f)
     {
-        const double Left = (double)ShakeTimer - (double)DeltaSeconds;
-        ShakeTimer = (float)Left;
-        if (Left < 0.0)
-            ShakeTimer = 0.0f;
+        const double left = (double)m_ShakeTimer - (double)deltaSeconds;
+        m_ShakeTimer = (float)left;
+        if (left < 0.0)
+            m_ShakeTimer = 0.0f;
     }
 
     // Elapsed death time, kept double. The shake only happens while it is strictly below 2s.
-    const double Elapsed =
-        (double)ShakeDuration - (double)ShakeTimer;
-    if (Elapsed < (double)kShakeWindowSeconds)
+    const double elapsed =
+        (double)m_ShakeDuration - (double)m_ShakeTimer;
+    if (elapsed < (double)SHAKE_WINDOW_SECONDS)
     {
         // Amplitude falls off with the SQUARE of the time left in the window; rounded to float
         // only at the end.
-        const double Scaled = ((double)kShakeWindowSeconds - Elapsed) *
-                              (double)kShakeTimeScale;
-        const float Amplitude = (float)(Scaled * Scaled * kShakeAmplitudeScale);
+        const double scaled = ((double)SHAKE_WINDOW_SECONDS - elapsed) *
+                              (double)SHAKE_TIME_SCALE;
+        const float amplitude = (float)(scaled * scaled * SHAKE_AMPLITUDE_SCALE);
 
         // Two rand() draws in this order: the second happens after the first rotation is applied.
-        const double AngleY = RandomShakeAngle(Amplitude);
-        RotateRowsAboutY(ShakeOrientation, (float)cos(AngleY), sin(AngleY));
+        const double angleY = RandomShakeAngle(amplitude);
+        RotateRowsAboutY(m_ShakeOrientation, (float)cos(angleY), sin(angleY));
 
-        const double AngleZ = RandomShakeAngle(Amplitude);
-        RotateRowsAboutZ(ShakeOrientation, (float)cos(AngleZ), sin(AngleZ));
+        const double angleZ = RandomShakeAngle(amplitude);
+        RotateRowsAboutZ(m_ShakeOrientation, (float)cos(angleZ), sin(angleZ));
     }
 
-    FSpaceCamera* const Base = this;
+    CSpaceCamera* const base = this;
 
-    Base->World = ShakeOrientation;
+    base->world = m_ShakeOrientation;
 
     // The drift decays; the UNROUNDED result is compared with zero.
-    const double Speed = (double)DriftSpeed -
-                         (double)DeltaSeconds * (double)DriftDamping;
-    DriftSpeed = (float)Speed;
-    Base->bViewDirty = 1;
-    if (Speed < 0.0)
-        DriftSpeed = 0.0f;
+    const double speed = (double)m_DriftSpeed -
+                         (double)deltaSeconds * (double)m_DriftDamping;
+    m_DriftSpeed = (float)speed;
+    base->m_ViewDirty = 1;
+    if (speed < 0.0)
+        m_DriftSpeed = 0.0f;
 
     // One step along the drift direction with the speed AFTER the decay (reloaded from memory).
     // step*dir.y and step*dir.z are rounded through float temporaries, step*dir.x is not. The
     // accumulator -- not the base position -- becomes the world position.
-    const double Step = (double)DeltaSeconds * (double)DriftSpeed;
-    const float StepY = (float)(Step * (double)DriftDirection.y);
-    const float StepZ = (float)(Step * (double)DriftDirection.z);
-    DriftPosition.x = (float)(Step * (double)DriftDirection.x +
-                                               (double)DriftPosition.x);
-    DriftPosition.y = (float)((double)StepY +
-                                               (double)DriftPosition.y);
-    DriftPosition.z = (float)((double)StepZ +
-                                               (double)DriftPosition.z);
+    const double step = (double)deltaSeconds * (double)m_DriftSpeed;
+    const float stepY = (float)(step * (double)m_DriftDirection.y);
+    const float stepZ = (float)(step * (double)m_DriftDirection.z);
+    m_DriftPosition.x = (float)(step * (double)m_DriftDirection.x +
+                                               (double)m_DriftPosition.x);
+    m_DriftPosition.y = (float)((double)stepY +
+                                               (double)m_DriftPosition.y);
+    m_DriftPosition.z = (float)((double)stepZ +
+                                               (double)m_DriftPosition.z);
 
-    Base->WorldPos = DriftPosition;
-    Base->bViewDirty = 1;
+    base->worldPos = m_DriftPosition;
+    base->m_ViewDirty = 1;
 }

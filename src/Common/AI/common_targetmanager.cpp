@@ -8,13 +8,13 @@
 
 #include "common_iface.h"         // TargetManager, IBehaviorManager, IObjRW, ObjInspectOf
 #include "common_systemmanager.h" // SystemManager
-#include "common_aisteer.h"       // FAiTarget, ClampedDot3, FAiTarget::GetCachedRange, GetIfacePositionOrZero
+#include "common_aisteer.h"       // AITarget, ClampedDot3, AITarget::GetCachedRange, GetIfacePositionOrZero
 #include "AI/common_aisteer_internal.h" // CmnAiSteer::InlineFastLength (retail's inlined x87 fast length)
 #include "bit_cast.h"  // BitCast
-#include "AI/common_aitargetlist.h"  // SystemManagerTimerTable::BuildAiTargetList / GetAiTargetList / SystemManagerTimerTable::ResetAiTargetList
+#include "AI/common_aitargetlist.h"  // SystemManagerTimerTable::BuildAITargetList / GetAITargetList / SystemManagerTimerTable::ResetAITargetList
 #include "common_pathfind.h"      // PathfindManager user-zone probes (FUN_062ddcd0 / FUN_062db830)
 #include "common_cobject.h"       // CShip::get_targeted_enemy_count / get_formation_followers
-#include "common_cobjdb.h"        // IObjDB -- TargetManager::GetScanResponse's FindById call
+#include "common_cobjdb.h"        // IObjDB -- TargetManager::GetScanResponse's FindByID call
 #include "common_misc.h"          // FastInvSqrt, SUBOBJ_ID_NONE
 #include "common_universe.h"      // Universe::ISystem::Slot08, Geometry::Sphere
 #include "optional_fixes.h"       // FL_FIX_NPC_ATTACK_CANDIDATE_SKIP
@@ -28,24 +28,24 @@
 //
 // The receiver of this cluster is SystemManager+0x142C, i.e. SystemManager::Targeting: callers
 // pass `*(IBehaviorManager+0x08) + 0x142C`. Its +4 is the SystemManager, whose +4 is the owning
-// IBehaviorManager (two hops reach IBehaviorManager::get_current_directive and ContentCbPtr at
+// IBehaviorManager (two hops reach IBehaviorManager::get_current_directive and m_ContentCbPtr at
 // +0x110). There is no separate "IUStateGraph" class: every field this cluster touches is a
-// SystemManager field (+0x34 AI target list, +0x1364 FormationLeaders, +0x14FC the
-// owner's FAiTarget, +0x1580 ExternalIface, +0x1584 PersonalityData).
+// SystemManager field (+0x34 AI target list, +0x1364 m_FormationLeaders, +0x14FC the
+// owner's AITarget, +0x1580 ExternalIface, +0x1584 m_PersonalityData).
 
 // FUN_062ee240 (fastcall). Severity vector -> the first tier of .rdata DAT_063a0818
 // ({0,0,0}, {1,0,0}, {2,1,1}) that dominates it component-wise, or 3. Tier meanings are not
 // recovered. Only caller: TargetManager::UpdateAttackTargetOverride.
 static int ClassifyZoneLevelTier(int const* severity)
 {
-    static int const kTiers[3][3] = { { 0, 0, 0 }, { 1, 0, 0 }, { 2, 1, 1 } };
+    static int const TIERS[3][3] = { { 0, 0, 0 }, { 1, 0, 0 }, { 2, 1, 1 } };
 
     for (int tier = 0; tier < 3; ++tier)
     {
         bool dominates = true;
         for (int i = 0; i < 3; ++i)
         {
-            if (kTiers[tier][i] < severity[i])
+            if (TIERS[tier][i] < severity[i])
             {
                 dominates = false;
             }
@@ -62,19 +62,19 @@ static int ClassifyZoneLevelTier(int const* severity)
 // (the same query PathfindManager::Update makes). Bit 0x40000 fails (returns 0, out3
 // untouched); otherwise out3 = {level from bits 0x1/0x2/0x4, level from 0x8/0x10/0x20,
 // bit 0x8000 (Ghidra's `(char)(x>>8) < 0`)} and 1.
-int TargetManager::QueryZonePropertyLevels(IObjInspect const* probeSrc, int* out3)
+int CTargetManager::QueryZonePropertyLevels(IObjInspect const* probeSrc, int* out3)
 {
-    Vector const& pos = probeSrc->get_position();
+    Vector const& pos = probeSrc->GetPosition();
 
-    Universe::ISystem const* const System = Owner->ObjectDb->GetZoneDb();
+    Universe::ISystem const* const system = m_Owner->m_ObjectDB->GetZoneDB();
 
     Geometry::Sphere probe;
-    probe.Center = pos;
-    probe.Radius = 20.0f;
+    probe.center = pos;
+    probe.radius = 20.0f;
 
-    unsigned const mask = System->GetSphereProperties(&probe);
+    unsigned const mask = system->GetSphereProperties(&probe);
 
-    if ((mask & Universe::kZonePropDamage) != 0)
+    if ((mask & Universe::ZONE_PROP_DAMAGE) != 0)
     {
         return 0;
     }
@@ -88,65 +88,65 @@ int TargetManager::QueryZonePropertyLevels(IObjInspect const* probeSrc, int* out
     if (mask & 8) out3[1] = 1;
     if (mask & 0x10) out3[1] = 2;
     if (mask & 0x20) out3[1] = 3;
-    if (mask & Universe::kZonePropNebula) out3[2] = 1;
+    if (mask & Universe::ZONE_PROP_NEBULA) out3[2] = 1;
     return 1;
 }
 
 // FUN_062ee280, thiscall, RET 4 (retail name not exported). Callers: ScanAutoTurretTargets
-// (0 or 2) and four sites in UpdateAttackTargetOverride. No-op when AttackState (+0x08)
+// (0 or 2) and four sites in UpdateAttackTargetOverride. No-op when m_AttackState (+0x08)
 // already equals NewState; otherwise stores it and, when the owning IBehaviorManager has a
 // content callback (+0x110), reports combat_state_notification: state 0 -> (0, owner id,
 // owner's target id or 0), 1 -> (2, owner id, 0), 2 -> (4, owner id, 0); other states only
-// store. State 0 also refreshes AnchorPosition (+0x3C), callback or not. The owner object is
+// store. State 0 also refreshes m_AnchorPosition (+0x3C), callback or not. The owner object is
 // resolved with no null guard, as in retail.
-void TargetManager::SetAttackState(int NewState)
+void CTargetManager::SetAttackState(int newState)
 {
-    if (AttackState == NewState)
+    if (m_AttackState == newState)
     {
         return;
     }
 
-    SystemManager* const Sys = Owner;
-    AttackState = NewState;
-    pub::AI::ContentCallback* const Listener = Sys->Owner->ContentCbPtr;
+    SystemManager* const sys = m_Owner;
+    m_AttackState = newState;
+    pub::AI::CContentCallback* const listener = sys->m_Owner->m_ContentCbPtr;
 
-    switch (NewState)
+    switch (newState)
     {
-    case kAttackStateEngaged:
+    case ATTACK_STATE_ENGAGED:
     {
-        if (Listener != nullptr)
+        if (listener != nullptr)
         {
-            unsigned int TargetId = 0;
-            IObjRW* Target = nullptr;
-            WatchedObject(Sys->Watcher)->get_target(Target);
-            if (Target != nullptr)
+            unsigned int targetID = 0;
+            IObjRW* target = nullptr;
+            WatchedObject(sys->m_Watcher)->GetTarget(target);
+            if (target != nullptr)
             {
-                TargetId = Target->get_id();
+                targetID = target->GetID();
             }
 
             // The owner is re-resolved here.
-            unsigned int const OwnerId = WatchedObject(Sys->Watcher)->get_id();
-            Listener->combat_state_notification(pub::AI::ContentCallback::CSNEngage, OwnerId, TargetId);
+            unsigned int const ownerID = WatchedObject(sys->m_Watcher)->GetID();
+            listener->CombatStateNotification(pub::AI::CContentCallback::CSN_ENGAGE, ownerID, targetID);
         }
 
         // Slot 4 (get_orientation) is the /OPT:ICF fold of get_transform; retail reads the
         // Translation at +0x24 of its result.
-        Transform const& Xform = (Transform const&)Sys->SelfTarget.Iface->get_orientation();
-        AnchorPosition = Xform.Translation;
+        Transform const& xform = (Transform const&)sys->m_SelfTarget.m_Iface->GetOrientation();
+        m_AnchorPosition = xform.translation;
         break;
     }
-    case kAttackStateNoEngage:
-        if (Listener != nullptr)
+    case ATTACK_STATE_NO_ENGAGE:
+        if (listener != nullptr)
         {
-            unsigned int const OwnerId = WatchedObject(Sys->Watcher)->get_id();
-            Listener->combat_state_notification(pub::AI::ContentCallback::CSNNoEngage, OwnerId, 0);
+            unsigned int const ownerID = WatchedObject(sys->m_Watcher)->GetID();
+            listener->CombatStateNotification(pub::AI::CContentCallback::CSN_NO_ENGAGE, ownerID, 0);
         }
         break;
-    case kAttackStateCombatOver:
-        if (Listener != nullptr)
+    case ATTACK_STATE_COMBAT_OVER:
+        if (listener != nullptr)
         {
-            unsigned int const OwnerId = WatchedObject(Sys->Watcher)->get_id();
-            Listener->combat_state_notification(pub::AI::ContentCallback::CSNCombatOver, OwnerId, 0);
+            unsigned int const ownerID = WatchedObject(sys->m_Watcher)->GetID();
+            listener->CombatStateNotification(pub::AI::CContentCallback::CSN_COMBAT_OVER, ownerID, 0);
         }
         break;
     default:
@@ -154,303 +154,303 @@ void TargetManager::SetAttackState(int NewState)
     }
 }
 
-// FUN_062e77e0 is SystemManagerTimerTable::ResetAiTargetList (common_aitargetlist.cpp); FUN_062ee390 is
+// FUN_062e77e0 is SystemManagerTimerTable::ResetAITargetList (common_aitargetlist.cpp); FUN_062ee390 is
 // TargetManager::GetHostilePowerRatio (below).
 
 // TargetManager's two enemy-count clamp bounds, .data dwords initialised to 2. Written only by
 // set_player_enemy_clamp; read only by FUN_062ee600 below.
 namespace
 {
-    int GTargetManagerEnemyClampMin = 2; // DAT_063ec754
-    int GTargetManagerEnemyClampMax = 2; // DAT_063ec758
+    int g_TargetManagerEnemyClampMin = 2; // DAT_063ec754
+    int g_TargetManagerEnemyClampMax = 2; // DAT_063ec758
 }
 
-void TargetManager::set_player_enemy_clamp(int MinClamp, int MaxClamp)
+void CTargetManager::SetPlayerEnemyClamp(int minClamp, int maxClamp)
 {
     // FUN_062ee5e0; `this` is not touched.
-    GTargetManagerEnemyClampMin = MinClamp;
-    GTargetManagerEnemyClampMax = MaxClamp;
+    g_TargetManagerEnemyClampMin = minClamp;
+    g_TargetManagerEnemyClampMax = maxClamp;
 }
 
-int TargetManager::submit_forced_target(unsigned int TargetId)
+int CTargetManager::SubmitForcedTarget(unsigned int targetID)
 {
     // FUN_062eec10
-    int const Count = NumForcedTargets;
-    if (Count >= MaxForcedTargets)
+    int const count = m_NumForcedTargets;
+    if (count >= MAX_FORCED_TARGETS)
         return 0;
-    for (int Index = 0; Index < Count; ++Index)
+    for (int index = 0; index < count; ++index)
     {
-        if (ForcedTargets[Index] == TargetId)
+        if (m_ForcedTargets[index] == targetID)
             return 0;
     }
-    ForcedTargets[Count] = TargetId;
-    ++NumForcedTargets;
+    m_ForcedTargets[count] = targetID;
+    ++m_NumForcedTargets;
     return 1;
 }
 
-int TargetManager::remove_forced_target(unsigned int TargetId)
+int CTargetManager::RemoveForcedTarget(unsigned int targetID)
 {
     // FUN_062eec50; the shift loop re-reads the count each pass.
-    int const Count = NumForcedTargets;
-    int Index = 0;
-    for (; Index < Count; ++Index)
+    int const count = m_NumForcedTargets;
+    int index = 0;
+    for (; index < count; ++index)
     {
-        if (ForcedTargets[Index] == TargetId)
+        if (m_ForcedTargets[index] == targetID)
             break;
     }
-    if (Index >= Count)
+    if (index >= count)
         return 0;
-    for (int Move = Index; Move < NumForcedTargets - 1; ++Move)
-        ForcedTargets[Move] = ForcedTargets[Move + 1];
-    --NumForcedTargets;
+    for (int move = index; move < m_NumForcedTargets - 1; ++move)
+        m_ForcedTargets[move] = m_ForcedTargets[move + 1];
+    --m_NumForcedTargets;
     return 1;
 }
 
-TargetManager::TargetManager()
+CTargetManager::CTargetManager()
 {
-    // FUN_062ed570. Only these are written; Owner, AttackState, AggressionRatio,
-    // SubtargetDistanceSq, NumForcedTargets, ForcedTargets, AnchorPosition, bCommitted,
-    // CommitTimer and SelectionPriority are left as the allocation found them.
-    NumCandidatesA = 0;
-    NumCandidatesB = 0;
-    NumSelected = 0;
-    bSelectedIsPlayer = false;
-    TargetedEnemyCount = 0;
-    bPlayerOverClampKept = false;
-    bPlayerOverClampDropped = false;
-    SubtargetId = SUBOBJ_ID_NONE;
+    // FUN_062ed570. Only these are written; Owner, m_AttackState, m_AggressionRatio,
+    // m_SubtargetDistanceSq, m_NumForcedTargets, m_ForcedTargets, m_AnchorPosition, m_Committed,
+    // m_CommitTimer and m_SelectionPriority are left as the allocation found them.
+    m_NumCandidatesA = 0;
+    m_NumCandidatesB = 0;
+    m_NumSelected = 0;
+    m_SelectedIsPlayer = false;
+    m_TargetedEnemyCount = 0;
+    m_PlayerOverClampKept = false;
+    m_PlayerOverClampDropped = false;
+    m_SubtargetID = SUBOBJ_ID_NONE;
 }
 
-// The cache refresh retail inlines twice in enumerate_equip (the same block FaceBehavior and
+// The cache refresh retail inlines twice in EnumerateEquip (the same block FaceBehavior and
 // FUN_062e6d40 inline); the latch is raised before the call.
-static void TargetManager_EnsurePhysicalCacheFresh(SystemManager* Sys)
+static void TargetManagerEnsurePhysicalCacheFresh(SystemManager* sys)
 {
-    if (Sys->SelfTarget.bPosValid != 0)
+    if (sys->m_SelfTarget.m_PosValid != 0)
         return;
-    Sys->SelfTarget.bPosValid = 1;
-    Sys->SelfTarget.Iface->get_physical_radius(Sys->SelfTarget.CachedRadius,
-                                                         Sys->SelfTarget.CachedPos);
+    sys->m_SelfTarget.m_PosValid = 1;
+    sys->m_SelfTarget.m_Iface->GetPhysicalRadius(sys->m_SelfTarget.m_CachedRadius,
+                                                         sys->m_SelfTarget.m_CachedPos);
 }
 
-bool TargetManager::enumerate_equip(unsigned short Id, unsigned Type)
+bool CTargetManager::EnumerateEquip(unsigned short id, unsigned type)
 {
     // LAB_062ee9d0, vftable .rdata:063a0888 slot 0, RET 8. Only guns (Type 0x80) score: a
     // subpart facing the owner (dot < 0; unordered does not) scores the squared distance to the
     // target; anything else scores FLT_MAX. The value stays unrounded to the compare. Owner's
     // object and the target are not null-tested, as in retail. Never stops the walk.
-    double Value = 3.4028235e+38f; // DAT_0639c39c
-    if (Type == EquipTypeGun)
+    double value = 3.4028235e+38f; // DAT_0639c39c
+    if (type == EQUIP_TYPE_GUN)
     {
-        TargetManager_EnsurePhysicalCacheFresh(Owner);
+        TargetManagerEnsurePhysicalCacheFresh(m_Owner);
 
-        IObjRW* Target = nullptr;
-        IObjRW* const Obj = WatchedObject(Owner->Watcher);
-        Obj->get_target(Target);
+        IObjRW* target = nullptr;
+        IObjRW* const obj = WatchedObject(m_Owner->m_Watcher);
+        obj->GetTarget(target);
 
-        Vector SubCenter;
-        SubCenter.x = 0.0f;
-        SubCenter.y = 0.0f;
-        SubCenter.z = 0.0f;
-        Target->get_sub_obj_center_of_mass(Id, SubCenter);
+        Vector subCenter;
+        subCenter.x = 0.0f;
+        subCenter.y = 0.0f;
+        subCenter.z = 0.0f;
+        target->GetSubObjCenterOfMass(id, subCenter);
 
-        Vector TargetPos;
-        GetIfacePositionOrZero(&TargetPos, Target);
+        Vector targetPos;
+        GetIfacePositionOrZero(&targetPos, target);
 
-        Vector ToTarget;
-        ToTarget.x = TargetPos.x - Owner->SelfTarget.CachedPos.x;
-        ToTarget.y = TargetPos.y - Owner->SelfTarget.CachedPos.y;
-        ToTarget.z = TargetPos.z - Owner->SelfTarget.CachedPos.z;
-        Vector SubOffset;
-        SubOffset.x = SubCenter.x - TargetPos.x;
-        SubOffset.y = SubCenter.y - TargetPos.y;
-        SubOffset.z = SubCenter.z - TargetPos.z;
+        Vector toTarget;
+        toTarget.x = targetPos.x - m_Owner->m_SelfTarget.m_CachedPos.x;
+        toTarget.y = targetPos.y - m_Owner->m_SelfTarget.m_CachedPos.y;
+        toTarget.z = targetPos.z - m_Owner->m_SelfTarget.m_CachedPos.z;
+        Vector subOffset;
+        subOffset.x = subCenter.x - targetPos.x;
+        subOffset.y = subCenter.y - targetPos.y;
+        subOffset.z = subCenter.z - targetPos.z;
 
-        if (ClampedDot3(SubOffset, ToTarget) < 0.0f)
+        if (ClampedDot3(subOffset, toTarget) < 0.0f)
         {
-            TargetManager_EnsurePhysicalCacheFresh(Owner);
-            double const Dx = (double)(TargetPos.x) - Owner->SelfTarget.CachedPos.x;
-            double const Dy = (double)(TargetPos.y) - Owner->SelfTarget.CachedPos.y;
-            double const Dz = (double)(TargetPos.z) - Owner->SelfTarget.CachedPos.z;
-            Value = (Dz * Dz + Dy * Dy) + Dx * Dx;
+            TargetManagerEnsurePhysicalCacheFresh(m_Owner);
+            double const dx = (double)(targetPos.x) - m_Owner->m_SelfTarget.m_CachedPos.x;
+            double const dy = (double)(targetPos.y) - m_Owner->m_SelfTarget.m_CachedPos.y;
+            double const dz = (double)(targetPos.z) - m_Owner->m_SelfTarget.m_CachedPos.z;
+            value = (dz * dz + dy * dy) + dx * dx;
         }
     }
 
     // Only strictly less (ordered) is kept.
-    if (Value < (double)(SubtargetDistanceSq))
+    if (value < (double)(m_SubtargetDistanceSq))
     {
-        SubtargetDistanceSq = (float)(Value);
-        SubtargetId = Id;
+        m_SubtargetDistanceSq = (float)(value);
+        m_SubtargetID = id;
     }
     return false;
 }
 
-bool TargetManager::enumerate_subpart(unsigned short Id, unsigned CollisionGroup)
+bool CTargetManager::EnumerateSubpart(unsigned short id, unsigned collisionGroup)
 {
     // 0x0632c0c0 (ICF-folded), vftable slot 1.
-    (void)Id;
-    (void)CollisionGroup;
+    (void)id;
+    (void)collisionGroup;
     return false;
 }
 
-bool TargetManager::Attach(SystemManager* NewOwner)
+bool CTargetManager::Attach(SystemManager* newOwner)
 {
     // FUN_062ed620, RET 4. The target - 8 test cannot fail for a non-null target but is
     // retail's own.
-    if (NewOwner == nullptr)
+    if (newOwner == nullptr)
         return false;
-    Watchable const* const Watched = NewOwner->Watcher.target();
-    if (Watched == nullptr)
+    CWatchable const* const watched = newOwner->m_Watcher.Target();
+    if (watched == nullptr)
         return false;
-    if (ObjRwFromWatchable(Watched) == nullptr)
+    if (ObjRwFromWatchable(watched) == nullptr)
         return false;
-    Owner = NewOwner;
-    AttackState = kAttackStateCombatOver;
-    NumForcedTargets = 0;
-    AggressionRatio = 0.5f;
-    AnchorPosition.z = 0.0f;
-    AnchorPosition.y = 0.0f;
-    AnchorPosition.x = 0.0f;
-    CommitTimer = 0.0f;
-    bCommitted = false;
+    m_Owner = newOwner;
+    m_AttackState = ATTACK_STATE_COMBAT_OVER;
+    m_NumForcedTargets = 0;
+    m_AggressionRatio = 0.5f;
+    m_AnchorPosition.z = 0.0f;
+    m_AnchorPosition.y = 0.0f;
+    m_AnchorPosition.x = 0.0f;
+    m_CommitTimer = 0.0f;
+    m_Committed = false;
     return true;
 }
 
-void TargetManager::UpdateCommitTimer(float Dt)
+void CTargetManager::UpdateCommitTimer(float dt)
 {
     // FUN_062ed740, RET 4. The stored sum is rounded, the compare with 10.0f (DAT_063a0814)
     // reads the unrounded one; the commit lapses only on strictly greater.
-    if (!bCommitted)
+    if (!m_Committed)
         return;
-    double const Sum = (double)(Dt) + CommitTimer;
-    CommitTimer = (float)(Sum);
-    if (!(Sum > 10.0))
+    double const sum = (double)(dt) + m_CommitTimer;
+    m_CommitTimer = (float)(sum);
+    if (!(sum > 10.0))
         return;
 
-    CommitTimer = 0.0f;
-    AnchorPosition.z = 0.0f;
-    AnchorPosition.y = 0.0f;
-    AnchorPosition.x = 0.0f;
-    bCommitted = false;
+    m_CommitTimer = 0.0f;
+    m_AnchorPosition.z = 0.0f;
+    m_AnchorPosition.y = 0.0f;
+    m_AnchorPosition.x = 0.0f;
+    m_Committed = false;
 }
 
-IObjRW* TargetManager::GetTarget() const
+IObjRW* CTargetManager::GetTarget() const
 {
     // FUN_062ed5a0. The owner object is not null-tested, as in retail.
-    IObjRW* Target = nullptr;
-    IObjRW* const Obj = WatchedObject(Owner->Watcher);
-    Obj->get_target(Target);
-    return Target;
+    IObjRW* target = nullptr;
+    IObjRW* const obj = WatchedObject(m_Owner->m_Watcher);
+    obj->GetTarget(target);
+    return target;
 }
 
-unsigned short TargetManager::GetSubTarget() const
+unsigned short CTargetManager::GetSubTarget() const
 {
     // FUN_062ed5e0; resolved as in GetTarget.
-    unsigned short SubTarget = SUBOBJ_ID_NONE;
-    IObjRW* const Obj = WatchedObject(Owner->Watcher);
-    Obj->get_subtarget(SubTarget);
-    return SubTarget;
+    unsigned short subTarget = SUBOBJ_ID_NONE;
+    IObjRW* const obj = WatchedObject(m_Owner->m_Watcher);
+    obj->GetSubtarget(subTarget);
+    return subTarget;
 }
 
-double TargetManager::GetHostilePowerRatio()
+double CTargetManager::GetHostilePowerRatio()
 {
     // FUN_062ee390
-    float Hostile = 0.0f;
+    float hostile = 0.0f;
 
     // The owner object is not null-tested, as in retail.
-    IObjRW* const Self = WatchedObject(Owner->Watcher);
-    float Own = (float)(Self->get_toughness());
+    IObjRW* const self = WatchedObject(m_Owner->m_Watcher);
+    float own = (float)(self->GetToughness());
 
-    TargetManager_EnsurePhysicalCacheFresh(Owner);
+    TargetManagerEnsurePhysicalCacheFresh(m_Owner);
 
     // FUN_062e7580; End is re-read on every pass.
-    FAiTargetVector* const List = GetAiTargetList(Owner)->BuildAiTargetList();
-    for (FAiTarget* Elem = List->Begin; Elem != List->End; ++Elem)
+    AITargetVector* const list = GetAITargetList(m_Owner)->BuildAITargetList();
+    for (AITarget* elem = list->m_Begin; elem != list->m_End; ++elem)
     {
         // The lazily cached type; the guard is raised after the get_type call.
-        if (Elem->bFlagsValid == 0)
+        if (elem->m_FlagsValid == 0)
         {
-            Elem->Iface->get_type(Elem->CachedFlags);
-            Elem->bFlagsValid = 1;
+            elem->m_Iface->GetType(elem->m_CachedFlags);
+            elem->m_FlagsValid = 1;
         }
 
-        if ((Elem->CachedFlags & (OBJ_SHIP_MASK | OBJ_MISSION_SATELLITE | OBJ_STATION | OBJ_SATELLITE)) == 0)
+        if ((elem->m_CachedFlags & (OBJ_SHIP_MASK | OBJ_MISSION_SATELLITE | OBJ_STATION | OBJ_SATELLITE)) == 0)
             continue;
 
         // Three FUN_062e6a80 calls: reverse attitude, then attitude, <= -0.6f (DAT_063a0808,
         // ordered) add to the hostile sum; otherwise a reverse attitude >= 0.6f (DAT_063a080c,
         // ordered) adds to our own.
-        float Attitude = 0.0f;
-        float Reverse = 0.0f;
-        Elem->GetCachedRange(&Attitude, &Reverse);
-        bool bHostile = (Reverse <= -0.6f);
-        if (!bHostile)
+        float attitude = 0.0f;
+        float reverse = 0.0f;
+        elem->GetCachedRange(&attitude, &reverse);
+        bool hostileFlag = (reverse <= -0.6f);
+        if (!hostileFlag)
         {
-            Elem->GetCachedRange(&Attitude, &Reverse);
-            bHostile = (Attitude <= -0.6f);
+            elem->GetCachedRange(&attitude, &reverse);
+            hostileFlag = (attitude <= -0.6f);
         }
 
-        if (bHostile)
+        if (hostileFlag)
         {
-            Hostile = (float)((double)(Elem->Iface->get_toughness())
-                                         + (double)(Hostile));
+            hostile = (float)((double)(elem->m_Iface->GetToughness())
+                                         + (double)(hostile));
             continue;
         }
 
-        Elem->GetCachedRange(&Attitude, &Reverse);
-        if (Reverse >= 0.6f)
+        elem->GetCachedRange(&attitude, &reverse);
+        if (reverse >= 0.6f)
         {
-            Own = (float)((double)(Elem->Iface->get_toughness())
-                                     + (double)(Own));
+            own = (float)((double)(elem->m_Iface->GetToughness())
+                                     + (double)(own));
         }
     }
 
-    float const Total = Own + Hostile;
+    float const total = own + hostile;
 
     // 0.01 is the double DAT_0639e6b0; unordered returns 0. The quotient is returned unrounded.
-    if ((double)(Total) > 0.01)
-        return (double)(Hostile) / Total;
+    if ((double)(total) > 0.01)
+        return (double)(hostile) / total;
     return 0.0;
 }
 
-pub::AI::ScanResponse TargetManager::GetScanResponse(uint Type)
+pub::AI::ScanResponse CTargetManager::GetScanResponse(Uint type)
 {
     // FUN_062eeb70, RET 4. Retail looks Type up as an object id and drops the result.
-    Owner->ObjectDb->FindById(&Type);
+    m_Owner->m_ObjectDB->FindByID(&type);
 
     // FUN_062e77e0: drop the cached AI target list.
-    GetAiTargetList(Owner)->ResetAiTargetList();
+    GetAITargetList(m_Owner)->ResetAITargetList();
 
-    double const Ratio = GetHostilePowerRatio(); // unrounded, compared below
+    double const ratio = GetHostilePowerRatio(); // unrounded, compared below
 
-    // JobParams.LootFleeThreshold (Personality+0x37C), a TOUGHNESS_TYPE. The range test is
+    // m_JobParams.lootFleeThreshold (Personality+0x37C), a TOUGHNESS_TYPE. The range test is
     // unsigned, so anything outside 0..4 takes 0.5f. Constants: DAT_0639e0e0 / 0639e0dc /
     // 0639e0d8 / 0639e0d4 / 0639a1d0 / 0639c13c. Retail inlines this rather than calling
     // Personality::get_toughness_ratio, whose table is the same.
-    float Threshold;
-    switch (Owner->PersonalityData.JobParams.LootFleeThreshold)
+    float threshold;
+    switch (m_Owner->m_PersonalityData.m_JobParams.lootFleeThreshold)
     {
-    case pub::AI::Personality::ToughnessEasiest:
-        Threshold = 0.15f;
+    case pub::AI::Personality::TOUGHNESS_EASIEST:
+        threshold = 0.15f;
         break;
-    case pub::AI::Personality::ToughnessEasy:
-        Threshold = 0.35f;
+    case pub::AI::Personality::TOUGHNESS_EASY:
+        threshold = 0.35f;
         break;
-    case pub::AI::Personality::ToughnessEqual:
-        Threshold = 0.65f;
+    case pub::AI::Personality::TOUGHNESS_EQUAL:
+        threshold = 0.65f;
         break;
-    case pub::AI::Personality::ToughnessHard:
-        Threshold = 0.85f;
+    case pub::AI::Personality::TOUGHNESS_HARD:
+        threshold = 0.85f;
         break;
-    case pub::AI::Personality::ToughnessHardest:
-        Threshold = 1.0f;
+    case pub::AI::Personality::TOUGHNESS_HARDEST:
+        threshold = 1.0f;
         break;
     default:
-        Threshold = 0.5f;
+        threshold = 0.5f;
         break;
     }
 
     // 1 when Ratio is below the threshold or unordered with it.
-    if (!(Ratio >= (double)(Threshold)))
+    if (!(ratio >= (double)(threshold)))
         return (pub::AI::ScanResponse)(1);
     return (pub::AI::ScanResponse)(0);
 }
@@ -459,7 +459,7 @@ pub::AI::ScanResponse TargetManager::GetScanResponse(uint Type)
 // attack-order record's class id; class 12 is the terminator. The last dword (DAT_063a087c)
 // looks like a pointer, not a mask -- copied verbatim since no observed record indexes that
 // far. Read by MatchesAttackOrder (FUN_062ee530) and SelectAttackCandidate (FUN_062ee600).
-static unsigned const GAttackOrderClassMasks[14] = {
+static unsigned const g_AttackOrderClassMasks[14] = {
     OBJ_FIGHTER, OBJ_FREIGHTER, OBJ_TRANSPORT, OBJ_GUNBOAT, OBJ_CRUISER, OBJ_CAPITAL,
     OBJ_TRADELANE_RING, OBJ_JUMP_GATE, OBJ_WEAPONS_PLATFORM, OBJ_DESTROYABLE_DEPOT,
     OBJ_MOON | OBJ_PLANET | OBJ_SUN | OBJ_BLACKHOLE | OBJ_SATELLITE | OBJ_DOCKING_RING | OBJ_STATION |
@@ -468,92 +468,92 @@ static unsigned const GAttackOrderClassMasks[14] = {
     0x00000000u, 0x063a9df4u,
 };
 
-// Retail (FUN_062ee530, FUN_062ee600) indexes GAttackOrderClassMasks with a record's class id
+// Retail (FUN_062ee530, FUN_062ee600) indexes g_AttackOrderClassMasks with a record's class id
 // and no bounds test. The loaders only write 0..11 and the terminator 12, but a personality
 // set through set_personality / SetPersonalityParams can carry any value; for an id outside
-// 0..kAttackClassAnything the port answers mask 0, which matches no candidate.
-static unsigned AttackOrderClassMask(int32_t ShipClass)
+// 0..ATTACK_CLASS_ANYTHING the port answers mask 0, which matches no candidate.
+static unsigned AttackOrderClassMask(int32_t shipClass)
 {
-    if (ShipClass < 0 || ShipClass > pub::AI::Personality::JobStruct::kAttackClassAnything)
+    if (shipClass < 0 || shipClass > pub::AI::Personality::JobStruct::ATTACK_CLASS_ANYTHING)
         return 0;
-    return GAttackOrderClassMasks[ShipClass];
+    return g_AttackOrderClassMasks[shipClass];
 }
 
-bool TargetManager::MatchesAttackOrder(FAiTarget* Candidate)
+bool CTargetManager::MatchesAttackOrder(AITarget* candidate)
 {
-    // FUN_062ee530, RET 4. Counts the 12-byte AttackPreferences records (Sys+0x1834) up to
+    // FUN_062ee530, RET 4. Counts the 12-byte attackPreferences records (Sys+0x1834) up to
     // class 12 with no bound, and indexes the mask table through AttackOrderClassMask.
     // The type guard is raised after get_type.
-    pub::AI::Personality::JobStruct::FAttackPreference const* const Records =
-        Owner->PersonalityData.JobParams.AttackPreferences;
-    int Count = 0;
-    while (Records[Count].ShipClass != pub::AI::Personality::JobStruct::kAttackClassEnd)
-        ++Count;
+    pub::AI::Personality::JobStruct::AttackPreference const* const records =
+        m_Owner->m_PersonalityData.m_JobParams.attackPreferences;
+    int count = 0;
+    while (records[count].shipClass != pub::AI::Personality::JobStruct::ATTACK_CLASS_END)
+        ++count;
 
-    for (int Index = 0; Index < Count; ++Index)
+    for (int index = 0; index < count; ++index)
     {
-        unsigned const Mask = AttackOrderClassMask(
-            Owner->PersonalityData.JobParams.AttackPreferences[Index].ShipClass);
+        unsigned const mask = AttackOrderClassMask(
+            m_Owner->m_PersonalityData.m_JobParams.attackPreferences[index].shipClass);
 
-        if (Candidate->bFlagsValid == 0)
+        if (candidate->m_FlagsValid == 0)
         {
-            Candidate->Iface->get_type(Candidate->CachedFlags);
-            Candidate->bFlagsValid = 1;
+            candidate->m_Iface->GetType(candidate->m_CachedFlags);
+            candidate->m_FlagsValid = 1;
         }
 
-        if ((Mask & Candidate->CachedFlags) != 0)
+        if ((mask & candidate->m_CachedFlags) != 0)
             return true;
     }
     return false;
 }
 
-// FUN_062ee600: candidate/target arbitration. Walks the AttackPreferences tiers (Sys+0x1834,
+// FUN_062ee600: candidate/target arbitration. Walks the attackPreferences tiers (Sys+0x1834,
 // stride 0xc: class id, float range, weapon flags), keeps the first non-empty tier's matches
 // within range, then prefers players whose targeted-enemy count is below the clamp minimum
 // (dropping over-clamp players when others remain), before falling back to a random pick
 // with a sticky-target tie-break. Ghidra's 65517-int `aiStackY_40040` array is a frame
 // artifact (the frame is 0x70 bytes) and is omitted.
-FAiTarget* TargetManager::SelectAttackCandidate(
-    FAiTarget** Candidates, int CandidateCount, IObjRW const* StickyTarget, int* OutPriority)
+AITarget* CTargetManager::SelectAttackCandidate(
+    AITarget** candidates, int candidateCount, IObjRW const* stickyTarget, int* outPriority)
 {
     // DAT_063ec754 / DAT_063ec758, read live as retail does.
-    int const kEnemyClampMin = GTargetManagerEnemyClampMin;
-    int const kEnemyClampMax = GTargetManagerEnemyClampMax;
+    int const ENEMY_CLAMP_MIN = g_TargetManagerEnemyClampMin;
+    int const ENEMY_CLAMP_MAX = g_TargetManagerEnemyClampMax;
 
-    *OutPriority = 0xf;
+    *outPriority = 0xf;
 
-    // Sys+0x1834: the personality's JobParams.AttackPreferences, ended by ShipClass 12.
-    pub::AI::Personality::JobStruct::FAttackPreference const* const Prefs =
-        Owner->PersonalityData.JobParams.AttackPreferences;
+    // Sys+0x1834: the personality's m_JobParams.attackPreferences, ended by ShipClass 12.
+    pub::AI::Personality::JobStruct::AttackPreference const* const prefs =
+        m_Owner->m_PersonalityData.m_JobParams.attackPreferences;
 
     int tierCount = 0;
-    while (Prefs[tierCount].ShipClass != pub::AI::Personality::JobStruct::kAttackClassEnd)
+    while (prefs[tierCount].shipClass != pub::AI::Personality::JobStruct::ATTACK_CLASS_END)
     {
         ++tierCount;
     }
 
-    FAiTarget* candidatesOut[16] = {};
+    AITarget* candidatesOut[16] = {};
     int matchCount = 0;
 
     for (int tier = 0; tier < tierCount; ++tier)
     {
-        pub::AI::Personality::JobStruct::FAttackPreference const& Pref = Prefs[tier];
-        unsigned const classMask = AttackOrderClassMask(Pref.ShipClass);
+        pub::AI::Personality::JobStruct::AttackPreference const& pref = prefs[tier];
+        unsigned const classMask = AttackOrderClassMask(pref.shipClass);
 
         matchCount = 0;
-        for (int i = 0; i < CandidateCount; ++i)
+        for (int i = 0; i < candidateCount; ++i)
         {
-            FAiTarget* const cand = Candidates[i];
+            AITarget* const cand = candidates[i];
 
-            if (cand->bFlagsValid == 0)
+            if (cand->m_FlagsValid == 0)
             {
-                cand->Iface->get_type(cand->CachedFlags);
-                cand->bFlagsValid = 1;
+                cand->m_Iface->GetType(cand->m_CachedFlags);
+                cand->m_FlagsValid = 1;
             }
 
-            unsigned typeFlags = classMask & cand->CachedFlags;
+            unsigned typeFlags = classMask & cand->m_CachedFlags;
 
-            if (cand->Iface->is_player() != 0)
+            if (cand->m_Iface->IsPlayer() != 0)
             {
                 typeFlags = classMask & (OBJ_FIGHTER | OBJ_FREIGHTER);
             }
@@ -564,30 +564,30 @@ FAiTarget* TargetManager::SelectAttackCandidate(
             }
 
             // The owner object is not null-tested, as in retail.
-            Vector const OwnerPos =
-                WatchedObject(Owner->Watcher)->get_position();
+            Vector const ownerPos =
+                WatchedObject(m_Owner->m_Watcher)->GetPosition();
 
-            // FAiTarget::RefreshPos inlined (guard raised before the call).
-            if (cand->bPosValid == 0)
+            // AITarget::RefreshPos inlined (guard raised before the call).
+            if (cand->m_PosValid == 0)
             {
-                cand->bPosValid = 1;
-                cand->Iface->get_physical_radius(cand->CachedRadius, cand->CachedPos);
+                cand->m_PosValid = 1;
+                cand->m_Iface->GetPhysicalRadius(cand->m_CachedRadius, cand->m_CachedPos);
             }
 
             // Unrounded throughout; retail's inlined fast length.
-            double const dx = (double)cand->CachedPos.x - OwnerPos.x;
-            double const dy = (double)cand->CachedPos.y - OwnerPos.y;
-            double const dz = (double)cand->CachedPos.z - OwnerPos.z;
+            double const dx = (double)cand->m_CachedPos.x - ownerPos.x;
+            double const dy = (double)cand->m_CachedPos.y - ownerPos.y;
+            double const dz = (double)cand->m_CachedPos.z - ownerPos.z;
             double const dist = CmnAiSteer::InlineFastLength((dz * dz + dy * dy) + dx * dx);
 
-            if (dist <= (double)Pref.Range)
+            if (dist <= (double)pref.range)
             {
                 // Stored with no bound; cannot overflow, since the only caller passes at most 16
                 // candidates and only one tier's matches survive.
                 candidatesOut[matchCount] = cand;
                 ++matchCount;
                 // The record's +8 dword (the weapon-type mask) is what retail reports.
-                *OutPriority = (int)Pref.WeaponFlags;
+                *outPriority = (int)pref.weaponFlags;
             }
         }
 
@@ -602,33 +602,33 @@ FAiTarget* TargetManager::SelectAttackCandidate(
     {
         for (int i = 0; i < matchCount; ++i)
         {
-            IObjInspect const* const candIface = candidatesOut[i]->Iface;
-            if (!candIface->is_player())
+            IObjInspect const* const candIface = candidatesOut[i]->m_Iface;
+            if (!candIface->IsPlayer())
             {
                 continue;
             }
 
             // Slot 0x150 is cobject(), declared as returning CObject const*. This site needs
-            // the CShip it actually is -- the 0x503 class mask below is CObject::ObjectClass.
-            CShip* ship = (CShip*)candIface->cobject();
-            if (ship == nullptr || !IsObjectClass(ship, CObject::ClassShip))
+            // the CShip it actually is -- the 0x503 class mask below is CObject::m_ObjectClass.
+            CShip* ship = (CShip*)candIface->Cobject();
+            if (ship == nullptr || !IsObjectClass(ship, CObject::CLASS_SHIP))
             {
                 continue;
             }
 
-            int const enemyCount = ship->get_targeted_enemy_count();
-            if (enemyCount > kEnemyClampMax)
+            int const enemyCount = ship->GetTargetedEnemyCount();
+            if (enemyCount > ENEMY_CLAMP_MAX)
             {
                 if (matchCount < 2)
                 {
-                    bPlayerOverClampKept = true;
+                    m_PlayerOverClampKept = true;
                 }
                 else
                 {
                     std::memmove(&candidatesOut[i], &candidatesOut[i + 1],
-                                 (size_t)(matchCount - (i + 1)) * sizeof(FAiTarget*));
+                                 (size_t)(matchCount - (i + 1)) * sizeof(AITarget*));
                     --matchCount;
-                    bPlayerOverClampDropped = true;
+                    m_PlayerOverClampDropped = true;
 #if FL_FIX_NPC_ATTACK_CANDIDATE_SKIP
                     // Retail (FUN_062ee600, 062ee8a5) steps i forward after the shift, so the
                     // candidate moved into slot i escapes the clamp test. This re-examines it.
@@ -641,7 +641,7 @@ FAiTarget* TargetManager::SelectAttackCandidate(
                 }
             }
 
-            if (enemyCount < kEnemyClampMin)
+            if (enemyCount < ENEMY_CLAMP_MIN)
             {
                 bestIndex = i;
                 break;
@@ -660,7 +660,7 @@ FAiTarget* TargetManager::SelectAttackCandidate(
             }
             int pickIndex = scaledIndex;
 
-            if (StickyTarget == nullptr)
+            if (stickyTarget == nullptr)
                 return candidatesOut[pickIndex];
 
             bool found = false;
@@ -669,7 +669,7 @@ FAiTarget* TargetManager::SelectAttackCandidate(
             {
                 // The candidate's +0x84 Iface compared with the sticky object (IObjInspect
                 // is IObjRW's base at offset 0, so the pointer values are the same).
-                if (candidatesOut[j]->Iface == StickyTarget)
+                if (candidatesOut[j]->m_Iface == stickyTarget)
                 {
                     found = true;
                     break;
@@ -689,16 +689,16 @@ FAiTarget* TargetManager::SelectAttackCandidate(
 // set_target(nullptr, SUBOBJ_ID_NONE, -1). Retail pushes a dword whose high word is stale
 // (the Pathfind seed), but SubTarget is an unsigned short, so it never reaches the callee.
 // Neither owner resolution has a null guard in retail.
-static void NotifyOverrideCommitTail(SystemManager* Sys)
+static void NotifyOverrideCommitTail(SystemManager* sys)
 {
-    IObjRW* OwnerTarget = nullptr;
-    WatchedObject(Sys->Watcher)->get_target(OwnerTarget);
-    if (OwnerTarget == nullptr)
+    IObjRW* ownerTarget = nullptr;
+    WatchedObject(sys->m_Watcher)->GetTarget(ownerTarget);
+    if (ownerTarget == nullptr)
     {
         return;
     }
-    IObjRW* const Owner = WatchedObject(Sys->Watcher);
-    static_cast<IObjAffect*>(Owner)->set_target(nullptr, SUBOBJ_ID_NONE, -1);
+    IObjRW* const owner = WatchedObject(sys->m_Watcher);
+    static_cast<IObjAffect*>(owner)->SetTarget(nullptr, SUBOBJ_ID_NONE, -1);
 }
 
 // FUN_062ed780 (no exported name): the per-tick wingman attack-coordination dispatcher on
@@ -707,45 +707,45 @@ static void NotifyOverrideCommitTail(SystemManager* Sys)
 // tier and the aggression-ratio gate (FUN_062ee390) that can short-circuit into
 // SetAttackState, and (d) gathers nearby attack candidates in two neighbour scans and
 // arbitrates them via FUN_062ee600.
-void TargetManager::UpdateAttackTargetOverride()
+void CTargetManager::UpdateAttackTargetOverride()
 {
-    SystemManager* const Sys = Owner;
-    IBehaviorManager* behaviorMgr = Sys->Owner;
+    SystemManager* const sys = m_Owner;
+    IBehaviorManager* behaviorMgr = sys->m_Owner;
     // Loaded at entry; the receiver of the two user-zone probes.
-    PathfindManager* const probe = behaviorMgr->Pathfind;
-    IObjRW* const owner0 = WatchedObject(Sys->Watcher);
-    // Sys+0x1584, the personality; JobParams is at +0x2A0 (Sys+0x1824).
-    pub::AI::Personality::JobStruct const& Job = Sys->PersonalityData.JobParams;
+    PathfindManager* const probe = behaviorMgr->m_Pathfind;
+    IObjRW* const owner0 = WatchedObject(sys->m_Watcher);
+    // Sys+0x1584, the personality; m_JobParams is at +0x2A0 (Sys+0x1824).
+    pub::AI::Personality::JobStruct const& job = sys->m_PersonalityData.m_JobParams;
 
-    NumCandidatesA = 0;
-    NumCandidatesB = 0;
-    NumSelected = 0;
-    bSelectedIsPlayer = false;
-    TargetedEnemyCount = 0;
-    bPlayerOverClampKept = false;
-    bPlayerOverClampDropped = false;
+    m_NumCandidatesA = 0;
+    m_NumCandidatesB = 0;
+    m_NumSelected = 0;
+    m_SelectedIsPlayer = false;
+    m_TargetedEnemyCount = 0;
+    m_PlayerOverClampKept = false;
+    m_PlayerOverClampDropped = false;
 
     // --- (a) leader override ---
     // FUN_062ecaf0 on the Sys+0x1364 block.
-    IObjRW* const overrideTarget = Sys->FormationLeaders.GetCurrentLeader();
+    IObjRW* const overrideTarget = sys->m_FormationLeaders.GetCurrentLeader();
 
     bool skipDirectiveGate = false; // retail's LAB_062ed83d falls into LAB_062ed896 directly
     // Retail's `local_f4`, read again deep in the arbitration tail, so hoisted here.
     IObjRW* directiveProbeTarget = nullptr;
     if (overrideTarget != nullptr && overrideTarget != owner0)
     {
-        unsigned char const committedFlag = Sys->FormationLeaders.bLeaderIdleFormation;
+        unsigned char const committedFlag = sys->m_FormationLeaders.m_LeaderIdleFormation;
         if (committedFlag == 1)
         {
-            NotifyOverrideCommitTail(Sys);
+            NotifyOverrideCommitTail(sys);
             return;
         }
 
-        // LAB_062ed83d: with JobParams.bWaitForLeaderTarget set and a leader without a
+        // LAB_062ed83d: with m_JobParams.waitForLeaderTarget set and a leader without a
         // target, suppress this tick. Otherwise skip the directive gate and go on to the
         // committed check; the override is not applied on this path either way.
-        overrideTarget->get_target(directiveProbeTarget);
-        if (Job.bWaitForLeaderTarget == 1 && directiveProbeTarget == nullptr)
+        overrideTarget->GetTarget(directiveProbeTarget);
+        if (job.waitForLeaderTarget == 1 && directiveProbeTarget == nullptr)
         {
             return;
         }
@@ -755,10 +755,10 @@ void TargetManager::UpdateAttackTargetOverride()
     // --- LAB_062ed866: directive gate ---
     if (!skipDirectiveGate)
     {
-        IDirectiveInfo const* directive = behaviorMgr->get_current_directive();
-        int const directiveKind = directive->Kind;
-        int const directiveArg = directive->Priority;
-        int const directiveTag = (int)directive->BehaviorId;
+        IDirectiveInfo const* directive = behaviorMgr->GetCurrentDirective();
+        int const directiveKind = directive->m_Kind;
+        int const directiveArg = directive->m_Priority;
+        int const directiveTag = (int)directive->m_BehaviorID;
         bool const isIdleDirective = (directiveKind == 1 && directiveArg == 0);
         if (directiveTag != BEHAVIOR_DELAY && directiveTag != BEHAVIOR_IDLE && isIdleDirective)
         {
@@ -767,35 +767,35 @@ void TargetManager::UpdateAttackTargetOverride()
     }
 
     // --- (b) LAB_062ed896: already committed / drifted from the anchor ---
-    if (bCommitted == 1)
+    if (m_Committed == 1)
     {
         return;
     }
 
     // The owner object is not null-tested, as in retail.
     Vector const selfPos =
-        WatchedObject(Sys->Watcher)->get_position();
+        WatchedObject(sys->m_Watcher)->GetPosition();
 
     bool committedThisTick = false;
-    if (AttackState == kAttackStateEngaged)
+    if (m_AttackState == ATTACK_STATE_ENGAGED)
     {
         // The differences are rounded to float; the length runs on the unrounded sum.
-        float const dx = AnchorPosition.x - selfPos.x;
-        float const dy = AnchorPosition.y - selfPos.y;
-        float const dz = AnchorPosition.z - selfPos.z;
+        float const dx = m_AnchorPosition.x - selfPos.x;
+        float const dy = m_AnchorPosition.y - selfPos.y;
+        float const dz = m_AnchorPosition.z - selfPos.z;
         double const dist = CmnAiSteer::InlineFastLength(
             ((double)dx * dx + (double)dz * dz) + (double)dy * dy);
 
-        // JobParams.CombatDriftDistance (Sys+0x1830); below or unordered skips.
-        if (dist >= (double)Job.CombatDriftDistance)
+        // m_JobParams.combatDriftDistance (Sys+0x1830); below or unordered skips.
+        if (dist >= (double)job.combatDriftDistance)
         {
-            pub::AI::ContentCallback* const Listener = behaviorMgr->ContentCbPtr;
-            if (Listener != nullptr)
+            pub::AI::CContentCallback* const listener = behaviorMgr->m_ContentCbPtr;
+            if (listener != nullptr)
             {
-                Listener->combat_drift_event();
+                listener->CombatDriftEvent();
             }
-            bCommitted = true;
-            SetAttackState(kAttackStateCombatOver);
+            m_Committed = true;
+            SetAttackState(ATTACK_STATE_COMBAT_OVER);
             committedThisTick = true;
         }
     }
@@ -803,7 +803,7 @@ void TargetManager::UpdateAttackTargetOverride()
     // Retail falls into the same shared tail (LAB_062ed811) as (a).
     if (committedThisTick)
     {
-        NotifyOverrideCommitTail(Sys);
+        NotifyOverrideCommitTail(sys);
         return;
     }
 
@@ -811,12 +811,12 @@ void TargetManager::UpdateAttackTargetOverride()
     // AmbientScriptInfo::clear (exported) is a 3-dword zero-fill of this local buffer; its
     // class is not modelled.
     int ambientFlags[3] = { 0, 0, 0 };
-    bool const decoded = QueryZonePropertyLevels(Sys->SelfTarget.Iface, ambientFlags) != 0;
+    bool const decoded = QueryZonePropertyLevels(sys->m_SelfTarget.m_Iface, ambientFlags) != 0;
     bool useAmbientTier = false;
     if (decoded)
     {
         int const ambientTier = ClassifyZoneLevelTier(ambientFlags);
-        useAmbientTier = (ambientTier <= Job.FieldTargeting);   // Sys+0x18f8
+        useAmbientTier = (ambientTier <= job.fieldTargeting);   // Sys+0x18f8
     }
     // `useAmbientTier` (retail's frame byte +0x1e) gates one filter in the second neighbour
     // scan below.
@@ -827,16 +827,16 @@ void TargetManager::UpdateAttackTargetOverride()
     float hostileThreshold = -0.6f;              // .rdata:063a0808
     // Retail keeps the vector pointer in a frame slot and the second scan walks the same
     // object, so it is hoisted here.
-    FAiTargetVector* savedTargets = nullptr;
+    AITargetVector* savedTargets = nullptr;
     {
-        FAiTargetList* const targetList = GetAiTargetList(Sys);
-        FAiTargetVector* const targets = targetList->BuildAiTargetList();
+        AITargetList* const targetList = GetAITargetList(sys);
+        AITargetVector* const targets = targetList->BuildAITargetList();
         savedTargets = targets;
 
-        // JobParams.RangeThreshold (Sys+0x1824) picks a fraction of 5000.0f (.rdata:063a0810): the
+        // m_JobParams.rangeThreshold (Sys+0x1824) picks a fraction of 5000.0f (.rdata:063a0810): the
         // doubles 2/3 and 1/3 at .rdata:0639e0f0 / 0639e0e8 for 1 and 2, else all of it. The
         // compare below is done in double.
-        int const proximityTierSel = Job.RangeThreshold;
+        int const proximityTierSel = job.rangeThreshold;
         double proximityLimit = 5000.0;
         if (proximityTierSel == 1)
         {
@@ -847,7 +847,7 @@ void TargetManager::UpdateAttackTargetOverride()
             proximityLimit = 5000.0 * 0.33333333333333331;
         }
 
-        for (FAiTarget* elem = targets->Begin; elem != targets->End; ++elem)
+        for (AITarget* elem = targets->m_Begin; elem != targets->m_End; ++elem)
         {
             float attitude = 0.0f;
             float reverseAttitude = 0.0f;
@@ -857,18 +857,18 @@ void TargetManager::UpdateAttackTargetOverride()
             {
                 continue;
             }
-            ++NumCandidatesA;
+            ++m_NumCandidatesA;
 
             // Only maximally hostile entries (.rdata:063a0804) reach the proximity test.
             if (!(attitude <= -1.0f))
             {
                 continue;
             }
-            ++NumCandidatesB;
+            ++m_NumCandidatesB;
 
             // Slot +0x10 (get_orientation), ICF-folded with get_transform; retail reads the
             // Translation past the Matrix.
-            Vector const& elemPos = ((Transform const&)elem->Iface->get_orientation()).Translation;
+            Vector const& elemPos = ((Transform const&)elem->m_Iface->GetOrientation()).translation;
 
             // selfPos is retail's stack snapshot of the owner position. The differences are
             // rounded to float; the length runs unrounded.
@@ -888,23 +888,23 @@ void TargetManager::UpdateAttackTargetOverride()
 
     // --- aggression-ratio early return ---
     // Retail's raw float bit patterns (0.15/0.35/0.65/0.85/1.0, default 0.5).
-    static unsigned const kAggressionThresholdBits[5] = {
+    static unsigned const AGGRESSION_THRESHOLD_BITS[5] = {
         0x3e19999au, 0x3eb33333u, 0x3f266666u, 0x3f59999au, 0x3f800000u,
     };
-    static unsigned const kAggressionThresholdDefaultBits = 0x3f000000;
-    int const aggressionTierSel = Job.SceneToughnessThreshold;   // Sys+0x1828
+    static unsigned const AGGRESSION_THRESHOLD_DEFAULT_BITS = 0x3f000000;
+    int const aggressionTierSel = job.sceneToughnessThreshold;   // Sys+0x1828
     unsigned const aggressionThresholdBits =
         (aggressionTierSel >= 0 && aggressionTierSel <= 4)
-            ? kAggressionThresholdBits[aggressionTierSel]
-            : kAggressionThresholdDefaultBits;
+            ? AGGRESSION_THRESHOLD_BITS[aggressionTierSel]
+            : AGGRESSION_THRESHOLD_DEFAULT_BITS;
     float const aggressionThreshold = BitCast<float>(aggressionThresholdBits);
 
     // The stored copy is rounded; both compares read the unrounded ratio.
     double const aggressionRatio = GetHostilePowerRatio();
-    AggressionRatio = (float)aggressionRatio;
+    m_AggressionRatio = (float)aggressionRatio;
     if (aggressionRatio != 0.0 && (double)aggressionThreshold < aggressionRatio)
     {
-        SetAttackState(kAttackStateNoEngage);
+        SetAttackState(ATTACK_STATE_NO_ENGAGE);
         return;
     }
 
@@ -918,29 +918,29 @@ void TargetManager::UpdateAttackTargetOverride()
 
     // 16 entries; retail's own guard at both insertion points drops a candidate rather than
     // growing.
-    FAiTarget* candidateSlots[16] = {};
+    AITarget* candidateSlots[16] = {};
     int matchCount = 0;
 
-    for (FAiTarget* cand = savedTargets->Begin; cand != savedTargets->End; ++cand)
+    for (AITarget* cand = savedTargets->m_Begin; cand != savedTargets->m_End; ++cand)
     {
         // A side effect, not a filter: refresh the targeted-enemy count from any player CShip
         // in the list.
-        if (cand->Iface->is_player())
+        if (cand->m_Iface->IsPlayer())
         {
             CShip* const candShip =
-                (CShip*)cand->Iface->cobject();
-            if (candShip != nullptr && IsObjectClass(candShip, CObject::ClassShip))
+                (CShip*)cand->m_Iface->Cobject();
+            if (candShip != nullptr && IsObjectClass(candShip, CObject::CLASS_SHIP))
             {
-                TargetedEnemyCount = candShip->get_targeted_enemy_count();
+                m_TargetedEnemyCount = candShip->GetTargetedEnemyCount();
             }
         }
 
         // Forced targets are admitted immediately -- and retail still runs the whole filter
         // chain on them, so one that also passes is inserted twice. Retail quirk kept; no
         // early break, count re-read each pass.
-        for (int pinned = 0; pinned < NumForcedTargets; ++pinned)
+        for (int pinned = 0; pinned < m_NumForcedTargets; ++pinned)
         {
-            if (cand->Iface->get_id() != ForcedTargets[pinned])
+            if (cand->m_Iface->GetID() != m_ForcedTargets[pinned])
             {
                 continue;
             }
@@ -951,26 +951,26 @@ void TargetManager::UpdateAttackTargetOverride()
             }
         }
 
-        if (cand->bFlagsValid == 0)
+        if (cand->m_FlagsValid == 0)
         {
-            cand->Iface->get_type(cand->CachedFlags);
-            cand->bFlagsValid = 1;
+            cand->m_Iface->GetType(cand->m_CachedFlags);
+            cand->m_FlagsValid = 1;
         }
 
         // Anything whose flags survive the 0xFDFF mask must also be alive. The threshold is
         // the double 0.0 at DAT_0639c430 and only exact equality rejects: NaN passes.
-        if ((cand->CachedFlags & OBJ_SOLAR_NO_WAYPOINT_MASK) != 0)
+        if ((cand->m_CachedFlags & OBJ_SOLAR_NO_WAYPOINT_MASK) != 0)
         {
             float health = 1.0f; // retail seeds the out slot with 1.0f
-            cand->Iface->get_status(health);
+            cand->m_Iface->GetStatus(health);
             if ((double)health == 0.0)
             {
                 continue;
             }
         }
 
-        // JobParams.bAllowPlayerTargeting (Sys+0x1952).
-        if (Job.bAllowPlayerTargeting == 0 && cand->Iface->is_player())
+        // m_JobParams.allowPlayerTargeting (Sys+0x1952).
+        if (job.allowPlayerTargeting == 0 && cand->m_Iface->IsPlayer())
         {
             continue;
         }
@@ -986,13 +986,13 @@ void TargetManager::UpdateAttackTargetOverride()
 
         // Proximity to the owner against the same scaled 5000.0f limit, all unrounded with
         // retail's inlined fast length; only strictly closer passes. Slot +0x10 again.
-        Vector const& candPos = ((Transform const&)cand->Iface->get_orientation()).Translation;
+        Vector const& candPos = ((Transform const&)cand->m_Iface->GetOrientation()).translation;
         double const cdx = (double)candPos.x - selfPos.x;
         double const cdy = (double)candPos.y - selfPos.y;
         double const cdz = (double)candPos.z - selfPos.z;
         double const candDist = CmnAiSteer::InlineFastLength((cdz * cdz + cdy * cdy) + cdx * cdx);
 
-        int const proximityTierSel2 = Job.RangeThreshold;   // Sys+0x1824
+        int const proximityTierSel2 = job.rangeThreshold;   // Sys+0x1824
         double proximityLimit2 = 5000.0; // .rdata:DAT_063a0810
         if (proximityTierSel2 == 1)
         {
@@ -1008,17 +1008,17 @@ void TargetManager::UpdateAttackTargetOverride()
         }
 
         // With a leader override, the candidate must also be within
-        // JobParams.MaximumLeaderTargetDistance (Sys+0x18f4) of the leader; strictly greater
+        // m_JobParams.maximumLeaderTargetDistance (Sys+0x18f4) of the leader; strictly greater
         // rejects.
         if (overrideTarget != nullptr && overrideTarget != owner0)
         {
-            Vector const& candPos2 = ((Transform const&)cand->Iface->get_orientation()).Translation;
-            Vector const& ovrPos = overrideTarget->get_position();
+            Vector const& candPos2 = ((Transform const&)cand->m_Iface->GetOrientation()).translation;
+            Vector const& ovrPos = overrideTarget->GetPosition();
             double const odx = (double)candPos2.x - ovrPos.x;
             double const ody = (double)candPos2.y - ovrPos.y;
             double const odz = (double)candPos2.z - ovrPos.z;
             double const ovrDist = CmnAiSteer::InlineFastLength((odz * odz + ody * ody) + odx * odx);
-            if (ovrDist > (double)Job.MaximumLeaderTargetDistance)
+            if (ovrDist > (double)job.maximumLeaderTargetDistance)
             {
                 continue;
             }
@@ -1028,11 +1028,11 @@ void TargetManager::UpdateAttackTargetOverride()
         if (useAmbientTier)
         {
             int candAmbientFlags[3] = { 0, 0, 0 };
-            if (QueryZonePropertyLevels(cand->Iface, candAmbientFlags) == 0)
+            if (QueryZonePropertyLevels(cand->m_Iface, candAmbientFlags) == 0)
             {
                 continue;
             }
-            if (ClassifyZoneLevelTier(candAmbientFlags) > Job.FieldTargeting)   // Sys+0x18f8
+            if (ClassifyZoneLevelTier(candAmbientFlags) > job.fieldTargeting)   // Sys+0x18f8
             {
                 continue;
             }
@@ -1041,14 +1041,14 @@ void TargetManager::UpdateAttackTargetOverride()
         // The volume-containment test, skipped when the up-front probe query returned 0.
         if (!skipContainmentTest)
         {
-            if (cand->bPosValid == 0)
+            if (cand->m_PosValid == 0)
             {
-                cand->Iface->get_physical_radius(cand->CachedRadius, cand->CachedPos);
-                cand->bPosValid = 1;
+                cand->m_Iface->GetPhysicalRadius(cand->m_CachedRadius, cand->m_CachedPos);
+                cand->m_PosValid = 1;
             }
-            float radiusScratch = cand->CachedRadius; // the arg FUN_062db830 never reads
-            // Retail repeats the bPosValid refresh here; dead, not reproduced.
-            if (!probe->UserZoneContainsPoint(&cand->CachedPos)) // FUN_062db830
+            float radiusScratch = cand->m_CachedRadius; // the arg FUN_062db830 never reads
+            // Retail repeats the m_PosValid refresh here; dead, not reproduced.
+            if (!probe->UserZoneContainsPoint(&cand->m_CachedPos)) // FUN_062db830
             {
                 continue;
             }
@@ -1063,50 +1063,50 @@ void TargetManager::UpdateAttackTargetOverride()
     }
 
     // --- LAB_062edf39: arbitration ---
-    NumSelected = matchCount;
+    m_NumSelected = matchCount;
     int selectionPriority = 0xf; // retail's own seed
     if (matchCount > 0)
     {
         // The current target is the sticky candidate; retail re-reads the owner here, with no
         // null guard.
         IObjRW* stickyTarget = nullptr;
-        WatchedObject(Owner->Watcher)->get_target(stickyTarget);
+        WatchedObject(m_Owner->m_Watcher)->GetTarget(stickyTarget);
 
-        FAiTarget* const selected = SelectAttackCandidate(candidateSlots, matchCount,
+        AITarget* const selected = SelectAttackCandidate(candidateSlots, matchCount,
                                                           stickyTarget, &selectionPriority);
         if (selected != nullptr)
         {
-            IObjInspect* const selectedIface = selected->Iface;
+            IObjInspect* const selectedIface = selected->m_Iface;
 
-            if (selectedIface->is_player())
+            if (selectedIface->IsPlayer())
             {
-                bSelectedIsPlayer = true;
+                m_SelectedIsPlayer = true;
             }
-            SelectionPriority = selectionPriority;
+            m_SelectionPriority = selectionPriority;
 
             // Commit the new target unless the owner is already on it (same pointer, or same
             // id when both are non-null). SUBOBJ_ID_NONE (.rdata:063a4aa4) is 0.
             unsigned const subObjNone = 0; // SUBOBJ_ID_NONE
             // The owner is re-resolved with no null guard, as in retail.
             IObjRW* currentTarget = nullptr;
-            WatchedObject(Owner->Watcher)->get_target(currentTarget);
+            WatchedObject(m_Owner->m_Watcher)->GetTarget(currentTarget);
 
-            bool bAlreadyOnTarget = (static_cast<void*>(currentTarget) == static_cast<void*>(selectedIface));
-            if (!bAlreadyOnTarget && currentTarget != nullptr && selectedIface != nullptr)
+            bool alreadyOnTarget = (static_cast<void*>(currentTarget) == static_cast<void*>(selectedIface));
+            if (!alreadyOnTarget && currentTarget != nullptr && selectedIface != nullptr)
             {
                 // The current target's get_id runs first.
-                unsigned int const CurrentId = currentTarget->get_id();
-                bAlreadyOnTarget = (CurrentId == selectedIface->get_id());
+                unsigned int const currentID = currentTarget->GetID();
+                alreadyOnTarget = (currentID == selectedIface->GetID());
             }
-            if (!bAlreadyOnTarget)
+            if (!alreadyOnTarget)
             {
-                (void)static_cast<IObjAffect*>(WatchedObject(Owner->Watcher))
-                    ->set_target(static_cast<IObjRW*>(selectedIface), (unsigned short)subObjNone, -1);
+                (void)static_cast<IObjAffect*>(WatchedObject(m_Owner->m_Watcher))
+                    ->SetTarget(static_cast<IObjRW*>(selectedIface), (unsigned short)subObjNone, -1);
             }
 
-            SetAttackState(kAttackStateEngaged);
-            // JobParams.bForceAttackFormation (Sys+0x1958).
-            if (Job.bForceAttackFormation == 0)
+            SetAttackState(ATTACK_STATE_ENGAGED);
+            // m_JobParams.bForceAttackFormation (Sys+0x1958).
+            if (job.forceAttackFormation == 0)
             {
                 return;
             }
@@ -1116,13 +1116,13 @@ void TargetManager::UpdateAttackTargetOverride()
                 // Leader-override path: the owner is re-pointed at the leader's target
                 // (directiveProbeTarget) unless already on it. No null guards on the owner.
                 IObjRW* ownerTargetD = nullptr;
-                WatchedObject(Owner->Watcher)->get_target(ownerTargetD);
+                WatchedObject(m_Owner->m_Watcher)->GetTarget(ownerTargetD);
                 if (directiveProbeTarget == ownerTargetD)
                 {
                     return;
                 }
                 IObjRW* ownerTargetE = nullptr;
-                WatchedObject(Owner->Watcher)->get_target(ownerTargetE);
+                WatchedObject(m_Owner->m_Watcher)->GetTarget(ownerTargetE);
                 if (ownerTargetE == directiveProbeTarget)
                 {
                     return;
@@ -1130,22 +1130,22 @@ void TargetManager::UpdateAttackTargetOverride()
                 if (ownerTargetE != nullptr && directiveProbeTarget != nullptr)
                 {
                     // The owner's target's get_id runs first.
-                    unsigned int const OwnerTargetId = ownerTargetE->get_id();
-                    if (OwnerTargetId == directiveProbeTarget->get_id())
+                    unsigned int const ownerTargetID = ownerTargetE->GetID();
+                    if (ownerTargetID == directiveProbeTarget->GetID())
                     {
                         return;
                     }
                 }
-                (void)static_cast<IObjAffect*>(WatchedObject(Owner->Watcher))
-                    ->set_target(directiveProbeTarget, (unsigned short)subObjNone, -1);
+                (void)static_cast<IObjAffect*>(WatchedObject(m_Owner->m_Watcher))
+                    ->SetTarget(directiveProbeTarget, (unsigned short)subObjNone, -1);
                 return;
             }
 
             // No leader override: push the new target onto every non-player formation
             // follower of the owner's ship instead.
             CShip* ownerShip = (CShip*)
-                WatchedObject(Owner->Watcher)->cobject();
-            if (ownerShip == nullptr || !IsObjectClass(ownerShip, CObject::ClassShip))
+                WatchedObject(m_Owner->m_Watcher)->Cobject();
+            if (ownerShip == nullptr || !IsObjectClass(ownerShip, CObject::CLASS_SHIP))
             {
                 ownerShip = nullptr;
             }
@@ -1153,16 +1153,16 @@ void TargetManager::UpdateAttackTargetOverride()
             // Retail calls get_formation_followers even on a null ship (it faults in the
             // callee, 062ee149); the port counts no followers for a non-ship owner.
             unsigned const followerCount =
-                ownerShip != nullptr ? (unsigned)ownerShip->get_formation_followers(followers, 0x20) : 0;
+                ownerShip != nullptr ? (unsigned)ownerShip->GetFormationFollowers(followers, 0x20) : 0;
             // Unsigned count and index.
             for (unsigned f = 0; f < followerCount; ++f)
             {
                 IObjRW* const follower = followers[f];
-                if (follower == nullptr || follower->is_player())
+                if (follower == nullptr || follower->IsPlayer())
                 {
                     continue;
                 }
-                (void)ObjAffectOf(follower)->set_target(static_cast<IObjRW*>(selectedIface),
+                (void)ObjAffectOf(follower)->SetTarget(static_cast<IObjRW*>(selectedIface),
                                                    (unsigned short)subObjNone, -1);
             }
             return;
@@ -1174,34 +1174,34 @@ void TargetManager::UpdateAttackTargetOverride()
     // When the owner still holds a target, retail clears it. No null guards on the owner.
     {
         IObjRW* previousTarget = nullptr;
-        WatchedObject(Owner->Watcher)->get_target(previousTarget);
+        WatchedObject(m_Owner->m_Watcher)->GetTarget(previousTarget);
         if (previousTarget != nullptr)
         {
-            (void)static_cast<IObjAffect*>(WatchedObject(Owner->Watcher))
-                ->set_target(nullptr, SUBOBJ_ID_NONE, -1);
+            (void)static_cast<IObjAffect*>(WatchedObject(m_Owner->m_Watcher))
+                ->SetTarget(nullptr, SUBOBJ_ID_NONE, -1);
         }
     }
-    SetAttackState(kAttackStateCombatOver);
+    SetAttackState(ATTACK_STATE_COMBAT_OVER);
 }
 
 // ---------------------------------------------------------------------------
 // TargetManager::RetargetOwner -- FUN_062ee940, RET 8. Used by FaceBehavior::evaluate.
 // ---------------------------------------------------------------------------
-bool TargetManager::RetargetOwner(IObjRW* Target, unsigned short SubTarget)
+bool CTargetManager::RetargetOwner(IObjRW* target, unsigned short subTarget)
 {
     // No null guard on the ship, as in retail.
-    IObjRW* Current = nullptr;
-    IObjRW* const Ship = WatchedObject(Owner->Watcher);
-    Ship->get_target(Current);
+    IObjRW* current = nullptr;
+    IObjRW* const ship = WatchedObject(m_Owner->m_Watcher);
+    ship->GetTarget(current);
 
-    if (Current == Target)
+    if (current == target)
         return false;
-    if (Current != nullptr && Target != nullptr &&
-        Current->get_id() == Target->get_id())
+    if (current != nullptr && target != nullptr &&
+        current->GetID() == target->GetID())
         return true;
 
     // The ship is re-resolved, then its IObjAffect sub-object.
-    IObjRW* const Again = WatchedObject(Owner->Watcher);
-    static_cast<IObjAffect*>(Again)->set_target(Target, SubTarget, -1);
+    IObjRW* const again = WatchedObject(m_Owner->m_Watcher);
+    static_cast<IObjAffect*>(again)->SetTarget(target, subTarget, -1);
     return true;
 }

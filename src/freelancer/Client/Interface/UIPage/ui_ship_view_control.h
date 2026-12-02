@@ -11,22 +11,22 @@
 
 #include "Interface/ship_view_control.h"
 
-class UiShipViewControl : public ShipViewControl
+class CUIShipViewControl : public CShipViewControl
 {
 public:
     // Inlined into FUN_0059ccf0; +0x570..+0x578 are written by Create.
-    UiShipViewControl();
+    CUIShipViewControl();
     // FUN_0059bff0.
-    ~UiShipViewControl() override;
+    ~CUIShipViewControl() override;
 
     // slot 8 (+0x20) -- LAB_0059c100 (RET 4).
-    void SetTransform(Transform const* NewXform) override;
+    void SetTransform(Transform const* newXform) override;
     // slot 9 (+0x24) -- FUN_0059c010 (RET 8).
-    bool Create(Win3D* NewParent, void* Payload) override;
+    bool Create(CWin3D* newParent, void* payload) override;
 
-    Vector HalfExtent; // +0x570
+    Vector m_HalfExtent; // +0x570
 
 private:
-    UiShipViewControl(UiShipViewControl const&) = delete;
-    UiShipViewControl& operator=(UiShipViewControl const&) = delete;
+    CUIShipViewControl(CUIShipViewControl const&) = delete;
+    CUIShipViewControl& operator=(CUIShipViewControl const&) = delete;
 };

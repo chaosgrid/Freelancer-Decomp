@@ -36,57 +36,57 @@
 #include <stddef.h>
 
 struct FmtStr;
-class RichTextWin;
+class CRichTextWin;
 
 // The answer callback (cdecl): Answer 0 = Accept, 1 = Decline / Close / Escape.
-typedef void(__cdecl* FNnOfferDialogCallback)(void* Context, int Answer);
+typedef void(__cdecl* NNOfferDialogCallback)(void* context, int answer);
 
-class NnOfferDialog : public WinControl, public EventHandler
+class CNNOfferDialog : public CWinControl, public CEventHandler
 {
 public:
     // Inlined into FUN_004a69d0: DAT_0067dcc8 = 1.
-    NnOfferDialog();
+    CNNOfferDialog();
     // FUN_004a6140: DAT_0067dcc8 = 0.
-    ~NnOfferDialog() override;
+    ~CNNOfferDialog() override;
 
     // slot 9 FUN_004a61b0 (RET 8)
-    bool Create(Win3D* NewParent, void* Data) override;
+    bool Create(CWin3D* newParent, void* data) override;
     // slot 42 LAB_004a6590 (RET 0xc)
-    intptr_t SetProperty(int Msg, uintptr_t A, uintptr_t B) override;
+    intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
 
     // Event::Handler face, LAB_004a6600 (RET 4)
-    bool OnEvent(unsigned MsgId) override;
+    bool OnEvent(unsigned msgID) override;
 
     // FUN_004a6630 (thiscall, RET 0x14) -- show Text under the title of offer Type (0..4) with
     // the buttons of that type (Accept / Decline / Close for 0, 1, 3; Close2 for 2, 4);
     // bSingleButton leaves only Accept, centred. Callers: the Gf ScriptSequence 0x00455256 /
     // 0x00455980.
-    void Open(int Type, FmtStr const* Text, bool bSingleButton, FNnOfferDialogCallback Callback,
-              void* Context);
+    void Open(int type, FmtStr const* text, bool singleButton, NNOfferDialogCallback callback,
+              void* context);
 
-    FNnOfferDialogCallback Callback; // +0x330
-    void* Context;                   // +0x334
-    unsigned char bSingleButton;     // +0x338
+    NNOfferDialogCallback m_Callback; // +0x330
+    void* m_Context;                   // +0x334
+    unsigned char m_SingleButton;     // +0x338
     unsigned char Pad339[3];
-    WinControl* AcceptButton;        // +0x33c
-    WinControl* AcceptText;          // +0x340
-    WinControl* CloseButton;         // +0x344
-    WinControl* Title;               // +0x348
-    RichTextWin* OfferText;          // +0x34c
+    CWinControl* m_AcceptButton;        // +0x33c
+    CWinControl* m_AcceptText;          // +0x340
+    CWinControl* m_CloseButton;         // +0x344
+    CWinControl* m_Title;               // +0x348
+    CRichTextWin* m_OfferText;          // +0x34c
     unsigned Field_0x350;            // +0x350 no access in the class's code (004a6140..004a69d0)
-    WinControl* DeclineButton;       // +0x354
-    WinControl* DeclineText;         // +0x358
-    WinControl* Close2Button;        // +0x35c
-    WinControl* CloseText;           // +0x360
+    CWinControl* m_DeclineButton;       // +0x354
+    CWinControl* m_DeclineText;         // +0x358
+    CWinControl* m_Close2Button;        // +0x35c
+    CWinControl* m_CloseText;           // +0x360
 };
 
-static_assert(sizeof(void*) != 4 || sizeof(NnOfferDialog) == 0x364,
+static_assert(sizeof(void*) != 4 || sizeof(CNNOfferDialog) == 0x364,
               "retail NN_OfferDialog is 0x364 bytes (operator_new 004a69e8)");
-static_assert(sizeof(void*) != 4 || offsetof(NnOfferDialog, Callback) == 0x330,
+static_assert(sizeof(void*) != 4 || offsetof(CNNOfferDialog, m_Callback) == 0x330,
               "NN_OfferDialog +0x330 callback");
-static_assert(sizeof(void*) != 4 || offsetof(NnOfferDialog, bSingleButton) == 0x338,
+static_assert(sizeof(void*) != 4 || offsetof(CNNOfferDialog, m_SingleButton) == 0x338,
               "NN_OfferDialog +0x338 single-button byte");
-static_assert(sizeof(void*) != 4 || offsetof(NnOfferDialog, AcceptButton) == 0x33c,
+static_assert(sizeof(void*) != 4 || offsetof(CNNOfferDialog, m_AcceptButton) == 0x33c,
               "NN_OfferDialog +0x33c accept button");
-static_assert(sizeof(void*) != 4 || offsetof(NnOfferDialog, CloseText) == 0x360,
+static_assert(sizeof(void*) != 4 || offsetof(CNNOfferDialog, m_CloseText) == 0x360,
               "NN_OfferDialog +0x360 close text");

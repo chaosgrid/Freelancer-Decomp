@@ -19,102 +19,102 @@ namespace AlchemyImpl
 {
     // FUN_06244ef0 forwards the original Dt word and reloads the library and handle
     // after AdvanceTime before fetching the current frame.
-    void FFxTextureWrapper::Advance(const float& Dt)
+    void FXTextureWrapper::Advance(const float& dt)
     {
-        if (Handle == -1)
+        if (m_Handle == -1)
             return;
-        G_TextureLibrary->AdvanceTime(Handle, Dt);
-        G_TextureLibrary->GetFrame(
-            Handle, kTextureFrameCurrent, reinterpret_cast<unsigned long*>(Frame));
+        g_TextureLibrary->AdvanceTime(m_Handle, dt);
+        g_TextureLibrary->GetFrame(
+            m_Handle, TEXTURE_FRAME_CURRENT, reinterpret_cast<unsigned long*>(m_Frame));
     }
 
     __declspec(noinline) double ForwardAppearanceSingleEval(
-        INestedSingleRamp* Ramp, const float& OuterTime, const float& InnerTime)
+        INestedSingleRamp* ramp, const float& outerTime, const float& innerTime)
     {
-        return Ramp->Eval(OuterTime, InnerTime);
+        return ramp->Eval(outerTime, innerTime);
     }
 
     __declspec(noinline) unsigned long ForwardAppearanceColorEval(
-        IRampColorRamp* Ramp, const float& OuterTime, const float& InnerTime)
+        IRampColorRamp* ramp, const float& outerTime, const float& innerTime)
     {
-        return Ramp->EvalPacked(OuterTime, InnerTime);
+        return ramp->EvalPacked(outerTime, innerTime);
     }
 
-    __declspec(noinline) float* ForwardAppearanceRgbEval(
-        IRampColorRamp* Ramp, float* Out, const float& OuterTime, const float& InnerTime)
+    __declspec(noinline) float* ForwardAppearanceRGBEval(
+        IRampColorRamp* ramp, float* out, const float& outerTime, const float& innerTime)
     {
-        return Ramp->EvalRgb(Out, OuterTime, InnerTime);
+        return ramp->EvalRGB(out, outerTime, innerTime);
     }
 
-    __declspec(noinline) void ForwardAppearanceSinCos(const float& Angle, float* Output)
+    __declspec(noinline) void ForwardAppearanceSinCos(const float& angle, float* output)
     {
-        G_AlchemySinCos(Angle, Output);
+        g_AlchemySinCos(angle, output);
     }
 
-    __declspec(noinline) GENRESULT ForwardEmitterPad46(
-        IGenericFx* Appearance, const float* Six, const float& AgeOffset, const float& LifeSpan)
+    __declspec(noinline) Genresult ForwardEmitterPad46(
+        IGenericFx* appearance, const float* six, const float& ageOffset, const float& lifeSpan)
     {
-        return Appearance->TestParticleSpawn(Six, AgeOffset, LifeSpan);
+        return appearance->TestParticleSpawn(six, ageOffset, lifeSpan);
     }
 
-    __declspec(noinline) GENRESULT ForwardEmitterPad47(
-        IGenericFx* Appearance, const float* Six, const float& AgeOffset, const float& LifeSpan)
+    __declspec(noinline) Genresult ForwardEmitterPad47(
+        IGenericFx* appearance, const float* six, const float& ageOffset, const float& lifeSpan)
     {
-        return Appearance->SpawnParticle(Six, AgeOffset, LifeSpan);
+        return appearance->SpawnParticle(six, ageOffset, lifeSpan);
     }
 
     // LAB_0621f7f0: node+0x64, with the original argument.
-    __declspec(noinline) GENRESULT DACOM_API FFxEffectObject::SetAge(float Age)
+    __declspec(noinline) Genresult DACOM_API CFXEffectObject::SetAge(float age)
     {
-        return WalkNodes(&IGenericFx::SetNodeAge, Age);
+        return WalkNodes(&IGenericFx::SetNodeAge, age);
     }
 
     // LAB_0621f820: node+0x5c, with the original argument.
-    __declspec(noinline) GENRESULT DACOM_API FFxEffectObject::SetOuterTime(float OuterTime)
+    __declspec(noinline) Genresult DACOM_API CFXEffectObject::SetOuterTime(float outerTime)
     {
-        return WalkNodes(&IGenericFx::SetNodeOuterTime, OuterTime);
+        return WalkNodes(&IGenericFx::SetNodeOuterTime, outerTime);
     }
 
     // LAB_0621f850: node+0x88, with the original argument.
-    __declspec(noinline) GENRESULT DACOM_API FFxEffectObject::SetLodInput(float LodInput)
+    __declspec(noinline) Genresult DACOM_API CFXEffectObject::SetLODInput(float lodInput)
     {
-        return WalkNodes(&IGenericFx::SetNodeLodInput, LodInput);
+        return WalkNodes(&IGenericFx::SetNodeLODInput, lodInput);
     }
 
-    __declspec(noinline) GENRESULT FFxEffectObject::WalkNodes(
-        GENRESULT (DACOM_API IGenericFx::*Method)(float), float Value)
+    __declspec(noinline) Genresult CFXEffectObject::WalkNodes(
+        Genresult (DACOM_API IGenericFx::*method)(float), float value)
     {
-        const unsigned long Count = NodeCount_;
-        FFxEffectNodeRec* Record = Nodes_;
-        for (unsigned long Index = 0; Index < Count; ++Index, ++Record)
+        const unsigned long count = m_NodeCount;
+        FXEffectNodeRec* record = m_Nodes;
+        for (unsigned long index = 0; index < count; ++index, ++record)
         {
-            (static_cast<IGenericFx*>(Record->Node)->*Method)(Value);
+            (static_cast<IGenericFx*>(record->node)->*method)(value);
         }
         return GR_OK;
     }
 
     // FUN_0622f6a0/FUN_0622fcf0 compare a field through x87, then forward its raw bits.
-    __declspec(noinline) void FxParticleAppearance::ForwardEffectFloat(
-        IFxEffect* Effect, GENRESULT (DACOM_API IFxEffect::*Method)(float),
-        const float& Value)
+    __declspec(noinline) void CFXParticleAppearance::ForwardEffectFloat(
+        IFxEffect* effect, Genresult (DACOM_API IFxEffect::*method)(float),
+        const float& value)
     {
-        (Effect->*Method)(Value);
+        (effect->*method)(value);
     }
 
     // FUN_0622f8b0/FUN_0622f960 first store through x87 in their original TU,
     // then pass the original parameter by reference to this pure forwarding walk.
-    __declspec(noinline) void FxParticleAppearance::ForwardChildFloat(
-        GENRESULT (DACOM_API IFxEffect::*Method)(float), const float& Value)
+    __declspec(noinline) void CFXParticleAppearance::ForwardChildFloat(
+        Genresult (DACOM_API IFxEffect::*method)(float), const float& value)
     {
-        FPooledParticle* Record = InstanceListHead_;
-        while (Record != nullptr)
+        PooledParticle* record = m_InstanceListHead;
+        while (record != nullptr)
         {
-            FParticleAppRecord* const R = reinterpret_cast<FParticleAppRecord*>(Record);
-            if (R->LifeEffect != nullptr)
-                (R->LifeEffect->*Method)(Value);
-            if (R->DeathEffect != nullptr)
-                (R->DeathEffect->*Method)(Value);
-            Record = Record->Next;
+            ParticleAppRecord* const r = reinterpret_cast<ParticleAppRecord*>(record);
+            if (r->lifeEffect != nullptr)
+                (r->lifeEffect->*method)(value);
+            if (r->deathEffect != nullptr)
+                (r->deathEffect->*method)(value);
+            record = record->next;
         }
     }
 }

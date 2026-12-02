@@ -50,7 +50,7 @@ void RPCPacketBuildListSentinel(void* listHeader, unsigned int nodeSize);
 void RPCPacketDestroyEmbeddedList(void* listHeader);
 
 // ===========================================================================
-// CRPCMarshalStream -- the cursor the packet codec slots run on.
+// RPCMarshalStream -- the cursor the packet codec slots run on.
 //
 // Modelled on the CREATESHIP/CREATESOLAR codec pair (encoder FUN_06da3720, decoder
 // FUN_06da4020, driven from the Encode/Decode slots 0x06d97d20 / 0x06d98250 and 0x06dac7c0 /
@@ -69,7 +69,7 @@ void RPCPacketDestroyEmbeddedList(void* listHeader);
 // Error codes are per direction and double as the codec's return value: 0x16 encode, 0x17
 // decode.
 // ===========================================================================
-class CRPCMarshalStream {
+class RPCMarshalStream {
 public:
     // Retail's two direction codes, used both as the sticky error and as the value the
     // codec returns to its caller.
@@ -94,7 +94,7 @@ public:
     static const double TENTH_INV_SCALE;         // 1/25.5
 
     // Mirrors the slot prologue. inBuffer/inCapacity are the codec's own two arguments.
-    CRPCMarshalStream(CDAPacket& inPacket, void* inBuffer, unsigned int inCapacity);
+    RPCMarshalStream(CDAPacket& inPacket, void* inBuffer, unsigned int inCapacity);
 
     unsigned int GetError() const { return m_Packet.m_MarshalError; }
     bool Failed() const { return m_Packet.m_MarshalError != 0; }
@@ -268,14 +268,14 @@ int RPCRegisterServerPackets(CPacketFactory* packetFactory);   // retail FUN_06d
 int RPCRegisterClientPackets(CPacketFactory* packetFactory);   // retail FUN_06d9f100
 
 // ===========================================================================
-// CPacketQueue / CRPCConnection -- the connection and its four packet queues.
+// PacketQueue / CRPCConnection -- the connection and its four packet queues.
 //
 // The connection is the 0x30-byte object FUN_06d88280 allocates (+0x00..+0x10 and the byte
 // at +0x14 zeroed):
-//   +0x00  CPacketQueue*  server-bound read  queue   (FUN_06d86580 pops from it)
-//   +0x04  CPacketQueue*  server-bound write queue   (FUN_06d86150 tries it first, then +0x00)
-//   +0x08  CPacketQueue*  client-bound read  queue   (FUN_06d864a0 pops; IServerImpl::Update)
-//   +0x0c  CPacketQueue*  client-bound write queue   (FUN_06d85e00 tries it first, then +0x08)
+//   +0x00  PacketQueue*  server-bound read  queue   (FUN_06d86580 pops from it)
+//   +0x04  PacketQueue*  server-bound write queue   (FUN_06d86150 tries it first, then +0x00)
+//   +0x08  PacketQueue*  client-bound read  queue   (FUN_06d864a0 pops; IServerImpl::Update)
+//   +0x0c  PacketQueue*  client-bound write queue   (FUN_06d85e00 tries it first, then +0x08)
 //   +0x10  unsigned int   the Start() mode
 //   +0x14  bool           started
 //   +0x18  CRITICAL_SECTION (0x18 bytes, completing the 0x30)
@@ -293,9 +293,9 @@ int RPCRegisterClientPackets(CPacketFactory* packetFactory);   // retail FUN_06d
 // The port uses std::deque<CDAPacket*>. Retail's push/pop take no lock, and neither do
 // ours; the CRITICAL_SECTION is only ever initialised (Start) and deleted (FUN_06d857c0).
 // ===========================================================================
-class CPacketQueue {
+class PacketQueue {
 public:
-    explicit CPacketQueue(unsigned char inMode);
+    explicit PacketQueue(unsigned char inMode);
 
     void Push(CDAPacket* packet);     // retail deque::push_back
     CDAPacket* Pop();                 // retail front() + pop_front()
@@ -308,7 +308,7 @@ private:
     std::deque<CDAPacket*> m_Packets;   // +0x04 .. +0x2f
 };
 
-class CRPCConnection {
+class RPCConnection {
 public:
     // FUN_06d85b60 return codes.
     enum StartResult {
@@ -328,8 +328,8 @@ public:
         PUSH_NO_QUEUE        = 4
     };
 
-    CRPCConnection();                   // the stores FUN_06d88280 makes
-    ~CRPCConnection();                  // retail FUN_06d857c0; `delete` adds the free after it
+    RPCConnection();                   // the stores FUN_06d88280 makes
+    ~RPCConnection();                  // retail FUN_06d857c0; `delete` adds the free after it
 
     unsigned int Start(unsigned int inMode);    // retail FUN_06d85b60
     unsigned int GetMode() const { return m_Mode; }
@@ -340,12 +340,12 @@ public:
     CDAPacket* PopClientBound();                      // retail FUN_06d864a0
 
 private:
-    void DestroyQueue(CPacketQueue* queue);             // one arm of FUN_06d857c0
+    void DestroyQueue(PacketQueue* queue);             // one arm of FUN_06d857c0
 
-    CPacketQueue* m_ServerBoundRead;      // +0x00
-    CPacketQueue* m_ServerBoundWrite;     // +0x04  null in mode 1
-    CPacketQueue* m_ClientBoundRead;      // +0x08
-    CPacketQueue* m_ClientBoundWrite;     // +0x0c  null in mode 1
+    PacketQueue* m_ServerBoundRead;      // +0x00
+    PacketQueue* m_ServerBoundWrite;     // +0x04  null in mode 1
+    PacketQueue* m_ClientBoundRead;      // +0x08
+    PacketQueue* m_ClientBoundWrite;     // +0x0c  null in mode 1
     unsigned int  m_Mode;                 // +0x10
     bool          m_Started;             // +0x14
     // +0x18. Initialised only on Start's success path, deleted unconditionally by the
@@ -367,7 +367,7 @@ private:
 // DAT_06dbbd58, so a second Connect in the same load would get the freed pointer back.
 // freelancer.exe never does that: it FreeLibrary()s the module right after Shutdown
 // (ShutdownLocalServer, src/freelancer/Client/server_connect.cpp).
-extern CRPCConnection* g_RPCConnection;
+extern RPCConnection* g_RPCConnection;
 // The packet-type registry is not a module global: IServerImpl and the IClient proxy each
 // hold it at this+0x08, filled from RPCGetPacketFactory().
 // .data:0x06dbbcd8 / 0x06dbbcd4 -- the real client interfaces inside freelancer.exe
@@ -384,7 +384,7 @@ extern bool g_RPCConnected;
 // IServerImpl::Connect starts it with FUN_06d85b60(conn, 1); IClient slot 16 only fetches
 // it. A packet pushed before Connect is dropped by PushToServer or IClient slot 9, as in
 // retail.
-CRPCConnection* RPCCreateConnection();
+RPCConnection* RPCCreateConnection();
 
 // ===========================================================================
 // Incoming dispatch -- retail IServerImpl::HandlePacket (0x06d81170)

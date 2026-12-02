@@ -20,117 +20,117 @@ namespace
     //   0.5 * (2*P1 + ((-P0 + P2)*T + ((2P0 - 5P1 + 4P2 - P3)*T2 + (3P1 + -P0 - 3P2 + P3)*T3)))
     // The two inner sums are added before the 2*P1 term; the last add and the * 0.5 run on
     // the stack.
-    float SplineComponent(float P0, float P1, float P2, float P3, float T, float T2, float T3)
+    float SplineComponent(float p0, float p1, float p2, float p3, float t, float t2, float t3)
     {
-        float const TwoP1 = P1 * 2.0f;
-        float const Linear = (-P0 + P2) * T;
-        float const Quadratic = ((P0 + P0) - P1 * 5.0f + P2 * 4.0f - P3) * T2;
-        float const Cubic = (P1 * 3.0f + -P0 - P2 * 3.0f + P3) * T3;
-        float const Rest = Linear + (Quadratic + Cubic);
-        return (float)(((double)TwoP1 + Rest) * 0.5);
+        float const twoP1 = p1 * 2.0f;
+        float const linear = (-p0 + p2) * t;
+        float const quadratic = ((p0 + p0) - p1 * 5.0f + p2 * 4.0f - p3) * t2;
+        float const cubic = (p1 * 3.0f + -p0 - p2 * 3.0f + p3) * t3;
+        float const rest = linear + (quadratic + cubic);
+        return (float)(((double)twoP1 + rest) * 0.5);
     }
 }
 
-Vector ICRSplineSegment::calculate_spline_vector(float T)
+Vector ICRSplineSegment::CalculateSplineVector(float t)
 {
     // T*T is stored as float (FST); T^3 multiplies the unrounded T*T by T on the stack.
-    float const T2 = T * T;
-    float const T3 = (float)((double)T * T * T);
+    float const t2 = t * t;
+    float const t3 = (float)((double)t * t * t);
 
-    Vector Result;
-    Result.x = SplineComponent(P0.x, P1.x, P2.x, P3.x, T, T2, T3);
-    Result.y = SplineComponent(P0.y, P1.y, P2.y, P3.y, T, T2, T3);
-    Result.z = SplineComponent(P0.z, P1.z, P2.z, P3.z, T, T2, T3);
-    return Result;
+    Vector result;
+    result.x = SplineComponent(m_P0.x, m_P1.x, m_P2.x, m_P3.x, t, t2, t3);
+    result.y = SplineComponent(m_P0.y, m_P1.y, m_P2.y, m_P3.y, t, t2, t3);
+    result.z = SplineComponent(m_P0.z, m_P1.z, m_P2.z, m_P3.z, t, t2, t3);
+    return result;
 }
 
-Vector ICRSplineSegment::calculate_spline_tangent(float T)
+Vector ICRSplineSegment::CalculateSplineTangent(float t)
 {
     // 06332bb0: the 0.001 offset is a double (0639c9f0); the shifted T goes out as float.
-    Vector const A = calculate_spline_vector((float)((double)T - 0.001));
-    Vector const B = calculate_spline_vector((float)((double)T + 0.001));
+    Vector const a = CalculateSplineVector((float)((double)t - 0.001));
+    Vector const b = CalculateSplineVector((float)((double)t + 0.001));
 
     // The differences stay on the stack, except that the z difference is also stored as
     // float (FST) and that float is the second factor of z*z and the source of Result.z.
-    double const Dx = (double)B.x - A.x;
-    double const Dy = (double)B.y - A.y;
-    double const Dz = (double)B.z - A.z;
-    float const DzStored = (float)Dz;
+    double const dx = (double)b.x - a.x;
+    double const dy = (double)b.y - a.y;
+    double const dz = (double)b.z - a.z;
+    float const dzStored = (float)dz;
 
-    float const InvLen = (float)(1.0 / std::sqrt(Dz * DzStored + Dy * Dy + Dx * Dx));
-    Vector Result;
-    Result.x = (float)(Dx * InvLen);
-    Result.y = (float)(Dy * InvLen);
-    Result.z = DzStored * InvLen;
-    return Result;
+    float const invLen = (float)(1.0 / std::sqrt(dz * dzStored + dy * dy + dx * dx));
+    Vector result;
+    result.x = (float)(dx * invLen);
+    result.y = (float)(dy * invLen);
+    result.z = dzStored * invLen;
+    return result;
 }
 
-void ICRSplineSegment::calculate_arclength()
+void ICRSplineSegment::CalculateArclength()
 {
     // 06332c60. The first chord is measured from the raw P0, not from spline(0) == P1.
-    float PrevX = P0.x, PrevY = P0.y, PrevZ = P0.z;
-    float const Step = (float)(1.0 / (double)SampleCount);
-    ArcLength = 0.0f;
-    for (unsigned i = 1; i <= SampleCount; ++i)
+    float prevX = m_P0.x, prevY = m_P0.y, prevZ = m_P0.z;
+    float const step = (float)(1.0 / (double)m_SampleCount);
+    m_ArcLength = 0.0f;
+    for (unsigned i = 1; i <= m_SampleCount; ++i)
     {
-        Vector const V = calculate_spline_vector((float)((double)i * Step));
-        double const Dx = (double)V.x - PrevX;
-        double const Dy = (double)V.y - PrevY;
-        double const Dz = (double)V.z - PrevZ;
-        PrevX = V.x;
-        PrevY = V.y;
-        PrevZ = V.z;
-        ArcLength = (float)(std::sqrt(Dz * Dz + Dy * Dy + Dx * Dx) * Step + ArcLength);
+        Vector const v = CalculateSplineVector((float)((double)i * step));
+        double const dx = (double)v.x - prevX;
+        double const dy = (double)v.y - prevY;
+        double const dz = (double)v.z - prevZ;
+        prevX = v.x;
+        prevY = v.y;
+        prevZ = v.z;
+        m_ArcLength = (float)(std::sqrt(dz * dz + dy * dy + dx * dx) * step + m_ArcLength);
     }
 }
 
-float ICRSplineSegment::get_spline_length()
+float ICRSplineSegment::GetSplineLength()
 {
     // 06332d30. The first chord is measured from P1 here, unlike calculate_arclength.
-    float PrevX = P1.x, PrevY = P1.y, PrevZ = P1.z;
-    float Total = 0.0f;
-    for (unsigned i = 1; i <= SampleCount; ++i)
+    float prevX = m_P1.x, prevY = m_P1.y, prevZ = m_P1.z;
+    float total = 0.0f;
+    for (unsigned i = 1; i <= m_SampleCount; ++i)
     {
         // Retail quirk: the parameter is an unsigned integer division, so T is 0 for every
         // step but the last, which is 1.
-        Vector const V = calculate_spline_vector((float)(i / SampleCount));
-        double const Dx = (double)V.x - PrevX;
-        double const Dy = (double)V.y - PrevY;
-        double const Dz = (double)V.z - PrevZ;
-        PrevX = V.x;
-        PrevY = V.y;
-        PrevZ = V.z;
-        Total = (float)(std::sqrt(Dz * Dz + Dy * Dy + Dx * Dx) + Total);
+        Vector const v = CalculateSplineVector((float)(i / m_SampleCount));
+        double const dx = (double)v.x - prevX;
+        double const dy = (double)v.y - prevY;
+        double const dz = (double)v.z - prevZ;
+        prevX = v.x;
+        prevY = v.y;
+        prevZ = v.z;
+        total = (float)(std::sqrt(dz * dz + dy * dy + dx * dx) + total);
     }
-    return Total;
+    return total;
 }
 
-float ICRSplineSegment::get_t_from_point(Vector const& Point, float StartT, float StepT)
+float ICRSplineSegment::GetTFromPoint(Vector const& point, float startT, float stepT)
 {
     // 06332df0. A forward line search: step T while the squared distance to Point does not
     // get worse, and return the last accepted T. Can loop forever, as retail.
     // The first distance sums dx^2 + dz^2 + dy^2 and is stored as float; the loop sums
     // dz^2 + dy^2 + dx^2 and compares the unstored value, stopping only when greater (equal or
     // unordered keeps going).
-    Vector const Start = calculate_spline_vector(StartT);
-    double const StartDx = (double)Start.x - Point.x;
-    double const StartDy = (double)Start.y - Point.y;
-    double const StartDz = (double)Start.z - Point.z;
-    float BestDist = (float)(StartDx * StartDx + StartDz * StartDz + StartDy * StartDy);
+    Vector const start = CalculateSplineVector(startT);
+    double const startDx = (double)start.x - point.x;
+    double const startDy = (double)start.y - point.y;
+    double const startDz = (double)start.z - point.z;
+    float bestDist = (float)(startDx * startDx + startDz * startDz + startDy * startDy);
 
-    float T = StartT;
+    float t = startT;
     for (;;)
     {
-        float const NextT = T + StepT;
-        Vector const V = calculate_spline_vector(NextT);
-        double const Dx = (double)V.x - Point.x;
-        double const Dy = (double)V.y - Point.y;
-        double const Dz = (double)V.z - Point.z;
-        double const NextDist = Dz * Dz + Dy * Dy + Dx * Dx;
-        if (NextDist > BestDist)
+        float const nextT = t + stepT;
+        Vector const v = CalculateSplineVector(nextT);
+        double const dx = (double)v.x - point.x;
+        double const dy = (double)v.y - point.y;
+        double const dz = (double)v.z - point.z;
+        double const nextDist = dz * dz + dy * dy + dx * dx;
+        if (nextDist > bestDist)
             break;
-        BestDist = (float)NextDist;
-        T = NextT;
+        bestDist = (float)nextDist;
+        t = nextT;
     }
-    return T;
+    return t;
 }

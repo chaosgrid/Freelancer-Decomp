@@ -27,113 +27,113 @@
 
 namespace Archetype
 {
-    std::map<unsigned, Explosion> GExplosionDb;
+    std::map<unsigned, Explosion> g_ExplosionDB;
 
-    Asteroid::Asteroid(ICliObj* InCompanion)
-        : Root(InCompanion)
-        , DetectRadius(25.0f)
-        , ExplosionOffset(0.0f)
-        , RechargeTime(1000.0f)
+    CAsteroidArchetype::CAsteroidArchetype(ICliObj* inCompanion)
+        : CRootArchetype(inCompanion)
+        , m_DetectRadius(25.0f)
+        , m_ExplosionOffset(0.0f)
+        , m_RechargeTime(1000.0f)
     {
-        ObjectType = OBJ_ASTEROID;
+        m_ObjectType = OBJ_ASTEROID;
     }
 
-    bool Asteroid::read(INI_Reader& Reader)
+    bool CAsteroidArchetype::Read(INIReader& reader)
     {
         // No "inherit" case: LoadAsteroids (062fa2c0) handles that key before calling read().
-        if (Root::read(Reader))
+        if (CRootArchetype::Read(reader))
             return true;
 
-        if (Reader.is_value("detect_radius"))
+        if (reader.IsValue("detect_radius"))
         {
-            DetectRadius = Reader.get_value_float(0);
-            return true;
-        }
-
-        if (Reader.is_value("explosion_offset"))
-        {
-            ExplosionOffset = Reader.get_value_float(0);
+            m_DetectRadius = reader.GetValueFloat(0);
             return true;
         }
 
-        if (Reader.is_value("recharge_time"))
+        if (reader.IsValue("explosion_offset"))
         {
-            RechargeTime = Reader.get_value_float(0);
+            m_ExplosionOffset = reader.GetValueFloat(0);
+            return true;
+        }
+
+        if (reader.IsValue("recharge_time"))
+        {
+            m_RechargeTime = reader.GetValueFloat(0);
             return true;
         }
 
         return false;
     }
 
-    AClassType Asteroid::get_class_type() const
+    AClassType CAsteroidArchetype::GetClassType() const
     {
         // Retail 0xfd90.
-        return AClassAsteroid;
+        return A_CLASS_ASTEROID;
     }
 
-    DynamicAsteroid::DynamicAsteroid(ICliObj* InCompanion)
-        : Root(InCompanion)
+    CDynamicAsteroidArchetype::CDynamicAsteroidArchetype(ICliObj* inCompanion)
+        : CRootArchetype(inCompanion)
     {
-        ObjectType = OBJ_DYNAMIC_ASTEROID;
+        m_ObjectType = OBJ_DYNAMIC_ASTEROID;
     }
 
     // FUN_062fa0b0
-    bool DynamicAsteroid::read(INI_Reader& Reader)
+    bool CDynamicAsteroidArchetype::Read(INIReader& reader)
     {
-        return Root::read(Reader) != false;
+        return CRootArchetype::Read(reader) != false;
     }
 
-    AClassType DynamicAsteroid::get_class_type() const
+    AClassType CDynamicAsteroidArchetype::GetClassType() const
     {
         // Retail 0xfe80.
-        return AClassDynamicAsteroid;
+        return A_CLASS_DYNAMIC_ASTEROID;
     }
 
     MotorData::MotorData()
-        : VtableUnused(0)
-        , Delay(0.0f)
-        , Accel(15.0f)
-        , Lifetime(1.5f)
+        : m_VtableUnused(0)
+        , m_Delay(0.0f)
+        , m_Accel(15.0f)
+        , m_Lifetime(1.5f)
     {
-        Nickname.clear();
+        m_Nickname.Clear();
     }
 
-    void MotorData::redefine(MotorData const& Other)
+    void MotorData::Redefine(MotorData const& other)
     {
         // FUN_062f7ba0 (vtable 063a1ecc slot 1; not disassembled by Ghidra). Unequal or
         // unordered copies; the nickname is not touched.
-        if (Other.Accel != Accel)
-            Accel = Other.Accel;
-        if (Other.Lifetime != Lifetime)
-            Lifetime = Other.Lifetime;
-        if (Other.Delay != Delay)
-            Delay = Other.Delay;
+        if (other.m_Accel != m_Accel)
+            m_Accel = other.m_Accel;
+        if (other.m_Lifetime != m_Lifetime)
+            m_Lifetime = other.m_Lifetime;
+        if (other.m_Delay != m_Delay)
+            m_Delay = other.m_Delay;
     }
 
-    bool MotorData::read(INI_Reader& Reader)
+    bool MotorData::Read(INIReader& reader)
     {
         // FUN_062f7b00. "nickname" uses the no-argument get_value_string (the whole value).
-        if (Reader.is_value("nickname"))
+        if (reader.IsValue("nickname"))
         {
-            Nickname.Id = CreateID(Reader.get_value_string());
+            m_Nickname.m_ID = CreateID(reader.GetValueString());
             return true;
         }
 
-        if (Reader.is_value("accel"))
+        if (reader.IsValue("accel"))
         {
-            Accel = Reader.get_value_float(0);
+            m_Accel = reader.GetValueFloat(0);
             return true;
         }
 
-        if (Reader.is_value("lifetime"))
+        if (reader.IsValue("lifetime"))
         {
-            Lifetime = Reader.get_value_float(0);
+            m_Lifetime = reader.GetValueFloat(0);
             return true;
         }
 
-        if (Reader.is_value("delay"))
+        if (reader.IsValue("delay"))
         {
-            Delay = Reader.get_value_float(0);
+            m_Delay = reader.GetValueFloat(0);
             return true;
         }
 
@@ -141,124 +141,124 @@ namespace Archetype
     }
 
     // FUN_0630b730; the field values are exactly reset()'s.
-    Explosion::Explosion(ID_String const& InNickname)
-        : Nickname(InNickname)
+    Explosion::Explosion(IDString const& inNickname)
+        : m_Nickname(inNickname)
     {
-        reset();
+        Reset();
     }
 
-    void Explosion::reset()
+    void Explosion::Reset()
     {
-        Radius = 0.0f;
-        Impulse = 0.0f;
-        HullDamage = 0.0f;
-        EnergyDamage = 0.0f;
-        Process = ProcessDisappear;
-        Lifetime = 0.0f;
-        LifetimeMax = 10000.0f;
-        Effects.clear();
-        NumChildPieces = 0;
-        DebrisImpulse = 5.0f;
-        InnardsDebrisStartTime = -1.0f;
-        InnardsDebrisNum = 0.0f;
-        InnardsDebrisRadius = 0.0f;
-        InnardsDebrisObjects.clear();
-        DebrisTypes.clear();
+        m_Radius = 0.0f;
+        m_Impulse = 0.0f;
+        m_HullDamage = 0.0f;
+        m_EnergyDamage = 0.0f;
+        m_Process = PROCESS_DISAPPEAR;
+        m_Lifetime = 0.0f;
+        m_LifetimeMax = 10000.0f;
+        m_Effects.clear();
+        m_NumChildPieces = 0;
+        m_DebrisImpulse = 5.0f;
+        m_InnardsDebrisStartTime = -1.0f;
+        m_InnardsDebrisNum = 0.0f;
+        m_InnardsDebrisRadius = 0.0f;
+        m_InnardsDebrisObjects.clear();
+        m_DebrisTypes.clear();
     }
 
-    bool Explosion::read(INI_Reader& Reader)
+    bool Explosion::Read(INIReader& reader)
     {
-        if (Reader.is_value("radius"))
+        if (reader.IsValue("radius"))
         {
-            Radius = Reader.get_value_float(0);
+            m_Radius = reader.GetValueFloat(0);
             return true;
         }
-        if (Reader.is_value("impulse"))
+        if (reader.IsValue("impulse"))
         {
-            Impulse = Reader.get_value_float(0);
+            m_Impulse = reader.GetValueFloat(0);
             return true;
         }
-        if (Reader.is_value("hull_damage"))
+        if (reader.IsValue("hull_damage"))
         {
-            HullDamage = Reader.get_value_float(0);
+            m_HullDamage = reader.GetValueFloat(0);
             return true;
         }
-        if (Reader.is_value("energy_damage"))
+        if (reader.IsValue("energy_damage"))
         {
-            EnergyDamage = Reader.get_value_float(0);
+            m_EnergyDamage = reader.GetValueFloat(0);
             return true;
         }
-        if (Reader.is_value("lifetime"))
+        if (reader.IsValue("lifetime"))
         {
-            Lifetime = Reader.get_value_float(0);
-            if (Reader.is_value_empty(1))
-                LifetimeMax = Lifetime;
+            m_Lifetime = reader.GetValueFloat(0);
+            if (reader.IsValueEmpty(1))
+                m_LifetimeMax = m_Lifetime;
             else
-                LifetimeMax = Reader.get_value_float(1);
+                m_LifetimeMax = reader.GetValueFloat(1);
             return true;
         }
-        if (Reader.is_value("effect"))
+        if (reader.IsValue("effect"))
         {
-            FExplosionEffect Effect;
-            Effect.Fx.Id = CreateID(Reader.get_value_string(0));
-            if (Reader.is_value_empty(1))
-                Effect.Strength = -1.0f;
+            ExplosionEffect effect;
+            effect.fx.m_ID = CreateID(reader.GetValueString(0));
+            if (reader.IsValueEmpty(1))
+                effect.strength = -1.0f;
             else
-                Effect.Strength = Reader.get_value_float(1);
-            Effects.push_back(Effect);
+                effect.strength = reader.GetValueFloat(1);
+            m_Effects.push_back(effect);
             return true;
         }
-        if (Reader.is_value("process"))
+        if (reader.IsValue("process"))
         {
             // Table 063ed218 via DACOM.DLL stricmp; no match leaves the value.
-            char const* Text = Reader.get_value_string();
-            if (CallDacomStricmp(Text, "none") == 0)
-                Process = ProcessNone;
-            else if (CallDacomStricmp(Text, "shatter") == 0)
-                Process = ProcessShatter;
-            else if (CallDacomStricmp(Text, "disappear") == 0)
-                Process = ProcessDisappear;
+            char const* text = reader.GetValueString();
+            if (CallDacomStricmp(text, "none") == 0)
+                m_Process = PROCESS_NONE;
+            else if (CallDacomStricmp(text, "shatter") == 0)
+                m_Process = PROCESS_SHATTER;
+            else if (CallDacomStricmp(text, "disappear") == 0)
+                m_Process = PROCESS_DISAPPEAR;
             return true;
         }
-        if (Reader.is_value("debris_type"))
+        if (reader.IsValue("debris_type"))
         {
-            FExplosionDebrisType Debris;
-            Debris.Debris.Id = CreateID(Reader.get_value_string(0));
-            Debris.Count = 0.0f;
-            if (!Reader.is_value_empty(1))
-                Debris.Count = (float)Reader.get_value_int(1);
-            DebrisTypes.push_back(Debris);
+            ExplosionDebrisType debris;
+            debris.debris.m_ID = CreateID(reader.GetValueString(0));
+            debris.count = 0.0f;
+            if (!reader.IsValueEmpty(1))
+                debris.count = (float)reader.GetValueInt(1);
+            m_DebrisTypes.push_back(debris);
             return true;
         }
-        if (Reader.is_value("num_child_pieces"))
+        if (reader.IsValue("num_child_pieces"))
         {
             // ftol on the unrounded value.
-            NumChildPieces = (int)Reader.value_num(0);
+            m_NumChildPieces = (int)reader.ValueNum(0);
             return true;
         }
-        if (Reader.is_value("debris_impulse"))
+        if (reader.IsValue("debris_impulse"))
         {
-            DebrisImpulse = Reader.get_value_float(0);
+            m_DebrisImpulse = reader.GetValueFloat(0);
             return true;
         }
-        if (Reader.is_value("innards_debris_object"))
+        if (reader.IsValue("innards_debris_object"))
         {
-            InnardsDebrisObjects.push_back(CreateID(Reader.get_value_string()));
+            m_InnardsDebrisObjects.push_back(CreateID(reader.GetValueString()));
             return true;
         }
-        if (Reader.is_value("innards_debris_radius"))
+        if (reader.IsValue("innards_debris_radius"))
         {
-            InnardsDebrisRadius = Reader.get_value_float(0);
+            m_InnardsDebrisRadius = reader.GetValueFloat(0);
             return true;
         }
-        if (Reader.is_value("innards_debris_start_time"))
+        if (reader.IsValue("innards_debris_start_time"))
         {
-            InnardsDebrisStartTime = Reader.get_value_float(0);
+            m_InnardsDebrisStartTime = reader.GetValueFloat(0);
             return true;
         }
-        if (Reader.is_value("innards_debris_num"))
+        if (reader.IsValue("innards_debris_num"))
         {
-            InnardsDebrisNum = Reader.get_value_float(0);
+            m_InnardsDebrisNum = reader.GetValueFloat(0);
             return true;
         }
         return true;

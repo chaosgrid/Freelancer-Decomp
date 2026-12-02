@@ -20,80 +20,80 @@ struct ICamera;
 
 // One part record — retail size 0x1c (LAB_00405f80 ctor).
 #pragma pack(push, 1)
-struct FPartCacheVertex
+struct PartCacheVertex
 {
-    float X;
-    float Y;
-    float Z;
-    unsigned Tag;
+    float x;
+    float y;
+    float z;
+    unsigned tag;
 };
 
-struct FPartCacheEntry
+struct PartCacheEntry
 {
-    unsigned VertexCount;           // +0x00
-    FPartCacheVertex* Vertices;     // +0x04
-    unsigned IndexCount;            // +0x08
-    unsigned short* Indices;        // +0x0C
-    InstanceIndex InstanceId;       // +0x10  (-1 = unset)
-    unsigned Tag;                   // +0x14  packed color written into vertex.Tag
-    unsigned char bHidden;          // +0x18  set by MarkHidden
-    unsigned char bActive;          // +0x19  ctor=1; ActivatePart sets 1
-    unsigned char Field1A;          // +0x1A  ctor (LAB_00405f80) 0; never read
-    unsigned char bSkipWeightTest;  // +0x1B  IMesh path weight cull gate
+    unsigned m_VertexCount;           // +0x00
+    PartCacheVertex* m_Vertices;     // +0x04
+    unsigned m_IndexCount;            // +0x08
+    unsigned short* m_Indices;        // +0x0C
+    InstanceIndex m_InstanceID;       // +0x10  (-1 = unset)
+    unsigned m_Tag;                   // +0x14  packed color written into vertex.Tag
+    unsigned char m_Hidden;          // +0x18  set by MarkHidden
+    unsigned char m_Active;          // +0x19  ctor=1; ActivatePart sets 1
+    unsigned char m_Field1A;          // +0x1A  ctor (LAB_00405f80) 0; never read
+    unsigned char m_SkipWeightTest;  // +0x1B  IMesh path weight cull gate
 
     // FUN_004058b0 — free one entry's vertex/index buffers.
     void Destroy();
 
-    // FUN_00405fb0 — VMeshWire path: weld part verts through TransformXform.
-    void BuildFromWire(IVMeshWire* Wire, Transform const* Xform);
+    // FUN_00405fb0 — g_VMeshWire path: weld part verts through TransformXform.
+    void BuildFromWire(IVMeshWire* wire, Transform const* xform);
 
     // FUN_00406230 — IMesh path: walk groups, weld positions (channel 0x100).
-    unsigned BuildFromMesh(IMesh* Mesh, Transform const* Xform);
+    unsigned BuildFromMesh(IMesh* mesh, Transform const* xform);
 
     // FUN_00406200 — call BuildFromMesh twice; store first return in Entry->IndexCount.
-    void BuildFromMeshTwice(IMesh* Mesh, Transform const* Xform);
+    void BuildFromMeshTwice(IMesh* mesh, Transform const* xform);
 };
 #pragma pack(pop)
 
-static_assert(sizeof(FPartCacheEntry) == 0x1C, "FPartCacheEntry 0x1C");
-static_assert(sizeof(FPartCacheVertex) == 0x10, "FPartCacheVertex 0x10");
+static_assert(sizeof(PartCacheEntry) == 0x1C, "FPartCacheEntry 0x1C");
+static_assert(sizeof(PartCacheVertex) == 0x10, "FPartCacheVertex 0x10");
 
 // Root cache object — retail layout at consumer+0x3a0.
-struct FPartCache
+struct PartCache
 {
-    FPartCacheEntry* Entries;       // +0x00  points past VC6 array count prefix
-    unsigned PartCount;             // +0x04
-    unsigned TotalIndices;          // +0x08
-    unsigned TotalVertices;         // +0x0C
-    unsigned short* MergedIndices;  // +0x10
+    PartCacheEntry* m_Entries;       // +0x00  points past VC6 array count prefix
+    unsigned m_PartCount;             // +0x04
+    unsigned m_TotalIndices;          // +0x08
+    unsigned m_TotalVertices;         // +0x0C
+    unsigned short* m_MergedIndices;  // +0x10
 
     // FUN_004058e0 — destroy all entries + merged IB.
     void Clear();
 
     // FUN_00405b10 — rebuild whole hierarchy cache for Instance with Tag color.
-    // Returns true on success (TotalIndices <= 16000); false on invalid instance or overflow.
-    bool Build(InstanceIndex Instance, unsigned Tag);
+    // Returns true on success (m_TotalIndices <= 16000); false on invalid instance or overflow.
+    bool Build(InstanceIndex instance, unsigned tag);
 
     // FUN_00405930 — mark part (and optional children) hidden.
-    void MarkHidden(InstanceIndex Instance, bool bRecurseChildren);
+    void MarkHidden(InstanceIndex instance, bool recurseChildren);
 
     // FUN_004059d0 — clear bActive on non-root parts that are hidden.
     void ClearHiddenActive();
 
     // FUN_00405a00 — activate part, optionally retag vertices; recurse children if asked.
     // Returns true if the instance was found in the cache.
-    bool ActivatePart(InstanceIndex Instance, bool bRecurseChildren, unsigned Tag);
-    void Draw(ICamera* Camera, Transform const* Xform);
+    bool ActivatePart(InstanceIndex instance, bool recurseChildren, unsigned tag);
+    void Draw(ICamera* camera, Transform const* xform);
 };
 
 // FUN_004061a0 — byte size of packed FVF texcoord block.
-int FvfTexcoordBlockBytes(unsigned Fvf);
+int FvfTexcoordBlockBytes(unsigned fvf);
 
 // FUN_00406880 — copy 12 dwords (Transform / instance matrix).
-void CopyTransform12(Transform* Dest, Transform const* Source);
+void CopyTransform12(Transform* dest, Transform const* source);
 
 // LAB_00405f80 — zero-init one entry.
-void PartCacheEntryConstruct(FPartCacheEntry* Entry);
+void PartCacheEntryConstruct(PartCacheEntry* entry);
 
 // FUN_00406510 (thiscall on the cache, RET 8) — draw the active parts as one line list (FVF
 // 0x42, XYZ + diffuse tag), untextured and unlit. Caller: HUD_Target's target view (the view
@@ -101,16 +101,16 @@ void PartCacheEntryConstruct(FPartCacheEntry* Entry);
 // The instance -> saved LOD map FUN_00402580 fills and FUN_00402720 replays (retail VC6
 // std::map<long,int>, 0x18-byte nodes: key +0xc, value +0x10; ctor FUN_004e7f60, destroy
 // FUN_004e7e70 / FUN_004e7f20, insert FUN_00402790, iterator ++ FUN_0052afa0).
-typedef std::map<long, int> FRendererLodMap;
+typedef std::map<long, int> RendererLODMap;
 
 // FUN_00402580 (cdecl Instance, PreferredLod, Saved). Instance -1 returns 0. Otherwise: when
 // Saved is given, record the current LOD of Instance, clamp PreferredLod to [.., LodCount-1]
 // and set it; then every child the same, except the child's clamp is LodCount (max index + 1).
 // Returns the largest max LOD index seen (0 when none is positive). Callers: HUD_Target_Base
 // (with a map) and one site at 0x00539a1e.
-int BindRendererLods(InstanceIndex Instance, int PreferredLod, FRendererLodMap* Saved);
+int BindRendererLods(InstanceIndex instance, int preferredLOD, RendererLODMap* saved);
 
 // FUN_00402720 (cdecl UnusedInstance, Saved) -- replay every saved (instance, LOD) pair through
 // IRenderer2, the LOD clamped to LodCount - 1. The first argument is pushed by the caller but
 // never read.
-void ApplyRendererDetailQueue(InstanceIndex UnusedInstance, FRendererLodMap const* Saved);
+void ApplyRendererDetailQueue(InstanceIndex unusedInstance, RendererLODMap const* saved);

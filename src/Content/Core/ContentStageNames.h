@@ -11,10 +11,10 @@
 // stage name to the story mission number ("base_0_rank" = 0 ... "mission_end" = 0x2a),
 // last entry {null, 0}. Read by name-lookup loops that walk all 43 entries in TU19, TU22
 // and TU47 (FUN_06f4a9f0). One object in retail; defined in RandomMissionDB.cpp.
-struct FContentStageName
+struct ContentStageName
 {
-    char const* Name;
-    int Value;
+    char const* name;
+    int value;
 };
 
-extern FContentStageName const GContentStageNames[43];
+extern ContentStageName const g_ContentStageNames[43];

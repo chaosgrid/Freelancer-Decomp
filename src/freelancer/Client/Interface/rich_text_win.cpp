@@ -34,63 +34,63 @@
 namespace
 {
     // .rdata 0x005e46a8.
-    char const* const kRichDisplayCpp = "E:\\FL\\Scratch\\Source\\Client\\Interface\\RichDisplay.cpp";
+    char const* const g_RichDisplayCpp = "E:\\FL\\Scratch\\Source\\Client\\Interface\\RichDisplay.cpp";
 
     // DAT_0067c480 -- the lazily acquired 3DMathEngine every RichDisplay function tests and
     // fills in place.
-    I3DMathEngine* G_RichTextMathEngine = nullptr;
+    CI3DMathEngine* g_RichTextMathEngine = nullptr;
 
-    I3DMathEngine* RichTextMathEngine()
+    CI3DMathEngine* RichTextMathEngine()
     {
-        if (G_RichTextMathEngine == nullptr)
-            G_RichTextMathEngine = Acquire3DMathEngine();
-        return G_RichTextMathEngine;
+        if (g_RichTextMathEngine == nullptr)
+            g_RichTextMathEngine = Acquire3DMathEngine();
+        return g_RichTextMathEngine;
     }
 
     // DAT_00615174 -- "ScrollV_%d" serial, .data initial value 1.
-    int G_ScrollVSerial = 1;
+    int g_ScrollVSerial = 1;
 
     // FUN_00579390 (thiscall on +0x3d4). The dtor and EnsureSurface inline the same body.
-    void ReleaseRichTextSurface(FRichTextSurface* Surface)
+    void ReleaseRichTextSurface(RichTextSurface* surface)
     {
-        if (Surface->Dc != nullptr)
+        if (surface->dc != nullptr)
         {
-            if (Surface->PreviousObject != nullptr)
-                SelectObject(Surface->Dc, Surface->PreviousObject);
-            if (Surface->Bitmap != nullptr)
-                DeleteObject(Surface->Bitmap);
-            DeleteDC(Surface->Dc);
+            if (surface->previousObject != nullptr)
+                SelectObject(surface->dc, surface->previousObject);
+            if (surface->bitmap != nullptr)
+                DeleteObject(surface->bitmap);
+            DeleteDC(surface->dc);
         }
-        Surface->Height = -1;
-        Surface->Width = -1;
-        Surface->PreviousObject = nullptr;
-        Surface->Bitmap = nullptr;
-        Surface->Dc = nullptr;
+        surface->height = -1;
+        surface->width = -1;
+        surface->previousObject = nullptr;
+        surface->bitmap = nullptr;
+        surface->dc = nullptr;
     }
 
     // Inlined twice in EnsureSurface (width, then height): a negative size becomes 1, zero stays
     // 0, a power of two stays itself, anything else rounds up to the next one.
-    int RoundSurfaceSize(int Size)
+    int RoundSurfaceSize(int size)
     {
-        if (Size < 0)
+        if (size < 0)
             return 1;
-        int Result = 1;
-        int Rest = Size;
-        if ((Size & (Size - 1)) == 0)
+        int result = 1;
+        int rest = size;
+        if ((size & (size - 1)) == 0)
         {
-            while (Rest != 0)
+            while (rest != 0)
             {
-                Rest >>= 1;
-                Result <<= 1;
+                rest >>= 1;
+                result <<= 1;
             }
-            return Result >> 1;
+            return result >> 1;
         }
-        while (Rest != 0)
+        while (rest != 0)
         {
-            Rest >>= 1;
-            Result <<= 1;
+            rest >>= 1;
+            result <<= 1;
         }
-        return Result;
+        return result;
     }
 }
 
@@ -98,329 +98,329 @@ namespace
 // BaseRichTextWin
 // ---------------------------------------------------------------------------------------------
 
-BaseRichTextWin::BaseRichTextWin()
+CBaseRichTextWin::CBaseRichTextWin()
 {
     // FUN_005793e0.
-    Surface.Height = -1;
-    Surface.Width = -1;
-    Surface.Dc = nullptr;
-    Surface.Bitmap = nullptr;
-    Surface.PreviousObject = nullptr;
-    Image = nullptr;
+    m_Surface.height = -1;
+    m_Surface.width = -1;
+    m_Surface.dc = nullptr;
+    m_Surface.bitmap = nullptr;
+    m_Surface.previousObject = nullptr;
+    m_Image = nullptr;
 
     // The hover record is set up twice, as retail.
-    HoverInfo.IdsAlt = 0;
-    HoverInfo.Ids = -1;
-    HoverInfo.AuxField = 0;
-    HoverInfo.bLive = 0;
+    m_HoverInfo.m_IDsAlt = 0;
+    m_HoverInfo.m_IDs = -1;
+    m_HoverInfo.m_AuxField = 0;
+    m_HoverInfo.m_Live = 0;
 
-    DebugWin = nullptr;
-    bDrawFrame = 0;
-    bSkipUpload = 0;
+    m_DebugWin = nullptr;
+    m_DrawFrame = 0;
+    m_SkipUpload = 0;
     // DAT_00615170: 00 ff 00 ff.
-    FrameColor[0] = 0x00;
-    FrameColor[1] = 0xff;
-    FrameColor[2] = 0x00;
-    FrameColor[3] = 0xff;
-    ScrollY = 0;
-    ScrollX = 0;
-    Trc.set_origin_v(0);
-    Trc.set_origin_h(0);
-    ScrollBarH = nullptr;
-    ScrollBarV = nullptr;
-    bAutoScrollbar = 0;
-    ScrollBarWidth = 0.02f;
-    ScrollBarGap = 0.002f;
-    LayoutHeight = 0;
-    Pitch = 0;
-    AlignMode = kRichAlignScroll;
-    bNeverHit = 0;
-    bToolTipEnabled = 0;
+    m_FrameColor[0] = 0x00;
+    m_FrameColor[1] = 0xff;
+    m_FrameColor[2] = 0x00;
+    m_FrameColor[3] = 0xff;
+    m_ScrollY = 0;
+    m_ScrollX = 0;
+    m_Trc.SetOriginV(0);
+    m_Trc.SetOriginH(0);
+    m_ScrollBarH = nullptr;
+    m_ScrollBarV = nullptr;
+    m_AutoScrollbar = 0;
+    m_ScrollBarWidth = 0.02f;
+    m_ScrollBarGap = 0.002f;
+    m_LayoutHeight = 0;
+    m_Pitch = 0;
+    m_AlignMode = RICH_ALIGN_SCROLL;
+    m_NeverHit = 0;
+    m_ToolTipEnabled = 0;
 
     // The second time the key ends as this control.
-    HoverInfo.IdsAlt = 0;
-    HoverInfo.Ids = -1;
-    HoverInfo.AuxField = 0;
-    if (HoverInfo.CaptionW != nullptr && HoverInfo.CaptionW[0] != L'\0')
-        HoverInfo.CaptionW[0] = L'\0';
-    HoverInfo.bLive = 0;
-    HoverInfo.Ids = (int)reinterpret_cast<intptr_t>(this);
-    HoverInfo.IdsAlt = 0;
+    m_HoverInfo.m_IDsAlt = 0;
+    m_HoverInfo.m_IDs = -1;
+    m_HoverInfo.m_AuxField = 0;
+    if (m_HoverInfo.m_CaptionW != nullptr && m_HoverInfo.m_CaptionW[0] != L'\0')
+        m_HoverInfo.m_CaptionW[0] = L'\0';
+    m_HoverInfo.m_Live = 0;
+    m_HoverInfo.m_IDs = (int)reinterpret_cast<intptr_t>(this);
+    m_HoverInfo.m_IDsAlt = 0;
 
-    bKeepScrolledToEnd = 0;
-    NormHeight = 0.0f;
-    NormWidth = 0.0f;
-    WorldRect[3] = 0.0f;
-    WorldRect[2] = 0.0f;
-    WorldRect[1] = 0.0f;
-    WorldRect[0] = 0.0f;
-    PixelHeight = 0;
-    PixelWidth = 0;
-    ScreenRect[3] = 0;
-    ScreenRect[1] = 0;
-    ScreenRect[2] = 0;
-    ScreenRect[0] = 0;
-    Alpha = 1.0f;
-    AttachOffset.z = 0.0f;
-    AttachOffset.y = 0.0f;
-    AttachOffset.x = 0.0f;
-    bLayoutDirty = 1;
-    bSurfaceDirty = 1;
+    m_KeepScrolledToEnd = 0;
+    m_NormHeight = 0.0f;
+    m_NormWidth = 0.0f;
+    m_WorldRect[3] = 0.0f;
+    m_WorldRect[2] = 0.0f;
+    m_WorldRect[1] = 0.0f;
+    m_WorldRect[0] = 0.0f;
+    m_PixelHeight = 0;
+    m_PixelWidth = 0;
+    m_ScreenRect[3] = 0;
+    m_ScreenRect[1] = 0;
+    m_ScreenRect[2] = 0;
+    m_ScreenRect[0] = 0;
+    m_Alpha = 1.0f;
+    m_AttachOffset.z = 0.0f;
+    m_AttachOffset.y = 0.0f;
+    m_AttachOffset.x = 0.0f;
+    m_LayoutDirty = 1;
+    m_SurfaceDirty = 1;
 }
 
-BaseRichTextWin::~BaseRichTextWin()
+CBaseRichTextWin::~CBaseRichTextWin()
 {
     // FUN_00579620. The DebugWindow branch (DestroyWindow, delete) is not ported: +0x32c is only
     // ever written null (see the header), so it never runs.
 
     // The hover record goes first in retail; it is torn down here because the port releases
-    // the members below it by hand in this body. ~FToolTipHoverInfo then finds it empty.
-    HoverInfo.Destroy();
+    // the members below it by hand in this body. ~ToolTipHoverInfo then finds it empty.
+    m_HoverInfo.Destroy();
 
-    if (Image != nullptr)
+    if (m_Image != nullptr)
     {
-        Image->Release();
-        Image = nullptr;
+        m_Image->Release();
+        m_Image = nullptr;
     }
 
-    ReleaseRichTextSurface(&Surface);
+    ReleaseRichTextSurface(&m_Surface);
 }
 
-bool BaseRichTextWin::HitTest(Vector const* Ray)
+bool CBaseRichTextWin::HitTest(Vector const* ray)
 {
     // LAB_0057aa80 (RET 4). The y of the ray's point is rounded to float; the x difference
     // stays double.
-    if (bNeverHit != 0)
+    if (m_NeverHit != 0)
         return false;
-    double const T = (double)Position.z / Ray->z;
-    float const PointY = (float)(T * Ray->y);
-    double const DeltaX = T * Ray->x - Position.x;
-    if (DeltaX < 0.0)
+    double const t = (double)position.z / ray->z;
+    float const pointY = (float)(t * ray->y);
+    double const deltaX = t * ray->x - position.x;
+    if (deltaX < 0.0)
         return false;
-    if (!(DeltaX <= (double)WorldRect[2] - WorldRect[0]))
+    if (!(deltaX <= (double)m_WorldRect[2] - m_WorldRect[0]))
         return false;
-    double const DeltaY = (double)Position.y - PointY;
-    if (DeltaY < 0.0)
+    double const deltaY = (double)position.y - pointY;
+    if (deltaY < 0.0)
         return false;
-    if (!(DeltaY <= (double)WorldRect[1] - WorldRect[3]))
+    if (!(deltaY <= (double)m_WorldRect[1] - m_WorldRect[3]))
         return false;
     return true;
 }
 
-void BaseRichTextWin::SetPosition(Vector const* NewPosition)
+void CBaseRichTextWin::SetPosition(Vector const* newPosition)
 {
     // FUN_0057b0a0 (RET 4).
-    Vector Moved;
-    Moved.x = AttachOffset.x + NewPosition->x;
-    Moved.y = AttachOffset.y + NewPosition->y;
-    Moved.z = AttachOffset.z + NewPosition->z;
-    WinControl::SetPosition(&Moved);
+    Vector moved;
+    moved.x = m_AttachOffset.x + newPosition->x;
+    moved.y = m_AttachOffset.y + newPosition->y;
+    moved.z = m_AttachOffset.z + newPosition->z;
+    CWinControl::SetPosition(&moved);
 }
 
-bool BaseRichTextWin::Create(Win3D* NewParent, void* /*Data*/)
+bool CBaseRichTextWin::Create(CWin3D* newParent, void* /*Data*/)
 {
     // FUN_0057a810 (RET 8). Win3D's Create always gets a null payload.
-    bool const bResult = Win3D::Create(NewParent, nullptr);
-    WorldRect[3] = 0.0f;
-    WorldRect[2] = 0.0f;
-    WorldRect[1] = 0.0f;
-    WorldRect[0] = 0.0f;
-    PixelHeight = 0;
-    PixelWidth = 0;
-    ScreenRect[3] = 0;
-    ScreenRect[1] = 0;
-    ScreenRect[2] = 0;
-    ScreenRect[0] = 0;
-    AttachOffset.z = 0.0f;
-    AttachOffset.y = 0.0f;
-    AttachOffset.x = 0.0f;
-    bLayoutDirty = 1;
-    bSurfaceDirty = 1;
-    NormWidth = 0.4f;
-    NormHeight = 0.3f;
+    bool const result = CWin3D::Create(newParent, nullptr);
+    m_WorldRect[3] = 0.0f;
+    m_WorldRect[2] = 0.0f;
+    m_WorldRect[1] = 0.0f;
+    m_WorldRect[0] = 0.0f;
+    m_PixelHeight = 0;
+    m_PixelWidth = 0;
+    m_ScreenRect[3] = 0;
+    m_ScreenRect[1] = 0;
+    m_ScreenRect[2] = 0;
+    m_ScreenRect[0] = 0;
+    m_AttachOffset.z = 0.0f;
+    m_AttachOffset.y = 0.0f;
+    m_AttachOffset.x = 0.0f;
+    m_LayoutDirty = 1;
+    m_SurfaceDirty = 1;
+    m_NormWidth = 0.4f;
+    m_NormHeight = 0.3f;
     EnsureSurface();
     // Retail's DebugWindow window creation (class "RichDisplayDebugWindow", wndproc
     // LAB_0057a9c0) here is dead and not ported: +0x32c is always null.
-    return bResult;
+    return result;
 }
 
-void BaseRichTextWin::FeedToolTipIfHovered()
+void CBaseRichTextWin::FeedToolTipIfHovered()
 {
     // Inlined in three Update bodies in retail.
-    if (bToolTipEnabled == 0)
+    if (m_ToolTipEnabled == 0)
         return;
-    FToolTipHoverInfo* const Info = GetToolTipHoverInfo();
-    if (Info == nullptr)
+    ToolTipHoverInfo* const info = GetToolTipHoverInfo();
+    if (info == nullptr)
         return;
-    Vector Ray;
-    Win3DGetMouseRay(&Ray);
-    if (HitTest(&Ray))
-        NnToolTipFeedHover(Info);
+    Vector ray;
+    Win3DGetMouseRay(&ray);
+    if (HitTest(&ray))
+        NNToolTipFeedHover(info);
 }
 
-void BaseRichTextWin::Update()
+void CBaseRichTextWin::Update()
 {
     // FUN_0057b0e0.
     FeedToolTipIfHovered();
-    Win3D::Update();
+    CWin3D::Update();
 }
 
-void BaseRichTextWin::UpdateInactive()
+void CBaseRichTextWin::UpdateInactive()
 {
     // LAB_0057b140. The next sibling is read after the call.
     FeedToolTipIfHovered();
-    Win3D* Child = ChildHead;
-    while (Child != nullptr)
+    CWin3D* child = childHead;
+    while (child != nullptr)
     {
-        if ((Child->Flags & kWin3DActive) == 0)
-            Child->UpdateInactive();
-        Child = Child->NextSibling;
+        if ((child->m_Flags & WIN3D_ACTIVE) == 0)
+            child->UpdateInactive();
+        child = child->nextSibling;
     }
 }
 
-void BaseRichTextWin::Draw()
+void CBaseRichTextWin::Draw()
 {
     // FUN_0057ab10.
-    if ((Flags & kWin3DVisible) == 0)
+    if ((m_Flags & WIN3D_VISIBLE) == 0)
         return;
 
     EnsureSurface();
 
-    if ((bSurfaceDirty != 0 || bLayoutDirty != 0) && PixelWidth > 0 && PixelHeight > 0)
+    if ((m_SurfaceDirty != 0 || m_LayoutDirty != 0) && m_PixelWidth > 0 && m_PixelHeight > 0)
     {
-        SelectClipRgn(Surface.Dc, nullptr);
-        RECT Fill;
-        Fill.left = 0;
-        Fill.top = 0;
-        Fill.right = Surface.Width;
-        Fill.bottom = Surface.Height;
-        HBRUSH const Brush = CreateSolidBrush(0);
-        FillRect(Surface.Dc, &Fill, Brush);
-        if (Brush != nullptr)
-            DeleteObject(Brush);
+        SelectClipRgn(m_Surface.dc, nullptr);
+        RECT fill;
+        fill.left = 0;
+        fill.top = 0;
+        fill.right = m_Surface.width;
+        fill.bottom = m_Surface.height;
+        HBRUSH const brush = CreateSolidBrush(0);
+        FillRect(m_Surface.dc, &fill, brush);
+        if (brush != nullptr)
+            DeleteObject(brush);
 
-        if (ScrollBarV != nullptr)
+        if (m_ScrollBarV != nullptr)
         {
-            ScrollBarV->SetPage((float)PixelHeight);
-            ScrollBarV->SetStep((float)(PixelHeight / 10));
+            m_ScrollBarV->SetPage((float)m_PixelHeight);
+            m_ScrollBarV->SetStep((float)(m_PixelHeight / 10));
         }
 
         RebuildLayoutIfDirty();
 
-        switch (AlignMode)
+        switch (m_AlignMode)
         {
-        case kRichAlignTop:
-            Trc.set_origin_v(0);
-            Trc.set_origin_h(-ScrollX);
+        case RICH_ALIGN_TOP:
+            m_Trc.SetOriginV(0);
+            m_Trc.SetOriginH(-m_ScrollX);
             break;
-        case kRichAlignMiddle:
-            Trc.set_origin_v((PixelHeight - LayoutHeight) / 2);
-            Trc.set_origin_h(-ScrollX);
+        case RICH_ALIGN_MIDDLE:
+            m_Trc.SetOriginV((m_PixelHeight - m_LayoutHeight) / 2);
+            m_Trc.SetOriginH(-m_ScrollX);
             break;
-        case kRichAlignBottom:
-            Trc.set_origin_v(PixelHeight - LayoutHeight);
-            Trc.set_origin_h(-ScrollX);
+        case RICH_ALIGN_BOTTOM:
+            m_Trc.SetOriginV(m_PixelHeight - m_LayoutHeight);
+            m_Trc.SetOriginH(-m_ScrollX);
             break;
         default:
             break;
         }
 
-        Trc.reset_to_default();
-        Trc.set_pos_v(0);
-        Trc.set_pos_h(0);
-        LayoutList.execute(Trc, true);
+        m_Trc.ResetToDefault();
+        m_Trc.SetPosV(0);
+        m_Trc.SetPosH(0);
+        m_LayoutList.Execute(m_Trc, true);
 
         // Read the 16-bit DIB back out of the bitmap: deselect it, GetDIBits, reselect it.
-        unsigned int const BufferBytes = (unsigned int)(Pitch * Surface.Height);
-        unsigned char* const Buffer = static_cast<unsigned char*>(operator new(BufferBytes));
-        struct FDibInfo
+        unsigned int const bufferBytes = (unsigned int)(m_Pitch * m_Surface.height);
+        unsigned char* const buffer = static_cast<unsigned char*>(operator new(bufferBytes));
+        struct DibInfo
         {
-            BITMAPINFOHEADER Header;
-            RGBQUAD Colors[1];
+            BITMAPINFOHEADER header;
+            RGBQUAD colors[1];
         };
-        FDibInfo Info;
-        memset(&Info, 0, sizeof(Info));
-        Info.Header.biSize = 0x28;
-        Info.Header.biWidth = Surface.Width;
-        Info.Header.biHeight = -Surface.Height;
-        Info.Header.biPlanes = 1;
-        Info.Header.biBitCount = 0x10;
-        Info.Header.biSizeImage = BufferBytes;
-        SelectObject(Surface.Dc, Surface.PreviousObject);
-        int const Lines = GetDIBits(Surface.Dc, Surface.Bitmap, 0,
-                                    (UINT)Surface.Height, Buffer,
-                                    reinterpret_cast<BITMAPINFO*>(&Info), 0);
-        SelectObject(Surface.Dc, Surface.Bitmap);
+        DibInfo info;
+        memset(&info, 0, sizeof(info));
+        info.header.biSize = 0x28;
+        info.header.biWidth = m_Surface.width;
+        info.header.biHeight = -m_Surface.height;
+        info.header.biPlanes = 1;
+        info.header.biBitCount = 0x10;
+        info.header.biSizeImage = bufferBytes;
+        SelectObject(m_Surface.dc, m_Surface.previousObject);
+        int const lines = GetDIBits(m_Surface.dc, m_Surface.bitmap, 0,
+                                    (UINT)m_Surface.height, buffer,
+                                    reinterpret_cast<BITMAPINFO*>(&info), 0);
+        SelectObject(m_Surface.dc, m_Surface.bitmap);
 
         // Every drawn (non-black) pixel gets the A1 bit.
-        if (Lines != 0)
+        if (lines != 0)
         {
-            unsigned char* Row = Buffer;
-            for (int Y = 0; Y < Surface.Height; ++Y)
+            unsigned char* row = buffer;
+            for (int y = 0; y < m_Surface.height; ++y)
             {
-                unsigned short* const Pixels = reinterpret_cast<unsigned short*>(Row);
-                for (int X = 0; X < Surface.Width; ++X)
+                unsigned short* const pixels = reinterpret_cast<unsigned short*>(row);
+                for (int x = 0; x < m_Surface.width; ++x)
                 {
-                    if (Pixels[X] != 0)
-                        Pixels[X] = (unsigned short)(Pixels[X] | 0x8000);
+                    if (pixels[x] != 0)
+                        pixels[x] = (unsigned short)(pixels[x] | 0x8000);
                 }
-                Row += Pitch;
+                row += m_Pitch;
             }
         }
 
-        if (bSkipUpload == 0 && Image != nullptr)
+        if (m_SkipUpload == 0 && m_Image != nullptr)
         {
             // A1R5G5B5; the lookup's result is not tested.
-            unsigned long Format = (unsigned long)PixelFormatFromD3D(0);
-            PixelFormatFind(&Format, 0x10, 5, 5, 5, 1);
-            GENRESULT const Result = Image->SetFromBuffer(
-                Buffer, &Format, (unsigned long)Surface.Width,
-                (unsigned long)Surface.Height, (unsigned long)Pitch);
-            if (Result == 0)
-                bSurfaceDirty = 0;
+            unsigned long format = (unsigned long)PixelFormatFromD3D(0);
+            PixelFormatFind(&format, 0x10, 5, 5, 5, 1);
+            Genresult const result = m_Image->SetFromBuffer(
+                buffer, &format, (unsigned long)m_Surface.width,
+                (unsigned long)m_Surface.height, (unsigned long)m_Pitch);
+            if (result == 0)
+                m_SurfaceDirty = 0;
             else
-                FDUMP(kFdumpError, "%s(%d) : ERROR:General:%s", kRichDisplayCpp, 0x5a1,
+                g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", g_RichDisplayCpp, 0x5a1,
                       "Failed to set BigImage from a buffer.\n");
         }
-        operator delete(Buffer);
+        operator delete(buffer);
     }
 
     DrawStaticMesh();
 
-    if (Image != nullptr)
+    if (m_Image != nullptr)
     {
-        Image->SetAlpha(Alpha);
-        float const White[3] = {1.0f, 1.0f, 1.0f};
-        Image->SetColor(White);
-        RECT Src;
-        Src.left = 0;
-        Src.top = 0;
-        Src.right = ScreenRect[2] - ScreenRect[0] + 1;
-        Src.bottom = ScreenRect[3] - ScreenRect[1] + 1;
-        RECT Dest;
-        Dest.left = ScreenRect[0];
-        Dest.top = ScreenRect[1];
-        Dest.right = ScreenRect[2] + 1;
-        Dest.bottom = ScreenRect[3] + 1;
-        Image->Draw(&Src, &Dest);
+        m_Image->SetAlpha(m_Alpha);
+        float const white[3] = {1.0f, 1.0f, 1.0f};
+        m_Image->SetColor(white);
+        RECT src;
+        src.left = 0;
+        src.top = 0;
+        src.right = m_ScreenRect[2] - m_ScreenRect[0] + 1;
+        src.bottom = m_ScreenRect[3] - m_ScreenRect[1] + 1;
+        RECT dest;
+        dest.left = m_ScreenRect[0];
+        dest.top = m_ScreenRect[1];
+        dest.right = m_ScreenRect[2] + 1;
+        dest.bottom = m_ScreenRect[3] + 1;
+        m_Image->Draw(&src, &dest);
 
-        if (bDrawFrame != 0)
+        if (m_DrawFrame != 0)
         {
-            Win3DDisable(kWin3DDepthTest);
-            Win3DDisable(kWin3DCullFace);
+            Win3DDisable(WIN3D_DEPTH_TEST);
+            Win3DDisable(WIN3D_CULL_FACE);
             DALib::g_Pipeline->SetRenderState(D3DRS_ZENABLE, 0);
             DALib::g_Pipeline->SetRenderState(D3DRS_ZWRITEENABLE, 0);
             DALib::g_Pipeline->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
-            Win3DBindModelview(nullptr, &Placement);
-            Win3DColor4ubv(FrameColor);
-            Win3DDisable(kWin3DTexture2D);
-            Win3DBegin(kWin3DLineLoop);
+            Win3DBindModelview(nullptr, &placement);
+            Win3DColor4Ubv(m_FrameColor);
+            Win3DDisable(WIN3D_TEXTURE2D);
+            Win3DBegin(WIN3D_LINE_LOOP);
             Win3DVertex3f(0.0f, 0.0f, 0.0f);
-            Win3DVertex3f(NormWidth, 0.0f, 0.0f);
-            Win3DVertex3f(NormWidth, -NormHeight, 0.0f);
-            Win3DVertex3f(0.0f, -NormHeight, 0.0f);
+            Win3DVertex3f(m_NormWidth, 0.0f, 0.0f);
+            Win3DVertex3f(m_NormWidth, -m_NormHeight, 0.0f);
+            Win3DVertex3f(0.0f, -m_NormHeight, 0.0f);
             Win3DEnd();
-            Win3DEnable(kWin3DDepthTest);
+            Win3DEnable(WIN3D_DEPTH_TEST);
             Win3DSetDepthWrite(1);
         }
     }
@@ -429,642 +429,642 @@ void BaseRichTextWin::Draw()
     PostDraw();
 }
 
-bool BaseRichTextWin::ProcessMessage(unsigned Msg, unsigned A, unsigned B)
+bool CBaseRichTextWin::ProcessMessage(unsigned msg, unsigned a, unsigned b)
 {
     // FUN_0057afd0 (RET 0xc). 0xf005 is a scrollbar's value change; A is the sender.
-    if (Msg == kWinMsgScroll)
+    if (msg == WIN_MSG_SCROLL)
     {
-        if (A == (unsigned)reinterpret_cast<uintptr_t>(ScrollBarV))
+        if (a == (unsigned)reinterpret_cast<uintptr_t>(m_ScrollBarV))
         {
-            int const OriginX = ScrollX;
-            SetScrollOrigin(OriginX, (int)ScrollBarV->GetValue());
+            int const originX = m_ScrollX;
+            SetScrollOrigin(originX, (int)m_ScrollBarV->GetValue());
             return true;
         }
-        if (A == (unsigned)reinterpret_cast<uintptr_t>(ScrollBarH))
+        if (a == (unsigned)reinterpret_cast<uintptr_t>(m_ScrollBarH))
         {
-            int OriginY;
-            switch (AlignMode)
+            int originY;
+            switch (m_AlignMode)
             {
-            case kRichAlignScroll:
-                OriginY = ScrollY;
+            case RICH_ALIGN_SCROLL:
+                originY = m_ScrollY;
                 break;
-            case kRichAlignTop:
-                OriginY = 0;
+            case RICH_ALIGN_TOP:
+                originY = 0;
                 break;
-            case kRichAlignMiddle:
-                OriginY = -((PixelHeight - LayoutHeight) / 2);
+            case RICH_ALIGN_MIDDLE:
+                originY = -((m_PixelHeight - m_LayoutHeight) / 2);
                 break;
-            case kRichAlignBottom:
-                OriginY = LayoutHeight - PixelHeight;
+            case RICH_ALIGN_BOTTOM:
+                originY = m_LayoutHeight - m_PixelHeight;
                 break;
             default:
                 // Retail passes the message id itself here.
-                OriginY = (int)Msg;
+                originY = (int)msg;
                 break;
             }
-            SetScrollOrigin((int)ScrollBarH->GetValue(), OriginY);
+            SetScrollOrigin((int)m_ScrollBarH->GetValue(), originY);
             return true;
         }
     }
-    return WinControl::ProcessMessage(Msg, A, B);
+    return CWinControl::ProcessMessage(msg, a, b);
 }
 
-intptr_t BaseRichTextWin::SetProperty(int Msg, uintptr_t A, uintptr_t B)
+intptr_t CBaseRichTextWin::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
     // LAB_0057ebb0 (RET 0xc): property 6 is SetAttachOffset inlined.
-    if (Msg != kWinPropOffset)
-        return WinControl::SetProperty(Msg, A, B);
-    SetAttachOffset(reinterpret_cast<Vector const*>(A));
+    if (msg != WIN_PROP_OFFSET)
+        return CWinControl::SetProperty(msg, a, b);
+    SetAttachOffset(reinterpret_cast<Vector const*>(a));
     return 1;
 }
 
-bool BaseRichTextWin::Relayout()
+bool CBaseRichTextWin::Relayout()
 {
     // FUN_004b6c50.
     return true;
 }
 
-FToolTipHoverInfo* BaseRichTextWin::GetToolTipHoverInfo()
+ToolTipHoverInfo* CBaseRichTextWin::GetToolTipHoverInfo()
 {
     // LAB_005798a0.
-    return &HoverInfo;
+    return &m_HoverInfo;
 }
 
-void BaseRichTextWin::SetDrawFrame(bool bDraw)
+void CBaseRichTextWin::SetDrawFrame(bool draw)
 {
-    bDrawFrame = bDraw ? 1 : 0;
+    m_DrawFrame = draw ? 1 : 0;
 }
 
-void BaseRichTextWin::SetFrameColor(unsigned long const* Rgba)
+void CBaseRichTextWin::SetFrameColor(unsigned long const* rgba)
 {
-    memcpy(FrameColor, Rgba, sizeof(FrameColor));
+    memcpy(m_FrameColor, rgba, sizeof(m_FrameColor));
 }
 
-void BaseRichTextWin::SetNeverHit(bool bNever)
+void CBaseRichTextWin::SetNeverHit(bool never)
 {
-    bNeverHit = bNever ? 1 : 0;
+    m_NeverHit = never ? 1 : 0;
 }
 
-void BaseRichTextWin::SetToolTipEnabled(bool bEnabled)
+void CBaseRichTextWin::SetToolTipEnabled(bool enabled)
 {
-    bToolTipEnabled = bEnabled ? 1 : 0;
+    m_ToolTipEnabled = enabled ? 1 : 0;
 }
 
-void BaseRichTextWin::SetScrollOrigin(int NewScrollX, int NewScrollY)
+void CBaseRichTextWin::SetScrollOrigin(int newScrollX, int newScrollY)
 {
     // FUN_005798b0 (RET 8): a coordinate moves only to a new, non-negative value.
-    bool bChanged = false;
-    if (NewScrollX != ScrollX && NewScrollX >= 0)
+    bool changed = false;
+    if (newScrollX != m_ScrollX && newScrollX >= 0)
     {
-        ScrollX = NewScrollX;
-        bChanged = true;
+        m_ScrollX = newScrollX;
+        changed = true;
     }
-    if (NewScrollY != ScrollY && NewScrollY >= 0)
-        ScrollY = NewScrollY;
-    else if (!bChanged)
+    if (newScrollY != m_ScrollY && newScrollY >= 0)
+        m_ScrollY = newScrollY;
+    else if (!changed)
         return;
 
-    Trc.set_origin_v(-ScrollY);
-    Trc.set_origin_h(-ScrollX);
-    bLayoutDirty = bLayoutDirty != 0 ? 1 : 0;
-    bSurfaceDirty = 1;
-    if (ScrollBarV != nullptr)
-        ScrollBarV->SetValue((float)ScrollY);
-    if (ScrollBarH != nullptr)
-        ScrollBarH->SetValue((float)ScrollX);
+    m_Trc.SetOriginV(-m_ScrollY);
+    m_Trc.SetOriginH(-m_ScrollX);
+    m_LayoutDirty = m_LayoutDirty != 0 ? 1 : 0;
+    m_SurfaceDirty = 1;
+    if (m_ScrollBarV != nullptr)
+        m_ScrollBarV->SetValue((float)m_ScrollY);
+    if (m_ScrollBarH != nullptr)
+        m_ScrollBarH->SetValue((float)m_ScrollX);
 }
 
-void BaseRichTextWin::GetScrollOrigin(int* OutScrollX, int* OutScrollY)
+void CBaseRichTextWin::GetScrollOrigin(int* outScrollX, int* outScrollY)
 {
     // FUN_00579970 (RET 8): y as the alignment reports it; mode > 3 leaves it untouched.
-    *OutScrollX = ScrollX;
-    switch (AlignMode)
+    *outScrollX = m_ScrollX;
+    switch (m_AlignMode)
     {
-    case kRichAlignScroll:
-        *OutScrollY = ScrollY;
+    case RICH_ALIGN_SCROLL:
+        *outScrollY = m_ScrollY;
         break;
-    case kRichAlignTop:
-        *OutScrollY = 0;
+    case RICH_ALIGN_TOP:
+        *outScrollY = 0;
         break;
-    case kRichAlignMiddle:
-        *OutScrollY = -((PixelHeight - LayoutHeight) / 2);
+    case RICH_ALIGN_MIDDLE:
+        *outScrollY = -((m_PixelHeight - m_LayoutHeight) / 2);
         break;
-    case kRichAlignBottom:
-        *OutScrollY = LayoutHeight - PixelHeight;
+    case RICH_ALIGN_BOTTOM:
+        *outScrollY = m_LayoutHeight - m_PixelHeight;
         break;
     default:
         break;
     }
 }
 
-void BaseRichTextWin::SetAutoScrollbar(bool bAuto)
+void CBaseRichTextWin::SetAutoScrollbar(bool autoFlag)
 {
     // FUN_005799f0.
-    bAutoScrollbar = bAuto ? 1 : 0;
-    bLayoutDirty = 1;
-    bSurfaceDirty = 1;
+    m_AutoScrollbar = autoFlag ? 1 : 0;
+    m_LayoutDirty = 1;
+    m_SurfaceDirty = 1;
 }
 
-void BaseRichTextWin::ScrollToEnd()
+void CBaseRichTextWin::ScrollToEnd()
 {
     // FUN_00579a10.
-    if (LayoutHeight > PixelHeight)
-        SetScrollOrigin(ScrollX, LayoutHeight - PixelHeight);
+    if (m_LayoutHeight > m_PixelHeight)
+        SetScrollOrigin(m_ScrollX, m_LayoutHeight - m_PixelHeight);
     else
-        SetScrollOrigin(ScrollX, 0);
+        SetScrollOrigin(m_ScrollX, 0);
 }
 
-void BaseRichTextWin::ScrollToTop()
+void CBaseRichTextWin::ScrollToTop()
 {
     // FUN_00579a40.
-    SetScrollOrigin(ScrollX, 0);
+    SetScrollOrigin(m_ScrollX, 0);
 }
 
-void BaseRichTextWin::SetKeepScrolledToEnd(bool bKeep)
+void CBaseRichTextWin::SetKeepScrolledToEnd(bool keep)
 {
     // FUN_00579a50.
-    bKeepScrolledToEnd = bKeep ? 1 : 0;
+    m_KeepScrolledToEnd = keep ? 1 : 0;
 }
 
-void BaseRichTextWin::SetAlignMode(int Mode)
+void CBaseRichTextWin::SetAlignMode(int mode)
 {
     // FUN_00579a60: the layout flag is only normalised, the surface flag raised.
-    AlignMode = Mode;
-    bLayoutDirty = bLayoutDirty != 0 ? 1 : 0;
-    bSurfaceDirty = 1;
+    m_AlignMode = mode;
+    m_LayoutDirty = m_LayoutDirty != 0 ? 1 : 0;
+    m_SurfaceDirty = 1;
 }
 
-void BaseRichTextWin::SetSkipUpload(bool bSkip)
+void CBaseRichTextWin::SetSkipUpload(bool skip)
 {
     // FUN_00579a90.
-    bSkipUpload = bSkip ? 1 : 0;
+    m_SkipUpload = skip ? 1 : 0;
 }
 
-UiScroll* BaseRichTextWin::CreateScrollBarV()
+CUIScroll* CBaseRichTextWin::CreateScrollBarV()
 {
     // FUN_00579aa0. The payload is the UIScroll descriptor (width, height, min, max, page, step,
     // horizontal flag).
-    FUiPayloadScrollCycle Payload;
-    Payload.Right = ScrollBarWidth;
-    Payload.Bottom = NormHeight;
-    Payload.Extra0 = 0.0f;
-    int const Range = LayoutHeight > PixelHeight ? LayoutHeight : PixelHeight;
-    Payload.Extra1 = (float)Range;
-    Payload.Extra2 = (float)PixelHeight;
-    Payload.Extra3 = (float)(PixelHeight / 10);
-    Payload.Flag = 0;
+    UIPayloadScrollCycle payload;
+    payload.right = m_ScrollBarWidth;
+    payload.bottom = m_NormHeight;
+    payload.extra0 = 0.0f;
+    int const range = m_LayoutHeight > m_PixelHeight ? m_LayoutHeight : m_PixelHeight;
+    payload.extra1 = (float)range;
+    payload.extra2 = (float)m_PixelHeight;
+    payload.extra3 = (float)(m_PixelHeight / 10);
+    payload.flag = 0;
 
-    char Name[0x2000];
-    int const Serial = G_ScrollVSerial;
-    G_ScrollVSerial = Serial + 1;
-    sprintf(Name, "ScrollV_%d", Serial);
+    char name[0x2000];
+    int const serial = g_ScrollVSerial;
+    g_ScrollVSerial = serial + 1;
+    sprintf(name, "ScrollV_%d", serial);
 
-    UiScroll* const Created =
-        static_cast<UiScroll*>(WinFactoryCreate(Name, "UIScroll", this, &Payload));
-    if (Created == nullptr)
-        return Created;
+    CUIScroll* const created =
+        static_cast<CUIScroll*>(WinFactoryCreate(name, "UIScroll", this, &payload));
+    if (created == nullptr)
+        return created;
 
     // Beside the text: the gap plus the width along the control's x axis.
-    Vector Along;
-    Along.x = ScrollBarGap + NormWidth;
-    Along.y = 0.0f;
-    Along.z = 0.0f;
-    Vector Offset;
-    RichTextMathEngine()->TransformMatrix(Offset, Orientation,
-                                          Along);
-    Created->SetOffset(Offset.x, Offset.y, Offset.z);
-    Created->SetTransform(&Placement);
-    return Created;
+    Vector along;
+    along.x = m_ScrollBarGap + m_NormWidth;
+    along.y = 0.0f;
+    along.z = 0.0f;
+    Vector offset;
+    RichTextMathEngine()->TransformMatrix(offset, orientation,
+                                          along);
+    created->SetOffset(offset.x, offset.y, offset.z);
+    created->SetTransform(&placement);
+    return created;
 }
 
-void BaseRichTextWin::ShowScrollBarV(bool bShow)
+void CBaseRichTextWin::ShowScrollBarV(bool show)
 {
     // FUN_00579bd0 (RET 4).
-    if (bShow)
+    if (show)
     {
-        if (ScrollBarV != nullptr)
+        if (m_ScrollBarV != nullptr)
             return;
-        ScrollBarV = CreateScrollBarV();
-        if (ScrollBarV != nullptr)
-            ScrollBarV->SetValue((float)ScrollY);
+        m_ScrollBarV = CreateScrollBarV();
+        if (m_ScrollBarV != nullptr)
+            m_ScrollBarV->SetValue((float)m_ScrollY);
         return;
     }
-    if (ScrollBarV != nullptr)
+    if (m_ScrollBarV != nullptr)
     {
-        delete ScrollBarV;
-        ScrollBarV = nullptr;
+        delete m_ScrollBarV;
+        m_ScrollBarV = nullptr;
     }
 }
 
-float BaseRichTextWin::GetScrollBarGap()
+float CBaseRichTextWin::GetScrollBarGap()
 {
     // FUN_00579c30.
-    return ScrollBarGap;
+    return m_ScrollBarGap;
 }
 
-void BaseRichTextWin::SetAttachOffset(Vector const* NewOffset)
+void CBaseRichTextWin::SetAttachOffset(Vector const* newOffset)
 {
     // FUN_00579c40 (RET 4): move by the change of the offset. x and y stay double between the
     // subtraction and the addition; z is rounded to float in between.
-    float const Old[3] = {AttachOffset.x, AttachOffset.y, AttachOffset.z};
-    AttachOffset = *NewOffset;
-    Vector Moved;
-    float const DeltaZ = Position.z - Old[2];
-    Moved.x = (float)((double)Position.x - Old[0] + AttachOffset.x);
-    Moved.y = (float)((double)Position.y - Old[1] + AttachOffset.y);
-    Moved.z = DeltaZ + AttachOffset.z;
-    WinControl::SetPosition(&Moved);
+    float const old[3] = {m_AttachOffset.x, m_AttachOffset.y, m_AttachOffset.z};
+    m_AttachOffset = *newOffset;
+    Vector moved;
+    float const deltaZ = position.z - old[2];
+    moved.x = (float)((double)position.x - old[0] + m_AttachOffset.x);
+    moved.y = (float)((double)position.y - old[1] + m_AttachOffset.y);
+    moved.z = deltaZ + m_AttachOffset.z;
+    CWinControl::SetPosition(&moved);
 }
 
-void BaseRichTextWin::SetNormSize(float Width, float Height)
+void CBaseRichTextWin::SetNormSize(float width, float height)
 {
     // FUN_00579cc0 (RET 8). No dirty flags: the next Draw's EnsureSurface notices the new size.
-    NormHeight = Height;
-    NormWidth = Width;
-    if (ScrollBarV != nullptr)
+    m_NormHeight = height;
+    m_NormWidth = width;
+    if (m_ScrollBarV != nullptr)
     {
-        ScrollBarV->SetSize(ScrollBarWidth, Height);
-        Transform Beside;
-        TransformSetIdentity(Beside);
-        Beside.Translation.x = NormWidth;
-        Transform Placed;
-        RichTextMathEngine()->MulTransform(Placed, Placement,
-                                           Beside);
-        ScrollBarV->SetTransform(&Placed);
+        m_ScrollBarV->SetSize(m_ScrollBarWidth, height);
+        Transform beside;
+        TransformSetIdentity(beside);
+        beside.translation.x = m_NormWidth;
+        Transform placed;
+        RichTextMathEngine()->MulTransform(placed, placement,
+                                           beside);
+        m_ScrollBarV->SetTransform(&placed);
     }
-    if (ScrollBarH == nullptr)
+    if (m_ScrollBarH == nullptr)
         return;
 
-    ScrollBarH->SetSize(NormWidth, ScrollBarWidth);
-    Transform Below;
-    TransformSetIdentity(Below);
-    Below.Translation.y = NormHeight;
-    Transform Placed;
-    RichTextMathEngine()->MulTransform(Placed, Placement,
-                                       Below);
-    ScrollBarH->SetTransform(&Placed);
+    m_ScrollBarH->SetSize(m_NormWidth, m_ScrollBarWidth);
+    Transform below;
+    TransformSetIdentity(below);
+    below.translation.y = m_NormHeight;
+    Transform placed;
+    RichTextMathEngine()->MulTransform(placed, placement,
+                                       below);
+    m_ScrollBarH->SetTransform(&placed);
 }
 
-void BaseRichTextWin::EnsureSurface()
+void CBaseRichTextWin::EnsureSurface()
 {
     // FUN_00579e90.
-    int ViewX = 0;
-    int ViewY = 0;
-    int ViewW = 0;
-    int ViewH = 0;
-    DALib::g_Pipeline->GetViewportRect(&ViewX, &ViewY, &ViewW, &ViewH);
-    float M[16];
-    DALib::g_Pipeline->GetProjection(M);
+    int viewX = 0;
+    int viewY = 0;
+    int viewW = 0;
+    int viewH = 0;
+    DALib::g_Pipeline->GetViewportRect(&viewX, &viewY, &viewW, &viewH);
+    float m[16];
+    DALib::g_Pipeline->GetProjection(m);
 
-    Transform const& Xform = Placement;
+    Transform const& xform = placement;
 
     // The top-left corner (0, 0, 0) into world space, then through the projection; each row sums
     // z, y, x, then the constant, as retail.
-    Vector Corner0;
-    Corner0 = {0.0f, 0.0f, 0.0f};
-    Vector World0;
-    RichTextMathEngine()->TransformXform(World0, Xform, Corner0);
-    float Clip0[4];
-    for (int Row = 0; Row < 4; ++Row)
+    Vector corner0;
+    corner0 = {0.0f, 0.0f, 0.0f};
+    Vector world0;
+    RichTextMathEngine()->TransformXform(world0, xform, corner0);
+    float clip0[4];
+    for (int row = 0; row < 4; ++row)
     {
-        double Sum = static_cast<double>(M[Row * 4 + 2]) * World0.z;
-        Sum += static_cast<double>(M[Row * 4 + 1]) * World0.y;
-        Sum += static_cast<double>(M[Row * 4 + 0]) * World0.x;
-        Sum += M[Row * 4 + 3];
-        Clip0[Row] = static_cast<float>(Sum);
+        double sum = static_cast<double>(m[row * 4 + 2]) * world0.z;
+        sum += static_cast<double>(m[row * 4 + 1]) * world0.y;
+        sum += static_cast<double>(m[row * 4 + 0]) * world0.x;
+        sum += m[row * 4 + 3];
+        clip0[row] = static_cast<float>(sum);
     }
-    if (Clip0[3] == 0.0f)
+    if (clip0[3] == 0.0f)
         return;
-    double const InvW0 = 1.0 / Clip0[3];
-    float const NdcX0 = static_cast<float>(Clip0[0] * InvW0);
-    float const NdcY0 = static_cast<float>(InvW0 * Clip0[1]);
+    double const invW0 = 1.0 / clip0[3];
+    float const ndcX0 = static_cast<float>(clip0[0] * invW0);
+    float const ndcY0 = static_cast<float>(invW0 * clip0[1]);
 
     // The bottom-right corner (w, -h, 0). The w row sums y, x, z here; the other rows z, y, x.
-    Vector Corner1;
-    Corner1 = {NormWidth, -NormHeight, 0.0f};
-    Vector World1;
-    RichTextMathEngine()->TransformXform(World1, Xform, Corner1);
-    float Clip1[4];
-    for (int Row = 0; Row < 3; ++Row)
+    Vector corner1;
+    corner1 = {m_NormWidth, -m_NormHeight, 0.0f};
+    Vector world1;
+    RichTextMathEngine()->TransformXform(world1, xform, corner1);
+    float clip1[4];
+    for (int row = 0; row < 3; ++row)
     {
-        double Sum = static_cast<double>(M[Row * 4 + 2]) * World1.z;
-        Sum += static_cast<double>(M[Row * 4 + 1]) * World1.y;
-        Sum += static_cast<double>(M[Row * 4 + 0]) * World1.x;
-        Sum += M[Row * 4 + 3];
-        Clip1[Row] = static_cast<float>(Sum);
+        double sum = static_cast<double>(m[row * 4 + 2]) * world1.z;
+        sum += static_cast<double>(m[row * 4 + 1]) * world1.y;
+        sum += static_cast<double>(m[row * 4 + 0]) * world1.x;
+        sum += m[row * 4 + 3];
+        clip1[row] = static_cast<float>(sum);
     }
     {
-        double Sum = static_cast<double>(M[13]) * World1.y;
-        Sum += static_cast<double>(M[12]) * World1.x;
-        Sum += static_cast<double>(M[14]) * World1.z;
-        Sum += M[15];
-        Clip1[3] = static_cast<float>(Sum);
+        double sum = static_cast<double>(m[13]) * world1.y;
+        sum += static_cast<double>(m[12]) * world1.x;
+        sum += static_cast<double>(m[14]) * world1.z;
+        sum += m[15];
+        clip1[3] = static_cast<float>(sum);
     }
-    if (Clip1[3] == 0.0f)
+    if (clip1[3] == 0.0f)
         return;
-    double const InvW1 = 1.0 / Clip1[3];
+    double const invW1 = 1.0 / clip1[3];
 
-    WorldRect[0] = World0.x;
-    WorldRect[1] = World0.y;
-    WorldRect[2] = World1.x;
-    WorldRect[3] = World1.y;
+    m_WorldRect[0] = world0.x;
+    m_WorldRect[1] = world0.y;
+    m_WorldRect[2] = world1.x;
+    m_WorldRect[3] = world1.y;
 
-    double const NdcX1 = Clip1[0] * InvW1;
-    float const NdcY1 = static_cast<float>(InvW1 * Clip1[1]);
+    double const ndcX1 = clip1[0] * invW1;
+    float const ndcY1 = static_cast<float>(invW1 * clip1[1]);
 
     // DAT_005c75dc = 1.0f, DAT_005c75e0 = 0.5f; the conversions truncate.
-    double const WidthD = static_cast<double>(ViewW);
-    double const XD = static_cast<double>(ViewX);
-    float const HeightF = static_cast<float>(ViewH);
-    float const YF = static_cast<float>(ViewY);
-    int const Left = static_cast<int>((1.0 - NdcX0) * WidthD * 0.5 + XD);
-    ScreenRect[0] = Left;
-    int const Top = static_cast<int>((static_cast<double>(NdcY0) + 1.0) * HeightF * 0.5 + YF);
-    ScreenRect[1] = Top;
-    int const Right = static_cast<int>((1.0 - NdcX1) * WidthD * 0.5 + XD);
-    ScreenRect[2] = Right;
-    int const Bottom = static_cast<int>((static_cast<double>(NdcY1) + 1.0) * HeightF * 0.5 + YF);
+    double const widthD = static_cast<double>(viewW);
+    double const XD = static_cast<double>(viewX);
+    float const heightF = static_cast<float>(viewH);
+    float const YF = static_cast<float>(viewY);
+    int const left = static_cast<int>((1.0 - ndcX0) * widthD * 0.5 + XD);
+    m_ScreenRect[0] = left;
+    int const top = static_cast<int>((static_cast<double>(ndcY0) + 1.0) * heightF * 0.5 + YF);
+    m_ScreenRect[1] = top;
+    int const right = static_cast<int>((1.0 - ndcX1) * widthD * 0.5 + XD);
+    m_ScreenRect[2] = right;
+    int const bottom = static_cast<int>((static_cast<double>(ndcY1) + 1.0) * heightF * 0.5 + YF);
 
-    int const OldPixelWidth = PixelWidth;
-    int const OldPixelHeight = PixelHeight;
-    ScreenRect[3] = Bottom;
-    PixelWidth = Right - Left;
-    PixelHeight = Bottom - Top;
+    int const oldPixelWidth = m_PixelWidth;
+    int const oldPixelHeight = m_PixelHeight;
+    m_ScreenRect[3] = bottom;
+    m_PixelWidth = right - left;
+    m_PixelHeight = bottom - top;
 
-    int const SurfaceW = RoundSurfaceSize(PixelWidth);
-    int const SurfaceH = RoundSurfaceSize(PixelHeight);
-    if (SurfaceH > 0 && SurfaceW > 0 && (Surface.Height != SurfaceH || Surface.Width != SurfaceW))
+    int const surfaceW = RoundSurfaceSize(m_PixelWidth);
+    int const surfaceH = RoundSurfaceSize(m_PixelHeight);
+    if (surfaceH > 0 && surfaceW > 0 && (m_Surface.height != surfaceH || m_Surface.width != surfaceW))
     {
         // The release inline, then the release again once the size differs from the -1 it just
         // wrote (always, since both sizes are positive), as retail.
-        ReleaseRichTextSurface(&Surface);
-        if (SurfaceW != -1 || SurfaceH != -1)
+        ReleaseRichTextSurface(&m_Surface);
+        if (surfaceW != -1 || surfaceH != -1)
         {
-            ReleaseRichTextSurface(&Surface);
-            Surface.Width = SurfaceW;
-            Surface.Height = SurfaceH;
-            HDC const ScreenDc = GetDC(nullptr);
-            Surface.Dc = CreateCompatibleDC(ScreenDc);
-            if (Surface.Dc != nullptr)
+            ReleaseRichTextSurface(&m_Surface);
+            m_Surface.width = surfaceW;
+            m_Surface.height = surfaceH;
+            HDC const screenDc = GetDC(nullptr);
+            m_Surface.dc = CreateCompatibleDC(screenDc);
+            if (m_Surface.dc != nullptr)
             {
-                Surface.Bitmap = CreateCompatibleBitmap(ScreenDc, Surface.Width, Surface.Height);
-                if (Surface.Bitmap != nullptr)
-                    Surface.PreviousObject = SelectObject(Surface.Dc, Surface.Bitmap);
+                m_Surface.bitmap = CreateCompatibleBitmap(screenDc, m_Surface.width, m_Surface.height);
+                if (m_Surface.bitmap != nullptr)
+                    m_Surface.previousObject = SelectObject(m_Surface.dc, m_Surface.bitmap);
             }
-            ReleaseDC(nullptr, ScreenDc);
+            ReleaseDC(nullptr, screenDc);
         }
 
-        Pitch = Surface.Width * 2;
-        bSurfaceDirty = 1;
-        if ((Pitch & 3) != 0)
-            Pitch = Pitch - (Pitch & 3) + 4;
+        m_Pitch = m_Surface.width * 2;
+        m_SurfaceDirty = 1;
+        if ((m_Pitch & 3) != 0)
+            m_Pitch = m_Pitch - (m_Pitch & 3) + 4;
 
-        unsigned int const BufferBytes = (unsigned int)(Pitch * Surface.Height);
-        unsigned char* const Buffer = static_cast<unsigned char*>(operator new(BufferBytes));
-        memset(Buffer, 0, BufferBytes);
+        unsigned int const bufferBytes = (unsigned int)(m_Pitch * m_Surface.height);
+        unsigned char* const buffer = static_cast<unsigned char*>(operator new(bufferBytes));
+        memset(buffer, 0, bufferBytes);
 
         // Both A1R5G5B5; results not tested.
-        unsigned long DstFormat = (unsigned long)PixelFormatFromD3D(0);
-        unsigned long SrcFormat = (unsigned long)PixelFormatFromD3D(0);
-        PixelFormatFind(&DstFormat, 0x10, 5, 5, 5, 1);
-        PixelFormatFind(&SrcFormat, 0x10, 5, 5, 5, 1);
-        FBigImageDesc Desc;
-        Desc.Size = 0x2c;
-        Desc.Name = "BigImage";
-        Desc.Pipeline = DALib::g_Pipeline;
-        Desc.ImageSource = nullptr;
-        Desc.SrcFormat = &SrcFormat;
-        Desc.DstFormat = &DstFormat;
-        Desc.Pixels = Buffer;
-        Desc.Width = (unsigned long)Surface.Width;
-        Desc.Height = (unsigned long)Surface.Height;
-        Desc.Pitch = (unsigned long)Pitch;
-        Desc.DrawTile = &ScreenQuadDrawBigImageTile;
+        unsigned long dstFormat = (unsigned long)PixelFormatFromD3D(0);
+        unsigned long srcFormat = (unsigned long)PixelFormatFromD3D(0);
+        PixelFormatFind(&dstFormat, 0x10, 5, 5, 5, 1);
+        PixelFormatFind(&srcFormat, 0x10, 5, 5, 5, 1);
+        BigImageDesc desc;
+        desc.size = 0x2c;
+        desc.name = "BigImage";
+        desc.pipeline = DALib::g_Pipeline;
+        desc.imageSource = nullptr;
+        desc.srcFormat = &srcFormat;
+        desc.dstFormat = &dstFormat;
+        desc.pixels = buffer;
+        desc.width = (unsigned long)m_Surface.width;
+        desc.height = (unsigned long)m_Surface.height;
+        desc.pitch = (unsigned long)m_Pitch;
+        desc.drawTile = &ScreenQuadDrawBigImageTile;
 
-        IDAComponent* Instance = nullptr;
-        if (DALib::g_Dacom->CreateInstance(reinterpret_cast<AGGDESC*>(&Desc),
-                                         reinterpret_cast<void**>(&Instance)) == 0)
+        IDAComponent* instance = nullptr;
+        if (DALib::g_Dacom->CreateInstance(reinterpret_cast<Aggdesc*>(&desc),
+                                         reinterpret_cast<void**>(&instance)) == 0)
         {
-            if (Image != nullptr)
+            if (m_Image != nullptr)
             {
-                Image->Release();
-                Image = nullptr;
+                m_Image->Release();
+                m_Image = nullptr;
             }
-            if (Instance->QueryInterface(
-                    Iids::BigImage2, reinterpret_cast<void**>(&Image)) != 0)
-                FDUMP(kFdumpError, "%s(%d) : ERROR:General:%s", kRichDisplayCpp, 0x3c7,
+            if (instance->QueryInterface(
+                    Iids::g_BigImage2, reinterpret_cast<void**>(&m_Image)) != 0)
+                g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", g_RichDisplayCpp, 0x3c7,
                       "Failed to query IBigImage2 interface.\n");
         }
         else
         {
-            FDUMP(kFdumpError, "%s(%d) : ERROR:General:%s", kRichDisplayCpp, 0x3cc,
+            g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", g_RichDisplayCpp, 0x3cc,
                   "Failed to create BigImage instance.\n");
         }
-        operator delete(Buffer);
-        if (Instance != nullptr)
+        operator delete(buffer);
+        if (instance != nullptr)
         {
-            Instance->Release();
-            Instance = nullptr;
+            instance->Release();
+            instance = nullptr;
         }
     }
 
-    if (OldPixelWidth != PixelWidth || OldPixelHeight != PixelHeight)
+    if (oldPixelWidth != m_PixelWidth || oldPixelHeight != m_PixelHeight)
     {
-        bLayoutDirty = 1;
-        bSurfaceDirty = 1;
+        m_LayoutDirty = 1;
+        m_SurfaceDirty = 1;
     }
-    Trc.bind_to_dc(Surface.Dc);
+    m_Trc.BindToDc(m_Surface.dc);
 }
 
-DeviceTRC* BaseRichTextWin::GetDeviceTRC()
+CDeviceTRC* CBaseRichTextWin::GetDeviceTRC()
 {
     // FUN_0057a610.
-    return &Trc;
+    return &m_Trc;
 }
 
-void BaseRichTextWin::MarkDirty(bool bSurface, bool bLayout)
+void CBaseRichTextWin::MarkDirty(bool surface, bool layout)
 {
     // FUN_0057a620 (RET 8): a dirty layout always dirties the surface.
-    bLayoutDirty = (bLayoutDirty != 0 || bLayout) ? 1 : 0;
-    if (bLayoutDirty != 0)
+    m_LayoutDirty = (m_LayoutDirty != 0 || layout) ? 1 : 0;
+    if (m_LayoutDirty != 0)
     {
-        bSurfaceDirty = 1;
+        m_SurfaceDirty = 1;
         return;
     }
-    bSurfaceDirty = (bSurfaceDirty != 0 || bSurface) ? 1 : 0;
+    m_SurfaceDirty = (m_SurfaceDirty != 0 || surface) ? 1 : 0;
 }
 
-void BaseRichTextWin::RebuildLayoutIfDirty()
+void CBaseRichTextWin::RebuildLayoutIfDirty()
 {
     // FUN_0057a680.
-    if (Surface.Dc == nullptr || bLayoutDirty == 0)
+    if (m_Surface.dc == nullptr || m_LayoutDirty == 0)
         return;
 
-    Trc.reset_to_default();
-    Trc.set_pos_v(0);
-    Trc.set_pos_h(0);
-    RdlClear(LayoutList);
-    LayoutHeight = PixelHeight;
+    m_Trc.ResetToDefault();
+    m_Trc.SetPosV(0);
+    m_Trc.SetPosH(0);
+    RdlClear(m_LayoutList);
+    m_LayoutHeight = m_PixelHeight;
     Relayout();
 
-    if (bAutoScrollbar != 0)
+    if (m_AutoScrollbar != 0)
     {
-        if (ScrollBarV != nullptr)
+        if (m_ScrollBarV != nullptr)
         {
-            if (LayoutHeight <= PixelHeight)
+            if (m_LayoutHeight <= m_PixelHeight)
             {
-                delete ScrollBarV;
-                ScrollBarV = nullptr;
+                delete m_ScrollBarV;
+                m_ScrollBarV = nullptr;
             }
         }
-        else if (LayoutHeight > PixelHeight)
+        else if (m_LayoutHeight > m_PixelHeight)
         {
-            ScrollBarV = CreateScrollBarV();
-            if (ScrollBarV != nullptr)
-                ScrollBarV->SetValue((float)ScrollY);
+            m_ScrollBarV = CreateScrollBarV();
+            if (m_ScrollBarV != nullptr)
+                m_ScrollBarV->SetValue((float)m_ScrollY);
         }
     }
 
-    if (ScrollBarV != nullptr)
+    if (m_ScrollBarV != nullptr)
     {
-        int const Range = LayoutHeight > PixelHeight ? LayoutHeight : PixelHeight;
-        ScrollBarV->SetRange(0.0f, (float)Range);
+        int const range = m_LayoutHeight > m_PixelHeight ? m_LayoutHeight : m_PixelHeight;
+        m_ScrollBarV->SetRange(0.0f, (float)range);
     }
 
-    if (bKeepScrolledToEnd != 0)
+    if (m_KeepScrolledToEnd != 0)
     {
         // DAT_005d3e4c = 60.0f: follow the end while the view is within 60 pixels of it.
-        int const Overflow = LayoutHeight - PixelHeight;
-        if ((double)Overflow - ScrollY <= 60.0)
+        int const overflow = m_LayoutHeight - m_PixelHeight;
+        if ((double)overflow - m_ScrollY <= 60.0)
         {
-            if (LayoutHeight > PixelHeight)
-                SetScrollOrigin(ScrollX, Overflow);
+            if (m_LayoutHeight > m_PixelHeight)
+                SetScrollOrigin(m_ScrollX, overflow);
             else
-                SetScrollOrigin(ScrollX, 0);
+                SetScrollOrigin(m_ScrollX, 0);
         }
     }
 
-    bLayoutDirty = 0;
+    m_LayoutDirty = 0;
 }
 
 // ---------------------------------------------------------------------------------------------
 // RichTextWin
 // ---------------------------------------------------------------------------------------------
 
-RichTextWin::RichTextWin()
+CRichTextWin::CRichTextWin()
 {
     // FUN_0057b1b0.
-    bSurfaceDirty = 0;
-    bLayoutDirty = 0;
-    LayoutFlag = 1;
+    m_SurfaceDirty = 0;
+    m_LayoutDirty = 0;
+    m_LayoutFlag = 1;
 }
 
-RichTextWin::~RichTextWin()
+CRichTextWin::~CRichTextWin()
 {
     // FUN_0057b260.
 }
 
-bool RichTextWin::Create(Win3D* NewParent, void* /*Data*/)
+bool CRichTextWin::Create(CWin3D* newParent, void* /*Data*/)
 {
     // FUN_0057b5a0 (RET 8): BaseRichTextWin::Create inlined, then the Content emptied without
     // touching the dirty flags.
-    bool const bResult = Win3D::Create(NewParent, nullptr);
-    WorldRect[3] = 0.0f;
-    WorldRect[2] = 0.0f;
-    WorldRect[1] = 0.0f;
-    WorldRect[0] = 0.0f;
-    PixelHeight = 0;
-    PixelWidth = 0;
-    ScreenRect[3] = 0;
-    ScreenRect[1] = 0;
-    ScreenRect[2] = 0;
-    ScreenRect[0] = 0;
-    AttachOffset.z = 0.0f;
-    AttachOffset.y = 0.0f;
-    AttachOffset.x = 0.0f;
-    bLayoutDirty = 1;
-    bSurfaceDirty = 1;
-    NormWidth = 0.4f;
-    NormHeight = 0.3f;
+    bool const result = CWin3D::Create(newParent, nullptr);
+    m_WorldRect[3] = 0.0f;
+    m_WorldRect[2] = 0.0f;
+    m_WorldRect[1] = 0.0f;
+    m_WorldRect[0] = 0.0f;
+    m_PixelHeight = 0;
+    m_PixelWidth = 0;
+    m_ScreenRect[3] = 0;
+    m_ScreenRect[1] = 0;
+    m_ScreenRect[2] = 0;
+    m_ScreenRect[0] = 0;
+    m_AttachOffset.z = 0.0f;
+    m_AttachOffset.y = 0.0f;
+    m_AttachOffset.x = 0.0f;
+    m_LayoutDirty = 1;
+    m_SurfaceDirty = 1;
+    m_NormWidth = 0.4f;
+    m_NormHeight = 0.3f;
     EnsureSurface();
     // The dead DebugWindow creation (FUN_0057b700 registers its class) is not ported.
-    RdlClear(Content);
-    return bResult;
+    RdlClear(m_Content);
+    return result;
 }
 
-void RichTextWin::Update()
+void CRichTextWin::Update()
 {
     // FUN_0057b530: the source list animated by the capped frame time rounded to float.
-    Content.update((float)GetClientFrameTimeCapped());
+    m_Content.Update((float)GetClientFrameTimeCapped());
     FeedToolTipIfHovered();
-    Win3D::Update();
+    CWin3D::Update();
 }
 
-bool RichTextWin::Relayout()
+bool CRichTextWin::Relayout()
 {
     // LAB_0057b320.
-    LayoutRichText(Trc, Content, PixelWidth - 4, LayoutList, 2, 0, false, &LayoutHeight,
-                   LayoutFlag != 0);
+    LayoutRichText(m_Trc, m_Content, m_PixelWidth - 4, m_LayoutList, 2, 0, false, &m_LayoutHeight,
+                   m_LayoutFlag != 0);
     return true;
 }
 
-void RichTextWin::CreateWithText(Win3D* NewParent, wchar_t const* Text, float Width,
-                                 float Height)
+void CRichTextWin::CreateWithText(CWin3D* newParent, wchar_t const* text, float width,
+                                 float height)
 {
     // FUN_0057b7b0 (RET 0x10). No dirty flags beyond what Create sets.
-    Create(NewParent, nullptr);
-    NormWidth = Width;
-    NormHeight = Height;
-    TextNode Empty;
-    RDLNode* const Clone = Empty.Clone();
-    RdlAppendNode(Content, Clone->Clone());
-    delete Clone;
+    Create(newParent, nullptr);
+    m_NormWidth = width;
+    m_NormHeight = height;
+    CTextNode empty;
+    CRDLNode* const clone = empty.Clone();
+    RdlAppendNode(m_Content, clone->Clone());
+    delete clone;
     // The tail cell's node (sentinel[1][2]) gets the text.
-    void** const Sentinel = reinterpret_cast<void**>(Content.NodeList);
-    RDLNode* const Back = static_cast<RDLNode*>(static_cast<void**>(Sentinel[1])[2]);
-    static_cast<TextNode*>(Back)->set_text(Text, -1);
+    void** const sentinel = reinterpret_cast<void**>(m_Content.m_NodeList);
+    CRDLNode* const back = static_cast<CRDLNode*>(static_cast<void**>(sentinel[1])[2]);
+    static_cast<CTextNode*>(back)->SetText(text, -1);
 }
 
-void RichTextWin::ClearContent()
+void CRichTextWin::ClearContent()
 {
     // FUN_0057b370: only a non-empty list raises the dirty flags.
-    if (Content.Count == 0)
+    if (m_Content.m_Count == 0)
         return;
-    RdlClear(Content);
-    bLayoutDirty = 1;
-    bSurfaceDirty = 1;
+    RdlClear(m_Content);
+    m_LayoutDirty = 1;
+    m_SurfaceDirty = 1;
 }
 
-void RichTextWin::AppendContent(RenderDisplayList const& Source)
+void CRichTextWin::AppendContent(RenderDisplayList const& source)
 {
     // FUN_0057b3e0 (RET 4).
-    if (Source.Count == 0)
+    if (source.m_Count == 0)
         return;
-    void** const Sentinel = reinterpret_cast<void**>(Source.NodeList);
-    for (void** Cell = static_cast<void**>(Sentinel[0]); Cell != Sentinel;
-         Cell = static_cast<void**>(Cell[0]))
+    void** const sentinel = reinterpret_cast<void**>(source.m_NodeList);
+    for (void** cell = static_cast<void**>(sentinel[0]); cell != sentinel;
+         cell = static_cast<void**>(cell[0]))
     {
-        RdlAppendNode(Content, static_cast<RDLNode*>(Cell[2])->Clone());
+        RdlAppendNode(m_Content, static_cast<CRDLNode*>(cell[2])->Clone());
     }
-    bLayoutDirty = 1;
-    bSurfaceDirty = 1;
+    m_LayoutDirty = 1;
+    m_SurfaceDirty = 1;
 }
 
-void RichTextWin::AppendNode(RDLNode const& Node)
+void CRichTextWin::AppendNode(CRDLNode const& node)
 {
     // FUN_0057b470 (RET 4): the clone is cloned again into the new element, the first clone
     // deleted.
-    RDLNode* const Temp = Node.Clone();
-    RdlAppendNode(Content, Temp->Clone());
-    delete Temp;
-    bLayoutDirty = 1;
-    bSurfaceDirty = 1;
+    CRDLNode* const temp = node.Clone();
+    RdlAppendNode(m_Content, temp->Clone());
+    delete temp;
+    m_LayoutDirty = 1;
+    m_SurfaceDirty = 1;
 }
 
-void RichTextWin::SetLayoutFlag(bool bFlag)
+void CRichTextWin::SetLayoutFlag(bool flag)
 {
     // FUN_0057b520.
-    LayoutFlag = bFlag ? 1 : 0;
+    m_LayoutFlag = flag ? 1 : 0;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1075,779 +1075,779 @@ namespace
 {
     // DAT_0067c40c -- the default text attributes (static initializer LAB_0057b8b0: byte 0 = 0,
     // bytes 1..3 = 0xff).
-    TextRenderAttributes const G_RichEditDefaultAttr = {0xffffff00};
+    TextRenderAttributes const RICH_EDIT_DEFAULT_ATTR = {0xffffff00};
 
     // The clone-into-list idiom every RDL append here uses (FUN_0046c800 / FUN_0046bb00, or the
     // same steps inline).
-    void AppendNodeClone(RenderDisplayList& List, RDLNode const& Node)
+    void AppendNodeClone(RenderDisplayList& list, CRDLNode const& node)
     {
-        RDLNode* const Temp = Node.Clone();
-        RdlAppendNode(List, Temp->Clone());
-        delete Temp;
+        CRDLNode* const temp = node.Clone();
+        RdlAppendNode(list, temp->Clone());
+        delete temp;
     }
 }
 
-RichTextEditWin::RichTextEditWin()
+CRichTextEditWin::CRichTextEditWin()
     // FUN_0057b8d0.
-    : Caret(0)
-    , SelectionStart(0)
-    , SelectionEnd(0)
+    : m_Caret(0)
+    , m_SelectionStart(0)
+    , m_SelectionEnd(0)
     , Field_0x4a8(4)
-    , bCaretVisible(1)
-    , CaretTimer(0.5f)                       // DAT_005e4564
-    , CaretPeriod(0.5f)                      // DAT_005e4564
-    , CaretHeightScale(1.0f)                 // DAT_005e4568
-    , bEditable(1)
-    , CurrentAttr(G_RichEditDefaultAttr)
-    , FormatMask(-1)
-    , bFixedStyle(0)
-    , bPasswordMode(0)
-    , CaseMode(kRichCaseKeep)
-    , MaxLength(0)
-    , ReplacementChar(L'_')
-    , bFilterIsAllowList(0)
-    , bImeEnabled(1)
-    , ImeBox(nullptr)
+    , m_CaretVisible(1)
+    , m_CaretTimer(0.5f)                       // DAT_005e4564
+    , m_CaretPeriod(0.5f)                      // DAT_005e4564
+    , m_CaretHeightScale(1.0f)                 // DAT_005e4568
+    , m_Editable(1)
+    , m_CurrentAttr(RICH_EDIT_DEFAULT_ATTR)
+    , m_FormatMask(-1)
+    , m_FixedStyleFlag(0)
+    , m_PasswordMode(0)
+    , m_CaseMode(RICH_CASE_KEEP)
+    , m_MaxLength(0)
+    , m_ReplacementChar(L'_')
+    , m_FilterIsAllowList(0)
+    , m_IMEEnabled(1)
+    , m_IMEBox(nullptr)
 {
-    CaretColor[0] = 0xff;
-    CaretColor[1] = 0xff;
-    CaretColor[2] = 0xff;
-    CaretColor[3] = 0xff;
+    m_CaretColor[0] = 0xff;
+    m_CaretColor[1] = 0xff;
+    m_CaretColor[2] = 0xff;
+    m_CaretColor[3] = 0xff;
 
     // An IME box only while an IMEFocus singleton exists.
     if (IMEFocus::GetSingleton() != nullptr)
-        ImeBox = new FLImeInputBox(this);
+        m_IMEBox = new CFLIMEInputBox(this);
 }
 
-RichTextEditWin::~RichTextEditWin()
+CRichTextEditWin::~CRichTextEditWin()
 {
     // FUN_0057bbf0.
-    if (ImeBox != nullptr)
-        delete ImeBox;
+    if (m_IMEBox != nullptr)
+        delete m_IMEBox;
 }
 
-void RichTextEditWin::Update()
+void CRichTextEditWin::Update()
 {
     // FUN_0057c360.
-    Content.update((float)GetClientFrameTimeCapped());
+    m_Content.Update((float)GetClientFrameTimeCapped());
     FeedToolTipIfHovered();
-    Win3D::Update();
+    CWin3D::Update();
 
     // The caret blink, on a second read of the frame time. The double value is tested before
     // it is rounded: only <= 0 goes on (unordered leaves); then the shown flag flips and a value
     // still below zero gets the period added until it is not.
-    double Remaining = (double)CaretTimer - GetClientFrameTimeCapped();
-    CaretTimer = (float)Remaining;
-    if (!(Remaining <= 0.0))
+    double remaining = (double)m_CaretTimer - GetClientFrameTimeCapped();
+    m_CaretTimer = (float)remaining;
+    if (!(remaining <= 0.0))
         return;
-    bCaretVisible = (bCaretVisible == 0) ? 1 : 0;
-    if (!(Remaining < 0.0))
+    m_CaretVisible = (m_CaretVisible == 0) ? 1 : 0;
+    if (!(remaining < 0.0))
         return;
-    double const Period = (double)CaretPeriod;
+    double const period = (double)m_CaretPeriod;
     do
     {
-        Remaining += Period;
-    } while (Remaining < 0.0);
-    CaretTimer = (float)Remaining;
+        remaining += period;
+    } while (remaining < 0.0);
+    m_CaretTimer = (float)remaining;
 }
 
-void RichTextEditWin::Draw()
+void CRichTextEditWin::Draw()
 {
     // FUN_0057c440.
-    BaseRichTextWin::Draw();
+    CBaseRichTextWin::Draw();
 
     // The IME box gets the input size (the max length, or 0x50 when it is not positive) and the
     // screen rectangle.
-    if (ImeBox != nullptr)
+    if (m_IMEBox != nullptr)
     {
-        RECT Rect;
-        Rect.left = ScreenRect[0];
-        Rect.top = ScreenRect[1];
-        Rect.right = ScreenRect[2];
-        Rect.bottom = ScreenRect[3];
-        int BufferSize = MaxLength;
-        if (!(BufferSize > 0))
-            BufferSize = 0x50;
-        ImeBox->SetInputBufferSize((DWORD)BufferSize);
-        ImeBox->Resize(&Rect);
+        RECT rect;
+        rect.left = m_ScreenRect[0];
+        rect.top = m_ScreenRect[1];
+        rect.right = m_ScreenRect[2];
+        rect.bottom = m_ScreenRect[3];
+        int bufferSize = m_MaxLength;
+        if (!(bufferSize > 0))
+            bufferSize = 0x50;
+        m_IMEBox->SetInputBufferSize((DWORD)bufferSize);
+        m_IMEBox->Resize(&rect);
     }
 
     // The caret only while shown, holding the input focus and in its visible blink phase.
-    if ((Flags & kWin3DVisible) == 0)
+    if ((m_Flags & WIN3D_VISIBLE) == 0)
         return;
-    if (HudGetInputFocus() != AsHudCmdHandler())
+    if (HUDGetInputFocus() != AsHUDCmdHandler())
         return;
-    if (bCaretVisible == 0)
+    if (m_CaretVisible == 0)
         return;
 
     // Retail's glMatrixMode(0x1701) here is an empty stub.
     Win3DSetDepthWrite(0);
-    Win3DDisable(kWin3DDepthTest);
-    Win3DDisable(kWin3DCullFace);
-    Win3DDisable(kWin3DBlend);
+    Win3DDisable(WIN3D_DEPTH_TEST);
+    Win3DDisable(WIN3D_CULL_FACE);
+    Win3DDisable(WIN3D_BLEND);
     Win3DPushProjection();
     Win3DSetOrtho2D();
 
     // The laid-out position of the element after the prefix list and Caret characters.
-    Trc.reset_to_default();
-    Trc.set_pos_v(0);
-    Trc.set_pos_h(0);
-    float PosH = 0.0f;
-    float PosV = 0.0f;
-    float Depth = 0.0f;
-    int const Index = Prefix.get_element_count() + Caret;
-    if (LayoutList.get_element_pos(Trc, Index, PosH, PosV, Depth))
+    m_Trc.ResetToDefault();
+    m_Trc.SetPosV(0);
+    m_Trc.SetPosH(0);
+    float posH = 0.0f;
+    float posV = 0.0f;
+    float depth = 0.0f;
+    int const index = m_Prefix.GetElementCount() + m_Caret;
+    if (m_LayoutList.GetElementPos(m_Trc, index, posH, posV, depth))
     {
         // Deviation: for a mode above 3 retail reads an unwritten stack local (SetAlignMode does
         // not range-check); the port reads 0.
-        int OffsetV = 0;
-        switch (AlignMode)
+        int offsetV = 0;
+        switch (m_AlignMode)
         {
-        case kRichAlignScroll:
-            OffsetV = ScrollY;
+        case RICH_ALIGN_SCROLL:
+            offsetV = m_ScrollY;
             break;
-        case kRichAlignTop:
-            OffsetV = 0;
+        case RICH_ALIGN_TOP:
+            offsetV = 0;
             break;
-        case kRichAlignMiddle:
-            OffsetV = -((PixelHeight - LayoutHeight) / 2);
+        case RICH_ALIGN_MIDDLE:
+            offsetV = -((m_PixelHeight - m_LayoutHeight) / 2);
             break;
-        case kRichAlignBottom:
-            OffsetV = LayoutHeight - PixelHeight;
+        case RICH_ALIGN_BOTTOM:
+            offsetV = m_LayoutHeight - m_PixelHeight;
             break;
         default:
             break;
         }
 
         // Retail subtracts 2.0 twice from the scaled height. Each is stored back as float.
-        PosH = (float)((double)PosH - (double)ScrollX);
-        Depth = (float)((double)Depth * (double)CaretHeightScale -
+        posH = (float)((double)posH - (double)m_ScrollX);
+        depth = (float)((double)depth * (double)m_CaretHeightScale -
                                    (2.0 + 2.0));
-        PosV = (float)((double)PosV - (double)OffsetV + 2.0);
+        posV = (float)((double)posV - (double)offsetV + 2.0);
 
         // Inside the window; every unordered compare skips.
-        float const HeightF = (float)PixelHeight;
-        if (PosH >= 0.0f && (double)PixelWidth > (double)PosH &&
-            PosV < HeightF && -Depth < PosV)
+        float const heightF = (float)m_PixelHeight;
+        if (posH >= 0.0f && (double)m_PixelWidth > (double)posH &&
+            posV < heightF && -depth < posV)
         {
             // Clip the line to the window.
-            if (PosV < 0.0f)
+            if (posV < 0.0f)
             {
-                Depth = (float)((double)PosV + (double)Depth);
-                PosV = 0.0f;
+                depth = (float)((double)posV + (double)depth);
+                posV = 0.0f;
             }
-            else if (!((double)PosV + (double)Depth < (double)HeightF))
+            else if (!((double)posV + (double)depth < (double)heightF))
             {
-                Depth = (float)((double)HeightF - (double)PosV);
+                depth = (float)((double)heightF - (double)posV);
             }
 
-            PosH = (float)((double)ScreenRect[0] + (double)PosH);
-            PosV = (float)((double)ScreenRect[1] + (double)PosV);
+            posH = (float)((double)m_ScreenRect[0] + (double)posH);
+            posV = (float)((double)m_ScreenRect[1] + (double)posV);
 
-            Win3DColor4ubv(CaretColor);
-            Win3DDisable(kWin3DTexture2D);
-            Win3DBegin(kWin3DLines);
-            Win3DVertex3f(PosH, PosV, 0.0f);
-            Win3DVertex3f(PosH, (float)((double)PosV + (double)Depth),
+            Win3DColor4Ubv(m_CaretColor);
+            Win3DDisable(WIN3D_TEXTURE2D);
+            Win3DBegin(WIN3D_LINES);
+            Win3DVertex3f(posH, posV, 0.0f);
+            Win3DVertex3f(posH, (float)((double)posV + (double)depth),
                           0.0f);
             Win3DEnd();
         }
     }
 
     Win3DPopProjection();
-    Win3DEnable(kWin3DDepthTest);
+    Win3DEnable(WIN3D_DEPTH_TEST);
     Win3DSetDepthWrite(1);
 }
 
-bool RichTextEditWin::MouseEvent(FWin3DMouseEvent const* Event)
+bool CRichTextEditWin::MouseEvent(Win3DMouseEvent const* event)
 {
     // LAB_0057d1d0.
-    Win3D* const Up = Parent;
-    if (Up != nullptr)
-        return Up->MouseEvent(Event);
-    return WinControl::MouseEvent(Event);
+    CWin3D* const up = parent;
+    if (up != nullptr)
+        return up->MouseEvent(event);
+    return CWinControl::MouseEvent(event);
 }
 
-void RichTextEditWin::CreateSized(Win3D* NewParent, float Width, float Height)
+void CRichTextEditWin::CreateSized(CWin3D* newParent, float width, float height)
 {
     // FUN_0057c330 (RET 0xc).
-    Create(NewParent, nullptr);
-    NormWidth = Width;
-    NormHeight = Height;
+    Create(newParent, nullptr);
+    m_NormWidth = width;
+    m_NormHeight = height;
 }
 
-bool RichTextEditWin::OnKeyDown(FHudCmdRecord const* Record)
+bool CRichTextEditWin::OnKeyDown(HUDCmdRecord const* record)
 {
     // FUN_0057c9b0 (RET 4).
-    if ((Flags & kWin3DActive) == 0)
+    if ((m_Flags & WIN3D_ACTIVE) == 0)
         return false;
 
     // A key-up leaves at once, without the IME forward.
-    bool bResult = false;
-    if (Record->bKeyDown == 0)
-        return bResult;
+    bool result = false;
+    if (record->keyDown == 0)
+        return result;
 
     // Nothing is edited unless +0x4a0 == +0x4a4.
-    if (SelectionStart == SelectionEnd)
+    if (m_SelectionStart == m_SelectionEnd)
     {
-        unsigned const Key = Record->Key;
-        bResult = true;
-        switch (Key)
+        unsigned const key = record->key;
+        result = true;
+        switch (key)
         {
         case VK_BACK:
             // Backspace: one to the left, then the cell there erased.
-            if (Caret > 0)
+            if (m_Caret > 0)
             {
-                SetCaret(Caret - 1);
-                int const At = ClampedCellIndex(Caret);
-                Cells.erase(Cells.begin() + At);
+                SetCaret(m_Caret - 1);
+                int const at = ClampedCellIndex(m_Caret);
+                m_Cells.erase(m_Cells.begin() + at);
                 RebuildDisplay();
             }
             break;
         case VK_TAB:
         case VK_INSERT:
             // Tab / Insert: false; with an IME box it returns before the forward.
-            if (ImeBox != nullptr)
+            if (m_IMEBox != nullptr)
                 return false;
-            bResult = false;
+            result = false;
             break;
         case VK_RETURN:
             // Enter: the IME box sees the key, the parent gets 0xf004.
-            if (ImeBox != nullptr)
-                ImeBox->HandleKey(Key);
-            if (Parent != nullptr)
-                Parent->ProcessMessage(kWinMsgEnter, (unsigned)reinterpret_cast<uintptr_t>(this), 0);
+            if (m_IMEBox != nullptr)
+                m_IMEBox->HandleKey(key);
+            if (parent != nullptr)
+                parent->ProcessMessage(WIN_MSG_ENTER, (unsigned)reinterpret_cast<uintptr_t>(this), 0);
             return true;
         case VK_ESCAPE:
             // Escape: the same with 0xf003.
-            if (ImeBox != nullptr)
-                ImeBox->HandleKey(Key);
-            if (Parent != nullptr)
-                Parent->ProcessMessage(kWinMsgEscape, (unsigned)reinterpret_cast<uintptr_t>(this), 0);
+            if (m_IMEBox != nullptr)
+                m_IMEBox->HandleKey(key);
+            if (parent != nullptr)
+                parent->ProcessMessage(WIN_MSG_ESCAPE, (unsigned)reinterpret_cast<uintptr_t>(this), 0);
             return true;
         case VK_END:
             // End.
-            if (ImeBox != nullptr)
+            if (m_IMEBox != nullptr)
                 return false;
-            SetCaret((int)Cells.size());
+            SetCaret((int)m_Cells.size());
             break;
         case VK_HOME:
             // Home.
-            if (ImeBox != nullptr)
+            if (m_IMEBox != nullptr)
                 return false;
             SetCaret(0);
             break;
         case VK_LEFT:
             // Left.
-            if (ImeBox != nullptr)
+            if (m_IMEBox != nullptr)
                 return false;
-            SetCaret(Caret - 1);
+            SetCaret(m_Caret - 1);
             break;
         case VK_RIGHT:
             // Right.
-            if (ImeBox != nullptr)
+            if (m_IMEBox != nullptr)
                 return false;
-            SetCaret(Caret + 1);
+            SetCaret(m_Caret + 1);
             break;
         case VK_DELETE:
             // Delete: the cell at the caret erased, the caret re-applied.
-            if (!Cells.empty())
+            if (!m_Cells.empty())
             {
-                int const At = ClampedCellIndex(Caret);
-                if (At != (int)Cells.size())
+                int const at = ClampedCellIndex(m_Caret);
+                if (at != (int)m_Cells.size())
                 {
-                    Cells.erase(Cells.begin() + At);
-                    SetCaret(Caret);
+                    m_Cells.erase(m_Cells.begin() + at);
+                    SetCaret(m_Caret);
                     RebuildDisplay();
                 }
             }
             break;
         case 'B':
             // Ctrl+B: bit 0 of the attributes toggled when allowed.
-            if (bFixedStyle == 0 && (FormatMask & kTextAttrBold) != 0 && (Record->Modifiers & 0xc) != 0)
-                CurrentAttr.Packed ^= kTextAttrBold;
+            if (m_FixedStyleFlag == 0 && (m_FormatMask & TEXT_ATTR_BOLD) != 0 && (record->modifiers & 0xc) != 0)
+                m_CurrentAttr.packed ^= TEXT_ATTR_BOLD;
             else
-                bResult = false;
+                result = false;
             break;
         case 'I':
             // Ctrl+I: bit 1.
-            if (bFixedStyle == 0 && (FormatMask & kTextAttrItalic) != 0 && (Record->Modifiers & 0xc) != 0)
-                CurrentAttr.Packed ^= kTextAttrItalic;
+            if (m_FixedStyleFlag == 0 && (m_FormatMask & TEXT_ATTR_ITALIC) != 0 && (record->modifiers & 0xc) != 0)
+                m_CurrentAttr.packed ^= TEXT_ATTR_ITALIC;
             else
-                bResult = false;
+                result = false;
             break;
         case 'U':
             // Ctrl+U: bit 2.
-            if (bFixedStyle == 0 && (FormatMask & kTextAttrUnderline) != 0 && (Record->Modifiers & 0xc) != 0)
-                CurrentAttr.Packed ^= kTextAttrUnderline;
+            if (m_FixedStyleFlag == 0 && (m_FormatMask & TEXT_ATTR_UNDERLINE) != 0 && (record->modifiers & 0xc) != 0)
+                m_CurrentAttr.packed ^= TEXT_ATTR_UNDERLINE;
             else
-                bResult = false;
+                result = false;
             break;
         case VK_ADD:
             // Ctrl+numpad plus: the size field (bits 3..7) up one, capped at 0xf8.
-            if (bFixedStyle == 0 && (FormatMask & kTextAttrFontMask) != 0 && (Record->Modifiers & 0xc) != 0)
+            if (m_FixedStyleFlag == 0 && (m_FormatMask & TEXT_ATTR_FONT_MASK) != 0 && (record->modifiers & 0xc) != 0)
             {
-                unsigned char const Low = (unsigned char)(CurrentAttr.Packed & 0xff);
-                if ((Low & kTextAttrFontMask) < kTextAttrFontMask)
+                unsigned char const low = (unsigned char)(m_CurrentAttr.packed & 0xff);
+                if ((low & TEXT_ATTR_FONT_MASK) < TEXT_ATTR_FONT_MASK)
                 {
-                    unsigned char const NewLow =
-                        (unsigned char)((((Low & kTextAttrFontMask) + 8) & 0xffu) ^ (Low & kTextAttrStyleMask));
-                    CurrentAttr.Packed = (CurrentAttr.Packed & ~0xffu) | NewLow;
+                    unsigned char const newLow =
+                        (unsigned char)((((low & TEXT_ATTR_FONT_MASK) + 8) & 0xffu) ^ (low & TEXT_ATTR_STYLE_MASK));
+                    m_CurrentAttr.packed = (m_CurrentAttr.packed & ~0xffu) | newLow;
                 }
             }
             else
             {
-                bResult = false;
+                result = false;
             }
             break;
         case VK_SUBTRACT:
             // Ctrl+numpad minus: the size field down, stopping at 0. Retail's arithmetic (minus
             // 1, xor with the inverted low bits) is kept as is.
-            if (bFixedStyle == 0 && (FormatMask & kTextAttrFontMask) != 0 && (Record->Modifiers & 0xc) != 0)
+            if (m_FixedStyleFlag == 0 && (m_FormatMask & TEXT_ATTR_FONT_MASK) != 0 && (record->modifiers & 0xc) != 0)
             {
-                unsigned char const Low = (unsigned char)(CurrentAttr.Packed & 0xff);
-                if ((Low & kTextAttrFontMask) != 0)
+                unsigned char const low = (unsigned char)(m_CurrentAttr.packed & 0xff);
+                if ((low & TEXT_ATTR_FONT_MASK) != 0)
                 {
-                    unsigned char const NewLow = (unsigned char)(
-                        (((Low & kTextAttrFontMask) - 1) & 0xffu) ^ ((unsigned)(~Low) & kTextAttrStyleMask));
-                    CurrentAttr.Packed = (CurrentAttr.Packed & ~0xffu) | NewLow;
+                    unsigned char const newLow = (unsigned char)(
+                        (((low & TEXT_ATTR_FONT_MASK) - 1) & 0xffu) ^ ((unsigned)(~low) & TEXT_ATTR_STYLE_MASK));
+                    m_CurrentAttr.packed = (m_CurrentAttr.packed & ~0xffu) | newLow;
                 }
             }
             else
             {
-                bResult = false;
+                result = false;
             }
             break;
         default:
-            bResult = false;
+            result = false;
             break;
         }
     }
 
     // The IME box sees every key-down that reaches here.
-    if (ImeBox != nullptr)
-        ImeBox->HandleKey(Record->Key);
-    return bResult;
+    if (m_IMEBox != nullptr)
+        m_IMEBox->HandleKey(record->key);
+    return result;
 }
 
-bool RichTextEditWin::OnChar(FHudCmdRecord const* Record)
+bool CRichTextEditWin::OnChar(HUDCmdRecord const* record)
 {
     // LAB_0057ceb0 (RET 4).
-    if ((Flags & kWin3DActive) == 0)
+    if ((m_Flags & WIN3D_ACTIVE) == 0)
         return false;
 
     // The character is the record's wParam word; a control character is consumed and nothing
     // else happens.
-    unsigned Ch = (unsigned short)Record->Arg10;
-    if (iswcntrl((wint_t)Ch))
+    unsigned ch = (unsigned short)record->arg10;
+    if (iswcntrl((wint_t)ch))
         return true;
 
-    if (CaseMode == kRichCaseUpper)
-        Ch = towupper((wint_t)Ch);
-    else if (CaseMode == kRichCaseLower)
-        Ch = towlower((wint_t)Ch);
+    if (m_CaseMode == RICH_CASE_UPPER)
+        ch = towupper((wint_t)ch);
+    else if (m_CaseMode == RICH_CASE_LOWER)
+        ch = towlower((wint_t)ch);
 
     // An allow list replaces what it does not hold, a deny list what it does. Only the low word
     // is replaced.
-    wchar_t const Lookup = (wchar_t)(Ch & 0xffff);
-    bool const bInSet = FilterChars.find(Lookup) != FilterChars.end();
-    if (bFilterIsAllowList != 0 ? !bInSet : bInSet)
-        Ch = (Ch & 0xffff0000) | (unsigned short)ReplacementChar;
+    wchar_t const lookup = (wchar_t)(ch & 0xffff);
+    bool const inSet = m_FilterChars.find(lookup) != m_FilterChars.end();
+    if (m_FilterIsAllowList != 0 ? !inSet : inSet)
+        ch = (ch & 0xffff0000) | (unsigned short)m_ReplacementChar;
 
     // Inserted at the caret with the current attributes, unless +0x4a0 != +0x4a4 or the text is
     // at its (non-zero) maximum length.
-    if (SelectionStart == SelectionEnd &&
-        !(MaxLength != 0 && (unsigned)Cells.size() >= (unsigned)MaxLength))
+    if (m_SelectionStart == m_SelectionEnd &&
+        !(m_MaxLength != 0 && (unsigned)m_Cells.size() >= (unsigned)m_MaxLength))
     {
-        FRichEditCell Cell;
-        Cell.Ch = (wchar_t)(Ch & 0xffff);
-        Cell.Attr = CurrentAttr;
-        int const At = ClampedCellIndex(Caret);
-        Cells.insert(Cells.begin() + At, Cell);
-        SetCaret(Caret + 1);
+        RichEditCell cell;
+        cell.ch = (wchar_t)(ch & 0xffff);
+        cell.attr = m_CurrentAttr;
+        int const at = ClampedCellIndex(m_Caret);
+        m_Cells.insert(m_Cells.begin() + at, cell);
+        SetCaret(m_Caret + 1);
         RebuildDisplay();
     }
 
     // The IME box sees only the character's low byte.
-    if (ImeBox != nullptr)
-        ImeBox->HandleMultiByteChar((char)(Ch & 0xff));
+    if (m_IMEBox != nullptr)
+        m_IMEBox->HandleMultiByteChar((char)(ch & 0xff));
     return true;
 }
 
-void RichTextEditWin::OnActivated()
+void CRichTextEditWin::OnActivated()
 {
     // FUN_00401e90.
 }
 
-void RichTextEditWin::OnDeactivating()
+void CRichTextEditWin::OnDeactivating()
 {
     // FUN_00401e90.
 }
 
-bool RichTextEditWin::OnEvent(unsigned MsgId)
+bool CRichTextEditWin::OnEvent(unsigned msgID)
 {
     // FUN_0057c930 (RET 4, this = the +0x498 face).
-    if (MsgId == USER_KEY)
-        return OnKeyDown(HudCommandRecord());
-    if (MsgId == USER_CHAR)
-        return OnChar(HudCommandRecord());
-    if (MsgId == USER_CANCEL)
+    if (msgID == USER_KEY)
+        return OnKeyDown(HUDCommandRecord());
+    if (msgID == USER_CHAR)
+        return OnChar(HUDCommandRecord());
+    if (msgID == USER_CANCEL)
     {
         // With a raw window message in the record, USER_CANCEL is posted again and the event
         // consumed.
-        if (HudCommandRecord()->WindowMessage != 0)
+        if (HUDCommandRecord()->windowMessage != 0)
         {
-            HudPostCommand(USER_CANCEL, 0);
+            HUDPostCommand(USER_CANCEL, 0);
             return true;
         }
     }
     return false;
 }
 
-void RichTextEditWin::SetMaxLength(int MaxChars)
+void CRichTextEditWin::SetMaxLength(int maxChars)
 {
     // FUN_0057bdb0 (RET 4)
-    if (MaxChars >= 0)
-        MaxLength = MaxChars;
+    if (maxChars >= 0)
+        m_MaxLength = maxChars;
 }
 
-void RichTextEditWin::SetFixedStyle(bool bFixed)
+void CRichTextEditWin::SetFixedStyle(bool fixed)
 {
     // FUN_0057bdd0 (RET 4)
-    unsigned char const Value = bFixed ? 1 : 0;
-    bool const bChanged = Value != bFixedStyle;
-    bFixedStyle = Value;
-    if (bChanged)
+    unsigned char const value = fixed ? 1 : 0;
+    bool const changed = value != m_FixedStyleFlag;
+    m_FixedStyleFlag = value;
+    if (changed)
         RebuildDisplay();
 }
 
-void RichTextEditWin::SetPasswordMode(bool bPassword)
+void CRichTextEditWin::SetPasswordMode(bool password)
 {
     // FUN_0057be00 (RET 4)
-    unsigned char const Value = bPassword ? 1 : 0;
-    bool const bChanged = Value != bPasswordMode;
-    bPasswordMode = Value;
-    if (bChanged)
+    unsigned char const value = password ? 1 : 0;
+    bool const changed = value != m_PasswordMode;
+    m_PasswordMode = value;
+    if (changed)
         RebuildDisplay();
 }
 
-void RichTextEditWin::SetImeEnabled(bool bEnabled)
+void CRichTextEditWin::SetIMEEnabled(bool enabled)
 {
     // FUN_0057be30 (RET 4).
-    bImeEnabled = bEnabled ? 1 : 0;
-    if (bEnabled)
+    m_IMEEnabled = enabled ? 1 : 0;
+    if (enabled)
     {
         // A box only when there is none and an IMEFocus singleton exists; then ClearText's body
         // inline, which rebuilds the box once more.
-        if (ImeBox != nullptr)
+        if (m_IMEBox != nullptr)
             return;
         if (IMEFocus::GetSingleton() == nullptr)
             return;
-        ImeBox = new FLImeInputBox(this);
+        m_IMEBox = new CFLIMEInputBox(this);
         ClearText();
         return;
     }
-    if (ImeBox != nullptr)
+    if (m_IMEBox != nullptr)
     {
-        delete ImeBox;
-        ImeBox = nullptr;
+        delete m_IMEBox;
+        m_IMEBox = nullptr;
     }
 }
 
-void RichTextEditWin::SetEditable(bool bNewEditable)
+void CRichTextEditWin::SetEditable(bool newEditable)
 {
     // FUN_0057bfa0 (RET 4). The 0xf (USER_CANCEL) registration follows only while this box is
     // the input focus.
-    unsigned char const Value = bNewEditable ? 1 : 0;
-    if (bEditable == Value)
+    unsigned char const value = newEditable ? 1 : 0;
+    if (m_Editable == value)
         return;
-    bEditable = Value;
-    if (HudGetInputFocus() != AsHudCmdHandler())
+    m_Editable = value;
+    if (HUDGetInputFocus() != AsHUDCmdHandler())
         return;
-    if (bEditable != 0)
+    if (m_Editable != 0)
         UnregisterEvent(USER_CANCEL);
     else
         RegisterEvent(USER_CANCEL);
 }
 
-void RichTextEditWin::ClearText()
+void CRichTextEditWin::ClearText()
 {
     // FUN_0057bff0. An existing IME box is deleted and built again.
-    Cells.clear();
-    SelectionEnd = 0;
-    SelectionStart = 0;
-    Caret = 0;
+    m_Cells.clear();
+    m_SelectionEnd = 0;
+    m_SelectionStart = 0;
+    m_Caret = 0;
     RebuildDisplay();
-    if (ImeBox != nullptr)
+    if (m_IMEBox != nullptr)
     {
-        delete ImeBox;
-        ImeBox = new FLImeInputBox(this);
+        delete m_IMEBox;
+        m_IMEBox = new CFLIMEInputBox(this);
     }
 }
 
-void RichTextEditWin::SetText(wchar_t const* Text, TextRenderAttributes const* Attr)
+void CRichTextEditWin::SetText(wchar_t const* text, TextRenderAttributes const* attr)
 {
     // FUN_0057c0e0 (RET 8).
-    Cells.clear();
-    TextRenderAttributes const RunAttr = (Attr != nullptr) ? *Attr : CurrentAttr;
+    m_Cells.clear();
+    TextRenderAttributes const runAttr = (attr != nullptr) ? *attr : m_CurrentAttr;
 
     // With a non-zero maximum, stop when the count reaches it (unsigned compare). Unlike OnChar,
     // any case mode other than 0 and 1 lower-cases.
-    wchar_t const* P = Text;
-    while (*P != L'\0')
+    wchar_t const* p = text;
+    while (*p != L'\0')
     {
-        if (MaxLength != 0 && (unsigned)Cells.size() >= (unsigned)MaxLength)
+        if (m_MaxLength != 0 && (unsigned)m_Cells.size() >= (unsigned)m_MaxLength)
             break;
-        wchar_t Ch;
-        if (CaseMode == kRichCaseKeep)
-            Ch = *P;
-        else if (CaseMode == kRichCaseUpper)
-            Ch = (wchar_t)towupper((wint_t)(*P));
+        wchar_t ch;
+        if (m_CaseMode == RICH_CASE_KEEP)
+            ch = *p;
+        else if (m_CaseMode == RICH_CASE_UPPER)
+            ch = (wchar_t)towupper((wint_t)(*p));
         else
-            Ch = (wchar_t)towlower((wint_t)(*P));
-        bool const bInSet = FilterChars.find(Ch) != FilterChars.end();
-        if (bFilterIsAllowList != 0 ? !bInSet : bInSet)
-            Ch = ReplacementChar;
-        FRichEditCell Cell;
-        Cell.Ch = Ch;
-        Cell.Attr = RunAttr;
-        Cells.push_back(Cell);
-        ++P;
+            ch = (wchar_t)towlower((wint_t)(*p));
+        bool const inSet = m_FilterChars.find(ch) != m_FilterChars.end();
+        if (m_FilterIsAllowList != 0 ? !inSet : inSet)
+            ch = m_ReplacementChar;
+        RichEditCell cell;
+        cell.ch = ch;
+        cell.attr = runAttr;
+        m_Cells.push_back(cell);
+        ++p;
     }
 
-    int const Count = (int)Cells.size();
-    SelectionEnd = Count;
-    SelectionStart = Count;
-    Caret = Count;
+    int const count = (int)m_Cells.size();
+    m_SelectionEnd = count;
+    m_SelectionStart = count;
+    m_Caret = count;
     RebuildDisplay();
 }
 
-int RichTextEditWin::GetText(wchar_t* Buffer, int MaxChars)
+int CRichTextEditWin::GetText(wchar_t* buffer, int maxChars)
 {
     // FUN_0057c2c0 (RET 8).
-    int const Count = (int)Cells.size();
+    int const count = (int)m_Cells.size();
 
-    if (MaxChars <= 0)
-        return Count;
+    if (maxChars <= 0)
+        return count;
 
-    int Limit = Count;
-    if (Limit > MaxChars - 1)
-        Limit = MaxChars - 1;
-    int Index = 0;
-    while (Index < Limit)
+    int limit = count;
+    if (limit > maxChars - 1)
+        limit = maxChars - 1;
+    int index = 0;
+    while (index < limit)
     {
-        Buffer[Index] = Cells[Index].Ch;
-        ++Index;
+        buffer[index] = m_Cells[index].ch;
+        ++index;
     }
-    Buffer[Index] = L'\0';
-    return Index + 1;
+    buffer[index] = L'\0';
+    return index + 1;
 }
 
-void RichTextEditWin::Activate()
+void CRichTextEditWin::Activate()
 {
     // FUN_0057c750.
-    Flags = (unsigned char)(Flags | kWin3DActive | kWin3DVisible);
-    HudPushInputFocus(AsHudCmdHandler());
+    m_Flags = (unsigned char)(m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
+    HUDPushInputFocus(AsHUDCmdHandler());
     RegisterEvent(USER_KEY);
     RegisterEvent(USER_CHAR);
-    if (bEditable != 0)
+    if (m_Editable != 0)
         UnregisterEvent(USER_CANCEL);
     else
         RegisterEvent(USER_CANCEL);
-    if (ImeBox != nullptr)
+    if (m_IMEBox != nullptr)
     {
-        IMEFocus* const Focus = IMEFocus::GetSingleton();
-        if (Focus != nullptr)
-            Focus->SetFocus(ImeBox, false);
+        IMEFocus* const focus = IMEFocus::GetSingleton();
+        if (focus != nullptr)
+            focus->SetFocus(m_IMEBox, false);
     }
     OnActivated();
 }
 
-void RichTextEditWin::Deactivate(bool bHide)
+void CRichTextEditWin::Deactivate(bool hide)
 {
     // FUN_0057c7d0 (RET 4). The IME focus is cleared only while the IME is enabled.
     OnDeactivating();
     UnregisterEvent(USER_KEY);
     UnregisterEvent(USER_CHAR);
     UnregisterEvent(USER_CANCEL);
-    HudPopInputFocus(AsHudCmdHandler());
-    if (bHide)
-        Flags = (unsigned char)(Flags & ~(kWin3DActive | kWin3DVisible));
-    if (bImeEnabled != 0)
+    HUDPopInputFocus(AsHUDCmdHandler());
+    if (hide)
+        m_Flags = (unsigned char)(m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+    if (m_IMEEnabled != 0)
     {
-        IMEFocus* const Focus = IMEFocus::GetSingleton();
-        if (Focus != nullptr)
-            Focus->SetFocus(nullptr, false);
+        IMEFocus* const focus = IMEFocus::GetSingleton();
+        if (focus != nullptr)
+            focus->SetFocus(nullptr, false);
     }
 }
 
-void RichTextEditWin::SetCaseMode(int Mode)
+void CRichTextEditWin::SetCaseMode(int mode)
 {
     // FUN_0057c840 (RET 4)
-    CaseMode = Mode;
+    m_CaseMode = mode;
 }
 
-void RichTextEditWin::SetFilterIsAllowList(bool bAllowList)
+void CRichTextEditWin::SetFilterIsAllowList(bool allowList)
 {
     // FUN_0057c850 (RET 4)
-    bFilterIsAllowList = bAllowList ? 1 : 0;
+    m_FilterIsAllowList = allowList ? 1 : 0;
 }
 
-void RichTextEditWin::AddFilterChars(wchar_t const* Chars, int Count)
+void CRichTextEditWin::AddFilterChars(wchar_t const* chars, int count)
 {
     // FUN_0057c860 (RET 8): from the last character back.
-    if (Chars == nullptr || Count == 0)
+    if (chars == nullptr || count == 0)
         return;
-    wchar_t const* P = Chars + Count;
-    int Remaining = Count;
+    wchar_t const* p = chars + count;
+    int remaining = count;
     do
     {
-        --P;
-        FilterChars.insert(*P);
-        --Remaining;
-    } while (Remaining != 0);
+        --p;
+        m_FilterChars.insert(*p);
+        --remaining;
+    } while (remaining != 0);
 }
 
-void RichTextEditWin::SetReplacementChar(wchar_t Ch)
+void CRichTextEditWin::SetReplacementChar(wchar_t ch)
 {
     // FUN_0057c920 (RET 4)
-    ReplacementChar = Ch;
+    m_ReplacementChar = ch;
 }
 
-void RichTextEditWin::RebuildDisplay()
+void CRichTextEditWin::RebuildDisplay()
 {
     // FUN_0057d330.
-    if (Content.Count != 0)
+    if (m_Content.m_Count != 0)
     {
-        RdlClear(Content);
+        RdlClear(m_Content);
         MarkDirty(true, true);
     }
 
     {
-        RDLRefNode const Ref(Prefix);
-        AppendNodeClone(Content, Ref);
+        CRDLRefNode const ref(m_Prefix);
+        AppendNodeClone(m_Content, ref);
         MarkDirty(true, true);
     }
     {
-        RDLRefNode const Ref(TextDisplay);
-        AppendNodeClone(Content, Ref);
+        CRDLRefNode const ref(m_TextDisplay);
+        AppendNodeClone(m_Content, ref);
         MarkDirty(true, true);
     }
 
-    RdlClear(TextDisplay);
-    if (Cells.empty())
+    RdlClear(m_TextDisplay);
+    if (m_Cells.empty())
         return;
 
     // The first cell's attributes open the run, as a reference to the fixed-style list or as a
     // TRANode.
-    TextRenderAttributes RunAttr = Cells[0].Attr;
-    if (bFixedStyle != 0)
+    TextRenderAttributes runAttr = m_Cells[0].attr;
+    if (m_FixedStyleFlag != 0)
     {
-        RDLRefNode const Ref(FixedStyle);
-        AppendNodeClone(TextDisplay, Ref);
+        CRDLRefNode const ref(m_FixedStyle);
+        AppendNodeClone(m_TextDisplay, ref);
     }
     else
     {
-        TRANode const Node(RunAttr, 0xffffffff, 0);
-        AppendNodeClone(TextDisplay, Node);
+        CTRANode const node(runAttr, 0xffffffff, 0);
+        AppendNodeClone(m_TextDisplay, node);
     }
 
     // Without a fixed style, every change of attributes closes the run before it and opens a
     // new TRANode. The count is re-read every pass.
-    int Start = 0;
-    if (bFixedStyle == 0)
+    int start = 0;
+    if (m_FixedStyleFlag == 0)
     {
-        int Index = 0;
-        while (!Cells.empty() && (unsigned)Index < (unsigned)Cells.size())
+        int index = 0;
+        while (!m_Cells.empty() && (unsigned)index < (unsigned)m_Cells.size())
         {
-            if (Cells[Index].Attr.Packed != RunAttr.Packed)
+            if (m_Cells[index].attr.packed != runAttr.packed)
             {
-                AppendTextRun(Start, Index - Start);
-                RunAttr = Cells[Index].Attr;
-                TRANode const Node(RunAttr, 0xffffffff, 0);
-                AppendNodeClone(TextDisplay, Node);
-                Start = Index;
+                AppendTextRun(start, index - start);
+                runAttr = m_Cells[index].attr;
+                CTRANode const node(runAttr, 0xffffffff, 0);
+                AppendNodeClone(m_TextDisplay, node);
+                start = index;
             }
-            ++Index;
+            ++index;
         }
     }
 
-    if (!Cells.empty() && (unsigned)Start < (unsigned)Cells.size())
-        AppendTextRun(Start, (int)Cells.size() - Start);
+    if (!m_Cells.empty() && (unsigned)start < (unsigned)m_Cells.size())
+        AppendTextRun(start, (int)m_Cells.size() - start);
 }
 
-void RichTextEditWin::SetCaret(int Position)
+void CRichTextEditWin::SetCaret(int position)
 {
     // FUN_0057d6a0 (RET 4).
-    Caret = Position;
-    if (Position < 0)
+    m_Caret = position;
+    if (position < 0)
     {
-        Caret = 0;
+        m_Caret = 0;
     }
-    else if ((unsigned)Position > (unsigned)Cells.size())
+    else if ((unsigned)position > (unsigned)m_Cells.size())
     {
-        Caret = (int)Cells.size();
+        m_Caret = (int)m_Cells.size();
     }
 
     // The current attributes follow the cell before the caret; at 0, the first cell.
-    if (Cells.empty())
+    if (m_Cells.empty())
         return;
-    int const Count = (int)Cells.size();
-    if (Caret == Count)
-        CurrentAttr = Cells[Count - 1].Attr;
-    else if (Caret > 0)
-        CurrentAttr = Cells[Caret - 1].Attr;
+    int const count = (int)m_Cells.size();
+    if (m_Caret == count)
+        m_CurrentAttr = m_Cells[count - 1].attr;
+    else if (m_Caret > 0)
+        m_CurrentAttr = m_Cells[m_Caret - 1].attr;
     else
-        CurrentAttr = Cells[0].Attr;
+        m_CurrentAttr = m_Cells[0].attr;
 }
 
-void RichTextEditWin::AppendTextRun(int Start, int Count)
+void CRichTextEditWin::AppendTextRun(int start, int count)
 {
     // FUN_0057d1f0 (RET 8). Retail uses an _alloca buffer.
-    if (Count <= 0)
+    if (count <= 0)
         return;
-    std::vector<wchar_t> Buffer((size_t)Count + 1);
-    if (bPasswordMode != 0)
+    std::vector<wchar_t> buffer((size_t)count + 1);
+    if (m_PasswordMode != 0)
     {
-        int Index = 0;
-        while (Index < Count)
+        int index = 0;
+        while (index < count)
         {
-            Buffer[Index] = L'*';
-            ++Index;
+            buffer[index] = L'*';
+            ++index;
         }
     }
     else
     {
-        int Index = 0;
-        while (Index < Count)
+        int index = 0;
+        while (index < count)
         {
-            Buffer[Index] = Cells[Start + Index].Ch;
-            ++Index;
+            buffer[index] = m_Cells[start + index].ch;
+            ++index;
         }
     }
-    Buffer[Count] = L'\0';
-    TextNode const Node(Buffer.data(), -1);
-    AppendNodeClone(TextDisplay, Node);
+    buffer[count] = L'\0';
+    CTextNode const node(buffer.data(), -1);
+    AppendNodeClone(m_TextDisplay, node);
 }
 
-int RichTextEditWin::ClampedCellIndex(int Position) const
+int CRichTextEditWin::ClampedCellIndex(int position) const
 {
     // begin() advanced while (it != end && n > 0).
-    int const Count = (int)Cells.size();
-    int Index = 0;
-    int Remaining = Position;
-    while (Index != Count && Remaining > 0)
+    int const count = (int)m_Cells.size();
+    int index = 0;
+    int remaining = position;
+    while (index != count && remaining > 0)
     {
-        ++Index;
-        --Remaining;
+        ++index;
+        --remaining;
     }
-    return Index;
+    return index;
 }
 
 // DAT_0067c440 (static init LAB_00579320, atexit LAB_00579340); Create FUN_0057ecc0,
 // operator new(0x498).
-WINFACTORY<RichTextWin> G_RichTextWinFactory("RichTextWin");
+CWinfactory<CRichTextWin> g_RichTextWinFactory("RichTextWin");
 
 // DAT_0067c414 (static init LAB_00579350, atexit LAB_00579370); Create FUN_0057ee20,
 // operator new(0x530).
-WINFACTORY<RichTextEditWin> G_RichTextEditWinFactory("RichTextEditWin");
+CWinfactory<CRichTextEditWin> g_RichTextEditWinFactory("RichTextEditWin");

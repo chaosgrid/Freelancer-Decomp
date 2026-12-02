@@ -22,21 +22,21 @@ public:
 
     CDPClientProxy* FindProxy(unsigned int clientID) const;
 
-    virtual void SendCommonFireWeapon(unsigned int clientID, const XFireWeaponInfo& info) override;
-    virtual void SendCommonActivateEquip(unsigned int clientID, const XActivateEquip& info) override;
-    virtual void SendCommonActivateCruise(unsigned int clientID, const XActivateCruise& info) override;
-    virtual void SendCommonActivateThrusters(unsigned int clientID, const XActivateThrusters& info) override;
-    virtual void SendCommonSetTarget(unsigned int clientID, const XSetTarget& info) override;
-    virtual void SendCommonTractorObjects(unsigned int clientID, const XTractorObjects& info) override;
-    virtual void SendCommonGoTradeLane(unsigned int clientID, const XGoTradelane& info) override;
+    virtual void SendCommonFireWeapon(unsigned int clientID, const FireWeaponInfo& info) override;
+    virtual void SendCommonActivateEquip(unsigned int clientID, const ActivateEquipInfo& info) override;
+    virtual void SendCommonActivateCruise(unsigned int clientID, const ActivateCruiseInfo& info) override;
+    virtual void SendCommonActivateThrusters(unsigned int clientID, const ActivateThrustersInfo& info) override;
+    virtual void SendCommonSetTarget(unsigned int clientID, const SetTargetInfo& info) override;
+    virtual void SendCommonTractorObjects(unsigned int clientID, const TractorObjectsInfo& info) override;
+    virtual void SendCommonGoTradeLane(unsigned int clientID, const GoTradelaneInfo& info) override;
     virtual void SendCommonStopTradeLane(unsigned int clientID, unsigned int shipID,
                                          unsigned int tradelaneRing1, unsigned int tradelaneRing2) override;
-    virtual void SendCommonJettisonCargo(unsigned int clientID, const XJettisonCargo& info) override;
+    virtual void SendCommonJettisonCargo(unsigned int clientID, const JettisonCargoInfo& info) override;
     virtual void PushToClient(unsigned int clientID, CDAPacket* packet) override;
     virtual bool Startup(unsigned int maxPlayers, unsigned int port) override;
     virtual void OnConnect(unsigned int clientID) override;
     virtual void SendServerLoginResponse(unsigned int clientID, const unsigned char& status) override;
-    virtual void SendServerCharacterInfo(unsigned int clientID, const CCharacterSet& characters) override;
+    virtual void SendServerCharacterInfo(unsigned int clientID, const CharacterSet& characters) override;
     virtual void SendServerCharSelectVerified(unsigned int clientID, const ServerCharSelectVerifiedInfo& info) override;
     virtual void Shutdown() override;
     virtual int Update() override;
@@ -71,11 +71,11 @@ public:
     virtual void SendServerGFCompleteNewsBroadcastList(unsigned int clientID, unsigned int baseID) override;
     virtual void SendServerCreateSolar(unsigned int clientID, const CSolarCreateInfo& info) override;
     virtual void SendServerCreateShip(unsigned int clientID, const CShipCreateInfo& info) override;
-    virtual void SendServerCreateLoot(unsigned int clientID, const FServerCreateLootRequest& info) override;
-    virtual void SendServerCreateMine(unsigned int clientID, const FServerCreateProjectileInfo& info) override;
-    virtual void SendServerCreateGuided(const unsigned int& clientID, const FServerCreateGuidedInfo& info) override;
-    virtual void SendServerCreateCounter(const unsigned int& clientID, const FServerCreateProjectileInfo& info) override;
-    virtual void SendServerExplodeAsteroidMine(unsigned int clientID, const FMineExplosion& info) override;
+    virtual void SendServerCreateLoot(unsigned int clientID, const ServerCreateLootRequest& info) override;
+    virtual void SendServerCreateMine(unsigned int clientID, const ServerCreateProjectileInfo& info) override;
+    virtual void SendServerCreateGuided(const unsigned int& clientID, const ServerCreateGuidedInfo& info) override;
+    virtual void SendServerCreateCounter(const unsigned int& clientID, const ServerCreateProjectileInfo& info) override;
+    virtual void SendServerExplodeAsteroidMine(unsigned int clientID, const MineExplosion& info) override;
     virtual void SendServerSetGuidedTarget(unsigned int clientID, unsigned int guidedID, unsigned int targetID,
                                            unsigned short targetSubObjID) override;
     virtual void SendCommonUpdateObject(unsigned int clientID, const CommonUpdateObjectInfo& info) override;
@@ -112,7 +112,7 @@ public:
     virtual void SendServerSetNumKills(const unsigned int& clientID, int numKills) override;
     virtual void SendServerSetMissionSuccesses(const unsigned int& clientID, int numSuccesses) override;
     virtual void SendServerSetMissionFailures(const unsigned int& clientID, int numFailures) override;
-    virtual void SendServerLoadHint(const unsigned int& clientID, BaseHint* hint) override;
+    virtual void SendServerLoadHint(const unsigned int& clientID, CBaseHint* hint) override;
     virtual void SendServerSetGroupFeelings(unsigned int clientID, const ServerSetGroupFeelingsInfo& info) override;
     virtual void SendServerRequestReturned(const unsigned int& clientID, unsigned int shipID, int requestType,
                                            int response, int extra) override;
@@ -165,7 +165,7 @@ public:
     virtual void SendServerCancelMusic(unsigned int clientID) override;
     virtual void SendServerPlaySoundEffect(unsigned int clientID, unsigned int soundID) override;
     virtual void DumpPacketStats(const char* name) override;
-    virtual void SendCommonChatMsg(CHAT_ID targetID, CHAT_ID senderID, unsigned long size, const void* data) override;
+    virtual void SendCommonChatMsg(ChatID targetID, ChatID senderID, unsigned long size, const void* data) override;
 };
 
 extern "C" __declspec(dllexport) CClientImpl g_Client;  // retail: Client

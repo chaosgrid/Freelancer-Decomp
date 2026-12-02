@@ -75,7 +75,7 @@ bool CDPClientProxy::SendMsgs()
 {
     // .text:065c3730: function-level static (guard .data:065ca1d0 bit 0, object .data:065ca1d8,
     // destroyed through atexit by .text:065c39f0), built before the connection test.
-    static CDPNetCodec codec;
+    static DPNetCodec codec;
 
     // .text:065c3764: not connected -- false, without taking the lock.
     if (!m_Connected)

@@ -4,9 +4,9 @@
 //
 // Retail: Content.dll, TU16 (06ea6d50-06ea7750).
 
-#include "Core/ContentInternal.h"  // OpenContentDataIni (FUN_06f24280), G_ContentModule
+#include "Core/ContentInternal.h"  // OpenContentDataINI (FUN_06f24280), g_ContentModule
 #include "Core/ContentStaticIds.h" // TU16 static IDs 06ea6d50..06ea6f30
-#include "NPCs/NpcArchetypes.h"         // FNpcCharacterDesc, LoadNpcCharacterDesc, GSpecificNpcs (DAT_06fd081c)
+#include "NPCs/NpcArchetypes.h"         // NpcCharacterDesc, LoadNpcCharacterDesc, g_SpecificNpcs (DAT_06fd081c)
 #include "common_id.h"
 #include "common_ini.h"
 #include "server_controller.h"
@@ -16,62 +16,62 @@
 
 namespace
 {
-    class FStoryLauncher : public IDLL
+    class CStoryLauncher : public IDLL
     {
     public:
-        explicit FStoryLauncher(unsigned int const* InControllerId);
+        explicit CStoryLauncher(unsigned int const* inControllerID);
         // Slot 1, FUN_06ea7330 -> FUN_06ea7350.
-        ~FStoryLauncher() override;
+        ~CStoryLauncher() override;
 
-        void HandleMessage(pub::Controller::EMessage MessageId, void const* MessageParms) override;
+        void HandleMessage(pub::Controller::Message messageID, void const* messageParms) override;
 
     private:
-        unsigned int ControllerId;
+        unsigned int m_ControllerID;
     };
 
     // FUN_06ea6ff0; Parms is not read. Fills DAT_06fd081c from missions\specific_npc.ini; neither
     // the open nor FUN_06f32b70 is result-tested, and a repeated nickname keeps the first.
-    FStoryLauncher::FStoryLauncher(unsigned int const* InControllerId)
-        : ControllerId(*InControllerId)
+    CStoryLauncher::CStoryLauncher(unsigned int const* inControllerID)
+        : m_ControllerID(*inControllerID)
     {
-        pub::Controller::SetHeartbeatInterval(ControllerId, -1.0f);
-        INI_Reader Reader;
-        OpenContentDataIni("missions\\specific_npc.ini", &Reader);
-        while (Reader.read_header())
+        pub::Controller::SetHeartbeatInterval(m_ControllerID, -1.0f);
+        INIReader reader;
+        OpenContentDataINI("missions\\specific_npc.ini", &reader);
+        while (reader.ReadHeader())
         {
-            if (!Reader.is_header("NPC"))
+            if (!reader.IsHeader("NPC"))
                 continue;
-            FNpcCharacterDesc Desc;
-            ID_String Nickname;
-            Nickname.clear();
-            LoadNpcCharacterDesc(&Nickname, &Desc, &Reader);
-            GSpecificNpcs.insert(std::make_pair(Nickname.Id, Desc));
+            NpcCharacterDesc desc;
+            IDString nickname;
+            nickname.Clear();
+            LoadNpcCharacterDesc(&nickname, &desc, &reader);
+            g_SpecificNpcs.insert(std::make_pair(nickname.m_ID, desc));
         }
     }
 
     // FUN_06ea7350: empties the process-wide table DAT_06fd081c.
-    FStoryLauncher::~FStoryLauncher()
+    CStoryLauncher::~CStoryLauncher()
     {
-        GSpecificNpcs.clear();
+        g_SpecificNpcs.clear();
     }
 
     // LAB_06ea6f50: message 7 carries the player id. The parameter object has a vtable
     // (06fb439c).
-    void FStoryLauncher::HandleMessage(pub::Controller::EMessage MessageId, void const* MessageParms)
+    void CStoryLauncher::HandleMessage(pub::Controller::Message messageID, void const* messageParms)
     {
-        if (MessageId != pub::Controller::EMessage::PlayerLogin)
+        if (messageID != pub::Controller::Message::PLAYER_LOGIN)
             return;
 
-        pub::Controller::FStoryCreateParms StoryParms;
-        StoryParms.PlayerId = *static_cast<unsigned int const*>(MessageParms);
-        char ModulePath[0x104];
-        GetModuleFileNameA(G_ContentModule, ModulePath, 0x104);
-        pub::Controller::Create(ModulePath, "Story", &StoryParms, pub::Controller::NORMAL);
+        pub::Controller::CStoryCreateParms storyParms;
+        storyParms.m_PlayerID = *static_cast<unsigned int const*>(messageParms);
+        char modulePath[0x104];
+        GetModuleFileNameA(g_ContentModule, modulePath, 0x104);
+        pub::Controller::Create(modulePath, "Story", &storyParms, pub::Controller::NORMAL);
     }
 }
 
-IDLL* CreateStoryLauncher(char const* /*Name*/, unsigned int ControllerId, void const* /*Parms*/)
+IDLL* CreateStoryLauncher(char const* /*Name*/, unsigned int controllerID, void const* /*Parms*/)
 {
     // FUN_06eeec50.
-    return new (std::nothrow) FStoryLauncher(&ControllerId);
+    return new (std::nothrow) CStoryLauncher(&controllerID);
 }

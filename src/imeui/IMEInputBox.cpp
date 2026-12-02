@@ -9,42 +9,42 @@
 #include "CImeUiFont.h"
 #include "ImeUiCore.h"
 
-IMEInputBox::IMEInputBox(const LOGFONTA* Font)
+IMEInputBox::IMEInputBox(const LOGFONTA* font)
     : CInputBox()
 {
-    m_pFont = new CImeUiFont(this);
-    IMEFocus* Focus = IMEFocus::GetSingleton();
-    if (Focus)
+    m_Font = new CImeUiFont(this);
+    IMEFocus* focus = IMEFocus::GetSingleton();
+    if (focus)
     {
         UpdateAppearance();
-        Focus->RegisterInputBox(this);
+        focus->RegisterInputBox(this);
     }
-    if (Font) SetFont(const_cast<LOGFONTA*>(Font));
+    if (font) SetFont(const_cast<LOGFONTA*>(font));
 }
 
-IMEInputBox::IMEInputBox(const IMEInputBox& Other)
-    : CInputBox(Other), m_pFont(Other.m_pFont)
+IMEInputBox::IMEInputBox(const IMEInputBox& other)
+    : CInputBox(other), m_Font(other.m_Font)
 {
 }
 
 IMEInputBox::~IMEInputBox()
 {
-    IMEFocus* Focus = IMEFocus::GetSingleton();
-    if (Focus) Focus->RemoveInputBox(this);
-    delete m_pFont;
-    m_pFont = NULL;
+    IMEFocus* focus = IMEFocus::GetSingleton();
+    if (focus) focus->RemoveInputBox(this);
+    delete m_Font;
+    m_Font = NULL;
 }
 
-IMEInputBox& IMEInputBox::operator=(const IMEInputBox& Other)
+IMEInputBox& IMEInputBox::operator=(const IMEInputBox& other)
 {
-    CInputBox::operator=(Other);
-    m_pFont = Other.m_pFont;
+    CInputBox::operator=(other);
+    m_Font = other.m_Font;
     return *this;
 }
 
 void IMEInputBox::OnSetFocus()
 {
-    ImeUi_SetState(true);
+    IMEUI_SetState(true);
     CInputBox::OnSetFocus();
     UpdateAppearance();
 }
@@ -52,17 +52,17 @@ void IMEInputBox::OnSetFocus()
 void IMEInputBox::OnKillFocus()
 {
     CInputBox::OnKillFocus();
-    ImeUi_FinalizeString(true);
-    ImeUi_SetState(false);
+    IMEUI_FinalizeString(true);
+    IMEUI_SetState(false);
 }
 
-void IMEInputBox::Resize(const RECT* pRect)
+void IMEInputBox::Resize(const RECT* rect)
 {
-    CInputBox::Resize(pRect);
+    CInputBox::Resize(rect);
     UpdateAppearance();
 }
 
-void IMEInputBox::ImeShowToolbar(bool bShow)
+void IMEInputBox::IMEShowToolbar(bool show)
 {
     // Empty in retail (FUN_06711110, folded with UpdatedText).
 }
@@ -70,46 +70,46 @@ void IMEInputBox::ImeShowToolbar(bool bShow)
 void IMEInputBox::ToggleInsertMode()
 {
     CInputBox::ToggleInsertMode();
-    ImeUi_SetInsertMode(m_bInsertMode);
-    m_Caret.SetBlink(m_bInsertMode);
+    IMEUI_SetInsertMode(m_InsertMode);
+    m_Caret.SetBlink(m_InsertMode);
 }
 
-bool IMEInputBox::CalcCaretPos(POINT* Position)
+bool IMEInputBox::CalcCaretPos(POINT* position)
 {
-    if (!m_pFont || !m_pBuffer || m_pBuffer[0] == 0) return false;
-    m_pFont->UpdateFont();
-    return ImeUi_GetTextExtent(m_pFont->m_hDC, reinterpret_cast<wchar_t*>(m_pBuffer),
-                             (int)m_dwCaretPos, reinterpret_cast<SIZE*>(Position));
+    if (!m_Font || !m_Buffer || m_Buffer[0] == 0) return false;
+    m_Font->UpdateFont();
+    return IMEUI_GetTextExtent(m_Font->m_HDC, reinterpret_cast<wchar_t*>(m_Buffer),
+                             (int)m_CaretPos, reinterpret_cast<SIZE*>(position));
 }
 
 void IMEInputBox::UpdateAppearance()
 {
-    if (m_bHasFocus)
+    if (m_HasFocus)
     {
-        IMEFocus* Focus = IMEFocus::GetSingleton();
-        if (Focus) ImeUi_SetAppearance(Focus->GetDefaultAppearance());
-        ImeUi_SetFontAppearance(m_pFont, 0, &m_rcBounding);
+        IMEFocus* focus = IMEFocus::GetSingleton();
+        if (focus) IMEUI_SetAppearance(focus->GetDefaultAppearance());
+        IMEUI_SetFontAppearance(m_Font, 0, &m_RcBounding);
     }
 }
 
 HFONT IMEInputBox::GetHFont()
 {
-    return m_pFont ? m_pFont->GetHFont() : NULL;
+    return m_Font ? m_Font->GetHFont() : NULL;
 }
 
 const LOGFONTA* IMEInputBox::GetFont()
 {
-    return m_pFont ? m_pFont->GetLogFont() : NULL;
+    return m_Font ? m_Font->GetLogFont() : NULL;
 }
 
-bool IMEInputBox::IsImeOn() const
+bool IMEInputBox::IsIMEOn() const
 {
-    return m_bHasFocus && ImeUi_GetState() == 1;
+    return m_HasFocus && IMEUI_GetState() == 1;
 }
 
-void IMEInputBox::SetFont(LOGFONTA* Font)
+void IMEInputBox::SetFont(LOGFONTA* font)
 {
-    if (m_pFont) m_pFont->SetLogFont(Font);
+    if (m_Font) m_Font->SetLogFont(font);
     UpdateAppearance();
     ResetCaret();
 }

@@ -10,84 +10,84 @@
 #include "common_ini.h"   // INI_Reader
 #include "common_misc.h"  // GetFileSysPath
 
-std::vector<FMissionCreatedSolar> G_MissionCreatedSolars;
-unsigned char G_bMissionCreatedSolarsLoaded = 0;
+std::vector<MissionCreatedSolar> g_MissionCreatedSolars;
+unsigned char g_MissionCreatedSolarsLoaded = 0;
 
 void LoadMissionCreatedSolars()
 {
     // FUN_00476c40
-    if (G_bMissionCreatedSolarsLoaded != 0)
+    if (g_MissionCreatedSolarsLoaded != 0)
         return;
 
     // The latch first, then the path against no file system.
-    char Path[0x104];
-    G_bMissionCreatedSolarsLoaded = 1;
-    GetFileSysPath(Path, "Universe\\MissionCreatedSolars.ini", nullptr);
+    char path[0x104];
+    g_MissionCreatedSolarsLoaded = 1;
+    GetFileSysPath(path, "Universe\\MissionCreatedSolars.ini", nullptr);
 
-    INI_Reader Reader;
-    if (!Reader.open(Path, false))
+    INIReader reader;
+    if (!reader.Open(path, false))
         return;
 
-    unsigned BaseId = 0;
-    int IdsInfo = 0;
-    Vector Pos = {0.0f, 0.0f, 0.0f};
-    while (Reader.read_header())
+    unsigned baseID = 0;
+    int idsInfo = 0;
+    Vector pos = {0.0f, 0.0f, 0.0f};
+    while (reader.ReadHeader())
     {
-        if (!Reader.is_header("MissionCreatedSolar"))
+        if (!reader.IsHeader("MissionCreatedSolar"))
             continue;
 
-        bool bHasBase = false;
-        bool bHasInfo = false;
-        bool bHasPos = false;
-        while (Reader.read_value())
+        bool hasBase = false;
+        bool hasInfo = false;
+        bool hasPos = false;
+        while (reader.ReadValue())
         {
-            if (Reader.is_value("base"))
+            if (reader.IsValue("base"))
             {
-                BaseId = CreateID(Reader.get_value_string());
-                bHasBase = true;
+                baseID = CreateID(reader.GetValueString());
+                hasBase = true;
             }
-            else if (Reader.is_value("ids_info"))
+            else if (reader.IsValue("ids_info"))
             {
-                IdsInfo = (int)Reader.get_value_float(0);
-                bHasInfo = true;
+                idsInfo = (int)reader.GetValueFloat(0);
+                hasInfo = true;
             }
-            else if (Reader.is_value("pos"))
+            else if (reader.IsValue("pos"))
             {
-                Pos.x = Reader.get_value_float(0);
-                Pos.y = Reader.get_value_float(1);
-                Pos.z = Reader.get_value_float(2);
-                bHasPos = true;
+                pos.x = reader.GetValueFloat(0);
+                pos.y = reader.GetValueFloat(1);
+                pos.z = reader.GetValueFloat(2);
+                hasPos = true;
             }
 
             // All three seen -> push the record, start over (tested after every key).
-            if (!bHasBase || !bHasInfo || !bHasPos)
+            if (!hasBase || !hasInfo || !hasPos)
                 continue;
 
-            FMissionCreatedSolar Record;
-            Record.BaseId = BaseId;
-            Record.Pos = Pos;
-            Record.IdsInfo = IdsInfo;
-            G_MissionCreatedSolars.push_back(Record);
-            bHasBase = false;
-            bHasInfo = false;
-            bHasPos = false;
+            MissionCreatedSolar record;
+            record.baseID = baseID;
+            record.pos = pos;
+            record.idsInfo = idsInfo;
+            g_MissionCreatedSolars.push_back(record);
+            hasBase = false;
+            hasInfo = false;
+            hasPos = false;
         }
     }
 }
 
-bool FindMissionCreatedSolar(unsigned BaseId, Vector* OutPos, int* OutIdsInfo)
+bool FindMissionCreatedSolar(unsigned baseID, Vector* outPos, int* outIDsInfo)
 {
     // FUN_00476fe0
     LoadMissionCreatedSolars();
 
-    int const Count = (int)G_MissionCreatedSolars.size();
-    for (int Index = 0; Index < Count; ++Index)
+    int const count = (int)g_MissionCreatedSolars.size();
+    for (int index = 0; index < count; ++index)
     {
-        FMissionCreatedSolar const& Record = G_MissionCreatedSolars[Index];
-        if (Record.BaseId != BaseId)
+        MissionCreatedSolar const& record = g_MissionCreatedSolars[index];
+        if (record.baseID != baseID)
             continue;
-        *OutPos = Record.Pos;
-        *OutIdsInfo = Record.IdsInfo;
+        *outPos = record.pos;
+        *outIDsInfo = record.idsInfo;
         return true;
     }
     return false;

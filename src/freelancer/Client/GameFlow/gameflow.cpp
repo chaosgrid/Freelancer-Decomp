@@ -8,26 +8,26 @@
 
 #include "GameFlow/character_info.h"         // LoadCharacterInfo / PreloadCharacterScripts / ...
 #include "NeuroNet/Chat/chat_init.h"              // ChatShowMsgWin (FUN_0046a4a0)
-#include "Core/player_state.h" // GetPlayerBaseIdRetail / SetPlayerBaseIdRetail / ...
+#include "Core/player_state.h" // GetPlayerBaseIDRetail / SetPlayerBaseIDRetail / ...
 #include "Common/client_cliobj.h"          // Archetype::ReleaseMaterialEntrySlot (FUN_0041b030)
 #include "Core/client_frame_tick.h"      // FUN_00424f30 / FUN_00425080 / FUN_00425140, FUN_0041b2e0
 #include "Core/client_state.h"
 #include "Interface/event_handler.h"
 #include "Common/Graphics/fade_to_black.h"
 #include "Space/Effects/flash_light.h"            // LoadFlashlightTextures / ReleaseFlashlightTextures
-#include "GameFlow/gf_character_object.h"    // ReleaseSharedCharacterLod (FUN_00443e90)
+#include "GameFlow/gf_character_object.h"    // ReleaseSharedCharacterLOD (FUN_00443e90)
 #include "GameFlow/gf_hotspot.h"
-#include "GameFlow/Thorn/gf_script.h"       // G_GfScriptManager (DAT_0066d2d0)
+#include "GameFlow/Thorn/gf_script.h"       // g_GFScriptManager (DAT_0066d2d0)
 #include "Core/globals.h"
-#include "Interface/event_handler.h"   // HudCommandRecord (FUN_00576240)
+#include "Interface/event_handler.h"   // HUDCommandRecord (FUN_00576240)
 #include "Common/mouse.h"
 #include "Interface/loading_screen.h"         // FUN_00579190 / FUN_00579290
 #include "Core/main_command_handler.h"   // ClientQuitRequested (FUN_005b2c60)
 #include "Common/Audio/sound_arch.h"        // TickClientSoundMixer (FUN_00428040)
 #include "GameFlow/location_controller.h"     // the LocationController (DAT_00668708)
-#include "NeuroNet/nn_arrival_text.h"        // NnArrivalTextShowBase (FUN_0045b2d0)
-#include "NeuroNet/nn_modal.h"               // NnSystemInit / NnSystemShutdown (FUN_0045a100 / FUN_0045a140)
-#include "GameFlow/room_camera.h"             // FRoomCamera (FUN_0041a140's receiver)
+#include "NeuroNet/nn_arrival_text.h"        // NNArrivalTextShowBase (FUN_0045b2d0)
+#include "NeuroNet/nn_modal.h"               // NNSystemInit / NNSystemShutdown (FUN_0045a100 / FUN_0045a140)
+#include "GameFlow/room_camera.h"             // CRoomCamera (FUN_0041a140's receiver)
 #include "GameFlow/room_control.h"
 #include "Common/Audio/sound_config.h"           // SetClientAudioMode (FUN_00428030)
 #include "Space/space_letterbox.h"
@@ -60,93 +60,93 @@
 
 namespace
 {
-    char const kGameflowCpp[] = "E:\\FL\\Scratch\\Source\\Client\\gf\\Gameflow.cpp";
-    char const kSupportCpp[] = "E:\\FL\\Scratch\\Source\\Client\\supt\\PlayerStateLoad.cpp";
+    char const g_GameflowCpp[] = "E:\\FL\\Scratch\\Source\\Client\\gf\\Gameflow.cpp";
+    char const g_SupportCpp[] = "E:\\FL\\Scratch\\Source\\Client\\supt\\PlayerStateLoad.cpp";
 
     // ------------------------------------------------------------------------------------
     // supt\PlayerStateLoad.cpp globals.
     // ------------------------------------------------------------------------------------
-    bool G_bGameflowMissionBriefing = false;   // DAT_006799dc -- the base frame answers 8
-    bool G_bGameflowStateFive = false;         // DAT_006799dd -- the base frame answers 5, once
-    bool G_bGameflowQuit = false;              // DAT_006799de -- answers 1; only ever zeroed
-    float G_GameflowMsRemainder = 0.0f;        // DAT_006799e0 -- the tick's sub-millisecond rest
+    bool g_GameflowMissionBriefing = false;   // DAT_006799dc -- the base frame answers 8
+    bool g_GameflowStateFive = false;         // DAT_006799dd -- the base frame answers 5, once
+    bool g_GameflowQuit = false;              // DAT_006799de -- answers 1; only ever zeroed
+    float g_GameflowMsRemainder = 0.0f;        // DAT_006799e0 -- the tick's sub-millisecond rest
     // DAT_006799e4 -- the arrival caption's delay in milliseconds. Zeroed by FUN_005588a0 before
-    // it is read there; its only other writer is FGfScriptSequence::AddScript
+    // it is read there; its only other writer is GFScriptSequence::AddScript
     // (SetGameflowArrivalDelayMs).
-    unsigned G_GameflowArrivalDelayMs = 0;
-    unsigned G_GameflowHoldUntilFrame = 0;     // DAT_006799e8 -- FUN_00558bf0
+    unsigned g_GameflowArrivalDelayMs = 0;
+    unsigned g_GameflowHoldUntilFrame = 0;     // DAT_006799e8 -- FUN_00558bf0
 
     // DAT_006799fc / DAT_00679a00 -- the last cursor point the tracking saw (LAB_00558da0, a
     // static initializer, zeroes both).
-    int G_HotspotLastCursor[2] = {0, 0};
-    bool G_bHotspotTracking = false;           // DAT_00679a04
-    FHotspot* G_HoveredHotspot = nullptr;      // DAT_00679a08
-    int G_HotspotInputLock = 0;                // DAT_00679a0c -- FUN_00559290 / FUN_005592a0
+    int g_HotspotLastCursor[2] = {0, 0};
+    bool g_HotspotTracking = false;           // DAT_00679a04
+    CHotspot* g_HoveredHotspot = nullptr;      // DAT_00679a08
+    int g_HotspotInputLock = 0;                // DAT_00679a0c -- FUN_00559290 / FUN_005592a0
 
     // DAT_00668784 -- FUN_0043d590's store; the MissionBriefing state's +0x10, which its update
     // LAB_0043d360 hands to FUN_004c4910 by address.
-    unsigned G_GameflowLocationBase = 0;
+    unsigned g_GameflowLocationBase = 0;
 
     // FUN_00558e00's and FUN_00558ed0's shared first half, and FUN_00558f80's body: find the
-    // hotspot under Point and move the hover to it -- the old one gets bHovered = 0 and a leave
-    // (2), the new one bHovered = 1 and an enter (1), both with Point.
-    void MoveHotspotHover(int const* Point)
+    // hotspot under Point and move the hover to it -- the old one gets m_Hovered = 0 and a leave
+    // (2), the new one m_Hovered = 1 and an enter (1), both with Point.
+    void MoveHotspotHover(int const* point)
     {
-        FHotspot* Hit = nullptr;
-        FindHotspotAt(Point, &Hit);
-        if (Hit == G_HoveredHotspot)
+        CHotspot* hit = nullptr;
+        FindHotspotAt(point, &hit);
+        if (hit == g_HoveredHotspot)
             return;
-        if (G_HoveredHotspot != nullptr)
+        if (g_HoveredHotspot != nullptr)
         {
-            G_HoveredHotspot->bHovered = 0;
-            G_HoveredHotspot->SendEvent(kHotspotEventLeave, Point);
+            g_HoveredHotspot->m_Hovered = 0;
+            g_HoveredHotspot->SendEvent(HOTSPOT_EVENT_LEAVE, point);
         }
-        G_HoveredHotspot = Hit;
-        if (Hit != nullptr)
+        g_HoveredHotspot = hit;
+        if (hit != nullptr)
         {
-            Hit->bHovered = 1;
-            G_HoveredHotspot->SendEvent(kHotspotEventEnter, Point);
+            hit->m_Hovered = 1;
+            g_HoveredHotspot->SendEvent(HOTSPOT_EVENT_ENTER, point);
         }
     }
 
     // FUN_00558d80 (thiscall on an 8-byte point, RET 4): a packed mouse lParam into
     // {low word, high word}, both zero-extended.
-    void UnpackCursorPoint(int* Out, unsigned long Packed)
+    void UnpackCursorPoint(int* out, unsigned long packed)
     {
-        Out[0] = (int)(Packed & 0xffff);
-        Out[1] = (int)(Packed >> 16);
+        out[0] = (int)(packed & 0xffff);
+        out[1] = (int)(packed >> 16);
     }
 
     // FUN_00558e00 (cdecl) -- the tracking for a mouse move. Locked -> false. Otherwise record
     // Point, move the hover, and answer whether something is hovered.
-    bool TrackHotspotMouseMove(int const* Point)
+    bool TrackHotspotMouseMove(int const* point)
     {
-        if (G_HotspotInputLock != 0)
+        if (g_HotspotInputLock != 0)
             return false;
-        G_bHotspotTracking = true;
-        G_HotspotLastCursor[0] = Point[0];
-        G_HotspotLastCursor[1] = Point[1];
-        MoveHotspotHover(Point);
-        return G_HoveredHotspot != nullptr;
+        g_HotspotTracking = true;
+        g_HotspotLastCursor[0] = point[0];
+        g_HotspotLastCursor[1] = point[1];
+        MoveHotspotHover(point);
+        return g_HoveredHotspot != nullptr;
     }
 
     // FUN_00558ed0 (cdecl) -- the tracking for a mouse button message. As FUN_00558e00, then
     // the hovered hotspot (if any) gets event 3 for WM_LBUTTONDOWN (0x201) and -1 (which
     // FUN_00555f00 ignores) for anything else; true when there was a hovered hotspot.
-    bool TrackHotspotMouseButton(unsigned Message, int const* Point)
+    bool TrackHotspotMouseButton(unsigned message, int const* point)
     {
-        if (G_HotspotInputLock != 0)
+        if (g_HotspotInputLock != 0)
             return false;
-        G_bHotspotTracking = true;
-        G_HotspotLastCursor[0] = Point[0];
-        G_HotspotLastCursor[1] = Point[1];
-        MoveHotspotHover(Point);
-        int Event = -1;
-        if (Message == WM_LBUTTONDOWN)
-            Event = kHotspotEventClick;
-        if (G_HoveredHotspot == nullptr)
+        g_HotspotTracking = true;
+        g_HotspotLastCursor[0] = point[0];
+        g_HotspotLastCursor[1] = point[1];
+        MoveHotspotHover(point);
+        int event = -1;
+        if (message == WM_LBUTTONDOWN)
+            event = HOTSPOT_EVENT_CLICK;
+        if (g_HoveredHotspot == nullptr)
             return false;
-        G_HoveredHotspot->SendEvent(Event, Point);
+        g_HoveredHotspot->SendEvent(event, point);
         return true;
     }
 
@@ -154,133 +154,133 @@ namespace
     // re-test the last cursor point (the room may have moved under a still mouse).
     void RefreshHoveredHotspot()
     {
-        if (!G_bHotspotTracking)
+        if (!g_HotspotTracking)
             return;
-        if (G_HotspotInputLock != 0)
+        if (g_HotspotInputLock != 0)
             return;
-        G_bHotspotTracking = true;
-        MoveHotspotHover(G_HotspotLastCursor);
+        g_HotspotTracking = true;
+        MoveHotspotHover(g_HotspotLastCursor);
     }
 
     // DAT_006799ec -- the Support file's Event::Handler (vftable 0x005e1494, one slot
     // LAB_005590c0). Static initializer LAB_00559030: FUN_00559050 registers USER_MOVE (5) and
     // USER_BUTTON0 (6) through FUN_005760d0; atexit LAB_00559280 -> thunk_FUN_00576010.
-    class FGameflowHotspotHandler : public EventHandler
+    class CGameflowHotspotHandler : public CEventHandler
     {
     public:
-        FGameflowHotspotHandler()
+        CGameflowHotspotHandler()
         {
             // FUN_00559050.
-            static unsigned const kIds[2] = {USER_MOVE, USER_BUTTON0};
-            for (unsigned Index = 0; Index < 2; ++Index)
-                RegisterEvent(kIds[Index]);
+            static unsigned const IDS[2] = {USER_MOVE, USER_BUTTON0};
+            for (unsigned index = 0; index < 2; ++index)
+                RegisterEvent(IDS[index]);
         }
 
         // LAB_005590c0.
-        bool OnEvent(unsigned MsgId) override
+        bool OnEvent(unsigned msgID) override
         {
-            int Point[2] = {0, 0};
-            int Wheel = 0;
-            GetClientSoftwareCursor(&Point[0], &Point[1], &Wheel);
+            int point[2] = {0, 0};
+            int wheel = 0;
+            GetClientSoftwareCursor(&point[0], &point[1], &wheel);
 
-            if (MsgId == USER_MOVE)
-                return OnMove(Point);
-            if (MsgId == USER_BUTTON0)
-                return OnButton(Point);
+            if (msgID == USER_MOVE)
+                return OnMove(point);
+            if (msgID == USER_BUTTON0)
+                return OnButton(point);
             return false;
         }
 
     private:
         // USER_MOVE.
-        bool OnMove(int const* Point)
+        bool OnMove(int const* point)
         {
-            bool bHovering = false;
-            if (G_HotspotInputLock == 0)
+            bool hovering = false;
+            if (g_HotspotInputLock == 0)
             {
-                G_HotspotLastCursor[0] = Point[0];
-                G_HotspotLastCursor[1] = Point[1];
-                G_bHotspotTracking = true;
-                MoveHotspotHover(Point);
-                bHovering = G_HoveredHotspot != nullptr;
-                if (bHovering)
+                g_HotspotLastCursor[0] = point[0];
+                g_HotspotLastCursor[1] = point[1];
+                g_HotspotTracking = true;
+                MoveHotspotHover(point);
+                hovering = g_HoveredHotspot != nullptr;
+                if (hovering)
                     return true;
             }
             // A hovered hotspot (only possible here when locked) gets a leave with point {0, 0}.
-            G_bHotspotTracking = false;
-            if (G_HoveredHotspot != nullptr)
+            g_HotspotTracking = false;
+            if (g_HoveredHotspot != nullptr)
             {
-                int const Zero[2] = {0, 0};
-                G_HoveredHotspot->bHovered = 0;
-                G_HoveredHotspot->SendEvent(kHotspotEventLeave, Zero);
+                int const zero[2] = {0, 0};
+                g_HoveredHotspot->m_Hovered = 0;
+                g_HoveredHotspot->SendEvent(HOTSPOT_EVENT_LEAVE, zero);
             }
-            G_HoveredHotspot = nullptr;
-            return bHovering;
+            g_HoveredHotspot = nullptr;
+            return hovering;
         }
 
         // USER_BUTTON0.
-        bool OnButton(int const* Point)
+        bool OnButton(int const* point)
         {
             // Only a button-down record (+0x18), and not while locked.
-            if (HudCommandRecord()->bKeyDown == 0)
+            if (HUDCommandRecord()->keyDown == 0)
                 return false;
-            if (G_HotspotInputLock != 0)
+            if (g_HotspotInputLock != 0)
                 return false;
-            G_HotspotLastCursor[0] = Point[0];
-            G_HotspotLastCursor[1] = Point[1];
-            G_bHotspotTracking = true;
-            FHotspot* Hit = nullptr;
-            FindHotspotAt(Point, &Hit);
-            if (Hit != G_HoveredHotspot)
+            g_HotspotLastCursor[0] = point[0];
+            g_HotspotLastCursor[1] = point[1];
+            g_HotspotTracking = true;
+            CHotspot* hit = nullptr;
+            FindHotspotAt(point, &hit);
+            if (hit != g_HoveredHotspot)
             {
-                if (G_HoveredHotspot != nullptr)
+                if (g_HoveredHotspot != nullptr)
                 {
-                    G_HoveredHotspot->bHovered = 0;
-                    G_HoveredHotspot->SendEvent(kHotspotEventLeave, Point);
+                    g_HoveredHotspot->m_Hovered = 0;
+                    g_HoveredHotspot->SendEvent(HOTSPOT_EVENT_LEAVE, point);
                 }
-                G_HoveredHotspot = Hit;
-                if (Hit == nullptr)
+                g_HoveredHotspot = hit;
+                if (hit == nullptr)
                     return false;
-                Hit->bHovered = 1;
-                G_HoveredHotspot->SendEvent(kHotspotEventEnter, Point);
+                hit->m_Hovered = 1;
+                g_HoveredHotspot->SendEvent(HOTSPOT_EVENT_ENTER, point);
             }
-            if (G_HoveredHotspot == nullptr)
+            if (g_HoveredHotspot == nullptr)
                 return false;
-            G_HoveredHotspot->SendEvent(kHotspotEventClick, Point);
+            g_HoveredHotspot->SendEvent(HOTSPOT_EVENT_CLICK, point);
             return true;
         }
     };
 
-    FGameflowHotspotHandler G_GameflowHotspotHandler;
+    CGameflowHotspotHandler g_GameflowHotspotHandler;
 
     // FUN_00558ac0 (cdecl, double) -- the base's world tick.
-    void TickGameflow(double DeltaSeconds)
+    void TickGameflow(double deltaSeconds)
     {
         // Whole milliseconds are floor(sum * 1000.0) of the unrounded sum; the rest is the sum
         // rounded to float, less ms * 0.001.
-        double const Sum = (double)G_GameflowMsRemainder + DeltaSeconds;
-        float const SumAsFloat = (float)Sum;
-        double const Milliseconds = floor(Sum * 1000.0);
-        G_GameflowMsRemainder =
-            (float)((double)SumAsFloat - Milliseconds * 0.001);
-        G_GfScriptManager.Update((int)Milliseconds); // FUN_00456650
+        double const sum = (double)g_GameflowMsRemainder + deltaSeconds;
+        float const sumAsFloat = (float)sum;
+        double const milliseconds = floor(sum * 1000.0);
+        g_GameflowMsRemainder =
+            (float)((double)sumAsFloat - milliseconds * 0.001);
+        g_GFScriptManager.Update((int)milliseconds); // FUN_00456650
 
-        float const Dt = (float)DeltaSeconds;
-        TickClientLocationController(Dt); // FUN_00439540 on DAT_00668708
+        float const dt = (float)deltaSeconds;
+        TickClientLocationController(dt); // FUN_00439540 on DAT_00668708
 
         // RoomObject slot 5 for every object whose +0x04 is clear.
-        std::list<FRoomObject*>& Objects = GetRoomObjectList();
-        for (std::list<FRoomObject*>::iterator It = Objects.begin(); It != Objects.end(); ++It)
+        std::list<CRoomObject*>& objects = GetRoomObjectList();
+        for (std::list<CRoomObject*>::iterator it = objects.begin(); it != objects.end(); ++it)
         {
-            FRoomObject* const Object = *It;
-            if (Object->bNoUpdate == 0)
-                Object->Update(DeltaSeconds);
+            CRoomObject* const object = *it;
+            if (object->m_NoUpdate == 0)
+                object->Update(deltaSeconds);
         }
 
         // FUN_0041a140 -- the letterbox update for the room camera (the twin of FUN_0041a420,
         // which the space camera uses).
         UpdateRoomLetterbox(
-            static_cast<FRoomCamera*>(GetClientRoomCamera()), Dt);
-        UpdateFade(Dt);              // FUN_00412360
+            static_cast<CRoomCamera*>(GetClientRoomCamera()), dt);
+        UpdateFade(dt);              // FUN_00412360
         RefreshHoveredHotspot();     // FUN_00558f80
 
         // With the letterbox and the fade all exactly 0.0 (x87 equality: a NaN does not pass), a
@@ -295,10 +295,10 @@ namespace
         if (!(GetFadeLevel() == 0.0f))
             return;
         // FUN_00438c00: FUN_0043a460's lookup through the controller's static +0x38.
-        FRoomRuntime* const Runtime = GetClientCurrentLocationRuntime();
-        if (Runtime == nullptr)
+        CRoomRuntime* const runtime = GetClientCurrentLocationRuntime();
+        if (runtime == nullptr)
             return;
-        if (Runtime->IsCameraMoving() != 0)
+        if (runtime->IsCameraMoving() != 0)
             return;
         if (GetClientMouseCursorDrawFlag() != 0)
             return;
@@ -309,15 +309,15 @@ namespace
     int UpdateGameflowBaseFrame()
     {
         // Zeroed while the frame counter has not passed DAT_006799e8 (unsigned).
-        double Dt = GetClientFrameTimeCapped();
-        if (!(GetClientFrameCount() > G_GameflowHoldUntilFrame))
-            Dt = 0.0;
+        double dt = GetClientFrameTimeCapped();
+        if (!(GetClientFrameCount() > g_GameflowHoldUntilFrame))
+            dt = 0.0;
 
         // FUN_0042d740 holds the world -> only the hover is dropped.
         if (!ShouldSkipLocalServerTick())
         {
-            TickGameflow(Dt);
-            TickMaterialAnimationPlayback((float)Dt); // FUN_0041b2e0
+            TickGameflow(dt);
+            TickMaterialAnimationPlayback((float)dt); // FUN_0041b2e0
         }
         else
         {
@@ -326,11 +326,11 @@ namespace
 
         if (BeginClientRenderFrame())
         {
-            Win3DSetViewport(nullptr, kSupportCpp, 0x222);  // FUN_00422610
+            Win3DSetViewport(nullptr, g_SupportCpp, 0x222);  // FUN_00422610
             Win3DSetPipelineClearColor(0.0f, 0.0f, 0.0f, 1.0f); // FUN_004214d0
-            ClearWin3DBuffers(kWin3DClearColour | kWin3DClearDepth); // FUN_004215e0(0x4100)
+            ClearWin3DBuffers(WIN3D_CLEAR_COLOUR | WIN3D_CLEAR_DEPTH); // FUN_004215e0(0x4100)
             DrawClientLocation();                           // FUN_0043bbc0 on DAT_00668708
-            ClearWin3DBuffers(kWin3DClearDepth);            // FUN_004215e0(0x100)
+            ClearWin3DBuffers(WIN3D_CLEAR_DEPTH);            // FUN_004215e0(0x100)
             Win3DSetDepthFunc(4);                           // FUN_00422120
             Win3DDrawAll();                                 // FUN_0059e300
             if (!IsClientServerTickPaused())                // FUN_0042d730
@@ -341,20 +341,20 @@ namespace
 
         LoadingScreenReset(); // FUN_00579190
 
-        SetClientAudioMode(kClientAudioModeRtc); // FUN_00428030
-        TickClientSoundMixer(GetClientRoomCamera(), (float)Dt); // FUN_00428040
+        SetClientAudioMode(CLIENT_AUDIO_MODE_RTC); // FUN_00428030
+        TickClientSoundMixer(GetClientRoomCamera(), (float)dt); // FUN_00428040
 
-        int Result = 0;
-        if (G_bGameflowMissionBriefing)
-            Result = kClientStateMissionBriefing;
+        int result = 0;
+        if (g_GameflowMissionBriefing)
+            result = CLIENT_STATE_MISSION_BRIEFING;
         else
-            Result = G_bGameflowQuit ? kClientStateQuit : kClientStateStay;
-        if (G_bGameflowStateFive)
+            result = g_GameflowQuit ? CLIENT_STATE_QUIT : CLIENT_STATE_STAY;
+        if (g_GameflowStateFive)
         {
-            G_bGameflowStateFive = false;
-            Result = 5;
+            g_GameflowStateFive = false;
+            result = 5;
         }
-        return Result;
+        return result;
     }
 
     // --------------------------------------------------------------------------------------
@@ -364,40 +364,40 @@ namespace
     //   5 LAB_00437260  6 0x0053e4a0    7 LAB_0051ca40  8 LAB_00437270  9 LAB_00437290
     //   10 0x00401e90   11 LAB_00437400 12 LAB_004372a0 13 FUN_004372c0 14 LAB_004372e0
     // --------------------------------------------------------------------------------------
-    struct GF : public IEnvironment
+    struct CGF : public IEnvironment
     {
-        bool OnKeyMessage(unsigned A, unsigned Message, unsigned B, unsigned C) override;
-        bool Slot01(unsigned A, unsigned B, unsigned C) override;
-        bool OnMouseMove(unsigned A, unsigned B, unsigned long Packed) override;
-        bool OnMouseButton(unsigned A, unsigned Message, unsigned B, unsigned long Packed) override;
-        bool Slot04(unsigned A, unsigned B, unsigned C) override;
+        bool OnKeyMessage(unsigned a, unsigned message, unsigned b, unsigned c) override;
+        bool Slot01(unsigned a, unsigned b, unsigned c) override;
+        bool OnMouseMove(unsigned a, unsigned b, unsigned long packed) override;
+        bool OnMouseButton(unsigned a, unsigned message, unsigned b, unsigned long packed) override;
+        bool Slot04(unsigned a, unsigned b, unsigned c) override;
         void Slot05() override;
-        void Slot06(unsigned A) override;
+        void Slot06(unsigned a) override;
         int GetEnvironmentType() override;
         void PreInit() override;
         void Shutdown() override;
         void Slot10() override;
-        void Resize(int Width, int Height) override;
-        bool Init(int Param) override;
+        void Resize(int width, int height) override;
+        bool Init(int param) override;
         void Destroy() override;
-        int Update(float DeltaSeconds) override;
+        int Update(float deltaSeconds) override;
 
         // Its static initializer LAB_00437140 only stamps the vptr; the three bytes start at 0
         // (.bss).
-        unsigned char bFirstFramePending = 0; // +0x04
-        unsigned char bBaseEntered = 0;       // +0x05
-        unsigned char bFromIntro = 0;         // +0x06
+        unsigned char m_FirstFramePending = 0; // +0x04
+        unsigned char m_BaseEntered = 0;       // +0x05
+        unsigned char m_FromIntro = 0;         // +0x06
     };
 
     // Slot 0 (LAB_00437150) -- a key message. With the "CTID" window up (FUN_0046a480) it is
     // consumed at once. Every arm of retail's switch on Message (some ask FUN_0044fd00, always
     // false) ends in the two GetKeyState calls, their results dropped, and true.
-    bool GF::OnKeyMessage(unsigned A, unsigned Message, unsigned B, unsigned C)
+    bool CGF::OnKeyMessage(unsigned a, unsigned message, unsigned b, unsigned c)
     {
-        (void)A;
-        (void)Message;
-        (void)B;
-        (void)C;
+        (void)a;
+        (void)message;
+        (void)b;
+        (void)c;
         if (Win3DFindByName("CTID") != nullptr) // FUN_0059da10
             return true;
         GetKeyState(VK_SHIFT);
@@ -406,134 +406,134 @@ namespace
     }
 
     // Slot 1 (LAB_004371e0) -- FUN_0044fd00: false.
-    bool GF::Slot01(unsigned A, unsigned B, unsigned C)
+    bool CGF::Slot01(unsigned a, unsigned b, unsigned c)
     {
-        (void)A;
-        (void)B;
-        (void)C;
+        (void)a;
+        (void)b;
+        (void)c;
         return false;
     }
 
     // Slot 2 (LAB_00437200) -- a mouse move: true whatever FUN_00558e00 said.
-    bool GF::OnMouseMove(unsigned A, unsigned B, unsigned long Packed)
+    bool CGF::OnMouseMove(unsigned a, unsigned b, unsigned long packed)
     {
-        (void)A;
-        (void)B;
-        int Point[2] = {0, 0};
-        UnpackCursorPoint(Point, Packed);
-        TrackHotspotMouseMove(Point);
+        (void)a;
+        (void)b;
+        int point[2] = {0, 0};
+        UnpackCursorPoint(point, packed);
+        TrackHotspotMouseMove(point);
         return true;
     }
 
     // Slot 3 (LAB_00437230) -- a mouse button: FUN_00558ed0 is the answer.
-    bool GF::OnMouseButton(unsigned A, unsigned Message, unsigned B, unsigned long Packed)
+    bool CGF::OnMouseButton(unsigned a, unsigned message, unsigned b, unsigned long packed)
     {
-        (void)A;
-        (void)B;
-        int Point[2] = {0, 0};
-        UnpackCursorPoint(Point, Packed);
-        return TrackHotspotMouseButton(Message, Point);
+        (void)a;
+        (void)b;
+        int point[2] = {0, 0};
+        UnpackCursorPoint(point, packed);
+        return TrackHotspotMouseButton(message, point);
     }
 
     // Slot 4 (LAB_0043d160, shared with MissionBriefing).
-    bool GF::Slot04(unsigned A, unsigned B, unsigned C)
+    bool CGF::Slot04(unsigned a, unsigned b, unsigned c)
     {
-        (void)A;
-        (void)B;
-        (void)C;
+        (void)a;
+        (void)b;
+        (void)c;
         return true;
     }
 
     // Slot 5 (LAB_00437260) -- FUN_00558e90.
-    void GF::Slot05()
+    void CGF::Slot05()
     {
         ReleaseHoveredHotspot();
     }
 
     // Slot 6 (0x0053e4a0) -- empty (the ICF-folded body IDPMsgHandler::OnAddHost shares).
-    void GF::Slot06(unsigned A)
+    void CGF::Slot06(unsigned a)
     {
-        (void)A;
+        (void)a;
     }
 
     // Slot 7 (LAB_0051ca40) -- the environment type FUN_005b0880 and the sound frame read
     // (IntroFocus answers 2).
-    int GF::GetEnvironmentType()
+    int CGF::GetEnvironmentType()
     {
-        return kEnvironmentGameflow;
+        return ENVIRONMENT_GAMEFLOW;
     }
 
-    void GF::PreInit()
+    void CGF::PreInit()
     {
         // LAB_00437270: FUN_00558850(DAT_0067eca0).
         InitGameflowData();
-        bFirstFramePending = 0;
-        bBaseEntered = 0;
+        m_FirstFramePending = 0;
+        m_BaseEntered = 0;
     }
 
-    void GF::Shutdown()
+    void CGF::Shutdown()
     {
         // LAB_00437290: FUN_00558870.
         ShutdownGameflow();
     }
 
     // Slot 10 (0x00401e90) -- empty. Code 4 of the state machine calls it.
-    void GF::Slot10()
+    void CGF::Slot10()
     {
     }
 
     // Slot 11 (LAB_00437400) -- FUN_00558d60(Width, Height), which reads neither.
-    void GF::Resize(int Width, int Height)
+    void CGF::Resize(int width, int height)
     {
-        (void)Width;
-        (void)Height;
+        (void)width;
+        (void)height;
         ResetGameflowRoomLetterbox();
     }
 
-    bool GF::Init(int Param)
+    bool CGF::Init(int param)
     {
         // LAB_004372a0. Only the argument's low byte is read (FUN_005b2a30 case 3 pushes a
         // dword whose low byte it set).
-        bFirstFramePending = 1;
-        bBaseEntered = 0;
-        bFromIntro = (unsigned char)Param;
+        m_FirstFramePending = 1;
+        m_BaseEntered = 0;
+        m_FromIntro = (unsigned char)param;
         return true;
     }
 
-    void GF::Destroy()
+    void CGF::Destroy()
     {
         // FUN_004372c0.
         LeaveGameflowBase();  // FUN_00558a50
-        NnSystemShutdown();   // FUN_0045a140
-        bFirstFramePending = 0;
+        NNSystemShutdown();   // FUN_0045a140
+        m_FirstFramePending = 0;
     }
 
-    int GF::Update(float DeltaSeconds)
+    int CGF::Update(float deltaSeconds)
     {
         // LAB_004372e0. The argument is not read.
-        (void)DeltaSeconds;
-        GF* const State = this;
-        if (State->bFirstFramePending == 1)
+        (void)deltaSeconds;
+        CGF* const state = this;
+        if (state->m_FirstFramePending == 1)
         {
             // The first frame enters the base.
-            State->bFirstFramePending = 0;
+            state->m_FirstFramePending = 0;
             RefreshLoadingProgress();
             // FUN_0045a100 -- the NN system (NN_MainButton and the voice init).
-            NnSystemInit(true);
+            NNSystemInit(true);
             RefreshLoadingProgress();
 
-            unsigned const Base = GetPlayerBaseIdRetail();        // *FUN_004c4900()
-            unsigned Location = GetPlayerLocationIdRetail();  // FUN_004c4a00
-            if (!SinglePlayer() && Location != 0)
+            unsigned const base = GetPlayerBaseIDRetail();        // *FUN_004c4900()
+            unsigned location = GetPlayerLocationIDRetail();  // FUN_004c4a00
+            if (!SinglePlayer() && location != 0)
             {
-                FDUMP(kFdumpError, "%s(%d) : *** ERROR: Invalid non-empty location %d in multiplayer\n",
-                      kGameflowCpp, 0xa7, Location);
-                Location = 0;
+                g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Invalid non-empty location %d in multiplayer\n",
+                      g_GameflowCpp, 0xa7, location);
+                location = 0;
             }
-            if ((Base & 0x3fffffff) != 0)
-                EnterGameflowBase(Base, Location, State->bFromIntro != 0);
+            if ((base & 0x3fffffff) != 0)
+                EnterGameflowBase(base, location, state->m_FromIntro != 0);
             RefreshLoadingProgress();
-            State->bBaseEntered = 1;
+            state->m_BaseEntered = 1;
             if (!SinglePlayer() && !ClientQuitRequested())
             {
                 // FUN_0046a4a0 -- DAT_0066da88 = 1 and the chat window DAT_0066da80's
@@ -543,13 +543,13 @@ namespace
             RefreshLoadingProgress();
         }
 
-        if (!ClientQuitRequested() && State->bBaseEntered == 1)
+        if (!ClientQuitRequested() && state->m_BaseEntered == 1)
             return UpdateGameflowBaseFrame();
 
         // A black frame -- FUN_00564f90 outside the scene, then the scene with the Win3D roots
         // unless the client is quitting.
-        unsigned char const Black[4] = {0, 0, 0, 0xff};
-        ClearWin3DBuffersToColor(Black);
+        unsigned char const black[4] = {0, 0, 0, 0xff};
+        ClearWin3DBuffersToColor(black);
         if (BeginClientRenderFrame())
         {
             if (!ClientQuitRequested())
@@ -562,26 +562,26 @@ namespace
     }
 
     // DAT_006686a0. Its static initializer LAB_00437140 only stamps the vptr 0x005cae24.
-    GF G_Gameflow;
-    static_assert(sizeof(void*) != 4 || offsetof(GF, bFirstFramePending) == 0x04, "GF +0x04");
-    static_assert(sizeof(void*) != 4 || offsetof(GF, bFromIntro) == 0x06, "GF +0x06");
+    CGF g_Gameflow;
+    static_assert(sizeof(void*) != 4 || offsetof(CGF, m_FirstFramePending) == 0x04, "CGF +0x04");
+    static_assert(sizeof(void*) != 4 || offsetof(CGF, m_FromIntro) == 0x06, "CGF +0x06");
 
     // DAT_00667e50 (0x804 bytes). See ResetEngineInstanceCache in gameflow.h.
-    struct FEngineInstanceCache
+    struct EngineInstanceCache
     {
         // LAB_00434920 (static init), with atexit LAB_00434950 -- the destructor below.
-        FEngineInstanceCache()
+        EngineInstanceCache()
         {
-            for (int Index = 0; Index < 0x100; ++Index)
+            for (int index = 0; index < 0x100; ++index)
             {
-                Handles[Index] = InvalidArchetypeIndex;
-                Entries[Index] = nullptr;
+                m_Handles[index] = INVALID_ARCHETYPE_INDEX;
+                m_Entries[index] = nullptr;
             }
-            Count = 0;
+            m_Count = 0;
         }
 
         // LAB_00434950: FUN_004348b0's body on this table.
-        ~FEngineInstanceCache()
+        ~EngineInstanceCache()
         {
             Reset();
         }
@@ -590,37 +590,37 @@ namespace
         // 15 without a -1 test.
         void Reset()
         {
-            for (int Index = 0; Index < Count; ++Index)
+            for (int index = 0; index < m_Count; ++index)
             {
-                Archetype::ReleaseMaterialEntrySlot(&Entries[Index]); // FUN_0041b030
-                DALib::g_Engine->ReleaseHandle(Handles[Index]);         // vt+0x3c
+                Archetype::ReleaseMaterialEntrySlot(&m_Entries[index]); // FUN_0041b030
+                DALib::g_Engine->ReleaseHandle(m_Handles[index]);         // vt+0x3c
             }
-            for (int Index = 0; Index < 0x100; ++Index)
+            for (int index = 0; index < 0x100; ++index)
             {
-                Handles[Index] = InvalidArchetypeIndex;
-                Entries[Index] = nullptr;
+                m_Handles[index] = INVALID_ARCHETYPE_INDEX;
+                m_Entries[index] = nullptr;
             }
-            Count = 0;
+            m_Count = 0;
         }
 
-        ArchetypeIndex Handles[0x100];                // +0x000
-        Archetype::FCliMaterialEntry* Entries[0x100]; // +0x400 (DAT_00668250)
-        int Count;                                    // +0x800 (DAT_00668650)
+        ArchetypeIndex m_Handles[0x100];                // +0x000
+        Archetype::CliMaterialEntry* m_Entries[0x100]; // +0x400 (DAT_00668250)
+        int m_Count;                                    // +0x800 (DAT_00668650)
     };
 
-    FEngineInstanceCache G_EngineInstanceCache; // DAT_00667e50
+    EngineInstanceCache g_EngineInstanceCache; // DAT_00667e50
 }
 
 void ResetEngineInstanceCache()
 {
     // FUN_004348b0 (thiscall, ECX = 0x00667e50 at every call site).
-    G_EngineInstanceCache.Reset();
+    g_EngineInstanceCache.Reset();
 }
 
 IEnvironment* GetGameflowState()
 {
     // FUN_00437420.
-    return &G_Gameflow;
+    return &g_Gameflow;
 }
 
 void InitGameflowData()
@@ -641,20 +641,20 @@ bool ShutdownGameflow()
     return ReportLeakedHotspots(); // FUN_00556200
 }
 
-bool EnterGameflowBase(unsigned BaseId, unsigned LocationId, bool bFromIntro)
+bool EnterGameflowBase(unsigned baseID, unsigned locationID, bool fromIntro)
 {
     // FUN_005588a0.
     LoadingScreenStart();                     // FUN_00579290
     ResetClientLocationController();         // FUN_00439200 on DAT_00668708
     SetClientLocationInTransition();          // DAT_00668761 (controller +0x59) = 1
-    G_GameflowArrivalDelayMs = 0;             // DAT_006799e4
-    SetPlayerBaseIdRetail(BaseId);            // FUN_004c4910(&BaseId)
-    SetPlayerLocationIdRetail(LocationId); // FUN_004c4a10(LocationId)
-    SetGameflowLocationBase(BaseId);          // FUN_0043d590
+    g_GameflowArrivalDelayMs = 0;             // DAT_006799e4
+    SetPlayerBaseIDRetail(baseID);            // FUN_004c4910(&BaseId)
+    SetPlayerLocationIDRetail(locationID); // FUN_004c4a10(LocationId)
+    SetGameflowLocationBase(baseID);          // FUN_0043d590
     LoadFlashlightTextures();                 // FUN_00557550
     PreloadClientSoundArchesByCategory(2);    // FUN_0042acb0
     RefreshLoadingProgress();
-    SetClientAudioMode(kClientAudioModeRtc);                    // FUN_00428030(3)
+    SetClientAudioMode(CLIENT_AUDIO_MODE_RTC);                    // FUN_00428030(3)
     RefreshLoadingProgress();
     SetFadeImmediate(1.0f);                   // FUN_00412070(1.0f)
     // FUN_00412050(0, (float)(1.0 / DAT_0061650c)).
@@ -663,46 +663,46 @@ bool EnterGameflowBase(unsigned BaseId, unsigned LocationId, bool bFromIntro)
     ResetHotspotTracking();                   // FUN_00558db0
     MouseSetCursor("arrow", false);           // FUN_0041dde0("arrow", 0)
     RefreshLoadingProgress();
-    G_GfScriptManager.RegisterEvents();       // FUN_004564d0 on DAT_0066d2d0
-    G_GameflowMsRemainder = 0.0f;             // DAT_006799e0
+    g_GFScriptManager.RegisterEvents();       // FUN_004564d0 on DAT_0066d2d0
+    g_GameflowMsRemainder = 0.0f;             // DAT_006799e0
     RefreshLoadingProgress();
-    G_bGameflowMissionBriefing = false;       // DAT_006799dc
-    G_bGameflowStateFive = false;             // DAT_006799dd
-    G_bGameflowQuit = false;                  // DAT_006799de
-    RoomControlSetLandingPending(bFromIntro ? 0 : 1); // FUN_004489f0
+    g_GameflowMissionBriefing = false;       // DAT_006799dc
+    g_GameflowStateFive = false;             // DAT_006799dd
+    g_GameflowQuit = false;                  // DAT_006799de
+    RoomControlSetLandingPending(fromIntro ? 0 : 1); // FUN_004489f0
     // DAT_00668760 = 1 -- the LocationController's +0x58, which the next FUN_0043bab0 reads and
     // clears.
     SetClientLocationKeepAudio();
     RefreshLoadingProgress();
 
-    if (LocationId == 0)
+    if (locationID == 0)
     {
-        EnterClientLocationBase(BaseId);      // FUN_0043b290
+        EnterClientLocationBase(baseID);      // FUN_0043b290
     }
     else
     {
-        SetClientLocationBase(BaseId);        // FUN_0043b570
+        SetClientLocationBase(baseID);        // FUN_0043b570
         // FUN_0043bab0 (room audio) then FUN_0043b6b0 (the location).
-        ApplyClientLocationAudio(LocationId);
-        ChangeClientLocation(LocationId);
+        ApplyClientLocationAudio(locationID);
+        ChangeClientLocation(locationID);
     }
     RefreshLoadingProgress();
 
     // The arrival caption, unless the room runtime's +0x517 is set or the base was entered from
     // the intro. A runtime whose FUN_0044ab60 is false zeroes the delay first.
-    FRoomRuntime* const Runtime = GetClientCurrentLocationRuntime();
-    bool const bShowCaption = !bFromIntro;
-    if ((Runtime == nullptr || RoomControlStartScriptRan(Runtime) == 0) && bShowCaption)
+    CRoomRuntime* const runtime = GetClientCurrentLocationRuntime();
+    bool const showCaption = !fromIntro;
+    if ((runtime == nullptr || RoomControlStartScriptRan(runtime) == 0) && showCaption)
     {
-        if (Runtime != nullptr && !Runtime->HasLandingScript())
-            G_GameflowArrivalDelayMs = 0;
+        if (runtime != nullptr && !runtime->HasLandingScript())
+            g_GameflowArrivalDelayMs = 0;
         // The delay is loaded unsigned and multiplied by the float 0.001f.
-        float const DelaySeconds = static_cast<float>(
-            static_cast<double>(G_GameflowArrivalDelayMs) * static_cast<double>(0.001f));
-        NnArrivalTextShowBase(DelaySeconds);  // FUN_0045b2d0
+        float const delaySeconds = static_cast<float>(
+            static_cast<double>(g_GameflowArrivalDelayMs) * static_cast<double>(0.001f));
+        NNArrivalTextShowBase(delaySeconds);  // FUN_0045b2d0
     }
     RefreshLoadingProgress();
-    SetClientFpsCap(RtcSlider::get_fps_cap()); // DAT_00610a0c
+    SetClientFpsCap(RtcSlider::GetFpsCap()); // DAT_00610a0c
     return true;
 }
 
@@ -710,122 +710,122 @@ void RequestGameflowMissionBriefing()
 {
     // FUN_00558a30.
     SetFadeImmediate(1.0f);
-    G_bGameflowMissionBriefing = true;
+    g_GameflowMissionBriefing = true;
 }
 
 void LeaveGameflowBase()
 {
     // FUN_00558a50.
-    SetClientFpsCap(RtcSlider::get_default_fps_cap()); // DAT_00610a0c
+    SetClientFpsCap(RtcSlider::GetDefaultFpsCap()); // DAT_00610a0c
     LeaveClientLocationBase();                // FUN_0043b3e0 on DAT_00668708
-    G_GfScriptManager.Shutdown();             // FUN_004564e0 on DAT_0066d2d0
-    ReleaseSharedCharacterLod();              // FUN_00443e90 (DAT_00668948)
+    g_GFScriptManager.Shutdown();             // FUN_004564e0 on DAT_0066d2d0
+    ReleaseSharedCharacterLOD();              // FUN_00443e90 (DAT_00668948)
     ResetCharacterScripts();                  // FUN_00435630
     StopAllClientSounds();                    // FUN_004284f0
     UnloadClientSoundArchesByCategory(2);     // FUN_0042ad30
     ReleaseFlashlightTextures();              // FUN_005575e0
     ResetEngineInstanceCache();               // FUN_004348b0 on DAT_00667e50
-    SetPlayerBaseIdRetail(0);                 // FUN_004c4910(&0)
-    SetPlayerLocationIdRetail(0);         // FUN_004c4a10(0)
+    SetPlayerBaseIDRetail(0);                 // FUN_004c4910(&0)
+    SetPlayerLocationIDRetail(0);         // FUN_004c4a10(0)
 }
 
-void SetGameflowArrivalDelayMs(unsigned DelayMs)
+void SetGameflowArrivalDelayMs(unsigned delayMs)
 {
-    G_GameflowArrivalDelayMs = DelayMs;
+    g_GameflowArrivalDelayMs = delayMs;
 }
 
 void HoldGameflowTime()
 {
     // FUN_00558bf0.
-    G_GameflowHoldUntilFrame = GetClientFrameCount() + 2;
+    g_GameflowHoldUntilFrame = GetClientFrameCount() + 2;
 }
 
 void RequestGameflowStateFive()
 {
     // FUN_00558c00.
-    G_bGameflowStateFive = true;
+    g_GameflowStateFive = true;
 }
 
-void SetGameflowLocationBase(unsigned BaseId)
+void SetGameflowLocationBase(unsigned baseID)
 {
     // FUN_0043d590.
-    G_GameflowLocationBase = BaseId;
+    g_GameflowLocationBase = baseID;
 }
 
 unsigned GetGameflowLocationBase()
 {
     // DAT_00668784 as LAB_0043d360 reads it (MissionBriefing state +0x10).
-    return G_GameflowLocationBase;
+    return g_GameflowLocationBase;
 }
 
-unsigned char G_bMissionBriefingNavMapUp = 0;
-unsigned char G_bMissionBriefingContinue = 0;
+unsigned char g_MissionBriefingNavMapUp = 0;
+unsigned char g_MissionBriefingContinue = 0;
 
 unsigned char IsMissionBriefingNavMapUp()
 {
     // FUN_0043d570.
-    return G_bMissionBriefingNavMapUp;
+    return g_MissionBriefingNavMapUp;
 }
 
 void RequestMissionBriefingContinue()
 {
     // FUN_0043d580.
-    G_bMissionBriefingContinue = 1;
+    g_MissionBriefingContinue = 1;
 }
 
 void ResetGameflowRoomLetterbox()
 {
     // FUN_00558d60.
-    ICamera* const Camera = GetClientRoomCamera();
-    if (Camera == nullptr)
+    ICamera* const camera = GetClientRoomCamera();
+    if (camera == nullptr)
         return;
     ForgetLetterboxCamera(); // FUN_0041a3d0
     // FUN_0041a140(Camera, 0.0f).
-    UpdateRoomLetterbox(static_cast<FRoomCamera*>(Camera), 0.0f);
+    UpdateRoomLetterbox(static_cast<CRoomCamera*>(camera), 0.0f);
 }
 
 void ResetHotspotTracking()
 {
     // FUN_00558db0.
-    G_bHotspotTracking = false;
-    G_HoveredHotspot = nullptr;
-    G_HotspotInputLock = 0;
+    g_HotspotTracking = false;
+    g_HoveredHotspot = nullptr;
+    g_HotspotInputLock = 0;
 }
 
 void ClearHoveredHotspot()
 {
     // FUN_00558dd0.
-    G_HoveredHotspot = nullptr;
+    g_HoveredHotspot = nullptr;
 }
 
-void ClearHoveredHotspotIf(FHotspot* Hotspot)
+void ClearHoveredHotspotIf(CHotspot* hotspot)
 {
     // FUN_00558de0.
-    if (Hotspot == G_HoveredHotspot)
-        G_HoveredHotspot = nullptr;
+    if (hotspot == g_HoveredHotspot)
+        g_HoveredHotspot = nullptr;
 }
 
 void ReleaseHoveredHotspot()
 {
     // FUN_00558e90.
-    G_bHotspotTracking = false;
-    if (G_HoveredHotspot != nullptr)
+    g_HotspotTracking = false;
+    if (g_HoveredHotspot != nullptr)
     {
-        int const Zero[2] = {0, 0};
-        G_HoveredHotspot->bHovered = 0;
-        G_HoveredHotspot->SendEvent(kHotspotEventLeave, Zero);
+        int const zero[2] = {0, 0};
+        g_HoveredHotspot->m_Hovered = 0;
+        g_HoveredHotspot->SendEvent(HOTSPOT_EVENT_LEAVE, zero);
     }
-    G_HoveredHotspot = nullptr;
+    g_HoveredHotspot = nullptr;
 }
 
 void LockHotspotInput()
 {
     // FUN_00559290.
-    G_HotspotInputLock = 1;
+    g_HotspotInputLock = 1;
 }
 
 void UnlockHotspotInput()
 {
     // FUN_005592a0.
-    G_HotspotInputLock = 0;
+    g_HotspotInputLock = 0;
 }

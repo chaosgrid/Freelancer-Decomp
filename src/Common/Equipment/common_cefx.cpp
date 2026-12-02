@@ -35,17 +35,17 @@
 
 using namespace CmnCequip;
 
-CELightEquip::CELightEquip(CEqObj* OwnerObj, unsigned short EquipId, Archetype::Light const* ArchObj,
-                           bool bMissionFlag)
-    : CExternalEquip(EquipTypeLight, OwnerObj, EquipId, ArchObj, bMissionFlag)
+CELightEquip::CELightEquip(CEqObj* ownerObj, unsigned short equipID, Archetype::CLightArchetype const* archObj,
+                           bool missionFlag)
+    : CExternalEquip(EQUIP_TYPE_LIGHT, ownerObj, equipID, archObj, missionFlag)
 {
     // FUN_0629f180: always-on lights start active (non-virtual CEquip::Activate).
-    if (ArchObj->bAlwaysOn)
+    if (archObj->m_AlwaysOn)
         CEquip::Activate(true);
 }
 
-CELightEquip::CELightEquip(CELightEquip const& Other)
-    : CExternalEquip(Other)
+CELightEquip::CELightEquip(CELightEquip const& other)
+    : CExternalEquip(other)
 {
     // RVA 0x329b0
 }
@@ -57,29 +57,29 @@ CELightEquip::~CELightEquip()
     Disconnect();
 }
 
-CELightEquip* __cdecl CELightEquip::cast(CEquip* Equip)
+CELightEquip* __cdecl CELightEquip::Cast(CEquip* equip)
 {
     // RVA 0x3f270
-    if (Equip == nullptr || Equip->GetType() != EquipTypeLight)
+    if (equip == nullptr || equip->GetType() != EQUIP_TYPE_LIGHT)
         return nullptr;
-    return static_cast<CELightEquip*>(Equip);
+    return static_cast<CELightEquip*>(equip);
 }
 
-CELightEquip const* __cdecl CELightEquip::cast(CEquip const* Equip)
+CELightEquip const* __cdecl CELightEquip::Cast(CEquip const* equip)
 {
     // Retail folds the const overload onto the same body as the non-const one.
-    return cast(const_cast<CEquip*>(Equip));
+    return Cast(const_cast<CEquip*>(equip));
 }
 
-CEAttachedFX::CEAttachedFX(CEqObj* OwnerObj, unsigned short EquipId,
-                           Archetype::AttachedFXEquip const* ArchObj,
-                           bool bMissionFlag)
-    : CExternalEquip(EquipTypeAttachedFX, OwnerObj, EquipId, ArchObj, bMissionFlag)
+CEAttachedFX::CEAttachedFX(CEqObj* ownerObj, unsigned short equipID,
+                           Archetype::CAttachedFXEquipArchetype const* archObj,
+                           bool missionFlag)
+    : CExternalEquip(EQUIP_TYPE_ATTACHED_FX, ownerObj, equipID, archObj, missionFlag)
 {
 }
 
-CEAttachedFX::CEAttachedFX(CEAttachedFX const& Other)
-    : CExternalEquip(Other)
+CEAttachedFX::CEAttachedFX(CEAttachedFX const& other)
+    : CExternalEquip(other)
 {
     // RVA 0x328f0
 }
@@ -91,48 +91,48 @@ CEAttachedFX::~CEAttachedFX()
     Disconnect();
 }
 
-CEAttachedFX* __cdecl CEAttachedFX::cast(CEquip* Equip)
+CEAttachedFX* __cdecl CEAttachedFX::Cast(CEquip* equip)
 {
     // RVA 0x3f160, shared by both overloads.
-    if (Equip == nullptr || Equip->GetType() != EquipTypeAttachedFX)
+    if (equip == nullptr || equip->GetType() != EQUIP_TYPE_ATTACHED_FX)
         return nullptr;
-    return static_cast<CEAttachedFX*>(Equip);
+    return static_cast<CEAttachedFX*>(equip);
 }
 
-CEAttachedFX const* __cdecl CEAttachedFX::cast(CEquip const* Equip)
+CEAttachedFX const* __cdecl CEAttachedFX::Cast(CEquip const* equip)
 {
-    if (Equip == nullptr || Equip->GetType() != EquipTypeAttachedFX)
+    if (equip == nullptr || equip->GetType() != EQUIP_TYPE_ATTACHED_FX)
         return nullptr;
-    return static_cast<CEAttachedFX const*>(Equip);
+    return static_cast<CEAttachedFX const*>(equip);
 }
 
-CEInternalFX::CEInternalFX(CEqObj* OwnerObj, unsigned short EquipId,
-                           Archetype::InternalFXEquip const* ArchObj,
-                           bool bMissionFlag)
-    : CInternalEquip(EquipTypeInternalFX, OwnerObj, EquipId, ArchObj, bMissionFlag)
+CEInternalFX::CEInternalFX(CEqObj* ownerObj, unsigned short equipID,
+                           Archetype::CInternalFXEquipArchetype const* archObj,
+                           bool missionFlag)
+    : CInternalEquip(EQUIP_TYPE_INTERNAL_FX, ownerObj, equipID, archObj, missionFlag)
 {
     // FUN_0629fcc0: a non-empty use_animation starts the ambient playback. No null test on the
     // archetype, the owner's archetype or DALib::g_Anim.
-    Archetype::InternalFXEquip const* const FxArch = ArchObj;
-    char const* const AnimName = FxArch->UseAnimation.Value;
-    if (AnimName[0] == '\0')
+    Archetype::CInternalFXEquipArchetype const* const fxArch = archObj;
+    char const* const animName = fxArch->m_UseAnimation.m_Value;
+    if (animName[0] == '\0')
         return;
 
-    Anim.Index = DALib::g_Anim->PlayScript(AsOpaqueDword(OwnerObj->Archetype->get_script_index()),
-                                         OwnerObj->EngineInstanceId,
-                                         AnimName, nullptr, nullptr);
-    if (Anim.Index == -1)
+    m_Anim.m_Index = DALib::g_Anim->PlayScript(AsOpaqueDword(ownerObj->m_Archetype->GetScriptIndex()),
+                                         ownerObj->m_EngineInstanceID,
+                                         animName, nullptr, nullptr);
+    if (m_Anim.m_Index == -1)
         return;
 
-    DALib::g_Anim->EvalPlayback(Anim.Index, 2, -2.0f, 1.0f, nullptr,
+    DALib::g_Anim->EvalPlayback(m_Anim.m_Index, 2, -2.0f, 1.0f, nullptr,
                               AsOpaqueDword(0x3f800000),
                               AsOpaqueDword(0x3f800000), nullptr);
-    AnimDB::Add(Anim.Index);
+    AnimDB::Add(m_Anim.m_Index);
 }
 
-CEInternalFX::CEInternalFX(CEInternalFX const& Other)
-    : CInternalEquip(Other)
-    , Anim(Other.Anim)
+CEInternalFX::CEInternalFX(CEInternalFX const& other)
+    : CInternalEquip(other)
+    , m_Anim(other.m_Anim)
 {
     // RVA 0x34ff0
 }
@@ -140,10 +140,10 @@ CEInternalFX::CEInternalFX(CEInternalFX const& Other)
 CEInternalFX::~CEInternalFX()
 {
     // FUN_0629fda0: release a live playback, then the non-virtual CEquip::Destroy.
-    if (Anim.Index != -1)
+    if (m_Anim.m_Index != -1)
     {
-        AnimDB::Rem(Anim.Index);
-        Anim.Release();
+        AnimDB::Rem(m_Anim.m_Index);
+        m_Anim.Release();
     }
     CEquip::Destroy();
 }
@@ -151,67 +151,67 @@ CEInternalFX::~CEInternalFX()
 void CEInternalFX::Destroy()
 {
     // FUN_0629fe70: the same release as the destructor.
-    if (Anim.Index != -1)
+    if (m_Anim.m_Index != -1)
     {
-        AnimDB::Rem(Anim.Index);
-        Anim.Release();
+        AnimDB::Rem(m_Anim.m_Index);
+        m_Anim.Release();
     }
     CEquip::Destroy();
 }
 
-CEInternalFX* __cdecl CEInternalFX::cast(CEquip* Equip)
+CEInternalFX* __cdecl CEInternalFX::Cast(CEquip* equip)
 {
     // RVA 0x3fec0
-    if (Equip == nullptr || Equip->GetType() != EquipTypeInternalFX)
+    if (equip == nullptr || equip->GetType() != EQUIP_TYPE_INTERNAL_FX)
         return nullptr;
-    return static_cast<CEInternalFX*>(Equip);
+    return static_cast<CEInternalFX*>(equip);
 }
 
-CEInternalFX const* __cdecl CEInternalFX::cast(CEquip const* Equip)
+CEInternalFX const* __cdecl CEInternalFX::Cast(CEquip const* equip)
 {
     // Retail folds the const overload onto the same body as the non-const one.
-    return cast(const_cast<CEquip*>(Equip));
+    return Cast(const_cast<CEquip*>(equip));
 }
 
-Archetype::Light const* CELightEquip::LightArch() const
+Archetype::CLightArchetype const* CELightEquip::LightArch() const
 {
-    return static_cast<Archetype::Light const*>(Arch);
+    return static_cast<Archetype::CLightArchetype const*>(m_Arch);
 }
 
-Archetype::AttachedFXEquip const* CEAttachedFX::FXArch() const
+Archetype::CAttachedFXEquipArchetype const* CEAttachedFX::FXArch() const
 {
-    return static_cast<Archetype::AttachedFXEquip const*>(Arch);
+    return static_cast<Archetype::CAttachedFXEquipArchetype const*>(m_Arch);
 }
 
-Archetype::InternalFXEquip const* CEInternalFX::InternalFXArch() const
+Archetype::CInternalFXEquipArchetype const* CEInternalFX::InternalFXArch() const
 {
-    return static_cast<Archetype::InternalFXEquip const*>(Arch);
+    return static_cast<Archetype::CInternalFXEquipArchetype const*>(m_Arch);
 }
 
-void CELightEquip::NotifyArchGroupDestroyed(unsigned short SubObjId)
+void CELightEquip::NotifyArchGroupDestroyed(unsigned short subObjID)
 {
     // RVA 0x3f110, one body shared with CEAttachedFX.
     if (!IsConnected())
         return;
-    long const GroupInst = Owner->sub_obj_id_to_inst(SubObjId);
-    if (GroupInst == -1)
+    long const groupInst = m_Owner->SubObjIDToInst(subObjID);
+    if (groupInst == -1)
         return;
-    if (!IsDescendant(GroupInst, ConnectionIndex))
+    if (!IsDescendant(groupInst, m_ConnectionIndex))
         return;
     Disconnect();
-    Notify(INotify::EquipDestroying, (void*)(uintptr_t)Id);
+    Notify(INotify::EQUIP_DESTROYING, (void*)(uintptr_t)m_ID);
 }
 
-void CEAttachedFX::NotifyArchGroupDestroyed(unsigned short SubObjId)
+void CEAttachedFX::NotifyArchGroupDestroyed(unsigned short subObjID)
 {
     // RVA 0x3f110 (shared with CELightEquip).
     if (!IsConnected())
         return;
-    long const GroupInst = Owner->sub_obj_id_to_inst(SubObjId);
-    if (GroupInst == -1)
+    long const groupInst = m_Owner->SubObjIDToInst(subObjID);
+    if (groupInst == -1)
         return;
-    if (!IsDescendant(GroupInst, ConnectionIndex))
+    if (!IsDescendant(groupInst, m_ConnectionIndex))
         return;
     Disconnect();
-    Notify(INotify::EquipDestroying, (void*)(uintptr_t)Id);
+    Notify(INotify::EQUIP_DESTROYING, (void*)(uintptr_t)m_ID);
 }

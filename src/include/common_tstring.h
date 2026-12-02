@@ -13,25 +13,25 @@
 #include <cstring>
 
 // Retail TString<N>: length at +0, chars at +4. Mangle ?$TString@$0BA@ for N=16.
-template <unsigned N>
-struct TString
+template <unsigned n>
+struct FixedString
 {
-    unsigned Length;
-    char Data[N];
+    unsigned length;
+    char data[n];
 
     // freelancer.exe 0x004c9610 (inlined per-N template instantiation): compares Data against a
     // plain C string. Retail walks two bytes per loop iteration (an unrolled strcmp); this port
     // does the equivalent one byte at a time. A null Str matches only an empty TString.
-    bool operator==(char const* Str) const
+    bool operator==(char const* str) const
     {
-        if (Str == nullptr)
-            return Length == 0;
+        if (str == nullptr)
+            return length == 0;
         unsigned i = 0;
         for (;; ++i)
         {
-            if (Data[i] != Str[i])
+            if (data[i] != str[i])
                 return false;
-            if (Data[i] == '\0')
+            if (data[i] == '\0')
                 return true;
         }
     }
@@ -40,20 +40,20 @@ struct TString
     // Server.dll pub::Translate{Good,Ship}ToMsgIdPrefix; FUN_06306020 is the same as a free
     // function): a null Str empties the string; otherwise strlen clamped to N-1, copied, then
     // Data[Len] = 0.
-    TString& operator=(char const* Str)
+    FixedString& operator=(char const* str)
     {
-        if (Str == nullptr)
+        if (str == nullptr)
         {
-            Length = 0;
-            Data[0] = '\0';
+            length = 0;
+            data[0] = '\0';
             return *this;
         }
-        unsigned Len = (unsigned)strlen(Str);
-        if (Len >= N)
-            Len = N - 1;
-        memcpy(Data, Str, Len);
-        Data[Len] = '\0';
-        Length = Len;
+        unsigned len = (unsigned)strlen(str);
+        if (len >= n)
+            len = n - 1;
+        memcpy(data, str, len);
+        data[len] = '\0';
+        length = len;
         return *this;
     }
 };

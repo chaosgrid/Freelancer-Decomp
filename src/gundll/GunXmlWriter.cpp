@@ -15,23 +15,23 @@ namespace
 {
     // The entity texts of 0x1002af80 (0x10049ae4..0x10049b08) and of 0x1001dae0 (0x1004a924..
     // 0x1004a948): the same strings in two places.
-    const wchar_t GEntityQuot[] = L"&quot;";
-    const wchar_t GEntityAmp[] = L"&amp;";
-    const wchar_t GEntityLt[] = L"&lt;";
-    const wchar_t GEntityGt[] = L"&gt;";
+    const wchar_t g_EntityQuot[] = L"&quot;";
+    const wchar_t g_EntityAmp[] = L"&amp;";
+    const wchar_t g_EntityLt[] = L"&lt;";
+    const wchar_t g_EntityGt[] = L"&gt;";
 
-    const wchar_t* EntityOf(wchar_t Character)
+    const wchar_t* EntityOf(wchar_t character)
     {
-        switch (Character)
+        switch (character)
         {
         case L'"':
-            return GEntityQuot;
+            return g_EntityQuot;
         case L'&':
-            return GEntityAmp;
+            return g_EntityAmp;
         case L'<':
-            return GEntityLt;
+            return g_EntityLt;
         case L'>':
-            return GEntityGt;
+            return g_EntityGt;
         default:
             return nullptr;
         }
@@ -39,118 +39,118 @@ namespace
 }
 
 // 0x1001c660
-HRESULT __cdecl GunXmlPrintf(wchar_t* Buffer, int MaxChars, int* Length, const wchar_t* Format, ...)
+HRESULT __cdecl GunXMLPrintf(wchar_t* buffer, int maxChars, int* length, const wchar_t* format, ...)
 {
-    va_list Arguments;
-    va_start(Arguments, Format);
-    const int Written = _vsnwprintf(Buffer, MaxChars, Format, Arguments);
-    va_end(Arguments);
-    if (Written < 0)
+    va_list arguments;
+    va_start(arguments, format);
+    const int written = _vsnwprintf(buffer, maxChars, format, arguments);
+    va_end(arguments);
+    if (written < 0)
         return GUN_E_BUFFERTOOSMALL;
-    *Length = Written;
+    *length = written;
     return S_OK;
 }
 
 // 0x1002af80. The new block has room for every replacement: (length + 5 * count) characters and
 // the NUL.
-HRESULT __stdcall GunXmlEscape(const wchar_t* Text, wchar_t** Escaped)
+HRESULT __stdcall GunXMLEscape(const wchar_t* text, wchar_t** escaped)
 {
-    if (Text == nullptr)
+    if (text == nullptr)
     {
-        *Escaped = nullptr;
+        *escaped = nullptr;
         return S_OK;
     }
-    unsigned long Specials = 0;
-    unsigned long Length = 0;
-    for (; Text[Length] != 0; ++Length)
+    unsigned long specials = 0;
+    unsigned long length = 0;
+    for (; text[length] != 0; ++length)
     {
-        if (EntityOf(Text[Length]) != nullptr)
-            ++Specials;
+        if (EntityOf(text[length]) != nullptr)
+            ++specials;
     }
-    if (Specials == 0)
+    if (specials == 0)
     {
-        *Escaped = const_cast<wchar_t*>(Text);
+        *escaped = const_cast<wchar_t*>(text);
         return S_OK;
     }
-    wchar_t* const Out = static_cast<wchar_t*>(GunAlloc((Length + Specials * 5) * 2 + 2));
-    if (Out == nullptr)
+    wchar_t* const out = static_cast<wchar_t*>(GunAlloc((length + specials * 5) * 2 + 2));
+    if (out == nullptr)
         return E_OUTOFMEMORY;
-    unsigned long Written = 0;
-    for (unsigned long Index = 0; Index < Length; ++Index)
+    unsigned long written = 0;
+    for (unsigned long index = 0; index < length; ++index)
     {
-        const wchar_t* const Entity = EntityOf(Text[Index]);
-        if (Entity != nullptr)
+        const wchar_t* const entity = EntityOf(text[index]);
+        if (entity != nullptr)
         {
-            wcscpy(&Out[Written], Entity);
-            Written += (unsigned long)wcslen(Entity);
+            wcscpy(&out[written], entity);
+            written += (unsigned long)wcslen(entity);
         }
         else
         {
-            Out[Written++] = Text[Index];
+            out[written++] = text[index];
         }
     }
-    Out[Written] = 0;
-    *Escaped = Out;
+    out[written] = 0;
+    *escaped = out;
     return S_OK;
 }
 
 // 0x1001dae0. A null Text writes null through Escaped without testing it (0x1001daff); the tree
 // writer never passes one.
-HRESULT __stdcall GunXmlEscapeTree(CXmlDocument* Document, const wchar_t* Text, wchar_t** Escaped,
-                                   unsigned long* LengthOut)
+HRESULT __stdcall GunXMLEscapeTree(CXmlDocument* document, const wchar_t* text, wchar_t** escaped,
+                                   unsigned long* lengthOut)
 {
-    (void)Document;
-    wchar_t* Out = nullptr;
-    if (Text == nullptr)
+    (void)document;
+    wchar_t* out = nullptr;
+    if (text == nullptr)
     {
-        *Escaped = nullptr;
+        *escaped = nullptr;
         return S_OK;
     }
-    unsigned long Specials = 0;
-    unsigned long Length = 0;
-    for (; Text[Length] != 0; ++Length)
+    unsigned long specials = 0;
+    unsigned long length = 0;
+    for (; text[length] != 0; ++length)
     {
-        if (EntityOf(Text[Length]) != nullptr)
-            ++Specials;
+        if (EntityOf(text[length]) != nullptr)
+            ++specials;
     }
-    if (Specials == 0)
+    if (specials == 0)
     {
-        if (Escaped != nullptr)
-            *Escaped = const_cast<wchar_t*>(Text);
-        if (LengthOut != nullptr)
-            *LengthOut = (unsigned long)wcslen(Text);
+        if (escaped != nullptr)
+            *escaped = const_cast<wchar_t*>(text);
+        if (lengthOut != nullptr)
+            *lengthOut = (unsigned long)wcslen(text);
         return S_OK;
     }
-    if (Escaped != nullptr)
+    if (escaped != nullptr)
     {
-        Out = static_cast<wchar_t*>(GunAlloc((Length + Specials * 5) * 2 + 2));
-        if (Out == nullptr)
+        out = static_cast<wchar_t*>(GunAlloc((length + specials * 5) * 2 + 2));
+        if (out == nullptr)
             return E_OUTOFMEMORY;
     }
-    unsigned long Written = 0;
-    for (unsigned long Index = 0; Index < Length; ++Index)
+    unsigned long written = 0;
+    for (unsigned long index = 0; index < length; ++index)
     {
-        const wchar_t* const Entity = EntityOf(Text[Index]);
-        if (Entity != nullptr)
+        const wchar_t* const entity = EntityOf(text[index]);
+        if (entity != nullptr)
         {
-            const unsigned long EntityLength = (unsigned long)wcslen(Entity);
-            if (Escaped != nullptr)
-                wcsncpy(&Out[Written], Entity, EntityLength);
-            Written += EntityLength;
+            const unsigned long entityLength = (unsigned long)wcslen(entity);
+            if (escaped != nullptr)
+                wcsncpy(&out[written], entity, entityLength);
+            written += entityLength;
         }
         else
         {
-            if (Escaped != nullptr)
-                Out[Written] = Text[Index];
-            ++Written;
+            if (escaped != nullptr)
+                out[written] = text[index];
+            ++written;
         }
     }
-    if (Escaped != nullptr)
+    if (escaped != nullptr)
     {
-        Out[Written] = 0;
-        *Escaped = Out;
+        out[written] = 0;
+        *escaped = out;
     }
-    if (LengthOut != nullptr)
-        *LengthOut = Written;
+    if (lengthOut != nullptr)
+        *lengthOut = written;
     return S_OK;
 }

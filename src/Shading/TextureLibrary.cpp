@@ -1,9 +1,9 @@
 // The texture library service: loads the "Texture library" node of a file (DDS and TGA mip
 // levels, cube maps, animated frames), chooses pixel formats from the texture format table,
 // uploads the levels through the render pipeline, and finds textures by name CRC. Declared in
-// TextureLibrary.h.
+// g_TextureLibrary.h.
 //
-// Retail: Shading.dll, Src\Shading\TextureLibrary\TextureLibrary.cpp.
+// Retail: Shading.dll, Src\Shading\g_TextureLibrary\g_TextureLibrary.cpp.
 
 #include "TextureLibrary.h"
 #include "msvcrt_compat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
@@ -19,231 +19,231 @@
 
 namespace
 {
-    static const unsigned long kFourCcDxt1 = 0x31545844;
-    static const unsigned long kFourCcDxt2 = 0x32545844;
-    static const unsigned long kFourCcDxt3 = 0x33545844;
-    static const unsigned long kFourCcDxt4 = 0x34545844;
-    static const unsigned long kFourCcDxt5 = 0x35545844;
-    static const unsigned long kFourCcDaop = 0x504F4144;
-    static const unsigned long kFourCcDaot = 0x544F4144;
-    static const unsigned long kFourCcDaa1 = 0x31414144;
-    static const unsigned long kFourCcDaa4 = 0x34414144;
-    static const unsigned long kFourCcDaa8 = 0x38414144;
-    static const unsigned long kDdsdPitch = 0x8; // DDSD_PITCH in the DDS header flags
+    static const unsigned long FOUR_CC_DXT1 = 0x31545844;
+    static const unsigned long FOUR_CC_DXT2 = 0x32545844;
+    static const unsigned long FOUR_CC_DXT3 = 0x33545844;
+    static const unsigned long FOUR_CC_DXT4 = 0x34545844;
+    static const unsigned long FOUR_CC_DXT5 = 0x35545844;
+    static const unsigned long FOUR_CC_DAOP = 0x504F4144;
+    static const unsigned long FOUR_CC_DAOT = 0x544F4144;
+    static const unsigned long FOUR_CC_DAA1 = 0x31414144;
+    static const unsigned long FOUR_CC_DAA4 = 0x34414144;
+    static const unsigned long FOUR_CC_DAA8 = 0x38414144;
+    static const unsigned long SHADING_DDSD_PITCH = 0x8; // DDSD_PITCH in the DDS header flags
 
     // DAT_06ed57c4 stride 0x34. FUN_06ebea90 pairs (value, mask=-1 if set).
-    struct FTextureFormatMap
+    struct TextureFormatMap
     {
-        unsigned long Value[6];
-        unsigned long Mask[6];
-        unsigned long FourCc;
+        unsigned long value[6];
+        unsigned long mask[6];
+        unsigned long fourCc;
     };
 
-    std::vector<FTextureFormatMap> GFormatMaps;
+    std::vector<TextureFormatMap> g_FormatMaps;
 
     // Profile numbers accept a narrower syntax than general C integer parsing.
-    char GProfileValue[0x401]; // DAT_06ed5860 shared profile scratch.
+    char g_ProfileValue[0x401]; // DAT_06ed5860 shared profile scratch.
 
-    unsigned long ParseRetailProfileInteger(char* Value)
+    unsigned long ParseRetailProfileInteger(char* value)
     {
-        const size_t Span = std::strspn(Value, "0123456789truefalsynoxTRUEFALSYNOX+-");
-        if (Span != 0)
-            Value[Span] = '\0';
-        if (_stricmp(Value, "true") == 0 || _stricmp(Value, "yes") == 0)
+        const size_t span = std::strspn(value, "0123456789truefalsynoxTRUEFALSYNOX+-");
+        if (span != 0)
+            value[span] = '\0';
+        if (_stricmp(value, "true") == 0 || _stricmp(value, "yes") == 0)
             return 1;
-        if (_stricmp(Value, "false") == 0 || _stricmp(Value, "no") == 0)
+        if (_stricmp(value, "false") == 0 || _stricmp(value, "no") == 0)
             return 0;
-        if (std::strchr(Value, 'x') != nullptr || std::strchr(Value, 'X') != nullptr)
-            return std::strtoul(Value, nullptr, 16);
-        return (unsigned long)MsvcrtAtoi(Value);
+        if (std::strchr(value, 'x') != nullptr || std::strchr(value, 'X') != nullptr)
+            return std::strtoul(value, nullptr, 16);
+        return (unsigned long)MsvcrtAtoi(value);
     }
 
     // FUN_06ec09a0: the supplied output survives a failed parser acquisition.
-    unsigned long ReadProfileInteger(ICOManager* Manager, IProfileParser* SuppliedParser,
-                                     const char* SectionName, const char* Key,
-                                     unsigned long DefaultValue, unsigned long* Out)
+    unsigned long ReadProfileInteger(ICOManager* manager, IProfileParser* suppliedParser,
+                                     const char* sectionName, const char* key,
+                                     unsigned long defaultValue, unsigned long* out)
     {
-        unsigned long LocalValue;
-        unsigned long* Value = Out != nullptr ? Out : &LocalValue;
-        IProfileParser* Parser = SuppliedParser;
-        if (Parser != nullptr)
-            Parser->AddRef();
-        else if (Manager->QueryInterface(Iids::ProfileParser,
-                                        (void**)&Parser) != GR_OK)
+        unsigned long localValue;
+        unsigned long* value = out != nullptr ? out : &localValue;
+        IProfileParser* parser = suppliedParser;
+        if (parser != nullptr)
+            parser->AddRef();
+        else if (manager->QueryInterface(Iids::g_ProfileParser,
+                                        (void**)&parser) != GR_OK)
         {
-            const unsigned long Result = *Value;
-            if (Parser != nullptr)
-                Parser->Release();
-            return Result;
+            const unsigned long result = *value;
+            if (parser != nullptr)
+                parser->Release();
+            return result;
         }
-        *Value = DefaultValue;
-        void* Section = Parser->OpenSection(SectionName, 3);
-        if (Section != nullptr)
+        *value = defaultValue;
+        void* section = parser->OpenSection(sectionName, 3);
+        if (section != nullptr)
         {
-            if (Parser->GetString(Section, Key, GProfileValue, 0x400) != 0)
-                *Value = ParseRetailProfileInteger(GProfileValue);
-            Parser->CloseSection(Section);
+            if (parser->GetString(section, key, g_ProfileValue, 0x400) != 0)
+                *value = ParseRetailProfileInteger(g_ProfileValue);
+            parser->CloseSection(section);
         }
-        const unsigned long Result = *Value;
-        if (Parser != nullptr)
-            Parser->Release();
-        return Result;
+        const unsigned long result = *value;
+        if (parser != nullptr)
+            parser->Release();
+        return result;
     }
 
     void FormatMapClear()
     {
-        GFormatMaps.clear();
+        g_FormatMaps.clear();
     }
 
-    void FormatMapAppend(int Field0, int Field1, int Field2, int Field3, int Field4, int Field5,
-                         unsigned long FourCc)
+    void FormatMapAppend(int field0, int field1, int field2, int field3, int field4, int field5,
+                         unsigned long fourCc)
     {
-        FTextureFormatMap Entry;
-        std::memset(&Entry, 0, sizeof(Entry));
-        const int Fields[6] = {Field0, Field1, Field2, Field3, Field4, Field5};
-        for (int Index = 0; Index < 6; ++Index)
+        TextureFormatMap entry;
+        std::memset(&entry, 0, sizeof(entry));
+        const int fields[6] = {field0, field1, field2, field3, field4, field5};
+        for (int index = 0; index < 6; ++index)
         {
-            if (Fields[Index] >= 0)
+            if (fields[index] >= 0)
             {
-                Entry.Value[Index] = (unsigned long)Fields[Index];
-                Entry.Mask[Index] = 0xFFFFFFFF;
+                entry.value[index] = (unsigned long)fields[index];
+                entry.mask[index] = 0xFFFFFFFF;
             }
         }
-        Entry.FourCc = FourCc;
-        GFormatMaps.push_back(Entry);
+        entry.fourCc = fourCc;
+        g_FormatMaps.push_back(entry);
     }
 
     void FormatMapLoadDefaults()
     {
         // FUN_06ebec10 hardcoded rows before IProfileParser "TextureFormatMaps".
         FormatMapClear();
-        FormatMapAppend(8, 8, 8, 8, -1, 0, kFourCcDaop);
-        FormatMapAppend(-1, -1, -1, -1, 1, 0, kFourCcDaa1);
-        FormatMapAppend(-1, -1, -1, -1, 4, 0, kFourCcDaa4);
-        FormatMapAppend(-1, -1, -1, -1, 8, 0, kFourCcDaa8);
-        FormatMapAppend(-1, -1, -1, -1, -1, 0, kFourCcDaot);
-        FormatMapAppend(-1, -1, -1, -1, -1, 1, kFourCcDaa1);
-        FormatMapAppend(-1, -1, -1, -1, -1, 4, kFourCcDaa4);
-        FormatMapAppend(-1, -1, -1, -1, -1, -1, kFourCcDaa8);
+        FormatMapAppend(8, 8, 8, 8, -1, 0, FOUR_CC_DAOP);
+        FormatMapAppend(-1, -1, -1, -1, 1, 0, FOUR_CC_DAA1);
+        FormatMapAppend(-1, -1, -1, -1, 4, 0, FOUR_CC_DAA4);
+        FormatMapAppend(-1, -1, -1, -1, 8, 0, FOUR_CC_DAA8);
+        FormatMapAppend(-1, -1, -1, -1, -1, 0, FOUR_CC_DAOT);
+        FormatMapAppend(-1, -1, -1, -1, -1, 1, FOUR_CC_DAA1);
+        FormatMapAppend(-1, -1, -1, -1, -1, 4, FOUR_CC_DAA4);
+        FormatMapAppend(-1, -1, -1, -1, -1, -1, FOUR_CC_DAA8);
     }
 
-    void SkipFormatMapCharacters(char*& Cursor, const char* Characters)
+    void SkipFormatMapCharacters(char*& cursor, const char* characters)
     {
-        while (*Cursor != '\0' && std::strchr(Characters, *Cursor) != nullptr)
-            ++Cursor;
+        while (*cursor != '\0' && std::strchr(characters, *cursor) != nullptr)
+            ++cursor;
     }
 
-    int ParseFormatMapField(char*& Cursor, const char* Whitespace, bool bAdvance)
+    int ParseFormatMapField(char*& cursor, const char* whitespace, bool advance)
     {
         // FUN_06ebec10: the token start is taken before whitespace is skipped.
-        char* Start = Cursor;
-        SkipFormatMapCharacters(Cursor, Whitespace);
-        SkipFormatMapCharacters(Cursor, "1234567890*");
-        *Cursor = '\0';
-        if (bAdvance)
-            ++Cursor; // Includes a NUL terminator: retail does not restore it.
-        return std::strchr(Start, '*') == nullptr ? MsvcrtAtoi(Start) : -1;
+        char* start = cursor;
+        SkipFormatMapCharacters(cursor, whitespace);
+        SkipFormatMapCharacters(cursor, "1234567890*");
+        *cursor = '\0';
+        if (advance)
+            ++cursor; // Includes a NUL terminator: retail does not restore it.
+        return std::strchr(start, '*') == nullptr ? MsvcrtAtoi(start) : -1;
     }
 
-    void FormatMapParseLine(char* Line)
+    void FormatMapParseLine(char* line)
     {
-        char* Semi = std::strchr(Line, ';');
-        if (Semi != nullptr)
-            *Semi = '\0';
-        char* Key = Line;
-        SkipFormatMapCharacters(Key, " \t");
-        if (_strnicmp(Key, "clear", 3) == 0)
+        char* semi = std::strchr(line, ';');
+        if (semi != nullptr)
+            *semi = '\0';
+        char* key = line;
+        SkipFormatMapCharacters(key, " \t");
+        if (_strnicmp(key, "clear", 3) == 0)
         {
             FormatMapClear();
             return;
         }
-        char* Value = Key;
-        while (*Value != '\0' && *Value != '=')
-            ++Value;
-        *Value = '\0';
-        ++Value;
-        SkipFormatMapCharacters(Value, " \t");
-        if (*Value == '\0')
+        char* value = key;
+        while (*value != '\0' && *value != '=')
+            ++value;
+        *value = '\0';
+        ++value;
+        SkipFormatMapCharacters(value, " \t");
+        if (*value == '\0')
             return;
 
-        char* Field = Key;
-        const int F0 = ParseFormatMapField(Field, " \t", true);
-        const int F1 = ParseFormatMapField(Field, " \t:", true);
-        const int F2 = ParseFormatMapField(Field, " \t:", true);
-        const int F3 = ParseFormatMapField(Field, " \t:", true);
-        const int F4 = ParseFormatMapField(Field, " \t:", true);
-        const int F5 = ParseFormatMapField(Field, " \t:", false);
-        const unsigned long FourCc = (unsigned char)Value[0] |
-            ((unsigned long)(unsigned char)Value[1] << 8) |
-            ((unsigned long)(unsigned char)Value[2] << 16) |
-            ((unsigned long)(unsigned char)Value[3] << 24);
-        FormatMapAppend(F0, F1, F2, F3, F4, F5, FourCc);
+        char* field = key;
+        const int f0 = ParseFormatMapField(field, " \t", true);
+        const int f1 = ParseFormatMapField(field, " \t:", true);
+        const int f2 = ParseFormatMapField(field, " \t:", true);
+        const int f3 = ParseFormatMapField(field, " \t:", true);
+        const int f4 = ParseFormatMapField(field, " \t:", true);
+        const int f5 = ParseFormatMapField(field, " \t:", false);
+        const unsigned long fourCc = (unsigned char)value[0] |
+            ((unsigned long)(unsigned char)value[1] << 8) |
+            ((unsigned long)(unsigned char)value[2] << 16) |
+            ((unsigned long)(unsigned char)value[3] << 24);
+        FormatMapAppend(f0, f1, f2, f3, f4, f5, fourCc);
     }
 
-    void FormatMapLoadFromParser(IProfileParser* Parser)
+    void FormatMapLoadFromParser(IProfileParser* parser)
     {
-        void* Section = Parser->OpenSection("TextureFormatMaps", 3);
-        if (Section == nullptr)
+        void* section = parser->OpenSection("TextureFormatMaps", 3);
+        if (section == nullptr)
             return;
-        char Line[1024]; // Retail ReadLine buffer is not cleared between reads.
-        unsigned long LineIndex = 0;
-        while (Parser->ReadLine(Section, LineIndex, Line, sizeof(Line)) != 0)
+        char line[1024]; // Retail ReadLine buffer is not cleared between reads.
+        unsigned long lineIndex = 0;
+        while (parser->ReadLine(section, lineIndex, line, sizeof(line)) != 0)
         {
-            ++LineIndex;
-            FormatMapParseLine(Line);
+            ++lineIndex;
+            FormatMapParseLine(line);
         }
-        Parser->CloseSection(Section);
+        parser->CloseSection(section);
     }
 
-    GENRESULT InitializeFormatMaps()
+    Genresult InitializeFormatMaps()
     {
         // FUN_06ebec10: defaults precede the independent profile-parser QI.
         FormatMapLoadDefaults();
-        ICOManager* Manager = DACOM_Acquire();
-        IProfileParser* Parser = nullptr;
-        if (Manager->QueryInterface(Iids::ProfileParser,
-                                    (void**)&Parser) >= 0)
-            FormatMapLoadFromParser(Parser);
-        if (Parser != nullptr)
-            Parser->Release();
+        ICOManager* manager = DACOM_Acquire();
+        IProfileParser* parser = nullptr;
+        if (manager->QueryInterface(Iids::g_ProfileParser,
+                                    (void**)&parser) >= 0)
+            FormatMapLoadFromParser(parser);
+        if (parser != nullptr)
+            parser->Release();
         return GR_OK;
     }
 
-    int FourCcToFormatId(unsigned long FourCc)
+    int FourCcToFormatID(unsigned long fourCc)
     {
         // FUN_06ed0b80: scan DAT_06ed51d8 ids 9…0x15, miss → 0.
-        for (int Index = 9; Index < kPixelFormatFourCcCount; ++Index)
+        for (int index = 9; index < PIXEL_FORMAT_FOUR_CC_COUNT; ++index)
         {
-            if (kPixelFormatFourCc[Index] == FourCc)
-                return Index;
+            if (g_PixelFormatFourCc[index] == fourCc)
+                return index;
         }
         return 0;
     }
 
-    struct FTextureFormatChannel
+    struct TextureFormatChannel
     {
-        unsigned long BitCount;
-        unsigned long Mask;
-        unsigned long Shift;
-        unsigned long ExpansionShift;
+        unsigned long bitCount;
+        unsigned long mask;
+        unsigned long shift;
+        unsigned long expansionShift;
     };
 
     // Full private DAT_06ed5230 record, including masks and shifts. This is
     // texture conversion data, not a VC6 container or a cross-DLL structure.
-    struct FTextureFormatDescriptor
+    struct TextureFormatDescriptor
     {
-        unsigned long Id;
-        unsigned long BitsPerPixel;
-        FTextureFormatChannel Red;
-        FTextureFormatChannel Green;
-        FTextureFormatChannel Blue;
-        FTextureFormatChannel Alpha;
-        unsigned char bHasAlpha;
-        unsigned char Padding[3];
+        unsigned long id;
+        unsigned long bitsPerPixel;
+        TextureFormatChannel red;
+        TextureFormatChannel green;
+        TextureFormatChannel blue;
+        TextureFormatChannel alpha;
+        unsigned char hasAlpha;
+        unsigned char padding[3];
     };
-    static_assert(sizeof(FTextureFormatDescriptor) == 0x4c, "Texture format descriptor");
+    static_assert(sizeof(TextureFormatDescriptor) == 0x4c, "Texture format descriptor");
 
-    const FTextureFormatDescriptor GTextureFormatDescriptors[15] =
+    const TextureFormatDescriptor g_TextureFormatDescriptors[15] =
     {
         {0u, 0u, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, 0, {0, 0, 0}},
         {1u, 8u, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, 0, {0, 0, 0}},
@@ -262,1898 +262,1898 @@ namespace
         {14u, 0u, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, 1, {0, 0, 0}},
     };
 
-    const FTextureFormatDescriptor* TextureFormatDescriptor(int FormatId)
+    const TextureFormatDescriptor* GetTextureFormatDescriptor(int formatID)
     {
         // FUN_06ed0ba0: signed upper bound only; negative ids are not guarded.
-        return &GTextureFormatDescriptors[FormatId > kTextureFormatDxt5 ? 0 : FormatId];
+        return &g_TextureFormatDescriptors[formatID > TEXTURE_FORMAT_DXT5 ? 0 : formatID];
     }
 
-    void PixelFormatMatchFields(int FormatId, unsigned long* Out)
+    void PixelFormatMatchFields(int formatID, unsigned long* out)
     {
-        const FTextureFormatDescriptor* Descriptor = TextureFormatDescriptor(FormatId);
-        Out[0] = Descriptor->BitsPerPixel;
-        Out[1] = Descriptor->Red.BitCount;
-        Out[2] = Descriptor->Green.BitCount;
-        Out[3] = Descriptor->Blue.BitCount;
-        Out[4] = Descriptor->Alpha.BitCount;
+        const TextureFormatDescriptor* descriptor = GetTextureFormatDescriptor(formatID);
+        out[0] = descriptor->bitsPerPixel;
+        out[1] = descriptor->red.bitCount;
+        out[2] = descriptor->green.bitCount;
+        out[3] = descriptor->blue.bitCount;
+        out[4] = descriptor->alpha.bitCount;
     }
 
-    bool FormatMapRowMatches(const FTextureFormatMap& Row, int SrcId)
+    bool FormatMapRowMatches(const TextureFormatMap& row, int srcID)
     {
         // FUN_06ebf110. Id==1 uses constant 8 on the first four pairs; else DAT_06ed5230.
-        if (SrcId == kTextureFormatP8)
+        if (srcID == TEXTURE_FORMAT_P8)
         {
-            if ((Row.Mask[0] & 8) != Row.Value[0])
+            if ((row.mask[0] & 8) != row.value[0])
                 return false;
-            if ((Row.Mask[1] & 8) != Row.Value[1])
+            if ((row.mask[1] & 8) != row.value[1])
                 return false;
-            if ((Row.Mask[2] & 8) != Row.Value[2])
+            if ((row.mask[2] & 8) != row.value[2])
                 return false;
-            if ((Row.Mask[3] & 8) != Row.Value[3])
+            if ((row.mask[3] & 8) != row.value[3])
                 return false;
-            if (Row.Value[4] != 0)
+            if (row.value[4] != 0)
                 return false;
-            unsigned long Fields[5];
-            PixelFormatMatchFields(SrcId, Fields);
-            return (Row.Mask[5] & Fields[4]) == Row.Value[5];
+            unsigned long fields[5];
+            PixelFormatMatchFields(srcID, fields);
+            return (row.mask[5] & fields[4]) == row.value[5];
         }
-        unsigned long Fields[5];
-        PixelFormatMatchFields(SrcId, Fields);
-        if ((Row.Mask[0] & Fields[0]) != Row.Value[0])
+        unsigned long fields[5];
+        PixelFormatMatchFields(srcID, fields);
+        if ((row.mask[0] & fields[0]) != row.value[0])
             return false;
-        if ((Row.Mask[1] & Fields[1]) != Row.Value[1])
+        if ((row.mask[1] & fields[1]) != row.value[1])
             return false;
-        if ((Row.Mask[2] & Fields[2]) != Row.Value[2])
+        if ((row.mask[2] & fields[2]) != row.value[2])
             return false;
-        if ((Row.Mask[3] & Fields[3]) != Row.Value[3])
+        if ((row.mask[3] & fields[3]) != row.value[3])
             return false;
-        if ((Row.Mask[4] & Fields[4]) != Row.Value[4])
+        if ((row.mask[4] & fields[4]) != row.value[4])
             return false;
-        return (Row.Mask[5] & Fields[4]) == Row.Value[5];
+        return (row.mask[5] & fields[4]) == row.value[5];
     }
 
-    unsigned short ReadU16(const unsigned char* Bytes, unsigned long Offset)
+    unsigned short ReadU16(const unsigned char* bytes, unsigned long offset)
     {
-        return (unsigned short)(Bytes[Offset] | (Bytes[Offset + 1] << 8));
+        return (unsigned short)(bytes[offset] | (bytes[offset + 1] << 8));
     }
 
-    bool MatchSourcePixelFormat(unsigned long* OutFormat, unsigned long Bits,
-                                unsigned long Red, unsigned long Green, unsigned long Blue,
-                                unsigned long Alpha)
+    bool MatchSourcePixelFormat(unsigned long* outFormat, unsigned long bits,
+                                unsigned long red, unsigned long green, unsigned long blue,
+                                unsigned long alpha)
     {
         // FUN_06ed0bc0: nine physical descriptors, independent of profile remaps.
         // Retail compares Blue with the red channel's bit count (06ed0c0c); the port compares it
         // with the blue count. Red and blue counts are equal in all nine descriptors, so the
         // result is the same for every request.
-        for (int Index = 0; Index < 9; ++Index)
+        for (int index = 0; index < 9; ++index)
         {
-            const FTextureFormatDescriptor* Descriptor = TextureFormatDescriptor(Index);
-            if (Bits == Descriptor->BitsPerPixel &&
-                (unsigned long)(Alpha != 0) == Descriptor->bHasAlpha &&
-                Red == Descriptor->Red.BitCount && Green == Descriptor->Green.BitCount &&
-                Blue == Descriptor->Blue.BitCount && Alpha == Descriptor->Alpha.BitCount)
+            const TextureFormatDescriptor* descriptor = GetTextureFormatDescriptor(index);
+            if (bits == descriptor->bitsPerPixel &&
+                (unsigned long)(alpha != 0) == descriptor->hasAlpha &&
+                red == descriptor->red.bitCount && green == descriptor->green.bitCount &&
+                blue == descriptor->blue.bitCount && alpha == descriptor->alpha.bitCount)
             {
-                *OutFormat = Index;
+                *outFormat = index;
                 return true;
             }
         }
-        *OutFormat = 0; // FUN_06ed0b60(D3DFMT_UNKNOWN).
+        *outFormat = 0; // FUN_06ed0b60(D3DFMT_UNKNOWN).
         return false;
     }
 
     // TGA header: image type (byte 2, bit 3 = run-length coded) and image descriptor (byte 17).
-    enum ETgaImageType
+    enum TGAImageType
     {
-        kTgaColorMapped = 1,
-        kTgaGrayscale = 3,
+        TGA_COLOR_MAPPED = 1,
+        TGA_GRAYSCALE = 3,
     };
-    static const unsigned char kTgaOriginTop = 0x20;       // image descriptor bit 5: rows are stored top to bottom
-    static const unsigned char kTgaOriginRight = 0x10;     // image descriptor bit 4: columns are stored right to left
+    static const unsigned char TGA_ORIGIN_TOP = 0x20;       // image descriptor bit 5: rows are stored top to bottom
+    static const unsigned char TGA_ORIGIN_RIGHT = 0x10;     // image descriptor bit 4: columns are stored right to left
 
-    bool GetTgaSourceFormat(const unsigned char* Blob, unsigned long* OutFormat)
+    bool GetTGASourceFormat(const unsigned char* blob, unsigned long* outFormat)
     {
-        const unsigned char Type = Blob[2] & 7;
-        if (Type == kTgaColorMapped && Blob[1] == 1)
-            return MatchSourcePixelFormat(OutFormat, 8, 0, 0, 0, 0);
-        if (Blob[16] == 16)
-            return MatchSourcePixelFormat(OutFormat, 16, 5, 5, 5, 0);
-        if (Type == kTgaGrayscale)
-            return MatchSourcePixelFormat(OutFormat, 8, 8, 0, 0, 0);
-        const unsigned char Bits = Type == kTgaColorMapped ? Blob[7] : Blob[16];
-        return Bits == 32 ? MatchSourcePixelFormat(OutFormat, 32, 8, 8, 8, 8)
-                          : MatchSourcePixelFormat(OutFormat, 24, 8, 8, 8, 0);
+        const unsigned char type = blob[2] & 7;
+        if (type == TGA_COLOR_MAPPED && blob[1] == 1)
+            return MatchSourcePixelFormat(outFormat, 8, 0, 0, 0, 0);
+        if (blob[16] == 16)
+            return MatchSourcePixelFormat(outFormat, 16, 5, 5, 5, 0);
+        if (type == TGA_GRAYSCALE)
+            return MatchSourcePixelFormat(outFormat, 8, 8, 0, 0, 0);
+        const unsigned char bits = type == TGA_COLOR_MAPPED ? blob[7] : blob[16];
+        return bits == 32 ? MatchSourcePixelFormat(outFormat, 32, 8, 8, 8, 8)
+                          : MatchSourcePixelFormat(outFormat, 24, 8, 8, 8, 0);
     }
 
-    bool IsTgaHeaderSupported(const unsigned char* Blob)
+    bool IsTGAHeaderSupported(const unsigned char* blob)
     {
         // f2b0/f670 accept bit3 but do not decompress run-length packets.
-        const unsigned char Bits = Blob[16];
-        return Blob[1] <= 1 && (Blob[2] & 0xf7) <= 3 &&
-            (Bits == 8 || Bits == 15 || Bits == 16 || Bits == 24 || Bits == 32);
+        const unsigned char bits = blob[16];
+        return blob[1] <= 1 && (blob[2] & 0xf7) <= 3 &&
+            (bits == 8 || bits == 15 || bits == 16 || bits == 24 || bits == 32);
     }
 
-    bool DecodeTgaTexture(const unsigned char* Blob, unsigned long* OutFormat,
-                          unsigned char* Palette, unsigned char** OutPixels)
+    bool DecodeTGATexture(const unsigned char* blob, unsigned long* outFormat,
+                          unsigned char* palette, unsigned char** outPixels)
     {
         // FUN_06ebf2b0: native source pixels, palette and byte-oriented origin branches.
-        if (!IsTgaHeaderSupported(Blob))
+        if (!IsTGAHeaderSupported(blob))
             return false;
-        GetTgaSourceFormat(Blob, OutFormat);
-        const unsigned char Type = Blob[2] & 7;
-        if (Type == kTgaColorMapped)
+        GetTGASourceFormat(blob, outFormat);
+        const unsigned char type = blob[2] & 7;
+        if (type == TGA_COLOR_MAPPED)
         {
-            const unsigned int EntryBytes = Blob[7] >> 3;
-            const unsigned char* SourcePalette = Blob + Blob[0] + 18;
-            for (unsigned int Entry = 0; Entry < 256; ++Entry)
+            const unsigned int entryBytes = blob[7] >> 3;
+            const unsigned char* sourcePalette = blob + blob[0] + 18;
+            for (unsigned int entry = 0; entry < 256; ++entry)
             {
-                for (unsigned int Byte = 0; Byte < EntryBytes; ++Byte)
-                    Palette[Entry * EntryBytes + Byte] =
-                        SourcePalette[Entry * EntryBytes + EntryBytes - Byte - 1];
+                for (unsigned int byte = 0; byte < entryBytes; ++byte)
+                    palette[entry * entryBytes + byte] =
+                        sourcePalette[entry * entryBytes + entryBytes - byte - 1];
             }
         }
-        const int Width = (short)ReadU16(Blob, 12);
-        const int Height = (short)ReadU16(Blob, 14);
-        const unsigned long Pitch = ((TextureFormatDescriptor(*OutFormat)->BitsPerPixel + 7) >> 3) * Width;
-        unsigned char* Pixels = new unsigned char[Height * Pitch];
-        *OutPixels = Pixels;
-        const unsigned char* Source = Blob + Blob[0] + 18;
-        if (Type == kTgaColorMapped)
-            Source += ((short)ReadU16(Blob, 3) +
-                       (short)ReadU16(Blob, 5)) * 3;
-        const bool bBit5 = (Blob[17] & kTgaOriginTop) != 0;
-        const bool bBit4 = (Blob[17] & kTgaOriginRight) != 0;
-        if (!bBit5 && !bBit4)
-            std::memcpy(Pixels, Source, Height * Pitch);
-        else if (!bBit4)
+        const int width = (short)ReadU16(blob, 12);
+        const int height = (short)ReadU16(blob, 14);
+        const unsigned long pitch = ((GetTextureFormatDescriptor(*outFormat)->bitsPerPixel + 7) >> 3) * width;
+        unsigned char* pixels = new unsigned char[height * pitch];
+        *outPixels = pixels;
+        const unsigned char* source = blob + blob[0] + 18;
+        if (type == TGA_COLOR_MAPPED)
+            source += ((short)ReadU16(blob, 3) +
+                       (short)ReadU16(blob, 5)) * 3;
+        const bool bit5 = (blob[17] & TGA_ORIGIN_TOP) != 0;
+        const bool bit4 = (blob[17] & TGA_ORIGIN_RIGHT) != 0;
+        if (!bit5 && !bit4)
+            std::memcpy(pixels, source, height * pitch);
+        else if (!bit4)
         {
-            for (int Row = 0; Row < Height; ++Row)
-                std::memcpy(Pixels + (Height - Row - 1) * Pitch, Source + Row * Pitch, Pitch);
+            for (int row = 0; row < height; ++row)
+                std::memcpy(pixels + (height - row - 1) * pitch, source + row * pitch, pitch);
         }
-        else if (*OutFormat == kTextureFormatP8)
+        else if (*outFormat == TEXTURE_FORMAT_P8)
         {
             // Bit5 SET takes the same-row branch; CLEAR also reverses rows.
-            for (int Row = 0; Row < Height; ++Row)
+            for (int row = 0; row < height; ++row)
             {
-                const int DestinationRow = bBit5 ? Row : Height - Row - 1;
-                for (int Column = 0; Column < Width; ++Column)
-                    Pixels[DestinationRow * Pitch + Width - Column - 1] = Source[Row * Pitch + Column];
+                const int destinationRow = bit5 ? row : height - row - 1;
+                for (int column = 0; column < width; ++column)
+                    pixels[destinationRow * pitch + width - column - 1] = source[row * pitch + column];
             }
         }
         else
         {
             // Retail reverses each byte, not each multi-byte pixel.
-            for (int Row = 0; Row < Height; ++Row)
+            for (int row = 0; row < height; ++row)
             {
-                const int DestinationRow = bBit5 ? Row : Height - Row - 1;
-                for (unsigned long Byte = 0; Byte < Pitch; ++Byte)
-                    Pixels[DestinationRow * Pitch + Pitch - Byte - 1] = Source[Row * Pitch + Byte];
+                const int destinationRow = bit5 ? row : height - row - 1;
+                for (unsigned long byte = 0; byte < pitch; ++byte)
+                    pixels[destinationRow * pitch + pitch - byte - 1] = source[row * pitch + byte];
             }
         }
         return true;
     }
 
-    GENRESULT PipeDestroyTexture(IRenderPipeline* Pipeline, void* Handle)
+    Genresult PipeDestroyTexture(IRenderPipeline* pipeline, void* handle)
     {
-        if (Pipeline == nullptr)
+        if (pipeline == nullptr)
             return GR_GENERIC;
-        return Pipeline->DestroyTexture(Handle);
+        return pipeline->DestroyTexture(handle);
     }
 
-    const FTextureEntry* PlaybackSource(const FTexturePlayback* Entry)
+    const TextureEntry* PlaybackSource(const TexturePlayback* entry)
     {
-        return Entry->Source;
+        return entry->m_Source;
     }
 
-    float EffectivePlaybackRate(const FTexturePlayback* Entry)
+    float EffectivePlaybackRate(const TexturePlayback* entry)
     {
-        return Entry->bUseLocalRate ? Entry->LocalRate : PlaybackSource(Entry)->TileRate;
+        return entry->m_UseLocalRate ? entry->m_LocalRate : PlaybackSource(entry)->m_TileRate;
     }
 
-    double PlaybackDuration(unsigned int Count, float Rate)
+    double PlaybackDuration(unsigned int count, float rate)
     {
         // FILD qword of the zero-extended count, FDIV float, FSUB double. The count is a frame
         // vector's size, below 2^31, so its conversion is exact in every precision mode.
-        const double Epsilon = 1e-6;
-        return static_cast<double>((long long)Count) / Rate - Epsilon;
+        const double epsilon = 1e-6;
+        return static_cast<double>((long long)count) / rate - epsilon;
     }
 
-    void InitializePlayback(FTexturePlayback* Entry, FTextureEntry* Source)
+    void InitializePlayback(TexturePlayback* entry, TextureEntry* source)
     {
-        // FUN_06ebe5d0: active rate initially aliases the source TileRate.
-        Entry->Source = Source;
-        Entry->bUseLocalRate = false;
-        Entry->PlaybackDirection = 1.0f;
-        Entry->CurrentFrame = 0;
-        Entry->FrameCount = (unsigned int)Source->Frames.size();
-        Entry->ElapsedTime = 0.0;
-        Entry->TotalDuration = 0.0;
-        Entry->WrapMode = kTextureWrapLoop;
-        const float Rate = Source->TileRate;
-        if (std::fabs(Rate) > 1e-5f)
-            Entry->TotalDuration = PlaybackDuration(Entry->FrameCount, Rate);
+        // FUN_06ebe5d0: active rate initially aliases the source m_TileRate.
+        entry->m_Source = source;
+        entry->m_UseLocalRate = false;
+        entry->m_PlaybackDirection = 1.0f;
+        entry->m_CurrentFrame = 0;
+        entry->m_FrameCount = (unsigned int)source->m_Frames.size();
+        entry->m_ElapsedTime = 0.0;
+        entry->m_TotalDuration = 0.0;
+        entry->m_WrapMode = TEXTURE_WRAP_LOOP;
+        const float rate = source->m_TileRate;
+        if (std::fabs(rate) > 1e-5f)
+            entry->m_TotalDuration = PlaybackDuration(entry->m_FrameCount, rate);
     }
 
-    void RecomputePlaybackDuration(FTexturePlayback* Entry)
+    void RecomputePlaybackDuration(TexturePlayback* entry)
     {
-        const float Rate = EffectivePlaybackRate(Entry);
-        if (std::fabs(Rate) > 1e-5f)
-            Entry->TotalDuration = PlaybackDuration((unsigned int)Entry->Source->Frames.size(), Rate);
+        const float rate = EffectivePlaybackRate(entry);
+        if (std::fabs(rate) > 1e-5f)
+            entry->m_TotalDuration = PlaybackDuration((unsigned int)entry->m_Source->m_Frames.size(), rate);
     }
 
-    GENRESULT SetPlaybackFrame(FTexturePlayback* Entry, unsigned int Index)
+    Genresult SetPlaybackFrame(TexturePlayback* entry, unsigned int index)
     {
         // FUN_06ebe940: query the live source count; no cached-count update.
-        if (Entry->Source->Frames.data() == nullptr || Index >= Entry->Source->Frames.size())
+        if (entry->m_Source->m_Frames.data() == nullptr || index >= entry->m_Source->m_Frames.size())
             return GR_GENERIC;
-        Entry->CurrentFrame = Index;
+        entry->m_CurrentFrame = index;
         return GR_OK;
     }
 
-    unsigned int TruncatePlaybackFrame(double Value)
+    unsigned int TruncatePlaybackFrame(double value)
     {
         // MSVCRT ftol: the low dword of a truncating signed-qword conversion (indefinite for
         // NaN and overflow). The long long cast calls __ftol2, which gives the same bits.
-        return (unsigned int)static_cast<long long>(Value);
+        return (unsigned int)static_cast<long long>(value);
     }
 
-    void SetPlaybackElapsed(FTexturePlayback* Entry, float Seconds)
+    void SetPlaybackElapsed(TexturePlayback* entry, float seconds)
     {
         // FUN_06ebe8c0 computes fmod even for an empty source; it writes the
         // result before calling the bounds setter and discards that return.
-        Entry->ElapsedTime = (double)Seconds;
-        const double Count = (double)Entry->Source->Frames.size();
-        const double CyclicFrame =
-            std::fmod((double)EffectivePlaybackRate(Entry) * Entry->ElapsedTime, Count);
-        Entry->CurrentFrame = TruncatePlaybackFrame(std::floor(CyclicFrame));
-        SetPlaybackFrame(Entry, Entry->CurrentFrame);
+        entry->m_ElapsedTime = (double)seconds;
+        const double count = (double)entry->m_Source->m_Frames.size();
+        const double cyclicFrame =
+            std::fmod((double)EffectivePlaybackRate(entry) * entry->m_ElapsedTime, count);
+        entry->m_CurrentFrame = TruncatePlaybackFrame(std::floor(cyclicFrame));
+        SetPlaybackFrame(entry, entry->m_CurrentFrame);
     }
 
-    void AdvancePlayback(FTexturePlayback* Entry, float Milliseconds)
+    void AdvancePlayback(TexturePlayback* entry, float milliseconds)
     {
         // FUN_06ebe660. Each sum is rounded to double when it is stored to ElapsedTime, and the
         // comparisons use that rounded value; at the precisions the client runs with (24 and 53
         // bits) the original's register value is the same.
-        if (Entry->FrameCount == 0)
-            Entry->FrameCount = (unsigned int)Entry->Source->Frames.size();
-        if (Entry->FrameCount <= 1)
+        if (entry->m_FrameCount == 0)
+            entry->m_FrameCount = (unsigned int)entry->m_Source->m_Frames.size();
+        if (entry->m_FrameCount <= 1)
             return;
-        const float SecondsPerMillisecond = 0.001f;
-        const double Zero = 0.0;
-        const double Delta = Milliseconds * SecondsPerMillisecond;
-        double* Elapsed = &Entry->ElapsedTime;
-        const double* Duration = &Entry->TotalDuration;
-        float* Direction = &Entry->PlaybackDirection;
-        float Seconds = 0.0f;
-        switch (Entry->WrapMode)
+        const float secondsPerMillisecond = 0.001f;
+        const double zero = 0.0;
+        const double delta = milliseconds * secondsPerMillisecond;
+        double* elapsed = &entry->m_ElapsedTime;
+        const double* duration = &entry->m_TotalDuration;
+        float* direction = &entry->m_PlaybackDirection;
+        float seconds = 0.0f;
+        switch (entry->m_WrapMode)
         {
-        case kTextureWrapClamp:
+        case TEXTURE_WRAP_CLAMP:
         {
             // Below the duration the sum, otherwise the duration (NaN too); then anything not
             // above zero (NaN too) becomes zero.
-            const double next = Delta + *Elapsed;
-            *Elapsed = next;
-            double clamped = *Duration;
-            if (next < *Duration)
+            const double next = delta + *elapsed;
+            *elapsed = next;
+            double clamped = *duration;
+            if (next < *duration)
                 clamped = next;
-            if (!(clamped > Zero))
-                clamped = Zero;
-            Seconds = static_cast<float>(clamped);
+            if (!(clamped > zero))
+                clamped = zero;
+            seconds = static_cast<float>(clamped);
             break;
         }
-        case kTextureWrapLoop:
+        case TEXTURE_WRAP_LOOP:
         {
-            const double RoundedNext = Delta + *Elapsed;
-            *Elapsed = RoundedNext;
-            Seconds = (float)std::fmod(RoundedNext, *Duration);
+            const double roundedNext = delta + *elapsed;
+            *elapsed = roundedNext;
+            seconds = (float)std::fmod(roundedNext, *duration);
             break;
         }
-        case kTextureWrapPingPong:
+        case TEXTURE_WRAP_PING_PONG:
         {
-            const double RoundedNext = *Direction * Delta + *Elapsed;
-            *Elapsed = RoundedNext;
-            int Reflection = 0;
-            if (*Direction < Zero && RoundedNext < Zero)
-                Reflection = 1;
-            else if (*Direction > Zero && RoundedNext > *Duration)
-                Reflection = 2;
+            const double roundedNext = *direction * delta + *elapsed;
+            *elapsed = roundedNext;
+            int reflection = 0;
+            if (*direction < zero && roundedNext < zero)
+                reflection = 1;
+            else if (*direction > zero && roundedNext > *duration)
+                reflection = 2;
             else
-                Seconds = static_cast<float>(RoundedNext);
-            if (Reflection == 0)
+                seconds = static_cast<float>(roundedNext);
+            if (reflection == 0)
                 break;
 
-            const double Remainder = std::fmod(RoundedNext, *Duration);
-            if (Reflection == 1)
-                Seconds = static_cast<float>(-Remainder);
+            const double remainder = std::fmod(roundedNext, *duration);
+            if (reflection == 1)
+                seconds = static_cast<float>(-remainder);
             else
-                Seconds = static_cast<float>(*Duration - Remainder);
-            *Direction = -*Direction;
+                seconds = static_cast<float>(*duration - remainder);
+            *direction = -*direction;
             break;
         }
         default:
             break;
         }
-        SetPlaybackElapsed(Entry, Seconds);
+        SetPlaybackElapsed(entry, seconds);
     }
 
 }
 
-FTexLibAggregate::FTexLibAggregate() : Owner(nullptr) {}
+CTexLibAggregate::CTexLibAggregate() : m_Owner(nullptr) {}
 
-GENRESULT DACOM_API FTexLibAggregate::QueryInterface(const char* Iid, void** Out)
+Genresult DACOM_API CTexLibAggregate::QueryInterface(const char* iid, void** out)
 {
-    return Owner->QueryInterface(Iid, Out);
+    return m_Owner->QueryInterface(iid, out);
 }
 
-unsigned long DACOM_API FTexLibAggregate::AddRef()
+unsigned long DACOM_API CTexLibAggregate::AddRef()
 {
-    return Owner->AddRef();
+    return m_Owner->AddRef();
 }
 
-unsigned long DACOM_API FTexLibAggregate::Release()
+unsigned long DACOM_API CTexLibAggregate::Release()
 {
-    return Owner->Release();
+    return m_Owner->Release();
 }
 
-FTextureLibraryController::FTextureLibraryController(FTextureLibrary* InOwner) : Owner(InOwner) {}
+CTextureLibraryController::CTextureLibraryController(CTextureLibrary* inOwner) : m_Owner(inOwner) {}
 
-GENRESULT DACOM_API FTextureLibraryController::QueryInterface(const char* Iid, void** Out)
+Genresult DACOM_API CTextureLibraryController::QueryInterface(const char* iid, void** out)
 {
     // LAB_06ec6880: strict IID map; matched face AddRef precedes publishing Out.
-    IDAComponent* Face = nullptr;
-    if (std::strcmp(Iid, Iids::TextureLibraryA) == 0 ||
-        std::strcmp(Iid, Iids::TextureLibrary2) == 0)
-        Face = Owner;
-    else if (std::strcmp(Iid, Iids::AggregateComponent) == 0)
-        Face = &Owner->Aggregate;
+    IDAComponent* face = nullptr;
+    if (std::strcmp(iid, Iids::g_TextureLibraryA) == 0 ||
+        std::strcmp(iid, Iids::g_TextureLibrary2) == 0)
+        face = m_Owner;
+    else if (std::strcmp(iid, Iids::g_AggregateComponent) == 0)
+        face = &m_Owner->m_Aggregate;
     else
     {
-        *Out = nullptr;
+        *out = nullptr;
         return GR_INTERFACE_UNSUPPORTED;
     }
-    Face->AddRef();
-    *Out = Face;
+    face->AddRef();
+    *out = face;
     return GR_OK;
 }
 
-unsigned long DACOM_API FTextureLibraryController::AddRef()
+unsigned long DACOM_API CTextureLibraryController::AddRef()
 {
-    return ++Owner->RefCount;
+    return ++m_Owner->m_RefCount;
 }
 
-unsigned long DACOM_API FTextureLibraryController::Release()
+unsigned long DACOM_API CTextureLibraryController::Release()
 {
     // LAB_06ec6940 (the non-delegating face).
-    if (Owner->RefCount != 0)
-        --Owner->RefCount;
-    const unsigned long Next = Owner->RefCount;
-    if (Next == 0)
+    if (m_Owner->m_RefCount != 0)
+        --m_Owner->m_RefCount;
+    const unsigned long next = m_Owner->m_RefCount;
+    if (next == 0)
     {
-        FTextureLibrary* DeleteOwner = Owner;
-        DeleteOwner->RefCount = 1;
-        delete DeleteOwner;
+        CTextureLibrary* deleteOwner = m_Owner;
+        deleteOwner->m_RefCount = 1;
+        delete deleteOwner;
     }
-    return Next;
+    return next;
 }
 
-GENRESULT DACOM_API FTexLibAggregate::Initialize()
+Genresult DACOM_API CTexLibAggregate::Initialize()
 {
     // The incoming face is retail object+4: +2c/+30/+34 here are
     // the owner's three ability dwords, not its readiness byte at +2c.
-    Owner->bSquareTexturesOnly = 0;
-    Owner->MaxTextureWidth = 0;
-    Owner->MaxTextureHeight = 0;
-    const GENRESULT PipelineResult = Owner->AggregateOwner->QueryInterface(
-        Iids::RenderPipeline8B, (void**)&Owner->Pipeline);
-    if (PipelineResult < 0)
+    m_Owner->m_SquareTexturesOnly = 0;
+    m_Owner->m_MaxTextureWidth = 0;
+    m_Owner->m_MaxTextureHeight = 0;
+    const Genresult pipelineResult = m_Owner->m_AggregateOwner->QueryInterface(
+        Iids::g_RenderPipeline8B, (void**)&m_Owner->m_Pipeline);
+    if (pipelineResult < 0)
     {
-        FDUMP(kFdumpError, "%s(%d) : ERROR:General:%s",
+        g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s",
               "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Shading\\TextureLibrary\\TextureLibrary.cpp", 0x308,
               "TextureLibrary: init: unable to acquire IID_IRenderPipeline");
         return GR_GENERIC;
     }
-    Owner->Pipeline->Release(); // borrowed for the aggregate lifetime.
+    m_Owner->m_Pipeline->Release(); // borrowed for the aggregate lifetime.
 
     InitializeFormatMaps();
 
-    ICOManager* Manager = DACOM_Acquire();
-    IProfileParser* Parser = nullptr;
-    if (Manager->QueryInterface(Iids::ProfileParser,
-                                (void**)&Parser) >= 0)
+    ICOManager* manager = DACOM_Acquire();
+    IProfileParser* parser = nullptr;
+    if (manager->QueryInterface(Iids::g_ProfileParser,
+                                (void**)&parser) >= 0)
     {
-        IProfileParser* LocalParser = Parser;
-        GENRESULT LocalResult = GR_OK;
-        if (LocalParser != nullptr)
-            LocalParser->AddRef();
+        IProfileParser* localParser = parser;
+        Genresult localResult = GR_OK;
+        if (localParser != nullptr)
+            localParser->AddRef();
         else
-            LocalResult = Manager->QueryInterface(Iids::ProfileParser,
-                                                   (void**)&LocalParser);
-        unsigned long Value;
-        if (LocalResult == GR_OK)
+            localResult = manager->QueryInterface(Iids::g_ProfileParser,
+                                                   (void**)&localParser);
+        unsigned long value;
+        if (localResult == GR_OK)
         {
-            Value = 1;
-            void* Section = LocalParser->OpenSection("TextureLibrary", 3);
-            if (Section != nullptr)
+            value = 1;
+            void* section = localParser->OpenSection("TextureLibrary", 3);
+            if (section != nullptr)
             {
-                if (LocalParser->GetString(Section, "TEXTURE_LOD_LOAD", GProfileValue, 0x400) != 0)
-                    Value = ParseRetailProfileInteger(GProfileValue);
-                LocalParser->CloseSection(Section);
+                if (localParser->GetString(section, "TEXTURE_LOD_LOAD", g_ProfileValue, 0x400) != 0)
+                    value = ParseRetailProfileInteger(g_ProfileValue);
+                localParser->CloseSection(section);
             }
         }
-        if (LocalParser != nullptr)
-            LocalParser->Release();
-        Owner->SetGenericSlot(0, Value); // EBP was reset to zero at 06ec0936.
-        ReadProfileInteger(Manager, Parser, "TextureLibrary", "TEXTURE_LOD_LOAD_MIN", 0, &Value);
-        Owner->SetGenericSlot(4, Value);
+        if (localParser != nullptr)
+            localParser->Release();
+        m_Owner->SetGenericSlot(0, value); // EBP was reset to zero at 06ec0936.
+        ReadProfileInteger(manager, parser, "TextureLibrary", "TEXTURE_LOD_LOAD_MIN", 0, &value);
+        m_Owner->SetGenericSlot(4, value);
     }
-    if (Parser != nullptr)
-        Parser->Release();
+    if (parser != nullptr)
+        parser->Release();
     return GR_OK;
 }
 
-FTextureLibrary::FTextureLibrary()
-    : RefCount(1), AggregateOwner(nullptr), Outer(nullptr), Controller(this), Pipeline(nullptr), bCapabilitiesCached(false), bSquareTexturesOnly(1), MaxTextureWidth(256), MaxTextureHeight(256), NextPlaybackId(1), NextId(1)
+CTextureLibrary::CTextureLibrary()
+    : m_RefCount(1), m_AggregateOwner(nullptr), m_Outer(nullptr), m_Controller(this), m_Pipeline(nullptr), m_CapabilitiesCached(false), m_SquareTexturesOnly(1), m_MaxTextureWidth(256), m_MaxTextureHeight(256), m_NextPlaybackID(1), m_NextID(1)
 {
-    Aggregate.Owner = this;
-    std::memset(GenericSlots, 0, sizeof(GenericSlots));
+    m_Aggregate.m_Owner = this;
+    std::memset(m_GenericSlots, 0, sizeof(m_GenericSlots));
 }
 
-GENRESULT FTextureLibrary::RefreshDeviceAbilities()
+Genresult CTextureLibrary::RefreshDeviceAbilities()
 {
     // FUN_06ec0b80: refresh all three out fields regardless of HRESULT.
-    Pipeline->QueryDeviceAbility(Render::TextureSquareOnly, &bSquareTexturesOnly);
-    Pipeline->QueryDeviceAbility(Render::TextureMaxWidth, &MaxTextureWidth);
-    Pipeline->QueryDeviceAbility(Render::TextureMaxHeight, &MaxTextureHeight);
-    bCapabilitiesCached = true;
+    m_Pipeline->QueryDeviceAbility(Render::DEVICE_ABILITY_TEXTURE_SQUARE_ONLY, &m_SquareTexturesOnly);
+    m_Pipeline->QueryDeviceAbility(Render::DEVICE_ABILITY_TEXTURE_MAX_WIDTH, &m_MaxTextureWidth);
+    m_Pipeline->QueryDeviceAbility(Render::DEVICE_ABILITY_TEXTURE_MAX_HEIGHT, &m_MaxTextureHeight);
+    m_CapabilitiesCached = true;
     return GR_OK;
 }
 
-void FTextureLibrary::DestroyEntry(FTextureEntry* Entry)
+void CTextureLibrary::DestroyEntry(TextureEntry* entry)
 {
-    if (Entry == nullptr)
+    if (entry == nullptr)
         return;
     // Frames select borrowed children. Only the canonical record owns its handle.
-    if (Entry->GpuHandle != 0)
-        PipeDestroyTexture(Pipeline, (void*)Entry->GpuHandle);
-    delete Entry;
+    if (entry->m_GPUHandle != 0)
+        PipeDestroyTexture(m_Pipeline, (void*)entry->m_GPUHandle);
+    delete entry;
 }
 
-int FTextureLibrary::ReleaseEntryReference(FTextureEntry* Entry, bool bCleanup)
+int CTextureLibrary::ReleaseEntryReference(TextureEntry* entry, bool cleanup)
 {
     // FUN_06ec0bd0: recursion precedes the signed decrement and propagates flag.
-    if (Entry->Frames.data() != nullptr && Entry->Frames.size() > 1)
+    if (entry->m_Frames.data() != nullptr && entry->m_Frames.size() > 1)
     {
-        for (size_t Index = 0; Index < Entry->Children.size(); ++Index)
-            ReleaseEntryReference(Entry->Children[Index], bCleanup);
+        for (size_t index = 0; index < entry->m_Children.size(); ++index)
+            ReleaseEntryReference(entry->m_Children[index], cleanup);
     }
-    Entry->RefCount = (int)((unsigned int)Entry->RefCount - 1);
-    const int Remaining = Entry->RefCount;
-    if (Remaining > 0 || !bCleanup)
-        return Remaining;
+    entry->m_RefCount = (int)((unsigned int)entry->m_RefCount - 1);
+    const int remaining = entry->m_RefCount;
+    if (remaining > 0 || !cleanup)
+        return remaining;
 
-    const unsigned long Key = DACOM_CRC::GetCRC32(Entry->GetName());
-    const std::map<unsigned long, FTextureEntry*>::iterator Found = CanonicalRecords.find(Key);
-    FTextureEntry* Indexed = Found->second; // Retail trusts the name-map lookup.
-    DestroyEntry(Indexed);
-    CanonicalRecords.erase(Found);
-    return Remaining;
+    const unsigned long key = DACOM_CRC::GetCRC32(entry->GetName());
+    const std::map<unsigned long, TextureEntry*>::iterator found = m_CanonicalRecords.find(key);
+    TextureEntry* indexed = found->second; // Retail trusts the name-map lookup.
+    DestroyEntry(indexed);
+    m_CanonicalRecords.erase(found);
+    return remaining;
 }
 
-void FTextureLibrary::StoreByNameCrc(FTextureEntry* Entry)
+void CTextureLibrary::StoreByNameCRC(TextureEntry* entry)
 {
     // FUN_06ec0e50: unique unsigned CRC key; duplicate insertion leaves payload.
-    Entry->Crc = DACOM_CRC::GetCRC32(Entry->GetName());
-    CanonicalRecords.insert(std::make_pair(Entry->Crc, Entry));
+    entry->m_CRC = DACOM_CRC::GetCRC32(entry->GetName());
+    m_CanonicalRecords.insert(std::make_pair(entry->m_CRC, entry));
 }
 
-bool FTextureLibrary::CreateTextureRecord(unsigned long GpuHandle, const char* Name,
-                                          FTextureEntry** Out, bool bRetain)
+bool CTextureLibrary::CreateTextureRecord(unsigned long gpuHandle, const char* name,
+                                          TextureEntry** out, bool retain)
 {
     // FUN_06ec0f10 publishes before filling the two owned vectors.
-    FTextureEntry* Entry = new FTextureEntry();
-    Entry->SetName(Name);
-    *Out = Entry;
-    Entry->GpuHandle = GpuHandle;
-    FTextureFrame Frame = {};
-    Frame.Uv[2] = 1.0f;
-    Frame.Uv[3] = 1.0f;
-    Entry->Frames.push_back(Frame);
-    Entry->Children.push_back(Entry);
-    StoreByNameCrc(Entry);
-    if (bRetain)
-        AddRefEntryRecursive(Entry);
+    TextureEntry* entry = new TextureEntry();
+    entry->SetName(name);
+    *out = entry;
+    entry->m_GPUHandle = gpuHandle;
+    TextureFrame frame = {};
+    frame.uv[2] = 1.0f;
+    frame.uv[3] = 1.0f;
+    entry->m_Frames.push_back(frame);
+    entry->m_Children.push_back(entry);
+    StoreByNameCRC(entry);
+    if (retain)
+        AddRefEntryRecursive(entry);
     return true;
 }
 
-FTextureLibrary::~FTextureLibrary()
+CTextureLibrary::~CTextureLibrary()
 {
     // FUN_06ec0540 clears format maps and containers; canonical payloads are
     // released by GarbageCollect, not by the tree-node destructor (06ec4870).
-    Pipeline = nullptr;
-    AggregateOwner = nullptr;
+    m_Pipeline = nullptr;
+    m_AggregateOwner = nullptr;
     FormatMapClear();
-    ActivePlayback.clear();
-    PlaybackRecords.clear();
+    m_ActivePlayback.clear();
+    m_PlaybackRecords.clear();
     // Retail's shared VC6 allocator cache is private container storage; the
     // native maps release their own storage without reproducing that cache.
-    CanonicalRecords.clear();
-    GroupRecords.clear();
+    m_CanonicalRecords.clear();
+    m_GroupRecords.clear();
 }
 
-GENRESULT FTextureLibrary::InitializeFromDescriptor(const FSystemAggDesc* Desc)
+Genresult CTextureLibrary::InitializeFromDescriptor(const SystemAggDesc* desc)
 {
     // FUN_06ec0bc0: no QI, allocation or aggregate Initialize call.
-    AggregateOwner = Desc->Outer;
+    m_AggregateOwner = desc->outer;
     return GR_OK;
 }
 
-GENRESULT DACOM_API FTextureLibrary::QueryInterface(const char* Iid, void** Out)
+Genresult DACOM_API CTextureLibrary::QueryInterface(const char* iid, void** out)
 {
-    IDAComponent* Controlling = Outer != nullptr ? Outer : &Controller;
-    return Controlling->QueryInterface(Iid, Out);
+    IDAComponent* controlling = m_Outer != nullptr ? m_Outer : &m_Controller;
+    return controlling->QueryInterface(iid, out);
 }
 
-unsigned long DACOM_API FTextureLibrary::AddRef()
+unsigned long DACOM_API CTextureLibrary::AddRef()
 {
-    IDAComponent* Controlling = Outer != nullptr ? Outer : &Controller;
-    return Controlling->AddRef();
+    IDAComponent* controlling = m_Outer != nullptr ? m_Outer : &m_Controller;
+    return controlling->AddRef();
 }
 
-unsigned long DACOM_API FTextureLibrary::Release()
+unsigned long DACOM_API CTextureLibrary::Release()
 {
-    IDAComponent* Controlling = Outer != nullptr ? Outer : &Controller;
-    return Controlling->Release();
+    IDAComponent* controlling = m_Outer != nullptr ? m_Outer : &m_Controller;
+    return controlling->Release();
 }
 
 namespace
 {
-    FFileSystemDesc MakeTextureDescriptor(const char* Name)
+    FileSystemDesc MakeTextureDescriptor(const char* name)
     {
-        FFileSystemDesc Desc = {};
-        Desc.Size = offsetof(FFileSystemDesc, MemBuffer);
-        Desc.ComponentName = "FileSystem";
-        Desc.Path = Name;
-        Desc.Access = GENERIC_READ;
-        Desc.ShareMode = FILE_SHARE_READ;
-        Desc.Creation = OPEN_EXISTING;
-        Desc.Flags = FILE_FLAG_SEQUENTIAL_SCAN | FILE_ATTRIBUTE_NORMAL;
-        Desc.FindHandle = 0xffffffff;
-        return Desc;
+        FileSystemDesc desc = {};
+        desc.m_Size = offsetof(FileSystemDesc, m_MemBuffer);
+        desc.m_ComponentName = "FileSystem";
+        desc.m_Path = name;
+        desc.m_Access = GENERIC_READ;
+        desc.m_ShareMode = FILE_SHARE_READ;
+        desc.m_Creation = OPEN_EXISTING;
+        desc.m_Flags = FILE_FLAG_SEQUENTIAL_SCAN | FILE_ATTRIBUTE_NORMAL;
+        desc.m_FindHandle = 0xffffffff;
+        return desc;
     }
 
-    bool ReadTextureProperty(IFileSystem* FileSystem, const char* Name, void* Buffer,
-                             unsigned long Size)
+    bool ReadTextureProperty(IFileSystem* fileSystem, const char* name, void* buffer,
+                             unsigned long size)
     {
-        FFileSystemDesc Desc = MakeTextureDescriptor(Name);
-        const int Handle = FileSystem->OpenByDesc(&Desc);
-        if (Handle == -1)
+        FileSystemDesc desc = MakeTextureDescriptor(name);
+        const int handle = fileSystem->OpenByDesc(&desc);
+        if (handle == -1)
             return false;
-        unsigned long BytesRead = 0;
-        const int Result = FileSystem->Read((unsigned long)Handle, Buffer,
-                                            Size, &BytesRead, 0);
-        FileSystem->CloseFile((unsigned long)Handle);
-        return Result != 0 && BytesRead == Size;
+        unsigned long bytesRead = 0;
+        const int result = fileSystem->Read((unsigned long)handle, buffer,
+                                            size, &bytesRead, 0);
+        fileSystem->CloseFile((unsigned long)handle);
+        return result != 0 && bytesRead == size;
     }
 }
 
-GENRESULT FTextureLibrary::LoadLegacyTextureRecord(IFileSystem* RootFileSystem,
-                                                  IFileSystem* TextureFileSystem,
-                                                  const char* Name, FTextureEntry** Out,
-                                                  bool bRetain)
+Genresult CTextureLibrary::LoadLegacyTextureRecord(IFileSystem* rootFileSystem,
+                                                  IFileSystem* textureFileSystem,
+                                                  const char* name, TextureEntry** out,
+                                                  bool retain)
 {
-    unsigned long TextureCount = 0;
-    if (!ReadTextureProperty(TextureFileSystem, "Texture count", &TextureCount, 4))
-        return (GENRESULT)-8;
-    std::vector<FTextureEntry*> Children;
-    Children.reserve(TextureCount);
-    for (unsigned long Index = 0; Index < TextureCount; ++Index)
+    unsigned long textureCount = 0;
+    if (!ReadTextureProperty(textureFileSystem, "Texture count", &textureCount, 4))
+        return (Genresult)-8;
+    std::vector<TextureEntry*> children;
+    children.reserve(textureCount);
+    for (unsigned long index = 0; index < textureCount; ++index)
     {
-        const std::string ChildName = std::string(Name) + "_" + std::to_string(Index);
-        FFileSystemDesc Desc = MakeTextureDescriptor(ChildName.c_str());
-        FTextureEntry* Child;
-        if (LoadTextureRecord(RootFileSystem, &Desc, &Child, true) < 0)
+        const std::string childName = std::string(name) + "_" + std::to_string(index);
+        FileSystemDesc desc = MakeTextureDescriptor(childName.c_str());
+        TextureEntry* child;
+        if (LoadTextureRecord(rootFileSystem, &desc, &child, true) < 0)
         {
-            for (size_t ChildIndex = 0; ChildIndex < Children.size(); ++ChildIndex)
+            for (size_t childIndex = 0; childIndex < children.size(); ++childIndex)
             {
-                if (Children[ChildIndex] != nullptr)
-                    ReleaseEntryReference(Children[ChildIndex], true);
+                if (children[childIndex] != nullptr)
+                    ReleaseEntryReference(children[childIndex], true);
             }
             return GR_GENERIC;
         }
-        Children.push_back(Child);
+        children.push_back(child);
     }
-    float FramesPerSecond = 24.0f;
-    float StoredFramesPerSecond;
-    if (ReadTextureProperty(TextureFileSystem, "FPS", &StoredFramesPerSecond, 4))
-        FramesPerSecond = StoredFramesPerSecond;
-    unsigned long FrameCount = 0;
+    float framesPerSecond = 24.0f;
+    float storedFramesPerSecond;
+    if (ReadTextureProperty(textureFileSystem, "FPS", &storedFramesPerSecond, 4))
+        framesPerSecond = storedFramesPerSecond;
+    unsigned long frameCount = 0;
     // Retail's late-property failures deliberately do not release earlier child refs.
-    if (!ReadTextureProperty(TextureFileSystem, "Frame count", &FrameCount, 4))
+    if (!ReadTextureProperty(textureFileSystem, "Frame count", &frameCount, 4))
         return GR_GENERIC;
-    FTextureFrame DefaultFrame = {};
-    DefaultFrame.Uv[2] = 1.0f;
-    DefaultFrame.Uv[3] = 1.0f;
-    std::vector<FTextureFrame> Frames(FrameCount, DefaultFrame);
-    unsigned long FrameBytes = FrameCount * 20;
-    FFileSystemDesc RectDesc = MakeTextureDescriptor("Frame rects");
-    const int RectHandle = TextureFileSystem->OpenByDesc(&RectDesc);
-    if (RectHandle == -1)
+    TextureFrame defaultFrame = {};
+    defaultFrame.uv[2] = 1.0f;
+    defaultFrame.uv[3] = 1.0f;
+    std::vector<TextureFrame> frames(frameCount, defaultFrame);
+    unsigned long frameBytes = frameCount * 20;
+    FileSystemDesc rectDesc = MakeTextureDescriptor("Frame rects");
+    const int rectHandle = textureFileSystem->OpenByDesc(&rectDesc);
+    if (rectHandle == -1)
         return GR_GENERIC;
-    if (FrameBytes == 0)
-        FrameBytes = TextureFileSystem->GetSize((unsigned long)RectHandle, 0);
-    unsigned long BytesRead = 0;
-    const int ReadResult = TextureFileSystem->Read((unsigned long)RectHandle,
-                                                  Frames.data(), FrameBytes, &BytesRead, 0);
-    TextureFileSystem->CloseFile((unsigned long)RectHandle);
-    if (ReadResult == 0 || BytesRead != FrameBytes)
+    if (frameBytes == 0)
+        frameBytes = textureFileSystem->GetSize((unsigned long)rectHandle, 0);
+    unsigned long bytesRead = 0;
+    const int readResult = textureFileSystem->Read((unsigned long)rectHandle,
+                                                  frames.data(), frameBytes, &bytesRead, 0);
+    textureFileSystem->CloseFile((unsigned long)rectHandle);
+    if (readResult == 0 || bytesRead != frameBytes)
         return GR_GENERIC;
-    FTextureEntry* Entry = new FTextureEntry();
-    Entry->SetName(Name);
-    *Out = Entry;
-    Entry->Frames.resize(FrameCount, DefaultFrame);
-    for (unsigned long Index = 0; Index < FrameCount; ++Index)
+    TextureEntry* entry = new TextureEntry();
+    entry->SetName(name);
+    *out = entry;
+    entry->m_Frames.resize(frameCount, defaultFrame);
+    for (unsigned long index = 0; index < frameCount; ++index)
     {
-        const FTextureFrame* Source = &Frames[Index];
-        FTextureFrame* Destination = &Entry->Frames[Index];
-        Destination->ChildIndex = Source->ChildIndex;
+        const TextureFrame* source = &frames[index];
+        TextureFrame* destination = &entry->m_Frames[index];
+        destination->childIndex = source->childIndex;
         // Retail moves the four UV words through FLD/FSTP (docs/deviations.md, "Float copies
         // through the x87 stack are plain assignments").
-        for (int Corner = 0; Corner < 4; ++Corner)
-            Destination->Uv[Corner] = Source->Uv[Corner];
+        for (int corner = 0; corner < 4; ++corner)
+            destination->uv[corner] = source->uv[corner];
     }
-    Entry->TileRate = FramesPerSecond;
-    Entry->Children.resize(TextureCount, nullptr);
-    for (unsigned long Index = 0; Index < TextureCount; ++Index)
+    entry->m_TileRate = framesPerSecond;
+    entry->m_Children.resize(textureCount, nullptr);
+    for (unsigned long index = 0; index < textureCount; ++index)
     {
-        if (Children[Index] != nullptr)
+        if (children[index] != nullptr)
         {
-            Entry->Children[Index] = Children[Index];
-            ReleaseEntryReference(Children[Index], false);
+            entry->m_Children[index] = children[index];
+            ReleaseEntryReference(children[index], false);
         }
     }
-    StoreByNameCrc(Entry);
-    if (bRetain && *Out != nullptr)
-        AddRefEntryRecursive(*Out);
+    StoreByNameCRC(entry);
+    if (retain && *out != nullptr)
+        AddRefEntryRecursive(*out);
     return GR_OK;
 }
 
 namespace
 {
-    struct FTextureFileMap
+    struct TextureFileMap
     {
-        IFileSystem* FileSystem;
-        int File;
-        int Mapping;
-        unsigned long Size;
-        unsigned char* View;
+        IFileSystem* fileSystem;
+        int file;
+        int mapping;
+        unsigned long size;
+        unsigned char* view;
 
-        FTextureFileMap(IFileSystem* InFileSystem, const char* Name)
-            : FileSystem(InFileSystem), File(-1), Mapping(-1), Size(0), View(nullptr)
+        TextureFileMap(IFileSystem* inFileSystem, const char* name)
+            : fileSystem(inFileSystem), file(-1), mapping(-1), size(0), view(nullptr)
         {
-            FileSystem->AddRef();
-            FFileSystemDesc Desc = MakeTextureDescriptor(Name);
-            File = FileSystem->OpenByDesc(&Desc);
-            if (File == -1)
+            fileSystem->AddRef();
+            FileSystemDesc desc = MakeTextureDescriptor(name);
+            file = fileSystem->OpenByDesc(&desc);
+            if (file == -1)
                 return;
 
-            Size = FileSystem->GetSize(File, 0);
-            Mapping = FileSystem->CreateMapping(File, 0, 2, 0, 0, 0);
-            if (Mapping != -1)
-                View = (unsigned char*)FileSystem->MapFileView(Mapping, 4, 0, 0, 0);
+            size = fileSystem->GetSize(file, 0);
+            mapping = fileSystem->CreateMapping(file, 0, 2, 0, 0, 0);
+            if (mapping != -1)
+                view = (unsigned char*)fileSystem->MapFileView(mapping, 4, 0, 0, 0);
         }
 
-        ~FTextureFileMap()
+        ~TextureFileMap()
         {
             // FUN_06ec02b0: mapping and file handles are both CloseFile resources.
-            if (File != -1)
+            if (file != -1)
             {
-                if (Mapping != -1)
+                if (mapping != -1)
                 {
-                    if (View != nullptr)
-                        FileSystem->UnmapFileView((unsigned long)View);
-                    FileSystem->CloseFile(Mapping);
+                    if (view != nullptr)
+                        fileSystem->UnmapFileView((unsigned long)view);
+                    fileSystem->CloseFile(mapping);
                 }
-                FileSystem->CloseFile(File);
+                fileSystem->CloseFile(file);
             }
-            FileSystem->Release();
+            fileSystem->Release();
         }
     };
 
-    struct FTextureDdsCursor
+    struct TextureDDSCursor
     {
-        const unsigned char* Pixels;
-        unsigned long Bytes;
-        unsigned long MinimumBlock;
-        unsigned long Width;
-        unsigned long Height;
+        const unsigned char* m_Pixels;
+        unsigned long m_Bytes;
+        unsigned long m_MinimumBlock;
+        unsigned long m_Width;
+        unsigned long m_Height;
 
         void Advance()
         {
             // FUN_06ec0310: no dimension floor and no block-grid recalculation.
-            Pixels += Bytes;
-            Bytes >>= 2;
-            if (Bytes < MinimumBlock)
-                Bytes = MinimumBlock;
-            Width >>= 1;
-            Height >>= 1;
+            m_Pixels += m_Bytes;
+            m_Bytes >>= 2;
+            if (m_Bytes < m_MinimumBlock)
+                m_Bytes = m_MinimumBlock;
+            m_Width >>= 1;
+            m_Height >>= 1;
         }
     };
 
-    void TextureDdsWarning(int Line, const char* Format, const char* Name, int Mip = 0)
+    void TextureDDSWarning(int line, const char* format, const char* name, int mip = 0)
     {
-        char Message[8192];
-        std::sprintf(Message, Format, Name, Mip);
-        FDUMP(kFdumpWarning, "%s(%d) : WARNING:General:%s",
+        char message[8192];
+        std::sprintf(message, format, name, mip);
+        g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
               "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Shading\\TextureLibrary\\DX8TexLoader_inl.h",
-              Line, Message);
+              line, message);
     }
 
-    unsigned long D3dFormatToTextureFormat(unsigned long Format)
+    unsigned long D3DFormatToTextureFormat(unsigned long format)
     {
         // FUN_06ed0b60 searches all 22 entries, including ordinary RGB formats.
-        for (int Index = 0; Index < kPixelFormatFourCcCount; ++Index)
-            if (kPixelFormatFourCc[Index] == Format)
-                return Index;
+        for (int index = 0; index < PIXEL_FORMAT_FOUR_CC_COUNT; ++index)
+            if (g_PixelFormatFourCc[index] == format)
+                return index;
         return 0;
     }
 
-    unsigned long RoundTexturePowerOfTwo(unsigned long Value)
+    unsigned long RoundTexturePowerOfTwo(unsigned long value)
     {
-        if ((Value & (Value - 1)) == 0)
-            return Value;
-        unsigned int Shift = 0;
-        while (Value != 1)
+        if ((value & (value - 1)) == 0)
+            return value;
+        unsigned int shift = 0;
+        while (value != 1)
         {
-            Value >>= 1;
-            ++Shift;
+            value >>= 1;
+            ++shift;
         }
-        return 1UL << ((Shift + 1) & 31);
+        return 1UL << ((shift + 1) & 31);
     }
 }
 
-unsigned long FTextureLibrary::SelectTextureMipLevels(unsigned long* Width, unsigned long* Height)
+unsigned long CTextureLibrary::SelectTextureMipLevels(unsigned long* width, unsigned long* height)
 {
     // FUN_06ec1110, unused argument omitted from this internal native helper.
-    unsigned long Count = 0;
-    const unsigned long Limit = GenericSlots[4];
-    if (Limit == 0)
-        return Count;
+    unsigned long count = 0;
+    const unsigned long limit = m_GenericSlots[4];
+    if (limit == 0)
+        return count;
 
-    while (*Width > Limit || *Height > Limit)
+    while (*width > limit || *height > limit)
     {
-        *Width >>= 1;
-        *Height >>= 1;
-        ++Count;
+        *width >>= 1;
+        *height >>= 1;
+        ++count;
     }
-    return Count;
+    return count;
 }
 
-GENRESULT FTextureLibrary::SelectTextureDimensions(unsigned long Width, unsigned long Height,
-                                                  unsigned long* OutWidth, unsigned long* OutHeight)
+Genresult CTextureLibrary::SelectTextureDimensions(unsigned long width, unsigned long height,
+                                                  unsigned long* outWidth, unsigned long* outHeight)
 {
     // FUN_06ec0d50: publish inputs before zero rejection, then power-of-two/square policy.
-    *OutWidth = Width;
-    *OutHeight = Height;
-    if (Width == 0 || Height == 0)
+    *outWidth = width;
+    *outHeight = height;
+    if (width == 0 || height == 0)
         return GR_GENERIC;
-    if (GenericSlots[3] == 1 || GenericSlots[3] == 2)
+    if (m_GenericSlots[3] == 1 || m_GenericSlots[3] == 2)
     {
-        *OutWidth = RoundTexturePowerOfTwo(*OutWidth);
-        *OutHeight = RoundTexturePowerOfTwo(*OutHeight);
+        *outWidth = RoundTexturePowerOfTwo(*outWidth);
+        *outHeight = RoundTexturePowerOfTwo(*outHeight);
     }
-    bool bSquare = GenericSlots[2] == 2;
-    if (GenericSlots[2] == 1)
+    bool square = m_GenericSlots[2] == 2;
+    if (m_GenericSlots[2] == 1)
     {
         RefreshDeviceAbilities();
-        bSquare = *OutWidth != *OutHeight && bSquareTexturesOnly != 0;
+        square = *outWidth != *outHeight && m_SquareTexturesOnly != 0;
     }
-    if (bSquare)
+    if (square)
     {
-        const unsigned long Maximum = *OutWidth > *OutHeight ? *OutWidth : *OutHeight;
-        *OutWidth = Maximum;
-        *OutHeight = Maximum;
+        const unsigned long maximum = *outWidth > *outHeight ? *outWidth : *outHeight;
+        *outWidth = maximum;
+        *outHeight = maximum;
     }
     return GR_OK;
 }
 
-GENRESULT FTextureLibrary::LoadDdsTexture(IFileSystem* FileSystem, const char* Name, void** OutHandle)
+Genresult CTextureLibrary::LoadDDSTexture(IFileSystem* fileSystem, const char* name, void** outHandle)
 {
     // FUN_06ebfd20: uploads in the DDS source format, walking the mapped file's mips.
-    FTextureFileMap Map(FileSystem, "MIPS");
-    if (Map.File == -1 || Map.Mapping == -1 || Map.View == nullptr)
+    TextureFileMap map(fileSystem, "MIPS");
+    if (map.file == -1 || map.mapping == -1 || map.view == nullptr)
         return -8;
-    struct FTextureReference
+    struct TextureReference
     {
-        IRPTexture* Pointer;
-        FTextureReference() : Pointer(nullptr) {}
-        ~FTextureReference() { if (Pointer != nullptr) Pointer->Release(); }
-    } Texture;
-    if (Pipeline->QueryInterface(Iids::RPTexture, (void**)&Texture.Pointer) != GR_OK)
+        IRPTexture* pointer;
+        TextureReference() : pointer(nullptr) {}
+        ~TextureReference() { if (pointer != nullptr) pointer->Release(); }
+    } texture;
+    if (m_Pipeline->QueryInterface(Iids::g_RPTexture, (void**)&texture.pointer) != GR_OK)
     {
-        TextureDdsWarning(0x20d, "load_dds_mips: %s: couldnt acquire IRPTexture!", Name);
+        TextureDDSWarning(0x20d, "load_dds_mips: %s: couldnt acquire IRPTexture!", name);
         return GR_GENERIC;
     }
-    D3DXIMAGE_INFO Info;
-    if (Texture.Pointer->GetImageInfo(&Info, Map.Size, Map.View) < 0 || Info.ImageFileFormat != D3DXIFF_DDS)
+    D3DXIMAGE_INFO info;
+    if (texture.pointer->GetImageInfo(&info, map.size, map.view) < 0 || info.ImageFileFormat != D3DXIFF_DDS)
     {
-        TextureDdsWarning(0x215, "load_dds_mips: %s: couldnt load dds info!", Name);
+        TextureDDSWarning(0x215, "load_dds_mips: %s: couldnt load dds info!", name);
         return GR_GENERIC;
     }
-    unsigned long SourceFormat = D3dFormatToTextureFormat(Info.Format);
-    const unsigned long* Header = (const unsigned long*)Map.View;
-    const bool bPitch = (Header[2] & kDdsdPitch) != 0;
-    unsigned long MinimumBlock = 1;
-    if (!bPitch)
+    unsigned long sourceFormat = D3DFormatToTextureFormat(info.Format);
+    const unsigned long* header = (const unsigned long*)map.view;
+    const bool pitchFlag = (header[2] & SHADING_DDSD_PITCH) != 0;
+    unsigned long minimumBlock = 1;
+    if (!pitchFlag)
     {
-        switch (Header[0x54 / 4])
+        switch (header[0x54 / 4])
         {
-        case kFourCcDxt1: MinimumBlock = 8; break;
-        case kFourCcDxt2:
-        case kFourCcDxt3:
-        case kFourCcDxt4:
-        case kFourCcDxt5: MinimumBlock = 16; break;
+        case FOUR_CC_DXT1: minimumBlock = 8; break;
+        case FOUR_CC_DXT2:
+        case FOUR_CC_DXT3:
+        case FOUR_CC_DXT4:
+        case FOUR_CC_DXT5: minimumBlock = 16; break;
         default:
-            TextureDdsWarning(0x220, "load_dds_mips: %s: unknown dds format!", Name);
+            TextureDDSWarning(0x220, "load_dds_mips: %s: unknown dds format!", name);
             return GR_GENERIC;
         }
     }
-    unsigned long Width = Info.Width;
-    unsigned long Height = Info.Height;
-    unsigned long Skip = 0;
-    unsigned long Levels = 1;
-    if (GenericSlots[0] != 0)
+    unsigned long width = info.Width;
+    unsigned long height = info.Height;
+    unsigned long skip = 0;
+    unsigned long levels = 1;
+    if (m_GenericSlots[0] != 0)
     {
-        Skip = SelectTextureMipLevels(&Width, &Height);
-        Levels = Info.MipLevels - Skip;
-        if ((int)Levels <= 0)
+        skip = SelectTextureMipLevels(&width, &height);
+        levels = info.MipLevels - skip;
+        if ((int)levels <= 0)
             return GR_GENERIC;
     }
-    unsigned long DestinationWidth;
-    unsigned long DestinationHeight;
-    SelectTextureDimensions(Width, Height, &DestinationWidth, &DestinationHeight);
-    unsigned long TargetFormat = D3dFormatToTextureFormat(0);
-    PickGpuFormat(&SourceFormat, &TargetFormat);
-    unsigned int GpuFormat = TargetFormat;
-    void* Handle = nullptr;
-    if (Pipeline->CreateTexture(DestinationWidth, DestinationHeight, &GpuFormat, Levels, 0, &Handle) < 0)
+    unsigned long destinationWidth;
+    unsigned long destinationHeight;
+    SelectTextureDimensions(width, height, &destinationWidth, &destinationHeight);
+    unsigned long targetFormat = D3DFormatToTextureFormat(0);
+    PickGPUFormat(&sourceFormat, &targetFormat);
+    unsigned int gpuFormat = targetFormat;
+    void* handle = nullptr;
+    if (m_Pipeline->CreateTexture(destinationWidth, destinationHeight, &gpuFormat, levels, 0, &handle) < 0)
     {
-        TextureDdsWarning(0x24d, "load_dds_mips: %s: failed to create texture!", Name);
+        TextureDDSWarning(0x24d, "load_dds_mips: %s: failed to create texture!", name);
         return GR_GENERIC;
     }
-    FTextureDdsCursor Cursor = {Map.View + 0x80,
-        bPitch ? Header[0x14 / 4] * Header[0x0c / 4] : Header[0x14 / 4],
-        MinimumBlock, Header[0x10 / 4], Header[0x0c / 4]};
-    for (unsigned long Index = 0; Index < Skip; ++Index)
-        Cursor.Advance();
-    unsigned int UploadFormat = SourceFormat;
-    for (unsigned long Level = 0; Level < Levels; ++Level)
+    TextureDDSCursor cursor = {map.view + 0x80,
+        pitchFlag ? header[0x14 / 4] * header[0x0c / 4] : header[0x14 / 4],
+        minimumBlock, header[0x10 / 4], header[0x0c / 4]};
+    for (unsigned long index = 0; index < skip; ++index)
+        cursor.Advance();
+    unsigned int uploadFormat = sourceFormat;
+    for (unsigned long level = 0; level < levels; ++level)
     {
         // Retail divides the linear byte size by the WIDTH block count.
-        const unsigned long Pitch = bPitch ? (Header[0x58 / 4] >> 3) * Cursor.Width
-            : Cursor.Bytes / ((Cursor.Width + 3) >> 2);
-        if (Pipeline->SetTextureLevelData(Handle, Level, Cursor.Width, Cursor.Height, Pitch,
-                                          &UploadFormat, Cursor.Pixels, nullptr, nullptr) < 0)
+        const unsigned long pitch = pitchFlag ? (header[0x58 / 4] >> 3) * cursor.m_Width
+            : cursor.m_Bytes / ((cursor.m_Width + 3) >> 2);
+        if (m_Pipeline->SetTextureLevelData(handle, level, cursor.m_Width, cursor.m_Height, pitch,
+                                          &uploadFormat, cursor.m_Pixels, nullptr, nullptr) < 0)
         {
-            TextureDdsWarning(0x25f, "load_dds_mips: %s: dx couldnt load mip %d !", Name,
-                              (int)(Skip + Level));
+            TextureDDSWarning(0x25f, "load_dds_mips: %s: dx couldnt load mip %d !", name,
+                              (int)(skip + level));
             return GR_GENERIC;
         }
-        Cursor.Advance();
+        cursor.Advance();
     }
     // Upload errors do not destroy the allocated handle in this retail implementation.
-    *OutHandle = Handle;
-    return Handle != nullptr ? GR_OK : GR_GENERIC;
+    *outHandle = handle;
+    return handle != nullptr ? GR_OK : GR_GENERIC;
 }
 
 namespace
 {
-    struct FTextureTgaMap
+    struct TextureTGAMap
     {
-        int File;
-        unsigned long Size;
-        int Mapping;
-        unsigned char* View;
-        IFileSystem* FileSystem;
+        int m_File;
+        unsigned long m_Size;
+        int m_Mapping;
+        unsigned char* m_View;
+        IFileSystem* m_FileSystem;
 
-        FTextureTgaMap() : File(-1), Size(0), Mapping(0), View(nullptr), FileSystem(nullptr) {}
+        TextureTGAMap() : m_File(-1), m_Size(0), m_Mapping(0), m_View(nullptr), m_FileSystem(nullptr) {}
 
         void CloseResources()
         {
-            if (File != -1)
+            if (m_File != -1)
             {
-                if (Mapping != -1)
+                if (m_Mapping != -1)
                 {
-                    if (View != nullptr)
+                    if (m_View != nullptr)
                     {
-                        FileSystem->UnmapFileView((unsigned long)View);
-                        View = nullptr;
+                        m_FileSystem->UnmapFileView((unsigned long)m_View);
+                        m_View = nullptr;
                     }
-                    FileSystem->CloseFile(Mapping);
+                    m_FileSystem->CloseFile(m_Mapping);
                 }
-                FileSystem->CloseFile(File);
-                File = -1;
+                m_FileSystem->CloseFile(m_File);
+                m_File = -1;
             }
-            if (FileSystem != nullptr)
+            if (m_FileSystem != nullptr)
             {
-                FileSystem->Release();
-                FileSystem = nullptr;
+                m_FileSystem->Release();
+                m_FileSystem = nullptr;
             }
         }
 
-        ~FTextureTgaMap()
+        ~TextureTGAMap()
         {
             // FUN_06ebfca0: array teardown visits all ten records in reverse.
             CloseResources();
         }
 
-        void Open(IFileSystem* Source, const char* Name, int FindHandle)
+        void Open(IFileSystem* source, const char* name, int findHandle)
         {
-            if (FileSystem != Source)
+            if (m_FileSystem != source)
             {
-                if (FileSystem != nullptr)
-                    FileSystem->Release();
-                FileSystem = Source;
-                Source->AddRef();
+                if (m_FileSystem != nullptr)
+                    m_FileSystem->Release();
+                m_FileSystem = source;
+                source->AddRef();
             }
-            FFileSystemDesc Desc = MakeTextureDescriptor(Name);
-            Desc.FindHandle = FindHandle;
-            File = FileSystem->OpenByDesc(&Desc);
-            if (File == -1)
+            FileSystemDesc desc = MakeTextureDescriptor(name);
+            desc.m_FindHandle = findHandle;
+            m_File = m_FileSystem->OpenByDesc(&desc);
+            if (m_File == -1)
                 return;
 
-            Size = FileSystem->GetSize(File, 0);
-            Mapping = FileSystem->CreateMapping(File, 0, 2, 0, 0, 0);
-            if (Mapping != -1)
-                View = (unsigned char*)FileSystem->MapFileView(Mapping, 4, 0, 0, 0);
+            m_Size = m_FileSystem->GetSize(m_File, 0);
+            m_Mapping = m_FileSystem->CreateMapping(m_File, 0, 2, 0, 0, 0);
+            if (m_Mapping != -1)
+                m_View = (unsigned char*)m_FileSystem->MapFileView(m_Mapping, 4, 0, 0, 0);
         }
     };
 
-    FTextureTgaMap* TgaMappedResources()
+    TextureTGAMap* TGAMappedResources()
     {
         // DAT_06ed56f8..06ed57bf: lazy persistent records, including failed mappings.
-        static FTextureTgaMap Records[10];
-        return Records;
+        static TextureTGAMap records[10];
+        return records;
     }
 
-    void TextureTgaWarning(int Line, const char* Format, ...)
+    void TextureTGAWarning(int line, const char* format, ...)
     {
-        char Message[8192];
-        va_list Arguments;
-        va_start(Arguments, Format);
-        std::vsprintf(Message, Format, Arguments);
-        va_end(Arguments);
-        FDUMP(kFdumpWarning, "%s(%d) : WARNING:General:%s",
+        char message[8192];
+        va_list arguments;
+        va_start(arguments, format);
+        std::vsprintf(message, format, arguments);
+        va_end(arguments);
+        g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
               "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Shading\\TextureLibrary\\DX8TexLoader_inl.h",
-              Line, Message);
+              line, message);
     }
 }
 
-GENRESULT FTextureLibrary::LoadTgaTexture(IFileSystem* FileSystem, const char* Name, void** OutHandle)
+Genresult CTextureLibrary::LoadTGATexture(IFileSystem* fileSystem, const char* name, void** outHandle)
 {
     // FUN_06ebf670: wildcard enumeration and source-format uploads, not sequential MIP0.
-    WIN32_FIND_DATAA FindData;
-    const int FindHandle = FileSystem->FindFirst("MIP*",
-                                             &FindData);
-    if (FindHandle == -1 || (FindData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0)
+    WIN32_FIND_DATAA findData;
+    const int findHandle = fileSystem->FindFirst("MIP*",
+                                             &findData);
+    if (findHandle == -1 || (findData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0)
         return -8;
-    FTextureTgaMap* Maps = TgaMappedResources();
-    int Count = 0;
-    int LargestIndex = 0;
+    TextureTGAMap* maps = TGAMappedResources();
+    int count = 0;
+    int largestIndex = 0;
     do
     {
-        if (FindData.cFileName[4] != '\0')
+        if (findData.cFileName[4] != '\0')
         {
-            TextureTgaWarning(0x9d, "load_tga_mips: %s: too many mips; switch file to dxtn", Name);
+            TextureTGAWarning(0x9d, "load_tga_mips: %s: too many mips; switch file to dxtn", name);
             return -8; // Retail retains mappings and the find handle on this early return.
         }
-        const int Index = (signed char)FindData.cFileName[3] - '0';
-        if (Index >= LargestIndex)
-            LargestIndex = Index;
-        FTextureTgaMap& Map = Maps[Index];
-        Map.Open(FileSystem, FindData.cFileName, FindHandle);
-        if (Map.File == -1 || Map.Mapping == -1 || Map.View == nullptr)
-            TextureTgaWarning(0xad, "load_tga_mips: %s: mip %d invalid", Name, Index);
+        const int index = (signed char)findData.cFileName[3] - '0';
+        if (index >= largestIndex)
+            largestIndex = index;
+        TextureTGAMap& map = maps[index];
+        map.Open(fileSystem, findData.cFileName, findHandle);
+        if (map.m_File == -1 || map.m_Mapping == -1 || map.m_View == nullptr)
+            TextureTGAWarning(0xad, "load_tga_mips: %s: mip %d invalid", name, index);
         else
-            ++Count;
-    } while (FileSystem->FindNext(FindHandle, &FindData) != 0);
-    FileSystem->FindClose(FindHandle);
-    if (LargestIndex + 1 != Count)
-        TextureTgaWarning(0xbd,
+            ++count;
+    } while (fileSystem->FindNext(findHandle, &findData) != 0);
+    fileSystem->FindClose(findHandle);
+    if (largestIndex + 1 != count)
+        TextureTGAWarning(0xbd,
             "load_tga_mips: %s: detected missing mips; expected %d mips; largest found %d",
-            Name, Count, LargestIndex);
+            name, count, largestIndex);
 
-    void* Handle = nullptr;
-    unsigned long SourceFormat = 0;
-    unsigned long Skip = 0;
-    int Levels = 0;
-    const unsigned char* Header = Maps[0].View;
-    if (GetTgaSourceFormat(Header, &SourceFormat))
+    void* handle = nullptr;
+    unsigned long sourceFormat = 0;
+    unsigned long skip = 0;
+    int levels = 0;
+    const unsigned char* header = maps[0].m_View;
+    if (GetTGASourceFormat(header, &sourceFormat))
     {
-        unsigned long Width = (short)ReadU16(Header, 12);
-        unsigned long Height = (short)ReadU16(Header, 14);
-        Levels = 1;
-        if (GenericSlots[0] != 0)
+        unsigned long width = (short)ReadU16(header, 12);
+        unsigned long height = (short)ReadU16(header, 14);
+        levels = 1;
+        if (m_GenericSlots[0] != 0)
         {
-            Skip = SelectTextureMipLevels(&Width, &Height);
-            Levels = Count - Skip;
-            if (Levels <= 0)
+            skip = SelectTextureMipLevels(&width, &height);
+            levels = count - skip;
+            if (levels <= 0)
             {
-                Levels = 1;
-                if ((int)Skip >= Count)
-                    Skip = Count - 1;
+                levels = 1;
+                if ((int)skip >= count)
+                    skip = count - 1;
             }
         }
-        unsigned long TargetFormat = 0;
-        PickGpuFormat(&SourceFormat, &TargetFormat);
-        unsigned long DestinationWidth;
-        unsigned long DestinationHeight;
-        SelectTextureDimensions(Width, Height, &DestinationWidth, &DestinationHeight);
-        unsigned int GpuFormat = TargetFormat;
-        if (Pipeline->CreateTexture(DestinationWidth, DestinationHeight, &GpuFormat,
-                                     Levels, 0, &Handle) < 0)
-            TextureTgaWarning(0x104, "load_tga_mips: %s: failed to create texture!", Name);
+        unsigned long targetFormat = 0;
+        PickGPUFormat(&sourceFormat, &targetFormat);
+        unsigned long destinationWidth;
+        unsigned long destinationHeight;
+        SelectTextureDimensions(width, height, &destinationWidth, &destinationHeight);
+        unsigned int gpuFormat = targetFormat;
+        if (m_Pipeline->CreateTexture(destinationWidth, destinationHeight, &gpuFormat,
+                                     levels, 0, &handle) < 0)
+            TextureTGAWarning(0x104, "load_tga_mips: %s: failed to create texture!", name);
     }
-    for (int Level = 0; Level < Levels; ++Level, ++Skip)
+    for (int level = 0; level < levels; ++level, ++skip)
     {
-        const unsigned char* Blob = Maps[Skip].View;
-        if (Blob == nullptr)
+        const unsigned char* blob = maps[skip].m_View;
+        if (blob == nullptr)
             continue;
-        if (!IsTgaHeaderSupported(Blob))
+        if (!IsTGAHeaderSupported(blob))
         {
-            TextureTgaWarning(0x11b, "load_tga_mips: %s: mip invalid!", Name);
+            TextureTGAWarning(0x11b, "load_tga_mips: %s: mip invalid!", name);
             continue;
         }
-        unsigned long UploadFormat = 0;
-        unsigned char Palette[256 * (0xff >> 3)]; // Byte-sized palette depth: at most 31 bytes/entry.
-        unsigned char* Pixels = nullptr;
-        DecodeTgaTexture(Blob, &UploadFormat, Palette, &Pixels);
-        const int Width = (short)ReadU16(Blob, 12);
-        const int Height = (short)ReadU16(Blob, 14);
-        const unsigned long Pitch = ((TextureFormatDescriptor(UploadFormat)->BitsPerPixel + 7) >> 3) * Width;
-        unsigned int Format = UploadFormat;
-        const GENRESULT Result = Pipeline->SetTextureLevelData(Handle, Level, Width, Height, Pitch,
-            &Format, Pixels, nullptr, UploadFormat == kTextureFormatP8 ? Palette : nullptr);
-        delete[] Pixels;
-        if (Result < 0)
-            TextureTgaWarning(0x125, "load_tga_mips: %s: dx couldnt load mip %d !", Name, Skip);
+        unsigned long uploadFormat = 0;
+        unsigned char palette[256 * (0xff >> 3)]; // Byte-sized palette depth: at most 31 bytes/entry.
+        unsigned char* pixels = nullptr;
+        DecodeTGATexture(blob, &uploadFormat, palette, &pixels);
+        const int width = (short)ReadU16(blob, 12);
+        const int height = (short)ReadU16(blob, 14);
+        const unsigned long pitch = ((GetTextureFormatDescriptor(uploadFormat)->bitsPerPixel + 7) >> 3) * width;
+        unsigned int format = uploadFormat;
+        const Genresult result = m_Pipeline->SetTextureLevelData(handle, level, width, height, pitch,
+            &format, pixels, nullptr, uploadFormat == TEXTURE_FORMAT_P8 ? palette : nullptr);
+        delete[] pixels;
+        if (result < 0)
+            TextureTGAWarning(0x125, "load_tga_mips: %s: dx couldnt load mip %d !", name, skip);
     }
-    for (int Index = 0; Index < 10; ++Index)
+    for (int index = 0; index < 10; ++index)
     {
         // Normal completion cleans only mapped records; atexit handles failed records.
-        if (Maps[Index].View != nullptr)
-            Maps[Index].CloseResources();
+        if (maps[index].m_View != nullptr)
+            maps[index].CloseResources();
     }
-    *OutHandle = Handle;
-    return Handle != nullptr ? GR_OK : GR_GENERIC;
+    *outHandle = handle;
+    return handle != nullptr ? GR_OK : GR_GENERIC;
 }
 
-GENRESULT FTextureLibrary::ProbeTextureCubemap(IFileSystem* FileSystem, void** OutHandle)
+Genresult CTextureLibrary::ProbeTextureCubemap(IFileSystem* fileSystem, void** outHandle)
 {
     // FUN_06ec0360, IRPTexture slot7; only unsupported-format -7 becomes loader -8.
-    IRPTexture* Texture = nullptr;
-    GENRESULT Result = GR_GENERIC;
-    if (Pipeline->QueryInterface(Iids::RPTexture, (void**)&Texture) == GR_OK)
+    IRPTexture* texture = nullptr;
+    Genresult result = GR_GENERIC;
+    if (m_Pipeline->QueryInterface(Iids::g_RPTexture, (void**)&texture) == GR_OK)
     {
-        Result = Texture->LoadCubemap(FileSystem, "CUBE", OutHandle);
-        if (Result == -7)
-            Result = -8;
+        result = texture->LoadCubemap(fileSystem, "CUBE", outHandle);
+        if (result == -7)
+            result = -8;
     }
-    if (Texture != nullptr)
-        Texture->Release();
-    return Result;
+    if (texture != nullptr)
+        texture->Release();
+    return result;
 }
 
-GENRESULT FTextureLibrary::LoadTextureRecord(IFileSystem* RootFileSystem, FFileSystemDesc* Desc,
-                                            FTextureEntry** Out, bool bRetain)
+Genresult CTextureLibrary::LoadTextureRecord(IFileSystem* rootFileSystem, FileSystemDesc* desc,
+                                            TextureEntry** out, bool retain)
 {
-    const char* ChildName = Desc->Path;
-    FTextureEntry* Existing = FindEntryByCrc(DACOM_CRC::GetCRC32(ChildName));
-    if (Existing != nullptr)
+    const char* childName = desc->m_Path;
+    TextureEntry* existing = FindEntryByCRC(DACOM_CRC::GetCRC32(childName));
+    if (existing != nullptr)
     {
-        *Out = Existing;
-        if (bRetain)
-            AddRefEntryRecursive(Existing);
+        *out = existing;
+        if (retain)
+            AddRefEntryRecursive(existing);
         return GR_OK;
     }
-    IFileSystem* TextureFileSystem = nullptr;
-    const GENRESULT CreateResult = RootFileSystem->CreateInstance(reinterpret_cast<AGGDESC*>(Desc),
-                                             (void**)&TextureFileSystem);
-    if (CreateResult < 0)
+    IFileSystem* textureFileSystem = nullptr;
+    const Genresult createResult = rootFileSystem->CreateInstance(reinterpret_cast<Aggdesc*>(desc),
+                                             (void**)&textureFileSystem);
+    if (createResult < 0)
     {
-        if (TextureFileSystem != nullptr)
-            TextureFileSystem->Release();
+        if (textureFileSystem != nullptr)
+            textureFileSystem->Release();
         return GR_GENERIC;
     }
-    void* Handle = nullptr;
-    GENRESULT Result = LoadDdsTexture(TextureFileSystem, ChildName, &Handle);
-    if (Result == -8)
-        Result = LoadTgaTexture(TextureFileSystem, ChildName, &Handle);
-    if (Result == -8)
-        Result = ProbeTextureCubemap(TextureFileSystem, &Handle);
-    if (Result == -8)
-        Result = LoadLegacyTextureRecord(RootFileSystem, TextureFileSystem, ChildName, Out, bRetain);
-    if (Result == -8)
+    void* handle = nullptr;
+    Genresult result = LoadDDSTexture(textureFileSystem, childName, &handle);
+    if (result == -8)
+        result = LoadTGATexture(textureFileSystem, childName, &handle);
+    if (result == -8)
+        result = ProbeTextureCubemap(textureFileSystem, &handle);
+    if (result == -8)
+        result = LoadLegacyTextureRecord(rootFileSystem, textureFileSystem, childName, out, retain);
+    if (result == -8)
     {
-        char Message[8192];
-        std::sprintf(Message, "load texture: file contains an old or unknown format, ignoring\n%s", ChildName);
-        FDUMP(kFdumpWarning, "%s(%d) : WARNING:General:%s",
+        char message[8192];
+        std::sprintf(message, "load texture: file contains an old or unknown format, ignoring\n%s", childName);
+        g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
               "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Shading\\TextureLibrary\\TextureLibrary.cpp",
-              0x54b, Message);
+              0x54b, message);
     }
-    if (Handle != nullptr && Result >= 0)
+    if (handle != nullptr && result >= 0)
     {
-        if (!CreateTextureRecord((unsigned long)Handle, ChildName, Out, bRetain))
+        if (!CreateTextureRecord((unsigned long)handle, childName, out, retain))
         {
-            Pipeline->DestroyTexture(Handle);
-            Result = GR_GENERIC;
+            m_Pipeline->DestroyTexture(handle);
+            result = GR_GENERIC;
         }
     }
-    if (TextureFileSystem != nullptr)
-        TextureFileSystem->Release();
-    return Result;
+    if (textureFileSystem != nullptr)
+        textureFileSystem->Release();
+    return result;
 }
 
-GENRESULT DACOM_API FTextureLibrary::LoadTextureLibrary(IFileSystem* FileSystem, const char* Name)
+Genresult DACOM_API CTextureLibrary::LoadTextureLibrary(IFileSystem* fileSystem, const char* name)
 {
     RefreshDeviceAbilities();
-    IFileSystem* Source = FileSystem;
-    const int Opened = Source->OpenNode("Texture library");
-    FFileSystemDesc Desc = MakeTextureDescriptor(Name);
-    FTextureEntry* Entry;
-    const GENRESULT Result = LoadTextureRecord(Source, &Desc, &Entry, false);
-    if (Opened != 0)
-        Source->OpenNode("..");
-    return Result;
+    IFileSystem* source = fileSystem;
+    const int opened = source->OpenNode("Texture library");
+    FileSystemDesc desc = MakeTextureDescriptor(name);
+    TextureEntry* entry;
+    const Genresult result = LoadTextureRecord(source, &desc, &entry, false);
+    if (opened != 0)
+        source->OpenNode("..");
+    return result;
 }
 
-GENRESULT DACOM_API FTextureLibrary::LoadTextureGroup(IFileSystem* FileSystem, int* OutGroupId)
+Genresult DACOM_API CTextureLibrary::LoadTextureGroup(IFileSystem* fileSystem, int* outGroupID)
 {
-    IFileSystem* Source = FileSystem;
-    if (Source == nullptr)
+    IFileSystem* source = fileSystem;
+    if (source == nullptr)
     {
-        FDUMP(kFdumpWarning, "%s(%d) : WARNING:General:%s",
+        g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
               "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Shading\\TextureLibrary\\TextureLibrary.cpp",
               0x58e, "IFileSystem argument is NULL in load_library");
         return GR_GENERIC; // Output is unchanged on this early return.
     }
     RefreshDeviceAbilities();
-    std::vector<int> Members;
-    const bool bOpened = Source->OpenNode("Texture library") != 0;
-    if (bOpened)
+    std::vector<int> members;
+    const bool opened = source->OpenNode("Texture library") != 0;
+    if (opened)
     {
-        WIN32_FIND_DATAA FindData;
-        const int FindHandle = Source->FindFirst("*.*", &FindData);
-        if (FindHandle != -1)
+        WIN32_FIND_DATAA findData;
+        const int findHandle = source->FindFirst("*.*", &findData);
+        if (findHandle != -1)
         {
             do
             {
-                if (FindData.cFileName[0] == '.')
+                if (findData.cFileName[0] == '.')
                     continue;
 
-                FFileSystemDesc Desc = MakeTextureDescriptor(FindData.cFileName);
-                Desc.FindHandle = (unsigned long)FindHandle;
-                FTextureEntry* Entry;
-                const GENRESULT Result = LoadTextureRecord(Source, &Desc, &Entry, false);
-                if (Result >= 0)
+                FileSystemDesc desc = MakeTextureDescriptor(findData.cFileName);
+                desc.m_FindHandle = (unsigned long)findHandle;
+                TextureEntry* entry;
+                const Genresult result = LoadTextureRecord(source, &desc, &entry, false);
+                if (result >= 0)
                 {
-                    int PlaybackId;
-                    if (CreatePlaybackGroup(Entry, &PlaybackId) >= 0)
-                        Members.push_back(PlaybackId);
+                    int playbackID;
+                    if (CreatePlaybackGroup(entry, &playbackID) >= 0)
+                        members.push_back(playbackID);
                 }
-                else if (Result != -7)
+                else if (result != -7)
                 {
-                    char Message[0x2000];
-                    _snprintf(Message, sizeof(Message), "failed to load '%s'", FindData.cFileName);
-                    FDUMP(kFdumpWarning, "%s(%d) : WARNING:General:%s",
+                    char message[0x2000];
+                    _snprintf(message, sizeof(message), "failed to load '%s'", findData.cFileName);
+                    g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
                           "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Shading\\TextureLibrary\\TextureLibrary.cpp",
-                          0x5b4, Message);
+                          0x5b4, message);
                 }
-            } while (Source->FindNext((unsigned long)FindHandle, &FindData) != 0);
-            Source->FindClose((unsigned long)FindHandle);
+            } while (source->FindNext((unsigned long)findHandle, &findData) != 0);
+            source->FindClose((unsigned long)findHandle);
         }
-        Source->OpenNode("..");
+        source->OpenNode("..");
     }
-    if (OutGroupId != nullptr)
+    if (outGroupID != nullptr)
     {
-        if (bOpened)
+        if (opened)
         {
-            FTextureGroup& Group = GroupRecords.try_emplace(NextId).first->second;
-            Group.SetName(nullptr);
-            Group.Members = Members;
-            *OutGroupId = NextId;
-            NextId = (int)((unsigned int)NextId + 1);
+            TextureGroup& group = m_GroupRecords.try_emplace(m_NextID).first->second;
+            group.SetName(nullptr);
+            group.m_Members = members;
+            *outGroupID = m_NextID;
+            m_NextID = (int)((unsigned int)m_NextID + 1);
         }
         else
-            *OutGroupId = -1;
+            *outGroupID = -1;
     }
-    return bOpened ? GR_OK : GR_GENERIC;
+    return opened ? GR_OK : GR_GENERIC;
 }
 
-FTexturePlayback* FTextureLibrary::FindPlayback(int Id)
+TexturePlayback* CTextureLibrary::FindPlayback(int id)
 {
-    if (Id == -1)
+    if (id == -1)
         return nullptr;
-    const std::map<int, FTexturePlayback>::iterator Found = PlaybackRecords.find(Id);
-    return Found == PlaybackRecords.end() ? nullptr : &Found->second;
+    const std::map<int, TexturePlayback>::iterator found = m_PlaybackRecords.find(id);
+    return found == m_PlaybackRecords.end() ? nullptr : &found->second;
 }
 
-FTextureGroup* FTextureLibrary::FindGroup(int Id)
+TextureGroup* CTextureLibrary::FindGroup(int id)
 {
-    const std::map<int, FTextureGroup>::iterator Found = GroupRecords.find(Id);
-    return Found == GroupRecords.end() ? nullptr : &Found->second;
+    const std::map<int, TextureGroup>::iterator found = m_GroupRecords.find(id);
+    return found == m_GroupRecords.end() ? nullptr : &found->second;
 }
 
-FTextureEntry* FTextureLibrary::FindEntryByCrc(unsigned long Crc)
+TextureEntry* CTextureLibrary::FindEntryByCRC(unsigned long crc)
 {
-    const std::map<unsigned long, FTextureEntry*>::iterator Found = CanonicalRecords.find(Crc);
-    return Found == CanonicalRecords.end() ? nullptr : Found->second;
+    const std::map<unsigned long, TextureEntry*>::iterator found = m_CanonicalRecords.find(crc);
+    return found == m_CanonicalRecords.end() ? nullptr : found->second;
 }
 
-void FTextureLibrary::AddRefEntryRecursive(FTextureEntry* Entry)
+void CTextureLibrary::AddRefEntryRecursive(TextureEntry* entry)
 {
     // FUN_06ebe560 retains the record first, then all children of multi-frame records.
-    Entry->RefCount = (int)((unsigned int)Entry->RefCount + 1);
-    if (Entry->Frames.data() == nullptr || Entry->Frames.size() <= 1)
+    entry->m_RefCount = (int)((unsigned int)entry->m_RefCount + 1);
+    if (entry->m_Frames.data() == nullptr || entry->m_Frames.size() <= 1)
         return;
-    for (size_t Index = 0; Index < Entry->Children.size(); ++Index)
-        AddRefEntryRecursive(Entry->Children[Index]);
+    for (size_t index = 0; index < entry->m_Children.size(); ++index)
+        AddRefEntryRecursive(entry->m_Children[index]);
 }
 
-static void WriteEmptyFrame(unsigned long* Out)
+static void WriteEmptyFrame(unsigned long* out)
 {
-    Out[0] = 0;
-    Out[1] = 0;
-    Out[2] = 0;
-    Out[3] = 0x3f800000;
-    Out[4] = 0x3f800000;
+    out[0] = 0;
+    out[1] = 0;
+    out[2] = 0;
+    out[3] = 0x3f800000;
+    out[4] = 0x3f800000;
 }
 
-GENRESULT FTexturePlayback::ReadFrame(unsigned int Frame, unsigned long* Out)
+Genresult TexturePlayback::ReadFrame(unsigned int frame, unsigned long* out)
 {
     // FUN_06ebe7f0: cache count lazily, then select the child via the frame's first word.
-    if (FrameCount == 0)
-        FrameCount = (unsigned int)Source->Frames.size();
-    const unsigned int Count = FrameCount;
-    if (Count == 0)
+    if (m_FrameCount == 0)
+        m_FrameCount = (unsigned int)m_Source->m_Frames.size();
+    const unsigned int count = m_FrameCount;
+    if (count == 0)
     {
-        WriteEmptyFrame(Out);
+        WriteEmptyFrame(out);
         return GR_GENERIC;
     }
-    unsigned int Selected = Frame;
-    if (Selected == (unsigned int)kTextureFrameCurrent)
-        Selected = Count <= 1 ? 0 : CurrentFrame;
-    else if (Selected >= Count)
-        Selected = Count - 1;
-    const FTextureFrame& Value = Source->Frames[Selected];
-    Out[0] = Source->Children[Value.ChildIndex]->GpuHandle;
-    std::memcpy(Out + 1, Value.Uv, sizeof(Value.Uv));
+    unsigned int selected = frame;
+    if (selected == (unsigned int)TEXTURE_FRAME_CURRENT)
+        selected = count <= 1 ? 0 : m_CurrentFrame;
+    else if (selected >= count)
+        selected = count - 1;
+    const TextureFrame& value = m_Source->m_Frames[selected];
+    out[0] = m_Source->m_Children[value.childIndex]->m_GPUHandle;
+    std::memcpy(out + 1, value.uv, sizeof(value.uv));
     return GR_OK;
 }
 
-GENRESULT DACOM_API FTextureLibrary::GetFrame(int Id, int Frame, unsigned long* Out)
+Genresult DACOM_API CTextureLibrary::GetFrame(int id, int frame, unsigned long* out)
 {
     // FUN_06ec3310 ignores the frame core's return for a valid ID.
-    FTexturePlayback* Playback = FindPlayback(Id);
-    if (Playback == nullptr)
+    TexturePlayback* playback = FindPlayback(id);
+    if (playback == nullptr)
         return GR_GENERIC;
-    Playback->ReadFrame((unsigned int)Frame, Out);
+    playback->ReadFrame((unsigned int)frame, out);
     return GR_OK;
 }
 
-GENRESULT DACOM_API FTextureLibrary::GetTextureFrame(void* Tex, int Frame, unsigned long* Out)
+Genresult DACOM_API CTextureLibrary::GetTextureFrame(void* tex, int frame, unsigned long* out)
 {
     // LAB_06ec2ee0: canonical source; only -2 selects the last frame.
-    FTextureEntry* Source = static_cast<FTextureEntry*>(Tex);
-    if (Source != nullptr)
+    TextureEntry* source = static_cast<TextureEntry*>(tex);
+    if (source != nullptr)
     {
-        const unsigned int Count = (unsigned int)Source->Frames.size();
-        unsigned int Selected = (unsigned int)Frame;
-        if (Selected == (unsigned int)kTextureFrameLast)
-            Selected = Count - 1;
-        if (Selected < Count)
+        const unsigned int count = (unsigned int)source->m_Frames.size();
+        unsigned int selected = (unsigned int)frame;
+        if (selected == (unsigned int)TEXTURE_FRAME_LAST)
+            selected = count - 1;
+        if (selected < count)
         {
-            const FTextureFrame& Value = Source->Frames[Selected];
-            Out[0] = Source->Children[Value.ChildIndex]->GpuHandle;
-            std::memcpy(Out + 1, Value.Uv, sizeof(Value.Uv));
+            const TextureFrame& value = source->m_Frames[selected];
+            out[0] = source->m_Children[value.childIndex]->m_GPUHandle;
+            std::memcpy(out + 1, value.uv, sizeof(value.uv));
             return GR_OK;
         }
     }
-    WriteEmptyFrame(Out);
+    WriteEmptyFrame(out);
     return GR_GENERIC;
 }
 
-GENRESULT DACOM_API FTextureLibrary::FindTextureByCrc(void* Query, void** OutTex)
+Genresult DACOM_API CTextureLibrary::FindTextureByCRC(void* query, void** outTex)
 {
     // LAB_06ec2810: CRC at Query+4, looked up in the name tree (+0x54, FUN_06ecaa00).
-    const unsigned long Crc = static_cast<const FTextureQuery*>(Query)->Crc;
-    FTextureEntry* Entry = FindEntryByCrc(Crc);
-    if (Entry == nullptr)
+    const unsigned long crc = static_cast<const TextureQuery*>(query)->crc;
+    TextureEntry* entry = FindEntryByCRC(crc);
+    if (entry == nullptr)
         return GR_GENERIC;
     // A returned record owns a reference only when the caller requests it.
-    if (OutTex != nullptr)
+    if (outTex != nullptr)
     {
-        AddRefEntryRecursive(Entry);
-        *OutTex = Entry;
+        AddRefEntryRecursive(entry);
+        *outTex = entry;
     }
     return GR_OK;
 }
 
-GENRESULT DACOM_API FTextureLibrary::PickGpuFormat(const unsigned long* Src, unsigned long* OutId)
+Genresult DACOM_API CTextureLibrary::PickGPUFormat(const unsigned long* src, unsigned long* outID)
 {
     // LAB_06ec37f0 directly forwards to FUN_06ebf110.
-    const int SrcId = (int)*Src;
-    if (SrcId >= 10 && SrcId <= 14)
+    const int srcID = (int)*src;
+    if (srcID >= 10 && srcID <= 14)
     {
-        *OutId = (unsigned long)SrcId;
+        *outID = (unsigned long)srcID;
         return GR_OK;
     }
-    for (size_t Index = 0; Index < GFormatMaps.size(); ++Index)
+    for (size_t index = 0; index < g_FormatMaps.size(); ++index)
     {
-        if (FormatMapRowMatches(GFormatMaps[Index], SrcId))
+        if (FormatMapRowMatches(g_FormatMaps[index], srcID))
         {
-            *OutId = (unsigned long)FourCcToFormatId(GFormatMaps[Index].FourCc);
+            *outID = (unsigned long)FourCcToFormatID(g_FormatMaps[index].fourCc);
             return GR_OK;
         }
     }
     return GR_GENERIC; // Empty/miss leaves mandatory output unchanged.
 }
 
-GENRESULT DACOM_API FTextureLibrary::SetGenericSlot(int Index, unsigned long Value)
+Genresult DACOM_API CTextureLibrary::SetGenericSlot(int index, unsigned long value)
 {
     // LAB_06ec0d10: no bounds branch in the indexed write.
-    GenericSlots[Index] = Value;
+    m_GenericSlots[index] = value;
     return GR_OK;
 }
 
-GENRESULT DACOM_API FTextureLibrary::GetGenericSlot(int Index, unsigned long* Out)
+Genresult DACOM_API CTextureLibrary::GetGenericSlot(int index, unsigned long* out)
 {
     // LAB_06ec0d30: no bounds or output-null branch.
-    *Out = GenericSlots[Index];
+    *out = m_GenericSlots[index];
     return GR_OK;
 }
 
-GENRESULT DACOM_API FTextureLibrary::GarbageCollect(int GroupId)
+Genresult DACOM_API CTextureLibrary::GarbageCollect(int groupID)
 {
-    if (GroupId != 0)
+    if (groupID != 0)
     {
-        const std::map<int, FTextureGroup>::iterator Group = GroupRecords.find(GroupId);
-        if (Group != GroupRecords.end())
+        const std::map<int, TextureGroup>::iterator group = m_GroupRecords.find(groupID);
+        if (group != m_GroupRecords.end())
         {
-            for (size_t Index = 0; Index < Group->second.Members.size(); ++Index)
-                ReleasePlaybackReference(Group->second.Members[Index]);
-            GroupRecords.erase(Group);
+            for (size_t index = 0; index < group->second.m_Members.size(); ++index)
+                ReleasePlaybackReference(group->second.m_Members[index]);
+            m_GroupRecords.erase(group);
         }
     }
-    for (std::map<unsigned long, FTextureEntry*>::iterator It = CanonicalRecords.begin();
-         It != CanonicalRecords.end();)
+    for (std::map<unsigned long, TextureEntry*>::iterator it = m_CanonicalRecords.begin();
+         it != m_CanonicalRecords.end();)
     {
-        FTextureEntry* Entry = It->second;
-        if (Entry->RefCount <= 0)
+        TextureEntry* entry = it->second;
+        if (entry->m_RefCount <= 0)
         {
-            DestroyEntry(Entry);
-            It = CanonicalRecords.erase(It);
+            DestroyEntry(entry);
+            it = m_CanonicalRecords.erase(it);
         }
         else
-            ++It;
+            ++it;
     }
     return GR_OK;
 }
 
-GENRESULT DACOM_API FTextureLibrary::TickAllPlayback(int Unused, float DeltaSeconds)
+Genresult DACOM_API CTextureLibrary::TickAllPlayback(int unused, float deltaSeconds)
 {
     // LAB_06ec2060: signed-ID order, shared rounded millisecond argument.
-    if (Unused != 0)
+    if (unused != 0)
         return GR_OK;
-    if (ActivePlayback.empty())
+    if (m_ActivePlayback.empty())
         return GR_OK;
 
-    const float Milliseconds = (float)((double)DeltaSeconds * 1000.0);
-    for (std::map<int, FTexturePlayback*>::iterator It = ActivePlayback.begin();
-         It != ActivePlayback.end(); ++It)
+    const float milliseconds = (float)((double)deltaSeconds * 1000.0);
+    for (std::map<int, TexturePlayback*>::iterator it = m_ActivePlayback.begin();
+         it != m_ActivePlayback.end(); ++it)
     {
-        AdvancePlayback(It->second, Milliseconds);
+        AdvancePlayback(it->second, milliseconds);
     }
     return GR_OK;
 }
 
-GENRESULT DACOM_API FTextureLibrary::GetGroupPixelFormat(void* Record, void* Unused, int* OutFormat)
+Genresult DACOM_API CTextureLibrary::GetGroupPixelFormat(void* record, void* unused, int* outFormat)
 {
-    (void)Unused;
-    FTextureEntry* Entry = static_cast<FTextureEntry*>(Record);
-    if (Entry != nullptr && !Entry->Frames.empty())
+    (void)unused;
+    TextureEntry* entry = static_cast<TextureEntry*>(record);
+    if (entry != nullptr && !entry->m_Frames.empty())
     {
-        const unsigned long Handle = Entry->Children[0]->GpuHandle;
-        if (Handle != 0)
-            return PipeGetTextureFormat(Pipeline, Handle, OutFormat);
+        const unsigned long handle = entry->m_Children[0]->m_GPUHandle;
+        if (handle != 0)
+            return PipeGetTextureFormat(m_Pipeline, handle, outFormat);
     }
-    *OutFormat = 0;
+    *outFormat = 0;
     return GR_GENERIC;
 }
 
-GENRESULT DACOM_API FTextureLibrary::SetGroupName(int Id, const char* Name)
+Genresult DACOM_API CTextureLibrary::SetGroupName(int id, const char* name)
 {
-    if (Id == -1 || Id == 0)
+    if (id == -1 || id == 0)
         return GR_GENERIC;
-    FTextureGroup* Group = FindGroup(Id);
-    if (Group == nullptr)
+    TextureGroup* group = FindGroup(id);
+    if (group == nullptr)
         return GR_GENERIC;
-    Group->SetName(Name);
+    group->SetName(name);
     return GR_OK;
 }
 
-GENRESULT DACOM_API FTextureLibrary::GetGroupName(int Id, char* Buf, unsigned long Size)
+Genresult DACOM_API CTextureLibrary::GetGroupName(int id, char* buf, unsigned long size)
 {
-    if (Id == -1 || Id == 0)
+    if (id == -1 || id == 0)
         return GR_GENERIC;
-    FTextureGroup* Group = FindGroup(Id);
-    if (Group == nullptr)
+    TextureGroup* group = FindGroup(id);
+    if (group == nullptr)
         return GR_GENERIC;
-    if (Group->Name != nullptr)
+    if (group->m_Name != nullptr)
     {
-        std::strncpy(Buf, Group->Name.get(), Size);
-        Buf[Size - 1] = '\0';
+        std::strncpy(buf, group->m_Name.get(), size);
+        buf[size - 1] = '\0';
     }
     else
-        *Buf = '\0';
+        *buf = '\0';
     return GR_OK;
 }
 
-GENRESULT DACOM_API FTextureLibrary::FindOrCreateByName(const char* Name, void** OutTex)
+Genresult DACOM_API CTextureLibrary::FindOrCreateByName(const char* name, void** outTex)
 {
     // LAB_06ec2760 returns -1 on an existing CRC; only a miss creates then queries.
-    const unsigned long NameCrc = DACOM_CRC::GetCRC32(Name);
-    if (FindEntryByCrc(NameCrc) != nullptr)
+    const unsigned long nameCRC = DACOM_CRC::GetCRC32(name);
+    if (FindEntryByCRC(nameCRC) != nullptr)
         return GR_GENERIC;
-    FTextureEntry* Entry;
-    CreateTextureRecord(0, Name, &Entry, false);
-    const unsigned long Query[2] = { 0, DACOM_CRC::GetCRC32(Name) };
+    TextureEntry* entry;
+    CreateTextureRecord(0, name, &entry, false);
+    const unsigned long query[2] = { 0, DACOM_CRC::GetCRC32(name) };
     // The query stays read-only; the shared lookup has an opaque mutable signature.
-    return FindTextureByCrc(const_cast<unsigned long*>(Query), OutTex);
+    return FindTextureByCRC(const_cast<unsigned long*>(query), outTex);
 }
 
-GENRESULT DACOM_API FTextureLibrary::CreatePlaybackGroup(void* SourceRecord, int* OutId)
+Genresult DACOM_API CTextureLibrary::CreatePlaybackGroup(void* sourceRecord, int* outID)
 {
     // LAB_06ec3050: canonical retention precedes optional ID allocation.
-    if (OutId != nullptr)
-        *OutId = -1;
-    FTextureEntry* Source = static_cast<FTextureEntry*>(SourceRecord);
-    if (Source == nullptr)
+    if (outID != nullptr)
+        *outID = -1;
+    TextureEntry* source = static_cast<TextureEntry*>(sourceRecord);
+    if (source == nullptr)
         return GR_GENERIC;
-    AddRefEntryRecursive(Source);
-    if (OutId == nullptr)
+    AddRefEntryRecursive(source);
+    if (outID == nullptr)
         return GR_OK;
 
-    const int Id = NextPlaybackId;
-    NextPlaybackId = (int)((unsigned int)NextPlaybackId + 1);
-    FTexturePlayback& Playback = PlaybackRecords.try_emplace(Id).first->second;
-    InitializePlayback(&Playback, Source);
-    ++Playback.RefCount;
-    if (Playback.FrameCount > 1)
-        ActivePlayback[Id] = &Playback;
-    *OutId = Id;
+    const int id = m_NextPlaybackID;
+    m_NextPlaybackID = (int)((unsigned int)m_NextPlaybackID + 1);
+    TexturePlayback& playback = m_PlaybackRecords.try_emplace(id).first->second;
+    InitializePlayback(&playback, source);
+    ++playback.m_RefCount;
+    if (playback.m_FrameCount > 1)
+        m_ActivePlayback[id] = &playback;
+    *outID = id;
     return GR_OK;
 }
 
-GENRESULT DACOM_API FTextureLibrary::ReleaseTextureRecord(void* Record)
+Genresult DACOM_API CTextureLibrary::ReleaseTextureRecord(void* record)
 {
-    // LAB_06ec2870. Record is a pointer from FindTextureByCrc, not an id.
-    if (Record == nullptr)
+    // LAB_06ec2870. Record is a pointer from FindTextureByCRC, not an id.
+    if (record == nullptr)
         return GR_GENERIC;
-    ReleaseEntryReference(static_cast<FTextureEntry*>(Record));
+    ReleaseEntryReference(static_cast<TextureEntry*>(record));
     return GR_OK;
 }
 
-GENRESULT DACOM_API FTextureLibrary::AddRefById(int Id)
+Genresult DACOM_API CTextureLibrary::AddRefByID(int id)
 {
     // FUN_06ec3140: the ID record owns its own count; source count is unchanged.
-    FTexturePlayback* Playback = FindPlayback(Id);
-    if (Playback == nullptr)
+    TexturePlayback* playback = FindPlayback(id);
+    if (playback == nullptr)
         return GR_GENERIC;
-    ++Playback->RefCount;
+    ++playback->m_RefCount;
     return GR_OK;
 }
 
-int FTextureLibrary::ReleasePlaybackReference(int Id)
+int CTextureLibrary::ReleasePlaybackReference(int id)
 {
     // FUN_06ec31a0: unsigned decrement is unconditional, including zero.
-    const std::map<int, FTexturePlayback>::iterator Found = PlaybackRecords.find(Id);
-    if (Id == -1 || Found == PlaybackRecords.end())
+    const std::map<int, TexturePlayback>::iterator found = m_PlaybackRecords.find(id);
+    if (id == -1 || found == m_PlaybackRecords.end())
         return -1;
-    const unsigned int Remaining = --Found->second.RefCount;
-    if (Remaining == 0)
+    const unsigned int remaining = --found->second.m_RefCount;
+    if (remaining == 0)
     {
-        ReleaseEntryReference(Found->second.Source);
-        PlaybackRecords.erase(Found);
-        ActivePlayback.erase(Id);
+        ReleaseEntryReference(found->second.m_Source);
+        m_PlaybackRecords.erase(found);
+        m_ActivePlayback.erase(id);
     }
-    return (int)Remaining;
+    return (int)remaining;
 }
 
-GENRESULT DACOM_API FTextureLibrary::DecRefById(int Id)
+Genresult DACOM_API CTextureLibrary::DecRefByID(int id)
 {
     // LAB_06ec3260 maps exactly -1 to failure; other signed counts return 0.
-    return ReleasePlaybackReference(Id) == -1 ? GR_GENERIC : GR_OK;
+    return ReleasePlaybackReference(id) == -1 ? GR_GENERIC : GR_OK;
 }
 
-GENRESULT DACOM_API FTextureLibrary::CopyName(void* Node, char* Buf, unsigned long Size)
+Genresult DACOM_API CTextureLibrary::CopyName(void* node, char* buf, unsigned long size)
 {
     // LAB_06ec2890: clear first, then copy only min(strlen, unsigned(Size-1)).
-    *Buf = '\0';
-    FTextureEntry* Entry = static_cast<FTextureEntry*>(Node);
-    if (Entry == nullptr)
+    *buf = '\0';
+    TextureEntry* entry = static_cast<TextureEntry*>(node);
+    if (entry == nullptr)
         return GR_GENERIC;
-    const char* Source = Entry->GetName();
-    const unsigned long Length = (unsigned long)std::strlen(Source);
-    const unsigned long Capacity = Size - 1;
-    const unsigned long Count = Length < Capacity ? Length : Capacity;
-    std::memcpy(Buf, Source, Count);
-    Buf[Count] = '\0';
+    const char* source = entry->GetName();
+    const unsigned long length = (unsigned long)std::strlen(source);
+    const unsigned long capacity = size - 1;
+    const unsigned long count = length < capacity ? length : capacity;
+    std::memcpy(buf, source, count);
+    buf[count] = '\0';
     return GR_OK;
 }
 
-static FTextureFrame* FindMutableFrame(FTextureEntry* Entry, int Index)
+static TextureFrame* FindMutableFrame(TextureEntry* entry, int index)
 {
-    if (Entry == nullptr)
+    if (entry == nullptr)
         return nullptr;
-    const unsigned int Count = (unsigned int)Entry->Frames.size();
-    unsigned int Selected = (unsigned int)Index;
-    if (Selected == (unsigned int)kTextureFrameLast)
-        Selected = Count - 1;
-    if (Selected >= Count)
+    const unsigned int count = (unsigned int)entry->m_Frames.size();
+    unsigned int selected = (unsigned int)index;
+    if (selected == (unsigned int)TEXTURE_FRAME_LAST)
+        selected = count - 1;
+    if (selected >= count)
         return nullptr;
-    return &Entry->Frames[Selected];
+    return &entry->m_Frames[selected];
 }
 
-GENRESULT DACOM_API FTextureLibrary::SetFrameHandle(void* Record, int Index, unsigned long Handle)
+Genresult DACOM_API CTextureLibrary::SetFrameHandle(void* record, int index, unsigned long handle)
 {
     // LAB_06ec2bf0: the first word is a child index, never a GPU handle.
-    FTextureFrame* Frame = FindMutableFrame(static_cast<FTextureEntry*>(Record), Index);
-    if (Frame == nullptr)
+    TextureFrame* frame = FindMutableFrame(static_cast<TextureEntry*>(record), index);
+    if (frame == nullptr)
         return GR_GENERIC;
-    Frame->ChildIndex = Handle;
+    frame->childIndex = handle;
     return GR_OK;
 }
 
-GENRESULT DACOM_API FTextureLibrary::SetFrameRect(void* Record, int Index, float U0, float V0,
-                                                  float U1, float V1)
+Genresult DACOM_API CTextureLibrary::SetFrameRect(void* record, int index, float u0, float v0,
+                                                  float u1, float v1)
 {
-    FTextureFrame* Frame = FindMutableFrame(static_cast<FTextureEntry*>(Record), Index);
-    if (Frame == nullptr)
+    TextureFrame* frame = FindMutableFrame(static_cast<TextureEntry*>(record), index);
+    if (frame == nullptr)
         return GR_GENERIC;
-    Frame->Uv[0] = U0;
-    Frame->Uv[1] = V0;
-    Frame->Uv[2] = U1;
-    Frame->Uv[3] = V1;
+    frame->uv[0] = u0;
+    frame->uv[1] = v0;
+    frame->uv[2] = u1;
+    frame->uv[3] = v1;
     return GR_OK;
 }
 
-GENRESULT DACOM_API FTextureLibrary::SetTileRate(void* Record, float Value)
+Genresult DACOM_API CTextureLibrary::SetTileRate(void* record, float value)
 {
     // LAB_06ec2fc0 (retail record +0xC).
-    FTextureEntry* Entry = static_cast<FTextureEntry*>(Record);
-    if (Entry == nullptr)
+    TextureEntry* entry = static_cast<TextureEntry*>(record);
+    if (entry == nullptr)
         return GR_GENERIC;
-    Entry->TileRate = Value;
+    entry->m_TileRate = value;
     return GR_OK;
 }
 
-GENRESULT DACOM_API FTextureLibrary::GetTileRate(void* Record, float* Out)
+Genresult DACOM_API CTextureLibrary::GetTileRate(void* record, float* out)
 {
     // LAB_06ec2fe0.
-    *Out = 0.0f;
-    FTextureEntry* Entry = static_cast<FTextureEntry*>(Record);
-    if (Entry == nullptr)
+    *out = 0.0f;
+    TextureEntry* entry = static_cast<TextureEntry*>(record);
+    if (entry == nullptr)
         return GR_GENERIC;
-    *Out = Entry->TileRate;
+    *out = entry->m_TileRate;
     return GR_OK;
 }
 
-GENRESULT DACOM_API FTextureLibrary::GetFrameCount(void* Record, int* Out)
+Genresult DACOM_API CTextureLibrary::GetFrameCount(void* record, int* out)
 {
     // LAB_06ec3000.
-    *Out = 0;
-    FTextureEntry* Entry = static_cast<FTextureEntry*>(Record);
-    if (Entry == nullptr)
+    *out = 0;
+    TextureEntry* entry = static_cast<TextureEntry*>(record);
+    if (entry == nullptr)
         return GR_GENERIC;
     // LAB_06ec3016: null begin returns -1; an allocated empty range succeeds.
-    if (Entry->Frames.data() == nullptr)
+    if (entry->m_Frames.data() == nullptr)
         return GR_GENERIC;
-    *Out = (int)Entry->Frames.size();
+    *out = (int)entry->m_Frames.size();
     return GR_OK;
 }
 
-GENRESULT DACOM_API FTextureLibrary::SetElapsedTime(int Id, float Seconds)
+Genresult DACOM_API CTextureLibrary::SetElapsedTime(int id, float seconds)
 {
     // FUN_06ebe8c0 via slot 29: absolute set, then recompute current frame.
-    FTexturePlayback* Entry = FindPlayback(Id);
-    if (Entry == nullptr)
+    TexturePlayback* entry = FindPlayback(id);
+    if (entry == nullptr)
         return GR_GENERIC;
-    SetPlaybackElapsed(Entry, Seconds);
+    SetPlaybackElapsed(entry, seconds);
     return GR_OK;
 }
 
-GENRESULT DACOM_API FTextureLibrary::GetElapsedTime(int Id, float* Out)
+Genresult DACOM_API CTextureLibrary::GetElapsedTime(int id, float* out)
 {
     // Retail ID miss leaves Out untouched, including Id == -1.
-    if (Id == -1)
+    if (id == -1)
         return GR_GENERIC;
-    FTexturePlayback* Entry = FindPlayback(Id);
-    if (Entry == nullptr)
+    TexturePlayback* entry = FindPlayback(id);
+    if (entry == nullptr)
         return GR_GENERIC;
-    *Out = (float)Entry->ElapsedTime;
+    *out = (float)entry->m_ElapsedTime;
     return GR_OK;
 }
 
-GENRESULT DACOM_API FTextureLibrary::SetFrameIndex(int Id, unsigned int Index)
+Genresult DACOM_API CTextureLibrary::SetFrameIndex(int id, unsigned int index)
 {
     // FUN_06ebe940: bounds-checked write of the current frame index.
-    FTexturePlayback* Entry = FindPlayback(Id);
-    if (Entry == nullptr)
+    TexturePlayback* entry = FindPlayback(id);
+    if (entry == nullptr)
         return GR_GENERIC;
-    SetPlaybackFrame(Entry, Index);
+    SetPlaybackFrame(entry, index);
     return GR_OK;
 }
 
-GENRESULT DACOM_API FTextureLibrary::GetFrameIndex(int Id, unsigned int* Out)
+Genresult DACOM_API CTextureLibrary::GetFrameIndex(int id, unsigned int* out)
 {
     // Retail ID miss leaves Out untouched, including Id == -1.
-    if (Id == -1)
+    if (id == -1)
         return GR_GENERIC;
-    FTexturePlayback* Entry = FindPlayback(Id);
-    if (Entry == nullptr)
+    TexturePlayback* entry = FindPlayback(id);
+    if (entry == nullptr)
         return GR_GENERIC;
-    *Out = Entry->CurrentFrame;
+    *out = entry->m_CurrentFrame;
     return GR_OK;
 }
 
-GENRESULT DACOM_API FTextureLibrary::SetLocalRate(int Id, float Value)
+Genresult DACOM_API CTextureLibrary::SetLocalRate(int id, float value)
 {
     // FUN_06ebe980: store a local rate and redirect the active-rate alias to it.
     // This only recomputes duration; elapsed/current-frame remain untouched.
-    FTexturePlayback* Entry = FindPlayback(Id);
-    if (Entry == nullptr)
+    TexturePlayback* entry = FindPlayback(id);
+    if (entry == nullptr)
         return GR_GENERIC;
-    Entry->LocalRate = Value;
-    Entry->bUseLocalRate = true;
-    RecomputePlaybackDuration(Entry);
+    entry->m_LocalRate = value;
+    entry->m_UseLocalRate = true;
+    RecomputePlaybackDuration(entry);
     return GR_OK;
 }
 
-GENRESULT DACOM_API FTextureLibrary::GetEffectiveRate(int Id, float* Out)
+Genresult DACOM_API CTextureLibrary::GetEffectiveRate(int id, float* out)
 {
     // Retail ID miss leaves Out untouched, including Id == -1.
-    if (Id == -1)
+    if (id == -1)
         return GR_GENERIC;
-    FTexturePlayback* Entry = FindPlayback(Id);
-    if (Entry == nullptr)
+    TexturePlayback* entry = FindPlayback(id);
+    if (entry == nullptr)
         return GR_GENERIC;
-    *Out = EffectivePlaybackRate(Entry);
+    *out = EffectivePlaybackRate(entry);
     return GR_OK;
 }
 
-GENRESULT DACOM_API FTextureLibrary::SetWrapMode(int Id, int Mode)
+Genresult DACOM_API CTextureLibrary::SetWrapMode(int id, int mode)
 {
     // LAB_06ec3620: record+0x44 = mode (0 clamp, 1 loop, 2 ping-pong). The
     // setter does not recompute elapsed time or the current frame.
-    FTexturePlayback* Entry = FindPlayback(Id);
-    if (Entry == nullptr)
+    TexturePlayback* entry = FindPlayback(id);
+    if (entry == nullptr)
         return GR_GENERIC;
-    Entry->WrapMode = Mode;
+    entry->m_WrapMode = mode;
     return GR_OK;
 }
 
-GENRESULT DACOM_API FTextureLibrary::GetWrapMode(int Id, int* Out)
+Genresult DACOM_API CTextureLibrary::GetWrapMode(int id, int* out)
 {
-    FTexturePlayback* Entry = FindPlayback(Id);
-    if (Entry == nullptr)
+    TexturePlayback* entry = FindPlayback(id);
+    if (entry == nullptr)
         return GR_GENERIC;
-    *Out = Entry->WrapMode;
+    *out = entry->m_WrapMode;
     return GR_OK;
 }
 
-GENRESULT DACOM_API FTextureLibrary::AdvanceTime(int Id, float DeltaSeconds)
+Genresult DACOM_API CTextureLibrary::AdvanceTime(int id, float deltaSeconds)
 {
     // FUN_06ec3700 rounds seconds*1000 to float before the millisecond core.
-    FTexturePlayback* Entry = FindPlayback(Id);
-    if (Entry == nullptr)
+    TexturePlayback* entry = FindPlayback(id);
+    if (entry == nullptr)
         return GR_GENERIC;
-    const float Milliseconds = (float)((double)DeltaSeconds * 1000.0);
-    AdvancePlayback(Entry, Milliseconds);
+    const float milliseconds = (float)((double)deltaSeconds * 1000.0);
+    AdvancePlayback(entry, milliseconds);
     return GR_OK;
 }
 
-GENRESULT DACOM_API FTextureLibrary::PeekNextGroupId(unsigned long* Out)
+Genresult DACOM_API CTextureLibrary::PeekNextGroupID(unsigned long* out)
 {
     // LAB_06ec2240 reads tree size +0x4c, not allocation counter +0x50.
-    *Out = (unsigned long)GroupRecords.size() + 1;
+    *out = (unsigned long)m_GroupRecords.size() + 1;
     return GR_OK;
 }
 
-GENRESULT DACOM_API FTextureLibrary::GetSubCount(int Id, int* Out)
+Genresult DACOM_API CTextureLibrary::GetSubCount(int id, int* out)
 {
-    if (Id == 0)
+    if (id == 0)
     {
         // Retail +0x64 is the size of the canonical CRC tree +0x54.
-        *Out = (int)CanonicalRecords.size();
+        *out = (int)m_CanonicalRecords.size();
         return GR_OK;
     }
-    FTextureGroup* Group = FindGroup(Id);
-    if (Group == nullptr)
+    TextureGroup* group = FindGroup(id);
+    if (group == nullptr)
         return GR_GENERIC;
-    *Out = (int)Group->Members.size();
+    *out = (int)group->m_Members.size();
     return GR_OK;
 }
 
-GENRESULT DACOM_API FTextureLibrary::EnumTexture(int Id, int Index, void** OutRecord)
+Genresult DACOM_API CTextureLibrary::EnumTexture(int id, int index, void** outRecord)
 {
-    if (Id == 0)
+    if (id == 0)
     {
-        std::map<unsigned long, FTextureEntry*>::iterator It = CanonicalRecords.begin();
-        unsigned int Ordinal = 0;
-        while (It != CanonicalRecords.end() && Ordinal < (unsigned int)Index)
+        std::map<unsigned long, TextureEntry*>::iterator it = m_CanonicalRecords.begin();
+        unsigned int ordinal = 0;
+        while (it != m_CanonicalRecords.end() && ordinal < (unsigned int)index)
         {
-            ++It;
-            ++Ordinal;
+            ++it;
+            ++ordinal;
         }
-        if (It == CanonicalRecords.end())
+        if (it == m_CanonicalRecords.end())
             return GR_GENERIC;
-        if (OutRecord != nullptr)
+        if (outRecord != nullptr)
         {
-            AddRefEntryRecursive(It->second);
-            *OutRecord = It->second;
+            AddRefEntryRecursive(it->second);
+            *outRecord = it->second;
         }
         return GR_OK;
     }
-    FTextureGroup* Group = FindGroup(Id);
-    if (Group == nullptr || (unsigned int)Index >= Group->Members.size())
+    TextureGroup* group = FindGroup(id);
+    if (group == nullptr || (unsigned int)index >= group->m_Members.size())
         return GR_GENERIC;
-    ResolveTextureRecord(Group->Members[(unsigned int)Index], OutRecord);
+    ResolveTextureRecord(group->m_Members[(unsigned int)index], outRecord);
     return GR_OK; // Retail discards the resolver HRESULT.
 }
 
-GENRESULT DACOM_API FTextureLibrary::AddSubTexture(int GroupId, void* Record)
+Genresult DACOM_API CTextureLibrary::AddSubTexture(int groupID, void* record)
 {
-    if (GroupId == 0)
+    if (groupID == 0)
         return GR_GENERIC;
-    FTextureGroup* Group = FindGroup(GroupId);
-    if (Group == nullptr)
+    TextureGroup* group = FindGroup(groupID);
+    if (group == nullptr)
         return GR_GENERIC;
-    int PlaybackId;
-    if (CreatePlaybackGroup(Record, &PlaybackId) < 0)
+    int playbackID;
+    if (CreatePlaybackGroup(record, &playbackID) < 0)
         return GR_GENERIC;
-    Group->Members.push_back(PlaybackId);
+    group->m_Members.push_back(playbackID);
     return GR_OK;
 }
 
-GENRESULT DACOM_API FTextureLibrary::RemoveSubTexture(int GroupId, void* Record)
+Genresult DACOM_API CTextureLibrary::RemoveSubTexture(int groupID, void* record)
 {
-    if (GroupId == 0)
+    if (groupID == 0)
         return GR_GENERIC;
-    FTextureGroup* Group = FindGroup(GroupId);
-    if (Group == nullptr)
+    TextureGroup* group = FindGroup(groupID);
+    if (group == nullptr)
         return GR_GENERIC;
-    size_t Index = 0;
-    while (Index != Group->Members.size())
+    size_t index = 0;
+    while (index != group->m_Members.size())
     {
-        void* Resolved;
-        if (ResolveTextureRecord(Group->Members[Index], &Resolved) < 0)
+        void* resolved;
+        if (ResolveTextureRecord(group->m_Members[index], &resolved) < 0)
         {
             // Retail (06ec26f0) retries the same member forever; the port moves on to the next.
-            ++Index;
+            ++index;
             continue;
         }
 
-        ReleaseTextureRecord(Resolved);
-        if (Resolved == Record)
+        ReleaseTextureRecord(resolved);
+        if (resolved == record)
         {
-            DecRefById(Group->Members[Index]);
-            Group->Members.erase(Group->Members.begin() + Index);
+            DecRefByID(group->m_Members[index]);
+            group->m_Members.erase(group->m_Members.begin() + index);
             return GR_OK;
         }
-        ++Index;
+        ++index;
     }
     return GR_GENERIC;
 }
 
-GENRESULT DACOM_API FTextureLibrary::AllocateNewTextureId(int* OutId)
+Genresult DACOM_API CTextureLibrary::AllocateNewTextureID(int* outID)
 {
     // FUN_06ec1950 creates an empty named-group payload, no canonical texture.
-    FTextureGroup& Group = GroupRecords.try_emplace(NextId).first->second;
-    Group.SetName(nullptr);
-    Group.Members.clear();
-    *OutId = NextId;
-    NextId = (int)((unsigned int)NextId + 1);
+    TextureGroup& group = m_GroupRecords.try_emplace(m_NextID).first->second;
+    group.SetName(nullptr);
+    group.m_Members.clear();
+    *outID = m_NextID;
+    m_NextID = (int)((unsigned int)m_NextID + 1);
     return GR_OK;
 }
 
-GENRESULT DACOM_API FTextureLibrary::SetRecordName(void* Record, const char* Name)
+Genresult DACOM_API CTextureLibrary::SetRecordName(void* record, const char* name)
 {
     // LAB_06ec28e0 probes the incoming name, then erases that node before renaming Record.
-    const unsigned long Key = DACOM_CRC::GetCRC32(Name);
-    const std::map<unsigned long, FTextureEntry*>::iterator Found = CanonicalRecords.find(Key);
-    FTextureEntry* Entry = static_cast<FTextureEntry*>(Record);
-    if (Found == CanonicalRecords.end() || Entry == nullptr)
+    const unsigned long key = DACOM_CRC::GetCRC32(name);
+    const std::map<unsigned long, TextureEntry*>::iterator found = m_CanonicalRecords.find(key);
+    TextureEntry* entry = static_cast<TextureEntry*>(record);
+    if (found == m_CanonicalRecords.end() || entry == nullptr)
         return GR_GENERIC;
-    CanonicalRecords.erase(Found);
-    Entry->SetName(Name);
-    StoreByNameCrc(Entry);
+    m_CanonicalRecords.erase(found);
+    entry->SetName(name);
+    StoreByNameCRC(entry);
     return GR_OK;
 }
 
-GENRESULT DACOM_API FTextureLibrary::SetSubTexture(void* Record, int Index, int TextureId)
+Genresult DACOM_API CTextureLibrary::SetSubTexture(void* record, int index, int textureID)
 {
-    FTextureEntry* Parent = static_cast<FTextureEntry*>(Record);
-    if (Parent == nullptr)
+    TextureEntry* parent = static_cast<TextureEntry*>(record);
+    if (parent == nullptr)
         return GR_GENERIC;
-    FTextureEntry* Child = nullptr;
-    const unsigned long Handle = (unsigned long)TextureId;
-    for (std::map<unsigned long, FTextureEntry*>::const_iterator It = CanonicalRecords.begin();
-         It != CanonicalRecords.end(); ++It)
+    TextureEntry* child = nullptr;
+    const unsigned long handle = (unsigned long)textureID;
+    for (std::map<unsigned long, TextureEntry*>::const_iterator it = m_CanonicalRecords.begin();
+         it != m_CanonicalRecords.end(); ++it)
     {
-        if (It->second->GpuHandle == Handle)
+        if (it->second->m_GPUHandle == handle)
         {
-            Child = It->second;
+            child = it->second;
             break;
         }
     }
-    const unsigned int ChildIndex = (unsigned int)Index;
-    const unsigned int RequiredCount = ChildIndex + 1;
-    if (Child != nullptr)
+    const unsigned int childIndex = (unsigned int)index;
+    const unsigned int requiredCount = childIndex + 1;
+    if (child != nullptr)
     {
-        if (ChildIndex < Parent->Children.size())
-            ReleaseEntryReference(Parent->Children[ChildIndex], true);
+        if (childIndex < parent->m_Children.size())
+            ReleaseEntryReference(parent->m_Children[childIndex], true);
         // Retail (06ec2a5c) retains the parent, not the replacement child.
-        if (Parent != Child)
-            AddRefEntryRecursive(Parent);
-        if (Parent->Children.size() < RequiredCount)
-            Parent->Children.resize(RequiredCount, nullptr);
-        Parent->Children[ChildIndex] = Child;
+        if (parent != child)
+            AddRefEntryRecursive(parent);
+        if (parent->m_Children.size() < requiredCount)
+            parent->m_Children.resize(requiredCount, nullptr);
+        parent->m_Children[childIndex] = child;
     }
     else
     {
-        char AnonymousName[64];
-        std::sprintf(AnonymousName, "anon%i", TextureId);
-        if (!CreateTextureRecord(Handle, AnonymousName, &Child, false))
+        char anonymousName[64];
+        std::sprintf(anonymousName, "anon%i", textureID);
+        if (!CreateTextureRecord(handle, anonymousName, &child, false))
             return GR_GENERIC;
         // Retail: the new record is stored in its own child list; Record is left alone.
-        if (Child->Children.size() < RequiredCount)
-            Child->Children.resize(RequiredCount, nullptr);
-        Child->Children[ChildIndex] = Child;
+        if (child->m_Children.size() < requiredCount)
+            child->m_Children.resize(requiredCount, nullptr);
+        child->m_Children[childIndex] = child;
     }
     return GR_OK;
 }
 
-GENRESULT DACOM_API FTextureLibrary::ResolveTextureRecord(int Id, void** Out)
+Genresult DACOM_API CTextureLibrary::ResolveTextureRecord(int id, void** out)
 {
     // FUN_06ec3290 retains Source before proving it is indexed by name.
-    FTexturePlayback* Playback = FindPlayback(Id);
-    if (Playback == nullptr)
+    TexturePlayback* playback = FindPlayback(id);
+    if (playback == nullptr)
         return GR_GENERIC;
-    FTextureEntry* Source = Playback->Source;
-    AddRefEntryRecursive(Source);
-    for (std::map<unsigned long, FTextureEntry*>::const_iterator It = CanonicalRecords.begin();
-         It != CanonicalRecords.end(); ++It)
+    TextureEntry* source = playback->m_Source;
+    AddRefEntryRecursive(source);
+    for (std::map<unsigned long, TextureEntry*>::const_iterator it = m_CanonicalRecords.begin();
+         it != m_CanonicalRecords.end(); ++it)
     {
-        if (It->second == Source)
+        if (it->second == source)
         {
-            *Out = Source;
+            *out = source;
             return GR_OK;
         }
     }
     return GR_GENERIC;
 }
 
-GENRESULT DACOM_API FTextureLibrary::EnumGroup(int Index, int* OutId)
+Genresult DACOM_API CTextureLibrary::EnumGroup(int index, int* outID)
 {
-    if ((unsigned int)Index >= (unsigned int)GroupRecords.size() + 1)
+    if ((unsigned int)index >= (unsigned int)m_GroupRecords.size() + 1)
         return GR_GENERIC;
-    if (Index == 0)
+    if (index == 0)
     {
-        *OutId = 0;
+        *outID = 0;
         return GR_OK;
     }
-    std::map<int, FTextureGroup>::iterator It = GroupRecords.begin();
-    for (int Ordinal = 1; Ordinal < Index; ++Ordinal)
-        ++It;
-    *OutId = It->first;
+    std::map<int, TextureGroup>::iterator it = m_GroupRecords.begin();
+    for (int ordinal = 1; ordinal < index; ++ordinal)
+        ++it;
+    *outID = it->first;
     return GR_OK;
 }

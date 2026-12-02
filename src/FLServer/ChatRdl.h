@@ -15,28 +15,28 @@
 // clone of their stack node. Destructor .text:004144f0 deletes a non-null node and nulls the
 // pointer; retail inlines it on the normal path and calls it from the unwind funclets, so the
 // port holds the first clone in this RAII object.
-struct FChatRdlNodeHolder
+struct ChatRdlNodeHolder
 {
-	explicit FChatRdlNodeHolder(RDLNode* InNode)
-		: Node(InNode)
+	explicit ChatRdlNodeHolder(CRDLNode* inNode)
+		: node(inNode)
 	{
 	}
 
-	~FChatRdlNodeHolder()
+	~ChatRdlNodeHolder()
 	{
-		if (Node != nullptr)
+		if (node != nullptr)
 		{
-			delete Node;
-			Node = nullptr;
+			delete node;
+			node = nullptr;
 		}
 	}
 
-	FChatRdlNodeHolder(const FChatRdlNodeHolder&) = delete;
-	FChatRdlNodeHolder& operator=(const FChatRdlNodeHolder&) = delete;
+	ChatRdlNodeHolder(const ChatRdlNodeHolder&) = delete;
+	ChatRdlNodeHolder& operator=(const ChatRdlNodeHolder&) = delete;
 
-	RDLNode* Node;
+	CRDLNode* node;
 };
 
 // Appends a new cell at the tail of Rdl's node list whose node is a Clone() of Value's node
 // (the second clone; the caller deletes its first clone when Value goes out of scope).
-void AppendChatRdlNode(RenderDisplayList& Rdl, const FChatRdlNodeHolder& Value);
+void AppendChatRdlNode(RenderDisplayList& rdl, const ChatRdlNodeHolder& value);

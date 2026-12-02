@@ -8,13 +8,13 @@
 
 #include "Guides/Guides.h"
 #include "Guides/GuidesInternal.h"
-#include "Bases/BaseDB.h"               // FindContentBaseInfo (FGuideDesc::FindTargetBase)
-#include "NPCs/ShipBase.h"         // FContentShipBase directive list
+#include "Bases/BaseDB.h"               // FindContentBaseInfo (CGuideDesc::FindTargetBase)
+#include "NPCs/ShipBase.h"         // CContentShipBase directive list
 #include "SpaceSupport/DockQueues.h"           // GetShipDockingTarget, CollectFormationMembers
-#include "Missions/MissionObject.h"        // FNnPathLeg, FMissionDirectiveList
+#include "Missions/MissionObject.h"        // NNPathLeg, MissionDirectiveList
 #include "Missions/MissionObjList.h"       // CreateObjListDirective and the directive setters
-#include "NPCs/NpcShip.h"              // FContentNpcShip
-#include "SpaceSupport/SpacePaths.h"           // BuildNnPath, BuildPathDirectives, the wander helpers
+#include "NPCs/NpcShip.h"              // CContentNpcShip
+#include "SpaceSupport/SpacePaths.h"           // BuildNNPath, BuildPathDirectives, the wander helpers
 #include "Universe/SystemInfo.h"
 #include "Core/ContentStaticIds.h"     // TU37's 16 static-init thunks 06f05d00-06f05ee0
 #include "Core/ContentInternal.h"      // SubtractVectors (FUN_06eeaee0)
@@ -30,79 +30,79 @@
 
 // TU37 globals written by its static initializer table (06fcda18..06fcda64).
 // LAB_06f07450: DAT_06fd0648 = DAT_06fb8100 * DAT_06fb8100 (10000 squared).
-float GGuideLaneEntryRangeSquared = 10000.0f * 10000.0f;
+float g_GuideLaneEntryRangeSquared = 10000.0f * 10000.0f;
 // LAB_06f084b0: DAT_06fd0644 = CreateID("LARGE_SHIPS") (goto guide state 3).
-unsigned int GGuideLargeShipsClass = CreateID("LARGE_SHIPS");
+unsigned int g_GuideLargeShipsClass = CreateID("LARGE_SHIPS");
 // LAB_06f08910 / LAB_06f08920: DAT_06fd0640 = DAT_06fb80ec (-0.6f), DAT_06fd063c =
 // DAT_06fb80f4 (0.6f). The attitude window of the patrol scanner's targets
-// (FCargoScanRoute::FindScanTarget, 06f0c8e7 / 06f0c8ed; PatrolGuides.cpp).
-float GPatrolScanMinAttitude = -0.6f;
-float GPatrolScanMaxAttitude = 0.6f;
+// (CCargoScanRoute::FindScanTarget, 06f0c8e7 / 06f0c8ed; PatrolGuides.cpp).
+float g_PatrolScanMinAttitude = -0.6f;
+float g_PatrolScanMaxAttitude = 0.6f;
 // DAT_06fce590 (.data, 150.0f, one reader: the wander guide 06f0b457, no writer).
-float GWanderObstacleRange = 150.0f;
+float g_WanderObstacleRange = 150.0f;
 
 namespace
 {
     // FUN_06f0bb80 (cdecl): *Out = A + B.
-    Vector Add(Vector const& A, Vector const& B)
+    Vector Add(Vector const& a, Vector const& b)
     {
-        Vector Out;
-        Out.x = A.x + B.x;
-        Out.y = A.y + B.y;
-        Out.z = A.z + B.z;
-        return Out;
+        Vector out;
+        out.x = a.x + b.x;
+        out.y = a.y + b.y;
+        out.z = a.z + b.z;
+        return out;
     }
 }
 
 // The ship's position (FUN_06eb70f0), as the guide bodies fetch it.
-Vector GetShipPosition(FContentNpcShip* Ship)
+Vector GetShipPosition(CContentNpcShip* ship)
 {
-    Vector Position;
-    Ship->GetPosition(&Position);                                       // FUN_06eb70f0
-    return Position;
+    Vector position;
+    ship->GetPosition(&position);                                       // FUN_06eb70f0
+    return position;
 }
 
 // FUN_06f0de80.
-void AssignDirective(FObjListDirective** Slot, FObjListDirective* New)
+void AssignDirective(CObjListDirective** slot, CObjListDirective* newObject)
 {
-    if (*Slot == New)
+    if (*slot == newObject)
         return;
-    if (*Slot != nullptr)
+    if (*slot != nullptr)
     {
-        (*Slot)->Release();
-        *Slot = nullptr;
+        (*slot)->Release();
+        *slot = nullptr;
     }
-    *Slot = New;
-    if (New != nullptr)
-        New->AddRef();
+    *slot = newObject;
+    if (newObject != nullptr)
+        newObject->AddRef();
 }
 
 // FUN_06f57740 + FUN_06f577d0 + FUN_06f57c00 on the guide's ship.
-void IssueOnlyDirective(FContentNpcShip* Ship, FObjListDirective* Directive)
+void IssueOnlyDirective(CContentNpcShip* ship, CObjListDirective* directive)
 {
-    Ship->CancelDirectives();
-    Ship->AddDirective(Directive);
-    Ship->RestartDirectives();
+    ship->CancelDirectives();
+    ship->AddDirective(directive);
+    ship->RestartDirectives();
 }
 
 // FUN_06f07a80. Any other non-empty name (compared against DAT_06fb572c "") gives 1.
-int __cdecl ParseGuideBehavior(char const* Name)
+int __cdecl ParseGuideBehavior(char const* name)
 {
-    if (strcmp(Name, "trade") == 0)
+    if (strcmp(name, "trade") == 0)
         return GUIDE_TYPE_TRADE;
-    if (strcmp(Name, "patrol_path") == 0)
+    if (strcmp(name, "patrol_path") == 0)
         return GUIDE_TYPE_PATROL_PATH;
-    if (strcmp(Name, "nothing") == 0)
+    if (strcmp(name, "nothing") == 0)
         return GUIDE_TYPE_NOTHING;
-    if (strcmp(Name, "wander") == 0)
+    if (strcmp(name, "wander") == 0)
         return GUIDE_TYPE_WANDER;
-    if (strcmp(Name, "goto_guide") == 0)
+    if (strcmp(name, "goto_guide") == 0)
         return GUIDE_TYPE_GOTO;
-    if (strcmp(Name, "dock_guide") == 0)
+    if (strcmp(name, "dock_guide") == 0)
         return GUIDE_TYPE_DOCK;
-    if (strcmp(Name, "patrol_guide") == 0)
+    if (strcmp(name, "patrol_guide") == 0)
         return GUIDE_TYPE_PATROL_GUIDE;
-    return Name[0] != '\0' ? GUIDE_TYPE_NOTHING : GUIDE_TYPE_NONE;
+    return name[0] != '\0' ? GUIDE_TYPE_NOTHING : GUIDE_TYPE_NONE;
 }
 
 // ---------------------------------------------------------------------------------------
@@ -111,55 +111,55 @@ int __cdecl ParseGuideBehavior(char const* Name)
 
 // FUN_06f07b60: head (FUN_06f06530 inline: RefCount 1, Type 5, Ship 0,
 // Line empty), +0x114 = 0, the leg list (+0x118 allocator byte, +0x11c head, +0x120 size 0),
-// +0x13c = 0, TargetName empty, +0x174 = 0, +0x175 = 0, +0x176 = 1, vtable 06fb82d8. The
+// +0x13c = 0, m_TargetName empty, +0x174 = 0, +0x175 = 0, +0x176 = 1, vtable 06fb82d8. The
 // positions +0x124 / +0x130 are not written.
-FMbGotoGuide::FMbGotoGuide()
-    : FMetaBehavior(GUIDE_TYPE_GOTO, nullptr)
+CMbGotoGuide::CMbGotoGuide()
+    : CMetaBehavior(GUIDE_TYPE_GOTO, nullptr)
 {
-    TargetName.Length = 0;
-    TargetName.Data[0] = '\0';
+    m_TargetName.length = 0;
+    m_TargetName.data[0] = '\0';
 }
 
 // FUN_06f06840 (called by the sdd 06f07c10): every leg node erased
 // (FUN_06ecfe80), the head freed, then the base vptr.
-FMbGotoGuide::~FMbGotoGuide() = default;
+CMbGotoGuide::~CMbGotoGuide() = default;
 
 // FUN_06f07c30. The float values are read 3, 2, 1 and 6, 5, 4 (the order
 // does not matter: get_value_float has no side effect on the reader's position).
-void FMbGotoGuide::Parse(INI_Reader* Reader)
+void CMbGotoGuide::Parse(INIReader* reader)
 {
-    TargetName = Reader->get_value_string(0);
-    FirstPosition.z = Reader->get_value_float(3);
-    FirstPosition.y = Reader->get_value_float(2);
-    FirstPosition.x = Reader->get_value_float(1);
-    Destination.z = Reader->get_value_float(6);
-    Destination.y = Reader->get_value_float(5);
-    Destination.x = Reader->get_value_float(4);
-    Range = (float)Reader->get_value_int(7);             // read as an int
-    if (!Reader->is_value_empty(8))
-        bStartFollowing = Reader->get_value_bool(8) ? 1 : 0;
-    if (Reader->is_value_empty(9))
+    m_TargetName = reader->GetValueString(0);
+    m_FirstPosition.z = reader->GetValueFloat(3);
+    m_FirstPosition.y = reader->GetValueFloat(2);
+    m_FirstPosition.x = reader->GetValueFloat(1);
+    m_Destination.z = reader->GetValueFloat(6);
+    m_Destination.y = reader->GetValueFloat(5);
+    m_Destination.x = reader->GetValueFloat(4);
+    m_Range = (float)reader->GetValueInt(7);             // read as an int
+    if (!reader->IsValueEmpty(8))
+        m_StartFollowing = reader->GetValueBool(8) ? 1 : 0;
+    if (reader->IsValueEmpty(9))
         return;
-    if (_stricmp(Reader->get_value_string(9), "NORMAL") == 0)
+    if (_stricmp(reader->GetValueString(9), "NORMAL") == 0)
     {
-        Priority = 1;
+        m_Priority = 1;
         return;
     }
-    if (_stricmp(Reader->get_value_string(9), "ALWAYS_EXECUTE") == 0)
-        Priority = 0;
+    if (_stricmp(reader->GetValueString(9), "ALWAYS_EXECUTE") == 0)
+        m_Priority = 0;
 }
 
 // FUN_06f0a030. Values 2, 1, 3 are read in that order (no side effect).
 // Destination (+0x130) is left as the ctor left it (not written).
-void FMbDockGuide::Parse(INI_Reader* Reader)
+void CMbDockGuide::Parse(INIReader* reader)
 {
-    TargetName = Reader->get_value_string(0);                         // FUN_06ea9f40 clamp
-    float const Y = Reader->get_value_float(2);
-    float const X = Reader->get_value_float(1);
-    float const Z = Reader->get_value_float(3);
-    FirstPosition = {X, Y, Z};
-    DockTargetId = pub::GetNicknameId(Reader->get_value_string(4));
-    Range = Reader->get_value_float(5);
+    m_TargetName = reader->GetValueString(0);                         // FUN_06ea9f40 clamp
+    float const y = reader->GetValueFloat(2);
+    float const x = reader->GetValueFloat(1);
+    float const z = reader->GetValueFloat(3);
+    m_FirstPosition = {x, y, z};
+    m_DockTargetID = pub::GetNicknameID(reader->GetValueString(4));
+    m_Range = reader->GetValueFloat(5);
 }
 
 // FUN_06f065e0. The new object gets an extra local reference (smart
@@ -167,45 +167,45 @@ void FMbDockGuide::Parse(INI_Reader* Reader)
 // afterwards, so the list holds the one reference. The Type is written a second time after the
 // ctor (5 / 6); Line = get_line_ptr() (FUN_06f0dfa0 for the goto guide, the inlined
 // FUN_06ea9f40 copy for the dock guide: same clamp), then Parse (slot +0x0c).
-void __cdecl LoadMetaBehavior(INI_Reader* Reader, std::list<FMetaBehavior*>* List,
-                              unsigned int* OutNickname)
+void __cdecl LoadMetaBehavior(INIReader* reader, std::list<CMetaBehavior*>* list,
+                              unsigned int* outNickname)
 {
-    while (Reader->read_value())
+    while (reader->ReadValue())
     {
-        if (Reader->is_value("nickname"))
+        if (reader->IsValue("nickname"))
         {
-            *OutNickname = CreateID(Reader->get_value_string());
+            *outNickname = CreateID(reader->GetValueString());
             continue;
         }
-        if (Reader->is_value("system"))
+        if (reader->IsValue("system"))
             continue;
 
-        FMetaBehavior* Created = nullptr;
-        int Type = 0;
-        if (_stricmp(Reader->get_name_ptr(), "MB_GOTOGUIDE") == 0)
+        CMetaBehavior* created = nullptr;
+        int type = 0;
+        if (_stricmp(reader->GetNamePtr(), "MB_GOTOGUIDE") == 0)
         {
-            Created = new FMbGotoGuide();
-            Type = GUIDE_TYPE_GOTO;
+            created = new CMbGotoGuide();
+            type = GUIDE_TYPE_GOTO;
         }
-        else if (_stricmp(Reader->get_name_ptr(), "MB_DOCKGUIDE") == 0)
+        else if (_stricmp(reader->GetNamePtr(), "MB_DOCKGUIDE") == 0)
         {
-            Created = new FMbDockGuide();
-            Type = GUIDE_TYPE_DOCK;
+            created = new CMbDockGuide();
+            type = GUIDE_TYPE_DOCK;
         }
         else
         {
             continue;
         }
         // The local handle (EH states 2 / 4 of 06f065e0) takes a reference of its own.
-        TRefHandle<FMetaBehavior> Behavior;
-        Behavior = Created;
-        Behavior->AddRef();
-        Behavior->Type = Type;
-        Behavior->Line = Reader->get_line_ptr();
-        Behavior->Parse(Reader);
-        List->push_back(Behavior);                                     // FUN_06f1e390
-        Behavior->AddRef();
-        Created->Release();
+        RefHandle<CMetaBehavior> behavior;
+        behavior = created;
+        behavior->AddRef();
+        behavior->m_Type = type;
+        behavior->m_Line = reader->GetLinePtr();
+        behavior->Parse(reader);
+        list->push_back(behavior);                                     // FUN_06f1e390
+        behavior->AddRef();
+        created->Release();
     }
 }
 
@@ -218,189 +218,189 @@ void __cdecl LoadMetaBehavior(INI_Reader* Reader, std::list<FMetaBehavior*>* Lis
 // 5 goto (0x1b0, FUN_06f07ef0), 6 dock (0x1b8, FUN_06f0a270); anything else gives null.
 // The extra Release after the swap leaves the fresh guide at RefCount 1 held by *InOut.
 // Returns *InOut != null.
-bool __cdecl CreateGuide(FGuideDescBase* Desc, FContentGuide** InOutGuide)
+bool __cdecl CreateGuide(CGuideDescBase* desc, CContentGuide** inOutGuide)
 {
-    FContentGuide* Guide = nullptr;
-    switch (Desc->Type)
+    CContentGuide* guide = nullptr;
+    switch (desc->m_Type)
     {
     case GUIDE_TYPE_NOTHING:
-        Guide = new FNothingGuide(static_cast<FGuideDesc const*>(Desc));
+        guide = new CNothingGuide(static_cast<CGuideDesc const*>(desc));
         break;
     case GUIDE_TYPE_TRADE:
-        Guide = new FTradeGuide(static_cast<FGuideDesc const*>(Desc));
+        guide = new CTradeGuide(static_cast<CGuideDesc const*>(desc));
         break;
     case GUIDE_TYPE_PATROL_PATH:
-        Guide = new FPatrolGuide(static_cast<FGuideDesc const*>(Desc));
+        guide = new CPatrolGuide(static_cast<CGuideDesc const*>(desc));
         break;
     case GUIDE_TYPE_WANDER:
-        Guide = new FWanderGuide(static_cast<FGuideDesc const*>(Desc));
+        guide = new CWanderGuide(static_cast<CGuideDesc const*>(desc));
         break;
     case GUIDE_TYPE_GOTO:
-        Guide = new FGotoGuide(static_cast<FMbGotoGuide const*>(Desc));
+        guide = new CGotoGuide(static_cast<CMbGotoGuide const*>(desc));
         break;
     case GUIDE_TYPE_DOCK:
-        Guide = new FDockGuide(static_cast<FMbDockGuide const*>(Desc));
+        guide = new CDockGuide(static_cast<CMbDockGuide const*>(desc));
         break;
     default:
         break;
     }
 
-    if (*InOutGuide != Guide)
+    if (*inOutGuide != guide)
     {
-        if (*InOutGuide != nullptr)
+        if (*inOutGuide != nullptr)
         {
-            (*InOutGuide)->Release();
-            *InOutGuide = nullptr;
+            (*inOutGuide)->Release();
+            *inOutGuide = nullptr;
         }
-        *InOutGuide = Guide;
-        if (Guide == nullptr)
+        *inOutGuide = guide;
+        if (guide == nullptr)
             return false;
-        Guide->AddRef();
+        guide->AddRef();
     }
-    if (*InOutGuide != nullptr)
-        (*InOutGuide)->Release();
-    return *InOutGuide != nullptr;
+    if (*inOutGuide != nullptr)
+        (*inOutGuide)->Release();
+    return *inOutGuide != nullptr;
 }
 
 // ---------------------------------------------------------------------------------------
 // Target guide (06fb81d8)
 // ---------------------------------------------------------------------------------------
 
-FTargetGuide::FTargetGuide(FGuideDesc const* Desc)
-    : FContentGuide(Desc)
+CTargetGuide::CTargetGuide(CGuideDesc const* desc)
+    : CContentGuide(desc)
 {
-    Desc->GetTargets(&TargetId1, &TargetId2, &TargetBase1, &TargetBase2);   // FUN_06f062d0
+    desc->GetTargets(&m_TargetID1, &m_TargetID2, &m_TargetBase1, &m_TargetBase2);   // FUN_06f062d0
 }
 
 // 06ebf720.
-void FTargetGuide::Reset()
+void CTargetGuide::Reset()
 {
 }
 
 // LAB_06f068f0.
-void FTargetGuide::GetTargets(unsigned int* OutId1, unsigned int* OutId2,
-                              FContentBase** OutBase1, FContentBase** OutBase2)
+void CTargetGuide::GetTargets(unsigned int* outID1, unsigned int* outID2,
+                              CContentBase** outBase1, CContentBase** outBase2)
 {
-    *OutId1 = TargetId1;
-    *OutId2 = TargetId2;
-    if (OutBase1 == nullptr)
+    *outID1 = m_TargetID1;
+    *outID2 = m_TargetID2;
+    if (outBase1 == nullptr)
         return;
-    *OutBase1 = TargetBase1;
-    if (OutBase2 == nullptr)
+    *outBase1 = m_TargetBase1;
+    if (outBase2 == nullptr)
         return;
-    *OutBase2 = TargetBase2;
+    *outBase2 = m_TargetBase2;
 }
 
 // LAB_06f068d0.
-void FTargetGuide::SwapTargets()
+void CTargetGuide::SwapTargets()
 {
-    unsigned int const Id1 = TargetId1;
-    FContentBase* const Base1 = TargetBase1;
-    TargetId1 = TargetId2;
-    TargetBase1 = TargetBase2;
-    TargetId2 = Id1;
-    TargetBase2 = Base1;
+    unsigned int const id1 = m_TargetID1;
+    CContentBase* const base1 = m_TargetBase1;
+    m_TargetID1 = m_TargetID2;
+    m_TargetBase1 = m_TargetBase2;
+    m_TargetID2 = id1;
+    m_TargetBase2 = base1;
 }
 
 // FUN_06f06a50: a 20..30 s delay; retail converts the seconds through an int64 into the
 // float argument of SetDelay (FUN_06f27940).
-void FTargetGuide::IssueDelayDirective()
+void CTargetGuide::IssueDelayDirective()
 {
-    TRefHandle<FObjListDirective> Directive;
-    CreateObjListDirective(OBJLIST_DELAY, &Directive.Pointer);                      // FUN_06f24870
-    int const Seconds = (std::rand() * 11) / 32768 + 20;
-    FObjListDelay* Delay = static_cast<FObjListDelay*>(Directive.Pointer);
-    Delay->SetDelay((float)(long long)Seconds);
-    Delay->Op.Priority = 1;                                             // [dir+0x114]
-    IssueOnlyDirective(Ship, Directive);
+    RefHandle<CObjListDirective> directive;
+    CreateObjListDirective(OBJLIST_DELAY, &directive.pointer);                      // FUN_06f24870
+    int const seconds = (std::rand() * 11) / 32768 + 20;
+    CObjListDelay* delay = static_cast<CObjListDelay*>(directive.pointer);
+    delay->SetDelay((float)(long long)seconds);
+    delay->m_Op.m_Priority = 1;                                             // [dir+0x114]
+    IssueOnlyDirective(m_Ship, directive);
 }
 
 // FUN_06f069c0: factory 0x15 without a setter.
-void FTargetGuide::IssueLaunchDirective()
+void CTargetGuide::IssueLaunchDirective()
 {
-    TRefHandle<FObjListDirective> Directive;
-    CreateObjListDirective(OBJLIST_LAUNCH, &Directive.Pointer);
-    static_cast<FObjListLaunch*>(Directive.Pointer)->Op.Priority = 1;
-    IssueOnlyDirective(Ship, Directive);
+    RefHandle<CObjListDirective> directive;
+    CreateObjListDirective(OBJLIST_LAUNCH, &directive.pointer);
+    static_cast<CObjListLaunch*>(directive.pointer)->m_Op.m_Priority = 1;
+    IssueOnlyDirective(m_Ship, directive);
 }
 
 // FUN_06f06920.
-void FTargetGuide::IssueDockDirective()
+void CTargetGuide::IssueDockDirective()
 {
-    TRefHandle<FObjListDirective> Directive;
-    CreateObjListDirective(OBJLIST_DOCK, &Directive.Pointer);
-    unsigned int const Zero = 0;                                        // DAT_06fb80e4
-    FObjListDock* Dock = static_cast<FObjListDock*>(Directive.Pointer);
-    Dock->SetTarget(&TargetId2, &Zero);                                 // FUN_06f276f0
-    Dock->Op.Priority = 1;
-    IssueOnlyDirective(Ship, Directive);
+    RefHandle<CObjListDirective> directive;
+    CreateObjListDirective(OBJLIST_DOCK, &directive.pointer);
+    unsigned int const zero = 0;                                        // DAT_06fb80e4
+    CObjListDock* dock = static_cast<CObjListDock*>(directive.pointer);
+    dock->SetTarget(&m_TargetID2, &zero);                                 // FUN_06f276f0
+    dock->m_Op.m_Priority = 1;
+    IssueOnlyDirective(m_Ship, directive);
 }
 
 // LAB_06f06b20. The two squared distances are rounded to float before the compare; the
 // first target wins only when strictly nearer (not on NaN). The directive
 // list is built for the nearer target (Range 2500, flags 1) only to read its first directive;
 // taking the first target swaps the targets. The list is released afterwards.
-bool FTargetGuide::RequestFleeDestination(pub::AI::ContentCallback::FleeDestinationType& OutType,
-                                          Vector& OutPosition, unsigned int& OutParam,
-                                          float& OutFloat)
+bool CTargetGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestinationType& outType,
+                                          Vector& outPosition, unsigned int& outParam,
+                                          float& outFloat)
 {
-    if (TargetId1 == 0 || TargetId2 == 0)
+    if (m_TargetID1 == 0 || m_TargetID2 == 0)
         return false;
 
-    Vector Position1;
-    Matrix Orientation;
-    pub::SpaceObj::GetLocation(TargetId1, Position1, Orientation);
-    Vector const Delta1 = SubtractVectors(GetShipPosition(Ship), Position1);   // 06f06b81
-    float const Distance1 = (float)(
-        ((double)Delta1.z * Delta1.z + (double)Delta1.y * Delta1.y) +
-        (double)Delta1.x * Delta1.x);
+    Vector position1;
+    Matrix orientation;
+    pub::SpaceObj::GetLocation(m_TargetID1, position1, orientation);
+    Vector const delta1 = SubtractVectors(GetShipPosition(m_Ship), position1);   // 06f06b81
+    float const distance1 = (float)(
+        ((double)delta1.z * delta1.z + (double)delta1.y * delta1.y) +
+        (double)delta1.x * delta1.x);
 
-    Vector Position2;
-    pub::SpaceObj::GetLocation(TargetId2, Position2, Orientation);
-    Vector const Delta2 = SubtractVectors(GetShipPosition(Ship), Position2);   // 06f06bd1
-    float const Distance2 = (float)(
-        ((double)Delta2.z * Delta2.z + (double)Delta2.y * Delta2.y) +
-        (double)Delta2.x * Delta2.x);
+    Vector position2;
+    pub::SpaceObj::GetLocation(m_TargetID2, position2, orientation);
+    Vector const delta2 = SubtractVectors(GetShipPosition(m_Ship), position2);   // 06f06bd1
+    float const distance2 = (float)(
+        ((double)delta2.z * delta2.z + (double)delta2.y * delta2.y) +
+        (double)delta2.x * delta2.x);
 
-    FMissionDirectiveList Directives;                                   // FUN_06f93460
-    float const Range = 2500.0f;
-    if (Distance1 < Distance2)
+    MissionDirectiveList directives;                                   // FUN_06f93460
+    float const range = 2500.0f;
+    if (distance1 < distance2)
     {
-        Vector const ShipPosition = GetShipPosition(Ship);
-        BuildPathDirectives(Ship->GetSystem(), &ShipPosition, &Position1, &Directives.Items, 1,
-                            &Range);
+        Vector const shipPosition = GetShipPosition(m_Ship);
+        BuildPathDirectives(m_Ship->GetSystem(), &shipPosition, &position1, &directives.m_Items, 1,
+                            &range);
         SwapTargets();
     }
     else
     {
-        Vector const ShipPosition = GetShipPosition(Ship);
-        BuildPathDirectives(Ship->GetSystem(), &ShipPosition, &Position2, &Directives.Items, 1,
-                            &Range);
+        Vector const shipPosition = GetShipPosition(m_Ship);
+        BuildPathDirectives(m_Ship->GetSystem(), &shipPosition, &position2, &directives.m_Items, 1,
+                            &range);
     }
-    if (Directives.Items.empty())
+    if (directives.m_Items.empty())
         return false;
 
     // As retail, the front is held in a ref-holding local (raw store + AddRef), and the type
     // 5 / 0x13 branches take a second, typed copy before both are released, then the list.
-    TRefHandle<FObjListDirective> First;
-    First = Directives.Items.front();
-    if (First.Pointer != nullptr)
-        First->AddRef();
-    int const Type = First->GetType();
-    if (Type == OBJLIST_GOTO_VEC)
+    RefHandle<CObjListDirective> first;
+    first = directives.m_Items.front();
+    if (first.pointer != nullptr)
+        first->AddRef();
+    int const type = first->GetType();
+    if (type == OBJLIST_GOTO_VEC)
     {
-        TRefHandle<FObjListDirective> Typed(First);
-        OutType = pub::AI::ContentCallback::FleeDestPoint;
-        OutPosition = static_cast<FObjListGotoVec*>(Typed.Pointer)->Op.Destination;   // +0x11c
-        OutFloat = 2000.0f;
+        RefHandle<CObjListDirective> typed(first);
+        outType = pub::AI::CContentCallback::FLEE_DEST_POINT;
+        outPosition = static_cast<CObjListGotoVec*>(typed.pointer)->m_Op.m_Destination;   // +0x11c
+        outFloat = 2000.0f;
         return true;
     }
-    if (Type != OBJLIST_DOCK)
+    if (type != OBJLIST_DOCK)
         return false;
 
-    TRefHandle<FObjListDirective> Typed(First);
-    OutType = pub::AI::ContentCallback::FleeDestDock;
-    OutParam = static_cast<FObjListDock*>(Typed.Pointer)->Op.DockObjectId;       // +0x118
+    RefHandle<CObjListDirective> typed(first);
+    outType = pub::AI::CContentCallback::FLEE_DEST_DOCK;
+    outParam = static_cast<CObjListDock*>(typed.pointer)->m_Op.m_DockObjectID;       // +0x118
     return true;
 }
 
@@ -413,42 +413,42 @@ bool FTargetGuide::RequestFleeDestination(pub::AI::ContentCallback::FleeDestinat
 // FUN_06f0de80, which AddRefs it: the creation reference is never released, so the
 // directive keeps one reference more than the guide's (retail leak, kept). +0x24 is a
 // ref-holding member (released on CreateGuide's unwind path).
-FNothingGuide::FNothingGuide(FGuideDesc const* Desc)
-    : FTargetGuide(Desc)
+CNothingGuide::CNothingGuide(CGuideDesc const* desc)
+    : CTargetGuide(desc)
 {
-    FObjListDelay* Delay = new FObjListDelay();
-    AssignDirective(&DelayDirective.Pointer, Delay);
-    static_cast<FObjListDelay*>(DelayDirective.Pointer)->SetDelay(10000.0f);    // 0x461c4000
-    static_cast<FObjListDelay*>(DelayDirective.Pointer)->Op.Priority = 1;
+    CObjListDelay* delay = new CObjListDelay();
+    AssignDirective(&m_DelayDirective.pointer, delay);
+    static_cast<CObjListDelay*>(m_DelayDirective.pointer)->SetDelay(10000.0f);    // 0x461c4000
+    static_cast<CObjListDelay*>(m_DelayDirective.pointer)->m_Op.m_Priority = 1;
 }
 
 // Clone body 06f06f46: the source's directive copied with AddRef (the holder's copy).
-FNothingGuide::FNothingGuide(FNothingGuide const& Other)
-    : FTargetGuide(Other)
-    , DelayDirective(Other.DelayDirective)
+CNothingGuide::CNothingGuide(CNothingGuide const& other)
+    : CTargetGuide(other)
+    , m_DelayDirective(other.m_DelayDirective)
 {
 }
 
 // FUN_06f06e00: +0x24 released when set and cleared (the member's destructor).
-FNothingGuide::~FNothingGuide() = default;
+CNothingGuide::~CNothingGuide() = default;
 
 // FUN_06f06ed0.
-FContentGuide* FNothingGuide::Clone()
+CContentGuide* CNothingGuide::Clone()
 {
-    return new FNothingGuide(*this);
+    return new CNothingGuide(*this);
 }
 
 // FUN_06f06fa0.
-void FNothingGuide::Start()
+void CNothingGuide::Start()
 {
-    IssueOnlyDirective(Ship, DelayDirective);
+    IssueOnlyDirective(m_Ship, m_DelayDirective);
 }
 
 // LAB_06f0af30.
-void FNothingGuide::OnDirectivesDone(int CompletedBehavior, int DirectiveResult)
+void CNothingGuide::OnDirectivesDone(int completedBehavior, int directiveResult)
 {
-    (void)CompletedBehavior;
-    (void)DirectiveResult;
+    (void)completedBehavior;
+    (void)directiveResult;
     Start();
 }
 
@@ -457,92 +457,92 @@ void FNothingGuide::OnDirectivesDone(int CompletedBehavior, int DirectiveResult)
 // ---------------------------------------------------------------------------------------
 
 // LAB_06f070f0 (RET 8).
-int FGuideRoute::HandleEvent(pub::Controller::EMessage MsgId, void const* Parms)
+int CGuideRoute::HandleEvent(pub::Controller::Message msgID, void const* parms)
 {
-    (void)MsgId;
-    (void)Parms;
+    (void)msgID;
+    (void)parms;
     return GetStatus();
 }
 
 // LAB_06f07100 (RET 4).
-void FGuideRoute::SetShip(FContentNpcShip* InShip)
+void CGuideRoute::SetShip(CContentNpcShip* inShip)
 {
-    Ship = InShip;
+    m_Ship = inShip;
 }
 
 // LAB_06f07750: everything copied but +0x1c, which is zeroed.
-FGuideRoute* FTradeRoute::Clone()
+CGuideRoute* CTradeRoute::Clone()
 {
-    FTradeRoute* Copy = new FTradeRoute(*this);
-    Copy->Field_0x1c = 0;
-    return Copy;
+    CTradeRoute* copy = new CTradeRoute(*this);
+    copy->Field_0x1c = 0;
+    return copy;
 }
 
 // 06ee9e10.
-int FTradeRoute::GetType()
+int CTradeRoute::GetType()
 {
-    return kGuideRouteTrade;
+    return GUIDE_ROUTE_TRADE;
 }
 
 // LAB_06f07110.
-int FTradeRoute::GetStatus()
+int CTradeRoute::GetStatus()
 {
-    return State == kTradeRouteDone ? kGuideRouteFinished : kGuideRouteBusy;
+    return m_State == TRADE_ROUTE_DONE ? GUIDE_ROUTE_FINISHED : GUIDE_ROUTE_BUSY;
 }
 
 // LAB_06f077b0 (RET 4). As retail, a State above 4 spins the loop forever.
-int FTradeRoute::Update(std::list<FObjListDirective*>* Out)
+int CTradeRoute::Update(std::list<CObjListDirective*>* out)
 {
     for (;;)
     {
-        switch (State)
+        switch (m_State)
         {
-        case kTradeRouteStart:
+        case TRADE_ROUTE_START:
         {
-            Vector const ShipPosition = GetShipPosition(Ship);
-            BuildPathDirectives(Ship->GetSystem(), &ShipPosition, &Center, Out, 1, &Range);
-            if (Out->empty())
+            Vector const shipPosition = GetShipPosition(m_Ship);
+            BuildPathDirectives(m_Ship->GetSystem(), &shipPosition, &m_Center, out, 1, &m_Range);
+            if (out->empty())
             {
-                State = kTradeRouteDone;
+                m_State = TRADE_ROUTE_DONE;
                 return GetStatus();
             }
-            int const Type = Out->front()->GetType();
-            if (Type == OBJLIST_GOTO_VEC)
-                State = kTradeRouteGoto;
+            int const type = out->front()->GetType();
+            if (type == OBJLIST_GOTO_VEC)
+                m_State = TRADE_ROUTE_GOTO;
             else
-                State = Type == OBJLIST_DOCK ? kTradeRouteDock : kTradeRouteGoto;
+                m_State = type == OBJLIST_DOCK ? TRADE_ROUTE_DOCK : TRADE_ROUTE_GOTO;
             return GetStatus();
         }
-        case kTradeRouteGoto:
+        case TRADE_ROUTE_GOTO:
         {
-            FObjListDirective** Active = Ship->GetActiveDirectiveSlot();
-            Vector From;
-            if ((*Active)->GetType() == OBJLIST_GOTO_VEC)
-                From = static_cast<FObjListGotoVec*>(*Active)->Op.Destination;   // +0x11c
+            CObjListDirective** active = m_Ship->GetActiveDirectiveSlot();
+            Vector from;
+            if ((*active)->GetType() == OBJLIST_GOTO_VEC)
+                from = static_cast<CObjListGotoVec*>(*active)->m_Op.m_Destination;   // +0x11c
             else
-                From = GetShipPosition(Ship);
-            BuildPathDirectives(Ship->GetSystem(), &From, &Center, Out, 1, &Range);
-            if (Out->empty())
+                from = GetShipPosition(m_Ship);
+            BuildPathDirectives(m_Ship->GetSystem(), &from, &m_Center, out, 1, &m_Range);
+            if (out->empty())
             {
-                State = kTradeRouteDone;
+                m_State = TRADE_ROUTE_DONE;
                 return GetStatus();
             }
-            int const Type = Out->front()->GetType();
-            if (Type == OBJLIST_GOTO_VEC)
-                State = kTradeRouteGoto;
-            else if (Type == OBJLIST_DOCK)
-                State = kTradeRouteDock;
+            int const type = out->front()->GetType();
+            if (type == OBJLIST_GOTO_VEC)
+                m_State = TRADE_ROUTE_GOTO;
+            else if (type == OBJLIST_DOCK)
+                m_State = TRADE_ROUTE_DOCK;
             return GetStatus();
         }
-        case kTradeRouteDock:
-            State = kTradeRouteFormationWait;
+        case TRADE_ROUTE_DOCK:
+            m_State = TRADE_ROUTE_FORMATION_WAIT;
             continue;
-        case kTradeRouteFormationWait:
-            if (AddFormationWaitDirective(Out))
+        case TRADE_ROUTE_FORMATION_WAIT:
+            if (AddFormationWaitDirective(out))
                 return GetStatus();
-            State = kTradeRouteGoto;
+            m_State = TRADE_ROUTE_GOTO;
             continue;
-        case kTradeRouteDone:
+        case TRADE_ROUTE_DONE:
             return GetStatus();
         default:
             continue;
@@ -551,23 +551,23 @@ int FTradeRoute::Update(std::list<FObjListDirective*>* Out)
 }
 
 // FUN_06f07950.
-bool FTradeRoute::AddFormationWaitDirective(std::list<FObjListDirective*>* Out)
+bool CTradeRoute::AddFormationWaitDirective(std::list<CObjListDirective*>* out)
 {
-    std::vector<FContentShipBase*> Members;
-    CollectFormationMembers(&Members, Ship->FormationId);               // FUN_06f66220
-    for (std::vector<FContentShipBase*>::iterator It = Members.begin(); It != Members.end(); ++It)
+    std::vector<CContentShipBase*> members;
+    CollectFormationMembers(&members, m_Ship->m_FormationID);               // FUN_06f66220
+    for (std::vector<CContentShipBase*>::iterator it = members.begin(); it != members.end(); ++it)
     {
-        if ((*It)->SpaceObjId == Ship->SpaceObjId)
+        if ((*it)->m_SpaceObjID == m_Ship->m_SpaceObjID)
             continue;
-        if (!(*It)->IsInTradeLane())                                      // FUN_06f57710
+        if (!(*it)->IsInTradeLane())                                      // FUN_06f57710
             continue;
-        TRefHandle<FObjListDirective> Directive;
-        CreateObjListDirective(OBJLIST_DELAY, &Directive.Pointer);
-        FObjListDelay* Delay = static_cast<FObjListDelay*>(Directive.Pointer);
-        Delay->SetDelay(1.0f);
-        Delay->Op.Priority = 1;
-        Out->push_back(Directive.Pointer);                              // FUN_06f1e390 + AddRef
-        Directive->AddRef();
+        RefHandle<CObjListDirective> directive;
+        CreateObjListDirective(OBJLIST_DELAY, &directive.pointer);
+        CObjListDelay* delay = static_cast<CObjListDelay*>(directive.pointer);
+        delay->SetDelay(1.0f);
+        delay->m_Op.m_Priority = 1;
+        out->push_back(directive.pointer);                              // FUN_06f1e390 + AddRef
+        directive->AddRef();
         return true;
     }
     return false;
@@ -578,88 +578,88 @@ bool FTradeRoute::AddFormationWaitDirective(std::list<FObjListDirective*>* Out)
 // ---------------------------------------------------------------------------------------
 
 // FUN_06f06fe0. The route (0x20): Ship = Desc->Ship, State 0, Center =
-// the GetRadius centre of TargetId2, Range = its radius + DAT_06fb83b4 (3000), +0x1c = 0.
-FTradeGuide::FTradeGuide(FGuideDesc const* Desc)
-    : FTargetGuide(Desc)
-    , TradeGood(Desc->TradeGood)
-    , ReturnGood(Desc->ReturnGood)
+// the GetRadius centre of m_TargetID2, Range = its radius + DAT_06fb83b4 (3000), +0x1c = 0.
+CTradeGuide::CTradeGuide(CGuideDesc const* desc)
+    : CTargetGuide(desc)
+    , m_TradeGood(desc->m_TradeGood)
+    , m_ReturnGood(desc->m_ReturnGood)
 {
-    float Radius;
-    Vector RadiusCenter;
-    pub::SpaceObj::GetRadius(TargetId2, Radius, RadiusCenter);
-    FTradeRoute* NewRoute = new FTradeRoute();
-    NewRoute->Ship = Desc->Ship;
-    NewRoute->State = 0;
-    NewRoute->Center = RadiusCenter;
-    NewRoute->Range = Radius + 3000.0f;
-    NewRoute->Field_0x1c = 0;
-    Route = NewRoute;
+    float radius;
+    Vector radiusCenter;
+    pub::SpaceObj::GetRadius(m_TargetID2, radius, radiusCenter);
+    CTradeRoute* newRoute = new CTradeRoute();
+    newRoute->m_Ship = desc->m_Ship;
+    newRoute->m_State = 0;
+    newRoute->m_Center = radiusCenter;
+    newRoute->m_Range = radius + 3000.0f;
+    newRoute->Field_0x1c = 0;
+    m_Route = newRoute;
 }
 
-FTradeGuide::FTradeGuide(FTradeGuide const& Other)
-    : FTargetGuide(Other)
-    , State(Other.State)
-    , TradeGood(Other.TradeGood)
-    , ReturnGood(Other.ReturnGood)
+CTradeGuide::CTradeGuide(CTradeGuide const& other)
+    : CTargetGuide(other)
+    , m_State(other.m_State)
+    , m_TradeGood(other.m_TradeGood)
+    , m_ReturnGood(other.m_ReturnGood)
 {
-    Route = Other.Route != nullptr ? static_cast<FTradeRoute*>(Other.Route->Clone()) : nullptr;
+    m_Route = other.m_Route != nullptr ? static_cast<CTradeRoute*>(other.m_Route->Clone()) : nullptr;
 }
 
-FTradeGuide::~FTradeGuide()
+CTradeGuide::~CTradeGuide()
 {
-    delete Route;                                                       // FUN_06fa8fe0
+    delete m_Route;                                                       // FUN_06fa8fe0
 }
 
 // FUN_06f07180.
-FContentGuide* FTradeGuide::Clone()
+CContentGuide* CTradeGuide::Clone()
 {
-    return new FTradeGuide(*this);
+    return new CTradeGuide(*this);
 }
 
 // FUN_06f07240. Retail also builds an outer local directive list that nothing fills and tears
 // it down on the way out; the port keeps it as the same local. A State above 3 spins the loop
 // as in retail.
-void FTradeGuide::Start()
+void CTradeGuide::Start()
 {
-    FMissionDirectiveList UnusedDirectives;
+    MissionDirectiveList unusedDirectives;
     for (;;)
     {
-        switch (State)
+        switch (m_State)
         {
-        case kTradeGuideRoute:
+        case TRADE_GUIDE_ROUTE:
         {
-            FMissionDirectiveList Next;
-            if (Route->Update(&Next.Items) == kGuideRouteFinished)
+            MissionDirectiveList next;
+            if (m_Route->Update(&next.m_Items) == GUIDE_ROUTE_FINISHED)
             {
-                State = kTradeGuideDock;
+                m_State = TRADE_GUIDE_DOCK;
                 continue;
             }
-            Ship->SetDirectives(&Next.Items, 0);                        // FUN_06f57840
+            m_Ship->SetDirectives(&next.m_Items, 0);                        // FUN_06f57840
             return;
         }
-        case kTradeGuideDock:
+        case TRADE_GUIDE_DOCK:
             IssueDockDirective();
-            State = kTradeGuideDocking;
+            m_State = TRADE_GUIDE_DOCKING;
             return;
-        case kTradeGuideDocking:
+        case TRADE_GUIDE_DOCKING:
         {
-            unsigned int const ShipId = Ship->SpaceObjId;
-            unsigned int DockTarget;
-            int DockIndex;
-            if (GetShipDockingTarget(&ShipId, &DockTarget, &DockIndex, nullptr))   // FUN_06f6eca0
+            unsigned int const shipID = m_Ship->m_SpaceObjID;
+            unsigned int dockTarget;
+            int dockIndex;
+            if (GetShipDockingTarget(&shipID, &dockTarget, &dockIndex, nullptr))   // FUN_06f6eca0
             {
                 IssueDelayDirective();
-                State = kTradeGuideLaunch;
+                m_State = TRADE_GUIDE_LAUNCH;
                 return;
             }
             SwapTargets();
-            State = kTradeGuideRoute;
+            m_State = TRADE_GUIDE_ROUTE;
             continue;
         }
-        case kTradeGuideLaunch:
+        case TRADE_GUIDE_LAUNCH:
             IssueLaunchDirective();
             SwapTargets();
-            State = kTradeGuideRoute;
+            m_State = TRADE_GUIDE_ROUTE;
             continue;
         default:
             continue;
@@ -668,116 +668,116 @@ void FTradeGuide::Start()
 }
 
 // LAB_06f061a0: +0x24 = 0.
-void FTradeGuide::Reset()
+void CTradeGuide::Reset()
 {
-    State = kTradeGuideRoute;
+    m_State = TRADE_GUIDE_ROUTE;
 }
 
 // LAB_06f0af30.
-void FTradeGuide::OnDirectivesDone(int CompletedBehavior, int DirectiveResult)
+void CTradeGuide::OnDirectivesDone(int completedBehavior, int directiveResult)
 {
-    (void)CompletedBehavior;
-    (void)DirectiveResult;
+    (void)completedBehavior;
+    (void)directiveResult;
     Start();
 }
 
 // LAB_06f07120.
-void FTradeGuide::SetShip(FContentNpcShip* InShip)
+void CTradeGuide::SetShip(CContentNpcShip* inShip)
 {
-    Ship = InShip;
-    Route->SetShip(InShip);
+    m_Ship = inShip;
+    m_Route->SetShip(inShip);
 }
 
 // LAB_06f07140.
-unsigned int FTradeGuide::GetTradeGood()
+unsigned int CTradeGuide::GetTradeGood()
 {
-    return TradeGood;
+    return m_TradeGood;
 }
 
 // LAB_06f07150.
-unsigned int FTradeGuide::GetReturnGood()
+unsigned int CTradeGuide::GetReturnGood()
 {
-    return ReturnGood;
+    return m_ReturnGood;
 }
 
 // LAB_06f076c0: goods and targets swapped; the route aims at the new
-// TargetId2: Center = its GetLocation position (the GetRadius centre is fetched and unused),
+// m_TargetID2: Center = its GetLocation position (the GetRadius centre is fetched and unused),
 // Range = its radius + 3000, State 0.
-void FTradeGuide::SwapTargets()
+void CTradeGuide::SwapTargets()
 {
-    unsigned int const Good = TradeGood;
-    TradeGood = ReturnGood;
-    ReturnGood = Good;
-    FTargetGuide::SwapTargets();
+    unsigned int const good = m_TradeGood;
+    m_TradeGood = m_ReturnGood;
+    m_ReturnGood = good;
+    CTargetGuide::SwapTargets();
 
-    Vector Position;
-    Matrix Orientation;
-    pub::SpaceObj::GetLocation(TargetId2, Position, Orientation);
-    float Radius;
-    Vector RadiusCenter;
-    pub::SpaceObj::GetRadius(TargetId2, Radius, RadiusCenter);
-    Route->Range = Radius + 3000.0f;                                    // DAT_06fb83b4
-    Route->Center = Position;
-    Route->State = 0;
+    Vector position;
+    Matrix orientation;
+    pub::SpaceObj::GetLocation(m_TargetID2, position, orientation);
+    float radius;
+    Vector radiusCenter;
+    pub::SpaceObj::GetRadius(m_TargetID2, radius, radiusCenter);
+    m_Route->m_Range = radius + 3000.0f;                                    // DAT_06fb83b4
+    m_Route->m_Center = position;
+    m_Route->m_State = 0;
 }
 
-// FUN_06f07470. Legs to TargetId2 (flags 1, range 1500, seventh argument 1). No legs, or a
-// free first leg: dock type 2 at TargetId2. A lane first leg: within 10000 (DAT_06fd0648,
+// FUN_06f07470. Legs to m_TargetID2 (flags 1, range 1500, seventh argument 1). No legs, or a
+// free first leg: dock type 2 at m_TargetID2. A lane first leg: within 10000 (DAT_06fd0648,
 // not greater, so NaN counts as within) of its first ring -> type 2 at that ring; else type 3
 // towards it: the unit direction times 10000 (x / y rounded to float after the
 // normalisation, z kept on the x87 stack), OutFloat 500. Retail does not add the ship
 // position (06f075dc-06f0761a), so FleeBehavior's point goto headed 10000 from the system
 // origin; the port adds it, as the patrol route's flee does.
-bool FTradeGuide::RequestFleeDestination(pub::AI::ContentCallback::FleeDestinationType& OutType,
-                                         Vector& OutPosition, unsigned int& OutParam,
-                                         float& OutFloat)
+bool CTradeGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestinationType& outType,
+                                         Vector& outPosition, unsigned int& outParam,
+                                         float& outFloat)
 {
-    std::list<FNnPathLeg> Legs;                                         // FUN_06f93640
-    Vector const ShipPosition = GetShipPosition(Ship);
-    Vector TargetPosition;
-    Matrix Orientation;
-    pub::SpaceObj::GetLocation(TargetId2, TargetPosition, Orientation);
-    float const Range = 1500.0f;
-    BuildNnPath(Ship->GetSystem(), &ShipPosition, &TargetPosition, &Legs, 1, &Range, 1);
+    std::list<NNPathLeg> legs;                                         // FUN_06f93640
+    Vector const shipPosition = GetShipPosition(m_Ship);
+    Vector targetPosition;
+    Matrix orientation;
+    pub::SpaceObj::GetLocation(m_TargetID2, targetPosition, orientation);
+    float const range = 1500.0f;
+    BuildNNPath(m_Ship->GetSystem(), &shipPosition, &targetPosition, &legs, 1, &range, 1);
 
-    if (Legs.empty() || Legs.front().Kind == kNnPathLegFlight)
+    if (legs.empty() || legs.front().kind == NN_PATH_LEG_FLIGHT)
     {
-        OutType = pub::AI::ContentCallback::FleeDestDock;
-        OutParam = TargetId2;
+        outType = pub::AI::CContentCallback::FLEE_DEST_DOCK;
+        outParam = m_TargetID2;
         return true;
     }
 
-    FNnPathLeg const& First = Legs.front();
-    Vector RingPosition;
-    Matrix RingOrientation;
-    pub::SpaceObj::GetLocation(First.ObjectA, RingPosition, RingOrientation);
-    double const Dz = (double)RingPosition.z - ShipPosition.z;
-    float const Dy = (float)((double)RingPosition.y - ShipPosition.y);
-    float const Dx = (float)((double)RingPosition.x - ShipPosition.x);
-    double const LengthSquared =
-        ((double)Dx * Dx + (double)Dy * Dy) + Dz * Dz;
-    if (!(LengthSquared > GGuideLaneEntryRangeSquared))
+    NNPathLeg const& first = legs.front();
+    Vector ringPosition;
+    Matrix ringOrientation;
+    pub::SpaceObj::GetLocation(first.objectA, ringPosition, ringOrientation);
+    double const dz = (double)ringPosition.z - shipPosition.z;
+    float const dy = (float)((double)ringPosition.y - shipPosition.y);
+    float const dx = (float)((double)ringPosition.x - shipPosition.x);
+    double const lengthSquared =
+        ((double)dx * dx + (double)dy * dy) + dz * dz;
+    if (!(lengthSquared > g_GuideLaneEntryRangeSquared))
     {
-        OutType = pub::AI::ContentCallback::FleeDestDock;
-        OutParam = First.ObjectA;
+        outType = pub::AI::CContentCallback::FLEE_DEST_DOCK;
+        outParam = first.objectA;
         return true;
     }
 
-    float const Inverse = (float)(1.0 / std::sqrt(LengthSquared));
-    float const Nx = (float)((double)Dx * Inverse);
-    float const Ny = (float)((double)Dy * Inverse);
-    double const Nz = Dz * Inverse;
+    float const inverse = (float)(1.0 / std::sqrt(lengthSquared));
+    float const nx = (float)((double)dx * inverse);
+    float const ny = (float)((double)dy * inverse);
+    double const nz = dz * inverse;
     // Retail stores the scaled direction itself (06f075dc..06f0761a), which FleeBehavior reads
     // as an absolute point 10000 from the system origin; the port adds the ship's position, as
     // the patrol route's flee (LAB_06f0bc40) does.
-    float const Sx = (float)((double)Nx * 10000.0);
-    float const Sy = (float)((double)Ny * 10000.0);
-    float const Sz = (float)(Nz * 10000.0);
-    OutPosition.x = (float)((double)Sx + ShipPosition.x);
-    OutPosition.y = (float)((double)Sy + ShipPosition.y);
-    OutPosition.z = (float)((double)Sz + ShipPosition.z);
-    OutType = pub::AI::ContentCallback::FleeDestPoint;
-    OutFloat = 500.0f;
+    float const sx = (float)((double)nx * 10000.0);
+    float const sy = (float)((double)ny * 10000.0);
+    float const sz = (float)(nz * 10000.0);
+    outPosition.x = (float)((double)sx + shipPosition.x);
+    outPosition.y = (float)((double)sy + shipPosition.y);
+    outPosition.z = (float)((double)sz + shipPosition.z);
+    outType = pub::AI::CContentCallback::FLEE_DEST_POINT;
+    outFloat = 500.0f;
     return true;
 }
 
@@ -786,45 +786,45 @@ bool FTradeGuide::RequestFleeDestination(pub::AI::ContentCallback::FleeDestinati
 // ---------------------------------------------------------------------------------------
 
 // CreateGuide case 4 (06f06051): +0x24 = 0, +0x28 = 0 (FUN_06f0de80 with null),
-// +0x2c = Desc->WanderZone, +0x30 / +0x34 / +0x38 = 1500 / 3000 / 500.
-FWanderGuide::FWanderGuide(FGuideDesc const* Desc)
-    : FTargetGuide(Desc)
-    , Zone(Desc->WanderZone)
+// +0x2c = Desc->m_WanderZone, +0x30 / +0x34 / +0x38 = 1500 / 3000 / 500.
+CWanderGuide::CWanderGuide(CGuideDesc const* desc)
+    : CTargetGuide(desc)
+    , m_Zone(desc->m_WanderZone)
 {
 }
 
 // Clone body: +0x28 copied and AddRef'ed when set (the holder's copy).
-FWanderGuide::FWanderGuide(FWanderGuide const& Other)
-    : FTargetGuide(Other)
-    , State(Other.State)
-    , Directive(Other.Directive)
-    , Zone(Other.Zone)
-    , MinRange(Other.MinRange)
-    , MaxRange(Other.MaxRange)
-    , Height(Other.Height)
+CWanderGuide::CWanderGuide(CWanderGuide const& other)
+    : CTargetGuide(other)
+    , m_State(other.m_State)
+    , m_Directive(other.m_Directive)
+    , m_Zone(other.m_Zone)
+    , m_MinRange(other.m_MinRange)
+    , m_MaxRange(other.m_MaxRange)
+    , m_Height(other.m_Height)
 {
 }
 
 // FUN_06f0b300: +0x28 released when set and cleared (the member's destructor).
-FWanderGuide::~FWanderGuide() = default;
+CWanderGuide::~CWanderGuide() = default;
 
 // FUN_06f0b350.
-FContentGuide* FWanderGuide::Clone()
+CContentGuide* CWanderGuide::Clone()
 {
-    return new FWanderGuide(*this);
+    return new CWanderGuide(*this);
 }
 
 // LAB_06f061a0: +0x24 = 0.
-void FWanderGuide::Reset()
+void CWanderGuide::Reset()
 {
-    State = 0;
+    m_State = 0;
 }
 
 // LAB_06f0af30.
-void FWanderGuide::OnDirectivesDone(int CompletedBehavior, int DirectiveResult)
+void CWanderGuide::OnDirectivesDone(int completedBehavior, int directiveResult)
 {
-    (void)CompletedBehavior;
-    (void)DirectiveResult;
+    (void)completedBehavior;
+    (void)directiveResult;
     Start();
 }
 
@@ -832,215 +832,215 @@ void FWanderGuide::OnDirectivesDone(int CompletedBehavior, int DirectiveResult)
 //   An obstacle near the ship (FindObstacleCenter, range DAT_06fce590): a GotoVec 200 away
 //   from its centre (range 100).
 //   Else 16 candidate points around (ship x, Height, ship z) (PickPointsAround with
-//   MinRange / MaxRange), tried from a random start index, each index once: a point is taken
+//   m_MinRange / MaxRange), tried from a random start index, each index once: a point is taken
 //   when it lies in the zone (ClassifyPoint < 1.0) or there is no zone, and the segment to it
-//   is clear (IsSegmentClear). Found: a GotoVec to it (range 500); a MinRange below 1500 is
+//   is clear (IsSegmentClear). Found: a GotoVec to it (range 500); a m_MinRange below 1500 is
 //   reset to 1500 / 3000.
-//   None found: MinRange > 100 -> a 0.5 s Delay and both ranges halved; else the ranges are
+//   None found: m_MinRange > 100 -> a 0.5 s Delay and both ranges halved; else the ranges are
 //   reset and, with a zone, a GotoVec towards the zone (its position when within 1000,
 //   else 1000 towards it; range 250).
 //   Each new directive replaces +0x28 (FUN_06f0de80); the tail hands +0x28 to the ship as its
 //   only directive (also when nothing new was made).
-void FWanderGuide::Start()
+void CWanderGuide::Start()
 {
-    if (State == 0)
-        State = 1;
+    if (m_State == 0)
+        m_State = 1;
 
-    Vector const ShipPosition = GetShipPosition(Ship);
-    FSystemInfo* System = Ship->GetSystem();
-    Vector Obstacle;
-    if (FindObstacleCenter(System->SystemId, ShipPosition, GWanderObstacleRange, &Obstacle))
+    Vector const shipPosition = GetShipPosition(m_Ship);
+    CSystemInfo* system = m_Ship->GetSystem();
+    Vector obstacle;
+    if (FindObstacleCenter(system->m_SystemID, shipPosition, g_WanderObstacleRange, &obstacle))
     {
-        Vector Away = SubtractVectors(ShipPosition, Obstacle);         // 06f0b4a5
-        double const Length = std::sqrt(                                // FUN_06f0bb50
-            ((double)Away.x * Away.x + (double)Away.y * Away.y) +
-            (double)Away.z * Away.z);
-        double const Inverse = 1.0 / Length;
-        double const X = Away.x * Inverse;
-        Away.y = (float)(Away.y * Inverse);
-        Away.z = (float)(Away.z * Inverse);
-        Away.x = (float)(X * 200.0);                         // DAT_06fb8578
-        Away.y = (float)((double)Away.y * 200.0);
-        Away.z = (float)((double)Away.z * 200.0);
+        Vector away = SubtractVectors(shipPosition, obstacle);         // 06f0b4a5
+        double const length = std::sqrt(                                // FUN_06f0bb50
+            ((double)away.x * away.x + (double)away.y * away.y) +
+            (double)away.z * away.z);
+        double const inverse = 1.0 / length;
+        double const x = away.x * inverse;
+        away.y = (float)(away.y * inverse);
+        away.z = (float)(away.z * inverse);
+        away.x = (float)(x * 200.0);                         // DAT_06fb8578
+        away.y = (float)((double)away.y * 200.0);
+        away.z = (float)((double)away.z * 200.0);
 
-        TRefHandle<FObjListDirective> New;
-        CreateObjListDirective(OBJLIST_GOTO_VEC, &New.Pointer);
-        Vector const Destination = Add(ShipPosition, Away);             // FUN_06f0bb80
-        FObjListGotoVec* Goto = static_cast<FObjListGotoVec*>(New.Pointer);
-        Goto->SetDestination(&Destination, 100.0f, -1.0f, 0, false, false);   // FUN_06f26460
-        Goto->Op.bGotoCruise = 0;
-        Goto->Op.bGotoNoCruise = 1;
-        Goto->Op.bFlyThrough = 1;
-        Goto->Op.Priority = 1;
-        AssignDirective(&Directive.Pointer, New);
-        IssueOnlyDirective(Ship, Directive);
+        RefHandle<CObjListDirective> newObject;
+        CreateObjListDirective(OBJLIST_GOTO_VEC, &newObject.pointer);
+        Vector const destination = Add(shipPosition, away);             // FUN_06f0bb80
+        CObjListGotoVec* objListGotoVec = static_cast<CObjListGotoVec*>(newObject.pointer);
+        objListGotoVec->SetDestination(&destination, 100.0f, -1.0f, 0, false, false);   // FUN_06f26460
+        objListGotoVec->m_Op.m_GotoCruise = 0;
+        objListGotoVec->m_Op.m_GotoNoCruise = 1;
+        objListGotoVec->m_Op.m_FlyThrough = 1;
+        objListGotoVec->m_Op.m_Priority = 1;
+        AssignDirective(&m_Directive.pointer, newObject);
+        IssueOnlyDirective(m_Ship, m_Directive);
         return;
     }
 
-    Vector Center;
-    Center.x = ShipPosition.x;
-    Center.y = Height;
-    Center.z = ShipPosition.z;
-    Vector Points[16];
-    PickPointsAround(&Center, &MinRange, MaxRange, Points);             // FUN_06f61430
+    Vector center;
+    center.x = shipPosition.x;
+    center.y = m_Height;
+    center.z = shipPosition.z;
+    Vector points[16];
+    PickPointsAround(&center, &m_MinRange, m_MaxRange, points);             // FUN_06f61430
 
-    std::vector<int> Used;
-    Used.reserve(16);
-    bool bFound = false;
-    Vector Destination = {};
-    for (unsigned int Attempt = 0; Attempt < 16; ++Attempt)
+    std::vector<int> used;
+    used.reserve(16);
+    bool found = false;
+    Vector destination = {};
+    for (unsigned int attempt = 0; attempt < 16; ++attempt)
     {
-        int Index = (std::rand() * 16) / 32768;
+        int index = (std::rand() * 16) / 32768;
         for (;;)
         {
-            bool bSeen = false;
-            for (std::vector<int>::iterator It = Used.begin(); It != Used.end(); ++It)
+            bool seen = false;
+            for (std::vector<int>::iterator it = used.begin(); it != used.end(); ++it)
             {
-                if (*It == (Index & 0xf))
+                if (*it == (index & 0xf))
                 {
-                    bSeen = true;
+                    seen = true;
                     break;
                 }
             }
-            if (!bSeen)
+            if (!seen)
                 break;
-            ++Index;
+            ++index;
         }
-        Index &= 0xf;
-        Used.push_back(Index);                                          // FUN_06eb5770
+        index &= 0xf;
+        used.push_back(index);                                          // FUN_06eb5770
 
-        if (Zone != nullptr && !(pub::Zone::ClassifyPoint(*Zone, Points[Index]) < 1.0f))
+        if (m_Zone != nullptr && !(pub::Zone::ClassifyPoint(*m_Zone, points[index]) < 1.0f))
             continue;
-        if (IsSegmentClear(&ShipPosition, &Points[Index], Ship->GetSystem()))
+        if (IsSegmentClear(&shipPosition, &points[index], m_Ship->GetSystem()))
         {
-            bFound = true;
-            Destination = Points[Index];
+            found = true;
+            destination = points[index];
             break;
         }
     }
 
-    if (bFound)
+    if (found)
     {
-        TRefHandle<FObjListDirective> New;
-        CreateObjListDirective(OBJLIST_GOTO_VEC, &New.Pointer);
-        FObjListGotoVec* Goto = static_cast<FObjListGotoVec*>(New.Pointer);
-        Goto->SetDestination(&Destination, 500.0f, -1.0f, 0, false, false);
-        Goto->Op.bGotoCruise = 0;
-        Goto->Op.bGotoNoCruise = 1;
-        Goto->Op.bFlyThrough = 1;
-        Goto->Op.Priority = 1;
-        AssignDirective(&Directive.Pointer, New);
-        if (MinRange < 1500.0f)
+        RefHandle<CObjListDirective> newObject;
+        CreateObjListDirective(OBJLIST_GOTO_VEC, &newObject.pointer);
+        CObjListGotoVec* objListGotoVec = static_cast<CObjListGotoVec*>(newObject.pointer);
+        objListGotoVec->SetDestination(&destination, 500.0f, -1.0f, 0, false, false);
+        objListGotoVec->m_Op.m_GotoCruise = 0;
+        objListGotoVec->m_Op.m_GotoNoCruise = 1;
+        objListGotoVec->m_Op.m_FlyThrough = 1;
+        objListGotoVec->m_Op.m_Priority = 1;
+        AssignDirective(&m_Directive.pointer, newObject);
+        if (m_MinRange < 1500.0f)
         {
-            MaxRange = 3000.0f;
-            MinRange = 1500.0f;
+            m_MaxRange = 3000.0f;
+            m_MinRange = 1500.0f;
         }
     }
-    else if (MinRange > 100.0f)
+    else if (m_MinRange > 100.0f)
     {
-        TRefHandle<FObjListDirective> New;
-        CreateObjListDirective(OBJLIST_DELAY, &New.Pointer);
-        FObjListDelay* Delay = static_cast<FObjListDelay*>(New.Pointer);
-        Delay->SetDelay(0.5f);
-        Delay->Op.Priority = 1;
-        AssignDirective(&Directive.Pointer, New);
-        MinRange = (float)(MinRange * 0.5);                  // DAT_06fb74e0 (double)
-        MaxRange = (float)(MaxRange * 0.5);
+        RefHandle<CObjListDirective> newObject;
+        CreateObjListDirective(OBJLIST_DELAY, &newObject.pointer);
+        CObjListDelay* delay = static_cast<CObjListDelay*>(newObject.pointer);
+        delay->SetDelay(0.5f);
+        delay->m_Op.m_Priority = 1;
+        AssignDirective(&m_Directive.pointer, newObject);
+        m_MinRange = (float)(m_MinRange * 0.5);                  // DAT_06fb74e0 (double)
+        m_MaxRange = (float)(m_MaxRange * 0.5);
     }
     else
     {
-        MaxRange = 3000.0f;
-        MinRange = 1500.0f;
-        if (Zone != nullptr)
+        m_MaxRange = 3000.0f;
+        m_MinRange = 1500.0f;
+        if (m_Zone != nullptr)
         {
-            Vector const ZonePosition = pub::Zone::GetPos(*Zone);
-            Vector Toward;
-            Toward.x = ZonePosition.x - ShipPosition.x;
-            Toward.y = ZonePosition.y - ShipPosition.y;
-            Toward.z = ZonePosition.z - ShipPosition.z;
-            double const LengthSquared =
-                ((double)Toward.z * Toward.z + (double)Toward.y * Toward.y) +
-                (double)Toward.x * Toward.x;
-            Vector Target;
-            if (!(LengthSquared > 1000000.0))                           // DAT_06fb8570
+            Vector const zonePosition = pub::Zone::GetPos(*m_Zone);
+            Vector toward;
+            toward.x = zonePosition.x - shipPosition.x;
+            toward.y = zonePosition.y - shipPosition.y;
+            toward.z = zonePosition.z - shipPosition.z;
+            double const lengthSquared =
+                ((double)toward.z * toward.z + (double)toward.y * toward.y) +
+                (double)toward.x * toward.x;
+            Vector target;
+            if (!(lengthSquared > 1000000.0))                           // DAT_06fb8570
             {
-                Target = ZonePosition;
+                target = zonePosition;
             }
             else
             {
-                double const Inverse = 1.0 / std::sqrt(LengthSquared);
-                double const X = Toward.x * Inverse;
-                Toward.y = (float)(Toward.y * Inverse);
-                Toward.z = (float)(Toward.z * Inverse);
-                Toward.x = (float)(X * 1000.0);              // DAT_06fb856c
-                Toward.y = (float)((double)Toward.y * 1000.0);
-                double const Z = (double)Toward.z * 1000.0;
-                Toward.z = (float)Z;
-                Target.x = (float)((double)ShipPosition.x + Toward.x);
-                Target.y = (float)((double)Toward.y + ShipPosition.y);
-                Target.z = (float)(Z + ShipPosition.z);
+                double const inverse = 1.0 / std::sqrt(lengthSquared);
+                double const x = toward.x * inverse;
+                toward.y = (float)(toward.y * inverse);
+                toward.z = (float)(toward.z * inverse);
+                toward.x = (float)(x * 1000.0);              // DAT_06fb856c
+                toward.y = (float)((double)toward.y * 1000.0);
+                double const z = (double)toward.z * 1000.0;
+                toward.z = (float)z;
+                target.x = (float)((double)shipPosition.x + toward.x);
+                target.y = (float)((double)toward.y + shipPosition.y);
+                target.z = (float)(z + shipPosition.z);
             }
 
-            TRefHandle<FObjListDirective> New;
-            CreateObjListDirective(OBJLIST_GOTO_VEC, &New.Pointer);
-            FObjListGotoVec* Goto = static_cast<FObjListGotoVec*>(New.Pointer);
-            Goto->SetDestination(&Target, 250.0f, -1.0f, 0, false, false);
-            Goto->Op.bGotoCruise = 0;
-            Goto->Op.bGotoNoCruise = 1;
-            Goto->Op.bFlyThrough = 1;
-            Goto->Op.Priority = 1;
-            AssignDirective(&Directive.Pointer, New);
+            RefHandle<CObjListDirective> newObject;
+            CreateObjListDirective(OBJLIST_GOTO_VEC, &newObject.pointer);
+            CObjListGotoVec* objListGotoVec = static_cast<CObjListGotoVec*>(newObject.pointer);
+            objListGotoVec->SetDestination(&target, 250.0f, -1.0f, 0, false, false);
+            objListGotoVec->m_Op.m_GotoCruise = 0;
+            objListGotoVec->m_Op.m_GotoNoCruise = 1;
+            objListGotoVec->m_Op.m_FlyThrough = 1;
+            objListGotoVec->m_Op.m_Priority = 1;
+            AssignDirective(&m_Directive.pointer, newObject);
         }
     }
 
-    IssueOnlyDirective(Ship, Directive);
+    IssueOnlyDirective(m_Ship, m_Directive);
 }
 
 // FUN_06f06260 (RET 0x10). The class list is copied
 // for each FindTargetBase call (FUN_06eb35b0 into the by-value argument).
-void FGuideDesc::SetTargets(unsigned int const* Id1, unsigned int const* Id2,
-                            std::vector<unsigned int> const* ClassIds, int const* Rep)
+void CGuideDesc::SetTargets(unsigned int const* id1, unsigned int const* id2,
+                            std::vector<unsigned int> const* classIDs, int const* rep)
 {
-    TargetId1 = *Id1;
-    TargetId2 = *Id2;
-    TargetBase1 = FindTargetBase(Id1, *ClassIds, Rep);
-    TargetBase2 = FindTargetBase(Id2, *ClassIds, Rep);
+    m_TargetID1 = *id1;
+    m_TargetID2 = *id2;
+    m_TargetBase1 = FindTargetBase(id1, *classIDs, rep);
+    m_TargetBase2 = FindTargetBase(id2, *classIDs, rep);
 }
 
 // FUN_06f06300 (RET 0x18).
-FContentBase* FGuideDesc::FindTargetBase(unsigned int const* ObjectId,
-                                         std::vector<unsigned int> ClassIds, int const* Rep)
+CContentBase* CGuideDesc::FindTargetBase(unsigned int const* objectID,
+                                         std::vector<unsigned int> classIDs, int const* rep)
 {
-    (void)ClassIds;                                         // freed at 06f064fd, never read
-    unsigned int BaseId = 0;
-    unsigned int Type;
-    pub::SpaceObj::GetType(*ObjectId, Type);
-    if ((Type & OBJ_JUMP_GATE) != 0)
+    (void)classIDs;                                         // freed at 06f064fd, never read
+    unsigned int baseID = 0;
+    unsigned int type;
+    pub::SpaceObj::GetType(*objectID, type);
+    if ((type & OBJ_JUMP_GATE) != 0)
     {
         // Through a jump object, a random base of the destination system
         // that accepts the ship's affiliation (rejected ones leave the list).
-        unsigned int SystemId;
-        unsigned int JumpTarget;
-        pub::SpaceObj::GetJumpTarget(*ObjectId, SystemId, JumpTarget);
-        unsigned int Bases[0x14];
-        unsigned int Count = 0;
-        pub::GetBases(SystemId, Bases, 0x14, Count);
-        std::vector<unsigned int> Candidates;
-        Candidates.reserve(Count);
-        for (unsigned int Index = 0; Index < Count; ++Index)
-            Candidates.push_back(Bases[Index]);                                 // FUN_06f937c0
-        while (!Candidates.empty() && BaseId == 0)
+        unsigned int systemID;
+        unsigned int jumpTarget;
+        pub::SpaceObj::GetJumpTarget(*objectID, systemID, jumpTarget);
+        unsigned int bases[0x14];
+        unsigned int count = 0;
+        pub::GetBases(systemID, bases, 0x14, count);
+        std::vector<unsigned int> candidates;
+        candidates.reserve(count);
+        for (unsigned int index = 0; index < count; ++index)
+            candidates.push_back(bases[index]);                                 // FUN_06f937c0
+        while (!candidates.empty() && baseID == 0)
         {
-            int const Pick = (rand() * (int)Candidates.size()) / 32768;
-            if (IsBaseOfAffiliation(Rep, &Candidates[(size_t)Pick]))  // FUN_06f6cb60
-                BaseId = Candidates[(size_t)Pick];
+            int const pick = (rand() * (int)candidates.size()) / 32768;
+            if (IsBaseOfAffiliation(rep, &candidates[(size_t)pick]))  // FUN_06f6cb60
+                baseID = candidates[(size_t)pick];
             else
-                Candidates.erase(Candidates.begin() + Pick);
+                candidates.erase(candidates.begin() + pick);
         }
     }
     else
     {
-        pub::SpaceObj::GetDockingTarget(*ObjectId, BaseId);
+        pub::SpaceObj::GetDockingTarget(*objectID, baseID);
     }
-    return FindContentBaseInfo(&BaseId);                                        // FUN_06eac0c0
+    return FindContentBaseInfo(&baseID);                                        // FUN_06eac0c0
 }

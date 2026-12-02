@@ -17,11 +17,11 @@
 
 namespace Timing
 {
-    COMMON_API void __cdecl init();
-    COMMON_API long long __cdecl read_ticks();
-    COMMON_API double __cdecl seconds(const long long& Ticks);
-    COMMON_API double __cdecl read();
-    COMMON_API void __cdecl UpdateGlobalTime(double Dt);
+    COMMON_API void __cdecl Init();
+    COMMON_API long long __cdecl ReadTicks();
+    COMMON_API double __cdecl Seconds(const long long& ticks);
+    COMMON_API double __cdecl Read();
+    COMMON_API void __cdecl UpdateGlobalTime(double dt);
     COMMON_API double __cdecl GetGlobalTime();
 
     // Common.dll.c Timing::GetMachineSpeed @ 0xa7f20. Lazily measures the CPU's
@@ -41,28 +41,28 @@ namespace Timing
 
         Delta();
 
-        void init();
-        void start();
-        void stop();
+        void Init();
+        void Start();
+        void Stop();
         void swap();
-        double calc_dt();
-        double read_dt();
+        double CalcDt();
+        double ReadDt();
 
-        double Dt;                      // +0x00  last calc_dt / read_dt
-        long long StartTicks;           // +0x08  QPC start
-        long long StopTicks;            // +0x10  QPC stop
-        unsigned long StartTickCount;   // +0x18  GetTickCount start
-        unsigned long StopTickCount;    // +0x1c  GetTickCount stop
-        bool bStarted;                  // +0x20
-        bool bStopped;                  // +0x21
+        double m_Dt;                      // +0x00  last calc_dt / read_dt
+        long long m_StartTicks;           // +0x08  QPC start
+        long long m_StopTicks;            // +0x10  QPC stop
+        unsigned long m_StartTickCount;   // +0x18  GetTickCount start
+        unsigned long m_StopTickCount;    // +0x1c  GetTickCount stop
+        bool m_Started;                  // +0x20
+        bool m_Stopped;                  // +0x21
     };
 }
 
-static_assert(offsetof(Timing::Delta, Dt) == 0x00, "Timing::Delta.Dt");
-static_assert(offsetof(Timing::Delta, StartTicks) == 0x08, "Timing::Delta.StartTicks");
-static_assert(offsetof(Timing::Delta, StopTicks) == 0x10, "Timing::Delta.StopTicks");
-static_assert(offsetof(Timing::Delta, StartTickCount) == 0x18, "Timing::Delta.StartTickCount");
-static_assert(offsetof(Timing::Delta, StopTickCount) == 0x1c, "Timing::Delta.StopTickCount");
-static_assert(offsetof(Timing::Delta, bStarted) == 0x20, "Timing::Delta.bStarted");
-static_assert(offsetof(Timing::Delta, bStopped) == 0x21, "Timing::Delta.bStopped");
+static_assert(offsetof(Timing::Delta, m_Dt) == 0x00, "Timing::Delta.Dt");
+static_assert(offsetof(Timing::Delta, m_StartTicks) == 0x08, "Timing::Delta.StartTicks");
+static_assert(offsetof(Timing::Delta, m_StopTicks) == 0x10, "Timing::Delta.StopTicks");
+static_assert(offsetof(Timing::Delta, m_StartTickCount) == 0x18, "Timing::Delta.StartTickCount");
+static_assert(offsetof(Timing::Delta, m_StopTickCount) == 0x1c, "Timing::Delta.StopTickCount");
+static_assert(offsetof(Timing::Delta, m_Started) == 0x20, "Timing::Delta.bStarted");
+static_assert(offsetof(Timing::Delta, m_Stopped) == 0x21, "Timing::Delta.bStopped");
 static_assert(sizeof(Timing::Delta) == 0x28, "Timing::Delta size (MSVC pack 8)");

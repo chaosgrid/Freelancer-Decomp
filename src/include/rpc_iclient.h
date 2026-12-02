@@ -19,7 +19,7 @@
 //     (slot 10, 0x06d8eed0) LoadLibraryA()s that path to obtain the real client interface
 //     (cached in .data:0x06dbbcd8).
 //   * rpclocal.dll (ordinal 111, 0x06d8eeb0 -> &Client), the copy Server.dll receives:
-//     Startup overwrites SStartupInfo.ModulePath (+0x000) with rpclocal's own module path
+//     Startup overwrites SStartupInfo.modulePath (+0x000) with rpclocal's own module path
 //     before calling Server::Startup.
 //
 // Almost every IClient slot is a packet sender: it allocates a CDAPacket through
@@ -76,10 +76,10 @@ class CDAPacket;
 
 // Argument types. Every one is complete elsewhere; this header only names them, so the
 // class-key of each declaration matches its definition.
-class CCharacterSet;                        // server_characterset.h
+class CharacterSet;                        // server_characterset.h
 class Vector;                               // common_ini.h
-struct BaseHint;                            // common_goods.h (COMMON_API)
-struct CHAT_ID;                             // server_types.h (by value)
+struct CBaseHint;                            // common_goods.h (COMMON_API)
+struct ChatID;                             // server_types.h (by value)
 struct CollisionGroupDesc;                  // common_archetype.h (COMMON_API)
 struct Costume;                             // common_reputation.h (by value, 13 dwords)
 struct SetMissionMessageInfo;                  // rpc_iclient_args.h
@@ -89,7 +89,7 @@ struct DamageList;                          // common_misc.h (COMMON_API)
 struct EquipDesc;                           // common_goods.h (COMMON_API)
 struct EquipDescVector;                     // common_goods.h (COMMON_API)
 struct CommonUpdateObjectInfo;             // rpc_iclient_args.h
-struct FMineExplosion;                      // server_sysdb.h
+struct MineExplosion;                      // server_sysdb.h
 struct FmtStr;                              // common_text.h
 struct PayloadServerActivateObject;        // rpc_iclient_args.h
 struct PayloadServerItemTractored;         // rpc_iclient_args.h
@@ -98,9 +98,9 @@ struct PayloadServerSystemSwitchIn;        // rpc_iclient_args.h
 struct PayloadServerUseItem;               // rpc_iclient_args.h
 struct ServerBurnFuseInfo;                 // rpc_iclient_args.h
 struct ServerCharSelectVerifiedInfo;       // rpc_iclient_args.h
-struct FServerCreateGuidedInfo;             // server_createinfo.h
-struct FServerCreateLootRequest;            // server_createinfo.h
-struct FServerCreateProjectileInfo;         // server_createinfo.h
+struct ServerCreateGuidedInfo;             // server_createinfo.h
+struct ServerCreateLootRequest;            // server_createinfo.h
+struct ServerCreateProjectileInfo;         // server_createinfo.h
 struct ServerLandInfo;                     // rpc_iclient_args.h
 struct ServerLaunchInfo;                   // rpc_iclient_args.h
 struct ServerMissionObjectiveStateInfo;    // rpc_iclient_args.h
@@ -110,14 +110,14 @@ struct ServerSetGroupFeelingsInfo;         // rpc_iclient_args.h
 struct ServerSetMissionObjectivesInfo;     // rpc_iclient_args.h
 struct ServerSetReputationInfo;            // rpc_iclient_args.h
 struct ServerSystemSwitchOutInfo;          // rpc_iclient_args.h
-struct XActivateCruise;                     // server_types.h
-struct XActivateEquip;                      // server_types.h
-struct XActivateThrusters;                  // server_types.h
-struct XFireWeaponInfo;                     // server_types.h
-struct XGoTradelane;                        // server_types.h
-struct XJettisonCargo;                      // server_types.h
-struct XSetTarget;                          // server_types.h
-struct XTractorObjects;                     // server_types.h
+struct ActivateCruiseInfo;                     // server_types.h
+struct ActivateEquipInfo;                      // server_types.h
+struct ActivateThrustersInfo;                  // server_types.h
+struct FireWeaponInfo;                     // server_types.h
+struct GoTradelaneInfo;                        // server_types.h
+struct JettisonCargoInfo;                      // server_types.h
+struct SetTargetInfo;                          // server_types.h
+struct TractorObjectsInfo;                     // server_types.h
 // rpc_iclient_args.h:
 struct PayloadServerAdjustAttitude;        // slot 67
 struct PayloadServerCfgInterfaceNotification; // slot 76
@@ -170,19 +170,19 @@ public:
     //      retail-decorated there as ?FireWeapon@IServerImpl@@UAEXIABUXFireWeaponInfo@@@Z ...)
 
     // +0x000  0x06d8b310  ch1 op 0x02  FLPACKET_COMMON_FIREWEAPON (size 0x40)
-    virtual void SendCommonFireWeapon(unsigned int clientID, const XFireWeaponInfo& info) = 0;
+    virtual void SendCommonFireWeapon(unsigned int clientID, const FireWeaponInfo& info) = 0;
     // +0x004  0x06d8bbb0  ch1 op 0x08  FLPACKET_COMMON_ACTIVATEEQUIP (size 0x28)
-virtual void SendCommonActivateEquip(unsigned int clientID, const XActivateEquip& info) = 0;
+virtual void SendCommonActivateEquip(unsigned int clientID, const ActivateEquipInfo& info) = 0;
     // +0x008  0x06d8bc10  ch1 op 0x0e  FLPACKET_COMMON_ACTIVATECRUISE (size 0x28)
-virtual void SendCommonActivateCruise(unsigned int clientID, const XActivateCruise& info) = 0;
+virtual void SendCommonActivateCruise(unsigned int clientID, const ActivateCruiseInfo& info) = 0;
     // +0x00c  0x06d8bc60  ch1 op 0x15  FLPACKET_COMMON_ACTIVATETHRUSTERS (size 0x28)
-virtual void SendCommonActivateThrusters(unsigned int clientID, const XActivateThrusters& info) = 0;
+virtual void SendCommonActivateThrusters(unsigned int clientID, const ActivateThrustersInfo& info) = 0;
     // +0x010  0x06d8bd50  ch1 op 0x04  FLPACKET_COMMON_SETTARGET (size 0x2c)
-virtual void SendCommonSetTarget(unsigned int clientID, const XSetTarget& info) = 0;
+virtual void SendCommonSetTarget(unsigned int clientID, const SetTargetInfo& info) = 0;
     // +0x014  0x06d8be10  ch1 op 0x1d  FLPACKET_COMMON_TRACTOROBJECTS (size 0x38)
-virtual void SendCommonTractorObjects(unsigned int clientID, const XTractorObjects& info) = 0;
+virtual void SendCommonTractorObjects(unsigned int clientID, const TractorObjectsInfo& info) = 0;
     // +0x018  0x06d8bcb0  ch1 op 0x0f  FLPACKET_COMMON_GOTRADELANE (size 0x30)
-virtual void SendCommonGoTradeLane(unsigned int clientID, const XGoTradelane& info) = 0;
+virtual void SendCommonGoTradeLane(unsigned int clientID, const GoTradelaneInfo& info) = 0;
     // +0x01c  0x06d8bd10  ch1 op 0x10  FLPACKET_COMMON_STOPTRADELANE (size 0x2c)
 // The sender serializes only shipID (06d8bd2d..06d8bd31: [ESP+0x10] -> packet+0x20); the
     // two ring ids are what IServer::StopTradelane sends the other way and what the exe's
@@ -190,7 +190,7 @@ virtual void SendCommonGoTradeLane(unsigned int clientID, const XGoTradelane& in
     virtual void SendCommonStopTradeLane(unsigned int clientID, unsigned int shipID,
                                          unsigned int tradelaneRing1, unsigned int tradelaneRing2) = 0;
     // +0x020  0x06d8bdb0  ch1 op 0x14  FLPACKET_COMMON_JETTISONCARGO (size 0x2c)
-virtual void SendCommonJettisonCargo(unsigned int clientID, const XJettisonCargo& info) = 0;
+virtual void SendCommonJettisonCargo(unsigned int clientID, const JettisonCargoInfo& info) = 0;
 
     // ---- non-senders
 
@@ -224,7 +224,7 @@ virtual void SendCommonJettisonCargo(unsigned int clientID, const XJettisonCargo
     // passes &PlayerDB::login's result (?login@PlayerDB@@QAEEABUSLoginInfo@@I@Z returns E).
     virtual void SendServerLoginResponse(unsigned int clientID, const unsigned char& status) = 0;
     // +0x034  0x06d89890  ch2 op 0x03  FLPACKET_SERVER_CHARACTERINFO (size 0x30)
-virtual void SendServerCharacterInfo(unsigned int clientID, const CCharacterSet& characters) = 0;
+virtual void SendServerCharacterInfo(unsigned int clientID, const CharacterSet& characters) = 0;
     // +0x038  0x06d8a030  ch2 op 0x08  FLPACKET_SERVER_CHARSELECTVERIFIED (size 0x30)
 virtual void SendServerCharSelectVerified(unsigned int clientID, const ServerCharSelectVerifiedInfo& info) = 0;
 
@@ -266,7 +266,7 @@ virtual void SendServerSetShipArch(unsigned int clientID, unsigned int shipArchI
 // 06d8843d FLD float ptr [ESP+0x10] / FSTP float ptr [ECX+0x20].
     virtual void SendServerSetHullStatus(unsigned int clientID, float hullStatus) = 0;
     // +0x05c  0x06d88460  ch2 op 0x48  FLPACKET_SERVER_SETCOLLISIONGROUPS (size 0x2c)
-// Server.dll pushes &PlayerData::collision_groups (06d4f400, slot +0x26c); rpclocal's
+// Server.dll pushes &PlayerData::m_CollisionGroups (06d4f400, slot +0x26c); rpclocal's
     // receiver passes `LEA EAX,[packet+0x20]`, the list inside the packet; freelancer.exe's
     // LAB_00437530 hands it to FUN_004c3f30 (std::list operator= into DAT_0067296c). Nobody
     // tests it for null. The mirror of ?ReqCollisionGroups@IServerImpl@@ (a reference).
@@ -339,16 +339,16 @@ virtual void SendServerCreateSolar(unsigned int clientID, const CSolarCreateInfo
     // +0x0bc  0x06d89410  ch2 op 0x04  FLPACKET_SERVER_CREATESHIP (size 0xec)
 virtual void SendServerCreateShip(unsigned int clientID, const CShipCreateInfo& info) = 0;
     // +0x0c0  0x06d8aae0  ch2 op 0x28  FLPACKET_SERVER_CREATELOOT (size 0x34)
-virtual void SendServerCreateLoot(unsigned int clientID, const FServerCreateLootRequest& info) = 0;
+virtual void SendServerCreateLoot(unsigned int clientID, const ServerCreateLootRequest& info) = 0;
     // +0x0c4  0x06d8a180  ch2 op 0x2c  FLPACKET_SERVER_CREATEMINE (size 0x68)
-virtual void SendServerCreateMine(unsigned int clientID, const FServerCreateProjectileInfo& info) = 0;
+virtual void SendServerCreateMine(unsigned int clientID, const ServerCreateProjectileInfo& info) = 0;
     // +0x0c8  0x06d8a730  ch2 op 0x37  FLPACKET_SERVER_CREATEGUIDED (size 0x58)
-virtual void SendServerCreateGuided(const unsigned int& clientID, const FServerCreateGuidedInfo& info) = 0;
+virtual void SendServerCreateGuided(const unsigned int& clientID, const ServerCreateGuidedInfo& info) = 0;
     // +0x0cc  0x06d8a270  ch2 op 0x2d  FLPACKET_SERVER_CREATECOUNTER (size 0x68)
 // clientID by reference: 06d8a34a MOV ECX,[ESP+0xc] / 06d8a351 MOV EAX,[ECX].
-    virtual void SendServerCreateCounter(const unsigned int& clientID, const FServerCreateProjectileInfo& info) = 0;
+    virtual void SendServerCreateCounter(const unsigned int& clientID, const ServerCreateProjectileInfo& info) = 0;
     // +0x0d0  0x06d8a360  ch2 op 0x31  FLPACKET_SERVER_EXPLODEASTEROIDMINE (size 0x30)
-virtual void SendServerExplodeAsteroidMine(unsigned int clientID, const FMineExplosion& info) = 0;
+virtual void SendServerExplodeAsteroidMine(unsigned int clientID, const MineExplosion& info) = 0;
     // +0x0d4  0x06d8a800  ch2 op 0x4a  FLPACKET_SERVER_SETGUIDEDTARGET (size 0x2c)
 // Widths are proven (dword, dword, word at 06d8a833 MOV AX,word ptr [ESP+0x18]); the
     // names are from the packet name only -- no port caller, and the exe's FUN_0053d4f0 is a
@@ -444,12 +444,12 @@ virtual void SendServerSetMissionFailures(const unsigned int& clientID, int numF
     // receivers (rpclocal caseD_4d 06d81c0a, remoteserver caseD_4d 06bd1cfa) push NULL for
     // any wire Kind but 1. No implementer null-tests it (senders 06d8a3dc / 06b35e9c, the
     // exe's LAB_0053de70 reads Kind at +4 first).
-    virtual void SendServerLoadHint(const unsigned int& clientID, BaseHint* hint) = 0;
+    virtual void SendServerLoadHint(const unsigned int& clientID, CBaseHint* hint) = 0;
     // +0x148  0x06d8a5c0  ch2 op 0x2b  FLPACKET_SERVER_SETGROUPFEELINGS (size 0x34)
 virtual void SendServerSetGroupFeelings(unsigned int clientID, const ServerSetGroupFeelingsInfo& info) = 0;
     // +0x14c  0x06d8a9e0  ch2 op 0x44  FLPACKET_SERVER_REQUEST_RETURNED (size 0x28)
 // The sender keeps one byte of each of the last three (06d8aa08..06d8aa1e); both ends
-    // treat them as ints (Server.dll's FUN_06d01e80 request_returned(int, int, int),
+    // treat them as ints (Server.dll's FUN_06d01e80 RequestReturned(int, int, int),
     // freelancer.exe's FUN_00546d00).
     virtual void SendServerRequestReturned(const unsigned int& clientID, unsigned int shipID, int requestType,
                                            int response, int extra) = 0;
@@ -555,11 +555,11 @@ virtual void SendServerScanNotify(unsigned int clientID, unsigned int scannerID,
     // groupID lands in the exe's CShip+0x1b4 (LAB_0053e2b0).
     virtual void SendServerMiscObjUpdateObjectGroup(unsigned int clientID, unsigned int objectID, unsigned int groupID) = 0;
     // +0x1c8  0x06d8c290  flags 0x0002
-    // Server.dll: PlayerData group_mission_id / group_mission_set_by (pub::Player::SetMsnID).
+    // Server.dll: PlayerData m_GroupMissionID / m_GroupMissionSetBy (pub::Player::SetMsnID).
     virtual void SendServerMiscObjUpdateMission(unsigned int clientID, unsigned int missionID, unsigned int missionSetBy) = 0;
     // +0x1cc  0x06d8c430  flags 0x0010
     // The server's message of the day, by reference on every side: Server.dll pushes
-    // &PlayerDB::m_MOTD (06d4509c) or &Message (PlayerDB::SetMOTD); rpclocal's sender hands
+    // &PlayerDB::m_Motd (06d4509c) or &Message (PlayerDB::SetMOTD); rpclocal's sender hands
     // it to FUN_06d98b20 (string assign, untested) and its receiver passes `LEA EDX,[EBP+0x40]`,
     // the string inside the packet; freelancer.exe's LAB_0053e3a0 reads [A1+4] -- the VC6
     // basic_string<unsigned short> _Ptr, falling back to _Nullstr -- and gives it to
@@ -617,7 +617,7 @@ public:
     // CHAT_ID. data is copied only when it and size are both non-zero (06d8c499 / 06d8c4a1).
     // The order is IChatServer::SubmitChat's (?SubmitChat@IServerImpl@@UAEXUCHAT_ID@@KPBX0H@Z):
     // CHAT_ID by value, the size an unsigned long, the data `const void*`.
-    virtual void SendCommonChatMsg(CHAT_ID targetID, CHAT_ID senderID, unsigned long size, const void* data) = 0;
+    virtual void SendCommonChatMsg(ChatID targetID, ChatID senderID, unsigned long size, const void* data) = 0;
 };
 
 // ============================================================================

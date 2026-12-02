@@ -14,49 +14,49 @@
 #include "text_or_empty.h"
 
 // 0x10006bc0 (never called by the game).
-long __stdcall CGunConnection::RequestViewList(unsigned long Cx)
+long __stdcall CGunConnection::RequestViewList(unsigned long cx)
 {
-    (void)Cx;
-    if (Sink == nullptr)
+    (void)cx;
+    if (m_Sink == nullptr)
         return GUN_E_NOTCONNECTED;
     return E_NOTIMPL;
 }
 
 // 0x10006c50 (never called by the game).
-long __stdcall CGunConnection::RequestHeaderRow(unsigned long ViewId, unsigned long Cx)
+long __stdcall CGunConnection::RequestHeaderRow(unsigned long viewID, unsigned long cx)
 {
-    (void)ViewId;
-    (void)Cx;
-    if (Sink == nullptr)
+    (void)viewID;
+    (void)cx;
+    if (m_Sink == nullptr)
         return GUN_E_NOTCONNECTED;
     return E_NOTIMPL;
 }
 
 // 0x10006ce0. Needs a sink only, not status 2: a request made while the handshake runs is sent.
 // A null Str is sent as "" (0x10055024).
-long __stdcall CGunConnection::RequestPage(unsigned long ViewId, unsigned long PageNo, unsigned long Num,
-                                           const wchar_t* Str, unsigned long Cx)
+long __stdcall CGunConnection::RequestPage(unsigned long viewID, unsigned long pageNo, unsigned long num,
+                                           const wchar_t* str, unsigned long cx)
 {
-    CGunPageMsg Request;
-    if (Sink == nullptr)
+    CGunPageMsg request;
+    if (m_Sink == nullptr)
         return GUN_E_NOTCONNECTED;
-    HRESULT Result = Request.Init(Cx, (int)ViewId, (int)PageNo, (int)Num,
-                                  TextOrEmpty(Str));
-    if (Result >= 0)
-        Result = SendGunMessage(&Request);
-    return Result;
+    HRESULT result = request.Init(cx, (int)viewID, (int)pageNo, (int)num,
+                                  TextOrEmpty(str));
+    if (result >= 0)
+        result = SendGunMessage(&request);
+    return result;
 }
 
 // 0x10006d90 (never called by the game).
-long __stdcall CGunConnection::RequestRowPage(unsigned long ViewId, unsigned long RowId, unsigned long Num,
-                                              const wchar_t* Str, unsigned long Cx)
+long __stdcall CGunConnection::RequestRowPage(unsigned long viewID, unsigned long rowID, unsigned long num,
+                                              const wchar_t* str, unsigned long cx)
 {
-    (void)ViewId;
-    (void)RowId;
-    (void)Num;
-    (void)Str;
-    (void)Cx;
-    if (Sink == nullptr)
+    (void)viewID;
+    (void)rowID;
+    (void)num;
+    (void)str;
+    (void)cx;
+    if (m_Sink == nullptr)
         return GUN_E_NOTCONNECTED;
     return E_NOTIMPL;
 }

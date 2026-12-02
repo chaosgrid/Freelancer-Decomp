@@ -10,7 +10,7 @@
 #include "MaterialLibrary.h"
 #include "ShadingInternal.h"
 #include "TextureLibrary.h"
-#include "dacom_factory.h"   // FDacomComponentFactory
+#include "dacom_factory.h"   // CDacomComponentFactory
 
 namespace
 {
@@ -18,307 +18,307 @@ namespace
     // reference count, registered name}. QueryInterface (LAB_06eb1050), AddRef (06ecb930) and
     // Release (FUN_06eb1090) are one body for all 21 factory classes; each class adds only its
     // CreateInstance.
-    using FComponentFactory = FDacomComponentFactory;
+    using CComponentFactory = CDacomComponentFactory;
 
     // The sixteen material factory classes, one per material class. Each retail CreateInstance is
     // this body with the class's constructor inlined: Atmosphere 06eb10c0, BtDetailMap 06eb4840,
-    // BtDetailMapTwo 06eb5430, DcDtEt 06eb5c70, DetailMap2Pass 06eb6670, DetailMap 06eb7b90,
-    // EcEt 06eb8630, EcEtTwo 06eb8c40, IllumDetailMap 06eb9260, LightMap 06eba400,
-    // Masked2DetailMap 06ebaca0, Nebula 06ebc2b0, NebulaTwo 06ebc800, Null 06ebce10,
-    // SinglePass (the four DcDt names) 06ebd2d0, SinglePassTwo (the four DcDt*Two names) 06ebde50.
-    template <class TMaterial>
-    class TMaterialFactory final : public FComponentFactory
+    // BtDetailMapTwo 06eb5430, g_DcDtEt 06eb5c70, DetailMap2Pass 06eb6670, DetailMap 06eb7b90,
+    // g_EcEt 06eb8630, g_EcEtTwo 06eb8c40, IllumDetailMap 06eb9260, g_LightMap 06eba400,
+    // Masked2DetailMap 06ebaca0, Nebula 06ebc2b0, g_NebulaTwo 06ebc800, Null 06ebce10,
+    // SinglePass (the four g_DcDt names) 06ebd2d0, SinglePassTwo (the four g_DcDt*Two names) 06ebde50.
+    template <class MaterialType>
+    class CMaterialFactory final : public CComponentFactory
     {
     public:
-        using FComponentFactory::FComponentFactory;
+        using CComponentFactory::CComponentFactory;
 
-        GENRESULT DACOM_API CreateInstance(AGGDESC* Desc, void** Instance) override
+        Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) override
         {
-            FMaterialAggregateDesc* MaterialDesc = reinterpret_cast<FMaterialAggregateDesc*>(Desc);
-            if (MaterialDesc->Size != sizeof(FMaterialAggregateDesc) ||
-                std::strcmp(MaterialDesc->NameAt4, Name) != 0)
+            MaterialAggregateDesc* materialDesc = reinterpret_cast<MaterialAggregateDesc*>(desc);
+            if (materialDesc->size != sizeof(MaterialAggregateDesc) ||
+                std::strcmp(materialDesc->nameAt4, m_Name) != 0)
             {
-                *Instance = nullptr;
+                *instance = nullptr;
                 return GR_INTERFACE_UNSUPPORTED;
             }
-            TMaterialObject<TMaterial>* Material = new (std::nothrow) TMaterialObject<TMaterial>();
-            if (Material == nullptr)
+            CMaterialObject<MaterialType>* material = new (std::nothrow) CMaterialObject<MaterialType>();
+            if (material == nullptr)
             {
-                *Instance = nullptr;
+                *instance = nullptr;
                 return GR_OUT_OF_MEMORY;
             }
-            Material->ConfigureAggregation(MaterialDesc);
-            const GENRESULT Result = Material->InitializeFromDescriptor(MaterialDesc);
-            if (Result != GR_OK)
+            material->ConfigureAggregation(materialDesc);
+            const Genresult result = material->InitializeFromDescriptor(materialDesc);
+            if (result != GR_OK)
             {
-                if (MaterialDesc->InnerOutAtC != nullptr)
-                    *MaterialDesc->InnerOutAtC = nullptr;
-                Material->ScalarDeletingDestructor(1);
-                *Instance = nullptr;
-                return Result;
+                if (materialDesc->innerOutAtC != nullptr)
+                    *materialDesc->innerOutAtC = nullptr;
+                material->ScalarDeletingDestructor(1);
+                *instance = nullptr;
+                return result;
             }
-            *Instance = static_cast<IMaterial*>(Material);
-            return Result;
+            *instance = static_cast<IMaterial*>(material);
+            return result;
         }
     };
 
-    // "BatchedMaterial" (factory vtable 06ed1310).
-    class FBatchedMaterialFactory final : public FComponentFactory
+    // "g_BatchedMaterial" (factory vtable 06ed1310).
+    class CBatchedMaterialFactory final : public CComponentFactory
     {
     public:
-        using FComponentFactory::FComponentFactory;
+        using CComponentFactory::CComponentFactory;
 
-        GENRESULT DACOM_API CreateInstance(AGGDESC* Desc, void** Instance) override
+        Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) override
         {
             // 06eb4530: FUN_06eb3e80 runs after the controller is published.
-            FMaterialAggregateDesc* BatchedDesc = reinterpret_cast<FMaterialAggregateDesc*>(Desc);
-            if (BatchedDesc->Size != sizeof(FMaterialAggregateDesc) ||
-                std::strcmp(BatchedDesc->NameAt4, Name) != 0)
+            MaterialAggregateDesc* batchedDesc = reinterpret_cast<MaterialAggregateDesc*>(desc);
+            if (batchedDesc->size != sizeof(MaterialAggregateDesc) ||
+                std::strcmp(batchedDesc->nameAt4, m_Name) != 0)
             {
-                *Instance = nullptr;
+                *instance = nullptr;
                 return GR_INTERFACE_UNSUPPORTED;
             }
-            FBatchedMaterial* Batched = new (std::nothrow) FBatchedMaterial();
-            if (Batched == nullptr)
+            CBatchedMaterial* batched = new (std::nothrow) CBatchedMaterial();
+            if (batched == nullptr)
             {
-                *Instance = nullptr;
+                *instance = nullptr;
                 return GR_OUT_OF_MEMORY;
             }
-            Batched->ConfigureAggregation(BatchedDesc);
-            const GENRESULT Result = Batched->InitializeFromDescriptor(BatchedDesc);
-            if (Result != GR_OK)
+            batched->ConfigureAggregation(batchedDesc);
+            const Genresult result = batched->InitializeFromDescriptor(batchedDesc);
+            if (result != GR_OK)
             {
-                if (BatchedDesc->InnerOutAtC != nullptr)
-                    *BatchedDesc->InnerOutAtC = nullptr;
-                delete Batched;
-                *Instance = nullptr;
-                return Result;
+                if (batchedDesc->innerOutAtC != nullptr)
+                    *batchedDesc->innerOutAtC = nullptr;
+                delete batched;
+                *instance = nullptr;
+                return result;
             }
-            *Instance = static_cast<IMaterial*>(Batched);
-            return Result;
+            *instance = static_cast<IMaterial*>(batched);
+            return result;
         }
     };
 
-    // "TextureLibrary" (factory vtable 06ed29ec).
-    class FTextureLibraryFactory final : public FComponentFactory
+    // "g_TextureLibrary" (factory vtable 06ed29ec).
+    class CTextureLibraryFactory final : public CComponentFactory
     {
     public:
-        using FComponentFactory::FComponentFactory;
+        using CComponentFactory::CComponentFactory;
 
-        GENRESULT DACOM_API CreateInstance(AGGDESC* Desc, void** Instance) override
+        Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) override
         {
             // FUN_06ec6760: descriptor initialization is distinct from aggregate Initialize.
-            FSystemAggDesc* TextureDesc = reinterpret_cast<FSystemAggDesc*>(Desc);
-            if (TextureDesc->Size != sizeof(FSystemAggDesc) ||
-                std::strcmp(TextureDesc->Name, Name) != 0)
+            SystemAggDesc* textureDesc = reinterpret_cast<SystemAggDesc*>(desc);
+            if (textureDesc->size != sizeof(SystemAggDesc) ||
+                std::strcmp(textureDesc->name, m_Name) != 0)
             {
-                *Instance = nullptr;
+                *instance = nullptr;
                 return GR_INTERFACE_UNSUPPORTED;
             }
-            FTextureLibrary* Texture = new (std::nothrow) FTextureLibrary();
-            if (Texture == nullptr)
+            CTextureLibrary* texture = new (std::nothrow) CTextureLibrary();
+            if (texture == nullptr)
             {
-                *Instance = nullptr;
+                *instance = nullptr;
                 return GR_OUT_OF_MEMORY;
             }
-            Texture->Outer = TextureDesc->Outer;
-            if (Texture->Outer != nullptr)
-                *TextureDesc->InnerOut = static_cast<IDAComponent*>(&Texture->Controller);
-            const GENRESULT Result = Texture->InitializeFromDescriptor(TextureDesc);
-            if (Result != GR_OK)
+            texture->m_Outer = textureDesc->outer;
+            if (texture->m_Outer != nullptr)
+                *textureDesc->innerOut = static_cast<IDAComponent*>(&texture->m_Controller);
+            const Genresult result = texture->InitializeFromDescriptor(textureDesc);
+            if (result != GR_OK)
             {
-                if (TextureDesc->InnerOut != nullptr)
-                    *TextureDesc->InnerOut = nullptr;
-                delete Texture;
-                *Instance = nullptr;
-                return Result;
+                if (textureDesc->innerOut != nullptr)
+                    *textureDesc->innerOut = nullptr;
+                delete texture;
+                *instance = nullptr;
+                return result;
             }
-            *Instance = static_cast<ITextureLibrary2*>(Texture);
-            return Result;
+            *instance = static_cast<ITextureLibrary2*>(texture);
+            return result;
         }
     };
 
-    // "MaterialAnimation" (factory vtable 06ed2b2c).
-    class FMaterialAnimationFactory final : public FComponentFactory
+    // "g_MaterialAnimation" (factory vtable 06ed2b2c).
+    class CMaterialAnimationFactory final : public CComponentFactory
     {
     public:
-        using FComponentFactory::FComponentFactory;
+        using CComponentFactory::CComponentFactory;
 
-        GENRESULT DACOM_API CreateInstance(AGGDESC* Desc, void** Instance) override
+        Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) override
         {
             // LAB_06ec6d40.
-            FMaterialAggregateDesc* AnimationDesc = reinterpret_cast<FMaterialAggregateDesc*>(Desc);
-            if (AnimationDesc->Size != sizeof(FMaterialAggregateDesc) ||
-                std::strcmp(AnimationDesc->NameAt4, Name) != 0)
+            MaterialAggregateDesc* animationDesc = reinterpret_cast<MaterialAggregateDesc*>(desc);
+            if (animationDesc->size != sizeof(MaterialAggregateDesc) ||
+                std::strcmp(animationDesc->nameAt4, m_Name) != 0)
             {
-                *Instance = nullptr;
+                *instance = nullptr;
                 return GR_INTERFACE_UNSUPPORTED;
             }
-            FMaterialAnimation* Animation = new (std::nothrow) FMaterialAnimation();
-            if (Animation == nullptr)
+            CMaterialAnimation* animation = new (std::nothrow) CMaterialAnimation();
+            if (animation == nullptr)
             {
-                *Instance = nullptr;
+                *instance = nullptr;
                 return GR_OUT_OF_MEMORY;
             }
-            Animation->Outer = AnimationDesc->OuterAt8;
-            if (Animation->Outer != nullptr)
-                *AnimationDesc->InnerOutAtC = static_cast<IDAComponent*>(&Animation->Controller);
-            *Instance = static_cast<IMatAnimLibrary*>(Animation);
+            animation->m_Outer = animationDesc->outerAt8;
+            if (animation->m_Outer != nullptr)
+                *animationDesc->innerOutAtC = static_cast<IDAComponent*>(&animation->m_Controller);
+            *instance = static_cast<IMatAnimLibrary*>(animation);
             return GR_OK;
         }
     };
 
-    // "MaterialBatcher" (factory vtable 06ed2c1c).
-    class FMaterialBatcherFactory final : public FComponentFactory
+    // "g_MaterialBatcher" (factory vtable 06ed2c1c).
+    class CMaterialBatcherFactory final : public CComponentFactory
     {
     public:
-        using FComponentFactory::FComponentFactory;
+        using CComponentFactory::CComponentFactory;
 
-        GENRESULT DACOM_API CreateInstance(AGGDESC* Desc, void** Instance) override
+        Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) override
         {
             // FUN_06ecb940: controller publication precedes descriptor init.
-            FMaterialAggregateDesc* BatcherDesc = reinterpret_cast<FMaterialAggregateDesc*>(Desc);
-            if (BatcherDesc->Size != sizeof(FMaterialAggregateDesc) ||
-                std::strcmp(BatcherDesc->NameAt4, Name) != 0)
+            MaterialAggregateDesc* batcherDesc = reinterpret_cast<MaterialAggregateDesc*>(desc);
+            if (batcherDesc->size != sizeof(MaterialAggregateDesc) ||
+                std::strcmp(batcherDesc->nameAt4, m_Name) != 0)
             {
-                *Instance = nullptr;
+                *instance = nullptr;
                 return GR_INTERFACE_UNSUPPORTED;
             }
-            FMaterialBatcher* Batcher = new (std::nothrow) FMaterialBatcher();
-            if (Batcher == nullptr)
+            CMaterialBatcher* batcher = new (std::nothrow) CMaterialBatcher();
+            if (batcher == nullptr)
             {
-                *Instance = nullptr;
+                *instance = nullptr;
                 return GR_OUT_OF_MEMORY;
             }
-            Batcher->ControllingUnknown = BatcherDesc->OuterAt8 != nullptr
-                ? BatcherDesc->OuterAt8 : static_cast<IDAComponent*>(&Batcher->Controller);
-            if (BatcherDesc->OuterAt8 != nullptr)
-                *BatcherDesc->InnerOutAtC = static_cast<IDAComponent*>(&Batcher->Controller);
-            const GENRESULT Result = Batcher->InitializeFromDescriptor(BatcherDesc);
-            if (Result != GR_OK)
+            batcher->m_ControllingUnknown = batcherDesc->outerAt8 != nullptr
+                ? batcherDesc->outerAt8 : static_cast<IDAComponent*>(&batcher->m_Controller);
+            if (batcherDesc->outerAt8 != nullptr)
+                *batcherDesc->innerOutAtC = static_cast<IDAComponent*>(&batcher->m_Controller);
+            const Genresult result = batcher->InitializeFromDescriptor(batcherDesc);
+            if (result != GR_OK)
             {
-                if (BatcherDesc->InnerOutAtC != nullptr)
-                    *BatcherDesc->InnerOutAtC = nullptr;
-                delete Batcher;
-                *Instance = nullptr;
-                return Result;
+                if (batcherDesc->innerOutAtC != nullptr)
+                    *batcherDesc->innerOutAtC = nullptr;
+                delete batcher;
+                *instance = nullptr;
+                return result;
             }
-            *Instance = static_cast<IMaterialBatcher2*>(Batcher);
-            return Result;
+            *instance = static_cast<IMaterialBatcher2*>(batcher);
+            return result;
         }
     };
 
     // "MaterialLibrary" (factory vtable 06ed2e60).
-    class FMaterialLibraryFactory final : public FComponentFactory
+    class CMaterialLibraryFactory final : public CComponentFactory
     {
     public:
-        using FComponentFactory::FComponentFactory;
+        using CComponentFactory::CComponentFactory;
 
-        GENRESULT DACOM_API CreateInstance(AGGDESC* Desc, void** Instance) override
+        Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) override
         {
             // 06eceff0: the nondelegating face is published only when aggregated;
             // descriptor initialization runs either way.
-            FMaterialAggregateDesc* LibraryDesc = reinterpret_cast<FMaterialAggregateDesc*>(Desc);
-            if (LibraryDesc->Size != sizeof(FMaterialAggregateDesc) ||
-                std::strcmp(LibraryDesc->NameAt4, Name) != 0)
+            MaterialAggregateDesc* libraryDesc = reinterpret_cast<MaterialAggregateDesc*>(desc);
+            if (libraryDesc->size != sizeof(MaterialAggregateDesc) ||
+                std::strcmp(libraryDesc->nameAt4, m_Name) != 0)
             {
-                *Instance = nullptr;
+                *instance = nullptr;
                 return GR_INTERFACE_UNSUPPORTED;
             }
-            FMaterialLibrary* Library = new (std::nothrow) FMaterialLibrary();
-            if (Library == nullptr)
+            CMaterialLibrary* library = new (std::nothrow) CMaterialLibrary();
+            if (library == nullptr)
             {
-                *Instance = nullptr;
+                *instance = nullptr;
                 return GR_OUT_OF_MEMORY;
             }
-            Library->ControllingUnknown = LibraryDesc->OuterAt8 != nullptr
-                ? LibraryDesc->OuterAt8 : static_cast<IDAComponent*>(&Library->Controller);
-            if (LibraryDesc->OuterAt8 != nullptr)
-                *LibraryDesc->InnerOutAtC = static_cast<IDAComponent*>(&Library->Controller);
-            const GENRESULT Result = Library->InitializeFromDescriptor(LibraryDesc);
-            if (Result != GR_OK)
+            library->m_ControllingUnknown = libraryDesc->outerAt8 != nullptr
+                ? libraryDesc->outerAt8 : static_cast<IDAComponent*>(&library->m_Controller);
+            if (libraryDesc->outerAt8 != nullptr)
+                *libraryDesc->innerOutAtC = static_cast<IDAComponent*>(&library->m_Controller);
+            const Genresult result = library->InitializeFromDescriptor(libraryDesc);
+            if (result != GR_OK)
             {
-                if (LibraryDesc->InnerOutAtC != nullptr)
-                    *LibraryDesc->InnerOutAtC = nullptr;
-                delete Library;
-                *Instance = nullptr;
-                return Result;
+                if (libraryDesc->innerOutAtC != nullptr)
+                    *libraryDesc->innerOutAtC = nullptr;
+                delete library;
+                *instance = nullptr;
+                return result;
             }
-            *Instance = static_cast<IMaterialLibrary*>(Library);
-            return Result;
+            *instance = static_cast<IMaterialLibrary*>(library);
+            return result;
         }
     };
 
     // 06ec3810: only the texture registration acquires before allocation.
     void RegisterTextureLibraryComponent()
     {
-        ICOManager* Manager = DACOM_Acquire();
-        if (Manager == nullptr)
+        ICOManager* manager = DACOM_Acquire();
+        if (manager == nullptr)
             return;
-        FTextureLibraryFactory* Factory = new (std::nothrow) FTextureLibraryFactory("TextureLibrary");
-        if (Factory == nullptr)
+        CTextureLibraryFactory* factory = new (std::nothrow) CTextureLibraryFactory("TextureLibrary");
+        if (factory == nullptr)
             return;
         // Opaque priority token: keep const removal explicit.
-        Manager->RegisterComponent(Factory, Factory->Name, const_cast<void*>(kRegisterPriority));
-        Factory->Release();
+        manager->RegisterComponent(factory, factory->m_Name, const_cast<void*>(g_RegisterPriority));
+        factory->Release();
     }
 
     // Each of the 26 registration callees of FUN_06ecf440 is this body with its own factory
     // class and name; they allocate before acquiring the manager.
-    template <class TFactory>
-    bool RegisterComponent(const char* Name)
+    template <class FactoryType>
+    bool RegisterComponent(const char* name)
     {
-        TFactory* Factory = new (std::nothrow) TFactory(Name);
-        if (Factory == nullptr)
+        FactoryType* factory = new (std::nothrow) FactoryType(name);
+        if (factory == nullptr)
             return false;
-        ICOManager* Manager = DACOM_Acquire();
+        ICOManager* manager = DACOM_Acquire();
         // Opaque priority token: keep const removal explicit.
-        Manager->RegisterComponent(Factory, Factory->Name, const_cast<void*>(kRegisterPriority));
-        Factory->Release();
+        manager->RegisterComponent(factory, factory->m_Name, const_cast<void*>(g_RegisterPriority));
+        factory->Release();
         return true;
     }
 
-    template <class TMaterial>
-    bool RegisterMaterial(const char* Name)
+    template <class MaterialType>
+    bool RegisterMaterial(const char* name)
     {
-        return RegisterComponent<TMaterialFactory<TMaterial>>(Name);
+        return RegisterComponent<CMaterialFactory<MaterialType>>(name);
     }
 
     void RegisterMaterialComponents()
     {
         // FUN_06ecf440, in retail order; each line's address is its registration function.
-        RegisterComponent<FMaterialLibraryFactory>("MaterialLibrary");              // 06ecbd20
-        RegisterComponent<FMaterialBatcherFactory>("MaterialBatcher");              // 06ec83f0
-        RegisterComponent<FMaterialAnimationFactory>("MaterialAnimation");          // 06ec6cf0
-        RegisterComponent<FBatchedMaterialFactory>("BatchedMaterial");              // 06eb3dc0
-        RegisterMaterial<FSinglePassMaterial>("DcDtEcOcOt");                        // 06ebd140
-        RegisterMaterial<FSinglePassTwoMaterial>("DcDtEcOcOtTwo");                  // 06ebd280
-        RegisterMaterial<FSinglePassMaterial>("DcDtEc");                            // 06ebd0a0
-        RegisterMaterial<FSinglePassTwoMaterial>("DcDtEcTwo");                      // 06ebd1e0
-        RegisterMaterial<FDcDtEtMaterial>("DcDtEt");                                // 06eb5c20
-        RegisterMaterial<FSinglePassMaterial>("DcDt");                              // 06ebd050
-        RegisterMaterial<FSinglePassTwoMaterial>("DcDtTwo");                        // 06ebd190
-        RegisterMaterial<FSinglePassMaterial>("DcDtOcOt");                          // 06ebd0f0
-        RegisterMaterial<FSinglePassTwoMaterial>("DcDtOcOtTwo");                    // 06ebd230
-        RegisterMaterial<FEcEtMaterial>("EcEt");                                    // 06eb8590
-        RegisterMaterial<FEcEtTwoMaterial>("EcEtTwo");                              // 06eb85e0
+        RegisterComponent<CMaterialLibraryFactory>("MaterialLibrary");              // 06ecbd20
+        RegisterComponent<CMaterialBatcherFactory>("MaterialBatcher");              // 06ec83f0
+        RegisterComponent<CMaterialAnimationFactory>("MaterialAnimation");          // 06ec6cf0
+        RegisterComponent<CBatchedMaterialFactory>("BatchedMaterial");              // 06eb3dc0
+        RegisterMaterial<CSinglePassMaterial>("DcDtEcOcOt");                        // 06ebd140
+        RegisterMaterial<CSinglePassTwoMaterial>("DcDtEcOcOtTwo");                  // 06ebd280
+        RegisterMaterial<CSinglePassMaterial>("DcDtEc");                            // 06ebd0a0
+        RegisterMaterial<CSinglePassTwoMaterial>("DcDtEcTwo");                      // 06ebd1e0
+        RegisterMaterial<CDcDtEtMaterial>("DcDtEt");                                // 06eb5c20
+        RegisterMaterial<CSinglePassMaterial>("DcDt");                              // 06ebd050
+        RegisterMaterial<CSinglePassTwoMaterial>("DcDtTwo");                        // 06ebd190
+        RegisterMaterial<CSinglePassMaterial>("DcDtOcOt");                          // 06ebd0f0
+        RegisterMaterial<CSinglePassTwoMaterial>("DcDtOcOtTwo");                    // 06ebd230
+        RegisterMaterial<CEcEtMaterial>("EcEt");                                    // 06eb8590
+        RegisterMaterial<CEcEtTwoMaterial>("EcEtTwo");                              // 06eb85e0
         ActivateMaterialGlobalRecord(2);
         ActivateMaterialGlobalRecord(1);
 
-        RegisterMaterial<FAtmosphereMaterial>("AtmosphereMaterial");                // 06eb1000
-        RegisterMaterial<FNebulaMaterial>("Nebula");                                // 06ebc210
-        RegisterMaterial<FNebulaTwoMaterial>("NebulaTwo");                          // 06ebc260
-        RegisterMaterial<FNullMaterial>("NullMaterial");                            // 06ebcdc0
-        RegisterMaterial<FLightMapMaterial>("LightMap");                            // 06eba3b0
+        RegisterMaterial<CAtmosphereMaterial>("AtmosphereMaterial");                // 06eb1000
+        RegisterMaterial<CNebulaMaterial>("Nebula");                                // 06ebc210
+        RegisterMaterial<CNebulaTwoMaterial>("NebulaTwo");                          // 06ebc260
+        RegisterMaterial<CNullMaterial>("NullMaterial");                            // 06ebcdc0
+        RegisterMaterial<CFLightMapMaterial>("LightMap");                            // 06eba3b0
         ActivateMaterialGlobalRecord(3);
 
-        RegisterMaterial<FDetailMapMaterial>("DetailMapMaterial");                  // 06eb7b40
-        RegisterMaterial<FDetailMap2PassMaterial>("DetailMap2Dm1Msk2PassMaterial"); // 06eb6620
-        RegisterMaterial<FMasked2DetailMapMaterial>("Masked2DetailMapMaterial");    // 06ebac50
-        RegisterMaterial<FIllumDetailMapMaterial>("IllumDetailMapMaterial");        // 06eb9210
+        RegisterMaterial<CDetailMapMaterial>("DetailMapMaterial");                  // 06eb7b40
+        RegisterMaterial<CDetailMap2PassMaterial>("DetailMap2Dm1Msk2PassMaterial"); // 06eb6620
+        RegisterMaterial<CMasked2DetailMapMaterial>("Masked2DetailMapMaterial");    // 06ebac50
+        RegisterMaterial<CIllumDetailMapMaterial>("IllumDetailMapMaterial");        // 06eb9210
         ActivateMaterialGlobalRecord(0);
-        RegisterMaterial<FBtDetailMapMaterial>("BtDetailMapMaterial");              // 06eb47a0
-        RegisterMaterial<FBtDetailMapTwoMaterial>("BtDetailMapTwoMaterial");        // 06eb47f0
+        RegisterMaterial<CBtDetailMapMaterial>("BtDetailMapMaterial");              // 06eb47a0
+        RegisterMaterial<CBtDetailMapTwoMaterial>("BtDetailMapTwoMaterial");        // 06eb47f0
     }
 }
 
@@ -328,11 +328,11 @@ void RegisterShadingComponents()
     RegisterMaterialComponents();
 }
 
-BOOL WINAPI DllMain(HINSTANCE Instance, DWORD Reason, LPVOID /*Reserved*/)
+BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID /*Reserved*/)
 {
-    if (Reason == DLL_PROCESS_ATTACH)
+    if (reason == DLL_PROCESS_ATTACH)
     {
-        DisableThreadLibraryCalls(Instance);
+        DisableThreadLibraryCalls(instance);
         RegisterShadingComponents();
     }
     return TRUE;

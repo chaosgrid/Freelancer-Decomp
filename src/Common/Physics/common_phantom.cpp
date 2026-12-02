@@ -24,76 +24,76 @@ using namespace CmnPhySys;
 
 namespace PhySys
 {
-    struct Phantom : public IVP_Listener_Set_Active<IVP_Real_Object>
+    struct CPhantom : public IVP_Listener_Set_Active<IVP_Real_Object>
     {
-        Phantom()
-            : Body(nullptr)
-            , Surface(nullptr)
-            , SurfaceManager(nullptr)
-            , Listener(nullptr)
-            , Owner(nullptr)
-            , SystemId(0)
+        CPhantom()
+            : m_Body(nullptr)
+            , m_Surface(nullptr)
+            , m_SurfaceManager(nullptr)
+            , m_Listener(nullptr)
+            , m_Owner(nullptr)
+            , m_SystemID(0)
         {
         }
 
         // Inlined into DestroyPhantom.
-        ~Phantom();
+        ~CPhantom();
 
         // Slot 0, FUN_0628aa70
-        void element_added(IVP_U_Set_Active<IVP_Real_Object>* Set, IVP_Real_Object* Elem) override;
+        void element_added(IVP_U_Set_Active<IVP_Real_Object>* set, IVP_Real_Object* elem) override;
         // Slot 1, FUN_0628aa90
-        void element_removed(IVP_U_Set_Active<IVP_Real_Object>* Set, IVP_Real_Object* Elem) override;
+        void element_removed(IVP_U_Set_Active<IVP_Real_Object>* set, IVP_Real_Object* elem) override;
         // Slot 2, FUN_0628aab0
-        void pset_is_going_to_be_deleted(IVP_U_Set_Active<IVP_Real_Object>* Set) override;
+        void pset_is_going_to_be_deleted(IVP_U_Set_Active<IVP_Real_Object>* set) override;
 
-        IVP_Real_Object* Body;                      // +0x04  the phantom's IVP body
-        IVP_Compact_Surface* Surface;               // +0x08  built and owned by the box phantom only
-        IVP_SurfaceManager_Polygon* SurfaceManager; // +0x0c  box and part phantoms
-        CObjectCB* Listener;                        // +0x10  PhantomParms+0x40
-        CObject* Owner;                             // +0x14  AttachPhantom
-        unsigned SystemId;                          // +0x18  PhantomParms+0x00
+        IVP_Real_Object* m_Body;                      // +0x04  the phantom's IVP body
+        IVP_Compact_Surface* m_Surface;               // +0x08  built and owned by the box phantom only
+        IVP_SurfaceManager_Polygon* m_SurfaceManager; // +0x0c  box and part phantoms
+        CObjectCB* m_Listener;                        // +0x10  PhantomParms+0x40
+        CObject* m_Owner;                             // +0x14  AttachPhantom
+        unsigned m_SystemID;                          // +0x18  PhantomParms+0x00
     };
-    static_assert(sizeof(Phantom) == 0x1c, "PhySys::Phantom is operator new(0x1c)");
+    static_assert(sizeof(CPhantom) == 0x1c, "PhySys::Phantom is operator new(0x1c)");
 }
 
 // Each owned piece is freed only when set.
-PhySys::Phantom::~Phantom()
+PhySys::CPhantom::~CPhantom()
 {
-    if (Body != nullptr)
-        PhySys_DeleteBody(Body);
-    if (Surface != nullptr)
-        ivp_free_aligned(Surface); // FUN_06343ff0
-    if (SurfaceManager != nullptr)
-        delete SurfaceManager;
+    if (m_Body != nullptr)
+        PhySys_DeleteBody(m_Body);
+    if (m_Surface != nullptr)
+        ivp_free_aligned(m_Surface); // FUN_06343ff0
+    if (m_SurfaceManager != nullptr)
+        delete m_SurfaceManager;
 }
 
 // An object entered the phantom: with a listener and a client object (IVP_Real_Object+0xa4),
 // the listener's slot 0 gets the client.
-void PhySys::Phantom::element_added(IVP_U_Set_Active<IVP_Real_Object>* /*Set*/, IVP_Real_Object* Elem)
+void PhySys::CPhantom::element_added(IVP_U_Set_Active<IVP_Real_Object>* /*Set*/, IVP_Real_Object* elem)
 {
-    if (Listener == nullptr)
+    if (m_Listener == nullptr)
         return;
-    CObject* const Client = static_cast<CObject*>(Elem->client_data);
-    if (Client == nullptr)
+    CObject* const client = static_cast<CObject*>(elem->client_data);
+    if (client == nullptr)
         return;
-    Listener->added(Client);
+    m_Listener->Added(client);
 }
 
 // The same, slot 1.
-void PhySys::Phantom::element_removed(IVP_U_Set_Active<IVP_Real_Object>* /*Set*/, IVP_Real_Object* Elem)
+void PhySys::CPhantom::element_removed(IVP_U_Set_Active<IVP_Real_Object>* /*Set*/, IVP_Real_Object* elem)
 {
-    if (Listener == nullptr)
+    if (m_Listener == nullptr)
         return;
-    CObject* const Client = static_cast<CObject*>(Elem->client_data);
-    if (Client == nullptr)
+    CObject* const client = static_cast<CObject*>(elem->client_data);
+    if (client == nullptr)
         return;
-    Listener->deleted(Client);
+    m_Listener->Deleted(client);
 }
 
 // The set goes away: only the listener pointer is dropped.
-void PhySys::Phantom::pset_is_going_to_be_deleted(IVP_U_Set_Active<IVP_Real_Object>* /*Set*/)
+void PhySys::CPhantom::pset_is_going_to_be_deleted(IVP_U_Set_Active<IVP_Real_Object>* /*Set*/)
 {
-    Listener = nullptr;
+    m_Listener = nullptr;
 }
 
 namespace
@@ -101,18 +101,18 @@ namespace
     // The tail all three CreatePhantom bodies share (inlined in each): the body becomes a
     // phantom with manage_intruding_objects = 1 and client_data = PhantomParms+0x05; with a
     // listener the phantom stores it and joins the listeners of the controller's object set.
-    void PhySys_ConvertToPhantom(PhySys::Phantom* NewPhantom, PhySys::PhantomParms const& Parms)
+    void PhySys_ConvertToPhantom(PhySys::CPhantom* newPhantom, PhySys::PhantomParms const& parms)
     {
-        IVP_Template_Phantom PhantomTemplate;
-        PhantomTemplate.manage_intruding_objects = 1;
-        PhantomTemplate.client_data = (void*)(uintptr_t)Parms.bResolveCompoundMindists;
-        NewPhantom->Body->convert_to_phantom(&PhantomTemplate);
+        IVP_Template_Phantom phantomTemplate;
+        phantomTemplate.manage_intruding_objects = 1;
+        phantomTemplate.client_data = (void*)(uintptr_t)parms.resolveCompoundMindists;
+        newPhantom->m_Body->convert_to_phantom(&phantomTemplate);
 
-        PhySys::CObjectCB* const Listener = Parms.Listener;
-        if (Listener != nullptr)
+        PhySys::CObjectCB* const listener = parms.listener;
+        if (listener != nullptr)
         {
-            NewPhantom->Listener = Listener;
-            NewPhantom->Body->controller_phantom->set_of_objects->listeners.Add(NewPhantom);
+            newPhantom->m_Listener = listener;
+            newPhantom->m_Body->controller_phantom->set_of_objects->listeners.Add(newPhantom);
         }
     }
 }
@@ -122,260 +122,260 @@ namespace
 namespace CmnPhySys
 {
     // FUN_0628b740: null handle -> 1; else the body's position (the quaternion is dropped), 0.
-    int PhySys_GetPhantomPosition(void* Handle, Vector* OutPosition)
+    int PhySys_GetPhantomPosition(void* handle, Vector* outPosition)
     {
-        if (Handle == nullptr)
+        if (handle == nullptr)
             return 1;
-        IVP_U_Quat Rotation;
-        IVP_U_Point Position;
-        static_cast<PhySys::Phantom*>(Handle)->Body->calc_at_time_AT(&Rotation, &Position);
-        OutPosition->x = Position.x;
-        OutPosition->y = Position.y;
-        OutPosition->z = Position.z;
+        IVP_U_Quat rotation;
+        IVP_U_Point position;
+        static_cast<PhySys::CPhantom*>(handle)->m_Body->calc_at_time_AT(&rotation, &position);
+        outPosition->x = position.x;
+        outPosition->y = position.y;
+        outPosition->z = position.z;
         return 0;
     }
 
     // FUN_0628b6e0: null handle -> 1; else beam the body to the target keeping its current
     // orientation, 0. Retail never writes the target's fourth float; the beam reads x/y/z only.
-    int PhySys_SetPhantomPosition(void* Handle, Vector const* NewPosition)
+    int PhySys_SetPhantomPosition(void* handle, Vector const* newPosition)
     {
-        if (Handle == nullptr)
+        if (handle == nullptr)
             return 1;
-        IVP_Real_Object* const Body = static_cast<PhySys::Phantom*>(Handle)->Body;
-        IVP_U_Point Target;
-        Target.set(NewPosition->x, NewPosition->y, NewPosition->z);
-        IVP_U_Quat Rotation;
-        IVP_U_Point Position;
-        Body->calc_at_time_AT(&Rotation, &Position);
-        Body->beam_object_to_new_position(&Rotation, &Target, 0);
+        IVP_Real_Object* const body = static_cast<PhySys::CPhantom*>(handle)->m_Body;
+        IVP_U_Point target;
+        target.set(newPosition->x, newPosition->y, newPosition->z);
+        IVP_U_Quat rotation;
+        IVP_U_Point position;
+        body->calc_at_time_AT(&rotation, &position);
+        body->beam_object_to_new_position(&rotation, &target, 0);
         return 0;
     }
 }
 
 // FUN_0628aac0. A box phantom; HalfExtents are the box's half sizes.
-int __cdecl PhySys::CreatePhantom(PhantomParms const& Parms, Vector const& HalfExtents, void*& OutHandle)
+int __cdecl PhySys::CreatePhantom(PhantomParms const& parms, Vector const& halfExtents, void*& outHandle)
 {
-    IVP_RealObjectConstructionTemplate Template;
-    Template.set_short_name(Parms.Name);
-    Template.FlagsHi = Parms.bPhysicalUnmoveable;
+    IVP_RealObjectConstructionTemplate vpRealObjectConstructionTemplate;
+    vpRealObjectConstructionTemplate.set_short_name(parms.name);
+    vpRealObjectConstructionTemplate.FlagsHi = parms.physicalUnmoveable;
 
     // The lookup is not tested: a miss builds into the map head node's unconstructed storage
     // (retail quirk, see PhySys_FindSystem).
-    PhysicalSystem& System = PhySys_FindSystem(Parms.SystemId);
+    CPhysicalSystem& system = PhySys_FindSystem(parms.systemID);
 
-    Phantom* const NewPhantom = new Phantom();
-    NewPhantom->SystemId = Parms.SystemId;
+    CPhantom* const newPhantom = new CPhantom();
+    newPhantom->m_SystemID = parms.systemID;
 
     {
-        IVP_SurfaceBuilder_Ledge_Soup Soup;
-        IVP_U_Vector<IVP_U_Float_Point> Points;
+        IVP_SurfaceBuilder_Ledge_Soup soup;
+        IVP_U_Vector<IVP_U_Float_Point> points;
 
         // The eight corners, appended in retail's order. Retail leaves each corner's fourth
         // float as stack garbage; the port stores 0.
-        const float Ex = HalfExtents.x;
-        const float Ey = HalfExtents.y;
-        const float Ez = HalfExtents.z;
-        IVP_U_Float_Point Corners[8] = {
-            {  Ex,  Ey,  Ez, 0.0f },
-            { -Ex, -Ey, -Ez, 0.0f },
-            { -Ex,  Ey,  Ez, 0.0f },
-            {  Ex, -Ey, -Ez, 0.0f },
-            {  Ex, -Ey,  Ez, 0.0f },
-            { -Ex,  Ey, -Ez, 0.0f },
-            {  Ex,  Ey, -Ez, 0.0f },
-            { -Ex, -Ey,  Ez, 0.0f },
+        const float ex = halfExtents.x;
+        const float ey = halfExtents.y;
+        const float ez = halfExtents.z;
+        IVP_U_Float_Point corners[8] = {
+            {  ex,  ey,  ez, 0.0f },
+            { -ex, -ey, -ez, 0.0f },
+            { -ex,  ey,  ez, 0.0f },
+            {  ex, -ey, -ez, 0.0f },
+            {  ex, -ey,  ez, 0.0f },
+            { -ex,  ey, -ez, 0.0f },
+            {  ex,  ey, -ez, 0.0f },
+            { -ex, -ey,  ez, 0.0f },
         };
-        for (int Index = 0; Index < 8; ++Index)
-            Points.Add(&Corners[Index]);
+        for (int index = 0; index < 8; ++index)
+            points.Add(&corners[index]);
 
         // The hull goes into the soup, compiled with options {0, 1, 0, 1}.
-        IVP_Compact_Ledge* const Hull = IVP_SurfaceBuilder_Pointsoup::convert_pointsoup_to_compact_ledge(&Points);
-        Soup.InsertLedge(Hull);
-        const int32_t CompileOptions[4] = { 0, 1, 0, 1 };
-        NewPhantom->Surface = static_cast<IVP_Compact_Surface*>(Soup.Compile(CompileOptions));
+        IVP_Compact_Ledge* const hull = IVP_SurfaceBuilder_Pointsoup::convert_pointsoup_to_compact_ledge(&points);
+        soup.InsertLedge(hull);
+        const int32_t compileOptions[4] = { 0, 1, 0, 1 };
+        newPhantom->m_Surface = static_cast<IVP_Compact_Surface*>(soup.Compile(compileOptions));
     }
 
     // The plain IVP_SurfaceManager_Polygon over the new surface.
-    NewPhantom->SurfaceManager = new IVP_SurfaceManager_Polygon(NewPhantom->Surface);
+    newPhantom->m_SurfaceManager = new IVP_SurfaceManager_Polygon(newPhantom->m_Surface);
 
-    IVP_U_Point Position;
-    Position.set(Parms.Position.x, Parms.Position.y, Parms.Position.z);
+    IVP_U_Point position;
+    position.set(parms.position.x, parms.position.y, parms.position.z);
 
     // FUN_0628b070, then the (W, X, Y, Z) -> (x, y, z, w) copy.
-    IVP_U_Quat Rotation;
-    PhySys_OrientationToIvpQuat(Parms.Orientation, Rotation);
+    IVP_U_Quat rotation;
+    PhySys_OrientationToIvpQuat(parms.orientation, rotation);
 
-    if (Template.Material == nullptr)
-        Template.Material = G_PhySysMaterial;
+    if (vpRealObjectConstructionTemplate.Material == nullptr)
+        vpRealObjectConstructionTemplate.Material = g_PhySysMaterial;
 
-    NewPhantom->Body = System.Environment->create_polygon(NewPhantom->SurfaceManager, &Template,
-                                                          &Rotation, &Position);
+    newPhantom->m_Body = system.m_Environment->create_polygon(newPhantom->m_SurfaceManager, &vpRealObjectConstructionTemplate,
+                                                          &rotation, &position);
 
-    PhySys_ConvertToPhantom(NewPhantom, Parms);
+    PhySys_ConvertToPhantom(newPhantom, parms);
 
-    OutHandle = NewPhantom;
+    outHandle = newPhantom;
     return 0;
 }
 
 // FUN_0628b0a0. A ball phantom.
-int __cdecl PhySys::CreatePhantom(PhantomParms const& Parms, float Radius, void*& OutHandle)
+int __cdecl PhySys::CreatePhantom(PhantomParms const& parms, float radius, void*& outHandle)
 {
-    IVP_RealObjectConstructionTemplate Template;
-    Template.set_short_name(Parms.Name);
-    Template.FlagsHi = Parms.bPhysicalUnmoveable;
+    IVP_RealObjectConstructionTemplate vpRealObjectConstructionTemplate;
+    vpRealObjectConstructionTemplate.set_short_name(parms.name);
+    vpRealObjectConstructionTemplate.FlagsHi = parms.physicalUnmoveable;
 
     // A miss is not tested (retail quirk, see PhySys_FindSystem).
-    PhysicalSystem& System = PhySys_FindSystem(Parms.SystemId);
+    CPhysicalSystem& system = PhySys_FindSystem(parms.systemID);
 
-    Phantom* const NewPhantom = new Phantom();
-    NewPhantom->SystemId = Parms.SystemId;
+    CPhantom* const newPhantom = new CPhantom();
+    newPhantom->m_SystemID = parms.systemID;
 
-    NewPhantom->Body = System.CreateBallBody(Parms.Position, Parms.Orientation, Radius, &Template);
+    newPhantom->m_Body = system.CreateBallBody(parms.position, parms.orientation, radius, &vpRealObjectConstructionTemplate);
 
-    PhySys_ConvertToPhantom(NewPhantom, Parms);
+    PhySys_ConvertToPhantom(newPhantom, parms);
 
-    OutHandle = NewPhantom;
+    outHandle = newPhantom;
     return 0;
 }
 
 // FUN_0628b200. A phantom over a part's compact surface.
-int __cdecl PhySys::CreatePhantom(PhantomParms const& Parms, PhyArch::Part const& Part,
-                                   void*& OutHandle)
+int __cdecl PhySys::CreatePhantom(PhantomParms const& parms, PhyArch::Part const& part,
+                                   void*& outHandle)
 {
     // The phantom comes first here.
-    Phantom* const NewPhantom = new Phantom();
-    NewPhantom->SystemId = Parms.SystemId;
+    CPhantom* const newPhantom = new CPhantom();
+    newPhantom->m_SystemID = parms.systemID;
 
     // A part without a surface is a warning and result 1 with a null handle. Retail leaks the
     // phantom on this path; so does the port.
-    if (Part.Surface == nullptr)
+    if (part.m_Surface == nullptr)
     {
-        FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %s", kPhySysSource, 0x5d0, "Failed to create Phantom surface.");
-        OutHandle = nullptr;
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_PhySysSource, 0x5d0, "Failed to create Phantom surface.");
+        outHandle = nullptr;
         return 1;
     }
 
-    IVP_RealObjectConstructionTemplate Template;
-    Template.set_short_name(Parms.Name);
-    Template.FlagsHi = Parms.bPhysicalUnmoveable;
+    IVP_RealObjectConstructionTemplate vpRealObjectConstructionTemplate;
+    vpRealObjectConstructionTemplate.set_short_name(parms.name);
+    vpRealObjectConstructionTemplate.FlagsHi = parms.physicalUnmoveable;
 
     // A miss is not tested (retail quirk, see PhySys_FindSystem).
-    PhysicalSystem& System = PhySys_FindSystem(Parms.SystemId);
+    CPhysicalSystem& system = PhySys_FindSystem(parms.systemID);
 
     // Over the part's own surface; phantom+0x08 stays 0, the part keeps owning it.
-    NewPhantom->SurfaceManager = new IVP_SurfaceManager_Polygon(Part.Surface);
+    newPhantom->m_SurfaceManager = new IVP_SurfaceManager_Polygon(part.m_Surface);
 
-    IVP_U_Point Position;
-    Position.set(Parms.Position.x, Parms.Position.y, Parms.Position.z);
+    IVP_U_Point position;
+    position.set(parms.position.x, parms.position.y, parms.position.z);
 
-    IVP_U_Quat Rotation;
-    PhySys_OrientationToIvpQuat(Parms.Orientation, Rotation);
+    IVP_U_Quat rotation;
+    PhySys_OrientationToIvpQuat(parms.orientation, rotation);
 
-    if (Template.Material == nullptr)
-        Template.Material = G_PhySysMaterial;
+    if (vpRealObjectConstructionTemplate.Material == nullptr)
+        vpRealObjectConstructionTemplate.Material = g_PhySysMaterial;
 
-    NewPhantom->Body = System.Environment->create_polygon(NewPhantom->SurfaceManager, &Template,
-                                                          &Rotation, &Position);
+    newPhantom->m_Body = system.m_Environment->create_polygon(newPhantom->m_SurfaceManager, &vpRealObjectConstructionTemplate,
+                                                          &rotation, &position);
 
-    PhySys_ConvertToPhantom(NewPhantom, Parms);
+    PhySys_ConvertToPhantom(newPhantom, parms);
 
-    OutHandle = NewPhantom;
+    outHandle = newPhantom;
     return 0;
 }
 
 // FUN_0628b440
-void __cdecl PhySys::DestroyPhantom(void* Handle)
+void __cdecl PhySys::DestroyPhantom(void* handle)
 {
-    if (Handle == nullptr)
+    if (handle == nullptr)
         return;
-    Phantom* const OldPhantom = static_cast<Phantom*>(Handle);
+    CPhantom* const oldPhantom = static_cast<CPhantom*>(handle);
 
     // The phantom leaves the listeners of its controller's object set (Body not tested).
     // Retail quirk kept (inside RemoveElement): a phantom created without a listener is not in
     // the vector, so the search gives -1 and the vector is corrupted. Retail's callers always
     // pass a listener.
-    OldPhantom->Body->controller_phantom->set_of_objects->listeners.RemoveElement(OldPhantom);
+    oldPhantom->m_Body->controller_phantom->set_of_objects->listeners.RemoveElement(oldPhantom);
 
     // The owner's phantom list loses the node directly, not through DetachPhantom (no IVP
     // split). Unlike DetachPhantom this path checks for "not found".
-    CObject* const Owner = OldPhantom->Owner;
-    if (Owner != nullptr)
+    CObject* const owner = oldPhantom->m_Owner;
+    if (owner != nullptr)
     {
-        std::list<void*>::iterator It = Owner->Phantoms.begin();
-        while (It != Owner->Phantoms.end() && *It != Handle)
-            ++It;
-        if (It != Owner->Phantoms.end())
-            Owner->Phantoms.erase(It);
+        std::list<void*>::iterator it = owner->m_Phantoms.begin();
+        while (it != owner->m_Phantoms.end() && *it != handle)
+            ++it;
+        if (it != owner->m_Phantoms.end())
+            owner->m_Phantoms.erase(it);
     }
 
-    delete OldPhantom;
+    delete oldPhantom;
 }
 
-int __cdecl PhySys::AttachPhantom(CObject* Object, void* Handle)
+int __cdecl PhySys::AttachPhantom(CObject* object, void* handle)
 {
     // FUN_0628b560. Object is not tested.
-    if (Handle == nullptr)
+    if (handle == nullptr)
         return 1;
-    Phantom* const AttachedPhantom = static_cast<Phantom*>(Handle);
+    CPhantom* const attachedPhantom = static_cast<CPhantom*>(handle);
 
-    IVP_U_Quat PhantomRotation;
-    IVP_U_Point PhantomPosition;
-    AttachedPhantom->Body->calc_at_time_AT(&PhantomRotation, &PhantomPosition);
+    IVP_U_Quat phantomRotation;
+    IVP_U_Point phantomPosition;
+    attachedPhantom->m_Body->calc_at_time_AT(&phantomRotation, &phantomPosition);
 
     // x87: sqrt((dz*dz + dy*dy) + dx*dx), rounded once.
-    const double Dx = (double)(Object->WorldPosition.x) - PhantomPosition.x;
-    const double Dy = (double)(Object->WorldPosition.y) - PhantomPosition.y;
-    const double Dz = (double)(Object->WorldPosition.z) - PhantomPosition.z;
-    const float Distance = (float)(sqrt((Dz * Dz + Dy * Dy) + Dx * Dx));
+    const double dx = (double)(object->m_WorldPosition.x) - phantomPosition.x;
+    const double dy = (double)(object->m_WorldPosition.y) - phantomPosition.y;
+    const double dz = (double)(object->m_WorldPosition.z) - phantomPosition.z;
+    const float distance = (float)(sqrt((dz * dz + dy * dy) + dx * dx));
 
-    IVP_Merge_Object_Into_Core(Object->BodyPtr, AttachedPhantom->Body, Distance);   // FUN_06343700
+    IVP_Merge_Object_Into_Core(object->m_BodyPtr, attachedPhantom->m_Body, distance);   // FUN_06343700
 
-    Object->Phantoms.push_back(Handle);
-    AttachedPhantom->Owner = Object;
+    object->m_Phantoms.push_back(handle);
+    attachedPhantom->m_Owner = object;
     return 0;
 }
 
-int __cdecl PhySys::DetachPhantom(void* Handle)
+int __cdecl PhySys::DetachPhantom(void* handle)
 {
     // FUN_0628b610. The owner is not tested.
-    if (Handle == nullptr)
+    if (handle == nullptr)
         return 1;
-    Phantom* const DetachedPhantom = static_cast<Phantom*>(Handle);
+    CPhantom* const detachedPhantom = static_cast<CPhantom*>(handle);
 
-    IVP_RealObjectConstructionTemplate Template;
-    Template.set_short_name(DetachedPhantom->Owner->BodyPtr->name);
-    Template.FlagsHi = 1;
-    Template.Material = G_PhySysMaterial;
+    IVP_RealObjectConstructionTemplate vpRealObjectConstructionTemplate;
+    vpRealObjectConstructionTemplate.set_short_name(detachedPhantom->m_Owner->m_BodyPtr->name);
+    vpRealObjectConstructionTemplate.FlagsHi = 1;
+    vpRealObjectConstructionTemplate.Material = g_PhySysMaterial;
 
     // Retail quirk kept: the erase does not test for "not found", so when Handle is not in the
     // list retail unlinks and frees the list head itself. Owner is also left set.
-    CObject* const Owner = DetachedPhantom->Owner;
-    std::list<void*>::iterator It = Owner->Phantoms.begin();
-    while (It != Owner->Phantoms.end() && *It != Handle)
-        ++It;
-    Owner->Phantoms.erase(It);
+    CObject* const owner = detachedPhantom->m_Owner;
+    std::list<void*>::iterator it = owner->m_Phantoms.begin();
+    while (it != owner->m_Phantoms.end() && *it != handle)
+        ++it;
+    owner->m_Phantoms.erase(it);
 
-    IVP_Split_Object_From_Core(DetachedPhantom->Body, &Template);   // FUN_06343940
+    IVP_Split_Object_From_Core(detachedPhantom->m_Body, &vpRealObjectConstructionTemplate);   // FUN_06343940
     return 0;
 }
 
-bool __cdecl PhySys::GetCollisionStatePhantom(void* const Handle)
+bool __cdecl PhySys::GetCollisionStatePhantom(void* const handle)
 {
     // FUN_0628b510: the collision-detection bits (Body->flags & 0x300).
-    if (Handle == nullptr)
+    if (handle == nullptr)
         return false;
-    IVP_Real_Object* const Body = static_cast<Phantom*>(Handle)->Body;
-    if (Body == nullptr)
+    IVP_Real_Object* const body = static_cast<CPhantom*>(handle)->m_Body;
+    if (body == nullptr)
         return false;
-    return (Body->flags & 0x300) != 0;
+    return (body->flags & 0x300) != 0;
 }
 
-void __cdecl PhySys::SetCollisionStatePhantom(void* Handle, bool bEnable)
+void __cdecl PhySys::SetCollisionStatePhantom(void* handle, bool enable)
 {
     // FUN_0628b540. The body is not tested.
-    if (Handle == nullptr)
+    if (handle == nullptr)
         return;
-    static_cast<Phantom*>(Handle)->Body->enable_collision_detection(bEnable);
+    static_cast<CPhantom*>(handle)->m_Body->enable_collision_detection(enable);
 }
 
 // ============================================================================
@@ -399,128 +399,128 @@ void __cdecl PhySys::SetCollisionStatePhantom(void* Handle, bool bEnable)
 // Retail leaf vector helpers, reproduced locally.
 
 // FUN_0628bdf0 / FUN_0628bf60 (two identical bodies): Dst = Src.
-static void PhySys_Vec3Copy(Vector& Dst, Vector const& Src)
+static void PhySys_Vec3Copy(Vector& dst, Vector const& src)
 {
-    Dst.x = Src.x;
-    Dst.y = Src.y;
-    Dst.z = Src.z;
+    dst.x = src.x;
+    dst.y = src.y;
+    dst.z = src.z;
 }
 
 // FUN_0628be10(this=Dst; Src, Scale): Dst = Src * Scale.
-static void PhySys_Vec3Scale(Vector& Dst, Vector const& Src, float Scale)
+static void PhySys_Vec3Scale(Vector& dst, Vector const& src, float scale)
 {
-    Dst.x = Src.x * Scale;
-    Dst.y = Src.y * Scale;
-    Dst.z = Src.z * Scale;
+    dst.x = src.x * scale;
+    dst.y = src.y * scale;
+    dst.z = src.z * scale;
 }
 
 // FUN_0628be40(this=A; B): dot(A, B) as (z*z' + y*y') + x*x', returned in ST0 (double). Each
 // caller decides whether it is stored as float.
-static double PhySys_Vec3Dot(Vector const& A, Vector const& B)
+static double PhySys_Vec3Dot(Vector const& a, Vector const& b)
 {
-    return ((double)(B.z) * A.z + (double)(B.y) * A.y) +
-           (double)(B.x) * A.x;
+    return ((double)(b.z) * a.z + (double)(b.y) * a.y) +
+           (double)(b.x) * a.x;
 }
 
 // FUN_0628be60(this=Dst; A, B, Scale): Dst = A + B * Scale. Retail passes Scale == -1.0f for a
 // plain subtraction. Declared in common_physys_internal.h (BeamBodyToWorldPose uses it too).
-void CmnPhySys::PhySys_Vec3AddMul(Vector& Dst, Vector const& A, Vector const& B, float Scale)
+void CmnPhySys::PhySys_Vec3AddMul(Vector& dst, Vector const& a, Vector const& b, float scale)
 {
     // x87: one rounding per component.
-    float const Rx = (float)((double)(Scale) * B.x + A.x);
-    float const Ry = (float)((double)(Scale) * B.y + A.y);
-    float const Rz = (float)((double)(Scale) * B.z + A.z);
-    Dst.x = Rx;
-    Dst.y = Ry;
-    Dst.z = Rz;
+    float const rx = (float)((double)(scale) * b.x + a.x);
+    float const ry = (float)((double)(scale) * b.y + a.y);
+    float const rz = (float)((double)(scale) * b.z + a.z);
+    dst.x = rx;
+    dst.y = ry;
+    dst.z = rz;
 }
 
 // FUN_0628bea0(this=Dst; A, B): Dst = A - B.
-static void PhySys_Vec3Sub(Vector& Dst, Vector const& A, Vector const& B)
+static void PhySys_Vec3Sub(Vector& dst, Vector const& a, Vector const& b)
 {
-    float const Rx = A.x - B.x;
-    float const Ry = A.y - B.y;
-    float const Rz = A.z - B.z;
-    Dst.x = Rx;
-    Dst.y = Ry;
-    Dst.z = Rz;
+    float const rx = a.x - b.x;
+    float const ry = a.y - b.y;
+    float const rz = a.z - b.z;
+    dst.x = rx;
+    dst.y = ry;
+    dst.z = rz;
 }
 
 // FUN_0628bed0(this=Dst; A, B): Dst = A x B, the standard right-handed cross product.
 // x87: products and differences stay double; every operand is read before the first store.
-static void PhySys_Vec3Cross(Vector& Dst, Vector const& A, Vector const& B)
+static void PhySys_Vec3Cross(Vector& dst, Vector const& a, Vector const& b)
 {
-    double const Rz = (double)(A.x) * B.y - (double)(A.y) * B.x;
-    double const Ry = (double)(B.x) * A.z - (double)(A.x) * B.z;
-    double const Rx = (double)(A.y) * B.z - (double)(A.z) * B.y;
-    Dst.x = (float)(Rx);
-    Dst.y = (float)(Ry);
-    Dst.z = (float)(Rz);
+    double const rz = (double)(a.x) * b.y - (double)(a.y) * b.x;
+    double const ry = (double)(b.x) * a.z - (double)(a.x) * b.z;
+    double const rx = (double)(a.y) * b.z - (double)(a.z) * b.y;
+    dst.x = (float)(rx);
+    dst.y = (float)(ry);
+    dst.z = (float)(rz);
 }
 
 // FUN_06347ef0(this=V): normalize in place unless |V|^2 is below 1e-10f (DAT_063a53d8); returns
 // whether it normalized (every caller here discards it). Retail takes the normalizing path on
 // qlen >= 1e-10f, while ivp_math.h's normize() uses >, so this stays a local copy. x87: the
 // reciprocal stays double.
-static bool PhySys_Vec3Normize(Vector& V)
+static bool PhySys_Vec3Normize(Vector& v)
 {
-    double const QuadLen = ((double)(V.x) * V.x + (double)(V.y) * V.y) +
-                           (double)(V.z) * V.z;
-    if (!(QuadLen >= 1e-10f))   // NaN bails too.
+    double const quadLen = ((double)(v.x) * v.x + (double)(v.y) * v.y) +
+                           (double)(v.z) * v.z;
+    if (!(quadLen >= 1e-10f))   // NaN bails too.
         return false;
-    double const Inv = 1.0 / sqrt(QuadLen);
-    V.x = (float)(Inv * V.x);
-    V.y = (float)(Inv * V.y);
-    V.z = (float)(Inv * V.z);
+    double const inv = 1.0 / sqrt(quadLen);
+    v.x = (float)(inv * v.x);
+    v.y = (float)(inv * v.y);
+    v.z = (float)(inv * v.z);
     return true;
 }
 
 // FUN_0628bf10(this=Dst; A, B): cross, then normalize. Not a duplicate of FUN_0628bed0; the
 // trailing normalize is the difference.
-static void PhySys_Vec3CrossNormalize(Vector& Dst, Vector const& A, Vector const& B)
+static void PhySys_Vec3CrossNormalize(Vector& dst, Vector const& a, Vector const& b)
 {
-    PhySys_Vec3Cross(Dst, A, B);
-    PhySys_Vec3Normize(Dst);
+    PhySys_Vec3Cross(dst, a, b);
+    PhySys_Vec3Normize(dst);
 }
 
 // FUN_062c4780: |V|^2 = (x*x + y*y) + z*z, returned in ST0 (double).
-static double PhySys_Vec3QuadLength(Vector const& V)
+static double PhySys_Vec3QuadLength(Vector const& v)
 {
-    return ((double)(V.x) * V.x + (double)(V.y) * V.y) +
-           (double)(V.z) * V.z;
+    return ((double)(v.x) * v.x + (double)(v.y) * v.y) +
+           (double)(v.z) * v.z;
 }
 
 // FUN_0628bf80(P, A, B, Out): closest point on the segment A..B to P:
 // t = -dot(A - P, B - A) / |B - A|^2 clamped to [0,1], Out = A + (B - A) * t.
 // x87: Dy, Ex, Ey are stored as floats; Dz and Dx stay on the stack; Ez is stored but its
 // unrounded value multiplies Dz.
-static void PhySys_ClosestPointOnSegment(Vector const& P, Vector const& A, Vector const& B, Vector& Out)
+static void PhySys_ClosestPointOnSegment(Vector const& p, Vector const& a, Vector const& b, Vector& out)
 {
-    float const DyF = (float)((double)(A.y) - P.y);
-    double const Dz = (double)(A.z) - P.z;
-    double const Dx = (double)(A.x) - P.x;
-    float const ExF = (float)((double)(B.x) - A.x);
-    float const EyF = (float)((double)(B.y) - A.y);
-    double const Ez = (double)(B.z) - A.z;
-    float const EzF = (float)(Ez);
+    float const dyF = (float)((double)(a.y) - p.y);
+    double const dz = (double)(a.z) - p.z;
+    double const dx = (double)(a.x) - p.x;
+    float const exF = (float)((double)(b.x) - a.x);
+    float const eyF = (float)((double)(b.y) - a.y);
+    double const ez = (double)(b.z) - a.z;
+    float const ezF = (float)(ez);
 
-    double const S = (Dz * Ez + (double)(EyF) * DyF) + (double)(ExF) * Dx;
-    double const L = ((double)(EzF) * EzF + (double)(EyF) * EyF) +
-                     (double)(ExF) * ExF;
-    double T = -(S / L);
+    double const s = (dz * ez + (double)(eyF) * dyF) + (double)(exF) * dx;
+    double const l = ((double)(ezF) * ezF + (double)(eyF) * eyF) +
+                     (double)(exF) * exF;
+    double t = -(s / l);
     // A NaN T takes neither branch and passes through unclamped.
-    if (T < 0.0f)
-        T = 0.0f;
-    else if (T > 1.0f)
-        T = 1.0f;
+    if (t < 0.0f)
+        t = 0.0f;
+    else if (t > 1.0f)
+        t = 1.0f;
 
     // Retail's store order: y, z, x.
-    float const OutY = (float)((double)(EyF) * T + A.y);
-    float const OutZ = (float)((double)(EzF) * T + A.z);
-    float const OutX = (float)((double)(ExF) * T + A.x);
-    Out.y = OutY;
-    Out.z = OutZ;
-    Out.x = OutX;
+    float const outY = (float)((double)(eyF) * t + a.y);
+    float const outZ = (float)((double)(ezF) * t + a.z);
+    float const outX = (float)((double)(exF) * t + a.x);
+    out.y = outY;
+    out.z = outZ;
+    out.x = outX;
 }
 
 // The synapse is IVP_Synapse_Real (ivp_mindist.h): l_obj +0x10, edge +0x14 (masked with ~0xf
@@ -529,278 +529,278 @@ static void PhySys_ClosestPointOnSegment(Vector const& P, Vector const& A, Vecto
 
 // Feature-type switch keys. The compare is unsigned, so anything outside 0..3 (negatives
 // included) falls into the FDUMP branch.
-enum EPhySysSynapseFeature
+enum PhySysSynapseFeature
 {
-    kPhySysSynapseVertex = 0,
-    kPhySysSynapseEdge   = 1,
-    kPhySysSynapseFace   = 2,
-    kPhySysSynapseBall   = 3
+    PHY_SYS_SYNAPSE_VERTEX = 0,
+    PHY_SYS_SYNAPSE_EDGE   = 1,
+    PHY_SYS_SYNAPSE_FACE   = 2,
+    PHY_SYS_SYNAPSE_BALL   = 3
 };
 
 // FUN_0634d8d0: one compact-mesh vertex from the cached slot's local space to world space.
 // Only the first three floats of either side are touched.
-static void PhySys_SlotPointToWorld(IVP_NarrowPhaseCacheSlot* Slot,
-                                     IVP_U_Float_Point const* LocalPoint, Vector& OutWorld)
+static void PhySys_SlotPointToWorld(IVP_NarrowPhaseCacheSlot* slot,
+                                     IVP_U_Float_Point const* localPoint, Vector& outWorld)
 {
-    Slot->transform_slot_to_world_space(reinterpret_cast<IVP_U_Point const*>(LocalPoint), reinterpret_cast<IVP_U_Point*>(&OutWorld));
+    slot->transform_slot_to_world_space(reinterpret_cast<IVP_U_Point const*>(localPoint), reinterpret_cast<IVP_U_Point*>(&outWorld));
 }
 
-static void PhySys_CalcClosestPointOnSynapse(Vector const& QueryPos, IVP_Synapse_Real const* Syn, Vector& Out)
+static void PhySys_CalcClosestPointOnSynapse(Vector const& queryPos, IVP_Synapse_Real const* syn, Vector& out)
 {
-    IVP_Real_Object* const Object = Syn->l_obj;
+    IVP_Real_Object* const object = syn->l_obj;
 
     // Every return path below drops this reference again.
-    IVP_NarrowPhaseCacheSlot* const Slot = Object->ResolveNarrowPhaseCacheSlot();
+    IVP_NarrowPhaseCacheSlot* const slot = object->ResolveNarrowPhaseCacheSlot();
 
-    switch ((int)Syn->status)
+    switch ((int)syn->status)
     {
-    case kPhySysSynapseVertex:
+    case PHY_SYS_SYNAPSE_VERTEX:
     {
         // The edge's start point, in world space.
-        IVP_Compact_Edge const* const Edge =
-            Syn->edge;
-        IVP_Compact_Ledge const* const Ledge = Edge->GetCompactLedge();
-        PhySys_SlotPointToWorld(Slot, Ledge->GetPoint(Edge), Out);
+        IVP_Compact_Edge const* const edge =
+            syn->edge;
+        IVP_Compact_Ledge const* const ledge = edge->GetCompactLedge();
+        PhySys_SlotPointToWorld(slot, ledge->GetPoint(edge), out);
         break;
     }
 
-    case kPhySysSynapseEdge:
+    case PHY_SYS_SYNAPSE_EDGE:
     {
         // A = this edge's start point, B = the opposite edge's start point.
-        IVP_Compact_Edge const* const Edge =
-            Syn->edge;
-        IVP_Compact_Ledge const* const Ledge = Edge->GetCompactLedge();
+        IVP_Compact_Edge const* const edge =
+            syn->edge;
+        IVP_Compact_Ledge const* const ledge = edge->GetCompactLedge();
 
-        Vector A;
-        Vector B;
-        PhySys_SlotPointToWorld(Slot, Ledge->GetPoint(Edge), A);
-        PhySys_SlotPointToWorld(Slot, Ledge->GetPoint(Edge->GetOppositeEdge()), B);
+        Vector a;
+        Vector b;
+        PhySys_SlotPointToWorld(slot, ledge->GetPoint(edge), a);
+        PhySys_SlotPointToWorld(slot, ledge->GetPoint(edge->GetOppositeEdge()), b);
 
-        Vector AMinusQuery;
-        PhySys_Vec3Sub(AMinusQuery, A, QueryPos);
-        Vector Dir;
-        PhySys_Vec3Sub(Dir, B, A);
+        Vector aMinusQuery;
+        PhySys_Vec3Sub(aMinusQuery, a, queryPos);
+        Vector dir;
+        PhySys_Vec3Sub(dir, b, a);
 
         // x87: the numerator is stored as a float, the denominator stays on the stack, and
         // the first compare sees the unrounded T.
-        float const NumF = (float)(PhySys_Vec3Dot(AMinusQuery, Dir));
-        double const T = -((double)(NumF) / PhySys_Vec3Dot(Dir, Dir));
-        float TF = (float)(T);
+        float const numF = (float)(PhySys_Vec3Dot(aMinusQuery, dir));
+        double const t = -((double)(numF) / PhySys_Vec3Dot(dir, dir));
+        float tf = (float)(t);
         // Clamp when T < 0 or TF > 1 (a NaN passes unclamped). The clamp path re-tests the
         // old TF: strictly below 0 keeps 0, anything else stores 1.
-        if (T < 0.0 || TF > 1.0f)
+        if (t < 0.0 || tf > 1.0f)
         {
-            float const OldTF = TF;
-            TF = 0.0f;
-            if (!(OldTF < 0.0f))
-                TF = 1.0f;
+            float const oldTF = tf;
+            tf = 0.0f;
+            if (!(oldTF < 0.0f))
+                tf = 1.0f;
         }
 
-        PhySys_Vec3AddMul(Out, A, Dir, TF);
+        PhySys_Vec3AddMul(out, a, dir, tf);
         break;
     }
 
-    case kPhySysSynapseFace:
+    case PHY_SYS_SYNAPSE_FACE:
     {
         // The feature pointer masked down to its IVP_Compact_Triangle; V0/V1/V2 come from its
         // three edges.
-        IVP_Compact_Edge const* const Edge =
-            Syn->edge;
-        IVP_Compact_Ledge const* const Ledge = Edge->GetCompactLedge();
-        IVP_Compact_Triangle const* const Tri = Edge->GetCompactTriangle();
+        IVP_Compact_Edge const* const edge =
+            syn->edge;
+        IVP_Compact_Ledge const* const ledge = edge->GetCompactLedge();
+        IVP_Compact_Triangle const* const tri = edge->GetCompactTriangle();
 
-        Vector V0;
-        Vector V1;
-        Vector V2;
-        PhySys_SlotPointToWorld(Slot, Ledge->GetPoint(Tri->GetEdge(0)), V0);
-        PhySys_SlotPointToWorld(Slot, Ledge->GetPoint(Tri->GetEdge(1)), V1);
-        PhySys_SlotPointToWorld(Slot, Ledge->GetPoint(Tri->GetEdge(2)), V2);
+        Vector v0;
+        Vector v1;
+        Vector v2;
+        PhySys_SlotPointToWorld(slot, ledge->GetPoint(tri->GetEdge(0)), v0);
+        PhySys_SlotPointToWorld(slot, ledge->GetPoint(tri->GetEdge(1)), v1);
+        PhySys_SlotPointToWorld(slot, ledge->GetPoint(tri->GetEdge(2)), v2);
 
-        Vector Edge0;  // V1 - V0
-        Vector Edge1;  // V2 - V0
-        Vector Edge2;  // V2 - V1  -- retail computes it and never reads it.
-        PhySys_Vec3AddMul(Edge0, V1, V0, -1.0f);
-        PhySys_Vec3AddMul(Edge1, V2, V0, -1.0f);
-        PhySys_Vec3AddMul(Edge2, V2, V1, -1.0f);
-        (void)Edge2;
+        Vector edge0;  // V1 - V0
+        Vector edge1;  // V2 - V0
+        Vector edge2;  // V2 - V1  -- retail computes it and never reads it.
+        PhySys_Vec3AddMul(edge0, v1, v0, -1.0f);
+        PhySys_Vec3AddMul(edge1, v2, v0, -1.0f);
+        PhySys_Vec3AddMul(edge2, v2, v1, -1.0f);
+        (void)edge2;
 
         // Note the operand order: cross(Edge1, Edge0).
-        Vector Normal;
-        PhySys_Vec3CrossNormalize(Normal, Edge1, Edge0);
-        Vector Tangent;
-        PhySys_Vec3Cross(Tangent, Normal, Edge1);
+        Vector normal;
+        PhySys_Vec3CrossNormalize(normal, edge1, edge0);
+        Vector tangent;
+        PhySys_Vec3Cross(tangent, normal, edge1);
 
         // Bails only when -1e-5 < Denom < +1e-5 with both compares ordered (NaN proceeds).
         // On the bail path Out is left untouched. x87: Denom stays double.
-        double const Denom = PhySys_Vec3Dot(Edge0, Tangent);
-        if (Denom > -1e-5f && Denom < 1e-5f)
+        double const denom = PhySys_Vec3Dot(edge0, tangent);
+        if (denom > -1e-5f && denom < 1e-5f)
             break;
 
-        float const InvDenom = (float)(1.0 / Denom);
+        float const invDenom = (float)(1.0 / denom);
 
-        Vector QueryMinusV0;
-        PhySys_Vec3AddMul(QueryMinusV0, QueryPos, V0, -1.0f);
+        Vector queryMinusV0;
+        PhySys_Vec3AddMul(queryMinusV0, queryPos, v0, -1.0f);
 
         // The two barycentric weights, each rounded to float.
-        float const B1 = (float)(PhySys_Vec3Dot(QueryMinusV0, Tangent) * InvDenom);
-        Vector CrossQE0;
-        PhySys_Vec3Cross(CrossQE0, QueryMinusV0, Edge0);
-        float const B2 = (float)(PhySys_Vec3Dot(Normal, CrossQE0) * InvDenom);
+        float const b1 = (float)(PhySys_Vec3Dot(queryMinusV0, tangent) * invDenom);
+        Vector crossQE0;
+        PhySys_Vec3Cross(crossQE0, queryMinusV0, edge0);
+        float const b2 = (float)(PhySys_Vec3Dot(normal, crossQE0) * invDenom);
 
         // The query point projected onto the triangle's plane.
-        PhySys_Vec3Scale(Out, V0, (float)((1.0 - B1) - B2));
-        PhySys_Vec3AddMul(Out, Out, V1, B1);
-        PhySys_Vec3AddMul(Out, Out, V2, B2);
+        PhySys_Vec3Scale(out, v0, (float)((1.0 - b1) - b2));
+        PhySys_Vec3AddMul(out, out, v1, b1);
+        PhySys_Vec3AddMul(out, out, v2, b2);
 
         // Written as the outside test because every retail compare is strictly ordered: NaN
         // weights land on the inside path and keep the planar projection.
-        bool const bOutside = (B1 < 0.0f) || (B1 > 1.0f) ||
-                              (B2 < 0.0f) || (B2 > 1.0f) ||
-                              (((double)(B2) + B1) > 1.0f); // x87: double sum
-        if (!bOutside)
+        bool const outside = (b1 < 0.0f) || (b1 > 1.0f) ||
+                              (b2 < 0.0f) || (b2 > 1.0f) ||
+                              (((double)(b2) + b1) > 1.0f); // x87: double sum
+        if (!outside)
             break;
 
         // Outside: the closest point on each edge to the planar projection (not to the
         // original query point), keeping the nearest.
-        Vector CandV0V1;
-        Vector CandV0V2;
-        Vector CandV1V2;
-        PhySys_ClosestPointOnSegment(Out, V0, V1, CandV0V1);
-        PhySys_ClosestPointOnSegment(Out, V0, V2, CandV0V2);
-        PhySys_ClosestPointOnSegment(Out, V1, V2, CandV1V2);
+        Vector candV0V1;
+        Vector candV0V2;
+        Vector candV1V2;
+        PhySys_ClosestPointOnSegment(out, v0, v1, candV0V1);
+        PhySys_ClosestPointOnSegment(out, v0, v2, candV0V2);
+        PhySys_ClosestPointOnSegment(out, v1, v2, candV1V2);
 
-        Vector Delta;
-        PhySys_Vec3AddMul(Delta, Out, CandV0V1, -1.0f);
+        Vector delta;
+        PhySys_Vec3AddMul(delta, out, candV0V1, -1.0f);
         // x87: D1 and D2 are stored as floats; D3 stays double.
-        float const D1 = (float)(PhySys_Vec3QuadLength(Delta));
-        PhySys_Vec3AddMul(Delta, Out, CandV0V2, -1.0f);
-        float const D2 = (float)(PhySys_Vec3QuadLength(Delta));
-        PhySys_Vec3AddMul(Delta, Out, CandV1V2, -1.0f);
-        double const D3 = PhySys_Vec3QuadLength(Delta);
+        float const d1 = (float)(PhySys_Vec3QuadLength(delta));
+        PhySys_Vec3AddMul(delta, out, candV0V2, -1.0f);
+        float const d2 = (float)(PhySys_Vec3QuadLength(delta));
+        PhySys_Vec3AddMul(delta, out, candV1V2, -1.0f);
+        double const d3 = PhySys_Vec3QuadLength(delta);
 
         // Ordered <= tests (NaN fails them). The final else is IVP's core trap (retail's
         // `MOV [0],0`), reachable only with a NaN distance.
-        if (D1 <= D2 && D1 <= D3)
-            PhySys_Vec3Copy(Out, CandV0V1);
-        else if (D2 <= D1 && D2 <= D3)
-            PhySys_Vec3Copy(Out, CandV0V2);
-        else if (D3 <= D1)
-            PhySys_Vec3Copy(Out, CandV1V2);
+        if (d1 <= d2 && d1 <= d3)
+            PhySys_Vec3Copy(out, candV0V1);
+        else if (d2 <= d1 && d2 <= d3)
+            PhySys_Vec3Copy(out, candV0V2);
+        else if (d3 <= d1)
+            PhySys_Vec3Copy(out, candV1V2);
         else
             IVP_CoreTrap();
         break;
     }
 
-    case kPhySysSynapseBall:
+    case PHY_SYS_SYNAPSE_BALL:
     {
         // Out = Center - normalize(Center - P) * Radius: the point on the ball's surface
         // facing the query point. Center is MWorldFCore.vv; Radius is get_upper_limit_radius.
-        IVP_Core* const Core = Object->core;
-        Vector Center;
-        Center.x = Core->MWorldFCore.vv.k[0];
-        Center.y = Core->MWorldFCore.vv.k[1];
-        Center.z = Core->MWorldFCore.vv.k[2];
+        IVP_Core* const core = object->core;
+        Vector center;
+        center.x = core->MWorldFCore.vv.k[0];
+        center.y = core->MWorldFCore.vv.k[1];
+        center.z = core->MWorldFCore.vv.k[2];
 
-        PhySys_Vec3Copy(Out, Center);
+        PhySys_Vec3Copy(out, center);
 
-        Vector Dir;
-        PhySys_Vec3Sub(Dir, Out, QueryPos);
-        PhySys_Vec3Normize(Dir);
+        Vector dir;
+        PhySys_Vec3Sub(dir, out, queryPos);
+        PhySys_Vec3Normize(dir);
 
-        float const Radius = Object->get_upper_limit_radius();
-        PhySys_Vec3AddMul(Out, Out, Dir, -Radius);
+        float const radius = object->get_upper_limit_radius();
+        PhySys_Vec3AddMul(out, out, dir, -radius);
         break;
     }
 
     default:
         // Retail's own error text and line number. The zero-fill is an ICF-folded helper
         // (AmbientScriptInfo::clear).
-        FDUMP(kFdumpError,
+        g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: PhySys::CalcClosestPointOnSynapse(): Unknown IVP_Synapse type (%d).",
-              kPhySysSource, 0x6d6, (int)Syn->status);
-        Out.x = 0.0f;
-        Out.y = 0.0f;
-        Out.z = 0.0f;
+              g_PhySysSource, 0x6d6, (int)syn->status);
+        out.x = 0.0f;
+        out.y = 0.0f;
+        out.z = 0.0f;
         break;
     }
 
-    Object->ReleaseNarrowPhaseCacheSlot(Slot);
+    object->ReleaseNarrowPhaseCacheSlot(slot);
 }
 
-bool __cdecl PhySys::GetClosestPhantomIntruderPos(void* Handle, unsigned FilterA, unsigned FilterB,
-                                                    CSimple*& OutObject, Vector& OutPos)
+bool __cdecl PhySys::GetClosestPhantomIntruderPos(void* handle, unsigned filterA, unsigned filterB,
+                                                    CSimple*& outObject, Vector& outPos)
 {
     // FUN_0628c080. A null handle, or a phantom body that is not a ball (object_type != 3),
     // -> false. The out parameters are written only when a closer intruder is found.
-    if (Handle == nullptr)
+    if (handle == nullptr)
         return false;
-    IVP_Real_Object* const Body = static_cast<Phantom*>(Handle)->Body;
-    if (Body->object_type != IVP_BALL)
+    IVP_Real_Object* const body = static_cast<CPhantom*>(handle)->m_Body;
+    if (body->object_type != IVP_BALL)
         return false;
 
     // The core's world translation.
-    IVP_U_Point QueryPoint;
-    Body->get_core_position_ws(&QueryPoint);
-    Vector QueryPos;
-    QueryPos.x = QueryPoint.x;
-    QueryPos.y = QueryPoint.y;
-    QueryPos.z = QueryPoint.z;
+    IVP_U_Point queryPoint;
+    body->get_core_position_ws(&queryPoint);
+    Vector queryPos;
+    queryPos.x = queryPoint.x;
+    queryPos.y = queryPoint.y;
+    queryPos.z = queryPoint.z;
 
     // The phantom controller's mindist set, walked from slot SizeMm down to 0.
     struct FVHashSlot
     {
-        unsigned HashIndex;
-        IVP_Mindist_Base* Elem;
+        unsigned hashIndex;
+        IVP_Mindist_Base* elem;
     };
-    IVP_Controller_Phantom* const Controller = Body->controller_phantom;
-    float BestDistSq = FLT_MAX;
-    for (int Slot = Controller->mindist_set.SizeMm; Slot >= 0; --Slot)
+    IVP_Controller_Phantom* const controller = body->controller_phantom;
+    float bestDistSq = FLT_MAX;
+    for (int slot = controller->mindist_set.SizeMm; slot >= 0; --slot)
     {
-        IVP_Mindist_Base* const Mindist = (reinterpret_cast<FVHashSlot*>(Controller->mindist_set.Elems))[Slot].Elem;
-        if (Mindist == nullptr)
+        IVP_Mindist_Base* const mindist = (reinterpret_cast<FVHashSlot*>(controller->mindist_set.Elems))[slot].elem;
+        if (mindist == nullptr)
             continue;
 
         // The intruder's synapse is whichever one is not the phantom body's.
-        IVP_Synapse_Real const* Synapse = &Mindist->synapse[0];
-        if (Synapse->l_obj == Body)
-            Synapse = &Mindist->synapse[1];
+        IVP_Synapse_Real const* synapse = &mindist->synapse[0];
+        if (synapse->l_obj == body)
+            synapse = &mindist->synapse[1];
 
         // An intruder that is itself a phantom is skipped.
-        IVP_Real_Object* const Intruder = Synapse->l_obj;
-        if (Intruder->controller_phantom != nullptr)
+        IVP_Real_Object* const intruder = synapse->l_obj;
+        if (intruder->controller_phantom != nullptr)
             continue;
 
         // The root of its client must exist, have class bits 3 (a CSimple), share a type bit
         // with FilterA and not carry the id FilterB.
-        CObject* const Root = GetRoot(static_cast<CObject*>(Intruder->client_data));
-        if (Root == nullptr)
+        CObject* const root = GetRoot(static_cast<CObject*>(intruder->client_data));
+        if (root == nullptr)
             continue;
-        if (!IsObjectClass(Root, CObject::ClassSimple))
+        if (!IsObjectClass(root, CObject::CLASS_SIMPLE))
             continue;
-        CSimple* const Simple = static_cast<CSimple*>(Root);
-        if ((Simple->TypeBits & FilterA) == 0)
+        CSimple* const simple = static_cast<CSimple*>(root);
+        if ((simple->m_TypeBits & filterA) == 0)
             continue;
-        if (Simple->Id == FilterB)
+        if (simple->m_ID == filterB)
             continue;
 
-        Vector Closest;
-        PhySys_CalcClosestPointOnSynapse(QueryPos, Synapse, Closest);
+        Vector closest;
+        PhySys_CalcClosestPointOnSynapse(queryPos, synapse, closest);
 
         // x87: (dy*dy + dz*dz) + dx*dx, unrounded for the compare.
-        const double Dx = (double)(Closest.x) - QueryPos.x;
-        const double Dy = (double)(Closest.y) - QueryPos.y;
-        const double Dz = (double)(Closest.z) - QueryPos.z;
-        const double DistSq = (Dy * Dy + Dz * Dz) + Dx * Dx;
+        const double dx = (double)(closest.x) - queryPos.x;
+        const double dy = (double)(closest.y) - queryPos.y;
+        const double dz = (double)(closest.z) - queryPos.z;
+        const double distSq = (dy * dy + dz * dz) + dx * dx;
 
         // Only a strictly smaller distance is taken.
-        if (DistSq < BestDistSq)
+        if (distSq < bestDistSq)
         {
-            BestDistSq = (float)(DistSq);
-            OutPos = Closest;
-            OutObject = Simple;
+            bestDistSq = (float)(distSq);
+            outPos = closest;
+            outObject = simple;
         }
     }
 
-    return BestDistSq < FLT_MAX;
+    return bestDistSq < FLT_MAX;
 }
 

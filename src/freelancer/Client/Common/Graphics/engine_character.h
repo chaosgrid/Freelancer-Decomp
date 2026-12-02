@@ -17,13 +17,13 @@
 // the PE ever decrements the count: bodies live until HUD_Receiver's destructor empties the
 // list or the atexit destructor runs.
 //
-// The port keeps the list as std::list<FEngineCharacterCacheNode> (no retail ABI).
+// The port keeps the list as std::list<EngineCharacterCacheNode> (no retail ABI).
 
 #include "Common/client_cliobj.h"
 #include "Common/Graphics/client_mesh_load.h"
 #include "common_reputation.h"
 #include "common_tstring.h"
-// FDeformPartDesc / FDeformLodDesc (IDeformable::Create's table) come from engine/engbase.h,
+// DeformPartDesc / DeformLODDesc (IDeformable::Create's table) come from engine/engbase.h,
 // which must be reached through DALib.h (it declares IEngine2 before engbase.h does).
 #include "DALib.h"
 #include "x86math.h"
@@ -35,35 +35,35 @@ struct IFileSystem;
 // ------------------------------------------------------------------------------------------
 // The part description handed to IDeformable::CreateAlias (FUN_004ca3c0). Built on the stack
 // by FUN_004c9f00 (0x5c8 bytes). {Count, Entries} is the Parts table Deformable2's
-// FUN_065f36c0 reads: each entry an FDeformPartDesc with one FDeformLodDesc (the part path's
+// FUN_065f36c0 reads: each entry an DeformPartDesc with one DeformLODDesc (the part path's
 // Source) -- LodCount 1, Path null, so the part is opened as Source.Name through
 // Source.FileSystem, and Flags 1 stops after LOD 0. Source.Fraction comes back written.
 // ------------------------------------------------------------------------------------------
 
 // One part path (0x94 bytes, at desc +0x128 + i * 0x94).
-struct FEngineCharacterPartPath
+struct EngineCharacterPartPath
 {
-    TString<0x80> Path;          // +0x00 length, +0x04 chars (<= 0x7f)
-    FDeformLodDesc Source;       // +0x84 {*DALib::g_Data, Path's chars, Fraction}
-    int TypeId;                  // +0x90 the bodypart kind (0..3)
+    FixedString<0x80> path;          // +0x00 length, +0x04 chars (<= 0x7f)
+    DeformLODDesc source;       // +0x84 {*DALib::g_Data, Path's chars, Fraction}
+    int typeID;                  // +0x90 the bodypart kind (0..3)
 };
 
-struct FEngineCharacterBodyDesc
+struct EngineCharacterBodyDesc
 {
     // FUN_004c9f00 (thiscall, RET 4) -- the eight entries {0,0,0,0,0,-1} and eight empty paths,
     // Count = 0, Entries = &Entry[0]; then the Costume's four bodyparts in the order
-    // PartIds[1] (type 0, inserted at the front), PartIds[0] (type 1), PartIds[2] (type 2, through
-    // FUN_004ca070) and PartIds[3] (type 3). A zero id is skipped; an id the costume table does
+    // m_PartIDs[1] (type 0, inserted at the front), m_PartIDs[0] (type 1), m_PartIDs[2] (type 2, through
+    // FUN_004ca070) and m_PartIDs[3] (type 3). A zero id is skipped; an id the costume table does
     // not know still takes a slot, with an empty path.
-    explicit FEngineCharacterBodyDesc(Costume const& Source);
+    explicit EngineCharacterBodyDesc(Costume const& source);
 
     // FUN_004ca070 (thiscall, RET 8) -- add a part; with TypeId 0 and parts already present it
     // goes in front (the FUN_004ca2f0 shift, inlined). Full (8) -> nothing.
-    void AddPart(int TypeId, char const* Path);
+    void AddPart(int typeID, char const* path);
     // FUN_004ca220 (thiscall, RET 0xc) -- fill slot Index: the path (<= 0x7f chars, a null path
     // stores ""), *DALib::g_Data and the path pointer in the pair, entry {1, &pair, 0, 0, 1}, the
     // type. Count is the caller's business.
-    void SetPart(int Index, int TypeId, char const* Path);
+    void SetPart(int index, int typeID, char const* path);
     // FUN_004ca2f0 (thiscall) -- move slots 0..6 up by one (7 is lost), re-pointing each moved
     // entry at its new pair and each moved pair at its new path.
     void ShiftPartsUp();
@@ -72,62 +72,62 @@ struct FEngineCharacterBodyDesc
     // FDUMP (line 0xd5) on failure, and the references released (FUN_0041b030).
     void* CreateDeformable();
 
-    int Count;                                   // +0x00
-    FDeformPartDesc* Entries;                    // +0x04 = &Entry[0]
-    unsigned char Unknown08[0x60];               // +0x08 never written or read (IDeformable::CreateAlias reads only
+    int m_Count;                                   // +0x00
+    DeformPartDesc* m_Entries;                    // +0x04 = &Entry[0]
+    unsigned char m_Unknown08[0x60];               // +0x08 never written or read (IDeformable::CreateAlias reads only
                                                  // +0x00 / +0x04)
-    FDeformPartDesc Entry[8];                    // +0x68
-    FEngineCharacterPartPath Part[8];            // +0x128
+    DeformPartDesc m_Entry[8];                    // +0x68
+    EngineCharacterPartPath m_Part[8];            // +0x128
 
 private:
-    FEngineCharacterBodyDesc(FEngineCharacterBodyDesc const&) = delete;
-    FEngineCharacterBodyDesc& operator=(FEngineCharacterBodyDesc const&) = delete;
+    EngineCharacterBodyDesc(EngineCharacterBodyDesc const&) = delete;
+    EngineCharacterBodyDesc& operator=(EngineCharacterBodyDesc const&) = delete;
 };
 
-// The head of the body desc is the FDeformPartTable IDeformable::CreateAlias reads.
-static_assert(offsetof(FEngineCharacterBodyDesc, Count) == 0 &&
-                  offsetof(FEngineCharacterBodyDesc, Entries) == offsetof(FDeformPartTable, Entries),
+// The head of the body desc is the DeformPartTable IDeformable::CreateAlias reads.
+static_assert(offsetof(EngineCharacterBodyDesc, m_Count) == 0 &&
+                  offsetof(EngineCharacterBodyDesc, m_Entries) == offsetof(DeformPartTable, entries),
               "FEngineCharacterBodyDesc starts with an FDeformPartTable");
 
 // ------------------------------------------------------------------------------------------
 // FUN_004c9de0's stack record (0x11c bytes): what FUN_004c9e20 needs to hang one accessory.
 // ------------------------------------------------------------------------------------------
-struct FEngineCharacterAccessoryLink
+struct EngineCharacterAccessoryLink
 {
     // FUN_004c9de0 -- three empty strings and an empty material-path vector.
-    FEngineCharacterAccessoryLink();
+    EngineCharacterAccessoryLink();
     // The vector's buffer freed (FUN_004de730; FUN_004ca610 is the same body for the unwind
     // funclets).
-    ~FEngineCharacterAccessoryLink();
+    ~EngineCharacterAccessoryLink();
 
     // FUN_004c9e20 (thiscall, RET 4) -- MiscUtilLoadEngineInstance(Mesh, *DALib::g_Data, 0, 0,
-    // &MaterialPaths, 0, 0), FindHardpoint(Bone, CharacterHardpoint), then IHardpoint slot 6
-    // ConnectHardpoints(hardpoint, {CharacterHardpoint, crc}, instance, {AccessoryHardpoint,
+    // &m_MaterialPaths, 0, 0), FindHardpoint(Bone, m_CharacterHardpoint), then IHardpoint slot 6
+    // ConnectHardpoints(hardpoint, {m_CharacterHardpoint, crc}, instance, {m_AccessoryHardpoint,
     // crc}); either failure FDUMPs (line 0x4e). Returns the instance whatever happened.
-    InstanceIndex Connect(long Bone);
+    InstanceIndex Connect(long bone);
 
-    TString<0x80> Mesh;                                                     // +0x000
-    TString<0x40> AccessoryHardpoint;                                       // +0x084
-    TString<0x40> CharacterHardpoint;                                       // +0x0c8
-    Archetype::FCliVc6Vector<Archetype::FCliMaterialPathPair> MaterialPaths; // +0x10c
+    FixedString<0x80> m_Mesh;                                                     // +0x000
+    FixedString<0x40> m_AccessoryHardpoint;                                       // +0x084
+    FixedString<0x40> m_CharacterHardpoint;                                       // +0x0c8
+    Archetype::CliVc6Vector<Archetype::CliMaterialPathPair> m_MaterialPaths; // +0x10c
 
 private:
-    FEngineCharacterAccessoryLink(FEngineCharacterAccessoryLink const&) = delete;
-    FEngineCharacterAccessoryLink& operator=(FEngineCharacterAccessoryLink const&) = delete;
+    EngineCharacterAccessoryLink(EngineCharacterAccessoryLink const&) = delete;
+    EngineCharacterAccessoryLink& operator=(EngineCharacterAccessoryLink const&) = delete;
 };
 
 // ------------------------------------------------------------------------------------------
 // The body (0x298 bytes).
 // ------------------------------------------------------------------------------------------
-struct FEngineCharacterBody
+struct EngineCharacterBody
 {
     // Inlined in FindOrCreate: four mesh holders (FUN_00420d40), four
     // empty animation names, the transform identity/zero, no deformable, four free animation
     // slots (-1), animation rate 1.0.
-    FEngineCharacterBody();
+    EngineCharacterBody();
     // FUN_004ca530 -- Reset(), then the holders' own destructors (FUN_00420d10: vptr only).
     // FUN_004ceb30 is the scalar deleting form.
-    ~FEngineCharacterBody();
+    ~EngineCharacterBody();
 
     // FUN_004ca4b0 -- StopAnimations(), release the four accessory holders (FUN_00420f70), and
     // IDeformable::Destroy (slot 6) the deformable.
@@ -140,71 +140,71 @@ struct FEngineCharacterBody
     long GetRootBone() const;
     // FUN_004cba10 (thiscall, RET 4) -- Out = the 12 floats IEngine slot 40
     // GetInstanceTransform answers for the root bone. Returns Out.
-    Transform* GetRootTransform(Transform* Out) const;
+    Transform* GetRootTransform(Transform* out) const;
     // FUN_004cba60 (thiscall, RET 4) -- with a deformable: IAnimation2 slot 27 MixerWalk(root
-    // bone, Dt * AnimRate), IEngine slot 27 UpdateInstance(root bone, 0, Dt * AnimRate), and
+    // bone, Dt * m_AnimRate), IEngine slot 27 UpdateInstance(root bone, 0, Dt * m_AnimRate), and
     // when IDeformable slot 26 reports no running playback every animation slot is emptied.
-    void Advance(float Dt);
+    void Advance(float dt);
     // FUN_0059b220 (thiscall, RET 4) -- UIWinDeform's (+0x8c) copy of FindOrCreate's inline
     // build: Reset(), the deformable from Key's bodyparts, the accessories hung on it. True when
     // there is a deformable.
-    bool Build(Costume const& Key);
+    bool Build(Costume const& key);
     // FUN_00560a80 (CharCreate.cpp's copy of an EngineCharacter.h inline) -- IDeformable slot 26
     // GetListCount into a zeroed int; true when no playback runs. No deformable test.
     bool IsPlaybackIdle() const;
     // FUN_00560ab0 (thiscall, RET 0x14; CharCreate.cpp's copy of the EngineCharacter.h inline
-    // HUD_Comm also inlines) -- RootTransform refreshed from the root bone
+    // HUD_Comm also inlines) -- m_RootTransform refreshed from the root bone
     // (IEngine slot 40), then with a non-empty Name: the first free playback slot takes the name,
     // gf\CharacterInfo.cpp's script for it (FUN_004356c0 / FUN_00434e90) and IDeformable slot 7
-    // Play(instance, &AnimIds[slot], script, Name, Arg2, Arg3, Arg4, 1.0f, Arg5, -1.0f, 0);
+    // Play(instance, &m_AnimIDs[slot], script, Name, Arg2, Arg3, Arg4, 1.0f, Arg5, -1.0f, 0);
     // a failure FDUMPs (0x100002, line 0x1f7). True when Play returned 0. No free slot: nothing
     // is played and false is returned (retail writes slot -1).
-    bool PlayAnimation(char const* Name, unsigned Arg2, float Arg3, float Arg4, int Arg5);
+    bool PlayAnimation(char const* name, unsigned arg2, float arg3, float arg4, int arg5);
 
-    void* Deformable;                // +0x000 IDeformable instance
-    FMeshHolder Accessories[4];        // +0x004 one per accessory (+0x04 = engine instance)
-    TString<0x80> AnimNames[4];        // +0x044 the script each playback slot runs
-    int AnimIds[4];                    // +0x254 playback ids, -1 = free
-    float AnimRate;                    // +0x264 1.0
-    Transform RootTransform;          // +0x268 last root-bone transform read
+    void* m_Deformable;                // +0x000 IDeformable instance
+    CMeshHolder m_Accessories[4];        // +0x004 one per accessory (+0x04 = engine instance)
+    FixedString<0x80> m_AnimNames[4];        // +0x044 the script each playback slot runs
+    int m_AnimIDs[4];                    // +0x254 playback ids, -1 = free
+    float m_AnimRate;                    // +0x264 1.0
+    Transform m_RootTransform;          // +0x268 last root-bone transform read
 
 private:
-    FEngineCharacterBody(FEngineCharacterBody const&) = delete;
-    FEngineCharacterBody& operator=(FEngineCharacterBody const&) = delete;
+    EngineCharacterBody(EngineCharacterBody const&) = delete;
+    EngineCharacterBody& operator=(EngineCharacterBody const&) = delete;
 };
 
 // ------------------------------------------------------------------------------------------
 // The cache.
 // ------------------------------------------------------------------------------------------
-struct FEngineCharacterCacheNode
+struct EngineCharacterCacheNode
 {
-    Costume CostumeKey;            // node +0x08
-    FEngineCharacterBody* Body;    // node +0x3c
-    unsigned RefCount;             // node +0x40
+    Costume costumeKey;            // node +0x08
+    EngineCharacterBody* body;    // node +0x3c
+    unsigned refCount;             // node +0x40
 };
 
-class FEngineCharacterCache
+class EngineCharacterCache
 {
 public:
     // FUN_004c98c0 -- the empty list.
-    FEngineCharacterCache();
+    EngineCharacterCache();
     // FUN_004c9900 (atexit LAB_004c98f0) -- per node: the body's animations stopped, its holders
     // released, its deformable destroyed and the body freed; then the node.
-    ~FEngineCharacterCache();
+    ~EngineCharacterCache();
 
     // FUN_004c9a80 (thiscall, RET 4).
-    FEngineCharacterBody* FindOrCreate(Costume const& Key);
+    EngineCharacterBody* FindOrCreate(Costume const& key);
 
     // Inlined in HUD_Receiver's destructor: every body deleted
     // (FUN_004ceb30) and every node erased (FUN_00516f70). The list itself stays usable.
     void DeleteAll();
 
 private:
-    FEngineCharacterCache(FEngineCharacterCache const&) = delete;
-    FEngineCharacterCache& operator=(FEngineCharacterCache const&) = delete;
+    EngineCharacterCache(EngineCharacterCache const&) = delete;
+    EngineCharacterCache& operator=(EngineCharacterCache const&) = delete;
 
-    std::list<FEngineCharacterCacheNode> Nodes;
+    std::list<EngineCharacterCacheNode> m_Nodes;
 };
 
 // DAT_006735b4.
-extern FEngineCharacterCache G_EngineCharacterCache;
+extern EngineCharacterCache g_EngineCharacterCache;

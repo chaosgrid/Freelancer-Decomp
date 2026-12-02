@@ -21,33 +21,33 @@ public:
 	CFLListBox();
 	virtual ~CFLListBox();
 
-	virtual void AddItem(const wchar_t* Text, DWORD_PTR Data);
-	virtual void GetItemText(int Index, CiWString& OutText);
-	virtual int SelectItem(const wchar_t* Text);
-	virtual void SetItemColor(DWORD_PTR Data, COLORREF Color);
-	virtual void RemoveItemColor(DWORD_PTR Data);
-	virtual COLORREF GetItemColor(DWORD_PTR Data);
-	virtual void SetItemItalic(DWORD_PTR Data, bool bItalic);
-	virtual bool IsItemItalic(DWORD_PTR Data);
-	virtual void SetItemBold(DWORD_PTR Data, bool bBold);
-	virtual bool IsItemBold(DWORD_PTR Data);
+	virtual void AddItem(const wchar_t* text, DWORD_PTR data);
+	virtual void GetItemText(int index, CiWString& outText);
+	virtual int SelectItem(const wchar_t* text);
+	virtual void SetItemColor(DWORD_PTR data, COLORREF color);
+	virtual void RemoveItemColor(DWORD_PTR data);
+	virtual COLORREF GetItemColor(DWORD_PTR data);
+	virtual void SetItemItalic(DWORD_PTR data, bool italic);
+	virtual bool IsItemItalic(DWORD_PTR data);
+	virtual void SetItemBold(DWORD_PTR data, bool bold);
+	virtual bool IsItemBold(DWORD_PTR data);
 
 	// CListBox owner-draw overrides (CListBox vtable slots +0xc0 / +0xcc).
-	virtual void DrawItem(LPDRAWITEMSTRUCT DrawInfo);
-	virtual void DeleteItem(LPDELETEITEMSTRUCT DeleteInfo);
+	virtual void DrawItem(LPDRAWITEMSTRUCT drawInfo);
+	virtual void DeleteItem(LPDELETEITEMSTRUCT deleteInfo);
 
 	DECLARE_MESSAGE_MAP()
 
 public:
 	// Retail offsets are from the start of the object (CListBox subobject at +4).
-	// The dialogs measure their rows with RegularFont.
-	CFont RegularFont;    // +0x44  weight 400
-	CFont ItalicFont;     // +0x4c  weight 400, italic
-	CFont BoldFont;       // +0x54  weight 700
-	CFont BoldItalicFont; // +0x5c  weight 700, italic
+	// The dialogs measure their rows with m_RegularFont.
+	CFont m_RegularFont;    // +0x44  weight 400
+	CFont m_ItalicFont;     // +0x4c  weight 400, italic
+	CFont m_BoldFont;       // +0x54  weight 700
+	CFont m_BoldItalicFont; // +0x5c  weight 700, italic
 
 protected:
-	std::map<DWORD_PTR, COLORREF> ItemColors; // +0x64
-	std::map<DWORD_PTR, bool> ItalicItems;    // +0x78
-	std::map<DWORD_PTR, bool> BoldItems;      // +0x8c
+	std::map<DWORD_PTR, COLORREF> m_ItemColors; // +0x64
+	std::map<DWORD_PTR, bool> m_ItalicItems;    // +0x78
+	std::map<DWORD_PTR, bool> m_BoldItems;      // +0x8c
 };

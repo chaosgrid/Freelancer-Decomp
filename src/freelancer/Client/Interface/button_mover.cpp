@@ -18,10 +18,10 @@
 namespace
 {
     // DAT_005c8a5c -- pi (0x40490fdb).
-    float const kPi = 3.14159274f;
+    float const PI = 3.14159274f;
 
     // DAT_00679b10 -- ButtonScaler::Update's lazily acquired 3DMathEngine (FUN_005b73e0).
-    I3DMathEngine* G_ButtonScalerMath = nullptr;
+    CI3DMathEngine* g_ButtonScalerMath = nullptr;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -29,102 +29,102 @@ namespace
 // ---------------------------------------------------------------------------------------------
 
 // FUN_0055dec0 -- +0x14 / +0x1c stay unwritten.
-ButtonMover::ButtonMover()
-    : bActive(false)
+CButtonMover::CButtonMover()
+    : m_Active(false)
 {
 }
 
 // LAB_00401e90.
-void ButtonMover::OnMoveFinished()
+void CButtonMover::OnMoveFinished()
 {
 }
 
 // LAB_0043d8a0.
-bool ButtonMover::OnMoveStep(WinControl* /*Control*/, Vector const*)
+bool CButtonMover::OnMoveStep(CWinControl* /*Control*/, Vector const*)
 {
     return false;
 }
 
 // FUN_0055dee0 (an inlined vector insert-at-end).
-void ButtonMover::AddButton(WinControl* Control, Vector const* Start, Vector const* End)
+void CButtonMover::AddButton(CWinControl* control, Vector const* start, Vector const* end)
 {
-    FButtonMoveEntry Entry;
-    Entry.Start = *Start;
-    Entry.End = *End;
-    Entry.Control = Control;
-    Entries.push_back(Entry);
+    ButtonMoveEntry entry;
+    entry.start = *start;
+    entry.end = *end;
+    entry.control = control;
+    m_Entries.push_back(entry);
 }
 
 // FUN_0055e120.
-void ButtonMover::Start(float Seconds)
+void CButtonMover::Start(float seconds)
 {
-    Duration = Seconds;
-    bActive = true;
-    Elapsed = 0.0f;
-    Entries.erase(Entries.begin(), Entries.end());
+    m_Duration = seconds;
+    m_Active = true;
+    m_Elapsed = 0.0f;
+    m_Entries.erase(m_Entries.begin(), m_Entries.end());
 }
 
 // FUN_0055e170
-void ButtonMover::Update()
+void CButtonMover::Update()
 {
-    if (!bActive)
+    if (!m_Active)
     {
         return;
     }
 
     // The snap is taken when the unrounded double sum is not below the duration.
-    double const Sum = GetClientFrameTimeCapped() + (double)Elapsed;
-    Elapsed = (float)Sum;
-    if (!(Sum < (double)Duration))
+    double const sum = GetClientFrameTimeCapped() + (double)m_Elapsed;
+    m_Elapsed = (float)sum;
+    if (!(sum < (double)m_Duration))
     {
-        Elapsed = Duration;
-        bActive = false;
+        m_Elapsed = m_Duration;
+        m_Active = false;
     }
 
-    float const T = Elapsed / Duration;
+    float const t = m_Elapsed / m_Duration;
 
-    int const Count = (int)Entries.size();
-    for (int Index = 0; Index < Count; ++Index)
+    int const count = (int)m_Entries.size();
+    for (int index = 0; index < count; ++index)
     {
-        FButtonMoveEntry const& Entry = Entries[Index];
-        float const Dz = Entry.End.z - Entry.Start.z;
-        float const DxT = (Entry.End.x - Entry.Start.x) * T;
-        float const DyT = (Entry.End.y - Entry.Start.y) * T;
-        Vector Position;
-        Position.x = DxT + Entry.Start.x;
-        Position.y = DyT + Entry.Start.y;
-        Position.z = Dz * T + Entry.Start.z;
-        if (!OnMoveStep(Entry.Control, &Position))
+        ButtonMoveEntry const& entry = m_Entries[index];
+        float const dz = entry.end.z - entry.start.z;
+        float const dxT = (entry.end.x - entry.start.x) * t;
+        float const dyT = (entry.end.y - entry.start.y) * t;
+        Vector position;
+        position.x = dxT + entry.start.x;
+        position.y = dyT + entry.start.y;
+        position.z = dz * t + entry.start.z;
+        if (!OnMoveStep(entry.control, &position))
         {
             // Property 6 sets the control's position.
-            Entry.Control->SetProperty(kWinPropOffset, reinterpret_cast<uintptr_t>(&Position), 0);
+            entry.control->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&position), 0);
         }
     }
 
-    if (!bActive)
+    if (!m_Active)
     {
         OnMoveFinished();
     }
 }
 
 // FUN_0055e290.
-void ButtonMover::Finish()
+void CButtonMover::Finish()
 {
-    if (!bActive)
+    if (!m_Active)
     {
         return;
     }
-    bActive = false;
+    m_Active = false;
 
-    int const Count = (int)Entries.size();
-    for (int Index = 0; Index < Count; ++Index)
+    int const count = (int)m_Entries.size();
+    for (int index = 0; index < count; ++index)
     {
-        FButtonMoveEntry const& Entry = Entries[Index];
-        Vector Position;
-        Position = Entry.End;
-        if (!OnMoveStep(Entry.Control, &Position))
+        ButtonMoveEntry const& entry = m_Entries[index];
+        Vector position;
+        position = entry.end;
+        if (!OnMoveStep(entry.control, &position))
         {
-            Entry.Control->SetProperty(kWinPropOffset, reinterpret_cast<uintptr_t>(&Position), 0);
+            entry.control->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&position), 0);
         }
     }
 
@@ -136,94 +136,94 @@ void ButtonMover::Finish()
 // ---------------------------------------------------------------------------------------------
 
 // FUN_0055e340.
-ButtonScaler::ButtonScaler()
-    : bActive(false)
+CButtonScaler::CButtonScaler()
+    : m_Active(false)
 {
 }
 
 // LAB_00401e90.
-void ButtonScaler::OnScaleFinished()
+void CButtonScaler::OnScaleFinished()
 {
 }
 
 // LAB_0043d8a0.
-bool ButtonScaler::OnScaleStep(WinControl* /*Control*/, float const* /*Scale*/)
+bool CButtonScaler::OnScaleStep(CWinControl* /*Control*/, float const* /*Scale*/)
 {
     return false;
 }
 
 // FUN_0055e360.
-void ButtonScaler::AddButton(WinControl* Control, float From, float To)
+void CButtonScaler::AddButton(CWinControl* control, float from, float to)
 {
-    FButtonScaleEntry Entry;
-    Entry.From = From;
-    Entry.To = To;
-    Entry.Control = Control;
-    Entries.push_back(Entry);
+    ButtonScaleEntry entry;
+    entry.from = from;
+    entry.to = to;
+    entry.control = control;
+    m_Entries.push_back(entry);
 }
 
 // FUN_0055e590.
-void ButtonScaler::Start(float Seconds)
+void CButtonScaler::Start(float seconds)
 {
-    Duration = Seconds;
-    bActive = true;
-    Elapsed = 0.0f;
-    Entries.erase(Entries.begin(), Entries.end());
+    m_Duration = seconds;
+    m_Active = true;
+    m_Elapsed = 0.0f;
+    m_Entries.erase(m_Entries.begin(), m_Entries.end());
 }
 
 // FUN_0055e5e0
-void ButtonScaler::Update()
+void CButtonScaler::Update()
 {
-    if (!bActive)
+    if (!m_Active)
     {
         return;
     }
 
-    double const Sum = GetClientFrameTimeCapped() + (double)Elapsed;
-    Elapsed = (float)Sum;
-    if (!(Sum < (double)Duration))
+    double const sum = GetClientFrameTimeCapped() + (double)m_Elapsed;
+    m_Elapsed = (float)sum;
+    if (!(sum < (double)m_Duration))
     {
-        Elapsed = Duration;
-        bActive = false;
+        m_Elapsed = m_Duration;
+        m_Active = false;
     }
 
     // Cosine ease (DAT_005c75dc 1.0, DAT_005c75e0 0.5).
-    double const Phase = (double)(Elapsed / Duration) * kPi;
-    float const S = (float)(1.0 - (cos(Phase) + 1.0) * 0.5);
+    double const phase = (double)(m_Elapsed / m_Duration) * PI;
+    float const s = (float)(1.0 - (cos(phase) + 1.0) * 0.5);
 
-    int const Count = (int)Entries.size();
-    for (int Index = 0; Index < Count; ++Index)
+    int const count = (int)m_Entries.size();
+    for (int index = 0; index < count; ++index)
     {
-        FButtonScaleEntry const& Entry = Entries[Index];
-        float Scale = (Entry.To - Entry.From) * S + Entry.From;
-        if (Entry.Control == nullptr)
+        ButtonScaleEntry const& entry = m_Entries[index];
+        float scale = (entry.to - entry.from) * s + entry.from;
+        if (entry.control == nullptr)
         {
             continue;
         }
-        if (OnScaleStep(Entry.Control, &Scale))
+        if (OnScaleStep(entry.control, &scale))
         {
             continue;
         }
 
         // Identity rotation, translation copied from the instance's current transform (+0x24),
         // the rotation scaled by the math engine, then SetInstanceMatrix + UpdateInstance.
-        const InstanceIndex Instance = Entry.Control->MeshHolder.EngineInstance;
-        Transform Xform;
-        MatrixSetIdentity(Xform.Rotation);
-        const Transform* const Current = DALib::g_Engine->GetInstanceTransform(Instance);
-        Xform.Translation = Current->Translation;
+        const InstanceIndex instance = entry.control->m_MeshHolder.m_EngineInstance;
+        Transform xform;
+        MatrixSetIdentity(xform.rotation);
+        const Transform* const current = DALib::g_Engine->GetInstanceTransform(instance);
+        xform.translation = current->translation;
 
-        if (G_ButtonScalerMath == nullptr)
+        if (g_ButtonScalerMath == nullptr)
         {
-            G_ButtonScalerMath = Acquire3DMathEngine();
+            g_ButtonScalerMath = Acquire3DMathEngine();
         }
-        G_ButtonScalerMath->Scale(Xform.Rotation, Xform.Rotation, Scale);
+        g_ButtonScalerMath->Scale(xform.rotation, xform.rotation, scale);
 
-        DALib::g_Engine->SetInstanceMatrix(Instance, &Xform);
-        DALib::g_Engine->UpdateInstance(Instance, 0, nullptr);
+        DALib::g_Engine->SetInstanceMatrix(instance, &xform);
+        DALib::g_Engine->UpdateInstance(instance, 0, nullptr);
     }
 
-    if (!bActive)
+    if (!m_Active)
     {
         OnScaleFinished();
     }

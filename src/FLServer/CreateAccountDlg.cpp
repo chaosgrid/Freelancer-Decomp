@@ -14,17 +14,17 @@
 #include "server_playerdb.h"    // Players, CiWString
 
 // .text:00406fb0
-CCreateAccountDlg::CCreateAccountDlg(CWnd* Parent)
-	: CDialog(IDD, Parent)
-	, CreatedAccount(nullptr)
+CCreateAccountDlg::CCreateAccountDlg(CWnd* parent)
+	: CDialog(IDD, parent)
+	, m_CreatedAccount(nullptr)
 {
 }
 
 // .text:004070f0
-void CCreateAccountDlg::DoDataExchange(CDataExchange* DX)
+void CCreateAccountDlg::DoDataExchange(CDataExchange* dx)
 {
-	DDX_Control(DX, kControlName, NameEdit);
-	DDX_Control(DX, kControlPassword, PasswordEdit);
+	DDX_Control(dx, CONTROL_NAME, m_NameEdit);
+	DDX_Control(dx, CONTROL_PASSWORD, m_PasswordEdit);
 }
 
 // .rdata:0041c728: no entries.
@@ -36,35 +36,35 @@ END_MESSAGE_MAP()
 // closes (still inside the lock), on failure CErrorDlg is shown and the dialog stays open.
 void CCreateAccountDlg::OnOK()
 {
-	wchar_t NameText[0x40];
-	wchar_t PasswordText[0x40];
-	GetRichEditText(NameEdit.m_hWnd, NameText, sizeof(NameText));
-	GetRichEditText(PasswordEdit.m_hWnd, PasswordText, sizeof(PasswordText));
-	if (wcslen(NameText) == 0)
+	wchar_t nameText[0x40];
+	wchar_t passwordText[0x40];
+	GetRichEditText(m_NameEdit.m_hWnd, nameText, sizeof(nameText));
+	GetRichEditText(m_PasswordEdit.m_hWnd, passwordText, sizeof(passwordText));
+	if (wcslen(nameText) == 0)
 	{
 		CDialog::OnOK();
 		return;
 	}
-	_wcslwr(NameText);
+	_wcslwr(nameText);
 
-	CiWString AccountName;
-	AccountName.assign(NameText, wcslen(NameText));
-	CiWString Password;
-	Password.assign(PasswordText, wcslen(PasswordText));
+	CiWString accountName;
+	accountName.assign(nameText, wcslen(nameText));
+	CiWString password;
+	password.assign(passwordText, wcslen(passwordText));
 
 	LockServer();
-	const bool bCreated = Players.CreateAccount(AccountName);
-	if (bCreated)
+	const bool created = g_Players.CreateAccount(accountName);
+	if (created)
 	{
-		CreatedAccount = Players.FindAccountFromName(AccountName);
-		Players.SetAccountPassword(AccountName, Password);
+		m_CreatedAccount = g_Players.FindAccountFromName(accountName);
+		g_Players.SetAccountPassword(accountName, password);
 		CDialog::OnOK();
 	}
 	UnlockServer();
 
-	if (!bCreated)
+	if (!created)
 	{
-		CErrorDlg Error(nullptr);
-		Error.DoModal();
+		CErrorDlg error(nullptr);
+		error.DoModal();
 	}
 }

@@ -16,33 +16,33 @@ namespace
 {
 	// Character rows store their distance below the account row (1, 2, ...); account rows
 	// store the CAccount pointer. Retail tells them apart with an unsigned `<= 0x80`.
-	const DWORD_PTR MaxCharacterRowData = 0x80;
+	const DWORD_PTR MAX_CHARACTER_ROW_DATA = 0x80;
 }
 
 // .text:00412aa0
-CAccountsDlg::CAccountsDlg(CWnd* Parent)
-	: CDialog(IDD, Parent)
+CAccountsDlg::CAccountsDlg(CWnd* parent)
+	: CDialog(IDD, parent)
 {
 }
 
 // .text:00412b90
-void CAccountsDlg::DoDataExchange(CDataExchange* DX)
+void CAccountsDlg::DoDataExchange(CDataExchange* dx)
 {
-	DDX_Control(DX, kControlDeleteAccount, DeleteAccountButton);
-	DDX_Control(DX, kControlDeleteCharacter, DeleteCharacterButton);
-	DDX_Control(DX, kControlBannedLabel, BannedLabel);
-	DDX_Control(DX, kControlEditAccount, EditAccountButton);
-	DDX_Control(DX, kControlAccountList, AccountList);
+	DDX_Control(dx, CONTROL_DELETE_ACCOUNT, m_DeleteAccountButton);
+	DDX_Control(dx, CONTROL_DELETE_CHARACTER, m_DeleteCharacterButton);
+	DDX_Control(dx, CONTROL_BANNED_LABEL, m_BannedLabel);
+	DDX_Control(dx, CONTROL_EDIT_ACCOUNT, m_EditAccountButton);
+	DDX_Control(dx, CONTROL_ACCOUNT_LIST, m_AccountList);
 }
 
 // Message-map entries .rdata:0041dec8 (the AFX_MSGMAP at 0041df88 points here).
 BEGIN_MESSAGE_MAP(CAccountsDlg, CDialog)
 	ON_WM_MEASUREITEM()                             // 00412c50
-	ON_LBN_SELCHANGE(kControlAccountList, &CAccountsDlg::OnSelChangeList) // 00412f00
-	ON_BN_CLICKED(kControlEditAccount, &CAccountsDlg::OnEditAccount)      // 00413030
-	ON_LBN_DBLCLK(kControlAccountList, &CAccountsDlg::OnDblClkList)       // 00413180
-	ON_BN_CLICKED(kControlDeleteCharacter, &CAccountsDlg::OnDeleteCharacter)     // 00413190
-	ON_BN_CLICKED(kControlDeleteAccount, &CAccountsDlg::OnDeleteAccount)       // 00413380
+	ON_LBN_SELCHANGE(CONTROL_ACCOUNT_LIST, &CAccountsDlg::OnSelChangeList) // 00412f00
+	ON_BN_CLICKED(CONTROL_EDIT_ACCOUNT, &CAccountsDlg::OnEditAccount)      // 00413030
+	ON_LBN_DBLCLK(CONTROL_ACCOUNT_LIST, &CAccountsDlg::OnDblClkList)       // 00413180
+	ON_BN_CLICKED(CONTROL_DELETE_CHARACTER, &CAccountsDlg::OnDeleteCharacter)     // 00413190
+	ON_BN_CLICKED(CONTROL_DELETE_ACCOUNT, &CAccountsDlg::OnDeleteAccount)       // 00413380
 	ON_WM_CTLCOLOR()                                // 00413440
 END_MESSAGE_MAP()
 
@@ -55,151 +55,151 @@ BOOL CAccountsDlg::OnInitDialog()
 }
 
 // .text:00412c50 — rows are as tall as the list box's regular font.
-void CAccountsDlg::OnMeasureItem(int IDCtl, LPMEASUREITEMSTRUCT MeasureInfo)
+void CAccountsDlg::OnMeasureItem(int idCtl, LPMEASUREITEMSTRUCT measureInfo)
 {
-	if (IDCtl != kControlAccountList)
+	if (idCtl != CONTROL_ACCOUNT_LIST)
 	{
-		CDialog::OnMeasureItem(IDCtl, MeasureInfo);
+		CDialog::OnMeasureItem(idCtl, measureInfo);
 		return;
 	}
-	CDC MeasureDC;
-	MeasureDC.Attach(CreateCompatibleDC(nullptr));
-	CFont* OldFont = MeasureDC.SelectObject(&AccountList.RegularFont);
-	TEXTMETRICA Metrics;
-	MeasureDC.GetTextMetrics(&Metrics);
-	MeasureDC.SelectObject(OldFont);
-	MeasureInfo->itemHeight = Metrics.tmHeight;
+	CDC measureDC;
+	measureDC.Attach(CreateCompatibleDC(nullptr));
+	CFont* oldFont = measureDC.SelectObject(&m_AccountList.m_RegularFont);
+	TEXTMETRICA metrics;
+	measureDC.GetTextMetrics(&metrics);
+	measureDC.SelectObject(oldFont);
+	measureInfo->itemHeight = metrics.tmHeight;
 }
 
 // .text:00412d20
-void CAccountsDlg::UpdateAccountStyle(CAccount* Account)
+void CAccountsDlg::UpdateAccountStyle(CAccount* account)
 {
-	bool bBold;
-	if (!Account->m_bNotBanned)
+	bool bold;
+	if (!account->m_NotBanned)
 	{
-		AccountList.SetItemColor((DWORD_PTR)Account, RGB(0xff, 0, 0));
-		bBold = true;
+		m_AccountList.SetItemColor((DWORD_PTR)account, RGB(0xff, 0, 0));
+		bold = true;
 	}
-	else if (Account->m_bAdmin)
+	else if (account->m_Admin)
 	{
-		AccountList.SetItemColor((DWORD_PTR)Account, RGB(0, 0x80, 0));
-		bBold = true;
+		m_AccountList.SetItemColor((DWORD_PTR)account, RGB(0, 0x80, 0));
+		bold = true;
 	}
 	else
 	{
-		AccountList.RemoveItemColor((DWORD_PTR)Account);
-		bBold = false;
+		m_AccountList.RemoveItemColor((DWORD_PTR)account);
+		bold = false;
 	}
-	AccountList.SetItemBold((DWORD_PTR)Account, bBold);
-	AccountList.SetItemItalic((DWORD_PTR)Account, Account->m_ClientID != 0);
+	m_AccountList.SetItemBold((DWORD_PTR)account, bold);
+	m_AccountList.SetItemItalic((DWORD_PTR)account, account->m_ClientID != 0);
 	::InvalidateRect(m_hWnd, nullptr, TRUE);
 }
 
 // .text:00412d90
 void CAccountsDlg::RefreshAccountList()
 {
-	const HWND List = AccountList.m_hWnd;
-	const LRESULT Selection = ::SendMessageA(List, LB_GETCURSEL, 0, 0);
-	::SendMessageA(List, LB_GETTOPINDEX, 0, 0); // result unused in retail
-	::SendMessageA(List, LB_RESETCONTENT, 0, 0);
+	const HWND list = m_AccountList.m_hWnd;
+	const LRESULT selection = ::SendMessageA(list, LB_GETCURSEL, 0, 0);
+	::SendMessageA(list, LB_GETTOPINDEX, 0, 0); // result unused in retail
+	::SendMessageA(list, LB_RESETCONTENT, 0, 0);
 	LockServer();
-	std::map<CiWString, CAccount*>::iterator It = Players.m_AccountNameMap.begin();
-	while (It != Players.m_AccountNameMap.end())
+	std::map<CiWString, CAccount*>::iterator it = g_Players.m_AccountNameMap.begin();
+	while (it != g_Players.m_AccountNameMap.end())
 	{
-		CAccount* Account = It->second;
-		AccountList.AddItem(Account->m_Name.c_str(), (DWORD_PTR)Account);
-		DWORD_PTR Row = 1;
-		std::list<CiWString>::iterator Character = Account->m_Characters.begin();
-		while (Character != Account->m_Characters.end())
+		CAccount* account = it->second;
+		m_AccountList.AddItem(account->m_Name.c_str(), (DWORD_PTR)account);
+		DWORD_PTR row = 1;
+		std::list<CiWString>::iterator character = account->m_Characters.begin();
+		while (character != account->m_Characters.end())
 		{
-			wchar_t Line[0x400] = L"    ";
-			wcscat_s(Line, Character->c_str());
-			AccountList.AddItem(Line, Row);
-			++Character;
-			++Row;
+			wchar_t line[0x400] = L"    ";
+			wcscat_s(line, character->c_str());
+			m_AccountList.AddItem(line, row);
+			++character;
+			++row;
 		}
-		UpdateAccountStyle(Account);
-		++It;
+		UpdateAccountStyle(account);
+		++it;
 	}
-	::SendMessageA(List, LB_SETTOPINDEX, (WPARAM)Selection, 0);
-	::SendMessageA(List, LB_SETCURSEL, (WPARAM)Selection, 0);
+	::SendMessageA(list, LB_SETTOPINDEX, (WPARAM)selection, 0);
+	::SendMessageA(list, LB_SETCURSEL, (WPARAM)selection, 0);
 	UnlockServer();
 }
 
 // .text:00412f00
 void CAccountsDlg::OnSelChangeList()
 {
-	const HWND List = AccountList.m_hWnd;
-	int Selection = (int)::SendMessageA(List, LB_GETCURSEL, 0, 0);
-	if (Selection <= -1)
+	const HWND list = m_AccountList.m_hWnd;
+	int selection = (int)::SendMessageA(list, LB_GETCURSEL, 0, 0);
+	if (selection <= -1)
 	{
-		DeleteCharacterButton.EnableWindow(FALSE);
-		EditAccountButton.EnableWindow(FALSE);
-		DeleteAccountButton.EnableWindow(FALSE);
+		m_DeleteCharacterButton.EnableWindow(FALSE);
+		m_EditAccountButton.EnableWindow(FALSE);
+		m_DeleteAccountButton.EnableWindow(FALSE);
 		return;
 	}
 
-	AccountList.SetFocus();
-	const DWORD_PTR Data = (DWORD_PTR)::SendMessageA(List, LB_GETITEMDATA, Selection, 0);
-	DWORD_PTR AccountData;
-	if (Data <= MaxCharacterRowData)
+	m_AccountList.SetFocus();
+	const DWORD_PTR data = (DWORD_PTR)::SendMessageA(list, LB_GETITEMDATA, selection, 0);
+	DWORD_PTR accountData;
+	if (data <= MAX_CHARACTER_ROW_DATA)
 	{
-		AccountData = (DWORD_PTR)::SendMessageA(List, LB_GETITEMDATA, Selection - Data, 0);
+		accountData = (DWORD_PTR)::SendMessageA(list, LB_GETITEMDATA, selection - data, 0);
 	}
 	else
 	{
-		AccountData = Data;
+		accountData = data;
 	}
 
-	const int Last = (int)::SendMessageA(List, LB_GETCOUNT, 0, 0) - 1;
-	if (Selection > Last)
+	const int last = (int)::SendMessageA(list, LB_GETCOUNT, 0, 0) - 1;
+	if (selection > last)
 	{
-		Selection = Last;
+		selection = last;
 	}
-	const DWORD_PTR SelectedData = (DWORD_PTR)::SendMessageA(List, LB_GETITEMDATA, Selection, 0);
-	if (Selection > 0 && SelectedData > MaxCharacterRowData && SelectedData != AccountData)
+	const DWORD_PTR selectedData = (DWORD_PTR)::SendMessageA(list, LB_GETITEMDATA, selection, 0);
+	if (selection > 0 && selectedData > MAX_CHARACTER_ROW_DATA && selectedData != accountData)
 	{
-		--Selection;
+		--selection;
 	}
-	::SendMessageA(List, LB_SETCURSEL, Selection, 0);
+	::SendMessageA(list, LB_SETCURSEL, selection, 0);
 
-	if (Data <= MaxCharacterRowData)
+	if (data <= MAX_CHARACTER_ROW_DATA)
 	{
-		DeleteCharacterButton.EnableWindow(TRUE);
-		EditAccountButton.EnableWindow(TRUE);
-		DeleteAccountButton.EnableWindow(FALSE);
+		m_DeleteCharacterButton.EnableWindow(TRUE);
+		m_EditAccountButton.EnableWindow(TRUE);
+		m_DeleteAccountButton.EnableWindow(FALSE);
 	}
 	else
 	{
-		DeleteCharacterButton.EnableWindow(FALSE);
-		EditAccountButton.EnableWindow(TRUE);
-		DeleteAccountButton.EnableWindow(TRUE);
+		m_DeleteCharacterButton.EnableWindow(FALSE);
+		m_EditAccountButton.EnableWindow(TRUE);
+		m_DeleteAccountButton.EnableWindow(TRUE);
 	}
 }
 
 // .text:00413030
 void CAccountsDlg::OnEditAccount()
 {
-	const HWND List = AccountList.m_hWnd;
-	const int Selection = (int)::SendMessageA(List, LB_GETCURSEL, 0, 0);
-	if (Selection <= -1)
+	const HWND list = m_AccountList.m_hWnd;
+	const int selection = (int)::SendMessageA(list, LB_GETCURSEL, 0, 0);
+	if (selection <= -1)
 	{
 		return;
 	}
-	const DWORD_PTR Data = (DWORD_PTR)::SendMessageA(List, LB_GETITEMDATA, Selection, 0);
-	DWORD_PTR AccountData;
-	if (Data <= MaxCharacterRowData)
+	const DWORD_PTR data = (DWORD_PTR)::SendMessageA(list, LB_GETITEMDATA, selection, 0);
+	DWORD_PTR accountData;
+	if (data <= MAX_CHARACTER_ROW_DATA)
 	{
-		AccountData = (DWORD_PTR)::SendMessageA(List, LB_GETITEMDATA, Selection - Data, 0);
+		accountData = (DWORD_PTR)::SendMessageA(list, LB_GETITEMDATA, selection - data, 0);
 	}
 	else
 	{
-		AccountData = (DWORD_PTR)::SendMessageA(List, LB_GETITEMDATA, Selection, 0);
+		accountData = (DWORD_PTR)::SendMessageA(list, LB_GETITEMDATA, selection, 0);
 	}
 
-	CEditAccountDlg Dlg(nullptr);
-	Dlg.Account = reinterpret_cast<CAccount*>(AccountData);
-	Dlg.DoModal();
+	CEditAccountDlg dlg(nullptr);
+	dlg.m_Account = reinterpret_cast<CAccount*>(accountData);
+	dlg.DoModal();
 	RefreshAccountList();
 	OnSelChangeList();
 }
@@ -213,34 +213,34 @@ void CAccountsDlg::OnDblClkList()
 // .text:00413190
 void CAccountsDlg::OnDeleteCharacter()
 {
-	CAreYouSureDlg Confirm(nullptr);
-	if (Confirm.DoModal() != IDOK)
+	CAreYouSureDlg confirm(nullptr);
+	if (confirm.DoModal() != IDOK)
 	{
 		return;
 	}
-	const int Selection = (int)::SendMessageA(AccountList.m_hWnd, LB_GETCURSEL, 0, 0);
-	if (Selection <= -1)
+	const int selection = (int)::SendMessageA(m_AccountList.m_hWnd, LB_GETCURSEL, 0, 0);
+	if (selection <= -1)
 	{
 		return;
 	}
 
-	CiWString CharacterName;
-	AccountList.GetItemText(Selection, CharacterName);
+	CiWString characterName;
+	m_AccountList.GetItemText(selection, characterName);
 	// The row reads "    <name>": drop the indent.
-	wchar_t Row[0x400];
-	wcscpy_s(Row, CharacterName.c_str());
-	const wchar_t* Name = Row + wcslen(L"    ");
-	CharacterName.assign(Name, wcslen(Name));
+	wchar_t row[0x400];
+	wcscpy_s(row, characterName.c_str());
+	const wchar_t* name = row + wcslen(L"    ");
+	characterName.assign(name, wcslen(name));
 
 	LockServer();
-	CAccount* Account = Players.FindAccountFromCharacterName(CharacterName);
-	Players.LockAccountAccess(Account->m_Name);
-	Players.DeleteCharacterFromName(CharacterName);
-	Players.UnlockAccountAccess(Account->m_Name);
+	CAccount* account = g_Players.FindAccountFromCharacterName(characterName);
+	g_Players.LockAccountAccess(account->m_Name);
+	g_Players.DeleteCharacterFromName(characterName);
+	g_Players.UnlockAccountAccess(account->m_Name);
 	UnlockServer();
 
-	::SendMessageA(AccountList.m_hWnd, LB_DELETESTRING, Selection, 0);
-	DeleteCharacterButton.EnableWindow(FALSE);
+	::SendMessageA(m_AccountList.m_hWnd, LB_DELETESTRING, selection, 0);
+	m_DeleteCharacterButton.EnableWindow(FALSE);
 	RefreshAccountList();
 	OnSelChangeList();
 }
@@ -248,31 +248,31 @@ void CAccountsDlg::OnDeleteCharacter()
 // .text:00413380
 void CAccountsDlg::OnDeleteAccount()
 {
-	CAreYouSureDlg Confirm(nullptr);
-	if (Confirm.DoModal() != IDOK)
+	CAreYouSureDlg confirm(nullptr);
+	if (confirm.DoModal() != IDOK)
 	{
 		return;
 	}
-	const int Selection = (int)::SendMessageA(AccountList.m_hWnd, LB_GETCURSEL, 0, 0);
-	if (Selection <= -1)
+	const int selection = (int)::SendMessageA(m_AccountList.m_hWnd, LB_GETCURSEL, 0, 0);
+	if (selection <= -1)
 	{
 		return;
 	}
 	LockServer();
-	CAccount* Account = reinterpret_cast<CAccount*>(::SendMessageA(AccountList.m_hWnd, LB_GETITEMDATA, Selection, 0));
-	Players.DeleteAccount(Account->m_Name);
+	CAccount* account = reinterpret_cast<CAccount*>(::SendMessageA(m_AccountList.m_hWnd, LB_GETITEMDATA, selection, 0));
+	g_Players.DeleteAccount(account->m_Name);
 	UnlockServer();
 	RefreshAccountList();
 	OnSelChangeList();
 }
 
 // .text:00413440 — the "* Red accounts are banned" label is drawn red.
-HBRUSH CAccountsDlg::OnCtlColor(CDC* DC, CWnd* Wnd, UINT CtlColor)
+HBRUSH CAccountsDlg::OnCtlColor(CDC* dc, CWnd* wnd, UINT ctlColor)
 {
-	HBRUSH Brush = CDialog::OnCtlColor(DC, Wnd, CtlColor);
-	if (Wnd == &BannedLabel)
+	HBRUSH brush = CDialog::OnCtlColor(dc, wnd, ctlColor);
+	if (wnd == &m_BannedLabel)
 	{
-		DC->SetTextColor(RGB(0xff, 0, 0));
+		dc->SetTextColor(RGB(0xff, 0, 0));
 	}
-	return Brush;
+	return brush;
 }

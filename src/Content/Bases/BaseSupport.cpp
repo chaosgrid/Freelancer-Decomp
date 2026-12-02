@@ -7,7 +7,7 @@
 // Retail: Content.dll, TU19 (06eb3ec0-06eb6c00).
 
 // 06eb3ec0-06eb40a0: TU19's own 16 static-ID initializers (DAT_06fcef70..DAT_06fcef34),
-// before GNewsItems (LAB_06eb4440, _initterm 06fcd548) and GBaseVisits (LAB_06eb54a0,
+// before g_NewsItems (LAB_06eb4440, _initterm 06fcd548) and g_BaseVisits (LAB_06eb54a0,
 // 06fcd54c).
 #include "Core/ContentStaticIds.h"
 
@@ -19,7 +19,7 @@
 #include "Bases/GenericScripts.h"     // StartBarCharacterScript (FUN_06f00b60)
 #include "Bases/LootProps.h"          // BuildMissionVendorOffers / ClearMissionVendorOffers (TU35)
 #include "Bases/BasePop.h"                // BasePopHasPlayer (FUN_06eb3390)
-#include "RandomMissions/RandomMission.h"      // FRandomMissionLoader::CanAccept / Release
+#include "RandomMissions/RandomMission.h"      // CRandomMissionLoader::CanAccept / Release
 #include "common_ini.h"
 #include "server_pub.h"
 #include "server_controller.h"
@@ -34,155 +34,155 @@
 // News (missions\news.ini)
 // ---------------------------------------------------------------------------------------
 
-std::vector<FNewsItem> GNewsItems;
+std::vector<NewsItem> g_NewsItems;
 
 namespace
 {
     // FUN_06eb5f50 (06eb5f50-06eb5fa6): FmtStr::destroy then zero all 0x18 bytes.
-    void ResetNewsFmtStr(FmtStr& Str)
+    void ResetNewsFmtStr(FmtStr& str)
     {
-        Str.destroy();
-        Str.MadLibId = 0;
-        memset(Str.ValueIndex, 0, sizeof(Str.ValueIndex));
+        str.Destroy();
+        str.m_MadLibID = 0;
+        memset(str.m_ValueIndex, 0, sizeof(str.m_ValueIndex));
     }
 
-    void ResetNewsDescription(NewsBroadcastDescription& Desc)
+    void ResetNewsDescription(NewsBroadcastDescription& desc)
     {
-        Desc.BaseId = 0;
-        Desc.bBreaking = false;
-        Desc.bAutoselect = false;
-        Desc.Icon = 0;
-        ResetNewsFmtStr(Desc.CategoryName);
-        ResetNewsFmtStr(Desc.Headline);
-        ResetNewsFmtStr(Desc.Text);
-        Desc.LogoTexture = nullptr;
-        Desc.AudioName = nullptr;
-        Desc.Filter = 0;
+        desc.baseID = 0;
+        desc.breaking = false;
+        desc.autoselect = false;
+        desc.icon = 0;
+        ResetNewsFmtStr(desc.categoryName);
+        ResetNewsFmtStr(desc.headline);
+        ResetNewsFmtStr(desc.text);
+        desc.logoTexture = nullptr;
+        desc.audioName = nullptr;
+        desc.filter = 0;
     }
 
     // The 43-entry stage table walk inlined twice in FUN_06eb40c0:
     // null names are skipped, the first stricmp match wins, a miss leaves Value alone.
-    void LookupNewsStage(char const* Name, int& Value)
+    void LookupNewsStage(char const* name, int& value)
     {
-        for (int Index = 0; Index < 43; ++Index)
+        for (int index = 0; index < 43; ++index)
         {
-            if (GContentStageNames[Index].Name != nullptr &&
-                _stricmp(Name, GContentStageNames[Index].Name) == 0)
+            if (g_ContentStageNames[index].name != nullptr &&
+                _stricmp(name, g_ContentStageNames[index].name) == 0)
             {
-                Value = GContentStageNames[Index].Value;
+                value = g_ContentStageNames[index].value;
                 return;
             }
         }
     }
 
     // FUN_06eb40c0 (06eb40c0-06eb4430): the values of one [NewsItem] section.
-    void __cdecl LoadNewsItemValues(INI_Reader* Reader, FNewsItem* Item)
+    void __cdecl LoadNewsItemValues(INIReader* reader, NewsItem* item)
     {
         // One stage slot shared by both "rank" lookups and kept across values. Retail never initialises it; it is read uninitialised only when the
         // first rank name is unknown (every rank in news.ini is a table name).
-        int StageValue = 0;
+        int stageValue = 0;
 
-        while (Reader->read_value())
+        while (reader->ReadValue())
         {
-            if (Reader->is_value("base"))
+            if (reader->IsValue("base"))
             {
-                unsigned int BaseId;
-                pub::GetBaseID(BaseId, Reader->get_value_string());
-                if (std::find(Item->Bases.begin(), Item->Bases.end(), BaseId) == Item->Bases.end())
-                    Item->Bases.insert(Item->Bases.end(), BaseId);
+                unsigned int baseID;
+                pub::GetBaseID(baseID, reader->GetValueString());
+                if (std::find(item->bases.begin(), item->bases.end(), baseID) == item->bases.end())
+                    item->bases.insert(item->bases.end(), baseID);
             }
-            else if (Reader->is_value("rank"))
+            else if (reader->IsValue("rank"))
             {
-                LookupNewsStage(Reader->get_value_string(0), StageValue);
-                Item->FromStage = StageValue;
-                LookupNewsStage(Reader->get_value_string(1), StageValue);
-                Item->ToStage = StageValue;
+                LookupNewsStage(reader->GetValueString(0), stageValue);
+                item->fromStage = stageValue;
+                LookupNewsStage(reader->GetValueString(1), stageValue);
+                item->toStage = stageValue;
             }
-            else if (Reader->is_value("breaking"))
+            else if (reader->IsValue("breaking"))
             {
-                Item->Desc.bBreaking = true;
+                item->desc.breaking = true;
             }
-            else if (Reader->is_value("autoselect"))
+            else if (reader->IsValue("autoselect"))
             {
-                Item->Desc.bAutoselect = true;
+                item->desc.autoselect = true;
             }
-            else if (Reader->is_value("icon"))
+            else if (reader->IsValue("icon"))
             {
                 // Each compare re-reads the value; no match leaves Category alone.
-                if (_stricmp(Reader->get_value_string(), "critical") == 0)
-                    Item->Desc.Icon = 1;
-                else if (_stricmp(Reader->get_value_string(), "world") == 0)
-                    Item->Desc.Icon = 2;
-                else if (_stricmp(Reader->get_value_string(), "mission") == 0)
-                    Item->Desc.Icon = 3;
-                else if (_stricmp(Reader->get_value_string(), "system") == 0)
-                    Item->Desc.Icon = 4;
-                else if (_stricmp(Reader->get_value_string(), "faction") == 0)
-                    Item->Desc.Icon = 5;
-                else if (_stricmp(Reader->get_value_string(), "universe") == 0)
-                    Item->Desc.Icon = 6;
+                if (_stricmp(reader->GetValueString(), "critical") == 0)
+                    item->desc.icon = 1;
+                else if (_stricmp(reader->GetValueString(), "world") == 0)
+                    item->desc.icon = 2;
+                else if (_stricmp(reader->GetValueString(), "mission") == 0)
+                    item->desc.icon = 3;
+                else if (_stricmp(reader->GetValueString(), "system") == 0)
+                    item->desc.icon = 4;
+                else if (_stricmp(reader->GetValueString(), "faction") == 0)
+                    item->desc.icon = 5;
+                else if (_stricmp(reader->GetValueString(), "universe") == 0)
+                    item->desc.icon = 6;
             }
-            else if (Reader->is_value("category"))
+            else if (reader->IsValue("category"))
             {
-                Item->Desc.CategoryName.begin_mad_lib(Reader->get_value_int(0));
-                Item->Desc.CategoryName.end_mad_lib();
+                item->desc.categoryName.BeginMadLib(reader->GetValueInt(0));
+                item->desc.categoryName.EndMadLib();
             }
-            else if (Reader->is_value("headline"))
+            else if (reader->IsValue("headline"))
             {
-                Item->Desc.Headline.begin_mad_lib(Reader->get_value_int(0));
-                Item->Desc.Headline.end_mad_lib();
+                item->desc.headline.BeginMadLib(reader->GetValueInt(0));
+                item->desc.headline.EndMadLib();
             }
-            else if (Reader->is_value("text"))
+            else if (reader->IsValue("text"))
             {
-                FmtStr& Text = Item->Desc.Text;
-                Text.begin_mad_lib(Reader->get_value_int(0));
-                for (unsigned int Index = 1; !Reader->is_value_empty(Index); ++Index)
-                    Text.append_string(Reader->get_value_int(Index));
-                Text.end_mad_lib();
+                FmtStr& text = item->desc.text;
+                text.BeginMadLib(reader->GetValueInt(0));
+                for (unsigned int index = 1; !reader->IsValueEmpty(index); ++index)
+                    text.AppendString(reader->GetValueInt(index));
+                text.EndMadLib();
             }
-            else if (Reader->is_value("logo"))
+            else if (reader->IsValue("logo"))
             {
-                char* Logo = StringAlloc(Reader->get_value_string(), false);
-                Item->Logo.Value = Logo;
-                Item->Desc.LogoTexture = Logo;
+                char* logo = StringAlloc(reader->GetValueString(), false);
+                item->logo.m_Value = logo;
+                item->desc.logoTexture = logo;
             }
-            else if (Reader->is_value("audio"))
+            else if (reader->IsValue("audio"))
             {
-                char* Audio = StringAlloc(Reader->get_value_string(), false);
-                Item->Audio.Value = Audio;
-                Item->Desc.AudioName = Audio;
+                char* audio = StringAlloc(reader->GetValueString(), false);
+                item->audio.m_Value = audio;
+                item->desc.audioName = audio;
             }
         }
     }
 }
 
 // Inlined in the loader FUN_06eb44c0.
-FNewsItem::FNewsItem()
-    : FromStage(0), ToStage(0x2a)
+NewsItem::NewsItem()
+    : fromStage(0), toStage(0x2a)
 {
-    Audio.clear();
-    Logo.clear();
-    ResetNewsDescription(Desc);
+    audio.Clear();
+    logo.Clear();
+    ResetNewsDescription(desc);
 }
 
 // FUN_06eb4680 (06eb4680-06eb471f). The StringAlloc'd strings are not freed.
-FNewsItem::~FNewsItem()
+NewsItem::~NewsItem()
 {
-    Desc.CategoryName.destroy();
-    Desc.Headline.destroy();
-    Desc.Text.destroy();
+    desc.categoryName.Destroy();
+    desc.headline.Destroy();
+    desc.text.Destroy();
 }
 
 // FUN_06eb44c0 (06eb44c0-06eb4677).
-void __cdecl LoadNewsItems(INI_Reader* Reader)
+void __cdecl LoadNewsItems(INIReader* reader)
 {
-    while (Reader->read_header())
+    while (reader->ReadHeader())
     {
-        if (Reader->is_header("NewsItem"))
+        if (reader->IsHeader("NewsItem"))
         {
-            FNewsItem Item;
-            LoadNewsItemValues(Reader, &Item);
-            GNewsItems.insert(GNewsItems.end(), 1, Item);                      // FUN_06eb6240
+            NewsItem item;
+            LoadNewsItemValues(reader, &item);
+            g_NewsItems.insert(g_NewsItems.end(), 1, item);                      // FUN_06eb6240
         }
     }
 }
@@ -193,24 +193,24 @@ void __cdecl LoadNewsItems(INI_Reader* Reader)
 
 namespace
 {
-    struct FBaseSupport : IDLL
+    struct CBaseSupport : IDLL
     {
-        unsigned int ControllerId;                            // +4
+        unsigned int m_ControllerID;                            // +4
 
-        explicit FBaseSupport(unsigned int const& InControllerId);
-        ~FBaseSupport() override;
-        void HandleMessage(pub::Controller::EMessage MessageId, void const* Parms) override;
+        explicit CBaseSupport(unsigned int const& inControllerID);
+        ~CBaseSupport() override;
+        void HandleMessage(pub::Controller::Message messageID, void const* parms) override;
     };
 
     // FUN_06eb4ad0 (06eb4ad0-06eb4b28). No heartbeat is registered.
-    FBaseSupport::FBaseSupport(unsigned int const& InControllerId)
-        : ControllerId(InControllerId)
+    CBaseSupport::CBaseSupport(unsigned int const& inControllerID)
+        : m_ControllerID(inControllerID)
     {
         LoadGenericScripts("scripts\\gcs\\genericScripts.ini");                // FUN_06f01d70
     }
 
     // FUN_06eb4b50 (06eb4b50-06eb4b95).
-    FBaseSupport::~FBaseSupport()
+    CBaseSupport::~CBaseSupport()
     {
         UnloadGenericScripts();                                                // FUN_06f01c70
     }
@@ -218,253 +218,253 @@ namespace
     // The "start the script of every character in the player's room" walk, inlined four
     // times in LAB_06eb4ba0 (msgs 0x1b, 0x29, 0x100b, the 0x2c tail). Base and room are
     // null-tested; the iterator is advanced after the call and end() is re-read each pass.
-    void StartRoomCharacterScripts(FContentPlayerState* State)
+    void StartRoomCharacterScripts(CContentPlayerState* state)
     {
-        FContentBase* Base = State->GetBaseRecord();
-        if (Base == nullptr)
+        CContentBase* base = state->GetBaseRecord();
+        if (base == nullptr)
             return;
-        unsigned int RoomId = State->LocationId;
-        FBaseRoomState* Room = Base->FindRoomState(&RoomId);
-        if (Room == nullptr)
+        unsigned int roomID = state->m_LocationID;
+        BaseRoomState* room = base->FindRoomState(&roomID);
+        if (room == nullptr)
             return;
-        for (FBarCharacterList::iterator It = Room->Characters.begin();
-             It != Room->Characters.end(); ++It)
-            StartBarCharacterScript(It);                                       // FUN_06f00b60
+        for (BarCharacterList::iterator it = room->m_Characters.begin();
+             it != room->m_Characters.end(); ++it)
+            StartBarCharacterScript(it);                                       // FUN_06f00b60
     }
 
     // FUN_06eb4a00 (06eb4a00-06eb4ac2, cdecl; caller msg 0x1b 06eb4caa): a rumor was told.
     // Every other character of the room offering the same rumor (Ids[0], FUN_06ea8d40)
     // loses its offer; each of them, the teller included, restarts its script. Base is not
     // null-tested, the room is.
-    void __cdecl OnRumorTold(FContentPlayerState* State, FBarCharacterList::iterator Teller)
+    void __cdecl OnRumorTold(CContentPlayerState* state, BarCharacterList::iterator teller)
     {
-        FContentBase* Base = State->GetBaseRecord();
-        unsigned int RoomId = State->LocationId;
-        FBaseRoomState* Room = Base->FindRoomState(&RoomId);
-        if (Room == nullptr)
+        CContentBase* base = state->GetBaseRecord();
+        unsigned int roomID = state->m_LocationID;
+        BaseRoomState* room = base->FindRoomState(&roomID);
+        if (room == nullptr)
             return;
-        int const RumorId = Teller->Offer.Rumor->Ids[0];
-        for (FBarCharacterList::iterator It = Room->Characters.begin();
-             It != Room->Characters.end(); ++It)
+        int const rumorID = teller->m_Offer.rumor->m_IDs[0];
+        for (BarCharacterList::iterator it = room->m_Characters.begin();
+             it != room->m_Characters.end(); ++it)
         {
-            if (It->Offer.Kind != BAR_OFFER_RUMOR || It->Offer.Rumor->Ids[0] != RumorId)
+            if (it->m_Offer.m_Kind != BAR_OFFER_RUMOR || it->m_Offer.rumor->m_IDs[0] != rumorID)
                 continue;
-            if (It != Teller)
+            if (it != teller)
             {
-                FBarOffer NoOffer;
-                It->SetOffer(&NoOffer);                                        // FUN_06ea7ef0
+                BarOffer noOffer;
+                it->SetOffer(&noOffer);                                        // FUN_06ea7ef0
             }
-            StartBarCharacterScript(It);
+            StartBarCharacterScript(it);
         }
     }
 
     // LAB_06eb4ba0 (06eb4ba0-06eb537a, RET 8): messages 1, 2, 0x1b, 0x29, 0x2c, 0x100b.
-    void FBaseSupport::HandleMessage(pub::Controller::EMessage MessageId, void const* Parms)
+    void CBaseSupport::HandleMessage(pub::Controller::Message messageID, void const* parms)
     {
-        switch (MessageId)
+        switch (messageID)
         {
-        case pub::Controller::EMessage::BaseEnter:
+        case pub::Controller::Message::BASE_ENTER:
         {
             // A player entered base Msg[0].
-            unsigned int const* Msg = static_cast<unsigned int const*>(Parms);
-            FContentPlayerState* State = FindContentPlayerState(Msg[1]);      // FUN_06f49b00
-            FContentBase* Base = FindContentBaseInfo(&Msg[0]);                // FUN_06eac0c0
+            unsigned int const* msg = static_cast<unsigned int const*>(parms);
+            CContentPlayerState* state = FindContentPlayerState(msg[1]);      // FUN_06f49b00
+            CContentBase* base = FindContentBaseInfo(&msg[0]);                // FUN_06eac0c0
             // Retail uses both below without a test; the port records no visit for a player
             // Content has no state for or a base it has no record of.
-            if (State == nullptr || Base == nullptr)
+            if (state == nullptr || base == nullptr)
                 break;
             // Left unset by retail when the query fails.
-            unsigned int ShipId = 0;
-            pub::Player::GetShipID(Msg[1], ShipId);
-            FBaseVisit Visit;
-            if (ShipId != 0)
-                BuildMissionVendorOffers(Base, &Visit, State);                // FUN_06f047e0
+            unsigned int shipID = 0;
+            pub::Player::GetShipID(msg[1], shipID);
+            BaseVisit visit;
+            if (shipID != 0)
+                BuildMissionVendorOffers(base, &visit, state);                // FUN_06f047e0
             // No null test on Base or State in retail.
-            unsigned int const BaseId = Base->BaseId;
-            for (std::vector<FNewsItem>::iterator Item = GNewsItems.begin();
-                 Item != GNewsItems.end(); ++Item)
+            unsigned int const baseID = base->m_BaseID;
+            for (std::vector<NewsItem>::iterator item = g_NewsItems.begin();
+                 item != g_NewsItems.end(); ++item)
             {
                 // Signed stage bounds.
-                if (std::find(Item->Bases.begin(), Item->Bases.end(), BaseId) == Item->Bases.end())
+                if (std::find(item->bases.begin(), item->bases.end(), baseID) == item->bases.end())
                     continue;
-                int const Stage = (int)State->MissionNumber;
-                if (Stage < Item->FromStage || Stage > Item->ToStage)
+                int const stage = (int)state->m_MissionNumber;
+                if (stage < item->fromStage || stage > item->toStage)
                     continue;
-                Item->Desc.BaseId = BaseId;
-                unsigned long const Handle = pub::GF::NewsBroadcastCreate(Item->Desc);
-                Visit.NewsHandles.push_back(Handle);                           // FUN_06eb5770
+                item->desc.baseID = baseID;
+                unsigned long const handle = pub::GF::NewsBroadcastCreate(item->desc);
+                visit.newsHandles.push_back(handle);                           // FUN_06eb5770
             }
             // The offers are copied without a reference; a second record for the player is
             // dropped.
-            GBaseVisits.insert(std::pair<unsigned int const, FBaseVisit>(Msg[1], Visit));
+            g_BaseVisits.insert(std::pair<unsigned int const, BaseVisit>(msg[1], visit));
             break;
         }
 
-        case pub::Controller::EMessage::BaseExit:
+        case pub::Controller::Message::BASE_EXIT:
         {
             // A player left base Msg[0].
-            unsigned int const* Msg = static_cast<unsigned int const*>(Parms);
-            FindContentPlayerState(Msg[1]);                                   // result unused
-            FContentBase* Base = FindContentBaseInfo(&Msg[0]);
-            std::map<unsigned int, FBaseVisit>::iterator Visit = GBaseVisits.find(Msg[1]);
+            unsigned int const* msg = static_cast<unsigned int const*>(parms);
+            FindContentPlayerState(msg[1]);                                   // result unused
+            CContentBase* base = FindContentBaseInfo(&msg[0]);
+            std::map<unsigned int, BaseVisit>::iterator visit = g_BaseVisits.find(msg[1]);
             // Retail executes INT3 (an assertion) when the player has no visit record
             // (06eb4dbc), then goes on to the Base test. Without a debugger the INT3 ends the
             // process in retail; the port goes on without it.
-            if (Visit != GBaseVisits.end())
+            if (visit != g_BaseVisits.end())
             {
-                for (std::vector<unsigned long>::iterator Handle =
-                         Visit->second.NewsHandles.begin();
-                     Handle != Visit->second.NewsHandles.end(); ++Handle)
-                    pub::GF::NewsBroadcastDestroy(&*Handle);
-                Visit->second.NewsHandles.clear();                             // FUN_06eb5910
-                ClearMissionVendorOffers(&Visit->second);                      // FUN_06f04a40
-                GBaseVisits.erase(Visit);                                      // FUN_06eb5b50
+                for (std::vector<unsigned long>::iterator handle =
+                         visit->second.newsHandles.begin();
+                     handle != visit->second.newsHandles.end(); ++handle)
+                    pub::GF::NewsBroadcastDestroy(&*handle);
+                visit->second.newsHandles.clear();                             // FUN_06eb5910
+                ClearMissionVendorOffers(&visit->second);                      // FUN_06f04a40
+                g_BaseVisits.erase(visit);                                      // FUN_06eb5b50
             }
-            if (Base == nullptr)
+            if (base == nullptr)
                 break;
-            if (BasePopHasPlayer(Msg[1]))
+            if (BasePopHasPlayer(msg[1]))
             {
                 // Retail executes INT3 here (06eb4dd5, an assertion: BasePop must have let the
                 // player go), which ends the process without a debugger; with one it unloads
                 // the base anyway. The port goes on without the INT3.
             }
-            Base->Unload();                                                   // FUN_06eab1c0
+            base->Unload();                                                   // FUN_06eab1c0
             break;
         }
 
-        case pub::Controller::EMessage::GFObjSelect:
+        case pub::Controller::Message::GF_OBJ_SELECT:
         {
             // The player talked to bar character Msg[0].
-            unsigned int const* Msg = static_cast<unsigned int const*>(Parms);
-            FContentPlayerState* State = FindContentPlayerState(Msg[1]);
-            if (State == nullptr)
+            unsigned int const* msg = static_cast<unsigned int const*>(parms);
+            CContentPlayerState* state = FindContentPlayerState(msg[1]);
+            if (state == nullptr)
                 break;
-            FContentBase* Base = State->GetBaseRecord();
-            if (Base == nullptr)
+            CContentBase* base = state->GetBaseRecord();
+            if (base == nullptr)
                 break;
-            FBarCharacterList::iterator Character;
-            FBaseRoomState* Room = nullptr;
-            if (!Base->FindBarCharacter(&Character, &Room, Msg[0]))            // FUN_06ea95e0
+            BarCharacterList::iterator character;
+            BaseRoomState* room = nullptr;
+            if (!base->FindBarCharacter(&character, &room, msg[0]))            // FUN_06ea95e0
                 break;
-            State->RecordVnpcTalk(Base->BaseId, Character->Nickname.Id);       // FUN_06f48ca0
-            Character->CountTalk();                                            // FUN_06ea7ee0
-            if (Character->Offer.Kind != BAR_OFFER_RUMOR)
+            state->RecordVnpcTalk(base->m_BaseID, character->m_Nickname.m_ID);       // FUN_06f48ca0
+            character->CountTalk();                                            // FUN_06ea7ee0
+            if (character->m_Offer.m_Kind != BAR_OFFER_RUMOR)
             {
-                StartRoomCharacterScripts(State);
+                StartRoomCharacterScripts(state);
                 break;
             }
-            State->AddRumor((unsigned int)Character->Offer.Rumor->Ids[0]);
+            state->AddRumor((unsigned int)character->m_Offer.rumor->m_IDs[0]);
             // {player, role} to controller 0 (DAT_06fb4554, a constant 0).
-            struct FRumorToldMsg
+            struct RumorToldMsg
             {
-                unsigned int PlayerId;
-                TString<32> Role;
-            } RumorMsg;
-            RumorMsg.PlayerId = Msg[1];
-            RumorMsg.Role.Length = 0;
-            RumorMsg.Role.Data[0] = '\0';
-            RumorMsg.Role = Character->Role.Data;
-            unsigned int const NoController = 0;
-            pub::Controller::_SendMessage(NoController, pub::Controller::EMessage::RumorHeard, &RumorMsg);
-            OnRumorTold(State, Character);                                     // FUN_06eb4a00
+                unsigned int playerID;
+                FixedString<32> role;
+            } rumorMsg;
+            rumorMsg.playerID = msg[1];
+            rumorMsg.role.length = 0;
+            rumorMsg.role.data[0] = '\0';
+            rumorMsg.role = character->m_Role.data;
+            unsigned int const noController = 0;
+            pub::Controller::_SendMessage(noController, pub::Controller::Message::RUMOR_HEARD, &rumorMsg);
+            OnRumorTold(state, character);                                     // FUN_06eb4a00
             break;
         }
 
-        case pub::Controller::EMessage::LocationEnter:
-        case pub::Controller::EMessage::PlayerMissionChanged:
+        case pub::Controller::Message::LOCATION_ENTER:
+        case pub::Controller::Message::PLAYER_MISSION_CHANGED:
         {
             // Identical in retail for both messages: the player's room restarts.
-            unsigned int const* Msg = static_cast<unsigned int const*>(Parms);
-            FContentPlayerState* State = FindContentPlayerState(Msg[1]);
-            if (State == nullptr)
+            unsigned int const* msg = static_cast<unsigned int const*>(parms);
+            CContentPlayerState* state = FindContentPlayerState(msg[1]);
+            if (state == nullptr)
                 break;
-            StartRoomCharacterScripts(State);
+            StartRoomCharacterScripts(state);
             break;
         }
 
-        case pub::Controller::EMessage::MissionResponse:
+        case pub::Controller::Message::MISSION_RESPONSE:
         {
             // A mission offer was answered.
-            FMissionOfferAcceptMsg const* Msg = static_cast<FMissionOfferAcceptMsg const*>(Parms);
-            if (!Msg->bAccepted)
+            MissionOfferAcceptMsg const* msg = static_cast<MissionOfferAcceptMsg const*>(parms);
+            if (!msg->accepted)
                 break;
-            FContentPlayerState* State = FindContentPlayerState(Msg->PlayerId);
-            if (Msg->Kind == pub::Controller::MissionOfferVendor)
+            CContentPlayerState* state = FindContentPlayerState(msg->playerID);
+            if (msg->kind == pub::Controller::MISSION_OFFER_VENDOR)
             {
                 // A vendor offer. Retail tests neither the visit lookup for end() nor State for
                 // null (06eb50b7..06eb50ce); the port ignores the answer of a player who is not on
                 // a base or has no state.
-                std::map<unsigned int, FBaseVisit>::iterator Visit =
-                    GBaseVisits.find(Msg->PlayerId);
-                if (Visit == GBaseVisits.end() || State == nullptr)
+                std::map<unsigned int, BaseVisit>::iterator visit =
+                    g_BaseVisits.find(msg->playerID);
+                if (visit == g_BaseVisits.end() || state == nullptr)
                     break;
-                std::list<FBaseVendorOffer>& Offers = Visit->second.VendorOffers;
-                std::list<FBaseVendorOffer>::iterator Offer = Offers.begin();
-                for (; Offer != Offers.end(); ++Offer)
+                std::list<BaseVendorOffer>& offers = visit->second.vendorOffers;
+                std::list<BaseVendorOffer>::iterator offer = offers.begin();
+                for (; offer != offers.end(); ++offer)
                 {
-                    if (Offer->OfferId == Msg->OfferId)
+                    if (offer->offerID == msg->offerID)
                         break;
                 }
-                if (Offer != Offers.end())
+                if (offer != offers.end())
                 {
-                    FmtStr Reason;
-                    bool bAccept = false;
-                    if (State->GetGroupLiveMission() == 0)                     // FUN_06f487d0
+                    FmtStr reason;
+                    bool accept = false;
+                    if (state->GetGroupLiveMission() == 0)                     // FUN_06f487d0
                     {
                         // Loader slot 7 (+0x1c).
-                        int Code = 0;
-                        bAccept = Offer->Data.Loader->CanAccept(Offer->Data.Mission, &Reason,
-                                                                 &Code);
-                        if (bAccept)
+                        int code = 0;
+                        accept = offer->data.loader->CanAccept(offer->data.mission, &reason,
+                                                                 &code);
+                        if (accept)
                         {
-                            unsigned int Controller = pub::Controller::Create(
-                                "content.dll", Offer->Data.Type.Data, Offer->Data.Mission,
+                            unsigned int controller = pub::Controller::Create(
+                                "content.dll", offer->data.type.data, offer->data.mission,
                                 pub::Controller::ABOVE_NORMAL);
-                            ID_String NoVnpc;
-                            NoVnpc.clear();
-                            State->JoinMissionAsGroup(Controller, 0, &NoVnpc, false, 0);
-                            FMissionOfferAcceptMsg Forward = *Msg;
-                            pub::Controller::_SendMessage(Controller, pub::Controller::EMessage::MissionResponse, &Forward);
+                            IDString noVnpc;
+                            noVnpc.Clear();
+                            state->JoinMissionAsGroup(controller, 0, &noVnpc, false, 0);
+                            MissionOfferAcceptMsg forward = *msg;
+                            pub::Controller::_SendMessage(controller, pub::Controller::Message::MISSION_RESPONSE, &forward);
                         }
                     }
                     else
                     {
-                        Reason.begin_mad_lib(0x730);
-                        Reason.end_mad_lib();
+                        reason.BeginMadLib(0x730);
+                        reason.EndMadLib();
                     }
-                    pub::GF::MissionVendorAcceptance(Offer->VendorHandle, bAccept, Reason,
-                                                     Msg->PlayerId);
-                    if (bAccept)
+                    pub::GF::MissionVendorAcceptance(offer->vendorHandle, accept, reason,
+                                                     msg->playerID);
+                    if (accept)
                     {
                         // No loader slot 5 (ReleaseMission) here, only Release.
-                        pub::GF::MissionVendorOfferDestroy(&Offer->VendorHandle);
-                        Offer->Data.Loader->Release();
-                        Offers.erase(Offer);
+                        pub::GF::MissionVendorOfferDestroy(&offer->vendorHandle);
+                        offer->data.loader->Release();
+                        offers.erase(offer);
                     }
                 }
             }
-            else if (Msg->Kind == pub::Controller::MissionOfferBarCharacter)
+            else if (msg->kind == pub::Controller::MISSION_OFFER_BAR_CHARACTER)
             {
                 // A bar character's offer. Base and room are not null-tested here.
-                FContentBase* Base = State->GetBaseRecord();
-                unsigned int RoomId = State->LocationId;
-                FBaseRoomState* Room = Base->FindRoomState(&RoomId);
-                for (FBarCharacterList::iterator It = Room->Characters.begin();
-                     It != Room->Characters.end(); ++It)
+                CContentBase* base = state->GetBaseRecord();
+                unsigned int roomID = state->m_LocationID;
+                BaseRoomState* room = base->FindRoomState(&roomID);
+                for (BarCharacterList::iterator it = room->m_Characters.begin();
+                     it != room->m_Characters.end(); ++it)
                 {
-                    if (It->CharacterId != Msg->OfferId)
+                    if (it->m_CharacterID != msg->offerID)
                         continue;
-                    if (It->Offer.Accept(State, &*It))                        // FUN_06ea8d50
+                    if (it->m_Offer.Accept(state, &*it))                        // FUN_06ea8d50
                     {
-                        It->SetBehavior(0xffffffff);                          // FUN_06ea7ce0
-                        FBarOffer NoOffer;
-                        It->SetOffer(&NoOffer);
+                        it->SetBehavior(0xffffffff);                          // FUN_06ea7ce0
+                        BarOffer noOffer;
+                        it->SetOffer(&noOffer);
                     }
                 }
             }
-            if (State == nullptr)
+            if (state == nullptr)
                 break;
-            StartRoomCharacterScripts(State);
+            StartRoomCharacterScripts(state);
             break;
         }
 
@@ -474,19 +474,19 @@ namespace
     }
 }
 
-std::map<unsigned int, FBaseVisit> GBaseVisits;
+std::map<unsigned int, BaseVisit> g_BaseVisits;
 
 // FUN_06eb55c0 (06eb55c0-06eb562a).
-void __cdecl RefreshMissionVendorOffers(FContentPlayerState* State)
+void __cdecl RefreshMissionVendorOffers(CContentPlayerState* state)
 {
-    std::map<unsigned int, FBaseVisit>::iterator Visit = GBaseVisits.find(State->PlayerId);
-    if (Visit == GBaseVisits.end())
+    std::map<unsigned int, BaseVisit>::iterator visit = g_BaseVisits.find(state->m_PlayerID);
+    if (visit == g_BaseVisits.end())
         return;
-    ClearMissionVendorOffers(&Visit->second);                                  // FUN_06f04a40
-    BuildMissionVendorOffers(State->GetBaseRecord(), &Visit->second, State);   // FUN_06f047e0
+    ClearMissionVendorOffers(&visit->second);                                  // FUN_06f04a40
+    BuildMissionVendorOffers(state->GetBaseRecord(), &visit->second, state);   // FUN_06f047e0
 }
 
-IDLL* CreateBaseSupport(char const* /*Name*/, unsigned int ControllerId, void const* /*Parms*/)
+IDLL* CreateBaseSupport(char const* /*Name*/, unsigned int controllerID, void const* /*Parms*/)
 {
-    return new (std::nothrow) FBaseSupport(ControllerId);
+    return new (std::nothrow) CBaseSupport(controllerID);
 }

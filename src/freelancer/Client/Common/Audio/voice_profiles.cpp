@@ -28,321 +28,321 @@
 namespace
 {
     // FDUMP call sites in FUN_00430b00 (s_E:\FL\Scratch\Source\Client\cmn\Voice.cpp @ 005cacac).
-    char const* const kVoiceSource = "E:\\FL\\Scratch\\Source\\Client\\cmn\\Voice.cpp";
+    char const* const g_VoiceSource = "E:\\FL\\Scratch\\Source\\Client\\cmn\\Voice.cpp";
 
     // Retail registry: VC6 std::map at DAT_00667e18 (head DAT_00667e1c, size DAT_00667e28).
-    std::map<unsigned int, FVoiceProfile> GVoiceProfiles;
+    std::map<unsigned int, CVoiceProfile> g_VoiceProfiles;
 
     // LAB_004314e0 formats the message id into the static buffer DAT_0067eda0 with "0x%X"
     // (DAT_005cad38) and returns it; the caller must copy before the next call.
-    char GVoiceFileScratch[32];
+    char g_VoiceFileScratch[32];
 
-    void ReleaseFileSystem(IFileSystem* Component)
+    void ReleaseFileSystem(IFileSystem* component)
     {
-        if (Component == nullptr)
+        if (component == nullptr)
             return;
-        Component->Release();
+        component->Release();
     }
 }
 
-FVoiceMsg::FVoiceMsg()
-    : SmArchId(-1), Owner(nullptr), Priority(0), Attenuation(0), RefCount(0)
+CVoiceMsg::CVoiceMsg()
+    : m_SmArchID(-1), m_Owner(nullptr), m_Priority(0), m_Attenuation(0), m_RefCount(0)
 {
     // FUN_004311d0.
-    Id.clear();
+    m_ID.Clear();
 }
 
-char const* FVoiceMsg::GetFileName()
+char const* CVoiceMsg::GetFileName()
 {
     // LAB_00431200. No null test in retail: every message is built by the [Sound] reader with
     // Owner already set.
-    return Owner->GetSoundFile(Id.Id);
+    return m_Owner->GetSoundFile(m_ID.m_ID);
 }
 
-unsigned char FVoiceMsg::Acquire()
+unsigned char CVoiceMsg::Acquire()
 {
     // FUN_00431220.
-    if (SmArchId == -1)
+    if (m_SmArchID == -1)
     {
         // The wav is read out of the profile .utf when there is one.
-        IFileSystem* ScriptFs = Owner->OpenScriptFileSystem();
-        SmArchId = CreateSoundArchWav(this, ScriptFs);
-        if (ScriptFs != nullptr)
-            ReleaseFileSystem(ScriptFs);
+        IFileSystem* scriptFs = m_Owner->OpenScriptFileSystem();
+        m_SmArchID = CreateSoundArchWav(this, scriptFs);
+        if (scriptFs != nullptr)
+            ReleaseFileSystem(scriptFs);
     }
-    ++RefCount;
-    return SmArchId != -1 ? 1 : 0;
+    ++m_RefCount;
+    return m_SmArchID != -1 ? 1 : 0;
 }
 
-int FVoiceMsg::Release()
+int CVoiceMsg::Release()
 {
     // FUN_00431260. Signed word compare.
-    if (RefCount != 0)
-        --RefCount;
-    if (RefCount < 1 && SmArchId != -1)
+    if (m_RefCount != 0)
+        --m_RefCount;
+    if (m_RefCount < 1 && m_SmArchID != -1)
     {
-        DestroyClientSoundWav(SmArchId);
-        SmArchId = -1;
+        DestroyClientSoundWav(m_SmArchID);
+        m_SmArchID = -1;
     }
-    return RefCount;
+    return m_RefCount;
 }
 
-FVoiceProfile::FVoiceProfile() : Name(nullptr)
+CVoiceProfile::CVoiceProfile() : m_Name(nullptr)
 {
-    Id.clear();
+    m_ID.Clear();
 }
 
-void FVoiceProfile::SetSoundFile(unsigned int MsgId, char const* File)
+void CVoiceProfile::SetSoundFile(unsigned int msgID, char const* file)
 {
     // LAB_00431410: a resolved .utf wins over per-message `file =`.
-    if (!UtfPath.empty())
+    if (!m_UTFPath.empty())
         return;
     // Retail assigns straight from the INI pointer, with no null test.
-    SoundFiles[MsgId] = File;
+    m_SoundFiles[msgID] = file;
 }
 
-char const* FVoiceProfile::GetSoundFile(unsigned int MsgId)
+char const* CVoiceProfile::GetSoundFile(unsigned int msgID)
 {
     // LAB_004314e0.
-    if (!UtfPath.empty())
+    if (!m_UTFPath.empty())
     {
-        FVoiceMsg const* Msg = FindMessage(MsgId);
-        if (Msg == nullptr)
+        CVoiceMsg const* msg = FindMessage(msgID);
+        if (msg == nullptr)
             return "";
         // Unbounded as retail (at most "0xFFFFFFFF" -- 11 bytes of the 32).
-        sprintf(GVoiceFileScratch, "0x%X", Msg->Id.Id);
-        return GVoiceFileScratch;
+        sprintf(g_VoiceFileScratch, "0x%X", msg->m_ID.m_ID);
+        return g_VoiceFileScratch;
     }
 
-    std::map<unsigned int, std::string>::const_iterator It = SoundFiles.find(MsgId);
-    if (It == SoundFiles.end())
+    std::map<unsigned int, std::string>::const_iterator it = m_SoundFiles.find(msgID);
+    if (it == m_SoundFiles.end())
         return "";
-    return It->second.c_str();
+    return it->second.c_str();
 }
 
-IFileSystem* FVoiceProfile::OpenScriptFileSystem()
+IFileSystem* CVoiceProfile::OpenScriptFileSystem()
 {
     // LAB_00431590 — same AGGDESC as DALib::OpenData, backend "UTF". The only test is the
     // string's length; DALib::g_Data is called untested.
-    if (UtfPath.empty())
+    if (m_UTFPath.empty())
         return nullptr;
 
-    FileSystemAggDesc Desc;
-    memset(&Desc, 0, sizeof(Desc));
-    Desc.size = 0x34;
-    Desc.componentName = "FileSystem";
-    Desc.backendName = "UTF";
-    Desc.dataPath = UtfPath.c_str();
-    Desc.access = GENERIC_READ;
-    Desc.shareMode = FILE_SHARE_READ;
-    Desc.creation = OPEN_EXISTING;
-    Desc.flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
-    Desc.findHandle = 0xffffffff;
+    FileSystemAggDesc desc;
+    memset(&desc, 0, sizeof(desc));
+    desc.size = 0x34;
+    desc.componentName = "FileSystem";
+    desc.backendName = "UTF";
+    desc.dataPath = m_UTFPath.c_str();
+    desc.access = GENERIC_READ;
+    desc.shareMode = FILE_SHARE_READ;
+    desc.creation = OPEN_EXISTING;
+    desc.flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
+    desc.findHandle = 0xffffffff;
 
-    IFileSystem* Out = nullptr;
+    IFileSystem* out = nullptr;
     // +0x0C IComponentFactory::CreateInstance -- the FileSystem desc stands in for AGGDESC.
     if (static_cast<IFileSystem*>(DALib::g_Data)
-            ->CreateInstance(reinterpret_cast<AGGDESC*>(&Desc), reinterpret_cast<void**>(&Out)) != 0)
+            ->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), reinterpret_cast<void**>(&out)) != 0)
         return nullptr;
-    return Out;
+    return out;
 }
 
-FVoiceMsg* FVoiceProfile::FindMessage(unsigned int MsgId)
+CVoiceMsg* CVoiceProfile::FindMessage(unsigned int msgID)
 {
     // LAB_00431630.
-    std::map<unsigned int, FVoiceMsg>::iterator It = Messages.find(MsgId);
-    if (It == Messages.end())
+    std::map<unsigned int, CVoiceMsg>::iterator it = m_Messages.find(msgID);
+    if (it == m_Messages.end())
         return nullptr;
-    return &It->second;
+    return &it->second;
 }
 
-void FVoiceProfile::ResolveScriptFile()
+void CVoiceProfile::ResolveScriptFile()
 {
     // FUN_004312e0 — DATA\AUDIO\<nickname>.utf.
-    char AudioDir[MAX_PATH];
-    AudioDir[0] = '\0';
-    GetFileSysPath(AudioDir, "audio", static_cast<IFileSystem*>(DALib::g_Data));
+    char audioDir[MAX_PATH];
+    audioDir[0] = '\0';
+    GetFileSysPath(audioDir, "audio", static_cast<IFileSystem*>(DALib::g_Data));
 
-    char FullPath[MAX_PATH];
-    FullPath[0] = '\0';
-    _makepath(FullPath, nullptr, AudioDir, Name, "utf");
-    if (_access(FullPath, 0) == -1)
+    char fullPath[MAX_PATH];
+    fullPath[0] = '\0';
+    _makepath(fullPath, nullptr, audioDir, m_Name, "utf");
+    if (_access(fullPath, 0) == -1)
         return;
 
-    UtfPath = FullPath;
+    m_UTFPath = fullPath;
 }
 
-int LoadClientVoicesIni(char const* FullPath)
+int LoadClientVoicesINI(char const* fullPath)
 {
     // FUN_00430b00 — returns how many profiles the file added (DAT_00667e28 delta).
-    unsigned int const StartCount = (unsigned int)GVoiceProfiles.size();
+    unsigned int const startCount = (unsigned int)g_VoiceProfiles.size();
 
-    INI_Reader Reader;
-    FVoiceProfile* Current = nullptr;
+    INIReader reader;
+    CVoiceProfile* current = nullptr;
 
-    if (Reader.open(FullPath, false) && Reader.read_header())
+    if (reader.Open(fullPath, false) && reader.ReadHeader())
     {
         do
         {
-            if (Reader.is_header("Voice"))
+            if (reader.IsHeader("Voice"))
             {
-                FVoiceProfile Local;
-                unsigned int ExtendLength = 0;
-                char ExtendName[0x80];
-                ExtendName[0] = '\0';
+                CVoiceProfile local;
+                unsigned int extendLength = 0;
+                char extendName[0x80];
+                extendName[0] = '\0';
 
-                if (Reader.read_value())
+                if (reader.ReadValue())
                 {
                     do
                     {
-                        if (Reader.is_value("nickname"))
+                        if (reader.IsValue("nickname"))
                         {
-                            char const* Nickname = Reader.get_value_string();
-                            Local.Id.Id = CreateID(Nickname);
-                            Local.Name = StringAlloc(Nickname, false);
+                            char const* nickname = reader.GetValueString();
+                            local.m_ID.m_ID = CreateID(nickname);
+                            local.m_Name = StringAlloc(nickname, false);
                         }
-                        else if (Reader.is_value("extend"))
+                        else if (reader.IsValue("extend"))
                         {
-                            char const* Extend = Reader.get_value_string();
-                            if (Extend == nullptr)
+                            char const* extend = reader.GetValueString();
+                            if (extend == nullptr)
                             {
-                                ExtendLength = 0;
-                                ExtendName[0] = '\0';
+                                extendLength = 0;
+                                extendName[0] = '\0';
                             }
                             else
                             {
-                                ExtendLength = CopyBoundedString(ExtendName, sizeof(ExtendName), Extend); // FUN_00417c50
+                                extendLength = CopyBoundedString(extendName, sizeof(extendName), extend); // FUN_00417c50
                             }
                         }
-                        else if (Reader.is_value("script"))
+                        else if (reader.IsValue("script"))
                         {
                             // Straight from the pointer, no null test.
-                            char const* Script = Reader.get_value_string();
-                            Local.Scripts.push_back(std::string(Script));
+                            char const* script = reader.GetValueString();
+                            local.m_Scripts.push_back(std::string(script));
                         }
                         else
                         {
-                            FDUMP(kFdumpWarning,
+                            g_Fdump(FDUMP_WARNING,
                                   "%s(%d) : *** WARNING: Voice (%s) has invalid parameter %s",
-                                  kVoiceSource, 0x203, Local.Id.get_string(),
-                                  Reader.get_name_ptr());
-                            Reader.log_link("");
+                                  g_VoiceSource, 0x203, local.m_ID.GetString(),
+                                  reader.GetNamePtr());
+                            reader.LogLink("");
                         }
-                    } while (Reader.read_value());
+                    } while (reader.ReadValue());
                 }
 
-                if (ExtendLength == 0)
+                if (extendLength == 0)
                 {
-                    std::pair<std::map<unsigned int, FVoiceProfile>::iterator, bool> Inserted =
-                        GVoiceProfiles.insert(
-                            std::map<unsigned int, FVoiceProfile>::value_type(Local.Id.Id, Local));
-                    if (Inserted.second)
+                    std::pair<std::map<unsigned int, CVoiceProfile>::iterator, bool> inserted =
+                        g_VoiceProfiles.insert(
+                            std::map<unsigned int, CVoiceProfile>::value_type(local.m_ID.m_ID, local));
+                    if (inserted.second)
                     {
-                        Current = &Inserted.first->second;
-                        Current->ResolveScriptFile();
+                        current = &inserted.first->second;
+                        current->ResolveScriptFile();
                     }
                     else
                     {
-                        Current = nullptr;
+                        current = nullptr;
                     }
                 }
                 else
                 {
                     // `extend = <nickname>`: the following [Sound] blocks land in that profile.
-                    std::map<unsigned int, FVoiceProfile>::iterator Found =
-                        GVoiceProfiles.find(CreateID(ExtendName));
-                    Current = Found != GVoiceProfiles.end() ? &Found->second : nullptr;
+                    std::map<unsigned int, CVoiceProfile>::iterator found =
+                        g_VoiceProfiles.find(CreateID(extendName));
+                    current = found != g_VoiceProfiles.end() ? &found->second : nullptr;
                 }
             }
-            else if (Reader.is_header("Sound") || Reader.is_header("VoiceSound"))
+            else if (reader.IsHeader("Sound") || reader.IsHeader("VoiceSound"))
             {
-                if (Current == nullptr)
+                if (current == nullptr)
                 {
-                    FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %s", kVoiceSource, 0x21f,
+                    g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_VoiceSource, 0x21f,
                           "Voice [Sound] listed outside [Voice] block\n");
-                    Reader.log_link("");
+                    reader.LogLink("");
                 }
                 else
                 {
-                    FVoiceMsg Msg;
-                    Msg.Owner = Current;
+                    CVoiceMsg msg;
+                    msg.m_Owner = current;
 
-                    if (Reader.read_value())
+                    if (reader.ReadValue())
                     {
                         do
                         {
-                            if (Reader.is_value("file"))
+                            if (reader.IsValue("file"))
                             {
-                                Current->SetSoundFile(Msg.Id.Id, Reader.get_value_string());
+                                current->SetSoundFile(msg.m_ID.m_ID, reader.GetValueString());
                             }
-                            else if (Reader.is_value("priority"))
+                            else if (reader.IsValue("priority"))
                             {
-                                Msg.Priority =
-                                    (signed char)Reader.get_value_int(0);
+                                msg.m_Priority =
+                                    (signed char)reader.GetValueInt(0);
                             }
-                            else if (Reader.is_value("attenuation"))
+                            else if (reader.IsValue("attenuation"))
                             {
-                                Msg.Attenuation =
-                                    (signed char)Reader.get_value_int(0);
+                                msg.m_Attenuation =
+                                    (signed char)reader.GetValueInt(0);
                             }
-                            else if (Reader.is_value("duration"))
+                            else if (reader.IsValue("duration"))
                             {
                                 // Parsed by the INI files, ignored by retail (no store).
                             }
-                            else if (Reader.is_value("msg"))
+                            else if (reader.IsValue("msg"))
                             {
-                                Msg.Id.Id = CreateID(Reader.get_value_string(0));
+                                msg.m_ID.m_ID = CreateID(reader.GetValueString(0));
                             }
                             else
                             {
-                                FDUMP(kFdumpWarning,
+                                g_Fdump(FDUMP_WARNING,
                                       "%s(%d) : *** WARNING: Voice (%s) has invalid [Sound] "
                                       "parameter %s",
-                                      kVoiceSource, 0x249, Current->GetName(),
-                                      Reader.get_name_ptr());
-                                Reader.log_link("");
+                                      g_VoiceSource, 0x249, current->GetName(),
+                                      reader.GetNamePtr());
+                                reader.LogLink("");
                             }
-                        } while (Reader.read_value());
+                        } while (reader.ReadValue());
                     }
 
-                    if (Msg.Id.IsEmpty())
+                    if (msg.m_ID.IsEmpty())
                     {
-                        FDUMP(kFdumpError,
+                        g_Fdump(FDUMP_ERROR,
                               "%s(%d) : *** ERROR: Voice (%s) missing [Sound] msg parameter",
-                              kVoiceSource, 0x250, Current->GetName());
-                        Reader.log_link("");
+                              g_VoiceSource, 0x250, current->GetName());
+                        reader.LogLink("");
                     }
-                    else if (Current->Messages.find(Msg.Id.Id) == Current->Messages.end())
+                    else if (current->m_Messages.find(msg.m_ID.m_ID) == current->m_Messages.end())
                     {
                         // Retail inserts a default-constructed VoiceMsg, then FUN_00431690
                         // copies +4..+0x13 over it. First entry wins; duplicates are dropped.
-                        Current->Messages.insert(
-                            std::map<unsigned int, FVoiceMsg>::value_type(Msg.Id.Id, Msg));
+                        current->m_Messages.insert(
+                            std::map<unsigned int, CVoiceMsg>::value_type(msg.m_ID.m_ID, msg));
                     }
                 }
             }
-        } while (Reader.read_header());
+        } while (reader.ReadHeader());
     }
 
-    Reader.close();
+    reader.Close();
 
-    int const Added = (int)GVoiceProfiles.size() - (int)StartCount;
-    return Added;
+    int const added = (int)g_VoiceProfiles.size() - (int)startCount;
+    return added;
 }
 
-FVoiceProfile* LookupClientVoice(unsigned int VoiceId)
+CVoiceProfile* LookupClientVoice(unsigned int voiceID)
 {
     // FUN_00430ab0.
-    std::map<unsigned int, FVoiceProfile>::iterator Found = GVoiceProfiles.find(VoiceId);
-    if (Found == GVoiceProfiles.end())
+    std::map<unsigned int, CVoiceProfile>::iterator found = g_VoiceProfiles.find(voiceID);
+    if (found == g_VoiceProfiles.end())
         return nullptr;
-    return &Found->second;
+    return &found->second;
 }
 
 void ClearClientVoices()
 {
     // FUN_00431850 — WinMain teardown.
-    GVoiceProfiles.clear();
+    g_VoiceProfiles.clear();
 }
 
 // FUN_00445720 (the "$BGCS_*" context tokens) is FCharacterObject::ResolveBgcsContextToken

@@ -16,210 +16,210 @@ using CmnCobject::CopyMatrix9;
 namespace
 {
     // IEngine +0x6c, as update_tree calls it: no test on DALib::g_Engine.
-    void UpdateEngineInstance(long Instance)
+    void UpdateEngineInstance(long instance)
     {
-        DALib::g_Engine->UpdateInstance(Instance, 0, nullptr);
+        DALib::g_Engine->UpdateInstance(instance, 0, nullptr);
     }
 }
 
-EngineObject::EngineObject()
+CEngineObject::CEngineObject()
 {
     // FUN_063098a0
-    EngineInstanceId = -1;
-    memset(&Orientation, 0, sizeof(Orientation));
-    Orientation.E[0][0] = 1.0f;
-    Orientation.E[1][1] = 1.0f;
-    Orientation.E[2][2] = 1.0f;
-    WorldPosition.x = 0.0f;
-    WorldPosition.y = 0.0f;
-    WorldPosition.z = 0.0f;
-    Radius = 0.0f;
-    RadiusCenter.x = 0.0f;
-    RadiusCenter.y = 0.0f;
-    RadiusCenter.z = 0.0f;
-    InstanceFlags = 0;
+    m_EngineInstanceID = -1;
+    memset(&m_Orientation, 0, sizeof(m_Orientation));
+    m_Orientation.e[0][0] = 1.0f;
+    m_Orientation.e[1][1] = 1.0f;
+    m_Orientation.e[2][2] = 1.0f;
+    m_WorldPosition.x = 0.0f;
+    m_WorldPosition.y = 0.0f;
+    m_WorldPosition.z = 0.0f;
+    m_Radius = 0.0f;
+    m_RadiusCenter.x = 0.0f;
+    m_RadiusCenter.y = 0.0f;
+    m_RadiusCenter.z = 0.0f;
+    m_InstanceFlags = 0;
 }
 
-EngineObject::~EngineObject()
+CEngineObject::~CEngineObject()
 {
 }
 
-void DACOM_API EngineObject::initialize_instance(long Inst)
+void DACOM_API CEngineObject::InitializeInstance(long inst)
 {
     // FUN_06309910 (+0x04)
-    EngineInstanceId = (int)Inst;
+    m_EngineInstanceID = (int)inst;
 }
 
-void DACOM_API EngineObject::create_instance(long Inst)
+void DACOM_API CEngineObject::CreateInstance(long inst)
 {
     // FUN_0628f050, an empty body (EngBase slot 1).
-    (void)Inst;
+    (void)inst;
 }
 
-void DACOM_API EngineObject::destroy_instance(long Inst)
+void DACOM_API CEngineObject::DestroyInstance(long inst)
 {
     // FUN_06309920
-    (void)Inst;
-    EngineInstanceId = -1;
+    (void)inst;
+    m_EngineInstanceID = -1;
 }
 
-void DACOM_API EngineObject::set_position(long Inst, Vector const& Pos)
+void DACOM_API CEngineObject::SetPosition(long inst, Vector const& pos)
 {
-    (void)Inst;
-    set_position(Pos);
+    (void)inst;
+    SetPosition(pos);
 }
 
-Vector const& DACOM_API EngineObject::get_position(long Inst) const
+Vector const& DACOM_API CEngineObject::GetPosition(long inst) const
 {
-    (void)Inst;
-    return WorldPosition;
+    (void)inst;
+    return m_WorldPosition;
 }
 
-void DACOM_API EngineObject::set_orientation(long Inst, Matrix const& Orient)
+void DACOM_API CEngineObject::SetOrientation(long inst, Matrix const& orient)
 {
-    (void)Inst;
-    set_orientation(Orient);
+    (void)inst;
+    SetOrientation(orient);
 }
 
-Matrix const& DACOM_API EngineObject::get_orientation(long Inst) const
+Matrix const& DACOM_API CEngineObject::GetOrientation(long inst) const
 {
-    (void)Inst;
-    return Orientation;
+    (void)inst;
+    return m_Orientation;
 }
 
-void DACOM_API EngineObject::set_transform(long Inst, Transform const& Xform)
+void DACOM_API CEngineObject::SetTransform(long inst, Transform const& xform)
 {
-    (void)Inst;
-    set_transform(Xform);
+    (void)inst;
+    SetTransform(xform);
 }
 
-Transform const& DACOM_API EngineObject::get_transform(long Inst) const
+Transform const& DACOM_API CEngineObject::GetTransform(long inst) const
 {
-    (void)Inst;
-    return get_transform();
+    (void)inst;
+    return GetTransform();
 }
 
-void DACOM_API EngineObject::get_centered_radius(long Inst, float* OutRadius,
-                                                 Vector* OutCenter) const
+void DACOM_API CEngineObject::GetCenteredRadius(long inst, float* outRadius,
+                                                 Vector* outCenter) const
 {
     // FUN_06309a30 (+0x38, +0x3c). No null tests on the outputs.
-    (void)Inst;
-    *OutRadius = Radius;
-    *OutCenter = RadiusCenter;
+    (void)inst;
+    *outRadius = m_Radius;
+    *outCenter = m_RadiusCenter;
 }
 
-void DACOM_API EngineObject::set_centered_radius(long Inst, float NewRadius,
-                                                 Vector const& Center)
+void DACOM_API CEngineObject::SetCenteredRadius(long inst, float newRadius,
+                                                 Vector const& center)
 {
-    (void)Inst;
-    Radius = NewRadius;
-    RadiusCenter = Center;
+    (void)inst;
+    m_Radius = newRadius;
+    m_RadiusCenter = center;
 }
 
-void DACOM_API EngineObject::set_instance_flags(long Inst, unsigned long Flags)
+void DACOM_API CEngineObject::SetInstanceFlags(long inst, unsigned long flags)
 {
-    (void)Inst;
-    InstanceFlags = Flags;
+    (void)inst;
+    m_InstanceFlags = flags;
 }
 
-unsigned long DACOM_API EngineObject::get_instance_flags(long Inst) const
+unsigned long DACOM_API CEngineObject::GetInstanceFlags(long inst) const
 {
-    (void)Inst;
-    return InstanceFlags;
+    (void)inst;
+    return m_InstanceFlags;
 }
 
-bool DACOM_API EngineObject::joint_changed(long Inst)
+bool DACOM_API CEngineObject::JointChanged(long inst)
 {
-    (void)Inst;
+    (void)inst;
     return false;
 }
 
-Vector const& DACOM_API EngineObject::get_velocity(long Inst) const
+Vector const& DACOM_API CEngineObject::GetVelocity(long inst) const
 {
     // FUN_063099b0
-    (void)Inst;
-    static const Vector Zero = {0.0f, 0.0f, 0.0f};
-    return Zero;
+    (void)inst;
+    static const Vector zero = {0.0f, 0.0f, 0.0f};
+    return zero;
 }
 
-void DACOM_API EngineObject::set_velocity(long Inst, Vector const& Vel)
+void DACOM_API CEngineObject::SetVelocity(long inst, Vector const& vel)
 {
     // FUN_062a8910, an empty body.
-    (void)Inst;
-    (void)Vel;
+    (void)inst;
+    (void)vel;
 }
 
-Vector const& DACOM_API EngineObject::get_angular_velocity(long Inst) const
+Vector const& DACOM_API CEngineObject::GetAngularVelocity(long inst) const
 {
     // FUN_063099f0
-    (void)Inst;
-    static const Vector Zero = {0.0f, 0.0f, 0.0f};
-    return Zero;
+    (void)inst;
+    static const Vector zero = {0.0f, 0.0f, 0.0f};
+    return zero;
 }
 
-void DACOM_API EngineObject::set_angular_velocity(long Inst, Vector const& AngVel)
+void DACOM_API CEngineObject::SetAngularVelocity(long inst, Vector const& angVel)
 {
     // FUN_062a8910 (shared with set_velocity)
-    (void)Inst;
-    (void)AngVel;
+    (void)inst;
+    (void)angVel;
 }
 
-void EngineObject::set_position(Vector const& Pos)
+void CEngineObject::SetPosition(Vector const& pos)
 {
     // FUN_0627cb10
-    WorldPosition = Pos;
+    m_WorldPosition = pos;
 }
 
-void EngineObject::set_orientation(Matrix const& Orient)
+void CEngineObject::SetOrientation(Matrix const& orient)
 {
     // FUN_0627cb30 (+0x08)
-    CopyMatrix9(Orientation, Orient);
+    CopyMatrix9(m_Orientation, orient);
 }
 
-void EngineObject::set_transform(Transform const& Xform)
+void CEngineObject::SetTransform(Transform const& xform)
 {
     // FUN_0627cb50
-    CopyMatrix9(Orientation, Xform.Rotation);
-    WorldPosition = Xform.Translation;
+    CopyMatrix9(m_Orientation, xform.rotation);
+    m_WorldPosition = xform.translation;
 }
 
-Transform const& EngineObject::get_transform() const
+Transform const& CEngineObject::GetTransform() const
 {
-    // this+0x08: Orientation followed by WorldPosition, one Transform.
-    return *reinterpret_cast<Transform const*>(&Orientation);
+    // this+0x08: Orientation followed by m_WorldPosition, one Transform.
+    return *reinterpret_cast<Transform const*>(&m_Orientation);
 }
 
-Matrix const& EngineObject::get_orientation() const
+Matrix const& CEngineObject::GetOrientation() const
 {
     // FUN_06263b80 (+0x08)
-    return Orientation;
+    return m_Orientation;
 }
 
-Vector const& EngineObject::get_position() const
+Vector const& CEngineObject::GetPosition() const
 {
     // FUN_06356500 (+0x2c)
-    return WorldPosition;
+    return m_WorldPosition;
 }
 
-long EngineObject::get_index() const
+long CEngineObject::GetIndex() const
 {
     // FUN_062d1ad0 (+0x04)
-    return EngineInstanceId;
+    return m_EngineInstanceID;
 }
 
-float const EngineObject::get_radius() const
+float const CEngineObject::GetRadius() const
 {
-    return Radius;
+    return m_Radius;
 }
 
-void EngineObject::update_tree() const
+void CEngineObject::UpdateTree() const
 {
     // FUN_0627caf0
-    UpdateEngineInstance(EngineInstanceId);
+    UpdateEngineInstance(m_EngineInstanceID);
 }
 
-void EngineObject::set_centered_radius(float NewRadius, Vector const& Center)
+void CEngineObject::SetCenteredRadius(float newRadius, Vector const& center)
 {
     // FUN_0627cb80. A virtual call (vtable +0x28) to the IEngineInstance overload.
-    set_centered_radius(EngineInstanceId, NewRadius, Center);
+    SetCenteredRadius(m_EngineInstanceID, newRadius, center);
 }

@@ -1,4 +1,4 @@
-// Entity spawning for a Thorn script: FGfScript::Spawn and the per-entity factories it switches
+// Entity spawning for a Thorn script: GFScript::Spawn and the per-entity factories it switches
 // to, each building the concrete Thorn object (camera, compound, deformable, light, marker,
 // particle system, scene, sound) from the script frame, the owning script and the entity
 // snapshot.
@@ -38,19 +38,19 @@
 namespace
 {
     // 0x005cc32c -- the file name every FDUMP of this unit passes.
-    char const* const GScriptFile = "E:\\FL\\Scratch\\Source\\Client\\Gf\\Script.cpp";
+    char const* const g_ScriptFile = "E:\\FL\\Scratch\\Source\\Client\\Gf\\Script.cpp";
 
-    FThornEntitySnap const* EntitySnap(IScriptEngine* Engine, int Index)
+    ThornEntitySnap const* EntitySnap(IScriptEngine* engine, int index)
     {
-        return static_cast<FThornEntitySnap const*>(Engine->GetEntityDesc(Index));
+        return static_cast<ThornEntitySnap const*>(engine->GetEntityDesc(index));
     }
 
     // The geo facet (+0x0c) slots 3 / 4: retail hands them the snapshot's / a local's floats
     // directly.
-    void SetGeoPose(FThornComponent* Object, Vector const* Pos, Matrix const* Orient)
+    void SetGeoPose(CThornComponent* object, Vector const* pos, Matrix const* orient)
     {
-        Object->SetPosition(Pos);
-        Object->SetOrientation(Orient);
+        object->SetPosition(pos);
+        object->SetOrientation(orient);
     }
 
 }
@@ -58,93 +58,93 @@ namespace
 // FUN_0044ed90. A "priority" the RtcSlider does not enable skips the entity (its entry stays
 // null). The initial writes in the last pass are skipped for a background sound (slot 22) and
 // for a reference entity.
-void FGfScript::Spawn()
+void GFScript::Spawn()
 {
-    int const Count = (int)Engine->GetEntityCount();
-    Spawned = new FThornComponent*[Count];
-    SpawnedCount = Count;
-    int Index = 0;
-    for (Index = 0; Index < Count; ++Index)
-        Spawned[Index] = nullptr;
+    int const count = (int)m_Engine->GetEntityCount();
+    m_Spawned = new CThornComponent*[count];
+    m_SpawnedCount = count;
+    int index = 0;
+    for (index = 0; index < count; ++index)
+        m_Spawned[index] = nullptr;
 
-    FThornComponent* LastScene = nullptr;
-    for (Index = 0; Index < Count; ++Index)
+    CThornComponent* lastScene = nullptr;
+    for (index = 0; index < count; ++index)
     {
-        FThornEntitySnap const* const Snap = EntitySnap(Engine, Index);
-        unsigned char const bReference = (unsigned char)(Snap->Flags & 1);
-        unsigned char const bFlagBit1 = (unsigned char)((Snap->Flags >> 1) & 1);
-        unsigned char const bFlagBit2 = (unsigned char)((Snap->Flags >> 2) & 1);
-        unsigned char bFog = 1;
-        if (ThornGetUserString(Engine, Index, "nofog") != nullptr)
-            bFog = 0;
-        unsigned char bRunningLights = 0;
-        if (ThornGetUserString(Engine, Index, "running_lights") != nullptr)
-            bRunningLights = 1;
-        char const* const PriorityName = ThornGetUserString(Engine, Index, "priority");
-        if (PriorityName != nullptr && !RtcSlider::is_enabled(PriorityName))
+        ThornEntitySnap const* const snap = EntitySnap(m_Engine, index);
+        unsigned char const reference = (unsigned char)(snap->flags & 1);
+        unsigned char const flagBit1 = (unsigned char)((snap->flags >> 1) & 1);
+        unsigned char const flagBit2 = (unsigned char)((snap->flags >> 2) & 1);
+        unsigned char fog = 1;
+        if (ThornGetUserString(m_Engine, index, "nofog") != nullptr)
+            fog = 0;
+        unsigned char runningLights = 0;
+        if (ThornGetUserString(m_Engine, index, "running_lights") != nullptr)
+            runningLights = 1;
+        char const* const priorityName = ThornGetUserString(m_Engine, index, "priority");
+        if (priorityName != nullptr && !RtcSlider::IsEnabled(priorityName))
             continue;
 
-        FThornComponent* Object = nullptr;
-        switch (Snap->Type)
+        CThornComponent* object = nullptr;
+        switch (snap->type)
         {
-        case kThornEntityScene:
+        case THORN_ENTITY_SCENE:
         {
             // FUN_0045b430.
-            float TextStart = 0.0f;
-            int TextString = 0;
-            bool const bHasStart = ThornGetUserFloat(Engine, Index, "TextStart", &TextStart);
-            bool const bHasString = ThornGetUserInt(Engine, Index, "TextString", &TextString);
-            if (bHasStart && bHasString)
-                NnArrivalTextShowRaw(TextStart, (uintptr_t)TextString);
+            float textStart = 0.0f;
+            int textString = 0;
+            bool const hasStart = ThornGetUserFloat(m_Engine, index, "TextStart", &textStart);
+            bool const hasString = ThornGetUserInt(m_Engine, index, "TextString", &textString);
+            if (hasStart && hasString)
+                NNArrivalTextShowRaw(textStart, (uintptr_t)textString);
             // The scene's "priority" (read again) is the script's.
-            char const* const ScenePriority = ThornGetUserString(Engine, Index, "priority");
-            if (ScenePriority != nullptr)
-                Priority = MsvcrtAtoi(ScenePriority);
-            Object = SpawnScene(Snap);
-            LastScene = Object; // null or not
+            char const* const scenePriority = ThornGetUserString(m_Engine, index, "priority");
+            if (scenePriority != nullptr)
+                m_Priority = MsvcrtAtoi(scenePriority);
+            object = SpawnScene(snap);
+            lastScene = object; // null or not
             break;
         }
-        case kThornEntityMarker:
-            Object = SpawnMarker(Snap);
+        case THORN_ENTITY_MARKER:
+            object = SpawnMarker(snap);
             break;
-        case kThornEntitySound:
-            if (bReference != 0)
-                Object = SpawnSoundReference(Snap);
-            else if (_stricmp(Snap->TemplateName, "PlayerShipSound") != 0)
-                Object = SpawnSound(Index, Snap);
+        case THORN_ENTITY_SOUND:
+            if (reference != 0)
+                object = SpawnSoundReference(snap);
+            else if (_stricmp(snap->templateName, "PlayerShipSound") != 0)
+                object = SpawnSound(index, snap);
             else
-                Object = SpawnPlayerEngineSound(Snap);
+                object = SpawnPlayerEngineSound(snap);
             break;
-        case kThornEntityDeformable:
-            Object = SpawnDeformable(Index, Snap);
+        case THORN_ENTITY_DEFORMABLE:
+            object = SpawnDeformable(index, snap);
             break;
-        case kThornEntityCompound:
-            Object = SpawnCompound(Index, Snap);
+        case THORN_ENTITY_COMPOUND:
+            object = SpawnCompound(index, snap);
             break;
-        case kThornEntityMonitor:
-            Object = SpawnMonitor(Snap);
+        case THORN_ENTITY_MONITOR:
+            object = SpawnMonitor(snap);
             break;
-        case kThornEntityCamera:
-            Object = bReference != 0 ? SpawnCameraReference(Snap) : SpawnCamera(Snap);
+        case THORN_ENTITY_CAMERA:
+            object = reference != 0 ? SpawnCameraReference(snap) : SpawnCamera(snap);
             break;
-        case kThornEntityLight:
-            Object = bReference != 0 ? SpawnLightReference(Snap) : SpawnLight(Snap);
+        case THORN_ENTITY_LIGHT:
+            object = reference != 0 ? SpawnLightReference(snap) : SpawnLight(snap);
             break;
-        case kThornEntityPsys:
+        case THORN_ENTITY_PSYS:
         {
             // Without a "priority" the "script_particles" slider decides.
-            if (PriorityName == nullptr && !RtcSlider::is_enabled("script_particles"))
+            if (priorityName == nullptr && !RtcSlider::IsEnabled("script_particles"))
                 break;
-            char const* const Template = Snap->TemplateName;
-            if (_stricmp(Template, "PlayerShipEngines") == 0)
+            char const* const templateObject = snap->templateName;
+            if (_stricmp(templateObject, "PlayerShipEngines") == 0)
             {
-                Object = SpawnPlayerEnginePsys(Snap);
+                object = SpawnPlayerEnginePsys(snap);
                 break;
             }
             // "PlayerShipHover" only while the Gf ship exists.
-            if (_stricmp(Template, "PlayerShipHover") == 0 && GfObjectShip() == nullptr)
+            if (_stricmp(templateObject, "PlayerShipHover") == 0 && GFObjectShip() == nullptr)
                 break;
-            Object = SpawnPsys(Snap);
+            object = SpawnPsys(snap);
             break;
         }
         default:
@@ -152,539 +152,539 @@ void FGfScript::Spawn()
             break;
         }
 
-        if (Object != nullptr)
-            Object->SetFlags(bFlagBit1, bFlagBit2, bFog, bRunningLights); // slot 20
-        Spawned[Index] = Object;
+        if (object != nullptr)
+            object->SetFlags(flagBit1, flagBit2, fog, runningLights); // slot 20
+        m_Spawned[index] = object;
     }
 
-    for (Index = 0; Index < Count; ++Index)
+    for (index = 0; index < count; ++index)
     {
-        if (Spawned[Index] == nullptr)
+        if (m_Spawned[index] == nullptr)
             continue;
-        Spawned[Index]->SetScene(LastScene);         // slot 19
-        Spawned[Index]->SetSpawnTable(Spawned, Count); // slot 15
+        m_Spawned[index]->SetScene(lastScene);         // slot 19
+        m_Spawned[index]->SetSpawnTable(m_Spawned, count); // slot 15
     }
 
-    for (Index = 0; Index < Count; ++Index)
+    for (index = 0; index < count; ++index)
     {
-        if (Spawned[Index] == nullptr)
+        if (m_Spawned[index] == nullptr)
             continue;
-        Engine->AttachEntity(Index, static_cast<ICompoundControl*>(Spawned[Index]));
-        Spawned[Index]->EntityIndex = Index;
+        m_Engine->AttachEntity(index, static_cast<ICompoundControl*>(m_Spawned[index]));
+        m_Spawned[index]->m_EntityIndex = index;
     }
 
-    for (Index = 0; Index < Count; ++Index)
+    for (index = 0; index < count; ++index)
     {
-        FThornComponent* const Object = Spawned[Index];
-        if (Object == nullptr)
+        CThornComponent* const object = m_Spawned[index];
+        if (object == nullptr)
             continue;
-        FThornEntitySnap const* const Snap = EntitySnap(Engine, Index);
-        unsigned char const bReference = (unsigned char)(Snap->Flags & 1);
-        if (Object->IsBackgroundSound() || bReference != 0)
+        ThornEntitySnap const* const snap = EntitySnap(m_Engine, index);
+        unsigned char const reference = (unsigned char)(snap->flags & 1);
+        if (object->IsBackgroundSound() || reference != 0)
             continue;
 
-        int const Type = Snap->Type;
-        if (Type == kThornEntityCamera)
+        int const type = snap->type;
+        if (type == THORN_ENTITY_CAMERA)
         {
-            Object->SetFov(&Snap->Fovh);       // camera facet slot 3
-            Object->SetNear(&Snap->NearPlane); // slot 6
-            Object->SetFar(&Snap->FarPlane);   // slot 7
+            object->SetFov(&snap->fovh);       // camera facet slot 3
+            object->SetNear(&snap->nearPlane); // slot 6
+            object->SetFar(&snap->farPlane);   // slot 7
         }
-        else if (Type == kThornEntitySound)
+        else if (type == THORN_ENTITY_SOUND)
         {
-            Object->SetAudioProps(Snap->Audio, -1); // sound facet slot 9
+            object->SetAudioProps(snap->audio, -1); // sound facet slot 9
         }
 
-        if (bApplySpatial != 0)
+        if (m_ApplySpatial != 0)
         {
-            if (Type == kThornEntityCompound || Type == kThornEntityDeformable ||
-                Type == kThornEntityCamera || Type == kThornEntitySound || Type == kThornEntityPsys)
+            if (type == THORN_ENTITY_COMPOUND || type == THORN_ENTITY_DEFORMABLE ||
+                type == THORN_ENTITY_CAMERA || type == THORN_ENTITY_SOUND || type == THORN_ENTITY_PSYS)
             {
-                SetGeoPose(Object, &Snap->Pos, &Snap->Orient);
+                SetGeoPose(object, &snap->pos, &snap->orient);
             }
-            if (Type == kThornEntityDeformable)
-                Object->SetFloorHeight(Snap->FloorHeight); // identity slot 5
+            if (type == THORN_ENTITY_DEFORMABLE)
+                object->SetFloorHeight(snap->floorHeight); // identity slot 5
         }
 
-        if (Type == kThornEntityMarker)
+        if (type == THORN_ENTITY_MARKER)
         {
-            ApplySpecialMarker(Snap, Object);
+            ApplySpecialMarker(snap, object);
         }
-        else if (Type == kThornEntityCamera)
+        else if (type == THORN_ENTITY_CAMERA)
         {
-            float CameraProps[4];
-            CameraProps[0] = Snap->Fovh;
-            CameraProps[1] = Snap->NearPlane;
-            CameraProps[2] = Snap->FarPlane;
-            CameraProps[3] = Snap->Aspect;
-            ApplySpecialCamera(Snap, Object, CameraProps);
+            float cameraProps[4];
+            cameraProps[0] = snap->fovh;
+            cameraProps[1] = snap->nearPlane;
+            cameraProps[2] = snap->farPlane;
+            cameraProps[3] = snap->aspect;
+            ApplySpecialCamera(snap, object, cameraProps);
         }
     }
 }
 
 // FUN_0044d630 -- operator new(0x78), Thorn_Scene ctor FUN_00454390. Retail's index argument is
 // not read.
-FThornComponent* FGfScript::SpawnScene(FThornEntitySnap const* Snap)
+CThornComponent* GFScript::SpawnScene(ThornEntitySnap const* snap)
 {
-    return new FThorn_Scene(Frame, this, Snap);
+    return new CThornScene(m_Frame, this, snap);
 }
 
 // FUN_0044d6a0. A marker named "special/<segment>" is moved to the room's setpoint the script's
 // own name maps to with that segment, in the script frame. "special/p" also hands the player
 // character (FUN_00449cd0) the local height (RoomObject slot 3).
-void FGfScript::ApplySpecialMarker(FThornEntitySnap const* Snap, FThornComponent* Obj)
+void GFScript::ApplySpecialMarker(ThornEntitySnap const* snap, CThornComponent* obj)
 {
-    char const* const EntityName = Snap->Name;
-    size_t const PrefixLength = strlen("special/");
-    if (_strnicmp(EntityName, "special/", PrefixLength) != 0)
+    char const* const entityName = snap->name;
+    size_t const prefixLength = strlen("special/");
+    if (_strnicmp(entityName, "special/", prefixLength) != 0)
         return;
-    char const* const Segment = EntityName + PrefixLength;
+    char const* const segment = entityName + prefixLength;
 
-    SetpointProperties Props;
-    Props.extract_from_name(Name);
-    Props.set_segment(Segment);
-    char const* const Mapped = Props.combine_to_name();
-    SetpointInfo const* const Info =
-        GetRoomRuntimeRoomData(Room)->find_setpoint_generic(Mapped, ScriptFile);
-    if (Info == nullptr)
+    SetpointProperties props;
+    props.ExtractFromName(m_Name);
+    props.SetSegment(segment);
+    char const* const mapped = props.CombineToName();
+    SetpointInfo const* const info =
+        GetRoomRuntimeRoomData(m_Room)->FindSetpointGeneric(mapped, m_ScriptFile);
+    if (info == nullptr)
     {
-        FDUMP(kFdumpError,
+        g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Generic script %s applied on trigger %s uses special marker %s "
               "mapping to %s which not exist in setpoint layer\n",
-              GScriptFile, 0x80, ScriptFile, Name, EntityName, Mapped);
+              g_ScriptFile, 0x80, m_ScriptFile, m_Name, entityName, mapped);
         return;
     }
 
-    Csys const Local = Frame.trans_to_frame(Info->Frame);
-    SetGeoPose(Obj, &Local.Pos, &Local.Orient);
-    if (_stricmp(EntityName, "special/p") != 0)
+    Csys const local = m_Frame.TransToFrame(info->m_Frame);
+    SetGeoPose(obj, &local.m_Pos, &local.m_Orient);
+    if (_stricmp(entityName, "special/p") != 0)
         return;
-    FCharacterObject* const Player = Room->PlayerCharacter();
-    if (Player != nullptr)
-        Player->SetFloorHeight(Local.Pos.y);
+    CCharacterObject* const player = m_Room->PlayerCharacter();
+    if (player != nullptr)
+        player->SetFloorHeight(local.m_Pos.y);
 }
 
 // FUN_0044d810. Thorn_Marker is operator new(0x9c), Thorn_MarkerReference 0x70. A reference
 // with no created marker of that name becomes a Thorn_Marker at the room setpoint of that name,
 // or at the snapshot when the room has none.
-FThornComponent* FGfScript::SpawnMarker(FThornEntitySnap const* Snap)
+CThornComponent* GFScript::SpawnMarker(ThornEntitySnap const* snap)
 {
-    if ((Snap->Flags & 1) == 0)
+    if ((snap->flags & 1) == 0)
     {
-        FThornMarker* const Marker = new FThornMarker(Frame, this, Snap);
-        SetGeoPose(Marker, &Snap->Pos, &Snap->Orient);
-        return Marker;
+        CThornMarker* const marker = new CThornMarker(m_Frame, this, snap);
+        SetGeoPose(marker, &snap->pos, &snap->orient);
+        return marker;
     }
 
-    FThornComponent* const Found = G_GfScriptManager.FindCreatedEntity(kThornEntityMarker, Snap->Name);
-    if (Found != nullptr)
+    CThornComponent* const found = g_GFScriptManager.FindCreatedEntity(THORN_ENTITY_MARKER, snap->name);
+    if (found != nullptr)
     {
-        FThornMarkerReference* const Reference = new FThornMarkerReference(Frame, this, Snap);
-        Reference->Target = Found;
-        return Reference;
+        CThornMarkerReference* const reference = new CThornMarkerReference(m_Frame, this, snap);
+        reference->m_Target = found;
+        return reference;
     }
 
-    FThornMarker* const Marker = new FThornMarker(Frame, this, Snap);
-    SetpointInfo const* const Info =
-        GetRoomRuntimeRoomData(Room)->find_setpoint(Snap->Name, ScriptFile);
-    if (Info != nullptr)
+    CThornMarker* const marker = new CThornMarker(m_Frame, this, snap);
+    SetpointInfo const* const info =
+        GetRoomRuntimeRoomData(m_Room)->FindSetpoint(snap->name, m_ScriptFile);
+    if (info != nullptr)
     {
-        Csys const Local = Frame.trans_to_frame(Info->Frame);
-        SetGeoPose(Marker, &Local.Pos, &Local.Orient);
+        Csys const local = m_Frame.TransToFrame(info->m_Frame);
+        SetGeoPose(marker, &local.m_Pos, &local.m_Orient);
     }
     else
     {
-        SetGeoPose(Marker, &Snap->Pos, &Snap->Orient);
+        SetGeoPose(marker, &snap->pos, &snap->orient);
     }
-    return Marker;
+    return marker;
 }
 
 // FUN_0044d9b0 -- a MONITOR: operator new(0x70) Thorn_Camera on the room camera (Room +0x500),
 // allowed to become the active camera (FUN_00450830 with 1).
-FThornComponent* FGfScript::SpawnMonitor(FThornEntitySnap const* Snap)
+CThornComponent* GFScript::SpawnMonitor(ThornEntitySnap const* snap)
 {
-    if ((Snap->Flags & 1) != 0)
+    if ((snap->flags & 1) != 0)
         return nullptr;
-    FThornCamera* const Camera = new FThornCamera(Frame, this, Snap);
-    Camera->Register(GetRoomRuntimeRoomCamera(Room), Priority, 1);
-    return Camera;
+    CThornCamera* const camera = new CThornCamera(m_Frame, this, snap);
+    camera->Register(GetRoomRuntimeRoomCamera(m_Room), m_Priority, 1);
+    return camera;
 }
 
 // FUN_0044da40. A camera named "camera/<segment>" is moved to the room camera the script's own
 // name maps to with that segment, in the script frame, and takes CameraProps' fov / near / far.
-void FGfScript::ApplySpecialCamera(FThornEntitySnap const* Snap, FThornComponent* Obj,
-                                   float const* CameraProps4)
+void GFScript::ApplySpecialCamera(ThornEntitySnap const* snap, CThornComponent* obj,
+                                   float const* cameraProps4)
 {
-    char const* const EntityName = Snap->Name;
-    size_t const PrefixLength = strlen("camera/");
-    if (_strnicmp(EntityName, "camera/", PrefixLength) != 0)
+    char const* const entityName = snap->name;
+    size_t const prefixLength = strlen("camera/");
+    if (_strnicmp(entityName, "camera/", prefixLength) != 0)
         return;
-    char const* const Segment = EntityName + PrefixLength;
+    char const* const segment = entityName + prefixLength;
 
-    SetpointProperties Props;
-    Props.extract_from_name(Name);
-    Props.set_segment(Segment);
-    char const* const Mapped = Props.combine_to_name();
-    RoomCameraInfo const* const Info =
-        GetRoomRuntimeRoomData(Room)->find_camera_generic(Mapped, ScriptFile);
-    if (Info == nullptr)
+    SetpointProperties props;
+    props.ExtractFromName(m_Name);
+    props.SetSegment(segment);
+    char const* const mapped = props.CombineToName();
+    RoomCameraInfo const* const info =
+        GetRoomRuntimeRoomData(m_Room)->FindCameraGeneric(mapped, m_ScriptFile);
+    if (info == nullptr)
     {
-        FDUMP(kFdumpError,
+        g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Cannot find remapped special camera %s implied by special "
               "camera name %s and character hardpoint name %s\n",
-              GScriptFile, 0x121, Mapped, EntityName, Name);
+              g_ScriptFile, 0x121, mapped, entityName, m_Name);
         return;
     }
 
-    Csys const Local = Frame.trans_to_frame(Info->Frame);
-    SetGeoPose(Obj, &Local.Pos, &Local.Orient);
-    Obj->SetFov(&CameraProps4[0]);
-    Obj->SetNear(&CameraProps4[1]);
-    Obj->SetFar(&CameraProps4[2]);
+    Csys const local = m_Frame.TransToFrame(info->m_Frame);
+    SetGeoPose(obj, &local.m_Pos, &local.m_Orient);
+    obj->SetFov(&cameraProps4[0]);
+    obj->SetNear(&cameraProps4[1]);
+    obj->SetFar(&cameraProps4[2]);
 }
 
 // FUN_0044dba0 -- operator new(0x70) Thorn_Camera, never the active one by itself (FUN_00450830
 // with 0).
-FThornComponent* FGfScript::SpawnCamera(FThornEntitySnap const* Snap)
+CThornComponent* GFScript::SpawnCamera(ThornEntitySnap const* snap)
 {
-    FThornCamera* const Camera = new FThornCamera(Frame, this, Snap);
-    Camera->Register(GetRoomRuntimeRoomCamera(Room), Priority, 0);
-    return Camera;
+    CThornCamera* const camera = new CThornCamera(m_Frame, this, snap);
+    camera->Register(GetRoomRuntimeRoomCamera(m_Room), m_Priority, 0);
+    return camera;
 }
 
 // FUN_0044dc20. Without a created camera of that name, the room camera of that name becomes a
 // Thorn_Camera posed at its frame as it is (no script-frame transform); neither gives a
 // Thorn_CameraReference with no target.
-FThornComponent* FGfScript::SpawnCameraReference(FThornEntitySnap const* Snap)
+CThornComponent* GFScript::SpawnCameraReference(ThornEntitySnap const* snap)
 {
-    FThornComponent* const Found = G_GfScriptManager.FindCreatedEntity(kThornEntityCamera, Snap->Name);
-    if (Found != nullptr)
+    CThornComponent* const found = g_GFScriptManager.FindCreatedEntity(THORN_ENTITY_CAMERA, snap->name);
+    if (found != nullptr)
     {
-        FThornCameraReference* const Reference = new FThornCameraReference(Frame, this, Snap);
-        Reference->Target = Found;
-        return Reference;
+        CThornCameraReference* const reference = new CThornCameraReference(m_Frame, this, snap);
+        reference->m_Target = found;
+        return reference;
     }
 
-    RoomCameraInfo const* const Info =
-        GetRoomRuntimeRoomData(Room)->find_camera(Snap->Name, ScriptFile);
-    if (Info == nullptr)
+    RoomCameraInfo const* const info =
+        GetRoomRuntimeRoomData(m_Room)->FindCamera(snap->name, m_ScriptFile);
+    if (info == nullptr)
     {
-        FThornCameraReference* const Reference = new FThornCameraReference(Frame, this, Snap);
-        Reference->Target = nullptr;
-        return Reference;
+        CThornCameraReference* const reference = new CThornCameraReference(m_Frame, this, snap);
+        reference->m_Target = nullptr;
+        return reference;
     }
 
-    FThornCamera* const Camera = new FThornCamera(Frame, this, Snap);
-    Camera->Register(GetRoomRuntimeRoomCamera(Room), Priority, 0);
+    CThornCamera* const camera = new CThornCamera(m_Frame, this, snap);
+    camera->Register(GetRoomRuntimeRoomCamera(m_Room), m_Priority, 0);
     // The three floats are read before the calls.
-    float Fov;
-    float Near;
-    float Far;
-    Fov = Snap->Fovh;
-    Near = Snap->NearPlane;
-    Far = Snap->FarPlane;
-    SetGeoPose(Camera, &Info->Frame.Pos, &Info->Frame.Orient);
-    Camera->SetFov(&Fov);
-    Camera->SetNear(&Near);
-    Camera->SetFar(&Far);
-    return Camera;
+    float fov;
+    float nearValue;
+    float farValue;
+    fov = snap->fovh;
+    nearValue = snap->nearPlane;
+    farValue = snap->farPlane;
+    SetGeoPose(camera, &info->m_Frame.m_Pos, &info->m_Frame.m_Orient);
+    camera->SetFov(&fov);
+    camera->SetNear(&nearValue);
+    camera->SetFar(&farValue);
+    return camera;
 }
 
 // FUN_0044dd80. operator new(0x190) Thorn_Compound; SetInstance is FUN_00451330.
-FThornComponent* FGfScript::SpawnCompound(int Index, FThornEntitySnap const* Snap)
+CThornComponent* GFScript::SpawnCompound(int index, ThornEntitySnap const* snap)
 {
-    int const PetalCategory =
-        PetalInterfaceDatabase::get_category(ThornGetUserString(Engine, Index, "category"));
-    if (PetalCategory == 1 && _stricmp(Snap->TemplateName, "PlayerShip") == 0 &&
-        GfObjectShip() == nullptr)
+    int const petalCategory =
+        PetalInterfaceDatabase::GetCategory(ThornGetUserString(m_Engine, index, "category"));
+    if (petalCategory == 1 && _stricmp(snap->templateName, "PlayerShip") == 0 &&
+        GFObjectShip() == nullptr)
     {
         return nullptr;
     }
 
-    FRoomObject* Object = nullptr;
-    long Instance = -1;
-    void* AnimScript = nullptr;
-    Csys Offset;
+    CRoomObject* object = nullptr;
+    long instance = -1;
+    void* animScript = nullptr;
+    Csys offset;
     // Retail's stack slot for the category is not initialized by FUN_0044e430 when a reference
     // prop is missing; the port starts it at the ctor's default.
-    int Category = -1;
-    unsigned char bUseScene = 0;
-    ResolveCompoundTarget(Index, &Object, &Instance, &AnimScript, &Offset, &Category, &bUseScene);
+    int category = -1;
+    unsigned char useScene = 0;
+    ResolveCompoundTarget(index, &object, &instance, &animScript, &offset, &category, &useScene);
 
-    FThornCompound* const Compound = new FThornCompound(Frame, Offset, this, Snap);
-    Compound->Object = Object;
-    Compound->SetInstance(Instance);
-    Compound->AnimScript = AnimScript;
-    Compound->Category = Category;
-    Compound->bUseScene = bUseScene;
-    if (Object == nullptr)
-        return Compound;
+    CThornCompound* const compound = new CThornCompound(m_Frame, offset, this, snap);
+    compound->m_Object = object;
+    compound->SetInstance(instance);
+    compound->m_AnimScript = animScript;
+    compound->m_Category = category;
+    compound->m_UseScene = useScene;
+    if (object == nullptr)
+        return compound;
 
-    Object->LightGroup = Snap->LtGrp;
-    Object->Layer = Snap->SrtGrp;
-    Object->RenderMode = (int)(
-        ThornGetRenderType(reinterpret_cast<ThornEntity const*>(Snap), ScriptFile));
-    return Compound;
+    object->m_LightGroup = snap->ltGrp;
+    object->m_Layer = snap->srtGrp;
+    object->m_RenderMode = (int)(
+        ThornGetRenderType(reinterpret_cast<ThornEntity const*>(snap), m_ScriptFile));
+    return compound;
 }
 
 // FUN_0044ded0. operator new(0x9f8) Thorn_Deformable. When no character resolves, retail leaks
 // the actor copy (it jumps past the free). GetCharacterCsys is FUN_00452e40, GetDeformInstance
 // FUN_00452eb0.
-FThornComponent* FGfScript::SpawnDeformable(int Index, FThornEntitySnap const* Snap)
+CThornComponent* GFScript::SpawnDeformable(int index, ThornEntitySnap const* snap)
 {
-    if ((Snap->Flags & 1) != 0)
+    if ((snap->flags & 1) != 0)
         return nullptr;
 
-    char* Actor = nullptr;
-    char const* const ActorValue = ThornGetUserString(Engine, Index, "Actor");
-    if (ActorValue != nullptr)
+    char* actor = nullptr;
+    char const* const actorValue = ThornGetUserString(m_Engine, index, "Actor");
+    if (actorValue != nullptr)
     {
-        Actor = _strdup(ActorValue);
-        _strlwr(Actor);
+        actor = _strdup(actorValue);
+        _strlwr(actor);
     }
 
-    FCharacterObject* const Character = ResolveCharacter(Snap, Actor);
-    if (Character == nullptr)
+    CCharacterObject* const character = ResolveCharacter(snap, actor);
+    if (character == nullptr)
         return nullptr;
 
-    FThornDeformable* const Deformable = new FThornDeformable(Frame, this, Snap);
-    Deformable->Character = Character;
-    Character->LightGroup = Snap->LtGrp;
-    Character->Layer = Snap->SrtGrp;
-    Character->RenderMode = kRoomRenderMesh;
-    malloc_strcpy(&Deformable->ActorName, Snap->Name);
-    if (Actor == nullptr)
-        return Deformable;
+    CThornDeformable* const deformable = new CThornDeformable(m_Frame, this, snap);
+    deformable->m_Character = character;
+    character->m_LightGroup = snap->ltGrp;
+    character->m_Layer = snap->srtGrp;
+    character->m_RenderMode = ROOM_RENDER_MESH;
+    MallocStrcpy(&deformable->m_ActorName, snap->name);
+    if (actor == nullptr)
+        return deformable;
 
-    if (_stricmp(Actor, "player") == 0)
+    if (_stricmp(actor, "player") == 0)
     {
-        bPlayerActor = 1;
-        PlayerCharacter = Character;
-        PlayerCsys = Deformable->GetCharacterCsys();
-        PlayerFloorHeight = Character->GetFloorHeight();
-        PlayerDeformInstance = Deformable->GetDeformInstance();
+        m_PlayerActor = 1;
+        m_PlayerCharacter = character;
+        m_PlayerCsys = deformable->GetCharacterCsys();
+        m_PlayerFloorHeight = character->GetFloorHeight();
+        m_PlayerDeformInstance = deformable->GetDeformInstance();
     }
-    free(Actor);
-    return Deformable;
+    free(actor);
+    return deformable;
 }
 
 // FUN_0044e030. operator new(0xd8) Thorn_Sound. A "VoiceProfile" template is a voice line: the
 // prefix and one separator are cut off. BindTemplate is FUN_00456ff0, SetSpeaker FUN_004572b0
 // (called with a null speaker too), SetSpatial FUN_004572d0.
-FThornComponent* FGfScript::SpawnSound(int Index, FThornEntitySnap const* Snap)
+CThornComponent* GFScript::SpawnSound(int index, ThornEntitySnap const* snap)
 {
-    if ((Snap->Flags & 1) != 0)
+    if ((snap->flags & 1) != 0)
         return nullptr;
 
-    FThornSound* const Sound = new FThornSound(Frame, this, Snap);
-    unsigned char const bSpatial = (unsigned char)((Snap->Flags >> 1) & 1);
-    char const* Template = Snap->TemplateName;
-    unsigned char bVoice = 0;
-    size_t const PrefixLength = strlen("VoiceProfile");
-    if (_strnicmp(Template, "VoiceProfile", PrefixLength) == 0)
+    CThornSound* const sound = new CThornSound(m_Frame, this, snap);
+    unsigned char const spatial = (unsigned char)((snap->flags >> 1) & 1);
+    char const* templateObject = snap->templateName;
+    unsigned char voice = 0;
+    size_t const prefixLength = strlen("VoiceProfile");
+    if (_strnicmp(templateObject, "VoiceProfile", prefixLength) == 0)
     {
-        bVoice = 1;
-        Template += PrefixLength + 1;
+        voice = 1;
+        templateObject += prefixLength + 1;
     }
-    Sound->BindTemplate(Template, bVoice);
-    if (bVoice != 0)
+    sound->BindTemplate(templateObject, voice);
+    if (voice != 0)
     {
-        char const* const Speaker = ThornGetUserString(Engine, Index, "speaker");
-        if (Speaker == nullptr)
+        char const* const speaker = ThornGetUserString(m_Engine, index, "speaker");
+        if (speaker == nullptr)
         {
-            FDUMP(kFdumpError,
+            g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: Voice profile sound %s in script %s needs a speaker property",
-                  GScriptFile, 0x21f, Snap->TemplateName, ScriptFile);
+                  g_ScriptFile, 0x21f, snap->templateName, m_ScriptFile);
         }
-        Sound->SetSpeaker(Speaker);
+        sound->SetSpeaker(speaker);
     }
-    Sound->bUseScriptFade = bSoundsUseFade;
-    Sound->SetSpatial(bSpatial);
-    return Sound;
+    sound->m_UseScriptFade = m_SoundsUseFade;
+    sound->SetSpatial(spatial);
+    return sound;
 }
 
 // FUN_0044e180 -- operator new(0x70) Thorn_PlayerEngineSound.
-FThornComponent* FGfScript::SpawnPlayerEngineSound(FThornEntitySnap const* Snap)
+CThornComponent* GFScript::SpawnPlayerEngineSound(ThornEntitySnap const* snap)
 {
-    return new FThornPlayerEngineSound(Frame, this, Snap);
+    return new CThornPlayerEngineSound(m_Frame, this, snap);
 }
 
 // FUN_0044e1f0 -- operator new(0x70) Thorn_SoundReference.
-FThornComponent* FGfScript::SpawnSoundReference(FThornEntitySnap const* Snap)
+CThornComponent* GFScript::SpawnSoundReference(ThornEntitySnap const* snap)
 {
-    return new FThornSoundReference(Frame, this, Snap);
+    return new CThornSoundReference(m_Frame, this, snap);
 }
 
 // FUN_0044e260 -- operator new(0xa4) Thorn_Light (no reference check).
-FThornComponent* FGfScript::SpawnLight(FThornEntitySnap const* Snap)
+CThornComponent* GFScript::SpawnLight(ThornEntitySnap const* snap)
 {
-    return new FThornLight(Frame, this, Snap);
+    return new CThornLight(m_Frame, this, snap);
 }
 
 // FUN_0044e2d0 -- operator new(0x70) Thorn_LightReference.
-FThornComponent* FGfScript::SpawnLightReference(FThornEntitySnap const* Snap)
+CThornComponent* GFScript::SpawnLightReference(ThornEntitySnap const* snap)
 {
-    return new FThornLightReference(Frame, this, Snap);
+    return new CThornLightReference(m_Frame, this, snap);
 }
 
-// FUN_0044e340 -- operator new(0xac) Thorn_Psys bound to the [VisEffect] its template names
+// FUN_0044e340 -- operator new(0xac) Thorn_Psys bound to the [m_VisEffect] its template names
 // (FUN_00453e60).
-FThornComponent* FGfScript::SpawnPsys(FThornEntitySnap const* Snap)
+CThornComponent* GFScript::SpawnPsys(ThornEntitySnap const* snap)
 {
-    if ((Snap->Flags & 1) != 0)
+    if ((snap->flags & 1) != 0)
         return nullptr;
-    FThornPsys* const Psys = new FThornPsys(Frame, this, Snap);
-    Psys->BindVisEffect(Snap->TemplateName);
-    return Psys;
+    CThornPsys* const psys = new CThornPsys(m_Frame, this, snap);
+    psys->BindVisEffect(snap->templateName);
+    return psys;
 }
 
 // FUN_0044e3c0 -- operator new(0x70) Thorn_PlayerEnginePsys.
-FThornComponent* FGfScript::SpawnPlayerEnginePsys(FThornEntitySnap const* Snap)
+CThornComponent* GFScript::SpawnPlayerEnginePsys(ThornEntitySnap const* snap)
 {
-    return new FThornPlayerEnginePsys(Frame, this, Snap);
+    return new CThornPlayerEnginePsys(m_Frame, this, snap);
 }
 
 // FUN_0044e430. The category is not written up front. A reference takes the room prop of that
 // name (FUN_0044a2f0). Category 1 on the "PlayerShip" template takes the Gf ship and its
 // "HpMount" offset (FUN_0043d940 / FUN_004478c0). Anything else creates a Gf::ObjectProp
-// (operator new(0x80), FUN_00445f40), handed to the sequence unless bPropsToRoom sends it to the
+// (operator new(0x80), FUN_00445f40), handed to the sequence unless m_PropsToRoom sends it to the
 // room (FUN_0044a380).
-void FGfScript::ResolveCompoundTarget(int Index, FRoomObject** OutObject, long* OutInstance,
-                                      void** OutAnimScript, Csys* OutOffset, int* OutCategory,
-                                      unsigned char* bOutUseScene)
+void GFScript::ResolveCompoundTarget(int index, CRoomObject** outObject, long* outInstance,
+                                      void** outAnimScript, Csys* outOffset, int* outCategory,
+                                      unsigned char* outUseScene)
 {
-    *OutObject = nullptr;
-    *OutInstance = -1;
-    *OutAnimScript = reinterpret_cast<void*>((intptr_t)(-1));
-    OutOffset->set_identity();
-    *bOutUseScene = 0;
+    *outObject = nullptr;
+    *outInstance = -1;
+    *outAnimScript = reinterpret_cast<void*>((intptr_t)(-1));
+    outOffset->SetIdentity();
+    *outUseScene = 0;
 
-    FThornEntitySnap const* const Snap = EntitySnap(Engine, Index);
-    if ((Snap->Flags & 1) != 0)
+    ThornEntitySnap const* const snap = EntitySnap(m_Engine, index);
+    if ((snap->flags & 1) != 0)
     {
-        FObjectProp* const Prop = Room->FindProp(Snap->Name);
-        if (Prop == nullptr)
+        CObjectProp* const prop = m_Room->FindProp(snap->name);
+        if (prop == nullptr)
         {
-            FDUMP(kFdumpError, "%s(%d) : *** ERROR: Cannot find referenced prop %s in the set layer",
-                  GScriptFile, 0x2b4, Snap->Name);
+            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Cannot find referenced prop %s in the set layer",
+                  g_ScriptFile, 0x2b4, snap->name);
             return;
         }
-        *OutObject = Prop;
-        *OutInstance = Prop->GetEngineInstance();
-        *OutAnimScript = reinterpret_cast<void*>((uintptr_t)Prop->GetMainScript());
-        *OutCategory = 6;
-        *bOutUseScene = 0;
+        *outObject = prop;
+        *outInstance = prop->GetEngineInstance();
+        *outAnimScript = reinterpret_cast<void*>((uintptr_t)prop->GetMainScript());
+        *outCategory = 6;
+        *outUseScene = 0;
         return;
     }
 
-    *OutCategory =
-        PetalInterfaceDatabase::get_category(ThornGetUserString(Engine, Index, "category"));
-    if (*OutCategory == 1 && _stricmp(Snap->TemplateName, "PlayerShip") == 0)
+    *outCategory =
+        PetalInterfaceDatabase::GetCategory(ThornGetUserString(m_Engine, index, "category"));
+    if (*outCategory == 1 && _stricmp(snap->templateName, "PlayerShip") == 0)
     {
-        FObjectShip* const Ship = GfObjectShip();
-        if (Ship == nullptr)
-            FDUMP(kFdumpError, "%s(%d) : *** ERROR: %s", GScriptFile, 0x2d8, "No player ship");
+        CObjectShip* const ship = GFObjectShip();
+        if (ship == nullptr)
+            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_ScriptFile, 0x2d8, "No player ship");
         // Retail goes on with a null ship.
-        *OutObject = Ship;
-        *OutInstance = Ship->GetEngineInstance();
-        *OutAnimScript = reinterpret_cast<void*>((intptr_t)(-1));
-        const InstanceIndex ShipInstance = Ship->GetEngineInstance();
-        *OutOffset = GfShipMountOffset(Ship->GetHardpointSummary(), "HpMount", ShipInstance);
+        *outObject = ship;
+        *outInstance = ship->GetEngineInstance();
+        *outAnimScript = reinterpret_cast<void*>((intptr_t)(-1));
+        const InstanceIndex shipInstance = ship->GetEngineInstance();
+        *outOffset = GFShipMountOffset(ship->GetHardpointSummary(), "HpMount", shipInstance);
         return;
     }
 
-    int const OldCategory = *OutCategory;
-    *OutCategory = 6;
-    *bOutUseScene = 1;
-    FThornEntitySnap const* const PropSnap = EntitySnap(Engine, Index); // read again, as retail
-    FPropData Data;
-    Data.Template = PropSnap->TemplateName;
-    Data.Name = PropSnap->Name;
-    Data.Type = OldCategory;
-    Data.Pos = PropSnap->Pos;
-    Data.Orient = PropSnap->Orient;
-    char const* const Loadout = ThornGetUserString(Engine, Index, "loadout");
-    Data.Loadout = TextOrEmpty(Loadout);
+    int const oldCategory = *outCategory;
+    *outCategory = 6;
+    *outUseScene = 1;
+    ThornEntitySnap const* const propSnap = EntitySnap(m_Engine, index); // read again, as retail
+    PropData data;
+    data.templateObject = propSnap->templateName;
+    data.name = propSnap->name;
+    data.type = oldCategory;
+    data.pos = propSnap->pos;
+    data.orient = propSnap->orient;
+    char const* const loadout = ThornGetUserString(m_Engine, index, "loadout");
+    data.loadout = TextOrEmpty(loadout);
 
-    FObjectProp* const Prop = new FObjectProp(Room, Data);
-    *OutObject = Prop;
-    *OutInstance = Prop->GetEngineInstance();
-    *OutAnimScript = reinterpret_cast<void*>((uintptr_t)Prop->GetMainScript());
-    *bOutUseScene = 1;
-    if (bPropsToRoom == 0)
-        Sequence->AddProp(Prop, Data.Name.c_str());
+    CObjectProp* const prop = new CObjectProp(m_Room, data);
+    *outObject = prop;
+    *outInstance = prop->GetEngineInstance();
+    *outAnimScript = reinterpret_cast<void*>((uintptr_t)prop->GetMainScript());
+    *outUseScene = 1;
+    if (m_PropsToRoom == 0)
+        m_Sequence->AddProp(prop, data.name.c_str());
     else
-        Room->AddProp(Prop);
+        m_Room->AddProp(prop);
 }
 
-// FUN_0044e870. The player is FUN_00449cd0, a room role FUN_00449d50. Otherwise BindMode picks
+// FUN_0044e870. The player is FUN_00449cd0, a room role FUN_00449d50. Otherwise m_BindMode picks
 // the sequence's characters (0), the mirror's first (1) or the mirror's of that actor (2); a
 // miss falls to the sequence's, and still none creates one (FUN_00435b80). Every character found
-// or made gets FUN_004454e0 with bOwnScript.
-FCharacterObject* FGfScript::ResolveCharacter(FThornEntitySnap const* Snap, char const* Actor)
+// or made gets FUN_004454e0 with m_OwnScript.
+CCharacterObject* GFScript::ResolveCharacter(ThornEntitySnap const* snap, char const* actor)
 {
-    FCharacterObject* Character = nullptr;
-    bool bPlayer = false;
-    bool bRole = false;
-    if (Actor != nullptr)
+    CCharacterObject* character = nullptr;
+    bool player = false;
+    bool role = false;
+    if (actor != nullptr)
     {
-        if (_stricmp(Actor, "player") == 0)
-            bPlayer = true;
-        if (_stricmp(Actor, "bartender") == 0 || _stricmp(Actor, "trader") == 0 ||
-            _stricmp(Actor, "shipdealer") == 0 || _stricmp(Actor, "equipment") == 0)
+        if (_stricmp(actor, "player") == 0)
+            player = true;
+        if (_stricmp(actor, "bartender") == 0 || _stricmp(actor, "trader") == 0 ||
+            _stricmp(actor, "shipdealer") == 0 || _stricmp(actor, "equipment") == 0)
         {
-            bRole = true;
+            role = true;
         }
     }
 
-    if (bPlayer)
+    if (player)
     {
-        Character = Room->PlayerCharacter();
-        if (Character == nullptr)
+        character = m_Room->PlayerCharacter();
+        if (character == nullptr)
         {
-            FDUMP(kFdumpError, "%s(%d) : *** ERROR: %s", GScriptFile, 0x358,
+            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_ScriptFile, 0x358,
                   "Player hardpoint is missing, so script cannot connect to the player.\n");
             return nullptr;
         }
-        Character->TakeOverForScript(bOwnScript);
-        return Character;
+        character->TakeOverForScript(m_OwnScript);
+        return character;
     }
-    if (bRole)
+    if (role)
     {
-        Character = Room->FindCharacterByName(Actor);
-        if (Character == nullptr)
+        character = m_Room->FindCharacterByName(actor);
+        if (character == nullptr)
             return nullptr;
-        Character->TakeOverForScript(bOwnScript);
-        return Character;
+        character->TakeOverForScript(m_OwnScript);
+        return character;
     }
 
-    if (BindMode == 1)
+    if (m_BindMode == 1)
     {
-        Character = Mirror->First();
+        character = m_Mirror->First();
     }
-    else if (BindMode == 2)
+    else if (m_BindMode == 2)
     {
-        if (Actor != nullptr)
-            Character = Mirror->Find(Actor);
+        if (actor != nullptr)
+            character = m_Mirror->Find(actor);
     }
-    else if (BindMode != 0)
+    else if (m_BindMode != 0)
     {
-        FDUMP(kFdumpError, "%s(%d) : *** ERROR: %s", GScriptFile, 0x382,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_ScriptFile, 0x382,
               "Invalid character binding method\n");
     }
-    if (Character == nullptr)
-        Character = Sequence->FindCharacter(Actor);
+    if (character == nullptr)
+        character = m_Sequence->FindCharacter(actor);
 
-    if (Character == nullptr)
+    if (character == nullptr)
     {
-        CharacterProperties Props;
-        GetCostumeDescriptions()->get_costume(Snap->TemplateName, Props.Cost);
-        Csys CharacterFrame;
-        CharacterFrame.Pos = Snap->Pos;
-        CharacterFrame.Orient = Snap->Orient;
-        Character = CreateCharacterObject(Props, nullptr, -1, Room, 1, CharacterFrame);
-        Sequence->AddCharacter(Character, Actor);
+        CharacterProperties props;
+        GetCostumeDescriptions()->GetCostume(snap->templateName, props.m_Cost);
+        Csys characterFrame;
+        characterFrame.m_Pos = snap->pos;
+        characterFrame.m_Orient = snap->orient;
+        character = CreateCharacterObject(props, nullptr, -1, m_Room, 1, characterFrame);
+        m_Sequence->AddCharacter(character, actor);
     }
-    Character->TakeOverForScript(bOwnScript);
-    return Character;
+    character->TakeOverForScript(m_OwnScript);
+    return character;
 }

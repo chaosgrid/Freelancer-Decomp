@@ -5,8 +5,8 @@
 
 #pragma once
 
-// Vtable 0x005dc164 is identical to FGameCamera's 0x005dbf5c in every slot except five, so
-// ScriptCamera derives from FGameCamera directly -- NOT from FHudCamera. The five overrides:
+// Vtable 0x005dc164 is identical to CGameCamera's 0x005dbf5c in every slot except five, so
+// ScriptCamera derives from CGameCamera directly -- NOT from CHUDCamera. The five overrides:
 //
 //   0x54  0x0051e070   the class name, "ScriptCamera"
 //   0x60  0x0051e810   "is this camera finished?"
@@ -29,14 +29,14 @@ struct IScriptEngine; // thorn_iface.h
 
 // The DACOM plumbing the two sinks share: QueryInterface (LAB_0051e830), AddRef (LAB_0051e8e0)
 // and Release (LAB_0041a800), the first three slots of both retail vtables.
-struct FScriptCamSink : IGeoTransformControl
+struct CScriptCamSink : IGeoTransformControl
 {
     //                              // +0x00  vtable
-    int            RefCount;        // +0x04  1
+    int            m_RefCount;        // +0x04  1
 
-    FScriptCamSink() : RefCount(1) {}
+    CScriptCamSink() : m_RefCount(1) {}
 
-    GENRESULT DACOM_API QueryInterface(const char* Iid, void** Out);
+    Genresult DACOM_API QueryInterface(const char* iid, void** out);
     unsigned long DACOM_API AddRef();
     unsigned long DACOM_API Release();
 };
@@ -47,74 +47,74 @@ struct FScriptCamSink : IGeoTransformControl
 //
 // Position comes first and orientation second (the accessors use this+8 and this+0x14) -- the
 // reverse of the nine-then-three layout the camera and the math engine use.
-struct FScriptCamTransform : FScriptCamSink
+struct CScriptCamTransform : CScriptCamSink
 {
-    Vector          Position;     // +0x08  slot 0x0c writes it, slot 0x14 reads it
-    Matrix         Orientation;     // +0x14  slot 0x10 writes it, slot 0x18 reads it
+    Vector          m_Position;     // +0x08  slot 0x0c writes it, slot 0x14 reads it
+    Matrix         m_Orientation;     // +0x14  slot 0x10 writes it, slot 0x18 reads it
 
-    GENRESULT DACOM_API SetPosition(const Vector* Position3);
-    GENRESULT DACOM_API SetOrientation(const Matrix* Orientation9);
-    GENRESULT DACOM_API GetPosition(Vector* OutPosition3);
-    GENRESULT DACOM_API GetOrientation(Matrix* OutOrientation9);
+    Genresult DACOM_API SetPosition(const Vector* position3);
+    Genresult DACOM_API SetOrientation(const Matrix* orientation9);
+    Genresult DACOM_API GetPosition(Vector* outPosition3);
+    Genresult DACOM_API GetOrientation(Matrix* outOrientation9);
 };
 
 // The transform sink for `main_object` -- retail's 0x70-byte heap object with vtable 0x005dc1f8.
 // Unlike the camera's, this one is fully initialised by the ctor (two identity Csys) and carries
 // a watcher on the object it drives, which is why the destructor has to unhook it.
-struct FScriptCamObjectTransform : FScriptCamSink
+struct CScriptCamObjectTransform : CScriptCamSink
 {
     //                              // +0x00  vtable 0x005dc1f8; same slot 0 as the camera's sink
-    BaseWatcher    Watched;         // +0x08  BaseWatcher on the driven object
-    Matrix         OrientationA;    // +0x10  identity
-    Vector          PositionA;    // +0x34  zero
-    Matrix         OrientationB;    // +0x40  identity
-    Vector          PositionB;    // +0x64  zero
+    BaseWatcher    m_Watched;         // +0x08  BaseWatcher on the driven object
+    Matrix         m_OrientationA;    // +0x10  identity
+    Vector          m_PositionA;    // +0x34  zero
+    Matrix         m_OrientationB;    // +0x40  identity
+    Vector          m_PositionB;    // +0x64  zero
 
-    FScriptCamObjectTransform();
+    CScriptCamObjectTransform();
 
     // Both setters are LAB_00451370, a `return 0` stub shared by twenty-one vtable slots across
     // the exe: this sink silently discards everything written to it.
-    GENRESULT DACOM_API SetPosition(const Vector* Position3);
-    GENRESULT DACOM_API SetOrientation(const Matrix* Orientation9);
-    GENRESULT DACOM_API GetPosition(Vector* OutPosition3);
-    GENRESULT DACOM_API GetOrientation(Matrix* OutOrientation9);
+    Genresult DACOM_API SetPosition(const Vector* position3);
+    Genresult DACOM_API SetOrientation(const Matrix* orientation9);
+    Genresult DACOM_API GetPosition(Vector* outPosition3);
+    Genresult DACOM_API GetOrientation(Matrix* outOrientation9);
 };
 
 // The longest script name the camera will hold. Retail clamps the copy at 0x103 characters and
 // then writes the terminator, so the buffer is 0x104 and the name is always terminated.
-enum { kScriptCameraNameMax = 0x103, kScriptCameraNameBytes = 0x104 };
+enum { SCRIPT_CAMERA_NAME_MAX = 0x103, SCRIPT_CAMERA_NAME_BYTES = 0x104 };
 
-struct FScriptCamera : FGameCamera
+struct CScriptCamera : CGameCamera
 {
     // 0x0051dfc0. Releases the two sinks and unhooks both watchers. Retail's destructor does NOT
     // release the script engine (slot 0x68 is expected to have); the port matches that.
-    ~FScriptCamera();
+    ~CScriptCamera();
     char const* GetName() override;
     bool IsFinished() override;
-    bool Activate(int const* ViewRect4) override;
+    bool Activate(int const* viewRect4) override;
     void Deactivate() override;
-    void Update(float DeltaSeconds) override;
+    void Update(float deltaSeconds) override;
 
 
     // +0x0f8  the live IScriptEngine, or null when no script is loaded. Released through its own
     // slot 8; the two entity handles below are handed back through its slot 0x34 first.
-    IScriptEngine*             Script;
+    IScriptEngine*             m_Script;
 
-    FScriptCamTransform*       CameraTransform; // +0x0fc  operator new(0x38)
-    FScriptCamObjectTransform* ObjectTransform; // +0x100  operator new(0x70)
+    CScriptCamTransform*       m_CameraTransform; // +0x0fc  operator new(0x38)
+    CScriptCamObjectTransform* m_ObjectTransform; // +0x100  operator new(0x70)
 
-    int                        CameraEntity;    // +0x104  script entity handle, -1 when unbound
-    int                        ObjectEntity;    // +0x108  script entity handle, -1 when unbound
+    int                        m_CameraEntity;    // +0x104  script entity handle, -1 when unbound
+    int                        m_ObjectEntity;    // +0x108  script entity handle, -1 when unbound
 
-    unsigned                   NameLength;      // +0x10c
-    char                       Name[kScriptCameraNameBytes];   // +0x110 .. +0x214
+    unsigned                   m_NameLength;      // +0x10c
+    char                       m_Name[SCRIPT_CAMERA_NAME_BYTES];   // +0x110 .. +0x214
 
     // +0x214  the transform the script starts from: a 3x3 orientation followed by a position,
     // copied in as one run of twelve floats.
-    Matrix                     Orientation;
-    Vector                      Position;     // +0x238 .. +0x244
+    Matrix                     m_Orientation;
+    Vector                      m_Position;     // +0x238 .. +0x244
 
-    // 0x0051e100. Runs the FGameCamera ctor, then allocates the two transform sinks. Either
+    // 0x0051e100. Runs the CGameCamera ctor, then allocates the two transform sinks. Either
     // allocation may fail and retail simply stores the null -- so may this.
     void Construct();
 
@@ -128,36 +128,36 @@ struct FScriptCamera : FGameCamera
     //   * a null Transform12 leaves the stored transform alone.
     //
     // Transform12 is twelve floats: nine of orientation then three of position.
-    void Setup(const char* ScriptName, IObjRW* Object, const float* Transform12);
+    void Setup(const char* scriptName, IObjRW* object, const float* transform12);
 };
 
 // Offsets from the ctor (0x0051e100), dtor (0x0051dfc0) and setup (0x0051e3b0); sizes from
 // retail's operator new calls.
-static_assert(sizeof(FScriptCamTransform) == 0x38, "the camera transform sink is 0x38");
-static_assert(offsetof(FScriptCamTransform, RefCount) == 0x04, "SCT +0x04");
-static_assert(offsetof(FScriptCamTransform, Position) == 0x08, "SCT +0x08");
-static_assert(offsetof(FScriptCamTransform, Orientation) == 0x14, "SCT +0x14");
+static_assert(sizeof(CScriptCamTransform) == 0x38, "the camera transform sink is 0x38");
+static_assert(offsetof(CScriptCamTransform, m_RefCount) == 0x04, "SCT +0x04");
+static_assert(offsetof(CScriptCamTransform, m_Position) == 0x08, "SCT +0x08");
+static_assert(offsetof(CScriptCamTransform, m_Orientation) == 0x14, "SCT +0x14");
 
-static_assert(sizeof(FScriptCamObjectTransform) == 0x70, "the object transform sink is 0x70");
-static_assert(offsetof(FScriptCamObjectTransform, RefCount) == 0x04, "SCOT +0x04");
-static_assert(offsetof(FScriptCamObjectTransform, Watched) == 0x08, "SCOT +0x08");
-static_assert(offsetof(FScriptCamObjectTransform, OrientationA) == 0x10, "SCOT +0x10");
-static_assert(offsetof(FScriptCamObjectTransform, PositionA) == 0x34, "SCOT +0x34");
-static_assert(offsetof(FScriptCamObjectTransform, OrientationB) == 0x40, "SCOT +0x40");
-static_assert(offsetof(FScriptCamObjectTransform, PositionB) == 0x64, "SCOT +0x64");
+static_assert(sizeof(CScriptCamObjectTransform) == 0x70, "the object transform sink is 0x70");
+static_assert(offsetof(CScriptCamObjectTransform, m_RefCount) == 0x04, "SCOT +0x04");
+static_assert(offsetof(CScriptCamObjectTransform, m_Watched) == 0x08, "SCOT +0x08");
+static_assert(offsetof(CScriptCamObjectTransform, m_OrientationA) == 0x10, "SCOT +0x10");
+static_assert(offsetof(CScriptCamObjectTransform, m_PositionA) == 0x34, "SCOT +0x34");
+static_assert(offsetof(CScriptCamObjectTransform, m_OrientationB) == 0x40, "SCOT +0x40");
+static_assert(offsetof(CScriptCamObjectTransform, m_PositionB) == 0x64, "SCOT +0x64");
 
-static_assert(offsetof(FScriptCamera, Script) == 0x0f8, "SC +0x0f8");
-static_assert(offsetof(FScriptCamera, CameraTransform) == 0x0fc, "SC +0x0fc");
-static_assert(offsetof(FScriptCamera, ObjectTransform) == 0x100, "SC +0x100");
-static_assert(offsetof(FScriptCamera, CameraEntity) == 0x104, "SC +0x104");
-static_assert(offsetof(FScriptCamera, ObjectEntity) == 0x108, "SC +0x108");
-static_assert(offsetof(FScriptCamera, NameLength) == 0x10c, "SC +0x10c");
-static_assert(offsetof(FScriptCamera, Name) == 0x110, "SC +0x110");
+static_assert(offsetof(CScriptCamera, m_Script) == 0x0f8, "SC +0x0f8");
+static_assert(offsetof(CScriptCamera, m_CameraTransform) == 0x0fc, "SC +0x0fc");
+static_assert(offsetof(CScriptCamera, m_ObjectTransform) == 0x100, "SC +0x100");
+static_assert(offsetof(CScriptCamera, m_CameraEntity) == 0x104, "SC +0x104");
+static_assert(offsetof(CScriptCamera, m_ObjectEntity) == 0x108, "SC +0x108");
+static_assert(offsetof(CScriptCamera, m_NameLength) == 0x10c, "SC +0x10c");
+static_assert(offsetof(CScriptCamera, m_Name) == 0x110, "SC +0x110");
 
 // The name buffer runs right up against the transform: 0x110 + 0x104 == 0x214.
-static_assert(offsetof(FScriptCamera, Orientation) == 0x214, "SC +0x214");
-static_assert(offsetof(FScriptCamera, Position) == 0x238, "SC +0x238");
-static_assert(sizeof(FScriptCamera) == 0x244, "ScriptCamera is 0x244");
+static_assert(offsetof(CScriptCamera, m_Orientation) == 0x214, "SC +0x214");
+static_assert(offsetof(CScriptCamera, m_Position) == 0x238, "SC +0x238");
+static_assert(sizeof(CScriptCamera) == 0x244, "ScriptCamera is 0x244");
 
 
 // Slot 0x54 (0x0051e070): the literal "ScriptCamera".

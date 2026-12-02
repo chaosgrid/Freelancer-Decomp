@@ -22,84 +22,84 @@
 
 namespace
 {
-    const char kAccountKeyPath[] = "Software\\Microsoft\\Microsoft Games\\Freelancer\\1.0";
+    const char g_AccountKeyPath[] = "Software\\Microsoft\\Microsoft Games\\Freelancer\\1.0";
 
     // FUN_06306fe0: _vsnprintf into the caller's 0x2000-byte buffer, returning the buffer
     // (no terminator of its own). The text-key functions hand the result to
     // OutputDebugStringA.
-    char* FormatDebugLine(char* Buffer, const char* Format, ...)
+    char* FormatDebugLine(char* buffer, const char* format, ...)
     {
-        va_list Args;
-        va_start(Args, Format);
-        _vsnprintf(Buffer, 0x2000, Format, Args);
-        va_end(Args);
-        return Buffer;
+        va_list args;
+        va_start(args, format);
+        _vsnprintf(buffer, 0x2000, format, args);
+        va_end(args);
+        return buffer;
     }
 
     // The tail the text-key checksum uses: Str + strlen(Str) - 4, the last four characters
     // of an MD5 text (inlined at 06306f6d, 063070a5, 063073cf).
-    const char* LastFourChars(const char* Str)
+    const char* LastFourChars(const char* str)
     {
-        return Str + strlen(Str) - 4;
+        return str + strlen(str) - 4;
     }
 
     // FUN_06306720: seeds Hash with the machine's DigitalProductId (Windows 9x key first,
     // then the NT key; a UuidCreate fallback when neither has one) and the user name
     // (timeGetTime as text when GetUserNameA fails). Always returns true.
-    bool SeedMachineHash(CMD5Hash& Hash)
+    bool SeedMachineHash(CMD5Hash& hash)
     {
-        HKEY Key9x = nullptr;
-        HKEY KeyNT = nullptr;
+        HKEY key9X = nullptr;
+        HKEY keyNT = nullptr;
         RegOpenKeyExA(HKEY_LOCAL_MACHINE, "Software\\Microsoft\\Windows\\CurrentVersion\\",
-                      0, KEY_QUERY_VALUE, &Key9x);
+                      0, KEY_QUERY_VALUE, &key9X);
         RegOpenKeyExA(HKEY_LOCAL_MACHINE, "Software\\Microsoft\\Windows NT\\CurrentVersion\\",
-                      0, KEY_QUERY_VALUE, &KeyNT);
+                      0, KEY_QUERY_VALUE, &keyNT);
 
         // One size variable for both queries: it is set to 0x400 once and the NT query reuses
         // whatever the 9x query left in it.
-        bool bGotProductId = false;
-        unsigned char ProductId[0x400];
-        DWORD ProductIdSize = sizeof(ProductId);
-        if (Key9x != nullptr)
+        bool gotProductID = false;
+        unsigned char productID[0x400];
+        DWORD productIDSize = sizeof(productID);
+        if (key9X != nullptr)
         {
-            if (RegQueryValueExA(Key9x, "DigitalProductId", nullptr, nullptr, ProductId,
-                                 &ProductIdSize) == ERROR_SUCCESS)
-                bGotProductId = true;
-            RegCloseKey(Key9x);
+            if (RegQueryValueExA(key9X, "DigitalProductId", nullptr, nullptr, productID,
+                                 &productIDSize) == ERROR_SUCCESS)
+                gotProductID = true;
+            RegCloseKey(key9X);
         }
-        if (KeyNT != nullptr)
+        if (keyNT != nullptr)
         {
-            if (!bGotProductId &&
-                RegQueryValueExA(KeyNT, "DigitalProductId", nullptr, nullptr, ProductId,
-                                 &ProductIdSize) == ERROR_SUCCESS)
-                bGotProductId = true;
-            RegCloseKey(KeyNT);
+            if (!gotProductID &&
+                RegQueryValueExA(keyNT, "DigitalProductId", nullptr, nullptr, productID,
+                                 &productIDSize) == ERROR_SUCCESS)
+                gotProductID = true;
+            RegCloseKey(keyNT);
         }
-        if (!bGotProductId)
+        if (!gotProductID)
         {
-            UuidCreate(reinterpret_cast<UUID*>(ProductId));
-            ProductIdSize = 0x10;
+            UuidCreate(reinterpret_cast<UUID*>(productID));
+            productIDSize = 0x10;
         }
-        Hash.AddData(ProductId, ProductIdSize);
+        hash.AddData(productID, productIDSize);
 
-        char UserName[0x104];
-        DWORD UserNameSize = 0x101;
-        if (!GetUserNameA(UserName, &UserNameSize))
-            sprintf(UserName, "%u", timeGetTime());
-        Hash.AddData(UserName, (unsigned long)strlen(UserName));
+        char userName[0x104];
+        DWORD userNameSize = 0x101;
+        if (!GetUserNameA(userName, &userNameSize))
+            sprintf(userName, "%u", timeGetTime());
+        hash.AddData(userName, (unsigned long)strlen(userName));
         return true;
     }
 
     // The widening tail shared by 0xa6940 / 0xa6ad0 / 0xa6c40: strlen+1 wide characters are
     // malloc'd, mbstowcs converts the whole string including its terminator, wcslen of the
     // result is what gets assigned, and the buffer is freed.
-    void AssignWidenedHash(std::wstring& Out, const char* Source)
+    void AssignWidenedHash(std::wstring& out, const char* source)
     {
-        const size_t Count = strlen(Source) + 1;
-        wchar_t* Wide = static_cast<wchar_t*>(malloc(Count * sizeof(wchar_t)));
-        mbstowcs(Wide, Source, Count);
-        Out.assign(Wide, wcslen(Wide));
-        free(Wide);
+        const size_t count = strlen(source) + 1;
+        wchar_t* wide = static_cast<wchar_t*>(malloc(count * sizeof(wchar_t)));
+        mbstowcs(wide, source, count);
+        out.assign(wide, wcslen(wide));
+        free(wide);
     }
 }
 
@@ -107,17 +107,17 @@ namespace
 // CPlayerAccount
 // ===========================================================================
 
-unsigned long CPlayerAccount::g_dwAccountIndex = 0;
+unsigned long CPlayerAccount::s_AccountIndex = 0;
 
 CPlayerAccount::CPlayerAccount()
-    : HashName(nullptr)
-    , HashVerify(nullptr)
+    : m_HashName(nullptr)
+    , m_HashVerify(nullptr)
 {
 }
 
-CPlayerAccount::CPlayerAccount(const CPlayerAccount& Other)
-    : HashName(Other.HashName)
-    , HashVerify(Other.HashVerify)
+CPlayerAccount::CPlayerAccount(const CPlayerAccount& other)
+    : m_HashName(other.m_HashName)
+    , m_HashVerify(other.m_HashVerify)
 {
 }
 
@@ -126,247 +126,247 @@ CPlayerAccount::~CPlayerAccount()
     TossHashes();
 }
 
-void CPlayerAccount::SetAcctIndex(unsigned long Index)
+void CPlayerAccount::SetAcctIndex(unsigned long index)
 {
     // 0x062a8920 (empty): retail ignores Index and leaves g_dwAccountIndex untouched.
-    (void)Index;
+    (void)index;
 }
 
 void CPlayerAccount::TossHashes()
 {
     // 0x063065a0
-    if (HashName != nullptr)
+    if (m_HashName != nullptr)
     {
-        delete HashName;
-        HashName = nullptr;
+        delete m_HashName;
+        m_HashName = nullptr;
     }
-    if (HashVerify != nullptr)
+    if (m_HashVerify != nullptr)
     {
-        delete HashVerify;
-        HashVerify = nullptr;
+        delete m_HashVerify;
+        m_HashVerify = nullptr;
     }
 }
 
-void CPlayerAccount::GenerateAccount(const char* Name)
+void CPlayerAccount::GenerateAccount(const char* name)
 {
     // 0x063065d0. AsString is called twice (length, then pointer), as retail does.
     TossHashes();
-    HashName = new CMD5Hash();
-    HashVerify = new CMD5Hash();
+    m_HashName = new CMD5Hash();
+    m_HashVerify = new CMD5Hash();
 
-    if (!SeedMachineHash(*HashName))
+    if (!SeedMachineHash(*m_HashName))
     {
         TossHashes();
         return;
     }
 
-    if (Name != nullptr)
-        HashName->AddData((void*)Name, (unsigned long)strlen(Name));
-    HashName->CalcValue();
+    if (name != nullptr)
+        m_HashName->AddData((void*)name, (unsigned long)strlen(name));
+    m_HashName->CalcValue();
 
-    const unsigned long NameLength = (unsigned long)strlen(HashName->AsString());
-    HashVerify->AddData((void*)HashName->AsString(), NameLength);
-    HashVerify->CalcValue();
+    const unsigned long nameLength = (unsigned long)strlen(m_HashName->AsString());
+    m_HashVerify->AddData((void*)m_HashName->AsString(), nameLength);
+    m_HashVerify->CalcValue();
 }
 
 bool CPlayerAccount::LoadAccount()
 {
     // 0x063063a0: true once the key opened, whether or not the values were there.
     TossHashes();
-    HashName = new CMD5Hash();
-    HashVerify = new CMD5Hash();
+    m_HashName = new CMD5Hash();
+    m_HashVerify = new CMD5Hash();
 
-    HKEY Key = nullptr;
-    if (RegOpenKeyA(HKEY_CURRENT_USER, kAccountKeyPath, &Key) != ERROR_SUCCESS)
+    HKEY key = nullptr;
+    if (RegOpenKeyA(HKEY_CURRENT_USER, g_AccountKeyPath, &key) != ERROR_SUCCESS)
         return false;
 
-    char Buffer[0x400];
-    DWORD BufSize = sizeof(Buffer);
-    if (RegQueryValueExA(Key, "MPAccountName", nullptr, nullptr, (LPBYTE)Buffer, &BufSize) ==
+    char buffer[0x400];
+    DWORD bufSize = sizeof(buffer);
+    if (RegQueryValueExA(key, "MPAccountName", nullptr, nullptr, (LPBYTE)buffer, &bufSize) ==
         ERROR_SUCCESS)
-        HashName->FromString(Buffer);
+        m_HashName->FromString(buffer);
 
-    BufSize = sizeof(Buffer);
-    if (RegQueryValueExA(Key, "MPAccountNameSig", nullptr, nullptr, (LPBYTE)Buffer, &BufSize) ==
+    bufSize = sizeof(buffer);
+    if (RegQueryValueExA(key, "MPAccountNameSig", nullptr, nullptr, (LPBYTE)buffer, &bufSize) ==
         ERROR_SUCCESS)
-        HashVerify->FromString(Buffer);
+        m_HashVerify->FromString(buffer);
 
-    RegCloseKey(Key);
+    RegCloseKey(key);
     return true;
 }
 
-bool CPlayerAccount::LoadAccountFromStrings(const char* NameHash, const char* VerifyHash)
+bool CPlayerAccount::LoadAccountFromStrings(const char* nameHash, const char* verifyHash)
 {
     // 0x063062c0
     TossHashes();
-    HashName = new CMD5Hash();
-    HashVerify = new CMD5Hash();
-    HashName->FromString(NameHash);
-    HashVerify->FromString(VerifyHash);
+    m_HashName = new CMD5Hash();
+    m_HashVerify = new CMD5Hash();
+    m_HashName->FromString(nameHash);
+    m_HashVerify->FromString(verifyHash);
     return true;
 }
 
 bool CPlayerAccount::VerifyAccount()
 {
     // 0x06306870
-    if (HashName == nullptr || HashVerify == nullptr)
+    if (m_HashName == nullptr || m_HashVerify == nullptr)
         return false;
 
-    const char* NameStr = HashName->AsString();
-    CMD5Hash TempHash;
-    TempHash.AddData((void*)NameStr, (unsigned long)strlen(NameStr));
-    TempHash.CalcValue();
-    return HashVerify->Compare(TempHash);
+    const char* nameStr = m_HashName->AsString();
+    CMD5Hash tempHash;
+    tempHash.AddData((void*)nameStr, (unsigned long)strlen(nameStr));
+    tempHash.CalcValue();
+    return m_HashVerify->Compare(tempHash);
 }
 
-bool CPlayerAccount::GenerateTextKey(char* OutKey)
+bool CPlayerAccount::GenerateTextKey(char* outKey)
 {
     // 0x06306df0: OutKey = MD5(machine seed [+ account index]) text + "-" + the last four
     // characters of the MD5 of that text. The three debug lines are retail's own.
-    char DebugLine[0x2000];
-    CMD5Hash KeyHash;
-    if (!SeedMachineHash(KeyHash))
+    char debugLine[0x2000];
+    CMD5Hash keyHash;
+    if (!SeedMachineHash(keyHash))
         return false;
 
-    if (g_dwAccountIndex != 0)
-        KeyHash.AddData(&g_dwAccountIndex, 4);
-    KeyHash.CalcValue();
+    if (s_AccountIndex != 0)
+        keyHash.AddData(&s_AccountIndex, 4);
+    keyHash.CalcValue();
 
-    const char* RawKey = KeyHash.AsString();
-    OutputDebugStringA(FormatDebugLine(DebugLine, "Raw key: %s\n", RawKey));
+    const char* rawKey = keyHash.AsString();
+    OutputDebugStringA(FormatDebugLine(debugLine, "Raw key: %s\n", rawKey));
 
-    CMD5Hash VerifyHash;
-    OutputDebugStringA(FormatDebugLine(DebugLine, "Raw key length: %d\n", (int)strlen(RawKey)));
-    VerifyHash.AddData((void*)RawKey, (unsigned long)strlen(RawKey));
-    VerifyHash.CalcValue();
+    CMD5Hash verifyHash;
+    OutputDebugStringA(FormatDebugLine(debugLine, "Raw key length: %d\n", (int)strlen(rawKey)));
+    verifyHash.AddData((void*)rawKey, (unsigned long)strlen(rawKey));
+    verifyHash.CalcValue();
 
-    strcpy(OutKey, RawKey);
-    strcat(OutKey, "-");
+    strcpy(outKey, rawKey);
+    strcat(outKey, "-");
 
-    const char* VerifyStr = VerifyHash.AsString();
-    OutputDebugStringA(FormatDebugLine(DebugLine, "Verify hash: %s\n", VerifyStr));
-    strcat(OutKey, LastFourChars(VerifyStr));
+    const char* verifyStr = verifyHash.AsString();
+    OutputDebugStringA(FormatDebugLine(debugLine, "Verify hash: %s\n", verifyStr));
+    strcat(outKey, LastFourChars(verifyStr));
     return true;
 }
 
-bool CPlayerAccount::SetTextKey(char* Key)
+bool CPlayerAccount::SetTextKey(char* key)
 {
     // 0x06307010. Key's first 0x23 bytes are MD5-hashed; the last four characters of that
     // text must equal the string at Key+0x24, or nothing is written. Then, under HKCU,
     // "InstallKey" = Key, "MPAccountName" = MD5(Key) text and "MPAccountNameSig" = MD5 of
     // that text -- the two values LoadAccount reads back.
-    char DebugLine[0x2000];
-    CMD5Hash KeyHash;
-    OutputDebugStringA(FormatDebugLine(DebugLine, "Key length: %d\n", 0x23));
-    KeyHash.AddData(Key, 0x23);
-    KeyHash.CalcValue();
-    if (strcmp(LastFourChars(KeyHash.AsString()), Key + 0x24) != 0)
+    char debugLine[0x2000];
+    CMD5Hash keyHash;
+    OutputDebugStringA(FormatDebugLine(debugLine, "Key length: %d\n", 0x23));
+    keyHash.AddData(key, 0x23);
+    keyHash.CalcValue();
+    if (strcmp(LastFourChars(keyHash.AsString()), key + 0x24) != 0)
         return false;
 
-    HKEY RegKey = nullptr;
-    DWORD Disposition = 0;
-    if (RegCreateKeyExA(HKEY_CURRENT_USER, kAccountKeyPath, 0, nullptr, 0,
-                        KEY_QUERY_VALUE | KEY_SET_VALUE, nullptr, &RegKey, &Disposition) !=
+    HKEY regKey = nullptr;
+    DWORD disposition = 0;
+    if (RegCreateKeyExA(HKEY_CURRENT_USER, g_AccountKeyPath, 0, nullptr, 0,
+                        KEY_QUERY_VALUE | KEY_SET_VALUE, nullptr, &regKey, &disposition) !=
         ERROR_SUCCESS)
         return false;
 
-    RegSetValueExA(RegKey, "InstallKey", 0, REG_SZ, reinterpret_cast<const BYTE*>(Key), (DWORD)strlen(Key));
+    RegSetValueExA(regKey, "InstallKey", 0, REG_SZ, reinterpret_cast<const BYTE*>(key), (DWORD)strlen(key));
 
-    CMD5Hash NameHash;
-    NameHash.AddData(Key, (unsigned long)strlen(Key));
-    NameHash.CalcValue();
-    const char* NameHashStr = NameHash.AsString();
-    RegSetValueExA(RegKey, "MPAccountName", 0, REG_SZ, reinterpret_cast<const BYTE*>(NameHashStr),
-                   (DWORD)strlen(NameHashStr));
+    CMD5Hash nameHash;
+    nameHash.AddData(key, (unsigned long)strlen(key));
+    nameHash.CalcValue();
+    const char* nameHashStr = nameHash.AsString();
+    RegSetValueExA(regKey, "MPAccountName", 0, REG_SZ, reinterpret_cast<const BYTE*>(nameHashStr),
+                   (DWORD)strlen(nameHashStr));
 
-    CMD5Hash SigHash;
-    SigHash.AddData((void*)NameHashStr, (unsigned long)strlen(NameHashStr));
-    SigHash.CalcValue();
-    const char* SigHashStr = SigHash.AsString();
-    RegSetValueExA(RegKey, "MPAccountNameSig", 0, REG_SZ, reinterpret_cast<const BYTE*>(SigHashStr),
-                   (DWORD)strlen(SigHashStr));
+    CMD5Hash sigHash;
+    sigHash.AddData((void*)nameHashStr, (unsigned long)strlen(nameHashStr));
+    sigHash.CalcValue();
+    const char* sigHashStr = sigHash.AsString();
+    RegSetValueExA(regKey, "MPAccountNameSig", 0, REG_SZ, reinterpret_cast<const BYTE*>(sigHashStr),
+                   (DWORD)strlen(sigHashStr));
 
-    RegCloseKey(RegKey);
+    RegCloseKey(regKey);
     return true;
 }
 
-bool CPlayerAccount::GetTextKey(char* OutKey)
+bool CPlayerAccount::GetTextKey(char* outKey)
 {
     // 0x06307310. Reads "InstallKey" (up to 0x29 bytes) and, when the same checksum as
     // SetTextKey holds, copies it into OutKey. RegCloseKey runs on every path, the failed
     // open included (with the handle still 0).
-    HKEY Key = nullptr;
-    bool bResult = false;
+    HKEY key = nullptr;
+    bool result = false;
     // Retail's stack buffer is 0x2c bytes and uninitialised; the port zeroes it.
-    char Buffer[0x2c] = {};
-    if (RegOpenKeyExA(HKEY_CURRENT_USER, kAccountKeyPath, 0, KEY_QUERY_VALUE, &Key) ==
+    char buffer[0x2c] = {};
+    if (RegOpenKeyExA(HKEY_CURRENT_USER, g_AccountKeyPath, 0, KEY_QUERY_VALUE, &key) ==
         ERROR_SUCCESS)
     {
-        DWORD BufSize = 0x29;
-        if (RegQueryValueExA(Key, "InstallKey", nullptr, nullptr, (LPBYTE)Buffer, &BufSize) ==
+        DWORD bufSize = 0x29;
+        if (RegQueryValueExA(key, "InstallKey", nullptr, nullptr, (LPBYTE)buffer, &bufSize) ==
             ERROR_SUCCESS)
         {
-            CMD5Hash KeyHash;
-            KeyHash.AddData(Buffer, 0x23);
-            KeyHash.CalcValue();
-            if (strcmp(LastFourChars(KeyHash.AsString()), Buffer + 0x24) == 0)
+            CMD5Hash keyHash;
+            keyHash.AddData(buffer, 0x23);
+            keyHash.CalcValue();
+            if (strcmp(LastFourChars(keyHash.AsString()), buffer + 0x24) == 0)
             {
-                strcpy(OutKey, Buffer);
-                bResult = true;
+                strcpy(outKey, buffer);
+                result = true;
             }
         }
     }
-    RegCloseKey(Key);
-    return bResult;
+    RegCloseKey(key);
+    return result;
 }
 
 const char* CPlayerAccount::GetAccountNameChar()
 {
     // 0x06306920
-    if (HashName != nullptr)
-        return HashName->AsString();
+    if (m_HashName != nullptr)
+        return m_HashName->AsString();
     return "";
 }
 
 const char* CPlayerAccount::GetAccountNameSigChar()
 {
     // 0x06306ab0
-    if (HashVerify != nullptr)
-        return HashVerify->AsString();
+    if (m_HashVerify != nullptr)
+        return m_HashVerify->AsString();
     return "";
 }
 
 std::wstring CPlayerAccount::GetAccountName()
 {
     // RVA 0xa6940
-    std::wstring Result(L"");
-    if (HashName != nullptr)
-        AssignWidenedHash(Result, HashName->AsString());
-    return Result;
+    std::wstring result(L"");
+    if (m_HashName != nullptr)
+        AssignWidenedHash(result, m_HashName->AsString());
+    return result;
 }
 
 std::wstring CPlayerAccount::GetAccountNameSig()
 {
     // RVA 0xa6ad0
-    std::wstring Result(L"");
-    if (HashVerify != nullptr)
-        AssignWidenedHash(Result, HashVerify->AsString());
-    return Result;
+    std::wstring result(L"");
+    if (m_HashVerify != nullptr)
+        AssignWidenedHash(result, m_HashVerify->AsString());
+    return result;
 }
 
-std::wstring CPlayerAccount::GetServerSignature(const char* Text)
+std::wstring CPlayerAccount::GetServerSignature(const char* text)
 {
-    // RVA 0xa6c40. The digest of Text is XORed with HashVerify's digest taken backwards.
-    std::wstring Result(L"");
-    if (HashVerify != nullptr)
+    // RVA 0xa6c40. The digest of Text is XORed with m_HashVerify's digest taken backwards.
+    std::wstring result(L"");
+    if (m_HashVerify != nullptr)
     {
-        CMD5Hash Signature;
-        Signature.FromString(Text);
-        unsigned char* SignatureBytes = Signature.GetStatePtr();
-        unsigned char* VerifyBytes = HashVerify->GetStatePtr();
-        for (int Index = 0; Index < 0x10; ++Index)
-            SignatureBytes[Index] ^= VerifyBytes[0x0f - Index];
-        AssignWidenedHash(Result, Signature.AsString());
+        CMD5Hash signature;
+        signature.FromString(text);
+        unsigned char* signatureBytes = signature.GetStatePtr();
+        unsigned char* verifyBytes = m_HashVerify->GetStatePtr();
+        for (int index = 0; index < 0x10; ++index)
+            signatureBytes[index] ^= verifyBytes[0x0f - index];
+        AssignWidenedHash(result, signature.AsString());
     }
-    return Result;
+    return result;
 }

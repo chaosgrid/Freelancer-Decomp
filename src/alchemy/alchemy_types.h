@@ -24,89 +24,89 @@ namespace AlchemyImpl
 {
     // Declared at global scope in src/include/alchemy.h so that DALib's exported
     // ::IAlchemy* / ::IFxRuntime* / ::IFxEffectLibrary* mean the same type as these.
-    using ::FAleRec16;
-    using ::FAleRec8;
+    using ::ALERec16;
+    using ::ALERec8;
     using ::IFxEffectArchetype;
     using ::IAlchemy;
     using ::IFxRuntime;
     using ::IFxEffectLibrary;
     using ::IFxEffect;
 
-    struct FAggDesc8
+    struct AggDesc8
     {
-        unsigned long Size;
-        const char* NameAt4;
+        unsigned long size;
+        const char* nameAt4;
     };
 
-    struct FAggDesc14
+    struct AggDesc14
     {
-        unsigned long Size;
-        const char* NameAt4;
-        void* OuterUnknown;
-        void** InnerUnknown;
+        unsigned long size;
+        const char* nameAt4;
+        void* outerUnknown;
+        void** innerUnknown;
     };
 
     // FxEffect initialization is not a DACOM aggregation descriptor.
-    struct FFxEffectCreateDesc
+    struct FXEffectCreateDesc
     {
-        unsigned long Size;
-        const char* NameAt4;
-        IFxEffectArchetype* Archetype;
-        IDAComponent* RootParent;
+        unsigned long size;
+        const char* nameAt4;
+        IFxEffectArchetype* archetype;
+        IDAComponent* rootParent;
     };
 
-    struct FAlchemyDefaults
+    struct AlchemyDefaults
     {
-        unsigned long BasicPoolSize;
-        unsigned long ParticlePoolSize;
-        unsigned long RectPoolSize;
-        unsigned long PerpPoolSize;
-        unsigned long MeshPoolSize;
-        unsigned long OrientedPoolSize;
-        unsigned long DustPoolSize;
-        unsigned long BeamPoolSize;
-        unsigned char bUseMaterialBatcher;
+        unsigned long basicPoolSize;
+        unsigned long particlePoolSize;
+        unsigned long rectPoolSize;
+        unsigned long perpPoolSize;
+        unsigned long meshPoolSize;
+        unsigned long orientedPoolSize;
+        unsigned long dustPoolSize;
+        unsigned long beamPoolSize;
+        unsigned char useMaterialBatcher;
     };
 
     // FUN_0623ebc0 pool: +0 Items, +4 FreeNodes (count*{Next,Prev}), +8 stride,
     // +0xC capacity, +0x10 free count, +0x14/+0x18 used head/tail,
     // +0x1C/+0x20 free head/tail. Alloc/free only — no particle update.
-    struct FPoolLink
+    struct PoolLink
     {
-        FPoolLink* Next;
-        FPoolLink* Prev;
+        PoolLink* next;
+        PoolLink* prev;
     };
 
-    struct FAppearancePool
+    struct AppearancePool
     {
-        void* Items;
-        FPoolLink* FreeNodes;
-        unsigned long Stride;
-        unsigned long Capacity;
-        unsigned long FreeCount;
-        FPoolLink* UsedHead;
-        FPoolLink* UsedTail;
-        FPoolLink* FreeHead;
-        FPoolLink* FreeTail;
+        void* items;
+        PoolLink* freeNodes;
+        unsigned long stride;
+        unsigned long capacity;
+        unsigned long freeCount;
+        PoolLink* usedHead;
+        PoolLink* usedTail;
+        PoolLink* freeHead;
+        PoolLink* freeTail;
     };
 
     struct IGenericFx;
-    class FGenericFxObjectBase;
+    class CGenericFXObjectBase;
 
     // DAT_062578b4: four {head, tail, count} records, stride 0xc. The list is intrusive:
     // FUN_06201c70 / LAB_06202480 link the appearance itself through its outer +4 (prev)
-    // and +8 (next) -- FGenericFxObjectBase::BatchPrev_ / BatchNext_ here -- with no
+    // and +8 (next) -- CGenericFXObjectBase::m_BatchPrev / m_BatchNext here -- with no
     // AddRef. The records are zeroed at load (LAB_06201030) and by BeginDraw when the
     // batcher is on, never by the flush.
-    struct FBatchList
+    struct BatchList
     {
-        IGenericFx* Head;
-        IGenericFx* Tail;
-        unsigned long Count;
+        IGenericFx* head;
+        IGenericFx* tail;
+        unsigned long count;
     };
 
     // The draw context FUN_06240f50 (begin) / FUN_06241070 (end) / FUN_06241180 (draw) take in
-    // ECX. Retail has six of them, one per billboard class, in .data (see G_BeamDrawContext and
+    // ECX. Retail has six of them, one per billboard class, in .data (see g_BeamDrawContext and
     // siblings in alchemy_common.h); fields in retail order:
     //   +0x00 primitive type, +0x04 / +0x06 vertex / index counters (u16), +0x08 in-begin
     //   flag (byte), +0x0a / +0x0c u16 counters (+0x0c = primitives written: quad stores add 2,
@@ -114,105 +114,105 @@ namespace AlchemyImpl
     //   __xc initializer FUN_06240f40 -- neither has a reader in alchemy.dll), +0x10 / +0x14
     //   locked vertex / index write pointers, +0x18 / +0x1c requested vertex / index counts,
     //   +0x20 / +0x24 the offsets the VB and IB Lock calls return (Draw hands the VB offset to
-    //   SelectIb as the base vertex and the IB offset to DrawIndexedPrimitive as the start
+    //   SelectIB as the base vertex and the IB offset to DrawIndexedPrimitive as the start
     //   index). The VB handle Begin fetches is NOT per context: it is the module global
-    //   DAT_06257bd4 (G_DrawVbHandle), shared by all six.
-    struct FAlchemyVertex;
+    //   DAT_06257bd4 (g_DrawVBHandle), shared by all six.
+    struct AlchemyVertex;
 
-    struct FAlDrawContext
+    struct AlDrawContext
     {
-        unsigned long Prim;          // +0x00
-        unsigned short VertCount;    // +0x04
-        unsigned short IndexCount;   // +0x06
-        unsigned char bInBegin;      // +0x08
-        unsigned short Field_0xA;    // +0x0a zeroed with PrimCount by each per-frame update and the __xc init
+        unsigned long prim;          // +0x00
+        unsigned short vertCount;    // +0x04
+        unsigned short indexCount;   // +0x06
+        unsigned char inBegin;      // +0x08
+        unsigned short Field_0xA;    // +0x0a zeroed with primCount by each per-frame update and the __xc init
                                      // FUN_06240f40; never read
-        unsigned short PrimCount;    // +0x0c
-        FAlchemyVertex* LockedVerts;    // +0x10
-        unsigned short* LockedIndices;  // +0x14
-        unsigned long RequestedVerts;   // +0x18
-        unsigned long RequestedIndices; // +0x1c
-        unsigned int VbOffset;       // +0x20
-        unsigned int IbOffset;       // +0x24
+        unsigned short primCount;    // +0x0c
+        AlchemyVertex* lockedVerts;    // +0x10
+        unsigned short* lockedIndices;  // +0x14
+        unsigned long requestedVerts;   // +0x18
+        unsigned long requestedIndices; // +0x1c
+        unsigned int vbOffset;       // +0x20
+        unsigned int ibOffset;       // +0x24
     };
 
-    struct FAlchemyVertex
+    struct AlchemyVertex
     {
-        float X;
-        float Y;
-        float Z;
-        unsigned long Diffuse;
-        float U;
-        float V;
+        float x;
+        float y;
+        float z;
+        unsigned long diffuse;
+        float u;
+        float v;
     };
 
     // Pool item: FUN_0620be90 / FUN_06215f40. Stride Basic 0x30; Beam/Mesh 0x34
     // Extra2 +0x30 = COM (FUN_062257b0), not a 3x3.
     //
-    // kStrideParticle (0x74, G_PoolParticle / FxParticleAppearance only): the tail
-    // past these 0x30 bytes is FParticleAppRecord (alchemy_appearances.h) -- +0x30
+    // STRIDE_PARTICLE (0x74, g_PoolParticle / CFXParticleAppearance only): the tail
+    // past these 0x30 bytes is ParticleAppRecord (alchemy_appearances.h) -- +0x30
     // and +0x4c float triples, +0x3c / +0x58 quaternions, +0x68 blend, and at
     // +0x6c / +0x70 the record's life and death child EFFECTS (IFxEffect from
-    // IFxEffectLibrary::CreateEffect, keyed by ParticleApp_LifeName / DeathName). The
-    // spawn FUN_0622f6a0 (FxParticleAppearance::SpawnParticle) builds them; the record
-    // teardown FUN_06230600 (FreePoolItem's G_PoolParticle branch) calls IFxEffect
+    // IFxEffectLibrary::CreateEffect, keyed by ParticleApp_LifeName / m_DeathName). The
+    // spawn FUN_0622f6a0 (CFXParticleAppearance::SpawnParticle) builds them; the record
+    // teardown FUN_06230600 (FreePoolItem's g_PoolParticle branch) calls IFxEffect
     // slot 13(7) on each and releases them.
-    struct FPooledParticle
+    struct PooledParticle
     {
-        FPooledParticle* Next;
-        FPooledParticle* Prev;
-        FGenericFxObjectBase* Appearance;
-        Vector Pos;
-        Vector Vel;
-        float Age;
-        float Duration;
-        float InvDuration;
+        PooledParticle* next;
+        PooledParticle* prev;
+        CGenericFXObjectBase* appearance;
+        Vector pos;
+        Vector vel;
+        float age;
+        float duration;
+        float invDuration;
     };
 
-    static_assert(sizeof(FPooledParticle) == 0x30,
+    static_assert(sizeof(PooledParticle) == 0x30,
                   "FPooledParticle must match Basic/Rect stride 0x30");
 
-    // A G_PoolPerp record (stride kStridePerp 0x3C): the billboard axis FxPerpAppearance
+    // A g_PoolPerp record (stride STRIDE_PERP 0x3C): the billboard axis CFXPerpAppearance
     // seeds at spawn (FUN_06235db0) and carries from frame to frame (FUN_06233330).
-    struct FPooledPerpParticle
+    struct PooledPerpParticle
     {
-        FPooledParticle Base;
-        Vector Axis;            // +0x30
+        PooledParticle base;
+        Vector axis;            // +0x30
     };
-    static_assert(offsetof(FPooledPerpParticle, Axis) == 0x30, "perp record Axis");
-    static_assert(sizeof(FPooledPerpParticle) == 0x3C, "perp record stride 0x3C");
+    static_assert(offsetof(PooledPerpParticle, axis) == 0x30, "perp record Axis");
+    static_assert(sizeof(PooledPerpParticle) == 0x3C, "perp record stride 0x3C");
 
-    // A G_PoolDust record (stride kStrideDust 0x3C): the camera-space position FLDustAppearance
+    // A g_PoolDust record (stride STRIDE_DUST 0x3C): the camera-space position CFLDustAppearance
     // stores at spawn (FUN_06212700) and on every draw (FUN_0620fcb0), where a streak starts.
-    struct FPooledDustParticle
+    struct PooledDustParticle
     {
-        FPooledParticle Base;
-        Vector LastViewPos;     // +0x30
+        PooledParticle base;
+        Vector lastViewPos;     // +0x30
     };
-    static_assert(offsetof(FPooledDustParticle, LastViewPos) == 0x30, "dust record LastViewPos");
-    static_assert(sizeof(FPooledDustParticle) == 0x3C, "dust record stride 0x3C");
+    static_assert(offsetof(PooledDustParticle, lastViewPos) == 0x30, "dust record LastViewPos");
+    static_assert(sizeof(PooledDustParticle) == 0x3C, "dust record stride 0x3C");
 
-    // A G_PoolMesh record (stride kStrideMesh 0x34): the particle's own mesh, a counted copy
+    // A g_PoolMesh record (stride STRIDE_MESH 0x34): the particle's own mesh, a counted copy
     // FUN_06224c20 stores through FUN_062257b0; updated, drawn and destroyed with the record.
-    struct FPooledMeshParticle
+    struct PooledMeshParticle
     {
-        FPooledParticle Base;
-        IFxMesh* Mesh;          // +0x30
+        PooledParticle base;
+        IFxMesh* mesh;          // +0x30
     };
-    static_assert(offsetof(FPooledMeshParticle, Mesh) == 0x30, "mesh record Mesh");
-    static_assert(sizeof(FPooledMeshParticle) == 0x34, "mesh record stride 0x34");
+    static_assert(offsetof(PooledMeshParticle, mesh) == 0x30, "mesh record Mesh");
+    static_assert(sizeof(PooledMeshParticle) == 0x34, "mesh record stride 0x34");
 
-    // A G_PoolBeam record (stride kStrideBeam 0x34): the spawn FUN_0620e430 copies node+0xdc
+    // A g_PoolBeam record (stride STRIDE_BEAM 0x34): the spawn FUN_0620e430 copies node+0xdc
     // (zero from the node ctors) into +0x30; the shared emit and release treat the word as a
     // COM slot (FUN_062257b0 / Release).
-    struct FPooledBeamParticle
+    struct PooledBeamParticle
     {
-        FPooledParticle Base;
+        PooledParticle base;
         IDAComponent* Field_0x30;   // +0x30 always null for beams: spawn FUN_0620e430 stores 0, the shared emit/release
                                     // only reset or Release it
     };
-    static_assert(offsetof(FPooledBeamParticle, Field_0x30) == 0x30, "beam record +0x30");
-    static_assert(sizeof(FPooledBeamParticle) == 0x34, "beam record stride 0x34");
+    static_assert(offsetof(PooledBeamParticle, Field_0x30) == 0x30, "beam record +0x30");
+    static_assert(sizeof(PooledBeamParticle) == 0x34, "beam record stride 0x34");
 
     struct IAnimatedTransform;
     struct INestedSingleRamp;
@@ -242,44 +242,44 @@ namespace AlchemyImpl
     //   transform getter (AddRef'd), +0x54 enumerate the class's property table.
     // Every accessor returns 0 on a hash it owns and -8 (0xfffffff8) on any other. The
     // inner +0x00 is the set's Initialize (base FUN_0623f8d0), called only by the set
-    // factories (the live "FxNodePropertySet" one, CreateInstance FUN_06240ad0).
+    // factories (the live "g_FXNodePropertySet" one, CreateInstance FUN_06240ad0).
     //
     // The outer vtable (IFxNodePropertySet below) is what the rest of alchemy.dll sees:
     // node outer +0x80 hands it out AddRef'd (FxNode FUN_06202880) and the .ale reader /
     // writer call the protocol through it. Its slots are this+4 thunks into the inner
     // vtable or copies of the inner bodies.
     //
-    // The port has one C++ object per set (FFxNodePropertySet and its derived classes,
+    // The port has one C++ object per set (CFXNodePropertySet and its derived classes,
     // one per retail set class): the outer's interface is its IFxNodePropertySet base,
     // the inner vtable's bodies are its virtual overrides, the data its members.
 
-    // The kind of a node property (FNodePropertyRow::Kind), which is also the type word of a
+    // The kind of a node property (NodePropertyRow::Kind), which is also the type word of a
     // property in an ALE node-library stream (FUN_062291a0, LAB_06228350): the getter / setter
     // pair of IFxNodePropertySet it selects is in the name. 0x100..0x102 are the stream's
     // version 1.0 spellings of 0x200..0x202 (LAB_06228da0).
-    enum EFxPropKind : unsigned long
+    enum FXPropKind : unsigned long
     {
-        kFxPropBool = 0x1,                 // GetPropBool / SetPropBool
-        kFxPropInt = 0x2,                  // GetPropInt / SetPropInt
-        kFxPropFloat = 0x3,                // GetPropFloat / SetPropFloat
-        kFxPropSingleRamp = 0x100,         // GetPropSingleRamp
-        kFxPropColorRamp = 0x101,          // GetPropColorRamp
-        kFxPropAnimatedSingle = 0x102,     // GetPropAnimatedSingle
-        kFxPropName = 0x103,               // GetPropName / SetPropName
-        kFxPropPair = 0x104,               // GetPropPair / SetPropPair
-        kFxPropTransform = 0x105,          // GetPropTransform
-        kFxPropSingleRampRamp = 0x200,     // GetPropSingleRampRamp
-        kFxPropColorRampRamp = 0x201,      // GetPropColorRampRamp
-        kFxPropAnimatedSingleRamp = 0x202  // GetPropAnimatedSingleRamp
+        FX_PROP_BOOL = 0x1,                 // GetPropBool / SetPropBool
+        FX_PROP_INT = 0x2,                  // GetPropInt / SetPropInt
+        FX_PROP_FLOAT = 0x3,                // GetPropFloat / SetPropFloat
+        FX_PROP_SINGLE_RAMP = 0x100,         // GetPropSingleRamp
+        FX_PROP_COLOR_RAMP = 0x101,          // GetPropColorRamp
+        FX_PROP_ANIMATED_SINGLE = 0x102,     // GetPropAnimatedSingle
+        FX_PROP_NAME = 0x103,               // GetPropName / SetPropName
+        FX_PROP_PAIR = 0x104,               // GetPropPair / SetPropPair
+        FX_PROP_TRANSFORM = 0x105,          // GetPropTransform
+        FX_PROP_SINGLE_RAMP_RAMP = 0x200,     // GetPropSingleRampRamp
+        FX_PROP_COLOR_RAMP_RAMP = 0x201,      // GetPropColorRampRamp
+        FX_PROP_ANIMATED_SINGLE_RAMP = 0x202  // GetPropAnimatedSingleRamp
     };
 
     // One row of a property-set table in .data (0x14 bytes: name, hash, kind, min, max).
     // Declared ahead of the interface, which enumerates rows.
-    struct FNodePropertyRow;
+    struct NodePropertyRow;
 
     // The enumeration callback (cdecl (Row, Context)): a non-zero return stops the walk and
     // is what the walk returns (FUN_0623f920, FUN_0623f960).
-    typedef int (*FNodePropertyRowCallback)(const FNodePropertyRow* Row, void* Context);
+    typedef int (*NodePropertyRowCallback)(const NodePropertyRow* row, void* context);
 
     // "1.11_IFxNodePropertySet", the set's outer vtable (basic 0x0624cd20, sphere
     // 0x0624f450, FxNode 0x0624f980, particle 0x0624e730, ...). Private to alchemy.dll:
@@ -288,394 +288,394 @@ namespace AlchemyImpl
     struct IFxNodePropertySet : IDAComponent
     {
         // +0x0C basic 062189c0 (inner +0x4c, FUN_06209c50).
-        virtual GENRESULT DACOM_API SetInstanceName(const char* Name) = 0;
+        virtual Genresult DACOM_API SetInstanceName(const char* name) = 0;
         // +0x10 basic 06218a90 (inner +0x48).
-        virtual GENRESULT DACOM_API GetInstanceName(const char** Out) = 0;
+        virtual Genresult DACOM_API GetInstanceName(const char** out) = 0;
         // +0x14 basic 06218ab0 (inner +0x44): the Node_Name CRC.
-        virtual GENRESULT DACOM_API GetInstanceNameHash(unsigned long* Out) = 0;
+        virtual Genresult DACOM_API GetInstanceNameHash(unsigned long* out) = 0;
         // +0x18 (inner +0x50): kind 0x105, the transform AddRef'd.
-        virtual GENRESULT DACOM_API GetPropTransform(unsigned long Hash,
-                                                     IAnimatedTransform** Out) = 0;
-        virtual GENRESULT DACOM_API GetPropBool(unsigned long Hash, unsigned char* Out) = 0;   // +0x1C (+0x04)
-        virtual GENRESULT DACOM_API SetPropBool(unsigned long Hash, unsigned char Value) = 0;  // +0x20 (+0x08)
-        virtual GENRESULT DACOM_API GetPropInt(unsigned long Hash, unsigned long* Out) = 0;    // +0x24 (+0x0c)
-        virtual GENRESULT DACOM_API SetPropInt(unsigned long Hash, unsigned long Value) = 0;   // +0x28 (+0x10)
-        virtual GENRESULT DACOM_API GetPropFloat(unsigned long Hash, float* Out) = 0;          // +0x2C (+0x14)
-        virtual GENRESULT DACOM_API SetPropFloat(unsigned long Hash, float Value) = 0;         // +0x30 (+0x18)
-        virtual GENRESULT DACOM_API GetPropPair(unsigned long Hash, unsigned long* Out2) = 0;  // +0x34 (+0x1c)
-        virtual GENRESULT DACOM_API SetPropPair(unsigned long Hash,
-                                                const unsigned long* In2) = 0;                 // +0x38 (+0x20)
+        virtual Genresult DACOM_API GetPropTransform(unsigned long hash,
+                                                     IAnimatedTransform** out) = 0;
+        virtual Genresult DACOM_API GetPropBool(unsigned long hash, unsigned char* out) = 0;   // +0x1C (+0x04)
+        virtual Genresult DACOM_API SetPropBool(unsigned long hash, unsigned char value) = 0;  // +0x20 (+0x08)
+        virtual Genresult DACOM_API GetPropInt(unsigned long hash, unsigned long* out) = 0;    // +0x24 (+0x0c)
+        virtual Genresult DACOM_API SetPropInt(unsigned long hash, unsigned long value) = 0;   // +0x28 (+0x10)
+        virtual Genresult DACOM_API GetPropFloat(unsigned long hash, float* out) = 0;          // +0x2C (+0x14)
+        virtual Genresult DACOM_API SetPropFloat(unsigned long hash, float value) = 0;         // +0x30 (+0x18)
+        virtual Genresult DACOM_API GetPropPair(unsigned long hash, unsigned long* out2) = 0;  // +0x34 (+0x1c)
+        virtual Genresult DACOM_API SetPropPair(unsigned long hash,
+                                                const unsigned long* in2) = 0;                 // +0x38 (+0x20)
         // +0x3C / +0x40 / +0x44 (+0x24 / +0x28 / +0x2c): kinds 0x101 / 0x100 / 0x102, -8 in
         // every set class.
-        virtual GENRESULT DACOM_API GetPropColorRamp(unsigned long Hash, IRampColor** Out) = 0;
-        virtual GENRESULT DACOM_API GetPropSingleRamp(unsigned long Hash, IRampSingle** Out) = 0;
-        virtual GENRESULT DACOM_API GetPropAnimatedSingle(unsigned long Hash,
-                                                          IFxAnimatedSingle** Out) = 0;
-        virtual GENRESULT DACOM_API GetPropName(unsigned long Hash, const char** Out) = 0;     // +0x48 (+0x30)
-        virtual GENRESULT DACOM_API SetPropName(unsigned long Hash, const char* Name) = 0;     // +0x4C (+0x34)
+        virtual Genresult DACOM_API GetPropColorRamp(unsigned long hash, IRampColor** out) = 0;
+        virtual Genresult DACOM_API GetPropSingleRamp(unsigned long hash, IRampSingle** out) = 0;
+        virtual Genresult DACOM_API GetPropAnimatedSingle(unsigned long hash,
+                                                          IFxAnimatedSingle** out) = 0;
+        virtual Genresult DACOM_API GetPropName(unsigned long hash, const char** out) = 0;     // +0x48 (+0x30)
+        virtual Genresult DACOM_API SetPropName(unsigned long hash, const char* name) = 0;     // +0x4C (+0x34)
         // +0x50 / +0x54 / +0x58 (+0x38 / +0x3c / +0x40): kinds 0x201 / 0x200 / 0x202, the
         // set's own ramp AddRef'd into *Out (the reader Resets it and fills it in place).
-        virtual GENRESULT DACOM_API GetPropColorRampRamp(unsigned long Hash,
-                                                         IRampColorRamp** Out) = 0;
-        virtual GENRESULT DACOM_API GetPropSingleRampRamp(unsigned long Hash,
-                                                          INestedSingleRamp** Out) = 0;
-        virtual GENRESULT DACOM_API GetPropAnimatedSingleRamp(unsigned long Hash,
-                                                              INestedSingleRamp** Out) = 0;
+        virtual Genresult DACOM_API GetPropColorRampRamp(unsigned long hash,
+                                                         IRampColorRamp** out) = 0;
+        virtual Genresult DACOM_API GetPropSingleRampRamp(unsigned long hash,
+                                                          INestedSingleRamp** out) = 0;
+        virtual Genresult DACOM_API GetPropAnimatedSingleRamp(unsigned long hash,
+                                                              INestedSingleRamp** out) = 0;
         // +0x5C (+0x54): the class's rows, base table first.
-        virtual int DACOM_API EnumerateProps(FNodePropertyRowCallback Callback, void* Context) = 0;
+        virtual int DACOM_API EnumerateProps(NodePropertyRowCallback callback, void* context) = 0;
     };
 
     // One row of a property-set table in .data (0x14 bytes: name, hash, kind, min, max).
     // The base table is 0x062572b0; each class appends its own (FUN_0623f920 walks one
     // table, FUN_0623f960 the base's). Min / Max are authoring bounds, not defaults.
-    struct FNodePropertyRow
+    struct NodePropertyRow
     {
-        const char* Name;
-        unsigned long Hash;
-        unsigned long Kind;
-        float Min;
-        float Max;
+        const char* name;
+        unsigned long hash;
+        unsigned long kind;
+        float minimum;
+        float maximum;
     };
 
     // The unbounded row limit the tables hold (0x7f7fffff = FLT_MAX; its negation
     // 0xff7fffff for signed rows).
-    const float kNodePropertyRowMax = 3.40282347e+38f;
+    const float NODE_PROPERTY_ROW_MAX = 3.40282347e+38f;
 
     // A retail hashed string (vtable 0x0624bd84: {vt, hash, string {..., owned, buffer,
     // length, capacity}}): the set's Node_ClassName (+0x04) and Node_Name (+0x28), the
     // particle set's life / death names, the mesh set's mesh name. Assign is FUN_06209c50
     // (inlined in FUN_0623f9e0); length == capacity reallocates. Every path ends with
     // Hash = FUN_0623ef70(buffer).
-    struct FFxHashedName
+    struct FXHashedName
     {
-        unsigned long Hash;
-        char* Buffer;
-        unsigned long Length;
-        unsigned long Capacity;
+        unsigned long m_Hash;
+        char* m_Buffer;
+        unsigned long m_Length;
+        unsigned long m_Capacity;
 
-        FFxHashedName();
-        ~FFxHashedName();
-        void Assign(const char* Text);
+        FXHashedName();
+        ~FXHashedName();
+        void Assign(const char* text);
         void ReleaseBuffer();
 
     private:
-        bool bBufferReleased_ = false;
+        bool m_BufferReleased = false;
 
-        FFxHashedName(const FFxHashedName&) = delete;
-        FFxHashedName& operator=(const FFxHashedName&) = delete;
+        FXHashedName(const FXHashedName&) = delete;
+        FXHashedName& operator=(const FXHashedName&) = delete;
     };
 
     // The base set, FUN_0623f7b0 (inner vtable 0x0624f8d8). The beam field's set (inner
     // 0x0624fda8, outer 0x0624fcf0) is this class as it stands; FxNode's own set (inner
-    // 0x0624f9e0, outer 0x0624f980) is FFxNodeOwnPropertySet below.
-    class FFxNodePropertySet : public IFxNodePropertySet
+    // 0x0624f9e0, outer 0x0624f980) is CFXNodeOwnPropertySet below.
+    class CFXNodePropertySet : public IFxNodePropertySet
     {
     public:
         // FUN_0623f7b0.
-        FFxNodePropertySet();
-        virtual ~FFxNodePropertySet() noexcept(false);
+        CFXNodePropertySet();
+        virtual ~CFXNodePropertySet() noexcept(false);
 
         // Outer +0x00, the table QI every set class has (basic 06218670, sphere 0623cd20,
         // beam field 062452c0, particle 062310c0, FxNode 06240c50). The tables hold the
         // class's IID (PrimaryIid) then "1.11_IDAComponent", all at offset 0.
-        GENRESULT DACOM_API QueryInterface(const char* Iid, void** Out) override;
+        Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
         // Outer +0x04 / +0x08 (e.g. sphere 0623cdd0 / 0623cde0): the count lives at the end
         // of the outer object; Release decrements only while non-zero and destroys at 0.
-        unsigned long DACOM_API AddRef() override { return ++RefCount_; }
+        unsigned long DACOM_API AddRef() override { return ++m_RefCount; }
         unsigned long DACOM_API Release() override;
 
         // The base set's bodies (inner 0x0624f8d8; the FxNode outer 0x0624f980 has copies
         // at 0x06240450..0x06240800). See alchemy_genericfx.cpp.
-        GENRESULT DACOM_API SetInstanceName(const char* Text) override;
-        GENRESULT DACOM_API GetInstanceName(const char** Out) override;
-        GENRESULT DACOM_API GetInstanceNameHash(unsigned long* Out) override;
-        GENRESULT DACOM_API GetPropTransform(unsigned long Hash, IAnimatedTransform** Out) override;
-        GENRESULT DACOM_API GetPropBool(unsigned long Hash, unsigned char* Out) override;
-        GENRESULT DACOM_API SetPropBool(unsigned long Hash, unsigned char Value) override;
-        GENRESULT DACOM_API GetPropInt(unsigned long Hash, unsigned long* Out) override;
-        GENRESULT DACOM_API SetPropInt(unsigned long Hash, unsigned long Value) override;
-        GENRESULT DACOM_API GetPropFloat(unsigned long Hash, float* Out) override;
-        GENRESULT DACOM_API SetPropFloat(unsigned long Hash, float Value) override;
-        GENRESULT DACOM_API GetPropPair(unsigned long Hash, unsigned long* Out2) override;
-        GENRESULT DACOM_API SetPropPair(unsigned long Hash, const unsigned long* In2) override;
-        GENRESULT DACOM_API GetPropColorRamp(unsigned long Hash, IRampColor** Out) override;
-        GENRESULT DACOM_API GetPropSingleRamp(unsigned long Hash, IRampSingle** Out) override;
-        GENRESULT DACOM_API GetPropAnimatedSingle(unsigned long Hash,
-                                                  IFxAnimatedSingle** Out) override;
-        GENRESULT DACOM_API GetPropName(unsigned long Hash, const char** Out) override;
-        GENRESULT DACOM_API SetPropName(unsigned long Hash, const char* Text) override;
-        GENRESULT DACOM_API GetPropColorRampRamp(unsigned long Hash, IRampColorRamp** Out) override;
-        GENRESULT DACOM_API GetPropSingleRampRamp(unsigned long Hash,
-                                                  INestedSingleRamp** Out) override;
-        GENRESULT DACOM_API GetPropAnimatedSingleRamp(unsigned long Hash,
-                                                      INestedSingleRamp** Out) override;
-        int DACOM_API EnumerateProps(FNodePropertyRowCallback Callback, void* Context) override;
+        Genresult DACOM_API SetInstanceName(const char* text) override;
+        Genresult DACOM_API GetInstanceName(const char** out) override;
+        Genresult DACOM_API GetInstanceNameHash(unsigned long* out) override;
+        Genresult DACOM_API GetPropTransform(unsigned long hash, IAnimatedTransform** out) override;
+        Genresult DACOM_API GetPropBool(unsigned long hash, unsigned char* out) override;
+        Genresult DACOM_API SetPropBool(unsigned long hash, unsigned char value) override;
+        Genresult DACOM_API GetPropInt(unsigned long hash, unsigned long* out) override;
+        Genresult DACOM_API SetPropInt(unsigned long hash, unsigned long value) override;
+        Genresult DACOM_API GetPropFloat(unsigned long hash, float* out) override;
+        Genresult DACOM_API SetPropFloat(unsigned long hash, float value) override;
+        Genresult DACOM_API GetPropPair(unsigned long hash, unsigned long* out2) override;
+        Genresult DACOM_API SetPropPair(unsigned long hash, const unsigned long* in2) override;
+        Genresult DACOM_API GetPropColorRamp(unsigned long hash, IRampColor** out) override;
+        Genresult DACOM_API GetPropSingleRamp(unsigned long hash, IRampSingle** out) override;
+        Genresult DACOM_API GetPropAnimatedSingle(unsigned long hash,
+                                                  IFxAnimatedSingle** out) override;
+        Genresult DACOM_API GetPropName(unsigned long hash, const char** out) override;
+        Genresult DACOM_API SetPropName(unsigned long hash, const char* text) override;
+        Genresult DACOM_API GetPropColorRampRamp(unsigned long hash, IRampColorRamp** out) override;
+        Genresult DACOM_API GetPropSingleRampRamp(unsigned long hash,
+                                                  INestedSingleRamp** out) override;
+        Genresult DACOM_API GetPropAnimatedSingleRamp(unsigned long hash,
+                                                      INestedSingleRamp** out) override;
+        int DACOM_API EnumerateProps(NodePropertyRowCallback callback, void* context) override;
 
         // Inner +0x00, FUN_0623f8d0 (the descriptor is not read): Transform Reset, Node_Name
         // emptied. Called by the set factories only (CreateInstance FUN_06240ad0).
-        virtual GENRESULT Initialize(const AGGDESC* Desc);
+        virtual Genresult Initialize(const Aggdesc* desc);
 
-        FFxHashedName ClassName;       // +0x04: Node_ClassName 0xF54EF296 (read-only)
-        IAnimatedTransform* Transform; // +0x24: Node_Transform 0xE13A59A1
-        FFxHashedName Name;            // +0x28: Node_Name 0xEFA8CE01 (hash +0x2c)
-        float LifeSpan;                // +0x48: Node_LifeSpan 0xF27FDE7D, 3.0f
+        FXHashedName m_ClassName;       // +0x04: Node_ClassName 0xF54EF296 (read-only)
+        IAnimatedTransform* m_Transform; // +0x24: Node_Transform 0xE13A59A1
+        FXHashedName m_Name;            // +0x28: Node_Name 0xEFA8CE01 (hash +0x2c)
+        float m_LifeSpan;                // +0x48: Node_LifeSpan 0xF27FDE7D, 3.0f
 
     protected:
         // The first IID of the class's QI table: "1.11_IFxNodePropertySet" in every set
         // class but FxNode's own.
-        virtual const char* PrimaryIid() const;
+        virtual const char* PrimaryIID() const;
 
         // FUN_0623f920: stops at the row whose hash is 0 or at the first non-zero result.
         // FUN_0623f960 is the same walk over the base table.
-        static int WalkPropertyRows(const FNodePropertyRow* Rows, FNodePropertyRowCallback Callback,
-                                    void* Context);
+        static int WalkPropertyRows(const NodePropertyRow* rows, NodePropertyRowCallback callback,
+                                    void* context);
 
     private:
-        unsigned long RefCount_;
+        unsigned long m_RefCount;
 
         void CleanupFailedConstruction();
-        FFxNodePropertySet(const FFxNodePropertySet&) = delete;
-        FFxNodePropertySet& operator=(const FFxNodePropertySet&) = delete;
+        CFXNodePropertySet(const CFXNodePropertySet&) = delete;
+        CFXNodePropertySet& operator=(const CFXNodePropertySet&) = delete;
     };
 
     // FxNode's own set: created by FxNode's slot +0x48 FUN_0623ff00 and by the
-    // "FxNodePropertySet" factory's CreateInstance FUN_06240ad0 (operator_new(0x54), inner
+    // "g_FXNodePropertySet" factory's CreateInstance FUN_06240ad0 (operator_new(0x54), inner
     // vtable 0x0624f9e0, outer 0x0624f980). Its bodies are the base set's; its QI
     // (06240c50) walks the table 0x0624f8c0 =
     // {"1.11_IFxNode", "1.11_IDAComponent"} -- a set that does not answer to
     // "1.11_IFxNodePropertySet", as retail has it.
-    class FFxNodeOwnPropertySet final : public FFxNodePropertySet
+    class CFXNodeOwnPropertySet final : public CFXNodePropertySet
     {
     protected:
-        const char* PrimaryIid() const override;
+        const char* PrimaryIID() const override;
     };
 
     // The appearance base set, FUN_06243ff0 (vtable 0x0624fb78), under all eight appearance
     // sets: +0x4c/+0x50/+0x54 an empty std::list (allocator byte, 0xc-byte self-linked
     // head, size 0) and +0x58 Appearance_LODCurve 0x0C53B008, an FxRampSingleRamp with one
     // FxRampSingle key 1.0, handed out by FUN_06244330.
-    class FFxAppearancePropertySet : public FFxNodePropertySet
+    class CFXAppearancePropertySet : public CFXNodePropertySet
     {
     public:
-        FFxAppearancePropertySet();
-        ~FFxAppearancePropertySet() override;
+        CFXAppearancePropertySet();
+        ~CFXAppearancePropertySet() override;
 
         // Inner +0x3c FUN_06244330: Appearance_LODCurve. Every appearance set's 0x200
         // getter ends here (particle and mesh have it as the slot itself). Inner +0x54
         // FUN_06244320 jumps to the base walk, so it is not overridden.
-        GENRESULT DACOM_API GetPropSingleRampRamp(unsigned long Hash,
-                                                  INestedSingleRamp** Out) override;
+        Genresult DACOM_API GetPropSingleRampRamp(unsigned long hash,
+                                                  INestedSingleRamp** out) override;
 
         // +0x4c..+0x54: a list nothing in alchemy.dll populates or reads.
-        std::list<std::uint32_t> UnusedValues;
-        INestedSingleRamp* EffectScaleRamp; // +0x58: Appearance_LODCurve
+        std::list<std::uint32_t> m_UnusedValues;
+        INestedSingleRamp* m_EffectScaleRamp; // +0x58: Appearance_LODCurve
     };
 
     // The six billboard appearance sets (basic FUN_06215570 inner / FUN_06215e80 create,
     // rect FUN_06237840, perp FUN_062323a0, oriented FUN_0622b3e0, dust FUN_0620ef80, beam
     // FUN_06204670). Offsets are the outer object's, as the draws read them through
-    // node+0xf0 (dust +0xe8): Flags +0x60, TextureCrc +0x64, BlendInfo +0x68 / +0x6c,
-    // SizeRamp +0x70 (BasicApp_Alpha), ColorRamp +0x74, PrimarySizeRamp +0x78, TexFrameRamp
-    // +0x7c, AxisOverrideRamp +0x80, FrameRamp +0x84, CommonTexFrameRamp +0x88,
-    // LocalTransform +0x8c (oriented, beam). Each class maps its own hashes onto these
+    // node+0xf0 (dust +0xe8): Flags +0x60, m_TextureCRC +0x64, m_BlendInfo +0x68 / +0x6c,
+    // m_SizeRamp +0x70 (BasicApp_Alpha), m_ColorRamp +0x74, m_PrimarySizeRamp +0x78, m_TexFrameRamp
+    // +0x7c, m_AxisOverrideRamp +0x80, m_FrameRamp +0x84, m_CommonTexFrameRamp +0x88,
+    // m_LocalTransform +0x8c (oriented, beam). Each class maps its own hashes onto these
     // fields (alchemy_appearances.cpp); the ramp kinds differ per class.
-    // FAppearanceRampDescriptor::Flags: the bits the bool properties of the six billboard
+    // CAppearanceRampDescriptor::Flags: the bits the bool properties of the six billboard
     // classes set (the kFlags tables of alchemy_appearances.cpp); the names are the property
     // names. A bit is only meaningful in the classes whose table lists it.
-    enum EAppearanceFlag : unsigned long
+    enum AppearanceFlag : unsigned long
     {
-        kAppFlagTriTexture = 0x1,                  // BasicApp_TriTexture (basic)
-        kAppFlagCenterOnPos = 0x1,                 // RectApp_CenterOnPos (rect)
-        kAppFlagQuadTexture = 0x2,                 // BasicApp_QuadTexture (basic, beam)
-        kAppFlagMotionBlur = 0x4,                  // BasicApp_MotionBlur (basic, rect)
-        kAppFlagUseCommonTexFrame = 0x8,           // BasicApp_UseCommonTexFrame
-        kAppFlagViewingAngleFade = 0x10,           // RectApp_ViewingAngleFade (rect, perp)
-        kAppFlagOrientedViewingAngleFade = 0x40,   // RectApp_ViewingAngleFade (oriented)
-        kAppFlagBeamDupeFirstParticle = 0x100,     // BeamApp_DupeFirstParticle
-        kAppFlagBeamDisablePlaceHolder = 0x200,    // BeamApp_DisablePlaceHolder
-        kAppFlagBeamLineAppearance = 0x400,        // BeamApp_LineAppearance
-        kAppFlagFlipTexU = 0x1000,                 // BasicApp_FlipTexU
-        kAppFlagFlipTexV = 0x2000                  // BasicApp_FlipTexV
+        APP_FLAG_TRI_TEXTURE = 0x1,                  // BasicApp_TriTexture (basic)
+        APP_FLAG_CENTER_ON_POS = 0x1,                 // RectApp_CenterOnPos (rect)
+        APP_FLAG_QUAD_TEXTURE = 0x2,                 // BasicApp_QuadTexture (basic, beam)
+        APP_FLAG_MOTION_BLUR = 0x4,                  // BasicApp_MotionBlur (basic, rect)
+        APP_FLAG_USE_COMMON_TEX_FRAME = 0x8,           // BasicApp_UseCommonTexFrame
+        APP_FLAG_VIEWING_ANGLE_FADE = 0x10,           // RectApp_ViewingAngleFade (rect, perp)
+        APP_FLAG_ORIENTED_VIEWING_ANGLE_FADE = 0x40,   // RectApp_ViewingAngleFade (oriented)
+        APP_FLAG_BEAM_DUPE_FIRST_PARTICLE = 0x100,     // BeamApp_DupeFirstParticle
+        APP_FLAG_BEAM_DISABLE_PLACE_HOLDER = 0x200,    // BeamApp_DisablePlaceHolder
+        APP_FLAG_BEAM_LINE_APPEARANCE = 0x400,        // BeamApp_LineAppearance
+        APP_FLAG_FLIP_TEX_U = 0x1000,                 // BasicApp_FlipTexU
+        APP_FLAG_FLIP_TEX_V = 0x2000                  // BasicApp_FlipTexV
     };
 
-    // FFxParticleAppearancePropertySet::Flags (+0x9c).
-    enum EParticleAppearanceFlag : unsigned long
+    // CFXParticleAppearancePropertySet::Flags (+0x9c).
+    enum ParticleAppearanceFlag : unsigned long
     {
-        kParticleFlagUseDynamicRotation = 0x1, // ParticleApp_UseDynamicRotation
-        kParticleFlagSmoothRotation = 0x2      // ParticleApp_SmoothRotation
+        PARTICLE_FLAG_USE_DYNAMIC_ROTATION = 0x1, // ParticleApp_UseDynamicRotation
+        PARTICLE_FLAG_SMOOTH_ROTATION = 0x2      // ParticleApp_SmoothRotation
     };
 
-    class FAppearanceRampDescriptor : public FFxAppearancePropertySet
+    class CAppearanceRampDescriptor : public CFXAppearancePropertySet
     {
     public:
-        FAppearanceRampDescriptor();
-        ~FAppearanceRampDescriptor() override;
+        CAppearanceRampDescriptor();
+        ~CAppearanceRampDescriptor() override;
 
-        unsigned long Flags;
+        unsigned long m_Flags;
         // BasicApp_TexName 0x1BA23359: the set stores DACOM_CRC::GetCRC32(name) only
         // (basic FUN_06218c90 and its five twins); the getter hands out "???".
-        unsigned long TextureCrc;
+        unsigned long m_TextureCRC;
         // BasicApp_BlendInfo 0x1506EB6C: {5, 2} (D3DBLEND_SRCALPHA, D3DBLEND_ONE) from every
         // builder; no property overrides it.
-        unsigned long BlendInfo[2];
-        INestedSingleRamp* SizeRamp;
-        IRampColorRamp* ColorRamp;
-        INestedSingleRamp* PrimarySizeRamp;
-        INestedSingleRamp* TexFrameRamp;
-        INestedSingleRamp* AxisOverrideRamp;
-        INestedSingleRamp* FrameRamp;
-        INestedSingleRamp* CommonTexFrameRamp;
-        IAnimatedTransform* LocalTransform;
+        unsigned long m_BlendInfo[2];
+        INestedSingleRamp* m_SizeRamp;
+        IRampColorRamp* m_ColorRamp;
+        INestedSingleRamp* m_PrimarySizeRamp;
+        INestedSingleRamp* m_TexFrameRamp;
+        INestedSingleRamp* m_AxisOverrideRamp;
+        INestedSingleRamp* m_FrameRamp;
+        INestedSingleRamp* m_CommonTexFrameRamp;
+        IAnimatedTransform* m_LocalTransform;
     };
 
-    // FxParticleAppearance's set (create FUN_0622f550, 0xa8 bytes, inner vtable
+    // CFXParticleAppearance's set (create FUN_0622f550, 0xa8 bytes, inner vtable
     // 0x0624e790): two hashed strings assigned "" -- ParticleApp_LifeName 0x0EC7A290 (inner +0x5c) and
     // ParticleApp_DeathName 0x03B76E6C (+0x7c) -- and the flags dword +0x9c = 0:
     // ParticleApp_UseDynamicRotation 0xE34C3C55 bit 0, ParticleApp_SmoothRotation
     // 0x049A6DBE bit 1 (FUN_06231930 / FUN_06231980).
-    class FFxParticleAppearancePropertySet : public FFxAppearancePropertySet
+    class CFXParticleAppearancePropertySet : public CFXAppearancePropertySet
     {
     public:
-        FFxParticleAppearancePropertySet();
+        CFXParticleAppearancePropertySet();
 
-        GENRESULT DACOM_API GetPropBool(unsigned long Hash, unsigned char* Out) override;
-        GENRESULT DACOM_API SetPropBool(unsigned long Hash, unsigned char Value) override;
-        GENRESULT DACOM_API GetPropName(unsigned long Hash, const char** Out) override;
-        GENRESULT DACOM_API SetPropName(unsigned long Hash, const char* Text) override;
-        int DACOM_API EnumerateProps(FNodePropertyRowCallback Callback, void* Context) override;
+        Genresult DACOM_API GetPropBool(unsigned long hash, unsigned char* out) override;
+        Genresult DACOM_API SetPropBool(unsigned long hash, unsigned char value) override;
+        Genresult DACOM_API GetPropName(unsigned long hash, const char** out) override;
+        Genresult DACOM_API SetPropName(unsigned long hash, const char* text) override;
+        int DACOM_API EnumerateProps(NodePropertyRowCallback callback, void* context) override;
 
-        FFxHashedName LifeName;
-        FFxHashedName DeathName;
-        unsigned long Flags;
+        FXHashedName m_LifeName;
+        FXHashedName m_DeathName;
+        unsigned long m_Flags;
     };
 
-    // FxMeshAppearance's set (inner ctor FUN_06224710, create FUN_06224b60, 0x90 bytes,
+    // CFXMeshAppearance's set (inner ctor FUN_06224710, create FUN_06224b60, 0x90 bytes,
     // inner vtable 0x0624dff0): MeshApp_MeshId 0x0B7EE41C int +0x5c = 0, MeshApp_MeshName
     // 0x18DADCA8 hashed string +0x60 = "", MeshApp_UseParticleTransform 0x001FC112 byte
     // +0x80 = 0, MeshApp_ParticleTransform 0xF0004D58 +0x84 = a default FxAnimatedTransform.
-    class FFxMeshAppearancePropertySet : public FFxAppearancePropertySet
+    class CFXMeshAppearancePropertySet : public CFXAppearancePropertySet
     {
     public:
-        FFxMeshAppearancePropertySet();
-        ~FFxMeshAppearancePropertySet() override;
+        CFXMeshAppearancePropertySet();
+        ~CFXMeshAppearancePropertySet() override;
 
-        GENRESULT DACOM_API GetPropBool(unsigned long Hash, unsigned char* Out) override;
-        GENRESULT DACOM_API SetPropBool(unsigned long Hash, unsigned char Value) override;
-        GENRESULT DACOM_API GetPropInt(unsigned long Hash, unsigned long* Out) override;
-        GENRESULT DACOM_API SetPropInt(unsigned long Hash, unsigned long Value) override;
-        GENRESULT DACOM_API GetPropName(unsigned long Hash, const char** Out) override;
-        GENRESULT DACOM_API SetPropName(unsigned long Hash, const char* Text) override;
-        GENRESULT DACOM_API GetPropTransform(unsigned long Hash, IAnimatedTransform** Out) override;
-        int DACOM_API EnumerateProps(FNodePropertyRowCallback Callback, void* Context) override;
+        Genresult DACOM_API GetPropBool(unsigned long hash, unsigned char* out) override;
+        Genresult DACOM_API SetPropBool(unsigned long hash, unsigned char value) override;
+        Genresult DACOM_API GetPropInt(unsigned long hash, unsigned long* out) override;
+        Genresult DACOM_API SetPropInt(unsigned long hash, unsigned long value) override;
+        Genresult DACOM_API GetPropName(unsigned long hash, const char** out) override;
+        Genresult DACOM_API SetPropName(unsigned long hash, const char* text) override;
+        Genresult DACOM_API GetPropTransform(unsigned long hash, IAnimatedTransform** out) override;
+        int DACOM_API EnumerateProps(NodePropertyRowCallback callback, void* context) override;
 
-        unsigned long MeshId;
-        FFxHashedName MeshName;
-        unsigned char bUseParticleTransform;
-        IAnimatedTransform* ParticleTransform;
+        unsigned long m_MeshID;
+        FXHashedName m_MeshName;
+        unsigned char m_UseParticleTransform;
+        IAnimatedTransform* m_ParticleTransform;
     };
 
     // Owning effect record: its node reference has observable copy/assignment calls.
-    struct FFxEffectNodeRec
+    struct FXEffectNodeRec
     {
-        IDAComponent* Node;
+        IDAComponent* node;
         // Retail list record +4: the archetype rec16's first dword (Rec.A). 0 = node
         // looked up through Alchemy+0x2C, non-zero = "FxNode" group.
         // FUN_0621eed0 0621f52b gates the child-duration pass on Kind == 1.
-        unsigned long Kind;
-        unsigned long Id;
-        unsigned long Parent;
+        unsigned long kind;
+        unsigned long id;
+        unsigned long parent;
 
-        FFxEffectNodeRec(IDAComponent* InitialNode, unsigned long InitialKind,
-                         unsigned long InitialId, unsigned long InitialParent)
-            : Node(InitialNode)
+        FXEffectNodeRec(IDAComponent* initialNode, unsigned long initialKind,
+                         unsigned long initialID, unsigned long initialParent)
+            : node(initialNode)
         {
             // 062209e0: the reference is published before AddRef.
-            if (Node != nullptr)
-                Node->AddRef();
-            Kind = InitialKind;
-            Id = InitialId;
-            Parent = InitialParent;
+            if (node != nullptr)
+                node->AddRef();
+            kind = initialKind;
+            id = initialID;
+            parent = initialParent;
         }
 
-        FFxEffectNodeRec(const FFxEffectNodeRec& Other) : Node(Other.Node)
+        FXEffectNodeRec(const FXEffectNodeRec& other) : node(other.node)
         {
             // 06222af0: read the scalar fields after the AddRef callback.
-            if (Node != nullptr)
-                Node->AddRef();
-            Kind = Other.Kind;
-            Id = Other.Id;
-            Parent = Other.Parent;
+            if (node != nullptr)
+                node->AddRef();
+            kind = other.kind;
+            id = other.id;
+            parent = other.parent;
         }
 
-        FFxEffectNodeRec& operator=(const FFxEffectNodeRec& Other)
+        FXEffectNodeRec& operator=(const FXEffectNodeRec& other)
         {
             // 06222d70 has no self-assignment guard and releases before acquiring.
-            if (Node != nullptr)
+            if (node != nullptr)
             {
-                Node->Release();
-                Node = nullptr;
+                node->Release();
+                node = nullptr;
             }
-            Node = Other.Node;
-            if (Node != nullptr)
-                Node->AddRef();
-            Kind = Other.Kind;
-            Id = Other.Id;
-            Parent = Other.Parent;
+            node = other.node;
+            if (node != nullptr)
+                node->AddRef();
+            kind = other.kind;
+            id = other.id;
+            parent = other.parent;
             return *this;
         }
 
-        ~FFxEffectNodeRec() noexcept(false)
+        ~FXEffectNodeRec() noexcept(false)
         {
             // 0621f5f0: clear only after Release returns.
-            if (Node != nullptr)
+            if (node != nullptr)
             {
-                Node->Release();
-                Node = nullptr;
+                node->Release();
+                node = nullptr;
             }
         }
     };
 
     // No QI: the caller supplies its live FileSystem interface.
-    struct FAleChunk
+    struct ALEChunk
     {
-        IFileSystem* Filesys;
-        unsigned long Handle;
+        IFileSystem* m_Filesys;
+        unsigned long m_Handle;
 
-        FAleChunk() : Filesys(nullptr), Handle(0xFFFFFFFF) {}
-        ~FAleChunk() { CloseChunk(); }
+        ALEChunk() : m_Filesys(nullptr), m_Handle(0xFFFFFFFF) {}
+        ~ALEChunk() { CloseChunk(); }
 
-        int OpenNode(const char* Name);
+        int OpenNode(const char* name);
 
-        void CreateNode(const char* Name);
+        void CreateNode(const char* name);
 
-        bool OpenChunk(IFileSystem* Fs, const char* Name, unsigned char bWrite);
+        bool OpenChunk(IFileSystem* fs, const char* name, unsigned char write);
 
         void CloseChunk();
 
-        int ReadBytes(void* Buffer, unsigned long Size);
+        int ReadBytes(void* buffer, unsigned long size);
 
-        int WriteBytes(const void* Buffer, unsigned long Size);
+        int WriteBytes(const void* buffer, unsigned long size);
 
         // FUN_06223070: uint16 length + bytes; odd length gets 1 pad byte. < 0 on failure.
-        int ReadString(char* Buffer, unsigned long MaxChars);
+        int ReadString(char* buffer, unsigned long maxChars);
 
         // FUN_06222f80: uint16 (strlen+1 or 0) + bytes + odd pad.
-        int WriteString(const char* Text);
+        int WriteString(const char* text);
     };
 
     // IGenericFx::GetNodeFlags / SetNodeFlags (the node flags, node-base +0x4).
-    enum EFxNodeFlag : unsigned long
+    enum FXNodeFlag : unsigned long
     {
-        kNodeFlagLifetimeOver = 0x1,   // TickLifetime: Age_ > Duration_
-        kNodeFlagSkipNodeAnim = 0x2,   // skip the Node_Transform animation in the compose
-        kNodeFlagLocalXformSet = 0x4,  // the raw transform was set from outside
-        kNodeFlagWorldXformSet = 0x8,  // the composed transform was set from outside
-        kNodeFlagDead = 0x80000000    // IsNodeDead
+        NODE_FLAG_LIFETIME_OVER = 0x1,   // TickLifetime: Age_ > Duration_
+        NODE_FLAG_SKIP_NODE_ANIM = 0x2,   // skip the Node_Transform animation in the compose
+        NODE_FLAG_LOCAL_XFORM_SET = 0x4,  // the raw transform was set from outside
+        NODE_FLAG_WORLD_XFORM_SET = 0x8,  // the composed transform was set from outside
+        NODE_FLAG_DEAD = 0x80000000    // IsNodeDead
     };
 
     // IFxNode returned by QI. The property protocol (retail IFxNodePropertySet, the set
-    // reached through outer +0x80) is not on this interface: see FFxNodePropertySet above
-    // and FGenericFxObjectBase's GetProp* / SetProp* (alchemy_genericfx.h).
+    // reached through outer +0x80) is not on this interface: see CFXNodePropertySet above
+    // and CGenericFXObjectBase's GetProp* / SetProp* (alchemy_genericfx.h).
     struct IGenericFx : IDAComponent
     {
         // +0x0C -- clone this node: every outer vtable thunks it into the class's clone
@@ -684,20 +684,20 @@ namespace AlchemyImpl
         // (FUN_0623fc30 and the per-family FUN_06245b30 / FUN_06244f90 / FUN_06244120), the
         // class's set cache. The property set is shared with this node, not created.
         // Caller: the node library's FUN_06227710.
-        virtual GENRESULT DACOM_API CloneNode(IDAComponent** Out) = 0;               // +0x0C
+        virtual Genresult DACOM_API CloneNode(IDAComponent** out) = 0;               // +0x0C
         // +0x10 -- the node-transform compose, forwarded to the node sub-object's slot 2
         // (FxNode FUN_06202640 this+4, mesh FUN_06226e60 this+0xc) into FUN_062401a0 or a
         // class override (the mesh's FUN_06225240). The caller, IAlchemy LAB_062016c0 /
         // FUN_06201620, pushes (A, &DAT_06257880); FUN_062401a0 never reads A.
-        virtual GENRESULT DACOM_API ComposeNodeTransform(void* Unused,
-                                                         const Transform* Parent) = 0;  // +0x10
+        virtual Genresult DACOM_API ComposeNodeTransform(void* unused,
+                                                         const Transform* parent) = 0;  // +0x10
         // +0x14 -- the per-node update, forwarded to the node sub-object's slot 3. The shared
         // default is FUN_06240180 (TickLifetime through the vtable); FxNode's outer thunk
-        // FUN_06202660 lands there. Overrides: the mesh FUN_06225470, FLBeamAppearance
+        // FUN_06202660 lands there. Overrides: the mesh FUN_06225470, CFLBeamAppearance
         // FUN_0620de30, the emitters LAB_0621b9d0 cone / LAB_0621d360 cube / LAB_0623bcf0
         // sphere (each ends in the shared emitter body FUN_06245bf0). Caller: IAlchemy
         // LAB_06201870 / FUN_06201810, every frame from IFxEffect slot 8 (FUN_0621f730).
-        virtual GENRESULT DACOM_API UpdateNode(float Dt) = 0;                        // +0x14
+        virtual Genresult DACOM_API UpdateNode(float dt) = 0;                        // +0x14
         // +0x18 -- the per-node draw (IAlchemy LAB_06201910). Shared default FUN_062403f0
         // returns 0 (FxNode's thunk FUN_06202680). Each appearance's draw sits on the outer
         // vtable's +0x18 adjustor thunk (this+0xc -> node vt+0x10): basic FUN_06218dc0
@@ -705,20 +705,20 @@ namespace AlchemyImpl
         // FUN_0622e9d0 @0624e2f0 -> FUN_0622c500, beam FUN_0620dee0 @0624b7e8 ->
         // FUN_06205620, perp FUN_06235700 @0624e9e8 -> FUN_06233170, dust FUN_06212240
         // @0624c1d0 -> FUN_0620fcb0; the particle appearance's is FUN_06231de0 (return 0).
-        virtual GENRESULT DACOM_API DrawOrEnqueue() = 0;                            // +0x18
+        virtual Genresult DACOM_API DrawOrEnqueue() = 0;                            // +0x18
         // +0x1C -- the sign bit of the node flags, i.e. "this node is dead". Identical on
         // every outer vtable (FxNode LAB_062026a0, cone emitter LAB_0621c180, basic
         // appearance LAB_06218de0, field LAB_0620ea00, ...). Callers test AL: the effect
         // walks skip a dead node, the emitter body FUN_06245bf0 drops a dead appearance.
-        virtual GENRESULT DACOM_API IsNodeDead() = 0;                                // +0x1C
+        virtual Genresult DACOM_API IsNodeDead() = 0;                                // +0x1C
         // +0x20 -- node+4 (FxNode LAB_062026d0, cone LAB_0621c1b0, basic appearance
         // FUN_06218e10, field LAB_0620ea30). IAlchemy's update walk (FUN_06201810) reads
         // bit 0 (lifetime expired) through it.
-        virtual GENRESULT DACOM_API GetNodeFlags(unsigned long* Out) = 0;            // +0x20
+        virtual Genresult DACOM_API GetNodeFlags(unsigned long* out) = 0;            // +0x20
         // +0x24 (FxNode LAB_062026f0, basic appearance FUN_06218e30, field LAB_0620ea50).
         // The emitters override it with FUN_06245bb0, which first tells a bound appearance
         // to drop its emitter count (appearance +0xc8) when the new flags are negative.
-        virtual GENRESULT DACOM_API SetNodeFlags(unsigned long Flags) = 0;           // +0x24
+        virtual Genresult DACOM_API SetNodeFlags(unsigned long flags) = 0;           // +0x24
         virtual IDAComponent* DACOM_API GetAttachParent() = 0;                       // +0x28 FUN_06201e90 RET 4
         virtual IDAComponent* DACOM_API GetFirstChild() = 0;                         // +0x2C FUN_06201e00 RET 4
         virtual IDAComponent* DACOM_API GetPrevSibling() = 0;                        // +0x30 FUN_06201f00 RET 4
@@ -732,158 +732,158 @@ namespace AlchemyImpl
         //   Index 1 = the raw local transform (node+0x1c; set ORs flag 0x4),
         //   any other Index -> 0xfffffffe, nothing written.
         // The setter copies 12 floats in; the getter hands out the slot's address.
-        virtual GENRESULT DACOM_API SetNodeTransform(unsigned long Index,
-                                                     const Transform* Source) = 0;  // +0x3C
-        virtual GENRESULT DACOM_API GetNodeTransform(unsigned long Index,
-                                                     Transform** OutSlot) = 0;      // +0x40
+        virtual Genresult DACOM_API SetNodeTransform(unsigned long index,
+                                                     const Transform* source) = 0;  // +0x3C
+        virtual Genresult DACOM_API GetNodeTransform(unsigned long index,
+                                                     Transform** outSlot) = 0;      // +0x40
         // LAB_06240150, shared by every node class: Age (+0x84) += Dt; flag bit 0 once
         // Age > Duration (+0x88), strictly. It is slot 17 (+0x44) of the NODE sub-object's
         // vtable (e.g. 0624d3c8+0x44 for the cone emitter), which the port folds into this
         // interface. The OUTER vtable's +0x44 is a this+N thunk into FUN_0623ffb0 (FxNode
         // LAB_06202770, cone LAB_0621c250, basic appearance FUN_06218eb0) --
-        // FGenericFxObjectBase::ComputeRelativeTransform. Nothing outside a node calls this
+        // CGenericFXObjectBase::ComputeRelativeTransform. Nothing outside a node calls this
         // slot through the interface.
-        virtual GENRESULT DACOM_API TickLifetime(float Dt) = 0;                      // +0x44 LAB_06240150 (this in ECX)
-        virtual GENRESULT DACOM_API SetParent(IDAComponent* Parent) = 0;             // +0x48 FUN_06201e00 RET 8
-        virtual GENRESULT DACOM_API SetFirstChild(IDAComponent* Child) = 0;          // +0x4C FUN_06201e00 RET 8
-        virtual GENRESULT DACOM_API SetPrevSibling(IDAComponent* Prev) = 0;          // +0x50 FUN_06201e00 RET 8
-        virtual GENRESULT DACOM_API SetNextSibling(IDAComponent* Next) = 0;          // +0x54 FUN_06201e00 RET 8
+        virtual Genresult DACOM_API TickLifetime(float dt) = 0;                      // +0x44 LAB_06240150 (this in ECX)
+        virtual Genresult DACOM_API SetParent(IDAComponent* parent) = 0;             // +0x48 FUN_06201e00 RET 8
+        virtual Genresult DACOM_API SetFirstChild(IDAComponent* child) = 0;          // +0x4C FUN_06201e00 RET 8
+        virtual Genresult DACOM_API SetPrevSibling(IDAComponent* prev) = 0;          // +0x50 FUN_06201e00 RET 8
+        virtual Genresult DACOM_API SetNextSibling(IDAComponent* next) = 0;          // +0x54 FUN_06201e00 RET 8
         // +0x58..+0x6C are three float get/set pairs on the node block, identical on every
         // outer vtable (node at outer+4 for FxNode/emitters/fields, outer+0xc for the
         // appearances): +0x58/+0x5C node+0x8c (the ramp "outer" time every property
         // evaluation passes first), +0x60/+0x64 node+0x84 (Age), +0x68/+0x6C node+0x88
         // (Duration) (FxNode LAB_062027c0..LAB_06202860, cone emitter LAB_0621c2a0..
         // LAB_0621c340, basic appearance LAB_06219190..LAB_06219230, field LAB_0620eb20..
-        // LAB_0620ebc0). The setters take the float by value; FFxEffectObject's walks
+        // LAB_0620ebc0). The setters take the float by value; CFXEffectObject's walks
         // (slot 6 -> +0x5C, slot 5 -> +0x64, slot 14 -> +0x88) forward it to every node.
-        virtual GENRESULT DACOM_API GetNodeOuterTime(float* Out) = 0;                // +0x58
-        virtual GENRESULT DACOM_API SetNodeOuterTime(float OuterTime) = 0;          // +0x5C
-        virtual GENRESULT DACOM_API GetNodeAge(float* Out) = 0;                      // +0x60
-        virtual GENRESULT DACOM_API SetNodeAge(float Age) = 0;                      // +0x64
+        virtual Genresult DACOM_API GetNodeOuterTime(float* out) = 0;                // +0x58
+        virtual Genresult DACOM_API SetNodeOuterTime(float outerTime) = 0;          // +0x5C
+        virtual Genresult DACOM_API GetNodeAge(float* out) = 0;                      // +0x60
+        virtual Genresult DACOM_API SetNodeAge(float age) = 0;                      // +0x64
         // +0x68 -- node+0x88 (Duration). Both retail call sites (0x0621ee6b, 0x0621f555)
         // push one out-argument and FLD it afterwards.
-        virtual GENRESULT DACOM_API GetSubtreeDuration(float* OutSeconds) = 0;
+        virtual Genresult DACOM_API GetSubtreeDuration(float* outSeconds) = 0;
         // +0x6C -- stores node+0x88. Callers push FLT_MAX (0x0620156b) or the accumulator of
         // the GetSubtreeDuration loop (0x0621f5c1).
-        virtual GENRESULT DACOM_API SetNodeDuration(float Value) = 0;
+        virtual Genresult DACOM_API SetNodeDuration(float value) = 0;
         // +0x70, __thiscall, no arguments: the factory name, [[node+0x80]+0x14] (appearance
         // outers LAB_0620def0 (beam) / 0x06218dd0 / ..., field outer LAB_0620e9f0). The beam
-        // fill FUN_06205720 compares it against "FLBeamField".
-        virtual const char* DACOM_API GetFxFactoryName() = 0;
+        // fill FUN_06205720 compares it against "CFLBeamField".
+        virtual const char* DACOM_API GetFXFactoryName() = 0;
         // +0x74 / +0x78 / +0x7C -- the node's instance name. Every outer forwards them to its
         // property set's +0x14 / +0x10 / +0xC (dust LAB_06212470/490/4b0, particle
         // LAB_06232010/030/050, FxNode LAB_062028b0/LAB_062028d0/FUN_062028f0). Readers:
         // FindNode FUN_06202180 (+0x74) and the node-by-name search FUN_062274b0 (+0x78).
-        virtual GENRESULT DACOM_API GetInstanceNameHash(unsigned long* Out) = 0;     // +0x74
-        virtual GENRESULT DACOM_API GetInstanceName(const char** Out) = 0;           // +0x78
-        virtual GENRESULT DACOM_API SetInstanceName(const char* Name) = 0;           // +0x7C
+        virtual Genresult DACOM_API GetInstanceNameHash(unsigned long* out) = 0;     // +0x74
+        virtual Genresult DACOM_API GetInstanceName(const char** out) = 0;           // +0x78
+        virtual Genresult DACOM_API SetInstanceName(const char* name) = 0;           // +0x7C
         // +0x80 -- the node's property set (node+0x7c, the set's outer), AddRef'd. The same
         // body in all fifteen outer vtables (FxNode 06202880, cone 0621c360, cube 0621db40,
         // sphere 0623c560, the appearances 0620e0e0 / 06212440 / 06219250 / 062270a0 /
         // 0622ebd0 / 06231fe0 / 06235900 / 0623ae50, the fields 0620ebe0 / 062139c0 /
         // 06236c50). Callers: the .ale reader and writer.
-        virtual GENRESULT DACOM_API GetPropertySet(IFxNodePropertySet** Out) = 0;  // +0x80
+        virtual Genresult DACOM_API GetPropertySet(IFxNodePropertySet** out) = 0;  // +0x80
         // +0x84 / +0x88 -- node+0x90, seeded to 1.0 by FUN_0623fb80 (FxNode LAB_06202910 /
         // LAB_06202930, cone emitter LAB_0621c3f0 / LAB_0621c410, basic appearance
         // LAB_062192e0 / FUN_06219300, field LAB_0620ec70 / LAB_0620ec90). The only known
         // reader is the emitter body FUN_06245bf0, which evaluates Emitter_LODCurve at
         // (node+0x8c, node+0x90) -- hence the name. Setter reached from IFxEffect slot 14
         // (LAB_0621f850).
-        virtual GENRESULT DACOM_API GetNodeLodInput(float* Out) = 0;                 // +0x84
-        virtual GENRESULT DACOM_API SetNodeLodInput(float LodInput) = 0;            // +0x88
+        virtual Genresult DACOM_API GetNodeLODInput(float* out) = 0;                 // +0x84
+        virtual Genresult DACOM_API SetNodeLODInput(float lodInput) = 0;            // +0x88
         // +0x8C -- one out-parameter (callers 0x0621f8a7 / 0x0621f8c7).
-        // TODO: the port's FFxEffectObject reads four floats out of it (x, y, z, radius),
+        // TODO: the port's CFXEffectObject reads four floats out of it (x, y, z, radius),
         // which is consistent but not proven -- retail only reads the first.
-        virtual GENRESULT DACOM_API GetBoundingSphere(float* OutSphere) = 0;
+        virtual Genresult DACOM_API GetBoundingSphere(float* outSphere) = 0;
         // +0x90 / +0x94 / +0x98 -- "is an appearance / emitter / field": byte node+0x94 /
         // +0x95 / +0x96 (FxNode LAB_06202960/980/9a0, cone LAB_0621c440/460/480, basic
         // appearance FUN_06219330/350/370, field LAB_0620ecc0/ce0/d00). FUN_0623fb80 zeroes
         // all three; the shared appearance init, the three emitter constructors and the
         // seven field constructors each set one. The effect's Slot11/Slot13 flag bits
         // 4/1/2 select them.
-        virtual GENRESULT DACOM_API GetIsAppearance(unsigned char* Out) = 0;          // +0x90
-        virtual GENRESULT DACOM_API GetIsEmitter(unsigned char* Out) = 0;             // +0x94
-        virtual GENRESULT DACOM_API GetIsField(unsigned char* Out) = 0;               // +0x98
-        virtual GENRESULT DACOM_API AssociateAppearance(IDAComponent* Appearance) = 0; // +0x9C FUN_06245b50
+        virtual Genresult DACOM_API GetIsAppearance(unsigned char* out) = 0;          // +0x90
+        virtual Genresult DACOM_API GetIsEmitter(unsigned char* out) = 0;             // +0x94
+        virtual Genresult DACOM_API GetIsField(unsigned char* out) = 0;               // +0x98
+        virtual Genresult DACOM_API AssociateAppearance(IDAComponent* appearance) = 0; // +0x9C FUN_06245b50
         // +0xA0 on a field: the closing call of a field pass, after Begin (+0x9C) and the
         // per-particle Apply (+0xA4). Every field's body returns 0 (gravity 06224290, air
         // 06214ce0, radial 06236f80, beam field 0620ed40). Callers: EndFields
         // (FUN_06244660) and the appearances' field walks (FUN_06218780).
-        virtual GENRESULT DACOM_API EndField() = 0;                                  // +0xA0
+        virtual Genresult DACOM_API EndField() = 0;                                  // +0xA0
         // +0xA4 on an appearance: fill this appearance's particles into the draw context
         // the batch flush FUN_06201cc0 has already begun (called for every appearance in a
-        // batch list, between the head's +0x9C begin and +0xA0 draw). FxBasicAppearance:
-        // LAB_062194b0 -> LAB_06217a60 = ++G_DrawCounters[3], then FUN_06216550 or
+        // batch list, between the head's +0x9C begin and +0xA0 draw). CFXBasicAppearance:
+        // LAB_062194b0 -> LAB_06217a60 = ++g_DrawCounters[3], then FUN_06216550 or
         // FUN_06216f20 by descriptor flag 2.
-        virtual GENRESULT DACOM_API FillBatchedGeometry() = 0;
+        virtual Genresult DACOM_API FillBatchedGeometry() = 0;
         // +0xA8 on an appearance: all eight bodies are `mov eax, 0xfffffff9; ret 4` (basic
         // 062194f0, rect 0623b2c0, oriented 0622ed40, beam 0620e2a0, perp 06235b60, dust
         // 062125b0, particle 06232150, mesh 06227210) and alchemy.dll has no caller.
         // TODO: purpose unknown.
-        virtual GENRESULT DACOM_API Pad42() = 0;                                     // +0xA8
-        virtual GENRESULT DACOM_API AssociateField(IDAComponent* Field) = 0;         // +0xAC FUN_062443b0
+        virtual Genresult DACOM_API Pad42() = 0;                                     // +0xA8
+        virtual Genresult DACOM_API AssociateField(IDAComponent* field) = 0;         // +0xAC FUN_062443b0
         // +0xB0 -- erase one entry of the associated-field vector (FUN_06244430).
-        virtual GENRESULT DACOM_API RemoveField(IDAComponent* Field) = 0;            // +0xB0
+        virtual Genresult DACOM_API RemoveField(IDAComponent* field) = 0;            // +0xB0
         // +0xB4 -- on every appearance a this+0xc thunk into FUN_06244580: Begin every
         // associated field. Bracketed with +0xC0 (FUN_06244660) around the emitter's spawn
         // loop in FUN_06245bf0.
-        virtual GENRESULT DACOM_API BeginFields() = 0;                               // +0xB4
+        virtual Genresult DACOM_API BeginFields() = 0;                               // +0xB4
         // +0xB8 -- on every appearance a this+0xc thunk into FUN_062445c0 (basic
         // LAB_062195b0). The emitter samplers call it with the same (Six, Age, Duration) they
         // then pass to +0xBC, and skip +0xBC when it returns negative.
-        virtual GENRESULT DACOM_API TestParticleSpawn(const float* Six, float Age,
-                                                      float Duration) = 0;           // +0xB8
+        virtual Genresult DACOM_API TestParticleSpawn(const float* six, float age,
+                                                      float duration) = 0;           // +0xB8
         // +0xBC -- the spawn (rect FUN_0623b410). Six = 6 floats (pos+vel); Age lands at
         // item+0x24 and Duration at +0x28, so the caller can seed a non-zero initial Age.
-        virtual GENRESULT DACOM_API SpawnParticle(const float* Six, float Age,
-                                                  float Duration) = 0;               // +0xBC
+        virtual Genresult DACOM_API SpawnParticle(const float* six, float age,
+                                                  float duration) = 0;               // +0xBC
         // +0xC0 -- appearance this+0xc thunk into FUN_06244660, the closing half of the
         // +0xB4 field pass: EndField on every associated field.
-        virtual GENRESULT DACOM_API EndFields() = 0;                                 // +0xC0
+        virtual Genresult DACOM_API EndFields() = 0;                                 // +0xC0
         // +0xC4 / +0xC8 -- increment / decrement node+0xb0, identical on all eight
         // appearance vtables (basic LAB_062195e0 / LAB_06219600, beam LAB_0620e3d0 /
         // LAB_0620e3f0, rect LAB_0623b3b0 / LAB_0623b3d0 ...). The emitter increments it
         // when it binds the appearance (FUN_06245b50) and decrements it when the emitter
         // dies (FUN_06245bb0); the appearance update only lets the appearance expire once
         // this count and its particle list are both empty.
-        virtual GENRESULT DACOM_API AddEmitterRef() = 0;                             // +0xC4
-        virtual GENRESULT DACOM_API ReleaseEmitterRef() = 0;                         // +0xC8
-        virtual GENRESULT DACOM_API GetLiveInstanceCount(unsigned long* Out) = 0;    // +0xCC LAB_06219500
-        virtual GENRESULT DACOM_API GetQueuedVertCount(unsigned long* Out) = 0;      // +0xD0 (each appearance's own body; basic LAB_06219520)
-        virtual GENRESULT DACOM_API GetQueuedIndexCount(unsigned long* Out) = 0;     // +0xD4 (each appearance's own body; basic LAB_06219540)
+        virtual Genresult DACOM_API AddEmitterRef() = 0;                             // +0xC4
+        virtual Genresult DACOM_API ReleaseEmitterRef() = 0;                         // +0xC8
+        virtual Genresult DACOM_API GetLiveInstanceCount(unsigned long* out) = 0;    // +0xCC LAB_06219500
+        virtual Genresult DACOM_API GetQueuedVertCount(unsigned long* out) = 0;      // +0xD0 (each appearance's own body; basic LAB_06219520)
+        virtual Genresult DACOM_API GetQueuedIndexCount(unsigned long* out) = 0;     // +0xD4 (each appearance's own body; basic LAB_06219540)
         // IFxAppearance +0xD8 / +0xDC (node +0x84 / +0x88): count and indexed
         // field getter. FUN_06244510 takes Index and Out; success writes the field
         // and AddRefs it, an invalid index reports -1 without changing Out.
-        virtual GENRESULT DACOM_API GetAssociatedFieldCount(unsigned long* Out) = 0;
-        virtual GENRESULT DACOM_API GetAssociatedFieldAt(unsigned long Index,
-                                                        IDAComponent** Out) = 0;
+        virtual Genresult DACOM_API GetAssociatedFieldCount(unsigned long* out) = 0;
+        virtual Genresult DACOM_API GetAssociatedFieldAt(unsigned long index,
+                                                        IDAComponent** out) = 0;
         // Port-only: after +0xDC. Kind 2/3/0x103/0x104 setters are IFxNodePropertySet,
         // not IFxNode +0x30/+0x38/+0x4C (those are prev / sort key / first-child).
-        virtual GENRESULT DACOM_API SetLiveInstanceCount(unsigned long Count) = 0;
+        virtual Genresult DACOM_API SetLiveInstanceCount(unsigned long count) = 0;
         // Port-only: IFxField +0x9C Begin (LAB_062241a0 / LAB_06214bf0 / LAB_06236ea0).
         // Appearance is the appearance whose particles this field is about to act on
         // (retail Begin's one stack argument, RET 8). The Begin bodies that need a
         // transform take this field's transform relative to it through node slot 7,
         // FUN_0623ffb0 (Gravity LAB_062241a0 0x06224219, Air 0x06214c69, Radial
-        // 0x06236f19, Collide 0x0621ab3d) -- FGenericFxObjectBase::ComputeRelativeTransform.
-        virtual void DACOM_API BeginField(IDAComponent* Appearance) = 0;
+        // 0x06236f19, Collide 0x0621ab3d) -- CGenericFXObjectBase::ComputeRelativeTransform.
+        virtual void DACOM_API BeginField(IDAComponent* appearance) = 0;
         // Port-only: FUN_06230370 +0xa4(field, pos+0xC, age+0x24).
-        virtual void DACOM_API ApplyFieldToVel(float* PosVel6, float* Age) = 0;
+        virtual void DACOM_API ApplyFieldToVel(float* posVel6, float* age) = 0;
         virtual IDAComponent* DACOM_API GetAssociatedField() = 0;
         // Port-only: the billboard property set the draws read through node+0xf0 (dust
-        // +0xe8) -- the node's shared FAppearanceRampDescriptor. Only the six billboard
+        // +0xe8) -- the node's shared CAppearanceRampDescriptor. Only the six billboard
         // appearances have one; every other node returns nullptr. No reference is added.
-        virtual const FAppearanceRampDescriptor* DACOM_API GetAppearanceRampDescriptor() = 0;
+        virtual const CAppearanceRampDescriptor* DACOM_API GetAppearanceRampDescriptor() = 0;
 
         // Port-only: node+0x8c, the "OuterTime" every appearance ramp Eval passes first;
         // the same storage as Get/SetNodeOuterTime (+0x58 / +0x5C).
         virtual float DACOM_API GetAppearanceOuterTime() = 0;
-        virtual GENRESULT DACOM_API SetAppearanceOuterTime(float Time) = 0;
+        virtual Genresult DACOM_API SetAppearanceOuterTime(float time) = 0;
 
         // Port-only position. Retail has this method -- FUN_06215f40 / FUN_0620e430 /
         // FUN_0620be90 are its three bodies -- but its real slot is not known (not +0x68).
-        virtual GENRESULT DACOM_API EmitOne(const float* Six, float Age,
-                                            float Duration) = 0;
+        virtual Genresult DACOM_API EmitOne(const float* six, float age,
+                                            float duration) = 0;
 
         // Retail +0x9C / +0xA0 on the four batched appearances' outer vtables (basic
         // FUN_06219390 / FUN_062193b0, rect, perp FUN_06235a40 / FUN_06235a60, beam
@@ -894,9 +894,9 @@ namespace AlchemyImpl
         // order is not an ABI constraint: no retail DLL is loaded).
         // BeginBatchedDraw is FUN_06240f50(ctx, 4, Verts, Indices) folded to 0 / -1 in all
         // four bodies. EndBatchedDraw differs per kind.
-        virtual GENRESULT DACOM_API BeginBatchedDraw(unsigned long Verts,
-                                                     unsigned long Indices) = 0;
-        virtual GENRESULT DACOM_API EndBatchedDraw() = 0;
+        virtual Genresult DACOM_API BeginBatchedDraw(unsigned long verts,
+                                                     unsigned long indices) = 0;
+        virtual Genresult DACOM_API EndBatchedDraw() = 0;
     };
 
     // ---- Keyed ramps ----------------------------------------------------------------------
@@ -920,47 +920,47 @@ namespace AlchemyImpl
     // +0x20 cached segment, +0x24 interpolator, +0x28 RefCount.
     struct IRampSingle : IDAComponent
     {
-        virtual GENRESULT DACOM_API Reset() = 0;                                      // +0x0C 06208c50
-        virtual GENRESULT DACOM_API CopyFrom(IRampSingle* Other) = 0;                 // +0x10 06242810
-        virtual int DACOM_API AddKey(float Time, const float* Value) = 0;             // +0x14 06208c90
-        virtual GENRESULT DACOM_API RemoveKey(int Index) = 0;                         // +0x18 06208d80
-        virtual double DACOM_API Eval(float Time) = 0;                                // +0x1C 06242b10 (ST0)
-        virtual GENRESULT DACOM_API GetKeyTime(int Index, float* Out) = 0;            // +0x20 06208e00
-        virtual GENRESULT DACOM_API GetKeyValue(int Index, float* Out) = 0;           // +0x24 06208e20
-        virtual GENRESULT DACOM_API SetKeyTime(int Index, float Time,
-                                               int* OutNewIndex) = 0;                 // +0x28 06208e40
-        virtual GENRESULT DACOM_API SetKeyValue(int Index, const float* Value) = 0;   // +0x2C 062090f0
+        virtual Genresult DACOM_API Reset() = 0;                                      // +0x0C 06208c50
+        virtual Genresult DACOM_API CopyFrom(IRampSingle* other) = 0;                 // +0x10 06242810
+        virtual int DACOM_API AddKey(float time, const float* value) = 0;             // +0x14 06208c90
+        virtual Genresult DACOM_API RemoveKey(int index) = 0;                         // +0x18 06208d80
+        virtual double DACOM_API Eval(float time) = 0;                                // +0x1C 06242b10 (ST0)
+        virtual Genresult DACOM_API GetKeyTime(int index, float* out) = 0;            // +0x20 06208e00
+        virtual Genresult DACOM_API GetKeyValue(int index, float* out) = 0;           // +0x24 06208e20
+        virtual Genresult DACOM_API SetKeyTime(int index, float time,
+                                               int* outNewIndex) = 0;                 // +0x28 06208e40
+        virtual Genresult DACOM_API SetKeyValue(int index, const float* value) = 0;   // +0x2C 062090f0
         virtual unsigned long DACOM_API GetMode() = 0;                                // +0x30 06209110
-        virtual GENRESULT DACOM_API SetMode(unsigned long Mode) = 0;                  // +0x34 06242880
+        virtual Genresult DACOM_API SetMode(unsigned long mode) = 0;                  // +0x34 06242880
         virtual int DACOM_API GetKeyCount() = 0;                                      // +0x38 06209120
-        virtual GENRESULT DACOM_API GetKeyFactoryName(const char** Out) = 0;          // +0x3C 06209130
-        virtual GENRESULT DACOM_API Initialize(AGGDESC* Desc) = 0;                    // +0x40 06209210
+        virtual Genresult DACOM_API GetKeyFactoryName(const char** out) = 0;          // +0x3C 06209130
+        virtual Genresult DACOM_API Initialize(Aggdesc* desc) = 0;                    // +0x40 06209210
     };
 
     // FxRampColor, vtable 0x0624bc40: the FxRampSingle layout with a packed 0x00RRGGBB
     // value (bytes: B at +0, G at +1, R at +2, the top byte 0).
     struct IRampColor : IDAComponent
     {
-        virtual GENRESULT DACOM_API Reset() = 0;                                      // +0x0C 062092d0
-        virtual GENRESULT DACOM_API CopyFrom(IRampColor* Other) = 0;                  // +0x10 06241ae0
-        virtual int DACOM_API AddKey(float Time, const float* Rgb) = 0;               // +0x14 062098e0
-        virtual GENRESULT DACOM_API RemoveKey(int Index) = 0;                         // +0x18 06209400
-        virtual float* DACOM_API EvalRgb(float* Out, float Time) = 0;                 // +0x1C 06242410
-        virtual unsigned long DACOM_API EvalPacked(float Time) = 0;                   // +0x20 062424b0
-        virtual GENRESULT DACOM_API GetKeyTime(int Index, float* Out) = 0;            // +0x24 06209480
-        virtual GENRESULT DACOM_API GetKeyRgb(int Index, float* Out) = 0;             // +0x28 062099f0
-        virtual GENRESULT DACOM_API SetKeyTime(int Index, float Time,
-                                               int* OutNewIndex) = 0;                 // +0x2C 062094c0
-        virtual GENRESULT DACOM_API SetKeyRgb(int Index, const float* Rgb) = 0;       // +0x30 06209a70
+        virtual Genresult DACOM_API Reset() = 0;                                      // +0x0C 062092d0
+        virtual Genresult DACOM_API CopyFrom(IRampColor* other) = 0;                  // +0x10 06241ae0
+        virtual int DACOM_API AddKey(float time, const float* rgb) = 0;               // +0x14 062098e0
+        virtual Genresult DACOM_API RemoveKey(int index) = 0;                         // +0x18 06209400
+        virtual float* DACOM_API EvalRGB(float* out, float time) = 0;                 // +0x1C 06242410
+        virtual unsigned long DACOM_API EvalPacked(float time) = 0;                   // +0x20 062424b0
+        virtual Genresult DACOM_API GetKeyTime(int index, float* out) = 0;            // +0x24 06209480
+        virtual Genresult DACOM_API GetKeyRGB(int index, float* out) = 0;             // +0x28 062099f0
+        virtual Genresult DACOM_API SetKeyTime(int index, float time,
+                                               int* outNewIndex) = 0;                 // +0x2C 062094c0
+        virtual Genresult DACOM_API SetKeyRGB(int index, const float* rgb) = 0;       // +0x30 06209a70
         virtual unsigned long DACOM_API GetMode() = 0;                                // +0x34 06209790
-        virtual GENRESULT DACOM_API SetMode(unsigned long Mode) = 0;                  // +0x38 06241b50
+        virtual Genresult DACOM_API SetMode(unsigned long mode) = 0;                  // +0x38 06241b50
         virtual int DACOM_API GetKeyCount() = 0;                                      // +0x3C 062097a0
-        virtual GENRESULT DACOM_API GetKeyFactoryName(const char** Out) = 0;          // +0x40 062097b0
-        virtual int DACOM_API AddKeyPacked(float Time, const unsigned long* Packed) = 0; // +0x44 06209310
-        virtual GENRESULT DACOM_API GetKeyPacked(int Index, unsigned long* Out) = 0;  // +0x48 062094a0
-        virtual GENRESULT DACOM_API SetKeyPacked(int Index,
-                                                 const unsigned long* Packed) = 0;    // +0x4C 06209770
-        virtual GENRESULT DACOM_API Initialize(AGGDESC* Desc) = 0;                    // +0x50 06209890
+        virtual Genresult DACOM_API GetKeyFactoryName(const char** out) = 0;          // +0x40 062097b0
+        virtual int DACOM_API AddKeyPacked(float time, const unsigned long* packed) = 0; // +0x44 06209310
+        virtual Genresult DACOM_API GetKeyPacked(int index, unsigned long* out) = 0;  // +0x48 062094a0
+        virtual Genresult DACOM_API SetKeyPacked(int index,
+                                                 const unsigned long* packed) = 0;    // +0x4C 06209770
+        virtual Genresult DACOM_API Initialize(Aggdesc* desc) = 0;                    // +0x50 06209890
     };
 
     // Port-only name for the slot shape FxRampSingleRamp (0x0624bb18) and
@@ -973,22 +973,22 @@ namespace AlchemyImpl
     // child travels as IDAComponent*; each class casts it to its own child type.
     struct INestedSingleRamp : IDAComponent
     {
-        virtual GENRESULT DACOM_API Reset() = 0;                                      // +0x0C
-        virtual GENRESULT DACOM_API CopyFrom(INestedSingleRamp* Other) = 0;           // +0x10
-        virtual int DACOM_API AddKey(float Time, IDAComponent* Child) = 0;            // +0x14
-        virtual GENRESULT DACOM_API RemoveKey(int Index) = 0;                         // +0x18
-        virtual double DACOM_API Eval(float OuterTime, float InnerTime) = 0;          // +0x1C (ST0)
-        virtual GENRESULT DACOM_API GetKeyTime(int Index, float* Out) = 0;            // +0x20
-        virtual GENRESULT DACOM_API GetKeyValue(int Index, IDAComponent** Out) = 0;   // +0x24 AddRefs
-        virtual GENRESULT DACOM_API SetKeyTime(int Index, float Time,
-                                               int* OutNewIndex) = 0;                 // +0x28
-        virtual GENRESULT DACOM_API SetKeyValue(int Index, IDAComponent* Child) = 0;  // +0x2C
+        virtual Genresult DACOM_API Reset() = 0;                                      // +0x0C
+        virtual Genresult DACOM_API CopyFrom(INestedSingleRamp* other) = 0;           // +0x10
+        virtual int DACOM_API AddKey(float time, IDAComponent* child) = 0;            // +0x14
+        virtual Genresult DACOM_API RemoveKey(int index) = 0;                         // +0x18
+        virtual double DACOM_API Eval(float outerTime, float innerTime) = 0;          // +0x1C (ST0)
+        virtual Genresult DACOM_API GetKeyTime(int index, float* out) = 0;            // +0x20
+        virtual Genresult DACOM_API GetKeyValue(int index, IDAComponent** out) = 0;   // +0x24 AddRefs
+        virtual Genresult DACOM_API SetKeyTime(int index, float time,
+                                               int* outNewIndex) = 0;                 // +0x28
+        virtual Genresult DACOM_API SetKeyValue(int index, IDAComponent* child) = 0;  // +0x2C
         virtual unsigned long DACOM_API GetMode() = 0;                                // +0x30
-        virtual GENRESULT DACOM_API SetMode(unsigned long Mode) = 0;                  // +0x34
+        virtual Genresult DACOM_API SetMode(unsigned long mode) = 0;                  // +0x34
         virtual int DACOM_API GetKeyCount() = 0;                                      // +0x38
-        virtual GENRESULT DACOM_API GetKeyFactoryName(const char** Out) = 0;          // +0x3C
-        virtual GENRESULT DACOM_API Initialize(AGGDESC* Desc) = 0;                    // +0x40
-        virtual GENRESULT DACOM_API CreateKeyValue(IDAComponent** Out) = 0;           // +0x44
+        virtual Genresult DACOM_API GetKeyFactoryName(const char** out) = 0;          // +0x3C
+        virtual Genresult DACOM_API Initialize(Aggdesc* desc) = 0;                    // +0x40
+        virtual Genresult DACOM_API CreateKeyValue(IDAComponent** out) = 0;           // +0x44
     };
 
     // FxRampSingleRamp, vtable 0x0624bb18: Reset 062074f0, CopyFrom 06207530, AddKey
@@ -1010,98 +1010,98 @@ namespace AlchemyImpl
     };
 
     // FxRampColorRamp, vtable 0x0624bb68 (object 0x20, the FxRampSingleRamp layout with
-    // IRampColor* children). Two evaluators: EvalRgb blends the children's RGB floats,
+    // IRampColor* children). Two evaluators: EvalRGB blends the children's RGB floats,
     // EvalPacked blends their packed colours (weighting by InnerTime, see the class).
     struct IRampColorRamp : IDAComponent
     {
-        virtual GENRESULT DACOM_API Reset() = 0;                                      // +0x0C 06207ca0
-        virtual GENRESULT DACOM_API CopyFrom(IRampColorRamp* Other) = 0;              // +0x10 06207ce0
-        virtual int DACOM_API AddKey(float Time, IRampColor* Child) = 0;              // +0x14 06207e00
-        virtual GENRESULT DACOM_API RemoveKey(int Index) = 0;                         // +0x18 06207ea0
-        virtual float* DACOM_API EvalRgb(float* Out, float OuterTime,
-                                         float InnerTime) = 0;                        // +0x1C 06207ef0
-        virtual unsigned long DACOM_API EvalPacked(float OuterTime, float InnerTime) = 0; // +0x20 06241320
-        virtual GENRESULT DACOM_API GetKeyTime(int Index, float* Out) = 0;            // +0x24 062080f0
-        virtual GENRESULT DACOM_API GetKeyValue(int Index, IRampColor** Out) = 0;     // +0x28 06208110 AddRefs
-        virtual GENRESULT DACOM_API SetKeyTime(int Index, float Time,
-                                               int* OutNewIndex) = 0;                 // +0x2C 06208130
-        virtual GENRESULT DACOM_API SetKeyValue(int Index, IRampColor* Child) = 0;    // +0x30 062083e0
+        virtual Genresult DACOM_API Reset() = 0;                                      // +0x0C 06207ca0
+        virtual Genresult DACOM_API CopyFrom(IRampColorRamp* other) = 0;              // +0x10 06207ce0
+        virtual int DACOM_API AddKey(float time, IRampColor* child) = 0;              // +0x14 06207e00
+        virtual Genresult DACOM_API RemoveKey(int index) = 0;                         // +0x18 06207ea0
+        virtual float* DACOM_API EvalRGB(float* out, float outerTime,
+                                         float innerTime) = 0;                        // +0x1C 06207ef0
+        virtual unsigned long DACOM_API EvalPacked(float outerTime, float innerTime) = 0; // +0x20 06241320
+        virtual Genresult DACOM_API GetKeyTime(int index, float* out) = 0;            // +0x24 062080f0
+        virtual Genresult DACOM_API GetKeyValue(int index, IRampColor** out) = 0;     // +0x28 06208110 AddRefs
+        virtual Genresult DACOM_API SetKeyTime(int index, float time,
+                                               int* outNewIndex) = 0;                 // +0x2C 06208130
+        virtual Genresult DACOM_API SetKeyValue(int index, IRampColor* child) = 0;    // +0x30 062083e0
         virtual unsigned long DACOM_API GetMode() = 0;                                // +0x34 06208420
-        virtual GENRESULT DACOM_API SetMode(unsigned long Mode) = 0;                  // +0x38 06208430
+        virtual Genresult DACOM_API SetMode(unsigned long mode) = 0;                  // +0x38 06208430
         virtual int DACOM_API GetKeyCount() = 0;                                      // +0x3C 06208440
-        virtual GENRESULT DACOM_API GetKeyFactoryName(const char** Out) = 0;          // +0x40 06209b50
-        virtual GENRESULT DACOM_API Initialize(AGGDESC* Desc) = 0;                    // +0x44 06207c90
-        virtual GENRESULT DACOM_API CreateKeyValue(IDAComponent** Out) = 0;           // +0x48 06208450
+        virtual Genresult DACOM_API GetKeyFactoryName(const char** out) = 0;          // +0x40 06209b50
+        virtual Genresult DACOM_API Initialize(Aggdesc* desc) = 0;                    // +0x44 06207c90
+        virtual Genresult DACOM_API CreateKeyValue(IDAComponent** out) = 0;           // +0x48 06208450
     };
 
-    // FxAnimatedSingle track LoopType (FFxAnimatedSingle::EvalTrack): the low nibble is the
+    // FxAnimatedSingle track LoopType (CFXAnimatedSingle::EvalTrack): the low nibble is the
     // behaviour before the first key, the high nibble the behaviour after the last one.
     // Repeat wraps the time, RepeatOffset also adds the first-to-last value difference per
     // wrap, Oscillate mirrors every other wrap, Linear extends the end slope; 0 holds the
     // end value.
-    enum EAnimatedSingleLoop : unsigned long
+    enum AnimatedSingleLoop : unsigned long
     {
-        kLoopBeforeMask = 0xF,
-        kLoopBeforeRepeat = 0x1,
-        kLoopBeforeRepeatOffset = 0x2,
-        kLoopBeforeOscillate = 0x3,
-        kLoopBeforeLinear = 0x4,
-        kLoopAfterMask = 0xF0,
-        kLoopAfterRepeat = 0x10,
-        kLoopAfterRepeatOffset = 0x20,
-        kLoopAfterOscillate = 0x30,
-        kLoopAfterLinear = 0x40
+        LOOP_BEFORE_MASK = 0xF,
+        LOOP_BEFORE_REPEAT = 0x1,
+        LOOP_BEFORE_REPEAT_OFFSET = 0x2,
+        LOOP_BEFORE_OSCILLATE = 0x3,
+        LOOP_BEFORE_LINEAR = 0x4,
+        LOOP_AFTER_MASK = 0xF0,
+        LOOP_AFTER_REPEAT = 0x10,
+        LOOP_AFTER_REPEAT_OFFSET = 0x20,
+        LOOP_AFTER_OSCILLATE = 0x30,
+        LOOP_AFTER_LINEAR = 0x40
     };
 
     // IAnimatedTransform::GetChannelFlags: one bit per child ramp (0..2 translate X/Y/Z,
     // 3..5 rotate X/Y/Z, 6..8 scale X/Y/Z), set while the channel is left at its identity
-    // value (FFxAnimatedTransform::Evaluate skips the group whose bits are all set).
-    enum EAnimatedTransformChannel : unsigned long
+    // value (CFXAnimatedTransform::Evaluate skips the group whose bits are all set).
+    enum AnimatedTransformChannel : unsigned long
     {
-        kChannelTranslateMask = 0x7,
-        kChannelRotateMask = 0x38,
-        kChannelScaleMask = 0x1C0,
-        kChannelAllIdentity = 0x1FF
+        CHANNEL_TRANSLATE_MASK = 0x7,
+        CHANNEL_ROTATE_MASK = 0x38,
+        CHANNEL_SCALE_MASK = 0x1C0,
+        CHANNEL_ALL_IDENTITY = 0x1FF
     };
 
     // FxAnimatedSingle ("1.11_IAnimatedSingle", vtable 0x0624bca0; its abstract base's
     // vtable 0x0624fab0 holds the same bodies with _purecall in the IDAComponent slots).
     // Object 0x10: +4 Weight (the value while no key exists, 1.0f at construction),
     // +8 a lazily allocated key track (FUN_06243280, 0x14 bytes: +0 LoopType, then a
-    // std::vector of 16-byte keys {float Value; float Time; float InSlope; float OutSlope}
+    // std::vector of 16-byte keys {float Value; float Time; float inSlope; float outSlope}
     // sorted by Time), +0xC RefCount. Created by the factory 06243390 (runs Initialize),
     // by FUN_06209ad0 (SetWeight) and inline by FUN_06227c70. The "value triple" the key
-    // slots take and return is {Value, InSlope, OutSlope}. Slot order is retail's (a
+    // slots take and return is {Value, inSlope, outSlope}. Slot order is retail's (a
     // verification convention: no retail DLL is loaded); +0x48 is the scalar deleting
     // destructor (06209b10), which Release reaches as `delete this`.
     struct IFxAnimatedSingle : IDAComponent
     {
-        virtual GENRESULT DACOM_API Reset() = 0;                                   // +0x0C 06242ec0
-        virtual GENRESULT DACOM_API CopyFrom(IFxAnimatedSingle* Other) = 0;        // +0x10 06242f30
+        virtual Genresult DACOM_API Reset() = 0;                                   // +0x0C 06242ec0
+        virtual Genresult DACOM_API CopyFrom(IFxAnimatedSingle* other) = 0;        // +0x10 06242f30
         virtual int DACOM_API GetKeyCount() = 0;                                   // +0x14 06243000
-        virtual GENRESULT DACOM_API SetWeight(float Weight) = 0;                   // +0x18 06242fd0
-        virtual GENRESULT DACOM_API GetWeight(float* Out) = 0;                     // +0x1C 06242fe0
-        virtual int DACOM_API AddKey(float Time, const float* Value) = 0;          // +0x20 06243030
-        virtual GENRESULT DACOM_API RemoveKey(int Index) = 0;                      // +0x24 06243080
-        virtual double DACOM_API Eval(float Time) = 0;                             // +0x28 062430e0 (ST0)
-        virtual GENRESULT DACOM_API GetKeyTime(int Index, float* Out) = 0;         // +0x2C 06243100
-        virtual GENRESULT DACOM_API GetKeyValue(int Index, float* Out) = 0;        // +0x30 06243130
-        virtual GENRESULT DACOM_API SetKeyTime(int Index, float Time,
-                                               int* OutNewIndex) = 0;              // +0x34 062431a0
-        virtual GENRESULT DACOM_API SetKeyValue(int Index, const float* Value) = 0; // +0x38 062431d0
+        virtual Genresult DACOM_API SetWeight(float weight) = 0;                   // +0x18 06242fd0
+        virtual Genresult DACOM_API GetWeight(float* out) = 0;                     // +0x1C 06242fe0
+        virtual int DACOM_API AddKey(float time, const float* value) = 0;          // +0x20 06243030
+        virtual Genresult DACOM_API RemoveKey(int index) = 0;                      // +0x24 06243080
+        virtual double DACOM_API Eval(float time) = 0;                             // +0x28 062430e0 (ST0)
+        virtual Genresult DACOM_API GetKeyTime(int index, float* out) = 0;         // +0x2C 06243100
+        virtual Genresult DACOM_API GetKeyValue(int index, float* out) = 0;        // +0x30 06243130
+        virtual Genresult DACOM_API SetKeyTime(int index, float time,
+                                               int* outNewIndex) = 0;              // +0x34 062431a0
+        virtual Genresult DACOM_API SetKeyValue(int index, const float* value) = 0; // +0x38 062431d0
         // "Failed to set non-zero loop type" (FUN_06227a20's FDUMP) names this slot.
-        virtual GENRESULT DACOM_API SetLoopType(unsigned long LoopType) = 0;       // +0x3C 06243210
-        virtual GENRESULT DACOM_API GetLoopType(unsigned long* Out) = 0;           // +0x40 06243230
+        virtual Genresult DACOM_API SetLoopType(unsigned long loopType) = 0;       // +0x3C 06243210
+        virtual Genresult DACOM_API GetLoopType(unsigned long* out) = 0;           // +0x40 06243230
         // Recomputes every key's slopes for a mode 0..6 and zeroes LoopType (06246550).
-        virtual GENRESULT DACOM_API ComputeSlopes(unsigned long Mode) = 0;         // +0x44 06243260
+        virtual Genresult DACOM_API ComputeSlopes(unsigned long mode) = 0;         // +0x44 06243260
         // +0x48 in retail is the scalar deleting destructor (06209b10); the port's Release
         // deletes directly, so Initialize sits one slot earlier here.
-        virtual GENRESULT DACOM_API Initialize(AGGDESC* Desc) = 0;                 // +0x4C 06242f20
+        virtual Genresult DACOM_API Initialize(Aggdesc* desc) = 0;                 // +0x4C 06242f20
     };
 
     // IAnimatedTransform (retail vtable 0x0624bbb8, "1.11_IAnimatedTransform"): composes an
     // animated Translate(3)+Rotate(3)+Scale(3) into a 3x4 transform (Out12[0..8] rows,
-    // Out12[9..11] translation). The concrete class is FFxAnimatedTransform
+    // Out12[9..11] translation). The concrete class is CFXAnimatedTransform
     // (alchemy_ramp.h/.cpp). Retail storage: +0x4 PackedModes (3 nibbles, default 0x435),
     // +0x8 ChannelFlags (bit i = channel i still at its default; 0x1FF = IsIdentity),
     // +0xC nine FxAnimatedSingleRamp children ([0..2] Translate X/Y/Z, [3..5] Rotate X/Y/Z
@@ -1109,21 +1109,21 @@ namespace AlchemyImpl
     // SetPackedModes does not mask its inputs, as in retail.
     struct IAnimatedTransform : IDAComponent
     {
-        virtual GENRESULT DACOM_API Reset() = 0;                                     // +0x0C
-        virtual GENRESULT DACOM_API CopyFrom(IAnimatedTransform* Other) = 0;          // +0x10
-        virtual GENRESULT DACOM_API GetChild(unsigned long Index,
-                                             IDAComponent** Out) = 0;                // +0x14
-        virtual GENRESULT DACOM_API UpdateChannelFlags() = 0;                        // +0x18
-        virtual GENRESULT DACOM_API GetChannelFlags(unsigned long* Out) = 0;         // +0x1C
+        virtual Genresult DACOM_API Reset() = 0;                                     // +0x0C
+        virtual Genresult DACOM_API CopyFrom(IAnimatedTransform* other) = 0;          // +0x10
+        virtual Genresult DACOM_API GetChild(unsigned long index,
+                                             IDAComponent** out) = 0;                // +0x14
+        virtual Genresult DACOM_API UpdateChannelFlags() = 0;                        // +0x18
+        virtual Genresult DACOM_API GetChannelFlags(unsigned long* out) = 0;         // +0x1C
         virtual unsigned char DACOM_API IsIdentity() = 0;                            // +0x20
-        virtual GENRESULT DACOM_API SetPackedModes(unsigned long A, unsigned long B,
-                                                   unsigned long C) = 0;             // +0x24
-        virtual GENRESULT DACOM_API GetPackedModes(unsigned long* A, unsigned long* B,
-                                                   unsigned long* C) = 0;            // +0x28
-        virtual void DACOM_API Evaluate(float TimeA, float TimeB,
-                                        Transform* Out) = 0;                        // +0x2C
+        virtual Genresult DACOM_API SetPackedModes(unsigned long a, unsigned long b,
+                                                   unsigned long c) = 0;             // +0x24
+        virtual Genresult DACOM_API GetPackedModes(unsigned long* a, unsigned long* b,
+                                                   unsigned long* c) = 0;            // +0x28
+        virtual void DACOM_API Evaluate(float timeA, float timeB,
+                                        Transform* out) = 0;                        // +0x2C
         // +0x30 LAB_06243690: a shared one-argument "return 0" filler.
-        virtual GENRESULT DACOM_API Slot0x30(unsigned long Arg) = 0;
+        virtual Genresult DACOM_API Slot0x30(unsigned long arg) = 0;
     };
 
     struct IFxEffect;

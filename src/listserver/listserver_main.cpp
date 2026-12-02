@@ -67,8 +67,8 @@ int main(int argCount, char** args)
     int exitCode = 0;
     {
         std::string error;
-        CKeyExchange keys;
-        CTransport transport;
+        KeyExchange keys;
+        Transport transport;
         if (!keys.Start(&error) || !transport.Start(settings, &error))
         {
             LogLine("cannot start: %s", error.c_str());
@@ -76,7 +76,7 @@ int main(int argCount, char** args)
         }
         else
         {
-            CListServer server(settings, &transport, &keys);
+            ListServer server(settings, &transport, &keys);
             SetConsoleCtrlHandler(HandleConsoleControl, TRUE);
             LogLine("ready; Ctrl+C stops the server");
             const HANDLE handles[2] = {g_StopEvent, transport.GetWakeEvent()};

@@ -10,7 +10,7 @@
 #include "AI/common_behavior.h" // class Behavior; also FormationBehavior, the id-10 registry entry
 
 // The twenty concrete behavior classes the id 0..20 registry entries construct. BehaviorTypes'
-// create_behavior() has to see every one of them, so this is the one translation unit that
+// CreateBehavior() has to see every one of them, so this is the one translation unit that
 // includes the whole family. FormationBehavior lives in common_behavior.h above.
 #include "AI/Behaviors/common_buzzbehavior.h"
 #include "AI/Behaviors/common_cruisebehavior.h"
@@ -48,15 +48,15 @@
 // .data:063ea310..063ea360, one per behavior type (e.g. id 20 "Delay" at 062d15b0): each sets
 // the vptr and id, copies the name (strlen clamped to 0x1f, NUL at len), stores the length,
 // then registry[id] = &descriptor and ++count. So a descriptor is
-// {vptr, int Id, int NameLength, char Name[32]} = 0x2C bytes, the stride of the
+// {vptr, int Id, int m_NameLength, char Name[32]} = 0x2C bytes, the stride of the
 // 0x063fc540..0x063fc8dc block (laid out in descending id order: id 20 first, id 0 "NULL" last
 // at 0x063fc8b0). DAT_063fc8e0 is the count and DAT_063fc8e4 the 21-entry pointer array
 // (zeroed by the initialiser at 062d0b90), running to 0x063fc938.
 //
 // Each descriptor's vtable is a three-slot .rdata block 0x0C bytes ahead of its own name
 // literal (e.g. 063a002c for "NULL" at 063a0038):
-//   slot 0 (+0x00): get_type_id()     — ICF-folded onto TractorArm::GetMode (`return *(this+4)`)
-//   slot 1 (+0x04): create_behavior() — the only per-type slot (FUN_062d16d0 for NULL,
+//   slot 0 (+0x00): GetTypeID()     — ICF-folded onto TractorArm::GetMode (`return *(this+4)`)
+//   slot 1 (+0x04): CreateBehavior() — the only per-type slot (FUN_062d16d0 for NULL,
 //                                       FUN_062d1760 for Buzz, ...)
 //   slot 2 (+0x08): get_name()        — ICF-folded onto LAB_062d1ae0, shared by all 21
 //                                       vtables (`return this+0x0C`)
@@ -80,121 +80,121 @@
 // .text:062d0fba copies "Launch" from .rdata:0639a06c.
 //
 // The per-type slot: retail has twenty-one descriptor vtables, identical except for +0x04.
-// The port uses one template subclass per behavior type (TBehaviorTypeDesc<T>), adding no data
+// The port uses one template subclass per behavior type (CBehaviorTypeDescImpl<T>), adding no data
 // and no new virtual, so every descriptor stays the same 0x2C object.
-class BehaviorTypeDesc;
+class CBehaviorTypeDesc;
 
 // DAT_063fc8e0 -- the number of registered descriptors; DAT_063fc8e4 -- registry[id] =
 // &descriptor, a fixed 0x15-entry static. Retail's first initialiser 062d0b90 zeroes both;
 // static zero-initialisation does the same here, ahead of every dynamic initialiser in this TU.
-static int GBehaviorCount;
-static BehaviorTypeDesc* GBehaviorRegistry[0x15];
+static int g_BehaviorCount;
+static CBehaviorTypeDesc* g_BehaviorRegistry[0x15];
 
-class BehaviorTypeDesc
+class CBehaviorTypeDesc
 {
 public:
-    explicit BehaviorTypeDesc(int InTypeId, char const* InName)
-        : TypeId(InTypeId), NameLength(0)
+    explicit CBehaviorTypeDesc(int inTypeID, char const* inName)
+        : m_TypeID(inTypeID), m_NameLength(0)
     {
-        int Length = (int)strlen(InName);
-        if (Length > 0x1F)
-            Length = 0x1F;
-        memcpy(Name, InName, (size_t)Length);
-        Name[Length] = '\0';
-        NameLength = Length;
-        GBehaviorRegistry[TypeId] = this;
-        ++GBehaviorCount;
+        int length = (int)strlen(inName);
+        if (length > 0x1F)
+            length = 0x1F;
+        memcpy(m_Name, inName, (size_t)length);
+        m_Name[length] = '\0';
+        m_NameLength = length;
+        g_BehaviorRegistry[m_TypeID] = this;
+        ++g_BehaviorCount;
     }
     // No virtual destructor, deliberately: retail's vtable is exactly three slots
-    // (063a002c..063a0034) with get_type_id first; a dtor would shift get_name off +0x08.
+    // (063a002c..063a0034) with GetTypeID first; a dtor would shift get_name off +0x08.
 
-    virtual int get_type_id() const { return TypeId; }           // vtable +0x00
-    // Implemented by TBehaviorTypeDesc<T>, the only instances that register.
-    virtual Behavior* create_behavior() = 0;                     // vtable +0x04
-    virtual char const* get_name() const { return Name; }        // vtable +0x08
+    virtual int GetTypeID() const { return m_TypeID; }           // vtable +0x00
+    // Implemented by CBehaviorTypeDescImpl<T>, the only instances that register.
+    virtual CBehavior* CreateBehavior() = 0;                     // vtable +0x04
+    virtual char const* GetName() const { return m_Name; }        // vtable +0x08
 
-    int TypeId;         // +0x04
-    int NameLength;     // +0x08
-    char Name[32];      // +0x0C
+    int m_TypeID;         // +0x04
+    int m_NameLength;     // +0x08
+    char m_Name[32];      // +0x0C
 };
 
 // One C++ type per retail descriptor vtable; sizeof stays 0x2C for every T.
 //
 // `new (std::nothrow)`: retail's MSVCRT `operator new` returns null on failure, and every
 // factory body tests for it.
-template <class BehaviorClass>
-class TBehaviorTypeDesc : public BehaviorTypeDesc
+template <class BehaviorClassType>
+class CBehaviorTypeDescImpl : public CBehaviorTypeDesc
 {
 public:
-    TBehaviorTypeDesc(int InTypeId, char const* InName)
-        : BehaviorTypeDesc(InTypeId, InName)
+    CBehaviorTypeDescImpl(int inTypeID, char const* inName)
+        : CBehaviorTypeDesc(inTypeID, inName)
     {
     }
 
-    Behavior* create_behavior() override
+    CBehavior* CreateBehavior() override
     {
-        return new (std::nothrow) BehaviorClass(TypeId);
+        return new (std::nothrow) BehaviorClassType(m_TypeID);
     }
 };
-static_assert(sizeof(TBehaviorTypeDesc<NullBehavior>) == sizeof(BehaviorTypeDesc),
+static_assert(sizeof(CBehaviorTypeDescImpl<CNullBehavior>) == sizeof(CBehaviorTypeDesc),
               "a typed descriptor must stay the same 0x2C object retail's initialisers build");
 
 // Retail id order; each line's comment is its static initialiser.
-static TBehaviorTypeDesc<NullBehavior>             GDescNull(BEHAVIOR_NULL, "NULL");                          // 062d0bb0
-static TBehaviorTypeDesc<BuzzBehavior>             GDescBuzz(BEHAVIOR_BUZZ, "Buzz");                          // 062d0c30
-static TBehaviorTypeDesc<GotoBehavior>             GDescGoto(BEHAVIOR_GOTO, "Goto");                          // 062d0cb0
-static TBehaviorTypeDesc<TrailBehavior>            GDescTrail(BEHAVIOR_TRAIL, "Trail");                       // 062d0d30
-static TBehaviorTypeDesc<FleeBehavior>             GDescFlee(BEHAVIOR_FLEE, "Flee");                          // 062d0db0
-static TBehaviorTypeDesc<EvadeBehavior>            GDescEvade(BEHAVIOR_EVADE, "Evade");                       // 062d0e30
-static TBehaviorTypeDesc<IdleBehavior>             GDescIdle(BEHAVIOR_IDLE, "Idle");                          // 062d0eb0
-static TBehaviorTypeDesc<DockBehavior>             GDescDock(BEHAVIOR_DOCK, "Dock");                          // 062d0f30
-static TBehaviorTypeDesc<LaunchBehavior>           GDescLaunch(BEHAVIOR_LAUNCH, "Launch");                    // 062d0fb0
-static TBehaviorTypeDesc<InstantTradeLaneBehavior> GDescItl(BEHAVIOR_INSTANT_TRADE_LANE, "InstantTradeLane"); // 062d1030
-static TBehaviorTypeDesc<FormationBehavior>        GDescFormation(BEHAVIOR_FORMATION, "Formation");           // 062d10b0
-static TBehaviorTypeDesc<LargeShipBehavior>        GDescLargeShip(BEHAVIOR_LARGE_SHIP, "Large Ship (move)");  // 062d1130
-static TBehaviorTypeDesc<CruiseBehavior>           GDescCruise(BEHAVIOR_CRUISE, "Cruise");                    // 062d11b0
-static TBehaviorTypeDesc<StrafeBehavior>           GDescStrafe(BEHAVIOR_STRAFE, "Strafe");                    // 062d1230
-static TBehaviorTypeDesc<GuideBehavior>            GDescGuide(BEHAVIOR_GUIDE, "Guide");                       // 062d12b0
-static TBehaviorTypeDesc<FaceBehavior>             GDescFace(BEHAVIOR_FACE, "Face");                          // 062d1330
-static TBehaviorTypeDesc<LootBehavior>             GDescLoot(BEHAVIOR_LOOT, "Loot");                          // 062d13b0
-static TBehaviorTypeDesc<FollowBehavior>           GDescFollow(BEHAVIOR_FOLLOW, "Follow");                    // 062d1430
-static TBehaviorTypeDesc<DrasticEvadeBehavior>     GDescDrasticEvade(BEHAVIOR_DRASTIC_EVADE, "DrasticEvade"); // 062d14b0
-static TBehaviorTypeDesc<FreeFlightBehavior>       GDescFreeFlight(BEHAVIOR_FREE_FLIGHT, "FreeFlight");       // 062d1530
-static TBehaviorTypeDesc<DelayBehavior>            GDescDelay(BEHAVIOR_DELAY, "Delay");                       // 062d15b0
+static CBehaviorTypeDescImpl<CNullBehavior>             g_DescNull(BEHAVIOR_NULL, "NULL");                          // 062d0bb0
+static CBehaviorTypeDescImpl<CBuzzBehavior>             g_DescBuzz(BEHAVIOR_BUZZ, "Buzz");                          // 062d0c30
+static CBehaviorTypeDescImpl<CGotoBehavior>             g_DescGoto(BEHAVIOR_GOTO, "Goto");                          // 062d0cb0
+static CBehaviorTypeDescImpl<CTrailBehavior>            g_DescTrail(BEHAVIOR_TRAIL, "Trail");                       // 062d0d30
+static CBehaviorTypeDescImpl<CFleeBehavior>             g_DescFlee(BEHAVIOR_FLEE, "Flee");                          // 062d0db0
+static CBehaviorTypeDescImpl<CEvadeBehavior>            g_DescEvade(BEHAVIOR_EVADE, "Evade");                       // 062d0e30
+static CBehaviorTypeDescImpl<CIdleBehavior>             g_DescIdle(BEHAVIOR_IDLE, "Idle");                          // 062d0eb0
+static CBehaviorTypeDescImpl<CDockBehavior>             g_DescDock(BEHAVIOR_DOCK, "Dock");                          // 062d0f30
+static CBehaviorTypeDescImpl<CLaunchBehavior>           g_DescLaunch(BEHAVIOR_LAUNCH, "Launch");                    // 062d0fb0
+static CBehaviorTypeDescImpl<CInstantTradeLaneBehavior> g_DescItl(BEHAVIOR_INSTANT_TRADE_LANE, "InstantTradeLane"); // 062d1030
+static CBehaviorTypeDescImpl<CFormationBehavior>        g_DescFormation(BEHAVIOR_FORMATION, "Formation");           // 062d10b0
+static CBehaviorTypeDescImpl<CLargeShipBehavior>        g_DescLargeShip(BEHAVIOR_LARGE_SHIP, "Large Ship (move)");  // 062d1130
+static CBehaviorTypeDescImpl<CCruiseBehavior>           g_DescCruise(BEHAVIOR_CRUISE, "Cruise");                    // 062d11b0
+static CBehaviorTypeDescImpl<CStrafeBehavior>           g_DescStrafe(BEHAVIOR_STRAFE, "Strafe");                    // 062d1230
+static CBehaviorTypeDescImpl<CGuideBehavior>            g_DescGuide(BEHAVIOR_GUIDE, "Guide");                       // 062d12b0
+static CBehaviorTypeDescImpl<CFaceBehavior>             g_DescFace(BEHAVIOR_FACE, "Face");                          // 062d1330
+static CBehaviorTypeDescImpl<CLootBehavior>             g_DescLoot(BEHAVIOR_LOOT, "Loot");                          // 062d13b0
+static CBehaviorTypeDescImpl<CFollowBehavior>           g_DescFollow(BEHAVIOR_FOLLOW, "Follow");                    // 062d1430
+static CBehaviorTypeDescImpl<CDrasticEvadeBehavior>     g_DescDrasticEvade(BEHAVIOR_DRASTIC_EVADE, "DrasticEvade"); // 062d14b0
+static CBehaviorTypeDescImpl<CFreeFlightBehavior>       g_DescFreeFlight(BEHAVIOR_FREE_FLIGHT, "FreeFlight");       // 062d1530
+static CBehaviorTypeDescImpl<CDelayBehavior>            g_DescDelay(BEHAVIOR_DELAY, "Delay");                       // 062d15b0
 
 // The three lookups below index the registry by id with no range test, as retail does: every
 // id that reaches them is 0..20 (BehaviorManager's CREATE_BEHAVIOR loop) or -1 (handled by
 // get_behavior_name). Retail's array is a fixed 0x15-dword static followed by a float at
 // 063fc938, so an out-of-range id there reads a junk pointer; the port has the same hole.
 
-int __cdecl BehaviorTypes::get_behavior_id(char const* Name)
+int __cdecl BehaviorTypes::GetBehaviorID(char const* name)
 {
     // .text:062d1680: the count is re-read every pass; no null test on the entry; the entry's
     // name goes first to stricmp.
-    for (int I = 0; I < GBehaviorCount; ++I)
+    for (int i = 0; i < g_BehaviorCount; ++i)
     {
-        if (CallDacomStricmp(GBehaviorRegistry[I]->get_name(), Name) == 0)
-            return I;
+        if (CallDacomStricmp(g_BehaviorRegistry[i]->GetName(), name) == 0)
+            return i;
     }
     return -1;
 }
 
-char const* __cdecl BehaviorTypes::get_behavior_name(int Id)
+char const* __cdecl BehaviorTypes::GetBehaviorName(int id)
 {
     // .text:062d1650. Id -1 returns the string DAT_063ec08c points at.
-    if (Id == -1)
+    if (id == -1)
         return "BEHAVIOR_ID_NONE";
-    BehaviorTypeDesc* Desc = GBehaviorRegistry[Id];
-    if (Desc == nullptr)
+    CBehaviorTypeDesc* desc = g_BehaviorRegistry[id];
+    if (desc == nullptr)
         return nullptr;
-    return Desc->get_name();                                   // JMP [vt+0x08]
+    return desc->GetName();                                   // JMP [vt+0x08]
 }
 
-Behavior* __cdecl CREATE_BEHAVIOR(int TypeId)
+CBehavior* __cdecl CreateBehavior(int typeID)
 {
     // .text:062d1630.
-    BehaviorTypeDesc* Desc = GBehaviorRegistry[TypeId];
-    if (Desc == nullptr)
+    CBehaviorTypeDesc* desc = g_BehaviorRegistry[typeID];
+    if (desc == nullptr)
         return nullptr;
-    return Desc->create_behavior();
+    return desc->CreateBehavior();
 }

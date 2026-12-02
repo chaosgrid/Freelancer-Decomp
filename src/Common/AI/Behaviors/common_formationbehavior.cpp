@@ -9,12 +9,12 @@
 #include "AI/common_behavior.h"
 #include "AI/common_behavior_internal.h" // CmnBehavior:: follower helpers (common_behavior.cpp)
 #include "common_aisteer.h"
-#include "common_systemmanager.h" // SystemManager -- SysMgr's real type
+#include "common_systemmanager.h" // SystemManager -- m_SysMgr's real type
 #include "common_misc.h" // SinglePlayer() -- evaluate()'s multiplayer group test
-#include "common_cobject.h" // CShip::bIsPlayer / GroupId
+#include "common_cobject.h" // CShip::m_IsPlayer / GroupId
 #include "common_csys.h"  // Matrix, Transform, MatrixSetIdentity, Acquire3DMathEngine (UpdateFollowerSteering/GetRotatedOffset)
 #include "common_iface.h" // IObjInspect / IObjRW / ObjInspectOf / ObjRwFromWatchable
-#include "x86math.h"      // I3DMathEngine::TransformMatrix (+0x2c), Vector, Matrix
+#include "x86math.h"      // CI3DMathEngine::TransformMatrix (+0x2c), Vector, Matrix
 #include "common_pathfind.h"
 
 #include <cmath>
@@ -23,337 +23,337 @@
 
 using CmnBehavior::ShipOrNull;
 
-// FUN_062cbfe0. FaceAxis2ac is not written by retail; the port zeroes it.
-FormationBehavior::FormationBehavior(int InTypeId)
-    : BaseFollowerBehavior(InTypeId)
-    , StandoffDistance2a0(200.0f)
-    , CruiseStandoffDistance2a4(500.0f)
-    , bDirectionSet2a8(0)
+// FUN_062cbfe0. m_FaceAxis2ac is not written by retail; the port zeroes it.
+CFormationBehavior::CFormationBehavior(int inTypeID)
+    : CBaseFollowerBehavior(inTypeID)
+    , m_StandoffDistance2a0(200.0f)
+    , m_CruiseStandoffDistance2a4(500.0f)
+    , m_DirectionSet2a8(0)
     , Pad2a9{}
-    , FaceAxis2ac{ 0.0f, 0.0f, 0.0f }
+    , m_FaceAxis2ac{ 0.0f, 0.0f, 0.0f }
 {
-    bLeftTradeLane = 0;                           // again, after the base ctor FUN_062cb2b0
-    bInTradeLane = 0;
+    m_LeftTradeLane = 0;                           // again, after the base ctor FUN_062cb2b0
+    m_InTradeLane = 0;
 }
 
 // Slot 3, FUN_062cc3b0.
-void FormationBehavior::OnEngage()
+void CFormationBehavior::OnEngage()
 {
-    BaseFollowerBehavior::OnEngage();
-    (void)OwnerContext->get_formation_offset(Offset290);
-    if (SysMgr->SelfTarget.Iface->is_player())
+    CBaseFollowerBehavior::OnEngage();
+    (void)m_OwnerContext->GetFormationOffset(m_Offset290);
+    if (m_SysMgr->m_SelfTarget.m_Iface->IsPlayer())
     {
-        bKeepThrottleOnCommit = 1;
-        MatchThrottle.SetKeepThrottleOnCommit(true);
-        Move.SetField44(kMoveStopFlyThrough);                                         // FUN_062d88b0
+        m_KeepThrottleOnCommit = 1;
+        m_MatchThrottle.SetKeepThrottleOnCommit(true);
+        m_Move.SetField44(MOVE_STOP_FLY_THROUGH);                                         // FUN_062d88b0
     }
-    bDirectionSet2a8 = 0;
+    m_DirectionSet2a8 = 0;
 }
 
 // Slot 4, LAB_062cc410.
-void FormationBehavior::OnDisengage()
+void CFormationBehavior::OnDisengage()
 {
-    BaseFollowerBehavior::OnDisengage();
-    if (!SysMgr->SelfTarget.Iface->is_player())
+    CBaseFollowerBehavior::OnDisengage();
+    if (!m_SysMgr->m_SelfTarget.m_Iface->IsPlayer())
         return;
-    (void)SysMgr->FormationLeaders.RequestRelease();     // FUN_062ecd30
-    unsigned int const Id = OwnerContext->get_id();
-    (void)ObjAffectOf(OwnerContext)->request_cancel(kRequestEventFormation, &Id, -1);
+    (void)m_SysMgr->m_FormationLeaders.RequestRelease();     // FUN_062ecd30
+    unsigned int const id = m_OwnerContext->GetID();
+    (void)ObjAffectOf(m_OwnerContext)->RequestCancel(REQUEST_EVENT_FORMATION, &id, -1);
 }
 
 // Slot 5, FUN_062cc030 (argument unread).
-int FormationBehavior::OnEvaluateReadiness(float Value)
+int CFormationBehavior::OnEvaluateReadiness(float value)
 {
-    (void)Value;
-    int Result = (bLeaderLeftSystem != 0) ? 1 : 2;
-    FFormationLeaderState* const Rec = &SysMgr->FormationLeaders;   // +0x1364
-    if (Rec->GetFollowLeader() != nullptr)
+    (void)value;
+    int result = (m_LeaderLeftSystem != 0) ? 1 : 2;
+    FormationLeaderState* const rec = &m_SysMgr->m_FormationLeaders;   // +0x1364
+    if (rec->GetFollowLeader() != nullptr)
     {
-        LeadWatcher.set(nullptr);
+        m_LeadWatcher.Set(nullptr);
     }
     else
     {
-        IObjRW* const Default = Rec->GetFormationLeader();
-        LeadWatcher.set(Default != nullptr
-            ? reinterpret_cast<Watchable const*>(reinterpret_cast<unsigned char*>(Default) + 8)
+        IObjRW* const defaultObject = rec->GetFormationLeader();
+        m_LeadWatcher.Set(defaultObject != nullptr
+            ? reinterpret_cast<CWatchable const*>(reinterpret_cast<unsigned char*>(defaultObject) + 8)
             : nullptr);
     }
-    if (WatchedObject(LeadWatcher) != nullptr)
-        Result = 1;
-    Readiness = (bDisabled != 0) ? 3 : Result;
-    return Readiness;
+    if (WatchedObject(m_LeadWatcher) != nullptr)
+        result = 1;
+    m_Readiness = (m_Disabled != 0) ? 3 : result;
+    return m_Readiness;
 }
 
 // Slot 6, LAB_062cc0d0 (argument unread).
-EvaluateResult FormationBehavior::evaluate(unsigned int Context)
+EvaluateResult CFormationBehavior::Evaluate(unsigned int context)
 {
-    (void)Context;
-    IObjInspect const* const Owner = OwnerContext;
-    IObjRW* Target = nullptr;
-    (void)Owner->get_target(Target);
+    (void)context;
+    IObjInspect const* const owner = m_OwnerContext;
+    IObjRW* target = nullptr;
+    (void)owner->GetTarget(target);
 
     // The owner's ship and its group id, or (0, 0).
-    CShip const* const OwnShip = ShipOrNull(Owner->cobject());
-    unsigned int const OwnGroup = (OwnShip != nullptr) ? OwnShip->GroupId : 0;
+    CShip const* const ownShip = ShipOrNull(owner->Cobject());
+    unsigned int const ownGroup = (ownShip != nullptr) ? ownShip->m_GroupID : 0;
 
-    if (Target == nullptr)
-        return EvalSkip;
-    bool bInLane = false;
-    (void)Owner->is_using_tradelane(&bInLane);
-    if (bInLane)
-        return EvalSkip;
+    if (target == nullptr)
+        return EVAL_SKIP;
+    bool inLane = false;
+    (void)owner->IsUsingTradelane(&inLane);
+    if (inLane)
+        return EVAL_SKIP;
 
     // Multiplayer, both player ships: their group ids must match.
     if (!SinglePlayer())
     {
-        CShip const* const A = ShipOrNull(Owner->cobject());
-        CShip const* const B = ShipOrNull(Target->cobject());
-        if (A != nullptr && B != nullptr && A->bIsPlayer != 0 && B->bIsPlayer != 0)
+        CShip const* const a = ShipOrNull(owner->Cobject());
+        CShip const* const b = ShipOrNull(target->Cobject());
+        if (a != nullptr && b != nullptr && a->m_IsPlayer != 0 && b->m_IsPlayer != 0)
         {
-            unsigned int const GroupA = A->GroupId;
-            unsigned int const GroupB = B->GroupId;
-            if (GroupA == 0 || GroupB == 0 || GroupA != GroupB)
-                return EvalSkip;
+            unsigned int const groupA = a->m_GroupID;
+            unsigned int const groupB = b->m_GroupID;
+            if (groupA == 0 || groupB == 0 || groupA != groupB)
+                return EVAL_SKIP;
         }
     }
 
-    unsigned int TypeBits = 0;
-    if (Target->get_type(TypeBits) != 0)
-        return EvalSkip;
-    if ((TypeBits & OBJ_SHIP_MASK) == 0 || (TypeBits & OBJ_CAPITAL) != 0)
-        return EvalSkip;
-    int const BehaviorId = Target->get_behavior_id();
-    if (BehaviorId == BEHAVIOR_FOLLOW || BehaviorId == BEHAVIOR_LAUNCH)
-        return EvalSkip;
+    unsigned int typeBits = 0;
+    if (target->GetType(typeBits) != 0)
+        return EVAL_SKIP;
+    if ((typeBits & OBJ_SHIP_MASK) == 0 || (typeBits & OBJ_CAPITAL) != 0)
+        return EVAL_SKIP;
+    int const behaviorID = target->GetBehaviorID();
+    if (behaviorID == BEHAVIOR_FOLLOW || behaviorID == BEHAVIOR_LAUNCH)
+        return EVAL_SKIP;
 
     // The leader chain must not come back to the owner. The out-param is zeroed once,
     // before the loop, as in OnUpdate.
     {
-        IObjRW* Node = Target;
-        IObjRW* Leader = nullptr;
+        IObjRW* node = target;
+        IObjRW* leader = nullptr;
         for (;;)
         {
-            Node->get_follow_leader(Leader);
-            if (Leader == nullptr)
-                Node->get_formation_leader(Leader);
-            if (Leader == Node)
+            node->GetFollowLeader(leader);
+            if (leader == nullptr)
+                node->GetFormationLeader(leader);
+            if (leader == node)
                 break;
-            if (Leader != nullptr)
+            if (leader != nullptr)
             {
-                unsigned int const OwnerId = Owner->get_id();       // owner's id is fetched first
-                if (Leader->get_id() == OwnerId)
-                    return EvalSkip;
+                unsigned int const ownerID = owner->GetID();       // owner's id is fetched first
+                if (leader->GetID() == ownerID)
+                    return EVAL_SKIP;
             }
-            Node = Leader;
-            if (Node == nullptr)
+            node = leader;
+            if (node == nullptr)
                 break;
         }
     }
 
-    if ((GetObjectTypeOrZero(Target) & OBJ_SHIP_MASK) == 0)
-        return EvalSkip;
+    if ((GetObjectTypeOrZero(target) & OBJ_SHIP_MASK) == 0)
+        return EVAL_SKIP;
 
     // Against the owner's ship captured at the top.
-    CShip const* const TargetShip = ShipOrNull(Target->cobject());
-    if (OwnShip != nullptr && TargetShip != nullptr && TargetShip->bIsPlayer != 0)
+    CShip const* const targetShip = ShipOrNull(target->Cobject());
+    if (ownShip != nullptr && targetShip != nullptr && targetShip->m_IsPlayer != 0)
     {
-        if (OwnGroup == 0)
-            return EvalSkip;
-        if (TargetShip->GroupId != OwnGroup)
-            return EvalSkip;
+        if (ownGroup == 0)
+            return EVAL_SKIP;
+        if (targetShip->m_GroupID != ownGroup)
+            return EVAL_SKIP;
     }
 
     // Own cached centre (latch +0x157a, set before the call).
-    SystemManager* const Sys = SysMgr;
-    if (Sys->SelfTarget.bPosValid == 0)
+    SystemManager* const sys = m_SysMgr;
+    if (sys->m_SelfTarget.m_PosValid == 0)
     {
-        Sys->SelfTarget.bPosValid = 1;
-        Sys->SelfTarget.Iface->get_physical_radius(Sys->SelfTarget.CachedRadius,
-                                                              Sys->SelfTarget.CachedPos);
+        sys->m_SelfTarget.m_PosValid = 1;
+        sys->m_SelfTarget.m_Iface->GetPhysicalRadius(sys->m_SelfTarget.m_CachedRadius,
+                                                              sys->m_SelfTarget.m_CachedPos);
     }
     // DAT_0639fbd8 = 25000000.0f. Summed in double in retail's (x, z, y) order; unordered
     // leaves.
-    Vector const& TargetPos = Target->get_position();
-    double const Dx = (double)TargetPos.x - Sys->SelfTarget.CachedPos.x;
-    double const Dy = (double)TargetPos.y - Sys->SelfTarget.CachedPos.y;
-    double const Dz = (double)TargetPos.z - Sys->SelfTarget.CachedPos.z;
-    double const DistSq = (Dx * Dx + Dz * Dz) + Dy * Dy;
-    if (!(DistSq <= 25000000.0))
-        return EvalSkip;
+    Vector const& targetPos = target->GetPosition();
+    double const dx = (double)targetPos.x - sys->m_SelfTarget.m_CachedPos.x;
+    double const dy = (double)targetPos.y - sys->m_SelfTarget.m_CachedPos.y;
+    double const dz = (double)targetPos.z - sys->m_SelfTarget.m_CachedPos.z;
+    double const distSq = (dx * dx + dz * dz) + dy * dy;
+    if (!(distSq <= 25000000.0))
+        return EVAL_SKIP;
 
     // DAT_0639f540 = -0.6f.
-    float Attitude = 0.0f;
-    (void)Target->get_attitude_towards(Attitude, Owner);
-    if (Attitude > -0.6f)
-        return EvalBlocked;
-    return EvalSkip;
+    float attitude = 0.0f;
+    (void)target->GetAttitudeTowards(attitude, owner);
+    if (attitude > -0.6f)
+        return EVAL_BLOCKED;
+    return EVAL_SKIP;
 }
 
 // Slot 10, LAB_062cd630.
-bool FormationBehavior::OnApplyDirective(void* DirectiveOp)
+bool CFormationBehavior::OnApplyDirective(void* directiveOp)
 {
-    (void)DirectiveOp;
-    StateFlags = (unsigned char)(StateFlags | kBehaviorFlagDirectiveAccepted);
+    (void)directiveOp;
+    m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
     return true;
 }
 
 // Slot 12, LAB_062cc990.
-void FormationBehavior::set_direction(Vector const& Dir)
+void CFormationBehavior::SetDirection(Vector const& dir)
 {
     // Unordered |Dir|^2 counts as not set.
-    double const LenSq = ((double)Dir.x * Dir.x + (double)Dir.y * Dir.y)
-                         + (double)Dir.z * Dir.z;
-    if (!(LenSq > 0.0))
+    double const lenSq = ((double)dir.x * dir.x + (double)dir.y * dir.y)
+                         + (double)dir.z * dir.z;
+    if (!(lenSq > 0.0))
     {
-        bDirectionSet2a8 = 0;
+        m_DirectionSet2a8 = 0;
         return;
     }
-    bDirectionSet2a8 = 1;
-    FaceAxis2ac.x = -Dir.y;
-    FaceAxis2ac.z = 0.0f;
-    FaceAxis2ac.y = -Dir.x;
+    m_DirectionSet2a8 = 1;
+    m_FaceAxis2ac.x = -dir.y;
+    m_FaceAxis2ac.z = 0.0f;
+    m_FaceAxis2ac.y = -dir.x;
     // DAT_0639c430 = 0.0 (double). The reciprocal stays on the x87 stack; each product is
     // rounded once.
-    double const Factor = BehaviorMgr->get_turn_sensitivity_factor();
-    if (Factor > 0.0)
+    double const factor = m_BehaviorMgr->GetTurnSensitivityFactor();
+    if (factor > 0.0)
     {
-        double const Inverse = 1.0 / Factor;
-        FaceAxis2ac.x = (float)(Inverse * FaceAxis2ac.x);
-        FaceAxis2ac.y = (float)(Inverse * FaceAxis2ac.y);
+        double const inverse = 1.0 / factor;
+        m_FaceAxis2ac.x = (float)(inverse * m_FaceAxis2ac.x);
+        m_FaceAxis2ac.y = (float)(inverse * m_FaceAxis2ac.y);
     }
     // Clamp to [-1, 1] in retail's compare order (NaN becomes -1).
-    FaceAxis2ac.x = !(FaceAxis2ac.x > -1.0f) ? -1.0f : (!(FaceAxis2ac.x < 1.0f) ? 1.0f : FaceAxis2ac.x);
-    FaceAxis2ac.y = !(FaceAxis2ac.y > -1.0f) ? -1.0f : (!(FaceAxis2ac.y < 1.0f) ? 1.0f : FaceAxis2ac.y);
-    FaceAxis2ac.z = -Dir.z;
+    m_FaceAxis2ac.x = !(m_FaceAxis2ac.x > -1.0f) ? -1.0f : (!(m_FaceAxis2ac.x < 1.0f) ? 1.0f : m_FaceAxis2ac.x);
+    m_FaceAxis2ac.y = !(m_FaceAxis2ac.y > -1.0f) ? -1.0f : (!(m_FaceAxis2ac.y < 1.0f) ? 1.0f : m_FaceAxis2ac.y);
+    m_FaceAxis2ac.z = -dir.z;
 }
 
-// The SysMgr cached-physical-bounds latch (+0x157a), inlined twice in
+// The m_SysMgr cached-physical-bounds latch (+0x157a), inlined twice in
 // UpdateFollowerSteering (062cc6b6, 062cc748). The latch is set before get_physical_radius
 // runs; no null tests.
-static void NavRefreshPhysicalBounds(SystemManager* Nav)
+static void NavRefreshPhysicalBounds(SystemManager* nav)
 {
-    if (Nav->SelfTarget.bPosValid != 0)
+    if (nav->m_SelfTarget.m_PosValid != 0)
         return;
-    Nav->SelfTarget.bPosValid = 1;
-    (void)Nav->SelfTarget.Iface->get_physical_radius(Nav->SelfTarget.CachedRadius,
-                                                               Nav->SelfTarget.CachedPos);
+    nav->m_SelfTarget.m_PosValid = 1;
+    (void)nav->m_SelfTarget.m_Iface->GetPhysicalRadius(nav->m_SelfTarget.m_CachedRadius,
+                                                               nav->m_SelfTarget.m_CachedPos);
 }
 
 // Own vtable slot 27 (.rdata:0639fbd0), LAB_062cc470.
-void FormationBehavior::UpdateFollowerSteering()
+void CFormationBehavior::UpdateFollowerSteering()
 {
-    // Re-point LeadWatcher at the directive record's formation leader. FollowBehavior's
-    // slot 27 has no such step. SysMgr is dereferenced with no null test.
+    // Re-point m_LeadWatcher at the directive record's formation leader. FollowBehavior's
+    // slot 27 has no such step. m_SysMgr is dereferenced with no null test.
     {
-        IObjRW* const Directed = SysMgr->FormationLeaders.GetFormationLeader(); // FUN_062ecab0
-        LeadWatcher.set(Directed != nullptr
-            ? reinterpret_cast<Watchable const*>(reinterpret_cast<unsigned char*>(Directed) + 8)
+        IObjRW* const directed = m_SysMgr->m_FormationLeaders.GetFormationLeader(); // FUN_062ecab0
+        m_LeadWatcher.Set(directed != nullptr
+            ? reinterpret_cast<CWatchable const*>(reinterpret_cast<unsigned char*>(directed) + 8)
             : nullptr);
     }
 
-    IObjRW* const Leader = WatchedObject(LeadWatcher);
-    if (Leader == nullptr)
+    IObjRW* const leader = WatchedObject(m_LeadWatcher);
+    if (leader == nullptr)
         return;
 
     // Only the 3x3 rotation of the leader's transform is kept.
-    Matrix const LeaderBasis = Behavior_GetTransform(Leader)->Rotation;
+    Matrix const leaderBasis = Behavior_GetTransform(leader)->rotation;
 
-    Vector LeaderPos;
-    GetIfacePositionOrZero(&LeaderPos, Leader);
+    Vector leaderPos;
+    GetIfacePositionOrZero(&leaderPos, leader);
 
     // No null test.
-    (void)OwnerContext->get_formation_offset(Offset290);
+    (void)m_OwnerContext->GetFormationOffset(m_Offset290);
 
     // The leader's own formation offset; retail re-unwraps the watcher for it.
-    Vector LeaderFormationOffset{ 0.0f, 0.0f, 0.0f };
-    (void)WatchedObject(LeadWatcher)->get_formation_offset(LeaderFormationOffset);
+    Vector leaderFormationOffset{ 0.0f, 0.0f, 0.0f };
+    (void)WatchedObject(m_LeadWatcher)->GetFormationOffset(leaderFormationOffset);
 
-    I3DMathEngine* const Math = Acquire3DMathEngine();
+    CI3DMathEngine* const math = Acquire3DMathEngine();
 
     // Anchor = LeaderPos - Rot(LeaderBasis, LeaderOffset): FUN_06288800 is Vec3Sub (FSUB),
     // not the neighbouring Vec3Add FUN_062887d0 used for the slot point below.
-    Vector LeaderOffsetWorld{ 0.0f, 0.0f, 0.0f };
-    Math->TransformMatrix(LeaderOffsetWorld, LeaderBasis, LeaderFormationOffset);
-    Vector const Anchor{ LeaderPos.x - LeaderOffsetWorld.x,
-                         LeaderPos.y - LeaderOffsetWorld.y,
-                         LeaderPos.z - LeaderOffsetWorld.z };
+    Vector leaderOffsetWorld{ 0.0f, 0.0f, 0.0f };
+    math->TransformMatrix(leaderOffsetWorld, leaderBasis, leaderFormationOffset);
+    Vector const anchor{ leaderPos.x - leaderOffsetWorld.x,
+                         leaderPos.y - leaderOffsetWorld.y,
+                         leaderPos.z - leaderOffsetWorld.z };
 
     // Slot = Anchor + Rot(LeaderBasis, OwnOffset).
-    Vector OwnOffsetWorld{ 0.0f, 0.0f, 0.0f };
-    Math->TransformMatrix(OwnOffsetWorld, LeaderBasis, Offset290);
-    Vector const SlotPoint{ OwnOffsetWorld.x + Anchor.x,
-                            OwnOffsetWorld.y + Anchor.y,
-                            OwnOffsetWorld.z + Anchor.z };
+    Vector ownOffsetWorld{ 0.0f, 0.0f, 0.0f };
+    math->TransformMatrix(ownOffsetWorld, leaderBasis, m_Offset290);
+    Vector const slotPoint{ ownOffsetWorld.x + anchor.x,
+                            ownOffsetWorld.y + anchor.y,
+                            ownOffsetWorld.z + anchor.z };
 
     // Minus the leader's forward column.
-    Vector LeaderBackward{ 0.0f, 0.0f, 0.0f };
-    GetNegatedIfaceDirection(&LeaderBackward, Leader);
+    Vector leaderBackward{ 0.0f, 0.0f, 0.0f };
+    GetNegatedIfaceDirection(&leaderBackward, leader);
 
     // The standoff picked here is added to the ship's own physical radius further down.
-    bool bCruise = false;
-    bool bTradeLane = false;
-    (void)OwnerContext->is_cruise_active(bCruise, bTradeLane);   // no null test
-    float const Standoff = (bCruise && !bTradeLane) ? CruiseStandoffDistance2a4
-                                                    : StandoffDistance2a0;
+    bool cruise = false;
+    bool tradeLane = false;
+    (void)m_OwnerContext->IsCruiseActive(cruise, tradeLane);   // no null test
+    float const standoff = (cruise && !tradeLane) ? m_CruiseStandoffDistance2a4
+                                                    : m_StandoffDistance2a0;
 
     // Own backward column dotted with the leader's, summed (z, y, x) in double; <= 0 and
     // unordered skip the clearance.
-    double Clearance = 0.0f;
+    double clearance = 0.0f;
     {
-        Matrix const& OwnBasis = SysMgr->SelfTarget.Iface->get_transform().Rotation;
-        Vector const OwnBackward{ -OwnBasis.E[0][2], -OwnBasis.E[1][2], -OwnBasis.E[2][2] };
-        double const Facing = (double)OwnBackward.z * LeaderBackward.z
-                            + (double)OwnBackward.y * LeaderBackward.y
-                            + (double)OwnBackward.x * LeaderBackward.x;
-        if (Facing > 0.0)
+        Matrix const& ownBasis = m_SysMgr->m_SelfTarget.m_Iface->GetTransform().rotation;
+        Vector const ownBackward{ -ownBasis.e[0][2], -ownBasis.e[1][2], -ownBasis.e[2][2] };
+        double const facing = (double)ownBackward.z * leaderBackward.z
+                            + (double)ownBackward.y * leaderBackward.y
+                            + (double)ownBackward.x * leaderBackward.x;
+        if (facing > 0.0)
         {
-            NavRefreshPhysicalBounds(SysMgr);
+            NavRefreshPhysicalBounds(m_SysMgr);
 
             // Retail computes these and never reads them again (get_transform is still called).
-            Vector const FromCentre{ SlotPoint.x - SysMgr->SelfTarget.CachedPos.x,
-                                     SlotPoint.y - SysMgr->SelfTarget.CachedPos.y,
-                                     SlotPoint.z - SysMgr->SelfTarget.CachedPos.z };
-            Matrix const& OwnBasis2 = SysMgr->SelfTarget.Iface->get_transform().Rotation;
-            Vector const OwnBackward2{ -OwnBasis2.E[0][2], -OwnBasis2.E[1][2], -OwnBasis2.E[2][2] };
-            (void)FromCentre;
-            (void)OwnBackward2;
+            Vector const fromCentre{ slotPoint.x - m_SysMgr->m_SelfTarget.m_CachedPos.x,
+                                     slotPoint.y - m_SysMgr->m_SelfTarget.m_CachedPos.y,
+                                     slotPoint.z - m_SysMgr->m_SelfTarget.m_CachedPos.z };
+            Matrix const& ownBasis2 = m_SysMgr->m_SelfTarget.m_Iface->GetTransform().rotation;
+            Vector const ownBackward2{ -ownBasis2.e[0][2], -ownBasis2.e[1][2], -ownBasis2.e[2][2] };
+            (void)fromCentre;
+            (void)ownBackward2;
 
-            NavRefreshPhysicalBounds(SysMgr);
+            NavRefreshPhysicalBounds(m_SysMgr);
 
             // Radius + Standoff stays unrounded; kept when >= 0 or unordered.
-            double const Reach = (double)SysMgr->SelfTarget.CachedRadius + Standoff;
-            if (!(Reach < 0.0))
-                Clearance = Reach;
+            double const reach = (double)m_SysMgr->m_SelfTarget.m_CachedRadius + standoff;
+            if (!(reach < 0.0))
+                clearance = reach;
         }
     }
 
     // Pull the formation slot back along the leader's local Z by the unrounded Clearance.
-    Vector const AdjustedOffset{ Offset290.x,
-                                 Offset290.y,
-                                 (float)((double)Offset290.z - Clearance) };
-    Vector AdjustedWorld{ 0.0f, 0.0f, 0.0f };
-    Math->TransformMatrix(AdjustedWorld, LeaderBasis, AdjustedOffset);
-    Vector const TargetPoint{ AdjustedWorld.x + Anchor.x,
-                              AdjustedWorld.y + Anchor.y,
-                              AdjustedWorld.z + Anchor.z };
-    Face.SetPosition(TargetPoint);
+    Vector const adjustedOffset{ m_Offset290.x,
+                                 m_Offset290.y,
+                                 (float)((double)m_Offset290.z - clearance) };
+    Vector adjustedWorld{ 0.0f, 0.0f, 0.0f };
+    math->TransformMatrix(adjustedWorld, leaderBasis, adjustedOffset);
+    Vector const targetPoint{ adjustedWorld.x + anchor.x,
+                              adjustedWorld.y + anchor.y,
+                              adjustedWorld.z + anchor.z };
+    m_Face.SetPosition(targetPoint);
 
     // FUN_062e8840 (the byte at Timers+0x78).
-    if (SysMgr->Timers.IsTimer5Active())
-        Face.SetUpVector(Vector{ 0.0f, 0.0f, 1.0f });
+    if (m_SysMgr->m_Timers.IsTimer5Active())
+        m_Face.SetUpVector(Vector{ 0.0f, 0.0f, 1.0f });
 
-    if (bDirectionSet2a8 != 0)
+    if (m_DirectionSet2a8 != 0)
     {
-        Matrix const& OwnBasis = SysMgr->SelfTarget.Iface->get_transform().Rotation; // no null test
-        Face.SetAxis(FaceAxis2ac);
-        Move.SetDirection(Vector{ -OwnBasis.E[0][2],
-                                  -OwnBasis.E[1][2],
-                                  -OwnBasis.E[2][2] });
+        Matrix const& ownBasis = m_SysMgr->m_SelfTarget.m_Iface->GetTransform().rotation; // no null test
+        m_Face.SetAxis(m_FaceAxis2ac);
+        m_Move.SetDirection(Vector{ -ownBasis.e[0][2],
+                                  -ownBasis.e[1][2],
+                                  -ownBasis.e[2][2] });
     }
 
-    (void)Face.Update(DeltaTime);
-    MatchThrottle.SetWatchAndPosition(Leader, SlotPoint);
-    (void)MatchThrottle.Update(DeltaTime);
+    (void)m_Face.Update(m_DeltaTime);
+    m_MatchThrottle.SetWatchAndPosition(leader, slotPoint);
+    (void)m_MatchThrottle.Update(m_DeltaTime);
 }
 
 // ----------------------------------------------------------------------------
@@ -361,18 +361,18 @@ void FormationBehavior::UpdateFollowerSteering()
 // (.text:062cbc2d) feeds the result to FUN_062c50c0, which copies it to NestedPtr278 + 0x444.
 // Returned by value through a hidden buffer (`RET 0x4`).
 // Like FollowBehavior::GetRotatedOffset, but the offset transformed is a fresh local filled
-// by get_formation_offset, not the Offset290 member.
-Vector FormationBehavior::GetRotatedOffset()
+// by get_formation_offset, not the m_Offset290 member.
+Vector CFormationBehavior::GetRotatedOffset()
 {
-    Vector FormationOffsetLocal{ 0.0f, 0.0f, 0.0f };
-    (void)OwnerContext->get_formation_offset(FormationOffsetLocal);   // no null test
+    Vector formationOffsetLocal{ 0.0f, 0.0f, 0.0f };
+    (void)m_OwnerContext->GetFormationOffset(formationOffsetLocal);   // no null test
 
-    IObjRW* const Leader = WatchedObject(LeadWatcher);
+    IObjRW* const leader = WatchedObject(m_LeadWatcher);
 
     // The 3x3 rotation only.
-    Matrix const LeaderBasis = Behavior_GetTransform(Leader)->Rotation;
+    Matrix const leaderBasis = Behavior_GetTransform(leader)->rotation;
 
-    Vector Out;
-    Acquire3DMathEngine()->TransformMatrix(Out, LeaderBasis, FormationOffsetLocal);
-    return Out;
+    Vector out;
+    Acquire3DMathEngine()->TransformMatrix(out, leaderBasis, formationOffsetLocal);
+    return out;
 }

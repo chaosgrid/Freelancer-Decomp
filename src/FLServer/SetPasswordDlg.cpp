@@ -10,16 +10,16 @@
 #include "server_playerdb.h"
 
 // .text:00415af0
-CSetPasswordDlg::CSetPasswordDlg(CWnd* Parent)
-	: CDialog(IDD, Parent)
-	, Account(nullptr)
+CSetPasswordDlg::CSetPasswordDlg(CWnd* parent)
+	: CDialog(IDD, parent)
+	, m_Account(nullptr)
 {
 }
 
 // .text:00415bd0
-void CSetPasswordDlg::DoDataExchange(CDataExchange* DX)
+void CSetPasswordDlg::DoDataExchange(CDataExchange* dx)
 {
-	DDX_Control(DX, kControlPassword, PasswordEdit);
+	DDX_Control(dx, CONTROL_PASSWORD, m_PasswordEdit);
 }
 
 // .rdata:0041e4d0: no entries.
@@ -29,16 +29,16 @@ END_MESSAGE_MAP()
 // .text:00415c10
 void CSetPasswordDlg::OnOK()
 {
-	wchar_t Text[0x400];
-	GetRichEditText(PasswordEdit.m_hWnd, Text, sizeof(Text));
+	wchar_t text[0x400];
+	GetRichEditText(m_PasswordEdit.m_hWnd, text, sizeof(text));
 	LockServer();
 	{
-		CiWString Password(Text);
-		Players.SetAccountPassword(Account->m_Name, Password);
+		CiWString password(text);
+		g_Players.SetAccountPassword(m_Account->m_Name, password);
 	}
 	UnlockServer();
 
-	COperationCompleteDlg Done(nullptr);
-	Done.DoModal();
+	COperationCompleteDlg done(nullptr);
+	done.DoModal();
 	CDialog::OnOK();
 }

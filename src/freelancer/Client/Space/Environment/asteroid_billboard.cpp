@@ -29,111 +29,111 @@
 
 namespace
 {
-    char const kSpaceTerrainRenderCompCpp[] =
+    char const g_SpaceTerrainRenderCompCpp[] =
         "E:\\FL\\Scratch\\Source\\Client\\Space\\SpaceTerrainRenderComp.cpp";
 
     // DAT_006140a8 / DAT_006140ac (.data, never written): the length of the side offset added
     // to Forward, and the wrap term of the light weight.
-    float const kLightSideOffset = 1.0f;
-    float const kLightWrap = 0.5f;
+    float const LIGHT_SIDE_OFFSET = 1.0f;
+    float const LIGHT_WRAP = 0.5f;
 
     // {state, value} tables, zero-terminated (FUN_0054f800 and its inlined copies), values read
     // out of the retail .rdata.
     // DAT_005e09f0 -- texture stage 0.
-    unsigned const kStage0States[] = {D3DTSS_COLOROP, D3DTOP_MODULATE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
+    unsigned const g_Stage0States[] = {D3DTSS_COLOROP, D3DTOP_MODULATE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
                                       D3DTSS_COLORARG2, D3DTA_DIFFUSE, D3DTSS_ALPHAOP, D3DTOP_MODULATE,
                                       D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE,
                                       0, 0};
     // DAT_005e0a28 -- texture stage 1.
-    unsigned const kStage1States[] = {D3DTSS_COLOROP, D3DTOP_DISABLE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
+    unsigned const g_Stage1States[] = {D3DTSS_COLOROP, D3DTOP_DISABLE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
                                       D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_DISABLE,
                                       D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT,
                                       0, 0};
     // DAT_005e09c8.
-    unsigned const kRenderStatesMaterial[] = {D3DRS_COLORVERTEX, 1, D3DRS_DIFFUSEMATERIALSOURCE,
+    unsigned const g_RenderStatesMaterial[] = {D3DRS_COLORVERTEX, 1, D3DRS_DIFFUSEMATERIALSOURCE,
                                               D3DMCS_COLOR1, 0, 0};
     // DAT_005e0978.
-    unsigned const kRenderStatesOpaque[] = {D3DRS_LIGHTING, 0, D3DRS_SPECULARENABLE, 0,
+    unsigned const g_RenderStatesOpaque[] = {D3DRS_LIGHTING, 0, D3DRS_SPECULARENABLE, 0,
                                             D3DRS_ALPHABLENDENABLE, 0, 0, 0};
     // DAT_005e0998.
-    unsigned const kRenderStatesBlend[] = {D3DRS_LIGHTING, 0, D3DRS_SPECULARENABLE, 0,
+    unsigned const g_RenderStatesBlend[] = {D3DRS_LIGHTING, 0, D3DRS_SPECULARENABLE, 0,
                                            D3DRS_ALPHABLENDENABLE, 1, D3DRS_SRCBLEND, D3DBLEND_SRCALPHA,
                                            D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA, 0, 0};
     // DAT_005e09e0.
-    unsigned const kRenderStatesMaterialOff[] = {D3DRS_COLORVERTEX, 0, 0, 0};
+    unsigned const g_RenderStatesMaterialOff[] = {D3DRS_COLORVERTEX, 0, 0, 0};
     // DAT_005e0958.
-    unsigned const kRenderStatesRestore[] = {D3DRS_LIGHTING, 1, D3DRS_SPECULARENABLE, 0,
+    unsigned const g_RenderStatesRestore[] = {D3DRS_LIGHTING, 1, D3DRS_SPECULARENABLE, 0,
                                              D3DRS_ALPHABLENDENABLE, 0, 0, 0};
 
     // The SetTextureStageState walk FUN_0054e900 inlines (stage 0 and stage 1).
-    void ApplyTextureStageStates(IRenderPipeline* Pipeline, int Stage, unsigned const* Table)
+    void ApplyTextureStageStates(IRenderPipeline* pipeline, int stage, unsigned const* table)
     {
-        unsigned const* Entry = Table;
-        while (Entry[0] != 0)
+        unsigned const* entry = table;
+        while (entry[0] != 0)
         {
-            Pipeline->SetTextureStageState(Stage, (int)Entry[0],
-                                           (int)Entry[1]);
-            Entry += 2;
+            pipeline->SetTextureStageState(stage, (int)entry[0],
+                                           (int)entry[1]);
+            entry += 2;
         }
     }
 
     // FUN_00411350: Out = -In.
-    void Negate3(Vector* Out, float const* In)
+    void Negate3(Vector* out, float const* in)
     {
-        Out->x = -In[0];
-        Out->y = -In[1];
-        Out->z = -In[2];
+        out->x = -in[0];
+        out->y = -in[1];
+        out->z = -in[2];
     }
 
     // FUN_00411d60: three products, each stored as a float.
-    void Scale3(float* Out, float const* V, float Scalar)
+    void Scale3(float* out, float const* v, float scalar)
     {
-        float const Z = Scalar * V[2];
-        float const Y = Scalar * V[1];
-        float const X = Scalar * V[0];
-        Out[0] = X;
-        Out[1] = Y;
-        Out[2] = Z;
+        float const z = scalar * v[2];
+        float const y = scalar * v[1];
+        float const x = scalar * v[0];
+        out[0] = x;
+        out[1] = y;
+        out[2] = z;
     }
 
     // FUN_00423b30: Out = A + B.
-    void Add3(Vector* Out, float const* A, Vector const* B)
+    void Add3(Vector* out, float const* a, Vector const* b)
     {
-        float const Z = A[2] + B->z;
-        float const Y = A[1] + B->y;
-        float const X = A[0] + B->x;
-        Out->x = X;
-        Out->y = Y;
-        Out->z = Z;
+        float const z = a[2] + b->z;
+        float const y = a[1] + b->y;
+        float const x = a[0] + b->x;
+        out->x = x;
+        out->y = y;
+        out->z = z;
     }
 
     // The colour sum the original computes with Vector::operator+= (FUN_004d7270) on colours
-    // it holds as Vectors; the port holds them as float[3] / FColorRGB.
-    void AddInPlace3(float* Color, float const* Other)
+    // it holds as Vectors; the port holds them as float[3] / ColorRGB.
+    void AddInPlace3(float* color, float const* other)
     {
-        Color[0] = Other[0] + Color[0];
-        Color[1] = Other[1] + Color[1];
-        Color[2] = Other[2] + Color[2];
+        color[0] = other[0] + color[0];
+        color[1] = other[1] + color[1];
+        color[2] = other[2] + color[2];
     }
 
     // FUN_0041a390: (x*x + y*y) + z*z, the reciprocal length kept unrounded, each product
     // stored as a float.
-    void Normalise3(Vector* V)
+    void Normalise3(Vector* v)
     {
-        double const Len = sqrt(((double)V->x * V->x +
-                                 (double)V->y * V->y) +
-                                (double)V->z * V->z);
-        double const Inv = 1.0 / Len;
-        V->x = (float)(Inv * V->x);
-        V->y = (float)(Inv * V->y);
-        V->z = (float)(Inv * V->z);
+        double const len = sqrt(((double)v->x * v->x +
+                                 (double)v->y * v->y) +
+                                (double)v->z * v->z);
+        double const inv = 1.0 / len;
+        v->x = (float)(inv * v->x);
+        v->y = (float)(inv * v->y);
+        v->z = (float)(inv * v->z);
     }
 
     // FUN_004cbf40: (a.z*b.z + a.y*b.y) + a.x*b.x, returned unrounded.
-    double Dot3(Vector const* A, float const* B)
+    double Dot3(Vector const* a, float const* b)
     {
-        double const Sum = (double)A->z * B[2] + (double)A->y * B[1];
-        return Sum + (double)A->x * B[0];
+        double const sum = (double)a->z * b[2] + (double)a->y * b[1];
+        return sum + (double)a->x * b[0];
     }
 
     // The reciprocal square root FUN_0054e900 inlines twice: magic 0x5f3759df minus the bits
@@ -141,901 +141,901 @@ namespace
     // DAT_005c75e0 = 0.5). The first site rounds the result to float before using it, the
     // second multiplies with the unrounded value -- hence the double, and a name distinct from
     // common_misc.h's FastInvSqrt, which rounds its result to float.
-    double BillboardInvSqrt(float LenSq)
+    double BillboardInvSqrt(float lenSq)
     {
-        int Bits = BitCast<int>(LenSq);
-        int const Guess = 0x5f3759df - (Bits >> 1);
-        float Y = BitCast<float>(Guess);
-        double const Step = 1.5 - static_cast<double>(Y) * Y * LenSq * 0.5;
-        return Step * Y;
+        int bits = BitCast<int>(lenSq);
+        int const guess = 0x5f3759df - (bits >> 1);
+        float y = BitCast<float>(guess);
+        double const step = 1.5 - static_cast<double>(y) * y * lenSq * 0.5;
+        return step * y;
     }
 
     // FUN_0054e130's ambient/light weight: 0 below -Wrap, otherwise
     // (Dot + Wrap) / (Wrap + 1.0), stored as a float.
-    float LightWeight(double Dot)
+    float LightWeight(double dot)
     {
-        if (Dot < -(double)kLightWrap)
+        if (dot < -(double)LIGHT_WRAP)
             return 0.0f;
-        return (float)((Dot + kLightWrap) / ((double)kLightWrap + 1.0f));
+        return (float)((dot + LIGHT_WRAP) / ((double)LIGHT_WRAP + 1.0f));
     }
 
-    // One of FUN_0054e130's five directions: normalise(Forward + Side * kLightSideOffset), its
+    // One of FUN_0054e130's five directions: normalise(Forward + Side * LIGHT_SIDE_OFFSET), its
     // weight against the light direction, then Out += Ambient and Out += Weight * Color.
-    void AccumulateDirection(float* Out, float const* Forward, float const* Side,
-                             float const* LightDir, float const* Ambient, float const* Color)
+    void AccumulateDirection(float* out, float const* forward, float const* side,
+                             float const* lightDir, float const* ambient, float const* color)
     {
-        Vector Offset;
-        Scale3(&Offset.x, Side, kLightSideOffset);
-        Vector Dir;
-        Add3(&Dir, Forward, &Offset);
-        Normalise3(&Dir);
-        float const Weight = LightWeight(Dot3(&Dir, LightDir));
-        AddInPlace3(Out, Ambient);
-        FColorRGB Lit;
-        Scale3(&Lit.r, Color, Weight);
-        AddInPlace3(Out, &Lit.r);
+        Vector offset;
+        Scale3(&offset.x, side, LIGHT_SIDE_OFFSET);
+        Vector dir;
+        Add3(&dir, forward, &offset);
+        Normalise3(&dir);
+        float const weight = LightWeight(Dot3(&dir, lightDir));
+        AddInPlace3(out, ambient);
+        ColorRGB lit;
+        Scale3(&lit.r, color, weight);
+        AddInPlace3(out, &lit.r);
     }
 
     // FUN_00521fa0's body, which FUN_0054e130 inlines on four outputs: 1.0 when not below 1.0
     // (NaN included). The fifth goes through FUN_00521fa0 itself (CliAsteroidClampColorToOne).
-    void ClampToOne3(float* V)
+    void ClampToOne3(float* v)
     {
-        if (!(V[0] < 1.0f))
-            V[0] = 1.0f;
-        if (!(V[1] < 1.0f))
-            V[1] = 1.0f;
-        if (!(V[2] < 1.0f))
-            V[2] = 1.0f;
+        if (!(v[0] < 1.0f))
+            v[0] = 1.0f;
+        if (!(v[1] < 1.0f))
+            v[1] = 1.0f;
+        if (!(v[2] < 1.0f))
+            v[2] = 1.0f;
     }
 
     // Colour pack of FUN_0054f9f0: ftol of each component * 255 (DAT_005c75d8), alpha shifted
     // up unmasked, the others masked.
-    int Ftol255(float Value)
+    int Ftol255(float value)
     {
         // The product is truncated unrounded.
-        return (int)((double)Value * 255.0);
+        return (int)((double)value * 255.0);
     }
 
-    unsigned PackColor(float Alpha, float const* Rgb)
+    unsigned PackColor(float alpha, float const* rgb)
     {
-        unsigned Packed = (unsigned)Ftol255(Alpha);
-        Packed = (Packed << 8) | ((unsigned)Ftol255(Rgb[0]) & 0xff);
-        Packed = (Packed << 8) | ((unsigned)Ftol255(Rgb[1]) & 0xff);
-        Packed = (Packed << 8) | ((unsigned)Ftol255(Rgb[2]) & 0xff);
-        return Packed;
+        unsigned packed = (unsigned)Ftol255(alpha);
+        packed = (packed << 8) | ((unsigned)Ftol255(rgb[0]) & 0xff);
+        packed = (packed << 8) | ((unsigned)Ftol255(rgb[1]) & 0xff);
+        packed = (packed << 8) | ((unsigned)Ftol255(rgb[2]) & 0xff);
+        return packed;
     }
 
     // Position / normal / colour sizes FUN_0054f830 derives from an FVF.
-    int FvfPositionBytes(unsigned Fvf)
+    int FvfPositionBytes(unsigned fvf)
     {
-        if ((Fvf & D3DFVF_XYZB4) == D3DFVF_XYZB4)
+        if ((fvf & D3DFVF_XYZB4) == D3DFVF_XYZB4)
             return 0x1c;
-        if ((Fvf & D3DFVF_XYZRHW) == D3DFVF_XYZRHW)
+        if ((fvf & D3DFVF_XYZRHW) == D3DFVF_XYZRHW)
             return 0x10;
-        if ((Fvf & D3DFVF_XYZ) == D3DFVF_XYZ)
+        if ((fvf & D3DFVF_XYZ) == D3DFVF_XYZ)
             return 0xc;
         return 0;
     }
 
-    int FvfNormalBytes(unsigned Fvf)
+    int FvfNormalBytes(unsigned fvf)
     {
-        return (Fvf & D3DFVF_NORMAL) != 0 ? 0xc : 0;
+        return (fvf & D3DFVF_NORMAL) != 0 ? 0xc : 0;
     }
 
-    int FvfColorBytes(unsigned Fvf)
+    int FvfColorBytes(unsigned fvf)
     {
-        int Bytes = (Fvf & D3DFVF_DIFFUSE) != 0 ? 4 : 0;
-        if ((Fvf & D3DFVF_SPECULAR) != 0)
-            Bytes += 4;
-        return Bytes;
+        int bytes = (fvf & D3DFVF_DIFFUSE) != 0 ? 4 : 0;
+        if ((fvf & D3DFVF_SPECULAR) != 0)
+            bytes += 4;
+        return bytes;
     }
 
     // The "closing vertex" FUN_0054e900 inlines in both passes: with flag bit 1, the saved
     // first vertex written once more.
-    void BatchCloseLoop(FAsteroidBillboardBatch& Batch)
+    void BatchCloseLoop(AsteroidBillboardBatch& batch)
     {
-        if ((Batch.Flags & kBillboardFlagCloseLoop) == 0)
+        if ((batch.m_Flags & BILLBOARD_FLAG_CLOSE_LOOP) == 0)
             return;
-        float* const Pos = reinterpret_cast<float*>(Batch.PosCursor.Ptr);
-        Pos[0] = Batch.Saved[0].Pos.x;
-        Pos[1] = Batch.Saved[0].Pos.y;
-        Pos[2] = Batch.Saved[0].Pos.z;
-        Batch.PosCursor.Advance(0);
-        *reinterpret_cast<unsigned*>(Batch.ColorCursor.Ptr) = Batch.Saved[0].Color;
-        Batch.ColorCursor.Advance(0);
-        float* const Uv = reinterpret_cast<float*>(Batch.UvCursor.Ptr);
-        Uv[0] = Batch.Saved[0].U;
-        Uv[1] = Batch.Saved[0].V;
-        Batch.UvCursor.Advance(0);
-        ++Batch.Count;
+        float* const pos = reinterpret_cast<float*>(batch.m_PosCursor.m_Ptr);
+        pos[0] = batch.m_Saved[0].pos.x;
+        pos[1] = batch.m_Saved[0].pos.y;
+        pos[2] = batch.m_Saved[0].pos.z;
+        batch.m_PosCursor.Advance(0);
+        *reinterpret_cast<unsigned*>(batch.m_ColorCursor.m_Ptr) = batch.m_Saved[0].color;
+        batch.m_ColorCursor.Advance(0);
+        float* const uv = reinterpret_cast<float*>(batch.m_UVCursor.m_Ptr);
+        uv[0] = batch.m_Saved[0].u;
+        uv[1] = batch.m_Saved[0].v;
+        batch.m_UVCursor.Advance(0);
+        ++batch.m_Count;
     }
 
     // The batch begin FUN_0054e900 inlines in both passes: flag bits 1 and 2 cleared, bit 0
     // set from bit 1 (the compiler's bitfield copy), the triangle-list primitive.
-    void BatchBeginTriangles(FAsteroidBillboardBatch& Batch)
+    void BatchBeginTriangles(AsteroidBillboardBatch& batch)
     {
-        unsigned char Flags = (unsigned char)(Batch.Flags & ~(kBillboardFlagCloseLoop | kBillboardFlagQuads));
-        unsigned char const Bit0 = (unsigned char)(((Flags >> 1) ^ Flags) & 1);
-        Flags = (unsigned char)(Flags ^ Bit0);
-        Batch.Prim = D3DPT_TRIANGLELIST;
-        Batch.Flags = Flags;
+        unsigned char flags = (unsigned char)(batch.m_Flags & ~(BILLBOARD_FLAG_CLOSE_LOOP | BILLBOARD_FLAG_QUADS));
+        unsigned char const bit0 = (unsigned char)(((flags >> 1) ^ flags) & 1);
+        flags = (unsigned char)(flags ^ bit0);
+        batch.m_Prim = D3DPT_TRIANGLELIST;
+        batch.m_Flags = flags;
     }
 
     // The batch draw FUN_0054e900 inlines in both passes: unlock, then with vertices written
     // the closing vertex and DrawPrimitiveVb.
-    void BatchFlush(FAsteroidBillboardBatch& Batch)
+    void BatchFlush(AsteroidBillboardBatch& batch)
     {
-        Batch.VbMgr->UnlockVertexMemory(&Batch.Lock);
-        if (Batch.Count == 0)
+        batch.m_VBMgr->UnlockVertexMemory(&batch.m_Lock);
+        if (batch.m_Count == 0)
             return;
-        BatchCloseLoop(Batch);
-        Batch.Pipeline->DrawPrimitiveVb(Batch.Prim, Batch.Lock.Listing.VertexBuffer,
-                                        (unsigned int)Batch.Lock.Listing.BaseVertex,
-                                        (unsigned int)Batch.Count, nullptr);
+        BatchCloseLoop(batch);
+        batch.m_Pipeline->DrawPrimitiveVB(batch.m_Prim, batch.m_Lock.listing.vertexBuffer,
+                                        (unsigned int)batch.m_Lock.listing.baseVertex,
+                                        (unsigned int)batch.m_Count, nullptr);
     }
 
     // FUN_0054e900's two corner jump tables (0x0054f7e0 / 0x0054f7f0): Index 0..3 direct,
     // 4..7 minus 4, anything else case 0.
-    float const* PickCorner(int Index, float const* Corner0, float const* Corner1,
-                            float const* Corner2, float const* Corner3)
+    float const* PickCorner(int index, float const* corner0, float const* corner1,
+                            float const* corner2, float const* corner3)
     {
-        if (Index > 3)
+        if (index > 3)
         {
-            Index -= 4;
-            if ((unsigned)Index > 3)
-                Index = 0;
+            index -= 4;
+            if ((unsigned)index > 3)
+                index = 0;
         }
-        switch (Index)
+        switch (index)
         {
         case 1:
-            return Corner1;
+            return corner1;
         case 2:
-            return Corner2;
+            return corner2;
         case 3:
-            return Corner3;
+            return corner3;
         default:
-            return Corner0;
+            return corner0;
         }
     }
 }
 
-// ------------------------------------------------------------------ FBillboardVertexCursor
+// ------------------------------------------------------------------ BillboardVertexCursor
 
-FBillboardVertexCursor::FBillboardVertexCursor(int InStride)
-    : Ptr(nullptr)
-    , Stride(InStride)
+BillboardVertexCursor::BillboardVertexCursor(int inStride)
+    : m_Ptr(nullptr)
+    , m_Stride(inStride)
 {
 }
 
-FBillboardVertexCursor::~FBillboardVertexCursor()
+BillboardVertexCursor::~BillboardVertexCursor()
 {
-    Ptr = nullptr;
-    Stride = 0;
+    m_Ptr = nullptr;
+    m_Stride = 0;
 }
 
-void FBillboardVertexCursor::Advance(int /*Unused*/)
+void BillboardVertexCursor::Advance(int /*Unused*/)
 {
-    Ptr += Stride;
+    m_Ptr += m_Stride;
 }
 
-// ------------------------------------------------------------------ FAsteroidBillboardBatch
+// ------------------------------------------------------------------ AsteroidBillboardBatch
 
-static_assert(sizeof(FBillboardVertexCursor) == 8, "cursor is {ptr, stride}");
-static_assert(sizeof(FAsteroidBillboardBatch) == 0x84, "DAT_006797d0 object is 0x84 bytes");
-static_assert(offsetof(FAsteroidBillboardBatch, Lock) == 0x14, "batch lock out +0x14");
-static_assert(offsetof(FAsteroidBillboardBatch, Saved) == 0x28, "batch saved vertices +0x28");
-static_assert(offsetof(FAsteroidBillboardBatch, Flags) == 0x58, "batch flags +0x58");
-static_assert(offsetof(FAsteroidBillboardBatch, Color) == 0x68, "batch colour +0x68");
-static_assert(offsetof(FAsteroidBillboardBatch, PosCursor) == 0x6c, "batch cursors +0x6c");
+static_assert(sizeof(BillboardVertexCursor) == 8, "cursor is {ptr, stride}");
+static_assert(sizeof(AsteroidBillboardBatch) == 0x84, "DAT_006797d0 object is 0x84 bytes");
+static_assert(offsetof(AsteroidBillboardBatch, m_Lock) == 0x14, "batch lock out +0x14");
+static_assert(offsetof(AsteroidBillboardBatch, m_Saved) == 0x28, "batch saved vertices +0x28");
+static_assert(offsetof(AsteroidBillboardBatch, m_Flags) == 0x58, "batch flags +0x58");
+static_assert(offsetof(AsteroidBillboardBatch, m_Color) == 0x68, "batch colour +0x68");
+static_assert(offsetof(AsteroidBillboardBatch, m_PosCursor) == 0x6c, "batch cursors +0x6c");
 
 // LAB_0054dad0: FUN_0054daf0(0x142), atexit(LAB_0054db50).
-FAsteroidBillboardBatch G_AsteroidBillboardBatch(D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1);
+AsteroidBillboardBatch g_AsteroidBillboardBatch(D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1);
 
-FAsteroidBillboardBatch::FAsteroidBillboardBatch(unsigned InFvf)
-    : Prim(D3DPT_FORCE_DWORD)
-    , Count(0)
-    , Fvf(InFvf)
-    , Pipeline(nullptr)
-    , VbMgr(nullptr)
-    , LockedCount(0)
-    , Flags(0)
-    , QuadCounter(0)
-    , U(0.0f)
-    , V(0.0f)
-    , Color(0xffffffff)
-    , PosCursor(0xc)
-    , ColorCursor(4)
-    , UvCursor(8)
+AsteroidBillboardBatch::AsteroidBillboardBatch(unsigned inFvf)
+    : m_Prim(D3DPT_FORCE_DWORD)
+    , m_Count(0)
+    , m_Fvf(inFvf)
+    , m_Pipeline(nullptr)
+    , m_VBMgr(nullptr)
+    , m_LockedCount(0)
+    , m_Flags(0)
+    , m_QuadCounter(0)
+    , m_U(0.0f)
+    , m_V(0.0f)
+    , m_Color(0xffffffff)
+    , m_PosCursor(0xc)
+    , m_ColorCursor(4)
+    , m_UVCursor(8)
 {
     // Retail does not write Lock and Saved; the static object starts zeroed.
-    memset(&Lock, 0, sizeof(Lock));
-    memset(Saved, 0, sizeof(Saved));
+    memset(&m_Lock, 0, sizeof(m_Lock));
+    memset(m_Saved, 0, sizeof(m_Saved));
     memset(Pad59, 0, sizeof(Pad59));
 }
 
-FAsteroidBillboardBatch::~FAsteroidBillboardBatch()
+AsteroidBillboardBatch::~AsteroidBillboardBatch()
 {
     // Called through the LAB_0054db50 once-guard DAT_006797c8.
-    if (Pipeline != nullptr)
+    if (m_Pipeline != nullptr)
     {
-        Pipeline->Release();
-        Pipeline = nullptr;
+        m_Pipeline->Release();
+        m_Pipeline = nullptr;
     }
-    if (VbMgr != nullptr)
+    if (m_VBMgr != nullptr)
     {
-        VbMgr->Release();
-        VbMgr = nullptr;
-    }
-}
-
-void FAsteroidBillboardBatch::SetInterfaces(IRenderPipeline* InPipeline,
-                                            IVertexBufferManager* InVbMgr)
-{
-    if (Pipeline != nullptr)
-    {
-        Pipeline->Release();
-        Pipeline = nullptr;
-    }
-    if (VbMgr != nullptr)
-    {
-        VbMgr->Release();
-        VbMgr = nullptr;
-    }
-    if (InPipeline != nullptr)
-    {
-        Pipeline = InPipeline;
-        InPipeline->AddRef();
-    }
-    if (InVbMgr != nullptr)
-    {
-        VbMgr = InVbMgr;
-        InVbMgr->AddRef();
+        m_VBMgr->Release();
+        m_VBMgr = nullptr;
     }
 }
 
-void FAsteroidBillboardBatch::Reset()
+void AsteroidBillboardBatch::SetInterfaces(IRenderPipeline* inPipeline,
+                                            IVertexBufferManager* inVBMgr)
 {
-    LockedCount = 0;
-    Count = 0;
-    QuadCounter = 0;
-    Flags = (unsigned char)(Flags & ~(kBillboardFlagSaveFirst | kBillboardFlagCloseLoop | kBillboardFlagQuads));
-    Color = 0xffffffff;
-    V = 0.0f;
-    U = 0.0f;
-    Prim = D3DPT_FORCE_DWORD;
+    if (m_Pipeline != nullptr)
+    {
+        m_Pipeline->Release();
+        m_Pipeline = nullptr;
+    }
+    if (m_VBMgr != nullptr)
+    {
+        m_VBMgr->Release();
+        m_VBMgr = nullptr;
+    }
+    if (inPipeline != nullptr)
+    {
+        m_Pipeline = inPipeline;
+        inPipeline->AddRef();
+    }
+    if (inVBMgr != nullptr)
+    {
+        m_VBMgr = inVBMgr;
+        inVBMgr->AddRef();
+    }
 }
 
-void FAsteroidBillboardBatch::BindCursors(unsigned char* Base, unsigned InFvf)
+void AsteroidBillboardBatch::Reset()
 {
-    unsigned const OwnFvf = (unsigned)Lock.Listing.Fvf;
-    int const VertexStride = FvfTexcoordBlockBytes(OwnFvf) + FvfColorBytes(OwnFvf) +
-                             FvfNormalBytes(OwnFvf) + FvfPositionBytes(OwnFvf);
-
-    PosCursor.Ptr = Base;
-    PosCursor.Stride = VertexStride;
-
-    ColorCursor.Ptr = Base + FvfNormalBytes(InFvf) + FvfPositionBytes(InFvf);
-    ColorCursor.Stride = VertexStride;
-
-    UvCursor.Ptr =
-        Base + FvfColorBytes(InFvf) + FvfNormalBytes(InFvf) + FvfPositionBytes(InFvf);
-    UvCursor.Stride = VertexStride;
+    m_LockedCount = 0;
+    m_Count = 0;
+    m_QuadCounter = 0;
+    m_Flags = (unsigned char)(m_Flags & ~(BILLBOARD_FLAG_SAVE_FIRST | BILLBOARD_FLAG_CLOSE_LOOP | BILLBOARD_FLAG_QUADS));
+    m_Color = 0xffffffff;
+    m_V = 0.0f;
+    m_U = 0.0f;
+    m_Prim = D3DPT_FORCE_DWORD;
 }
 
-void FAsteroidBillboardBatch::Vertex(float X, float Y, float Z)
+void AsteroidBillboardBatch::BindCursors(unsigned char* base, unsigned inFvf)
 {
-    ++Count;
-    float* const Pos = reinterpret_cast<float*>(PosCursor.Ptr);
-    Pos[0] = X;
-    Pos[1] = Y;
-    Pos[2] = Z;
-    PosCursor.Ptr += PosCursor.Stride;
-    *reinterpret_cast<unsigned*>(ColorCursor.Ptr) = Color;
-    ColorCursor.Ptr += ColorCursor.Stride;
-    float* const Uv = reinterpret_cast<float*>(UvCursor.Ptr);
-    Uv[0] = U;
-    Uv[1] = V;
-    UvCursor.Ptr += UvCursor.Stride;
+    unsigned const ownFvf = (unsigned)m_Lock.listing.fvf;
+    int const vertexStride = FvfTexcoordBlockBytes(ownFvf) + FvfColorBytes(ownFvf) +
+                             FvfNormalBytes(ownFvf) + FvfPositionBytes(ownFvf);
+
+    m_PosCursor.m_Ptr = base;
+    m_PosCursor.m_Stride = vertexStride;
+
+    m_ColorCursor.m_Ptr = base + FvfNormalBytes(inFvf) + FvfPositionBytes(inFvf);
+    m_ColorCursor.m_Stride = vertexStride;
+
+    m_UVCursor.m_Ptr =
+        base + FvfColorBytes(inFvf) + FvfNormalBytes(inFvf) + FvfPositionBytes(inFvf);
+    m_UVCursor.m_Stride = vertexStride;
+}
+
+void AsteroidBillboardBatch::Vertex(float x, float y, float z)
+{
+    ++m_Count;
+    float* const pos = reinterpret_cast<float*>(m_PosCursor.m_Ptr);
+    pos[0] = x;
+    pos[1] = y;
+    pos[2] = z;
+    m_PosCursor.m_Ptr += m_PosCursor.m_Stride;
+    *reinterpret_cast<unsigned*>(m_ColorCursor.m_Ptr) = m_Color;
+    m_ColorCursor.m_Ptr += m_ColorCursor.m_Stride;
+    float* const uv = reinterpret_cast<float*>(m_UVCursor.m_Ptr);
+    uv[0] = m_U;
+    uv[1] = m_V;
+    m_UVCursor.m_Ptr += m_UVCursor.m_Stride;
 
     // Bit 0: keep this vertex as the loop's first.
-    if ((Flags & kBillboardFlagSaveFirst) != 0)
+    if ((m_Flags & BILLBOARD_FLAG_SAVE_FIRST) != 0)
     {
-        Flags = (unsigned char)(Flags & ~kBillboardFlagSaveFirst);
-        Saved[0].Color = Color;
-        Saved[0].U = U;
-        Saved[0].V = V;
-        Saved[0].Pos.x = X;
-        Saved[0].Pos.y = Y;
-        Saved[0].Pos.z = Z;
+        m_Flags = (unsigned char)(m_Flags & ~BILLBOARD_FLAG_SAVE_FIRST);
+        m_Saved[0].color = m_Color;
+        m_Saved[0].u = m_U;
+        m_Saved[0].v = m_V;
+        m_Saved[0].pos.x = x;
+        m_Saved[0].pos.y = y;
+        m_Saved[0].pos.z = z;
     }
 
     // Bit 2: quads. Vertices 0 and 2 of each four are saved; after the fourth
     // both are written again, turning the quad into two triangles.
-    if ((Flags & kBillboardFlagQuads) == 0)
+    if ((m_Flags & BILLBOARD_FLAG_QUADS) == 0)
         return;
-    if ((QuadCounter & 1) == 0)
+    if ((m_QuadCounter & 1) == 0)
     {
-        FBillboardSavedVertex& Slot = Saved[QuadCounter >> 1];
-        Slot.Color = Color;
-        Slot.U = U;
-        Slot.V = V;
-        Slot.Pos.x = X;
-        Slot.Pos.y = Y;
-        Slot.Pos.z = Z;
+        BillboardSavedVertex& slot = m_Saved[m_QuadCounter >> 1];
+        slot.color = m_Color;
+        slot.u = m_U;
+        slot.v = m_V;
+        slot.pos.x = x;
+        slot.pos.y = y;
+        slot.pos.z = z;
     }
-    ++QuadCounter;
-    if (QuadCounter < 4)
+    ++m_QuadCounter;
+    if (m_QuadCounter < 4)
         return;
-    QuadCounter = 0;
-    int Index = 0;
-    for (Index = 0; Index < 2; ++Index)
+    m_QuadCounter = 0;
+    int index = 0;
+    for (index = 0; index < 2; ++index)
     {
-        float* const OutPos = reinterpret_cast<float*>(PosCursor.Ptr);
-        OutPos[0] = Saved[Index].Pos.x;
-        OutPos[1] = Saved[Index].Pos.y;
-        OutPos[2] = Saved[Index].Pos.z;
-        PosCursor.Ptr += PosCursor.Stride;
-        *reinterpret_cast<unsigned*>(ColorCursor.Ptr) = Saved[Index].Color;
-        ColorCursor.Ptr += ColorCursor.Stride;
-        float* const OutUv = reinterpret_cast<float*>(UvCursor.Ptr);
-        OutUv[0] = Saved[Index].U;
-        OutUv[1] = Saved[Index].V;
-        UvCursor.Ptr += UvCursor.Stride;
+        float* const outPos = reinterpret_cast<float*>(m_PosCursor.m_Ptr);
+        outPos[0] = m_Saved[index].pos.x;
+        outPos[1] = m_Saved[index].pos.y;
+        outPos[2] = m_Saved[index].pos.z;
+        m_PosCursor.m_Ptr += m_PosCursor.m_Stride;
+        *reinterpret_cast<unsigned*>(m_ColorCursor.m_Ptr) = m_Saved[index].color;
+        m_ColorCursor.m_Ptr += m_ColorCursor.m_Stride;
+        float* const outUV = reinterpret_cast<float*>(m_UVCursor.m_Ptr);
+        outUV[0] = m_Saved[index].u;
+        outUV[1] = m_Saved[index].v;
+        m_UVCursor.m_Ptr += m_UVCursor.m_Stride;
     }
-    Count += 2;
+    m_Count += 2;
 }
 
 // ------------------------------------------------------------------ free functions
 
-void BillboardApplyRenderStates(IRenderPipeline* Pipeline, unsigned const* Table)
+void BillboardApplyRenderStates(IRenderPipeline* pipeline, unsigned const* table)
 {
-    unsigned const* Entry = Table;
-    while (Entry[0] != 0)
+    unsigned const* entry = table;
+    while (entry[0] != 0)
     {
-        Pipeline->SetRenderState((D3DRENDERSTATETYPE)Entry[0], (int)Entry[1]);
-        Entry += 2;
+        pipeline->SetRenderState((D3DRENDERSTATETYPE)entry[0], (int)entry[1]);
+        entry += 2;
     }
 }
 
-void FAsteroidBillboardBlock::ComputeLighting(Vector const* Pos, Vector const* Forward,
-                                              float const* Up, Vector const* Right, float* OutCenter,
-                                              float* OutCorner0, float* OutCorner1,
-                                              float* OutCorner2, float* OutCorner3)
+void AsteroidBillboardBlock::ComputeLighting(Vector const* pos, Vector const* forward,
+                                              float const* up, Vector const* right, float* outCenter,
+                                              float* outCorner0, float* outCorner1,
+                                              float* outCorner2, float* outCorner3)
 {
-    FEngineLight* Slots[16];
-    int const LightCount = SpaceCollectNearbyLights(Slots, 0x10, &Pos->x, 100.0f, 0);
+    CEngineLight* slots[16];
+    int const lightCount = SpaceCollectNearbyLights(slots, 0x10, &pos->x, 100.0f, 0);
 
     // D3DRS_AMBIENT bytes as floats into OutCorner0.
-    unsigned char Ambient[3];
-    EngineLightGetAmbientRgbBytes(Ambient);
-    OutCorner0[0] = static_cast<float>(Ambient[0]);
-    OutCorner0[1] = static_cast<float>(Ambient[1]);
-    OutCorner0[2] = static_cast<float>(Ambient[2]);
+    unsigned char ambient[3];
+    EngineLightGetAmbientRGBBytes(ambient);
+    outCorner0[0] = static_cast<float>(ambient[0]);
+    outCorner0[1] = static_cast<float>(ambient[1]);
+    outCorner0[2] = static_cast<float>(ambient[2]);
 
     // ambient_intensity * 1/255 (DAT_005c7f68).
-    float const AmbientScale = AmbientIntensity * 0.003921568859368563f;
-    OutCorner0[0] = AmbientScale * OutCorner0[0];
-    OutCorner0[1] = AmbientScale * OutCorner0[1];
-    OutCorner0[2] = AmbientScale * OutCorner0[2];
+    float const ambientScale = m_AmbientIntensity * 0.003921568859368563f;
+    outCorner0[0] = ambientScale * outCorner0[0];
+    outCorner0[1] = ambientScale * outCorner0[1];
+    outCorner0[2] = ambientScale * outCorner0[2];
 
     // Times the tinted ambient (+0x58), then times color_shift (+0x64), each through a
     // temporary (FUN_00422b80).
-    float const Ax = OutCorner0[0] * TintedAmbient0;
-    float const Ay = OutCorner0[1] * TintedAmbient1;
-    float const Az = OutCorner0[2] * TintedAmbient2;
-    OutCorner0[0] = Ax;
-    OutCorner0[1] = Ay;
-    OutCorner0[2] = Az;
-    float const Sx = OutCorner0[0] * ColorShift0;
-    float const Sy = OutCorner0[1] * ColorShift1;
-    float const Sz = OutCorner0[2] * ColorShift2;
-    OutCorner0[0] = Sx;
-    OutCorner0[1] = Sy;
-    OutCorner0[2] = Sz;
+    float const ax = outCorner0[0] * m_TintedAmbient0;
+    float const ay = outCorner0[1] * m_TintedAmbient1;
+    float const az = outCorner0[2] * m_TintedAmbient2;
+    outCorner0[0] = ax;
+    outCorner0[1] = ay;
+    outCorner0[2] = az;
+    float const sx = outCorner0[0] * m_ColorShift0;
+    float const sy = outCorner0[1] * m_ColorShift1;
+    float const sz = outCorner0[2] * m_ColorShift2;
+    outCorner0[0] = sx;
+    outCorner0[1] = sy;
+    outCorner0[2] = sz;
 
-    int Axis = 0;
-    for (Axis = 0; Axis < 3; ++Axis)
+    int axis = 0;
+    for (axis = 0; axis < 3; ++axis)
     {
-        OutCorner3[Axis] = OutCorner0[Axis];
-        OutCorner2[Axis] = OutCorner0[Axis];
-        OutCorner1[Axis] = OutCorner0[Axis];
-        OutCenter[Axis] = OutCorner0[Axis];
+        outCorner3[axis] = outCorner0[axis];
+        outCorner2[axis] = outCorner0[axis];
+        outCorner1[axis] = outCorner0[axis];
+        outCenter[axis] = outCorner0[axis];
     }
 
     // Deviation: retail's direction and colour locals are not initialised, so a light that
-    // FEngineLight::Sample rejects (not enabled) leaves the previous light's values -- or stack
+    // CEngineLight::Sample rejects (not enabled) leaves the previous light's values -- or stack
     // garbage for the first one -- in them. They start at zero here.
-    Vector LightDir = {0.0f, 0.0f, 0.0f};
-    FColorRGB LightColor = {0.0f, 0.0f, 0.0f};
-    float const Zero[3] = {0.0f, 0.0f, 0.0f};
-    int Lit = 0;
-    int SlotIndex = 0;
-    for (SlotIndex = 0; SlotIndex < LightCount; ++SlotIndex)
+    Vector lightDir = {0.0f, 0.0f, 0.0f};
+    ColorRGB lightColor = {0.0f, 0.0f, 0.0f};
+    float const zero[3] = {0.0f, 0.0f, 0.0f};
+    int lit = 0;
+    int slotIndex = 0;
+    for (slotIndex = 0; slotIndex < lightCount; ++slotIndex)
     {
-        if (Lit >= MaxLights)
+        if (lit >= m_MaxLights)
             break;
-        FEngineLight* const Light = Slots[SlotIndex];
+        CEngineLight* const light = slots[slotIndex];
         // Only directional lights (+0xb0 == 3).
-        if (Light->Type != kLightDirectional)
+        if (light->m_Type != LIGHT_DIRECTIONAL)
             continue;
 
-        FColorRGB LightAmbient = {0.0f, 0.0f, 0.0f};
-        Light->Sample(&Pos->x, &LightDir.x, &LightAmbient.r, &LightColor.r);
+        ColorRGB lightAmbient = {0.0f, 0.0f, 0.0f};
+        light->Sample(&pos->x, &lightDir.x, &lightAmbient.r, &lightColor.r);
 
         // The colour times the tinted diffuse (+0x4c).
-        float const Cx = LightColor.r * TintedDiffuse0;
-        float const Cy = LightColor.g * TintedDiffuse1;
-        float const Cz = LightColor.b * TintedDiffuse2;
-        LightColor.r = Cx;
-        LightColor.g = Cy;
-        LightColor.b = Cz;
+        float const cx = lightColor.r * m_TintedDiffuse0;
+        float const cy = lightColor.g * m_TintedDiffuse1;
+        float const cz = lightColor.b * m_TintedDiffuse2;
+        lightColor.r = cx;
+        lightColor.g = cy;
+        lightColor.b = cz;
 
-        AccumulateDirection(OutCorner0, &Forward->x, &Right->x, &LightDir.x, &LightAmbient.r, &LightColor.r);
-        Vector NegRight;
-        Negate3(&NegRight, &Right->x);
-        AccumulateDirection(OutCorner1, &Forward->x, &NegRight.x, &LightDir.x, &LightAmbient.r, &LightColor.r);
-        AccumulateDirection(OutCorner2, &Forward->x, Up, &LightDir.x, &LightAmbient.r, &LightColor.r);
-        Vector NegUp;
-        Negate3(&NegUp, Up);
-        AccumulateDirection(OutCorner3, &Forward->x, &NegUp.x, &LightDir.x, &LightAmbient.r, &LightColor.r);
+        AccumulateDirection(outCorner0, &forward->x, &right->x, &lightDir.x, &lightAmbient.r, &lightColor.r);
+        Vector negRight;
+        Negate3(&negRight, &right->x);
+        AccumulateDirection(outCorner1, &forward->x, &negRight.x, &lightDir.x, &lightAmbient.r, &lightColor.r);
+        AccumulateDirection(outCorner2, &forward->x, up, &lightDir.x, &lightAmbient.r, &lightColor.r);
+        Vector negUp;
+        Negate3(&negUp, up);
+        AccumulateDirection(outCorner3, &forward->x, &negUp.x, &lightDir.x, &lightAmbient.r, &lightColor.r);
         // Forward + 0 -> the centre (retail writes the last add inline).
-        AccumulateDirection(OutCenter, &Forward->x, Zero, &LightDir.x, &LightAmbient.r, &LightColor.r);
+        AccumulateDirection(outCenter, &forward->x, zero, &lightDir.x, &lightAmbient.r, &lightColor.r);
 
-        ++Lit;
+        ++lit;
     }
 
-    ClampToOne3(OutCorner0);
-    ClampToOne3(OutCorner1);
-    ClampToOne3(OutCorner2);
-    ClampToOne3(OutCorner3);
-    CliAsteroidClampColorToOne(OutCenter);
+    ClampToOne3(outCorner0);
+    ClampToOne3(outCorner1);
+    ClampToOne3(outCorner2);
+    ClampToOne3(outCorner3);
+    CliAsteroidClampColorToOne(outCenter);
 }
 
-void FAsteroidBillboardBlock::EmitRock(FAsteroidBillboardRock* Rock, Vector const* Right, float const* Up,
-                                       FColorRGB const* CornerColor, float const* CenterColor)
+void AsteroidBillboardBlock::EmitRock(AsteroidBillboardRock* rock, Vector const* right, float const* up,
+                                       ColorRGB const* cornerColor, float const* centerColor)
 {
-    float const Size = Rock->HalfSize + Rock->HalfSize;
-    Vector RightScaled;
-    RightScaled.x = Right->x * Size;
-    RightScaled.y = Right->y * Size;
-    RightScaled.z = Right->z * Size;
-    Vector UpScaled;
-    UpScaled.x = Up[0] * Size;
-    UpScaled.y = Up[1] * Size;
-    UpScaled.z = Up[2] * Size;
+    float const size = rock->halfSize + rock->halfSize;
+    Vector rightScaled;
+    rightScaled.x = right->x * size;
+    rightScaled.y = right->y * size;
+    rightScaled.z = right->z * size;
+    Vector upScaled;
+    upScaled.x = up[0] * size;
+    upScaled.y = up[1] * size;
+    upScaled.z = up[2] * size;
 
-    FAsteroidBillboardBatch& Batch = G_AsteroidBillboardBatch;
+    AsteroidBillboardBatch& batch = g_AsteroidBillboardBatch;
 
-    Batch.Color = PackColor(Rock->Alpha, &CornerColor->r);
+    batch.m_Color = PackColor(rock->alpha, &cornerColor->r);
 
     // The base UV pair from FlipU + 2 * FlipV.
-    float U0 = 0.0f;
-    float V0 = 0.0f;
-    float U1 = 0.0f;
-    float V1 = 0.0f;
-    int const Corner = (int)Rock->bFlipU + (int)Rock->bFlipV * 2;
-    if (Corner == 0)
+    float u0 = 0.0f;
+    float v0 = 0.0f;
+    float u1 = 0.0f;
+    float v1 = 0.0f;
+    int const corner = (int)rock->flipU + (int)rock->flipV * 2;
+    if (corner == 0)
     {
-        V0 = 0.0f;
-        U1 = 1.0f;
-        U0 = 0.0f;
-        V1 = 0.0f;
+        v0 = 0.0f;
+        u1 = 1.0f;
+        u0 = 0.0f;
+        v1 = 0.0f;
     }
-    else if (Corner == 1)
+    else if (corner == 1)
     {
-        U0 = 1.0f;
-        V0 = 0.0f;
-        U1 = 1.0f;
-        V1 = 1.0f;
+        u0 = 1.0f;
+        v0 = 0.0f;
+        u1 = 1.0f;
+        v1 = 1.0f;
     }
     else
     {
         // Anything other than 0..2 shares corner 0's U0 / V1 tail.
-        U1 = 0.0f;
-        V0 = 1.0f;
-        if (Corner == 2)
+        u1 = 0.0f;
+        v0 = 1.0f;
+        if (corner == 2)
         {
-            U0 = 1.0f;
-            V1 = 1.0f;
+            u0 = 1.0f;
+            v1 = 1.0f;
         }
         else
         {
-            U0 = 0.0f;
-            V1 = 0.0f;
+            u0 = 0.0f;
+            v1 = 0.0f;
         }
     }
 
     // A spans the base, B reaches the apex.
-    Vector A;
-    Vector B;
-    if (Rock->bSwapAxes != 0)
+    Vector a;
+    Vector b;
+    if (rock->swapAxes != 0)
     {
-        A.x = RightScaled.x;
-        A.y = RightScaled.y;
-        A.z = RightScaled.z;
-        B.x = UpScaled.x;
-        B.y = UpScaled.y;
-        B.z = UpScaled.z;
+        a.x = rightScaled.x;
+        a.y = rightScaled.y;
+        a.z = rightScaled.z;
+        b.x = upScaled.x;
+        b.y = upScaled.y;
+        b.z = upScaled.z;
     }
     else
     {
-        A.x = UpScaled.x;
-        A.y = UpScaled.y;
-        A.z = UpScaled.z;
-        B.x = RightScaled.x;
-        B.y = RightScaled.y;
-        B.z = RightScaled.z;
+        a.x = upScaled.x;
+        a.y = upScaled.y;
+        a.z = upScaled.z;
+        b.x = rightScaled.x;
+        b.y = rightScaled.y;
+        b.z = rightScaled.z;
     }
     // B times -1.0 (DAT_005c7500).
-    if (Rock->bNegateApex != 0)
+    if (rock->negateApex != 0)
     {
-        B.x = B.x * -1.0f;
-        B.y = B.y * -1.0f;
-        B.z = B.z * -1.0f;
+        b.x = b.x * -1.0f;
+        b.y = b.y * -1.0f;
+        b.z = b.z * -1.0f;
     }
 
-    float const BaseLow[3] = {Rock->Pos.x - A.x, Rock->Pos.y - A.y, Rock->Pos.z - A.z};
-    float const BaseHigh[3] = {A.x + Rock->Pos.x, A.y + Rock->Pos.y, A.z + Rock->Pos.z};
-    float const Apex[3] = {B.x + Rock->Pos.x, B.y + Rock->Pos.y, B.z + Rock->Pos.z};
+    float const baseLow[3] = {rock->pos.x - a.x, rock->pos.y - a.y, rock->pos.z - a.z};
+    float const baseHigh[3] = {a.x + rock->pos.x, a.y + rock->pos.y, a.z + rock->pos.z};
+    float const apex[3] = {b.x + rock->pos.x, b.y + rock->pos.y, b.z + rock->pos.z};
 
-    Batch.U = U0;
-    Batch.V = V0;
-    Batch.Vertex(BaseLow[0], BaseLow[1], BaseLow[2]);
-    Batch.U = U1;
-    Batch.V = V1;
-    Batch.Vertex(BaseHigh[0], BaseHigh[1], BaseHigh[2]);
+    batch.m_U = u0;
+    batch.m_V = v0;
+    batch.Vertex(baseLow[0], baseLow[1], baseLow[2]);
+    batch.m_U = u1;
+    batch.m_V = v1;
+    batch.Vertex(baseHigh[0], baseHigh[1], baseHigh[2]);
 
     // The apex in the centre colour.
-    Batch.Color = PackColor(Rock->Alpha, CenterColor);
-    Batch.U = 0.5f;
-    Batch.V = 0.5f;
-    Batch.Vertex(Apex[0], Apex[1], Apex[2]);
+    batch.m_Color = PackColor(rock->alpha, centerColor);
+    batch.m_U = 0.5f;
+    batch.m_V = 0.5f;
+    batch.Vertex(apex[0], apex[1], apex[2]);
 }
 
-void FAsteroidBillboardBlock::Draw(FSpaceCamera* Camera, Exclusion::AsteroidExclusionZoneMgr* Excl,
-                                   int ExcludeType)
+void AsteroidBillboardBlock::Draw(CSpaceCamera* camera, Exclusion::CAsteroidExclusionZoneMgr* excl,
+                                   int excludeType)
 {
-    ICamera* const Cam = AsCamera(Camera);
+    ICamera* const cam = AsCamera(camera);
 
-    const Vector* const CamPosSource = Cam->GetPosition();
-    Vector CamPos = {CamPosSource->x, CamPosSource->y, CamPosSource->z};
+    const Vector* const camPosSource = cam->GetPosition();
+    Vector camPos = {camPosSource->x, camPosSource->y, camPosSource->z};
 
     // Forward = -(orientation column 2).
-    const Matrix* const Orient = Cam->GetOrientation();
-    Vector Forward;
-    Forward.x = -Orient->E[0][2];
-    Forward.y = -Orient->E[1][2];
-    Forward.z = -Orient->E[2][2];
+    const Matrix* const orient = cam->GetOrientation();
+    Vector forward;
+    forward.x = -orient->e[0][2];
+    forward.y = -orient->e[1][2];
+    forward.z = -orient->e[2][2];
 
-    // The centre of the rock sphere, SphereAhead ahead of the camera.
-    Vector FarCenter;
-    FarCenter.x = static_cast<float>(static_cast<double>(Forward.x) * SphereAhead + CamPos.x);
-    FarCenter.y = static_cast<float>(static_cast<double>(Forward.y) * SphereAhead + CamPos.y);
-    FarCenter.z = static_cast<float>(static_cast<double>(Forward.z) * SphereAhead + CamPos.z);
+    // The centre of the rock sphere, m_SphereAhead ahead of the camera.
+    Vector farCenter;
+    farCenter.x = static_cast<float>(static_cast<double>(forward.x) * m_SphereAhead + camPos.x);
+    farCenter.y = static_cast<float>(static_cast<double>(forward.y) * m_SphereAhead + camPos.y);
+    farCenter.z = static_cast<float>(static_cast<double>(forward.z) * m_SphereAhead + camPos.z);
 
     // Right = normalise(Forward x Up).
-    float* const Up = this->Up;
-    double const CrossX =
-        static_cast<double>(Forward.y) * Up[2] - static_cast<double>(Forward.z) * Up[1];
-    double const CrossY =
-        static_cast<double>(Forward.z) * Up[0] - static_cast<double>(Forward.x) * Up[2];
-    float const CrossZ = static_cast<float>(static_cast<double>(Forward.x) * Up[1] -
-                                            static_cast<double>(Forward.y) * Up[0]);
-    float const RightLenSq = static_cast<float>(
-        (CrossX * CrossX + static_cast<double>(CrossZ) * CrossZ) + CrossY * CrossY);
-    float const RightInv = static_cast<float>(BillboardInvSqrt(RightLenSq));
-    Vector Right;
-    Right.x = static_cast<float>(CrossX * RightInv);
-    Right.y = static_cast<float>(CrossY * RightInv);
-    Right.z = CrossZ * RightInv;
+    float* const up = this->m_Up;
+    double const crossX =
+        static_cast<double>(forward.y) * up[2] - static_cast<double>(forward.z) * up[1];
+    double const crossY =
+        static_cast<double>(forward.z) * up[0] - static_cast<double>(forward.x) * up[2];
+    float const crossZ = static_cast<float>(static_cast<double>(forward.x) * up[1] -
+                                            static_cast<double>(forward.y) * up[0]);
+    float const rightLenSq = static_cast<float>(
+        (crossX * crossX + static_cast<double>(crossZ) * crossZ) + crossY * crossY);
+    float const rightInv = static_cast<float>(BillboardInvSqrt(rightLenSq));
+    Vector right;
+    right.x = static_cast<float>(crossX * rightInv);
+    right.y = static_cast<float>(crossY * rightInv);
+    right.z = crossZ * rightInv;
 
     // Up = normalise(Right x Forward), written back into the block.
-    Up[0] = static_cast<float>(static_cast<double>(Right.y) * Forward.z -
-                               static_cast<double>(Right.z) * Forward.y);
-    Up[1] = static_cast<float>(static_cast<double>(Right.z) * Forward.x -
-                               static_cast<double>(Forward.z) * Right.x);
-    Up[2] = static_cast<float>(static_cast<double>(Forward.y) * Right.x -
-                               static_cast<double>(Right.y) * Forward.x);
-    float const UpLenSq = static_cast<float>(
-        (static_cast<double>(Up[0]) * Up[0] + static_cast<double>(Up[1]) * Up[1]) +
-        static_cast<double>(Up[2]) * Up[2]);
-    double const UpInv = BillboardInvSqrt(UpLenSq);
-    Up[0] = static_cast<float>(UpInv * Up[0]);
-    Up[1] = static_cast<float>(UpInv * Up[1]);
-    Up[2] = static_cast<float>(UpInv * Up[2]);
+    up[0] = static_cast<float>(static_cast<double>(right.y) * forward.z -
+                               static_cast<double>(right.z) * forward.y);
+    up[1] = static_cast<float>(static_cast<double>(right.z) * forward.x -
+                               static_cast<double>(forward.z) * right.x);
+    up[2] = static_cast<float>(static_cast<double>(forward.y) * right.x -
+                               static_cast<double>(right.y) * forward.x);
+    float const upLenSq = static_cast<float>(
+        (static_cast<double>(up[0]) * up[0] + static_cast<double>(up[1]) * up[1]) +
+        static_cast<double>(up[2]) * up[2]);
+    double const upInv = BillboardInvSqrt(upLenSq);
+    up[0] = static_cast<float>(upInv * up[0]);
+    up[1] = static_cast<float>(upInv * up[1]);
+    up[2] = static_cast<float>(upInv * up[2]);
 
     // The five colours: lit, or the plain tinted diffuse (+0x4c).
-    float CenterColor[3];
-    float Corner0[3];
-    float Corner1[3];
-    float Corner2[3];
-    float Corner3[3];
-    if (GetGameOption(kGameOptLighting) != 0)
+    float centerColor[3];
+    float corner0[3];
+    float corner1[3];
+    float corner2[3];
+    float corner3[3];
+    if (GetGameOption(GAME_OPT_LIGHTING) != 0)
     {
-        ComputeLighting(&CamPos, &Forward, this->Up, &Right, CenterColor, Corner0,
-                        Corner1, Corner2, Corner3);
+        ComputeLighting(&camPos, &forward, this->m_Up, &right, centerColor, corner0,
+                        corner1, corner2, corner3);
     }
     else
     {
-        float const Diffuse[3] = {TintedDiffuse0, TintedDiffuse1, TintedDiffuse2};
-        int Axis = 0;
-        for (Axis = 0; Axis < 3; ++Axis)
+        float const diffuse[3] = {m_TintedDiffuse0, m_TintedDiffuse1, m_TintedDiffuse2};
+        int axis = 0;
+        for (axis = 0; axis < 3; ++axis)
         {
-            Corner3[Axis] = Diffuse[Axis];
-            Corner2[Axis] = Diffuse[Axis];
-            Corner1[Axis] = Diffuse[Axis];
-            Corner0[Axis] = Diffuse[Axis];
-            CenterColor[Axis] = Diffuse[Axis];
+            corner3[axis] = diffuse[axis];
+            corner2[axis] = diffuse[axis];
+            corner1[axis] = diffuse[axis];
+            corner0[axis] = diffuse[axis];
+            centerColor[axis] = diffuse[axis];
         }
     }
 
     // No shape: nothing drawn and no state touched.
-    if (Shape == nullptr)
+    if (m_Shape == nullptr)
         return;
 
     // All doubles. The camera byte +0xbc re-scatters every rock.
-    double const RadiusSq = static_cast<double>(SphereRadius) * SphereRadius;
-    unsigned char const bScatterAll = Camera->bCut;
-    double const FadeSq = static_cast<double>(SphereFadeWidth) * SphereFadeWidth;
-    double const InvFadeSq = 1.0 / FadeSq;
-    double const InnerSq = RadiusSq - FadeSq;
+    double const radiusSq = static_cast<double>(m_SphereRadius) * m_SphereRadius;
+    unsigned char const scatterAll = camera->m_Cut;
+    double const fadeSq = static_cast<double>(m_SphereFadeWidth) * m_SphereFadeWidth;
+    double const invFadeSq = 1.0 / fadeSq;
+    double const innerSq = radiusSq - fadeSq;
 
-    IRenderPipeline* const Pipe = DALib::g_Pipeline;
-    Pipe->SetModelview(Cam->GetViewTransform());
+    IRenderPipeline* const pipe = DALib::g_Pipeline;
+    pipe->SetModelview(cam->GetViewTransform());
     // CULLMODE none, ALPHAREF saved and set to 0x80.
-    Pipe->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
-    int OldAlphaRef = 0;
-    Pipe->GetRenderState(D3DRS_ALPHAREF, &OldAlphaRef);
-    Pipe->SetRenderState(D3DRS_ALPHAREF, 0x80);
+    pipe->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
+    int oldAlphaRef = 0;
+    pipe->GetRenderState(D3DRS_ALPHAREF, &oldAlphaRef);
+    pipe->SetRenderState(D3DRS_ALPHAREF, 0x80);
     // The shape's frame-0 texture on stage 0, TEXCOORDINDEX 0.
-    Pipe->SetTextureStageTexture(0, Shape->GetGpuHandle(0));
-    Pipe->SetTextureStageState(0, D3DTSS_TEXCOORDINDEX, 0);
-    ApplyTextureStageStates(Pipe, 0, kStage0States);
-    ApplyTextureStageStates(Pipe, 1, kStage1States);
-    BillboardApplyRenderStates(Pipe, kRenderStatesMaterial);
-    BillboardApplyRenderStates(Pipe, kRenderStatesOpaque);
+    pipe->SetTextureStageTexture(0, m_Shape->GetGPUHandle(0));
+    pipe->SetTextureStageState(0, D3DTSS_TEXCOORDINDEX, 0);
+    ApplyTextureStageStates(pipe, 0, g_Stage0States);
+    ApplyTextureStageStates(pipe, 1, g_Stage1States);
+    BillboardApplyRenderStates(pipe, g_RenderStatesMaterial);
+    BillboardApplyRenderStates(pipe, g_RenderStatesOpaque);
 
     // Retail inlines SetInterfaces and Reset here; three vertices per rock.
-    FAsteroidBillboardBatch& Batch = G_AsteroidBillboardBatch;
-    Batch.SetInterfaces(DALib::g_Pipeline, DALib::g_VertexBuffer);
+    AsteroidBillboardBatch& batch = g_AsteroidBillboardBatch;
+    batch.SetInterfaces(DALib::g_Pipeline, DALib::g_VertexBuffer);
 
-    int Deferred = 0;
-    int const VertexTotal = RockCount * 3;
-    Batch.Reset();
-    if (VertexTotal != 0)
+    int deferred = 0;
+    int const vertexTotal = m_RockCount * 3;
+    batch.Reset();
+    if (vertexTotal != 0)
     {
-        BatchBeginTriangles(Batch);
-        bool const bLocked = Batch.VbMgr->LockVertexMemory(
-                                 Batch.Fvf, (unsigned int)VertexTotal, &Batch.Lock) == 0;
-        if (bLocked)
+        BatchBeginTriangles(batch);
+        bool const locked = batch.m_VBMgr->LockVertexMemory(
+                                 batch.m_Fvf, (unsigned int)vertexTotal, &batch.m_Lock) == 0;
+        if (locked)
         {
-            Batch.LockedCount = VertexTotal;
-            Batch.BindCursors((unsigned char*)Batch.Lock.Vertices,
-                              (unsigned)Batch.Lock.Listing.Fvf);
+            batch.m_LockedCount = vertexTotal;
+            batch.BindCursors((unsigned char*)batch.m_Lock.vertices,
+                              (unsigned)batch.m_Lock.listing.fvf);
 
             // Place, fade and draw the opaque rocks.
-            int RockIndex = 0;
-            for (RockIndex = 0; RockIndex < RockCount; ++RockIndex)
+            int rockIndex = 0;
+            for (rockIndex = 0; rockIndex < m_RockCount; ++rockIndex)
             {
-                FAsteroidBillboardRock* const Rock = &Rocks[RockIndex];
-                Vector const& RockPos = Rock->Pos;
-                double DistSq = 0.0;
+                AsteroidBillboardRock* const rock = &m_Rocks[rockIndex];
+                Vector const& rockPos = rock->pos;
+                double distSq = 0.0;
 
-                if (bScatterAll != 0)
+                if (scatterAll != 0)
                 {
                     // Anywhere inside the sphere.
-                    Vector const Offset = random_inside_sphere(SphereRadius);
-                    Rock->Pos.x = static_cast<float>(static_cast<double>(FarCenter.x) + Offset.x);
-                    Rock->Pos.y = static_cast<float>(static_cast<double>(FarCenter.y) + Offset.y);
-                    Rock->Pos.z = static_cast<float>(static_cast<double>(FarCenter.z) + Offset.z);
+                    Vector const offset = RandomInsideSphere(m_SphereRadius);
+                    rock->pos.x = static_cast<float>(static_cast<double>(farCenter.x) + offset.x);
+                    rock->pos.y = static_cast<float>(static_cast<double>(farCenter.y) + offset.y);
+                    rock->pos.z = static_cast<float>(static_cast<double>(farCenter.z) + offset.z);
 
                     // Outside the zone (immersion exactly 0) -> hidden.
-                    if (ZoneRef != nullptr && ZoneRef->GetImmersion(RockPos) == 0.0f)
+                    if (m_ZoneRef != nullptr && m_ZoneRef->GetImmersion(rockPos) == 0.0f)
                     {
-                        Rock->bVisible = 0;
+                        rock->visible = 0;
                         continue;
                     }
-                    Rock->bVisible = 1;
-                    if (Excl != nullptr)
+                    rock->visible = 1;
+                    if (excl != nullptr)
                     {
-                        float ExclusionDepth = -1.0f;
-                        if (Excl->is_excluded(RockPos,
-                                              (Exclusion::ExcludeObjectType)ExcludeType,
-                                              &ExclusionDepth))
+                        float exclusionDepth = -1.0f;
+                        if (excl->IsExcluded(rockPos,
+                                              (Exclusion::ExcludeObjectType)excludeType,
+                                              &exclusionDepth))
                         {
-                            Rock->bVisible = 0;
+                            rock->visible = 0;
                             continue;
                         }
-                        if (ExclusionDepth > 0.0f)
+                        if (exclusionDepth > 0.0f)
                         {
-                            if (Rock->Phase > ExclusionDepth)
-                                Rock->bVisible = 0;
+                            if (rock->phase > exclusionDepth)
+                                rock->visible = 0;
                         }
                         else
                         {
-                            if (Rock->Phase > DensityScale)
-                                Rock->bVisible = 0;
+                            if (rock->phase > m_DensityScale)
+                                rock->visible = 0;
                         }
                     }
 
-                    double const Dx = static_cast<double>(Rock->Pos.x) - FarCenter.x;
-                    double const Dy = static_cast<double>(Rock->Pos.y) - FarCenter.y;
-                    double const Dz = static_cast<double>(Rock->Pos.z) - FarCenter.z;
-                    DistSq = (Dx * Dx + Dz * Dz) + Dy * Dy;
+                    double const dx = static_cast<double>(rock->pos.x) - farCenter.x;
+                    double const dy = static_cast<double>(rock->pos.y) - farCenter.y;
+                    double const dz = static_cast<double>(rock->pos.z) - farCenter.z;
+                    distSq = (dx * dx + dz * dz) + dy * dy;
                 }
                 else
                 {
                     // Within RadiusSq + 10 (DAT_005c9ce8) the rock stays.
-                    double const Dx = static_cast<double>(Rock->Pos.x) - FarCenter.x;
-                    double const Dy = static_cast<double>(Rock->Pos.y) - FarCenter.y;
-                    double const Dz = static_cast<double>(Rock->Pos.z) - FarCenter.z;
-                    DistSq = (Dx * Dx + Dz * Dz) + Dy * Dy;
-                    if (DistSq > RadiusSq + 10.0)
+                    double const dx = static_cast<double>(rock->pos.x) - farCenter.x;
+                    double const dy = static_cast<double>(rock->pos.y) - farCenter.y;
+                    double const dz = static_cast<double>(rock->pos.z) - farCenter.z;
+                    distSq = (dx * dx + dz * dz) + dy * dy;
+                    if (distSq > radiusSq + 10.0)
                     {
                         // Respawned on the sphere's surface, invisible (alpha 0) for this frame.
-                        Rock->bVisible = 1;
-                        Vector const Dir = random_on_unit_sphere();
-                        float const Radius = SphereRadius;
-                        float const OffsetZ = static_cast<float>(static_cast<double>(Radius) * Dir.z);
-                        Rock->Pos.x = static_cast<float>(static_cast<double>(Radius) * Dir.x + FarCenter.x);
-                        Rock->Pos.y = static_cast<float>(static_cast<double>(Radius) * Dir.y + FarCenter.y);
-                        Rock->Pos.z = static_cast<float>(static_cast<double>(OffsetZ) + FarCenter.z);
-                        Rock->Alpha = 0.0f;
+                        rock->visible = 1;
+                        Vector const dir = RandomOnUnitSphere();
+                        float const radius = m_SphereRadius;
+                        float const offsetZ = static_cast<float>(static_cast<double>(radius) * dir.z);
+                        rock->pos.x = static_cast<float>(static_cast<double>(radius) * dir.x + farCenter.x);
+                        rock->pos.y = static_cast<float>(static_cast<double>(radius) * dir.y + farCenter.y);
+                        rock->pos.z = static_cast<float>(static_cast<double>(offsetZ) + farCenter.z);
+                        rock->alpha = 0.0f;
 
-                        if (ZoneRef != nullptr && ZoneRef->GetImmersion(RockPos) == 0.0f)
+                        if (m_ZoneRef != nullptr && m_ZoneRef->GetImmersion(rockPos) == 0.0f)
                         {
-                            Rock->bVisible = 0;
+                            rock->visible = 0;
                             continue;
                         }
                         // Without an exclusion manager nothing more this frame.
-                        if (Excl == nullptr)
+                        if (excl == nullptr)
                             continue;
-                        float ExclusionDepth = -1.0f;
-                        if (Excl->is_excluded(RockPos,
-                                              (Exclusion::ExcludeObjectType)ExcludeType,
-                                              &ExclusionDepth))
+                        float exclusionDepth = -1.0f;
+                        if (excl->IsExcluded(rockPos,
+                                              (Exclusion::ExcludeObjectType)excludeType,
+                                              &exclusionDepth))
                         {
-                            Rock->bVisible = 0;
+                            rock->visible = 0;
                             continue;
                         }
-                        if (ExclusionDepth > 0.0f)
+                        if (exclusionDepth > 0.0f)
                         {
-                            if (Rock->Phase > ExclusionDepth)
-                                Rock->bVisible = 0;
+                            if (rock->phase > exclusionDepth)
+                                rock->visible = 0;
                         }
                         else
                         {
-                            if (Rock->Phase > DensityScale)
-                                Rock->bVisible = 0;
+                            if (rock->phase > m_DensityScale)
+                                rock->visible = 0;
                         }
                         continue;
                     }
                 }
 
-                if (Rock->bVisible == 0)
+                if (rock->visible == 0)
                     continue;
 
                 // Depth along Forward; the unrounded value is compared, the float kept.
-                double const DepthD =
-                    (static_cast<double>(Rock->Pos.x - CamPos.x) * Forward.x +
-                     static_cast<double>(Rock->Pos.z - CamPos.z) * Forward.z) +
-                    static_cast<double>(Rock->Pos.y - CamPos.y) * Forward.y;
-                float const Depth = static_cast<float>(DepthD);
+                double const depthD =
+                    (static_cast<double>(rock->pos.x - camPos.x) * forward.x +
+                     static_cast<double>(rock->pos.z - camPos.z) * forward.z) +
+                    static_cast<double>(rock->pos.y - camPos.y) * forward.y;
+                float const depth = static_cast<float>(depthD);
 
-                if (DepthD > SphereAhead)
+                if (depthD > m_SphereAhead)
                 {
                     // Beyond the sphere centre the fade band narrows with depth.
-                    double T = 1.0 - (static_cast<double>(SphereRadius) -
-                                      (static_cast<double>(Depth) - SphereAhead)) /
-                                         SphereRadius;
-                    if (T > 1.0)
-                        T = 1.0;
-                    double const Band =
-                        ((1.0 - FadeDistPercent) * T * 0.5 + FadeDistPercent) *
-                        SphereRadius;
-                    double const BandSq = Band * Band;
-                    if (!(DistSq > RadiusSq - BandSq))
-                        Rock->Alpha = 1.0f;
+                    double t = 1.0 - (static_cast<double>(m_SphereRadius) -
+                                      (static_cast<double>(depth) - m_SphereAhead)) /
+                                         m_SphereRadius;
+                    if (t > 1.0)
+                        t = 1.0;
+                    double const band =
+                        ((1.0 - m_FadeDistPercent) * t * 0.5 + m_FadeDistPercent) *
+                        m_SphereRadius;
+                    double const bandSq = band * band;
+                    if (!(distSq > radiusSq - bandSq))
+                        rock->alpha = 1.0f;
                     else
-                        Rock->Alpha = static_cast<float>((RadiusSq - DistSq) / BandSq);
+                        rock->alpha = static_cast<float>((radiusSq - distSq) / bandSq);
                 }
                 else
                 {
-                    if (!(DistSq > InnerSq))
-                        Rock->Alpha = 1.0f;
+                    if (!(distSq > innerSq))
+                        rock->alpha = 1.0f;
                     else
-                        Rock->Alpha = static_cast<float>((RadiusSq - DistSq) * InvFadeSq);
+                        rock->alpha = static_cast<float>((radiusSq - distSq) * invFadeSq);
                 }
 
-                if (Rock->Alpha < 0.02f) // DAT_005d1fe4
+                if (rock->alpha < 0.02f) // DAT_005d1fe4
                     continue;
-                // The near fade planes (FUN_0054feb0's NearFadeEnd/NearFadeStart).
-                if (Depth < NearFadeEnd)
+                // The near fade planes (FUN_0054feb0's m_NearFadeEnd/m_NearFadeStart).
+                if (depth < m_NearFadeEnd)
                 {
-                    if (Depth < NearFadeStart)
-                        Rock->Alpha = 0.0f;
+                    if (depth < m_NearFadeStart)
+                        rock->alpha = 0.0f;
                     else
-                        Rock->Alpha = static_cast<float>(
-                            (static_cast<double>(Depth) - NearFadeStart) /
-                            (static_cast<double>(NearFadeEnd) - NearFadeStart) * Rock->Alpha);
+                        rock->alpha = static_cast<float>(
+                            (static_cast<double>(depth) - m_NearFadeStart) /
+                            (static_cast<double>(m_NearFadeEnd) - m_NearFadeStart) * rock->alpha);
                 }
                 // Translucent rocks wait for the blended pass.
-                if (Rock->Alpha < 1.0f)
+                if (rock->alpha < 1.0f)
                 {
-                    ++Deferred;
+                    ++deferred;
                     continue;
                 }
 
                 // Retail quirk, kept: the corner colour uses rock 0's FlipU (+0x15 off the array
                 // pointer, not the element) and this rock's FlipV.
-                int const Index =
-                    (int)Rocks[0].bFlipU + (int)Rock->bFlipV * 2;
-                float const* const Pick = PickCorner(Index, Corner0, Corner1, Corner2, Corner3);
-                FColorRGB CornerColor = {Pick[0], Pick[1], Pick[2]};
-                EmitRock(Rock, &Right, this->Up, &CornerColor, CenterColor);
+                int const index =
+                    (int)m_Rocks[0].flipU + (int)rock->flipV * 2;
+                float const* const pick = PickCorner(index, corner0, corner1, corner2, corner3);
+                ColorRGB cornerColor = {pick[0], pick[1], pick[2]};
+                EmitRock(rock, &right, this->m_Up, &cornerColor, centerColor);
             }
 
-            BatchFlush(Batch);
+            BatchFlush(batch);
 
             // The blended pass.
-            if (Deferred > 0)
+            if (deferred > 0)
             {
-                Pipe->SetRenderState(D3DRS_ZWRITEENABLE, 0);
-                Pipe->SetRenderState(D3DRS_ALPHAREF, 5);
-                BillboardApplyRenderStates(Pipe, kRenderStatesBlend);
-                Batch.Reset();
-                int const BlendTotal = Deferred * 3;
-                if (BlendTotal != 0)
+                pipe->SetRenderState(D3DRS_ZWRITEENABLE, 0);
+                pipe->SetRenderState(D3DRS_ALPHAREF, 5);
+                BillboardApplyRenderStates(pipe, g_RenderStatesBlend);
+                batch.Reset();
+                int const blendTotal = deferred * 3;
+                if (blendTotal != 0)
                 {
-                    BatchBeginTriangles(Batch);
-                    bool const bBlendLocked =
-                        Batch.VbMgr->LockVertexMemory(Batch.Fvf,
-                                                      (unsigned int)BlendTotal,
-                                                      &Batch.Lock) == 0;
-                    if (bBlendLocked)
+                    BatchBeginTriangles(batch);
+                    bool const blendLocked =
+                        batch.m_VBMgr->LockVertexMemory(batch.m_Fvf,
+                                                      (unsigned int)blendTotal,
+                                                      &batch.m_Lock) == 0;
+                    if (blendLocked)
                     {
-                        Batch.LockedCount = BlendTotal;
-                        Batch.BindCursors((unsigned char*)Batch.Lock.Vertices,
-                                          (unsigned)Batch.Lock.Listing.Fvf);
+                        batch.m_LockedCount = blendTotal;
+                        batch.BindCursors((unsigned char*)batch.m_Lock.vertices,
+                                          (unsigned)batch.m_Lock.listing.fvf);
 
-                        int Drawn = 0;
-                        for (RockIndex = 0; RockIndex < RockCount; ++RockIndex)
+                        int drawn = 0;
+                        for (rockIndex = 0; rockIndex < m_RockCount; ++rockIndex)
                         {
-                            FAsteroidBillboardRock* const Rock = &Rocks[RockIndex];
-                            if (Rock->bVisible == 0)
+                            AsteroidBillboardRock* const rock = &m_Rocks[rockIndex];
+                            if (rock->visible == 0)
                                 continue;
-                            if (!(Rock->Alpha < 1.0f))
+                            if (!(rock->alpha < 1.0f))
                                 continue;
-                            if (!(Rock->Alpha > 0.02f))
+                            if (!(rock->alpha > 0.02f))
                                 continue;
-                            ++Drawn;
-                            if (Drawn > Deferred)
+                            ++drawn;
+                            if (drawn > deferred)
                             {
-                                FDUMP(kFdumpError, "%s(%d) : *** ERROR: %s",
-                                      kSpaceTerrainRenderCompCpp, 0x410,
+                                g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
+                                      g_SpaceTerrainRenderCompCpp, 0x410,
                                       "asteroid billboard render count mistake");
                                 continue;
                             }
-                            int const Index = (int)Rocks[0].bFlipU +
-                                              (int)Rock->bFlipV * 2;
-                            float const* const Pick =
-                                PickCorner(Index, Corner0, Corner1, Corner2, Corner3);
-                            FColorRGB CornerColor = {Pick[0], Pick[1], Pick[2]};
-                            EmitRock(Rock, &Right, this->Up, &CornerColor, CenterColor);
+                            int const index = (int)m_Rocks[0].flipU +
+                                              (int)rock->flipV * 2;
+                            float const* const pick =
+                                PickCorner(index, corner0, corner1, corner2, corner3);
+                            ColorRGB cornerColor = {pick[0], pick[1], pick[2]};
+                            EmitRock(rock, &right, this->m_Up, &cornerColor, centerColor);
                         }
 
-                        BatchFlush(Batch);
+                        BatchFlush(batch);
                     }
                 }
             }
         }
     }
 
-    Batch.SetInterfaces(nullptr, nullptr);
-    Pipe->SetRenderState(D3DRS_ZWRITEENABLE, 1);
-    Pipe->SetRenderState(D3DRS_CULLMODE, D3DCULL_CW);
-    Pipe->SetRenderState(D3DRS_ALPHAREF, OldAlphaRef);
-    Pipe->SetRenderState(D3DRS_ALPHABLENDENABLE, 0);
-    BillboardApplyRenderStates(Pipe, kRenderStatesMaterialOff);
-    BillboardApplyRenderStates(Pipe, kRenderStatesRestore);
+    batch.SetInterfaces(nullptr, nullptr);
+    pipe->SetRenderState(D3DRS_ZWRITEENABLE, 1);
+    pipe->SetRenderState(D3DRS_CULLMODE, D3DCULL_CW);
+    pipe->SetRenderState(D3DRS_ALPHAREF, oldAlphaRef);
+    pipe->SetRenderState(D3DRS_ALPHABLENDENABLE, 0);
+    BillboardApplyRenderStates(pipe, g_RenderStatesMaterialOff);
+    BillboardApplyRenderStates(pipe, g_RenderStatesRestore);
 }

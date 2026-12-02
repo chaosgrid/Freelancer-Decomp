@@ -14,7 +14,7 @@
 // loader FUN_005173c0 (space_camera_first.cpp), on the FUN_00420d40 holder at camera +0x190.
 
 // The cockpit mesh holder uses the same ObjectHandle class as every other cockpit mesh owner.
-using FCockpitMeshHolder = FMeshHolder;
+using CCockpitMeshHolder = CMeshHolder;
 
 // Part of FUN_0054ab40: resolve the player ship's cockpit ini (or the "cockpits\cockpit.ini"
 // fallback with a warning), run the four cockpit camera loaders over it and load the HUD
@@ -24,5 +24,5 @@ bool InitPlayerCockpitSlice();
 // FUN_004c7290 -- .data:00673560. Read by HUD_Button::Update (LAB_004c93d0: the button is
 // visible only while it is set). Set around the "IDR_COCKPIT" resource-string-table
 // load/unload (space_camera_game.cpp).
-void SetCockpitResourceStringLoading(bool bLoading);
+void SetCockpitResourceStringLoading(bool loading);
 bool IsCockpitResourceStringLoading();

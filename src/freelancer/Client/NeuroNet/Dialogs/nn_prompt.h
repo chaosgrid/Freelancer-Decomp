@@ -8,10 +8,10 @@
 #pragma once
 
 // RTTI .?AVNN_Prompt@@ : WinControl, Event::Handler. Three modes, chosen by the Create payload's third dword (+0x33c):
-//   0 -- a text-entry prompt: "PromptText", the "PromptEdit" RichTextEditWin and one "PromptOk";
-//   1 -- a yes/no prompt with the ids-captioned "PromptYes" (0x4dc) / "PromptNo" (0x4dd);
+//   0 -- a text-entry prompt: "m_PromptText", the "m_PromptEdit" RichTextEditWin and one "PromptOk";
+//   1 -- a yes/no prompt with the ids-captioned "m_PromptYes" (0x4dc) / "m_PromptNo" (0x4dd);
 //   2 -- a two-choice prompt whose button captions the caller supplies as RDLs.
-// Every mode also gets the "PromptFrame" chrome and the "PromptExit" X box.
+// Every mode also gets the "PromptFrame" chrome and the "m_PromptExit" X box.
 //
 // WINFACTORY<NN_Prompt> DAT_0066db44 "NN_Prompt": static init LAB_004729d0 (FUN_004749c0 +
 // atexit LAB_004729f0 -> FUN_00579380), Create FUN_00474a30 (operator_new(0x354)).
@@ -25,8 +25,8 @@
 //   +0x000 WinControl (0x32c), +0x32c Event::Handler vptr
 //   +0x330 byte, never written; +0x331 byte, ctor 0, never read
 //   +0x334 int* result slot, +0x338 std::wstring* edit-text destination, +0x33c mode
-//   +0x340 "PromptText" (RichTextWin), +0x344 "PromptEdit" (RichTextEditWin, mode 0 only)
-//   +0x348 "PromptExit" (ButtonControl), +0x34c "PromptNo", +0x350 "PromptOk" / "PromptYes"
+//   +0x340 "m_PromptText" (RichTextWin), +0x344 "m_PromptEdit" (RichTextEditWin, mode 0 only)
+//   +0x348 "m_PromptExit" (ButtonControl), +0x34c "m_PromptNo", +0x350 "PromptOk" / "m_PromptYes"
 //   (RichTextWireButtonControl)
 //   size 0x354
 
@@ -37,58 +37,58 @@
 #include <string>
 
 class RenderDisplayList;
-class RichTextEditWin;
-class RichTextWin;
-class RichTextWireButtonControl;
+class CRichTextEditWin;
+class CRichTextWin;
+class CRichTextWireButtonControl;
 
 // The Create payload (three dwords on the caller's stack).
-struct FNnPromptPayload
+struct NNPromptPayload
 {
-    int YesToolTipIds; // [0] -- the OK / Yes box's tool tip; 0 keeps the default (see Create)
-    int NoToolTipIds;  // [1] -- the No box's tool tip
-    int Mode;          // [2] -- +0x33c
+    int yesToolTipIDs; // [0] -- the OK / Yes box's tool tip; 0 keeps the default (see Create)
+    int noToolTipIDs;  // [1] -- the No box's tool tip
+    int mode;          // [2] -- +0x33c
 };
 
-class NnPrompt : public WinControl, public EventHandler
+class CNNPrompt : public CWinControl, public CEventHandler
 {
 public:
     // Inlined into FUN_00474a30: also ++DAT_0067dccc. Unlike NN_Error there is no FUN_0042d6c0.
-    NnPrompt();
+    CNNPrompt();
     // FUN_00472a20
-    ~NnPrompt() override;
+    ~CNNPrompt() override;
 
     // slot 9 FUN_00472ab0
-    bool Create(Win3D* NewParent, void* Data) override;
+    bool Create(CWin3D* newParent, void* data) override;
     // slot 13 FUN_00488960
     void Draw() override;
     // slot 23 LAB_00473240
-    bool ProcessMessage(unsigned Msg, unsigned A, unsigned B) override;
+    bool ProcessMessage(unsigned msg, unsigned a, unsigned b) override;
     // slot 42 LAB_00473420
-    intptr_t SetProperty(int Msg, uintptr_t A, uintptr_t B) override;
+    intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
 
     // Event::Handler face, LAB_00473070
-    bool OnEvent(unsigned MsgId) override;
+    bool OnEvent(unsigned msgID) override;
 
     // FUN_00473770 (RET 8) -- a list {StyleNode(StyleId)}, then the ids text (FUN_0057da40);
-    // only when that loads is PromptText cleared and given the list.
-    void SetPromptIds(unsigned Ids, unsigned short StyleId);
-    // FUN_004738e0 (RET 8) -- PromptText cleared, StyleNode(StyleId), then every node of Text.
-    void SetPromptRdl(RenderDisplayList const* Text, unsigned short StyleId);
+    // only when that loads is m_PromptText cleared and given the list.
+    void SetPromptIDs(unsigned ids, unsigned short styleID);
+    // FUN_004738e0 (RET 8) -- m_PromptText cleared, StyleNode(StyleId), then every node of Text.
+    void SetPromptRdl(RenderDisplayList const* text, unsigned short styleID);
     // FUN_00473970 (RET 8) -- Which 0 is the Yes box, 1 the No box: its caption cleared,
     // StyleNode(0x828b), JustifyNode(1), then every node of Caption.
-    void SetButtonRdl(int Which, RenderDisplayList const* Caption);
+    void SetButtonRdl(int which, RenderDisplayList const* caption);
 
-    unsigned char Byte330;                // +0x330 -- never written or read by NN_Prompt's code
-    unsigned char Byte331;                // +0x331 -- ctor 0 (FUN_00474a30, 00474aba); never read
+    unsigned char m_Byte330;                // +0x330 -- never written or read by NN_Prompt's code
+    unsigned char m_Byte331;                // +0x331 -- ctor 0 (FUN_00474a30, 00474aba); never read
     unsigned char Pad332[2];              // +0x332
-    int* Result;                          // +0x334
-    std::wstring* EditText;               // +0x338
-    int Mode;                             // +0x33c
-    RichTextWin* PromptText;              // +0x340
-    RichTextEditWin* PromptEdit;          // +0x344
-    WinControl* PromptExit;               // +0x348
-    RichTextWireButtonControl* PromptNo;  // +0x34c
-    RichTextWireButtonControl* PromptYes; // +0x350
+    int* m_Result;                          // +0x334
+    std::wstring* m_EditText;               // +0x338
+    int m_Mode;                             // +0x33c
+    CRichTextWin* m_PromptText;              // +0x340
+    CRichTextEditWin* m_PromptEdit;          // +0x344
+    CWinControl* m_PromptExit;               // +0x348
+    CRichTextWireButtonControl* m_PromptNo;  // +0x34c
+    CRichTextWireButtonControl* m_PromptYes; // +0x350
 
 private:
     // Port-only helper for the edit-text copy retail inlines at every close path.
@@ -98,32 +98,32 @@ private:
     void Close();
 };
 
-static_assert(sizeof(NnPrompt) == 0x354, "retail NN_Prompt is 0x354 bytes (operator_new 00474a49)");
-static_assert(offsetof(NnPrompt, Byte331) == 0x331, "NN_Prompt +0x331");
-static_assert(offsetof(NnPrompt, Result) == 0x334, "NN_Prompt +0x334 result slot");
-static_assert(offsetof(NnPrompt, EditText) == 0x338, "NN_Prompt +0x338 edit text");
-static_assert(offsetof(NnPrompt, Mode) == 0x33c, "NN_Prompt +0x33c mode");
-static_assert(offsetof(NnPrompt, PromptText) == 0x340, "NN_Prompt +0x340 PromptText");
-static_assert(offsetof(NnPrompt, PromptEdit) == 0x344, "NN_Prompt +0x344 PromptEdit");
-static_assert(offsetof(NnPrompt, PromptExit) == 0x348, "NN_Prompt +0x348 PromptExit");
-static_assert(offsetof(NnPrompt, PromptNo) == 0x34c, "NN_Prompt +0x34c PromptNo");
-static_assert(offsetof(NnPrompt, PromptYes) == 0x350, "NN_Prompt +0x350 PromptOk / PromptYes");
+static_assert(sizeof(CNNPrompt) == 0x354, "retail NN_Prompt is 0x354 bytes (operator_new 00474a49)");
+static_assert(offsetof(CNNPrompt, m_Byte331) == 0x331, "NN_Prompt +0x331");
+static_assert(offsetof(CNNPrompt, m_Result) == 0x334, "NN_Prompt +0x334 result slot");
+static_assert(offsetof(CNNPrompt, m_EditText) == 0x338, "NN_Prompt +0x338 edit text");
+static_assert(offsetof(CNNPrompt, m_Mode) == 0x33c, "NN_Prompt +0x33c mode");
+static_assert(offsetof(CNNPrompt, m_PromptText) == 0x340, "NN_Prompt +0x340 PromptText");
+static_assert(offsetof(CNNPrompt, m_PromptEdit) == 0x344, "NN_Prompt +0x344 PromptEdit");
+static_assert(offsetof(CNNPrompt, m_PromptExit) == 0x348, "NN_Prompt +0x348 PromptExit");
+static_assert(offsetof(CNNPrompt, m_PromptNo) == 0x34c, "NN_Prompt +0x34c PromptNo");
+static_assert(offsetof(CNNPrompt, m_PromptYes) == 0x350, "NN_Prompt +0x350 PromptOk / PromptYes");
 
 // FUN_00473f70 (cdecl) -- mode 0. Raise (or reuse) the NN_Prompt, centre it, show Ids in style
 // 0x5c12, seed the edit with *Text, point the dialog at *Text and at a local result, capture the
 // mouse, then pump frames until it is gone. False when the message pump sees WM_QUIT; otherwise
 // result == 1 (OK or event 0x13). Text is not null-tested.
-bool NnPromptRunTextEntry(unsigned Ids, std::wstring* Text, bool bUpdateServer,
-                          int OkToolTipIds);
+bool NNPromptRunTextEntry(unsigned ids, std::wstring* text, bool updateServer,
+                          int okToolTipIDs);
 
 // FUN_004740f0 (cdecl) -- mode 1, the same loop. True only when the answer was Yes (result 1).
-bool NnPromptRunYesNo(unsigned Ids, unsigned short StyleId, bool bUpdateServer,
-                      int YesToolTipIds, int NoToolTipIds);
+bool NNPromptRunYesNo(unsigned ids, unsigned short styleID, bool updateServer,
+                      int yesToolTipIDs, int noToolTipIDs);
 
 // FUN_00474260 (cdecl) -- mode 2, the same loop with RDL text and captions. False on WM_QUIT
 // or when the dialog was closed without a choice (result 0: the X box or events 0xf / 0x12);
 // Yes (result 2) -> *OutChoice = 0, No (result 3) -> *OutChoice = 1; true. Any other result
 // (1, from ProcessMessage 0xf004) returns true and leaves *OutChoice alone.
-bool NnPromptRunChoice(RenderDisplayList const* Text, unsigned short StyleId,
-                       RenderDisplayList const* YesCaption, RenderDisplayList const* NoCaption,
-                       int* OutChoice, bool bUpdateServer);
+bool NNPromptRunChoice(RenderDisplayList const* text, unsigned short styleID,
+                       RenderDisplayList const* yesCaption, RenderDisplayList const* noCaption,
+                       int* outChoice, bool updateServer);

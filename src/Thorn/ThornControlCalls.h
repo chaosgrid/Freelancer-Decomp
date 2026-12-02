@@ -9,8 +9,8 @@
 #include "thorn_iface.h"
 
 // Retail 06f493a1: publish the captured four-word packet through slot 3.
-void ThornSetReverbProperties(IReverbControl* Control,
-                              const FThornReverb4* Properties);
+void ThornSetReverbProperties(IReverbControl* control,
+                              const ThornReverb4* properties);
 
 // Retail 06f49b45: raw stored-height publication through slot 5.
-void ThornSetFloorHeight(ICompoundControl* Control, const float* Height);
+void ThornSetFloorHeight(ICompoundControl* control, const float* height);

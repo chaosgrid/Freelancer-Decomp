@@ -1,5 +1,5 @@
 // The endpoint: its send buffer in an allocator block, the append and the flush that hands the
-// block to DirectPlay, and the setters and getters of its send interface.
+// block to m_DirectPlay, and the setters and getters of its send interface.
 //
 // Retail: gundll.dll, CEndpoint (0x10033950..0x100340df).
 
@@ -15,165 +15,165 @@
 namespace
 {
     // The header in front of a buffer's data (0x100339c0, 0x1002fb2e).
-    constexpr unsigned long GunBufferHeaderSize = 0x0c;
+    constexpr unsigned long GUN_BUFFER_HEADER_SIZE = 0x0c;
     // The smallest buffer (0x100339d7).
-    constexpr unsigned short GunBufferMinimum = 0x578;
+    constexpr unsigned short GUN_BUFFER_MINIMUM = 0x578;
 }
 
 // 0x10033950
-CGunEndpointBuffer::CGunEndpointBuffer(unsigned long NewOwner, CGunAllocator* NewAllocator)
+CGunEndpointBuffer::CGunEndpointBuffer(unsigned long newOwner, CGunAllocator* newAllocator)
 {
-    Owner = NewOwner;
-    Allocator = NewAllocator;
-    Data = nullptr;
-    WritePosition = nullptr;
-    Capacity = 0;
+    m_Owner = newOwner;
+    m_Allocator = newAllocator;
+    m_Data = nullptr;
+    m_WritePosition = nullptr;
+    m_Capacity = 0;
     Pad_0x16 = 0;
-    NewAllocator->AddRef();
+    newAllocator->AddRef();
 }
 
 // 0x100339a0
 CGunEndpointBuffer::~CGunEndpointBuffer()
 {
-    if (Allocator != nullptr)
-        Allocator->Release();
+    if (m_Allocator != nullptr)
+        m_Allocator->Release();
 }
 
 // 0x100339c0. Only the low 16 bits of Size count.
-HRESULT CGunEndpointBuffer::AllocBuffer(unsigned long Size, unsigned char** NewData)
+HRESULT CGunEndpointBuffer::AllocBuffer(unsigned long size, unsigned char** newData)
 {
-    if (NewData != nullptr)
-        *NewData = nullptr;
-    unsigned short Wanted = (unsigned short)Size;
-    if (Wanted < GunBufferMinimum)
-        Wanted = GunBufferMinimum;
-    const unsigned long Total = (unsigned long)Wanted + GunBufferHeaderSize;
-    if (Total >= 0x10000)
+    if (newData != nullptr)
+        *newData = nullptr;
+    unsigned short wanted = (unsigned short)size;
+    if (wanted < GUN_BUFFER_MINIMUM)
+        wanted = GUN_BUFFER_MINIMUM;
+    const unsigned long total = (unsigned long)wanted + GUN_BUFFER_HEADER_SIZE;
+    if (total >= 0x10000)
         return E_INVALIDARG;
-    unsigned long* const Block = static_cast<unsigned long*>(Allocator->Alloc(Total));
-    if (Block != nullptr)
+    unsigned long* const block = static_cast<unsigned long*>(m_Allocator->Alloc(total));
+    if (block != nullptr)
     {
-        Capacity = Wanted;
-        Block[0] = Owner;
-        Data = reinterpret_cast<unsigned char*>(Block) + GunBufferHeaderSize;
-        WritePosition = Data;
-        if (NewData != nullptr)
-            *NewData = Data;
+        m_Capacity = wanted;
+        block[0] = m_Owner;
+        m_Data = reinterpret_cast<unsigned char*>(block) + GUN_BUFFER_HEADER_SIZE;
+        m_WritePosition = m_Data;
+        if (newData != nullptr)
+            *newData = m_Data;
     }
-    return Block != nullptr ? S_OK : E_OUTOFMEMORY;
+    return block != nullptr ? S_OK : E_OUTOFMEMORY;
 }
 
 // 0x10033a40. The allocator's Realloc copies the old block whole into the new one.
-HRESULT CGunEndpointBuffer::GrowBuffer(unsigned long Size, unsigned char** NewData)
+HRESULT CGunEndpointBuffer::GrowBuffer(unsigned long size, unsigned char** newData)
 {
-    if (NewData != nullptr)
-        *NewData = nullptr;
-    const unsigned short Used = GetUsed();
-    const unsigned short Wanted = (unsigned short)Size;
-    const unsigned long Total = (unsigned long)Wanted + GunBufferHeaderSize;
-    if (Total >= 0x10000)
+    if (newData != nullptr)
+        *newData = nullptr;
+    const unsigned short used = GetUsed();
+    const unsigned short wanted = (unsigned short)size;
+    const unsigned long total = (unsigned long)wanted + GUN_BUFFER_HEADER_SIZE;
+    if (total >= 0x10000)
         return E_INVALIDARG;
-    unsigned long* const Block = static_cast<unsigned long*>(Allocator->Realloc(Data - GunBufferHeaderSize, Total));
-    if (Block != nullptr)
+    unsigned long* const block = static_cast<unsigned long*>(m_Allocator->Realloc(m_Data - GUN_BUFFER_HEADER_SIZE, total));
+    if (block != nullptr)
     {
-        Block[0] = Owner;
-        Data = reinterpret_cast<unsigned char*>(Block) + GunBufferHeaderSize;
-        Capacity = Wanted;
-        WritePosition = Data + Used;
-        if (NewData != nullptr)
-            *NewData = Data;
+        block[0] = m_Owner;
+        m_Data = reinterpret_cast<unsigned char*>(block) + GUN_BUFFER_HEADER_SIZE;
+        m_Capacity = wanted;
+        m_WritePosition = m_Data + used;
+        if (newData != nullptr)
+            *newData = m_Data;
     }
-    return Block != nullptr ? S_OK : E_OUTOFMEMORY;
+    return block != nullptr ? S_OK : E_OUTOFMEMORY;
 }
 
 // 0x10033ad0
 unsigned char* CGunEndpointBuffer::GetBuffer()
 {
-    return Data;
+    return m_Data;
 }
 
 // 0x10033ae0
 void CGunEndpointBuffer::ResetBuffer()
 {
-    Data = nullptr;
-    WritePosition = nullptr;
-    Capacity = 0;
+    m_Data = nullptr;
+    m_WritePosition = nullptr;
+    m_Capacity = 0;
 }
 
 // 0x10033af0
 void CGunEndpointBuffer::FreeBuffer()
 {
-    Allocator->Free(Data - GunBufferHeaderSize);
+    m_Allocator->Free(m_Data - GUN_BUFFER_HEADER_SIZE);
     ResetBuffer();
 }
 
 // 0x10033c10. A buffer is allocated for the first bytes (its size from the 16-bit length).
-HRESULT CGunEndpointBuffer::AppendBytes(unsigned char** Written, const void* Bytes, unsigned long Length)
+HRESULT CGunEndpointBuffer::AppendBytes(unsigned char** written, const void* bytes, unsigned long length)
 {
-    HRESULT Result = S_OK;
-    unsigned char* Position = nullptr;
-    const unsigned short Count = (unsigned short)Length;
-    if (Count == 0)
+    HRESULT result = S_OK;
+    unsigned char* position = nullptr;
+    const unsigned short count = (unsigned short)length;
+    if (count == 0)
     {
-        Result = E_FAIL;
+        result = E_FAIL;
     }
     else
     {
         if (GetBuffer() == nullptr)
         {
-            const HRESULT AllocResult = AllocBuffer(Length, nullptr);
-            if (AllocResult < 0)
-                return AllocResult;
+            const HRESULT allocResult = AllocBuffer(length, nullptr);
+            if (allocResult < 0)
+                return allocResult;
         }
-        if (Count > (unsigned short)GetFree())
+        if (count > (unsigned short)GetFree())
         {
-            Result = E_FAIL;
+            result = E_FAIL;
         }
         else
         {
-            Position = WritePosition;
-            std::memcpy(Position, Bytes, Count);
-            WritePosition += Count;
+            position = m_WritePosition;
+            std::memcpy(position, bytes, count);
+            m_WritePosition += count;
         }
     }
-    if (Written != nullptr)
-        *Written = Position;
-    return Result;
+    if (written != nullptr)
+        *written = position;
+    return result;
 }
 
 // 0x10033ca0
 unsigned short CGunEndpointBuffer::GetCapacity()
 {
-    if (Data == nullptr)
-        return GunBufferMinimum;
-    return Capacity;
+    if (m_Data == nullptr)
+        return GUN_BUFFER_MINIMUM;
+    return m_Capacity;
 }
 
 // 0x10033cc0
 unsigned short CGunEndpointBuffer::GetUsed()
 {
-    if (Data == nullptr)
+    if (m_Data == nullptr)
         return 0;
-    return (unsigned short)(reinterpret_cast<uintptr_t>(WritePosition) - reinterpret_cast<uintptr_t>(GetBuffer()));
+    return (unsigned short)(reinterpret_cast<uintptr_t>(m_WritePosition) - reinterpret_cast<uintptr_t>(GetBuffer()));
 }
 
 // 0x10033ce0
 unsigned long CGunEndpointBuffer::GetFree()
 {
-    const unsigned long Used = GetUsed();
-    return (unsigned long)GetCapacity() - Used;
+    const unsigned long used = GetUsed();
+    return (unsigned long)GetCapacity() - used;
 }
 
 // 0x10033d00
-CGunClientEndpoint::CGunClientEndpoint(CGunDP8Sender* NewSender, unsigned long NewOwner, CGunAllocator* NewAllocator)
-    : CGunEndpointBuffer(NewOwner, NewAllocator)
+CGunClientEndpoint::CGunClientEndpoint(CGunDP8Sender* newSender, unsigned long newOwner, CGunAllocator* newAllocator)
+    : CGunEndpointBuffer(newOwner, newAllocator)
 {
-    Priority = 1;
-    NoGuarantee = 1;
-    Timeout = 0;
-    AutoFlush = 0;
-    CompletionFlag = 0;
-    Sender = NewSender;
+    m_Priority = 1;
+    m_NoGuarantee = 1;
+    m_Timeout = 0;
+    m_AutoFlush = 0;
+    m_CompletionFlag = 0;
+    m_Sender = newSender;
 }
 
 // 0x10033e00 (deleting destructor) / 0x10033e20 (jump to 0x100339a0).
@@ -183,72 +183,72 @@ CGunClientEndpoint::~CGunClientEndpoint()
 
 // 0x10033fd0. The buffer descriptor is {used, data}; the send also gets the capacity (for the
 // glue's pre-send hook), the time-out, the flags and the word +0x2c. The buffer is forgotten
-// whatever the result: DirectPlay owns it on success, the client freed it on failure.
+// whatever the result: m_DirectPlay owns it on success, the client freed it on failure.
 HRESULT CGunClientEndpoint::SendBuffer()
 {
-    DPN_BUFFER_DESC Buffer;
-    unsigned char* const Bytes = GetBuffer();
-    Buffer.dwBufferSize = GetUsed();
-    Buffer.pBufferData = Bytes;
-    unsigned long Flags = 1;
-    if (Priority == 2)
-        Flags = 0x81;
-    else if (Priority == 0)
-        Flags = 0x41;
-    if (NoGuarantee == 0)
-        Flags |= 8;
-    HRESULT Result = Sender->SendBuffer(this, &Buffer, GetCapacity(), Timeout, Flags, HeaderWord);
-    if (Result == DPNSUCCESS_PENDING)
-        Result = S_OK;
+    DPN_BUFFER_DESC buffer;
+    unsigned char* const bytes = GetBuffer();
+    buffer.dwBufferSize = GetUsed();
+    buffer.pBufferData = bytes;
+    unsigned long flags = 1;
+    if (m_Priority == 2)
+        flags = 0x81;
+    else if (m_Priority == 0)
+        flags = 0x41;
+    if (m_NoGuarantee == 0)
+        flags |= 8;
+    HRESULT result = m_Sender->SendBuffer(this, &buffer, GetCapacity(), m_Timeout, flags, m_HeaderWord);
+    if (result == DPNSUCCESS_PENDING)
+        result = S_OK;
     ResetBuffer();
-    return Result;
+    return result;
 }
 
 // 0x10034060
-HRESULT CGunClientEndpoint::GrowFor(unsigned long Length, unsigned char** NewData)
+HRESULT CGunClientEndpoint::GrowFor(unsigned long length, unsigned char** newData)
 {
-    const unsigned long Wanted = (unsigned long)GetUsed() + (unsigned short)Length;
-    const long Larger = (long)GetCapacity() * 3 / 2;
-    if ((long)Wanted > Larger)
-        return GrowBuffer((unsigned long)GetUsed() + (unsigned short)Length, NewData);
-    return GrowBuffer((unsigned long)((long)GetCapacity() * 3 / 2), NewData);
+    const unsigned long wanted = (unsigned long)GetUsed() + (unsigned short)length;
+    const long larger = (long)GetCapacity() * 3 / 2;
+    if ((long)wanted > larger)
+        return GrowBuffer((unsigned long)GetUsed() + (unsigned short)length, newData);
+    return GrowBuffer((unsigned long)((long)GetCapacity() * 3 / 2), newData);
 }
 
 // 0x10033e30: the original appends a record built from pieces; no path of the library calls it
 // on the client. R1: not rebuilt.
-HRESULT __stdcall CGunClientEndpoint::Slot_0x00(void* Out, unsigned long Arg2, unsigned long Arg3, const void* Pieces,
-                                                int PieceCount)
+HRESULT __stdcall CGunClientEndpoint::Slot_0x00(void* out, unsigned long arg2, unsigned long arg3, const void* pieces,
+                                                int pieceCount)
 {
-    (void)Out;
-    (void)Arg2;
-    (void)Arg3;
-    (void)Pieces;
-    (void)PieceCount;
+    (void)out;
+    (void)arg2;
+    (void)arg3;
+    (void)pieces;
+    (void)pieceCount;
     return E_NOTIMPL;
 }
 
 // 0x10033ed0. When the bytes do not fit, the buffer is flushed (auto flush) or grown, then the
 // append is tried once more.
-HRESULT __stdcall CGunClientEndpoint::Append(void* Out, const void* Bytes, unsigned long Length)
+HRESULT __stdcall CGunClientEndpoint::Append(void* out, const void* bytes, unsigned long length)
 {
-    unsigned char** const Written = static_cast<unsigned char**>(Out);
-    HRESULT Result = AppendBytes(Written, Bytes, Length);
-    if (Result >= 0)
-        return Result;
+    unsigned char** const written = static_cast<unsigned char**>(out);
+    HRESULT result = AppendBytes(written, bytes, length);
+    if (result >= 0)
+        return result;
 
-    if (AutoFlush != 0)
-        Result = SendBuffer();
+    if (m_AutoFlush != 0)
+        result = SendBuffer();
     else
-        Result = GrowFor(Length, nullptr);
-    if (Result >= 0)
-        Result = AppendBytes(Written, Bytes, Length);
-    return Result;
+        result = GrowFor(length, nullptr);
+    if (result >= 0)
+        result = AppendBytes(written, bytes, length);
+    return result;
 }
 
 // 0x10033d50
 unsigned long __stdcall CGunClientEndpoint::Slot_0x08()
 {
-    return Owner;
+    return m_Owner;
 }
 
 // 0x10033d60
@@ -270,51 +270,51 @@ unsigned long __stdcall CGunClientEndpoint::GetFree()
 }
 
 // 0x10033f30
-void __stdcall CGunClientEndpoint::SetField_0x08(unsigned long Value)
+void __stdcall CGunClientEndpoint::SetField_0x08(unsigned long value)
 {
-    Priority = Value;
+    m_Priority = value;
 }
 
 // 0x10033d90
 unsigned long __stdcall CGunClientEndpoint::GetField_0x08()
 {
-    return Priority;
+    return m_Priority;
 }
 
 // 0x10033f40
-void __stdcall CGunClientEndpoint::SetField_0x0c(unsigned long Value)
+void __stdcall CGunClientEndpoint::SetField_0x0c(unsigned long value)
 {
-    NoGuarantee = Value;
+    m_NoGuarantee = value;
 }
 
 // 0x10033da0
 unsigned long __stdcall CGunClientEndpoint::GetField_0x0c()
 {
-    return NoGuarantee;
+    return m_NoGuarantee;
 }
 
 // 0x10033f50
-void __stdcall CGunClientEndpoint::SetField_0x10(unsigned long Value)
+void __stdcall CGunClientEndpoint::SetField_0x10(unsigned long value)
 {
-    Timeout = Value;
+    m_Timeout = value;
 }
 
 // 0x10033db0
 unsigned long __stdcall CGunClientEndpoint::GetField_0x10()
 {
-    return Timeout;
+    return m_Timeout;
 }
 
 // 0x10033dc0
-void __stdcall CGunClientEndpoint::SetField_0x14(unsigned long Value)
+void __stdcall CGunClientEndpoint::SetField_0x14(unsigned long value)
 {
-    HeaderWord = Value;
+    m_HeaderWord = value;
 }
 
 // 0x10033dd0
 unsigned long __stdcall CGunClientEndpoint::GetField_0x14()
 {
-    return HeaderWord;
+    return m_HeaderWord;
 }
 
 // 0x10033f60: the flush only when bytes wait (16-bit test).
@@ -333,25 +333,25 @@ HRESULT __stdcall CGunClientEndpoint::Discard()
 }
 
 // 0x10033fb0
-void __stdcall CGunClientEndpoint::SetAutoFlush(unsigned long Value)
+void __stdcall CGunClientEndpoint::SetAutoFlush(unsigned long value)
 {
-    AutoFlush = Value;
+    m_AutoFlush = value;
 }
 
 // 0x10033fc0
 unsigned long __stdcall CGunClientEndpoint::GetAutoFlush()
 {
-    return AutoFlush;
+    return m_AutoFlush;
 }
 
 // 0x10033de0
-void __stdcall CGunClientEndpoint::SetCompletionFlag(unsigned char Value)
+void __stdcall CGunClientEndpoint::SetCompletionFlag(unsigned char value)
 {
-    CompletionFlag = Value;
+    m_CompletionFlag = value;
 }
 
 // 0x10033df0
 unsigned char __stdcall CGunClientEndpoint::GetCompletionFlag()
 {
-    return CompletionFlag;
+    return m_CompletionFlag;
 }

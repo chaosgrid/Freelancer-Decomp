@@ -9,11 +9,11 @@
 
 namespace AlchemyImpl
 {
-    double ComputeAlchemyFpuSine(const double& Angle);
-    double ComputeAlchemyFpuCosine(const double& Angle);
-    double ComputeAlchemyFpuCosineAndClear(const double& Angle, float& ZeroOut);
-    double ComputeAlchemyFpuSquareRoot(const double& Value);
-    double ComputeAlchemyFpuWideInteger(const std::int64_t& Value);
-    void StoreAlchemyFpuFloat(float& Out, const double& Value);
-    std::int64_t ConvertAlchemyFpuInteger(const double& Value);
+    double ComputeAlchemyFpuSine(const double& angle);
+    double ComputeAlchemyFpuCosine(const double& angle);
+    double ComputeAlchemyFpuCosineAndClear(const double& angle, float& zeroOut);
+    double ComputeAlchemyFpuSquareRoot(const double& value);
+    double ComputeAlchemyFpuWideInteger(const std::int64_t& value);
+    void StoreAlchemyFpuFloat(float& out, const double& value);
+    std::int64_t ConvertAlchemyFpuInteger(const double& value);
 }

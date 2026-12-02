@@ -1,9 +1,9 @@
-// The TriMesh archetype (FTriMeshArch) and its face groups: reading the mesh from its UTF file
+// The g_TriMesh archetype (CTriMeshArch) and its face groups: reading the mesh from its UTF file
 // (vertex streams, corner indices), the face group editing interface (open a group, set its
 // material and indices, lock channels), edge angles, and triangle classification and clipping.
-// Declared in TriMesh.h.
+// Declared in g_TriMesh.h.
 //
-// Retail: RendComp.dll, Src\RendComp\TriMesh\TriMeshArchetype.cpp.
+// Retail: RendComp.dll, Src\RendComp\g_TriMesh\TriMeshArchetype.cpp.
 
 #include "TriMesh.h"
 
@@ -18,85 +18,85 @@
 // ---------------------------------------------------------------------------------------
 
 // FUN_06c23dc0 (cdecl): delete the element and index arrays, zero all five dwords.
-void TriMeshStreamFree(FRpVertexStream* Stream)
+void TriMeshStreamFree(RpVertexStream* stream)
 {
-    delete[] Stream->Base;
-    delete[] (const unsigned char*)Stream->IndexArray;
-    Stream->Base = nullptr;
-    Stream->ByteSize = 0;
-    Stream->Stride = 0;
-    Stream->IndexArray = nullptr;
-    Stream->Count = 0;
+    delete[] stream->base;
+    delete[] (const unsigned char*)stream->indexArray;
+    stream->base = nullptr;
+    stream->byteSize = 0;
+    stream->stride = 0;
+    stream->indexArray = nullptr;
+    stream->count = 0;
 }
 
-// FUN_06c24c60 (cdecl; source, dest, index count): ByteSize / Stride / Count copied; the elements
+// FUN_06c24c60 (cdecl; source, dest, index count): byteSize / Stride / Count copied; the elements
 // (Count * Stride bytes) and the index array (IndexCount dwords) duplicated when present.
-void TriMeshStreamCopy(const FRpVertexStream* Source, FRpVertexStream* Dest, unsigned long IndexCount)
+void TriMeshStreamCopy(const RpVertexStream* source, RpVertexStream* dest, unsigned long indexCount)
 {
-    Dest->ByteSize = Source->ByteSize;
-    Dest->Stride = Source->Stride;
-    Dest->Count = Source->Count;
-    if (Source->Base != nullptr)
+    dest->byteSize = source->byteSize;
+    dest->stride = source->stride;
+    dest->count = source->count;
+    if (source->base != nullptr)
     {
-        unsigned char* Elements = new unsigned char[Source->Count * Source->Stride];
-        Dest->Base = Elements;
-        std::memcpy(Elements, Source->Base, Source->Count * Source->Stride);
+        unsigned char* elements = new unsigned char[source->count * source->stride];
+        dest->base = elements;
+        std::memcpy(elements, source->base, source->count * source->stride);
     }
     else
-        Dest->Base = nullptr;
-    if (Source->IndexArray != nullptr)
+        dest->base = nullptr;
+    if (source->indexArray != nullptr)
     {
-        void* Indices = new unsigned char[IndexCount * 4];
-        Dest->IndexArray = (unsigned long*)Indices;
-        std::memcpy(Indices, Source->IndexArray, IndexCount * 4);
+        void* indices = new unsigned char[indexCount * 4];
+        dest->indexArray = (unsigned long*)indices;
+        std::memcpy(indices, source->indexArray, indexCount * 4);
     }
     else
-        Dest->IndexArray = nullptr;
+        dest->indexArray = nullptr;
 }
 
 // FUN_06c23f90 (cdecl): free the five streams, then zero the whole 0x70 descriptor.
-void TriMeshDescFree(FRpVertexSrcDesc* Desc)
+void TriMeshDescFree(RpVertexSrcDesc* desc)
 {
-    TriMeshStreamFree(&Desc->Position);
-    TriMeshStreamFree(&Desc->Normal);
-    TriMeshStreamFree(&Desc->Diffuse);
-    TriMeshStreamFree(&Desc->Tex[0]);
-    TriMeshStreamFree(&Desc->Tex[1]);
-    std::memset(Desc, 0, sizeof(FRpVertexSrcDesc));
+    TriMeshStreamFree(&desc->position);
+    TriMeshStreamFree(&desc->normal);
+    TriMeshStreamFree(&desc->diffuse);
+    TriMeshStreamFree(&desc->tex[0]);
+    TriMeshStreamFree(&desc->tex[1]);
+    std::memset(desc, 0, sizeof(RpVertexSrcDesc));
 }
 
-// FUN_06c29190 / FUN_06c24be0 (cdecl; source, dest; two identical bodies): Flags, SrcFvf and
-// SrcCount copied, each stream duplicated with SrcCount indices.
-static void TriMeshDescCopy(const FRpVertexSrcDesc* Source, FRpVertexSrcDesc* Dest)
+// FUN_06c29190 / FUN_06c24be0 (cdecl; source, dest; two identical bodies): Flags, srcFvf and
+// srcCount copied, each stream duplicated with srcCount indices.
+static void TriMeshDescCopy(const RpVertexSrcDesc* source, RpVertexSrcDesc* dest)
 {
-    Dest->Flags = Source->Flags;
-    Dest->SrcFvf = Source->SrcFvf;
-    Dest->SrcCount = Source->SrcCount;
-    TriMeshStreamCopy(&Source->Position, &Dest->Position, Source->SrcCount);
-    TriMeshStreamCopy(&Source->Normal, &Dest->Normal, Source->SrcCount);
-    TriMeshStreamCopy(&Source->Diffuse, &Dest->Diffuse, Source->SrcCount);
-    TriMeshStreamCopy(&Source->Tex[0], &Dest->Tex[0], Source->SrcCount);
-    TriMeshStreamCopy(&Source->Tex[1], &Dest->Tex[1], Source->SrcCount);
+    dest->flags = source->flags;
+    dest->srcFvf = source->srcFvf;
+    dest->srcCount = source->srcCount;
+    TriMeshStreamCopy(&source->position, &dest->position, source->srcCount);
+    TriMeshStreamCopy(&source->normal, &dest->normal, source->srcCount);
+    TriMeshStreamCopy(&source->diffuse, &dest->diffuse, source->srcCount);
+    TriMeshStreamCopy(&source->tex[0], &dest->tex[0], source->srcCount);
+    TriMeshStreamCopy(&source->tex[1], &dest->tex[1], source->srcCount);
 }
 
-static FRpVertexSrcDesc* TriMeshDescNew()
+static RpVertexSrcDesc* TriMeshDescNew()
 {
-    return new FRpVertexSrcDesc{};
+    return new RpVertexSrcDesc{};
 }
 
 // FUN_06c29250 (cdecl; desc, channel bits): false when a requested channel has no index array
 // (1 position +0x10, 8 normal +0x24, 2 tex0 +0x4C, 4 tex1 +0x60, 0x10 diffuse +0x38).
-static bool TriMeshDescHasIndexArrays(const FRpVertexSrcDesc* Desc, unsigned char Channels)
+static bool TriMeshDescHasIndexArrays(const RpVertexSrcDesc* desc, unsigned char channels)
 {
-    if ((Channels & kMeshChannelPosition) != 0 && Desc->Position.IndexArray == nullptr)
+    if ((channels & MESH_CHANNEL_POSITION) != 0 && desc->position.indexArray == nullptr)
         return false;
-    if ((Channels & kMeshChannelNormal) != 0 && Desc->Normal.IndexArray == nullptr)
+    if ((channels & MESH_CHANNEL_NORMAL) != 0 && desc->normal.indexArray == nullptr)
         return false;
-    if ((Channels & kMeshChannelTex0) != 0 && Desc->Tex[0].IndexArray == nullptr)
+    if ((channels & MESH_CHANNEL_TEX0) != 0 && desc->tex[0].indexArray == nullptr)
         return false;
-    if ((Channels & kMeshChannelTex1) != 0 && Desc->Tex[1].IndexArray == nullptr)
+    if ((channels & MESH_CHANNEL_TEX1) != 0 && desc->tex[1].indexArray == nullptr)
         return false;
-    if ((Channels & kMeshChannelDiffuse) != 0 && Desc->Diffuse.IndexArray == nullptr)
+    if ((channels & MESH_CHANNEL_DIFFUSE) != 0 && desc->diffuse.indexArray == nullptr)
         return false;
     return true;
 }
@@ -106,452 +106,452 @@ static bool TriMeshDescHasIndexArrays(const FRpVertexSrcDesc* Desc, unsigned cha
 // ---------------------------------------------------------------------------------------
 
 // FUN_06c276a0.
-void FTriMeshGroup::Initialize()
+void TriMeshGroup::Initialize()
 {
-    Type = D3DPT_TRIANGLELIST;
-    MaterialCrc = 0;
-    Material = nullptr;
-    MaterialContext = nullptr;
-    MinIndex = 0;
-    MaxIndex = 0;
-    Indices = nullptr;
-    IndexCount = 0;
-    EdgeIndices = nullptr;
-    EdgeAngles = nullptr;
-    EdgeCount = 0;
-    Bucket = 4;
-    Vertices = nullptr;
-    SharedVertices = nullptr;
-    ExtraIndexCounts = nullptr;
-    ExtraStreams = nullptr;
+    m_Type = D3DPT_TRIANGLELIST;
+    m_MaterialCRC = 0;
+    m_Material = nullptr;
+    m_MaterialContext = nullptr;
+    m_MinIndex = 0;
+    m_MaxIndex = 0;
+    m_Indices = nullptr;
+    m_IndexCount = 0;
+    m_EdgeIndices = nullptr;
+    m_EdgeAngles = nullptr;
+    m_EdgeCount = 0;
+    m_Bucket = 4;
+    m_Vertices = nullptr;
+    m_SharedVertices = nullptr;
+    m_ExtraIndexCounts = nullptr;
+    m_ExtraStreams = nullptr;
 }
 
-static FTriMeshGroup* TriMeshGroupNew()
+static TriMeshGroup* TriMeshGroupNew()
 {
-    FTriMeshGroup* Group = new FTriMeshGroup;
-    Group->Initialize();
-    return Group;
+    TriMeshGroup* group = new TriMeshGroup;
+    group->Initialize();
+    return group;
 }
 
 // FUN_06c29000 (thiscall): with no extra streams yet, a zeroed 0x10 count block (+0x34) and a
 // zeroed 0x50 block of four streams (+0x38).
-void FTriMeshGroup::AllocateExtraStreams()
+void TriMeshGroup::AllocateExtraStreams()
 {
-    if (ExtraStreams != nullptr)
+    if (m_ExtraStreams != nullptr)
         return;
-    ExtraIndexCounts = new unsigned long[ExtraStreamCount]{};
-    ExtraStreams = new FRpVertexStream[ExtraStreamCount]{};
+    m_ExtraIndexCounts = new unsigned long[EXTRA_STREAM_COUNT]{};
+    m_ExtraStreams = new RpVertexStream[EXTRA_STREAM_COUNT]{};
 }
 
 // FUN_06c29040 (thiscall).
-void FTriMeshGroup::FreeExtraStreams()
+void TriMeshGroup::FreeExtraStreams()
 {
-    if (ExtraStreams == nullptr)
+    if (m_ExtraStreams == nullptr)
         return;
-    delete[] ExtraIndexCounts;
-    ExtraIndexCounts = nullptr;
-    for (unsigned long Index = 0; Index < ExtraStreamCount; ++Index)
-        TriMeshStreamFree(&ExtraStreams[Index]);
-    delete[] ExtraStreams;
-    ExtraStreams = nullptr;
+    delete[] m_ExtraIndexCounts;
+    m_ExtraIndexCounts = nullptr;
+    for (unsigned long index = 0; index < EXTRA_STREAM_COUNT; ++index)
+        TriMeshStreamFree(&m_ExtraStreams[index]);
+    delete[] m_ExtraStreams;
+    m_ExtraStreams = nullptr;
 }
 
 // FUN_06c27910 (thiscall): Count ushorts and, with angles, Count / 2 floats.
-void FTriMeshGroup::SetEdges(unsigned long Count, const unsigned short* Indices, const float* Angles)
+void TriMeshGroup::SetEdges(unsigned long count, const unsigned short* indices, const float* angles)
 {
-    delete[] (const unsigned char*)EdgeIndices;
-    EdgeIndices = nullptr;
-    delete[] (const unsigned char*)EdgeAngles;
-    EdgeAngles = nullptr;
-    EdgeCount = 0;
-    if (Count == 0)
+    delete[] (const unsigned char*)m_EdgeIndices;
+    m_EdgeIndices = nullptr;
+    delete[] (const unsigned char*)m_EdgeAngles;
+    m_EdgeAngles = nullptr;
+    m_EdgeCount = 0;
+    if (count == 0)
         return;
-    EdgeIndices = (unsigned short*)new unsigned char[Count * 2];
-    std::memcpy(EdgeIndices, Indices, Count * 2);
-    if (Angles != nullptr)
+    m_EdgeIndices = (unsigned short*)new unsigned char[count * 2];
+    std::memcpy(m_EdgeIndices, indices, count * 2);
+    if (angles != nullptr)
     {
-        const unsigned long Bytes = (Count >> 1) * 4;
-        EdgeAngles = (float*)new unsigned char[Bytes];
-        std::memcpy(EdgeAngles, Angles, Bytes);
+        const unsigned long bytes = (count >> 1) * 4;
+        m_EdgeAngles = (float*)new unsigned char[bytes];
+        std::memcpy(m_EdgeAngles, angles, bytes);
     }
-    EdgeCount = Count;
+    m_EdgeCount = count;
 }
 
 // FUN_06c278b0 (thiscall).
-void FTriMeshGroup::SetIndices(unsigned long Count, const unsigned short* Source)
+void TriMeshGroup::SetIndices(unsigned long count, const unsigned short* source)
 {
-    delete[] (const unsigned char*)Indices;
-    Indices = nullptr;
-    if (Count != 0)
+    delete[] (const unsigned char*)m_Indices;
+    m_Indices = nullptr;
+    if (count != 0)
     {
-        Indices = (unsigned short*)new unsigned char[Count * 2];
-        std::memcpy(Indices, Source, Count * 2);
+        m_Indices = (unsigned short*)new unsigned char[count * 2];
+        std::memcpy(m_Indices, source, count * 2);
     }
-    MinIndex = 0;
-    MaxIndex = 0;
-    IndexCount = Count;
+    m_MinIndex = 0;
+    m_MaxIndex = 0;
+    m_IndexCount = count;
 }
 
 // FUN_06c27a20 (thiscall).
-void FTriMeshGroup::Unrebase()
+void TriMeshGroup::Unrebase()
 {
-    if (MinIndex == 0)
+    if (m_MinIndex == 0)
         return;
-    for (unsigned long Index = 0; Index < IndexCount; ++Index)
-        Indices[Index] = (unsigned short)(
-            Indices[Index] + (unsigned short)MinIndex);
-    MinIndex = 0;
+    for (unsigned long index = 0; index < m_IndexCount; ++index)
+        m_Indices[index] = (unsigned short)(
+            m_Indices[index] + (unsigned short)m_MinIndex);
+    m_MinIndex = 0;
 }
 
 // FUN_06c279a0 (thiscall): FUN_06c27a20, then Min/Max seeded from the first and the last index
 // (read even when IndexCount is 0, as retail), widened over every index, and Min subtracted.
-void FTriMeshGroup::Rebase()
+void TriMeshGroup::Rebase()
 {
     Unrebase();
-    unsigned short* Indices = this->Indices;
-    const unsigned long Count = IndexCount;
-    const unsigned short First = Indices[0];
-    const unsigned short Last = Indices[Count - 1];
-    MinIndex = (First < Last) ? First : Last;
-    MaxIndex = (First >= Last) ? First : Last;
-    for (unsigned long Index = 0; Index < Count; ++Index)
+    unsigned short* indices = this->m_Indices;
+    const unsigned long count = m_IndexCount;
+    const unsigned short first = indices[0];
+    const unsigned short last = indices[count - 1];
+    m_MinIndex = (first < last) ? first : last;
+    m_MaxIndex = (first >= last) ? first : last;
+    for (unsigned long index = 0; index < count; ++index)
     {
-        const unsigned long Value = Indices[Index];
-        if (Value < MinIndex)
-            MinIndex = Value;
-        else if (Value > MaxIndex)
-            MaxIndex = Value;
+        const unsigned long value = indices[index];
+        if (value < m_MinIndex)
+            m_MinIndex = value;
+        else if (value > m_MaxIndex)
+            m_MaxIndex = value;
     }
-    for (unsigned long Index = 0; Index < Count; ++Index)
-        Indices[Index] = (unsigned short)(Indices[Index] - (unsigned short)MinIndex);
+    for (unsigned long index = 0; index < count; ++index)
+        indices[index] = (unsigned short)(indices[index] - (unsigned short)m_MinIndex);
 }
 
 // FUN_06c27720.
-void FTriMeshGroup::ReleaseResources()
+void TriMeshGroup::ReleaseResources()
 {
     SetEdges(0, nullptr, nullptr);
-    if (Vertices != SharedVertices)
+    if (m_Vertices != m_SharedVertices)
     {
-        TriMeshDescFree(Vertices);
-        delete Vertices;
+        TriMeshDescFree(m_Vertices);
+        delete m_Vertices;
     }
-    Vertices = nullptr;
-    SharedVertices = nullptr;
+    m_Vertices = nullptr;
+    m_SharedVertices = nullptr;
     FreeExtraStreams();
-    delete[] (const unsigned char*)Indices;
-    if (Material != nullptr)
+    delete[] (const unsigned char*)m_Indices;
+    if (m_Material != nullptr)
     {
-        Material->Release();
-        Material = nullptr;
+        m_Material->Release();
+        m_Material = nullptr;
     }
 }
 
 // FUN_06c27780.
-void FTriMeshGroup::CopyFrom(const FTriMeshGroup* Source)
+void TriMeshGroup::CopyFrom(const TriMeshGroup* source)
 {
-    SetIndices(Source->IndexCount, Source->Indices);
-    SetEdges(Source->EdgeCount, Source->EdgeIndices, Source->EdgeAngles);
-    Type = Source->Type;
-    MinIndex = Source->MinIndex;
-    MaxIndex = Source->MaxIndex;
-    MaterialCrc = Source->MaterialCrc;
-    if (Material != nullptr)
+    SetIndices(source->m_IndexCount, source->m_Indices);
+    SetEdges(source->m_EdgeCount, source->m_EdgeIndices, source->m_EdgeAngles);
+    m_Type = source->m_Type;
+    m_MinIndex = source->m_MinIndex;
+    m_MaxIndex = source->m_MaxIndex;
+    m_MaterialCRC = source->m_MaterialCRC;
+    if (m_Material != nullptr)
     {
-        Material->Release();
-        Material = nullptr;
+        m_Material->Release();
+        m_Material = nullptr;
     }
-    Material = Source->Material;
-    if (Material != nullptr)
-        Material->AddRef();
-    MaterialContext = Source->MaterialContext;
-    SharedVertices = Source->SharedVertices;
-    Bucket = Source->Bucket;
-    if (Source->Vertices != Source->SharedVertices)
+    m_Material = source->m_Material;
+    if (m_Material != nullptr)
+        m_Material->AddRef();
+    m_MaterialContext = source->m_MaterialContext;
+    m_SharedVertices = source->m_SharedVertices;
+    m_Bucket = source->m_Bucket;
+    if (source->m_Vertices != source->m_SharedVertices)
     {
-        Vertices = TriMeshDescNew();
-        TriMeshDescCopy(Source->Vertices, Vertices);
+        m_Vertices = TriMeshDescNew();
+        TriMeshDescCopy(source->m_Vertices, m_Vertices);
     }
     else
-        Vertices = Source->Vertices;
-    if (Source->ExtraStreams != nullptr)
+        m_Vertices = source->m_Vertices;
+    if (source->m_ExtraStreams != nullptr)
     {
-        if (ExtraStreams != nullptr)
+        if (m_ExtraStreams != nullptr)
         {
-            for (int Index = 0; Index < 4; ++Index)
-                TriMeshStreamFree(&ExtraStreams[Index]);
+            for (int index = 0; index < 4; ++index)
+                TriMeshStreamFree(&m_ExtraStreams[index]);
         }
         else
             AllocateExtraStreams();
-        for (int Index = 0; Index < 4; ++Index)
+        for (int index = 0; index < 4; ++index)
         {
-            ExtraIndexCounts[Index] = Source->ExtraIndexCounts[Index];
-            TriMeshStreamCopy(&Source->ExtraStreams[Index], &ExtraStreams[Index],
-                              Source->ExtraIndexCounts[Index]);
+            m_ExtraIndexCounts[index] = source->m_ExtraIndexCounts[index];
+            TriMeshStreamCopy(&source->m_ExtraStreams[index], &m_ExtraStreams[index],
+                              source->m_ExtraIndexCounts[index]);
         }
     }
-    else if (ExtraStreams != nullptr)
+    else if (m_ExtraStreams != nullptr)
         FreeExtraStreams();
 }
 
 // operator new(0x40) + FUN_06c276e0 (the copy ctor: FUN_06c276a0, then FUN_06c27780).
-FTriMeshGroup* TriMeshGroupCopy(const FTriMeshGroup* Source)
+TriMeshGroup* TriMeshGroupCopy(const TriMeshGroup* source)
 {
-    FTriMeshGroup* Group = TriMeshGroupNew();
-    Group->CopyFrom(Source);
-    return Group;
+    TriMeshGroup* group = TriMeshGroupNew();
+    group->CopyFrom(source);
+    return group;
 }
 
 // FUN_06c27a50 (thiscall).
-void FTriMeshGroup::CopyHeader(const FTriMeshGroup* Source)
+void TriMeshGroup::CopyHeader(const TriMeshGroup* source)
 {
-    Type = Source->Type;
-    MaterialCrc = Source->MaterialCrc;
-    if (Material != nullptr)
+    m_Type = source->m_Type;
+    m_MaterialCRC = source->m_MaterialCRC;
+    if (m_Material != nullptr)
     {
-        Material->Release();
-        Material = nullptr;
+        m_Material->Release();
+        m_Material = nullptr;
     }
-    Material = Source->Material;
-    if (Material != nullptr)
-        Material->AddRef();
-    MaterialContext = Source->MaterialContext;
+    m_Material = source->m_Material;
+    if (m_Material != nullptr)
+        m_Material->AddRef();
+    m_MaterialContext = source->m_MaterialContext;
 }
 
 // FUN_06c28f50 (thiscall).
-bool FTriMeshGroup::HasChannels(unsigned long Channels) const
+bool TriMeshGroup::HasChannels(unsigned long channels) const
 {
-    if ((Channels & kMeshChannelEdgeIndices) != 0 && EdgeIndices == nullptr)
+    if ((channels & MESH_CHANNEL_EDGE_INDICES) != 0 && m_EdgeIndices == nullptr)
         return false;
-    if ((Channels & kMeshChannelEdgeAngles) != 0 && EdgeAngles == nullptr)
+    if ((channels & MESH_CHANNEL_EDGE_ANGLES) != 0 && m_EdgeAngles == nullptr)
         return false;
-    if ((Channels & kMeshChannelExtra0) != 0 &&
-        (ExtraStreams == nullptr || ExtraStreams[0].IndexArray == nullptr))
+    if ((channels & MESH_CHANNEL_EXTRA0) != 0 &&
+        (m_ExtraStreams == nullptr || m_ExtraStreams[0].indexArray == nullptr))
         return false;
-    if ((Channels & kMeshChannelExtra1) != 0 &&
-        (ExtraStreams == nullptr || ExtraStreams[1].IndexArray == nullptr))
+    if ((channels & MESH_CHANNEL_EXTRA1) != 0 &&
+        (m_ExtraStreams == nullptr || m_ExtraStreams[1].indexArray == nullptr))
         return false;
-    if ((Channels & kMeshChannelExtra2) != 0 &&
-        (ExtraStreams == nullptr || ExtraStreams[2].IndexArray == nullptr))
+    if ((channels & MESH_CHANNEL_EXTRA2) != 0 &&
+        (m_ExtraStreams == nullptr || m_ExtraStreams[2].indexArray == nullptr))
         return false;
-    if ((Channels & kMeshChannelExtra3) != 0 &&
-        (ExtraStreams == nullptr || ExtraStreams[3].IndexArray == nullptr))
+    if ((channels & MESH_CHANNEL_EXTRA3) != 0 &&
+        (m_ExtraStreams == nullptr || m_ExtraStreams[3].indexArray == nullptr))
         return false;
-    return TriMeshDescHasIndexArrays(Vertices, (unsigned char)Channels);
+    return TriMeshDescHasIndexArrays(m_Vertices, (unsigned char)channels);
 }
 
 // FUN_06c29090 (thiscall): a type-5 strip becomes a type-4 list. Degenerate triangles are
 // dropped, odd strip positions swap the last two corners.
-void FTriMeshGroup::ConvertStripToList()
+void TriMeshGroup::ConvertStripToList()
 {
-    if (Type != D3DPT_TRIANGLESTRIP)
+    if (m_Type != D3DPT_TRIANGLESTRIP)
         return;
-    const unsigned long TriangleSlots = IndexCount - 2;
-    unsigned short* List = (unsigned short*)new unsigned char[TriangleSlots * 3 * 2];
-    const unsigned short* Strip = Indices;
-    unsigned long Written = 0;
-    for (unsigned long Index = 0; Index < TriangleSlots; ++Index)
+    const unsigned long triangleSlots = m_IndexCount - 2;
+    unsigned short* list = (unsigned short*)new unsigned char[triangleSlots * 3 * 2];
+    const unsigned short* strip = m_Indices;
+    unsigned long written = 0;
+    for (unsigned long index = 0; index < triangleSlots; ++index)
     {
-        const unsigned short A = Strip[Index];
-        const unsigned short B = Strip[Index + 1];
-        const unsigned short C = Strip[Index + 2];
-        if (A == B || B == C || C == A)
+        const unsigned short a = strip[index];
+        const unsigned short b = strip[index + 1];
+        const unsigned short c = strip[index + 2];
+        if (a == b || b == c || c == a)
             continue;
-        List[Written] = A;
-        if ((Index & 1) != 0)
+        list[written] = a;
+        if ((index & 1) != 0)
         {
-            List[Written + 1] = C;
-            List[Written + 2] = B;
+            list[written + 1] = c;
+            list[written + 2] = b;
         }
         else
         {
-            List[Written + 1] = B;
-            List[Written + 2] = C;
+            list[written + 1] = b;
+            list[written + 2] = c;
         }
-        Written += 3;
+        written += 3;
     }
-    IndexCount = Written;
-    delete[] (const unsigned char*)Indices;
-    Indices = (unsigned short*)new unsigned char[Written * 2];
-    std::memcpy(Indices, List, Written * 2);
-    delete[] (const unsigned char*)List;
-    Type = D3DPT_TRIANGLELIST;
+    m_IndexCount = written;
+    delete[] (const unsigned char*)m_Indices;
+    m_Indices = (unsigned short*)new unsigned char[written * 2];
+    std::memcpy(m_Indices, list, written * 2);
+    delete[] (const unsigned char*)list;
+    m_Type = D3DPT_TRIANGLELIST;
 }
 
 // UTF readers.
 
-static const GENRESULT kTriMeshReadFailed = (GENRESULT)0x80004005;
+static const Genresult TRI_MESH_READ_FAILED = (Genresult)0x80004005;
 
 // FUN_06c249d0 (file, name, buffer size, buffer): at most Size - 1 bytes; success needs the read
 // to report exactly that many, and then terminates the string.
-static GENRESULT TriMeshReadString(IFileSystem* File, const char* Name, unsigned long Size, char* Buffer)
+static Genresult TriMeshReadString(IFileSystem* file, const char* name, unsigned long size, char* buffer)
 {
-    FFileSystemDesc Desc;
-    Desc.Init(Name, "FileSystem");
-    int bOk = 0;
-    const int Handle = File->OpenByDesc(&Desc);
-    if (Handle != -1)
+    FileSystemDesc desc;
+    desc.Init(name, "FileSystem");
+    int ok = 0;
+    const int handle = file->OpenByDesc(&desc);
+    if (handle != -1)
     {
-        unsigned long Length = File->GetSize((unsigned long)Handle, 0);
-        if (Length >= Size - 1)
-            Length = Size - 1;
-        unsigned long ReadCount = 0;
-        if (File->Read((unsigned long)Handle, Buffer, Length, &ReadCount, 0) != 0 &&
-            ReadCount == Length)
+        unsigned long length = file->GetSize((unsigned long)handle, 0);
+        if (length >= size - 1)
+            length = size - 1;
+        unsigned long readCount = 0;
+        if (file->Read((unsigned long)handle, buffer, length, &readCount, 0) != 0 &&
+            readCount == length)
         {
-            bOk = 1;
-            Buffer[ReadCount] = '\0';
+            ok = 1;
+            buffer[readCount] = '\0';
         }
-        File->CloseFile((unsigned long)Handle);
+        file->CloseFile((unsigned long)handle);
     }
-    return (bOk != 0) ? GR_OK : kTriMeshReadFailed;
+    return (ok != 0) ? GR_OK : TRI_MESH_READ_FAILED;
 }
 
 // FUN_06c271f0 (file, name, out): four bytes; only an exact 4-byte read stores.
-static GENRESULT TriMeshReadInt(IFileSystem* File, const char* Name, unsigned long* Out)
+static Genresult TriMeshReadInt(IFileSystem* file, const char* name, unsigned long* out)
 {
-    FFileSystemDesc Desc;
-    Desc.Init(Name, "FileSystem");
-    int bOk = 0;
-    const int Handle = File->OpenByDesc(&Desc);
-    if (Handle != -1)
+    FileSystemDesc desc;
+    desc.Init(name, "FileSystem");
+    int ok = 0;
+    const int handle = file->OpenByDesc(&desc);
+    if (handle != -1)
     {
-        unsigned long Value = 0;
-        unsigned long ReadCount = 0;
-        if (File->Read((unsigned long)Handle, &Value, 4, &ReadCount, 0) != 0 && ReadCount == 4)
+        unsigned long value = 0;
+        unsigned long readCount = 0;
+        if (file->Read((unsigned long)handle, &value, 4, &readCount, 0) != 0 && readCount == 4)
         {
-            bOk = 1;
-            *Out = Value;
+            ok = 1;
+            *out = value;
         }
-        File->CloseFile((unsigned long)Handle);
+        file->CloseFile((unsigned long)handle);
     }
-    return (bOk != 0) ? GR_OK : kTriMeshReadFailed;
+    return (ok != 0) ? GR_OK : TRI_MESH_READ_FAILED;
 }
 
 // FUN_06c27390: FUN_06c271f0 for a float (FLD/FSTP of the four bytes).
-static GENRESULT TriMeshReadFloat(IFileSystem* File, const char* Name, float* Out)
+static Genresult TriMeshReadFloat(IFileSystem* file, const char* name, float* out)
 {
-    FFileSystemDesc Desc;
-    Desc.Init(Name, "FileSystem");
-    int bOk = 0;
-    const int Handle = File->OpenByDesc(&Desc);
-    if (Handle != -1)
+    FileSystemDesc desc;
+    desc.Init(name, "FileSystem");
+    int ok = 0;
+    const int handle = file->OpenByDesc(&desc);
+    if (handle != -1)
     {
-        float Value = 0.0f;
-        unsigned long ReadCount = 0;
-        if (File->Read((unsigned long)Handle, &Value, 4, &ReadCount, 0) != 0 && ReadCount == 4)
+        float value = 0.0f;
+        unsigned long readCount = 0;
+        if (file->Read((unsigned long)handle, &value, 4, &readCount, 0) != 0 && readCount == 4)
         {
-            *Out = Value;
-            bOk = 1;
+            *out = value;
+            ok = 1;
         }
-        File->CloseFile((unsigned long)Handle);
+        file->CloseFile((unsigned long)handle);
     }
-    return (bOk != 0) ? GR_OK : kTriMeshReadFailed;
+    return (ok != 0) ? GR_OK : TRI_MESH_READ_FAILED;
 }
 
 // FUN_06c27450 (2-byte elements) / FUN_06c27530 (4) / FUN_06c272b0 (8): Count = Size / element,
 // a Count * element buffer, one read of the whole leaf size. A non-zero read result stores the
 // count and the buffer (the read length is not checked); a zero result deletes the buffer.
 template<typename ElementType>
-static GENRESULT TriMeshReadArray(IFileSystem* File, const char* Name, unsigned int Shift,
-                                  unsigned long* OutCount, ElementType** OutData)
+static Genresult TriMeshReadArray(IFileSystem* file, const char* name, unsigned int shift,
+                                  unsigned long* outCount, ElementType** outData)
 {
-    FFileSystemDesc Desc;
-    Desc.Init(Name, "FileSystem");
-    int Result = 0;
-    const int Handle = File->OpenByDesc(&Desc);
-    if (Handle != -1)
+    FileSystemDesc desc;
+    desc.Init(name, "FileSystem");
+    int result = 0;
+    const int handle = file->OpenByDesc(&desc);
+    if (handle != -1)
     {
-        const unsigned long Size = File->GetSize((unsigned long)Handle, 0);
-        const unsigned long Count = Size >> Shift;
-        unsigned char* Buffer = new unsigned char[Count << Shift];
-        unsigned long ReadCount = 0;
-        Result = File->Read((unsigned long)Handle, Buffer, Size, &ReadCount, 0);
-        if (Result != 0)
+        const unsigned long size = file->GetSize((unsigned long)handle, 0);
+        const unsigned long count = size >> shift;
+        unsigned char* buffer = new unsigned char[count << shift];
+        unsigned long readCount = 0;
+        result = file->Read((unsigned long)handle, buffer, size, &readCount, 0);
+        if (result != 0)
         {
-            *OutCount = Count;
-            *OutData = reinterpret_cast<ElementType*>(Buffer);
+            *outCount = count;
+            *outData = reinterpret_cast<ElementType*>(buffer);
         }
         else
-            delete[] Buffer;
-        File->CloseFile((unsigned long)Handle);
+            delete[] buffer;
+        file->CloseFile((unsigned long)handle);
     }
-    return (Result != 0) ? GR_OK : kTriMeshReadFailed;
+    return (result != 0) ? GR_OK : TRI_MESH_READ_FAILED;
 }
 
 // ---------------------------------------------------------------------------------------
 // Construction, reset, destruction
 // ---------------------------------------------------------------------------------------
 
-FTriMeshArch::FTriMeshArch()
-    : HookFacet(this)
-    , RenderableFacet(this)
-    , Cursor(0)
-    , LockedMask(0)
-    , PrebuiltVertexBuffer(nullptr)
-    , EditMode(0)
-    , MaterialLibrary(nullptr)
-    , Pipeline(nullptr)
-    , VbManager(nullptr)
+CTriMeshArch::CTriMeshArch()
+    : m_HookFacet(this)
+    , m_RenderableFacet(this)
+    , m_Cursor(0)
+    , m_LockedMask(0)
+    , m_PrebuiltVertexBuffer(nullptr)
+    , m_EditMode(0)
+    , m_MaterialLibrary(nullptr)
+    , m_Pipeline(nullptr)
+    , m_VBManager(nullptr)
 {
-    std::memset(&UvAnim, 0, sizeof(UvAnim));
-    Cursor = Groups.size();
-    for (int Index = 0; Index < 10; ++Index)
-        Locked[Index] = nullptr;
-    std::memset(&Vertices, 0, sizeof(Vertices));
-    Name[0] = '\0';
+    std::memset(&m_UVAnim, 0, sizeof(m_UVAnim));
+    m_Cursor = m_Groups.size();
+    for (int index = 0; index < 10; ++index)
+        m_Locked[index] = nullptr;
+    std::memset(&m_Vertices, 0, sizeof(m_Vertices));
+    m_Name[0] = '\0';
     ResetMesh();
 }
 
 // FUN_06c22550. The reset (FUN_06c23ea0), the three interfaces released in the order +0x224,
 // +0x220, +0x21C, the two UV0 arrays deleted and the UV0 block zeroed; the vector storage
 // (already emptied by the reset) is freed by std::vector.
-FTriMeshArch::~FTriMeshArch()
+CTriMeshArch::~CTriMeshArch()
 {
     Reset();
-    if (VbManager != nullptr)
+    if (m_VBManager != nullptr)
     {
-        VbManager->Release();
-        VbManager = nullptr;
+        m_VBManager->Release();
+        m_VBManager = nullptr;
     }
-    if (Pipeline != nullptr)
+    if (m_Pipeline != nullptr)
     {
-        Pipeline->Release();
-        Pipeline = nullptr;
+        m_Pipeline->Release();
+        m_Pipeline = nullptr;
     }
-    if (MaterialLibrary != nullptr)
+    if (m_MaterialLibrary != nullptr)
     {
-        MaterialLibrary->Release();
-        MaterialLibrary = nullptr;
+        m_MaterialLibrary->Release();
+        m_MaterialLibrary = nullptr;
     }
-    delete[] (const unsigned char*)UvAnim.Lookup;
-    delete[] (const unsigned char*)UvAnim.Frames;
-    std::memset(&UvAnim, 0, sizeof(UvAnim));
+    delete[] (const unsigned char*)m_UVAnim.lookup;
+    delete[] (const unsigned char*)m_UVAnim.frames;
+    std::memset(&m_UVAnim, 0, sizeof(m_UVAnim));
 }
 
-int FTriMeshArch::Reset()
+int CTriMeshArch::Reset()
 {
     CloseFaceGroup();
-    Center = {0.0f, 0.0f, 0.0f};
-    for (int Index = 0; Index < 6; ++Index)
-        Box[Index] = 0.0f;
-    SphereCenter = {0.0f, 0.0f, 0.0f};
-    SphereRadius = -1.0f;
-    for (size_t Index = 0; Index < Groups.size(); ++Index)
+    m_Center = {0.0f, 0.0f, 0.0f};
+    for (int index = 0; index < 6; ++index)
+        m_Box[index] = 0.0f;
+    m_SphereCenter = {0.0f, 0.0f, 0.0f};
+    m_SphereRadius = -1.0f;
+    for (size_t index = 0; index < m_Groups.size(); ++index)
     {
-        FTriMeshGroup* Group = Groups[Index];
-        if (Group != nullptr)
+        TriMeshGroup* group = m_Groups[index];
+        if (group != nullptr)
         {
-            Group->ReleaseResources();
-            delete Group;
+            group->ReleaseResources();
+            delete group;
         }
     }
-    Groups.clear();
-    TriMeshDescFree(&Vertices);
-    delete[] (const unsigned char*)UvAnim.Lookup;
-    delete[] (const unsigned char*)UvAnim.Frames;
-    std::memset(&UvAnim, 0, sizeof(UvAnim));
-    Flags = 0;
-    EditMode = 0;
+    m_Groups.clear();
+    TriMeshDescFree(&m_Vertices);
+    delete[] (const unsigned char*)m_UVAnim.lookup;
+    delete[] (const unsigned char*)m_UVAnim.frames;
+    std::memset(&m_UVAnim, 0, sizeof(m_UVAnim));
+    m_Flags = 0;
+    m_EditMode = 0;
     return 0;
 }
 
@@ -560,173 +560,173 @@ int FTriMeshArch::Reset()
 // ---------------------------------------------------------------------------------------
 
 // FUN_06c26530: exact compares, no AddRef; a miss leaves Out untouched.
-GENRESULT DACOM_API FTriMeshArch::QueryInterface(const char* Iid, void** Out)
+Genresult DACOM_API CTriMeshArch::QueryInterface(const char* iid, void** out)
 {
-    if (std::strcmp(Iid, Iids::Mesh) == 0)
+    if (std::strcmp(iid, Iids::g_Mesh) == 0)
     {
-        *Out = static_cast<IMesh*>(this);
+        *out = static_cast<IMesh*>(this);
         return GR_OK;
     }
-    if (std::strcmp(Iid, Iids::MatHookUp) == 0)
+    if (std::strcmp(iid, Iids::g_MatHookUp) == 0)
     {
-        *Out = static_cast<IMatHookUp*>(&HookFacet);
+        *out = static_cast<IMatHookUp*>(&m_HookFacet);
         return GR_OK;
     }
-    if (std::strcmp(Iid, Iids::RenderableMesh) == 0)
+    if (std::strcmp(iid, Iids::g_RenderableMesh) == 0)
     {
-        *Out = static_cast<IRenderableMesh*>(&RenderableFacet);
+        *out = static_cast<IRenderableMesh*>(&m_RenderableFacet);
         return GR_OK;
     }
-    if (std::strcmp(Iid, Iids::DAComponent) == 0)
+    if (std::strcmp(iid, Iids::g_DAComponent) == 0)
     {
-        *Out = static_cast<IMesh*>(this);
+        *out = static_cast<IMesh*>(this);
         return GR_OK;
     }
-    return (GENRESULT)-1;
+    return (Genresult)-1;
 }
 
 // FUN_06c2b100: returns 1. The archetype is not reference counted.
-unsigned long DACOM_API FTriMeshArch::AddRef()
+unsigned long DACOM_API CTriMeshArch::AddRef()
 {
     return 1;
 }
 
-unsigned long DACOM_API FTriMeshArch::Release()
+unsigned long DACOM_API CTriMeshArch::Release()
 {
     return 1;
 }
 
 // LAB_06c27660 / LAB_06c27670: this - 4, then the archetype QI / FUN_06c2b100.
-GENRESULT DACOM_API FTriMeshArch::FHookFacet::QueryInterface(const char* Iid, void** Out)
+Genresult DACOM_API CTriMeshArch::CHookFacet::QueryInterface(const char* iid, void** out)
 {
-    return Owner->QueryInterface(Iid, Out);
+    return m_Owner->QueryInterface(iid, out);
 }
 
-unsigned long DACOM_API FTriMeshArch::FHookFacet::AddRef()
+unsigned long DACOM_API CTriMeshArch::CHookFacet::AddRef()
 {
     return 1;
 }
 
-unsigned long DACOM_API FTriMeshArch::FHookFacet::Release()
+unsigned long DACOM_API CTriMeshArch::CHookFacet::Release()
 {
     return 1;
 }
 
 // LAB_06c27680 / LAB_06c27690: this - 8, then the archetype QI / FUN_06c2b100.
-GENRESULT DACOM_API FTriMeshArch::FRenderableFacet::QueryInterface(const char* Iid, void** Out)
+Genresult DACOM_API CTriMeshArch::CRenderableFacet::QueryInterface(const char* iid, void** out)
 {
-    return Owner->QueryInterface(Iid, Out);
+    return m_Owner->QueryInterface(iid, out);
 }
 
-unsigned long DACOM_API FTriMeshArch::FRenderableFacet::AddRef()
-{
-    return 1;
-}
-
-unsigned long DACOM_API FTriMeshArch::FRenderableFacet::Release()
+unsigned long DACOM_API CTriMeshArch::CRenderableFacet::AddRef()
 {
     return 1;
 }
 
-// The query FindMaterialByCrc takes: only +4 is read; retail's +0 is the address of "???"
+unsigned long DACOM_API CTriMeshArch::CRenderableFacet::Release()
+{
+    return 1;
+}
+
+// The query FindMaterialByCRC takes: only +4 is read; retail's +0 is the address of "???"
 // (DAT_06c37330).
-struct FTriMeshMaterialQuery
+struct TriMeshMaterialQuery
 {
-    const char* Name;
-    unsigned long Crc;
+    const char* name;
+    unsigned long crc;
 };
 
 // LAB_06c262a0.
-int DACOM_API FTriMeshArch::FHookFacet::HookUpMaterials()
+int DACOM_API CTriMeshArch::CHookFacet::HookUpMaterials()
 {
-    FTriMeshArch* Arch = Owner;
-    if (Arch->MaterialLibrary == nullptr)
+    CTriMeshArch* arch = m_Owner;
+    if (arch->m_MaterialLibrary == nullptr)
         return -1;
-    unsigned char bFailed = 0;
-    std::vector<FTriMeshGroup*> Buckets[5];
-    for (size_t Index = 0; Index < Arch->Groups.size(); ++Index)
+    unsigned char failed = 0;
+    std::vector<TriMeshGroup*> buckets[5];
+    for (size_t index = 0; index < arch->m_Groups.size(); ++index)
     {
-        FTriMeshGroup* Group = Arch->Groups[Index];
-        IMaterial* Previous = Group->Material;
-        if (Previous != nullptr)
-            Previous->AddRef();
-        bool bBound = false;
-        if (Group->MaterialCrc != 0)
+        TriMeshGroup* group = arch->m_Groups[index];
+        IMaterial* previous = group->m_Material;
+        if (previous != nullptr)
+            previous->AddRef();
+        bool bound = false;
+        if (group->m_MaterialCRC != 0)
         {
-            FTriMeshMaterialQuery Query;
-            Query.Name = "???";
-            Query.Crc = Group->MaterialCrc;
-            if (Group->Material != nullptr)
+            TriMeshMaterialQuery query;
+            query.name = "???";
+            query.crc = group->m_MaterialCRC;
+            if (group->m_Material != nullptr)
             {
-                Group->Material->Release();
-                Group->Material = nullptr;
+                group->m_Material->Release();
+                group->m_Material = nullptr;
             }
-            if (Arch->MaterialLibrary->FindMaterialByCrc(&Query, &Group->Material) == 0)
-                bBound = true;
+            if (arch->m_MaterialLibrary->FindMaterialByCRC(&query, &group->m_Material) == 0)
+                bound = true;
         }
-        if (!bBound)
+        if (!bound)
         {
-            if (Group->Material != nullptr)
+            if (group->m_Material != nullptr)
             {
-                Group->Material->Release();
-                Group->Material = nullptr;
+                group->m_Material->Release();
+                group->m_Material = nullptr;
             }
-            bFailed = 1;
+            failed = 1;
         }
-        Group->Bucket = 4;
-        if (Group->Material != nullptr)
+        group->m_Bucket = 4;
+        if (group->m_Material != nullptr)
         {
-            unsigned long RenderFlags = 0;
-            Group->Material->GetRenderFlags(&RenderFlags);
-            const unsigned char Low = (unsigned char)RenderFlags;
-            if ((Low & 0x1) != 0)
-                Group->Bucket = 2;
-            else if ((Low & 0x8) == 0)
-                Group->Bucket = 3;
-            else if ((Low & 0x12) != 0)
-                Group->Bucket = 1;
+            unsigned long renderFlags = 0;
+            group->m_Material->GetRenderFlags(&renderFlags);
+            const unsigned char low = (unsigned char)renderFlags;
+            if ((low & 0x1) != 0)
+                group->m_Bucket = 2;
+            else if ((low & 0x8) == 0)
+                group->m_Bucket = 3;
+            else if ((low & 0x12) != 0)
+                group->m_Bucket = 1;
             else
-                Group->Bucket = 0;
+                group->m_Bucket = 0;
         }
-        Buckets[Group->Bucket].push_back(Group);
-        if (Previous != nullptr)
-            Previous->Release();
+        buckets[group->m_Bucket].push_back(group);
+        if (previous != nullptr)
+            previous->Release();
     }
-    Arch->Groups.clear();
-    for (int Bucket = 0; Bucket < 5; ++Bucket)
+    arch->m_Groups.clear();
+    for (int bucket = 0; bucket < 5; ++bucket)
     {
-        for (size_t Index = 0; Index < Buckets[Bucket].size(); ++Index)
-            Arch->Groups.push_back(Buckets[Bucket][Index]);
+        for (size_t index = 0; index < buckets[bucket].size(); ++index)
+            arch->m_Groups.push_back(buckets[bucket][index]);
     }
-    return (bFailed != 0) ? -1 : 0;
+    return (failed != 0) ? -1 : 0;
 }
 
-// LAB_06c23df0: the shared descriptor's SrcCount (+0x88).
-int DACOM_API FTriMeshArch::FRenderableFacet::GetVertexCount(int* Out)
+// LAB_06c23df0: the shared descriptor's srcCount (+0x88).
+int DACOM_API CTriMeshArch::CRenderableFacet::GetVertexCount(int* out)
 {
-    *Out = (int)(Owner->Vertices.SrcCount);
+    *out = (int)(m_Owner->m_Vertices.srcCount);
     return 0;
 }
 
-int DACOM_API FTriMeshArch::FRenderableFacet::CopyVertexData(void* Dest, unsigned int Fvf, unsigned int StartVertex, unsigned int VertexCount)
+int DACOM_API CTriMeshArch::CRenderableFacet::CopyVertexData(void* dest, unsigned int fvf, unsigned int startVertex, unsigned int vertexCount)
 {
-    return (int)(Owner->VbManager->CopyVertexData(Dest, Fvf, &Owner->Vertices, StartVertex, VertexCount));
+    return (int)(m_Owner->m_VBManager->CopyVertexData(dest, fvf, &m_Owner->m_Vertices, startVertex, vertexCount));
 }
 
 // LAB_06c23e80: the first group's index count (the vector is not checked).
-int DACOM_API FTriMeshArch::FRenderableFacet::GetIndexCount(int* Out)
+int DACOM_API CTriMeshArch::CRenderableFacet::GetIndexCount(int* out)
 {
-    FTriMeshGroup* First = Owner->Groups.data()[0];
-    *Out = (int)First->IndexCount;
+    TriMeshGroup* first = m_Owner->m_Groups.data()[0];
+    *out = (int)first->m_IndexCount;
     return 0;
 }
 
-int DACOM_API FTriMeshArch::FRenderableFacet::CopyIndices(unsigned short** Dest, int Count)
+int DACOM_API CTriMeshArch::CRenderableFacet::CopyIndices(unsigned short** dest, int count)
 {
-    FTriMeshGroup* First = Owner->Groups.data()[0];
-    if ((unsigned long)Count != First->IndexCount)
+    TriMeshGroup* first = m_Owner->m_Groups.data()[0];
+    if ((unsigned long)count != first->m_IndexCount)
         return -1;
-    std::memcpy(*Dest, First->Indices, (unsigned long)Count * 2);
+    std::memcpy(*dest, first->m_Indices, (unsigned long)count * 2);
     return 0;
 }
 
@@ -735,72 +735,72 @@ int DACOM_API FTriMeshArch::FRenderableFacet::CopyIndices(unsigned short** Dest,
 // ---------------------------------------------------------------------------------------
 
 // FUN_06c225f0.
-int DACOM_API FTriMeshArch::ResetMesh()
+int DACOM_API CTriMeshArch::ResetMesh()
 {
     if (Reset() < 0)
         return -1;
-    PrebuiltVertexBuffer = nullptr;
+    m_PrebuiltVertexBuffer = nullptr;
     return 0;
 }
 
 // FUN_06c2f5e0.
-int DACOM_API FTriMeshArch::NoOp()
+int DACOM_API CTriMeshArch::NoOp()
 {
     return 0;
 }
 
 // FUN_06c22620: the hook-up result is dropped; flag bit 2 calls FUN_06c2e3e0, which is empty.
-int DACOM_API FTriMeshArch::RefreshMaterials(unsigned long /*Flags*/)
+int DACOM_API CTriMeshArch::RefreshMaterials(unsigned long /*Flags*/)
 {
-    HookFacet.HookUpMaterials();
+    m_HookFacet.HookUpMaterials();
     return 0;
 }
 
 // LAB_06c22650.
-int DACOM_API FTriMeshArch::RejectOperation(void* /*A*/)
+int DACOM_API CTriMeshArch::RejectOperation(void* /*A*/)
 {
     return -1;
 }
 
 // FUN_06c22660.
-int DACOM_API FTriMeshArch::RejectOperation()
+int DACOM_API CTriMeshArch::RejectOperation()
 {
     return -1;
 }
 
 // LAB_06c22670 (0 for a vector that never allocated).
-int DACOM_API FTriMeshArch::GetFaceGroupCount(int* Out)
+int DACOM_API CTriMeshArch::GetFaceGroupCount(int* out)
 {
-    if (Groups.data() == nullptr)
+    if (m_Groups.data() == nullptr)
     {
-        *Out = 0;
+        *out = 0;
         return 0;
     }
-    *Out = (int)(Groups.size());
+    *out = (int)(m_Groups.size());
     return 0;
 }
 
 // LAB_06c226a0: open an edit on group Index.
-int DACOM_API FTriMeshArch::OpenFaceGroup(int Index, int Mode)
+int DACOM_API CTriMeshArch::OpenFaceGroup(int index, int mode)
 {
     if (!CursorAtEnd())
         return -1;
-    if (Groups.data() == nullptr || (unsigned int)Index >= Groups.size())
+    if (m_Groups.data() == nullptr || (unsigned int)index >= m_Groups.size())
         return -1;
-    EditMode = Mode;
-    Cursor = (size_t)Index;
+    m_EditMode = mode;
+    m_Cursor = (size_t)index;
     return 0;
 }
 
 // FUN_06c226f0.
-int DACOM_API FTriMeshArch::CloseFaceGroup()
+int DACOM_API CTriMeshArch::CloseFaceGroup()
 {
     if (CursorAtEnd())
         return -1;
     CloseFaceGroupChannels();
     UnlockFaceGroupChannels();
-    Cursor = Groups.size();
-    if (EditMode == kMeshOpenEdit)
+    m_Cursor = m_Groups.size();
+    if (m_EditMode == MESH_OPEN_EDIT)
     {
         ShareGroupVertices(false);
         CompactVertices();
@@ -809,62 +809,62 @@ int DACOM_API FTriMeshArch::CloseFaceGroup()
 }
 
 // FUN_06c22740: the new group of type A is appended (FUN_06c26fa0).
-int DACOM_API FTriMeshArch::AddFaceGroup(void* A)
+int DACOM_API CTriMeshArch::AddFaceGroup(void* a)
 {
     if (!CursorAtEnd())
         return -1;
-    FTriMeshGroup* Group = TriMeshGroupNew();
-    Group->Type = (unsigned long)((uintptr_t)A);
-    Groups.insert(Groups.end(), 1, Group);
-    Cursor = Groups.size();
+    TriMeshGroup* group = TriMeshGroupNew();
+    group->m_Type = (unsigned long)((uintptr_t)a);
+    m_Groups.insert(m_Groups.end(), 1, group);
+    m_Cursor = m_Groups.size();
     return 0;
 }
 
 // FUN_06c227a0. Retail erases the pointer without freeing the group (its indices, vertices and
 // material reference leak) and without a range test on Index; the port fails (-1) for an index
 // outside the list and frees the group as Reset does.
-int DACOM_API FTriMeshArch::RemoveFaceGroup(int Index)
+int DACOM_API CTriMeshArch::RemoveFaceGroup(int index)
 {
-    Cursor = Groups.size();
-    if (Groups.data() == nullptr)
+    m_Cursor = m_Groups.size();
+    if (m_Groups.data() == nullptr)
         return -1;
-    if (Index < 0 || (size_t)Index >= Groups.size())
+    if (index < 0 || (size_t)index >= m_Groups.size())
         return -1;
-    FTriMeshGroup* const Group = Groups[Index];
-    if (Group != nullptr)
+    TriMeshGroup* const group = m_Groups[index];
+    if (group != nullptr)
     {
-        Group->ReleaseResources();
-        delete Group;
+        group->ReleaseResources();
+        delete group;
     }
-    Groups.erase(Groups.begin() + Index);
-    Cursor = Groups.size();
+    m_Groups.erase(m_Groups.begin() + index);
+    m_Cursor = m_Groups.size();
     return 0;
 }
 
 // LAB_06c22800.
-int DACOM_API FTriMeshArch::GetFaceGroupPrimitiveType(unsigned int* Out)
+int DACOM_API CTriMeshArch::GetFaceGroupPrimitiveType(unsigned int* out)
 {
     if (CursorAtEnd())
         return -1;
-    *Out = Groups[Cursor]->Type;
+    *out = m_Groups[m_Cursor]->m_Type;
     return 0;
 }
 
 // LAB_06c22830: a group without a CRC hands out null.
-int DACOM_API FTriMeshArch::GetFaceGroupMaterial(IMaterial** Out)
+int DACOM_API CTriMeshArch::GetFaceGroupMaterial(IMaterial** out)
 {
     if (CursorAtEnd())
         return -1;
-    FTriMeshGroup* Group = Groups[Cursor];
-    if (Group->MaterialCrc == 0)
+    TriMeshGroup* group = m_Groups[m_Cursor];
+    if (group->m_MaterialCRC == 0)
     {
-        *Out = nullptr;
+        *out = nullptr;
         return 0;
     }
-    IMaterial* Material = Group->Material;
-    *Out = Material;
-    if (Material != nullptr)
-        Material->AddRef();
+    IMaterial* material = group->m_Material;
+    *out = material;
+    if (material != nullptr)
+        material->AddRef();
     return 0;
 }
 
@@ -872,268 +872,268 @@ int DACOM_API FTriMeshArch::GetFaceGroupMaterial(IMaterial** Out)
 // group pointer) and AddRefs the new one twice (on assignment, then unconditionally at
 // 06c22922), although the group holds one reference (ReleaseResources releases once); the port
 // releases once and AddRefs once.
-int DACOM_API FTriMeshArch::SetFaceGroupMaterial(IMaterial* Material)
+int DACOM_API CTriMeshArch::SetFaceGroupMaterial(IMaterial* material)
 {
     if (CursorAtEnd())
         return -1;
-    FTriMeshGroup* Group = Groups[Cursor];
-    if (Group->Material != nullptr)
+    TriMeshGroup* group = m_Groups[m_Cursor];
+    if (group->m_Material != nullptr)
     {
-        Group->Material->Release();
-        Group->Material = nullptr;
+        group->m_Material->Release();
+        group->m_Material = nullptr;
     }
-    if (Group->MaterialCrc != 0)
-        Group->MaterialCrc = 0;
-    IMaterial* NewMaterial = Material;
-    if (NewMaterial == nullptr)
+    if (group->m_MaterialCRC != 0)
+        group->m_MaterialCRC = 0;
+    IMaterial* newMaterial = material;
+    if (newMaterial == nullptr)
         return 0;
-    if (Group->Material != NewMaterial)
+    if (group->m_Material != newMaterial)
     {
-        if (Group->Material != nullptr)
+        if (group->m_Material != nullptr)
         {
-            Group->Material->Release();
-            Group->Material = nullptr;
+            group->m_Material->Release();
+            group->m_Material = nullptr;
         }
-        Group->Material = NewMaterial;
-        NewMaterial->AddRef();
+        group->m_Material = newMaterial;
+        newMaterial->AddRef();
     }
-    char MaterialName[0x40];
-    if (NewMaterial->GetName(MaterialName, 0x40) == 0)
-        Group->MaterialCrc = DACOM_CRC::GetCRC32(MaterialName);
+    char materialName[0x40];
+    if (newMaterial->GetName(materialName, 0x40) == 0)
+        group->m_MaterialCRC = DACOM_CRC::GetCRC32(materialName);
     return 0;
 }
 
 // LAB_06c22960.
-int DACOM_API FTriMeshArch::GetFaceGroupMaterialContext(void** Out)
+int DACOM_API CTriMeshArch::GetFaceGroupMaterialContext(void** out)
 {
     if (CursorAtEnd())
         return -1;
-    *Out = Groups[Cursor]->MaterialContext;
+    *out = m_Groups[m_Cursor]->m_MaterialContext;
     return 0;
 }
 
 // LAB_06c22990.
-int DACOM_API FTriMeshArch::SetFaceGroupMaterialContext(void* A)
+int DACOM_API CTriMeshArch::SetFaceGroupMaterialContext(void* a)
 {
     if (CursorAtEnd())
         return -1;
-    Groups[Cursor]->MaterialContext = A;
+    m_Groups[m_Cursor]->m_MaterialContext = a;
     return 0;
 }
 
 // FUN_06c229c0: a missing channel (FUN_06c28f50) -> 0xFFFFFFF8; else the group is made private
 // in mode 2 (FUN_06c26610).
-int DACOM_API FTriMeshArch::OpenFaceGroupChannels(unsigned long Flags)
+int DACOM_API CTriMeshArch::OpenFaceGroupChannels(unsigned long flags)
 {
     if (CursorAtEnd())
         return -1;
-    if (!Groups[Cursor]->HasChannels(Flags))
+    if (!m_Groups[m_Cursor]->HasChannels(flags))
         return (int)0xFFFFFFF8;
     PrivatizeCursorGroup();
     return 0;
 }
 
 // LAB_06c22a00.
-int DACOM_API FTriMeshArch::CloseFaceGroupChannels()
+int DACOM_API CTriMeshArch::CloseFaceGroupChannels()
 {
     return CursorAtEnd() ? -1 : 0;
 }
 
 // LAB_06c22a20.
-int DACOM_API FTriMeshArch::LockFaceGroupChannels(unsigned long Mask)
+int DACOM_API CTriMeshArch::LockFaceGroupChannels(unsigned long mask)
 {
     if (CursorAtEnd())
         return -1;
-    if (!Groups[Cursor]->HasChannels(Mask))
+    if (!m_Groups[m_Cursor]->HasChannels(mask))
         return (int)0xFFFFFFF8;
     PrivatizeCursorGroup();
-    const unsigned long Order[9] = { kMeshChannelPosition, kMeshChannelNormal, kMeshChannelTex0, kMeshChannelTex1, kMeshChannelDiffuse,
-                                     kMeshChannelExtra0, kMeshChannelExtra1, kMeshChannelExtra2, kMeshChannelExtra3 };
-    for (int Index = 0; Index < 9; ++Index)
+    const unsigned long order[9] = { MESH_CHANNEL_POSITION, MESH_CHANNEL_NORMAL, MESH_CHANNEL_TEX0, MESH_CHANNEL_TEX1, MESH_CHANNEL_DIFFUSE,
+                                     MESH_CHANNEL_EXTRA0, MESH_CHANNEL_EXTRA1, MESH_CHANNEL_EXTRA2, MESH_CHANNEL_EXTRA3 };
+    for (int index = 0; index < 9; ++index)
     {
-        const unsigned long Bit = Order[Index];
-        if ((Mask & Bit) != 0 && (LockedMask & Bit) == 0)
+        const unsigned long bit = order[index];
+        if ((mask & bit) != 0 && (m_LockedMask & bit) == 0)
         {
-            if (LockChannel(Bit) < 0)
+            if (LockChannel(bit) < 0)
                 return -1;
-            LockedMask |= Bit;
+            m_LockedMask |= bit;
         }
     }
-    if ((Mask & kMeshChannelEdgeIndices) != 0 && (LockedMask & kMeshChannelEdgeIndices) == 0)
-        LockedMask |= kMeshChannelEdgeIndices;
-    if ((Mask & kMeshChannelEdgeAngles) != 0 && (LockedMask & kMeshChannelEdgeAngles) == 0)
+    if ((mask & MESH_CHANNEL_EDGE_INDICES) != 0 && (m_LockedMask & MESH_CHANNEL_EDGE_INDICES) == 0)
+        m_LockedMask |= MESH_CHANNEL_EDGE_INDICES;
+    if ((mask & MESH_CHANNEL_EDGE_ANGLES) != 0 && (m_LockedMask & MESH_CHANNEL_EDGE_ANGLES) == 0)
     {
         if (LockEdgeAngles() < 0)
             return -1;
-        LockedMask |= kMeshChannelEdgeAngles;
+        m_LockedMask |= MESH_CHANNEL_EDGE_ANGLES;
     }
-    return ((LockedMask & Mask) == Mask) ? 0 : -1;
+    return ((m_LockedMask & mask) == mask) ? 0 : -1;
 }
 
 // FUN_06c22c50.
-int DACOM_API FTriMeshArch::UnlockFaceGroupChannels()
+int DACOM_API CTriMeshArch::UnlockFaceGroupChannels()
 {
     if (CursorAtEnd())
         return -1;
-    if (LockedMask == 0)
+    if (m_LockedMask == 0)
         return 0;
-    const unsigned long Order[9] = { kMeshChannelPosition, kMeshChannelNormal, kMeshChannelTex0, kMeshChannelTex1, kMeshChannelDiffuse,
-                                     kMeshChannelExtra0, kMeshChannelExtra1, kMeshChannelExtra2, kMeshChannelExtra3 };
-    for (int Index = 0; Index < 9; ++Index)
+    const unsigned long order[9] = { MESH_CHANNEL_POSITION, MESH_CHANNEL_NORMAL, MESH_CHANNEL_TEX0, MESH_CHANNEL_TEX1, MESH_CHANNEL_DIFFUSE,
+                                     MESH_CHANNEL_EXTRA0, MESH_CHANNEL_EXTRA1, MESH_CHANNEL_EXTRA2, MESH_CHANNEL_EXTRA3 };
+    for (int index = 0; index < 9; ++index)
     {
-        if ((LockedMask & Order[Index]) != 0)
-            UnlockChannel(Order[Index]);
+        if ((m_LockedMask & order[index]) != 0)
+            UnlockChannel(order[index]);
     }
-    if ((LockedMask & kMeshChannelEdgeAngles) != 0)
+    if ((m_LockedMask & MESH_CHANNEL_EDGE_ANGLES) != 0)
         UnlockEdgeAngles();
-    LockedMask = 0;
+    m_LockedMask = 0;
     return 0;
 }
 
 // LAB_06c22d50.
-int DACOM_API FTriMeshArch::GetFaceGroupData(int Channel, void** A, void** B, void** C, void** D)
+int DACOM_API CTriMeshArch::GetFaceGroupData(int channel, void** a, void** b, void** c, void** d)
 {
     if (CursorAtEnd())
         return -1;
-    FTriMeshGroup* Group = Groups[Cursor];
-    const unsigned long Bits = (unsigned long)Channel;
-    if (!Group->HasChannels(Bits))
+    TriMeshGroup* group = m_Groups[m_Cursor];
+    const unsigned long bits = (unsigned long)channel;
+    if (!group->HasChannels(bits))
         return -1;
-    const FRpVertexStream* Stream = nullptr;
-    switch (Bits)
+    const RpVertexStream* stream = nullptr;
+    switch (bits)
     {
-    case kMeshChannelPosition:
-    case kMeshChannelEdgeIndices:
-        Stream = &Group->Vertices->Position;
+    case MESH_CHANNEL_POSITION:
+    case MESH_CHANNEL_EDGE_INDICES:
+        stream = &group->m_Vertices->position;
         break;
-    case kMeshChannelTex0:
-        Stream = &Group->Vertices->Tex[0];
+    case MESH_CHANNEL_TEX0:
+        stream = &group->m_Vertices->tex[0];
         break;
-    case kMeshChannelTex1:
-        Stream = &Group->Vertices->Tex[1];
+    case MESH_CHANNEL_TEX1:
+        stream = &group->m_Vertices->tex[1];
         break;
-    case kMeshChannelNormal:
-        Stream = &Group->Vertices->Normal;
+    case MESH_CHANNEL_NORMAL:
+        stream = &group->m_Vertices->normal;
         break;
-    case kMeshChannelDiffuse:
-        Stream = &Group->Vertices->Diffuse;
+    case MESH_CHANNEL_DIFFUSE:
+        stream = &group->m_Vertices->diffuse;
         break;
-    case kMeshChannelEdgeAngles:
-        *A = Group->EdgeAngles;
-        *B = (void*)(4);
-        *D = (void*)((uintptr_t)(Group->EdgeCount >> 1));
-        *C = (void*)(4);
+    case MESH_CHANNEL_EDGE_ANGLES:
+        *a = group->m_EdgeAngles;
+        *b = (void*)(4);
+        *d = (void*)((uintptr_t)(group->m_EdgeCount >> 1));
+        *c = (void*)(4);
         return 0;
-    case kMeshChannelExtra0:
-    case kMeshChannelExtra1:
-    case kMeshChannelExtra2:
-    case kMeshChannelExtra3:
+    case MESH_CHANNEL_EXTRA0:
+    case MESH_CHANNEL_EXTRA1:
+    case MESH_CHANNEL_EXTRA2:
+    case MESH_CHANNEL_EXTRA3:
     {
-        int Extra = 0;
-        if (Bits == kMeshChannelExtra1)
-            Extra = 1;
-        else if (Bits == kMeshChannelExtra2)
-            Extra = 2;
-        else if (Bits == kMeshChannelExtra3)
-            Extra = 3;
-        if (Group->ExtraStreams == nullptr)
+        int extra = 0;
+        if (bits == MESH_CHANNEL_EXTRA1)
+            extra = 1;
+        else if (bits == MESH_CHANNEL_EXTRA2)
+            extra = 2;
+        else if (bits == MESH_CHANNEL_EXTRA3)
+            extra = 3;
+        if (group->m_ExtraStreams == nullptr)
         {
-            *A = nullptr;
-            *B = nullptr;
-            *D = nullptr;
-            *C = nullptr;
+            *a = nullptr;
+            *b = nullptr;
+            *d = nullptr;
+            *c = nullptr;
             return 0;
         }
-        Stream = &Group->ExtraStreams[Extra];
-        *A = (unsigned char*)Stream->Base;
-        *B = (void*)((uintptr_t)Stream->Stride);
-        *D = (void*)((uintptr_t)Stream->Count);
-        *C = (void*)((uintptr_t)Stream->ByteSize);
+        stream = &group->m_ExtraStreams[extra];
+        *a = (unsigned char*)stream->base;
+        *b = (void*)((uintptr_t)stream->stride);
+        *d = (void*)((uintptr_t)stream->count);
+        *c = (void*)((uintptr_t)stream->byteSize);
         return 0;
     }
     default:
         return -1;
     }
-    *A = (unsigned char*)Stream->Base;
-    *B = (void*)((uintptr_t)Stream->Stride);
-    *D = (void*)((uintptr_t)Stream->Count);
-    *C = (void*)((uintptr_t)Stream->ByteSize);
+    *a = (unsigned char*)stream->base;
+    *b = (void*)((uintptr_t)stream->stride);
+    *d = (void*)((uintptr_t)stream->count);
+    *c = (void*)((uintptr_t)stream->byteSize);
     return 0;
 }
 
-static void TriMeshStreamWrite(FRpVertexStream* Stream, const unsigned char* Src, unsigned long SrcStride,
-                               unsigned long Size, unsigned long Count)
+static void TriMeshStreamWrite(RpVertexStream* stream, const unsigned char* src, unsigned long srcStride,
+                               unsigned long size, unsigned long count)
 {
-    const unsigned long Needed = Size * Count;
-    if (Needed > Stream->Count * Stream->ByteSize)
+    const unsigned long needed = size * count;
+    if (needed > stream->count * stream->byteSize)
     {
-        delete[] Stream->Base;
-        Stream->Base = new unsigned char[Needed];
+        delete[] stream->base;
+        stream->base = new unsigned char[needed];
     }
-    unsigned char* Dest = (unsigned char*)Stream->Base;
-    if (SrcStride == Size)
-        std::memcpy(Dest, Src, SrcStride * Count);
+    unsigned char* dest = (unsigned char*)stream->base;
+    if (srcStride == size)
+        std::memcpy(dest, src, srcStride * count);
     else
     {
-        unsigned long Offset = 0;
-        for (unsigned long Index = 0; Index < Count; ++Index)
+        unsigned long offset = 0;
+        for (unsigned long index = 0; index < count; ++index)
         {
-            std::memcpy(Dest + Offset, Src, Size);
-            Src += SrcStride;
-            Offset += Size;
+            std::memcpy(dest + offset, src, size);
+            src += srcStride;
+            offset += size;
         }
     }
-    Stream->Stride = SrcStride;
-    Stream->Count = Count;
-    Stream->ByteSize = Size;
+    stream->stride = srcStride;
+    stream->count = count;
+    stream->byteSize = size;
 }
 
 // LAB_06c22fe0.
-int DACOM_API FTriMeshArch::SetFaceGroupData(int Channel, void* A, void* B, void* C, void* D)
+int DACOM_API CTriMeshArch::SetFaceGroupData(int channel, void* a, void* b, void* c, void* d)
 {
     if (CursorAtEnd())
         return -1;
-    if (EditMode != kMeshOpenEdit)
+    if (m_EditMode != MESH_OPEN_EDIT)
         return -1;
-    FTriMeshGroup* Group = Groups[Cursor];
-    const unsigned char* Src = (const unsigned char*)A;
-    const unsigned long SrcStride = (unsigned long)((uintptr_t)B);
-    const unsigned long Size = (unsigned long)((uintptr_t)C);
-    const unsigned long Count = (unsigned long)((uintptr_t)D);
-    switch ((unsigned long)Channel)
+    TriMeshGroup* group = m_Groups[m_Cursor];
+    const unsigned char* src = (const unsigned char*)a;
+    const unsigned long srcStride = (unsigned long)((uintptr_t)b);
+    const unsigned long size = (unsigned long)((uintptr_t)c);
+    const unsigned long count = (unsigned long)((uintptr_t)d);
+    switch ((unsigned long)channel)
     {
-    case kMeshChannelPosition:
-        if (Count != Group->Vertices->Position.Count)
-            Group->SetEdges(0, nullptr, nullptr);
-        TriMeshStreamWrite(&Group->Vertices->Position, Src, SrcStride, Size, Count);
+    case MESH_CHANNEL_POSITION:
+        if (count != group->m_Vertices->position.count)
+            group->SetEdges(0, nullptr, nullptr);
+        TriMeshStreamWrite(&group->m_Vertices->position, src, srcStride, size, count);
         return 0;
-    case kMeshChannelTex0:
-        TriMeshStreamWrite(&Group->Vertices->Tex[0], Src, SrcStride, Size, Count);
+    case MESH_CHANNEL_TEX0:
+        TriMeshStreamWrite(&group->m_Vertices->tex[0], src, srcStride, size, count);
         return 0;
-    case kMeshChannelTex1:
-        TriMeshStreamWrite(&Group->Vertices->Tex[1], Src, SrcStride, Size, Count);
+    case MESH_CHANNEL_TEX1:
+        TriMeshStreamWrite(&group->m_Vertices->tex[1], src, srcStride, size, count);
         return 0;
-    case kMeshChannelNormal:
-        TriMeshStreamWrite(&Group->Vertices->Normal, Src, SrcStride, Size, Count);
+    case MESH_CHANNEL_NORMAL:
+        TriMeshStreamWrite(&group->m_Vertices->normal, src, srcStride, size, count);
         return 0;
-    case kMeshChannelDiffuse:
-        TriMeshStreamWrite(&Group->Vertices->Diffuse, Src, SrcStride, Size, Count);
+    case MESH_CHANNEL_DIFFUSE:
+        TriMeshStreamWrite(&group->m_Vertices->diffuse, src, srcStride, size, count);
         return 0;
-    case kMeshChannelExtra0:
-    case kMeshChannelExtra1:
-    case kMeshChannelExtra2:
-    case kMeshChannelExtra3:
+    case MESH_CHANNEL_EXTRA0:
+    case MESH_CHANNEL_EXTRA1:
+    case MESH_CHANNEL_EXTRA2:
+    case MESH_CHANNEL_EXTRA3:
     {
-        int Extra = 0;
-        if (Channel == kMeshChannelExtra1)
-            Extra = 1;
-        else if (Channel == kMeshChannelExtra2)
-            Extra = 2;
-        else if (Channel == kMeshChannelExtra3)
-            Extra = 3;
-        if (Group->ExtraStreams == nullptr)
-            Group->AllocateExtraStreams();
-        TriMeshStreamWrite(&Group->ExtraStreams[Extra], Src, SrcStride, Size, Count);
+        int extra = 0;
+        if (channel == MESH_CHANNEL_EXTRA1)
+            extra = 1;
+        else if (channel == MESH_CHANNEL_EXTRA2)
+            extra = 2;
+        else if (channel == MESH_CHANNEL_EXTRA3)
+            extra = 3;
+        if (group->m_ExtraStreams == nullptr)
+            group->AllocateExtraStreams();
+        TriMeshStreamWrite(&group->m_ExtraStreams[extra], src, srcStride, size, count);
         return 0;
     }
     default:
@@ -1143,262 +1143,262 @@ int DACOM_API FTriMeshArch::SetFaceGroupData(int Channel, void* A, void* B, void
 
 // The locked-copy slot of a channel (+0x1F0 + 4 * n): 1 -> 0, 8 -> 1, 2 -> 2, 4 -> 3, 0x10 -> 4,
 // 0x100 -> 5, 0x4000 -> 6, 0x8000 -> 7, 0x10000 -> 8, 0x20000 -> 9.
-static int TriMeshLockedSlot(unsigned long Channel)
+static int TriMeshLockedSlot(unsigned long channel)
 {
-    switch (Channel)
+    switch (channel)
     {
-    case kMeshChannelPosition: return 0;
-    case kMeshChannelNormal: return 1;
-    case kMeshChannelTex0: return 2;
-    case kMeshChannelTex1: return 3;
-    case kMeshChannelDiffuse: return 4;
-    case kMeshChannelEdgeAngles: return 5;
-    case kMeshChannelExtra0: return 6;
-    case kMeshChannelExtra1: return 7;
-    case kMeshChannelExtra2: return 8;
-    case kMeshChannelExtra3: return 9;
+    case MESH_CHANNEL_POSITION: return 0;
+    case MESH_CHANNEL_NORMAL: return 1;
+    case MESH_CHANNEL_TEX0: return 2;
+    case MESH_CHANNEL_TEX1: return 3;
+    case MESH_CHANNEL_DIFFUSE: return 4;
+    case MESH_CHANNEL_EDGE_ANGLES: return 5;
+    case MESH_CHANNEL_EXTRA0: return 6;
+    case MESH_CHANNEL_EXTRA1: return 7;
+    case MESH_CHANNEL_EXTRA2: return 8;
+    case MESH_CHANNEL_EXTRA3: return 9;
     default: return -1;
     }
 }
 
 // LAB_06c23650.
-int DACOM_API FTriMeshArch::GetFaceGroupIndices(int Channel, void** A, void** B)
+int DACOM_API CTriMeshArch::GetFaceGroupIndices(int channel, void** a, void** b)
 {
     if (CursorAtEnd())
         return -1;
-    FTriMeshGroup* Group = Groups[Cursor];
-    const unsigned long Bits = (unsigned long)Channel;
-    if (Bits == kMeshChannelEdgeIndices)
+    TriMeshGroup* group = m_Groups[m_Cursor];
+    const unsigned long bits = (unsigned long)channel;
+    if (bits == MESH_CHANNEL_EDGE_INDICES)
     {
-        *A = Group->EdgeIndices;
-        *B = (void*)((uintptr_t)Group->EdgeCount);
+        *a = group->m_EdgeIndices;
+        *b = (void*)((uintptr_t)group->m_EdgeCount);
         return 0;
     }
-    const int Slot = TriMeshLockedSlot(Bits);
-    if (Slot < 0)
+    const int slot = TriMeshLockedSlot(bits);
+    if (slot < 0)
         return -1;
-    *A = Locked[Slot];
-    if (Bits == kMeshChannelEdgeAngles)
-        *B = (void*)((uintptr_t)(Group->EdgeCount >> 1));
+    *a = m_Locked[slot];
+    if (bits == MESH_CHANNEL_EDGE_ANGLES)
+        *b = (void*)((uintptr_t)(group->m_EdgeCount >> 1));
     else
-        *B = (void*)((uintptr_t)Group->IndexCount);
+        *b = (void*)((uintptr_t)group->m_IndexCount);
     return 0;
 }
 
 // LAB_06c237c0.
-int DACOM_API FTriMeshArch::SetFaceGroupIndices(int Channel, void* Src, int Count)
+int DACOM_API CTriMeshArch::SetFaceGroupIndices(int channel, void* src, int count)
 {
     if (CursorAtEnd())
         return -1;
-    if (EditMode != kMeshOpenEdit)
+    if (m_EditMode != MESH_OPEN_EDIT)
         return -1;
-    const unsigned long Bits = (unsigned long)Channel;
-    if ((LockedMask & Bits) == 0)
+    const unsigned long bits = (unsigned long)channel;
+    if ((m_LockedMask & bits) == 0)
         return -1;
-    FTriMeshGroup* Group = Groups[Cursor];
-    if ((unsigned long)Count != Group->IndexCount)
+    TriMeshGroup* group = m_Groups[m_Cursor];
+    if ((unsigned long)count != group->m_IndexCount)
         return -1;
-    if (Bits == kMeshChannelEdgeIndices || Bits == kMeshChannelEdgeAngles)
+    if (bits == MESH_CHANNEL_EDGE_INDICES || bits == MESH_CHANNEL_EDGE_ANGLES)
         return -1;
-    const int Slot = TriMeshLockedSlot(Bits);
-    if (Slot < 0)
+    const int slot = TriMeshLockedSlot(bits);
+    if (slot < 0)
         return -1;
-    std::memcpy(Locked[Slot], Src, (unsigned long)Count * 2);
+    std::memcpy(m_Locked[slot], src, (unsigned long)count * 2);
     return 0;
 }
 
 // LAB_06c23550: selector 1 = the index count, 2 = EdgeCount.
-int DACOM_API FTriMeshArch::GetFaceGroupIndexCount(int Selector, void** Out)
+int DACOM_API CTriMeshArch::GetFaceGroupIndexCount(int selector, void** out)
 {
     if (CursorAtEnd())
         return -1;
-    FTriMeshGroup* Group = Groups[Cursor];
-    if (Selector == 1)
+    TriMeshGroup* group = m_Groups[m_Cursor];
+    if (selector == 1)
     {
-        *(unsigned long*)Out = Group->IndexCount;
+        *(unsigned long*)out = group->m_IndexCount;
         return 0;
     }
-    if (Selector == 2)
+    if (selector == 2)
     {
-        *(unsigned long*)Out = Group->EdgeCount;
+        *(unsigned long*)out = group->m_EdgeCount;
         return 0;
     }
     return -1;
 }
 
 // FUN_06c235a0.
-int DACOM_API FTriMeshArch::SetFaceGroupIndexCount(int Selector, int Count)
+int DACOM_API CTriMeshArch::SetFaceGroupIndexCount(int selector, int count)
 {
     if (CursorAtEnd())
         return -1;
-    if (EditMode != kMeshOpenEdit)
+    if (m_EditMode != MESH_OPEN_EDIT)
         return -1;
-    if (LockedMask != 0)
+    if (m_LockedMask != 0)
         return -1;
-    if (Selector != 1)
+    if (selector != 1)
         return -1;
     PrivatizeCursorGroup();
-    Groups[Cursor]->SetEdges(0, nullptr, nullptr);
-    FTriMeshGroup* Group = Groups[Cursor];
-    if (Group->IndexCount != (unsigned long)Count)
+    m_Groups[m_Cursor]->SetEdges(0, nullptr, nullptr);
+    TriMeshGroup* group = m_Groups[m_Cursor];
+    if (group->m_IndexCount != (unsigned long)count)
     {
-        delete[] (const unsigned char*)Group->Indices;
-        Group->Indices = (unsigned short*)new unsigned char[(unsigned long)Count * 2];
-        Group->IndexCount = (unsigned long)Count;
+        delete[] (const unsigned char*)group->m_Indices;
+        group->m_Indices = (unsigned short*)new unsigned char[(unsigned long)count * 2];
+        group->m_IndexCount = (unsigned long)count;
     }
     return 0;
 }
 
 // FUN_06c23970.
-int DACOM_API FTriMeshArch::AddFaceGroupChannels(unsigned long Flags)
+int DACOM_API CTriMeshArch::AddFaceGroupChannels(unsigned long flags)
 {
     if (CursorAtEnd())
         return -1;
-    if (EditMode != kMeshOpenEdit)
+    if (m_EditMode != MESH_OPEN_EDIT)
         return -1;
-    if (LockedMask != 0)
+    if (m_LockedMask != 0)
         return -1;
-    int Result = -1;
+    int result = -1;
     PrivatizeCursorGroup();
-    FTriMeshGroup* Group = Groups[Cursor];
-    FRpVertexSrcDesc* Desc = Group->Vertices;
-    if ((Flags & kMeshChannelPosition) != 0)
+    TriMeshGroup* group = m_Groups[m_Cursor];
+    RpVertexSrcDesc* desc = group->m_Vertices;
+    if ((flags & MESH_CHANNEL_POSITION) != 0)
     {
-        Result = 0;
-        if (Desc->Position.IndexArray == nullptr)
+        result = 0;
+        if (desc->position.indexArray == nullptr)
         {
-            Desc->Position.IndexArray = (unsigned long*)new unsigned char[Desc->SrcCount * 4];
-            Desc->SrcFvf |= D3DFVF_XYZ;
+            desc->position.indexArray = (unsigned long*)new unsigned char[desc->srcCount * 4];
+            desc->srcFvf |= D3DFVF_XYZ;
         }
     }
-    if ((Flags & kMeshChannelNormal) != 0)
+    if ((flags & MESH_CHANNEL_NORMAL) != 0)
     {
-        Result = 0;
-        if (Desc->Normal.IndexArray == nullptr)
+        result = 0;
+        if (desc->normal.indexArray == nullptr)
         {
-            Desc->Normal.IndexArray = (unsigned long*)new unsigned char[Desc->SrcCount * 4];
-            Desc->SrcFvf |= D3DFVF_NORMAL;
+            desc->normal.indexArray = (unsigned long*)new unsigned char[desc->srcCount * 4];
+            desc->srcFvf |= D3DFVF_NORMAL;
         }
     }
-    if ((Flags & kMeshChannelTex0) != 0)
+    if ((flags & MESH_CHANNEL_TEX0) != 0)
     {
-        Result = 0;
-        if (Desc->Tex[0].IndexArray == nullptr)
+        result = 0;
+        if (desc->tex[0].indexArray == nullptr)
         {
-            Desc->Tex[0].IndexArray = (unsigned long*)new unsigned char[Desc->SrcCount * 4];
-            Desc->SrcFvf = (Desc->SrcFvf & 0xFFFFF1FF) | D3DFVF_TEX1;
+            desc->tex[0].indexArray = (unsigned long*)new unsigned char[desc->srcCount * 4];
+            desc->srcFvf = (desc->srcFvf & 0xFFFFF1FF) | D3DFVF_TEX1;
         }
     }
-    if ((Flags & kMeshChannelTex1) != 0)
+    if ((flags & MESH_CHANNEL_TEX1) != 0)
     {
-        Result = 0;
-        if (Desc->Tex[1].IndexArray == nullptr)
+        result = 0;
+        if (desc->tex[1].indexArray == nullptr)
         {
-            Desc->Tex[1].IndexArray = (unsigned long*)new unsigned char[Desc->SrcCount * 4];
-            Desc->SrcFvf = (Desc->SrcFvf & 0xFFFFF2FF) | D3DFVF_TEX2;
+            desc->tex[1].indexArray = (unsigned long*)new unsigned char[desc->srcCount * 4];
+            desc->srcFvf = (desc->srcFvf & 0xFFFFF2FF) | D3DFVF_TEX2;
         }
     }
-    if ((Flags & kMeshChannelDiffuse) != 0)
+    if ((flags & MESH_CHANNEL_DIFFUSE) != 0)
     {
-        Result = 0;
-        if (Desc->Diffuse.IndexArray == nullptr)
+        result = 0;
+        if (desc->diffuse.indexArray == nullptr)
         {
-            Desc->Diffuse.IndexArray = (unsigned long*)new unsigned char[Desc->SrcCount * 4];
-            Desc->SrcFvf |= D3DFVF_DIFFUSE;
+            desc->diffuse.indexArray = (unsigned long*)new unsigned char[desc->srcCount * 4];
+            desc->srcFvf |= D3DFVF_DIFFUSE;
         }
     }
-    const unsigned long ExtraBits[4] = { kMeshChannelExtra0, kMeshChannelExtra1, kMeshChannelExtra2, kMeshChannelExtra3 };
-    for (int Extra = 0; Extra < 4; ++Extra)
+    const unsigned long extraBits[4] = { MESH_CHANNEL_EXTRA0, MESH_CHANNEL_EXTRA1, MESH_CHANNEL_EXTRA2, MESH_CHANNEL_EXTRA3 };
+    for (int extra = 0; extra < 4; ++extra)
     {
-        if ((Flags & ExtraBits[Extra]) == 0)
+        if ((flags & extraBits[extra]) == 0)
             continue;
-        Result = 0;
-        if (Group->ExtraStreams == nullptr)
-            Group->AllocateExtraStreams();
-        if (Group->ExtraStreams[Extra].IndexArray == nullptr)
+        result = 0;
+        if (group->m_ExtraStreams == nullptr)
+            group->AllocateExtraStreams();
+        if (group->m_ExtraStreams[extra].indexArray == nullptr)
         {
-            Group->ExtraStreams[Extra].IndexArray =
-                (unsigned long*)new unsigned char[Desc->SrcCount * 4];
-            Group->ExtraIndexCounts[Extra] = Desc->SrcCount;
+            group->m_ExtraStreams[extra].indexArray =
+                (unsigned long*)new unsigned char[desc->srcCount * 4];
+            group->m_ExtraIndexCounts[extra] = desc->srcCount;
         }
     }
-    if ((Flags & kMeshChannelEdgeIndices) != 0)
-        Result = -1;
-    if ((Flags & kMeshChannelEdgeAngles) != 0)
-        Result = -1;
-    return Result;
+    if ((flags & MESH_CHANNEL_EDGE_INDICES) != 0)
+        result = -1;
+    if ((flags & MESH_CHANNEL_EDGE_ANGLES) != 0)
+        result = -1;
+    return result;
 }
 
 // LAB_06c23bd0.
-int DACOM_API FTriMeshArch::RemoveFaceGroupChannels(unsigned long Flags)
+int DACOM_API CTriMeshArch::RemoveFaceGroupChannels(unsigned long flags)
 {
     if (CursorAtEnd())
         return -1;
-    if (EditMode != kMeshOpenEdit)
+    if (m_EditMode != MESH_OPEN_EDIT)
         return -1;
-    if (LockedMask != 0)
+    if (m_LockedMask != 0)
         return -1;
-    int Result = -1;
+    int result = -1;
     PrivatizeCursorGroup();
-    FTriMeshGroup* Group = Groups[Cursor];
-    FRpVertexSrcDesc* Desc = Group->Vertices;
-    if ((Flags & kMeshChannelPosition) != 0)
+    TriMeshGroup* group = m_Groups[m_Cursor];
+    RpVertexSrcDesc* desc = group->m_Vertices;
+    if ((flags & MESH_CHANNEL_POSITION) != 0)
     {
-        TriMeshStreamFree(&Desc->Position);
-        Desc->SrcFvf &= ~D3DFVF_XYZ;
-        Result = 0;
+        TriMeshStreamFree(&desc->position);
+        desc->srcFvf &= ~D3DFVF_XYZ;
+        result = 0;
     }
-    if ((Flags & kMeshChannelNormal) != 0)
+    if ((flags & MESH_CHANNEL_NORMAL) != 0)
     {
-        TriMeshStreamFree(&Desc->Normal);
-        Desc->SrcFvf &= ~D3DFVF_NORMAL;
-        Result = 0;
+        TriMeshStreamFree(&desc->normal);
+        desc->srcFvf &= ~D3DFVF_NORMAL;
+        result = 0;
     }
-    if ((Flags & kMeshChannelTex0) != 0)
+    if ((flags & MESH_CHANNEL_TEX0) != 0)
     {
-        TriMeshStreamFree(&Desc->Tex[0]);
-        Desc->SrcFvf &= ~D3DFVF_TEXCOUNT_MASK;
-        Result = 0;
+        TriMeshStreamFree(&desc->tex[0]);
+        desc->srcFvf &= ~D3DFVF_TEXCOUNT_MASK;
+        result = 0;
     }
-    if ((Flags & kMeshChannelTex1) != 0)
+    if ((flags & MESH_CHANNEL_TEX1) != 0)
     {
-        TriMeshStreamFree(&Desc->Tex[1]);
-        Desc->SrcFvf = (Desc->SrcFvf & 0xFFFFF1FF) | D3DFVF_TEX1;
-        Result = 0;
+        TriMeshStreamFree(&desc->tex[1]);
+        desc->srcFvf = (desc->srcFvf & 0xFFFFF1FF) | D3DFVF_TEX1;
+        result = 0;
     }
-    if ((Flags & kMeshChannelDiffuse) != 0)
+    if ((flags & MESH_CHANNEL_DIFFUSE) != 0)
     {
-        TriMeshStreamFree(&Desc->Diffuse);
-        Desc->SrcFvf &= ~D3DFVF_DIFFUSE;
-        Result = 0;
+        TriMeshStreamFree(&desc->diffuse);
+        desc->srcFvf &= ~D3DFVF_DIFFUSE;
+        result = 0;
     }
-    const unsigned long ExtraBits[4] = { kMeshChannelExtra0, kMeshChannelExtra1, kMeshChannelExtra2, kMeshChannelExtra3 };
-    for (int Extra = 0; Extra < 4; ++Extra)
+    const unsigned long extraBits[4] = { MESH_CHANNEL_EXTRA0, MESH_CHANNEL_EXTRA1, MESH_CHANNEL_EXTRA2, MESH_CHANNEL_EXTRA3 };
+    for (int extra = 0; extra < 4; ++extra)
     {
-        if ((Flags & ExtraBits[Extra]) != 0 && Group->ExtraStreams != nullptr)
+        if ((flags & extraBits[extra]) != 0 && group->m_ExtraStreams != nullptr)
         {
-            TriMeshStreamFree(&Group->ExtraStreams[Extra]);
-            Group->ExtraIndexCounts[Extra] = 0;
-            Result = 0;
+            TriMeshStreamFree(&group->m_ExtraStreams[extra]);
+            group->m_ExtraIndexCounts[extra] = 0;
+            result = 0;
         }
     }
-    if ((Flags & kMeshChannelEdgeIndices) != 0)
+    if ((flags & MESH_CHANNEL_EDGE_INDICES) != 0)
     {
-        delete[] (const unsigned char*)Group->EdgeIndices;
-        Group->EdgeIndices = nullptr;
-        if (Group->EdgeAngles == nullptr)
-            Group->EdgeCount = 0;
-        Result = 0;
+        delete[] (const unsigned char*)group->m_EdgeIndices;
+        group->m_EdgeIndices = nullptr;
+        if (group->m_EdgeAngles == nullptr)
+            group->m_EdgeCount = 0;
+        result = 0;
     }
-    if ((Flags & kMeshChannelEdgeAngles) == 0)
-        return Result;
+    if ((flags & MESH_CHANNEL_EDGE_ANGLES) == 0)
+        return result;
 
-    delete[] (const unsigned char*)Group->EdgeAngles;
-    Group->EdgeAngles = nullptr;
-    if (Group->EdgeIndices == nullptr)
-        Group->EdgeCount = 0;
-    Result = 0;
-    return Result;
+    delete[] (const unsigned char*)group->m_EdgeAngles;
+    group->m_EdgeAngles = nullptr;
+    if (group->m_EdgeIndices == nullptr)
+        group->m_EdgeCount = 0;
+    result = 0;
+    return result;
 }
 
 // ---------------------------------------------------------------------------------------
@@ -1409,240 +1409,240 @@ int DACOM_API FTriMeshArch::RemoveFaceGroupChannels(unsigned long Flags)
 // ElementSize buffer, one read of the whole leaf. A non-zero read keeps the buffer (Pool) and
 // reports the count; a zero read deletes it. Returns false when the leaf is missing.
 template<typename ElementType>
-static bool TriMeshReadPool(IFileSystem* File, const char* Name, unsigned long ElementSize,
-                            ElementType** OutBuffer, unsigned long* OutCount, bool* bOutRead)
+static bool TriMeshReadPool(IFileSystem* file, const char* name, unsigned long elementSize,
+                            ElementType** outBuffer, unsigned long* outCount, bool* outRead)
 {
-    FFileSystemDesc Desc;
-    Desc.Init(Name, "FileSystem");
-    const int Handle = File->OpenByDesc(&Desc);
-    if (Handle == -1)
+    FileSystemDesc desc;
+    desc.Init(name, "FileSystem");
+    const int handle = file->OpenByDesc(&desc);
+    if (handle == -1)
         return false;
-    const unsigned long Size = File->GetSize((unsigned long)Handle, 0);
-    const unsigned long Count = Size / ElementSize;
-    unsigned char* Buffer = new unsigned char[Count * ElementSize];
-    *OutBuffer = reinterpret_cast<ElementType*>(Buffer);
-    unsigned long ReadCount = 0;
-    if (File->Read((unsigned long)Handle, Buffer, Size, &ReadCount, 0) != 0)
+    const unsigned long size = file->GetSize((unsigned long)handle, 0);
+    const unsigned long count = size / elementSize;
+    unsigned char* buffer = new unsigned char[count * elementSize];
+    *outBuffer = reinterpret_cast<ElementType*>(buffer);
+    unsigned long readCount = 0;
+    if (file->Read((unsigned long)handle, buffer, size, &readCount, 0) != 0)
     {
-        *OutCount = Count;
-        *bOutRead = true;
+        *outCount = count;
+        *outRead = true;
     }
     else
     {
-        delete[] Buffer;
-        *bOutRead = false;
+        delete[] buffer;
+        *outRead = false;
     }
-    File->CloseFile((unsigned long)Handle);
+    file->CloseFile((unsigned long)handle);
     return true;
 }
 
-// A "*_indices" leaf: dwords, Count = Size >> 2. A good read sets SrcCount (+0x88) and the
+// A "*_indices" leaf: dwords, Count = Size >> 2. A good read sets srcCount (+0x88) and the
 // stream's index array; a failed one deletes the buffer.
-static void TriMeshReadCornerIndices(IFileSystem* File, const char* Name, FRpVertexSrcDesc* Desc,
-                                     FRpVertexStream* Stream)
+static void TriMeshReadCornerIndices(IFileSystem* file, const char* name, RpVertexSrcDesc* desc,
+                                     RpVertexStream* stream)
 {
-    unsigned long* Buffer = nullptr;
-    unsigned long Count = 0;
-    bool bRead = false;
-    if (!TriMeshReadPool(File, Name, 4, &Buffer, &Count, &bRead))
+    unsigned long* buffer = nullptr;
+    unsigned long count = 0;
+    bool read = false;
+    if (!TriMeshReadPool(file, name, 4, &buffer, &count, &read))
         return;
-    if (bRead)
+    if (read)
     {
-        Desc->SrcCount = Count;
-        Stream->IndexArray = Buffer;
+        desc->srcCount = count;
+        stream->indexArray = buffer;
     }
 }
 
-int FTriMeshArch::Load(IFileSystem* File, IRenderPipeline* InPipeline, IVertexBufferManager* InVbManager,
-                       IMaterialLibrary* InLibrary, int bTristrips)
+int CTriMeshArch::Load(IFileSystem* file, IRenderPipeline* inPipeline, IVertexBufferManager* inVBManager,
+                       IMaterialLibrary* inLibrary, int tristrips)
 {
-    File->ResolvePath(Name, "", 0x104);
-    Flags &= ~TriMeshArchLoaded;
-    if (File->OpenNode("Mesh") == 0)
+    file->ResolvePath(m_Name, "", 0x104);
+    m_Flags &= ~TRI_MESH_ARCH_LOADED;
+    if (file->OpenNode("Mesh") == 0)
         return -1;
-    std::memset(&Vertices, 0, sizeof(Vertices));
-    Vertices.Flags |= kRpVertexSrcIndexed;
+    std::memset(&m_Vertices, 0, sizeof(m_Vertices));
+    m_Vertices.flags |= RP_VERTEX_SRC_INDEXED;
 
-    if (File->OpenNode("Geometry") != 0)
+    if (file->OpenNode("Geometry") != 0)
     {
         // The pool pointer handed from each pool read to its stream.
-        unsigned char* PoolBase = nullptr;
-        unsigned char* Buffer = nullptr;
-        unsigned long Count = 0;
-        bool bRead = false;
+        unsigned char* poolBase = nullptr;
+        unsigned char* buffer = nullptr;
+        unsigned long count = 0;
+        bool read = false;
 
-        if (TriMeshReadPool(File, "Points", 0xC, &Buffer, &Count, &bRead))
+        if (TriMeshReadPool(file, "Points", 0xC, &buffer, &count, &read))
         {
-            PoolBase = Buffer;
-            if (bRead)
-                Vertices.Position.Count = Count;
+            poolBase = buffer;
+            if (read)
+                m_Vertices.position.count = count;
         }
-        Vertices.Position.Base = PoolBase;
-        Vertices.SrcFvf = D3DFVF_XYZ;
-        Vertices.Position.Stride = 0xC;
-        Vertices.Position.ByteSize = 0xC;
-        TriMeshReadCornerIndices(File, "Point_indices", &Vertices, &Vertices.Position);
+        m_Vertices.position.base = poolBase;
+        m_Vertices.srcFvf = D3DFVF_XYZ;
+        m_Vertices.position.stride = 0xC;
+        m_Vertices.position.byteSize = 0xC;
+        TriMeshReadCornerIndices(file, "Point_indices", &m_Vertices, &m_Vertices.position);
 
-        if (TriMeshReadPool(File, "Vertex_normals", 0xC, &Buffer, &Count, &bRead) && bRead)
+        if (TriMeshReadPool(file, "Vertex_normals", 0xC, &buffer, &count, &read) && read)
         {
-            Vertices.Normal.Count = Count;
-            PoolBase = Buffer;
+            m_Vertices.normal.count = count;
+            poolBase = buffer;
         }
-        if (Vertices.Normal.Count != 0)
+        if (m_Vertices.normal.count != 0)
         {
-            Vertices.SrcFvf |= D3DFVF_NORMAL;
-            Vertices.Normal.Base = PoolBase;
-            Vertices.Normal.Stride = 0xC;
-            Vertices.Normal.ByteSize = 0xC;
-            TriMeshReadCornerIndices(File, "Vertex_normal_indices", &Vertices, &Vertices.Normal);
+            m_Vertices.srcFvf |= D3DFVF_NORMAL;
+            m_Vertices.normal.base = poolBase;
+            m_Vertices.normal.stride = 0xC;
+            m_Vertices.normal.byteSize = 0xC;
+            TriMeshReadCornerIndices(file, "Vertex_normal_indices", &m_Vertices, &m_Vertices.normal);
         }
 
-        if (TriMeshReadPool(File, "UV0", 0x8, &Buffer, &Count, &bRead) && bRead)
+        if (TriMeshReadPool(file, "UV0", 0x8, &buffer, &count, &read) && read)
         {
-            Vertices.Tex[0].Count = Count;
-            PoolBase = Buffer;
+            m_Vertices.tex[0].count = count;
+            poolBase = buffer;
         }
-        if (Vertices.Tex[0].Count != 0)
+        if (m_Vertices.tex[0].count != 0)
         {
-            Vertices.SrcFvf = (Vertices.SrcFvf & 0xFFFFF1FF) | D3DFVF_TEX1;
-            Vertices.Tex[0].Base = PoolBase;
-            Vertices.Tex[0].Stride = 0x8;
-            Vertices.Tex[0].ByteSize = 0x8;
-            TriMeshReadCornerIndices(File, "UV0_indices", &Vertices, &Vertices.Tex[0]);
+            m_Vertices.srcFvf = (m_Vertices.srcFvf & 0xFFFFF1FF) | D3DFVF_TEX1;
+            m_Vertices.tex[0].base = poolBase;
+            m_Vertices.tex[0].stride = 0x8;
+            m_Vertices.tex[0].byteSize = 0x8;
+            TriMeshReadCornerIndices(file, "UV0_indices", &m_Vertices, &m_Vertices.tex[0]);
         }
 
         // UV1 is allocated through the vector-new helper (FUN_06c22410, trivial 8-byte element).
-        if (TriMeshReadPool(File, "UV1", 0x8, &Buffer, &Count, &bRead) && bRead)
+        if (TriMeshReadPool(file, "UV1", 0x8, &buffer, &count, &read) && read)
         {
-            Vertices.Tex[1].Count = Count;
-            PoolBase = Buffer;
+            m_Vertices.tex[1].count = count;
+            poolBase = buffer;
         }
-        if (Vertices.Tex[1].Count != 0)
+        if (m_Vertices.tex[1].count != 0)
         {
-            Vertices.SrcFvf = (Vertices.SrcFvf & 0xFFFFF2FF) | D3DFVF_TEX2;
-            Vertices.Tex[1].Base = PoolBase;
-            Vertices.Tex[1].Stride = 0x8;
-            Vertices.Tex[1].ByteSize = 0x8;
-            TriMeshReadCornerIndices(File, "UV1_indices", &Vertices, &Vertices.Tex[1]);
+            m_Vertices.srcFvf = (m_Vertices.srcFvf & 0xFFFFF2FF) | D3DFVF_TEX2;
+            m_Vertices.tex[1].base = poolBase;
+            m_Vertices.tex[1].stride = 0x8;
+            m_Vertices.tex[1].byteSize = 0x8;
+            TriMeshReadCornerIndices(file, "UV1_indices", &m_Vertices, &m_Vertices.tex[1]);
         }
 
         // Color0 hands its buffer over in a slot of its own, not the pool slot.
-        unsigned char* ColorBase = nullptr;
-        if (TriMeshReadPool(File, "Color0", 0x4, &Buffer, &Count, &bRead) && bRead)
+        unsigned char* colorBase = nullptr;
+        if (TriMeshReadPool(file, "Color0", 0x4, &buffer, &count, &read) && read)
         {
-            Vertices.Diffuse.Count = Count;
-            ColorBase = Buffer;
+            m_Vertices.diffuse.count = count;
+            colorBase = buffer;
         }
-        if (Vertices.Diffuse.Count != 0)
+        if (m_Vertices.diffuse.count != 0)
         {
-            Vertices.SrcFvf |= D3DFVF_DIFFUSE;
-            Vertices.Diffuse.Base = ColorBase;
-            Vertices.Diffuse.Stride = 0x4;
-            Vertices.Diffuse.ByteSize = 0x4;
-            TriMeshReadCornerIndices(File, "Color0_indices", &Vertices, &Vertices.Diffuse);
+            m_Vertices.srcFvf |= D3DFVF_DIFFUSE;
+            m_Vertices.diffuse.base = colorBase;
+            m_Vertices.diffuse.stride = 0x4;
+            m_Vertices.diffuse.byteSize = 0x4;
+            TriMeshReadCornerIndices(file, "Color0_indices", &m_Vertices, &m_Vertices.diffuse);
         }
 
-        TriMeshReadArray(File, "UV0_anim_lookup", 2, &UvAnim.LookupCount,
-                         &UvAnim.Lookup);
-        if (UvAnim.LookupCount != 0)
+        TriMeshReadArray(file, "UV0_anim_lookup", 2, &m_UVAnim.lookupCount,
+                         &m_UVAnim.lookup);
+        if (m_UVAnim.lookupCount != 0)
         {
-            TriMeshReadInt(File, "UV0_frame_count", &UvAnim.FrameCount);
-            unsigned long FrameEntries = 0;
-            TriMeshReadArray(File, "UV0_anim", 3, &FrameEntries, &UvAnim.Frames);
-            TriMeshReadFloat(File, "UV0_fps", &UvAnim.Fps);
-            TriMeshReadInt(File, "UV0_interpolate", &UvAnim.Interpolate);
+            TriMeshReadInt(file, "UV0_frame_count", &m_UVAnim.frameCount);
+            unsigned long frameEntries = 0;
+            TriMeshReadArray(file, "UV0_anim", 3, &frameEntries, &m_UVAnim.frames);
+            TriMeshReadFloat(file, "UV0_fps", &m_UVAnim.fps);
+            TriMeshReadInt(file, "UV0_interpolate", &m_UVAnim.interpolate);
             // FrameCount - 1 is converted as an unsigned 32-bit value.
-            UvAnim.Period = (float)(
-                (double)((unsigned long)(UvAnim.FrameCount - 1)) /
-                (double)UvAnim.Fps);
+            m_UVAnim.period = (float)(
+                (double)((unsigned long)(m_UVAnim.frameCount - 1)) /
+                (double)m_UVAnim.fps);
         }
-        File->OpenNode("..");
+        file->OpenNode("..");
     }
 
-    if (File->OpenNode("Face_groups") != 0)
+    if (file->OpenNode("Face_groups") != 0)
     {
-        unsigned long GroupCount = 0;
-        if (TriMeshReadInt(File, "Count", &GroupCount) >= 0)
+        unsigned long groupCount = 0;
+        if (TriMeshReadInt(file, "Count", &groupCount) >= 0)
         {
-            for (unsigned long Index = 0; Index < GroupCount; ++Index)
+            for (unsigned long index = 0; index < groupCount; ++index)
             {
-                char GroupName[0x2000];
-                _snprintf(GroupName, sizeof(GroupName), "Group%d", (int)Index);
-                if (File->OpenNode(GroupName) == 0)
+                char groupName[0x2000];
+                _snprintf(groupName, sizeof(groupName), "Group%d", (int)index);
+                if (file->OpenNode(groupName) == 0)
                     continue;
-                FTriMeshGroup* Group = TriMeshGroupNew();
-                char MaterialName[0x40];
-                if (TriMeshReadString(File, "Material_name", 0x40, MaterialName) < 0)
-                    RendCompFdumpAt(kFdumpWarning, G_FileTriMeshArchetype, 0x61A, "No Material_name found");
+                TriMeshGroup* group = TriMeshGroupNew();
+                char materialName[0x40];
+                if (TriMeshReadString(file, "Material_name", 0x40, materialName) < 0)
+                    RendCompFdumpAt(FDUMP_WARNING, g_FileTriMeshArchetype, 0x61A, "No Material_name found");
                 else
                 {
-                    _strlwr(MaterialName);
-                    Group->MaterialCrc = DACOM_CRC::GetCRC32(MaterialName);
+                    _strlwr(materialName);
+                    group->m_MaterialCRC = DACOM_CRC::GetCRC32(materialName);
                 }
-                TriMeshReadArray(File, "Tristrip_indices", 1, &Group->IndexCount,
-                                 &Group->Indices);
-                if (Group->Indices != nullptr)
+                TriMeshReadArray(file, "Tristrip_indices", 1, &group->m_IndexCount,
+                                 &group->m_Indices);
+                if (group->m_Indices != nullptr)
                 {
-                    Group->Type = D3DPT_TRIANGLESTRIP;
-                    if (bTristrips == 0)
-                        Group->ConvertStripToList();
+                    group->m_Type = D3DPT_TRIANGLESTRIP;
+                    if (tristrips == 0)
+                        group->ConvertStripToList();
                 }
                 else
                 {
-                    Group->Type = D3DPT_TRIANGLELIST;
-                    TriMeshReadArray(File, "Face_indices", 1, &Group->IndexCount,
-                                     &Group->Indices);
+                    group->m_Type = D3DPT_TRIANGLELIST;
+                    TriMeshReadArray(file, "Face_indices", 1, &group->m_IndexCount,
+                                     &group->m_Indices);
                 }
-                TriMeshReadArray(File, "Edge_indices", 1, &Group->EdgeCount,
-                                 &Group->EdgeIndices);
-                unsigned long AngleCount = 0;
-                TriMeshReadArray(File, "Edge_angles", 2, &AngleCount, &Group->EdgeAngles);
-                Group->Rebase();
-                Group->Vertices = &Vertices;
-                Group->SharedVertices = Group->Vertices;
-                Groups.insert(Groups.end(), Group);
-                Cursor = Groups.size();
-                File->OpenNode("..");
+                TriMeshReadArray(file, "Edge_indices", 1, &group->m_EdgeCount,
+                                 &group->m_EdgeIndices);
+                unsigned long angleCount = 0;
+                TriMeshReadArray(file, "Edge_angles", 2, &angleCount, &group->m_EdgeAngles);
+                group->Rebase();
+                group->m_Vertices = &m_Vertices;
+                group->m_SharedVertices = group->m_Vertices;
+                m_Groups.insert(m_Groups.end(), group);
+                m_Cursor = m_Groups.size();
+                file->OpenNode("..");
             }
         }
-        if (MaterialLibrary != InLibrary)
+        if (m_MaterialLibrary != inLibrary)
         {
-            if (MaterialLibrary != nullptr)
+            if (m_MaterialLibrary != nullptr)
             {
-                MaterialLibrary->Release();
-                MaterialLibrary = nullptr;
+                m_MaterialLibrary->Release();
+                m_MaterialLibrary = nullptr;
             }
-            MaterialLibrary = InLibrary;
-            if (InLibrary != nullptr)
-                InLibrary->AddRef();
+            m_MaterialLibrary = inLibrary;
+            if (inLibrary != nullptr)
+                inLibrary->AddRef();
         }
-        if (Pipeline != InPipeline)
+        if (m_Pipeline != inPipeline)
         {
-            if (Pipeline != nullptr)
+            if (m_Pipeline != nullptr)
             {
-                Pipeline->Release();
-                Pipeline = nullptr;
+                m_Pipeline->Release();
+                m_Pipeline = nullptr;
             }
-            Pipeline = InPipeline;
-            if (InPipeline != nullptr)
-                InPipeline->AddRef();
+            m_Pipeline = inPipeline;
+            if (inPipeline != nullptr)
+                inPipeline->AddRef();
         }
-        if (VbManager != InVbManager)
+        if (m_VBManager != inVBManager)
         {
-            if (VbManager != nullptr)
+            if (m_VBManager != nullptr)
             {
-                VbManager->Release();
-                VbManager = nullptr;
+                m_VBManager->Release();
+                m_VBManager = nullptr;
             }
-            VbManager = InVbManager;
-            if (InVbManager != nullptr)
-                InVbManager->AddRef();
+            m_VBManager = inVBManager;
+            if (inVBManager != nullptr)
+                inVBManager->AddRef();
         }
-        HookFacet.HookUpMaterials();
-        File->OpenNode("..");
+        m_HookFacet.HookUpMaterials();
+        file->OpenNode("..");
     }
-    File->OpenNode("..");
-    Flags |= TriMeshArchLoaded;
+    file->OpenNode("..");
+    m_Flags |= TRI_MESH_ARCH_LOADED;
     return 0;
 }
 
@@ -1650,31 +1650,31 @@ int FTriMeshArch::Load(IFileSystem* File, IRenderPipeline* InPipeline, IVertexBu
 // Clone (FUN_06c24aa0)
 // ---------------------------------------------------------------------------------------
 
-int FTriMeshArch::Clone(FTriMeshArch** Out)
+int CTriMeshArch::Clone(CTriMeshArch** out)
 {
-    FTriMeshArch* Copy = new FTriMeshArch();
-    *Out = Copy;
-    TriMeshDescCopy(&Vertices, &Copy->Vertices);
-    for (size_t Index = 0; Index < Groups.size(); ++Index)
+    CTriMeshArch* copy = new CTriMeshArch();
+    *out = copy;
+    TriMeshDescCopy(&m_Vertices, &copy->m_Vertices);
+    for (size_t index = 0; index < m_Groups.size(); ++index)
     {
-        FTriMeshGroup* Group = TriMeshGroupCopy(Groups[Index]);
-        if (Group->Vertices == Group->SharedVertices)
+        TriMeshGroup* group = TriMeshGroupCopy(m_Groups[index]);
+        if (group->m_Vertices == group->m_SharedVertices)
         {
-            Group->Vertices = &Copy->Vertices;
-            Group->SharedVertices = Group->Vertices;
+            group->m_Vertices = &copy->m_Vertices;
+            group->m_SharedVertices = group->m_Vertices;
         }
         else
-            Group->SharedVertices = &Copy->Vertices;
-        Copy->Groups.insert(Copy->Groups.end(), 1, Group);
+            group->m_SharedVertices = &copy->m_Vertices;
+        copy->m_Groups.insert(copy->m_Groups.end(), 1, group);
     }
-    Copy->Flags = Flags;
-    Copy->Center = Center;
-    for (int Index = 0; Index < 6; ++Index)
-        Copy->Box[Index] = Box[Index];
-    Copy->SphereCenter = SphereCenter;
-    Copy->SphereRadius = SphereRadius;
-    std::strncpy(Copy->Name, Name, 0x104);
-    Copy->Cursor = Copy->Groups.size();
+    copy->m_Flags = m_Flags;
+    copy->m_Center = m_Center;
+    for (int index = 0; index < 6; ++index)
+        copy->m_Box[index] = m_Box[index];
+    copy->m_SphereCenter = m_SphereCenter;
+    copy->m_SphereRadius = m_SphereRadius;
+    std::strncpy(copy->m_Name, m_Name, 0x104);
+    copy->m_Cursor = copy->m_Groups.size();
     return 0;
 }
 
@@ -1684,103 +1684,103 @@ int FTriMeshArch::Clone(FTriMeshArch** Out)
 
 // The per-vertex index array a channel locks (FUN_06c25e30 / FUN_06c26000): 1 position, 8 normal,
 // 2 tex0, 4 tex1, 0x10 diffuse; 0x4000..0x20000 extra stream 0..3. Null for anything else.
-const unsigned long** FTriMeshGroup::ChannelIndexArray(unsigned long Channel)
+const unsigned long** TriMeshGroup::ChannelIndexArray(unsigned long channel)
 {
-    FRpVertexSrcDesc* Desc = Vertices;
-    switch (Channel)
+    RpVertexSrcDesc* desc = m_Vertices;
+    switch (channel)
     {
-    case kMeshChannelPosition: return &Desc->Position.IndexArray;
-    case kMeshChannelNormal: return &Desc->Normal.IndexArray;
-    case kMeshChannelTex0: return &Desc->Tex[0].IndexArray;
-    case kMeshChannelTex1: return &Desc->Tex[1].IndexArray;
-    case kMeshChannelDiffuse: return &Desc->Diffuse.IndexArray;
-    case kMeshChannelExtra0: return &ExtraStreams[0].IndexArray;
-    case kMeshChannelExtra1: return &ExtraStreams[1].IndexArray;
-    case kMeshChannelExtra2: return &ExtraStreams[2].IndexArray;
-    case kMeshChannelExtra3: return &ExtraStreams[3].IndexArray;
+    case MESH_CHANNEL_POSITION: return &desc->position.indexArray;
+    case MESH_CHANNEL_NORMAL: return &desc->normal.indexArray;
+    case MESH_CHANNEL_TEX0: return &desc->tex[0].indexArray;
+    case MESH_CHANNEL_TEX1: return &desc->tex[1].indexArray;
+    case MESH_CHANNEL_DIFFUSE: return &desc->diffuse.indexArray;
+    case MESH_CHANNEL_EXTRA0: return &m_ExtraStreams[0].indexArray;
+    case MESH_CHANNEL_EXTRA1: return &m_ExtraStreams[1].indexArray;
+    case MESH_CHANNEL_EXTRA2: return &m_ExtraStreams[2].indexArray;
+    case MESH_CHANNEL_EXTRA3: return &m_ExtraStreams[3].indexArray;
     default: return nullptr;
     }
 }
 
 // FUN_06c25e30.
-int FTriMeshArch::LockChannel(unsigned long Channel)
+int CTriMeshArch::LockChannel(unsigned long channel)
 {
-    FTriMeshGroup* Group = Groups[Cursor];
-    if (Channel == kMeshChannelExtra0 || Channel == kMeshChannelExtra1 || Channel == kMeshChannelExtra2 || Channel == kMeshChannelExtra3)
+    TriMeshGroup* group = m_Groups[m_Cursor];
+    if (channel == MESH_CHANNEL_EXTRA0 || channel == MESH_CHANNEL_EXTRA1 || channel == MESH_CHANNEL_EXTRA2 || channel == MESH_CHANNEL_EXTRA3)
     {
-        if (Group->ExtraStreams == nullptr)
-            Group->AllocateExtraStreams();
+        if (group->m_ExtraStreams == nullptr)
+            group->AllocateExtraStreams();
     }
-    // FTriMeshGroup::ChannelIndexArray is non-null exactly for the nine channels retail maps, and for
+    // TriMeshGroup::ChannelIndexArray is non-null exactly for the nine channels retail maps, and for
     // those TriMeshLockedSlot gives retail's slot (never 5).
-    const unsigned long** IndexArray = Group->ChannelIndexArray(Channel);
-    if (IndexArray == nullptr)
+    const unsigned long** indexArray = group->ChannelIndexArray(channel);
+    if (indexArray == nullptr)
         return -1;
-    const int Slot = TriMeshLockedSlot(Channel);
-    const unsigned long* Source = *IndexArray;
-    if (Source == nullptr)
+    const int slot = TriMeshLockedSlot(channel);
+    const unsigned long* source = *indexArray;
+    if (source == nullptr)
         return -1;
-    unsigned short* Copy = (unsigned short*)new unsigned char[Group->IndexCount * 2];
-    Locked[Slot] = Copy;
-    const unsigned long* Base = Source + Group->MinIndex;
-    for (unsigned long Index = 0; Index < Group->IndexCount; ++Index)
-        Copy[Index] = (unsigned short)(Base[Group->Indices[Index]]);
+    unsigned short* copy = (unsigned short*)new unsigned char[group->m_IndexCount * 2];
+    m_Locked[slot] = copy;
+    const unsigned long* base = source + group->m_MinIndex;
+    for (unsigned long index = 0; index < group->m_IndexCount; ++index)
+        copy[index] = (unsigned short)(base[group->m_Indices[index]]);
     return 0;
 }
 
 // FUN_06c26000.
-int FTriMeshArch::UnlockChannel(unsigned long Channel)
+int CTriMeshArch::UnlockChannel(unsigned long channel)
 {
-    FTriMeshGroup* Group = Groups[Cursor];
-    unsigned long* Dest = nullptr;
-    unsigned short** Slot = nullptr;
-    const bool bExtra = (Channel == kMeshChannelExtra0 || Channel == kMeshChannelExtra1 || Channel == kMeshChannelExtra2 || Channel == kMeshChannelExtra3);
-    if (!bExtra || Group->ExtraStreams != nullptr)
+    TriMeshGroup* group = m_Groups[m_Cursor];
+    unsigned long* dest = nullptr;
+    unsigned short** slot = nullptr;
+    const bool extra = (channel == MESH_CHANNEL_EXTRA0 || channel == MESH_CHANNEL_EXTRA1 || channel == MESH_CHANNEL_EXTRA2 || channel == MESH_CHANNEL_EXTRA3);
+    if (!extra || group->m_ExtraStreams != nullptr)
     {
         // Non-null exactly for the nine mapped channels (see LockChannel).
-        const unsigned long** IndexArray = Group->ChannelIndexArray(Channel);
-        if (IndexArray != nullptr)
+        const unsigned long** indexArray = group->ChannelIndexArray(channel);
+        if (indexArray != nullptr)
         {
-            Dest = (unsigned long*)*IndexArray;
-            Slot = &Locked[TriMeshLockedSlot(Channel)];
+            dest = (unsigned long*)*indexArray;
+            slot = &m_Locked[TriMeshLockedSlot(channel)];
         }
     }
     // Retail (FUN_06c26000) goes on with a null slot for an unmapped channel (or an extra one
     // without streams) and dereferences it; LockChannel answers -1 there, and so does the port.
-    if (Slot == nullptr)
+    if (slot == nullptr)
         return -1;
-    if (EditMode == kMeshOpenEdit)
+    if (m_EditMode == MESH_OPEN_EDIT)
     {
-        Group->MinIndex = 0;
-        FTriMeshGroup* Edited = Groups[Cursor];
-        const unsigned short* Written = *Slot;
-        for (unsigned long Index = 0; Index < Edited->IndexCount; ++Index)
-            Dest[Edited->Indices[Index]] = Written[Index];
-        Groups[Cursor]->Rebase();
+        group->m_MinIndex = 0;
+        TriMeshGroup* edited = m_Groups[m_Cursor];
+        const unsigned short* written = *slot;
+        for (unsigned long index = 0; index < edited->m_IndexCount; ++index)
+            dest[edited->m_Indices[index]] = written[index];
+        m_Groups[m_Cursor]->Rebase();
     }
-    delete[] (const unsigned char*)(*Slot);
-    *Slot = nullptr;
+    delete[] (const unsigned char*)(*slot);
+    *slot = nullptr;
     return 0;
 }
 
 // FUN_06c261b0: Locked[5] (+0x204) holds 0, 1, 2, ...
-int FTriMeshArch::LockEdgeAngles()
+int CTriMeshArch::LockEdgeAngles()
 {
-    FTriMeshGroup* Group = Groups[Cursor];
-    if (Group->EdgeAngles == nullptr)
+    TriMeshGroup* group = m_Groups[m_Cursor];
+    if (group->m_EdgeAngles == nullptr)
         return -1;
-    const int Count = (int)(Group->EdgeCount >> 1);
-    Locked[5] = (unsigned short*)new unsigned char[(unsigned long)Count * 2];
-    for (int Index = 0; Index < Count; ++Index)
-        Locked[5][Index] = (unsigned short)Index;
+    const int count = (int)(group->m_EdgeCount >> 1);
+    m_Locked[5] = (unsigned short*)new unsigned char[(unsigned long)count * 2];
+    for (int index = 0; index < count; ++index)
+        m_Locked[5][index] = (unsigned short)index;
     return 0;
 }
 
 // FUN_06c26200.
-int FTriMeshArch::UnlockEdgeAngles()
+int CTriMeshArch::UnlockEdgeAngles()
 {
-    delete[] (const unsigned char*)Locked[5];
-    Locked[5] = nullptr;
+    delete[] (const unsigned char*)m_Locked[5];
+    m_Locked[5] = nullptr;
     return 0;
 }
 
@@ -1789,224 +1789,224 @@ int FTriMeshArch::UnlockEdgeAngles()
 // ---------------------------------------------------------------------------------------
 
 // FUN_06c26220: triangles over every group (a strip counts IndexCount - 2, a list IndexCount / 3).
-int FTriMeshArch::TriangleCount()
+int CTriMeshArch::TriangleCount()
 {
-    unsigned long Total = 0;
-    for (size_t Index = 0; Index < Groups.size(); ++Index)
+    unsigned long total = 0;
+    for (size_t index = 0; index < m_Groups.size(); ++index)
     {
-        const FTriMeshGroup* Group = Groups[Index];
-        if (Group->Type == D3DPT_TRIANGLESTRIP)
-            Total += Group->IndexCount - 2;
+        const TriMeshGroup* group = m_Groups[index];
+        if (group->m_Type == D3DPT_TRIANGLESTRIP)
+            total += group->m_IndexCount - 2;
         else
-            Total += Group->IndexCount / 3;
+            total += group->m_IndexCount / 3;
     }
-    return (int)Total;
+    return (int)total;
 }
 
-// FUN_06c26260: vertices over every group -- a private descriptor's SrcCount each time, the
+// FUN_06c26260: vertices over every group -- a private descriptor's srcCount each time, the
 // shared descriptor's once.
-int FTriMeshArch::VertexCount()
+int CTriMeshArch::VertexCount()
 {
-    unsigned char bSharedCounted = 0;
-    unsigned long Total = 0;
-    for (size_t Index = 0; Index < Groups.size(); ++Index)
+    unsigned char sharedCounted = 0;
+    unsigned long total = 0;
+    for (size_t index = 0; index < m_Groups.size(); ++index)
     {
-        const FTriMeshGroup* Group = Groups[Index];
-        if (Group->Vertices != Group->SharedVertices)
-            Total += Group->Vertices->SrcCount;
-        else if (bSharedCounted == 0)
+        const TriMeshGroup* group = m_Groups[index];
+        if (group->m_Vertices != group->m_SharedVertices)
+            total += group->m_Vertices->srcCount;
+        else if (sharedCounted == 0)
         {
-            Total += Group->SharedVertices->SrcCount;
-            bSharedCounted = 1;
+            total += group->m_SharedVertices->srcCount;
+            sharedCounted = 1;
         }
     }
-    return (int)Total;
+    return (int)total;
 }
 
 // FUN_06c265f0 (thiscall).
-bool FTriMeshArch::GetPrebuiltListing(void** Out)
+bool CTriMeshArch::GetPrebuiltListing(void** out)
 {
-    *Out = PrebuiltVertexBuffer;
-    return PrebuiltVertexBuffer != nullptr;
+    *out = m_PrebuiltVertexBuffer;
+    return m_PrebuiltVertexBuffer != nullptr;
 }
 
 // FUN_06c25790.
-int FTriMeshArch::GetBox(float* Out)
+int CTriMeshArch::GetBox(float* out)
 {
-    if ((Flags & TriMeshArchLoaded) == 0)
+    if ((m_Flags & TRI_MESH_ARCH_LOADED) == 0)
         return -1;
-    if ((Flags & TriMeshArchBoxCached) == 0)
+    if ((m_Flags & TRI_MESH_ARCH_BOX_CACHED) == 0)
     {
-        for (int Index = 0; Index < 6; ++Index)
-            Box[Index] = 0.0f;
-        const unsigned long Count = Vertices.Position.Count;
-        if (Count != 0)
+        for (int index = 0; index < 6; ++index)
+            m_Box[index] = 0.0f;
+        const unsigned long count = m_Vertices.position.count;
+        if (count != 0)
         {
-            const float* Point = (const float*)Vertices.Position.Base;
-            Box[1] = Point[0];
-            Box[0] = Point[0];
-            Box[3] = Point[1];
-            Box[2] = Point[1];
-            Box[5] = Point[2];
-            Box[4] = Point[2];
-            Point += 3;
-            for (unsigned long Index = 1; Index < Count; ++Index)
+            const float* point = (const float*)m_Vertices.position.base;
+            m_Box[1] = point[0];
+            m_Box[0] = point[0];
+            m_Box[3] = point[1];
+            m_Box[2] = point[1];
+            m_Box[5] = point[2];
+            m_Box[4] = point[2];
+            point += 3;
+            for (unsigned long index = 1; index < count; ++index)
             {
-                if (Point[0] > Box[0])
-                    Box[0] = Point[0];
-                else if (Point[0] < Box[1])
-                    Box[1] = Point[0];
-                if (Point[1] > Box[2])
-                    Box[2] = Point[1];
-                else if (Point[1] < Box[3])
-                    Box[3] = Point[1];
-                if (Point[2] > Box[4])
-                    Box[4] = Point[2];
-                else if (Point[2] < Box[5])
-                    Box[5] = Point[2];
-                Point += 3;
+                if (point[0] > m_Box[0])
+                    m_Box[0] = point[0];
+                else if (point[0] < m_Box[1])
+                    m_Box[1] = point[0];
+                if (point[1] > m_Box[2])
+                    m_Box[2] = point[1];
+                else if (point[1] < m_Box[3])
+                    m_Box[3] = point[1];
+                if (point[2] > m_Box[4])
+                    m_Box[4] = point[2];
+                else if (point[2] < m_Box[5])
+                    m_Box[5] = point[2];
+                point += 3;
             }
-            Flags |= TriMeshArchBoxCached;
+            m_Flags |= TRI_MESH_ARCH_BOX_CACHED;
         }
     }
-    for (int Index = 0; Index < 6; ++Index)
-        Out[Index] = Box[Index];
+    for (int index = 0; index < 6; ++index)
+        out[index] = m_Box[index];
     return 0;
 }
 
 // FUN_06c25d40. Retail never advances the point pointer in the summing loop (the result is the
 // first vertex) and tests the sphere bit 0x2 while recording 0x8; the port sums every vertex and
 // tests 0x8.
-int FTriMeshArch::GetCenter(Vector* Out)
+int CTriMeshArch::GetCenter(Vector* out)
 {
-    if ((Flags & TriMeshArchLoaded) == 0)
+    if ((m_Flags & TRI_MESH_ARCH_LOADED) == 0)
         return -1;
-    if ((Flags & TriMeshArchCenterCached) != 0)
+    if ((m_Flags & TRI_MESH_ARCH_CENTER_CACHED) != 0)
     {
-        *Out = Center;
+        *out = m_Center;
         return 0;
     }
-    Center.z = 0.0f;
-    Center.y = 0.0f;
-    Center.x = 0.0f;
-    const unsigned long Count = Vertices.Position.Count;
-    if (Count != 0)
+    m_Center.z = 0.0f;
+    m_Center.y = 0.0f;
+    m_Center.x = 0.0f;
+    const unsigned long count = m_Vertices.position.count;
+    if (count != 0)
     {
-        const float* Point = (const float*)Vertices.Position.Base;
-        for (unsigned long Index = 0; Index < Count; ++Index, Point += 3)
+        const float* point = (const float*)m_Vertices.position.base;
+        for (unsigned long index = 0; index < count; ++index, point += 3)
         {
-            Center.x = Center.x + Point[0];
-            Center.y = Point[1] + Center.y;
-            Center.z = Point[2] + Center.z;
+            m_Center.x = m_Center.x + point[0];
+            m_Center.y = point[1] + m_Center.y;
+            m_Center.z = point[2] + m_Center.z;
         }
         // The count converts unsigned; 1 / count (1.0f is DAT_06c361ec) stays on the x87 stack.
-        const double Scale = 1.0 / (double)Count;
-        Center.x = (float)(Scale * Center.x);
-        Center.y = (float)(Scale * Center.y);
-        Center.z = (float)(Scale * Center.z);
-        Flags |= TriMeshArchCenterCached;
+        const double scale = 1.0 / (double)count;
+        m_Center.x = (float)(scale * m_Center.x);
+        m_Center.y = (float)(scale * m_Center.y);
+        m_Center.z = (float)(scale * m_Center.z);
+        m_Flags |= TRI_MESH_ARCH_CENTER_CACHED;
     }
-    *Out = Center;
+    *out = m_Center;
     return 0;
 }
 
 // FUN_06c258c0.
-int FTriMeshArch::GetSphere(Vector* OutCenter, float* OutRadius)
+int CTriMeshArch::GetSphere(Vector* outCenter, float* outRadius)
 {
-    if ((Flags & TriMeshArchLoaded) == 0)
+    if ((m_Flags & TRI_MESH_ARCH_LOADED) == 0)
         return -1;
-    if ((Flags & TriMeshArchSphereCached) != 0)
+    if ((m_Flags & TRI_MESH_ARCH_SPHERE_CACHED) != 0)
     {
-        *OutCenter = SphereCenter;
-        *OutRadius = SphereRadius;
+        *outCenter = m_SphereCenter;
+        *outRadius = m_SphereRadius;
         return 0;
     }
-    SphereCenter.z = 0.0f;
-    SphereCenter.y = 0.0f;
-    SphereCenter.x = 0.0f;
-    SphereRadius = 0.0f;
-    const unsigned long Count = Vertices.Position.Count;
-    if (Count != 0)
+    m_SphereCenter.z = 0.0f;
+    m_SphereCenter.y = 0.0f;
+    m_SphereCenter.x = 0.0f;
+    m_SphereRadius = 0.0f;
+    const unsigned long count = m_Vertices.position.count;
+    if (count != 0)
     {
-        const float* Points = (const float*)Vertices.Position.Base;
-        unsigned long MinX = 0;
-        unsigned long MaxX = 0;
-        unsigned long MinY = 0;
-        unsigned long MaxY = 0;
-        unsigned long MinZ = 0;
-        unsigned long MaxZ = 0;
-        for (unsigned long Index = 1; Index < Count; ++Index)
+        const float* points = (const float*)m_Vertices.position.base;
+        unsigned long minX = 0;
+        unsigned long maxX = 0;
+        unsigned long minY = 0;
+        unsigned long maxY = 0;
+        unsigned long minZ = 0;
+        unsigned long maxZ = 0;
+        for (unsigned long index = 1; index < count; ++index)
         {
-            const float* Point = Points + Index * 3;
+            const float* point = points + index * 3;
             // Only a strictly smaller (ordered) value takes the new minimum.
-            if (Point[0] < Points[MinX * 3])
-                MinX = Index;
-            else if (Point[0] > Points[MaxX * 3])
-                MaxX = Index;
-            if (Point[1] < Points[MinY * 3 + 1])
-                MinY = Index;
-            else if (Point[1] > Points[MaxY * 3 + 1])
-                MaxY = Index;
-            if (Point[2] < Points[MinZ * 3 + 2])
-                MinZ = Index;
-            else if (Point[2] > Points[MaxZ * 3 + 2])
-                MaxZ = Index;
+            if (point[0] < points[minX * 3])
+                minX = index;
+            else if (point[0] > points[maxX * 3])
+                maxX = index;
+            if (point[1] < points[minY * 3 + 1])
+                minY = index;
+            else if (point[1] > points[maxY * 3 + 1])
+                maxY = index;
+            if (point[2] < points[minZ * 3 + 2])
+                minZ = index;
+            else if (point[2] > points[maxZ * 3 + 2])
+                maxZ = index;
         }
-        const float ExtentX = Points[MaxX * 3] - Points[MinX * 3];
-        const float ExtentY = Points[MaxY * 3 + 1] - Points[MinY * 3 + 1];
-        const float ExtentZ = Points[MaxZ * 3 + 2] - Points[MinZ * 3 + 2];
-        const float SumX = Points[MinX * 3] + Points[MaxX * 3];
-        const float SumY = Points[MaxY * 3 + 1] + Points[MinY * 3 + 1];
-        const float SumZ = Points[MaxZ * 3 + 2] + Points[MinZ * 3 + 2];
+        const float extentX = points[maxX * 3] - points[minX * 3];
+        const float extentY = points[maxY * 3 + 1] - points[minY * 3 + 1];
+        const float extentZ = points[maxZ * 3 + 2] - points[minZ * 3 + 2];
+        const float sumX = points[minX * 3] + points[maxX * 3];
+        const float sumY = points[maxY * 3 + 1] + points[minY * 3 + 1];
+        const float sumZ = points[maxZ * 3 + 2] + points[minZ * 3 + 2];
         // FUN_06c25d10 (Out = In * 0.5f), each product stored as float.
-        SphereCenter = {0.5f * SumX, 0.5f * SumY, 0.5f * SumZ};
+        m_SphereCenter = {0.5f * sumX, 0.5f * sumY, 0.5f * sumZ};
         // The largest extent, ties going to the later operand.
-        float Largest = 0.0f;
-        const float LargerXY = (ExtentX > ExtentY) ? ExtentX : ExtentY;
-        if (LargerXY > ExtentZ)
-            Largest = (ExtentX > ExtentY) ? ExtentX : ExtentY;
+        float largest = 0.0f;
+        const float largerXY = (extentX > extentY) ? extentX : extentY;
+        if (largerXY > extentZ)
+            largest = (extentX > extentY) ? extentX : extentY;
         else
-            Largest = ExtentZ;
-        const double Radius = (double)Largest * 0.5;
-        SphereRadius = (float)Radius;
-        float RadiusSquared = (float)(Radius * Radius);
-        for (unsigned long Index = 0; Index < Count; ++Index)
+            largest = extentZ;
+        const double radius = (double)largest * 0.5;
+        m_SphereRadius = (float)radius;
+        float radiusSquared = (float)(radius * radius);
+        for (unsigned long index = 0; index < count; ++index)
         {
-            const float* Point = Points + Index * 3;
+            const float* point = points + index * 3;
             // FUN_06c25ce0: Delta = Point - Centre, stored as float.
-            const float DeltaX = Point[0] - SphereCenter.x;
-            const float DeltaY = Point[1] - SphereCenter.y;
-            const float DeltaZ = Point[2] - SphereCenter.z;
-            const double DistanceSquared = (double)DeltaY * DeltaY +
-                                           (double)DeltaZ * DeltaZ +
-                                           (double)DeltaX * DeltaX;
+            const float deltaX = point[0] - m_SphereCenter.x;
+            const float deltaY = point[1] - m_SphereCenter.y;
+            const float deltaZ = point[2] - m_SphereCenter.z;
+            const double distanceSquared = (double)deltaY * deltaY +
+                                           (double)deltaZ * deltaZ +
+                                           (double)deltaX * deltaX;
             // A point that is not outside (or unordered) is skipped.
-            if (!(DistanceSquared > (double)RadiusSquared))
+            if (!(distanceSquared > (double)radiusSquared))
                 continue;
-            const double Distance = std::sqrt(DistanceSquared);
-            const float DistanceFloat = (float)Distance;
-            const double NewRadius = (Distance + (double)SphereRadius) * 0.5;
-            SphereRadius = (float)NewRadius;
-            RadiusSquared = (float)(NewRadius * NewRadius);
-            const float Toward = (float)((double)DistanceFloat - NewRadius);
+            const double distance = std::sqrt(distanceSquared);
+            const float distanceFloat = (float)distance;
+            const double newRadius = (distance + (double)m_SphereRadius) * 0.5;
+            m_SphereRadius = (float)newRadius;
+            radiusSquared = (float)(newRadius * newRadius);
+            const float toward = (float)((double)distanceFloat - newRadius);
             // FUN_06c25d10 twice (Point * (d - r'), Centre * r'), summed (FUN_06c25cc0), then each
             // component times 1 / d and FUN_06c25cc0 again.
-            const float PartX = Toward * Point[0];
-            const float PartY = Toward * Point[1];
-            const float PartZ = Toward * Point[2];
-            const float KeepX = SphereRadius * SphereCenter.x;
-            const float KeepY = SphereRadius * SphereCenter.y;
-            const float KeepZ = SphereRadius * SphereCenter.z;
-            const float SumCenterX = PartX + KeepX;
-            const float SumCenterY = PartY + KeepY;
-            const float SumCenterZ = PartZ + KeepZ;
-            const double Inverse = 1.0 / (double)DistanceFloat;
-            SphereCenter = {(float)((double)SumCenterX * Inverse), (float)((double)SumCenterY * Inverse), (float)((double)SumCenterZ * Inverse)};
+            const float partX = toward * point[0];
+            const float partY = toward * point[1];
+            const float partZ = toward * point[2];
+            const float keepX = m_SphereRadius * m_SphereCenter.x;
+            const float keepY = m_SphereRadius * m_SphereCenter.y;
+            const float keepZ = m_SphereRadius * m_SphereCenter.z;
+            const float sumCenterX = partX + keepX;
+            const float sumCenterY = partY + keepY;
+            const float sumCenterZ = partZ + keepZ;
+            const double inverse = 1.0 / (double)distanceFloat;
+            m_SphereCenter = {(float)((double)sumCenterX * inverse), (float)((double)sumCenterY * inverse), (float)((double)sumCenterZ * inverse)};
         }
-        Flags |= TriMeshArchSphereCached;
+        m_Flags |= TRI_MESH_ARCH_SPHERE_CACHED;
     }
-    *OutCenter = SphereCenter;
-    *OutRadius = SphereRadius;
+    *outCenter = m_SphereCenter;
+    *outRadius = m_SphereRadius;
     return 0;
 }
 
@@ -2016,179 +2016,179 @@ int FTriMeshArch::GetSphere(Vector* OutCenter, float* OutRadius)
 
 // FUN_06c26c40 (cdecl; map, count, sentinel): every entry equal to the sentinel is renumbered
 // 0, 1, 2, ... in order.
-static void TriMeshDenseMap(long* Map, long Count, long Sentinel)
+static void TriMeshDenseMap(long* map, long count, long sentinel)
 {
-    long Next = 0;
-    for (long Index = 0; Index < Count; ++Index)
+    long next = 0;
+    for (long index = 0; index < count; ++index)
     {
-        if (Map[Index] == Sentinel)
+        if (map[index] == sentinel)
         {
-            Map[Index] = Next;
-            Next += 1;
+            map[index] = next;
+            next += 1;
         }
     }
 }
 
-static long* TriMeshNewMap(unsigned long Count)
+static long* TriMeshNewMap(unsigned long count)
 {
-    long* Map = (long*)new unsigned char[Count * 4];
-    std::memset(Map, 0xFF, Count * 4);
-    return Map;
+    long* map = (long*)new unsigned char[count * 4];
+    std::memset(map, 0xFF, count * 4);
+    return map;
 }
 
 // FUN_06c26c70 (cdecl).
-static void TriMeshCompactStream(const FRpVertexStream* Source, long SourceVertexCount, FRpVertexStream* Dest,
-                                 unsigned long DestVertexCount, unsigned long DestElementCount,
-                                 const long* VertexMap, const long* ElementMap)
+static void TriMeshCompactStream(const RpVertexStream* source, long sourceVertexCount, RpVertexStream* dest,
+                                 unsigned long destVertexCount, unsigned long destElementCount,
+                                 const long* vertexMap, const long* elementMap)
 {
-    Dest->ByteSize = Source->ByteSize;
-    Dest->Stride = Source->ByteSize;
-    Dest->IndexArray = (unsigned long*)new unsigned char[DestVertexCount * 4];
-    Dest->Count = DestElementCount;
-    Dest->Base = new unsigned char[Dest->Stride * DestElementCount];
-    const unsigned long* SourceIndices = Source->IndexArray;
-    unsigned long* DestIndices = (unsigned long*)Dest->IndexArray;
-    for (long Vertex = 0; Vertex < SourceVertexCount; ++Vertex)
+    dest->byteSize = source->byteSize;
+    dest->stride = source->byteSize;
+    dest->indexArray = (unsigned long*)new unsigned char[destVertexCount * 4];
+    dest->count = destElementCount;
+    dest->base = new unsigned char[dest->stride * destElementCount];
+    const unsigned long* sourceIndices = source->indexArray;
+    unsigned long* destIndices = (unsigned long*)dest->indexArray;
+    for (long vertex = 0; vertex < sourceVertexCount; ++vertex)
     {
-        const long NewVertex = VertexMap[Vertex];
-        if (NewVertex >= 0)
-            DestIndices[NewVertex] = (unsigned long)(ElementMap[SourceIndices[Vertex]]);
+        const long newVertex = vertexMap[vertex];
+        if (newVertex >= 0)
+            destIndices[newVertex] = (unsigned long)(elementMap[sourceIndices[vertex]]);
     }
-    for (unsigned long Element = 0; Element < Source->Count; ++Element)
+    for (unsigned long element = 0; element < source->count; ++element)
     {
-        const long NewElement = ElementMap[Element];
-        if (NewElement >= 0)
-            std::memcpy((unsigned char*)Dest->Base + Dest->Stride * NewElement,
-                        Source->Base + Source->Stride * Element, Source->ByteSize);
+        const long newElement = elementMap[element];
+        if (newElement >= 0)
+            std::memcpy((unsigned char*)dest->base + dest->stride * newElement,
+                        source->base + source->stride * element, source->byteSize);
     }
 }
 
 // FUN_06c26700 (cdecl): 0 after compacting into Dest, -1 when every vertex and element is used.
-static int TriMeshCompactInto(FTriMeshGroup** List, int GroupCount, const FRpVertexSrcDesc* Source,
-                              FRpVertexSrcDesc* Dest)
+static int TriMeshCompactInto(TriMeshGroup** list, int groupCount, const RpVertexSrcDesc* source,
+                              RpVertexSrcDesc* dest)
 {
-    long* VertexMap = TriMeshNewMap(Source->SrcCount);
-    long* PositionMap = nullptr;
-    if (((unsigned char)Source->SrcFvf & D3DFVF_XYZ) != 0)
-        PositionMap = TriMeshNewMap(Source->Position.Count);
-    long* NormalMap = nullptr;
-    if (((unsigned char)Source->SrcFvf & D3DFVF_NORMAL) != 0)
-        NormalMap = TriMeshNewMap(Source->Normal.Count);
-    long* Tex0Map = nullptr;
-    if ((Source->SrcFvf & D3DFVF_TEXCOUNT_MASK) >= D3DFVF_TEX1)
-        Tex0Map = TriMeshNewMap(Source->Tex[0].Count);
-    long* Tex1Map = nullptr;
-    if ((Source->SrcFvf & D3DFVF_TEXCOUNT_MASK) >= D3DFVF_TEX2)
-        Tex1Map = TriMeshNewMap(Source->Tex[1].Count);
-    long* ColorMap = nullptr;
-    if (((unsigned char)Source->SrcFvf & D3DFVF_DIFFUSE) != 0)
-        ColorMap = TriMeshNewMap(Source->Diffuse.Count);
+    long* vertexMap = TriMeshNewMap(source->srcCount);
+    long* positionMap = nullptr;
+    if (((unsigned char)source->srcFvf & D3DFVF_XYZ) != 0)
+        positionMap = TriMeshNewMap(source->position.count);
+    long* normalMap = nullptr;
+    if (((unsigned char)source->srcFvf & D3DFVF_NORMAL) != 0)
+        normalMap = TriMeshNewMap(source->normal.count);
+    long* tex0Map = nullptr;
+    if ((source->srcFvf & D3DFVF_TEXCOUNT_MASK) >= D3DFVF_TEX1)
+        tex0Map = TriMeshNewMap(source->tex[0].count);
+    long* tex1Map = nullptr;
+    if ((source->srcFvf & D3DFVF_TEXCOUNT_MASK) >= D3DFVF_TEX2)
+        tex1Map = TriMeshNewMap(source->tex[1].count);
+    long* colorMap = nullptr;
+    if (((unsigned char)source->srcFvf & D3DFVF_DIFFUSE) != 0)
+        colorMap = TriMeshNewMap(source->diffuse.count);
 
-    unsigned long VerticesUsed = 0;
-    unsigned long PositionsUsed = 0;
-    unsigned long NormalsUsed = 0;
-    unsigned long Tex0Used = 0;
-    unsigned long Tex1Used = 0;
-    unsigned long ColorsUsed = 0;
-    const unsigned long* PositionIndices = Source->Position.IndexArray;
-    const unsigned long* NormalIndices = Source->Normal.IndexArray;
-    const unsigned long* Tex0Indices = Source->Tex[0].IndexArray;
-    const unsigned long* Tex1Indices = Source->Tex[1].IndexArray;
-    const unsigned long* ColorIndices = Source->Diffuse.IndexArray;
-    for (int GroupIndex = 0; GroupIndex < GroupCount; ++GroupIndex)
+    unsigned long verticesUsed = 0;
+    unsigned long positionsUsed = 0;
+    unsigned long normalsUsed = 0;
+    unsigned long tex0Used = 0;
+    unsigned long tex1Used = 0;
+    unsigned long colorsUsed = 0;
+    const unsigned long* positionIndices = source->position.indexArray;
+    const unsigned long* normalIndices = source->normal.indexArray;
+    const unsigned long* tex0Indices = source->tex[0].indexArray;
+    const unsigned long* tex1Indices = source->tex[1].indexArray;
+    const unsigned long* colorIndices = source->diffuse.indexArray;
+    for (int groupIndex = 0; groupIndex < groupCount; ++groupIndex)
     {
-        FTriMeshGroup* Group = List[GroupIndex];
-        Group->Unrebase();
-        for (unsigned long Corner = 0; Corner < Group->IndexCount; ++Corner)
+        TriMeshGroup* group = list[groupIndex];
+        group->Unrebase();
+        for (unsigned long corner = 0; corner < group->m_IndexCount; ++corner)
         {
-            const unsigned short Vertex = Group->Indices[Corner];
-            if (VertexMap[Vertex] != -1)
+            const unsigned short vertex = group->m_Indices[corner];
+            if (vertexMap[vertex] != -1)
                 continue;
-            VerticesUsed += 1;
-            VertexMap[Vertex] = -2;
-            if (PositionMap != nullptr && PositionMap[PositionIndices[Vertex]] == -1)
+            verticesUsed += 1;
+            vertexMap[vertex] = -2;
+            if (positionMap != nullptr && positionMap[positionIndices[vertex]] == -1)
             {
-                PositionMap[PositionIndices[Vertex]] = -2;
-                PositionsUsed += 1;
+                positionMap[positionIndices[vertex]] = -2;
+                positionsUsed += 1;
             }
-            if (NormalMap != nullptr && NormalMap[NormalIndices[Vertex]] == -1)
+            if (normalMap != nullptr && normalMap[normalIndices[vertex]] == -1)
             {
-                NormalMap[NormalIndices[Vertex]] = -2;
-                NormalsUsed += 1;
+                normalMap[normalIndices[vertex]] = -2;
+                normalsUsed += 1;
             }
-            if (Tex0Map != nullptr && Tex0Map[Tex0Indices[Vertex]] == -1)
+            if (tex0Map != nullptr && tex0Map[tex0Indices[vertex]] == -1)
             {
-                Tex0Map[Tex0Indices[Vertex]] = -2;
-                Tex0Used += 1;
+                tex0Map[tex0Indices[vertex]] = -2;
+                tex0Used += 1;
             }
-            if (Tex1Map != nullptr && Tex1Map[Tex1Indices[Vertex]] == -1)
+            if (tex1Map != nullptr && tex1Map[tex1Indices[vertex]] == -1)
             {
-                Tex1Map[Tex1Indices[Vertex]] = -2;
-                Tex1Used += 1;
+                tex1Map[tex1Indices[vertex]] = -2;
+                tex1Used += 1;
             }
-            if (ColorMap != nullptr && ColorMap[ColorIndices[Vertex]] == -1)
+            if (colorMap != nullptr && colorMap[colorIndices[vertex]] == -1)
             {
-                ColorMap[ColorIndices[Vertex]] = -2;
-                ColorsUsed += 1;
+                colorMap[colorIndices[vertex]] = -2;
+                colorsUsed += 1;
             }
         }
     }
 
-    if (VerticesUsed == Source->SrcCount && PositionsUsed == Source->Position.Count &&
-        NormalsUsed == Source->Normal.Count && Tex0Used == Source->Tex[0].Count &&
-        Tex1Used == Source->Tex[1].Count && ColorsUsed == Source->Diffuse.Count)
+    if (verticesUsed == source->srcCount && positionsUsed == source->position.count &&
+        normalsUsed == source->normal.count && tex0Used == source->tex[0].count &&
+        tex1Used == source->tex[1].count && colorsUsed == source->diffuse.count)
     {
-        delete[] (const unsigned char*)VertexMap;
-        delete[] (const unsigned char*)PositionMap;
-        delete[] (const unsigned char*)NormalMap;
-        delete[] (const unsigned char*)Tex0Map;
-        delete[] (const unsigned char*)Tex1Map;
-        delete[] (const unsigned char*)ColorMap;
-        for (int GroupIndex = 0; GroupIndex < GroupCount; ++GroupIndex)
-            List[GroupIndex]->Rebase();
+        delete[] (const unsigned char*)vertexMap;
+        delete[] (const unsigned char*)positionMap;
+        delete[] (const unsigned char*)normalMap;
+        delete[] (const unsigned char*)tex0Map;
+        delete[] (const unsigned char*)tex1Map;
+        delete[] (const unsigned char*)colorMap;
+        for (int groupIndex = 0; groupIndex < groupCount; ++groupIndex)
+            list[groupIndex]->Rebase();
         return -1;
     }
 
-    Dest->Flags = Source->Flags;
-    Dest->SrcFvf = Source->SrcFvf;
-    TriMeshDenseMap(VertexMap, (long)Source->SrcCount, -2);
-    TriMeshDenseMap(PositionMap, (long)(Source->Position.Count), -2);
-    TriMeshDenseMap(NormalMap, (long)(Source->Normal.Count), -2);
-    TriMeshDenseMap(Tex0Map, (long)(Source->Tex[0].Count), -2);
-    TriMeshDenseMap(Tex1Map, (long)(Source->Tex[1].Count), -2);
-    TriMeshDenseMap(ColorMap, (long)(Source->Diffuse.Count), -2);
-    for (int GroupIndex = 0; GroupIndex < GroupCount; ++GroupIndex)
+    dest->flags = source->flags;
+    dest->srcFvf = source->srcFvf;
+    TriMeshDenseMap(vertexMap, (long)source->srcCount, -2);
+    TriMeshDenseMap(positionMap, (long)(source->position.count), -2);
+    TriMeshDenseMap(normalMap, (long)(source->normal.count), -2);
+    TriMeshDenseMap(tex0Map, (long)(source->tex[0].count), -2);
+    TriMeshDenseMap(tex1Map, (long)(source->tex[1].count), -2);
+    TriMeshDenseMap(colorMap, (long)(source->diffuse.count), -2);
+    for (int groupIndex = 0; groupIndex < groupCount; ++groupIndex)
     {
-        FTriMeshGroup* Group = List[GroupIndex];
-        for (unsigned long Corner = 0; Corner < Group->IndexCount; ++Corner)
-            Group->Indices[Corner] = (unsigned short)(VertexMap[Group->Indices[Corner]]);
-        for (unsigned long Edge = 0; Edge < Group->EdgeCount; ++Edge)
-            Group->EdgeIndices[Edge] = (unsigned short)(PositionMap[Group->EdgeIndices[Edge]]);
-        Group->Rebase();
+        TriMeshGroup* group = list[groupIndex];
+        for (unsigned long corner = 0; corner < group->m_IndexCount; ++corner)
+            group->m_Indices[corner] = (unsigned short)(vertexMap[group->m_Indices[corner]]);
+        for (unsigned long edge = 0; edge < group->m_EdgeCount; ++edge)
+            group->m_EdgeIndices[edge] = (unsigned short)(positionMap[group->m_EdgeIndices[edge]]);
+        group->Rebase();
     }
-    Dest->SrcCount = VerticesUsed;
-    const long SourceCount = (long)Source->SrcCount;
-    if (PositionMap != nullptr)
-        TriMeshCompactStream(&Source->Position, SourceCount, &Dest->Position, VerticesUsed, PositionsUsed,
-                             VertexMap, PositionMap);
-    if (NormalMap != nullptr)
-        TriMeshCompactStream(&Source->Normal, SourceCount, &Dest->Normal, VerticesUsed, NormalsUsed,
-                             VertexMap, NormalMap);
-    if (Tex0Map != nullptr)
-        TriMeshCompactStream(&Source->Tex[0], SourceCount, &Dest->Tex[0], VerticesUsed, Tex0Used,
-                             VertexMap, Tex0Map);
-    if (Tex1Map != nullptr)
-        TriMeshCompactStream(&Source->Tex[1], SourceCount, &Dest->Tex[1], VerticesUsed, Tex1Used,
-                             VertexMap, Tex1Map);
-    if (ColorMap != nullptr)
-        TriMeshCompactStream(&Source->Diffuse, SourceCount, &Dest->Diffuse, VerticesUsed, ColorsUsed,
-                             VertexMap, ColorMap);
-    delete[] (const unsigned char*)VertexMap;
-    delete[] (const unsigned char*)PositionMap;
-    delete[] (const unsigned char*)NormalMap;
-    delete[] (const unsigned char*)Tex0Map;
-    delete[] (const unsigned char*)Tex1Map;
-    delete[] (const unsigned char*)ColorMap;
+    dest->srcCount = verticesUsed;
+    const long sourceCount = (long)source->srcCount;
+    if (positionMap != nullptr)
+        TriMeshCompactStream(&source->position, sourceCount, &dest->position, verticesUsed, positionsUsed,
+                             vertexMap, positionMap);
+    if (normalMap != nullptr)
+        TriMeshCompactStream(&source->normal, sourceCount, &dest->normal, verticesUsed, normalsUsed,
+                             vertexMap, normalMap);
+    if (tex0Map != nullptr)
+        TriMeshCompactStream(&source->tex[0], sourceCount, &dest->tex[0], verticesUsed, tex0Used,
+                             vertexMap, tex0Map);
+    if (tex1Map != nullptr)
+        TriMeshCompactStream(&source->tex[1], sourceCount, &dest->tex[1], verticesUsed, tex1Used,
+                             vertexMap, tex1Map);
+    if (colorMap != nullptr)
+        TriMeshCompactStream(&source->diffuse, sourceCount, &dest->diffuse, verticesUsed, colorsUsed,
+                             vertexMap, colorMap);
+    delete[] (const unsigned char*)vertexMap;
+    delete[] (const unsigned char*)positionMap;
+    delete[] (const unsigned char*)normalMap;
+    delete[] (const unsigned char*)tex0Map;
+    delete[] (const unsigned char*)tex1Map;
+    delete[] (const unsigned char*)colorMap;
     return 0;
 }
 
@@ -2196,224 +2196,224 @@ static int TriMeshCompactInto(FTriMeshGroup** List, int GroupCount, const FRpVer
 // jne`), which FUN_06c26700 never returns: its -1 means every shared vertex is used and nothing
 // was written, and retail then keeps the fresh, empty descriptor. The port copies the shared
 // descriptor on -1.
-void FTriMeshGroup::PrivatizeVertices()
+void TriMeshGroup::PrivatizeVertices()
 {
-    if (Vertices != SharedVertices)
+    if (m_Vertices != m_SharedVertices)
         return;
-    Vertices = TriMeshDescNew();
-    FTriMeshGroup* List[1];
-    List[0] = this;
-    if (TriMeshCompactInto(List, 1, SharedVertices, Vertices) == -1)
-        TriMeshDescCopy(SharedVertices, Vertices);
+    m_Vertices = TriMeshDescNew();
+    TriMeshGroup* list[1];
+    list[0] = this;
+    if (TriMeshCompactInto(list, 1, m_SharedVertices, m_Vertices) == -1)
+        TriMeshDescCopy(m_SharedVertices, m_Vertices);
 }
 
-// FUN_06c26610: in EditMode 2 the edited group is made private (FUN_06c27aa0). 0.
-int FTriMeshArch::PrivatizeCursorGroup()
+// FUN_06c26610: in m_EditMode 2 the edited group is made private (FUN_06c27aa0). 0.
+int CTriMeshArch::PrivatizeCursorGroup()
 {
-    if (EditMode == kMeshOpenEdit)
-        Groups[Cursor]->PrivatizeVertices();
+    if (m_EditMode == MESH_OPEN_EDIT)
+        m_Groups[m_Cursor]->PrivatizeVertices();
     return 0;
 }
 
 // FUN_06c26630.
-int FTriMeshArch::ShareGroupVertices(bool bAll)
+int CTriMeshArch::ShareGroupVertices(bool all)
 {
-    const size_t Size = (Groups.data() == nullptr) ? 0 : Groups.size();
-    FTriMeshGroup** Shared = reinterpret_cast<FTriMeshGroup**>(new unsigned char[Size * 4]);
-    int SharedCount = 0;
-    for (size_t Index = 0; Index < Groups.size(); ++Index)
+    const size_t size = (m_Groups.data() == nullptr) ? 0 : m_Groups.size();
+    TriMeshGroup** shared = reinterpret_cast<TriMeshGroup**>(new unsigned char[size * 4]);
+    int sharedCount = 0;
+    for (size_t index = 0; index < m_Groups.size(); ++index)
     {
-        FTriMeshGroup* Group = Groups[Index];
-        if (Group->Vertices == Group->SharedVertices)
+        TriMeshGroup* group = m_Groups[index];
+        if (group->m_Vertices == group->m_SharedVertices)
         {
-            Shared[SharedCount] = Group;
-            SharedCount += 1;
+            shared[sharedCount] = group;
+            sharedCount += 1;
         }
     }
-    if (SharedCount <= 0)
-        TriMeshDescFree(&Vertices);
-    else if ((Groups.data() != nullptr && (size_t)SharedCount < Groups.size()) || bAll)
+    if (sharedCount <= 0)
+        TriMeshDescFree(&m_Vertices);
+    else if ((m_Groups.data() != nullptr && (size_t)sharedCount < m_Groups.size()) || all)
     {
-        FRpVertexSrcDesc Compacted;
-        std::memset(&Compacted, 0, sizeof(Compacted));
-        if (TriMeshCompactInto(Shared, SharedCount, &Vertices, &Compacted) == 0)
+        RpVertexSrcDesc compacted;
+        std::memset(&compacted, 0, sizeof(compacted));
+        if (TriMeshCompactInto(shared, sharedCount, &m_Vertices, &compacted) == 0)
         {
-            TriMeshDescFree(&Vertices);
-            Vertices = Compacted;
+            TriMeshDescFree(&m_Vertices);
+            m_Vertices = compacted;
         }
     }
-    delete[] (const unsigned char*)Shared;
+    delete[] (const unsigned char*)shared;
     return 0;
 }
 
 // Copies Count elements of Bytes bytes from Source (at SourceStride) to Dest + (Offset + i) *
 // DestStride -- the element loops of FUN_06c25140.
-static void TriMeshAppendElements(unsigned char* Dest, unsigned long DestStride, unsigned long Offset,
-                                  const unsigned char* Source, unsigned long SourceStride, unsigned long Count,
-                                  unsigned long Bytes)
+static void TriMeshAppendElements(unsigned char* dest, unsigned long destStride, unsigned long offset,
+                                  const unsigned char* source, unsigned long sourceStride, unsigned long count,
+                                  unsigned long bytes)
 {
-    for (unsigned long Element = 0; Element < Count; ++Element)
-        std::memcpy(Dest + (Element + Offset) * DestStride, Source + SourceStride * Element, Bytes);
+    for (unsigned long element = 0; element < count; ++element)
+        std::memcpy(dest + (element + offset) * destStride, source + sourceStride * element, bytes);
 }
 
 // The index loops of FUN_06c25140: Dest[VertexOffset + v] = Source[v] + ElementOffset.
-static void TriMeshAppendIndices(unsigned long* Dest, unsigned long VertexOffset, const unsigned long* Source,
-                                 unsigned long VertexCount, unsigned long ElementOffset)
+static void TriMeshAppendIndices(unsigned long* dest, unsigned long vertexOffset, const unsigned long* source,
+                                 unsigned long vertexCount, unsigned long elementOffset)
 {
-    unsigned long* Out = Dest + VertexOffset;
-    const unsigned long* In = Source;
-    for (unsigned long Vertex = 0; Vertex < VertexCount; ++Vertex)
-        Out[Vertex] = In[Vertex] + ElementOffset;
+    unsigned long* out = dest + vertexOffset;
+    const unsigned long* in = source;
+    for (unsigned long vertex = 0; vertex < vertexCount; ++vertex)
+        out[vertex] = in[vertex] + elementOffset;
 }
 
 // FUN_06c25140.
-int FTriMeshArch::CompactVertices()
+int CTriMeshArch::CompactVertices()
 {
-    FTriMeshGroup** Begin = Groups.data();
-    const size_t Count = Groups.size();
-    FTriMeshGroup* First = Begin[0];
-    unsigned char bSame = 1;
-    unsigned long SumVertices = 0;
-    unsigned long SumPositions = 0;
-    unsigned long SumNormals = 0;
-    unsigned long SumTex0 = 0;
-    unsigned long SumTex1 = 0;
-    unsigned long SumColors = 0;
-    for (size_t Index = 0; Index < Count; ++Index)
+    TriMeshGroup** begin = m_Groups.data();
+    const size_t count = m_Groups.size();
+    TriMeshGroup* first = begin[0];
+    unsigned char same = 1;
+    unsigned long sumVertices = 0;
+    unsigned long sumPositions = 0;
+    unsigned long sumNormals = 0;
+    unsigned long sumTex0 = 0;
+    unsigned long sumTex1 = 0;
+    unsigned long sumColors = 0;
+    for (size_t index = 0; index < count; ++index)
     {
-        const FRpVertexSrcDesc* Desc = Begin[Index]->Vertices;
-        if (Desc == &Vertices)
+        const RpVertexSrcDesc* desc = begin[index]->m_Vertices;
+        if (desc == &m_Vertices)
             return 0;
-        if (First->Vertices->SrcFvf == Desc->SrcFvf && First->Vertices->Flags == Desc->Flags)
+        if (first->m_Vertices->srcFvf == desc->srcFvf && first->m_Vertices->flags == desc->flags)
         {
-            const unsigned long Fvf = Desc->SrcFvf;
-            SumVertices += Desc->SrcCount;
-            if (((unsigned char)Fvf & D3DFVF_XYZ) != 0)
-                SumPositions += Desc->Position.Count;
-            if (((unsigned char)Fvf & D3DFVF_NORMAL) != 0)
-                SumNormals += Desc->Normal.Count;
-            if ((Fvf & D3DFVF_TEXCOUNT_MASK) >= D3DFVF_TEX1)
-                SumTex0 += Desc->Tex[0].Count;
-            if ((Fvf & D3DFVF_TEXCOUNT_MASK) >= D3DFVF_TEX2)
-                SumTex1 += Desc->Tex[1].Count;
-            if (((unsigned char)Fvf & D3DFVF_DIFFUSE) != 0)
-                SumColors += Desc->Diffuse.Count;
+            const unsigned long fvf = desc->srcFvf;
+            sumVertices += desc->srcCount;
+            if (((unsigned char)fvf & D3DFVF_XYZ) != 0)
+                sumPositions += desc->position.count;
+            if (((unsigned char)fvf & D3DFVF_NORMAL) != 0)
+                sumNormals += desc->normal.count;
+            if ((fvf & D3DFVF_TEXCOUNT_MASK) >= D3DFVF_TEX1)
+                sumTex0 += desc->tex[0].count;
+            if ((fvf & D3DFVF_TEXCOUNT_MASK) >= D3DFVF_TEX2)
+                sumTex1 += desc->tex[1].count;
+            if (((unsigned char)fvf & D3DFVF_DIFFUSE) != 0)
+                sumColors += desc->diffuse.count;
         }
         else
-            bSame = 0;
+            same = 0;
     }
-    TriMeshDescFree(&Vertices);
-    if (bSame == 0)
+    TriMeshDescFree(&m_Vertices);
+    if (same == 0)
         return 0;
-    if (Begin != nullptr && Count == 1)
+    if (begin != nullptr && count == 1)
     {
-        Vertices = *Begin[0]->Vertices;
-        delete Begin[0]->Vertices;
-        Begin[0]->Vertices = &Vertices;
+        m_Vertices = *begin[0]->m_Vertices;
+        delete begin[0]->m_Vertices;
+        begin[0]->m_Vertices = &m_Vertices;
         return 0;
     }
 
-    const FRpVertexSrcDesc* FirstDesc = First->Vertices;
-    Vertices.Flags = FirstDesc->Flags;
-    Vertices.SrcFvf = FirstDesc->SrcFvf;
-    Vertices.SrcCount = SumVertices;
-    Vertices.Position.Count = SumPositions;
-    Vertices.Position.ByteSize = FirstDesc->Position.ByteSize;
-    Vertices.Position.Stride = FirstDesc->Position.Stride;
-    Vertices.Position.IndexArray = (unsigned long*)new unsigned char[SumVertices * 4];
-    Vertices.Position.Base = new unsigned char[FirstDesc->Position.Stride * SumPositions];
-    if (SumNormals != 0)
+    const RpVertexSrcDesc* firstDesc = first->m_Vertices;
+    m_Vertices.flags = firstDesc->flags;
+    m_Vertices.srcFvf = firstDesc->srcFvf;
+    m_Vertices.srcCount = sumVertices;
+    m_Vertices.position.count = sumPositions;
+    m_Vertices.position.byteSize = firstDesc->position.byteSize;
+    m_Vertices.position.stride = firstDesc->position.stride;
+    m_Vertices.position.indexArray = (unsigned long*)new unsigned char[sumVertices * 4];
+    m_Vertices.position.base = new unsigned char[firstDesc->position.stride * sumPositions];
+    if (sumNormals != 0)
     {
-        Vertices.Normal.Count = SumNormals;
-        Vertices.Normal.ByteSize = FirstDesc->Normal.ByteSize;
-        Vertices.Normal.Stride = FirstDesc->Normal.Stride;
-        Vertices.Normal.IndexArray = (unsigned long*)new unsigned char[SumVertices * 4];
-        Vertices.Normal.Base = new unsigned char[FirstDesc->Normal.Stride * SumNormals];
+        m_Vertices.normal.count = sumNormals;
+        m_Vertices.normal.byteSize = firstDesc->normal.byteSize;
+        m_Vertices.normal.stride = firstDesc->normal.stride;
+        m_Vertices.normal.indexArray = (unsigned long*)new unsigned char[sumVertices * 4];
+        m_Vertices.normal.base = new unsigned char[firstDesc->normal.stride * sumNormals];
     }
-    if (SumTex0 != 0)
+    if (sumTex0 != 0)
     {
-        Vertices.Tex[0].Count = SumTex0;
-        Vertices.Tex[0].ByteSize = FirstDesc->Tex[0].ByteSize;
-        Vertices.Tex[0].Stride = FirstDesc->Tex[0].Stride;
-        Vertices.Tex[0].IndexArray = (unsigned long*)new unsigned char[SumVertices * 4];
-        Vertices.Tex[0].Base = new unsigned char[FirstDesc->Tex[0].Stride * SumTex0];
+        m_Vertices.tex[0].count = sumTex0;
+        m_Vertices.tex[0].byteSize = firstDesc->tex[0].byteSize;
+        m_Vertices.tex[0].stride = firstDesc->tex[0].stride;
+        m_Vertices.tex[0].indexArray = (unsigned long*)new unsigned char[sumVertices * 4];
+        m_Vertices.tex[0].base = new unsigned char[firstDesc->tex[0].stride * sumTex0];
     }
-    if (SumTex1 != 0)
+    if (sumTex1 != 0)
     {
-        Vertices.Tex[1].Count = SumTex1;
-        Vertices.Tex[1].ByteSize = FirstDesc->Tex[1].ByteSize;
-        Vertices.Tex[1].Stride = FirstDesc->Tex[1].Stride;
-        Vertices.Tex[1].IndexArray = (unsigned long*)new unsigned char[SumVertices * 4];
-        Vertices.Tex[1].Base = new unsigned char[FirstDesc->Tex[1].Stride * SumTex1];
+        m_Vertices.tex[1].count = sumTex1;
+        m_Vertices.tex[1].byteSize = firstDesc->tex[1].byteSize;
+        m_Vertices.tex[1].stride = firstDesc->tex[1].stride;
+        m_Vertices.tex[1].indexArray = (unsigned long*)new unsigned char[sumVertices * 4];
+        m_Vertices.tex[1].base = new unsigned char[firstDesc->tex[1].stride * sumTex1];
     }
-    if (SumColors != 0)
+    if (sumColors != 0)
     {
-        Vertices.Diffuse.Count = SumColors;
-        Vertices.Diffuse.ByteSize = FirstDesc->Diffuse.ByteSize;
-        Vertices.Diffuse.Stride = FirstDesc->Diffuse.Stride;
-        Vertices.Diffuse.IndexArray = (unsigned long*)new unsigned char[SumVertices * 4];
-        Vertices.Diffuse.Base = new unsigned char[FirstDesc->Diffuse.Stride * SumColors];
+        m_Vertices.diffuse.count = sumColors;
+        m_Vertices.diffuse.byteSize = firstDesc->diffuse.byteSize;
+        m_Vertices.diffuse.stride = firstDesc->diffuse.stride;
+        m_Vertices.diffuse.indexArray = (unsigned long*)new unsigned char[sumVertices * 4];
+        m_Vertices.diffuse.base = new unsigned char[firstDesc->diffuse.stride * sumColors];
     }
 
-    unsigned long DoneVertices = 0;
-    unsigned long DonePositions = 0;
-    unsigned long DoneNormals = 0;
-    unsigned long DoneTex0 = 0;
-    unsigned long DoneTex1 = 0;
-    unsigned long DoneColors = 0;
-    for (size_t Index = 0; Index < Count; ++Index)
+    unsigned long doneVertices = 0;
+    unsigned long donePositions = 0;
+    unsigned long doneNormals = 0;
+    unsigned long doneTex0 = 0;
+    unsigned long doneTex1 = 0;
+    unsigned long doneColors = 0;
+    for (size_t index = 0; index < count; ++index)
     {
-        FTriMeshGroup* Group = Begin[Index];
-        Group->Unrebase();
-        for (unsigned long Corner = 0; Corner < Group->IndexCount; ++Corner)
-            Group->Indices[Corner] = (unsigned short)(
-                Group->Indices[Corner] + (unsigned short)DoneVertices);
-        FRpVertexSrcDesc* Desc = Group->Vertices;
-        unsigned long* PositionOut = (unsigned long*)Vertices.Position.IndexArray;
-        TriMeshAppendIndices(PositionOut, DoneVertices, Desc->Position.IndexArray, Desc->SrcCount, DonePositions);
-        TriMeshAppendElements((unsigned char*)Vertices.Position.Base, Vertices.Position.Stride,
-                              DonePositions, Desc->Position.Base, Desc->Position.Stride, Desc->Position.Count, 0xC);
-        if (SumNormals != 0)
+        TriMeshGroup* group = begin[index];
+        group->Unrebase();
+        for (unsigned long corner = 0; corner < group->m_IndexCount; ++corner)
+            group->m_Indices[corner] = (unsigned short)(
+                group->m_Indices[corner] + (unsigned short)doneVertices);
+        RpVertexSrcDesc* desc = group->m_Vertices;
+        unsigned long* positionOut = (unsigned long*)m_Vertices.position.indexArray;
+        TriMeshAppendIndices(positionOut, doneVertices, desc->position.indexArray, desc->srcCount, donePositions);
+        TriMeshAppendElements((unsigned char*)m_Vertices.position.base, m_Vertices.position.stride,
+                              donePositions, desc->position.base, desc->position.stride, desc->position.count, 0xC);
+        if (sumNormals != 0)
         {
-            TriMeshAppendIndices((unsigned long*)Vertices.Normal.IndexArray, DoneVertices,
-                                 Desc->Normal.IndexArray, Desc->SrcCount, DoneNormals);
-            TriMeshAppendElements((unsigned char*)Vertices.Normal.Base, Vertices.Normal.Stride,
-                                  DoneNormals, Desc->Normal.Base, Desc->Normal.Stride, Desc->Normal.Count, 0xC);
+            TriMeshAppendIndices((unsigned long*)m_Vertices.normal.indexArray, doneVertices,
+                                 desc->normal.indexArray, desc->srcCount, doneNormals);
+            TriMeshAppendElements((unsigned char*)m_Vertices.normal.base, m_Vertices.normal.stride,
+                                  doneNormals, desc->normal.base, desc->normal.stride, desc->normal.count, 0xC);
         }
-        if (SumTex0 != 0)
+        if (sumTex0 != 0)
         {
-            TriMeshAppendIndices((unsigned long*)Vertices.Tex[0].IndexArray, DoneVertices,
-                                 Desc->Tex[0].IndexArray, Desc->SrcCount, DoneTex0);
-            TriMeshAppendElements((unsigned char*)(Vertices.Tex[0].Base), Vertices.Tex[0].Stride,
-                                  DoneTex0, Desc->Tex[0].Base, Desc->Tex[0].Stride, Desc->Tex[0].Count,
-                                  Vertices.Tex[0].ByteSize);
+            TriMeshAppendIndices((unsigned long*)m_Vertices.tex[0].indexArray, doneVertices,
+                                 desc->tex[0].indexArray, desc->srcCount, doneTex0);
+            TriMeshAppendElements((unsigned char*)(m_Vertices.tex[0].base), m_Vertices.tex[0].stride,
+                                  doneTex0, desc->tex[0].base, desc->tex[0].stride, desc->tex[0].count,
+                                  m_Vertices.tex[0].byteSize);
         }
-        if (SumTex1 != 0)
+        if (sumTex1 != 0)
         {
-            TriMeshAppendIndices((unsigned long*)Vertices.Tex[1].IndexArray, DoneVertices,
-                                 Desc->Tex[1].IndexArray, Desc->SrcCount, DoneTex1);
-            TriMeshAppendElements((unsigned char*)(Vertices.Tex[1].Base), Vertices.Tex[1].Stride,
-                                  DoneTex1, Desc->Tex[1].Base, Desc->Tex[1].Stride, Desc->Tex[1].Count,
-                                  Vertices.Tex[1].ByteSize);
+            TriMeshAppendIndices((unsigned long*)m_Vertices.tex[1].indexArray, doneVertices,
+                                 desc->tex[1].indexArray, desc->srcCount, doneTex1);
+            TriMeshAppendElements((unsigned char*)(m_Vertices.tex[1].base), m_Vertices.tex[1].stride,
+                                  doneTex1, desc->tex[1].base, desc->tex[1].stride, desc->tex[1].count,
+                                  m_Vertices.tex[1].byteSize);
         }
-        if (SumColors != 0)
+        if (sumColors != 0)
         {
-            TriMeshAppendIndices((unsigned long*)Vertices.Diffuse.IndexArray, DoneVertices,
-                                 Desc->Diffuse.IndexArray, Desc->SrcCount, DoneColors);
-            TriMeshAppendElements((unsigned char*)Vertices.Diffuse.Base, Vertices.Diffuse.Stride,
-                                  DoneColors, Desc->Diffuse.Base, Desc->Diffuse.Stride, Desc->Diffuse.Count,
-                                  Vertices.Diffuse.ByteSize);
+            TriMeshAppendIndices((unsigned long*)m_Vertices.diffuse.indexArray, doneVertices,
+                                 desc->diffuse.indexArray, desc->srcCount, doneColors);
+            TriMeshAppendElements((unsigned char*)m_Vertices.diffuse.base, m_Vertices.diffuse.stride,
+                                  doneColors, desc->diffuse.base, desc->diffuse.stride, desc->diffuse.count,
+                                  m_Vertices.diffuse.byteSize);
         }
-        DoneVertices += Desc->SrcCount;
-        DoneNormals += Desc->Normal.Count;
-        DoneTex0 += Desc->Tex[0].Count;
-        DoneTex1 += Desc->Tex[1].Count;
-        DonePositions += Desc->Position.Count;
-        DoneColors += Desc->Diffuse.Count;
-        TriMeshDescFree(Desc);
-        delete Desc;
-        Group->Vertices = &Vertices;
-        Group->Rebase();
+        doneVertices += desc->srcCount;
+        doneNormals += desc->normal.count;
+        doneTex0 += desc->tex[0].count;
+        doneTex1 += desc->tex[1].count;
+        donePositions += desc->position.count;
+        doneColors += desc->diffuse.count;
+        TriMeshDescFree(desc);
+        delete desc;
+        group->m_Vertices = &m_Vertices;
+        group->Rebase();
     }
     return 0;
 }
@@ -2423,507 +2423,507 @@ int FTriMeshArch::CompactVertices()
 // ---------------------------------------------------------------------------------------
 
 // FUN_06c27ba0.
-unsigned long FTriMeshGroup::ClassifyTriangle(int Triangle, const float* Plane, float PlaneD) const
+unsigned long TriMeshGroup::ClassifyTriangle(int triangle, const float* plane, float planeD) const
 {
-    const FRpVertexSrcDesc* Desc = Vertices;
-    const unsigned long* PositionIndices = Desc->Position.IndexArray;
-    const unsigned long Stride = Desc->Position.Stride;
-    const unsigned char* Base = Desc->Position.Base;
-    const unsigned short* Corner = Indices + Triangle * 3;
-    const float* P0 = (const float*)(Base + PositionIndices[Corner[0]] * Stride);
-    const float* P1 = (const float*)(Base + PositionIndices[Corner[1]] * Stride);
-    const float* P2 = (const float*)(Base + PositionIndices[Corner[2]] * Stride);
-    const double NegD = -(double)PlaneD;
-    const double Dot0 = (double)P0[2] * Plane[2] + (double)P0[1] * Plane[1] +
-                        (double)Plane[0] * P0[0];
-    const double Dot1 = (double)P1[2] * Plane[2] + (double)P1[1] * Plane[1] +
-                        (double)Plane[0] * P1[0];
-    const double Dot2 = (double)P2[2] * Plane[2] + (double)P2[1] * Plane[1] +
-                        (double)Plane[0] * P2[0];
-    const int Side0 = (Dot0 > NegD) ? 1 : 2;
-    const int Side1 = (Dot1 > NegD) ? 1 : 2;
-    const int Side2 = (Dot2 > NegD) ? 1 : 2;
-    if (Side0 == 1)
+    const RpVertexSrcDesc* desc = m_Vertices;
+    const unsigned long* positionIndices = desc->position.indexArray;
+    const unsigned long stride = desc->position.stride;
+    const unsigned char* base = desc->position.base;
+    const unsigned short* corner = m_Indices + triangle * 3;
+    const float* p0 = (const float*)(base + positionIndices[corner[0]] * stride);
+    const float* p1 = (const float*)(base + positionIndices[corner[1]] * stride);
+    const float* p2 = (const float*)(base + positionIndices[corner[2]] * stride);
+    const double negD = -(double)planeD;
+    const double dot0 = (double)p0[2] * plane[2] + (double)p0[1] * plane[1] +
+                        (double)plane[0] * p0[0];
+    const double dot1 = (double)p1[2] * plane[2] + (double)p1[1] * plane[1] +
+                        (double)plane[0] * p1[0];
+    const double dot2 = (double)p2[2] * plane[2] + (double)p2[1] * plane[1] +
+                        (double)plane[0] * p2[0];
+    const int side0 = (dot0 > negD) ? 1 : 2;
+    const int side1 = (dot1 > negD) ? 1 : 2;
+    const int side2 = (dot2 > negD) ? 1 : 2;
+    if (side0 == 1)
     {
-        if (Side1 == 1)
-            return (Side2 == 1) ? TriMeshTriangleAllFront : TriMeshTriangleFrontFrontBack;
-        return (Side2 == 1) ? TriMeshTriangleFrontBackFront : TriMeshTriangleFrontBackBack;
+        if (side1 == 1)
+            return (side2 == 1) ? TRI_MESH_TRIANGLE_ALL_FRONT : TRI_MESH_TRIANGLE_FRONT_FRONT_BACK;
+        return (side2 == 1) ? TRI_MESH_TRIANGLE_FRONT_BACK_FRONT : TRI_MESH_TRIANGLE_FRONT_BACK_BACK;
     }
-    if (Side1 == 2)
-        return (Side2 == 2) ? TriMeshTriangleAllBack : TriMeshTriangleBackBackFront;
-    return (Side2 == 2) ? TriMeshTriangleBackFrontBack : TriMeshTriangleBackFrontFront;
+    if (side1 == 2)
+        return (side2 == 2) ? TRI_MESH_TRIANGLE_ALL_BACK : TRI_MESH_TRIANGLE_BACK_BACK_FRONT;
+    return (side2 == 2) ? TRI_MESH_TRIANGLE_BACK_FRONT_BACK : TRI_MESH_TRIANGLE_BACK_FRONT_FRONT;
 }
 
 // FUN_06c27b00.
-void FTriMeshGroup::CopyTriangles(const FTriMeshGroup* Source, const unsigned long* Classes, unsigned long Wanted, unsigned long Count)
+void TriMeshGroup::CopyTriangles(const TriMeshGroup* source, const unsigned long* classes, unsigned long wanted, unsigned long count)
 {
-    IndexCount = Count * 3;
-    Indices = (unsigned short*)new unsigned char[IndexCount * 2];
-    unsigned long Written = 0;
-    const unsigned long Triangles = Source->IndexCount / 3;
-    for (unsigned long Triangle = 0; Triangle < Triangles; ++Triangle)
+    m_IndexCount = count * 3;
+    m_Indices = (unsigned short*)new unsigned char[m_IndexCount * 2];
+    unsigned long written = 0;
+    const unsigned long triangles = source->m_IndexCount / 3;
+    for (unsigned long triangle = 0; triangle < triangles; ++triangle)
     {
-        if (Classes[Triangle] != Wanted)
+        if (classes[triangle] != wanted)
             continue;
-        Indices[Written] = Source->Indices[Triangle * 3];
-        Indices[Written + 1] = Source->Indices[Triangle * 3 + 1];
-        Indices[Written + 2] = Source->Indices[Triangle * 3 + 2];
-        Written += 3;
+        m_Indices[written] = source->m_Indices[triangle * 3];
+        m_Indices[written + 1] = source->m_Indices[triangle * 3 + 1];
+        m_Indices[written + 2] = source->m_Indices[triangle * 3 + 2];
+        written += 3;
     }
     PrivatizeVertices();
 }
 
 // FUN_06c24d00.
-int FTriMeshArch::SplitByPlane(const float* Plane, float PlaneD, unsigned char SplitFlags,
-                               FTriMeshArch** OutFront, FTriMeshArch** OutBack)
+int CTriMeshArch::SplitByPlane(const float* plane, float planeD, unsigned char splitFlags,
+                               CTriMeshArch** outFront, CTriMeshArch** outBack)
 {
-    *OutFront = new FTriMeshArch();
-    *OutBack = new FTriMeshArch();
-    for (size_t GroupIndex = 0; GroupIndex < Groups.size(); ++GroupIndex)
+    *outFront = new CTriMeshArch();
+    *outBack = new CTriMeshArch();
+    for (size_t groupIndex = 0; groupIndex < m_Groups.size(); ++groupIndex)
     {
-        FTriMeshGroup* Source = Groups[GroupIndex];
-        const unsigned char bStrip = (Source->Type == D3DPT_TRIANGLESTRIP) ? 1 : 0;
-        int FrontCount = 0;
-        int BackCount = 0;
-        int StraddleCount = 0;
-        unsigned short* StripIndices = nullptr;
-        unsigned long StripCount = 0;
-        if (bStrip != 0)
+        TriMeshGroup* source = m_Groups[groupIndex];
+        const unsigned char strip = (source->m_Type == D3DPT_TRIANGLESTRIP) ? 1 : 0;
+        int frontCount = 0;
+        int backCount = 0;
+        int straddleCount = 0;
+        unsigned short* stripIndices = nullptr;
+        unsigned long stripCount = 0;
+        if (strip != 0)
         {
-            StripCount = Source->IndexCount;
-            StripIndices = Source->Indices;
-            const unsigned long Slots = StripCount - 2;
+            stripCount = source->m_IndexCount;
+            stripIndices = source->m_Indices;
+            const unsigned long slots = stripCount - 2;
             // Retail allocates (n-2)*2 bytes (06c24d9c) for up to 3 * Slots ushorts written; the
             // port allocates 3 * Slots, as ConvertStripToList (FUN_06c29090) does.
-            unsigned short* List = (unsigned short*)new unsigned char[Slots * 3 * 2];
-            Source->Indices = List;
-            Source->IndexCount = 0;
-            for (unsigned long Index = 0; Index < Slots; ++Index)
+            unsigned short* list = (unsigned short*)new unsigned char[slots * 3 * 2];
+            source->m_Indices = list;
+            source->m_IndexCount = 0;
+            for (unsigned long index = 0; index < slots; ++index)
             {
-                const unsigned short A = StripIndices[Index];
-                const unsigned short B = StripIndices[Index + 1];
-                const unsigned short C = StripIndices[Index + 2];
-                if (A == B || B == C || C == A)
+                const unsigned short a = stripIndices[index];
+                const unsigned short b = stripIndices[index + 1];
+                const unsigned short c = stripIndices[index + 2];
+                if (a == b || b == c || c == a)
                     continue;
-                List[Source->IndexCount] = A;
-                if ((Index & 1) != 0)
+                list[source->m_IndexCount] = a;
+                if ((index & 1) != 0)
                 {
-                    List[Source->IndexCount + 1] = C;
-                    List[Source->IndexCount + 2] = B;
+                    list[source->m_IndexCount + 1] = c;
+                    list[source->m_IndexCount + 2] = b;
                 }
                 else
                 {
-                    List[Source->IndexCount + 1] = B;
-                    List[Source->IndexCount + 2] = C;
+                    list[source->m_IndexCount + 1] = b;
+                    list[source->m_IndexCount + 2] = c;
                 }
-                Source->IndexCount += 3;
+                source->m_IndexCount += 3;
             }
-            Source->Type = D3DPT_TRIANGLELIST;
+            source->m_Type = D3DPT_TRIANGLELIST;
         }
 
-        const int Triangles = (int)(Source->IndexCount / 3);
-        unsigned long* Classes = (unsigned long*)new unsigned char[(unsigned long)Triangles * 4];
-        for (int Triangle = 0; Triangle < Triangles; ++Triangle)
+        const int triangles = (int)(source->m_IndexCount / 3);
+        unsigned long* classes = (unsigned long*)new unsigned char[(unsigned long)triangles * 4];
+        for (int triangle = 0; triangle < triangles; ++triangle)
         {
-            const unsigned long Class = Source->ClassifyTriangle(Triangle, Plane, PlaneD);
-            Classes[Triangle] = Class;
-            if (Class == TriMeshTriangleAllFront)
-                FrontCount += 1;
-            else if (Class == TriMeshTriangleAllBack)
-                BackCount += 1;
-            else if ((SplitFlags & 0x1) == 0 && (Class & TriMeshTriangleStraddles) != 0)
+            const unsigned long classValue = source->ClassifyTriangle(triangle, plane, planeD);
+            classes[triangle] = classValue;
+            if (classValue == TRI_MESH_TRIANGLE_ALL_FRONT)
+                frontCount += 1;
+            else if (classValue == TRI_MESH_TRIANGLE_ALL_BACK)
+                backCount += 1;
+            else if ((splitFlags & 0x1) == 0 && (classValue & TRI_MESH_TRIANGLE_STRADDLES) != 0)
             {
-                if ((SplitFlags & 0xC) != 0)
-                    StraddleCount += 1;
-                else if ((Class & (TriMeshPatternFrontFrontBack | TriMeshPatternFrontBackFront | TriMeshPatternBackFrontFront)) != 0)
+                if ((splitFlags & 0xC) != 0)
+                    straddleCount += 1;
+                else if ((classValue & (TRI_MESH_PATTERN_FRONT_FRONT_BACK | TRI_MESH_PATTERN_FRONT_BACK_FRONT | TRI_MESH_PATTERN_BACK_FRONT_FRONT)) != 0)
                 {
-                    Classes[Triangle] = TriMeshTriangleAllFront;
-                    FrontCount += 1;
+                    classes[triangle] = TRI_MESH_TRIANGLE_ALL_FRONT;
+                    frontCount += 1;
                 }
                 else
                 {
-                    Classes[Triangle] = TriMeshTriangleAllBack;
-                    BackCount += 1;
+                    classes[triangle] = TRI_MESH_TRIANGLE_ALL_BACK;
+                    backCount += 1;
                 }
             }
         }
 
-        FTriMeshGroup* Front = TriMeshGroupNew();
-        Front->CopyHeader(Source);
-        Front->Vertices = &(*OutFront)->Vertices;
-        Front->SharedVertices = Front->Vertices;
-        FTriMeshGroup* Back = TriMeshGroupNew();
-        Back->CopyHeader(Source);
-        Back->Vertices = &(*OutBack)->Vertices;
-        Back->SharedVertices = Back->Vertices;
-        if (FrontCount > 0)
+        TriMeshGroup* front = TriMeshGroupNew();
+        front->CopyHeader(source);
+        front->m_Vertices = &(*outFront)->m_Vertices;
+        front->m_SharedVertices = front->m_Vertices;
+        TriMeshGroup* back = TriMeshGroupNew();
+        back->CopyHeader(source);
+        back->m_Vertices = &(*outBack)->m_Vertices;
+        back->m_SharedVertices = back->m_Vertices;
+        if (frontCount > 0)
         {
-            Front->Vertices = Source->Vertices;
-            Front->SharedVertices = Front->Vertices;
-            Front->CopyTriangles(Source, Classes, TriMeshTriangleAllFront, (unsigned long)FrontCount);
-            Front->SharedVertices = &(*OutFront)->Vertices;
+            front->m_Vertices = source->m_Vertices;
+            front->m_SharedVertices = front->m_Vertices;
+            front->CopyTriangles(source, classes, TRI_MESH_TRIANGLE_ALL_FRONT, (unsigned long)frontCount);
+            front->m_SharedVertices = &(*outFront)->m_Vertices;
         }
-        if (BackCount > 0)
+        if (backCount > 0)
         {
-            Back->Vertices = Source->Vertices;
-            Back->SharedVertices = Back->Vertices;
-            Back->CopyTriangles(Source, Classes, TriMeshTriangleAllBack, (unsigned long)BackCount);
-            Back->SharedVertices = &(*OutBack)->Vertices;
+            back->m_Vertices = source->m_Vertices;
+            back->m_SharedVertices = back->m_Vertices;
+            back->CopyTriangles(source, classes, TRI_MESH_TRIANGLE_ALL_BACK, (unsigned long)backCount);
+            back->m_SharedVertices = &(*outBack)->m_Vertices;
         }
-        if (StraddleCount > 0)
-            Source->ClipStraddling(Front, Back, Classes, StraddleCount);
-        if (Front->IndexCount > 0)
+        if (straddleCount > 0)
+            source->ClipStraddling(front, back, classes, straddleCount);
+        if (front->m_IndexCount > 0)
         {
-            (*OutFront)->Groups.insert((*OutFront)->Groups.end(), 1, Front);
-            (*OutFront)->Cursor = (*OutFront)->Groups.size();
-        }
-        else
-        {
-            Front->ReleaseResources();
-            delete Front;
-        }
-        if (Back->IndexCount > 0)
-        {
-            (*OutBack)->Groups.insert((*OutBack)->Groups.end(), 1, Back);
-            (*OutBack)->Cursor = (*OutBack)->Groups.size();
+            (*outFront)->m_Groups.insert((*outFront)->m_Groups.end(), 1, front);
+            (*outFront)->m_Cursor = (*outFront)->m_Groups.size();
         }
         else
         {
-            Back->ReleaseResources();
-            delete Back;
+            front->ReleaseResources();
+            delete front;
         }
-        delete[] (const unsigned char*)Classes;
-        if (bStrip == 0)
+        if (back->m_IndexCount > 0)
+        {
+            (*outBack)->m_Groups.insert((*outBack)->m_Groups.end(), 1, back);
+            (*outBack)->m_Cursor = (*outBack)->m_Groups.size();
+        }
+        else
+        {
+            back->ReleaseResources();
+            delete back;
+        }
+        delete[] (const unsigned char*)classes;
+        if (strip == 0)
             continue;
 
-        delete[] (const unsigned char*)Source->Indices;
-        Source->Indices = StripIndices;
-        Source->IndexCount = StripCount;
-        Source->Type = D3DPT_TRIANGLESTRIP;
+        delete[] (const unsigned char*)source->m_Indices;
+        source->m_Indices = stripIndices;
+        source->m_IndexCount = stripCount;
+        source->m_Type = D3DPT_TRIANGLESTRIP;
     }
 
-    FTriMeshArch* FrontArch = *OutFront;
-    FTriMeshArch* BackArch = *OutBack;
-    if (FrontArch->Groups.data() != nullptr && !FrontArch->Groups.empty() && BackArch->Groups.data() != nullptr &&
-        !BackArch->Groups.empty())
+    CTriMeshArch* frontArch = *outFront;
+    CTriMeshArch* backArch = *outBack;
+    if (frontArch->m_Groups.data() != nullptr && !frontArch->m_Groups.empty() && backArch->m_Groups.data() != nullptr &&
+        !backArch->m_Groups.empty())
     {
-        FrontArch->CompactVertices();
-        BackArch->CompactVertices();
-        FrontArch->Flags = 1;
-        BackArch->Flags = 1;
-        FrontArch->Name[0] = '\0';
-        BackArch->Name[0] = '\0';
+        frontArch->CompactVertices();
+        backArch->CompactVertices();
+        frontArch->m_Flags = 1;
+        backArch->m_Flags = 1;
+        frontArch->m_Name[0] = '\0';
+        backArch->m_Name[0] = '\0';
         return 0;
     }
-    if (FrontArch != nullptr)
-        delete FrontArch;
-    *OutFront = nullptr;
-    if (BackArch != nullptr)
-        delete BackArch;
-    *OutBack = nullptr;
+    if (frontArch != nullptr)
+        delete frontArch;
+    *outFront = nullptr;
+    if (backArch != nullptr)
+        delete backArch;
+    *outBack = nullptr;
     return -1;
 }
 
 // FUN_06c28ed0 (cdecl; stream, old vertex count, new vertex count): the element buffer grows by
 // (New - Old) elements (Count elements copied over), the index array is reallocated to New dwords
 // (Old copied over). Count is not changed.
-static void TriMeshStreamGrow(FRpVertexStream* Stream, unsigned long OldCount, unsigned long NewCount)
+static void TriMeshStreamGrow(RpVertexStream* stream, unsigned long oldCount, unsigned long newCount)
 {
-    unsigned char* Elements = new unsigned char[(NewCount - OldCount + Stream->Count) * Stream->Stride];
-    std::memcpy(Elements, Stream->Base, Stream->Stride * Stream->Count);
-    delete[] Stream->Base;
-    Stream->Base = Elements;
-    unsigned long* Indices = (unsigned long*)new unsigned char[NewCount * 4];
-    std::memcpy(Indices, Stream->IndexArray, OldCount * 4);
-    delete[] (const unsigned char*)Stream->IndexArray;
-    Stream->IndexArray = Indices;
+    unsigned char* elements = new unsigned char[(newCount - oldCount + stream->count) * stream->stride];
+    std::memcpy(elements, stream->base, stream->stride * stream->count);
+    delete[] stream->base;
+    stream->base = elements;
+    unsigned long* indices = (unsigned long*)new unsigned char[newCount * 4];
+    std::memcpy(indices, stream->indexArray, oldCount * 4);
+    delete[] (const unsigned char*)stream->indexArray;
+    stream->indexArray = indices;
 }
 
-// One corner of FUN_06c27cc0's output: ByteSize bytes appended to the stream, the vertex's index
+// One corner of FUN_06c27cc0's output: byteSize bytes appended to the stream, the vertex's index
 // slot set to the element just written.
-static void TriMeshStreamAppend(FRpVertexStream* Stream, unsigned long Vertex, const unsigned char* Source)
+static void TriMeshStreamAppend(RpVertexStream* stream, unsigned long vertex, const unsigned char* source)
 {
-    std::memcpy((unsigned char*)Stream->Base + Stream->Stride * Stream->Count, Source, Stream->ByteSize);
-    ((unsigned long*)Stream->IndexArray)[Vertex] = Stream->Count;
-    Stream->Count += 1;
+    std::memcpy((unsigned char*)stream->base + stream->stride * stream->count, source, stream->byteSize);
+    ((unsigned long*)stream->indexArray)[vertex] = stream->count;
+    stream->count += 1;
 }
 
 // The element a vertex names in a stream (base + index[vertex] * stride).
-static const unsigned char* TriMeshStreamElement(const FRpVertexStream* Stream, unsigned short Vertex)
+static const unsigned char* TriMeshStreamElement(const RpVertexStream* stream, unsigned short vertex)
 {
-    const unsigned long* Indices = Stream->IndexArray;
-    return Stream->Base + Indices[Vertex] * Stream->Stride;
+    const unsigned long* indices = stream->indexArray;
+    return stream->base + indices[vertex] * stream->stride;
 }
 
 // One output vertex of FUN_06c27cc0: position always, normal / tex0 / tex1 / diffuse per the source FVF, then the group gets the new
-// vertex's index and SrcCount grows.
-static void TriMeshClipEmit(FRpVertexSrcDesc* Desc, FTriMeshGroup* Group, const unsigned char* Position,
-                            const unsigned char* Normal, const unsigned char* Tex0, const unsigned char* Tex1,
-                            const unsigned char* Color, bool bNormal, bool bTex0, bool bTex1, bool bColor)
+// vertex's index and srcCount grows.
+static void TriMeshClipEmit(RpVertexSrcDesc* desc, TriMeshGroup* group, const unsigned char* position,
+                            const unsigned char* normal, const unsigned char* tex0, const unsigned char* tex1,
+                            const unsigned char* color, bool normalFlag, bool tex0Flag, bool tex1Flag, bool colorFlag)
 {
-    TriMeshStreamAppend(&Desc->Position, Desc->SrcCount, Position);
-    if (bNormal)
-        TriMeshStreamAppend(&Desc->Normal, Desc->SrcCount, Normal);
-    if (bTex0)
-        TriMeshStreamAppend(&Desc->Tex[0], Desc->SrcCount, Tex0);
-    if (bTex1)
-        TriMeshStreamAppend(&Desc->Tex[1], Desc->SrcCount, Tex1);
-    if (bColor)
-        TriMeshStreamAppend(&Desc->Diffuse, Desc->SrcCount, Color);
-    Group->Indices[Group->IndexCount] = (unsigned short)Desc->SrcCount;
-    Group->IndexCount += 1;
-    Desc->SrcCount += 1;
+    TriMeshStreamAppend(&desc->position, desc->srcCount, position);
+    if (normalFlag)
+        TriMeshStreamAppend(&desc->normal, desc->srcCount, normal);
+    if (tex0Flag)
+        TriMeshStreamAppend(&desc->tex[0], desc->srcCount, tex0);
+    if (tex1Flag)
+        TriMeshStreamAppend(&desc->tex[1], desc->srcCount, tex1);
+    if (colorFlag)
+        TriMeshStreamAppend(&desc->diffuse, desc->srcCount, color);
+    group->m_Indices[group->m_IndexCount] = (unsigned short)desc->srcCount;
+    group->m_IndexCount += 1;
+    desc->srcCount += 1;
 }
 
 // A group still drawing its archetype's shared descriptor gets a zeroed private one carrying the
-// source's Flags, SrcFvf and the ByteSize / Stride of every stream.
-static void TriMeshClipPrepareDesc(FTriMeshGroup* Group, const FRpVertexSrcDesc* Source)
+// source's Flags, srcFvf and the byteSize / Stride of every stream.
+static void TriMeshClipPrepareDesc(TriMeshGroup* group, const RpVertexSrcDesc* source)
 {
-    if (Group->SharedVertices != Group->Vertices)
+    if (group->m_SharedVertices != group->m_Vertices)
         return;
-    FRpVertexSrcDesc* Desc = TriMeshDescNew();
-    Group->Vertices = Desc;
-    Desc->Flags = Source->Flags;
-    Desc->SrcFvf = Source->SrcFvf;
-    Desc->Position.ByteSize = Source->Position.ByteSize;
-    Desc->Position.Stride = Source->Position.Stride;
-    Desc->Normal.ByteSize = Source->Normal.ByteSize;
-    Desc->Normal.Stride = Source->Normal.Stride;
-    Desc->Tex[0].ByteSize = Source->Tex[0].ByteSize;
-    Desc->Tex[0].Stride = Source->Tex[0].Stride;
-    Desc->Tex[1].ByteSize = Source->Tex[1].ByteSize;
-    Desc->Tex[1].Stride = Source->Tex[1].Stride;
-    Desc->Diffuse.ByteSize = Source->Diffuse.ByteSize;
-    Desc->Diffuse.Stride = Source->Diffuse.Stride;
+    RpVertexSrcDesc* desc = TriMeshDescNew();
+    group->m_Vertices = desc;
+    desc->flags = source->flags;
+    desc->srcFvf = source->srcFvf;
+    desc->position.byteSize = source->position.byteSize;
+    desc->position.stride = source->position.stride;
+    desc->normal.byteSize = source->normal.byteSize;
+    desc->normal.stride = source->normal.stride;
+    desc->tex[0].byteSize = source->tex[0].byteSize;
+    desc->tex[0].stride = source->tex[0].stride;
+    desc->tex[1].byteSize = source->tex[1].byteSize;
+    desc->tex[1].stride = source->tex[1].stride;
+    desc->diffuse.byteSize = source->diffuse.byteSize;
+    desc->diffuse.stride = source->diffuse.stride;
 }
 
-static float TriMeshHalfSum(float A, float B)
+static float TriMeshHalfSum(float a, float b)
 {
-    return (float)(((double)A + (double)B) * 0.5);
+    return (float)(((double)a + (double)b) * 0.5);
 }
 
 // The midpoint's z in all three FUN_06c27cc0 cases: the sum is rounded to a float local first,
 // then halved and rounded again.
-static float TriMeshHalfSumStored(float A, float B)
+static float TriMeshHalfSumStored(float a, float b)
 {
-    const float Sum = (float)((double)A + (double)B);
-    return (float)((double)Sum * 0.5);
+    const float sum = (float)((double)a + (double)b);
+    return (float)((double)sum * 0.5);
 }
 
 // FUN_06c27cc0. Retail averages element [2] of the 2-float UVs (06C2828A, 06C2831D) for the
 // second tex0 / tex1 midpoint component; the port averages [1]. Retail also gives new clip
 // vertices the position midpoint as their normal, and so does the port.
-void FTriMeshGroup::ClipStraddling(FTriMeshGroup* Front, FTriMeshGroup* Back, const unsigned long* Classes, int StraddleCount) const
+void TriMeshGroup::ClipStraddling(TriMeshGroup* front, TriMeshGroup* back, const unsigned long* classes, int straddleCount) const
 {
-    if (StraddleCount < 1)
+    if (straddleCount < 1)
         return;
-    const unsigned long Added = (unsigned long)StraddleCount * 3;
-    unsigned short* FrontIndices = (unsigned short*)new unsigned char[(Front->IndexCount + Added) * 2];
-    std::memcpy(FrontIndices, Front->Indices, Front->IndexCount * 2);
-    delete[] (const unsigned char*)Front->Indices;
-    Front->Indices = FrontIndices;
-    unsigned short* BackIndices = (unsigned short*)new unsigned char[(Back->IndexCount + Added) * 2];
-    std::memcpy(BackIndices, Back->Indices, Back->IndexCount * 2);
-    delete[] (const unsigned char*)Back->Indices;
-    Back->Indices = BackIndices;
+    const unsigned long added = (unsigned long)straddleCount * 3;
+    unsigned short* frontIndices = (unsigned short*)new unsigned char[(front->m_IndexCount + added) * 2];
+    std::memcpy(frontIndices, front->m_Indices, front->m_IndexCount * 2);
+    delete[] (const unsigned char*)front->m_Indices;
+    front->m_Indices = frontIndices;
+    unsigned short* backIndices = (unsigned short*)new unsigned char[(back->m_IndexCount + added) * 2];
+    std::memcpy(backIndices, back->m_Indices, back->m_IndexCount * 2);
+    delete[] (const unsigned char*)back->m_Indices;
+    back->m_Indices = backIndices;
 
-    const FRpVertexSrcDesc* SourceDesc = Vertices;
-    TriMeshClipPrepareDesc(Front, SourceDesc);
-    TriMeshClipPrepareDesc(Back, SourceDesc);
+    const RpVertexSrcDesc* sourceDesc = m_Vertices;
+    TriMeshClipPrepareDesc(front, sourceDesc);
+    TriMeshClipPrepareDesc(back, sourceDesc);
 
-    FRpVertexSrcDesc* FrontDesc = Front->Vertices;
-    FRpVertexSrcDesc* BackDesc = Back->Vertices;
-    const unsigned long Fvf = SourceDesc->SrcFvf;
-    const bool bNormal = ((Fvf >> 4) & 1) != 0;
-    const bool bTex0 = (Fvf & D3DFVF_TEXCOUNT_MASK) >= D3DFVF_TEX1;
-    const bool bTex1 = (Fvf & D3DFVF_TEXCOUNT_MASK) >= D3DFVF_TEX2;
-    const bool bColor = ((Fvf >> 6) & 1) != 0;
-    TriMeshStreamGrow(&FrontDesc->Position, FrontDesc->SrcCount, FrontDesc->SrcCount + Added);
-    TriMeshStreamGrow(&BackDesc->Position, BackDesc->SrcCount, BackDesc->SrcCount + Added);
-    if (bNormal)
+    RpVertexSrcDesc* frontDesc = front->m_Vertices;
+    RpVertexSrcDesc* backDesc = back->m_Vertices;
+    const unsigned long fvf = sourceDesc->srcFvf;
+    const bool normal = ((fvf >> 4) & 1) != 0;
+    const bool tex0 = (fvf & D3DFVF_TEXCOUNT_MASK) >= D3DFVF_TEX1;
+    const bool tex1 = (fvf & D3DFVF_TEXCOUNT_MASK) >= D3DFVF_TEX2;
+    const bool color = ((fvf >> 6) & 1) != 0;
+    TriMeshStreamGrow(&frontDesc->position, frontDesc->srcCount, frontDesc->srcCount + added);
+    TriMeshStreamGrow(&backDesc->position, backDesc->srcCount, backDesc->srcCount + added);
+    if (normal)
     {
-        TriMeshStreamGrow(&FrontDesc->Normal, FrontDesc->SrcCount, FrontDesc->SrcCount + Added);
-        TriMeshStreamGrow(&BackDesc->Normal, BackDesc->SrcCount, BackDesc->SrcCount + Added);
+        TriMeshStreamGrow(&frontDesc->normal, frontDesc->srcCount, frontDesc->srcCount + added);
+        TriMeshStreamGrow(&backDesc->normal, backDesc->srcCount, backDesc->srcCount + added);
     }
-    if (bTex0)
+    if (tex0)
     {
-        TriMeshStreamGrow(&FrontDesc->Tex[0], FrontDesc->SrcCount, FrontDesc->SrcCount + Added);
-        TriMeshStreamGrow(&BackDesc->Tex[0], BackDesc->SrcCount, BackDesc->SrcCount + Added);
+        TriMeshStreamGrow(&frontDesc->tex[0], frontDesc->srcCount, frontDesc->srcCount + added);
+        TriMeshStreamGrow(&backDesc->tex[0], backDesc->srcCount, backDesc->srcCount + added);
     }
-    if (bTex1)
+    if (tex1)
     {
-        TriMeshStreamGrow(&FrontDesc->Tex[1], FrontDesc->SrcCount, FrontDesc->SrcCount + Added);
-        TriMeshStreamGrow(&BackDesc->Tex[1], BackDesc->SrcCount, BackDesc->SrcCount + Added);
+        TriMeshStreamGrow(&frontDesc->tex[1], frontDesc->srcCount, frontDesc->srcCount + added);
+        TriMeshStreamGrow(&backDesc->tex[1], backDesc->srcCount, backDesc->srcCount + added);
     }
-    if (bColor)
+    if (color)
     {
-        TriMeshStreamGrow(&FrontDesc->Diffuse, FrontDesc->SrcCount, FrontDesc->SrcCount + Added);
-        TriMeshStreamGrow(&BackDesc->Diffuse, BackDesc->SrcCount, BackDesc->SrcCount + Added);
+        TriMeshStreamGrow(&frontDesc->diffuse, frontDesc->srcCount, frontDesc->srcCount + added);
+        TriMeshStreamGrow(&backDesc->diffuse, backDesc->srcCount, backDesc->srcCount + added);
     }
 
     // The two corner tables and the midpoint buffers. A stream the FVF lacks keeps whatever its
     // table held; it is never read.
-    const unsigned char* PositionA[3] = { nullptr, nullptr, nullptr };
-    const unsigned char* PositionB[3] = { nullptr, nullptr, nullptr };
-    const unsigned char* NormalA[3] = { nullptr, nullptr, nullptr };
-    const unsigned char* NormalB[3] = { nullptr, nullptr, nullptr };
-    const unsigned char* Tex0A[3] = { nullptr, nullptr, nullptr };
-    const unsigned char* Tex0B[3] = { nullptr, nullptr, nullptr };
-    const unsigned char* Tex1A[3] = { nullptr, nullptr, nullptr };
-    const unsigned char* Tex1B[3] = { nullptr, nullptr, nullptr };
-    const unsigned char* ColorA[3] = { nullptr, nullptr, nullptr };
-    const unsigned char* ColorB[3] = { nullptr, nullptr, nullptr };
-    float MidPosition[3] = { 0.0f, 0.0f, 0.0f };
-    float MidTex0[2] = { 0.0f, 0.0f };
-    float MidTex1[2] = { 0.0f, 0.0f };
-    unsigned long MidColor = 0;
-    const unsigned char* Mid = (const unsigned char*)MidPosition;
-    const unsigned char* MidT0 = (const unsigned char*)MidTex0;
-    const unsigned char* MidT1 = (const unsigned char*)MidTex1;
-    const unsigned char* MidC = (const unsigned char*)(&MidColor);
+    const unsigned char* positionA[3] = { nullptr, nullptr, nullptr };
+    const unsigned char* positionB[3] = { nullptr, nullptr, nullptr };
+    const unsigned char* normalA[3] = { nullptr, nullptr, nullptr };
+    const unsigned char* normalB[3] = { nullptr, nullptr, nullptr };
+    const unsigned char* tex0A[3] = { nullptr, nullptr, nullptr };
+    const unsigned char* tex0B[3] = { nullptr, nullptr, nullptr };
+    const unsigned char* tex1A[3] = { nullptr, nullptr, nullptr };
+    const unsigned char* tex1B[3] = { nullptr, nullptr, nullptr };
+    const unsigned char* colorA[3] = { nullptr, nullptr, nullptr };
+    const unsigned char* colorB[3] = { nullptr, nullptr, nullptr };
+    float midPosition[3] = { 0.0f, 0.0f, 0.0f };
+    float midTex0[2] = { 0.0f, 0.0f };
+    float midTex1[2] = { 0.0f, 0.0f };
+    unsigned long midColor = 0;
+    const unsigned char* mid = (const unsigned char*)midPosition;
+    const unsigned char* midT0 = (const unsigned char*)midTex0;
+    const unsigned char* midT1 = (const unsigned char*)midTex1;
+    const unsigned char* midC = (const unsigned char*)(&midColor);
 
-    const unsigned long Triangles = IndexCount / 3;
-    for (unsigned long Triangle = 0; Triangle < Triangles; ++Triangle)
+    const unsigned long triangles = m_IndexCount / 3;
+    for (unsigned long triangle = 0; triangle < triangles; ++triangle)
     {
-        const unsigned long Class = Classes[Triangle];
-        if ((Class & TriMeshTriangleStraddles) == 0)
+        const unsigned long classValue = classes[triangle];
+        if ((classValue & TRI_MESH_TRIANGLE_STRADDLES) == 0)
             continue;
-        const unsigned short* Corner = Indices + Triangle * 3;
+        const unsigned short* corner = m_Indices + triangle * 3;
         // Which corner pair is cut, as retail routes it: 0 = (P0, P2), 1 = (P1, P2),
         // 2 = (P0, P1).
-        int Cut = 0;
-        if ((Class & TriMeshPatternFrontBackBack) != 0 || (Class & TriMeshPatternBackFrontFront) != 0)
-            Cut = 2;
-        else if ((Class & TriMeshPatternBackFrontBack) != 0 || (Class & TriMeshPatternFrontBackFront) != 0)
-            Cut = 1;
+        int cut = 0;
+        if ((classValue & TRI_MESH_PATTERN_FRONT_BACK_BACK) != 0 || (classValue & TRI_MESH_PATTERN_BACK_FRONT_FRONT) != 0)
+            cut = 2;
+        else if ((classValue & TRI_MESH_PATTERN_BACK_FRONT_BACK) != 0 || (classValue & TRI_MESH_PATTERN_FRONT_BACK_FRONT) != 0)
+            cut = 1;
         // A = (Keep0, Keep1, M) / B = (M, Keep2, Keep3) in corner indices, per the table above
         // (the 0x18 / 0x208 case puts M second in A).
-        int A0 = 0;
-        int A1 = 0;
-        int B1 = 0;
-        int B2 = 0;
-        int EdgeLeft = 0;
-        int EdgeRight = 0;
-        unsigned long SideShift = 0;
-        if (Cut == 0)
+        int a0 = 0;
+        int a1 = 0;
+        int b1 = 0;
+        int b2 = 0;
+        int edgeLeft = 0;
+        int edgeRight = 0;
+        unsigned long sideShift = 0;
+        if (cut == 0)
         {
-            A0 = 1; A1 = 2; B1 = 0; B2 = 1; EdgeLeft = 0; EdgeRight = 2; SideShift = 6;
+            a0 = 1; a1 = 2; b1 = 0; b2 = 1; edgeLeft = 0; edgeRight = 2; sideShift = 6;
         }
-        else if (Cut == 1)
+        else if (cut == 1)
         {
-            A0 = 0; A1 = 1; B1 = 2; B2 = 0; EdgeLeft = 1; EdgeRight = 2; SideShift = 5;
-        }
-        else
-        {
-            A0 = 0; A1 = 2; B1 = 1; B2 = 2; EdgeLeft = 0; EdgeRight = 1; SideShift = 4;
-        }
-
-        const unsigned char* P[3];
-        for (int Index = 0; Index < 3; ++Index)
-            P[Index] = TriMeshStreamElement(&SourceDesc->Position, Corner[Index]);
-        const float* PL = (const float*)P[EdgeLeft];
-        const float* PR = (const float*)P[EdgeRight];
-        MidPosition[0] = TriMeshHalfSum(PL[0], PR[0]);
-        MidPosition[1] = TriMeshHalfSum(PL[1], PR[1]);
-        MidPosition[2] = TriMeshHalfSumStored(PL[2], PR[2]);
-        if (Cut == 2)
-        {
-            PositionA[0] = P[0]; PositionA[1] = Mid; PositionA[2] = P[2];
+            a0 = 0; a1 = 1; b1 = 2; b2 = 0; edgeLeft = 1; edgeRight = 2; sideShift = 5;
         }
         else
         {
-            PositionA[0] = P[A0]; PositionA[1] = P[A1]; PositionA[2] = Mid;
+            a0 = 0; a1 = 2; b1 = 1; b2 = 2; edgeLeft = 0; edgeRight = 1; sideShift = 4;
         }
-        PositionB[0] = Mid; PositionB[1] = P[B1]; PositionB[2] = P[B2];
 
-        if (bNormal)
+        const unsigned char* p[3];
+        for (int index = 0; index < 3; ++index)
+            p[index] = TriMeshStreamElement(&sourceDesc->position, corner[index]);
+        const float* PL = (const float*)p[edgeLeft];
+        const float* PR = (const float*)p[edgeRight];
+        midPosition[0] = TriMeshHalfSum(PL[0], PR[0]);
+        midPosition[1] = TriMeshHalfSum(PL[1], PR[1]);
+        midPosition[2] = TriMeshHalfSumStored(PL[2], PR[2]);
+        if (cut == 2)
         {
-            const unsigned char* N[3];
-            for (int Index = 0; Index < 3; ++Index)
-                N[Index] = TriMeshStreamElement(&SourceDesc->Normal, Corner[Index]);
-            if (Cut == 2)
-            {
-                NormalA[0] = N[0]; NormalA[1] = Mid; NormalA[2] = N[2];
-            }
-            else
-            {
-                NormalA[0] = N[A0]; NormalA[1] = N[A1]; NormalA[2] = Mid;
-            }
-            NormalB[0] = Mid; NormalB[1] = N[B1]; NormalB[2] = N[B2];
+            positionA[0] = p[0]; positionA[1] = mid; positionA[2] = p[2];
         }
-        if (bTex0)
+        else
         {
-            const unsigned char* T[3];
-            for (int Index = 0; Index < 3; ++Index)
-                T[Index] = TriMeshStreamElement(&SourceDesc->Tex[0], Corner[Index]);
-            const float* TL = (const float*)T[EdgeLeft];
-            const float* TR = (const float*)T[EdgeRight];
-            MidTex0[0] = TriMeshHalfSum(TL[0], TR[0]);
-            MidTex0[1] = TriMeshHalfSum(TL[1], TR[1]);
-            if (Cut == 2)
-            {
-                Tex0A[0] = T[0]; Tex0A[1] = MidT0; Tex0A[2] = T[2];
-            }
-            else
-            {
-                Tex0A[0] = T[A0]; Tex0A[1] = T[A1]; Tex0A[2] = MidT0;
-            }
-            Tex0B[0] = MidT0; Tex0B[1] = T[B1]; Tex0B[2] = T[B2];
+            positionA[0] = p[a0]; positionA[1] = p[a1]; positionA[2] = mid;
         }
-        if (bTex1)
+        positionB[0] = mid; positionB[1] = p[b1]; positionB[2] = p[b2];
+
+        if (normal)
         {
-            const unsigned char* T[3];
-            for (int Index = 0; Index < 3; ++Index)
-                T[Index] = TriMeshStreamElement(&SourceDesc->Tex[1], Corner[Index]);
-            const float* TL = (const float*)T[EdgeLeft];
-            const float* TR = (const float*)T[EdgeRight];
-            MidTex1[0] = TriMeshHalfSum(TL[0], TR[0]);
-            MidTex1[1] = TriMeshHalfSum(TL[1], TR[1]);
-            if (Cut == 2)
+            const unsigned char* n[3];
+            for (int index = 0; index < 3; ++index)
+                n[index] = TriMeshStreamElement(&sourceDesc->normal, corner[index]);
+            if (cut == 2)
             {
-                Tex1A[0] = T[0]; Tex1A[1] = MidT1; Tex1A[2] = T[2];
+                normalA[0] = n[0]; normalA[1] = mid; normalA[2] = n[2];
             }
             else
             {
-                Tex1A[0] = T[A0]; Tex1A[1] = T[A1]; Tex1A[2] = MidT1;
+                normalA[0] = n[a0]; normalA[1] = n[a1]; normalA[2] = mid;
             }
-            Tex1B[0] = MidT1; Tex1B[1] = T[B1]; Tex1B[2] = T[B2];
+            normalB[0] = mid; normalB[1] = n[b1]; normalB[2] = n[b2];
         }
-        if (bColor)
+        if (tex0)
         {
-            const unsigned char* C[3];
-            for (int Index = 0; Index < 3; ++Index)
-                C[Index] = TriMeshStreamElement(&SourceDesc->Diffuse, Corner[Index]);
-            MidColor = (*(const unsigned long*)C[EdgeLeft] +
-                        *(const unsigned long*)C[EdgeRight]) >> 1;
-            if (Cut == 2)
+            const unsigned char* t[3];
+            for (int index = 0; index < 3; ++index)
+                t[index] = TriMeshStreamElement(&sourceDesc->tex[0], corner[index]);
+            const float* TL = (const float*)t[edgeLeft];
+            const float* TR = (const float*)t[edgeRight];
+            midTex0[0] = TriMeshHalfSum(TL[0], TR[0]);
+            midTex0[1] = TriMeshHalfSum(TL[1], TR[1]);
+            if (cut == 2)
             {
-                ColorA[0] = C[0]; ColorA[1] = MidC; ColorA[2] = C[2];
+                tex0A[0] = t[0]; tex0A[1] = midT0; tex0A[2] = t[2];
             }
             else
             {
-                ColorA[0] = C[A0]; ColorA[1] = C[A1]; ColorA[2] = MidC;
+                tex0A[0] = t[a0]; tex0A[1] = t[a1]; tex0A[2] = midT0;
             }
-            ColorB[0] = MidC; ColorB[1] = C[B1]; ColorB[2] = C[B2];
+            tex0B[0] = midT0; tex0B[1] = t[b1]; tex0B[2] = t[b2];
+        }
+        if (tex1)
+        {
+            const unsigned char* t[3];
+            for (int index = 0; index < 3; ++index)
+                t[index] = TriMeshStreamElement(&sourceDesc->tex[1], corner[index]);
+            const float* TL = (const float*)t[edgeLeft];
+            const float* TR = (const float*)t[edgeRight];
+            midTex1[0] = TriMeshHalfSum(TL[0], TR[0]);
+            midTex1[1] = TriMeshHalfSum(TL[1], TR[1]);
+            if (cut == 2)
+            {
+                tex1A[0] = t[0]; tex1A[1] = midT1; tex1A[2] = t[2];
+            }
+            else
+            {
+                tex1A[0] = t[a0]; tex1A[1] = t[a1]; tex1A[2] = midT1;
+            }
+            tex1B[0] = midT1; tex1B[1] = t[b1]; tex1B[2] = t[b2];
+        }
+        if (color)
+        {
+            const unsigned char* c[3];
+            for (int index = 0; index < 3; ++index)
+                c[index] = TriMeshStreamElement(&sourceDesc->diffuse, corner[index]);
+            midColor = (*(const unsigned long*)c[edgeLeft] +
+                        *(const unsigned long*)c[edgeRight]) >> 1;
+            if (cut == 2)
+            {
+                colorA[0] = c[0]; colorA[1] = midC; colorA[2] = c[2];
+            }
+            else
+            {
+                colorA[0] = c[a0]; colorA[1] = c[a1]; colorA[2] = midC;
+            }
+            colorB[0] = midC; colorB[1] = c[b1]; colorB[2] = c[b2];
         }
 
         // The front takes B when that class bit is clear (0x88, 0x108, 0x208), A when it is set.
-        const bool bFrontTakesB = ((Class >> SideShift) & 1) == 0;
-        for (int CornerIndex = 0; CornerIndex < 3; ++CornerIndex)
+        const bool frontTakesB = ((classValue >> sideShift) & 1) == 0;
+        for (int cornerIndex = 0; cornerIndex < 3; ++cornerIndex)
         {
-            if (!bFrontTakesB)
+            if (!frontTakesB)
             {
-                TriMeshClipEmit(FrontDesc, Front, PositionA[CornerIndex], NormalA[CornerIndex], Tex0A[CornerIndex],
-                                Tex1A[CornerIndex], ColorA[CornerIndex], bNormal, bTex0, bTex1, bColor);
-                TriMeshClipEmit(BackDesc, Back, PositionB[CornerIndex], NormalB[CornerIndex], Tex0B[CornerIndex],
-                                Tex1B[CornerIndex], ColorB[CornerIndex], bNormal, bTex0, bTex1, bColor);
+                TriMeshClipEmit(frontDesc, front, positionA[cornerIndex], normalA[cornerIndex], tex0A[cornerIndex],
+                                tex1A[cornerIndex], colorA[cornerIndex], normal, tex0, tex1, color);
+                TriMeshClipEmit(backDesc, back, positionB[cornerIndex], normalB[cornerIndex], tex0B[cornerIndex],
+                                tex1B[cornerIndex], colorB[cornerIndex], normal, tex0, tex1, color);
             }
             else
             {
-                TriMeshClipEmit(FrontDesc, Front, PositionB[CornerIndex], NormalB[CornerIndex], Tex0B[CornerIndex],
-                                Tex1B[CornerIndex], ColorB[CornerIndex], bNormal, bTex0, bTex1, bColor);
-                TriMeshClipEmit(BackDesc, Back, PositionA[CornerIndex], NormalA[CornerIndex], Tex0A[CornerIndex],
-                                Tex1A[CornerIndex], ColorA[CornerIndex], bNormal, bTex0, bTex1, bColor);
+                TriMeshClipEmit(frontDesc, front, positionB[cornerIndex], normalB[cornerIndex], tex0B[cornerIndex],
+                                tex1B[cornerIndex], colorB[cornerIndex], normal, tex0, tex1, color);
+                TriMeshClipEmit(backDesc, back, positionA[cornerIndex], normalA[cornerIndex], tex0A[cornerIndex],
+                                tex1A[cornerIndex], colorA[cornerIndex], normal, tex0, tex1, color);
             }
         }
     }

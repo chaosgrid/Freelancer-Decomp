@@ -14,20 +14,20 @@
 // original argument DWORD. Setters and ordered comparisons stay /fp:precise.
 #pragma float_control(precise, off, push)
 __declspec(noinline) void ForwardAlchemyEffectFloat(
-    IFxEffect* Effect, GENRESULT (DACOM_API IFxEffect::*Method)(float), const float& Value)
+    IFxEffect* effect, Genresult (DACOM_API IFxEffect::*method)(float), const float& value)
 {
-    (Effect->*Method)(Value);
+    (effect->*method)(value);
 }
 
 // FUN_00447f50: each live engine effect takes the original argument through slot 6.
-__declspec(noinline) void FObjectShip::SetEngineSparam(float Sparam)
+__declspec(noinline) void CObjectShip::SetEngineSparam(float sparam)
 {
-    int Index = 0;
-    for (Index = 0; Index < Visuals.Count; ++Index)
+    int index = 0;
+    for (index = 0; index < m_Visuals.m_Count; ++index)
     {
-        IFxEffect* const Effect = EngineFx[Index].Particles.Effect;
-        if (Effect != nullptr)
-            Effect->SetOuterTime(Sparam);
+        IFxEffect* const effect = m_EngineFX[index].m_Particles.m_Effect;
+        if (effect != nullptr)
+            effect->SetOuterTime(sparam);
     }
 }
 #pragma float_control(pop)

@@ -7,7 +7,7 @@
 // Retail: Common.dll, class Csys.
 
 #include "common_csys.h"
-#include "x86math.h" // I3DMathEngine
+#include "x86math.h" // CI3DMathEngine
 
 #include "DALib.h"   // DALib::g_Engine, for DALib_Engine_get_csys
 #include "dacom.h"   // DACOM_Acquire, AGGDESC
@@ -18,173 +18,173 @@
 
 namespace
 {
-    void CopyVector(Vector& Dst, Vector const& Src)
+    void CopyVector(Vector& dst, Vector const& src)
     {
-        Dst.x = Src.x;
-        Dst.y = Src.y;
-        Dst.z = Src.z;
+        dst.x = src.x;
+        dst.y = src.y;
+        dst.z = src.z;
     }
 
-    void CopyMatrix(Matrix& Dst, Matrix const& Src)
+    void CopyMatrix(Matrix& dst, Matrix const& src)
     {
-        unsigned Row = 0;
-        for (; Row < 3; ++Row)
+        unsigned row = 0;
+        for (; row < 3; ++row)
         {
-            unsigned Col = 0;
-            for (; Col < 3; ++Col)
-                Dst.E[Row][Col] = Src.E[Row][Col];
+            unsigned col = 0;
+            for (; col < 3; ++col)
+                dst.e[row][col] = src.e[row][col];
         }
     }
 
-    void TransposeMatrix(Matrix& Dst, Matrix const& Src)
+    void TransposeMatrix(Matrix& dst, Matrix const& src)
     {
-        unsigned Row = 0;
-        for (; Row < 3; ++Row)
+        unsigned row = 0;
+        for (; row < 3; ++row)
         {
-            unsigned Col = 0;
-            for (; Col < 3; ++Col)
-                Dst.E[Row][Col] = Src.E[Col][Row];
+            unsigned col = 0;
+            for (; col < 3; ++col)
+                dst.e[row][col] = src.e[col][row];
         }
     }
 
 }
 
-void CsysFromPosOrient(Csys& Out, Vector const& Pos, Matrix const& Orient)
+void CsysFromPosOrient(Csys& out, Vector const& pos, Matrix const& orient)
 {
-    Out.Pos.x = Pos.x;
-    Out.Pos.y = Pos.y;
-    Out.Pos.z = Pos.z;
-    unsigned Cell = 0;
-    for (; Cell < 9; ++Cell)
-        Out.Orient.E[Cell / 3][Cell % 3] = Orient.E[Cell / 3][Cell % 3];
+    out.m_Pos.x = pos.x;
+    out.m_Pos.y = pos.y;
+    out.m_Pos.z = pos.z;
+    unsigned cell = 0;
+    for (; cell < 9; ++cell)
+        out.m_Orient.e[cell / 3][cell % 3] = orient.e[cell / 3][cell % 3];
 }
 
 Csys::Csys()
 {
 }
 
-void Csys::set_identity()
+void Csys::SetIdentity()
 {
-    Pos.x = 0.0f;
-    Pos.y = 0.0f;
-    Pos.z = 0.0f;
-    MatrixSetIdentity(Orient);
+    m_Pos.x = 0.0f;
+    m_Pos.y = 0.0f;
+    m_Pos.z = 0.0f;
+    MatrixSetIdentity(m_Orient);
 }
 
-void Csys::init(Vector const& NewPos, Matrix const& NewOrient)
+void Csys::Init(Vector const& newPos, Matrix const& newOrient)
 {
-    CopyVector(Pos, NewPos);
-    CopyMatrix(Orient, NewOrient);
+    CopyVector(m_Pos, newPos);
+    CopyMatrix(m_Orient, newOrient);
 }
 
-Transform Csys::get_transform() const
+Transform Csys::GetTransform() const
 {
-    Transform Out;
-    CopyMatrix(Out.Rotation, Orient);
-    CopyVector(Out.Translation, Pos);
-    return Out;
+    Transform out;
+    CopyMatrix(out.rotation, m_Orient);
+    CopyVector(out.translation, m_Pos);
+    return out;
 }
 
-void Csys::set_transform(Transform const& Xform)
+void Csys::SetTransform(Transform const& xform)
 {
-    CopyVector(Pos, Xform.Translation);
-    CopyMatrix(Orient, Xform.Rotation);
+    CopyVector(m_Pos, xform.translation);
+    CopyMatrix(m_Orient, xform.rotation);
 }
 
 // The Csys transforms go through the 3DMathEngine (retail's TU cache DAT_063fceb8, lazily
 // filled by FUN_06391cf0 = Acquire3DMathEngine); its return codes are ignored, as in retail.
 
 // FUN_06307490: TransformMatrix (slot +0x2c), then + Pos.
-Vector Csys::trans_from_frame(Vector const& Local) const
+Vector Csys::TransFromFrame(Vector const& local) const
 {
-    Vector Rotated;
-    Acquire3DMathEngine()->TransformMatrix(Rotated, Orient, Local);
-    Vector Out;
-    Out.x = Rotated.x + Pos.x;
-    Out.y = Rotated.y + Pos.y;
-    Out.z = Rotated.z + Pos.z;
-    return Out;
+    Vector rotated;
+    Acquire3DMathEngine()->TransformMatrix(rotated, m_Orient, local);
+    Vector out;
+    out.x = rotated.x + m_Pos.x;
+    out.y = rotated.y + m_Pos.y;
+    out.z = rotated.z + m_Pos.z;
+    return out;
 }
 
 // FUN_06307500: MulMatrix (slot +0x20).
-Matrix Csys::trans_from_frame(Matrix const& Local) const
+Matrix Csys::TransFromFrame(Matrix const& local) const
 {
-    Matrix Out;
-    Acquire3DMathEngine()->MulMatrix(Out, Orient, Local);
-    return Out;
+    Matrix out;
+    Acquire3DMathEngine()->MulMatrix(out, m_Orient, local);
+    return out;
 }
 
 // FUN_06307550: the two members above, in this order.
-Csys Csys::trans_from_frame(Csys const& Local) const
+Csys Csys::TransFromFrame(Csys const& local) const
 {
-    Csys Out;
-    Out.Pos = trans_from_frame(Local.Pos);
-    Out.Orient = trans_from_frame(Local.Orient);
-    return Out;
+    Csys out;
+    out.m_Pos = TransFromFrame(local.m_Pos);
+    out.m_Orient = TransFromFrame(local.m_Orient);
+    return out;
 }
 
 // FUN_06307610: World - Pos, then TransposeTransform (slot +0x38).
-Vector Csys::trans_to_frame(Vector const& World) const
+Vector Csys::TransToFrame(Vector const& world) const
 {
-    Vector Delta;
-    Delta.x = World.x - Pos.x;
-    Delta.y = World.y - Pos.y;
-    Delta.z = World.z - Pos.z;
-    Vector Out;
-    Acquire3DMathEngine()->TransposeTransform(Out, Orient, Delta);
-    return Out;
+    Vector delta;
+    delta.x = world.x - m_Pos.x;
+    delta.y = world.y - m_Pos.y;
+    delta.z = world.z - m_Pos.z;
+    Vector out;
+    Acquire3DMathEngine()->TransposeTransform(out, m_Orient, delta);
+    return out;
 }
 
 // FUN_06307680: transpose Orient, then MulMatrix (slot +0x20).
-Matrix Csys::trans_to_frame(Matrix const& World) const
+Matrix Csys::TransToFrame(Matrix const& world) const
 {
-    Matrix Transposed;
-    TransposeMatrix(Transposed, Orient);
-    Matrix Out;
-    Acquire3DMathEngine()->MulMatrix(Out, Transposed, World);
-    return Out;
+    Matrix transposed;
+    TransposeMatrix(transposed, m_Orient);
+    Matrix out;
+    Acquire3DMathEngine()->MulMatrix(out, transposed, world);
+    return out;
 }
 
 // FUN_06307710: the two members above, in this order.
-Csys Csys::trans_to_frame(Csys const& World) const
+Csys Csys::TransToFrame(Csys const& world) const
 {
-    Csys Out;
-    Out.Pos = trans_to_frame(World.Pos);
-    Out.Orient = trans_to_frame(World.Orient);
-    return Out;
+    Csys out;
+    out.m_Pos = TransToFrame(world.m_Pos);
+    out.m_Orient = TransToFrame(world.m_Orient);
+    return out;
 }
 
 // FUN_063079b0: Pos' = -TransposeTransform(Orient, Pos); Orient' = transpose(Orient).
-Csys Csys::get_inverse() const
+Csys Csys::GetInverse() const
 {
-    Vector Back;
-    Acquire3DMathEngine()->TransposeTransform(Back, Orient, Pos);
-    Csys Out;
-    Out.Pos.x = -Back.x;
-    Out.Pos.y = -Back.y;
-    Out.Pos.z = -Back.z;
-    TransposeMatrix(Out.Orient, Orient);
-    return Out;
+    Vector back;
+    Acquire3DMathEngine()->TransposeTransform(back, m_Orient, m_Pos);
+    Csys out;
+    out.m_Pos.x = -back.x;
+    out.m_Pos.y = -back.y;
+    out.m_Pos.z = -back.z;
+    TransposeMatrix(out.m_Orient, m_Orient);
+    return out;
 }
 
-Csys __cdecl Csys_identity()
+Csys __cdecl CsysIdentity()
 {
-    Csys Out;
-    Out.set_identity();
-    return Out;
+    Csys out;
+    out.SetIdentity();
+    return out;
 }
 
-Csys __cdecl Csys_init(Vector const& Pos, Matrix const& Orient)
+Csys __cdecl CsysInit(Vector const& pos, Matrix const& orient)
 {
-    Csys Out;
-    Out.init(Pos, Orient);
-    return Out;
+    Csys out;
+    out.Init(pos, orient);
+    return out;
 }
 
 // FUN_06307a80: trans_from_frame(Csys) with Left as `this`.
-Csys __cdecl operator*(Csys const& Left, Csys const& Right)
+Csys __cdecl operator*(Csys const& left, Csys const& right)
 {
-    return Left.trans_from_frame(Right);
+    return left.TransFromFrame(right);
 }
 
 // FUN_063038b0. x87 stack values are double here, stored floats are float.
@@ -194,446 +194,446 @@ Csys __cdecl operator*(Csys const& Left, Csys const& Right)
 //   (-LookX, LookY), NaN included.
 // - The *0.0 terms are real multiplies (they carry NaN / infinity), and the normalisation has
 //   no length guard.
-Matrix __cdecl LookMatrix(Vector const& Direction)
+Matrix __cdecl LookMatrix(Vector const& direction)
 {
-    Matrix Out;
+    Matrix out;
 
-    const double X = Direction.x;
-    const double Y = Direction.y;
-    const double Z = Direction.z;
-    const double Length = sqrt((X * X + Y * Y) + Z * Z);
+    const double x = direction.x;
+    const double y = direction.y;
+    const double z = direction.z;
+    const double length = sqrt((x * x + y * y) + z * z);
 
-    float LookX;
-    float LookY;
-    float LookZ;
-    if (Length > 1e-4)
+    float lookX;
+    float lookY;
+    float lookZ;
+    if (length > 1e-4)
     {
-        const double Inv = -1.0 / Length;
-        LookX = (float)(Inv * Direction.x);
-        LookY = (float)(Inv * Direction.y);
-        LookZ = (float)(Inv * Direction.z);
+        const double inv = -1.0 / length;
+        lookX = (float)(inv * direction.x);
+        lookY = (float)(inv * direction.y);
+        lookZ = (float)(inv * direction.z);
     }
     else
     {
-        LookX = 1.0f;
-        LookY = 0.0f;
-        LookZ = 0.0f;
+        lookX = 1.0f;
+        lookY = 0.0f;
+        lookZ = 0.0f;
     }
 
-    double SideX;
-    double SideY;
-    if (!(fabs((double)(LookX)) < 1e-4) || !(fabs((double)(LookY)) < 1e-4))
+    double sideX;
+    double sideY;
+    if (!(fabs((double)(lookX)) < 1e-4) || !(fabs((double)(lookY)) < 1e-4))
     {
-        SideX = -(double)(LookX);
-        SideY = LookY;
+        sideX = -(double)(lookX);
+        sideY = lookY;
     }
     else
     {
-        SideX = 0.0;
-        SideY = 1.0;
+        sideX = 0.0;
+        sideY = 1.0;
     }
 
-    const float C0 = (float)((double)(LookY) * 0.0 - (double)(LookZ) * SideX);
-    const float C1 = (float)((double)(LookZ) * SideY - (double)(LookX) * 0.0);
-    const float C2 = (float)(SideX * LookX - SideY * LookY);
+    const float c0 = (float)((double)(lookY) * 0.0 - (double)(lookZ) * sideX);
+    const float c1 = (float)((double)(lookZ) * sideY - (double)(lookX) * 0.0);
+    const float c2 = (float)(sideX * lookX - sideY * lookY);
 
-    const float InvN = (float)(1.0 / sqrt(((double)(C2) * C2 + (double)(C1) * C1) +
-                                                     (double)(C0) * C0));
-    const double C0n = (double)(C0) * InvN;
-    const double C1n = (double)(C1) * InvN;
-    const float C2n = (float)((double)(C2) * InvN);
+    const float invN = (float)(1.0 / sqrt(((double)(c2) * c2 + (double)(c1) * c1) +
+                                                     (double)(c0) * c0));
+    const double c0N = (double)(c0) * invN;
+    const double c1N = (double)(c1) * invN;
+    const float c2N = (float)((double)(c2) * invN);
 
-    Out.E[2][2] = LookZ;
-    Out.E[2][1] = C2n;
-    Out.E[0][0] = (float)((double)(LookZ) * C1n - (double)(C2n) * LookY);
-    Out.E[1][0] = (float)((double)(C2n) * LookX - (double)(LookZ) * C0n);
-    Out.E[2][0] = (float)(C0n * LookY - C1n * LookX);
-    Out.E[0][1] = (float)(C0n);
-    Out.E[1][1] = (float)(C1n);
-    Out.E[0][2] = LookX;
-    Out.E[1][2] = LookY;
-    return Out;
+    out.e[2][2] = lookZ;
+    out.e[2][1] = c2N;
+    out.e[0][0] = (float)((double)(lookZ) * c1N - (double)(c2N) * lookY);
+    out.e[1][0] = (float)((double)(c2N) * lookX - (double)(lookZ) * c0N);
+    out.e[2][0] = (float)(c0N * lookY - c1N * lookX);
+    out.e[0][1] = (float)(c0N);
+    out.e[1][1] = (float)(c1N);
+    out.e[0][2] = lookX;
+    out.e[1][2] = lookY;
+    return out;
 }
 
-Matrix __cdecl LookMatrixYup(Vector const& Direction)
+Matrix __cdecl LookMatrixYup(Vector const& direction)
 {
     // FUN_06303a60. x87 stack values are double here, stored floats are float.
-    Matrix Out;
+    Matrix out;
 
     // Note the test is on the squared length, unlike LookMatrix. Degenerate look (0, 0, -1)
     // unless strictly greater (unordered takes the degenerate arm).
-    const double X = Direction.x;
-    const double Y = Direction.y;
-    const double Z = Direction.z;
-    const double LenSq = (X * X + Y * Y) + Z * Z;
-    float LookX;
-    float LookY;
-    float LookZ;
-    if (LenSq > 1e-4)
+    const double x = direction.x;
+    const double y = direction.y;
+    const double z = direction.z;
+    const double lenSq = (x * x + y * y) + z * z;
+    float lookX;
+    float lookY;
+    float lookZ;
+    if (lenSq > 1e-4)
     {
-        const double Inv = -1.0 / sqrt(LenSq);
-        LookX = (float)(Inv * X);
-        LookY = (float)(Inv * Y);
-        LookZ = (float)(Inv * Z);
+        const double inv = -1.0 / sqrt(lenSq);
+        lookX = (float)(inv * x);
+        lookY = (float)(inv * y);
+        lookZ = (float)(inv * z);
     }
     else
     {
-        LookX = 0.0f;
-        LookY = 0.0f;
-        LookZ = -1.0f;
+        lookX = 0.0f;
+        lookY = 0.0f;
+        lookZ = -1.0f;
     }
 
     // Ref = (0, 0, 1) only when |LookX| and |LookZ| are both strictly below 1e-4; otherwise
     // (-LookX, 0, LookZ), NaN included.
-    const double Lx = LookX;
-    const double Ly = LookY;
-    const double Lz = LookZ;
-    double RefX;
-    double RefZ;
-    if (!(fabs(Lx) < 1e-4) || !(fabs(Lz) < 1e-4))
+    const double lx = lookX;
+    const double ly = lookY;
+    const double lz = lookZ;
+    double refX;
+    double refZ;
+    if (!(fabs(lx) < 1e-4) || !(fabs(lz) < 1e-4))
     {
-        RefX = -Lx;
-        RefZ = Lz;
+        refX = -lx;
+        refZ = lz;
     }
     else
     {
-        RefX = 0.0;
-        RefZ = 1.0;
+        refX = 0.0;
+        refZ = 1.0;
     }
 
     // X and Z are the cross product of (RefX, 0, RefZ) with Look; the middle one is
     // RefZ*LookZ - RefX*LookX (still perpendicular to Look). The *0.0f terms are real
     // multiplies (they carry NaN / infinity).
-    const double UpX = (float)(RefX * Ly - Lz * 0.0f);
-    const double UpY = (float)(RefZ * Lz - RefX * Lx);
-    const double UpZ = (float)(Lx * 0.0f - Ly * RefZ);
+    const double upX = (float)(refX * ly - lz * 0.0f);
+    const double upY = (float)(refZ * lz - refX * lx);
+    const double upZ = (float)(lx * 0.0f - ly * refZ);
 
     // No length guard. UpX and UpY scaled stay on the stack; UpZ is stored.
-    const float UpInv = (float)(1.0f / sqrt((UpZ * UpZ + UpY * UpY) + UpX * UpX));
-    const double UpXn = UpX * UpInv;
-    const double UpYn = UpY * UpInv;
-    const double UpZn = (float)(UpZ * UpInv);
+    const float upInv = (float)(1.0f / sqrt((upZ * upZ + upY * upY) + upX * upX));
+    const double upXn = upX * upInv;
+    const double upYn = upY * upInv;
+    const double upZn = (float)(upZ * upInv);
 
     // Column 2 = Look, column 1 = Up, column 0 = Up x Look.
-    Out.E[2][2] = LookZ;
-    Out.E[2][1] = (float)UpZn;
-    Out.E[0][0] = (float)(Lz * UpYn - UpZn * Ly);
-    Out.E[1][0] = (float)(UpZn * Lx - UpXn * Lz);
-    Out.E[2][0] = (float)(Ly * UpXn - UpYn * Lx);
-    Out.E[0][1] = (float)UpXn;
-    Out.E[1][1] = (float)UpYn;
-    Out.E[0][2] = LookX;
-    Out.E[1][2] = LookY;
-    return Out;
+    out.e[2][2] = lookZ;
+    out.e[2][1] = (float)upZn;
+    out.e[0][0] = (float)(lz * upYn - upZn * ly);
+    out.e[1][0] = (float)(upZn * lx - upXn * lz);
+    out.e[2][0] = (float)(ly * upXn - upYn * lx);
+    out.e[0][1] = (float)upXn;
+    out.e[1][1] = (float)upYn;
+    out.e[0][2] = lookX;
+    out.e[1][2] = lookY;
+    return out;
 }
 
-Matrix __cdecl EulerMatrix(Vector const& AnglesDegrees)
+Matrix __cdecl EulerMatrix(Vector const& anglesDegrees)
 {
     // FUN_06304230. The angles are stored as floats (degrees * DAT_0639d210); FSIN / FCOS
     // results stay on the x87 stack (cos(yaw) is spilled as a double). Only SinR*CosP and
     // CosR*CosP are rounded to float; each element is one double expression rounded at its
     // store.
-    static const float kDegToRad = 0.017453292f;
+    static const float DEG_TO_RAD = 0.017453292f;
 
-    const float Pitch = AnglesDegrees.x * kDegToRad;
-    const float Yaw = AnglesDegrees.y * kDegToRad;
-    const float Roll = AnglesDegrees.z * kDegToRad;
+    const float pitch = anglesDegrees.x * DEG_TO_RAD;
+    const float yaw = anglesDegrees.y * DEG_TO_RAD;
+    const float roll = anglesDegrees.z * DEG_TO_RAD;
 
-    const double SinP = X87Sin((double)Pitch);
-    const double CosP = X87Cos((double)Pitch);
-    const double SinY = X87Sin((double)Yaw);
-    const double CosY = X87Cos((double)Yaw);
-    const double SinR = X87Sin((double)Roll);
-    const double CosR = X87Cos((double)Roll);
+    const double sinP = X87Sin((double)pitch);
+    const double cosP = X87Cos((double)pitch);
+    const double sinY = X87Sin((double)yaw);
+    const double cosY = X87Cos((double)yaw);
+    const double sinR = X87Sin((double)roll);
+    const double cosR = X87Cos((double)roll);
 
-    const double SinYSinP = SinY * SinP;
-    const double SinRCosP = (float)(SinR * CosP);
-    const double CosRCosP = (float)(CosR * CosP);
+    const double sinYSinP = sinY * sinP;
+    const double sinRCosP = (float)(sinR * cosP);
+    const double cosRCosP = (float)(cosR * cosP);
 
-    Matrix Out;
-    Out.E[0][0] = (float)(CosR * CosY);
-    Out.E[0][1] = (float)(SinYSinP * CosR - SinRCosP);
-    Out.E[0][2] = (float)(CosRCosP * SinY + SinR * SinP);
-    Out.E[1][0] = (float)(SinR * CosY);
-    Out.E[1][1] = (float)(SinYSinP * SinR + CosRCosP);
-    Out.E[1][2] = (float)(SinRCosP * SinY - CosR * SinP);
-    Out.E[2][0] = (float)(-SinY);
-    Out.E[2][1] = (float)(CosY * SinP);
-    Out.E[2][2] = (float)(CosY * CosP);
-    return Out;
+    Matrix out;
+    out.e[0][0] = (float)(cosR * cosY);
+    out.e[0][1] = (float)(sinYSinP * cosR - sinRCosP);
+    out.e[0][2] = (float)(cosRCosP * sinY + sinR * sinP);
+    out.e[1][0] = (float)(sinR * cosY);
+    out.e[1][1] = (float)(sinYSinP * sinR + cosRCosP);
+    out.e[1][2] = (float)(sinRCosP * sinY - cosR * sinP);
+    out.e[2][0] = (float)(-sinY);
+    out.e[2][1] = (float)(cosY * sinP);
+    out.e[2][2] = (float)(cosY * cosP);
+    return out;
 }
 
-Matrix __cdecl RotateMatrix(Vector const& AnglesDegrees)
+Matrix __cdecl RotateMatrix(Vector const& anglesDegrees)
 {
     // FUN_06303fe0. Starting from identity, the axes are folded in Y, X, Z, each by a MulMatrix
     // (engine slot +0x20) with the engine's return code ignored. An axis whose |angle| is not
     // strictly greater than 0.01 degrees (unordered included) is skipped.
     // Y (FUN_063041b0) and Z (FUN_063041f0) take cos/sin of the float-rounded angle. X is
     // inlined: FCOS uses the unrounded x*k still on the stack, FSIN the float-rounded copy.
-    static const float kDegToRad = 0.017453292f;   // .rdata:0639d210
-    static const double kAngleEpsilon = 0.01;      // .rdata:0639e6b0, compared against fabs()
+    static const float DEG_TO_RAD = 0.017453292f;   // .rdata:0639d210
+    static const double ANGLE_EPSILON = 0.01;      // .rdata:0639e6b0, compared against fabs()
 
-    Matrix Accum;
-    MatrixSetIdentity(Accum);
-    Matrix Tmp;
+    Matrix accum;
+    MatrixSetIdentity(accum);
+    Matrix tmp;
 
-    if (fabs((double)(AnglesDegrees.y)) > kAngleEpsilon)
+    if (fabs((double)(anglesDegrees.y)) > ANGLE_EPSILON)
     {
-        const float Angle = AnglesDegrees.y * kDegToRad;
-        const float Cos = X87CosF((double)(Angle));
-        const float Sin = X87SinF((double)(Angle));
-        Matrix Rot;
-        Rot.E[0][0] = Cos;  Rot.E[0][1] = 0.0f; Rot.E[0][2] = Sin;
-        Rot.E[1][0] = 0.0f; Rot.E[1][1] = 1.0f; Rot.E[1][2] = 0.0f;
-        Rot.E[2][0] = -Sin; Rot.E[2][1] = 0.0f; Rot.E[2][2] = Cos;
-        Acquire3DMathEngine()->MulMatrix(Tmp, Accum, Rot);
-        CopyMatrix(Accum, Tmp);
+        const float angle = anglesDegrees.y * DEG_TO_RAD;
+        const float cos = X87CosF((double)(angle));
+        const float sin = X87SinF((double)(angle));
+        Matrix rot;
+        rot.e[0][0] = cos;  rot.e[0][1] = 0.0f; rot.e[0][2] = sin;
+        rot.e[1][0] = 0.0f; rot.e[1][1] = 1.0f; rot.e[1][2] = 0.0f;
+        rot.e[2][0] = -sin; rot.e[2][1] = 0.0f; rot.e[2][2] = cos;
+        Acquire3DMathEngine()->MulMatrix(tmp, accum, rot);
+        CopyMatrix(accum, tmp);
     }
 
-    if (fabs((double)(AnglesDegrees.x)) > kAngleEpsilon)
+    if (fabs((double)(anglesDegrees.x)) > ANGLE_EPSILON)
     {
-        const double AngleExact = (double)(AnglesDegrees.x) * kDegToRad;
-        const float AngleRounded = (float)(AngleExact);
-        const float Cos = X87CosF(AngleExact);
-        const float Sin = X87SinF((double)(AngleRounded));
-        Matrix Rot;
-        Rot.E[0][0] = 1.0f; Rot.E[0][1] = 0.0f; Rot.E[0][2] = 0.0f;
-        Rot.E[1][0] = 0.0f; Rot.E[1][1] = Cos;  Rot.E[1][2] = -Sin;
-        Rot.E[2][0] = 0.0f; Rot.E[2][1] = Sin;  Rot.E[2][2] = Cos;
-        Acquire3DMathEngine()->MulMatrix(Tmp, Accum, Rot);
-        CopyMatrix(Accum, Tmp);
+        const double angleExact = (double)(anglesDegrees.x) * DEG_TO_RAD;
+        const float angleRounded = (float)(angleExact);
+        const float cos = X87CosF(angleExact);
+        const float sin = X87SinF((double)(angleRounded));
+        Matrix rot;
+        rot.e[0][0] = 1.0f; rot.e[0][1] = 0.0f; rot.e[0][2] = 0.0f;
+        rot.e[1][0] = 0.0f; rot.e[1][1] = cos;  rot.e[1][2] = -sin;
+        rot.e[2][0] = 0.0f; rot.e[2][1] = sin;  rot.e[2][2] = cos;
+        Acquire3DMathEngine()->MulMatrix(tmp, accum, rot);
+        CopyMatrix(accum, tmp);
     }
 
-    if (fabs((double)(AnglesDegrees.z)) > kAngleEpsilon)
+    if (fabs((double)(anglesDegrees.z)) > ANGLE_EPSILON)
     {
-        const float Angle = AnglesDegrees.z * kDegToRad;
-        const float Cos = X87CosF((double)(Angle));
-        const float Sin = X87SinF((double)(Angle));
-        Matrix Rot;
-        Rot.E[0][0] = Cos;  Rot.E[0][1] = -Sin; Rot.E[0][2] = 0.0f;
-        Rot.E[1][0] = Sin;  Rot.E[1][1] = Cos;  Rot.E[1][2] = 0.0f;
-        Rot.E[2][0] = 0.0f; Rot.E[2][1] = 0.0f; Rot.E[2][2] = 1.0f;
-        Acquire3DMathEngine()->MulMatrix(Tmp, Accum, Rot);
-        CopyMatrix(Accum, Tmp);
+        const float angle = anglesDegrees.z * DEG_TO_RAD;
+        const float cos = X87CosF((double)(angle));
+        const float sin = X87SinF((double)(angle));
+        Matrix rot;
+        rot.e[0][0] = cos;  rot.e[0][1] = -sin; rot.e[0][2] = 0.0f;
+        rot.e[1][0] = sin;  rot.e[1][1] = cos;  rot.e[1][2] = 0.0f;
+        rot.e[2][0] = 0.0f; rot.e[2][1] = 0.0f; rot.e[2][2] = 1.0f;
+        Acquire3DMathEngine()->MulMatrix(tmp, accum, rot);
+        CopyMatrix(accum, tmp);
     }
 
-    return Accum;
+    return accum;
 }
 
-Matrix __cdecl GetDirectionMatrix(Transform const& Xform, Vector const& Target)
+Matrix __cdecl GetDirectionMatrix(Transform const& xform, Vector const& target)
 {
     // FUN_06303c10: aim the transform at Target. Column 2 becomes the normalised vector from
     // Target back to the transform's position, and the other two columns are rebuilt around it.
-    Matrix Base = Xform.Rotation;
+    Matrix base = xform.rotation;
 
-    Vector Delta;
-    Delta.x = Xform.Translation.x - Target.x;
-    Delta.y = Xform.Translation.y - Target.y;
-    Delta.z = Xform.Translation.z - Target.z;
+    Vector delta;
+    delta.x = xform.translation.x - target.x;
+    delta.y = xform.translation.y - target.y;
+    delta.z = xform.translation.z - target.z;
 
     // Only three exact zeros return the rotation unchanged (NaN rebuilds).
-    if (Delta.x == 0.0f && Delta.y == 0.0f && Delta.z == 0.0f)
-        return Base;
+    if (delta.x == 0.0f && delta.y == 0.0f && delta.z == 0.0f)
+        return base;
 
     // x87 stack values are double below, stored floats are float.
-    const double Dx = Delta.x;
-    const double Dy = Delta.y;
-    const double Dz = Delta.z;
-    const double InvLen = 1.0 / sqrt((Dz * Dz + Dy * Dy) + Dx * Dx);
-    Vector Dir;
-    Dir.x = (float)(Dx * InvLen);
-    Dir.y = (float)(Dy * InvLen);
-    Dir.z = (float)(InvLen * Dz);
+    const double dx = delta.x;
+    const double dy = delta.y;
+    const double dz = delta.z;
+    const double invLen = 1.0 / sqrt((dz * dz + dy * dy) + dx * dx);
+    Vector dir;
+    dir.x = (float)(dx * invLen);
+    dir.y = (float)(dy * invLen);
+    dir.z = (float)(invLen * dz);
 
     // How parallel column 1 already is to Dir. Retail truncates the dot product to an integer
     // (_ftol) and takes the integer abs before the 0.98 compare (06303cf9..06303d16: ftol,
     // integer abs, FILD, FCOMP double 0.98), so only |dot| >= 1 picks column 0. The port
     // matches this on purpose; GetDirectionMatrix has no direct caller in freelancer.exe,
     // only the IAT slot 005c65a0.
-    const double Dot = ((double)Base.E[1][1] * Dir.y + (double)Base.E[2][1] * Dir.z) +
-                       (double)Base.E[0][1] * Dir.x;
-    const int Truncated = abs((int)(long long)Dot);
+    const double dot = ((double)base.e[1][1] * dir.y + (double)base.e[2][1] * dir.z) +
+                       (double)base.e[0][1] * dir.x;
+    const int truncated = abs((int)(long long)dot);
 
-    Vector Col0;
-    Vector Col1;
-    if ((double)Truncated <= 0.98)
+    Vector col0;
+    Vector col1;
+    if ((double)truncated <= 0.98)
     {
         // Reference axis: column 1 of the incoming rotation.
-        Vector Ref;
-        Ref.x = Base.E[0][1];
-        Ref.y = Base.E[1][1];
-        Ref.z = Base.E[2][1];
+        Vector ref;
+        ref.x = base.e[0][1];
+        ref.y = base.e[1][1];
+        ref.z = base.e[2][1];
 
         // Ortho = Ref - Dir * Along, one float product each.
-        const float Along = (float)(((double)Ref.z * Dir.z + (double)Ref.y * Dir.y) + (double)Ref.x * Dir.x);
-        Vector Ortho;
-        Ortho.x = Ref.x - Along * Dir.x;
-        Ortho.y = Ref.y - Along * Dir.y;
-        Ortho.z = Ref.z - Along * Dir.z;
+        const float along = (float)(((double)ref.z * dir.z + (double)ref.y * dir.y) + (double)ref.x * dir.x);
+        Vector ortho;
+        ortho.x = ref.x - along * dir.x;
+        ortho.y = ref.y - along * dir.y;
+        ortho.z = ref.z - along * dir.z;
 
         // The reciprocal stays on the stack.
-        const double Ox = Ortho.x;
-        const double Oy = Ortho.y;
-        const double Oz = Ortho.z;
-        const double Inv = 1.0f / sqrt((Ox * Ox + Oy * Oy) + Oz * Oz);
-        Col1.x = (float)(Ox * Inv);
-        Col1.y = (float)(Oy * Inv);
-        Col1.z = (float)(Oz * Inv);
+        const double ox = ortho.x;
+        const double oy = ortho.y;
+        const double oz = ortho.z;
+        const double inv = 1.0f / sqrt((ox * ox + oy * oy) + oz * oz);
+        col1.x = (float)(ox * inv);
+        col1.y = (float)(oy * inv);
+        col1.z = (float)(oz * inv);
 
         // Col0 = Col1 x Dir.
-        Col0.z = (float)((double)Col1.x * Dir.y - (double)Col1.y * Dir.x);
-        Col0.y = (float)((double)Col1.z * Dir.x - (double)Col1.x * Dir.z);
-        Col0.x = (float)((double)Col1.y * Dir.z - (double)Col1.z * Dir.y);
+        col0.z = (float)((double)col1.x * dir.y - (double)col1.y * dir.x);
+        col0.y = (float)((double)col1.z * dir.x - (double)col1.x * dir.z);
+        col0.x = (float)((double)col1.y * dir.z - (double)col1.z * dir.y);
     }
     else
     {
         // Reference axis: column 0 instead.
-        Vector Ref;
-        Ref.x = Base.E[0][0];
-        Ref.y = Base.E[1][0];
-        Ref.z = Base.E[2][0];
+        Vector ref;
+        ref.x = base.e[0][0];
+        ref.y = base.e[1][0];
+        ref.z = base.e[2][0];
 
-        const float Along = (float)(((double)Ref.z * Dir.z + (double)Ref.y * Dir.y) + (double)Ref.x * Dir.x);
-        Vector Ortho;
-        Ortho.x = Ref.x - Along * Dir.x;
-        Ortho.y = Ref.y - Along * Dir.y;
-        Ortho.z = Ref.z - Along * Dir.z;
+        const float along = (float)(((double)ref.z * dir.z + (double)ref.y * dir.y) + (double)ref.x * dir.x);
+        Vector ortho;
+        ortho.x = ref.x - along * dir.x;
+        ortho.y = ref.y - along * dir.y;
+        ortho.z = ref.z - along * dir.z;
 
-        const double Ox = Ortho.x;
-        const double Oy = Ortho.y;
-        const double Oz = Ortho.z;
-        const double Inv = 1.0f / sqrt((Ox * Ox + Oy * Oy) + Oz * Oz);
-        Col0.x = (float)(Ox * Inv);
-        Col0.y = (float)(Oy * Inv);
-        Col0.z = (float)(Oz * Inv);
+        const double ox = ortho.x;
+        const double oy = ortho.y;
+        const double oz = ortho.z;
+        const double inv = 1.0f / sqrt((ox * ox + oy * oy) + oz * oz);
+        col0.x = (float)(ox * inv);
+        col0.y = (float)(oy * inv);
+        col0.z = (float)(oz * inv);
 
         // Dir x Col0, the opposite order from the other arm, so the basis stays right-handed.
-        Col1.x = (float)((double)Col0.z * Dir.y - (double)Col0.y * Dir.z);
-        Col1.y = (float)((double)Col0.x * Dir.z - (double)Col0.z * Dir.x);
-        Col1.z = (float)((double)Col0.y * Dir.x - (double)Col0.x * Dir.y);
+        col1.x = (float)((double)col0.z * dir.y - (double)col0.y * dir.z);
+        col1.y = (float)((double)col0.x * dir.z - (double)col0.z * dir.x);
+        col1.z = (float)((double)col0.y * dir.x - (double)col0.x * dir.y);
     }
 
     // FUN_06275ee0 writes its three arguments as columns.
-    Matrix Out;
-    Out.E[0][0] = Col0.x; Out.E[1][0] = Col0.y; Out.E[2][0] = Col0.z;
-    Out.E[0][1] = Col1.x; Out.E[1][1] = Col1.y; Out.E[2][1] = Col1.z;
-    Out.E[0][2] = Dir.x;  Out.E[1][2] = Dir.y;  Out.E[2][2] = Dir.z;
-    return Out;
+    Matrix out;
+    out.e[0][0] = col0.x; out.e[1][0] = col0.y; out.e[2][0] = col0.z;
+    out.e[0][1] = col1.x; out.e[1][1] = col1.y; out.e[2][1] = col1.z;
+    out.e[0][2] = dir.x;  out.e[1][2] = dir.y;  out.e[2][2] = dir.z;
+    return out;
 }
 
-Vector __cdecl MatrixColumn2(Matrix const& M)
+Vector __cdecl MatrixColumn2(Matrix const& m)
 {
     // FUN_062d3af0 (thiscall in retail). Raw column 2, no sign flip -- unlike the inlined
     // "Forward = -E[*][2]" call sites elsewhere.
-    Vector Out;
-    Out.x = M.E[0][2];
-    Out.y = M.E[1][2];
-    Out.z = M.E[2][2];
-    return Out;
+    Vector out;
+    out.x = m.e[0][2];
+    out.y = m.e[1][2];
+    out.z = m.e[2][2];
+    return out;
 }
 
-Vector __cdecl MatrixColumn0(Matrix const& M)
+Vector __cdecl MatrixColumn0(Matrix const& m)
 {
     // FUN_062e0480 (thiscall in retail). Raw column 0, no sign flip.
-    Vector Out;
-    Out.x = M.E[0][0];
-    Out.y = M.E[1][0];
-    Out.z = M.E[2][0];
-    return Out;
+    Vector out;
+    out.x = m.e[0][0];
+    out.y = m.e[1][0];
+    out.z = m.e[2][0];
+    return out;
 }
 
-Vector __cdecl MatrixColumn1(Matrix const& M)
+Vector __cdecl MatrixColumn1(Matrix const& m)
 {
     // FUN_062e04a0 (thiscall in retail). Raw column 1, no sign flip.
-    Vector Out;
-    Out.x = M.E[0][1];
-    Out.y = M.E[1][1];
-    Out.z = M.E[2][1];
-    return Out;
+    Vector out;
+    out.x = m.e[0][1];
+    out.y = m.e[1][1];
+    out.z = m.e[2][1];
+    return out;
 }
 
-void __cdecl MatrixSetColumn2(Matrix& M, Vector const& Src)
+void __cdecl MatrixSetColumn2(Matrix& m, Vector const& src)
 {
     // FUN_062e3710, the setter mirror of MatrixColumn2.
-    M.E[0][2] = Src.x;
-    M.E[1][2] = Src.y;
-    M.E[2][2] = Src.z;
+    m.e[0][2] = src.x;
+    m.e[1][2] = src.y;
+    m.e[2][2] = src.z;
 }
 
-Csys __cdecl DALib_Engine_get_csys(long Handle)
+Csys __cdecl DALibEngineGetCsys(long handle)
 {
     // FUN_06307900: GetInstanceTransform (engine slot +0xa0) repacked as a Csys. Nothing is
     // tested.
-    Transform const* const Xform =
-        DALib::g_Engine->GetInstanceTransform(Handle);
+    Transform const* const xform =
+        DALib::g_Engine->GetInstanceTransform(handle);
 
-    Csys Out;
-    Out.Pos = Xform->Translation;
-    Out.Orient = Xform->Rotation;
-    return Out;
+    Csys out;
+    out.m_Pos = xform->translation;
+    out.m_Orient = xform->rotation;
+    return out;
 }
 
 
 // FUN_06307cc0: the largest |A - B| over the position and the nine matrix elements. A NaN
 // difference is never taken.
-float __cdecl Csys_error(Csys const& A, Csys const& B)
+float __cdecl CsysError(Csys const& a, Csys const& b)
 {
-    float Error = 0.0f;
-    float const DeltaX = fabs(A.Pos.x - B.Pos.x);
-    float const DeltaY = fabs(A.Pos.y - B.Pos.y);
-    float const DeltaZ = fabs(A.Pos.z - B.Pos.z);
+    float error = 0.0f;
+    float const deltaX = fabs(a.m_Pos.x - b.m_Pos.x);
+    float const deltaY = fabs(a.m_Pos.y - b.m_Pos.y);
+    float const deltaZ = fabs(a.m_Pos.z - b.m_Pos.z);
 
-    if (Error < DeltaX) Error = DeltaX;
-    if (Error < DeltaY) Error = DeltaY;
-    if (Error < DeltaZ) Error = DeltaZ;
+    if (error < deltaX) error = deltaX;
+    if (error < deltaY) error = deltaY;
+    if (error < deltaZ) error = deltaZ;
 
-    unsigned Row = 0;
-    for (; Row < 3; ++Row)
+    unsigned row = 0;
+    for (; row < 3; ++row)
     {
-        unsigned Col = 0;
-        for (; Col < 3; ++Col)
+        unsigned col = 0;
+        for (; col < 3; ++col)
         {
-            float const Delta = fabs(A.Orient.E[Row][Col] - B.Orient.E[Row][Col]);
-            if (Error < Delta) Error = Delta;
+            float const delta = fabs(a.m_Orient.e[row][col] - b.m_Orient.e[row][col]);
+            if (error < delta) error = delta;
         }
     }
-    return Error;
+    return error;
 }
 
 // FUN_06307b40 (ordinal 1332). x87: dx, dy, dy*T and dz*T stay on the stack; dz and dx*T are
 // spilled as floats. Orientation: MatrixToQuaternion of B then A, QuatSlerp, a temporary copy,
 // QuaternionToMatrix; return codes are ignored.
-Csys __cdecl Csys_interpolate(Csys A, Csys B, float T)
+Csys __cdecl CsysInterpolate(Csys a, Csys b, float t)
 {
-    double const Dx = (double)(B.Pos.x) - (double)(A.Pos.x);
-    double const Dy = (double)(B.Pos.y) - (double)(A.Pos.y);
-    float const DzF = (float)((double)(B.Pos.z) - (double)(A.Pos.z));
-    float const DxTF = (float)(Dx * (double)(T));
-    double const DyT = Dy * (double)(T);
-    double const DzT = (double)(DzF) * (double)(T);
+    double const dx = (double)(b.m_Pos.x) - (double)(a.m_Pos.x);
+    double const dy = (double)(b.m_Pos.y) - (double)(a.m_Pos.y);
+    float const dzF = (float)((double)(b.m_Pos.z) - (double)(a.m_Pos.z));
+    float const dxTF = (float)(dx * (double)(t));
+    double const dyT = dy * (double)(t);
+    double const dzT = (double)(dzF) * (double)(t);
 
-    Csys Result;
-    Result.Pos.x = (float)((double)(DxTF) + (double)(A.Pos.x));
-    Result.Pos.y = (float)(DyT + (double)(A.Pos.y));
-    Result.Pos.z = (float)(DzT + (double)(A.Pos.z));
+    Csys result;
+    result.m_Pos.x = (float)((double)(dxTF) + (double)(a.m_Pos.x));
+    result.m_Pos.y = (float)(dyT + (double)(a.m_Pos.y));
+    result.m_Pos.z = (float)(dzT + (double)(a.m_Pos.z));
 
-    Quaternion QuatB;
-    Quaternion QuatA;
-    Quaternion QuatOut;
-    Acquire3DMathEngine()->MatrixToQuaternion(QuatB, B.Orient);
-    Acquire3DMathEngine()->MatrixToQuaternion(QuatA, A.Orient);
-    Acquire3DMathEngine()->QuatSlerp(QuatOut, QuatA, QuatB, T);
-    Quaternion const QuatTmp = QuatOut;
-    Acquire3DMathEngine()->QuaternionToMatrix(Result.Orient, QuatTmp);
-    return Result;
+    Quaternion quatB;
+    Quaternion quatA;
+    Quaternion quatOut;
+    Acquire3DMathEngine()->MatrixToQuaternion(quatB, b.m_Orient);
+    Acquire3DMathEngine()->MatrixToQuaternion(quatA, a.m_Orient);
+    Acquire3DMathEngine()->QuatSlerp(quatOut, quatA, quatB, t);
+    Quaternion const quatTmp = quatOut;
+    Acquire3DMathEngine()->QuaternionToMatrix(result.m_Orient, quatTmp);
+    return result;
 }
 
 // FUN_06307960: the Csys as a Transform, to SetInstanceMatrix (engine slot +0x9c). The engine
 // is not tested.
-void __cdecl DALib_Engine_set_csys(long Handle, Csys const& InCsys)
+void __cdecl DALibEngineSetCsys(long handle, Csys const& inCsys)
 {
-    Transform Xform = InCsys.get_transform();
-    DALib::g_Engine->SetInstanceMatrix(Handle, &Xform);
+    Transform xform = inCsys.GetTransform();
+    DALib::g_Engine->SetInstanceMatrix(handle, &xform);
 }
 
 // FUN_06391cf0. DEVIATION: retail's body does not cache; it acquires and calls CreateInstance
@@ -642,29 +642,29 @@ void __cdecl DALib_Engine_set_csys(long Handle, Csys const& InCsys)
 // Retail may hold up to 25 references to the engine, the port holds one; no call site ever
 // releases its reference. If CreateInstance ever stops returning a shared instance, move the
 // cache back out to the call sites.
-I3DMathEngine* __cdecl Acquire3DMathEngine()
+CI3DMathEngine* __cdecl Acquire3DMathEngine()
 {
-    static I3DMathEngine* CachedEngine = nullptr;
-    if (CachedEngine != nullptr)
-        return CachedEngine;
+    static CI3DMathEngine* cachedEngine = nullptr;
+    if (cachedEngine != nullptr)
+        return cachedEngine;
 
     // A 12-byte descriptor: AGGDESC's {size, interface name} plus a null third dword.
-    struct FAGGDESC12
+    struct Faggdesc12
     {
-        AGGDESC Base;
+        Aggdesc base;
         void* Reserved08;
     };
 
-    FAGGDESC12 Desc;
-    Desc.Base.size = 12;
-    Desc.Base.interface_name = "3DMathEngine";
-    Desc.Reserved08 = nullptr;
+    Faggdesc12 desc;
+    desc.base.size = 12;
+    desc.base.interfaceName = "3DMathEngine";
+    desc.Reserved08 = nullptr;
 
     // CreateInstance (slot +0x0c) with no test of the manager.
-    void* Engine = nullptr;
-    ICOManager* const Manager = DACOM_Acquire();
-    Manager->CreateInstance(&Desc.Base, &Engine);
+    void* engine = nullptr;
+    ICOManager* const manager = DACOM_Acquire();
+    manager->CreateInstance(&desc.base, &engine);
 
-    CachedEngine = static_cast<I3DMathEngine*>(Engine);
-    return CachedEngine;
+    cachedEngine = static_cast<CI3DMathEngine*>(engine);
+    return cachedEngine;
 }

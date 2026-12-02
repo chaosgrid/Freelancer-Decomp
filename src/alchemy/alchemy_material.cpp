@@ -1,4 +1,4 @@
-// The method bodies of FALMaterial and FALBatchedMaterialFacet, and the global default
+// The method bodies of CFALMaterial and CFALBatchedMaterialFacet, and the global default
 // instance. Declared in alchemy_material.h.
 //
 // Retail: alchemy.dll, ALMaterial.
@@ -10,60 +10,60 @@
 
 namespace AlchemyImpl
 {
-    FALMaterial G_DefaultALMaterial;
+    CFALMaterial g_DefaultALMaterial;
 
-    // ---- FALBatchedMaterialFacet ("1.11_IBatchedMaterial", object+4) -----
+    // ---- CFALBatchedMaterialFacet ("1.11_IBatchedMaterial", object+4) -----
 
-    GENRESULT DACOM_API FALBatchedMaterialFacet::QueryInterface(const char* Iid, void** Out)
+    Genresult DACOM_API CFALBatchedMaterialFacet::QueryInterface(const char* iid, void** out)
     {
         // LAB_06203440: this -= 4, then the outer QI (LAB_06203350).
-        return Outer_->QueryInterface(Iid, Out);
+        return m_Outer->QueryInterface(iid, out);
     }
 
-    unsigned long DACOM_API FALBatchedMaterialFacet::AddRef()
+    unsigned long DACOM_API CFALBatchedMaterialFacet::AddRef()
     {
         // LAB_06203450 -> LAB_06203400.
-        return Outer_->AddRef();
+        return m_Outer->AddRef();
     }
 
-    unsigned long DACOM_API FALBatchedMaterialFacet::Release()
+    unsigned long DACOM_API CFALBatchedMaterialFacet::Release()
     {
         // LAB_06203460 -> LAB_06203410.
-        return Outer_->Release();
+        return m_Outer->Release();
     }
 
-    GENRESULT DACOM_API FALBatchedMaterialFacet::CreateInnerMaterial(void* /*A*/)
+    Genresult DACOM_API CFALBatchedMaterialFacet::CreateInnerMaterial(void* /*A*/)
     {
         // LAB_062032a0.
         return -1;
     }
 
-    GENRESULT DACOM_API FALBatchedMaterialFacet::SetBatchBin(void* /*A*/)
+    Genresult DACOM_API CFALBatchedMaterialFacet::SetBatchBin(void* /*A*/)
     {
         // LAB_062032b0.
         return -1;
     }
 
-    GENRESULT DACOM_API FALBatchedMaterialFacet::GetBatchBin(unsigned long* Out)
+    Genresult DACOM_API CFALBatchedMaterialFacet::GetBatchBin(unsigned long* out)
     {
         // LAB_062032c0.
-        *Out = 1;
+        *out = 1;
         return GR_OK;
     }
 
-    GENRESULT DACOM_API FALBatchedMaterialFacet::Bind(void* /*A*/)
+    Genresult DACOM_API CFALBatchedMaterialFacet::Bind(void* /*A*/)
     {
         // LAB_06203300.
-        return FALMaterial::ApplyDefaultRenderPipelineState();
+        return CFALMaterial::ApplyDefaultRenderPipelineState();
     }
 
-    GENRESULT DACOM_API FALBatchedMaterialFacet::Teardown(void* /*A*/)
+    Genresult DACOM_API CFALBatchedMaterialFacet::Teardown(void* /*A*/)
     {
         // LAB_06203310.
         return GR_OK;
     }
 
-    GENRESULT DACOM_API FALBatchedMaterialFacet::Submit(void* /*A*/, void* /*B*/, void* /*C*/,
+    Genresult DACOM_API CFALBatchedMaterialFacet::Submit(void* /*A*/, void* /*B*/, void* /*C*/,
                                                         void* /*D*/, void* /*E*/, void* /*F*/,
                                                         void* /*G*/)
     {
@@ -71,156 +71,156 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // ---- FALMaterial ("1.11_IMaterial", object+0) -------------------------
+    // ---- CFALMaterial ("1.11_IMaterial", object+0) -------------------------
 
-    GENRESULT DACOM_API FALMaterial::QueryInterface(const char* Iid, void** Out)
+    Genresult DACOM_API CFALMaterial::QueryInterface(const char* iid, void** out)
     {
         // LAB_06203350: a 2-entry IID table walk ("1.11_IBatchedMaterial" -> offset 4,
         // "1.11_IMaterial" -> offset 0).
-        if (Iids::EqualNoNullTest(Iid, Iids::BatchedMaterial))
+        if (Iids::EqualNoNullTest(iid, Iids::g_BatchedMaterial))
         {
-            Facet_.AddRef();
-            *Out = static_cast<IALBatchedMaterial*>(&Facet_);
+            m_Facet.AddRef();
+            *out = static_cast<IALBatchedMaterial*>(&m_Facet);
             return GR_OK;
         }
-        if (Iids::EqualNoNullTest(Iid, Iids::Material))
+        if (Iids::EqualNoNullTest(iid, Iids::g_Material))
         {
             AddRef();
-            *Out = static_cast<IALMaterial*>(this);
+            *out = static_cast<IALMaterial*>(this);
             return GR_OK;
         }
-        *Out = nullptr;
+        *out = nullptr;
         return GR_INTERFACE_UNSUPPORTED;
     }
 
-    unsigned long DACOM_API FALMaterial::Release()
+    unsigned long DACOM_API CFALMaterial::Release()
     {
         // LAB_06203410: re-arms the count to 1 at zero before freeing (FUN_062460e0).
-        if (RefCount_ != 0)
-            --RefCount_;
-        const unsigned long Next = RefCount_;
-        if (Next == 0)
+        if (m_RefCount != 0)
+            --m_RefCount;
+        const unsigned long next = m_RefCount;
+        if (next == 0)
         {
-            RefCount_ = 1;
+            m_RefCount = 1;
             delete this;
             return 0;
         }
-        return Next;
+        return next;
     }
 
-    GENRESULT DACOM_API FALMaterial::Initialize(void* /*A*/)
+    Genresult DACOM_API CFALMaterial::Initialize(void* /*A*/)
     {
         // LAB_062031d0.
         return GR_OK;
     }
 
-    GENRESULT DACOM_API FALMaterial::LoadFromFileSystem(void* /*A*/)
+    Genresult DACOM_API CFALMaterial::LoadFromFileSystem(void* /*A*/)
     {
         // LAB_062031e0.
         return GR_OK;
     }
 
-    GENRESULT DACOM_API FALMaterial::SaveProperties(void* /*A*/)
+    Genresult DACOM_API CFALMaterial::SaveProperties(void* /*A*/)
     {
         // LAB_062031f0.
         return GR_OK;
     }
 
-    GENRESULT DACOM_API FALMaterial::ApplyVerify(void* /*A*/, void* /*B*/)
+    Genresult DACOM_API CFALMaterial::ApplyVerify(void* /*A*/, void* /*B*/)
     {
         // LAB_06203200.
         return GR_OK;
     }
 
-    GENRESULT DACOM_API FALMaterial::ResolveTextures(void* /*A*/)
+    Genresult DACOM_API CFALMaterial::ResolveTextures(void* /*A*/)
     {
         // LAB_06203210.
         return GR_OK;
     }
 
-    GENRESULT DACOM_API FALMaterial::Bind(void* /*A*/)
+    Genresult DACOM_API CFALMaterial::Bind(void* /*A*/)
     {
         // LAB_06203320.
         return ApplyDefaultRenderPipelineState();
     }
 
-    GENRESULT DACOM_API FALMaterial::Teardown(void* /*A*/)
+    Genresult DACOM_API CFALMaterial::Teardown(void* /*A*/)
     {
         // LAB_06203330.
         return GR_OK;
     }
 
-    GENRESULT DACOM_API FALMaterial::Submit(void* /*A*/, void* /*B*/, void* /*C*/, void* /*D*/,
+    Genresult DACOM_API CFALMaterial::Submit(void* /*A*/, void* /*B*/, void* /*C*/, void* /*D*/,
                                             void* /*E*/, void* /*F*/, void* /*G*/)
     {
         // LAB_062032e0.
         return -1;
     }
 
-    GENRESULT DACOM_API FALMaterial::SetName(void* /*A*/)
+    Genresult DACOM_API CFALMaterial::SetName(void* /*A*/)
     {
         // LAB_06203220.
         return -1;
     }
 
-    GENRESULT DACOM_API FALMaterial::GetName(void* /*A*/, void* /*B*/)
+    Genresult DACOM_API CFALMaterial::GetName(void* /*A*/, void* /*B*/)
     {
         // LAB_06203230.
         return -1;
     }
 
-    GENRESULT DACOM_API FALMaterial::CopyClassName(void* /*A*/, void* /*B*/)
+    Genresult DACOM_API CFALMaterial::CopyClassName(void* /*A*/, void* /*B*/)
     {
         // LAB_06203240.
         return -1;
     }
 
-    GENRESULT DACOM_API FALMaterial::GetPassCount(unsigned long* Out)
+    Genresult DACOM_API CFALMaterial::GetPassCount(unsigned long* out)
     {
         // LAB_06203250.
-        *Out = 1;
+        *out = 1;
         return GR_OK;
     }
 
-    GENRESULT DACOM_API FALMaterial::GetRenderFlags(unsigned long* Out)
+    Genresult DACOM_API CFALMaterial::GetRenderFlags(unsigned long* out)
     {
         // LAB_062032d0.
-        *Out = 2;
+        *out = 2;
         return GR_OK;
     }
 
-    GENRESULT DACOM_API FALMaterial::GetParameterCount(unsigned long* Out)
+    Genresult DACOM_API CFALMaterial::GetParameterCount(unsigned long* out)
     {
         // LAB_06203260.
-        *Out = 0;
+        *out = 0;
         return GR_OK;
     }
 
-    GENRESULT DACOM_API FALMaterial::GetParameterDescriptor(void* /*A*/, void* /*B*/)
+    Genresult DACOM_API CFALMaterial::GetParameterDescriptor(void* /*A*/, void* /*B*/)
     {
         // LAB_06203270.
         return -1;
     }
 
-    GENRESULT DACOM_API FALMaterial::GetParameterValue(void* /*A*/, void* /*B*/)
+    Genresult DACOM_API CFALMaterial::GetParameterValue(void* /*A*/, void* /*B*/)
     {
         // LAB_06203280.
         return -1;
     }
 
-    GENRESULT DACOM_API FALMaterial::SetParameterValue(void* /*A*/, void* /*B*/)
+    Genresult DACOM_API CFALMaterial::SetParameterValue(void* /*A*/, void* /*B*/)
     {
         // LAB_06203290.
         return -1;
     }
 
-    const char* __thiscall FALMaterial::GetClassName()
+    const char* __thiscall CFALMaterial::GetClassName()
     {
         // LAB_06203340 returns the class string without accessing the receiver.
         return "ALMaterial";
     }
 
-    GENRESULT FALMaterial::ApplyDefaultRenderPipelineState()
+    Genresult CFALMaterial::ApplyDefaultRenderPipelineState()
     {
         // FUN_0623f450 = ApplyParticleDrawRenderState (alchemy_alchemy.cpp). Both retail
         // callers (LAB_06203300, LAB_06203320) discard its result and return 0.

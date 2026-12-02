@@ -11,7 +11,7 @@
 #include "common_archetype.h"
 #include "common_cobject.h" // CompoundInstanceAnalyze
 #include "common_csys.h"    // Acquire3DMathEngine (FUN_005b73e0)
-#include "x86math.h"        // I3DMathEngine::TransformXform
+#include "x86math.h"        // CI3DMathEngine::TransformXform
 #include "dacom.h"
 #include "readfile.h" // IFileSystem
 #include "engine/engbase.h"
@@ -29,428 +29,428 @@ namespace
 {
     // FUN_0059ec60 (cdecl Instance, Context) -- the CompoundInstanceAnalyze callback of
     // FUN_0059ec80.
-    void __cdecl MeshAnalyzeSetUserData(long Instance, void* Context)
+    void __cdecl MeshAnalyzeSetUserData(long instance, void* context)
     {
-        DALib::g_Engine->SetInstanceUserData(Instance, Context);
+        DALib::g_Engine->SetInstanceUserData(instance, context);
     }
 
     // Inlined three times in FUN_0059ec80: the holder's floats +0x14 are the context.
-    void AnalyzeBoundInstance(FClientMeshHolder* Holder)
+    void AnalyzeBoundInstance(CClientMeshHolder* holder)
     {
-        long const Inst = Holder->EngineInstance;
-        CompoundInstanceAnalyze(Inst, MeshAnalyzeSetUserData, Holder->UserFloats);
+        long const inst = holder->m_EngineInstance;
+        CompoundInstanceAnalyze(inst, MeshAnalyzeSetUserData, holder->m_UserFloats);
     }
 
     // The DALib::g_Data FileSystem description FUN_0059ec80 and FUN_0059e980 build on the stack
     // (no backend name).
-    void BuildMeshFileSystemDesc(FileSystemAggDesc* Desc, char const* Path)
+    void BuildMeshFileSystemDesc(FileSystemAggDesc* desc, char const* path)
     {
-        memset(Desc, 0, sizeof(*Desc));
-        Desc->size = 0x34;
-        Desc->componentName = "FileSystem";
-        Desc->dataPath = Path;
-        Desc->access = GENERIC_READ;
-        Desc->shareMode = FILE_SHARE_READ;
-        Desc->creation = OPEN_EXISTING;
-        Desc->flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
-        Desc->findHandle = 0xffffffff;
+        memset(desc, 0, sizeof(*desc));
+        desc->size = 0x34;
+        desc->componentName = "FileSystem";
+        desc->dataPath = path;
+        desc->access = GENERIC_READ;
+        desc->shareMode = FILE_SHARE_READ;
+        desc->creation = OPEN_EXISTING;
+        desc->flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
+        desc->findHandle = 0xffffffff;
     }
 
     // DAT_0067dcf4 -- the Win3D model cache. Constructed empty by the static initializer
     // LAB_0059ec10 (FUN_0059ec40), freed at exit by LAB_0059ec30 (FUN_004de730) without
     // releasing anything; FUN_0059e8d0 is what releases the entries.
-    std::vector<FWin3DModelCacheEntry> G_Win3DModelCache;
+    std::vector<Win3DModelCacheEntry> g_Win3DModelCache;
 
     // The linear search FUN_0059ec80 and FUN_0059e980 inline.
-    FWin3DModelCacheEntry* FindModelCacheEntry(ArchetypeIndex ArchHandle)
+    Win3DModelCacheEntry* FindModelCacheEntry(ArchetypeIndex archHandle)
     {
-        size_t const Count = G_Win3DModelCache.size();
-        for (size_t Index = 0; Index < Count; ++Index)
+        size_t const count = g_Win3DModelCache.size();
+        for (size_t index = 0; index < count; ++index)
         {
-            if (G_Win3DModelCache[Index].ArchHandle == ArchHandle)
-                return &G_Win3DModelCache[Index];
+            if (g_Win3DModelCache[index].archHandle == archHandle)
+                return &g_Win3DModelCache[index];
         }
         return nullptr;
     }
 
     // FUN_0059ebf0 + FUN_0059f5b0 / FUN_00470c90: append {ArchHandle, 0, 0}.
-    void AppendModelCacheEntry(ArchetypeIndex ArchHandle)
+    void AppendModelCacheEntry(ArchetypeIndex archHandle)
     {
-        FWin3DModelCacheEntry Entry;
-        Entry.ArchHandle = ArchHandle;
-        Entry.MaterialEntry = nullptr;
-        Entry.AuxMaterialEntry = nullptr;
-        G_Win3DModelCache.push_back(Entry);
+        Win3DModelCacheEntry entry;
+        entry.archHandle = archHandle;
+        entry.materialEntry = nullptr;
+        entry.auxMaterialEntry = nullptr;
+        g_Win3DModelCache.push_back(entry);
     }
 }
 
-FMeshHolder::~FMeshHolder()
+CMeshHolder::~CMeshHolder()
 {
     // ObjectHandle only changes its vptr; instance/material ownership is released explicitly.
 }
 
-void ClientMeshHolderConstruct(FClientMeshHolder* Holder)
+void ClientMeshHolderConstruct(CClientMeshHolder* holder)
 {
     // FUN_00420d40 + FUN_00492250 on +0x14 + the Object3D vptr + +0x10 = -1: the inlined
     // Object3D constructor sequence. None of the retail sites tests the holder for null.
-    Holder->EngineInstance = InvalidInstanceIndex;
-    Holder->MaterialEntry = nullptr;
-    Holder->AuxMaterialEntry = nullptr;
-    Holder->AnimOrArchIndex = -1;
-    Holder->UserFloats[0] = 1.0f;
-    Holder->UserFloats[1] = 1.0f;
-    Holder->UserFloats[2] = 1.0f;
-    Holder->UserFloats[3] = 1.0f;
-    Holder->UserFloats[4] = 1.0f;
+    holder->m_EngineInstance = INVALID_INSTANCE_INDEX;
+    holder->m_MaterialEntry = nullptr;
+    holder->m_AuxMaterialEntry = nullptr;
+    holder->m_AnimOrArchIndex = -1;
+    holder->m_UserFloats[0] = 1.0f;
+    holder->m_UserFloats[1] = 1.0f;
+    holder->m_UserFloats[2] = 1.0f;
+    holder->m_UserFloats[3] = 1.0f;
+    holder->m_UserFloats[4] = 1.0f;
 }
 
-void FMeshHolder::Construct()
+void CMeshHolder::Construct()
 {
     // FUN_00420d40 field stores; the compiler owns the existing object's vptr.
-    EngineInstance = InvalidInstanceIndex;
-    MaterialEntry = nullptr;
-    AuxMaterialEntry = nullptr;
+    m_EngineInstance = INVALID_INSTANCE_INDEX;
+    m_MaterialEntry = nullptr;
+    m_AuxMaterialEntry = nullptr;
 }
 
-bool FMeshHolder::HasInstance() const
+bool CMeshHolder::HasInstance() const
 {
-    return EngineInstance != InvalidInstanceIndex;
+    return m_EngineInstance != INVALID_INSTANCE_INDEX;
 }
 
-void FMeshHolder::Release()
+void CMeshHolder::Release()
 {
-    if (EngineInstance != InvalidInstanceIndex)
-        DALib::g_Engine->DestroyInstance(EngineInstance);
-    EngineInstance = InvalidInstanceIndex;
-    Archetype::ReleaseMaterialEntrySlot(&MaterialEntry);
-    Archetype::ReleaseMaterialEntrySlot(&AuxMaterialEntry);
+    if (m_EngineInstance != INVALID_INSTANCE_INDEX)
+        DALib::g_Engine->DestroyInstance(m_EngineInstance);
+    m_EngineInstance = INVALID_INSTANCE_INDEX;
+    Archetype::ReleaseMaterialEntrySlot(&m_MaterialEntry);
+    Archetype::ReleaseMaterialEntrySlot(&m_AuxMaterialEntry);
 }
 
-FClientMeshHolder::~FClientMeshHolder()
+CClientMeshHolder::~CClientMeshHolder()
 {
     // FUN_0059ef20: FUN_0059eee0's body inlined, then FUN_00420d10, which only resets the vptr.
     ReleaseWithAnim();
 }
 
-void FClientMeshHolder::ReleaseWithAnim()
+void CClientMeshHolder::ReleaseWithAnim()
 {
-    if (AnimOrArchIndex != -1)
+    if (m_AnimOrArchIndex != -1)
     {
-        DALib::g_Anim->CloseScript(reinterpret_cast<void*>(AnimOrArchIndex));
-        AnimOrArchIndex = -1;
+        DALib::g_Anim->CloseScript(reinterpret_cast<void*>(m_AnimOrArchIndex));
+        m_AnimOrArchIndex = -1;
     }
     if (HasInstance())
         Release();
 }
 
-bool FMeshHolder::Load(char const* Path, char const* AuxPath)
+bool CMeshHolder::Load(char const* path, char const* auxPath)
 {
     // FUN_00420dd0 (thiscall, RET 8).
-    bool bOk = false;
+    bool ok = false;
 
     // The DALib::OpenData-shaped FileSystem desc with no backend name.
-    FileSystemAggDesc Desc;
-    memset(&Desc, 0, sizeof(Desc));
-    Desc.size = 0x34;
-    Desc.componentName = "FileSystem";
-    Desc.dataPath = Path;
-    Desc.access = GENERIC_READ;
-    Desc.shareMode = FILE_SHARE_READ;
-    Desc.creation = OPEN_EXISTING;
-    Desc.flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
-    Desc.findHandle = 0xffffffff;
+    FileSystemAggDesc desc;
+    memset(&desc, 0, sizeof(desc));
+    desc.size = 0x34;
+    desc.componentName = "FileSystem";
+    desc.dataPath = path;
+    desc.access = GENERIC_READ;
+    desc.shareMode = FILE_SHARE_READ;
+    desc.creation = OPEN_EXISTING;
+    desc.flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
+    desc.findHandle = 0xffffffff;
 
-    IFileSystem* FsOut = nullptr;
+    IFileSystem* fsOut = nullptr;
     if (static_cast<IFileSystem*>(DALib::g_Data)
-            ->CreateInstance(reinterpret_cast<AGGDESC*>(&Desc), reinterpret_cast<void**>(&FsOut)) == 0)
+            ->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), reinterpret_cast<void**>(&fsOut)) == 0)
     {
-        if (Path != nullptr)
-            MaterialEntry = Archetype::ResolveMaterialEntry(Path, true, 0xffffffff);
-        if (AuxPath != nullptr)
-            AuxMaterialEntry = Archetype::ResolveMaterialEntry(AuxPath, true, 0xffffffff);
+        if (path != nullptr)
+            m_MaterialEntry = Archetype::ResolveMaterialEntry(path, true, 0xffffffff);
+        if (auxPath != nullptr)
+            m_AuxMaterialEntry = Archetype::ResolveMaterialEntry(auxPath, true, 0xffffffff);
 
-        long Handle = -1;
-        bOk = Archetype::Load(FsOut, &Handle, nullptr);
-        if (bOk)
+        long handle = -1;
+        ok = Archetype::LoadMesh(fsOut, &handle, nullptr);
+        if (ok)
         {
             // Retail quirk: an instance already bound is destroyed and BOTH cache slots
             // released -- including the two entries resolved just above.
-            if (EngineInstance != InvalidInstanceIndex)
+            if (m_EngineInstance != INVALID_INSTANCE_INDEX)
             {
-                DALib::g_Engine->DestroyInstance(EngineInstance);
-                EngineInstance = InvalidInstanceIndex;
-                Archetype::ReleaseMaterialEntrySlot(&MaterialEntry);
-                Archetype::ReleaseMaterialEntrySlot(&AuxMaterialEntry);
+                DALib::g_Engine->DestroyInstance(m_EngineInstance);
+                m_EngineInstance = INVALID_INSTANCE_INDEX;
+                Archetype::ReleaseMaterialEntrySlot(&m_MaterialEntry);
+                Archetype::ReleaseMaterialEntrySlot(&m_AuxMaterialEntry);
             }
-            const ArchetypeIndex HandlePtr = Handle;
-            EngineInstance = DALib::g_Engine->CreateInstance(HandlePtr, nullptr);
-            DALib::g_Engine->ReleaseHandle(HandlePtr);
+            const ArchetypeIndex handlePtr = handle;
+            m_EngineInstance = DALib::g_Engine->CreateInstance(handlePtr, nullptr);
+            DALib::g_Engine->ReleaseHandle(handlePtr);
         }
     }
 
-    if (FsOut != nullptr)
-        FsOut->Release();
-    return bOk;
+    if (fsOut != nullptr)
+        fsOut->Release();
+    return ok;
 }
 
-void FMeshHolder::SetMaterials(char const* Path, char const* AuxPath)
+void CMeshHolder::SetMaterials(char const* path, char const* auxPath)
 {
     // FUN_00420f30.
-    if (Path != nullptr)
-        MaterialEntry = Archetype::ResolveMaterialEntry(Path, true, 0xffffffff);
-    if (AuxPath != nullptr)
-        AuxMaterialEntry = Archetype::ResolveMaterialEntry(AuxPath, true, 0xffffffff);
+    if (path != nullptr)
+        m_MaterialEntry = Archetype::ResolveMaterialEntry(path, true, 0xffffffff);
+    if (auxPath != nullptr)
+        m_AuxMaterialEntry = Archetype::ResolveMaterialEntry(auxPath, true, 0xffffffff);
 }
 
-bool FMeshHolder::BindInstance(ArchetypeIndex ArchHandle)
+bool CMeshHolder::BindInstance(ArchetypeIndex archHandle)
 {
     // FUN_00420d70. A bound instance takes both material entries with it.
-    if (EngineInstance != InvalidInstanceIndex)
+    if (m_EngineInstance != INVALID_INSTANCE_INDEX)
     {
-        DALib::g_Engine->DestroyInstance(EngineInstance);
-        EngineInstance = InvalidInstanceIndex;
-        Archetype::ReleaseMaterialEntrySlot(&MaterialEntry);
-        Archetype::ReleaseMaterialEntrySlot(&AuxMaterialEntry);
+        DALib::g_Engine->DestroyInstance(m_EngineInstance);
+        m_EngineInstance = INVALID_INSTANCE_INDEX;
+        Archetype::ReleaseMaterialEntrySlot(&m_MaterialEntry);
+        Archetype::ReleaseMaterialEntrySlot(&m_AuxMaterialEntry);
     }
-    EngineInstance = DALib::g_Engine->CreateInstance(ArchHandle, nullptr);
-    return EngineInstance != InvalidInstanceIndex;
+    m_EngineInstance = DALib::g_Engine->CreateInstance(archHandle, nullptr);
+    return m_EngineInstance != INVALID_INSTANCE_INDEX;
 }
 
-const Transform* FMeshHolder::GetTransform() const
+const Transform* CMeshHolder::GetTransform() const
 {
     // FUN_00421030.
-    return DALib::g_Engine->GetInstanceTransform(EngineInstance);
+    return DALib::g_Engine->GetInstanceTransform(m_EngineInstance);
 }
 
 namespace
 {
     // DAT_00616870 -- FUN_00421090's lazily acquired math engine (no other reader in the PE).
-    I3DMathEngine* G_MeshHolderMathEngine = nullptr;
+    CI3DMathEngine* g_MeshHolderMathEngine = nullptr;
 }
 
-float FMeshHolder::GetBoundingSphere(float* OutCenter) const
+float CMeshHolder::GetBoundingSphere(float* outCenter) const
 {
     // FUN_00421090.
-    float Radius = 0.0f;
-    DALib::g_Engine->GetInstanceExtent(EngineInstance, 0, &Radius, reinterpret_cast<Vector*>(OutCenter));
-    const Transform* const InstanceXform = DALib::g_Engine->GetInstanceTransform(EngineInstance);
-    if (G_MeshHolderMathEngine == nullptr)
-        G_MeshHolderMathEngine = Acquire3DMathEngine();
-    Vector World;
-    G_MeshHolderMathEngine->TransformXform(World, *InstanceXform,
-                                           *reinterpret_cast<Vector const*>(OutCenter));
-    OutCenter[0] = World.x;
-    OutCenter[1] = World.y;
-    OutCenter[2] = World.z;
-    return Radius;
+    float radius = 0.0f;
+    DALib::g_Engine->GetInstanceExtent(m_EngineInstance, 0, &radius, reinterpret_cast<Vector*>(outCenter));
+    const Transform* const instanceXform = DALib::g_Engine->GetInstanceTransform(m_EngineInstance);
+    if (g_MeshHolderMathEngine == nullptr)
+        g_MeshHolderMathEngine = Acquire3DMathEngine();
+    Vector world;
+    g_MeshHolderMathEngine->TransformXform(world, *instanceXform,
+                                           *reinterpret_cast<Vector const*>(outCenter));
+    outCenter[0] = world.x;
+    outCenter[1] = world.y;
+    outCenter[2] = world.z;
+    return radius;
 }
 
-void FMeshHolder::SetMatrix(const Transform* Xform)
+void CMeshHolder::SetMatrix(const Transform* xform)
 {
     // FUN_00421050.
-    DALib::g_Engine->SetInstanceMatrix(EngineInstance, Xform);
+    DALib::g_Engine->SetInstanceMatrix(m_EngineInstance, xform);
 }
 
-void FMeshHolder::Render(void* Camera, unsigned long Flags)
+void CMeshHolder::Render(void* camera, unsigned long flags)
 {
     // FUN_00421120.
-    DALib::g_Renderer->RenderInstance(Camera, EngineInstance, 1.0f, Flags, nullptr, nullptr);
+    DALib::g_Renderer->RenderInstance(camera, m_EngineInstance, 1.0f, flags, nullptr, nullptr);
 }
 
-void FMeshHolder::SetPosition(Vector const* Position)
+void CMeshHolder::SetPosition(Vector const* position)
 {
     // FUN_00420fd0.
-    DALib::g_Engine->SetInstancePosition(EngineInstance, Position);
+    DALib::g_Engine->SetInstancePosition(m_EngineInstance, position);
 }
 
-const Vector* FMeshHolder::GetPosition() const
+const Vector* CMeshHolder::GetPosition() const
 {
     // FUN_00420fb0.
-    return DALib::g_Engine->GetInstancePosition(EngineInstance);
+    return DALib::g_Engine->GetInstancePosition(m_EngineInstance);
 }
 
-const Matrix* FMeshHolder::GetOrientation() const
+const Matrix* CMeshHolder::GetOrientation() const
 {
     // FUN_00420ff0.
-    return DALib::g_Engine->GetInstanceOrientation(EngineInstance);
+    return DALib::g_Engine->GetInstanceOrientation(m_EngineInstance);
 }
 
-void FMeshHolder::SetOrientation(float const Orientation[9])
+void CMeshHolder::SetOrientation(float const orientation[9])
 {
     // FUN_00421010.
-    DALib::g_Engine->SetInstanceOrientation(EngineInstance,
-                                          reinterpret_cast<const Matrix*>(const_cast<float*>(Orientation)));
+    DALib::g_Engine->SetInstanceOrientation(m_EngineInstance,
+                                          reinterpret_cast<const Matrix*>(const_cast<float*>(orientation)));
 }
 
-void FMeshHolder::Update()
+void CMeshHolder::Update()
 {
     // FUN_00421070.
-    DALib::g_Engine->UpdateInstance(EngineInstance, 0, nullptr);
+    DALib::g_Engine->UpdateInstance(m_EngineInstance, 0, nullptr);
 }
 
-void FClientMeshHolder::SetColor(unsigned char const* Rgba)
+void CClientMeshHolder::SetColor(unsigned char const* rgba)
 {
-    // FUN_004a1af0: float 1/255 is DAT_005c7f68. UserFloats[3] (+0x20) is not written.
-    double const Inv255 = static_cast<double>(0.003921568859368563f);
-    UserFloats[0] = static_cast<float>(static_cast<double>(Rgba[0]) * Inv255);
-    UserFloats[1] = static_cast<float>(static_cast<double>(Rgba[1]) * Inv255);
-    UserFloats[2] = static_cast<float>(static_cast<double>(Rgba[2]) * Inv255);
-    UserFloats[4] = static_cast<float>(static_cast<double>(Rgba[3]) * Inv255);
+    // FUN_004a1af0: float 1/255 is DAT_005c7f68. m_UserFloats[3] (+0x20) is not written.
+    double const inv255 = static_cast<double>(0.003921568859368563f);
+    m_UserFloats[0] = static_cast<float>(static_cast<double>(rgba[0]) * inv255);
+    m_UserFloats[1] = static_cast<float>(static_cast<double>(rgba[1]) * inv255);
+    m_UserFloats[2] = static_cast<float>(static_cast<double>(rgba[2]) * inv255);
+    m_UserFloats[4] = static_cast<float>(static_cast<double>(rgba[3]) * inv255);
 }
 
-bool FClientMeshHolder::LoadFromPath(char const* RelPath, char const* MaterialPath,
-                                     bool bRegisterCache)
+bool CClientMeshHolder::LoadFromPath(char const* relPath, char const* materialPath,
+                                     bool registerCache)
 {
     // FUN_0059ec80 (thiscall on the holder, RET 0xc).
-    FEngineName Name = {};
-    Name.Text = RelPath;
-    Name.Crc = DACOM_CRC::GetCRC32(RelPath);
-    const ArchetypeIndex Found = DALib::g_Engine->FindArchetype(&Name);
-    if (Found != InvalidArchetypeIndex)
+    EngineName name = {};
+    name.text = relPath;
+    name.crc = DACOM_CRC::GetCRC32(relPath);
+    const ArchetypeIndex found = DALib::g_Engine->FindArchetype(&name);
+    if (found != INVALID_ARCHETYPE_INDEX)
     {
         // Already loaded: no FileSystem, no material entries.
-        if (BindInstance(Found))
+        if (BindInstance(found))
             AnalyzeBoundInstance(this);
-        DALib::g_Engine->ReleaseHandle(Found);
+        DALib::g_Engine->ReleaseHandle(found);
         return HasInstance();
     }
 
     // The FileSystem is an EH-guarded local released whatever happened.
-    FileSystemAggDesc Desc;
-    BuildMeshFileSystemDesc(&Desc, RelPath);
-    IFileSystem* FsOut = nullptr;
+    FileSystemAggDesc desc;
+    BuildMeshFileSystemDesc(&desc, relPath);
+    IFileSystem* fsOut = nullptr;
     if (static_cast<IFileSystem*>(DALib::g_Data)
-            ->CreateInstance(reinterpret_cast<AGGDESC*>(&Desc), reinterpret_cast<void**>(&FsOut)) == 0)
+            ->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), reinterpret_cast<void**>(&fsOut)) == 0)
     {
         // FUN_00420f30: the mesh's own material entry and the material library's.
-        SetMaterials(RelPath, MaterialPath);
+        SetMaterials(relPath, materialPath);
 
         // Archetype::Load(Fs, &handle, holder +0x10) on both branches; the handle lands in
         // retail's own RelPath argument slot.
-        long LoadedHandle = -1;
-        int* const AnimIndex = reinterpret_cast<int*>(&AnimOrArchIndex);
-        if (bRegisterCache)
+        long loadedHandle = -1;
+        int* const animIndex = reinterpret_cast<int*>(&m_AnimOrArchIndex);
+        if (registerCache)
         {
             // A loaded handle is kept in the model cache and NOT released here (FUN_0059e8d0
             // does that).
-            if (Archetype::Load(FsOut, &LoadedHandle, AnimIndex))
+            if (Archetype::LoadMesh(fsOut, &loadedHandle, animIndex))
             {
-                const ArchetypeIndex Loaded = LoadedHandle;
-                if (FindModelCacheEntry(Loaded) == nullptr)
-                    AppendModelCacheEntry(Loaded);
-                if (BindInstance(Loaded))
+                const ArchetypeIndex loaded = loadedHandle;
+                if (FindModelCacheEntry(loaded) == nullptr)
+                    AppendModelCacheEntry(loaded);
+                if (BindInstance(loaded))
                     AnalyzeBoundInstance(this);
             }
         }
         else
         {
-            if (Archetype::Load(FsOut, &LoadedHandle, AnimIndex))
+            if (Archetype::LoadMesh(fsOut, &loadedHandle, animIndex))
             {
-                const ArchetypeIndex Loaded = LoadedHandle;
-                if (BindInstance(Loaded))
+                const ArchetypeIndex loaded = loadedHandle;
+                if (BindInstance(loaded))
                     AnalyzeBoundInstance(this);
-                DALib::g_Engine->ReleaseHandle(Loaded);
+                DALib::g_Engine->ReleaseHandle(loaded);
             }
         }
     }
 
-    bool const bResult = HasInstance();
-    if (FsOut != nullptr)
-        FsOut->Release();
-    return bResult;
+    bool const result = HasInstance();
+    if (fsOut != nullptr)
+        fsOut->Release();
+    return result;
 }
 
-bool Win3DModelCachePreload(char const* Path, char const* AuxPath)
+bool Win3DModelCachePreload(char const* path, char const* auxPath)
 {
     // FUN_0059e980 (thiscall on DAT_0067dcf4, RET 8).
-    FEngineName Name = {};
-    Name.Text = Path;
-    Name.Crc = DACOM_CRC::GetCRC32(Path);
-    const ArchetypeIndex Found = DALib::g_Engine->FindArchetype(&Name);
-    if (Found != InvalidArchetypeIndex)
+    EngineName name = {};
+    name.text = path;
+    name.crc = DACOM_CRC::GetCRC32(path);
+    const ArchetypeIndex found = DALib::g_Engine->FindArchetype(&name);
+    if (found != INVALID_ARCHETYPE_INDEX)
     {
         // Not cached yet: the FindArchetype handle itself is kept (FUN_00470c90). True either
         // way.
-        if (FindModelCacheEntry(Found) == nullptr)
+        if (FindModelCacheEntry(found) == nullptr)
         {
-            AppendModelCacheEntry(Found);
+            AppendModelCacheEntry(found);
             return true;
         }
-        DALib::g_Engine->ReleaseHandle(Found);
+        DALib::g_Engine->ReleaseHandle(found);
         return true;
     }
 
-    bool bResult = false;
-    FileSystemAggDesc Desc;
-    BuildMeshFileSystemDesc(&Desc, Path);
-    IFileSystem* FsOut = nullptr;
+    bool result = false;
+    FileSystemAggDesc desc;
+    BuildMeshFileSystemDesc(&desc, path);
+    IFileSystem* fsOut = nullptr;
     if (static_cast<IFileSystem*>(DALib::g_Data)
-            ->CreateInstance(reinterpret_cast<AGGDESC*>(&Desc), reinterpret_cast<void**>(&FsOut)) == 0)
+            ->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), reinterpret_cast<void**>(&fsOut)) == 0)
     {
-        IFileSystem* const Filesys = FsOut;
+        IFileSystem* const filesys = fsOut;
         // FUN_0041ade0 reads the mesh's own materials from the file system already open;
         // FUN_0041aa50 takes AuxPath as is.
-        Archetype::FCliMaterialEntry* const Material =
-            Archetype::ResolveMaterialEntryFromFs(Filesys, Path, true, 0xffffffff);
-        Archetype::FCliMaterialEntry* const AuxMaterial =
-            Archetype::ResolveMaterialEntry(AuxPath, true, 0xffffffff);
+        Archetype::CliMaterialEntry* const material =
+            Archetype::ResolveMaterialEntryFromFs(filesys, path, true, 0xffffffff);
+        Archetype::CliMaterialEntry* const auxMaterial =
+            Archetype::ResolveMaterialEntry(auxPath, true, 0xffffffff);
 
-        long LoadedHandle = -1;
-        int AnimIndex = -1;
-        if (Archetype::Load(Filesys, &LoadedHandle, &AnimIndex))
+        long loadedHandle = -1;
+        int animIndex = -1;
+        if (Archetype::LoadMesh(filesys, &loadedHandle, &animIndex))
         {
-            const ArchetypeIndex Loaded = LoadedHandle;
-            if (FindModelCacheEntry(Loaded) == nullptr)
-                AppendModelCacheEntry(Loaded);
+            const ArchetypeIndex loaded = loadedHandle;
+            if (FindModelCacheEntry(loaded) == nullptr)
+                AppendModelCacheEntry(loaded);
             // Every entry of that handle takes both material entries (whatever it held before
             // is overwritten, not released).
-            size_t const Count = G_Win3DModelCache.size();
-            for (size_t Index = 0; Index < Count; ++Index)
+            size_t const count = g_Win3DModelCache.size();
+            for (size_t index = 0; index < count; ++index)
             {
-                if (G_Win3DModelCache[Index].ArchHandle == Loaded)
+                if (g_Win3DModelCache[index].archHandle == loaded)
                 {
-                    G_Win3DModelCache[Index].MaterialEntry = Material;
-                    G_Win3DModelCache[Index].AuxMaterialEntry = AuxMaterial;
+                    g_Win3DModelCache[index].materialEntry = material;
+                    g_Win3DModelCache[index].auxMaterialEntry = auxMaterial;
                 }
             }
-            bResult = true;
+            result = true;
         }
     }
 
-    if (FsOut != nullptr)
-        FsOut->Release();
-    return bResult;
+    if (fsOut != nullptr)
+        fsOut->Release();
+    return result;
 }
 
 void Win3DModelCacheClear()
 {
     // FUN_0059e8d0 (thiscall on DAT_0067dcf4). FUN_0041b030 releases the material slots.
-    size_t const Count = G_Win3DModelCache.size();
-    for (size_t Index = 0; Index < Count; ++Index)
+    size_t const count = g_Win3DModelCache.size();
+    for (size_t index = 0; index < count; ++index)
     {
-        FWin3DModelCacheEntry& Entry = G_Win3DModelCache[Index];
-        if (Entry.ArchHandle != InvalidArchetypeIndex)
+        Win3DModelCacheEntry& entry = g_Win3DModelCache[index];
+        if (entry.archHandle != INVALID_ARCHETYPE_INDEX)
         {
-            DALib::g_Engine->ReleaseHandle(Entry.ArchHandle);
-            Entry.ArchHandle = InvalidArchetypeIndex;
+            DALib::g_Engine->ReleaseHandle(entry.archHandle);
+            entry.archHandle = INVALID_ARCHETYPE_INDEX;
         }
-        Archetype::ReleaseMaterialEntrySlot(&Entry.MaterialEntry);
-        Archetype::ReleaseMaterialEntrySlot(&Entry.AuxMaterialEntry);
+        Archetype::ReleaseMaterialEntrySlot(&entry.materialEntry);
+        Archetype::ReleaseMaterialEntrySlot(&entry.auxMaterialEntry);
     }
     // The storage is kept.
-    G_Win3DModelCache.clear();
+    g_Win3DModelCache.clear();
 }
 
-bool FClientMeshHolder::QueryAabb(FClientMeshAabb* OutAabb)
+bool CClientMeshHolder::QueryAABB(ClientMeshAABB* outAABB)
 {
     // FUN_0059f0d0 (thiscall on the holder, RET 4). The only test is the instance against -1;
     // OutAabb is not cleared, and the Renderer's answer is not looked at.
     if (!HasInstance())
         return false;
 
-    ArchetypeIndex Arch = DALib::g_Engine->GetInstanceArchetype(EngineInstance);
+    ArchetypeIndex arch = DALib::g_Engine->GetInstanceArchetype(m_EngineInstance);
     // IRenderer2 slot 4 (+0x10).
-    DALib::g_Renderer->GetBounds(Arch, 1.0f, OutAabb->Values);
-    DALib::g_Engine->ReleaseHandle(Arch);
+    DALib::g_Renderer->GetBounds(arch, 1.0f, outAABB->values);
+    DALib::g_Engine->ReleaseHandle(arch);
     return true;
 }

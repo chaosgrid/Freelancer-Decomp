@@ -13,7 +13,7 @@ class CFLServerCntrItem : public CRichEditCntrItem
 	DECLARE_SERIAL(CFLServerCntrItem)
 
 public:
-	CFLServerCntrItem(REOBJECT* Preo = NULL, CFLServerDoc* Container = NULL);
+	CFLServerCntrItem(REOBJECT* preo = NULL, CFLServerDoc* container = NULL);
 
 	CFLServerDoc* GetDocument()
 	{

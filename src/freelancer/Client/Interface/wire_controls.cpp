@@ -5,18 +5,18 @@
 
 #include "Interface/wire_controls.h"
 
-#include "NeuroNet/Chat/chat_init.h"        // kTextStyleButton
+#include "NeuroNet/Chat/chat_init.h"        // TEXT_STYLE_BUTTON
 #include "Core/game_options.h"        // GetGameOption (FUN_005792b0)
 #include "Core/globals.h"             // GetClientFrameTimeCapped (FUN_0042d680)
-#include "Interface/event_handler.h" // HudPostCommand (FUN_005763b0)
-#include "Common/Fonts/ids_rdl.h"             // LoadIdsIntoRdl (FUN_0057da40), RdlAppendNode (FUN_0046c800)
+#include "Interface/event_handler.h" // HUDPostCommand (FUN_005763b0)
+#include "Common/Fonts/ids_rdl.h"             // LoadIDsIntoRdl (FUN_0057da40), RdlAppendNode (FUN_0046c800)
 #include "Common/mouse.h"       // GetClientSoftwareCursor (DAT_00616840 / DAT_00616844)
 #include "Common/Audio/sound_arch.h"     // LookupClientSoundArch / PlayClientSoundArchIfIdle
-#include "Interface/ui_sounds.h"        // FindUiSoundSlot / PlayOrRewindUiSoundSlot / PlayUiRolloverSound
-#include "NeuroNet/Controls/nn_tooltip.h"          // NnToolTipHideGlobal (FUN_004be390)
-#include "NeuroNet/Controls/nn_ui_pulse.h"         // NnUiPulseReset / NnUiPulseBlendArgb / idle palette
-#include "Space/Cameras/space_camera.h"        // FSpaceCamera (DAT_0067dbf8)
-#include "Interface/tooltip_hover.h"       // FToolTipHoverInfo / NnToolTipFeedHover (FUN_004be370)
+#include "Interface/ui_sounds.h"        // FindUISoundSlot / PlayOrRewindUISoundSlot / PlayUIRolloverSound
+#include "NeuroNet/Controls/nn_tooltip.h"          // NNToolTipHideGlobal (FUN_004be390)
+#include "NeuroNet/Controls/nn_ui_pulse.h"         // NNUIPulseReset / NNUIPulseBlendARGB / idle palette
+#include "Space/Cameras/space_camera.h"        // CSpaceCamera (DAT_0067dbf8)
+#include "Interface/tooltip_hover.h"       // ToolTipHoverInfo / NNToolTipFeedHover (FUN_004be370)
 #include "Interface/win3d.h"
 #include "Interface/win3d_renderables.h"   // Win3DImmedBatchFlushAll / Win3DImmedBatchReset
 #include "Interface/win_factory.h"
@@ -32,83 +32,83 @@
 
 // Retail DAT_0067de10 / DAT_0067dde4 / DAT_0067ddb8 -- the three WINFACTORY<T> statics
 // (initializers LAB_005a2830 / LAB_005a2860 / LAB_005a2890).
-WINFACTORY<WireStaticControl> G_WireStaticControlFactory("WireStaticControl");
-WINFACTORY<WireButtonControl> G_WireButtonControlFactory("WireButtonControl");
-WINFACTORY<RichTextWireButtonControl> G_RichTextWireButtonControlFactory(
+CWinfactory<CWireStaticControl> g_WireStaticControlFactory("WireStaticControl");
+CWinfactory<CWireButtonControl> g_WireButtonControlFactory("WireButtonControl");
+CWinfactory<CRichTextWireButtonControl> g_RichTextWireButtonControlFactory(
     "RichTextWireButtonControl");
 
 namespace
 {
     // DAT_0067de48 -- acquired on first use, shared by SetOrientation and MouseEvent.
-    I3DMathEngine* G_WireMathEngine = nullptr;
+    CI3DMathEngine* g_WireMathEngine = nullptr;
 
-    I3DMathEngine* WireMathEngine()
+    CI3DMathEngine* WireMathEngine()
     {
-        if (G_WireMathEngine == nullptr)
-            G_WireMathEngine = Acquire3DMathEngine();
-        return G_WireMathEngine;
+        if (g_WireMathEngine == nullptr)
+            g_WireMathEngine = Acquire3DMathEngine();
+        return g_WireMathEngine;
     }
 
     // DAT_005c75dc
-    float const kOne = 1.0f;
+    float const ONE = 1.0f;
     // 0x3b449ba6
-    float const kWireLineWidth = 0.003f;
+    float const WIRE_LINE_WIDTH = 0.003f;
 
     // FUN_005a2a40 on the batcher DAT_0067dd90.
-    void WireBatchAddLine(Vector const* From, Vector const* To, unsigned long Argb,
-                          unsigned long Rgb, float Width)
+    void WireBatchAddLine(Vector const* from, Vector const* to, unsigned long argb,
+                          unsigned long rgb, float width)
     {
-        G_ImmedBatchA.AddLine(From, To, Argb, Rgb, Width);
+        g_ImmedBatchA.AddLine(from, to, argb, rgb, width);
     }
 
-    void SetIdentity9(Matrix* Out)
+    void SetIdentity9(Matrix* out)
     {
-        MatrixSetIdentity(*Out);
+        MatrixSetIdentity(*out);
     }
 
     // The parent notification every WireButtonControl handler inlines. Returns the parent's
     // answer, or 0 when there is no WinControl parent.
-    intptr_t TellParent(WinControl* Self, int Msg)
+    intptr_t TellParent(CWinControl* self, int msg)
     {
-        Win3D* const Parent = Self->GetParent();
-        if (Parent == nullptr)
+        CWin3D* const parent = self->GetParent();
+        if (parent == nullptr)
             return 0;
-        WinControl* const ParentControl = Parent->AsWinControl();
-        if (ParentControl == nullptr)
+        CWinControl* const parentControl = parent->AsWinControl();
+        if (parentControl == nullptr)
             return 0;
-        return ParentControl->SetProperty(Msg, reinterpret_cast<uintptr_t>(Self->AsWinControl()),
+        return parentControl->SetProperty(msg, reinterpret_cast<uintptr_t>(self->AsWinControl()),
                                           0);
     }
 
     // The ToolTip record FUN_005a3c30 / FUN_005a46c0 build; retail writes the key and alt id
     // twice.
-    void FeedWireToolTip(WireStaticControl* Self, int Aux)
+    void FeedWireToolTip(CWireStaticControl* self, int aux)
     {
-        FToolTipHoverInfo Info;
-        Info.IdsAlt = 0;                  // +0x04
-        Info.Ids = -1;                    // +0x00
-        Info.AuxField = 0;                // +0x44
-        Info.Ids = Self->ToolTipIds;      // +0x00 <- +0xcc
-        Info.IdsAlt = Self->ToolTipIds;   // +0x04 <- +0xcc
-        Info.AuxField = Aux;              // +0x44
-        Info.WorldPos[0] = Self->WireCenter.x;   // +0x48 <- +0x350
-        Info.WorldPos[1] = Self->WireCenter.y;
-        Info.WorldPos[2] = Self->WireCenter.z;
-        Info.HalfExtents[0] = Self->HalfExtents.x; // +0x54 <- +0xb4
-        Info.HalfExtents[1] = Self->HalfExtents.y;
-        Info.HalfExtents[2] = Self->HalfExtents.z;
-        Info.bLive = 1;                   // +0x60
-        NnToolTipFeedHover(&Info);
+        ToolTipHoverInfo info;
+        info.m_IDsAlt = 0;                  // +0x04
+        info.m_IDs = -1;                    // +0x00
+        info.m_AuxField = 0;                // +0x44
+        info.m_IDs = self->m_ToolTipIDs;      // +0x00 <- +0xcc
+        info.m_IDsAlt = self->m_ToolTipIDs;   // +0x04 <- +0xcc
+        info.m_AuxField = aux;              // +0x44
+        info.m_WorldPos[0] = self->m_WireCenter.x;   // +0x48 <- +0x350
+        info.m_WorldPos[1] = self->m_WireCenter.y;
+        info.m_WorldPos[2] = self->m_WireCenter.z;
+        info.m_HalfExtents[0] = self->m_HalfExtents.x; // +0x54 <- +0xb4
+        info.m_HalfExtents[1] = self->m_HalfExtents.y;
+        info.m_HalfExtents[2] = self->m_HalfExtents.z;
+        info.m_Live = 1;                   // +0x60
+        NNToolTipFeedHover(&info);
     }
 
     // The sound-name store of FUN_005a3ee0 / FUN_005a4810: only a non-empty name replaces
     // +0x368, and then FUN_00564610 looks it up in the UI sound table.
-    void StoreSoundName(WireStaticControl* Self, char const* NewSoundName)
+    void StoreSoundName(CWireStaticControl* self, char const* newSoundName)
     {
-        if (NewSoundName == nullptr || NewSoundName[0] == '\0')
+        if (newSoundName == nullptr || newSoundName[0] == '\0')
             return;
-        Self->SoundName.assign(NewSoundName);
-        Self->SoundSlot = FindUiSoundSlot(Self->SoundName.c_str());
+        self->m_SoundName.assign(newSoundName);
+        self->m_SoundSlot = FindUISoundSlot(self->m_SoundName.c_str());
     }
 }
 
@@ -116,479 +116,479 @@ namespace
 // WireStaticControl
 // ---------------------------------------------------------------------------------------
 
-WireStaticControl::WireStaticControl()
+CWireStaticControl::CWireStaticControl()
 {
     // FUN_005a3210 after FUN_0059f860.
-    SetIdentity9(&WireOrientation);
-    WireCenter = {0.0f, 0.0f, 0.0f};
-    Colour[0] = 0;
-    Colour[1] = 0;
-    Colour[2] = 0;
-    Colour[3] = 0;
-    SoundSlot = 0;
-    bUseColour = 0;
+    SetIdentity9(&m_WireOrientation);
+    m_WireCenter = {0.0f, 0.0f, 0.0f};
+    m_Colour[0] = 0;
+    m_Colour[1] = 0;
+    m_Colour[2] = 0;
+    m_Colour[3] = 0;
+    m_SoundSlot = 0;
+    m_UseColour = 0;
     // Only bit 0 of +0x35d is cleared; the other bits keep whatever the allocation held. Only
     // bit 0 is ever read.
-    WireState2 = (unsigned char)(WireState2 & ~kWire2FlushBatchers);
-    bBlink = 0;
-    bBlinkPhase = 0;
-    BlinkTimer = 0.0f;
-    WireState = kWireLitWhilePressed | kWirePulseWhileHovered;
-    // +0x364 (ToolTipAux) and +0x384 (EdgeMask) are not written here; Init writes the mask.
+    m_WireState2 = (unsigned char)(m_WireState2 & ~WIRE2_FLUSH_BATCHERS);
+    m_Blink = 0;
+    m_BlinkPhase = 0;
+    m_BlinkTimer = 0.0f;
+    m_WireState = WIRE_LIT_WHILE_PRESSED | WIRE_PULSE_WHILE_HOVERED;
+    // +0x364 (m_ToolTipAux) and +0x384 (m_EdgeMask) are not written here; Init writes the mask.
 }
 
-WireStaticControl::~WireStaticControl()
+CWireStaticControl::~CWireStaticControl()
 {
     // FUN_005a3310.
 }
 
-bool WireStaticControl::HitTest(Vector const* Ray)
+bool CWireStaticControl::HitTest(Vector const* ray)
 {
     // FUN_0053f330.
-    return Win3D::HitTest(Ray);
+    return CWin3D::HitTest(ray);
 }
 
-void WireStaticControl::SetPosition(Vector const* NewPosition)
+void CWireStaticControl::SetPosition(Vector const* newPosition)
 {
     // LAB_005a3950 (RET 4).
-    RequestedPosition = *NewPosition;
-    bAttached = 1;
+    m_RequestedPosition = *newPosition;
+    m_Attached = 1;
 
-    Vector Placed;
-    if ((PositionFlags & kWinPositionAddOffset) != 0)
+    Vector placed;
+    if ((m_PositionFlags & WIN_POSITION_ADD_OFFSET) != 0)
     {
-        Vector Attach;
-        GetAttachPosition(&Attach); // slot 41
-        Placed.x = NewPosition->x + Attach.x;
-        Placed.y = Attach.y + NewPosition->y;
-        Placed.z = Attach.z + NewPosition->z;
+        Vector attach;
+        GetAttachPosition(&attach); // slot 41
+        placed.x = newPosition->x + attach.x;
+        placed.y = attach.y + newPosition->y;
+        placed.z = attach.z + newPosition->z;
     }
     else
     {
-        Placed = *NewPosition;
+        placed = *newPosition;
     }
-    WinControl::SetPosition(&Placed); // FUN_005a0880
+    CWinControl::SetPosition(&placed); // FUN_005a0880
 
-    if ((PositionFlags & kWinPositionAddOffset) != 0)
+    if ((m_PositionFlags & WIN_POSITION_ADD_OFFSET) != 0)
     {
-        WireCenter.x = Offset.x + Position.x;
-        WireCenter.y = Offset.y + Position.y;
-        WireCenter.z = Offset.z + Position.z;
+        m_WireCenter.x = m_Offset.x + position.x;
+        m_WireCenter.y = m_Offset.y + position.y;
+        m_WireCenter.z = m_Offset.z + position.z;
     }
     else
     {
-        WireCenter = Position;
+        m_WireCenter = position;
     }
 }
 
-void WireStaticControl::SetOrientation(Matrix const* NewOrientation)
+void CWireStaticControl::SetOrientation(Matrix const* newOrientation)
 {
     // LAB_005a3a30. Unlike WinControl's FUN_005a0950 it neither moves an engine instance nor
     // recurses into children.
-    bAttached = 1;
-    Matrix Attach;
-    GetAttachOrientation(&Attach);
-    Matrix Result;
-    WireMathEngine()->MulMatrix(Result, *NewOrientation, Attach);
-    Orientation = Result;
-    WireOrientation = Result;
+    m_Attached = 1;
+    Matrix attach;
+    GetAttachOrientation(&attach);
+    Matrix result;
+    WireMathEngine()->MulMatrix(result, *newOrientation, attach);
+    orientation = result;
+    m_WireOrientation = result;
 }
 
-bool WireStaticControl::Create(Win3D* NewParent, void* /*Data*/)
+bool CWireStaticControl::Create(CWin3D* newParent, void* /*Data*/)
 {
     // FUN_005a3ea0: re-placing the parent at its own position positions this control with it.
-    Win3DReparent(this, NewParent); // FUN_0059dd00
+    Win3DReparent(this, newParent); // FUN_0059dd00
     Win3DRegister(this);            // FUN_0059dbf0
-    Flags = (unsigned char)((Flags & ~kWin3DUnregistered) | kWin3DActive | kWin3DVisible);
-    if (Parent != nullptr)
-        Parent->SetPosition(&Parent->Position);
+    m_Flags = (unsigned char)((m_Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
+    if (parent != nullptr)
+        parent->SetPosition(&parent->position);
     return true;
 }
 
-void WireStaticControl::UpdateBlink()
+void CWireStaticControl::UpdateBlink()
 {
     // Every whole second past 1.0 flips the phase. The compares are on the double sum; an
     // unordered result stops.
-    if (bBlink == 0)
+    if (m_Blink == 0)
         return;
-    double Timer = GetClientFrameTimeCapped() + (double)BlinkTimer; // FUN_0042d680
-    BlinkTimer = (float)Timer;
-    if (!(Timer > kOne))
+    double timer = GetClientFrameTimeCapped() + (double)m_BlinkTimer; // FUN_0042d680
+    m_BlinkTimer = (float)timer;
+    if (!(timer > ONE))
         return;
-    unsigned char Phase = bBlinkPhase;
+    unsigned char phase = m_BlinkPhase;
     do
     {
-        Timer = Timer - kOne;
-        Phase = (Phase == 0) ? 1 : 0;
-    } while (Timer > kOne);
-    BlinkTimer = (float)Timer;
-    bBlinkPhase = Phase;
+        timer = timer - ONE;
+        phase = (phase == 0) ? 1 : 0;
+    } while (timer > ONE);
+    m_BlinkTimer = (float)timer;
+    m_BlinkPhase = phase;
 }
 
-void WireStaticControl::Update()
+void CWireStaticControl::Update()
 {
     // FUN_005a3aa0.
-    Win3D::Update();
+    CWin3D::Update();
     UpdateBlink();
 }
 
-void WireStaticControl::Draw()
+void CWireStaticControl::Draw()
 {
     // LAB_005a3420.
-    if (GetGameOption(kGameOptInterfaceGroup) == 0) // FUN_005792b0(6)
+    if (GetGameOption(GAME_OPT_INTERFACE_GROUP) == 0) // FUN_005792b0(6)
         return;
-    if (GetGameOption(kGameOptNeuronet) == 0)       // FUN_005792b0(9)
+    if (GetGameOption(GAME_OPT_NEURONET) == 0)       // FUN_005792b0(9)
         return;
-    if ((Flags & kWin3DVisible) == 0)
+    if ((m_Flags & WIN3D_VISIBLE) == 0)
         return;
-    if ((WireState & kWireDrawInactive) == 0 && (Flags & kWin3DActive) == 0)
+    if ((m_WireState & WIRE_DRAW_INACTIVE) == 0 && (m_Flags & WIN3D_ACTIVE) == 0)
         return;
-    if (bBlink != 0 && bBlinkPhase != 0)
+    if (m_Blink != 0 && m_BlinkPhase != 0)
         return;
 
     DrawChildren(); // FUN_0059e5c0
 
-    unsigned char const SavedLit = (unsigned char)((WireState >> 4) & 1);
-    unsigned char Rgba[4];
-    if ((Flags & kWin3DActive) == 0)
+    unsigned char const savedLit = (unsigned char)((m_WireState >> 4) & 1);
+    unsigned char rgba[4];
+    if ((m_Flags & WIN3D_ACTIVE) == 0)
     {
-        WireState = (unsigned char)(WireState & ~(kWirePressed | kWireLit));
-        Rgba[0] = 0x80;
-        Rgba[1] = 0x80;
-        Rgba[2] = 0x80;
-        Rgba[3] = 0xff;
+        m_WireState = (unsigned char)(m_WireState & ~(WIRE_PRESSED | WIRE_LIT));
+        rgba[0] = 0x80;
+        rgba[1] = 0x80;
+        rgba[2] = 0x80;
+        rgba[3] = 0xff;
     }
-    else if (SavedLit != 0 || ((WireState & kWireLitWhilePressed) != 0 && (WireState & kWirePressed) != 0))
+    else if (savedLit != 0 || ((m_WireState & WIRE_LIT_WHILE_PRESSED) != 0 && (m_WireState & WIRE_PRESSED) != 0))
     {
-        Rgba[0] = 0xff;
-        Rgba[1] = 0xff;
-        Rgba[2] = 0x00;
-        Rgba[3] = 0xff;
+        rgba[0] = 0xff;
+        rgba[1] = 0xff;
+        rgba[2] = 0x00;
+        rgba[3] = 0xff;
     }
-    else if ((WireState & kWireFocused) != 0 || ((WireState & kWireHovered) != 0 && (WireState & kWirePulseWhileHovered) != 0))
+    else if ((m_WireState & WIRE_FOCUSED) != 0 || ((m_WireState & WIRE_HOVERED) != 0 && (m_WireState & WIRE_PULSE_WHILE_HOVERED) != 0))
     {
         // FUN_00561da0 twice: the first result is the colour, the second lands in a scratch
         // dword nobody reads.
-        unsigned long Pulse = 0;
-        NnUiPulseBlendArgb(&Pulse);
-        unsigned long Scratch = 0;
-        NnUiPulseBlendArgb(&Scratch);
-        memcpy(Rgba, &Pulse, sizeof(Rgba));
+        unsigned long pulse = 0;
+        NNUIPulseBlendARGB(&pulse);
+        unsigned long scratch = 0;
+        NNUIPulseBlendARGB(&scratch);
+        memcpy(rgba, &pulse, sizeof(rgba));
     }
     else
     {
-        memcpy(Rgba, &G_NnPaletteCyan, sizeof(Rgba)); // DAT_00679bb0
+        memcpy(rgba, &g_NNPaletteCyan, sizeof(rgba)); // DAT_00679bb0
     }
-    if ((WireState & kWireAlwaysWhite) != 0)
+    if ((m_WireState & WIRE_ALWAYS_WHITE) != 0)
     {
-        Rgba[0] = 0xff;
-        Rgba[1] = 0xff;
-        Rgba[2] = 0xff;
-        Rgba[3] = 0xff;
+        rgba[0] = 0xff;
+        rgba[1] = 0xff;
+        rgba[2] = 0xff;
+        rgba[3] = 0xff;
     }
-    if (bUseColour != 0)
-        memcpy(Rgba, Colour, sizeof(Rgba));
+    if (m_UseColour != 0)
+        memcpy(rgba, m_Colour, sizeof(rgba));
 
-    float const Center[3] = {Position.x + Offset.x, Position.y + Offset.y,
-                             Position.z + Offset.z};
-    WireCenter = {Center[0], Center[1], Center[2]};
-    Vector CornerA = {-HalfExtents.x, -HalfExtents.y, -HalfExtents.z};
-    Vector CornerB = {-CornerA.x, CornerA.y, CornerA.z};
-    unsigned long const Argb = ((unsigned long)Rgba[3] << 24) |
-                               ((unsigned long)Rgba[0] << 16) |
-                               ((unsigned long)Rgba[1] << 8) |
-                               (unsigned long)Rgba[2];
-    unsigned long const Rgb = ((unsigned long)Rgba[0] << 16) |
-                              ((unsigned long)Rgba[1] << 8) |
-                              (unsigned long)Rgba[2];
+    float const center[3] = {position.x + m_Offset.x, position.y + m_Offset.y,
+                             position.z + m_Offset.z};
+    m_WireCenter = {center[0], center[1], center[2]};
+    Vector cornerA = {-m_HalfExtents.x, -m_HalfExtents.y, -m_HalfExtents.z};
+    Vector cornerB = {-cornerA.x, cornerA.y, cornerA.z};
+    unsigned long const argb = ((unsigned long)rgba[3] << 24) |
+                               ((unsigned long)rgba[0] << 16) |
+                               ((unsigned long)rgba[1] << 8) |
+                               (unsigned long)rgba[2];
+    unsigned long const rgb = ((unsigned long)rgba[0] << 16) |
+                              ((unsigned long)rgba[1] << 8) |
+                              (unsigned long)rgba[2];
 
     // Bit 2, the bottom edge, (-hx, -hy) -> (hx, -hy).
-    if ((EdgeMask & kWireEdgeBottom) != 0)
+    if ((m_EdgeMask & WIRE_EDGE_BOTTOM) != 0)
     {
-        Vector const To = {Center[0] + CornerB.x, Center[1] + CornerB.y,
-                           Center[2] + CornerB.z};
-        Vector const From = {Center[0] + CornerA.x, Center[1] + CornerA.y,
-                             Center[2] + CornerA.z};
-        WireBatchAddLine(&From, &To, Argb, Rgb, kWireLineWidth);
+        Vector const to = {center[0] + cornerB.x, center[1] + cornerB.y,
+                           center[2] + cornerB.z};
+        Vector const from = {center[0] + cornerA.x, center[1] + cornerA.y,
+                             center[2] + cornerA.z};
+        WireBatchAddLine(&from, &to, argb, rgb, WIRE_LINE_WIDTH);
     }
     // Bit 1, the right edge, (hx, -hy) -> (hx, hy).
-    CornerA.x = -CornerA.x;
-    CornerA.y = -CornerA.y;
-    if ((EdgeMask & kWireEdgeRight) != 0)
+    cornerA.x = -cornerA.x;
+    cornerA.y = -cornerA.y;
+    if ((m_EdgeMask & WIRE_EDGE_RIGHT) != 0)
     {
-        Vector const To = {Center[0] + CornerA.x, Center[1] + CornerA.y,
-                           Center[2] + CornerA.z};
-        Vector const From = {Center[0] + CornerB.x, Center[1] + CornerB.y,
-                             Center[2] + CornerB.z};
-        WireBatchAddLine(&From, &To, Argb, Rgb, kWireLineWidth);
+        Vector const to = {center[0] + cornerA.x, center[1] + cornerA.y,
+                           center[2] + cornerA.z};
+        Vector const from = {center[0] + cornerB.x, center[1] + cornerB.y,
+                             center[2] + cornerB.z};
+        WireBatchAddLine(&from, &to, argb, rgb, WIRE_LINE_WIDTH);
     }
     // Bit 0, the top edge, (hx, hy) -> (-hx, hy).
-    CornerB.x = -CornerB.x;
-    CornerB.y = -CornerB.y;
-    if ((EdgeMask & kWireEdgeTop) != 0)
+    cornerB.x = -cornerB.x;
+    cornerB.y = -cornerB.y;
+    if ((m_EdgeMask & WIRE_EDGE_TOP) != 0)
     {
-        Vector const To = {Center[0] + CornerB.x, Center[1] + CornerB.y,
-                           Center[2] + CornerB.z};
-        Vector const From = {Center[0] + CornerA.x, Center[1] + CornerA.y,
-                             CornerA.z + Center[2]};
-        WireBatchAddLine(&From, &To, Argb, Rgb, kWireLineWidth);
+        Vector const to = {center[0] + cornerB.x, center[1] + cornerB.y,
+                           center[2] + cornerB.z};
+        Vector const from = {center[0] + cornerA.x, center[1] + cornerA.y,
+                             cornerA.z + center[2]};
+        WireBatchAddLine(&from, &to, argb, rgb, WIRE_LINE_WIDTH);
     }
     // Bit 3, the left edge, (-hx, hy) -> (-hx, -hy).
-    CornerA.x = -HalfExtents.x;
-    CornerA.y = -HalfExtents.y;
-    CornerA.z = -HalfExtents.z;
-    if ((EdgeMask & kWireEdgeLeft) != 0)
+    cornerA.x = -m_HalfExtents.x;
+    cornerA.y = -m_HalfExtents.y;
+    cornerA.z = -m_HalfExtents.z;
+    if ((m_EdgeMask & WIRE_EDGE_LEFT) != 0)
     {
-        Vector const To = {CornerA.x + Center[0], CornerA.y + Center[1],
-                           CornerA.z + Center[2]};
-        Vector const From = {Center[0] + CornerB.x, Center[1] + CornerB.y,
-                             Center[2] + CornerB.z};
-        WireBatchAddLine(&From, &To, Argb, Rgb, kWireLineWidth);
+        Vector const to = {cornerA.x + center[0], cornerA.y + center[1],
+                           cornerA.z + center[2]};
+        Vector const from = {center[0] + cornerB.x, center[1] + cornerB.y,
+                             center[2] + cornerB.z};
+        WireBatchAddLine(&from, &to, argb, rgb, WIRE_LINE_WIDTH);
     }
 
     // Bit 4 goes back to what it was before the inactive branch could clear it.
-    WireState = (unsigned char)((WireState & ~kWireLit) | (SavedLit << 4));
+    m_WireState = (unsigned char)((m_WireState & ~WIRE_LIT) | (savedLit << 4));
     PostDraw(); // vt+0x9c
 
     // FUN_005a29b0 inlined: flush both batchers (DAT_0067dd90, DAT_0067dd68).
-    if ((WireState2 & kWire2FlushBatchers) != 0)
+    if ((m_WireState2 & WIRE2_FLUSH_BATCHERS) != 0)
     {
         Win3DImmedBatchFlushAll();
         Win3DImmedBatchReset();
     }
 }
 
-void WireStaticControl::ShowToolTip()
+void CWireStaticControl::ShowToolTip()
 {
     // FUN_005a3c30.
-    FeedWireToolTip(this, ToolTipAux);
+    FeedWireToolTip(this, m_ToolTipAux);
 }
 
-intptr_t WireStaticControl::SetProperty(int Msg, uintptr_t A, uintptr_t B)
+intptr_t CWireStaticControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
     // LAB_005a3b00.
-    switch (Msg)
+    switch (msg)
     {
-    case kWinPropLit:
-        WireState = (unsigned char)((WireState & ~kWireLit) | ((A != 0) ? kWireLit : 0));
+    case WIN_PROP_LIT:
+        m_WireState = (unsigned char)((m_WireState & ~WIRE_LIT) | ((a != 0) ? WIRE_LIT : 0));
         return 0;
-    case kWinNotifyHighlight:
-        WireState = (unsigned char)(WireState | kWireFocused);
+    case WIN_NOTIFY_HIGHLIGHT:
+        m_WireState = (unsigned char)(m_WireState | WIRE_FOCUSED);
         return 0;
-    case kWinNotifyUnhighlight:
-        WireState = (unsigned char)(WireState & ~kWireFocused);
+    case WIN_NOTIFY_UNHIGHLIGHT:
+        m_WireState = (unsigned char)(m_WireState & ~WIRE_FOCUSED);
         return 0;
-    case kWinPropColour:
-        memcpy(Colour, reinterpret_cast<void const*>(A), sizeof(Colour));
-        bUseColour = (B == 1) ? 1 : 0;
+    case WIN_PROP_COLOUR:
+        memcpy(m_Colour, reinterpret_cast<void const*>(a), sizeof(m_Colour));
+        m_UseColour = (b == 1) ? 1 : 0;
         return 0;
-    case kWinPropDrawInactive:
-        WireState = (unsigned char)(WireState & ~kWireDrawInactive);
-        if (A != 0)
-            WireState = (unsigned char)(WireState | kWireDrawInactive);
+    case WIN_PROP_DRAW_INACTIVE:
+        m_WireState = (unsigned char)(m_WireState & ~WIRE_DRAW_INACTIVE);
+        if (a != 0)
+            m_WireState = (unsigned char)(m_WireState | WIRE_DRAW_INACTIVE);
         return 0;
-    case kWinPropBlink:
-        bBlink = 0;
-        if (A != 0)
-            bBlink = 1;
+    case WIN_PROP_BLINK:
+        m_Blink = 0;
+        if (a != 0)
+            m_Blink = 1;
         return 0;
     default:
-        return WinControl::SetProperty(Msg, A, B);
+        return CWinControl::SetProperty(msg, a, b);
     }
 }
 
-void WireStaticControl::Init(Vector const* NewOffset, Vector const* NewHalfExtents,
-                             unsigned char bAlwaysWhite, unsigned char bNewNoZEnable,
-                             int NewToolTipIds, unsigned NewEdgeMask)
+void CWireStaticControl::Init(Vector const* newOffset, Vector const* newHalfExtents,
+                             unsigned char alwaysWhite, unsigned char newNoZEnable,
+                             int newToolTipIDs, unsigned newEdgeMask)
 {
     // FUN_005a3360.
-    EdgeMask = (NewEdgeMask != 0) ? NewEdgeMask : kWireEdgeAll;
-    Offset = *NewOffset;
-    WireCenter.x = Offset.x + Position.x;
-    WireCenter.y = Offset.y + Position.y;
-    WireCenter.z = Offset.z + Position.z;
-    HalfExtents = *NewHalfExtents;
-    WireState = (unsigned char)((WireState & ~kWireAlwaysWhite) | ((bAlwaysWhite << 3) & kWireAlwaysWhite));
-    bNoZEnable = bNewNoZEnable;
-    ToolTipIds = NewToolTipIds;
+    m_EdgeMask = (newEdgeMask != 0) ? newEdgeMask : WIRE_EDGE_ALL;
+    m_Offset = *newOffset;
+    m_WireCenter.x = m_Offset.x + position.x;
+    m_WireCenter.y = m_Offset.y + position.y;
+    m_WireCenter.z = m_Offset.z + position.z;
+    m_HalfExtents = *newHalfExtents;
+    m_WireState = (unsigned char)((m_WireState & ~WIRE_ALWAYS_WHITE) | ((alwaysWhite << 3) & WIRE_ALWAYS_WHITE));
+    m_NoZEnable = newNoZEnable;
+    m_ToolTipIDs = newToolTipIDs;
 }
 
 // ---------------------------------------------------------------------------------------
 // WireButtonControl
 // ---------------------------------------------------------------------------------------
 
-WireButtonControl::WireButtonControl()
+CWireButtonControl::CWireButtonControl()
 {
     // Bits 1 and 3..7 keep what the allocation held (bit 1 is written by every press before it
     // is read).
-    ButtonState = (unsigned char)((ButtonState & ~kWireButtonCaptured) | kWireButtonEnabled);
-    CommandId = 0;
+    m_ButtonState = (unsigned char)((m_ButtonState & ~WIRE_BUTTON_CAPTURED) | WIRE_BUTTON_ENABLED);
+    m_CommandID = 0;
 }
 
-WireButtonControl::~WireButtonControl()
+CWireButtonControl::~CWireButtonControl()
 {
     // FUN_005a3db0.
-    if ((ButtonState & kWireButtonCaptured) != 0)
+    if ((m_ButtonState & WIRE_BUTTON_CAPTURED) != 0)
         Win3DRemoveCapture(this);
 }
 
-bool WireButtonControl::HitTest(Vector const* Ray)
+bool CWireButtonControl::HitTest(Vector const* ray)
 {
     // LAB_005a42c0.
-    return WinControl::HitTest(Ray);
+    return CWinControl::HitTest(ray);
 }
 
-void WireButtonControl::Update()
+void CWireButtonControl::Update()
 {
     // LAB_005a4080.
-    Win3D::Update(); // FUN_005a17b0
+    CWin3D::Update(); // FUN_005a17b0
     UpdateBlink();
 
     // While the button holds the capture, light / unlight as the cursor moves on and off.
-    if ((ButtonState & kWireButtonCaptured) == 0)
+    if ((m_ButtonState & WIRE_BUTTON_CAPTURED) == 0)
         return;
 
-    FSpaceCamera* const Cam = Win3DGetCamera(); // DAT_0067dbf8
-    int CursorX = 0;
-    int CursorY = 0;
-    GetClientSoftwareCursor(&CursorX, &CursorY, nullptr); // DAT_00616840 / DAT_00616844
-    Vector Local;
-    Local.x = (float)(((double)CursorX - Cam->ScreenCenterX) /
-                                 Cam->XScale * Cam->ZNear);
-    Local.y = (float)(((double)CursorY - Cam->ScreenCenterY) /
-                                 Cam->YScale * Cam->ZNear);
-    Local.z = -Cam->ZNear;
-    Matrix CamOrientation;
-    CamOrientation = Cam->World; // DAT_0067dbfc
-    Vector World;
-    Win3DTransformByMatrix(World, CamOrientation, Local); // FUN_00423b90
-    double const Inv =
-        kOne / sqrt((double)World.x * World.x +
-                    (double)World.y * World.y +
-                    (double)World.z * World.z);
-    Vector Ray;
-    Ray.x = (float)(World.x * Inv);
-    Ray.y = (float)(World.y * Inv);
-    Ray.z = (float)(World.z * Inv);
+    CSpaceCamera* const cam = Win3DGetCamera(); // DAT_0067dbf8
+    int cursorX = 0;
+    int cursorY = 0;
+    GetClientSoftwareCursor(&cursorX, &cursorY, nullptr); // DAT_00616840 / DAT_00616844
+    Vector local;
+    local.x = (float)(((double)cursorX - cam->m_ScreenCenterX) /
+                                 cam->m_XScale * cam->m_ZNear);
+    local.y = (float)(((double)cursorY - cam->m_ScreenCenterY) /
+                                 cam->m_YScale * cam->m_ZNear);
+    local.z = -cam->m_ZNear;
+    Matrix camOrientation;
+    camOrientation = cam->world; // DAT_0067dbfc
+    Vector world;
+    Win3DTransformByMatrix(world, camOrientation, local); // FUN_00423b90
+    double const inv =
+        ONE / sqrt((double)world.x * world.x +
+                    (double)world.y * world.y +
+                    (double)world.z * world.z);
+    Vector ray;
+    ray.x = (float)(world.x * inv);
+    ray.y = (float)(world.y * inv);
+    ray.z = (float)(world.z * inv);
 
-    if (HitTest(&Ray)) // slot 4
+    if (HitTest(&ray)) // slot 4
     {
-        if ((WireState & kWirePressed) != 0)
+        if ((m_WireState & WIRE_PRESSED) != 0)
             return;
-        WireState = (unsigned char)(WireState | kWirePressed);
-        TellParent(this, kWinNotifyCapturedEnter);
-        if (Parent == nullptr)
+        m_WireState = (unsigned char)(m_WireState | WIRE_PRESSED);
+        TellParent(this, WIN_NOTIFY_CAPTURED_ENTER);
+        if (parent == nullptr)
             return;
-        NnUiPulseReset(); // FUN_0059d580
-        TellParent(this, kWinNotifyHighlight);
+        NNUIPulseReset(); // FUN_0059d580
+        TellParent(this, WIN_NOTIFY_HIGHLIGHT);
         return;
     }
-    if ((WireState & kWirePressed) == 0)
+    if ((m_WireState & WIRE_PRESSED) == 0)
         return;
-    WireState = (unsigned char)(WireState & ~kWirePressed);
-    TellParent(this, kWinNotifyCapturedLeave);
-    TellParent(this, kWinNotifyUnhighlight);
+    m_WireState = (unsigned char)(m_WireState & ~WIRE_PRESSED);
+    TellParent(this, WIN_NOTIFY_CAPTURED_LEAVE);
+    TellParent(this, WIN_NOTIFY_UNHIGHLIGHT);
 }
 
-void WireButtonControl::MouseEnter(Vector const* /*Ray*/)
+void CWireButtonControl::MouseEnter(Vector const* /*Ray*/)
 {
     // FUN_005a42d0.
-    if (Parent != nullptr)
+    if (parent != nullptr)
     {
-        NnUiPulseReset(); // FUN_0059d580
-        TellParent(this, kWinNotifyHighlight);
+        NNUIPulseReset(); // FUN_0059d580
+        TellParent(this, WIN_NOTIFY_HIGHLIGHT);
     }
-    WireState = (unsigned char)(WireState | kWireHovered);
-    if ((ButtonState & kWireButtonEnabled) != 0)
-        PlayUiRolloverSound(); // FUN_00564700
+    m_WireState = (unsigned char)(m_WireState | WIRE_HOVERED);
+    if ((m_ButtonState & WIRE_BUTTON_ENABLED) != 0)
+        PlayUIRolloverSound(); // FUN_00564700
 }
 
-void WireButtonControl::MouseLeave(Vector const* /*Ray*/)
+void CWireButtonControl::MouseLeave(Vector const* /*Ray*/)
 {
     // FUN_005a4330.
-    if (ToolTipIds != 0)
-        NnToolTipHideGlobal(); // FUN_004be390
-    TellParent(this, kWinNotifyUnhighlight);
-    WireState = (unsigned char)(WireState & ~kWireHovered);
+    if (m_ToolTipIDs != 0)
+        NNToolTipHideGlobal(); // FUN_004be390
+    TellParent(this, WIN_NOTIFY_UNHIGHLIGHT);
+    m_WireState = (unsigned char)(m_WireState & ~WIRE_HOVERED);
 }
 
-bool WireButtonControl::MouseEvent(FWin3DMouseEvent const* Event)
+bool CWireButtonControl::MouseEvent(Win3DMouseEvent const* event)
 {
     // FUN_005a4380.
-    if ((ButtonState & kWireButtonEnabled) == 0)
+    if ((m_ButtonState & WIRE_BUTTON_ENABLED) == 0)
         return false;
     // While some control holds the mouse, a button whose WinControl parent does not hold it
     // ignores the event.
-    if (Parent != nullptr && Win3DAnyCaptured())
+    if (parent != nullptr && Win3DAnyCaptured())
     {
-        WinControl* const ParentControl = Parent->AsWinControl();
-        if (ParentControl != nullptr && ParentControl->bCaptured == 0)
+        CWinControl* const parentControl = parent->AsWinControl();
+        if (parentControl != nullptr && parentControl->m_Captured == 0)
             return false;
     }
 
-    if ((ButtonState & kWireButtonCaptured) != 0)
+    if ((m_ButtonState & WIRE_BUTTON_CAPTURED) != 0)
     {
         // The release of a press this button captured.
-        if (Event->Button != kWin3DMouseLeft || Event->Action != kWin3DMouseRelease)
+        if (event->button != WIN3D_MOUSE_LEFT || event->action != WIN3D_MOUSE_RELEASE)
             return false;
-        WireState = (unsigned char)(WireState & ~kWirePressed);
-        ButtonState = (unsigned char)(ButtonState & ~kWireButtonCaptured);
+        m_WireState = (unsigned char)(m_WireState & ~WIRE_PRESSED);
+        m_ButtonState = (unsigned char)(m_ButtonState & ~WIRE_BUTTON_CAPTURED);
         Win3DRemoveCapture(this); // FUN_0059d960
 
         // The cursor ray (FUN_004bdd40); unlike Update this goes through the math engine.
-        FSpaceCamera* const Cam = Win3DGetCamera();
-        int CursorX = 0;
-        int CursorY = 0;
-        GetClientSoftwareCursor(&CursorX, &CursorY, nullptr);
-        Vector Local;
-        Cam->ScreenToNearPlane(Local, (float)CursorX,
-                               (float)CursorY);
-        Matrix CamOrientation;
-        CamOrientation = Cam->World;
-        Vector World;
-        WireMathEngine()->TransformMatrix(World, CamOrientation, Local);
-        double const Inv =
-            kOne / sqrt((double)World.x * World.x +
-                        (double)World.y * World.y +
-                        (double)World.z * World.z);
-        Vector Ray;
-        Ray.x = (float)(World.x * Inv);
-        Ray.y = (float)(World.y * Inv);
-        Ray.z = (float)(World.z * Inv);
+        CSpaceCamera* const cam = Win3DGetCamera();
+        int cursorX = 0;
+        int cursorY = 0;
+        GetClientSoftwareCursor(&cursorX, &cursorY, nullptr);
+        Vector local;
+        cam->ScreenToNearPlane(local, (float)cursorX,
+                               (float)cursorY);
+        Matrix camOrientation;
+        camOrientation = cam->world;
+        Vector world;
+        WireMathEngine()->TransformMatrix(world, camOrientation, local);
+        double const inv =
+            ONE / sqrt((double)world.x * world.x +
+                        (double)world.y * world.y +
+                        (double)world.z * world.z);
+        Vector ray;
+        ray.x = (float)(world.x * inv);
+        ray.y = (float)(world.y * inv);
+        ray.z = (float)(world.z * inv);
 
-        if (!HitTest(&Ray)) // slot 4
+        if (!HitTest(&ray)) // slot 4
         {
             // Released off the button.
-            TellParent(this, kWinNotifyRelease);
-            WireState = (unsigned char)(WireState & ~kWireHovered);
+            TellParent(this, WIN_NOTIFY_RELEASE);
+            m_WireState = (unsigned char)(m_WireState & ~WIRE_HOVERED);
             return true;
         }
 
         // The click sound: the UI sound slot, else the sound archetype by name.
-        if (SoundSlot != -1)
+        if (m_SoundSlot != -1)
         {
-            PlayOrRewindUiSoundSlot((unsigned)SoundSlot); // FUN_005645c0
+            PlayOrRewindUISoundSlot((unsigned)m_SoundSlot); // FUN_005645c0
         }
         else
         {
-            ID_String SoundId;
-            SoundId.Id = CreateID(SoundName.c_str());
-            Archetype::ISound* const Arch = LookupClientSoundArch(&SoundId); // FUN_0042ae40
-            PlayClientSoundArchIfIdle(Arch, nullptr, nullptr);          // FUN_004285f0
+            IDString soundID;
+            soundID.m_ID = CreateID(m_SoundName.c_str());
+            Archetype::ISound* const arch = LookupClientSoundArch(&soundID); // FUN_0042ae40
+            PlayClientSoundArchIfIdle(arch, nullptr, nullptr);          // FUN_004285f0
         }
 
-        if ((ButtonState & kWireButtonDoubleClick) != 0)
+        if ((m_ButtonState & WIRE_BUTTON_DOUBLE_CLICK) != 0)
         {
             // A double click asks the parent 0x27 first; a zero answer becomes 0x26.
-            if (Parent == nullptr)
+            if (parent == nullptr)
                 return true;
-            WinControl* const ParentControl = Parent->AsWinControl();
-            if (ParentControl == nullptr)
+            CWinControl* const parentControl = parent->AsWinControl();
+            if (parentControl == nullptr)
                 return true;
-            if (ParentControl->SetProperty(kWinNotifyDoubleClick, reinterpret_cast<uintptr_t>(AsWinControl()),
+            if (parentControl->SetProperty(WIN_NOTIFY_DOUBLE_CLICK, reinterpret_cast<uintptr_t>(AsWinControl()),
                                            0) != 0)
                 return true;
-            ParentControl->SetProperty(kWinNotifyClick, reinterpret_cast<uintptr_t>(AsWinControl()), 0);
+            parentControl->SetProperty(WIN_NOTIFY_CLICK, reinterpret_cast<uintptr_t>(AsWinControl()), 0);
             return true;
         }
         Activate(); // slot 45
@@ -596,181 +596,181 @@ bool WireButtonControl::MouseEvent(FWin3DMouseEvent const* Event)
     }
 
     // A left press, single or double click.
-    if (Event->Button != kWin3DMouseLeft)
+    if (event->button != WIN3D_MOUSE_LEFT)
         return false;
-    if (Event->Action != kWin3DMousePress && Event->Action != kWin3DMouseDoubleClick)
+    if (event->action != WIN3D_MOUSE_PRESS && event->action != WIN3D_MOUSE_DOUBLE_CLICK)
         return false;
-    if (Event->Action == kWin3DMouseDoubleClick)
-        ButtonState = (unsigned char)(ButtonState | kWireButtonDoubleClick);
+    if (event->action == WIN3D_MOUSE_DOUBLE_CLICK)
+        m_ButtonState = (unsigned char)(m_ButtonState | WIRE_BUTTON_DOUBLE_CLICK);
     else
-        ButtonState = (unsigned char)(ButtonState & ~kWireButtonDoubleClick);
-    TellParent(this, kWinNotifyPress);
-    WireState = (unsigned char)(WireState | kWirePressed);
-    ButtonState = (unsigned char)(ButtonState | kWireButtonCaptured);
-    if (Parent != nullptr)
+        m_ButtonState = (unsigned char)(m_ButtonState & ~WIRE_BUTTON_DOUBLE_CLICK);
+    TellParent(this, WIN_NOTIFY_PRESS);
+    m_WireState = (unsigned char)(m_WireState | WIRE_PRESSED);
+    m_ButtonState = (unsigned char)(m_ButtonState | WIRE_BUTTON_CAPTURED);
+    if (parent != nullptr)
     {
-        NnUiPulseReset(); // FUN_0059d580
-        TellParent(this, kWinNotifyHighlight);
+        NNUIPulseReset(); // FUN_0059d580
+        TellParent(this, WIN_NOTIFY_HIGHLIGHT);
     }
     Win3DPushCapture(this); // FUN_0059d8d0
     return true;
 }
 
-void WireButtonControl::ShowToolTip()
+void CWireButtonControl::ShowToolTip()
 {
     // FUN_005a46c0: the record's aux dword is the command id.
-    FeedWireToolTip(this, CommandId);
+    FeedWireToolTip(this, m_CommandID);
 }
 
-intptr_t WireButtonControl::SetProperty(int Msg, uintptr_t A, uintptr_t B)
+intptr_t CWireButtonControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
     // LAB_005a4690.
-    if (Msg == kButtonPropGetCommand)
+    if (msg == BUTTON_PROP_GET_COMMAND)
     {
-        *reinterpret_cast<int*>(A) = CommandId;
+        *reinterpret_cast<int*>(a) = m_CommandID;
         return 0;
     }
-    return WireStaticControl::SetProperty(Msg, A, B);
+    return CWireStaticControl::SetProperty(msg, a, b);
 }
 
-void WireButtonControl::Activate()
+void CWireButtonControl::Activate()
 {
     // FUN_005a3e50.
-    if (CommandId != 0)
+    if (m_CommandID != 0)
     {
-        HudPostCommand((unsigned)CommandId, 0); // FUN_005763b0
+        HUDPostCommand((unsigned)m_CommandID, 0); // FUN_005763b0
         return;
     }
-    TellParent(this, kWinNotifyClick);
+    TellParent(this, WIN_NOTIFY_CLICK);
 }
 
-void WireButtonControl::Init(char const* NewSoundName, Vector const* NewOffset,
-                             Vector const* NewHalfExtents, unsigned char bAlwaysWhite,
-                             unsigned char bNewNoZEnable, int NewToolTipIds, int NewCommandId,
-                             unsigned NewEdgeMask)
+void CWireButtonControl::Init(char const* newSoundName, Vector const* newOffset,
+                             Vector const* newHalfExtents, unsigned char alwaysWhite,
+                             unsigned char newNoZEnable, int newToolTipIDs, int newCommandID,
+                             unsigned newEdgeMask)
 {
     // FUN_005a3ee0 (FUN_005a3360 inlined).
-    WireStaticControl::Init(NewOffset, NewHalfExtents, bAlwaysWhite, bNewNoZEnable,
-                            NewToolTipIds, NewEdgeMask);
-    CommandId = NewCommandId;
-    StoreSoundName(this, NewSoundName);
+    CWireStaticControl::Init(newOffset, newHalfExtents, alwaysWhite, newNoZEnable,
+                            newToolTipIDs, newEdgeMask);
+    m_CommandID = newCommandID;
+    StoreSoundName(this, newSoundName);
 }
 
 // ---------------------------------------------------------------------------------------
 // RichTextWireButtonControl
 // ---------------------------------------------------------------------------------------
 
-RichTextWireButtonControl::RichTextWireButtonControl()
+CRichTextWireButtonControl::CRichTextWireButtonControl()
 {
-    TextWinRef = &TextWin;
-    TextWin = nullptr;
+    m_TextWinRef = &m_TextWin;
+    m_TextWin = nullptr;
 }
 
-RichTextWireButtonControl::~RichTextWireButtonControl()
+CRichTextWireButtonControl::~CRichTextWireButtonControl()
 {
 }
 
-void RichTextWireButtonControl::Init(char const* NewSoundName, Vector const* NewOffset,
-                                     Vector const* NewHalfExtents, unsigned char bAlwaysWhite,
-                                     unsigned char bNewNoZEnable, int NewToolTipIds,
-                                     unsigned CaptionIds, int NewCommandId,
-                                     unsigned NewEdgeMask)
+void CRichTextWireButtonControl::Init(char const* newSoundName, Vector const* newOffset,
+                                     Vector const* newHalfExtents, unsigned char alwaysWhite,
+                                     unsigned char newNoZEnable, int newToolTipIDs,
+                                     unsigned captionIDs, int newCommandID,
+                                     unsigned newEdgeMask)
 {
     // FUN_005a4810.
-    WireStaticControl::Init(NewOffset, NewHalfExtents, bAlwaysWhite, bNewNoZEnable,
-                            NewToolTipIds, NewEdgeMask); // FUN_005a3360
-    CommandId = NewCommandId;
-    StoreSoundName(this, NewSoundName);
+    CWireStaticControl::Init(newOffset, newHalfExtents, alwaysWhite, newNoZEnable,
+                            newToolTipIDs, newEdgeMask); // FUN_005a3360
+    m_CommandID = newCommandID;
+    StoreSoundName(this, newSoundName);
 
     // "Text" is DAT_005d075c.
-    std::string Nickname(Name);
-    Nickname.append("Text");
-    TextWin = static_cast<RichTextWin*>(
-        WinFactoryCreate(Nickname.c_str(), "RichTextWin", this, nullptr)); // FUN_0059db20
-    if (TextWin == nullptr)
+    std::string nickname(m_Name);
+    nickname.append("Text");
+    m_TextWin = static_cast<CRichTextWin*>(
+        WinFactoryCreate(nickname.c_str(), "RichTextWin", this, nullptr)); // FUN_0059db20
+    if (m_TextWin == nullptr)
         return;
 
     // The caption box sits on the wire box's top-left corner.
-    Vector AttachOffset;
-    AttachOffset.x = Offset.x - HalfExtents.x;
-    AttachOffset.y = Offset.y + HalfExtents.y;
-    AttachOffset.z = Offset.z;
-    TextWin->SetAttachOffset(&AttachOffset);                               // FUN_00579c40
-    TextWin->SetNormSize(HalfExtents.x + HalfExtents.x,
-                         HalfExtents.y + HalfExtents.y);                // FUN_00579cc0
-    TextWin->SetAutoScrollbar(false);                                     // FUN_005799f0
-    TextWin->SetNeverHit(true);                                           // FUN_00579880
-    TextWin->SetAlignMode(kRichAlignMiddle);                                             // FUN_00579a60
+    Vector attachOffset;
+    attachOffset.x = m_Offset.x - m_HalfExtents.x;
+    attachOffset.y = m_Offset.y + m_HalfExtents.y;
+    attachOffset.z = m_Offset.z;
+    m_TextWin->SetAttachOffset(&attachOffset);                               // FUN_00579c40
+    m_TextWin->SetNormSize(m_HalfExtents.x + m_HalfExtents.x,
+                         m_HalfExtents.y + m_HalfExtents.y);                // FUN_00579cc0
+    m_TextWin->SetAutoScrollbar(false);                                     // FUN_005799f0
+    m_TextWin->SetNeverHit(true);                                           // FUN_00579880
+    m_TextWin->SetAlignMode(RICH_ALIGN_MIDDLE);                                             // FUN_00579a60
 
-    if (CaptionIds == 0)
+    if (captionIDs == 0)
         return;
 
     // FUN_0057da40 loads the ids without the trailing-paragraph trim; FUN_0057b3e0 appends.
-    RenderDisplayList Caption;
-    StyleNode Style(kTextStyleButton);
-    RdlAppendNode(Caption, Style.Clone());
-    JustifyNode Justify(TextJustifyCenter);
-    RdlAppendNode(Caption, Justify.Clone());
-    LoadIdsIntoRdl(CaptionIds, Caption);
-    TextWin->AppendContent(Caption);
+    RenderDisplayList caption;
+    CStyleNode style(TEXT_STYLE_BUTTON);
+    RdlAppendNode(caption, style.Clone());
+    CJustifyNode justify(TEXT_JUSTIFY_CENTER);
+    RdlAppendNode(caption, justify.Clone());
+    LoadIDsIntoRdl(captionIDs, caption);
+    m_TextWin->AppendContent(caption);
 }
 
-void WireControlsJoinColumn(WinControl* const* Controls, int Count)
+void WireControlsJoinColumn(CWinControl* const* controls, int count)
 {
     // FUN_005a4b50.
-    WireStaticControl* Prev = nullptr;
-    for (int Index = 0; Index < Count; ++Index)
+    CWireStaticControl* prev = nullptr;
+    for (int index = 0; index < count; ++index)
     {
-        WireStaticControl* const Cur = static_cast<WireStaticControl*>(Controls[Index]);
-        WireStaticControl* const Next = (Index + 1 != Count)
-                                            ? static_cast<WireStaticControl*>(Controls[Index + 1])
+        CWireStaticControl* const cur = static_cast<CWireStaticControl*>(controls[index]);
+        CWireStaticControl* const next = (index + 1 != count)
+                                            ? static_cast<CWireStaticControl*>(controls[index + 1])
                                             : nullptr;
 
         // Highlighted (hovered or focused) with no lit (bit 4) neighbour on either side.
-        unsigned char const State = Cur->WireState;
-        unsigned char const bFocused = (unsigned char)((State >> 1) & 1);
-        unsigned char bAlone = 0;
-        if (bFocused != 0 || (State & kWireHovered) != 0)
+        unsigned char const state = cur->m_WireState;
+        unsigned char const focused = (unsigned char)((state >> 1) & 1);
+        unsigned char alone = 0;
+        if (focused != 0 || (state & WIRE_HOVERED) != 0)
         {
-            bAlone = 1;
-            if (Next != nullptr && (Next->WireState & kWireLit) != 0)
-                bAlone = 0;
-            else if (Prev != nullptr && (Prev->WireState & kWireLit) != 0)
-                bAlone = 0;
+            alone = 1;
+            if (next != nullptr && (next->m_WireState & WIRE_LIT) != 0)
+                alone = 0;
+            else if (prev != nullptr && (prev->m_WireState & WIRE_LIT) != 0)
+                alone = 0;
         }
 
         // The full box unless the next control is shown, this one is not lit and not
         // highlighted alone.
-        if (Next == nullptr || (Next->Flags & kWin3DVisible) == 0 || (Next->Flags & kWin3DActive) == 0
-            || (Cur->WireState & kWireLit) != 0 || bAlone != 0)
+        if (next == nullptr || (next->m_Flags & WIN3D_VISIBLE) == 0 || (next->m_Flags & WIN3D_ACTIVE) == 0
+            || (cur->m_WireState & WIRE_LIT) != 0 || alone != 0)
         {
-            Cur->EdgeMask = kWireEdgeAll;
+            cur->m_EdgeMask = WIRE_EDGE_ALL;
         }
-        else if (bFocused == 0 && (Cur->WireState & kWireHovered) == 0)
+        else if (focused == 0 && (cur->m_WireState & WIRE_HOVERED) == 0)
         {
-            if (Prev != nullptr && (Prev->WireState & (kWireHovered | kWireFocused | kWireLit)) != 0)
-                Cur->EdgeMask = kWireEdgeRight | kWireEdgeLeft;
+            if (prev != nullptr && (prev->m_WireState & (WIRE_HOVERED | WIRE_FOCUSED | WIRE_LIT)) != 0)
+                cur->m_EdgeMask = WIRE_EDGE_RIGHT | WIRE_EDGE_LEFT;
             else
-                Cur->EdgeMask = kWireEdgeTop | kWireEdgeRight | kWireEdgeLeft;
+                cur->m_EdgeMask = WIRE_EDGE_TOP | WIRE_EDGE_RIGHT | WIRE_EDGE_LEFT;
         }
         else
         {
-            Cur->EdgeMask = kWireEdgeRight | kWireEdgeLeft;
-            if (Prev == nullptr || (Prev->WireState & kWireLit) == 0)
-                Cur->EdgeMask = kWireEdgeTop | kWireEdgeRight | kWireEdgeLeft;
-            if ((Next->WireState & kWireLit) == 0)
-                Cur->EdgeMask |= kWireEdgeBottom;
+            cur->m_EdgeMask = WIRE_EDGE_RIGHT | WIRE_EDGE_LEFT;
+            if (prev == nullptr || (prev->m_WireState & WIRE_LIT) == 0)
+                cur->m_EdgeMask = WIRE_EDGE_TOP | WIRE_EDGE_RIGHT | WIRE_EDGE_LEFT;
+            if ((next->m_WireState & WIRE_LIT) == 0)
+                cur->m_EdgeMask |= WIRE_EDGE_BOTTOM;
         }
 
         // A coloured control below an uncoloured one takes over the shared edge: the previous
         // one gets its bottom edge, this one loses its top edge.
-        if (Prev != nullptr && (Prev->EdgeMask & kWireEdgeBottom) == 0 &&
-            (Cur->EdgeMask & kWireEdgeTop) != 0 && Prev->bUseColour == 0 && Cur->bUseColour != 0)
+        if (prev != nullptr && (prev->m_EdgeMask & WIRE_EDGE_BOTTOM) == 0 &&
+            (cur->m_EdgeMask & WIRE_EDGE_TOP) != 0 && prev->m_UseColour == 0 && cur->m_UseColour != 0)
         {
-            Prev->EdgeMask |= kWireEdgeBottom;
-            Cur->EdgeMask &= ~(unsigned)kWireEdgeTop;
+            prev->m_EdgeMask |= WIRE_EDGE_BOTTOM;
+            cur->m_EdgeMask &= ~(unsigned)WIRE_EDGE_TOP;
         }
 
-        Prev = Cur;
+        prev = cur;
     }
 }

@@ -14,47 +14,47 @@
 #include "common_iface.h"
 #include "Core/game_options.h"
 #include "Core/globals.h"
-#include "Space/HUD/hud_status_core.h" // HudStatusIsTurretView / HudStatusIsRearView (+0x5b9 / +0x5ba)
+#include "Space/HUD/hud_status_core.h" // HUDStatusIsTurretView / HUDStatusIsRearView (+0x5b9 / +0x5ba)
 #include "Common/mouse.h"
 #include "Interface/ui_sounds.h"
-#include "NeuroNet/nn_modal.h" // NnMainButtonHasActivePanel (FUN_0045a470)
+#include "NeuroNet/nn_modal.h" // NNMainButtonHasActivePanel (FUN_0045a470)
 #include "Space/space_letterbox.h"
 #include "Interface/win3d.h" // Win3DGetHover (FUN_0059daa0)
 
 namespace
 {
     // A BaseWatcher stores a Watchable*, which is the IObjRW plus eight.
-    const int kWatchableOffset = 8;
+    const int WATCHABLE_OFFSET = 8;
 
     // .data:00673564. Retail keeps the clamped throttle here rather than on any object, and
     // FUN_004c7a00 both refreshes and returns it.
-    float G_PlayerThrottle = 0.0f;
+    float g_PlayerThrottle = 0.0f;
 
     // .data:0067354c. See the mouse-flight lock toggle section in the header.
-    bool G_MouseFlightLocked = false;
+    bool g_MouseFlightLocked = false;
 
     // UpdateMouseFlightDirection's own state, .data:00673550/554/555/558/55c.
-    float G_MouseFlightHoldTimer = 0.0f;    // _DAT_00673550 -- seconds accumulated this hold
-    bool G_MouseFlightEngaged = false;      // DAT_00673554 -- latched true once forwarded
-    bool G_MouseFlightButtonTrigger = false;// DAT_00673555 -- OnMouseFlightRawMessage's one-shot
-    float G_MouseFlightOriginX = 0.0f;      // _DAT_00673558 -- cursor X latched at timer==0
-    float G_MouseFlightOriginY = 0.0f;      // _DAT_0067355c -- cursor Y latched at timer==0 (same
+    float g_MouseFlightHoldTimer = 0.0f;    // _DAT_00673550 -- seconds accumulated this hold
+    bool g_MouseFlightEngaged = false;      // DAT_00673554 -- latched true once forwarded
+    bool g_MouseFlightButtonTrigger = false;// DAT_00673555 -- OnMouseFlightRawMessage's one-shot
+    float g_MouseFlightOriginX = 0.0f;      // _DAT_00673558 -- cursor X latched at timer==0
+    float g_MouseFlightOriginY = 0.0f;      // _DAT_0067355c -- cursor Y latched at timer==0 (same
                                              // invert-aware reading as every other cursor Y below)
 
     // DAT_00612270: the hold threshold.
-    constexpr float kMouseFlightHoldThreshold = 0.25f;
+    constexpr float MOUSE_FLIGHT_HOLD_THRESHOLD = 0.25f;
 
     // The invert-aware cursor Y block repeated at all four sites in FUN_004c7cb0. Reading
-    // G_MouseFlightHoldTimer live reproduces each call site's own point-in-time value.
-    int MouseFlightAdjustedCursorY(int RawCursorY)
+    // g_MouseFlightHoldTimer live reproduces each call site's own point-in-time value.
+    int MouseFlightAdjustedCursorY(int rawCursorY)
     {
-        bool const bLockOrHoldReady =
-            (!NnMainButtonHasActivePanel() && G_MouseFlightLocked) ||
-            (G_MouseFlightHoldTimer >= kMouseFlightHoldThreshold);
+        bool const lockOrHoldReady =
+            (!NNMainButtonHasActivePanel() && g_MouseFlightLocked) ||
+            (g_MouseFlightHoldTimer >= MOUSE_FLIGHT_HOLD_THRESHOLD);
         // The created surface height (DAT_00610854).
-        if (bLockOrHoldReady && GetGameOption(kGameOptInverseMouse) != 0)
-            return (int)G_RenderSurfaceHeight - RawCursorY;
-        return RawCursorY;
+        if (lockOrHoldReady && GetGameOption(GAME_OPT_INVERSE_MOUSE) != 0)
+            return (int)g_RenderSurfaceHeight - rawCursorY;
+        return rawCursorY;
     }
 
     // The lines every function in this family opens with; retail spells them out at each site.
@@ -70,130 +70,130 @@ namespace
     // CBase this-adjustment) only fails for the pointer -0xc, kept as a sentinel.
     CEqObj* GetPlayerShipEqObj()
     {
-        IObjRW* const ObjRW = GetPlayerObjRW();
-        if (ObjRW == nullptr || ObjRW == reinterpret_cast<IObjRW*>(-0xc))
+        IObjRW* const objRW = GetPlayerObjRW();
+        if (objRW == nullptr || objRW == reinterpret_cast<IObjRW*>(-0xc))
             return nullptr;
 
-        CEqObj* const EqObj =
-            static_cast<CEqObj*>(static_cast<IObjInspectImpl*>(ObjRW)->Object);
-        if (EqObj == nullptr)
+        CEqObj* const eqObj =
+            static_cast<CEqObj*>(static_cast<IObjInspectImpl*>(objRW)->m_Object);
+        if (eqObj == nullptr)
             return nullptr;
 
-        if (!IsObjectClass(EqObj, CObject::ClassShip))
+        if (!IsObjectClass(eqObj, CObject::CLASS_SHIP))
             return nullptr;
 
-        return EqObj;
+        return eqObj;
     }
 
     // Shared tail of FUN_004c7b90 / FUN_004c7be0: the player's engine equipment, or null.
     CEEngine* GetPlayerEngineEquip()
     {
-        CEqObj* const Ship = GetPlayerShipEqObj();
-        if (Ship == nullptr)
+        CEqObj* const ship = GetPlayerShipEqObj();
+        if (ship == nullptr)
             return nullptr;
 
-        CEquip* const Eq = const_cast<CEquip*>(Ship->EquipManager.FindFirst(EquipTypeEngine));
-        return CEEngine::cast(Eq);
+        CEquip* const eq = const_cast<CEquip*>(ship->m_EquipManager.FindFirst(EQUIP_TYPE_ENGINE));
+        return CEEngine::Cast(eq);
     }
 }
 
 IObjRW* GetPlayerObjRW()
 {
     // FUN_0054baf0. A null watchable yields a null object rather than the address -8.
-    void* const Watched = GetPlayerShipWatcher();
-    if (Watched == nullptr)
+    void* const watched = GetPlayerShipWatcher();
+    if (watched == nullptr)
         return nullptr;
 
-    return reinterpret_cast<IObjRW*>(static_cast<unsigned char*>(Watched) - kWatchableOffset);
+    return reinterpret_cast<IObjRW*>(static_cast<unsigned char*>(watched) - WATCHABLE_OFFSET);
 }
 
 void ResetPlayerBehaviorDirection()
 {
     // FUN_004c7950
-    IBehaviorManager* const Manager = PlayerBehaviorManager();
-    if (Manager != nullptr)
-        Manager->reset_current_behavior_direction();
+    IBehaviorManager* const manager = PlayerBehaviorManager();
+    if (manager != nullptr)
+        manager->ResetCurrentBehaviorDirection();
 }
 
-void SetPlayerStrafeBurst(StrafeDir Dir)
+void SetPlayerStrafeBurst(StrafeDir dir)
 {
     // FUN_004c7a30
-    IBehaviorManager* const Manager = PlayerBehaviorManager();
-    if (Manager != nullptr)
-        Manager->update_current_behavior_slide_strafe_burst(Dir);
+    IBehaviorManager* const manager = PlayerBehaviorManager();
+    if (manager != nullptr)
+        manager->UpdateCurrentBehaviorSlideStrafeBurst(dir);
 }
 
-void SetPlayerAfterburner(bool bOn)
+void SetPlayerAfterburner(bool on)
 {
     // FUN_004c7970
-    IBehaviorManager* const Manager = PlayerBehaviorManager();
-    if (Manager != nullptr)
-        Manager->update_current_behavior_afterburner(bOn);
+    IBehaviorManager* const manager = PlayerBehaviorManager();
+    if (manager != nullptr)
+        manager->UpdateCurrentBehaviorAfterburner(on);
 }
 
-void SetPlayerAutoLevel(bool bOn)
+void SetPlayerAutoLevel(bool on)
 {
     // FUN_004c79a0
-    IBehaviorManager* const Manager = PlayerBehaviorManager();
-    if (Manager != nullptr)
-        Manager->update_current_behavior_auto_level(bOn);
+    IBehaviorManager* const manager = PlayerBehaviorManager();
+    if (manager != nullptr)
+        manager->UpdateCurrentBehaviorAutoLevel(on);
 }
 
-void SetPlayerAutoAvoidance(bool bOn)
+void SetPlayerAutoAvoidance(bool on)
 {
     // FUN_004c79d0
-    IBehaviorManager* const Manager = PlayerBehaviorManager();
-    if (Manager != nullptr)
-        Manager->update_current_behavior_auto_avoidance(bOn);
+    IBehaviorManager* const manager = PlayerBehaviorManager();
+    if (manager != nullptr)
+        manager->UpdateCurrentBehaviorAutoAvoidance(on);
 }
 
-void SetPlayerBrakeReverse(bool bOn)
+void SetPlayerBrakeReverse(bool on)
 {
     // FUN_004c7a60
-    IBehaviorManager* const Manager = PlayerBehaviorManager();
-    if (Manager != nullptr)
-        Manager->update_current_behavior_brake_reverse(bOn);
+    IBehaviorManager* const manager = PlayerBehaviorManager();
+    if (manager != nullptr)
+        manager->UpdateCurrentBehaviorBrakeReverse(on);
 }
 
-void SetPlayerCruise(bool bOn)
+void SetPlayerCruise(bool on)
 {
     // FUN_004c7a90
-    IBehaviorManager* const Manager = PlayerBehaviorManager();
-    if (Manager != nullptr)
-        Manager->update_current_behavior_cruise(bOn);
+    IBehaviorManager* const manager = PlayerBehaviorManager();
+    if (manager != nullptr)
+        manager->UpdateCurrentBehaviorCruise(on);
 }
 
-void SetPlayerEngageEngine(bool bOn)
+void SetPlayerEngageEngine(bool on)
 {
     // FUN_004c7ac0
-    IBehaviorManager* const Manager = PlayerBehaviorManager();
-    if (Manager != nullptr)
-        Manager->update_current_behavior_engage_engine(bOn);
+    IBehaviorManager* const manager = PlayerBehaviorManager();
+    if (manager != nullptr)
+        manager->UpdateCurrentBehaviorEngageEngine(on);
 }
 
-void SetPlayerThrottle(float Throttle)
+void SetPlayerThrottle(float throttle)
 {
     // FUN_004c7af0. The argument is stored first, unclamped, as retail orders it.
-    G_PlayerThrottle = Throttle;
+    g_PlayerThrottle = throttle;
 
     // The low bound is a double -1.0 (.rdata:005d5060), the high a float 1.0 (.rdata:005c75dc).
-    if ((double)Throttle < -1.0)
-        G_PlayerThrottle = -1.0f;
-    else if (Throttle > 1.0f)
-        G_PlayerThrottle = 1.0f;
+    if ((double)throttle < -1.0)
+        g_PlayerThrottle = -1.0f;
+    else if (throttle > 1.0f)
+        g_PlayerThrottle = 1.0f;
 
-    IBehaviorManager* const Manager = PlayerBehaviorManager();
-    if (Manager != nullptr)
-        Manager->update_current_behavior_throttle(G_PlayerThrottle);
+    IBehaviorManager* const manager = PlayerBehaviorManager();
+    if (manager != nullptr)
+        manager->UpdateCurrentBehaviorThrottle(g_PlayerThrottle);
 
     // A zero throttle (ordered equal only) cancels cruise.
-    if (G_PlayerThrottle != 0.0f)
+    if (g_PlayerThrottle != 0.0f)
         return;
 
     // Retail re-fetches the manager rather than reusing the one above.
-    IBehaviorManager* const Again = PlayerBehaviorManager();
-    if (Again != nullptr)
-        Again->update_current_behavior_cruise(false);
+    IBehaviorManager* const again = PlayerBehaviorManager();
+    if (again != nullptr)
+        again->UpdateCurrentBehaviorCruise(false);
 }
 
 float GetLastPlayerThrottle()
@@ -202,213 +202,213 @@ float GetLastPlayerThrottle()
     if (GetPlayerObjRW() == nullptr)
         return 0.0f;
 
-    IObjRW* const Player = GetPlayerObjRW();
-    Player->get_throttle(G_PlayerThrottle);
-    return G_PlayerThrottle;
+    IObjRW* const player = GetPlayerObjRW();
+    player->GetThrottle(g_PlayerThrottle);
+    return g_PlayerThrottle;
 }
 
-void SetPlayerBehaviorDirectionGated(float X, float Y, float Z)
+void SetPlayerBehaviorDirectionGated(float x, float y, float z)
 {
     // FUN_004c78d0. NaN is not zero; HUD_Status is read without a null test.
-    bool const bDirIsZero = (X == 0.0f) && (Y == 0.0f);
-    if (!bDirIsZero && (HudStatusIsTurretView() || HudStatusIsRearView()))
+    bool const dirIsZero = (x == 0.0f) && (y == 0.0f);
+    if (!dirIsZero && (HUDStatusIsTurretView() || HUDStatusIsRearView()))
         return;
 
-    IBehaviorManager* const Manager = PlayerBehaviorManager();
-    if (Manager == nullptr)
+    IBehaviorManager* const manager = PlayerBehaviorManager();
+    if (manager == nullptr)
         return;
 
-    Vector Dir;
-    Dir = {X, Y, Z};
-    Manager->update_current_behavior_direction(Dir);
+    Vector dir;
+    dir = {x, y, z};
+    manager->UpdateCurrentBehaviorDirection(dir);
 }
 
 bool GetPlayerEngineCruiseActive()
 {
-    CEEngine* const Engine = GetPlayerEngineEquip();
-    if (Engine == nullptr)
+    CEEngine* const engine = GetPlayerEngineEquip();
+    if (engine == nullptr)
         return false;
-    return Engine->IsCruiseEngaged();
+    return engine->IsCruiseEngaged();
 }
 
 bool GetPlayerEngineIsActive()
 {
-    CEEngine* const Engine = GetPlayerEngineEquip();
-    if (Engine == nullptr)
+    CEEngine* const engine = GetPlayerEngineEquip();
+    if (engine == nullptr)
         return false;
-    return Engine->IsActive();
+    return engine->IsActive();
 }
 
 bool IsMouseFlightUnlocked()
 {
     // FUN_004c7270
-    if (NnMainButtonHasActivePanel())
+    if (NNMainButtonHasActivePanel())
         return true;
-    return !G_MouseFlightLocked;
+    return !g_MouseFlightLocked;
 }
 
 bool IsMouseFlightLocked()
 {
     // FUN_004c7c80
-    if (NnMainButtonHasActivePanel())
+    if (NNMainButtonHasActivePanel())
         return false;
-    return G_MouseFlightLocked;
+    return g_MouseFlightLocked;
 }
 
 void ToggleMouseFlightLock()
 {
     // FUN_004c7c40
-    G_MouseFlightLocked = !G_MouseFlightLocked;
-    PlayOrRewindUiSoundSlot(kUiSoundToggleMouseFlight); // FUN_005645c0
+    g_MouseFlightLocked = !g_MouseFlightLocked;
+    PlayOrRewindUISoundSlot(UI_SOUND_TOGGLE_MOUSE_FLIGHT); // FUN_005645c0
 }
 
-void OnMouseFlightRawMessage(unsigned Msg)
+void OnMouseFlightRawMessage(unsigned msg)
 {
     // FUN_004c80f0: WM_LBUTTONDOWN only.
-    if (Msg == WM_LBUTTONDOWN)
-        G_MouseFlightButtonTrigger = true;
+    if (msg == WM_LBUTTONDOWN)
+        g_MouseFlightButtonTrigger = true;
 }
 
 void UpdateMouseFlightDirection()
 {
     // FUN_004c7cb0
-    CEqObj* const ShipEqObj = GetPlayerShipEqObj();
-    IBehaviorManager* const ShipBehavior =
-        (ShipEqObj != nullptr) ? ShipEqObj->get_behavior_interface() : nullptr;
+    CEqObj* const shipEqObj = GetPlayerShipEqObj();
+    IBehaviorManager* const shipBehavior =
+        (shipEqObj != nullptr) ? shipEqObj->GetBehaviorInterface() : nullptr;
 
     // The behavior manager's +0x168 byte.
-    bool bSuppressMouseFlight = false;
-    if (ShipBehavior != nullptr)
+    bool suppressMouseFlight = false;
+    if (shipBehavior != nullptr)
     {
-        bSuppressMouseFlight = (ShipBehavior->bAllowUserSteering == 0);
+        suppressMouseFlight = (shipBehavior->m_AllowUserSteering == 0);
     }
 
     // The cinematic letterbox, or riding a tradelane, forces the reset path below regardless of
     // the byte above.
     if (IsLetterboxVisible() ||
-        (ShipEqObj != nullptr && static_cast<CShip*>(ShipEqObj)->is_using_tradelane()))
+        (shipEqObj != nullptr && static_cast<CShip*>(shipEqObj)->IsUsingTradelane()))
     {
-        bSuppressMouseFlight = true;
+        suppressMouseFlight = true;
     }
 
     // DAT_00616850 bit 0 is the left button (mouse.cpp).
-    bool const bMouseButtonHeld = (GetClientMouseButtons() & 1) == 1;
+    bool const mouseButtonHeld = (GetClientMouseButtons() & 1) == 1;
 
-    if ((!bMouseButtonHeld && !G_MouseFlightLocked) || bSuppressMouseFlight)
+    if ((!mouseButtonHeld && !g_MouseFlightLocked) || suppressMouseFlight)
     {
         // Reset. Retail's no-op tail call is described in the header.
-        G_MouseFlightHoldTimer = 0.0f;
-        if (!G_MouseFlightEngaged)
+        g_MouseFlightHoldTimer = 0.0f;
+        if (!g_MouseFlightEngaged)
             return;
 
-        G_MouseFlightEngaged = false;
-        G_MouseFlightButtonTrigger = false;
+        g_MouseFlightEngaged = false;
+        g_MouseFlightButtonTrigger = false;
 
-        IBehaviorManager* const Manager = PlayerBehaviorManager();
-        if (Manager == nullptr)
+        IBehaviorManager* const manager = PlayerBehaviorManager();
+        if (manager == nullptr)
             return;
 
-        Vector Zero;
-        Zero = {0.0f, 0.0f, 0.0f};
-        Manager->update_current_behavior_direction(Zero);
+        Vector zero;
+        zero = {0.0f, 0.0f, 0.0f};
+        manager->UpdateCurrentBehaviorDirection(zero);
         return;
     }
 
-    if (!(G_MouseFlightButtonTrigger || G_MouseFlightLocked))
+    if (!(g_MouseFlightButtonTrigger || g_MouseFlightLocked))
         return;
 
     // Not engaged yet and something under the mouse: the timer goes back to zero.
-    if (!G_MouseFlightEngaged && Win3DGetHover() != nullptr)
+    if (!g_MouseFlightEngaged && Win3DGetHover() != nullptr)
     {
-        G_MouseFlightHoldTimer = 0.0f;
+        g_MouseFlightHoldTimer = 0.0f;
         return;
     }
 
-    int CursorX = 0;
-    int CursorY = 0;
-    int CursorZ = 0;
-    GetClientSoftwareCursor(&CursorX, &CursorY, &CursorZ);
+    int cursorX = 0;
+    int cursorY = 0;
+    int cursorZ = 0;
+    GetClientSoftwareCursor(&cursorX, &cursorY, &cursorZ);
 
     // Only an ordered-equal zero timer latches the origin.
-    if (G_MouseFlightHoldTimer == 0.0f)
+    if (g_MouseFlightHoldTimer == 0.0f)
     {
-        G_MouseFlightOriginX = (float)CursorX;
-        G_MouseFlightOriginY = (float)MouseFlightAdjustedCursorY(CursorY);
+        g_MouseFlightOriginX = (float)cursorX;
+        g_MouseFlightOriginY = (float)MouseFlightAdjustedCursorY(cursorY);
     }
 
     // The sum is stored as float; the unrounded sum is compared (less or unordered goes to the
     // cancel-radius test).
-    double const HoldSum =
-        GetClientFrameTimeCapped() + (double)G_MouseFlightHoldTimer;
-    G_MouseFlightHoldTimer = (float)HoldSum;
+    double const holdSum =
+        GetClientFrameTimeCapped() + (double)g_MouseFlightHoldTimer;
+    g_MouseFlightHoldTimer = (float)holdSum;
 
-    if (HoldSum >= (double)kMouseFlightHoldThreshold)
+    if (holdSum >= (double)MOUSE_FLIGHT_HOLD_THRESHOLD)
     {
         // The half width stays on the FPU.
-        double const HalfW = (double)(int)G_RenderSurfaceWidth * 0.5;
-        float const NormX =
-            (float)(((double)CursorX - HalfW) / HalfW);
+        double const halfW = (double)(int)g_RenderSurfaceWidth * 0.5;
+        float const normX =
+            (float)(((double)cursorX - halfW) / halfW);
         // The half height is stored as a float first.
-        float const HalfH =
-            (float)((double)(int)G_RenderSurfaceHeight * 0.5);
-        int const AdjustedY = MouseFlightAdjustedCursorY(CursorY);
-        float const NormY = (float)(
-            ((double)AdjustedY - (double)HalfH) /
-            (double)HalfH);
+        float const halfH =
+            (float)((double)(int)g_RenderSurfaceHeight * 0.5);
+        int const adjustedY = MouseFlightAdjustedCursorY(cursorY);
+        float const normY = (float)(
+            ((double)adjustedY - (double)halfH) /
+            (double)halfH);
 
         // FUN_004c78d0's body, inlined in retail.
-        SetPlayerBehaviorDirectionGated(NormX, NormY, 0.0f);
+        SetPlayerBehaviorDirectionGated(normX, normY, 0.0f);
 
-        G_MouseFlightEngaged = true;
+        g_MouseFlightEngaged = true;
         return;
     }
 
     // Below the threshold. dx is stored as a float, dy stays on the FPU; the constants are
     // DAT_005d6e20 / DAT_005d440c. Only an ordered r*r < sum forces the timer to the threshold.
-    float const DeltaX =
-        (float)((double)CursorX - (double)G_MouseFlightOriginX);
-    int const AdjustedY2 = MouseFlightAdjustedCursorY(CursorY);
-    double const DeltaY =
-        (double)AdjustedY2 - (double)G_MouseFlightOriginY;
-    double const CancelRadius =
-        800.0 / (double)(int)G_RenderSurfaceWidth * 50.0;
-    double const DistSq =
-        (double)DeltaX * (double)DeltaX + DeltaY * DeltaY;
-    if (CancelRadius * CancelRadius < DistSq)
-        G_MouseFlightHoldTimer = kMouseFlightHoldThreshold;
+    float const deltaX =
+        (float)((double)cursorX - (double)g_MouseFlightOriginX);
+    int const adjustedY2 = MouseFlightAdjustedCursorY(cursorY);
+    double const deltaY =
+        (double)adjustedY2 - (double)g_MouseFlightOriginY;
+    double const cancelRadius =
+        800.0 / (double)(int)g_RenderSurfaceWidth * 50.0;
+    double const distSq =
+        (double)deltaX * (double)deltaX + deltaY * deltaY;
+    if (cancelRadius * cancelRadius < distSq)
+        g_MouseFlightHoldTimer = MOUSE_FLIGHT_HOLD_THRESHOLD;
 }
 
 void ResetMouseFlightState()
 {
     // Inside FUN_004c73d0, in retail's store order.
-    G_MouseFlightLocked = false;
-    G_MouseFlightHoldTimer = 0.0f;
-    G_MouseFlightEngaged = false;
-    G_MouseFlightButtonTrigger = false;
-    G_MouseFlightOriginX = 0.0f;
-    G_MouseFlightOriginY = 0.0f;
+    g_MouseFlightLocked = false;
+    g_MouseFlightHoldTimer = 0.0f;
+    g_MouseFlightEngaged = false;
+    g_MouseFlightButtonTrigger = false;
+    g_MouseFlightOriginX = 0.0f;
+    g_MouseFlightOriginY = 0.0f;
 }
 
 bool IsMouseFlightHoldThresholdReached()
 {
     // FUN_004c7c60
-    return G_MouseFlightHoldTimer >= kMouseFlightHoldThreshold;
+    return g_MouseFlightHoldTimer >= MOUSE_FLIGHT_HOLD_THRESHOLD;
 }
 
 namespace
 {
-    float G_TargetWindowNotification = 0.0f; // .data:00673568
-    float G_StatusWindowNotification = 0.0f; // .data:0067356c
+    float g_TargetWindowNotification = 0.0f; // .data:00673568
+    float g_StatusWindowNotification = 0.0f; // .data:0067356c
 }
 
-void SetTargetWindowNotification(float Value)
+void SetTargetWindowNotification(float value)
 {
     // FUN_004c83a0
-    G_TargetWindowNotification = Value;
+    g_TargetWindowNotification = value;
 }
 
-void SetStatusWindowNotification(float Value)
+void SetStatusWindowNotification(float value)
 {
     // FUN_004c83b0
-    G_StatusWindowNotification = Value;
+    g_StatusWindowNotification = value;
 }

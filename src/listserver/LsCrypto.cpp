@@ -16,7 +16,7 @@
 
 namespace
 {
-    const unsigned char KEY_NAME[] = "CD-KEY";      // with its NUL: 7 bytes
+    const unsigned char g_KeyName[] = "CD-KEY";      // with its NUL: 7 bytes
 
     std::string Failure(const char* step)
     {
@@ -26,12 +26,12 @@ namespace
     }
 }
 
-CKeyExchange::~CKeyExchange()
+KeyExchange::~KeyExchange()
 {
     Stop();
 }
 
-bool CKeyExchange::Start(std::string* error)
+bool KeyExchange::Start(std::string* error)
 {
     if (!CryptAcquireContextA(&m_Provider, nullptr, MS_DEF_PROV_A, PROV_RSA_FULL, CRYPT_VERIFYCONTEXT))
     {
@@ -72,7 +72,7 @@ bool CKeyExchange::Start(std::string* error)
     return true;
 }
 
-void CKeyExchange::Stop()
+void KeyExchange::Stop()
 {
     if (m_KeyPair != 0)
         CryptDestroyKey(m_KeyPair);
@@ -82,7 +82,7 @@ void CKeyExchange::Stop()
     m_Provider = 0;
 }
 
-long CKeyExchange::GetRandom() const
+long KeyExchange::GetRandom() const
 {
     unsigned long value = 0;
     if (!CryptGenRandom(m_Provider, sizeof(value), reinterpret_cast<BYTE*>(&value)))
@@ -90,7 +90,7 @@ long CKeyExchange::GetRandom() const
     return (long)value;
 }
 
-bool CKeyExchange::CheckKeyName(const std::vector<unsigned char>& wrappedKey, const std::vector<unsigned char>& cdKey, const char** why) const
+bool KeyExchange::CheckKeyName(const std::vector<unsigned char>& wrappedKey, const std::vector<unsigned char>& cdKey, const char** why) const
 {
     // BLOBHEADER {SIMPLEBLOB, 2, 0, CALG_RC4}, the ALG_ID of the wrapping key, the RSA cipher text.
     if (wrappedKey.size() != WRAPPED_KEY_BYTES)
@@ -127,7 +127,7 @@ bool CKeyExchange::CheckKeyName(const std::vector<unsigned char>& wrappedKey, co
         *why = "key name not decrypted";
         return false;
     }
-    if (length != sizeof(KEY_NAME) || memcmp(plain, KEY_NAME, sizeof(KEY_NAME)) != 0)
+    if (length != sizeof(g_KeyName) || memcmp(plain, g_KeyName, sizeof(g_KeyName)) != 0)
     {
         *why = "key name is not CD-KEY";
         return false;

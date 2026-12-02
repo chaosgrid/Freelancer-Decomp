@@ -23,11 +23,11 @@
 // 0x0628b030 -- the original's Vector(float, float, float) constructor (thiscall, RET 0xc,
 // returns this). Not exported. A function here because Vector stays an aggregate
 // (math3d.h).
-inline void Vec3Assign(Vector* Dst, float X, float Y, float Z)
+inline void Vec3Assign(Vector* dst, float x, float y, float z)
 {
-    Dst->x = X;
-    Dst->y = Y;
-    Dst->z = Z;
+    dst->x = x;
+    dst->y = y;
+    dst->z = z;
 }
 
 // FUN_062e25f0, __cdecl(Out, A, B): Out = A x B, returns Out. 3 call sites, all in
@@ -35,15 +35,15 @@ inline void Vec3Assign(Vector* Dst, float X, float Y, float Z)
 // Precision (062e25f8-062e2627): each product pair and its FSUBP stay on the x87 stack and
 // all three components are computed before the first FSTP float, so each component rounds
 // once and Out may alias A or B.
-inline Vector* VecCross3(Vector* Out, Vector const* A, Vector const* B)
+inline Vector* VecCross3(Vector* out, Vector const* a, Vector const* b)
 {
-    double const X = (double)A->y * B->z - (double)A->z * B->y;
-    double const Y = (double)A->z * B->x - (double)A->x * B->z;
-    double const Z = (double)A->x * B->y - (double)A->y * B->x;
-    Out->x = (float)X;
-    Out->y = (float)Y;
-    Out->z = (float)Z;
-    return Out;
+    double const x = (double)a->y * b->z - (double)a->z * b->y;
+    double const y = (double)a->z * b->x - (double)a->x * b->z;
+    double const z = (double)a->x * b->y - (double)a->y * b->x;
+    out->x = (float)x;
+    out->y = (float)y;
+    out->z = (float)z;
+    return out;
 }
 
 // FUN_062e1680, __cdecl(Out, Src), returns Out: Out = Src / |Src|, or zero when |Src| <=
@@ -51,29 +51,29 @@ inline Vector* VecCross3(Vector* Out, Vector const* A, Vector const* B)
 // three float locals, (z*z + y*y) + x*x, FSQRT and the reciprocal (FDIVR 1.0f) stay on the
 // x87 stack, the gate is `FCOM 0.01f; TEST AH,0x41; JNZ` (less, equal or unordered ->
 // zero), and each component is `local * inv` FSTP'd to float.
-inline Vector* VecNormalize3(Vector const* Src, Vector* Out)
+inline Vector* VecNormalize3(Vector const* src, Vector* out)
 {
-    float X = Src->x;
-    float Y = Src->y;
-    float Z = Src->z;
-    double const Len = std::sqrt(((double)Z * Z + (double)Y * Y) + (double)X * X);
-    if (Len > 0.01f)
+    float x = src->x;
+    float y = src->y;
+    float z = src->z;
+    double const len = std::sqrt(((double)z * z + (double)y * y) + (double)x * x);
+    if (len > 0.01f)
     {
-        double const Inv = 1.0 / Len;
-        X = (float)(X * Inv);
-        Y = (float)(Y * Inv);
-        Z = (float)(Z * Inv);
+        double const inv = 1.0 / len;
+        x = (float)(x * inv);
+        y = (float)(y * inv);
+        z = (float)(z * inv);
     }
     else
     {
-        X = 0.0f;
-        Y = 0.0f;
-        Z = 0.0f;
+        x = 0.0f;
+        y = 0.0f;
+        z = 0.0f;
     }
-    Out->x = X;
-    Out->y = Y;
-    Out->z = Z;
-    return Out;
+    out->x = x;
+    out->y = y;
+    out->z = z;
+    return out;
 }
 
 // FUN_062e4f20, __cdecl(A, B): Euclidean distance between two points. 062e4f28-062e4f4e: the three
@@ -81,11 +81,11 @@ inline Vector* VecNormalize3(Vector const* Src, Vector* Out)
 // result is returned in ST0 UNROUNDED -- hence double. Callers: 0x062cf724
 // (GuideBehavior, FSTP float at once) and 0x062e83ac (IUStateGraph, which FCOMs the
 // unrounded value before storing it).
-inline double Distance3(Vector const* A, Vector const* B)
+inline double Distance3(Vector const* a, Vector const* b)
 {
-    double const DX = (double)A->x - B->x;
-    double const DY = (double)A->y - B->y;
-    double const DZ = (double)A->z - B->z;
+    double const DX = (double)a->x - b->x;
+    double const DY = (double)a->y - b->y;
+    double const DZ = (double)a->z - b->z;
     return std::sqrt((DX * DX + DZ * DZ) + DY * DY);
 }
 
@@ -94,11 +94,11 @@ inline double Distance3(Vector const* A, Vector const* B)
 // file-local in src/Common/common_airaycast.cpp) tests pairwise.
 struct OrientedBox
 {
-    Vector Center;
-    Vector AxisX;
-    Vector AxisY;
-    Vector AxisZ;
-    Vector HalfExtent;
+    Vector center;
+    Vector axisX;
+    Vector axisY;
+    Vector axisZ;
+    Vector halfExtent;
 };
 
 // FUN_062e1730, __cdecl(Out, A, B). Callers .text:062cd287 (FollowBehavior) and 062d7abd.
@@ -110,39 +110,39 @@ struct OrientedBox
 // Dot = (A.y*b.y + b.z*A.z) + b.x*A.x on the FPU, clamped (above 1.0f -> 1.0f, below -1.0f ->
 // -1.0f, NaN kept); Mag = sqrt((x*x + y*y) + z*z) of the original A FSTP float; Scale =
 // float(Mag * Dot); Out = (b.x * Scale, b.y * Scale, float(b.z) * Scale), each FSTP float.
-inline Vector* VecCosineProject3(Vector* Out, Vector const* A, Vector const* B)
+inline Vector* VecCosineProject3(Vector* out, Vector const* a, Vector const* b)
 {
-    Vector NormA;
-    VecNormalize3(A, &NormA);
+    Vector normA;
+    VecNormalize3(a, &normA);
 
-    float const Bx = B->x;
-    float const By = B->y;
-    float const Bz = B->z;
-    double const LenB = std::sqrt(((double)By * By + (double)Bz * Bz) + (double)Bx * Bx);
-    double DirBx = 0.0;
-    double DirBy = 0.0;
-    float DirBz = 0.0f;
-    if (LenB > 0.01f)
+    float const bx = b->x;
+    float const by = b->y;
+    float const bz = b->z;
+    double const lenB = std::sqrt(((double)by * by + (double)bz * bz) + (double)bx * bx);
+    double dirBx = 0.0;
+    double dirBy = 0.0;
+    float dirBz = 0.0f;
+    if (lenB > 0.01f)
     {
-        float const InvB = (float)(1.0 / LenB);
-        DirBx = (double)InvB * Bx;
-        DirBy = (double)By * InvB;
-        DirBz = (float)((double)Bz * InvB);
+        float const invB = (float)(1.0 / lenB);
+        dirBx = (double)invB * bx;
+        dirBy = (double)by * invB;
+        dirBz = (float)((double)bz * invB);
     }
 
-    double Dot = ((double)NormA.y * DirBy + (double)DirBz * NormA.z) + DirBx * NormA.x;
-    if (Dot > 1.0)
-        Dot = 1.0;
-    else if (Dot < -1.0)
-        Dot = -1.0;
+    double dot = ((double)normA.y * dirBy + (double)dirBz * normA.z) + dirBx * normA.x;
+    if (dot > 1.0)
+        dot = 1.0;
+    else if (dot < -1.0)
+        dot = -1.0;
 
-    float const MagA =
-        (float)std::sqrt(((double)A->x * A->x + (double)A->y * A->y) + (double)A->z * A->z);
-    float const Scale = (float)((double)MagA * Dot);
-    Out->x = (float)(DirBx * Scale);
-    Out->y = (float)(DirBy * Scale);
-    Out->z = (float)((double)DirBz * Scale);
-    return Out;
+    float const magA =
+        (float)std::sqrt(((double)a->x * a->x + (double)a->y * a->y) + (double)a->z * a->z);
+    float const scale = (float)((double)magA * dot);
+    out->x = (float)(dirBx * scale);
+    out->y = (float)(dirBy * scale);
+    out->z = (float)((double)dirBz * scale);
+    return out;
 }
 
 // FUN_062e1e20, __cdecl(Basis, A, B): the angle between Basis's z column (Basis[0..2].z,
@@ -158,48 +158,48 @@ inline Vector* VecCosineProject3(Vector* Out, Vector const* A, Vector const* B)
 // (float)((N.z*Basis[2].z + N.y*Basis[1].z) + N.x*Basis[0].z) (the FXCH chain at
 // 062e1ec6-062e1ee5); > 1.0f -> 1.0f, else < -1.0f (TEST AH,0x5 + JP keeps >=) -> -1.0f;
 // returns FABS(_CIacos(Dot)) in ST0, i.e. a double the callers FCOMP unrounded.
-inline double AngleToBasisZColumn3(Matrix const* Basis, Vector const* A, Vector const* B)
+inline double AngleToBasisZColumn3(Matrix const* basis, Vector const* a, Vector const* b)
 {
-    float const Dx = A->x - B->x;
-    float const Dy = A->y - B->y;
-    float const Dz = A->z - B->z;
-    double const Len = std::sqrt(((double)Dz * Dz + (double)Dx * Dx) + (double)Dy * Dy);
-    double Nx = 0.0;
-    double Ny = 0.0;
-    double Nz = 0.0;
-    if (Len > (double)0.01f)
+    float const dx = a->x - b->x;
+    float const dy = a->y - b->y;
+    float const dz = a->z - b->z;
+    double const len = std::sqrt(((double)dz * dz + (double)dx * dx) + (double)dy * dy);
+    double nx = 0.0;
+    double ny = 0.0;
+    double nz = 0.0;
+    if (len > (double)0.01f)
     {
-        float const Inv = (float)(1.0 / Len);
-        Nx = (double)Inv * Dx;
-        Ny = (double)Dy * Inv;
-        Nz = (double)Dz * Inv;
+        float const inv = (float)(1.0 / len);
+        nx = (double)inv * dx;
+        ny = (double)dy * inv;
+        nz = (double)dz * inv;
     }
 
-    float Dot = (float)((Nz * Basis->E[2][2] + Ny * Basis->E[1][2]) + Nx * Basis->E[0][2]);
-    if (Dot > 1.0f)
-        Dot = 1.0f;
-    else if (Dot < -1.0f)
-        Dot = -1.0f;
+    float dot = (float)((nz * basis->e[2][2] + ny * basis->e[1][2]) + nx * basis->e[0][2]);
+    if (dot > 1.0f)
+        dot = 1.0f;
+    else if (dot < -1.0f)
+        dot = -1.0f;
 
-    return std::fabs(std::acos((double)Dot));
+    return std::fabs(std::acos((double)dot));
 }
 
-COMMON_API char const* __cdecl StringIndex(char const* Text, unsigned int Index);
-COMMON_API double __cdecl ParseNumber(char const* Text);
+COMMON_API char const* __cdecl StringIndex(char const* text, unsigned int index);
+COMMON_API double __cdecl ParseNumber(char const* text);
 // 0x06333ca0. Returns a pointer into Common's static StringCache pool: never null,
 // never freed or moved (null / "" -> the shared empty string; bTemporary == false interns
 // case-insensitively, so equal names share one pointer).
-COMMON_API char* __cdecl StringAlloc(char const* Text, bool bTemporary);
+COMMON_API char* __cdecl StringAlloc(char const* text, bool temporary);
 // Port-only; the original has no such function. Names the client (RemoteClient's connection
 // id, 1..128; 0 = none) whose packet the calling thread is handling, so that the one line the
 // port adds to StringAlloc's overflow error, the first time the pool is full, says how many
 // bytes the game's own data and each client put into the pool.
-COMMON_API void __cdecl StringCacheSetSource(unsigned int ClientId);
+COMMON_API void __cdecl StringCacheSetSource(unsigned int clientID);
 
 // 0x0631bee0, ?ValueNum@@YANPBDI@Z. Field Index of a comma-separated value,
 // run through the CRT atof -- NOT through ParseNumber, so no 0x / base-N / char-literal
 // handling here.
-COMMON_API double __cdecl ValueNum(char const* Text, unsigned int Index);
+COMMON_API double __cdecl ValueNum(char const* text, unsigned int index);
 
 // 0x06333c70, ?StringShutdown@@YAXXZ. Retail tears down the StringCache pool.
 COMMON_API void __cdecl StringShutdown();
@@ -217,7 +217,7 @@ public:
     virtual void Start() = 0;   // +0x04
 };
 
-COMMON_API void __cdecl RegisterLoadingScreen(ILoadingScreen* Screen);
+COMMON_API void __cdecl RegisterLoadingScreen(ILoadingScreen* screen);
 COMMON_API void __cdecl RefreshLoadingProgress();
 
 #pragma pack(push, 1)
@@ -225,42 +225,42 @@ COMMON_API void __cdecl RefreshLoadingProgress();
 // sizes 0x0c/4/3 are the byte counts each read_ptr requests (.text:0626c017/0626c067/0626c0b7).
 struct BINI_Header
 {
-    unsigned int Magic;
-    unsigned int Version;
-    unsigned int StringTableOffset;
+    unsigned int magic;
+    unsigned int version;
+    unsigned int stringTableOffset;
 };
 
 struct BINI_Block
 {
-    unsigned short NameOffset;
-    unsigned short ValueCount;
+    unsigned short nameOffset;
+    unsigned short valueCount;
 };
 
 struct BINI_Value
 {
-    unsigned short NameOffset;
-    unsigned char ParamCount;
+    unsigned short nameOffset;
+    unsigned char paramCount;
 };
 
 // One BINI parameter: a type byte and a 4-byte payload read according to it (the getters
 // .text:0630ff40 / 063105b0 / 063107c0 / 063108f0 switch on Type 0..3).
-enum EBiniParamType : unsigned char
+enum BiniParamType : unsigned char
 {
-    BiniParamByte = 0,   // MOVZX of the payload's first byte
-    BiniParamInt = 1,    // the payload dword as int
-    BiniParamFloat = 2,  // the payload dword as float
-    BiniParamString = 3, // the payload dword: an offset into the string table
+    BINI_PARAM_BYTE = 0,   // MOVZX of the payload's first byte
+    BINI_PARAM_INT = 1,    // the payload dword as int
+    BINI_PARAM_FLOAT = 2,  // the payload dword as float
+    BINI_PARAM_STRING = 3, // the payload dword: an offset into the string table
 };
 
-struct FBiniParam
+struct BiniParam
 {
-    EBiniParamType Type;
+    BiniParamType type;
     union
     {
-        unsigned char Byte;
-        int Int;
-        float Float;
-        unsigned int StringOffset;
+        unsigned char byte;
+        int intValue;
+        float floatValue;
+        unsigned int stringOffset;
     };
 };
 #pragma pack(pop)
@@ -271,7 +271,7 @@ typedef void* HANDLE;
 
 // FileMap -- a read-only view of a file (CreateFileMapping/MapViewOfFile) or of a malloc'd
 // copy of a memory buffer. Retail layout (ctor .text:06263040): +0x00 std::string FileName,
-// +0x10 FileHandle (INVALID_HANDLE_VALUE when none), +0x14 MappingHandle, +0x18 View,
+// +0x10 FileHandle (INVALID_HANDLE_VALUE when none), +0x14 m_MappingHandle, +0x18 View,
 // +0x1c Size, +0x20 Cursor. There is no "heap view" flag: close() frees View whenever it is
 // still set after the file branch, and the file branch only runs while FileHandle is valid.
 struct COMMON_API FileMap
@@ -282,30 +282,30 @@ struct COMMON_API FileMap
 
     // .text:06262ac0 / .text:06262c00: copy (or assign) FileName, then copy the five
     // dwords +0x10..+0x20 verbatim. The OS handles are aliased, not duplicated.
-    FileMap(FileMap const& Other);
-    FileMap& operator=(FileMap const& Other);
+    FileMap(FileMap const& other);
+    FileMap& operator=(FileMap const& other);
 
-    bool open(char const* Path);
-    bool open_memory(void const* Buffer, unsigned int Bytes);
-    void close();
-    void seek(unsigned int Pos);
-    unsigned int tell() const;
-    bool eof() const;
-    unsigned int get_file_length() const;
-    char const* get_file_name() const;
-    void* request_pointer(unsigned int& Bytes);
-    unsigned int read(void* Dest, unsigned int Bytes);
-    bool read_ptr(BINI_Header*& Out);
-    bool read_ptr(BINI_Block*& Out);
-    bool read_ptr(BINI_Value*& Out);
-    void handoff_to(FileMap& Other);
+    bool Open(char const* path);
+    bool OpenMemory(void const* buffer, unsigned int bytes);
+    void Close();
+    void Seek(unsigned int pos);
+    unsigned int Tell() const;
+    bool Eof() const;
+    unsigned int GetFileLength() const;
+    char const* GetFileName() const;
+    void* RequestPointer(unsigned int& bytes);
+    unsigned int Read(void* dest, unsigned int bytes);
+    bool ReadPtr(BINI_Header*& out);
+    bool ReadPtr(BINI_Block*& out);
+    bool ReadPtr(BINI_Value*& out);
+    void HandoffTo(FileMap& other);
 
-    std::string FileName;
-    HANDLE FileHandle;
-    HANDLE MappingHandle;
-    char* View;
-    unsigned int Size;
-    unsigned int Cursor;
+    std::string m_FileName;
+    HANDLE m_FileHandle;
+    HANDLE m_MappingHandle;
+    char* m_View;
+    unsigned int m_Size;
+    unsigned int m_Cursor;
 };
 
 // LineParser32 -- one text line plus a read position (retail size 0x408: Buffer[0x400],
@@ -315,24 +315,24 @@ struct COMMON_API LineParser32
 {
     LineParser32();
 
-    void clear();
-    void set(char const* Text, unsigned int Count);
-    bool whitespace(char Ch) const;
-    void skip_white();
-    char get_char() const;
-    bool skip_char(char Ch);
-    int find_char(char Ch) const;
-    unsigned int read_string(char* Dest, char const* Terminators);
-    bool terminate_line(char Ch);
-    unsigned int fetch_string(char* Dest, unsigned int EndPos);
-    unsigned int read_terminator(char* Dest, char Term);
-    unsigned int read_terminator2(char* Dest, char TermA, char TermB);
+    void Clear();
+    void Set(char const* text, unsigned int count);
+    bool Whitespace(char ch) const;
+    void SkipWhite();
+    char GetChar() const;
+    bool SkipChar(char ch);
+    int FindChar(char ch) const;
+    unsigned int ReadString(char* dest, char const* terminators);
+    bool TerminateLine(char ch);
+    unsigned int FetchString(char* dest, unsigned int endPos);
+    unsigned int ReadTerminator(char* dest, char term);
+    unsigned int ReadTerminator2(char* dest, char termA, char termB);
 
-    LineParser32& operator=(LineParser32 const& Other);
+    LineParser32& operator=(LineParser32 const& other);
 
-    char Buffer[0x400];
-    unsigned int Length;
-    unsigned int Position;
+    char m_Buffer[0x400];
+    unsigned int m_Length;
+    unsigned int m_Position;
 };
 
 // TextFile32 -- a FileMap read line by line. Retail size 0x28: the FileMap (0x24) and the
@@ -341,14 +341,14 @@ struct COMMON_API LineParser32
 struct COMMON_API TextFile32 : public FileMap
 {
     TextFile32();
-    TextFile32(TextFile32 const& Other);
+    TextFile32(TextFile32 const& other);
     ~TextFile32();
-    TextFile32& operator=(TextFile32 const& Other);
+    TextFile32& operator=(TextFile32 const& other);
 
-    unsigned int get_line_num() const;
-    bool read_line(LineParser32& Line);
+    unsigned int GetLineNum() const;
+    bool ReadLine(LineParser32& line);
 
-    unsigned int LineNum;
+    unsigned int m_LineNum;
 };
 
 // Retail exports only the public API below, member by member (no private helper and
@@ -359,11 +359,11 @@ struct COMMON_API TextFile32 : public FileMap
 //   +0x0028 char Header[0x400]        text [section] name
 //   +0x0428 char ValueName[0x400]     text value name
 //   +0x0828 char ValueParams[0x400]   text value parameters
-//   +0x0c28 wchar ValueWide[0x400]    text get_value_wstring buffer
-//   +0x1428 BINI half (FBiniFile)     its own FileMap + header/string-table/block/
+//   +0x0c28 wchar m_ValueWide[0x400]    text get_value_wstring buffer
+//   +0x1428 BINI half (BiniFile)     its own FileMap + header/string-table/block/
 //                                     value-index/value/params + 0x100 join buffer
-//   +0x1564 bool bBini
-class INI_Reader
+//   +0x1564 bool m_BiniFlag
+class INIReader
 {
 public:
     // Text snapshot is cursor+line+3x0x400 = 0xC08 (get_state .text:06310f6b). BINI writes
@@ -372,124 +372,124 @@ public:
     // bytes after the word index included.
     struct State
     {
-        struct FText
+        struct Text
         {
-            int LineNum;                // +0x004
-            char Header[0x400];         // +0x008
-            char ValueName[0x400];      // +0x408
-            char ValueParams[0x400];    // +0x808
+            int lineNum;                // +0x004
+            char header[0x400];         // +0x008
+            char valueName[0x400];      // +0x408
+            char valueParams[0x400];    // +0x808
         };
         // Offsets from the BINI view; a null pointer is saved as a negative offset.
-        struct FBini
+        struct Bini
         {
-            int BlockOffset;            // +0x004
-            short ValueIndex;           // +0x008
-            int ValueOffset;            // +0x00c
-            int ParamsOffset;           // +0x010
+            int blockOffset;            // +0x004
+            short valueIndex;           // +0x008
+            int valueOffset;            // +0x00c
+            int paramsOffset;           // +0x010
         };
 
-        unsigned int Cursor;            // +0x000, both modes
+        unsigned int cursor;            // +0x000, both modes
         union
         {
-            FText Text;
-            FBini Bini;
+            Text text;
+            Bini bini;
         };
     };
 
-    COMMON_API INI_Reader();
-    COMMON_API ~INI_Reader();
+    COMMON_API INIReader();
+    COMMON_API ~INIReader();
 
     // 0x062634f0 / 0x06263650: memberwise copy / assignment of every member in
     // declaration order -- both FileMaps included, so the copy aliases the source's open
     // OS mappings (see FileMap's own copy note).
-    COMMON_API INI_Reader(INI_Reader const& Other);
-    COMMON_API INI_Reader& operator=(INI_Reader const& Other);
+    COMMON_API INIReader(INIReader const& other);
+    COMMON_API INIReader& operator=(INIReader const& other);
 
-    COMMON_API bool open(char const* Path, bool bFatal);
-    COMMON_API bool open_memory(char const* Buffer, unsigned int Bytes);
-    COMMON_API void close();
-    COMMON_API void reset();
-    COMMON_API void seek(unsigned int Pos);
-    COMMON_API unsigned int tell() const;
-    COMMON_API int get_line_num() const;
+    COMMON_API bool Open(char const* path, bool fatal);
+    COMMON_API bool OpenMemory(char const* buffer, unsigned int bytes);
+    COMMON_API void Close();
+    COMMON_API void Reset();
+    COMMON_API void Seek(unsigned int pos);
+    COMMON_API unsigned int Tell() const;
+    COMMON_API int GetLineNum() const;
 
-    COMMON_API bool read_header();
-    COMMON_API bool read_value();
-    COMMON_API bool find_header(char const* Name);
-    COMMON_API bool is_header(char const* Name);
-    COMMON_API bool is_value(char const* Name);
-    COMMON_API bool is_end() const;
+    COMMON_API bool ReadHeader();
+    COMMON_API bool ReadValue();
+    COMMON_API bool FindHeader(char const* name);
+    COMMON_API bool IsHeader(char const* name);
+    COMMON_API bool IsValue(char const* name);
+    COMMON_API bool IsEnd() const;
 
-    COMMON_API char const* get_header_ptr();
-    COMMON_API char const* get_name_ptr();
-    COMMON_API char const* get_file_name() const;
-    COMMON_API char const* get_name() const;
-    COMMON_API char const* get_line_ptr();
+    COMMON_API char const* GetHeaderPtr();
+    COMMON_API char const* GetNamePtr();
+    COMMON_API char const* GetFileName() const;
+    COMMON_API char const* GetName() const;
+    COMMON_API char const* GetLinePtr();
 
-    COMMON_API unsigned int get_num_parameters() const;
-    COMMON_API bool is_value_empty(unsigned int Index);
-    COMMON_API bool get_value_bool(unsigned int Index);
-    COMMON_API int get_value_int(unsigned int Index);
+    COMMON_API unsigned int GetNumParameters() const;
+    COMMON_API bool IsValueEmpty(unsigned int index);
+    COMMON_API bool GetValueBool(unsigned int index);
+    COMMON_API int GetValueInt(unsigned int index);
     // Retail ?get_value_float@INI_Reader@@QAEMI@Z leaves the result unrounded in ST0 and
     // importers consume it as such (FSTP double, _ftol, FCOMP double), so the port returns double.
-    COMMON_API double get_value_float(unsigned int Index);
-    COMMON_API char const* get_value_string(unsigned int Index);
-    COMMON_API char const* get_value_string();
+    COMMON_API double GetValueFloat(unsigned int index);
+    COMMON_API char const* GetValueString(unsigned int index);
+    COMMON_API char const* GetValueString();
     // Retail ?get_value_wstring@INI_Reader@@QAEPBGXZ (G = VC6 wchar_t).
-    COMMON_API wchar_t const* get_value_wstring();
-    COMMON_API char const* get_value_ptr();
-    COMMON_API char const* get_indexed_value(unsigned int Index);
-    COMMON_API bool get_bool(unsigned int Index);
-    COMMON_API double value_num(unsigned int Index);
-    COMMON_API Vector get_vector();
+    COMMON_API wchar_t const* GetValueWstring();
+    COMMON_API char const* GetValuePtr();
+    COMMON_API char const* GetIndexedValue(unsigned int index);
+    COMMON_API bool GetBool(unsigned int index);
+    COMMON_API double ValueNum(unsigned int index);
+    COMMON_API Vector GetVector();
 
-    COMMON_API void get_state(State& Out) const;
-    COMMON_API void set_state(State const& In);
-    COMMON_API bool is_number(char const* Candidate) const;
+    COMMON_API void GetState(State& out) const;
+    COMMON_API void SetState(State const& in);
+    COMMON_API bool IsNumber(char const* candidate) const;
     // .text:062ed730: `RET 4` -- the retail build compiled the link logging out.
-    COMMON_API void log_link(char const* Link) const;
+    COMMON_API void LogLink(char const* link) const;
 
 private:
-    static unsigned int const NameChars = 0x400;
+    static unsigned int const NAME_CHARS = 0x400;
     // Retail's join buffer is char[0x100] (+0x1464) and is filled with unbounded strcat:
-    // a value whose joined parameters reach 0x100 chars overruns into bBini and past the
+    // a value whose joined parameters reach 0x100 chars overruns into m_BiniFlag and past the
     // object (undefined behaviour). Deviation: the port keeps the bytes in a larger buffer and
-    // truncates only beyond it, so bBini sits at +0x2464, not +0x1564. Every retail user of
+    // truncates only beyond it, so m_BiniFlag sits at +0x2464, not +0x1564. Every retail user of
     // INI_Reader (content, server, freelancer, flserver) is rebuilt against this header.
-    static unsigned int const JoinChars = 0x1000;
+    static unsigned int const JOIN_CHARS = 0x1000;
 
     // The BINI half at +0x1428. Retail calls FUN_0630fbd0 and FUN_0630ff40 with this
     // sub-object as `this`; nothing about it is exported.
-    struct FBiniFile : public FileMap
+    struct BiniFile : public FileMap
     {
-        FBiniFile();
+        BiniFile();
 
         bool Init();                                        // FUN_0630fbd0
-        char const* FormatParam(unsigned int Index);        // FUN_0630ff40
-        void ReportMissingParam(unsigned int Index) const;  // inlined in every getter
-        FBiniParam const* ParamAt(unsigned int Index) const;
-        char const* String(unsigned int Offset) const;
+        char const* FormatParam(unsigned int index);        // FUN_0630ff40
+        void ReportMissingParam(unsigned int index) const;  // inlined in every getter
+        BiniParam const* ParamAt(unsigned int index) const;
+        char const* String(unsigned int offset) const;
         char const* JoinParams();                           // inlined join loop
 
-        BINI_Header const* FileHeader;  // +0x24
-        char const* StringBase;         // +0x28
-        BINI_Block const* Block;        // +0x2c
-        short ValueIndex;               // +0x30 (MOVSX / INC word)
-        BINI_Value const* Value;        // +0x34
-        FBiniParam const* Params;       // +0x38, Value->ParamCount entries
-        char Joined[JoinChars];         // +0x3c (retail 0x100)
+        BINI_Header const* m_FileHeader;  // +0x24
+        char const* m_StringBase;         // +0x28
+        BINI_Block const* m_Block;        // +0x2c
+        short m_ValueIndex;               // +0x30 (MOVSX / INC word)
+        BINI_Value const* m_Value;        // +0x34
+        BiniParam const* m_Params;       // +0x38, Value->paramCount entries
+        char m_Joined[JOIN_CHARS];         // +0x3c (retail 0x100)
     };
 
     bool ReadTextHeader();   // FUN_0630f3d0
     bool ReadTextValue();    // LAB_0630f4e0
     bool ReadBiniHeader();   // read_header's BINI branch (.text:06310082-06310166)
-    double ValueAsNumber(unsigned int Index); // get_value_float's x87 result
+    double ValueAsNumber(unsigned int index); // get_value_float's x87 result
 
-    TextFile32 Text;
-    char Header[NameChars];
-    char ValueName[NameChars];
-    char ValueParams[NameChars];
-    wchar_t ValueWide[NameChars];
-    FBiniFile Bini;
-    bool bBini;
+    TextFile32 m_Text;
+    char m_Header[NAME_CHARS];
+    char m_ValueName[NAME_CHARS];
+    char m_ValueParams[NAME_CHARS];
+    wchar_t m_ValueWide[NAME_CHARS];
+    BiniFile m_Bini;
+    bool m_BiniFlag;
 };

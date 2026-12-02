@@ -13,20 +13,20 @@
 #include "Comms/Gcs.h"
 
 #include "Bases/BaseDB.h"             // FindContentBaseInfo (FUN_06eac0c0)
-#include "NPCs/ShipBase.h"       // FContentShipBase
-#include "Core/ContentInternal.h"    // GContentNextUniqueId, GSpaceSupportControllerId, game time
+#include "NPCs/ShipBase.h"       // CContentShipBase
+#include "Core/ContentInternal.h"    // g_ContentNextUniqueID, g_SpaceSupportControllerID, game time
 #include "Core/ContentPlayerState.h" // FindContentPlayerStateByShip (FUN_06f49bc0)
-#include "SpaceSupport/DockQueues.h"         // FGcsLaunchEvent, CollectFormationMembers (FUN_06f66220)
+#include "SpaceSupport/DockQueues.h"         // CGcsLaunchEvent, CollectFormationMembers (FUN_06f66220)
 #include "Core/ContentSort.h"        // ContentSort (the VC6 std::sort of FUN_06f66440)
 #include "Core/ContentStaticIds.h"   // TU25's 16 static ids (06ed5a70-06ed5c50)
 #include "NPCs/FactionProps.h"       // GetFactionProps (FUN_06f50650)
-#include "Guides/Guides.h"             // FContentGuide::GetTargets (slot +0x34)
-#include "Guides/GuidesInternal.h"     // FTradeGuide slots +0x4c / +0x50
-#include "NPCs/NpcNames.h"           // FNpcNameReputation (TU42 name values)
-#include "NPCs/NpcShip.h"            // FContentNpcShip
+#include "Guides/Guides.h"             // CContentGuide::GetTargets (slot +0x34)
+#include "Guides/GuidesInternal.h"     // CTradeGuide slots +0x4c / +0x50
+#include "NPCs/NpcNames.h"           // CNpcNameReputation (TU42 name values)
+#include "NPCs/NpcShip.h"            // CContentNpcShip
 #include "RandomMissions/RandomMissionGen.h"   // FindVoiceProperties (FUN_06fa6e50)
-#include "RandomMissions/RandomMissionOffer.h" // FRmConversationBase (FUN_06ee9140's argument)
-#include "Universe/SystemInfo.h"         // FindSystemInfo (FUN_06f75f30), FSystemInfo, SendSpaceComm
+#include "RandomMissions/RandomMissionOffer.h" // CRmConversationBase (FUN_06ee9140's argument)
+#include "Universe/SystemInfo.h"         // FindSystemInfo (FUN_06f75f30), CSystemInfo, SendSpaceComm
 #include "Comms/Voices.h"             // FindVoiceLineDuration (FUN_06f67780)
 #include "server_pub.h"
 #include "server_controller.h"   // pub::SetTimer, pub::Controller
@@ -46,628 +46,628 @@ namespace
 {
     // 06ed5c70: DAT_06fcf158, recent comms per category (ctor FUN_06eec6b0, atexit 06ed5ca0:
     // guard bit 1 of DAT_06fcf154, _Tidy with the node lists destroyed).
-    std::map<int, std::list<FGcsRecentComm>> GGcsRecentComms;
+    std::map<int, std::list<GcsRecentComm>> g_GcsRecentComms;
     // 06ed5d90: DAT_06fcf140, minimum interval per category (ctor FUN_06eec860, atexit
     // 06ed5dc0: guard bit 1 of DAT_06fcf13c, _Tidy FUN_06ed5de0).
-    std::map<int, float> GGcsCategoryIntervals;
+    std::map<int, float> g_GcsCategoryIntervals;
     // 06ed5ea0: DAT_06fcf128, chance per category (ctor FUN_06eec860, atexit 06ed5ed0: bit 1
     // of DAT_06fcf124, FUN_06ed5de0).
-    std::map<int, float> GGcsCategoryChances;
+    std::map<int, float> g_GcsCategoryChances;
     // 06ed5ef0: DAT_06fcf110, categories open to non-SpacePop listeners (ctor FUN_06eec860,
     // atexit 06ed5f20: bit 2 of DAT_06fcf124, _Tidy FUN_06ed5f40).
-    std::map<int, bool> GGcsListenerCategories;
+    std::map<int, bool> g_GcsListenerCategories;
     // 06ed6000: DAT_06fcf0fc, the same for speakers (ctor FUN_06eec860, atexit 06ed6030: bit 1
     // of DAT_06fcf0f8, FUN_06ed5f40).
-    std::map<int, bool> GGcsSpeakerCategories;
+    std::map<int, bool> g_GcsSpeakerCategories;
 
     // 06ed6050: the recent-hail timer id, DAT_06fce76c++.
-    unsigned int const GGcsDockHailTimerId = GContentNextUniqueId++;
+    unsigned int const GCS_DOCK_HAIL_TIMER_ID = g_ContentNextUniqueID++;
 
     // 06ed6070: DAT_06fcf0e0 (ctor FUN_06eec860, atexit FUN_06ed60a0 frees the nodes only;
-    // the handlers belong to GGcsHandlers).
-    std::map<int, FGcsHandler*> GGcsHandlerMap;
+    // the handlers belong to g_GcsHandlers).
+    std::map<int, CGcsHandler*> g_GcsHandlerMap;
 
     // DAT_06fce360 (.data bytes 00 00 00 00 00 00 28 40): 12.0; FUN_06eeba30 sets it.
-    double GGcsDefaultInterval = 12.0;
+    double g_GcsDefaultInterval = 12.0;
 }
 
 // TU53's static initializers (they run after TU25's in retail).
 // 06f5c980: FUN_06ee8a70 + atexit 06f5c9a0 (FUN_06ee8af0).
-FGcsConversationManager GGcsConversations;
-FGcsConversationManager* GGcsConversationManager = nullptr;
+CGcsConversationManager g_GcsConversations;
+CGcsConversationManager* g_GcsConversationManager = nullptr;
 // 06f5c9c0: FUN_06f5ca00 + atexit 06f5c9e0 (FUN_06ee9690).
-FGcsHandlerSet GGcsHandlers;
+CGcsHandlerSet g_GcsHandlers;
 
 // =======================================================================================
 // Voice line names
 // =======================================================================================
 
-void FormatTString64(TString<0x40>* Out, char const* Format, ...)
+void FormatTString64(FixedString<0x40>* out, char const* format, ...)
 {
     // FUN_06eec2b0. vsprintf unbounded as in retail (no caller formats more than 63
     // characters); the clamped copy is TString::operator=.
-    char Buffer[0x40];
-    va_list Args;
-    va_start(Args, Format);
-    vsprintf(Buffer, Format, Args);
-    va_end(Args);
-    *Out = Buffer;
+    char buffer[0x40];
+    va_list args;
+    va_start(args, format);
+    vsprintf(buffer, format, args);
+    va_end(args);
+    *out = buffer;
 }
 
-int __cdecl PickVoiceLine(char const* Name, char const* Suffix, unsigned int VoiceId,
-                          TString<0x40>* Out)
+int __cdecl PickVoiceLine(char const* name, char const* suffix, unsigned int voiceID,
+                          FixedString<0x40>* out)
 {
     // FUN_06eeb010. Format "<Name>_%02d%s".
-    TString<0x40> Format;
-    Format.Length = 0;
-    Format.Data[0] = '\0';
-    FormatTString64(&Format, "%s_%%02d%%s", Name);
-    int Result = -2;
-    FVoiceProperties* const Voice = FindVoiceProperties(&VoiceId);
-    if (Voice != nullptr)
+    FixedString<0x40> format;
+    format.length = 0;
+    format.data[0] = '\0';
+    FormatTString64(&format, "%s_%%02d%%s", name);
+    int result = -2;
+    VoiceProperties* const voice = FindVoiceProperties(&voiceID);
+    if (voice != nullptr)
     {
-        unsigned int const NameId = pub::GetNicknameId(Name);
-        int const Count = Voice->GetPermutationCount(&NameId);
-        if (Count > 0)
+        unsigned int const nameID = pub::GetNicknameID(name);
+        int const count = voice->GetPermutationCount(&nameID);
+        if (count > 0)
         {
             // x87 order kept: n as float and as double; constants DAT_06fb4448 (2^-15),
             // DAT_06fb74e8 ((double)(float)(pi/2)), DAT_06fb5810 (1.0f), DAT_06fb74e0 (0.5).
-            float const CountFloat = (float)Count;
-            double const CountDouble = (double)Count;
-            double const Spread = cos((double)rand() *
+            float const countFloat = (float)count;
+            double const countDouble = (double)count;
+            double const spread = cos((double)rand() *
                                       (double)(1.0f / 32768.0f) * 1.5707963705062866);
-            double const Pick = floor(CountDouble -
-                                      Spread * (double)(CountFloat - 1.0f) + 0.5);
-            FormatTString64(Out, Format.Data, (int)Pick, Suffix);
+            double const pick = floor(countDouble -
+                                      spread * (double)(countFloat - 1.0f) + 0.5);
+            FormatTString64(out, format.data, (int)pick, suffix);
             return 0;
         }
-        Result = -3;
+        result = -3;
     }
-    Out->Length = 0;
-    Out->Data[0] = '\0';
-    return Result;
+    out->length = 0;
+    out->data[0] = '\0';
+    return result;
 }
 
-TString<0x40> __cdecl MakeVoiceLineName(char const* Name, char const* Suffix,
-                                        unsigned int VoiceId)
+FixedString<0x40> __cdecl MakeVoiceLineName(char const* name, char const* suffix,
+                                        unsigned int voiceID)
 {
     // FUN_06eeaf10: an inlined copy of FUN_06eeb010 returning the result instead of a status;
     // both failure paths leave the zero-initialised local.
-    TString<0x40> Result;
-    PickVoiceLine(Name, Suffix, VoiceId, &Result);
-    return Result;
+    FixedString<0x40> result;
+    PickVoiceLine(name, suffix, voiceID, &result);
+    return result;
 }
 
-void AppendTString64(TString<0x40>* Str, char const* Tail)
+void AppendTString64(FixedString<0x40>* str, char const* tail)
 {
     // FUN_06eec250.
-    if (Tail == nullptr)
+    if (tail == nullptr)
         return;
-    unsigned int const Room = 0x40 - Str->Length;
-    unsigned int Count = (unsigned int)strlen(Tail);
-    if (Count >= Room)
-        Count = Room - 1;
-    memcpy(Str->Data + Str->Length, Tail, Count);
-    Str->Data[Str->Length + Count] = '\0';
-    Str->Length += Count;
+    unsigned int const room = 0x40 - str->length;
+    unsigned int count = (unsigned int)strlen(tail);
+    if (count >= room)
+        count = room - 1;
+    memcpy(str->data + str->length, tail, count);
+    str->data[str->length + count] = '\0';
+    str->length += count;
 }
 
-TString<0x40> MakeTString64(char const* Str)
+FixedString<0x40> MakeTString64(char const* str)
 {
     // FUN_06eec1f0: {0, ""} first, then the clamped copy (TString::operator= semantics).
-    TString<0x40> Result;
-    Result.Length = 0;
-    Result.Data[0] = '\0';
-    Result = Str;
-    return Result;
+    FixedString<0x40> result;
+    result.length = 0;
+    result.data[0] = '\0';
+    result = str;
+    return result;
 }
 
-int __cdecl GetBaseMsgIdPrefix(unsigned int BaseId, TString<0x40>* Out)
+int __cdecl GetBaseMsgIDPrefix(unsigned int baseID, FixedString<0x40>* out)
 {
     // FUN_06eeb110. Retail's null test of the prefix's chars cannot fire.
-    FContentBase* const Base = FindContentBaseInfo(&BaseId);
-    if (Base == nullptr)
+    CContentBase* const base = FindContentBaseInfo(&baseID);
+    if (base == nullptr)
         return -4;
-    *Out = Base->GetMsgIdPrefix().Data;
+    *out = base->GetMsgIDPrefix().data;
     return 0;
 }
 
-int __cdecl GetFactionMsgIdPrefix(unsigned int FactionId, TString<0x40>* Out)
+int __cdecl GetFactionMsgIDPrefix(unsigned int factionID, FixedString<0x40>* out)
 {
     // FUN_06eeb190: FUN_06eeb110 with GetFactionProps (FUN_06f50650).
-    FFactionProps* const Props = GetFactionProps(&FactionId);
-    if (Props == nullptr)
+    CFactionProps* const props = GetFactionProps(&factionID);
+    if (props == nullptr)
         return -4;
-    *Out = Props->GetMsgIdPrefix().Data;
+    *out = props->GetMsgIDPrefix().data;
     return 0;
 }
 
-TString<0x40> __cdecl MakeObjectReferenceName(int Kind, FContentSpaceObj* Object,
-                                              char const* Suffix)
+FixedString<0x40> __cdecl MakeObjectReferenceName(int kind, CContentSpaceObj* object,
+                                              char const* suffix)
 {
     // FUN_06eeb210. For an NPC ship the reputation handle (FUN_06f33f80) is the NPC's name
     // reputation.
-    TString<0x40> Result;
-    Result.Length = 0;
-    Result.Data[0] = '\0';
-    switch (Kind)
+    FixedString<0x40> result;
+    result.length = 0;
+    result.data[0] = '\0';
+    switch (kind)
     {
-    case kGcsObjectReferenceBusiness:
+    case GCS_OBJECT_REFERENCE_BUSINESS:
     {
         // By guide type (2 trader; 3, 4, 7 patrol; others nothing), plural with formation
         // wingmen, then the faction's legality ("_leg" DAT_06fb759c, "_ill" DAT_06fb7594).
-        if (!static_cast<FContentShipBase*>(Object)->IsNpcShip())
-            return Result;
-        char const* Name = nullptr;
-        switch (static_cast<FContentNpcShip*>(Object)->GetGuideType())
+        if (!static_cast<CContentShipBase*>(object)->IsNpcShip())
+            return result;
+        char const* name = nullptr;
+        switch (static_cast<CContentNpcShip*>(object)->GetGuideType())
         {
         case GUIDE_TYPE_TRADE:
-            Name = HasFormationWingmen(Object) ? "gcs_dhail_mbid_traders"
+            name = HasFormationWingmen(object) ? "gcs_dhail_mbid_traders"
                                                : "gcs_dhail_mbid_trader";
             break;
         case GUIDE_TYPE_PATROL_PATH:
         case GUIDE_TYPE_WANDER:
         case GUIDE_TYPE_PATROL_GUIDE:
-            Name = HasFormationWingmen(Object) ? "gcs_dhail_mbid_patrollers"
+            name = HasFormationWingmen(object) ? "gcs_dhail_mbid_patrollers"
                                                : "gcs_dhail_mbid_patrol";
             break;
         default:
-            return Result;
+            return result;
         }
-        Result = Name;
-        unsigned int Affiliation = Object->ReputationHandle->GetAffiliation();
-        FFactionProps* const Props = GetFactionProps(&Affiliation);
-        AppendTString64(&Result, Props->Legality == FactionLegalityLawful ? "_leg" : "_ill");
-        return Result;
+        result = name;
+        unsigned int affiliation = object->m_ReputationHandle->GetAffiliation();
+        CFactionProps* const props = GetFactionProps(&affiliation);
+        AppendTString64(&result, props->m_Legality == FACTION_LEGALITY_LAWFUL ? "_leg" : "_ill");
+        return result;
     }
-    case kGcsObjectReferenceFormationDesig:
+    case GCS_OBJECT_REFERENCE_FORMATION_DESIG:
     {
-        if (static_cast<FContentShipBase*>(Object)->IsNpcShip())
+        if (static_cast<CContentShipBase*>(object)->IsNpcShip())
         {
-            int Value = 0;
-            if (!static_cast<FNpcNameReputation*>(Object->ReputationHandle)
-                     ->GetFormationDesig(&Value))
-                return Result;
-            FormatTString64(&Result, "gcs_refer_formationdesig_%02d", Value - 0x304af);
-            return Result;
+            int value = 0;
+            if (!static_cast<CNpcNameReputation*>(object->m_ReputationHandle)
+                     ->GetFormationDesig(&value))
+                return result;
+            FormatTString64(&result, "gcs_refer_formationdesig_%02d", value - 0x304af);
+            return result;
         }
-        Result = "gcs_refer_formationdesig_01";
-        return Result;
+        result = "gcs_refer_formationdesig_01";
+        return result;
     }
-    case kGcsObjectReferenceNumber:
+    case GCS_OBJECT_REFERENCE_NUMBER:
     {
-        if (static_cast<FContentShipBase*>(Object)->IsNpcShip())
+        if (static_cast<CContentShipBase*>(object)->IsNpcShip())
         {
-            int Value = 0;
-            if (!static_cast<FNpcNameReputation*>(Object->ReputationHandle)
-                     ->GetFormationDesigNumber(&Value))
-                return Result;
-            if (Suffix != nullptr)
-                FormatTString64(&Result, "gcs_misc_number_%d%s", Value, Suffix);
+            int value = 0;
+            if (!static_cast<CNpcNameReputation*>(object->m_ReputationHandle)
+                     ->GetFormationDesigNumber(&value))
+                return result;
+            if (suffix != nullptr)
+                FormatTString64(&result, "gcs_misc_number_%d%s", value, suffix);
             else
-                FormatTString64(&Result, "gcs_misc_number_%d", Value);
-            return Result;
+                FormatTString64(&result, "gcs_misc_number_%d", value);
+            return result;
         }
         // A player: unsigned (PlayerId - 1) % 20 + 1; the state is not null-tested.
-        unsigned int ShipId = Object->SpaceObjId;
-        FContentPlayerState* const Player = FindContentPlayerStateByShip(&ShipId);
-        FormatTString64(&Result, "gcs_misc_number_%d", (Player->PlayerId - 1) % 20 + 1);
-        return Result;
+        unsigned int shipID = object->m_SpaceObjID;
+        CContentPlayerState* const player = FindContentPlayerStateByShip(&shipID);
+        FormatTString64(&result, "gcs_misc_number_%d", (player->m_PlayerID - 1) % 20 + 1);
+        return result;
     }
-    case kGcsObjectReferenceRolledNumber:
+    case GCS_OBJECT_REFERENCE_ROLLED_NUMBER:
     {
         // The NPC's rolled value (the call's result is not read); a player gets 1
         // (FUN_06f49bc0 is called, its result dropped).
-        if (static_cast<FContentShipBase*>(Object)->IsNpcShip())
+        if (static_cast<CContentShipBase*>(object)->IsNpcShip())
         {
-            int Value = 0;
-            static_cast<FNpcNameReputation*>(Object->ReputationHandle)->RollNameValue(&Value);
-            FormatTString64(&Result, "gcs_misc_number_%d-", Value);
-            return Result;
+            int value = 0;
+            static_cast<CNpcNameReputation*>(object->m_ReputationHandle)->RollNameValue(&value);
+            FormatTString64(&result, "gcs_misc_number_%d-", value);
+            return result;
         }
-        unsigned int ShipId = Object->SpaceObjId;
-        FindContentPlayerStateByShip(&ShipId);
-        FormatTString64(&Result, "gcs_misc_number_%d-", 1);
-        return Result;
+        unsigned int shipID = object->m_SpaceObjID;
+        FindContentPlayerStateByShip(&shipID);
+        FormatTString64(&result, "gcs_misc_number_%d-", 1);
+        return result;
     }
     default:
-        return Result;
+        return result;
     }
 }
 
-TString<0x40> __cdecl MakeObjectLocationName(unsigned int SpaceObjId)
+FixedString<0x40> __cdecl MakeObjectLocationName(unsigned int spaceObjID)
 {
     // FUN_06eeb730.
-    TString<0x40> Result;
-    Result.Length = 0;
-    Result.Data[0] = '\0';
-    unsigned int BaseId = 0;
-    pub::SpaceObj::GetDockingTarget(SpaceObjId, BaseId);
-    if (BaseId == 0)
+    FixedString<0x40> result;
+    result.length = 0;
+    result.data[0] = '\0';
+    unsigned int baseID = 0;
+    pub::SpaceObj::GetDockingTarget(spaceObjID, baseID);
+    if (baseID == 0)
     {
         // A jump gate / hole: its target system's prefix.
-        unsigned int Type = 0;
-        pub::SpaceObj::GetType(SpaceObjId, Type);
-        if ((Type & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) == 0)
-            return Result;
-        unsigned int TargetSystem = 0;
-        unsigned int TargetGate = 0;
-        pub::SpaceObj::GetJumpTarget(SpaceObjId, TargetSystem, TargetGate);
-        pub::TranslateSystemToMsgIdPrefix(TargetSystem, Result);
+        unsigned int type = 0;
+        pub::SpaceObj::GetType(spaceObjID, type);
+        if ((type & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) == 0)
+            return result;
+        unsigned int targetSystem = 0;
+        unsigned int targetGate = 0;
+        pub::SpaceObj::GetJumpTarget(spaceObjID, targetSystem, targetGate);
+        pub::TranslateSystemToMsgIDPrefix(targetSystem, result);
     }
     else
     {
         // The FUN_06eeb110 body inlined (no base -> empty).
-        FContentBase* const Base = FindContentBaseInfo(&BaseId);
-        if (Base != nullptr)
-            Result = Base->GetMsgIdPrefix().Data;
+        CContentBase* const base = FindContentBaseInfo(&baseID);
+        if (base != nullptr)
+            result = base->GetMsgIDPrefix().data;
     }
-    AppendTString64(&Result, "-");
-    return Result;
+    AppendTString64(&result, "-");
+    return result;
 }
 
-bool __cdecl HasFormationWingmen(FContentSpaceObj* Ship)
+bool __cdecl HasFormationWingmen(CContentSpaceObj* ship)
 {
     // FUN_06eeb870.
-    std::vector<FContentShipBase*> Members;
-    CollectFormationMembers(&Members, static_cast<FContentShipBase*>(Ship)->FormationId);
-    return Members.size() > 1;
+    std::vector<CContentShipBase*> members;
+    CollectFormationMembers(&members, static_cast<CContentShipBase*>(ship)->m_FormationID);
+    return members.size() > 1;
 }
 
-void __cdecl MakeNumberNames(int Number, char const* Suffix, std::vector<TString<0x40>>* Out)
+void __cdecl MakeNumberNames(int number, char const* suffix, std::vector<FixedString<0x40>>* out)
 {
     // FUN_06eeb590.
-    if (Out->capacity() < 3)
-        Out->reserve(3);
-    TString<0x40> Name;
-    if (Number == 0)
+    if (out->capacity() < 3)
+        out->reserve(3);
+    FixedString<0x40> name;
+    if (number == 0)
     {
-        Name.Length = 0;
-        Name.Data[0] = '\0';
-        FormatTString64(&Name, "gcs_misc_number_%d%s", 0, Suffix);
-        Out->insert(Out->end(), 1, Name);
+        name.length = 0;
+        name.data[0] = '\0';
+        FormatTString64(&name, "gcs_misc_number_%d%s", 0, suffix);
+        out->insert(out->end(), 1, name);
         return;
     }
     // The first (least significant) digit gets Suffix; each name is inserted at the front.
-    bool bFirst = true;
-    while (Number > 0)
+    bool first = true;
+    while (number > 0)
     {
-        int const Digit = Number % 10;
-        Number /= 10;
-        Name.Length = 0;
-        Name.Data[0] = '\0';
-        FormatTString64(&Name, "gcs_misc_number_%d", Digit);
-        if (bFirst)
+        int const digit = number % 10;
+        number /= 10;
+        name.length = 0;
+        name.data[0] = '\0';
+        FormatTString64(&name, "gcs_misc_number_%d", digit);
+        if (first)
         {
-            if (Suffix != nullptr)
-                AppendTString64(&Name, Suffix);
-            bFirst = false;
+            if (suffix != nullptr)
+                AppendTString64(&name, suffix);
+            first = false;
         }
-        Out->insert(Out->begin(), 1, Name);
+        out->insert(out->begin(), 1, name);
     }
 }
 
-TString<0x40> __cdecl MakeDockApproachName(unsigned int DockType, char const* Suffix)
+FixedString<0x40> __cdecl MakeDockApproachName(unsigned int dockType, char const* suffix)
 {
     // FUN_06eec0c0.
-    TString<0x40> Result;
-    Result.Length = 0;
-    Result.Data[0] = '\0';
-    switch (DockType)
+    FixedString<0x40> result;
+    result.length = 0;
+    result.data[0] = '\0';
+    switch (dockType)
     {
     case TERM_BERTH:
-        FormatTString64(&Result, "gcs_dockrequest_todock%s", Suffix);
+        FormatTString64(&result, "gcs_dockrequest_todock%s", suffix);
         break;
     case TERM_MOOR_SMALL:
     case TERM_MOOR_MEDIUM:
     case TERM_MOOR_LARGE:
-        FormatTString64(&Result, "gcs_dockrequest_tomoor%s", Suffix);
+        FormatTString64(&result, "gcs_dockrequest_tomoor%s", suffix);
         break;
     case TERM_RING:
-        FormatTString64(&Result, "gcs_dockrequest_toland%s", Suffix);
+        FormatTString64(&result, "gcs_dockrequest_toland%s", suffix);
         break;
     default:
         break;
     }
-    return Result;
+    return result;
 }
 
-TString<0x40> __cdecl MakeFleeReasonName(int Reason, unsigned int VoiceId)
+FixedString<0x40> __cdecl MakeFleeReasonName(int reason, unsigned int voiceID)
 {
     // FUN_06eec030. "-" is DAT_06fb6064.
-    switch (Reason)
+    switch (reason)
     {
     case 0:
-        return MakeVoiceLineName("gcs_combat_fleereason_tough", "-", VoiceId);
+        return MakeVoiceLineName("gcs_combat_fleereason_tough", "-", voiceID);
     case 2:
-        return MakeVoiceLineName("gcs_combat_fleereason_damaged", "-", VoiceId);
+        return MakeVoiceLineName("gcs_combat_fleereason_damaged", "-", voiceID);
     case 3:
-        return MakeVoiceLineName("gcs_combat_fleereason_noweapons", "-", VoiceId);
+        return MakeVoiceLineName("gcs_combat_fleereason_noweapons", "-", voiceID);
     default:
-        return MakeVoiceLineName("gcs_combat_fleereason_other", "-", VoiceId);
+        return MakeVoiceLineName("gcs_combat_fleereason_other", "-", voiceID);
     }
 }
 
-bool __cdecl IsSpaceObjIdMultipleOf5(FContentSpaceObj* Object)
+bool __cdecl IsSpaceObjIDMultipleOf5(CContentSpaceObj* object)
 {
     // FUN_06eeb900.
-    return Object->SpaceObjId % 5 == 0;
+    return object->m_SpaceObjID % 5 == 0;
 }
 
 // =======================================================================================
 // Lines
 // =======================================================================================
 
-FGcsLine::FGcsLine(FSystemInfo* InSystem, unsigned int InSpeaker, unsigned int InListener)
-    : Speaker(InSpeaker)
-    , Listener(InListener)
-    , VoiceId(0)
-    , CostumeId(0)
-    , System(InSystem)
-    , PermutationIds(0)
-    , CaptionIds(0)
+CGcsLine::CGcsLine(CSystemInfo* inSystem, unsigned int inSpeaker, unsigned int inListener)
+    : m_Speaker(inSpeaker)
+    , m_Listener(inListener)
+    , m_VoiceID(0)
+    , m_CostumeID(0)
+    , m_System(inSystem)
+    , m_PermutationIDs(0)
+    , m_CaptionIDs(0)
 {
 }
 
-FGcsLine::~FGcsLine()
+CGcsLine::~CGcsLine()
 {
     // FUN_06ed61d0: vptr 06fb6254, the text buffer freed.
 }
 
-bool FGcsLine::CanPlay()
+bool CGcsLine::CanPlay()
 {
     // FUN_06ed6780.
-    return PermutationIds != 0 && System != nullptr && System->FindShipOrSolar(Speaker) != nullptr &&
-           !TextIds.empty();
+    return m_PermutationIDs != 0 && m_System != nullptr && m_System->FindShipOrSolar(m_Speaker) != nullptr &&
+           !m_TextIDs.empty();
 }
 
-void FGcsLine::Play()
+void CGcsLine::Play()
 {
     // LAB_06ed6a40. The texts go into a 16-dword stack array; retail has no bound and no
-    // line ctor adds more than eleven texts (FGcsLineScanAnnounce reserves eleven).
-    unsigned int Texts[16];
-    int const TextCount = (int)TextIds.size();
-    for (int Index = 0; Index < TextCount; ++Index)
-        Texts[Index] = TextIds[Index];
-    if (CostumeId != 0)
+    // line ctor adds more than eleven texts (CGcsLineScanAnnounce reserves eleven).
+    unsigned int texts[16];
+    int const textCount = (int)m_TextIDs.size();
+    for (int index = 0; index < textCount; ++index)
+        texts[index] = m_TextIDs[index];
+    if (m_CostumeID != 0)
     {
-        Costume CommCostume;
-        CommCostume.PartIds[0] = 0;
-        CommCostume.PartIds[1] = 0;
-        CommCostume.PartIds[2] = 0;
-        CommCostume.PartIds[3] = 0;
-        CommCostume.AccessoryCount = 0;
-        pub::GF::GetCostumeByID(CostumeId, CommCostume);
-        SendSpaceComm(System, Speaker, Listener, Texts, &TextCount, VoiceId, CaptionIds,
-                      &CommCostume, PermutationIds, 0.5f, true);
+        Costume commCostume;
+        commCostume.m_PartIDs[0] = 0;
+        commCostume.m_PartIDs[1] = 0;
+        commCostume.m_PartIDs[2] = 0;
+        commCostume.m_PartIDs[3] = 0;
+        commCostume.m_AccessoryCount = 0;
+        pub::GF::GetCostumeByID(m_CostumeID, commCostume);
+        SendSpaceComm(m_System, m_Speaker, m_Listener, texts, &textCount, m_VoiceID, m_CaptionIDs,
+                      &commCostume, m_PermutationIDs, 0.5f, true);
     }
     else
     {
-        SendSpaceComm(System, Speaker, Listener, Texts, &TextCount, VoiceId, CaptionIds,
-                      nullptr, PermutationIds, 0.5f, true);
+        SendSpaceComm(m_System, m_Speaker, m_Listener, texts, &textCount, m_VoiceID, m_CaptionIDs,
+                      nullptr, m_PermutationIDs, 0.5f, true);
     }
 
     // Outside single player: a delayed "line done" after duration + DAT_06fb621c (1.25f).
     if (pub::SinglePlayer())
         return;
-    FGcsDelayedMessage Entry;
-    Entry.Delay = (float)((double)GetDuration() + 1.25);
-    Entry.SystemId = System->SystemId;
-    Entry.Speaker = Speaker;
-    Entry.Listener = Listener;
-    Entry.LastTextId = TextIds.back();
-    Entry.Elapsed = 0.0f;
-    GGcsConversations.DelayedMessages.insert(GGcsConversations.DelayedMessages.end(), 1, Entry);
+    GcsDelayedMessage entry;
+    entry.delay = (float)((double)GetDuration() + 1.25);
+    entry.systemID = m_System->m_SystemID;
+    entry.speaker = m_Speaker;
+    entry.listener = m_Listener;
+    entry.lastTextID = m_TextIDs.back();
+    entry.elapsed = 0.0f;
+    g_GcsConversations.m_DelayedMessages.insert(g_GcsConversations.m_DelayedMessages.end(), 1, entry);
 }
 
-bool FGcsLine::IsDone(unsigned int const* Words)
+bool CGcsLine::IsDone(unsigned int const* words)
 {
     // LAB_06ed67c0: {+0 listener, +4 system id, +8 speaker, +0xc last text}.
-    return System->SystemId == Words[1] && Listener == Words[0] && Speaker == Words[2] &&
-           TextIds.back() == Words[3];
+    return m_System->m_SystemID == words[1] && m_Listener == words[0] && m_Speaker == words[2] &&
+           m_TextIDs.back() == words[3];
 }
 
-float FGcsLine::GetDuration()
+float CGcsLine::GetDuration()
 {
     // LAB_06ed69c0. The speaker's voice when +0x0c is 0 (into a local, the field keeps 0).
-    unsigned int Voice = VoiceId;
-    if (Voice == 0)
-        pub::SpaceObj::GetVoiceID(Speaker, Voice);
-    float Sum = 0.0f;
-    for (std::vector<unsigned int>::iterator It = TextIds.begin(); It != TextIds.end(); ++It)
+    unsigned int voice = m_VoiceID;
+    if (voice == 0)
+        pub::SpaceObj::GetVoiceID(m_Speaker, voice);
+    float sum = 0.0f;
+    for (std::vector<unsigned int>::iterator it = m_TextIDs.begin(); it != m_TextIDs.end(); ++it)
     {
         // DAT_06fb5e84 (-1.0f) = unknown -> DAT_06fb6280 (5.0f); the sum is rounded to float
         // each step.
-        float const Duration = FindVoiceLineDuration(&Voice, &*It);
-        if (Duration == -1.0f)
+        float const duration = FindVoiceLineDuration(&voice, &*it);
+        if (duration == -1.0f)
             return 5.0f;
-        Sum = (float)((double)Duration + (double)Sum);
+        sum = (float)((double)duration + (double)sum);
     }
-    return Sum;
+    return sum;
 }
 
-void FGcsLine::AddText(TString<0x40> Name)
+void CGcsLine::AddText(FixedString<0x40> name)
 {
     // FUN_06ed6800.
-    unsigned int const TextId = pub::GetNicknameId(Name.Data);
-    TextIds.insert(TextIds.end(), 1, TextId);
+    unsigned int const textID = pub::GetNicknameID(name.data);
+    m_TextIDs.insert(m_TextIDs.end(), 1, textID);
 }
 
-bool FGcsLine::HasVoiceRoles(unsigned int Roles)
+bool CGcsLine::HasVoiceRoles(unsigned int roles)
 {
-    pub::SpaceObj::GetVoiceID(Speaker, VoiceId);
-    FVoiceProperties* const Voice = FindVoiceProperties(&VoiceId);
-    if (Voice == nullptr || !Voice->SupportsRoles(Roles))
+    pub::SpaceObj::GetVoiceID(m_Speaker, m_VoiceID);
+    VoiceProperties* const voice = FindVoiceProperties(&m_VoiceID);
+    if (voice == nullptr || !voice->SupportsRoles(roles))
     {
-        System = nullptr;
+        m_System = nullptr;
         return false;
     }
     return true;
 }
 
-void FGcsLine::PushText(char const* Name)
+void CGcsLine::PushText(char const* name)
 {
-    unsigned int const TextId = pub::GetNicknameId(Name);
-    TextIds.insert(TextIds.end(), 1, TextId);
+    unsigned int const textID = pub::GetNicknameID(name);
+    m_TextIDs.insert(m_TextIDs.end(), 1, textID);
 }
 
-void FGcsLine::BuildSingleVoiceLine(unsigned int Roles, char const* Name)
+void CGcsLine::BuildSingleVoiceLine(unsigned int roles, char const* name)
 {
     // E.g. FUN_06edc180. rand() / 32768 is always 0 for the CRT's 15-bit rand, kept as in
     // retail.
-    if (!HasVoiceRoles(Roles))
+    if (!HasVoiceRoles(roles))
         return;
     if (rand() / 32768 != 0)
         return;
-    PermutationIds = IDS_COMM_ORDER_1;
-    TextIds.reserve(1);
-    PushText(MakeVoiceLineName(MakeTString64(Name).Data, "-", VoiceId).Data);
+    m_PermutationIDs = IDS_COMM_ORDER_1;
+    m_TextIDs.reserve(1);
+    PushText(MakeVoiceLineName(MakeTString64(name).data, "-", m_VoiceID).data);
 }
 
 // =======================================================================================
 // Player list line (vtable 06fb623c)
 // =======================================================================================
 
-FGcsPlayerListLine::FGcsPlayerListLine(FSystemInfo* InSystem)
-    : FGcsCloneableLine(InSystem, 0, 0)
+CGcsPlayerListLine::CGcsPlayerListLine(CSystemInfo* inSystem)
+    : CGcsCloneableLine(inSystem, 0, 0)
 {
     // FUN_06ed6180.
 }
 
-bool FGcsPlayerListLine::CanPlay()
+bool CGcsPlayerListLine::CanPlay()
 {
     // FUN_06ed6710. The first player whose state has a ship object decides.
-    for (std::vector<unsigned int>::iterator It = PlayerIds.begin(); It != PlayerIds.end(); ++It)
+    for (std::vector<unsigned int>::iterator it = m_PlayerIDs.begin(); it != m_PlayerIDs.end(); ++it)
     {
-        FContentPlayerState* const State = FindContentPlayerState(*It);
-        if (State == nullptr || State->ShipObject == nullptr)
+        CContentPlayerState* const state = FindContentPlayerState(*it);
+        if (state == nullptr || state->m_ShipObject == nullptr)
             continue;
-        if (Speaker != 0 && pub::SpaceObj::ExistsAndAlive(Speaker) != 0)
+        if (m_Speaker != 0 && pub::SpaceObj::ExistsAndAlive(m_Speaker) != 0)
             return false;
-        return !TextIds.empty();
+        return !m_TextIDs.empty();
     }
     return false;
 }
 
-void FGcsPlayerListLine::Play()
+void CGcsPlayerListLine::Play()
 {
-    // LAB_06ed6200. Same unbounded 16-dword text array as FGcsLine::Play.
-    unsigned int Texts[16];
-    int const CopyCount = (int)TextIds.size();
-    for (int Index = 0; Index < CopyCount; ++Index)
-        Texts[Index] = TextIds[Index];
+    // LAB_06ed6200. Same unbounded 16-dword text array as CGcsLine::Play.
+    unsigned int texts[16];
+    int const copyCount = (int)m_TextIDs.size();
+    for (int index = 0; index < copyCount; ++index)
+        texts[index] = m_TextIDs[index];
 
     // The costume is fetched once.
-    Costume CommCostume;
-    Costume const* CommCostumePtr = nullptr;
-    if (CostumeId != 0)
+    Costume commCostume;
+    Costume const* commCostumePtr = nullptr;
+    if (m_CostumeID != 0)
     {
-        CommCostume.PartIds[0] = 0;
-        CommCostume.PartIds[1] = 0;
-        CommCostume.PartIds[2] = 0;
-        CommCostume.PartIds[3] = 0;
-        CommCostume.AccessoryCount = 0;
-        pub::GF::GetCostumeByID(CostumeId, CommCostume);
-        CommCostumePtr = &CommCostume;
+        commCostume.m_PartIDs[0] = 0;
+        commCostume.m_PartIDs[1] = 0;
+        commCostume.m_PartIDs[2] = 0;
+        commCostume.m_PartIDs[3] = 0;
+        commCostume.m_AccessoryCount = 0;
+        pub::GF::GetCostumeByID(m_CostumeID, commCostume);
+        commCostumePtr = &commCostume;
     }
 
     // System is overwritten with each player's system record. LastState (EDI in retail) is
     // cleared when a state has no ship, but not when it is missing.
-    FContentPlayerState* LastState = nullptr;
-    for (std::vector<unsigned int>::iterator It = PlayerIds.begin(); It != PlayerIds.end(); ++It)
+    CContentPlayerState* lastState = nullptr;
+    for (std::vector<unsigned int>::iterator it = m_PlayerIDs.begin(); it != m_PlayerIDs.end(); ++it)
     {
-        LastState = FindContentPlayerState(*It);
-        if (LastState == nullptr)
+        lastState = FindContentPlayerState(*it);
+        if (lastState == nullptr)
             continue;
-        if (LastState->ShipObject == nullptr)
+        if (lastState->m_ShipObject == nullptr)
         {
-            LastState = nullptr;
+            lastState = nullptr;
             continue;
         }
-        System = LastState->GetSystemRecord();
-        int const TextCount = (int)TextIds.size();
-        SendSpaceComm(System, Speaker, LastState->GetShipId(), Texts, &TextCount, VoiceId,
-                      CaptionIds, CommCostumePtr, PermutationIds, 0.0f, false);
+        m_System = lastState->GetSystemRecord();
+        int const textCount = (int)m_TextIDs.size();
+        SendSpaceComm(m_System, m_Speaker, lastState->GetShipID(), texts, &textCount, m_VoiceID,
+                      m_CaptionIDs, commCostumePtr, m_PermutationIDs, 0.0f, false);
     }
 
     // Outside single player, with a last player: the delayed "line done" for its ship.
-    if (pub::SinglePlayer() || LastState == nullptr)
+    if (pub::SinglePlayer() || lastState == nullptr)
         return;
-    FGcsDelayedMessage Entry;
-    Entry.Delay = (float)((double)GetDuration() + 1.25);
-    Entry.Listener = LastState->GetShipId();
-    Entry.SystemId = System->SystemId;
-    Entry.Speaker = Speaker;
-    Entry.LastTextId = TextIds.back();
-    Entry.Elapsed = 0.0f;
-    GGcsConversations.DelayedMessages.insert(GGcsConversations.DelayedMessages.end(), 1, Entry);
+    GcsDelayedMessage entry;
+    entry.delay = (float)((double)GetDuration() + 1.25);
+    entry.listener = lastState->GetShipID();
+    entry.systemID = m_System->m_SystemID;
+    entry.speaker = m_Speaker;
+    entry.lastTextID = m_TextIDs.back();
+    entry.elapsed = 0.0f;
+    g_GcsConversations.m_DelayedMessages.insert(g_GcsConversations.m_DelayedMessages.end(), 1, entry);
 }
 
-bool FGcsPlayerListLine::IsDone(unsigned int const* Words)
+bool CGcsPlayerListLine::IsDone(unsigned int const* words)
 {
     // FUN_06ed6560. The ship lookup of word 0 is repeated for every player id.
-    for (std::vector<unsigned int>::iterator It = PlayerIds.begin(); It != PlayerIds.end(); ++It)
+    for (std::vector<unsigned int>::iterator it = m_PlayerIDs.begin(); it != m_PlayerIDs.end(); ++it)
     {
-        FContentPlayerState* const State = FindContentPlayerStateByShip(&Words[0]);
-        if (State != nullptr && State->PlayerId == *It && Speaker == Words[2] &&
-            TextIds.back() == Words[3])
+        CContentPlayerState* const state = FindContentPlayerStateByShip(&words[0]);
+        if (state != nullptr && state->m_PlayerID == *it && m_Speaker == words[2] &&
+            m_TextIDs.back() == words[3])
             return true;
     }
     return false;
 }
 
-FGcsCloneableLine* FGcsPlayerListLine::Clone()
+CGcsCloneableLine* CGcsPlayerListLine::Clone()
 {
     // FUN_06ed65c0.
-    return new FGcsPlayerListLine(*this);
+    return new CGcsPlayerListLine(*this);
 }
 
 namespace
 {
     // The inline faction step of the line ctors (e.g. 06ed9466): the ship's faction prefix,
     // "gcs_refer_faction_player" when the faction has no record, then "_short".
-    TString<0x40> MakeShortFactionName(FContentSpaceObj* Ship)
+    FixedString<0x40> MakeShortFactionName(CContentSpaceObj* ship)
     {
-        TString<0x40> Name;
-        Name.Length = 0;
-        Name.Data[0] = '\0';
-        if (GetFactionMsgIdPrefix(Ship->ReputationHandle->GetAffiliation(), &Name) != 0)
-            Name = "gcs_refer_faction_player";
-        AppendTString64(&Name, "_short");
-        return Name;
+        FixedString<0x40> name;
+        name.length = 0;
+        name.data[0] = '\0';
+        if (GetFactionMsgIDPrefix(ship->m_ReputationHandle->GetAffiliation(), &name) != 0)
+            name = "gcs_refer_faction_player";
+        AppendTString64(&name, "_short");
+        return name;
     }
 
     // The inline singular / plural step of the guide lines (e.g. 06eda8cb): "_p"
     // (DAT_06fb6844) with formation wingmen, else "_s" (DAT_06fb6840); the third "%s" is
     // DAT_06fb572c ("").
-    TString<0x40> MakeFormationVoiceLineName(FContentSpaceObj* Ship, char const* Name,
-                                             char const* Suffix, unsigned int VoiceId)
+    FixedString<0x40> MakeFormationVoiceLineName(CContentSpaceObj* ship, char const* name,
+                                             char const* suffix, unsigned int voiceID)
     {
-        bool const bPlural = HasFormationWingmen(Ship);
-        TString<0x40> Format;
-        Format.Length = 0;
-        Format.Data[0] = '\0';
-        FormatTString64(&Format, "%s%s%s", Name, bPlural ? "_p" : "_s", "");
-        return MakeVoiceLineName(Format.Data, Suffix, VoiceId);
+        bool const plural = HasFormationWingmen(ship);
+        FixedString<0x40> format;
+        format.length = 0;
+        format.data[0] = '\0';
+        FormatTString64(&format, "%s%s%s", name, plural ? "_p" : "_s", "");
+        return MakeVoiceLineName(format.data, suffix, voiceID);
     }
 
     // The guide of an NPC ship (FUN_06f34ca0; the callers only reach it for ships whose guide
     // type they tested).
-    FContentGuide* GetShipGuide(FContentSpaceObj* Ship)
+    CContentGuide* GetShipGuide(CContentSpaceObj* ship)
     {
-        return static_cast<FContentNpcShip*>(Ship)->GetGuide();
+        return static_cast<CContentNpcShip*>(ship)->GetGuide();
     }
 
     // The inline system step of the jump gate lines (e.g. 06ed8a0f); the prefix status is
     // ignored.
-    TString<0x40> MakeSystemPrefixName(unsigned int SystemId)
+    FixedString<0x40> MakeSystemPrefixName(unsigned int systemID)
     {
-        TString<0x40> Name;
-        Name.Length = 0;
-        Name.Data[0] = '\0';
-        pub::TranslateSystemToMsgIdPrefix(SystemId, Name);
-        AppendTString64(&Name, "-");
-        return Name;
+        FixedString<0x40> name;
+        name.length = 0;
+        name.data[0] = '\0';
+        pub::TranslateSystemToMsgIDPrefix(systemID, name);
+        AppendTString64(&name, "-");
+        return name;
     }
 }
 
@@ -675,596 +675,596 @@ namespace
 // Line classes
 // ---------------------------------------------------------------------------------------
 
-FGcsLineLaunchClearance::FGcsLineLaunchClearance(FSystemInfo* InSystem, unsigned int InSpeaker,
-                                                 unsigned int InListener,
-                                                 unsigned int TerminalType)
-    : FGcsLine(InSystem, InSpeaker, InListener)
+CGcsLineLaunchClearance::CGcsLineLaunchClearance(CSystemInfo* inSystem, unsigned int inSpeaker,
+                                                 unsigned int inListener,
+                                                 unsigned int terminalType)
+    : CGcsLine(inSystem, inSpeaker, inListener)
 {
     // FUN_06ed9330. Role 0x40 (dockrequest_dock).
     if (!HasVoiceRoles(VOICE_ROLE_DOCKREQUEST_DOCK))
         return;
     // The listener's ship is not null-tested; rand() / 32768 is always 0 (15-bit CRT rand).
-    FContentSpaceObj* const Ship = System->FindShip(Listener);
+    CContentSpaceObj* const ship = m_System->FindShip(m_Listener);
     if (rand() / 32768 != 0)
         return;
-    PermutationIds = IDS_COMM_ORDER_9;
-    TextIds.reserve(9);
+    m_PermutationIDs = IDS_COMM_ORDER_9;
+    m_TextIDs.reserve(9);
 
-    PushText(MakeShortFactionName(Ship).Data);
-    PushText(MakeObjectReferenceName(kGcsObjectReferenceFormationDesig, Ship, nullptr).Data);
-    PushText(MakeObjectReferenceName(kGcsObjectReferenceNumber, Ship, nullptr).Data);
+    PushText(MakeShortFactionName(ship).data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, ship, nullptr).data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, ship, nullptr).data);
     PushText("gcs_misc_dash");
-    PushText(MakeObjectReferenceName(kGcsObjectReferenceRolledNumber, Ship, nullptr).Data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_ROLLED_NUMBER, ship, nullptr).data);
     PushText("gcs_misc_thisis+");
 
     // The dock's own place (FUN_06eeb730 inlined): an empty name's id is still added.
-    PushText(MakeObjectLocationName(Speaker).Data);
+    PushText(MakeObjectLocationName(m_Speaker).data);
 
     // Any other terminal type leaves the clearance name empty.
-    char const* Clearance = "";
-    switch (TerminalType)
+    char const* clearance = "";
+    switch (terminalType)
     {
     case TERM_BERTH:
-        Clearance = "gcs_docklaunch_clear_berth";
+        clearance = "gcs_docklaunch_clear_berth";
         break;
     case TERM_MOOR_SMALL:
     case TERM_MOOR_MEDIUM:
     case TERM_MOOR_LARGE:
-        Clearance = "gcs_docklaunch_clear_moor";
+        clearance = "gcs_docklaunch_clear_moor";
         break;
     case TERM_RING:
-        Clearance = "gcs_docklaunch_clear_ring";
+        clearance = "gcs_docklaunch_clear_ring";
         break;
     default:
         break;
     }
-    PushText(MakeVoiceLineName(Clearance, "-", VoiceId).Data);
+    PushText(MakeVoiceLineName(clearance, "-", m_VoiceID).data);
 
-    AddText(MakeVoiceLineName(MakeTString64("gcs_misc_wellwish").Data, "-", VoiceId));
+    AddText(MakeVoiceLineName(MakeTString64("gcs_misc_wellwish").data, "-", m_VoiceID));
 }
 
-FGcsLineAck::FGcsLineAck(FSystemInfo* InSystem, unsigned int InSpeaker,
-                         unsigned int InListener)
-    : FGcsLine(InSystem, InSpeaker, InListener)
+CGcsLineAck::CGcsLineAck(CSystemInfo* inSystem, unsigned int inSpeaker,
+                         unsigned int inListener)
+    : CGcsLine(inSystem, inSpeaker, inListener)
 {
     // FUN_06edf7a0: role 0x200 (misc_chatter).
     if (!HasVoiceRoles(VOICE_ROLE_MISC_CHATTER))
         return;
     if (rand() / 32768 != 0)
         return;
-    PermutationIds = IDS_COMM_ORDER_1;
-    TextIds.reserve(1);
-    PushText(MakeVoiceLineName("gcs_misc_ack", "-", VoiceId).Data);
+    m_PermutationIDs = IDS_COMM_ORDER_1;
+    m_TextIDs.reserve(1);
+    PushText(MakeVoiceLineName("gcs_misc_ack", "-", m_VoiceID).data);
 }
 
-FGcsLineDockRequest::FGcsLineDockRequest(FSystemInfo* InSystem, unsigned int InSpeaker,
-                                         unsigned int InListener, unsigned int DockType)
-    : FGcsLine(InSystem, InSpeaker, InListener)
+CGcsLineDockRequest::CGcsLineDockRequest(CSystemInfo* inSystem, unsigned int inSpeaker,
+                                         unsigned int inListener, unsigned int dockType)
+    : CGcsLine(inSystem, inSpeaker, inListener)
 {
     // FUN_06ed6dd0: role 0x80 (dockrequest_docker).
     if (!HasVoiceRoles(VOICE_ROLE_DOCKREQUEST_DOCKER))
         return;
     // The speaker's own ship (not null-tested); the dock's lookup (FUN_06f73a40) is unused.
-    FContentSpaceObj* const Ship = System->FindShip(Speaker);
-    System->FindShipOrSolar(Listener);
+    CContentSpaceObj* const ship = m_System->FindShip(m_Speaker);
+    m_System->FindShipOrSolar(m_Listener);
     if (rand() / 32768 != 0)
         return;
-    PermutationIds = IDS_COMM_ORDER_10;
-    TextIds.reserve(10);
+    m_PermutationIDs = IDS_COMM_ORDER_10;
+    m_TextIDs.reserve(10);
 
     PushText("gcs_misc_thisis+");
-    PushText(MakeShortFactionName(Ship).Data);
-    PushText(MakeObjectReferenceName(kGcsObjectReferenceFormationDesig, Ship, nullptr).Data);
-    PushText(MakeObjectReferenceName(kGcsObjectReferenceNumber, Ship, nullptr).Data);
+    PushText(MakeShortFactionName(ship).data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, ship, nullptr).data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, ship, nullptr).data);
     PushText("gcs_misc_dash");
     // Retail repeats kind 2 here (not 3).
-    PushText(MakeObjectReferenceName(kGcsObjectReferenceNumber, Ship, nullptr).Data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, ship, nullptr).data);
     PushText("gcs_misc_to");
-    PushText(MakeObjectLocationName(Listener).Data);
-    PushText(MakeVoiceLineName("gcs_dockrequest_request", "+", VoiceId).Data); // DAT_06fb62ec
-    AddText(MakeDockApproachName(DockType, "-"));
+    PushText(MakeObjectLocationName(m_Listener).data);
+    PushText(MakeVoiceLineName("gcs_dockrequest_request", "+", m_VoiceID).data); // DAT_06fb62ec
+    AddText(MakeDockApproachName(dockType, "-"));
 }
 
-FGcsLineDockHostile::FGcsLineDockHostile(FSystemInfo* InSystem, unsigned int InSpeaker,
-                                         unsigned int InListener)
-    : FGcsLine(InSystem, InSpeaker, InListener)
+CGcsLineDockHostile::CGcsLineDockHostile(CSystemInfo* inSystem, unsigned int inSpeaker,
+                                         unsigned int inListener)
+    : CGcsLine(inSystem, inSpeaker, inListener)
 {
     // FUN_06ed72e0: role 0x40.
     if (!HasVoiceRoles(VOICE_ROLE_DOCKREQUEST_DOCK))
         return;
     if (rand() / 32768 != 0)
         return;
-    PermutationIds = IDS_COMM_ORDER_1;
-    TextIds.reserve(1);
-    PushText(MakeVoiceLineName("gcs_dockrequest_responsehostile", "-", VoiceId).Data);
+    m_PermutationIDs = IDS_COMM_ORDER_1;
+    m_TextIDs.reserve(1);
+    PushText(MakeVoiceLineName("gcs_dockrequest_responsehostile", "-", m_VoiceID).data);
 }
 
-FGcsLineDockGranted::FGcsLineDockGranted(FSystemInfo* InSystem, unsigned int InSpeaker,
-                                         unsigned int InListener, unsigned int DockType,
-                                         int DockIndex)
-    : FGcsLine(InSystem, InSpeaker, InListener)
+CGcsLineDockGranted::CGcsLineDockGranted(CSystemInfo* inSystem, unsigned int inSpeaker,
+                                         unsigned int inListener, unsigned int dockType,
+                                         int dockIndex)
+    : CGcsLine(inSystem, inSpeaker, inListener)
 {
     // FUN_06ed74d0: role 0x40; the ship's lookup (FUN_06f73930) is unused. No rand() test.
     if (!HasVoiceRoles(VOICE_ROLE_DOCKREQUEST_DOCK))
         return;
-    System->FindShip(Listener);
-    if (DockType == TERM_RING)
+    m_System->FindShip(m_Listener);
+    if (dockType == TERM_RING)
     {
         // Landing.
-        PermutationIds = IDS_COMM_ORDER_6;
-        TextIds.reserve(6);
-        PushText(MakeVoiceLineName("gcs_misc_ack", "-", VoiceId).Data);
+        m_PermutationIDs = IDS_COMM_ORDER_6;
+        m_TextIDs.reserve(6);
+        PushText(MakeVoiceLineName("gcs_misc_ack", "-", m_VoiceID).data);
         PushText("gcs_dockrequest_yourrequest+");
         PushText("gcs_dockrequest_toland");
-        PushText(MakeVoiceLineName("gcs_dockrequest_granted", "-", VoiceId).Data);
-        PushText(MakeVoiceLineName("gcs_dockrequest_proceed", "+", VoiceId).Data);
+        PushText(MakeVoiceLineName("gcs_dockrequest_granted", "-", m_VoiceID).data);
+        PushText(MakeVoiceLineName("gcs_dockrequest_proceed", "+", m_VoiceID).data);
         PushText("gcs_dockrequest_toland-");
         return;
     }
-    if (DockIndex <= 0x14)
+    if (dockIndex <= 0x14)
     {
         // A terminal up to 20, its number (DockIndex + 1) at the end.
-        PermutationIds = IDS_COMM_ORDER_7;
-        TextIds.reserve(7);
-        PushText(MakeVoiceLineName("gcs_misc_ack", "-", VoiceId).Data);
+        m_PermutationIDs = IDS_COMM_ORDER_7;
+        m_TextIDs.reserve(7);
+        PushText(MakeVoiceLineName("gcs_misc_ack", "-", m_VoiceID).data);
         PushText("gcs_dockrequest_yourrequest+");
-        PushText(MakeDockApproachName(DockType, "").Data);          // DAT_06fb572c ""
-        PushText(MakeVoiceLineName("gcs_dockrequest_granted", "-", VoiceId).Data);
-        PushText(MakeVoiceLineName("gcs_dockrequest_proceed", "+", VoiceId).Data);
-        PushText(MakeDockApproachName(DockType, "_number").Data);
-        TString<0x40> Number;
-        Number.Length = 0;
-        Number.Data[0] = '\0';
-        FormatTString64(&Number, "gcs_misc_number_%d%s", DockIndex + 1, "-");
-        PushText(Number.Data);
+        PushText(MakeDockApproachName(dockType, "").data);          // DAT_06fb572c ""
+        PushText(MakeVoiceLineName("gcs_dockrequest_granted", "-", m_VoiceID).data);
+        PushText(MakeVoiceLineName("gcs_dockrequest_proceed", "+", m_VoiceID).data);
+        PushText(MakeDockApproachName(dockType, "_number").data);
+        FixedString<0x40> number;
+        number.length = 0;
+        number.data[0] = '\0';
+        FormatTString64(&number, "gcs_misc_number_%d%s", dockIndex + 1, "-");
+        PushText(number.data);
         return;
     }
     // A terminal above 20, its number digit by digit (two digits).
-    PermutationIds = IDS_COMM_ORDER_8;
-    TextIds.reserve(8);
-    PushText(MakeVoiceLineName("gcs_misc_ack", "-", VoiceId).Data);
+    m_PermutationIDs = IDS_COMM_ORDER_8;
+    m_TextIDs.reserve(8);
+    PushText(MakeVoiceLineName("gcs_misc_ack", "-", m_VoiceID).data);
     PushText("gcs_dockrequest_yourrequest+");
-    PushText(MakeDockApproachName(DockType, "").Data);
-    AddText(MakeVoiceLineName(MakeTString64("gcs_dockrequest_granted").Data, "-", VoiceId));
-    AddText(MakeVoiceLineName(MakeTString64("gcs_dockrequest_proceed").Data, "+", VoiceId));
-    AddText(MakeDockApproachName(DockType, "_number"));
+    PushText(MakeDockApproachName(dockType, "").data);
+    AddText(MakeVoiceLineName(MakeTString64("gcs_dockrequest_granted").data, "-", m_VoiceID));
+    AddText(MakeVoiceLineName(MakeTString64("gcs_dockrequest_proceed").data, "+", m_VoiceID));
+    AddText(MakeDockApproachName(dockType, "_number"));
     // The first two names are read without a size test (DockIndex + 1 > 21 has two digits
     // or more).
-    std::vector<TString<0x40>> Digits;
-    MakeNumberNames(DockIndex + 1, "-", &Digits);
-    AddText(Digits[0]);
-    AddText(Digits[1]);
+    std::vector<FixedString<0x40>> digits;
+    MakeNumberNames(dockIndex + 1, "-", &digits);
+    AddText(digits[0]);
+    AddText(digits[1]);
 }
 
-FGcsLineDockStandby::FGcsLineDockStandby(FSystemInfo* InSystem, unsigned int InSpeaker,
-                                         unsigned int InListener)
-    : FGcsLine(InSystem, InSpeaker, InListener)
+CGcsLineDockStandby::CGcsLineDockStandby(CSystemInfo* inSystem, unsigned int inSpeaker,
+                                         unsigned int inListener)
+    : CGcsLine(inSystem, inSpeaker, inListener)
 {
     // FUN_06ed7dc0: role 0x40.
     if (!HasVoiceRoles(VOICE_ROLE_DOCKREQUEST_DOCK))
         return;
     if (rand() / 32768 != 0)
         return;
-    PermutationIds = IDS_COMM_ORDER_4;
-    TextIds.reserve(4);
-    PushText(MakeVoiceLineName("gcs_misc_ack", "-", VoiceId).Data);
-    PushText(MakeVoiceLineName("gcs_dockrequest_standby", "-", VoiceId).Data);
-    PushText(MakeVoiceLineName("gcs_dockrequest_delayedreason", "-", VoiceId).Data);
-    PushText(MakeVoiceLineName("gcs_dockrequest_willbecleared", "-", VoiceId).Data);
+    m_PermutationIDs = IDS_COMM_ORDER_4;
+    m_TextIDs.reserve(4);
+    PushText(MakeVoiceLineName("gcs_misc_ack", "-", m_VoiceID).data);
+    PushText(MakeVoiceLineName("gcs_dockrequest_standby", "-", m_VoiceID).data);
+    PushText(MakeVoiceLineName("gcs_dockrequest_delayedreason", "-", m_VoiceID).data);
+    PushText(MakeVoiceLineName("gcs_dockrequest_willbecleared", "-", m_VoiceID).data);
 }
 
-FGcsLineDockDenied::FGcsLineDockDenied(FSystemInfo* InSystem, unsigned int InSpeaker,
-                                       unsigned int InListener, unsigned int DockType)
-    : FGcsLine(InSystem, InSpeaker, InListener)
+CGcsLineDockDenied::CGcsLineDockDenied(CSystemInfo* inSystem, unsigned int inSpeaker,
+                                       unsigned int inListener, unsigned int dockType)
+    : CGcsLine(inSystem, inSpeaker, inListener)
 {
     // FUN_06ed80d0: role 0x40.
     if (!HasVoiceRoles(VOICE_ROLE_DOCKREQUEST_DOCK))
         return;
     if (rand() / 32768 != 0)
         return;
-    PermutationIds = IDS_COMM_ORDER_5;
-    TextIds.reserve(5);
-    PushText(MakeVoiceLineName("gcs_misc_ack", "-", VoiceId).Data);
+    m_PermutationIDs = IDS_COMM_ORDER_5;
+    m_TextIDs.reserve(5);
+    PushText(MakeVoiceLineName("gcs_misc_ack", "-", m_VoiceID).data);
     PushText("gcs_dockrequest_yourrequest+");
-    PushText(MakeDockApproachName(DockType, "").Data);              // DAT_06fb572c ""
-    PushText(MakeVoiceLineName("gcs_dockrequest_denied", "-", VoiceId).Data);
-    PushText(MakeVoiceLineName("gcs_dockrequest_nofit", "-", VoiceId).Data);
+    PushText(MakeDockApproachName(dockType, "").data);              // DAT_06fb572c ""
+    PushText(MakeVoiceLineName("gcs_dockrequest_denied", "-", m_VoiceID).data);
+    PushText(MakeVoiceLineName("gcs_dockrequest_nofit", "-", m_VoiceID).data);
 }
 
-FGcsLineDockNowCleared::FGcsLineDockNowCleared(FSystemInfo* InSystem, unsigned int InSpeaker,
-                                               unsigned int InListener, unsigned int DockType)
-    : FGcsLine(InSystem, InSpeaker, InListener)
+CGcsLineDockNowCleared::CGcsLineDockNowCleared(CSystemInfo* inSystem, unsigned int inSpeaker,
+                                               unsigned int inListener, unsigned int dockType)
+    : CGcsLine(inSystem, inSpeaker, inListener)
 {
     // FUN_06ed8450: role 0x40; the ship is not null-tested.
     if (!HasVoiceRoles(VOICE_ROLE_DOCKREQUEST_DOCK))
         return;
-    FContentSpaceObj* const Ship = System->FindShip(Listener);
+    CContentSpaceObj* const ship = m_System->FindShip(m_Listener);
     if (rand() / 32768 != 0)
         return;
-    PermutationIds = IDS_COMM_ORDER_7;
-    TextIds.reserve(7);
-    PushText(MakeShortFactionName(Ship).Data);
-    PushText(MakeObjectReferenceName(kGcsObjectReferenceFormationDesig, Ship, nullptr).Data);
-    PushText(MakeObjectReferenceName(kGcsObjectReferenceNumber, Ship, nullptr).Data);
+    m_PermutationIDs = IDS_COMM_ORDER_7;
+    m_TextIDs.reserve(7);
+    PushText(MakeShortFactionName(ship).data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, ship, nullptr).data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, ship, nullptr).data);
     PushText("gcs_misc_dash");
-    PushText(MakeObjectReferenceName(kGcsObjectReferenceRolledNumber, Ship, nullptr).Data);
-    PushText(MakeVoiceLineName("gcs_dockrequest_nowcleared", "+", VoiceId).Data);
-    AddText(MakeDockApproachName(DockType, "-"));
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_ROLLED_NUMBER, ship, nullptr).data);
+    PushText(MakeVoiceLineName("gcs_dockrequest_nowcleared", "+", m_VoiceID).data);
+    AddText(MakeDockApproachName(dockType, "-"));
 }
 
-FGcsLineJumpGateOpen::FGcsLineJumpGateOpen(FSystemInfo* InSystem, unsigned int InSpeaker,
-                                           unsigned int InListener, unsigned int TargetSystem)
-    : FGcsLine(InSystem, InSpeaker, InListener)
+CGcsLineJumpGateOpen::CGcsLineJumpGateOpen(CSystemInfo* inSystem, unsigned int inSpeaker,
+                                           unsigned int inListener, unsigned int targetSystem)
+    : CGcsLine(inSystem, inSpeaker, inListener)
 {
     // FUN_06ed8810: role 0x80.
     if (!HasVoiceRoles(VOICE_ROLE_DOCKREQUEST_DOCKER))
         return;
     if (rand() / 32768 != 0)
         return;
-    PermutationIds = IDS_COMM_ORDER_3;
-    TextIds.reserve(3);
-    PushText(MakeVoiceLineName("gcs_dockrequest_jumpgateopen", "-", VoiceId).Data);
-    PushText(MakeVoiceLineName("gcs_dockrequest_goingto", "+", VoiceId).Data);
-    PushText(MakeSystemPrefixName(TargetSystem).Data);
+    m_PermutationIDs = IDS_COMM_ORDER_3;
+    m_TextIDs.reserve(3);
+    PushText(MakeVoiceLineName("gcs_dockrequest_jumpgateopen", "-", m_VoiceID).data);
+    PushText(MakeVoiceLineName("gcs_dockrequest_goingto", "+", m_VoiceID).data);
+    PushText(MakeSystemPrefixName(targetSystem).data);
 }
 
-FGcsLineJumpGateDelayed::FGcsLineJumpGateDelayed(FSystemInfo* InSystem, unsigned int InSpeaker,
-                                                 unsigned int InListener,
-                                                 unsigned int TargetSystem)
-    : FGcsLine(InSystem, InSpeaker, InListener)
+CGcsLineJumpGateDelayed::CGcsLineJumpGateDelayed(CSystemInfo* inSystem, unsigned int inSpeaker,
+                                                 unsigned int inListener,
+                                                 unsigned int targetSystem)
+    : CGcsLine(inSystem, inSpeaker, inListener)
 {
     // FUN_06ed8ac0: role 0x80.
     if (!HasVoiceRoles(VOICE_ROLE_DOCKREQUEST_DOCKER))
         return;
     if (rand() / 32768 != 0)
         return;
-    PermutationIds = IDS_COMM_ORDER_2;
-    TextIds.reserve(2);
-    PushText(MakeVoiceLineName("gcs_dockrequest_jumpgatedelayed", "-", VoiceId).Data);
-    PushText(MakeSystemPrefixName(TargetSystem).Data);
+    m_PermutationIDs = IDS_COMM_ORDER_2;
+    m_TextIDs.reserve(2);
+    PushText(MakeVoiceLineName("gcs_dockrequest_jumpgatedelayed", "-", m_VoiceID).data);
+    PushText(MakeSystemPrefixName(targetSystem).data);
 }
 
-FGcsLineJumpGateOpenAfterDelay::FGcsLineJumpGateOpenAfterDelay(FSystemInfo* InSystem,
-                                                               unsigned int InSpeaker,
-                                                               unsigned int InListener)
-    : FGcsLine(InSystem, InSpeaker, InListener)
+CGcsLineJumpGateOpenAfterDelay::CGcsLineJumpGateOpenAfterDelay(CSystemInfo* inSystem,
+                                                               unsigned int inSpeaker,
+                                                               unsigned int inListener)
+    : CGcsLine(inSystem, inSpeaker, inListener)
 {
     // FUN_06ed8d20.
     BuildSingleVoiceLine(VOICE_ROLE_DOCKREQUEST_DOCKER, "gcs_dockrequest_jumpgateopenafterdelay");
 }
 
-FGcsLineTradeLaneStart::FGcsLineTradeLaneStart(FSystemInfo* InSystem, unsigned int InSpeaker,
-                                               unsigned int InListener)
-    : FGcsLine(InSystem, InSpeaker, InListener)
+CGcsLineTradeLaneStart::CGcsLineTradeLaneStart(CSystemInfo* inSystem, unsigned int inSpeaker,
+                                               unsigned int inListener)
+    : CGcsLine(inSystem, inSpeaker, inListener)
 {
     // FUN_06ed8f10.
     BuildSingleVoiceLine(VOICE_ROLE_DOCKREQUEST_DOCKER, "gcs_dockrequest_tradelanestart");
 }
 
-FGcsLineThisOurStop::FGcsLineThisOurStop(FSystemInfo* InSystem, unsigned int InSpeaker,
-                                         unsigned int InListener)
-    : FGcsLine(InSystem, InSpeaker, InListener)
+CGcsLineThisOurStop::CGcsLineThisOurStop(CSystemInfo* inSystem, unsigned int inSpeaker,
+                                         unsigned int inListener)
+    : CGcsLine(inSystem, inSpeaker, inListener)
 {
     // FUN_06ed9100: role 0x80.
     if (!HasVoiceRoles(VOICE_ROLE_DOCKREQUEST_DOCKER))
         return;
     if (rand() / 32768 != 0)
         return;
-    PermutationIds = IDS_COMM_ORDER_2;
-    TextIds.reserve(2);
-    PushText(MakeVoiceLineName("gcs_dockrequest_thisourstop", "-", VoiceId).Data);
-    PushText(MakeVoiceLineName("gcs_dockrequest_thankshelp", "-", VoiceId).Data);
+    m_PermutationIDs = IDS_COMM_ORDER_2;
+    m_TextIDs.reserve(2);
+    PushText(MakeVoiceLineName("gcs_dockrequest_thisourstop", "-", m_VoiceID).data);
+    PushText(MakeVoiceLineName("gcs_dockrequest_thankshelp", "-", m_VoiceID).data);
 }
 
-FGcsLineDockHail::FGcsLineDockHail(FSystemInfo* InSystem, unsigned int InSpeaker,
-                                   unsigned int InListener, float Attitude)
-    : FGcsLine(InSystem, InSpeaker, InListener)
+CGcsLineDockHail::CGcsLineDockHail(CSystemInfo* inSystem, unsigned int inSpeaker,
+                                   unsigned int inListener, float attitude)
+    : CGcsLine(inSystem, inSpeaker, inListener)
 {
     // FUN_06ed97e0: role 0x20 (hail_dock); the ship is not null-tested.
     if (!HasVoiceRoles(VOICE_ROLE_HAIL_DOCK))
         return;
-    FContentShipBase* const Ship = static_cast<FContentShipBase*>(System->FindShip(Listener));
+    CContentShipBase* const ship = static_cast<CContentShipBase*>(m_System->FindShip(m_Listener));
 
     // DAT_06fb6214 (-0.6f): at or below, or unordered, refuses; no rand() test on that side.
-    if (!(Attitude > -0.6f))
+    if (!(attitude > -0.6f))
     {
-        PermutationIds = IDS_COMM_ORDER_4;
-        TextIds.reserve(4);                                         // FUN_06eec150
+        m_PermutationIDs = IDS_COMM_ORDER_4;
+        m_TextIDs.reserve(4);                                         // FUN_06eec150
         PushText("gcs_dockhail_dock_incoming+");
-        TString<0x40> ShipPrefix;
-        ShipPrefix.Length = 0;
-        ShipPrefix.Data[0] = '\0';
-        pub::TranslateShipToMsgIdPrefix(Ship->ShipArchId, ShipPrefix);
-        AddText(ShipPrefix);
-        AddText(MakeObjectReferenceName(kGcsObjectReferenceBusiness, Ship, nullptr));
-        AddText(MakeVoiceLineName(MakeTString64("gcs_dhail_nopermission").Data, "-", VoiceId));
+        FixedString<0x40> shipPrefix;
+        shipPrefix.length = 0;
+        shipPrefix.data[0] = '\0';
+        pub::TranslateShipToMsgIDPrefix(ship->m_ShipArchID, shipPrefix);
+        AddText(shipPrefix);
+        AddText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_BUSINESS, ship, nullptr));
+        AddText(MakeVoiceLineName(MakeTString64("gcs_dhail_nopermission").data, "-", m_VoiceID));
         return;
     }
 
-    int const Pick = (rand() * 2) / 32768;
-    if (Pick == 1)
+    int const pick = (rand() * 2) / 32768;
+    if (pick == 1)
     {
-        PermutationIds = IDS_COMM_ORDER_7;
-        TextIds.reserve(7);
+        m_PermutationIDs = IDS_COMM_ORDER_7;
+        m_TextIDs.reserve(7);
         PushText("gcs_dockhail_dock_incoming+");
-        TString<0x40> ShipPrefix;
-        ShipPrefix.Length = 0;
-        ShipPrefix.Data[0] = '\0';
-        pub::TranslateShipToMsgIdPrefix(Ship->ShipArchId, ShipPrefix);
-        PushText(ShipPrefix.Data);
-        PushText(MakeObjectReferenceName(kGcsObjectReferenceBusiness, Ship, nullptr).Data);
+        FixedString<0x40> shipPrefix;
+        shipPrefix.length = 0;
+        shipPrefix.data[0] = '\0';
+        pub::TranslateShipToMsgIDPrefix(ship->m_ShipArchID, shipPrefix);
+        PushText(shipPrefix.data);
+        PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_BUSINESS, ship, nullptr).data);
         PushText("gcs_misc_thisis+");
-        PushText(MakeObjectLocationName(Speaker).Data);             // FUN_06eeb730 inlined
-        PushText(MakeVoiceLineName("gcs_dockhail_dock_hailmethod", "-", VoiceId).Data);
-        PushText(MakeVoiceLineName("gcs_dockhail_dock_idreq", "-", VoiceId).Data);
+        PushText(MakeObjectLocationName(m_Speaker).data);             // FUN_06eeb730 inlined
+        PushText(MakeVoiceLineName("gcs_dockhail_dock_hailmethod", "-", m_VoiceID).data);
+        PushText(MakeVoiceLineName("gcs_dockhail_dock_idreq", "-", m_VoiceID).data);
         return;
     }
-    if (Pick != 0)
+    if (pick != 0)
         return;
-    PermutationIds = IDS_COMM_ORDER_6;
-    TextIds.reserve(6);
+    m_PermutationIDs = IDS_COMM_ORDER_6;
+    m_TextIDs.reserve(6);
     PushText("gcs_misc_thisis+");
-    PushText(MakeObjectLocationName(Speaker).Data);                 // FUN_06eeb730 inlined
+    PushText(MakeObjectLocationName(m_Speaker).data);                 // FUN_06eeb730 inlined
     PushText("gcs_misc_to");
-    TString<0x40> ShipPrefix;
-    ShipPrefix.Length = 0;
-    ShipPrefix.Data[0] = '\0';
-    pub::TranslateShipToMsgIdPrefix(Ship->ShipArchId, ShipPrefix);
-    PushText(ShipPrefix.Data);
-    PushText(MakeObjectReferenceName(kGcsObjectReferenceBusiness, Ship, nullptr).Data);
-    PushText(MakeVoiceLineName("gcs_dockhail_dock_idreq", "-", VoiceId).Data);
+    FixedString<0x40> shipPrefix;
+    shipPrefix.length = 0;
+    shipPrefix.data[0] = '\0';
+    pub::TranslateShipToMsgIDPrefix(ship->m_ShipArchID, shipPrefix);
+    PushText(shipPrefix.data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_BUSINESS, ship, nullptr).data);
+    PushText(MakeVoiceLineName("gcs_dockhail_dock_idreq", "-", m_VoiceID).data);
 }
 
-FGcsLineDockHailReceived::FGcsLineDockHailReceived(FSystemInfo* InSystem, unsigned int InSpeaker,
-                                                   unsigned int InListener)
-    : FGcsLine(InSystem, InSpeaker, InListener)
+CGcsLineDockHailReceived::CGcsLineDockHailReceived(CSystemInfo* inSystem, unsigned int inSpeaker,
+                                                   unsigned int inListener)
+    : CGcsLine(inSystem, inSpeaker, inListener)
 {
     // FUN_06ed9f70: role 0x20; the ship (not null-tested); no rand() test.
     if (!HasVoiceRoles(VOICE_ROLE_HAIL_DOCK))
         return;
-    FContentSpaceObj* const Ship = System->FindShip(Listener);
-    PermutationIds = IDS_COMM_ORDER_5;
-    TextIds.reserve(5);
-    PushText(MakeVoiceLineName("gcs_dockhail_dock_transreceived", "+", VoiceId).Data);
-    PushText(MakeShortFactionName(Ship).Data);
-    PushText(MakeObjectReferenceName(kGcsObjectReferenceFormationDesig, Ship, nullptr).Data);
-    PushText(MakeObjectReferenceName(kGcsObjectReferenceNumber, Ship, "-").Data);          // DAT_06fb6064
-    PushText(MakeVoiceLineName("gcs_dockhail_dock_whereheaded", "+", VoiceId).Data);
+    CContentSpaceObj* const ship = m_System->FindShip(m_Listener);
+    m_PermutationIDs = IDS_COMM_ORDER_5;
+    m_TextIDs.reserve(5);
+    PushText(MakeVoiceLineName("gcs_dockhail_dock_transreceived", "+", m_VoiceID).data);
+    PushText(MakeShortFactionName(ship).data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, ship, nullptr).data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, ship, "-").data);          // DAT_06fb6064
+    PushText(MakeVoiceLineName("gcs_dockhail_dock_whereheaded", "+", m_VoiceID).data);
 }
 
-FGcsLineHaileeDataSubmit::FGcsLineHaileeDataSubmit(FSystemInfo* InSystem, unsigned int InSpeaker,
-                                                   unsigned int InListener)
-    : FGcsLine(InSystem, InSpeaker, InListener)
+CGcsLineHaileeDataSubmit::CGcsLineHaileeDataSubmit(CSystemInfo* inSystem, unsigned int inSpeaker,
+                                                   unsigned int inListener)
+    : CGcsLine(inSystem, inSpeaker, inListener)
 {
     // FUN_06eda290: role 0x10 (hail_hailee); the speaker's own ship.
     if (!HasVoiceRoles(VOICE_ROLE_HAIL_HAILEE))
         return;
-    FContentSpaceObj* const Ship = System->FindShip(Speaker);
+    CContentSpaceObj* const ship = m_System->FindShip(m_Speaker);
     if (rand() / 32768 != 0)
         return;
-    PermutationIds = IDS_COMM_ORDER_5;
-    TextIds.reserve(5);
+    m_PermutationIDs = IDS_COMM_ORDER_5;
+    m_TextIDs.reserve(5);
     PushText("gcs_misc_thisis+");
     // Retail calls GetFactionProps directly here; same outcome as FUN_06eeb190.
-    PushText(MakeShortFactionName(Ship).Data);
-    PushText(MakeObjectReferenceName(kGcsObjectReferenceFormationDesig, Ship, nullptr).Data);
-    PushText(MakeObjectReferenceName(kGcsObjectReferenceNumber, Ship, "-").Data);
-    PushText(MakeVoiceLineName("gcs_dockhail_hailee_datasubmit", "-", VoiceId).Data);
+    PushText(MakeShortFactionName(ship).data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, ship, nullptr).data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, ship, "-").data);
+    PushText(MakeVoiceLineName("gcs_dockhail_hailee_datasubmit", "-", m_VoiceID).data);
 }
 
-FGcsLineHaileeAngry::FGcsLineHaileeAngry(FSystemInfo* InSystem, unsigned int InSpeaker,
-                                         unsigned int InListener)
-    : FGcsLine(InSystem, InSpeaker, InListener)
+CGcsLineHaileeAngry::CGcsLineHaileeAngry(CSystemInfo* inSystem, unsigned int inSpeaker,
+                                         unsigned int inListener)
+    : CGcsLine(inSystem, inSpeaker, inListener)
 {
     // FUN_06eda5a0.
     BuildSingleVoiceLine(VOICE_ROLE_HAIL_HAILEE, "gcs_dhail_angry_response");
 }
 
-FGcsLineGoingTo::FGcsLineGoingTo(FSystemInfo* InSystem, unsigned int InSpeaker,
-                                 unsigned int InListener)
-    : FGcsLine(InSystem, InSpeaker, InListener)
+CGcsLineGoingTo::CGcsLineGoingTo(CSystemInfo* inSystem, unsigned int inSpeaker,
+                                 unsigned int inListener)
+    : CGcsLine(inSystem, inSpeaker, inListener)
 {
     // FUN_06eda790: role 0x10; the speaker's ship.
     if (!HasVoiceRoles(VOICE_ROLE_HAIL_HAILEE))
         return;
-    FContentSpaceObj* const Ship = System->FindShip(Speaker);
+    CContentSpaceObj* const ship = m_System->FindShip(m_Speaker);
     if (rand() / 32768 != 0)
         return;
-    PermutationIds = IDS_COMM_ORDER_2;
-    TextIds.reserve(2);
-    PushText(MakeFormationVoiceLineName(Ship, "gcs_misc_goingto", "+", VoiceId).Data);
+    m_PermutationIDs = IDS_COMM_ORDER_2;
+    m_TextIDs.reserve(2);
+    PushText(MakeFormationVoiceLineName(ship, "gcs_misc_goingto", "+", m_VoiceID).data);
     // The guide's second target (slot +0x34), its place.
-    unsigned int TargetId1 = 0;
-    unsigned int TargetId2 = 0;
-    FContentBase* TargetBase1 = nullptr;
-    FContentBase* TargetBase2 = nullptr;
-    GetShipGuide(Ship)->GetTargets(&TargetId1, &TargetId2, &TargetBase1, &TargetBase2);
-    PushText(MakeObjectLocationName(TargetId2).Data);
+    unsigned int targetID1 = 0;
+    unsigned int targetID2 = 0;
+    CContentBase* targetBase1 = nullptr;
+    CContentBase* targetBase2 = nullptr;
+    GetShipGuide(ship)->GetTargets(&targetID1, &targetID2, &targetBase1, &targetBase2);
+    PushText(MakeObjectLocationName(targetID2).data);
 }
 
-FGcsLinePatrolIdHome::FGcsLinePatrolIdHome(FSystemInfo* InSystem, unsigned int InSpeaker,
-                                           unsigned int InListener)
-    : FGcsLine(InSystem, InSpeaker, InListener)
+CGcsLinePatrolIDHome::CGcsLinePatrolIDHome(CSystemInfo* inSystem, unsigned int inSpeaker,
+                                           unsigned int inListener)
+    : CGcsLine(inSystem, inSpeaker, inListener)
 {
     // FUN_06edab00: role 0x10; the speaker's ship.
     if (!HasVoiceRoles(VOICE_ROLE_HAIL_HAILEE))
         return;
-    FContentSpaceObj* const Ship = System->FindShip(Speaker);
+    CContentSpaceObj* const ship = m_System->FindShip(m_Speaker);
     if (rand() / 32768 != 0)
         return;
-    PermutationIds = IDS_COMM_ORDER_2;
-    TextIds.reserve(2);
-    PushText(MakeFormationVoiceLineName(Ship, "gcs_patrol_idhome", "+", VoiceId).Data);
+    m_PermutationIDs = IDS_COMM_ORDER_2;
+    m_TextIDs.reserve(2);
+    PushText(MakeFormationVoiceLineName(ship, "gcs_patrol_idhome", "+", m_VoiceID).data);
     // The guide's first target (slot +0x34), its place.
-    unsigned int TargetId1 = 0;
-    unsigned int TargetId2 = 0;
-    FContentBase* TargetBase1 = nullptr;
-    FContentBase* TargetBase2 = nullptr;
-    GetShipGuide(Ship)->GetTargets(&TargetId1, &TargetId2, &TargetBase1, &TargetBase2);
-    PushText(MakeObjectLocationName(TargetId1).Data);
+    unsigned int targetID1 = 0;
+    unsigned int targetID2 = 0;
+    CContentBase* targetBase1 = nullptr;
+    CContentBase* targetBase2 = nullptr;
+    GetShipGuide(ship)->GetTargets(&targetID1, &targetID2, &targetBase1, &targetBase2);
+    PushText(MakeObjectLocationName(targetID1).data);
 }
 
-FGcsLinePatrolStatus::FGcsLinePatrolStatus(FSystemInfo* InSystem, unsigned int InSpeaker,
-                                           unsigned int InListener)
-    : FGcsLine(InSystem, InSpeaker, InListener)
+CGcsLinePatrolStatus::CGcsLinePatrolStatus(CSystemInfo* inSystem, unsigned int inSpeaker,
+                                           unsigned int inListener)
+    : CGcsLine(inSystem, inSpeaker, inListener)
 {
     // FUN_06edae70: role 0x10.
     if (!HasVoiceRoles(VOICE_ROLE_HAIL_HAILEE))
         return;
     // The ship is not null-tested; callers only get here for guide type 3. Slot +0x4c is
     // LAB_06f0b2d0. No rand() test in either branch.
-    FContentSpaceObj* const Ship = System->FindShip(Speaker);
-    int const PointsToGo = static_cast<FPatrolGuide*>(GetShipGuide(Ship))->GetPathPointsToGo();
-    if (PointsToGo == 0)
+    CContentSpaceObj* const ship = m_System->FindShip(m_Speaker);
+    int const pointsToGo = static_cast<CPatrolGuide*>(GetShipGuide(ship))->GetPathPointsToGo();
+    if (pointsToGo == 0)
     {
-        PermutationIds = IDS_COMM_ORDER_1;
-        TextIds.reserve(1);
-        PushText(MakeFormationVoiceLineName(Ship, "gcs_patrol_finished", "-", VoiceId).Data);
+        m_PermutationIDs = IDS_COMM_ORDER_1;
+        m_TextIDs.reserve(1);
+        PushText(MakeFormationVoiceLineName(ship, "gcs_patrol_finished", "-", m_VoiceID).data);
         return;
     }
-    PermutationIds = IDS_COMM_ORDER_3;
-    TextIds.reserve(3);
-    char const* Have = nullptr;
-    if (HasFormationWingmen(Ship))
-        Have = PointsToGo == 1 ? "gcs_patrol_wehaveonly+" : "gcs_patrol_wehave+";
+    m_PermutationIDs = IDS_COMM_ORDER_3;
+    m_TextIDs.reserve(3);
+    char const* have = nullptr;
+    if (HasFormationWingmen(ship))
+        have = pointsToGo == 1 ? "gcs_patrol_wehaveonly+" : "gcs_patrol_wehave+";
     else
-        Have = PointsToGo == 1 ? "gcs_patrol_ihaveonly+" : "gcs_patrol_ihave+";
-    PushText(Have);
-    TString<0x40> Number;
-    Number.Length = 0;
-    Number.Data[0] = '\0';
-    FormatTString64(&Number, "gcs_misc_number_%d%s", PointsToGo, "");
-    PushText(Number.Data);
-    PushText(PointsToGo == 1 ? "gcs_patrol_morewptogo-" : "gcs_patrol_morewpstogo-");
+        have = pointsToGo == 1 ? "gcs_patrol_ihaveonly+" : "gcs_patrol_ihave+";
+    PushText(have);
+    FixedString<0x40> number;
+    number.length = 0;
+    number.data[0] = '\0';
+    FormatTString64(&number, "gcs_misc_number_%d%s", pointsToGo, "");
+    PushText(number.data);
+    PushText(pointsToGo == 1 ? "gcs_patrol_morewptogo-" : "gcs_patrol_morewpstogo-");
 }
 
-FGcsLineTradeStatus::FGcsLineTradeStatus(FSystemInfo* InSystem, unsigned int InSpeaker,
-                                         unsigned int InListener)
-    : FGcsLine(InSystem, InSpeaker, InListener)
+CGcsLineTradeStatus::CGcsLineTradeStatus(CSystemInfo* inSystem, unsigned int inSpeaker,
+                                         unsigned int inListener)
+    : CGcsLine(inSystem, inSpeaker, inListener)
 {
     // FUN_06edb260: role 0x10; the speaker's ship.
     if (!HasVoiceRoles(VOICE_ROLE_HAIL_HAILEE))
         return;
-    FContentSpaceObj* const Ship = System->FindShip(Speaker);
+    CContentSpaceObj* const ship = m_System->FindShip(m_Speaker);
     if (rand() / 32768 != 0)
         return;
-    PermutationIds = IDS_COMM_ORDER_4;
-    TextIds.reserve(4);
+    m_PermutationIDs = IDS_COMM_ORDER_4;
+    m_TextIDs.reserve(4);
 
     // The trade guide's slot +0x4c (trade good), else slot +0x50 (return good).
-    FTradeGuide* const Guide = static_cast<FTradeGuide*>(GetShipGuide(Ship));
-    unsigned int const TradeGood = Guide->GetTradeGood();
-    char const* Preposition = nullptr;
-    TString<0x40> GoodPrefix;
-    if (TradeGood != 0)
+    CTradeGuide* const guide = static_cast<CTradeGuide*>(GetShipGuide(ship));
+    unsigned int const tradeGood = guide->GetTradeGood();
+    char const* preposition = nullptr;
+    FixedString<0x40> goodPrefix;
+    if (tradeGood != 0)
     {
-        PushText(MakeFormationVoiceLineName(Ship, "gcs_trade_carrying", "+", VoiceId).Data);
-        GoodPrefix.Length = 0;
-        GoodPrefix.Data[0] = '\0';
-        pub::TranslateGoodToMsgIdPrefix(TradeGood, GoodPrefix);
-        PushText(GoodPrefix.Data);
-        Preposition = "gcs_misc_to";
+        PushText(MakeFormationVoiceLineName(ship, "gcs_trade_carrying", "+", m_VoiceID).data);
+        goodPrefix.length = 0;
+        goodPrefix.data[0] = '\0';
+        pub::TranslateGoodToMsgIDPrefix(tradeGood, goodPrefix);
+        PushText(goodPrefix.data);
+        preposition = "gcs_misc_to";
     }
     else
     {
-        unsigned int const ReturnGood = Guide->GetReturnGood();
-        if (ReturnGood == 0)
+        unsigned int const returnGood = guide->GetReturnGood();
+        if (returnGood == 0)
         {
-            System = nullptr;
+            m_System = nullptr;
             return;
         }
-        PushText(MakeFormationVoiceLineName(Ship, "gcs_trade_wanttoget", "+", VoiceId).Data);
-        GoodPrefix.Length = 0;
-        GoodPrefix.Data[0] = '\0';
-        pub::TranslateGoodToMsgIdPrefix(ReturnGood, GoodPrefix);
-        PushText(GoodPrefix.Data);
-        Preposition = "gcs_misc_from";
+        PushText(MakeFormationVoiceLineName(ship, "gcs_trade_wanttoget", "+", m_VoiceID).data);
+        goodPrefix.length = 0;
+        goodPrefix.data[0] = '\0';
+        pub::TranslateGoodToMsgIDPrefix(returnGood, goodPrefix);
+        PushText(goodPrefix.data);
+        preposition = "gcs_misc_from";
     }
-    PushText(Preposition);
+    PushText(preposition);
 
     // The guide's second target (slot +0x34).
-    unsigned int TargetId1 = 0;
-    unsigned int TargetId2 = 0;
-    FContentBase* TargetBase1 = nullptr;
-    FContentBase* TargetBase2 = nullptr;
-    GetShipGuide(Ship)->GetTargets(&TargetId1, &TargetId2, &TargetBase1, &TargetBase2);
-    AddText(MakeObjectLocationName(TargetId2));
+    unsigned int targetID1 = 0;
+    unsigned int targetID2 = 0;
+    CContentBase* targetBase1 = nullptr;
+    CContentBase* targetBase2 = nullptr;
+    GetShipGuide(ship)->GetTargets(&targetID1, &targetID2, &targetBase1, &targetBase2);
+    AddText(MakeObjectLocationName(targetID2));
 }
 
-FGcsLineTradeIdHome::FGcsLineTradeIdHome(FSystemInfo* InSystem, unsigned int InSpeaker,
-                                         unsigned int InListener)
-    : FGcsLine(InSystem, InSpeaker, InListener)
+CGcsLineTradeIDHome::CGcsLineTradeIDHome(CSystemInfo* inSystem, unsigned int inSpeaker,
+                                         unsigned int inListener)
+    : CGcsLine(inSystem, inSpeaker, inListener)
 {
     // FUN_06edb720: role 0x10; the speaker's ship.
     if (!HasVoiceRoles(VOICE_ROLE_HAIL_HAILEE))
         return;
-    FContentSpaceObj* const Ship = System->FindShip(Speaker);
+    CContentSpaceObj* const ship = m_System->FindShip(m_Speaker);
     if (rand() / 32768 != 0)
         return;
-    PermutationIds = IDS_COMM_ORDER_2;
-    TextIds.reserve(2);
-    PushText(MakeFormationVoiceLineName(Ship, "gcs_trade_idhome", "+", VoiceId).Data);
+    m_PermutationIDs = IDS_COMM_ORDER_2;
+    m_TextIDs.reserve(2);
+    PushText(MakeFormationVoiceLineName(ship, "gcs_trade_idhome", "+", m_VoiceID).data);
     // The guide's first target (slot +0x34), its place.
-    unsigned int TargetId1 = 0;
-    unsigned int TargetId2 = 0;
-    FContentBase* TargetBase1 = nullptr;
-    FContentBase* TargetBase2 = nullptr;
-    GetShipGuide(Ship)->GetTargets(&TargetId1, &TargetId2, &TargetBase1, &TargetBase2);
-    PushText(MakeObjectLocationName(TargetId1).Data);
+    unsigned int targetID1 = 0;
+    unsigned int targetID2 = 0;
+    CContentBase* targetBase1 = nullptr;
+    CContentBase* targetBase2 = nullptr;
+    GetShipGuide(ship)->GetTargets(&targetID1, &targetID2, &targetBase1, &targetBase2);
+    PushText(MakeObjectLocationName(targetID1).data);
 }
 
-FGcsLinePlayerHailBlowOff::FGcsLinePlayerHailBlowOff(FSystemInfo* InSystem,
-                                                     unsigned int InSpeaker,
-                                                     unsigned int InListener)
-    : FGcsLine(InSystem, InSpeaker, InListener)
+CGcsLinePlayerHailBlowOff::CGcsLinePlayerHailBlowOff(CSystemInfo* inSystem,
+                                                     unsigned int inSpeaker,
+                                                     unsigned int inListener)
+    : CGcsLine(inSystem, inSpeaker, inListener)
 {
     // FUN_06ee11c0: role 0x10.
     if (!HasVoiceRoles(VOICE_ROLE_HAIL_HAILEE))
         return;
     if (rand() / 32768 != 0)
         return;
-    PermutationIds = IDS_COMM_ORDER_1;
-    TextIds.reserve(1);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_phail_blowoff").Data, "-", VoiceId).Data);
+    m_PermutationIDs = IDS_COMM_ORDER_1;
+    m_TextIDs.reserve(1);
+    PushText(MakeVoiceLineName(MakeTString64("gcs_phail_blowoff").data, "-", m_VoiceID).data);
 }
 
-FGcsLinePlayerHailCombatBlowOff::FGcsLinePlayerHailCombatBlowOff(FSystemInfo* InSystem,
-                                                                 unsigned int InSpeaker,
-                                                                 unsigned int InListener)
-    : FGcsLine(InSystem, InSpeaker, InListener)
+CGcsLinePlayerHailCombatBlowOff::CGcsLinePlayerHailCombatBlowOff(CSystemInfo* inSystem,
+                                                                 unsigned int inSpeaker,
+                                                                 unsigned int inListener)
+    : CGcsLine(inSystem, inSpeaker, inListener)
 {
     // FUN_06ee13b0: FUN_06ee11c0 with its own name.
     if (!HasVoiceRoles(VOICE_ROLE_HAIL_HAILEE))
         return;
     if (rand() / 32768 != 0)
         return;
-    PermutationIds = IDS_COMM_ORDER_1;
-    TextIds.reserve(1);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_phail_combatblowoff").Data, "-", VoiceId).Data);
+    m_PermutationIDs = IDS_COMM_ORDER_1;
+    m_TextIDs.reserve(1);
+    PushText(MakeVoiceLineName(MakeTString64("gcs_phail_combatblowoff").data, "-", m_VoiceID).data);
 }
 
-FGcsLinePlayerHailIdentify::FGcsLinePlayerHailIdentify(FSystemInfo* InSystem,
-                                                       unsigned int InSpeaker,
-                                                       unsigned int InListener)
-    : FGcsLine(InSystem, InSpeaker, InListener)
+CGcsLinePlayerHailIdentify::CGcsLinePlayerHailIdentify(CSystemInfo* inSystem,
+                                                       unsigned int inSpeaker,
+                                                       unsigned int inListener)
+    : CGcsLine(inSystem, inSpeaker, inListener)
 {
     // FUN_06ee15a0: role 0x10; the ship is not null-tested.
     if (!HasVoiceRoles(VOICE_ROLE_HAIL_HAILEE))
         return;
-    FContentSpaceObj* const Ship = System->FindShip(Speaker);
+    CContentSpaceObj* const ship = m_System->FindShip(m_Speaker);
     if (rand() / 32768 != 0)
         return;
-    PermutationIds = IDS_COMM_ORDER_4;
-    TextIds.reserve(4);
+    m_PermutationIDs = IDS_COMM_ORDER_4;
+    m_TextIDs.reserve(4);
     PushText("gcs_misc_thisis+");
     // Retail calls GetFactionProps directly here; same outcome.
-    PushText(MakeShortFactionName(Ship).Data);
-    PushText(MakeObjectReferenceName(kGcsObjectReferenceFormationDesig, Ship, nullptr).Data);
-    PushText(MakeObjectReferenceName(kGcsObjectReferenceNumber, Ship, "-").Data);
+    PushText(MakeShortFactionName(ship).data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, ship, nullptr).data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, ship, "-").data);
 }
 
 // ---------------------------------------------------------------------------------------
-// Combat lines (FGcsCombatConversation)
+// Combat lines (CGcsCombatConversation)
 // ---------------------------------------------------------------------------------------
 
 namespace
@@ -1272,205 +1272,205 @@ namespace
     // The voice test of FUN_06edbf60 / FUN_06edc370: role 0x4000 for a ship (type &
     // 0x7f0000), 0x800 for anything else. GetType's status is not tested; retail leaves the
     // local uninitialised on failure, the port uses 0.
-    bool HasCombatVoiceRoles(FGcsLine* Line)
+    bool HasCombatVoiceRoles(CGcsLine* line)
     {
-        pub::SpaceObj::GetVoiceID(Line->Speaker, Line->VoiceId);
-        FVoiceProperties* const Voice = FindVoiceProperties(&Line->VoiceId);
-        unsigned int Type = 0;
-        pub::SpaceObj::GetType(Line->Speaker, Type);
-        unsigned int const Roles = (Type & OBJ_SHIP_MASK) != 0 ? VOICE_ROLE_COMBAT_LEV_1
+        pub::SpaceObj::GetVoiceID(line->m_Speaker, line->m_VoiceID);
+        VoiceProperties* const voice = FindVoiceProperties(&line->m_VoiceID);
+        unsigned int type = 0;
+        pub::SpaceObj::GetType(line->m_Speaker, type);
+        unsigned int const roles = (type & OBJ_SHIP_MASK) != 0 ? VOICE_ROLE_COMBAT_LEV_1
                                                              : VOICE_ROLE_COMBAT_DOCK;
-        if (Voice == nullptr || !Voice->SupportsRoles(Roles))
+        if (voice == nullptr || !voice->SupportsRoles(roles))
         {
-            Line->System = nullptr;
+            line->m_System = nullptr;
             return false;
         }
         return true;
     }
 }
 
-FGcsLineCombatDeathSympathy::FGcsLineCombatDeathSympathy(FSystemInfo* InSystem,
-                                                         unsigned int InSpeaker,
-                                                         unsigned int Unused)
-    : FGcsLine(InSystem, InSpeaker, 0)
+CGcsLineCombatDeathSympathy::CGcsLineCombatDeathSympathy(CSystemInfo* inSystem,
+                                                         unsigned int inSpeaker,
+                                                         unsigned int unused)
+    : CGcsLine(inSystem, inSpeaker, 0)
 {
     // FUN_06edba90: +0x08 = 0 (the third argument is never read).
-    (void)Unused;
+    (void)unused;
     BuildSingleVoiceLine(VOICE_ROLE_COMBAT_LEV_1, "gcs_combat_deathsympathy");
 }
 
-FGcsLineCombatTakingLead::FGcsLineCombatTakingLead(FSystemInfo* InSystem, unsigned int InSpeaker,
-                                                   unsigned int Unused)
-    : FGcsLine(InSystem, InSpeaker, 0)
+CGcsLineCombatTakingLead::CGcsLineCombatTakingLead(CSystemInfo* inSystem, unsigned int inSpeaker,
+                                                   unsigned int unused)
+    : CGcsLine(inSystem, inSpeaker, 0)
 {
     // FUN_06edbc80: +0x08 = 0 (the third argument is never read); role 0x4; the ship is not
     // null-tested.
-    (void)Unused;
+    (void)unused;
     if (!HasVoiceRoles(VOICE_ROLE_COMBAT_LEV_2))
         return;
-    FContentSpaceObj* const Ship = System->FindShip(Speaker);
+    CContentSpaceObj* const ship = m_System->FindShip(m_Speaker);
     if (rand() / 32768 != 0)
         return;
-    PermutationIds = IDS_COMM_ORDER_6;
-    TextIds.reserve(6);
+    m_PermutationIDs = IDS_COMM_ORDER_6;
+    m_TextIDs.reserve(6);
     PushText("gcs_misc_thisis+");
-    PushText(MakeObjectReferenceName(kGcsObjectReferenceFormationDesig, Ship, nullptr).Data);
-    PushText(MakeObjectReferenceName(kGcsObjectReferenceNumber, Ship, nullptr).Data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, ship, nullptr).data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, ship, nullptr).data);
     PushText("gcs_misc_dash");
-    PushText(MakeObjectReferenceName(kGcsObjectReferenceRolledNumber, Ship, nullptr).Data);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_takinglead").Data, "-", VoiceId).Data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_ROLLED_NUMBER, ship, nullptr).data);
+    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_takinglead").data, "-", m_VoiceID).data);
 }
 
-FGcsLineCombatScream::FGcsLineCombatScream(FSystemInfo* InSystem, unsigned int InSpeaker,
-                                           unsigned int InListener)
-    : FGcsLine(InSystem, InSpeaker, InListener)
+CGcsLineCombatScream::CGcsLineCombatScream(CSystemInfo* inSystem, unsigned int inSpeaker,
+                                           unsigned int inListener)
+    : CGcsLine(inSystem, inSpeaker, inListener)
 {
     // FUN_06edbf60.
     if (!HasCombatVoiceRoles(this))
         return;
     if (rand() / 32768 != 0)
         return;
-    PermutationIds = IDS_COMM_ORDER_1;
-    TextIds.reserve(1);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_scream").Data, "-", VoiceId).Data);
+    m_PermutationIDs = IDS_COMM_ORDER_1;
+    m_TextIDs.reserve(1);
+    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_scream").data, "-", m_VoiceID).data);
 }
 
-FGcsLineCombatBrag::FGcsLineCombatBrag(FSystemInfo* InSystem, unsigned int InSpeaker,
-                                       unsigned int InListener)
-    : FGcsLine(InSystem, InSpeaker, InListener)
+CGcsLineCombatBrag::CGcsLineCombatBrag(CSystemInfo* inSystem, unsigned int inSpeaker,
+                                       unsigned int inListener)
+    : CGcsLine(inSystem, inSpeaker, inListener)
 {
     // FUN_06edc180.
     BuildSingleVoiceLine(VOICE_ROLE_COMBAT_LEV_1, "gcs_combat_brag");
 }
 
-FGcsLineCombatTakingDamage::FGcsLineCombatTakingDamage(FSystemInfo* InSystem,
-                                                       unsigned int InSpeaker,
-                                                       unsigned int InListener, float Health)
-    : FGcsLine(InSystem, InSpeaker, InListener)
+CGcsLineCombatTakingDamage::CGcsLineCombatTakingDamage(CSystemInfo* inSystem,
+                                                       unsigned int inSpeaker,
+                                                       unsigned int inListener, float health)
+    : CGcsLine(inSystem, inSpeaker, inListener)
 {
     // FUN_06edc370.
     if (!HasCombatVoiceRoles(this))
         return;
     if (rand() / 32768 != 0)
         return;
-    PermutationIds = IDS_COMM_ORDER_1;
-    TextIds.reserve(1);
+    m_PermutationIDs = IDS_COMM_ORDER_1;
+    m_TextIDs.reserve(1);
     // Double DAT_06fb6aa0 (0.49); unordered is not "below".
-    char const* const Name = (double)Health < 0.49
+    char const* const name = (double)health < 0.49
                                  ? "gcs_combat_taking_damage_worst"
                                  : "gcs_combat_taking_damage";
-    PushText(MakeVoiceLineName(MakeTString64(Name).Data, "-", VoiceId).Data);
+    PushText(MakeVoiceLineName(MakeTString64(name).data, "-", m_VoiceID).data);
 }
 
-FGcsLineCombatInflictingDamage::FGcsLineCombatInflictingDamage(FSystemInfo* InSystem,
-                                                               unsigned int InSpeaker,
-                                                               unsigned int InListener,
-                                                               float Health)
-    : FGcsLine(InSystem, InSpeaker, InListener)
+CGcsLineCombatInflictingDamage::CGcsLineCombatInflictingDamage(CSystemInfo* inSystem,
+                                                               unsigned int inSpeaker,
+                                                               unsigned int inListener,
+                                                               float health)
+    : CGcsLine(inSystem, inSpeaker, inListener)
 {
     // FUN_06edc5d0: role 0x4000.
     if (!HasVoiceRoles(VOICE_ROLE_COMBAT_LEV_1))
         return;
     if (rand() / 32768 != 0)
         return;
-    PermutationIds = IDS_COMM_ORDER_1;
-    TextIds.reserve(1);
+    m_PermutationIDs = IDS_COMM_ORDER_1;
+    m_TextIDs.reserve(1);
     // Double DAT_06fb6b00 (0.33); unordered is not "below".
-    char const* const Name = (double)Health < 0.33
+    char const* const name = (double)health < 0.33
                                  ? "gcs_combat_inflicting_damage_worst"
                                  : "gcs_combat_inflicting_damage";
-    PushText(MakeVoiceLineName(MakeTString64(Name).Data, "-", VoiceId).Data);
+    PushText(MakeVoiceLineName(MakeTString64(name).data, "-", m_VoiceID).data);
 }
 
-FGcsLineCombatInSights::FGcsLineCombatInSights(FSystemInfo* InSystem, unsigned int InSpeaker,
-                                               unsigned int InListener)
-    : FGcsLine(InSystem, InSpeaker, InListener)
+CGcsLineCombatInSights::CGcsLineCombatInSights(CSystemInfo* inSystem, unsigned int inSpeaker,
+                                               unsigned int inListener)
+    : CGcsLine(inSystem, inSpeaker, inListener)
 {
     // FUN_06edc800.
     BuildSingleVoiceLine(VOICE_ROLE_COMBAT_LEV_1, "gcs_combat_insights");
 }
 
-FGcsLineCombatHasInSights::FGcsLineCombatHasInSights(FSystemInfo* InSystem,
-                                                     unsigned int InSpeaker,
-                                                     unsigned int InListener)
-    : FGcsLine(InSystem, InSpeaker, InListener)
+CGcsLineCombatHasInSights::CGcsLineCombatHasInSights(CSystemInfo* inSystem,
+                                                     unsigned int inSpeaker,
+                                                     unsigned int inListener)
+    : CGcsLine(inSystem, inSpeaker, inListener)
 {
     // FUN_06edc9f0.
     BuildSingleVoiceLine(VOICE_ROLE_COMBAT_LEV_1, "gcs_combat_hasinsights");
 }
 
-FGcsLineCombatRejoiningForm::FGcsLineCombatRejoiningForm(FSystemInfo* InSystem,
-                                                         unsigned int InSpeaker,
-                                                         unsigned int InListener)
-    : FGcsLine(InSystem, InSpeaker, InListener)
+CGcsLineCombatRejoiningForm::CGcsLineCombatRejoiningForm(CSystemInfo* inSystem,
+                                                         unsigned int inSpeaker,
+                                                         unsigned int inListener)
+    : CGcsLine(inSystem, inSpeaker, inListener)
 {
     // FUN_06edcbe0.
     BuildSingleVoiceLine(VOICE_ROLE_COMBAT_LEV_1, "gcs_combat_rejoiningform");
 }
 
-FGcsLineCombatOrderDisengage::FGcsLineCombatOrderDisengage(FSystemInfo* InSystem,
-                                                           unsigned int InSpeaker,
-                                                           unsigned int InListener)
-    : FGcsLine(InSystem, InSpeaker, InListener)
+CGcsLineCombatOrderDisengage::CGcsLineCombatOrderDisengage(CSystemInfo* inSystem,
+                                                           unsigned int inSpeaker,
+                                                           unsigned int inListener)
+    : CGcsLine(inSystem, inSpeaker, inListener)
 {
     // FUN_06edcdd0: role 0x4000.
     if (!HasVoiceRoles(VOICE_ROLE_COMBAT_LEV_1))
         return;
     if (rand() / 32768 != 0)
         return;
-    PermutationIds = IDS_COMM_ORDER_2;
-    TextIds.reserve(2);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_order_disengage").Data, "-",
-                               VoiceId).Data);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_announce_allclear").Data, "-",
-                               VoiceId).Data);
+    m_PermutationIDs = IDS_COMM_ORDER_2;
+    m_TextIDs.reserve(2);
+    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_order_disengage").data, "-",
+                               m_VoiceID).data);
+    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_announce_allclear").data, "-",
+                               m_VoiceID).data);
 }
 
-FGcsLineCombatAllClear::FGcsLineCombatAllClear(FSystemInfo* InSystem, unsigned int InSpeaker,
-                                               unsigned int InListener)
-    : FGcsLine(InSystem, InSpeaker, InListener)
+CGcsLineCombatAllClear::CGcsLineCombatAllClear(CSystemInfo* inSystem, unsigned int inSpeaker,
+                                               unsigned int inListener)
+    : CGcsLine(inSystem, inSpeaker, inListener)
 {
     // FUN_06edd000.
     BuildSingleVoiceLine(VOICE_ROLE_COMBAT_LEV_1, "gcs_combat_announce_allclear");
 }
 
-FGcsLineCombatResumeTrade::FGcsLineCombatResumeTrade(FSystemInfo* InSystem,
-                                                     unsigned int InSpeaker,
-                                                     unsigned int InListener)
-    : FGcsLine(InSystem, InSpeaker, InListener)
+CGcsLineCombatResumeTrade::CGcsLineCombatResumeTrade(CSystemInfo* inSystem,
+                                                     unsigned int inSpeaker,
+                                                     unsigned int inListener)
+    : CGcsLine(inSystem, inSpeaker, inListener)
 {
     // FUN_06edd1f0: role 0xc004; the ship is not null-tested.
     if (!HasVoiceRoles(VOICE_ROLE_COMBAT_LEV_3))
         return;
-    FContentSpaceObj* const Ship = System->FindShip(Speaker);
+    CContentSpaceObj* const ship = m_System->FindShip(m_Speaker);
     if (rand() / 32768 != 0)
         return;
-    PermutationIds = IDS_COMM_ORDER_3;
-    TextIds.reserve(3);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_resume_trade").Data, "+",
-                               VoiceId).Data);
+    m_PermutationIDs = IDS_COMM_ORDER_3;
+    m_TextIDs.reserve(3);
+    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_resume_trade").data, "+",
+                               m_VoiceID).data);
     PushText("gcs_misc_to");
     // The guide's first target (slot +0x34), its place.
-    unsigned int TargetId1 = 0;
-    unsigned int TargetId2 = 0;
-    FContentBase* TargetBase1 = nullptr;
-    FContentBase* TargetBase2 = nullptr;
-    GetShipGuide(Ship)->GetTargets(&TargetId1, &TargetId2, &TargetBase1, &TargetBase2);
-    PushText(MakeObjectLocationName(TargetId1).Data);
+    unsigned int targetID1 = 0;
+    unsigned int targetID2 = 0;
+    CContentBase* targetBase1 = nullptr;
+    CContentBase* targetBase2 = nullptr;
+    GetShipGuide(ship)->GetTargets(&targetID1, &targetID2, &targetBase1, &targetBase2);
+    PushText(MakeObjectLocationName(targetID1).data);
 }
 
-FGcsLineCombatResumePatrol::FGcsLineCombatResumePatrol(FSystemInfo* InSystem,
-                                                       unsigned int InSpeaker,
-                                                       unsigned int InListener)
-    : FGcsLine(InSystem, InSpeaker, InListener)
+CGcsLineCombatResumePatrol::CGcsLineCombatResumePatrol(CSystemInfo* inSystem,
+                                                       unsigned int inSpeaker,
+                                                       unsigned int inListener)
+    : CGcsLine(inSystem, inSpeaker, inListener)
 {
     // FUN_06edd500.
     BuildSingleVoiceLine(VOICE_ROLE_COMBAT_LEV_2, "gcs_combat_resume_patrol");
 }
 
-FGcsLineCombatEngaging::FGcsLineCombatEngaging(FSystemInfo* InSystem, unsigned int InSpeaker,
-                                               unsigned int InTarget)
-    : FGcsLine(InSystem, InSpeaker, 0)
+CGcsLineCombatEngaging::CGcsLineCombatEngaging(CSystemInfo* inSystem, unsigned int inSpeaker,
+                                               unsigned int inTarget)
+    : CGcsLine(inSystem, inSpeaker, 0)
 {
     // FUN_06edd6f0: the listener is 0, NOT the target -- SendComm goes to receiver 0 and the
     // client plays it as chatter on channel B (no talking head, HUD_Comm 004ce26c). InTarget
@@ -1478,589 +1478,589 @@ FGcsLineCombatEngaging::FGcsLineCombatEngaging(FSystemInfo* InSystem, unsigned i
     if (!HasVoiceRoles(VOICE_ROLE_COMBAT_LEV_2))
         return;
     // The speaker's ship lookup is unused.
-    System->FindShip(Speaker);
-    FContentSpaceObj* const Target = System->FindShip(InTarget);
-    if (Target == nullptr)
+    m_System->FindShip(m_Speaker);
+    CContentSpaceObj* const target = m_System->FindShip(inTarget);
+    if (target == nullptr)
     {
-        System = nullptr;
+        m_System = nullptr;
         return;
     }
     if (rand() / 32768 != 0)
         return;
-    PermutationIds = IDS_COMM_ORDER_4;
-    TextIds.reserve(4);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_engaging").Data, "+", VoiceId).Data);
-    PushText(MakeShortFactionName(Target).Data);
-    if (TextIds.back() == 0)
+    m_PermutationIDs = IDS_COMM_ORDER_4;
+    m_TextIDs.reserve(4);
+    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_engaging").data, "+", m_VoiceID).data);
+    PushText(MakeShortFactionName(target).data);
+    if (m_TextIDs.back() == 0)
     {
-        System = nullptr;
+        m_System = nullptr;
         return;
     }
-    PushText(MakeObjectReferenceName(kGcsObjectReferenceFormationDesig, Target, nullptr).Data);
-    if (TextIds.back() == 0)
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, target, nullptr).data);
+    if (m_TextIDs.back() == 0)
     {
-        System = nullptr;
+        m_System = nullptr;
         return;
     }
-    PushText(MakeObjectReferenceName(kGcsObjectReferenceNumber, Target, "-").Data);
-    if (TextIds.back() == 0)
-        System = nullptr;
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, target, "-").data);
+    if (m_TextIDs.back() == 0)
+        m_System = nullptr;
 }
 
-FGcsLineCombatNoEngaging::FGcsLineCombatNoEngaging(FSystemInfo* InSystem,
-                                                   unsigned int InSpeaker,
-                                                   unsigned int InListener, int Reason)
-    : FGcsLine(InSystem, InSpeaker, InListener)
+CGcsLineCombatNoEngaging::CGcsLineCombatNoEngaging(CSystemInfo* inSystem,
+                                                   unsigned int inSpeaker,
+                                                   unsigned int inListener, int reason)
+    : CGcsLine(inSystem, inSpeaker, inListener)
 {
     // FUN_06edda20: role 0x4.
     if (!HasVoiceRoles(VOICE_ROLE_COMBAT_LEV_2))
         return;
     if (rand() / 32768 != 0)
         return;
-    PermutationIds = IDS_COMM_ORDER_2;
-    TextIds.reserve(2);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_noengaging").Data, "+", VoiceId).Data);
-    PushText(Reason == 2 ? "gcs_combat_noengagereason_tootough_01-"
+    m_PermutationIDs = IDS_COMM_ORDER_2;
+    m_TextIDs.reserve(2);
+    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_noengaging").data, "+", m_VoiceID).data);
+    PushText(reason == 2 ? "gcs_combat_noengagereason_tootough_01-"
                          : "gcs_combat_noengagereason_toofar_01-");
 }
 
-FGcsLineCombatAskEngage::FGcsLineCombatAskEngage(FSystemInfo* InSystem, unsigned int InSpeaker,
-                                                 unsigned int InListener)
-    : FGcsLine(InSystem, InSpeaker, InListener)
+CGcsLineCombatAskEngage::CGcsLineCombatAskEngage(CSystemInfo* inSystem, unsigned int inSpeaker,
+                                                 unsigned int inListener)
+    : CGcsLine(inSystem, inSpeaker, inListener)
 {
     // FUN_06eddc10.
     BuildSingleVoiceLine(VOICE_ROLE_COMBAT_LEV_2, "gcs_combat_askengage");
 }
 
-FGcsLineCombatOrderEngage::FGcsLineCombatOrderEngage(FSystemInfo* InSystem,
-                                                     unsigned int InSpeaker,
-                                                     unsigned int InListener)
-    : FGcsLine(InSystem, InSpeaker, InListener)
+CGcsLineCombatOrderEngage::CGcsLineCombatOrderEngage(CSystemInfo* inSystem,
+                                                     unsigned int inSpeaker,
+                                                     unsigned int inListener)
+    : CGcsLine(inSystem, inSpeaker, inListener)
 {
     // FUN_06edde00.
     BuildSingleVoiceLine(VOICE_ROLE_COMBAT_LEV_1, "gcs_combat_order_engage");
 }
 
-FGcsLineCombatOrderNoEngage::FGcsLineCombatOrderNoEngage(FSystemInfo* InSystem,
-                                                         unsigned int InSpeaker,
-                                                         unsigned int InListener, int Reason)
-    : FGcsLine(InSystem, InSpeaker, InListener)
+CGcsLineCombatOrderNoEngage::CGcsLineCombatOrderNoEngage(CSystemInfo* inSystem,
+                                                         unsigned int inSpeaker,
+                                                         unsigned int inListener, int reason)
+    : CGcsLine(inSystem, inSpeaker, inListener)
 {
     // FUN_06eddff0: FUN_06edda20 with "gcs_combat_order_noengage" and "-".
     if (!HasVoiceRoles(VOICE_ROLE_COMBAT_LEV_2))
         return;
     if (rand() / 32768 != 0)
         return;
-    PermutationIds = IDS_COMM_ORDER_2;
-    TextIds.reserve(2);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_order_noengage").Data, "-",
-                               VoiceId).Data);
-    PushText(Reason == 2 ? "gcs_combat_noengagereason_tootough_01-"
+    m_PermutationIDs = IDS_COMM_ORDER_2;
+    m_TextIDs.reserve(2);
+    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_order_noengage").data, "-",
+                               m_VoiceID).data);
+    PushText(reason == 2 ? "gcs_combat_noengagereason_tootough_01-"
                          : "gcs_combat_noengagereason_toofar_01-");
 }
 
-FGcsLineCombatEnemySighted::FGcsLineCombatEnemySighted(FSystemInfo* InSystem,
-                                                       unsigned int InSpeaker,
-                                                       unsigned int InListener)
-    : FGcsLine(InSystem, InSpeaker, InListener)
+CGcsLineCombatEnemySighted::CGcsLineCombatEnemySighted(CSystemInfo* inSystem,
+                                                       unsigned int inSpeaker,
+                                                       unsigned int inListener)
+    : CGcsLine(inSystem, inSpeaker, inListener)
 {
     // FUN_06ede1e0.
     BuildSingleVoiceLine(VOICE_ROLE_COMBAT_LEV_1, "gcs_combat_announce_enemysighted");
 }
 
-FGcsLineCombatAskForHelp::FGcsLineCombatAskForHelp(FSystemInfo* InSystem,
-                                                   unsigned int InSpeaker,
-                                                   unsigned int InListener)
-    : FGcsLine(InSystem, InSpeaker, InListener)
+CGcsLineCombatAskForHelp::CGcsLineCombatAskForHelp(CSystemInfo* inSystem,
+                                                   unsigned int inSpeaker,
+                                                   unsigned int inListener)
+    : CGcsLine(inSystem, inSpeaker, inListener)
 {
     // FUN_06ede3d0: role 0x4; the listener's ship is not null-tested.
     if (!HasVoiceRoles(VOICE_ROLE_COMBAT_LEV_2))
         return;
-    FContentSpaceObj* const Ship = System->FindShip(Listener);
+    CContentSpaceObj* const ship = m_System->FindShip(m_Listener);
     if (rand() / 32768 != 0)
         return;
-    PermutationIds = IDS_COMM_ORDER_4;
-    TextIds.reserve(4);
+    m_PermutationIDs = IDS_COMM_ORDER_4;
+    m_TextIDs.reserve(4);
     // Retail calls GetFactionProps directly here; same outcome.
-    PushText(MakeShortFactionName(Ship).Data);
-    PushText(MakeObjectReferenceName(kGcsObjectReferenceFormationDesig, Ship, nullptr).Data);
-    PushText(MakeObjectReferenceName(kGcsObjectReferenceNumber, Ship, "-").Data);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_askforhelp").Data, "-", VoiceId).Data);
+    PushText(MakeShortFactionName(ship).data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, ship, nullptr).data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, ship, "-").data);
+    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_askforhelp").data, "-", m_VoiceID).data);
 }
 
-FGcsLineCombatComingIn::FGcsLineCombatComingIn(FSystemInfo* InSystem, unsigned int InSpeaker,
-                                               unsigned int InListener)
-    : FGcsLine(InSystem, InSpeaker, InListener)
+CGcsLineCombatComingIn::CGcsLineCombatComingIn(CSystemInfo* inSystem, unsigned int inSpeaker,
+                                               unsigned int inListener)
+    : CGcsLine(inSystem, inSpeaker, inListener)
 {
     // FUN_06ede6c0: role 0x4; the ship is not null-tested.
     if (!HasVoiceRoles(VOICE_ROLE_COMBAT_LEV_2))
         return;
-    FContentSpaceObj* const Ship = System->FindShip(Speaker);
+    CContentSpaceObj* const ship = m_System->FindShip(m_Speaker);
     if (rand() / 32768 != 0)
         return;
-    PermutationIds = IDS_COMM_ORDER_2;
-    TextIds.reserve(2);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_misc_ack").Data, "-", VoiceId).Data);
-    PushText(MakeFormationVoiceLineName(Ship, "gcs_combat_comingin", "-", VoiceId).Data);
+    m_PermutationIDs = IDS_COMM_ORDER_2;
+    m_TextIDs.reserve(2);
+    PushText(MakeVoiceLineName(MakeTString64("gcs_misc_ack").data, "-", m_VoiceID).data);
+    PushText(MakeFormationVoiceLineName(ship, "gcs_combat_comingin", "-", m_VoiceID).data);
 }
 
-FGcsLineCombatOfferHelp::FGcsLineCombatOfferHelp(FSystemInfo* InSystem, unsigned int InSpeaker,
-                                                 unsigned int InListener)
-    : FGcsLine(InSystem, InSpeaker, InListener)
+CGcsLineCombatOfferHelp::CGcsLineCombatOfferHelp(CSystemInfo* inSystem, unsigned int inSpeaker,
+                                                 unsigned int inListener)
+    : CGcsLine(inSystem, inSpeaker, inListener)
 {
     // FUN_06ede9b0: role 0x4; neither ship is null-tested.
     if (!HasVoiceRoles(VOICE_ROLE_COMBAT_LEV_2))
         return;
-    FContentSpaceObj* const SpeakerShip = System->FindShip(Speaker);
-    FContentSpaceObj* const ListenerShip = System->FindShip(Listener);
+    CContentSpaceObj* const speakerShip = m_System->FindShip(m_Speaker);
+    CContentSpaceObj* const listenerShip = m_System->FindShip(m_Listener);
     if (rand() / 32768 != 0)
         return;
-    PermutationIds = IDS_COMM_ORDER_9;
-    TextIds.reserve(9);
+    m_PermutationIDs = IDS_COMM_ORDER_9;
+    m_TextIDs.reserve(9);
     PushText("gcs_misc_thisis+");
-    PushText(MakeShortFactionName(SpeakerShip).Data);
-    PushText(MakeObjectReferenceName(kGcsObjectReferenceFormationDesig, SpeakerShip, nullptr).Data);
-    PushText(MakeObjectReferenceName(kGcsObjectReferenceNumber, SpeakerShip, nullptr).Data);
+    PushText(MakeShortFactionName(speakerShip).data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, speakerShip, nullptr).data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, speakerShip, nullptr).data);
     PushText("gcs_misc_to");
-    PushText(MakeShortFactionName(ListenerShip).Data);
-    PushText(MakeObjectReferenceName(kGcsObjectReferenceFormationDesig, ListenerShip, nullptr).Data);
-    PushText(MakeObjectReferenceName(kGcsObjectReferenceNumber, ListenerShip, "-").Data);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_offerhelp").Data, "-", VoiceId).Data);
+    PushText(MakeShortFactionName(listenerShip).data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, listenerShip, nullptr).data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, listenerShip, "-").data);
+    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_offerhelp").data, "-", m_VoiceID).data);
 }
 
-FGcsLineCombatRetreatTowards::FGcsLineCombatRetreatTowards(FSystemInfo* InSystem,
-                                                           unsigned int InSpeaker,
-                                                           unsigned int InListener, int Reason)
-    : FGcsLine(InSystem, InSpeaker, InListener)
+CGcsLineCombatRetreatTowards::CGcsLineCombatRetreatTowards(CSystemInfo* inSystem,
+                                                           unsigned int inSpeaker,
+                                                           unsigned int inListener, int reason)
+    : CGcsLine(inSystem, inSpeaker, inListener)
 {
     // FUN_06ededd0: role 0xc004; the ship is not null-tested.
     if (!HasVoiceRoles(VOICE_ROLE_COMBAT_LEV_3))
         return;
-    FContentSpaceObj* const Ship = System->FindShip(Speaker);
+    CContentSpaceObj* const ship = m_System->FindShip(m_Speaker);
     if (rand() / 32768 != 0)
         return;
-    PermutationIds = IDS_COMM_ORDER_4;
-    TextIds.reserve(4);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_misc_attentionallwingmen").Data, "+",
-                               VoiceId).Data);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_order_retreattowards").Data, "+",
-                               VoiceId).Data);
+    m_PermutationIDs = IDS_COMM_ORDER_4;
+    m_TextIDs.reserve(4);
+    PushText(MakeVoiceLineName(MakeTString64("gcs_misc_attentionallwingmen").data, "+",
+                               m_VoiceID).data);
+    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_order_retreattowards").data, "+",
+                               m_VoiceID).data);
     // The guide's first target (slot +0x34), its place.
-    unsigned int TargetId1 = 0;
-    unsigned int TargetId2 = 0;
-    FContentBase* TargetBase1 = nullptr;
-    FContentBase* TargetBase2 = nullptr;
-    GetShipGuide(Ship)->GetTargets(&TargetId1, &TargetId2, &TargetBase1, &TargetBase2);
-    PushText(MakeObjectLocationName(TargetId1).Data);
-    PushText(MakeFleeReasonName(Reason, VoiceId).Data);
+    unsigned int targetID1 = 0;
+    unsigned int targetID2 = 0;
+    CContentBase* targetBase1 = nullptr;
+    CContentBase* targetBase2 = nullptr;
+    GetShipGuide(ship)->GetTargets(&targetID1, &targetID2, &targetBase1, &targetBase2);
+    PushText(MakeObjectLocationName(targetID1).data);
+    PushText(MakeFleeReasonName(reason, m_VoiceID).data);
 }
 
-FGcsLineCombatAnnounceFlee::FGcsLineCombatAnnounceFlee(FSystemInfo* InSystem,
-                                                       unsigned int InSpeaker,
-                                                       unsigned int InListener, int Reason)
-    : FGcsLine(InSystem, InSpeaker, InListener)
+CGcsLineCombatAnnounceFlee::CGcsLineCombatAnnounceFlee(CSystemInfo* inSystem,
+                                                       unsigned int inSpeaker,
+                                                       unsigned int inListener, int reason)
+    : CGcsLine(inSystem, inSpeaker, inListener)
 {
     // FUN_06edf160: role 0x4.
     if (!HasVoiceRoles(VOICE_ROLE_COMBAT_LEV_2))
         return;
     if (rand() / 32768 != 0)
         return;
-    PermutationIds = IDS_COMM_ORDER_2;
-    TextIds.reserve(2);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_announce_flee").Data, "-",
-                               VoiceId).Data);
+    m_PermutationIDs = IDS_COMM_ORDER_2;
+    m_TextIDs.reserve(2);
+    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_announce_flee").data, "-",
+                               m_VoiceID).data);
     // FUN_06eec030 inlined.
-    PushText(MakeFleeReasonName(Reason, VoiceId).Data);
+    PushText(MakeFleeReasonName(reason, m_VoiceID).data);
 }
 
-FGcsLineCombatFriendlyFire::FGcsLineCombatFriendlyFire(FSystemInfo* InSystem,
-                                                       unsigned int InSpeaker,
-                                                       unsigned int InListener)
-    : FGcsLine(InSystem, InSpeaker, InListener)
+CGcsLineCombatFriendlyFire::CGcsLineCombatFriendlyFire(CSystemInfo* inSystem,
+                                                       unsigned int inSpeaker,
+                                                       unsigned int inListener)
+    : CGcsLine(inSystem, inSpeaker, inListener)
 {
     // FUN_06edf3c0.
     BuildSingleVoiceLine(VOICE_ROLE_COMBAT_LEV_1, "gcs_combat_announce_ff");
 }
 
-FGcsLineCombatDrift::FGcsLineCombatDrift(FSystemInfo* InSystem, unsigned int InSpeaker,
-                                         unsigned int InListener)
-    : FGcsLine(InSystem, InSpeaker, InListener)
+CGcsLineCombatDrift::CGcsLineCombatDrift(CSystemInfo* inSystem, unsigned int inSpeaker,
+                                         unsigned int inListener)
+    : CGcsLine(inSystem, inSpeaker, inListener)
 {
     // FUN_06edf5b0.
     BuildSingleVoiceLine(VOICE_ROLE_COMBAT_LEV_1, "gcs_combat_announce_combatdrift");
 }
 
-FGcsLineStationAllClear::FGcsLineStationAllClear(FSystemInfo* InSystem, unsigned int InSpeaker,
-                                                 unsigned int InListener)
-    : FGcsLine(InSystem, InSpeaker, InListener)
+CGcsLineStationAllClear::CGcsLineStationAllClear(CSystemInfo* inSystem, unsigned int inSpeaker,
+                                                 unsigned int inListener)
+    : CGcsLine(inSystem, inSpeaker, inListener)
 {
     // FUN_06ee1830: role 0x800.
     if (!HasVoiceRoles(VOICE_ROLE_COMBAT_DOCK))
         return;
     if (rand() / 32768 != 0)
         return;
-    PermutationIds = IDS_COMM_ORDER_4;
-    TextIds.reserve(4);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_attentionallunits").Data, "-",
-                               VoiceId).Data);
+    m_PermutationIDs = IDS_COMM_ORDER_4;
+    m_TextIDs.reserve(4);
+    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_attentionallunits").data, "-",
+                               m_VoiceID).data);
     PushText("gcs_misc_thisis+");
-    PushText(MakeObjectLocationName(Speaker).Data);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_announce_allclear").Data, "-",
-                               VoiceId).Data);
+    PushText(MakeObjectLocationName(m_Speaker).data);
+    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_announce_allclear").data, "-",
+                               m_VoiceID).data);
 }
 
-FGcsLineStationEngage::FGcsLineStationEngage(FSystemInfo* InSystem, unsigned int InSpeaker,
-                                             unsigned int InListener)
-    : FGcsLine(InSystem, InSpeaker, InListener)
+CGcsLineStationEngage::CGcsLineStationEngage(CSystemInfo* inSystem, unsigned int inSpeaker,
+                                             unsigned int inListener)
+    : CGcsLine(inSystem, inSpeaker, inListener)
 {
     // FUN_06ee1b50: role 0x800.
     if (!HasVoiceRoles(VOICE_ROLE_COMBAT_DOCK))
         return;
     // An empty place ends the ctor with System kept and no text.
-    TString<0x40> const Place = MakeObjectLocationName(Speaker);
-    if (Place.Length == 0)
+    FixedString<0x40> const place = MakeObjectLocationName(m_Speaker);
+    if (place.length == 0)
         return;
-    int const Pick = (rand() * 2) / 32768;
-    if (Pick == 1)
+    int const pick = (rand() * 2) / 32768;
+    if (pick == 1)
     {
-        PermutationIds = IDS_COMM_ORDER_4;
-        TextIds.reserve(4);
-        PushText(MakeVoiceLineName(MakeTString64("gcs_combat_attentionallunits").Data, "-",
-                                   VoiceId).Data);
+        m_PermutationIDs = IDS_COMM_ORDER_4;
+        m_TextIDs.reserve(4);
+        PushText(MakeVoiceLineName(MakeTString64("gcs_combat_attentionallunits").data, "-",
+                                   m_VoiceID).data);
         PushText("gcs_misc_thisis+");
-        PushText(Place.Data);
-        PushText(MakeVoiceLineName(MakeTString64("gcs_combat_announce_engage").Data, "-",
-                                   VoiceId).Data);
+        PushText(place.data);
+        PushText(MakeVoiceLineName(MakeTString64("gcs_combat_announce_engage").data, "-",
+                                   m_VoiceID).data);
         return;
     }
-    if (Pick != 0)
+    if (pick != 0)
         return;
-    PermutationIds = IDS_COMM_ORDER_1;
-    TextIds.reserve(1);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_manturrets").Data, "-", VoiceId).Data);
+    m_PermutationIDs = IDS_COMM_ORDER_1;
+    m_TextIDs.reserve(1);
+    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_manturrets").data, "-", m_VoiceID).data);
 }
 
 // ---------------------------------------------------------------------------------------
-// Scan lines (FGcsScanConversation)
+// Scan lines (CGcsScanConversation)
 // ---------------------------------------------------------------------------------------
 
-FGcsLineScanAnnounce::FGcsLineScanAnnounce(FSystemInfo* InSystem, unsigned int InSpeaker,
-                                           unsigned int InListener)
-    : FGcsLine(InSystem, InSpeaker, InListener)
+CGcsLineScanAnnounce::CGcsLineScanAnnounce(CSystemInfo* inSystem, unsigned int inSpeaker,
+                                           unsigned int inListener)
+    : CGcsLine(inSystem, inSpeaker, inListener)
 {
     // FUN_06ee5c20: role 0x8; neither ship is null-tested.
     if (!HasVoiceRoles(VOICE_ROLE_SCAN))
         return;
-    FContentSpaceObj* const SpeakerShip = System->FindShip(Speaker);
-    FContentSpaceObj* const ListenerShip = System->FindShip(Listener);
+    CContentSpaceObj* const speakerShip = m_System->FindShip(m_Speaker);
+    CContentSpaceObj* const listenerShip = m_System->FindShip(m_Listener);
     if (rand() / 32768 != 0)
         return;
-    PermutationIds = IDS_COMM_ORDER_11;
-    TextIds.reserve(11);
+    m_PermutationIDs = IDS_COMM_ORDER_11;
+    m_TextIDs.reserve(11);
     PushText("gcs_misc_thisis+");
-    PushText(MakeShortFactionName(SpeakerShip).Data);
-    PushText(MakeObjectReferenceName(kGcsObjectReferenceFormationDesig, SpeakerShip, nullptr).Data);
-    PushText(MakeObjectReferenceName(kGcsObjectReferenceNumber, SpeakerShip, nullptr).Data);
+    PushText(MakeShortFactionName(speakerShip).data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, speakerShip, nullptr).data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, speakerShip, nullptr).data);
     PushText("gcs_misc_to");
-    PushText(MakeShortFactionName(ListenerShip).Data);
-    PushText(MakeObjectReferenceName(kGcsObjectReferenceFormationDesig, ListenerShip, nullptr).Data);
-    PushText(MakeObjectReferenceName(kGcsObjectReferenceNumber, ListenerShip, nullptr).Data);
+    PushText(MakeShortFactionName(listenerShip).data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, listenerShip, nullptr).data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, listenerShip, nullptr).data);
     PushText("gcs_misc_dash");
-    PushText(MakeObjectReferenceName(kGcsObjectReferenceRolledNumber, ListenerShip, nullptr).Data);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_scan_announce").Data, "-", VoiceId).Data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_ROLLED_NUMBER, listenerShip, nullptr).data);
+    PushText(MakeVoiceLineName(MakeTString64("gcs_scan_announce").data, "-", m_VoiceID).data);
 }
 
-FGcsLineScanNothingFound::FGcsLineScanNothingFound(FSystemInfo* InSystem,
-                                                   unsigned int InSpeaker,
-                                                   unsigned int InListener)
-    : FGcsLine(InSystem, InSpeaker, InListener)
+CGcsLineScanNothingFound::CGcsLineScanNothingFound(CSystemInfo* inSystem,
+                                                   unsigned int inSpeaker,
+                                                   unsigned int inListener)
+    : CGcsLine(inSystem, inSpeaker, inListener)
 {
     // FUN_06ee6090.
     BuildSingleVoiceLine(VOICE_ROLE_SCAN, "gcs_scan_nothingfound");
 }
 
-FGcsLineScanOrderDrop::FGcsLineScanOrderDrop(FSystemInfo* InSystem, unsigned int InSpeaker,
-                                             unsigned int InListener)
-    : FGcsLine(InSystem, InSpeaker, InListener)
+CGcsLineScanOrderDrop::CGcsLineScanOrderDrop(CSystemInfo* inSystem, unsigned int inSpeaker,
+                                             unsigned int inListener)
+    : CGcsLine(inSystem, inSpeaker, inListener)
 {
     // FUN_06ee6280.
     BuildSingleVoiceLine(VOICE_ROLE_SCAN, "gcs_scan_orderdrop");
 }
 
-FGcsLineScanRefuse::FGcsLineScanRefuse(FSystemInfo* InSystem, unsigned int InSpeaker,
-                                       unsigned int InListener)
-    : FGcsLine(InSystem, InSpeaker, InListener)
+CGcsLineScanRefuse::CGcsLineScanRefuse(CSystemInfo* inSystem, unsigned int inSpeaker,
+                                       unsigned int inListener)
+    : CGcsLine(inSystem, inSpeaker, inListener)
 {
     // FUN_06ee6470.
     BuildSingleVoiceLine(VOICE_ROLE_SCAN, "gcs_scan_refuse");
 }
 
-FGcsLineScanComply::FGcsLineScanComply(FSystemInfo* InSystem, unsigned int InSpeaker,
-                                       unsigned int InListener)
-    : FGcsLine(InSystem, InSpeaker, InListener)
+CGcsLineScanComply::CGcsLineScanComply(CSystemInfo* inSystem, unsigned int inSpeaker,
+                                       unsigned int inListener)
+    : CGcsLine(inSystem, inSpeaker, inListener)
 {
     // FUN_06ee6660.
     BuildSingleVoiceLine(VOICE_ROLE_SCAN, "gcs_scan_comply");
 }
 
-FGcsLineScanAngry::FGcsLineScanAngry(FSystemInfo* InSystem, unsigned int InSpeaker,
-                                     unsigned int InListener)
-    : FGcsLine(InSystem, InSpeaker, InListener)
+CGcsLineScanAngry::CGcsLineScanAngry(CSystemInfo* inSystem, unsigned int inSpeaker,
+                                     unsigned int inListener)
+    : CGcsLine(inSystem, inSpeaker, inListener)
 {
     // FUN_06ee6850.
     BuildSingleVoiceLine(VOICE_ROLE_SCAN, "gcs_scan_angry");
 }
 
-FGcsLineScanHappy::FGcsLineScanHappy(FSystemInfo* InSystem, unsigned int InSpeaker,
-                                     unsigned int InListener)
-    : FGcsLine(InSystem, InSpeaker, InListener)
+CGcsLineScanHappy::CGcsLineScanHappy(CSystemInfo* inSystem, unsigned int inSpeaker,
+                                     unsigned int inListener)
+    : CGcsLine(inSystem, inSpeaker, inListener)
 {
     // FUN_06ee6a40.
     BuildSingleVoiceLine(VOICE_ROLE_SCAN, "gcs_scan_happy");
 }
 
-FGcsLineScanLootDestroyed::FGcsLineScanLootDestroyed(FSystemInfo* InSystem,
-                                                     unsigned int InSpeaker,
-                                                     unsigned int InListener)
-    : FGcsLine(InSystem, InSpeaker, InListener)
+CGcsLineScanLootDestroyed::CGcsLineScanLootDestroyed(CSystemInfo* inSystem,
+                                                     unsigned int inSpeaker,
+                                                     unsigned int inListener)
+    : CGcsLine(inSystem, inSpeaker, inListener)
 {
     // FUN_06ee6c30.
     BuildSingleVoiceLine(VOICE_ROLE_SCAN, "gcs_scan_lootdestroyed");
 }
 
 // ---------------------------------------------------------------------------------------
-// Fidget lines (FGcsFidgetConversation)
+// Fidget lines (CGcsFidgetConversation)
 // ---------------------------------------------------------------------------------------
 
-FGcsLineFidgetTradeRumor::FGcsLineFidgetTradeRumor(FSystemInfo* InSystem, unsigned int InSpeaker,
-                                                   unsigned int InListener)
-    : FGcsLine(InSystem, InSpeaker, InListener)
+CGcsLineFidgetTradeRumor::CGcsLineFidgetTradeRumor(CSystemInfo* inSystem, unsigned int inSpeaker,
+                                                   unsigned int inListener)
+    : CGcsLine(inSystem, inSpeaker, inListener)
 {
     // FUN_06edf950.
     BuildSingleVoiceLine(VOICE_ROLE_FIDGET, "gcs_fidget_traderumor");
 }
 
-FGcsLineFidgetTradeIHear::FGcsLineFidgetTradeIHear(FSystemInfo* InSystem, unsigned int InSpeaker,
-                                                   unsigned int InListener, unsigned int Good)
-    : FGcsLine(InSystem, InSpeaker, InListener)
+CGcsLineFidgetTradeIHear::CGcsLineFidgetTradeIHear(CSystemInfo* inSystem, unsigned int inSpeaker,
+                                                   unsigned int inListener, unsigned int good)
+    : CGcsLine(inSystem, inSpeaker, inListener)
 {
     // FUN_06edfb40: role 0x400.
     if (!HasVoiceRoles(VOICE_ROLE_FIDGET))
         return;
     if (rand() / 32768 != 0)
         return;
-    PermutationIds = IDS_COMM_ORDER_3;
-    TextIds.reserve(3);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_fidget_trade_ihear").Data, "+", VoiceId).Data);
+    m_PermutationIDs = IDS_COMM_ORDER_3;
+    m_TextIDs.reserve(3);
+    PushText(MakeVoiceLineName(MakeTString64("gcs_fidget_trade_ihear").data, "+", m_VoiceID).data);
     // The prefix status is ignored.
-    TString<0x40> GoodPrefix;
-    GoodPrefix.Length = 0;
-    GoodPrefix.Data[0] = '\0';
-    pub::TranslateGoodToMsgIdPrefix(Good, GoodPrefix);
-    PushText(GoodPrefix.Data);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_fidget_talkcargo").Data, "-", VoiceId).Data);
+    FixedString<0x40> goodPrefix;
+    goodPrefix.length = 0;
+    goodPrefix.data[0] = '\0';
+    pub::TranslateGoodToMsgIDPrefix(good, goodPrefix);
+    PushText(goodPrefix.data);
+    PushText(MakeVoiceLineName(MakeTString64("gcs_fidget_talkcargo").data, "-", m_VoiceID).data);
 }
 
-FGcsLineFidgetTradeSimple::FGcsLineFidgetTradeSimple(FSystemInfo* InSystem,
-                                                     unsigned int InSpeaker,
-                                                     unsigned int InListener)
-    : FGcsLine(InSystem, InSpeaker, InListener)
+CGcsLineFidgetTradeSimple::CGcsLineFidgetTradeSimple(CSystemInfo* inSystem,
+                                                     unsigned int inSpeaker,
+                                                     unsigned int inListener)
+    : CGcsLine(inSystem, inSpeaker, inListener)
 {
     // FUN_06edfde0.
     BuildSingleVoiceLine(VOICE_ROLE_FIDGET, "gcs_fidget_trade_simple");
 }
 
-FGcsLineFidgetStatusQuery::FGcsLineFidgetStatusQuery(FSystemInfo* InSystem,
-                                                     unsigned int InSpeaker,
-                                                     unsigned int InListener)
-    : FGcsLine(InSystem, InSpeaker, InListener)
+CGcsLineFidgetStatusQuery::CGcsLineFidgetStatusQuery(CSystemInfo* inSystem,
+                                                     unsigned int inSpeaker,
+                                                     unsigned int inListener)
+    : CGcsLine(inSystem, inSpeaker, inListener)
 {
     // FUN_06edffd0: role 0x400; the ship is not null-tested.
     if (!HasVoiceRoles(VOICE_ROLE_FIDGET))
         return;
-    FContentSpaceObj* const Ship = System->FindShip(Speaker);
+    CContentSpaceObj* const ship = m_System->FindShip(m_Speaker);
     if (rand() / 32768 != 0)
         return;
-    PermutationIds = IDS_COMM_ORDER_8;
-    TextIds.reserve(8);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_misc_attentionallwingmen").Data, "+", VoiceId)
-                 .Data);
+    m_PermutationIDs = IDS_COMM_ORDER_8;
+    m_TextIDs.reserve(8);
+    PushText(MakeVoiceLineName(MakeTString64("gcs_misc_attentionallwingmen").data, "+", m_VoiceID)
+                 .data);
     PushText("gcs_misc_thisis+");
-    PushText(MakeShortFactionName(Ship).Data);
-    PushText(MakeObjectReferenceName(kGcsObjectReferenceFormationDesig, Ship, nullptr).Data);
-    PushText(MakeObjectReferenceName(kGcsObjectReferenceNumber, Ship, nullptr).Data);
+    PushText(MakeShortFactionName(ship).data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, ship, nullptr).data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, ship, nullptr).data);
     PushText("gcs_misc_dash");
-    PushText(MakeObjectReferenceName(kGcsObjectReferenceRolledNumber, Ship, nullptr).Data);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_fidget_whatstatus").Data, "-", VoiceId).Data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_ROLLED_NUMBER, ship, nullptr).data);
+    PushText(MakeVoiceLineName(MakeTString64("gcs_fidget_whatstatus").data, "-", m_VoiceID).data);
 }
 
-FGcsLineFidgetStatusReport::FGcsLineFidgetStatusReport(FSystemInfo* InSystem,
-                                                       unsigned int InSpeaker,
-                                                       unsigned int InListener)
-    : FGcsLine(InSystem, InSpeaker, InListener)
+CGcsLineFidgetStatusReport::CGcsLineFidgetStatusReport(CSystemInfo* inSystem,
+                                                       unsigned int inSpeaker,
+                                                       unsigned int inListener)
+    : CGcsLine(inSystem, inSpeaker, inListener)
 {
     // FUN_06ee0390: role 0x400; the ship is not null-tested.
     if (!HasVoiceRoles(VOICE_ROLE_FIDGET))
         return;
-    FContentSpaceObj* const Ship = System->FindShip(Speaker);
+    CContentSpaceObj* const ship = m_System->FindShip(m_Speaker);
     if (rand() / 32768 != 0)
         return;
-    PermutationIds = IDS_COMM_ORDER_6;
-    TextIds.reserve(6);
+    m_PermutationIDs = IDS_COMM_ORDER_6;
+    m_TextIDs.reserve(6);
     PushText("gcs_misc_thisis+");
-    PushText(MakeObjectReferenceName(kGcsObjectReferenceFormationDesig, Ship, nullptr).Data);
-    PushText(MakeObjectReferenceName(kGcsObjectReferenceNumber, Ship, nullptr).Data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, ship, nullptr).data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, ship, nullptr).data);
     PushText("gcs_misc_dash");
-    PushText(MakeObjectReferenceName(kGcsObjectReferenceRolledNumber, Ship, nullptr).Data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_ROLLED_NUMBER, ship, nullptr).data);
     // The health (status not tested; GetRelativeHealth writes 0 first, so a failure gives 0).
-    float Health = 0.0f;
-    pub::SpaceObj::GetRelativeHealth(Ship->SpaceObjId, Health);
+    float health = 0.0f;
+    pub::SpaceObj::GetRelativeHealth(ship->m_SpaceObjID, health);
     // Double DAT_06fb7120 (0.3) / DAT_06fb70f0 (0.75) / DAT_06fb70c0 (1.0); unordered falls
     // through to "none".
-    char const* Name = "gcs_fidget_saystatus_damagenone";
-    if ((double)Health < 0.3)
-        Name = "gcs_fidget_saystatus_damagelarge";
-    else if ((double)Health < 0.75)
-        Name = "gcs_fidget_saystatus_damagemedium";
-    else if ((double)Health < 1.0)
-        Name = "gcs_fidget_saystatus_damagesmall";
-    PushText(MakeVoiceLineName(Name, "-", VoiceId).Data);
+    char const* name = "gcs_fidget_saystatus_damagenone";
+    if ((double)health < 0.3)
+        name = "gcs_fidget_saystatus_damagelarge";
+    else if ((double)health < 0.75)
+        name = "gcs_fidget_saystatus_damagemedium";
+    else if ((double)health < 1.0)
+        name = "gcs_fidget_saystatus_damagesmall";
+    PushText(MakeVoiceLineName(name, "-", m_VoiceID).data);
 }
 
-FGcsLineFidgetPatrolRumor::FGcsLineFidgetPatrolRumor(FSystemInfo* InSystem,
-                                                     unsigned int InSpeaker,
-                                                     unsigned int InListener)
-    : FGcsLine(InSystem, InSpeaker, InListener)
+CGcsLineFidgetPatrolRumor::CGcsLineFidgetPatrolRumor(CSystemInfo* inSystem,
+                                                     unsigned int inSpeaker,
+                                                     unsigned int inListener)
+    : CGcsLine(inSystem, inSpeaker, inListener)
 {
     // FUN_06ee06d0.
     BuildSingleVoiceLine(VOICE_ROLE_FIDGET, "gcs_fidget_patrolrumor");
 }
 
-FGcsLineFidgetPatrolSimple::FGcsLineFidgetPatrolSimple(FSystemInfo* InSystem,
-                                                       unsigned int InSpeaker,
-                                                       unsigned int InListener)
-    : FGcsLine(InSystem, InSpeaker, InListener)
+CGcsLineFidgetPatrolSimple::CGcsLineFidgetPatrolSimple(CSystemInfo* inSystem,
+                                                       unsigned int inSpeaker,
+                                                       unsigned int inListener)
+    : CGcsLine(inSystem, inSpeaker, inListener)
 {
     // FUN_06ee08c0.
     BuildSingleVoiceLine(VOICE_ROLE_FIDGET, "gcs_fidget_patrolsimple");
 }
 
-FGcsLineFidgetWaypointQuery::FGcsLineFidgetWaypointQuery(FSystemInfo* InSystem,
-                                                         unsigned int InSpeaker,
-                                                         unsigned int InListener)
-    : FGcsLine(InSystem, InSpeaker, InListener)
+CGcsLineFidgetWaypointQuery::CGcsLineFidgetWaypointQuery(CSystemInfo* inSystem,
+                                                         unsigned int inSpeaker,
+                                                         unsigned int inListener)
+    : CGcsLine(inSystem, inSpeaker, inListener)
 {
     // FUN_06ee0ab0: role 0x400. Retail looks the ship up (not null-tested) between GetVoiceID
     // and the voice record; both are plain lookups, so the port asks after the voice test.
     if (!HasVoiceRoles(VOICE_ROLE_FIDGET))
         return;
-    FContentSpaceObj* const Ship = System->FindShip(Speaker);
+    CContentSpaceObj* const ship = m_System->FindShip(m_Speaker);
     if (rand() / 32768 != 0)
         return;
-    PermutationIds = IDS_COMM_ORDER_7;
-    TextIds.reserve(7);
+    m_PermutationIDs = IDS_COMM_ORDER_7;
+    m_TextIDs.reserve(7);
     PushText("gcs_misc_thisis+");
-    PushText(MakeShortFactionName(Ship).Data);
-    PushText(MakeObjectReferenceName(kGcsObjectReferenceFormationDesig, Ship, nullptr).Data);
-    PushText(MakeObjectReferenceName(kGcsObjectReferenceNumber, Ship, nullptr).Data);
+    PushText(MakeShortFactionName(ship).data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, ship, nullptr).data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, ship, nullptr).data);
     PushText("gcs_misc_dash");
-    PushText(MakeObjectReferenceName(kGcsObjectReferenceRolledNumber, Ship, nullptr).Data);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_fidget_patrol_wpremainquery").Data, "-",
-                               VoiceId)
-                 .Data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_ROLLED_NUMBER, ship, nullptr).data);
+    PushText(MakeVoiceLineName(MakeTString64("gcs_fidget_patrol_wpremainquery").data, "-",
+                               m_VoiceID)
+                 .data);
 }
 
-FGcsLineFidgetPatrolStatus::FGcsLineFidgetPatrolStatus(FSystemInfo* InSystem,
-                                                       unsigned int InSpeaker,
-                                                       unsigned int InListener)
-    : FGcsLine(InSystem, InSpeaker, InListener)
+CGcsLineFidgetPatrolStatus::CGcsLineFidgetPatrolStatus(CSystemInfo* inSystem,
+                                                       unsigned int inSpeaker,
+                                                       unsigned int inListener)
+    : CGcsLine(inSystem, inSpeaker, inListener)
 {
     // FUN_06ee0e10: role 0x400; the ship lookup is moved after the voice test as in
     // FUN_06ee0ab0. Slot +0x4c is LAB_06f0b2d0.
     if (!HasVoiceRoles(VOICE_ROLE_FIDGET))
         return;
-    FContentSpaceObj* const Ship = System->FindShip(Speaker);
-    int const PointsToGo = static_cast<FPatrolGuide*>(GetShipGuide(Ship))->GetPathPointsToGo();
-    if (PointsToGo == 0)
+    CContentSpaceObj* const ship = m_System->FindShip(m_Speaker);
+    int const pointsToGo = static_cast<CPatrolGuide*>(GetShipGuide(ship))->GetPathPointsToGo();
+    if (pointsToGo == 0)
     {
         // No rand() test on this branch.
-        PermutationIds = IDS_COMM_ORDER_1;
-        TextIds.reserve(1);
-        PushText(MakeFormationVoiceLineName(Ship, "gcs_patrol_finished", "-", VoiceId).Data);
+        m_PermutationIDs = IDS_COMM_ORDER_1;
+        m_TextIDs.reserve(1);
+        PushText(MakeFormationVoiceLineName(ship, "gcs_patrol_finished", "-", m_VoiceID).data);
         return;
     }
     if (rand() / 32768 != 0)
         return;
-    PermutationIds = IDS_COMM_ORDER_3;
-    TextIds.reserve(3);
-    PushText(PointsToGo == 1 ? "gcs_patrol_wehaveonly+" : "gcs_patrol_wehave+");
-    TString<0x40> Number;
-    Number.Length = 0;
-    Number.Data[0] = '\0';
-    FormatTString64(&Number, "gcs_misc_number_%d%s", PointsToGo, "");
-    PushText(Number.Data);
-    PushText(PointsToGo == 1 ? "gcs_patrol_morewptogo-" : "gcs_patrol_morewpstogo-");
+    m_PermutationIDs = IDS_COMM_ORDER_3;
+    m_TextIDs.reserve(3);
+    PushText(pointsToGo == 1 ? "gcs_patrol_wehaveonly+" : "gcs_patrol_wehave+");
+    FixedString<0x40> number;
+    number.length = 0;
+    number.data[0] = '\0';
+    FormatTString64(&number, "gcs_misc_number_%d%s", pointsToGo, "");
+    PushText(number.data);
+    PushText(pointsToGo == 1 ? "gcs_patrol_morewptogo-" : "gcs_patrol_morewpstogo-");
 }
 
 // =======================================================================================
 // Conversations
 // =======================================================================================
 
-FGcsConversation::~FGcsConversation()
+CGcsConversation::~CGcsConversation()
 {
     // FUN_06ee2b70.
-    while (!Lines.empty())
+    while (!m_Lines.empty())
     {
-        if (Lines.front() != nullptr)
-            delete Lines.front();
-        Lines.erase(Lines.begin());
+        if (m_Lines.front() != nullptr)
+            delete m_Lines.front();
+        m_Lines.erase(m_Lines.begin());
     }
 }
 
-void FGcsConversation::Start()
+void CGcsConversation::Start()
 {
     // LAB_06ee1f40.
-    if (!Lines.empty())
-        Lines.front()->Play();
+    if (!m_Lines.empty())
+        m_Lines.front()->Play();
 }
 
-bool FGcsConversation::OnMessage(unsigned int const* Parms)
+bool CGcsConversation::OnMessage(unsigned int const* parms)
 {
     // FUN_06ee1f60.
-    for (std::vector<FGcsLine*>::iterator It = Lines.begin(); It != Lines.end(); ++It)
+    for (std::vector<CGcsLine*>::iterator it = m_Lines.begin(); it != m_Lines.end(); ++it)
     {
-        if (!(*It)->IsDone(Parms))
+        if (!(*it)->IsDone(parms))
             continue;
-        if (*It != nullptr)
-            delete *It;
-        It = Lines.erase(It);
-        if (It != Lines.end() && (*It)->CanPlay())
+        if (*it != nullptr)
+            delete *it;
+        it = m_Lines.erase(it);
+        if (it != m_Lines.end() && (*it)->CanPlay())
         {
-            (*It)->Play();
+            (*it)->Play();
             return true;
         }
-        bFinished = true;
+        m_Finished = true;
         return true;
     }
     return false;
 }
 
-bool FGcsConversation::IsFinished()
+bool CGcsConversation::IsFinished()
 {
     // LAB_06ed6da0.
-    return bFinished;
+    return m_Finished;
 }
 
-bool FGcsConversation::AddLine(FGcsLine* Line)
+bool CGcsConversation::AddLine(CGcsLine* line)
 {
     // The inline step of the conversation ctors (e.g. 06ee89a5).
-    if (Line->CanPlay())
+    if (line->CanPlay())
     {
-        Lines.insert(Lines.end(), 1, Line);
+        m_Lines.insert(m_Lines.end(), 1, line);
         return true;
     }
-    if (Line != nullptr)
-        delete Line;
+    if (line != nullptr)
+        delete line;
     return false;
 }
 
@@ -2068,124 +2068,124 @@ bool FGcsConversation::AddLine(FGcsLine* Line)
 // Conversation classes
 // ---------------------------------------------------------------------------------------
 
-FGcsLaunchConversation::FGcsLaunchConversation(FGcsLaunchEvent const* Event)
-    : System(Event->System)
-    , Speaker(Event->Speaker)
-    , Listener(Event->Listener)
-    , DockIndex(Event->DockIndex)
-    , TerminalType(Event->TerminalType)
+CGcsLaunchConversation::CGcsLaunchConversation(CGcsLaunchEvent const* event)
+    : m_System(event->m_System)
+    , m_Speaker(event->m_Speaker)
+    , m_Listener(event->m_Listener)
+    , m_DockIndex(event->m_DockIndex)
+    , m_TerminalType(event->m_TerminalType)
 {
     // FUN_06ee8880.
-    Lines.reserve(2);
-    if (!AddLine(new FGcsLineLaunchClearance(System, Speaker, Listener, TerminalType)))
+    m_Lines.reserve(2);
+    if (!AddLine(new CGcsLineLaunchClearance(m_System, m_Speaker, m_Listener, m_TerminalType)))
     {
-        System = nullptr;
+        m_System = nullptr;
         return;
     }
-    if (FindContentPlayerStateByShip(&Listener) != nullptr)
+    if (FindContentPlayerStateByShip(&m_Listener) != nullptr)
         return;
-    if (!AddLine(new FGcsLineAck(System, Listener, Speaker)))
-        System = nullptr;
+    if (!AddLine(new CGcsLineAck(m_System, m_Listener, m_Speaker)))
+        m_System = nullptr;
 }
 
-bool FGcsLaunchConversation::IsValid()
+bool CGcsLaunchConversation::IsValid()
 {
     // LAB_06ee8870.
-    return System != nullptr;
+    return m_System != nullptr;
 }
 
-FGcsPlayerHailConversation::FGcsPlayerHailConversation(FGcsPlayerObjectEvent const* Event)
-    : System(Event->System)
-    , Player(Event->Player)
-    , Object(Event->Object)
+CGcsPlayerHailConversation::CGcsPlayerHailConversation(CGcsPlayerObjectEvent const* event)
+    : m_System(event->m_System)
+    , m_Player(event->m_Player)
+    , m_Object(event->m_Object)
 {
     // FUN_06ee4cd0.
-    Lines.reserve(2);
+    m_Lines.reserve(2);
 
     // The leader is not null-tested.
-    FContentShipBase* Leader = static_cast<FContentShipBase*>(Object);
-    if (Leader->FormationId != GNoFormationId)
-        Leader = FindFormationLeader(Leader->FormationId);
+    CContentShipBase* leader = static_cast<CContentShipBase*>(m_Object);
+    if (leader->m_FormationID != NO_FORMATION_ID)
+        leader = FindFormationLeader(leader->m_FormationID);
 
     // DAT_06fb6214 (-0.6f): below, or unordered, -> no line.
-    int LeaderRep = Leader->ReputationHandle->GetReputation();
-    int PlayerRep = Player->GetReputation();
-    float Attitude = 0.0f;
-    pub::Reputation::GetAttitude(LeaderRep, PlayerRep, Attitude);
-    if (!(Attitude >= -0.6f))
+    int leaderRep = leader->m_ReputationHandle->GetReputation();
+    int playerRep = m_Player->GetReputation();
+    float attitude = 0.0f;
+    pub::Reputation::GetAttitude(leaderRep, playerRep, attitude);
+    if (!(attitude >= -0.6f))
         return;
-    FContentNpcShip* const Ship = static_cast<FContentNpcShip*>(Leader);
-    if (!Ship->IsSpacePopShip())
+    CContentNpcShip* const ship = static_cast<CContentNpcShip*>(leader);
+    if (!ship->IsSpacePopShip())
         return;
 
     // The blow-off paths read the player's ship id directly; the identify path goes through
-    // FUN_06f481e0 (GetShipId).
-    FGcsLine* Line = nullptr;
-    if (Leader->IsInCombat())
+    // FUN_06f481e0 (GetShipID).
+    CGcsLine* line = nullptr;
+    if (leader->IsInCombat())
     {
-        Line = new FGcsLinePlayerHailCombatBlowOff(System, Leader->SpaceObjId,
-                                                   Player->ShipObject->SpaceObjId);
+        line = new CGcsLinePlayerHailCombatBlowOff(m_System, leader->m_SpaceObjID,
+                                                   m_Player->m_ShipObject->m_SpaceObjID);
     }
     else
     {
         // The same player again within DAT_06fce370 (15.0) s of its last hail.
-        bool bBlowOff = false;
-        if (Player == Ship->LastHailPlayer)
+        bool blowOff = false;
+        if (m_Player == ship->m_LastHailPlayer)
         {
-            double const Now = GetContentGameTime();
-            double const LastHail = Ship->LastHailTime;
-            bBlowOff = GetContentTimeDistance(&LastHail, &Now) < 15.0;
+            double const now = GetContentGameTime();
+            double const lastHail = ship->m_LastHailTime;
+            blowOff = GetContentTimeDistance(&lastHail, &now) < 15.0;
         }
-        Ship->SetLastHailPlayer(Player);
-        if (bBlowOff)
+        ship->SetLastHailPlayer(m_Player);
+        if (blowOff)
         {
-            Line = new FGcsLinePlayerHailBlowOff(System, Leader->SpaceObjId,
-                                                 Player->ShipObject->SpaceObjId);
+            line = new CGcsLinePlayerHailBlowOff(m_System, leader->m_SpaceObjID,
+                                                 m_Player->m_ShipObject->m_SpaceObjID);
         }
         else
         {
-            if (!AddLine(new FGcsLinePlayerHailIdentify(System, Leader->SpaceObjId,
-                                                        Player->GetShipId())))
+            if (!AddLine(new CGcsLinePlayerHailIdentify(m_System, leader->m_SpaceObjID,
+                                                        m_Player->GetShipID())))
             {
-                System = nullptr;
+                m_System = nullptr;
                 return;
             }
 
-            unsigned int const PlayerShip = Player->ShipObject->SpaceObjId;
-            switch (Ship->GetGuideType())
+            unsigned int const playerShip = m_Player->m_ShipObject->m_SpaceObjID;
+            switch (ship->GetGuideType())
             {
             case GUIDE_TYPE_TRADE:
             {
                 // Trade home, then what it trades; failing that (deleted, System kept) where
                 // it is going.
-                if (!AddLine(new FGcsLineTradeIdHome(System, Leader->SpaceObjId, PlayerShip)))
+                if (!AddLine(new CGcsLineTradeIDHome(m_System, leader->m_SpaceObjID, playerShip)))
                 {
-                    System = nullptr;
+                    m_System = nullptr;
                     return;
                 }
-                FGcsLine* const Status =
-                    new FGcsLineTradeStatus(System, Leader->SpaceObjId, PlayerShip);
-                if (Status->CanPlay())
+                CGcsLine* const status =
+                    new CGcsLineTradeStatus(m_System, leader->m_SpaceObjID, playerShip);
+                if (status->CanPlay())
                 {
-                    Lines.insert(Lines.end(), 1, Status);
+                    m_Lines.insert(m_Lines.end(), 1, status);
                     return;
                 }
-                delete Status;
-                Line = new FGcsLineGoingTo(System, Leader->SpaceObjId, PlayerShip);
+                delete status;
+                line = new CGcsLineGoingTo(m_System, leader->m_SpaceObjID, playerShip);
                 break;
             }
             case GUIDE_TYPE_PATROL_PATH:
-                if (!AddLine(new FGcsLinePatrolIdHome(System, Leader->SpaceObjId, PlayerShip)) ||
-                    !AddLine(new FGcsLineGoingTo(System, Leader->SpaceObjId, PlayerShip)))
+                if (!AddLine(new CGcsLinePatrolIDHome(m_System, leader->m_SpaceObjID, playerShip)) ||
+                    !AddLine(new CGcsLineGoingTo(m_System, leader->m_SpaceObjID, playerShip)))
                 {
-                    System = nullptr;
+                    m_System = nullptr;
                     return;
                 }
-                Line = new FGcsLinePatrolStatus(System, Leader->SpaceObjId, PlayerShip);
+                line = new CGcsLinePatrolStatus(m_System, leader->m_SpaceObjID, playerShip);
                 break;
             case GUIDE_TYPE_WANDER:
                 // Wander: home only.
-                Line = new FGcsLinePatrolIdHome(System, Leader->SpaceObjId, PlayerShip);
+                line = new CGcsLinePatrolIDHome(m_System, leader->m_SpaceObjID, playerShip);
                 break;
             default:
                 return;
@@ -2193,470 +2193,470 @@ FGcsPlayerHailConversation::FGcsPlayerHailConversation(FGcsPlayerObjectEvent con
         }
     }
 
-    if (!AddLine(Line))
-        System = nullptr;
+    if (!AddLine(line))
+        m_System = nullptr;
 }
 
-bool FGcsPlayerHailConversation::IsValid()
+bool CGcsPlayerHailConversation::IsValid()
 {
     // LAB_06ee8870.
-    return System != nullptr;
+    return m_System != nullptr;
 }
 
 namespace
 {
     // The inline "formation has wingmen" test of the combat cases (e.g. 06ee3078).
-    bool HasFormationMembers(FContentShipBase* Ship)
+    bool HasFormationMembers(CContentShipBase* ship)
     {
-        std::vector<FContentShipBase*> Members;
-        CollectFormationMembers(&Members, Ship->FormationId);
-        return Members.size() > 1;
+        std::vector<CContentShipBase*> members;
+        CollectFormationMembers(&members, ship->m_FormationID);
+        return members.size() > 1;
     }
 
-    // The inline wingman test (e.g. 06ee30d6); FormationSlot is +0x14c.
-    bool IsFormationWingman(FContentShipBase* Ship)
+    // The inline wingman test (e.g. 06ee30d6); m_FormationSlot is +0x14c.
+    bool IsFormationWingman(CContentShipBase* ship)
     {
-        return Ship->FormationSlot != 0 && Ship->FormationId != GNoFormationId;
+        return ship->m_FormationSlot != 0 && ship->m_FormationID != NO_FORMATION_ID;
     }
 }
 
-FGcsCombatConversation::FGcsCombatConversation(FGcsCombatEvent const* Event)
-    : System(Event->System)
+CGcsCombatConversation::CGcsCombatConversation(CGcsCombatEvent const* event)
+    : m_System(event->m_System)
 {
     // FUN_06ee2c20 (no room reserved). Any type outside 6..0x10 adds nothing.
-    unsigned int const ObjectA = Event->ObjectA;
-    unsigned int const ObjectB = Event->ObjectB;
-    switch (Event->GetType())
+    unsigned int const objectA = event->m_ObjectA;
+    unsigned int const objectB = event->m_ObjectB;
+    switch (event->GetType())
     {
     case GCS_EVENT_DAMAGED:
     {
         // Both types, 0 when GetType fails (B first).
-        float const Health = static_cast<FGcsCombatDamageEvent const*>(Event)->Health;
-        unsigned int TypeB = 0;
-        if (pub::SpaceObj::GetType(ObjectB, TypeB) != 0)
-            TypeB = 0;
-        unsigned int TypeA = 0;
-        if (pub::SpaceObj::GetType(ObjectA, TypeA) != 0)
-            TypeA = 0;
-        FGcsLine* Line = nullptr;
-        if ((TypeA & OBJ_SHIP_MASK) != 0)
+        float const health = static_cast<CGcsCombatDamageEvent const*>(event)->m_Health;
+        unsigned int typeB = 0;
+        if (pub::SpaceObj::GetType(objectB, typeB) != 0)
+            typeB = 0;
+        unsigned int typeA = 0;
+        if (pub::SpaceObj::GetType(objectA, typeA) != 0)
+            typeA = 0;
+        CGcsLine* line = nullptr;
+        if ((typeA & OBJ_SHIP_MASK) != 0)
         {
             // A ship hit a ship: the rand pick decides who speaks.
-            if ((TypeB & OBJ_SHIP_MASK) == 0)
+            if ((typeB & OBJ_SHIP_MASK) == 0)
                 return;
             if ((rand() * 2) / 32768 != 0)
-                Line = new FGcsLineCombatInflictingDamage(System, ObjectA, 0, Health);
+                line = new CGcsLineCombatInflictingDamage(m_System, objectA, 0, health);
             else
-                Line = new FGcsLineCombatTakingDamage(System, ObjectB, 0, Health);
+                line = new CGcsLineCombatTakingDamage(m_System, objectB, 0, health);
         }
         else
         {
             // The attacker is no ship: type & 0xfdff and a ship victim.
-            if ((TypeA & OBJ_SOLAR_NO_WAYPOINT_MASK) == 0)
+            if ((typeA & OBJ_SOLAR_NO_WAYPOINT_MASK) == 0)
                 return;
-            if ((TypeB & OBJ_SHIP_MASK) == 0)
+            if ((typeB & OBJ_SHIP_MASK) == 0)
                 return;
-            Line = new FGcsLineCombatTakingDamage(System, ObjectB, 0, Health);
+            line = new CGcsLineCombatTakingDamage(m_System, objectB, 0, health);
         }
-        AddLineOrClear(Line);
+        AddLineOrClear(line);
         return;
     }
     case GCS_EVENT_KILLED:
     {
         // The killer's and the victim's ships.
-        FContentSpaceObj* const ShipA = System->FindShip(ObjectA);
-        FContentSpaceObj* const ShipB = System->FindShip(ObjectB);
-        bool bBrag = false;
-        if (ShipB == nullptr)
+        CContentSpaceObj* const shipA = m_System->FindShip(objectA);
+        CContentSpaceObj* const shipB = m_System->FindShip(objectB);
+        bool brag = false;
+        if (shipB == nullptr)
         {
-            if (ShipA == nullptr)
+            if (shipA == nullptr)
             {
-                System = nullptr;
+                m_System = nullptr;
                 return;
             }
-            bBrag = true;
+            brag = true;
         }
-        else if (ShipA != nullptr)
+        else if (shipA != nullptr)
         {
-            int const Pick = (rand() * 2) / 32768;
-            if (Pick == 1)
+            int const pick = (rand() * 2) / 32768;
+            if (pick == 1)
             {
-                bBrag = true;
+                brag = true;
             }
-            else if (Pick != 0)
+            else if (pick != 0)
             {
-                System = nullptr;
+                m_System = nullptr;
                 return;
             }
         }
-        FGcsLine* Line = nullptr;
-        if (bBrag)
+        CGcsLine* line = nullptr;
+        if (brag)
         {
-            Line = new FGcsLineCombatBrag(System, ObjectA, 0);
+            line = new CGcsLineCombatBrag(m_System, objectA, 0);
         }
         else if ((rand() * 2) / 32768 != 0)
         {
-            Line = new FGcsLineCombatScream(System, ObjectB, 0);
+            line = new CGcsLineCombatScream(m_System, objectB, 0);
         }
         else
         {
             // The victim's formation leader (FUN_06f57640) mourns it; the victim leading
             // screams itself.
-            FContentShipBase* const Leader =
-                static_cast<FContentShipBase*>(ShipB)->GetFormationLeader();
-            if (Leader->SpaceObjId == ObjectB)
-                Line = new FGcsLineCombatScream(System, ObjectB, 0);
+            CContentShipBase* const leader =
+                static_cast<CContentShipBase*>(shipB)->GetFormationLeader();
+            if (leader->m_SpaceObjID == objectB)
+                line = new CGcsLineCombatScream(m_System, objectB, 0);
             else
-                Line = new FGcsLineCombatDeathSympathy(System, Leader->SpaceObjId, ObjectB);
+                line = new CGcsLineCombatDeathSympathy(m_System, leader->m_SpaceObjID, objectB);
         }
-        AddLineOrClear(Line);
+        AddLineOrClear(line);
         return;
     }
     case GCS_EVENT_IN_SIGHTS:
     {
         // Who is in whose sights.
-        FContentSpaceObj* const ObjA = System->FindSpaceObj(ObjectA);
-        FContentSpaceObj* const ObjB = System->FindSpaceObj(ObjectB);
-        FGcsLine* Line = nullptr;
-        if (ObjA == nullptr)
-            Line = new FGcsLineCombatInSights(System, ObjectB, 0);
-        else if (ObjB == nullptr)
-            Line = new FGcsLineCombatHasInSights(System, ObjectA, 0);
+        CContentSpaceObj* const objA = m_System->FindSpaceObj(objectA);
+        CContentSpaceObj* const objB = m_System->FindSpaceObj(objectB);
+        CGcsLine* line = nullptr;
+        if (objA == nullptr)
+            line = new CGcsLineCombatInSights(m_System, objectB, 0);
+        else if (objB == nullptr)
+            line = new CGcsLineCombatHasInSights(m_System, objectA, 0);
         else if ((rand() * 2) / 32768 != 0)
-            Line = new FGcsLineCombatHasInSights(System, ObjectA, 0);
+            line = new CGcsLineCombatHasInSights(m_System, objectA, 0);
         else
-            Line = new FGcsLineCombatInSights(System, ObjectB, 0);
-        AddLineOrClear(Line);
+            line = new CGcsLineCombatInSights(m_System, objectB, 0);
+        AddLineOrClear(line);
         return;
     }
     case GCS_EVENT_ENGAGE:
     {
         // A ship engages ObjectB.
-        FContentSpaceObj* const Object = System->FindSpaceObj(ObjectA);
-        if (Object == nullptr)
+        CContentSpaceObj* const object = m_System->FindSpaceObj(objectA);
+        if (object == nullptr)
         {
             // No such object here (a station): its place name must not be empty.
-            if (MakeObjectLocationName(ObjectA).Length == 0)
+            if (MakeObjectLocationName(objectA).length == 0)
             {
-                System = nullptr;
+                m_System = nullptr;
                 return;
             }
-            AddLineOrClear(new FGcsLineStationEngage(System, ObjectA, 0));
+            AddLineOrClear(new CGcsLineStationEngage(m_System, objectA, 0));
             return;
         }
-        FContentShipBase* const Ship = static_cast<FContentShipBase*>(Object);
+        CContentShipBase* const ship = static_cast<CContentShipBase*>(object);
         // A lone ship says nothing.
-        if (!HasFormationMembers(Ship))
+        if (!HasFormationMembers(ship))
             return;
-        if (IsFormationWingman(Ship))
+        if (IsFormationWingman(ship))
         {
             // A wingman engages unless its leader's id is a multiple of 5.
-            if (Ship->GetFormationLeader()->SpaceObjId % 5 == 0)
+            if (ship->GetFormationLeader()->m_SpaceObjID % 5 == 0)
                 return;
-            AddLineOrClear(new FGcsLineCombatEngaging(System, Ship->SpaceObjId, ObjectB));
+            AddLineOrClear(new CGcsLineCombatEngaging(m_System, ship->m_SpaceObjID, objectB));
             return;
         }
-        if (Ship->SpaceObjId % 5 != 0)
+        if (ship->m_SpaceObjID % 5 != 0)
         {
-            AddLineOrClear(new FGcsLineCombatEngaging(System, Ship->SpaceObjId, ObjectB));
+            AddLineOrClear(new CGcsLineCombatEngaging(m_System, ship->m_SpaceObjID, objectB));
             return;
         }
         // The leader announces the enemy (or a wingman asks to engage), then the order.
-        if (!AddEnemySightedLine(Ship))
+        if (!AddEnemySightedLine(ship))
             return;
-        if (!AddLineOrClear(new FGcsLineCombatOrderEngage(System, Ship->SpaceObjId, 0)))
+        if (!AddLineOrClear(new CGcsLineCombatOrderEngage(m_System, ship->m_SpaceObjID, 0)))
             return;
         // On the rand pick the wingmen acknowledge.
         if ((rand() * 2) / 32768 == 0)
             return;
-        AddFormationAcks(Ship);
+        AddFormationAcks(ship);
         return;
     }
     case GCS_EVENT_COMBAT_OVER:
     {
         // The fight is over.
-        FContentSpaceObj* const Object = System->FindSpaceObj(ObjectA);
-        if (Object == nullptr)
+        CContentSpaceObj* const object = m_System->FindSpaceObj(objectA);
+        if (object == nullptr)
         {
             // A station: its place name must not be empty.
-            if (MakeObjectLocationName(ObjectA).Length == 0)
+            if (MakeObjectLocationName(objectA).length == 0)
             {
-                System = nullptr;
+                m_System = nullptr;
                 return;
             }
-            AddLineOrClear(new FGcsLineStationAllClear(System, ObjectA, 0));
+            AddLineOrClear(new CGcsLineStationAllClear(m_System, objectA, 0));
             return;
         }
-        FContentShipBase* const Ship = static_cast<FContentShipBase*>(Object);
-        if (!HasFormationMembers(Ship))
+        CContentShipBase* const ship = static_cast<CContentShipBase*>(object);
+        if (!HasFormationMembers(ship))
         {
-            AddLineOrClear(new FGcsLineCombatAllClear(System, Ship->SpaceObjId, 0));
+            AddLineOrClear(new CGcsLineCombatAllClear(m_System, ship->m_SpaceObjID, 0));
             return;
         }
-        if (IsFormationWingman(Ship))
+        if (IsFormationWingman(ship))
         {
             // Unless the leader's id is a multiple of 5, reason 3 rejoins the formation, any
             // other announces all clear.
-            if (Ship->GetFormationLeader()->SpaceObjId % 5 == 0)
+            if (ship->GetFormationLeader()->m_SpaceObjID % 5 == 0)
                 return;
-            int const Reason = static_cast<FGcsCombatOverEvent const*>(Event)->Reason;
-            if (Reason == 3)
-                AddLineOrClear(new FGcsLineCombatRejoiningForm(System, Ship->SpaceObjId, 0));
+            int const reason = static_cast<CGcsCombatOverEvent const*>(event)->m_Reason;
+            if (reason == 3)
+                AddLineOrClear(new CGcsLineCombatRejoiningForm(m_System, ship->m_SpaceObjID, 0));
             else
-                AddLineOrClear(new FGcsLineCombatAllClear(System, Ship->SpaceObjId, 0));
+                AddLineOrClear(new CGcsLineCombatAllClear(m_System, ship->m_SpaceObjID, 0));
             return;
         }
-        if (!static_cast<FContentNpcShip*>(Object)->IsSpacePopShip() ||
-            Ship->SpaceObjId % 5 != 0)
+        if (!static_cast<CContentNpcShip*>(object)->IsSpacePopShip() ||
+            ship->m_SpaceObjID % 5 != 0)
         {
-            AddLineOrClear(new FGcsLineCombatAllClear(System, Ship->SpaceObjId, 0));
+            AddLineOrClear(new CGcsLineCombatAllClear(m_System, ship->m_SpaceObjID, 0));
             return;
         }
-        if (!AddLineOrClear(new FGcsLineCombatOrderDisengage(System, Ship->SpaceObjId, 0)))
+        if (!AddLineOrClear(new CGcsLineCombatOrderDisengage(m_System, ship->m_SpaceObjID, 0)))
             return;
         // Guide type 2 resumes trade, 3 and 4 patrol, the rest nothing.
-        int const GuideType = static_cast<FContentNpcShip*>(Object)->GetGuideType();
-        if (GuideType == GUIDE_TYPE_TRADE)
+        int const guideType = static_cast<CContentNpcShip*>(object)->GetGuideType();
+        if (guideType == GUIDE_TYPE_TRADE)
         {
-            if (!AddLineOrClear(new FGcsLineCombatResumeTrade(System, Ship->SpaceObjId, 0)))
+            if (!AddLineOrClear(new CGcsLineCombatResumeTrade(m_System, ship->m_SpaceObjID, 0)))
                 return;
         }
-        else if (GuideType > GUIDE_TYPE_TRADE && GuideType <= GUIDE_TYPE_WANDER)
+        else if (guideType > GUIDE_TYPE_TRADE && guideType <= GUIDE_TYPE_WANDER)
         {
-            if (!AddLineOrClear(new FGcsLineCombatResumePatrol(System, Ship->SpaceObjId, 0)))
+            if (!AddLineOrClear(new CGcsLineCombatResumePatrol(m_System, ship->m_SpaceObjID, 0)))
                 return;
         }
         if ((rand() * 2) / 32768 == 0)
             return;
-        AddFormationAcks(Ship);
+        AddFormationAcks(ship);
         return;
     }
     case GCS_EVENT_NO_ENGAGE:
     {
         // A ship does not engage.
-        FContentSpaceObj* const Object = System->FindSpaceObj(ObjectA);
-        if (Object == nullptr)
+        CContentSpaceObj* const object = m_System->FindSpaceObj(objectA);
+        if (object == nullptr)
             return;
-        FContentShipBase* const Ship = static_cast<FContentShipBase*>(Object);
-        if (!HasFormationMembers(Ship))
+        CContentShipBase* const ship = static_cast<CContentShipBase*>(object);
+        if (!HasFormationMembers(ship))
             return;
-        int const Reason = static_cast<FGcsCombatNoEngageEvent const*>(Event)->Reason;
-        bool bOrders = false;
-        if (IsFormationWingman(Ship))
+        int const reason = static_cast<CGcsCombatNoEngageEvent const*>(event)->m_Reason;
+        bool orders = false;
+        if (IsFormationWingman(ship))
         {
-            if (Ship->GetFormationLeader()->SpaceObjId % 5 == 0)
+            if (ship->GetFormationLeader()->m_SpaceObjID % 5 == 0)
                 return;
         }
         else
         {
-            bOrders = Ship->SpaceObjId % 5 == 0;
+            orders = ship->m_SpaceObjID % 5 == 0;
         }
-        if (!bOrders)
+        if (!orders)
         {
             // The enemy, then why not.
-            if (!AddLineOrClear(new FGcsLineCombatEnemySighted(System, Ship->SpaceObjId, 0)))
+            if (!AddLineOrClear(new CGcsLineCombatEnemySighted(m_System, ship->m_SpaceObjID, 0)))
                 return;
-            AddLineOrClear(new FGcsLineCombatNoEngaging(System, Ship->SpaceObjId, 0, Reason));
+            AddLineOrClear(new CGcsLineCombatNoEngaging(m_System, ship->m_SpaceObjID, 0, reason));
             return;
         }
-        if (!AddEnemySightedLine(Ship))
+        if (!AddEnemySightedLine(ship))
             return;
         if (!AddLineOrClear(
-                new FGcsLineCombatOrderNoEngage(System, Ship->SpaceObjId, 0, Reason)))
+                new CGcsLineCombatOrderNoEngage(m_System, ship->m_SpaceObjID, 0, reason)))
         {
             return;
         }
         if ((rand() * 2) / 32768 == 0)
             return;
-        AddFormationAcks(Ship);
+        AddFormationAcks(ship);
         return;
     }
     case GCS_EVENT_HELP:
     {
         // Two NPC ships, A no wingman.
-        FContentSpaceObj* const ObjA = System->FindSpaceObj(ObjectA);
-        if (ObjA == nullptr || !static_cast<FContentShipBase*>(ObjA)->IsNpcShip())
+        CContentSpaceObj* const objA = m_System->FindSpaceObj(objectA);
+        if (objA == nullptr || !static_cast<CContentShipBase*>(objA)->IsNpcShip())
             return;
-        if (IsFormationWingman(static_cast<FContentShipBase*>(ObjA)))
+        if (IsFormationWingman(static_cast<CContentShipBase*>(objA)))
             return;
-        FContentSpaceObj* const ObjB = System->FindSpaceObj(ObjectB);
-        if (ObjB == nullptr || !static_cast<FContentShipBase*>(ObjB)->IsNpcShip())
+        CContentSpaceObj* const objB = m_System->FindSpaceObj(objectB);
+        if (objB == nullptr || !static_cast<CContentShipBase*>(objB)->IsNpcShip())
             return;
         if ((rand() * 2) / 32768 != 0)
         {
             // A offers B its help.
-            AddLineOrClear(new FGcsLineCombatOfferHelp(System, ObjectA, ObjectB));
+            AddLineOrClear(new CGcsLineCombatOfferHelp(m_System, objectA, objectB));
             return;
         }
         // B asks A for help, A comes in.
-        if (!AddLineOrClear(new FGcsLineCombatAskForHelp(System, ObjectB, ObjectA)))
+        if (!AddLineOrClear(new CGcsLineCombatAskForHelp(m_System, objectB, objectA)))
             return;
-        AddLineOrClear(new FGcsLineCombatComingIn(System, ObjectA, ObjectB));
+        AddLineOrClear(new CGcsLineCombatComingIn(m_System, objectA, objectB));
         return;
     }
     case GCS_EVENT_DRIFT:
-        AddLineOrClear(new FGcsLineCombatDrift(System, ObjectA, 0));
+        AddLineOrClear(new CGcsLineCombatDrift(m_System, objectA, 0));
         return;
     case GCS_EVENT_FLEE:
     {
         // A ship flees (the object is not null-tested).
-        FContentShipBase* const Ship =
-            static_cast<FContentShipBase*>(System->FindSpaceObj(ObjectA));
-        int const Reason = static_cast<FGcsCombatFleeEvent const*>(Event)->Reason;
+        CContentShipBase* const ship =
+            static_cast<CContentShipBase*>(m_System->FindSpaceObj(objectA));
+        int const reason = static_cast<CGcsCombatFleeEvent const*>(event)->m_Reason;
         // Alone it announces its flight (id through FUN_06ee4cc0).
-        if (!HasFormationMembers(Ship))
+        if (!HasFormationMembers(ship))
         {
-            AddLineOrClear(new FGcsLineCombatAnnounceFlee(System, Ship->SpaceObjId, 0, Reason));
+            AddLineOrClear(new CGcsLineCombatAnnounceFlee(m_System, ship->m_SpaceObjID, 0, reason));
             return;
         }
-        if (IsFormationWingman(Ship))
+        if (IsFormationWingman(ship))
         {
-            if (IsSpaceObjIdMultipleOf5(Ship->GetFormationLeader()))
+            if (IsSpaceObjIDMultipleOf5(ship->GetFormationLeader()))
                 return;
-            AddLineOrClear(new FGcsLineCombatAnnounceFlee(System, Ship->SpaceObjId, 0, Reason));
+            AddLineOrClear(new CGcsLineCombatAnnounceFlee(m_System, ship->m_SpaceObjID, 0, reason));
             return;
         }
-        if (!static_cast<FContentNpcShip*>(Ship)->IsSpacePopShip() ||
-            Ship->SpaceObjId % 5 != 0)
+        if (!static_cast<CContentNpcShip*>(ship)->IsSpacePopShip() ||
+            ship->m_SpaceObjID % 5 != 0)
         {
-            AddLineOrClear(new FGcsLineCombatAnnounceFlee(System, Ship->SpaceObjId, 0, Reason));
+            AddLineOrClear(new CGcsLineCombatAnnounceFlee(m_System, ship->m_SpaceObjID, 0, reason));
             return;
         }
         // The leader orders the retreat.
         if (!AddLineOrClear(
-                new FGcsLineCombatRetreatTowards(System, Ship->SpaceObjId, 0, Reason)))
+                new CGcsLineCombatRetreatTowards(m_System, ship->m_SpaceObjID, 0, reason)))
         {
             return;
         }
         if ((rand() * 2) / 32768 == 0)
             return;
-        AddFormationAcks(Ship);
+        AddFormationAcks(ship);
         return;
     }
     case GCS_EVENT_FRIENDLY_FIRE:
         // Friendly fire: B speaks to A.
-        if (System->FindSpaceObj(ObjectB) == nullptr)
+        if (m_System->FindSpaceObj(objectB) == nullptr)
             return;
-        AddLineOrClear(new FGcsLineCombatFriendlyFire(System, ObjectB, ObjectA));
+        AddLineOrClear(new CGcsLineCombatFriendlyFire(m_System, objectB, objectA));
         return;
     case GCS_EVENT_LEADER_CHANGED:
-        AddLineOrClear(new FGcsLineCombatTakingLead(System, ObjectA, 0));
+        AddLineOrClear(new CGcsLineCombatTakingLead(m_System, objectA, 0));
         return;
     default:
         return;
     }
 }
 
-bool FGcsCombatConversation::IsValid()
+bool CGcsCombatConversation::IsValid()
 {
     // LAB_06ee8870.
-    return System != nullptr;
+    return m_System != nullptr;
 }
 
-bool FGcsCombatConversation::AddLineOrClear(FGcsLine* Line)
+bool CGcsCombatConversation::AddLineOrClear(CGcsLine* line)
 {
-    if (Line->CanPlay())
+    if (line->CanPlay())
     {
-        Lines.insert(Lines.end(), 1, Line);
+        m_Lines.insert(m_Lines.end(), 1, line);
         return true;
     }
-    if (Line != nullptr)
-        delete Line;
-    System = nullptr;
+    if (line != nullptr)
+        delete line;
+    m_System = nullptr;
     return false;
 }
 
-void FGcsCombatConversation::AddFormationAcks(FContentShipBase* Ship)
+void CGcsCombatConversation::AddFormationAcks(CContentShipBase* ship)
 {
     // E.g. 06ee338c: the formation is collected again; members from the second on.
-    std::vector<FContentShipBase*> Members;
-    CollectFormationMembers(&Members, Ship->FormationId);
-    for (std::size_t Index = 1; Index < Members.size(); ++Index)
+    std::vector<CContentShipBase*> members;
+    CollectFormationMembers(&members, ship->m_FormationID);
+    for (std::size_t index = 1; index < members.size(); ++index)
     {
-        unsigned int MemberId = Members[Index]->SpaceObjId;
-        if (FindContentPlayerStateByShip(&MemberId) != nullptr)
+        unsigned int memberID = members[index]->m_SpaceObjID;
+        if (FindContentPlayerStateByShip(&memberID) != nullptr)
             continue;
-        if (!AddLineOrClear(new FGcsLineAck(System, Members[Index]->SpaceObjId,
-                                            Ship->SpaceObjId)))
+        if (!AddLineOrClear(new CGcsLineAck(m_System, members[index]->m_SpaceObjID,
+                                            ship->m_SpaceObjID)))
         {
             return;
         }
     }
 }
 
-bool FGcsCombatConversation::AddEnemySightedLine(FContentShipBase* Ship)
+bool CGcsCombatConversation::AddEnemySightedLine(CContentShipBase* ship)
 {
     // E.g. 06ee3103 (case 9) / 06ee3763 (case 0xb).
     if ((rand() * 2) / 32768 == 0)
     {
-        return AddLineOrClear(new FGcsLineCombatEnemySighted(System, Ship->SpaceObjId, 0));
+        return AddLineOrClear(new CGcsLineCombatEnemySighted(m_System, ship->m_SpaceObjID, 0));
     }
-    std::vector<FContentShipBase*> Members;
-    CollectFormationMembers(&Members, Ship->FormationId);
-    FContentShipBase* Asker = nullptr;
-    for (std::size_t Index = 1; Index < Members.size() && Asker == nullptr; ++Index)
+    std::vector<CContentShipBase*> members;
+    CollectFormationMembers(&members, ship->m_FormationID);
+    CContentShipBase* asker = nullptr;
+    for (std::size_t index = 1; index < members.size() && asker == nullptr; ++index)
     {
-        unsigned int MemberId = Members[Index]->SpaceObjId;
-        if (FindContentPlayerStateByShip(&MemberId) == nullptr)
-            Asker = Members[Index];
+        unsigned int memberID = members[index]->m_SpaceObjID;
+        if (FindContentPlayerStateByShip(&memberID) == nullptr)
+            asker = members[index];
     }
-    FGcsLine* Line = nullptr;
-    if (Asker != nullptr)
-        Line = new FGcsLineCombatAskEngage(System, Asker->SpaceObjId, 0);
+    CGcsLine* line = nullptr;
+    if (asker != nullptr)
+        line = new CGcsLineCombatAskEngage(m_System, asker->m_SpaceObjID, 0);
     else
-        Line = new FGcsLineCombatEnemySighted(System, Ship->SpaceObjId, 0);
-    return AddLineOrClear(Line);
+        line = new CGcsLineCombatEnemySighted(m_System, ship->m_SpaceObjID, 0);
+    return AddLineOrClear(line);
 }
 
-FGcsScanConversation::FGcsScanConversation(FGcsScanEvent const* Event)
-    : System(Event->System)
-    , Speaker(Event->Speaker)
-    , Listener(Event->Listener)
+CGcsScanConversation::CGcsScanConversation(CGcsScanEvent const* event)
+    : m_System(event->m_System)
+    , m_Speaker(event->m_Speaker)
+    , m_Listener(event->m_Listener)
 {
     // FUN_06ee55f0.
-    Lines.reserve(2);
-    FGcsLine* Line = nullptr;
-    switch (Event->GetType())
+    m_Lines.reserve(2);
+    CGcsLine* line = nullptr;
+    switch (event->GetType())
     {
     case GCS_EVENT_SCAN_ANNOUNCE:
-        Line = new FGcsLineScanAnnounce(System, Speaker, Listener);
+        line = new CGcsLineScanAnnounce(m_System, m_Speaker, m_Listener);
         break;
     case GCS_EVENT_SCAN_NOTHING_FOUND:
-        Line = new FGcsLineScanNothingFound(System, Speaker, Listener);
+        line = new CGcsLineScanNothingFound(m_System, m_Speaker, m_Listener);
         break;
     case GCS_EVENT_SCAN_CONTRABAND:
-        Line = new FGcsLineScanOrderDrop(System, Speaker, Listener);
+        line = new CGcsLineScanOrderDrop(m_System, m_Speaker, m_Listener);
         break;
     case GCS_EVENT_SCAN_JETTISONED:
     {
         // A player's ship gets the happy line only.
-        if (FindContentPlayerStateByShip(&Listener) != nullptr)
+        if (FindContentPlayerStateByShip(&m_Listener) != nullptr)
         {
-            Line = new FGcsLineScanHappy(System, Speaker, Listener);
+            line = new CGcsLineScanHappy(m_System, m_Speaker, m_Listener);
             break;
         }
         // The scanned NPC complies (speaker and listener swapped); a line that cannot play
         // goes to the tail, which deletes it.
-        Line = new FGcsLineScanComply(System, Listener, Speaker);
-        if (!Line->CanPlay())
+        line = new CGcsLineScanComply(m_System, m_Listener, m_Speaker);
+        if (!line->CanPlay())
             break;
-        Lines.insert(Lines.end(), 1, Line);
-        Line = new FGcsLineScanHappy(System, Speaker, Listener);
+        m_Lines.insert(m_Lines.end(), 1, line);
+        line = new CGcsLineScanHappy(m_System, m_Speaker, m_Listener);
         break;
     }
     case GCS_EVENT_SCAN_RESPONSE:
         // Only a scanned NPC refuses (speaker and listener swapped); a player one reaches the
         // tail with no line.
-        if (FindContentPlayerStateByShip(&Listener) != nullptr)
+        if (FindContentPlayerStateByShip(&m_Listener) != nullptr)
             break;
-        Line = new FGcsLineScanRefuse(System, Listener, Speaker);
+        line = new CGcsLineScanRefuse(m_System, m_Listener, m_Speaker);
         break;
     case GCS_EVENT_SCAN_HOSTILE:
-        Line = new FGcsLineScanAngry(System, Speaker, Listener);
+        line = new CGcsLineScanAngry(m_System, m_Speaker, m_Listener);
         break;
     case GCS_EVENT_SCAN_LOOT_TAKEN:
         // The listener argument is the loot taker.
-        Line = new FGcsLineScanLootDestroyed(System, Speaker, Event->LootTakerId);
+        line = new CGcsLineScanLootDestroyed(m_System, m_Speaker, event->m_LootTakerID);
         break;
     default:
         // Type 0x17 and anything outside 0x11..0x18.
@@ -2666,168 +2666,168 @@ FGcsScanConversation::FGcsScanConversation(FGcsScanEvent const* Event)
     // Retail (06ee5a61) calls CanPlay through the null line for 0x17 and for 0x15 with a player
     // listener (the scan worker never sends either); the port treats a missing line like one
     // that cannot play.
-    if (Line != nullptr && Line->CanPlay())
+    if (line != nullptr && line->CanPlay())
     {
-        Lines.insert(Lines.end(), 1, Line);
+        m_Lines.insert(m_Lines.end(), 1, line);
         return;
     }
-    if (Line != nullptr)
-        delete Line;
-    System = nullptr;
+    if (line != nullptr)
+        delete line;
+    m_System = nullptr;
 }
 
-bool FGcsScanConversation::IsValid()
+bool CGcsScanConversation::IsValid()
 {
     // LAB_06ee8870.
-    return System != nullptr;
+    return m_System != nullptr;
 }
 
 namespace
 {
     // FUN_06f66440 (cdecl; only caller FUN_06ee7b00): FUN_06f66220 without the player walk --
-    // every SystemInfo's space objects (+0xdc) whose formation (+0x154) matches, sorted by the
+    // every m_SystemInfo's space objects (+0xdc) whose formation (+0x154) matches, sorted by the
     // formation slot +0x14c (signed) with the VC6 std::sort (ContentSort).
-    void CollectSystemFormationMembers(std::vector<FContentShipBase*>* Out,
-                                       unsigned int FormationId)
+    void CollectSystemFormationMembers(std::vector<CContentShipBase*>* out,
+                                       unsigned int formationID)
     {
-        if (FormationId == GNoFormationId)
+        if (formationID == NO_FORMATION_ID)
             return;
 
-        std::map<unsigned int, FSystemInfo>* Systems = GetSystemInfos();
-        for (std::map<unsigned int, FSystemInfo>::iterator SystemIt = Systems->begin();
-             SystemIt != Systems->end(); ++SystemIt)
+        std::map<unsigned int, CSystemInfo>* systems = GetSystemInfos();
+        for (std::map<unsigned int, CSystemInfo>::iterator systemIt = systems->begin();
+             systemIt != systems->end(); ++systemIt)
         {
-            std::list<FContentSpaceObj*>& Objects = SystemIt->second.SpaceObjs;
-            for (std::list<FContentSpaceObj*>::iterator ObjIt = Objects.begin();
-                 ObjIt != Objects.end(); ++ObjIt)
+            std::list<CContentSpaceObj*>& objects = systemIt->second.m_SpaceObjs;
+            for (std::list<CContentSpaceObj*>::iterator objIt = objects.begin();
+                 objIt != objects.end(); ++objIt)
             {
-                FContentShipBase* const Member = static_cast<FContentShipBase*>(*ObjIt);
-                if (Member->FormationId == FormationId)
-                    Out->insert(Out->end(), 1, Member);
+                CContentShipBase* const member = static_cast<CContentShipBase*>(*objIt);
+                if (member->m_FormationID == formationID)
+                    out->insert(out->end(), 1, member);
             }
         }
 
-        ContentSort(Out->data(), Out->data() + Out->size(),
-                    [](FContentShipBase* A, FContentShipBase* B)
+        ContentSort(out->data(), out->data() + out->size(),
+                    [](CContentShipBase* a, CContentShipBase* b)
                     {
-                        return (int)A->FormationSlot < (int)B->FormationSlot;
+                        return (int)a->m_FormationSlot < (int)b->m_FormationSlot;
                     });
     }
 }
 
-FGcsFidgetConversation::FGcsFidgetConversation(FGcsFidgetEvent const* Event)
-    : System(Event->System)
-    , Ship(Event->Ship)
-    , Kind(Event->Kind)
+CGcsFidgetConversation::CGcsFidgetConversation(CGcsFidgetEvent const* event)
+    : m_System(event->m_System)
+    , m_Ship(event->m_Ship)
+    , m_Kind(event->m_Kind)
 {
     // FUN_06ee7b00.
-    Lines.reserve(1);
+    m_Lines.reserve(1);
 
     // The guide is not null-tested; retail calls its type getter (slot +0x28) again for every
     // comparison. Any type but 2, 3, 4 queues nothing.
-    int const GuideType = GetShipGuide(Ship)->GetType();
-    unsigned int const ShipId = Ship->SpaceObjId;
-    FGcsLine* Line = nullptr;
-    if (GuideType == GUIDE_TYPE_TRADE)
+    int const guideType = GetShipGuide(m_Ship)->GetType();
+    unsigned int const shipID = m_Ship->m_SpaceObjID;
+    CGcsLine* line = nullptr;
+    if (guideType == GUIDE_TYPE_TRADE)
     {
         // Trade.
-        switch (Kind)
+        switch (m_Kind)
         {
-        case kGcsFidgetSimple:
+        case GCS_FIDGET_SIMPLE:
         {
-            unsigned int const Good = static_cast<FTradeGuide*>(GetShipGuide(Ship))->GetTradeGood();
-            if (Good != 0 && (rand() * 2) / 32768 == 0)
-                Line = new FGcsLineFidgetTradeIHear(System, ShipId, 0, Good);
+            unsigned int const good = static_cast<CTradeGuide*>(GetShipGuide(m_Ship))->GetTradeGood();
+            if (good != 0 && (rand() * 2) / 32768 == 0)
+                line = new CGcsLineFidgetTradeIHear(m_System, shipID, 0, good);
             else
-                Line = new FGcsLineFidgetTradeSimple(System, ShipId, 0);
+                line = new CGcsLineFidgetTradeSimple(m_System, shipID, 0);
             break;
         }
-        case kGcsFidgetFormationStatus:
+        case GCS_FIDGET_FORMATION_STATUS:
         {
             // The members are freed after the line is appended or deleted.
-            std::vector<FContentShipBase*> Members;
-            CollectSystemFormationMembers(&Members,
-                                          static_cast<FContentShipBase*>(Ship)->FormationId);
-            if (Members.size() > 1)
+            std::vector<CContentShipBase*> members;
+            CollectSystemFormationMembers(&members,
+                                          static_cast<CContentShipBase*>(m_Ship)->m_FormationID);
+            if (members.size() > 1)
             {
-                AddStatusQuery(Members);
+                AddStatusQuery(members);
                 return;
             }
-            if (!AddLine(new FGcsLineFidgetTradeSimple(System, ShipId, 0)))
-                System = nullptr;
+            if (!AddLine(new CGcsLineFidgetTradeSimple(m_System, shipID, 0)))
+                m_System = nullptr;
             return;
         }
-        case kGcsFidgetRumor:
-            Line = new FGcsLineFidgetTradeRumor(System, ShipId, 0);
+        case GCS_FIDGET_RUMOR:
+            line = new CGcsLineFidgetTradeRumor(m_System, shipID, 0);
             break;
         default:
             return;
         }
     }
-    else if (GuideType == GUIDE_TYPE_PATROL_PATH)
+    else if (guideType == GUIDE_TYPE_PATROL_PATH)
     {
         // Patrol.
-        switch (Kind)
+        switch (m_Kind)
         {
-        case kGcsFidgetSimple:
-            Line = new FGcsLineFidgetPatrolSimple(System, ShipId, 0);
+        case GCS_FIDGET_SIMPLE:
+            line = new CGcsLineFidgetPatrolSimple(m_System, shipID, 0);
             break;
-        case kGcsFidgetFormationStatus:
+        case GCS_FIDGET_FORMATION_STATUS:
         {
-            std::vector<FContentShipBase*> Members;
-            CollectSystemFormationMembers(&Members,
-                                          static_cast<FContentShipBase*>(Ship)->FormationId);
-            if (Members.size() <= 1)
+            std::vector<CContentShipBase*> members;
+            CollectSystemFormationMembers(&members,
+                                          static_cast<CContentShipBase*>(m_Ship)->m_FormationID);
+            if (members.size() <= 1)
             {
-                if (!AddLine(new FGcsLineFidgetPatrolSimple(System, ShipId, 0)))
-                    System = nullptr;
+                if (!AddLine(new CGcsLineFidgetPatrolSimple(m_System, shipID, 0)))
+                    m_System = nullptr;
                 return;
             }
             if ((rand() * 2) / 32768 != 0)
             {
-                AddStatusQuery(Members);
+                AddStatusQuery(members);
                 return;
             }
             // The second member asks how many waypoints are left, the leader answers it.
-            unsigned int const WingmanId = Members[1]->SpaceObjId;
-            if (!AddLine(new FGcsLineFidgetWaypointQuery(System, WingmanId, ShipId)) ||
-                !AddLine(new FGcsLineFidgetPatrolStatus(System, ShipId, WingmanId)))
+            unsigned int const wingmanID = members[1]->m_SpaceObjID;
+            if (!AddLine(new CGcsLineFidgetWaypointQuery(m_System, wingmanID, shipID)) ||
+                !AddLine(new CGcsLineFidgetPatrolStatus(m_System, shipID, wingmanID)))
             {
-                System = nullptr;
+                m_System = nullptr;
             }
             return;
         }
-        case kGcsFidgetRumor:
-            Line = new FGcsLineFidgetPatrolRumor(System, ShipId, 0);
+        case GCS_FIDGET_RUMOR:
+            line = new CGcsLineFidgetPatrolRumor(m_System, shipID, 0);
             break;
         default:
             return;
         }
     }
-    else if (GuideType == GUIDE_TYPE_WANDER)
+    else if (guideType == GUIDE_TYPE_WANDER)
     {
         // Wander.
-        switch (Kind)
+        switch (m_Kind)
         {
-        case kGcsFidgetSimple:
-            Line = new FGcsLineFidgetPatrolSimple(System, ShipId, 0);
+        case GCS_FIDGET_SIMPLE:
+            line = new CGcsLineFidgetPatrolSimple(m_System, shipID, 0);
             break;
-        case kGcsFidgetFormationStatus:
+        case GCS_FIDGET_FORMATION_STATUS:
         {
-            std::vector<FContentShipBase*> Members;
-            CollectSystemFormationMembers(&Members,
-                                          static_cast<FContentShipBase*>(Ship)->FormationId);
-            if (Members.size() > 1)
+            std::vector<CContentShipBase*> members;
+            CollectSystemFormationMembers(&members,
+                                          static_cast<CContentShipBase*>(m_Ship)->m_FormationID);
+            if (members.size() > 1)
             {
-                AddStatusQuery(Members);
+                AddStatusQuery(members);
                 return;
             }
-            if (!AddLine(new FGcsLineFidgetPatrolSimple(System, ShipId, 0)))
-                System = nullptr;
+            if (!AddLine(new CGcsLineFidgetPatrolSimple(m_System, shipID, 0)))
+                m_System = nullptr;
             return;
         }
-        case kGcsFidgetRumor:
-            Line = new FGcsLineFidgetPatrolRumor(System, ShipId, 0);
+        case GCS_FIDGET_RUMOR:
+            line = new CGcsLineFidgetPatrolRumor(m_System, shipID, 0);
             break;
         default:
             return;
@@ -2838,241 +2838,241 @@ FGcsFidgetConversation::FGcsFidgetConversation(FGcsFidgetEvent const* Event)
         return;
     }
 
-    if (!AddLine(Line))
-        System = nullptr;
+    if (!AddLine(line))
+        m_System = nullptr;
 }
 
-bool FGcsFidgetConversation::IsValid()
+bool CGcsFidgetConversation::IsValid()
 {
     // LAB_06ee8870.
-    return System != nullptr;
+    return m_System != nullptr;
 }
 
-bool FGcsFidgetConversation::AddStatusQuery(std::vector<FContentShipBase*> const& Members)
+bool CGcsFidgetConversation::AddStatusQuery(std::vector<CContentShipBase*> const& members)
 {
     // E.g. 06ee7c72.
-    unsigned int const ShipId = Ship->SpaceObjId;
-    if (!AddLine(new FGcsLineFidgetStatusQuery(System, ShipId, 0)))
+    unsigned int const shipID = m_Ship->m_SpaceObjID;
+    if (!AddLine(new CGcsLineFidgetStatusQuery(m_System, shipID, 0)))
     {
-        System = nullptr;
+        m_System = nullptr;
         return false;
     }
-    for (std::vector<FContentShipBase*>::const_iterator It = Members.begin() + 1;
-         It != Members.end(); ++It)
+    for (std::vector<CContentShipBase*>::const_iterator it = members.begin() + 1;
+         it != members.end(); ++it)
     {
-        if (!AddLine(new FGcsLineFidgetStatusReport(System, (*It)->SpaceObjId, ShipId)))
+        if (!AddLine(new CGcsLineFidgetStatusReport(m_System, (*it)->m_SpaceObjID, shipID)))
         {
-            System = nullptr;
+            m_System = nullptr;
             return false;
         }
     }
     return true;
 }
 
-FGcsDockConversation::FGcsDockConversation(FGcsDockGrantedEvent const* Event)
-    : System(Event->System)
-    , Speaker(Event->Speaker)
-    , Listener(Event->Listener)
-    , DockIndex(Event->DockIndex)
-    , DockType(Event->DockType)
-    , Response(Event->Response)
-    , bWaitedInQueue(Event->bWaitedInQueue)
+CGcsDockConversation::CGcsDockConversation(CGcsDockGrantedEvent const* event)
+    : m_System(event->m_System)
+    , m_Speaker(event->m_Speaker)
+    , m_Listener(event->m_Listener)
+    , m_DockIndex(event->m_DockIndex)
+    , m_DockType(event->m_DockType)
+    , m_Response(event->m_Response)
+    , m_WaitedInQueue(event->m_WaitedInQueue)
 {
     // FUN_06ee6e60.
-    Lines.reserve(2);
-    unsigned int TargetType = 0;
-    pub::SpaceObj::GetType(Speaker, TargetType);
+    m_Lines.reserve(2);
+    unsigned int targetType = 0;
+    pub::SpaceObj::GetType(m_Speaker, targetType);
 
-    if (TargetType == OBJ_AIRLOCK_GATE)
+    if (targetType == OBJ_AIRLOCK_GATE)
         return;
 
-    if (TargetType == OBJ_JUMP_GATE || TargetType == OBJ_TRADELANE_RING ||
-        TargetType == OBJ_JUMP_HOLE)
+    if (targetType == OBJ_JUMP_GATE || targetType == OBJ_TRADELANE_RING ||
+        targetType == OBJ_JUMP_HOLE)
     {
         // Only the leader (slot +0x14c 0, or no group) of a SpacePop formation with wingmen
         // speaks.
-        FContentSpaceObj* const Object = System->FindSpaceObj(Listener);
-        if (Object == nullptr)
+        CContentSpaceObj* const object = m_System->FindSpaceObj(m_Listener);
+        if (object == nullptr)
             return;
-        FContentNpcShip* const Ship = static_cast<FContentNpcShip*>(Object);
-        if (!Ship->IsSpacePopShip())
+        CContentNpcShip* const ship = static_cast<CContentNpcShip*>(object);
+        if (!ship->IsSpacePopShip())
             return;
         // FUN_06eeb870 inlined: the vector is freed before any line is built.
-        if (!HasFormationWingmen(Object))
+        if (!HasFormationWingmen(object))
             return;
-        if (Ship->FormationSlot != 0 && Ship->FormationId != GNoFormationId)
+        if (ship->m_FormationSlot != 0 && ship->m_FormationID != NO_FORMATION_ID)
             return;
 
-        FGcsLine* Line = nullptr;
-        if (TargetType == OBJ_TRADELANE_RING)
+        CGcsLine* line = nullptr;
+        if (targetType == OBJ_TRADELANE_RING)
         {
-            Line = new FGcsLineTradeLaneStart(System, Listener, 0);
+            line = new CGcsLineTradeLaneStart(m_System, m_Listener, 0);
         }
         else
         {
             // Response 4 (granted) opens the gate (after the delay line when the ship
             // waited), any other delays it.
-            unsigned int TargetSystem = 0;
-            unsigned int TargetObject = 0;
-            pub::SpaceObj::GetJumpTarget(Speaker, TargetSystem, TargetObject);
-            if (Response == DOCK_HOST_RESPONSE_PROCEED)
+            unsigned int targetSystem = 0;
+            unsigned int targetObject = 0;
+            pub::SpaceObj::GetJumpTarget(m_Speaker, targetSystem, targetObject);
+            if (m_Response == DOCK_HOST_RESPONSE_PROCEED)
             {
-                if (bWaitedInQueue)
+                if (m_WaitedInQueue)
                 {
-                    if (!AddLine(new FGcsLineJumpGateOpenAfterDelay(System, Listener, 0)))
+                    if (!AddLine(new CGcsLineJumpGateOpenAfterDelay(m_System, m_Listener, 0)))
                     {
-                        System = nullptr;
+                        m_System = nullptr;
                         return;
                     }
                 }
-                Line = new FGcsLineJumpGateOpen(System, Listener, 0, TargetSystem);
+                line = new CGcsLineJumpGateOpen(m_System, m_Listener, 0, targetSystem);
             }
             else
             {
-                Line = new FGcsLineJumpGateDelayed(System, Listener, 0, TargetSystem);
+                line = new CGcsLineJumpGateDelayed(m_System, m_Listener, 0, targetSystem);
             }
         }
-        if (!AddLine(Line))
-            System = nullptr;
+        if (!AddLine(line))
+            m_System = nullptr;
         return;
     }
 
     // Any other target (a dock).
-    FContentSpaceObj* const Object = System->FindSpaceObj(Listener);
-    if (bWaitedInQueue)
+    CContentSpaceObj* const object = m_System->FindSpaceObj(m_Listener);
+    if (m_WaitedInQueue)
     {
-        if (!AddLine(new FGcsLineDockNowCleared(System, Speaker, Listener, DockType)))
-            System = nullptr;
+        if (!AddLine(new CGcsLineDockNowCleared(m_System, m_Speaker, m_Listener, m_DockType)))
+            m_System = nullptr;
         return;
     }
 
-    if (Object != nullptr && static_cast<FContentNpcShip*>(Object)->IsSpacePopShip())
+    if (object != nullptr && static_cast<CContentNpcShip*>(object)->IsSpacePopShip())
     {
         // A SpacePop ship asks; a formation leader with wingmen first thanks its escort.
-        FContentNpcShip* const Ship = static_cast<FContentNpcShip*>(Object);
-        bool const bWingmen = HasFormationWingmen(Object);
-        if (bWingmen &&(Ship->FormationSlot == 0 || Ship->FormationId == GNoFormationId))
+        CContentNpcShip* const ship = static_cast<CContentNpcShip*>(object);
+        bool const wingmen = HasFormationWingmen(object);
+        if (wingmen &&(ship->m_FormationSlot == 0 || ship->m_FormationID == NO_FORMATION_ID))
         {
-            if (!AddLine(new FGcsLineThisOurStop(System, Listener, 0)))
+            if (!AddLine(new CGcsLineThisOurStop(m_System, m_Listener, 0)))
             {
-                System = nullptr;
+                m_System = nullptr;
                 return;
             }
         }
-        if (!AddLine(new FGcsLineDockRequest(System, Listener, Speaker, DockType)))
+        if (!AddLine(new CGcsLineDockRequest(m_System, m_Listener, m_Speaker, m_DockType)))
         {
-            System = nullptr;
+            m_System = nullptr;
             return;
         }
     }
 
     // The dock's answer; 1 and anything above 4 answer nothing.
-    FGcsLine* Answer = nullptr;
-    switch (Response)
+    CGcsLine* answer = nullptr;
+    switch (m_Response)
     {
     case DOCK_HOST_RESPONSE_DENIED_HOSTILE:
-        Answer = new FGcsLineDockHostile(System, Speaker, Listener);
+        answer = new CGcsLineDockHostile(m_System, m_Speaker, m_Listener);
         break;
     case DOCK_HOST_RESPONSE_NO_FITTING_TERMINAL:
-        Answer = new FGcsLineDockDenied(System, Speaker, Listener, DockType);
+        answer = new CGcsLineDockDenied(m_System, m_Speaker, m_Listener, m_DockType);
         break;
     case DOCK_HOST_RESPONSE_BUSY:
-        Answer = new FGcsLineDockStandby(System, Speaker, Listener);
+        answer = new CGcsLineDockStandby(m_System, m_Speaker, m_Listener);
         break;
     case DOCK_HOST_RESPONSE_PROCEED:
-        Answer = new FGcsLineDockGranted(System, Speaker, Listener, DockType, DockIndex);
+        answer = new CGcsLineDockGranted(m_System, m_Speaker, m_Listener, m_DockType, m_DockIndex);
         break;
     default:
         return;
     }
-    if (!AddLine(Answer))
-        System = nullptr;
+    if (!AddLine(answer))
+        m_System = nullptr;
 }
 
-FGcsDockHailConversation::FGcsDockHailConversation(FGcsObjectEvent const* Event)
-    : System(Event->System)
-    , Speaker(Event->Speaker)
-    , Listener(Event->Listener)
+CGcsDockHailConversation::CGcsDockHailConversation(CGcsObjectEvent const* event)
+    : m_System(event->m_System)
+    , m_Speaker(event->m_Speaker)
+    , m_Listener(event->m_Listener)
 {
     // FUN_06ee2000.
-    Lines.reserve(4);
+    m_Lines.reserve(4);
 
     // A station without a reputation handle (+8) gets no line; the object is not null-tested.
-    int ShipRep = 0;
-    pub::SpaceObj::GetRep(Listener, ShipRep);
-    FContentSpaceObj* const Station = System->FindShipOrSolar(Speaker);
-    if (Station->ReputationHandle == nullptr)
+    int shipRep = 0;
+    pub::SpaceObj::GetRep(m_Listener, shipRep);
+    CContentSpaceObj* const station = m_System->FindShipOrSolar(m_Speaker);
+    if (station->m_ReputationHandle == nullptr)
         return;
-    int StationRep = Station->ReputationHandle->GetReputation();       // FUN_06f33f80
-    float Attitude = 0.0f;
-    pub::Reputation::GetAttitude(StationRep, ShipRep, Attitude);
+    int stationRep = station->m_ReputationHandle->GetReputation();       // FUN_06f33f80
+    float attitude = 0.0f;
+    pub::Reputation::GetAttitude(stationRep, shipRep, attitude);
 
-    if (!AddLine(new FGcsLineDockHail(System, Speaker, Listener, Attitude)))
+    if (!AddLine(new CGcsLineDockHail(m_System, m_Speaker, m_Listener, attitude)))
     {
-        System = nullptr;
+        m_System = nullptr;
         return;
     }
 
     // Only a SpacePop ship answers (the object is not null-tested).
-    FContentNpcShip* const Ship = static_cast<FContentNpcShip*>(System->FindSpaceObj(Listener));
-    if (!Ship->IsSpacePopShip())
+    CContentNpcShip* const ship = static_cast<CContentNpcShip*>(m_System->FindSpaceObj(m_Listener));
+    if (!ship->IsSpacePopShip())
         return;
 
     // DAT_06fb6214 (-0.6f): at or below, or unordered, -> the angry answer.
-    if (!(Attitude > -0.6f))
+    if (!(attitude > -0.6f))
     {
-        if (!AddLine(new FGcsLineHaileeAngry(System, Listener, Speaker)))
-            System = nullptr;
+        if (!AddLine(new CGcsLineHaileeAngry(m_System, m_Listener, m_Speaker)))
+            m_System = nullptr;
         return;
     }
 
-    if (!AddLine(new FGcsLineHaileeDataSubmit(System, Listener, Speaker)))
+    if (!AddLine(new CGcsLineHaileeDataSubmit(m_System, m_Listener, m_Speaker)))
     {
-        System = nullptr;
+        m_System = nullptr;
         return;
     }
-    if (!AddLine(new FGcsLineDockHailReceived(System, Speaker, Listener)))
+    if (!AddLine(new CGcsLineDockHailReceived(m_System, m_Speaker, m_Listener)))
     {
-        System = nullptr;
+        m_System = nullptr;
         return;
     }
 
-    switch (Ship->GetGuideType())
+    switch (ship->GetGuideType())
     {
     case GUIDE_TYPE_TRADE:
     {
         // Trade: home, then what it trades (failing that, where it is going).
-        if (!AddLine(new FGcsLineTradeIdHome(System, Listener, Speaker)))
+        if (!AddLine(new CGcsLineTradeIDHome(m_System, m_Listener, m_Speaker)))
         {
-            System = nullptr;
+            m_System = nullptr;
             return;
         }
-        FGcsLine* const Status = new FGcsLineTradeStatus(System, Listener, Speaker);
-        if (Status->CanPlay())
+        CGcsLine* const status = new CGcsLineTradeStatus(m_System, m_Listener, m_Speaker);
+        if (status->CanPlay())
         {
-            Lines.insert(Lines.end(), 1, Status);
+            m_Lines.insert(m_Lines.end(), 1, status);
             return;
         }
-        delete Status;
-        if (!AddLine(new FGcsLineGoingTo(System, Listener, Speaker)))
-            System = nullptr;
+        delete status;
+        if (!AddLine(new CGcsLineGoingTo(m_System, m_Listener, m_Speaker)))
+            m_System = nullptr;
         return;
     }
     case GUIDE_TYPE_PATROL_PATH:
         // Patrol: home, where it is going, its progress.
-        if (!AddLine(new FGcsLinePatrolIdHome(System, Listener, Speaker)) ||
-            !AddLine(new FGcsLineGoingTo(System, Listener, Speaker)) ||
-            !AddLine(new FGcsLinePatrolStatus(System, Listener, Speaker)))
+        if (!AddLine(new CGcsLinePatrolIDHome(m_System, m_Listener, m_Speaker)) ||
+            !AddLine(new CGcsLineGoingTo(m_System, m_Listener, m_Speaker)) ||
+            !AddLine(new CGcsLinePatrolStatus(m_System, m_Listener, m_Speaker)))
         {
-            System = nullptr;
+            m_System = nullptr;
         }
         return;
     case GUIDE_TYPE_WANDER:
         // Wander: home, where it is going.
-        if (!AddLine(new FGcsLinePatrolIdHome(System, Listener, Speaker)) ||
-            !AddLine(new FGcsLineGoingTo(System, Listener, Speaker)))
+        if (!AddLine(new CGcsLinePatrolIDHome(m_System, m_Listener, m_Speaker)) ||
+            !AddLine(new CGcsLineGoingTo(m_System, m_Listener, m_Speaker)))
         {
-            System = nullptr;
+            m_System = nullptr;
         }
         return;
     default:
@@ -3080,49 +3080,49 @@ FGcsDockHailConversation::FGcsDockHailConversation(FGcsObjectEvent const* Event)
     }
 }
 
-bool FGcsDockHailConversation::IsValid()
+bool CGcsDockHailConversation::IsValid()
 {
     // FUN_06ee6e20.
-    return System != nullptr && System->FindShip(Listener) != nullptr &&
-           System->FindShipOrSolar(Speaker) != nullptr;
+    return m_System != nullptr && m_System->FindShip(m_Listener) != nullptr &&
+           m_System->FindShipOrSolar(m_Speaker) != nullptr;
 }
 
-bool FGcsDockConversation::IsValid()
+bool CGcsDockConversation::IsValid()
 {
     // FUN_06ee6e20.
-    return System != nullptr && System->FindShip(Listener) != nullptr &&
-           System->FindShipOrSolar(Speaker) != nullptr;
+    return m_System != nullptr && m_System->FindShip(m_Listener) != nullptr &&
+           m_System->FindShipOrSolar(m_Speaker) != nullptr;
 }
 
 // =======================================================================================
 // Events
 // =======================================================================================
 
-int FGcsDockHailEvent::GetType() const
+int CGcsDockHailEvent::GetType() const
 {
     // LAB_06ee9e10.
     return GCS_EVENT_DOCK_HAIL;
 }
 
-int FGcsPlayerObjectEvent::GetType() const
+int CGcsPlayerObjectEvent::GetType() const
 {
     // LAB_06ee99a0.
     return GCS_EVENT_PLAYER_HAIL;
 }
 
-int FGcsCombatEvent::GetType() const
+int CGcsCombatEvent::GetType() const
 {
     // FUN_06eea860 (ICF-shared, slot 0 of 06fb74c4..06fb74d4).
-    return Type;
+    return m_Type;
 }
 
-int FGcsScanEvent::GetType() const
+int CGcsScanEvent::GetType() const
 {
     // FUN_06f33f80 (ICF-shared, slot 0 of 06fb857c).
-    return Type;
+    return m_Type;
 }
 
-int FGcsFidgetEvent::GetType() const
+int CGcsFidgetEvent::GetType() const
 {
     // LAB_06eea870.
     return GCS_EVENT_FIDGET;
@@ -3132,162 +3132,162 @@ int FGcsFidgetEvent::GetType() const
 // Conversation manager
 // =======================================================================================
 
-FGcsConversationManagerInstance::FGcsConversationManagerInstance()
+CGcsConversationManagerInstance::CGcsConversationManagerInstance()
 {
     // Inlined at 06ee8a8b: DAT_06fcf1b0 = the derived this.
-    GGcsConversationManager = static_cast<FGcsConversationManager*>(this);
+    g_GcsConversationManager = static_cast<CGcsConversationManager*>(this);
 }
 
-FGcsConversationManagerInstance::~FGcsConversationManagerInstance()
+CGcsConversationManagerInstance::~CGcsConversationManagerInstance()
 {
     // FUN_06eec4d0 (inlined at 06ee8bbe).
-    GGcsConversationManager = nullptr;
+    g_GcsConversationManager = nullptr;
 }
 
-FGcsConversationManager::FGcsConversationManager()
+CGcsConversationManager::CGcsConversationManager()
 {
     // FUN_06ee8a70: base first, then the members (in-class initialisers).
 }
 
-FGcsConversationManager::~FGcsConversationManager()
+CGcsConversationManager::~CGcsConversationManager()
 {
     // FUN_06ee8af0.
-    std::list<FGcsConversation*>::iterator It = Conversations.begin();
-    while (It != Conversations.end())
+    std::list<CGcsConversation*>::iterator it = m_Conversations.begin();
+    while (it != m_Conversations.end())
     {
-        if (*It != nullptr)
-            delete *It;
-        It = Conversations.erase(It);
+        if (*it != nullptr)
+            delete *it;
+        it = m_Conversations.erase(it);
     }
-    // Then DelayedMessages, Conversations and the base (clears DAT_06fcf1b0), in that order.
+    // Then m_DelayedMessages, Conversations and the base (clears DAT_06fcf1b0), in that order.
 }
 
-void FGcsConversationManager::QueueMessage(unsigned int const* A, unsigned int const* B,
-                                           unsigned int const* C, unsigned int const* D,
-                                           float const* Delay)
+void CGcsConversationManager::QueueMessage(unsigned int const* a, unsigned int const* b,
+                                           unsigned int const* c, unsigned int const* d,
+                                           float const* delay)
 {
     // LAB_06ee91b0.
-    FGcsDelayedMessage Entry;
-    Entry.SystemId = *A;
-    Entry.Speaker = *B;
-    Entry.Listener = *C;
-    Entry.LastTextId = *D;
-    Entry.Elapsed = 0.0f;
-    Entry.Delay = *Delay;
-    DelayedMessages.insert(DelayedMessages.end(), 1, Entry);
+    GcsDelayedMessage entry;
+    entry.systemID = *a;
+    entry.speaker = *b;
+    entry.listener = *c;
+    entry.lastTextID = *d;
+    entry.elapsed = 0.0f;
+    entry.delay = *delay;
+    m_DelayedMessages.insert(m_DelayedMessages.end(), 1, entry);
 }
 
-bool FGcsConversationManager::Add(FRmConversationBase* Conversation)
+bool CGcsConversationManager::Add(CRmConversationBase* conversation)
 {
     // FUN_06ee9140. The clone is not null-tested.
-    if (!bEnabled)
+    if (!m_Enabled)
         return false;
-    FRmConversationBase* const Clone = Conversation->Clone();
-    if (!Clone->IsValid())
+    CRmConversationBase* const clone = conversation->Clone();
+    if (!clone->IsValid())
     {
-        delete Clone;
+        delete clone;
         return false;
     }
-    Clone->Start();
-    Conversations.push_back(Clone);
+    clone->Start();
+    m_Conversations.push_back(clone);
     return true;
 }
 
-void FGcsConversationManager::OnMessage(unsigned int const* Parms)
+void CGcsConversationManager::OnMessage(unsigned int const* parms)
 {
     // FUN_06ee8bd0.
-    if (!bEnabled)
+    if (!m_Enabled)
         return;
-    for (std::list<FGcsConversation*>::iterator It = Conversations.begin();
-         It != Conversations.end(); ++It)
+    for (std::list<CGcsConversation*>::iterator it = m_Conversations.begin();
+         it != m_Conversations.end(); ++it)
     {
-        if (!(*It)->OnMessage(Parms))
+        if (!(*it)->OnMessage(parms))
             continue;
-        if ((*It)->IsFinished())
+        if ((*it)->IsFinished())
         {
-            if (*It != nullptr)
-                delete *It;
-            Conversations.erase(It);
+            if (*it != nullptr)
+                delete *it;
+            m_Conversations.erase(it);
         }
         return;
     }
 }
 
-void FGcsConversationManager::Update(float DeltaTime)
+void CGcsConversationManager::Update(float deltaTime)
 {
     // FUN_06ee8c50.
     if (pub::SinglePlayer())
         return;
 
-    std::vector<FGcsSentMessage> Due;
-    std::vector<FGcsDelayedMessage>::iterator It = DelayedMessages.begin();
-    while (It != DelayedMessages.end())
+    std::vector<GcsSentMessage> due;
+    std::vector<GcsDelayedMessage>::iterator it = m_DelayedMessages.begin();
+    while (it != m_DelayedMessages.end())
     {
         // Retail compares the unrounded double sum, not the stored float.
-        double const Sum = (double)DeltaTime + (double)It->Elapsed;
-        It->Elapsed = (float)Sum;
-        if (Sum < (double)It->Delay)
+        double const sum = (double)deltaTime + (double)it->elapsed;
+        it->elapsed = (float)sum;
+        if (sum < (double)it->delay)
         {
-            ++It;
+            ++it;
             continue;
         }
         // Retail leaves the fifth word unwritten; the port zeroes it.
-        FGcsSentMessage Message;
-        Message.Words[0] = It->Listener;
-        Message.Words[1] = It->SystemId;
-        Message.Words[2] = It->Speaker;
-        Message.Words[3] = It->LastTextId;
-        Message.Words[4] = 0;
-        Due.insert(Due.end(), 1, Message);
-        It = DelayedMessages.erase(It);
+        GcsSentMessage message;
+        message.words[0] = it->listener;
+        message.words[1] = it->systemID;
+        message.words[2] = it->speaker;
+        message.words[3] = it->lastTextID;
+        message.words[4] = 0;
+        due.insert(due.end(), 1, message);
+        it = m_DelayedMessages.erase(it);
     }
 
-    for (std::vector<FGcsSentMessage>::iterator Send = Due.begin(); Send != Due.end(); ++Send)
-        pub::Controller::_SendMessage(GSpaceSupportControllerId, pub::Controller::EMessage::CommComplete,
-                                      &*Send);
+    for (std::vector<GcsSentMessage>::iterator send = due.begin(); send != due.end(); ++send)
+        pub::Controller::_SendMessage(g_SpaceSupportControllerID, pub::Controller::Message::COMM_COMPLETE,
+                                      &*send);
 }
 
-float FGcsConversationManager::QueueConversation(FGcsEvent const* Event)
+float CGcsConversationManager::QueueConversation(CGcsEvent const* event)
 {
     // FUN_06ee8d70. The result is 0.0f (DAT_06fb444c) whenever no conversation is queued.
-    if (!bEnabled)
+    if (!m_Enabled)
         return 0.0f;
 
-    int const Type = Event->GetType();
-    FGcsConversation* Conversation = nullptr;
-    switch (Type)
+    int const type = event->GetType();
+    CGcsConversation* conversation = nullptr;
+    switch (type)
     {
     case GCS_EVENT_DOCK_HAIL:
     case GCS_EVENT_DOCK_GRANTED:
     case GCS_EVENT_LAUNCH:
     {
         // Type 2 records both objects, types 1 and 3 the speaker only.
-        FGcsObjectEvent const* ObjectEvent = static_cast<FGcsObjectEvent const*>(Event);
-        if (!IsGcsCommAllowed(Type, ObjectEvent->System, ObjectEvent->Speaker,
-                              ObjectEvent->Listener))
+        CGcsObjectEvent const* objectEvent = static_cast<CGcsObjectEvent const*>(event);
+        if (!IsGcsCommAllowed(type, objectEvent->m_System, objectEvent->m_Speaker,
+                              objectEvent->m_Listener))
             return 0.0f;
-        RecordGcsComm(Type, ObjectEvent->System, ObjectEvent->Speaker,
-                      Type == GCS_EVENT_DOCK_GRANTED ? ObjectEvent->Listener : 0);
-        if (Type == GCS_EVENT_LAUNCH)
+        RecordGcsComm(type, objectEvent->m_System, objectEvent->m_Speaker,
+                      type == GCS_EVENT_DOCK_GRANTED ? objectEvent->m_Listener : 0);
+        if (type == GCS_EVENT_LAUNCH)
         {
-            Conversation =
-                new FGcsLaunchConversation(static_cast<FGcsLaunchEvent const*>(Event));
+            conversation =
+                new CGcsLaunchConversation(static_cast<CGcsLaunchEvent const*>(event));
         }
-        else if (Type == GCS_EVENT_DOCK_GRANTED)
+        else if (type == GCS_EVENT_DOCK_GRANTED)
         {
-            Conversation =
-                new FGcsDockConversation(static_cast<FGcsDockGrantedEvent const*>(Event));
+            conversation =
+                new CGcsDockConversation(static_cast<CGcsDockGrantedEvent const*>(event));
         }
         else
         {
-            Conversation = new FGcsDockHailConversation(ObjectEvent);
+            conversation = new CGcsDockHailConversation(objectEvent);
         }
         break;
     }
     case GCS_EVENT_PLAYER_HAIL:
         // No admission test.
-        Conversation = new FGcsPlayerHailConversation(
-            static_cast<FGcsPlayerObjectEvent const*>(Event));
+        conversation = new CGcsPlayerHailConversation(
+            static_cast<CGcsPlayerObjectEvent const*>(event));
         break;
     case GCS_EVENT_DAMAGED:
     case GCS_EVENT_KILLED:
@@ -3300,9 +3300,9 @@ float FGcsConversationManager::QueueConversation(FGcsEvent const* Event)
     case GCS_EVENT_FLEE:
     case GCS_EVENT_FRIENDLY_FIRE:
     case GCS_EVENT_LEADER_CHANGED:
-        // No admission test here (FGcsCombatHandler tests and records before queueing).
-        Conversation =
-            new FGcsCombatConversation(static_cast<FGcsCombatEvent const*>(Event));
+        // No admission test here (CGcsCombatHandler tests and records before queueing).
+        conversation =
+            new CGcsCombatConversation(static_cast<CGcsCombatEvent const*>(event));
         break;
     case GCS_EVENT_SCAN_ANNOUNCE:
     case GCS_EVENT_SCAN_NOTHING_FOUND:
@@ -3312,27 +3312,27 @@ float FGcsConversationManager::QueueConversation(FGcsEvent const* Event)
     case GCS_EVENT_SCAN_HOSTILE:
     case GCS_EVENT_SCAN_UNUSED_17:
     case GCS_EVENT_SCAN_LOOT_TAKEN:
-        Conversation = new FGcsScanConversation(static_cast<FGcsScanEvent const*>(Event));
+        conversation = new CGcsScanConversation(static_cast<CGcsScanEvent const*>(event));
         break;
     case GCS_EVENT_FIDGET:
-        Conversation = new FGcsFidgetConversation(static_cast<FGcsFidgetEvent const*>(Event));
+        conversation = new CGcsFidgetConversation(static_cast<CGcsFidgetEvent const*>(event));
         break;
     default:
         // Type 4 and anything outside 1..0x19.
         return 0.0f;
     }
 
-    if (!Conversation->IsValid())
+    if (!conversation->IsValid())
     {
-        delete Conversation;
+        delete conversation;
         return 0.0f;
     }
-    Conversation->Start();
-    Conversations.push_back(Conversation);
-    if (Type == GCS_EVENT_KILLED)
+    conversation->Start();
+    m_Conversations.push_back(conversation);
+    if (type == GCS_EVENT_KILLED)
     {
         // The first line's duration (slot +0x10) is the result instead of 1.0.
-        return Conversations.back()->Lines.front()->GetDuration();
+        return m_Conversations.back()->m_Lines.front()->GetDuration();
     }
     return 1.0f;
 }
@@ -3341,245 +3341,245 @@ float FGcsConversationManager::QueueConversation(FGcsEvent const* Event)
 // Handlers
 // =======================================================================================
 
-FGcsHandler* __cdecl GetGcsHandler(int const* Type)
+CGcsHandler* __cdecl GetGcsHandler(int const* type)
 {
     // FUN_06ee93f0: find, else create and insert. Retail reads the value back through a
     // second insert of {*Type, 0}, which returns the existing node.
-    switch (*Type)
+    switch (*type)
     {
-    case kGcsHandlerDockHail:
-    case kGcsHandlerCombat:
-    case kGcsHandlerFidget:
+    case GCS_HANDLER_DOCK_HAIL:
+    case GCS_HANDLER_COMBAT:
+    case GCS_HANDLER_FIDGET:
         break;
     default:
         return nullptr;
     }
 
-    std::map<int, FGcsHandler*>::iterator It = GGcsHandlerMap.find(*Type);
-    if (It != GGcsHandlerMap.end())
-        return It->second;
+    std::map<int, CGcsHandler*>::iterator it = g_GcsHandlerMap.find(*type);
+    if (it != g_GcsHandlerMap.end())
+        return it->second;
 
-    FGcsHandler* Handler = nullptr;
-    if (*Type == kGcsHandlerFidget)
-        Handler = new FGcsFidgetHandler();
-    else if (*Type == kGcsHandlerCombat)
-        Handler = new FGcsCombatHandler();
+    CGcsHandler* handler = nullptr;
+    if (*type == GCS_HANDLER_FIDGET)
+        handler = new CGcsFidgetHandler();
+    else if (*type == GCS_HANDLER_COMBAT)
+        handler = new CGcsCombatHandler();
     else
-        Handler = new FGcsDockHailHandler();
-    GGcsHandlerMap.insert(std::make_pair(*Type, static_cast<FGcsHandler*>(nullptr)))
-        .first->second = Handler;
-    return Handler;
+        handler = new CGcsDockHailHandler();
+    g_GcsHandlerMap.insert(std::make_pair(*type, static_cast<CGcsHandler*>(nullptr)))
+        .first->second = handler;
+    return handler;
 }
 
-FGcsHandlerSet::~FGcsHandlerSet()
+CGcsHandlerSet::~CGcsHandlerSet()
 {
     // FUN_06ee9690.
-    while (!Handlers.empty())
+    while (!m_Handlers.empty())
     {
-        if (Handlers.front() != nullptr)
-            delete Handlers.front();
-        Handlers.erase(Handlers.begin());
+        if (m_Handlers.front() != nullptr)
+            delete m_Handlers.front();
+        m_Handlers.erase(m_Handlers.begin());
     }
 }
 
-void FGcsHandlerSet::HandleMessage(pub::Controller::EMessage MessageId, void const* Parms)
+void CGcsHandlerSet::HandleMessage(pub::Controller::Message messageID, void const* parms)
 {
     // FUN_06ee9900.
-    if (MessageId != pub::Controller::EMessage::Hail)
+    if (messageID != pub::Controller::Message::HAIL)
     {
-        for (std::vector<FGcsHandler*>::iterator It = Handlers.begin(); It != Handlers.end();
-             ++It)
+        for (std::vector<CGcsHandler*>::iterator it = m_Handlers.begin(); it != m_Handlers.end();
+             ++it)
         {
-            (*It)->HandleMessage(MessageId, Parms);
+            (*it)->HandleMessage(messageID, parms);
         }
         return;
     }
 
     // Parms {ship, object, system}.
-    unsigned int const* Words = static_cast<unsigned int const*>(Parms);
-    FGcsPlayerObjectEvent Event;
-    Event.System = FindSystemInfo(&Words[2]);
-    Event.Player = FindContentPlayerStateByShip(&Words[0]);
+    unsigned int const* words = static_cast<unsigned int const*>(parms);
+    CGcsPlayerObjectEvent event;
+    event.m_System = FindSystemInfo(&words[2]);
+    event.m_Player = FindContentPlayerStateByShip(&words[0]);
     // Retail calls FindSpaceObj on the record without a test (06ee996b); the system id comes
     // from the client, so the port drops a hail for a system without a record.
-    if (Event.System == nullptr)
+    if (event.m_System == nullptr)
         return;
-    Event.Object = Event.System->FindSpaceObj(Words[1]);
-    if (Event.Player != nullptr && Event.Object != nullptr)
-        GGcsConversations.QueueConversation(&Event);
+    event.m_Object = event.m_System->FindSpaceObj(words[1]);
+    if (event.m_Player != nullptr && event.m_Object != nullptr)
+        g_GcsConversations.QueueConversation(&event);
 }
 
-void FGcsHandlerSet::AddHandler(int const* Type)
+void CGcsHandlerSet::AddHandler(int const* type)
 {
     // FUN_06ee9740.
-    FGcsHandler* const Handler = GetGcsHandler(Type);
-    Handlers.insert(Handlers.end(), 1, Handler);
+    CGcsHandler* const handler = GetGcsHandler(type);
+    m_Handlers.insert(m_Handlers.end(), 1, handler);
 }
 
 // ---------------------------------------------------------------------------------------
 // Dock hail handler
 // ---------------------------------------------------------------------------------------
 
-FGcsDockHailHandler::~FGcsDockHailHandler()
+CGcsDockHailHandler::~CGcsDockHailHandler()
 {
     // FUN_06ee9aa0: OnSystemUnloaded(&DAT_06fb6210 (0)).
-    unsigned int const AllSystems = 0;
-    OnSystemUnloaded(&AllSystems);
+    unsigned int const allSystems = 0;
+    OnSystemUnloaded(&allSystems);
 }
 
-int FGcsDockHailHandler::GetType() const
+int CGcsDockHailHandler::GetType() const
 {
     // LAB_06ea1450.
-    return kGcsHandlerDockHail;
+    return GCS_HANDLER_DOCK_HAIL;
 }
 
-void FGcsDockHailHandler::SuppressHail(unsigned int const* Ship, void* const* Phantom,
-                                       int Delay)
+void CGcsDockHailHandler::SuppressHail(unsigned int const* ship, void* const* phantom,
+                                       int delay)
 {
     // FUN_06ee9b70.
-    RecentHails.push_back(std::make_pair(*Phantom, *Ship));
-    pub::Controller::TimerExpired Timer;
-    Timer.Param1 = GGcsDockHailTimerId;
-    Timer.Param2 = (unsigned int)reinterpret_cast<std::uintptr_t>(&RecentHails.back());
-    pub::SetTimer(GSpaceSupportControllerId, Timer, (float)Delay);
+    m_RecentHails.push_back(std::make_pair(*phantom, *ship));
+    pub::Controller::TimerExpired timer;
+    timer.param1 = GCS_DOCK_HAIL_TIMER_ID;
+    timer.param2 = (unsigned int)reinterpret_cast<std::uintptr_t>(&m_RecentHails.back());
+    pub::SetTimer(g_SpaceSupportControllerID, timer, (float)delay);
 }
 
-void FGcsDockHailHandler::HandleMessage(pub::Controller::EMessage MessageId, void const* Parms)
+void CGcsDockHailHandler::HandleMessage(pub::Controller::Message messageID, void const* parms)
 {
-    using pub::Controller::EMessage;
+    using pub::Controller::Message;
     // LAB_06ee9c10.
-    switch (MessageId)
+    switch (messageID)
     {
-    case EMessage::TimerExpired:
+    case Message::TIMER_EXPIRED:
     {
-        // Our timer drops the oldest recent hail (not the entry its Param2 points to).
-        pub::Controller::TimerExpired const* Timer =
-            static_cast<pub::Controller::TimerExpired const*>(Parms);
-        if (Timer->Param1 == GGcsDockHailTimerId)
-            RecentHails.erase(RecentHails.begin());
+        // Our timer drops the oldest recent hail (not the entry its param2 points to).
+        pub::Controller::TimerExpired const* timer =
+            static_cast<pub::Controller::TimerExpired const*>(parms);
+        if (timer->param1 == GCS_DOCK_HAIL_TIMER_ID)
+            m_RecentHails.erase(m_RecentHails.begin());
         return;
     }
-    case EMessage::SystemLoaded:
-        OnSystemLoaded(static_cast<unsigned int const*>(Parms));
+    case Message::SYSTEM_LOADED:
+        OnSystemLoaded(static_cast<unsigned int const*>(parms));
         return;
-    case EMessage::SystemUnloaded:
-        OnSystemUnloaded(static_cast<unsigned int const*>(Parms));
+    case Message::SYSTEM_UNLOADED:
+        OnSystemUnloaded(static_cast<unsigned int const*>(parms));
         return;
-    case EMessage::PhantomEnter:
+    case Message::PHANTOM_ENTER:
         break;
     default:
         return;
     }
 
     // A ship touched a phantom.
-    FGcsPhantomTouch const* Touch = static_cast<FGcsPhantomTouch const*>(Parms);
-    std::map<unsigned int, std::map<void*, unsigned int>>::iterator SystemIt =
-        Phantoms.find(Touch->System);
-    if (SystemIt == Phantoms.end())
+    GcsPhantomTouch const* touch = static_cast<GcsPhantomTouch const*>(parms);
+    std::map<unsigned int, std::map<void*, unsigned int>>::iterator systemIt =
+        m_Phantoms.find(touch->system);
+    if (systemIt == m_Phantoms.end())
         return;
 
     // A recent hail of this ship by this phantom (or by any) wins.
-    for (std::list<std::pair<void*, unsigned int>>::iterator It = RecentHails.begin();
-         It != RecentHails.end(); ++It)
+    for (std::list<std::pair<void*, unsigned int>>::iterator it = m_RecentHails.begin();
+         it != m_RecentHails.end(); ++it)
     {
-        if ((It->first == Touch->Phantom || It->first == nullptr) && It->second == Touch->Ship)
+        if ((it->first == touch->phantom || it->first == nullptr) && it->second == touch->ship)
             return;
     }
 
-    std::map<void*, unsigned int>::iterator PhantomIt = SystemIt->second.find(Touch->Phantom);
-    if (PhantomIt == SystemIt->second.end())
+    std::map<void*, unsigned int>::iterator phantomIt = systemIt->second.find(touch->phantom);
+    if (phantomIt == systemIt->second.end())
         return;
 
     // Remembered for 30 s.
-    RecentHails.push_back(std::make_pair(Touch->Phantom, Touch->Ship));
-    pub::Controller::TimerExpired Timer;
-    Timer.Param1 = GGcsDockHailTimerId;
-    Timer.Param2 = (unsigned int)reinterpret_cast<std::uintptr_t>(&RecentHails.back());
-    pub::SetTimer(GSpaceSupportControllerId, Timer, 30.0f);
+    m_RecentHails.push_back(std::make_pair(touch->phantom, touch->ship));
+    pub::Controller::TimerExpired timer;
+    timer.param1 = GCS_DOCK_HAIL_TIMER_ID;
+    timer.param2 = (unsigned int)reinterpret_cast<std::uintptr_t>(&m_RecentHails.back());
+    pub::SetTimer(g_SpaceSupportControllerID, timer, 30.0f);
 
     // Only a SpacePop NPC ship outside a formation group is hailed (the system record is
     // not null-tested).
-    FGcsDockHailEvent Event;
-    Event.System = FindSystemInfo(&Touch->System);
-    FContentSpaceObj* const Object = Event.System->FindSpaceObj(Touch->Ship);
-    if (Object == nullptr)
+    CGcsDockHailEvent event;
+    event.m_System = FindSystemInfo(&touch->system);
+    CContentSpaceObj* const object = event.m_System->FindSpaceObj(touch->ship);
+    if (object == nullptr)
         return;
-    FContentNpcShip* const Ship = static_cast<FContentNpcShip*>(Object);
-    if (Ship->FormationSlot != 0 && Ship->FormationId != GNoFormationId)
+    CContentNpcShip* const ship = static_cast<CContentNpcShip*>(object);
+    if (ship->m_FormationSlot != 0 && ship->m_FormationID != NO_FORMATION_ID)
         return;
-    if (!Ship->IsSpacePopShip())
+    if (!ship->IsSpacePopShip())
         return;
-    Event.Speaker = PhantomIt->second;
-    Event.Listener = Touch->Ship;
-    GGcsConversations.QueueConversation(&Event);
+    event.m_Speaker = phantomIt->second;
+    event.m_Listener = touch->ship;
+    g_GcsConversations.QueueConversation(&event);
 }
 
-void FGcsDockHailHandler::OnSystemLoaded(unsigned int const* SystemId)
+void CGcsDockHailHandler::OnSystemLoaded(unsigned int const* systemID)
 {
     // FUN_06ee9e20: every station / docking object of the system (pub::System::ScanObjects,
     // 0x40 at most, radius -1, mask 0x200100).
-    unsigned int Objects[0x40];
-    unsigned int Count = 0;
-    Vector Center;
-    Center = {0.0f, 0.0f, 0.0f};
-    pub::System::ScanObjects(*SystemId, Objects, 0x40, Center, -1.0f, OBJ_STATION | OBJ_CAPITAL, Count);
-    FindSystemInfo(SystemId);   // result unused
+    unsigned int objects[0x40];
+    unsigned int count = 0;
+    Vector center;
+    center = {0.0f, 0.0f, 0.0f};
+    pub::System::ScanObjects(*systemID, objects, 0x40, center, -1.0f, OBJ_STATION | OBJ_CAPITAL, count);
+    FindSystemInfo(systemID);   // result unused
 
-    for (unsigned int Index = 0; Index < Count; ++Index)
+    for (unsigned int index = 0; index < count; ++index)
     {
         // The docking target's base record must have voice data (CommReferrable slot 0).
-        unsigned int Type = 0;
-        pub::SpaceObj::GetType(Objects[Index], Type);
-        if ((Type & (OBJ_STATION | OBJ_CAPITAL)) == 0 || (Type & OBJ_PLANET) != 0)
+        unsigned int type = 0;
+        pub::SpaceObj::GetType(objects[index], type);
+        if ((type & (OBJ_STATION | OBJ_CAPITAL)) == 0 || (type & OBJ_PLANET) != 0)
             continue;
-        unsigned int BaseId = 0;
-        pub::SpaceObj::GetDockingTarget(Objects[Index], BaseId);
-        FContentBase* const Base = FindContentBaseInfo(&BaseId);
-        if (Base == nullptr || !Base->HasVoiceInfo())
+        unsigned int baseID = 0;
+        pub::SpaceObj::GetDockingTarget(objects[index], baseID);
+        CContentBase* const base = FindContentBaseInfo(&baseID);
+        if (base == nullptr || !base->HasVoiceInfo())
             continue;
 
-        Vector Position;
-        Matrix Orientation;
-        pub::SpaceObj::GetLocation(Objects[Index], Position, Orientation);
-        void* Phantom = nullptr;
-        pub::Phantom::Create(*SystemId, 2500.0f, Position, OBJ_SHIP_MASK, Phantom);
-        pub::Phantom::SetActive(Phantom, true);
+        Vector position;
+        Matrix orientation;
+        pub::SpaceObj::GetLocation(objects[index], position, orientation);
+        void* phantom = nullptr;
+        pub::Phantom::Create(*systemID, 2500.0f, position, OBJ_SHIP_MASK, phantom);
+        pub::Phantom::SetActive(phantom, true);
 
         // An existing key gets the new object.
-        Phantoms[*SystemId].insert(std::make_pair(Phantom, 0u)).first->second = Objects[Index];
+        m_Phantoms[*systemID].insert(std::make_pair(phantom, 0u)).first->second = objects[index];
     }
 }
 
-void FGcsDockHailHandler::OnSystemUnloaded(unsigned int const* SystemId)
+void CGcsDockHailHandler::OnSystemUnloaded(unsigned int const* systemID)
 {
     // FUN_06eea080.
-    if (*SystemId != 0)
+    if (*systemID != 0)
     {
         // The system's (empty) entry stays.
-        std::map<unsigned int, std::map<void*, unsigned int>>::iterator SystemIt =
-            Phantoms.find(*SystemId);
-        if (SystemIt == Phantoms.end())
+        std::map<unsigned int, std::map<void*, unsigned int>>::iterator systemIt =
+            m_Phantoms.find(*systemID);
+        if (systemIt == m_Phantoms.end())
             return;
-        std::map<void*, unsigned int>::iterator It = SystemIt->second.begin();
-        while (It != SystemIt->second.end())
+        std::map<void*, unsigned int>::iterator it = systemIt->second.begin();
+        while (it != systemIt->second.end())
         {
-            pub::Phantom::Destroy(It->first);
-            It = SystemIt->second.erase(It);
+            pub::Phantom::Destroy(it->first);
+            it = systemIt->second.erase(it);
         }
         return;
     }
 
     // Every system.
-    std::map<unsigned int, std::map<void*, unsigned int>>::iterator SystemIt = Phantoms.begin();
-    while (SystemIt != Phantoms.end())
+    std::map<unsigned int, std::map<void*, unsigned int>>::iterator systemIt = m_Phantoms.begin();
+    while (systemIt != m_Phantoms.end())
     {
-        std::map<void*, unsigned int>::iterator It = SystemIt->second.begin();
-        while (It != SystemIt->second.end())
+        std::map<void*, unsigned int>::iterator it = systemIt->second.begin();
+        while (it != systemIt->second.end())
         {
-            pub::Phantom::Destroy(It->first);
-            It = SystemIt->second.erase(It);
+            pub::Phantom::Destroy(it->first);
+            it = systemIt->second.erase(it);
         }
-        SystemIt = Phantoms.erase(SystemIt);
+        systemIt = m_Phantoms.erase(systemIt);
     }
 }
 
@@ -3587,247 +3587,247 @@ void FGcsDockHailHandler::OnSystemUnloaded(unsigned int const* SystemId)
 // Handlers 1 and 2
 // ---------------------------------------------------------------------------------------
 
-void FGcsCombatHandler::HandleMessage(pub::Controller::EMessage MessageId, void const* Parms)
+void CGcsCombatHandler::HandleMessage(pub::Controller::Message messageID, void const* parms)
 {
-    using pub::Controller::EMessage;
+    using pub::Controller::Message;
     // LAB_06eea160. Every other message id does nothing.
-    unsigned int const* const Words = static_cast<unsigned int const*>(Parms);
-    switch (MessageId)
+    unsigned int const* const words = static_cast<unsigned int const*>(parms);
+    switch (messageID)
     {
-    case EMessage::DeathFuseLit:
+    case Message::DEATH_FUSE_LIT:
     {
         // {system, ship, ?, out float}: a ship died -- the victim's side speaks (type 7,
         // A = 0); the conversation's result goes to word 3 of the sender's block.
-        FSystemInfo* const System = FindSystemInfo(&Words[0]);
-        if (System->FindShip(Words[1]) == nullptr)
+        CSystemInfo* const system = FindSystemInfo(&words[0]);
+        if (system->FindShip(words[1]) == nullptr)
             return;
-        if (!IsGcsCommAllowed(GCS_EVENT_KILLED, System, 0, Words[1]))
+        if (!IsGcsCommAllowed(GCS_EVENT_KILLED, system, 0, words[1]))
             return;
-        FGcsCombatEvent Event;
-        Event.System = System;
-        Event.ObjectA = 0;
-        Event.ObjectB = Words[1];
-        Event.Type = GCS_EVENT_KILLED;
-        float const Duration = GGcsConversations.QueueConversation(&Event);
-        *reinterpret_cast<float*>(const_cast<unsigned int*>(&Words[3])) = Duration;
-        RecordGcsComm(GCS_EVENT_KILLED, System, 0, Words[1]);
+        CGcsCombatEvent event;
+        event.m_System = system;
+        event.m_ObjectA = 0;
+        event.m_ObjectB = words[1];
+        event.m_Type = GCS_EVENT_KILLED;
+        float const duration = g_GcsConversations.QueueConversation(&event);
+        *reinterpret_cast<float*>(const_cast<unsigned int*>(&words[3])) = duration;
+        RecordGcsComm(GCS_EVENT_KILLED, system, 0, words[1]);
         return;
     }
-    case EMessage::ObjectDamaged:
+    case Message::OBJECT_DAMAGED:
     {
         // {victim, system, attacker, ?, ?, kind, amount}: only an amount above 0 (ordered).
-        float const Amount = *reinterpret_cast<float const*>(&Words[6]);
-        if (!(Amount > 0.0f))
+        float const amount = *reinterpret_cast<float const*>(&words[6]);
+        if (!(amount > 0.0f))
             return;
-        DamageCause const Kind = (DamageCause)Words[5];
-        if (Kind < DamageCause::Gun || (Kind > DamageCause::MissileTorpedo && Kind != DamageCause::Mine))
+        DamageCause const kind = (DamageCause)words[5];
+        if (kind < DamageCause::GUN || (kind > DamageCause::MISSILE_TORPEDO && kind != DamageCause::MINE))
             return;
-        FSystemInfo* const System = FindSystemInfo(&Words[1]);
-        unsigned int VictimType = 0;
-        if (pub::SpaceObj::GetType(Words[0], VictimType) != 0)
+        CSystemInfo* const system = FindSystemInfo(&words[1]);
+        unsigned int victimType = 0;
+        if (pub::SpaceObj::GetType(words[0], victimType) != 0)
             return;
-        if (!IsGcsCommAllowed(GCS_EVENT_DAMAGED, System, Words[2], Words[0]))
+        if (!IsGcsCommAllowed(GCS_EVENT_DAMAGED, system, words[2], words[0]))
             return;
         // Relative health (status not tested; a failure gives 0) below DAT_06fb5810 (1.0);
         // unordered fails.
-        float Health = 0.0f;
-        pub::SpaceObj::GetRelativeHealth(Words[0], Health);
-        if (!(Health < 1.0f))
+        float health = 0.0f;
+        pub::SpaceObj::GetRelativeHealth(words[0], health);
+        if (!(health < 1.0f))
             return;
-        RecordGcsComm(GCS_EVENT_DAMAGED, System, Words[2], Words[0]);
-        FGcsCombatDamageEvent Event;
-        Event.System = System;
-        Event.ObjectA = Words[2];
-        Event.ObjectB = Words[0];
-        Event.Type = GCS_EVENT_DAMAGED;
-        Event.Health = Health;
-        GGcsConversations.QueueConversation(&Event);
+        RecordGcsComm(GCS_EVENT_DAMAGED, system, words[2], words[0]);
+        CGcsCombatDamageEvent event;
+        event.m_System = system;
+        event.m_ObjectA = words[2];
+        event.m_ObjectB = words[0];
+        event.m_Type = GCS_EVENT_DAMAGED;
+        event.m_Health = health;
+        g_GcsConversations.QueueConversation(&event);
         return;
     }
-    case EMessage::ObjectDestroyed:
+    case Message::OBJECT_DESTROYED:
     {
         // {victim, killer, system, ?, flag}: with flag 1 the killer brags (type 7, B = 0) --
         // unless it is a player whose group feelings towards the NPC victim's faction are at
         // least -0.2 (DAT_06fb6218).
-        if (Words[4] != 1)
+        if (words[4] != 1)
             return;
-        FSystemInfo* const System = FindSystemInfo(&Words[2]);
-        FContentSpaceObj* const Killer = System->FindShip(Words[1]);
-        FContentSpaceObj* const Victim = System->FindShip(Words[0]);
-        if (Killer == nullptr)
+        CSystemInfo* const system = FindSystemInfo(&words[2]);
+        CContentSpaceObj* const killer = system->FindShip(words[1]);
+        CContentSpaceObj* const victim = system->FindShip(words[0]);
+        if (killer == nullptr)
             return;
-        if (Victim != nullptr)
+        if (victim != nullptr)
         {
-            unsigned int KillerId = Killer->SpaceObjId;
-            unsigned int VictimId = Victim->SpaceObjId;
-            if (FindContentPlayerStateByShip(&KillerId) != nullptr &&
-                FindContentPlayerStateByShip(&VictimId) == nullptr)
+            unsigned int killerID = killer->m_SpaceObjID;
+            unsigned int victimID = victim->m_SpaceObjID;
+            if (FindContentPlayerStateByShip(&killerID) != nullptr &&
+                FindContentPlayerStateByShip(&victimID) == nullptr)
             {
-                float Feelings = 0.0f;
-                unsigned int const VictimGroup = Victim->ReputationHandle->GetAffiliation();
-                int const KillerRep = Killer->ReputationHandle->GetReputation();
-                pub::Reputation::GetGroupFeelingsTowards(KillerRep, VictimGroup, Feelings);
-                if (Feelings >= -0.2f)
+                float feelings = 0.0f;
+                unsigned int const victimGroup = victim->m_ReputationHandle->GetAffiliation();
+                int const killerRep = killer->m_ReputationHandle->GetReputation();
+                pub::Reputation::GetGroupFeelingsTowards(killerRep, victimGroup, feelings);
+                if (feelings >= -0.2f)
                     return;
             }
         }
-        if (!IsGcsCommAllowed(GCS_EVENT_KILLED, System, Words[1], Words[0]))
+        if (!IsGcsCommAllowed(GCS_EVENT_KILLED, system, words[1], words[0]))
             return;
-        FGcsCombatEvent Event;
-        Event.System = System;
-        Event.ObjectA = Words[1];
-        Event.ObjectB = 0;
-        Event.Type = GCS_EVENT_KILLED;
-        GGcsConversations.QueueConversation(&Event);
-        RecordGcsComm(GCS_EVENT_KILLED, System, Words[1], Words[0]);
+        CGcsCombatEvent event;
+        event.m_System = system;
+        event.m_ObjectA = words[1];
+        event.m_ObjectB = 0;
+        event.m_Type = GCS_EVENT_KILLED;
+        g_GcsConversations.QueueConversation(&event);
+        RecordGcsComm(GCS_EVENT_KILLED, system, words[1], words[0]);
         return;
     }
-    case EMessage::CombatState:
+    case Message::COMBAT_STATE:
     {
         // {kind, A, B, system}: 0 engage (9), 1 / 2 no engage (0xb), 3 / 4 combat over
         // (0xa); anything else nothing.
-        FSystemInfo* const System = FindSystemInfo(&Words[3]);
-        switch (Words[0])
+        CSystemInfo* const system = FindSystemInfo(&words[3]);
+        switch (words[0])
         {
-        case pub::AI::ContentCallback::CSNEngage:
+        case pub::AI::CContentCallback::CSN_ENGAGE:
         {
-            if (!IsGcsCommAllowed(GCS_EVENT_ENGAGE, System, Words[1], Words[2]))
+            if (!IsGcsCommAllowed(GCS_EVENT_ENGAGE, system, words[1], words[2]))
                 return;
-            RecordGcsComm(GCS_EVENT_ENGAGE, System, Words[1], Words[2]);
-            FGcsCombatEvent Event;
-            Event.System = System;
-            Event.ObjectA = Words[1];
-            Event.ObjectB = Words[2];
-            Event.Type = GCS_EVENT_ENGAGE;
-            GGcsConversations.QueueConversation(&Event);
+            RecordGcsComm(GCS_EVENT_ENGAGE, system, words[1], words[2]);
+            CGcsCombatEvent event;
+            event.m_System = system;
+            event.m_ObjectA = words[1];
+            event.m_ObjectB = words[2];
+            event.m_Type = GCS_EVENT_ENGAGE;
+            g_GcsConversations.QueueConversation(&event);
             return;
         }
         case 1:
-        case pub::AI::ContentCallback::CSNNoEngage:
+        case pub::AI::CContentCallback::CSN_NO_ENGAGE:
         {
             // Only a ship (type & 0x7f0000; GetType's status not tested, a failure gives 0).
-            if (!IsGcsCommAllowed(GCS_EVENT_NO_ENGAGE, System, Words[1], Words[2]))
+            if (!IsGcsCommAllowed(GCS_EVENT_NO_ENGAGE, system, words[1], words[2]))
                 return;
-            unsigned int Type = 0;
-            pub::SpaceObj::GetType(Words[1], Type);
-            if ((Type & OBJ_SHIP_MASK) == 0)
+            unsigned int type = 0;
+            pub::SpaceObj::GetType(words[1], type);
+            if ((type & OBJ_SHIP_MASK) == 0)
                 return;
-            RecordGcsComm(GCS_EVENT_NO_ENGAGE, System, Words[1], Words[2]);
-            FGcsCombatNoEngageEvent Event;
-            Event.System = System;
-            Event.ObjectA = Words[1];
-            Event.ObjectB = Words[2];
-            Event.Type = GCS_EVENT_NO_ENGAGE;
-            Event.Reason = (int)Words[0];
-            GGcsConversations.QueueConversation(&Event);
+            RecordGcsComm(GCS_EVENT_NO_ENGAGE, system, words[1], words[2]);
+            CGcsCombatNoEngageEvent event;
+            event.m_System = system;
+            event.m_ObjectA = words[1];
+            event.m_ObjectB = words[2];
+            event.m_Type = GCS_EVENT_NO_ENGAGE;
+            event.m_Reason = (int)words[0];
+            g_GcsConversations.QueueConversation(&event);
             return;
         }
         case 3:
-        case pub::AI::ContentCallback::CSNCombatOver:
+        case pub::AI::CContentCallback::CSN_COMBAT_OVER:
         {
-            if (!IsGcsCommAllowed(GCS_EVENT_COMBAT_OVER, System, Words[1], Words[2]))
+            if (!IsGcsCommAllowed(GCS_EVENT_COMBAT_OVER, system, words[1], words[2]))
                 return;
-            RecordGcsComm(GCS_EVENT_COMBAT_OVER, System, Words[1], Words[2]);
-            FGcsCombatOverEvent Event;
-            Event.System = System;
-            Event.ObjectA = Words[1];
-            Event.ObjectB = Words[2];
-            Event.Type = GCS_EVENT_COMBAT_OVER;
-            Event.Reason = (int)Words[0];
-            GGcsConversations.QueueConversation(&Event);
+            RecordGcsComm(GCS_EVENT_COMBAT_OVER, system, words[1], words[2]);
+            CGcsCombatOverEvent event;
+            event.m_System = system;
+            event.m_ObjectA = words[1];
+            event.m_ObjectB = words[2];
+            event.m_Type = GCS_EVENT_COMBAT_OVER;
+            event.m_Reason = (int)words[0];
+            g_GcsConversations.QueueConversation(&event);
             return;
         }
         default:
             return;
         }
     }
-    case EMessage::CombatDrift:
+    case Message::COMBAT_DRIFT:
     {
         // {ship, system}: combat drift (0xd).
-        FSystemInfo* const System = FindSystemInfo(&Words[1]);
-        if (!IsGcsCommAllowed(GCS_EVENT_DRIFT, System, Words[0], 0))
+        CSystemInfo* const system = FindSystemInfo(&words[1]);
+        if (!IsGcsCommAllowed(GCS_EVENT_DRIFT, system, words[0], 0))
             return;
-        RecordGcsComm(GCS_EVENT_DRIFT, System, Words[0], 0);
-        FGcsCombatEvent Event;
-        Event.System = System;
-        Event.ObjectA = Words[0];
-        Event.ObjectB = 0;
-        Event.Type = GCS_EVENT_DRIFT;
-        GGcsConversations.QueueConversation(&Event);
+        RecordGcsComm(GCS_EVENT_DRIFT, system, words[0], 0);
+        CGcsCombatEvent event;
+        event.m_System = system;
+        event.m_ObjectA = words[0];
+        event.m_ObjectB = 0;
+        event.m_Type = GCS_EVENT_DRIFT;
+        g_GcsConversations.QueueConversation(&event);
         return;
     }
-    case EMessage::NpcTurnedHostile:
-    case EMessage::ShipInSights:
+    case Message::NPC_TURNED_HOSTILE:
+    case Message::SHIP_IN_SIGHTS:
     {
         // {A, B, system}: 0x1003 help (0xc, sender FUN_06f70580) / 0x100e in sights (8,
         // ship_in_sights_event 06f34000).
-        int const Type =
-            MessageId == EMessage::NpcTurnedHostile ? GCS_EVENT_HELP : GCS_EVENT_IN_SIGHTS;
-        FSystemInfo* const System = FindSystemInfo(&Words[2]);
-        if (!IsGcsCommAllowed(Type, System, Words[0], Words[1]))
+        int const type =
+            messageID == Message::NPC_TURNED_HOSTILE ? GCS_EVENT_HELP : GCS_EVENT_IN_SIGHTS;
+        CSystemInfo* const system = FindSystemInfo(&words[2]);
+        if (!IsGcsCommAllowed(type, system, words[0], words[1]))
             return;
-        RecordGcsComm(Type, System, Words[0], Words[1]);
-        FGcsCombatEvent Event;
-        Event.System = System;
-        Event.ObjectA = Words[0];
-        Event.ObjectB = Words[1];
-        Event.Type = Type;
-        GGcsConversations.QueueConversation(&Event);
+        RecordGcsComm(type, system, words[0], words[1]);
+        CGcsCombatEvent event;
+        event.m_System = system;
+        event.m_ObjectA = words[0];
+        event.m_ObjectB = words[1];
+        event.m_Type = type;
+        g_GcsConversations.QueueConversation(&event);
         return;
     }
-    case EMessage::FleeRequest:
+    case Message::FLEE_REQUEST:
     {
         // {ship, reason, system}: flight (0xe), sender request_flee_destination 06f34ce0.
-        FSystemInfo* const System = FindSystemInfo(&Words[2]);
-        if (!IsGcsCommAllowed(GCS_EVENT_FLEE, System, Words[0], 0))
+        CSystemInfo* const system = FindSystemInfo(&words[2]);
+        if (!IsGcsCommAllowed(GCS_EVENT_FLEE, system, words[0], 0))
             return;
-        RecordGcsComm(GCS_EVENT_FLEE, System, Words[0], 0);
-        FGcsCombatFleeEvent Event;
-        Event.System = System;
-        Event.ObjectA = Words[0];
-        Event.ObjectB = 0;
-        Event.Type = GCS_EVENT_FLEE;
-        Event.Reason = (int)Words[1];
-        GGcsConversations.QueueConversation(&Event);
+        RecordGcsComm(GCS_EVENT_FLEE, system, words[0], 0);
+        CGcsCombatFleeEvent event;
+        event.m_System = system;
+        event.m_ObjectA = words[0];
+        event.m_ObjectB = 0;
+        event.m_Type = GCS_EVENT_FLEE;
+        event.m_Reason = (int)words[1];
+        g_GcsConversations.QueueConversation(&event);
         return;
     }
-    case EMessage::DamageReputation:
+    case Message::DAMAGE_REPUTATION:
     {
         // {0, A, B, system}: friendly fire (0xf), sender FUN_06f6ff90; a non-zero word 0 does
         // nothing.
-        if (Words[0] != 0)
+        if (words[0] != 0)
             return;
-        FSystemInfo* const System = FindSystemInfo(&Words[3]);
-        if (!IsGcsCommAllowed(GCS_EVENT_FRIENDLY_FIRE, System, Words[1], Words[2]))
+        CSystemInfo* const system = FindSystemInfo(&words[3]);
+        if (!IsGcsCommAllowed(GCS_EVENT_FRIENDLY_FIRE, system, words[1], words[2]))
             return;
-        RecordGcsComm(GCS_EVENT_FRIENDLY_FIRE, System, Words[1], Words[2]);
-        FGcsCombatEvent Event;
-        Event.System = System;
-        Event.ObjectA = Words[1];
-        Event.ObjectB = Words[2];
-        Event.Type = GCS_EVENT_FRIENDLY_FIRE;
-        GGcsConversations.QueueConversation(&Event);
+        RecordGcsComm(GCS_EVENT_FRIENDLY_FIRE, system, words[1], words[2]);
+        CGcsCombatEvent event;
+        event.m_System = system;
+        event.m_ObjectA = words[1];
+        event.m_ObjectB = words[2];
+        event.m_Type = GCS_EVENT_FRIENDLY_FIRE;
+        g_GcsConversations.QueueConversation(&event);
         return;
     }
-    case EMessage::FormationLeaderChanged:
+    case Message::FORMATION_LEADER_CHANGED:
     {
         // {new leader, old leader} as ship objects (sender 06f5e7eb): a SpacePop ship with
         // wingmen takes the lead (0x10).
-        FContentShipBase* const* const Ships = static_cast<FContentShipBase* const*>(Parms);
-        FSystemInfo* const System = Ships[0]->GetSystem();
-        if (!static_cast<FContentNpcShip*>(Ships[0])->IsSpacePopShip())
+        CContentShipBase* const* const ships = static_cast<CContentShipBase* const*>(parms);
+        CSystemInfo* const system = ships[0]->GetSystem();
+        if (!static_cast<CContentNpcShip*>(ships[0])->IsSpacePopShip())
             return;
-        if (!HasFormationWingmen(Ships[0]))
+        if (!HasFormationWingmen(ships[0]))
             return;
-        if (!IsGcsCommAllowed(GCS_EVENT_LEADER_CHANGED, System, Ships[0]->SpaceObjId, Ships[1]->SpaceObjId))
+        if (!IsGcsCommAllowed(GCS_EVENT_LEADER_CHANGED, system, ships[0]->m_SpaceObjID, ships[1]->m_SpaceObjID))
             return;
-        RecordGcsComm(GCS_EVENT_LEADER_CHANGED, System, Ships[0]->SpaceObjId, Ships[1]->SpaceObjId);
-        FGcsCombatEvent Event;
-        Event.System = System;
-        Event.ObjectA = Ships[0]->SpaceObjId;
-        Event.ObjectB = Ships[1]->SpaceObjId;
-        Event.Type = GCS_EVENT_LEADER_CHANGED;
-        GGcsConversations.QueueConversation(&Event);
+        RecordGcsComm(GCS_EVENT_LEADER_CHANGED, system, ships[0]->m_SpaceObjID, ships[1]->m_SpaceObjID);
+        CGcsCombatEvent event;
+        event.m_System = system;
+        event.m_ObjectA = ships[0]->m_SpaceObjID;
+        event.m_ObjectB = ships[1]->m_SpaceObjID;
+        event.m_Type = GCS_EVENT_LEADER_CHANGED;
+        g_GcsConversations.QueueConversation(&event);
         return;
     }
     default:
@@ -3835,213 +3835,213 @@ void FGcsCombatHandler::HandleMessage(pub::Controller::EMessage MessageId, void 
     }
 }
 
-int FGcsCombatHandler::GetType() const
+int CGcsCombatHandler::GetType() const
 {
     // LAB_06ee9e10.
-    return kGcsHandlerCombat;
+    return GCS_HANDLER_COMBAT;
 }
 
 namespace
 {
     // The squared length the fidget handler sums on the x87 stack: z*z + y*y + x*x of a
     // float difference, in double and in that order.
-    double FidgetLengthSquared(Vector const& Difference)
+    double FidgetLengthSquared(Vector const& difference)
     {
-        return (double)Difference.z * Difference.z +
-               (double)Difference.y * Difference.y +
-               (double)Difference.x * Difference.x;
+        return (double)difference.z * difference.z +
+               (double)difference.y * difference.y +
+               (double)difference.x * difference.x;
     }
 
     // rand() * DAT_06fb4448 (2^-15) in double, compared below the float Chance.
-    bool IsRandBelow(float Chance)
+    bool IsRandBelow(float chance)
     {
-        double const Roll = (double)rand() * (1.0 / 32768.0);
-        return Roll < (double)Chance;
+        double const roll = (double)rand() * (1.0 / 32768.0);
+        return roll < (double)chance;
     }
 }
 
 // DAT_06fcf0dc (static initializer 06eea880: 0x4abebc20).
-float GGcsFidgetRangeSquared = 6250000.0f;
+float g_GcsFidgetRangeSquared = 6250000.0f;
 
-void FGcsFidgetHandler::HandleMessage(pub::Controller::EMessage MessageId, void const* Parms)
+void CGcsFidgetHandler::HandleMessage(pub::Controller::Message messageID, void const* parms)
 {
     // LAB_06eea890. Parms is never read.
-    (void)Parms;
-    if (MessageId != pub::Controller::EMessage::Heartbeat)
+    (void)parms;
+    if (messageID != pub::Controller::Message::HEARTBEAT)
         return;
 
     // The players handled this tick.
-    std::vector<FContentPlayerState*> Handled;
-    std::map<unsigned int, std::unique_ptr<FContentPlayerState>>& Players =
+    std::vector<CContentPlayerState*> handled;
+    std::map<unsigned int, std::unique_ptr<CContentPlayerState>>& players =
         GetContentPlayerStates();
-    for (std::map<unsigned int, std::unique_ptr<FContentPlayerState>>::iterator PlayerIt =
-             Players.begin();
-         PlayerIt != Players.end(); ++PlayerIt)
+    for (std::map<unsigned int, std::unique_ptr<CContentPlayerState>>::iterator playerIt =
+             players.begin();
+         playerIt != players.end(); ++playerIt)
     {
-        FContentPlayerState* const Player = PlayerIt->second.get();
-        if (Player->ShipObject == nullptr)
+        CContentPlayerState* const player = playerIt->second.get();
+        if (player->m_ShipObject == nullptr)
             continue;
-        if (std::find(Handled.begin(), Handled.end(), Player) != Handled.end())
+        if (std::find(handled.begin(), handled.end(), player) != handled.end())
             continue;
         if (!IsRandBelow(0.0083333338f)) // DAT_06fb6230 (1/120)
             continue;
-        FContentPlayerShip* const PlayerShip = Player->ShipObject;
-        if (!IsGcsCommAllowed(GCS_EVENT_FIDGET, PlayerShip->GetSystem(), 0, PlayerShip->SpaceObjId))
+        CContentPlayerShip* const playerShip = player->m_ShipObject;
+        if (!IsGcsCommAllowed(GCS_EVENT_FIDGET, playerShip->GetSystem(), 0, playerShip->m_SpaceObjID))
             continue;
 
         // A local copy of the system's space objects.
-        FSystemInfo* const System = PlayerShip->GetSystem();
-        std::list<FContentSpaceObj*> Objects;
-        Objects = System->SpaceObjs;
+        CSystemInfo* const system = playerShip->GetSystem();
+        std::list<CContentSpaceObj*> objects;
+        objects = system->m_SpaceObjs;
 
         // The candidates: SpacePop ships that lead their formation (+0x14c == 0) or fly
         // without one (+0x154 == -1) and are not busy.
-        std::vector<FContentShipBase*> Candidates;
-        Candidates.reserve(Objects.size());
-        for (std::list<FContentSpaceObj*>::iterator ObjIt = Objects.begin(); ObjIt != Objects.end();
-             ++ObjIt)
+        std::vector<CContentShipBase*> candidates;
+        candidates.reserve(objects.size());
+        for (std::list<CContentSpaceObj*>::iterator objIt = objects.begin(); objIt != objects.end();
+             ++objIt)
         {
-            if (!static_cast<FContentNpcShip*>(*ObjIt)->IsSpacePopShip())
+            if (!static_cast<CContentNpcShip*>(*objIt)->IsSpacePopShip())
                 continue;
-            FContentShipBase* const Candidate = static_cast<FContentShipBase*>(*ObjIt);
-            if (Candidate->FormationSlot != 0 && Candidate->FormationId != GNoFormationId)
+            CContentShipBase* const candidate = static_cast<CContentShipBase*>(*objIt);
+            if (candidate->m_FormationSlot != 0 && candidate->m_FormationID != NO_FORMATION_ID)
                 continue;
-            if (Candidate->IsInCombat())
+            if (candidate->IsInCombat())
                 continue;
-            Candidates.insert(Candidates.end(), 1, Candidate);
+            candidates.insert(candidates.end(), 1, candidate);
         }
 
-        Vector PlayerPosition;
-        PlayerShip->GetPosition(&PlayerPosition);
-        FContentShipBase* Speaker = nullptr;
+        Vector playerPosition;
+        playerShip->GetPosition(&playerPosition);
+        CContentShipBase* speaker = nullptr;
         // Random candidates until one speaks or none is left.
-        while (!Candidates.empty())
+        while (!candidates.empty())
         {
-            int const Count = (int)Candidates.size();
-            int const Index = (rand() * Count) / 32768;
-            std::vector<FContentShipBase*>::iterator Pick = Candidates.begin() + Index;
-            Vector PickPosition;
-            (*Pick)->GetPosition(&PickPosition);
+            int const count = (int)candidates.size();
+            int const index = (rand() * count) / 32768;
+            std::vector<CContentShipBase*>::iterator pick = candidates.begin() + index;
+            Vector pickPosition;
+            (*pick)->GetPosition(&pickPosition);
             // Within 2500 m of the player; the difference is FUN_06eeaee0 (SubtractVectors).
-            if (FidgetLengthSquared(SubtractVectors(PlayerPosition, PickPosition)) <
-                (double)GGcsFidgetRangeSquared)
+            if (FidgetLengthSquared(SubtractVectors(playerPosition, pickPosition)) <
+                (double)g_GcsFidgetRangeSquared)
             {
                 // No member of its formation is busy. The members are freed before the flag
                 // is tested and before the players walk below.
-                bool bBusy = false;
+                bool busy = false;
                 {
-                    std::vector<FContentShipBase*> Members;
-                    CollectFormationMembers(&Members, (*Pick)->FormationId);
-                    for (std::vector<FContentShipBase*>::iterator Member = Members.begin();
-                         Member != Members.end(); ++Member)
+                    std::vector<CContentShipBase*> members;
+                    CollectFormationMembers(&members, (*pick)->m_FormationID);
+                    for (std::vector<CContentShipBase*>::iterator member = members.begin();
+                         member != members.end(); ++member)
                     {
-                        if ((*Member)->IsInCombat())
+                        if ((*member)->IsInCombat())
                         {
-                            bBusy = true;
+                            busy = true;
                             break;
                         }
                     }
                 }
-                if (!bBusy)
+                if (!busy)
                 {
                     // It speaks; every player whose ship is within 2500 m of it counts as
                     // handled (retail's redundant second find at 06eeace8 is not reproduced).
-                    Speaker = *Pick;
-                    for (std::map<unsigned int, std::unique_ptr<FContentPlayerState>>::iterator
-                             OtherIt = Players.begin();
-                         OtherIt != Players.end(); ++OtherIt)
+                    speaker = *pick;
+                    for (std::map<unsigned int, std::unique_ptr<CContentPlayerState>>::iterator
+                             otherIt = players.begin();
+                         otherIt != players.end(); ++otherIt)
                     {
-                        FContentPlayerState* const Other = OtherIt->second.get();
-                        if (std::find(Handled.begin(), Handled.end(), Other) != Handled.end())
+                        CContentPlayerState* const other = otherIt->second.get();
+                        if (std::find(handled.begin(), handled.end(), other) != handled.end())
                             continue;
-                        if (Other->ShipObject == nullptr)
+                        if (other->m_ShipObject == nullptr)
                             continue;
-                        Vector OtherPosition;
-                        Other->ShipObject->GetPosition(&OtherPosition);
+                        Vector otherPosition;
+                        other->m_ShipObject->GetPosition(&otherPosition);
                         // Here retail inlines the difference, rounding each component to
                         // float.
-                        Vector Difference;
-                        Difference.x = OtherPosition.x - PickPosition.x;
-                        Difference.y = OtherPosition.y - PickPosition.y;
-                        Difference.z = OtherPosition.z - PickPosition.z;
-                        if (!(FidgetLengthSquared(Difference) <
-                              (double)GGcsFidgetRangeSquared))
+                        Vector difference;
+                        difference.x = otherPosition.x - pickPosition.x;
+                        difference.y = otherPosition.y - pickPosition.y;
+                        difference.z = otherPosition.z - pickPosition.z;
+                        if (!(FidgetLengthSquared(difference) <
+                              (double)g_GcsFidgetRangeSquared))
                             continue;
-                        Handled.insert(Handled.end(), 1, Other);
+                        handled.insert(handled.end(), 1, other);
                     }
                     break;
                 }
             }
             // Too far or busy: the pick is erased.
-            Candidates.erase(Pick);
+            candidates.erase(pick);
         }
 
-        if (Speaker == nullptr)
+        if (speaker == nullptr)
             continue;
 
-        RecordGcsComm(GCS_EVENT_FIDGET, PlayerShip->GetSystem(), Speaker->SpaceObjId, PlayerShip->SpaceObjId);
+        RecordGcsComm(GCS_EVENT_FIDGET, playerShip->GetSystem(), speaker->m_SpaceObjID, playerShip->m_SpaceObjID);
         // Kind 2 below DAT_06fb6234 (1/30), else 1 below DAT_06fb6238 (0.2) of a second roll,
         // else 0. The result is dropped.
-        FGcsFidgetEvent Event;
-        Event.System = System;
-        Event.Ship = Speaker;
-        Event.Kind = kGcsFidgetSimple;
+        CGcsFidgetEvent event;
+        event.m_System = system;
+        event.m_Ship = speaker;
+        event.m_Kind = GCS_FIDGET_SIMPLE;
         if (IsRandBelow(0.033333335f))
         {
-            Event.Kind = kGcsFidgetRumor;
+            event.m_Kind = GCS_FIDGET_RUMOR;
         }
         else
         {
-            Event.Kind = kGcsFidgetFormationStatus;
+            event.m_Kind = GCS_FIDGET_FORMATION_STATUS;
             if (!IsRandBelow(0.2f))
-                Event.Kind = kGcsFidgetSimple;
+                event.m_Kind = GCS_FIDGET_SIMPLE;
         }
-        GGcsConversations.QueueConversation(&Event);
+        g_GcsConversations.QueueConversation(&event);
     }
 }
 
-int FGcsFidgetHandler::GetType() const
+int CGcsFidgetHandler::GetType() const
 {
     // LAB_06ee9660.
-    return kGcsHandlerFidget;
+    return GCS_HANDLER_FIDGET;
 }
 
 // =======================================================================================
 // Admission
 // =======================================================================================
 
-void __cdecl SetGcsDefaultInterval(double Interval)
+void __cdecl SetGcsDefaultInterval(double interval)
 {
     // FUN_06eeba30.
-    GGcsDefaultInterval = Interval;
+    g_GcsDefaultInterval = interval;
 }
 
-void __cdecl SetGcsCategoryInterval(int Category, float Interval)
+void __cdecl SetGcsCategoryInterval(int category, float interval)
 {
     // FUN_06eeba50: an existing key is kept.
-    GGcsCategoryIntervals.insert(std::make_pair(Category, Interval));
+    g_GcsCategoryIntervals.insert(std::make_pair(category, interval));
 }
 
-void __cdecl SetGcsCategoryChance(int Category, float Chance)
+void __cdecl SetGcsCategoryChance(int category, float chance)
 {
     // FUN_06eebb00.
-    GGcsCategoryChances.insert(std::make_pair(Category, Chance));
+    g_GcsCategoryChances.insert(std::make_pair(category, chance));
 }
 
-void __cdecl EnableGcsSpeakerCategory(int Category)
+void __cdecl EnableGcsSpeakerCategory(int category)
 {
     // FUN_06eebbb0.
-    GGcsSpeakerCategories.insert(std::make_pair(Category, true));
+    g_GcsSpeakerCategories.insert(std::make_pair(category, true));
 }
 
-void __cdecl EnableGcsListenerCategory(int Category)
+void __cdecl EnableGcsListenerCategory(int category)
 {
     // FUN_06eebc60.
-    GGcsListenerCategories.insert(std::make_pair(Category, true));
+    g_GcsListenerCategories.insert(std::make_pair(category, true));
 }
 
-bool __cdecl IsGcsCommAllowed(int Category, FSystemInfo* System, unsigned int Speaker,
-                              unsigned int Listener)
+bool __cdecl IsGcsCommAllowed(int category, CSystemInfo* system, unsigned int speaker,
+                              unsigned int listener)
 {
     // FUN_06eebd10. DAT_06fce368 == 0 (gcs_clamp on) refuses everything.
     if (ContentIsGcsClampEnabled())
@@ -4049,109 +4049,109 @@ bool __cdecl IsGcsCommAllowed(int Category, FSystemInfo* System, unsigned int Sp
 
     // A speaker / listener that is not a SpacePop ship needs its category opened by
     // EnableGcsSpeakerCategory / EnableGcsListenerCategory.
-    FContentSpaceObj* Object = System->FindSpaceObj(Speaker);
-    if (Object != nullptr && !static_cast<FContentNpcShip*>(Object)->IsSpacePopShip() &&
-        GGcsSpeakerCategories.find(Category) == GGcsSpeakerCategories.end())
+    CContentSpaceObj* object = system->FindSpaceObj(speaker);
+    if (object != nullptr && !static_cast<CContentNpcShip*>(object)->IsSpacePopShip() &&
+        g_GcsSpeakerCategories.find(category) == g_GcsSpeakerCategories.end())
     {
         return false;
     }
-    Object = System->FindSpaceObj(Listener);
-    if (Object != nullptr && !static_cast<FContentNpcShip*>(Object)->IsSpacePopShip() &&
-        GGcsListenerCategories.find(Category) == GGcsListenerCategories.end())
+    object = system->FindSpaceObj(listener);
+    if (object != nullptr && !static_cast<CContentNpcShip*>(object)->IsSpacePopShip() &&
+        g_GcsListenerCategories.find(category) == g_GcsListenerCategories.end())
     {
         return false;
     }
 
     // Categories 1..4 need the speaker (ship or solar NPC) with slot 1 false; a player
     // listener is then always allowed.
-    if (Category > 0 && Category <= 4)
+    if (category > 0 && category <= 4)
     {
-        FContentSpaceObj* const SpeakerObject = System->FindShipOrSolar(Speaker);
-        if (SpeakerObject == nullptr)
+        CContentSpaceObj* const speakerObject = system->FindShipOrSolar(speaker);
+        if (speakerObject == nullptr)
             return false;
-        if (FSolarNpc* const SolarSpeaker = dynamic_cast<FSolarNpc*>(SpeakerObject))
+        if (CSolarNpc* const solarSpeaker = dynamic_cast<CSolarNpc*>(speakerObject))
         {
-            if (SolarSpeaker->IsInCombat())
+            if (solarSpeaker->IsInCombat())
                 return false;
         }
-        else if (static_cast<FContentShipBase*>(SpeakerObject)->IsNpcShip())
+        else if (static_cast<CContentShipBase*>(speakerObject)->IsNpcShip())
             return false;
-        if (FindContentPlayerStateByShip(&Listener) != nullptr)
+        if (FindContentPlayerStateByShip(&listener) != nullptr)
             return true;
     }
 
-    double const Now = GetContentGameTime();
-    Vector Position;
-    Matrix Orientation;
-    if (pub::SpaceObj::GetLocation(Speaker != 0 ? Speaker : Listener, Position, Orientation) != 0)
+    double const now = GetContentGameTime();
+    Vector position;
+    Matrix orientation;
+    if (pub::SpaceObj::GetLocation(speaker != 0 ? speaker : listener, position, orientation) != 0)
         return false;
 
     // The newest remembered comm of the category within 10 km (squared distance below
     // DAT_06fb622c = 1e8).
-    std::list<FGcsRecentComm>& Recent = GGcsRecentComms[Category];
-    std::list<FGcsRecentComm>::iterator Near = Recent.begin();
-    for (; Near != Recent.end(); ++Near)
+    std::list<GcsRecentComm>& recent = g_GcsRecentComms[category];
+    std::list<GcsRecentComm>::iterator nearObject = recent.begin();
+    for (; nearObject != recent.end(); ++nearObject)
     {
-        float const DeltaX = Near->Position.x - Position.x;
-        float const DeltaY = Near->Position.y - Position.y;
-        float const DeltaZ = Near->Position.z - Position.z;
-        double const LengthSquared = (double)DeltaZ * DeltaZ +
-                                     (double)DeltaY * DeltaY +
-                                     (double)DeltaX * DeltaX;
-        if (LengthSquared < 100000000.0)
+        float const deltaX = nearObject->position.x - position.x;
+        float const deltaY = nearObject->position.y - position.y;
+        float const deltaZ = nearObject->position.z - position.z;
+        double const lengthSquared = (double)deltaZ * deltaZ +
+                                     (double)deltaY * deltaY +
+                                     (double)deltaX * deltaX;
+        if (lengthSquared < 100000000.0)
             break;
     }
 
-    float Chance = 1.0f;
-    if (Near != Recent.end())
+    float chance = 1.0f;
+    if (nearObject != recent.end())
     {
         // Too soon after it (interval strictly above the time since) refuses.
-        double const RecentTime = (double)Near->Time;
-        std::map<int, float>::iterator Interval = GGcsCategoryIntervals.find(Category);
-        float const MinInterval = Interval != GGcsCategoryIntervals.end()
-                                      ? Interval->second
-                                      : (float)GGcsDefaultInterval;
-        double const Since = GetContentTimeDistance(&Now, &RecentTime);
-        if ((double)MinInterval > Since)
+        double const recentTime = (double)nearObject->time;
+        std::map<int, float>::iterator interval = g_GcsCategoryIntervals.find(category);
+        float const minInterval = interval != g_GcsCategoryIntervals.end()
+                                      ? interval->second
+                                      : (float)g_GcsDefaultInterval;
+        double const since = GetContentTimeDistance(&now, &recentTime);
+        if ((double)minInterval > since)
             return false;
     }
     else
     {
         // An interval of exactly -1 (DAT_06fb6220) turns the category off.
-        std::map<int, float>::iterator Interval = GGcsCategoryIntervals.find(Category);
-        double const MinInterval = Interval != GGcsCategoryIntervals.end()
-                                       ? (double)Interval->second
-                                       : GGcsDefaultInterval;
-        if (MinInterval == -1.0)
+        std::map<int, float>::iterator interval = g_GcsCategoryIntervals.find(category);
+        double const minInterval = interval != g_GcsCategoryIntervals.end()
+                                       ? (double)interval->second
+                                       : g_GcsDefaultInterval;
+        if (minInterval == -1.0)
             return false;
     }
 
     // rand() * 2^-15 below the category's chance (default 1.0).
-    std::map<int, float>::iterator ChanceIt = GGcsCategoryChances.find(Category);
-    if (ChanceIt != GGcsCategoryChances.end())
-        Chance = ChanceIt->second;
-    double const Roll = (double)rand() * (double)(1.0f / 32768.0f);
-    return Roll < (double)Chance;
+    std::map<int, float>::iterator chanceIt = g_GcsCategoryChances.find(category);
+    if (chanceIt != g_GcsCategoryChances.end())
+        chance = chanceIt->second;
+    double const roll = (double)rand() * (double)(1.0f / 32768.0f);
+    return roll < (double)chance;
 }
 
-void __cdecl RecordGcsComm(int Category, FSystemInfo* System, unsigned int Speaker,
-                           unsigned int Listener)
+void __cdecl RecordGcsComm(int category, CSystemInfo* system, unsigned int speaker,
+                           unsigned int listener)
 {
     // FUN_06eeb920. The position starts at -0.1 (0xbdcccccd) and keeps it when GetLocation
     // fails (the result is not tested).
-    FGcsRecentComm Comm;
-    Comm.System = System;
-    Comm.Time = (float)GetContentGameTime();
-    Comm.Position = {-0.1f, -0.1f, -0.1f};
-    Comm.Speaker = Speaker;
-    Comm.Listener = Listener;
-    Comm.Field_0x1c = -1;
-    Matrix Orientation;
-    pub::SpaceObj::GetLocation(Speaker != 0 ? Speaker : Listener, Comm.Position, Orientation);
+    GcsRecentComm comm;
+    comm.system = system;
+    comm.time = (float)GetContentGameTime();
+    comm.position = {-0.1f, -0.1f, -0.1f};
+    comm.speaker = speaker;
+    comm.listener = listener;
+    comm.Field_0x1c = -1;
+    Matrix orientation;
+    pub::SpaceObj::GetLocation(speaker != 0 ? speaker : listener, comm.position, orientation);
 
     // At most 10 per category, newest at the front.
-    std::list<FGcsRecentComm>& Recent = GGcsRecentComms[Category];
-    if (Recent.size() == 10)
-        Recent.pop_back();
-    Recent.push_front(Comm);
+    std::list<GcsRecentComm>& recent = g_GcsRecentComms[category];
+    if (recent.size() == 10)
+        recent.pop_back();
+    recent.push_front(comm);
 }

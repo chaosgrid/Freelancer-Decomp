@@ -54,72 +54,72 @@ namespace pub { namespace AI {
 //   +0x20 combat_drift_event        .text:062ed96e
 //   +0x24 get_creation_type         .text:062d3f03 (set_content_callback)
 // Ten slots, one per exported virtual: there is no virtual destructor.
-struct ContentCallback
+struct CContentCallback
 {
     // Values the engine sends: 0, 2, 4 (TargetManager::SetAttackState, 062ee280). Content's
     // Gcs handler also accepts 1 as a second "no engage" and 3 as a second "combat over".
     enum CSNType // Combat State Notification type
     {
-        CSNEngage = 0,       // a hostile target was acquired (Gcs engage comm)
-        CSNNoEngage = 2,     // Gcs no-engage comm
-        CSNCombatOver = 4,   // all clear (Gcs combat-over comm)
+        CSN_ENGAGE = 0,       // a hostile target was acquired (Gcs engage comm)
+        CSN_NO_ENGAGE = 2,     // Gcs no-engage comm
+        CSN_COMBAT_OVER = 4,   // all clear (Gcs combat-over comm)
     };
 
     // FollowBehavior reports the leader crossing the follow range (UpdateInterceptEngageState).
     enum FollowStatusType
     {
-        FollowEnterRange = 1,   // the leader came within FollowDistance (+ FollowRangeBias)
-        FollowLeaveRange = 2,   // the leader left it
+        FOLLOW_ENTER_RANGE = 1,   // the leader came within m_FollowDistance (+ FollowRangeBias)
+        FOLLOW_LEAVE_RANGE = 2,   // the leader left it
     };
 
     // GuideBehavior's guide events; the retail voice-line names (Content NpcShip's
     // lead_object_event) are the bc_* strings noted per value.
     enum LeadProgressType
     {
-        LeadGotoPos = 1,           // "bc_goto_pos": leading, caught up and on course
-        LeadGotoFlat = 2,          // "bc_goto_flat": leading, steady
-        LeadGotoNeg = 3,           // "bc_goto_neg": leading, fell behind
-        LeadSelf = 4,              // the "leader is me" shortcut (timer only, no line)
-        LeadFollowPos = 5,         // following, caught up and pointing the right way (timer only)
-        LeadFollowPosAppOff = 6,   // "bc_follow_pos_app_off": caught up but pointing away
-        LeadFollowFlat = 7,        // "bc_follow_flat"
-        LeadFollowNeg = 8,         // "bc_follow_neg": fell behind
+        LEAD_GOTO_POS = 1,           // "bc_goto_pos": leading, caught up and on course
+        LEAD_GOTO_FLAT = 2,          // "bc_goto_flat": leading, steady
+        LEAD_GOTO_NEG = 3,           // "bc_goto_neg": leading, fell behind
+        LEAD_SELF = 4,              // the "leader is me" shortcut (timer only, no line)
+        LEAD_FOLLOW_POS = 5,         // following, caught up and pointing the right way (timer only)
+        LEAD_FOLLOW_POS_APP_OFF = 6,   // "bc_follow_pos_app_off": caught up but pointing away
+        LEAD_FOLLOW_FLAT = 7,        // "bc_follow_flat"
+        LEAD_FOLLOW_NEG = 8,         // "bc_follow_neg": fell behind
     };
 
     // GotoBehavior's tether zone transitions ("bc_enter_near_teth", "bc_enter_far_teth",
     // "bc_exit_far_teth").
     enum TetherStatusType
     {
-        TetherEnterNear = 1,
-        TetherEnterFar = 2,
-        TetherExitFar = 3,
+        TETHER_ENTER_NEAR = 1,
+        TETHER_ENTER_FAR = 2,
+        TETHER_EXIT_FAR = 3,
     };
 
     // FleeBehavior::FleeReason; Content's MakeFleeReasonName picks the voice line
     // gcs_combat_fleereason_tough / _damaged / _noweapons / _other.
     enum FleeReason
     {
-        FleeReasonTough = 0,           // the aggression ratio is above the threat threshold
-        FleeReasonLeaderFleeing = 1,   // follows a fleeing leader
-        FleeReasonDamaged = 2,         // hull below FleeWhenHullDamagedPercent
-        FleeReasonNoWeapons = 3,
-        FleeReasonOther = 4,           // the ctor value
+        FLEE_REASON_TOUGH = 0,           // the aggression ratio is above the threat threshold
+        FLEE_REASON_LEADER_FLEEING = 1,   // follows a fleeing leader
+        FLEE_REASON_DAMAGED = 2,         // hull below fleeWhenHullDamagedPercent
+        FLEE_REASON_NO_WEAPONS = 3,
+        FLEE_REASON_OTHER = 4,           // the ctor value
     };
 
     // What request_flee_destination answers and FleeBehavior::FleeDestType holds.
     enum FleeDestinationType
     {
-        FleeDestNone = 0,     // nothing answered yet
-        FleeDestObject = 1,   // fly to the object OutParam names under the Goto behavior (kGotoKindObject)
-        FleeDestDock = 2,     // dock with the object OutParam names under the Dock behavior
-        FleeDestPoint = 3,    // fly to OutPosition under the Goto behavior (kGotoKindPoint); also the callback-less fallback
+        FLEE_DEST_NONE = 0,     // nothing answered yet
+        FLEE_DEST_OBJECT = 1,   // fly to the object OutParam names under the Goto behavior (GOTO_KIND_OBJECT)
+        FLEE_DEST_DOCK = 2,     // dock with the object OutParam names under the Dock behavior
+        FLEE_DEST_POINT = 3,    // fly to OutPosition under the Goto behavior (GOTO_KIND_POINT); also the callback-less fallback
     };
 
     enum InformationType
     {
-        InfoType0 = 0,
-        InfoType1 = 1,
-        InfoType2 = 2,
+        INFO_TYPE0 = 0,
+        INFO_TYPE1 = 1,
+        INFO_TYPE2 = 2,
     };
 
     // What created the ship (Content's ENpcCreationKind mapped by FContentNpcShip::
@@ -127,22 +127,22 @@ struct ContentCallback
     // Mission ship as a candidate unless the shooter may engage it.
     enum CreationType
     {
-        CreationEncounter = 0,
-        CreationRandomMission = 1,
-        CreationMission = 2,
-        CreationNone = 3,
+        CREATION_ENCOUNTER = 0,
+        CREATION_RANDOM_MISSION = 1,
+        CREATION_MISSION = 2,
+        CREATION_NONE = 3,
     };
 
-    SHARED_INLINE_API virtual void follow_event(uint ObjectId1, uint ObjectId2, FollowStatusType Status, float Distance) {}                                                           // +0x00
-    SHARED_INLINE_API virtual void tether_object_event(uint ObjectId1, uint ObjectId2, TetherStatusType Status, Vector const& Position) {}                                             // +0x04
-    SHARED_INLINE_API virtual void lead_object_event(uint ObjectId1, uint ObjectId2, LeadProgressType Progress, float Value, Vector const& Position) {}                                // +0x08
-    SHARED_INLINE_API virtual void ship_in_sights_event(uint ObjectId) {}                                                                                                               // +0x0c
-    SHARED_INLINE_API virtual bool request_flee_destination(uint ObjectId, FleeReason Reason, FleeDestinationType& OutType, Vector& OutPosition, uint& OutParam, float& OutFloat) { return false; } // +0x10
-    SHARED_INLINE_API virtual bool information_request(InformationType Type, int Param, char* Buffer) { return false; }                                                                 // +0x14
-    SHARED_INLINE_API virtual void scan_state_change(bool bScanning) {}                                                                                                                 // +0x18
-    SHARED_INLINE_API virtual void combat_state_notification(CSNType Type, uint Param1, uint Param2) {}                                                                                 // +0x1c
-    SHARED_INLINE_API virtual void combat_drift_event() {}                                                                                                                              // +0x20
-    SHARED_INLINE_API virtual CreationType get_creation_type() { return CreationNone; }                                                                                                // +0x24
+    SHARED_INLINE_API virtual void FollowEvent(Uint objectID1, Uint objectID2, FollowStatusType status, float distance) {}                                                           // +0x00
+    SHARED_INLINE_API virtual void TetherObjectEvent(Uint objectID1, Uint objectID2, TetherStatusType status, Vector const& position) {}                                             // +0x04
+    SHARED_INLINE_API virtual void LeadObjectEvent(Uint objectID1, Uint objectID2, LeadProgressType progress, float value, Vector const& position) {}                                // +0x08
+    SHARED_INLINE_API virtual void ShipInSightsEvent(Uint objectID) {}                                                                                                               // +0x0c
+    SHARED_INLINE_API virtual bool RequestFleeDestination(Uint objectID, FleeReason reason, FleeDestinationType& outType, Vector& outPosition, Uint& outParam, float& outFloat) { return false; } // +0x10
+    SHARED_INLINE_API virtual bool InformationRequest(InformationType type, int param, char* buffer) { return false; }                                                                 // +0x14
+    SHARED_INLINE_API virtual void ScanStateChange(bool scanning) {}                                                                                                                 // +0x18
+    SHARED_INLINE_API virtual void CombatStateNotification(CSNType type, Uint param1, Uint param2) {}                                                                                 // +0x1c
+    SHARED_INLINE_API virtual void CombatDriftEvent() {}                                                                                                                              // +0x20
+    SHARED_INLINE_API virtual CreationType GetCreationType() { return CREATION_NONE; }                                                                                                // +0x24
 };
 
 // ============================================================================
@@ -150,18 +150,18 @@ struct ContentCallback
 // ============================================================================
 
 // One virtual, no destructor: IBehaviorManager::UpdateBehaviorTick calls slot 0 of each of
-// its five DirectiveCallbacks with two arguments (.text:062d2ef7, again at 062d33ca), and
-// LaunchAction's vtable (PTR_FUN_0639e57c) has exactly one slot. Arguments are manager
+// its five m_DirectiveCallbacks with two arguments (.text:062d2ef7, again at 062d33ca), and
+// CLaunchAction's vtable (PTR_FUN_0639e57c) has exactly one slot. Arguments are manager
 // +0x11c then +0x118, the directive-result payload (meaning unrecovered, hence the offset
 // names). Nothing deletes through a DirectiveCallback*; callbacks are registered by pointer
 // and never owned by the manager.
 // A struct in retail and not exported (RTTI .data:063ebca0); there is no vftable of its own,
 // so the slot is pure.
-struct DirectiveCallback
+struct CDirectiveCallback
 {
-    // Retail override: LaunchAction::OnDirectiveComplete (0x62b01f0). Dispatched when a
+    // Retail override: CLaunchAction::OnDirectiveComplete (0x62b01f0). Dispatched when a
     // queued AI directive this callback was registered for finishes.
-    virtual void OnDirectiveComplete(int CompletedBehavior, int DirectiveResult) = 0;
+    virtual void OnDirectiveComplete(int completedBehavior, int directiveResult) = 0;
 };
 
 }} // namespace pub::AI

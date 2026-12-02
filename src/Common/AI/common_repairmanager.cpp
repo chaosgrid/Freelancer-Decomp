@@ -28,167 +28,167 @@
 // RepairManager / PotionHelper / HullHelper / ShieldHelper -- SystemManager+0x14A8.
 // RTTI-attested (see common_systemmanager.h).
 // ============================================================================
-PotionHelper::PotionHelper()
-    : State(kPotionStateArmed)  // +0x04
-    , Type(0)                   // not written by retail's ctor (see header)
-    , EquipId(SUBOBJ_ID_NONE)   // +0x0C
-    , Count(0)                  // +0x10
-    , PreUseDelay(2.0f)
-    , PostUseDelay(5.0f)
-    , UseAtRatio(0.35f)
-    , Timer(0.0f)               // +0x20
+CPotionHelper::CPotionHelper()
+    : m_State(POTION_STATE_ARMED)  // +0x04
+    , m_Type(0)                   // not written by retail's ctor (see header)
+    , m_EquipID(SUBOBJ_ID_NONE)   // +0x0C
+    , m_Count(0)                  // +0x10
+    , m_PreUseDelay(2.0f)
+    , m_PostUseDelay(5.0f)
+    , m_UseAtRatio(0.35f)
+    , m_Timer(0.0f)               // +0x20
 {
     Pad0E[0] = 0;
     Pad0E[1] = 0;
 }
 
 // LAB_062e6400
-void HullHelper::SetType()
+void CHullHelper::SetType()
 {
-    Type = Archetype::AClassRepairKit;
+    m_Type = Archetype::A_CLASS_REPAIR_KIT;
 }
 
 // FUN_062e6410. get_status's return code is ignored; 1.0f comes back when it writes nothing.
-float HullHelper::GetRatio(IObjRW const* Object)
+float CHullHelper::GetRatio(IObjRW const* object)
 {
-    float Health = 1.0f;
-    (void)static_cast<IObjInspect const*>(Object)->get_status(Health);
-    return Health;
+    float health = 1.0f;
+    (void)static_cast<IObjInspect const*>(object)->GetStatus(health);
+    return health;
 }
 
 // LAB_062e6430
-void ShieldHelper::SetType()
+void CShieldHelper::SetType()
 {
-    Type = Archetype::AClassShieldBattery;
+    m_Type = Archetype::A_CLASS_SHIELD_BATTERY;
 }
 
 // LAB_062e6440. get_shield_status is IObjInspect slot 18; its return code is ignored.
-float ShieldHelper::GetRatio(IObjRW const* Object)
+float CShieldHelper::GetRatio(IObjRW const* object)
 {
-    bool bActive = false;
-    float Health = 1.0f;
-    (void)static_cast<IObjInspect const*>(Object)->get_shield_status(Health, bActive);
-    return Health;
+    bool active = false;
+    float health = 1.0f;
+    (void)static_cast<IObjInspect const*>(object)->GetShieldStatus(health, active);
+    return health;
 }
 
-// FUN_062eceb0. States: 0 waits until GetRatio <= UseAtRatio (unordered does not fire),
-// 1 waits PreUseDelay then uses the item, 2 waits PostUseDelay. Players are skipped with
+// FUN_062eceb0. States: 0 waits until GetRatio <= m_UseAtRatio (unordered does not fire),
+// 1 waits m_PreUseDelay then uses the item, 2 waits m_PostUseDelay. Players are skipped with
 // Timer untouched.
-void PotionHelper::Update(float Dt, IObjRW* Object)
+void CPotionHelper::Update(float dt, IObjRW* object)
 {
-    if (static_cast<IObjInspect*>(Object)->is_player())
+    if (static_cast<IObjInspect*>(object)->IsPlayer())
         return;
 
     // FST keeps the unrounded sum in ST0 for the state-1/2 compares; MSVCRT runs the FPU at
     // 53-bit precision, so double reproduces it and the float store rounds as FST does.
-    double const Elapsed = (double)Dt + (double)Timer;
-    Timer = (float)Elapsed;
+    double const elapsed = (double)dt + (double)m_Timer;
+    m_Timer = (float)elapsed;
 
-    switch (State)
+    switch (m_State)
     {
-    case kPotionStateArmed:
-        if (Count <= 0)
+    case POTION_STATE_ARMED:
+        if (m_Count <= 0)
             return;
-        if (!(GetRatio(Object) <= UseAtRatio))
+        if (!(GetRatio(object) <= m_UseAtRatio))
             return;
-        Timer = 0.0f;
-        State = kPotionStatePreUseDelay;
+        m_Timer = 0.0f;
+        m_State = POTION_STATE_PRE_USE_DELAY;
         return;
-    case kPotionStatePreUseDelay:
+    case POTION_STATE_PRE_USE_DELAY:
         // Only greater-or-equal falls through (unordered returns).
-        if (!(Elapsed >= PreUseDelay))
+        if (!(elapsed >= m_PreUseDelay))
             return;
-        static_cast<IObjAffect*>(Object)->use_item(EquipId, 1, -1);   // IObjAffect slot 22
-        Timer = 0.0f;
-        State = kPotionStatePostUseDelay;
+        static_cast<IObjAffect*>(object)->UseItem(m_EquipID, 1, -1);   // IObjAffect slot 22
+        m_Timer = 0.0f;
+        m_State = POTION_STATE_POST_USE_DELAY;
         return;
-    case kPotionStatePostUseDelay:
-        if (!(Elapsed >= PostUseDelay))
+    case POTION_STATE_POST_USE_DELAY:
+        if (!(elapsed >= m_PostUseDelay))
             return;
-        Timer = 0.0f;
-        State = kPotionStateArmed;
+        m_Timer = 0.0f;
+        m_State = POTION_STATE_ARMED;
         return;
     default:
         return;
     }
 }
 
-RepairManager::RepairManager()
-    : Owner(nullptr)        // not written by retail's ctor (FUN_062e6490 writes it)
-    , Hull()
-    , Shield()
-    , CheckTimer(0.0f)      // not written by retail's ctor (FUN_062e6490 zeroes it)
+CRepairManager::CRepairManager()
+    : m_Owner(nullptr)        // not written by retail's ctor (FUN_062e6490 writes it)
+    , m_Hull()
+    , m_Shield()
+    , m_CheckTimer(0.0f)      // not written by retail's ctor (FUN_062e6490 zeroes it)
 {
 }
 
 // FUN_062ecf60. Cargo enumerator callback: tallies repair kits and shield batteries; never stops
 // the walk. Arch is the cargo's archetype (enumerate_cargo pushes CEquip+0xc).
-bool RepairManager::enumerate(unsigned short const& Id, Archetype::Equipment const* Arch, int InCount)
+bool CRepairManager::Enumerate(unsigned short const& id, Archetype::CEquipmentArchetype const* arch, int inCount)
 {
-    int const ClassType = (int)Arch->get_class_type();
-    if (ClassType == Archetype::AClassRepairKit)
+    int const classType = (int)arch->GetClassType();
+    if (classType == Archetype::A_CLASS_REPAIR_KIT)
     {
-        Hull.EquipId = Id;
-        Hull.Count = Hull.Count + InCount;
+        m_Hull.m_EquipID = id;
+        m_Hull.m_Count = m_Hull.m_Count + inCount;
         return true;
     }
-    if (ClassType == Archetype::AClassShieldBattery)
+    if (classType == Archetype::A_CLASS_SHIELD_BATTERY)
 
     {
-        Shield.EquipId = Id;
-        Shield.Count = Shield.Count + InCount;
+        m_Shield.m_EquipID = id;
+        m_Shield.m_Count = m_Shield.m_Count + inCount;
     }
     return true;
 }
 
 // ============================================================================
 // FUN_062ecfb0. Copies the repair timings from the personality of the formation leader (when
-// bLeaderMakesMeTougher applies) or else of the owner. Structural twin of
+// leaderMakesMeTougher applies) or else of the owner. Structural twin of
 // RefreshWeaponFireControlConfig (FUN_062eb6c0, common_aifirecontrol.cpp), including the
-// Owner->bLeaderParamsBorrowed = 1 latch. Retail does not test ExternalIface or the get_sys() result.
+// Owner->m_LeaderParamsBorrowed = 1 latch. Retail does not test ExternalIface or the get_sys() result.
 // Ghidra names the get_sys() call CPlayerTradeOffer::GetTargetPlayerID (an ICF fold).
 // Returns true on every path.
 // ============================================================================
-bool RepairManager::RefreshFromPersonality()
+bool CRepairManager::RefreshFromPersonality()
 {
-    SystemManager* const Owner = this->Owner;
-    if (Owner == nullptr)
+    SystemManager* const owner = this->m_Owner;
+    if (owner == nullptr)
         return true;
 
-    SystemManager* Source = Owner;
+    SystemManager* source = owner;
 
-    if (!Owner->SelfTarget.Iface->is_player()
-        && Owner->PersonalityData.FormationParams.bLeaderMakesMeTougher != 0
-        && Owner->FormationLeaders.bLeaderSuppressed == 0)
+    if (!owner->m_SelfTarget.m_Iface->IsPlayer()
+        && owner->m_PersonalityData.m_FormationParams.leaderMakesMeTougher != 0
+        && owner->m_FormationLeaders.m_LeaderSuppressed == 0)
     {
         // +0x1370 watcher; the node is tested against null and the literal 8 (node - 8).
-        Watchable const* const Node = Owner->FormationLeaders.FormationLeaderWatcher.target();
-        if (Node != nullptr && Node != reinterpret_cast<Watchable const*>(8))
+        CWatchable const* const node = owner->m_FormationLeaders.m_FormationLeaderWatcher.Target();
+        if (node != nullptr && node != reinterpret_cast<CWatchable const*>(8))
         {
-            IObjRW* const Handle = ObjRwFromWatchable(Node);
-            CObject const* const Obj = Handle->cobject();   // IObjInspect slot 84
+            IObjRW* const handle = ObjRwFromWatchable(node);
+            CObject const* const obj = handle->Cobject();   // IObjInspect slot 84
 
-            if (Obj != nullptr && IsObjectClass(Obj, CObject::ClassEqObj))
+            if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_EQ_OBJ))
             {
-                IBehaviorManager* const Iface =
-                    const_cast<CEqObj*>(static_cast<CEqObj const*>(Obj))->get_behavior_interface();
-                if (Iface != nullptr)
+                IBehaviorManager* const iface =
+                    const_cast<CEqObj*>(static_cast<CEqObj const*>(obj))->GetBehaviorInterface();
+                if (iface != nullptr)
                 {
-                    Source = Iface->get_sys();
-                    Owner->bLeaderParamsBorrowed = 1;   // on the owner, not on Source
+                    source = iface->GetSys();
+                    owner->m_LeaderParamsBorrowed = 1;   // on the owner, not on Source
                 }
             }
         }
     }
 
     // Retail's copy order.
-    pub::AI::Personality::RepairUseStruct const& R = Source->PersonalityData.RepairParams;
-    Hull.PreUseDelay = R.UseHullRepairPreDelay;                // [EDI+0x16f4] -> [ESI+0x1c]
-    Hull.PostUseDelay = R.UseHullRepairPostDelay;              // [EDI+0x16fc] -> [ESI+0x20]
-    Hull.UseAtRatio = R.UseHullRepairAtDamagePercent;          // [EDI+0x16f8] -> [ESI+0x24]
-    Shield.PreUseDelay = R.UseShieldRepairPreDelay;            // [EDI+0x16e8] -> [ESI+0x40]
-    Shield.PostUseDelay = R.UseShieldRepairPostDelay;          // [EDI+0x16f0] -> [ESI+0x44]
-    Shield.UseAtRatio = R.UseShieldRepairAtDamagePercent;      // [EDI+0x16ec] -> [ESI+0x48]
+    pub::AI::Personality::RepairUseStruct const& r = source->m_PersonalityData.m_RepairParams;
+    m_Hull.m_PreUseDelay = r.useHullRepairPreDelay;                // [EDI+0x16f4] -> [ESI+0x1c]
+    m_Hull.m_PostUseDelay = r.useHullRepairPostDelay;              // [EDI+0x16fc] -> [ESI+0x20]
+    m_Hull.m_UseAtRatio = r.useHullRepairAtDamagePercent;          // [EDI+0x16f8] -> [ESI+0x24]
+    m_Shield.m_PreUseDelay = r.useShieldRepairPreDelay;            // [EDI+0x16e8] -> [ESI+0x40]
+    m_Shield.m_PostUseDelay = r.useShieldRepairPostDelay;          // [EDI+0x16f0] -> [ESI+0x44]
+    m_Shield.m_UseAtRatio = r.useShieldRepairAtDamagePercent;      // [EDI+0x16ec] -> [ESI+0x48]
 
     return true;
 }

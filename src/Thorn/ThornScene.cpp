@@ -1,7 +1,7 @@
 // The Thorn scene: construction and teardown, the entity and event lists, user properties, the
 // window dispatch and the per-frame Tick that drives events and entities.
 //
-// FThornScene implements the scene and playback slots (19, 22, 23 and 26). The entity and event
+// ThornScene implements the scene and playback slots (19, 22, 23 and 26). The entity and event
 // classes are in ThornEntity.cpp and ThornEvent.cpp, saving is in ThornSceneSave.cpp, Lua loading
 // is in ThornLua.cpp, the classes are declared in ThornScene.h and the format and architecture
 // are in docs/re/thorn.md.
@@ -31,1188 +31,1188 @@
 namespace
 {
     // FUN_06f400b0: signed event-type predicate; either null means false.
-    bool ActiveEventTypePrecedes(const FThornEvent* Left, const FThornEvent* Right)
+    bool ActiveEventTypePrecedes(const CThornEvent* left, const CThornEvent* right)
     {
-        return Left != nullptr && Right != nullptr && Left->Type < Right->Type;
+        return left != nullptr && right != nullptr && left->m_Type < right->m_Type;
     }
 
     // FUN_06f400e0: the sorted first sixteen entries provide the sentinel.
-    void InsertActiveEventType(FThornEvent** Slot, FThornEvent* Event)
+    void InsertActiveEventType(CThornEvent** slot, CThornEvent* event)
     {
-        while (Event != nullptr)
+        while (event != nullptr)
         {
-            FThornEvent* Previous = Slot[-1];
-            if (Previous == nullptr || Event->Type >= Previous->Type)
+            CThornEvent* previous = slot[-1];
+            if (previous == nullptr || event->m_Type >= previous->m_Type)
                 break;
-            *Slot = Previous;
-            --Slot;
+            *slot = previous;
+            --slot;
         }
-        *Slot = Event;
+        *slot = event;
     }
 
     // FUN_06f40290: signed Type insertion sort, including the front shift.
-    void SortActiveEventTypes(FThornEvent** Begin, FThornEvent** End)
+    void SortActiveEventTypes(CThornEvent** begin, CThornEvent** end)
     {
-        if (Begin == End)
+        if (begin == end)
             return;
-        for (FThornEvent** Slot = Begin + 1; Slot != End; ++Slot)
+        for (CThornEvent** slot = begin + 1; slot != end; ++slot)
         {
-            FThornEvent* Event = *Slot;
-            if (Event != nullptr && *Begin != nullptr && Event->Type < (*Begin)->Type)
+            CThornEvent* event = *slot;
+            if (event != nullptr && *begin != nullptr && event->m_Type < (*begin)->m_Type)
             {
-                FThornEvent** Write = Slot;
-                while (Write != Begin)
+                CThornEvent** write = slot;
+                while (write != begin)
                 {
-                    *Write = Write[-1];
-                    --Write;
+                    *write = write[-1];
+                    --write;
                 }
-                *Begin = Event;
+                *begin = event;
             }
             else
-                InsertActiveEventType(Slot, Event);
+                InsertActiveEventType(slot, event);
         }
     }
 
     // FUN_06f3ff10: the already sorted prefix supplies the first sentinel.
-    void InsertMasterEvent(FThornEvent** Slot, FThornEvent* Event)
+    void InsertMasterEvent(CThornEvent** slot, CThornEvent* event)
     {
-        while (Event != nullptr && Slot[-1] != nullptr &&
-               (unsigned int)Event->StartTimeMs <
-                   (unsigned int)Slot[-1]->StartTimeMs)
+        while (event != nullptr && slot[-1] != nullptr &&
+               (unsigned int)event->m_StartTimeMs <
+                   (unsigned int)slot[-1]->m_StartTimeMs)
         {
-            *Slot = Slot[-1];
-            --Slot;
+            *slot = slot[-1];
+            --slot;
         }
-        *Slot = Event;
+        *slot = event;
     }
 
     // FUN_06f40120: unsigned-time insertion sort, including the front shift.
-    void SortRetailNodesByKey(FThornEvent** Nodes, int Count)
+    void SortRetailNodesByKey(CThornEvent** nodes, int count)
     {
-        if (Count == 0)
+        if (count == 0)
             return;
-        for (int Index = 1; Index < Count; ++Index)
+        for (int index = 1; index < count; ++index)
         {
-            FThornEvent* Event = Nodes[Index];
-            FThornEvent** Slot = Nodes + Index;
-            if (Event == nullptr || Nodes[0] == nullptr ||
-                (unsigned int)Nodes[0]->StartTimeMs <=
-                    (unsigned int)Event->StartTimeMs)
+            CThornEvent* event = nodes[index];
+            CThornEvent** slot = nodes + index;
+            if (event == nullptr || nodes[0] == nullptr ||
+                (unsigned int)nodes[0]->m_StartTimeMs <=
+                    (unsigned int)event->m_StartTimeMs)
             {
-                InsertMasterEvent(Slot, Event);
+                InsertMasterEvent(slot, event);
             }
             else
             {
-                for (; Slot != Nodes; --Slot)
-                    *Slot = Slot[-1];
-                *Nodes = Event;
+                for (; slot != nodes; --slot)
+                    *slot = slot[-1];
+                *nodes = event;
             }
         }
     }
 
     // FUN_06f3fee0: AL-only unsigned event-time predicate.
-    bool MasterEventPrecedes(const FThornEvent* Left, const FThornEvent* Right)
+    bool MasterEventPrecedes(const CThornEvent* left, const CThornEvent* right)
     {
-        return Left != nullptr && Right != nullptr &&
-               (unsigned int)Left->StartTimeMs <
-                   (unsigned int)Right->StartTimeMs;
+        return left != nullptr && right != nullptr &&
+               (unsigned int)left->m_StartTimeMs <
+                   (unsigned int)right->m_StartTimeMs;
     }
 
     // FUN_06f401b0: median of three by the unsigned +0x08 key. Branch order
     // and null fallbacks follow retail.
-    FThornEvent* SelectRetailMedianNode(FThornEvent* First, FThornEvent* Second, FThornEvent* Third)
+    CThornEvent* SelectRetailMedianNode(CThornEvent* first, CThornEvent* second, CThornEvent* third)
     {
-        if (First != nullptr)
+        if (first != nullptr)
         {
-            if (Second != nullptr)
+            if (second != nullptr)
             {
-                const unsigned int FirstKey = (unsigned int)First->StartTimeMs;
-                const unsigned int SecondKey = (unsigned int)Second->StartTimeMs;
-                if (FirstKey < SecondKey)
+                const unsigned int firstKey = (unsigned int)first->m_StartTimeMs;
+                const unsigned int secondKey = (unsigned int)second->m_StartTimeMs;
+                if (firstKey < secondKey)
                 {
-                    if (Third == nullptr)
-                        return First;
-                    const unsigned int ThirdKey = (unsigned int)Third->StartTimeMs;
-                    if (SecondKey < ThirdKey)
-                        return Second;
-                    if (ThirdKey <= FirstKey)
-                        return First;
-                    return Third;
+                    if (third == nullptr)
+                        return first;
+                    const unsigned int thirdKey = (unsigned int)third->m_StartTimeMs;
+                    if (secondKey < thirdKey)
+                        return second;
+                    if (thirdKey <= firstKey)
+                        return first;
+                    return third;
                 }
             }
-            if (Third != nullptr)
+            if (third != nullptr)
             {
-                if (MasterEventPrecedes(First, Third))
-                    return First;
+                if (MasterEventPrecedes(first, third))
+                    return first;
             }
         }
-        if (Second != nullptr && Third != nullptr)
+        if (second != nullptr && third != nullptr)
         {
-            if (MasterEventPrecedes(Second, Third))
-                return Third;
+            if (MasterEventPrecedes(second, third))
+                return third;
         }
-        return Second;
+        return second;
     }
 
     // FUN_06f40230: Hoare partition over [Begin, End) on the unsigned +0x08
     // key, with retail's null-stop branches.
-    FThornEvent** PartitionRetailNodes(FThornEvent** Begin, FThornEvent** End, FThornEvent* Pivot)
+    CThornEvent** PartitionRetailNodes(CThornEvent** begin, CThornEvent** end, CThornEvent* pivot)
     {
-        FThornEvent** Left = Begin;
-        FThornEvent** Right = End;
+        CThornEvent** left = begin;
+        CThornEvent** right = end;
         while (true)
         {
-            FThornEvent* LeftNode = *Left;
-            while (LeftNode != nullptr && Pivot != nullptr &&
-                   (unsigned int)LeftNode->StartTimeMs <
-                   (unsigned int)Pivot->StartTimeMs)
+            CThornEvent* leftNode = *left;
+            while (leftNode != nullptr && pivot != nullptr &&
+                   (unsigned int)leftNode->m_StartTimeMs <
+                   (unsigned int)pivot->m_StartTimeMs)
             {
-                Left = Left + 1;
-                LeftNode = *Left;
+                left = left + 1;
+                leftNode = *left;
             }
 
             do
             {
-                Right = Right - 1;
-                if (Pivot == nullptr || *Right == nullptr)
+                right = right - 1;
+                if (pivot == nullptr || *right == nullptr)
                     break;
             }
-            while ((unsigned int)Pivot->StartTimeMs <
-                   (unsigned int)(*Right)->StartTimeMs);
+            while ((unsigned int)pivot->m_StartTimeMs <
+                   (unsigned int)(*right)->m_StartTimeMs);
 
-            if (Right <= Left)
-                return Left;
-            *Left = *Right;
-            *Right = LeftNode;
-            Left = Left + 1;
+            if (right <= left)
+                return left;
+            *left = *right;
+            *right = leftNode;
+            left = left + 1;
         }
     }
 
     // FUN_06f3fd80: partition only; insertion follows in the load caller.
-    void SortMasterPartitions(FThornEvent** Begin, FThornEvent** End)
+    void SortMasterPartitions(CThornEvent** begin, CThornEvent** end)
     {
-        while (End - Begin > 16)
+        while (end - begin > 16)
         {
-            const int Count = (int)(End - Begin);
-            FThornEvent* Pivot = SelectRetailMedianNode(Begin[0], Begin[Count / 2], End[-1]);
-            FThornEvent** Middle = PartitionRetailNodes(Begin, End, Pivot);
-            if (End - Middle <= Middle - Begin)
+            const int count = (int)(end - begin);
+            CThornEvent* pivot = SelectRetailMedianNode(begin[0], begin[count / 2], end[-1]);
+            CThornEvent** middle = PartitionRetailNodes(begin, end, pivot);
+            if (end - middle <= middle - begin)
             {
-                SortMasterPartitions(Middle, End);
-                End = Middle;
+                SortMasterPartitions(middle, end);
+                end = middle;
             }
             else
             {
-                SortMasterPartitions(Begin, Middle);
-                Begin = Middle;
+                SortMasterPartitions(begin, middle);
+                begin = middle;
             }
         }
     }
 
     // Inlined in the scene load (IScriptEngine slot 4): partition the whole
     // range, sort the first 16 entries, then insert the rest.
-    void SortMasterEvents(FThornEvent** Events, int Count)
+    void SortMasterEvents(CThornEvent** events, int count)
     {
-        if (Count <= 16)
+        if (count <= 16)
         {
-            SortRetailNodesByKey(Events, Count);
+            SortRetailNodesByKey(events, count);
             return;
         }
-        SortMasterPartitions(Events, Events + Count);
-        SortRetailNodesByKey(Events, 16);
-        for (int Index = 16; Index < Count; ++Index)
-            InsertMasterEvent(Events + Index, Events[Index]);
+        SortMasterPartitions(events, events + count);
+        SortRetailNodesByKey(events, 16);
+        for (int index = 16; index < count; ++index)
+            InsertMasterEvent(events + index, events[index]);
     }
 
     // FUN_06f3ff50: literal signed-Type median/Hoare partitions.
-    void PartitionActiveEventTypes(FThornEvent** Begin, FThornEvent** End)
+    void PartitionActiveEventTypes(CThornEvent** begin, CThornEvent** end)
     {
-        while (End - Begin > 16)
+        while (end - begin > 16)
         {
-            FThornEvent* First = Begin[0];
-            FThornEvent* Middle = Begin[(End - Begin) / 2];
-            FThornEvent* Last = End[-1];
-            FThornEvent* Pivot;
-            if (ActiveEventTypePrecedes(First, Middle))
+            CThornEvent* first = begin[0];
+            CThornEvent* middle = begin[(end - begin) / 2];
+            CThornEvent* last = end[-1];
+            CThornEvent* pivot;
+            if (ActiveEventTypePrecedes(first, middle))
             {
-                if (Last == nullptr)
-                    Pivot = First;
-                else if (Middle->Type < Last->Type)
-                    Pivot = Middle;
-                else if (First->Type < Last->Type)
-                    Pivot = Last;
+                if (last == nullptr)
+                    pivot = first;
+                else if (middle->m_Type < last->m_Type)
+                    pivot = middle;
+                else if (first->m_Type < last->m_Type)
+                    pivot = last;
                 else
-                    Pivot = First;
+                    pivot = first;
             }
-            else if (ActiveEventTypePrecedes(First, Last))
-                Pivot = First;
-            else if (ActiveEventTypePrecedes(Middle, Last))
-                Pivot = Last;
+            else if (ActiveEventTypePrecedes(first, last))
+                pivot = first;
+            else if (ActiveEventTypePrecedes(middle, last))
+                pivot = last;
             else
-                Pivot = Middle;
+                pivot = middle;
 
-            FThornEvent** Left = Begin;
-            FThornEvent** Right = End;
+            CThornEvent** left = begin;
+            CThornEvent** right = end;
             while (true)
             {
-                FThornEvent* Event = *Left;
-                while (ActiveEventTypePrecedes(Event, Pivot))
+                CThornEvent* event = *left;
+                while (ActiveEventTypePrecedes(event, pivot))
                 {
-                    ++Left;
-                    Event = *Left;
+                    ++left;
+                    event = *left;
                 }
                 do
                 {
-                    --Right;
+                    --right;
                 }
-                while (Pivot != nullptr && *Right != nullptr && Pivot->Type < (*Right)->Type);
-                if (Right <= Left)
+                while (pivot != nullptr && *right != nullptr && pivot->m_Type < (*right)->m_Type);
+                if (right <= left)
                     break;
-                *Left = *Right;
-                *Right = Event;
-                ++Left;
+                *left = *right;
+                *right = event;
+                ++left;
             }
-            if (End - Left <= Left - Begin)
+            if (end - left <= left - begin)
             {
-                PartitionActiveEventTypes(Left, End);
-                End = Left;
+                PartitionActiveEventTypes(left, end);
+                end = left;
             }
             else
             {
-                PartitionActiveEventTypes(Begin, Left);
-                Begin = Left;
+                PartitionActiveEventTypes(begin, left);
+                begin = left;
             }
         }
     }
 
     // LAB_06f38d20: the Count gate precedes signed-map selection and traversal.
-    const char* NthSortedUserPropKey(const FThornEntity* Entity, int N)
+    const char* NthSortedUserPropKey(const CThornEntity* entity, int n)
     {
-        if ((unsigned int)N >= Entity->UserProps->size())
+        if ((unsigned int)n >= entity->m_UserProps->size())
             return nullptr;
-        FThornUserProps::const_iterator Prop = Entity->UserProps->begin();
-        for (int Step = 0; Step < N; ++Step)
-            ++Prop;
-        return Prop->first.c_str();
+        ThornUserProps::const_iterator prop = entity->m_UserProps->begin();
+        for (int step = 0; step < n; ++step)
+            ++prop;
+        return prop->first.c_str();
     }
 
-    int ReadEventWord(const void* Source, std::size_t Index)
+    int ReadEventWord(const void* source, std::size_t index)
     {
-        int Word;
-        std::memcpy(&Word, static_cast<const unsigned char*>(Source) + Index * sizeof(Word), sizeof(Word));
-        return Word;
+        int word;
+        std::memcpy(&word, static_cast<const unsigned char*>(source) + index * sizeof(word), sizeof(word));
+        return word;
     }
 
     // Releases and clears Slot, then QIs straight into it (a failed QI leaves
     // whatever the callee wrote).
-    template <class TControl>
-    void BindQi(void* EngineObj, const char* Iid, TControl*& Slot, int& Result)
+    template <class ControlType>
+    void BindQi(void* engineObj, const char* iid, ControlType*& slot, int& result)
     {
-        if (Slot != nullptr)
+        if (slot != nullptr)
         {
-            TControl* Previous = Slot;
-            Previous->Release();
-            Slot = nullptr;
+            ControlType* previous = slot;
+            previous->Release();
+            slot = nullptr;
         }
-        IDAComponent* EngineObject = static_cast<IDAComponent*>(EngineObj);
-        const GENRESULT Hr = EngineObject->QueryInterface(Iid, reinterpret_cast<void**>(&Slot));
-        if (Hr >= 0)
-            Result = 0;
+        IDAComponent* engineObject = static_cast<IDAComponent*>(engineObj);
+        const Genresult hr = engineObject->QueryInterface(iid, reinterpret_cast<void**>(&slot));
+        if (hr >= 0)
+            result = 0;
     }
 }
 
 
-FThornScene::FThornScene()
-    : EntityCount_(0), Master_(nullptr), MasterCount_(0),
-      MasterCap_(0), Pending_(nullptr), PendingCount_(0), PendingCap_(0), PendingBegin_(0),
-      Active_(nullptr), ActiveCount_(0), ActiveCap_(0), StopTimes_(std::in_place), FrameEntities_(std::in_place),
-      DurationMs_(0), ClockMs_(0), ClockAfterDt_(0), PlaybackState_(0), bLoop_(0),
-      LoopCarryMs_(0), SceneUpAxis_(1), SceneFrontAxis_(2)
+ThornScene::ThornScene()
+    : m_EntityCount(0), m_Master(nullptr), m_MasterCount(0),
+      m_MasterCap(0), m_Pending(nullptr), m_PendingCount(0), m_PendingCap(0), m_PendingBegin(0),
+      m_Active(nullptr), m_ActiveCount(0), m_ActiveCap(0), m_StopTimes(std::in_place), m_FrameEntities(std::in_place),
+      m_DurationMs(0), m_ClockMs(0), m_ClockAfterDt(0), m_PlaybackState(0), m_Loop(0),
+      m_LoopCarryMs(0), m_SceneUpAxis(1), m_SceneFrontAxis(2)
 {
-    TransformSetIdentity(SceneForwardCsys_);
+    TransformSetIdentity(m_SceneForwardCsys);
 }
 
 // Retail sets the scene's axes (+0x98/+0x94) only from a SCENE entity, and
 // binds every entity's output pointers to them after construction. Until a
 // SCENE writes them retail leaves them unwritten; the 1/2 defaults are the port's.
-void FThornScene::BuildInverseCsys(Transform* Out12) const
+void ThornScene::BuildInverseCsys(Transform* out12) const
 {
-    InvertParentCsys(Out12, &SceneForwardCsys_);
+    InvertParentCsys(out12, &m_SceneForwardCsys);
 }
 
-void FThornScene::BindEntitySceneAxes(FThornEntity* Entity)
+void ThornScene::BindEntitySceneAxes(CThornEntity* entity)
 {
-    if (Entity->DescriptorOwnerType == kThornEntityScene)
+    if (entity->m_DescriptorOwnerType == THORN_ENTITY_SCENE)
     {
-        SceneUpAxis_ = Entity->Snap.SceneBlob[5];
-        SceneFrontAxis_ = Entity->Snap.SceneBlob[6];
+        m_SceneUpAxis = entity->m_Snap.sceneBlob[5];
+        m_SceneFrontAxis = entity->m_Snap.sceneBlob[6];
     }
     // Borrows the forward frame, not the inverse cache.
-    Entity->ParentCsys = &SceneForwardCsys_;
-    Entity->UpAxisSink = &SceneUpAxis_;
-    Entity->FrontAxisSink = &SceneFrontAxis_;
+    entity->m_ParentCsys = &m_SceneForwardCsys;
+    entity->m_UpAxisSink = &m_SceneUpAxis;
+    entity->m_FrontAxisSink = &m_SceneFrontAxis;
 }
 
-void FThornScene::RegisterFrameEntity(FThornEntity* Entity)
+void ThornScene::RegisterFrameEntity(CThornEntity* entity)
 {
-    const int Type = Entity->DescriptorOwnerType;
-    if (Type == kThornEntityCompound || Type == kThornEntityDeformable ||
-        Type == kThornEntitySubScene || Type == kThornEntityPsys)
-        FrameEntities_->push_back(Entity);
+    const int type = entity->m_DescriptorOwnerType;
+    if (type == THORN_ENTITY_COMPOUND || type == THORN_ENTITY_DEFORMABLE ||
+        type == THORN_ENTITY_SUB_SCENE || type == THORN_ENTITY_PSYS)
+        m_FrameEntities->push_back(entity);
 }
 
-void FThornScene::BindEventSceneAxes(FThornEvent* Event)
+void ThornScene::BindEventSceneAxes(CThornEvent* event)
 {
     // Event +0x20 up / +0x24 front point at the scene's fields; every event
     // borrows the same forward scene frame.
-    Event->ParentCsys = &SceneForwardCsys_;
-    Event->bOwnsParentCsys = 0;
-    Event->SceneUpAxis = &SceneUpAxis_;
-    Event->SceneFrontAxis = &SceneFrontAxis_;
+    event->m_ParentCsys = &m_SceneForwardCsys;
+    event->m_OwnsParentCsys = 0;
+    event->m_SceneUpAxis = &m_SceneUpAxis;
+    event->m_SceneFrontAxis = &m_SceneFrontAxis;
 }
 
-FThornScene::~FThornScene()
+ThornScene::~ThornScene()
 {
-    // ~FScriptEngine calls Clear first; this frees only storage.
-    FrameEntities_.reset();
-    StopTimes_.reset();
-    delete[] reinterpret_cast<unsigned char*>(Active_);
-    Active_ = nullptr;
-    ActiveCount_ = 0;
-    ActiveCap_ = 0;
-    delete[] reinterpret_cast<unsigned char*>(Pending_);
-    Pending_ = nullptr;
-    PendingCount_ = 0;
-    PendingCap_ = 0;
-    PendingBegin_ = 0;
-    delete[] reinterpret_cast<unsigned char*>(Master_);
-    Master_ = nullptr;
-    MasterCount_ = 0;
-    MasterCap_ = 0;
+    // ~CScriptEngine calls Clear first; this frees only storage.
+    m_FrameEntities.reset();
+    m_StopTimes.reset();
+    delete[] reinterpret_cast<unsigned char*>(m_Active);
+    m_Active = nullptr;
+    m_ActiveCount = 0;
+    m_ActiveCap = 0;
+    delete[] reinterpret_cast<unsigned char*>(m_Pending);
+    m_Pending = nullptr;
+    m_PendingCount = 0;
+    m_PendingCap = 0;
+    m_PendingBegin = 0;
+    delete[] reinterpret_cast<unsigned char*>(m_Master);
+    m_Master = nullptr;
+    m_MasterCount = 0;
+    m_MasterCap = 0;
 }
 
-void FThornScene::Clear()
+void ThornScene::Clear()
 {
     // FUN_06f37f70: clears the ranges but keeps vector storage and the list
     // sentinel.
     StopAll();
-    FrameEntities_->clear();
+    m_FrameEntities->clear();
     // Pending aliases are cleared before the events are deleted.
-    PendingCount_ = 0;
-    PendingBegin_ = 0;
-    if (MasterCount_ != 0)
+    m_PendingCount = 0;
+    m_PendingBegin = 0;
+    if (m_MasterCount != 0)
     {
-        FThornEvent** EventSlot = Master_;
+        CThornEvent** eventSlot = m_Master;
         do
         {
-            FThornEvent::DestroyNative(*EventSlot);
-            *EventSlot = nullptr;
-            ++EventSlot;
-        } while (EventSlot != Master_ + MasterCount_);
+            CThornEvent::DestroyNative(*eventSlot);
+            *eventSlot = nullptr;
+            ++eventSlot;
+        } while (eventSlot != m_Master + m_MasterCount);
     }
-    MasterCount_ = 0;
-    for (std::map<int, FThornEntity*>::iterator Entry = Entities_.begin();
-         Entry != Entities_.end(); ++Entry)
+    m_MasterCount = 0;
+    for (std::map<int, CThornEntity*>::iterator entry = m_Entities.begin();
+         entry != m_Entities.end(); ++entry)
     {
-        DestroyEntity(Entry->second);
-        Entry->second = nullptr;
+        DestroyEntity(entry->second);
+        entry->second = nullptr;
     }
-    Entities_.clear();
-    EntityCount_ = 0;
-    DurationMs_ = 0;
+    m_Entities.clear();
+    m_EntityCount = 0;
+    m_DurationMs = 0;
     // Retail does not reset the clocks (+0x24/+0x28).
-    PlaybackState_ = 0;
+    m_PlaybackState = 0;
 }
 
-unsigned long FThornScene::EntityCount() const
+unsigned long ThornScene::EntityCount() const
 {
-    return (unsigned long)EntityCount_;
+    return (unsigned long)m_EntityCount;
 }
 
-unsigned long FThornScene::LiveEntityCount() const
+unsigned long ThornScene::LiveEntityCount() const
 {
-    return (unsigned long)Entities_.size();
+    return (unsigned long)m_Entities.size();
 }
 
-bool FThornScene::EntityExists(int Index) const
+bool ThornScene::EntityExists(int index) const
 {
-    if ((unsigned int)Index >= (unsigned int)EntityCount_)
+    if ((unsigned int)index >= (unsigned int)m_EntityCount)
         return false;
-    return Entities_.find(Index) != Entities_.end();
+    return m_Entities.find(index) != m_Entities.end();
 }
 
-void FThornScene::DestroyEntity(FThornEntity* Entity)
+void ThornScene::DestroyEntity(CThornEntity* entity)
 {
     // RemoveEntityAt unbinds before calling this; controls and common data
-    // are released only in ~FThornEntity().
-    delete Entity;
+    // are released only in ~CThornEntity().
+    delete entity;
 }
 
 namespace
 {
     // FUN_06f40380; callers pass the common packet by value.
-    void PackEntitySnapCommon(FThornEntitySnap* Destination,
-                              const FThornEntitySnap& Snapshot)
+    void PackEntitySnapCommon(ThornEntitySnap* destination,
+                              const ThornEntitySnap& snapshot)
     {
-        Destination->Type = Snapshot.Type;
-        Destination->Orient = Snapshot.Orient;
-        Destination->Pos = Snapshot.Pos;
-        Destination->LtGrp = Snapshot.LtGrp;
-        Destination->SrtGrp = Snapshot.SrtGrp;
-        Destination->Flags = Snapshot.Flags;
-        Destination->UsrFlg = Snapshot.UsrFlg;
-        Destination->Name = nullptr;
-        Destination->TemplateName = nullptr;
+        destination->type = snapshot.type;
+        destination->orient = snapshot.orient;
+        destination->pos = snapshot.pos;
+        destination->ltGrp = snapshot.ltGrp;
+        destination->srtGrp = snapshot.srtGrp;
+        destination->flags = snapshot.flags;
+        destination->usrFlg = snapshot.usrFlg;
+        destination->name = nullptr;
+        destination->templateName = nullptr;
     }
 }
 
-void FThornScene::ApplyEntitySnap(FThornEntity* Entity, const FThornEntitySnap* Snap)
+void ThornScene::ApplyEntitySnap(CThornEntity* entity, const ThornEntitySnap* snap)
 {
     // Retail passes a 17-dword snapshot of the common part; Name/Template are
     // reread from the input afterwards.
-    FThornEntitySnap CommonSnapshot;
-    std::memcpy(&CommonSnapshot, Snap, offsetof(FThornEntitySnap, Fovh));
-    PackEntitySnapCommon(&Entity->Snap, CommonSnapshot);
-    if (Entity->DescriptorOwnerType != kThornEntitySound)
+    ThornEntitySnap commonSnapshot;
+    std::memcpy(&commonSnapshot, snap, offsetof(ThornEntitySnap, fovh));
+    PackEntitySnapCommon(&entity->m_Snap, commonSnapshot);
+    if (entity->m_DescriptorOwnerType != THORN_ENTITY_SOUND)
     {
-        Entity->Snap.Name = Entity->AssignEntityName(Snap->Name);
-        Entity->Snap.TemplateName = Entity->AssignEntityTemplate(Snap->TemplateName);
+        entity->m_Snap.name = entity->AssignEntityName(snap->name);
+        entity->m_Snap.templateName = entity->AssignEntityTemplate(snap->templateName);
     }
-    Entity->InnerApplyDesc(Snap);
+    entity->InnerApplyDesc(snap);
 }
 
-bool FThornScene::EventAllowsMissingSecondary(int Type)
+bool ThornScene::EventAllowsMissingSecondary(int type)
 {
     // Table at 06f3a1e8, indexed by type-2: types 2/6/8/9/11 fail when the
     // secondary is < 0; all others (type 1 included) continue.
-    if (Type == kThornTypeSetCamera || Type == kThornTypePathAnim ||
-        Type == kThornTypeAttachEntity || Type == kThornTypeConnectHardpoints ||
-        Type == kThornTypeStartIk)
+    if (type == THORN_TYPE_SET_CAMERA || type == THORN_TYPE_PATH_ANIM ||
+        type == THORN_TYPE_ATTACH_ENTITY || type == THORN_TYPE_CONNECT_HARDPOINTS ||
+        type == THORN_TYPE_START_IK)
         return false;
     return true;
 }
 
-FThornEvent** FThornScene::EraseMasterEventAt(FThornEvent** Slot)
+CThornEvent** ThornScene::EraseMasterEventAt(CThornEvent** slot)
 {
     // Removed from MASTER before the first Stop callback.
-    FThornEvent* Event = *Slot;
-    FThornEvent** MasterEnd = Master_ + MasterCount_;
-    for (FThornEvent** Read = Slot + 1; Read != MasterEnd; ++Read)
-        *(Read - 1) = *Read;
-    MasterCount_ = MasterCount_ - 1;
+    CThornEvent* event = *slot;
+    CThornEvent** masterEnd = m_Master + m_MasterCount;
+    for (CThornEvent** read = slot + 1; read != masterEnd; ++read)
+        *(read - 1) = *read;
+    m_MasterCount = m_MasterCount - 1;
 
-    if (ActiveCount_ != 0)
+    if (m_ActiveCount != 0)
     {
         // Retail keeps these cursors through Stop, but rereads the live end.
-        FThornEvent** ActiveSlot = Active_;
-        FThornEvent** Successor = ActiveSlot + 1;
+        CThornEvent** activeSlot = m_Active;
+        CThornEvent** successor = activeSlot + 1;
         do
         {
-            if (*ActiveSlot == Event)
+            if (*activeSlot == event)
             {
-                Event->Stop(this);
-                FThornEvent** ActiveEnd = Active_ + ActiveCount_;
-                for (FThornEvent** Read = Successor; Read != ActiveEnd; ++Read)
-                    *(Read - 1) = *Read;
-                ActiveCount_ = ActiveCount_ - 1;
+                event->Stop(this);
+                CThornEvent** activeEnd = m_Active + m_ActiveCount;
+                for (CThornEvent** read = successor; read != activeEnd; ++read)
+                    *(read - 1) = *read;
+                m_ActiveCount = m_ActiveCount - 1;
             }
             else
             {
-                ++ActiveSlot;
-                ++Successor;
+                ++activeSlot;
+                ++successor;
             }
-        } while (ActiveSlot != Active_ + ActiveCount_);
+        } while (activeSlot != m_Active + m_ActiveCount);
     }
 
     // Only the first PENDING match is erased; STOPLIST is untouched.
-    for (int PendingIndex = 0; PendingIndex != PendingCount_; ++PendingIndex)
+    for (int pendingIndex = 0; pendingIndex != m_PendingCount; ++pendingIndex)
     {
-        if (Pending_[PendingIndex] != Event)
+        if (m_Pending[pendingIndex] != event)
             continue;
-        for (int Shift = PendingIndex + 1; Shift != PendingCount_; ++Shift)
-            Pending_[Shift - 1] = Pending_[Shift];
-        PendingCount_ = PendingCount_ - 1;
+        for (int shift = pendingIndex + 1; shift != m_PendingCount; ++shift)
+            m_Pending[shift - 1] = m_Pending[shift];
+        m_PendingCount = m_PendingCount - 1;
         break;
     }
-    FThornEvent::DestroyNative(Event);
-    return Slot;
+    CThornEvent::DestroyNative(event);
+    return slot;
 }
 
-void FThornScene::FinalizeLoad(int DurationMs)
+void ThornScene::FinalizeLoad(int durationMs)
 {
     // Tail of the scene load (IScriptEngine slot 4): store the duration, then
     // sort MASTER only.
-    DurationMs_ = DurationMs;
-    SortMasterEvents(Master_, MasterCount_);
+    m_DurationMs = durationMs;
+    SortMasterEvents(m_Master, m_MasterCount);
 }
 
-FThornEntity** FThornScene::FindEntityEntry(int Index)
+CThornEntity** ThornScene::FindEntityEntry(int index)
 {
     // FUN_06f4aa40 / FUN_06f4af00: signed lower_bound plus an equality test.
     // The returned address survives insertions; erasing the entry invalidates
     // it, as with retail's tree node.
-    std::map<int, FThornEntity*>::iterator Entry = Entities_.lower_bound(Index);
-    if (Entry == Entities_.end() || Index < Entry->first)
+    std::map<int, CThornEntity*>::iterator entry = m_Entities.lower_bound(index);
+    if (entry == m_Entities.end() || index < entry->first)
         return nullptr;
-    return &Entry->second;
+    return &entry->second;
 }
 
-FThornEntity* FThornScene::EntityAt(int Index)
+CThornEntity* ThornScene::EntityAt(int index)
 {
-    FThornEntity** Entry = FindEntityEntry(Index);
-    return Entry != nullptr ? *Entry : nullptr;
+    CThornEntity** entry = FindEntityEntry(index);
+    return entry != nullptr ? *entry : nullptr;
 }
 
-const FThornEntity* FThornScene::EntityAt(int Index) const
+const CThornEntity* ThornScene::EntityAt(int index) const
 {
-    std::map<int, FThornEntity*>::const_iterator Entry = Entities_.find(Index);
-    return Entry != Entities_.end() ? Entry->second : nullptr;
+    std::map<int, CThornEntity*>::const_iterator entry = m_Entities.find(index);
+    return entry != m_Entities.end() ? entry->second : nullptr;
 }
 
-void* FThornScene::EntityHandle(int Index)
+void* ThornScene::EntityHandle(int index)
 {
     // Slot 7 enumerates signed keys in order; Index is an unsigned ordinal.
-    std::map<int, FThornEntity*>::iterator Entry = Entities_.begin();
-    unsigned int Seen = 0;
-    const unsigned int Ordinal = (unsigned int)Index;
-    while (Seen < Ordinal && Entry != Entities_.end())
+    std::map<int, CThornEntity*>::iterator entry = m_Entities.begin();
+    unsigned int seen = 0;
+    const unsigned int ordinal = (unsigned int)index;
+    while (seen < ordinal && entry != m_Entities.end())
     {
-        ++Entry;
-        ++Seen;
+        ++entry;
+        ++seen;
     }
-    if (Entry == Entities_.end())
+    if (entry == m_Entities.end())
         return reinterpret_cast<void*>((INT_PTR)(-1));
-    return reinterpret_cast<void*>((INT_PTR)Entry->first);
+    return reinterpret_cast<void*>((INT_PTR)entry->first);
 }
 
-FThornEntitySnap* FThornScene::EntitySnap(int Index)
+ThornEntitySnap* ThornScene::EntitySnap(int index)
 {
-    if (!EntityExists(Index))
+    if (!EntityExists(index))
         return nullptr;
-    return &EntityAt(Index)->Snap;
+    return &EntityAt(index)->m_Snap;
 }
 
-FThornEntitySnap* FThornScene::EntitySnapInorder(int Index)
+ThornEntitySnap* ThornScene::EntitySnapInorder(int index)
 {
-    if (Index < 0)
+    if (index < 0)
         return nullptr;
-    int Seen = 0;
-    for (std::map<int, FThornEntity*>::iterator Entry = Entities_.begin();
-         Entry != Entities_.end(); ++Entry)
+    int seen = 0;
+    for (std::map<int, CThornEntity*>::iterator entry = m_Entities.begin();
+         entry != m_Entities.end(); ++entry)
     {
-        if (Seen == Index)
-            return &Entry->second->Snap;
-        ++Seen;
+        if (seen == index)
+            return &entry->second->m_Snap;
+        ++seen;
     }
     return nullptr;
 }
 
-unsigned long FThornScene::UserPropCount(int Index) const
+unsigned long ThornScene::UserPropCount(int index) const
 {
     // LAB_06f38ca0: lookup by key, entity +0x80; a miss gives 0.
-    if (!EntityExists(Index))
+    if (!EntityExists(index))
         return 0;
-    return (unsigned long)EntityAt(Index)->UserProps->size();
+    return (unsigned long)EntityAt(index)->m_UserProps->size();
 }
 
-const char* FThornScene::UserPropKey(int Index, int N) const
+const char* ThornScene::UserPropKey(int index, int n) const
 {
     // LAB_06f38d20: slot 31, then N in-order steps from entity +0x74.
-    if (!EntityExists(Index))
+    if (!EntityExists(index))
         return nullptr;
-    return NthSortedUserPropKey(EntityAt(Index), N);
+    return NthSortedUserPropKey(EntityAt(index), n);
 }
 
-GENRESULT FThornScene::GetEntityPos(int Index, Vector* OutVec3)
+Genresult ThornScene::GetEntityPos(int index, Vector* outVec3)
 {
-    if (!EntityExists(Index))
+    if (!EntityExists(index))
         return GR_GENERIC;
     // LAB_06f38950: Index >= this+0xa0 or a missing entry -> -1; else copy
     // entity +0x38 (the ApplyDesc-time pose, not the live Snap.Pos) and, with a
     // parent Csys, math +0x28 Transform through it.
-    FThornEntity* Entity = EntityAt(Index);
-    CopyPoseWordsForward(OutVec3, &Entity->LoadPos);
-    const FThornCsys* Parent = Entity->ParentCsys;
-    if (Parent == nullptr)
+    CThornEntity* entity = EntityAt(index);
+    CopyPoseWordsForward(outVec3, &entity->m_LoadPos);
+    const ThornCsys* parent = entity->m_ParentCsys;
+    if (parent == nullptr)
         return GR_OK;
 
-    I3DMathEngine* Math = AcquireSceneCsysMathEngine();
-    Transform ParentInput;
-    Vector PositionInput;
-    Vector World;
-    ParentInput.Rotation = Parent->Rotation;
-    ParentInput.Translation = Parent->Translation;
-    PositionInput = *OutVec3;
-    Math->TransformXform(World, ParentInput, PositionInput);
+    CI3DMathEngine* math = AcquireSceneCsysMathEngine();
+    Transform parentInput;
+    Vector positionInput;
+    Vector world;
+    parentInput.rotation = parent->rotation;
+    parentInput.translation = parent->translation;
+    positionInput = *outVec3;
+    math->TransformXform(world, parentInput, positionInput);
     // All three result words are loaded before any is stored.
-    unsigned int ResultWords[3];
-    std::memcpy(ResultWords, &World, sizeof(ResultWords));
-    std::memcpy(OutVec3, ResultWords, sizeof(ResultWords));
+    unsigned int resultWords[3];
+    std::memcpy(resultWords, &world, sizeof(resultWords));
+    std::memcpy(outVec3, resultWords, sizeof(resultWords));
     return GR_OK;
 }
 
-GENRESULT FThornScene::GetEntityOrient(int Index, Matrix* OutMat9)
+Genresult ThornScene::GetEntityOrient(int index, Matrix* outMat9)
 {
-    if (!EntityExists(Index))
+    if (!EntityExists(index))
         return GR_GENERIC;
     // LAB_06f38a80: same lookup as slot 10, then 9 dwords from entity +0x44
     // and, with a parent Csys, math +0x20 MulMatrix by its orientation.
-    FThornEntity* Entity = EntityAt(Index);
-    CopyPoseWordsForward(OutMat9, &Entity->LoadOrient);
-    const FThornCsys* Parent = Entity->ParentCsys;
-    if (Parent == nullptr)
+    CThornEntity* entity = EntityAt(index);
+    CopyPoseWordsForward(outMat9, &entity->m_LoadOrient);
+    const ThornCsys* parent = entity->m_ParentCsys;
+    if (parent == nullptr)
         return GR_OK;
 
-    I3DMathEngine* Math = AcquireSceneCsysMathEngine();
-    Matrix ParentOrientation;
-    Matrix OrientationInput;
-    Matrix World;
-    ParentOrientation = Parent->Rotation;
-    OrientationInput = *OutMat9;
-    Math->MulMatrix(World, ParentOrientation, OrientationInput);
-    float WorldWords[9];
-    std::memcpy(WorldWords, &World, sizeof(WorldWords));
-    CopyPoseWordsForward(&OutMat9->E[0][0], WorldWords, 9);
+    CI3DMathEngine* math = AcquireSceneCsysMathEngine();
+    Matrix parentOrientation;
+    Matrix orientationInput;
+    Matrix world;
+    parentOrientation = parent->rotation;
+    orientationInput = *outMat9;
+    math->MulMatrix(world, parentOrientation, orientationInput);
+    float worldWords[9];
+    std::memcpy(worldWords, &world, sizeof(worldWords));
+    CopyPoseWordsForward(&outMat9->e[0][0], worldWords, 9);
     return GR_OK;
 }
 
-GENRESULT FThornScene::Attach(int Index, void* EngineObj)
+Genresult ThornScene::Attach(int index, void* engineObj)
 {
     // Slot 12 (LAB_06f392a0): lookup + entity vtable +0x20. Does not AddRef
     // EngineObj. Retail: no null test at any level; every type's bind QIs
     // EngineObj first, so a null one faults. Callers use Detach (slot 13).
-    FThornEntity* Entity = EntityAt(Index);
-    if (Entity == nullptr)
+    CThornEntity* entity = EntityAt(index);
+    if (entity == nullptr)
         return GR_GENERIC;
 
     // Keyed on the constructed type, even if slot 2 changed the descriptor Type.
-    const int EntType = Entity->DescriptorOwnerType;
-    Entity->BoundControlType = EntType;
+    const int entType = entity->m_DescriptorOwnerType;
+    entity->m_BoundControlType = entType;
 
-    int Result = -1;
-    if (EntType == kThornEntityCompound || EntType == kThornEntityDeformable)
+    int result = -1;
+    if (entType == THORN_ENTITY_COMPOUND || entType == THORN_ENTITY_DEFORMABLE)
     {
-        BindQi(EngineObj, Iids::CompoundControl, Entity->CompoundControl, Result);
-        BindQi(EngineObj, Iids::IKControl, Entity->IkControl, Result);
-        BindQi(EngineObj, Iids::GeoTransformControl, Entity->GeoControl, Result);
-        BindQi(EngineObj, Iids::UserEventControl, Entity->UserEventControl, Result);
-        BindQi(EngineObj, Iids::SubtitleControl, Entity->SubtitleControl, Result);
+        BindQi(engineObj, Iids::g_CompoundControl, entity->m_CompoundControl, result);
+        BindQi(engineObj, Iids::g_IKControl, entity->m_IkControl, result);
+        BindQi(engineObj, Iids::g_GeoTransformControl, entity->m_GeoControl, result);
+        BindQi(engineObj, Iids::g_UserEventControl, entity->m_UserEventControl, result);
+        BindQi(engineObj, Iids::g_SubtitleControl, entity->m_SubtitleControl, result);
     }
-    else if (EntType == kThornEntityCamera || EntType == kThornEntityMonitor)
+    else if (entType == THORN_ENTITY_CAMERA || entType == THORN_ENTITY_MONITOR)
     {
         // FUN_06f41700: Geo, Camera, UserEvent, Subtitle, in this order.
-        BindQi(EngineObj, Iids::GeoTransformControl, Entity->GeoControl, Result);
-        BindQi(EngineObj, Iids::CameraControl, Entity->CameraControl, Result);
-        BindQi(EngineObj, Iids::UserEventControl, Entity->UserEventControl, Result);
-        BindQi(EngineObj, Iids::SubtitleControl, Entity->SubtitleControl, Result);
+        BindQi(engineObj, Iids::g_GeoTransformControl, entity->m_GeoControl, result);
+        BindQi(engineObj, Iids::g_CameraControl, entity->m_CameraControl, result);
+        BindQi(engineObj, Iids::g_UserEventControl, entity->m_UserEventControl, result);
+        BindQi(engineObj, Iids::g_SubtitleControl, entity->m_SubtitleControl, result);
     }
-    else if (EntType == kThornEntityLight)
+    else if (entType == THORN_ENTITY_LIGHT)
     {
-        BindQi(EngineObj, Iids::GeoTransformControl, Entity->GeoControl, Result);
-        BindQi(EngineObj, Iids::LightControl, Entity->LightControl, Result);
-        BindQi(EngineObj, Iids::D3DLightControl, Entity->D3dLightControl, Result);
-        BindQi(EngineObj, Iids::UserEventControl, Entity->UserEventControl, Result);
+        BindQi(engineObj, Iids::g_GeoTransformControl, entity->m_GeoControl, result);
+        BindQi(engineObj, Iids::g_LightControl, entity->m_LightControl, result);
+        BindQi(engineObj, Iids::D3DLightControl, entity->m_D3DLightControl, result);
+        BindQi(engineObj, Iids::g_UserEventControl, entity->m_UserEventControl, result);
     }
-    else if (EntType == kThornEntitySound)
+    else if (entType == THORN_ENTITY_SOUND)
     {
-        BindQi(EngineObj, Iids::SoundControl, Entity->SoundControl, Result);
-        BindQi(EngineObj, Iids::GeoTransformControl, Entity->GeoControl, Result);
-        BindQi(EngineObj, Iids::UserEventControl, Entity->UserEventControl, Result);
-        BindQi(EngineObj, Iids::SubtitleControl, Entity->SubtitleControl, Result);
+        BindQi(engineObj, Iids::g_SoundControl, entity->m_SoundControl, result);
+        BindQi(engineObj, Iids::g_GeoTransformControl, entity->m_GeoControl, result);
+        BindQi(engineObj, Iids::g_UserEventControl, entity->m_UserEventControl, result);
+        BindQi(engineObj, Iids::g_SubtitleControl, entity->m_SubtitleControl, result);
     }
-    else if (EntType == kThornEntityMarker || EntType == kThornEntityHardpoint)
+    else if (entType == THORN_ENTITY_MARKER || entType == THORN_ENTITY_HARDPOINT)
     {
-        BindQi(EngineObj, Iids::GeoTransformControl, Entity->GeoControl, Result);
-        BindQi(EngineObj, Iids::UserEventControl, Entity->UserEventControl, Result);
+        BindQi(engineObj, Iids::g_GeoTransformControl, entity->m_GeoControl, result);
+        BindQi(engineObj, Iids::g_UserEventControl, entity->m_UserEventControl, result);
     }
-    else if (EntType == kThornEntityScene || EntType == kThornEntitySubScene)
+    else if (entType == THORN_ENTITY_SCENE || entType == THORN_ENTITY_SUB_SCENE)
     {
         // LAB_06f43230.
-        BindQi(EngineObj, Iids::GeoTransformControl, Entity->GeoControl, Result);
-        BindQi(EngineObj, Iids::LightControl, Entity->LightControl, Result);
-        BindQi(EngineObj, Iids::UserEventControl, Entity->UserEventControl, Result);
-        BindQi(EngineObj, Iids::ScriptControl, Entity->ScriptControl, Result);
-        BindQi(EngineObj, Iids::FogControl, Entity->FogControl, Result);
-        BindQi(EngineObj, Iids::ReverbControl, Entity->ReverbControl, Result);
-        BindQi(EngineObj, Iids::SubtitleControl, Entity->SubtitleControl, Result);
+        BindQi(engineObj, Iids::g_GeoTransformControl, entity->m_GeoControl, result);
+        BindQi(engineObj, Iids::g_LightControl, entity->m_LightControl, result);
+        BindQi(engineObj, Iids::g_UserEventControl, entity->m_UserEventControl, result);
+        BindQi(engineObj, Iids::g_ScriptControl, entity->m_ScriptControl, result);
+        BindQi(engineObj, Iids::g_FogControl, entity->m_FogControl, result);
+        BindQi(engineObj, Iids::g_ReverbControl, entity->m_ReverbControl, result);
+        BindQi(engineObj, Iids::g_SubtitleControl, entity->m_SubtitleControl, result);
         // A sentinel 6 axis (FUN_06f42d70) is replaced in descriptor and live blob alike.
-        if (Entity->Snap.SceneBlob[6] == kThornAxisUnset)
+        if (entity->m_Snap.sceneBlob[6] == THORN_AXIS_UNSET)
         {
-            Entity->Snap.SceneBlob[6] = kThornAxisNegZ;
-            Entity->LiveSceneBlob[6] = kThornAxisNegZ;
+            entity->m_Snap.sceneBlob[6] = THORN_AXIS_NEG_Z;
+            entity->m_LiveSceneBlob[6] = THORN_AXIS_NEG_Z;
         }
-        if (Entity->Snap.SceneBlob[5] == kThornAxisUnset)
+        if (entity->m_Snap.sceneBlob[5] == THORN_AXIS_UNSET)
         {
-            Entity->Snap.SceneBlob[5] = kThornAxisY;
-            Entity->LiveSceneBlob[5] = kThornAxisY;
+            entity->m_Snap.sceneBlob[5] = THORN_AXIS_Y;
+            entity->m_LiveSceneBlob[5] = THORN_AXIS_Y;
         }
     }
-    else if (EntType == kThornEntityMotionPath)
+    else if (entType == THORN_ENTITY_MOTION_PATH)
     {
-        BindQi(EngineObj, Iids::GeoTransformControl, Entity->GeoControl, Result);
-        BindQi(EngineObj, Iids::MotionPath, Entity->MotionPath, Result);
-        BindQi(EngineObj, Iids::UserEventControl, Entity->UserEventControl, Result);
+        BindQi(engineObj, Iids::g_GeoTransformControl, entity->m_GeoControl, result);
+        BindQi(engineObj, Iids::g_MotionPath, entity->m_MotionPath, result);
+        BindQi(engineObj, Iids::g_UserEventControl, entity->m_UserEventControl, result);
     }
-    else if (EntType == kThornEntityPsys)
+    else if (entType == THORN_ENTITY_PSYS)
     {
         // FUN_06f43730.
-        BindQi(EngineObj, Iids::GeoTransformControl, Entity->GeoControl, Result);
-        BindQi(EngineObj, Iids::PSysControl, Entity->PsysControl, Result);
-        BindQi(EngineObj, Iids::UserEventControl, Entity->UserEventControl, Result);
+        BindQi(engineObj, Iids::g_GeoTransformControl, entity->m_GeoControl, result);
+        BindQi(engineObj, Iids::g_PSysControl, entity->m_PsysControl, result);
+        BindQi(engineObj, Iids::g_UserEventControl, entity->m_UserEventControl, result);
     }
     else
     {
-        BindQi(EngineObj, Iids::GeoTransformControl, Entity->GeoControl, Result);
-        BindQi(EngineObj, Iids::UserEventControl, Entity->UserEventControl, Result);
+        BindQi(engineObj, Iids::g_GeoTransformControl, entity->m_GeoControl, result);
+        BindQi(engineObj, Iids::g_UserEventControl, entity->m_UserEventControl, result);
     }
 
-    Entity->bBound = (Result == 0) ? 1 : 0;
-    Entity->BindState = 2;
-    return (Result == 0) ? GR_OK : GR_GENERIC;
+    entity->m_Bound = (result == 0) ? 1 : 0;
+    entity->m_BindState = 2;
+    return (result == 0) ? GR_OK : GR_GENERIC;
 }
 
-GENRESULT FThornScene::Detach(int Index)
+Genresult ThornScene::Detach(int index)
 {
     // Slot 13: entity vtable +0x24 unbind. Not Attach(index, NULL).
     // CAMERA FUN_06f417e0: FUN_06f416b0 (drop child monitors) then Release.
-    FThornEntity* Entity = EntityAt(Index);
-    if (Entity == nullptr)
+    CThornEntity* entity = EntityAt(index);
+    if (entity == nullptr)
         return GR_GENERIC;
-    Entity->InnerUnbindControls();
-    Entity->bBound = 0;
-    Entity->BindState = 0;
+    entity->InnerUnbindControls();
+    entity->m_Bound = 0;
+    entity->m_BindState = 0;
     return GR_OK;
 }
 
 
-void FThornScene::PushBoundGeoFromScene(const Transform& OldInverse, bool bOrient)
+void ThornScene::PushBoundGeoFromScene(const Transform& oldInverse, bool orient)
 {
     // FUN_06f3b530/06f3b6c0: the entity pointer is kept across its getters and
     // setters; the iterator advances only after them.
-    for (std::map<int, FThornEntity*>::iterator Entry = Entities_.begin();
-         Entry != Entities_.end(); ++Entry)
+    for (std::map<int, CThornEntity*>::iterator entry = m_Entities.begin();
+         entry != m_Entities.end(); ++entry)
     {
-        FThornEntity* Entity = Entry->second;
-        if (Entity == nullptr || Entity->GeoControl == nullptr)
+        CThornEntity* entity = entry->second;
+        if (entity == nullptr || entity->m_GeoControl == nullptr)
             continue;
-        Vector PositionWords;
-        Matrix OrientationWords;
-        Entity->GeoControl->GetPosition(&PositionWords);
-        // GeoControl is reloaded without a second null check; orientation is
+        Vector positionWords;
+        Matrix orientationWords;
+        entity->m_GeoControl->GetPosition(&positionWords);
+        // m_GeoControl is reloaded without a second null check; orientation is
         // read before any math.
-        if (bOrient)
-            Entity->GeoControl->GetOrientation(&OrientationWords);
+        if (orient)
+            entity->m_GeoControl->GetOrientation(&orientationWords);
 
-        I3DMathEngine* Math = AcquireSceneCsysMathEngine();
-        Vector Position;
-        Vector PositionResult;
-        Position = PositionWords;
-        Math->TransformXform(PositionResult, OldInverse, Position);
-        PositionWords = PositionResult;
-        Entity->InnerSetPos(&PositionWords);
+        CI3DMathEngine* math = AcquireSceneCsysMathEngine();
+        Vector position;
+        Vector positionResult;
+        position = positionWords;
+        math->TransformXform(positionResult, oldInverse, position);
+        positionWords = positionResult;
+        entity->InnerSetPos(&positionWords);
 
-        if (!bOrient)
+        if (!orient)
             continue;
 
         // The math engine is reacquired after InnerSetPos; the orientation
         // was captured before it.
-        Math = AcquireSceneCsysMathEngine();
-        Matrix Orientation;
-        Matrix OrientationResult;
-        Orientation = OrientationWords;
-        Math->MulMatrix(OrientationResult, OldInverse.Rotation, Orientation);
-        OrientationWords = OrientationResult;
-        Entity->InnerSetOrient(&OrientationWords);
+        math = AcquireSceneCsysMathEngine();
+        Matrix orientation;
+        Matrix orientationResult;
+        orientation = orientationWords;
+        math->MulMatrix(orientationResult, oldInverse.rotation, orientation);
+        orientationWords = orientationResult;
+        entity->InnerSetOrient(&orientationWords);
     }
 }
 
-GENRESULT FThornScene::UserProp(void* Handle, const char* Key, char** Out)
+Genresult ThornScene::UserProp(void* handle, const char* key, char** out)
 {
-    const int Index = (int)reinterpret_cast<INT_PTR>(Handle);
-    if (!EntityExists(Index))
+    const int index = (int)reinterpret_cast<INT_PTR>(handle);
+    if (!EntityExists(index))
         return GR_GENERIC;
-    FThornUserProps::iterator Prop;
+    ThornUserProps::iterator prop;
     {
         // The key is built only after the entity checks.
-        const std::string KeyOwner(Key, std::strlen(Key));
-        Prop = EntityAt(Index)->UserProps->find(KeyOwner);
+        const std::string keyOwner(key, std::strlen(key));
+        prop = EntityAt(index)->m_UserProps->find(keyOwner);
     }
     // Retail destroys the temporary key before rereading the entity.
-    if (Prop == EntityAt(Index)->UserProps->end())
+    if (prop == EntityAt(index)->m_UserProps->end())
         return GR_GENERIC;
-    *Out = Prop->second.data();
+    *out = prop->second.data();
     return GR_OK;
 }
 
-GENRESULT FThornScene::SetUserProp(int Index, const char* Key, const char* Value)
+Genresult ThornScene::SetUserProp(int index, const char* key, const char* value)
 {
-    if (!EntityExists(Index))
+    if (!EntityExists(index))
         return GR_GENERIC;
-    FThornUserProps::iterator Prop;
+    ThornUserProps::iterator prop;
     {
-        const std::string KeyOwner(Key, std::strlen(Key));
-        Prop = EntityAt(Index)->UserProps->find(KeyOwner);
+        const std::string keyOwner(key, std::strlen(key));
+        prop = EntityAt(index)->m_UserProps->find(keyOwner);
     }
-    if (Prop != EntityAt(Index)->UserProps->end())
+    if (prop != EntityAt(index)->m_UserProps->end())
     {
-        Prop->second.assign(Value, std::strlen(Value));
+        prop->second.assign(value, std::strlen(value));
         return GR_OK;
     }
     // Value string, key string, pair copy, then a unique insert.
-    const std::string ValueOwner(Value, std::strlen(Value));
-    const std::string KeyOwner(Key, std::strlen(Key));
-    const std::pair<std::string, std::string> Property(KeyOwner, ValueOwner);
-    EntityAt(Index)->UserProps->insert(Property);
+    const std::string valueOwner(value, std::strlen(value));
+    const std::string keyOwner(key, std::strlen(key));
+    const std::pair<std::string, std::string> property(keyOwner, valueOwner);
+    EntityAt(index)->m_UserProps->insert(property);
     return GR_OK;
 }
 
-GENRESULT FThornScene::AddEntityFromDesc(void* Desc, int* OutIndex)
+Genresult ThornScene::AddEntityFromDesc(void* desc, int* outIndex)
 {
     // LAB_06f3a3f0: write -1, construct, bind axes, insert, then write the
     // index and increment the count.
-    *OutIndex = -1;
-    const FThornEntitySnap* Snap = static_cast<const FThornEntitySnap*>(Desc);
-    const int Type = Snap->Type;
-    if (Type < kThornEntityCompound || Type > kThornEntityPsys || Type == kThornEntityDeleted)
+    *outIndex = -1;
+    const ThornEntitySnap* snap = static_cast<const ThornEntitySnap*>(desc);
+    const int type = snap->type;
+    if (type < THORN_ENTITY_COMPOUND || type > THORN_ENTITY_PSYS || type == THORN_ENTITY_DELETED)
         return GR_GENERIC;
     // Throwing new; retail's VC6 operator new could return null and then crash.
-    FThornEntity* Entity = new FThornEntity(Type, Snap, this);
+    CThornEntity* entity = new CThornEntity(type, snap, this);
     // Frame list append after construction, before bindings and map insert.
-    RegisterFrameEntity(Entity);
-    BindEntitySceneAxes(Entity);
+    RegisterFrameEntity(entity);
+    BindEntitySceneAxes(entity);
     // Unique signed-key insert; on a collision the old entity stays and the
     // new one leaks, as in retail.
-    Entities_.insert(std::make_pair(EntityCount_, Entity));
-    *OutIndex = EntityCount_;
-    EntityCount_ = (int)((unsigned int)EntityCount_ + 1);
-    if (PlaybackState_ == 0)
-        PlaybackState_ = kThornPlaybackLoaded;
+    m_Entities.insert(std::make_pair(m_EntityCount, entity));
+    *outIndex = m_EntityCount;
+    m_EntityCount = (int)((unsigned int)m_EntityCount + 1);
+    if (m_PlaybackState == 0)
+        m_PlaybackState = THORN_PLAYBACK_LOADED;
     return GR_OK;
 }
 
-GENRESULT FThornScene::RemoveEntityAt(int Index)
+Genresult ThornScene::RemoveEntityAt(int index)
 {
     // FUN_06f3a7e0: erase events that reference the entity, destroy it, erase
-    // the map entry. EntityCount_ is not decremented.
-    if (!EntityExists(Index))
+    // the map entry. m_EntityCount is not decremented.
+    if (!EntityExists(index))
         return GR_GENERIC;
     // The node found here is kept through all event/unbind callbacks.
-    std::map<int, FThornEntity*>::iterator Entry = Entities_.find(Index);
-    if (MasterCount_ != 0)
+    std::map<int, CThornEntity*>::iterator entry = m_Entities.find(index);
+    if (m_MasterCount != 0)
     {
-        FThornEvent** EventSlot = Master_;
+        CThornEvent** eventSlot = m_Master;
         do
         {
-            FThornEvent* Event = *EventSlot;
-            if (Event->PrimaryIndex == Index || Event->SecondaryIndex == Index)
-                EventSlot = EraseMasterEventAt(EventSlot);
+            CThornEvent* event = *eventSlot;
+            if (event->m_PrimaryIndex == index || event->m_SecondaryIndex == index)
+                eventSlot = EraseMasterEventAt(eventSlot);
             else
-                ++EventSlot;
-        } while (EventSlot != Master_ + MasterCount_);
+                ++eventSlot;
+        } while (eventSlot != m_Master + m_MasterCount);
     }
-    std::list<FThornEntity*>::iterator FrameIt = FrameEntities_->begin();
-    while (FrameIt != FrameEntities_->end())
+    std::list<CThornEntity*>::iterator frameIt = m_FrameEntities->begin();
+    while (frameIt != m_FrameEntities->end())
     {
-        if (*FrameIt == Entry->second)
-            FrameIt = FrameEntities_->erase(FrameIt);
+        if (*frameIt == entry->second)
+            frameIt = m_FrameEntities->erase(frameIt);
         else
-            ++FrameIt;
+            ++frameIt;
     }
     // Entity vtable +0x24 unbind before the destructor and map erase.
-    Entry->second->InnerUnbindControls();
-    DestroyEntity(Entry->second);
-    Entities_.erase(Entry);
+    entry->second->InnerUnbindControls();
+    DestroyEntity(entry->second);
+    m_Entities.erase(entry);
     return GR_OK;
 }
 
-GENRESULT FThornScene::UpdateEntityFromDesc(int Index, void* Desc)
+Genresult ThornScene::UpdateEntityFromDesc(int index, void* desc)
 {
     // LAB_06f38bd0: lookup, then entity vtable +0x08 (apply desc).
-    if (!EntityExists(Index))
+    if (!EntityExists(index))
         return GR_GENERIC;
-    ApplyEntitySnap(EntityAt(Index), static_cast<const FThornEntitySnap*>(Desc));
+    ApplyEntitySnap(EntityAt(index), static_cast<const ThornEntitySnap*>(desc));
     return GR_OK;
 }
 
-GENRESULT FThornScene::AddEventFromDesc(const void* Desc, int* OutId)
+Genresult ThornScene::AddEventFromDesc(const void* desc, int* outID)
 {
     // LAB_06f39b50: *OutId = -1; the primary must exist; the secondary too,
     // unless it is < 0 and the type allows that.
-    *OutId = -1;
-    const int Primary = ReadEventWord(Desc, 7);
-    if (!EntityExists(Primary))
+    *outID = -1;
+    const int primary = ReadEventWord(desc, 7);
+    if (!EntityExists(primary))
         return GR_GENERIC;
-    const int Secondary = ReadEventWord(Desc, 8);
-    if (Secondary < 0)
+    const int secondary = ReadEventWord(desc, 8);
+    if (secondary < 0)
     {
-        if (!EventAllowsMissingSecondary(ReadEventWord(Desc, 0)))
+        if (!EventAllowsMissingSecondary(ReadEventWord(desc, 0)))
             return GR_GENERIC;
     }
-    else if (!EntityExists(Secondary))
+    else if (!EntityExists(secondary))
         return GR_GENERIC;
 
     // The type is reread after validation. An unknown type returns success
     // with *OutId still -1.
-    const int Type = ReadEventWord(Desc, 0);
-    if (Type < kThornEventTypeMin || Type > kThornEventTypeMax)
+    const int type = ReadEventWord(desc, 0);
+    if (type < THORN_EVENT_TYPE_MIN || type > THORN_EVENT_TYPE_MAX)
         return GR_OK;
-    FThornEvent* Event = new FThornEvent(Type, Desc);
+    CThornEvent* event = new CThornEvent(type, desc);
 
-    BindEventSceneAxes(Event);
+    BindEventSceneAxes(event);
     // Insert after equal start times (unsigned compare).
-    int Pos = 0;
-    const unsigned int StartKey = (unsigned int)Event->StartTimeMs;
-    while (Pos < MasterCount_ &&
-           (unsigned int)Master_[Pos]->StartTimeMs <= StartKey)
-        ++Pos;
+    int pos = 0;
+    const unsigned int startKey = (unsigned int)event->m_StartTimeMs;
+    while (pos < m_MasterCount &&
+           (unsigned int)m_Master[pos]->m_StartTimeMs <= startKey)
+        ++pos;
 
     // As in retail, a failed grow leaks the event.
-    if (MasterCount_ == MasterCap_)
+    if (m_MasterCount == m_MasterCap)
     {
         // Grow by max(size, 1), no minimum capacity.
-        const unsigned int Count = Master_ != nullptr ? (unsigned int)MasterCount_ : 0;
-        const unsigned int Growth = Count > 1 ? Count : 1;
-        const unsigned int CapacityBits = Count + Growth;
-        const int NewCapacity = (int)CapacityBits;
-        const unsigned int AllocationCount = NewCapacity < 0 ? 0 : CapacityBits;
-        FThornEvent** NewMaster = reinterpret_cast<FThornEvent**>(
-            new unsigned char[AllocationCount * (unsigned int)sizeof(FThornEvent*)]);
-        for (int Index = 0; Index < Pos; ++Index)
-            NewMaster[Index] = Master_[Index];
-        NewMaster[Pos] = Event;
-        for (int Index = Pos; Index < MasterCount_; ++Index)
-            NewMaster[Index + 1] = Master_[Index];
+        const unsigned int count = m_Master != nullptr ? (unsigned int)m_MasterCount : 0;
+        const unsigned int growth = count > 1 ? count : 1;
+        const unsigned int capacityBits = count + growth;
+        const int newCapacity = (int)capacityBits;
+        const unsigned int allocationCount = newCapacity < 0 ? 0 : capacityBits;
+        CThornEvent** newMaster = reinterpret_cast<CThornEvent**>(
+            new unsigned char[allocationCount * (unsigned int)sizeof(CThornEvent*)]);
+        for (int index = 0; index < pos; ++index)
+            newMaster[index] = m_Master[index];
+        newMaster[pos] = event;
+        for (int index = pos; index < m_MasterCount; ++index)
+            newMaster[index + 1] = m_Master[index];
         // Free, then capacity, end and begin, in retail's order.
-        delete[] reinterpret_cast<unsigned char*>(Master_);
-        MasterCap_ = NewCapacity;
-        MasterCount_ = (int)((Master_ != nullptr ? (unsigned int)MasterCount_ : 0) + 1u);
-        Master_ = NewMaster;
+        delete[] reinterpret_cast<unsigned char*>(m_Master);
+        m_MasterCap = newCapacity;
+        m_MasterCount = (int)((m_Master != nullptr ? (unsigned int)m_MasterCount : 0) + 1u);
+        m_Master = newMaster;
     }
     else
     {
-        for (int Index = MasterCount_; Index > Pos; --Index)
-            Master_[Index] = Master_[Index - 1];
-        Master_[Pos] = Event;
-        MasterCount_ = (int)((unsigned int)MasterCount_ + 1);
+        for (int index = m_MasterCount; index > pos; --index)
+            m_Master[index] = m_Master[index - 1];
+        m_Master[pos] = event;
+        m_MasterCount = (int)((unsigned int)m_MasterCount + 1);
     }
-    *OutId = Event->UniqueId;
+    *outID = event->m_UniqueID;
     return GR_OK;
 }
 
-GENRESULT FThornScene::RemoveEventById(int Id)
+Genresult ThornScene::RemoveEventByID(int id)
 {
     // LAB_06f3a330: linear search on event +0xc, then FUN_06f3a240 erase.
-    for (int Index = 0; Index < MasterCount_; ++Index)
+    for (int index = 0; index < m_MasterCount; ++index)
     {
-        FThornEvent* Event = Master_[Index];
-        if (Event->UniqueId != Id)
+        CThornEvent* event = m_Master[index];
+        if (event->m_UniqueID != id)
             continue;
-        EraseMasterEventAt(Master_ + Index);
+        EraseMasterEventAt(m_Master + index);
         return GR_OK;
     }
     return GR_GENERIC;
 }
 
-void* FThornScene::EventDescByIndex(int Index)
+void* ThornScene::EventDescByIndex(int index)
 {
-    if (Index < 0 || Index >= MasterCount_)
+    if (index < 0 || index >= m_MasterCount)
         return nullptr;
-    FThornEvent* Event = Master_[Index];
-    return Event->GetDesc();
+    CThornEvent* event = m_Master[index];
+    return event->GetDesc();
 }
 
-void* FThornScene::EventDescById(int Id)
+void* ThornScene::EventDescByID(int id)
 {
-    for (int Index = 0; Index < MasterCount_; ++Index)
+    for (int index = 0; index < m_MasterCount; ++index)
     {
-        if (Master_[Index]->UniqueId == Id)
-            return Master_[Index]->GetDesc();
+        if (m_Master[index]->m_UniqueID == id)
+            return m_Master[index]->GetDesc();
     }
     return nullptr;
 }
 
-bool FThornScene::HasEventType(int Type) const
+bool ThornScene::HasEventType(int type) const
 {
-    for (int Index = 0; Index < MasterCount_; ++Index)
+    for (int index = 0; index < m_MasterCount; ++index)
     {
-        if (Master_[Index]->Type == Type)
+        if (m_Master[index]->m_Type == type)
             return true;
     }
     return false;
 }
 
-void FThornScene::RebuildPending()
+void ThornScene::RebuildPending()
 {
     // Clear PENDING, then copy MASTER into it unsorted.
-    PendingCount_ = 0;
-    PendingBegin_ = 0;
-    const int SourceCount = Master_ != nullptr ? MasterCount_ : 0;
-    const int Capacity = Pending_ != nullptr ? PendingCap_ : 0;
-    if ((unsigned int)SourceCount > (unsigned int)Capacity)
+    m_PendingCount = 0;
+    m_PendingBegin = 0;
+    const int sourceCount = m_Master != nullptr ? m_MasterCount : 0;
+    const int capacity = m_Pending != nullptr ? m_PendingCap : 0;
+    if ((unsigned int)sourceCount > (unsigned int)capacity)
     {
         // Retail releases old storage before rereading the allocation count.
-        delete[] Pending_;
-        const int LiveCount = Master_ != nullptr ? MasterCount_ : 0;
-        const unsigned int AllocationCount = LiveCount < 0 ? 0 : (unsigned int)LiveCount;
-        Pending_ = new FThornEvent*[AllocationCount];
-        FThornEvent** Read = Master_;
-        FThornEvent** End = MasterCount_ == 0 ? Master_ : Master_ + MasterCount_;
-        FThornEvent** Write = Pending_;
-        for (; Read != End; ++Read, ++Write)
-            *Write = *Read;
-        PendingCount_ = (int)(Write - Pending_);
-        PendingCap_ = PendingCount_;
+        delete[] m_Pending;
+        const int liveCount = m_Master != nullptr ? m_MasterCount : 0;
+        const unsigned int allocationCount = liveCount < 0 ? 0 : (unsigned int)liveCount;
+        m_Pending = new CThornEvent*[allocationCount];
+        CThornEvent** read = m_Master;
+        CThornEvent** end = m_MasterCount == 0 ? m_Master : m_Master + m_MasterCount;
+        CThornEvent** write = m_Pending;
+        for (; read != end; ++read, ++write)
+            *write = *read;
+        m_PendingCount = (int)(write - m_Pending);
+        m_PendingCap = m_PendingCount;
         return;
     }
-    FThornEvent** Read = Master_;
-    FThornEvent** End = MasterCount_ == 0 ? Master_ : Master_ + MasterCount_;
-    FThornEvent** Write = Pending_;
-    for (; Read != End; ++Read, ++Write)
-        *Write = *Read;
-    PendingCount_ = Master_ != nullptr ? MasterCount_ : 0;
+    CThornEvent** read = m_Master;
+    CThornEvent** end = m_MasterCount == 0 ? m_Master : m_Master + m_MasterCount;
+    CThornEvent** write = m_Pending;
+    for (; read != end; ++read, ++write)
+        *write = *read;
+    m_PendingCount = m_Master != nullptr ? m_MasterCount : 0;
 }
 
-void FThornScene::StopAll()
+void ThornScene::StopAll()
 {
     // STOPLIST is cleared before any Stop callback.
-    StopTimes_->clear();
-    if (ActiveCount_ == 0)
+    m_StopTimes->clear();
+    if (m_ActiveCount == 0)
         return;
-    FThornEvent** ActiveBegin = Active_;
-    FThornEvent** Successor = ActiveBegin + 1;
+    CThornEvent** activeBegin = m_Active;
+    CThornEvent** successor = activeBegin + 1;
     do
     {
         // Begin is kept; the end is reread after each Stop. As in retail, a
         // Stop that reallocates or clears ACTIVE invalidates these cursors.
-        (*ActiveBegin)->Stop(this);
-        FThornEvent** ActiveEnd = Active_ + ActiveCount_;
-        for (FThornEvent** Read = Successor; Read != ActiveEnd; ++Read)
-            *(Read - 1) = *Read;
-        ActiveCount_ = ActiveCount_ - 1;
-    } while (ActiveBegin != Active_ + ActiveCount_);
+        (*activeBegin)->Stop(this);
+        CThornEvent** activeEnd = m_Active + m_ActiveCount;
+        for (CThornEvent** read = successor; read != activeEnd; ++read)
+            *(read - 1) = *read;
+        m_ActiveCount = m_ActiveCount - 1;
+    } while (activeBegin != m_Active + m_ActiveCount);
 }
 
-void FThornScene::CompactPendingFrom(FThornEvent** SelectedBegin, FThornEvent** SelectedEnd)
+void ThornScene::CompactPendingFrom(CThornEvent** selectedBegin, CThornEvent** selectedEnd)
 {
     // The end is read after the callbacks.
-    FThornEvent** LiveEnd = Pending_ + PendingCount_;
-    FThornEvent** Write = SelectedBegin;
-    for (FThornEvent** Read = SelectedEnd; Read != LiveEnd; ++Read)
-        *Write++ = *Read;
-    PendingCount_ = (int)(Write - Pending_);
+    CThornEvent** liveEnd = m_Pending + m_PendingCount;
+    CThornEvent** write = selectedBegin;
+    for (CThornEvent** read = selectedEnd; read != liveEnd; ++read)
+        *write++ = *read;
+    m_PendingCount = (int)(write - m_Pending);
 }
 
-void FThornScene::DrainTimedStops(const int* TimeMs, bool bBeforeStartTime,
-                                 std::set<int>* UpdatedTimes)
+void ThornScene::DrainTimedStops(const int* timeMs, bool beforeStartTime,
+                                 std::set<int>* updatedTimes)
 {
-    std::list<float>::iterator Stop = StopTimes_->begin();
-    if (bBeforeStartTime)
+    std::list<float>::iterator stop = m_StopTimes->begin();
+    if (beforeStartTime)
     {
         // The event's unsigned start is reread on each iteration.
-        while (Stop != StopTimes_->end())
+        while (stop != m_StopTimes->end())
         {
-            if (!((double)(*Stop) <
-                  (double)(unsigned int)(*TimeMs)))
+            if (!((double)(*stop) <
+                  (double)(unsigned int)(*timeMs)))
                 break;
             UpdateActive((int)(unsigned int)(
-                (long long)(*Stop)));
+                (long long)(*stop)));
             // The same node is read again after the callbacks.
-            UpdatedTimes->insert((int)(unsigned int)(
-                (long long)(*Stop)));
-            Stop = StopTimes_->erase(Stop);
+            updatedTimes->insert((int)(unsigned int)(
+                (long long)(*stop)));
+            stop = m_StopTimes->erase(stop);
         }
     }
-    else if (Stop != StopTimes_->end())
+    else if (stop != m_StopTimes->end())
     {
         // Tick rounds its signed clock to float once before draining.
-        const float RoundedTime = (float)(*TimeMs);
+        const float roundedTime = (float)(*timeMs);
         do
         {
-            if (!(*Stop < RoundedTime))
+            if (!(*stop < roundedTime))
                 break;
             UpdateActive((int)(unsigned int)(
-                (long long)(*Stop)));
+                (long long)(*stop)));
             // The node is erased only after UpdateActive.
-            Stop = StopTimes_->erase(Stop);
-        } while (Stop != StopTimes_->end());
+            stop = m_StopTimes->erase(stop);
+        } while (stop != m_StopTimes->end());
     }
 }
 
-void FThornScene::DispatchWindow(int OldTime, int NewTime)
+void ThornScene::DispatchWindow(int oldTime, int newTime)
 {
     // FUN_06f3a960: selects an inclusive unsigned start-time window; the
     // prefix before it is not erased.
-    int TakeFrom = 0;
-    while (TakeFrom < PendingCount_ &&
-           (unsigned int)Pending_[TakeFrom]->StartTimeMs <
-               (unsigned int)OldTime)
-        ++TakeFrom;
-    if (TakeFrom >= PendingCount_ ||
-        (unsigned int)Pending_[TakeFrom]->StartTimeMs >
-            (unsigned int)NewTime)
+    int takeFrom = 0;
+    while (takeFrom < m_PendingCount &&
+           (unsigned int)m_Pending[takeFrom]->m_StartTimeMs <
+               (unsigned int)oldTime)
+        ++takeFrom;
+    if (takeFrom >= m_PendingCount ||
+        (unsigned int)m_Pending[takeFrom]->m_StartTimeMs >
+            (unsigned int)newTime)
         return;
-    int TakeTo = TakeFrom;
-    while (TakeTo < PendingCount_ &&
-           (unsigned int)Pending_[TakeTo]->StartTimeMs <=
-               (unsigned int)NewTime)
-        ++TakeTo;
-    FThornEvent** SelectedBegin = Pending_ + TakeFrom;
-    FThornEvent** SelectedEnd = Pending_ + TakeTo;
+    int takeTo = takeFrom;
+    while (takeTo < m_PendingCount &&
+           (unsigned int)m_Pending[takeTo]->m_StartTimeMs <=
+               (unsigned int)newTime)
+        ++takeTo;
+    CThornEvent** selectedBegin = m_Pending + takeFrom;
+    CThornEvent** selectedEnd = m_Pending + takeTo;
     {
         // FUN_06f3af50: the set records start times already updated.
-        std::set<int> UpdatedTimes;
-        for (FThornEvent** PendingSlot = SelectedBegin; PendingSlot != SelectedEnd; ++PendingSlot)
+        std::set<int> updatedTimes;
+        for (CThornEvent** pendingSlot = selectedBegin; pendingSlot != selectedEnd; ++pendingSlot)
         {
             // Retail looks the primary up with map operator[] (FUN_06f3ba50), so a missing
             // primary leaves a null entry in the registry; the port only looks it up. Either way
             // the event is skipped.
-            const int PrimaryId = (*PendingSlot)->PrimaryIndex;
-            const std::map<int, FThornEntity*>::iterator Primary = Entities_.find(PrimaryId);
-            if (Primary == Entities_.end() || Primary->second == nullptr)
+            const int primaryID = (*pendingSlot)->m_PrimaryIndex;
+            const std::map<int, CThornEntity*>::iterator primary = m_Entities.find(primaryID);
+            if (primary == m_Entities.end() || primary->second == nullptr)
                 continue;
-            FThornEvent* Event = *PendingSlot;
+            CThornEvent* event = *pendingSlot;
 
-            DrainTimedStops(&Event->StartTimeMs, true, &UpdatedTimes);
-            if (UpdatedTimes.find(Event->StartTimeMs) == UpdatedTimes.end())
+            DrainTimedStops(&event->m_StartTimeMs, true, &updatedTimes);
+            if (updatedTimes.find(event->m_StartTimeMs) == updatedTimes.end())
             {
-                UpdateActive(Event->StartTimeMs);
-                UpdatedTimes.insert(Event->StartTimeMs);
+                UpdateActive(event->m_StartTimeMs);
+                updatedTimes.insert(event->m_StartTimeMs);
             }
 
             // Retail rejects types outside 1..19 here, before Start. Type is
             // reloaded from the slot after UpdateActive, but Start gets the
             // event read earlier.
-            const int CurrentType = (*PendingSlot)->Type;
-            if (CurrentType < kThornEventTypeMin || CurrentType > kThornEventTypeMax)
+            const int currentType = (*pendingSlot)->m_Type;
+            if (currentType < THORN_EVENT_TYPE_MIN || currentType > THORN_EVENT_TYPE_MAX)
             {
-                char Diagnostic[128];
-                std::sprintf(Diagnostic,
-                    "Start attempted on event with unknown event type %d.\n", CurrentType);
-                FDUMP(kFdumpWarning, "%s(%d) : WARNING:General:%s",
+                char diagnostic[128];
+                std::sprintf(diagnostic,
+                    "Start attempted on event with unknown event type %d.\n", currentType);
+                g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
                     "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\THORN\\Thorn.cpp",
-                    0x5cf, Diagnostic);
+                    0x5cf, diagnostic);
             }
             else
             {
-                const unsigned char Ok = Event->Start(this, ClockAfterDt_);
-                if (Ok != 0)
+                const unsigned char ok = event->Start(this, m_ClockAfterDt);
+                if (ok != 0)
                 {
                     // Into ACTIVE before EndTime is read.
-                    AppendActiveGroupEvent(Event);
-                    if (Event->EndTimeMs >= 0)
+                    AppendActiveGroupEvent(event);
+                    if (event->m_EndTimeMs >= 0)
                     {
-                        const float StopTime = (float)Event->EndTimeMs;
-                        std::list<float>::iterator Stop = StopTimes_->begin();
-                        while (Stop != StopTimes_->end())
+                        const float stopTime = (float)event->m_EndTimeMs;
+                        std::list<float>::iterator stop = m_StopTimes->begin();
+                        while (stop != m_StopTimes->end())
                         {
                             // Erase only on ordered equality.
-                            if (*Stop == StopTime)
-                                Stop = StopTimes_->erase(Stop);
+                            if (*stop == stopTime)
+                                stop = m_StopTimes->erase(stop);
                             else
-                                ++Stop;
+                                ++stop;
                         }
-                        StopTimes_->push_back((float)Event->EndTimeMs);
-                        StopTimes_->sort();
+                        m_StopTimes->push_back((float)event->m_EndTimeMs);
+                        m_StopTimes->sort();
                     }
                 }
             }
@@ -1220,261 +1220,261 @@ void FThornScene::DispatchWindow(int OldTime, int NewTime)
             RebuildActiveGroups();
         }
     }
-    CompactPendingFrom(SelectedBegin, SelectedEnd);
+    CompactPendingFrom(selectedBegin, selectedEnd);
 }
 
-void FThornScene::AppendActiveGroupEvent(FThornEvent* Event)
+void ThornScene::AppendActiveGroupEvent(CThornEvent* event)
 {
     // Append to ACTIVE (inlined vector insert).
-    if (ActiveCap_ - ActiveCount_ >= 1)
+    if (m_ActiveCap - m_ActiveCount >= 1)
     {
-        Active_[ActiveCount_] = Event;
-        ++ActiveCount_;
+        m_Active[m_ActiveCount] = event;
+        ++m_ActiveCount;
         return;
     }
 
-    FThornEvent** Position = ActiveCount_ == 0 ? Active_ : Active_ + ActiveCount_;
-    const int Growth = Active_ != nullptr && (unsigned int)ActiveCount_ > 1
-                           ? ActiveCount_ : 1;
-    const int Capacity = (int)((unsigned int)ActiveCount_ +
-                                         (unsigned int)Growth);
-    const unsigned int AllocationCount = Capacity < 0 ? 0 : (unsigned int)Capacity;
-    std::unique_ptr<FThornEvent*[]> Storage(new FThornEvent*[AllocationCount]);
-    FThornEvent** Write = Storage.get();
+    CThornEvent** position = m_ActiveCount == 0 ? m_Active : m_Active + m_ActiveCount;
+    const int growth = m_Active != nullptr && (unsigned int)m_ActiveCount > 1
+                           ? m_ActiveCount : 1;
+    const int capacity = (int)((unsigned int)m_ActiveCount +
+                                         (unsigned int)growth);
+    const unsigned int allocationCount = capacity < 0 ? 0 : (unsigned int)capacity;
+    std::unique_ptr<CThornEvent*[]> storage(new CThornEvent*[allocationCount]);
+    CThornEvent** write = storage.get();
     // The old begin is read after the allocation; Position was saved before it.
-    for (FThornEvent** Read = Active_; Read != Position; ++Read)
-        *Write++ = *Read;
-    *Write++ = Event;
-    FThornEvent** End = ActiveCount_ == 0 ? Active_ : Active_ + ActiveCount_;
-    for (FThornEvent** Read = Position; Read != End; ++Read)
-        *Write++ = *Read;
-    delete[] Active_;
-    ActiveCap_ = Capacity;
-    ++ActiveCount_;
-    Active_ = Storage.release();
+    for (CThornEvent** read = m_Active; read != position; ++read)
+        *write++ = *read;
+    *write++ = event;
+    CThornEvent** end = m_ActiveCount == 0 ? m_Active : m_Active + m_ActiveCount;
+    for (CThornEvent** read = position; read != end; ++read)
+        *write++ = *read;
+    delete[] m_Active;
+    m_ActiveCap = capacity;
+    ++m_ActiveCount;
+    m_Active = storage.release();
 }
 
-void FThornScene::EmitActiveGroup(std::map<int, FActiveGroup>& Groups,
-                                 std::map<int, FActiveGroup>::iterator Group)
+void ThornScene::EmitActiveGroup(std::map<int, ActiveGroup>& groups,
+                                 std::map<int, ActiveGroup>::iterator group)
 {
     // Visited is per group and set before sorting.
-    if (Group->second.bVisited)
+    if (group->second.visited)
         return;
-    std::vector<FThornEvent*>& Events = Group->second.Events;
-    FThornEvent** Begin = Events.data();
-    FThornEvent** End = Events.empty() ? Begin : Begin + Events.size();
-    Group->second.bVisited = true;
-    if (Events.size() <= 16)
-        SortActiveEventTypes(Begin, End);
+    std::vector<CThornEvent*>& events = group->second.events;
+    CThornEvent** begin = events.data();
+    CThornEvent** end = events.empty() ? begin : begin + events.size();
+    group->second.visited = true;
+    if (events.size() <= 16)
+        SortActiveEventTypes(begin, end);
     else
     {
-        PartitionActiveEventTypes(Begin, End);
-        SortActiveEventTypes(Begin, Begin + 16);
-        for (FThornEvent** Slot = Begin + 16; Slot != End; ++Slot)
-            InsertActiveEventType(Slot, *Slot);
+        PartitionActiveEventTypes(begin, end);
+        SortActiveEventTypes(begin, begin + 16);
+        for (CThornEvent** slot = begin + 16; slot != end; ++slot)
+            InsertActiveEventType(slot, *slot);
     }
 
     // Groups an event depends on (its secondary) are emitted first.
-    FThornEvent** Slot = Events.data();
-    while (Slot != (Events.empty() ? Events.data() : Events.data() + Events.size()))
+    CThornEvent** slot = events.data();
+    while (slot != (events.empty() ? events.data() : events.data() + events.size()))
     {
-        FThornEvent* Event = *Slot;
-        if (Event->SecondaryIndex != -1)
+        CThornEvent* event = *slot;
+        if (event->m_SecondaryIndex != -1)
         {
-            std::map<int, FActiveGroup>::iterator Dependency =
-                Groups.lower_bound(Event->SecondaryIndex);
-            if (Dependency != Groups.end() && Event->SecondaryIndex >= Dependency->first)
-                EmitActiveGroup(Groups, Dependency);
+            std::map<int, ActiveGroup>::iterator dependency =
+                groups.lower_bound(event->m_SecondaryIndex);
+            if (dependency != groups.end() && event->m_SecondaryIndex >= dependency->first)
+                EmitActiveGroup(groups, dependency);
         }
-        AppendActiveGroupEvent(Event);
-        ++Slot;
+        AppendActiveGroupEvent(event);
+        ++slot;
     }
 }
 
-void FThornScene::RebuildActiveGroups()
+void ThornScene::RebuildActiveGroups()
 {
     // FUN_06f3aa00: ACTIVE regrouped by primary, emitted in dependency order.
-    std::map<int, FActiveGroup> Groups;
-    FThornEvent** Slot = Active_;
-    while (Slot != (ActiveCount_ == 0 ? Active_ : Active_ + ActiveCount_))
+    std::map<int, ActiveGroup> groups;
+    CThornEvent** slot = m_Active;
+    while (slot != (m_ActiveCount == 0 ? m_Active : m_Active + m_ActiveCount))
     {
-        FThornEvent* Event = *Slot;
-        const int Primary = Event->PrimaryIndex;
-        const std::pair<std::map<int, FActiveGroup>::iterator, bool> Registration =
-            Groups.insert(std::make_pair(Primary, FActiveGroup()));
-        if (Registration.second)
-            Registration.first->second.bVisited = false;
-        Registration.first->second.Events.push_back(Event);
-        ++Slot;
+        CThornEvent* event = *slot;
+        const int primary = event->m_PrimaryIndex;
+        const std::pair<std::map<int, ActiveGroup>::iterator, bool> registration =
+            groups.insert(std::make_pair(primary, ActiveGroup()));
+        if (registration.second)
+            registration.first->second.visited = false;
+        registration.first->second.events.push_back(event);
+        ++slot;
     }
     // ACTIVE is cleared only after all groups are collected.
-    ActiveCount_ = 0;
-    for (std::map<int, FActiveGroup>::iterator Group = Groups.begin();
-         Group != Groups.end(); ++Group)
-        EmitActiveGroup(Groups, Group);
+    m_ActiveCount = 0;
+    for (std::map<int, ActiveGroup>::iterator group = groups.begin();
+         group != groups.end(); ++group)
+        EmitActiveGroup(groups, group);
 }
 
-void FThornScene::FrameUpdateEntities(int TimeMs)
+void ThornScene::FrameUpdateEntities(int timeMs)
 {
     // FUN_06f3b330: by entity type, 1|2 compound +0x18, 10 IScriptControl +0x10,
     // 0xd psys +0x14, with dt = time - clock; then clock = time. The next node
     // is read after each callback, so appends stay visible.
-    std::list<FThornEntity*>::iterator FrameIt = FrameEntities_->begin();
-    while (FrameIt != FrameEntities_->end())
+    std::list<CThornEntity*>::iterator frameIt = m_FrameEntities->begin();
+    while (frameIt != m_FrameEntities->end())
     {
-        FThornEntity* Entity = *FrameIt;
-        const int Type = Entity->Snap.Type;
-        if ((Type == kThornEntityCompound || Type == kThornEntityDeformable) &&
-            Entity->CompoundControl != nullptr)
-            Entity->CompoundControl->AdvanceTime((int)((unsigned int)TimeMs -
-                            (unsigned int)ClockMs_));
-        else if (Type == kThornEntitySubScene && Entity->ScriptControl != nullptr)
-            Entity->ScriptControl->Tick((int)((unsigned int)TimeMs -
-                            (unsigned int)ClockMs_));
-        else if (Type == kThornEntityPsys && Entity->PsysControl != nullptr)
-            Entity->PsysControl->Tick((int)((unsigned int)TimeMs -
-                            (unsigned int)ClockMs_));
-        ++FrameIt;
+        CThornEntity* entity = *frameIt;
+        const int type = entity->m_Snap.type;
+        if ((type == THORN_ENTITY_COMPOUND || type == THORN_ENTITY_DEFORMABLE) &&
+            entity->m_CompoundControl != nullptr)
+            entity->m_CompoundControl->AdvanceTime((int)((unsigned int)timeMs -
+                            (unsigned int)m_ClockMs));
+        else if (type == THORN_ENTITY_SUB_SCENE && entity->m_ScriptControl != nullptr)
+            entity->m_ScriptControl->Tick((int)((unsigned int)timeMs -
+                            (unsigned int)m_ClockMs));
+        else if (type == THORN_ENTITY_PSYS && entity->m_PsysControl != nullptr)
+            entity->m_PsysControl->Tick((int)((unsigned int)timeMs -
+                            (unsigned int)m_ClockMs));
+        ++frameIt;
     }
-    ClockMs_ = TimeMs;
+    m_ClockMs = timeMs;
 }
 
-void FThornScene::UpdateActive(int TimeMs)
+void ThornScene::UpdateActive(int timeMs)
 {
-    FrameUpdateEntities(TimeMs);
-    if (ActiveCount_ == 0)
+    FrameUpdateEntities(timeMs);
+    if (m_ActiveCount == 0)
         return;
 
-    FThornEvent** ActiveSlot = Active_;
-    FThornEvent** Successor = ActiveSlot + 1;
+    CThornEvent** activeSlot = m_Active;
+    CThornEvent** successor = activeSlot + 1;
     do
     {
-        if ((*ActiveSlot)->StillRunning(TimeMs, this) != 0)
+        if ((*activeSlot)->StillRunning(timeMs, this) != 0)
         {
-            ++ActiveSlot;
-            ++Successor;
+            ++activeSlot;
+            ++successor;
         }
         else
         {
             // The slot is reread after StillRunning.
-            (*ActiveSlot)->Stop(this);
-            FThornEvent** ActiveEnd = Active_ + ActiveCount_;
-            for (FThornEvent** Read = Successor; Read != ActiveEnd; ++Read)
-                *(Read - 1) = *Read;
-            ActiveCount_ = ActiveCount_ - 1;
+            (*activeSlot)->Stop(this);
+            CThornEvent** activeEnd = m_Active + m_ActiveCount;
+            for (CThornEvent** read = successor; read != activeEnd; ++read)
+                *(read - 1) = *read;
+            m_ActiveCount = m_ActiveCount - 1;
         }
-    } while (ActiveSlot != Active_ + ActiveCount_);
+    } while (activeSlot != m_Active + m_ActiveCount);
 }
 
-GENRESULT FThornScene::StartPlayback(int Arg)
+Genresult ThornScene::StartPlayback(int arg)
 {
     // LAB_06f39460: switch on state 2..7.
-    const int State = PlaybackState_;
-    if (State == kThornPlaybackLoaded || State == kThornPlaybackReset ||
-        State == kThornPlaybackDone)
+    const int state = m_PlaybackState;
+    if (state == THORN_PLAYBACK_LOADED || state == THORN_PLAYBACK_RESET ||
+        state == THORN_PLAYBACK_DONE)
     {
-        ClockMs_ = 0;
+        m_ClockMs = 0;
         RebuildPending();
     }
-    else if (State == kThornPlaybackLoop)
+    else if (state == THORN_PLAYBACK_LOOP)
     {
         RebuildPending();
     }
-    else if (State == kThornPlaybackPaused)
+    else if (state == THORN_PLAYBACK_PAUSED)
     {
-        PlaybackState_ = kThornPlaybackPlay;
-        Tick(Arg);
+        m_PlaybackState = THORN_PLAYBACK_PLAY;
+        Tick(arg);
         return GR_OK;
     }
 
-    if (bLoop_ != 0)
+    if (m_Loop != 0)
     {
-        const int Delta = (int)((unsigned int)Arg -
-                                           (unsigned int)LoopCarryMs_);
-        PlaybackState_ = kThornPlaybackLoop;
-        Tick(Delta);
+        const int delta = (int)((unsigned int)arg -
+                                           (unsigned int)m_LoopCarryMs);
+        m_PlaybackState = THORN_PLAYBACK_LOOP;
+        Tick(delta);
         return GR_OK;
     }
-    PlaybackState_ = kThornPlaybackPlay;
-    Tick(Arg);
+    m_PlaybackState = THORN_PLAYBACK_PLAY;
+    Tick(arg);
     return GR_OK;
 }
 
-GENRESULT FThornScene::StopPlayback()
+Genresult ThornScene::StopPlayback()
 {
-    ClockMs_ = 0;
-    PendingCount_ = 0;
-    PendingBegin_ = 0;
+    m_ClockMs = 0;
+    m_PendingCount = 0;
+    m_PendingBegin = 0;
     RebuildPending();
-    if (PlaybackState_ == kThornPlaybackLoop)
-        LoopCarryMs_ = 0;
+    if (m_PlaybackState == THORN_PLAYBACK_LOOP)
+        m_LoopCarryMs = 0;
     StopAll();
-    PlaybackState_ = kThornPlaybackReset;
+    m_PlaybackState = THORN_PLAYBACK_RESET;
     return GR_OK;
 }
 
-GENRESULT FThornScene::PausePlayback()
+Genresult ThornScene::PausePlayback()
 {
     // LAB_06f397f0: state (+0x2c) 6 or 7 -> 5 and 0; else -1. No Stop, clock
     // untouched; slot 26 still ticks state 5.
-    if (PlaybackState_ == kThornPlaybackPlay || PlaybackState_ == kThornPlaybackLoop)
+    if (m_PlaybackState == THORN_PLAYBACK_PLAY || m_PlaybackState == THORN_PLAYBACK_LOOP)
     {
-        PlaybackState_ = kThornPlaybackPaused;
+        m_PlaybackState = THORN_PLAYBACK_PAUSED;
         return GR_OK;
     }
     return GR_GENERIC;
 }
 
-GENRESULT FThornScene::Tick(int DtMs)
+Genresult ThornScene::Tick(int dtMs)
 {
-    const int OldTime = ClockMs_;
-    int NewTime = (int)((unsigned int)OldTime +
-                                   (unsigned int)DtMs);
+    const int oldTime = m_ClockMs;
+    int newTime = (int)((unsigned int)oldTime +
+                                   (unsigned int)dtMs);
 
-    if (DtMs < 0)
+    if (dtMs < 0)
     {
-        if (NewTime < 0)
-            NewTime = 0;
+        if (newTime < 0)
+            newTime = 0;
         StopAll();
-        ClockMs_ = 0;
+        m_ClockMs = 0;
         RebuildPending();
     }
-    // The clock is read after the reset; ClockAfterDt_ is set even when the
+    // The clock is read after the reset; m_ClockAfterDt is set even when the
     // unsigned backwards test exits.
-    const int WindowOld = ClockMs_;
-    ClockAfterDt_ = NewTime;
-    if ((unsigned int)NewTime < (unsigned int)WindowOld)
+    const int windowOld = m_ClockMs;
+    m_ClockAfterDt = newTime;
+    if ((unsigned int)newTime < (unsigned int)windowOld)
     {
         return GR_OK;
     }
 
-    const int State = PlaybackState_;
-    if (State != kThornPlaybackPaused && State != kThornPlaybackPlay &&
-        State != kThornPlaybackLoop)
+    const int state = m_PlaybackState;
+    if (state != THORN_PLAYBACK_PAUSED && state != THORN_PLAYBACK_PLAY &&
+        state != THORN_PLAYBACK_LOOP)
         return GR_OK;
 
-    DispatchWindow(WindowOld, NewTime);
+    DispatchWindow(windowOld, newTime);
 
-    DrainTimedStops(&NewTime, false, nullptr);
+    DrainTimedStops(&newTime, false, nullptr);
 
-    UpdateActive(NewTime);
+    UpdateActive(newTime);
 
-    if (ClockMs_ != 0)
-        FrameUpdateEntities(ClockMs_);
+    if (m_ClockMs != 0)
+        FrameUpdateEntities(m_ClockMs);
 
-    if ((unsigned int)NewTime <= (unsigned int)DurationMs_)
+    if ((unsigned int)newTime <= (unsigned int)m_DurationMs)
         return GR_OK;
 
-    if (bLoop_ != 0)
+    if (m_Loop != 0)
     {
         StopPlayback();
-        const int Carry = ClockMs_;
-        LoopCarryMs_ = Carry;
-        StartPlayback(Carry);
+        const int carry = m_ClockMs;
+        m_LoopCarryMs = carry;
+        StartPlayback(carry);
         return GR_OK;
     }
     StopAll();
-    PlaybackState_ = kThornPlaybackDone;
+    m_PlaybackState = THORN_PLAYBACK_DONE;
     return GR_OK;
 }
 
@@ -1483,9 +1483,9 @@ GENRESULT FThornScene::Tick(int DtMs)
 // follow the kThornType* numbers (6 START_SPATIAL_PROPERTY_ANIM, 7 START_IK, 8 START_PATH_MOTION,
 // 9 ATTACH_ENTITY, 10 CONNECT_ENTITY, 11 START_MOTION, 12 USER), so those types logged the wrong
 // name; the port's table follows the numbers.
-const char* ThornEventTypeDebugName(unsigned int Type)
+const char* ThornEventTypeDebugName(unsigned int type)
 {
-    static const char* const Names[] = {
+    static const char* const names[] = {
         "UNDEFINED",
         "USER_EVENT",
         "SET_MONITOR",
@@ -1507,7 +1507,7 @@ const char* ThornEventTypeDebugName(unsigned int Type)
         "START_FLR_HEIGHT_ANIM",
         "SUBTITLE",
     };
-    if (Type >= 20)
+    if (type >= 20)
         return "<out of range>";
-    return Names[Type];
+    return names[type];
 }

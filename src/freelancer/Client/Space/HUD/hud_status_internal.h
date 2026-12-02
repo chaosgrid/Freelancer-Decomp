@@ -8,4 +8,4 @@
 
 // DAT_00674aa0 -- the one HUD_Status, set by its ctor and cleared by its dtor; defined in
 // hud_status.cpp.
-extern HUD_Status* G_HudStatus;
+extern CHUD_Status* g_HUDStatus;

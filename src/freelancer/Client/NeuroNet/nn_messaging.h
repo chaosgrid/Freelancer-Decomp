@@ -12,25 +12,25 @@
 // all go through one short FIFO: the VC6 std::list at DAT_00671f50 (head DAT_00671f54, size
 // DAT_00671f58), capacity 4. Each entry is {message id, flag byte, playing ISoundSource*}. The
 // head entry plays through the NNVoice profile (DAT_00671f5c = CreateID("NNVoice"),
-// DAT_00671f70 = its FVoiceProfile); the per-frame tick drops the head when its source has
+// DAT_00671f70 = its CVoiceProfile); the per-frame tick drops the head when its source has
 // finished and starts the next one.
 //
-// Callers of NnVoiceEnqueue (FUN_00489e80, 21 sites) and NnVoiceEnqueueByName (FUN_00489ea0) are
-// spread over the NeuroNet screens and the HUD. NnVoiceInit is FUN_0045a100's tail
-// (NnSystemInit, nn_modal.cpp) and NnVoiceTick is called from NN_MainButton's update
+// Callers of NNVoiceEnqueue (FUN_00489e80, 21 sites) and NNVoiceEnqueueByName (FUN_00489ea0) are
+// spread over the NeuroNet screens and the HUD. NNVoiceInit is FUN_0045a100's tail
+// (NNSystemInit, nn_modal.cpp) and NNVoiceTick is called from NN_MainButton's update
 // (LAB_0045c8c0, 0x0045c957; nn_main_button.cpp).
 
 // FUN_00489de0 -- DAT_00671f5c = CreateID("NNVoice"), DAT_00671f70 = FUN_00430ab0 of it.
-void NnVoiceInit();
+void NNVoiceInit();
 
 // FUN_00489e00 (cdecl; the float frame time it is passed is never read) -- drop the head once
 // its source has finished, then start the next one.
-void NnVoiceTick(float Unused);
+void NNVoiceTick(float unused);
 
 // FUN_00489e80 -- FUN_00489b50 on DAT_00671f50: queue MsgId (ignored when already queued, FDUMP
 // "NN Message inbox overflow!" at 4); the first entry starts at once. bKeyBit2 lands in bit 2 of
 // the play key's flag byte (FUN_00489a80).
-void NnVoiceEnqueue(unsigned MsgId, unsigned char bKeyBit2);
+void NNVoiceEnqueue(unsigned msgID, unsigned char keyBit2);
 
-// FUN_00489ea0 -- NnVoiceEnqueue(CreateID(Name), 0).
-void NnVoiceEnqueueByName(char const* Name);
+// FUN_00489ea0 -- NNVoiceEnqueue(CreateID(Name), 0).
+void NNVoiceEnqueueByName(char const* name);

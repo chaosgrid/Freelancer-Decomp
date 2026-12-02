@@ -19,34 +19,34 @@
 
 #include <windows.h>
 
-DisplaySettings g_display = {};
-ClientGlobals g_client = {};
+DisplaySettings g_Display = {};
+ClientGlobals g_Client = {};
 
 // RenderMgr.cpp state (retail .data/.bss next to the functions below).
-HWND G_RenderMgrWindow = nullptr;          // DAT_006679f4, written by FUN_004246e0
-unsigned G_RenderSurfaceWidth = 0x280;     // DAT_00610850 (initialised .data)
-unsigned G_RenderSurfaceHeight = 0x1e0;    // DAT_00610854 (initialised .data)
-bool G_bRenderSurfaceFullscreen = false;   // DAT_006679f0
-bool G_bRenderMgrShuttingDown = false;     // DAT_006679f9, FUN_004247c0's re-entry latch
-bool G_bRenderPostCreate = true;           // DAT_00610864 (initialised .data 01h)
-bool G_bRenderFrameBegun = false;          // DAT_006679f8 (.data, no initialiser)
+HWND g_RenderMgrWindow = nullptr;          // DAT_006679f4, written by FUN_004246e0
+unsigned g_RenderSurfaceWidth = 0x280;     // DAT_00610850 (initialised .data)
+unsigned g_RenderSurfaceHeight = 0x1e0;    // DAT_00610854 (initialised .data)
+bool g_RenderSurfaceFullscreen = false;   // DAT_006679f0
+bool g_RenderMgrShuttingDown = false;     // DAT_006679f9, FUN_004247c0's re-entry latch
+bool g_RenderPostCreate = true;           // DAT_00610864 (initialised .data 01h)
+bool g_RenderFrameBegun = false;          // DAT_006679f8 (.data, no initialiser)
 
 // FUN_004246e0, cdecl(ClassName, Display, Title). A zero width or height in the options object
 // is replaced by 640/480 locally only -- retail never writes it back. The window handle is also
 // stored in RenderMgr's DAT_006679f4.
-HWND CreateGameWindow(const char* class_name, DisplaySettings* display, const char* title)
+HWND CreateGameWindow(const char* className, DisplaySettings* display, const char* title)
 {
     const HINSTANCE instance = GetModuleHandleA(nullptr);
-    int width = display->width;
+    int width = display->m_Width;
     if (width == 0)
         width = 0x280;
-    int height = display->height;
+    int height = display->m_Height;
     if (height == 0)
         height = 0x1e0;
 
     int x = 0;
     int y = 0;
-    if (display->fullscreen == 0)
+    if (display->m_Fullscreen == 0)
     {
         RECT rc = {0, 0, width, height};
         x = CW_USEDEFAULT;
@@ -57,52 +57,52 @@ HWND CreateGameWindow(const char* class_name, DisplaySettings* display, const ch
         height = rc.bottom - rc.top;
     }
 
-    G_RenderMgrWindow = CreateWindowExA(0, class_name, title, 0x2CA0000, x, y, width, height,
+    g_RenderMgrWindow = CreateWindowExA(0, className, title, 0x2CA0000, x, y, width, height,
                                         nullptr, nullptr, instance, nullptr);
-    return G_RenderMgrWindow;
+    return g_RenderMgrWindow;
 }
 
 // FUN_00424870, cdecl(hwnd, fullscreen, width, height): records the
 // surface size and mode, then restyles and resizes the window for it.
-void ApplyGameWindowLayout(HWND Hwnd, bool bFullscreen, unsigned Width, unsigned Height)
+void ApplyGameWindowLayout(HWND hwnd, bool fullscreen, unsigned width, unsigned height)
 {
-    G_RenderSurfaceWidth = Width;
-    G_RenderSurfaceHeight = Height;
-    G_bRenderSurfaceFullscreen = bFullscreen;
+    g_RenderSurfaceWidth = width;
+    g_RenderSurfaceHeight = height;
+    g_RenderSurfaceFullscreen = fullscreen;
 
-    if (bFullscreen)
+    if (fullscreen)
     {
         // Never smaller than the desktop (unsigned compares).
-        RECT Desktop;
-        GetWindowRect(GetDesktopWindow(), &Desktop);
-        if (Width < (unsigned)Desktop.right)
-            Width = (unsigned)Desktop.right;
-        if (Height < (unsigned)Desktop.bottom)
-            Height = (unsigned)Desktop.bottom;
+        RECT desktop;
+        GetWindowRect(GetDesktopWindow(), &desktop);
+        if (width < (unsigned)desktop.right)
+            width = (unsigned)desktop.right;
+        if (height < (unsigned)desktop.bottom)
+            height = (unsigned)desktop.bottom;
 
-        SetWindowLongA(Hwnd, GWL_STYLE, (LONG)0x80000000); // WS_POPUP
-        SetWindowPos(Hwnd, nullptr, 0, 0, 0, 0, 0x27);
-        SetWindowPos(Hwnd, HWND_TOPMOST, 0, 0, (int)Width, (int)Height,
+        SetWindowLongA(hwnd, GWL_STYLE, (LONG)0x80000000); // WS_POPUP
+        SetWindowPos(hwnd, nullptr, 0, 0, 0, 0, 0x27);
+        SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, (int)width, (int)height,
                      0x100);
-        ShowWindow(Hwnd, SW_SHOWNORMAL);
+        ShowWindow(hwnd, SW_SHOWNORMAL);
         return;
     }
 
-    SetWindowLongA(Hwnd, GWL_STYLE, 0x2ca0000);
-    SetWindowPos(Hwnd, nullptr, 0, 0, 0, 0, 0x27);
-    RECT Frame;
-    Frame.left = 0;
-    Frame.top = 0;
-    Frame.right = (LONG)Width;
-    Frame.bottom = (LONG)Height;
+    SetWindowLongA(hwnd, GWL_STYLE, 0x2ca0000);
+    SetWindowPos(hwnd, nullptr, 0, 0, 0, 0, 0x27);
+    RECT frame;
+    frame.left = 0;
+    frame.top = 0;
+    frame.right = (LONG)width;
+    frame.bottom = (LONG)height;
     // Argument evaluation order as retail: ex-style, menu, style.
-    const DWORD ExStyle = (DWORD)GetWindowLongA(Hwnd, GWL_EXSTYLE);
-    const BOOL bMenu = GetMenu(Hwnd) != nullptr ? TRUE : FALSE;
-    const DWORD Style = (DWORD)GetWindowLongA(Hwnd, GWL_STYLE);
-    AdjustWindowRectEx(&Frame, Style, bMenu, ExStyle);
-    SetWindowPos(Hwnd, HWND_NOTOPMOST, 0, 0, Frame.right - Frame.left, Frame.bottom - Frame.top,
+    const DWORD exStyle = (DWORD)GetWindowLongA(hwnd, GWL_EXSTYLE);
+    const BOOL menu = GetMenu(hwnd) != nullptr ? TRUE : FALSE;
+    const DWORD style = (DWORD)GetWindowLongA(hwnd, GWL_STYLE);
+    AdjustWindowRectEx(&frame, style, menu, exStyle);
+    SetWindowPos(hwnd, HWND_NOTOPMOST, 0, 0, frame.right - frame.left, frame.bottom - frame.top,
                  0x102);
-    ShowWindow(Hwnd, G_bRenderMgrShuttingDown ? SW_HIDE : SW_SHOWNORMAL);
+    ShowWindow(hwnd, g_RenderMgrShuttingDown ? SW_HIDE : SW_SHOWNORMAL);
     InvalidateRect(nullptr, nullptr, TRUE);
 }
 
@@ -114,24 +114,24 @@ namespace
         // deactivation on to DefWindowProc.
         if (DALib::g_Pipeline == nullptr)
             return;
-        DALib::g_Pipeline->DestroyGpuResources();
+        DALib::g_Pipeline->DestroyGPUResources();
     }
 
     // LAB_005b2570 state.
     //
     // DAT_00615ba8 — the WinMain loop's present gate: `if (DAT_00615ba8) FUN_005b2890(dt);`.
     // WM_ACTIVATEAPP is its only writer.
-    bool G_bPresentAllowed = true;
+    bool g_PresentAllowed = true;
     // DAT_00610865 — "application is active", latched by FUN_00424c60.
-    bool G_bAppActive = true;
+    bool g_AppActive = true;
     // Port-only, for [Developer] run_when_inactive: frames are drawn while the application is
     // inactive. Set by OnActivateApp for a windowed single-player game with the switch on;
     // false otherwise, and always false without the switch.
-    bool G_bDrawWhenInactive = false;
+    bool g_DrawWhenInactive = false;
     // DAT_0067ecc8 / DAT_0067ecc9 — WinMain sets the first once InitializeEngine returns, and
     // SC_CLOSE sets the second when it arrives before that.
-    bool G_bQuitDialogReady = false;
-    bool G_bQuitDialogPending = false;
+    bool g_QuitDialogReady = false;
+    bool g_QuitDialogPending = false;
 
     bool IsSinglePlayerSession()
     {
@@ -139,33 +139,33 @@ namespace
         return SinglePlayer();
     }
 
-    void OnActivateApp(bool bActive)
+    void OnActivateApp(bool active)
     {
         // LAB_005b264c. DAT_00615ba9 is the local "active" copy; the derived gate is
         // DAT_00615ba8, which stays 1 whenever the app is not a fullscreen single-player
-        // session (there is nothing to release then). present_when_inactive (DAT_0067a438) is
+        // session (there is nothing to release then). m_PresentWhenInactive (DAT_0067a438) is
         // only ever cleared in retail (0x00562225), so its branch never runs there; the port
         // sets it from freelancer.ini [Developer] run_when_inactive (LoadDeveloperSwitches).
         // In retail that branch keeps the frame loop running, but FUN_00424f30 still draws no
         // frame while DAT_00610865 is clear.
-        const bool bFullscreen = g_display.fullscreen != 0;
-        if (!IsSinglePlayerSession() || (g_display.present_when_inactive != 0 && !bFullscreen))
-            G_bPresentAllowed = true;
+        const bool fullscreen = g_Display.m_Fullscreen != 0;
+        if (!IsSinglePlayerSession() || (g_Display.m_PresentWhenInactive != 0 && !fullscreen))
+            g_PresentAllowed = true;
         else
-            G_bPresentAllowed = bActive;
+            g_PresentAllowed = active;
         // Port-only: under the same single-player condition the frames are drawn as well
         // (ClientAppDrawsFrames).
-        G_bDrawWhenInactive = g_display.present_when_inactive != 0 && !bFullscreen &&
+        g_DrawWhenInactive = g_Display.m_PresentWhenInactive != 0 && !fullscreen &&
                               IsSinglePlayerSession();
 
         // FUN_00424c60: a fullscreen surface (DAT_006679f0) re-activated after it
         // was inactive clears the post-create flag DAT_00610864; then DAT_00610865 latches the
         // new state and FUN_00420350(bActive, w, h, fullscreen) takes or releases the mouse.
-        if (G_bRenderSurfaceFullscreen && !G_bAppActive && bActive)
-            G_bRenderPostCreate = false;
-        G_bAppActive = bActive;
-        MouseSetEnabled(bActive, (int)G_RenderSurfaceWidth,
-                        (int)G_RenderSurfaceHeight, G_bRenderSurfaceFullscreen);
+        if (g_RenderSurfaceFullscreen && !g_AppActive && active)
+            g_RenderPostCreate = false;
+        g_AppActive = active;
+        MouseSetEnabled(active, (int)g_RenderSurfaceWidth,
+                        (int)g_RenderSurfaceHeight, g_RenderSurfaceFullscreen);
     }
 
     bool OnSysCommandClose()
@@ -174,13 +174,13 @@ namespace
         // FUN_00471f30 raises NN_Exit.
         if (!RenderMgrFrameReady())
             return false;
-        if (NnErrorFind() != nullptr)      // FUN_00473ca0
+        if (NNErrorFind() != nullptr)      // FUN_00473ca0
             return false;
-        if (NnNetworkOperationIsOpen())    // FUN_00473be0
+        if (NNNetworkOperationIsOpen())    // FUN_00473be0
             return false;
-        if (!G_bQuitDialogReady)
+        if (!g_QuitDialogReady)
         {
-            G_bQuitDialogPending = true;
+            g_QuitDialogPending = true;
             return true;
         }
         RequestClientQuitDialog();
@@ -190,39 +190,39 @@ namespace
 
 bool ClientPresentAllowed()
 {
-    return G_bPresentAllowed;
+    return g_PresentAllowed;
 }
 
 bool ClientAppIsActive()
 {
-    return G_bAppActive;
+    return g_AppActive;
 }
 
 bool ClientAppDrawsFrames()
 {
-    // Port-only: DAT_00610865, or the run_when_inactive drawing (G_bDrawWhenInactive).
-    return G_bAppActive || G_bDrawWhenInactive;
+    // Port-only: DAT_00610865, or the run_when_inactive drawing (g_DrawWhenInactive).
+    return g_AppActive || g_DrawWhenInactive;
 }
 
 // FUN_00424cb0.
 bool RenderMgrFrameReady()
 {
-    return G_bAppActive && G_bRenderPostCreate && G_bRenderFrameBegun;
+    return g_AppActive && g_RenderPostCreate && g_RenderFrameBegun;
 }
 
 bool RenderMgrFrameReadyToDraw()
 {
     // Port-only: FUN_00424cb0 with ClientAppDrawsFrames in place of DAT_00610865.
-    return ClientAppDrawsFrames() && G_bRenderPostCreate && G_bRenderFrameBegun;
+    return ClientAppDrawsFrames() && g_RenderPostCreate && g_RenderFrameBegun;
 }
 
 void ClientNoteEngineReady()
 {
     // Inlined in WinMain: DAT_0067ecc8 = 1; if (DAT_0067ecc9) FUN_00471f30(0);
-    G_bQuitDialogReady = true;
-    if (G_bQuitDialogPending)
+    g_QuitDialogReady = true;
+    if (g_QuitDialogPending)
     {
-        G_bQuitDialogPending = false;
+        g_QuitDialogPending = false;
         RequestClientQuitDialog();
     }
 }
@@ -231,7 +231,7 @@ void RequestClientQuitDialog()
 {
     // FUN_00471f30(0) -- raise the NN_Exit confirmation. Its confirm paths
     // call DestroyWindow on the game window themselves.
-    NnExitOpen(false);
+    NNExitOpen(false);
 }
 
 LRESULT CALLBACK ClientWndProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
@@ -240,12 +240,12 @@ LRESULT CALLBACK ClientWndProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam
     // consumed it, and the LRESULT comes back through the out parameter. Retail hands WndProc
     // the GLOBAL window handle (DAT_0067eca0) rather than the hwnd it was called with, and
     // reuses the lparam argument slot as that out parameter.
-    IMEFocus* const Ime = IMEFocus::GetSingleton();
-    if (Ime != nullptr)
+    IMEFocus* const ime = IMEFocus::GetSingleton();
+    if (ime != nullptr)
     {
-        int Handled = 0;
-        if (Ime->WndProc(g_client.window, msg, wparam, lparam, &Handled))
-            return Handled;
+        int handled = 0;
+        if (ime->WndProc(g_Client.window, msg, wparam, lparam, &handled))
+            return handled;
     }
 
     switch (msg)
@@ -259,13 +259,13 @@ LRESULT CALLBACK ClientWndProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam
     case WM_ERASEBKGND:
         // FUN_00425160 returns DAT_00610864; non-zero means "the engine owns the surface, do
         // not let GDI erase it".
-        if (G_bRenderPostCreate)
+        if (g_RenderPostCreate)
             return 1;
         break;
     // Retail has no WM_PAINT case: it goes to DefWindowProcA.
     case WM_ACTIVATEAPP:
         OnActivateApp(wparam == 1);
-        if (!G_bAppActive && g_display.fullscreen != 0)
+        if (!g_AppActive && g_Display.m_Fullscreen != 0)
         {
             // DALib::g_Pipeline slot 14 (+0x38) — release the device while minimised.
             ReleaseRenderDeviceForDeactivate();
@@ -273,7 +273,7 @@ LRESULT CALLBACK ClientWndProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam
         break;
     case WM_NCHITTEST:
         // LAB_005b26fb — a fullscreen window claims every pixel as client area.
-        if (g_display.fullscreen != 0)
+        if (g_Display.m_Fullscreen != 0)
             return HTCLIENT;
         break;
     case WM_SYSKEYUP:

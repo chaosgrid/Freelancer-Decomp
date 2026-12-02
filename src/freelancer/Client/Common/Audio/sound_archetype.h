@@ -1,7 +1,7 @@
 // Archetype::ISound, the interface every client sound archetype implements.
 //
 // Two implementations: Archetype::SoundImpl (the [Sound] archetypes of sound_arch.cpp, port
-// class FClientSoundArch) and VoiceMsg (one line of a voice profile, voice_profiles.h). Both
+// class CClientSoundArch) and VoiceMsg (one line of a voice profile, voice_profiles.h). Both
 // have the same 15 virtual slots, and the sound heap only ever talks to an archetype through
 // that table, which is how the comm HUD hands a VoiceMsg straight to the heap. The slot names
 // come from what both implementations return; all are plain thiscall.
@@ -26,15 +26,15 @@ namespace Archetype
 {
     struct ISound
     {
-        // 0  SoundImpl FUN_0042bee0 (the lod-linked archetype's SoundManager id), VoiceMsg
+        // 0  SoundImpl FUN_0042bee0 (the lod-linked archetype's g_SoundManager id), VoiceMsg
         //    LAB_0042adc0 (its +8).
-        virtual int GetSmArchId() = 0;
+        virtual int GetSmArchID() = 0;
         // 1  SoundImpl LAB_0042adc0 (+8 file), VoiceMsg LAB_00431200 (profile slot 1 on its id).
         virtual char const* GetFileName() = 0;
         // 2  SoundImpl LAB_0042add0 (type nibble of the flags), VoiceMsg LAB_00517320 (2).
         virtual unsigned GetSourceType() = 0;
         // 3  SoundImpl FUN_0042b840, VoiceMsg FUN_00431220 -- create the wav on first use and
-        //    count the reference; answers "has a SoundManager id".
+        //    count the reference; answers "has a g_SoundManager id".
         virtual unsigned char Acquire() = 0;
         // 4  SoundImpl FUN_0042b8a0, VoiceMsg FUN_00431260 -- both return the remaining count
         //    sign-extended from its word.
@@ -72,20 +72,20 @@ namespace Archetype
     struct IVoice
     {
         // 0  LAB_00431410 -- `file =` of one message (ignored once the profile has a .utf).
-        virtual void SetSoundFile(unsigned int MsgId, char const* File) = 0;
+        virtual void SetSoundFile(unsigned int msgID, char const* file) = 0;
         // 1  LAB_004314e0 -- the message's sound file ("0x%X" of the id inside a .utf profile).
-        virtual char const* GetSoundFile(unsigned int MsgId) = 0;
+        virtual char const* GetSoundFile(unsigned int msgID) = 0;
         // 2  LAB_00431590 -- the profile's .utf as an IFileSystem, null without one.
         virtual IFileSystem* OpenScriptFileSystem() = 0;
         // 3  LAB_004313f0 -- the profile id.
-        virtual unsigned int GetId() const = 0;
+        virtual unsigned int GetID() const = 0;
         // 4  LAB_00431400 -- ID_String::get_string of the id.
         virtual char const* GetName() const = 0;
         // 5  LAB_00431630 -- the message by id, null when absent.
-        virtual IVoiceMsg* FindMessage(unsigned int MsgId) = 0;
+        virtual IVoiceMsg* FindMessage(unsigned int msgID) = 0;
         // 6  LAB_00431680 -- the `script =` list.
         virtual std::list<std::string>& GetScripts() = 0;
         // 7  LAB_00431580 -- "" (DAT_005c865c); RET 4: one stack argument, never read.
-        virtual char const* GetUnusedString(void* Unused) const = 0;
+        virtual char const* GetUnusedString(void* unused) const = 0;
     };
 }

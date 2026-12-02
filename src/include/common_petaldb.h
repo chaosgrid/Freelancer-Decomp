@@ -20,16 +20,16 @@
 // Equipment/Equipment Cart/Prop.
 // ---------------------------------------------------------------------------
 
-enum EPetalCategory
+enum PetalCategory
 {
-    PetalCategoryRoom = 0,
-    PetalCategorySpaceship = 1,
-    PetalCategorySolar = 2,
-    PetalCategoryAsteroid = 3,
-    PetalCategoryEquipment = 4,
-    PetalCategoryEquipmentCart = 5,
-    PetalCategoryProp = 6,
-    PetalCategoryCount = 7,
+    PETAL_CATEGORY_ROOM = 0,
+    PETAL_CATEGORY_SPACESHIP = 1,
+    PETAL_CATEGORY_SOLAR = 2,
+    PETAL_CATEGORY_ASTEROID = 3,
+    PETAL_CATEGORY_EQUIPMENT = 4,
+    PETAL_CATEGORY_EQUIPMENT_CART = 5,
+    PETAL_CATEGORY_PROP = 6,
+    PETAL_CATEGORY_COUNT = 7,
 };
 
 class COMMON_API PetalInterfaceDatabase
@@ -45,10 +45,10 @@ public:
     PetalInterfaceDatabase(PetalInterfaceDatabase const&) = default;
     PetalInterfaceDatabase& operator=(PetalInterfaceDatabase const&) = default;
 
-    void load_from_ini(char const* RelPath);
-    void destroy();
+    void LoadFromINI(char const* relPath);
+    void Destroy();
 
-    static int __cdecl get_category(char const* Name);
+    static int __cdecl GetCategory(char const* name);
     // ?find_record@PetalInterfaceDatabase@@QBEPBUpetal_record@1@HK@Z -- the record type
     // is nested in the database, not a free struct.
     //
@@ -61,24 +61,24 @@ public:
     // CreateID (0631c89b) and drops it. Mesh is the record's own std::string copy of the ini
     // value (add_record 0631c8e1-0631c91d: basic_string assign of strlen bytes); readers take
     // c_str() (freelancer.exe FUN_00446160 at 0x004461ed). Extras are StringAlloc(name, true).
-    struct petal_record
+    struct PetalRecord
     {
-        unsigned NicknameId;
-        std::string Mesh;
-        std::vector<char const*> Extras;
+        unsigned nicknameID;
+        std::string mesh;
+        std::vector<char const*> extras;
     };
 
-    petal_record const* find_record(int Category, unsigned long NicknameId) const;
+    PetalRecord const* FindRecord(int category, unsigned long nicknameID) const;
 
 private:
     // ?add_record@PetalInterfaceDatabase@@AAEXHPBD0PAPADH@Z -- the fourth parameter is
     // PAPAD (char **), not a pointer-to-const array.
-    void add_record(int Category, char const* Nickname, char const* Mesh, char** ExtraNames,
-                    int ExtraCount);
+    void AddRecord(int category, char const* nickname, char const* mesh, char** extraNames,
+                    int extraCount);
 
-    std::map<unsigned, petal_record> Categories[PetalCategoryCount];
+    std::map<unsigned, PetalRecord> m_Categories[PETAL_CATEGORY_COUNT];
 };
 
-COMMON_API void __cdecl PetalDB_load(char const* RelPath);
-COMMON_API void __cdecl PetalDB_destroy();
-COMMON_API PetalInterfaceDatabase const* __cdecl PetalDB_get();
+COMMON_API void __cdecl PetalDBLoad(char const* relPath);
+COMMON_API void __cdecl PetalDBDestroy();
+COMMON_API PetalInterfaceDatabase const* __cdecl PetalDBGet();

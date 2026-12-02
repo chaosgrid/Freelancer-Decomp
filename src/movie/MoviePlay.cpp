@@ -1,8 +1,8 @@
 // The DirectShow playback path of movie.dll: builds a filter graph around the WM ASF Reader,
 // subclasses the window to end playback on Shift or Escape, and runs the movie.
 //
-// FServiceProvider is the IServiceProvider given to the reader; it answers a request for
-// IWMReader with an FAuthorizer, an IWMAuthorizer whose certificates and shared-data
+// CServiceProvider is the IServiceProvider given to the reader; it answers a request for
+// IWMReader with an CAuthorizer, an IWMAuthorizer whose certificates and shared-data
 // computation (using the arithmetic of the Movie*.cpp files) the reader asks for. The CLSIDs and
 // IIDs it needs are kept as byte tables read from the retail image. Declared in MoviePlay.h.
 //
@@ -22,66 +22,66 @@
 // Bytes read from EXE\movie.dll (image base 0x06ac0000).
 
 // CLSID_FilterGraph {E436EBB3-524F-11CE-9F53-0020AF0BA770} DAT_06adb22c
-static const GUID GClsidFilterGraph =
+static const GUID CLSID_FILTER_GRAPH =
 	{0xE436EBB3, 0x524F, 0x11CE, {0x9F, 0x53, 0x00, 0x20, 0xAF, 0x0B, 0xA7, 0x70}};
 
 // CLSID_WMAsfReader {187463A0-5BB7-11D3-ACBE-0080C75E246E} DAT_06adb21c
-static const GUID GClsidWmAsfReader =
+static const GUID CLSID_WM_ASF_READER =
 	{0x187463A0, 0x5BB7, 0x11D3, {0xAC, 0xBE, 0x00, 0x80, 0xC7, 0x5E, 0x24, 0x6E}};
 
 // IID_IGraphBuilder {56A868A9-0AD4-11CE-B03A-0020AF0BA770} DAT_06adb1ac
-static const GUID GIidGraphBuilder =
+static const GUID IID_GRAPH_BUILDER =
 	{0x56A868A9, 0x0AD4, 0x11CE, {0xB0, 0x3A, 0x00, 0x20, 0xAF, 0x0B, 0xA7, 0x70}};
 
 // IID_IBaseFilter {56A86895-0AD4-11CE-B03A-0020AF0BA770} DAT_06adb1cc
-static const GUID GIidBaseFilter =
+static const GUID IID_BASE_FILTER =
 	{0x56A86895, 0x0AD4, 0x11CE, {0xB0, 0x3A, 0x00, 0x20, 0xAF, 0x0B, 0xA7, 0x70}};
 
 // IID_IFileSourceFilter {56A868A6-0AD4-11CE-B03A-0020AF0BA770} DAT_06adb1bc
-static const GUID GIidFileSourceFilter =
+static const GUID IID_FILE_SOURCE_FILTER =
 	{0x56A868A6, 0x0AD4, 0x11CE, {0xB0, 0x3A, 0x00, 0x20, 0xAF, 0x0B, 0xA7, 0x70}};
 
 // IID_IMediaControl {56A868B1-0AD4-11CE-B03A-0020AF0BA770} DAT_06adb20c
-static const GUID GIidMediaControl =
+static const GUID IID_MEDIA_CONTROL =
 	{0x56A868B1, 0x0AD4, 0x11CE, {0xB0, 0x3A, 0x00, 0x20, 0xAF, 0x0B, 0xA7, 0x70}};
 
 // IID_IVideoWindow {56A868B4-0AD4-11CE-B03A-0020AF0BA770} DAT_06adb1ec
-static const GUID GIidVideoWindow =
+static const GUID IID_VIDEO_WINDOW =
 	{0x56A868B4, 0x0AD4, 0x11CE, {0xB0, 0x3A, 0x00, 0x20, 0xAF, 0x0B, 0xA7, 0x70}};
 
 // IID_IBasicVideo {56A868B5-0AD4-11CE-B03A-0020AF0BA770} DAT_06adb1dc
-static const GUID GIidBasicVideo =
+static const GUID IID_BASIC_VIDEO =
 	{0x56A868B5, 0x0AD4, 0x11CE, {0xB0, 0x3A, 0x00, 0x20, 0xAF, 0x0B, 0xA7, 0x70}};
 
 // IID_IMediaEventEx {56A868C0-0AD4-11CE-B03A-0020AF0BA770} DAT_06adb1fc
-static const GUID GIidMediaEventEx =
+static const GUID IID_MEDIA_EVENT_EX =
 	{0x56A868C0, 0x0AD4, 0x11CE, {0xB0, 0x3A, 0x00, 0x20, 0xAF, 0x0B, 0xA7, 0x70}};
 
 // IID_IObjectWithSite {FC4801A3-2BA9-11CF-A229-00AA003D7352} DAT_06ada970
-static const GUID GIidObjectWithSite =
+static const GUID IID_OBJECT_WITH_SITE =
 	{0xFC4801A3, 0x2BA9, 0x11CF, {0xA2, 0x29, 0x00, 0xAA, 0x00, 0x3D, 0x73, 0x52}};
 
 // IID_IUnknown {00000000-0000-0000-C000-000000000046} DAT_06ada960
-static const GUID GIidUnknown =
+static const GUID IID_UNKNOWN =
 	{0x00000000, 0x0000, 0x0000, {0xC0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x46}};
 
 // IID_IServiceProvider {6D5140C1-7436-11CE-8034-00AA006009FA} DAT_06ada980
-static const GUID GIidServiceProvider =
+static const GUID IID_SERVICE_PROVIDER =
 	{0x6D5140C1, 0x7436, 0x11CE, {0x80, 0x34, 0x00, 0xAA, 0x00, 0x60, 0x09, 0xFA}};
 
 // IID_IWMReader {96406BD6-2B2B-11D3-B36B-00C04F6108FF} DAT_06add108
-static const GUID GIidWmReader =
+static const GUID IID_WM_READER =
 	{0x96406BD6, 0x2B2B, 0x11D3, {0xB3, 0x6B, 0x00, 0xC0, 0x4F, 0x61, 0x08, 0xFF}};
 
 // IID_IWMAuthorizer {D9B67D36-A9AD-4EB4-BAEF-DB284EF5504C} DAT_06ada760
-static const GUID GIidWmAuthorizer =
+static const GUID IID_WM_AUTHORIZER =
 	{0xD9B67D36, 0xA9AD, 0x4EB4, {0xBA, 0xEF, 0xDB, 0x28, 0x4E, 0xF5, 0x50, 0x4C}};
 
 // DAT_06add1d0. Four certificate records follow at DAT_06add1d8, stride 0x78.
 // DAT_06add23c is DAT_06add1d8 + 0x64.
-static int GAuthorizerCertCount = 4;
+static int g_AuthorizerCertCount = 4;
 
-static const unsigned char GAuthorizerCerts[4 * 0x78] =
+static const unsigned char g_AuthorizerCerts[4 * 0x78] =
 {
 	0x00, 0x01, 0x00, 0x00, 0x34, 0x00, 0x00, 0x00, 0x4D, 0x9F, 0x93, 0x85, 0x06, 0x73, 0x5B, 0xAF,
 	0xD5, 0xA2, 0xD8, 0x17, 0x7C, 0xC8, 0x62, 0x7B, 0x00, 0xD5, 0xFB, 0x36, 0x03, 0x6D, 0x93, 0x1C,
@@ -116,87 +116,87 @@ static const unsigned char GAuthorizerCerts[4 * 0x78] =
 };
 
 // __FILE__ baked into FUN_06ac1e50 at 06ada718.
-static const char GMoviePlayerSourceFile[] = "E:\\FL\\Scratch\\Source\\Movie\\MoviePlayer.cpp";
+static const char g_MoviePlayerSourceFile[] = "E:\\FL\\Scratch\\Source\\Movie\\MoviePlayer.cpp";
 
 // IServiceProvider is IUnknown plus QueryService. IWMAuthorizer is IUnknown plus the three cert slots.
 // Both are stdcall: Quartz PUSHes the object and the method RETs 4/8/0xC/0x10.
-struct FServiceProvider : IServiceProvider
+struct CServiceProvider : IServiceProvider
 {
-	HRESULT STDMETHODCALLTYPE QueryInterface(REFIID Iid, void** Out) override;
+	HRESULT STDMETHODCALLTYPE QueryInterface(REFIID iid, void** out) override;
 	ULONG STDMETHODCALLTYPE AddRef() override;
 	ULONG STDMETHODCALLTYPE Release() override;
-	HRESULT STDMETHODCALLTYPE QueryService(REFGUID Service, REFIID Iid, void** Out) override;
+	HRESULT STDMETHODCALLTYPE QueryService(REFGUID service, REFIID iid, void** out) override;
 
-	FServiceProvider();
+	CServiceProvider();
 
-	long RefCount;
+	long m_RefCount;
 };
 
-struct FAuthorizer : IWMAuthorizer
+struct CAuthorizer : IWMAuthorizer
 {
-	HRESULT STDMETHODCALLTYPE QueryInterface(REFIID Iid, void** Out) override;
+	HRESULT STDMETHODCALLTYPE QueryInterface(REFIID iid, void** out) override;
 	ULONG STDMETHODCALLTYPE AddRef() override;
 	ULONG STDMETHODCALLTYPE Release() override;
-	HRESULT STDMETHODCALLTYPE GetCertCount(DWORD* Count) override;
-	HRESULT STDMETHODCALLTYPE GetCert(DWORD Index, BYTE** CertOut) override;
-	HRESULT STDMETHODCALLTYPE GetSharedData(DWORD CertIndex, const BYTE* SharedData, BYTE* Cert, BYTE** OutShared) override;
+	HRESULT STDMETHODCALLTYPE GetCertCount(DWORD* count) override;
+	HRESULT STDMETHODCALLTYPE GetCert(DWORD index, BYTE** certOut) override;
+	HRESULT STDMETHODCALLTYPE GetSharedData(DWORD certIndex, const BYTE* sharedData, BYTE* cert, BYTE** outShared) override;
 
 	void ClearInner();
 
-	FAuthorizer();
+	CAuthorizer();
 
-	long RefCount;
-	void* Inner;
+	long m_RefCount;
+	void* m_Inner;
 };
 
-static_assert(sizeof(FServiceProvider) == 8, "operator new(8)");
-static_assert(offsetof(FServiceProvider, RefCount) == 4, "refcount");
-static_assert(sizeof(FAuthorizer) == 0xC, "operator new(0xC)");
-static_assert(offsetof(FAuthorizer, RefCount) == 4, "refcount");
-static_assert(offsetof(FAuthorizer, Inner) == 8, "inner");
+static_assert(sizeof(CServiceProvider) == 8, "operator new(8)");
+static_assert(offsetof(CServiceProvider, m_RefCount) == 4, "refcount");
+static_assert(sizeof(CAuthorizer) == 0xC, "operator new(0xC)");
+static_assert(offsetof(CAuthorizer, m_RefCount) == 4, "refcount");
+static_assert(offsetof(CAuthorizer, m_Inner) == 8, "inner");
 
-static bool GuidsMatch(const GUID* Left, const GUID* Right)
+static bool GuidsMatch(const GUID* left, const GUID* right)
 {
-	const unsigned long* LeftWords = (const unsigned long*)Left;
-	const unsigned long* RightWords = (const unsigned long*)Right;
-	return LeftWords[0] == RightWords[0]
-		&& LeftWords[1] == RightWords[1]
-		&& LeftWords[2] == RightWords[2]
-		&& LeftWords[3] == RightWords[3];
+	const unsigned long* leftWords = (const unsigned long*)left;
+	const unsigned long* rightWords = (const unsigned long*)right;
+	return leftWords[0] == rightWords[0]
+		&& leftWords[1] == rightWords[1]
+		&& leftWords[2] == rightWords[2]
+		&& leftWords[3] == rightWords[3];
 }
 
 // FUN_06ac23fc. thiscall ctor. RefCount starts at 1. Inner is 0.
-FAuthorizer::FAuthorizer()
+CAuthorizer::CAuthorizer()
 {
-	Inner = nullptr;
-	RefCount = 1;
+	m_Inner = nullptr;
+	m_RefCount = 1;
 }
 
 // FUN_06ac2410. Drops Inner when Release hits zero.
 // Retail rewrites the vfptr with PTR_FUN_06ada770 first. The compiler vfptr is already that table.
-void FAuthorizer::ClearInner()
+void CAuthorizer::ClearInner()
 {
-	void* Held = Inner;
-	if (Held != nullptr)
+	void* held = m_Inner;
+	if (held != nullptr)
 	{
-		((IUnknown*)Held)->Release();
-		Inner = nullptr;
+		((IUnknown*)held)->Release();
+		m_Inner = nullptr;
 	}
 }
 
 // FUN_06ac242c. IUnknown::AddRef. RET 4.
-ULONG STDMETHODCALLTYPE FAuthorizer::AddRef()
+ULONG STDMETHODCALLTYPE CAuthorizer::AddRef()
 {
-	return (unsigned long)InterlockedIncrement(&RefCount);
+	return (unsigned long)InterlockedIncrement(&m_RefCount);
 }
 
 // FUN_06ac243d. IUnknown::Release. RET 4. Deletes on a zero return from the decrement.
-ULONG STDMETHODCALLTYPE FAuthorizer::Release()
+ULONG STDMETHODCALLTYPE CAuthorizer::Release()
 {
-	long Count = InterlockedDecrement(&RefCount);
-	if (Count != 0)
+	long count = InterlockedDecrement(&m_RefCount);
+	if (count != 0)
 	{
-		return (unsigned long)Count;
+		return (unsigned long)count;
 	}
 	ClearInner();
 	::operator delete(this);
@@ -205,228 +205,228 @@ ULONG STDMETHODCALLTYPE FAuthorizer::Release()
 
 // FUN_06ac2468. QueryInterface. IID_IUnknown or IID_IWMAuthorizer. RET 0xC.
 // Failure stores NULL through Out.
-HRESULT STDMETHODCALLTYPE FAuthorizer::QueryInterface(REFIID Iid, void** Out)
+HRESULT STDMETHODCALLTYPE CAuthorizer::QueryInterface(REFIID iid, void** out)
 {
-	const unsigned long* IidWords = (const unsigned long*)&Iid;
-	const unsigned long* UnknownWords = (const unsigned long*)&GIidUnknown;
-	long Index = 4;
-	bool bMatch = true;
-	for (long Word = 0; Word < Index; Word += 1)
+	const unsigned long* iidWords = (const unsigned long*)&iid;
+	const unsigned long* unknownWords = (const unsigned long*)&IID_UNKNOWN;
+	long index = 4;
+	bool match = true;
+	for (long word = 0; word < index; word += 1)
 	{
-		if (IidWords[Word] != UnknownWords[Word])
+		if (iidWords[word] != unknownWords[word])
 		{
-			bMatch = false;
+			match = false;
 			break;
 		}
 	}
-	if (!bMatch)
+	if (!match)
 	{
-		const unsigned long* AuthorizerWords = (const unsigned long*)&GIidWmAuthorizer;
-		bMatch = true;
-		for (long Word = 0; Word < Index; Word += 1)
+		const unsigned long* authorizerWords = (const unsigned long*)&IID_WM_AUTHORIZER;
+		match = true;
+		for (long word = 0; word < index; word += 1)
 		{
-			if (IidWords[Word] != AuthorizerWords[Word])
+			if (iidWords[word] != authorizerWords[word])
 			{
-				bMatch = false;
+				match = false;
 				break;
 			}
 		}
 	}
-	if (bMatch)
+	if (match)
 	{
-		*Out = this;
+		*out = this;
 		AddRef();
 		return 0;
 	}
-	*Out = nullptr;
+	*out = nullptr;
 	return E_NOINTERFACE;
 }
 
-static long ForwardInnerAuthorizer(void* Inner, int Slot, void* Arg0, void* Arg1)
+static long ForwardInnerAuthorizer(void* inner, int slot, void* arg0, void* arg1)
 {
-	FAuthorizer* Authorizer = (FAuthorizer*)Inner;
-	if (Slot == 3)
+	CAuthorizer* authorizer = (CAuthorizer*)inner;
+	if (slot == 3)
 	{
-		return Authorizer->GetCertCount((unsigned long*)Arg0);
+		return authorizer->GetCertCount((unsigned long*)arg0);
 	}
-	return Authorizer->GetCert((unsigned long)(ULONG_PTR)Arg0, (unsigned char**)Arg1);
+	return authorizer->GetCert((unsigned long)(ULONG_PTR)arg0, (unsigned char**)arg1);
 }
 
 // FUN_06ac24b2. IWMAuthorizer::GetCertCount. RET 8.
-HRESULT STDMETHODCALLTYPE FAuthorizer::GetCertCount(DWORD* Count)
+HRESULT STDMETHODCALLTYPE CAuthorizer::GetCertCount(DWORD* count)
 {
-	if (Count == nullptr)
+	if (count == nullptr)
 	{
 		return E_POINTER;
 	}
-	if (Inner != nullptr)
+	if (m_Inner != nullptr)
 	{
-		return ForwardInnerAuthorizer(Inner, 3, Count, nullptr);
+		return ForwardInnerAuthorizer(m_Inner, 3, count, nullptr);
 	}
-	*Count = (unsigned long)GAuthorizerCertCount;
+	*count = (unsigned long)g_AuthorizerCertCount;
 	return 0;
 }
 
 // FUN_06ac24e1. IWMAuthorizer::GetCert. RET 0xC.
 // Copies 0x19 dwords from DAT_06add1d8 + Index * 0x78.
-HRESULT STDMETHODCALLTYPE FAuthorizer::GetCert(DWORD Index, BYTE** CertOut)
+HRESULT STDMETHODCALLTYPE CAuthorizer::GetCert(DWORD index, BYTE** certOut)
 {
-	if (CertOut == nullptr)
+	if (certOut == nullptr)
 	{
 		return E_POINTER;
 	}
-	if (Inner != nullptr)
+	if (m_Inner != nullptr)
 	{
-		return ForwardInnerAuthorizer(Inner, 4, (void*)(ULONG_PTR)Index, CertOut);
+		return ForwardInnerAuthorizer(m_Inner, 4, (void*)(ULONG_PTR)index, certOut);
 	}
-	if (Index >= (unsigned long)GAuthorizerCertCount)
+	if (index >= (unsigned long)g_AuthorizerCertCount)
 	{
 		return E_INVALIDARG;
 	}
-	unsigned char* Blob = (unsigned char*)CoTaskMemAlloc(0x64);
-	*CertOut = Blob;
-	if (Blob == nullptr)
+	unsigned char* blob = (unsigned char*)CoTaskMemAlloc(0x64);
+	*certOut = blob;
+	if (blob == nullptr)
 	{
 		return E_OUTOFMEMORY;
 	}
-	const unsigned long* CertDwords = (const unsigned long*)(GAuthorizerCerts + Index * 0x78);
-	unsigned long* DestDwords = (unsigned long*)Blob;
-	for (int Count = 0x19; Count != 0; Count -= 1)
+	const unsigned long* certDwords = (const unsigned long*)(g_AuthorizerCerts + index * 0x78);
+	unsigned long* destDwords = (unsigned long*)blob;
+	for (int count = 0x19; count != 0; count -= 1)
 	{
-		*DestDwords = *CertDwords;
-		DestDwords += 1;
-		CertDwords += 1;
+		*destDwords = *certDwords;
+		destDwords += 1;
+		certDwords += 1;
 	}
 	return 0;
 }
 
 // FUN_06ac2549. IWMAuthorizer::GetSharedData. RET 0x14.
-// Works through an FMovieFieldHolder (FUN_06ac2ae0 / 28e0 / 3060 / 2e40 / 2b30, MovieCrypto.h).
-HRESULT STDMETHODCALLTYPE FAuthorizer::GetSharedData(DWORD CertIndex, const BYTE* SharedData, BYTE* Cert, BYTE** OutShared)
+// Works through an MovieFieldHolder (FUN_06ac2ae0 / 28e0 / 3060 / 2e40 / 2b30, MovieCrypto.h).
+HRESULT STDMETHODCALLTYPE CAuthorizer::GetSharedData(DWORD certIndex, const BYTE* sharedData, BYTE* cert, BYTE** outShared)
 {
-	if (Cert == nullptr || SharedData == nullptr || OutShared == nullptr)
+	if (cert == nullptr || sharedData == nullptr || outShared == nullptr)
 	{
 		return E_POINTER;
 	}
 
-	FMovieFieldHolder Context;
-	long Status = Context.HresultIfNonZeroLocked();
-	if (Status < 0)
+	MovieFieldHolder context;
+	long status = context.HresultIfNonZeroLocked();
+	if (status < 0)
 	{
-		Context.ReleaseFieldContext();
-		return Status;
+		context.ReleaseFieldContext();
+		return status;
 	}
 
-	unsigned char* SharedScratch = (unsigned char*)CoTaskMemAlloc(0x10);
-	if (SharedScratch == nullptr)
+	unsigned char* sharedScratch = (unsigned char*)CoTaskMemAlloc(0x10);
+	if (sharedScratch == nullptr)
 	{
-		Context.ReleaseFieldContext();
+		context.ReleaseFieldContext();
 		return E_OUTOFMEMORY;
 	}
 
-	if (Inner != nullptr)
+	if (m_Inner != nullptr)
 	{
-		unsigned char* InnerOut = nullptr;
-		FAuthorizer* InnerAuthorizer = (FAuthorizer*)Inner;
-		long InnerHr = InnerAuthorizer->GetSharedData(CertIndex, SharedData, (unsigned char*)GAuthorizerCerts, &InnerOut);
-		if (InnerHr < 0)
+		unsigned char* innerOut = nullptr;
+		CAuthorizer* innerAuthorizer = (CAuthorizer*)m_Inner;
+		long innerHr = innerAuthorizer->GetSharedData(certIndex, sharedData, (unsigned char*)g_AuthorizerCerts, &innerOut);
+		if (innerHr < 0)
 		{
-			CoTaskMemFree(SharedScratch);
-			Context.ReleaseFieldContext();
-			return InnerHr;
+			CoTaskMemFree(sharedScratch);
+			context.ReleaseFieldContext();
+			return innerHr;
 		}
-		long StepHr = Context.RecoverFieldLimbsLocked((unsigned int*)(GAuthorizerCerts + 0x64), (unsigned int*)InnerOut, (unsigned int*)SharedScratch);
-		if (StepHr < 0)
+		long stepHr = context.RecoverFieldLimbsLocked((unsigned int*)(g_AuthorizerCerts + 0x64), (unsigned int*)innerOut, (unsigned int*)sharedScratch);
+		if (stepHr < 0)
 		{
-			CoTaskMemFree(SharedScratch);
-			SharedScratch = nullptr;
+			CoTaskMemFree(sharedScratch);
+			sharedScratch = nullptr;
 		}
-		CoTaskMemFree(InnerOut);
+		CoTaskMemFree(innerOut);
 	}
 	else
 	{
-		if (CertIndex >= (unsigned long)GAuthorizerCertCount)
+		if (certIndex >= (unsigned long)g_AuthorizerCertCount)
 		{
-			CoTaskMemFree(SharedScratch);
-			Context.ReleaseFieldContext();
+			CoTaskMemFree(sharedScratch);
+			context.ReleaseFieldContext();
 			return E_INVALIDARG;
 		}
-		const unsigned char* Record = GAuthorizerCerts + 0x64 + CertIndex * 0x78;
-		long StepHr = Context.RecoverFieldLimbsLocked((unsigned int*)Record, (unsigned int*)SharedData, (unsigned int*)SharedScratch);
-		if (StepHr < 0)
+		const unsigned char* record = g_AuthorizerCerts + 0x64 + certIndex * 0x78;
+		long stepHr = context.RecoverFieldLimbsLocked((unsigned int*)record, (unsigned int*)sharedData, (unsigned int*)sharedScratch);
+		if (stepHr < 0)
 		{
-			CoTaskMemFree(SharedScratch);
-			SharedScratch = nullptr;
+			CoTaskMemFree(sharedScratch);
+			sharedScratch = nullptr;
 		}
 	}
 
-	if (SharedScratch == nullptr)
+	if (sharedScratch == nullptr)
 	{
-		Context.ReleaseFieldContext();
+		context.ReleaseFieldContext();
 		return E_UNEXPECTED;
 	}
 
-	unsigned char* SharedResult = (unsigned char*)CoTaskMemAlloc(0x50);
-	if (SharedResult == nullptr)
+	unsigned char* sharedResult = (unsigned char*)CoTaskMemAlloc(0x50);
+	if (sharedResult == nullptr)
 	{
-		Context.ReleaseFieldContext();
+		context.ReleaseFieldContext();
 		return E_OUTOFMEMORY;
 	}
 
-	long StepHr = Context.MapFieldLimbsLocked((unsigned int*)(Cert + 0x30), (unsigned int*)SharedScratch, (unsigned int*)SharedResult);
-	if (StepHr < 0)
+	long stepHr = context.MapFieldLimbsLocked((unsigned int*)(cert + 0x30), (unsigned int*)sharedScratch, (unsigned int*)sharedResult);
+	if (stepHr < 0)
 	{
-		Context.ReleaseFieldContext();
+		context.ReleaseFieldContext();
 		return E_UNEXPECTED;
 	}
 
-	*OutShared = SharedResult;
-	CoTaskMemFree(SharedScratch);
-	Context.ReleaseFieldContext();
+	*outShared = sharedResult;
+	CoTaskMemFree(sharedScratch);
+	context.ReleaseFieldContext();
 	return 0;
 }
 
 // FUN_06ac23a0. Builds an IWMAuthorizer and QI's it for IID_IUnknown into *OutUnknown.
 // A failed QI becomes 0x8000FFFF. RET 4.
-static long __stdcall CreateAuthorizer(void** OutUnknown)
+static long __stdcall CreateAuthorizer(void** outUnknown)
 {
-	if (OutUnknown == nullptr)
+	if (outUnknown == nullptr)
 	{
 		return E_POINTER;
 	}
-	FAuthorizer* Object = new (std::nothrow) FAuthorizer;
-	if (Object == nullptr)
+	CAuthorizer* object = new (std::nothrow) CAuthorizer;
+	if (object == nullptr)
 	{
 		return E_OUTOFMEMORY;
 	}
-	long Hr = Object->QueryInterface(GIidUnknown, OutUnknown);
-	if (Hr < 0)
+	long hr = object->QueryInterface(IID_UNKNOWN, outUnknown);
+	if (hr < 0)
 	{
-		Hr = E_UNEXPECTED;
+		hr = E_UNEXPECTED;
 	}
-	Object->Release();
-	return Hr;
+	object->Release();
+	return hr;
 }
 
 // FUN_06ac1ea3. RefCount starts at 0; the following AddRef stores 1. The vfptr is the compiler table.
-FServiceProvider::FServiceProvider()
+CServiceProvider::CServiceProvider()
 {
-	RefCount = 0;
+	m_RefCount = 0;
 }
 
 // FUN_06ac1aa0. AddRef. JMP InterlockedIncrement(&RefCount).
-ULONG STDMETHODCALLTYPE FServiceProvider::AddRef()
+ULONG STDMETHODCALLTYPE CServiceProvider::AddRef()
 {
-	return (unsigned long)InterlockedIncrement(&RefCount);
+	return (unsigned long)InterlockedIncrement(&m_RefCount);
 }
 
 // FUN_06ac1ac0. Release. operator delete when the stored count is 0. RET 4.
-ULONG STDMETHODCALLTYPE FServiceProvider::Release()
+ULONG STDMETHODCALLTYPE CServiceProvider::Release()
 {
-	long Count = InterlockedDecrement(&RefCount);
-	if (RefCount != 0)
+	long count = InterlockedDecrement(&m_RefCount);
+	if (m_RefCount != 0)
 	{
-		return (unsigned long)Count;
+		return (unsigned long)count;
 	}
 	::operator delete(this);
 	return 0;
@@ -434,15 +434,15 @@ ULONG STDMETHODCALLTYPE FServiceProvider::Release()
 
 // FUN_06ac1af0. QueryInterface. IID_IUnknown or IID_IServiceProvider. RET 0xC.
 // Does not write Out on E_NOINTERFACE.
-HRESULT STDMETHODCALLTYPE FServiceProvider::QueryInterface(REFIID Iid, void** Out)
+HRESULT STDMETHODCALLTYPE CServiceProvider::QueryInterface(REFIID iid, void** out)
 {
-	if (Out == nullptr)
+	if (out == nullptr)
 	{
 		return E_POINTER;
 	}
-	if (GuidsMatch(&Iid, &GIidUnknown) || GuidsMatch(&Iid, &GIidServiceProvider))
+	if (GuidsMatch(&iid, &IID_UNKNOWN) || GuidsMatch(&iid, &IID_SERVICE_PROVIDER))
 	{
-		*Out = this;
+		*out = this;
 		AddRef();
 		return 0;
 	}
@@ -451,211 +451,211 @@ HRESULT STDMETHODCALLTYPE FServiceProvider::QueryInterface(REFIID Iid, void** Ou
 
 // FUN_06ac1b60. IServiceProvider::QueryService. RET 0x10.
 // Succeeds only for service IID_IWMReader and riid IID_IUnknown.
-HRESULT STDMETHODCALLTYPE FServiceProvider::QueryService(REFGUID Service, REFIID Iid, void** Out)
+HRESULT STDMETHODCALLTYPE CServiceProvider::QueryService(REFGUID service, REFIID iid, void** out)
 {
-	if (Out == nullptr)
+	if (out == nullptr)
 	{
 		return E_POINTER;
 	}
-	if (!GuidsMatch(&Service, &GIidWmReader) || !GuidsMatch(&Iid, &GIidUnknown))
+	if (!GuidsMatch(&service, &IID_WM_READER) || !GuidsMatch(&iid, &IID_UNKNOWN))
 	{
 		return E_NOINTERFACE;
 	}
-	void* Authorizer = Out;
-	long Hr = CreateAuthorizer(&Authorizer);
-	if (Hr < 0)
+	void* authorizer = out;
+	long hr = CreateAuthorizer(&authorizer);
+	if (hr < 0)
 	{
-		return Hr;
+		return hr;
 	}
-	*Out = Authorizer;
-	return Hr;
+	*out = authorizer;
+	return hr;
 }
 
-static LRESULT CALLBACK MoviePlaybackWndProc(HWND Hwnd, UINT Message, WPARAM WParam, LPARAM LParam);
+static LRESULT CALLBACK MoviePlaybackWndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam);
 
 // FUN_06ac1e50. Approach 0. Run() is inside this function; it returns while playback continues.
-long __cdecl BuildAndRunWmAsfGraph(HWND Hwnd, int Fullscreen, const char* Path)
+long __cdecl BuildAndRunWmAsfGraph(HWND hwnd, int fullscreen, const char* path)
 {
-	long Hr = 0;
-	FServiceProvider* ServiceProvider = nullptr;
-	IObjectWithSite* Site = nullptr;
-	wchar_t WidePath[0x400];
-	IBaseFilter* AsfReader = nullptr;
-	IFileSourceFilter* FileSource = nullptr;
-	IEnumPins* EnumPins = nullptr;
-	IPin* Pin = nullptr;
-	bool bRenderFailed = false;
-	IVideoWindow* Video = nullptr;
-	IMediaControl* Control = nullptr;
-	bool bPaused = false;
-	MSG Message;
-	RECT Client;
-	HWND FrameWindow = nullptr;
-	long IdealWidth = 0;
-	long IdealHeight = 0;
-	long UsedWidth = 0;
-	long UsedHeight = 0;
-	long Left = 0;
-	long Top = 0;
-	long Style = 0;
-	OAFilterState State = 0;
-	long NextHr = 0;
-	long StateHr = 0;
-	long RenderHr = 0;
-	PIN_DIRECTION Direction = PINDIR_INPUT;
+	long hr = 0;
+	CServiceProvider* serviceProvider = nullptr;
+	IObjectWithSite* site = nullptr;
+	wchar_t widePath[0x400];
+	IBaseFilter* asfReader = nullptr;
+	IFileSourceFilter* fileSource = nullptr;
+	IEnumPins* enumPins = nullptr;
+	IPin* pin = nullptr;
+	bool renderFailed = false;
+	IVideoWindow* video = nullptr;
+	IMediaControl* control = nullptr;
+	bool paused = false;
+	MSG message;
+	RECT client;
+	HWND frameWindow = nullptr;
+	long idealWidth = 0;
+	long idealHeight = 0;
+	long usedWidth = 0;
+	long usedHeight = 0;
+	long left = 0;
+	long top = 0;
+	long style = 0;
+	OAFilterState state = 0;
+	long nextHr = 0;
+	long stateHr = 0;
+	long renderHr = 0;
+	PIN_DIRECTION direction = PINDIR_INPUT;
 
-	g_playing = 0;
-	g_hwndParent = Hwnd;
-	g_originalWndProc = (WNDPROC)SetWindowLongA(Hwnd, GWL_WNDPROC, (LONG)(LONG_PTR)MoviePlaybackWndProc);
+	g_Playing = 0;
+	g_HwndParent = hwnd;
+	g_OriginalWndProc = (WNDPROC)SetWindowLongA(hwnd, GWL_WNDPROC, (LONG)(LONG_PTR)MoviePlaybackWndProc);
 
-	Hr = CoCreateInstance(GClsidFilterGraph, nullptr, CLSCTX_INPROC_SERVER, GIidGraphBuilder, (void**)&g_graphBuilder);
-	if (Hr < 0)
+	hr = CoCreateInstance(CLSID_FILTER_GRAPH, nullptr, CLSCTX_INPROC_SERVER, IID_GRAPH_BUILDER, (void**)&g_GraphBuilder);
+	if (hr < 0)
 	{
 		goto Epilogue;
 	}
 
-	ServiceProvider = new (std::nothrow) FServiceProvider;
-	g_serviceProvider = (IUnknown*)ServiceProvider;
-	ServiceProvider->AddRef();
+	serviceProvider = new (std::nothrow) CServiceProvider;
+	g_ServiceProvider = (IUnknown*)serviceProvider;
+	serviceProvider->AddRef();
 
-	Hr = g_graphBuilder->QueryInterface(GIidObjectWithSite, (void**)&Site);
-	if (Hr >= 0)
+	hr = g_GraphBuilder->QueryInterface(IID_OBJECT_WITH_SITE, (void**)&site);
+	if (hr >= 0)
 	{
-		Site->SetSite((IUnknown*)(void*)ServiceProvider);
-		Site->Release();
+		site->SetSite((IUnknown*)(void*)serviceProvider);
+		site->Release();
 	}
 
-	mbstowcs(WidePath, Path, 0x400);
+	mbstowcs(widePath, path, 0x400);
 
-	if (g_graphBuilder == nullptr)
+	if (g_GraphBuilder == nullptr)
 	{
-		Hr = E_POINTER;
+		hr = E_POINTER;
 		goto Epilogue;
 	}
 
-	AsfReader = nullptr;
-	Hr = CoCreateInstance(GClsidWmAsfReader, nullptr, CLSCTX_INPROC_SERVER, GIidBaseFilter, (void**)&AsfReader);
-	if (Hr < 0)
+	asfReader = nullptr;
+	hr = CoCreateInstance(CLSID_WM_ASF_READER, nullptr, CLSCTX_INPROC_SERVER, IID_BASE_FILTER, (void**)&asfReader);
+	if (hr < 0)
 	{
 		goto Epilogue;
 	}
 
-	Hr = g_graphBuilder->AddFilter(AsfReader, L"MovieSource");
-	if (Hr < 0)
+	hr = g_GraphBuilder->AddFilter(asfReader, L"MovieSource");
+	if (hr < 0)
 	{
-		AsfReader->Release();
+		asfReader->Release();
 		goto Epilogue;
 	}
 
-	Hr = AsfReader->QueryInterface(GIidFileSourceFilter, (void**)&FileSource);
-	if (Hr < 0)
+	hr = asfReader->QueryInterface(IID_FILE_SOURCE_FILTER, (void**)&fileSource);
+	if (hr < 0)
 	{
-		AsfReader->Release();
+		asfReader->Release();
 		goto Epilogue;
 	}
 
-	Hr = FileSource->Load(WidePath, nullptr);
-	if (Hr < 0)
+	hr = fileSource->Load(widePath, nullptr);
+	if (hr < 0)
 	{
-		FileSource->Release();
-		AsfReader->Release();
+		fileSource->Release();
+		asfReader->Release();
 		goto Epilogue;
 	}
 
-	Hr = AsfReader->EnumPins(&EnumPins);
-	if (Hr < 0)
+	hr = asfReader->EnumPins(&enumPins);
+	if (hr < 0)
 	{
-		FileSource->Release();
-		AsfReader->Release();
+		fileSource->Release();
+		asfReader->Release();
 		goto Epilogue;
 	}
 
-	bRenderFailed = false;
-	NextHr = EnumPins->Next(1, &Pin, nullptr);
-	if (NextHr < 0)
+	renderFailed = false;
+	nextHr = enumPins->Next(1, &pin, nullptr);
+	if (nextHr < 0)
 	{
-		Hr = NextHr;
-		FileSource->Release();
-		AsfReader->Release();
+		hr = nextHr;
+		fileSource->Release();
+		asfReader->Release();
 		goto Epilogue;
 	}
 
-	while (NextHr == 0)
+	while (nextHr == 0)
 	{
-		Pin->QueryDirection(&Direction);
-		if (Direction == PINDIR_OUTPUT)
+		pin->QueryDirection(&direction);
+		if (direction == PINDIR_OUTPUT)
 		{
-			RenderHr = g_graphBuilder->Render(Pin);
-			if (RenderHr != 0)
+			renderHr = g_GraphBuilder->Render(pin);
+			if (renderHr != 0)
 			{
-				bRenderFailed = true;
+				renderFailed = true;
 			}
 		}
-		Pin->Release();
-		NextHr = EnumPins->Next(1, &Pin, nullptr);
+		pin->Release();
+		nextHr = enumPins->Next(1, &pin, nullptr);
 	}
-	EnumPins->Release();
-	if (bRenderFailed)
+	enumPins->Release();
+	if (renderFailed)
 	{
-		Hr = E_ABORT;
+		hr = E_ABORT;
 	}
-	FileSource->Release();
-	AsfReader->Release();
-	if (Hr < 0)
+	fileSource->Release();
+	asfReader->Release();
+	if (hr < 0)
 	{
 		goto Epilogue;
 	}
 
-	g_graphBuilder->QueryInterface(GIidMediaControl, (void**)&g_mediaControl);
-	g_graphBuilder->QueryInterface(GIidVideoWindow, (void**)&g_videoWindow);
-	g_graphBuilder->QueryInterface(GIidBasicVideo, (void**)&g_basicVideo);
-	g_initSuccess = 1;
+	g_GraphBuilder->QueryInterface(IID_MEDIA_CONTROL, (void**)&g_MediaControl);
+	g_GraphBuilder->QueryInterface(IID_VIDEO_WINDOW, (void**)&g_VideoWindow);
+	g_GraphBuilder->QueryInterface(IID_BASIC_VIDEO, (void**)&g_BasicVideo);
+	g_InitSuccess = 1;
 
-	Video = g_videoWindow;
-	Video->put_AutoShow(OAFALSE);
-	Video->put_Visible(OAFALSE);
-	Video->put_Owner((OAHWND)g_hwndParent);
+	video = g_VideoWindow;
+	video->put_AutoShow(OAFALSE);
+	video->put_Visible(OAFALSE);
+	video->put_Owner((OAHWND)g_HwndParent);
 
-	Control = g_mediaControl;
-	Hr = Control->Pause();
-	Movie_LogNegativeCode(Hr, GMoviePlayerSourceFile, 0x21D);
-	if (Hr == S_FALSE)
+	control = g_MediaControl;
+	hr = control->Pause();
+	Movie_LogNegativeCode(hr, g_MoviePlayerSourceFile, 0x21D);
+	if (hr == S_FALSE)
 	{
-		bPaused = false;
+		paused = false;
 		for (;;)
 		{
-			Control = g_mediaControl;
-			StateHr = Control->GetState(0xA, &State);
-			Movie_LogNegativeCode(StateHr, GMoviePlayerSourceFile, 0x227);
-			if (StateHr == E_FAIL || StateHr == VFW_S_CANT_CUE)
+			control = g_MediaControl;
+			stateHr = control->GetState(0xA, &state);
+			Movie_LogNegativeCode(stateHr, g_MoviePlayerSourceFile, 0x227);
+			if (stateHr == E_FAIL || stateHr == VFW_S_CANT_CUE)
 			{
 				return E_FAIL;
 			}
-			if (StateHr == S_OK && State == State_Paused)
+			if (stateHr == S_OK && state == State_Paused)
 			{
-				bPaused = true;
+				paused = true;
 			}
 
-			if (PeekMessageA(&Message, nullptr, 0, 0, 0) != 0)
+			if (PeekMessageA(&message, nullptr, 0, 0, 0) != 0)
 			{
 				do
 				{
-					if (GetMessageA(&Message, nullptr, 0, 0) == 0)
+					if (GetMessageA(&message, nullptr, 0, 0) == 0)
 					{
 						return E_FAIL;
 					}
-					TranslateMessage(&Message);
-					DispatchMessageA(&Message);
+					TranslateMessage(&message);
+					DispatchMessageA(&message);
 					Sleep(0);
 				}
-				while (PeekMessageA(&Message, nullptr, 0, 0, 0) != 0);
+				while (PeekMessageA(&message, nullptr, 0, 0, 0) != 0);
 			}
 
-			if (g_graphBuilder == nullptr)
+			if (g_GraphBuilder == nullptr)
 			{
 				return E_FAIL;
 			}
-			if (!bPaused)
+			if (!paused)
 			{
 				continue;
 			}
@@ -663,137 +663,137 @@ long __cdecl BuildAndRunWmAsfGraph(HWND Hwnd, int Fullscreen, const char* Path)
 		}
 	}
 
-	LockWindowUpdate(g_hwndParent);
-	Video = g_videoWindow;
-	Video->put_Visible(OATRUE);
-	Video->get_WindowStyle(&Style);
-	Style = (Style & ~(long)(WS_CAPTION | WS_THICKFRAME)) | (long)(WS_CHILD | WS_CLIPSIBLINGS | WS_CLIPCHILDREN);
-	Video->put_WindowStyle(Style);
+	LockWindowUpdate(g_HwndParent);
+	video = g_VideoWindow;
+	video->put_Visible(OATRUE);
+	video->get_WindowStyle(&style);
+	style = (style & ~(long)(WS_CAPTION | WS_THICKFRAME)) | (long)(WS_CHILD | WS_CLIPSIBLINGS | WS_CLIPCHILDREN);
+	video->put_WindowStyle(style);
 	LockWindowUpdate(nullptr);
-	Hr = Video->SetWindowForeground(OATRUE);
-	Movie_LogNegativeCode(Hr, GMoviePlayerSourceFile, 0x263);
+	hr = video->SetWindowForeground(OATRUE);
+	Movie_LogNegativeCode(hr, g_MoviePlayerSourceFile, 0x263);
 
-	if ((unsigned char)Fullscreen != 0)
+	if ((unsigned char)fullscreen != 0)
 	{
-		FrameWindow = GetDesktopWindow();
+		frameWindow = GetDesktopWindow();
 	}
 	else
 	{
-		FrameWindow = g_hwndParent;
+		frameWindow = g_HwndParent;
 	}
-	GetClientRect(FrameWindow, &Client);
+	GetClientRect(frameWindow, &client);
 
-	Hr = Video->GetMaxIdealImageSize(&IdealWidth, &IdealHeight);
-	Movie_LogNegativeCode(Hr, GMoviePlayerSourceFile, 0x2AD);
-	Hr = Video->SetWindowPosition(0, 0, Client.right, Client.bottom);
-	Movie_LogNegativeCode(Hr, GMoviePlayerSourceFile, 0x2B1);
+	hr = video->GetMaxIdealImageSize(&idealWidth, &idealHeight);
+	Movie_LogNegativeCode(hr, g_MoviePlayerSourceFile, 0x2AD);
+	hr = video->SetWindowPosition(0, 0, client.right, client.bottom);
+	Movie_LogNegativeCode(hr, g_MoviePlayerSourceFile, 0x2B1);
 
-	UsedWidth = IdealWidth;
-	if (Client.right < UsedWidth)
+	usedWidth = idealWidth;
+	if (client.right < usedWidth)
 	{
-		UsedWidth = Client.right;
+		usedWidth = client.right;
 	}
-	UsedHeight = IdealHeight;
-	if (Client.bottom < UsedHeight)
+	usedHeight = idealHeight;
+	if (client.bottom < usedHeight)
 	{
-		UsedHeight = Client.bottom;
+		usedHeight = client.bottom;
 	}
-	Left = (Client.right - UsedWidth) / 2;
-	Top = (Client.bottom - UsedHeight) / 2;
+	left = (client.right - usedWidth) / 2;
+	top = (client.bottom - usedHeight) / 2;
 
 	// control.h: SetDefaultSourcePosition sits at 0x78, so SetDestinationPosition is slot 0x7C.
-	Hr = g_basicVideo->SetDestinationPosition(Left, Top, UsedWidth, UsedHeight);
-	Movie_LogNegativeCode(Hr, GMoviePlayerSourceFile, 0x2C6);
+	hr = g_BasicVideo->SetDestinationPosition(left, top, usedWidth, usedHeight);
+	Movie_LogNegativeCode(hr, g_MoviePlayerSourceFile, 0x2C6);
 
-	g_graphBuilder->QueryInterface(GIidMediaEventEx, (void**)&g_mediaEventEx);
-	g_mediaEventEx->SetNotifyWindow((OAHWND)g_hwndParent, WM_APP + 1, 0);
+	g_GraphBuilder->QueryInterface(IID_MEDIA_EVENT_EX, (void**)&g_MediaEventEx);
+	g_MediaEventEx->SetNotifyWindow((OAHWND)g_HwndParent, WM_APP + 1, 0);
 
-	Control = g_mediaControl;
-	Hr = Control->Run();
-	if (Hr >= 0)
+	control = g_MediaControl;
+	hr = control->Run();
+	if (hr >= 0)
 	{
-		g_playing = 1;
+		g_Playing = 1;
 	}
 	else
 	{
-		g_playing = 0;
+		g_Playing = 0;
 	}
 
 Epilogue:
-	if (g_playing == 0)
+	if (g_Playing == 0)
 	{
 		Movie_ReleaseComAndRestoreWndProc();
 	}
-	return Hr;
+	return hr;
 }
 
 // LAB_06ac1cf0. Subclass proc installed by BuildAndRunWmAsfGraph. RET 0x10.
-static LRESULT CALLBACK MoviePlaybackWndProc(HWND Hwnd, UINT Message, WPARAM WParam, LPARAM LParam)
+static LRESULT CALLBACK MoviePlaybackWndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
 {
-	if (Message <= WM_NCACTIVATE)
+	if (message <= WM_NCACTIVATE)
 	{
-		if (Message == WM_NCACTIVATE || Message == WM_ACTIVATE)
+		if (message == WM_NCACTIVATE || message == WM_ACTIVATE)
 		{
 			return 0;
 		}
-		if (Message == WM_PAINT)
+		if (message == WM_PAINT)
 		{
-			if (GetUpdateRect(Hwnd, nullptr, FALSE) == 0)
+			if (GetUpdateRect(hwnd, nullptr, FALSE) == 0)
 			{
 				return 0;
 			}
-			PAINTSTRUCT Paint;
-			BeginPaint(Hwnd, &Paint);
-			EndPaint(Hwnd, &Paint);
+			PAINTSTRUCT paint;
+			BeginPaint(hwnd, &paint);
+			EndPaint(hwnd, &paint);
 			return 0;
 		}
-		if (Message == WM_ERASEBKGND)
+		if (message == WM_ERASEBKGND)
 		{
 			return 0;
 		}
 	}
 	else
 	{
-		UINT Shifted = Message - WM_KEYDOWN;
-		if (Shifted == 0)
+		UINT shifted = message - WM_KEYDOWN;
+		if (shifted == 0)
 		{
-			if (WParam == VK_SHIFT || WParam == VK_ESCAPE)
+			if (wParam == VK_SHIFT || wParam == VK_ESCAPE)
 			{
 				Movie_ReleaseComAndRestoreWndProc();
 			}
 			return 0;
 		}
-		Shifted -= WM_SYSCOMMAND - WM_KEYDOWN;
-		if (Shifted == 0)
+		shifted -= WM_SYSCOMMAND - WM_KEYDOWN;
+		if (shifted == 0)
 		{
 			return 0;
 		}
-		Shifted -= (WM_APP + 1) - WM_SYSCOMMAND;
-		if (Shifted == 0)
+		shifted -= (WM_APP + 1) - WM_SYSCOMMAND;
+		if (shifted == 0)
 		{
-			IMediaEventEx* Events = g_mediaEventEx;
-			if (Events == nullptr)
+			IMediaEventEx* events = g_MediaEventEx;
+			if (events == nullptr)
 			{
 				return 0;
 			}
-			long Code = 0;
-			LONG_PTR Param1 = 0;
-			LONG_PTR Param2 = 0;
-			if (Events->GetEvent(&Code, &Param1, &Param2, 0) < 0)
+			long code = 0;
+			LONG_PTR param1 = 0;
+			LONG_PTR param2 = 0;
+			if (events->GetEvent(&code, &param1, &param2, 0) < 0)
 			{
 				return 0;
 			}
 			for (;;)
 			{
-				Events = g_mediaEventEx;
-				Events->FreeEventParams(Code, Param1, Param2);
-				if (Code == 1 || Code == 2)
+				events = g_MediaEventEx;
+				events->FreeEventParams(code, param1, param2);
+				if (code == 1 || code == 2)
 				{
 					Movie_ReleaseComAndRestoreWndProc();
 					return 0;
 				}
-				Events = g_mediaEventEx;
-				if (Events->GetEvent(&Code, &Param1, &Param2, 0) < 0)
+				events = g_MediaEventEx;
+				if (events->GetEvent(&code, &param1, &param2, 0) < 0)
 				{
 					return 0;
 				}
@@ -801,9 +801,9 @@ static LRESULT CALLBACK MoviePlaybackWndProc(HWND Hwnd, UINT Message, WPARAM WPa
 		}
 	}
 
-	if (g_videoWindow != nullptr && g_initSuccess != 0)
+	if (g_VideoWindow != nullptr && g_InitSuccess != 0)
 	{
-		g_videoWindow->NotifyOwnerMessage((OAHWND)Hwnd, (long)Message, (LONG_PTR)WParam, (LONG_PTR)LParam);
+		g_VideoWindow->NotifyOwnerMessage((OAHWND)hwnd, (long)message, (LONG_PTR)wParam, (LONG_PTR)lParam);
 	}
-	return DefWindowProcA(Hwnd, Message, WParam, LParam);
+	return DefWindowProcA(hwnd, message, wParam, lParam);
 }

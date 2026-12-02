@@ -2,7 +2,7 @@
 // pool, removal deferred while the table is being walked.
 //
 // The table is a template over the value and key types; the library has two instantiations,
-// attribute tables (CGunAttributeTable, GunAttributes.h) and item lists (CGunItemList). The hash
+// attribute tables (GunAttributeTable, GunAttributes.h) and item lists (GunItemList). The hash
 // and compare functions are __stdcall function pointers held by the table.
 //
 // Retail: gundll.dll, hash tables (0x10006170..0x10006bbf; copies in 0x10004b..0x10004e..).
@@ -13,278 +13,278 @@
 
 #include <cstddef>
 
-template <class TValue, class TKey>
-class TGunHashTable
+template <class ValueType, class KeyType>
+class GunHashTable
 {
 public:
-    // A node, 0x10 bytes from TGunHashNodePool. Each bucket is a circular list whose head is a
+    // A node, 0x10 bytes from GunHashNodePool. Each bucket is a circular list whose head is a
     // node of the bucket array itself.
-    struct FNode
+    struct Node
     {
-        FNode* Next;          // +0x00
-        FNode* Prev;          // +0x04
-        TValue* Value;        // +0x08
-        unsigned long Bucket; // +0x0c bucket index; bit 31 marks a bucket head and a removed node
+        Node* next;          // +0x00
+        Node* prev;          // +0x04
+        ValueType* value;        // +0x08
+        unsigned long bucket; // +0x0c bucket index; bit 31 marks a bucket head and a removed node
     };
 
-    static constexpr unsigned long RemovedBit = 0x80000000;
+    static constexpr unsigned long REMOVED_BIT = 0x80000000;
 
     // The low 16 bits of the result, masked, select the bucket.
-    typedef unsigned long(__stdcall* FHash)(TKey Key);
-    typedef bool(__stdcall* FCompare)(TValue* Value, TKey Key);
-    // Called with a value found by the lookups of CGunAttributeTable; null in every table the
+    typedef unsigned long(__stdcall* HashFn)(KeyType key);
+    typedef bool(__stdcall* CompareFn)(ValueType* value, KeyType key);
+    // Called with a value found by the lookups of GunAttributeTable; null in every table the
     // library creates.
-    typedef void(__stdcall* FTouch)(TValue* Value);
+    typedef void(__stdcall* TouchFn)(ValueType* value);
     // ForEach stops at the first false.
-    typedef bool(__stdcall* FVisit)(TValue* Value, FNode* Node, void* Context);
-    typedef void(__stdcall* FDispose)(TValue* Value, void* Context);
+    typedef bool(__stdcall* VisitFn)(ValueType* value, Node* node, void* context);
+    typedef void(__stdcall* DisposeFn)(ValueType* value, void* context);
 
     // 0x10006170 (attribute tables) / 0x100063b0 (item lists): BucketCount is Size rounded up to
     // a power of two (one bucket is kept inside the table). Size 0 never ends; a Size above
     // 0x8000 that is not a power of two gives no buckets and a mask of 0xffff. Unused is not read
     // (the original pops it, RET 0x14); every caller passes 0x10.
-    TGunHashTable(FHash HashIn, FCompare CompareIn, FTouch TouchIn, unsigned short Size, unsigned long Unused);
+    GunHashTable(HashFn hashIn, CompareFn compareIn, TouchFn touchIn, unsigned short size, unsigned long unused);
     // 0x10006240 / 0x10006480: returns every node to the pool; values are left alone.
-    ~TGunHashTable();
+    ~GunHashTable();
 
     // 0x100062a0 (__stdcall, the table as first argument): Visit for every value not removed,
-    // bucket by bucket. Removals during the walk only mark the node (IterationDepth).
-    bool ForEach(FVisit Visit, void* Context);
+    // bucket by bucket. Removals during the walk only mark the node (m_IterationDepth).
+    bool ForEach(VisitFn visit, void* context);
     // 0x10006320 / 0x100064e0 (__stdcall, the table as first argument): Dispose for every value
     // (when both are not null), then every node is unlinked and returned, also during a walk.
-    void RemoveAll(FDispose Dispose, void* Context);
+    void RemoveAll(DisposeFn dispose, void* context);
     // 0x100066f0 (__stdcall, the table as first argument): marks Node removed and disposes of
     // its value.
-    void MarkRemoved(FNode* Node, FDispose Dispose, void* Context);
+    void MarkRemoved(Node* node, DisposeFn dispose, void* context);
     // 0x10006ad0 (__stdcall, the table as first argument; item lists): takes the value of Key out
     // of the table and returns it, null when there is none. Removed nodes met on the way are
     // unlinked.
-    TValue* Remove(TKey Key);
+    ValueType* Remove(KeyType key);
 
 protected:
     // Links a new node for Value at the front of bucket Index (inlined at every insertion of the
     // original, e.g. 0x100066b9, 0x1001b383). False when the pool has no node.
-    bool LinkFront(TValue* Value, unsigned long Index);
+    bool LinkFront(ValueType* value, unsigned long index);
     // Unlinks Node and returns it to the pool (inlined, e.g. 0x10006b0d).
-    static void UnlinkAndFree(FNode* Node);
+    static void UnlinkAndFree(Node* node);
 
 public:
-    unsigned short BucketCount;   // +0x00
-    unsigned short Mask;          // +0x02 BucketCount - 1
-    FNode* Buckets;               // +0x04 InlineBucket when BucketCount < 2
-    FCompare Compare;             // +0x08
-    FHash Hash;                   // +0x0c
-    FTouch Touch;                 // +0x10
-    FNode InlineBucket;           // +0x14
-    long Count;                   // +0x24 values in the table
-    long IterationDepth;          // +0x28 ForEach calls in progress
+    unsigned short m_BucketCount;   // +0x00
+    unsigned short m_Mask;          // +0x02 BucketCount - 1
+    Node* m_Buckets;               // +0x04 m_InlineBucket when BucketCount < 2
+    CompareFn m_Compare;             // +0x08
+    HashFn m_Hash;                   // +0x0c
+    TouchFn m_Touch;                 // +0x10
+    Node m_InlineBucket;           // +0x14
+    long m_Count;                   // +0x24 values in the table
+    long m_IterationDepth;          // +0x28 ForEach calls in progress
 };
 
 // The 0x3c-byte table object the library allocates: the hash table, a second copy of its hash
 // and compare functions, and the id of the item the table describes.
-template <class TValue, class TKey>
-class TGunTable : public TGunHashTable<TValue, TKey>
+template <class ValueType, class KeyType>
+class GunTable : public GunHashTable<ValueType, KeyType>
 {
 public:
     // 0x100069f0 (attribute tables; inlined after 0x10006170 / 0x100063b0 elsewhere, e.g.
     // 0x1000481f). Id is left for the caller. The hash table part is built inline in the original;
     // the unread fifth argument of the hash table's constructor is given as 0x10.
-    TGunTable(typename TGunHashTable<TValue, TKey>::FHash HashIn,
-              typename TGunHashTable<TValue, TKey>::FCompare CompareIn,
-              typename TGunHashTable<TValue, TKey>::FTouch TouchIn, unsigned short Size);
+    GunTable(typename GunHashTable<ValueType, KeyType>::HashFn hashIn,
+              typename GunHashTable<ValueType, KeyType>::CompareFn compareIn,
+              typename GunHashTable<ValueType, KeyType>::TouchFn touchIn, unsigned short size);
 
-    typename TGunHashTable<TValue, TKey>::FHash HashCopy;       // +0x2c written by the constructor
-    typename TGunHashTable<TValue, TKey>::FCompare CompareCopy; // +0x30 written by the constructor
-    unsigned long Id;                                           // +0x34 item id (0 for a list)
+    typename GunHashTable<ValueType, KeyType>::HashFn hashCopy;       // +0x2c written by the constructor
+    typename GunHashTable<ValueType, KeyType>::CompareFn compareCopy; // +0x30 written by the constructor
+    unsigned long id;                                           // +0x34 item id (0 for a list)
     unsigned long Field_0x38;                                   // +0x38 never written or read
 };
 
-template <class TValue, class TKey>
-TGunHashTable<TValue, TKey>::TGunHashTable(FHash HashIn, FCompare CompareIn, FTouch TouchIn,
-                                           unsigned short Size, unsigned long Unused)
+template <class ValueType, class KeyType>
+GunHashTable<ValueType, KeyType>::GunHashTable(HashFn hashIn, CompareFn compareIn, TouchFn touchIn,
+                                           unsigned short size, unsigned long unused)
 {
-    (void)Unused;
-    TGunHashNodePool::Acquire(0xfe);
-    Touch = TouchIn;
-    Hash = HashIn;
-    Compare = CompareIn;
-    Count = 0;
-    IterationDepth = 0;
-    unsigned char Bit = 15;
+    (void)unused;
+    GunHashNodePool::Acquire(0xfe);
+    m_Touch = touchIn;
+    m_Hash = hashIn;
+    m_Compare = compareIn;
+    m_Count = 0;
+    m_IterationDepth = 0;
+    unsigned char bit = 15;
     for (;;)
     {
-        Mask = (unsigned short)(1u << (Bit & 0x1f));
-        if ((Mask & Size) != 0)
+        m_Mask = (unsigned short)(1u << (bit & 0x1f));
+        if ((m_Mask & size) != 0)
             break;
-        --Bit;
+        --bit;
     }
-    if (Mask != Size)
-        Mask = (unsigned short)(1u << ((Bit + 1) & 0x1f));
-    BucketCount = Mask;
-    Mask = (unsigned short)(BucketCount - 1);
-    if (BucketCount < 2)
-        Buckets = &InlineBucket;
+    if (m_Mask != size)
+        m_Mask = (unsigned short)(1u << ((bit + 1) & 0x1f));
+    m_BucketCount = m_Mask;
+    m_Mask = (unsigned short)(m_BucketCount - 1);
+    if (m_BucketCount < 2)
+        m_Buckets = &m_InlineBucket;
     else
-        Buckets = static_cast<FNode*>(GunAlloc(BucketCount * sizeof(FNode)));
-    for (unsigned short Index = 0; Index < BucketCount; ++Index)
+        m_Buckets = static_cast<Node*>(GunAlloc(m_BucketCount * sizeof(Node)));
+    for (unsigned short index = 0; index < m_BucketCount; ++index)
     {
-        FNode* const Head = &Buckets[Index];
-        Head->Next = Head;
-        Head->Prev = Head;
-        Head->Value = nullptr;
-        Head->Bucket = Index | RemovedBit;
+        Node* const head = &m_Buckets[index];
+        head->next = head;
+        head->prev = head;
+        head->value = nullptr;
+        head->bucket = index | REMOVED_BIT;
     }
 }
 
-template <class TValue, class TKey>
-TGunHashTable<TValue, TKey>::~TGunHashTable()
+template <class ValueType, class KeyType>
+GunHashTable<ValueType, KeyType>::~GunHashTable()
 {
-    for (unsigned short Index = 0; Index < BucketCount; ++Index)
+    for (unsigned short index = 0; index < m_BucketCount; ++index)
     {
-        FNode* const Head = &Buckets[Index];
-        FNode* Node = Head->Next;
-        while (Node != Head)
+        Node* const head = &m_Buckets[index];
+        Node* node = head->next;
+        while (node != head)
         {
-            FNode* const Next = Node->Next;
-            TGunHashNodePool::Pool->Free(Node);
-            Node = Next;
+            Node* const next = node->next;
+            GunHashNodePool::s_Pool->Free(node);
+            node = next;
         }
     }
-    if (BucketCount > 1)
-        GunFree(Buckets);
-    Buckets = nullptr;
-    TGunHashNodePool::Release();
+    if (m_BucketCount > 1)
+        GunFree(m_Buckets);
+    m_Buckets = nullptr;
+    GunHashNodePool::Release();
 }
 
-template <class TValue, class TKey>
-bool TGunHashTable<TValue, TKey>::ForEach(FVisit Visit, void* Context)
+template <class ValueType, class KeyType>
+bool GunHashTable<ValueType, KeyType>::ForEach(VisitFn visit, void* context)
 {
-    ++IterationDepth;
-    for (unsigned short Index = 0; Index < BucketCount; ++Index)
+    ++m_IterationDepth;
+    for (unsigned short index = 0; index < m_BucketCount; ++index)
     {
-        FNode* const Head = &Buckets[Index];
-        for (FNode* Node = Head->Next; Node != Head; Node = Node->Next)
+        Node* const head = &m_Buckets[index];
+        for (Node* node = head->next; node != head; node = node->next)
         {
-            if ((Node->Bucket & RemovedBit) != 0)
+            if ((node->bucket & REMOVED_BIT) != 0)
                 continue;
-            if (!Visit(Node->Value, Node, Context))
+            if (!visit(node->value, node, context))
             {
-                --IterationDepth;
+                --m_IterationDepth;
                 return false;
             }
         }
     }
-    --IterationDepth;
+    --m_IterationDepth;
     return true;
 }
 
-template <class TValue, class TKey>
-void TGunHashTable<TValue, TKey>::RemoveAll(FDispose Dispose, void* Context)
+template <class ValueType, class KeyType>
+void GunHashTable<ValueType, KeyType>::RemoveAll(DisposeFn dispose, void* context)
 {
-    for (unsigned short Index = 0; Index < BucketCount; ++Index)
+    for (unsigned short index = 0; index < m_BucketCount; ++index)
     {
-        FNode* const Head = &Buckets[Index];
-        FNode* Node = Head->Next;
-        while (Node != Head)
+        Node* const head = &m_Buckets[index];
+        Node* node = head->next;
+        while (node != head)
         {
-            if (Dispose != nullptr && Node->Value != nullptr)
+            if (dispose != nullptr && node->value != nullptr)
             {
-                Dispose(Node->Value, Context);
-                Node->Value = nullptr;
+                dispose(node->value, context);
+                node->value = nullptr;
             }
-            FNode* const Next = Node->Next;
-            UnlinkAndFree(Node);
-            Node = Next;
+            Node* const next = node->next;
+            UnlinkAndFree(node);
+            node = next;
         }
     }
-    Count = 0;
+    m_Count = 0;
 }
 
-template <class TValue, class TKey>
-void TGunHashTable<TValue, TKey>::MarkRemoved(FNode* Node, FDispose Dispose, void* Context)
+template <class ValueType, class KeyType>
+void GunHashTable<ValueType, KeyType>::MarkRemoved(Node* node, DisposeFn dispose, void* context)
 {
-    if ((Node->Bucket & RemovedBit) != 0)
+    if ((node->bucket & REMOVED_BIT) != 0)
         return;
-    Node->Bucket |= RemovedBit;
-    if (Dispose != nullptr && Node->Value != nullptr)
-        Dispose(Node->Value, Context);
-    Node->Value = nullptr;
-    --Count;
+    node->bucket |= REMOVED_BIT;
+    if (dispose != nullptr && node->value != nullptr)
+        dispose(node->value, context);
+    node->value = nullptr;
+    --m_Count;
 }
 
-template <class TValue, class TKey>
-TValue* TGunHashTable<TValue, TKey>::Remove(TKey Key)
+template <class ValueType, class KeyType>
+ValueType* GunHashTable<ValueType, KeyType>::Remove(KeyType key)
 {
-    FNode* const Head = &Buckets[Hash(Key) & Mask];
-    FNode* Node = Head->Next;
-    if (Node == Head)
+    Node* const head = &m_Buckets[m_Hash(key) & m_Mask];
+    Node* node = head->next;
+    if (node == head)
         return nullptr;
     do
     {
-        FNode* const Next = Node->Next;
-        if ((Node->Bucket & RemovedBit) != 0)
+        Node* const next = node->next;
+        if ((node->bucket & REMOVED_BIT) != 0)
         {
-            UnlinkAndFree(Node);
+            UnlinkAndFree(node);
         }
         else
         {
-            TValue* const Value = Node->Value;
-            if (Compare(Value, Key))
+            ValueType* const value = node->value;
+            if (m_Compare(value, key))
             {
-                if (IterationDepth == 0)
+                if (m_IterationDepth == 0)
                 {
-                    UnlinkAndFree(Node);
-                    --Count;
-                    return Value;
+                    UnlinkAndFree(node);
+                    --m_Count;
+                    return value;
                 }
-                if ((Node->Bucket & RemovedBit) == 0)
+                if ((node->bucket & REMOVED_BIT) == 0)
                 {
-                    Node->Bucket |= RemovedBit;
-                    Node->Value = nullptr;
-                    --Count;
+                    node->bucket |= REMOVED_BIT;
+                    node->value = nullptr;
+                    --m_Count;
                 }
-                return Value;
+                return value;
             }
         }
-        Node = Next;
-    } while (Node != Head);
+        node = next;
+    } while (node != head);
     return nullptr;
 }
 
-template <class TValue, class TKey>
-bool TGunHashTable<TValue, TKey>::LinkFront(TValue* Value, unsigned long Index)
+template <class ValueType, class KeyType>
+bool GunHashTable<ValueType, KeyType>::LinkFront(ValueType* value, unsigned long index)
 {
-    FNode* const Head = &Buckets[Index];
-    FNode* const Node = static_cast<FNode*>(TGunHashNodePool::Pool->Alloc());
-    if (Node == nullptr)
+    Node* const head = &m_Buckets[index];
+    Node* const node = static_cast<Node*>(GunHashNodePool::s_Pool->Alloc());
+    if (node == nullptr)
         return false;
-    Node->Value = Value;
-    Node->Bucket = Index;
-    Node->Prev = Head;
-    Node->Next = Head->Next;
-    Head->Next = Node;
-    Node->Next->Prev = Node;
-    ++Count;
+    node->value = value;
+    node->bucket = index;
+    node->prev = head;
+    node->next = head->next;
+    head->next = node;
+    node->next->prev = node;
+    ++m_Count;
     return true;
 }
 
-template <class TValue, class TKey>
-void TGunHashTable<TValue, TKey>::UnlinkAndFree(FNode* Node)
+template <class ValueType, class KeyType>
+void GunHashTable<ValueType, KeyType>::UnlinkAndFree(Node* node)
 {
-    Node->Prev->Next = Node->Next;
-    Node->Next->Prev = Node->Prev;
-    Node->Prev = nullptr;
-    Node->Next = nullptr;
-    TGunHashNodePool::Pool->Free(Node);
+    node->prev->next = node->next;
+    node->next->prev = node->prev;
+    node->prev = nullptr;
+    node->next = nullptr;
+    GunHashNodePool::s_Pool->Free(node);
 }
 
-template <class TValue, class TKey>
-TGunTable<TValue, TKey>::TGunTable(typename TGunHashTable<TValue, TKey>::FHash HashIn,
-                                   typename TGunHashTable<TValue, TKey>::FCompare CompareIn,
-                                   typename TGunHashTable<TValue, TKey>::FTouch TouchIn,
-                                   unsigned short Size)
-    : TGunHashTable<TValue, TKey>(HashIn, CompareIn, TouchIn, Size, 0x10)
+template <class ValueType, class KeyType>
+GunTable<ValueType, KeyType>::GunTable(typename GunHashTable<ValueType, KeyType>::HashFn hashIn,
+                                   typename GunHashTable<ValueType, KeyType>::CompareFn compareIn,
+                                   typename GunHashTable<ValueType, KeyType>::TouchFn touchIn,
+                                   unsigned short size)
+    : GunHashTable<ValueType, KeyType>(hashIn, compareIn, touchIn, size, 0x10)
 {
-    HashCopy = HashIn;
-    CompareCopy = CompareIn;
+    hashCopy = hashIn;
+    compareCopy = compareIn;
 }

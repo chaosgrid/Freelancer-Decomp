@@ -11,13 +11,13 @@
 
 struct ICamera;
 
-// FUN_0054bde0 -- StarSysLoadIni's [Dust] section: remember the system dust name (pointer copy
+// FUN_0054bde0 -- StarSysLoadINI's [Dust] section: remember the system dust name (pointer copy
 // into DAT_00679794) and reset the zone-dust bookkeeping. No effect is created here; the first
 // SpaceDustUpdate does that.
-void SpaceDustSetSystemDust(CacheString const* Dust);
+void SpaceDustSetSystemDust(CacheString const* dust);
 
 // FUN_0054be20 -- StarSysLeave: release all three effects, clear both names.
 void SpaceDustShutdown();
 
 // FUN_0054beb0 -- StarSysUpdate with DAT_00679954 and the active camera.
-void SpaceDustUpdate(Universe::ISystem const* System, ICamera* Camera);
+void SpaceDustUpdate(Universe::ISystem const* system, ICamera* camera);

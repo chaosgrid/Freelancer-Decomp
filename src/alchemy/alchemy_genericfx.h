@@ -1,4 +1,4 @@
-// FGenericFxObjectBase, the base of every effect node (FxNode, emitters, fields and
+// CGenericFXObjectBase, the base of every effect node (FxNode, emitters, fields and
 // appearances): the shared COM and tree machinery, and the property set protocol. Each of the
 // 19 retail node types is its own leaf class with only the state it needs.
 //
@@ -15,23 +15,23 @@
 
 // Concrete leaves (declared in their own family headers):
 //   FxNode                                            — this file (trivial)
-//   FxSphereEmitter/FxConeEmitter/FxCubeEmitter        — alchemy_emitters.h
-//   FxAirField/FxGravityField/FxCollideField/
-//     FxRadialField/FxTurbulenceField/
-//     FLDustField/FLBeamField                          — alchemy_fields.h
-//   FxBasicAppearance/FxParticleAppearance/
-//     FxRectAppearance/FxPerpAppearance/
-//     FxMeshAppearance/FxOrientedAppearance/
-//     FLDustAppearance/FLBeamAppearance                — alchemy_appearances.h
+//   CFXSphereEmitter/CFXConeEmitter/CFXCubeEmitter        — alchemy_emitters.h
+//   CFXAirField/CFXGravityField/CFXCollideField/
+//     CFXRadialField/CFXTurbulenceField/
+//     CFLDustField/CFLBeamField                          — alchemy_fields.h
+//   CFXBasicAppearance/CFXParticleAppearance/
+//     CFXRectAppearance/CFXPerpAppearance/
+//     CFXMeshAppearance/CFXOrientedAppearance/
+//     CFLDustAppearance/CFLBeamAppearance                — alchemy_appearances.h
 //
 // Construction: alchemy_factory.cpp's CreateComponent constructs the leaf class
 // by retail component name.
 //
 // Virtual hooks a leaf overrides (no-op by default): BeginField/ApplyFieldToVel
-// (IGenericFx; the 7 field leaves, though FLBeamField keeps the no-op like retail
-// LAB_0620ed20/30) and OnAfterIntegrate (protected; FxMeshAppearance only, for the
+// (IGenericFx; the 7 field leaves, though CFLBeamField keeps the no-op like retail
+// LAB_0620ed20/30) and OnAfterIntegrate (protected; CFXMeshAppearance only, for the
 // Extra2/PoseMeshExtra2 case). The emitter machinery (FUN_06245bf0 and the shape
-// samplers) lives on FFxEmitterBase in alchemy_emitters.h.
+// samplers) lives on CFXEmitterBase in alchemy_emitters.h.
 //
 // BuildDefaultAppearanceRamps() is a non-virtual helper the perp and dust ctors call
 // after base construction; basic, rect, oriented and beam have their own builders in
@@ -42,10 +42,10 @@ namespace AlchemyImpl
     // the other modules' {Name, Crc} queries. The appearance texture path
     // (FUN_06244b80 / FUN_06244df0) always passes the name "???"
     // (DAT_06255804) and the descriptor's texture CRC.
-    struct FFxTextureKey
+    struct FXTextureKey
     {
-        const char* Name;
-        unsigned long Crc;
+        const char* name;
+        unsigned long crc;
     };
 
     // Retail ImpFxTexInfo (FDUMP path "...\Src\ALIL\ImpFxTexInfo.cpp"): the
@@ -54,83 +54,83 @@ namespace AlchemyImpl
     // CRC comes from the appearance descriptor (+0x64), which the
     // descriptor's name property 0x1BA23359 sets to GetCRC32(name)
     // (e.g. LAB_062328c0 on the perp descriptor).
-    struct FFxTextureWrapper
+    struct FXTextureWrapper
     {
-        unsigned long TexCrc;     // +0x00
-        int Handle;               // +0x04 ITextureLibrary +0x34 id, -1 = none
+        unsigned long m_TexCRC;     // +0x00
+        int m_Handle;               // +0x04 ITextureLibrary +0x34 id, -1 = none
         // +0x08..+0x18: ITextureLibrary +0x70 GetFrame output -- the frame's texture
         // dword, then its UV rect. The draw fills read [1..4] as floats and copy [0]
         // out bitwise.
-        float Frame[5];
-        int FrameCount;           // +0x1C ITextureLibrary +0x68
+        float m_Frame[5];
+        int m_FrameCount;           // +0x1C ITextureLibrary +0x68
         // +0x20: zeroed by FUN_06244b20; no other access in alchemy.dll (every
         // `+ 0xd4]` operand on an appearance is a vtable call). TODO: meaning unknown.
-        unsigned long Flags; // +0x20: the "T<n>_flags" dword of the unreferenced loader LAB_06244bd0; zeroed by
+        unsigned long m_Flags; // +0x20: the "T<n>_flags" dword of the unreferenced loader LAB_06244bd0; zeroed by
                              // FUN_06244b20, never read
 
-        FFxTextureWrapper();                        // FUN_06244b20
+        FXTextureWrapper();                        // FUN_06244b20
         void ReleaseHandle();                       // FUN_06244b50
-        void SetTexture(const FFxTextureKey* Key);  // FUN_06244b80
+        void SetTexture(const FXTextureKey* key);  // FUN_06244b80
         void Resolve();                             // FUN_06244df0
-        void Advance(const float& Dt);              // FUN_06244ef0
-        void LookupFrame(int FrameIndex, float* Out); // FUN_06244f30
+        void Advance(const float& dt);              // FUN_06244ef0
+        void LookupFrame(int frameIndex, float* out); // FUN_06244f30
     };
 
     // One case of a billboard descriptor's bool setter (descriptor vt+0x20): the hash and
     // the Flags (descriptor +0x60) bit it sets or clears. Mask 0 = accepted and ignored
     // (the beam's 0x03503B61 / 0xE2F60EEB / 0x0ABE0402 jump straight to `return 0`).
-    struct FDescriptorFlagBit
+    struct DescriptorFlagBit
     {
-        unsigned long Hash;
-        unsigned long Mask;
+        unsigned long hash;
+        unsigned long mask;
     };
 
-    class FGenericFxObjectBase : public IGenericFx
+    class CGenericFXObjectBase : public IGenericFx
     {
         // IntegratePool and ApplyFieldsToPool (alchemy_common.cpp) walk the instance
-        // list and IntegratePool drops LiveInstanceCount_ on expiry.
-        friend void IntegratePool(FGenericFxObjectBase* Owner, FAppearancePool* Pool, const float& Dt);
-        friend void ApplyFieldsToPool(FGenericFxObjectBase* Owner, bool bLiveItemsOnly);
+        // list and IntegratePool drops m_LiveInstanceCount on expiry.
+        friend void IntegratePool(CGenericFXObjectBase* owner, AppearancePool* pool, const float& dt);
+        friend void ApplyFieldsToPool(CGenericFXObjectBase* owner, bool liveItemsOnly);
 
     public:
-        FGenericFxObjectBase(const char* PrimaryIid, const char* FactoryName);
-        virtual ~FGenericFxObjectBase() noexcept(false);
+        CGenericFXObjectBase(const char* primaryIID, const char* factoryName);
+        virtual ~CGenericFXObjectBase() noexcept(false);
 
-        GENRESULT DACOM_API QueryInterface(const char* Iid, void** Out) override;
-        unsigned long DACOM_API AddRef() override { return ++RefCount_; }
+        Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
+        unsigned long DACOM_API AddRef() override { return ++m_RefCount; }
         unsigned long DACOM_API Release() override;
 
         // Outer +0x0C, CloneNode: each leaf class overrides it with its retail clone.
         // FUN_062401a0, the shared node-base compose (node vtable slot 2). The mesh
         // appearance overrides it with FUN_06225240 (compose, then pose its meshes).
-        GENRESULT DACOM_API ComposeNodeTransform(void* Unused, const Transform* Parent) override;
+        Genresult DACOM_API ComposeNodeTransform(void* unused, const Transform* parent) override;
         // Per-node update. FUN_06240180 (node vtable slot 3): TickLifetime(Dt) through the
-        // object's own vtable. FLBeamAppearance and the three emitters override it
+        // object's own vtable. CFLBeamAppearance and the three emitters override it
         // (FUN_0620de30; LAB_0621b9d0 / LAB_0621d360 / LAB_0623bcf0).
-        GENRESULT DACOM_API UpdateNode(float Dt) override;
+        Genresult DACOM_API UpdateNode(float dt) override;
         // Outer +0x18, the per-node draw. FUN_062403f0 (node vtable slot 4 default)
         // returns 0. The appearances override it with their draw.
-        GENRESULT DACOM_API DrawOrEnqueue() override { return GR_OK; }
+        Genresult DACOM_API DrawOrEnqueue() override { return GR_OK; }
         // Outer +0x1C (FxNode LAB_062026a0 and every sibling): `[node+4] >> 31`.
-        GENRESULT DACOM_API IsNodeDead() override
+        Genresult DACOM_API IsNodeDead() override
         {
-            return (GENRESULT)(NodeFlags_ >> 31);
+            return (Genresult)(m_NodeFlags >> 31);
         }
         // Outer +0x20 / +0x24 (FxNode LAB_062026d0 / LAB_062026f0): the flags dword.
-        GENRESULT DACOM_API GetNodeFlags(unsigned long* Out) override
+        Genresult DACOM_API GetNodeFlags(unsigned long* out) override
         {
-            *Out = NodeFlags_;
+            *out = m_NodeFlags;
             return GR_OK;
         }
-        GENRESULT DACOM_API SetNodeFlags(unsigned long Flags) override
+        Genresult DACOM_API SetNodeFlags(unsigned long flags) override
         {
-            NodeFlags_ = Flags;
+            m_NodeFlags = flags;
             return GR_OK;
         }
-        IDAComponent* DACOM_API GetAttachParent() override { return AttachParent_; }
-        IDAComponent* DACOM_API GetFirstChild() override { return FirstChild_; }
-        IDAComponent* DACOM_API GetPrevSibling() override { return PrevSibling_; }
-        IDAComponent* DACOM_API GetNextSibling() override { return NextSibling_; }
+        IDAComponent* DACOM_API GetAttachParent() override { return m_AttachParent; }
+        IDAComponent* DACOM_API GetFirstChild() override { return m_FirstChild; }
+        IDAComponent* DACOM_API GetPrevSibling() override { return m_PrevSibling; }
+        IDAComponent* DACOM_API GetNextSibling() override { return m_NextSibling; }
         // Outer +0x38 returns one constant per family: FxNode 0x190 (LAB_06202740); every
         // appearance 0x64 (beam 0620dfa0, dust 06212300, basic 06218e80, 06226f60, 0622ea90,
         // 06231ea0, 062357c0, 0623ad10); every field 0xc8 (0620eaa0, 06213880, air 06214900,
@@ -139,195 +139,195 @@ namespace AlchemyImpl
         // port has no family base classes, so the family tag bytes (+0x94..+0x96) select it.
         int DACOM_API GetSortKey() override
         {
-            if (bIsAppearanceNode_ != 0)
+            if (m_IsAppearanceNode != 0)
                 return 0x64;
-            if (bIsFieldNode_ != 0)
+            if (m_IsFieldNode != 0)
                 return 0xc8;
-            if (bIsEmitterNode_ != 0)
+            if (m_IsEmitterNode != 0)
                 return 0x12c;
             return 0x190;
         }
         // FUN_062400f0 / FUN_062400b0 (node vtable slots 6 / 5).
-        GENRESULT DACOM_API SetNodeTransform(unsigned long Index, const Transform* Source) override;
-        GENRESULT DACOM_API GetNodeTransform(unsigned long Index, Transform** OutSlot) override;
+        Genresult DACOM_API SetNodeTransform(unsigned long index, const Transform* source) override;
+        Genresult DACOM_API GetNodeTransform(unsigned long index, Transform** outSlot) override;
         // Age_ += Dt; latches the expired bit once Age_ > Duration_ (strictly).
-        GENRESULT DACOM_API TickLifetime(float Dt) override;
-        GENRESULT DACOM_API SetParent(IDAComponent* Parent) override
+        Genresult DACOM_API TickLifetime(float dt) override;
+        Genresult DACOM_API SetParent(IDAComponent* parent) override
         {
-            AttachParent_ = Parent;
+            m_AttachParent = parent;
             return GR_OK;
         }
-        GENRESULT DACOM_API SetFirstChild(IDAComponent* Child) override
+        Genresult DACOM_API SetFirstChild(IDAComponent* child) override
         {
-            FirstChild_ = Child;
+            m_FirstChild = child;
             return GR_OK;
         }
-        GENRESULT DACOM_API SetPrevSibling(IDAComponent* Prev) override
+        Genresult DACOM_API SetPrevSibling(IDAComponent* prev) override
         {
-            PrevSibling_ = Prev;
+            m_PrevSibling = prev;
             return GR_OK;
         }
-        GENRESULT DACOM_API SetNextSibling(IDAComponent* Next) override
+        Genresult DACOM_API SetNextSibling(IDAComponent* next) override
         {
-            NextSibling_ = Next;
+            m_NextSibling = next;
             return GR_OK;
         }
         // Outer +0x58..+0x6C (FxNode LAB_062027c0..LAB_06202860): get/set of node+0x8c,
         // +0x84 and +0x88 -- see the block comment in IGenericFx (alchemy_types.h).
-        GENRESULT DACOM_API GetNodeOuterTime(float* Out) override
+        Genresult DACOM_API GetNodeOuterTime(float* out) override
         {
-            *Out = AppearanceOuterTime_;
+            *out = m_AppearanceOuterTime;
             return GR_OK;
         }
-        GENRESULT DACOM_API SetNodeOuterTime(float OuterTime) override
+        Genresult DACOM_API SetNodeOuterTime(float outerTime) override
         {
-            AppearanceOuterTime_ = OuterTime;
+            m_AppearanceOuterTime = outerTime;
             return GR_OK;
         }
-        GENRESULT DACOM_API GetNodeAge(float* Out) override
+        Genresult DACOM_API GetNodeAge(float* out) override
         {
-            *Out = Age_;
+            *out = m_Age;
             return GR_OK;
         }
-        GENRESULT DACOM_API SetNodeAge(float Age) override
+        Genresult DACOM_API SetNodeAge(float age) override
         {
-            Age_ = Age;
+            m_Age = age;
             return GR_OK;
         }
 
         // FUN_06215f40 / FUN_0620e430 / FUN_0620be90. Not at +0x68 (that is
         // GetSubtreeDuration); declared at the end of IGenericFx.
-        GENRESULT DACOM_API EmitOne(const float* Six, float Age,
-                                    float Duration) override;
+        Genresult DACOM_API EmitOne(const float* six, float age,
+                                    float duration) override;
         // Outer +0x68 (FxNode LAB_06202840): node+0x88.
-        GENRESULT DACOM_API GetSubtreeDuration(float* OutSeconds) override
+        Genresult DACOM_API GetSubtreeDuration(float* outSeconds) override
         {
-            *OutSeconds = Duration_;
+            *outSeconds = m_Duration;
             return GR_OK;
         }
         // Outer +0x6C (FxNode LAB_06202860).
-        GENRESULT DACOM_API SetNodeDuration(float Value) override
+        Genresult DACOM_API SetNodeDuration(float value) override
         {
-            Duration_ = Value;
+            m_Duration = value;
             return GR_OK;
         }
         // Outer +0x70 (beam LAB_0620def0, field LAB_0620e9f0): the factory name.
-        const char* DACOM_API GetFxFactoryName() override { return PropertySet_->ClassName.Buffer; }
+        const char* DACOM_API GetFXFactoryName() override { return m_PropertySet->m_ClassName.m_Buffer; }
         // Outer +0x74 / +0x78 / +0x7C (FxNode LAB_062028b0 / LAB_062028d0 / FUN_062028f0):
         // tail jumps into the property set's outer +0x14 / +0x10 / +0xC (Node_Name hash,
         // buffer, assign). The name belongs to the shared set, so a clone renames its
         // archetype too.
-        GENRESULT DACOM_API GetInstanceNameHash(unsigned long* Out) override
+        Genresult DACOM_API GetInstanceNameHash(unsigned long* out) override
         {
-            return PropertySet_->GetInstanceNameHash(Out);
+            return m_PropertySet->GetInstanceNameHash(out);
         }
-        GENRESULT DACOM_API GetInstanceName(const char** Out) override
+        Genresult DACOM_API GetInstanceName(const char** out) override
         {
-            return PropertySet_->GetInstanceName(Out);
+            return m_PropertySet->GetInstanceName(out);
         }
-        GENRESULT DACOM_API SetInstanceName(const char* Name) override
+        Genresult DACOM_API SetInstanceName(const char* name) override
         {
-            return PropertySet_->SetInstanceName(Name);
+            return m_PropertySet->SetInstanceName(name);
         }
         // Outer +0x80 (FxNode 06202880 and its fourteen twins): the set's outer, AddRef'd.
-        GENRESULT DACOM_API GetPropertySet(IFxNodePropertySet** Out) override
+        Genresult DACOM_API GetPropertySet(IFxNodePropertySet** out) override
         {
-            *Out = PropertySet_;
-            PropertySet_->AddRef();
+            *out = m_PropertySet;
+            m_PropertySet->AddRef();
             return GR_OK;
         }
         // Outer +0x84 / +0x88 (FxNode LAB_06202910 / LAB_06202930): node+0x90.
-        GENRESULT DACOM_API GetNodeLodInput(float* Out) override
+        Genresult DACOM_API GetNodeLODInput(float* out) override
         {
-            *Out = LodInput_;
+            *out = m_LODInput;
             return GR_OK;
         }
-        GENRESULT DACOM_API SetNodeLodInput(float LodInput) override
+        Genresult DACOM_API SetNodeLODInput(float lodInput) override
         {
-            LodInput_ = LodInput;
+            m_LODInput = lodInput;
             return GR_OK;
         }
         // Outer +0x8C for every node that has no sphere (FxNode FUN_06202950, cone emitter
         // LAB_0621c430, field LAB_0620ecb0): 0xfffffff9, nothing written. Every appearance
         // overrides it.
-        GENRESULT DACOM_API GetBoundingSphere(float* /*OutSphere*/) override
+        Genresult DACOM_API GetBoundingSphere(float* /*OutSphere*/) override
         {
-            return (GENRESULT)0xfffffff9;
+            return (Genresult)0xfffffff9;
         }
         // Outer +0x90 / +0x94 / +0x98 (FxNode LAB_06202960 / 980 / 9a0): the family tag
         // bytes node+0x94 (appearance) / +0x95 (emitter) / +0x96 (field).
-        GENRESULT DACOM_API GetIsAppearance(unsigned char* Out) override
+        Genresult DACOM_API GetIsAppearance(unsigned char* out) override
         {
-            *Out = bIsAppearanceNode_;
+            *out = m_IsAppearanceNode;
             return GR_OK;
         }
-        GENRESULT DACOM_API GetIsEmitter(unsigned char* Out) override
+        Genresult DACOM_API GetIsEmitter(unsigned char* out) override
         {
-            *Out = bIsEmitterNode_;
+            *out = m_IsEmitterNode;
             return GR_OK;
         }
-        GENRESULT DACOM_API GetIsField(unsigned char* Out) override
+        Genresult DACOM_API GetIsField(unsigned char* out) override
         {
-            *Out = bIsFieldNode_;
+            *out = m_IsFieldNode;
             return GR_OK;
         }
-        GENRESULT DACOM_API EndField() override { return GR_OK; }
-        GENRESULT DACOM_API FillBatchedGeometry() override { return GR_OK; }
+        Genresult DACOM_API EndField() override { return GR_OK; }
+        Genresult DACOM_API FillBatchedGeometry() override { return GR_OK; }
         // Batch begin / end-and-draw (IGenericFx, retail appearance +0x9C / +0xA0). The four
         // batched appearance kinds override them. Every other appearance reaches the
         // appearance node defaults (node vtable 0x0624fbd0 slots +0x4c / +0x50): FUN_06244690
         // and FUN_062446a0 return 0, no side effect. (FillBatchedGeometry's default above is
         // the third one, FUN_062446b0.)
-        GENRESULT DACOM_API BeginBatchedDraw(unsigned long /*Verts*/,
+        Genresult DACOM_API BeginBatchedDraw(unsigned long /*Verts*/,
                                              unsigned long /*Indices*/) override
         {
             return GR_OK;
         }
-        GENRESULT DACOM_API EndBatchedDraw() override { return GR_OK; }
+        Genresult DACOM_API EndBatchedDraw() override { return GR_OK; }
         // Appearance +0xA8: every retail body returns 0xfffffff9.
-        GENRESULT DACOM_API Pad42() override { return (GENRESULT)0xfffffff9; }
+        Genresult DACOM_API Pad42() override { return (Genresult)0xfffffff9; }
         // FUN_06244430, inner +0x5c / appearance +0xB0 (remove a field): the unchecked
         // iterator starts at the by-value argument itself. Retail's malformed algorithm is
         // kept, not a search by field or index.
-        GENRESULT DACOM_API RemoveField(IDAComponent* Field) override;
+        Genresult DACOM_API RemoveField(IDAComponent* field) override;
         // Appearance +0xB4 (FUN_06244580 via a this+0xc thunk, basic LAB_062195a0): begins
         // every associated field.
-        GENRESULT DACOM_API BeginFields() override;
+        Genresult DACOM_API BeginFields() override;
         // Appearance +0xB8 (FUN_062445c0 via a this+0xc thunk, basic LAB_062195b0): will a
         // particle spawned with (Six, Age, Duration) survive this frame's fields?
-        GENRESULT DACOM_API TestParticleSpawn(const float* Six, float Age, float Duration) override;
+        Genresult DACOM_API TestParticleSpawn(const float* six, float age, float duration) override;
         // Appearance +0xBC: the spawn. Every appearance has its own body (basic
         // FUN_06215f40, rect FUN_0623b410, perp FUN_06235db0, oriented FUN_0622bd80,
         // beam FUN_0620e430, dust FUN_06212700, particle FUN_0622f6a0, mesh
         // FUN_06224c20) and overrides it; this default spawns nothing.
-        GENRESULT DACOM_API SpawnParticle(const float* /*Six*/, float /*Age*/,
+        Genresult DACOM_API SpawnParticle(const float* /*Six*/, float /*Age*/,
                                           float /*Duration*/) override
         {
             return GR_OK;
         }
         // Appearance +0xC0 (FUN_06244660 via a this+0xc thunk, basic LAB_062195d0): ends
         // every associated field (field +0xa0).
-        GENRESULT DACOM_API EndFields() override;
+        Genresult DACOM_API EndFields() override;
         // Appearance +0xC4 / +0xC8 (basic LAB_062195e0 / LAB_06219600): INC / DEC of
         // node+0xb0. Only appearance vtables have these slots in retail.
-        GENRESULT DACOM_API AddEmitterRef() override
+        Genresult DACOM_API AddEmitterRef() override
         {
-            ++EmitterRefCount_;
+            ++m_EmitterRefCount;
             return GR_OK;
         }
-        GENRESULT DACOM_API ReleaseEmitterRef() override
+        Genresult DACOM_API ReleaseEmitterRef() override
         {
-            --EmitterRefCount_;
+            --m_EmitterRefCount;
             return GR_OK;
         }
 
-        GENRESULT DACOM_API GetLiveInstanceCount(unsigned long* Out) override;
-        GENRESULT DACOM_API GetQueuedVertCount(unsigned long* Out) override;
-        GENRESULT DACOM_API GetQueuedIndexCount(unsigned long* Out) override;
+        Genresult DACOM_API GetLiveInstanceCount(unsigned long* out) override;
+        Genresult DACOM_API GetQueuedVertCount(unsigned long* out) override;
+        Genresult DACOM_API GetQueuedIndexCount(unsigned long* out) override;
 
-        GENRESULT DACOM_API SetLiveInstanceCount(unsigned long Count) override
+        Genresult DACOM_API SetLiveInstanceCount(unsigned long count) override
         {
-            LiveInstanceCount_ = Count;
+            m_LiveInstanceCount = count;
             return GR_OK;
         }
 
@@ -335,68 +335,68 @@ namespace AlchemyImpl
         // node went through InitializeFromFactory or InitNodeFromArchetype. The property
         // protocol is the set's (IFxNodePropertySet, alchemy_types.h); each node class's
         // CreatePropertySet builds its own set class.
-        FFxNodePropertySet* NodePropertySet() const { return PropertySet_; }
+        CFXNodePropertySet* NodePropertySet() const { return m_PropertySet; }
 
         // FUN_0623fde0 (node vtable slot 1, called by every node factory after
         // construction): create this class's property set (slot +0x48, CreatePropertySet),
         // give it the class name (the creation descriptor's +4 name, hashed), then
-        // Duration = set LifeSpan. A null descriptor FDUMPs "you should set DACOMDESC for
+        // Duration = set m_LifeSpan. A null descriptor FDUMPs "you should set DACOMDESC for
         // create FxNode" and skips the name.
-        GENRESULT InitializeFromFactory(const FAggDesc8* Desc);
+        Genresult InitializeFromFactory(const AggDesc8* desc);
 
         // Retail IFxEmitter+0x9C (this, appearance). One slot; last wins. No emit.
-        GENRESULT DACOM_API AssociateAppearance(IDAComponent* Appearance) override;
+        Genresult DACOM_API AssociateAppearance(IDAComponent* appearance) override;
 
         // Retail IFxAppearance+0xAC = FUN_062443b0: AddRef, insert at end of the
         // field vector (node+0x98 object, begin +0x9c / end +0xa0), Release. A null
         // field is stored too. Walk is FUN_06244580, not last-wins.
-        GENRESULT DACOM_API AssociateField(IDAComponent* Field) override;
+        Genresult DACOM_API AssociateField(IDAComponent* field) override;
 
         IDAComponent* DACOM_API GetAssociatedField() override;
-        GENRESULT DACOM_API GetAssociatedFieldCount(unsigned long* Out) override
+        Genresult DACOM_API GetAssociatedFieldCount(unsigned long* out) override
         {
-            *Out = FieldCount_;
+            *out = m_FieldCount;
             return GR_OK;
         }
-        GENRESULT DACOM_API GetAssociatedFieldAt(unsigned long Index, IDAComponent** Out) override;
+        Genresult DACOM_API GetAssociatedFieldAt(unsigned long index, IDAComponent** out) override;
         // Internal field-update loops borrow a vector entry directly in retail.
-        unsigned long BorrowAssociatedFieldCount() const { return FieldCount_; }
-        IDAComponent* BorrowAssociatedFieldAt(unsigned long Index);
+        unsigned long BorrowAssociatedFieldCount() const { return m_FieldCount; }
+        IDAComponent* BorrowAssociatedFieldAt(unsigned long index);
         // FUN_06226600: the shift-erase ApplyFieldsToPool uses when a field's +0x1C reports it
         // dead. Not part of IGenericFx.
-        IDAComponent** EraseAssociatedField(IDAComponent** Position);
+        IDAComponent** EraseAssociatedField(IDAComponent** position);
         // FUN_06244120 (the appearance archetype copy base, called by all eight
         // appearance clone ctors) after FUN_0623fc30: vector<ComPtr> operator= of the
         // field list (node+0x98).
-        void CopyAssociatedFieldsFrom(FGenericFxObjectBase* Source);
-        const FAppearanceRampDescriptor* DACOM_API GetAppearanceRampDescriptor() override
+        void CopyAssociatedFieldsFrom(CGenericFXObjectBase* source);
+        const CAppearanceRampDescriptor* DACOM_API GetAppearanceRampDescriptor() override
         {
-            return Descriptor_;
+            return m_Descriptor;
         }
 
         // node+0x8c, the same storage as Get/SetNodeOuterTime.
-        float DACOM_API GetAppearanceOuterTime() override { return AppearanceOuterTime_; }
-        GENRESULT DACOM_API SetAppearanceOuterTime(float Time) override
+        float DACOM_API GetAppearanceOuterTime() override { return m_AppearanceOuterTime; }
+        Genresult DACOM_API SetAppearanceOuterTime(float time) override
         {
-            AppearanceOuterTime_ = Time;
+            m_AppearanceOuterTime = time;
             return GR_OK;
         }
 
         // The billboard blend pair (descriptor +0x68/+0x6c) is the constant {5 SRCALPHA,
         // 2 ONE} every retail descriptor builder writes; no property overrides it.
 
-        // The field leaves (alchemy_fields.h) override these; FLBeamField keeps the
+        // The field leaves (alchemy_fields.h) override these; CFLBeamField keeps the
         // no-op, as retail's does.
         void DACOM_API BeginField(IDAComponent* /*Appearance*/) override {}
         void DACOM_API ApplyFieldToVel(float* /*PosVel6*/, float* /*Age*/) override {}
 
         // Read-only head of this instance's particle list (node+0xd8).
-        const FPooledParticle* GetFirstInstanceParticle() const { return InstanceListHead_; }
+        const PooledParticle* GetFirstInstanceParticle() const { return m_InstanceListHead; }
 
         // Retail outer +4 / +8: the batch-list links FUN_06201c70 writes (prev, next) and
-        // FUN_06201cc0 walks through [outer+8]. See FBatchList (alchemy_types.h).
-        IGenericFx* BatchPrev_ = nullptr;
-        IGenericFx* BatchNext_ = nullptr;
+        // FUN_06201cc0 walks through [outer+8]. See BatchList (alchemy_types.h).
+        IGenericFx* m_BatchPrev = nullptr;
+        IGenericFx* m_BatchNext = nullptr;
 
         // FUN_0623fc30 -- the node-base half of every class's archetype copy constructor
         // (FUN_06244120 / FUN_06244f90 / FUN_06245b30, 18 callers). Duration_ =
@@ -404,12 +404,12 @@ namespace AlchemyImpl
         // archetype's copied and AddRef'd, +0x80 copied: the clone shares the archetype's
         // property set. The billboard set cache (node+0xf0, dust +0xe8) follows it, as
         // every appearance clone ctor copies it (basic FUN_06215d80).
-        void InitNodeFromArchetype(FGenericFxObjectBase* Archetype);
+        void InitNodeFromArchetype(CGenericFXObjectBase* archetype);
 
         // FUN_06244120, the appearance copy base all eight appearance clones call:
-        // FUN_0623fc30, the appearance set cache +0xa8 copied (PropertySet_ here), then the
+        // FUN_0623fc30, the appearance set cache +0xa8 copied (m_PropertySet here), then the
         // field list (+0x98) assigned from the archetype's (CopyAssociatedFieldsFrom).
-        void InitAppearanceFromArchetype(FGenericFxObjectBase* Archetype);
+        void InitAppearanceFromArchetype(CGenericFXObjectBase* archetype);
 
         // FUN_0623ffb0 -- node vtable slot 7 (+0x1c), shared by all 21 node vtables:
         // Out12 = GeneralInverse(Other's composed transform) * this node's composed
@@ -418,48 +418,48 @@ namespace AlchemyImpl
         // the outer vtables do forward +0x44 to it (FxNode LAB_06202770), but the port's
         // +0x44 is TickLifetime and every known caller reaches this through the node
         // sub-object (emitter body FUN_06245bf0, gravity field Begin, ...).
-        GENRESULT ComputeRelativeTransform(IDAComponent* Other, Transform* Out);
+        Genresult ComputeRelativeTransform(IDAComponent* other, Transform* out);
 
         // [[this+0x80]+0x24]: the property set's Node_Transform IAnimatedTransform (the
         // set constructor's default FxAnimatedTransform, filled in place by FUN_062280a0
         // when the .ale has the property). No reference is added.
-        virtual IAnimatedTransform* FindNodeAnimatedTransform() const { return PropertySet_->Transform; }
+        virtual IAnimatedTransform* FindNodeAnimatedTransform() const { return m_PropertySet->m_Transform; }
 
     protected:
-        // Node slot +0x48: create this class's property set. The base body is FLBeamField's
+        // Node slot +0x48: create this class's property set. The base body is CFLBeamField's
         // FUN_06244fb0 (a base set under the field vtables 0x0624fda8 / 0x0624fcf0); every
         // other class, FxNode included (FUN_0623ff00), overrides it with its own creator.
         virtual void CreatePropertySet();
         // Store a freshly created set the way every creator does (Release the old +0x7c,
         // store and AddRef the new, Release the creation reference) and cache it (+0x80
         // and the class caches).
-        void AdoptPropertySet(FFxNodePropertySet* Set);
+        void AdoptPropertySet(CFXNodePropertySet* set);
         // Port-only: the class cache (retail +0x9c / +0xa8 / +0xf0) of a leaf that keeps a
-        // typed pointer next to PropertySet_; called whenever PropertySet_ changes.
+        // typed pointer next to m_PropertySet; called whenever m_PropertySet changes.
         virtual void OnPropertySetChanged();
 
         // The particle list at node+0xd8 = {head +0xd8, tail +0xdc, pool +0xe0,
-        // count +0xe4} is InstanceListHead_ / InstanceListTail_ / the leaf's pool /
-        // LiveInstanceCount_. These two helpers are the list operations the four
+        // count +0xe4} is m_InstanceListHead / m_InstanceListTail / the leaf's pool /
+        // m_LiveInstanceCount. These two helpers are the list operations the four
         // billboard appearances (basic, rect, perp, oriented) share; retail compiles
         // a copy per class.
         //
         // SpawnListParticle: basic FUN_06215f40, rect FUN_0623b410 + FUN_0623a2e0,
         // perp FUN_06235db0 + FUN_06234ab0, oriented FUN_0622bd80. Returns the new
         // particle (the list tail) so perp can seed its axis.
-        FPooledParticle* SpawnListParticle(FAppearancePool* Pool, const float* Six, const float& Age,
-                                           const float& Duration);
-        FPooledParticle* EraseListParticle(FAppearancePool* Pool, FPooledParticle* Particle);
-        void EvictOldestListParticle(FAppearancePool* Pool);
+        PooledParticle* SpawnListParticle(AppearancePool* pool, const float* six, const float& age,
+                                           const float& duration);
+        PooledParticle* EraseListParticle(AppearancePool* pool, PooledParticle* particle);
+        void EvictOldestListParticle(AppearancePool* pool);
 
         void ReleaseAssociatedFields();
-        void DestroyListAppearance(FAppearancePool* Pool);
+        void DestroyListAppearance(AppearancePool* pool);
         void ReleaseRectFields();
         void DetachRectList();
         void ReleaseRectPropertySet();
         unsigned long ResolveLiveInstanceCount() const;
 
-        unsigned long RefCount_;
+        unsigned long m_RefCount;
 
         // Node-base +0x4 (FUN_0623fb80 zeroes it), the node flags:
         //   0x1 -- lifetime over (TickLifetime, LAB_06240150: Age_ > Duration_),
@@ -469,87 +469,87 @@ namespace AlchemyImpl
         //          0); the next compose clears it and keeps the value.
         // The sign bit means "dead" (IsNodeDead, outer +0x1C); the emitter body
         // FUN_06245bf0 tests it on itself.
-        unsigned long NodeFlags_;
+        unsigned long m_NodeFlags;
 
-        const char* PrimaryIid_;
-        const char* FactoryName_;
+        const char* m_PrimaryIID;
+        const char* m_FactoryName;
         // Retail node +0x7c (the set's outer, AddRef'd) / +0x80 (the set): one pointer
         // holding one reference. Null until InitializeFromFactory or InitNodeFromArchetype.
-        FFxNodePropertySet* PropertySet_;
-        IDAComponent* AssociatedAppearance_;
-        IDAComponent** AssociatedFields_;
-        unsigned long FieldCount_;
-        unsigned long FieldCapacity_;
-        IDAComponent* AttachParent_;
-        IDAComponent* FirstChild_;
-        IDAComponent* PrevSibling_;
-        IDAComponent* NextSibling_;
-        unsigned long LiveInstanceCount_;
+        CFXNodePropertySet* m_PropertySet;
+        IDAComponent* m_AssociatedAppearance;
+        IDAComponent** m_AssociatedFields;
+        unsigned long m_FieldCount;
+        unsigned long m_FieldCapacity;
+        IDAComponent* m_AttachParent;
+        IDAComponent* m_FirstChild;
+        IDAComponent* m_PrevSibling;
+        IDAComponent* m_NextSibling;
+        unsigned long m_LiveInstanceCount;
 
         // Node-base +0x1c: the raw (local) transform, identity from FUN_0623fb80. The
         // compose overwrites it with the evaluated Node_Transform while flag 0x4 is clear;
         // SetNodeTransform(1) sets it and flag 0x4.
-        Transform NodeLocalXform_;
+        Transform m_NodeLocalXform;
         // Node-base +0x4c: the composed (world) transform, identity from FUN_0623fb80.
         // Written by the compose FUN_062401a0 and by SetNodeTransform(0); read through
         // GetNodeTransform(0) and by every emitter / appearance / bounds consumer.
-        Transform NodeWorldXform_;
+        Transform m_NodeWorldXform;
 
         // Node-base +0x90, 1.0f from FUN_0623fb80; outer +0x84/+0x88.
-        float LodInput_;
+        float m_LODInput;
         // Node-base +0x94 / +0x95 / +0x96, zero from FUN_0623fb80; the family
         // constructors set one of them (see IGenericFx::GetIsAppearance). The appearance
-        // and field leaves set theirs in this class's constructor from PrimaryIid_
+        // and field leaves set theirs in this class's constructor from m_PrimaryIID
         // (retail sets them in the shared appearance init FUN_06244360 and in each field
-        // constructor), FFxEmitterBase sets +0x95.
-        unsigned char bIsAppearanceNode_;
-        unsigned char bIsEmitterNode_;
-        unsigned char bIsFieldNode_;
+        // constructor), CFXEmitterBase sets +0x95.
+        unsigned char m_IsAppearanceNode;
+        unsigned char m_IsEmitterNode;
+        unsigned char m_IsFieldNode;
         // Appearance node+0xb0 (outer +0xbc): how many emitters feed this appearance
         // (AddEmitterRef / ReleaseEmitterRef). Zero-initialised like the rest of the
         // appearance block.
-        long EmitterRefCount_;
+        long m_EmitterRefCount;
 
         // Node+0xd8 / +0xdc: this instance's own live-particle list, threaded through
-        // FPooledParticle::Next/Prev; separate from the pool's own used/free links.
+        // PooledParticle::Next/Prev; separate from the pool's own used/free links.
         // Retail: link FUN_06215f40, age FUN_062188c0, unlink+free FUN_06217ae0, field
         // walk FUN_06218780, destructor erase FUN_06219070.
-        FPooledParticle* InstanceListHead_;
-        FPooledParticle* InstanceListTail_;
+        PooledParticle* m_InstanceListHead;
+        PooledParticle* m_InstanceListTail;
 
         // Node +0x84 / +0x88. FUN_0623fb80 seeds Age_ = 0 and Duration_ = 100.0f;
         // InitializeFromFactory / InitNodeFromArchetype then copy Node_LifeSpan (default
         // 3.0f from FUN_0623f7b0) into Duration_.
-        float Age_;
-        float Duration_;
+        float m_Age;
+        float m_Duration;
 
         // Node +0x8c: the ramp Eval "OuterTime" every property evaluation passes
         // (emitter props in FUN_06245bf0, the compose, the mesh pose). FUN_0623fb80
         // zeroes it; the writer is outer +0x5C SetNodeOuterTime (cone LAB_0621c2c0),
         // which IFxEffect Slot6 (LAB_0621f820) walks over every node.
-        float AppearanceOuterTime_;
+        float m_AppearanceOuterTime;
 
         // Retail node+0xb4 (the beam's +0xb8): the appearance's texture state,
         // FUN_06244b20 at construction, FUN_06244b50 in every appearance destructor.
         // The port keeps it on the shared base; a node that never resolves a texture
         // keeps Handle -1, for which ReleaseHandle is a no-op.
-        FFxTextureWrapper Texture_;
+        FXTextureWrapper m_Texture;
 
-        // Retail node+0xf0 (dust +0xe8): the billboard set, i.e. PropertySet_ typed, for
+        // Retail node+0xf0 (dust +0xe8): the billboard set, i.e. m_PropertySet typed, for
         // the six billboard appearances; nullptr for every other node. Set by
         // OnPropertySetChanged of those six leaves.
-        FAppearanceRampDescriptor* Descriptor_;
+        CAppearanceRampDescriptor* m_Descriptor;
     };
 
     // RegisterComponent #15 (FxNode). A plain node has no field/emitter/appearance
-    // behaviour, so every inherited hook is the retail one. (#14 "FxNodePropertySet" is
-    // not a node: its factory builds FxNode's own property set, FFxNodeOwnPropertySet;
+    // behaviour, so every inherited hook is the retail one. (#14 "g_FXNodePropertySet" is
+    // not a node: its factory builds FxNode's own property set, CFXNodeOwnPropertySet;
     // see alchemy_factory.cpp.)
-    class FxNode final : public FGenericFxObjectBase
+    class CFXNode final : public CGenericFXObjectBase
     {
     public:
-        FxNode(const char* PrimaryIid, const char* FactoryName)
-            : FGenericFxObjectBase(PrimaryIid, FactoryName)
+        CFXNode(const char* primaryIID, const char* factoryName)
+            : CGenericFXObjectBase(primaryIID, factoryName)
         {
         }
 
@@ -558,7 +558,7 @@ namespace AlchemyImpl
 
         // FUN_0623fc90 (outer thunk 062026b0): the node (0xa0 bytes) and FUN_0623fc30
         // both inlined.
-        GENRESULT DACOM_API CloneNode(IDAComponent** Out) override;
+        Genresult DACOM_API CloneNode(IDAComponent** out) override;
 
     protected:
         // FUN_0623ff00 (node slot +0x48): operator_new(0x54), FUN_0623f7b0, inner vtable

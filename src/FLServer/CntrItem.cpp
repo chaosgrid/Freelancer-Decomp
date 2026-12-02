@@ -14,8 +14,8 @@
 IMPLEMENT_SERIAL(CFLServerCntrItem, CRichEditCntrItem, 0)
 
 // .text:004066c0
-CFLServerCntrItem::CFLServerCntrItem(REOBJECT* Preo, CFLServerDoc* Container)
-	: CRichEditCntrItem(Preo, Container)
+CFLServerCntrItem::CFLServerCntrItem(REOBJECT* preo, CFLServerDoc* container)
+	: CRichEditCntrItem(preo, container)
 {
 }
 

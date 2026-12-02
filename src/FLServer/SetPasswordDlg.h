@@ -14,18 +14,18 @@ class CSetPasswordDlg : public CDialog
 public:
 	enum { IDD = 0x8f };
 	// Control ids of the dialog template.
-	enum EControl
+	enum Control
 	{
-		kControlPassword = 1038,
+		CONTROL_PASSWORD = 1038,
 	};
 
-	explicit CSetPasswordDlg(CWnd* Parent = nullptr);
+	explicit CSetPasswordDlg(CWnd* parent = nullptr);
 
-	CRichEditCtrl PasswordEdit; // +0x60, control 1038
-	CAccount* Account;          // +0xa0, set by the creator before DoModal
+	CRichEditCtrl m_PasswordEdit; // +0x60, control 1038
+	CAccount* m_Account;          // +0xa0, set by the creator before DoModal
 
 protected:
-	virtual void DoDataExchange(CDataExchange* DX);
+	virtual void DoDataExchange(CDataExchange* dx);
 	virtual void OnOK();
 
 	DECLARE_MESSAGE_MAP()

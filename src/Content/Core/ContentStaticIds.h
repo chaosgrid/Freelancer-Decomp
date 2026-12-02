@@ -14,19 +14,19 @@
 
 #include "common_id.h"
 
-static unsigned int const GIdAny = CreateID("any");
-static unsigned int const GIdHouseFighters = CreateID("house_fighters");
-static unsigned int const GIdFighters = CreateID("fighters");
-static unsigned int const GIdFreighters = CreateID("freighters");
-static unsigned int const GIdSmallShips = CreateID("small_ships");
-static unsigned int const GIdCapitals = CreateID("capitals");
-static unsigned int const GIdTransports = CreateID("transports");
-static unsigned int const GIdMerchants = CreateID("merchants");
-static unsigned int const GIdUtilityShips = CreateID("utility_ships");
-static unsigned int const GIdLargeShips = CreateID("large_ships");
-static unsigned int const GIdFighter = CreateID("fighter");
-static unsigned int const GIdFreighter = CreateID("freighter");
-static unsigned int const GIdCanUseBerths = CreateID("can_use_berths");
-static unsigned int const GIdCanUseSmallMoors = CreateID("can_use_small_moors");
-static unsigned int const GIdCanUseMediumMoors = CreateID("can_use_medium_moors");
-static unsigned int const GIdCanUseLargeMoors = CreateID("can_use_large_moors");
+static unsigned int const ID_ANY = CreateID("any");
+static unsigned int const ID_HOUSE_FIGHTERS = CreateID("house_fighters");
+static unsigned int const ID_FIGHTERS = CreateID("fighters");
+static unsigned int const ID_FREIGHTERS = CreateID("freighters");
+static unsigned int const ID_SMALL_SHIPS = CreateID("small_ships");
+static unsigned int const ID_CAPITALS = CreateID("capitals");
+static unsigned int const ID_TRANSPORTS = CreateID("transports");
+static unsigned int const ID_MERCHANTS = CreateID("merchants");
+static unsigned int const ID_UTILITY_SHIPS = CreateID("utility_ships");
+static unsigned int const ID_LARGE_SHIPS = CreateID("large_ships");
+static unsigned int const ID_FIGHTER = CreateID("fighter");
+static unsigned int const ID_FREIGHTER = CreateID("freighter");
+static unsigned int const ID_CAN_USE_BERTHS = CreateID("can_use_berths");
+static unsigned int const ID_CAN_USE_SMALL_MOORS = CreateID("can_use_small_moors");
+static unsigned int const ID_CAN_USE_MEDIUM_MOORS = CreateID("can_use_medium_moors");
+static unsigned int const ID_CAN_USE_LARGE_MOORS = CreateID("can_use_large_moors");

@@ -6,7 +6,7 @@
 
 #pragma once
 
-struct FVisEffectArch;
+struct VisEffectArch;
 struct ICamera;
 struct IFxEffect;
 
@@ -18,7 +18,7 @@ struct FLightsCameraParticles
     // into Effect, and the node is attached under Alchemy's root (slots 25 / 20). Any failure
     // FDUMPs "ParticleEffect could not create Alchemy effect" and drops Vis again. The node
     // reference is released on both paths. True only on success.
-    bool Create(FVisEffectArch* InVis);
+    bool Create(VisEffectArch* inVis);
 
     // FUN_005574a0 (thiscall). With an effect: its slot 13 with 7, Release, Effect = 0, and
     // Vis released (FUN_0042e160) and cleared. Without one, nothing.
@@ -28,8 +28,8 @@ struct FLightsCameraParticles
     // (0x26) game options on: the effect's slot 4 (0, &scratch), then slot 15 its bounding
     // sphere; when that succeeds and the sphere is in Camera's view (FUN_0041c8d0), slot 9 draws
     // it with Camera.
-    void Draw(ICamera* Camera);
+    void Draw(ICamera* camera);
 
-    IFxEffect* Effect;   // +0x00
-    FVisEffectArch* Vis; // +0x04
+    IFxEffect* m_Effect;   // +0x00
+    VisEffectArch* m_Vis; // +0x04
 };

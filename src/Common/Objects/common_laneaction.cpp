@@ -10,7 +10,7 @@
 #include "x86math.h"
 
 #include "common_cobject.h"
-#include "common_cobjdb.h"   // IObjDB::FindById (the ring hop)
+#include "common_cobjdb.h"   // IObjDB::FindByID (the ring hop)
 #include "common_csys.h"     // Acquire3DMathEngine, MatrixSetIdentity
 #include "common_iface.h"    // IObjRW / IObjInspect / IObjAffect
 #include "common_ini.h"
@@ -27,446 +27,446 @@ namespace
 {
     // FUN_0628b070: Out = MatrixToQuaternion(In) through the 3D math engine (slot 0x50, no
     // null test); returns &Out.
-    Quaternion* MatrixToQuaternionViaMathEngine(Quaternion& Out, Matrix const& In)
+    Quaternion* MatrixToQuaternionViaMathEngine(Quaternion& out, Matrix const& in)
     {
-        I3DMathEngine* Math = Acquire3DMathEngine();
-        Math->MatrixToQuaternion(Out, In); // +0x50
-        return &Out;
+        CI3DMathEngine* math = Acquire3DMathEngine();
+        math->MatrixToQuaternion(out, in); // +0x50
+        return &out;
     }
 }
 
 // Retail re-derives the watched traveller (`head ? head - 8 : 0`) at every use; TradelaneObj() is
 // that expression, and nothing between two uses changes it.
-IObjRW* LaneAction::TradelaneObj() const
+IObjRW* CLaneAction::TradelaneObj() const
 {
-    return const_cast<IObjRW*>(static_cast<IObjRW const*>(TradelaneObjWatcher.target()));
+    return const_cast<IObjRW*>(static_cast<IObjRW const*>(m_TradelaneObjWatcher.Target()));
 }
 
-LaneAction::LaneAction(IObjInspect const* InEntranceRing, IObjInspect const* InExitRing, IObjRW* InTradelaneObj,
-                       bool bFastExit, float InSpeed)
+CLaneAction::CLaneAction(IObjInspect const* inEntranceRing, IObjInspect const* inExitRing, IObjRW* inTradelaneObj,
+                       bool fastExit, float inSpeed)
 {
     // FUN_062c1220. Deviation: retail leaves +0xcc..+0xe7 (filled by InitializeApproach) and
     // +0xf9..+0xfb unwritten; the port zeroes them.
-    CapturedShipPos = Vector{ 0.0f, 0.0f, 0.0f };
-    memset(&CapturedShipOrient, 0, sizeof(CapturedShipOrient));
-    Opaque_F8[1] = 0;
-    Opaque_F8[2] = 0;
-    Opaque_F8[3] = 0;
+    m_CapturedShipPos = Vector{ 0.0f, 0.0f, 0.0f };
+    memset(&m_CapturedShipOrient, 0, sizeof(m_CapturedShipOrient));
+    m_OpaqueF8[1] = 0;
+    m_OpaqueF8[2] = 0;
+    m_OpaqueF8[3] = 0;
 
     // The ring slots are left for BuildRingTransform.
-    MatrixSetIdentity(LegStartXform.Orient);
-    LegStartXform.Pos = Vector{ 0.0f, 0.0f, 0.0f };
-    MatrixSetIdentity(LegEndXform.Orient);
-    LegEndXform.Pos = Vector{ 0.0f, 0.0f, 0.0f };
-    TransformSetIdentity(LanePose);
+    MatrixSetIdentity(m_LegStartXform.orient);
+    m_LegStartXform.pos = Vector{ 0.0f, 0.0f, 0.0f };
+    MatrixSetIdentity(m_LegEndXform.orient);
+    m_LegEndXform.pos = Vector{ 0.0f, 0.0f, 0.0f };
+    TransformSetIdentity(m_LanePose);
 
-    TradelaneObjWatcher.set(InTradelaneObj);
+    m_TradelaneObjWatcher.Set(inTradelaneObj);
 
-    EntranceRing = InEntranceRing;   // +0x20
-    ExitRing = InExitRing;           // +0x24
+    m_EntranceRing = inEntranceRing;   // +0x20
+    m_ExitRing = inExitRing;           // +0x24
 
     // Set only when the ring after the entrance ring is the exit ring. No null tests.
-    bHpLeftLane = 1;
-    unsigned NextRingId = 0;
-    EntranceRing->traverse_rings(NextRingId, true);
-    if (NextRingId != ExitRing->get_id())
-        bHpLeftLane = 0;
-    Field95 = 0;
-    Opaque_F8[0] = 0;
+    m_HPLeftLane = 1;
+    unsigned nextRingID = 0;
+    m_EntranceRing->TraverseRings(nextRingID, true);
+    if (nextRingID != m_ExitRing->GetID())
+        m_HPLeftLane = 0;
+    m_Field95 = 0;
+    m_OpaqueF8[0] = 0;
 
-    BuildRingTransform(EntranceRing, LegStartXform);
-    BuildRingTransform(ExitRing, LegEndXform);
+    BuildRingTransform(m_EntranceRing, m_LegStartXform);
+    BuildRingTransform(m_ExitRing, m_LegEndXform);
 
-    bRingApproachValid = bFastExit ? 1 : 0;   // +0x97
-    Speed = InSpeed;                          // +0x98
-    LaneState = LANE_STOPPED;
-    bExitFlag = 0;
-    TransitElapsed = 0.0f;
-    TransitRamp = 0.0f;
-    TransitRampTarget = 0.0f;
-    ExitRampStart = 0.0f;
+    m_RingApproachValid = fastExit ? 1 : 0;   // +0x97
+    m_Speed = inSpeed;                          // +0x98
+    m_LaneState = LANE_STOPPED;
+    m_ExitFlag = 0;
+    m_TransitElapsed = 0.0f;
+    m_TransitRamp = 0.0f;
+    m_TransitRampTarget = 0.0f;
+    m_ExitRampStart = 0.0f;
 
     InitializeApproach();
 }
 
-LaneAction::~LaneAction()
+CLaneAction::~CLaneAction()
 {
     // FUN_062c1420: member and base destructors only.
 }
 
-bool LaneAction::update(float Dt)
+bool CLaneAction::Update(float dt)
 {
-    // FUN_062c13f0. LaneState is +0x90 (+0x80 from the IAction base).
-    (void)Dt;
-    return LaneState != LANE_STOPPED;
+    // FUN_062c13f0. m_LaneState is +0x90 (+0x80 from the IAction base).
+    (void)dt;
+    return m_LaneState != LANE_STOPPED;
 }
 
-void LaneAction::request_exit()
+void CLaneAction::RequestExit()
 {
     // FUN_062c2300
-    bExitFlag = 1;
-    LaneState = LANE_LEAVING;
+    m_ExitFlag = 1;
+    m_LaneState = LANE_LEAVING;
 }
 
-void LaneAction::stop(char bSkipStopTradelane)
+void CLaneAction::Stop(char skipStopTradelane)
 {
     // FUN_062c2350
-    if (LaneState == LANE_STOPPED)
+    if (m_LaneState == LANE_STOPPED)
         return;
 
-    LaneState = LANE_STOPPED;
-    PhySys::Controller::UnRegister(this);
+    m_LaneState = LANE_STOPPED;
+    PhySys::CController::UnRegister(this);
 
-    if (TradelaneObjWatcher.target() != nullptr)
+    if (m_TradelaneObjWatcher.Target() != nullptr)
     {
-        IObjRW* const Rw = TradelaneObj();
-        if (Rw != nullptr)
+        IObjRW* const rw = TradelaneObj();
+        if (rw != nullptr)
         {
             // The CEqObj narrowing is used without a further test.
-            CObject* const Obj = (CObject*)Rw->cobject();
-            CEqObj* const Eq = ObjectCast<CEqObj>(Obj, CObject::ClassEqObj);
-            Eq->set_control_exclusion(0);
-            Eq->enable_collisions_r(true);
+            CObject* const obj = (CObject*)rw->Cobject();
+            CEqObj* const eq = ObjectCast<CEqObj>(obj, CObject::CLASS_EQ_OBJ);
+            eq->SetControlExclusion(0);
+            eq->EnableCollisionsR(true);
 
-            if (bSkipStopTradelane == 0)
-                Rw->stop_tradelane();          // IObjAffect slot 26
+            if (skipStopTradelane == 0)
+                rw->StopTradelane();          // IObjAffect slot 26
 
-            (void)Rw->cobject();               // result dropped
-            Rw->set_throttle(1.0f);            // IObjAffect slot 0
+            (void)rw->Cobject();               // result dropped
+            rw->SetThrottle(1.0f);            // IObjAffect slot 0
         }
     }
-    LaneState = LANE_STOPPED;
+    m_LaneState = LANE_STOPPED;
 }
 
-void LaneAction::BuildRingTransform(IObjInspect const* Ring, LaneRingTransform& OutXform)
+void CLaneAction::BuildRingTransform(IObjInspect const* ring, LaneRingTransform& outXform)
 {
     // FUN_062c1880. Retail calls the traveller's get_orientation and drops the result.
-    (void)TradelaneObj()->get_orientation();
+    (void)TradelaneObj()->GetOrientation();
 
-    OutXform.Ring = Ring;
+    outXform.ring = ring;
 
     // get_hardpoint is slot 48.
-    Vector HpPos;
-    Matrix HpRightOrient;
-    Ring->get_hardpoint("HpRightLane", &HpPos, &HpRightOrient);
-    OutXform.Pos = HpPos;
+    Vector hpPos;
+    Matrix hpRightOrient;
+    ring->GetHardpoint("HpRightLane", &hpPos, &hpRightOrient);
+    outXform.pos = hpPos;
 
-    if (bHpLeftLane != 0)   // +0x96
+    if (m_HPLeftLane != 0)   // +0x96
     {
-        OutXform.Orient = HpRightOrient;
+        outXform.orient = hpRightOrient;
         return;
     }
 
     // HpLeftLane supplies only the position; the right-lane orientation is turned by pi.
-    Matrix HpLeftOrient;
-    Ring->get_hardpoint("HpLeftLane", &HpPos, &HpLeftOrient);
-    OutXform.Pos = HpPos;
+    Matrix hpLeftOrient;
+    ring->GetHardpoint("HpLeftLane", &hpPos, &hpLeftOrient);
+    outXform.pos = hpPos;
 
     // DAT_0639e2d0: float pi widened, not M_PI; cos and sin each rounded to float.
-    double const Angle = 3.1415927410125732;
-    float const CosA = X87CosF(Angle);
-    float const SinA = X87SinF(Angle);
-    Matrix const RotY(CosA, 0.0f, SinA,
+    double const angle = 3.1415927410125732;
+    float const cosA = X87CosF(angle);
+    float const sinA = X87SinF(angle);
+    Matrix const rotY(cosA, 0.0f, sinA,
                       0.0f, 1.0f, 0.0f,
-                      -SinA, 0.0f, CosA);
+                      -sinA, 0.0f, cosA);
 
     // MulMatrix (slot 0x20), no null test.
-    Matrix Turned;
-    Acquire3DMathEngine()->MulMatrix(Turned, RotY, HpRightOrient);
-    OutXform.Orient = Turned;
+    Matrix turned;
+    Acquire3DMathEngine()->MulMatrix(turned, rotY, hpRightOrient);
+    outXform.orient = turned;
 }
 
-void LaneAction::InitializeApproach()
+void CLaneAction::InitializeApproach()
 {
     // FUN_062c1490
-    if (bRingApproachValid != 0)
+    if (m_RingApproachValid != 0)
     {
         // LANE_CRUISE, or LANE_LAST_LEG when the exit ring has no ring after it.
-        LaneState = LANE_CRUISE;
-        unsigned NextRingId = 0;
-        LegEndXform.Ring->traverse_rings(NextRingId, bHpLeftLane != 0);
-        if (NextRingId == 0)
+        m_LaneState = LANE_CRUISE;
+        unsigned nextRingID = 0;
+        m_LegEndXform.ring->TraverseRings(nextRingID, m_HPLeftLane != 0);
+        if (nextRingID == 0)
         {
-            LaneState = LANE_LAST_LEG;
+            m_LaneState = LANE_LAST_LEG;
         }
 
         // DAT_0639f410 (80.0f) / DAT_0639f3cc (2500.0f).
-        TransitRamp = 1.0f;
-        TransitElapsed = 3.0f;
-        TransitRampTarget = 80.0f / 2500.0f;
+        m_TransitRamp = 1.0f;
+        m_TransitElapsed = 3.0f;
+        m_TransitRampTarget = 80.0f / 2500.0f;
     }
     else
     {
         // LANE_SPIN_UP: the traveller's speed / 2500 through the inlined 0x5f3759df fast length.
-        LaneState = LANE_SPIN_UP;
+        m_LaneState = LANE_SPIN_UP;
 
-        Vector const Vel = TradelaneObj()->get_velocity();   // no null test
+        Vector const vel = TradelaneObj()->GetVelocity();   // no null test
 
         // S stays unrounded; only its float image seeds the guess.
-        double const SpeedSq = ((double)Vel.x * Vel.x + (double)Vel.y * Vel.y) + (double)Vel.z * Vel.z;
-        float const SpeedSqImage = (float)SpeedSq;
-        int Bits = BitCast<int>(SpeedSqImage);
-        Bits = 0x5f3759df - (Bits >> 1);
-        float const Guess = BitCast<float>(Bits);
+        double const speedSq = ((double)vel.x * vel.x + (double)vel.y * vel.y) + (double)vel.z * vel.z;
+        float const speedSqImage = (float)speedSq;
+        int bits = BitCast<int>(speedSqImage);
+        bits = 0x5f3759df - (bits >> 1);
+        float const guess = BitCast<float>(bits);
         // 1.5f DAT_0639e6d0, 0.5f DAT_0639c13c, 2500.0f DAT_0639f3cc; one rounding into each of
         // +0xf0 and +0xec.
-        double const Refine = 1.5 - (((double)Guess * Guess) * SpeedSq) * 0.5;
-        double const Ramp = ((SpeedSq / 2500.0) * Refine) * Guess;
-        TransitRampTarget = (float)Ramp;
-        TransitRamp = (float)Ramp;
+        double const refine = 1.5 - (((double)guess * guess) * speedSq) * 0.5;
+        double const ramp = ((speedSq / 2500.0) * refine) * guess;
+        m_TransitRampTarget = (float)ramp;
+        m_TransitRamp = (float)ramp;
     }
 
-    IObjRW* const Traveller = TradelaneObj();
+    IObjRW* const traveller = TradelaneObj();
 
     // No null tests on the cobject() result or the CEqObj narrowing.
-    CObject* const Dock = (CObject*)Traveller->cobject();                 // slot 84 (+0x150)
-    Dock->enable_collisions_r(false);
-    CEqObj* const DockEq = ObjectCast<CEqObj>(Dock, CObject::ClassEqObj);
-    DockEq->set_control_exclusion(3);
-    PhySys::Controller::Register(this, Dock);
+    CObject* const dock = (CObject*)traveller->Cobject();                 // slot 84 (+0x150)
+    dock->EnableCollisionsR(false);
+    CEqObj* const dockEq = ObjectCast<CEqObj>(dock, CObject::CLASS_EQ_OBJ);
+    dockEq->SetControlExclusion(3);
+    PhySys::CController::Register(this, dock);
 
-    Quaternion QuatOut{};
-    MatrixToQuaternionViaMathEngine(QuatOut, Traveller->get_transform().Rotation);
-    CapturedShipOrient = QuatOut;   // +0xd8
+    Quaternion quatOut{};
+    MatrixToQuaternionViaMathEngine(quatOut, traveller->GetTransform().rotation);
+    m_CapturedShipOrient = quatOut;   // +0xd8
 
-    CapturedShipPos = Traveller->get_position();
+    m_CapturedShipPos = traveller->GetPosition();
 }
 
-void LaneAction::ProjectOntoSegment(LaneRingTransform const& A, LaneRingTransform const& B, float* OutProgress, Transform* OutResult)
+void CLaneAction::ProjectOntoSegment(LaneRingTransform const& a, LaneRingTransform const& b, float* outProgress, Transform* outResult)
 {
     // FUN_062c1660. No null test on the traveller. Delta is rounded per component; its length
     // (sum z, y, x) is tested unrounded and divided by as a float.
-    Vector const ObjPos = TradelaneObj()->get_position();
+    Vector const objPos = TradelaneObj()->GetPosition();
 
-    Vector const Delta{ B.Pos.x - A.Pos.x, B.Pos.y - A.Pos.y, B.Pos.z - A.Pos.z };
-    double const SegLenUnrounded =
-        sqrt(((double)Delta.z * Delta.z + (double)Delta.y * Delta.y) + (double)Delta.x * Delta.x);
-    float const SegLen = (float)SegLenUnrounded;
+    Vector const delta{ b.pos.x - a.pos.x, b.pos.y - a.pos.y, b.pos.z - a.pos.z };
+    double const segLenUnrounded =
+        sqrt(((double)delta.z * delta.z + (double)delta.y * delta.y) + (double)delta.x * delta.x);
+    float const segLen = (float)segLenUnrounded;
 
     // DAT_0639f418; unordered takes the degenerate branch.
-    if (!(SegLenUnrounded > 1e-05))
+    if (!(segLenUnrounded > 1e-05))
     {
-        *OutProgress = 0.0f;
-        OutResult->Translation = A.Pos;
-        OutResult->Rotation = A.Orient;
+        *outProgress = 0.0f;
+        outResult->translation = a.pos;
+        outResult->rotation = a.orient;
         return;
     }
 
     // Retail recomputes the length; the reciprocal stays unrounded.
-    double const InvLen =
-        1.0 / sqrt(((double)Delta.z * Delta.z + (double)Delta.y * Delta.y) + (double)Delta.x * Delta.x);
-    Vector const Dir{ (float)(Delta.x * InvLen), (float)(Delta.y * InvLen), (float)(Delta.z * InvLen) };
+    double const invLen =
+        1.0 / sqrt(((double)delta.z * delta.z + (double)delta.y * delta.y) + (double)delta.x * delta.x);
+    Vector const dir{ (float)(delta.x * invLen), (float)(delta.y * invLen), (float)(delta.z * invLen) };
 
-    Vector const Rel{ ObjPos.x - A.Pos.x, ObjPos.y - A.Pos.y, ObjPos.z - A.Pos.z };
+    Vector const rel{ objPos.x - a.pos.x, objPos.y - a.pos.y, objPos.z - a.pos.z };
 
     // Both sums z, y, x, unrounded; progress rounded once.
-    double const Dot = ((double)Dir.z * Rel.z + (double)Dir.y * Rel.y) + (double)Rel.x * Dir.x;
-    double const DirLenSq = ((double)Dir.z * Dir.z + (double)Dir.y * Dir.y) + (double)Dir.x * Dir.x;
-    double const Along = Dot / DirLenSq;
-    *OutProgress = (float)(Along / SegLen);
+    double const dot = ((double)dir.z * rel.z + (double)dir.y * rel.y) + (double)rel.x * dir.x;
+    double const dirLenSq = ((double)dir.z * dir.z + (double)dir.y * dir.y) + (double)dir.x * dir.x;
+    double const along = dot / dirLenSq;
+    *outProgress = (float)(along / segLen);
 
-    Vector const Scaled{ (float)(Dir.x * Along), (float)(Dir.y * Along), (float)(Dir.z * Along) };
-    OutResult->Translation = Vector{ Scaled.x + A.Pos.x, Scaled.y + A.Pos.y, Scaled.z + A.Pos.z };
-    OutResult->Rotation = A.Orient;
+    Vector const scaled{ (float)(dir.x * along), (float)(dir.y * along), (float)(dir.z * along) };
+    outResult->translation = Vector{ scaled.x + a.pos.x, scaled.y + a.pos.y, scaled.z + a.pos.z };
+    outResult->rotation = a.orient;
 }
 
-void LaneAction::do_simulation_controller(IVP_Event_Sim* EventSim, IVP_U_Vector<IVP_Core>* CoreList)
+void CLaneAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IVP_Core>* coreList)
 {
-    (void)CoreList;
+    (void)coreList;
 
     // FUN_062c19d0
-    if (TradelaneObjWatcher.target() == nullptr || TradelaneObj() == nullptr || LaneState == LANE_DONE)
+    if (m_TradelaneObjWatcher.Target() == nullptr || TradelaneObj() == nullptr || m_LaneState == LANE_DONE)
     {
-        stop(0);
+        Stop(0);
         return;
     }
 
     // Slot 4 shares slot 3's body (common_iface.h), so this is the full transform; read by
     // the formation-leader check below.
-    Transform const Snapshot = TradelaneObj()->get_transform();
+    Transform const snapshot = TradelaneObj()->GetTransform();
 
-    float const Dt = EventSim->delta_time;
-    TransitElapsed = TransitElapsed + Dt;
+    float const dt = eventSim->delta_time;
+    m_TransitElapsed = m_TransitElapsed + dt;
 
     // Retail also builds an identity transform on the stack (FUN_062748a0) that nothing reads.
 
-    float Progress = 0.0f;
+    float progress = 0.0f;
 
-    if (LaneState == LANE_LEAVING)
+    if (m_LaneState == LANE_LEAVING)
     {
         // Exiting: the lane pose follows the traveller's own transform.
-        LanePose = TradelaneObj()->get_transform();
+        m_LanePose = TradelaneObj()->GetTransform();
 
-        if (ExitRampStart == 0.0f)
+        if (m_ExitRampStart == 0.0f)
         {
-            ExitRampStart = TransitRamp;
+            m_ExitRampStart = m_TransitRamp;
         }
 
-        if (bExitFlag != 0)
+        if (m_ExitFlag != 0)
         {
             // A yaw of Dt * -0.56 (double DAT_0639f460); cos rounded to float, sin not.
-            double const Angle = (double)Dt * -0.56;
-            float const CosA = X87CosF(Angle);
-            double const SinA = X87Sin(Angle);
-            Matrix Turn(1.0f, 0.0f, 0.0f,
+            double const angle = (double)dt * -0.56;
+            float const cosA = X87CosF(angle);
+            double const sinA = X87Sin(angle);
+            Matrix turn(1.0f, 0.0f, 0.0f,
                         0.0f, 1.0f, 0.0f,
                         0.0f, 0.0f, 1.0f);
-            for (int Row = 0; Row < 3; ++Row)
+            for (int row = 0; row < 3; ++row)
             {
-                float const C0 = Turn.E[Row][0];
-                float const C2 = Turn.E[Row][2];
-                Turn.E[Row][0] = (float)((double)CosA * C0 - SinA * C2);
-                Turn.E[Row][2] = (float)((double)C0 * SinA + (double)CosA * C2);
+                float const c0 = turn.e[row][0];
+                float const c2 = turn.e[row][2];
+                turn.e[row][0] = (float)((double)cosA * c0 - sinA * c2);
+                turn.e[row][2] = (float)((double)c0 * sinA + (double)cosA * c2);
             }
 
             // MulMatrix (slot 0x20), no null test.
-            Matrix Turned;
-            Acquire3DMathEngine()->MulMatrix(Turned, Turn, LanePose.Rotation);
-            LanePose.Rotation = Turned;
+            Matrix turned;
+            Acquire3DMathEngine()->MulMatrix(turned, turn, m_LanePose.rotation);
+            m_LanePose.rotation = turned;
         }
 
         // 0.4 is DAT_0639f458. The unrounded value is compared; greater or unordered goes on.
-        double const NewRamp =
-            (double)TransitRamp - ((double)ExitRampStart - (double)TransitRampTarget * 0.4) * Dt;
-        TransitRamp = (float)NewRamp;
+        double const newRamp =
+            (double)m_TransitRamp - ((double)m_ExitRampStart - (double)m_TransitRampTarget * 0.4) * dt;
+        m_TransitRamp = (float)newRamp;
 
-        if (NewRamp <= (double)TransitRampTarget)
+        if (newRamp <= (double)m_TransitRampTarget)
         {
-            TransitRamp = TransitRampTarget;
-            LaneState = LANE_DONE;
-            stop(0);
+            m_TransitRamp = m_TransitRampTarget;
+            m_LaneState = LANE_DONE;
+            Stop(0);
             return;
         }
     }
     else
     {
-        ProjectOntoSegment(LegStartXform, LegEndXform, &Progress, &LanePose);
+        ProjectOntoSegment(m_LegStartXform, m_LegEndXform, &progress, &m_LanePose);
     }
 
     // A damaged leg-end ring (health != 1.0f, NaN included) forces an exit once the traveller is
     // half way.
-    if (LegEndXform.Ring != nullptr)
+    if (m_LegEndXform.ring != nullptr)
     {
-        float Health = 1.0f;
-        LegEndXform.Ring->get_status(Health);
+        float health = 1.0f;
+        m_LegEndXform.ring->GetStatus(health);
 
-        if (Health != 1.0f && (double)Progress >= 0.5)
+        if (health != 1.0f && (double)progress >= 0.5)
         {
-            if (TradelaneObj()->is_player())
+            if (TradelaneObj()->IsPlayer())
             {
                 // IObjAffect slot 27, unnamed (see common_iface.h).
-                TradelaneObj()->slot_6c(kShipVoiceTradeLaneDisrupted, 0);
+                TradelaneObj()->Slot6C(SHIP_VOICE_TRADE_LANE_DISRUPTED, 0);
             }
 
-            bExitFlag = 1;
-            LaneState = LANE_LEAVING;
+            m_ExitFlag = 1;
+            m_LaneState = LANE_LEAVING;
             return;
         }
     }
 
-    if (LaneState == LANE_SPIN_UP || LaneState == LANE_CRUISE || LaneState == LANE_LAST_LEG)
+    if (m_LaneState == LANE_SPIN_UP || m_LaneState == LANE_CRUISE || m_LaneState == LANE_LAST_LEG)
     {
         // Ring hop; unordered skips.
-        if (Progress >= 1.0f)
+        if (progress >= 1.0f)
         {
-            // No null test on the CSimple narrowing (ObjectDb +0xac).
-            CObject const* const Resolved = TradelaneObj()->cobject();
-            CSimple const* const Simple = ObjectCast<CSimple>(Resolved, CObject::ClassSimple);
-            IObjDB* const ObjDb = Simple->ObjectDb;
+            // No null test on the CSimple narrowing (m_ObjectDB +0xac).
+            CObject const* const resolved = TradelaneObj()->Cobject();
+            CSimple const* const simple = ObjectCast<CSimple>(resolved, CObject::CLASS_SIMPLE);
+            IObjDB* const objDB = simple->m_ObjectDB;
 
-            if (ObjDb != nullptr)
+            if (objDB != nullptr)
             {
                 // The end frame becomes the start frame whatever the answer.
-                unsigned NextRingId = 0;
-                LegEndXform.Ring->traverse_rings(NextRingId, bHpLeftLane != 0);
-                LegStartXform = LegEndXform;
+                unsigned nextRingID = 0;
+                m_LegEndXform.ring->TraverseRings(nextRingID, m_HPLeftLane != 0);
+                m_LegStartXform = m_LegEndXform;
 
-                if (NextRingId != 0)
+                if (nextRingID != 0)
                 {
-                    BuildRingTransform(ObjDb->FindById(&NextRingId), LegEndXform);   // IObjDB slot 1
+                    BuildRingTransform(objDB->FindByID(&nextRingID), m_LegEndXform);   // IObjDB slot 1
 
-                    Progress = (float)fmod((double)Progress, 1.0);   // _CIfmod
+                    progress = (float)fmod((double)progress, 1.0);   // _CIfmod
 
-                    if (LaneState != LANE_LAST_LEG)
+                    if (m_LaneState != LANE_LAST_LEG)
                     {
-                        unsigned AfterNextId = NextRingId;
-                        LegEndXform.Ring->traverse_rings(AfterNextId, bHpLeftLane != 0);
-                        if (AfterNextId == 0)
-                            LaneState = LANE_LAST_LEG;
+                        unsigned afterNextID = nextRingID;
+                        m_LegEndXform.ring->TraverseRings(afterNextID, m_HPLeftLane != 0);
+                        if (afterNextID == 0)
+                            m_LaneState = LANE_LAST_LEG;
                     }
                 }
                 else
                 {
-                    LegEndXform.Ring = nullptr;
-                    LaneState = LANE_LEAVING;
+                    m_LegEndXform.ring = nullptr;
+                    m_LaneState = LANE_LEAVING;
                 }
             }
         }
 
         // A formation leader other than the traveller gives the formation offset; otherwise a
         // non-player with a follow leader gives the follow offset.
-        IObjRW* FormationLeader = nullptr;
-        TradelaneObj()->get_formation_leader(FormationLeader);
+        IObjRW* formationLeader = nullptr;
+        TradelaneObj()->GetFormationLeader(formationLeader);
 
-        bool bHaveOffset = false;
-        Vector Offset{ 0.0f, 0.0f, 0.0f };
-        if (FormationLeader != nullptr && FormationLeader != TradelaneObj())
+        bool haveOffset = false;
+        Vector offset{ 0.0f, 0.0f, 0.0f };
+        if (formationLeader != nullptr && formationLeader != TradelaneObj())
         {
-            TradelaneObj()->get_formation_offset(Offset);
-            bHaveOffset = true;
+            TradelaneObj()->GetFormationOffset(offset);
+            haveOffset = true;
         }
-        else if (!TradelaneObj()->is_player())
+        else if (!TradelaneObj()->IsPlayer())
         {
-            IObjRW* FollowLeader = nullptr;
-            TradelaneObj()->get_follow_leader(FollowLeader);
-            if (FollowLeader != nullptr)
+            IObjRW* followLeader = nullptr;
+            TradelaneObj()->GetFollowLeader(followLeader);
+            if (followLeader != nullptr)
             {
-                TradelaneObj()->get_follow_offset(Offset);
-                bHaveOffset = true;
+                TradelaneObj()->GetFollowOffset(offset);
+                haveOffset = true;
             }
         }
 
-        if (bHaveOffset)
+        if (haveOffset)
         {
             // Math engine slot 0x30, no null test.
-            Offset.z = 0.0f;
-            Vector Rotated{ 0.0f, 0.0f, 0.0f };
-            Acquire3DMathEngine()->Rotate(Rotated, LanePose, Offset);
-            LanePose.Translation.x = Rotated.x + LanePose.Translation.x;
-            LanePose.Translation.y = Rotated.y + LanePose.Translation.y;
-            LanePose.Translation.z = Rotated.z + LanePose.Translation.z;
+            offset.z = 0.0f;
+            Vector rotated{ 0.0f, 0.0f, 0.0f };
+            Acquire3DMathEngine()->Rotate(rotated, m_LanePose, offset);
+            m_LanePose.translation.x = rotated.x + m_LanePose.translation.x;
+            m_LanePose.translation.y = rotated.y + m_LanePose.translation.y;
+            m_LanePose.translation.z = rotated.z + m_LanePose.translation.z;
         }
 
         // Multiplayer only: a formation leader (not the traveller) that has left the lane and
         // is no more than 500 behind along the traveller's backward axis starts the exit.
-        if (!SinglePlayer() && FormationLeader != nullptr && FormationLeader != TradelaneObj())
+        if (!SinglePlayer() && formationLeader != nullptr && formationLeader != TradelaneObj())
         {
-            bool bLeaderInLane = true;
-            FormationLeader->is_using_tradelane(&bLeaderInLane);
+            bool leaderInLane = true;
+            formationLeader->IsUsingTradelane(&leaderInLane);
 
-            if (!bLeaderInLane)
+            if (!leaderInLane)
             {
-                Vector Backward{ -Snapshot.Rotation.E[0][2], -Snapshot.Rotation.E[1][2], -Snapshot.Rotation.E[2][2] };
-                Vector const& LeaderPos = FormationLeader->get_position();
+                Vector backward{ -snapshot.rotation.e[0][2], -snapshot.rotation.e[1][2], -snapshot.rotation.e[2][2] };
+                Vector const& leaderPos = formationLeader->GetPosition();
 
                 // FUN_06347e60 length, unrounded; each component rounded.
-                double const InvLen = 1.0 / sqrt(((double)Backward.x * Backward.x + (double)Backward.y * Backward.y)
-                                                 + (double)Backward.z * Backward.z);
-                Backward.x = (float)(Backward.x * InvLen);
-                Backward.y = (float)(Backward.y * InvLen);
-                Backward.z = (float)(Backward.z * InvLen);
+                double const invLen = 1.0 / sqrt(((double)backward.x * backward.x + (double)backward.y * backward.y)
+                                                 + (double)backward.z * backward.z);
+                backward.x = (float)(backward.x * invLen);
+                backward.y = (float)(backward.y * invLen);
+                backward.z = (float)(backward.z * invLen);
 
                 // Retail's sum orders, unrounded.
-                double const LeaderAlong = ((double)Backward.y * LeaderPos.y + (double)Backward.z * LeaderPos.z)
-                                           + (double)Backward.x * LeaderPos.x;
-                double const SelfAlong = ((double)Snapshot.Translation.x * Backward.x
-                                          + (double)Backward.z * Snapshot.Translation.z)
-                                         + (double)Backward.y * Snapshot.Translation.y;
+                double const leaderAlong = ((double)backward.y * leaderPos.y + (double)backward.z * leaderPos.z)
+                                           + (double)backward.x * leaderPos.x;
+                double const selfAlong = ((double)snapshot.translation.x * backward.x
+                                          + (double)backward.z * snapshot.translation.z)
+                                         + (double)backward.y * snapshot.translation.y;
 
                 // DAT_0639f450; unordered does not exit.
-                if (SelfAlong + -LeaderAlong > -500.0)
+                if (selfAlong + -leaderAlong > -500.0)
                 {
-                    LaneState = LANE_LEAVING;
+                    m_LaneState = LANE_LEAVING;
                     return;
                 }
             }
@@ -474,79 +474,79 @@ void LaneAction::do_simulation_controller(IVP_Event_Sim* EventSim, IVP_U_Vector<
     }
 
     // Speed schedule.
-    if (LaneState == LANE_SPIN_UP)
+    if (m_LaneState == LANE_SPIN_UP)
     {
         // 0.125 is DAT_0639f440; the unrounded sum is compared (unordered stays in LANE_SPIN_UP).
-        double const Ramped = (double)Dt * 0.125 + TransitRamp;
-        TransitRamp = (float)Ramped;
-        if (Ramped >= 1.0)
+        double const ramped = (double)dt * 0.125 + m_TransitRamp;
+        m_TransitRamp = (float)ramped;
+        if (ramped >= 1.0)
         {
-            LaneState = LANE_CRUISE;
-            TransitRamp = 1.0f;
+            m_LaneState = LANE_CRUISE;
+            m_TransitRamp = 1.0f;
         }
     }
-    else if (LaneState == LANE_CRUISE)
+    else if (m_LaneState == LANE_CRUISE)
     {
-        TransitRamp = 1.0f;
+        m_TransitRamp = 1.0f;
     }
-    else if (LaneState == LANE_LAST_LEG)
+    else if (m_LaneState == LANE_LAST_LEG)
     {
         // 400 is the double DAT_0639f448, 2500.0f DAT_0639f3cc.
-        TransitRamp = (float)(1.0 - (1.0 - 400.0 / 2500.0) * Progress);
+        m_TransitRamp = (float)(1.0 - (1.0 - 400.0 / 2500.0) * progress);
     }
 
     // Advance along the lane pose's backward axis. x87: x and y are rounded before they are
     // added, z is added unrounded.
-    float const LaneSpeed = 2500.0f * TransitRamp;
-    double const Advance = (double)LaneSpeed * Dt;
-    float const Dx = (float)(-LanePose.Rotation.E[0][2] * Advance);
-    float const Dy = (float)(-LanePose.Rotation.E[1][2] * Advance);
-    double const Dz = -LanePose.Rotation.E[2][2] * Advance;
+    float const laneSpeed = 2500.0f * m_TransitRamp;
+    double const advance = (double)laneSpeed * dt;
+    float const dx = (float)(-m_LanePose.rotation.e[0][2] * advance);
+    float const dy = (float)(-m_LanePose.rotation.e[1][2] * advance);
+    double const dz = -m_LanePose.rotation.e[2][2] * advance;
 
-    LanePose.Translation.x = Dx + LanePose.Translation.x;
-    LanePose.Translation.y = Dy + LanePose.Translation.y;
-    LanePose.Translation.z = (float)(Dz + LanePose.Translation.z);
-    CapturedShipPos.x = Dx + CapturedShipPos.x;
-    CapturedShipPos.y = Dy + CapturedShipPos.y;
-    CapturedShipPos.z = (float)(Dz + CapturedShipPos.z);
+    m_LanePose.translation.x = dx + m_LanePose.translation.x;
+    m_LanePose.translation.y = dy + m_LanePose.translation.y;
+    m_LanePose.translation.z = (float)(dz + m_LanePose.translation.z);
+    m_CapturedShipPos.x = dx + m_CapturedShipPos.x;
+    m_CapturedShipPos.y = dy + m_CapturedShipPos.y;
+    m_CapturedShipPos.z = (float)(dz + m_CapturedShipPos.z);
 
     // For the first 3 s (double DAT_0639f438) of LANE_SPIN_UP, blend from the captured pose.
-    if (LaneState == LANE_SPIN_UP && TransitElapsed < 3.0)
+    if (m_LaneState == LANE_SPIN_UP && m_TransitElapsed < 3.0)
     {
-        I3DMathEngine* const Math = Acquire3DMathEngine();
+        CI3DMathEngine* const math = Acquire3DMathEngine();
 
-        Quaternion LaneQuat;
-        Math->MatrixToQuaternion(LaneQuat, LanePose.Rotation);   // slot 0x50
+        Quaternion laneQuat;
+        math->MatrixToQuaternion(laneQuat, m_LanePose.rotation);   // slot 0x50
 
         // 1/3 is the double DAT_0639e0e8.
-        float const Blend = (float)((double)TransitElapsed * (1.0 / 3.0));
+        float const blend = (float)((double)m_TransitElapsed * (1.0 / 3.0));
 
-        Quaternion Blended;
-        Math->QuatSlerp(Blended, CapturedShipOrient,
-                        LaneQuat, Blend);   // slot 0x58
+        Quaternion blended;
+        math->QuatSlerp(blended, m_CapturedShipOrient,
+                        laneQuat, blend);   // slot 0x58
 
-        Matrix BlendedRotation;
-        Math->QuaternionToMatrix(BlendedRotation, Blended);   // slot 0x54
-        LanePose.Rotation = BlendedRotation;
+        Matrix blendedRotation;
+        math->QuaternionToMatrix(blendedRotation, blended);   // slot 0x54
+        m_LanePose.rotation = blendedRotation;
 
         // x87: x keeps both products unrounded, y rounds the captured product, z rounds both.
-        double const Keep = 1.0 - Blend;
-        double const LaneX = (double)Blend * LanePose.Translation.x;
-        double const LaneY = (double)Blend * LanePose.Translation.y;
-        float const LaneZ = (float)((double)Blend * LanePose.Translation.z);
-        float const KeepY = (float)(Keep * CapturedShipPos.y);
-        float const KeepZ = (float)(Keep * CapturedShipPos.z);
-        LanePose.Translation.x = (float)(Keep * CapturedShipPos.x + LaneX);
-        LanePose.Translation.y = (float)(KeepY + LaneY);
-        LanePose.Translation.z = KeepZ + LaneZ;
+        double const keep = 1.0 - blend;
+        double const laneX = (double)blend * m_LanePose.translation.x;
+        double const laneY = (double)blend * m_LanePose.translation.y;
+        float const laneZ = (float)((double)blend * m_LanePose.translation.z);
+        float const keepY = (float)(keep * m_CapturedShipPos.y);
+        float const keepZ = (float)(keep * m_CapturedShipPos.z);
+        m_LanePose.translation.x = (float)(keep * m_CapturedShipPos.x + laneX);
+        m_LanePose.translation.y = (float)(keepY + laneY);
+        m_LanePose.translation.z = keepZ + laneZ;
     }
 
-    CObject* const Committed = (CObject*)TradelaneObj()->cobject();
-    if (Committed != nullptr && IsObjectClass(Committed, CObject::ClassShip))
+    CObject* const committed = (CObject*)TradelaneObj()->Cobject();
+    if (committed != nullptr && IsObjectClass(committed, CObject::CLASS_SHIP))
     {
-        static_cast<CShip*>(Committed)->set_tradelane_speed(LaneSpeed);
+        static_cast<CShip*>(committed)->SetTradelaneSpeed(laneSpeed);
     }
 
     // cobject() again, no null test; beam_object is CObject slot 0x7c.
-    ((CObject*)TradelaneObj()->cobject())->beam_object(LanePose.Translation, LanePose.Rotation, true);
+    ((CObject*)TradelaneObj()->Cobject())->BeamObject(m_LanePose.translation, m_LanePose.rotation, true);
 }

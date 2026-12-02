@@ -23,8 +23,8 @@
 // the viewport whenever the camera it is handed differs from the one it saw last, even if the
 // amount has not moved at all.
 
-struct FSpaceCamera;
-class FRoomCamera;
+struct CSpaceCamera;
+class CRoomCamera;
 
 // FUN_0041a0f0. Aim the bars at Target, moving at Speed per second. ScriptCamera calls this with
 // (1.0f, 3.0f) when a script takes over and (0.0f, 3.0f) when it lets go, so the bars take a
@@ -33,10 +33,10 @@ class FRoomCamera;
 // If the screen is already covered by the fade (IsFadeOpaque), the amount JUMPS to the target
 // instead of animating -- there is nothing to see, so there is no reason to spend the third of
 // a second. Retail checks this first, before storing anything else.
-void SetLetterboxTarget(float Target, float Speed);
+void SetLetterboxTarget(float target, float speed);
 
 // FUN_0041a3d0. Forgets which camera the bars were last applied to, which forces the next update
-// to reapply them. FGameCamera's slot 0x5c calls this straight after it resets the viewport,
+// to reapply them. CGameCamera's slot 0x5c calls this straight after it resets the viewport,
 // because that reset has just wiped the bars out of the camera.
 void ForgetLetterboxCamera();
 
@@ -46,17 +46,17 @@ float GetLetterboxAmount();
 float GetLetterboxTarget();
 
 // FUN_0041a420. Advances the amount and, when anything changed, recomputes the camera's
-// viewport. Called once a frame from FGameCamera's update slot (FUN_0051b4b0) with the capped
+// viewport. Called once a frame from CGameCamera's update slot (FUN_0051b4b0) with the capped
 // frame time. A null camera advances the amount and nothing more.
-void UpdateLetterbox(FSpaceCamera* Cam, float DeltaSeconds);
+void UpdateLetterbox(CSpaceCamera* cam, float deltaSeconds);
 
 // FUN_0041a140. The room camera's twin of the above: the same amount step and bar geometry, but
-// the room camera (an FRoomCamera, room runtime +0x500) has no viewport setter, so its viewport,
+// the room camera (an CRoomCamera, room runtime +0x500) has no viewport setter, so its viewport,
 // half extents, tangents, half-angles, aspect and side planes are rebuilt inline from its own
 // slot-6 half-angle. Callers: the Gameflow tick with the frame time, the Gameflow letterbox
 // reset FUN_00558d60 with 0, and the menu's intro tick.
 // A null camera advances the amount and nothing more. Shares DAT_006166b8 with UpdateLetterbox.
-void UpdateRoomLetterbox(FRoomCamera* Cam, float DeltaSeconds);
+void UpdateRoomLetterbox(CRoomCamera* cam, float deltaSeconds);
 
 // The bar height in pixels for a given amount, on the current surface. Exposed because it is the
 // whole of the geometry and is worth being able to check on its own:
@@ -67,4 +67,4 @@ void UpdateRoomLetterbox(FRoomCamera* Cam, float DeltaSeconds);
 // the bars are zero. At Amount 1 the divisor is 1.85 and what is left is the 1.85 rectangle,
 // centred. Retail computes this inline; it is a function here so the harness can pin it down
 // without driving a camera.
-int GetLetterboxBarHeight(float Amount);
+int GetLetterboxBarHeight(float amount);

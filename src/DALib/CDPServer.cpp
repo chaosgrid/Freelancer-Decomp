@@ -31,10 +31,10 @@ namespace
     // Module-wide registry; critical section is destroyed before the list.
     std::list<CDPClientProxy*> g_ClientProxies;
     CRITICAL_SECTION g_ClientProxiesCs;
-    struct CClientProxyRegistryInit
+    struct ClientProxyRegistryInit
     {
-        CClientProxyRegistryInit() { InitializeCriticalSection(&g_ClientProxiesCs); }
-        ~CClientProxyRegistryInit() { DeleteCriticalSection(&g_ClientProxiesCs); }
+        ClientProxyRegistryInit() { InitializeCriticalSection(&g_ClientProxiesCs); }
+        ~ClientProxyRegistryInit() { DeleteCriticalSection(&g_ClientProxiesCs); }
     } g_ClientProxyRegistryInit;
 }
 

@@ -14,439 +14,439 @@
 #include <windows.h>
 #include <winternl.h>
 
-static_assert(sizeof(FRngState) == 0x120, "rng state");
+static_assert(sizeof(RngState) == 0x120, "rng state");
 static_assert(sizeof(OSVERSIONINFOA) == 0x94, "version info");
 static_assert(offsetof(OSVERSIONINFOA, dwPlatformId) == 0x10, "platform id");
 static_assert(sizeof(SYSTEM_PROCESSOR_PERFORMANCE_INFORMATION) == 0x30 && sizeof(SYSTEM_PERFORMANCE_INFORMATION) == 0x138, "NtQuerySystemInformation buffer sizes");
 static_assert(sizeof(SYSTEM_EXCEPTION_INFORMATION) == 0x10 && sizeof(SYSTEM_LOOKASIDE_INFORMATION) == 0x20, "NtQuerySystemInformation buffer sizes");
 
 // DAT_06add3c0, DAT_06add3c4, DAT_06add3c8, with their retail initial bytes.
-static unsigned int GPoolCapacity = 0x200;
-static unsigned int GPoolIndex = 0x4000;
-static unsigned int GPlatformNt = 1;
+static unsigned int g_PoolCapacity = 0x200;
+static unsigned int g_PoolIndex = 0x4000;
+static unsigned int g_PlatformNt = 1;
 
 // DAT_06ae0ad8, DAT_06ae0ae0 (0x50 bytes), DAT_06ae0b30 (RC4 box, indices at +0x100).
-static unsigned int GUserNameLength = 0;
-static unsigned char GRngSeed[0x50];
-static unsigned char GRc4Box[0x102];
+static unsigned int g_UserNameLength = 0;
+static unsigned char g_RngSeed[0x50];
+static unsigned char g_Rc4Box[0x102];
 
 // DAT_06ae0c34, DAT_06ae0c38, DAT_06ae0d58 (0x10), DAT_06ae0d68 (0x101).
-static unsigned int GComputerNameLength = 0;
-static FRngState GRngState;
-static unsigned char GComputerName[0x10];
-static unsigned char GUserName[0x101];
+static unsigned int g_ComputerNameLength = 0;
+static RngState g_RngState;
+static unsigned char g_ComputerName[0x10];
+static unsigned char g_UserName[0x101];
 
-typedef long (__stdcall* FNtQuerySystemInformation)(unsigned int Class, void* Buffer, unsigned int Length, unsigned int* Returned);
-typedef long (__stdcall* FNtOpenFile)(void** Handle, unsigned int Access, void* Attributes, void* IoStatus, unsigned int Share, unsigned int Options);
-typedef void (__stdcall* FRtlInitUnicodeString)(void* Destination, const wchar_t* Source);
-typedef int (__stdcall* FGetCursorPos)(void* Point);
-typedef long (__stdcall* FGetMessageTime)();
+typedef long (__stdcall* NtQuerySystemInformationFn)(unsigned int classValue, void* buffer, unsigned int length, unsigned int* returned);
+typedef long (__stdcall* NtOpenFileFn)(void** handle, unsigned int access, void* attributes, void* ioStatus, unsigned int share, unsigned int options);
+typedef void (__stdcall* RtlInitUnicodeStringFn)(void* destination, const wchar_t* source);
+typedef int (__stdcall* GetCursorPosFn)(void* point);
+typedef long (__stdcall* GetMessageTimeFn)();
 
 // DAT_06ae0e6c, DAT_06ae0e70, DAT_06ae0e74, DAT_06ae0e78, DAT_06ae0e7c.
-static FNtQuerySystemInformation GNtQuerySystemInformation = 0;
-static FNtOpenFile GNtOpenFile = 0;
-static FRtlInitUnicodeString GRtlInitUnicodeString = 0;
-static FGetCursorPos GGetCursorPos = 0;
-static FGetMessageTime GGetMessageTime = 0;
+static NtQuerySystemInformationFn g_NtQuerySystemInformation = 0;
+static NtOpenFileFn g_NtOpenFile = 0;
+static RtlInitUnicodeStringFn g_RtlInitUnicodeString = 0;
+static GetCursorPosFn g_GetCursorPos = 0;
+static GetMessageTimeFn g_GetMessageTime = 0;
 
 // DAT_06ae0e80, DAT_06ae0e84.
-static unsigned int GRngReady = 0;
-static unsigned int GPlatformReady = 0;
+static unsigned int g_RngReady = 0;
+static unsigned int g_PlatformReady = 0;
 
 // 16-byte request at 0x06acca22. Magic 0x10 lives in the first dword.
-struct FRngRequest
+struct RngRequest
 {
-    unsigned int Magic;
-    unsigned int Flags;
-    unsigned int Data;
-    unsigned int Length;
+    unsigned int magic;
+    unsigned int flags;
+    unsigned int data;
+    unsigned int length;
 };
 
-static_assert(sizeof(FRngRequest) == 0x10, "rng request");
+static_assert(sizeof(RngRequest) == 0x10, "rng request");
 
 // OBJECT_ATTRIBUTES is 0x18 bytes in the 0x06acd11d frame. UNICODE_STRING is 8.
-struct FKernelUnicodeString
+struct KernelUnicodeString
 {
-    unsigned short Length;
-    unsigned short MaximumLength;
-    wchar_t* Buffer;
+    unsigned short length;
+    unsigned short maximumLength;
+    wchar_t* buffer;
 };
 
-struct FKernelObjectAttributes
+struct KernelObjectAttributes
 {
-    unsigned int Length;
-    void* RootDirectory;
-    FKernelUnicodeString* ObjectName;
-    unsigned int Attributes;
-    void* SecurityDescriptor;
-    void* SecurityQualityOfService;
+    unsigned int length;
+    void* rootDirectory;
+    KernelUnicodeString* objectName;
+    unsigned int attributes;
+    void* securityDescriptor;
+    void* securityQualityOfService;
 };
 
-static_assert(sizeof(FKernelUnicodeString) == 8, "UNICODE_STRING");
-static_assert(sizeof(FKernelObjectAttributes) == 0x18, "OBJECT_ATTRIBUTES");
+static_assert(sizeof(KernelUnicodeString) == 8, "UNICODE_STRING");
+static_assert(sizeof(KernelObjectAttributes) == 0x18, "OBJECT_ATTRIBUTES");
 
 // REP MOVSD then REP MOVSB. x86 stores the dwords at whatever alignment the pointer has.
-static void CopyBytes(unsigned char* Dest, const unsigned char* Source, unsigned int Count)
+static void CopyBytes(unsigned char* dest, const unsigned char* source, unsigned int count)
 {
-    unsigned int Words = Count >> 2;
-    unsigned int Tail = Count & 3;
-    unsigned int Index;
-    for (Index = 0; Index < Words; Index = Index + 1)
+    unsigned int words = count >> 2;
+    unsigned int tail = count & 3;
+    unsigned int index;
+    for (index = 0; index < words; index = index + 1)
     {
-        reinterpret_cast<unsigned int*>(Dest)[Index] = reinterpret_cast<const unsigned int*>(Source)[Index];
+        reinterpret_cast<unsigned int*>(dest)[index] = reinterpret_cast<const unsigned int*>(source)[index];
     }
-    Dest = Dest + (Words * 4);
-    Source = Source + (Words * 4);
-    for (Index = 0; Index < Tail; Index = Index + 1)
+    dest = dest + (words * 4);
+    source = source + (words * 4);
+    for (index = 0; index < tail; index = index + 1)
     {
-        Dest[Index] = Source[Index];
+        dest[index] = source[index];
     }
 }
 
 // REP STOSD then REP STOSB.
-static void ZeroBytes(unsigned char* Dest, unsigned int Count)
+static void ZeroBytes(unsigned char* dest, unsigned int count)
 {
-    unsigned int Words = Count >> 2;
-    unsigned int Tail = Count & 3;
-    unsigned int Index;
-    for (Index = 0; Index < Words; Index = Index + 1)
+    unsigned int words = count >> 2;
+    unsigned int tail = count & 3;
+    unsigned int index;
+    for (index = 0; index < words; index = index + 1)
     {
-        reinterpret_cast<unsigned int*>(Dest)[Index] = 0;
+        reinterpret_cast<unsigned int*>(dest)[index] = 0;
     }
-    Dest = Dest + (Words * 4);
-    for (Index = 0; Index < Tail; Index = Index + 1)
+    dest = dest + (words * 4);
+    for (index = 0; index < tail; index = index + 1)
     {
-        Dest[Index] = 0;
+        dest[index] = 0;
     }
 }
 
-static void ZeroDwords(unsigned int* Dest, unsigned int Count)
+static void ZeroDwords(unsigned int* dest, unsigned int count)
 {
-    unsigned int Index;
-    for (Index = 0; Index < Count; Index = Index + 1)
+    unsigned int index;
+    for (index = 0; index < count; index = index + 1)
     {
-        Dest[Index] = 0;
+        dest[index] = 0;
     }
 }
 
 // (address & 3) + Payload. JA skips the advance. Equal still advances.
-static bool Commit(unsigned char*& Cursor, unsigned int& Remaining, unsigned int Payload)
+static bool Commit(unsigned char*& cursor, unsigned int& remaining, unsigned int payload)
 {
-    unsigned int Stride = (reinterpret_cast<unsigned int>(Cursor) & 3) + Payload;
-    if (Stride > Remaining)
+    unsigned int stride = (reinterpret_cast<unsigned int>(cursor) & 3) + payload;
+    if (stride > remaining)
     {
         return false;
     }
-    Remaining = Remaining - Stride;
-    Cursor = Cursor + Stride;
+    remaining = remaining - stride;
+    cursor = cursor + stride;
     return true;
 }
 
 // Same stride. The cursor register is replaced by the stride and is not written back.
-static void AccountTail(unsigned char* Cursor, unsigned int& Remaining, unsigned int Payload)
+static void AccountTail(unsigned char* cursor, unsigned int& remaining, unsigned int payload)
 {
-    unsigned int Stride = (reinterpret_cast<unsigned int>(Cursor) & 3) + Payload;
-    if (Stride <= Remaining)
+    unsigned int stride = (reinterpret_cast<unsigned int>(cursor) & 3) + payload;
+    if (stride <= remaining)
     {
-        Remaining = Remaining - Stride;
+        remaining = remaining - stride;
     }
 }
 
-static bool AppendDword(unsigned char*& Cursor, unsigned int& Remaining, unsigned int Value)
+static bool AppendDword(unsigned char*& cursor, unsigned int& remaining, unsigned int value)
 {
-    *reinterpret_cast<unsigned int*>(Cursor) = Value;
-    return Commit(Cursor, Remaining, 4);
+    *reinterpret_cast<unsigned int*>(cursor) = value;
+    return Commit(cursor, remaining, 4);
 }
 
 // Fixed-size NtQuerySystemInformation. Status < 0 leaves the cursor where it is.
 // A stride that does not fit aborts the gather.
-static bool AppendSystemInfo(unsigned char*& Cursor, unsigned int& Remaining, unsigned int Class, unsigned int Want)
+static bool AppendSystemInfo(unsigned char*& cursor, unsigned int& remaining, unsigned int classValue, unsigned int want)
 {
-    unsigned int Returned = 0;
-    long Status;
-    if (Remaining < Want)
+    unsigned int returned = 0;
+    long status;
+    if (remaining < want)
     {
         return false;
     }
-    Status = GNtQuerySystemInformation(Class, Cursor, Want, &Returned);
-    if (Status < 0)
+    status = g_NtQuerySystemInformation(classValue, cursor, want, &returned);
+    if (status < 0)
     {
         return true;
     }
-    return Commit(Cursor, Remaining, Returned);
+    return Commit(cursor, remaining, returned);
 }
 
 // 0x06acd1bf. RET 0. Cached after the first call. 1 means the NT branch.
 static unsigned int __stdcall QueryRngPlatform()
 {
-    OSVERSIONINFOA Version;
-    unsigned int* Words;
-    unsigned int Index;
-    HMODULE Module;
-    if (GPlatformReady != 0)
+    OSVERSIONINFOA version;
+    unsigned int* words;
+    unsigned int index;
+    HMODULE module;
+    if (g_PlatformReady != 0)
     {
-        return GPlatformNt;
+        return g_PlatformNt;
     }
-    Words = reinterpret_cast<unsigned int*>(&Version);
-    for (Index = 0; Index < 0x25; Index = Index + 1)
+    words = reinterpret_cast<unsigned int*>(&version);
+    for (index = 0; index < 0x25; index = index + 1)
     {
-        Words[Index] = 0;
+        words[index] = 0;
     }
-    Version.dwOSVersionInfoSize = 0x94;
+    version.dwOSVersionInfoSize = 0x94;
 #pragma warning(suppress: 4996)
-    if (GetVersionExA(&Version) != 0)
+    if (GetVersionExA(&version) != 0)
     {
-        if (Version.dwPlatformId == 2)
+        if (version.dwPlatformId == 2)
         {
-            GPlatformNt = 1;
+            g_PlatformNt = 1;
         }
         else
         {
-            GPlatformNt = 0;
+            g_PlatformNt = 0;
         }
-        if (GPlatformNt != 0)
+        if (g_PlatformNt != 0)
         {
-            Module = GetModuleHandleW(L"ntdll.dll");
-            if (Module != 0)
+            module = GetModuleHandleW(L"ntdll.dll");
+            if (module != 0)
             {
-                GNtQuerySystemInformation = reinterpret_cast<FNtQuerySystemInformation>(GetProcAddress(Module, "NtQuerySystemInformation"));
-                if (GNtQuerySystemInformation != 0)
+                g_NtQuerySystemInformation = reinterpret_cast<NtQuerySystemInformationFn>(GetProcAddress(module, "NtQuerySystemInformation"));
+                if (g_NtQuerySystemInformation != 0)
                 {
-                    GPoolCapacity = 0x4000;
+                    g_PoolCapacity = 0x4000;
                 }
-                GNtOpenFile = reinterpret_cast<FNtOpenFile>(GetProcAddress(Module, "NtOpenFile"));
-                GRtlInitUnicodeString = reinterpret_cast<FRtlInitUnicodeString>(GetProcAddress(Module, "RtlInitUnicodeString"));
+                g_NtOpenFile = reinterpret_cast<NtOpenFileFn>(GetProcAddress(module, "NtOpenFile"));
+                g_RtlInitUnicodeString = reinterpret_cast<RtlInitUnicodeStringFn>(GetProcAddress(module, "RtlInitUnicodeString"));
             }
         }
         else
         {
-            Module = LoadLibraryA("user32.dll");
-            if (Module != 0)
+            module = LoadLibraryA("user32.dll");
+            if (module != 0)
             {
-                GGetCursorPos = reinterpret_cast<FGetCursorPos>(GetProcAddress(Module, "GetCursorPos"));
-                GGetMessageTime = reinterpret_cast<FGetMessageTime>(GetProcAddress(Module, "GetMessageTime"));
+                g_GetCursorPos = reinterpret_cast<GetCursorPosFn>(GetProcAddress(module, "GetCursorPos"));
+                g_GetMessageTime = reinterpret_cast<GetMessageTimeFn>(GetProcAddress(module, "GetMessageTime"));
             }
         }
     }
-    GPlatformReady = 1;
-    return GPlatformNt;
+    g_PlatformReady = 1;
+    return g_PlatformNt;
 }
 
 // 0x06acd11d. RET 0x10. Opens \Device\KsecDD and issues IOCTL 0x390008.
 // Returns the DeviceIoControl result. Every miss returns 0.
-static int __stdcall ReadKsecRandom(void* Input, unsigned int InputLength, void* Output, unsigned int* OutputLength)
+static int __stdcall ReadKsecRandom(void* input, unsigned int inputLength, void* output, unsigned int* outputLength)
 {
-    FKernelUnicodeString Name;
-    FKernelObjectAttributes Attributes;
-    unsigned int IoStatus[2];
-    void* Handle;
-    long Status;
-    int Control;
-    if (QueryRngPlatform() == 0 || GNtOpenFile == 0 || GRtlInitUnicodeString == 0)
+    KernelUnicodeString name;
+    KernelObjectAttributes attributes;
+    unsigned int ioStatus[2];
+    void* handle;
+    long status;
+    int control;
+    if (QueryRngPlatform() == 0 || g_NtOpenFile == 0 || g_RtlInitUnicodeString == 0)
     {
         return 0;
     }
-    GRtlInitUnicodeString(&Name, L"\\Device\\KsecDD");
-    Attributes.Length = 0x18;
-    Attributes.RootDirectory = 0;
-    Attributes.ObjectName = &Name;
-    Attributes.Attributes = 0x40;
-    Attributes.SecurityDescriptor = 0;
-    Attributes.SecurityQualityOfService = 0;
-    Status = GNtOpenFile(&Handle, 0x100001u, &Attributes, IoStatus, 7u, 0x10u);
-    if (Status < 0)
+    g_RtlInitUnicodeString(&name, L"\\Device\\KsecDD");
+    attributes.length = 0x18;
+    attributes.rootDirectory = 0;
+    attributes.objectName = &name;
+    attributes.attributes = 0x40;
+    attributes.securityDescriptor = 0;
+    attributes.securityQualityOfService = 0;
+    status = g_NtOpenFile(&handle, 0x100001u, &attributes, ioStatus, 7u, 0x10u);
+    if (status < 0)
     {
         return 0;
     }
-    Control = DeviceIoControl(Handle, 0x390008, Input, InputLength, Output, *OutputLength, reinterpret_cast<LPDWORD>(OutputLength), 0);
-    CloseHandle(Handle);
-    return Control;
+    control = DeviceIoControl(handle, 0x390008, input, inputLength, output, *outputLength, reinterpret_cast<LPDWORD>(outputLength), 0);
+    CloseHandle(handle);
+    return control;
 }
 
 // Bytes actually consumed in the 0xE00 gather buffer. An early exit keeps the
 // remaining count as it was at the exit.
-static unsigned int CollectEntropy(unsigned char* Entropy, const unsigned char* Seed, unsigned int SeedLength)
+static unsigned int CollectEntropy(unsigned char* entropy, const unsigned char* seed, unsigned int seedLength)
 {
-    unsigned int Remaining = 0xE00;
-    unsigned int Bound;
-    unsigned char* Cursor;
-    unsigned int NameSize;
-    unsigned int UserSize;
-    unsigned int Returned;
-    long Status;
-    if (SeedLength > 0xE00)
+    unsigned int remaining = 0xE00;
+    unsigned int bound;
+    unsigned char* cursor;
+    unsigned int nameSize;
+    unsigned int userSize;
+    unsigned int returned;
+    long status;
+    if (seedLength > 0xE00)
     {
-        return Remaining;
+        return remaining;
     }
-    CopyBytes(Entropy, Seed, SeedLength);
-    Bound = (reinterpret_cast<unsigned int>(Entropy) & 3) + SeedLength;
-    if (Bound > 0xE00)
+    CopyBytes(entropy, seed, seedLength);
+    bound = (reinterpret_cast<unsigned int>(entropy) & 3) + seedLength;
+    if (bound > 0xE00)
     {
-        return Remaining;
+        return remaining;
     }
-    Cursor = Entropy + Bound;
-    Remaining = 0xE00 - Bound;
-    if (!AppendDword(Cursor, Remaining, GetCurrentProcessId()))
+    cursor = entropy + bound;
+    remaining = 0xE00 - bound;
+    if (!AppendDword(cursor, remaining, GetCurrentProcessId()))
     {
-        return Remaining;
+        return remaining;
     }
-    if (!AppendDword(Cursor, Remaining, GetCurrentThreadId()))
+    if (!AppendDword(cursor, remaining, GetCurrentThreadId()))
     {
-        return Remaining;
+        return remaining;
     }
-    if (!AppendDword(Cursor, Remaining, GetTickCount()))
+    if (!AppendDword(cursor, remaining, GetTickCount()))
     {
-        return Remaining;
+        return remaining;
     }
-    if (Remaining < 0x10)
+    if (remaining < 0x10)
     {
-        return Remaining;
+        return remaining;
     }
-    GetLocalTime(reinterpret_cast<LPSYSTEMTIME>(Cursor));
-    if (!Commit(Cursor, Remaining, 0x10))
+    GetLocalTime(reinterpret_cast<LPSYSTEMTIME>(cursor));
+    if (!Commit(cursor, remaining, 0x10))
     {
-        return Remaining;
+        return remaining;
     }
-    if (Remaining < 8)
+    if (remaining < 8)
     {
-        return Remaining;
+        return remaining;
     }
-    QueryPerformanceCounter(reinterpret_cast<LARGE_INTEGER*>(Cursor));
-    if (!Commit(Cursor, Remaining, 8))
+    QueryPerformanceCounter(reinterpret_cast<LARGE_INTEGER*>(cursor));
+    if (!Commit(cursor, remaining, 8))
     {
-        return Remaining;
+        return remaining;
     }
-    if (Remaining < 0x20)
+    if (remaining < 0x20)
     {
-        return Remaining;
+        return remaining;
     }
-    *reinterpret_cast<unsigned int*>(Cursor) = 0x20;
-    GlobalMemoryStatus(reinterpret_cast<LPMEMORYSTATUS>(Cursor));
-    if (!Commit(Cursor, Remaining, 0x20))
+    *reinterpret_cast<unsigned int*>(cursor) = 0x20;
+    GlobalMemoryStatus(reinterpret_cast<LPMEMORYSTATUS>(cursor));
+    if (!Commit(cursor, remaining, 0x20))
     {
-        return Remaining;
+        return remaining;
     }
-    if (Remaining < 0x10)
+    if (remaining < 0x10)
     {
-        return Remaining;
+        return remaining;
     }
     GetDiskFreeSpaceA(0,
-        reinterpret_cast<LPDWORD>(Cursor),
-        reinterpret_cast<LPDWORD>(Cursor + 4),
-        reinterpret_cast<LPDWORD>(Cursor + 8),
-        reinterpret_cast<LPDWORD>(Cursor + 12));
-    if (!Commit(Cursor, Remaining, 0x10))
+        reinterpret_cast<LPDWORD>(cursor),
+        reinterpret_cast<LPDWORD>(cursor + 4),
+        reinterpret_cast<LPDWORD>(cursor + 8),
+        reinterpret_cast<LPDWORD>(cursor + 12));
+    if (!Commit(cursor, remaining, 0x10))
     {
-        return Remaining;
+        return remaining;
     }
-    if (GComputerNameLength == 0)
+    if (g_ComputerNameLength == 0)
     {
-        NameSize = 0x10;
-        if (GetComputerNameA(reinterpret_cast<LPSTR>(GComputerName), reinterpret_cast<LPDWORD>(&NameSize)) != 0)
+        nameSize = 0x10;
+        if (GetComputerNameA(reinterpret_cast<LPSTR>(g_ComputerName), reinterpret_cast<LPDWORD>(&nameSize)) != 0)
         {
-            GComputerNameLength = NameSize;
-        }
-    }
-    if (GComputerNameLength != 0)
-    {
-        if (Remaining < GComputerNameLength)
-        {
-            return Remaining;
-        }
-        CopyBytes(Cursor, GComputerName, GComputerNameLength);
-        if (!Commit(Cursor, Remaining, GComputerNameLength))
-        {
-            return Remaining;
+            g_ComputerNameLength = nameSize;
         }
     }
-    if (GUserNameLength == 0)
+    if (g_ComputerNameLength != 0)
     {
-        UserSize = 0x101;
-        if (GetUserNameA(reinterpret_cast<LPSTR>(GUserName), reinterpret_cast<LPDWORD>(&UserSize)) != 0)
+        if (remaining < g_ComputerNameLength)
         {
-            GUserNameLength = UserSize - 1;
+            return remaining;
+        }
+        CopyBytes(cursor, g_ComputerName, g_ComputerNameLength);
+        if (!Commit(cursor, remaining, g_ComputerNameLength))
+        {
+            return remaining;
         }
     }
-    if (GUserNameLength != 0)
+    if (g_UserNameLength == 0)
     {
-        if (Remaining < GUserNameLength)
+        userSize = 0x101;
+        if (GetUserNameA(reinterpret_cast<LPSTR>(g_UserName), reinterpret_cast<LPDWORD>(&userSize)) != 0)
         {
-            return Remaining;
+            g_UserNameLength = userSize - 1;
         }
-        CopyBytes(Cursor, GUserName, GUserNameLength);
-        if (!Commit(Cursor, Remaining, GUserNameLength))
+    }
+    if (g_UserNameLength != 0)
+    {
+        if (remaining < g_UserNameLength)
         {
-            return Remaining;
+            return remaining;
+        }
+        CopyBytes(cursor, g_UserName, g_UserNameLength);
+        if (!Commit(cursor, remaining, g_UserNameLength))
+        {
+            return remaining;
         }
     }
     if (QueryRngPlatform() == 0)
     {
-        if (Remaining < 8)
+        if (remaining < 8)
         {
-            return Remaining;
+            return remaining;
         }
-        GGetCursorPos(Cursor);
-        if (!Commit(Cursor, Remaining, 8))
+        g_GetCursorPos(cursor);
+        if (!Commit(cursor, remaining, 8))
         {
-            return Remaining;
+            return remaining;
         }
-        if (Remaining < 4)
+        if (remaining < 4)
         {
-            return Remaining;
+            return remaining;
         }
-        *reinterpret_cast<unsigned int*>(Cursor) = (unsigned int)GGetMessageTime();
-        AccountTail(Cursor, Remaining, 4);
-        return Remaining;
+        *reinterpret_cast<unsigned int*>(cursor) = (unsigned int)g_GetMessageTime();
+        AccountTail(cursor, remaining, 4);
+        return remaining;
     }
-    Returned = 0x40;
-    if (Remaining < 0x40)
+    returned = 0x40;
+    if (remaining < 0x40)
     {
-        return Remaining;
+        return remaining;
     }
-    if (RngTryReadBlock(Cursor, &Returned) != 0)
+    if (RngTryReadBlock(cursor, &returned) != 0)
     {
-        if (!Commit(Cursor, Remaining, Returned))
+        if (!Commit(cursor, remaining, returned))
         {
-            return Remaining;
-        }
-    }
-    if (GNtQuerySystemInformation == 0 || Remaining < 0x30)
-    {
-        return Remaining;
-    }
-    if (!AppendSystemInfo(Cursor, Remaining, SystemProcessorPerformanceInformation, sizeof(SYSTEM_PROCESSOR_PERFORMANCE_INFORMATION)))
-    {
-        return Remaining;
-    }
-    if (!AppendSystemInfo(Cursor, Remaining, SystemPerformanceInformation, sizeof(SYSTEM_PERFORMANCE_INFORMATION)))
-    {
-        return Remaining;
-    }
-    if (!AppendSystemInfo(Cursor, Remaining, SystemExceptionInformation, sizeof(SYSTEM_EXCEPTION_INFORMATION)))
-    {
-        return Remaining;
-    }
-    if (!AppendSystemInfo(Cursor, Remaining, SystemLookasideInformation, sizeof(SYSTEM_LOOKASIDE_INFORMATION)))
-    {
-        return Remaining;
-    }
-    Returned = Remaining;
-    Status = GNtQuerySystemInformation(SystemInterruptInformation, Cursor, Remaining, &Returned);
-    if (Status >= 0)
-    {
-        if (!Commit(Cursor, Remaining, Returned))
-        {
-            return Remaining;
+            return remaining;
         }
     }
-    Returned = Remaining;
-    Status = GNtQuerySystemInformation(SystemProcessInformation, Cursor, Remaining, &Returned);
-    if (Status < 0)
+    if (g_NtQuerySystemInformation == 0 || remaining < 0x30)
     {
-        return Remaining;
+        return remaining;
     }
-    AccountTail(Cursor, Remaining, Returned);
-    return Remaining;
+    if (!AppendSystemInfo(cursor, remaining, SystemProcessorPerformanceInformation, sizeof(SYSTEM_PROCESSOR_PERFORMANCE_INFORMATION)))
+    {
+        return remaining;
+    }
+    if (!AppendSystemInfo(cursor, remaining, SystemPerformanceInformation, sizeof(SYSTEM_PERFORMANCE_INFORMATION)))
+    {
+        return remaining;
+    }
+    if (!AppendSystemInfo(cursor, remaining, SystemExceptionInformation, sizeof(SYSTEM_EXCEPTION_INFORMATION)))
+    {
+        return remaining;
+    }
+    if (!AppendSystemInfo(cursor, remaining, SystemLookasideInformation, sizeof(SYSTEM_LOOKASIDE_INFORMATION)))
+    {
+        return remaining;
+    }
+    returned = remaining;
+    status = g_NtQuerySystemInformation(SystemInterruptInformation, cursor, remaining, &returned);
+    if (status >= 0)
+    {
+        if (!Commit(cursor, remaining, returned))
+        {
+            return remaining;
+        }
+    }
+    returned = remaining;
+    status = g_NtQuerySystemInformation(SystemProcessInformation, cursor, remaining, &returned);
+    if (status < 0)
+    {
+        return remaining;
+    }
+    AccountTail(cursor, remaining, returned);
+    return remaining;
 }
 
 // 0x06accca6. RET 0x10.
@@ -454,27 +454,27 @@ static unsigned int CollectEntropy(unsigned char* Entropy, const unsigned char* 
 // the previous seed keys RC4 over the new seed, and that ciphertext is written
 // back. The output is then RC4'd under the new seed. The box is cleared
 // (0x40 dwords and one word).
-static int __stdcall GatherRngBytes(const unsigned char* Seed, unsigned int SeedLength, unsigned char* Output, unsigned int* OutputLength)
+static int __stdcall GatherRngBytes(const unsigned char* seed, unsigned int seedLength, unsigned char* output, unsigned int* outputLength)
 {
-    unsigned char Scratch[0xE04];
-    unsigned char Box[0x102];
-    unsigned char Folded[0x50];
-    unsigned int Remaining;
-    int Mixed;
-    if (ReadKsecRandom(const_cast<unsigned char*>(Seed), SeedLength, Output, OutputLength) != 0)
+    unsigned char scratch[0xE04];
+    unsigned char box[0x102];
+    unsigned char folded[0x50];
+    unsigned int remaining;
+    int mixed;
+    if (ReadKsecRandom(const_cast<unsigned char*>(seed), seedLength, output, outputLength) != 0)
     {
         return 1;
     }
-    Remaining = CollectEntropy(Scratch, Seed, SeedLength);
-    Rc4Init(Box, 0x50, GRngSeed);
-    Mixed = MixShaBlocks(Scratch, 0xE00 - Remaining, GRngSeed);
-    CopyBytes(Folded, GRngSeed, 0x50);
-    Rc4Crypt(Box, 0x50, Folded);
-    RngWriteSeed(Folded, 0x50);
-    Rc4Init(Box, 0x50, GRngSeed);
-    Rc4Crypt(Box, *OutputLength, Output);
-    ZeroBytes(Box, 0x102);
-    return Mixed;
+    remaining = CollectEntropy(scratch, seed, seedLength);
+    Rc4Init(box, 0x50, g_RngSeed);
+    mixed = MixShaBlocks(scratch, 0xE00 - remaining, g_RngSeed);
+    CopyBytes(folded, g_RngSeed, 0x50);
+    Rc4Crypt(box, 0x50, folded);
+    RngWriteSeed(folded, 0x50);
+    Rc4Init(box, 0x50, g_RngSeed);
+    Rc4Crypt(box, *outputLength, output);
+    ZeroBytes(box, 0x102);
+    return mixed;
 }
 
 // 0x06accbd0. RET 8.
@@ -482,87 +482,87 @@ static int __stdcall GatherRngBytes(const unsigned char* Seed, unsigned int Seed
 // the RC4 box from 0x100 gathered bytes and clears those bytes. Returns the
 // byte count written, 0 on a failed stir or refill, or 1 after forcing the
 // caller's count to 0 when the unsigned remainder exceeds the capacity.
-static unsigned int __stdcall ReadRngChunk(unsigned char* Data, unsigned int* Count)
+static unsigned int __stdcall ReadRngChunk(unsigned char* data, unsigned int* count)
 {
-    unsigned char* Pool = 0;
-    unsigned int PoolSize = 0;
-    unsigned int Chunk = 0x100;
-    unsigned char Temp[0x100];
-    unsigned int Available;
-    if (RngStir(&GRngState, Data, *Count) == 0)
+    unsigned char* pool = 0;
+    unsigned int poolSize = 0;
+    unsigned int chunk = 0x100;
+    unsigned char temp[0x100];
+    unsigned int available;
+    if (RngStir(&g_RngState, data, *count) == 0)
     {
         return 0;
     }
-    if (GPoolIndex >= GPoolCapacity)
+    if (g_PoolIndex >= g_PoolCapacity)
     {
-        if (RngQueryBuffer(&GRngState, &Pool, &PoolSize) == 0)
+        if (RngQueryBuffer(&g_RngState, &pool, &poolSize) == 0)
         {
             return 0;
         }
-        if (GatherRngBytes(Pool, PoolSize, Temp, &Chunk) == 0)
+        if (GatherRngBytes(pool, poolSize, temp, &chunk) == 0)
         {
             return 0;
         }
-        Rc4Init(GRc4Box, Chunk, Temp);
-        GPoolIndex = 0;
-        ZeroBytes(Temp, Chunk);
+        Rc4Init(g_Rc4Box, chunk, temp);
+        g_PoolIndex = 0;
+        ZeroBytes(temp, chunk);
     }
-    Available = GPoolCapacity - GPoolIndex;
-    if (Available > GPoolCapacity)
+    available = g_PoolCapacity - g_PoolIndex;
+    if (available > g_PoolCapacity)
     {
-        *Count = 0;
+        *count = 0;
         return 1;
     }
-    if (*Count > Available)
+    if (*count > available)
     {
-        *Count = Available;
+        *count = available;
     }
-    Rc4Crypt(GRc4Box, *Count, Data);
-    GPoolIndex = GPoolIndex + *Count;
-    return *Count;
+    Rc4Crypt(g_Rc4Box, *count, data);
+    g_PoolIndex = g_PoolIndex + *count;
+    return *count;
 }
 
 // 0x06accb95. RET 0xC. The first argument is unread.
-static int __stdcall ReadRngStream(unsigned int, unsigned char* Output, unsigned int Length)
+static int __stdcall ReadRngStream(unsigned int, unsigned char* output, unsigned int length)
 {
-    unsigned int Done = 0;
-    if (Length == 0)
+    unsigned int done = 0;
+    if (length == 0)
         return 1;
 
     do
     {
-        unsigned int Chunk = Length - Done;
-        if (ReadRngChunk(Output + Done, &Chunk) == 0)
+        unsigned int chunk = length - done;
+        if (ReadRngChunk(output + done, &chunk) == 0)
         {
             return 0;
         }
-        Done = Done + Chunk;
+        done = done + chunk;
     }
-    while (Done < Length);
+    while (done < length);
     return 1;
 }
 
 // 0x06accb47. RET 8. Always returns 1. Copies min(Count, pool size) bytes
 // from the pool when both arguments are non-zero and the pool query succeeds.
-static int __stdcall CopyRngPrefix(void* Dest, unsigned int Count)
+static int __stdcall CopyRngPrefix(void* dest, unsigned int count)
 {
-    unsigned char* Pool = 0;
-    unsigned int Available = 0;
-    unsigned int Amount;
-    if (Dest == 0 || Count == 0)
+    unsigned char* pool = 0;
+    unsigned int available = 0;
+    unsigned int amount;
+    if (dest == 0 || count == 0)
     {
         return 1;
     }
-    if (RngQueryBuffer(&GRngState, &Pool, &Available) == 0)
+    if (RngQueryBuffer(&g_RngState, &pool, &available) == 0)
     {
         return 1;
     }
-    Amount = Available;
-    if (Count <= Available)
+    amount = available;
+    if (count <= available)
     {
-        Amount = Count;
+        amount = count;
     }
-    CopyBytes(reinterpret_cast<unsigned char*>(Dest), Pool, Amount);
+    CopyBytes(reinterpret_cast<unsigned char*>(dest), pool, amount);
     return 1;
 }
 
@@ -570,17 +570,17 @@ static int __stdcall CopyRngPrefix(void* Dest, unsigned int Count)
 // The first call inits the global pool (step 7, mode 1, flags 0) and reads
 // 0x50 seed bytes. A following call only stirs when both slots are present
 // and the length dword is non-zero.
-static int __stdcall StirRngSeed(unsigned int* DataSlot, unsigned int* LengthSlot)
+static int __stdcall StirRngSeed(unsigned int* dataSlot, unsigned int* lengthSlot)
 {
-    if (GRngReady == 0)
+    if (g_RngReady == 0)
     {
-        RngInitState(&GRngState, 7, 1, 0);
-        RngReadSeed(GRngSeed, 0x50);
-        GRngReady = 1;
+        RngInitState(&g_RngState, 7, 1, 0);
+        RngReadSeed(g_RngSeed, 0x50);
+        g_RngReady = 1;
     }
-    if (DataSlot != 0 && LengthSlot != 0 && *LengthSlot != 0)
+    if (dataSlot != 0 && lengthSlot != 0 && *lengthSlot != 0)
     {
-        RngStir(&GRngState, reinterpret_cast<void*>(*DataSlot), *LengthSlot);
+        RngStir(&g_RngState, reinterpret_cast<void*>(*dataSlot), *lengthSlot);
     }
     return 1;
 }
@@ -589,120 +589,120 @@ static int __stdcall StirRngSeed(unsigned int* DataSlot, unsigned int* LengthSlo
 // Bit 0 of Flags selects GatherRngBytes; otherwise the pool stream is used.
 // When Data and Length are both non-zero they are stirred in and then the
 // pool prefix is copied over that buffer. The return is the fill result.
-static int __stdcall FillRngBuffer(FRngRequest* Request, unsigned char* Output, unsigned int Length)
+static int __stdcall FillRngBuffer(RngRequest* request, unsigned char* output, unsigned int length)
 {
-    unsigned int* DataSlot = 0;
-    unsigned int* LengthSlot = 0;
-    int Result;
-    if (Request->Magic != 0x10)
+    unsigned int* dataSlot = 0;
+    unsigned int* lengthSlot = 0;
+    int result;
+    if (request->magic != 0x10)
     {
         return 0;
     }
-    if (Request->Data != 0 && Request->Length != 0)
+    if (request->data != 0 && request->length != 0)
     {
-        DataSlot = &Request->Data;
-        LengthSlot = &Request->Length;
+        dataSlot = &request->data;
+        lengthSlot = &request->length;
     }
-    StirRngSeed(DataSlot, LengthSlot);
-    if ((Request->Flags & 1) == 0)
+    StirRngSeed(dataSlot, lengthSlot);
+    if ((request->flags & 1) == 0)
     {
-        Result = ReadRngStream(0, Output, Length);
+        result = ReadRngStream(0, output, length);
     }
     else
     {
-        Result = GatherRngBytes(0, 0, Output, &Length);
+        result = GatherRngBytes(0, 0, output, &length);
     }
-    if (DataSlot != 0 && LengthSlot != 0)
+    if (dataSlot != 0 && lengthSlot != 0)
     {
-        CopyRngPrefix(reinterpret_cast<void*>(*DataSlot), *LengthSlot);
+        CopyRngPrefix(reinterpret_cast<void*>(*dataSlot), *lengthSlot);
     }
-    return Result;
+    return result;
 }
 
 // 0x06acca95. RET 0x10.
-void __stdcall GenerateRngBytes(unsigned int* Seed, unsigned int* SeedLength, unsigned char* Output, unsigned int Length)
+void __stdcall GenerateRngBytes(unsigned int* seed, unsigned int* seedLength, unsigned char* output, unsigned int length)
 {
-    FRngRequest Request;
-    Request.Magic = 0;
-    Request.Flags = 0;
-    Request.Data = 0;
-    Request.Length = 0;
-    Request.Magic = 0x10;
-    if (Seed == 0 || SeedLength == 0)
+    RngRequest request;
+    request.magic = 0;
+    request.flags = 0;
+    request.data = 0;
+    request.length = 0;
+    request.magic = 0x10;
+    if (seed == 0 || seedLength == 0)
     {
-        FillRngBuffer(&Request, Output, Length);
+        FillRngBuffer(&request, output, length);
         return;
     }
-    Request.Data = *Seed;
-    Request.Length = *SeedLength;
-    FillRngBuffer(&Request, Output, Length);
-    *SeedLength = Request.Length;
+    request.data = *seed;
+    request.length = *seedLength;
+    FillRngBuffer(&request, output, length);
+    *seedLength = request.length;
 }
 
 // 0x06acd2b0. RET 0x1C.
 // Work is 0x251c bytes: the square at +0, the shift slot at +0x100, the product scratch at +0x200.
 // Square becomes P*P - (Q<<2). The loop walks exponent bits from (bit length - 2) down to 0.
-void __stdcall LadderLucasModulo(unsigned int* First, unsigned int* Second, unsigned int* Third, unsigned int Count, unsigned int* Fourth, unsigned int* Fifth, unsigned int* Context)
+void __stdcall LadderLucasModulo(unsigned int* first, unsigned int* second, unsigned int* third, unsigned int count, unsigned int* fourth, unsigned int* fifth, unsigned int* context)
 {
-    int BitLength = LimbBitLength(reinterpret_cast<int>(Third), (int)Count);
-    unsigned int LimbCount = Context[0x40];
-    unsigned char* Work = reinterpret_cast<unsigned char*>(Movie_AllocateBlock(0x251c));
-    unsigned int ByteCount;
-    unsigned int* Square;
-    unsigned int* Shifted;
-    unsigned int* Product;
-    int BitIndex;
-    if (Work == 0)
+    int bitLength = LimbBitLength(reinterpret_cast<int>(third), (int)count);
+    unsigned int limbCount = context[0x40];
+    unsigned char* work = reinterpret_cast<unsigned char*>(Movie_AllocateBlock(0x251c));
+    unsigned int byteCount;
+    unsigned int* square;
+    unsigned int* shifted;
+    unsigned int* product;
+    int bitIndex;
+    if (work == 0)
     {
-        ByteCount = LimbCount * 4;
-        ZeroBytes(reinterpret_cast<unsigned char*>(Fourth), ByteCount);
-        ZeroBytes(reinterpret_cast<unsigned char*>(Fifth), ByteCount);
+        byteCount = limbCount * 4;
+        ZeroBytes(reinterpret_cast<unsigned char*>(fourth), byteCount);
+        ZeroBytes(reinterpret_cast<unsigned char*>(fifth), byteCount);
         return;
     }
-    if (BitLength == 0)
+    if (bitLength == 0)
     {
-        Movie_AddModulo(Context + 0x451, Context + 0x451, Fifth, Context);
-        ZeroDwords(Fourth, LimbCount);
-        Movie_FreeBlock(Work);
+        Movie_AddModulo(context + 0x451, context + 0x451, fifth, context);
+        ZeroDwords(fourth, limbCount);
+        Movie_FreeBlock(work);
         return;
     }
-    ByteCount = LimbCount * 4;
-    CopyBytes(reinterpret_cast<unsigned char*>(Fifth), reinterpret_cast<unsigned char*>(First), ByteCount);
-    CopyBytes(reinterpret_cast<unsigned char*>(Fourth), reinterpret_cast<unsigned char*>(Context + 0x451), ByteCount);
-    Square = reinterpret_cast<unsigned int*>(Work);
-    Shifted = reinterpret_cast<unsigned int*>(Work + 0x100);
-    Product = reinterpret_cast<unsigned int*>(Work + 0x200);
-    Movie_ShiftModulo(Second, 2, Shifted, Context);
-    Movie_MultiplyModulo(First, First, Square, Context, Product);
-    Movie_SubtractModulo(Square, Shifted, Square, Context);
-    BitIndex = BitLength - 1;
-    if (BitIndex != 0)
+    byteCount = limbCount * 4;
+    CopyBytes(reinterpret_cast<unsigned char*>(fifth), reinterpret_cast<unsigned char*>(first), byteCount);
+    CopyBytes(reinterpret_cast<unsigned char*>(fourth), reinterpret_cast<unsigned char*>(context + 0x451), byteCount);
+    square = reinterpret_cast<unsigned int*>(work);
+    shifted = reinterpret_cast<unsigned int*>(work + 0x100);
+    product = reinterpret_cast<unsigned int*>(work + 0x200);
+    Movie_ShiftModulo(second, 2, shifted, context);
+    Movie_MultiplyModulo(first, first, square, context, product);
+    Movie_SubtractModulo(square, shifted, square, context);
+    bitIndex = bitLength - 1;
+    if (bitIndex != 0)
     {
         do
         {
-            unsigned int Index;
-            unsigned int BitWord;
-            BitIndex = BitIndex - 1;
-            Index = (unsigned int)BitIndex;
-            Movie_MultiplyModulo(Fourth, Fourth, Shifted, Context, Product);
-            Movie_MultiplyModulo(Shifted, Square, Shifted, Context, Product);
-            Movie_MultiplyModulo(Fourth, Fifth, Fourth, Context, Product);
-            Movie_MultiplyModulo(Fifth, Fifth, Fifth, Context, Product);
-            Movie_AddModulo(Fifth, Shifted, Fifth, Context);
-            Movie_ShiftModulo(Fifth, -1, Fifth, Context);
-            BitWord = Third[Index >> 5];
-            if (((BitWord >> (Index & 0x1f)) & 1) == 0)
+            unsigned int index;
+            unsigned int bitWord;
+            bitIndex = bitIndex - 1;
+            index = (unsigned int)bitIndex;
+            Movie_MultiplyModulo(fourth, fourth, shifted, context, product);
+            Movie_MultiplyModulo(shifted, square, shifted, context, product);
+            Movie_MultiplyModulo(fourth, fifth, fourth, context, product);
+            Movie_MultiplyModulo(fifth, fifth, fifth, context, product);
+            Movie_AddModulo(fifth, shifted, fifth, context);
+            Movie_ShiftModulo(fifth, -1, fifth, context);
+            bitWord = third[index >> 5];
+            if (((bitWord >> (index & 0x1f)) & 1) == 0)
                 continue;
 
-            Movie_MultiplyModulo(Square, Fourth, Shifted, Context, Product);
-            Movie_MultiplyModulo(First, Fourth, Fourth, Context, Product);
-            Movie_AddModulo(Fourth, Fifth, Fourth, Context);
-            Movie_ShiftModulo(Fourth, -1, Fourth, Context);
-            Movie_MultiplyModulo(First, Fifth, Fifth, Context, Product);
-            Movie_AddModulo(Fifth, Shifted, Fifth, Context);
-            Movie_ShiftModulo(Fifth, -1, Fifth, Context);
+            Movie_MultiplyModulo(square, fourth, shifted, context, product);
+            Movie_MultiplyModulo(first, fourth, fourth, context, product);
+            Movie_AddModulo(fourth, fifth, fourth, context);
+            Movie_ShiftModulo(fourth, -1, fourth, context);
+            Movie_MultiplyModulo(first, fifth, fifth, context, product);
+            Movie_AddModulo(fifth, shifted, fifth, context);
+            Movie_ShiftModulo(fifth, -1, fifth, context);
         }
-        while (BitIndex != 0);
+        while (bitIndex != 0);
     }
-    Movie_FreeBlock(Work);
+    Movie_FreeBlock(work);
 }

@@ -1,4 +1,4 @@
-// The method bodies of FFxEffectLibrary: the archetype registry, ALE load and save, and effect
+// The method bodies of CFXEffectLibrary: the archetype registry, ALE load and save, and effect
 // instantiation. Declared in alchemy_effectlibrary.h.
 //
 // Retail: alchemy.dll, Src\Alchemy\FxEffect.cpp.
@@ -18,132 +18,132 @@
 
 namespace AlchemyImpl
 {
-    FFxEffectLibrary::FMapStorageOwner::~FMapStorageOwner() noexcept(false)
+    CFXEffectLibrary::MapStorageOwner::~MapStorageOwner() noexcept(false)
     {
-        if (Storage != nullptr)
+        if (storage != nullptr)
         {
-            FArchetypeMap* Current = Storage;
-            Storage = nullptr;
-            Owner->DestroyMapStorage(Current);
+            ArchetypeMap* current = storage;
+            storage = nullptr;
+            owner->DestroyMapStorage(current);
         }
     }
 
-    FFxEffectLibrary::~FFxEffectLibrary() noexcept(false)
+    CFXEffectLibrary::~CFXEffectLibrary() noexcept(false)
     {
         DetachEffectList();
     }
 
-    GENRESULT DACOM_API FFxEffectLibrary::QueryInterface(const char* Iid, void** Out)
+    Genresult DACOM_API CFXEffectLibrary::QueryInterface(const char* iid, void** out)
     {
-        if (Iids::EqualNoNullTest(Iid, Iids::FxEffectLibrary) || Iids::EqualNoNullTest(Iid, Iids::DAComponent))
+        if (Iids::EqualNoNullTest(iid, Iids::g_FXEffectLibrary) || Iids::EqualNoNullTest(iid, Iids::g_DAComponent))
         {
             AddRef();
-            *Out = static_cast<IFxEffectLibrary*>(this);
+            *out = static_cast<IFxEffectLibrary*>(this);
             return GR_OK;
         }
-        *Out = nullptr;
+        *out = nullptr;
         return GR_INTERFACE_UNSUPPORTED;
     }
 
-    unsigned long DACOM_API FFxEffectLibrary::Release()
+    unsigned long DACOM_API CFXEffectLibrary::Release()
     {
         // FUN_06222ab0 (vtable slot 2 at 0624d980): the decrement saturates at 0, and the
         // count (+0x24) is set back to 1 before the map teardown (FUN_06222cc0) and
         // operator delete.
-        if (RefCount_ != 0)
-            --RefCount_;
-        if (RefCount_ != 0)
-            return RefCount_;
+        if (m_RefCount != 0)
+            --m_RefCount;
+        if (m_RefCount != 0)
+            return m_RefCount;
 
-        RefCount_ = 1;
-        this->~FFxEffectLibrary();
+        m_RefCount = 1;
+        this->~CFXEffectLibrary();
         ::operator delete(this);
         return 0;
     }
 
-    GENRESULT DACOM_API FFxEffectLibrary::BindAlchemy(IAlchemy* Alchemy, IFxNodeLibrary* NodeLibrary)
+    Genresult DACOM_API CFXEffectLibrary::BindAlchemy(IAlchemy* alchemy, IFxNodeLibrary* nodeLibrary)
     {
-        G_EffectAlchemy = Alchemy;
-        G_EffectNodeLibrary = NodeLibrary;
+        g_EffectAlchemy = alchemy;
+        g_EffectNodeLibrary = nodeLibrary;
         return GR_OK;
     }
 
     // FUN_0621fd50: the unsigned-key map owns archetypes; each stable map
     // record also carries borrowed Next/Prev links for insertion-order iteration.
     // Temporary smart-pointer copies preserve the individual reference calls.
-    GENRESULT DACOM_API FFxEffectLibrary::InsertArchetype(IFxEffectArchetype* Archetype,
-                                                          unsigned long* OutHash)
+    Genresult DACOM_API CFXEffectLibrary::InsertArchetype(IFxEffectArchetype* archetype,
+                                                          unsigned long* outHash)
     {
-        const unsigned long Hash = G_EffectAlchemy->HashNodeName(Archetype->GetName());
-        FAleLibEntry::FArchetypeReference Existing;
-        if (FindByHash(Hash, &Existing.Archetype) >= 0)
+        const unsigned long hash = g_EffectAlchemy->HashNodeName(archetype->GetName());
+        ALELibEntry::ArchetypeReference existing;
+        if (FindByHash(hash, &existing.m_Archetype) >= 0)
         {
-            const char* NewName = Archetype->GetName();
-            const char* ExistingName = Existing.Archetype->GetName();
-            if (std::strcmp(ExistingName, NewName) != 0)
+            const char* newName = archetype->GetName();
+            const char* existingName = existing.m_Archetype->GetName();
+            if (std::strcmp(existingName, newName) != 0)
             {
-                FDUMP(kFdumpError, "%s(%d) : ERROR:General:%s",
+                g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s",
                       "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Alchemy\\FxEffect.cpp",
                       0x2d3, "Different name generates same Hash");
             }
             return GR_GENERIC;
         }
-        if (OutHash != nullptr)
-            *OutHash = Hash;
-        FAleLibEntry* Inserted = nullptr;
+        if (outHash != nullptr)
+            *outHash = hash;
+        ALELibEntry* inserted = nullptr;
         {
-            FAleLibEntry::FArchetypeReference Owner(Archetype);
+            ALELibEntry::ArchetypeReference owner(archetype);
             {
-                FAleLibEntry Pair(Owner);
-                FArchetypeMap::iterator Position = Entries_->lower_bound(Hash);
-                if (Position == Entries_->end() || Position->first != Hash)
+                ALELibEntry pair(owner);
+                ArchetypeMap::iterator position = m_Entries->lower_bound(hash);
+                if (position == m_Entries->end() || position->first != hash)
                 {
-                    FArchetypeMap::iterator Entry = Entries_->emplace_hint(Position, Hash, Pair);
-                    Inserted = &Entry->second;
+                    ArchetypeMap::iterator entry = m_Entries->emplace_hint(position, hash, pair);
+                    inserted = &entry->second;
                 }
             }
         }
-        if (Inserted == nullptr)
+        if (inserted == nullptr)
             return GR_GENERIC;
-        Inserted->Next = nullptr;
-        if (Tail_ != nullptr)
+        inserted->next = nullptr;
+        if (m_Tail != nullptr)
         {
-            Tail_->Next = Inserted;
-            Inserted->Prev = Tail_;
+            m_Tail->next = inserted;
+            inserted->prev = m_Tail;
         }
         else
         {
-            Inserted->Prev = nullptr;
-            Head_ = Inserted;
+            inserted->prev = nullptr;
+            m_Head = inserted;
         }
-        Tail_ = Inserted;
-        ++EntryCount_;
+        m_Tail = inserted;
+        ++m_EntryCount;
         return GR_OK;
     }
 
-    GENRESULT DACOM_API FFxEffectLibrary::RemoveByHash(unsigned long Hash)
+    Genresult DACOM_API CFXEffectLibrary::RemoveByHash(unsigned long hash)
     {
-        FArchetypeMap::iterator Found = Entries_->find(Hash);
-        if (Found == Entries_->end())
+        ArchetypeMap::iterator found = m_Entries->find(hash);
+        if (found == m_Entries->end())
             return GR_GENERIC;
-        FAleLibEntry* Entry = &Found->second;
-        FAleLibEntry* Prev = Entry->Prev;
-        FAleLibEntry* Next = Entry->Next;
-        if (Prev != nullptr)
-            Prev->Next = Next;
+        ALELibEntry* entry = &found->second;
+        ALELibEntry* prev = entry->prev;
+        ALELibEntry* next = entry->next;
+        if (prev != nullptr)
+            prev->next = next;
         else
-            Head_ = Next;
-        if (Next != nullptr)
-            Next->Prev = Prev;
+            m_Head = next;
+        if (next != nullptr)
+            next->prev = prev;
         else
-            Tail_ = Prev;
-        Entry->Prev = nullptr;
-        Entry->Next = nullptr;
+            m_Tail = prev;
+        entry->prev = nullptr;
+        entry->next = nullptr;
         {
-            FArchetypeMap::node_type Removed = Entries_->extract(Found);
-            Removed.mapped().Reference.Reset();
+            ArchetypeMap::node_type removed = m_Entries->extract(found);
+            removed.mapped().reference.Reset();
         }
-        --EntryCount_;
+        --m_EntryCount;
         return GR_OK;
     }
 
@@ -155,166 +155,166 @@ namespace AlchemyImpl
     //   Otherwise Desc = {8, "FxEffect" (0x06256054), Archetype, Param1}; Result = effect
     //   +0x48 Initialize(&Desc); if Out != 0, *Out = effect -- whatever Result is; the
     //   archetype reference is released; return Result.
-    GENRESULT DACOM_API FFxEffectLibrary::CreateEffect(IDAComponent* Param1, void* Key, IFxEffect** Out)
+    Genresult DACOM_API CFXEffectLibrary::CreateEffect(IDAComponent* param1, void* key, IFxEffect** out)
     {
-        FFxEffectObject* const Effect = new FFxEffectObject();
-        IFxEffectArchetype* Archetype = nullptr;
-        const unsigned long Hash = (unsigned long)reinterpret_cast<unsigned int>(Key);
-        if (FindByHash(Hash, &Archetype) != GR_OK)
+        CFXEffectObject* const effect = new CFXEffectObject();
+        IFxEffectArchetype* archetype = nullptr;
+        const unsigned long hash = (unsigned long)reinterpret_cast<unsigned int>(key);
+        if (FindByHash(hash, &archetype) != GR_OK)
         {
-            if (Archetype != nullptr)
-                Archetype->Release();
+            if (archetype != nullptr)
+                archetype->Release();
             return GR_ALE_CREATE_FAIL;
         }
 
-        FFxEffectCreateDesc Desc;
-        Desc.Size = 8;
-        Desc.NameAt4 = "FxEffect";
-        Desc.Archetype = Archetype;
-        Desc.RootParent = Param1;
-        const GENRESULT Result = Effect->Initialize(reinterpret_cast<AGGDESC*>(&Desc));
-        if (Out != nullptr)
-            *Out = Effect;
-        if (Archetype != nullptr)
-            Archetype->Release();
-        return Result;
+        FXEffectCreateDesc desc;
+        desc.size = 8;
+        desc.nameAt4 = "FxEffect";
+        desc.archetype = archetype;
+        desc.rootParent = param1;
+        const Genresult result = effect->Initialize(reinterpret_cast<Aggdesc*>(&desc));
+        if (out != nullptr)
+            *out = effect;
+        if (archetype != nullptr)
+            archetype->Release();
+        return result;
     }
 
-    GENRESULT DACOM_API FFxEffectLibrary::SaveAle(IFileSystem* Filesys)
+    Genresult DACOM_API CFXEffectLibrary::SaveALE(IFileSystem* filesys)
     {
-        FAleChunk Chunk;
-        Chunk.Filesys = Filesys;
-        Chunk.CreateNode(kAleNodeName);
-        Chunk.OpenNode(kAleNodeName);
-        Chunk.OpenChunk(Filesys, kAleNodeName, 1);
-        const unsigned long VersionBits = kAleVersion11Bits;
-        Chunk.WriteBytes(&VersionBits, 4);
-        Chunk.WriteBytes(&EntryCount_, 4);
-        FAleLibEntry* Entry = Head_;
-        while (Entry != nullptr)
+        ALEChunk chunk;
+        chunk.m_Filesys = filesys;
+        chunk.CreateNode(g_ALENodeName);
+        chunk.OpenNode(g_ALENodeName);
+        chunk.OpenChunk(filesys, g_ALENodeName, 1);
+        const unsigned long versionBits = ALE_VERSION11_BITS;
+        chunk.WriteBytes(&versionBits, 4);
+        chunk.WriteBytes(&m_EntryCount, 4);
+        ALELibEntry* entry = m_Head;
+        while (entry != nullptr)
         {
-            IFxEffectArchetype* Archetype = Entry->Reference.Archetype;
-            Chunk.WriteString(Archetype->GetName());
-            unsigned char Header16[16];
-            Archetype->GetHeader16(Header16);
-            Chunk.WriteBytes(Header16, 12);
-            Chunk.WriteBytes(Header16 + 12, 4);
-            unsigned long RecCount = Archetype->GetRec16Count();
-            Chunk.WriteBytes(&RecCount, 4);
-            for (long Index = 0; Index < (long)RecCount; ++Index)
+            IFxEffectArchetype* archetype = entry->reference.m_Archetype;
+            chunk.WriteString(archetype->GetName());
+            unsigned char header16[16];
+            archetype->GetHeader16(header16);
+            chunk.WriteBytes(header16, 12);
+            chunk.WriteBytes(header16 + 12, 4);
+            unsigned long recCount = archetype->GetRec16Count();
+            chunk.WriteBytes(&recCount, 4);
+            for (long index = 0; index < (long)recCount; ++index)
             {
-                FAleRec16 Rec;
-                Archetype->GetRec16((unsigned long)Index, &Rec);
-                Chunk.WriteBytes(&Rec, 16);
+                ALERec16 rec;
+                archetype->GetRec16((unsigned long)index, &rec);
+                chunk.WriteBytes(&rec, 16);
             }
-            RecCount = Archetype->GetRec8Count();
-            Chunk.WriteBytes(&RecCount, 4);
-            for (long Index = 0; Index < (long)RecCount; ++Index)
+            recCount = archetype->GetRec8Count();
+            chunk.WriteBytes(&recCount, 4);
+            for (long index = 0; index < (long)recCount; ++index)
             {
-                FAleRec8 Rec;
-                Archetype->GetRec8((unsigned long)Index, &Rec);
-                Chunk.WriteBytes(&Rec, 8);
+                ALERec8 rec;
+                archetype->GetRec8((unsigned long)index, &rec);
+                chunk.WriteBytes(&rec, 8);
             }
-            Entry = Entry->Next;
+            entry = entry->next;
         }
-        Chunk.OpenNode(kAleLeaveNode);
-        Chunk.CloseChunk();
+        chunk.OpenNode(g_ALELeaveNode);
+        chunk.CloseChunk();
         return GR_OK;
     }
 
     // LAB_06220310: failed header reads close only; failed record-count reads
     // take the successful leave/close epilogue. Neither path releases the current
     // archetype. Its construction EH owns storage only until construction ends.
-    GENRESULT DACOM_API FFxEffectLibrary::LoadAle(IFileSystem* Filesys)
+    Genresult DACOM_API CFXEffectLibrary::LoadALE(IFileSystem* filesys)
     {
-        if (Filesys->OpenNode(kAleNodeName) == 0)
+        if (filesys->OpenNode(g_ALENodeName) == 0)
             return GR_ALE_LOAD_FAIL;
 
-        FAleChunk Chunk;
-        Chunk.OpenChunk(Filesys, kAleNodeName, 0);
-        unsigned long VersionBits = 0;
-        long Count = 0;
-        if (Chunk.ReadBytes(&VersionBits, 4) < 0 || Chunk.ReadBytes(&Count, 4) < 0)
+        ALEChunk chunk;
+        chunk.OpenChunk(filesys, g_ALENodeName, 0);
+        unsigned long versionBits = 0;
+        long count = 0;
+        if (chunk.ReadBytes(&versionBits, 4) < 0 || chunk.ReadBytes(&count, 4) < 0)
         {
-            Chunk.CloseChunk();
+            chunk.CloseChunk();
             return GR_ALE_LOAD_FAIL;
         }
 
-        const float Version = BitCast<float>(VersionBits);
-        const float Threshold = BitCast<float>(kAleVersion11Bits);
+        const float version = BitCast<float>(versionBits);
+        const float threshold = BitCast<float>(ALE_VERSION11_BITS);
 
-        for (long Index = 0; Index < Count; ++Index)
+        for (long index = 0; index < count; ++index)
         {
-            FFxEffectArchetype* const Archetype = new (std::nothrow) FFxEffectArchetype();
-            char Name[kAleNameMax];
-            if (Chunk.ReadString(Name, kAleNameMax) < 0)
+            CFXEffectArchetype* const archetype = new (std::nothrow) CFXEffectArchetype();
+            char name[ALE_NAME_MAX];
+            if (chunk.ReadString(name, ALE_NAME_MAX) < 0)
             {
-                Archetype->Release();
+                archetype->Release();
                 continue;
             }
-            Archetype->SetName(Name);
+            archetype->SetName(name);
 
-            unsigned char Header16[16];
+            unsigned char header16[16];
             // Less or unordered skips the two header reads.
-            if (Version >= Threshold)
+            if (version >= threshold)
             {
-                if (Chunk.ReadBytes(Header16, 12) < 0 || Chunk.ReadBytes(Header16 + 12, 4) < 0)
+                if (chunk.ReadBytes(header16, 12) < 0 || chunk.ReadBytes(header16 + 12, 4) < 0)
                 {
-                    Chunk.CloseChunk();
+                    chunk.CloseChunk();
                     return GR_ALE_LOAD_FAIL;
                 }
             }
             else
             {
-                std::memset(Header16, 0, sizeof(Header16));
+                std::memset(header16, 0, sizeof(header16));
             }
-            Archetype->SetHeader16(Header16);
+            archetype->SetHeader16(header16);
 
-            long RecCount = 0;
-            if (Chunk.ReadBytes(&RecCount, 4) < 0)
+            long recCount = 0;
+            if (chunk.ReadBytes(&recCount, 4) < 0)
                 break;
-            for (long RecIndex = 0; RecIndex < RecCount; ++RecIndex)
+            for (long recIndex = 0; recIndex < recCount; ++recIndex)
             {
-                FAleRec16 Rec;
-                if (Chunk.ReadBytes(&Rec, 16) < 0)
+                ALERec16 rec;
+                if (chunk.ReadBytes(&rec, 16) < 0)
                     break;
-                Archetype->AddRec16(&Rec, nullptr, Rec.D);
+                archetype->AddRec16(&rec, nullptr, rec.d);
             }
 
-            if (Chunk.ReadBytes(&RecCount, 4) < 0)
+            if (chunk.ReadBytes(&recCount, 4) < 0)
                 break;
-            for (long RecIndex = 0; RecIndex < RecCount; ++RecIndex)
+            for (long recIndex = 0; recIndex < recCount; ++recIndex)
             {
-                FAleRec8 Rec;
-                if (Chunk.ReadBytes(&Rec, 8) < 0)
+                ALERec8 rec;
+                if (chunk.ReadBytes(&rec, 8) < 0)
                     break;
-                Archetype->AddRec8(&Rec);
+                archetype->AddRec8(&rec);
             }
-            InsertArchetype(Archetype, nullptr);
-            Archetype->Release();
+            InsertArchetype(archetype, nullptr);
+            archetype->Release();
         }
 
-        Filesys->OpenNode(kAleLeaveNode);
-        Chunk.CloseChunk();
+        filesys->OpenNode(g_ALELeaveNode);
+        chunk.CloseChunk();
         return GR_OK;
     }
 
-    GENRESULT DACOM_API FFxEffectLibrary::ClearEffects()
+    Genresult DACOM_API CFXEffectLibrary::ClearEffects()
     {
-        EntryCount_ = 0;
+        m_EntryCount = 0;
         ClearEffectList();
         return GR_OK;
     }
 
-    GENRESULT DACOM_API FFxEffectLibrary::EnumerateArchetypes(FEffectLibraryEnumCallback Callback,
-                                                            void* Context)
+    Genresult DACOM_API CFXEffectLibrary::EnumerateArchetypes(EffectLibraryEnumCallback callback,
+                                                            void* context)
     {
-        FAleLibEntry* Entry = Head_;
-        while (Entry != nullptr)
+        ALELibEntry* entry = m_Head;
+        while (entry != nullptr)
         {
-            if (Callback(Entry->Reference.Archetype, Context) != 0)
+            if (callback(entry->reference.m_Archetype, context) != 0)
                 break;
-            Entry = Entry->Next;
+            entry = entry->next;
         }
         return GR_OK;
     }
@@ -322,103 +322,103 @@ namespace AlchemyImpl
     // LAB_06220760 (this, Hash, Out): FUN_06222000 lower_bound on the map at this+4;
     // end or node key (+0xC) above Hash -> return -1, *Out untouched. Hit: *Out = node value
     // (+0x18) -- no null test on Out -- then AddRef on it, return 0.
-    GENRESULT DACOM_API FFxEffectLibrary::FindByHash(unsigned long Hash, IFxEffectArchetype** Out)
+    Genresult DACOM_API CFXEffectLibrary::FindByHash(unsigned long hash, IFxEffectArchetype** out)
     {
-        FArchetypeMap::iterator Entry = Entries_->find(Hash);
-        if (Entry == Entries_->end())
+        ArchetypeMap::iterator entry = m_Entries->find(hash);
+        if (entry == m_Entries->end())
             return GR_GENERIC;
-        IFxEffectArchetype* Found = Entry->second.Reference.Archetype;
-        *Out = Found;
-        Found->AddRef();
+        IFxEffectArchetype* found = entry->second.reference.m_Archetype;
+        *out = found;
+        found->AddRef();
         return GR_OK;
     }
 
-    GENRESULT DACOM_API FFxEffectLibrary::MakeUniqueName(const char* Name, const char** Out)
+    Genresult DACOM_API CFXEffectLibrary::MakeUniqueName(const char* name, const char** out)
     {
-        const char* CurrentName = Name;
-        char Base[0x100];
-        char Ext[0x20];
-        int Suffix = 0;
-        while (ContainsHash(HashNameCrc(CurrentName)))
+        const char* currentName = name;
+        char base[0x100];
+        char ext[0x20];
+        int suffix = 0;
+        while (ContainsHash(HashNameCRC(currentName)))
         {
-            if (Suffix == 0)
+            if (suffix == 0)
             {
-                std::strcpy(Base, CurrentName);
-                char* HashMark = std::strrchr(Base, '#');
-                if (HashMark != nullptr)
+                std::strcpy(base, currentName);
+                char* hashMark = std::strrchr(base, '#');
+                if (hashMark != nullptr)
                 {
-                    *HashMark = '\0';
-                    Suffix = MsvcrtAtoi(HashMark + 1);
+                    *hashMark = '\0';
+                    suffix = MsvcrtAtoi(hashMark + 1);
                 }
-                const char* Dot = std::strrchr(CurrentName, '.');
-                if (Dot != nullptr)
-                    std::strcpy(Ext, Dot);
+                const char* dot = std::strrchr(currentName, '.');
+                if (dot != nullptr)
+                    std::strcpy(ext, dot);
                 else
-                    Ext[0] = '\0';
+                    ext[0] = '\0';
             }
             // Retail's counter wraps at 32 bits; unsigned avoids signed overflow.
-            unsigned int SuffixBits;
-            SuffixBits = (unsigned int)Suffix;
-            ++SuffixBits;
-            Suffix = (int)SuffixBits;
-            std::sprintf(G_EffectResolvedName, "%s#%d%s", Base, Suffix, Ext);
-            CurrentName = G_EffectResolvedName;
+            unsigned int suffixBits;
+            suffixBits = (unsigned int)suffix;
+            ++suffixBits;
+            suffix = (int)suffixBits;
+            std::sprintf(g_EffectResolvedName, "%s#%d%s", base, suffix, ext);
+            currentName = g_EffectResolvedName;
         }
-        *Out = CurrentName;
+        *out = currentName;
         return GR_OK;
     }
 
-    GENRESULT DACOM_API FFxEffectLibrary::RemapAllRec16FieldD(unsigned long OldId,
-                                                               unsigned long NewId)
+    Genresult DACOM_API CFXEffectLibrary::RemapAllRec16FieldD(unsigned long oldID,
+                                                               unsigned long newID)
     {
-        FAleLibEntry* Entry = Head_;
-        while (Entry != nullptr)
+        ALELibEntry* entry = m_Head;
+        while (entry != nullptr)
         {
-            Entry->Reference.Archetype->RemapRec16FieldD(OldId, NewId);
-            Entry = Entry->Next;
+            entry->reference.m_Archetype->RemapRec16FieldD(oldID, newID);
+            entry = entry->next;
         }
         return GR_OK;
     }
 
-    unsigned char FFxEffectLibrary::ContainsHash(unsigned long Hash) const
+    unsigned char CFXEffectLibrary::ContainsHash(unsigned long hash) const
     {
-        return Entries_->find(Hash) != Entries_->end() ? 1 : 0;
+        return m_Entries->find(hash) != m_Entries->end() ? 1 : 0;
     }
 
-    void FFxEffectLibrary::DetachEffectList()
+    void CFXEffectLibrary::DetachEffectList()
     {
-        while (Head_ != nullptr)
+        while (m_Head != nullptr)
         {
-            FAleLibEntry* Entry = Head_;
-            Head_ = Entry->Next;
-            Entry->Next = nullptr;
-            Entry->Prev = nullptr;
+            ALELibEntry* entry = m_Head;
+            m_Head = entry->next;
+            entry->next = nullptr;
+            entry->prev = nullptr;
         }
-        Head_ = nullptr;
-        Tail_ = nullptr;
+        m_Head = nullptr;
+        m_Tail = nullptr;
     }
 
-    void FFxEffectLibrary::ClearMapEntries(FArchetypeMap* Storage)
+    void CFXEffectLibrary::ClearMapEntries(ArchetypeMap* storage)
     {
-        for (FArchetypeMap::reverse_iterator Entry = Storage->rbegin();
-             Entry != Storage->rend(); ++Entry)
+        for (ArchetypeMap::reverse_iterator entry = storage->rbegin();
+             entry != storage->rend(); ++entry)
         {
-            Entry->second.Reference.Reset();
+            entry->second.reference.Reset();
         }
-        Storage->clear();
+        storage->clear();
     }
 
-    void FFxEffectLibrary::DestroyMapStorage(FArchetypeMap* Storage)
+    void CFXEffectLibrary::DestroyMapStorage(ArchetypeMap* storage)
     {
-        ClearMapEntries(Storage);
-        delete Storage;
-        Entries_ = nullptr;
+        ClearMapEntries(storage);
+        delete storage;
+        m_Entries = nullptr;
     }
 
-    void FFxEffectLibrary::ClearEffectList()
+    void CFXEffectLibrary::ClearEffectList()
     {
         DetachEffectList();
-        ClearMapEntries(Entries_);
+        ClearMapEntries(m_Entries);
     }
 
 } // namespace AlchemyImpl

@@ -29,104 +29,104 @@
 #include <stddef.h>
 #include <stdint.h>
 
-struct GoodInfo;
-class RichTextWin;
-class ShipViewControl;
+struct CGoodInfo;
+class CRichTextWin;
+class CShipViewControl;
 
-// NnShipTrader::RowStatus values.
-enum EShipTraderRowStatus
+// CNNShipTrader::m_RowStatus values.
+enum ShipTraderRowStatus
 {
-    kShipRowBuyable = 0,
-    kShipRowRankTooLow = 1,        // single player only (IDS 0x61b with the level)
-    kShipRowReputationTooLow = 2   // IDS 0x61c
+    SHIP_ROW_BUYABLE = 0,
+    SHIP_ROW_RANK_TOO_LOW = 1,        // single player only (IDS 0x61b with the level)
+    SHIP_ROW_REPUTATION_TOO_LOW = 2   // IDS 0x61c
 };
 
-class NnShipTrader : public WinControl, public EventHandler
+class CNNShipTrader : public CWinControl, public CEventHandler
 {
 public:
     // Inlined into FUN_004b9720.
-    NnShipTrader();
+    CNNShipTrader();
     // FUN_004b9800.
-    ~NnShipTrader() override;
+    ~CNNShipTrader() override;
 
     // slot 9 FUN_004b7440 (RET 8) -- the market's ships and every control; Win3D's Create last.
-    bool Create(Win3D* NewParent, void* Data) override;
+    bool Create(CWin3D* newParent, void* data) override;
     // slot 11 FUN_004b93d0 -- the children, then RefreshRows when the player's rank level moved.
     void Update() override;
     // slot 13 LAB_004b9260 -- the row frames' layers, the two frame columns, WinControl's Draw and
     // the drag rotation of the 3D ship.
     void Draw() override;
     // slot 20 LAB_004b89a0 (RET 8) -- Escape closes the window; returns false.
-    bool KeyEvent(unsigned Key, unsigned char* Modifiers) override;
+    bool KeyEvent(unsigned key, unsigned char* modifiers) override;
     // slot 42 LAB_004b85f0 (RET 0xc) -- clicks (0x26 / 0x27), hover (0x2c / 0x2d), close (0x4e).
-    intptr_t SetProperty(int Msg, uintptr_t A, uintptr_t B) override;
+    intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
 
     // Event::Handler face LAB_004b9370 (RET 4) -- USER_STACKABLE_CANCEL (0x10) closes the window.
-    bool OnEvent(unsigned MsgId) override;
+    bool OnEvent(unsigned msgID) override;
 
     // FUN_004b8a00 (RET 4) -- select a row (0..RowCount-1), -2 for the current ship.
-    void SelectRow(int Row);
+    void SelectRow(int row);
     // FUN_004b93f0 -- every row's rank / reputation status, the rows sorted by status, the row
     // controls refilled.
     void RefreshRows();
 
-    WinControl* CancelButton;        // +0x330 "ShipTraderCancelButton"
-    WinControl* NameFrames[3];       // +0x334 "ShipTraderShipNameFrame%d"
-    WinControl* NameIconFrames[3];   // +0x340 "ShipTraderShipNameIconFrame%d"
-    WinControl* ShipMeshes[3];       // +0x34c "ShipTraderShipMesh%d" (only with a ship good)
-    WinControl* ShipNames[3];        // +0x358 "ShipTraderShipName%d"
-    WinControl* ShipPrices[3];       // +0x364 "ShipTraderShipPrice%d"
-    ShipViewControl* ShipView;       // +0x370 "ShipTrader3DShip"
-    RichTextWin* InfoFacts;          // +0x374 "ShipInfoCard_Facts"
-    RichTextWin* InfoStats;          // +0x378 "ShipInfoCard_Stats"
-    RichTextWin* InfoValues;         // +0x37c "ShipInfoCard_Values"
-    WinControl* BuyButton;           // +0x380 "ShipTraderBuyButton"
-    WinControl* ViewName;            // +0x384 "ShipTraderViewName"
-    WinControl* ViewClass;           // +0x388 "ShipTraderViewClass"
-    WinControl* BuyText;             // +0x38c "ShipTraderBuytext"
-    WinControl* PlayerCash;          // +0x390 "PlayerCash"
-    WinControl* WelcomeText;         // +0x394 "WelcomeText"
-    WinControl* WelcomeLine;         // +0x398 "WelcomeLine"
-    WinControl* WelcomeHelp;         // +0x39c "WelcomeHelp"
-    WinControl* ErrorHelp;           // +0x3a0 "ErrorHelp"
-    int PlayerWorth;                 // +0x3a4 credits + loadout resale + ship resale
-    int RowPrices[3];                // +0x3a8 hull price + addon prices
-    GoodInfo const* RowPackages[3];  // +0x3b4 the package good (null when unknown)
-    unsigned RowGoodIds[3];          // +0x3c0 the market entry's good id
-    int RowCount;                    // +0x3cc market ships, at most 3
-    int Selected;                    // +0x3d0 -1 none, -2 the current ship
-    int Hovered;                     // +0x3d4 -1 none
-    WinControl* CurrentShipButton;   // +0x3d8 "ShipTraderCurrentShip" (null without a ship)
-    WinControl* CurrentShipFrame;    // +0x3dc "ShipTraderCurrentShipFrame"
-    WinControl* CurrentShipMesh;     // +0x3e0 "ShipTraderCurrentShipMesh"
-    unsigned char bDragStart;        // +0x3e4 the next drag starts a rotation
+    CWinControl* m_CancelButton;        // +0x330 "ShipTraderCancelButton"
+    CWinControl* m_NameFrames[3];       // +0x334 "ShipTraderShipNameFrame%d"
+    CWinControl* m_NameIconFrames[3];   // +0x340 "ShipTraderShipNameIconFrame%d"
+    CWinControl* m_ShipMeshes[3];       // +0x34c "ShipTraderShipMesh%d" (only with a ship good)
+    CWinControl* m_ShipNames[3];        // +0x358 "ShipTraderShipName%d"
+    CWinControl* m_ShipPrices[3];       // +0x364 "ShipTraderShipPrice%d"
+    CShipViewControl* m_ShipView;       // +0x370 "ShipTrader3DShip"
+    CRichTextWin* m_InfoFacts;          // +0x374 "ShipInfoCard_Facts"
+    CRichTextWin* m_InfoStats;          // +0x378 "ShipInfoCard_Stats"
+    CRichTextWin* m_InfoValues;         // +0x37c "ShipInfoCard_Values"
+    CWinControl* m_BuyButton;           // +0x380 "ShipTraderBuyButton"
+    CWinControl* m_ViewName;            // +0x384 "ShipTraderViewName"
+    CWinControl* m_ViewClass;           // +0x388 "ShipTraderViewClass"
+    CWinControl* m_BuyText;             // +0x38c "ShipTraderBuytext"
+    CWinControl* m_PlayerCash;          // +0x390 "m_PlayerCash"
+    CWinControl* m_WelcomeText;         // +0x394 "m_WelcomeText"
+    CWinControl* m_WelcomeLine;         // +0x398 "m_WelcomeLine"
+    CWinControl* m_WelcomeHelp;         // +0x39c "m_WelcomeHelp"
+    CWinControl* m_ErrorHelp;           // +0x3a0 "m_ErrorHelp"
+    int m_PlayerWorth;                 // +0x3a4 credits + loadout resale + ship resale
+    int m_RowPrices[3];                // +0x3a8 hull price + addon prices
+    CGoodInfo const* m_RowPackages[3];  // +0x3b4 the package good (null when unknown)
+    unsigned m_RowGoodIDs[3];          // +0x3c0 the market entry's good id
+    int m_RowCount;                    // +0x3cc market ships, at most 3
+    int m_Selected;                    // +0x3d0 -1 none, -2 the current ship
+    int m_Hovered;                     // +0x3d4 -1 none
+    CWinControl* m_CurrentShipButton;   // +0x3d8 "ShipTraderCurrentShip" (null without a ship)
+    CWinControl* m_CurrentShipFrame;    // +0x3dc "ShipTraderCurrentShipFrame"
+    CWinControl* m_CurrentShipMesh;     // +0x3e0 "ShipTraderCurrentShipMesh"
+    unsigned char m_DragStart;        // +0x3e4 the next drag starts a rotation
     unsigned char Pad3e5[3];
-    int CurrentShipClass;            // +0x3e8 Archetype::Ship::ShipClass, 0..3
-    int RowShipClasses[3];           // +0x3ec
-    float BaseFeeling;               // +0x3f8 NnDealer::GetBaseFactionFeeling
-    int RowStatus[3];                // +0x3fc 0 buyable, 1 rank too low (single player), 2 rep
-    int RowRequiredLevels[3];        // +0x408 ftol(market MinLevel)
-    int RowIndices[3];               // +0x414 the row's market order
-    int RankLevel;                   // +0x420 the rank level RefreshRows used
-    char const* RowMeshPaths[3];     // +0x424 the ship good's ItemIcon
-    int RowNameIds[3];               // +0x430 Archetype::Ship::IdsName
-    WinControl* RowClassTexts[3];    // +0x43c "ShipTraderShipClass%d"
+    int m_CurrentShipClass;            // +0x3e8 Archetype::Ship::ShipClass, 0..3
+    int m_RowShipClasses[3];           // +0x3ec
+    float m_BaseFeeling;               // +0x3f8 CNNDealer::GetBaseFactionFeeling
+    int m_RowStatus[3];                // +0x3fc 0 buyable, 1 rank too low (single player), 2 rep
+    int m_RowRequiredLevels[3];        // +0x408 ftol(market minLevel)
+    int m_RowIndices[3];               // +0x414 the row's market order
+    int m_RankLevel;                   // +0x420 the rank level RefreshRows used
+    char const* m_RowMeshPaths[3];     // +0x424 the ship good's m_ItemIcon
+    int m_RowNameIDs[3];               // +0x430 Archetype::Ship::IdsName
+    CWinControl* m_RowClassTexts[3];    // +0x43c "ShipTraderShipClass%d"
 
 private:
     // Retail indexes the row arrays with Selected == -2 in SelectRow (0x004b8f29) and so reads
     // the dwords 8 bytes before the array; with retail's layout this reads the same fields.
-    int RowDword(size_t ArrayOffset, int Index) const;
+    int RowDword(size_t arrayOffset, int index) const;
 
-    NnShipTrader(NnShipTrader const&) = delete;
-    NnShipTrader& operator=(NnShipTrader const&) = delete;
+    CNNShipTrader(CNNShipTrader const&) = delete;
+    CNNShipTrader& operator=(CNNShipTrader const&) = delete;
 };
 
-static_assert(sizeof(NnShipTrader) == 0x448, "retail NN_ShipTrader is 0x448 bytes (operator_new 0x004b9738)");
-static_assert(offsetof(NnShipTrader, CancelButton) == 0x330, "NN_ShipTrader +0x330");
-static_assert(offsetof(NnShipTrader, ShipView) == 0x370, "NN_ShipTrader +0x370");
-static_assert(offsetof(NnShipTrader, PlayerWorth) == 0x3a4, "NN_ShipTrader +0x3a4");
-static_assert(offsetof(NnShipTrader, RowCount) == 0x3cc, "NN_ShipTrader +0x3cc");
-static_assert(offsetof(NnShipTrader, bDragStart) == 0x3e4, "NN_ShipTrader +0x3e4");
-static_assert(offsetof(NnShipTrader, BaseFeeling) == 0x3f8, "NN_ShipTrader +0x3f8");
-static_assert(offsetof(NnShipTrader, RankLevel) == 0x420, "NN_ShipTrader +0x420");
-static_assert(offsetof(NnShipTrader, RowClassTexts) == 0x43c, "NN_ShipTrader +0x43c");
+static_assert(sizeof(CNNShipTrader) == 0x448, "retail NN_ShipTrader is 0x448 bytes (operator_new 0x004b9738)");
+static_assert(offsetof(CNNShipTrader, m_CancelButton) == 0x330, "NN_ShipTrader +0x330");
+static_assert(offsetof(CNNShipTrader, m_ShipView) == 0x370, "NN_ShipTrader +0x370");
+static_assert(offsetof(CNNShipTrader, m_PlayerWorth) == 0x3a4, "NN_ShipTrader +0x3a4");
+static_assert(offsetof(CNNShipTrader, m_RowCount) == 0x3cc, "NN_ShipTrader +0x3cc");
+static_assert(offsetof(CNNShipTrader, m_DragStart) == 0x3e4, "NN_ShipTrader +0x3e4");
+static_assert(offsetof(CNNShipTrader, m_BaseFeeling) == 0x3f8, "NN_ShipTrader +0x3f8");
+static_assert(offsetof(CNNShipTrader, m_RankLevel) == 0x420, "NN_ShipTrader +0x420");
+static_assert(offsetof(CNNShipTrader, m_RowClassTexts) == 0x43c, "NN_ShipTrader +0x43c");
